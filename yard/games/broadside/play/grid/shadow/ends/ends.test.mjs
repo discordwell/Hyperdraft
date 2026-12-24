@@ -112,6 +112,10 @@ test('The Halves: the blow that takes him to half his hull ends there, and each 
   const { state, events } = rules.step(blow(match('halves', [4, -14, 0], { hull: 16 }), 40), 'end'), next = { ...state, waits: 0 }; assert.equal(events.filter((e) => e.t === 'parts').length, 1); assert.deepEqual([next.him.lights, backOf(next).hull, rules.over(next)], [8, 8, null])
   const him = B.cells({ shape: 'front', at: [next.him.x, next.him.y], face: next.him.face }).map(([x, y]) => String(onBoard(next, x, y))); assert.ok(!backOf(next).cells.some((c) => him.includes(String(c))), 'the two halves lie clear of each other')
 })
+test('The Halves: where she lies close behind him as he breaks the front goes a space ahead, and nobody lies in anybody', () => {
+  const s = blow(match('halves', [4, -14, 0], { hull: 16 }), 40), [dx, dy] = B.dirs[s.him.face], [cx, cy] = [s.him.x - 7 * dx, s.him.y - 7 * dy]; Object.assign(s, { x: cx, y: cy, face: s.him.face, still: 1 }); s.him.still = 1
+  const next = quiet(s), cells = (shape, g) => B.cells({ shape, at: [g.x, g.y], face: g.face }).map(([x, y]) => String(onBoard(next, x, y))), all = [...cells('her', next), ...cells('front', next.him), ...backOf(next).cells.map(String)]; assert.equal(new Set(all).size, all.length)
+})
 test('The Halves: the back runs where it was told a turn before, and whoever is in its way is rammed', () => {
   let s = halved(), rams = 0, runs = 0; for (let i = 0; i < 24 && !rules.over(s); i++) {
     const { end, id = end.back } = rules.see(s).him, lane = new Set(end.sweeps.map(String)), { state, events } = rules.step(s, 'end'), went = events.filter((e) => e.t === 'go' && e.id === id && Array.isArray(e.at))

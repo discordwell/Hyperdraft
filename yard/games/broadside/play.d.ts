@@ -117,7 +117,9 @@ declare module "*/run/sailor.mjs" {
 declare module "*/shadow/core.mjs" {
   /** lasts: a match against one who breaks off has so many turns. */
   export const RULES: { readonly lasts: number };
-  export const FOES: Readonly<Record<string, { readonly size: number; readonly hits: number; readonly go: number }>>;
+  /** great: whose half it is, when he has broken in two */
+  export const FOES: Readonly<Record<string, { readonly size: number; readonly hits: number; readonly go: number; readonly great?: string }>>;
+  export const PARTS: { readonly bulkheads: { readonly most: number } };
   /** `ship`: it goes out and stays. */
   export const CARDS: Readonly<Record<string, { readonly cost: number; readonly ship?: number; readonly go?: number; readonly hull?: number; readonly hits?: number; readonly fuel?: number; readonly of?: string }>>;
 }

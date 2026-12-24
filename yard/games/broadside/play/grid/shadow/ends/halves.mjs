@@ -29,14 +29,19 @@ function step(s, b, way, charge) {
   const [dx, dy] = D[way], to = body(b.x + dx, b.y + dy), on = set(to), meets = (q) => B.nums(her(q)).some((n) => on.has(n))
   if (to.some(([x, y]) => !IN(x, y) || inMass(s, x, y))) return false
   if (meets(s)) { if (charge) rams(s, b, way, true); return false }
-  if (!b.f) { if (!them(s, () => budge(s, [dx, dy], 'way'))) return false; b.x += dx; b.y += dy; return true }
+  if (!b.f) { if (!them(s, () => budge(s, [dx, dy], 'way'))) return false; b.x += dx; b.y += dy; return s.him.lights > 0 /* a torpedo in its way may be the end of it */ }
   if (meets(s.him)) { if (charge) rams(s, b, way, false); return false }
   if (s.foes.some((q) => q !== b.f && cellsOf(q).some((c) => on.has(n1(c))))) return false
-  const dark = new Uint8Array(W * H), was = [b.f.x, b.f.y]; for (const n of on) dark[n] = 1
-  for (const p of s.torps.slice()) if (on.has(p.y * W + p.x)) { sunk(s, p, p.mine ? 'spent' : 'left'); if (p.mine) reach(s, b.f, p.n ?? CARDS.torpedo.hits, p.kind, [p.x, p.y]); if (!s.foes.includes(b.f)) return false }
-  for (const p of s.ships.slice()) if (on.has(p.y * W + p.x) && p.on !== b.f.id) { if (CARDS[p.card].fly) dodge(s, p, dark); else lose(s, p, 'crushed') }
+  const was = [b.f.x, b.f.y]; if (!sweeps(s, b.f, on)) return false
+  b.x += dx; b.y += dy; b.f.x += dx; b.f.y += dy; say({ t: 'go', id: fid(b.f), at: midOf(b.f) }); trail(s, b.f, ...was); return true
+}
+/** What lies in these spaces when it comes there: torpedoes hit it, ships are crushed or go aside, rubble breaks. false: it is gone itself. */
+function sweeps(s, f, on) {
+  const dark = new Uint8Array(W * H); for (const n of on) dark[n] = 1
+  for (const p of s.torps.slice()) if (on.has(p.y * W + p.x)) { sunk(s, p, p.mine ? 'spent' : 'left'); if (p.mine) reach(s, f, p.n ?? CARDS.torpedo.hits, p.kind, [p.x, p.y]); if (!s.foes.includes(f)) return false }
+  for (const p of s.ships.slice()) if (on.has(p.y * W + p.x) && p.on !== f.id) { if (CARDS[p.card].fly) dodge(s, p, dark); else lose(s, p, 'crushed') }
   them(s, () => { for (const p of s.ships) if (on.has(p.y * W + p.x)) dodge(s, p, dark) }) // his own know its way
-  breaks(s, (n) => on.has(n)); b.x += dx; b.y += dy; b.f.x += dx; b.f.y += dy; say({ t: 'go', id: fid(b.f), at: midOf(b.f) }); trail(s, b.f, ...was); return true
+  breaks(s, (n) => on.has(n)); return true
 }
 function looks(s, b, face) {
   if (b.face === face) return
@@ -63,12 +68,14 @@ const covers = (x, y, [x0, y0, x1, y1]) => Math.max(0, Math.min(x + 1, x1) - Mat
 /** The spaces it will run over from x, y, three wide. */
 const lane = (x, y, face) => { const [dx, dy] = D[face], out = []; for (let k = 2; k <= RULE.far + 1; k++) for (const o of AROUND) { const c = [x + dx * k - dy * o, y + dy * k + dx * o]; if (IN(...c)) out.push(c) } return out }
 
-/** He breaks. Whoever of hers was at his stern is at the back from now on. */
+/** He breaks at the wall behind his second bays: the front lies where he lay, and the back a space behind where it was in him. Where that space is not free, the front goes one ahead instead. Whoever of hers was at his stern is at the back from now on. */
 function parts(s) {
-  const h = s.him, each = h.lights, [x, y] = cell(h, -2, 0), f = Object.assign(foe(s, 'half', x - 1, y - 1, h.face), { count: 0, hull: each, whole: each })
+  const h = s.him, each = h.lights, back = D[(h.face + 2) % 4], own = set(B.cells(her(h))), hers = set(B.cells(her(s))), room = (l) => l.every(([x, y]) => own.has(y * W + x) || (IN(x, y) && !inMass(s, x, y) && !hers.has(y * W + x) && !s.foes.some((q) => cellsOf(q).some((c) => n1(c) === y * W + x))))
   h.lights = h.lightsMax = each; h.bound = { half: 'front', go: 1, way: null }; h.parts = [...h.parts.filter((id) => id !== 'bulkheads'), 'bulkheads']; h.took.hull = 0
   for (const b of [2, 5]) { if (h.bays[b] && !h.bays[b].part) h.pile.push(h.bays[b].card); if (h.guns[b]) h.pile.push(h.guns[b]); h.bays[b] = h.guns[b] = null; h.shut[b] = h.shuts[b] = 'taken' }
-  s.foes.push(f); say({ t: 'parts', id: 'him', piece: bodyOf(f) })
+  const clear = room(body(...cell(h, -3, 0))) || !them(s, () => budge(s, D[h.face], 'way')), [x, y] = cell(h, -3, 0), f = Object.assign(foe(s, 'half', x - 1, y - 1, h.face), { count: 0, hull: each, whole: each })
+  if (clear && body(x, y).some((c) => hers.has(n1(c)))) budge(s, back, 'him') // neither has room: she gives way
+  s.foes.push(f); say({ t: 'parts', id: 'him', piece: bodyOf(f) }); sweeps(s, f, set(body(x, y)))
   for (const p of s.ships) if (p.on === 'him') { const at = partOf(h, p.x, p.y); if (at === null) { p.on = f.id; p.at = null; p.keep = null } else p.at = at }
 }
 export const halves = {
@@ -83,7 +90,7 @@ export const halves = {
   },
   falls(s) {
     const h = s.him, b = backOf(s); if (!b?.f || s.over) return
-    const { f } = b; say({ t: 'gone', id: 'him', at: [h.x, h.y], why: 'half' }); for (const p of s.ships.slice()) if (p.card === 'claw') lose(s, p, 'spent')
+    const { f } = b; say({ t: 'gone', id: 'him', at: [h.x, h.y], why: 'half', then: fid(f) /* who is he from here on */ }); for (const p of s.ships.slice()) if (p.card === 'claw') lose(s, p, 'spent')
     Object.assign(h, { x: b.x, y: b.y, face: b.face, lights: f.hull, lightsMax: f.whole, parts: ['bulkheads'], helm: null, grip: 0, still: 0, crew: 0, orders: 0, bays: Array(6).fill(null), guns: Array(6).fill(null), tube: null, shut: Array(6).fill('taken'), shuts: Array(6).fill('taken'), hand: [], deck: [], pile: [], bound: { half: 'back', go: 0, by: [], way: h.bound.way } })
     s.foes = s.foes.filter((q) => q !== f); for (const p of s.ships) { if (p.on === 'him') p.on = null; if (p.on === f.id) { p.on = 'him'; p.at = partOf(h, p.x, p.y) } restand(s, p) } them(s, () => { for (const p of s.ships) if (p.on === null) p.keep = rel(s, p.x, p.y) })
   },
@@ -92,6 +99,6 @@ export const halves = {
     if (s.him.bound.floor) return { breaks: s.him.bound.floor, signs: [{ id: 'halves', n: s.him.bound.floor }] }
     const b = backOf(s); if (!b) return { back: null, signs: [] }
     const { way } = s.him.bound, then = way?.in === 2 && way.runs && !a?.after.over ? backOf(a.after) : null, from = way?.in === 1 ? b : then && a.after.him.bound.way ? { x: then.x + a.dx, y: then.y + a.dy } : null, n = way?.runs ? way.in : 0
-    return { back: idOf(b), in: n, sweeps: from ? lane(from.x, from.y, way.face) : [], face: way?.face ?? b.face, signs: n ? [{ id: 'charge', n }] : [] }
+    return { back: idOf(b), in: n, sweeps: from ? lane(from.x, from.y, way.face) : [], face: way?.face ?? b.face, signs: [...(b.f ? [{ id: 'half', n: b.f.hull }] : []), ...(n ? [{ id: 'charge', turns: n }] : [])] }
   },
 }

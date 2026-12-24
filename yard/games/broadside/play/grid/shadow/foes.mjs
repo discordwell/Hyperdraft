@@ -1,6 +1,6 @@
 // Who comes at her: what each foe is, how it aims, fires and moves, what falls on her from afar, who is still to come and who breaks off. Rules only, like core.mjs, which plays the turn and calls what is exported here.
 // The two files import each other. So nothing here may use anything of core.mjs before a fight begins: only inside functions.
-import { B, CARDS, D, H, IN, RULES, W, bayAt, bayHit, barred, blocked, cell, clone, count, course, free, gone, grid, her, hitHer, inMass, inRubble, loses, lying, none, pace, parries, parry, reach, rubbleIn, say, smallOf, struck, sunk, watches } from './core.mjs'
+import { B, CARDS, D, H, IN, PARTS, RULES, W, bayAt, bayHit, barred, blocked, cell, clone, count, course, free, gone, grid, her, hitHer, inMass, inRubble, longOf, loses, lying, none, pace, parries, parry, reach, rubbleIn, say, smallOf, struck, sunk, watches } from './core.mjs'
 import { hooked, hurt, lure, stopper, trail } from './ships.mjs'
 const has = (s, part) => s.parts.includes(part)
 
@@ -8,7 +8,7 @@ const has = (s, part) => s.parts.includes(part)
 /** The war fleet that closed the gaps (../../../foes.md). size: what must reach it in one turn; less does nothing. wide: 2 by 2. go: spaces a turn. hits: hull, or what lies in the bay. every: turns between two of its shots. worth: for the players.
     sends: what comes out of it, a torpedo or a Flight, and at most `most` of those are out. leads: it wants its place by where she will lie so many turns on, not by where she lies when it is there. flight: small craft, nothing is in their way.
     twice: each of its two rows fires, one after the other. long: its one shot is told so many turns before, down one line, and it stands until it has fired; then it goes up to `shifts`. through: what the shot meets takes off it what it has itself, and the rest goes on. shuts: the bay it lies at. tough: she cannot crush it, only shove it aside. lays: what a mine it leaves behind costs her. idle: it never fires, and holds nobody here alone. calls: whoever is with it goes when it is gone, and it does not go by itself.
-    great: half of a great ship, which the rule of an end moves (ends/halves.mjs): it has a hull that keeps its losses, `hull` and `whole` of the foe itself, and Bulkheads; nobody boards it, and her bow rams it. */
+    great: half of a great ship, and of whose (../her/captains.js), which the rule of an end moves (ends/halves.mjs): it has a hull that keeps its losses, `hull` and `whole` of the foe itself, and Bulkheads; nobody boards it, and her bow rams it. */
 export const FOES = {
   flight: { size: 1, wide: 1, go: 5, hits: 1, reach: 5, every: 1, worth: 6, flight: 1 },
   torpedoBoat: { size: 2, wide: 1, go: 4, hits: 4, reach: 10, every: 2, worth: 12, sends: 'torpedo', leads: 2 },
@@ -19,7 +19,7 @@ export const FOES = {
   carrier: { size: 8, wide: 2, go: 1, hits: 0, reach: 0, every: 2, worth: 45, sends: 'flight', most: 3, calls: 1 },
   boarder: { size: 2, wide: 1, go: 4, hits: 2, reach: 1, every: 1, worth: 16, shuts: 1 }, // it only held the bay at first, and six of them cost her nothing (23 December)
   breaker: { size: 8, wide: 2, go: 2, hits: 4, reach: 1, every: 1, worth: 40, tough: 1, through: 1 },
-  half: { size: 99, wide: 3, go: 9, hits: 0, reach: 0, every: 1, worth: 0, idle: 1, tough: 1, great: 1 },
+  half: { size: 99, wide: 3, go: 9, hits: 0, reach: 0, every: 1, worth: 0, idle: 1, tough: 1, great: 'halves' },
   chaser: { size: 3, wide: 1, go: 3, hits: 3, reach: 3, every: 2, worth: 12 }, // 3 and not 4: it keeps up straight on, and a swing leaves it at her side for its next shot, where what lies in a bay takes it
 }
 
@@ -30,7 +30,7 @@ export const midOf = (f) => { const k = (wideOf(f) - 1) / 2; return [f.x + k, f.
 export const foe = (s, kind, x, y, face) => ({ id: s.next++, kind, x, y, face, held: 0, aims: 0, count: s.next % 2, slow: 0, took: 0, had: 0, to: null })
 /** What must reach it this turn. */
 export const sizeOf = (f) => FOES[f.kind].size
-export const bodyOf = (f) => ({ id: fid(f), kind: f.kind, n: f.id, at: midOf(f), face: f.face, facing: [...D[f.face]], cells: cellsOf(f), hull: f.hull ?? sizeOf(f), hullMax: f.whole ?? sizeOf(f), big: FOES[f.kind].wide > 1 ? 3.1 : 2.1 })
+export const bodyOf = (f) => ({ id: fid(f), kind: f.kind, n: f.id, at: midOf(f), face: f.face, facing: [...D[f.face]], cells: cellsOf(f), hull: f.hull ?? sizeOf(f), hullMax: f.whole ?? sizeOf(f), ...(FOES[f.kind].great ? { big: 1, great: FOES[f.kind].great, half: 'back', long: longOf({ bound: { half: 'back' } }), most: PARTS.bulkheads.most } : { big: FOES[f.kind].wide > 1 ? 3.1 : 2.1 }) })
 
 // ---------------------------------------------------------------- they fire
 export function theyFire(s) { for (const f of s.foes.slice()) if (!s.over && s.foes.includes(f)) shoot(s, f) }

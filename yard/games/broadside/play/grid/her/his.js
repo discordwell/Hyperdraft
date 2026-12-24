@@ -18,10 +18,10 @@ export function spine(g, to = 132) {
   g.sides((s) => { for (let i = 0; i < n; i++) plate(g, [[at(i), s * 1.4], [at(i + 1), s * 1.4], [at(i + 1) - 14, s * 21], [at(i) - (i ? 14 : 0), s * 21]], SLOPE, i % 2 ? O.slab : O.deck, { thick: 6 }) })
   hue(g, O.dark, KIND.hollow).prism(rect(-140, to, -1.6, 1.6), 7, 8.3, { bev: 0 })
 }
-/** what every one of them has: a rail to each side of the spine, and his six bays on it like buckles */
-export function frame(g) {
-  g.sides((s) => { hue(g, O.slab).prism(rect(-146, 118, s * 43, s * 56), -14, -4, { bev: 0.8 }); for (const x of [-63, 35]) hue(g, O.side).prism(rect(x - 9, x + 9, s * 19, s * 45), -13, -6, { bev: 0.6 }) })
-  for (const { x, s } of BAYS) {
+/** what every one of them has: a rail to each side of the spine, and his six bays on it like buckles. Half a ship has only some of them */
+export function frame(g, { bays = BAYS, from = -146, to = 118, walls = [-63, 35] } = {}) {
+  g.sides((s) => { hue(g, O.slab).prism(rect(from, to, s * 43, s * 56), -14, -4, { bev: 0.8 }); for (const x of walls) hue(g, O.side).prism(rect(x - 9, x + 9, s * 19, s * 45), -13, -6, { bev: 0.6 }) })
+  for (const { x, s } of bays) {
     hue(g, O.side).prism(rect(x - MOUTH - 5, x + MOUTH + 5, s * 16, s * WIDE), -15, FLOOR, { bev: 0.8 }); hue(g, O.slab).prism(rect(x - MOUTH - 5, x + MOUTH + 5, s * 16, s * BACK), FLOOR, DECK, { bev: 0.6 })
     for (const e of [-1, 1]) {
       hue(g, O.slab).prism(rect(x + e * MOUTH, x + e * (MOUTH + 5.4), s * BACK, s * WIDE), -10, DECK - 1, { bev: 0.7 }); hue(g, O.red).prism(rect(x + e * (MOUTH + 0.6), x + e * (MOUTH + 4.6), s * (BACK + 2), s * (WIDE + 1.4)), DECK - 1.2, DECK + 1.2, { bev: 0.5 }) // the cheeks of a bay are red, so that one can count them

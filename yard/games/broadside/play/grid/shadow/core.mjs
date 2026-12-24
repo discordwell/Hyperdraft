@@ -21,10 +21,10 @@ export const RULES = {
   armor: { port: 2, starboard: 2, bow: 4, stern: 0 }, ram: 5, ramCost: 1, strips: 1, lasts: 12, twice: 1, hunts: 16, apart: 26, kept: 28, scrape: 2, // a match: ./duel.mjs. strips: so many plates a bow can lose in one turn. twice: the orders it costs to have one ship work twice
   long: 8, // a fight that has no end of its own lasts so many turns: then they break off
 }
-/** her: a great ship. front, back: what one is when the rule of an end has broken it in two (ends/halves.mjs, `bound.half`): the front turns about the place of the break, which was her middle. */
-export const B = board({ kind: 'square', w: W, h: H, shapes: { her: long(3, 3, 1), front: long(3, 0, 1), back: long(1, 1, 1) } })
+/** her: a great ship. front, back: what one is when the rule of an end has broken it in two (ends/halves.mjs, `bound.half`): the front is her four bays before the wall behind the second one and turns about what was her middle, the back is the last two. */
+export const B = board({ kind: 'square', w: W, h: H, shapes: { her: long(3, 3, 1), front: long(3, 1, 1), back: long(1, 1, 1) } })
 /** From its stern to its bow, in cells ahead of the one it turns about. */
-const LONG = { her: [-3, 3], front: [0, 3], back: [-1, 1] }, SHAPES = Object.keys(LONG)
+const LONG = { her: [-3, 3], front: [-1, 3], back: [-1, 1] }, SHAPES = Object.keys(LONG)
 export const longOf = (s) => LONG[s.bound?.half ?? 'her']
 export const D = B.dirs, IN = (x, y) => x >= 0 && y >= 0 && x < W && y < H
 export const ROWS = [[3, 2], [1, 0, -1], [-2, -3]], bayAt = (t) => (t >= 2 ? 0 : t >= -1 ? 1 : 2)
@@ -181,7 +181,7 @@ export const smallOf = (p) => ({ id: `s${p.id}`, kind: p.kind, n: p.id, at: [p.x
 /** What reaches a foe in one turn is added up. Its size breaks it; less has done nothing when the turn is over. */
 export function reach(s, f, n, by, at = midOf(f)) {
   if (n <= 0 || !s.foes.includes(f)) return
-  if (f.hull !== undefined) { const had = f.hull, dmg = Math.max(0, Math.min(n, had, PARTS.bulkheads.most - f.took)); f.hull -= dmg; f.took += dmg; say({ t: 'hit', by, to: fid(f), dmg, stopped: n - dmg, n, took: f.took, size: had, cell: at }); if (!f.hull) gone(s, f, 'destroyed'); return } // half of a great ship: what it has lost stays lost, and it has Bulkheads
+  if (f.hull !== undefined) { const had = f.hull, dmg = Math.max(0, Math.min(n, had, PARTS.bulkheads.most - f.took)); f.hull -= dmg; f.took += dmg; say({ t: 'hit', by, to: fid(f), dmg, stopped: n - dmg, n, cell: at }); if (!f.hull) gone(s, f, 'destroyed'); return } // half of a great ship: what it has lost stays lost, and it has Bulkheads
   f.took += n; const size = sizeOf(f)
   say({ t: 'hit', by, to: fid(f), dmg: f.took >= size ? size : 0, stopped: 0, n, took: f.took, size, cell: at })
   if (f.took >= size) gone(s, f, 'destroyed')
