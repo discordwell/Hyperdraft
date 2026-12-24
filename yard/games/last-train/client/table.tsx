@@ -296,7 +296,7 @@ function roleName(role: FoeRole, otherwise: string): string {
 }
 
 /** What a foe has of its own, as the badge on its plate says it: a sign for each, and their rules. */
-export type BadgeSign = (typeof TRAIT_SIGNS)[keyof typeof TRAIT_SIGNS] & { readonly n: number | string | null; /** What that comes to as the lever stands, where it changes. */ readonly then?: number };
+export type BadgeSign = (typeof TRAIT_SIGNS)[keyof typeof TRAIT_SIGNS] & { readonly n: number | string | null; /** What that comes to as the lever stands, where it changes. */ readonly then?: number; /** It is what happens as the lever stands. */ readonly lit?: true };
 export type Badge = { readonly signs: readonly BadgeSign[]; readonly rules: readonly string[] };
 const one = (name: string): string => (/^The /.test(name) ? name.replace(/^The /, "the ") : `${/^[AEIOU]/.test(name) ? "an" : "a"} ${name}`);
 /**
@@ -304,15 +304,17 @@ const one = (name: string): string => (/^The /.test(name) ? name.replace(/^The /
  * player's run on Hard, 2026-12-23): it was read off the foe's row, whose numbers are Regular's, so the Devil was said to
  * come back with 179 health and came with 210.
  */
-export function badgeOf(data: FoeData | null | undefined, up = false, turn: Pick<TurnAhead, "beside" | "acts"> | null = null): Badge | null {
+export function badgeOf(data: FoeData | null | undefined, up = false, turn: Pick<TurnAhead, "beside" | "acts"> | null = null, uid: number | null = null): Badge | null {
   if (data == null) return null;
   // What it throws at half its health is said on its bar (`barMarkOf`).
   const { throws: _onItsBar, ...own } = data;
   const traits = traitsOf(own);
   const goes = turn?.acts.find((a) => a.comesBack !== undefined)?.comesBack ?? turn?.beside;
   const then = own.beside === undefined || goes == null || goes === own.beside.n ? {} : { then: goes };
+  // It moves before the Highball the lever stands at.
+  const first = turn?.acts.some((a) => a.foe === uid && a.first === true) === true;
   const says = up ? [COMING_DOWN] : foeTraitsSay(own, (k) => one(foeTable[k]?.name ?? k));
-  return traits.length === 0 ? null : { signs: traits.map((t) => ({ ...traitSign(t, own), n: traitNumber(t, own), ...(t === "beside" ? then : {}) })), rules: then.then === undefined ? says : [...says, `As the lever stands: ${then.then}.`] };
+  return traits.length === 0 ? null : { signs: traits.map((t) => ({ ...traitSign(t, own), n: traitNumber(t, own), ...(t === "beside" ? then : {}), ...(t === "quick" && first ? { lit: true as const } : {}) })), rules: then.then === undefined ? says : [...says, `As the lever stands: ${then.then}.`] };
 }
 
 /** A foe's own things where the replay has got to: the places beside it and the light of the moon behind it change as the turn plays (shape.tsx `LtView`). */

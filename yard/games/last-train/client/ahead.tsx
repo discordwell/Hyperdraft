@@ -973,7 +973,9 @@ export function FoeBadge(props: { readonly plate: Rect; readonly badge: Badge; r
       <span style={{ width: w, height: SIGHT, boxSizing: "border-box", display: "flex", alignItems: "center", justifyContent: "space-evenly", borderRadius: 5, background: "var(--plate)", color: "var(--on-plate)", border: "2px solid var(--on-plate)" }}>
         {signs.map((s) => (
           <Fragment key={s.glyph}>
-            <Glyph name={s.glyph} size={18} />
+            <span data-sign-lit={s.lit === true ? "" : undefined} style={{ display: "block", lineHeight: 0, ...(s.lit === true ? { color: "var(--game-ink-lemon)" } : {}) }}>
+              <Glyph name={s.glyph} size={18} />
+            </span>
             {s.n !== null && <span className="num" style={{ fontSize: asText(BADGE_PX), fontWeight: 700, lineHeight: 1 }}>{s.n}</span>}
             {s.then !== undefined && <Then text={String(s.then)} />}
           </Fragment>
