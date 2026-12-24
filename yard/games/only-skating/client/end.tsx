@@ -150,7 +150,7 @@ function Words(props: { readonly as: keyof typeof WORDS; readonly box: DesignBox
 
 function Title(props: { readonly as: keyof typeof WORDS; /** Its own size, where the words are many. */ readonly px?: number; readonly children: ReactNode }) {
   const px = WORDS[props.as].title[useForm() === "phone" ? 1 : 0];
-  return <h1 className="display" style={{ margin: 0, fontSize: props.px ?? px, lineHeight: 0.86, textWrap: "balance" }}>{props.children}</h1>;
+  return <h1 className="display" style={{ margin: 0, fontSize: props.px ?? px, lineHeight: props.as === "deals" ? 1 : 0.86, textWrap: "balance" }}>{props.children}</h1>;
 }
 
 /** The line the story keeps for a run lost in this act (bible/story.ts `loss/act-<n>`): the dark gods say it. */
@@ -253,7 +253,7 @@ function Offered(props: { readonly o: SkateObs; readonly best: Best | null; read
     <>
       {!store.clock.frozen() && levelOf(shell.settings.motion) !== "off" && <style>{COMES(board?.id ?? null)}</style>}
       <div className="row" style={{ alignItems: "baseline", gap: phone ? "0 14px" : "16px 34px", flexWrap: "wrap", fontSize: phone ? 14 : 24 }}>
-        <Title as="deals" {...(phone && board !== null ? { px: 28 } : {})}>{board === null ? "You won" : `You won on ${board.name}`}</Title>
+        <Title as="deals" {...(phone && board !== null ? { px: 25 } : {})}>{board === null ? "You won" : `You won on ${board.name}`}</Title>
         <Landing best={best} px={phone ? 24 : 60} />
       </div>
       <div className="row" data-region="wheels" style={{ gap: phone ? 12 : 24, flexWrap: "nowrap", alignItems: "center", flex: "none", height: tall }}>

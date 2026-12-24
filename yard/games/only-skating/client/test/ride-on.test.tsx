@@ -19,16 +19,17 @@ import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixtu
 import { game } from "../../content/index.ts";
 import { STARTER, fight } from "../../content/keys.ts";
 import { blessingDef } from "../../mechanics/debt/blessings.ts";
-import type { LineState } from "../../mechanics/types.ts";
+import type { DebtRun, LineState } from "../../mechanics/types.ts";
 import { LINE } from "../../mechanics/types.ts";
-import { edit, endTurn as endTurnIn, fightOf, read } from "../../test/helpers/fight.ts";
-import { lineFor, unhurt } from "../../test/helpers/spots.ts";
+import { debtIn, edit, endTurn as endTurnIn, fightOf, read } from "../../test/helpers/fight.ts";
+import { lineFor, tricksFor, unhurt } from "../../test/helpers/spots.ts";
 import { script } from "../facts.tsx";
 import client from "../index.tsx";
 import { comesTo } from "../bill.ts";
 import { costsOf, leftsOf } from "../costs.ts";
 import { LandMark } from "../land.tsx";
 import { rideLines } from "../bill-words.ts";
+import { tookWords } from "../line.tsx";
 import type { End, Shape } from "../shape.tsx";
 import { RideOn } from "../tail.tsx";
 import { turnOf } from "../turn.tsx";
@@ -85,6 +86,42 @@ describe("what RIDE ON does to them", () => {
       expect(lefts.get(him.uid as number)).toMatchObject({ leaves: after, falls: after === 0 });
       expect([...lefts.keys()]).toEqual([him.uid]);
     }
+  });
+});
+
+// Regression (2026-12-24, somebody new at the Ditch): with 500 on the line the flood took both of them, and the one she wasn't
+// landing on kept a full red bar.
+describe("whoever something besides the blow takes away", () => {
+  const lefts = (s: GameState, asked: string | null = null) => leftsOf(turnOf(s), null, asked, read(game, s).enc.enemies.map((e) => ({ uid: e.uid as number, hp: e.hp, max: e.maxHp })));
+  const owes = (r: DebtRun): DebtRun => ({ ...r, blessings: [{ id: "regrowth", god: "grind", act: 1, debt: 1 }], owed: [{ id: 1, god: "grind", blessing: "regrowth", act: 1, from: "stash" }], nextId: 2 });
+  const at = (key: string, act: 1 | 2 | 3, opts = {}): GameState => unhurt(fightOf(game, fight(key), STARTER, { act, difficulty: "hard", ...opts }));
+  const uids = (s: GameState): number[] => read(game, s).enc.enemies.map((e) => e.uid as number);
+
+  it("has it on his own bar as a fall has it: all the flood takes, whoever is landed on, and none it leaves dry", () => {
+    const s = lineFor(at("a3-ditch", 3, { debt: owes }), 900), his = debtIn(game, s).standing[0]!.uid, theirs = uids(s).filter((uid) => uid !== his);
+    expect(theirs.length).toBeGreaterThan(1);
+    for (const uid of theirs) expect([...lefts(s, `endTurn:land:${uid}`)].map(([x, l]) => [x, l.falls]), `landing on ${uid}`).toEqual(theirs.map((x) => [x, true]));
+    expect(theirs.map((uid) => lefts(s).get(uid)?.falls)).toEqual(theirs.map(() => true));
+    // Dry, and hit by nothing.
+    expect(lefts(s, `endTurn:land:${theirs[0]}`).get(his)).toBeUndefined();
+    // Short of it only the one she lands on is touched.
+    const dry = lineFor(s, 100);
+    expect([...lefts(dry, `endTurn:land:${theirs[0]}`).keys()]).toEqual([theirs[0]]);
+  });
+
+  it("is the one who leaves the Play, the one the sale lets go, and all who go home with the last one on a ride", () => {
+    const play = tricksFor(at("a3-first-play", 3), [[1, "spin"], [1, "grind"], [1, "flip"]]), [a, b] = uids(play);
+    expect([lefts(play, `endTurn:land:${a}`).get(a!)?.falls, lefts(play, `endTurn:land:${a}`).get(b!)?.falls]).toEqual([false, true]);
+    const sale = lineFor(at("a3-bids", 3), 1), [one, other] = uids(sale);
+    expect(lefts(sale, `endTurn:land:${other}`).get(one!)?.falls).toBe(true);
+    const lost = edit(game, at("a3-lost", 3), (es) => void es.enc.enemies.splice(1)), turn = turnOf(lost)!;
+    expect(lefts(lost, turn.sticker).get(uids(lost)[0]!)?.falls).toBe(true);
+  });
+
+  it("is named by the words of the landing that takes him, and by no others", () => {
+    const s = lineFor(at("a3-ditch", 3), 900), [a, b] = uids(s), took = turnOf(s)!.ends.find((e) => e.key === `endTurn:land:${a}`)!.took;
+    expect(took.find((t) => t.uid === b)).toMatchObject({ hp: 0, goes: true });
+    expect(tookWords(took, (uid) => `foe ${uid}`)).not.toContain(`foe ${b}`);
   });
 });
 
