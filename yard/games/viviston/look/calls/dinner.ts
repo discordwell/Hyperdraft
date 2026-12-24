@@ -5,8 +5,8 @@ import type { P } from '../ships.ts';
 import { lies } from '../stand.ts';
 import { bowed, type Call, hung, placed } from './call.ts';
 
-/** In dots of the ship: here her hand is, between its points; its joint and its round glass; its two engines; and where a hand has its hull, half as thick as it is there. `edge`: the hooked blade along the outer side of the lower one, in dots of its own, from the first place to the second along the ship. */
-const SHRIKE = { k: 0.68, turn: -0.48, between: [250, 84], joint: [816, 83], glass: [921, 82], round: 62, fires: [[1096, 59], [1096, 104]], hull: [1000, 84], thick: 58 } as const;
+/** In dots of the ship: here her hand is, between its points; its round glass; its two engines; and where a hand has its hull, half as thick as it is there. `edge`: the hooked blade along the outer side of the lower one, in dots of its own, from the first place to the second along the ship. */
+const SHRIKE = { k: 0.68, turn: -0.48, between: [250, 84], glass: [921, 82], round: 62, fires: [[1096, 59], [1096, 104]], hull: [1000, 84], thick: 58 } as const;
 const EDGE = { w: 262, h: 340, k: 0.72, at: [560, 160], hold: [250, 170] } as const;
 export const dinner: Call = {
   pictures: () => ['shrike', 'loose-flaying-edge', 'fire-blue'],

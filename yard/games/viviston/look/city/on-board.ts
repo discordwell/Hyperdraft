@@ -2,7 +2,7 @@
 import type { Spot } from '../../client/fight/arms-types.ts';
 import { burns } from './burns.ts';
 import { CITY } from './draw.ts';
-import { CityCanvas, OVER } from './picture.tsx';
+import { CityCanvas, OVER } from './canvas.ts';
 
 /** Puts it on a board with its middle at `at`, `w` wide. `goes`: so many of its lights go out as this turn ends, and burn low. */
 export type PutsCity = (t: CanvasRenderingContext2D, at: Spot, w: number, lights: number, goes: number) => void;
