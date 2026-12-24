@@ -197,7 +197,7 @@ describe("a trick that happens more than once", () => {
       const key = view === null ? null : playKey(view.card);
       const card = view === null ? null : { now: { uid: view.card, by: "drag", over: DROP.stage, key, marked: [] } as HandNow, view, plays: playsOf(view, () => true), key, seat: null, waits: [] };
       const after = key === null ? null : ahead(o.turn!, { t: "key", key })!.now;
-      return Object.fromEntries(cardsOf({ terms: null, row, viewOf, fall, t: o.turn!, given: 0, held: card, after, legal: engine.legal(o), answer: null }).flatMap((c, i) => {
+      return Object.fromEntries(cardsOf({ terms: null, dawns: false, row, viewOf, fall, t: o.turn!, given: 0, held: card, after, legal: engine.legal(o), answer: null }).flatMap((c, i) => {
         const said = /data-happens="(\d+)"( data-idle)?/.exec(renderToStaticMarkup(createElement("i", null, c.over?.({} as never))));
         return said === null ? [] : [[row[i]!.card as string, `${said[1]}${said[2] === undefined ? "" : " for nothing"}`]];
       }));
