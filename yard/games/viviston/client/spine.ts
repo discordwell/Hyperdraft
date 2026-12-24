@@ -54,7 +54,6 @@ export const SPINE_CSS = `${CHART_CSS}
 .pl-tag { box-shadow: 0 0 0 1.5px var(--edge), 4px 4px 0 var(--under); color: var(--ink); }
 /* What is pressed is bone-white on either ground, as the stops are. */
 .hf .pl-feed .hf-plain { color: var(--game-ink); background: var(--press); border-radius: 5px; box-shadow: 0 0 0 1.5px var(--edge), 4px 5px 0 var(--under); } .hf .pl-feed .hf-plain:hover:not(:disabled) { background: var(--game-raised); }
-.pl-city { background: var(--game-bone); border: 1.5px solid var(--edge); color: var(--game-ink); transform: none; box-shadow: 5px 6px 0 var(--under); }
 /* What a ship may carry lies on the plate itself. */ .pl-may .hf-row > :is(button, span) { background: none; } .pl-carried > span { position: relative; overflow: hidden; display: grid; justify-items: center; align-items: start; } .pl-carried > span:has(> img) { mask-image: linear-gradient(#000 80%, transparent); } .pl-carried .hf-organ { display: grid; place-items: center; } .pl-carried .hf-organ > img { width: 100%; height: 100%; object-fit: contain; } .pl-carried > span > .hf-grip-of { left: 0; top: 0; color: var(--ink); } .pl-carried > span > .hf-grip-of b { text-shadow: 0 0 .1em var(--under), 0 0 .2em var(--under), 0 0 .34em var(--under); }
 .pl-sign { overflow: visible; } .pl-sign > image { filter: drop-shadow(0 0 .8px #f3cfc0) brightness(1.14); transition: filter .18s; } .pl-stop[data-open="false"]:not([data-lit="true"], [data-next="true"]) .pl-sign > image { filter: brightness(.8); } .pl-stop[data-off="true"] .pl-sign.pl-sign > image { filter: brightness(.42) saturate(.7); }
 .pl-stop[data-open="false"] .pl-sign, .pl-stop[data-off="true"] .pl-sign { filter: none; } .pl-stop[data-open="false"] .pl-ships { opacity: 1; } .pl-stop[data-off="true"] :is(.pl-ships, .pl-sign > g) { opacity: .4; } .pl-stop[data-off="true"] .pl-sign > circle { stroke-opacity: .4; fill: color-mix(in srgb, var(--disc, var(--game-chalk)) 40%, var(--space)); }
@@ -67,7 +66,6 @@ export const SPINE_CSS = `${CHART_CSS}
 .pl-head > span { text-shadow: none; color: #d9bcb8; }
 .hf[data-page="chart"] .hf-undo.hf-undo:disabled { visibility: hidden; }
 /* The city hangs in the dark without a box, and goes over into it (asked for so, 2026-12-23). */
-.pl-city { background: none; border: 0; box-shadow: none; color: var(--game-chalk); /* an orbit goes by behind the words */ text-shadow: 0 0 2px #180a1a, 0 0 4px #180a1a, 0 0 6px #180a1a, 0 0 10px #180a1a; } .pl-city > span { -webkit-mask-image: radial-gradient(closest-side, #000 46%, transparent); mask-image: radial-gradient(closest-side, #000 46%, transparent); }
 `;
 
 /** The title of the trial: what the ways on are stands in the middle over all of them, under her and on the dark (asked for so, 2026-12-23). */

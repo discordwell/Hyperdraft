@@ -9,7 +9,8 @@ export const NUMBERS: Numbers = {
   foeHits: { hard: 1.3, regular: 0.6 },
   // For what the people and parts of that day add in acts 2 and 3; the first act stays as it was (asked for so, 2026-12-23).
   strikes: [1, 1.2, 1.3],
-  hulls: [1, 1.2, 1.2],
+  // A step more hull after the parts were set right: of 60 runs on Hard who goes by looks won 62 and who knows 90 in a hundred (2026-12-24).
+  hulls: [1, 1.3, 1.3],
   mend: { hard: 0.5, regular: 0.5 },
   relights: 1,
   dark: 3,

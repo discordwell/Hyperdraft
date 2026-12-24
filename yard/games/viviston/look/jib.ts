@@ -70,12 +70,22 @@ export function jib(g: CanvasRenderingContext2D, d: number, { line, bend, from: 
   g.restore();
 }
 
-/** A hand as slender at its wrist as its arm: its forearm is drawn in, from where the picture begins to where the hand does, about its own middle. `wrist` and `whole`: the column, the middle and half the breadth there; `to`: half of it as it is to be there; `ends`: from this column on it is as it was painted. */
-export function slender(im: HTMLImageElement | HTMLCanvasElement, wrist: readonly [number, number, number], whole: readonly [number, number, number], to: number, ends: number): HTMLCanvasElement {
-  const c = document.createElement('canvas'), g = c.getContext('2d', { willReadFrequently: true })!, k = Math.min(1, to / whole[2]); c.width = im.width; c.height = im.height; g.imageSmoothingQuality = 'high';
-  for (let x = 0; x < im.width; x++) {
-    const s = x >= ends ? 1 : mix(k, 1, smooth((x - whole[0]) / Math.max(1, ends - whole[0]))), on = Math.max(0, Math.min(1.4, (x - wrist[0]) / Math.max(1, whole[0] - wrist[0]))), mid = mix(wrist[1], whole[1], on);
-    if (s > 0.999) { g.drawImage(im, x, 0, im.width - x, im.height, x, 0, im.width - x, im.height); break; } g.drawImage(im, x, 0, 1, im.height, x, mid * (1 - s), 1, im.height * s);
+/** From where to where the forearm goes in each column of a hand that is laid flat, from this one, its middle and half its breadth there, on to both sides; null: it is not there. What hangs beside it, as her own fingers do, or a container, is not of it. */
+export type Forearm = readonly (readonly [from: number, to: number] | null)[];
+export function forearmIn({ data, width: w, height: h }: Pick<ImageData, 'data' | 'width' | 'height'>, [x, mid, half]: readonly [number, number, number]): Forearm {
+  const all: (readonly [number, number] | null)[] = Array.from({ length: w }, () => null);
+  const near = (at: number, [from, to]: readonly [number, number]): readonly [number, number] | null => { let begins = -1, one: readonly [number, number] | null = null; for (let y = 0; y <= h; y++) { const there = y < h && data[4 * (y * w + at) + 3]! > 12; if (there && begins < 0) begins = y; if (!there && begins >= 0) { if (begins <= to && y >= from) one = [one?.[0] ?? begins, y]; begins = -1; } } return one; };
+  const first = Math.max(0, Math.min(w - 1, Math.round(x))); for (const way of [1, -1]) { let is: readonly [number, number] | null = [mid - half, mid + half]; for (let at = first; at >= 0 && at < w && is !== null; at += way) all[at] = is = near(at, is); }
+  return all;
+}
+
+/** A hand as slender at its wrist as its arm: its forearm is drawn in, from where the picture begins to where the hand does, about its own middle, and what hangs beside it stays as it was painted. `wrist` and `whole`: the column, the middle and half the breadth there; `to`: half of it as it is to be there; `ends`: from this column on it is as it was painted. */
+export function slender(im: HTMLImageElement | HTMLCanvasElement, wrist: readonly [number, number, number], whole: readonly [number, number, number], to: number, ends: number, arm?: Forearm): HTMLCanvasElement {
+  const c = document.createElement('canvas'), g = c.getContext('2d', { willReadFrequently: true })!, k = Math.min(1, to / whole[2]); c.width = im.width; c.height = im.height; g.imageSmoothingQuality = 'high'; g.drawImage(im, 0, 0);
+  const its = arm ?? forearmIn(g.getImageData(0, 0, c.width, c.height), whole), from = Math.min(im.width, Math.ceil(ends));
+  for (let x = 0; x < from; x++) {
+    const s = mix(k, 1, smooth((x - whole[0]) / Math.max(1, ends - whole[0]))), on = Math.max(0, Math.min(1.4, (x - wrist[0]) / Math.max(1, whole[0] - wrist[0]))), mid = mix(wrist[1], whole[1], on), at = its[x] ?? null; if (s > 0.999) break; if (at === null) continue;
+    const [y, high] = [at[0], at[1] - at[0]]; g.clearRect(x, y, 1, high); g.drawImage(im, x, y, 1, high, x, mid + (y - mid) * s, 1, high * s);
   }
   return c;
 }
