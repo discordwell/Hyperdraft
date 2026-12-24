@@ -458,7 +458,7 @@ Built on 2026-12-23 in `mechanics/line/spots-bosses.ts`, where all his numbers a
   `LORD.wants` is how many she must make before she can land on him, and is felt most by a deck that needs few.
   `LORD.floor` only makes him longer, and asks a very strong deck little.
 
-## 3b. The Deep Pool (`a3-deep`), a way he fights: built
+## 3b. The Deep End (`a3-deep`), a way he fights: built
 > **Each ride goes a step deeper: your landing and his blow count ×2, ×3, ×4.**
 
 Built on 2026-12-24 in `mechanics/line/deep-pool.ts`, where his numbers are (`DEEP`: his health, what a cart hits for on the
@@ -545,7 +545,7 @@ Counted before he got up again, when he had all his health at once:
 | 7,000, 20 and 16, on Regular | 5.2 | 4 | 2.5 | none |
 
 Fourteen other decks, another strong player, each at every last fight of an act: 11.1 for him in 2.6 turns, 18.6 for the Clean
-Floor, 5.4 for the Deep Pool as it was then, and he ended none of them. Such a deck deals 7,000 in one landing, so more health
+Floor, 5.4 for the Deep End as it was then, and he ended none of them. Such a deck deals 7,000 in one landing, so more health
 would only have put it off by a card or two. That is why he gets up: it is one more turn, and no blow is dearer. At first the
 pieces over her head went back up as well, so the landing that felled him was free, and thirteen of the same decks paid 8.9 in
 3.0 turns, nine of them 6 or less. With the loose ones falling, 9.5 in 2.9. All that was with 4,500 health and then 2,000: the

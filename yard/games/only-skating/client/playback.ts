@@ -56,7 +56,7 @@ export function landingOn(o: Observation | null | undefined, foe: number | null)
 
 /**
  * A trick of the line in the play-back: when it begins and how long it has, ms from the landing's start. `mark`: no trick
- * of its own but a step of the place she comes up by (the Deep Pool): the one she reaches, and what she lands so far, which
+ * of its own but a step of the place she comes up by (the Deep End): the one she reaches, and what she lands so far, which
  * each step adds the whole landing to once more.
  */
 export type PlayedStep = TallyStep & { readonly at: number; readonly ms: number; readonly mark?: { readonly on: number; readonly sum: number; readonly adds: number } };

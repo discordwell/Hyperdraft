@@ -847,7 +847,7 @@ describe("a ride and their turn", () => {
   });
 
   // Regression (seen on film, 2026-12-24): her health went as the cart began to tip, half a second before any sand, with no number of hers.
-  it("has the sand of the Deep Pool cost her as it reaches her, a blow with its number", () => {
+  it("has the sand of the Deep End cost her as it reaches her, a blow with its number", () => {
     const s = plays(spotFight("a3-deep"), ["ollie", "brace", "brace", "brace", "boneless"], ["ollie"]).state;
     const { laid } = take(s, "endTurn:ride"), cart = only(laid.filter((c) => c.beats.some((b) => b.beat === "hold" && b.ms === SAND_CART.strikes)), "carts");
     const sand = laid.find((c) => c.seq > cart.seq && c.cue.t === "event" && c.cue.event.e === "hp")!;
