@@ -190,8 +190,9 @@ page's foot, and the tail at the right, which is RIDE ON.
 
 `client/bill.ts` reads the bill of each end off the end itself, played out. `client/costs.ts` says which number stands where.
 `client/cost.tsx` draws them (`Splash`, `Price`, `Deed`, `Strip`). `client/bill-words.ts` has the words. **LAND and RIDE ON have two sentences under the pointer:**
-what it does to them, and what it costs her now. The splash on them says in one sentence what its number is made of, and each sign beside it says its own part
-(`client/told.tsx`). What else a landing sets off is said by the sign it is about: the place's, the total's, a debt's.
+what it does to them, with the debt it lets go ("Trooper takes 6, and the Catch lets one go."), and what it costs her now. The splash on them says in one sentence what its number is made of, and each sign beside it says its own part
+(`client/told.tsx`). What else a landing sets off is said by the sign it is about: the place's, the total's.
+While one of them hides his move, RIDE ON's number is "?", and so is the one in the words of a card that counts what is coming (Duck!, Come At Me).
 `client/test/bill.test.tsx` plays many random turns of every fight, adds up the page and the splash's words, and holds the two sentences to 190 letters.
 
 | What costs or gives | Where it stands | How |

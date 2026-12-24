@@ -354,19 +354,18 @@ export function lineAfterDraw(es: EncSim, s: LineState): void {
   es.log.emit({ e: "energy", delta, after: es.enc.player.energy });
 }
 
-/** What a card's own clause comes to when it is played now: it is played on a copy, whatever it costs, and says it itself. */
+/** What a card's own clause comes to when it is played now: it is played on a copy, for what energy she has (the place may ask what is left of it), and says it itself. */
 function playedFor(es: EncSim, card: CardUid): number {
   let n: number | null = null;
   const state = cloneState(es.state);
   redrawPiles(state, SCREEN_SEED);
   const log: EventLog = { enabled: true, emit: (e) => void (e.e === "mech" && e.by === LINE && e.ev === LINE_EV.fired && e.about?.card === card && (n ??= e.n)), open() {}, close() {}, take: () => [] };
   const copy = encSim({ game: es.game, state, log });
-  copy.enc.player.energy += ENOUGH;
+  // Whatever she is being asked just now waits, and the card that asks it.
+  copy.enc.pending = copy.enc.piles.resolving = null;
   playCard(copy, card, null);
   return n ?? 0;
 }
-/** More energy than any card costs. */
-const ENOUGH = 99;
 
 /** What a card in hand counts to now ("(15 now)", after its count's words; core `amountNow`): its reader's pay, else its first counted clause's; null for a card that counts nothing. */
 export function readerNow(es: EncSim, s: LineState, card: CardUid): AmountNow | null {
