@@ -391,8 +391,8 @@ function Said({ words, good, at }: { words: string; good?: boolean; at: string[]
   const [spots, setSpots] = useState<{ x: number; y: number }[]>([]);
   useLayoutEffect(() => {
     const rects = at.map((key) => el(key)?.getBoundingClientRect()).filter((r): r is DOMRect => !!r?.width);
-    // Under the numbers that float up there in the same moment, not on them.
-    const numbers = [...document.querySelectorAll('.t-moving .t-float')].map((f) => f as HTMLElement).map((f) => ({ x: parseFloat(f.style.left), y: parseFloat(f.style.top) }));
+    // Under the numbers that float up there in the same moment, not on them, whoever draws them: a game may do it itself (Minecraft, 2026-12-24).
+    const numbers = [...document.querySelectorAll('.t-float')].map((f) => f as HTMLElement).map((f) => ({ x: parseFloat(f.style.left), y: parseFloat(f.style.top) }));
     const clear = (p: { x: number; y: number }) => numbers.reduce((q, n) => (Math.abs(n.x - q.x) < 160 && Math.abs(n.y - q.y) < 46 ? { x: q.x, y: n.y + 46 } : q), p);
     setSpots((rects.length ? rects.map(middle) : [{ x: window.innerWidth / 2, y: window.innerHeight * 0.42 }]).map(clear));
     // eslint-disable-next-line react-hooks/exhaustive-deps

@@ -307,6 +307,23 @@ def _shelf(e: dict) -> dict:
     return out
 
 
+def _plain(said: str) -> str:
+    return " ".join(re.findall(r"[a-z]+|[0-9]+", re.sub("['’]", "", said.lower())))
+
+
+def _own_first(asks: list[dict]) -> list[dict]:
+    """A question typed as it stands finds its own answer: no other one is also asked in just these words."""
+    own = {_plain(a["q"]) for a in asks}
+    return [{**a, "also": [w for w in a["also"] if _plain(w) == _plain(a["q"]) or _plain(w) not in own]} if "also" in a else a for a in asks]
+
+
+def _with_line(asks: list[dict], decks: list[dict]) -> list[dict]:
+    """How a deck wins stands once, on the page of the deck: in the words of whoever wrote it at length, and else in its own line."""
+    long = {re.sub(r"\bthe ", "", _plain(a["q"])): a for a in asks}
+    told = {id(at): d for d in decks if (at := long.get(re.sub(r"\bthe ", "", _plain(d["q"]))))}
+    return [{**a, "on": told[id(a)]["on"], "also": [*a.get("also", []), *told[id(a)]["also"]]} if id(a) in told else a for a in asks] + [d for d in decks if d not in told.values()]
+
+
 def entries(wiki: WikiPayload) -> dict:
     mark, hints = _marker(wiki), wiki.hints
     to = lambda name: f"c:{slug(name)}"
@@ -326,7 +343,7 @@ def entries(wiki: WikiPayload) -> dict:
               **({"first": i + 1} if i < FIRST else {}), **({"sign": sign} if (sign := signs.get(slug(g.term))) else {}),
               **({"shows": to(card)} if (card := shows.get(slug(g.term))) else {})} for i, g in enumerate(wiki.glossary)]
     listed = _signs_in_words(wiki.game, [sign for s in wiki.manual if s.id == "signs" for sign in _signs(s.paragraphs)], words)
-    asks = [*_asks(wiki, pages, {c.face.name: to(c.face.name) for c in wiki.cards}, mark), *_with(wiki, mark), *_against(wiki, mark), *_looks(wiki.game, listed, words)]
+    asks = _own_first([*_with_line(_asks(wiki, pages, {c.face.name: to(c.face.name) for c in wiki.cards}, mark), _with(wiki, mark)), *_against(wiki, mark), *_looks(wiki.game, listed, words)])
     out = {
         "v": 1,
         "game": {"id": wiki.game, "title": wiki.title},

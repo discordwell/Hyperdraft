@@ -1,6 +1,7 @@
 /** A creature on the table: cut paper on its feet, with its heart, what it hits for, its cups of light, and what is the matter with it. */
 import type { CSSProperties } from 'react';
 import { Place, Thing, useArrival, usePlay } from '../../kit';
+import { thing } from '../../kit/acting';
 import type { Who } from '../../types';
 import { measure, outline, paper, shadow, turned } from './figures';
 import { Mouth, useHalves } from './Halves';
@@ -90,6 +91,8 @@ export function Kin({ id, who, spot, ghost = false, onPoint }: {
   const ownWay = !ghost && ((beat?.id === id && (/^(lay|grow|shrink)$/.test(beat.kind) || (beat.kind === 'front' && !!beat.comes))) || (step?.kind === 'attack' && step.source === id));
   /** What the half one is over does stands at the card that is carried there (`useLets`); at the creature, what the other half would do. */
   const says = (half: 'play' | 'feed') => doing !== null && (doing !== half || play.points);
+  /** An aimed charm says it at whoever it is held over, theirs as well as yours: it was the one thing let go without a word (2026-12-24). */
+  const charmed = !ghost && play.points && play.aim === thing(id) && !!play.board.you.hand?.includes(play.hold?.source ?? '');
   const figure = (
     <span className="kin-body" style={vast ? { height: u(h), top: 0 } : { height: '100%', bottom: 0 }}>
       <span className="kin-paper" data-turned={turned(c.form, half.faces) ? '' : undefined}>
@@ -138,7 +141,7 @@ export function Kin({ id, who, spot, ghost = false, onPoint }: {
       {!!c.powers_left && who === 'you' && <i className="kin-reach" style={{ ...off(0, -h - (plan.wide ? 6 : 2)), '--s': u(sign) } as CSSProperties} />}
       {!!c.powers_left && who === 'you' && <span className="kin-at kin-mark kin-power" data-own-touch="" data-say={c.marks?.power} style={{ ...off(0, -h - (plan.wide ? 6 : 2)), '--s': u(sign) } as CSSProperties}><StateSign of="power" /></span>}
       {(also === 'lay' || also === 'shut') && <span className="kin-part" data-place="bench" data-meant={also === 'shut' ? '' : undefined} style={{ ...off(0, -h * 0.5 - plan.part.bench[0]), width: u(plan.part.bench[2]), height: u(h) }} />}
-      {also === 'play' && says('play') && <span className="kin-at kin-verb" data-on={doing === 'play' ? '' : undefined} style={off(0, -Math.min(h, plan.wide ? 420 : 170) - plan.verb[0])}>Play</span>}
+      {(charmed || (also === 'play' && says('play'))) && <span className="kin-at kin-verb" data-on={charmed || doing === 'play' ? '' : undefined} style={off(0, -Math.min(h, plan.wide ? 420 : 170) - plan.verb[0])}>Play</span>}
       {says('feed') && <span className="kin-at kin-verb" data-on={doing === 'feed' ? '' : undefined} data-shut={eats ? undefined : ''} style={off(0, front ? -plan.verb[1] : part[1] + plan.verb[0])}>Feed</span>}
     </Thing>
   );

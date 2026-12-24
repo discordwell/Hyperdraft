@@ -738,6 +738,17 @@ def test_a_warped_card_says_what_it_was_paid_and_that_it_leaves():
     assert names(match, "you", "creatures") == [] and names(match, "you", "exile") == ["Nova Hellkite"]
 
 
+def test_the_second_way_to_cast_a_card_has_a_place_beside_it():
+    """Held over the table, a card that could be warped or cast whole showed neither what it taps nor where it will stand (2026-12-24)."""
+    def ways(lands, card):
+        match = table({"board": lands, "hand": [card]}, {})
+        return {m.label.partition(card)[2]: m.placement for m in match.legal() if m.source in match.board()["you"]["hand"]}
+    assert ways(["Forest"] * 6, "Mightform Harmonizer") == {"": None, " (warp {2}{G})": "use:warp"}
+    assert ways(["Forest"] * 3, "Mightform Harmonizer") == {" (warp {2}{G})": None}, "the one way there is goes on the table"
+    assert set(ways(["Island"] * 5, "Consult the Star Charts").values()) == {None, "use:kicker"}
+    assert set(ways(["Mountain"] * 6, "Burst Lightning").values()) == {None}, "what is aimed is asked where it is let go"
+
+
 def test_a_spell_with_modes_does_what_was_chosen_though_the_other_side_could_answer():
     """Between the cast and what comes of it lay a step for the other side, and every step is a copy of the game: there the
     spell no longer knew its card, and Iroh's Demonstration did nothing at all."""
