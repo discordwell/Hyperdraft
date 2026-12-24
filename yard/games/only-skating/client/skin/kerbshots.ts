@@ -50,13 +50,6 @@ const stone: PartShot & { readonly frame: readonly [number, number] } = { frame:
   for (let i = 0; i < 7; i++) { const x = (r()-.5)*(LONG-1.6), y = .1+r()*.32, w = .3+r()*.5, up = (r()-.4)*.14; k.put(new T.TubeGeometry(new T.CatmullRomCurve3([[-w, 0], [-w*.2, up], [w, up*.4]].map(([a, b]) => new T.Vector3(x+a!, y+b!, .012))), 20, .009+r()*.008, 5), C.black, {}); }
 } };
 
-/** The way on: a board's tail, grip side up, its plies seen along the lower edge, two bolts where the truck was. */
-const tail: PartShot = { from: [-3, -30], edge: COLD, build(k) {
-  const long = 4.6, wide = 1.04, part = [.16, 1] as const;
-  for (const [i, ply] of [C.ply, 0x2f6f63, C.wood, C.red, C.ply].entries()) k.deck(i === 0 ? C.grip : C.wood, long-i*.012, wide-i*.012, { at: [0, 0, -i*.075] }, ply, part);
-  for (const y of [-.22, .22]) { k.rod(C.bright, [.56, y, .02], [.56, y, .075], .062, .05); k.rod(C.black, [.56, y, .07], [.56, y, .08], .026, .026, 6); }
-} };
-
 /** Six-sided, a hole through it, its edge broken where the spanner took it. */
 function nut(k: Kit, r: number): void {
   const six = (q: number, from = 30) => Array.from({ length: 6 }, (_, i) => [Math.cos((from+i*60)*Math.PI/180)*q, Math.sin((from+i*60)*Math.PI/180)*q] as const), hole = Array.from({ length: 36 }, (_, i) => [Math.cos(-i*Math.PI/18)*r*.52, Math.sin(-i*Math.PI/18)*r*.52] as const);
@@ -107,4 +100,4 @@ const help: PartShot = { from: [-8, 6], lean: 5, edge: COLD, build(k) {
   k.box(C.sky, 1.1, .36, .05, { at: [-.1, 1.4, .08], turn: [0, 0, -5] });
 } };
 
-export const KERB_SHOTS: Readonly<Record<string, PartShot & { readonly frame?: readonly [number, number] }>> = { 'thing.kerb_iron': iron, 'thing.kerb_stone': stone, 'thing.kerb_tail': tail, 'thing.kerb_nuts': nuts, 'thing.kerb_radio': radio, 'thing.kerb_deck': deck, 'thing.kerb_book': book, 'thing.kerb_help': help };
+export const KERB_SHOTS: Readonly<Record<string, PartShot & { readonly frame?: readonly [number, number] }>> = { 'thing.kerb_iron': iron, 'thing.kerb_stone': stone, 'thing.kerb_nuts': nuts, 'thing.kerb_radio': radio, 'thing.kerb_deck': deck, 'thing.kerb_book': book, 'thing.kerb_help': help };

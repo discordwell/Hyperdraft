@@ -16,9 +16,7 @@ import type { ActionKey, Legal, Size, ViewProps } from "../../../../packages/she
 import type { MapFacts } from "../../../../packages/shell/src/page.ts";
 import { useStore } from "../../../../packages/shell/src/app/context.tsx";
 import { PHONE } from "../../../../packages/shell/src/theme/css.ts";
-import { Art } from "../../../../packages/shell/src/ui/Art.tsx";
 import { ActionButton } from "../../../../packages/shell/src/ui/Button.tsx";
-import { Glyph } from "../../../../packages/shell/src/ui/Glyph.tsx";
 import { ScrollMore } from "../../../../packages/shell/src/ui/ScrollMore.tsx";
 import { useTip } from "../../../../packages/shell/src/ui/Tip.tsx";
 import { story } from "../../bible/story.ts";
@@ -33,10 +31,9 @@ import { PAGE_CARD, cardMost, pickSize } from "../page-card.ts";
 import type { Even } from "../pick.tsx";
 import { PageCard } from "../pick.tsx";
 import type { PagesBetween, Shape, SkateObs } from "../shape.tsx";
-import { ART, PLATE, ZONE, isUnder, offerOf, pageObs, readHub } from "../shape.tsx";
+import { ZONE, offerOf, pageObs, readHub } from "../shape.tsx";
 import { faceOf } from "../table.tsx";
-import { overPictures } from "../over.tsx";
-import { FightWon, PlaceBehind, WallBoard, WalkTail, WheelsAtTheCart, WorkAsked, atPump, fixCloser, fixList, isWork, lossLine, lossWhere } from "../views.tsx";
+import { FightWon, PlaceBehind, WallBoard, WalkTail, WheelsAtTheCart, WorkAsked, atPump, fixCloser, fixList, isWork } from "../views.tsx";
 import { DeckDrawer, DiscardDrawer, DrawDrawer } from "../card-drawers.tsx";
 import { CardList, LISTED, ListFace } from "../card-list.tsx";
 import { FixedSign } from "../cart.tsx";
@@ -587,34 +584,7 @@ function PhoneFix(props: Props) {
   );
 }
 
-// ---- the end of the run, and the deck's drawer --------------------------------------------------------------------------------
-
-/**
- * The end of the run on a phone: the act's own place behind it, its word, on a loss the act's line as the desk says it
- * (views.tsx `lossLine`: the cut `loss/line` drew nothing here, LN555), on a Last Park win the ending's name, and the way
- * to the title.
- */
-function PhoneEnding(props: Props) {
-  const o = pageObs(props.model);
-  const won = o?.screen.view === "over" && o.screen.result === "won";
-  const said = won ? null : lossLine(o?.run.act ?? 1);
-  const ending = won ? (props.model.ending ?? null) : null;
-  const named = ending === null ? null : (story.scenes.find((x) => x.key === ending)?.title ?? null);
-  const { w, h } = props.box.size;
-  // While the ending's pictures play over it, its words wait under the panel (as the desk's, views.tsx `Ending`).
-  const playing = props.model.scene < overPictures(props.model).length;
-  return (
-    <div data-region="ending" className="col" style={{ position: "absolute", inset: 0, alignItems: "center", justifyContent: "center", gap: PHONE.gap * 2, padding: PHONE.edge }}>
-      {won && (
-        <div data-region="ending-picture" aria-hidden="true" style={{ position: "absolute", inset: 0, overflow: "hidden", pointerEvents: "none" }}>
-          <Art artKey={isUnder(o) ? PLATE.undercity : ART.plate(o?.run.act ?? 1)} w={w} h={h} fit="cover" />
-          <div style={{ position: "absolute", inset: 0, background: "var(--back)", opacity: 0.72 }} />
-        </div>
-      )}
-      {!playing && <EndingPage model={props.model} send={props.send} box={props.box} said={said} named={named} where={won ? null : lossWhere(o)} plate={isUnder(o) ? PLATE.undercity : ART.plate(o?.run.act ?? 1)} />}
-    </div>
-  );
-}
+// ---- the pages by their names --------------------------------------------------------------------------------
 
 /** The phone's pages, by the views' names (laid.tsx draws each on a phone box). */
 export const PHONE_PAGES: PagesBetween = {
@@ -623,7 +593,7 @@ export const PHONE_PAGES: PagesBetween = {
   rest: PhoneRest,
   fence: PhoneShop,
   study: PhoneFix,
-  ending: PhoneEnding,
+  ending: EndingPage,
   deck: DeckDrawer,
   draw: DrawDrawer,
   discard: DiscardDrawer,
