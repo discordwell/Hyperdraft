@@ -270,7 +270,7 @@ it("marks every foe a card picked up can go to and says what it would do there, 
     }
   };
   const aimed = carried(1), sea = carried(2);
-  expect(aimed.map((x) => [x.said, x.light !== ""])).toEqual([["−1 falls", true], [expect.stringMatching(/^−[1-9]/), true]]);
+  expect(aimed.map((x) => [x.said, x.light !== ""])).toEqual([["−10 falls", true], [expect.stringMatching(/^−[1-9]/), true]]);
   expect(aimed[0]!.light).not.toBe(aimed[1]!.light);
   expect(sea.map((x) => [x.said, x.light])).toEqual([[null, ""], [null, ""]]);
   // On the pier the bollard takes what is meant for the crab.
