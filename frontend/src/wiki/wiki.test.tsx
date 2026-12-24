@@ -19,7 +19,7 @@ const Table = () => (
   </div>
 );
 const small = defineGame({
-  id: 'small', name: 'Small', line: '', theme: {}, Board: Table, Face: ({ card }) => <i>{card?.name}</i>, wiki: true, intro: [{ title: '1', text: '', picture: null }],
+  id: 'small', name: 'Small', line: '', theme: {}, Board: Table, Face: ({ card }) => <i>{card?.name}</i>, wiki: true, intro: [{ title: '1', text: '', picture: null }, { title: '2', text: '', picture: null }],
   about: (card) => ({ name: card.name, wiki: `card-src-cards-${card.name.toLowerCase()}` }),
 });
 const card = (id: string, name: string, text: string) => ({ id, name, kind: 'Spell', tiers: [{ cost: '1', worth: 1, text: [{ text }] }] });
