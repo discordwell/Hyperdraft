@@ -133,7 +133,7 @@ export function holdsPiece(s: Pick<Scene, "boss" | "board" | "marks">, i: number
 }
 
 /** How far apart the two under his ink stand, from middle to middle, in px. */
-const BESIDE = { desk: 144, phone: 64 } as const;
+const BESIDE = { desk: 144, phone: 73 } as const;
 /** Where the `i`th card under his ink has its middle: out before him over the whale's side of the water, the next to be drawn nearest to her. */
 export function inkedAt(b: Pick<Board, "hunter">, m: Pick<Measure, "hunter" | "k" | "phone">, i: number): Pt {
   const his = hunterSize(b);

@@ -17,7 +17,7 @@ import type { Model } from "./shape.tsx";
 import { THING, ZONE } from "./shape.tsx";
 
 /** One card's size in his ink, in px. */
-const SIZE = { desk: { w: 132, h: 184 }, phone: { w: 58, h: 78 } } as const;
+const SIZE = { desk: { w: 132, h: 184 }, phone: { w: 68, h: 80 } } as const;
 /** How long one takes to go under for good, in ms at the common pace. */
 const DROWNS = 620;
 
