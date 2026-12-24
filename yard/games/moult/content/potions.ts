@@ -27,7 +27,7 @@ const all: readonly Potion[] = [
   jar("guts", "Squid Ink", "uncommon", [thingDoes("hush"), shell(10)], "Moult, then gain 10 Shell. Nobody smells it.", { moults: true }),
   jar("glue", "Shell Glue", "uncommon", [thingDoes("glue", 12)], "Your old shell stands in front of you, with 12 more Shell in it."),
   jar("blister", "Strength Powder", "uncommon", [thingDoes("blister", 2)], "Double your Might until your turn ends."),
-  jar("spirit", "Strong Drink", "uncommon", [energy(3)], "Gain 3 energy."),
+  jar("spirit", "Pick-Me-Up", "uncommon", [energy(3)], "Gain 3 energy."),
   jar("clove", "Painkiller", "uncommon", [energy(spare), draw(spare), does("limb", spare)], "Lose every limb you can spare. Gain 1 energy and draw a card for each."),
   jar("lime", "Burning Powder", "uncommon", [does("pierceAll", 18)], "Deal 18 damage to every foe, past Shell."),
   jar("meat", "Drugged Meat", "rare", [stun()], "A foe eats it and does nothing this turn."),

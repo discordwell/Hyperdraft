@@ -113,7 +113,7 @@ export type Fight = {
   putOff: CardUid | null;
   /** Foes shut in a cast, the Shell it has left, and whether she may hit them. */
   shut: { readonly foe: EnemyUid; hp: number; readonly of: number; readonly open: boolean }[];
-  /** Cards still to be played by All of It, Now, and how many times each. */
+  /** Cards still to be played by Play Them All, and how many times each. */
   slab: { readonly cards: CardUid[]; readonly times: number; readonly lies: readonly CardUid[] } | null; slabbed: CardUid | null;
   queue: Event[]; reacting: boolean; now: Event | null;
 };
@@ -873,7 +873,7 @@ export function asHeld<T>(es: EncSim, pull: () => T): T {
   turnState.attacksPlayed = Math.max(1, attacksPlayed ?? 0);
   try { return pull(); } finally { if (attacksPlayed === undefined) delete turnState.attacksPlayed; else turnState.attacksPlayed = attacksPlayed; }
 }
-/** Plays the next of the cards All of It, Now has taken up, each at the first foe it can be aimed at. */
+/** Plays the next of the cards Play Them All has taken up, each at the first foe it can be aimed at. */
 function nextOfSlab(es: EncSim, s: Fight): void {
   while (s.slab !== null) {
     const uid = s.slab.cards.shift();

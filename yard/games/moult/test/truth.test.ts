@@ -137,7 +137,7 @@ describe("a blow that comes later is the number on the card", () => {
   });
 });
 
-// Let Them Do It paid three times its words with the Bed to Grow In, which speaks of a moult and of nothing else (a run by hand,
+// Let Them Do It paid three times its words with the Bed to Grow Strong In, which speaks of a moult and of nothing else (a run by hand,
 // 2026-12-23). On and Straight Off did not see the Shell of three cards that give it in a way of their own.
 describe("a word means what it says and no more", () => {
   const might = (state: GameState): number => encOf(state).player.statuses.grit;
@@ -147,7 +147,7 @@ describe("a word means what it says and no more", () => {
     if (!went.ok) throw new Error(what);
     return went.state;
   };
-  it("the Bed to Grow In makes more of a moult, not of other Might for Shell", () => {
+  it("the Bed to Grow Strong In makes more of a moult, not of other Might for Shell", () => {
     const [plain, abed] = [[], ["bed"]].map((relics) => {
       const at = (hand: string): GameState => { const s = begin("a1_stag", hand, relics, []); Object.assign(encOf(s).player, { block: 30 }); return s; };
       return { moult: might(done(at("cut"), "mech")), broken: might(done(done(at("letthem cut"), "letthem"), "endTurn")), half: might(done(at("half cut"), "half")) };

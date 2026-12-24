@@ -141,7 +141,7 @@ it("asks 2 health for a moult through the Shoehorn after the first in a turn, by
   expect(view(bare(next)).moult.health).toBe(0);
 });
 
-// With Tight Under the Arms+ on, the button said 7 and the moult gave 6: the health was counted by fives after a moult by fours (2026-12-23).
+// With Thick, but It Pinches+ on, the button said 7 and the moult gave 6: the health was counted by fives after a moult by fours (2026-12-23).
 it("counts the health under the Bloody Apron as the Shell of the same moult", () => {
   const tight = go(wearing(begin("tight", ["apron"], true), 0), "play"), m = encOf(tight).mech!["moult"] as unknown as { things: { lost: number } };
   m.things.lost = 23;

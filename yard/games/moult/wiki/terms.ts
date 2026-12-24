@@ -29,7 +29,7 @@ const WORDS: readonly GameTerm[] = [
   word("limb", "limb", "You start with four and never lose the last. You draw a card fewer for each one lost.", ["The first moult of a turn grows them all back."], { forms: ["limb", "limbs"], rules: ["moult.limb"] }),
   word("cast", "Old shell", "The last shell you shed, with the Shell that was in it.", ["It lies there until a card uses it.", "Stood up, it takes the hits before you do.", "Moult again and that shell takes the place of the one lying there.", "With one lying there and one standing, cards use the one lying there first."], { forms: ["old shell", "old shells"], rules: ["moult.cast"] }),
   word("energy", "energy", `Pays for the cards you play. You have ${eco.energy} each turn.`, ["What you do not use is lost when the turn ends."]),
-  word("goes", "Gone once played", "Once you play it the card is out until the fight ends.", ["With All You Can Eat that is every card."]),
+  word("goes", "Gone once played", "Once you play it the card is out until the fight ends.", ["With Everything Must Go that is every card."]),
 ];
 
 /** The stops of the map. Their names are plain words, so a page marks "A fight" and not "Fight the man at her door". */

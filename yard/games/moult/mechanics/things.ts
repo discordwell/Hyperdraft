@@ -18,7 +18,7 @@ import type { Way } from "../content/cards/index.ts";
 export type ThingRule =
   /** The card in her hand that costs the most stays there as her turn ends, the leftmost of those that cost the same (Belt Hook). */
   | "hook"
-  /** A moult of n Shell or less costs no energy (Boot Puller). */
+  /** A moult of n Shell or less costs no energy (Shell Puller). */
   | "jack"
   /** She may moult with no Shell on, as if it were n (Shoehorn). */
   | "shoehorn" | "shoehornAgain"
@@ -28,7 +28,7 @@ export type ThingRule =
   | "sinkers" | "gaff"
   /** Damage of a card past what a foe had left lands on another; a foe with no other beside it is Cracked n, once (Chained Collars). */
   | "couple"
-  /** The next n hits of a fight miss her (Decoy Blanket). The first that would take health takes a limb instead (Wooden Arm). */
+  /** The next n hits of a fight miss her (Trick Blanket). The first that would take health takes a limb instead (Wooden Arm). */
   | "lure" | "peg"
   /** She has n limbs more (Extra Limb). */
   | "bud"
@@ -42,11 +42,11 @@ export type ThingRule =
   | "token"
   /** An attack that costs 2 or more costs 1 more and lands twice (Sledgehammer). */
   | "sledge"
-  /** The blows of her attacks land twice, and once for the rest of a turn in which she moulted (Two-Jawed Trap). */
+  /** The blows of her attacks land twice, and once for the rest of a turn in which she moulted (Trap That Bites Twice). */
   | "trap"
   /** She walks into each fight in n less Shell (Extra Limb). */
   | "lighter"
-  /** She gains no Shell for the rest of a turn in which she moulted (Bed to Grow In). */
+  /** She gains no Shell for the rest of a turn in which she moulted (Bed to Grow Strong In). */
   | "bed"
   /** Where no road leads her to a stop, going there costs n health (Climbing Irons). */
   | "climb"
@@ -60,19 +60,19 @@ export type ThingRule =
   | "awake"
   /** The most health she can have is n less from the day after she takes it (Brittle Varnish). */
   | "frail"
-  /** A turn in which she plays no card, nothing can hit her (Number Nine's Lid). */
+  /** A turn in which she plays no card, nothing can hit her (Lid to Hide Under). */
   | "hinge"
-  /** 1 Shell for every n damage her attacks do to a foe's health; her cards give none (Wallfish Tongue). */
+  /** 1 Shell for every n damage her attacks do to a foe's health; her cards give none (Hungry Snail's Tongue). */
   | "rasp"
   /** She walks in n limbs short (The Hornet's Jaws). */
   | "jaws"
-  /** The last card she played is back in her hand next turn, and costs nothing (The Robber's Grip). */
+  /** The last card she played is back in her hand next turn, and costs nothing (Claw That Won't Let Go). */
   | "thumb"
   /** Fights leave no cards, and a hard one n relics, each a choice of three (Dealer's Contract). */
   | "contract"
   /** A jar works twice (Tin Funnel). Every fight has one in it (Jar Basket). */
   | "funnel" | "creel"
-  /** Cards left lying after a fight are n pearls (Pawn Ticket). */
+  /** Cards left lying after a fight are n pearls (Money-Back Ticket). */
   | "ticket";
 
 export type ThingDoes =
@@ -342,9 +342,9 @@ export function withThings(inner: Mechanic, wears: { readonly start: RelicId; re
   const dries = (es: EncSim, s: Json): string | null => (of(s).things.wet === es.enc.turn ? "The chalk is still wet." : null);
   /** Why an attack cannot be played now, with a cast standing in its way. */
   const barred = (es: EncSim, s: Json, card: CardUid): string | null => (of(s).things.behind === es.enc.turn && of(s).stand !== null && defOf(es.game, es.run, card).type === "attack" ? "Your old shell stands in the way." : null);
-  /** Whether the Bed to Grow In keeps Shell off her for the rest of this turn. */
+  /** Whether the Bed to Grow Strong In keeps Shell off her for the rest of this turn. */
   const abed = (es: EncSim, s: Json): boolean => has(es, "bed") && of(s).moultsNow > 0;
-  /** Why a card that only gives Shell cannot be played with the Wallfish Tongue, or with the Bed to Grow In after a moult, where nothing answers a card like it. */
+  /** Why a card that only gives Shell cannot be played with the Hungry Snail's Tongue, or with the Bed to Grow Strong In after a moult, where nothing answers a card like it. */
   function bared(es: EncSim, s: Json, card: CardUid): string | null {
     const { effect } = faceOf(es.game, es.run, card)!;
     const left = has(es, "rasp") && !isFavor(es.run, card) ? noShell(effect) : has(es, "bed") ? noShell(effect, abed(es, s) ? "moulted" : "bed") : effect;
@@ -538,7 +538,7 @@ export function withThings(inner: Mechanic, wears: { readonly start: RelicId; re
     cardText: (game, card, tier, relics, now) => {
       const whole = inner.cardText!(game, card, tier, relics, now);
       if (whole === null || card.type === "junk") return whole;
-      // A card that comes back does not with All You Can Eat: it is gone.
+      // A card that comes back does not with Everything Must Go: it is gone.
       const said = ((relics ?? now?.run.relics ?? []) as readonly string[]).includes(ONCE) ? whole.replace(/ ?[^.]*comes back to your hand[^.]*\.(?: This turn it [^.]*\.)?/g, "") : whole;
       const fight = now?.fight ?? null, uid = now?.inHand ?? null;
       const on = (of: ThingRule): boolean => (fight !== null ? relicsOn(fight) : relics ?? now?.run.relics ?? []).some((r) => holds(game, r as RelicId, of));
@@ -746,7 +746,7 @@ const noShell = (effect: Effect, by: keyof typeof NONE = "rasp"): Effect =>
   effect.flatMap((op): readonly Op[] => {
     if ((op.op === "block" && by !== "bed") || (op.op === "mech" && op.id === MOULT && NONE[by].has(op.ev))) return [];
     if (op.op === "if") { const so = { ...op, then: noShell(op.then, by), else: noShell(op.else, by) }; return so.then.length + so.else.length > 0 ? [so] : []; }
-    // What comes on a later turn comes with the Bed to Grow In too.
+    // What comes on a later turn comes with the Bed to Grow Strong In too.
     if (op.op === "repeat" || (op.op === "delay" && by === "rasp")) { const so = { ...op, effect: noShell(op.effect, by) }; return so.effect.length > 0 ? [so] : []; }
     return [op];
   });
@@ -757,7 +757,7 @@ const onward = (effect: Effect): Effect =>
     if (op.op === "if") return [{ ...op, then: onward(op.then), else: onward(op.else) }];
     return op.op === "repeat" ? [{ ...op, effect: onward(op.effect) }] : [op];
   });
-/** The moult's own ways to put Shell on her that come to nothing: with the Rasp, with the Bed to Grow In, and with that after a moult. */
+/** The moult's own ways to put Shell on her that come to nothing: with the Rasp, with the Bed to Grow Strong In, and with that after a moult. */
 const WEARS = ["buckram", "overfill", "wear", "wearKeep"] satisfies Does[], AFTER = ["eyes", "eyesHalf"] satisfies Does[];
 const NONE: Readonly<Record<"rasp" | "bed" | "moulted", ReadonlySet<string>>> = { rasp: new Set(WEARS), bed: new Set(AFTER), moulted: new Set([...WEARS, ...AFTER, "chalk"]) };
 
@@ -774,7 +774,7 @@ const GREASY: readonly (readonly [RegExp, string])[] = [
   [/(?<=this turn misses),? now and at the start of your next two turns/g, ", and one on each of your next two turns"],
   [/(?<=this turn misses) straight after/g, ""],
 ];
-/** The same with the Wallfish Tongue, where a card played gives none. */
+/** The same with the Hungry Snail's Tongue, where a card played gives none. */
 const RASPED: typeof GREASY = [
   [/, even past what your shell holds|, or \d+ if you are Soft(?=, now)|, twice if you are Soft/g, ""],
   [/gain \d+ Shell for each card you keep(?: \(\d+\))?/g, "gain 0 Shell"],
@@ -792,7 +792,7 @@ const heavy = (es: EncSim, card: CardUid): number | null => {
   const { cost } = es.run.deck[card]!.tier > 0 ? def.upgraded : def.base;
   return cost >= 2 ? cost : null;
 };
-/** Whether it is a card All You Can Eat makes free; a jar is none. */
+/** Whether it is a card Everything Must Go makes free; a jar is none. */
 const once = (es: EncSim, card: CardUid): boolean => es.run.relics.includes(ONCE) && !isFavor(es.run, card);
 /** With the Sledgehammer the card itself is the dearer one, so that whatever makes it cost nothing takes the 1 more off too. The moult asks for a cost inside a cost: twice through here is still 1 more. */
 const dearer = (es: EncSim, card: CardUid, face: CardFace): CardFace => {

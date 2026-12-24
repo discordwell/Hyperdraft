@@ -84,7 +84,7 @@ function fits(es: EncSim, s: Pick<At["s"], "holds" | "grown" | "slip">, relic: R
   s.grown += sign * comesTo(es, relic, "bud");
   if (sign > 0) s.slip += comesTo(es, relic, "lure");
 }
-/** Those it takes: all she has but All You Can Eat, which is in what her cards cost before any fight. */
+/** Those it takes: all she has but Everything Must Go, which is in what her cards cost before any fight. */
 const hers = (es: EncSim): RelicId[] => es.run.relics.filter((r) => r !== ONCE);
 /** As a fight with one of them begins, before anything of hers does what it does at a fight's start. */
 export function takenAtTheDoor(es: EncSim): EnemyState | null {
