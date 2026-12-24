@@ -2580,10 +2580,11 @@ test("what somebody aboard puts into a hand has their name beside it for a momen
       frame?.(16 + t);
       // It drifts with the number it broke off with; what it grows by is written beside it in the picture in which its number jumps.
       if (stage.view?.things.some((q) => q.id === wreck.id) !== true) continue;
-      const on = (stage as unknown as { p(id: string): Spot }).p(wreck.id), seen = written.filter((q) => /^\d+$/.test(q.s)).reduce((a, b) => (Math.hypot(a.x - on.x, a.y - on.y) <= Math.hypot(b.x - on.x, b.y - on.y) ? a : b)).s, says = written.filter((q) => q.s === "+5").length;
+      // Its own number, at it: it flies past another ship's, which for a picture is as near.
+      const on = (stage as unknown as { p(id: string): Spot }).p(wreck.id), reads = (n: number): boolean => written.some((q) => q.s === String(n) && Math.hypot(q.x - on.x, q.y - on.y) < 24), says = written.filter((q) => q.s === "+5").length;
       if (stage.view.arms.some((a) => a.on === wreck.id)) held = Math.min(held, t);
       if (says > 0) jumps = Math.min(jumps, t);
-      expect([seen, says], `${w} ${calm} ${t}`).toEqual(says > 0 ? [String(wreck.n), 1] : [String(wreck.n - 5), 0]);
+      expect([reads(wreck.n - 5), reads(wreck.n), says], `${w} ${calm} ${t}`).toEqual(says > 0 ? [false, true, 1] : [true, false, 0]);
     }
     expect(jumps - held, `${w} ${calm}`).toBeLessThanOrEqual(calm ? 0 : 200);
     // The turn is over when it always was: the hand can throw now, whatever is still to be seen.
