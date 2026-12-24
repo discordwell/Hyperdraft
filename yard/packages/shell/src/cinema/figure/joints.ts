@@ -2,7 +2,8 @@
 // the figure in one mesh: its joints are hung on each other as a body's are, and what it carries is made a part by itself,
 // so that such a file is one like any other from there on (read.ts). What it has to say of that stands in its scene's
 // `extras.figure`: `holds`, the joint that has hold of what it carries; `hangs`, what swings on a joint (hangs.ts);
-// `crouch`, how much his hips sink in what he does (read.ts `Figure`); `hinge`, what is joined to a thing he carries by a pin
+// `crouch`, how much his hips sink in what he does, and `tips`, how far over he goes as he falls (read.ts `Figure`); `after`, what
+// goes its own way then (`Apart`); `hinge`, what is joined to a thing he carries by a pin
 // and goes wherever that goes (hinge.ts); `curls`, his fingers; `faces`, how the joints of his face make one (features.ts).
 
 import * as THREE from "three";
@@ -19,7 +20,7 @@ export type Curl = { readonly on: string; readonly about: readonly [number, numb
 export type Rolls = { readonly r: number; readonly from?: number; readonly face: readonly [number, number, number]; readonly far: number; readonly bend: number };
 /** A face, by the joints of it: how far each goes from where it is painted, in his heights, and is turned, degrees about each line. */
 export type Face = Readonly<Record<string, readonly [number, number, number, number, number, number]>>;
-type Says = { readonly tall?: number; readonly curls?: Readonly<Record<string, Curl>>; readonly shut?: Readonly<Record<string, number>>; readonly faces?: Readonly<Record<string, Face>>; readonly blinks?: number; readonly ends?: string; readonly rolls?: Rolls; readonly sits?: number; readonly hinge?: Readonly<Record<string, Hinge>>; readonly holds?: Readonly<Record<string, string>>; readonly hangs?: Readonly<Record<string, Hangs>>; readonly crouch?: number; readonly kind?: string; readonly crawl?: { readonly root?: number }; readonly apart?: Readonly<Record<string, Apart>> };
+type Says = { readonly tall?: number; readonly curls?: Readonly<Record<string, Curl>>; readonly shut?: Readonly<Record<string, number>>; readonly faces?: Readonly<Record<string, Face>>; readonly blinks?: number; readonly ends?: string; readonly rolls?: Rolls; readonly sits?: number; readonly hinge?: Readonly<Record<string, Hinge>>; readonly holds?: Readonly<Record<string, string>>; readonly hangs?: Readonly<Record<string, Hangs>>; readonly crouch?: number; readonly kind?: string; readonly crawl?: { readonly root?: number }; readonly apart?: Readonly<Record<string, Apart["goes"]>>; readonly after?: Readonly<Record<string, readonly (readonly [at: number, x: number, y: number, z: number, tipped: number, round: number, turned: number])[]>>; readonly tips?: number };
 
 /** Which joint each is on, whatever side it is of. */
 const ON: Readonly<Record<string, string>> = { body: "hips", crown: "body", sleeve: "body", fore: "sleeve", fist: "fore", leg: "hips", shin: "leg", shoe: "shin" };
@@ -29,15 +30,27 @@ export const FACE = /^face-/;
 
 const saysOf = (scene: THREE.Object3D): Says => (scene.userData as { readonly figure?: Says }).figure ?? {};
 export const crouchIn = (scene: THREE.Object3D): number => saysOf(scene).crouch ?? 1;
+export const tipsIn = (scene: THREE.Object3D): number => saysOf(scene).tips ?? 1;
 /** For a body of rings on many feet (crawl.ts): which of its rings stays where it is as its front goes up, counted from its head. Null for any other. */
 export type Crawl = { readonly root: number };
 export const crawlIn = (scene: THREE.Object3D): Crawl | null => {
   const { kind, crawl } = saysOf(scene);
   return kind === "crawl" ? { root: crawl?.root ?? 7 } : null;
 };
-/** How a piece of what he carries goes its own way as he falls: at such a share of that time (0 to 1), how far it is from its place as he stands, ahead of him (below 0), up and to the one who plays, in his heights; how far its top has gone over ahead of him, and to the one who plays, degrees. */
-export type Apart = readonly (readonly [at: number, x: number, y: number, z: number, turned: number, tipped: number])[];
-export const apartIn = (scene: THREE.Object3D): Readonly<Record<string, Apart>> => saysOf(scene).apart ?? {};
+/**
+ * How a thing goes its own way as he falls, a piece of what he bore, a staff he lets go of that stands on by itself, a hat:
+ * at such a share of that time (0 to 1), how far it is from its place as he stands, ahead of him (below 0), up and to the one
+ * who plays, in his heights; how far its top has gone over ahead of him, and to the one who plays, degrees. Until the first
+ * of them it is his. `tips`: it is laid over to the one who plays after it was turned, and not before.
+ */
+export type Apart = { readonly goes: readonly (readonly [at: number, x: number, y: number, z: number, turned: number, tipped: number])[]; readonly tips: boolean };
+export function apartIn(scene: THREE.Object3D): Readonly<Record<string, Apart>> {
+  const { apart = {}, after = {} } = saysOf(scene);
+  return Object.fromEntries([
+    ...Object.entries(apart).map(([name, goes]): [string, Apart] => [name, { goes, tips: false }]),
+    ...Object.entries(after).map(([name, all]): [string, Apart] => [name, { goes: all.map(([at, x, y, z, tipped, , turned]) => [at, x, y, z, turned, tipped] as const), tips: true }]),
+  ]);
+}
 /** The joint of a thing he bears in one hand while his other has what he strikes with, and that is no half of that: a frame he stands in, a door. */
 export function bearsIn(scene: THREE.Object3D): string | null {
   const { holds = {}, hinge = {} } = saysOf(scene), things = [...new Set(Object.values(holds))];

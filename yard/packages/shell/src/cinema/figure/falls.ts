@@ -45,7 +45,9 @@ export type Fall = {
   readonly feet?: number;
   /** He lies on the doors he wears as well: iron does not give. */
   readonly broad?: true;
-  /** By when what he bears lies on the floor in its pieces (joints.ts `Apart`), ms: absent, as he does. */
+  /** The tails of his coat lie flat on the floor round him, however they hung. */
+  readonly tails?: true;
+  /** By when what goes its own way as he falls lies (joints.ts `Apart`), ms: absent, as he does. */
   readonly apart?: number;
   /** How he gets up again from it, one with knees (rises.ts). */
   readonly rises?: Rise;
@@ -67,6 +69,8 @@ const LIES = GOES_DOWN.fall;
 const TREE = 580;
 /** One who goes down in what he stood in: the last of it is on the floor. */
 const WRECK = 700;
+/** One who hangs over his heels before he goes over: he lies; and what he let go of has stood on by itself till then, and lies over him, as his hat does behind him. */
+const TOPPLED = 860, CROSSED = 1120;
 /** One as heavy as three who sits down: his knees give and what he held is on the floor; he is; and what rolled away from him lies flat, last of all. The first two are when the biggest of a game's falls are heard (Only Skating's `boss.falls`). */
 const GIVES = 700, SITS = 1100, ROLLED = 1420;
 /** One who settles in a heap: his head is down last, as what comes next has begun. */
@@ -107,6 +111,15 @@ export const FALLS = {
     at(ms, own) {
       const down = part(ms, 110 + 40 * own, TREE) ** 2.6, jars = jar(ms, TREE, 190), sways = Math.sin(Math.PI * part(ms, 0, 230 + 40 * own));
       return { ...UP, over: 1.58 * down - 0.05 * sways - 0.07 * jars, round: -(0.16 + 0.16 * own) * Math.sqrt(down), chest: 0.1 * sways + 0.04 * jars, crown: 0.2 * sways - 0.16 * down + 0.12 * jars, close: 0.5 * down, limp: soft(part(ms, 240, TREE + 60)), shuts: soft(part(ms, TREE - 160, TREE + 110)), drops: part(ms, 330, TREE + 40) ** 1.5 };
+    },
+  },
+  /** Thin, leaning back already, and too proud to put a foot behind him: he lets go of what he holds, leans further back than anybody can, hangs there, and goes over in one piece. */
+  topples: {
+    knocks: [{ at: TOPPLED, hard: 1 }],
+    apart: CROSSED, tails: true,
+    at(ms) {
+      const down = part(ms, 0, TOPPLED), jars = jar(ms, TOPPLED, 200);
+      return { ...UP, over: 0.07 * soft(part(down, 0, 0.26)) + 1.43 * down ** 2.8 - 0.07 * jars, crown: -0.2 * soft(part(down, 0.1, 0.8)) + 0.1 * jars, chest: 0.04 * jars, limp: soft(part(ms, 0.42 * TOPPLED, TOPPLED + 120)) };
     },
   },
   /** Straight as what he holds, and holding it: over from his heels in one piece, his front to the one who plays all the way down. */

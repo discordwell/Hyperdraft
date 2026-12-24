@@ -333,18 +333,21 @@ describe("Lord Alabaster, The Collection", () => {
     const next = plantHand(game, ride(having(played(dealt("kickflip", "heelflip", "five_o"), "kickflip"), 200)), ["heelflip", "five_o"]);
     expect([lands(next), lands(played(next, "heelflip")), lands(played(next, "five_o"))]).toEqual([2 * kick!, 2 * kick! + 2 * heel!, 2 * kick! + grind!]);
   });
-  it("gets up once when he falls, says so before, and hangs all four up again, the one over her head too; and the second time he is down for good", () => {
+  it("gets up once when he falls: what stands in the pool goes back up, what she had brought loose still comes down, and LAND says all of it; and the second time he is down for good", () => {
     const first = ride(having(played(dealt("smith", "kickflip"), "smith"), 200));
-    const s = edit(game, played(having(plantHand(game, first, ["kickflip"]), 200), "kickflip"), (es) => void (es.enc.enemies[0]!.hp = 1));
+    const s = edit(game, having(played(plantHand(game, first, ["kickflip"]), "kickflip"), 0), (es) => void (es.enc.enemies[0]!.hp = 1));
     expect([pieces(s), shows(s)]).toEqual([[2, 2, 0, 1], [1, COLLECTION.own + PIECE]]);
     const land = viewOf(s).lands[0]!, up = COLLECTION.hp[1].toLocaleString("en-US");
-    expect([land.landing.endsFight, land.landing.trick!.says, lordSays(s)]).toEqual([false, "Then he hangs all of it up again.", `When he falls he gets up once more with ${up} health, and hangs all four pieces up again.`]);
-    // His own blow is all that comes: her Block was for that and the piece.
-    const after = endTurn(game, having(s, COLLECTION.own), land.payload.replace("endTurn:", "")).state;
-    expect([s.run.hp - after.run.hp, lord(after).hp, lord(after).maxHp, pieces(after), shows(after), lordSays(after)]).toEqual([0, COLLECTION.hp[1], COLLECTION.hp[1], [0, 0, 0, 0], [1, COLLECTION.own], undefined]);
-    // The kinds that were down count once again, and bring their pieces with them.
+    const words = "What stood in the pool goes back up. A piece falls on you.";
+    expect([land.landing.endsFight, land.landing.trick!.says, land.words.includes(words), lordSays(s)]).toEqual([false, words, true, `When he falls he gets up once more with ${up} health, and what stands in the pool goes back up. What has come loose still falls on you.`]);
+    // It is hers from then on, as it always was; the other two have to be brought down once more.
+    const after = endTurn(game, s, land.payload.replace("endTurn:", "")).state;
+    expect([s.run.hp - after.run.hp, lord(after).hp, lord(after).maxHp, pieces(after), shows(after), lordSays(after)]).toEqual([COLLECTION.own + PIECE - read(game, s).enc.player.block, COLLECTION.hp[1], COLLECTION.hp[1], [0, 0, 0, 2], [1, COLLECTION.own], undefined]);
+    // Her Block stops it like any other hit.
+    const held = having(s, COLLECTION.own + PIECE);
+    expect(endTurn(game, held, land.payload.replace("endTurn:", "")).state.run.hp).toBe(held.run.hp);
     const again = played(plantHand(game, after, ["smith"]), "smith");
-    expect([pieces(again), viewOf(again).lands[0]!.landing.trickPoints]).toEqual([[1, 1, 0, 0], viewOf(played(dealt("smith"), "smith")).lands[0]!.landing.trickPoints]);
+    expect([pieces(again), viewOf(again).lands[0]!.landing.trickPoints]).toEqual([[1, 1, 0, 2], viewOf(played(dealt("smith"), "smith")).lands[0]!.landing.trickPoints]);
     const last = edit(game, again, (es) => void (es.enc.enemies[0]!.hp = 1)), ends = viewOf(last).lands[0]!;
     expect([ends.landing.endsFight, ends.landing.trick]).toEqual([true, undefined]);
     const won = endTurn(game, last, ends.payload.replace("endTurn:", "")).state;
