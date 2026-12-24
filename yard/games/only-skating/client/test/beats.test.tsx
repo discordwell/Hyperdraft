@@ -27,6 +27,7 @@ import { lineFor, spotFight, standing, unhurt } from "../../test/helpers/spots.t
 import { HELD, liftsOf, volley } from "../blows.ts";
 import { BODIES, fallsFor, standsIn } from "../bodies.ts";
 import { AS, HANG_POSE, HOLD, PAID, STRUCK, WIPE_OUT_POSE, cues, endingIn } from "../beats.tsx";
+import { SAND_CART } from "../hung-at.ts";
 import type { Shape, SkateObs } from "../shape.tsx";
 import { FIG, ZONE, mechOf } from "../shape.tsx";
 import { LET_OFF_MS } from "../let-off.tsx";
@@ -822,6 +823,15 @@ describe("a ride and their turn", () => {
       expect(eventOf(ends[0]!)).toMatchObject({ e: "hp" });
       expect(laid.filter((c) => posesOf(c).some((b) => b.pose === "falls"))).toHaveLength(1);
     });
+  });
+
+  // Regression (seen on film, 2026-12-24): her health went as the cart began to tip, half a second before any sand, with no number of hers.
+  it("has the sand of the Deep Pool cost her as it reaches her, a blow with its number", () => {
+    const s = plays(spotFight("a3-deep"), ["ollie", "brace", "brace", "brace", "boneless"], ["ollie"]).state;
+    const { laid } = take(s, "endTurn:ride"), cart = only(laid.filter((c) => c.beats.some((b) => b.beat === "hold" && b.ms === SAND_CART.strikes)), "carts");
+    const sand = laid.find((c) => c.seq > cart.seq && c.cue.t === "event" && c.cue.event.e === "hp")!;
+    expect(beatsOf([sand], "hit")).toMatchObject([{ who: FIG.hero, amount: 8, blocked: false }]);
+    expect(sand.at - cart.at).toBe(SAND_CART.strikes);
   });
 
   it("stamps a Grip spent covering their turn", () => {
