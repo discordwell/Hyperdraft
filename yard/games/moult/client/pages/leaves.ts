@@ -42,8 +42,8 @@ export const LEAVES: Readonly<Record<string, { readonly desk: Lay; readonly phon
       { piece: "heap-low", x: 700, f: -130, h: 390 }, { piece: "heap-low", x: -190, f: -255, h: 380 }, { piece: "heap-low", x: 200, f: -245, h: 390 }, { piece: "heap-low", x: 580, f: -235, h: 400 }, { piece: "heap", r: -24, f: -40, h: 960 },
     ] },
     phone: { words: { ...PHONE, w: 500, leave: "under" }, parts: [
-      { piece: "heap-low", x: 480, f: -30, h: 150, turned: true }, { piece: "heap-low", x: 360, f: -50, h: 150 }, { piece: "heap-low", x: 180, f: -62, h: 150, turned: true }, { piece: "heap-low", x: -20, f: -62, h: 150, turned: true },
-      { piece: "heap-low", x: 280, f: -80, h: 160 }, { piece: "heap-low", x: 80, f: -80, h: 160 }, { piece: "heap", r: 0, f: -16, h: 380 },
+      { piece: "heap-low", x: 370, f: -46, h: 150 }, { piece: "heap-low", x: 180, f: -62, h: 150, turned: true }, { piece: "heap-low", x: -20, f: -62, h: 150, turned: true },
+      { piece: "heap-low", x: 280, f: -80, h: 160 }, { piece: "heap-low", x: 80, f: -80, h: 160 }, { piece: "heap", r: 0, f: -16, h: 380 }, { piece: "heap-low", x: 426, f: -84, h: 160, turned: true },
     ] },
   },
   /** Too large for the leaf: he leans in at the gutter, and his balance hangs beside what he pays. */
@@ -63,12 +63,12 @@ export const LEAVES: Readonly<Record<string, { readonly desk: Lay; readonly phon
   /** An inn stands on the ground it is built on, and its roof is over the frame. */
   crown: {
     desk: { words: COLUMN, parts: [{ ground: "square", r: 44, y: 150, w: 540, h: 620 }, { piece: "crown", r: 60, y: -2, h: 880 }] },
-    phone: { words: PHONE, parts: [{ ground: "square", r: 22, y: 50, w: 132, h: 240 }, { piece: "crown", r: 6, y: 6, h: 296 }] },
+    phone: { words: PHONE, parts: [{ ground: "square", r: 8, y: 66, w: 162, h: 206 }, { piece: "crown", r: 6, y: 4, h: 296 }] },
   },
   /** Its poles cross like the letter its name begins with, and it stands where a great one would. */
   foot: {
     desk: { words: { x: 580, w: 896 }, parts: [{ ground: "square", x: 76, y: 40, w: 420, h: 660 }, { piece: "foot", x: 26, y: -14, h: 900 }] },
-    phone: { words: PHONE_IN, parts: [{ ground: "square", x: 12, y: 10, w: 124, h: 200 }, { piece: "foot", x: 0, y: -4, h: 258 }] },
+    phone: { words: PHONE, parts: [{ ground: "square", r: 22, y: 8, w: 130, h: 200 }, { piece: "foot", r: 4, y: -8, h: 290 }] },
   },
   /** The bank is the outer margin itself, from the head of the leaf to its foot. */
   lick: {
@@ -78,7 +78,7 @@ export const LEAVES: Readonly<Record<string, { readonly desk: Lay; readonly phon
   /** The bench stands on the bar of the leaf's foot. */
   squires: {
     desk: { words: COLUMN, parts: [{ bar: true, x: 60, f: 12, w: 1460 }, { piece: "squires", x: 880, f: 24, h: 420 }] },
-    phone: { words: { ...PHONE, leave: "under" }, parts: [{ ground: "square", x: 210, y: 250, w: 480, h: 110 }, { piece: "squires", x: 330, y: 200, h: 190 }] },
+    phone: { words: { ...PHONE, leave: "under" }, parts: [{ ground: "square", x: 128, y: 262, w: 300, h: 106 }, { piece: "squires", x: 136, y: 204, h: 188 }] },
   },
   /** The poles stand between the two columns, and the stag hangs down the middle of the leaf. */
   weight: {
@@ -104,7 +104,7 @@ export const LEAVES: Readonly<Record<string, { readonly desk: Lay; readonly phon
   /** Two brothers, and the words between them. */
   locks: {
     desk: { words: { x: 366, w: 840 }, parts: [{ bar: true, x: 40, f: 14, w: 1490 }, { piece: "locks-smith", x: 40, f: 34, h: 800 }, { piece: "locks-brother", r: 66, f: 34, h: 770 }] },
-    phone: { words: { x: 128, w: 490 }, parts: [{ piece: "locks-smith", x: 6, f: 10, h: 300 }, { piece: "locks-brother", r: 34, f: 60, h: 288 }] },
+    phone: { words: { x: 118, w: 510 }, parts: [{ piece: "locks-smith", x: 6, f: 10, h: 276 }, { piece: "locks-brother", r: 30, f: 62, h: 280 }] },
   },
   cupboard: {
     desk: { words: { x: 660, w: 860 }, parts: [{ piece: "cupboard", x: -6, y: -96, h: 1020 }] },
