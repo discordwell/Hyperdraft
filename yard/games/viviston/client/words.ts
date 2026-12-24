@@ -115,6 +115,8 @@ export const CHART = {
   helps: (n: number): string => (n <= 0 ? "None is left to help in the last fight." : n === 1 ? "It helps in the last fight." : "Every light left helps in the last fight."),
   // The dark shape before the city, whose name is not said before it is met (asked for so, 2026-12-24).
   before: { title: "The last ship before the city", line: "It puts out a light each day." },
+  /** On Hard: these words (asked for so, 2026-12-24). */
+  behind: { title: "Another behind it", line: "It comes when the first one breaks." },
   /** Two of the same are two: the second is for the fight after the next (asked for so, 2026-12-24). */
   times: { title: (n: number): string => `The next ${n} fights`, line: (n: number): string => (n === 2 ? "You have this twice: the fight after the next begins so too." : `You have this ${n} times: each of the next ${n} fights begins so.`) },
   first: (name: string): string => `The way there passes ${name}. You stop there first.`,
@@ -198,6 +200,8 @@ export const PICKS = {
   /* it said "Grow" there, as for a new part (one word for one act: decided by the lead, 2026-12-24) */ better: pick("Make better", (name) => `Make ${name} better`), way: pick("Choose", (name) => `Choose ${name}`),
   home: pick("Leave here", (name) => `Leave ${name} here`), send: pick("Send out", (name) => `Send ${name} out`), use: pick("Use up", (name) => `Use ${name} up`), loose: pick("Cut loose", (name) => `Cut ${name} loose`), eat: "Eat", strip: "Strip",
 } as const;
+/** What a press has done, on the very place that was pressed, as long as that takes no other (`move/did.ts`). "Taken", "Hired" and "Grown" in these very words (asked for so, 2026-12-24). */
+export const DID = { taken: "Taken", hired: "Hired", grown: "Grown", eaten: "Eaten", stripped: "Stripped", aboard: "Aboard", better: "Made better", left: "Left here", sent: "Sent out", used: "Used up", loose: "Cut loose", done: "Done" } as const;
 export const PARTS = { grow: "What do you grow?", signal: "Take one", none: "None of them" } as const;
 export const FURTHER = {
   title: "Which part gets better?", ways: "Which way?", own: "Your own way", metal: "The metal's way",

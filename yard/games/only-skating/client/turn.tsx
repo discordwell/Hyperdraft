@@ -72,6 +72,8 @@ type Read = {
   hit: PartWhy | "theirs";
   /** Who lost the turn he was about to have, before anyone moved. */
   readonly stops: Set<number>;
+  /** The place's trick: done, or not to be done any more, and that before anyone moved. */
+  trick: "done" | "lost" | "lostLater" | null;
   /** Every cause by itself, before her Block (bill.ts), and what of it came before their turn: that is known whatever they hide. */
   readonly bill: Counted;
   known: readonly BillPart[];
@@ -115,6 +117,8 @@ function readEvent(r: Read, e: GameEvent, askerOf: (by: EffectSource) => Asker):
         // A mend on their turn (the Wrights' Bless the Wheels), said apart from the hit (T7 r6, looker-rules 3: a landing
         // the mend undid whole said "You take nothing" and no word of the foe's health coming back).
         if (e.delta > 0) f.healed += e.delta;
+        // Up again, and hit by what the landing sets off after it: he is left with that.
+        if (f.up > 0 && e.after > 0) f.up = e.after;
       }
       return;
     case "cardMoved":
@@ -131,7 +135,9 @@ function readEvent(r: Read, e: GameEvent, askerOf: (by: EffectSource) => Asker):
         f.falls = true;
       } else if (!r.theirs || r.over || r.says === "debt") {
         // One of them who goes on his own move is no work of this end's; one whose debt a landing in the middle of their hits pays is.
-        Object.assign(foeAt(r, e.enemy), r.theirs ? { late: true } : { goes: true }, { by: r.says ?? "place" });
+        // Up again from the landing by then (Encore), he is gone all the same.
+        const f = foeAt(r, e.enemy);
+        Object.assign(f, r.theirs ? { late: true } : { goes: true }, { by: r.says ?? "place" }, f.up > 0 ? { falls: false, up: 0 } : {});
         if (r.says === "debt") r.says = null;
       }
       return;
@@ -155,17 +161,24 @@ function readEvent(r: Read, e: GameEvent, askerOf: (by: EffectSource) => Asker):
       if (e.hesitate && !r.theirs && e.actor !== null) r.stops.add(e.actor);
       return;
     case "arrived":
-      if (r.foes.get(e.enemy)?.falls === true) foeAt(r, e.enemy).up = e.hp;
+      // Up once more, however often he fell before (Lord Alabaster under Encore).
+      if (r.foes.get(e.enemy)?.falls === true) Object.assign(foeAt(r, e.enemy), { up: e.hp, twice: false });
       return;
     case "mech":
       if (e.by === DEBT && e.ev === DEBT_EV.letGo) r.says = "debt";
       else if (e.by === LINE && (e.ev === LINE_EV.spotMoved || e.ev === LINE_EV.spotDone)) r.says = "place";
       else if (e.by === LINE && (e.ev === LINE_EV.fired || e.ev === LINE_EV.landed)) r.says = null;
       if (e.by !== LINE) return;
+      if (e.ev === LINE_EV.spotDone) r.trick = "done";
+      else if (e.ev === LINE_EV.spotLost) r.trick ??= r.theirs ? "lostLater" : "lost";
       if (e.ev === LINE_EV.ultimate && KINDS[e.n] !== undefined) r.ultimates.add(KINDS[e.n]!);
       else if (e.ev === LINE_EV.grip || e.ev === FOE_EV.netted) r.grip += 1;
       else if (e.ev === FOE_EV.torn) r.grip += e.n;
-      else if (e.ev === LINE_EV.crumpled) r.bill.line(r.hit, (e.about?.own as { readonly spared: number }).spared, e.n);
+      else if (e.ev === LINE_EV.crumpled) {
+        // A blow her line takes is one that meets her, and stands over him though none of it is left for her.
+        r.meets ||= r.acts;
+        r.bill.line(r.hit, (e.about?.own as { readonly spared: number }).spared, e.n);
+      }
       else if (e.ev === LINE_EV.wipedOut) {
         r.wipeOut = true;
         r.comes = e.n > 0 ? "falls" : null;
@@ -184,7 +197,7 @@ function readEvent(r: Read, e: GameEvent, askerOf: (by: EffectSource) => Asker):
 
 /** Reads a step's log in order, to its end or the fight's. */
 function readStep(log: readonly LogEntry[], askerOf: (by: EffectSource) => Asker): Read {
-  const r: Read = { foes: new Map(), hers: 0, coin: 0, blocked: 0, down: false, bail: 0, own: 0, price: 0, before: null, theirs: false, won: false, ultimates: new Set(), grip: 0, wipeOut: false, held: 0, comes: null, hit: "theirs", back: new Set(), stops: new Set(), bill: new Counted(), known: [], acts: false, meets: false, over: false, blows: [], says: null };
+  const r: Read = { foes: new Map(), hers: 0, coin: 0, blocked: 0, down: false, bail: 0, own: 0, price: 0, before: null, theirs: false, won: false, ultimates: new Set(), grip: 0, wipeOut: false, held: 0, comes: null, hit: "theirs", back: new Set(), stops: new Set(), trick: null, bill: new Counted(), known: [], acts: false, meets: false, over: false, blows: [], says: null };
   let done = false;
   const visit = (x: LogEntry): void => {
     if (done) return;
@@ -278,6 +291,9 @@ function priced(g: Game, state: GameState, l: LegalAction, name: string, mech: F
   const row = did === undefined ? null : rowOf(line?.spot.trick?.key ?? "");
   // Where the place has no trick of its own at this end, what whoever it lets in does stands there with its picture.
   const lets = did === undefined && !r.won ? land?.lets : undefined, own = lets === undefined ? null : rowOf(line?.spot.trick?.key ?? "");
+  // What it does to a trick still open: lost with this end, or left undone in a fight it wins.
+  const open = line?.spot.trick?.state === "open" ? line.spot.trick : null;
+  const loses = open !== null && r.trick !== "done" && (r.trick === "lost" || (r.trick === "lostLater" && !hidden) || (r.won && open.pays.length > 0));
   // A fight that something the landing set off has won asks nothing at the place (line/payload.ts `landOn`).
   const costs = r.won ? ((land ?? thing)?.costs ?? null) : null;
   const block = state.screen.screen === "encounter" ? state.screen.enc.player.block : 0;
@@ -306,6 +322,7 @@ function priced(g: Game, state: GameState, l: LegalAction, name: string, mech: F
     ...(land?.cards === undefined || r.won ? {} : { cards: land.cards }),
     brings: land?.brings ?? false,
     wins: r.won,
+    ...(loses ? { loses } : {}),
     took,
     ...(end.t === "ride" || (land ?? thing) === null ? {} : { over: goesOver(g, state, r.blows, (land ?? thing)!.landing, thing !== null) }),
     ...(r.stops.size === 0 || r.won ? {} : { stops: [...r.stops] }),

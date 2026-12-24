@@ -39,7 +39,7 @@ const cornerIn = (markup: string): string => markup.slice(markup.lastIndexOf('da
 const signsIn = (markup: string): readonly string[] => [...cornerIn(markup).matchAll(/data-control="([^"]+)"/g)].map((m) => m[1]!);
 const letter = (key: string): KeyPress => ({ key, repeat: false, metaKey: false, altKey: false, ctrlKey: false, shiftKey: false, target: null, preventDefault: () => undefined });
 
-/** A frame of each kind of page a run has, its ending apart, and of what stands over one with the bar on it; the story's whole pictures have none. */
+/** A frame of each kind of page a run has, its ending among them, and of what stands over one with the bar on it; the story's whole pictures have none. */
 const pages = (() => {
   const by = new Map<string, string>();
   for (const f of scripted) {
@@ -48,14 +48,14 @@ const pages = (() => {
     const { page, over } = standing(client.views, store.getSnapshot());
     const [m, kind] = [modelOf(store), over ?? page];
     if (over !== null && client.views.over?.(m as never)?.bar !== true) continue;
-    if (kind !== "ending" && m.obs?.start === undefined && !by.has(kind)) by.set(kind, f.id);
+    if (m.obs?.start === undefined && !by.has(kind)) by.set(kind, f.id);
   }
   return by;
 })();
 
 describe("the corner of a run's page", () => {
   it("is the deck, the map, the rules and the menu on every kind of page, on both forms, with what she holds to its left", () => {
-    expect([...pages.keys()]).toEqual(expect.arrayContaining(["fight", "reward", "run", "run:stop", "rest", "service:fence", "service:study", "service:station"]));
+    expect([...pages.keys()]).toEqual(expect.arrayContaining(["fight", "ending", "reward", "run", "run:stop", "rest", "service:fence", "service:study", "service:station"]));
     expect([...pages.keys()].some((k) => k.startsWith("over:"))).toBe(true);
     for (const [kind, id] of pages)
       for (const [form, size] of FORMS) {
@@ -78,6 +78,14 @@ describe("the corner of a run's page", () => {
       expect(signsIn(markup).filter((c) => c !== "undo")).toEqual(FOUR);
       for (const control of FOUR) expect(tagsWith(markup, { "data-control": control }), control).toHaveLength(1);
     }
+  });
+
+  // Regression (2026-12-24): a merge left UNDO beside the corner while the deck or the map lay over the page it would take back.
+  it("has UNDO beside it between fights, and not while the deck or the map lies over the page", () => {
+    const { store } = drawnAt(pages.get("run:stop")!, DESK[1], DESK[0]);
+    const drawn = () => signsIn(redrawOver(store, DESK[1], DESK[0])).includes("undo");
+    expect(drawn()).toBe(true);
+    for (const drawer of ["deck", "map"] as const) expect((store.openDrawer(drawer), drawn()), drawer).toBe(false);
   });
 
   it("has the map's sign pressed where the chart is the page, and nowhere else", () => {
@@ -115,7 +123,9 @@ describe("the act's chart over a page", () => {
     const { store, page } = over(id, DESK, true);
     const map = pageObs(modelOf(store))!.inner.run.map!;
     const ahead = map.stops.filter((s) => s.been === undefined && (map.at === null ? s.row === 0 : map.paths.some(([a, b]) => a === map.at && b === s.id)));
-    expect(ahead.length).toBeGreaterThan(0);
+    // At the act's last stop, where a run may end, there is none.
+    const last = Math.max(...map.stops.map((s) => s.row));
+    if (map.stops.find((s) => s.id === map.at)?.row !== last) expect(ahead.length).toBeGreaterThan(0);
     const lit = (await mounted(page)).of("div").filter((d) => d["data-stop-state"] === "open");
     expect(lit.map((d) => d["data-stop"]).sort()).toEqual(ahead.map((s) => String(s.id)).sort());
   });

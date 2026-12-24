@@ -97,7 +97,7 @@ describe("a card that names several and plays itself", () => {
   });
   it("does nothing where there are too few, and asks her as ever when she plays it", () => {
     expect(waits("one-body", { floor: ["krill"] }).floor).toEqual(["krill 1/1"]);
-    expect(at({ floor: ["krill"], hand: ["down-they-go"] }).cast("down-they-go").floor).toEqual(["krill 1/1"]);
+    expect(() => at({ floor: ["krill"], hand: ["down-they-go"] }).cast("down-they-go")).toThrow("refused");
   });
 });
 

@@ -336,7 +336,7 @@ describe("a run played in the client is recorded", () => {
   // Regression (ux look, 2026-12-06, defect 10): a day off was kept as looked at even when it was then taken, and a
   // tooltip's name carried its live numbers, so one tooltip was many names.
   it("a day off is kept as a look only when backed out of, and a tooltip by one name whatever its numbers", () => {
-    expect(tipLook("Draw pile, 5 unseen")).toBe(tipLook("Draw pile, 14 unseen"));
+    expect(tipLook("Draw pile, 5")).toBe(tipLook("Draw pile, 14"));
     expect(tipLook("HP 31 of 70")).toBe("tip:HP # of #");
     const store = memoryStore();
     const b = box(store, net());

@@ -56,8 +56,8 @@ const css = ({ k, x, y }: Lens): string => `translate(${x.toFixed(2)}px, ${y.toF
 const board = (): readonly HTMLElement[] => { const at = document.getElementById("hff"); return at === null ? [] : inside(at).filter((el) => !el.matches(".hff-back, .hff-hulls, [data-fleet]")); };
 /** The dark a fight comes out of, for as long as it stands (`fight.tsx`). */
 const dark = (): HTMLElement | null => document.querySelector<HTMLElement>('.hf-dark[data-up="false"]');
-/** On a slow line the shell has a picture of the page she leaves lie over the one she comes to, until that is whole (`app/turn.ts`): nobody would see her go. */
-const covered = (): boolean => { const { dataset } = document.documentElement; return "waits" in dataset || "goesTo" in dataset || "turnTo" in dataset; };
+/** On a slow line the shell has a picture of the page she leaves lie over the one she comes to, until that is whole (`app/turn.ts`), and over the first page of all the title from before the script, which fades: nobody would see her go, or see her twice. */
+const covered = (): boolean => { const { dataset } = document.documentElement; return "waits" in dataset || "goesTo" in dataset || "turnTo" in dataset || document.querySelector("[data-early]") !== null; };
 
 type Way = { readonly from: Seat; to: Seat; readonly ms: number; /** When the last picture was, and how much of the time was gone by then; null: she has not set out. */ last: number | null; gone: number; drawn: Seat };
 /** What lies in her layers beside her and is drawn on her: her arms, and what is in them. All else there is what she comes to. */

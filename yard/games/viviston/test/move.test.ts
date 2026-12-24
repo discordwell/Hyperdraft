@@ -32,14 +32,16 @@ describe("a full hand goes over to something else", () => {
       for (const to of moves(s)) { const a = hand(press(s, `move:a0:${to}`), "a0"); expect([a && heldBy(a), a?.acted, a?.limp], `${on} to ${to}`).toEqual([[to], true, false]); }
     }
   });
-  it("throws where it can throw, and goes over where it cannot", () => {
+  it("throws a thing where it can throw it, and goes over where it cannot; from a ship that can be thrown it can do either", () => {
     const s = board({ ...FULL, on: { a1: "f2" }, things: [{ kind: "crate", in: "a0" }] });
     expect([allowed(s, `throw:${crate(s)}:f1`), allowed(s, "move:a0:f1"), allowed(s, "move:a0:w1")]).toEqual([true, false, true]);
     // A ship caught this turn cannot fly yet, so the hand can leave it for the other.
     const fresh = holding("f1", { on: {} });
     expect([allowed(fresh, "throw:f1:f2"), allowed(fresh, "move:a0:f2")]).toEqual([false, true]);
     const tame = end(holding("f1", { deck: ["palm", "palm"] }));
-    expect([allowed(tame, "throw:f1:f2"), allowed(tame, "move:a0:f2")]).toEqual([true, false]);
+    expect([allowed(tame, "throw:f1:f2"), allowed(tame, "move:a0:f2")]).toEqual([true, true]);
+    // The ship it leaves is loose, and stays where it is (reported 2026-12-24).
+    const after = press(tame, "move:a0:f2"); expect([hand(after, "a0")?.on, after.foes.map((f) => f.hull), ask(after).caught(after.foes[0]!)]).toEqual(["f2", tame.foes.map((f) => f.hull), false]);
   });
   it("acts once a turn", () => {
     const after = press(holding("f1"), "move:a0:w1");

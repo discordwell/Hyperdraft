@@ -587,8 +587,9 @@ export function Crossing(props: StageProps) {
     };
     /** The numbers a cue brings, over whom they happen to. */
     const says = (kind: Kind, who: string, n: number, after = 0) => {
-      const now = latest.current, box = facts?.figures.find((f) => f.id === who)?.box;
-      if (box != null) numbers.say(kind, n, who === HERO, box, barOf(who), now.scene.rect, NUMBER_K[now.form ?? "desk"], replay.progress()?.factor ?? 1, after);
+      const now = latest.current, box = facts?.figures.find((f) => f.id === who)?.box, slot = director.rigs.get(who)?.slot;
+      // Over where it will stand: the Block of one just coming in was said at the edge of the page, and stayed there (from film, 2026-12-24).
+      if (box != null) numbers.say(kind, n, who === HERO, { ...box, x: box.x + (slot === undefined ? 0 : slot.final() - slot.at(facts.t)) }, barOf(who), now.scene.rect, NUMBER_K[now.form ?? "desk"], replay.progress()?.factor ?? 1, after);
     };
     /** Signs on their way, by whose and which, and when each lands. */
     const underWay = new Map<string, number>();

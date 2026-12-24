@@ -12,7 +12,7 @@ import type { Bps } from "../math.ts";
 import { idiv, mulBps, mulBpsCeil } from "../math.ts";
 import { adjusted, economyValue } from "./economy.ts";
 import { dealRule } from "../content.ts";
-import { isAbout, nobodyComes, runStatics } from "./worn.ts";
+import { isAbout, laterFirst, nobodyComes } from "./worn.ts";
 
 /** The symbol way of a step, if it has one (rule 37 allows at most one). */
 export function symbolsWay(goals: StepGoals): SymbolsGoal | null {
@@ -121,7 +121,7 @@ export function effectiveCase(game: Game, run: RunState, caseId: CaseId, soured:
 function heldOff(game: Game, run: RunState, def: CaseDef): CaseDef {
   if (def.waves.length === 0) return def;
   if (nobodyComes(game, run)) return { ...def, waves: def.waves.slice(0, def.waves.findLastIndex((w) => w.enemies.some((s) => isAbout(def, s.enemy))) + 1) };
-  const later = runStatics(game, run, "arrivals").reduce((n, s) => n + (s.first === "never" ? 0 : s.first.later), 0);
+  const later = laterFirst(game, run);
   const first = def.waves.findIndex((w) => w.turn !== null);
   return later === 0 || first === -1 ? def : { ...def, waves: def.waves.map((w, i) => (i === first ? { ...w, turn: shiftedTurn(w.turn, later) } : w)) };
 }
