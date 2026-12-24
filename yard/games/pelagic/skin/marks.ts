@@ -10,13 +10,31 @@ function bead(x: number, y: number, r: number) {
   return `M${x-r} ${y}a${r} ${r} 0 1 0 ${2*r} 0a${r} ${r} 0 1 0 -${2*r} 0Z`
 }
 
-// A dark patch with short, straight sides keeps the three colours legible even on paper.
-const ground = fill('M6 0H18Q24 0 24 6V18Q24 24 18 24H6Q0 24 0 18V6Q0 0 6 0', p.ink)
-const glow = line(bead(12, 12, 8.5), 2.6, p.leaf) + fill(bead(12, 12, 4.5), p.leaf)
-const drift = line('M9 3L6 8M19 4L16 10M12 13L9 19', 2, p.drift) +
-  fill(bead(6, 8, 2.5) + bead(16, 10, 3.5) + bead(9, 19, 2) + bead(18, 18, 1.5), p.drift)
-const heat = fill('M2 21Q7 17 8 13H16Q17 17 22 21Z', p.heat) +
-  line('M4 5Q8 3 12 5T20 5M6 9Q9 8 12 9T18 9', 2.5, p.heat)
+/**
+ * Her mana is pearls: a whole one of its colour is one mana, so two side by side are two, and two colours are both. A
+ * stranger (2026-12-24) read two signs on one dark tile as "either", and Drift's twice as once. A rim of ink keeps the
+ * three apart from the water and from paper, and each has its sign in ink, for who does not see colours.
+ */
+const SKIN = { glow: p.leaf, drift: p.drift, heat: p.heat } as const
+const SIGN = {
+  glow: line(bead(12, 12, 5.7), 2.5, p.ink) + fill(bead(12, 12, 2.1), p.ink),
+  drift: line('M9.6 5L7.8 8.6M17.4 6L15.2 10.4M12.2 14.2L10.4 17.8', 1.9, p.ink) + fill(bead(7.7, 9.6, 2.4) + bead(15, 11.8, 3.2) + bead(10.2, 18.3, 1.9), p.ink),
+  heat: fill('M4.8 19.4Q8.4 16.6 9 13.4H15Q15.6 16.6 19.2 19.4Q12 23.6 4.8 19.4Z', p.ink) + line('M7 6.8Q9.4 5.2 12 6.8T17 6.8M8.2 10.4Q10 9.2 12 10.4T15.8 10.4', 1.9, p.ink),
+} as const
+type Shade = keyof typeof SKIN
+const rim = fill(bead(12, 12, 12), p.ink), glint = line('M3.9 9.6Q5.2 5.6 8.8 4', 1.7, p.foam)
+const coloured = (c: Shade) => rim + fill(bead(12, 12, 10.8), SKIN[c]) + SIGN[c] + glint
+/** One pearl parted between its colours, each with a part and its sign there: it pays for one of them, never for both. */
+function parted(...all: readonly Shade[]) {
+  const r = 10.8, each = 360 / all.length, from = all.length === 2 ? 135 : -90
+  const on = (deg: number, far: number) => [12 + far * Math.cos(deg * Math.PI / 180), 12 + far * Math.sin(deg * Math.PI / 180)].map(v => Math.round(v * 100) / 100)
+  const [far, k] = all.length === 2 ? [5, .56] : [5.9, .44]
+  return rim + all.map((c, i) => {
+    const a = from + i * each, [mx, my] = on(a + each / 2, far)
+    return fill(`M12 12L${on(a, r).join(' ')}A${r} ${r} 0 0 1 ${on(a + each, r).join(' ')}Z`, SKIN[c]) +
+      `<g transform="translate(${mx! - 12 * k} ${my! - 12 * k}) scale(${k})">${SIGN[c]}</g>`
+  }).join('') + line(all.map((_, i) => `M12 12L${on(from + i * each, r).join(' ')}`).join(''), 1.7, p.ink)
+}
 
 const pearl = fill(bead(12, 12, 9.5) + 'M6 12Q6 6 13 6Q8 9 9 12Z')
 const claw = fill('M1 21Q5 5 22 2Q13 9 10 21L7 16ZM13 22Q16 13 23 10L20 21Z')
@@ -48,9 +66,13 @@ const large = 'M1 2.6L6 6.6Q12.6 -.6 20.6 8.6Q12.6 17.6 6 10.6L1 14.6Q3.2 8.6 1 
 const faint = (d: string) => `<g opacity=".42">${fill(d)}</g>`
 
 export const marks = {
-  glow: ground + glow,
-  drift: ground + drift,
-  heat: ground + heat,
+  glow: coloured('glow'),
+  drift: coloured('drift'),
+  heat: coloured('heat'),
+  'glow-drift': parted('glow', 'drift'),
+  'glow-heat': parted('glow', 'heat'),
+  'drift-heat': parted('drift', 'heat'),
+  'any-colour': parted('glow', 'drift', 'heat'),
   generic: pearl,
   // A card's rarity is a star, never the cost's pearl (LN2088: one mark a thing; the slice's p1 fixer, 2026-12-20).
   rarity: fill('M12 1L15 9L23 12L15 15L12 23L9 15L1 12L9 9Z'),
@@ -72,6 +94,8 @@ export const marks = {
   // It goes back to her hand: the card with the fish in it.
   rise: line('M7 2H17Q19 2 19 4V20Q19 22 17 22H7Q5 22 5 20V4Q5 2 7 2Z', 2.4) + fill('M12 5Q16.4 9.5 13.4 14L16 18H8L10.6 14Q7.6 9.5 12 5Z'),
   // A card made better: the card, and the plus its face carries after.
+  /** The whorl on END TURN's shell (ui.ts `endTurnShell`): it ends a round. */
+  round: line('M12.3 12.8A2 2 0 0 1 16.3 12.8A4.3 4.3 0 0 1 7.7 12.8A6.6 6.6 0 0 1 20.9 12.8A8.9 8.9 0 0 1 3.1 12.8A10.5 10.5 0 0 1 13.6 2.3', 2.7),
   practise: line('M7 2H17Q19 2 19 4V20Q19 22 17 22H7Q5 22 5 20V4Q5 2 7 2Z', 2.4) + fill('M10.6 7H13.4V10.6H17V13.4H13.4V17H10.6V13.4H7V10.6H10.6Z'),
   // A wait is a closed eye (synthesis 3.1), not the pause bars it was (the slice's p1 fixer, 2026-12-20).
   wait: line('M2 11Q12 20 22 11', 3.2) + line('M6 15L4 19M12 17V21M18 15L20 19', 2.4),
@@ -141,6 +165,13 @@ export const marks = {
   waits: line('M3 18V6M21 18V6') + fill(bead(9, 12, 2) + bead(15, 12, 2)),
 }
 export type Mark = keyof typeof marks
+/** The one mark of what gives a mana of any of these: a pearl of its colour, or one pearl parted between them. Whole pearls side by side are what a price asks, every one of them (2026-12-24). */
+export function eitherOf(colours: readonly Shade[]): Shade | 'glow-drift' | 'glow-heat' | 'drift-heat' | 'any-colour' | 'generic' {
+  const [glow, drift, heat] = [colours.includes('glow'), colours.includes('drift'), colours.includes('heat')]
+  if (glow && drift) return heat ? 'any-colour' : 'glow-drift'
+  if (heat) return glow ? 'glow-heat' : drift ? 'drift-heat' : 'heat'
+  return glow ? 'glow' : drift ? 'drift' : 'generic'
+}
 export const pearlCount = (rarity: string) =>
   rarity === 'rare' || rarity === 'special' ? 3 : rarity === 'uncommon' ? 2 : 1
 

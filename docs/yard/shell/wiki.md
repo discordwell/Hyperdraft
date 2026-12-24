@@ -106,15 +106,22 @@ The dress is one object, `WikiFrame` in `yard/packages/shell/src/game.ts`. Every
 | `css` | The sheet: the properties below, set on `.wk`, and what this game draws otherwise |
 | `Eyes` | What a foe has its eye on, drawn, on its page. It is handed ids of the file's `aims`: Last Train lights those carriages of a small train |
 | `Placed` | A card as it lies once it is played, beside the card on its page. Null for a card that leaves nothing |
+| `Card` | The card as your own pages draw it, where that is more than the shell's: one that asks for its picture as it is first shown. It is told `nameLeast`, how small its name may get at this width; hand that on to the shell's `Card` |
+| `Pic` | A picture you draw yourself, by an entry's address or a name of your own. Give back `otherwise` for all the rest |
 | `bare` | Pages of things that get no name tag on the lit page, for they say their name themselves or are a number the tag would cover: `["t:catch", "t:round"]` |
 
 A dress of ten lines is a whole one. Copy `games/last-train/client/skin-wiki.tsx`, which is mostly properties.
 `games/moult` and `games/pelagic` have longer ones: a painted book, and paper with stones on it.
 
+The shelf is a thing of your world too: call the picture of a section `section/<id>` (`section/cards`, `section/foes`, …) in
+`sections` of your entries, name it in their `drawn`, and draw it in `Pic`. The frame dims it a little and lights the chosen one.
+Under 40 px high draw it simpler: a phone held upright asks for 39 by 30. A section with no such name keeps the picture it has.
+
 ### What it gets without asking
 
 - the shelf with a tab for each section that has something in it, and the way back to the page
-- the lit page: each thing's name, and a short answer beside what is pointed at
+- the lit page: each thing's name, and a short answer beside what is pointed at. The page is read again as something comes to it,
+  so a card drawn while the wiki is open is lit too
 - the same page as a list, a press on the place over the shelf (`#/now`): each foe with its health, what it does now and next, the
   hand, what is laid, and every sign that is there with its line. It says of a thing what the thing's own tooltip says of it
 - the line one types in, which finds by names, by looks and by whole questions
@@ -124,6 +131,19 @@ A dress of ten lines is a whole one. Copy `games/last-train/client/skin-wiki.tsx
 - an address for every page (`#/foes/<id>`), the keys, and the layout of a phone
 
 Cards, foes, pictures and signs are the ones the game's own pages draw. The letters and the first colours are the skin's.
+
+### What leads into it from the game's pages
+
+Whatever says a name can be looked up from where it stands: pointed at it gives its short answer, and W, or a press while the
+wiki is open, opens its page.
+
+- A thing says its page with `useTip(words, { page })`. Without `page`, a title that is exactly the name of a word, a foe, a
+  relic, an event, a stop or a fight is enough. A name that two entries share leads nowhere: give those a `page`.
+- A stop of the map leads to what the map says stands there: the boss, a named event, whoever leads a named fight. Otherwise it
+  leads to its kind. An unknown stop leads to the page with everything that can stand at one. `RunMap` does this by itself. A
+  map the game draws asks for the same page: `useTip(words, { page: useStopPage(stop, map.kinds[stop.kind]!) })`, from
+  `ui/RunMap.tsx`.
+- A word that names a stop opens the stop's page. For that, give the stop its `word` in the entries.
 
 ### The properties
 
@@ -188,7 +208,9 @@ high. The host can ask it too.
 - A dress's rules for `[data-form="phone"]` do not reach it. Its own begin `[data-form="tall"].wk-root`.
 
 `packages/shell/gfx/input/tall-page.tsx` is such a client in a hundred lines, and `wiki-tall.touch.spec.ts` presses it in two
-browsers.
+browsers. Such a client hands `lit`, what stands on its page, to `WikiRoot` on every page of the wiki and not only on the lit
+one: the list of everything on the table is made of it, and so is SEE IT. It may hand over a new `lit` at any time; what is
+pointed at stays as it is while the same thing is there.
 
 ### How to look at it
 
@@ -233,6 +255,8 @@ a point. What a map hides under one word is one stop, and what it may be lies be
 Its numbers are Regular's. Its section "On Hard" says what Hard changes, read from the pack and the content (`src/hard.ts`); a
 foe's own page says the same of that foe. What only a shop sells reads "For sale only" and is counted by how often it is seen.
 An address may name a card or a section: `plan.html#c%3Apick`, `plan.html#on-hard`.
+Opened inside the wiki (`?in`) it takes the wiki's inks: its paper is the leaf, its letters are the ink, and so on (`PLAN_INKS` in
+`wiki/Planned.tsx`). A game that wants it otherwise says so in its plan's `css`, under `:root.pl-in`, and that is what counts.
 Each fight's row names its foes and what each can take there, on Hard too where that is another number (`cases.ts` `foesOf`),
 as its tile does on the page of fights. In an act the wiki holds back they stay behind that act's press.
 Over each list stands how many of those he has found in it a run meets by the end of each act, and how often at least one: of

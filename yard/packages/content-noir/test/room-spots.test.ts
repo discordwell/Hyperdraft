@@ -63,7 +63,7 @@ describe("a room that acts says where in its picture (SceneDef.at)", () => {
     const o = observe(noir, s);
     if (o.screen.view !== "encounter") throw new Error("not in her room");
     const sill = o.screen.stage.place.ways.find((w) => w.id === "window")!.at;
-    const arrived = flatEvents(act(noir, s, spendAction([])).events).flatMap((e) => (e.e === "arrived" ? [e.from] : []));
+    const arrived = flatEvents(act(noir, s, spendAction([])).events).flatMap((e) => (e.e === "arrived" ? [e["from"]] : []));
     expect(arrived).toEqual([{ x: 0.9, lift: 0.3, comes: (sill as { readonly comes?: unknown }).comes }]);
     expect(arrived[0]).toHaveProperty("comes.how", "jumps");
   });

@@ -162,7 +162,10 @@ export function makeShow(canvas: HTMLCanvasElement, act: number, beacons: number
   const moon = new THREE.DirectionalLight("#ffffff", 3);
   const heavens = new THREE.HemisphereLight(new THREE.Color("#9fc4ff"), new THREE.Color("#1c2a4c"), 1);
   const lantern = new THREE.PointLight(WARMTH.clone(), 0, 8, 0.5), blow = new THREE.PointLight("#ffffff", 0, 7, 1);
-  stage.add(moon, moon.target, heavens, lantern, blow);
+  // What the open sky throws on whoever stands in front of it: without it a figure was no brighter than the night behind (2026-12-24).
+  const front = new THREE.DirectionalLight("#b9d4ff", 0);
+  front.position.set(-2.2, 2.6, 6);
+  stage.add(moon, moon.target, heavens, front, front.target, lantern, blow);
   const air: Pen = makePen(), float: Pen = makePen(320, 60), shell = makeShell();
   stage.add(air.root, shell.root);
   const afloat = new THREE.Scene();
@@ -540,7 +543,8 @@ export function makeShow(canvas: HTMLCanvasElement, act: number, beacons: number
     moon.color.set(above.moon);
     moon.position.set((inside ? above.at[0] : night.moonAt()) * 3, 5, -5);
     moon.intensity = 1.9 * above.shine * seen;
-    edge.value = 0.14 + 0.4 * seen;
+    edge.value = 0.2 + 0.85 * seen;
+    front.intensity = 1.15 * seen;
     heavens.intensity = 0.22 + 0.5 * seen + (inside ? 0 : 0.6 * l.beacon.beam) + 0.7 * sky.dawn;
     lantern.position.set(lamp?.x ?? 0, (lamp?.y ?? 0) + 0.1, 1.5);
     lantern.distance = Math.max(0.1, 1.2 + reach * 1.55);

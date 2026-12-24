@@ -17,6 +17,7 @@ import { Glyph, useGlyphTitle } from "../../../packages/shell/src/ui/Glyph.tsx";
 import type { SettingRow, SettingWay } from "../../../packages/shell/src/ui/settings.ts";
 import { useSettings } from "../../../packages/shell/src/ui/settings.ts";
 import { swallowReleaseClick } from "../../../packages/shell/src/ui/click.ts";
+import { ScrollMore } from "../../../packages/shell/src/ui/ScrollMore.tsx";
 import { focusQuietly, TIP_PRESS_MS } from "../../../packages/shell/src/ui/Tip.tsx";
 import { ART, type Shape } from "./shape.tsx";
 import { PALETTE, speakerSvg } from "./skin.tsx";
@@ -71,6 +72,9 @@ export function formOf(size: Size, phone: boolean, rows: number, ways: number): 
   };
 }
 
+/** Whether a phone holds fewer lines than there are: then they scroll, each still a finger high, and what a record holds stands under the last. */
+export const scrolls = (form: Form, size: Size, phone: boolean): boolean => phone && form.rows.at(-1)!.y + form.rows.at(-1)!.h > size.h - 26;
+
 const meet = (a: Rect, b: Rect): boolean => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
 
 /**
@@ -97,6 +101,8 @@ const Svg = ({ s, body }: { readonly s: number; readonly body: string }) => <svg
 const STRUCK = '<path d="M15.4 9.2l5.4 5.6M20.8 9.2l-5.4 5.6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/>';
 const NOTE = '<path d="M9 17.6V5.2l10-2v12.2" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round"/><ellipse cx="6.4" cy="17.8" rx="3.4" ry="2.7" fill="currentColor"/><ellipse cx="16.4" cy="15.6" rx="3.4" ry="2.7" fill="currentColor"/>';
 const BANG = '<path d="M12 1.6l2.3 5.6 5.5-2.7-2.6 5.6 5.4 1.9-5.4 2.4 2.6 5.3-5.6-2.4L12 22.6l-2.2-5.3-5.6 2.4 2.6-5.3L1.4 12l5.4-1.9-2.6-5.6 5.5 2.7Z" fill="currentColor"/>';
+/** A picture and the four corners it is drawn out to. */
+const CORNERS = '<path d="M2 8V2h6M16 2h6v6M22 16v6h-6M8 22H2v-6" fill="none" stroke="currentColor" stroke-width="2.6"/><path d="M8 8.6h8v6.8H8Z" fill="currentColor"/>';
 const NONE = '<path d="M3.4 20.6L20.6 3.4" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/>';
 const TAG = '<path d="M5 2.4h14v11H5Z" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round"/>';
 const ITS_NAME = '<path d="M3 20h18" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round"/>';
@@ -125,6 +131,8 @@ function Sign({ row, s, lit, level }: { readonly row: SettingRow; readonly s: nu
       return <Svg s={s} body={NOTE + (off ? NONE : "")} />;
     case "effects":
       return <Svg s={s} body={BANG + (off ? NONE : "")} />;
+    case "screen":
+      return <Svg s={s} body={CORNERS} />;
     case "speed":
       return <Door s={s} factor={speedFactor[settings.speed]} runs={lit && level !== "off"} />;
     case "motion":
@@ -317,9 +325,10 @@ export function CameraMenu({ box }: ViewProps<Shape>) {
 
   const line = (id: string) => ({ "data-line": id, "data-lit": id === lit ? "" : undefined, onFocus: (e: FocusEvent) => e.target !== root.current && setLit(id), onPointerMove: () => id !== lit && setLit(id), onPointerDown: () => setLit(id) });
   // A press beside the lines shuts it, and the end of a drag that began on one does not.
-  const beside = useRef(false);
+  const beside = useRef(false), isBeside = (on: EventTarget, menu: EventTarget): boolean => on === menu || on === list.current;
   /** When the press under way began. A finger held on a value or a way out reads its words and lets go of it: until 2026-12-23 its lift set the value. */
   const began = useRef(0);
+  const list = useRef<HTMLDivElement>(null), long = scrolls(form, size, phone);
   const record = rows.find((r) => r.id === "record"), last = form.ways.at(-1), low = phone ? 60 : size.h - (form.ways[0]?.y ?? size.h) + 14;
   const vars = Object.fromEntries(Object.entries({ sign: form.sign, title: form.title, bars: form.bars, tall: form.tall, pitch: form.rows[0]!.h, edge: form.rows[0]!.x + form.rows[0]!.w, low }).map(([k, v]) => [`--${k}`, `${v}px`]));
   return (
@@ -334,11 +343,11 @@ export function CameraMenu({ box }: ViewProps<Shape>) {
       data-phone={phone ? "" : undefined}
       onKeyDown={keys}
       onPointerDown={(e) => {
-        beside.current = e.target === e.currentTarget;
+        beside.current = isBeside(e.target, e.currentTarget);
         began.current = e.timeStamp;
       }}
       onPointerUp={(e) => e.pointerType !== "mouse" && e.timeStamp - began.current >= TIP_PRESS_MS && (e.target as Element).closest("[role=radio], .cam-way") !== null && swallowReleaseClick()}
-      onClick={(e) => beside.current && e.target === e.currentTarget && close()}
+      onClick={(e) => beside.current && isBeside(e.target, e.currentTarget) && close()}
       style={vars as CSSProperties}
     >
       <style>{CSS}</style>
@@ -348,16 +357,22 @@ export function CameraMenu({ box }: ViewProps<Shape>) {
         <span aria-hidden="true" />
         Settings
       </h2>
-      {rows.map((r, i) => (
-        <div key={r.id} className="cam-line" {...line(r.id)} style={place(form.rows[i]!)}>
-          <span className="cam-sign" aria-hidden="true">
-            <Sign row={r} s={phone ? 26 : Math.round(form.rows[i]!.h * 0.66)} lit={r.id === lit} level={level} />
-          </span>
-          <b>{r.title}</b>
-          {r.slides === undefined ? <Choices row={r} phone={phone} says={(words) => setAt(words === null ? null : { line: r.id, words })} /> : <Volume row={r} heard={settings.sound} sets={sets(r)} />}
-          {ALWAYS.includes(r.id) && r.note !== undefined && !phone && <p>{r.note}</p>}
+      <div className="cam-left" style={{ width: form.head.x - 6 }}>
+        <div ref={list} className="cam-list">
+          {rows.map((r, i) => (
+            <div key={r.id} className="cam-line" {...line(r.id)} style={place(form.rows[i]!)}>
+              <span className="cam-sign" aria-hidden="true">
+                <Sign row={r} s={phone ? 26 : Math.round(form.rows[i]!.h * 0.66)} lit={r.id === lit} level={level} />
+              </span>
+              <b>{r.title}</b>
+              {r.slides === undefined ? <Choices row={r} phone={phone} says={(words) => setAt(words === null ? null : { line: r.id, words })} /> : <Volume row={r} heard={settings.sound} sets={sets(r)} />}
+              {ALWAYS.includes(r.id) && r.note !== undefined && !phone && <p>{r.note}</p>}
+            </div>
+          ))}
+          {long && <p className="cam-says" style={{ left: 22, right: 12, top: form.rows.at(-1)!.y + form.rows.at(-1)!.h + 4, paddingBottom: 8 }}>{record?.note}</p>}
         </div>
-      ))}
+        {phone && <ScrollMore list={list} name="drawer-settings" />}
+      </div>
       {ways.map((w, i) => (
         <Way key={w.id} way={w} at={form.ways[i]!} phone={phone} line={line(w.id)} />
       ))}
@@ -366,7 +381,7 @@ export function CameraMenu({ box }: ViewProps<Shape>) {
           <p className="cam-says" style={{ left: form.head.x + 8, right: 12, top: (last === undefined ? 52 : last.y + last.h) + 8 }}>
             {says ?? ways.find((w) => w.note !== undefined)?.note}
           </p>
-          <p className="cam-says" style={{ left: 22, right: 12, bottom: 9 }}>{record?.note}</p>
+          {!long && <p className="cam-says" style={{ left: 22, right: 12, bottom: 9 }}>{record?.note}</p>}
         </>
       ) : (
         <p className="cam-says" style={{ left: form.rows[0]!.x + form.sign, width: form.rows[0]!.w - form.sign, bottom: 40 }}>{says}</p>
@@ -397,6 +412,9 @@ const CSS = `
 .cam :where(button) { appearance: none; font: inherit; letter-spacing: inherit; text-transform: inherit; color: inherit; background: none; border: 0; border-radius: 0; margin: 0; padding: 0; min-width: 0; min-height: 0; cursor: pointer; }
 .cam h2 { position: absolute; display: flex; align-items: center; font-size: 62px; font-weight: 700; line-height: 1; pointer-events: none; }
 .cam h2 span { box-sizing: border-box; width: 26px; height: 32px; margin: 0 calc(var(--sign) - 47px) 0 21px; border: solid ${PALETTE.paper}; border-width: 0 9px; }
+.cam-left, .cam-list { display: contents; }
+.cam[data-phone] .cam-left { position: absolute; left: 0; top: 0; bottom: 0; display: flex; flex-direction: column; }
+.cam[data-phone] .cam-list { position: relative; display: block; flex: 1; min-height: 0; overflow: hidden auto; scrollbar-width: none; }
 .cam-line { position: absolute; display: flex; align-items: center; text-align: left; font-size: 38px; line-height: 1; }
 .cam .cam-line[data-lit] { background: ${PALETTE.paper}; color: ${PALETTE.ink}; }
 .cam-sign { flex: none; width: var(--sign); display: grid; place-items: center; }

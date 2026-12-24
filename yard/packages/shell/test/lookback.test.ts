@@ -139,6 +139,31 @@ describe("the fight a run stands in, kept in its save", () => {
     throw new Error("no run was lost");
   });
 
+  // Regression (2026-12-24): on Regular UNDO goes back over whole fights, and a run carried over in its second fight took the
+  // first one's beginning for this one's, so the lost run "can't be played again".
+  it.each<[string, (saved: Envelope<TinyShape>) => object]>([
+    ["kept none", ({ fights: _, ...older }) => older],
+    ["played this one otherwise", (saved) => ({ ...saved, by: "older", state: { ...saved.state, hp: saved.state.hp - 1 } })],
+  ])("begins in the fight the run stands in, though an undo goes back past it: a build that %s", (_, older) => {
+    const storage = memoryStore(), at = storageKey(tiny.ns, KEY.save);
+    for (let seed = 1; seed < 400; seed++) {
+      const first = testStore({ game: looks, storage });
+      first.store.newRun("regular", { seed });
+      playOut(first.store, first.clock, seed, "random", (s) => s.getSnapshot().obs!.fights === 1 && s.getSnapshot().obs!.hp < 20);
+      const saved = JSON.parse(storage.getItem(at)!) as Envelope<TinyShape>;
+      if (saved.state.page !== "fight" || saved.undo?.base.fights !== 0) continue;
+      storage.setItem(at, JSON.stringify(older(saved)));
+      const again = testStore({ game: looks, storage });
+      again.store.send({ kind: "continue" });
+      if (playOut(again.store, again.clock, seed, "random") !== "lost") continue;
+      const fight = again.store.lostFight();
+      expect(leadsToTheLoss(fight)).toBe(true);
+      expect(fight).toMatchObject({ whole: false, base: { page: "fight", fights: 1 } });
+      return;
+    }
+    throw new Error("no run was lost");
+  });
+
   it("is not kept by a game that does not look back, nor asked about in a run that was won", () => {
     const { lookback: _, ...blind } = looks;
     const storage = memoryStore();

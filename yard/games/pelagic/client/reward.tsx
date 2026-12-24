@@ -15,11 +15,10 @@ import { levelOf } from "../../../packages/shell/src/stage/level.ts";
 import { speedFactor } from "../../../packages/shell/src/stage/timing.ts";
 import { Art } from "../../../packages/shell/src/ui/Art.tsx";
 import { game } from "../content/index.ts";
-import { FIGHTS } from "../content/keys.ts";
 import { cardOf } from "../mechanics/fall/data.ts";
 import { figureOf } from "../skin/roster.ts";
 import { RunBar } from "./bar.tsx";
-import { lainIn, lying } from "./board/left.ts";
+import { lainAfter, lying } from "./board/left.ts";
 import type { Measure } from "./board/measure.ts";
 import { letter, lifeBox, measureOf } from "./board/measure.ts";
 import { LINE_W, PHONE_LINE_W } from "./frame.ts";
@@ -70,9 +69,9 @@ const DRESS = `
 
 const vars = (o: Readonly<Record<string, string>>): CSSProperties => o as CSSProperties;
 
-/** When each of `n` in a row sets out, in ms: the middle one first, and then to its sides. */
+/** When each of `n` in a row sets out, in ms: the middle one first, and then to its sides. On a page she went back to they are there. */
 function setsOut(m: Model, n: number): { readonly factor: number; readonly at: (i: number) => number } {
-  const { motion, speed } = m.shell.settings, factor = levelOf(motion) === "off" ? 0 : speedFactor[speed];
+  const { motion, speed } = m.shell.settings, factor = m.shell.back === true || levelOf(motion) === "off" ? 0 : speedFactor[speed];
   const place = (i: number): number => Math.abs(i - (n - 1) / 2), order = [...Array(n).keys()].sort((a, b) => place(a) - place(b) || a - b);
   return { factor, at: (i) => (OUT.first + OUT.each * order.indexOf(i)) * factor };
 }
@@ -142,7 +141,7 @@ export function Won(props: ViewProps<Shape>) {
   const there = useThere(part);
   const aim = useMemo(() => new Aim(), []);
 
-  const hunt = o.won ?? `a${o.run.act}`, known = FIGHTS.some((f) => f.key === hunt);
+  const hunt = o.won ?? `a${o.run.act}`;
   const { stage, bandTop } = layoutOf(box);
   const u = measureOf(stage, phone);
   const backdrop = waterAfter(o, hunt);
@@ -150,11 +149,11 @@ export function Won(props: ViewProps<Shape>) {
   const things = cards === null ? thingsAt(box, l, bandTop, n) : null;
   const { w: animalW, h: animalH } = ANIMAL[phone ? "phone" : "desk"];
   const when = setsOut(m, n);
-  // Out of the one that was beaten: a keepsake, and the catch.
-  const lain = known ? lying(lainIn(hunt, u), Infinity).figure : { x: u.hunter.x, y: u.food.y, h: 0 };
+  // Out of the one that was beaten: a keepsake, and the catch. Where it went away alive they lie in the sand under it.
+  const beaten = lainAfter(o, u), lain = beaten !== null ? lying(beaten, Infinity).figure : { x: u.hunter.x, y: u.food.y, h: 0 };
   const from = { x: stage.x + lain.x * u.k, y: stage.y + lain.y * u.k };
   // Where one that ploughed on along the bed lies behind their cards, all of them hang over it.
-  const up = row === null || !known || from.x - 0.4 * lain.h * u.k > row.x + n * (row.size.w + row.gap) ? 0 : Math.round(Math.max(0, Math.min(0.55 * animalH, row.y - from.y + 0.3 * lain.h * u.k)));
+  const up = row === null || beaten === null || from.x - 0.4 * lain.h * u.k > row.x + n * (row.size.w + row.gap) ? 0 : Math.round(Math.max(0, Math.min(0.55 * animalH, row.y - from.y + 0.3 * lain.h * u.k)));
   /** How far over a card the top of its animal is. */
   const over = animalH + ANIMAL[phone ? "phone" : "desk"].over + up;
   const middle = (i: number): Point => (row !== null ? { x: row.x + (i + 0.5) * row.size.w + i * row.gap, y: row.y } : things !== null ? { x: (besideLine(box) + box.size.w) / 2 + (i - (n - 1) / 2) * (things.w + things.gap), y: things.line - things.pic / 2 } : from);
@@ -192,7 +191,7 @@ export function Won(props: ViewProps<Shape>) {
   return (
     <div data-won-page="" {...there} {...(when.factor === 0 ? { "data-still": "" } : {})} style={vars({ display: "contents", "--pace": `${when.factor}` })}>
       <style>{DRESS}</style>
-      <Stilled m={m} stage={stage} u={u} high={box.size.h} backdrop={backdrop} hunt={hunt} known={known} her={her} aim={aim}>
+      <Stilled m={m} stage={stage} u={u} high={box.size.h} backdrop={backdrop} hunt={hunt} known={beaten !== null} her={her} aim={aim}>
         <Ground backdrop={backdrop} top={bandTop - stage.y} w={box.size.w} h={box.size.h - bandTop} phone={phone} />
       </Stilled>
       <div data-region="reward" role="group" aria-label={cards !== null ? STOP_WORDS.reward : STOP_WORDS.keepsake} style={{ position: "absolute", left: 0, top: l.body.y, width: box.size.w, height: box.size.h - l.body.y, overflow: "hidden" }}>
@@ -265,7 +264,7 @@ function herAt(row: Row, u: Measure, phone: boolean, stage: Rect): number {
   return (Math.max(LINE_W + 8 + life / 2, first - life / 2) - stage.x) / u.k - (u.marenBar.x - u.maren.x);
 }
 
-/** On a phone the plates of the keepsakes reach into her place: she keeps left of them, or, where they fill the page, over the first. */
+/** On a phone the shells of the keepsakes reach into her place: she keeps left of them, or, where they fill the page, over the first. */
 function besideThings(d: ReturnType<typeof thingsAt>, n: number, box: DesignBox, u: Measure, stage: Rect): Point {
   const from = besideLine(box), free = (box.size.w - from - n * (d.w + d.gap) + d.gap) / 2, room = 0.5 * HER_W;
   return { x: (from + (free >= HER_W ? free / 2 : room) - stage.x) / u.k, y: free >= HER_W ? u.maren.y : Math.min(u.maren.y, (d.line - 0.46 * HER_W - stage.y) / u.k) };
@@ -275,10 +274,10 @@ const HER_W = 112;
 
 /** Where `n` keepsakes lie: on a desk in the sand before the one that left them; on a phone, whose sand is low, over it. */
 function thingsAt(box: DesignBox, l: StopLayout, bandTop: number, n: number): { readonly w: number; readonly gap: number; readonly pic: number; readonly line: number } {
-  const phone = box.form === "phone", most = phone ? 280 : isWide(box) ? 390 : 320;
+  const phone = box.form === "phone", most = phone ? 312 : isWide(box) ? 390 : 320;
   const w = Math.min(most, Math.floor((box.size.w - besideLine(box) - 2 * l.pad - (n - 1) * l.gap) / Math.max(1, n)));
   const pic = phone ? 62 : Math.round(Math.min(0.48 * (box.size.h - bandTop), 0.5 * w));
-  return { w, gap: l.gap, pic, line: phone ? bandTop - 116 : Math.min(bandTop + 12 + pic, box.size.h - PLATE_H - 12) };
+  return { w, gap: l.gap, pic, line: phone ? bandTop - 138 : Math.min(bandTop + 12 + pic, box.size.h - PLATE_H - 12) };
 }
-/** How high the plate of a keepsake is, on a desk, that says what it does in four lines. */
-const PLATE_H = 140;
+/** How high the shell of a keepsake is, on a desk, that says what it does in four lines. */
+const PLATE_H = 166;

@@ -8,6 +8,7 @@ import { sayTried } from "../audio/touch.ts";
 import { useSnap, useStore } from "../app/context.tsx";
 import type { Settings } from "../game.ts";
 import { playable } from "../game.ts";
+import { fillScreen, useFilled } from "../app/screen.ts";
 import { TUTORIAL_TIP } from "../app/starts.ts";
 import { openWiki } from "../wiki/store.ts";
 import { CREDITS_DRAWER, CREDITS_TIP } from "./Credits.tsx";
@@ -27,7 +28,7 @@ export type Slides = {
 
 /** A thing to set. Its control on the page is `data-setting="<id>-<v>"` for each option, and `data-setting="<id>"` for a slider. */
 export type SettingRow = {
-  readonly id: "sound" | "music" | "effects" | "speed" | "motion" | "labels" | "record" | "skin";
+  readonly id: "sound" | "music" | "effects" | "screen" | "speed" | "motion" | "labels" | "record" | "skin";
   readonly title: string;
   /** What it is, where its title does not say it. */
   readonly note?: string;
@@ -74,7 +75,7 @@ const VOLUMES = [
 export function useSettings(): { readonly rows: readonly SettingRow[]; readonly ways: readonly SettingWay[] } {
   const store = useStore();
   const { shell, obs } = useSnap();
-  const { game } = store, s = shell.settings;
+  const { game } = store, s = shell.settings, full = useFilled();
   const set = (patch: Partial<Settings>) => store.send({ kind: "settings", patch });
   const volume = (id: "music" | "effects", title: string): SettingRow => ({
     id,
@@ -96,6 +97,8 @@ export function useSettings(): { readonly rows: readonly SettingRow[]; readonly 
           volume("effects", "Sound effects"),
         ]
       : []),
+    // A row with two sides, as Sound is: every page a game draws of its own has a thing for those already.
+    ...(full === null ? [] : [{ id: "screen", title: "Full screen", options: ON_OFF("The game fills the screen. Escape brings the window back.", "The game goes back into its window."), value: full ? "on" : "off", pick: (v) => fillScreen(v === "on") } satisfies SettingRow as SettingRow]),
     { id: "speed", title: "Replay speed", note: "How fast each step plays out. Instant shows the end at once.", options: SPEEDS, value: s.speed, pick: (v) => set({ speed: v as Settings["speed"] }) },
     { id: "motion", title: "Motion", note: "Off stops the shaking and sliding. Every number still shows.", options: MOTIONS, value: s.motion, pick: (v) => set({ motion: v as Settings["motion"] }) },
     { id: "labels", title: "Names", note: "Writes each symbol's name under it.", options: ON_OFF("Each symbol's name is written under it.", "Symbols alone; point at one to read its name."), value: s.labels ? "on" : "off", pick: (v) => set({ labels: v === "on" }) },

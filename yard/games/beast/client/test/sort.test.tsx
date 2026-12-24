@@ -15,7 +15,7 @@ import { StoreContext } from "../../../../packages/shell/src/app/context.tsx";
 import { Store } from "../../../../packages/shell/src/app/store.ts";
 import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
 import { sortLayout } from "../../../../packages/shell/src/ui/Sort.tsx";
-import { SORT_WORDS, moveTo, sortChoiceOf, sortGesture, sortKey, sortSel } from "../../../../packages/shell/src/ui/sort.ts";
+import { SORT, SORT_WORDS, moveTo, sortChoiceOf, sortGesture, sortKey, sortSel } from "../../../../packages/shell/src/ui/sort.ts";
 import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
 import { game } from "../../content/index.ts";
 import { PREFIX } from "../../content/keys.ts";
@@ -108,7 +108,8 @@ describe("Sneak Peek through the shared look", () => {
       const g = sortGesture(look, l.key as string);
       expect(g, l.key as string).not.toBeNull();
       const steps = g!.kind === "steps" ? g!.steps : [g!];
-      for (const st of steps) if (st.kind === "click") expect(onPage(markup, st.at), `${l.key}: ${st.at}`).toBe(true);
+      // The places come up with the first card lifted.
+      for (const st of steps) if (st.kind === "click" && !st.at.includes(SORT.placeAttr)) expect(onPage(markup, st.at), `${l.key}: ${st.at}`).toBe(true);
     }
   });
 

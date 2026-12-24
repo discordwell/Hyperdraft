@@ -119,7 +119,7 @@ function PhoneTab(props: { readonly m: EncounterModel; readonly slot: HandSlot; 
   const picture = Math.max(0, r.h - PHONE_ENC.row);
   // On a narrow tab whose symbols have a line of their own the cost stands on the picture, where that is high enough, and
   // the name has both its lines. Regression (a picture of ten cards on a phone, 2026-12-24): it lay on INDEX CARDS.
-  const onPicture = !beside && r.w < 84 && picture >= DISC.narrow + 4;
+  const onPicture = !beside && r.w < 84 && picture >= DISC.narrow + 3;
   const disc = beside || onPicture ? DISC.narrow : DISC.wide;
   const name = cardName(raw);
   if (slot.staged)
