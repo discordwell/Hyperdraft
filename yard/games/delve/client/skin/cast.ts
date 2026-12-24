@@ -5,10 +5,13 @@ import { INK as I } from "../skin.tsx";
 import { Model, cached } from "./voxels.ts";
 import { kingsHead } from "./kings-head.ts";
 import { FOE_BLOWS, STILL, type Blow, type BlowName } from "./foes.ts";
+import { gilded } from "./gilded.ts";
+import { ROSE } from "./places/rose.ts";
 import { tool, type Tool } from "./tools.ts";
+import { ruin, walker } from "./walker.ts";
 import { HANGS, NAPE, braid, face } from "./wren.ts";
 
-type Family = "person" | "stone" | "beast" | "bear" | "thaw" | "serpent" | "shell" | "crawler";
+type Family = "person" | "stone" | "beast" | "bear" | "thaw" | "serpent" | "shell" | "crawler" | "house";
 type Person = { family: "person"; coat: string; hood: string; face: string; item: Tool };
 type Creature = { family: Exclude<Family, "person">; hide: string; accent: string };
 const person = (coat: string, hood: string, face: string, item: Tool): Person => ({ family: "person", coat, hood, face, item });
@@ -43,6 +46,8 @@ const cast: Record<string, Person | Creature> = {
   hound: animal("beast", I.slate, I.iron),
   thief: animal("beast", I.folk, I.lamp),
   stowe: person(I.mantleDeep, I.crown, I.slate, "staff"),
+  kinggold: person(I.gold, I.crown, I.slate, "staff"),
+  kinghouse: animal("house", ROSE.wall, ROSE.roof),
   toll: person(I.tile, I.oak, I.mask, "cudgel"),
   hornblower: person(I.copper, I.brass, I.mask, "horn"),
   bearer: person(I.iron, I.wine, I.mask, "shield"),
@@ -67,7 +72,7 @@ export const posesOf = (key: string) => look(key).family === "person" || ["tor",
 
 const FAMILY_BLOWS: Readonly<Record<Family, readonly [BlowName, BlowName]>> = {
   person: ["chop", "stand"], stone: ["slam", "stand"], beast: ["bite", "howl"], bear: ["maul", "roar"], thaw: ["gore", "roar"],
-  serpent: ["lash", "stand"], shell: ["drop", "stand"], crawler: ["stab", "stand"],
+  serpent: ["lash", "stand"], shell: ["drop", "stand"], crawler: ["stab", "stand"], house: ["drop", "stand"],
 };
 /** How a foe strikes, and what it does when it strikes at no one (foes.ts). */
 export const blowsOf = (key: string) => FOE_BLOWS[nameOf(key)] ?? FAMILY_BLOWS[look(key).family];
@@ -781,6 +786,13 @@ export function standIn(m: Model, key: string, pose: string, blow?: Blow) {
   // One who lies there for the Mender is flat on his back, his feet to her.
   if (lies) return m.joint(-19,1,0, () => about(m, 13,0, 86, () => miner(m, id, p as Person, { ...s, reach: 0, rise: 0, arm: -34 }, true)));
   if (s.doing === "under") return heap(m, id === "delver2");
+  // On the stage it walks by itself (king-house.ts); this is its picture anywhere else.
+  if (p.family === "house") return pose === "defeat" ? ruin(m) : walker(m);
+  if (id === "kinggold") {
+    // With all his gold on him, or as many pieces of it as the stage says (king-gold.ts).
+    const [, on, bare] = /^gold(\d)(bare)?$/.exec(s.doing) ?? [];
+    return m.joint(0,s.up,0, () => gilded(m, pose === "defeat" ? { ...s, low: 7, nod: -20 } : s, on === undefined ? pose === "defeat" ? 0 : undefined : Number(on), { bare: bare !== undefined }));
+  }
   about(m, 7,9, s.spin, () => m.joint(0,s.up,0, () => {
   if (p.family === "person") miner(m, id, p, s, pose === "empty" || (id !== "stowe" && s.doing.startsWith("laden")) || s.doing === "horn");
   else if (p.family === "stone") crag(m, id, p, s);
