@@ -124,7 +124,8 @@ export function Table(props: { readonly lit: LitPage; readonly on: number; reado
   // What is small is lit as by a lamp; what is as high as the page has corners of its own, with something in them.
   const holes = order.map((i) => {
     const b = at[i]!, { kind, face } = lit.things[i]!, crisp = kind === "card" || kind === "sign" || face !== undefined, whole = kind === "thing" && b.h > 0.7 * box.h;
-    const m = crisp || whole ? 2 : -4, width = Math.max(2, b.w * k + 2 * m), height = Math.max(2, b.h * k + 2 * m);
+    // A small figure, one on a phone, would lie wholly in its hole's soft edge.
+    const m = crisp || whole ? 2 : Math.min(b.w, b.h) * k < 40 ? 8 : -4, width = Math.max(2, b.w * k + 2 * m), height = Math.max(2, b.h * k + 2 * m);
     return { i, crisp, hole: <rect key={i} x={b.x * k - m} y={b.y * k - m} width={width} height={height} rx={crisp || whole ? 8 : Math.min(width, height) / 2.6} /> };
   });
   const soft = holes.filter((h) => !h.crisp).map((h) => h.hole);

@@ -23,6 +23,7 @@ import { partyGlyph } from "./shape.tsx";
 import { KIND_INK, PALETTE } from "./skin.tsx";
 import { godMark, icons } from "./skin/flat.ts";
 import { MARKS, THINGS, struck } from "./skin/spot-things.ts";
+import { splash } from "./skin/splash.ts";
 import { STOP_SIGNS, UNDERCITY_SIGN, cut, dot } from "./skin/stop-signs.ts";
 
 type G = { readonly svg: string; readonly title: string };
@@ -66,7 +67,9 @@ const board = (y = 14, x0 = 4, x1 = 20): string => cut(`M${x0 - 1.5} ${y - 3}h3.
 /** What a sign strikes out as well as shows. */
 const UNKNOWN = cut("M5.5 8.5C5.5 4 8.2 1.5 12.2 1.5c4 0 6.8 2.4 6.8 6 0 4-4.7 5-4.7 8h-4.6c0-5 4.6-5.3 4.6-7.7 0-1.3-.9-2.1-2.2-2.1-1.5 0-2.3 1-2.3 2.8ZM9.7 17.8h4.6v4.7H9.7Z");
 const LANDS = cut("M10 1h4v6h4l-6 6.5L6 7h4Z") + board(17);
-const HIT = look("sword"), TRICK = board(13), ARRIVE = cut("M.8.8H15.4V23.2H12.9V3.3H3.3V23.2H.8ZM5.1 11H11.1V17H10.2V23.2H8.9V18.2H7.3V23.2H6V17H5.1ZM17.2 2.6L23.4.2V23.9L17.2 21.8ZM18.9 11V14.2H20.9V11Z") + dot(8.1, 7.6, 2.5);
+/** The splash that stands over a foe, in the glyph's 24. */
+const splashed = (struck?: boolean): string => `<g transform="translate(12 12) scale(.225 .205)">${splash(struck)}</g>`;
+const HIT = splashed(), TRICK = board(13), ARRIVE = cut("M.8.8H15.4V23.2H12.9V3.3H3.3V23.2H.8ZM5.1 11H11.1V17H10.2V23.2H8.9V18.2H7.3V23.2H6V17H5.1ZM17.2 2.6L23.4.2V23.9L17.2 21.8ZM18.9 11V14.2H20.9V11Z") + dot(8.1, 7.6, 2.5);
 /** A grab come down from above: what it closes on, he takes. */
 const CLAW = cut("M10.4 0H13.6V2H17.2Q22 2.5 23.7 7.8L22.4 13.6L19 11.6L19.6 8.4Q18.6 5.2 15.5 5H8.5Q5.4 5.2 4.4 8.4L5 11.6L1.6 13.6L.3 7.8Q2 2.5 6.8 2H10.4Z");
 /** A fist, closed on what stands out of it: he has it until he falls. */
@@ -186,7 +189,7 @@ const SHAPE: { readonly [K in GlyphName]: G } = {
   hush: { svg: cut("M9.5 .6C14 .6 15.4 3.4 15.2 6.6L17.4 10.6L15 11.6V13.2H10.8V15H15V17.2Q15 19.6 12.6 19.6H10.8V23.5H3Q3.3 19 1.8 16Q.6 13.5 .6 10.2C.6 4.6 4 .6 9.5 .6ZM10.4 6.2A1.5 1.5 0 1 0 10.4 9.2A1.5 1.5 0 1 0 10.4 6.2ZM18.8 9.8A1.8 1.8 0 0 1 22.4 9.8V16H23.6V22L22.4 24H16.6V18.2H18.8Z"), title: "Shh" },
   ...NO,
   // ---- what a place's rule does ----
-  spares: { svg: struck(HIT), title: "Doesn't hit you" },
+  spares: { svg: splashed(true), title: "Doesn't hit you" },
   strikes: { svg: MARKS.strikes, title: "Hits them" },
   over: { svg: MARKS.over, title: "The fight is over" },
   nobody: { svg: struck(ARRIVE), title: "Nobody else comes in" },
