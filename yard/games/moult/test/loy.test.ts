@@ -265,7 +265,7 @@ describe("a shell he gets into", () => {
   it.each(["number_nine", "robber", "victualler", "stag", "wallfish", "hornet", "dor", "forty_legs", "upholsterer", "porter"])("does not break until he has had a turn in it, and that is one turn: %s", (id) => {
     let state = into(`loy_${id}`);
     const { maxHp } = enc(state).enemies[0]!, health = state.run.hp;
-    expect(signsOn(state)["keeps"]).toMatchObject({ n: Math.ceil(maxHp / 4), says: `That is ${Math.ceil(maxHp / 4)}, until Loy has had a turn in it.` });
+    expect(signsOn(state)["keeps"]).toMatchObject({ n: Math.ceil(maxHp / 4), says: `That is ${Math.ceil(maxHp / 4)}.` });
     // What it comes down for is told once it can be broken.
     expect(signsOn(state)["down"]).toBeUndefined();
     state = beaten(beaten(state));

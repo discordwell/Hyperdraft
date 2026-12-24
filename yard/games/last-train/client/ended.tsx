@@ -3,8 +3,8 @@
 // Won, the train has come to rest in the last field with everything she put on it, and whoever rode with her is in the
 // grass. Lost, her train stands where she fell and the run's own ticket lies before it, punched at each stop she passed and
 // torn at the last (punched.tsx), with the Devil in the tear. Both say what the run was, what it did to his wins in a row,
-// and his last runs; one press starts the next on the difficulty just played (2026-12-22), and beside it are the way to
-// the page that says how hard, and the title.
+// and his last runs; a lost one can be asked why it was lost (the shell's lookback/). One press starts the next on the
+// difficulty just played (2026-12-22), and beside it are the way to the page that says how hard, and the title.
 
 import type { CSSProperties, ReactNode } from "react";
 import { useEffect, useSyncExternalStore } from "react";
@@ -13,7 +13,8 @@ import type { Observation } from "../../../packages/core/src/index.ts";
 import { useSnap, useStore } from "../../../packages/shell/src/app/context.tsx";
 import { levelOf } from "../../../packages/shell/src/stage/level.ts";
 import { speedFactor } from "../../../packages/shell/src/stage/timing.ts";
-import { DIFFICULTY_NAME } from "../../../packages/shell/src/session/past.ts";
+import { WhyLost } from "../../../packages/shell/src/lookback/WhyLost.tsx";
+import { DIFFICULTY_NAME, endLine } from "../../../packages/shell/src/session/past.ts";
 import { AgainButton, ChooseButton } from "../../../packages/shell/src/ui/Again.tsx";
 import { Art } from "../../../packages/shell/src/ui/Art.tsx";
 import { TipButton } from "../../../packages/shell/src/ui/Button.tsx";
@@ -33,6 +34,7 @@ import { useStaged } from "./night.tsx";
 import { picturesOver, trainBuilt } from "./pages.tsx";
 import { sounds } from "./heard-now.ts";
 import { FIELD, ROLLS, fieldArts, fieldSoon, fieldUp, hasDrawn } from "./last-field.ts";
+import { textW } from "./phone/rect.tsx";
 import { FreshTicket, RunTicket } from "./punched.tsx";
 import { AGAIN } from "./ran.ts";
 import { castName } from "./said.ts";
@@ -75,6 +77,10 @@ const CSS = `
 /* The shell's line round a button pointed at goes round its box: it showed at the ticket's bitten corners. */
 @media (hover: hover) { [data-ended="lost"] [data-control="again"]:hover:not(:focus-visible) { outline: none } }
 [data-ended="lost"] [data-control="again"]:focus-visible { outline: 3px solid var(--focus); outline-offset: 6px }
+[data-why] > div, [data-why] > div > button { width: 100%; height: 100% }
+[data-why] > div > button { min-width: 0; min-height: 0; padding: 0; font-size: inherit; line-height: 1.05 }
+[data-why] > div > p { position: absolute; right: 0; bottom: 100%; width: max-content; margin: 0 }
+[data-why] > section { position: absolute; right: 0; bottom: calc(100% + 8px); width: var(--told-w); max-width: none; max-height: var(--told-h); overflow-y: auto; font-weight: 400 }
 `;
 
 /** How things come on this page as its player has set it. */
@@ -224,6 +230,8 @@ function Lost(props: Props & { readonly o: Observation }) {
   const rail = landLay(props.model, box, lostUnder(box)).rail;
   const l = lostLayout(box.size, form, rail, o.run.act, stop);
   const hers = answerAt(props.model, box, l.says.px);
+  const end = useStore().ended()?.end ?? null;
+  const line = end === null ? null : endLine(end);
   const said = (who: "villain" | "player", path: string): ReactNode => (
     <>
       <span className="sr-only">{`${castName(who)}: `}</span>
@@ -255,12 +263,16 @@ function Lost(props: Props & { readonly o: Observation }) {
       </div>
       <div data-region="ending-ran" style={{ position: "absolute", left: l.ran.x, top: l.ran.y, width: l.ran.w, fontSize: l.ran.px, fontWeight: 600, lineHeight: 1.25, ...over, ...comes("word", 460) }}>
         <EndLine />
-        <LastRuns named most={marksIn(l.ran.w, phone)} />
+        {/* On the narrowest phones a line that takes two rows has their room. */}
+        {(!phone || line === null || textW(line.length, l.ran.px) <= l.ran.w) && <LastRuns named most={marksIn(l.ran.w, phone)} />}
       </div>
       <Ways send={props.send} choose={l.choose} back={l.back} px={{ choose: l.px.choose, back: l.px.choose }} won={false} style={comes("press", 260)} />
       <AgainButton label={AGAIN} difficulty={o.run.difficulty} send={props.send} style={{ ...at(l.fresh), minWidth: 0, minHeight: 0, padding: 0, background: "none", border: 0, color: "var(--game-ink-plum)", ...comes("press", 260) }}>
         <FreshTicket size={l.fresh} label={AGAIN} on={onHow(o)} px={l.px} phone={phone} />
       </AgainButton>
+      <div data-why="" style={{ ...at(l.why), fontSize: l.px.why, ...over, "--told-w": `${l.told.w}px`, "--told-h": `${l.told.h}px`, ...comes("press", 260) } as CSSProperties}>
+        <WhyLost />
+      </div>
     </>
   );
 }

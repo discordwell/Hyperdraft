@@ -155,8 +155,8 @@ export type Engine<G extends GameShape> = {
   closesChunk(log: Log<EventOf<G>>): boolean;
   /**
    * What a step means to the reader of people's runs (`pnpm yard runs`, @yard/protocol RunMark): the fight it opens,
-   * each card played, the fight's end, with the hero's health. Read only when a run is replayed in Node, never in the
-   * page. A game that leaves it out has its runs counted with no table per fight, and the reader says so.
+   * each card played, the fight's end, with the hero's health. Read when a run is replayed in Node, and on the page of a
+   * game that can look back at a lost fight (game.ts `GameClient.lookback`). A game that leaves it out has its runs counted with no table per fight, and the reader says so.
    */
   marks?(log: Log<EventOf<G>>, before: ObsOf<G>, after: ObsOf<G>): readonly RunMark[];
   /**

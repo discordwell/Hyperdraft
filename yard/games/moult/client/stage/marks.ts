@@ -101,7 +101,8 @@ const RULES: GlyphSet = {
 
   // The King. What eats a plate.
   sours: { svg: cut("M7.6 1.8C9.6 4.8 10.6 6.2 10.6 7.9A3 3 0 0 1 4.6 7.9C4.6 6.2 5.6 4.8 7.6 1.8ZM16.4 1.8C18.4 4.8 19.4 6.2 19.4 7.9A3 3 0 0 1 13.4 7.9C13.4 6.2 14.4 4.8 16.4 1.8ZM1.8 13.4H4.6A3 3 0 0 0 10.6 13.4H13.4A3 3 0 0 0 19.4 13.4H22.2V21.8H1.8Z"), title: "Sours your shell" },
-  squirts: { svg: cut("M7.6 1.8C9.6 4.8 10.6 6.2 10.6 7.9A3 3 0 0 1 4.6 7.9C4.6 6.2 5.6 4.8 7.6 1.8ZM16.4 1.8C18.4 4.8 19.4 6.2 19.4 7.9A3 3 0 0 1 13.4 7.9C13.4 6.2 14.4 4.8 16.4 1.8ZM1.8 13.4H4.6A3 3 0 0 0 10.6 13.4H13.4A3 3 0 0 0 19.4 13.4H22.2V21.8H1.8Z"), title: "Sprays when hit" },
+  // Struck, and what its tail sends out.
+  squirts: { svg: line("M16.4 21.6C21.4 16.4 23 9 19.4 2", 2.6) + cut("M14.2 16.6L10.7 18.1L11.7 21.8L8.4 19.9L6.1 23.0L5.5 19.3L1.7 19.5L4.2 16.6L1.7 13.7L5.5 13.9L6.1 10.2L8.4 13.3L11.7 11.4L10.7 15.1ZM12.4 2.6C13.8 5 14.4 5.8 14.4 7A2.2 2.2 0 0 1 10 7C10 5.8 11 5 12.4 2.6ZM5 1.4C6.4 3.8 7 4.6 7 5.8A2.2 2.2 0 0 1 2.6 5.8C2.6 4.6 3.6 3.8 5 1.4Z"), title: "Sprays when hit" },
   // A drop, and what drinks it.
   drinks: { svg: cut("M9.8 5C14 10.4 16.6 13 16.6 16.2A6.8 6.4 0 0 1 3 16.2C3 13 5.6 10.4 9.8 5ZM20.8 0.8L23.2 2.8L11.4 17.4L9 15.4Z"), title: "Drinks" },
   // An eye, and then on.
@@ -169,7 +170,7 @@ const STATES: GlyphSet = {
   dry: { svg: cut(`${DROP}M3.6 23.4L1.2 21.4L20.2 2.6L22.6 4.6Z`), title: "Hit" },
   thirsty: { svg: line(DROP, 2.3), title: "Not hit yet" },
   // Its tail up, and nothing out of it yet; and what has come out at the root of it.
-  unhit: { svg: line(TAIL, 2.2), title: "Not hit yet" },
+  unhit: { svg: line(TAIL, 2.2), title: "Has not sprayed" },
   sprayed: { svg: line("M15.4 16C19 12.6 20.6 8 18.6 2", 2.4) + cut("M9.4 22.8C9.8 18 12.4 14.6 16.2 14.6C20 14.6 22.6 18 22.8 22.8ZM10.6 6.2C11.8 8.2 12.4 9 12.4 10A2 2 0 0 1 8.4 10C8.4 9 9.2 8.2 10.6 6.2ZM4 3C5.2 5 5.8 5.8 5.8 6.8A2 2 0 0 1 1.8 6.8C1.8 5.8 2.8 5 4 3ZM4.2 12.2C5.4 14.2 6 15 6 16A2 2 0 0 1 2 16C2 15 3 14.2 4.2 12.2Z"), title: "Has sprayed" },
   // The tail up, and a shell under it.
   tailUp: { svg: `<g transform="translate(-9 0) scale(.9)">${line(TAIL, 2.2)}</g>` + cut("M17.8 9.4C21 9.8 23.2 12.4 23.2 16S21 22.6 17.8 23C14.6 22.6 12.4 19.6 12.4 16S14.6 9.8 17.8 9.4ZM17.8 12C16.8 13.6 15.8 14.8 15.8 16.4A2 2 0 0 0 19.8 16.4C19.8 14.8 18.8 13.6 17.8 12Z"), title: "Its tail is up" },

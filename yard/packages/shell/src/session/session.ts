@@ -15,6 +15,8 @@ import { ENVELOPE_VERSION } from "../game.ts";
 import type { RecordLine } from "./record.ts";
 import { RunRecord } from "./record.ts";
 import type { RunLogBox } from "./runlog.ts";
+import type { FightKept, FightsKept } from "../lookback/kept.ts";
+import { keptAfter, keptAt, keptBack, keptOn } from "../lookback/kept.ts";
 import type { RunEnd, RunKept } from "./past.ts";
 import type { KeyValueStore } from "./save.ts";
 import { readSlot, setAside, writeSlot } from "./save.ts";
@@ -25,8 +27,8 @@ export const NO_LONGER_POSSIBLE = "That is no longer possible.";
 /** "run" writes the save and records; "fixture" is a frame or a test, and writes nothing. */
 export type SessionMode = "run" | "fixture";
 
-/** What a session needs of the game: its manifest id (what its record names), its engine and its storage namespace. */
-export type SessionGame<G extends GameShape> = { readonly id: string; readonly engine: Engine<G>; readonly ns: Namespace };
+/** What a session needs of the game: its manifest id (what its record names), its engine and its storage namespace, and whether it can look back at a lost fight (game.ts `GameClient.lookback`), which its runs' fights are then kept for. */
+export type SessionGame<G extends GameShape> = { readonly id: string; readonly engine: Engine<G>; readonly ns: Namespace; readonly lookback?: unknown };
 
 export type SessionInit<G extends GameShape> = {
   readonly mode: SessionMode;
@@ -82,6 +84,8 @@ export class Session<G extends GameShape> {
   private won = false;
   /** What the runs remembered here need of this one (Envelope.run). */
   private run: RunKept | null;
+  /** The fight the run stands in, to be begun again once it is lost (Envelope.fights); null for a game that does not look back, and in a fixture. */
+  private fights: FightsKept<G> | null = null;
   private readonly by: string | undefined;
   private readonly at: (obs: ObsOf<G>) => string | null;
   revision = 0;
@@ -114,6 +118,7 @@ export class Session<G extends GameShape> {
     const state = game.engine.newRun(setup, init.profile);
     const profile = init.mode === "run" ? game.engine.profiles.started(init.profile, state) : init.profile;
     const s = new Session(game, state, { ...init, profile, rec: null, run: { difficulty: setup.difficulty, fought: false } });
+    if (init.mode === "run" && game.lookback !== undefined) s.fights = keptAt(game.engine, state);
     // The profile newRun read, not the one it returns: a replay starts the run from the same one. A run started while
     // RECORD RUNS is off is never recorded, though it be switched on later.
     if (s.box?.enabled === true)
@@ -129,6 +134,7 @@ export class Session<G extends GameShape> {
     if (env.undo !== null) s.undoStack.push(...rebuildUndo(game.engine, env.undo, env.state));
     if (s.undoStack.length > 0) s.turn = env.undo?.turn ?? null;
     s.won = env.won === true;
+    if (game.lookback !== undefined) s.fights = keptOn(game.engine, env.fights ?? null, env.state, env.undo, env.by === undefined || env.by !== init.by);
     return s;
   }
 
@@ -192,6 +198,7 @@ export class Session<G extends GameShape> {
     else this.undoStack.length = 0;
     if (ended !== null && this.mode === "run") this.profile = this.engine.profiles.afterRun(this.profile, r.state, ended);
     this.state = r.state;
+    if (this.fights !== null) this.fights = keptAfter(this.fights, key as ActionKey, this.engine.marks?.(r.log, before, after) ?? [], r.state, ended);
     this.commit(after);
     this.record(key as ActionKey, r.state, r.log, held, ended);
     this.save();
@@ -282,6 +289,7 @@ export class Session<G extends GameShape> {
     const { from } = now;
     const frame = this.undoStack[from]!;
     for (let n = this.undoStack.length; n > from; n--) this.recorder?.undo();
+    if (this.fights !== null) this.fights = keptBack(this.fights, this.undoStack.length - from);
     this.undoStack.length = from;
     this.state = frame.state;
     this.commit(frame.obs);
@@ -307,6 +315,12 @@ export class Session<G extends GameShape> {
   /** Whether the run was won. */
   isWon(): boolean {
     return this.won;
+  }
+
+  /** The fight this run was lost in, to be begun again (lookback/kept.ts); null while the run goes on, for one won, and for one lost anywhere else. */
+  lostFight(): FightKept<G> | null {
+    const now = this.fights?.now ?? null;
+    return now?.lost === true ? now : null;
   }
 
   /** What the runs remembered here need of this one (past.ts), or null for one whose save says none of it. */
@@ -339,6 +353,7 @@ export class Session<G extends GameShape> {
       ...(this.run === null ? {} : { run: this.run }),
       ...(this.by === undefined ? {} : { by: this.by }),
       ...(at === null ? {} : { at }),
+      ...(this.fights === null ? {} : { fights: this.fights }),
     };
     this.saveError = writeSlot(this.store, env);
   }

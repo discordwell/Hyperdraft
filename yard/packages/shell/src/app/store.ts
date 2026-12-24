@@ -16,6 +16,7 @@ import { bringBack, firstPast, parseSettings, playedBefore, readLast, readSettin
 import type { Accepted } from "../session/session.ts";
 import { NO_LONGER_POSSIBLE, Session, expectOf } from "../session/session.ts";
 import { readTold, writeTold } from "../session/told.ts";
+import type { FightKept } from "../lookback/kept.ts";
 import type { DesignBox } from "../layout/screens.ts";
 import type { EffectsOptions } from "../stage/fx/fx.ts";
 import { Effects } from "../stage/fx/fx.ts";
@@ -360,10 +361,17 @@ export class Store<G extends GameShape> {
     if (s === null || !s.over()) return null;
     const step = this.lastCommitted?.ended == null ? null : this.lastCommitted;
     const end = s.runKept()?.end ?? null;
-    const won = step !== null ? step.ended === "won" : s.isWon() ? true : null;
+    const won = step !== null ? step.ended === "won" : s.isWon() ? true : s.lostFight() !== null ? false : null;
     const { where, by } = this.said(s.obs(), step);
     // Nothing beat a run that was won, whatever last hit him in it.
     return { won, where, by: won === true ? null : by, end };
+  }
+
+  /** The fight the run on the page was lost in, or with none on it the last run (lookback/kept.ts): what "Why did I lose?" is asked about. Null for a run that goes on, or ended otherwise. */
+  lostFight(): FightKept<G> | null {
+    if (this.session !== null) return this.session.lostFight();
+    const now = this.slot.env?.fights?.now ?? null;
+    return now?.lost === true ? now : null;
   }
 
   /**
@@ -1122,9 +1130,11 @@ export class Store<G extends GameShape> {
     // A run that has ended is not offered: CONTINUE would open its last page, whose only control goes back to the
     // title (ask T7-title-pages). Its profile is kept for the next run. A won run is offered still: its ending is
     // pictures and a summary, and CONTINUE opens them where the player was (ask G2-won-reload).
-    if (over(env)) return { view: { kind: "none" }, profile: env.profile, env: null };
-    const at = env.won === true ? null : this.standsAt(env.state);
-    return { view: { kind: "ok", variant: env.variant, ...(at === null ? {} : { at }), ...(env.won === true ? { won: true } : {}) }, profile: env.profile, env };
+    // So is a run lost in a fight the game can look back at: its ending is where he asks why (the owner, 2026-12-24).
+    const lost = over(env) && this.game.lookback !== undefined && env.fights?.now?.lost === true;
+    if (over(env) && !lost) return { view: { kind: "none" }, profile: env.profile, env: null };
+    const at = env.won === true || lost ? null : this.standsAt(env.state);
+    return { view: { kind: "ok", variant: env.variant, ...(at === null ? {} : { at }), ...(env.won === true ? { won: true } : {}), ...(lost ? { lost: true } : {}) }, profile: env.profile, env };
   }
 
   /** Whether a saved run has ended: nothing is legal in it. */
@@ -1465,7 +1475,7 @@ export class Store<G extends GameShape> {
   }
 
   /** What waits under the first lesson, as it stood (`lay`), or null outside one. */
-  private under: { readonly session: Session<G> | null; readonly local: LocalOf<G>; readonly undoLocals: (LocalOf<G> | undefined)[] } | null = null;
+  private under: { readonly session: Session<G> | null; readonly local: LocalOf<G>; readonly undoLocals: (LocalOf<G> | undefined)[]; readonly last: Committed<G> | null } | null = null;
   private saying: Said | null = null;
 
   /** What the first lesson's box says now (lesson/lesson.tsx), or null outside one. */
@@ -1482,7 +1492,7 @@ export class Store<G extends GameShape> {
 
   /** Lays a position of the first lesson on the page, with only these actions open. The run waits under it as it stands: nothing of the lesson is saved, recorded or counted. */
   lay(state: G["state"], opens: (obs: ObsOf<G>, key: string) => boolean): void {
-    const under = this.under ?? { session: this.session, local: this.local, undoLocals: this.undoLocals };
+    const under = this.under ?? { session: this.session, local: this.local, undoLocals: this.undoLocals, last: this.lastCommitted };
     const { engine } = this.game;
     const only: GameClient<G>["engine"] = Object.assign(Object.create(engine) as GameClient<G>["engine"], {
       legal: (obs: ObsOf<G>) => engine.legal(obs).filter(({ key }) => opens(obs, key)),
@@ -1501,6 +1511,11 @@ export class Store<G extends GameShape> {
     if (opens !== undefined) this.fx.handDrops(CLEARS.offMs);
     this.begin(under.session, under.local, { opens, clears: true });
     this.undoLocals = under.undoLocals;
+    // What a run ended by stays on its ending.
+    if (under.session.over() && under.last !== null) {
+      this.lastCommitted = under.last;
+      this.emit();
+    }
   }
 
   /** Opens a state as a fixture (a frame's save, a test): nothing is written or recorded. */
