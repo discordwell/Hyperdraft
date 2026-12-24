@@ -370,6 +370,8 @@ export function Crossing(props: StageProps) {
 
     /** When the last page of a run won came, and when it was pressed: null on every other. */
     let came: { readonly at: number; readonly pace: number; pressed: number | null } | null = null;
+    /** Where the water lay before it. */
+    let lay = 0;
     const hurry = () => { if (came !== null) came.pressed ??= driver.time.now(); };
     /** It comes in with its page's own clock (road/arrive.ts), and at a press all of it is soon there. */
     function homeMs(t: number): number | null {
@@ -432,7 +434,8 @@ export function Crossing(props: StageProps) {
       });
       const ground = (h / 2 - feet) * unit - 0.09, real = show.awake();
       const lights = weather.lights(stamp, time), held = silk.at(stamp), ends = homeMs(stamp);
-      show.draw(cast.map((c) => c.stand), ground, { ...lights, home: ends === null ? null : { ms: reduced ? Infinity : ends, free: FREE[now.form ?? "desk"] }, dark: Math.max(lights.dark, reduced ? 0 : Math.max(QUIET * quake.quiet(stamp), rises.dark(stamp))), within: passage.at(stamp), silk: held, ...(reduced ? {} : { at: stamp }) }, (pen, spots, sky) => {
+      if (ends === null) lay = ground;
+      show.draw(cast.map((c) => c.stand), ground, { ...lights, home: ends === null ? null : { ms: reduced ? Infinity : ends, free: FREE[now.form ?? "desk"], water: lay }, dark: Math.max(lights.dark, reduced ? 0 : Math.max(QUIET * quake.quiet(stamp), rises.dark(stamp))), within: passage.at(stamp), silk: held, ...(reduced ? {} : { at: stamp }) }, (pen, spots, sky) => {
         fray.draw(stamp, pen, spots, sky);
         const pip = spots.list.find((s) => !s.foe);
         if (held !== null && pip !== undefined) frays(held, pip, spots.ground, pen, sky);
