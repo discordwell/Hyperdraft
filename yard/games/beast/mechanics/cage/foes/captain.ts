@@ -11,7 +11,7 @@ export const captain: Foe = {
   says: () => `In the cage he pushes ${EACH} harder for everyone in there with him.`,
   more: [
     "Everyone counts, soldier or not, another Fox Captain too.",
-    "He pushes so from the moment he is in there, whoever ran in first, and no longer for anyone who gets out.",
+    "He pushes so from the moment he is in there, whoever ran in first. Whoever gets out counts for nothing.",
     "Loose, he pushes nothing, as anyone loose does.",
   ],
   pushes: ({ s, uid, inside }) => (inside ? EACH * s.inCage.filter((u) => u !== uid).length : 0),
