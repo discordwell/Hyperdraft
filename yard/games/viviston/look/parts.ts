@@ -32,7 +32,7 @@ const PICTURE: Readonly<Record<string, string>> = {
 const SOON: Readonly<Record<string, readonly [its: string, until: string]>> = {
   breastbone: ['arm-breastbone', 'arm-settling-copy'],
   cargoVise: ['cargo-vise', 'jaw'],
-  inTow: ['in-tow', 'pair-line'],
+  inTow: ['in-tow', 'pair-line'], keelhaul: ['keelhaul', 'chain-flail'],
   deadAhead: ['arm-dead-ahead', 'arm-locking-tendon'], falseRib: ['arm-false-rib', 'arm-training-fibre'],
   softSpot: ['arm-thin-skin', 'arm-callus'], gullet: ['arm-gullet', 'arm-feeding-palm'],
   pileUp: ['pile-up', 'wound-plug'], convoyLine: ['convoy-line', 'pair-line'], burningGlass: ['burning-glass', 'reprisal'],

@@ -13,7 +13,7 @@ function open(b: Bench, from: number, until: number, loud: number, to: AudioNode
 
 /** The city's half of the song, a note to a day: whoever wastes six of them has heard it go out. */
 const OTHER = [69, 71, 69, 66, 64, 62] as const;
-/** So long after it begins to go a light is dark (`GONE` in look/city/burns.ts), and nobody hums any more. s */
+/** So long somebody hums before a light is dark (`dark` of `sailing` in look/city/burns.ts), and then nobody does any more. s */
 export const CUT = 0.56;
 
 export const PAGE = {

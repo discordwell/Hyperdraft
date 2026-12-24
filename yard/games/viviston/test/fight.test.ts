@@ -169,9 +169,10 @@ beforeAll(() => {
       if (!f.showed && !events(f.events, "unknown") && text(other.events.slice(0, f.events.length)) !== text(f.events)) fault("the forecast hangs on hidden dice", how());
     }
   });
-  // What needs a rare moment gets decks, or places and company, of its own until it comes.
+  // What needs a rare moment gets decks, or places and company, of its own until it comes. What answers a ship's way past the bays (`hauled`) gets the hand that drags it.
+  const drags = Array.from({ length: 5 }, (_, i) => ({ uid: `y${i}`, id: "keelhaul", way: null }));
   for (const p of Object.values(BOOK.parts)) if (!p.brief) for (const way of [null, "own", "metal"] as const) {
-    for (let seed = 1; seed <= RARE && unseen(p, way).length > 0; seed++) romp(seed, () => {}, [...Array.from({ length: 5 }, (_, i) => ({ uid: `x${i}`, id: p.id, way })), ...deckOf(seed).slice(0, 7)]);
+    for (let seed = 1; seed <= RARE && unseen(p, way).length > 0; seed++) romp(seed, () => {}, [...Array.from({ length: 5 }, (_, i) => ({ uid: `x${i}`, id: p.id, way })), ...(p.on?.hauled === undefined ? [] : drags), ...deckOf(seed).slice(0, 7)]);
   }
   for (const h of ruleHooks) for (let seed = 1; seed <= 400 && !ran.has(h); seed++) romp(seed, () => {}, deckOf(seed), h.split(" ")[0]);
 }, TIME);

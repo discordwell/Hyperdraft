@@ -113,6 +113,8 @@ export const CHART = {
   city: (n: number): string => `Viviston, ${lights(n)}`,
   // For somebody who has not heard of the last ship yet (the lead, 2026-12-23).
   helps: (n: number): string => (n <= 0 ? "None is left to help in the last fight." : n === 1 ? "It helps in the last fight." : "Every light left helps in the last fight."),
+  // The dark shape before the city, whose name is not said before it is met (asked for so, 2026-12-24).
+  before: { title: "The last ship before the city", line: "It puts out a light each day." },
   /** Two of the same are two: the second is for the fight after the next (asked for so, 2026-12-24). */
   times: { title: (n: number): string => `The next ${n} fights`, line: (n: number): string => (n === 2 ? "You have this twice: the fight after the next begins so too." : `You have this ${n} times: each of the next ${n} fights begins so.`) },
   first: (name: string): string => `The way there passes ${name}. You stop there first.`,

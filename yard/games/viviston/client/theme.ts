@@ -8,12 +8,12 @@ import plain from "./first/plain.woff2?inline";
 import { wanted } from "../look/wanted.ts";
 import { firstSeen } from "./first/seen.ts";
 import small from "./first/small.woff2?inline";
-import sans400 from "./fonts/averia-sans-libre-latin-400-normal.woff2";
-import sans700 from "./fonts/averia-sans-libre-latin-700-normal.woff2";
-import serif400 from "./fonts/averia-serif-libre-latin-400-normal.woff2";
-import serif400i from "./fonts/averia-serif-libre-latin-400-italic.woff2";
-import serif700 from "./fonts/averia-serif-libre-latin-700-normal.woff2";
-import order600 from "./fonts/bodoni-moda-latin-600-normal.woff2";
+import sans400 from "./fonts/sans.woff2";
+import sans700 from "./fonts/sans-bold.woff2";
+import serif400 from "./fonts/serif.woff2";
+import serif400i from "./fonts/serif-italic.woff2";
+import serif700 from "./fonts/serif-bold.woff2";
+import order600 from "./fonts/hard.woff2";
 
 const INK = {
   // The water she lies in, from the deepest.
@@ -66,6 +66,7 @@ const INK = {
 /** The paint of the containers, faded by weather. */
 export const PAINTS = ["#a5503f", "#3d6c80", "#c0a24e", "#5b7a5c", "#8d9296", "#7b5570", "#b98a78", "#4d5f78", "#9aa86a"] as const;
 
+/** Each is cut to the signs the game writes (`fonts/cut.py`): whole they were 211 KB, and a visitor on a slow line had them before anything else (asked for so, 2026-12-24). */
 const FACES = [
   ["Averia Serif", "400", "normal", serif400], ["Averia Serif", "400", "italic", serif400i], ["Averia Serif", "700", "normal", serif700],
   ["Averia Sans", "400", "normal", sans400], ["Averia Sans", "700", "normal", sans700],

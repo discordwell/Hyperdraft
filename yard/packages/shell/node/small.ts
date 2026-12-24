@@ -14,8 +14,12 @@ import type { Plugin } from "vite";
 import type { SmallSheet } from "../src/art/small.ts";
 import { pool, run, sizeOf } from "./pictures.ts";
 
-/** `from`: the folder of the game's finals, from the list's own. `first`: which names are on the first sheet. `also`: files of a folder under it. */
-type List = { readonly from: string; readonly first: RegExp; readonly also?: readonly string[] };
+/**
+ * `from`: the folder of the game's finals, from the list's own. `first`: which names are on the first sheet. `also`: files of a folder under it.
+ * `copy`: a game that says it for each itself, in place of `first` and `TALL`: its sheet, how tall it is at most and how many times wider; null for one that has none.
+ */
+type List = { readonly from: string; readonly also?: readonly string[] } & ({ readonly first: RegExp; readonly copy?: undefined } | { readonly copy: (name: string) => Size | null });
+type Size = readonly [sheet: number, tall: number, wide: number];
 
 /** How tall a copy is at most, by how its painting's name begins, in the first sheet and in the rest, and how many times wider than that it may be (a strip of land is long and low). */
 const TALL: readonly (readonly [begins: string, first: number, rest: number, wide: number])[] = [["char.car_", 24, 20, 2], ["char.", 32, 24, 2], ["card.", 28, 20, 2], ["panel.", 36, 28, 2], ["bg.", 36, 28, 2], ["page/", 36, 28, 2], ["land/", 24, 20, 5], ["", 20, 16, 2]];
@@ -25,10 +29,10 @@ const COLOURS = 30;
 /** An edge in this many steps, from clear to whole: that part of a WebP is kept without loss, and weighed as much as all its colours. */
 const EDGE = 5;
 /** A change here makes every sheet again. */
-const MADE = "1";
+const MADE = "2";
 
-/** One painting's copy: its name and its pixels (RGBA). */
-type Copy = { readonly name: string; readonly w: number; readonly h: number; readonly px: Buffer };
+/** One painting's copy: its name, its pixels (RGBA) and how large the painting itself is. */
+type Copy = { readonly name: string; readonly w: number; readonly h: number; readonly px: Buffer; readonly full: { readonly w: number; readonly h: number } };
 
 /** Where each of these stands on a sheet `WIDE` across, in rows, the tallest first, and how tall the sheet is. */
 export function packed<T extends { readonly name: string; readonly w: number; readonly h: number }>(of: readonly T[]): { readonly h: number; readonly at: readonly (T & { readonly x: number; readonly y: number })[] } {
@@ -46,15 +50,18 @@ export function packed<T extends { readonly name: string; readonly w: number; re
 /** Even numbers only: a WebP holds colours for two by two pixels, and no copy lends its neighbour any. */
 const even = (n: number): number => Math.max(2, 2 * Math.round(n / 2));
 
-async function copyOf(name: string, file: string, which: 0 | 1): Promise<Copy | null> {
+const plainly = (name: string, first: RegExp): Size => {
+  const row = TALL.find(([begins]) => name.startsWith(begins))!;
+  return first.test(name) ? [0, row[1], row[3]] : [1, row[2], row[3]];
+};
+
+async function copyOf(name: string, file: string, [, tall, wide]: Size): Promise<Copy | null> {
   const size = sizeOf(file);
   if (size === null) return null;
-  const row = TALL.find(([begins]) => name.startsWith(begins))!;
-  const tall = row[1 + which] as number;
-  const share = Math.min(tall / size.h, (row[3] * tall) / size.w);
+  const share = Math.min(tall / size.h, (wide * tall) / size.w);
   const [w, h] = [even(size.w * share), even(size.h * share)];
   const px = await run("ffmpeg", ["-v", "error", "-i", file, "-vf", `scale=${w}:${h}:flags=area,format=rgba,lutrgb=a='round(val*${EDGE}/255)*255/${EDGE}'`, "-f", "rawvideo", "-pix_fmt", "rgba", "-"]);
-  return { name, w, h, px };
+  return { name, w, h, px, full: size };
 }
 
 async function sheetOf(copies: readonly Copy[], file: string): Promise<string> {
@@ -62,29 +69,31 @@ async function sheetOf(copies: readonly Copy[], file: string): Promise<string> {
   const all = Buffer.alloc(WIDE * h * 4);
   for (const c of at) for (let y = 0; y < c.h; y++) c.px.copy(all, ((c.y + y) * WIDE + c.x) * 4, y * c.w * 4, (y + 1) * c.w * 4);
   writeFileSync(file, await run("ffmpeg", ["-v", "error", "-f", "rawvideo", "-pix_fmt", "rgba", "-s", `${WIDE}x${h}`, "-i", "-", "-frames:v", "1", "-c:v", "libwebp", "-quality", String(COLOURS), "-compression_level", "6", "-f", "image2pipe", "-"], all));
-  return at.map((c) => `${c.name} ${c.x} ${c.y} ${c.w} ${c.h}`).join(";");
+  return at.map((c) => `${c.name} ${c.x} ${c.y} ${c.w} ${c.h} ${c.full.w} ${c.full.h}`).join(";");
 }
 
 /** The two sheets a list asks for, each its file and what is on it, made if they are not kept yet. */
 export async function smallSheets(list: string, cache: string): Promise<readonly { readonly file: string; readonly of: string }[]> {
   const l = ((await import(pathToFileURL(list).href)) as { readonly default: List }).default;
   const from = resolve(dirname(list), l.from);
+  const copy = l.copy ?? ((n: string): Size | null => plainly(n, l.first));
   const names = [...(existsSync(from) ? readdirSync(from) : []), ...(l.also ?? [])].filter((f) => f.endsWith(".webp") && !/^char\.(?!.*\.idle\.webp$)/.test(f)).map((f) => f.slice(0, -".webp".length)).filter((n) => existsSync(join(from, `${n}.webp`))).sort();
-  const made = createHash("sha256").update(JSON.stringify([MADE, TALL, WIDE, COLOURS, EDGE, l.first.source]));
-  for (const n of names) made.update(n).update(readFileSync(join(from, `${n}.webp`)));
+  const sizes = new Map(names.flatMap((n) => { const size = copy(n); return size === null ? [] : [[n, size] as const]; }));
+  const made = createHash("sha256").update(JSON.stringify([MADE, WIDE, COLOURS, EDGE, [...sizes]]));
+  for (const n of sizes.keys()) made.update(readFileSync(join(from, `${n}.webp`)));
   const dir = join(cache, `small-${made.digest("hex").slice(0, 20)}`);
   const kept = join(dir, "sheets.json");
   if (!existsSync(kept)) {
     mkdirSync(dir, { recursive: true });
     const slot = pool(availableParallelism());
-    const of = async (which: 0 | 1): Promise<{ readonly file: string; readonly of: string } | null> => {
-      const some = names.filter((n) => l.first.test(n) === (which === 0));
-      const copies = (await Promise.all(some.map((n) => slot(() => copyOf(n, join(from, `${n}.webp`), which))))).filter((c) => c !== null);
+    const of = async (which: number): Promise<{ readonly file: string; readonly of: string } | null> => {
+      const some = [...sizes].filter(([, [sheet]]) => sheet === which);
+      const copies = (await Promise.all(some.map(([n, size]) => slot(() => copyOf(n, join(from, `${n}.webp`), size))))).filter((c) => c !== null);
       const file = `small-${which + 1}.webp`;
       return copies.length === 0 ? null : { file, of: await sheetOf(copies, join(dir, file)) };
     };
     const making = `${kept}-${process.pid}`;
-    writeFileSync(making, JSON.stringify((await Promise.all([of(0), of(1)])).filter((s) => s !== null)));
+    writeFileSync(making, JSON.stringify((await Promise.all(Array.from({ length: 1 + Math.max(1, ...[...sizes.values()].map(([sheet]) => sheet)) }, (_, which) => of(which)))).filter((s) => s !== null)));
     renameSync(making, kept);
   }
   return (JSON.parse(readFileSync(kept, "utf8")) as readonly { readonly file: string; readonly of: string }[]).map((s) => ({ ...s, file: join(dir, s.file) }));

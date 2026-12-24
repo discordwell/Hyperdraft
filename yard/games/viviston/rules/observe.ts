@@ -153,6 +153,8 @@ export type Observation = {
   readonly lightsMax: number;
   /** A number of this run's own, the same from its first day to its last: by it a page knows which of the lights go when. No rule asks for it. */
   readonly city: number;
+  /** The group that lies before the city from the first day on, and is met at the end of the last act; null in a run saved before that was known so early. */
+  readonly last: string | null;
   /** Once no quarter is lit, every day costs this much blood instead. */
   readonly dark: number;
   /** The siege tightens (`SIEGE` in rules/siege.ts): how much harder every shot of every foe hits now, and the next step of it. */
@@ -194,7 +196,7 @@ type Press = (key: string, from?: RunState) => Stepped | Refused;
 export function observe(book: Book, s: RunState, legal: readonly Act[], press: Press): Observation {
   const parts = grafted(s);
   return {
-    difficulty: s.difficulty, act: s.act, acts: book.numbers.acts, day: s.day, lights: s.lights, lightsMax: book.numbers.start.lights, city: Math.floor(rollAt(s.dice.seed, LIGHTS_ROLL) * 2 ** 32), dark: book.numbers.dark, siege: { harder: harderAt(s.lights), next: nextAt(s.lights) },
+    difficulty: s.difficulty, act: s.act, acts: book.numbers.acts, day: s.day, lights: s.lights, lightsMax: book.numbers.start.lights, city: Math.floor(rollAt(s.dice.seed, LIGHTS_ROLL) * 2 ** 32), last: s.last ?? null, dark: book.numbers.dark, siege: { harder: harderAt(s.lights), next: nextAt(s.lights) },
     blood: s.blood, bloodMax: s.bloodMax, racks: { all: s.racks, parts, containers: s.containers, free: freeRacks(s) }, containers: s.containers,
     deck: s.deck, out: (s.out ?? []).map(({ card, back, gives }) => ({ card, back, brings: gives.length === 0 ? "" : book.tongue.words([{ v: "brings", gives }]) })), people: s.people, arms: s.arms, rules: rulesOf(book, s), begins: s.begins, chosen: s.chosen, story: s.story, legal, tally: s.tally,
     chart: { stops: seenStops(book, s), at: s.at, trail: s.been }, road: s.road ?? [],
