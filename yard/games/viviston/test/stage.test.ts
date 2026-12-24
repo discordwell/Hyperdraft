@@ -405,6 +405,22 @@ test("an act taken back leaves the board at the fight before it, also when the a
   stage.dispose();
 });
 
+// 2026-12-24: after a look at an earlier turn from the list of the way back the last act was played once more, and the board stood before it for a moment.
+test("a turn looked at on the way back stands there at once, and so does the fight itself again: its last act is not played a second time", async () => {
+  const stage = up(1728, 934, false, false), at = (s: object): Fight => s as unknown as Fight, page = (s: ReturnType<typeof board>, played: Shown["played"]): Shown => ({ see: at(s), next: at(s), played, clock: () => null, legal: new Set(keys(K, s, true)) }), view = (): Fight => (stage as unknown as { view: Fight }).view;
+  let looks = 0; (stage as unknown as { o: { jumps: () => number } }).o.jumps = () => looks;
+  const first = board({ hand: ["palm", "palm"], foes: ["picket"], wounds: { 2: 5 } }), turn = step(K, first, "end"), ended = { n: 1, key: "end", events: turn.events as readonly Ev[] };
+  stage.show(page(first, null));
+  await opens(stage);
+  stage.show(page(turn.state, ended));
+  for (let i = 1; i < 90; i++) frame?.(i * 16);
+  looks++; stage.show(page(first, null)); frame?.(1500);
+  expect([view().turn, stage.busy]).toEqual([first.turn, false]);
+  looks++; stage.show(page(turn.state, ended)); frame?.(1516);
+  expect([view().turn, stage.busy]).toEqual([turn.state.turn, false]);
+  stage.dispose();
+});
+
 // 2026-12-22: Undo, Undo, and a drag while that still ran: no hand could be taken up any more.
 // Asked for so by the lead, 2026-12-23.
 test("what Sunny has bet stands by the end of the turn: until when it must be won, and that it is lost", async () => {

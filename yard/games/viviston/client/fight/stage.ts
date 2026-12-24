@@ -146,6 +146,8 @@ export type Options = {
   readonly calm: boolean;
   /** The fight is one that is gone back to, and its first picture was then: everybody is where they were, and nobody comes in (`move/pace.ts`). */
   readonly settles?: (since: number) => boolean;
+  /** Counts the moments of the way back that were gone to or looked at (`move/pace.ts`). */
+  readonly jumps?: () => number;
   /** Whether she wants the turns quick: then nothing in them takes longer for its order. */
   readonly brief?: () => boolean;
   /** How much longer than the others each ship of this fight is on its way to its first blow, ms. */
@@ -384,9 +386,10 @@ export class Stage {
   private readonly o: Options;
   /** A fight that is gone back to, as its first pictures are drawn (`Options`), and when the first was. */
   private returned: boolean;
+  private jumped = 0;
   private shownAt: number | null = null;
   constructor(host: HTMLElement, o: Options) {
-    this.host = host; this.o = o; this.returned = o.settles?.(performance.now()) === true; this.arrives = leads() && !o.calm && !this.returned;
+    this.host = host; this.o = o; this.jumped = o.jumps?.() ?? 0; this.returned = o.settles?.(performance.now()) === true; this.arrives = leads() && !o.calm && !this.returned;
     const canvas = (name: string): HTMLCanvasElement => { const c = document.createElement("canvas"); c.className = name; host.append(c); return c; };
     this.back = canvas("hff-back");
     this.aura = new Aura(() => o.her.canvas());
@@ -547,6 +550,7 @@ export class Stage {
     if (s.played !== null && was !== null) this.hurry();
     if (was === null) void ready({ hands: s.see.arms.map((a) => this.o.rules.looks(a).looks), foes: s.see.foes.map((f) => f.kind) }).then(() => { this.open = true; this.sat = 0; });
     if (this.view === null || was === null) { this.view = clone(s.see); this.played = s.played?.n ?? -1; return; }
+    const jumped = this.o.jumps?.() ?? 0; if (jumped !== this.jumped) { this.jumped = jumped; return this.leaps(s); }
     // An undo brings the count of the act before it back with it: that act has been seen, and nothing plays it.
     const takes = s.played !== null && s.played.n > this.played ? takesBack(s.played.key) : null, first = takes === null || was.since === undefined ? null : backOf(this.o.rules, was.see, was.since, takes.hand), old = first?.state ?? was.see;
     if (s.played !== null && s.played.n > this.played && takes?.instead !== "") {
@@ -1979,6 +1983,14 @@ export class Stage {
     if (s.see.over === null) this.host.style.opacity = "";
     this.shaken?.cancel(); this.o.her.tell({ struck: null });
     this.playing = null; this.sets.clear(); this.going = null; this.idle = null; this.view = clone(s.see); if (undone) { this.finale = null; this.past.clear(); } this.flights.clear(); this.poised = null; this.locked.clear();
+  }
+  /** Another moment of this fight is looked at on the way back, or the fight itself again: it stands there whole, no act is played or heard for it, and no hand of hers goes from the one to the other (asked for so, 2026-12-24). */
+  private leaps(s: Shown): void {
+    this.givers.clear(); this.given.clear(); this.settle(s, true); this.played = s.played?.n ?? 0; if (this.left !== null && this.left.n > this.played) this.left = null;
+    this.returned = true; this.shownAt = null; this.grab = null;
+    for (const of of [this.due, this.spent, this.shorn, this.drawn, this.goals, this.swings, this.waits, this.landing, this.bared]) of.clear();
+    for (const a of s.see.arms) this.anew.set(a.id, this.now);
+    this.home = this.layout(this.view as Fight);
   }
   /** The hands that are spent draw back into her, and those of the next turn come out in their places: one after the other from left to right. All of them can be taken from the first moment. */
   private relieves(old: Fight, v: Fight): void {
