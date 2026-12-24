@@ -39,6 +39,7 @@
 
 /* "How to play" is as wide as a phone's rail, and in half the games' letters wider. */
 .wk-root[data-form=phone] .wk-tab b { font-size: 12px; letter-spacing: -.025em; }
+[data-game=finance] .wk-root[data-form=phone] .wk-tab b { letter-spacing: -.06em; }
 
 /* The frame's form for a phone is one that lies on its side. Held upright, what stands beside each other there stands below each other, until the frame has a form for it. */
 @media (max-width: 560px) {
