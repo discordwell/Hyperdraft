@@ -35,6 +35,7 @@ const CSS = `
 .wk .wk-tab .wk-pic { filter: none; }
 .wk .wk-tab .wk-glyph { color: ${p.pink}; }
 .wk .wk-tab.wk-on::before { border-radius: 99px; }
+.wk .wk-tab b { font-size: 16px; letter-spacing: 0; }
 .wk .wk-hole { border-radius: 14px; box-shadow: 0 0 0 4px ${p.ink}; }
 .wk .wk-back { color: ${p.paper}; }
 .wk .wk-tab-cards .wk-pic { border-radius: 6px; box-shadow: 0 0 0 2.4px ${p.ink}, 7px 5px 0 -1px ${p.paper}, 7px 5px 0 1.4px ${p.ink}; }
@@ -63,7 +64,7 @@ const CSS = `
 .wk .wk-rar { border-radius: 50%; transform: none; box-shadow: 0 0 0 1.8px ${p.ink}; }
 
 /* what is found, on stones */
-.wk :is(.wk-hits, .wk-pages) .wk-row { padding: 8px 20px 13px 14px; border-radius: 26px; background: ${stone(4)}; }
+.wk :is(.wk-hits, .wk-pages) .wk-row { padding: 12px 26px 20px 20px; border-radius: 26px; background: ${stone(4)}; }
 .wk :is(.wk-hits, .wk-pages) .wk-row:nth-of-type(3n + 1) { background: ${stone(11)}; }
 .wk :is(.wk-hits, .wk-pages) .wk-row:nth-of-type(3n + 2) { background: ${stone(23)}; }
 .wk .wk-hits .wk-row.wk-on { background: ${p.ink}; }
@@ -74,6 +75,8 @@ const CSS = `
 .wk .wk-ground { opacity: 1; }
 .wk .wk-act .wk-ground::after { background: color-mix(in srgb, ${p.ink} 26%, transparent); }
 .wk .wk-scene .wk-ground::after { background: linear-gradient(90deg, color-mix(in srgb, ${p.ink} 70%, transparent), transparent 62%); }
+.wk .wk-gang { gap: 14px; }
+.wk .wk-foe b { font-size: 16px; letter-spacing: 0; }
 .wk .wk-foe::before { display: none; }
 .wk .wk-figs .wk-pic, .wk .wk-relic .wk-pic, .wk .wk-shelf { filter: none; }
 .wk .wk-dark .wk-pic { filter: brightness(0) opacity(.72); }
@@ -94,8 +97,10 @@ const CSS = `
 .wk .wk-bigsign { ${TILE} border-radius: 22px; }
 .wk .wk-allw h3 { color: ${p.ink}; }
 .wk .wk-ph { background: ${WATER[1]}; box-shadow: inset 0 0 0 3px ${p.ink}; border-radius: 14px; }
+.wk .wk-ph { padding-left: 62px; }
 .wk .wk-ph .wk-glyph { color: ${p.paper}; }
 .wk :is(.wk-stop .wk-pic, .wk-hards .wk-glyph) { color: ${p.ink}; }
+.wk .card-kind { display: none; }
 .wk .wk-many > b { background: ${p.ink}; color: ${p.paper}; }
 
 .wk .p-eyes { display: flex; gap: 8px; }
@@ -115,4 +120,7 @@ export function Eyes(props: { readonly aims: readonly string[] }) {
   return <div className="p-eyes" aria-hidden="true">{signs.map((sign) => <span key={sign}><Glyph name={sign} size={28} title="" /></span>)}</div>;
 }
 
-export const DRESS: WikiFrame = { css: CSS, Eyes };
+/** What stands there as a number or says its own name: the catch, a strike, the button that ends the turn. */
+const BARE = ["t:catch", "t:strike-intent", "t:round"];
+
+export const DRESS: WikiFrame = { css: CSS, Eyes, bare: BARE };
