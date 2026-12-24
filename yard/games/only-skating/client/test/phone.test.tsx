@@ -22,18 +22,19 @@ import { FORMS, boxOf } from "../../../../packages/shell/src/layout/screens.ts";
 import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
 import { LIMITS, PHONE_GRID } from "../../../../harness/targets.ts";
 import { game } from "../../content/index.ts";
-import { FOES, STARTER } from "../../content/keys.ts";
+import { FIGHT_KEYS, FOES, STARTER } from "../../content/keys.ts";
 import { TAKE_OUT } from "../../../../packages/shell/src/ui/TakeOut.tsx";
-import { placeTip } from "../../../../packages/shell/src/ui/Tip.tsx";
+import { placeAt, placeLeast, placeTip } from "../../../../packages/shell/src/ui/Tip.tsx";
 import { CLOSER } from "../closer-names.ts";
 import client from "../index.tsx";
 import { edit } from "../../test/helpers/fight.ts";
-import { spotFight } from "../../test/helpers/spots.ts";
+import { lineFor, spotFight } from "../../test/helpers/spots.ts";
+import { landOut, landWide } from "../land.tsx";
 import { thingAt } from "../spot-board.tsx";
 import { PhoneFight, overAt, phoneLayoutFor } from "../phone/fight.tsx";
 import { PHONE_PAGES, zineScroll, zineSize } from "../phone/pages.tsx";
 import { ON_PHONE, beforeHisDome, besideStop, layerOf, signWide, startOf, zineGeometry } from "../grid.tsx";
-import { OVER_HEAD, PILES, besideHer, intentRoom, perchOf, phoneCard, phoneLayoutOf, phonePerchOf, phoneRow } from "../phone/table.ts";
+import { OVER_HEAD, PILES, besideHer, intentRoom, landTop, perchOf, phoneCard, phoneLayoutOf, phonePerchOf, phoneRow } from "../phone/table.ts";
 import { position } from "../lesson.ts";
 import { DOORS } from "../doors.ts";
 import { rowOf } from "./hand-boxes.ts";
@@ -596,6 +597,35 @@ describe("the stage on a phone", () => {
       }
       if (id === "last") expect(placeIn(enc!)).toBe("last-park");
     });
+});
+
+describe("what LAND and RIDE ON say on a phone", () => {
+  // Regression (2026-12-24, somebody new, by thumb): the words of a held RIDE ON lay over two of the three LANDs and the
+  // bars, just where riding is weighed against landing.
+  it.each([[844, 390], [932, 430]] as const)("stands at her side at %d by %d in every fight, over no LAND and no bar, however long it is", (w, h) => {
+    const box = phoneBox(w, h), room = box.size;
+    let things = 0;
+    for (const key of FIGHT_KEYS) {
+      const { html, store } = phoneMarkup(lineFor(spotFight(key), 40), [w, h], null), l = phoneLayoutFor(store.getSnapshot().model as never, box)!;
+      const bars = l.foes.map((f) => f.plate), thing = /<button[^>]*data-land="thing"[^>]*left:([\d.]+)px;top:calc\(([\d.]+)px/.exec(html), on = { size: "phone", parts: 1 } as const, wide = (landWide(on) + landOut(on)) * l.u;
+      // The place's own thing has a LAND too, where it stands on the stage.
+      const lands = [...bars.map((b) => ({ x: b.x, y: landTop(l), w: b.w, h: 34 * l.u })), ...(thing === null ? [] : [{ x: Number(thing[1]) - wide / 2, y: Number(thing[2]) - 16 * l.u, w: wide, h: 34 * l.u }])], line = /<[a-z]+[^>]*data-lies="[^"]*"[^>]*>/.exec(html)![0];
+      const [x, y, lw, lh] = ["left", "top", "width", "height"].map((s) => Number(new RegExp(`[";]${s}:([\\d.]+)px`).exec(line)![1])) as [number, number, number, number], clear = [...bars, ...lands, { x, y, w: lw, h: lh }];
+      const tail = { x: room.w - 122 * l.u, y: room.h - 137 * l.u, w: 122 * l.u, h: 137 * l.u };
+      // What each says of where its words stand: the nearest part round it that says it (the shell's `TipLayer`).
+      const says = (mark: string): string => [...html.slice(0, html.indexOf(mark)).matchAll(/data-tip-stands="(foot[^"]*)"/g)].at(-1)![1]!;
+      things += thing === null ? 0 : 1;
+      for (const [who, anchor, at] of [["RIDE ON", tail, says("data-tail=")], ...lands.slice(0, bars.length).map((r, i) => [`LAND ${i + 1}`, r, says("data-land=")] as const)] as const)
+        for (let high = 80; high <= room.h - 16; high += 10) {
+          const tip = { w: 268 * l.u, h: high }, others = clear.filter((c) => c !== anchor);
+          const p = placeAt(at, anchor, anchor, tip, room, others) ?? placeLeast(at, anchor, tip, room, others, placeTip(anchor, tip, room, others));
+          // Words half as high as the page have no place clear of the thing's strip: its price at the strip's end is clear of them still.
+          const own = lands.slice(bars.length).map((r) => (high <= room.h * 0.48 ? r : { ...r, x: r.x + r.w - 60 * l.u, w: 60 * l.u }));
+          expect([...bars, ...lands.slice(0, bars.length), ...own, anchor].filter((r) => meet({ ...p, ...tip }, r)), `${key}, ${who}, ${high} px high at ${Math.round(p.x)}, ${Math.round(p.y)}`).toEqual([]);
+        }
+    }
+    expect(things).toBeGreaterThan(0);
+  }, 120_000);
 });
 
 describe("a hand card on a phone", () => {
