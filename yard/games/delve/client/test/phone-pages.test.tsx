@@ -244,8 +244,9 @@ describe("the fight on a phone", () => {
     // Regression (the way into Act 2 filmed on a phone, 2026-12-24): a box round all the tabs held that one card alone, which
     // is what the shell takes for a card's place, and as the second was dealt the first came up three times its size.
     for (const s of PHONES) {
-      const state = firstFight(), piles = state.inner.fight!.piles;
-      piles.draw.push(...piles.hand.splice(1));
+      const state = firstFight(), { screen } = state.inner;
+      if (screen.screen !== "encounter") throw new Error("no fight");
+      screen.enc.piles.unseen.push(...screen.enc.piles.hand.splice(1).map((h) => h.uid));
       const { markup } = onPhone(state, s);
       const hand = innerDiv(markup, markup.indexOf(tagsWith(markup, { "data-zone": ZONE.hand })[0]!));
       expect(tagsWith(hand, { "data-hand-card": null }).length, at(s)).toBe(1);
