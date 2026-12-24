@@ -53,7 +53,7 @@ const KEPT: Readonly<Record<string, Own>> = {
     },
   },
   // Last Train. A carriage that is coupled as the next fight starts (road/worth.ts CARRIAGE); money by train/worth.ts PRICE.
-  train: { fights: 16, card: 6.7, of: (run) => ({ carried: 2 * (mechOf<{ carried?: readonly unknown[] }>(run, "train")?.carried?.length ?? 0) }) },
+  train: { fights: 16, card: 6.7, look: { most: 250, grows: 3 }, of: (run) => ({ carried: 2 * (mechOf<{ carried?: readonly unknown[] }>(run, "train")?.carried?.length ?? 0) }) },
   // Pelagic. A point of growth: about a health in a fight its follower is cast in, which is every other one, up to the
   // eleven health a fight takes.
   fall: {
@@ -277,13 +277,16 @@ export function endsOf(game: Game, start: GameState): Ends {
   return { won, on: [...on.values()].sort((a, b) => b.worth - a.worth).slice(0, 4) };
 }
 
-/** What each number of turns stayed comes to on one sample: [0] the fight won now, null where it was not. */
+/** What each number of turns stayed comes to on one sample: [0] the fight won now, null where it was not. Once `SOON` turns running brought nothing, the rest are taken to bring none. */
 function ahead(game: Game, start: GameState, most: number, first?: readonly Action[]): (number | null)[] {
   const out: (number | null)[] = [];
   let state = start;
+  let best = 0;
   for (let n = 0; n <= most; n++) {
     const ends = endsOf(game, state);
     out.push(ends.won?.worth ?? null);
+    if ((out[n] ?? -Infinity) > (out[best] ?? -Infinity)) best = n;
+    if (n - best >= SOON) while (n < most) out[++n] = out[best + SOON]!;
     if (n === most) break;
     const next = n === 0 && first !== undefined ? replay(game, state, first) : (ends.on[0]?.state ?? null);
     if (next === null || lost(next)) return [...out, ...Array.from({ length: most - n }, () => -DEATH)];
