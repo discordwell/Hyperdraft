@@ -807,13 +807,6 @@ export const makeScenery: SceneryMaker = ({ art }): Scenery => {
     },
     dress(who, at, layer) {
       drawnIn(who, at.pose);
-      const root = layer.parent?.parent;
-      // He in the moon is a shadow there (lamp.ts), from the first frame on. Regression (a film, 2026-12-24): as the map went
-      // he stood over the land in his own colours, with no moon behind him yet.
-      if (lamp.has(who)) {
-        if (root) lamp.seen(at.pose, root.x, root.y, root.rotation);
-        return "away";
-      }
       if (going === null) return false;
       let on = layers.get(layer);
       if (on === undefined) {
@@ -825,6 +818,12 @@ export const makeScenery: SceneryMaker = ({ art }): Scenery => {
       const figure = scene?.figures.find((x) => x.id === who);
       const aboard = figure?.rides !== undefined || figure?.kind === "down";
       if (aboard) on.gear.visible = false;
+      const root = layer.parent?.parent;
+      // He in the moon is a shadow there (lamp.ts).
+      if (lamp.has(who)) {
+        if (root) lamp.seen(at.pose, root.x, root.y, root.rotation);
+        return "away";
+      }
       const man = root ? { x: root.x, y: root.y, feet: layer.pivot.x } : undefined;
       if (place(who) === null && root) {
         falls.seen(who, root.x, root.y, root.rotation, layer.scale.x);
