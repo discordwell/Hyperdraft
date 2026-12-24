@@ -5,6 +5,7 @@ import { still } from '../../kit/motion';
 import { Pile, Stat, Thing, usePlay } from '../../kit';
 import type { Who } from '../../types';
 import { fly } from './bits';
+import { BREATH, holdsBack } from './blow';
 import type { Layout } from './layout';
 import { billSays, fightSays, flagSays, leftSays, slipSays, stoppable, sum, type Blocked } from './says';
 import { Coin, Crate, Fitted, Scraps, Slip, Star, Weather, minus } from './signs';
@@ -115,7 +116,7 @@ export function Capital({ who, lay }: { who: Who; lay: Layout }) {
     fly(el, piece, [
       { translate: '0 0', rotate: '0deg', opacity: 1, easing: 'ease-out' }, { translate: `${lean * 10 * u}px ${26 * u}px`, rotate: `${lean * 9}deg`, opacity: 1, offset: 0.2, easing: 'cubic-bezier(.5,.1,.9,.7)' },
       { translate: `${lean * -14 * u}px ${190 * u}px`, rotate: `${lean * -13}deg`, opacity: 1, offset: 0.7, easing: 'linear' }, { translate: `${lean * 6 * u}px ${290 * u}px`, rotate: `${lean * 6}deg`, opacity: 0 },
-    ], { duration: 880 });
+    ], { duration: 880, delay: real <= 0 ? BREATH : 0 }); // the last of it hangs on until the banner falls
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [real, gold, black, red]);
   return (
@@ -125,7 +126,7 @@ export function Capital({ who, lay }: { who: Who; lay: Layout }) {
       <i className="fi-pole" />
       <div className="fi-cloth">
         <div className="fi-gold" style={{ height: gold }}>
-          <span data-say={`${whose} Capital: ${cap}. At 0 ${who === 'you' ? 'you are' : 'they are'} out.`}><Stat of={`${who}.capital`} className="fi-capital" label={`${whose} Capital`} /></span>
+          <span data-say={`${whose} Capital: ${cap}. At 0 ${who === 'you' ? 'you are' : 'they are'} out.`}><Stat of={`${who}.capital`} held={holdsBack(table)} className="fi-capital" label={`${whose} Capital`} /></span>
           {cap > 0 && left !== told && <span className="fi-left" data-open={open ? '' : undefined} data-say={leftSays(who, left, { card: card > 0, attack: hit > card, bill: bill > 0 }, blocked)}>{minus(left)}</span>}
         </div>
         {hit > 0 && <div className="fi-black" data-open={open ? '' : undefined} style={{ height: black }} data-say={fightSays(who, after[who], card, blocked)}>{minus(-says)}</div>}

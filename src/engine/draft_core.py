@@ -348,7 +348,7 @@ _GAME = _PLAIN + _LISTS + _PAIRS + ("obj", "blk", "pool", "known", "vw", "log")
 
 
 class Game:
-    __slots__ = _GAME + ("witness",)
+    __slots__ = _GAME + ("witness", "comes")
     quiet: Optional[int]
     fs: tuple[Any, ...]
     sorted: tuple[Any, ...]
@@ -393,6 +393,7 @@ class Game:
         self.vw: Optional[dict[str, Seen]] = None
         self.log: Optional[list] = []
         self.witness: Optional[Callable] = None     # told of each thing as it happens: (kind, source, facts); never copied
+        self.comes: Optional[Callable] = None       # the bots' alone: what their creatures' triggers are worth (``bot.Comes``)
 
     def become(self, other: "Game") -> None:
         for slot in _GAME:
@@ -414,7 +415,7 @@ def clone(g: Game) -> Game:
     new.blk = {a: b[:] for a, b in g.blk.items()} if g.blk else {}
     new.pool, new.known, new.vw = g.pool, g.known, g.vw
     new.log = None if g.log is None else g.log[:]
-    new.witness = None
+    new.witness, new.comes = None, g.comes
     return new
 
 

@@ -5,6 +5,7 @@
  * told as at every table (`table/reading.ts`).
  */
 import { createContext, useContext, useEffect, useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from 'react';
+import { isAside } from '../../../aside';
 import { copyOf } from '../../../kit/motion';
 import { say } from '../../../audio';
 import type { Look } from '../../../here';
@@ -292,6 +293,7 @@ export function Cards({ cards, came = '', does = () => null, onTap = () => undef
       if (live.current.read?.way === 'rests') setRead(null);
     };
     const key = (e: KeyboardEvent) => {
+      if (isAside()) return;
       if (e.key === 'Escape') {
         stop();
         setRead(null);
