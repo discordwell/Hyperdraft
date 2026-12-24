@@ -43,7 +43,7 @@ export function rulesAt(t: TrainTuning = TRAIN_TUNING, a: AshTuning = ASH_TUNING
     { id: "train.foes", text: "Foes act on the train. A foe ahead adds Drag. A foe alongside goes for a carriage or for you. A foe aboard climbs onto a carriage. Some set a carriage alight." },
     { id: "train.car-hit", text: hitCar },
     { id: "train.smoke", text: "You can't see what a foe in the smoke will do until something hits it this turn." },
-    { id: "train.end", text: "The fight ends when the last foe falls. It ends when a boss falls too: what the boss brought leaves with it. Coupled and hooked cards go back into your deck." },
+    { id: "train.end", text: "The fight ends when the last foe falls. It ends when a boss falls too: what the boss brought leaves with it, but a house it threw has to be beaten or run into. Coupled and hooked cards go back into your deck." },
     { id: "train.pick-up", text: "Two riders wait at each Pick-up, and you can stop for one. A rider brings a carriage, and helps you for the rest of the run. The one you leave is at the act's next Pick-up." },
     { id: "train.pick-up-cap", text: `At ${numberWord(t.cap)} carriages your train is full, and a rider brings ${t.pickUpAtCap} money instead.` },
     { id: "train.fitting-cars", text: `A fitting that adds a carriage or takes one moves that limit too. With ${FITTINGS.old_flatcar.name} it is ${limitWith("old_flatcar")}, with ${FITTINGS.flying_switch.name} or ${FITTINGS.gravity_yard.name} ${limitWith("flying_switch")}. What a rider brings stays the same. The boxcars of ${FITTINGS.long_siding.name} hold no card and don't count.` },

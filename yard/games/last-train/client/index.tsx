@@ -13,6 +13,7 @@
 
 import { createElement } from "react";
 import type { GameClient, SkinSet } from "../../../packages/shell/src/game.ts";
+import { later } from "../../../packages/shell/src/app/later.ts";
 import { defineGame, namespaceOf } from "../../../packages/shell/src/game.ts";
 import { game } from "../content/index.ts";
 import { RAIL_ROW, TITLE_ENGINE, TITLE_PLACE, art, stage } from "./art.tsx";
@@ -25,6 +26,7 @@ import { facts, frames } from "./facts.tsx";
 import { gestures } from "./gestures.tsx";
 import { stamps } from "./gains.tsx";
 import { glyphs } from "./glyphs.tsx";
+import { mapGlyphs } from "./chart.tsx";
 import { hardLine } from "./hard.ts";
 import { INTRO } from "./intro.ts";
 import { nextPictures } from "./next.ts";
@@ -76,6 +78,7 @@ export const client: GameClient<Shape> = {
   skin,
   art,
   glyphs,
+  stopGlyphs: () => mapGlyphs(),
   views,
   turn,
   slice,
@@ -90,7 +93,8 @@ export const client: GameClient<Shape> = {
   frames,
   facts,
   audio,
-  wiki: { cardFace, foeSigns, meant: meantBy, why, thingPage, page: pageDrawn, lettered: (name, at) => createElement(Lettered, { name, at }) },
+  // `frame`: the wiki every game is to have, in Last Train's dress, which comes with it.
+  wiki: { cardFace, foeSigns, meant: meantBy, why, thingPage, page: pageDrawn, lettered: (name, at) => createElement(Lettered, { name, at }), frame: later(async () => (await import("./skin-wiki.tsx")).DRESS) },
   upgradesOf: (face) => upgradesFor(face),
   hooks: null,
   nextPictures,

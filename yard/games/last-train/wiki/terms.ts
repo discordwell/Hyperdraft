@@ -714,7 +714,7 @@ export const terms: GameTerms = {
       forms: ["in the way"],
       short: "A foe in the way takes your carriages' hits before any other foe.",
       page: [
-        `The models of ${inside(foe("company_town"))} stand in the way, and shield it from your carriages.`,
+        `The models of ${inside(foe("company_town"))} stand in the way, and shield it from your carriages. So does the house it throws.`,
         "With two in the way, your carriages hit the one your sight is on, or else the one with the least health.",
         "A card you play reaches past them to the foe you aim it at.",
         "A hit on every foe lands on them all, a carriage's too.",
@@ -786,7 +786,8 @@ export const terms: GameTerms = {
         "They stand in the way, so your carriages hit them before the Town. A card you play can hit the Town past them.",
         "Each costs the Town as much health as the model has, so every model you beat brings the Town nearer its fall.",
         "Each turn the Town mends those still standing, out of its own health. So what you do to a model you don't beat is done to the Town, and the model goes on hitting you.",
-        `You don't have to beat them. When ${inside(foe("company_town"))} falls, the fight is won and they go with it.`,
+        `You don't have to beat them. When ${inside(foe("company_town"))} falls, they go with it. Only the house it throws has to be beaten or run into.`,
+        "The Town builds none while that house is on its way or on the line.",
       ],
       rules: ["train.end", "train.in-the-way"],
     }),
@@ -1072,5 +1073,6 @@ export const terms: GameTerms = {
     "e:company_town": ["the town"],
     "e:bessemer": ["bessemer", "furnace"],
     "e:town_model": ["model t", "t-bone", "t bone"],
+    "e:company_house": ["the house", "thrown house", "house call"],
   },
 };

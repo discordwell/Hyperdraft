@@ -11,7 +11,7 @@ import { RECORD_NOTICE } from "../../../../packages/protocol/src/runlog/words.ts
 import { useStore } from "../../../../packages/shell/src/app/context.tsx";
 import { GoesOn } from "../../../../packages/shell/src/app/GoesOn.tsx";
 import { goingOn } from "../../../../packages/shell/src/app/going-on.ts";
-import { HARD_LINE } from "../../../../packages/shell/src/app/NewRun.tsx";
+import { HARD_LINE, difficultyLine } from "../../../../packages/shell/src/app/NewRun.tsx";
 import { SETTINGS_DRAWER } from "../../../../packages/shell/src/app/store.ts";
 import type { Difficulty, ViewProps } from "../../../../packages/shell/src/game.ts";
 import { askLesson } from "../../../../packages/shell/src/lesson/play.ts";
@@ -137,7 +137,7 @@ function Starts({ send, lit }: { readonly send: Props["send"]; readonly lit: rea
   const board = (difficulty: Difficulty, line: string) => <Board start={difficulty} name={DIFFICULTY_NAME[difficulty]} line={line} control={`new-${difficulty}`} lit={asks === null ? lit.includes(difficulty) : asks === difficulty} asks={asks === difficulty ? gives : null} on={start(difficulty)} />;
   return (
     <div ref={boards} className="starts" data-asking={asks ?? undefined}>
-      {board("regular", "Easier fights. Good for a first run.")}
+      {board("regular", difficultyLine(store.game.words, "regular"))}
       {board("hard", store.game.words.hard ?? HARD_LINE)}
       <Board start="tutorial" name="Tutorial" line="Three short fights that show how to play." control="lesson" lit={asks === null && lit.includes("tutorial")} on={() => askLesson(store)} />
     </div>

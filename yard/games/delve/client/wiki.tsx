@@ -1,9 +1,10 @@
 // What delve gives the shell's in-game wiki (packages/shell/src/game.ts `WikiParts`, `upgradesOf`, `TutorialStep`; the
 // YARD kit's design 2.2 and 2.5, GRAMMAR.md): its cards' faces as its own pages draw them (`cardFace`, and each card's
-// faces a tier up, `upgradesOf`), the fight as a refused action's Why sends it (`why`), the first fight's guide
-// (`tutorial`). The page each of its own things opens is things.tsx's.
+// faces a tier up, `upgradesOf`), their pictures for the built wiki (`cardPicture`), the fight as a refused action's Why
+// sends it (`why`), the first fight's guide (`tutorial`). The page each of its own things opens is things.tsx's.
 
 import type { CardDef, Observation } from "../../../packages/core/src/index.ts";
+import { tierMark } from "../../../packages/core/src/index.ts";
 import type { CardFace, TutorialSeen, TutorialStep, WhyState } from "../../../packages/shell/src/game.ts";
 import { game } from "../content/index.ts";
 import { cardData } from "../mechanics/course/data.ts";
@@ -18,6 +19,9 @@ import { sayFor } from "./phone/words.tsx";
 import type { HintId, Model, Shape } from "./shape.tsx";
 import { CONTROL } from "./shape.tsx";
 import { pinnedOf } from "./skin.tsx";
+import { pictured } from "./skin/still.ts";
+import { TAKES } from "./skin/takes.ts";
+import type { Raster } from "./skin/voxels.ts";
 import { wordsNow } from "./face-words.ts";
 import { encounterOf, pageObs, playedGame, windowGlyph } from "./table.tsx";
 
@@ -33,8 +37,8 @@ function packFace(g: Game, def: CardDef, tier: number, held: readonly string[]):
   const data = printed === null ? null : keptData(held, printed, def.id);
   const t = courseTuning(g);
   const shown = tier + (data === null ? 0 : faceTiers(held, def.id, data));
-  const words = data === null ? null : wordsNow({ data, tier: shown, t, own: tier, rise: 0, counted: undefined, dealt: undefined, guards: undefined });
-  return { uid: 0, id: def.id, tier, title: def.name, ...(words === null ? { first: "", text: cardText(g, def, tier) ?? "" } : { first: words.first, text: words.rest.join("\n") }), kind: def.type, rarity: def.rarity, art: look.cardArt(def.id), glyph: windowGlyph(data), cost: null, upgraded: false, ...(data === null ? {} : { pinned: pinnedOf(shown) }) };
+  const words = data === null ? null : wordsNow({ name: def.name, data, tier: shown, t, own: tier, rise: 0, counted: undefined, dealt: undefined, guards: undefined, dug: 0 });
+  return { uid: 0, id: def.id, tier, title: def.name, plus: tierMark(g, def, tier).plus, ...(words === null ? { first: "", text: cardText(g, def, tier) ?? "" } : { first: words.first, text: words.rest.join("\n") }), kind: def.type, rarity: def.rarity, art: look.cardArt(def.id), glyph: windowGlyph(data), cost: null, upgraded: false, ...(data === null ? {} : { pinned: pinnedOf(shown) }) };
 }
 
 /** A card's face by its pack id at the starter's tier, as an offer draws it: the wiki's page `c:<id>`. */
@@ -43,10 +47,19 @@ export function cardFace(id: string): CardFace | null {
   return def === undefined ? null : packFace(game, def, game.content.tuning.starterTier ?? 0, []);
 }
 
-/** The same at a tier of its own, by the page of the last fight's packs (king-page.tsx) and where a sentence says its metal (named.tsx), as the keepsakes `held` leave it. */
+/** The same at a tier of its own, by the page of a boss's packs (boss-page.tsx) and where a sentence says its metal (named.tsx), as the keepsakes `held` leave it. */
 export function cardFaceAt(id: string, tier: number, held: readonly string[] = []): CardFace | null {
   const def = defOf(game, id);
   return def === undefined ? null : packFace(game, def, tier, held);
+}
+
+/** A card's picture as its face wears it (skin/still.ts), for the wiki's pages; null for one with none yet, which shows its sign there too. */
+export function cardPicture(id: string, w: number, h: number): Raster | null {
+  if (TAKES[id] === undefined) return null;
+  for (const parts = pictured(id, w, h);;) {
+    const next = parts.next();
+    if (next.done) return next.value;
+  }
 }
 
 /**
@@ -84,11 +97,11 @@ export function why(m: Model): WhyState | null {
 const GUIDE_AT: Readonly<Record<HintId, string>> = { lay: '[data-block="0"]', work: `[data-control="${CONTROL.work}"]`, dig: "[data-seam-row]" };
 
 /**
- * What the guide's words keep off: the bar over the page, every figure, its plate and marks, the line spoken over the
+ * What the guide's words keep off: the belt, the rock's edge and its stones, every figure, its plate and marks, the line spoken over the
  * field, the course, who sleeps in the rock at its end, and the lamp on Work, which its own step lay over (2026-12-23). The first one lay over Wren's own marks (the owner's fresh player, 2026-12-22), and on a phone
  * over her line.
  */
-const GUIDE_CLEAR = "[data-region=run-bar], [data-figure-tip], [data-plate-of], [data-marks-of], [data-stage-line] > *, [data-block], [data-den], [data-work-lamp]";
+const GUIDE_CLEAR = "[data-region=belt], [data-region=depth], [data-region=stone], [data-figure-tip], [data-plate-of], [data-marks-of], [data-stage-line] > *, [data-block], [data-den], [data-work-lamp]";
 
 /**
  * The guide waits for the table: while a step plays it is unseen, and it comes half a second after, once its box has its

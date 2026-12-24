@@ -139,6 +139,8 @@ export const glyphs: GlyphSet & { readonly [N in GlyphName]: { readonly svg: str
   mad: { svg: `${line("M2.5 6c6 2.5 13 2.5 19 0M4 18.5c5-2 11-2 16 0", 2)}${fill("M4 7.5l2.8 6 2.6-5 2.6 6.5 2.6-6.5 2.6 5 2.8-6c-5 1.7-11 1.7-16 0Z")}`, title: "Goes mad" },
   // Fights on: a second heart behind the first.
   then: { svg: `${line("M9 8.5C9.5 5 14.5 4 16 7c1.5-3 6-2.3 6 1.5 0 3-2 5-5 7.5", 2)}${fill("M9.5 21.5C4.5 17.5 2 15 2 12.2a3.7 3.7 0 0 1 7.5-1.1 3.7 3.7 0 0 1 7.5 1.1c0 2.8-2.5 5.3-7.5 9.3Z")}`, title: "Fights on" },
+  // Throws a house: a house of the Company's, its horn on the roof.
+  house: { svg: `<path d="M3.5 21.5V11.500L12 4l8.500 7.500v10Z M10 21.500h4v-6.500h-4Z" fill="currentColor" fill-rule="evenodd"/>${line("M17 7V2.500", 2.8)}`, title: "Throws a house" },
 
   // ---- the chart ----
   // The act's chart itself, as it folds.

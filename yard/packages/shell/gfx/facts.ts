@@ -593,8 +593,8 @@ export async function collectFacts(input: { readonly png: string | null }): Prom
     };
   });
 
-  // ---- Cards: every card drawn, its zone, and its left edge as a pending choice's check reads it.
-  const cards = [...document.querySelectorAll<HTMLElement>("[data-card-uid]")].map((el) => {
+  // ---- Cards: every card drawn, its zone, and its left edge as a pending choice's check reads it; none that is only set in its size for the next page (ui/card/FacesAhead.tsx).
+  const cards = [...document.querySelectorAll<HTMLElement>("[data-card-uid]:not([data-faces-ahead] *)")].map((el) => {
     const uid = Number(el.getAttribute("data-card-uid"));
     const r = el.getBoundingClientRect();
     const covered = `card:${uid}`;
@@ -665,7 +665,7 @@ export async function collectFacts(input: { readonly png: string | null }): Prom
   });
 
   // ---- Text: every visible run, counted by where it stands.
-  const cardZ = [...document.querySelectorAll<HTMLElement>("[data-card-uid]")].map((el) => ({ el, z: Number(getComputedStyle(el).zIndex) || 0, r: el.getBoundingClientRect() }));
+  const cardZ = [...document.querySelectorAll<HTMLElement>("[data-card-uid]:not([data-faces-ahead] *)")].map((el) => ({ el, z: Number(getComputedStyle(el).zIndex) || 0, r: el.getBoundingClientRect() }));
   /** A word under a card drawn over its own card is not seen (a fanned hand). */
   const underLaterCard = (el: Element, r: DOMRect): boolean => {
     const card = el.closest("[data-card-uid]");

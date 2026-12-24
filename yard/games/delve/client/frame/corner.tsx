@@ -1,0 +1,78 @@
+// The corner of every page of a run: four loose stones on top of the rock at the right edge, one under the other (as asked,
+// 2026-12-24: "deck, map, wiki, menu", in every game at the same place and in the same order; the shell's app/corner.ts).
+// The shell lays it over the page and over an open drawer (its ui/Corner.tsx): the stone of what is open is lit, and a
+// second press shuts it.
+
+import type { CSSProperties, ReactNode } from "react";
+import { useForm } from "../../../../packages/shell/src/app/box.ts";
+import { useSnap, useStore } from "../../../../packages/shell/src/app/context.tsx";
+import { CORNER, type CornerSign, onTheMap } from "../../../../packages/shell/src/app/corner.ts";
+import { DeckButton, MapButton } from "../../../../packages/shell/src/ui/Corner.tsx";
+import { CLOSE_TIP } from "../../../../packages/shell/src/ui/Drawer.tsx";
+import { Glyph } from "../../../../packages/shell/src/ui/Glyph.tsx";
+import { type OwnButton, RulesButton, SettingsButton } from "../../../../packages/shell/src/ui/RunBar.tsx";
+import { type TipWords, useTip } from "../../../../packages/shell/src/ui/Tip.tsx";
+import { frameCell, usePixels } from "../card.tsx";
+import { mapStands } from "../grid.tsx";
+import { Cells } from "../painted.tsx";
+import type { Model } from "../shape.tsx";
+import { DRAWER } from "../shape.tsx";
+import { INK } from "../skin.tsx";
+import { stone } from "./draw.ts";
+import { STONE, cornerFoot } from "./room.ts";
+
+const DECK: TipWords = { title: "Your deck", line: "Every card you own." };
+const MAP: TipWords = { title: "The map", line: "This act, and the ways still open to you." };
+const HERE: TipWords = { title: "The map", line: "You're looking at it." };
+
+const OnMap = (props: OwnButton) => <MapButton {...props} tip={onTheMap(useStore().game.views, useSnap()) ? HERE : MAP} />;
+const letter = (sign: string) => (phone: boolean): ReactNode => <span style={{ fontSize: phone ? 22 : 25, fontWeight: 700, lineHeight: 1, position: "relative", left: phone ? 1 : -2 }}>{sign}</span>;
+const picture = (name: string) => (phone: boolean): ReactNode => <span style={{ display: "grid", placeItems: "center", position: "relative", left: phone ? 1 : -2 }}><Glyph name={name} size={phone ? 25 : 27} /></span>;
+
+/** Each sign of the corner, its drawing and its button. */
+const SIGNS: { readonly [K in CornerSign]: { readonly sign: (phone: boolean) => ReactNode; readonly Button: (props: OwnButton) => ReactNode } } = {
+  deck: { sign: picture("deck"), Button: (props) => <DeckButton {...props} tip={DECK} /> },
+  map: { sign: picture("map"), Button: OnMap },
+  wiki: { sign: letter("?"), Button: RulesButton },
+  menu: { sign: letter("≡"), Button: SettingsButton },
+};
+
+/** The settings' stone over her open workbench: a second press shuts it (as asked, 2026-12-23). */
+const Shuts = ({ shuts, ...props }: OwnButton & { readonly shuts: () => void }) => <button type="button" {...useTip(CLOSE_TIP)} data-control="settings-close" aria-label="Settings" aria-expanded="true" {...props} onClick={shuts} />;
+
+/** The four stones; the map's only where there is a map to open, and the others where they always are. `shuts`: they stand on her open workbench (bench.tsx), and what shuts it. */
+export function Stones(props: { readonly shuts?: () => void }) {
+  const store = useStore(), snap = useSnap(), phone = useForm() === "phone", form = phone ? "phone" : "desk";
+  const cell = frameCell(usePixels(), phone), { w, h } = STONE[form], cells = (d: number) => Math.round(d / cell);
+  const open: CornerSign | null = props.shuts !== undefined ? "menu" : snap.shell.drawer === DRAWER.deck ? "deck" : snap.shell.drawer === DRAWER.map || (snap.shell.drawer === null && onTheMap(store.game.views, snap)) ? "map" : null;
+  const { shown, obs } = snap.model as unknown as Model, stands = mapStands(shown ?? obs);
+  const look: CSSProperties = { position: "absolute", inset: 0, width: "100%", height: "100%", minHeight: 0, minWidth: 0, padding: 0, background: "none", border: 0, boxShadow: "none", color: INK.text };
+  return (
+    // Its first lesson, which the shell hides a bar on top for, leaves this one in sight.
+    <div style={{ position: "relative", width: w, height: cornerFoot(form), visibility: "visible" }}>
+      {CORNER.map((name, i) => {
+        if (name === "map" && !stands) return null;
+        const { sign, Button } = SIGNS[name], lit = open === name;
+        return (
+          <span key={name} data-region="stone" style={{ position: "absolute", right: i % 2 === 0 && !phone ? 5 : 0, top: cornerFoot(form) - (CORNER.length - i) * h, width: w, height: h }}>
+            <span aria-hidden="true" style={{ position: "absolute", right: 0, bottom: phone ? 2 : 0, ...(lit ? { filter: `drop-shadow(0 0 ${phone ? 6 : 12}px ${INK.lamp})` } : {}) }}>
+              <Cells of={stone(`${cells(phone ? 40 : w)}:${cells(phone ? 40 : h)}:${i + 2}${lit ? ":lit" : ""}`)} cell={cell} />
+            </span>
+            {name === "menu" && props.shuts !== undefined ? <Shuts className="display" style={look} shuts={props.shuts}>{sign(phone)}</Shuts> : <Button className="display" style={look}>{sign(phone)}</Button>}
+          </span>
+        );
+      })}
+    </div>
+  );
+}
+
+/** The shell's drawers come out of the rock beside that column, where its own row would have them hang under it. */
+const DRAWERS_CSS = (w: number): string => `[data-region^="drawer-"]:not([data-spread], [data-region="drawer-settings"]) { --corner-h: 0px; --corner-w: 4px; margin-right: ${w}px; }`;
+
+/** The corner as the shell lays it over every page of a run (game.ts `Views.corner`). */
+export const RunCorner = () => (
+  <>
+    <style>{DRAWERS_CSS(STONE[useForm() === "phone" ? "phone" : "desk"].w)}</style>
+    <Stones />
+  </>
+);

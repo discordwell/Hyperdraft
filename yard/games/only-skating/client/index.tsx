@@ -29,6 +29,7 @@ import { facts, frames } from "./facts.tsx";
 import { needs } from "./first.ts";
 import { gestures } from "./gestures.tsx";
 import { glyphs } from "./glyphs.tsx";
+import { mapGlyphs } from "./grid.tsx";
 import { hardLine, regularLine } from "./hard.ts";
 import { heard } from "./heard.ts";
 import { INTRO } from "./intro.ts";
@@ -152,6 +153,7 @@ const client: Omit<GameClient<Shape>, "views" | "frame"> = {
   skin: skins,
   art,
   glyphs,
+  stopGlyphs: () => mapGlyphs(),
   slice,
   // What each moment looks like (beats.tsx), and what it sounds like (heard.ts).
   cues: heard(cues),

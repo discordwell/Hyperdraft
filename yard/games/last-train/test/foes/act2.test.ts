@@ -41,6 +41,7 @@ describe("Act 2's foes", () => {
     company_town: { at: "alongside", hard: ["560", "town 13"], regular: ["490", "town 11"] },
     bessemer: { at: "alongside", hard: ["500", "hit 12, ash 4, +1", "hit 6x2, +1", "hit 16, +1"], regular: ["438", "hit 10, ash 4, +1", "hit 5x2, +1", "hit 14, +1"] },
     town_model: { at: "ahead", hard: ["40", "hit 11, +2", "car:rear 11, +2"], regular: ["35", "hit 9, +2", "car:rear 9, +2"] },
+    company_house: { at: "ahead", hard: ["50", "crash"], regular: ["44", "crash"] },
   });
 
   it("starts the two on the committee on different carriages, and one Ladle on the best carriage and the other on the front one", () => {

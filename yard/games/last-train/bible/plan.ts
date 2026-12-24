@@ -44,7 +44,7 @@ export const PROMISES = [
   "Lingering earns nothing: Heat, Cinders, Drag and the carriages are gone when the fight ends, and nothing pays for its length.",
   "Every state a foe can drive the train into has an answer the player always holds: Drag, a highball; a boarder, the train's hits; a carriage lost or burned up, its card comes round again; the hook, its carriage's fall; the Company Town's models, an attack played at the Town.",
   "A hidden intent shows once its foe is hit this turn.",
-  "Felling a boss ends the fight, and what it brought leaves with it: the Hangman's Hook Car, the Company Town's models.",
+  "Felling a boss ends the fight, and what it brought leaves with it: the Hangman's Hook Car, the Company Town's models. Only the house the Town throws has to be beaten or run into.",
   "The First-Class Berth's card starts each fight coupled on its carriage, beside a whole first hand, so its carriage runs on turn 1.",
   "A Pick-up brings one of two riders and one carriage, to the cap of eight; at the cap money comes with her instead.",
   "From the scene The Back Carriage until the Hangman Express is beaten, the train is a carriage short.",

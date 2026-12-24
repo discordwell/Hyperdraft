@@ -7,6 +7,7 @@ import { giveBack, holdCard } from "./holds.ts";
 
 export const toll: Foe = {
   says: () => "Each turn he takes the best card you left in your hand. Fell him, and they are yours again.",
+  brief: () => "Each turn he takes the best card you left in your hand; fell him, and they are yours again.",
   more: [
     "The best card is the one of the highest level, and of two alike the one further right. He takes it as your Work ends, a card that would have stayed for next turn too. With no card left he takes nothing.",
     "He keeps every card he took while he stands. Fell him, by any means, and they are all in your hand as your next turn starts, beside that turn's whole draw.",

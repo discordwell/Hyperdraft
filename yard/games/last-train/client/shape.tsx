@@ -233,6 +233,8 @@ export type LtView = {
   readonly pan: number;
   /** The carriages alight, the cows aboard each and those in the cab (rail/parts.ts). */
   readonly riding: Riding;
+  /** What the Company Town has thrown (`TrainView.thrown`); `foe` null while it is only about to go. */
+  readonly thrown: { readonly foe: number | null; readonly up: boolean } | null;
 };
 
 // ---- the views' own state ------------------------------------------------------------------------------------------
@@ -492,6 +494,8 @@ export const ART = {
   menuSmall: "car_menu_small",
   car: (kind: string): string => `car_${kind}`,
   foe: (kind: string): string => `enemy/${drawnAs(kind)}`,
+  /** The Company Town once its front house has gone: the same machine in the same place, with the two it has left. */
+  townLeft: "enemy/company_town_two",
 } as const;
 
 /** Card zones (`data-zone` on a pile's element, `data-card-zone` on a card drawn in it). */
@@ -568,7 +572,7 @@ export const GLYPHS = [
   "hit", "car-hit", "guard", "grit", "exposed", "arrive", "flee", "act", "board", "hook", "pull", "build", "junk",
   "freeze", "turn", "rob", "halve", "ash", "tip", "cut", "kick",
   // what a foe has of its own, on its plate (foe-signs.ts `TRAIT_SIGNS`)
-  "air", "pricks", "twice", "mends", "mad", "then", "bursts",
+  "air", "pricks", "twice", "mends", "mad", "then", "house", "bursts",
   // the turn as it is laid out (ahead.tsx)
   "falls", "then-falls", "later", "aim", "light", "in-the-way",
   // Rattled, on a foe's plate by the status's id
@@ -612,11 +616,11 @@ export function faceOf(c: CardFaceView & { readonly uid?: number }, uid: number 
   };
 }
 
+const foeData = (enemy: string): FoeData | undefined => (game.content.enemies as Readonly<Record<string, { readonly mech?: Readonly<Record<string, unknown>> } | undefined>>)[enemy]?.mech?.[TRAIN] as FoeData | undefined;
 /** Where a foe kind's trouble comes from on the line (its `mech.train.at`): ahead, alongside or aboard. */
-export function troubleOf(enemy: string): Trouble {
-  const def = (game.content.enemies as Readonly<Record<string, { readonly mech?: Readonly<Record<string, unknown>> } | undefined>>)[enemy];
-  return (def?.mech?.[TRAIN] as FoeData | undefined)?.at ?? "alongside";
-}
+export const troubleOf = (enemy: string): Trouble => foeData(enemy)?.at ?? "alongside";
+/** Whether a foe kind is the house the Company Town throws. */
+export const isHouse = (enemy: string): boolean => foeData(enemy)?.role === "house";
 
 // ---- the fight's layout (layout.tsx `trainLayout`) -----------------------------------------------------------------
 

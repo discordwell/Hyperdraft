@@ -9,6 +9,7 @@ import type { ReactNode } from "react";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
+import { widthOf } from "../letters.ts";
 import type { Observation, View } from "../../../../packages/core/src/index.ts";
 import { NEW_PROFILE, newRun, observe, seed } from "../../../../packages/core/src/index.ts";
 import type { GameClient, GameShape } from "../../../../packages/shell/src/game.ts";
@@ -27,7 +28,7 @@ import { game } from "../../content/index.ts";
 import { COVER_DISC, COVER_LINE, COVER_TIPS, Cover } from "../cover.tsx";
 import { BOSSES_LATER, atAct, gameAt, gameOf, packRun } from "../acts.ts";
 import { story } from "../../bible/story.ts";
-import { CARRIED, CHAPTER_NARROW, ChannelMark, DRESS, DRESS_TIPS, DRESSED_BAR, DiscFace, FIGHT_LINES, CAPTION_LINES, IN_CELLS_FIELD, INKS, countsWait, JOKE, LIKES, SubscribeJoke, WATCHING, beatsOf, likes, watching, captions, captionsOf, route, speakerName, givenBack } from "../dress.tsx";
+import { CARRIED, CHAPTER_NARROW, DRESS, DRESS_TIPS, DiscFace, FIGHT_LINES, CAPTION_LINES, IN_CELLS_FIELD, INKS, JOKE, LIKES, SubscribeJoke, WATCHING, beatsOf, likes, watching, captions, captionsOf, route, speakerName, givenBack, countsWait } from "../dress.tsx";
 import type { BeastObs, CageTold, Shape } from "../shape.tsx";
 import { GLYPHS } from "../shape.tsx";
 import { CHALK, PALETTE } from "../skin.tsx";
@@ -38,7 +39,7 @@ const tokens = (s: string): string[] => s.split(/\s+/).filter((w) => /\p{L}/u.te
 /** A new run's first page: the cold open's fight, with the client's reads beside the observation (shape.tsx `BeastObs`). */
 function opening(): BeastObs {
   const s = newRun(game, { seed: seed(7), difficulty: "regular", profile: NEW_PROFILE });
-  return { ...observe(game, s), turn: null, block: [], inCells: 0, wonLast: null, owed: [], fallen: [] };
+  return { ...observe(game, s), turn: null, block: [], inCells: 0, bosses: [], wonLast: null, owed: [], fallen: [] };
 }
 
 /** The same page, standing in another room's fight. */
@@ -56,7 +57,7 @@ const markup = (n: ReactNode): string => renderToStaticMarkup(<>{n}</>);
 const textOf = (html: string): string => html.replace(/<style[^>]*>[\s\S]*?<\/style>/g, "").replace(/<[^>]+>/g, "").replace(/&amp;/g, "&");
 
 /** What would make a part pressable or pass for something to press (screen.dress's `pressable`). */
-const PRESSABLE = [/<button\b/i, /<a\b/i, /<input\b/i, /<select\b/i, /role="button"/i, /tabindex=/i, /data-control=/i, /data-action-key=/i, /cursor:\s*pointer/i, /onclick/i];
+const PRESSABLE = [/<button\b/i, /<a\b/i, /<input\b/i, /<select\b/i, /role="button"/i, /tabindex="(?!-1")/i, /data-control=/i, /data-action-key=/i, /cursor:\s*pointer/i, /onclick/i];
 
 /** Every colour written in a part: hex, short or long, and the rgb function's. */
 function colours(s: string): string[] {
@@ -117,7 +118,7 @@ describe("beast's dress is never a control", () => {
   });
   it("counts the subscribed only from the engine's count of what is in his cells", () => {
     const counted = { ...o, inCells: 3 } as Observation;
-    expect(DRESS.bar(counted).items.at(-1)).toEqual({ glyph: "subscribed", n: 3, word: "subscribed", tip: DRESS_TIPS.subscribed, field: IN_CELLS_FIELD });
+    expect(DRESS.bar(counted).items.at(-1)).toEqual({ glyph: "subscribed", n: 3, word: "", tip: DRESS_TIPS.subscribed, field: IN_CELLS_FIELD });
     // Regression (the looker-screen, T7 r5, 2026-12-12): the views stood at 214 the whole run; they climb as he cages.
     expect(DRESS.bar(counted).items[0]).toEqual({ glyph: "watching", n: watching(3), word: "", tip: DRESS_TIPS.watching });
     expect(watching(3)).toBeGreaterThan(watching(0));
@@ -133,6 +134,8 @@ describe("beast's dress is never a control", () => {
     const parts = { chapter: markup(DRESS.middle!(o)), play: markup(play), next: markup(next) };
     for (const [name, html] of Object.entries(parts)) for (const p of PRESSABLE) expect(`${name}: ${p.test(html) ? html : ""}`).toBe(`${name}: `);
     expect(parts.chapter).toContain('data-dress="item"');
+    // It is no control, and the pointer has it explained.
+    expect(parts.chapter).toContain(`data-tip-line="The run has ${game.content.acts.length} acts, each on a floor of its own."`);
     // The picture darkened toward its foot: nothing to press and no words.
     const foot = markup(DRESS.foot!(600));
     for (const p of PRESSABLE) expect(p.test(foot) ? foot : "").toBe("");
@@ -302,15 +305,12 @@ describe("no dress ink is red or orange", () => {
 });
 
 describe("the window and the Route", () => {
-  it("stands the window under the dressed bar and inside the box at every size of the grid", () => {
+  // As asked, 2026-12-23: "NO STRIP ON TOP". A window that kept a margin or a bar over it would be the strip come back.
+  it("fills the box with the picture at every size of the grid, on a desk and on a phone", () => {
     for (const [w, h] of SIZE_GRID) {
       const r = boxFor({ w, h });
       if (!r.ok) throw new Error(`no box at ${w}x${h}`);
-      const win = DRESS.frame.window(r.box);
-      expect(win.y).toBeGreaterThan(DRESSED_BAR);
-      expect(win.x).toBeGreaterThan(0);
-      expect(win.x + win.w).toBeLessThan(r.box.size.w);
-      expect(win.y + win.h).toBeLessThan(r.box.size.h);
+      expect(DRESS.frame.window(r.box)).toEqual({ x: 0, y: 0, ...r.box.size });
     }
   });
   // Regression (the looker-rules, T7 r3, 2026-12-12): the Route had three parts on a run of one act, and the won ending
@@ -329,7 +329,7 @@ describe("the window and the Route", () => {
   // was one part, whole, and the chapter said "Act 2" with no place.
   it("draws the Route a part for each of the three acts, the acts behind him whole, and names each act's place", () => {
     const start = packRun({ seed: 7, difficulty: "regular", variant: null });
-    const at = (s: ReturnType<typeof packRun>): BeastObs => ({ ...observe(gameOf(s), s), turn: null, block: [], inCells: 0, wonLast: null, owed: [], fallen: [] });
+    const at = (s: ReturnType<typeof packRun>): BeastObs => ({ ...observe(gameOf(s), s), turn: null, block: [], inCells: 0, bosses: [], wonLast: null, owed: [], fallen: [] });
     const [one, two, three] = [at(start), at(atAct(start, 2)), at(atAct(start, 3))];
     expect(gameAt(one).content.acts.map((a) => a.act)).toEqual([1, 2, 3]);
     // Each act's first fight, the room he stands in not behind him yet.
@@ -441,9 +441,9 @@ describe("the cover", () => {
       expectPlay(html, "new-run");
     }
   });
-  // Regression (Chromium, 2026-12-21): the title's last N ran off its paper in the Arial fallback. It goes over as many
-  // lines as it needs; its longest word, 6.37 times its size across in Arial's bold, stands whole in its own column.
-  it("keeps the title's longest word whole even in the wider fallback face", async () => {
+  // Regression (Chromium, 2026-12-21): the title's last N ran off its paper. It goes over as many lines as it needs; its
+  // longest word stands whole in its own column.
+  it("keeps the title's longest word whole", async () => {
     const client = await clientWith(CREDITS);
     const store = titleStore({ ...client, words: { ...client.words, title: "Everybody Back In" } });
     for (const [w, h] of SIZE_GRID) {
@@ -451,7 +451,7 @@ describe("the cover", () => {
       const [most, share] = /data-region="cover"[^>]*width:min\((\d+)px, (\d+)%\)/.exec(html)!.slice(1).map(Number);
       const column = Math.min(most!, (share! / 100) * w);
       const size = Number(/<h1[^>]*font-size:(\d+)px/.exec(html)![1]);
-      expect(size * 6.37).toBeLessThanOrEqual(column);
+      expect(widthOf("Everybody", size, "loud")).toBeLessThanOrEqual(column);
     }
   });
   it("says its tagline in his chalk, and the game's title and hook", async () => {
@@ -492,12 +492,5 @@ describe("the cover", () => {
   it("reaches the credits for a game with credits, and draws no CREDITS control for a game with none", async () => {
     expect(controls(cover(titleStore(await clientWith(CREDITS)))).map((c) => c.name)).toContain("credits");
     expect(controls(cover(titleStore(await clientWith([])))).map((c) => c.name)).not.toContain("credits");
-  });
-  it("draws his channel's mark as a picture with no words, nothing to press", async () => {
-    const store = titleStore(await clientWith(CREDITS));
-    const html = renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(ChannelMark, { size: 44 })));
-    for (const p of PRESSABLE) expect(`mark: ${p.test(html) ? html : ""}`).toBe("mark: ");
-    expect(html).toContain('data-dress="item"');
-    expect(tokens(textOf(html))).toEqual([]);
   });
 });

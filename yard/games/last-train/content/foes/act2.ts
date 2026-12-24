@@ -106,13 +106,17 @@ export const ACT2_FOES = {
   // hitting. Mended for nothing, a train that can't fell one in a turn got nowhere for ever.
   // A model's health goes by how many were built before it, never by the turn, and so does how hard it hits (`harder`). The
   // Town has no Strength of its own, as its one word says the number it shells for.
+  // At half its health it throws its front house over the train, 50 of its own health (foes.ts `throwsAtHalf`). It is what a
+  // train that fells the Town in three turns has to do with it. In 22 of 107 fights won here (players) the Town went from
+  // over half to nothing in one turn, so the house comes though the Town falls to the same hit. It left the fight's cost
+  // where it was: 19 health for 19 and 6.7 turns for 6.5, on 46 runs kept as they reached it (2026-12-24).
   // At 560, shelling for 13, it cost the trains that reached it 21 health on Hard over 7 turns, and one in eight nothing; at
   // 460, shelling for 15 only where it built nothing, 14, and one in three nothing (players, 46 runs kept as they reached
   // it, 2026-12-23).
   // grown: 285, shells of 11, and models of 28 and 7 more each that cost it nothing, 2 harder each. small: 300, shells of 8,
   // models of 23 and 10 more each, none harder
   company_town: {
-    name: "The Company Town", role: "boss", hp: 560, data: { at: "alongside", role: "town", town: { model: "town_model", hp: 40, step: 5, shell: 13, harder: 3 }, mends: true },
+    name: "The Company Town", role: "boss", hp: 560, data: { at: "alongside", role: "town", town: { model: "town_model", hp: 40, step: 5, shell: 13, harder: 3 }, mends: true, throws: { foe: "company_house", hp: 50 } },
     cycle: [move("Production Line", null, [word("town", 13)])],
   },
   // Its health is the Town's to set as it builds it. The Town's factory carriage, a Model T, with a cow pun; the story's
@@ -121,6 +125,12 @@ export const ACT2_FOES = {
   town_model: {
     name: "Model T-Bone", role: "regular", hp: 40, data: { at: "ahead", role: "model", inWay: true },
     cycle: [move("Stamp", "club", [hit(11)], 2), move("Crush the Back Carriage", "club", [onCar(11, "car:rear")], 2)],
+  },
+  // The Town's front house, thrown over the train and down on the line ahead. It does nothing but stand there: as the turn
+  // ends the train runs into what is left of it. Its health is the Town's to set as it throws it.
+  company_house: {
+    name: "Company House", role: "regular", hp: 50, data: { at: "ahead", role: "house", inWay: true },
+    cycle: [move("House Call", null, [word("crash")])],
   },
   // A furnace on wheels, a boss of its own. It has 1 Strength for each Cinder in the ash pan beside what it gains by its
   // moves, and drops some in itself, first of all on turn 1: so a train that never pulls a Highball has to do with it too,

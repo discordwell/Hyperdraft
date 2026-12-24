@@ -91,6 +91,41 @@ function keptWhole(words: readonly NowRun[], stretches: readonly Stretch[]): rea
   return out;
 }
 
+/** A piece of a text whose numbers moved: as it was, or a number (or the word in its place) that is now more or less. */
+export type MovedPiece = { readonly text: string; readonly by: "more" | "less" | null };
+
+/**
+ * The same words with other numbers in them, each number that is not what it was told apart: more, or less. Words that
+ * stand where a number was, or a number where words were ("Quiet." for "Loud 1."), are read as none.
+ */
+export function movedIn(before: string, after: string): readonly MovedPiece[] {
+  const parts = wordDiff(before, after);
+  const numberFrom = (words: readonly string[], i: number): number => Number(words.slice(i).join(" ").match(/\d+/)?.[0] ?? 0);
+  const out: { text: string; by: MovedPiece["by"] }[] = [];
+  const put = (text: string, by: MovedPiece["by"]): void => {
+    const last = out.at(-1);
+    if (last !== undefined && last.by === by) last.text += text;
+    else out.push({ text, by });
+  };
+  // A number and the word after it stay on one line (keywords.ts `wordParts`), and the space between them is no part of either.
+  const space = (): void => (out.length === 0 ? undefined : put(/\d$/.test(out.at(-1)!.text) ? "\u00a0" : " ", null));
+  parts.forEach((p, k) => {
+    if (p.kind === "old") return;
+    const words = p.text.split(" "), prev = parts[k - 1], gone = prev?.kind === "old" ? prev.text.split(" ") : [];
+    if (p.kind === "same") {
+      space();
+      return put(p.text, null);
+    }
+    words.forEach((word, i) => {
+      space();
+      const by = numberFrom(words, i) < numberFrom(gone, i) ? "less" : "more";
+      const pieces = word.split(/(\d+)/).filter((x) => x !== "");
+      for (const x of pieces) put(x, pieces.length === 1 || /\d/.test(x) ? by : null);
+    });
+  });
+  return out;
+}
+
 /**
  * A text as it now stands, read against what it was: the words that are new, and in a word that has only another number
  * (a run of glyphs is one word, with no space in it) that number alone. `whole` tells the stretches of a text that are

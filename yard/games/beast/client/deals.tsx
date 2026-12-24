@@ -4,6 +4,7 @@
 // (deals/<id>.ts), and pointing at the contract says it.
 
 import type { CSSProperties, ComponentProps, ReactNode } from "react";
+import { createContext, useContext } from "react";
 import type { Deal, DealDress, DealMark, Send } from "../../../packages/shell/src/game.ts";
 import { OneDeal, dealLetters } from "../../../packages/shell/src/ui/Deals.tsx";
 import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
@@ -97,7 +98,7 @@ export const TERMS: Readonly<Record<string, { readonly gives: Term; readonly tak
   },
   "same-again-porridge": {
     gives: { signs: ["scare", "bars", "block", say(`×${TIMES}`)], line: "Your starting cards do double." },
-    takes: { signs: [{ cards: "held" }, TO, "exhausted"], line: "Others are gone once played." },
+    takes: { signs: [{ cards: "held" }, TO, "gone"], line: "Others are gone once played." },
   },
   "one-more-crisp": {
     gives: { signs: [{ cards: "held" }, { cards: "coming" }, { cards: "coming" }, { cards: "coming" }, { cards: "coming" }], line: "Play on as long as you dare." },
@@ -137,10 +138,25 @@ const TILT = [-1.4, 0.9, -0.5];
 /** His name as he writes it, all in one go. */
 const SIGNED = "M8 35C11 23 14 12 17 5C27 1 34 9 22 17C37 15 38 30 19 33C31 37 40 25 45 21C42 31 50 33 56 22C52 31 58 33 62 23C60 33 69 33 71 26C73 20 66 20 68 25C70 32 79 28 84 9C82 20 80 31 88 30C98 28 108 20 132 26";
 
+/** Whether a contract lies low, along the foot of a phone's picture: its name and his line in one row, its two sides beside each other under them. */
+const Low = createContext(false);
+
 function Contract({ deal, held, won, phone }: ComponentProps<DealDress["Card"]>) {
   if (deal === null) return <NoContract held={held} phone={phone} />;
-  const pad = phone ? 9 : 16;
+  const low = useContext(Low);
+  // The longest two lines stand beside each other on the narrowest phone, 712 by 300, with these sides.
+  const pad = low ? "9px 6px" : phone ? 9 : 16;
   const terms = TERMS[deal.id];
+  const line = (
+    <span aria-hidden="true" style={{ position: "relative", display: "block", ...(low ? { flex: 1, minWidth: 70 } : {}), height: phone ? 26 : 42, borderBottom: `var(--stroke-hair) solid ${PALETTE.steelDark}` }}>
+      <span className="display" style={{ position: "absolute", left: 0, bottom: 2, fontSize: phone ? 13 : 18, lineHeight: 1, color: PALETTE.steelDark }}>
+        ×
+      </span>
+      <svg viewBox="0 0 140 40" preserveAspectRatio="xMinYMax meet" style={{ position: "absolute", left: phone ? 14 : 22, bottom: phone ? -4 : -7, height: "116%", overflow: "visible" }}>
+        <path d={SIGNED} pathLength={1} fill="none" stroke={CHALK} strokeWidth={4} strokeLinecap="round" strokeLinejoin="round" strokeDasharray="1 1.2" strokeDashoffset={held ? 0 : 1.1} style={{ transition: held ? "stroke-dashoffset 420ms ease-out 60ms" : "none" }} />
+      </svg>
+    </span>
+  );
   return (
     <span
       style={{
@@ -153,45 +169,39 @@ function Contract({ deal, held, won, phone }: ComponentProps<DealDress["Card"]>)
         background: PALETTE.paper,
         color: PALETTE.ink,
         border: `var(--stroke-hair) solid ${PALETTE.ink}`,
-        boxShadow: held ? `0 14px 0 -4px ${PALETTE.caption}` : `3px 4px 0 ${PALETTE.caption}`,
+        boxShadow: held ? `0 14px 0 -4px ${PALETTE.glass}` : `3px 4px 0 ${PALETTE.glass}`,
         transform: held ? "translateY(-8px)" : `rotate(${TILT[placeOf(deal) % TILT.length]}deg)`,
         transition: "transform 140ms, box-shadow 140ms",
       }}
     >
       <span style={{ display: "flex", alignItems: "center", gap: phone ? 7 : 12 }}>
         <Sticker mark={{ deal, won, tried: true, seen: true }} size={phone ? 32 : 52} />
-        <span className="display" style={{ fontSize: phone ? 14 : "var(--fs-lg)", lineHeight: 1.1, minWidth: 0 }}>
+        <span className="display" style={{ fontSize: phone ? 18 : "var(--fs-lg)", lineHeight: 1.1, minWidth: 0 }}>
           {deal.name}
         </span>
+        {low && line}
       </span>
-      <span style={{ flex: 1, display: "flex", flexDirection: "column", justifyContent: "center", gap: phone ? 6 : 14 }}>
+      <span style={{ flex: 1, display: "flex", ...(low ? { justifyContent: "space-between", alignItems: "center", gap: 6 } : { flexDirection: "column", justifyContent: "center", gap: phone ? 6 : 14 }) }}>
         {terms === undefined ? <span style={{ fontSize: phone ? 12.5 : "var(--fs-md)", lineHeight: 1.3 }}>{deal.face}</span> : (["gives", "takes"] as const).map((side) => <TermRow key={side} term={terms[side]} side={side} phone={phone} />)}
       </span>
-      <span aria-hidden="true" style={{ position: "relative", display: "block", height: phone ? 26 : 42, borderBottom: `var(--stroke-hair) solid ${PALETTE.steelDark}` }}>
-        <span className="display" style={{ position: "absolute", left: 0, bottom: 2, fontSize: phone ? 13 : 18, lineHeight: 1, color: PALETTE.steelDark }}>
-          ×
-        </span>
-        <svg viewBox="0 0 140 40" preserveAspectRatio="xMinYMax meet" style={{ position: "absolute", left: phone ? 14 : 22, bottom: phone ? -4 : -7, height: "116%", overflow: "visible" }}>
-          <path d={SIGNED} pathLength={1} fill="none" stroke={CHALK} strokeWidth={4} strokeLinecap="round" strokeLinejoin="round" strokeDasharray="1 1.2" strokeDashoffset={held ? 0 : 1.1} style={{ transition: held ? "stroke-dashoffset 420ms ease-out 60ms" : "none" }} />
-        </svg>
-      </span>
+      {!low && line}
     </span>
   );
 }
 
-/** It slides in from a side of the picture and comes to lie there, once, a moment after the page. */
-const HANDED = "@keyframes beast-handed { from { transform: translateX(var(--from)) rotate(9deg); } }";
+/** It slides in from the right of the picture and comes to lie there, once, a moment after the page. */
+const HANDED = "@keyframes beast-handed { from { transform: translateX(240%) rotate(9deg); } }";
 
 /**
  * The contract that a run lost in Act 3 brought him (the coordinator, 2026-12-23: it lies beside the way to the next run
- * with none, which stays first and waits for nothing), over the lost ending's picture; `from`: the side it slides in from.
+ * with none, which stays first and waits for nothing), over the lost ending's picture.
  */
-export function HandedContract(props: { readonly deal: Deal; readonly from: "left" | "right"; readonly send: Send<Shape>; readonly style: CSSProperties }) {
+export function HandedContract(props: { readonly deal: Deal; readonly low: boolean; readonly send: Send<Shape>; readonly style: CSSProperties }) {
   return (
-    <>
+    <Low.Provider value={props.low}>
       <style>{HANDED}</style>
-      <OneDeal deal={props.deal} send={props.send} style={{ position: "absolute", ...props.style, ["--from" as string]: props.from === "left" ? "-120%" : "240%", animation: "beast-handed 420ms cubic-bezier(.2,.8,.3,1) 450ms backwards" }} />
-    </>
+      <OneDeal deal={props.deal} send={props.send} style={{ position: "absolute", ...props.style, animation: "beast-handed 420ms cubic-bezier(.2,.8,.3,1) 450ms backwards" }} />
+    </Low.Provider>
   );
 }
 
@@ -200,7 +210,7 @@ function NoContract(props: { readonly held: boolean; readonly phone: boolean }) 
   const { title } = DEALS_DRESS.words.none;
   return (
     <span style={{ display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", textAlign: "center", gap: 8, height: "100%", boxSizing: "border-box", padding: props.phone ? 8 : 14, border: `var(--stroke) ${props.held ? "solid" : "dashed"} ${props.held ? "var(--focus)" : PALETTE.sage}`, color: PALETTE.paper }}>
-      <span className="display" style={{ fontSize: props.phone ? 14 : "var(--fs-lg)" }}>
+      <span className="display" style={{ fontSize: props.phone ? 18 : "var(--fs-lg)" }}>
         {title}
       </span>
     </span>
