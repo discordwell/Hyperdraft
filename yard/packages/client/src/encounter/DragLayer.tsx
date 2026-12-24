@@ -72,7 +72,11 @@ function liesAt(m: EncounterModel, h: Held, slot: number): Place | null {
   if (h.zone === "optional") return under(drawnAt("[data-control=optional-first]"), TAG);
   if (h.step != null) return under(drawnAt(`[data-step-key="${h.step}"]`), TAG);
   const r = l.clipSlots[slot];
-  return r === undefined ? null : { ...middle(r), k: Math.max(LIES.slot, Math.min(r.w / w, r.h / high)) };
+  if (r === undefined) return null;
+  const k = Math.max(LIES.slot, Math.min(r.w / w, r.h / high));
+  const at = middle(r);
+  // A phone's slots stand on the page's foot, and its symbols are at the card's.
+  return { x: at.x, y: Math.min(at.y, l.backdrop.h - (high * k) / 2 - 3), k };
 }
 
 /** The word for the place it lies in, by which it is known to have changed (carry.ts). */
