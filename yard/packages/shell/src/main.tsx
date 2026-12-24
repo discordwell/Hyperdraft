@@ -11,7 +11,7 @@ import { installAudio, pageShown, pageTouched, windowPresses } from "./audio/ins
 import { browserWorld } from "./audio/player.ts";
 import { readBuild } from "./app/build.ts";
 import { PartsContext, StoreContext } from "./app/context.tsx";
-import { START, doLeft, leftStills, takeEarly } from "./app/early.ts";
+import { beginsRun, doLeft, leftStills, takeEarly } from "./app/early.ts";
 import { trackInput } from "./app/input.ts";
 import type { Later } from "./app/later.ts";
 import { behind, behindTitle } from "./app/later.ts";
@@ -304,7 +304,7 @@ void Promise.all([ready, next() === null ? null : named]).then(() => {
   // React listens for every event there is. Each round of an endless animation would wake the page for one that nobody hears.
   const listen = root.addEventListener.bind(root) as (type: string, ...rest: unknown[]) => void;
   root.addEventListener = ((type: string, ...rest: unknown[]) => (type === "animationiteration" ? undefined : listen(type, ...rest))) as typeof root.addEventListener;
-  store.passing = left.presses.includes(START);
+  store.passing = beginsRun(left.presses);
   flushSync(() =>
     createRoot(root, { onCaughtError: (error, { errorBoundary }) => (errorBoundary instanceof Stopped ? report(error) : console.error(error)) }).render(
       <Stopped back={back} saved={() => storage !== null && storage.getItem(storageKey(game.ns, KEY.save)) !== null} load={load} now={() => performance.now()}>

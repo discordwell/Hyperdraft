@@ -45,7 +45,7 @@ import { TicketFace } from "./ticket.tsx";
 import { turn } from "./turn.tsx";
 import { views } from "./views.tsx";
 import { cardFace, foeSigns, pageDrawn, thingPage, upgradesFor, why } from "./wiki.tsx";
-import { BLOCK_WORDS, KINDS, LESSON_AGAIN } from "./words.tsx";
+import { BLOCK_WORDS, KINDS } from "./words.tsx";
 import { terms } from "../wiki/terms.ts";
 
 const env = import.meta.env as Readonly<Record<string, string | undefined>>;
@@ -55,6 +55,8 @@ const id = env["VITE_YARD_GAME"] ?? "last-train";
 /** The skin with a card drawn as a ticket, and with what is pinned on a card, which the game's own art draws (skin.tsx stands under the art). */
 const worn = { ...nightLine, card: { sides: cardSides, whole: TicketFace, pinned: (what: string, h: number) => (what === BILL ? createElement(BillOn, { h, tips: false }) : null) } };
 const skin: SkinSet = { skins: [worn], pick: () => worn };
+
+const HARD = hardLine(game.content.economy, game.content.cards[game.content.hardJunk]?.name ?? null);
 
 export const client: GameClient<Shape> = {
   id,
@@ -70,8 +72,12 @@ export const client: GameClient<Shape> = {
     block: BLOCK_WORDS,
     kinds: KINDS,
     credits: CREDITS,
-    hard: hardLine(game.content.economy, game.content.cards[game.content.hardJunk]?.name ?? null),
+    hard: HARD,
+    // What each is stands beside its word, for nobody has to point at it (the owner's local agent, 2026-12-23).
+    starts: { hard: HARD, tutorial: "The first fight, step by step." },
   },
+  // The Tutorial (2026-12-24, the owner: "a tutorial that you can click on"): the first fight of a run that is the same for everybody, and the lesson's six steps in it.
+  guided: { msg: { t: "lesson" } },
   engine,
   skin,
   art,

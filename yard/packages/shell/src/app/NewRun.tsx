@@ -1,9 +1,8 @@
-// The shell's new-run page, for a game that gives none (game.ts `Views.newRun`): Regular or Hard, opened on the one the
-// player started last (Store.lastDifficulty, 2026-12-22). A game shows one
-// tuning (the maintainer's ruling for every game, 2026-12-08, from the owner's "we shouldn't have two selectors", BRIEF
-// 5.19): only a game whose manifest says it is still in tuning (`inTuning`) offers its named tunings here, preselected
-// from the page's address, the saved run's, or the game's default (ShellState.variant). Otherwise a variant is played by
-// the page's address (`?variant=`) alone, for the harness's own tests. START begins the run; BACK returns to the title.
+// The new-run page a game still has behind its title's NEW RUN (game.ts `Views.newRun`), and the parts one is made of:
+// Regular or Hard, opened on the one the player started last (Store.lastDifficulty, 2026-12-22), and START. A title that
+// begins its runs itself has none (starts.ts). A game shows one tuning (the maintainer's ruling for every game,
+// 2026-12-08, from the owner's "we shouldn't have two selectors", BRIEF 5.19): only a game whose manifest says it is still
+// in tuning (`inTuning`) offers its named tunings here; otherwise a variant is played by the page's address (`?variant=`).
 // A browser that never started a recorded run of the game is told, once, that runs are recorded.
 // Hard shows the game's deals (ui/Deals.tsx, 2026-12-22) on their wall, and to a player who has won on Hard lays three of
 // them out in START's place: a press on one starts the run with it, and the way on with none stands beside them.
@@ -13,7 +12,7 @@
 import type { CSSProperties } from "react";
 import { useState } from "react";
 import { RECORD_NOTICE } from "../../../protocol/src/runlog/words.ts";
-import type { Difficulty, GameWords } from "../game.ts";
+import type { Difficulty } from "../game.ts";
 import { PHONE } from "../theme/css.ts";
 import { TipButton } from "../ui/Button.tsx";
 import { DealOffer, DealWall } from "../ui/Deals.tsx";
@@ -21,21 +20,9 @@ import { GivesUp, StreakLine } from "../ui/Past.tsx";
 import { useTip } from "../ui/Tip.tsx";
 import { useDesignBox, useForm } from "./box.ts";
 import { useSnap, useStore } from "./context.tsx";
+import { difficultyLine } from "./starts.ts";
 
-/** What Hard does, where the game does not say (GameWords.hard). */
-export const HARD_LINE = "Harder fights and less healing.";
-
-/** What Regular is, where the game does not say (GameWords.regular). */
-export const REGULAR_LINE = "Easier fights. Good for a first run.";
-
-/** How far back UNDO goes on Regular: the owner's clause, 2026-12-24, word for word ("undo as far back as the last boss"). It stands in every game where Regular is chosen, and nowhere else. */
-export const REGULAR_UNDO = "Undo as far back as the last boss.";
-
-/** What a difficulty does, in the game's words where it has them. */
-export function difficultyLine(words: Pick<GameWords, "regular" | "hard">, d: Difficulty): string {
-  if (d === "hard") return words.hard ?? HARD_LINE;
-  return `${words.regular ?? REGULAR_LINE} ${REGULAR_UNDO}`;
-}
+export { HARD_LINE, REGULAR_LINE, REGULAR_UNDO, difficultyLine } from "./starts.ts";
 
 const DIFFICULTY = [
   { v: "regular", label: "REGULAR", title: "Regular" },
@@ -91,11 +78,12 @@ export function Tunings(props: { readonly variant: string | null; readonly onPic
   );
 }
 
-/** Once, before this browser's first recorded run of the game, where the page records (docs/yard/site/DESIGN.md 4.4). */
-export function RecordNotice(props: { readonly style?: CSSProperties | undefined }) {
-  if (!useStore().recordNotice) return null;
+/** Once, before this browser's first recorded run of the game, where the page records (docs/yard/site/DESIGN.md 4.4). `holds`: its room is kept once it is gone, for a title that stands before the script too (early.ts), which must not move. */
+export function RecordNotice(props: { readonly style?: CSSProperties | undefined; readonly holds?: boolean }) {
+  const { recordNotice: due, records } = useStore();
+  if (!due && !(props.holds === true && records)) return null;
   return (
-    <p className="small" data-region="record-notice" style={{ margin: 0, maxWidth: "36em", textAlign: "center", textWrap: "balance", ...props.style }}>
+    <p className="small" data-region="record-notice" {...(due ? {} : { "aria-hidden": true })} style={{ ...(due ? {} : { visibility: "hidden" }), margin: 0, maxWidth: "36em", textAlign: "center", textWrap: "balance", ...props.style }}>
       {RECORD_NOTICE}
     </p>
   );
