@@ -143,5 +143,5 @@
   [data-game=clankers] :is(.t-seat-words, .t-seat-decks) { padding-inline: 9px; }
   [data-game=clankers] .t-seat-words { padding-top: 5px; } [data-game=clankers] .t-seat-words :is(small, strong) { display: inline; font-size: 14px; } [data-game=clankers] .t-seat-words small { margin-right: .35em; }
   [data-game=clankers] .t-seat-words p { margin-top: 0; font-size: 12.5px; line-height: 1.17; }
-  [data-game=clankers] .t-seat-decks { top: calc(474 * var(--u)); height: calc(228 * var(--u)); gap: 4px; padding-block: 4px 8px; }
+  [data-game=clankers] .t-seat-decks { top: calc(306 * var(--u) + 70px); height: calc(396 * var(--u) - 70px); grid-template: 1fr / repeat(4, 1fr); gap: 5px; padding-block: 4px 9px; } [data-game=clankers] .t-seat-deck > span { padding-inline: 0; font-size: 12px; text-align: center; }
 }
