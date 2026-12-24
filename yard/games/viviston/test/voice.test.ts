@@ -230,7 +230,7 @@ test("her hands squeeze one after the other, and what they take is together what
 /** What is seen of a turn, in the order it is seen. */
 const seen = (o: Parameters<typeof board>[0], key: string) => beats(events(board({ crates: 5, turn: 2, foes: [{ hull: 100 }], ...o }), key) as unknown as readonly Ev[]).list.toSorted((a, b) => a.at - b.at);
 // The hull went down to 26, and up again to 33, for the squeeze was told before the hit and seen after it (2026-12-24).
-test("the hand under an Overdrive closes as the other opens, a Trip Hammer strikes then, and a hull that is struck twice never goes up", () => {
+test("the hand under a Squeeze Engine closes as the other opens, a Parting Blow strikes then, and a hull that is struck twice never goes up", () => {
   for (const card of ["goodBoots", "goodBoots+metal", "sorryGun"]) {
     const list = seen({ hand: ["palm", card, "sling"], on: { a0: "f1", a1: card === "sorryGun" ? "f1" : "a0", a2: "c0" } }, "throw:c0:f1"), at = (t: string): number => list.find((b) => b.e.t === t)!.at, closes = list.filter((b) => b.e.t === "grips").map((b) => b.at);
     const hurts = list.filter((b) => b.e.t === "hurt"), left = hurts.map((b) => b.hull ?? b.e.left ?? NaN);
@@ -240,7 +240,7 @@ test("the hand under an Overdrive closes as the other opens, a Trip Hammer strik
     if (card === "goodBoots+metal") expect(closes[1]! - closes[0]!).toBeGreaterThan(80);
   }
 });
-test("where several hands open, the hand under an Overdrive closes for each, one after another", () => {
+test("where several hands open, the hand under a Squeeze Engine closes for each, one after another", () => {
   const list = seen({ hand: ["palm", "palm", "palm", "goodBoots", "ticklishBit"], on: { a0: "c0", a1: "c1", a2: "f1", a3: "a2", a4: "c2" } }, "drop:a4");
   const grips = list.filter((b) => b.e.t === "grips").map((b) => b.at);
   expect(grips.length).toBe(2);

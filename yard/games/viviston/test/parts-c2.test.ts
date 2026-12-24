@@ -159,7 +159,7 @@ describe("The Bilge Pump", () => {
   });
 });
 
-describe("Hull Iron", () => {
+describe("Throwing Iron", () => {
   const lies = (s: State) => s.things.find((x) => x.card?.card === "paperweight");
   // It is a thing before the ships come, so the first of them is f2.
   const { x: first, more } = PARTS["paperweight"]?.n as { x: number; more: number };
@@ -180,13 +180,13 @@ describe("Hull Iron", () => {
     expect(events(held, `throw:${id}:f2`)).toContainEqual({ t: "home", id, n: first + more });
     expect(lies(press(held, "drop:a1", "end"))?.n).toBe(first);
   });
-  it("thrown by a Stoop it lands late, and is larger all the same; back in the hand of a Long Lance it is larger at once", () => {
+  it("thrown by a Late Throw it lands late, and is larger all the same; back in the hand of a Long Lance it is larger at once", () => {
     const s = board({ hand: ["paperweight:0", "bigLoudOne", "palm"], foes: [{}] });
     expect([hull(round(s), "f2"), lies(round(s))?.n]).toEqual([100 - first, first + more]);
     const t = board({ hand: ["paperweight:0", "longNose"], foes: [{}] }), id = lies(t)?.id;
     expect(lies(press(t, `grab:a1:${id}`, `throw:${id}:f2`))?.n).toBe(first + more);
   });
-  it("larger for each ship it hits: three, thrown by a Long Lance or by a Stoop that breaks up", () => {
+  it("larger for each ship it hits: three, thrown by a Long Lance or by a Late Throw that breaks up", () => {
     const by = (hand: string): number | undefined => lies(round(board({ hand: ["paperweight:0", hand], foes: [{}, {}, {}] })))?.n;
     expect([by("palm"), by("longNose"), by("bigLoudOne+own")]).toEqual([first + more, first + 3 * more, first + 3 * more]);
   });
