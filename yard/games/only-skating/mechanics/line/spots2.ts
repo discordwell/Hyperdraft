@@ -1,6 +1,7 @@
 // Act 2's spots: what skating can do to each (spots.ts, spot-verbs.ts). The fights' numbers are Hard's, and Regular's
 // where the foes' health sets them.
 
+import { asked, num } from "./ask-on.ts";
 import type { CardId, EncSim, EnemyUid } from "../../../../packages/core/src/index.ts";
 import { actionId, enemyByUid } from "../../../../packages/core/src/index.ts";
 import { letGo } from "../debt/fight.ts";
@@ -217,7 +218,7 @@ export const SPOTS2: Readonly<Record<string, SpotRow>> = {
     },
     // Nobody is called up where there is no hole left to come out of.
     shows: ({ es, now }, uid, picked) => (picked === MORE_COME && theirs(es).indexOf(uid) >= HOLES - now.n - theirs(es).length ? CHEW : picked),
-    swings: ({ es }) => ({ n: nip(isHard(es)), says: `Each who comes up bites you for ${nip(isHard(es))}.` }),
+    swings: ({ es }) => (asked("nip") ? { n: num("N_NIP", 5), noHit: true, says: `Each who comes up costs you ${num("N_NIP", 5)} health.` } : { n: nip(isHard(es)), says: `Each who comes up bites you for ${nip(isHard(es))}.` }), // THROWAWAY (choose:hardasks) ASK=nip
     at: ({ now }) => now.n / HOLES,
     note: ({ now }) => (now.n === 0 ? null : `${numberWord(HOLES - now.n)} left`),
   },
