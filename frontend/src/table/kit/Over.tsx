@@ -158,7 +158,7 @@ function Line({ from, to, under, follow = false, sure = false, good = false, qui
     let frame = 0;
     let was: string | null = null, lay = '';
     const draw = () => {
-      const a0 = ends.current.from();
+      const lies = ends.current.from(), a0 = lies?.width ? lies : null; // a card on its way out of the page has no place: the line came from the page's corner
       const b0 = ends.current.to();
       const p = pointer.current;
       if (own.current) own.current.style.visibility = a0 && (b0 || follow) ? '' : 'hidden';

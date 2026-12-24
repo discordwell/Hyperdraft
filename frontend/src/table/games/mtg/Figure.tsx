@@ -56,14 +56,14 @@ export const Body = memo(function Body({ card, dyes, lit = false, dim = false }:
 });
 
 export function Figure({ id, ghost, spot, dyes, doom, size, fights, worn = [] }: {
-  id: string; ghost: boolean; spot: Spot; dyes: Dye[]; doom: boolean; size: { w: number; h: number }; fights: boolean; worn?: string[];
+  id: string; ghost: boolean; spot: Spot; dyes: Dye[]; doom: boolean | 'away'; size: { w: number; h: number }; fights: boolean; worn?: string[];
 }) {
   const card = cardAt(usePlay<MagicBoard>(), id, ghost);
   const { w, h } = size;
   const flies = !!card?.keywords?.includes('flying'), tapped = !!card?.tapped && !fights;
   return (
     <Thing
-      id={id} ghost={ghost} className="ty-fig" data-air={flies ? '' : undefined} data-tapped={tapped ? '' : undefined} data-doom={doom ? '' : undefined} data-gift={useGift(id) ? '' : undefined}
+      id={id} ghost={ghost} className="ty-fig" data-air={flies ? '' : undefined} data-tapped={tapped ? '' : undefined} data-doom={doom === 'away' ? doom : doom ? '' : undefined} data-gift={useGift(id) ? '' : undefined}
       style={{ width: u(w), height: u(h), zIndex: Math.round(spot.z * 10), '--k': spot.k, transform: `translate(${u(spot.x - w / 2)}, ${u(spot.y - h)}) scale(${spot.k.toFixed(3)})` } as CSSProperties}
     >
       <span className="ty-lift">

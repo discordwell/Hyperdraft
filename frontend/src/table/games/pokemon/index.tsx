@@ -278,7 +278,8 @@ function tell(step: Step<PokemonBoard>, before: PokemonBoard): string {
     return `puts ${all} damage counter${all > 1 ? 's' : ''}: ${Object.entries(put).map(([id, n]) => `${n} on ${was(id)?.name}`).join(', ')}${andFalls}`;
   }
   const nothing = beats.some((b) => b.kind === 'nothing') ? ', which finds nothing' : '';
-  const tail = `${moved ? `: ${moved}` : hits.length ? `: ${hits.join(', ')}` : ''}${moved || hits.length ? andFalls : falls && `: ${falls}`}`;
+  const held = beats.find((b) => b.held), off = held ? `: ${was(held.held)?.name} lets no damage through` : '';
+  const tail = `${moved ? `: ${moved}` : hits.length ? `: ${hits.join(', ')}` : off}${moved || hits.length ? andFalls : falls && `: ${falls}`}`;
   switch (step.kind) {
     case 'energy': return `attaches ${name} to ${at}`;
     case 'bench': return `puts ${name} on the Bench`;
