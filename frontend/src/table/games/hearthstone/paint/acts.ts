@@ -555,3 +555,26 @@ export function dust(x0: number, x1: number, y: number, n: number, u: number, t0
     },
   };
 }
+
+/** Smoke that a thing is lost in: it billows up from its foot, stands before it, and thins out. */
+export function smoke(r: Rect, n: number, u: number, t0: number, ms: number): Act {
+  const all = Array.from({ length: n }, (_, i) => {
+    const low = i / n; // the first come from the foot, the last hide its head
+    return { x: r.x + r.w * rnd(0.08, 0.92), y: r.y + r.h * (1 - 0.85 * low) + rnd(-8, 8) * u, r: r.w * rnd(0.34, 0.56), late: 0.1 * low + rnd(0, 0.02), up: rnd(20, 80) * u, way: rnd(-46, 46) * u, tone: pick(['208 203 216', '158 151 172', '112 105 128', '84 78 100']) };
+  });
+  return {
+    t0, ms, draw(x, t) {
+      for (const p of all) {
+        const v = clamp((t - p.late) / (1 - p.late)), s = p.r * (0.45 + 0.75 * out(v));
+        if (!v) continue;
+        const X = p.x + p.way * v, Y = p.y - p.up * out(v), g = x.createRadialGradient(X, Y, 0, X, Y, s);
+        g.addColorStop(0, `rgb(${p.tone} / .95)`);
+        g.addColorStop(0.6, `rgb(${p.tone} / .7)`);
+        g.addColorStop(1, `rgb(${p.tone} / 0)`);
+        x.globalAlpha = clamp(v * 14) * (1 - v) ** 1.5;
+        x.fillStyle = g;
+        x.fillRect(X - s, Y - s, 2 * s, 2 * s);
+      }
+    },
+  };
+}

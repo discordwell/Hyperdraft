@@ -74,7 +74,7 @@ export interface Side {
   next_turn_draw_takes: number;
   next_turn_draw_hurts: number;
   /** What a stone of theirs that lies face down may be. */
-  traps_unseen: { name: string; text: string; across?: string; left: number }[];
+  traps_unseen: { name: string; text: string; across?: string; left: number; /** The stones that may be this one: it would not have sprung yet. */ may: string[] }[];
   minions: string[];
   minions_max: number;
   graveyard: string[];
