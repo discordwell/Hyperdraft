@@ -7,6 +7,7 @@ import { EVENTS } from "./events.ts";
 import { economy, road } from "./road.ts";
 import type { Openers } from "./tracks.ts";
 import { withTracks } from "./tracks.ts";
+import { goneCards } from "./cards/gone.ts";
 import { cards, leans } from "./cards/index.ts";
 import { offerWeight } from "./cards/offers.ts";
 import { beasts1, fights1 } from "./foes/act1.ts";
@@ -24,7 +25,7 @@ import { withThings } from "../mechanics/things.ts";
 
 // ---- fights: content/foes -------------------------------------------------------------------------------------------
 
-const CARDS: CardDef[] = [...cards, ...jarCards, { type: "junk", id: cardId("grit_in"), name: "Grit in the Joint", rarity: "special", leaves: "never" }, ...left2, ...left3];
+const CARDS: CardDef[] = [...cards, ...goneCards, ...jarCards, { type: "junk", id: cardId("grit_in"), name: "Grit in the Joint", rarity: "special", leaves: "never" }, ...left2, ...left3];
 const FOES = [...beasts1, ...beasts2, ...beasts3];
 const FIGHTS = [...fights1, ...fights2, ...fights3];
 
@@ -35,7 +36,7 @@ const FIGHTS = [...fights1, ...fights2, ...fights3];
 const OPENERS: Openers = {
   1: {
     first: [caseId("a1_watchman"), caseId("a1_trapjaw")], second: [caseId("a1_watchman"), caseId("a1_trapjaw"), caseId("a1_diggers"), caseId("a1_seam")],
-    hard: { first: [caseId("a1_watchman"), caseId("a1_trapjaw"), caseId("a1_bitten")], second: [caseId("a1_tempers"), caseId("a1_longface"), caseId("a1_flies")] },
+    hard: { first: [caseId("a1_watchman"), caseId("a1_trapjaw"), caseId("a1_bitten"), caseId("a1_diggers"), caseId("a1_seam")], second: [caseId("a1_tempers"), caseId("a1_longface"), caseId("a1_flies")] },
     only: [caseId("a1_watchman"), caseId("a1_trapjaw"), caseId("a1_diggers"), caseId("a1_seam"), caseId("a1_bitten")],
   },
   2: {

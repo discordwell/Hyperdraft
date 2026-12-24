@@ -247,9 +247,9 @@ describe("Number Nine's Lid, which holds once a fight on her who ends a turn wit
 // Quicklime that ended the fight was still on the belt after it, twice (two hand runs, 2026-12-23).
 describe("a jar is gone once it is used", () => {
   const JARS = Object.values(game.content.cards).filter((c) => "favor" in c && c.favor === true).map((c) => (c.id as string).replace("jar_", ""));
-  /** The first fight, its foes at 1 health, with this jar on the belt; Burst Out of It is down, so a jar that is a moult kills too. */
+  /** The first fight, nobody on the way to it, its foes at 1 health, with this jar on the belt; Burst Out of It is down, so a jar that is a moult kills too. */
   function drunk(jar: string): GameState {
-    let state = newRun(game, { seed: seed(1), difficulty: "hard", deck: ["spall", "cut", "cut", "cut", "cut"].map((c) => ({ card: cardId(c), upgraded: false })) });
+    let state = newRun(game, { seed: seed(1), difficulty: "regular", deck: ["spall", "cut", "cut", "cut", "cut"].map((c) => ({ card: cardId(c), upgraded: false })) });
     gainFavor({ game, state, log: createLog(false) } as never, favorId(jar));
     state = press(state, (k) => k.startsWith("travel:"));
     if (state.screen.screen !== "encounter") throw new Error("no fight there");

@@ -17,6 +17,7 @@ import type { At, Beasts, Blow, Coming, DeedOf, Own, Resting, RuleOf, S, Table }
 import { ASIDE, BALL, BANG, FALL, OVER, PAST, PLAYER, SELF, STAYS_DRAWN, SURE, calledBy, comesNext, might, nameOf, pick, plates, quarterOf, say, several, shows, smellsSays, unit, yourTurn } from "./beasts/own.ts";
 import type { WoodRule } from "./beasts/wood.ts";
 import { WOOD, WOOD_DEEDS, ballIn } from "./beasts/wood.ts";
+import type { CountOf } from "./kinds.ts";
 import type { Fight } from "./moult.ts";
 import { LUNGE, arrives, attacks, cannotSmell, findsHer, holdsNow, holdsRule, smellers } from "./moult.ts";
 import { MOULT } from "./kinds.ts";
@@ -594,6 +595,12 @@ export function withBeasts(moult: Mechanic): Mechanic {
       const e = foeAt(es, hit.foe);
       if (e !== null) { const a = seen(es, s, e); ask(a, (rule, r) => void (n = rule.bears?.(a, r, n) ?? n)); n = downTo(a, n); }
       return n;
+    },
+    // The number is the sign's own: the blow over its head that the card names is the blow it deals.
+    counter: (es, s, of, ctx) => {
+      if (of !== ("aimNext" satisfies CountOf)) return m.counter!(es, s, of, ctx);
+      const e = ctx.target === null || es.enc.player.block > 0 ? null : foeAt(es, ctx.target);
+      return e === null ? 0 : (marks(seen(es, s, e)).find((t) => t.id === "next")?.n ?? 0);
     },
     foeFell: (es, s, foe) => { m.foeFell?.(es, s, foe); fell(es, s, foe); },
     foesKeepBlock: () => true,

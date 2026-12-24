@@ -516,9 +516,15 @@ function barelyFelt(es: EncSim, hit: number, from: EnemyUid | null): number {
 }
 /** How much of a hit each Might of hers stops as she stands now; 0 where it stops none. */
 const barelyNow = (es: EncSim): number => (soft(es) && es.enc.player.statuses.grit > 0 ? Math.max(0, ...rules(es, "barely")) : 0);
+/** What of a hit for `n` goes on to her Shell where the old of it stops more than one for one (Give It Time to Set). The new goes first; and every hit takes at least 1. */
+export function throughSet(es: EncSim, s: Fight, n: number): number {
+  const each = Math.max(1, ...rules(es, "sets")), old = oldOf(es, s), fresh = es.enc.player.block - old, left = n - fresh;
+  return each === 1 || left <= 0 ? n : fresh + Math.min(old, Math.ceil(left / each)) + Math.max(0, left - old * each);
+}
 /** A foe's hit that nothing before her has stopped: what of it is over her Shell takes a limb, or no more than so much, or waits. */
 export function arrives(es: EncSim, s: Fight, hit: IncomingHit, pass: number, amount: number): HitAnswer {
   const block = !s.chin && !hit.flags.includes(FALL), stops = block && !hit.flags.includes(PAST) ? es.enc.player.block : 0;
+  if (stops > 0) pass = throughSet(es, s, pass);
   if (pass > stops && s.better > 0 && limbsOf(s) > 1 && !hit.flags.includes(SURE)) {
     s.better -= 1;
     loseLimb(es, s, hit.source.src === "enemy" ? hit.source.enemy : null);
@@ -795,6 +801,8 @@ const COUNTS: { readonly [K in CountOf]: (es: EncSim, s: Fight, ctx: EffectCtx) 
   aimCracks: (es, _s, ctx) => (ctx.target === null ? null : enemyByUid(es, ctx.target))?.statuses.exposed ?? 0,
   metNow: (_es, s, ctx) => (ctx.target === null ? 0 : 3 * (s.met[ctx.target] ?? 0)),
   metEver: (_es, s, ctx) => (ctx.target === null ? 0 : 3 * (s.met[ctx.target] ?? 0) + 2 * (s.metEver[ctx.target] ?? 0)),
+  // The beasts' rules know what each has drawn back (beasts.ts `counter`).
+  aimNext: () => 0,
   aimFell: (es, s, ctx) => (ctx.target !== null && (s.broke?.foe === ctx.target || enemyByUid(es, ctx.target) === null) ? 1 : 0),
   aimEights: (es, _s, ctx) => (ctx.target === null ? 0 : Math.floor(blowOf(es, ctx.target) / 8)),
   castThirds: (_es, s) => Math.floor(castOf(s) / 3),
