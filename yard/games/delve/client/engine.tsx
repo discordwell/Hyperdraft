@@ -594,9 +594,20 @@ export function whatIf(o: DelveObs, key: ActionKey): DelveObs | null {
   if (known !== undefined) return known;
   const a = actionOf(at.state, key);
   const r = a === null || (a.t !== "lay" && a.t !== "lift" && a.t !== "move") ? null : stepOf(at.state, a);
-  const made = r === null || !r.ok ? null : { ...o, row: r.state.row, turn: turnOf(gameOf(at.state), r.state.inner, r.state.row, "forecast") };
+  const made = r === null || !r.ok ? null : { ...o, row: r.state.row, turn: forecastIf(r.state) };
+  // What would show then may be asked the same: with one card in the air, where the next would lie (hand-lifts.tsx).
+  if (made !== null && r?.ok === true) seen.set(made, { state: r.state, ifs: new Map() });
   at.ifs.set(key, made);
   return made;
+}
+
+/** The forecasts of a turn by the row they are of: two cards laid in either order make one row, and the row a held card would make is the one it makes. */
+const forecasts = new WeakMap<GameState, Map<string, DelveObs["turn"]>>();
+function forecastIf(s: DelveState): DelveObs["turn"] {
+  const known = forecasts.get(s.inner) ?? new Map<string, DelveObs["turn"]>(), key = payloadOf(s.row);
+  forecasts.set(s.inner, known);
+  if (!known.has(key)) known.set(key, turnOf(gameOf(s), s.inner, s.row, "forecast"));
+  return known.get(key) ?? null;
 }
 
 /** Whether `whatIf` has the answer already, so that asking it takes no time. */
