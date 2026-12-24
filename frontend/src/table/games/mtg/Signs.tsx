@@ -64,6 +64,17 @@ export const DOES = {
   aim: 'M12 3a9 9 0 1 1 0 18 9 9 0 0 1 0-18zm0 3a6 6 0 1 0 0 12 6 6 0 0 0 0-12zm0 3.500a2.500 2.500 0 1 1 0 5 2.500 2.500 0 0 1 0-5z',
 } as const;
 export type Does = keyof typeof DOES;
+/** In words: `n` is how much, where it says so. */
+export function doesSays(does: Does, n = ''): string {
+  switch (does) {
+    case 'burn': return `${n && `${n} `}damage to what it is aimed at.`.replace(/^d/, 'D');
+    case 'kill': return 'It takes what it is aimed at from the table.';
+    case 'counter': return 'The spell it is aimed at does not happen.';
+    case 'back': return 'What it is aimed at goes back to where it came from.';
+    case 'grow': return n ? `What it is aimed at gets ${n}.` : 'What it is aimed at grows stronger.';
+    case 'aim': return 'It is aimed at this.';
+  }
+}
 const LOOSE = 'M4.700 17c.200 2.500 1.700 2.800 1.100 5.500M10.800 17c0 2.700-1 3.300.600 6M17.200 17.500c0 2.200 1.200 2.600.600 5';
 export const DoesSign = ({ of }: { of: Does }) => <svg viewBox="0 0 24 24" aria-hidden><path d={DOES[of]} fillRule="evenodd" fill="currentColor" />{of === 'kill' && <path d={LOOSE} fill="none" stroke="currentColor" strokeWidth="2.200" strokeLinecap="round" />}</svg>;
 /** Stop: an open hand. */

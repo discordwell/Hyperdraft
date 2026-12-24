@@ -373,3 +373,22 @@
 
 /* What comes is woven where it stands: nothing falls on the cloth. */
 .t-table[data-game=mtg] .t-thud { display: none; }
+
+/* ---- each sign in the middle of a sentence: the wiki (`manual.tsx`) */
+.ty-told { --u: .74px; --ink: #21172a; --cream: #f3e8cc; --gold: #dcb25c; --up: #2c6b3f; --down: #b0232f; position: relative; display: inline-flex; align-items: center; justify-content: center; gap: 2px; margin: 3px 6px 3px 2px; vertical-align: middle; color: var(--ink); font: 800 21px/1 Grenze, serif; font-feature-settings: 'lnum'; white-space: nowrap; }
+.wiki-signs .ty-told { margin: 0; } .ty-told :is(.ty-speed, .ty-loyalty, .ty-marks, .ty-more, .ty-land) { position: static; } .ty-told .ty-pt { font-size: calc(var(--u) * 32); }
+.ty-told-flag { --u: .3px; width: 66px; height: 50px; margin-right: 0; overflow: clip; justify-content: flex-start; } .ty-told-flag .ty-life { position: absolute; left: 0; top: 4px; width: 66px; height: 99px; } .ty-told-flag .ty-num { top: 13px; height: 25px; font-size: 26px; }
+.ty-told-later { padding: 1px 7px 2px; border-radius: 6px; background: var(--cream); box-shadow: 0 0 0 1.5px var(--ink); } .ty-told-later[data-way=down] { color: var(--down); } .ty-told-later[data-way=up] { color: var(--up); }
+.ty-told-land .ty-land { width: 30px; height: 30px; }
+.ty-told-price { font-size: 17px; } .ty-told-price > .mx-pip:first-child { background: var(--ink); color: #ffdf8d; } .ty-told-price em { padding: 0 6px 1px; border-radius: 99px; background: var(--ink); color: var(--cream); font: 700 15px/1.35 Grenze, serif; }
+.ty-told-after { height: 22px; padding: 0 7px; border-radius: 8px 8px 0 0; background: #ffe9a9; box-shadow: 0 0 0 1.5px var(--ink), 0 0 10px #ffdf8d99; }
+.ty-told-falls { padding: 3px 7px; background: var(--ink); color: var(--cream); font-size: 23px; box-shadow: 0 0 0 2px var(--gold); } .ty-told-falls svg { display: block; width: 1em; height: 1em; }
+.ty-told-coin { min-width: 22px; height: 22px; border-radius: 99px; background: var(--gold); box-shadow: 0 0 0 1.4px var(--ink); font-size: 16px; }
+.ty-told-alike { color: var(--cream); font-size: 22px; text-shadow: 0 0 3px var(--ink), 0 0 3px var(--ink), 0 0 5px var(--ink), 0 0 7px var(--ink), 0 0 2px var(--ink); }
+.ty-told-leaves { width: 26px; height: 26px; border-radius: 50%; background: var(--ink); color: #ffdf8d; box-shadow: 0 0 0 1.4px var(--gold); } .ty-told-leaves svg { width: 17px; height: 17px; }
+.ty-told-loyal .ty-loyalty { background: var(--ink); color: var(--cream); } .ty-told-seal .ty-marks { font-size: 18px; }
+.ty-told-blade { color: var(--down); font-size: 27px; } .ty-told-blade .ty-blade { width: 19px; transform: rotate(180deg); }
+.ty-told-tick { width: 26px; height: 26px; border-radius: 50%; background: var(--up); color: #fff; box-shadow: 0 0 0 1.6px var(--ink); font-size: 18px; }
+.ty-told-step { --c: .9px; } .ty-told-step .mg-bead-in { width: 27px; height: 27px; } .ty-told-step svg { width: 66%; height: 66%; fill: #d8c9b4; }
+.ty-told-mast { --c: 1.2px; width: 18px; height: 22px; } .ty-told-mast > i.mg-flag { height: 22px; }
+.ty-told-button { width: 30px; height: 30px; background: #b8ab96; box-shadow: 0 0 0 1.6px var(--ink); } .ty-told-button svg { width: 19px; height: 19px; }

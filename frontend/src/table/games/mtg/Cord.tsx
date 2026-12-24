@@ -13,7 +13,7 @@ interface Bead {
   sign: string;
 }
 
-const BEADS: readonly Bead[] = [
+export const BEADS: readonly Bead[] = [
   { step: 'upkeep', large: true, name: 'Untap and upkeep', sign: 'M12 7.2a4.8 4.8 0 1 0 0 9.6 4.8 4.8 0 0 0 0-9.6ZM12 .8l1.9 4.6h-3.8ZM12 23.2l1.9-4.6h-3.8ZM.8 12l4.6-1.9v3.8ZM23.2 12l-4.6-1.9v3.8ZM4.1 4.1l4.6 1.9L6 8.7ZM19.9 19.9l-4.6-1.9 2.7-2.7ZM19.9 4.1 18 8.7 15.3 6ZM4.1 19.9 6 15.3 8.7 18Z' },
   { step: 'draw', name: 'Draw', sign: '' },
   { step: 'main1', large: true, name: 'First main phase', sign: 'M7.5 3h9v3l-2.3.600v10.8l2.3.600v3h-9v-3l2.3-.600V6.6L7.5 6Z' },

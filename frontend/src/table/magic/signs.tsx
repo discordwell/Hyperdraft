@@ -37,7 +37,7 @@ export const MOON = 'M15.5 2A10.5 10.5 0 1 0 22 14.5 8.5 8.5 0 0 1 15.5 2Z';
 export const Moon = () => <svg viewBox="0 0 24 24" aria-hidden><path d={MOON} fill="currentColor" /></svg>;
 
 /** The words that matter while it stands on the table, in one order. */
-const SHOWN = Object.keys(PATHS);
+export const WORDS: readonly string[] = Object.keys(PATHS);
 
 /** What a sign means, for its own hover. */
 export const meaning = (word: string): string => {
@@ -46,7 +46,7 @@ export const meaning = (word: string): string => {
 };
 
 /** Those of a card that have a sign. */
-export const signsOf = (card: Card | undefined): string[] => SHOWN.filter((w) => card?.keywords?.includes(w) || (w === 'ward' && card?.ward));
+export const signsOf = (card: Card | undefined): string[] => WORDS.filter((w) => card?.keywords?.includes(w) || (w === 'ward' && card?.ward));
 
 export const SignOf = ({ word }: { word: string }) => <svg viewBox="0 0 24 24" aria-label={word}><path d={PATHS[word]} fillRule="evenodd" fill="currentColor" /></svg>;
 

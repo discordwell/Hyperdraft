@@ -108,6 +108,33 @@ MANUAL = (
         ("Can I have more than {LIFE} life?", "Yes, as much as you can gain."),
         ("What if both fall to {ZERO} at once?", "Nobody wins."),
     ), "test_winning_as_the_wiki_tells_it"),
+    # Drawn by `frontend/src/table/games/mtg/manual.tsx`, which has every sign of the table by its name.
+    ("signs", "The signs", (
+        "Each sign of the table and what it means. In a match, point at one or rest a finger on it, and it says what it means there.",
+        "Mana: {{W}} white, {{U}} blue, {{B}} black, {{R}} red, {{G}} green. {{{TWO}}} is two mana of any colour, {{X}} is as much as you choose to pay, {{R/G}} is either of the two, and {{T}} "
+        "means that the card is tapped for it.",
+        "A land: {{open}}open, it has mana for you. {{closed}}Closed, it is tapped.",
+        "On a card in your hand: {{cheaper:{ONE}}}what it costs with warp, {{either:{TWO}}}what its other half costs.",
+        "A player: {{flag:{LIFE}}}life. Beside it stands what an attack, or the card you hold, will leave of it: {{later:{TWO}:down}}less, {{later:{LIFE}:up}}more. "
+        "{{speed:{TWO}}}The speed, for cards that say “Max speed”.",
+        "A creature: {{plate:{TWO}/{THREE}}}how much damage it deals, and how much kills it. {{plate:{THREE}/{THREE}:grown}}Green is more than printed, "
+        "{{plate:{TWO}/{ONE}:hurt}}red is less, or damage it has taken. {{after:{THREE}/{ONE}}}Above it stands what it will be, and {{falls}}the skull when it dies.",
+        "On a creature: {{coin:{TWO}}}its +{ONE}/+{ONE} counters, which are in its numbers already. {{alike:{THREE}}}So many of the same stand here. {{snail}}It came this "
+        "turn and cannot attack yet. {{leaves}}It leaves when this turn ends.",
+        "What a creature has: {{isFlying}}flying, {{isReach}}reach, {{isDoubleStrike}}double strike, {{isDeathtouch}}deathtouch, {{isLifelink}}lifelink, "
+        "{{isTrample}}trample, {{isVigilance}}vigilance, {{isHaste}}haste, {{isMenace}}menace, {{isIndestructible}}indestructible, {{isDefender}}defender, "
+        "{{isProwess}}prowess, {{isWard}}ward, {{isCantBeBlocked}}nobody can block it.",
+        "Beside the creatures: {{loyal:{THREE}}}the loyalty of a planeswalker, {{seal:{TWO}}}the level of an enchantment, or the counters on it.",
+        "What a spell does to what it is aimed at: {{doesBurn:{THREE}}}damage, {{doesKill}}it is taken from the table, {{doesCounter}}it does not happen, "
+        "{{doesBack}}it goes back to where it came from, {{doesGrow:+{TWO}}}it grows stronger, {{doesAim}}something else. {{tick}}This one is chosen.",
+        "An attack: {{blade:{THREE}}}so much damage gets through.",
+        "The turn: {{dawn}}it begins, {{first}}the first main phase, {{swords}}the attack, {{second}}the second main phase, {{dusk}}it ends. The small beads are the steps "
+        "between. {{mine}}A red flag stops the match there in your own turn, {{theirs}}a blue one in theirs. {{palm}}You are asked after your own spells too. "
+        "On a phone {{staff}}opens all of this.",
+    ), (
+        ("Why is the skull on a mana sign?", "There it is black mana. What dies has the skull on its numbers."),
+        ("Why do the numbers change while I hold a card?", "They show what they will be if you play it there."),
+    ), "test_the_signs_as_the_wiki_tells_it"),
 )
 
 _PROOF, _WORD = {id: proof for id, _, _, _, proof in MANUAL}, "test_the_words_as_the_wiki_tells_them"

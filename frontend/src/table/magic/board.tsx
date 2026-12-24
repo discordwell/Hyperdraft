@@ -69,7 +69,7 @@ function useChosen(id: string): boolean {
   const { marked, board } = usePlay<MagicBoard>();
   return !!marked?.targets.includes(id) || !!board.ask?.picked.includes(id);
 }
-const Chosen = () => <span className="t-chosen"><Tick /></span>;
+const Chosen = () => <span className="t-chosen" data-say="Chosen. Press it again to take it back."><Tick /></span>;
 
 // ------------------------------------------------------------------------------------------------ what stands on the table
 
@@ -108,11 +108,11 @@ function Creature({ id, ghost = false, doom, maybe, mark, same }: { id: string; 
           </span>
         )}
         {!!counters && <span className="mx-counters" data-say={countersSay(card!)}><Stat of={`${id}.counters.+1/+1`} /></span>}
-        {!!card?.damage && <span className="mx-damage" title="Damage this turn"><Stat of={`${id}.damage`} good="down" floats={false} /></span>}
-        {hurt > 0 && !falls && <span className="mx-damage mx-hurt">−{hurt}</span>}
+        {!!card?.damage && <span className="mx-damage" data-say="Damage it has taken. When the turn ends it is whole again."><Stat of={`${id}.damage`} good="down" floats={false} /></span>}
+        {hurt > 0 && !falls && <span className="mx-damage mx-hurt" data-say={`It takes ${hurt} damage and lives.`}>−{hurt}</span>}
       </span>
       {falls ? <Rip /> : met !== null && <Rip after={met} />}
-      {maybe && <span className="mx-skull" title="It may fall"><Question /></span>}
+      {maybe && <span className="mx-skull" data-say="It may die: that depends on what is still to be chosen."><Question /></span>}
       {chosen && <Chosen />}
       {mark}
     </Thing>
