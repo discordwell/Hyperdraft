@@ -3,18 +3,26 @@
 // between them drawn at random. From yard/:
 //   node_modules/.bin/vitest run --config games/beast/client/vitest.config.ts test/goes-back.test.tsx
 
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import type { Difficulty, GameState } from "../../../../packages/core/src/index.ts";
 import { cloneState, createLog, finishEndedEncounters } from "../../../../packages/core/src/index.ts";
-import type { ActionKey } from "../../../../packages/shell/src/game.ts";
+import { BoxContext } from "../../../../packages/shell/src/app/box.ts";
+import { StoreContext } from "../../../../packages/shell/src/app/context.tsx";
+import { Store } from "../../../../packages/shell/src/app/store.ts";
+import type { ActionKey, GameShape } from "../../../../packages/shell/src/game.ts";
 import { KEY, openEnvelope, storageKey } from "../../../../packages/shell/src/game.ts";
+import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
 import { RunLogBox } from "../../../../packages/shell/src/session/runlog.ts";
 import { memoryStore } from "../../../../packages/shell/src/session/save.ts";
 import { Session, expectOf } from "../../../../packages/shell/src/session/session.ts";
+import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
 import { stateHash } from "../../../../packages/protocol/src/runlog/hash.ts";
 import { gameOf } from "../acts.ts";
 import client from "../index.tsx";
 import type { BeastObs, BeastState, Shape } from "../shape.tsx";
+import { DRAWER } from "../shape.tsx";
 
 const { engine } = client;
 const stateOf = (s: Session<Shape>): BeastState => s["state"];
@@ -122,5 +130,38 @@ describe("UNDO at a stop", () => {
     const lines = JSON.stringify(saved.envelope.rec);
     expect(lines).toContain(`"undo":["${first}"]`);
     expect(lines).not.toContain(`"key":"${first}"`);
+  });
+
+  it("is a key of his corner between fights while there is something to take back, and none of it in a fight", () => {
+    for (const [w, h, form] of [[1728, 934, "desk"], [844, 390, "phone"], [667, 331, "phone"]] as const) {
+      const sized = boxFor({ w, h }, form, true);
+      if (!sized.ok) throw new Error(sized.reason);
+      const { box } = sized, store = new Store<Shape>({ randomSeed: () => 1, strict: true, game: client, clock: new ManualClock(), storage: null, replayer: fakeReplayer });
+      const corner = (): string => renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(BoxContext.Provider, { value: box }, createElement(client.views.corner!, { model: store.getSnapshot().model, send: store.send, box }))));
+      const stands = () => ({ undo: corner().includes('data-control="undo"'), back: store.getSnapshot().model.shell.back === true });
+      const act = (key: string): void => {
+        store.send({ kind: "act", key: key as ActionKey });
+        store.settleNow();
+      };
+      let state = engine.newRun({ seed: 4, difficulty: "regular", variant: null }, engine.profiles.fresh);
+      while (state.screen.screen !== "encounter") state = (engine.step(state, engine.legal(engine.observe(state))[0]!.key) as { state: BeastState }).state;
+      store.loadFixture(state);
+      store.settleNow();
+      expect(stands(), `a fight, ${w}`).toEqual({ undo: false, back: false });
+      store.loadFixture(won(state));
+      store.settleNow();
+      const take = store.getSnapshot().model.legal.find((l) => l.key.startsWith("takeCard"))!.key;
+      expect(stands(), `${w}`).toEqual({ undo: false, back: false });
+      act(take);
+      expect(stands(), `${w}`).toEqual({ undo: true, back: false });
+      store.openDrawer(DRAWER.deck);
+      expect(stands().undo, `under an open drawer, ${w}`).toBe(false);
+      store.openDrawer(null);
+      store.send({ kind: "undo" });
+      store.settleNow();
+      expect(stands(), `${w}`).toEqual({ undo: false, back: true });
+      act(take);
+      expect(stands().back, `${w}`).toBe(false);
+    }
   });
 });
