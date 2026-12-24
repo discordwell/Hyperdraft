@@ -1,5 +1,5 @@
 /** The match begins: both hands are dealt from their decks, a card on each knock of the sound that goes with it (`deal`), and a coin says who begins. */
-import { useLayoutEffect } from 'react';
+import { useLayoutEffect, useRef } from 'react';
 import { usePlay } from '../../kit';
 import { still } from '../../kit/motion';
 import { toss } from './coin';
@@ -23,7 +23,8 @@ function deal() {
 }
 
 export function Dealt() {
-  const { board, table } = usePlay<DuelBoard>(), place = useCourt();
+  const { board, table } = usePlay<DuelBoard>(), place = useCourt(), now = useRef(place);
+  now.current = place; // the court is measured once it stands on the page: on a phone the first of these is a desk's
   useLayoutEffect(() => {
     const court = document.querySelector<HTMLElement>('.yg-court');
     if (!court || table.step?.n !== 0 || table.coming || typeof court.animate !== 'function') return;
@@ -32,7 +33,7 @@ export function Dealt() {
     const begin = () => {
       frame = requestAnimationFrame(() => { // everything has its place by then
         if (!still()) deal();
-        toss(place, board.active);
+        toss(now.current, board.active);
         delete court.dataset.deals;
       });
     };

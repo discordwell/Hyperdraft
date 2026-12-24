@@ -765,6 +765,11 @@
 @media (max-width: 1099px) { .yg-mural { opacity: .5; } }
 @media (max-width: 700px) {
   .yg-mural { left: 0; width: 100%; height: min(112vw, 56dvh); opacity: 1; }
+  .yg-door::after { content: ''; position: absolute; inset: 0; background: linear-gradient(rgb(28 33 64 / 0) 90px, rgb(28 33 64 / .7) 250px, rgb(28 33 64 / .7) 380px, rgb(28 33 64 / 0) 70%); } /* what is written there is read */
+  .t-table:has(.yg-door) .t-door-head { margin-top: clamp(0px, 100dvh - 760px, 150px); } /* the head of whoever stands there is free, where there is room for it */
+  .t-table:has(.yg-door) .t-seat:first-child .t-seat-face { display: none; }
+  .t-table:has(.yg-door) .t-seat:first-child .t-seat-words p { max-width: none; }
+  .t-table:has(.yg-door) .t-door :is(.t-door-nav > a:first-child, .t-door-head p, .t-seat-words) { color: #f7f1e3; text-shadow: 0 1px 2px rgb(20 24 50 / .8), 0 0 8px rgb(20 24 50 / .7); }
 }
 .yg-deck-stone { position: relative; display: block; width: 100%; height: 100%; background: #f3ecdf; --front: #d6cbb8; --cut: rgb(28 33 64 / .3); }
 .yg-deck-stone .yg-paint { margin: 0; inset: 4%; }
