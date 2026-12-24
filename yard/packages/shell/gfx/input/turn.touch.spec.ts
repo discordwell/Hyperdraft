@@ -4,8 +4,10 @@
 // (2026-12-23), so a quick player's press would have been lost. The turn is slowed by the page's own sheet, as a game's may.
 
 import { expect, test } from "@playwright/test";
+import { LATEST_MS } from "../../src/app/turn.ts";
 import type { ShellHooks } from "../../src/page.ts";
 import { FIRST_PRESS } from "../drive.ts";
+import type { Point } from "./finger.ts";
 import { finger, tap } from "./finger.ts";
 
 type Win = { __yard: ShellHooks };
@@ -30,8 +32,15 @@ test("the page that goes is seen over the one that comes, which takes a press at
       return { kind: document.body.getAttribute("data-page-kind"), turn: turnFrom === undefined ? null : `${turnFrom} > ${turnTo}`, gone: goes === undefined ? null : (goes.effect!.getComputedTiming().progress ?? 0), idle: (window as unknown as Win).__yard.idle() };
     });
   const press = async (what: string) => {
-    const at = (await page.locator(what).first().boundingBox())!;
-    await tap(f, { x: at.x + at.width / 2, y: at.y + at.height / 2 });
+    let at = { x: 0, y: 0 };
+    // A page may bring its controls in from past the screen's edge: one is pressed as soon as it is in sight.
+    const inSight = async () => {
+      const b = (await page.locator(what).first().boundingBox())!;
+      at = { x: b.x + b.width / 2, y: b.y + b.height / 2 };
+      return at.y > 0 && at.y < page.viewportSize()!.height;
+    };
+    await expect.poll(inSight, { intervals: [50] }).toBe(true);
+    await tap(f, at);
   };
   /** What stands on the page that came, which a press on it changes. */
   const stands = () => page.evaluate(() => [document.body.getAttribute("data-page-kind"), document.body.getAttribute("data-page-over"), document.querySelectorAll("[data-region=intro]").length, document.querySelector("[data-region=intro]")?.getAttribute("data-intro-screen"), document.querySelectorAll("[data-setting]").length].join());
@@ -112,8 +121,8 @@ test("what a turn moves on the page that comes leaves the page that goes alone, 
 });
 
 // A press made while the page that goes is still on the glass (src/ui/kept-press.ts). Asked by a game's lead, 2026-12-23:
-// a quick player's press on START, made before the page with START on it was there, was lost. The browser is made slow to
-// take its picture, which is when that page stands there; the page that comes is the game's own: its introduction, or the
+// a quick player's press on START, made before the page with START on it was there, was lost. The browser is held from
+// taking its picture, which is when that page stands there, until the presses are made; the page that comes is the game's own: its introduction, or the
 // new-run page of one that still has it.
 test("a press made while the page turns is a press of the page that comes, and the second of two quick ones is not", async ({ page, browserName }) => {
   await page.addInitScript(() => {
@@ -122,7 +131,7 @@ test("a press made while the page turns is a press of the page that comes, and t
     if (typeof document.startViewTransition !== "function") return;
     const begin = document.startViewTransition.bind(document) as (change: () => void) => ViewTransition;
     document.startViewTransition = ((change: () => void) => {
-      const t = new Promise((r) => setTimeout(r, (window as unknown as { slow?: number }).slow ?? 0)).then(() => begin(change));
+      const t = ((window as unknown as { held?: Promise<void> }).held ?? Promise.resolve()).then(() => begin(change));
       const part = (name: "updateCallbackDone" | "ready" | "finished") => t.then((x) => x[name]);
       return { updateCallbackDone: part("updateCallbackDone"), ready: part("ready"), finished: part("finished"), skipTransition: () => void t.then((x) => x.skipTransition()) };
     }) as typeof document.startViewTransition;
@@ -159,21 +168,27 @@ test("a press made while the page turns is a press of the page that comes, and t
         sheet.textContent += `body[data-page-kind="title"] [data-control="${name}"] { visibility: hidden }`;
       }
     }, start);
-  // Long enough for two taps on a slow machine too.
-  const SLOW_MS = 1500;
-  const slow = (ms: number) => page.evaluate((ms) => void ((window as unknown as { slow: number }).slow = ms), ms);
-  await slow(SLOW_MS);
-  await tap(f, goes);
-  await tap(f, { x: goes.x + 6, y: goes.y + 4 });
+  type Held = { held: Promise<void>; letGo: () => void };
+  const hold = () => page.evaluate(() => void ((w) => (w.held = new Promise((go) => (w.letGo = go))))(window as unknown as Held));
+  const letGo = () => page.evaluate(() => (window as unknown as Held).letGo());
+  /** Both presses, on the page that goes: it waits a second for the next one, and then it cuts (app/turn.ts). */
+  const both = async (second: Point) => {
+    await hold();
+    const from = Date.now();
+    await tap(f, goes);
+    await tap(f, second);
+    test.skip(Date.now() - from > LATEST_MS, "two taps take longer on this machine than the page waits for the next one");
+  };
+  await both({ x: goes.x + 6, y: goes.y + 4 });
   expect(await kind()).toBe("title");
+  await letGo();
   await expect.poll(kind).not.toBe("title");
   await page.evaluate(() => (window as unknown as Win).__yard.settled());
   expect(await stands(), "the second of two").toBe(came);
   await title();
   await bare();
-  await slow(SLOW_MS);
-  await tap(f, goes);
-  await tap(f, start);
+  await both(start);
   expect(await kind(), "made on the page that goes").toBe("title");
+  await letGo();
   await expect.poll(async () => ((now) => !now.startsWith("title") && now !== came)(await stands()), { message: "the way on has it", timeout: 20_000 }).toBe(true);
 });
