@@ -779,6 +779,7 @@ def _deal(g: Game, seat: int, pick: Optional[str]) -> None:
             g.replace(s.hand)
             s.deck.extend(s.hand)
             g.shuffle(s.deck)
+    for i, s in enumerate(g.seats):  # both hands are dealt once every hand without a Basic has been shown
         g.beat("draw", seat=i, n=HAND, private=list(s.hand))
     for i in (0, 1):  # a card for each hand of the other seat's that had no Basic, past one's own
         more = again[1 - i] - again[i]

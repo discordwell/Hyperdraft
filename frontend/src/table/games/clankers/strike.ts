@@ -107,6 +107,14 @@ export function drops(way: 1 | -1, u: number): Keyframe[] {
   const none = { translate: '0 0', rotate: '0deg', scale: '1' };
   return [{ ...none, easing: 'ease-out' }, { translate: `0 ${(-5 * u).toFixed(1)}px`, rotate: `${-1.5 * way}deg`, scale: '.99 1.02', offset: 0.22, easing: 'cubic-bezier(.6, 0, 1, .6)' }, { translate: `0 ${(7 * u).toFixed(1)}px`, rotate: `${6.5 * way}deg`, scale: '1.07 .74', offset: 0.62, easing: 'ease-out' }, { translate: '0 0', rotate: `${4 * way}deg`, scale: '1.02 .85', offset: 0.8, easing: 'ease-in' }, {}];
 }
+/** All of a side at once: down on its haunches, up against the others, held there, and down with all it weighs at `SLAMS` of the way. `k`: 0 to 1. */
+export function rears(way: 1 | -1, u: number, heavy: number, k: number): Keyframe[] {
+  const x = way * u * k, up = -(46 - 20 * heavy) * u * k, turn = -way * (13 - 5 * heavy) * k, large = 1 + 0.14 * k;
+  return [{ translate: '0 0', rotate: '0deg', scale: '1', easing: 'ease-out' }, { translate: `${-x * 6}px ${5 * u}px`, rotate: `${way * 2}deg`, scale: '1.06 .88', offset: 0.14, easing: 'cubic-bezier(.15, .8, .3, 1)' },
+    { translate: `${x * 6}px ${up}px`, rotate: `${turn}deg`, scale: `${large}`, offset: 0.42, easing: 'linear' }, { translate: `${x * 9}px ${up * 1.08}px`, rotate: `${turn * 1.12}deg`, scale: `${large}`, offset: 0.62, easing: 'cubic-bezier(.7, 0, 1, .6)' },
+    { translate: `${x * 14}px ${4 * u}px`, rotate: `${way * 2.5 * k}deg`, scale: `${large + 0.02} ${1 - 0.1 * k}`, offset: SLAMS, easing: 'cubic-bezier(.2, .7, .4, 1)' }, { translate: '0 0', rotate: '0deg', scale: '.99 1.02', offset: 0.92 }, { translate: '0 0', rotate: '0deg', scale: '1' }];
+}
+export const SLAMS = 0.76;
 /** Its side has won: it hops, and once more. */
 export function cheers(u: number, heavy: number): Keyframe[] {
   const up = (26 - 14 * heavy) * u, hop = (from: number, long: number, high: number): Keyframe[] => [

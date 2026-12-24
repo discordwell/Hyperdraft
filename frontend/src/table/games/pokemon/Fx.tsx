@@ -24,10 +24,10 @@ const READ = 2600; // cards off the top of your deck, none of which you could ta
 const WARD_MS = 1100; // the shield of the one that lets nothing through
 const FOUND = 1900; // nothing was found: the same, in a few words
 
-/** Cards laid out in the middle, where the one that is held up stands too. What they take and throw away goes by beside it. */
+/** Cards laid out in the middle, where the one that is held up stands too, or a first hand on the side of whoever had it. What they take and throw away goes by beside it. */
 const LAID_OUT: ReadonlySet<PkBeat['kind']> = new Set(['look', 'mulligan', 'nothing']);
 
-/** Each is drawn until it has run out, also when the next has begun; but only one lies in the middle at a time, and of what one of theirs pays or gets back only the last is read. */
+/** Each is drawn until it has run out, also when the next has begun; but only one lies in one place at a time, and of what one of theirs pays or gets back only the last is read. */
 export function Fx() {
   const { table } = usePlay<PokemonBoard>();
   const { coming, beat, beats, beatMs, shows, step, steps, lookingBack, pace = COMMON_MS } = table;
@@ -39,7 +39,7 @@ export function Fx() {
     const one = beatMs / (beat.lasts ?? 1);
     const told = beat as unknown as PkBeat, seen = told.kind === 'strike' ? { ...told, by: striker(steps ?? [], coming, told) } : told;
     const ms = one * ((seen.kind === 'strike' && strikeOf(seen.name, seen.type).runs) || (beat.lasts ?? 1));
-    setOn((was) => (was.some((x) => x.key === key) ? was : [...was.filter((x) => !(LAID_OUT.has(seen.kind) && LAID_OUT.has(x.beat.kind)) && !(seen.aside && seen.on && x.beat.aside && x.beat.on === seen.on)), { key, beat: seen, ms }]));
+    setOn((was) => (was.some((x) => x.key === key) ? was : [...was.filter((x) => !(LAID_OUT.has(seen.kind) && LAID_OUT.has(x.beat.kind) && !(seen.kind === 'mulligan' && x.beat.kind === 'mulligan' && seen.seat !== x.beat.seat)) && !(seen.aside && seen.on && x.beat.aside && x.beat.on === seen.on)), { key, beat: seen, ms }]));
     const timer = setTimeout(() => {
       timers.current.delete(timer);
       setOn((was) => was.filter((x) => x.key !== key));
@@ -455,11 +455,11 @@ function Passes({ beat, ms }: { beat: PkBeat; ms: number }) {
   return <div ref={box} className="pk-passes" data-kind={beat.kind}>{cards.map((art, i) => <div key={i}>{art ? <Seen art={art} name={beat.names?.[i]} /> : <Back />}</div>)}</div>;
 }
 
-/** Cards that nobody took or everybody is shown: laid open between the two for a moment. */
+/** Cards that nobody took lie open between the two for a moment, a first hand without a Basic where the new one will be held. */
 function Shown({ beat }: { beat: PkBeat }) {
   const word = beat.kind === 'mulligan' ? 'No Basic Pokémon: seven new cards' : beat.missed ? 'The top of your deck: nothing to take' : 'The top of your deck';
   return (
-    <div className="pk-shown" data-kind={beat.kind}>
+    <div className="pk-shown" data-kind={beat.kind} data-seat={beat.seat}>
       <small>{word}</small>
       <div>{beat.arts?.length ? beat.arts.map((a, i) => <Seen key={i} art={a} name={beat.names?.[i]} />) : Array.from({ length: beat.n ?? 1 }, (_, i) => <Back key={i} />)}</div>
     </div>

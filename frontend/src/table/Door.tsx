@@ -86,14 +86,13 @@ function Door({ game, served }: { game: GameModule; served: GameOnTable }) {
   return (
     <main className="t-door">
       <div className="t-door-picture" aria-hidden>
-        {Picture ? <Picture you={you} foe={foe} /> : <Painting art={decks.get(you)?.art} width={1280} />}
+        {Picture ? <Picture you={you} foe={foe} going={busy !== null} /> : <Painting art={decks.get(you)?.art} width={1280} />}
       </div>
       <nav className="t-door-nav"><Link to={DRAFT}>All card games</Link>{game.wiki && <Link className="t-button t-door-wiki" to={wikiOf(game.id)}><BookSign /> Wiki</Link>}</nav>
       <header className="t-door-head">
         <h1>{game.name}</h1>
         <p>{game.line}</p>
         {game.grewFrom && <small>It grew out of {game.grewFrom}.</small>}
-        {game.credit && <small className="t-credit">{game.credit}</small>}
         <div className="t-door-record"><YourRecord game={game.id} level={was.level} /><GuestRecord game={game.id} /></div>
       </header>
       {DoorTop && (
@@ -120,6 +119,7 @@ function Door({ game, served }: { game: GameModule; served: GameOnTable }) {
         <Ways levels={served.levels} busy={busy !== null} isNew={isNew} onPlay={(l) => play(l, watch ? 'you' : undefined)} onLearn={DoorTop ? undefined : learn} />
         {failed && <p role="alert">{NOT_OPENED}</p>}
       </footer></>}
+      {game.credit && <small className="t-credit">{game.credit}</small>}
     </main>
   );
 }

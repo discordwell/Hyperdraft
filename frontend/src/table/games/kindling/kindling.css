@@ -543,7 +543,7 @@ button.kin-verb:disabled, .kin-cast:disabled { pointer-events: none; }
   .kin-wants > small { font-size: 12px; }
   /* What a number of the bench will be stands over it, for beside it is the next; and what a mark counts stands beside that mark. */
   .kin-spot:not([data-front]) .kin-will { left: 0; right: 0; bottom: 84%; width: fit-content; margin-inline: auto; }
-  .kin-spot:not([data-front]) .kin-state b { right: -75%; bottom: -20%; min-width: 1.25em; padding: 0 .15em; line-height: 1.2; }
+  .kin-spot .kin-state b { right: -75%; bottom: -20%; min-width: 1.25em; padding: 0 .15em; line-height: 1.2; } /* beside its sign: over the paw a bare 3 stood, and nothing said of what (2026-12-24) */
 }
 
 /* ---- the last page: both rows of candles as they were left, the ghosts over those they took along, and who put out the most */
