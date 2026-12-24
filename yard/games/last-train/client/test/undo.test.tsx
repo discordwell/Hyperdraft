@@ -1,7 +1,7 @@
 // UNDO between fights. The owner, 2026-12-24, of every roguelike: "I would like undo to be *much* more generous in regular
 // mode [...] It should also let you undo shopping decisions and choices when you haven't moved on yet". So whatever she
 // chose at a stop goes back until the train sets out for the next one, from the page itself and from the chart after it
-// (stop-back.ts); on Hard a choice that showed what nobody could know before it stands. From yard/:
+// (core `takesBack`); on Hard a choice that showed what nobody could know before it stands. From yard/:
 //   node_modules/.bin/vitest run --config games/last-train/client/vitest.config.ts test/undo.test.tsx
 
 import { afterEach, describe, expect, it } from "vitest";
@@ -106,7 +106,7 @@ for (const difficulty of DIFFICULTIES) {
       expect(seen(store)).toBe(was);
     });
 
-    it("takes back every answer to every pick-up and find, unless it began a fight", () => {
+    it("takes back every answer to every pick-up and find, on Hard unless it began a fight or showed what she could not know", () => {
       let answered = 0;
       for (const kind of ["pickup", "find"] as const)
         for (const act of [1, 2, 3] as const) {
@@ -116,12 +116,12 @@ for (const difficulty of DIFFICULTIES) {
             const was = seen(store);
             press(store, key);
             if (modelOf(store).obs!.inner.screen.view === "encounter") {
-              expect(depth(store), key).toBe(0);
+              expect(depth(store), key).toBe(difficulty === "hard" ? 0 : 1);
               continue;
             }
             if (depth(store) === 0) {
-              // Only a page of things she had not seen stands, and only on Hard.
-              expect([difficulty, modelOf(store).obs!.inner.screen.view], key).toEqual(["hard", "reward"]);
+              // Only one that showed what she could not know stands, and only on Hard.
+              expect(difficulty, key).toBe("hard");
               continue;
             }
             back(store);
@@ -132,13 +132,13 @@ for (const difficulty of DIFFICULTIES) {
       expect(answered).toBeGreaterThan(6);
     });
 
-    it("goes no further back once the train has set out", () => {
+    it("goes back over the train's setting out on Regular alone", () => {
       const store = storeOf(shop(difficulty));
       press(store, keyOf(store, "buyCard"));
       press(store, keyOf(store, "leaveFence"));
       expect(depth(store)).toBe(2);
       press(store, keyOf(store, "travel"));
-      expect(depth(store)).toBe(0);
+      expect(depth(store)).toBe(difficulty === "hard" ? 0 : 3);
     });
   });
 }
@@ -158,12 +158,13 @@ describe("UNDO between fights, what Hard keeps", () => {
       // Whatever fitting does it: every fitting is tried, and those whose rest betters a card are held.
       let held = 0;
       for (const id of FITTING_KEYS) {
-        const s = standing("water", { difficulty, fittings: [id] });
-        const r = client.engine.step({ inner: s, seam: [] } as LtState, "offDuty:rest" as never);
-        if (!r.ok) continue;
-        if (!JSON.stringify(r.log).includes('"cardUpgraded"')) continue;
+        const from = standing("water", { difficulty, fittings: [id] });
+        const r = client.engine.step({ inner: from, seam: [] } as LtState, "offDuty:rest" as never);
+        if (!r.ok || !JSON.stringify(r.log).includes('"cardUpgraded"')) continue;
         held++;
-        expect(client.engine.undoable(r.action, r.log), id).toBe(difficulty === "regular");
+        const store = storeOf(from);
+        press(store, "offDuty:rest");
+        expect(depth(store), id).toBe(difficulty === "regular" ? 1 : 0);
       }
       expect(held).toBeGreaterThan(0);
     }
