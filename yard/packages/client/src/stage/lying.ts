@@ -212,12 +212,13 @@ export function lying(body: Lies, dir: 1 | -1): Lying {
   // His hips come to lie a little behind where he stood.
   const hips = put(moves().root, joint("hips"));
   turns.root = { ...turns.root, across: 0.05 * tall - hips[0] };
-  // How far each corner of him may come below the line.
+  // How far each corner of him may come below the line. What hangs loose on him lies where it falls and holds nobody up.
   const [hx, hy] = joint("hips");
   const [nx, ny] = joint("head");
   const spine = (nx - hx) ** 2 + (ny - hy) ** 2;
-  const below = Array.from({ length: p.count }, (_, i): number => {
+  const below = Array.from({ length: p.count }, (_, i): number | null => {
     const j = JOINTS[bone.getX(i)]!;
+    if (j === "coatA" || j === "coatB") return null;
     if (j === "root") return NEARER.back * tall;
     if (j !== "hips" && j !== "chest") return NEARER.limb * tall;
     const u = ((flip * p.getX(i) - hx) * (nx - hx) + (p.getY(i) - hy) * (ny - hy)) / spine;
@@ -232,6 +233,8 @@ export function lying(body: Lies, dir: 1 | -1): Lying {
     let low = Infinity;
     [left, right] = [Infinity, -Infinity];
     for (let i = 0; i < p.count; i++) {
+      const nearer = below[i]!;
+      if (nearer === null) continue;
       const [px, py] = [flip * p.getX(i), p.getY(i)];
       let [x, y] = [0, 0];
       for (let c = 0; c < 3; c++) {
@@ -241,7 +244,7 @@ export function lying(body: Lies, dir: 1 | -1): Lying {
         x += w * (b.c * px - b.s * py + b.x);
         y += w * (b.s * px + b.c * py + b.y);
       }
-      y += (below[i]! * k) / STRETCHES;
+      y += (nearer * k) / STRETCHES;
       if (y < low) low = y;
       if (x < left) left = x;
       if (x > right) right = x;

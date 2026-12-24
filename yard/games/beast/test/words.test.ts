@@ -347,7 +347,7 @@ describe("the rules, one an entry, as section 2 says them", () => {
     const got = burstFright(19, CAGE_TUNING);
     const exact = (19 * CAGE_TUNING.burstBps) / 10000;
     expect(got).not.toBe(exact);
-    expect(text).toContain(`at half the Fright it breaks at, ${got < exact ? "rounded down" : "rounded up"}, with no extra push`);
+    expect(text).toContain(`at half the Fright it breaks at, ${got < exact ? "rounded down" : "rounded up"}, or at what it had if that is less, with no extra push`);
     expect(burstRounding({ ...CAGE_TUNING, burstBps: 10000 })).toBe("");
   });
 });
@@ -475,6 +475,7 @@ function board(things: readonly ThingView[], health = 70): CagePort {
     playedOut: () => [],
     purse: () => 0,
     pay: () => {},
+    layEgg: () => undefined,
   };
 }
 
@@ -574,6 +575,11 @@ describe("the text game's lines for the view", () => {
       "  End of turn: hold the door (take 6), and the cell takes every bar, or the cage bursts: 1 gets out at half the Fright it breaks at, and hits half again as hard, and each point of its hits breaks one of the 4 bars before it reaches you.",
       "  Hall Moth 1 (class Safe): Fright 11 of 8, extra push 3; in the cage, pushing 7.",
     ]);
+    // 2026-12-24: a burst gives no Fright, so one that flew in with little keeps that.
+    const flewIn = { ...moth, uid: 2, name: "Hall Moth 2", fright: 2, panic: 0 };
+    const burst = (...things: (typeof moth)[]): string => cageNarrate(view({ push: 7, door: { heads: things.length, short: 7, press: "burst", hold: null, holdOff: null, takes: 0 }, things }) as never, CHASSIS_WORDS)[1]!;
+    expect(burst(moth, flewIn)).toContain("2 get out at half the Fright they break at, or what they have if that is less, and hit");
+    expect(burst(flewIn)).toContain("1 gets out at the Fright it has, and hits");
     // T5 r7, looker-first-timer F5: a hold its price would end the run is not offered, and the line says why.
     const off = cageNarrate(view({ bars: 4, push: 7, door: { heads: 1, short: 3, press: "burst", hold: null, holdOff: 6, takes: 0 }, things: [moth] }) as never, CHASSIS_WORDS);
     expect(off[1]).toBe("  End of turn: the cage bursts: 1 gets out at half the Fright it breaks at, and hits half again as hard, and each point of its hits breaks one of the 4 bars before it reaches you; holding the door would cost 6, the last of your health.");

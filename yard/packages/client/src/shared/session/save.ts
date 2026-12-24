@@ -16,6 +16,7 @@ import type { RecorderState } from "@yard/protocol";
 import { SCHEMA, contentHash, continueRetired, gameForRun, migrateSave, tuningOf } from "@yard/core";
 import type { JournalEntry } from "./journal.ts";
 import { SAVE_KEY, SETTINGS_KEY, STORAGE_PREFIX } from "./keys.ts";
+import type { Eve } from "./eve.ts";
 import type { ClientProfile } from "./profile.ts";
 import { NEW_CLIENT_PROFILE, parseProfile } from "./profile.ts";
 import type { RunEnd } from "./past.ts";
@@ -51,6 +52,10 @@ export type Envelope = {
   readonly end?: RunEnd;
   /** The casebook's lines he has looked at (found.ts); absent before he first opens it. */
   readonly read?: readonly string[];
+  /** Of a run that is lost and can be gone back into (undo.ts): his profile as it was before it ended. */
+  readonly unlost?: ClientProfile;
+  /** Of a run that stands at a case its day began of itself, with nothing done in it yet (eve.ts). */
+  readonly eve?: Eve;
 };
 
 export type SaveLoad =
@@ -84,9 +89,9 @@ export function hashOf(game: Game): string {
 }
 
 /** `game` is the game the run plays (core gameForRun): the save carries its content hash and names its variant. */
-export function envelopeOf(game: Game, state: GameState, journal: readonly JournalEntry[], profile: ClientProfile, receipt: CaseReceipt | null, rec: RecorderState | "off" | null = null, end: RunEnd | null = null, read: readonly string[] = []): Envelope {
+export function envelopeOf(game: Game, state: GameState, journal: readonly JournalEntry[], profile: ClientProfile, receipt: CaseReceipt | null, rec: RecorderState | "off" | null = null, end: RunEnd | null = null, read: readonly string[] = [], unlost: ClientProfile | null = null, eve: Eve | null = null): Envelope {
   const variant = tuningOf(game);
-  return { v: 1, schema: SCHEMA, contentHash: hashOf(game), state, journal, profile, receipt, ...(rec === null ? {} : { rec }), ...(variant === null ? {} : { variant }), ...(end === null ? {} : { end }), ...(read.length === 0 ? {} : { read }) };
+  return { v: 1, schema: SCHEMA, contentHash: hashOf(game), state, journal, profile, receipt, ...(rec === null ? {} : { rec }), ...(variant === null ? {} : { variant }), ...(end === null ? {} : { end }), ...(read.length === 0 ? {} : { read }), ...(unlost === null ? {} : { unlost }), ...(eve === null ? {} : { eve }) };
 }
 
 /** Writes the slot. Returns the error text when storage throws; the game keeps playing either way. */
@@ -151,7 +156,7 @@ export function readSave(store: KeyValueStore, game: Game, page: TuningName | nu
   // The envelope's name and the state's must agree: a save that says one variant and plays another is not this build's.
   if (played === null || env.contentHash !== hashOf(played) || (env.variant !== undefined && env.variant !== variant)) return { kind: "stale", profile };
   const end = savedEnd(state.run.difficulty, env.end);
-  const envelope: Envelope = { v: 1, schema: SCHEMA, contentHash: env.contentHash, state, journal: env.journal ?? [], profile, receipt: env.receipt ?? null, ...(env.rec === undefined ? {} : { rec: env.rec }), ...(variant === null ? {} : { variant }), ...(end === null ? {} : { end }), ...savedRead(env.read) };
+  const envelope: Envelope = { v: 1, schema: SCHEMA, contentHash: env.contentHash, state, journal: env.journal ?? [], profile, receipt: env.receipt ?? null, ...(env.rec === undefined ? {} : { rec: env.rec }), ...(variant === null ? {} : { variant }), ...(end === null ? {} : { end }), ...savedRead(env.read), ...(env.unlost === undefined ? {} : { unlost: parseProfile(env.unlost) }), ...(env.eve === undefined ? {} : { eve: env.eve }) };
   if (page !== null && variant !== null && variant !== page) return { kind: "otherVariant", profile, saved: variant, page, envelope };
   return { kind: "ok", envelope };
 }
@@ -205,8 +210,10 @@ export type Settings = {
    * off, nothing of a run is recorded or sent (session.ts `stopRecording`).
    */
   readonly record: boolean;
-  /** How far this browser's player has come with the lesson (run/teach): never met, offered or left early, or taken to its end. */
+  /** How far this browser's player has come with the lesson (run/teach): never left (he may stand in it: `lessonAt`), left early, or taken to its end. */
   readonly lessons: "none" | "met" | "learnt";
+  /** The lesson's position he stands at, from 0; null out of it. A page loaded again goes on from there. */
+  readonly lessonAt: number | null;
 };
 
 export const DEFAULT_SETTINGS: Settings = {
@@ -217,6 +224,7 @@ export const DEFAULT_SETTINGS: Settings = {
   labels: false,
   record: true,
   lessons: "none",
+  lessonAt: null,
 };
 
 export function readSettings(store: KeyValueStore | null): Settings {

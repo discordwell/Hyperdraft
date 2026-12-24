@@ -54,7 +54,7 @@ export const PROMISES = [
   "When the bars cover the push, the end of the turn shuts the door on everything in the cage as one cell. The cell takes every bar. An empty cage keeps its bars.",
   "A short cage offers two ends. Held, he loses the door's price in health for each bar short, Block does not stop it, and the door shuts. Holding is not offered when it would end the run.",
   // A4 r3 (the integrator, 2026-12-21; LN704, LN717, LN719): a burst no longer takes the bars; what gets out breaks them.
-  "A burst lets everything out at half its nerve with no panic, Cornered once more. On the things' turn each hit of what got out breaks the bars still up first, a bar a point, and only the rest reaches him; bars it does not break stay up. Nothing it lets out can run back in without being frightened again.",
+  "A burst lets everything out at half its nerve, or at the Fright it had if that is less, with no panic, Cornered once more. On the things' turn each hit of what got out breaks the bars still up first, a bar a point, and only the rest reaches him; bars it does not break stay up. Nothing it lets out can run back in without being frightened again.",
   "A Cornered thing hits half again as hard for each time it got out, until it is caged.",
   "Nothing is in the cage during the things' turn, and everything not shut in acts. Only a prize or Cliffhanger takes a thing's move; a card that takes one is used up, and a boss that counts still counts the move he loses.",
   "What the screen shows before the end of the turn is what the end of the turn does.",

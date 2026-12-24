@@ -297,27 +297,6 @@ function call(es: EncSim, s: CageState, n: number): void {
 }
 
 /**
- * A thing lays an egg (cage/foes/scp_3199.ts): half of all it has goes into another of its kind, at the end of the
- * row, which takes its first move next turn. The nerve they have left between them stays what it was, but that nothing
- * loose is ever at 0, so the last point of it is on both.
- */
-function layEgg(es: EncSim, s: CageState, by: EnemyUid): void {
-  const e = es.enc.enemies.find((x) => x.uid === by)!;
-  const me = s.foes![by]!;
-  cagePort(es, null).sign({ foe: by, kind: "lays", on: { thing: by } });
-  const half = e.maxHp / 2;
-  const left = Math.floor(e.hp / 2);
-  me.halved = (me.halved ?? 0) + 1;
-  s.written++;
-  const egg = addEnemy(es, e.enemy, { origin: arrivalOrigin(es, e.enemy), cast: null, ownStep: null, from: null, hp: half, left: Math.max(1, left) });
-  s.arrived[key(egg)] = es.enc.turn;
-  s.foes![egg] = { ask: me.ask, halved: me.halved, egg: true };
-  // Its own half goes as the egg stands there with it: the page shows both numbers in one moment.
-  nerveGone(es, by, left);
-  e.maxHp = half;
-}
-
-/**
  * The things one word of a card acts on: the one it is aimed at, unless a thing's own rule sends the card elsewhere
  * (cage/foes `reaches`; 2026-12-22), on others, on more or on none, and none it misses (`misses`). Read once a card, as it is aimed, and kept until it is
  * done. A word that is not aimed acts once whatever the aim, as does every word of a card nothing sends on.
@@ -670,7 +649,11 @@ export const cage: Mechanic = {
         if (by !== null) pointOf(es, st).port.sign({ foe: by, kind: ev, on: { thing: by }, n: woundNow(es, by, ev === "winds" ? 1 : 2, n) });
         return;
       }
-      if (ev === "lays") return layEgg(es, st, by!);
+      if (ev === "lays") {
+        const port = cagePort(es, null);
+        port.sign({ foe: by!, kind: "lays", on: { thing: by! } });
+        return port.layEgg(by!);
+      }
       if (ev === "hatches") {
         delete st.foes![by!]!.egg;
         pointOf(es, st).port.sign({ foe: by!, kind: "hatches", on: { thing: by! } });

@@ -146,8 +146,8 @@ it("a held man's panel on a phone has room for his name beside its two buttons, 
 // the arrow of the next turn before it lay on the slip's words, "Drop >", at Dutch Albrecht's Funeral; on a phone, where
 // a head cost it as much as a chip, a row lay on it in many cases. The chips are drawn over it, so it goes over a head first.
 it("the odd rule's slip lies under no row of chips, a man's own, the room's or who comes in's, in any case that has a place for it", () => {
-  // Big Sal's row and his Goon's fill the strip, and the Mayor's four and the Undertaker's sons a phone's.
-  const nowhere = new Set(["desk big_sals_back_office", "phone the_mayors_special", "phone the_undertaker"]);
+  // Big Sal's row and his Goon's fill the strip, and the Mayor's four a phone's.
+  const nowhere = new Set(["desk big_sals_back_office", "phone the_mayors_special"]);
   const on = new Set<string>();
   for (const id of Object.keys(noir.content.cases)) {
     const { store, clock } = testStore();
@@ -157,7 +157,7 @@ it("the odd rule's slip lies under no row of chips, a man's own, the room's or w
     if (letters === undefined) continue;
     const plan = store.currentSession()!.plan([], false)!;
     // A short file and a long one, as the page measures them.
-    for (const [form, frame, w, h] of [["desk", frameAt(1728, 934), 466, 96], ["desk", frameAt(1728, 934), 880, 104], ["phone", phoneFrame(), 420, 76], ["phone", phoneFrame(), 576, 72]] as const) {
+    for (const [form, frame, w, h] of [["desk", frameAt(1728, 934), 466, 96], ["desk", frameAt(1728, 934), 880, 104], ["phone", phoneFrame(), 245, 66], ["phone", phoneFrame(), 420, 76], ["phone", phoneFrame(), 576, 72]] as const) {
       const m = encounterModel(store.getSnapshot(), frame, noir.content)!;
       const { band, u } = m.layout;
       const [size, top] = form === "phone" ? [SLIP.phone, PAYS.tabs * u] : [SLIP.size * u, 1.6 * PAYS.bare * u];
@@ -168,6 +168,36 @@ it("the odd rule's slip lies under no row of chips, a man's own, the room's or w
     }
   }
   expect([...on].filter((x) => !nowhere.has(x))).toEqual([]);
+});
+
+// Regression (a player with a phone, 2026-12-24): his health hung under the odd rule's slip in the first turn, went up 73
+// to 109 px as the second began, and lay on what the band plays in the Dance.
+it("on a phone his health keeps its place from the first turn on, off the slip and off what the band plays, in every case", () => {
+  const bad: string[] = [];
+  let slips = 0;
+  for (const id of Object.keys(noir.content.cases)) {
+    const { store, clock } = testStore();
+    store.load(firstTurnSession(noir, id, {}));
+    clock.advance(400);
+    const snap = store.getSnapshot();
+    const first = encounterModel(snap, phoneFrame(), noir.content)!;
+    const second = encounterModel({ ...snap, encounter: { ...snap.encounter!, turn: 2 } }, phoneFrame(), noir.content)!;
+    const health = first.layout.health!;
+    if (JSON.stringify(second.layout.health) !== JSON.stringify(health)) bad.push(`${id}: it goes`);
+    // The band's sign on a phone hangs from the stage's top, 38 px tall.
+    if (overlaps(health, { x: 0, y: first.layout.stage.y, w: tuneEnd(first), h: 38 })) bad.push(`${id}: on the tune`);
+    const letters = (noir.content.cases[id as CaseId]!.mech?.["case"] as CaseRoom | undefined)?.says?.line.length;
+    if (letters === undefined) continue;
+    slips++;
+    const { band, u } = first.layout;
+    // A file of one step, as at Ring the Bell, and longer ones.
+    for (const [w, h, top] of [[180, 66, 1.6 * PAYS.bare * u], [245, 66, 1.6 * PAYS.bare * u], [420, 76, PAYS.tabs * u]] as const) {
+      const at = slipAt(first, [], letters, SLIP.phone, { w, h }, top);
+      if (overlaps(health, { x: band.x + at.x, y: band.y + at.y, w: at.w, h: slipTall(letters, at.w, SLIP.phone, top) })) bad.push(`${id}: under the slip of a file ${w} wide`);
+    }
+  }
+  expect(bad).toEqual([]);
+  expect(slips).toBeGreaterThan(50);
 });
 
 it("a phone's rule sign hangs right of what the band plays, and the slip with what he found right of the sign", () => {

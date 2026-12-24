@@ -9,7 +9,7 @@ import { Art } from "../../../packages/shell/src/ui/Art.tsx";
 import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
 import type { CardFace } from "../../../packages/shell/src/game.ts";
 import type { Says } from "../../../packages/shell/src/page.ts";
-import { Card, useCardPicture } from "./pictured.tsx";
+import { Card, SignUntil, useCardPicture } from "./pictured.tsx";
 import { titleOf } from "../../../packages/shell/src/ui/card/name.ts";
 import { RowName } from "./plus.tsx";
 import { nameIn, nameSize } from "./reads.ts";
@@ -57,6 +57,7 @@ export function StripCard(props: { readonly face: CardFace; readonly inSight: nu
         </span>
         <span data-strip-picture="" style={{ position: "absolute", left: EDGE, top, width: window.w, height: window.h, overflow: "hidden", borderRadius: 2, background: "var(--chip)", display: "grid", placeItems: picture === null ? "center start" : undefined }}>
           {picture !== null ? <Art artKey={picture} w={window.w} h={window.h} style={{ objectPosition: liesIn(picture, window.w, window.h, inSight - EDGE - 2) }} /> : face.glyph !== null && <span style={{ width: inSight - EDGE - CLEAR, display: "grid", placeItems: "center" }}><Glyph name={face.glyph} size={Math.min(52, inSight - 24)} /></span>}
+          <SignUntil card={face.id ?? null} glyph={face.glyph} w={inSight - EDGE - CLEAR} h={window.h} />
         </span>
         {horn !== null && (
           <span style={{ position: "absolute", left: EDGE + 5, bottom: EDGE + 5, pointerEvents: "auto" }}>

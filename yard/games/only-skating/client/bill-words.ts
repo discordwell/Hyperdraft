@@ -12,7 +12,8 @@ export function partLine(p: BillPart): string {
   const { n } = p;
   switch (p.why) {
     case "closes": return `They close in for ${n}. It doubles each turn${p.through === true ? ", and Block doesn't stop it" : " you don't land"}.`;
-    case "falls": return `You wipe out: ${[...(n > 0 ? [`${n} health`] : []), ...((p.energy ?? 0) > 0 ? [`${p.energy} energy less next turn`] : [])].join(", and ")}.`;
+    case "falls": return n > 0 ? `You wipe out: ${n} health.` : "You wipe out.";
+    case "energy": return `Your next turn begins with ${n} energy instead of ${p.usual}.`;
     case "grip": return `You lose ${n} Grip and stay on.`;
     case "hangs": return `What was hanging over you lands: ${n}.`;
     case "place": return `This place takes ${n}.`;

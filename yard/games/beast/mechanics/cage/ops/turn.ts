@@ -3,7 +3,7 @@
 //
 // - `scareByTurns n` (aimed): n more for each turn of the fight before this one (Found You!). `scareFirst n` (aimed): n
 //   more where no other card has frightened it this turn; Creeped Out landing is no card (Jump Scare). `scareByDrawn n`
-//   (aimed): n more for each card drawn after the deal, `CageState.drawn` (Extra! Extra!); `barsByDrawn n`: n bars for each
+//   (aimed): n more for each extra card, `CageState.drawn` (Extra! Extra!); `barsByDrawn n`: n bars for each
 //   (Check the Locks' better face).
 // - `barsNext n`, `barsAfter n`: n bars more as his next turn starts, and as the one after it does (Steel Bars). What
 //   lifts a card's bars (Deluxe Cage) lifts them as the card is played.
@@ -52,13 +52,14 @@ export type TurnState = {
   guards: number;
   /** Those cards come back as his next turn starts. */
   back: boolean;
-  /** The cards in the box. */
+  /** The cards in the box, and how many of them, the last, are the hand he kept (Wait For It). */
   box: CardUid[];
+  kept: number;
   /** Cards discarded for the trade being made. */
   traded: number;
 };
 
-const fresh = (): TurnState => ({ turn: 1, plays: 0, quiet: 0, scared: {}, keep: null, coming: [0, 0], waits: 0, guards: 0, back: false, box: [], traded: 0 });
+const fresh = (): TurnState => ({ turn: 1, plays: 0, quiet: 0, scared: {}, keep: null, coming: [0, 0], waits: 0, guards: 0, back: false, box: [], kept: 0, traded: 0 });
 
 const turnOf = (s: CageState): TurnState => famOf(s, "turn");
 /** For what only reads: a fight with no state yet has a fresh one's. */
@@ -248,7 +249,7 @@ const at: Points = {
       port.emit("turn:again", t.coming[0]);
       kit.addBars(t.coming[0]);
     }
-    if (t.box.length > 0) port.fromBox(t.box);
+    if (t.box.length > 0) port.fromBox(t.box, t.kept);
     Object.assign(t, { ...fresh(), turn, coming: [t.coming[1], 0] } satisfies TurnState);
   },
   frightened: ({ s, port, th, creeped }) => {
@@ -264,13 +265,18 @@ const at: Points = {
     if (landed === 0) t.quiet += 1;
   },
   turnEnd: ({ s, port, kit }) => {
-    const { waits, guards, back } = peek(s);
+    const { waits, guards } = peek(s);
     if (waits > 0) {
       port.emit("turn:waited", port.handSize());
       kit.addHype(waits * port.handSize());
     }
     if (guards > 0) port.block(guards * port.handSize());
-    if (back) port.handToBox(turnOf(s).box);
+  },
+  overnight: ({ s, port }) => {
+    if (!peek(s).back) return;
+    const t = turnOf(s), before = t.box.length;
+    port.handToBox(t.box);
+    t.kept = t.box.length - before;
   },
 };
 

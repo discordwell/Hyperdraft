@@ -42,7 +42,7 @@ export const dayTwenty: Fight = {
     scene: { name: "Lindauer's Roof", pattern: null },
     beats: [
       together(
-        step("take_the_saw", "Take the saw", [symbols(3, "boot", "key")], { at: 0.42, pose: "boot", onFill: [{ op: "swapAction", actor: { actor: "enemy", enemy: SAWYER }, from: saws.id, to: swings.id }] }),
+        step("take_the_saw", "Take the saw", [symbols(3, "boot", "key")], { at: 0.46, pose: "boot", onFill: [{ op: "swapAction", actor: { actor: "enemy", enemy: SAWYER }, from: saws.id, to: swings.id }] }),
         step("the_man_holding_the_bet", "The man holding the bet", [symbols(4, "lips", "book")], { at: 0.25, pose: "lips" }),
       ),
     ],

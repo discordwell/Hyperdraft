@@ -29,7 +29,7 @@ import type { PointCtx, PushTold, RuleKit } from "./ops/family.ts";
 import { doorBars, tugNow } from "./ops/build.ts";
 import { acts, at, familyOf, poolMarkNames, poolMarksOn } from "./ops/index.ts";
 import { foeFalls, foeMisses, foes, foesCount, foesDone, foesDrew, foesEnter, foesHalve, foeStays, foesBreakIn, foesLast, foesOutside, foesPass, foesPush, foesShutOut, foesSlip, foesWait, foesWalk, takenBy } from "./foes/index.ts";
-import { STORAGE, burstFright } from "./tuning.ts";
+import { STORAGE, burstFright, corneredBy } from "./tuning.ts";
 import { asleepIn } from "./deals.ts";
 
 /** Basis points: tuning numbers read as shares of 10000. */
@@ -85,7 +85,7 @@ function inThere(s: CageState, port: CagePort): readonly ThingView[] {
 }
 
 /** The things in the cage a door can shut in, in the order they ran in. */
-function caged(s: CageState, port: CagePort): readonly ThingView[] {
+export function caged(s: CageState, port: CagePort): readonly ThingView[] {
   return inThere(s, port).filter((th) => !foeStays(s, th.uid));
 }
 
@@ -313,17 +313,8 @@ function hardest(s: CageState, port: CagePort, ctx: RuleCtx, of: readonly ThingV
   return best === null ? null : best.uid;
 }
 
-/**
- * The Cornered stacks a thing that got out `times` times carries on its shown hit (2.6: `cornerBps` of the hit for each
- * time). 2.6 says "half again as hard" and no rounding, so it rounds down as `sim.py` cuts the hit to a whole (`int`): a
- * Cornered 9 hits 13. A thing that got out keeps one stack at the least, whatever its next hit (a hit of 1, a move with
- * no hit, a prize): the status is on it until it is caged (promise 8). T5 r5 triage F9: a hit of 1 carried 0 stacks, so
- * the screen said "Cornered ends" while the thing was still Cornered.
- */
-export function corneredStacks(th: ThingView, times: number, ctx: RuleCtx): number {
-  if (times <= 0) return 0;
-  return Math.max(1, Math.floor((Math.max(0, th.hit) * ctx.t.cornerBps * times) / BPS));
-}
+/** The Cornered stacks of a thing that got out `times` times, sized from its shown hit (tuning.ts `corneredBy`). */
+export const corneredStacks = (th: ThingView, times: number, ctx: RuleCtx): number => corneredBy(th.hit, times, ctx.t);
 
 // ---- Fright, the noise and the run-in (2.1, 2.3, 2.4) --------------------------------------------------------------
 
@@ -484,7 +475,7 @@ function runIn(s: CageState, port: CagePort, ctx: RuleCtx, first?: number): void
  */
 export function loudOf(s: CageState, ctx: RuleCtx, card: CardInfo | null, printed: number): { readonly loud: number; readonly lift: number; readonly silent: boolean; readonly hushed: number } {
   // The families' `loud` point first (A3 r1: Turn It Up, Quiet on Set!, Superfan), on the card this port is made for.
-  const full = acts("loud") ? at.lifted({ s, ctx, card }, printed) : printed;
+  const full = acts("loud") ? at.full({ s, ctx, card }, printed) : printed;
   const n = acts("loud") ? at.hush({ s, ctx, card }, full) : full;
   const lands = horned(ctx, n);
   const would = horned(ctx, full);
@@ -527,6 +518,7 @@ function noise(s: CageState, port: CagePort, printed: number, ctx: RuleCtx): { r
     port.emit("indoor", 0);
     return { landed: 0, hushed };
   }
+  if (acts("lifted")) at.lifted(pointCtx(s, port, ctx));
   const isBig = loud >= ctx.t.bigLoud;
   const landed = loud * (1 + (isBig ? s.powers.amp : 0) + (s.powers.ampFrom ?? []).filter((from) => loud >= from).length + s.louder);
   // Earplugs says so where it keeps the noise off a thing in the cage (T5 r9, looker-screen S5).
@@ -1265,6 +1257,7 @@ export function endOfTurn(s: CageState, port: CagePort, payload: DoorPayload, ct
     foesWalk(pointCtx(s, port, ctx));
     foesLast(pointCtx(s, port, ctx));
   }
+  if (acts("overnight")) at.overnight(pointCtx(s, port, ctx));
   if (ctx.t.left !== "none") {
     for (const th of loose(s, port)) {
       if (frightOf(s, th) * 2 < th.nerve) continue;
@@ -1308,7 +1301,9 @@ export function turnStartRules(s: CageState, port: CagePort, ctx: RuleCtx, turn:
   s.noise = 0;
   s.louder = 0;
   s.megaphone = 0;
-  s.drawn = 0;
+  // Clipboard's cards come before the first deal. Regression (2026-12-24): Extra! Extra! did not count them.
+  s.drawn = turn === 1 ? port.handSize() : 0;
+  delete s.tookNow;
   s.popperCount = 0;
   if (s.stored !== undefined) s.stored.awake = false;
   delete s.loudest;

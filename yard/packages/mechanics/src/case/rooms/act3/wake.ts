@@ -24,8 +24,21 @@ function best(es: EncSim): CardUid[] {
   return dearestFirst(es, [...es.enc.piles.window, ...es.enc.piles.unseen].sort((a, b) => worth(es, b) - worth(es, a) || a - b));
 }
 
+/** How many who weep now are on their feet next turn: the one whose turn it is by the row, and whoever has been given his symbol. */
+const rising = (es: EncSim, row: Row | null): number =>
+  es.enc.enemies.filter((e) => {
+    const he = row?.[e.uid];
+    return he !== undefined && e.hp > 0 && e.intent?.action === he.weeps && (he.up <= es.enc.turn + 1 || heldBy(es, e.uid).length === 0);
+  }).length;
+
 export const wakeRule: RoomRule = {
   id: "wake",
+  // Regression (played on Hard, 2026-12-24): the sign said that another stands up every turn, and two turns running nobody
+  // did, for the one whose turn it was had been spoken to and was up already.
+  observe: (es, s) => {
+    const n = rising(es, s as Row | null);
+    return { sign: { n: `+${n}` }, short: n === 0 ? "Nobody else stands up next turn" : n === 1 ? "Another stands up next turn" : `${n} more stand up next turn` };
+  },
   hooks: {
     turnStart: (es) => {
       if (es.enc.turn !== 1) return;

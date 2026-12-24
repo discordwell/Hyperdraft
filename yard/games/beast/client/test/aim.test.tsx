@@ -38,7 +38,7 @@ import { STARTER, kindId } from "../../mechanics/cage/cards.ts";
 import { lightsOf } from "../../mechanics/cage/lights.ts";
 import { DRESS } from "../dress.tsx";
 import { engine } from "../engine.tsx";
-import { landsAt, plateUnder, roomOf } from "../aim.ts";
+import { bodies, landsAt, plateUnder, roomOf } from "../aim.ts";
 import { HEAD } from "../corners.ts";
 import { dropKey, figureBox, goesFrom, goesOn, staysOutOn } from "../fight.tsx";
 import { handCard } from "../gestures.tsx";
@@ -755,7 +755,7 @@ describe("a press with a card in the air belongs to the thing it is on, or the n
   it("goes the same way let go of a drag, and by a finger", () => {
     for (const box of [DESK, boxAt(844, 390, "phone")]) {
       const { t, l, uid, card, own, enemyOf } = fight("guard", box);
-      const room = roomOf(l as PhoneFightLayout, box === DESK ? l.bandTop : l.hand.y, enemyOf, game);
+      const room = roomOf(l as PhoneFightLayout, box === DESK ? l.bandTop : l.hand.y, bodies(l, null, enemyOf, game));
       expect(landsAt(room, mid(own))).toBe(DROP.thing(uid));
       expect(landsAt(room, { x: own.x + own.w / 2, y: own.y - 20 })).toBe(DROP.thing(uid));
       const bar = box === DESK ? HEAD : BAR_H;
@@ -778,7 +778,7 @@ describe("a press with a card in the air belongs to the thing it is on, or the n
           const { l, uid, enemyOf } = inRow(row, key, box);
           const { intent } = l.stands.get(thingFigure(uid))!, plate = l.lines.get(uid)!;
           const sign = box === DESK ? { x: intent.x - 40, y: intent.y - 39, w: 80, h: 38 } : (l as PhoneFightLayout).phone.intents.get(uid)!;
-          const room = roomOf(l as PhoneFightLayout, box === DESK ? l.bandTop : l.hand.y, enemyOf, game);
+          const room = roomOf(l as PhoneFightLayout, box === DESK ? l.bandTop : l.hand.y, bodies(l, null, enemyOf, game));
           for (const r of [sign, plate])
             for (const x of [r.x + 1, r.x + r.w / 2, r.x + r.w - 1]) for (const y of [r.y + 1, r.y + r.h / 2]) expect([key, x, y, landsAt(room, { x, y })]).toEqual([key, x, y, DROP.thing(uid)]);
         }
@@ -789,7 +789,7 @@ describe("a press with a card in the air belongs to the thing it is on, or the n
       for (const row of ROWS) {
         for (const key of row) {
           const { l, uid, enemyOf, own } = inRow(row, key, box);
-          const room = roomOf(l as PhoneFightLayout, box.form === "phone" ? l.hand.y : l.bandTop, enemyOf, game), plate = l.lines.get(uid)!;
+          const room = roomOf(l as PhoneFightLayout, box.form === "phone" ? l.hand.y : l.bandTop, bodies(l, null, enemyOf, game)), plate = l.lines.get(uid)!;
           for (let y = Math.max(l.stage.y, own.y - 30); y < plate.y + plate.h; y += 6) {
             const p = { x: plate.x + plate.w / 2, y };
             if (landsAt(room, p) !== DROP.thing(uid)) continue;
