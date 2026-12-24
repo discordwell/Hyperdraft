@@ -24,6 +24,7 @@ import { Claim, LAND, LANDS_THROUGH, SKATE_WITH_HER, claimsOf } from "./line.tsx
 import { whole } from "./sum.tsx";
 import { UNSURE, reachedAt } from "./num.tsx";
 import { markGlyph, thingGlyph } from "./place-marks.ts";
+import { pointing } from "./pointed.ts";
 import type { End, FightLayout } from "./shape.tsx";
 import { ART, FIG } from "./shape.tsx";
 import { COSTS } from "./skin/palette.ts";
@@ -223,11 +224,10 @@ export function ThingMark(props: { readonly end: End; readonly then?: EndNumbers
 /** What ends the turn, told of when it is pointed at, held or gone to by the keys: all the numbers of the page are that end's then. */
 export function Asked(props: { readonly onAsk: (on: boolean) => void; readonly children: ReactNode }) {
   const { onAsk } = props;
-  const [on, off] = [() => onAsk(true), () => onAsk(false)];
   // The button gone from under the pointer asks nothing.
   useEffect(() => () => onAsk(false), [onAsk]);
   return (
-    <span onPointerEnter={on} onPointerLeave={off} onPointerCancel={off} onFocus={(e) => e.target.matches(":focus-visible") && on()} onBlur={off} style={{ display: "contents" }}>
+    <span {...pointing(() => onAsk(true), () => onAsk(false))} style={{ display: "contents" }}>
       {props.children}
     </span>
   );
