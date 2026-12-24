@@ -16,7 +16,7 @@ import { PokemonHand } from './Hand';
 import { Lands } from './Lands';
 import { fallen, lays, worth } from './lay';
 import lesson from './lesson.json';
-import { AGAIN_MS, Mon, Scan } from './Mon';
+import { AGAIN_MS, Mon, Scan, takeUp } from './Mon';
 import { lateOf, Stir } from './Meadow';
 import { decksAhead } from './pictures';
 import { platesOf, withSigns } from './manual';
@@ -122,9 +122,15 @@ function TheirHand({ side }: { side: Side }) {
   );
 }
 
+/** The Energy that a retreat takes: the one kind it can be paid with, or any. */
+function pays(moves: readonly Move[], front: Card): Type {
+  const kinds = new Set(moves.flatMap((m) => (m.kind === 'retreat' && !m.why_not ? m.id.split('|').slice(2) : [])).map((id) => front.energy?.find((e) => e.id === id)?.type));
+  return kinds.size === 1 ? [...kinds][0] ?? 'Colorless' : 'Colorless';
+}
+
 /** What this turn still allows once: it lies there until it is used, and has the rim of what can be done as long as you hold what it takes. */
 function Once({ side }: { side: Side }) {
-  const { preview, board, table: { moves } } = usePlay<PokemonBoard>();
+  const { preview, board, hold, pointer, el, bind, drop, note, table: { moves } } = usePlay<PokemonBoard>();
   const kept = useRef(moves); // there are none while a move is being shown, and in a question they are its answers
   if (moves.length && !board.ask) kept.current = moves;
   if (board.whose_turn !== 'you') return <div className="pk-once" data-out="" />;
@@ -137,7 +143,7 @@ function Once({ side }: { side: Side }) {
     ['energy_attached_this_turn', 'Energy', 'One Energy a turn, from your hand onto one of your Pokémon', <Bead key="e" type={energy} />, (m) => m.kind === 'energy'],
     ['supporter_played_this_turn', 'Supporter', 'One Supporter a turn', <PersonSign key="p" />, (m) => m.kind === 'play' && board.cards[m.source!]?.kind === 'Supporter'],
     ['stadium_played_this_turn', 'Stadium', 'One Stadium a turn', <FlagSign key="f" />, (m) => m.kind === 'play' && board.cards[m.source!]?.kind === 'Stadium'],
-    ['retreated_this_turn', 'Retreat', `Once a turn your Active Pokémon can go back to the Bench${front ? `, for ${front.retreat ? `${front.retreat} Energy` : 'nothing'}` : ''}`, <SwapSign key="s" />, (m) => m.kind === 'retreat'],
+    ['retreated_this_turn', 'Retreat', `Once a turn, drag your Active Pokémon onto one on the Bench${front ? `. It costs ${front.retreat ? `${front.retreat} Energy` : 'nothing'}` : ''}`, <SwapSign key="s" />, (m) => m.kind === 'retreat'],
   ];
   const stays = !!front && (!!front.notes?.includes("Can't retreat") || !!front.conditions?.some((c) => /^(Asleep|Paralyzed)$/.test(c)));
   /** Why it cannot be done at all in this turn. */
@@ -148,8 +154,25 @@ function Once({ side }: { side: Side }) {
     <div className="pk-once" aria-label="Once this turn">
       {all.map(([key, name, words, sign, is]) => {
         const used = !!side[key] || !!no(key), can = !used && kept.current.some((m) => m.why_not === null && is(m));
-        const bars = kept.current.find(is)?.why_not, not = bars ? `${bars}.` : name === 'Retreat' ? 'Not now.' : `You hold no ${name} card.`;
-        return <span key={key} aria-label={name} data-used={used ? '' : undefined} data-can={can ? '' : undefined} data-uses={preview?.change(`you.${key}`) ? '' : undefined} data-say={`${words}. ${side[key] ? 'Done for this turn.' : no(key) ? `${no(key)}.` : can ? 'You still can.' : not}`}>{sign}</span>;
+        const bars = kept.current.find(is)?.why_not, lacks = bars?.startsWith('Retreating costs') && front?.energy, not = lacks ? `${front!.name} has ${lacks.length || 'none'}.` : bars ? `${bars}.` : name === 'Retreat' ? 'Not now.' : `You hold no ${name} card.`;
+        const says = `${words}. ${side[key] ? 'Done for this turn.' : no(key) ? `${no(key)}.` : can ? 'You still can.' : not}`;
+        const up = name === 'Retreat' && !!hold && hold.source === side.active;
+        const own = { 'aria-label': name, 'data-used': used ? '' : undefined, 'data-can': can ? '' : undefined, 'data-uses': (up && can) || preview?.change(`you.${key}`) ? '' : undefined, 'data-say': says };
+        if (name !== 'Retreat' || !front) return <span key={key} {...own}>{sign}</span>;
+        const back = side[key] ? 'You retreated this turn' : no(key) ?? bars ?? 'Not now';
+        const press = (touch: boolean) => {
+          if (up) drop();
+          else if (can) takeUp(el(`thing:${side.active}`), touch);
+          else note(back, 'pk:retreat');
+        };
+        return (
+          <span key={key} {...own} ref={bind('pk:retreat')} role="button" tabIndex={0} data-own-touch="" aria-disabled={can ? undefined : true}
+            onClick={() => press(pointer.current.touch)}
+            onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); e.stopPropagation(); if (!e.repeat) press(true); } }}>
+            {sign}
+            {up && can && <b className="pk-price"><b>{front.retreat ?? 0}</b><Bead type={pays(kept.current, front)} /></b>}
+          </span>
+        );
       })}
     </div>
   );
