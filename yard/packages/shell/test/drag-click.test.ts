@@ -219,6 +219,16 @@ describe("a card taken up by a click", () => {
     expect(store.get()).toBeNull();
   });
 
+  it("is aimed where it goes to one of several: over what the game says, and nothing of it flies back", () => {
+    const store = new DragStore();
+    const stop = carry({ uid: 7, from: "hand", card: { x: 80, y: 560, w: 120, h: 170 }, at: { clientX: 100, clientY: 600 }, aims: true, over: (x) => (x > 300 ? "foe" : null), onLost: () => undefined, store });
+    expect(store.get()).toMatchObject({ carried: true, aims: true, over: null });
+    win.dispatchEvent(pointer("pointermove", { x: 400, y: 300 }, "mouse"));
+    expect(store.get()).toMatchObject({ x: 400, y: 300, over: "foe" });
+    stop(true);
+    expect([store.get(), store.getBack()]).toEqual([null, null]);
+  });
+
   it("goes back to its place when it is put down, or when something opens over the page", () => {
     const store = new DragStore();
     taken(store)(true);

@@ -12,7 +12,7 @@ import { createElement } from "react";
 import { beforeEach, expect, it, vi } from "vitest";
 import type { ActionKey, CardFace } from "../src/game.ts";
 import { StoreContext } from "../src/app/context.tsx";
-import { arrowOf, besideArrow } from "../src/ui/AimLayer.tsx";
+import { AimLayer, arrowOf, besideArrow } from "../src/ui/AimLayer.tsx";
 import { FINGER_UP, drags } from "../src/ui/drag.ts";
 import { Hand } from "../src/ui/hand/Hand.tsx";
 import { layHand } from "../src/ui/hand/lay.ts";
@@ -115,6 +115,16 @@ it("has its point where the pointer is, over a foe and over the ground alike", a
     expect([x, y, near < 0.02]).toEqual([x, y, true]);
   }
   await card.letGo(340, 300);
+});
+
+it("has its point where a place sends the card on to, and at the pointer over any other", async () => {
+  const page = await mounted(createElement(AimLayer, { uid: 2, from: FROM, on: () => ({ x: 0, y: 0 }), sent: (over, at) => (over === "table" ? { x: at.x, y: 250 } : null), small: false }));
+  for (const [over, y] of [["table", 250], ["left", 400], [null, 400]] as const) {
+    await page.after(() => drags.set({ uid: 2, from: "hand", x: 300, y: 400, grab: { x: 0, y: 0 }, w: 120, h: 170, over, aims: true }));
+    const [edge] = page.of("path").filter((p) => p["data-edge"] !== undefined);
+    expect([over, Math.min(...pointsOf(String(edge!["d"])).map((p) => Math.hypot(p.x - 300, p.y - y))) < 0.02]).toEqual([over, true]);
+  }
+  await page.after(() => drags.set(null));
 });
 
 it("goes up out of its card and then over, across no other card of the hand, and turns smoothly as the pointer goes", () => {

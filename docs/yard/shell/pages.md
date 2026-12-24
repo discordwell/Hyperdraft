@@ -206,7 +206,9 @@ where the row, the open table and the places stand, and keeps which card is up i
   keeps an element there in the arrow's own frame. For a place chosen with a key, `told` on it is where those words stand, and
   the arrow points up at them.
 - A hand of a game's own has the same from `startDrag({ aims: true, ... })` (`src/ui/drag.ts`) and `<AimLayer>`, which is told where
-  it starts and which places take the card, and draws itself as the pointer moves.
+  it starts and which places take the card, and draws itself as the pointer moves. A card that a click picks up and the mouse
+  takes along has it from `carry({ aims: true, ... })`. Where the open table sends a card on to its one foe, `sent` says where
+  on that foe the arrow's point stands.
 - `heldOver` is how a card that goes with the pointer is drawn over a place, smaller or not at all, so that it hides nothing of what the play makes
   there. It is asked for the open table too (`TABLE`), for a card that does something to whoever stands there.
 - A card that can't be played has its reason in `why`, and it is said when the card comes back.

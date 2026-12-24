@@ -377,7 +377,7 @@ function landing(from: string, home = false, near?: Parameters<typeof startDrag>
  * it springs back to its place. The page keeps which card is up, and its own controls take the press that plays it: the
  * card lets every press through. `onLost`: something opened over the page took it away (`cancelDrags`).
  */
-export function carry(opts: { readonly uid: number; readonly from: string; readonly card: Rect; readonly at: { readonly clientX: number; readonly clientY: number }; readonly onLost: () => void; readonly store?: DragStore }): (back: boolean) => void {
+export function carry(opts: { readonly uid: number; readonly from: string; readonly card: Rect; readonly at: { readonly clientX: number; readonly clientY: number }; readonly onLost: () => void; /** As a drag's (`startDrag`). */ readonly over?: (x: number, y: number) => string | null; readonly aims?: boolean; readonly store?: DragStore }): (back: boolean) => void {
   if (typeof window === "undefined") return () => undefined;
   const store = opts.store ?? drags;
   const { x, y, w, h } = opts.card;
@@ -389,7 +389,7 @@ export function carry(opts: { readonly uid: number; readonly from: string; reado
     // Another card is dragged meanwhile.
     if (store.get() !== null && store.get()!.carried !== true) return;
     const p = designPoint(client.x, client.y);
-    store.set({ uid: opts.uid, from: opts.from, x: p.x, y: p.y, grab, w, h, carried: true, ...land.over(p) });
+    store.set({ uid: opts.uid, from: opts.from, x: p.x, y: p.y, grab, w, h, carried: true, ...(opts.aims === true ? { aims: true } : {}), ...(opts.over === undefined ? land.over(p) : { over: opts.over(p.x, p.y), on: null }) });
   };
   const move = (e: PointerEvent) => {
     if (e.pointerType !== "mouse") return;
