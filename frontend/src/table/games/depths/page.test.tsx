@@ -6,16 +6,17 @@ import MatchPage from '../../Match';
 import { toldAt } from '../../kit/signs';
 import { markIntro } from '../../memory';
 import { loadGame } from '../../module';
-import recorded from '../../recorded/depths.json';
-import { forecast } from './Board';
+import { forecast, savedBy, type Looks } from './forecast';
 import type { DepthsBeat } from './beats';
 import type { Card, DepthsBoard } from './board-state';
+import { steps as played } from './match-played';
+import type { Held } from './scene/stage';
 
-vi.mock('./scene/stage', () => ({ Stage: class { start() {} stop() {} set() {} follow() {} settle() {} raise() {} carry() {} lands() {} darkIn() { return 0; } foresee() {} berth() { return null; } where() { return null; } no() {} tipAt() { return null; } } }));
+vi.mock('./scene/stage', () => ({ Stage: class { start() {} stop() {} opens() {} set() {} follow() {} settle() {} raise() {} carry() {} lands() {} darkIn() { return 0; } foresee() {} berth() { return null; } where() { return null; } no() {} tipAt() { return null; } } }));
 beforeAll(async () => { await loadGame('depths'); }, 30_000);
 afterEach(() => vi.unstubAllGlobals());
 
-const dealt = (recorded as unknown as { board: DepthsBoard }[])[0].board;
+const dealt = played[0].board;
 const move = (kind: string, source: string | null, label: string, placement: string | null = null) => (
   { id: source ? `${kind}:${source}` : kind, label, kind, source, targets: [], modes: [], placement, x: null, why_not: null, chance: false, attackers: [], blocks: [] });
 const rise = move('rise', 'f0', 'Your Flagship rises to Periscope', 'depth_1');
@@ -105,7 +106,7 @@ it('says on a phone that what is shown is not done yet, until the second tap doe
 });
 
 const boat = (name: string, more: Partial<Card>): Card => ({ ...dealt.cards.f0, flagship: false, name, power: 1, hull: 1, left: 1, depth: 0, seen: true, ...more });
-const shot = { damage: 1, loss: 0, hull_left: { f1: 24 }, steps_in: false, guards: {} };
+const shot = { damage: 1, loss: 0, hull_left: { f1: 24 }, guards: {} };
 const among = (more: Partial<DepthsBoard> = {}): DepthsBoard => ({
   ...dealt, ...more, you: { ...dealt.you, boats: ['f0', 'd1', 'w1', 's1'] },
   cards: { ...dealt.cards, f0: { ...dealt.cards.f0, power: 1 }, d1: boat('Drone', { fresh: true, aims: { f1: shot } }), w1: boat('Escort Frigate', { fresh: true, waits: true }), s1: boat('Wolf Cub', { loaded: false }) },
@@ -131,8 +132,8 @@ it('does not call their turn yours while you are asked who guards', async () => 
 it('what a torpedo of yours will do stands beside the hull until it hits, and goes when another boat takes it', () => {
   const [me, them] = [dealt.you.flagship, dealt.foe.flagship];
   const board = { ...dealt, shot: { from: me, to: them, power: 2, damage: 2, hull_left: { [them]: 23 }, seen: true, look: 1, guards: {} } } as DepthsBoard;
-  const held = { move: { kind: 'fire' }, board: { ...dealt, shot: null }, change: () => null, fate: () => null } as unknown as Parameters<typeof forecast>[0]['preview'];
-  const left = (beat: Partial<DepthsBeat> | null) => forecast({ board, aim: null, preview: held }, null, beat as DepthsBeat | null).get(them);
+  const held = { move: { kind: 'fire' }, from: dealt, board: { ...dealt, shot: null }, change: () => null, fate: () => null } as unknown as Looks['preview'];
+  const left = (beat: Partial<DepthsBeat> | null) => forecast({ board, aim: null, preview: held, table: { coming: null, step: null, steps: [] } }, null, beat as DepthsBeat | null).get(them);
   expect(left(null)).toBe(23);
   expect(left({ kind: 'guard', from: them })).toBe(23);
   expect(left({ kind: 'guard', from: 'f9' })).toBeUndefined();
@@ -141,9 +142,41 @@ it('what a torpedo of yours will do stands beside the hull until it hits, and go
   expect(left({ kind: 'sunk', to: 'f9' })).toBeUndefined();
 });
 
+// On 2026-12-24 a silent shot at a Flagship said "12 to 12" and did 1: another boat had just taken the shot before it, and the Flagship counted as saved
+// for the next one too. Every shot of a played match, right after each thing that can have come before it.
+it('the number over the target is what the torpedo does if nobody steps in, whatever has come before', () => {
+  let shots = 0;
+  for (const { board } of played) {
+    for (const from of board.you.boats) {
+      for (const [to, { damage }] of Object.entries(board.cards[from].aims ?? {})) {
+        const aim = { ...shot, damage, hull_left: { [to]: Math.max(0, board.cards[to].left! - damage) } }; // the match was kept before the rules said that themselves
+        const held = { id: from, card: { ...board.cards[from], aims: { [to]: aim } }, target: to, sent: false } as unknown as Held;
+        const hung = { ...board, shot: { from, to, power: 1, damage: 1, hull_left: {}, seen: true, look: 0, guards: {} } } as DepthsBoard;
+        const by = board.foe.boats.find((id) => id !== to) ?? 'f9';
+        const was = { from: hung, move: { kind: 'fire' }, board, change: () => null, fate: () => null } as unknown as Looks['preview'];
+        for (const kind of ['fire', 'let', 'guard', 'alone', 'look']) {
+          const steps = [{ n: 0, board: hung, beats: [] }, { n: 1, kind, board, beats: kind === 'guard' ? [{ kind: 'guard', source: by, target: from }] : [] }] as unknown as Looks['table']['steps'];
+          const table = { coming: null, step: steps[1], steps };
+          const looks: Looks = { board, aim: `thing:${to}`, preview: null, table };
+          expect([...forecast(looks, held, null)]).toEqual(Object.entries(aim.hull_left));
+          expect(savedBy(looks, held)).toBeNull();
+          // And once the server has looked at it too: what it says of a hull stands, also where a boat sinks.
+          const sees = { ...was, from: board, change: (path: string) => { const left = aim.hull_left[path.split('.')[0]]; return path.endsWith('.left') && left > 0 ? { to: left } : null; }, fate: (id: string) => (aim.hull_left[id] === 0 ? { kind: 'dies' } : null) } as unknown as Looks['preview'];
+          expect(forecast({ ...looks, preview: sees }, held, null)).toEqual(new Map(Object.entries(aim.hull_left)));
+          expect(savedBy({ ...looks, preview: sees }, null)).toBeNull(); // an order in the hand, or End turn
+          // With nothing in the hand the one that was saved is well.
+          if (kind === 'guard') expect(savedBy({ ...looks, preview: was }, null)).toBe(to);
+          shots++;
+        }
+      }
+    }
+  }
+  expect(shots).toBeGreaterThan(50);
+});
+
 // On 2026-12-23 five numbers and a cross stood under the thumb that aimed, and what stood free above said only what the distance took.
 it('says over the finger what a shot comes to and what it may cost, and leaves the boat under it bare', async () => {
-  const aim = { damage: 2, loss: 1, hull_left: { f1: 23 }, steps_in: false, guards: { f1: { takes: 2, back: 3, hull_left: { f0: (dealt.cards.f0.left ?? 25) - 3 } } } };
+  const aim = { damage: 2, loss: 1, hull_left: { f1: 23 }, guards: { f1: { takes: 2, back: 3, hull_left: { f0: (dealt.cards.f0.left ?? 25) - 3 } } } };
   const seen = { ...dealt, cards: { ...dealt.cards, f0: { ...dealt.cards.f0, aims: { f1: aim } }, f1: { ...dealt.cards.f1, seen: true, known: true, left: 25, hull: 25 } } };
   const sent = open(seen, [{ ...move('fire', 'f0', 'Flagship fires'), targets: ['f1'] as never[] }]);
   tap(await flagship(), 100, height(2));
@@ -290,23 +323,28 @@ it('says how one guards at the first shot, and never again', async () => {
   expect(document.querySelector('.dp-hint')).toBeNull();
 });
 
-// On 2026-12-24 a new player lost a match with a boat beside the Flagship that had fired, and so could not guard: nothing had said so. The shield
-// of the boat that fires meant another thing as well: that somebody of theirs may step in.
-it('while I aim, my boats that can guard on their turn wear a shield, and the one that fires loses it; what it means is told once', async () => {
+// On 2026-12-24 a new player lost a match with a boat beside the Flagship that had fired, and so could not guard: nothing had said so. And a critic read
+// the same shield on both sides as one thing: during a shot it says who may step in now, and only theirs wear it; mine say it as the turn is about to end.
+it('while I aim only theirs wear a shield; my boats that can guard on their turn wear one as End turn is touched, and what it means is told once', async () => {
   localStorage.clear();
   const aim = { ...shot, guards: { f1: { takes: 1, back: 2, hull_left: { f0: 20 } } } }, sea = among();
   Object.assign(sea.cards, { f0: { ...sea.cards.f0, steps_in: true, aims: { f1: aim } }, d1: { ...sea.cards.d1, steps_in: false }, w1: { ...sea.cards.w1, steps_in: true }, s1: { ...sea.cards.s1, steps_in: false }, f1: { ...sea.cards.f1, seen: true, known: true, left: 25, hull: 25 } });
-  const worn = () => ['f0', 'w1', 'd1', 's1'].filter((id) => shield(id) && shield(id)!.dataset.goes === undefined);
+  const worn = () => ['f0', 'w1', 'd1', 's1', 'f1'].filter((id) => shield(id) && shield(id)!.dataset.goes === undefined);
   open(sea, [{ ...move('fire', 'f0', 'Flagship fires'), targets: ['f1'] as never[] }, move('end', null, 'End turn')]);
   const boat = await flagship();
   expect(worn()).toEqual([]);
+  const ends = await screen.findByText('End turn');
+  await act(async () => { point('pointerdown', ends, 340, 800); });
+  expect(worn()).toEqual(['f0', 'w1']);
+  await act(async () => { point('pointercancel', ends, 340, 800); });
+  expect(worn()).toEqual([]);
   tap(boat, 100, height(2));
-  await waitFor(() => expect(worn()).toEqual(['f0', 'w1']));
+  expect(worn()).toEqual([]);
   expect(document.querySelector('.dp-hint')).toBeNull();
   const target = document.querySelector<HTMLElement>('[data-thing=f1]')!;
   document.elementFromPoint = () => target;
   await act(async () => tap(target, 300, height(2)));
-  expect(worn()).toEqual(['w1']);
+  expect(worn()).toEqual(['f1']);
   expect(document.querySelector('.dp-hint')?.textContent).toMatch(/one that has fired cannot/i);
   cleanup();
   localStorage.setItem('hyperdraft:depths:aimed', 'true');
@@ -316,6 +354,24 @@ it('while I aim, my boats that can guard on their turn wear a shield, and the on
   await act(async () => tap(document.querySelector('[data-thing=f1]')!, 300, height(2)));
   expect(shield('f1')).not.toBeNull();
   expect(document.querySelector('.dp-hint')).toBeNull();
+});
+
+// On 2026-12-24 a silent shot took three touches: the pull, "Stay dark", and "Tap again".
+it('of a boat that can stay dark, the touch on "Stay dark" or on "Be seen" is the shot', async () => {
+  const sea = among(), both = [0, 1].map((dark) => ({ ...move('fire', 'f0', dark ? 'Flagship fires, 1 Sonar' : 'Flagship fires'), id: `fire:f0:f1${dark ? ':dark' : ''}`, targets: ['f1'] as never[], modes: [dark] as never[], chance: true }));
+  Object.assign(sea.cards, { f0: { ...sea.cards.f0, aims: { f1: shot } }, f1: { ...sea.cards.f1, seen: true, known: true, left: 25, hull: 25 } });
+  for (const [word, id] of [['Stay dark', 'fire:f0:f1:dark'], ['Be seen', 'fire:f0:f1']]) {
+    const sent = open(sea, [...both, move('end', null, 'End turn')]);
+    tap(await flagship(), 100, height(2));
+    document.elementFromPoint = () => document.querySelector('[data-thing=f1]');
+    await act(async () => tap(document.querySelector('[data-thing=f1]')!, 300, height(2)));
+    if (!screen.queryByText(word)) await act(async () => tap(document.querySelector('[data-thing=f1]')!, 300, height(2)));
+    const disc = (await screen.findByText(word)).closest('button')!;
+    point('pointerdown', disc, 100, 500);
+    fireEvent.click(disc, { detail: 1, clientX: 100, clientY: 500 });
+    await waitFor(() => expect(sent).toEqual([id]));
+    cleanup();
+  }
 });
 
 // On 2026-12-24 a new player's boats lay 40 px beside their places from the moment the first lesson's strip was gone: only the window's own size was watched.

@@ -75,6 +75,7 @@
 .dp-boat { position: absolute; left: 0; top: 0; cursor: default; will-change: transform; transform-origin: 0 0; }
 .dp .dp-boat::after { display: none; }
 .dp .dp-boat[data-acting] { scale: 1; }
+.dp-shape { position: absolute; }
 .dp-boat:focus-visible { outline: 3px dotted var(--dp-salt); outline-offset: 4px; border-radius: 50%; }
 .dp-boat[data-usable] { cursor: grab; }
 .dp-boat[data-dark]:has(.dp-look:not([data-off])) { cursor: pointer; }
@@ -103,7 +104,7 @@
 .dp-look .dp-plate b { font-size: calc(var(--s) * .92); }
 .dp-look[data-off] { opacity: .62; }
 .dp-boat[data-aimed] .dp-look .dp-plate { filter: drop-shadow(0 0 8px #bdf0dc) drop-shadow(0 2px 3px rgb(2 8 12 / .6)); }
-.dp-paid { --s: calc(var(--s0) * .62); opacity: .66; }
+.dp-paid { --s: calc(var(--s0) * .94); } /* what it cost them is the one clue to what lies there: 10 px of it could not be read on a phone (2026-12-24) */
 .dp-ghost { opacity: 1 !important; }
 .dp-rider { will-change: transform; position: absolute; left: 0; top: 0; z-index: 22; pointer-events: none; }
 .dp-shot { position: absolute; width: 150px; height: 96px; margin: -48px 0 0 -90px; pointer-events: none; }
@@ -137,6 +138,7 @@
 .t-table[data-game=depths]:has(.dp[data-own-spent]) .t-moving > .t-hand-card { display: none; } /* it has gone there already, and not to the wrecks */
 .dp-order { width: 58px; height: 58px; border-radius: 1px; box-shadow: 0 0 0 2px #d9cfb4, 0 5px 14px rgb(1 5 9 / .5); }
 .dp .dp-order[data-acting] { scale: 1.12; }
+.dp-order > .dp-pennant { position: absolute; z-index: 1; right: -13px; bottom: -13px; height: 50px; width: auto; filter: drop-shadow(0 2px 3px rgb(1 5 9 / .7)); } /* the depth it lies at */
 .dp-order > .dp-hits { position: absolute; z-index: 1; left: 50%; bottom: 0; translate: -50% 42%; --s: calc(var(--s0) * .92); } /* what it will do to a Flagship next */
 .dp-soon { display: inline-flex; align-items: center; gap: 2px; font: 400 calc(var(--s) * .8)/1 var(--dp-face); color: #ffe9b4; text-shadow: 0 1px 3px #04141c, 0 0 5px #04141c; } /* what a boat will do by itself next */
 .dp-soon img { width: calc(var(--s) * 1.7); filter: brightness(0) invert(.93) sepia(.3) drop-shadow(0 1px 2px #04141c); } /* its outline: the painting is dark, and small here */
@@ -278,13 +280,18 @@
 .dp-door { position: relative; display: block; overflow: hidden; background: var(--dp-sea); }
 .dp-door canvas { position: absolute; inset: 0; width: 100%; height: 100%; animation: t-in .5s; }
 .dp-door::after { content: ''; position: absolute; inset: 0; background: linear-gradient(rgb(6 22 32 / .28), rgb(6 22 32 / 0) 34%); }
-/* they ride in it, each in a time of its own */
+/* Each Flagship lies in open water (DoorSea measures it), as large as that lets it be: yours rides, theirs goes by in the dark and is gone again. */
+.dp-door-boat { position: absolute; left: var(--mine-x); top: var(--mine-y); width: var(--mine-w); translate: -50% -50%; }
+.dp-door-boat[data-dark] { left: var(--theirs-x); top: var(--theirs-y); width: var(--theirs-w); }
+.dp-door-boat > .dp-pic-hull { position: static; display: block; width: 100%; } .dp-door-boat > .dp-pic-hull[data-dark] { transform: scaleX(-1); }
 @media (prefers-reduced-motion: no-preference) {
-  .dp-door .dp-pic-hull { animation: dp-ride 5.6s ease-in-out infinite alternate; }
-  .dp-door .dp-pic-hull[data-dark] { animation: dp-drift 13s ease-in-out infinite alternate; }
+  .dp-door-boat { animation: dp-comes-up .6s cubic-bezier(.2, .8, .3, 1) backwards; }
+  .dp-door-boat > .dp-pic-hull { animation: dp-ride 5.6s ease-in-out infinite alternate; }
+  .dp-door-boat > .dp-pic-hull[data-dark] { animation: dp-goes-by 26s linear infinite; animation-delay: -5s; }
 }
-@keyframes dp-ride { from { translate: 0 -5px; rotate: -.7deg; } to { translate: 0 6px; rotate: .6deg; } }
-@keyframes dp-drift { from { translate: 22px 5px; rotate: .5deg; } to { translate: -22px -5px; rotate: -.4deg; } }
+@keyframes dp-comes-up { from { opacity: 0; transform: translateY(44px) rotate(-3deg) scale(.92); } }
+@keyframes dp-ride { from { translate: 0 -6px; rotate: -.9deg; } to { translate: 0 7px; rotate: .8deg; } }
+@keyframes dp-goes-by { 0% { translate: 52% 4%; opacity: 0; } 8%, 92% { opacity: 1; } 100% { translate: -12% -2%; opacity: 0; } }
 .t-table[data-game=depths] .t-door-head h1 { font: 400 clamp(64px, 9vw, 132px)/.86 var(--dp-face); text-transform: uppercase; letter-spacing: .01em; color: #fff9e4; text-shadow: 0 3px 0 rgb(12 36 46 / .7), 0 0 40px rgb(8 34 44 / .55); }
 .t-table[data-game=depths] .t-door-head > p { font-weight: 600; color: #fff9e4; text-shadow: 0 1px 2px rgb(8 30 40 / .9), 0 0 16px rgb(8 30 40 / .8); }
 .t-table[data-game=depths] .t-door-head > .t-door-record { align-self: start; color: #fff9e4; text-shadow: 0 1px 2px rgb(8 30 40 / .9), 0 0 14px rgb(8 30 40 / .8); }
@@ -320,8 +327,8 @@
 /* ---- the phone */
 @media (max-width: 699px), (max-height: 479px) {
   .t-table[data-game=depths] .t-float, .dp-took b { font-size: 42px; -webkit-text-stroke-width: 7px; }
-  .dp-door .dp-pic-hull:not([data-dark]) { left: 25% !important; top: 77% !important; width: 40% !important; } /* above the bar */
-  .dp-door .dp-pic-hull[data-dark] { left: 78% !important; top: 74.5% !important; }
+  .dp-door-boat { left: 25%; top: 77%; width: 40%; } /* above the bar */
+  .dp-door-boat[data-dark] { left: 78%; top: 74.5%; width: 30%; }
   .dp-tags { gap: 3px; }
   .dp-foe { --s: 23px; right: 10px; top: 45px; gap: 11px; }
   .dp-count .t-stat { font-size: 20px; margin-left: 4px; }
@@ -329,7 +336,7 @@
   .dp-orders { top: 78px; left: 8px; gap: 6px; }
   .dp:is([data-held=boat], [data-shot]) .dp-hand { transform: none; }
   .dp-orders[data-side=foe] { right: 8px; top: 76px; }
-  .dp-order { width: 32px; height: 32px; }
+  .dp-order { width: 32px; height: 32px; } .dp-order > .dp-pennant { right: -8px; bottom: -9px; height: 33px; }
   .dp-sun { width: 32px; height: 32px; margin: -16px 0 0 -16px; }
   .dp-disc { font-size: 16px; }
   .dp-hand.t-hand { left: 12px; right: 12px; height: 112px; bottom: 92px; }

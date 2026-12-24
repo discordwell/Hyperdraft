@@ -1,7 +1,8 @@
 /** Pictures outside a match, built from the same sea, boats and plates: the door, and the two of the introduction. */
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { say } from '../../audio';
 import { fetchHulls, hullOf, hullUrl } from './scene/hulls';
-import { measure } from './scene/layout';
+import { measure, openWater } from './scene/layout';
 import { grainOf, seaOf } from './scene/paint';
 import { Guard, Loss, Plate } from './signs';
 
@@ -10,8 +11,13 @@ const Hull = ({ of, x, y, w, foe = false, dark = false }: { of: string; x: numbe
 );
 const At = ({ x, y, children }: { x: number; y: number; children: React.ReactNode }) => <span className="dp-pic-at" style={{ left: `${x}%`, top: `${y}%` }}>{children}</span>;
 
-/** The door is the sea itself, painted before your eyes: one boat in it, and the shadow of another. It is there when the match opens. */
-export function DoorSea() {
+/** The Flagship of each fleet (`src/cards/depths/fleets/cards.py`). */
+const FLAGSHIPS: Record<string, string> = { wolfpack: 'shadow_vector', silent: 'pressure_hull_veteran', carrier: 'wolf_at_the_door', deep: 'coelacanth_class' };
+
+const thin = (deck: string) => (({ w, h }) => w / h)(hullOf({ art: `${FLAGSHIPS[deck]}.png` }));
+
+/** The door is the sea itself, painted before your eyes: your Flagship rides in it, and the shadow of theirs goes by. It is there when the match opens. */
+export function DoorSea({ you, foe }: { you: string; foe: string }) {
   const own = useRef<HTMLSpanElement>(null);
   const [begun, setBegun] = useState(false);
   useEffect(() => {
@@ -26,10 +32,31 @@ export function DoorSea() {
     void sea.done.then(() => fetchHulls()); // the match and the introduction find them there
     return () => { live = false; };
   }, []);
+  useLayoutEffect(() => { // both lie in open water, wherever the page leaves it (2026-12-24: one had its tower under a deck, the other was cut off by the row)
+    const door = own.current?.closest('.t-door');
+    if (!door) return;
+    const lay = () => {
+      const page = own.current!.getBoundingClientRect(), { water } = measure(page.width, page.height), foot = door.querySelector('.t-door-foot')!;
+      const bar = getComputedStyle(foot).position === 'sticky', taken = [...door.querySelectorAll(`.t-door-head > *, .t-door-v, .t-seat-face, .t-seat-words > *, .t-seat-deck, .t-door-foot${bar ? '' : ' > *'}`)].map((e) => e.getBoundingClientRect()).filter((r) => r.width).map((r) => ({ x: r.left - page.left, y: r.top - page.top, w: r.width, h: r.height }));
+      const sea = { w: page.width, h: page.height, water, taken }, decks = door.querySelector('.t-seat-decks')!.getBoundingClientRect();
+      const lies = { mine: openWater(sea, thin(you), { x: decks.left - page.left + decks.width / 2, y: page.height }), theirs: openWater(sea, thin(foe), { x: page.width, y: water }, 0.12) };
+      Object.entries(lies).forEach(([of, at]) => Object.entries(at).forEach(([k, n]) => own.current!.style.setProperty(`--${of}-${k}`, `${Math.round(n)}px`)));
+    };
+    lay();
+    const seen = new ResizeObserver(lay);
+    seen.observe(door);
+    return () => seen.disconnect();
+  }, [you, foe]);
+  const was = useRef({ you, foe });
+  useEffect(() => { // the one that is chosen comes up, as it goes into the water of a match
+    const comes = was.current.you !== you ? 'you' : was.current.foe !== foe ? 'foe' : null;
+    was.current = { you, foe };
+    if (comes) say(comes === 'you' ? 'slides' : 'shadow', { pan: comes === 'you' ? -0.5 : 0.6 });
+  }, [you, foe]);
   return (
     <span ref={own} className="dp-door" data-arriving={begun ? undefined : ''}>
-      <Hull of="shadow_vector" x={20} y={88} w={30} />
-      <Hull of="type_xxi_phantom" x={74} y={76} w={30} foe dark />
+      <span key={`you ${you}`} className="dp-door-boat"><img className="dp-pic-hull" decoding="sync" src={hullUrl(hullOf({ art: `${FLAGSHIPS[you]}.png` }))} alt="" /></span>
+      <span key={`foe ${foe}`} className="dp-door-boat" data-dark=""><img className="dp-pic-hull" decoding="sync" data-dark="" src={hullUrl(hullOf({ art: `${FLAGSHIPS[foe]}.png` }))} alt="" /></span>
     </span>
   );
 }

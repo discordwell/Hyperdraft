@@ -80,6 +80,7 @@ export default defineGame<DepthsBoard>({
   leaves,
   tell,
   turnName: (board) => `Round ${board.round}`,
+  atOnce: (move) => move.kind === 'fire' && move.modes.length > 0, // "Stay dark" and "Be seen" are the question already: the touch that says which fires (critic-13c, 2026-12-24)
   modeName: (move) => (
     <span className="dp-way">
       <Eye shut={!!move.modes[0]} />

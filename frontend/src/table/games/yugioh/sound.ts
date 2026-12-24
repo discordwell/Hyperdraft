@@ -6,6 +6,7 @@
 import type { Cue, Moment, Palette, Voice } from '../../audio';
 import { bell, bubble, drone, embers, flame, glass, knock, MODES, note, shatter, splash, struck, thud } from '../../audio/stuff';
 import type { Synth } from '../../audio/synth';
+import { causeOf, type Happened } from './beat';
 import { FALLS } from './towers';
 import { weatherOf } from './weather';
 import type { DuelBoard } from './types';
@@ -74,6 +75,20 @@ const voices = {
   }, 2),
 
   // ---- stones on the court
+  /** A coin of stone goes up, over and over (coin.ts). */
+  coin: voice(1050, -9, (s) => {
+    clack(s, 0, 620, 0.7);
+    glass(s, 0, note('A5'), 0.9, 0.3);
+    for (let i = 0; i < 9; i++) rush(s, 0.05 + i * 0.1 - i * i * 0.0016, 0.07, 900 + i * 40, 1500 + i * 40, 0.34 - Math.abs(4 - i) * 0.035);
+  }, 1),
+  /** And lies there. */
+  coinlands: voice(620, -5, (s) => {
+    thud(s, 0, 128, 0.2, 0.8);
+    clack(s, 0, 330, 1, 140);
+    glass(s, 0.01, note('D5'), 0.55, 0.5);
+    clack(s, 0.11, 410, 0.35);
+    clack(s, 0.17, 440, 0.18);
+  }, 1),
   lay: voice(240, -9, (s) => {
     clack(s, 0, 440, 0.9, 146);
     s.grains({ at: 0.02, span: 0.1, count: 7, dur: [0.002, 0.006], freq: [1200, 3000], q: 1.6, db: [-24, -14] });
@@ -101,6 +116,48 @@ const voices = {
     s.burst({ at: FALLS, dur: 0.13, type: 'bandpass', freq: s.vary(920, 0.08), to: 300, q: 0.6, attack: 0.0007, peak: 2.6 });
     rubble(s, FALLS + 0.09, 0.75, 20, 230, 0.36);
   }), 1),
+  // What one that costs a tribute is made of comes up out of the cracks round it (element.ts), from the moment it is down.
+  blazes: voice(1100, -5, (s) => {
+    flame(s, 0, 0.95, 130, 1.1);
+    embers(s, 0.12, 0.8, 22, 0.6);
+  }, 2),
+  freezes: voice(1000, -7, (s) => {
+    s.grains({ at: 0, span: 0.3, count: 30, dur: [0.002, 0.007], freq: [2400, 6800], q: 2.4, db: [-14, -3], accel: 0.6 });
+    for (let i = 0; i < 6; i++) glass(s, 0.03 + i * 0.05, 1240 * 1.17 ** i, 0.42, 0.34);
+    rush(s, 0, 0.5, 2600, 5200, 0.3, 0.2);
+  }, 2),
+  gales: voice(1150, -5, (s) => {
+    rush(s, 0, 0.5, 320, 1700, 1.1, 0.4);
+    rush(s, 0.32, 0.75, 1700, 420, 0.8, 0.2);
+  }, 2),
+  glooms: voice(1250, -5, (s) => {
+    s.tone({ type: 'sawtooth', freq: 98, to: 58, at: 0, dur: 1.1, attack: 0.06, peak: 0.26 });
+    s.tone({ type: 'triangle', freq: 311, to: 147, at: 0, dur: 0.9, attack: 0.08, peak: 0.3 });
+    rush(s, 0, 0.9, 900, 160, 0.7, 0.3);
+  }, 2),
+  shines: voice(1400, -8, (s) => s.hall(0.8, 3600, -12, () => {
+    for (const [i, name] of (['D5', 'A5', 'D6', 'F#6'] as const).entries()) glass(s, i * 0.045, note(name), 0.95 - i * 0.12, 0.6 - i * 0.09);
+    bowl(s, 0, note('D4'), 1.1, 0.7);
+  }), 1),
+  /** One card burns to nothing. */
+  burns: voice(800, -6, (s) => {
+    s.burst({ at: 0, dur: 0.12, type: 'highpass', freq: 1500, q: 0.6, attack: 0.01, peak: 0.8 });
+    flame(s, 0.02, 0.7, 210, 0.9);
+    embers(s, 0.1, 0.6, 14, 0.7);
+  }, 2),
+  /** The wind takes one, round and round, and drops it on its deck at 0.64 s. */
+  whisked: voice(850, -5, (s) => {
+    for (const [at, to] of [[0, 1500], [0.17, 2100], [0.33, 2700]] as const) rush(s, at, 0.21, 420, to, 0.75, 0.6);
+    rush(s, 0.42, 0.22, 2400, 500, 0.6, 0.8);
+    clack(s, 0.64, 300, 0.9, 132);
+  }, 2),
+  /** What was under ice breaks. */
+  icebreaks: voice(1000, -3, (s) => {
+    s.grains({ at: 0, span: 0.2, count: 22, dur: [0.002, 0.006], freq: [2600, 7000], q: 2.2, db: [-16, -5], accel: 0.6 });
+    thud(s, 0.23, 132, 0.14, 0.6);
+    shatter(s, 0.23, 0.55, 26, 1500, 1);
+    shatter(s, 0.26, 0.3, 12, 2600, 0.7);
+  }, 2),
   /** Something moves under a stone that lies in its hollow: it grinds along the edge, knocks against it and drops. */
   stirs: voice(520, -9, (s) => {
     drag(s, 0, 0.29, 210, 420, 0.9);
@@ -371,20 +428,24 @@ function hears({ is, step, beat, after, before, usual }: Moment<DuelBoard>): Cue
   if (is === 'move') return ['summon', 'set', 'call', 'attack', 'answer', 'play', 'use', 'pass', 'pick', 'flip', 'turn'].includes(step.kind) ? null : undefined;
   if (!beat) return usual.filter((cue) => !['hit', 'graze', 'slam', 'hurt', 'heal'].includes(cue.voice)); // Life says those
   const b = beat as unknown as Happens, card = b.card ? after.cards[b.card] ?? before.cards[b.card] : undefined;
+  const element = () => causeOf(step.beats.slice(0, step.beats.indexOf(beat) + 1) as unknown as Happened[], after.cards)?.attribute;
   switch (b.what) {
     case 'clash': case 'attack': case 'hurt': case 'pay': case 'heal': case 'land': case 'lay': return usual.filter((cue) => cue.voice === 'draw');
     case 'destroy': {
       if (step.beats.some((b) => b.what === 'works' && weatherOf(after.cards[(b as Happens).card ?? '']?.name) === 'hole')) return null; // drawn in, not broken: the hole closes on it
+      if (element() === 'WATER') return [{ voice: 'icebreaks' }];
       const big = (['you', 'foe'] as const).some((s) => before[s].monsters.some((id) => id !== null && !after[s].monsters.includes(id)));
       return [{ voice: 'fall', gain: big ? 0 : -MONSTER }];
     }
     case 'banish': return step.beats.some((b) => b.what === 'works' && weatherOf(after.cards[(b as Happens).card ?? '']?.name) === 'hole') ? null : [{ voice: 'gone' }];
+    case 'bounce': return element() === 'WIND' ? [{ voice: 'whisked' }] : undefined;
     case 'tribute': return [{ voice: 'give' }];
     case 'play': return [{ voice: card?.kind === 'trap' ? 'trap' : 'spell' }];
     case 'answer': return [{ voice: card?.kind === 'spell' ? 'spell' : 'trap' }];
     case 'use': return [{ voice: 'spell', gain: -4 }];
     case 'works': case 'swallow': return null; // heard as it goes off (Blow.tsx, maw.ts)
     case 'negate': case 'nothing': return [{ voice: 'undone' }];
+    case 'discard': return (b as { burns?: boolean }).burns ? null : undefined;
     case 'guess': return null; // Guessed says it, with the stamp
     case 'up': case 'bare': return [{ voice: 'turnup' }];
     case 'turn': case 'down': return [{ voice: b.stands === 'atk' ? 'turnup' : 'block' }];

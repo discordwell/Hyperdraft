@@ -4,9 +4,11 @@ import { say } from '../../audio';
 import { still } from '../../kit/motion';
 import type { Table } from '../../useTable';
 import type { Beat } from '../../types';
+import { lightOf } from './element';
 import { chips, dust, jolt, streak, type Way } from './grit';
 import { isHeld } from './held';
 import { weatherOf, type Weather } from './weather';
+import { great } from './towers';
 import type { DuelBoard } from './types';
 
 export interface Cast {
@@ -20,6 +22,8 @@ export interface Cast {
   /** How long the beat is, in ms; and how long what it takes turns over after that, before it goes. */
   ms: number;
   shown: number;
+  /** Of what light it is, where that is told: one that costs a tribute strikes in its own. */
+  light?: string;
 }
 
 /** The parts of its beat after which a card is there. `water`: it goes to the canal and works from there. `falls`: it goes into the floor as it comes, and does not lie there first. */
@@ -39,7 +43,7 @@ export function castOf(board: DuelBoard, { beat, beats, beatMs, coming, lookingB
   const b = beat as Works | null;
   if (b?.what !== 'works' || !b.card || !b.hits || lookingBack) return null;
   const card = board.cards[b.card], link = board.chain.find((l) => l.card === b.card);
-  return { key: `${coming?.n}.${beats.length}`, id: b.card, on: b.hits.on, kind: weatherOf(card?.name), held: !!link && isHeld(card, link.by, board), ms: beatMs, shown: b.hits.shown * beatMs };
+  return { key: `${coming?.n}.${beats.length}`, id: b.card, on: b.hits.on, kind: weatherOf(card?.name), held: !!link && isHeld(card, link.by, board), ms: beatMs, shown: b.hits.shown * beatMs, light: great(card) ? lightOf(card) : undefined };
 }
 
 /** Whether a card of the chain has struck, and lies where it did. */
@@ -56,7 +60,7 @@ const middle = (r: { left: number; top: number; width: number; height: number })
 
 const LIT = '#ffe9a8';
 /** One that lies on the court gathers itself, comes up out of its hollow and strikes down there; what it takes is reached by its light, unless its weather does that. */
-export function worksHere(block: HTMLElement | null, { kind, ms }: Cast, takes: DOMRect[], court: DOMRect) {
+export function worksHere(block: HTMLElement | null, { kind, ms, light: own = LIT }: Cast, takes: DOMRect[], court: DOMRect) {
   const { there, water } = WAYS[kind ?? 'plain'], body = block?.querySelector<HTMLElement>('.yg-body'), top = block?.querySelector<HTMLElement>('.yg-top'), at = body?.getBoundingClientRect(), strikes = ms * there;
   if (!body || !top || !at?.width) return;
   const aimed = !water && takes.length > 0 && kind !== 'hole';
@@ -75,7 +79,7 @@ export function worksHere(block: HTMLElement | null, { kind, ms }: Cast, takes: 
   if (!aimed) return;
   say('flung', { after: Math.max(0, strikes / 1000 - 0.17) });
   const spot = (r: DOMRect) => ({ x: r.left + r.width / 2 - court.left, y: r.top + r.height / 2 - court.top }), from = spot(at), leaves = strikes * 0.45;
-  setTimeout(() => takes.forEach((r) => streak(from, spot(r), LIT, strikes - leaves, 0.7)), leaves);
+  setTimeout(() => takes.forEach((r) => streak(from, spot(r), own, strikes - leaves, own === LIT ? 0.7 : 1)), leaves);
   setTimeout(() => {
     for (const r of takes) {
       const { x, y } = spot(r);
