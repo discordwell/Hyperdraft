@@ -3,6 +3,7 @@ import { PACES, readPace } from '../../memory';
 import { defineGame } from '../../module';
 import { slug } from '../../kit/Inspect';
 import { Table } from './Board';
+import { warm } from './bake';
 import { DeckWindow, DoorWindow } from './Burning';
 import { comesFor, fallsFor, staysFor } from './doing';
 import { cutAhead, Ending } from './Ending';
@@ -54,6 +55,7 @@ export default defineGame<Hearthstone>({
   dealsItself: true,
   Face,
   Picture: DoorWindow,
+  paints: warm,
   DeckFace: DeckWindow,
   terms: TERMS,
   signs: withSigns,

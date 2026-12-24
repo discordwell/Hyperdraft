@@ -1,14 +1,14 @@
 {
- "commit": "9fcde3d27fbdd5380d7bce87a9df670849542980",
+ "commit": "ef32efc2f437d80c0bbc0c1b692c34f907835c3d",
  "art": "art-runs/yard-beast/final/gloss",
  "note": "Early access, still being tuned",
  "yes": {
   "said": "We really should keep the site updated to the latest stable build!",
   "at": "2026-12-20T18:10:00Z"
  },
- "moved": "2026-12-24T21:58:20Z",
+ "moved": "2026-12-24T22:48:57Z",
  "news": {
   "said": "The spiders all attack at once",
-  "at": "2026-12-24T21:58:20Z"
+  "at": "2026-12-24T22:48:57Z"
  }
 }

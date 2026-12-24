@@ -39,7 +39,7 @@ export function Suspects({ unseen, lies = [], heat, mine, whole }: { unseen: Uns
   if (!Array.isArray(unseen.monsters)) return null; // a preview that cannot know
   const all = inOrder(unseen, lies, heat, mine), first = whole ? 0 : 3;
   const one = (o: One) => (
-    <i key={o.key} data-hot={o.hot ? '' : undefined} data-lie={'burns' in o ? '' : undefined} data-say={o.say}>
+    <i key={o.key} data-hot={o.hot ? '' : undefined} data-lie={'worth' in o ? undefined : ''} data-say={o.say}>
       {o.art ? <Painting art={o.art} width={220} focus={o.focus} alt="" /> : <div className="t-painting scp-lies-rest"><Back side="guards" /></div>}
       {'worth' in o ? <b>+{o.worth}</b> : o.burns || !o.money ? <b><Sign is="burn" />{o.burns}</b> : <b><Sign is="coin" />{o.money}</b>}
       {'worth' in o && !!(o.burns || o.money) && <b className="scp-bites"><Sign is={o.burns ? 'burn' : 'coin'} />{o.burns || o.money}</b>}
