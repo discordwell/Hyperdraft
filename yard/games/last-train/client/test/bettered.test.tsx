@@ -10,7 +10,7 @@ import { game } from "../../content/index.ts";
 import { cardSides } from "../sides.ts";
 
 // Doctor Sulfur's bottles last one turn, and nothing betters them.
-const bettered = Object.values(game.content.cards).filter((c) => c.type !== "junk" && !(BOTTLE_KEYS as readonly string[]).includes(String(c.id)));
+const bettered = Object.values(game.content.cards).flatMap((c) => (c.type === "junk" || (BOTTLE_KEYS as readonly string[]).includes(String(c.id)) ? [] : [c]));
 const partsOf = (c: (typeof bettered)[number], tier: 0 | 1) => {
   const text = cardTextAt({ game, combat: null }, c, tier);
   return cardSides(text) ?? [{ name: "", mark: "", text }];
