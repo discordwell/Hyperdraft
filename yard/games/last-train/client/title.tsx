@@ -65,6 +65,8 @@ export const MARK_TIPS = {
 
 /** How wide a letter of a car's line stands, in ems: at larger words the line grows as far as its panel is wide. */
 const LETTER = 0.43;
+/** The size of the line that asks whether his run is to go, `w` wide. Its panel holds two lines and no third: it grows as far as they do, and where it takes three as drawn it stays. */
+const askedPx = (chars: number, px: number, w: number): string => asTextTo(px, LETTER * chars * px > 2 * w ? px : (2 * w * 0.96) / (LETTER * chars));
 /** How many of his last runs the title marks. */
 const MARKS = { desk: 12, phone: 5 } as const;
 
@@ -112,7 +114,7 @@ export function Title(props: Props) {
       <button key={b.id} {...way.button} {...lettered({ ...at(b.room), padding: `0 ${b.side}px ${lined ? 0.09 * b.px : 0}px`, alignItems: "center", textAlign: "center", fontSize: way.asking ? b.asks.word : b.px }, lit)}>
         <span>{way.word.toUpperCase()}</span>
         {way.line !== null && (
-          <small {...(way.asking ? { role: "status" } : {})} style={{ display: "block", marginTop: lined ? -0.14 * b.px : 0, fontSize: way.asking ? asText(b.asks.line) : asTextTo(b.line, (b.room.w - 2 * b.side) / (LETTER * way.line.length)), whiteSpace: "normal", textWrap: "balance" }}>
+          <small {...(way.asking ? { role: "status" } : {})} style={{ display: "block", marginTop: lined ? -0.14 * b.px : 0, fontSize: way.asking ? askedPx(way.line.length, b.asks.line, b.room.w - 2 * b.side) : asTextTo(b.line, (b.room.w - 2 * b.side) / (LETTER * way.line.length)), whiteSpace: "normal", textWrap: "balance" }}>
             {way.line}
           </small>
         )}
