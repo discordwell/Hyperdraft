@@ -58,6 +58,9 @@ const BLOWS: Record<string, [mark: keyof typeof MARKS, word: string, ink: string
   delilah: ['claws', 'MINE!', '#e04b72'], burglar: ['glints', 'Yoink', '#bfe3ef'], whispertoes: ['bite', '…gnaw', '#e6f2d8'], shadowloaf: ['dark', 'Loaf.', '#3a3064'],
 };
 
+/** What a cat says when it strikes, and on the door to whoever presses it. */
+export const wordOf = (key: string): string | undefined => BLOWS[key]?.[1];
+
 /** It is there with the contact and stands as long as the blow is held; the word comes out of it and is read a little longer. */
 export function Blow({ of, bout, hard, u, over, style }: { of: string; bout: Bout; hard: number; u: number; over: number; style: CSSProperties }) {
   const [mark, word, ink] = BLOWS[of] ?? BLOWS.tabitha, size = 250 * u, big = 0.56 + 0.4 * hard, own = useRef<HTMLSpanElement>(null);
