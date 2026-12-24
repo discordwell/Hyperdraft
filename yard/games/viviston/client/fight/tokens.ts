@@ -1,13 +1,13 @@
 // An icon and its number on the board, and a small round dot for each turn it still waits (asked for so, 2026-12-23): `look/icons.ts` has how each looks.
 
-import { picture } from "../../look/art.ts";
+import { type Painting, picture } from "../../look/art.ts";
 import { type Icon, ICONS, WIDE } from "../../look/icons.ts";
 import { forPage, shipOf } from "../../look/ships.ts";
 import type { Spot } from "./arms-types.ts";
 import { C, font, stood, write } from "./ink.ts";
 
-/** `icon`: none for a number that the ring it stands on explains. `n`: its number. `dots`: in so many turns; none: as this one ends. `of`: which kind of ship comes, for that is seen by its outline. */
-export type Token = { readonly icon?: Icon | undefined; readonly n?: string | number | undefined; readonly dots?: number | undefined; readonly of?: string | undefined; readonly color?: string | undefined; /** How high it is, as a part of the others: what is to come is smaller. */ readonly size?: number | undefined };
+/** `face`: somebody aboard, in place of an icon. `icon`: none for a number that the ring it stands on explains. `n`: its number. `dots`: in so many turns; none: as this one ends. `of`: which kind of ship comes, for that is seen by its outline. */
+export type Token = { readonly icon?: Icon | undefined; readonly face?: string | undefined; readonly n?: string | number | undefined; readonly dots?: number | undefined; readonly of?: string | undefined; readonly color?: string | undefined; /** How high it is, as a part of the others: what is to come is smaller. */ readonly size?: number | undefined };
 /** Where it stands: its corner and its size. */
 export type Stands = Spot & { readonly w: number; readonly h: number };
 
@@ -35,8 +35,17 @@ function outline(kind: string, wide: number, color: string): HTMLCanvasElement |
   return null;
 }
 
-const wide = (g: CanvasRenderingContext2D, { icon: which, n, dots = 0, of, size = 1 }: Token, high: number): { readonly icon: number; readonly n: number; readonly all: number } => {
-  const px = high * size; g.font = font(px); const own = which === undefined ? 0 : which === "comes" && of !== undefined && shipOf(of, 0) !== null ? SHIP * HIGH * px : ((WIDE[which] ?? 24) / 24) * HIGH * px, text = n === undefined ? 0 : (which === undefined ? 0 : GAP * px) + g.measureText(String(n)).width;
+/** Somebody's small round face, once its picture is there. */
+const faces = new Map<string, Painting | null>();
+function face(g: CanvasRenderingContext2D, who: string, at: Spot, r: number): void {
+  if (!faces.has(who)) { faces.set(who, null); picture(`face-${who}`).then((it) => { faces.set(who, it); }, () => faces.delete(who)); }
+  const it = faces.get(who); g.save(); g.fillStyle = DARK; g.beginPath(); g.arc(at.x, at.y, r + EDGE / 2, 0, 7); g.fill();
+  if (it != null) { g.beginPath(); g.arc(at.x, at.y, r, 0, 7); g.clip(); g.drawImage(it, at.x - r, at.y - r, 2 * r, 2 * r); }
+  g.restore();
+}
+
+const wide = (g: CanvasRenderingContext2D, { icon: which, face: who, n, dots = 0, of, size = 1 }: Token, high: number): { readonly icon: number; readonly n: number; readonly all: number } => {
+  const px = high * size; g.font = font(px); const own = who !== undefined ? HIGH * px : which === undefined ? 0 : which === "comes" && of !== undefined && shipOf(of, 0) !== null ? SHIP * HIGH * px : ((WIDE[which] ?? 24) / 24) * HIGH * px, text = n === undefined ? 0 : (which === undefined ? 0 : GAP * px) + g.measureText(String(n)).width;
   return { icon: own, n: text, all: own + text + (dots === 0 ? 0 : (DOT.first + DOT.next * (dots - 1) + DOT.r) * px) };
 };
 /** How wide so many of them are, side by side. */
@@ -60,9 +69,10 @@ export function lay(g: CanvasRenderingContext2D, all: readonly Token[], at: Spot
   const whole = broad(g, all, px, apart); let x = align === "left" ? at.x : align === "right" ? at.x - whole : at.x - whole / 2;
   return all.map((q) => {
     const w = wide(g, q, px), own = px * (q.size ?? 1), high = HIGH * own, paint = q.color ?? color, from = x, ship = q.icon === "comes" && q.of !== undefined ? outline(q.of, w.icon, paint) : null;
-    if (ship !== null) { const h = (w.icon * ship.height) / ship.width; g.drawImage(ship, from, at.y - h / 2, w.icon, h); const r = 0.27 * high, c = { x: from + w.icon - r - 1, y: at.y + 0.3 * high }; g.lineCap = "round"; for (const [line, tone] of [[0.24 * high, DARK], [0.13 * high, paint]] as const) { g.lineWidth = line; g.strokeStyle = tone; g.beginPath(); g.moveTo(c.x - r, c.y); g.lineTo(c.x + r, c.y); g.moveTo(c.x, c.y - r); g.lineTo(c.x, c.y + r); g.stroke(); } }
+    if (q.face !== undefined) face(g, q.face, { x: from + w.icon / 2, y: at.y }, w.icon / 2);
+    else if (ship !== null) { const h = (w.icon * ship.height) / ship.width; g.drawImage(ship, from, at.y - h / 2, w.icon, h); const r = 0.27 * high, c = { x: from + w.icon - r - 1, y: at.y + 0.3 * high }; g.lineCap = "round"; for (const [line, tone] of [[0.24 * high, DARK], [0.13 * high, paint]] as const) { g.lineWidth = line; g.strokeStyle = tone; g.beginPath(); g.moveTo(c.x - r, c.y); g.lineTo(c.x + r, c.y); g.moveTo(c.x, c.y - r); g.lineTo(c.x, c.y + r); g.stroke(); } }
     else if (q.icon !== undefined) icon(g, q.icon, from + (w.icon - ((WIDE[q.icon] ?? 24) / 24) * high) / 2, at.y, high, paint);
-    if (q.icon !== undefined) stood(g, { x: from + w.icon / 2, y: at.y, r: high / 2 });
+    if (q.icon !== undefined || q.face !== undefined) stood(g, { x: from + w.icon / 2, y: at.y, r: high / 2 });
     if (q.n !== undefined) write(g, q.n, from + w.icon + (q.icon === undefined ? 0 : GAP * own), at.y, own, paint, "left");
     turns(g, q.dots ?? 0, from + w.icon + w.n, at.y, own, paint);
     x += w.all + apart * px; return { x: from, y: at.y - high / 2, w: w.all, h: high };
