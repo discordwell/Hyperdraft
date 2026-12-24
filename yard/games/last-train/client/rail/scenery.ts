@@ -65,6 +65,7 @@ import { Signs } from "./signs.ts";
 import { smokeAtlas } from "./smoke-atlas.ts";
 import { makeSmoke } from "./smoke.ts";
 import { stands as itStands } from "./stands.ts";
+import { toLanding } from "./strides.ts";
 import { Travel } from "./travel.ts";
 import { Under } from "./under.ts";
 import { Trip } from "./trip.ts";
@@ -216,11 +217,16 @@ export const makeScenery: SceneryMaker = ({ art }): Scenery => {
       const c = lamp.carries(ride.vehicle(f.id, n, f.feet.x, widthOf(f), running.engine / FULL_ENGINE), n, f.feet.x, widthOf(f), stage, moving);
       return { ...travel.brings(c, scaleNow()), value: c.value * pass.value(f.id, stage, f.value ?? 1) };
     }
-    if (f.id === FIG.hero || f.rides !== undefined) return null;
+    if (f.id === FIG.hero) return null;
+    // One on a carriage goes as that goes, and only a scratch is his own.
+    if (f.rides !== undefined) {
+      const has = bearing.stumbled(f, stage);
+      return has === null ? null : { ...STILL, ...has, breathes: true };
+    }
     if (lamp.has(f.id)) return STILL;
     const heaved = house.carry(f.id, f.art, f.height, going, stage);
     if (isHouse(f.art)) return heaved;
-    const own = ride.foe(f.id, f.art, f.height, saltOf(f.id), gear.strideOf(f.art) !== null);
+    const own = ride.foe(f.id, f.art, f.height, saltOf(f.id), gear.strideOf(f.art) !== null, bearing.stepsOf(f.id));
     // One that casts as it comes has its arm out, and the scenery draws that.
     const armless = copies.of === f.id && copies.lays(stage) ? { pose: "cast" } : {};
     if (own !== null && arrival.comes(f.id, stage)) return { ...arrival.carry(own, stage), ...armless };
@@ -303,6 +309,7 @@ export const makeScenery: SceneryMaker = ({ art }): Scenery => {
     const k = scaleNow();
     if (b.beat === "attack") {
       striker = b.who;
+      bearing.strikes(b.who, t);
       const f = scene?.figures.find((x) => x.id === b.who);
       const at = b.at[0];
       if (f !== undefined && at !== undefined && gear.strideOf(f.art)?.throw !== undefined) ropes.throw(b.who, t, t + dur, Math.min(1, dur / WINDS_MS), () => loadOf(at), k);
@@ -325,7 +332,11 @@ export const makeScenery: SceneryMaker = ({ art }): Scenery => {
         plates.struck(t, sizeOf(b.blocked ? held : b.amount + held), toward);
         if (held > 0 && engine !== null) rings(marks, t, () => Plates.on(figure(FIG.engine) ?? engine, 0), from === null ? Math.PI / 2 : Math.atan2(from.y - from.h / 2 - engine.y, from.x - engine.x), sizeOf(held), k);
       } else if (n !== null && n > 0) ride.strike(t, n, 0, -0.9 * DEG, 40);
-      else if (f !== undefined && n === null) bearing.struck(b, f, t);
+      else if (f !== undefined && n === null) {
+        bearing.struck(b, f, t);
+        // One that runs comes down on the foot it slips on.
+        if (bearing.scratched(b.who) === t && gear.strideOf(f.art) !== null) bearing.skips(b.who, toLanding(travel.stride + bearing.stepsOf(b.who), saltOf(b.who)));
+      }
     } else if (b.beat === "defeat") {
       bearing.falls(b.who);
       if (lamp.has(b.who)) return lamp.gives(t);
@@ -763,6 +774,7 @@ export const makeScenery: SceneryMaker = ({ art }): Scenery => {
         if (house.jolts(stage, figure, scaleNow())) ride.jolt(6);
         plates.frame(stage, ourEngine);
         ride.step(stage);
+        bearing.frame(travel.stride, stage, foes());
         ride.boards(scene.figures);
         heat += (running.heat - heat) * (1 - Math.exp(-f.dt / 260));
       } else heat = running.heat;
@@ -864,7 +876,7 @@ export const makeScenery: SceneryMaker = ({ art }): Scenery => {
         if (root) lamp.seen(at.pose, root.x, root.y, root.rotation);
         return "away";
       }
-      const man = root ? { x: root.x, y: root.y, feet: layer.pivot.x } : undefined;
+      const man = root ? { x: root.x, y: root.y, feet: layer.pivot.x, struck: bearing.scratched(who) } : undefined;
       if (place(who) === null && root) {
         falls.seen(who, root.x, root.y, root.rotation, layer.scale.x);
         const since = thrown.get(who);
@@ -885,7 +897,8 @@ export const makeScenery: SceneryMaker = ({ art }): Scenery => {
         return "away";
       }
       if (figure !== undefined && man !== undefined) ride.aboard(figure, man);
-      const whole = !aboard && gear.dress(who, at, on.gear, going, turnsAbout(art, at.art, at.pose, figure?.faces), man, ropes.loop(who, stage));
+      const steps = bearing.stepsOf(who);
+      const whole = !aboard && gear.dress(who, at, on.gear, steps === 0 ? going : { ...going, stride: going.stride + steps }, turnsAbout(art, at.art, at.pose, figure?.faces), man, ropes.loop(who, stage), bearing.trips(who, stage));
       const row = whole ? gear.strideOf(at.art) : null;
       if (row !== null) ropes.draw(who, stage, on.gear, at.pose, row);
       if (lashes(at.art)) lash.draw(who, stage, layer, at, turnsAbout(art, at.art, at.pose, figure?.faces));
