@@ -120,6 +120,39 @@ it('lays a card down once: out of the card held up when it comes, and not again 
   expect(ways).toHaveLength(1);
 });
 
+/** The draft, 2026-12-24: a card left on top of the library lay there face up, and turned over when it was drawn as if nobody had known it. */
+it('a card that lay face up on its deck comes from there as it lay, and shows no back', () => {
+  const board = (hand: string[]) => ({ turn: 1, you: { hand, library: 9 }, foe: {}, cards: { opt: { name: 'Opt' }, b: { name: 'B' } } }) as unknown as Board;
+  const step = (n: number, of: Board) => ({ n, kind: 'draw', by: 'you', source: null, targets: [], placement: null, beats: [], board: of }) as unknown as Step;
+  const comes = (open: boolean) => {
+    const things = new Map<string, HTMLElement>(), ways: Keyframe[][] = [], was = step(1, board(['b'])), is = step(2, board(['b', 'opt']));
+    const place = (key: string, left: number) => (el: HTMLElement | null) => {
+      if (!el) return void things.delete(key);
+      things.set(key, el);
+      el.getBoundingClientRect = () => new DOMRect(left, 0, 100, 140);
+      el.animate = ((frames: Keyframe[]) => { ways.push(frames); return {}; }) as unknown as typeof el.animate;
+    };
+    const page = (s: Step) => {
+      const play = { game: { Face: () => null }, table: { step: s, steps: [was], beat: null }, board: s.board, landed: { current: null }, keys: () => things.keys(), el: (key: string) => things.get(key) ?? null } as unknown as Play;
+      return (
+        <Here.Provider value={play}>
+          <i ref={place('zone:you.library', 900)} />{open && s === was && <b data-lies-open="opt" ref={(el) => { if (el) el.getBoundingClientRect = () => new DOMRect(700, 0, 100, 140); }} />}
+          {(s.board.you as unknown as { hand: string[] }).hand.map((id, i) => <i key={id} ref={place(`thing:${id}`, 100 * i)} />)}<Motion />
+        </Here.Provider>
+      );
+    };
+    const view = render(page(was));
+    HTMLElement.prototype.animate = (() => ({})) as unknown as typeof HTMLElement.prototype.animate;
+    view.rerender(page(is));
+    delete (HTMLElement.prototype as Partial<HTMLElement>).animate;
+    view.unmount();
+    return ways[0];
+  };
+  expect(new Set(comes(true).map(({ rotate }) => rotate))).toEqual(new Set(['0 1 0 0deg']));
+  expect(comes(true)[0].translate).toBe('600px 0px');
+  expect(comes(false)[0]).toMatchObject({ opacity: 0, rotate: '0 1 0 -90deg' });
+});
+
 /** The critic, 2026-12-23, of ten games: a card of theirs was read for two seconds, and then it was gone and what it did came from somewhere else. */
 it('a card that was held up goes on to what it is for when nothing comes out of it, unless its game shows that itself', () => {
   const at = (el: HTMLElement | null, left: number) => { if (el) el.getBoundingClientRect = () => ({ left, top: 0, width: 100, height: 100, right: left + 100, bottom: 100 }) as DOMRect; };

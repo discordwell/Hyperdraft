@@ -372,8 +372,8 @@ const purse = (before: Scp, after: Scp, who: 'you' | 'foe'): Cue[] => {
   return n ? [{ voice: 'coin', gain: Math.min(4, n - 2) }] : [];
 };
 
-/** The doors and the great curtain say themselves what is heard, on the moment the picture has it (`Corridor`, `Blow`, `Reveal`). */
-const SELF = new Set(['run', 'close', 'break', 'way', 'take', 'open', 'reveal', 'lock', 'leave']);
+/** The doors and the great curtain say themselves what is heard, on the moment the picture has it (`Corridor`, `Blow`, `Reveal`, `Peek`). */
+const SELF = new Set(['run', 'close', 'break', 'way', 'take', 'open', 'reveal', 'look', 'lock', 'leave']);
 
 function ofMove({ step, before, after, usual, theirs }: Moment<Scp>): Cue[] {
   const card = step.source ? after.cards[step.source] ?? before.cards[step.source] : undefined;
