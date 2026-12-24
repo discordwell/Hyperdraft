@@ -721,7 +721,7 @@ export const SYMBOL_PAGE: { readonly [S in SymbolName]: string | null } = {
   advance: "t:advance", rewrite: "t:rewrite", swap: "t:on-fill", saw: "t:intent", hatchet: "t:intent", stove: "t:intent", mover: "t:intent", wheel: "t:optional-step", ko: "t:defeat", tick: "t:step", chevron: "t:beat", plus: "t:beat", or: "t:step",
   hat: "t:passed", folder: "t:case", rout: "t:passed", meter: "t:rival",
   coin: "t:gold", energy: "t:energy", tag: "t:relic", owed: "t:favor", clue: "t:flag", tip: "t:hot-tip", heart: "t:hp", loss: "t:incoming", maxHp: "t:hp", heal: "t:hp", first: "t:optional-step", next: "t:turn",
-  deck: "t:draw-pile", discard: "t:discard-pile", window: "t:window", eye: "t:scry", exhaust: "t:exhaust", spend: "t:spend", undo: null,
+  deck: "t:draw-pile", discard: "t:discard-pile", window: "t:window", eye: "t:scry", exhaust: "t:exhaust", spend: "t:spend", undo: "t:undo",
   link: "t:paired", relic: "t:relic", sour: "t:sours", consequence: "t:consequence",
   upgrade: "t:upgrade", remove: "t:removal", copy: "t:deck", closed: "t:off-duty", dayOff: "t:off-duty", casebook: "t:flag", log: null,
   boot: "t:boot", lens: "t:lens", lips: "t:lips", key: "t:key", book: "t:book", wild: "t:wild",

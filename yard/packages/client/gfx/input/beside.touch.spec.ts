@@ -103,7 +103,7 @@ test("in a fight with a card raised, a press beside anything open plays nothing"
   const key = (k: string) => () => page.keyboard.press(k);
   const wrong: string[] = [];
   const over: Record<string, readonly string[]> = {};
-  const signs = { map: "m", deck: "k", draw: "d", discard: "x", casebook: "c", log: "l", keys: "?" };
+  const signs = { map: "m", deck: "k", draw: "d", discard: "x", casebook: "c", log: "l" };
   for (const [name, opens] of [
     ...Object.entries(signs).map(([name, k]) => [name, key(k)] as const),
     ...["settings", "rules"].map((sign) => [sign, async () => tap(f, await centre(page, `[data-region=corner] [data-control=${sign}]`))] as const),

@@ -2,11 +2,11 @@
 // of the case spend, END TURN takes no drop. A targeted card plays on the enemy
 // under it, and with none under it goes home.
 
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { noir } from "@yard/content-noir";
 import type { CardUid } from "@yard/core";
 import { answerKey } from "../../src/encounter/answer.ts";
-import { UP, dragOf, drop, hitTest, placeTakes } from "../../src/encounter/drag.ts";
+import { UP, dragOf, drop, hitTest, placeTakes, pressedAt } from "../../src/encounter/drag.ts";
 import { placesOf } from "../../src/encounter/places.ts";
 import { encounterModel } from "../../src/encounter/model.ts";
 import { raisedPlayOn } from "../../src/encounter/targeting.ts";
@@ -127,6 +127,13 @@ describe("dragging a card", () => {
     // With his move come to nothing there is nothing to stop.
     const idle = { ...m, idle: new Set([he as number]) };
     expect(hitTest(idle, placesOf(store, idle, duck as CardUid), center(m.layout.enemySlots[crale]!).x, center(m.layout.enemySlots[crale]!).y)).toEqual({ zone: "play", target: null });
+    // Raised, and then his figure pressed: his answer too, and no energy goes for it.
+    vi.stubGlobal("document", { querySelector: () => null, querySelectorAll: () => [] });
+    const { energy } = enc(store);
+    expect(pressedAt(store, m, duck as CardUid, center(m.layout.enemySlots[crale]!))).toBe("played");
+    vi.unstubAllGlobals();
+    store.timeline.finish();
+    expect([enc(store).energy, enc(store).block, enc(store).hand.some((h) => h.uid === duck)]).toEqual([energy, 0, false]);
   });
 
   // Regression (Five Chairs played by hand, 2026-12-24): "any card you spend on a towel lifts it", and a rye let go on the
