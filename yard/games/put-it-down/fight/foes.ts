@@ -65,11 +65,20 @@ export const GROUPS: Readonly<Record<string, Group>> = {
  */
 export const LATER: Readonly<Record<string, readonly string[]>> = {
   lunch: ["boy", "widow"], moving: ["sitter", "widow"], school: ["aunt", "widow"],
-  rules: ["boy", "aunt", "widow"], hours: ["sitter", "boy", "aunt"], running: ["keeper", "sitter", "aunt"], noon: ["aunt", "keeper"], recital: ["boy", "sitter", "aunt"], shore: ["sitter"],
+  rules: ["boy", "aunt", "widow"], hours: ["sitter", "boy", "aunt"], running: ["keeper", "sitter", "aunt"], noon: ["aunt", "keeper"], recital: ["boy", "sitter", "aunt"], shore: ["sitter", "aunt", "widow"],
   night: ["widow", "sitter"], party: ["boy", "keeper", "widow"], meeting: ["sitter", "sailor", "aunt"],
 };
-/** How many of them there are on a floor, counted from 0: none on the first, where one learns whom one has before one. On the second there was none either, and it was over in one turn (a stranger, 12-24). */
-export const laterOn = (floor: number): number => (floor < 1 ? 0 : floor < 5 ? 1 : floor < 9 ? 2 : 3);
+/**
+ * On Hard from this floor on, counted from 0: all of them are behind the doors, the piano weighs 1 more at each end from the first turn on, and on an ordinary floor one of them comes out as
+ * the first turn ends and does not wait until somebody has gone home. By count (12-24) every second ordinary fight there cost a good player a rung or none, and nobody was lost before the
+ * eleventh floor. At the lift only the piano is heavier.
+ */
+export const UPPER = 5;
+export const upper = (floor: number, hard: boolean): boolean => hard && floor >= UPPER;
+/** How many of them there are on a floor: none on the first, where one learns whom one has before one. On the second there was none either, and it was over in one turn (a stranger, 12-24). */
+export const laterOn = (floor: number, hard: boolean): number => (floor < 1 ? 0 : floor < 5 ? 1 : floor < 9 && !upper(floor, hard) ? 2 : 3);
+/** And who they are. On the shore the sitter came alone, and of 70 such fights from the fifth floor on 51 cost nothing (12-24); on Regular he still does. */
+export const behind = (group: string, floor: number, hard: boolean): readonly string[] => (LATER[group] ?? []).slice(0, group === "shore" && !hard ? Math.min(1, laterOn(floor, hard)) : laterOn(floor, hard));
 
 /** One trip of the lift: who comes up with it, on Hard and on Regular, and who gets out of it later, one after the other. The first ones are on the lid as the fight begins. */
 export type Trip = { readonly lets: Readonly<Record<"hard" | "regular", readonly string[]>>; readonly then: readonly string[] };

@@ -4,9 +4,9 @@
 
 import { type CardInDeck, type Dice, type FightAct, type FightDoor, die, loose, newDice, some } from "../../../packages/run/src/index.ts";
 import { words } from "../content/words.ts";
-import { type Body, type Count, ENDS, type End, type Fight, type Just, type Log, MID, PLACES, START, type Shown, type Stay, TOP, across, add, back, canNow, clone, comeOver, crack, doNow, dropIn, furtherNow, go, health, heavierBy, heldBy, inIt, isThing, leave, levels, lit, loadOf, lowest, mirror, mount, onIt, over, people, plan, prop, pull, put, rewind, signOf, sing, slope, strengthOf, strike, tell, timesFrom, turnOver, wantIn } from "./beam.ts";
+import { type Body, type Count, ENDS, type End, type Fight, type Just, type Log, MID, PLACES, START, type Shown, type Stay, TOP, across, add, back, canNow, clone, comeOver, crack, doNow, dropIn, furtherNow, go, health, heavierBy, heldBy, inIt, isThing, leave, levels, lit, loadOf, lowest, milder, mirror, mount, onIt, over, people, plan, prop, pull, put, rewind, signOf, sing, slope, strengthOf, strike, tell, timesFrom, turnOver, wantIn } from "./beam.ts";
 import { CARDS, PLAYED, type Per, type Piano, type Which } from "./cards.ts";
-import { CAGE, KINDS, LATER, TRIPS, laterOn } from "./foes.ts";
+import { CAGE, KINDS, TRIPS, behind, upper } from "./foes.ts";
 
 export type { Fight, Shown } from "./beam.ts";
 
@@ -312,7 +312,7 @@ const climbed = (f: Fight): number => (over(f) === "won" ? 200 : 12 * f.cage!.li
  */
 export const wants = (floor: number): number => ((f) => 1 + 0.26 * f + 0.1 * Math.max(0, f - 5) ** 2)(Math.min(11, floor));
 export const door: FightDoor<Fight> = {
-  start({ seed, group, foes, deck, artifacts, health: left, healthMax, rules, own }) {
+  start({ seed, rank, group, foes, deck, artifacts, health: left, healthMax, rules, own }) {
     const dice = newDice(seed);
     // What rungs are left they share, he the odd one.
     const reach: [number, number] = [Math.min(TOP, Math.ceil(left / 2)), Math.min(TOP, Math.floor(left / 2))];
@@ -331,8 +331,8 @@ export const door: FightDoor<Fight> = {
       if (f.who.every((x) => x.place !== p)) w.place = p;
     }
     for (const e of ENDS) for (let i = 0; i < rules["brings"]!; i++) put(f, e, null);
-    const later = (LATER[group] ?? []).slice(0, laterOn(mine?.floor ?? 0));
-    begin(Object.assign(f, { crowd: people(f).length, waits: later.map((id, i) => ({ id, want: Math.round(KINDS[id]!.want * more), side: ((first + foes.length + i) % 2) as End })) }));
+    const floor = mine?.floor ?? 0, hard = milder(f) === "hard", high = upper(floor, hard);
+    begin(Object.assign(f, { crowd: people(f).length + (high && rank === "fight" ? 1 : 0), ...(high && { tired: 1 }), waits: behind(group, floor, hard).map((id, i) => ({ id, want: Math.round(KINDS[id]!.want * more), side: ((first + foes.length + i) % 2) as End })) }));
     return f;
   },
   legal(f) {

@@ -13,7 +13,7 @@ import { BAR_H, usePace } from "../client/parts.tsx";
 import { type Fit, phoneFight } from "../client/phone.ts";
 import { INK } from "../client/skin.tsx";
 import { NOTE } from "../content/says.ts";
-import { type Fight, isThing, over, onFloor } from "./beam.ts";
+import { type Fight, comesNow, isThing, over, onFloor } from "./beam.ts";
 import { saysOf } from "./behind.ts";
 import { KINDS } from "./foes.ts";
 import { noteAt } from "./landings.ts";
@@ -55,14 +55,14 @@ function Note({ f, goes, top, fit }: { readonly f: Fight; readonly goes: number;
 
 export const Behind = (props: Parameters<typeof Waits>[0]) => <><Note {...props} /><Waits {...props} /></>;
 function Waits({ f, was, wide, top, fit }: { readonly f: Fight; /** Without what is held. */ readonly was: Fight; /** How many go by the red door in this moment. */ readonly goes: number; /** From its left edge to its right one. */ readonly wide: readonly [number, number]; readonly top: number; readonly fit: Fit }) {
-  const [one, ...rest] = f.waits, tip = useTip(one === undefined ? { title: "", line: "" } : saysOf(f.waits));
+  const [one, ...rest] = f.waits, tip = useTip(one === undefined ? { title: "", line: "" } : saysOf(f));
   if (one === undefined) return null;
   /** IF HE GOES, I GO: at which end each will come out, for that is whom he goes with; and whose number falls by what is held. */
   const follows = f.stay.third + f.stay.half > 0, at = (w: (typeof f.waits)[number]) => follows && <Glyph name="go" size={17} style={w.side === 0 ? { transform: "scaleX(-1)" } : {}} />;
   const less = (i: number): boolean => f.waits.length === was.waits.length && f.waits[i]!.want < was.waits[i]!.want;
   return (
-    <span {...tip} data-behind={f.waits.length} role="img" aria-label={`${KINDS[one.id]!.name} comes out next and wants it ${one.want}. ${rest.length} more after that.`} style={{ position: "absolute", top, ...(one.side === 0 ? { left: wide[0] } : { right: `calc(100% - ${wide[1]}px)` }), transform: fit.q === 1 ? undefined : `scale(${fit.q})`, transformOrigin: one.side === 0 ? "0 0" : "100% 0", pointerEvents: "auto", zIndex: 1, display: "inline-flex", alignItems: "center", gap: 8, height: 52, padding: "0 10px 0 8px", borderRadius: 8, background: INK.ivory, color: INK.lacquer }}>
-      <Glyph name="door" size={24} />
+    <span {...tip} data-behind={f.waits.length} role="img" aria-label={`${KINDS[one.id]!.name} comes out ${comesNow(f) ? "as this turn ends" : "next"} and wants it ${one.want}. ${rest.length} more after that.`} style={{ position: "absolute", top, ...(one.side === 0 ? { left: wide[0] } : { right: `calc(100% - ${wide[1]}px)` }), transform: fit.q === 1 ? undefined : `scale(${fit.q})`, transformOrigin: one.side === 0 ? "0 0" : "100% 0", pointerEvents: "auto", zIndex: 1, display: "inline-flex", alignItems: "center", gap: 8, height: 52, padding: "0 10px 0 8px", borderRadius: 8, background: INK.ivory, color: INK.lacquer }}>
+      <Glyph name={comesNow(f) ? "geton" : "door"} size={24} />
       <span style={{ display: "inline-flex", alignItems: "center", gap: 5, height: "100%" }}><Head id={one.id} h={52} /><b className="display" data-behind-want="0" style={{ fontSize: 22, fontWeight: 400, color: less(0) ? "var(--hot)" : undefined }}>{one.want}</b>{at(one)}</span>
       {rest.map((w, i) => <Fragment key={i}><span style={{ height: 36, alignSelf: "flex-end", opacity: 0.55, filter: "grayscale(1)" }}><Head id={w.id} h={36} /></span>{follows && <span style={{ display: "inline-flex", alignItems: "center", gap: 2, marginLeft: -6 }}><b className="display" data-behind-want={i + 1} style={{ fontSize: 17, fontWeight: 400, color: less(i + 1) ? "var(--hot)" : undefined }}>{w.want}</b>{at(w)}</span>}</Fragment>)}
     </span>

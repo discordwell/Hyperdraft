@@ -15,7 +15,7 @@ import { GROUP_NAMES, STOPS, words } from "../../content/words.ts";
 import { type Body, CLINGS, type End, type Ev, type Fight, MID, OWN, START, type Shown, asleep, isThing, lit, people, plan, signOf } from "../../fight/beam.ts";
 import { CARDS } from "../../fight/cards.ts";
 import { door, wants as wantsMore } from "../../fight/door.ts";
-import { CAGE, GROUPS, KINDS, LATER, MOST, RISES, TAKES } from "../../fight/foes.ts";
+import { CAGE, GROUPS, KINDS, LATER, MOST, RISES, TAKES, UPPER } from "../../fight/foes.ts";
 import { meansOf } from "../../fight/means.ts";
 import { layIn, spotOf } from "../../fight/moves.ts";
 import { outcomesOf } from "../../fight/outcomes.ts";
@@ -177,7 +177,7 @@ export const PROOFS: Proofs = {
       const thrown = act(act(home, "play:c1"), deep);
       expect(wants(thrown)["night"]).toBe(300 - 5 * 4);
       const next = ended(thrown);
-      expect([people(next).length, asleep(next, one(next, "night"))]).toEqual([2, true]);
+      expect([people(next).length, asleep(next, one(next, "night"))]).toEqual([up.crowd, true]);
       const boo = act(landing([7, 7], [["night", MID, 300], ["sailor", 8, 300]], ["startle"]), "play:c1@w1"), slid = act(boo, "lift:0=5");
       expect([places(act(landing([7, 7], [["night", MID, 300], ["sailor", 8, 300]]), "lift:0=5"), "night"), places(slid, "night"), wants(slid)["night"]]).toEqual([[MID], [-1], 300]);
     },
@@ -211,10 +211,12 @@ export const PROOFS: Proofs = {
     },
   },
   "more-come": {
-    says: "no", shows: "eight turns bring nobody out of the doors; each who goes home brings one, until none is left; the lift lets one out by the turns",
+    says: "no", shows: "eight turns bring nobody out of the doors, but for the one more on Hard from floor 6 on, who gets on as the first turn ends; each who goes home brings one, until none is left; the lift lets one out by the turns",
     run() {
-      const f = floor(10, "rules", { deck: ["hum"] }), began = people(f).length, waited = turns(f, 8);
-      expect([f.waits.length, people(waited).length, waited.waits]).toEqual([LATER["rules"]!.length, began, f.waits]);
+      const low = floor(UPPER - 1, "rules", { deck: ["hum"] }), late = turns(low, 8);
+      expect([low.waits.length, people(late).length, late.waits]).toEqual([1, people(low).length, low.waits]);
+      const high = floor(10, "rules", { deck: ["hum"] }), f = turns(high, 1), began = people(high).length + 1, waited = turns(f, 8);
+      expect([high.waits.length, people(f).length, people(waited).length, waited.waits]).toEqual([LATER["rules"]!.length, began, began, f.waits]);
       let g = waited;
       for (let left = f.waits.length; left > 0; left--) {
         // One goes home, and as the turn ends one comes.

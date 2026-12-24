@@ -124,8 +124,10 @@ export type Fight = {
   /** How often each key was played this turn. */
   times: Record<string, number>;
   who: Body[];
-  /** Who is still behind the doors, the next one first, and at which end he comes out. So many of them are on it at once as began (`crowd`). */
+  /** Who is still behind the doors, the next one first, and at which end he comes out. So many of them are on it at once (`crowd`): as many as began, or one more. */
   waits: readonly Waits[]; readonly crowd: number;
+  /** Their arms are tired as it begins: so much more the piano weighs at each end (foes.ts `UPPER`). */
+  readonly tired?: number;
   lift: Lift | null;
   cage?: Cage;
   /** What they were given to take up: it stands in the middle of the lid, behind everybody. */
@@ -235,7 +237,7 @@ export const stopAt = (f: Pick<Fight, "turn">, on = 0): number => CAGE.stops[(f.
 export const lights = (f: Pick<Fight, "cage" | "h">): number => (f.cage === undefined ? 0 : Math.min(CAGE.squares - f.cage.lit, START - f.h[1]));
 /** Who gets out of the cage next, and at the end of which turn from now, 1 for this one: not then while there is no room for him. */
 export const comesOut = (f: Pick<Fight, "cage" | "lift" | "turn" | "who" | "rules">): { readonly id: string; readonly in: number } | null => (f.cage === undefined ? null : { id: CAGE.then[f.cage.out % CAGE.then.length]!, in: risesOf(f) - (f.turn - 1) % risesOf(f) });
-const milder = (f: Pick<Fight, "rules">): "regular" | "hard" => (f.rules.foeHits < 1 ? "regular" : "hard");
+export const milder = (f: Pick<Fight, "rules">): "regular" | "hard" => (f.rules.foeHits < 1 ? "regular" : "hard");
 /** After how many turns one more gets out. */
 export const risesOf = (f: Pick<Fight, "rules" | "lift">): number => (f.lift === null ? RISES[milder(f)] : 1);
 /** How many times what is written on them those who come with the lift want it, by either of its ways. */
@@ -245,7 +247,7 @@ export const halfOf = (place: number): End | null => (place < 0 ? null : place <
 export const heavierBy = (f: Pick<Fight, "rules">): number => HEAVIER[milder(f)];
 const ridden = (f: Pick<Fight, "cage" | "rules">): number => (f.cage === undefined ? 0 : f.cage.n * heavierBy(f));
 /** What the piano itself weighs on each end now: more as arms tire, and by the cage each time it was picked up again. What people gave them to take up stands in its middle and weighs on neither. */
-export const own = (f: Fight): number => OWN + Math.floor((f.turn - 1) / TIRE) + ridden(f);
+export const own = (f: Fight): number => OWN + (f.tired ?? 0) + Math.floor((f.turn - 1) / TIRE) + ridden(f);
 export const health = (f: Fight): number => (f.down !== null ? 0 : f.reach[0] + f.reach[1]);
 export const over = (f: Fight): "won" | "lost" | null => (f.lesson ? null : f.down !== null ? "lost" : (f.cage !== undefined ? f.cage.lit >= CAGE.squares : f.lift === null ? people(f).length + f.waits.length === 0 : f.lift.gone >= TRIPS.length) ? "won" : null);
 
@@ -694,9 +696,11 @@ function cageActs(f: Fight, log: Log): void {
   if (comesOut(f)?.in === 1 && people(f).length < MOST) getsOut(f, log);
 }
 
-/** For everybody who went home the next one comes out of his door, and gets on: the next turn has as many on it as the first. */
+/** Whether the next one comes out of his door as this turn ends: for somebody who went home, or because there is room for one more. */
+export const comesNow = (f: Fight): boolean => f.waits.length > 0 && people(f).length < f.crowd;
+/** The next ones come out of their doors and get on, as many as there is room for. */
 function nextOnes(f: Fight, log: Log): void {
-  while (f.waits.length > 0 && people(f).length < f.crowd) {
+  while (comesNow(f)) {
     const [one, ...rest] = f.waits;
     f.waits = rest;
     const w = add(f, one!.id, one!.side, one!.want);

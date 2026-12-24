@@ -15,7 +15,7 @@ import { words } from "../../content/words.ts";
 import { BOX, BUMP, ENDS, type End, type Ev, type Fight, LOWEST, OWN, PLACES, PLAYS, START, type Shown, TIRE, health, lit, own, people, signOf } from "../../fight/beam.ts";
 import { CARDS, KEPT } from "../../fight/cards.ts";
 import { BREATH, comesTo, door, makes, whyNot } from "../../fight/door.ts";
-import { CAGE, GROUPS, KINDS, LATER, TAKES, TRIPS } from "../../fight/foes.ts";
+import { CAGE, GROUPS, KINDS, LATER, TAKES, TRIPS, UPPER } from "../../fight/foes.ts";
 import { QUESTIONS } from "../../wiki/questions.ts";
 import type { Proof, Proofs } from "../helpers/proof.ts";
 import { type One, act, landing, wants } from "../landing.ts";
@@ -193,14 +193,14 @@ export const PROOFS: Proofs = {
     const inside = (heavier: number): number => lit(down(as(heavier, ["widow", 1, 900], { lift: { gone: 0, here: true, since: 1 } }), 1, 2));
     expect([inside(0), inside(2)]).toEqual([KINDS["sitter"]!.weight, KINDS["sitter"]!.weight + 2]);
   }),
-  "piano-grows-heavier": proof("fact", "Nothing on it but one who sleeps in the middle: each end weighs 2 for four turns, 3 for the next four, and so on for 24 turns; the next fight begins with 2.", () => {
+  "piano-grows-heavier": proof("fact", "Nothing on it but one who sleeps in the middle: each end weighs 2 for four turns, 3 for the next four, and so on for 24 turns; the next fight begins with 2, on Hard from floor 6 on with 3.", () => {
     let f = on([["night", 4, 900]]);
     for (let turn = 1; turn <= 6 * TIRE; turn++) {
       const heavier = Math.floor((turn - 1) / TIRE);
       expect([f.turn, weighed(f).heavy]).toEqual([turn, [OWN + heavier, OWN + heavier]]);
       f = act(f, "end");
     }
-    expect([own(f) > OWN, own(floor("rules", 1))]).toEqual([true, OWN]);
+    expect([own(f) > OWN, own(floor("rules", 1)), own(floor("rules", UPPER - 1)), own(floor("rules", UPPER))]).toEqual([true, OWN, OWN, OWN + 1]);
     expect(answer("piano-grows-heavier")).toContain(`every ${TIRE} turns`);
   }),
   "strength-not-shared": proof("fact", "Two sit at her end and none at his: her rungs break while he has strength over. With I've Got It the same turn breaks none, and what she has over does nothing for him.", () => {
