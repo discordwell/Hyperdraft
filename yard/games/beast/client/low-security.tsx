@@ -58,9 +58,12 @@ export function Lockers(props: { readonly sign: string; readonly w: number; read
   const { w, h, taken } = props;
   const n = props.children.length;
   const p = plan(w, h, n);
+  // Where the one painting has the row of them and the stool, for what looks for a free place beside them (in-picture.tsx).
+  const from = (p.inside[0]?.x ?? 0) - p.post - p.door, to = p.inside.reduce((x, r) => Math.max(x, r.x + r.w + p.post), 0);
   return (
     <div data-lockers="" style={{ position: "relative", width: w, height: h, flex: "none" }}>
       <Painted w={w} h={h} of={`lockers ${n} ${props.sign}`} draw={(b, pen) => wall(b, pen, p, h, props.sign)} />
+      {[{ x: from, y: 0, w: to - from, h }, ...(p.stool === null ? [] : [p.stool])].map((r, i) => <i key={`drawn ${i}`} aria-hidden="true" data-drawn="" style={{ position: "absolute", left: r.x, top: r.y, width: r.w, height: r.h, pointerEvents: "none" }} />)}
       {p.inside.map((r, i) => (
         <div key={i} data-locker={i} style={{ position: "absolute", left: r.x, top: r.y, width: r.w, height: r.h }}>
           {props.children[i]}

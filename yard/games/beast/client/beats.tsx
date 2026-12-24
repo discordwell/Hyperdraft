@@ -48,7 +48,7 @@ import { HERO, MARK_GLYPH, SIGN_GLYPH, ZONE, isMade, thingFigure } from "./shape
 import { backIn, outIn, signIn } from "../mechanics/cage/foes/forecast.ts";
 import { staysIn } from "../mechanics/cage/foes/index.ts";
 import type { BeastSound } from "../audio/cues.ts";
-import { BOSS_FIRST, BOSS_SLAM, BREAKS_IN, CARD_HORN, CARD_SOUND, COMES_SOUND, EGG, FOLLOWS_STRIKES, FURNACE, PACK_BOSSES, bossLunge, bossStands, setsOut, slam, soundOf, struck, BOSS_FALLS, HIS_FALLS, HIS_SLAM } from "../audio/cues.ts";
+import { BOSS_FIRST, BOSS_SLAM, BREAKS_IN, CARD_HORN, CARD_SOUND, COMES_SOUND, EGG, FOLLOWS_STRIKES, FURNACE, PACK_BOSSES, bossLunge, bossStands, setsOut, slam, soundOf, struck, BOSS_FALLS, HIS_FALLS, HIS_SLAM, LOCK_THROWN } from "../audio/cues.ts";
 import { bodyKind, slamOf, type BodyKind, GOES_DOWN } from "./skin/foe-bodies.ts";
 import { ENTERS_SOUND, type LandsSound, LANDS_SOUND } from "../audio/kinds.ts";
 import { FIRST_NAMES } from "./skin/names.ts";
@@ -57,6 +57,7 @@ import { INTO_THE_LIGHT, LIGHT_FALLS, LIGHT_FULL, ROOM_OPENS, STANDS_EMPTY, UNFO
 import { LAST_DOOR, offAir, THUMB_AT, THUMB_MS, WON_SOUND, lastDoor, slamFor, wonAct } from "./last-door.ts";
 import type { LastDoor } from "./last-door.ts";
 import { CHANGES, FURNACE_OPENS, HIS_STILL, KEYS_AT, SPEAKS, STANDS_SHUT, SWELLS, SWINGS } from "./unlocks.ts";
+import { THROW } from "./skin/lock-throw.ts";
 import { ALL_ALONG, LAYS, PALM, ROOM_ACTS, STEPS_BACK, WIPES, roomMove } from "./skin/room-acts.ts";
 import { quietOf } from "./quiet.ts";
 import type { Quiet } from "./quiet.ts";
@@ -966,6 +967,8 @@ const CAGE_BEATS: { readonly [K in CageEvent]: (e: Mech, cue: EventCue, at: At) 
     if (sign.kind === "rolls" && rolledAsHit(cue, sign.foe)) return [];
     const act = ruleBeats(sign, "cell" in sign.on ? letOut(cue) : "bars" in sign.on ? justIn(cue) : [], at);
     const heard: readonly Beat[] = sign.kind === "givesBack" && isInWall(sign.foe, at) ? [{ beat: "sound", sound: "rot.gives", instead: true }] : sign.kind === "feeds" ? [{ beat: "sound", ...FURNACE.burns, instead: true }] : sign.kind === "strikes" ? [{ beat: "sound", ...FOLLOWS_STRIKES, instead: true }] : sign.kind === "breaksIn" ? [{ beat: "sound", ...BREAKS_IN, instead: true }] : [];
+    // The lock is on its way before it lands: the hit it is told with waits for it.
+    if (sign.kind === "throws") return [...act, ...LOCK_THROWN.map((x): Beat => ({ beat: "sound", ...x, instead: true })), hold(THROW.lands, at)];
     // SCP-3199's egg is there to be seen, and so is what comes out of it.
     if (sign.kind === "lays" || sign.kind === "hatches") return [...act, ...EGG[sign.kind].map((x): Beat => ({ beat: "sound", ...x, instead: true })), hold(HOLD.foe, at)];
     return [...act, ...heard, hold(HOLD.foe, at), ...stampOn(thingFigure("thing" in sign.on ? sign.on.thing : sign.foe), SIGN_GLYPH[sign.kind], at)];

@@ -74,7 +74,8 @@ import { CAGE_BODY, HAND_ON, HUDDLE, backToFront, cageLeast, cagedLines, halfIn,
 import type { PhoneFightLayout } from "./phone/fight.tsx";
 import { INTENT_H as PHONE_INTENT_H, GAP as PHONE_GAP, heldFace, phoneFightLayout } from "./phone/fight.tsx";
 import { BAR_H as PHONE_BAR, wrap } from "./phone/rect.tsx";
-import { chainedNow, huge } from "./chained.tsx";
+import { cageBow, chainedNow, huge, lockHangs } from "./chained.tsx";
+import { fromHim } from "./skin/lock-throw.ts";
 import { firstSentence } from "./plate-signs.ts";
 import { UNDER_RAIL } from "./hang.ts";
 import { HEAD, corners, handSides } from "./corners.ts";
@@ -1003,9 +1004,9 @@ function sizesOf(m: Pick<Model, "obs" | "shown" | "view"> & Partial<Pick<Model, 
     ...placesOf(m).map((x) => {
       const line = lineNow(m, x.uid), halved = line?.foe?.halved ?? 0;
       const whole = sizeOf(x.enemy, g), size = halved === 0 ? whole : { ...whole, scale: whole.scale * HALVED[halved]!, keep: false, ...(halved === HALVED.length - 1 ? { heaps: 3 } : { heaps: 2, marks: 2 }) };
-      const k = grown(line, x.enemy, g);
-      // As wide in the row as it was, so no other moves over for it.
-      return [x.uid, k === 1 ? size : { ...size, scale: size.scale * k, reach: size.reach / k }] as const;
+      const grows = GROWS[keyOf(x.enemy)], k = grown(line, x.enemy, g);
+      // As wide in the row as it was, and the room at its right for the largest it gets, so no other moves over for it.
+      return [x.uid, grows === undefined ? size : { ...size, scale: size.scale * k, reach: size.reach / k, right: ((size.right ?? size.reach) * grows.most) / k }] as const;
     }),
   ]);
 }
@@ -1308,8 +1309,7 @@ export function sceneWith(dress: Dress | null): SceneOf {
     // not one it hides, has lost or is shut in before, and not once its blow has landed.
     const readyOf = (uid: number, enemy: string, stand: ThingStand): Stance | null => {
       const move = standing(m).find((y) => (y.uid as unknown as number) === uid);
-      if (move === undefined || move.intentHidden === true || move.intent === null || move.intent.hesitate || room?.going?.includes(uid) === true) return null;
-      if (!move.intent.parts.some((p) => p.part === "hit" && p.perHit * p.hits > 0)) return null;
+      if (move === undefined || move.intentHidden === true || move.intent === null || !strikesNow(move.intent) || room?.going?.includes(uid) === true) return null;
       if (m.told?.struck?.includes(thingFigure(uid)) === true || (stand === "cage" && caughtByEvery(m.obs?.turn ?? turn, uid))) return null;
       const ready = readyFor(keyOf(enemy), move.intent.name);
       // It is no taller than he is on a phone (`comesNearer`), so his shoulders are further up it and further to its left.
@@ -1387,6 +1387,9 @@ export function sceneWith(dress: Dress | null): SceneOf {
     const inThere = turn?.cage ?? cageOf(o), chained = ownStage() ? chainedNow(m, inThere) : null;
     const it = chained === null ? null : huge(chained, l.cage, "phone" in l ? PHONE_BAR : l.stage.y, { strains: (held ?? inThere)?.door.press === "burst" && m.told?.burst !== true, beside: l.things.some((t) => t.stand === "cage") }, l.stage);
     if (it !== null) figures.push(it.it, it.hand);
+    // Where the lock hangs that the Doorman throws, for his arm to reach (skin/lock-throw.ts).
+    const thrower = chained?.flies === undefined ? undefined : l.stands.get(thingFigure(chained.flies.by));
+    const throwing = thrower === undefined ? {} : { throws: fromHim(lockHangs(l.cage, chained!.flies!.lock, cageBow((held ?? inThere)?.door.press === "burst", m.told?.burst === true)), thrower) };
     // SCP-457 in the Doorman's furnace, from when he is out of his cell with it: where the page lays the arch out (furnace.tsx).
     const lit = ownStage() && l.furnace !== undefined && m.told?.gate !== "changes" ? furnaceNow(m) : null, arch = l.furnace;
     const fire: Fire457 | null = lit === null ? null : { fed: eaten(lit.of === null ? 0 : (now(lit.of)?.foe?.fire?.fed ?? 0)), strikes: lit.of !== null && m.told?.strikes === thingFigure(lit.of), shut: lit.of === null, opens: m.told?.gate === "free" };
@@ -1413,7 +1416,7 @@ export function sceneWith(dress: Dress | null): SceneOf {
     if (ownStage() && (close !== null || (gate?.stage === "script" && gate.turn >= LAST_TURN - 1))) figures.push({ id: ENTER_KEY.id, art: ENTER_KEY.art, faces: "left", ...enterStands(l.stage), weight: "medium", kind: "bystander", dark: false });
     const his = !unlit(m) && standing(m).some((e) => (e.enemy as string) === GREY_MAN);
     const sign = his ? HIS_SIGN : inTheRoom(m) ? null : nameOver(m, enc.case.id as string, standing(m).map((e) => e.enemy as string));
-    return { rect: l.stage, ...(sign === null ? {} : { scenery: { sign } }), ...(cut === null ? {} : { shot: cut.shot }), ...(hisLast ? { quiet: { alive: [], end: ends } } : close === null || close === "finger" ? {} : { quiet: { alive: [] } }), backdrop: look.backdrop(enc.case.id as string, inTheRoom(m) ? "part" : gate?.stage), figures: unseen.length === 0 ? figures : figures.filter((f) => !unseen.includes(f.id)), acting: null, bandTop: l.bandTop, cage: { x: l.cage.x - l.stage.x, w: l.cage.w }, ...(it === null ? {} : { chains: it.chains }), ...(fire === null ? {} : { fire }), ...(won === null ? {} : { won }), ...(watched ? { gaze: true as const } : {}), ...(shutLast === null ? {} : { lights: shutLast === "boss" ? ("low" as const) : ("dim" as const) }) } satisfies CagedScene;
+    return { rect: l.stage, ...(sign === null ? {} : { scenery: { sign } }), ...(cut === null ? {} : { shot: cut.shot }), ...(hisLast ? { quiet: { alive: [], end: ends } } : close === null || close === "finger" ? {} : { quiet: { alive: [] } }), backdrop: look.backdrop(enc.case.id as string, inTheRoom(m) ? "part" : gate?.stage), figures: unseen.length === 0 ? figures : figures.filter((f) => !unseen.includes(f.id)), acting: null, bandTop: l.bandTop, cage: { x: l.cage.x - l.stage.x, w: l.cage.w }, ...(it === null ? {} : { chains: { ...it.chains, ...throwing } }), ...(fire === null ? {} : { fire }), ...(won === null ? {} : { won }), ...(watched ? { gaze: true as const } : {}), ...(shutLast === null ? {} : { lights: shutLast === "boss" ? ("low" as const) : ("dim" as const) }) } satisfies CagedScene;
   };
 }
 
@@ -2071,6 +2074,9 @@ export function hitWhy(byThen: readonly { readonly status: string; readonly on: 
   return why.join(" ");
 }
 
+/** Whether a move hits him as he ends the turn: with a blow, or with the lock the Doorman throws beside a wind-up. */
+export const strikesNow = (i: IntentView | null): boolean => i !== null && !i.hesitate && i.parts.some((p) => (p.part === "hit" && p.perHit * p.hits > 0) || (p.part === "mech" && p.ev === "throws" && p.n > 0));
+
 /**
  * One part of a thing's intent as its chips, with its own words (the move's name and what this part does): a blow, a
  * status, a word to the cage (a cut of the bars), Fright off itself, a call. The frames' facts read the intent from the
@@ -2106,6 +2112,8 @@ export function chipsOf(p: PartView, i: Pick<IntentView, "name" | "text">, now: 
       // One that strikes a turn later still (`windsLong`) has no fist over it yet, and its hover says when (`strikesLater`):
       // the dashed fist is a hit next turn, and both guards of a room wore it (as asked, 2026-12-24).
       if (p.ev === "winds") return [{ glyph: "winds", n: p.n, times: 1, later: true, tip: said(p.text.replace(/\.$/, "")) }];
+      // The lock he throws beside it is a hit of this turn's (mechanics/cage/foes/scp_2317.ts; 2026-12-24, as asked).
+      if (p.ev === "throws") return p.n === 0 ? [] : [{ glyph: "hit", n: p.n, times: 1, tip: said(p.text.replace(/\.$/, "")) }];
       if (p.ev === "burn") return [{ glyph: "burst", n: null, times: 1, tip: said(p.text.replace(/\.$/, "")) }];
       if (p.ev === "swing") return [{ glyph: "swing", n: p.n, times: 1, tip: said(p.text.replace(/\.$/, "")) }];
       if (p.ev === "open") return waiting.length === 0 ? [] : [{ glyph: "call", n: null, times: 1, tip: said(`${waiting[0]!} comes in, unless ${numberWord(p.n)} things are out already`) }];
