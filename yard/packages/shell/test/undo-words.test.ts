@@ -34,6 +34,13 @@ describe("the Undo button's words", () => {
     expect(line(store)).toBe("You can't take back your last move, because it showed you something you hadn't seen.");
   });
 
+  // Regression (2026-12-24, two games): "Back to the map: before Event: Something you'll come across. Each choice there costs you something, or is a gamble.."
+  it("names the step it stands before, and not what the step costs and gives", () => {
+    const said = (before: string) => undoLine({ to: { stop: "the map" }, before }, "yet");
+    expect(said("Fight: 10 to 20 gold and a card")).toBe("Back to the map: before Fight.");
+    expect(said("Take Surprise!")).toBe("Back to the map: before Take Surprise!");
+  });
+
   it("starts each fight with nothing to undo yet, after the steps of the page before it", () => {
     const { store } = testStore();
     store.newRun("hard", { seed: 1, mode: "fixture" });

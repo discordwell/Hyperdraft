@@ -26,8 +26,9 @@ import { tips, useTip } from "./Tip.tsx";
  */
 export function undoLine(leads: Leads | null, why: "yet" | "kept" | "boss"): string {
   if (leads !== null) {
-    const { to, before } = leads;
-    return to === null ? `Back to before ${before}.` : `Back to ${"turn" in to ? `turn ${to.turn}` : to.stop}: before ${before}.`;
+    // A step's name may go on to what it costs and gives ("Fight: 10 to 20 gold and a card"), which is not said here.
+    const { to } = leads, name = leads.before.split(": ", 1)[0]!, before = /[.!?]$/.test(name) ? name : `${name}.`;
+    return to === null ? `Back to before ${before}` : `Back to ${"turn" in to ? `turn ${to.turn}` : to.stop}: before ${before}`;
   }
   if (why === "boss") return "This is as far back as you can go: the last boss stays beaten.";
   return why === "kept" ? "You can't take back your last move, because it showed you something you hadn't seen." : "Nothing to undo yet.";
