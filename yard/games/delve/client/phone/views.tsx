@@ -644,7 +644,7 @@ function PhoneStall(props: Props & { readonly o: DelveObs; readonly s: Stall }) 
         </ListIn>
         <Crusher s={s} held={held} gone={props.model.removed ?? null} o={o.inner} r={rectOf(l, "take out")!} open={() => props.send({ kind: "local", msg: OPEN_REMOVAL })} />
         {s.leave !== null && (
-          <ActionButton actionKey={s.leave} moveOn="leave" tip={leaveTip} style={{ ...at(rectOf(l, "leave")!), minHeight: TAP }}>
+          <ActionButton actionKey={s.leave} moveOn="leave" tip={leaveTip} style={{ ...at(rectOf(l, "leave")!), minHeight: TAP, padding: 0 }}>
             Leave
           </ActionButton>
         )}
