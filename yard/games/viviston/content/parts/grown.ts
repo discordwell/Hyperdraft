@@ -599,6 +599,7 @@ export const growingPains = part({
       const b = c.hand(id);
       if (!b) return;
       const stuck = has(a, "growingPains", "own");
+      c.ever(a, "copy", 1);
       c.become(a, b.card, b.way);
       // A hand born in this fight has no other print than the grip it was born with.
       if (b.card === "newborn") {
