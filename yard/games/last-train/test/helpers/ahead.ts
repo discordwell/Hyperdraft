@@ -61,8 +61,8 @@ export function done(game: Game, before: GameState, payload: string) {
   const stood = new Set(hp.keys());
   /** The damage her side has dealt all who stood, so far: not what the Town pays of its own health, and no less for what a foe gives back. */
   let damage = 0;
-  /** As the foes begin to act, or the fight is over: that, and the Block Daisy has over what she had; and how many carriages the lever set alight. */
-  const by = { damage: 0, block: 0 };
+  /** As the foes begin to act, or the fight is over: that, and Daisy's Block; and how many carriages the lever set alight. */
+  const by = { damage: 0, block: encOf(before)!.player.block };
   let theirs = false;
   let lit = 0;
   for (const e of fightEvents) {
@@ -72,7 +72,7 @@ export function done(game: Game, before: GameState, payload: string) {
       continue;
     }
     if (e !== "act" && !theirs) {
-      if (e.e === "block" && e.unit.unit === "player") by.block = e.after - encOf(before)!.player.block;
+      if (e.e === "block" && e.unit.unit === "player") by.block = e.after;
       if (e.e === "mech" && e.by === TRAIN && e.ev === "wide") lit = e.n;
     }
     if (e === "act") {

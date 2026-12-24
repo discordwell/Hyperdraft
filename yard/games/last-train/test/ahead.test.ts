@@ -136,7 +136,7 @@ describe("what the page says an end of the turn will do", () => {
               if (pull === null) continue;
               const gives = givenBy(pull);
               const p = done(game, s, lever);
-              for (const [k, by] of [["damage", p.damage], ["block", Math.max(0, p.by.block)]] as const) {
+              for (const [k, by] of [["damage", p.damage], ["block", Math.max(0, p.by.block - encOf(s)!.player.block)]] as const) {
                 if (gives[k].sure) expect(`${where}: ${lever} gives ${by} ${k}`).toBe(`${where}: ${lever} gives ${gives[k].n} ${k}`);
                 else expect(by, `${where}: ${lever} gives ${k}, at least`).toBeGreaterThanOrEqual(gives[k].n);
               }

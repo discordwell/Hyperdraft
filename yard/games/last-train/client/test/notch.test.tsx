@@ -118,7 +118,7 @@ describe("what stands on a notch", () => {
           if (key !== "a3_devil") expect(says.fells, `${where}: when`).toEqual(falls.map((e) => (d.felled.get(e.uid as unknown as number) === "before" ? "falls" : "then-falls")));
           met.fells += falls.length;
           if (notch === "end") continue;
-          for (const [sign, k, gave] of [["hit", "damage", d.damage], ["guard", "block", Math.max(0, d.by.block)]] as const) {
+          for (const [sign, k, gave] of [["hit", "damage", d.damage], ["guard", "block", Math.max(0, d.by.block - enc.player.block)]] as const) {
             const { n: least, sure } = read(says.gives[sign]);
             if (sure) expect(`${where} gives ${gave} ${k}`).toBe(`${where} gives ${least} ${k}`);
             else expect(gave, `${where}: ${k}, at least`).toBeGreaterThanOrEqual(least);
@@ -195,13 +195,13 @@ describe("what stands on a notch", () => {
   it("holds two things at the most, damage and Block before the rest, and a number not known for sure as so much or more", () => {
     const at = (damage: number, block: number, draw: number, heat: number, sure = true) => {
       const came = { damage, block, draw, energy: 0, heat };
-      return { gains: { on: [{ foes: came, next: came }], sure: { foes: sure, next: sure } } } as never;
+      return { gains: { on: [{ had: { block: 4, heat: 4 }, foes: { ...came, block: 4 + block, heat: 4 + heat }, next: { ...came, block: 4 + block, heat: 4 + heat } }], sure: { foes: sure, next: sure } } } as never;
     };
     const signs = (pulled: Parameters<typeof givesInAll>[0]) => givesInAll(pulled).map((g) => `${g.glyph} ${countWords(g.n, g.sure)}`);
     expect(signs(at(18, 6, 2, 3))).toEqual(["hit 18", "guard 6"]);
     expect(signs(at(0, 0, 2, 3))).toEqual(["draw 2", "heat 3"]);
     // Block and Heat it only spends are nothing it gives.
-    expect(signs(at(18, -8, 0, -3))).toEqual(["hit 18"]);
+    expect(signs(at(18, -4, 0, -3))).toEqual(["hit 18"]);
     expect(signs(at(18, 0, 0, 0, false))).toEqual(["hit ≥18", "guard ?"]);
     expect(signs(at(0, 0, 0, 0, false))).toEqual(["hit ?", "guard ?"]);
     expect(signs(null)).toEqual(["hit 0"]);
