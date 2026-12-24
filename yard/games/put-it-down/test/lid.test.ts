@@ -56,8 +56,8 @@ describe("one thing for each way", () => {
     expect(start("truck").who.filter((w) => w.id === "crate").map((w) => w.place).sort()).toEqual([0, 8]);
     expect(start("oil").who.some((w) => w.id === "crate")).toBe(false);
   });
-  test("the sewing machine: music counts twice", () => {
-    expect(["sewing", "oil"].map((id) => act(start(id, ["hum"]), "play:c1").made.music)).toEqual([2, 1]);
+  test("the birdcage: music counts twice", () => {
+    expect(["cage", "oil"].map((id) => act(start(id, ["hum"]), "play:c1").made.music)).toEqual([2, 1]);
   });
   test("the stepladder: up to 2 rungs that keys broke are whole again after the fight, and none that a weight broke", () => {
     const f = start("ladder", ["second", "myback", "allgot"]), g = act(act(act(f, "play:c1"), "play:c2"), "play:c3");

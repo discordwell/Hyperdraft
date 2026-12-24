@@ -5,16 +5,16 @@ import type { Artifact } from "../../../packages/run/src/index.ts";
 
 export const ARTIFACTS = {
   oil: { tier: "plain", always: [{ v: "further", n: 1 }] },
-  cage: { tier: "plain", always: [{ v: "hand", n: 1 }] },
-  rice: { tier: "plain", when: [{ on: "fightWon", does: [{ v: "heal", n: 2 }] }] },
+  cage: { tier: "plain", always: [{ v: "beats", n: 1 }] },
+  rice: { tier: "plain", always: [{ v: "his", n: 1 }] },
   webbing: { tier: "plain", always: [{ v: "tied", n: 1 }] },
   skate: { tier: "plain", always: [{ v: "rides", n: 4 }] },
   bowl: { tier: "plain", always: [{ v: "calm", n: 1 }] },
-  // One for each way that counts what its keys make: the hand truck for crates, the sewing machine for music, the ladder for rungs broken on purpose; the oil is there and back's.
+  // One for each way that counts what its keys make: the hand truck for crates, the birdcage for music, the ladder for rungs broken on purpose; the oil is there and back's.
   truck: { tier: "plain", always: [{ v: "brings", n: 1 }] },
-  sewing: { tier: "plain", always: [{ v: "beats", n: 1 }] },
+  sewing: { tier: "plain", always: [{ v: "hand", n: 1 }] },
   ladder: { tier: "plain", always: [{ v: "spare", n: 2 }] },
-  thermos: { tier: "plain", always: [{ v: "his", n: 1 }] },
+  thermos: { tier: "plain", when: [{ on: "fightWon", does: [{ v: "heal", n: 2 }] }] },
   gloves: { tier: "event", always: [{ v: "hers", n: 1 }] },
   cake: { tier: "event", always: [{ v: "slips", n: 5, tunes: 3 }] },
   watch: { tier: "event", always: [{ v: "price", by: -0.25 }] },
