@@ -26,5 +26,5 @@ export const king: Foe = {
 export const pin: Foe = {
   about: "A bowling pin. It hops about for as long as its king is near.",
   says: () => "It falls over when the ball runs in, and then it pays nothing.",
-  more: ["Fallen, it's out of the fight: it hits nobody, and no cell counts it."],
+  more: ["A fallen pin hits nobody, and no cell counts it."],
 };

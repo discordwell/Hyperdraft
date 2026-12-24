@@ -235,9 +235,9 @@ export const ACT_TWO_THINGS: Readonly<Record<ActTwoThingKey, ThingTwo>> = {
   },
   // The act's small fry (2026-12-24; act1/things.ts has the others). SCP-3586: 5, 6. Up to three more come out of it in the
   // cage (mechanics/cage/foes/gull.ts), so its push is a quarter of what the cage has to hold.
-  gull: { name: "SCP-3586", role: "regular", nerve: 12, push: 3, cls: "euclid", moves: [hit("Peck", "bite", 5), hit("Beat Its Wings", "reach", 3, 2)] },
+  gull: { name: "SCP-3586", role: "regular", nerve: 14, push: 5, cls: "euclid", moves: [hit("Peck", "bite", 5), hit("Beat Its Wings", "reach", 3, 2)] },
   // SCP-4723: 6, 9. Only noise finds him (mechanics/cage/foes/suit.ts), so his nerve is small.
-  suit: { name: "SCP-4723", role: "regular", nerve: 8, push: 5, cls: "euclid", moves: [hit("Hands Up", "gun", 6), hit("Claws", "reach", 3, 3)], waits: "Case the Place" },
+  suit: { name: "SCP-4723", role: "regular", nerve: 8, push: 3, cls: "euclid", moves: [hit("Hands Up", "gun", 6), hit("Claws", "reach", 3, 3)], waits: "Case the Place" },
   // More of the wiki in the rooms (2026-12-24; act1/things.ts), seven of them here. What each asks is in mechanics/cage/foes, a file
   // each by its key. SCP-1370: 2, 4, and never more: on its page it can't hurt anybody.
   robot: { name: "SCP-1370", role: "regular", nerve: 14, push: 5, cls: "safe", moves: [hit("Pinch Your Shin", "club", 2), hit("Fall on Your Foot", "club", 4)], waits: "Announce Itself" },

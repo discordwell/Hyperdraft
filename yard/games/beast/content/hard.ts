@@ -35,7 +35,7 @@ const OWN_BLOW: Readonly<Record<string, number>> = {
   a2_nets: 0, a2_rats: 0, a2_typing: 0, a2_filing: 0, a2_meeting: 0, a2_overtime: 0, a2_lab: 0, a2_department: 0, a2_lunch: 2, a2_casual: 2,
   a2_mid: 8, a2_white_room: 5, a2_quiet_room: 5, a2_late: 0, a2_desk: 3, a2_burned: 0, a2_lab_last: 12,
   // Act 3's own, the same day: three of a kind in a room would each have the whole of it, and the crab and its door need none.
-  a3_dogs: 3, a3_dock: 4, a3_fence: 8, a3_parts: 8, a3_floodlights: 5, a3_assembly: 3, a3_watchtower: 0, a3_gatehouse: 14,
+  a3_dogs: 3, a3_dock: 4, a3_fence: 8, a3_parts: 6, a3_floodlights: 5, a3_assembly: 0, a3_watchtower: 0, a3_gatehouse: 14,
   // Eight of them peck in one turn, each that much harder.
   a2_boss_3199: 2,
 };

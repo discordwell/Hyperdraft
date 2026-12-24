@@ -37,13 +37,28 @@ export class Outset {
   private from = -99;
   private still = 1;
   private was = 0;
+  private told = 0;
+  /** Whether the blow it is in is one it brings to him: that is told whole, and what only winds up (foe-acts.ts `winds`) comes to a half by and by. */
+  brought = false;
   /** Seconds since its last blow set out, once a frame: `blow` what the stage says, `ready` how far it stands so before a blow. */
   since(time: number, blow: number, ready: number): number {
     const dt = max(0, min(.1, time - this.was));
     this.was = time;
+    if (blow > .02 && this.told <= .02) this.brought = blow > .2;
+    if (blow > .6) this.brought = true;
+    this.told = blow;
     // A throw goes through its own place on the way out: it is over once there is nothing for a moment.
     if (blow > .02) { if (this.still > .2 && ready > .3 && time > 0) this.from = time; this.still = 0; } else this.still += dt;
     return time - this.from;
+  }
+}
+/** How far it is in the open cage: not once it is out of one that burst, though the fight says so for a moment longer. `flees`: kit.ts `Mood`. */
+export class Penned {
+  private out = false;
+  now(stands: number, flees: number): number {
+    if (flees < -.05) this.out = true;
+    else if (flees > .05 || stands === 0) this.out = false;
+    return this.out ? 0 : stands;
   }
 }
 /** How far out of its stance a blow from its place has it, 0 to 1, `t` seconds after it set out. */

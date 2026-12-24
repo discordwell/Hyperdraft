@@ -13,7 +13,7 @@ export const penguin: Foe = {
   more: [
     `Each turn it waits makes its next explosion ${BLAST.more} bigger, for you and for the others. Once it has exploded it starts at ${BLAST.hit} again.`,
     "Any card you aim at it will do. A second one that turn makes it no bigger.",
-    "Block stops your share. Theirs comes to everyone loose, and whoever breaks runs into the cage at once and makes no more moves.",
+    "Block stops your share. Everyone loose takes theirs, and whoever breaks runs into the cage at once and makes no move.",
     "In the cage it doesn't explode.",
   ],
   starts: (x) => void delete x.me.lostBy,

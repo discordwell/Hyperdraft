@@ -440,9 +440,9 @@ describe("a card picked up, before it is over anything", () => {
   it("knows whom its plays get in, whom they miss, and which follower none of them takes along", () => {
     const pv = (runsIn: readonly number[], does: readonly FoeSign[] = []) => ({ runsIn, shutsIn: [], does }) as unknown as PlayPreview;
     const misses = (uid: number) => ({ kind: "misses", foe: uid, on: { thing: uid } }) as unknown as FoeSign;
-    expect(fatesOf([{ target: 1, pv: pv([1, 3]) }, { target: 2, pv: pv([], [misses(2)]) }, { target: 5, pv: pv([]) }], [3, 4])).toEqual({ runs: [1], misses: [2], stays: [4] });
+    expect(fatesOf([{ target: 1, pv: pv([1, 3]) }, { target: 2, pv: pv([], [misses(2)]) }, { target: 5, pv: pv([]) }], [3, 4])).toEqual({ runs: [1], misses: [2], over: [], stays: [4] });
     // Nothing goes in, so nothing stays behind.
-    expect(fatesOf([{ target: 1, pv: pv([]) }, { target: null, pv: pv([3]) }], [3, 4])).toEqual({ runs: [], misses: [], stays: [] });
+    expect(fatesOf([{ target: 1, pv: pv([]) }, { target: null, pv: pv([3]) }], [3, 4])).toEqual({ runs: [], misses: [], over: [], stays: [] });
     // One that walks straight out again is not got in.
     expect(fatesOf([{ target: 1, pv: pv([], [{ kind: "walksOut", foe: 1, on: { thing: 1 } } as unknown as FoeSign]) }], []).runs).toEqual([]);
   });

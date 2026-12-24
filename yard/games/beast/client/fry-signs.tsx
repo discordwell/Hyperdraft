@@ -54,9 +54,9 @@ export function SmallFry(props: SmallFryProps) {
         ? [{ key: "half", faint: false, attrs: { "data-half-bars": String(flies.length) }, tip: { title: "Half of your bars", line: "SCP-1661 takes half of the bars each card puts up while one of them is loose. The number on the card is what stays up." }, words: <><Glyph name="bars" size={g} />HALF</> }]
         : []),
     ...(more > 0
-      ? [{ key: "more", faint: true, attrs: { "data-brings": String(more) }, tip: { title: "One more gull", line: "It comes out of the one with the tag, straight into the cage: it pushes as hard, and counts as one more." }, words: <><Glyph name="runs" size={g} />ONE MORE</> }]
+      ? [{ key: "more", faint: true, attrs: { "data-brings": String(more) }, tip: { title: "One more gull", line: "It comes out of the one with the tag, straight into the cage: it pushes as hard, and counts as one more." }, words: <>+1 GULL</> }]
       : mother !== undefined && left > 0
-        ? [{ key: "comes", faint: false, attrs: { "data-gulls-left": String(left) }, tip: { title: "One more with each card", line: `Every card you play now brings one more gull into the cage. ${left} more can come.` }, words: <><Glyph name="runs" size={g} />1 A CARD</> }]
+        ? [{ key: "comes", faint: false, attrs: { "data-gulls-left": String(left) }, tip: { title: "One more with each card", line: `Every card you play now brings one more gull into the cage. ${left} more can come.` }, words: <>+1 GULL A CARD</> }]
         : []),
   ];
   const named = (kind: FoeSign["kind"]): readonly { readonly t: Signed; readonly s: FoeSign }[] => does.flatMap((s) => (s.kind === kind && "thing" in s.on ? things.filter((t) => "thing" in s.on && t.x.uid === s.on.thing).map((t) => ({ t, s })) : []));
@@ -64,7 +64,7 @@ export function SmallFry(props: SmallFryProps) {
   return (
     <>
       {bars.map((b, i) => (
-        <Said key={b.key} tip={b.tip} attrs={{ ...b.attrs, ...(b.faint ? { "data-preview": "" } : {}) }} at={{ x: cage.x + cage.w / 2 - 74 * u, y: cage.y + Math.min(cage.h * 0.2, cage.h - 80 * u) + i * 36 * u, w: 148 * u, h: 32 * u }} style={{ display: "flex", justifyContent: "center" }}>
+        <Said key={b.key} tip={b.tip} attrs={{ ...b.attrs, ...(b.faint ? { "data-preview": "" } : {}) }} at={{ x: cage.x + cage.w / 2 - 74 * u, y: cage.y + cage.h - (44 + i * 36) * u, w: 148 * u, h: 32 * u }} style={{ display: "flex", justifyContent: "center" }}>
           <Tag faint={b.faint} u={u}>{b.words}</Tag>
         </Said>
       ))}
@@ -84,11 +84,11 @@ export function SmallFry(props: SmallFryProps) {
         </Said>
       ))}
       {endingOf("sorry", props.ends, props.endsNow).flatMap(({ s, faint }) =>
-        things.filter((t) => t.x.uid === s.foe && !t.x.inCage).map((t) => (
+        things.filter((t) => t.x.uid === s.foe && !t.x.inCage && t.in !== true).map((t) => (
           <WalksIn key={`sorry-${s.foe}`} t={t} faint={faint} cage={cage} stage={stage} u={u} tip={{ title: "It's sorry", line: `Its hit gets through to you, so it walks into the cage by itself after it, and pushes with ${t.x.push} at your next door. Block all of the hit, and it stays out.` }} />
         )),
       )}
-      {things.filter((t) => props.runs.includes(t.x.uid) && !t.x.inCage).map((t) => {
+      {things.filter((t) => props.runs.includes(t.x.uid) && !t.x.inCage && t.in !== true).map((t) => {
         const faint = !props.runsNow.includes(t.x.uid);
         return (
           <Said key={`runs-${t.x.uid}`} tip={{ title: "It runs in after your turn", line: `What another of them does to it as your turn ends breaks it, and it runs into the cage. It pushes with ${t.x.push} at your next door.` }} attrs={{ "data-runs-after": String(t.x.uid), ...(faint ? { "data-preview": "" } : {}) }} at={tagAt(t, stage, u)} style={{ display: "flex", justifyContent: "center" }}>

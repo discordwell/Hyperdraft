@@ -400,7 +400,7 @@ export const ACT_THREE_THINGS: Readonly<Record<ActThreeThingKey, ActThreeThing>>
   },
   // The act's small fry (2026-12-24; act1/things.ts has the others). SCP-1661: 6, 6. It takes half of the bars his cards put up
   // while it flies (mechanics/cage/foes/scrap.ts).
-  scrap: { name: "SCP-1661", role: "regular", nerve: 10, push: 4, cls: "euclid", moves: [move("Laser Cutter", "knife", 6), move("Pliers", "reach", 3, 2)], waits: "Circle the Lamp" },
+  scrap: { name: "SCP-1661", role: "regular", nerve: 10, push: 6, cls: "euclid", moves: [move("Laser Cutter", "knife", 6), move("Pliers", "reach", 3, 2)], waits: "Circle the Lamp" },
   // More of the wiki in the rooms (2026-12-24; act1/things.ts), six of them here. What each asks is in mechanics/cage/foes, a file
   // each by its key. SCP-7566: 5, 8. The Mole Rat's numbers, so the Hard rooms he stood in cost what they did.
   squid: { name: "SCP-7566", role: "regular", nerve: 16, push: 4, cls: "keter", moves: [move("Tongue", "reach", 5), move("Knock, Knock", "reach", 4, 2)], waits: "Three Polite Knocks" },

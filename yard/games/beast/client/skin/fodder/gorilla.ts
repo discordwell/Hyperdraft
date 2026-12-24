@@ -5,7 +5,7 @@ import { ease, heave } from '../foe-pose.ts';
 import { plate, shown } from '../man.ts';
 import type { Bead } from '../soft.ts';
 import type { Pen } from './nap.ts';
-import { Clock, Outset, Pelt, bulb, chance, cloud, drawn, mixed, outBy, rgb, smooth } from './nap.ts';
+import { Clock, Outset, Penned, Pelt, bulb, chance, cloud, drawn, mixed, outBy, rgb, smooth } from './nap.ts';
 
 // SCP-3092 (2026-12-24): a stuffed gorilla that is at war, knuckles on the floor, much mended. Grey-brown felt with black
 // thread through it, patches that match nothing, cotton coming out at a shoulder, glitter that will never come out of it
@@ -339,27 +339,35 @@ const ridge = new Pelt();
   flakes.frustumCulled = false; flakes.visible = false;
   all.add(flakes);
 
-  const outset = new Outset();
+  const outset = new Outset(), pen = new Penned();
+  let which: 'pebble' | 'pail' | 'glitter' = 'pebble', struck = -9;
   let flew: { readonly at: number; readonly what: 'pebble' | 'pail' | 'glitter' } | null = null, armed = true, sorry = 0, sorrow: number | null = null, was = 0, scared = -9, went = -9, fell: number | null = null;
   const beads: Bead[] = [], own = floor(kit.who / 2) * 2.7;
   const clock = new Clock();
   kit.move((stage, attack, hit) => {
     const time = clock.at(stage);
     const dt = max(0, min(.1, time - was)), at = time === 0 ? 0 : time + own; was = time;
-    const first = kit.stands('braced', time), second = kit.stands('braced_2', time), third = kit.stands('braced_3', time), penned = kit.stands('penned', time) * (1 - mood.down), sleeps = kit.stands('sleeps', time), shoves = kit.stands('shoves', time) * (1 - mood.down), blow = min(1, max(0, attack)) * (1 - min(1, 3 * shoves)), fright = min(1, abs(mood.flees));
+    const first = kit.stands('braced', time), second = kit.stands('braced_2', time), third = kit.stands('braced_3', time), penned = pen.now(kit.stands('penned', time), mood.flees) * (1 - mood.down), sleeps = kit.stands('sleeps', time), shoves = kit.stands('shoves', time) * (1 - mood.down), blow = min(1, max(0, attack)) * (1 - min(1, 3 * shoves)), fright = min(1, abs(mood.flees));
     // What has it sorry (foe-acts.ts `sorry`) runs its blow below nothing; it stays so until it has been in the cage a while.
     if (attack < -.05) sorrow = time;
     // One that sets out with no scare since its own blow goes by itself: it is sorry from its first step.
     if (hit > .05) scared = time;
-    if (fright > 0 && flew !== null && time - flew.at < 2 && scared < flew.at) sorrow = time;
+    if (mood.flees > 0 && flew !== null && time - flew.at < 2 && scared < flew.at) sorrow = time;
     if (fright > 0) went = time;
-    const grieves = sorrow !== null && time - sorrow < (penned > .5 ? 1.2 : 6) ? 1 : 0;
+    // Once it is out again, it is at war again.
+    if (mood.flees < 0) sorrow = null;
+    const grieves = sorrow !== null && time - sorrow < (max(penned, shoves) > .5 ? 1.2 : 6) ? 1 : 0;
     sorry = time === 0 ? (attack < 0 ? 1 : 0) : sorry + (grieves - sorry) * min(1, dt * 14);
     // Which blow it strikes is the one it stood ready for.
-    const [w1, w2, w3] = [kit.wears('braced', time), kit.wears('braced_2', time), kit.wears('braced_3', time)], ready = max(w1, w2, w3), which = w3 > max(w1, w2) ? 'glitter' : w2 > w1 ? 'pail' : 'pebble';
+    const [w1, w2, w3] = [kit.wears('braced', time), kit.wears('braced_2', time), kit.wears('braced_3', time)], ready = max(w1, w2, w3);
+    // The fight lets go of that as the blow lands, and it is still on its way home from it.
+    if (ready > .3) { which = w3 > max(w1, w2) ? 'glitter' : w2 > w1 ? 'pail' : 'pebble'; if (blow > .02) struck = time; }
     // The bucket goes over him once it is there; a pebble and the glitter leave where it stands, as the blow sets out.
     const setOut = outset.since(time, blow, ready);
-    if (armed && ready > .3 && (which === 'pail' ? blow > .8 : setOut > .04 && setOut < .5)) { flew = { at: time, what: which }; armed = false; }
+    // Just out of a cage it had no time to get ready, and hits him all the same.
+    if (blow > .02 && ready < .3 && outset.brought && time - struck > 1.2) which = 'pail';
+    if (blow > .02 && outset.brought) struck = time;
+    if (armed && (ready > .3 || outset.brought) && (which === 'pail' ? blow > .8 : setOut > .04 && setOut < .5)) { flew = { at: time, what: which }; armed = false; }
     if (setOut > .7 && blow < .1) armed = true;
 
     // Left to itself it stands, looks about, and every so often throws itself flat behind what it has.
@@ -373,7 +381,7 @@ const ridge = new Pelt();
     so = between(so, { ...LIFTS, pail: [LIFTS.pail[0], LIFTS.pail[1] + .8 * strains, 0, .05 * strains, .3, .1 + .06 * sin(time * 2.6), 1] }, second);
     so = between(so, up(who === 0 ? STRINGS : { ...STRINGS, sling: GONE, pail: hides.pail }, 1.6 * max(0, sin(time * 1.3)), .2 * sin(time * 1.3)), third);
     // A move that hits nobody has no way to stand before it: it strings its wire, and tiptoes off backwards.
-    const tiptoes = sin(time * 9), strikes = which === 'pail' ? blow : max(outBy(setOut), blow > .4 ? blow : 0), strings = ready < .3 ? min(1, 2.2 * blow) : 0;
+    const tiptoes = sin(time * 9), strikes = which === 'pail' ? blow : max(outBy(setOut), blow > .4 ? blow : 0), strings = time - struck > 1.2 ? min(1, 2.2 * blow) : 0;
     if (strings > 0) so = between(so, { ...STRINGING, legs: STRINGING.legs.map((leg, k) => leg.map(([x, y, z], i): Three => [x + 2.4 * i * (k === 0 ? tiptoes : -tiptoes) / 3, y + 1.6 * i * max(0, k === 0 ? tiptoes : -tiptoes) / 1.5, z])) }, strings);
     else if (strikes > 0) so = between(so, which === 'glitter' ? (who === 0 ? PULLS : { ...PULLS, sling: GONE, pail: hides.pail }) : which === 'pail' ? POURS : SHOOTS, strikes);
     const peeks = ease((at * .19) % 1, .3, .36) * (1 - ease((at * .19) % 1, .74, .8));
@@ -443,8 +451,8 @@ const ridge = new Pelt();
     // What flies.
     const t = flew === null ? 99 : time - flew.at, what = flew?.what;
     if (shown(pebble, what === 'pebble' && t < .3)) { pebble.scale.setScalar(1); pebble.position.set(-38 - 420 * t, 47 + 22 * t - 130 * t * t, 11); pebble.rotation.z = t * 40; }
-    const wire = max(third, strikes * w3, strings);
-    if (shown(string, wire > .05)) { const paw = so.arms[0]![3]!; reaches(string, P.set(paw[0], paw[1] + over, paw[2] + 2), Q.set(paw[0] - 40 * wire, .8 + 8 * strikes * w3, 14)); }
+    const wire = max(third, which === 'glitter' ? strikes : 0, strings);
+    if (shown(string, wire > .05)) { const paw = so.arms[0]![3]!; reaches(string, P.set(paw[0], paw[1] + over, paw[2] + 2), Q.set(paw[0] - 40 * wire, .8 + (which === 'glitter' ? 8 * strikes : 0), 14)); }
     const life = what === 'glitter' ? 1.9 : 1.1;
     flakes.visible = (what === 'glitter' || what === 'pail') && t < life;
     if (flakes.visible) for (let k = 0; k < MANY; k++) {

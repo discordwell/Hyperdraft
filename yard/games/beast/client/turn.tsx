@@ -371,7 +371,7 @@ const awayIn = (state: GameState | null, uid: number): Pick<ThingAfter, "away"> 
  */
 export function previewsOf(game: Game, state: GameState, legal: readonly LegalAction[], now: Ahead = aheadOf(game, state)): Record<string, PlayPreview> {
   const out: Record<string, PlayPreview> = {};
-  const was = new Set(cageStateOf(state)?.inCage ?? []);
+  const wasIn = new Set(cageStateOf(state)?.inCage ?? []);
   const seen = observeMech(encSim({ game, state, log: createLog(false) }))?.[CAGE] as unknown as CageView | undefined;
   const asks = cageStateOf(state)?.foes !== undefined || fieldNow(encSim({ game, state, log: createLog(false) })) !== null;
   const steps = Object.values(cageStateOf(state)?.foes ?? {}).some((f) => f.away !== undefined);
@@ -400,15 +400,17 @@ export function previewsOf(game: Game, state: GameState, legal: readonly LegalAc
       const was = now.moves.get(t.uid), then = (t.foe?.away === undefined ? next : later).moves.get(t.uid);
       // One that shoots another and not him shows the same move for both.
       const same = was !== undefined && then !== undefined && drawn(was.intent) === drawn(then.intent) && JSON.stringify(lostBy(t)) === JSON.stringify(lostBy(seen?.things.find((x) => x.uid === t.uid) ?? null));
-      return was === undefined || then === undefined || t.inCage || same ? {} : { move: { ...then, lost: lostBy(t) } };
+      // One that the card gets in or out stands elsewhere then, and its sign with it.
+      return was === undefined || then === undefined || t.inCage !== wasIn.has(t.uid) || same ? {} : { move: { ...then, lost: lostBy(t) } };
     };
     const wild = lightsOf(faceIn(game, state, l.action.card) ?? { effect: [] }).door === "burst" ? next.tramples : {};
     out[l.key as string] = {
       ...numbersOf(r.state, cage, next),
       ...(strikes === null ? {} : { hp: end!.state.run.hp, strikes }),
       ...endsAfter(game, state, l.action.card, r),
-      runsIn: (cageStateOf(r.state)?.inCage ?? []).filter((u) => !was.has(u)),
-      shutsIn: (seen?.things ?? []).map((t) => t.uid).filter((u) => !cage.things.some((t) => t.uid === u)),
+      runsIn: (cageStateOf(r.state)?.inCage ?? []).filter((u) => !wasIn.has(u)),
+      // Whoever is off the board then, but the pins that fall over as the ball runs in (mechanics/cage/foes/king.ts).
+      shutsIn: (seen?.things ?? []).map((t) => t.uid).filter((u) => !cage.things.some((t) => t.uid === u) && !does.some((s) => s.kind === "topples" && "thing" in s.on && s.on.thing === u)),
       ...swapIn(encSim({ game, state: tried.state, log: createLog(false) }), l.action.card, l.action.target),
       ...(r.state.screen.enc.piles.hand.some((h) => h.uid === (l.action as { readonly card: CardUid }).card) ? { back: true as const } : {}),
       ...comesBackIn(game, tried.state, r.state),

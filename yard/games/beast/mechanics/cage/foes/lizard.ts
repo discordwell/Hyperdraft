@@ -15,7 +15,7 @@ export const lizard: Foe = {
   says: () => `Each turn it eats ${MEAL.money} prize money and pushes ${MEAL.push} harder. Shut it in, and you get double back.`,
   more: [
     `It eats right after its own move, ${MEAL.most} times in a fight at most, and only while it's loose. Take its move, and it eats nothing.`,
-    `With 1 prize money left it eats that, and with none it eats nothing.`,
+    "With no prize money left it eats nothing.",
     "You get double back as a door shuts on it, one you hold too. What it has eaten stays in it if it gets out of the cage.",
   ],
   pushes: ({ me }) => eaten(me).push,

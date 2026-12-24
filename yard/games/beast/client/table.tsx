@@ -2223,7 +2223,7 @@ function intentSays(e: Parameters<typeof intentOf>[0], caught: ReturnType<typeof
   if (i === null) return null;
   const data = e.enemy === undefined ? null : thingDataOf(g, e.enemy);
   if (!i.hesitate && lost !== null && typeof lost === "object" && "shoots" in lost) return { chips: [{ glyph: "scare", n: lost.shoots, times: 1, tip: lostTip(lost, 0) }], unread: false };
-  if (i.hesitate && lost !== null && typeof lost === "object" && !("shoots" in lost)) return { chips: [{ glyph: "waits", n: "behind" in lost ? lost.behind : lost.asked, times: 1, tip: lostTip(lost, 0) }], unread: false };
+  if (i.hesitate && lost !== null && typeof lost === "object" && !("shoots" in lost)) return { chips: ["behind" in lost ? { glyph: "waits", n: lost.behind, times: 1, tip: lostTip(lost, 0) } : { glyph: "winds", n: lost.asked, times: 1, later: true, tip: lostTip(lost, 0) }], unread: false };
   if (i.hesitate) return { chips: [{ glyph: "lost", n: null, times: 1, tip: lostTip(lost, data?.counts ?? 0) }], unread: false };
   const now = (e.statuses ?? {}) as unknown as Readonly<Record<string, number>>;
   return { chips: i.parts.flatMap((p) => chipsOf(p, i, now, waiting)), unread: false };

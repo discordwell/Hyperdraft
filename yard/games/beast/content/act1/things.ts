@@ -109,22 +109,23 @@ export const ACT_ONE_THINGS: Readonly<Record<ActOneThingKey, ActOneThing>> = {
   captain: { name: "Fox Captain", role: "regular", nerve: 14, push: 2, cls: "euclid", moves: [move("Sidearm", "gun", 5), move("Open Fire", "gun", 3, 3)], winds: ["Hand Up", "On My Mark"] },
   // The small fry (2026-12-24, as asked for: "I do want to have some fodder SCPs as well"): lesser-known numbers for the first
   // hallways, each with one odd fact of its page for a rule (mechanics/cage/foes, a file each). Their numbers were tried in
-  // whole rooms on Hard beside the rooms that stood here: with the rule minded they cost 2 to 7 health.
+  // whole rooms on Hard beside the rooms that stood here: they cost 3 to 5 health there, the two gorillas none. Most of that is
+  // what a door held costs, so nerve and push are the numbers that count.
   // SCP-4743: 3, 4. Four at once cost 11 health where three cost 3, so three is the most.
-  balloons: { name: "SCP-4743", role: "regular", nerve: 6, push: 1, cls: "euclid", moves: [move("Static Shock", "reach", 3), move("Rub Your Hair", "reach", 2, 2)], winds: ["Drift Behind You", "Big Static Shock"] },
+  balloons: { name: "SCP-4743", role: "regular", nerve: 7, push: 1, cls: "euclid", moves: [move("Static Shock", "reach", 3), move("Rub Your Hair", "reach", 2, 2)], winds: ["Drift Behind You", "Big Static Shock"] },
   // SCP-3168: 4, 6. The push is small beside the bars it eats.
   hut: { name: "SCP-3168", role: "regular", nerve: 8, push: 3, cls: "safe", moves: [move("Kick", "club", 4), move("Slam the Door", "club", 3, 2)], winds: ["Scratch at the Floor", "Kick and Slam"] },
-  // SCP-3092: 5, 7, and it goes in by itself for the first of them that gets through.
-  gorilla: { name: "SCP-3092", role: "regular", nerve: 14, push: 4, cls: "euclid", moves: [move("Slingshot", "reach", 5), move("Bucket on the Door", "club", 7)], winds: ["Set a Trap", "Glitter Bomb"] },
+  // SCP-3092: 4, 7, and it goes in by itself for the first of them that gets through.
+  gorilla: { name: "SCP-3092", role: "regular", nerve: 14, push: 4, cls: "euclid", moves: [move("Slingshot", "gun", 4), move("Bucket on the Door", "club", 7)], winds: ["Set a Trap", "Glitter Bomb"] },
   // SCP-6409 and one of its pins: 5, 8, and 2 a turn each.
-  king: { name: "SCP-6409", role: "regular", nerve: 14, push: 5, cls: "euclid", moves: [move("Roll at You", "club", 5), move("Come Round Again", "club", 8)], winds: ["Roll Right Back", "Strike"], long: true },
+  king: { name: "SCP-6409", role: "regular", nerve: 12, push: 4, cls: "euclid", moves: [move("Roll at You", "club", 5), move("Come Round Again", "club", 8)], winds: ["Roll Right Back", "Strike"], long: true },
   pin: { name: "Bowling Pin", role: "regular", nerve: 4, push: 1, cls: "euclid", moves: [move("Hop on Your Foot", "club", 2)], winds: ["Rattle", "Clatter"], long: true },
   // SCP-1779: 4, 6, and 2 more push for each meal.
   lizard: { name: "SCP-1779", role: "regular", nerve: 10, push: 2, cls: "euclid", moves: [move("Bite", "bite", 4), move("Snap, Snap", "bite", 3, 2)], winds: ["Count Its Change", "Go for Your Pocket"], long: true },
   // SCP-7598: 5 a turn, and 3 more for each turn it has waited.
-  penguin: { name: "SCP-7598", role: "regular", nerve: 18, push: 5, cls: "keter", moves: [move("Explode", "flame", BLAST.hit)] },
+  penguin: { name: "SCP-7598", role: "regular", nerve: 20, push: 2, cls: "keter", moves: [move("Explode", "flame", BLAST.hit)] },
   // SCP-3198: 5, 6, but at him only when nobody big stands in front of it.
-  scout: { name: "SCP-3198", role: "regular", nerve: 9, push: 3, cls: "euclid", moves: [move("Open Fire", "gun", 1, 5), move("Everything They've Got", "gun", 3, 2)], winds: ["Take Cover", "Fire at Will"] },
+  scout: { name: "SCP-3198", role: "regular", nerve: 8, push: 2, cls: "euclid", moves: [move("Open Fire", "gun", 1, 5), move("Everything They've Got", "gun", 3, 2)], winds: ["Take Cover", "Fire at Will"] },
   // More of the wiki in the rooms (2026-12-24, as asked for: "I would like more of the enemies to be SCPs"); acts 2 and 3 have the
   // other thirteen. SCP-9192: 4, 6, and 10 where it winds up. What it asks is in mechanics/cage/foes/squonk.ts.
   squonk: { name: "SCP-9192", role: "regular", nerve: 10, push: 5, cls: "euclid", moves: [move("Sob at You", "reach", 4), move("Slip in the Puddle", "reach", 3, 2)], winds: ["Well Up", "Burst into Tears"], long: true },
