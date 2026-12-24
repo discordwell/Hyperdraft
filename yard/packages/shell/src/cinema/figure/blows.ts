@@ -220,7 +220,7 @@ export const BLOWS = {
     drawn: { hips: { ahead: -0.05, down: 0.03, faces: 56 }, trunk: { bent: -8, turned: -14 }, head: { faces: 38, down: 4 }, front: foot(0.12), back: foot(-0.13), hand: hand(-128, 0.92, 0.05), holds: -150, other: hand(6, 0.9), bears: { ahead: 0, up: 0.05, tips: -13 } },
     lands: { hips: { ahead: 0.06, down: 0.09, faces: 52 }, trunk: { bent: 22, turned: 12 }, head: { faces: 30, down: -6 }, front: foot(0.2), back: foot(0, 28), hand: hand(-14, 1), holds: 8, other: hand(6, 0.9), bears: { ahead: 0.05, up: 0.03, tips: 0 } },
     hangs: { hips: { ahead: 0.02, down: 0.015 }, trunk: { bent: 4 }, hand: { at: 8 }, holds: 10 },
-    waits: { pose: { hips: { ahead: -0.03, down: 0.02, faces: 60 }, trunk: { bent: -9, turned: -4 }, head: { faces: 44, down: 6 }, front: foot(0.13), back: foot(-0.11), hand: hand(-66, 0.94), holds: -70, other: hand(6, 0.9), bears: { ahead: 0, up: 0, tips: -10 } }, open: 0 },
+    waits: { pose: { hips: { ahead: -0.03, down: 0.02, faces: 60 }, trunk: { bent: -9, turned: -4 }, head: { faces: 44, down: 6 }, front: foot(0.13), back: foot(-0.11), hand: hand(-66, 0.94), holds: -70, other: hand(6, 0.9), bears: { ahead: 0, up: 0, tips: -6 } }, open: 0 },
   },
   /** The same with all he has: the mallet stands up before him till then, and comes over the top and down on her as on a nail. */
   nail: {
@@ -235,7 +235,7 @@ export const BLOWS = {
     lands: { hips: { ahead: 0.09, down: 0.08, faces: 46 }, trunk: { bent: 22, turned: -26 }, head: { faces: 28, down: -8 }, front: foot(0.22), back: foot(0, 34), hand: hand(-148, 0.9, 0.06), holds: -150, other: hand(6, 1), bears: { ahead: 0.42, up: 0.12, tips: 9 } },
     hangs: { hips: { ahead: 0.02 }, trunk: { bent: 4 }, bears: { ahead: 0.03, tips: 2 } },
     ends: "nothing",
-    waits: { pose: { hips: { ahead: 0.01, down: 0.03, faces: 52 }, trunk: { bent: 8, turned: -12 }, head: { faces: 34, down: -4 }, front: foot(0.16), back: foot(-0.13), hand: hand(-104, 0.94, 0.04), holds: -108, other: hand(6, 1), bears: { ahead: 0.18, up: 0.05, tips: 7 } }, open: 0 },
+    waits: { pose: { hips: { ahead: 0.01, down: 0.03, faces: 52 }, trunk: { bent: 8, turned: -12 }, head: { faces: 34, down: -4 }, front: foot(0.16), back: foot(-0.13), hand: hand(-104, 0.94, 0.04), holds: -108, other: hand(6, 1), bears: { ahead: 0.16, up: 0, tips: 4 } }, open: 0 },
   },
   /** His boot on the low rail of it, and that at her shins. */
   shove: {
