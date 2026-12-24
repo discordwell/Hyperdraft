@@ -27,7 +27,7 @@ put down; at 0 he goes home, and when all of them have, the floor is won.
 **Behind the doors.** From the third floor on others hear it through the wall: one on floors 3 to 5, two up to 9, three above. When somebody goes home the next one gets on as the turn
 ends, so as many as began are on it until nobody is left. They hang as small figures under the bar, the next one with his number, at the end where he will get on. Without them a floor was over in two
 turns and ten keys, and the deck did not matter: 82 runs of 100 were won with the first ten alone and 87 with the keys one picks (`players/`, Hard). With them, and with everybody wanting it a little more on every floor, and with keys that stay paying half as much again, it is 27 with the
-first ten, 54 with keys taken by chance and 83 with the keys one picks. Those numbers were a test player's who had too few ways in his head at once. He was given more of them on 12-24, won 95, 79 and 51 by the same rules, and everybody was made to want it more again: @@@.
+first ten, 54 with keys taken by chance and 83 with the keys one picks. Those numbers were a test player's who had too few ways in his head at once. He was given more of them on 12-24, won 95, 79 and 51 by the same rules, and everybody was made to want it more again: it is 23 with the first ten, 56 with keys taken by chance and 73 with the keys one picks (80 runs each). Five keys of one way, given at the third floor, win 78 to 93 of 100, five of any kind 60, none 28.
 
 **A turn.** It begins level, with everybody on the lid.
 1. Keys place people and crates. He has two black keys to spend in a turn and she has two.
@@ -71,7 +71,7 @@ as far as it goes (a stranger, 12-24, five floors of five). That plan now costs 
 each floor has one such habit, two at most.
 
 **The lift** stands open at her end, and whatever falls off there stands in it. Each weight lights a square of its sign, and when all are lit it goes down with them, whole and at
-once, and they are home. It is back when that turn ends, with others. Two trips, of eight squares and of ten, and nobody who comes with it is heavy enough to fill it: one
+once, and they are home. It is back when that turn ends, with others. Two trips, of eight squares each, and nobody who comes with it is heavy enough to fill it: one
 waits, carries them, and throws them together. That is the one floor where throwing early is wrong.
 
 **The ways to win** are kinds of keys: there and back (the same people over the whole lid twice in a turn), crates (what rolls goes through all of them), music (they sit
