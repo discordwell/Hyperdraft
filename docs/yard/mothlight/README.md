@@ -65,7 +65,7 @@ An act is a chart of nine rows and then its beacon. Every way on is seen from th
 | Wreck | One of two relics, or buttons. |
 | Dark water | One of 18 choices, six an act (`choices`), or an ambush: a fight that pays better, whose foes start with more Flame. That Flame does not add to what an answer left waiting for them: the greater of the two counts. You may always sail on past a choice; that gives nothing. |
 
-A lit lantern shows what is in the dark water: one row ahead, and one more for each fight in a row it has stayed lit. What it has once shown stays on the chart.
+A lit lantern shows what is in the dark water, and of a fight who waits there, with how much health and what they strike for on turn 1: one row ahead, and one more for each fight in a row it has stayed lit. What it has once shown stays on the chart.
 
 A fight added to an act in `content/coasts.ts` is on the road without another word: the lighter half of an act's ordinary fights may stand anywhere, the heavier half from the sixth stop in Act 1 and from the fourth after it, and `WAITS` (`content/road.ts`) says which rooms of Act 2 wait though they are light: the act opens on one of its three gentlest. Each act has 21 ordinary fights and 4 hard ones: a hard fight has a foe that no ordinary one has (`hardFights` in `content/road.ts`), and two more rooms of each act wait for theirs. A chart holds about 14, and what the last run met is dealt last: with 17 ordinary ones a run met 0.6 of its 13 again in the next, with 12 it met 3.7, and with 3 hard ones three guests of three met the same hard fight in both their runs. Below about 12 a way can meet one fight twice (`mapFaults` in core says what a chart breaks; `test/road.test.ts` asks it of sixty).
 
