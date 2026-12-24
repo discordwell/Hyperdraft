@@ -15,7 +15,7 @@ import { StoreContext } from "../../../../packages/shell/src/app/context.tsx";
 import { Store } from "../../../../packages/shell/src/app/store.ts";
 import type { GameShape } from "../../../../packages/shell/src/game.ts";
 import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
-import { drags, targetUnder } from "../../../../packages/shell/src/ui/drag.ts";
+import { dropUnder, drags } from "../../../../packages/shell/src/ui/drag.ts";
 import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
 import { mounted } from "../../../../packages/shell/test/mounted.ts";
 import { game } from "../../content/index.ts";
@@ -133,7 +133,7 @@ describe("a thing picked up in a fight", () => {
     const s = guarded(true), o = engine.observe(s), uid = handUid(s, "stomp"), plays = playsOf(engine.legal(o), uid), [big, small] = read(game, s).enc.enemies.map((e) => DROP.foe(e.uid as number)) as [string, string];
     expect(takenBy(s, uid).map((p) => p.drop)).toEqual([small]);
     const rect = (x: number) => ({ x, y: 0, w: 200, h: 400 }), places = [{ name: DROP.stage, rect: { x: 0, y: 0, w: 1000, h: 500 } }, { name: big, rect: rect(300) }, { name: small, rect: rect(700) }];
-    const goes = (x: number): string | null => cardGoes(plays, false, targetUnder(places.filter((p) => cardMeets(plays, p.name)), { x, y: 200 })?.name ?? null);
+    const goes = (x: number): string | null => cardGoes(plays, false, dropUnder(places.filter((p) => cardMeets(plays, p.name)), x, 200));
     expect([goes(400), goes(800), goes(100)]).toEqual([null, small, small]);
   });
 
