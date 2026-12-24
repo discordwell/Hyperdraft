@@ -9,7 +9,7 @@
 // `yard/harness/targets.ts`, and no number of a target is copied here.
 
 import type { Plan } from "../../../packages/lint/src/types.ts";
-import { CARDS, CARD_KEYS, FIGHT_KEYS, FITTING_KEYS, FOE_KEYS } from "../content/keys.ts";
+import { BOTTLE_KEYS, CARDS, CARD_KEYS, FIGHT_KEYS, FITTING_KEYS, FOE_KEYS } from "../content/keys.ts";
 import { dataScales } from "../mechanics/train/scales.ts";
 import { SCALE_COUNTS } from "../mechanics/types.ts";
 import { story } from "./story.ts";
@@ -96,8 +96,8 @@ export const plan: Plan = {
     growth: 4,
     promises: PROMISES.length,
     forks: 12,
-    // The pack (content/keys.ts), whatever its size: the kinds, the Cinder and the boxcar, the foes, the fights, and the fittings.
-    cards: CARD_KEYS.length + 2,
+    // The pack (content/keys.ts), whatever its size: the kinds, the Cinder, the boxcar and the bottles, the foes, the fights, and the fittings.
+    cards: CARD_KEYS.length + 2 + BOTTLE_KEYS.length,
     enemies: FOE_KEYS.length,
     encounters: FIGHT_KEYS.length,
     relics: FITTING_KEYS.length,
