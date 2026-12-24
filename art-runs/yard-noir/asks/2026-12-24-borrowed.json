@@ -1,0 +1,384 @@
+{
+ "for": "Harrow, 1931 (24 December): everybody and everything that a player can meet today and that still stands on somebody else's picture, or on a picture of what it was before. Eleven pictures: eight men, the face of one of them, one card and one thing found. The nine new cards have their own list (2026-12-24-cards9.json) and are not here again.",
+ "how": "One person or one thing, seen at the instant it says, and that instant only. The first picture sent with this shows how it is painted: the paint, the light, the strength of the colours, the size of the shapes. Nothing that is on it belongs in the new one: not its person, not his clothes, not his things, not how he stands. A second picture, where there is one, shows who or what it is: the same face, clothes, things and colours, never how he stands. Large plain shapes, cloth in a few big folds, face and hands painted cleanly. Each thing keeps the colour named for it. It is the autumn of 1931, in clothes and in things. It is painted in earnest. No blood. No text, letters or numbers.",
+ "who_sends": "For whoever sends the jobs, never for the hand. A job is `how`, then the row's `what`, then, where `cut_out` is true, `cut_out_says`; with the picture `hand` first and `same_person_as`, where there is one, second. Nothing else goes with it: not `where`, `note`, `told_from` or `keep_out`, because a hand paints what it is told to leave out. The pictures are art-runs/yard-noir/final/B-frozen-pool, <key>.webp. Never send today's char.the_numbers_man.idle or bust.the_numbers_man, or a picture named in the row's `told_from` that is not its `hand`.",
+ "order_says": "The numbers are the order: how many of sixty counted runs meet it, the most first (the face goes with its man, and the lamp, which is never seen larger than a thumb, comes last). They can also go all at once: no row waits for another. Until a picture is here its place is filled as it is today, so nothing in the game waits for them.",
+ "who_judges": "For whoever judges a picture, never for the hand. A person: make him 90 px high and black, and lay him beside those in `told_from`: he must be told from each by his outline alone, then by his colours. Is there ground to be seen between his arms and his body, and between his body and what he holds? A body is made from the picture, and an arm that lies on the coat becomes part of the coat. One picture each, the resting one, is enough: the body does the blows. The card: cut it twice, to the strip (the whole width, the middle 44% of the height) and to the upright piece (the middle third of the width), each 46 px high: `shape_in_the_hand` must be told in both. The face at 34 px, the lamp at 24 px. Then ask somebody who does not know the game what he sees: the answer must be `told`. `where` says where things stand, `keep_out` what must not be in it.",
+ "where_says": "For whoever judges, never for the hand. In a fight people are bodies in three dimensions, made from these paintings; the painting itself is never shown there. Shares are of the picture's width from the left and of its height from the top.",
+ "lessons": [
+  "Sides are the picture's sides (\"the arm at the left side of the picture\"), never his left or right: a man who faces left leads with his right arm, and hands have mixed the two up.",
+  "Who works at the case and not at you must be told from the others by his body (the Dock Boss, the Man at the Switch): five men in dark plum were once taken for one.",
+  "Act 3's people are paler than those of Acts 1 and 2: the first picture carries that, and the colours are named so (sea-green, mauve, bone white, plum).",
+  "The tape is on the detective's LEFT hand; the only hand of his here is the right one, in card.mark: bare."
+ ],
+ "cut_out_says": "Cut out: only the figure, the portrait or the thing, on a fully transparent ground, no floor, no shadow, no light round it.",
+ "never": "For whoever judges. No name, face or sign of a real person or firm; nothing across a face; no bared or threatened throat; no text, letters or numbers.",
+ "left_out": "Nothing here is planned only: each row was met in the build of 24 December.",
+ "left_as_they_are": [
+  "Royce's patrolman, the gate bull, the gate guard, the Owl's doorman, the usher at the station, the lamplighter for the name, the passenger on the cart: each stands in the body of his own trade (a policeman, a railway policeman, a bouncer, an usher, a lamplighter, one of the dead), and that is who he is.",
+  "The Cable Street Tough is a street robber and has the street robber's body. With number 10 the five on the stairs are three different men.",
+  "Big Sal and Caspar Lund in masks: the same men at a masked ball; 5 and 1 of 60 runs.",
+  "The road kid, the new man and his partner, the bindle stiff, the bull on the take, the wagon cop, the man at the fire, the raid sergeant: no run of the sixty met them.",
+  "Rooms that a second case shares: the ten cases in Ashworth's house (one chamber), Grudge Night at the Anchor, the landing outside your door, Ashworth's gate, the street corners one comes back to in a later act. It is the same place each time.",
+  "Two ids with one picture are one person each time: Benny, the butler, Mayor Hale, the Pale Crawler, Ashworth and his reflection.",
+  "The dead watchman's face is a cap, a beard and a collar: he lies turned away, and nobody is meant to see more.",
+  "The barbershop door at the end of The Numbers Man (close.numbers_man): Big Sal and the slips are right, and only the hat on the ground is of felt and not of straw. The page writes a number on one of the slips, so a new picture would have to be measured again for one hat.",
+  "78 cases have no picture of their own at their end: the page shows the room one has just stood in, on purpose.",
+  "All 97 keepsakes, the people in talk and at doors, the faces, the map's signs, the story pictures, the panels and the ends have their own paintings, and laid side by side they are one hand."
+ ],
+ "already_on_a_list": [
+  "card.switcheroo, card.the_old_one_two, card.the_murder_weapon: 2026-12-24-cards9.json, numbers 1 to 3. They stand on Under the Table, Kidney Punch and Paper Trail until then.",
+  "char.pallbearer (idle, attack) and char.quiet_sleeper (idle, attack, asleep): 2026-12-23.json. They have paintings of their own, and better ones were asked for; 24 and 19 of 60 runs meet them.",
+  "bg.case.ten_cards: 2026-12-23-morning.json, its room painted again; 11 of 60 runs.",
+  "bg.case.raid_wagon_act2, bg.case.rye_on_the_trolley_act2, bg.case.rye_under_the_bread_act2: 2026-12-23-ten.json. They borrow the same street from an earlier act. No run of the sixty came to them: they can wait for everything else."
+ ],
+ "subjects": [
+  {
+   "key": "char.somebodys_cousin.idle",
+   "no": 1,
+   "name": "Somebody's Cousin",
+   "rarity": null,
+   "kind": "Person in a fight",
+   "cost": null,
+   "ground": null,
+   "does": "Grudge Night (Act 3): a man for each case you closed with fists. He comes at you with a bottle for 11; a drink for $10 settles him.",
+   "told": "He has heard about you: he points you out, and a bottle is ready in his other hand.",
+   "seen_from": "level with his chest",
+   "what": "Somebody's cousin, a dock hand, at the instant he knows you across a bar room: a very tall, thin man of about thirty with stooped shoulders, big ears, a long narrow face with hollow cheeks, sandy hair cropped short and pale eyes wide open on you. The arm at the left side of the picture is stretched out at the height of his shoulder toward the left edge, and its first finger points at you. The other arm hangs a little out from his side, and in that fist is a heavy plum-brown bottle, held by its neck, the thick end down. He wears a long oilskin coat of pale sea-green, too short in the sleeves, so that both bony wrists show, hanging open over a knitted mauve jersey with a high rolled collar, narrow dark plum trousers, and rubber boots turned down below the knee. His mouth is one thin shut line. He stands at full length, from the top of his head to the soles, seen three-quarter, his face toward the left edge; both arms and what he holds stand clear of his body, and his whole face is in the light.",
+   "shape_in_the_hand": "a long thin man in pale green, one arm straight out, a bottle hanging from the other fist",
+   "where": "On the floor in the right half of the screen, facing left, one of two to five; his cousin of the brick-coloured coat stands beside him, and after him comes his kid brother in the same body.",
+   "cut_out": true,
+   "hand": "char.somebodys_brother.idle",
+   "same_person_as": null,
+   "size": [
+    1024,
+    1536
+   ],
+   "drawn": null,
+   "drawn_height": 860,
+   "told_from": [
+    "char.somebodys_brother.idle (broad, brick-coloured coat, brown cap, a photograph held out: stands beside him)",
+    "char.peacoat.idle (the body he has today: a laughing sailor in a blue coat and a red cap, whom one has met in Act 1 as somebody else)"
+   ],
+   "note": "The brother holds out a photograph, the cousin points, the friend beckons: three men, three hands. He must be the tall thin one of the three. Met by 23 of 60 runs.",
+   "keep_out": "A cap or hat; a blue coat; a laugh; a photograph; the bottle broken or lifted over his head; a finger in front of his own face."
+  },
+  {
+   "key": "char.somebodys_friend.idle",
+   "no": 2,
+   "name": "Somebody's Friend",
+   "rarity": null,
+   "kind": "Person in a fight",
+   "cost": null,
+   "ground": null,
+   "does": "Grudge Night (Act 3): the third man, there when the run has made three or more. He comes at you with a club for 11; a drink for $10 settles him.",
+   "told": "An old fighter with a table leg on his shoulder beckons: come here.",
+   "seen_from": "level with his chest",
+   "what": "Somebody's friend, an old bar-room fighter, at the instant he calls you over: a short, very broad, bow-legged man of about fifty-five, bald, with a thick drooping grey moustache, heavy grey eyebrows and one swollen ear. The arm at the left side of the picture is held out low toward the left edge, the palm up, the four fingers just curling in: come here. With the other hand he grips a turned wooden table leg, thick as his wrist, that leans back on his shoulder at the right, its square end in the air behind him. He wears a bone-white shirt buttoned up to the neck, the sleeves rolled above big forearms, a waistcoat of pale yellow-green hanging open, wide mauve trousers, and heavy laced boots. His feet are wide apart, his weight is on the front foot, and his look is calm and tired. He stands at full length, from the top of his head to the soles, seen three-quarter, his face toward the left edge; both arms and what he holds stand clear of his body, and his whole face is in the light.",
+   "shape_in_the_hand": "a short square bald man, one hand out, a thick club slantwise on his shoulder",
+   "where": "On the floor in the right half of the screen, facing left, the third in the row from the third man on; after him comes his kid brother in the same body.",
+   "cut_out": true,
+   "hand": "char.somebodys_brother.idle",
+   "same_person_as": null,
+   "size": [
+    1024,
+    1536
+   ],
+   "drawn": null,
+   "drawn_height": 690,
+   "told_from": [
+    "char.somebodys_brother.idle (stands beside him)",
+    "char.mugger.idle (the body he has today: a crouching street robber in a red jacket and a mustard cap, met in nearly every run)",
+    "char.goon.idle (rolled sleeves and braces)"
+   ],
+   "note": "He must be the short square one of the three. The table leg is the bar's own furniture; its turned rings tell it from a pipe. Met by 18 of 60 runs.",
+   "keep_out": "A cap or hat; a red jacket; an iron pipe; the table leg across his face or behind his head; a grin."
+  },
+  {
+   "key": "char.the_club_barber.idle",
+   "no": 3,
+   "name": "The Barber",
+   "rarity": null,
+   "kind": "Person in a fight",
+   "cost": null,
+   "ground": null,
+   "does": "Five Chairs (Act 3): his razor takes 10, and 5 more for each of the judge, the commissioner and Mr. Lindauer who is up.",
+   "told": "The barber of a rich men's club turns to you with an open razor.",
+   "seen_from": "level with his chest",
+   "what": "The barber of a rich men's club, at the instant he turns from his chair to you: an upright, spare, elegant man of about sixty with a smooth long face, silver hair parted in the middle and brushed flat, a thin waxed moustache and half-lowered eyes. The arm at the left side of the picture is bent and held out before him at the height of his waist; between its thumb and fingers he holds a straight razor, opened out in one line and as long as his forearm, the broad pale blade toward the left edge. The other arm is bent too and held a little out to the right, and over that forearm hangs a folded towel of pale lilac. He wears a barber's long bone-white tunic, buttoned down one side, with a high closed collar, dark plum trousers with a sharp crease and polished plum shoes. His mouth is courteous and his eyes are cold. He stands at full length, from the top of his head to the soles, seen three-quarter, his face toward the left edge; both arms and what he holds stand clear of his body, and his whole face is in the light.",
+   "shape_in_the_hand": "a slim man in a long white coat, a long pale blade held out in front, a towel at the other side",
+   "where": "On the floor in the right half of the screen, facing left, the nearest to you, before a row of five barber's chairs with men under towels, in a room of pale green tiles and lilac mirrors.",
+   "cut_out": true,
+   "hand": "char.judge_amory.idle",
+   "same_person_as": null,
+   "size": [
+    1024,
+    1536
+   ],
+   "drawn": null,
+   "drawn_height": 820,
+   "told_from": [
+    "char.judge_amory.idle, char.commissioner_haig.idle, char.mr_lindauer.idle (his customers: each in a white cloth tied at the neck, lather on the face)",
+    "char.mr_pope.idle (the body he has today: a storekeeper in an apron who writes in an order book, and whom one has met in Act 2 as himself)",
+    "dayoff.barber (Carmine, the neighbourhood's friendly barber: another man)"
+   ],
+   "note": "Today a storekeeper with a pencil gives you the close shave. The razor tells him: it must be seen small, pale against the coloured room and not against his own white coat. Met by 14 of 60 runs.",
+   "keep_out": "An apron; lather on his face; the razor folded shut, or near anybody's neck, his own too; blood on the blade or the towel; gloves; a smile with teeth."
+  },
+  {
+   "key": "char.dock_boss.idle",
+   "no": 4,
+   "name": "The Dock Boss",
+   "rarity": null,
+   "kind": "Person in a fight",
+   "cost": null,
+   "ground": null,
+   "does": "Crates Off the Molly B. (Act 2): he stacks more crates on top, and the step you are at asks for 2 more; otherwise he hits.",
+   "told": "The boss of a pier waves the next load down.",
+   "seen_from": "level with his chest",
+   "what": "The boss of a pier, at the instant he waves the next crate down from the crane: a big-bellied, thick-necked man of about fifty with a weather-red face, a full grey moustache and small hard eyes under a flat bottle-green cap with a peak. The arm at the left side of the picture is stretched out toward the left edge at the height of his shoulder, the broad bare hand flat, the palm down, pressing down: lower away. In the other hand, held out from his side at the height of his hip, is a docker's steel cargo hook with a short wooden cross handle, as long as his forearm, its point turned up. He wears a short heavy canvas coat of strong mustard yellow with a wide collar, hanging open over a thick deep-teal jersey closed up to the chin, Prussian blue trousers and heavy boots. His feet are planted wide apart, and his mouth is half open in a shout. He stands at full length, from the top of his head to the soles, seen three-quarter, his face toward the left edge; both arms and what he holds stand clear of his body, and his whole face is in the light.",
+   "shape_in_the_hand": "a wide man in a yellow coat, one flat hand out, a steel hook at the other side",
+   "where": "On the floor in the right half of the screen, facing left, on a dark plum pier under a crane, beside a police detective in a purple coat; later a Bootlegger and gunmen come up.",
+   "cut_out": true,
+   "hand": "char.goon.idle",
+   "same_person_as": null,
+   "size": [
+    1024,
+    1536
+   ],
+   "drawn": null,
+   "drawn_height": 790,
+   "told_from": [
+    "char.bootlegger.idle (the body he has today, a man with a crate of bottles in rust brown: a real one stands beside him in the last part of the same fight)",
+    "char.precinct_dick.idle (purple coat, black derby: stands beside him from the start)",
+    "char.peacoat.idle (blue coat, red cap)",
+    "char.torpedo.idle (grey suit, a gun: comes up later in the same fight)"
+   ],
+   "note": "He works at the case and not at you, so he must be told from the men who hit: today two men in the same body do two different things. The yellow is for the dark plum of the pier. Met by 14 of 60 runs.",
+   "keep_out": "A crate, a bottle or a net in his hands; a derby; a purple or a brown coat; the hook in front of his face; a cigar."
+  },
+  {
+   "key": "char.the_numbers_man.idle",
+   "no": 5,
+   "name": "The Numbers Man",
+   "rarity": null,
+   "kind": "Person in a fight",
+   "cost": null,
+   "ground": null,
+   "does": "The Numbers Man (Act 2): $4 falls out of him for each 10 damage, up to $40. He takes a bet, swats you with the book, and leaves on turn 4.",
+   "told": "The man at the barber's pole on the map: a thin sharp fellow whose pockets are stuffed with coins.",
+   "seen_from": "level with his chest",
+   "what": "The man of the second picture, now at full length, at the instant he asks for your nickel: the same thin face with its small dark moustache, the same straw boater with the white betting slips stuck in its navy band, the same navy pinstripe suit with its waistcoat, the same bottle-green tie. The arm at the left side of the picture is held out toward the left edge at the height of his waist, the palm up, the fingers together. The other hand holds a small thick red book, shut, up beside his shoulder at the right, ready to swat with. Both side pockets of his jacket are stuffed with silver coins, so that they stand out like two round bags and drag the jacket down, and the coins lie heaped above the edge of each pocket. He wears cream-white shoes. One eyebrow is raised, and he looks at you along his nose. He stands at full length, from the top of his head to the soles, seen three-quarter, his face toward the left edge; both arms and what he holds stand clear of his body, and his whole face is in the light.",
+   "shape_in_the_hand": "a thin man in navy stripes and a yellow straw hat, two bulging silver pockets, a red book at his shoulder",
+   "where": "On the floor in the right half of the screen, facing left, in front of a barber's shop, on a floor of deep red, with three other men about him.",
+   "cut_out": true,
+   "hand": "char.goon.idle",
+   "same_person_as": "lead.numbers_man",
+   "size": [
+    1024,
+    1536
+   ],
+   "drawn": null,
+   "drawn_height": 806,
+   "told_from": [
+    "char.the_numbers_man.idle as it is today, and char.big_sal.idle (one and the same outfit on two fat men: camel overcoat, wine-red suit, blue tie, grey hat with a black band; Big Sal himself speaks as soon as this case is closed)",
+    "char.torpedo.idle (a grey pinstripe suit, a grey hat, a gun)"
+   ],
+   "note": "Painted once already, but as a double of Big Sal, and as another man than the one on the map's card (lead.numbers_man), which is right: the text of the case finds the betting slips in his hatband. The coins are the rule of the fight: they must be seen small. Met by 13 of 60 runs; the card on the map by 15.",
+   "keep_out": "A camel overcoat, a grey hat, a wine-red suit, a fat man; a gun; writing on the slips or on the book; coins in the air; the book across his face."
+  },
+  {
+   "key": "bust.the_numbers_man",
+   "no": 6,
+   "name": "The Numbers Man",
+   "rarity": null,
+   "kind": "Face",
+   "cost": null,
+   "ground": null,
+   "does": "His face, wherever the page shows it small.",
+   "told": "The same man as on the map's card and in the fight.",
+   "seen_from": "level with his eyes",
+   "what": "The man of the second picture, from the crown of his hat down to the middle of his chest, where the portrait ends in a straight level cut, at the instant he puts your bet away. He is seen three-quarter, his face toward the right edge: the same thin face with its small dark moustache, the same straw boater, the same navy pinstripe jacket and waistcoat, white collar and bottle-green tie. The hand at the left side of the picture is raised to the side of his hat and pushes one more white slip into the navy band, beside the slips that are there. One corner of his mouth is drawn up, one eyebrow is raised. His whole face is in the light.",
+   "shape_in_the_hand": "a yellow straw hat with white slips, a thin face with a small moustache under it",
+   "where": "In a fight a small ring beside his health shows the upper third of the picture, about 34 pixels wide on a small screen, 24 in the list of who comes: hat and face must lie in that third, in the middle of the width.",
+   "cut_out": true,
+   "hand": "bust.vendor",
+   "same_person_as": "lead.numbers_man",
+   "size": [
+    1024,
+    1024
+   ],
+   "drawn": [
+    640,
+    640
+   ],
+   "drawn_height": null,
+   "told_from": [
+    "bust.big_sal (camel overcoat, wine-red waistcoat, blue tie, grey hat with a black band: today both faces wear it)"
+   ],
+   "note": "Goes with number 5 and comes into the game together with it. If only one of the two can be made, make number 5: with today's portrait taken out, the game cuts his face from the figure.",
+   "keep_out": "The camel overcoat and the grey hat; the hand or the slip in front of his face; the brim so low that it shades his eyes; writing on a slip."
+  },
+  {
+   "key": "char.stumpy_regan.idle",
+   "no": 7,
+   "name": "Stumpy Regan",
+   "rarity": null,
+   "kind": "Person in a fight",
+   "cost": null,
+   "ground": null,
+   "does": "Mrs. Abernathy Goes In (Act 1): he swings wide for 8, with the glass in his hand or without it.",
+   "told": "A short, very wide drinker about to swing.",
+   "seen_from": "level with his chest",
+   "what": "Stumpy Regan, a dock tough of about forty-five in a waterfront tavern, at the instant before one great round swing: very short and very wide, a barrel chest in a tight striped sailor's jersey of dull red and cream, closed up to the neck, the sleeves pushed up over thick forearms, braces, heavy brown trousers tucked into sea boots, a flat broken nose, a day's beard, a knitted navy cap on the back of his head. His weight is forward on the front foot and both fists are up and wide apart, one toward the left edge, one drawn back at the right. His look is sour. He stands at full length, from the top of his head to the soles, seen three-quarter, his face toward the left edge; both arms and what he holds stand clear of his body, and his whole face is in the light.",
+   "shape_in_the_hand": "a barrel of a man in red and cream stripes, two fists wide apart",
+   "where": "On the floor in the right half of the screen, facing left, one of three, before a dark green bar with a broken mirror above it.",
+   "cut_out": true,
+   "hand": "char.goon.idle",
+   "same_person_as": null,
+   "size": [
+    1024,
+    1024
+   ],
+   "drawn": null,
+   "drawn_height": 640,
+   "told_from": [
+    "char.debtor.idle (the body he has today: a bent, sad old man with his pockets turned out)",
+    "char.tiny_roarke.idle (very fat, red coat)",
+    "char.peacoat.idle (blue coat, red cap)"
+   ],
+   "note": "Carried over from the list of 23 December, where he was not painted. Drawn_height is his height as he stands: he is short. Met by 13 of 60 runs.",
+   "keep_out": "A fist in front of his face; a glass or a bottle in his hand (the game gives him the glass); a grin; a tall man."
+  },
+  {
+   "key": "char.man_at_the_switch.idle",
+   "no": 8,
+   "name": "The Man at the Switch",
+   "rarity": null,
+   "kind": "Person in a fight",
+   "cost": null,
+   "ground": null,
+   "does": "Glass Plates (Act 2): he puts the light on in the darkroom. That hurts, and what was coming up on the plates is spoilt.",
+   "told": "A man creeps in with a big lamp, his thumb on its switch.",
+   "seen_from": "level with his chest",
+   "what": "A man who has crept into a photographer's darkroom, at the instant before he puts the light on: narrow, long-armed, about forty, with a sharp nose, a pale sly face and thin fair hair stuck to his forehead. The arm at the left side of the picture is stretched out toward the left edge at the height of his chest, and from that fist, by the handle on its top, hangs a big square hand lamp of red enamelled tin, with one round glass in front as large as his face; the glass is grey and cold, and his thumb lies on the switch beside the handle. The other arm is held back and out to the right, the fingers spread, as a man keeps his balance on tiptoe. He wears a boiler suit of strong clear turquoise buttoned up to the neck, the cuffs turned back once, and soft white canvas shoes; the heel of the back foot is off the floor. His eyes are on you and his mouth is a little open: he is caught. He stands at full length, from the top of his head to the soles, seen three-quarter, his face toward the left edge; both arms and what he holds stand clear of his body, and his whole face is in the light.",
+   "shape_in_the_hand": "a thin man in turquoise, a big square red lamp held out before him",
+   "where": "On the floor in the right half of the screen, facing left, in a darkroom of deep blue and plum with a small red lamp, beside a picket captain in a green shirt.",
+   "cut_out": true,
+   "hand": "char.goon.idle",
+   "same_person_as": null,
+   "size": [
+    1024,
+    1536
+   ],
+   "drawn": null,
+   "drawn_height": 790,
+   "told_from": [
+    "char.precinct_dick.idle (the body he has today: a policeman in a purple coat who writes in a notebook)",
+    "char.sandhog.idle (a lamp on his helmet, red shirt)",
+    "char.picket_captain.idle (stands beside him)"
+   ],
+   "note": "He works at the case and not at you: the lamp says it before a word is read. The glass is unlit: the game makes the light. Met by 12 of 60 runs.",
+   "keep_out": "A beam, a glow or a burning lamp; a wall, a switch on a wall or a cord; a camera; a hat; a policeman's coat; the lamp in front of his face."
+  },
+  {
+   "key": "card.mark",
+   "no": 9,
+   "name": "Size Him Up",
+   "rarity": "uncommon",
+   "kind": "Skill",
+   "cost": null,
+   "ground": "strong violet",
+   "does": "If the target is about to attack, apply 6 Bleeding. Otherwise, draw 2 cards.",
+   "told": "He measures a man between thumb and finger, and the man is about to hit him.",
+   "seen_from": "through his own eyes",
+   "what": "Seen through the detective's own eyes, at the instant he takes the measure of a man who is about to hit him. Nearest and largest is his bare right hand in a tan coat sleeve, which comes in from the lower right corner: the thumb below and the first finger above stand apart like the two jaws of a gauge, open to the left, the other three fingers folded in. Exactly between them, right in the middle, farther away and therefore only as tall as that gap, stands a heavy man at full length: the soles of his boots rest on the thumb, and the crown of his head just touches the finger. He wears a cream-white shirt with rolled sleeves and bottle-green trousers; his feet are apart, one fist is drawn back behind his shoulder, and his red face is turned to us. One light from the upper left, warm white, on the hand and on the white shirt, the two lightest things in the picture. The ground is one flat strong violet behind them, and it goes to all four edges.",
+   "shape_in_the_hand": "a big thumb and finger, and a little man in white held between them, his fist back",
+   "where": "Its words take about four lines: in a hand of five the window is about 176 by 44 pixels, where the middle 44% of the height is seen; in a hand of nine or more it stands upright, about 90 by 145: the whole height, and only the middle third of the width. The man is at 47% across and goes from 30% to 70% down; the finger lies at 28% down, the thumb at 72%, and both reach from the right as far as 43% across, so that some of both is seen in either cut.",
+   "cut_out": false,
+   "hand": "card.pick_the_lock",
+   "same_person_as": null,
+   "size": [
+    1672,
+    941
+   ],
+   "drawn": [
+    768,
+    432
+   ],
+   "drawn_height": null,
+   "told_from": [
+    "card.mark as it is today (a hand chalks a cross on a man's back, red: the card was once called Mark)",
+    "card.owed_mr_plumb_2 (the undertaker measures a man with a tape, orange)",
+    "card.bluff (a finger pointed at a man, cream)",
+    "card.spotter (a man with a spyglass holds up two fingers, cobalt)",
+    "card.two_fingers (two fingers beside a glass, plum)",
+    "card.sealed_letter (two hands and a letter, violet)"
+   ],
+   "note": "Pick the Lock is for a thumb and a finger seen close; the keyhole, the pin and the blue are not wanted. When the card was renamed its picture stayed; since then its rule is another too, and a chalk sign now means something of its own in the story. A stranger who saw it said that it marks an enemy so that he takes more. The right hand is bare: the tape is on his left. Seen by 11 of 60 runs.",
+   "keep_out": "A chalk mark or a cross; a measuring tape or a ruler; a thumb alone, held up like a sign that all is well; the fingers closing on the man or squeezing him; the hand in front of the man's face; tape on the hand."
+  },
+  {
+   "key": "char.cable_street_heavy.idle",
+   "no": 10,
+   "name": "Cable Street Heavy",
+   "rarity": null,
+   "kind": "Person in a fight",
+   "cost": null,
+   "ground": null,
+   "does": "Five on the Stairs (Act 1): only the front man hits and is hit, 4, and 2 more for each man behind him.",
+   "told": "The big one of a street gang comes down a stair at you.",
+   "seen_from": "level with his chest",
+   "what": "One of a street gang's boys, the big one, at the instant he takes the next step down a stair toward you: about twenty-five, tall and heavy, in a long thick coat of dusty plum buttoned wrong, a scarf the colour of brick wound twice round his neck, a grey cloth cap pushed back from his forehead, dark trousers and heavy shoes. In the hand at the left side of the picture he holds a length of iron pipe, low, its end toward the left edge; the other hand is a fist, held out from his side. He leans a little forward, the front knee bent. His mouth is shut and his eyes are on you. He stands at full length, from the top of his head to the soles, seen three-quarter, his face toward the left edge; both arms and what he holds stand clear of his body, and his whole face is in the light.",
+   "shape_in_the_hand": "a tall heavy man in a long plum coat, a pipe held low",
+   "where": "On the floor in the right half of the screen, facing left, one behind another in a row of five; he comes twice.",
+   "cut_out": true,
+   "hand": "char.goon.idle",
+   "same_person_as": null,
+   "size": [
+    1024,
+    1024
+   ],
+   "drawn": null,
+   "drawn_height": 760,
+   "told_from": [
+    "char.goon.idle (the body he has today: shirt sleeves and red braces)",
+    "char.mugger.idle (the Cable Street Tough beside him: red jacket, mustard cap, a pipe held high)",
+    "char.tiny_roarke.idle (the third man of the five)",
+    "char.precinct_dick.idle (a purple coat with a belt, a derby)"
+   ],
+   "note": "Carried over from the list of 23 December, where he was not painted; the cap is pushed back now, so that his face is seen. Met by 9 of 60 runs, twice in the one fight.",
+   "keep_out": "The pipe lifted; the cap over his eyes; the scarf over his mouth; steps or a railing."
+  },
+  {
+   "key": "piece.miners_lamp",
+   "no": 11,
+   "name": "A drowned man's lamp",
+   "rarity": null,
+   "kind": "Thing found",
+   "cost": null,
+   "ground": null,
+   "does": "Forty Men at the Pay Window (Act 3): found when the six men are paid. It counts as a candle at the last case.",
+   "told": "A miner's lamp, long under water, that burns.",
+   "seen_from": "a little above it, from the front and the left",
+   "what": "The lamp from the cap of the man in the second picture, taken off and lying by itself, seen large, at the instant it burns again: a short thick barrel of old lilac-grey tin with a heavy rim, one round glass as wide as a fist in front, turned to the left and a little toward us, and behind it the bent tin clip that held it on the cap. Behind the wet glass stands one small steady flame, pale yellow with a green edge. Water still runs out under the rim and hangs there in three big drops, and one thread of pale green weed is wound round the barrel. The rim is dented in one place and a dull rust-pink has eaten into the seam.",
+   "shape_in_the_hand": "a round glass in a thick tin rim with a small yellow flame in it, drops under it",
+   "where": "Small and alone, contained in a box: 16 to 24 pixels high on the map and on a case's card, about 20 among the things you carry, 44 where you are paid; largest at the last case, in a row with candles, bells and chalk.",
+   "cut_out": true,
+   "hand": "piece.trolley_bell",
+   "same_person_as": "char.drowned_miner.idle",
+   "size": [
+    1024,
+    1024
+   ],
+   "drawn": null,
+   "drawn_height": 512,
+   "told_from": [
+    "piece.taper (the lamplighter's candle in a brass ring on a stick: the picture that stands here today, and that A lamplighter's taper has by right)",
+    "piece.candle, piece.tallow (candles in a dish)"
+   ],
+   "note": "A new key: the game shows piece.taper until this picture is here, and then one word changes in its content. The second picture shows only which lamp it is. At most 13 of 60 runs come to that window, and only those who pay the men have the lamp.",
+   "keep_out": "A candle or a stick; the man, his cap or his head; a beam of light; a modern electric torch; a hand."
+  }
+ ]
+}
