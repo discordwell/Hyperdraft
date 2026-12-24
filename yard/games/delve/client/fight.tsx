@@ -45,7 +45,7 @@ import { ReadsLit } from "./reads.tsx";
 import { foeTouched } from "./answers.ts";
 import { oreInks } from "./bar.tsx";
 import { setDown } from "./beats.tsx";
-import { Chip, Course, HeldMark, HeldOver, rowFace, useDragged, workPressed } from "./course.tsx";
+import { Chip, Course, HeldOver, HeldSmall, rowFace, useDragged, workPressed } from "./course.tsx";
 import { whatIf } from "./engine.tsx";
 import { Gifts } from "./keeps.tsx";
 import { handChips, leftShown, orderIn, signChips } from "./left.tsx";
@@ -89,7 +89,7 @@ import { SignTag, namesOn, signGlyph, signsListed, signsOf, signsOn, tagOf, tagS
 import type { Names, Sign } from "./signs.tsx";
 import { foePage, thingPage } from "./things.tsx";
 import { PhoneSheet, SheetRoom } from "./phone/sheet.tsx";
-import { SMALL, SmallCard, pickedAt, smallTall } from "./phone/small.tsx";
+import { SMALL, pickedAt, smallTall } from "./phone/small.tsx";
 import { useForm } from "../../../packages/shell/src/app/box.ts";
 import { PHONE } from "../../../packages/shell/src/theme/css.ts";
 import { enamel } from "./enamel.ts";
@@ -1734,7 +1734,7 @@ export function Fight(props: Props) {
       <OreFlies l={l} />
       <LiftedFromHand />
       <ReadsLit o={o} picked={m.aim} />
-      <DragLayer faceOf={heldFace} sizeAt={heldSize} {...(phone === null ? (dropKey === null ? {} : { draw: (face, w, h) => <HeldOver m={m} o={o} face={face} w={w} h={h} /> }) : { draw: (face, w, h) => <div style={{ position: "relative", width: w, height: h }}><SmallCard face={face} w={w} style={{ position: "absolute", left: 0, bottom: 0 }} /><HeldMark m={m} uid={face.uid} w={w} h={h} phone /></div> })} />
+      <DragLayer faceOf={heldFace} sizeAt={heldSize} {...(phone === null ? (dropKey === null ? {} : { draw: (face, w, h) => <HeldOver m={m} o={o} face={face} w={w} h={h} /> }) : { draw: (face, w, h) => <HeldSmall m={m} o={o} face={face} w={w} h={h} /> })} />
     </div>
     </SheetRoom.Provider>
   );

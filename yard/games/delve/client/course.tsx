@@ -61,6 +61,7 @@ import { WorkLamp, nothingToLay } from "./work-lamp.tsx";
 import type { Listed } from "./phone/hand.tsx";
 import { listedWords, listsAttrs } from "./phone/hand.tsx";
 import { PHONE_QUIET_CSS, namesPrinted, useQuietNames } from "./phone/names.tsx";
+import { SmallCard } from "./phone/small.tsx";
 import { LAID_BAND, SEAM_TAKEN_W, SIGN, SeamTaken, SignGround, SignMarks, SignTag, namesOn, seamTaken, signsAt, signsListed, signsOf, signsOn, sparedBy, tagOf, wornBy, wornWidth } from "./signs.tsx";
 import type { Bearer, Names, Sign, Worn } from "./signs.tsx";
 import { cardPage, thingPage } from "./things.tsx";
@@ -515,11 +516,14 @@ export function laidFace(face: CardFace, cell: Pick<Rect, "w" | "h">): FaceAhead
 /** What of a laid card a foe stops, as `rowFace` finds it. */
 type StoppedAs = NonNullable<ReturnType<typeof stoppedOn>>;
 
+/** What says on a card what a foe strikes through on it (`STOPPED_CSS`). */
+const struckOn = (face: CardFace, stopped: StoppedAs | null) => ({ "data-stopped": stopped ?? undefined, "data-stopped-line": hitLine(face, stopped), style: STOPPED_INK });
+
 /** The card as it lies on its blocks: its box, its paper and what a foe strikes through on it. `children`: its face, and what a press on it does. */
 function Lying(props: { readonly face: CardFace; readonly stopped: StoppedAs | null; readonly r: Pick<Rect, "w" | "h">; readonly children: ReactNode }) {
-  const box = laidBox(props.r);
+  const box = laidBox(props.r), { style, ...struck } = struckOn(props.face, props.stopped);
   return (
-    <span data-stopped={props.stopped ?? undefined} data-stopped-line={hitLine(props.face, props.stopped)} style={{ display: "block", width: box.w, height: box.h, ...LAID_WINDOW, ...STOPPED_INK, ...(box.k === 1 ? {} : { transform: `scale(${box.k})`, transformOrigin: "0 0" }) }}>
+    <span {...struck} style={{ display: "block", width: box.w, height: box.h, ...LAID_WINDOW, ...style, ...(box.k === 1 ? {} : { transform: `scale(${box.k})`, transformOrigin: "0 0" }) }}>
       {props.children}
     </span>
   );
@@ -533,6 +537,17 @@ export function HeldOver(props: { readonly m: Model; readonly o: DelveObs; reado
         <Card {...laidFace(props.face, props)} />
       </Lying>
       <HeldMark m={props.m} uid={props.face.uid} w={props.w} h={props.h} phone={false} />
+    </div>
+  );
+}
+
+/** The card a finger holds in the air, as the small card it is wherever it is held, struck through where a foe stops it (2026-12-24: its tile on the block was and it was not). */
+export function HeldSmall(props: { readonly m: Model; readonly o: DelveObs; readonly face: CardFace; readonly w: number; readonly h: number }) {
+  const { face, w, h } = props, { style, ...struck } = struckOn(face, stoppedOn(props.o, face.uid));
+  return (
+    <div {...struck} style={{ position: "relative", width: w, height: h, ...style }}>
+      <SmallCard face={face} w={w} style={{ position: "absolute", left: 0, bottom: 0 }} />
+      <HeldMark m={props.m} uid={face.uid} w={w} h={h} phone />
     </div>
   );
 }
