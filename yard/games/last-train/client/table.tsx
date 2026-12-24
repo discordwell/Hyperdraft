@@ -380,7 +380,7 @@ const IDLE_SIGN = "Nothing comes of it this turn.";
 /**
  * How much comes of a foe's word to the train as the turn will go (`act`, what the forecast has it do): its number, 0 for
  * nothing, null for a word that has none and does what it says. Regression (every fight played at random and each sign
- * held to what came, 2026-12-23): "Drag 1" stood over a foe whose Drag the Sand Dome stops, "8 money" over one who found
+ * held to what came, 2026-12-23): "Drag 1" stood over a foe whose Drag the Butter Dish stops, "8 money" over one who found
  * none, and a foe on no carriage was about to destroy the one under it.
  */
 function comesOfWord(ev: string, act: FoeWork): number | null {

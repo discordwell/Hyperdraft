@@ -90,7 +90,7 @@ describe("the Dining Car's cards", () => {
       let now = free.s;
       const past = free.hand.map((uid, i) => {
         now = playsAsSaid(still, now, at(uid, i === 0 ? undefined : foe(now)));
-        // Sand the Rails gains 4 of its own.
+        // Release the Brakes gains 4 of its own.
         return block(now) - 4;
       });
       expect(past).toEqual(blocks);
