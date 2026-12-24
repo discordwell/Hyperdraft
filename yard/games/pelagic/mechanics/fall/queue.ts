@@ -60,8 +60,8 @@ type Waiting = {
  * set aside whose wait is over; as it ends, those that stay no longer.
  */
 type Item = Waiting | Room | "dead" | "aside" | "until";
-/** Whose place the one that joined was given; null: whoever is the smallest. */
-type Room = { readonly place: number | null };
+/** Whose place the one that joined was given, by its `bearerId`; null: whoever is the smallest. */
+type Room = { readonly place: string | null };
 /** `steps`: how much has happened since she or the game last started something. */
 type Queue = { busy: boolean; items: Item[]; head: number; steps: number; deep: number };
 
@@ -240,9 +240,10 @@ export function happen(es: EncSim, s: FallState, ev: Ev, x: Told = {}): void {
   if (ev.what === "ends") q.items.push("until");
 }
 
-/** The floor makes room once those who heard the last joining have answered (rules 4). */
-export function makeRoom(s: FallState, place: number | null = null): void {
-  queueOf(s).items.push({ place });
+/** The floor makes room once those who heard the last joining have answered (rules 4). One whose place was given up is known by its card, for it may have left and joined again by then. */
+export function makeRoom(s: FallState, place?: number): void {
+  const f = place === undefined ? null : byId(s, place);
+  queueOf(s).items.push({ place: f === null ? null : bearerId(s, f) });
 }
 
 /** Something happens and is answered before anything goes on: "when it strikes" comes before the strike lands. */
@@ -402,7 +403,7 @@ const NO_ONE: Cause = { by: "rule", key: "toughness" };
 const hurtBy = new WeakMap<object, Cause>();
 export const hurtFrom = (x: Body, cause: Cause): void => void hurtBy.set(x, cause);
 
-function sinkForRoom(es: EncSim, s: FallState, place: number | null): void {
+function sinkForRoom(es: EncSim, s: FallState, place: string | null): void {
   const f = whoMakesRoom(es, s, place);
   if (f === null) return;
   const cause: Cause = { by: "rule", key: "room" };
