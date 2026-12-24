@@ -29,7 +29,7 @@ export const MECH_GLYPH: Readonly<Record<string, GlyphName>> = {
   mark: "marked",
   fee: "fee",
   sand: "sand",
-  eat: "floor",
+  eat: "cleared",
   seize: "kept",
   penance: "penance",
   squeeze: "grabbed",

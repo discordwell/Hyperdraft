@@ -26,6 +26,7 @@ import type { Kind } from "../mechanics/types.ts";
 import { KINDS } from "../mechanics/types.ts";
 import { caseParts } from "./index.ts";
 import { ASKS } from "./questions.ts";
+import { MORE_SIGNS, SIGN_LOOKS, placeLooks } from "./sign-looks.ts";
 
 const { content } = game, { economy: eco, tuning } = content;
 const t = lineTuning(game), d = debtTuning(game);
@@ -224,7 +225,7 @@ const LOOKS: Readonly<Record<string, string>> = {
  * she owes: a list of their turns would say a number that is not so.
  */
 const BY_WHAT_SHE_DOES: readonly string[] = ["town_clock", "giant", "prizefighter", "lord_deep", ...Object.values(BAILIFF_OF)];
-const FOES: Readonly<Record<string, OwnFoe>> = Object.fromEntries(Object.keys(content.enemies).map((id): [string, OwnFoe] => [id, { ...(RULES[id] === undefined ? {} : { rule: RULES[id] }), ...(LOOKS[id] === undefined ? {} : { looks: LOOKS[id] }), ...(BY_WHAT_SHE_DOES.includes(id) ? { turns: false as const } : {}) }]));
+const FOES: Readonly<Record<string, OwnFoe>> = Object.fromEntries(Object.keys(content.enemies).map((id): [string, OwnFoe] => [id, { ...(RULES[id] === undefined ? {} : { rule: RULES[id] }), ...(LOOKS[id] === undefined ? {} : { looks: [LOOKS[id], placeLooks[id]].filter((x) => x !== undefined).join(", ") }), ...(BY_WHAT_SHE_DOES.includes(id) ? { turns: false as const } : {}) }]));
 /** Lord Alabaster fights in three ways and has one name: each way by its own, as the map and the fight say it. */
 const WAYS: OwnEntries["beside"] = { ...Object.fromEntries((["lord", "lord_collection", "lord_deep"] as const).map((id) => [`e:${id}`, wayOf(Object.values(content.cases).find((c) => c.enemies.some((e) => e.enemy === id))!.id)!])), "e:velvet": content.cases[caseId("a4_park")]!.name };
 
@@ -317,7 +318,7 @@ const signs: readonly SignEntry[] = [
   { sign: "fee", name: "Fee", line: "It costs you that much coin if you ride on, or health if you can't pay." },
   { sign: "net", name: "Net", line: "Ride on with that many points in your line, or more, and you lose a Grip.", to: "t:grip" },
   { sign: "collect", name: "Collects", line: "It takes the Block you have left, and wears it." },
-  { sign: "floor", name: "Clears the floor", line: "The place gives you no bonus any more in this fight.", to: "t:spot" },
+  { sign: "cleared", name: "Eats the place", line: "The place gives you no bonus any more in this fight.", to: "t:spot" },
   { sign: "sand", name: "Sand", line: "Your next landing does that much less.", to: "t:sand" },
   { sign: "sign", name: "Sign here", line: "It puts a card in your hand." },
   { sign: "letter", name: "Bad news", line: "He says you'll get hurt. Ride on without losing any health, and he leaves." },
@@ -328,6 +329,7 @@ const signs: readonly SignEntry[] = [
   { sign: "god-grind", name: capital(godName("grind")), line: "A debt to the Scab, or his Bailiff.", to: "t:the-scab" },
   { sign: "god-hands", name: capital(godName("hands")), line: "A debt to the Catch, or his Bailiff.", to: "t:the-catch" },
   { sign: "god-flip", name: capital(godName("flip")), line: "A debt to the Kick, or his Bailiff.", to: "t:the-kick" },
+  ...MORE_SIGNS,
 ];
 
 /** The thing whose picture says best what a word means. */
@@ -363,7 +365,7 @@ const PEOPLE: OwnEntries["pages"] = [
   },
 ];
 /** The sign a word has on the game's pages, where the word does not name it itself. */
-const WORD_SIGNS: OwnEntries["wordSigns"] = { bar: "times", block: "guard", coin: "gold", "draw-pile": "draw", "discard-pile": "discard", "hard-fight": "hard", "the-crowd": "crowd", spot: "stairs" };
+const WORD_SIGNS: OwnEntries["wordSigns"] = { bar: "times", block: "guard", coin: "gold", "draw-pile": "draw", "discard-pile": "discard", "hard-fight": "hard", "the-crowd": "crowd", spot: "at-flight", "up-late": "up_late", "dead-hang": "held", "skate-with-her": "skate" };
 
 export const entries: OwnEntries = {
   say: {
@@ -408,5 +410,5 @@ export const entries: OwnEntries = {
   // What the hour does is told with its fight, which stands on the same page.
   lineIs: (line, id) => (id === "town_clock" && line.startsWith("Strikes the Hour: ") ? "tabled" : undefined),
   events, eventKinds, stops,
-  signs,
+  signs, signLooks: SIGN_LOOKS,
 };
