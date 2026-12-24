@@ -184,7 +184,6 @@ export function ScrollMore(props: { readonly list: RefObject<HTMLElement | null>
     const el = props.list.current;
     if (el === null) return;
     const onRead = () => latest.current.read(el);
-    const onLanded = () => latest.current.landed(el);
     const onEnd = () => {
       led.current.goes = false;
       onRead();
