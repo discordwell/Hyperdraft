@@ -270,6 +270,7 @@ function triesOf(state: GameState, before: Observation): Required<Pick<Tried, "t
       }
       if (e.e === "mech" && e.ev === "ballOnIt") heeds[l.key as string] = { foe: (e.about as { readonly foe: number }).foe, says: `The ball goes over it: ${e.n}`, sign: "ball", n: e.n };
       if (e.e === "mech" && e.ev === "legsOff") heeds[l.key as string] = { foe: (e.about as { readonly foe: number }).foe, says: `Pairs of legs left: ${e.n}`, sign: "pairs", n: e.n };
+      if (e.e === "mech" && (e.ev === "loosened" || e.ev === "loosens")) heeds[l.key as string] = { foe: (e.about as { readonly foe: number }).foe, ...(e.ev === "loosens" ? { says: e.n === 1 ? "You get a relic back" : `You get ${e.n} relics back`, sign: "loosens", n: e.n } : { says: `${e.n} more damage and you get a relic back`, sign: "carries", n: e.n }) };
       if (e.e !== "mech" || HEEDS[e.ev] === undefined) return false;
       const { foe } = e.about as { readonly foe: number }, kind = (of: readonly { readonly uid: number; readonly enemy: string }[]): string | undefined => of.find((x) => x.uid === foe)?.enemy;
       // At a floor of its health the number says so itself ("no lower").

@@ -97,6 +97,7 @@ const FOES: Readonly<Record<string, Foe>> = {
   death_watch: { on: "on.dome", size: 0.9, voice: "watch.knocks", hit: "watch.butts", hits: { plaster: "watch.plaster" }, moves: { listens: "watch.listens" }, says: { ceiling: "ceiling" }, falls: "watch.falls" },
   number_nine: { on: "on.dome", size: 0.78, voice: "nine.voice", hit: "nine.comes", hits: { drags: "nine.drags", fangs: "nine.fangs" }, moves: { shut: "nine.shuts", lunge: "nine.opens" }, falls: "nine.falls" },
   robber: { on: "on.plates", size: 0.72, voice: "robber.voice", hit: "robber.pinches", hits: { drops: "robber.lands" }, moves: { climbs: "robber.climbs" }, says: { robbed: "robber.takes", drops: "robber.drops" }, falls: "robber.falls" },
+  porter: { on: "on.plates", size: 0.85, voice: "slater.voice", hit: "blow.nip", hits: { sets: "mallet", backs: "slater.leans" }, says: { loosens: "strap.goes" }, falls: "falls.boss" },
   upholsterer: { on: "on.dome", size: 1.05, voice: "wasp.voice", hit: "man.cuts", hits: { folds: "wasp.buffets", tacks: "stab", lunge: "stab" }, says: { misfit: "limb.pinch", names: "wasp.feels" }, falls: "falls.boss" },
   victualler: { on: "on.cloth", size: 0.8, voice: "cook.voice", hit: "cook.ladle", hits: { cleaver: "cook.cleaver", skewers: "cook.skewers", eats: "cook.eats", lunge: "cook.skewers" }, moves: { eats: "cook.opens" }, says: { rakes: "cook.rakes", cools: "cook.cools" }, falls: "cook.falls" },
 

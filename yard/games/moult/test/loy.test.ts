@@ -173,6 +173,33 @@ describe("a cast that stands in front of her", () => {
   });
 });
 
+it("Loy in the Porter has her relics on, blows get them back one by one, and when it breaks they are all hers again", () => {
+  type Fought = { holds: number; beasts: BeastsView & { loy: { shells: string[] } } };
+  let state = facing(1, ["wedge", "horn", "shirt"]);
+  Object.assign(state.run, { hp: 900, maxHp: 900 });
+  (enc(state).mech as unknown as { moult: Fought }).moult.beasts.loy.shells[1] = "loy_porter";
+  const off = (x: GameState): readonly string[] => observe(game, x).run.relics.filter((r) => r.off === true).map((r) => r.relic);
+  const holds = (x: GameState): number => (enc(x).mech as unknown as { moult: Fought }).moult.holds, whole = holds(state), hers = [...state.run.relics];
+  const cuts = (x: GameState): GameState => { enc(x).player.energy = 9; return act(x, "play"); };
+  state = cuts(state);
+  expect(off(state)).toEqual([]);
+  while (enc(state).enemies[0]!.enemy === "loy_open") state = act(state, "endTurn");
+  expect(enc(state).enemies[0]!.enemy).toBe("loy_porter");
+  expect(off(state)).toEqual(hers);
+  expect(holds(state)).not.toBe(whole);
+  enc(state).player.statuses.grit = 15;
+  state = act(cuts(state), "mech");
+  expect(off(state)).toHaveLength(hers.length - 1);
+  enc(state).enemies[0]!.hp = 1;
+  state = act(state, "endTurn");
+  // He has had his turn in it, so now it breaks.
+  Object.assign(enc(state).enemies[0]!, { hp: 1, block: 0 });
+  state = cuts(state);
+  expect(enc(state).enemies[0]!.enemy).toBe("loy_open");
+  expect(off(state)).toEqual([]);
+  expect(holds(state)).toBe(whole);
+});
+
 it("only the blow that broke a shell is lost on Loy, not the next card's", () => {
   // Met by hand: what she had put off till tomorrow went to Loy with her moult and broke the King's shell, and the Crusher after it did nothing.
   const state = facing(20);
@@ -235,7 +262,7 @@ describe("a shell he gets into", () => {
   };
   const beaten = (state: GameState): GameState => { Object.assign(enc(state).player, { energy: 9 }); enc(state).player.statuses.grit = 900; enc(state).enemies[0]!.block = 0; return act(state, "play"); };
   // Robber and Hornet each went to one card before he had had a turn in them, and he cost a good deck 3 health (2026-12-23, five starts by hand).
-  it.each(["number_nine", "robber", "victualler", "stag", "wallfish", "hornet", "dor", "forty_legs", "upholsterer"])("does not break until he has had a turn in it, and that is one turn: %s", (id) => {
+  it.each(["number_nine", "robber", "victualler", "stag", "wallfish", "hornet", "dor", "forty_legs", "upholsterer", "porter"])("does not break until he has had a turn in it, and that is one turn: %s", (id) => {
     let state = into(`loy_${id}`);
     const { maxHp } = enc(state).enemies[0]!, health = state.run.hp;
     expect(signsOn(state)["keeps"]).toMatchObject({ n: Math.ceil(maxHp / 4), says: `That is ${Math.ceil(maxHp / 4)}, until Loy has had a turn in it.` });

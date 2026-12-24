@@ -40,8 +40,10 @@ const JAR = { normal: 9, elite: 5, boss: 1.5 } as const;
 
 /** Every move that differs from the others: one copy of a card, one way at each foe. */
 function moves(es: EncSim, m: Mind): Action[] {
-  const seen = new Set<string>();
-  return playActionsOf(es).filter((a) => {
+  const seen = new Set<string>(), all = playActionsOf(es), backs = all.filter((a) => a.t === "mech" && a.payload !== "moult");
+  // A relic somebody owes her costs nothing to take, and nothing is gained by waiting: she only has to say which.
+  if (backs.length > 0) return backs;
+  return all.filter((a) => {
     if (a.t === "mech") return m.moults && (m.later !== true || es.enc.turn > 1) && (m.at === undefined || es.enc.turn >= m.at) && (m.plain !== true || es.enc.player.block >= 15);
     if (a.t !== "play") return true;
     const c = es.run.deck[a.card];
@@ -58,7 +60,7 @@ function keyOf(es: EncSim): string {
   const name = (u: CardUid): string => { const c = es.run.deck[u]!; return `${c.card}${c.tier}`; };
   const s = p.statuses as unknown as Record<string, number>;
   return `${es.run.hp}|${p.energy}|${p.block}|${s["grit"]},${s["exposed"]},${s["shaken"]},${s["bleeding"]}|${piles.hand.map((h) => name(h.uid) + (h.free === true ? "f" : "")).sort().join()}|${piles.habits.map(name).sort().join()}|${piles.exhausted.length}|${(es.enc.rack ?? []).length}|${
-    enemies.map((e) => { const x = e.statuses as unknown as Record<string, number>; return `${e.uid}:${e.hp}:${e.block}:${x["grit"]},${x["exposed"]},${x["shaken"]},${x["bleeding"]}:${e.intent?.action}${e.intent?.hesitate}`; }).join(";")}|${delayed.length}|${(ts as { attacksPlayed?: number }).attacksPlayed}|${JSON.stringify(es.enc.mech?.[MOULT])}`;
+    enemies.map((e) => { const x = e.statuses as unknown as Record<string, number>; return `${e.uid}:${e.hp}:${e.block}:${x["grit"]},${x["exposed"]},${x["shaken"]},${x["bleeding"]}:${e.intent?.action}${e.intent?.hesitate}`; }).join(";")}|${delayed.length}|${(ts as { attacksPlayed?: number }).attacksPlayed}|${es.enc.tagged?.join() ?? ""}|${JSON.stringify(es.enc.mech?.[MOULT])}`;
 }
 
 /** The turn ended here, through the foes' turn. */

@@ -194,6 +194,19 @@ const upholsterer: Draw = (p) => {
   p.over(() => { p.limb(-10, 70, 6.4, -20, 60, 5.4, -30, 62, 4.4); gauntlet(p, -31, 63, -96); }, 1);
 };
 
+/** The Porter's: its back for a pack with the hooks round it, two of its legs hanging down behind, its beak over his brow and one claw on his arm. */
+const porter: Draw = (p) => {
+  for (const [x, y, k, h, f] of [[44, 52, 72, 58, 82], [36, 44, 56, 42, 62]] as const) { p.limb(x, y, 6, k, h, 5, (k * 2 + f) / 3 + 1, h * 0.5, 4); p.limb((k * 2 + f) / 3 + 1, h * 0.5, 4, f, 6, 1.8); }
+  legs(p, 0, 42, 1.1);
+  p.over(() => p.mass(-10, 82, 0, 98, 22, 106, 46, 100, 62, 80, 60, 56, 44, 42, 22, 38, 4, 46, -4, 62));
+  for (const [x, y, u, v] of [[4, 100, 0, 111], [18, 104, 17, 116], [33, 104, 37, 115], [48, 97, 56, 106], [58, 84, 69, 90]] as const) p.whip(x, y, 2.6, u, v, 2.1, u + 4, v + 3.2, 1.6, u + 6.2, v - 0.6, 1.1);
+  p.over(() => p.mass(-14, 72, -17, 60, -13, 48, -9, 38, 6, 38, 8, 52, 6, 66, 1, 77, -7, 78), 1);
+  p.over(() => { p.limb(-5, 77, 6, -10, 84, 6); face(p, -13, 89, 7.4, 6); }, 1);
+  p.over(() => { p.mass(-36, 92, -36, 92, -24, 98, -14, 108, 0, 108, 6, 98, 2, 93, -10, 98, -22, 95); }, 1);
+  p.limb(-14, 104, 3, -20, 113, 2.6); p.round(-21, 116, 3.6); p.gap(() => p.round(-22, 117, 1.3));
+  p.over(() => { p.limb(-9, 69, 6.4, -28, 58, 5.4, -42, 66, 5); p.put(-42, 66, 1, () => { p.mass(5, -5, 5, -5, -5, -7, -13, -2, -22, 4, -22, 4, -12, 4, -8, 3, -14, 9, -14, 9, -4, 8, 5, 5, 5, 5); }, -20); }, 1);
+};
+
 /** Hers, as it was eleven years ago: the same plates, the crusher, a whole left claw; and a thin neck out of the collar. */
 const her = (p: Pen, open: boolean): void => {
   for (const [x, u] of [[9, 26], [-7, -20]] as const) {
@@ -248,5 +261,5 @@ const sitting: Draw = (p) => {
 
 export const LOY: Readonly<Record<string, Draw>> = {
   "loy-king": king, "loy-king/lifts": (p) => inKing(p, true), "loy-number-nine": numberNine, "loy-number-nine/shut": doorShut, "loy-robber": robber, "loy-victualler": (p) => p.put(0, 0, 0.92, () => victualler(p)), "loy-stag": (p) => p.put(0, 0, 0.96, () => stag(p)),
-  "loy-wallfish": wallfish, "loy-hornet": (p) => p.put(0, 0, 0.94, () => hornet(p)), "loy-dor": (p) => p.put(0, 0, 0.96, () => dor(p)), "loy-forty-legs": fortyLegs(15), "loy-upholsterer": upholsterer, ...Object.fromEntries(Array.from({ length: 15 }, (_, n) => [`loy-forty-legs/${n}`, fortyLegs(n)])), "loy-her": inHers, "loy-cast": inCast, "loy-open": running, loy: (p) => p.put(0, 0, 0.57, () => sitting(p)),
+  "loy-wallfish": wallfish, "loy-hornet": (p) => p.put(0, 0, 0.94, () => hornet(p)), "loy-dor": (p) => p.put(0, 0, 0.96, () => dor(p)), "loy-forty-legs": fortyLegs(15), "loy-upholsterer": upholsterer, "loy-porter": porter, ...Object.fromEntries(Array.from({ length: 15 }, (_, n) => [`loy-forty-legs/${n}`, fortyLegs(n)])), "loy-her": inHers, "loy-cast": inCast, "loy-open": running, loy: (p) => p.put(0, 0, 0.57, () => sitting(p)),
 };

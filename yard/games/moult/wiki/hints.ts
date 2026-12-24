@@ -154,6 +154,7 @@ export const hints: Hints = {
     number_nine: "While its door is shut, play as few cards as you can. Or moult, because then it comes out at you and you can hit it that turn.",
     robber: `Make the last card you play each turn a cheap one, a ${card("cut")} for instance. When it has several, keep your strongest turn for taking ${rule("robber", "robs").drops} health off it, and you get them all back.`,
     upholsterer: "She tells you this turn how much Shell she wants on you at the end of the next. Moult on a turn when she wants little, and put the rest of your Shell on for a turn when she wants much.",
+    porter: "He gives a relic back for every wound that is deep enough, so hit hard on the first turns and hold little back. Take the one first that helps you do more damage, and the one that wants a moult only when you are about to.",
     victualler: "Put on Shell for the blow that is coming and not much more, because Shell you still have on as your turn ends makes you Red faster. Moult on the turn it would sit down to eat, and not sooner than you must.",
 
     // ---- Act 3 ----
@@ -196,6 +197,7 @@ export const hints: Hints = {
     loy_dor: "Hit Loy hard every turn, or the ball comes over you, and it is heavier each time. On a turn when it will reach you, have Shell on for the whole weight of it.",
     loy_forty_legs: "Hit Loy as often as you can, because a small hit takes off a pair of legs just as a big one does. Moult when most of them are off.",
     loy_upholsterer: "End your turn with as near the Shell Loy named as you can. When it is little, take the turn to moult.",
+    loy_porter: "You have no relics as long as Loy has them on, so play the cards that do it alone. Hit hard, and take back the one first that helps you hit harder.",
     loy_her: `Make your first hit each turn a small one. On the turn Loy is about to climb out, knock Loy's Shell off, because what is left of it makes the ${card("crusher")} hit harder.`,
     loy_you: "Win with a few great attacks, because each one you play is one more hit on you. Knock Loy's Shell off before you moult, or Loy moults it into Might.",
     loy_cast: "Break it quickly. This one does not come down on you, and Loy is out in the open again. Leave no other cast lying.",

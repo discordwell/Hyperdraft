@@ -124,6 +124,12 @@ export const beasts2: EnemyDef[] = [
     lunge: move("lunge", "Pins you", "bite", strikes(5, 4), does("names", 10)),
     rules: [{ is: "measures" }], grows: { cuts: 2, folds: 2, tacks: 1, lunge: 1 },
   }),
+  beast("porter", "The Porter", {
+    acts, hp: 450, role: "boss",
+    moves: [move("nips", "Nips", "hook", strikes(6, 3)), move("sets", "Sets a trunk down on you", "club", strikes(18)), move("backs", "Backs into you", "club", strikes(5, 4))],
+    lunge: move("lunge", "Reaches for you", "hook", strikes(6, 4)),
+    rules: [{ is: "carries", each: 30 }], grows: { nips: 2, sets: 6, backs: 1, lunge: 1 },
+  }),
 ];
 
 /** What the beasts put in her deck. */
@@ -157,4 +163,5 @@ export const fights2: CaseDef[] = [
   fight(2, "a2_robber", "The Robber", "boss", "robber"),
   fight(2, "a2_victualler", "The Victualler", "boss", "victualler"),
   fight(2, "a2_upholsterer", "The Upholsterer", "boss", "upholsterer"),
+  fight(2, "a2_porter", "The Porter", "boss", "porter"),
 ];
