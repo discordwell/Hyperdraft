@@ -389,22 +389,21 @@ export const PROOFS: Proofs = {
   // ---- the words ----------------------------------------------------------------------------------------------------------
   "hype-spent": {
     says: "fact",
-    shows: "With 4 Hype, Worth the Hype and Crowd Barrier leave the 4, and The Big Reveal, Cool Down and Premiere Night each leave none. With Confetti Cannon each of the three leaves 2. No other card says it spends Hype, and each of them, played at 4 Hype, leaves 4 or more.",
+    shows: "With 4 Hype, Worth the Hype and Crowd Barrier leave the 4, and Cool Down and Premiere Night each leave none. With Confetti Cannon each of the two leaves 2. The Big Reveal leaves the 4 until a card is taken, and then 1. No other card says it spends Hype, and each of them, played at 4 Hype, leaves 4 or more.",
     plays: (
       [
         ["unboxing", "Big", 4],
         ["crowd_barrier", null, 4],
-        ["big_reveal", null, 0],
         ["cool_down", null, 0],
         ["premiere", "Big", 0],
-        ["big_reveal", null, 2, ["confetti"]],
+        ["big_reveal", null, 4],
         ["cool_down", null, 2, ["confetti"]],
         ["premiere", "Big", 2, ["confetti"]],
       ] as readonly (readonly [KindKey, string | null, number, (readonly TrophyKey[])?])[]
     ).map(([card, on, left, relics = []]) => ({ setup: fight("a2_rot", ["Big"], [c("Shot", "reaction_shot"), c("Card", card), DUCK, ...S(2)], { relics }), script: [play("Shot"), now(hype(4)), play("Card", on), now(hype(left))] })),
     run: () => {
       const spend = Object.values(game.content.cards).filter((x) => /spend/i.test(cardTextAt({ game, combat: null }, x, 0)));
-      expect(spend.map((x) => x.name).sort()).toEqual([...saying(...SPENDS)].sort());
+      expect(spend.map((x) => x.name).sort()).toEqual([...saying(...SPENDS), game.content.cards[kindId("big_reveal")]!.name].sort());
       const others = Object.values(game.content.cards).filter((x) => x.type !== "junk" && !spend.includes(x));
       const left = others.flatMap((x) => {
         const setup = fight("a2_rot", ["Big"], [c("Shot", "reaction_shot"), { label: "Card", card: x.id, upgraded: false }, DUCK, ...S(2)]);

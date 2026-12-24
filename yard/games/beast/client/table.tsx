@@ -1624,7 +1624,6 @@ const WORD_GLYPH: Readonly<Record<string, { readonly glyph: GlyphName; readonly 
   scareByPush: { glyph: "scare", per: "push", as: "share" },
   scareByStatuses: { glyph: "scare", per: "mark" },
   doubleFright: { glyph: "scare", bare: true },
-  reveal: { glyph: "scare", per: "hype" },
   rattle: { glyph: "scare", bare: true },
   bars: { glyph: "bars" },
   barsByHype: { glyph: "bars", per: "hype" },
@@ -1666,7 +1665,6 @@ const WORD_GLYPH: Readonly<Record<string, { readonly glyph: GlyphName; readonly 
   // The pool's words (A3 r1 and r2; mechanics/types.ts `POOL_WORDS`), each on the glyph of what it gives or counts. A
   // word that only takes a mark off draws nothing here, and its card's words say it. Regression (ask A3-r2-client-moved, 2026-12-18): Peer Pressure,
   // aimed since A3 r2 and frightening 3 more for each head in the cage, showed its 2 and dropped its 3 a head.
-  starLoose: { glyph: "starstruck", bare: true },
   scareByStar: { glyph: "scare", per: "starstruck" },
   // The aims family's (2026-12-22): a card that hits more than once shows its hit and how many (`actsOf`).
   scareByAims: { glyph: "scare", per: "aimed" },
@@ -1675,7 +1673,6 @@ const WORD_GLYPH: Readonly<Record<string, { readonly glyph: GlyphName; readonly 
   prizeBack: { glyph: "gift", bare: true, and: { glyph: "scare", n: null, per: "hit" } },
   prizeAllBack: { glyph: "gift", bare: true, and: { glyph: "scare", n: null, per: "hit" } },
   scareByStars: { glyph: "scare", per: "starstruck" },
-  blockByLoose: { glyph: "block", per: "loose" },
   spookLoose: { glyph: "spooked", bare: true },
   hushNext: { glyph: "quiet", bare: true },
   // Hold It In: the others are quiet.
@@ -1708,7 +1705,6 @@ const WORD_GLYPH: Readonly<Record<string, { readonly glyph: GlyphName; readonly 
   halfHold: { glyph: "hold" },
   scareByUsed: { glyph: "scare", per: "exhausted" },
   barsByUsed: { glyph: "bars", per: "exhausted" },
-  hypeByUsed: { glyph: "hype", per: "exhausted" },
   scareLooseByUsed: { glyph: "scare", per: "exhausted" },
   blockByUsed: { glyph: "block", per: "exhausted" },
   // Down the Chute: he draws what he gives, and how many he chooses, so its glyph stands with no number.

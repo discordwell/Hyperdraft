@@ -7,8 +7,8 @@
 // nerve 8, push 3), SCP-096 and two Night Guards (`SOBBING`: 34 and 14).
 
 import { expect } from "vitest";
-import type { Check, DeckEntry, ExampleSetup, GameState, MechCheck } from "../../../../packages/core/src/index.ts";
-import { buildExampleState, createLog, encSim, observeMech, ownStatus, step } from "../../../../packages/core/src/index.ts";
+import type { Action, CardUid, Check, DeckEntry, ExampleSetup, GameState, MechCheck } from "../../../../packages/core/src/index.ts";
+import { buildExampleState, createLog, defOf, encSim, listed, observeMech, ownStatus, step } from "../../../../packages/core/src/index.ts";
 import { ACT_ONE_THINGS } from "../../content/act1/things.ts";
 import { pieceCaseId } from "../../content/fights.ts";
 import { game } from "../../content/index.ts";
@@ -67,7 +67,18 @@ function played(setup: ExampleSetup, script: readonly Step[]): GameState {
   }
   return s;
 }
-const viewOf = (state: GameState): CageView => observeMech(encSim({ game, state, log: createLog(false) }))![CAGE] as unknown as CageView;
+const simOf = (state: GameState) => encSim({ game, state, log: createLog(false) });
+const enc = (state: GameState) => simOf(state).enc;
+function onward(s: GameState, action: Action): GameState {
+  const r = step(game, s, action);
+  if (!r.ok) throw new Error(`${action.t} was refused`);
+  return r.state;
+}
+/** The page of cards that is open, left with its second key. */
+const left = (s: GameState): GameState => onward(s, { t: "doneChoosing" });
+/** The names on that page, in its order. */
+const namesOf = (state: GameState): readonly string[] => listed(simOf(state)).map((x) => defOf(game, state.run, x.card).name);
+const viewOf = (state: GameState): CageView => observeMech(simOf(state))![CAGE] as unknown as CageView;
 
 // ---- the pack's numbers the answers say ----------------------------------------------------------------------------------
 
@@ -85,8 +96,8 @@ const LOUDERS_OWN = loud("louder") * (1 + LOUDER);
 const LOST_DARE = [card("Dare", "last_to_leave"), card("Surprise", "surprise"), card("Hello", "hello"), card("Prize", "prize")];
 
 /** A Night Guard made Jumpy, Starstruck and all else a card makes a thing, and run into a cage with no bars by the last of it. */
-const MARKED = fight(fightId("monitor"), { Big: 1, G: 2 }, [card("Treat", "trick_or_treat"), card("Stars", "free_samples"), card("Like", "like_sub"), card("Hide", "musical_chairs"), card("Duck", "duck"), card("Plus", "plus_one"), ...rest(6)]);
-const MARKING = plays("Treat", "Stars", "Like", "Hide", "Plus>G");
+const MARKED = fight(fightId("monitor"), { Big: 1, G: 2 }, [card("Treat", "trick_or_treat"), card("Stars", "selfie"), card("Like", "like_sub"), card("Hide", "musical_chairs"), card("Duck", "duck"), card("Plus", "plus_one"), ...rest(6)]);
+const MARKING = plays("Treat", "Stars>G", "Like", "Hide", "Plus>G");
 
 export const PROOFS: Proofs = {
   // ---- the noise, and what makes it land again ------------------------------------------------------------------------
@@ -529,11 +540,13 @@ export const PROOFS: Proofs = {
   // ---- cards used up, drawn and thrown out ----------------------------------------------------------------------------
   "used-self": {
     says: "no",
-    shows: "The first Gift Card+ gives 6 Block, and the second 6 and 2 for the first. Lost Episodes with one card given up gives 3 Hype, for that card alone, and 6 with Everything Must Go.",
+    shows: "The first Gift Card+ gives 6 Block, and the second 6 and 2 for the first. Bargain Bin with one card given up frightens its thing 4 and 4 more for that card alone, and 8 more with Everything Must Go.",
     plays: [
       { setup: EYES([card("Gift1", "gift_card", true), card("Gift2", "gift_card", true), ...rest(3)]), script: [...plays("Gift1"), now(block(betterBlock("gift_card"))), ...plays("Gift2"), now(block(2 * betterBlock("gift_card") + 2))] },
-      { setup: EYES([card("Tape", "bury_tape"), card("Reader", "unboxing"), card("Given", "surprise"), ...rest(3)]), script: [...plays("Tape"), choose("Given"), now(seen("hype", says("bury_tape", "hypeByUsed")), { check: "pile", pile: "exhausted", is: ["Given", "Tape"] })] },
-      { setup: EYES([card("Tape", "bury_tape"), card("Reader", "unboxing"), card("Given", "surprise"), ...rest(3)], held("must_go")), script: [...plays("Tape"), choose("Given"), now(seen("hype", 2 * says("bury_tape", "hypeByUsed")))] },
+      ...([[1, {}], [2, held("must_go")]] as const).map(([times, more]) => ({
+        setup: EYES([card("Bin", "bargain_bin"), card("Given", "surprise"), ...rest(3)], more),
+        script: [...plays("Bin>Eyes"), choose("Given"), now(...thing(0, { fright: says("bargain_bin", "scare") + times * says("bargain_bin", "scareByUsed") + loud("bargain_bin") }))],
+      })),
     ],
   },
   "same-twice": {
@@ -553,6 +566,26 @@ export const PROOFS: Proofs = {
         script: [...plays(...Array.from({ length: n }, (_, i) => `Scaffold${i + 1}`), "Hello1", "Hello2"), now(bars(4 * n), seen("push", 4)), ...plays("Slam"), now(seen("cells", 1), bars(4 * n - 4 + (n - 1) * CAGE_POOL.scaffoldBars))],
       })),
     ],
+  },
+  "pick-none": {
+    says: "yes",
+    shows: "With 4 Hype, The Big Reveal opened and left lies in the hand again and the 4 Hype are there. Three draw piles of the same cards in other orders open as one list. Free Samples left and played again shows its three cards again, and other ones once one was taken.",
+    run: () => {
+      const shot = [card("Hype", "reaction_shot"), card("Reveal", "big_reveal"), ...rest(3)];
+      const under = [card("Hello", "hello"), card("Selfie", "selfie"), card("Bars", "put_up_bars")];
+      const before = played(EYES([...shot, ...under]), plays("Hype"));
+      const back = left(played(EYES([...shot, ...under]), plays("Hype", "Reveal")));
+      expect([viewOf(back).hype, enc(back).piles.hand]).toEqual([says("reaction_shot", "hype"), enc(before).piles.hand]);
+      const lists = [under, [...under].reverse(), [...under.slice(1), under[0]!]].map((pile) => namesOf(played(EYES([...shot, ...pile]), plays("Hype", "Reveal"))));
+      expect(lists[0]).toHaveLength(under.length);
+      expect(lists).toEqual([lists[0], lists[0], lists[0]]);
+      const open = played(EYES([card("One", "free_samples"), card("Two", "free_samples"), ...rest(3)]), plays("One"));
+      const again = (s: GameState, uid: number): GameState => onward(s, { t: "play", card: uid as CardUid, target: null });
+      expect(namesOf(open)).toHaveLength(3);
+      expect([1, 2].map((uid) => namesOf(again(left(open), uid)))).toEqual([namesOf(open), namesOf(open)]);
+      const took = onward(open, { t: "chooseCard", card: listed(simOf(open))[0]!.card });
+      expect(namesOf(again(took, 2))).not.toEqual(namesOf(open));
+    },
   },
   "draw-whole-deck": {
     says: "no",

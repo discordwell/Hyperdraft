@@ -134,7 +134,6 @@ export const CARD_WORDS: Readonly<Record<CageCardEv, Says>> = {
   megaphone: { later: [T.fright], reads: [T.hype] },
   louder: NONE,
   barsByHype: { makes: [T.bars], reads: [T.hype] },
-  reveal: scare(T.hype),
   cooldown: { makes: [T.block], reads: [T.hype] },
   doubleHype: { makes: [T.hype], reads: [T.hype] },
   hypeByPanic: { makes: [T.hype], reads: [T.panic] },
@@ -155,7 +154,6 @@ export const CARD_WORDS: Readonly<Record<CageCardEv, Says>> = {
   // The pool's words (mechanics/types.ts POOL_WORDS), by family.
   jitter: { makes: [T.jittery] },
   jitterLoose: { makes: [T.jittery] },
-  starLoose: { makes: [T.starstruck], on: "foes", ways: ["puts", "adds"] },
   scareByStar: scare(T.starstruck),
   unstar: { reads: [T.starstruck] },
   uncount: { reads: [T.cornered, T.counted] },
@@ -253,7 +251,6 @@ export const CARD_WORDS: Readonly<Record<CageCardEv, Says>> = {
   jamLeast: { reads: [T.push] },
   scareByUsed: scare(T.used),
   barsByUsed: { makes: [T.bars], reads: [T.used] },
-  hypeByUsed: { makes: [T.hype], reads: [T.used] },
   scareLooseByUsed: scare(T.used),
   giveAll: { makes: [T.used] },
   giveaway: { later: [T.fright], reads: [T.used] },
@@ -288,11 +285,14 @@ export const CARD_WORDS: Readonly<Record<CageCardEv, Says>> = {
   prizeAllBack: { makes: [...SCARE.makes!, T.prize], reads: [T.intent] },
   scareByStars: scare(T.starstruck),
   unstarLoose: { reads: [T.starstruck] },
-  blockByLoose: { makes: [T.block], reads: [T.loose] },
+  pickDraw: { reads: [T.hype] },
+  pickUsed: { reads: [T.used] },
+  pickNew: NONE,
+  pickNewBetter: NONE,
 };
 
-/** The words, core's and the cage's, that ask the player a choice before the card goes on: put a card back, use one up from the hand, look at the pile, discard some, put one in the box. */
-const CHOICES: ReadonlySet<string> = new Set(["topdeck", "exhaustFromHand", "scry", "trade", "box"]);
+/** The words, core's and the cage's, that ask the player a choice before the card goes on: put a card back, use one up from the hand, look at the pile, discard some, put one in the box, pick one from a page. */
+const CHOICES: ReadonlySet<string> = new Set(["topdeck", "exhaustFromHand", "scry", "trade", "box", "pickDraw", "pickUsed", "pickNew", "pickNewBetter"]);
 const asksOf = (o: { readonly op: string; readonly ev?: string }): boolean => CHOICES.has(o.op === "mech" ? (o.ev ?? "") : o.op);
 
 /** When a card makes a term: in its play before any choice it asks, after that choice (the act's end, its own use-up), or later in the fight (a power). */

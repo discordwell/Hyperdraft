@@ -52,12 +52,13 @@ function walk(entries: readonly LogEntry[], test: (e: GameEvent) => boolean): bo
  */
 const UNDOABLE: ReadonlySet<Action["t"]> = new Set(["play", "chooseCard", "doneChoosing"]);
 const PUT_IN: ReadonlySet<string> = new Set(Object.values(game.content.enemies).flatMap((e) => mechFoePuts(game, e.id)?.move ?? []));
-const reveals = (left: number) => (e: GameEvent): boolean => {
+/** `named`: the card his own step named. Taken from his draw pile's page, it told him nothing he had not seen there; what lay on Free Samples' page did. */
+const reveals = (left: number, named: number | null) => (e: GameEvent): boolean => {
   switch (e.e) {
     case "mech":
-      return e.by === CAGE && (e.ev === "found" || (e.ev === "field" && left > 1));
+      return e.about?.news === true || (e.by === CAGE && (e.ev === "found" || (e.ev === "field" && left > 1)));
     case "cardMoved":
-      return e.from === "unseen" || e.to === "revealed";
+      return (e.from === "unseen" && e.card !== named) || e.to === "revealed";
     case "intent":
       return !e.hesitate && e.again !== true && !PUT_IN.has(e.action);
     case "shuffled":
@@ -342,7 +343,7 @@ export const engine: Engine<Shape> = {
   own: (action) => OWN.has(action.t),
   // Between fights whatever he chose at a stop, until he sets out for the next one, but for what showed him something he
   // could not know: the next prize, what a gamble came to (asked for so, 2026-12-24).
-  undoable: (action, log, before) => (before.screen.screen === "encounter" ? UNDOABLE.has(action.t) && !walk(asBlocks(log), reveals(before.screen.enc.piles.hand.length - (action.t === "play" ? 1 : 0))) : (action.t !== "travel" && endsAlike(before, action)) || takesBack(played(before), before, action, asBlocks(log))),
+  undoable: (action, log, before) => (before.screen.screen === "encounter" ? UNDOABLE.has(action.t) && !walk(asBlocks(log), reveals(before.screen.enc.piles.hand.length - (action.t === "play" ? 1 : 0), action.t === "chooseCard" ? action.card : null)) : (action.t !== "travel" && endsAlike(before, action)) || takesBack(played(before), before, action, asBlocks(log))),
   ended: (log) => {
     let out: "won" | "lost" | null = null;
     walk(asBlocks(log), (e) => {
