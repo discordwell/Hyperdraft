@@ -447,9 +447,9 @@ describe("the owner's words", () => {
     expect(says).toMatch(/\bmore\b/);
   });
 
-  it("has the Levy say booty in earnest, in the call (LN259)", () => {
-    const call = story.scenes.find((s) => s.act === 1 && s.slot === "call")!;
-    expect(call.lines!.some((l) => l.by === "chaser" && /\bbooty\b/.test(l.text))).toBe(true);
+  it("has the Levy say booty in earnest, as they give up on it (LN259)", () => {
+    const end = story.scenes.find((s) => s.act === 3 && s.day === 13)!;
+    expect(end.lines!.some((l) => l.by === "chaser" && /\bbooty\b/.test(l.text))).toBe(true);
   });
 
   it("has the mentor say it never ends well, in the intro (LN262)", () => {
