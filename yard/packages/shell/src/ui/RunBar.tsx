@@ -127,6 +127,9 @@ export const rulesWord = (game: Wikied): string => rulesTitle(game).toUpperCase(
 /** What the plan's button says when pointed at (the owner plans a run from its wiki before he plays it, 2026-12-22). */
 export const PLAN_TIP = { title: "Plan a run", line: "Every card with its upgrades, what each stop gives, and your odds of finding any of them." } as const;
 
+/** How the shell's plain sign stands while what it opens is on the page (ui/Corner.tsx). */
+export const PRESSED = { background: "var(--ground)", color: "var(--paper)", boxShadow: "inset 0 0 0 2px var(--line)" } as const;
+
 /**
  * The game's rules (wiki/Layer.tsx), on the run bar of every page of a run for a game that gives its terms: the way in
  * for a player who never points at a word, and the keys' way to every term. The same control stands where a layer
@@ -140,11 +143,14 @@ export function RulesButton(props: OwnButton & { readonly stop?: boolean; readon
   const words = useRulesTip(game), framed = framedIn(game);
   const tip = useTip(framed ? { ...words, key: WIKI_KEY } : words);
   const phone = useForm() === "phone";
-  // In the frame the corner stays over the wiki, and the press that opened it shuts it (ui/Corner.tsx).
+  // In the frame the corner stays over the wiki, and the press that opened it shuts it (ui/Corner.tsx). The wiki has no
+  // cross of its own there, so the sign stands pressed and is the cross while the wiki is open. Regression (a player's look
+  // at a phone, 2026-12-24): the deck's and the map's sign turn dark while open, the book did not, and no way out was seen.
   const open = useSyncExternalStore(wiki.subscribe, wiki.isOpen, () => false) && framed;
+  const shuts = open && props.row !== true;
   return (
-    <button type="button" {...tip} {...OPENS_ONLY} data-control="rules" className={props.className} {...(framed ? { "aria-expanded": open } : {})} style={{ minHeight: phone ? PHONE.tap : 0, minWidth: phone ? PHONE.tap : undefined, ...(props.row === true ? { alignSelf: "stretch" } : { height: "100%" }), padding: "0 8px", fontSize: props.row === true && !framed ? "var(--fs-lg)" : "var(--fs-md)", border: "none", ...(framed && props.children === undefined ? { display: "inline-flex", alignItems: "center", justifyContent: "center", gap: 6 } : {}), ...props.style }} onClick={(e) => (props.stop === true && e.stopPropagation(), open ? wiki.close() : openWiki())} aria-label={words.title}>
-      {props.children ?? (framed ? <Sign name="book" size={20} /> : "?")}
+    <button type="button" {...tip} {...OPENS_ONLY} data-control="rules" className={props.className} {...(framed ? { "aria-expanded": open } : {})} style={{ minHeight: phone ? PHONE.tap : 0, minWidth: phone ? PHONE.tap : undefined, ...(props.row === true ? { alignSelf: "stretch" } : { height: "100%" }), padding: "0 8px", fontSize: props.row === true && !framed ? "var(--fs-lg)" : "var(--fs-md)", border: "none", ...(framed && props.children === undefined ? { display: "inline-flex", alignItems: "center", justifyContent: "center", gap: 6 } : {}), ...(shuts && props.children === undefined ? PRESSED : {}), ...props.style }} onClick={(e) => (props.stop === true && e.stopPropagation(), open ? wiki.close() : openWiki())} aria-label={words.title}>
+      {props.children ?? (framed ? <Sign name={shuts ? "x" : "book"} size={20} /> : "?")}
       {props.children === undefined && framed && props.row === true && rulesWord(game)}
     </button>
   );
