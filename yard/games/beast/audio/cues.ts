@@ -44,6 +44,8 @@ export const SOUNDS = [
   "status.cornered", "status.star", "status.counted", "status.other",
   // The cage's bars
   "cage.rattle", "bars.shiver", "bars.up", "bars.rod", "bars.down", "bars.taken", "bars.broken", "bars.cut",
+  // A chain off SCP-2317
+  "chain.falls",
   // The door, and a thing caged
   "door.shut", "door.quake", "door.boss", "door.held", "door.burst", "door.locked", "door.opens", "gate.unlocks", "gate.changes", "line.door", "room.opens", "room.takes", "room.left", "price.counts", "cell.sits", "cell.head", "lens.lands", "lens.knock",
   // The show: Hype, the noise, and the trophies that change them
@@ -269,7 +271,7 @@ export const SIGN_SOUND: Readonly<Record<SignKind, BeastSound>> = {
   // The bars and the cells.
   noBars: "bars.down", burns: "bars.broken", leans: "bars.broken",
   // SCP-2317: a chain off it, and what the bars could not hold (2026-12-24).
-  chainOff: "bars.rod", breaksIn: "thing.lunge",
+  chainOff: "chain.falls", breaksIn: "thing.lunge",
   // The noise, eaten.
   eatsInside: "show.hush", eatsOutside: "show.hush",
   // SCP-106: behind another card of the hand, and down into the wall with one.

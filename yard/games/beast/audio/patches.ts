@@ -525,6 +525,19 @@ export const DRAWN: { readonly [K in BeastSound]: Patch } = {
     s.grains({ at: 0, span: 0.05, count: 8, dur: [0.002, 0.005], freq: [1500, 5000], q: 2, db: [-6, 0] });
     steel(s, 0.22, s.vary(1250, 0.05), 0.22, 0.7);
   }, 1),
+  // A chain off SCP-2317 (2026-12-24): its lock springs, the links run down over the rail faster and faster, and it lies in
+  // a heap, as long as it is seen to fall (client/chained.tsx `FALLS_MS`).
+  "chain.falls": fx(760, -4, (s) => {
+    latch(s, 0, 0.9);
+    let at = 0.1;
+    for (let i = 0; i < 13; i++) {
+      steel(s, at, s.vary(i % 2 === 0 ? 1180 : 940, 0.06), 0.05, 0.28 + 0.03 * i);
+      at += 0.062 - 0.0032 * i;
+    }
+    thump(s, 0.57, 120, 0.12, 0.5);
+    steel(s, 0.57, s.vary(290, 0.04), 0.16, 0.8);
+    s.grains({ at: 0.57, span: 0.12, count: 12, dur: [0.003, 0.008], freq: [900, 2800], q: 4, db: [-16, -5] });
+  }),
 
   // ---- The door, and a thing caged
   // He slams the door: steel on steel, a boom in the frame, and the latch.
