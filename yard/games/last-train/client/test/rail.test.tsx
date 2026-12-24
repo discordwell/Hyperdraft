@@ -3,6 +3,7 @@
 
 import { Container, Graphics, Sprite } from "pixi.js";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { hasLanded } from "../../../../packages/shell/src/art/coming.ts";
 import type { StageFigure } from "../../../../packages/shell/src/game.ts";
 import { Director } from "../../../../packages/shell/src/stage/director.ts";
 import { weightOf } from "../blow.ts";
@@ -12,11 +13,11 @@ import { Drives } from "../rail/drives.ts";
 import type { Marks } from "../rail/marks.ts";
 import { makeGear } from "../rail/gear.ts";
 import FOES from "../rail/foes.json" with { type: "json" };
-import { landFiles } from "../rail/land.ts";
+import { landFiles, makeLand } from "../rail/land.ts";
 import type { Going, Standing } from "../rail/parts.ts";
 import { HARD, RUN, SHOVED } from "../rail/parts.ts";
 import { Plates } from "../rail/plates.ts";
-import { gaitOf, Ride, starred } from "../rail/ride.ts";
+import { gaitOf, onBack, Ride, starred } from "../rail/ride.ts";
 import { inPainting } from "../rail/scenery.ts";
 import { Signs } from "../rail/signs.ts";
 import { Travel } from "../rail/travel.ts";
@@ -311,10 +312,32 @@ describe("a foe that is struck", () => {
   const painted = (k: string) => SIZES[`char.${k}.hit`] !== undefined;
 
   it("springs up out of its struck painting, and where it has none only leans", () => {
-    for (const kind of kinds((k) => !machine(k))) {
+    for (const kind of kinds((k) => !machine(k) && onBack(`enemy/${k}`) === null)) {
       const { back, forward, high } = getsUp(kind);
       expect([Math.max(back, forward) > 0.1, high > 10], kind).toEqual([painted(kind), painted(kind)]);
     }
+  });
+
+  // Regression (films, 2026-12-24): the Heeler, thrown on his back with his legs in the air, was on them again from one frame
+  // to the next.
+  it("rolls over onto its feet where it is painted struck on its back", () => {
+    const f: StageFigure = { id: "e1", art: "enemy/heeler", faces: "left", feet: { x: 1000, y: 700 }, height: 200, weight: "small", kind: "fighter", dark: false };
+    const bearing = new Bearing();
+    bearing.struck({ beat: "hit", who: "e1", amount: 9, blocked: false, by: null }, f, 0);
+    const back = onBack(f.art)! * f.height;
+    const seen: { tall: number; body: number }[] = [];
+    for (let t = 0; t < 700; t += 8) {
+      const c = bearing.carry(f, { dx: 0, dy: 0, turn: 0, breathes: true, value: 1 }, t, [f]);
+      const tall = c.tall ?? 1;
+      seen.push({ tall, body: tall * back - c.dy });
+    }
+    // On its back, over in more than one frame of a film, and on its feet to stay.
+    expect(seen[0]!.tall).toBe(1);
+    expect(seen.filter((s) => s.tall < 0.8).length * 8).toBeGreaterThan(60);
+    expect(Math.min(...seen.map((s) => s.tall))).toBeLessThan(-0.4);
+    expect(seen.at(-1)).toEqual({ tall: 1, body: back });
+    // It turns about its body, which only goes up and comes down.
+    expect(Math.min(...seen.map((s) => s.body))).toBeGreaterThan(back * 0.75);
   });
 
   // Regression (seen on the stage, 2026-12-23): the Rail Gang's car, drawn at rest in every pose, stood on its nose at 15
@@ -441,5 +464,52 @@ describe("the land going by", () => {
     expect(landFiles(1, {})).toBeNull();
     expect(landFiles(1, all(1, "sheet"))).toBeNull();
     expect(landFiles(4 as never, all(4))).toBeNull();
+  });
+
+  describe("over the painting that stood in for it", () => {
+    afterEach(() => vi.unstubAllGlobals());
+    /** The act's land, its pictures on their way; `lands` brings them, `frame` draws one of 50 ms and says how much of the land is there. */
+    async function onItsWay() {
+      let lands = (): void => {};
+      const here = new Promise<void>((yes) => (lands = yes));
+      vi.stubGlobal("Image", class { width = 2048; height = 256; src = ""; decode = () => here; });
+      vi.stubGlobal("document", { createElement: () => ({ getContext: () => null }) });
+      for (const url of Object.values(landFiles(1)!)) hasLanded(url);
+      const land = makeLand({} as never, new Container());
+      const going = { moving: true, dt: 50, clock: 0, way: 0, speed: 0.4, pace: 1, rush: 0, dark: 0, shore: 0, unlaid: 0, falls: false, standing: [], scale: 1, rail: 351, page: "fight", act: 1, view: { left: 0, right: 1700, top: 0, bottom: 500, width: 1700, height: 500 } } as unknown as Going;
+      const pending = land.place(1);
+      return {
+        land,
+        come: async () => (lands(), await Promise.all(pending)),
+        frame: (more: Partial<Going> = {}): number => {
+          land.draw({ ...going, ...more, ...(more.moving === false ? { dt: 0 } : {}) });
+          return land.back.alpha;
+        },
+      };
+    }
+
+    // Regression (a first visit filmed on the owner's line, 2026-12-24): the whole country changed in one picture, 25 s into the first fight.
+    it("comes in half a second, the painting under it until it is whole", async () => {
+      const { land, come, frame } = await onItsWay();
+      for (let i = 0; i < 20; i++) frame();
+      await come();
+      const seen: number[] = [];
+      while (!land.ready()) seen.push(frame());
+      expect(seen.length * 50).toBeGreaterThanOrEqual(400);
+      expect(seen.length * 50).toBeLessThanOrEqual(700);
+      expect(seen[0]).toBeLessThan(0.1);
+      for (const [i, a] of seen.slice(1).entries()) expect(a).toBeGreaterThan(seen[i]!);
+      expect([land.back.alpha, land.front.alpha]).toEqual([1, 1]);
+    });
+
+    it("is there at once where nobody has looked at the painting, on a page just come to, and where nothing moves", async () => {
+      for (const looked of [{ before: 2, then: {} }, { before: 20, then: { page: "run" } }, { before: 20, then: { moving: false } }] as { before: number; then: Partial<Going> }[]) {
+        const { land, come, frame } = await onItsWay();
+        for (let i = 0; i < looked.before; i++) frame();
+        await come();
+        expect(frame(looked.then), JSON.stringify(looked)).toBe(1);
+        expect(land.ready()).toBe(true);
+      }
+    });
   });
 });

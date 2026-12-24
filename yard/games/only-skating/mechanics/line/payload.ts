@@ -447,7 +447,7 @@ function landOn(es: EncSim, s: LineState, foe: EnemyUid, mid?: { readonly all: b
   // A foe that falls to what another's fall set off (Dominoes) sets it off again.
   for (let fallen: readonly number[] = landing.fells; fallen.length > 0; ) {
     const up = es.enc.enemies.filter((e) => e.hp > 0).map((e) => e.uid as number);
-    for (const uid of fallen) fire(es, s, "fell", { bar: lies, foe: uid as EnemyUid, others: new Set(started.keys()), lost: started.get(uid) ?? 0 }, landed);
+    for (const uid of fallen) fire(es, s, "fell", { bar: lies, foe: uid as EnemyUid, others: new Set([...started.keys()].filter((x) => x !== uid)), lost: started.get(uid) ?? 0 }, landed);
     fallen = up.filter((uid) => !standing(es, uid));
   }
   stamps(es, s, landing.deals, stamped);

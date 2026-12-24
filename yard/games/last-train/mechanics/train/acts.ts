@@ -5,20 +5,26 @@
 //
 // - Where a hit lands: a Play side's on the card's target while it stands; a car's and a fitting's where the train aims
 //   (`aim.ts`), read again at each hit, so a second hit goes on to the next foe once the first fells one.
-// - Cows aboard add 1 each to every damage and Block number a Couple side prints, each time it is dealt or gained.
+// - Cows aboard add 1 each to every damage and Block number a Couple side prints, each time it is dealt or gained; and to its
+//   Heat and its cards where something has them do so (`cowsGiving`).
 // - Every act stops once the fight is over, but one that outlives a fight just won (rows.ts `outlives`).
 
 import type { Act, ActOf, Cond, Count, Hold, Listen, Share, Tally, TrainCtx } from "../types.ts";
 import type { About } from "./hear.ts";
 import { hear, tallied } from "./hear.ts";
-import { cowsAboard, holding, holdsNow } from "./holds.ts";
+import { cowsAboard, held, holding, holdsNow } from "./holds.ts";
+import type { Fell } from "./hire.ts";
 import type { Chain } from "./run.ts";
 import { newChain } from "./run.ts";
+import { outOfReach, reachesFoes } from "./foe-words/beside.ts";
+import { drunk, isBottle } from "./foe-words/bottles.ts";
 import { settleFoes } from "./foes.ts";
-import { playedActs, startsPlay } from "./family/play.ts";
+import { isLastPlayed, playedActs, startsPlay } from "./family/play.ts";
 import { laysCounted, readsLays } from "./lays.ts";
+import { dataOfCard } from "./side.ts";
 import { actRow, tallyRow } from "./table.ts";
 import type { From } from "./who.ts";
+import { carriages, flatcarOf } from "./who.ts";
 
 /**
  * Where an act is done: a Play side (its card and target, none for what it left to hear later); a Couple side (its card,
@@ -40,37 +46,63 @@ export type ActAt =
 
 /**
  * One side's acts under way: where, in which chain, what they answer; the health their hits took, and what the last act
- * that takes something took. `there`: the card of the carriage a `cows` act is putting cows on now. `sees`: told of each
- * act as it comes to be done, for one who reads what the side comes to (plays-now.ts).
+ * that takes something took. `gone`: the carriages its last `destroy` took off. `there`: the card of the carriage a `cows`
+ * act is putting cows on now. `fell`: the foes its last hit felled.
  */
-export type Doing = { readonly at: ActAt; readonly chain: Chain; readonly about: About | null; dealt: number; took: number; readonly there?: number; readonly sees?: Sees };
-export type Sees = (act: Act, d: Doing) => void;
+export type Doing = { readonly at: ActAt; readonly chain: Chain; readonly about: About | null; dealt: number; took: number; gone?: readonly Lines[]; readonly there?: number; fell?: Fell[] };
 
-/** Does a side's acts in order. Returns the health its own hits took (a fire's, for what hears damage dealt). */
-export function doActs(ctx: TrainCtx, acts: readonly Act[], at: ActAt, chain: Chain = newChain("hand"), about: About | null = null, sees?: Sees): number {
-  const d: Doing = { at, chain, about, dealt: 0, took: 0, ...(sees === undefined ? {} : { sees }) };
-  doAll(ctx, acts, d);
+/** A card whose Play line a carriage does: the card, the flatcar it is laid on or stood on, and the tier it does it at. `by`: the card of the carriage that does another card's, which stands on that flatcar. */
+export type Lines = { readonly card: number; readonly flatcar: number; readonly tier: 0 | 1; readonly by?: number };
+
+/** Does a side's acts in order; those of a carriage that is not beside a foe's train, as `outOfReach` leaves them. Returns the health its own hits took (a fire's, for what hears damage dealt). */
+export function doActs(ctx: TrainCtx, acts: readonly Act[], at: ActAt, chain: Chain = newChain("hand"), about: About | null = null): number {
+  const d: Doing = { at, chain, about, dealt: 0, took: 0 };
+  doAll(ctx, at.face === "coupled" && !reachesFoes(ctx, flatcarOf(ctx, at.card) ?? at.flatcar) ? outOfReach(acts) : acts, d);
   return d.dealt;
 }
 
-/** Some acts of the side under way, in order. */
+/** Some acts of the side under way, in order, each told to a reading that `sees` them (plays-now.ts, marks.ts). */
 export function doAll(ctx: TrainCtx, acts: readonly Act[], d: Doing): void {
   for (const act of acts) {
     const row = actRow(act.do);
     if (ctx.port.over() && !(row.outlives === true && ctx.port.health() > 0)) continue;
-    d.sees?.(act, d);
-    row.does(ctx, act as never, d);
+    const does = (): void => row.does(ctx, act as never, d);
+    if (ctx.sees === undefined) does();
+    else ctx.sees.act(act, d, does);
   }
 }
 
 /** A card is played: it counts among the turn's cards at once, its Play side is done at its tier, and then it is heard. */
-export function playCard(ctx: TrainCtx, card: number, target: number | null, sees?: Sees): void {
+export function playCard(ctx: TrainCtx, card: number, target: number | null): void {
   const nth = tallied(ctx, "played");
   ctx.s.turn.cards.push(card);
   startsPlay(ctx, card);
-  doActs(ctx, playedActs(ctx, card), { face: "played", card, target }, undefined, null, sees);
+  doActs(ctx, playedActs(ctx, card), { face: "played", card, target });
+  if (isBottle(ctx, card)) drunk(ctx, card);
   settleFoes(ctx);
+  isLastPlayed(ctx, card);
   hear(ctx, "played", { card }, nth, newChain("hand"));
+}
+
+/**
+ * A carriage's card does its Play line, `times` times over (language.ts `playLine`, `bothLines`): its Play side, with no
+ * target, and answering to the carriage (`about`), so that it is no card from the hand. Nothing is played and nothing hears
+ * a play. Each time over it may activate each carriage once, as a card played may; what is deaf in the chain stays so.
+ * One nobody knows, in a reading of the turn ahead (types.ts `blind`), does nothing; a card played, which a carriage does
+ * again, everybody knows, wherever it lies by then. A foe whose train runs beside hers it reaches from the place it is laid
+ * or stood on, as any work of a carriage does.
+ */
+export function doesPlayLine(ctx: TrainCtx, { card, flatcar, tier, by }: Lines, times: number, chain: Chain): void {
+  const c = dataOfCard(ctx, card);
+  if (c === null || (by === undefined && ctx.s.blind?.includes(card) === true)) return;
+  if (by === undefined) ctx.s.lined = [...(ctx.s.lined ?? []).filter((x) => x !== card), card];
+  for (let i = 0; i < times && !ctx.port.over(); i++) {
+    ctx.sees?.line?.(card, flatcar, by);
+    ctx.port.emit("line", by ?? 0, { card, flatcar });
+    const acts = c.data.played[tier];
+    const dealt = doActs(ctx, reachesFoes(ctx, flatcar) ? acts : outOfReach(acts), { face: "played", card, target: null }, { ...chain, pairs: new Set() }, { card, flatcar });
+    ctx.port.emit("lined", dealt, { card, flatcar });
+  }
 }
 
 /** The most a count reads, and an act's number comes to: Heat for each Heat, or a hit that doubles for each card drawn, else runs past every number there is. */
@@ -85,7 +117,7 @@ export function tally(ctx: TrainCtx, d: Doing, of: Tally): number {
   return capped(tallyRow(of).reads(ctx, d));
 }
 
-/** A `Count` as it stands now. `cows`: what each number it prints is more by, where it is damage or Block. */
+/** A `Count` as it stands now. `cows`: what each number it prints is more by, where cows add to it: damage and Block, and with a `cowsGive` Heat and cards. */
 export function amount(ctx: TrainCtx, d: Doing, c: Count, cows = 0): number {
   let n = c.n + cows;
   if (c.per !== undefined) {
@@ -112,7 +144,17 @@ export function cowsFor(ctx: TrainCtx, card: number): number {
 }
 
 /** The same for the side under way: a Play side counts none. */
-export const cowsOf = (ctx: TrainCtx, d: Doing): number => (d.at.face === "coupled" ? cowsFor(ctx, d.at.card) : 0);
+export function cowsOf(ctx: TrainCtx, d: Doing): number {
+  return d.at.face === "coupled" ? cowsFor(ctx, d.at.card) : 0;
+}
+
+/** What the cows add to the Heat and the cards of the side under way: as much as to its damage, where something has them do so for its carriage (language.ts `cowsGive`). */
+export function cowsGiving(ctx: TrainCtx, d: Doing): number {
+  return d.at.face === "coupled" && cowsGiveOn(ctx, flatcarOf(ctx, d.at.card) ?? d.at.flatcar) ? cowsFor(ctx, d.at.card) : 0;
+}
+
+/** Whether something has the cows aboard the carriage on this place add to its Heat and its cards. */
+export const cowsGiveOn = (ctx: TrainCtx, flatcar: number): boolean => held(ctx, "cowsGive").some((h) => h.rule.who === undefined || carriages(ctx, h.rule.who, h).includes(flatcar));
 
 /** The place an act's names are read from: the car's that does it, none for a card played or a fitting. */
 export const fromOf = (d: Doing): From => ({ flatcar: d.at.face === "coupled" ? d.at.flatcar : null, card: d.at.face === "coupled" ? d.at.card : null, heard: d.about?.flatcar ?? null });
@@ -121,11 +163,30 @@ export const fromOf = (d: Doing): From => ({ flatcar: d.at.face === "coupled" ? 
 export const aboutOf = (d: Doing): { readonly card?: number; readonly flatcar?: number } => (d.at.face === "coupled" ? { card: d.at.card, flatcar: d.at.flatcar } : d.at.face === "played" ? { card: d.at.card } : {});
 
 /** `on` and `while`: on a Couple side they are rules, read where they are heard and where they hold. A card played, or an answer, leaves one for as long as it says. */
-export function stay(ctx: TrainCtx, rule: Listen | Hold, d: Doing): void {
+export function stay(ctx: TrainCtx, said: Listen | Hold, d: Doing): void {
   if (d.at.face === "coupled" && !d.at.heard) return;
   const by = d.at.face === "bolted" ? 0 : d.at.card;
+  const rule = said.do === "while" ? leftBy(ctx, said, by) : said;
+  if (rule === null) return;
   const when = `+${ctx.port.turn()}.${ctx.s.turn.cards.length}`;
   ctx.s.lasting.push({ key: `${when}.${ctx.s.lasting.filter((l) => l.key.startsWith(`${when}.`)).length}`, by, rule, till: rule.till ?? "fight", ...(rule.uses === undefined ? {} : { left: rule.uses }) });
+}
+
+/** What a card keeps its count under, of a rule it leaves only so often a fight. */
+const leaves = (card: number, what: Hold["what"]): string => `${card}/leaves/${what}`;
+/** Whether a card has left this rule as often as it may this fight (`first` with `inFight`): played again, it leaves none. */
+export const leftOften = (ctx: TrainCtx, rule: Hold, card: number): boolean => rule.inFight === true && (ctx.s.fight.used[leaves(card, rule.what)] ?? 0) >= (rule.first ?? Infinity);
+
+/** The rule a card leaves now, or null once it has left it as often as it may this fight. It goes by the card: two of a kind have each their own times. */
+function leftBy(ctx: TrainCtx, said: Hold, card: number): Hold | null {
+  if (said.inFight !== true || said.first === undefined) return said;
+  if (leftOften(ctx, said, card)) return null;
+  const { used } = ctx.s.fight;
+  const key = leaves(card, said.what);
+  used[key] = (used[key] ?? 0) + 1;
+  // Its count is kept here: what stays holds for as long as it says.
+  const { first: _first, inFight: _inFight, ...rule } = said;
+  return rule as Hold;
 }
 
 /** `if`. */

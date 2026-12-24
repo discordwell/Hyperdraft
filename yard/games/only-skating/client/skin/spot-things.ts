@@ -42,8 +42,8 @@ export const THINGS = {
   /** Three flights, each higher. */
   flight: F("M1.5 21.500v-5.500h7V10.500h7V4.500h7v17Z"),
   wheels: P("M2.500 3h19", 2.200) + P("M7 3.400v5M17 3.400v7.600", 1.600) + O(7, 12.500, 3.700, 2.400) + D(7, 12.500, 1.200) + O(17, 15.800, 4.300, 2.600) + D(17, 15.800, 1.300),
-  /** The great wheel on the work table, half its spokes out. */
-  wheel: O(12, 10.200, 8.200, 2.500) + D(12, 10.200, 2.300) + P("M12 10.200V2.600M12 10.200h7.800M12 10.200l5.500 5.500M12 10.200l5.500-5.500", 1.700) + P("M3 21.800h18", 2.400),
+  /** The great wheel on the work table: rim, hub and six spokes. With half of them out, as it stands there, two were the hands of the Town Clock's dial (`hour`). */
+  wheel: O(12, 12, 9.300, 3) + D(12, 12, 3.200) + P("M4 12h16M8 5.070L16 18.930M16 5.070L8 18.930", 2),
   poster: F("M4.500 2h15v20h-15ZM12 4.800a3.300 3.300 0 1 0 0 6.600a3.300 3.300 0 1 0 0-6.600ZM6.900 16.600c.3-3 2.500-4.200 5.100-4.200s4.800 1.200 5.100 4.200ZM7 18.200h10v1.800H7Z"),
   /** A bell off its yoke, on its way down. */
   "great-bell": T(bell, 2.400, 4.600, 0, 0.800) + P("M12 1v2.600", 1.900) + P("M4.200 2.500v5.500M19.800 2.500v5.500", 1.900) + P("M1.600 22.400l2-1.600M22.400 22.400l-2-1.600", 1.800),
@@ -113,8 +113,8 @@ export const THINGS = {
   /** The storm drain's mouth, and what comes out of it. */
   water: O(7.500, 7, 4.900, 2.500) + F("M7.500 5.400c6.500-.2 9.500 3 9.800 8.600h-4.300c-.3-3-2-4.600-5.500-4.900Z") + P("M1.500 18q2.600-3 5.250 0t5.250 0t5.250 0t5.250 0", 2.200) + P("M1.500 22q2.600-3 5.250 0t5.250 0t5.250 0t5.250 0", 1.800),
   stars: T(star, 5.200, 15.200, -8, 0.880) + T(star, 12, 8.200, 0, 1.150) + T(star, 18.800, 15.200, 8, 0.880),
-  /** The gold frame with nothing in it. */
-  frame: F("M2.500 3h19v18h-19ZM6.200 6.700v10.600h11.600V6.700Z") + D(2.900, 3.400, 1.600) + D(21.100, 3.400, 1.600) + D(2.900, 20.600, 1.600) + D(21.100, 20.600, 1.600),
+  /** The gold frame with nothing in it, on its nail: without that it was a card with nothing on it (glyphs.tsx `plain`). */
+  frame: D(12, 2.300, 1.900) + P("M4 9L12 2.300L20 9", 1.900) + F("M1 8.200h22v14.800H1ZM5 12.200v6.800h14v-6.800Z"),
   letter: F("M2 4.800h20v14.400H2ZM4.500 7l7.500 6 7.500-6Z"),
   /** The queue's ticket machine. */
   number: F("M1.800 4.500h20.400V16H1.800ZM4 6.700v7.100h4.300V6.700ZM9.850 6.700v7.100h4.300V6.700ZM15.700 6.700v7.100H20V6.700Z") + P("M6.150 8.400v3.700M12 8.400v3.700M17.850 8.400v3.700", 1.600) + F("M8.500 17.200h7V23l-1.750-1.200L12 23l-1.750-1.200L8.500 23Z"),

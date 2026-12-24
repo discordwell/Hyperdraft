@@ -109,9 +109,9 @@ export const views: Views<Shape> = {
   credits: CreditsBoard,
   route,
   over: (m) => {
-    // A boss opened directly (trying.ts) is followed by no page of a run.
-    const tried = triedNow() === null ? null : TRIAL.now().it, at = pageObs(m)?.inner.screen.view;
-    if (tried !== null && at !== undefined && at !== "encounter" && at !== "board") return { name: "trial", view: tried.AfterTrial };
+    // A boss opened directly (trying.ts) is followed by no page of a run, but on the way to a fight that starts with what this one kept.
+    const tried = triedNow() === null ? null : TRIAL.now().it, o = pageObs(m), at = o?.inner.screen.view;
+    if (tried !== null && o !== null && at !== "encounter" && at !== "board" && !tried.goesUp(o)) return { name: "trial", view: tried.AfterTrial };
     const it = giftOver(m) ?? over(m);
     return it === null ? null : { ...it, view: behindIris(it.view) };
   },

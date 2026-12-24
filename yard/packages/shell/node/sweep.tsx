@@ -127,8 +127,8 @@ function offering(game: Game, base: GameState, kind: CardDef): GameState {
   return { ...base, screen: { screen: "reward", queue: [{ choice: "card", options: [{ card: kind.id, tier: 0 }] }], later: [], followUps: [], bossClosed: false } };
 }
 
-/** The names of the cards drawn in markup (page.ts `ATTR.card`): a card's title, which may carry its tier's word. */
-const cardNames = (markup: string): string[] => [...markup.matchAll(new RegExp(`\\s${ATTR.card}="([^"]*)"`, "g"))].map((m) => unescape(m[1]!));
+/** The names of the cards drawn in markup (page.ts `ATTR.card`): a card's title, which may carry its tier's word; the joiners that hold a hyphen to its line (U+2060) are no part of it. */
+const cardNames = (markup: string): string[] => [...markup.matchAll(new RegExp(`\\s${ATTR.card}="([^"]*)"`, "g"))].map((m) => unescape(m[1]!).replace(/\u2060/g, ""));
 
 /** One card as a page draws it: its name, its zone, the glyph in its picture window and its rules text's words. */
 type DrawnCard = { readonly name: string; readonly zone: string | null; readonly glyphs: readonly string[]; readonly text: string };

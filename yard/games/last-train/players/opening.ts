@@ -30,6 +30,7 @@ import { cardDef, cloneState, endTurn, legalAction, newRun, observe, playActions
 import { applyInPlace, flat, simIn } from "../../../packages/sim/src/index.ts";
 import { game as built } from "../content/index.ts";
 import { STARTER } from "../content/keys.ts";
+import { cardData, layPriceOf } from "../mechanics/train/data.ts";
 import { parsePayload, payloadOf } from "../mechanics/train/payload.ts";
 import { TRAIN_TUNING } from "../mechanics/train/tuning.ts";
 import type { Lay, Lever, TrainState } from "../mechanics/types.ts";
@@ -105,7 +106,7 @@ export function played(game: Game, from: Node): Node[] {
 const LEVER: Readonly<Record<Lever, number>> = { end: 0, highball: TRAIN_TUNING.highball, wide: TRAIN_TUNING.highball + TRAIN_TUNING.wideOpen };
 
 /** The energy a card costs to lay. */
-export const layPrice = (game: Game, s: GameState, uid: number): number => { const c = s.run.deck[uid as never]!; const d = cardDef(game.content, c.card); return d.type === "junk" ? 1 : Math.max(TRAIN_TUNING.layFloor, ((c.tier ?? 0) > 0 ? d.upgraded : d.base).cost as number); };
+export const layPrice = (game: Game, s: GameState, uid: number): number => { const c = s.run.deck[uid as never]!; const d = cardDef(game.content, c.card); const up = (c.tier ?? 0) > 0; return d.type === "junk" ? 1 : layPriceOf(cardData(d), up ? 1 : 0, (up ? d.upgraded : d.base).cost as number, TRAIN_TUNING); };
 
 /** Every end of the turn from a position, by kind: what is laid where, and the lever. `most` lays at the most, `least` at the least. */
 export function ends(game: Game, s: GameState, most: number, least: number, levers: boolean): string[] {
