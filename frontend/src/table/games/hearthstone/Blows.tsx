@@ -13,16 +13,15 @@ import { usePlay } from '../../kit';
 import { beside, flies } from '../../kit/flies';
 import { copyOf, fromNow, still } from '../../kit/motion';
 import { bake, baked, type Job } from './bake';
-import { BLOW, BORN, GROWS, HEAVY, Now, SET, SMOKES, SWALLOWED, THEIRS_BORN, armedAt, burnsIn, cardIn, inTime, lookOf, meltedOf, type Doing } from './doing';
+import { BLOW, BORN, GROWS, HEAVY, Now, SET, SMOKES, SWALLOWED, THEIRS_BORN, armedAt, burnsIn, cardIn, inTime, lookOf, meltedOf, turnedInto, type Doing } from './doing';
 import { readJob, upJob } from './Face';
-import { shining } from './Hearth';
 import { beds, type Layout } from './layout';
 import { jobOf, useScale } from './Pane';
 import * as acts from './paint/acts';
 import type { Rect, Spot } from './paint/acts';
 import { drawBlow, drawThrown, GLASS, HIT_MS, LONG, type Blow, type Look, type Thrown } from './paint/blow';
 import { Sheet, type Act } from './sheet';
-import { dealt, known, type Hearthstone } from './types';
+import { dealt, known, shining, type Hearthstone } from './types';
 
 /** The back of a card of theirs, and the stone it becomes when nobody may see what it is. */
 const backOf = (k: number): Job => ({ what: 'back', edge: 'cool', w: Math.round(44 * k), h: Math.round(58 * k) });
@@ -101,7 +100,7 @@ const LICK_MS = 560;
 interface Body { e: HTMLElement; at: Spot; w: number; h: number; gone: boolean }
 
 export function Blows({ l }: { l: Layout }) {
-  const { board, table: { beatMs, coming, shows, standsMs, steps, step }, el, landed } = usePlay<Hearthstone>(), doing = useContext(Now), k = useScale();
+  const { board, preview, table: { beatMs, coming, shows, standsMs, steps, step }, el, landed } = usePlay<Hearthstone>(), doing = useContext(Now), k = useScale();
   const canvas = useRef<HTMLCanvasElement>(null), own = useRef<Sheet | null>(null), spots = useRef(new Map<string, Spot>());
   const heldUp = useRef<HeldUp | null>(null);
   // Read while the next picture is made, before the frame takes the card away: from here it goes on, wherever it was on its way.
@@ -146,10 +145,18 @@ export function Blows({ l }: { l: Layout }) {
     return () => licks.forEach(clearTimeout);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [shows]);
+  // The glass of what a minion is about to become: as the move is weighed, and while they are still at what comes before it.
+  const becomes = (now: Hearthstone) => { for (const id of turnedInto(board, now)) void bake(jobOf(now.cards[id].art, 'pane', now.you.minions.includes(id) ? 'warm' : 'cool', k, l.pane), true); };
+  const weighed = preview?.board as Hearthstone | undefined;
+  useEffect(() => {
+    if (weighed?.you.minions && weighed.foe.minions) becomes(weighed);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [weighed]);
   // The glass of what they will hold up is cut while they are still at what comes before it, and with it what it becomes.
   const told = steps.length;
   useEffect(() => {
     for (const s of steps.slice((step?.n ?? 0) + 1)) {
+      becomes(s.board);
       for (const b of s.beats) { // and of a trap that springs, on whoever's move
         const trap = b.kind === 'trap' && b.source ? s.board.cards[b.source] : undefined;
         if (known(trap)) void bake((board.you.hearth.includes(b.source!) ? readJob : upJob)(trap), true);
@@ -386,6 +393,24 @@ function show(d: Doing, { l, k, root, sheet, el, stood, stands: ends, beatMs, le
     if (now.armor > was.armor) says(hero, '.hs-armor', now.armor - was.armor, 0);
   }
 
+  // ---- Armor that is thrown: the shield lifts off the hero, with its number on it, and is there as the blow
+  if (d.flung) {
+    const { who, leaves, at } = d.flung, gem = el(`thing:${board[who].hero}`)?.querySelector<HTMLElement>('.hs-armor'), r = gem?.getBoundingClientRect(), to = spot(d.targets[0] ?? '');
+    if (gem && r?.width && to) {
+      const like = copyOf(gem), from = centre(r), ms = at - leaves, far = { x: to.x - from.x, y: to.y - from.y }, big = l.phone ? 1.9 : 1.6, side = far.x < 0 ? -1 : 1;
+      const way = (s: number) => ({ x: far.x * s, y: far.y * s - Math.sin(Math.PI * s) * 70 * u }), LIFTS = 0.3;
+      Object.assign(like.style, { position: 'fixed', margin: '0', left: `${r.left}px`, top: `${r.top}px`, right: 'auto', bottom: 'auto', width: `${r.width}px`, height: `${r.height}px`, zIndex: '45' });
+      root.append(like);
+      go(like, [{ opacity: 0 }, { opacity: 0 }], { duration: leaves });
+      go(like, [{ transform: 'none', easing: 'cubic-bezier(.2,.8,.4,1)' }, ...Array.from({ length: 9 }, (_, i) => {
+        const t = i / 8, { x, y } = way(t ** 1.7);
+        return { transform: `translate(${x}px, ${y - 14 * u * (1 - t)}px) rotate(${side * 340 * t ** 1.4}deg) scale(${big})`, offset: LIFTS + (1 - LIFTS) * t };
+      })], { duration: ms, delay: leaves, fill: 'backwards' });
+      setTimeout(() => like.remove(), at);
+      sheet.add(acts.glow(from, 110 * u * (l.phone ? 0.6 : 1), '#cfe0f4', t0 + leaves, 300), acts.trails((t) => { const p = way(Math.max(0, t) ** 1.7); return { x: from.x + p.x, y: from.y + p.y }; }, r.width * 0.5 * big, '#dbe8f5', t0 + leaves + ms * LIFTS, ms * (1 - LIFTS)));
+    }
+  }
+
   // ---- the day goes over to the other side
   if (before.active !== board.active || (before.phase === 'mulligan' && board.phase === 'main')) {
     const day = board.active, warm = day === 'you';
@@ -464,6 +489,13 @@ function show(d: Doing, { l, k, root, sheet, el, stood, stands: ends, beatMs, le
       const at = bedOf(who, i), small = l.phone ? 0.6 : 1;
       sheet.add(acts.glow(at, 130 * u * small, '#ffb04a', t0, 460), acts.splinters(at, { n: 16, colours: ['#2b2830', '#5b5762', '#8d8896', '#ffce7a'], u: u * small, speed: 460, size: 7 }, t0, 620), acts.embers(at, 14, u * small, t0, { up: 220, wide: 1.6, ms: 620 }));
     }
+  }
+
+  // ---- stones that shine again in the middle of a turn: one after the other
+  if (d.kindles) for (const [i, at] of d.kindles.at.entries()) {
+    const { who, from } = d.kindles, bed = bedOf(who, from + i), cold = who === 'foe', small = l.phone ? 0.6 : 1;
+    sheet.add(acts.glow(bed, 92 * u * small, cold ? '#bfe0ff' : '#ffd98a', t0 + at, 340), acts.embers(bed, 5, u * 0.7 * small, t0 + at, { up: 200, wide: 1.1, ms: 420, cool: cold }));
+    go(el(`thing:${board[who].hearth[from + i]}`), [{ transform: 'none' }, { transform: `translateY(${-5 * u}px) scale(1.2)`, offset: 0.35 }, { transform: 'none' }], { duration: 260, delay: at, composite: 'add' });
   }
 
   /** What lies on a thing goes with it: it may be on its way to another place in its row, or grow, while that is seen. */
@@ -638,6 +670,7 @@ function show(d: Doing, { l, k, root, sheet, el, stood, stands: ends, beatMs, le
   }
   // ---- what each that still stands has lost, or got back
   for (const id of [...board.you.minions, ...board.foe.minions]) {
+    if (d.became.has(id)) continue; // another one's numbers
     const at = stood.has(id) ? stands.get(id) : undefined;
     if (at) tells(id, at, more(id, 'health') - Math.max(0, more(id, 'max_health')), d.hits.get(id)?.at ?? HIT_MS, false, ran?.id === id ? ran.to : undefined);
   }
@@ -666,6 +699,19 @@ function show(d: Doing, { l, k, root, sheet, el, stood, stands: ends, beatMs, le
     go(el(`thing:${id}`), [{ transform: 'none' }, ...[1, -1, 0.7, -0.5].map((k) => ({ transform: `translateX(${k * 3 * pane}px)` })), { transform: 'none' }], { duration: 220, delay: late, composite: 'add' });
   }
 
+  // ---- those that are another now: what does it arrives, and in its light their glass is changed
+  for (const [id, at] of d.became) {
+    const b = body(id), was = before.cards[id];
+    if (!b || b.gone) continue;
+    const look = source ? lookOf(source) : 'Neutral', from = d.source === null || d.source === id ? spot(d.targets.find((t) => t !== id) ?? '') : origin(d.source), [hot, plain] = GLASS[look];
+    if (from) drawn(look, from, b.at, id, 5, true, at);
+    const mine = before.you.minions.includes(id), old = tintsOf(was.art, baked(jobOf(was.art, 'pane', mine ? 'warm' : 'cool', k, l.pane))?.small);
+    sheet.add(acts.glow(b.at, 230 * pane, plain, t0 + at - 50, 420, 1.2), acts.glow(b.at, 150 * pane, '#ffffff', t0 + at - 30, 240), acts.splinters(b.at, { n: 26, colours: [...old, hot, '#ffffff'], u: pane, speed: 520, size: 7 }, t0 + at, 620));
+    go(b.e, [{ transform: 'none' }, { transform: 'scale(1.1, .88)', offset: 0.18, easing: 'cubic-bezier(.2,.9,.3,1)' }, { transform: `translateY(${-6 * pane}px) scale(.95, 1.09)`, offset: 0.45 }, { transform: 'scale(1.02, .985)', offset: 0.74 }, { transform: 'none' }], { duration: 380, delay: Math.max(0, at - 30), composite: 'add' });
+    go(b.e.querySelector('.hs-glass'), [{ filter: 'brightness(3) saturate(.4)' }, { filter: 'brightness(1.6)', offset: 0.4 }, { filter: 'brightness(1)' }], { duration: 360, delay: at });
+    rattle(b.at, 2, at, [id]);
+  }
+
   // ---- all else that is struck or healed is so from afar
   for (const [id, { much, at }] of d.hits) {
     if (struck.has(id) || d.threw) continue;
@@ -674,7 +720,8 @@ function show(d: Doing, { l, k, root, sheet, el, stood, stands: ends, beatMs, le
     if (much < 0) drawn('heals', to, to, id, 3, false, at);
     else {
       const b = body(id), start = from && source && Math.hypot(from.x - to.x, from.y - to.y) > 4 ? from : { x: to.x, y: to.y - 200 * pane }, far = Math.hypot(to.x - start.x, to.y - start.y) || 1, way = { x: (to.x - start.x) / far, y: (to.y - start.y) / far };
-      if (source) drawn(lookOf(source), start, to, id, much, true, at);
+      if (d.flung) drawn('Warrior', to, to, id, much, false, at); // the shield has flown there
+      else if (source) drawn(lookOf(source), start, to, id, much, true, at);
       if (b) lands(id, b, much, way, to, at, source ? lookOf(source) : 'Neutral');
       if (b?.gone) falls(id, b, way, much, at);
       struck.add(id);
