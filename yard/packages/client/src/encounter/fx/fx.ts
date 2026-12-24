@@ -16,7 +16,7 @@
 // effects fly between elements React placed. In Node there is no page, and
 // every effect that needs one is skipped.
 
-import type { CardFaceView, CardId, CardSymbol, CardUid, EncounterView, GameEvent, StepKey, UnitRef } from "@yard/core";
+import type { CardFaceView, CardId, CardSymbol, CardUid, EncounterView, GameEvent, StepKey, UnitRef, View } from "@yard/core";
 import type { Store } from "../../shared/app/store.ts";
 import { leaves } from "../../shared/app/air.ts";
 import { sound } from "../../audio/door.ts";
@@ -288,7 +288,7 @@ export class EncounterFx {
     this.store = store;
     this.locate = locate;
     this.time = new StageClock(store.clock, store.timeline);
-    this.awaitBoss();
+    this.hears(store.timeline.replayId(), store.timeline.view());
     store.timeline.subscribe((d) => this.onCue(d));
     store.timeline.onSettle(() => {
       if (!this.still) this.boss = null;
@@ -557,15 +557,24 @@ export class EncounterFx {
     });
   }
 
+  /**
+   * From here on it hears this replay, `view` the page as it stands: from its first cue, or in the middle of one where the page draws its
+   * first fight. Regression (2026-12-24, somebody who opened the page again on the eve of the boss): made in the middle, it began again
+   * at the first cue it heard, his own coming in, and took him for one who had long been there: no dark, no steps, no name.
+   */
+  private hears(replay: number, view: View): void {
+    this.replay = replay;
+    this.awaitBoss();
+    // A replay starts on a block or its first event, before any `held` has folded: the tray as it stood.
+    const held = view.encounter?.held;
+    this.tray = held === undefined ? { symbols: [], wilds: 0 } : { symbols: [...held.symbols], wilds: held.wilds };
+  }
+
   private onCue(d: Delivered): void {
     if (d.replay !== this.replay) {
-      this.replay = d.replay;
       this.ending = null;
       this.deeds.clear();
-      this.awaitBoss();
-      // A replay starts on a block or its first event, before any `held` has folded: the tray as it stood.
-      const held = d.view.encounter?.held;
-      this.tray = held === undefined ? { symbols: [], wilds: 0 } : { symbols: [...held.symbols], wilds: held.wilds };
+      this.hears(d.replay, d.view);
       this.letGo();
     }
     const c = d.cue;

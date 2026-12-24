@@ -3,6 +3,7 @@
 import { leave } from "../../run/teach/course.ts";
 import { signOf, signsOf } from "../ui/Corner.tsx";
 import { undoThere } from "../ui/Undo.tsx";
+import { wikiTakes } from "../wiki/keys.ts";
 import { wiki } from "../wiki/store.ts";
 import { undoes } from "./keys.ts";
 import { BETWEEN, FIGHT } from "./parts.ts";
@@ -11,10 +12,12 @@ import type { Store } from "./store.ts";
 const DRAWER_KEYS: Readonly<Record<string, "draw" | "discard" | "deck" | "casebook" | "log">> = { d: "draw", x: "discard", k: "deck", c: "casebook", l: "log" };
 
 export function pageKey(e: KeyboardEvent, store: Store): void {
-  // The wiki open over the page has the keys (wiki/Panel.tsx).
+  // The wiki open over the page has the keys (wiki/Frame.tsx).
   if (wiki.isOpen()) return;
   if (e.repeat || e.altKey || ((e.ctrlKey || e.metaKey) && !undoes(e))) return;
   if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) return;
+  // W, or a question mark: the wiki, whatever page he is on and whatever plays on it.
+  if (FIGHT.got()?.dragOf(store).get() == null && wikiTakes(e)) return;
   const s = store.getSnapshot();
   // The corner's signs, whatever page he is on and whatever plays on it.
   const sign = signOf(e.key, s.screen);
@@ -83,10 +86,6 @@ export function pageKey(e: KeyboardEvent, store: Store): void {
   }
   // §6.10: during a replay the player did not start, keys only skip.
   if (store.interceptsInput()) return;
-  if (e.key === "?") {
-    store.openDrawer("help");
-    return;
-  }
   if (s.drawer !== null) return;
   const drawer = DRAWER_KEYS[e.key.toLowerCase()];
   if (s.screen === "encounter" && FIGHT.got()?.encounterKey(e, store, s) === true) {
