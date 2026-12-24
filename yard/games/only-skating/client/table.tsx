@@ -443,7 +443,8 @@ function rooms(size: { readonly w: number; readonly h: number }, foes: readonly 
   const widths = heights.map((h, i) => h * (spans[i]!.left + spans[i]!.right));
   const reach = heights.map((h, i) => h * spans[i]!.left);
   const lefts0 = arrange(widths, from, to, []) ?? widths.map(() => from);
-  const headroom = drawn.map((d, i) => (p: number) => perchY[p]! - d * crests[i]! >= stage.y + INTENT_ROOM);
+  // On a perch he is drawn as much smaller as his row needs: it is enough that it nearly fits.
+  const headroom = drawn.map((d, i) => (p: number) => perchY[p]! - d * crests[i]! >= stage.y + ROW.high);
   return { u, stage, bandTop, kerb, heroAt, floorY, perchesX, perchY, unit, k, least, drawn, heights, widths, reach, lefts0, from, to, headroom };
 }
 
@@ -699,7 +700,7 @@ const footOf = (l: FightLayout, falls: number): number => l.kerb.y + falls + TRA
 /** How far a perch reaches to either side of its middle, a share of the stage's height: what the sets build there. */
 const PERCH_HALF = 0.2;
 /** The ground of a place as the stage has it (`StageScene.ground`): its floor, what she rides, and the perches. */
-function groundOf(l: FightLayout, place: FightPlace): Ground {
+export function groundOf(l: FightLayout, place: FightPlace): Ground {
   const { w, h } = l.stage, { floor, perches, hero } = SET[place];
   const raised = (p: Share): Ground["raised"][number] => ({ from: p.x * w - PERCH_HALF * h, to: p.x * w + PERCH_HALF * h, top: p.y * h });
   return { floor: floor * h, raised: [{ ...raised(hero), from: 0 }, ...perches.map(raised)] };
