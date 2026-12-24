@@ -44,6 +44,8 @@ const plain = (s: string): string => s.toLowerCase().replace(/[^a-z0-9]+/g, " ")
 /** The name that is written on a lit thing, or null: a card and a small sign have none, nor what says it itself, nor what is named already (`again`). */
 export function tagOf(t: Pick<LitThing, "to" | "kind" | "wears">, name: string, again: boolean, bare: readonly string[] | undefined): string | null {
   if (t.kind === "card" || t.kind === "sign" || name === "" || bare?.includes(t.to) === true || again) return null;
+  // A thing with words of its own is known by them, a button by what it does: a name would only lie over them.
+  if (t.kind === "thing" && /\p{L}{3}/u.test(t.wears)) return null;
   return ` ${plain(t.wears)} `.includes(` ${plain(name)} `) ? null : name;
 }
 

@@ -30,7 +30,7 @@ import { Z, pageAway } from "../StepBack.tsx";
 import type { WikiState } from "../store.ts";
 import { wiki } from "../store.ts";
 import type { CardLook, Draw, PicLook, SignLook } from "./draw.ts";
-import { madeOf, untold } from "./made.ts";
+import { madeOf, nowAt, untold } from "./made.ts";
 import type { Nav } from "./Root.tsx";
 import { WikiRoot } from "./Root.tsx";
 import type { LitPage } from "./state.ts";
@@ -160,7 +160,7 @@ export function WikiFrameView(props: { readonly state: WikiState; readonly entri
   const { view, turn, case: at } = seen?.screen ?? {};
   const fight = view === "encounter" && at !== undefined && turn !== undefined ? at.id : null;
   // What was lit as it opened stands for as long as it is open; the entries may have come after it.
-  const things = useMemo(() => litNow().filter((t) => w.at.has(t.to) && !untold(w.at.get(t.to), reached)), [w]);
+  const things = useMemo(() => litNow().map((t) => ({ ...t, to: nowAt(w, t.to) })).filter((t) => w.at.has(t.to) && !untold(w.at.get(t.to), reached)), [w]);
   const lit = useMemo(
     (): LitPage => ({
       things,

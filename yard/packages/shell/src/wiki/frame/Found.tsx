@@ -132,7 +132,7 @@ function Tries() {
     <div className="wk-tries">
       <h3>Or ask</h3>
       {tries.map((q) => (
-        <button key={q} type="button" data-wk-ask={q}>
+        <button key={q} type="button" className="wk-try" data-wk-ask={q}>
           {q}
         </button>
       ))}

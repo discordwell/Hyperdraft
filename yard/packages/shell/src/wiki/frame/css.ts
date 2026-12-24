@@ -157,9 +157,9 @@ ${HEADS} { font-family: var(--w-head); font-weight: var(--w-head-weight); text-t
 .wk-two { display: flex; flex-wrap: wrap; gap: 14px; }
 .wk-none { padding: 24px; font-size: 20px; }
 .wk-none p { margin: 6px 0 0; }
-.wk-tries { display: grid; justify-items: start; gap: 2px; padding: 8px; }
-.wk-tries h3 { margin-bottom: 4px; }
-.wk-tries button { min-height: 44px; font-size: 20px; text-decoration: underline dotted; text-decoration-thickness: 1.5px; text-underline-offset: 4px; }
+.wk-tries { column-span: all; display: flex; flex-wrap: wrap; gap: 2px 28px; padding: 8px; }
+.wk-tries h3 { flex: 0 0 100%; margin-bottom: 4px; }
+.wk-try { min-height: 44px; font-size: 20px; text-decoration: underline dotted; text-decoration-thickness: 1.5px; text-underline-offset: 4px; }
 .wk-row { display: flex; align-items: center; gap: 12px; min-height: 58px; padding: 6px 8px; border-radius: 6px; text-decoration: none; cursor: pointer; }
 .wk-row .wk-pic { border-radius: 4px; }
 .wk-row b { display: block; font-weight: 700; font-size: 18px; }

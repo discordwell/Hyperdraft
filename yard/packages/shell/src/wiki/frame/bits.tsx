@@ -327,7 +327,7 @@ export function HardSwitch() {
   return (
     <div className="wk-switch" role="group" aria-label="Difficulty">
       {([["Regular", false], ["Hard", true]] as const).map(([name, is]) => (
-        <button key={name} type="button" aria-pressed={hard === is} onClick={() => reading.set({ hard: is })}>
+        <button key={name} type="button" className="wk-sw" aria-pressed={hard === is} onClick={() => reading.set({ hard: is })}>
           {name}
         </button>
       ))}

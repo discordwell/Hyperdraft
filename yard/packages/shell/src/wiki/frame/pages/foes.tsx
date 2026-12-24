@@ -284,7 +284,7 @@ export function FoePage(props: { readonly id: string; readonly ask: string | nul
           {fights.length > 1 && (
             <div className="wk-switch wk-switch-low" role="group" aria-label="Which fight">
               {fights.slice(0, 4).map((x) => (
-                <button key={x.id} type="button" aria-pressed={x === fight} onClick={() => (choose(x.id), setWay(0))}>
+                <button key={x.id} type="button" className="wk-sw" aria-pressed={x === fight} onClick={() => (choose(x.id), setWay(0))}>
                   {x.name}
                 </button>
               ))}
@@ -294,7 +294,7 @@ export function FoePage(props: { readonly id: string; readonly ask: string | nul
             <div className="wk-switch wk-switch-low" role="group" aria-label="How it opens">
               <span className="wk-quiet">It opens in one of {ways.length} ways</span>
               {ways.map((_, i) => (
-                <button key={i} type="button" aria-pressed={i === Math.min(way, ways.length - 1)} onClick={() => setWay(i)}>
+                <button key={i} type="button" className="wk-sw" aria-pressed={i === Math.min(way, ways.length - 1)} onClick={() => setWay(i)}>
                   {i + 1}
                 </button>
               ))}

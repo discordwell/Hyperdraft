@@ -11,7 +11,7 @@ import { costOf } from "../src/wiki/frame/pages/cards.tsx";
 import { namedAs, namesAt, readingOrder, tagOf } from "../src/wiki/frame/Table.tsx";
 import { ENTRIES } from "../src/wiki/entries.ts";
 import { cardsIn, standsAt, together } from "../src/wiki/lit.ts";
-import { hasPage, setFramed } from "../src/wiki/pages.ts";
+import { entryPages, hasPage, setFramed } from "../src/wiki/pages.ts";
 import { stoodBack } from "../src/wiki/room.ts";
 
 const box = (x: number, y: number, w: number, h: number) => ({ x, y, w, h });
@@ -59,6 +59,9 @@ describe("the names on the lit page", () => {
     expect(tagOf(thing("thing"), "Locomotive", true, undefined)).toBeNull();
     expect(tagOf(thing("foe"), "Heeler", true, undefined)).toBeNull();
     expect(tagOf(thing("thing", "END TURN 3"), "End turn", false, undefined)).toBeNull();
+    expect(tagOf(thing("thing", "Remove a card 75"), "Shop", false, undefined)).toBeNull();
+    expect(tagOf(thing("thing", "75 / 80"), "Health", false, undefined)).toBe("Health");
+    expect(tagOf(thing("foe", "In the way 39"), "Heeler", false, undefined)).toBe("Heeler");
     expect(tagOf(thing("card"), "Brace", false, undefined)).toBeNull();
     expect(tagOf(thing("sign"), "Block", false, undefined)).toBeNull();
     expect(tagOf(thing("thing"), "Heat", false, ["x:1"])).toBeNull();
@@ -216,5 +219,13 @@ describe("what has a page in the wiki", () => {
     expect(hasPage("c:brace")).toBe(false);
     await ENTRIES.want();
     expect(hasPage("c:brace")).toBe(true);
+  });
+
+  // Regression (2026-12-24): the sign "Hits a carriage" leads to a rule's page, which the entries tell under the word it is
+  // about. The way to it was taken off the explanation, and with the wiki open the sign lay in the dark.
+  it("holds under its old address what another entry tells now, once that one is open", () => {
+    const e = { ...noEntries({ id: "x", title: "X" }), words: [{ id: "carriage", name: "Carriage", short: "It carries." }, { id: "late", name: "Late", short: "Later.", waits: { unsaid: true, act: 3 } }], moved: { "u:car-hit": "t:carriage", "u:late": "t:late" } } as unknown as Entries;
+    const { ids } = entryPages(e, { act: 1, met: new Set() });
+    expect([ids.has("u:car-hit"), ids.has("u:late")]).toEqual([true, false]);
   });
 });
