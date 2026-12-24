@@ -5,6 +5,7 @@ import type { Paint, TrainCtx, TrainState } from "../types.ts";
 import { at, countOf } from "../types.ts";
 import { dataOf } from "./data.ts";
 import { standsWith } from "./family/load.ts";
+import { besideNow, reachesFoes } from "./foe-words/beside.ts";
 import { isCopied } from "./foe-words/copies.ts";
 import { holderOf } from "./foes.ts";
 import { holding, holdsNow, wear } from "./holds.ts";
@@ -36,6 +37,8 @@ export type FlatcarView = {
   readonly goesOut: boolean;
   /** A foe has a copy of it (foe-words/copies.ts); absent for one with none. */
   readonly copied?: true;
+  /** It is not beside the foe's train, and can't touch it (foe-words/beside.ts); absent for one that can. */
+  readonly far?: true;
   /** The damage this carriage dealt in the last whole pass (count `hardest`: the Devil's Reach takes the most). */
   readonly last: number;
 };
@@ -64,6 +67,8 @@ export type TrainView = {
   readonly seesTwo: boolean;
   /** What a foe has thrown in this fight (the Company Town's house), `up` until it is down on the line; null while nothing was. It is said after it is gone, too: it is thrown once. */
   readonly thrown: { readonly foe: number; readonly up: boolean } | null;
+  /** How many of your places are beside a foe's train, from the front; null where none runs beside yours. */
+  readonly beside: number | null;
 };
 
 /** The carriages that sit out the next pass for Drag: the rearmost loaded ones, as many as the Drag. */
@@ -138,8 +143,9 @@ export function trainObserve(game: Game, s: TrainState, cards: Readonly<Record<s
     const place: Place = { flatcar: f, coupled, cows: aboard, ...(alight === undefined ? {} : { alight, alightTimes }), ...stands[String(f)] };
     const does = c === undefined ? null : doesNow(game, ctx, uid, c, place);
     const taken = ctx === null ? 0 : wear(ctx, f).worn;
-    const chip = `${sits !== null ? `Sits out: ${SITS[sits]}.${aflame(alight, 0, place.goesOut)}` : (does ?? `A dead carriage.${aflame(alight, 0, place.goesOut)}`)}${taken > 0 ? ` It has taken ${taken} damage.` : ""}`;
-    flatcars.push({ flatcar: f, card: named(uid), laid: null, boarded, sits, chip, cows: aboard, herd: stands[String(f)]?.cows ?? aboard, alight: alight ?? null, goesOut: place.goesOut === true, last: s.lastRun[String(uid)] ?? 0, ...(isCopied(s, uid) ? { copied: true as const } : {}) });
+    const far = ctx !== null && !reachesFoes(ctx, f);
+    const chip = `${far ? "It isn't beside him, so it can't hit him. " : ""}${sits !== null ? `Sits out: ${SITS[sits]}.${aflame(alight, 0, place.goesOut)}` : (does ?? `A dead carriage.${aflame(alight, 0, place.goesOut)}`)}${taken > 0 ? ` It has taken ${taken} damage.` : ""}`;
+    flatcars.push({ flatcar: f, card: named(uid), laid: null, boarded, sits, chip, cows: aboard, herd: stands[String(f)]?.cows ?? aboard, alight: alight ?? null, goesOut: place.goesOut === true, last: s.lastRun[String(uid)] ?? 0, ...(isCopied(s, uid) ? { copied: true as const } : {}), ...(far ? { far: true as const } : {}) });
   }
   const view: TrainView = {
     heat: s.heat,
@@ -156,6 +162,7 @@ export function trainObserve(game: Game, s: TrainState, cards: Readonly<Record<s
     named: goneFor,
     seesTwo,
     thrown: s.thrown === undefined ? null : { foe: s.thrown.foe, up: !s.thrown.down },
+    beside: ctx === null ? null : besideNow(ctx),
   };
   return view as unknown as Json;
 }
@@ -178,6 +185,7 @@ export function trainNarrate(view: Json, words: Words): readonly string[] {
   if (v.drawnPast > 0) lines.push(`  Extra cards drawn this turn: ${v.drawnPast}.`);
   if (v.hook.length > 0) lines.push(`  On the hook: ${v.hook.join(", ")}.`);
   if (v.thrown?.up === true) lines.push(`  ${COMING_DOWN.replace("It is", "The house is")}`);
+  if (v.beside !== null) lines.push(`  ${v.beside === 1 ? "Your front carriage is" : `Your front ${v.beside} carriages are`} beside him.`);
   if (v.built > 0) lines.push(`  Models the Company Town has built: ${v.built}.`);
   return lines;
 }

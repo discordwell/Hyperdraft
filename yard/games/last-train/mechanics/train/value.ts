@@ -59,6 +59,7 @@ import type { Act, ActOf, CardData, Count, FoeView, HandCard, Lay, TrainCtx, Tra
 import { TRAIN, at } from "../types.ts";
 import { nextDraw } from "../ash/pan.ts";
 import { boltedHolds } from "./bolted.ts";
+import { besideStays } from "./foe-words/beside.ts";
 import { enemyOpApply, settleFoes } from "./foes.ts";
 import { aimOf, foesThere } from "./aim.ts";
 import { happens, listens } from "./hear.ts";
@@ -381,7 +382,7 @@ function laysForNothing(c: Copy, back: readonly number[]): readonly Lay[] {
 function endOf(c: Copy, leaf: Leaf, turn: Ran, back: readonly number[], hits: number): void {
   const lays = laysForNothing(c, back);
   c.at.ran = freshRan();
-  whistle(c.ctx, { lays, lever: "end" });
+  besideStays(c.s, () => whistle(c.ctx, { lays, lever: "end" }));
   for (const k of ["dmg", "felled", "hpLost", "block"] as const) turn[k] += c.at.ran[k];
   c.at.left = Math.max(0, Math.floor(blockOf(turn, leaf.hand) + leaf.hand.plays * leaf.hand.block - hits));
 }

@@ -16,6 +16,7 @@ import { at } from "../../types.ts";
 import { goOut, reaches } from "../holds.ts";
 import { dataOfCard, sideOf } from "../side.ts";
 import { loadedCars } from "../who.ts";
+import { besideThen } from "./beside.ts";
 
 const PAINTED: Readonly<Partial<Record<FoeCar, Paint>>> = { blue: "azure", white: "bone", yellow: "lemon" };
 
@@ -29,6 +30,7 @@ export const FOE_CAR: Readonly<Record<FoeCar, string>> = {
   hardest: "the carriage that just hit hardest",
   blocker: "the carriage that just gained the most Block",
   mine: "the carriage it stands on",
+  beside: "the carriage at his table",
   blue: "your first blue carriage",
   white: "your first white carriage",
   yellow: "your first yellow carriage",
@@ -67,7 +69,7 @@ export const decoyAt = (ctx: TrainCtx): number | null => flatcarOn(metCars(ctx),
 /** The card a name means: a `decoy` on the train for as long as there is one. */
 const cardMeant = (ctx: TrainCtx, car: Exclude<FoeCar, "mine">): number | undefined => decoyOn(ctx) ?? cardNamed(ctx, car, readAmong(ctx));
 
-/** The card a name means among those on the train, front to back. */
+/** The card a name means among those on the train, front to back. At his table is the last place beside him, by its number, and it may be empty. */
 function cardNamed(ctx: TrainCtx, car: Exclude<FoeCar, "mine">, cards: readonly number[]): number | undefined {
   switch (car) {
     case "front":
@@ -96,6 +98,8 @@ function cardNamed(ctx: TrainCtx, car: Exclude<FoeCar, "mine">, cards: readonly 
       const gained = (card: number): number => ctx.s.lastBlock?.[String(card)] ?? 0;
       return cards.reduce<number | undefined>((best, card) => (best === undefined || gained(card) >= gained(best) ? card : best), undefined);
     }
+    case "beside":
+      return metCars(ctx)[at(besideThen(ctx) ?? 0)];
     case "blue":
     case "white":
     case "yellow":

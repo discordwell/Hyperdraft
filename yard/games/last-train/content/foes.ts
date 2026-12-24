@@ -62,8 +62,8 @@ const shareOf = ({ act, role, data }: Foe): Share => (act !== 1 && (role === "bo
 const regularHp = (hp: number, { hpBps }: Share): number => Math.round((hp * hpBps) / 10000);
 const regularHit = (n: number, { hitBps }: Share): number => Math.max(1, Math.min(n - 1, Math.round((n * hitBps) / 10000)));
 
-/** The words to the train whose number is one hit of the foe's. A number for each of something (`bill`, `pack`) stands as it is on both: the least off would halve it. */
-const HITS: readonly TrainEnemyEv[] = ["town", "kick", "call", "copies"];
+/** The words to the train whose number is one hit of the foe's. A small number for each of something (`bill`, `pack`) stands as it is on both: the least off would halve it. */
+const HITS: readonly TrainEnemyEv[] = ["town", "kick", "call", "copies", "serve"];
 
 /** A move on Regular: each hit less; Block, Drag and Strength as they are. */
 const regularMove = (m: Move, share: Share): Move => ({ ...m, does: m.does.map((d): Does => ("hit" in d ? { ...d, hit: regularHit(d.hit, share) } : "train" in d && HITS.includes(d.train) ? { ...d, n: regularHit(d.n ?? 0, share) } : d)) });

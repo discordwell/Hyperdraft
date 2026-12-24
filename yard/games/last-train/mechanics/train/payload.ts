@@ -22,6 +22,7 @@ import { defOf } from "../../../../packages/core/src/index.ts";
 import type { HandCard, Lay, Lever, TrainCtx, TrainState, Whistle } from "../types.ts";
 import { LEVERS, TRAIN, at } from "../types.ts";
 import { cindersThrown } from "../ash/tuning.ts";
+import { besideNow } from "./foe-words/beside.ts";
 import { holding, holdsNow } from "./holds.ts";
 import type { Namer } from "./lays.ts";
 import { laysCost, openFlatcars, placeProblem } from "./lays.ts";
@@ -127,11 +128,11 @@ const takes = (ctx: TrainCtx, payload: string): boolean => whistleProblem(ctx, p
 /** The coupled cards. */
 const coupledCards = (ctx: TrainCtx): number[] => Object.values(ctx.s.cars).filter((uid) => typeof uid === "number");
 
-/** Whether a notch of the lever alone does anything of its own: a highball runs a car or clears Drag; Wide open sets a car alight. */
+/** Whether a notch of the lever alone does anything of its own: a highball runs a car, clears Drag or brings up a place beside a foe's train; Wide open sets a car alight. */
 function leverWorks(ctx: TrainCtx, lever: Lever): boolean {
   const cars = [...coupledCards(ctx), ...ctx.s.laid.map((l) => l.card)];
   if (lever === "end") return true;
-  if (lever === "highball") return ctx.s.drag > 0 || cars.length > 0;
+  if (lever === "highball") return ctx.s.drag > 0 || cars.length > 0 || besideNow(ctx) !== null;
   return !holdsNow(ctx, "noWideOpen") && cars.some((uid) => ctx.s.alight[String(uid)] === undefined);
 }
 
