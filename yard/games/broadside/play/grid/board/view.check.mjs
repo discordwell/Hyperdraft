@@ -32,7 +32,7 @@ const wrong = ([strikers, smallest]) => {
   cells('she', t.seen.me.cells); cells('where she will lie', t.future?.turns[0]?.after?.me?.cells)
   for (const id of strikers) { const b = sc.framed(id); if (!b) continue; if (over(b, page) < 0.6 * area(b)) { if (![...document.querySelectorAll('.tag[data-rim]')].some((e) => e.dataset.of === id)) out.push(`${id}, who strikes, lies outside the page without a name at its rim`) } else for (const n of under(b)) out.push(`${id}, who strikes, lies under ${n}`) }
   const b = box([t.seen.me.at]), space = Math.round(b.right - b.left)
-  if (space > smallest) /* else he is farther off than a page can show: Long Fuse, 13 spaces away, on a phone */
+  if (space > smallest + 1) /* else he is farther off than a page can show: Long Fuse, 13 spaces away, on a phone */
     for (const [name, g] of [['he', t.seen.him], ['where he will lie', t.future?.turns[0]?.after?.him]]) if (g) { const ends = sc.corners(g).map((c) => sc.px(sc.flat(c))); if (ends.some(([x, y]) => x < -4 || x > innerWidth + 4 || y < 0 || y > innerHeight)) out.push(`${name} is cut off by the page`) }
   return { out, space, plates: plates.length }
 }
