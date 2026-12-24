@@ -15,8 +15,6 @@ import type { CaseBoard, CaseHarvestJob, CaseReplay, CaseReplayJob } from "./cas
 import type { AnswerJob, AnswerProbe, AskFight, AskJob } from "./fight-asks.ts";
 import { answerJob, askJob } from "./fight-asks.ts";
 import { caseHarvestJob, caseReplayJob } from "./case-bench.ts";
-import type { ArmJob, ArmRow, BoardRun, BoardRunJob } from "./added-cards.ts";
-import { armJob, boardRunJob } from "./added-cards.ts";
 import type { BuildFight, CensusRun, CensusRunsJob, FightBuildsJob } from "./damage-census.ts";
 import { censusRunsJob, fightBuildsJob } from "./damage-census.ts";
 import { benchJob } from "./bench.ts";
@@ -49,8 +47,6 @@ export type JobMap = {
   spread: [SpreadJob, SpreadRow[]];
   caseHarvest: [CaseHarvestJob, CaseBoard[]];
   caseReplay: [CaseReplayJob, CaseReplay[]];
-  boardRun: [BoardRunJob, BoardRun];
-  armRow: [ArmJob, ArmRow];
   asks: [AskJob, AskFight[]];
   answers: [AnswerJob, AnswerProbe[]];
   censusRuns: [CensusRunsJob, CensusRun[]];
@@ -98,10 +94,6 @@ export function runJob(job: Job): Promise<unknown> {
       return caseHarvestJob(job.input);
     case "caseReplay":
       return caseReplayJob(job.input);
-    case "boardRun":
-      return boardRunJob(job.input);
-    case "armRow":
-      return armJob(job.input);
     case "asks":
       return askJob(job.input);
     case "answers":

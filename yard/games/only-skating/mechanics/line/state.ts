@@ -1,6 +1,6 @@
 // The line's fight state made and emptied (synthesis 9.1). Unit `line-bar`.
 
-import type { CardUid, EncSim } from "../../../../packages/core/src/index.ts";
+import type { CardUid, EncSim, Nested } from "../../../../packages/core/src/index.ts";
 import { caseDef } from "../../../../packages/core/src/index.ts";
 import { part } from "../../content/keys.ts";
 import type { Bar, CaseLine, LineRun, LineState, Remembered } from "../types.ts";
@@ -96,6 +96,30 @@ export function initLine(es: EncSim, kept: LineRun | null = null): LineState {
     longest: kept?.record?.longest ?? 0,
     ...(kept?.record === undefined ? {} : { record: kept.record }),
   };
+}
+
+/** Again, for a copy: a list, and a bar or another small record. A fight an earlier build saved may lack one, and its copy does then. */
+const list = <T>(v: readonly T[]): T[] => v?.slice();
+const one = <T extends object>(v: T): T => v && { ...v };
+
+/**
+ * A copy of the line that shares nothing with it that changes (core `Mechanic.copy`): what nests in it, by name. What is only
+ * ever given anew (its type is read-only) is shared. `Plain` is why a list added to `LineState` and not to this does not
+ * compile, but for one that may be missing: those are copied after.
+ */
+export function copyLine(s: LineState): LineState {
+  type Plain = Omit<LineState, Nested<LineState>>;
+  const c: LineState = {
+    ...(s as Plain),
+    cards: s.cards.map((x) => (x.also === undefined ? { ...x, put: { ...x.put } } : { ...x, put: { ...x.put }, also: { ...x.also } })),
+    bar: one(s.bar), printed: one(s.printed), did: one(s.did), wonWith: s.wonWith && one(s.wonWith), deathGrip: one(s.deathGrip),
+    spot: { ...s.spot, trick: s.spot.trick && { ...s.spot.trick, on: list(s.spot.trick.on) } }, next: { ...s.next, back: list(s.next.back) },
+    lifted: list(s.lifted), landedOn: list(s.landedOn), mostTaken: list(s.mostTaken), gotUp: list(s.gotUp), keptDown: list(s.keptDown), biggestOn: list(s.biggestOn), flinch: list(s.flinch), seized: list(s.seized), aimers: list(s.aimers),
+    marks: s.marks, lost: s.lost, chips: s.chips, notches: s.notches, company: s.company,
+  };
+  if (s.arrivals !== undefined) c.arrivals = s.arrivals.slice();
+  if (s.owes !== undefined) c.owes = s.owes.slice();
+  return c;
 }
 
 /** What the run remembers of her landings once this fight is over: the biggest at an ordinary one, and the longest line. */

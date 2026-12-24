@@ -7,8 +7,11 @@
 //
 // --buck N takes Buck's Nth card, --buck 0 none. --other: a first run is left at its fight and a second begun, whose first
 // fight is the other opening. --reload: once a step stands, the page is closed and opened, and CONTINUE must bring the same
-// step back. It says each step as it stood, and exits 1 on an error of the page, on a ticket that lies over a plate, a card
-// or a control, or when the fight ends with the lever's step never asked.
+// step back. --again: the first turn is played wrong, every card out of the hand and none on the train; the ticket must
+// offer AGAIN (--reload: still, on a page opened again), and AGAIN must bring back the very turn, by the browser's own
+// save and by the page's words; then it goes on as the tickets ask. It says each step as it stood, and exits 1 on an error
+// of the page, on a ticket that lies over a plate, a card or a control, or when the fight ends with the lever's step never
+// asked.
 
 import { mkdirSync } from "node:fs";
 import { join } from "node:path";
@@ -20,7 +23,7 @@ import { finger, mouse } from "./hand.ts";
 const { values: o } = parseArgs({
   options: {
     url: { type: "string", default: "http://127.0.0.1:4840/" }, out: { type: "string", default: "/tmp/first-lesson" }, seed: { type: "string", default: "1" }, buck: { type: "string", default: "1" },
-    phone: { type: "boolean", default: false }, else: { type: "boolean", default: false }, other: { type: "boolean", default: false }, skip: { type: "string" }, reload: { type: "boolean", default: false }, software: { type: "boolean", default: false }, turns: { type: "string", default: "6" },
+    phone: { type: "boolean", default: false }, else: { type: "boolean", default: false }, other: { type: "boolean", default: false }, skip: { type: "string" }, reload: { type: "boolean", default: false }, again: { type: "boolean", default: false }, software: { type: "boolean", default: false }, turns: { type: "string", default: "6" },
   },
 });
 mkdirSync(o.out, { recursive: true });
@@ -126,8 +129,57 @@ if (o.other) {
   await begin(true);
 }
 
+/** Closes the page, opens it and goes on with the run. */
+async function openAgain(): Promise<Seen> {
+  await page.goto(there.href, { waitUntil: "domcontentloaded", timeout: 180_000 });
+  await page.waitForSelector('[data-control="continue"]', { timeout: 240_000 });
+  await rest(800);
+  await press('[data-control="continue"]');
+  return settled();
+}
+
+/** The run's state as the browser keeps it, and what a player reads on the page. */
+const turnNow = (): Promise<{ readonly state: string; readonly words: string }> =>
+  page.evaluate(() => {
+    const save = Object.keys(localStorage).find((k) => /^yard\..*\.save$/.test(k))!;
+    return { state: JSON.stringify((JSON.parse(localStorage.getItem(save)!) as { state: unknown }).state), words: document.querySelector<HTMLElement>('[data-region="fight"]')!.innerText.replace(/\s+/g, " ") };
+  });
+
+/** The first turn played wrong, and had again. */
+async function wrongThenAgain(): Promise<void> {
+  await settled();
+  // The plates come once the train and the foes stand, after the hand and the ticket.
+  await page.waitForSelector(`[data-region="fight"] [data-plate-of]`, { state: "visible", timeout: 60_000 });
+  await rest(800);
+  const was = await turnNow();
+  await shot("turn-as-it-began");
+  for (let s = await seen(); ; s = await settled()) {
+    const way = free(s.ways, "foe") ?? free(s.ways, "ground");
+    if (way === undefined) break;
+    if (!(await go(way))) return void faults.push(`${way.name} could not be carried to ${way.drop}`);
+  }
+  await press(END);
+  say("    END TURN with nothing on the train");
+  let s = await settled();
+  if (o.reload) s = await openAgain();
+  say(`  turn ${s.turn}, energy ${s.energy}: ${s.step} "${s.says}"${s.covers.length > 0 ? ` OVER ${s.covers.join(", ")}` : ""}`);
+  await shot("again-offered");
+  if (s.step !== "again" || s.covers.length > 0) faults.push(s.step === "again" ? `AGAIN's ticket lies over ${s.covers.join(", ")}` : "the wrong turn was not offered again");
+  if (!(await press('[data-control="lesson-again"]'))) return;
+  say("    AGAIN");
+  await rest(120);
+  await shot("going-back");
+  s = await settled();
+  const now = await turnNow();
+  await shot("the-turn-again");
+  say(`  turn ${s.turn}, energy ${s.energy}: ${s.step} "${s.says}"; the save ${now.state === was.state ? "is the one the turn began on" : "DIFFERS"}, the page's words ${now.words === was.words ? "too" : "DIFFER"}`);
+  if (now.state !== was.state) faults.push("the save after AGAIN is not the one the turn began on");
+  if (now.words !== was.words) faults.push(`the page reads "${now.words}" after AGAIN, and read "${was.words}"`);
+}
+if (o.again) await wrongThenAgain();
+
 const told: string[] = [];
-let reloaded = !o.reload;
+let reloaded = !o.reload || o.again;
 for (let n = 0; n < 60; n++) {
   let s = await settled();
   if (!s.fight || s.turn > Number(o.turns)) break;
@@ -139,11 +191,7 @@ for (let n = 0; n < 60; n++) {
     if (!reloaded) {
       reloaded = true;
       const was = s.step;
-      await page.goto(there.href, { waitUntil: "domcontentloaded", timeout: 180_000 });
-      await page.waitForSelector('[data-control="continue"]', { timeout: 240_000 });
-      await rest(800);
-      await press('[data-control="continue"]');
-      s = await settled();
+      s = await openAgain();
       say(`    opened again: ${s.step}`);
       await shot("opened-again");
       if (s.step !== was) faults.push(`opened again on ${s.step}, left on ${was}`);
