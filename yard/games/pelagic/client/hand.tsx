@@ -62,7 +62,7 @@ export function useCardHeld(m: Model): CardHeld | null {
     // The first lesson has no use for them: its one follower stands where it always did.
     const { plays, waits } = withSeats(all, view, lesson.on ? [] : openPlaces(live.spots).map((i) => DROP.hollow(i + 1)));
     const over = seatAt(now.over);
-    const seat = over !== null && (plays.at.has(now.over!) || waits.length > 0) ? over : eitherWay(plays) ? seatAt(now.marked[0]) : now.by === "up" && waits.length > 0 ? givenTo(live.spots, view.card) : null;
+    const seat = over !== null && (plays.at.has(now.over!) || waits.length > 0 || (eitherWay(plays) && now.marked.length === 0)) ? over : eitherWay(plays) ? seatAt(now.marked[0]) : now.by === "up" && waits.length > 0 ? givenTo(live.spots, view.card) : null;
     const colour = colourAt(now.over);
     if (colour === undefined) return { now, view, plays, key: keyNow(plays, now), seat, waits };
     const arms = armsOut(fall, m.local.arms.length) > 0 ? giveInk(fall, view, m.local.arms, colour) : null;

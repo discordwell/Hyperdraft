@@ -42,7 +42,7 @@ export function useWaiter(card: CardHeld | null, name: string | null, stage: Rec
     // Held over an empty place it would wait in, it is seen there.
     if (card === null || name === null || card.seat === null || card.view.body === null) return null;
     // Whole or young is asked once it is let go there (ways.tsx): it is seen, and no number says which.
-    return card.waits.length > 0 ? paleOf(card, card.view.body, name) : card.now.by === "drag" && eitherWay(card.plays) ? { ...paleOf(card, card.view.body, name), bare: true } : null;
+    return card.waits.length > 0 ? paleOf(card, card.view.body, name) : eitherWay(card.plays) && card.now.marked.length === 0 ? { ...paleOf(card, card.view.body, name), bare: true } : null;
   }
   const { uid } = card.now;
   if (from.current?.uid !== uid) {
