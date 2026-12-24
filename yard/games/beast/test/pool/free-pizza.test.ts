@@ -57,8 +57,8 @@ describe("FREE PIZZA!", () => {
   // As asked, 2026-12-24, in these words.
   it("says who comes and that nobody pays for them", () => {
     expect([0, 1].map((t) => cageCardText(game, game.content.cards[kindId(PIZZA)]!, t))).toEqual([
-      "Two D-Class walk in. They bring no prize money. Used up. Quiet.",
-      "Two D-Class walk in, and one more for each thing in the cage. They bring no prize money. Used up. Quiet.",
+      "Two D-Class walk into the room. They bring no prize money. Used up. Quiet.",
+      "Two D-Class walk into the room, and one more for each thing in the cage. They bring no prize money. Used up. Quiet.",
     ]);
   });
 
@@ -77,7 +77,7 @@ describe("FREE PIZZA!", () => {
 
   it("lets one more in for each thing in the cage, and says how many it would be", () => {
     const f = fight(["monitor", caged("eyes")], 1);
-    expect(says(f)).toBe("Two D-Class walk in, and one more for each thing in the cage (3 now). They bring no prize money. Used up. Quiet.");
+    expect(says(f)).toBe("Two D-Class walk into the room, and one more for each thing in the cage (3 now). They bring no prize money. Used up. Quiet.");
     expect(letIn(come(f))).toHaveLength(3);
     // Five would come where three are shut in, and the floor has a place for four.
     const g = fight(["monitor", caged("eyes"), caged("eyes"), caged("eyes")], 1);
@@ -88,7 +88,7 @@ describe("FREE PIZZA!", () => {
   it("lets in as many as the floor has a place for, and is refused where it has none", () => {
     const seven = Array<ThingPut>(PLACES - 1).fill("monitor");
     const f = fight(seven);
-    expect(says(f)).toBe("Two D-Class walk in (1 now). They bring no prize money. Used up. Quiet.");
+    expect(says(f)).toBe("Two D-Class walk into the room (1 now). They bring no prize money. Used up. Quiet.");
     expect(letIn(come(f))).toHaveLength(1);
     expect(mayPlay(fight([...seven, "monitor"]))).toBe(false);
     expect(mayPlay(f)).toBe(true);

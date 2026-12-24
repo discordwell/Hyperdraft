@@ -356,8 +356,8 @@ const runsAt = (who: string, k: number): string => `${who} at least ${k === 50 ?
 /** "second", "third": the play a card is used up on. */
 const ordinal = (k: number): string => ["first", "second", "third", "fourth"][k - 1] ?? `${k}th`;
 
-/** Who comes in for a pizza (FREE PIZZA!). */
-const comers = (k: number): string => `${numberWord(k)} ${THINGS.moth.name} ${k === 1 ? "walks" : "walk"} in`;
+/** Who comes for a pizza (FREE PIZZA!). Exact wording asked for, 2026-12-24: "into the room", for "in" is the cage elsewhere on these cards. */
+const comers = (k: number): string => `${numberWord(k)} ${THINGS.moth.name} ${k === 1 ? "walks" : "walk"} into the room`;
 
 const barsNoun = (k: number): string => (k === 1 ? "bar" : "bars");
 
@@ -396,7 +396,7 @@ function text(ev: PoolCardEv, k: number, q: Quantity, who: Who, said: Said): str
     // As asked, 2026-12-24.
     case "payIn":
       return `pay ${who} 1 prize money for every ${num} Fright it still needs to break, and it walks into your cage`;
-    // As asked, 2026-12-24, in these words.
+    // Exact wording asked for, 2026-12-24 (`comers`).
     case "letIn":
       return `${comers(k)}. ${k === 1 ? "He brings" : "They bring"} no prize money`;
     case "letInByHeads":

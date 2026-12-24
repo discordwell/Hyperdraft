@@ -1136,7 +1136,7 @@ export function FigureTip(props: { readonly box: Rect; /** A card is held (`OVER
 const STEPS_IN_MS = 350;
 
 /** What one says whom the card held would let in: as asked, 2026-12-24, pointed at, the place says why it is lit. */
-export const expectedSays = (x: Arrival): { readonly title: string; readonly line: string } => ({ title: x.name, line: asWho(x.name, "It comes in with this card. It brings no prize money, and hits you from your next turn on.") });
+export const expectedSays = (x: Arrival): { readonly title: string; readonly line: string } => ({ title: x.name, line: asWho(x.name, "It comes into the room with this card. It brings no prize money, and hits you from your next turn on.") });
 
 /**
  * One whom the card held would let into the room (FREE PIZZA!): as asked, 2026-12-24, a dashed ring round its dark figure
