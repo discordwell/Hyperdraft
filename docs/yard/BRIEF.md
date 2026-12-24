@@ -5715,3 +5715,17 @@ Of the first of two designs for one wiki in every game: "yeah, solid". It is the
   a section of every wiki, each with all its choices. This takes back that an Unknown is met
   only by meeting it, for the wiki; the map goes on hiding it from whoever has nothing that
   reveals it.
+
+### 5.144 The arrow is a plain arrow; nobody meets an older drawing (2026-12-24)
+
+On the rope that ran from a held attack to the foe, minutes after it was built:
+
+> the leash look is a bit too annoying :-/
+
+- What it does stays (5.137): the card is in the hand and the aim runs from it. How it looks
+  is quiet: a slim curve, nothing at the card's end, a clean head exactly at the pointer.
+  Nothing in the theme of the game (rope, ring, chain), nothing that swings or lags. What one
+  does a hundred times an hour is the last place for a joke.
+- On a slow line a fight was played to its end with the old figures, because the new ones came
+  late. A figure that comes takes its place at once; until then its own dark outline stands
+  there; a drawing that was replaced leaves the build.

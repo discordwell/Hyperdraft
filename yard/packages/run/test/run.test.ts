@@ -146,6 +146,21 @@ describe("a Book with every part", () => {
   });
 });
 
+test("offers show a build the deck has least of, and where the Book leans, the one it has most of from so many on", () => {
+  // Two blades in the deck: with one card on offer it is always of the build asked for.
+  const shown = (leans: number | undefined): readonly string[] => {
+    const book: Book = { ...least.book, starter: [...least.book.starter, "sword", "sword"], numbers: { ...least.book.numbers, rules: { ...least.book.numbers.rules, offer: 1 } }, offers: { ...least.book.offers!, ...(leans === undefined ? {} : { leans }) } };
+    const seen = new Set<string>();
+    for (let seed = 1; seed <= 12; seed++) {
+      let first: string | undefined;
+      wander(runOf(book), seed, ({ asks }) => void (first ??= asks.flatMap((a) => (a.ask === "offer" ? (a.cards ?? []) : [])).map((c) => book.cards[c.id]!.build)[0]));
+      if (first !== undefined) seen.add(first);
+    }
+    return [...seen];
+  };
+  expect([shown(undefined), shown(3), shown(2)]).toEqual([["stone"], ["stone"], ["blade"]]);
+});
+
 test("a map lays what its weights ask for where no promise speaks, from the row it may, and `mostly` holds it to one kind", () => {
   const of = { rows: 6, ends: [2], wide: [2, 3], whole: { 0: "fight" }, others: { fight: { weight: 1 }, rest: { weight: 1 }, hard: { weight: 8, from: 2 } } } as const;
   const laid = (map: Book["map"], kind: string) => seeds(100).flatMap((seed) => map.draw(die(newDice(seed), "map"), 1).stops).filter((x) => x.kind === kind && x.row > 0);
