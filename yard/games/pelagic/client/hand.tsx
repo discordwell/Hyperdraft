@@ -232,7 +232,7 @@ export function placesOf(o: { readonly board: Board; readonly u: Measure; readon
       return r === null ? [] : [{ name: DROP.seat(f.id), says: `the place of ${f.name}`, rect: { ...r, x: r.x + stage.x, y: r.y + stage.y }, exact: true, line: `It takes the place of ${f.name}, who sinks.` }];
     }),
     ...b.fish.flatMap((f) => f.riders.filter((g) => named.has(g.id)).flatMap((g) => swims(DROP.follower(g.id), g.name, [g.fig]))),
-    ...ways.map((w): Place => ({ name: DROP.way(w), says: w, rect: wayAt[w], line: w === "whole" ? "It comes whole." : `It comes as a 1/1 for ${view?.young?.cost ?? 0} mana, and does nothing its card says until it has eaten ${view?.young?.food ?? 0} food.` })),
+    ...ways.map((w): Place => ({ name: DROP.way(w), says: w, rect: wayAt[w], line: w === "whole" ? "It comes whole." : `It comes as a 1/1 for ${view?.young?.cost ?? 0} mana, and has its full body and words once it has eaten ${view?.young?.food ?? 0} food.` })),
     ...hollows,
     { name: DROP.pool, says: "your sources", rect: o.pool, exact: true },
     ...o.sources.map((s): Place => ({ name: DROP.source(s.uid), says: s.name, rect: s.rect })),
