@@ -45,6 +45,7 @@ export function about(card: Card, _id: string, board: KinBoard): About {
 /** What else a move did, for the log: a short sentence for each thing the move's own line does not say, and null for all others. `came`: how many cards were drawn. */
 export function inside(b: Told & { came?: number }, step: Step<KinBoard>, board: KinBoard): Pick<Beat, 'says' | 'by'> {
   const name = (id: string | undefined) => (board.cards[id ?? ''] ?? step.board.cards[id ?? ''])?.name ?? 'It', it = name(b.id), n = b.n ?? 0;
+  const haunt = (board.cards[b.id ?? ''] ?? step.board.cards[b.id ?? ''])?.haunt?.name;
   const whose = b.who === 'you' ? 'your' : 'their', move = step.kind, on = step.placement ? undefined : step.targets[0];
   const said: Record<string, () => string | null | false> = {
     hurt: () => (move !== 'attack' || b.id !== on || b.by !== step.source) && `${it} takes ${n} damage`,
@@ -59,7 +60,7 @@ export function inside(b: Told & { came?: number }, step: Step<KinBoard>, board:
     unlight: () => `${it} loses ${lit(b.lights ?? [])}`,
     dye: () => !!b.light && `The newest light of ${it} becomes ${lit([b.light])}`,
     feed: () => move !== 'feed' && `${name(b.to)} is fed ${it}`,
-    eat: () => !/^(feed|power)$/.test(move) && `${name(b.to)} eats the ${it.replace(/^G/, 'g')}`,
+    eat: () => [!/^(feed|power)$/.test(move) && `eats the ${it.replace(/^G/, 'g')}`, haunt && `has ${haunt} now`].filter(Boolean).join(' and ').replace(/^(?=.)/, `${name(b.to)} `),
     gone: () => `The ${it.replace(/^G/, 'g')} goes out for good`,
     back: () => `${it.replace(/^Ghost of /, '')} comes back to life`,
     swallow: () => `${name(b.by)} swallows ${it}`,
