@@ -139,6 +139,9 @@ plays every fight for the turns. `games/<id>/wiki/entries.ts` adds what no rule 
 `packages/wiki/src/entries-own.ts`, says of each field what comes when it is left out. An empty object is enough to begin
 with. `events.ts` (`events`, `eventKinds`, `stops`) and `hints.ts` beside it are read where they are there, and win over it.
 
+A line written by hand links by an id in brackets: `[c:coal_shovel]` says the name the card has now, and leads there. Write
+names in this way, and a renaming changes no text.
+
 The game's client has to say what stands over a foe (`wiki.meant`, `WikiParts` in `packages/shell/src/game.ts`), so that the
 turns show the page's own signs.
 
