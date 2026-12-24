@@ -620,12 +620,13 @@ export class Stage {
   /** Sentence: the blocks that hang over her, and the room they have (`blocks.ts`). */
   private readonly slabs = new Blocks();
   private get sky(): Room { const row = rowIn({ w: this.w, h: this.h }); return { w: this.w, bar: this.bar, k: this.phone ? this.w / 1728 : this.k, foot: row.top }; }
+  private slabPx(f: Foe): number { return this.phone ? 18 : Math.max(18, 0.62 * 43 * this.small(f) * this.z); }
   /** What is said of it stands on the stone: its hull, as large as the wall lets it be; and under that how much of it falls, and in how many turns. */
   private slab(t: CanvasRenderingContext2D, f: Foe, end: Fight | null, falls: number): void {
-    const v = this.view as Fight, { rules } = this.o, k = this.small(f) * this.z, { x, y } = this.mark(f), px = this.phone ? 18 : Math.max(18, 0.62 * 43 * k), left = end === null ? f.hull : (foeOf(end, f.id)?.hull ?? 0), dots = until(f), blow = f.acts.find((a) => a.t === "shot"), /* in the turn it falls, what this turn leaves of the blow */ all = dots === 0 && end !== null ? falls : f.acts.reduce((n, a) => n + (a.t === "shot" ? (a.n ?? 0) : 0), 0);
+    const v = this.view as Fight, { rules } = this.o, k = this.small(f) * this.z, { x, y } = this.mark(f), px = this.slabPx(f), left = end === null ? f.hull : (foeOf(end, f.id)?.hull ?? 0), dots = until(f), blow = f.acts.find((a) => a.t === "shot"), /* in the turn it falls, what this turn leaves of the blow */ all = dots === 0 && end !== null ? falls : f.acts.reduce((n, a) => n + (a.t === "shot" ? (a.n ?? 0) : 0), 0);
     // What the act in the hand makes of it is said beside it, and moves nothing.
     write(t, f.hull, x, y, 43 * k); if (!this.busy && left !== f.hull) this.then(t, left > 0 ? `→${left}` : "✕", f.hull, left, false, x + this.after(f), y, (left > 0 ? 30 : 36) * k, C.good, "left", left > 0 ? "serif" : "sans");
-    this.puts(t, f, [{ icon: this.strikesWith(f), n: `${all}`, ...(dots > 0 ? { dots } : {}), color: "#ffc9bd", says: rules.means(v, f, "blow", blow) }], { x, y: y + 0.95 * 43 * k }, "center", px);
+    /* once it has fallen nothing more of it is to come */ if (!this.slabs.lying) this.puts(t, f, [{ icon: this.strikesWith(f), n: `${all}`, ...(dots > 0 ? { dots } : {}), color: "#ffc9bd", says: rules.means(v, f, "blow", blow) }], { x, y: y + 0.95 * 43 * k }, "center", px);
   }
   /** So much of it comes down on her as this turn ends, or on one bay of hers, whatever is held there. */
   private weighs(f: Foe, end: Tried, rib?: number | string | null): number { return end.events.reduce((n, e) => n + ((goesIn(e) || e.t === "block" || e.t === "blank") && e.by === f.id && (rib === undefined || e.rib === rib) ? (e.n ?? 0) : 0), 0); }
@@ -824,7 +825,11 @@ export class Stage {
     const f = this.grasped(a.on); if (f === undefined) return null;
     const size = this.palm(a.id), all = this.abreast(v, f.id);
     // Under Sentence they stand side by side, and lie with their fingers on its lower edge.
-    if (f.kind === HANGS) { const { wide, high } = this.slabs.lies(this.sky), step = Math.min(4.6 * size, (1.7 * wide) / Math.max(1, all.length)); return { at: { x: (all.indexOf(a) - (all.length - 1) / 2) * step, y: high + this.slabs.drops }, turn: Math.PI / 2, palm: 0.2 * size, number: 1.5 * size, thick: 1.2 * size, under: false, slim: false }; }
+    if (f.kind === HANGS) {
+      // On both sides of what is said of it, for a tool in a hand lay under its number.
+      const { wide, high } = this.slabs.lies(this.sky), i = all.indexOf(a), left = Math.ceil(all.length / 2), gap = 1.35 * this.slabPx(f) + 2.6 * size, step = Math.min(4.6 * size, (0.92 * wide - gap) / Math.max(1, left - 1));
+      return { at: { x: i < left ? -gap - (left - 1 - i) * step : gap + (i - left) * step, y: high + this.slabs.drops }, turn: Math.PI / 2, palm: 0.2 * size, number: 1.5 * size, thick: 1.2 * size, under: false, slim: false };
+    }
     const g = all.map((_, i) => this.holds(i, f, size, all.length)).sort((p, q) => p.at.x - q.at.x)[all.indexOf(a)] as Grasp;
     const tool = this.tool(a); if (tool !== null) return this.worked(f, g, size, tool);
     /* on trial each reaches straight up over the hull */ return this.trial && all.length <= PLACED ? { ...g, palm: g.palm * 0.72, number: g.number * 0.86, turn: Math.PI / 2 + (g.turn - Math.PI / 2) * 0.25 } : g;
@@ -2207,7 +2212,7 @@ export class Stage {
         const now = foeOf(then, f.id);
         f.acts.forEach((a, i) => {
           // Until the turn it falls in, the one number over it says all.
-          if (f.kind === HANGS && (a.in ?? 0) > 0) return;
+          if (f.kind === HANGS && until(f) > 0) return;
           const acts = this.runs(f, a), id = `x${f.id}.${i}`, from = this.p(f.id), r = this.radius(f.id);
           // A gun that loads says always what it will fire and when: a turn is planned on it (asked for so by the lead, 2026-12-22).
           if (a.t === "load" && ((this.iconic && this.drags(f.id)) || idles(f, a))) return;
@@ -2495,8 +2500,8 @@ export class Stage {
   private later(f: Foe, a: Act): { readonly note: string } | { readonly dots: number; readonly sign: { readonly of: Foe; readonly says: string; readonly as: Struck } } { return this.iconic ? { dots: a.in ?? 1, sign: { of: f, says: this.o.rules.means(this.view as Fight, f, "blow", a), as: this.strikesWith(f, a) } } : { note: when(a.in ?? 1) }; }
   private warns(g: CanvasRenderingContext2D, t: CanvasRenderingContext2D): void {
     const { z } = this;
-    const there = this.warned.filter((w) => foeOf(this.view as Fight, w.by) !== undefined), of = (w: Warned): Spot => { const p = this.p(w.by); return { x: p.x + w.from.x, y: p.y + w.from.y }; };
-    for (const by of new Set(there.flatMap((w) => (w.rains === true ? [w.by] : [])))) { const all = there.filter((w) => w.by === by && w.rains === true); this.fan(g, by, of(all[0]!), all.map(({ to, as }) => ({ to, lit: false, dim: this.legible, cuts: as === "edge" }))); }
+    const there = this.warned.filter((w) => foeOf(this.view as Fight, w.by) !== undefined), wall = slabIn(this.view as Fight)?.id, of = (w: Warned): Spot => { const p = this.p(w.by); return { x: p.x + w.from.x, y: p.y + w.from.y }; };
+    for (const by of new Set(there.flatMap((w) => (w.rains === true && w.by !== wall ? [w.by] : [])))) { const all = there.filter((w) => w.by === by && w.rains === true); this.fan(g, by, of(all[0]!), all.map(({ to, as }) => ({ to, lit: false, dim: this.legible, cuts: as === "edge" }))); }
     for (const w of there) {
       const from = of(w); if (w.rains !== true) for (const c of [g, t]) this.way(c, from, w.to, false, (c === g ? 1 : 0.6) * this.legible, false, w.flies, false, this.trial && w.as === "block");
       // Those of one kind at one bay are one number, and it grows less as they land.
@@ -2718,8 +2723,8 @@ export class Stage {
     const slab = foeOf(this.view as Fight, id); if (slab?.kind === HANGS) { this.slabs.breaks(slab, this.p(id), this.sky, this.now, this.fallen_ ? (this.o.her.under(this.w * 0.475)?.y ?? null) : null); this.fallen_ = false; }
     if (this.trial && !this.o.calm && this.hulls?.great?.(this.kindOf(id) ?? "") === true) this.ended = this.now;
     { const f = this.view === null ? undefined : foeOf(this.view, id); if (Number(f?.memo?.["blood"] ?? 0) > 0) this.owed = { ...this.p(id), at: this.now }; }
-    /* a wall breaks as a wall does (niches.ts) */ if (this.kindOf(id) !== HAS_WALL) this.hulls?.breaks(id, into); if (into !== null) this.pieces.set(into, { r: this.radius(id), from: this.now }); if (this.o.calm) return;
-    this.halt(HALT); const p = this.p(id); if (this.trial) this.add({ k: "chips", of: this.kindOf(id), line: this.spar(id), x: p.x, y: p.y, way: { x: 0, y: -1 }, n: 18, size: 12, color: PLATE, from: this.now, life: 1.5, seed: this.now * 11 + p.x });
+    /* a wall breaks as a wall does (niches.ts, blocks.ts) */ if (this.kindOf(id) !== HAS_WALL && slab?.kind !== HANGS) this.hulls?.breaks(id, into); if (into !== null) this.pieces.set(into, { r: this.radius(id), from: this.now }); if (this.o.calm) return;
+    this.halt(HALT); const p = this.p(id); if (this.trial && slab?.kind !== HANGS) this.add({ k: "chips", of: this.kindOf(id), line: this.spar(id), x: p.x, y: p.y, way: { x: 0, y: -1 }, n: 18, size: 12, color: PLATE, from: this.now, life: 1.5, seed: this.now * 11 + p.x });
     for (const a of handsOn(this.view as Fight, id)) { const q = this.pos.get(a.id), at = this.p(a.id), long = Math.hypot(at.x - p.x, at.y - p.y) || 1; if (this.o.her.rests === true) /* the hull gives, and they are shut */ this.fists.set(a.id, this.now + 0.42); else this.opens(a.id); if (q !== undefined) { q.vx += ((at.x - p.x) / long) * 620 * this.z; q.vy += ((at.y - p.y) / long) * 620 * this.z; } }
   }
   /** A block has come loose from Sentence: it is where it was in the wall, and as large (asked for so, 2026-12-24). */
@@ -2728,7 +2733,7 @@ export class Stage {
     this.pos.set(id, { x: q.x, y: q.y, vx: (q.x < this.w / 2 ? -40 : 60) * this.z, vy: 90 * this.z, shake: 0, seen: this.now }); this.pieces.set(id, { r: q.r, from: this.now }); if (!this.o.calm) this.add({ k: "bits", x: q.x, y: q.y, n: 9, color: "#c9c3b4", from: this.now, life: 0.8, seed: this.now * 7 + q.x });
   }
   /** Sentence lets go of the sky, and is down on her after `takes` seconds. */
-  letsFall(): void { this.fallen_ = true; if (!this.o.calm) this.slabs.falls(this.now); }
+  letsFall(id: string): void { this.fallen_ = true; /* what it lost is not carried down with it */ this.fx = this.fx.filter((e) => e.k !== "say" || e.lost?.id !== id); if (!this.o.calm) this.slabs.falls(this.now); }
   private fallen_ = false;
   /** It lifts off her, and what holds it is still on it. */
   lifts(): void { this.fallen_ = false; if (!this.o.calm) this.slabs.rises(this.now); }
