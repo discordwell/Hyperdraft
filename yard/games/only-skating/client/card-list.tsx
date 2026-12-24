@@ -19,8 +19,8 @@ import { BARE, CLOSER, Cards } from "./closer.tsx";
 import type { Size } from "./shop.tsx";
 import { askew, lineFor, oneLine, tallIn } from "./stickers.ts";
 
-/** A card of a list and the least its words are drawn at, px of the page's design: 15 on a desk (the owner, 2026-12-23), a phone's floor on a phone. Two stand side by side in the shell's drawer. */
-export const LISTED = { desk: { w: 156, h: 236, words: 15, gap: 12 }, phone: { w: 132, h: 188, words: 12, gap: 6 } } as const;
+/** A card of a list and the least its words are drawn at, px of the page's design: 15 (the owner, 2026-12-23), on a phone too, where a list may scroll and its words may not shrink. Five stand side by side on a phone. */
+export const LISTED = { desk: { w: 156, h: 236, words: 15, gap: 12 }, phone: { w: 131, h: 224, words: 15, gap: 6 } } as const;
 /** What shows of the cards under the top one of a pile, all of them together. */
 const PILE = 14;
 
