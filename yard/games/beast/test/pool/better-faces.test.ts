@@ -14,7 +14,7 @@ import { famOf } from "../../mechanics/cage/ops/index.ts";
 import { onCameraOf } from "../../mechanics/cage/ops/show.ts";
 import { key } from "../../mechanics/types.ts";
 import { act, cageIn, deckOf, edit, endTurn, fightOf, frightOf, inHand, play, putIn, read, stacksOn, thingAt, toHand } from "../helpers/cage-fixture.ts";
-import { toExhausted } from "../../../../packages/core/src/index.ts";
+import { listOpen, listTakes, toExhausted } from "../../../../packages/core/src/index.ts";
 
 // ---- the noise rule --------------------------------------------------------------------------------------------------
 
@@ -124,7 +124,8 @@ const ROWS: readonly Row[] = [
   { card: "live_stream", then: ["like_sub", "door"], plain: { hype: 2 + 3 + 3 }, better: { hype: 2 + 3 + 1 + 3 } },
   { card: "go_viral", from: { hype: 5 }, plain: { hype: 10, him: 4 }, better: { hype: 14, him: 4 } },
   { card: "crowd_wild", from: { caged: [0, 0], bars: 20 }, then: ["door"], plain: { hype: 2 + 2 * 2, cells: 1 }, better: { hype: 2 + 3 * 2, cells: 1 } },
-  { card: "big_reveal", from: { hype: 5 }, plain: { him: 4 + 3 * 5, hype: 0 }, better: { him: 4 + 4 * 5, hype: 0 } },
+  // It takes a card for 3 Hype, or two for 2 each, and cannot pay for another.
+  { card: "big_reveal", from: { hype: 5 }, plain: { hype: 2, hand: 1 }, better: { hype: 1, hand: 2 } },
   { card: "megaphone", from: { hype: 5 }, plain: { hype: 5, him: 1, hand: 1 }, better: { hype: 5, him: 1, hand: 2 } },
   // Like and Subscribe's Loud reaches three things that give Hype, so its card pays Hype three times, and the 1 more comes once.
   { card: "front_row", then: ["like_sub"], plain: { hype: 3, block: 3 }, better: { hype: 3, block: 3 + 1 } },
@@ -162,8 +163,8 @@ const ROWS: readonly Row[] = [
   { card: "bargain_bin", from: { used: 2 }, plain: { him: 4 + 4 * 3 + 1, used: 3 }, better: { him: 4 + 6 * 3 + 1, used: 3 } },
   { card: "clear_shelves", plain: { used: 2, block: 8 }, better: { used: 3, block: 8 } },
   { card: "bars_house", from: { used: 3 }, plain: { bars: 6 + 3 * 3 }, better: { bars: 6 + 5 * 3 } },
-  { card: "giveaway", then: ["free_samples"], plain: { him: 2 + 3 * 2 }, better: { him: 2 + 4 * 2 } },
-  { card: "bury_tape", from: { used: 3 }, plain: { hype: 3 * 4, hand: 3 }, better: { hype: 4 * 4, hand: 3 } },
+  { card: "giveaway", then: ["gift_card"], plain: { him: 2 + 3 * 2 }, better: { him: 2 + 4 * 2 } },
+  { card: "bury_tape", from: { used: 3 }, plain: { hand: 1, used: 3 }, better: { hand: 2, used: 2 } },
   { card: "gift_card", from: { used: 3 }, plain: { block: 6, hand: 1, used: 4 }, better: { block: 6 + 2 * 3, hand: 1, used: 4 } },
   // It gives away the four spare cards, and draws as many or one more.
   { card: "jumble_sale", plain: { used: 4, hand: 4, him: 3, noise: 3 }, better: { used: 4, hand: 5, him: 3, noise: 3 } },
@@ -173,12 +174,12 @@ const ROWS: readonly Row[] = [
 
 /** Cards of the hand a give-away takes, beside the row's own. */
 const SPARE = 4;
-const GIVES: readonly KindKey[] = ["give_away", "bargain_bin", "clear_shelves", "bury_tape", "jumble_sale"];
+const GIVES: readonly KindKey[] = ["give_away", "bargain_bin", "clear_shelves", "jumble_sale"];
 
-/** Answers every ask with the hand's last Duck, a spare card. */
+/** Answers every ask with the hand's last Duck, a spare card, and every page with the first card he can take from it. */
 function answered(s: GameState): GameState {
   let st = s;
-  while (st.screen.screen === "encounter" && st.screen.enc.pending !== null) st = act(st, `chooseCard:${inHand(st, "duck").at(-1)!}`).state;
+  while (st.screen.screen === "encounter" && st.screen.enc.pending !== null) st = act(st, `chooseCard:${listOpen(st.screen.enc) === null ? inHand(st, "duck").at(-1)! : listTakes(read(st))[0]!}`).state;
   return st;
 }
 

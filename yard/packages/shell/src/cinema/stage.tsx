@@ -1,6 +1,6 @@
 import { useLayoutEffect, useRef, useState } from "react";
 import type { Vector3 } from "three";
-import { stageGaveUp } from "./available.ts";
+import { stageGaveUp, stageThrew } from "./available.ts";
 import { type Easel, keptEasel } from "./easel.ts";
 import { type Cinema, litAt, type Shot as Flown, unavailable, world } from "./scene.tsx";
 import type { Rect, Shot, StageProps, StageProbe, Travelled } from "../game.ts";
@@ -71,6 +71,7 @@ export function makeStage(style:Cinema) {
       lain:who=>{ const rig = director.rigs.get(who), lain = rig === undefined ? null : scene.lain(who); return lain === null ? null : [lain[0]*UNIT*rig!.height,lain[1]*UNIT*rig!.height]; },
       rises:who=>scene.rises(who),
       strikes:who=>scene.strikes(who),
+      manned:who=>scene.manned(who),
       answers:who=>scene.answers(who),
       watches:who=>scene.watches(who),
       front:(who,pose,using=null,by=null,to)=>{ const rig = director.rigs.get(who), reach = rig !== undefined && pose.startsWith("attack") ? scene.reach(who,rig.art,using,by,to) : null; return rig === undefined || reach === null ? null : reach*UNIT*rig.height; },
@@ -89,7 +90,7 @@ export function makeStage(style:Cinema) {
       if (widest === undefined) delete on.canvas.dataset["widest"]; else on.canvas.dataset["widest"] = String(widest);
       frame.prepend(on.canvas);
       scene = world(on,style,backdrop);
-    } catch (error) { console.warn("Using illustrated stage",error); fail(true); stageGaveUp(); return; }
+    } catch (error) { stageThrew(error); fail(true); stageGaveUp(); return; }
     const told = new Told(clock,ids => latest.current.onPresent(ids));
     let active = true, renders = 0, previous = -100;
     // How far each is out of the row, -1 all of the way behind it to 1 all of the way before it, and when that was so.
@@ -263,7 +264,7 @@ export function makeStage(style:Cinema) {
     const drawn = () => {
       if (!active) return;
       try { draw(); }
-      catch (error) { active = false; console.warn("Using illustrated stage",error); fail(true); stageGaveUp(); }
+      catch (error) { active = false; stageThrew(error); fail(true); stageGaveUp(); }
     };
     const end = frameEnd(drawn);
     // The painted stage takes over only where the graphics the browser took stay away. Regression (the kit, 2026-12-22):

@@ -147,7 +147,7 @@ function does(card: string): readonly string[] {
     "brings them in": has(/^(runNow|runAll|swap|swapNear|payIn|letIn|letInByHeads)$/),
     noise: loudOf(`c:${card}`) >= 3 || has(/^(louder|loudUp|amp|saves|takeBack|takeBetter)$/),
     money: has(/^dared$/),
-    marks: has(/^(star|starLoose|spook|spookLoose|jitter|jitterLoose|guest|onCamera\w*)$/),
+    marks: has(/^(star|spook|spookLoose|jitter|jitterLoose|guest|onCamera\w*)$/),
   }).flatMap(([what, yes]) => (yes ? [what] : []));
 }
 
@@ -160,7 +160,7 @@ const STUFF: readonly { readonly makes: readonly [RegExp, string]; readonly uses
   { makes: [/^(creep|creepLoose|creepBy\w+|creepLooseBy\w+|haunt|contagion)$/, "These make more of Chills"], uses: [/ByCreep$|^(doubleCreep\w*|tickNow|creepGrows|doubleTick|copyCreep)$/, "These give Chills"] },
   { makes: [/^(guest|runNow|runAll|scareRun|passOn|letIn|letInByHeads)$/, "These count what is in your cage"], uses: [/ByHeads$|^barsByClasses$/, "These fill your cage"] },
   { makes: [/^(exhaustFromHand|giveAll)$/, "These count used-up cards"], uses: [/ByUsed$|^giveaway$/, "These use up cards"] },
-  { makes: [/^(star|starLoose|spook|spookLoose|jitter|jitterLoose|guest|onCamera\w*)$/, "These count marks"], uses: [/^(scareByStatuses|hypeByMarks)$/, "These put marks on"] },
+  { makes: [/^(star|spook|spookLoose|jitter|jitterLoose|guest|onCamera\w*)$/, "These count marks"], uses: [/^(scareByStatuses|hypeByMarks)$/, "These put marks on"] },
 ];
 
 /** The kind of deck a trophy is for, as the pool's plan has it; a bet's for the dares, and none for one any deck wants. */

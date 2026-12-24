@@ -259,6 +259,12 @@ export function fakeRoom(specs: readonly ThingSpec[], opts: RoomOpts = {}): Room
       return n;
     },
     // He answers at once: as many as he may.
+    askPick: (ev, n: number) => {
+      if (ev !== "pickDraw") return;
+      const took = Math.floor(s.hype / n);
+      s.hype -= took * n;
+      hero.hand += took;
+    },
     askHand: (_ev, n: number) => {
       hero.hand -= Math.min(n, hero.hand);
     },

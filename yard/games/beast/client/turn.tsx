@@ -6,7 +6,7 @@
 // cage's own view. What is shown is what happens (synthesis 2.4, 2.6). Reads the state; writes nothing.
 
 import type { CardFace, CardUid, EncSim, EnemyUid, EnemyView, EventBlock, Game, GameEvent, GameState, LegalAction, MechEvent, Observation } from "../../../packages/core/src/index.ts";
-import { cloneState, createLog, encSim, endTurnPlan, faceNow, forecastTurn, observe, observeMech, planOf, runTurnEnd, step } from "../../../packages/core/src/index.ts";
+import { cloneState, createLog, encSim, endTurnPlan, faceNow, forecastTurn, leavesUnplayed, legalActions, listOpen, observe, observeMech, planOf, runTurnEnd, step } from "../../../packages/core/src/index.ts";
 import { spokenName } from "../../../packages/protocol/src/index.ts";
 import type { ActionKey } from "../../../packages/shell/src/game.ts";
 import { CAGE, DARE } from "../mechanics/types.ts";
@@ -271,6 +271,18 @@ function chosen(game: Game, r: { readonly state: GameState; readonly events: rea
   return { state, events };
 }
 
+/** Whether a state waits on the page a card opened, with nothing of the card done yet (core engine/pick.ts). */
+const opensPage = (state: GameState): boolean => state.screen.screen === "encounter" && leavesUnplayed(state.screen.enc);
+
+/** A card that opens such a page, done with the first card there taken and no more. */
+function withOne<R extends { readonly state: GameState; readonly events: readonly (GameEvent | EventBlock)[] }>(game: Game, opened: R): { readonly state: GameState; readonly events: R["events"] } {
+  const take = legalActions(game, opened.state).find((l) => l.action.t === "chooseCard");
+  const took = take === undefined ? null : step(game, opened.state, take.action, { events: true });
+  if (took === null || !took.ok) return opened;
+  const left = took.state.screen.screen === "encounter" && listOpen(took.state.screen.enc) !== null ? step(game, took.state, { t: "doneChoosing" }, { events: true }) : null;
+  return left === null || !left.ok ? took : { state: left.state, events: [...took.events, ...left.events] };
+}
+
 /**
  * What a card that counts the cards used up gives where he picks no more, while it waits for his pick (`BeastObs.withNone`):
  * the step itself on a copy. As asked (2026-12-24): its face counts the card he may use up, so the choice says the rest.
@@ -278,13 +290,11 @@ function chosen(game: Game, r: { readonly state: GameState; readonly events: rea
 export function withNone(game: Game, state: GameState): WithNone | null {
   const frame = state.screen.screen === "encounter" ? state.screen.enc.pending?.stack.at(-1) : undefined;
   const reads = frame?.effect.slice(frame.next).flatMap((op) => (op.op === "mech" && READS_USED.has(op.ev) ? [op.ev] : []))[0];
-  const glyph = reads === "scareByUsed" ? "scare" : reads === "hypeByUsed" ? "hype" : null;
-  if (glyph === null) return null;
+  if (reads !== "scareByUsed") return null;
   const r = step(game, state, { t: "doneChoosing" }, { events: true });
   if (!r.ok) return null;
-  if (glyph === "hype") return { glyph, n: (cageStateOf(r.state)?.hype ?? 0) - (cageStateOf(state)?.hype ?? 0) };
   const on = frame!.ctx.target as unknown as number | null;
-  return { glyph, n: flat(r.events).reduce((n, e) => { const got = frightIn(e); return got !== null && got.on === on ? n + got.n : n; }, 0) };
+  return { glyph: "scare", n: flat(r.events).reduce((n, e) => { const got = frightIn(e); return got !== null && got.on === on ? n + got.n : n; }, 0) };
 }
 
 /** The signs among some events, in order. */
@@ -381,8 +391,9 @@ export function previewsOf(game: Game, state: GameState, legal: readonly LegalAc
   for (const l of legal) {
     if (l.action.t !== "play") continue;
     const tried = triedOn(game, state, l.action.card, seen);
-    const r = step(game, tried.state, l.action, { events: asks });
-    if (!r.ok) continue;
+    const played = step(game, tried.state, l.action, { events: asks });
+    if (!played.ok) continue;
+    const opens = opensPage(played.state), r = opens ? withOne(game, played) : played;
     // Whoever comes a step nearer with each card is a step nearer once the card is done, its choice made too.
     const end = !steps ? null : r.state.screen.screen === "encounter" && r.state.screen.enc.pending !== null ? chosen(game, r) : r;
     const strikes = end === null ? null : strikeIn(end.events);
@@ -404,6 +415,7 @@ export function previewsOf(game: Game, state: GameState, legal: readonly LegalAc
     const wild = lightsOf(faceIn(game, state, l.action.card) ?? { effect: [] }).door === "burst" ? next.tramples : {};
     out[l.key as string] = {
       ...numbersOf(r.state, cage, next),
+      ...(opens ? { opens: true as const, hype: cageStateOf(state)?.hype ?? null } : {}),
       ...(strikes === null ? {} : { hp: end!.state.run.hp, strikes }),
       ...endsAfter(game, state, l.action.card, r),
       runsIn: (cageStateOf(r.state)?.inCage ?? []).filter((u) => !was.has(u)),

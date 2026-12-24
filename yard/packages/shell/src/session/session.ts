@@ -697,10 +697,14 @@ export class Session<G extends GameShape> {
     return this.now.run;
   }
 
-  /** The run's first fight has begun, or its end was counted: kept with its save. `difficulty`: for a save that names none. */
-  keepRun(difficulty: Difficulty, now: { readonly fought: boolean } | { readonly end: RunEnd }): void {
+  /**
+   * The run's first fight has begun, or its end was counted: kept with its save. `difficulty`: for a save that names none. An
+   * end is that moment's alone; a fight has begun for the moments before it too, which he can go back to: given up there, it is
+   * a run lost (past.ts).
+   */
+  keepRun(difficulty: Difficulty, now: { readonly fought: true } | { readonly end: RunEnd }): void {
     const { moments, at } = this.way;
-    this.way = { ...this.way, moments: moments.map((m, i) => (i === at ? { ...m, run: { difficulty, fought: true, ...m.run, ...now } } : m)) };
+    this.way = { ...this.way, moments: moments.map((m, i) => (i === at || "fought" in now ? { ...m, run: { difficulty, ...m.run, fought: true, ...now } } : m)) };
     this.save();
   }
 

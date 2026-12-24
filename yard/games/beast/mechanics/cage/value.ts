@@ -124,7 +124,6 @@ function hypeRate(es: EncSim, ctx: RuleCtx, looseCount: number): number {
       const n = Number.isFinite(o.n) ? o.n : 0;
       if (o.ev === "scareByHype") per += n * FOE_HP;
       else if (o.ev === "barsByHype") per += n * BAR;
-      else if (o.ev === "reveal") per += n * FOE_HP * looseCount;
       else if (o.ev === "cooldown") per += n * BLOCK;
       else if (o.ev === "megaphone") per += FOE_HP;
       else if (o.ev === "aimed" && ctx.t.hypeRule === "aimed") per += FOE_HP;
@@ -475,8 +474,6 @@ function opWorth(o: FaceOp, k: CardFight, t: ReturnType<typeof cageTuning>): num
       return fright(n * 0.5);
     case "scareByHype":
       return fright(n * k.hype);
-    case "reveal":
-      return fright(n * k.hype) * f.loose;
     case "scareByNoise":
       return fright(n * k.noise) * f.loose;
     case "megaphone":

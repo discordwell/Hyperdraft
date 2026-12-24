@@ -283,7 +283,7 @@ export function PhoneFinder(props: {
   readonly held: ReactNode;
   /** The run's deal or tuning by name, or null for a plain run. */
   readonly variant: string | null;
-  /** UNDO in a fight; between fights the corner has it (run-corner.tsx). */
+  /** UNDO in a fight; between fights, and on a page a card opens, the corner has it (run-corner.tsx). */
   readonly undo?: ReactNode;
   /** His cells, between fights. */
   readonly cells?: ReactNode;

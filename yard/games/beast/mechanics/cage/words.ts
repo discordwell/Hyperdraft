@@ -167,7 +167,7 @@ export const spendWords = (said: Said): string => (said.held.has("confetti") ? "
 
 /** What a card that reads a count reads it times under the run's trophies: Second Camera's Hype, Everything Must Go's cards used up. */
 function readTimes(ev: string, said: Said): number {
-  if (said.held.has("second_camera") && (ev === "scareByHype" || ev === "barsByHype" || ev === "reveal" || ev === "cooldown" || ev === "premiere")) return TROPHY_NUMBERS.second_camera.times;
+  if (said.held.has("second_camera") && (ev === "scareByHype" || ev === "barsByHype" || ev === "cooldown" || ev === "premiere")) return TROPHY_NUMBERS.second_camera.times;
   if (said.held.has("must_go") && (ev === "barsByUsed" || ev === "scareByUsed" || ev === "blockByUsed")) return GIVEAWAY_TROPHIES.must_go.times;
   return 1;
 }
@@ -255,8 +255,6 @@ function clauseOf(ev: string, k: number, q: (noun: (n: number) => string) => str
       return `for the rest of this turn, every Loud lands ${moreTimes(k)}`;
     case "barsByHype":
       return `put up ${q(barsNoun)} for each Hype`;
-    case "reveal":
-      return `${spendWords(said)}: frighten every loose thing ${num} for each`;
     case "cooldown":
       return `${spendWords(said)}: gain ${num} ${said.block} for each`;
     case "doubleHype":
@@ -656,14 +654,10 @@ function clausesOf(game: Game, card: CardDef, tier: number, held?: readonly stri
       [last.floor, last.op] = [last.op, i];
       continue;
     }
-    // Live Stream's better face says what lasts first, so it does not open as a card that gives Hype and stays does; The Big
-    // Reveal and Biggest Giveaway Ever say what is given now first, each a line shorter for it (as asked, 2026-12-23).
+    // Live Stream's better face says what lasts first, so it does not open as a card that gives Hype and stays does; Biggest
+    // Giveaway Ever says what is given now first, a line shorter for it (as asked, 2026-12-23).
     if (op.ev === "hypeTurn" && last !== undefined && last.ev === "hype") {
       body.splice(body.length - 1, 0, { ev: op.ev, text: `this fight, gain ${q(() => "")} Hype a turn`, op: i, floor: null });
-      continue;
-    }
-    if (op.ev === "reveal" && last !== undefined && last.ev === "scareLoose") {
-      body.push({ ev: op.ev, text: `${spendWords(said)}: ${q(() => "")} more for each`, op: i, floor: null });
       continue;
     }
     if (op.ev === "giveaway" && last !== undefined && last.ev === "scareLoose") {
@@ -760,18 +754,15 @@ function numbersNow(game: Game, card: CardDef, tier: number, held: readonly stri
   const frightens = (b: Clause): boolean => b.sum !== undefined || FRIGHTENS.has(evAt(effect, b.op)) || (b.floor !== null && FRIGHTENS.has(evAt(effect, b.floor)));
   const main = landsAt(effect);
   const { it, other, known } = body.some(frightens) ? landsNow(now.fight, now.inHand, on, body.some((b) => b.op !== main && (b.ev === "scareLoose" || b.ev === "scareClass"))) : { it: null, other: null, known: false };
-  // The Big Reveal's Hype has its own number beside what the card gives without it.
-  const reveal = body.find((b) => b.ev === "reveal"), spent = reveal === undefined ? 0 : Math.min(it ?? 0, counts(reveal)[0]?.n ?? 0);
   // What a hush takes off its Loud goes with the number, one that is as printed too: its horn says it struck through.
   const noise = loud === null ? null : read({ op: loud.op, floor: null });
   const louds = loud === null || noise === null ? [] : loud.counted ? (noise.n === loud.n && noise.hushed === undefined ? [] : [noise]) : put(loud.op, noise.n, loud.n);
   const hushed = loud === null || noise?.hushed === undefined ? louds : [{ ...(louds[0] ?? { op: loud.op, floor: null, n: noise.n, was: numberAt(printed, loud.op) }), hushed: noise.hushed, ...(noise.saved === true ? { saved: true as const } : {}) }];
   return [
     ...body.flatMap((b): readonly AmountNow[] => {
-      if (b === reveal) return counts(b).map((a) => ({ ...a, n: spent }));
       if (!frightens(b)) return [b, ...(b.also ?? [])].flatMap((c) => (plain(c) ? put(c.op, read(c)?.n ?? null) : (read(c) ?? [])));
       if (b.ev === "scareClass") return [...put(main, it), ...put(b.op, other)];
-      if (b.op === main) return put(main, it === null ? null : it - spent);
+      if (b.op === main) return put(main, it);
       if (b.ev === "scareLoose") return put(b.op, other);
       // Double Take's better face keeps its first number; what its doubling comes to waits for the thing it is aimed at.
       if (it === null || b.ev === "scare" || (b.ev === "doubleFright" && !known)) return [];
@@ -1561,7 +1552,7 @@ export type CageView = {
 
 /** The cage words that read Hype, shown in a deck that holds one, and those that read the turn's Loud, shown while one is in his hand (2.9). */
 // A3 r1's integrator: Premiere Night reads it too, and Bodyguards hears it come.
-const HYPE_EVS: ReadonlySet<string> = new Set(["doubleHype", "scareByHype", "barsByHype", "reveal", "cooldown", "megaphone", "drawByHype", "premiere", "hypeBlock"]);
+const HYPE_EVS: ReadonlySet<string> = new Set(["doubleHype", "scareByHype", "barsByHype", "cooldown", "megaphone", "drawByHype", "premiere", "hypeBlock", "pickDraw"]);
 /** Whether Hype is on the screen: a card in the deck reads it, or Teleprompter does (2026-12-23: it drew by a Hype no screen showed). */
 const hypeShown = (deck: ReadonlySet<string>, held: Trophies): boolean => held.teleprompter || [...HYPE_EVS].some((e) => deck.has(e));
 

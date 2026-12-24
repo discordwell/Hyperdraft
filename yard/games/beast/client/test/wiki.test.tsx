@@ -6,9 +6,9 @@
 import { createHash } from "node:crypto";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it } from "vitest";
 import type { Action, ActionKey as CoreKey, GameState } from "../../../../packages/core/src/index.ts";
-import { LAST_STOP, bossesOf, cardTextAt, cloneState, goldText, legalActions, newRun, relicText, seed, step, topTier } from "../../../../packages/core/src/index.ts";
+import { LAST_STOP, UNKNOWN_STOP, bossesOf, cardTextAt, cloneState, goldText, legalActions, newRun, relicText, seed, step, topTier } from "../../../../packages/core/src/index.ts";
 import type { DesignBox, GameShape } from "../../../../packages/shell/src/game.ts";
 import { Page } from "../../../../packages/shell/src/app/App.tsx";
 import { NewRun } from "../../../../packages/shell/src/app/NewRun.tsx";
@@ -18,6 +18,7 @@ import { Store } from "../../../../packages/shell/src/app/store.ts";
 import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
 import { ASKS } from "../../../../packages/shell/src/lookback/WhyLost.tsx";
 import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
+import { entriesRead } from "../../../../packages/shell/test/helpers.ts";
 import { compileTerms, findTerms } from "../../../../packages/wiki/src/registry.ts";
 import { playerSaid } from "../../../../packages/wiki/src/said.ts";
 import { shellAskFile } from "../../../../packages/wiki/src/ask.ts";
@@ -34,6 +35,7 @@ import type { KindKey } from "../../mechanics/cage/cards.ts";
 import { kindId } from "../../mechanics/cage/cards.ts";
 import { thingDataOf } from "../../mechanics/cage/data.ts";
 import { ownMoves } from "../../test/helpers/foe-fight.ts";
+import { stops } from "../../wiki/events.ts";
 import { QUESTIONS } from "../../wiki/questions.ts";
 import { T, terms } from "../../wiki/terms.ts";
 import { bagTip } from "../bag.tsx";
@@ -411,15 +413,22 @@ describe("the signs the answers name, as the pages draw them", () => {
 describe("the popouts that open the run's own pages", () => {
   const held = new Set(shellAskFile(game, "beast", client.words.title, terms).pages.map((p) => p.id));
 
-  it("opens the map's page from a room's sign, and Rest's, the Shop's and the boss's own from theirs", () => {
-    expect(held.has("t:map")).toBe(true);
-    const boss = bossThing(game, lastCaseOf(game, engine.observe(between() as BeastState)));
+  afterEach(forgetPages);
+
+  // Regression (as asked, 2026-12-24): a Fight, a Hard fight, an Unknown and the Lockers all led to the page of the map.
+  it("opens from a room's sign who the plan says waits there, else what such a room is, and never what an Unknown holds", async () => {
+    const s = between(), o = engine.observe(s as BeastState), boss = bossThing(game, lastCaseOf(game, o));
     expect(boss).not.toBeNull();
-    const own: Readonly<Record<string, string>> = { rest: "t:rest", shop: "t:shop", [LAST_STOP]: boss! };
-    for (const [on, markup] of drawnOn(between())) {
-      const stops = [...markup.matchAll(/<[^>]*data-stop-kind="([^"]+)"[^>]*>/g)].map((m) => [m[1]!, /data-thing="([^"]*)"/.exec(m[0])?.[1]] as const);
-      expect(new Set(stops.map(([kind]) => kind)).size, on).toBeGreaterThan(5);
-      for (const [kind, to] of stops) expect(to, `${kind} on ${on}`).toBe(own[kind] ?? "t:map");
+    const foes = Object.values(game.content.enemies).map(({ id, name, role }) => ({ id, name, act: 1, role, fights: [] }));
+    await entriesRead({ stops, foes: foes as never });
+    const hard = new Map(o.run.map!.stops.flatMap((x) => (x.kind === "hard" ? [[x.id, foes.find((f) => f.name === x.name)!.id]] : [])));
+    expect(hard.size).toBeGreaterThan(0);
+    const ofKind = (kind: string) => (kind === UNKNOWN_STOP ? "s:unknown" : `s:${stops.find((x) => x.name === game.content.map!.kinds[kind]?.word)?.id}`);
+    expect(["fight", UNKNOWN_STOP, "stores", "rest", "shop"].map(ofKind)).toEqual(["s:fight", "s:unknown", "s:lockers", "s:rest", "s:shop"]);
+    for (const [on, markup] of drawnOn(s)) {
+      const signs = [...markup.matchAll(/<[^>]*data-stop="([^"]+)"[^>]*data-stop-kind="([^"]+)"[^>]*>/g)].map((m) => ({ id: m[1]!, kind: m[2]!, to: /data-thing="([^"]*)"/.exec(m[0])?.[1] }));
+      expect(new Set(signs.map((x) => x.kind)).size, on).toBeGreaterThan(5);
+      for (const { id, kind, to } of signs) expect(to, `${kind} on ${on}`).toBe(kind === LAST_STOP ? boss : kind === "hard" ? `e:${hard.get(id)}` : ofKind(kind));
     }
   });
 

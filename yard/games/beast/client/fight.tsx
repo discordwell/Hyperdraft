@@ -92,6 +92,7 @@ import { Finder, Shade } from "./finder.tsx";
 import { UNDER_RAIL } from "./hang.ts";
 import { HEAD, lineRoom } from "./corners.ts";
 import { LOUD_FS, SPARE, widthOf } from "./letters.ts";
+import { listAsked } from "./card-now.ts";
 import { FightPage, HANGS, HUNG_CSS, Peg, Rail, hangs, useSwings, heldUp, liesUnder } from "./rail.tsx";
 import { StripCard, chipWhileFlying, useFlyingCard } from "./strip.tsx";
 import type { Raised } from "./raised.tsx";
@@ -198,7 +199,8 @@ export function playSays(h: HandCard, plays: readonly { readonly key: ActionKey 
   // Regression (2026-12-22): SCP-738 hands his first card of the turn back, and the card was said to leave the
   // hand all the same. So was Got Your Nose!, back in his hand once its thing had run in (2026-12-24): what brings a card
   // back is the step's to say, whoever does it. Where only some of a card's plays come back, it says what the others do.
-  const back = (key: ActionKey): boolean => turn?.previews[key]?.back === true;
+  // One that opens a page to pick from stays in his hand until a card is taken there.
+  const back = (key: ActionKey): boolean => ((pv) => pv?.back === true || pv?.opens === true)(turn?.previews[key]);
   const gone = plays.filter((p) => !back(p.key));
   return costSays(h, plays, enc) ?? { what: gone.length === 0 ? "stays" : "leaves", of: `card:${h.uid}`, n: null, on: (gone.length === 0 ? plays : gone).map((p) => p.key) };
 }
@@ -585,12 +587,6 @@ const CHOICE_SAYS: Readonly<Record<string, { readonly asks: string; readonly und
   box: { asks: "IN THE BOX", under: "Back next turn", title: "Put a card in the box", line: "Pick a card, or DONE to stop. It comes back as your next turn starts, besides your five." },
 };
 
-/** What a card that counts the cards used up gives with none, on the choice's hover. */
-const NONE_GIVES: Readonly<Record<WithNone["glyph"], (n: number) => string>> = {
-  scare: (n) => `With none, the card frightens it ${n}.`,
-  hype: (n) => (n === 0 ? "With none, the card gives no Hype." : `With none, the card gives ${n} Hype.`),
-};
-
 /**
  * The pending choice's prompt (Give It Away's card back on top of the draw pile, core's topdeck pause; the cards New Plan
  * trades in), drawn where the ends of the turn stand and never over the hand, and never drawn as the end of the
@@ -615,7 +611,7 @@ export function ChoicePrompt(props: { readonly choice: HandChoice; readonly none
 function PickPrompt(props: { readonly choice: HandChoice; readonly none: WithNone | null; readonly spot: Rect; readonly oneRow: boolean }) {
   const upTo = props.choice.choice === "exhaustFromHand" && props.choice.must !== true;
   const says = CHOICE_SAYS[props.choice.own?.ev ?? props.choice.choice]!;
-  const tip = useTip({ title: says.title, line: props.none === null ? says.line : `${says.line} ${NONE_GIVES[props.none.glyph](props.none.n)}` }, { focusable: false });
+  const tip = useTip({ title: says.title, line: props.none === null ? says.line : `${says.line} With none, the card frightens it ${props.none.n}.` }, { focusable: false });
   return (
     <span {...tip} data-region="choice" className="display" style={{ ...at(props.spot, { height: undefined }), display: "flex", flexDirection: "column", alignItems: "center", gap: 4, textAlign: "center" }}>
       <span data-words="prompt" style={{ display: "flex", flexDirection: props.oneRow ? "row" : "column", columnGap: 10, fontSize: "var(--fs-lg)", lineHeight: 1.15 }}>
@@ -2158,7 +2154,7 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
   const laidAway = !one && sameTurn && encounterOf(m.obs)?.turn !== (v?.turn ?? enc.turn);
   const inSlot: readonly (HandCard | undefined)[] = (one ? Array.from({ length: slotCount }, (_, i) => uids.find((uid) => kept.at.get(uid) === i)) : inRow(kept, uids, laidAway ? row.now.uids : null)).map((uid) => held.hand.find((h) => h.uid === uid));
   handKeys.current = (e) => {
-    if (m.shell.intro) return false;
+    if (m.shell.intro || listAsked(m.obs) !== null) return false;
     // Enter on a control is that control's.
     if (e.key === "Enter" && e.target instanceof Element && e.target.closest("button, a[href], [role=button]") !== null) return false;
     const does = keyDoes(e.key, { at: inSlot.map((x) => x?.uid), aim, playsOf: (uid) => playsOf(m.legal, uid), choosing: choice !== null });
@@ -2193,7 +2189,8 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
   const aside = goAside(inHand, upAt < 0 ? -1 : inHand.indexOf(slots[upAt]!), manners.wide, manners.room, upAt >= 0 && inSlot[upAt]?.uid === row.on ? row.x ?? undefined : undefined);
   const asideBy = (i: number): number => (i === upAt ? aside.x - slots[i]!.x : (aside.by[inHand.indexOf(slots[i]!)] ?? 0));
   // A choice from the hand the engine waits on (Give It Away's put-back, Cardboard Box's card): the hand's cards answer it.
-  const choice = enc.pending !== null && enc.pending.choice !== "scryPlace" ? enc.pending : null;
+  // One whose cards lie elsewhere has a page of its own over this one (pick-page.tsx).
+  const choice = enc.pending !== null && enc.pending.choice !== "scryPlace" && enc.pending.list === undefined ? enc.pending : null;
   const done = m.legal.find((x) => x.action.t === "doneChoosing")?.key ?? null;
   // The card its arrow goes from: the one aimed, or, taken up by a key, the one that is up; and where it stands.
   const pointing = aiming ?? (aims && inAir === null && inSlot[upAt]?.uid === aim ? aim : null);
@@ -2656,7 +2653,7 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
         <Ends ends={offers} hp={hp} point={setOnEnd} then={thenEnds} waits={endWaits} free={one ? 0 : freeNow(held.hand, toPlay)} lit={nothingLeft(held.hand, m.shell.replayKind === "other", offers)} box={l.ends} send={send} disabled={false} />
       )}
       {/* At END TURN's right hand (asked 2026-12-23: "UNDO beside it"; it stood far off in the corner, small and grey). */}
-      <UndoButton style={{ ...at(l.undo), ...unlessCome(come, "undo"), fontSize: READ, letterSpacing: 0, padding: 0, minHeight: 0, minWidth: 0 }} />
+      {listAsked(m.obs) === null && <UndoButton style={{ ...at(l.undo), ...unlessCome(come, "undo"), fontSize: READ, letterSpacing: 0, padding: 0, minHeight: 0, minWidth: 0 }} />}
       <DragLayer
         // Over a thing it is seen through, so the thing it is about to be played on stands behind it (2026-12-23).
         draw={(f, w, h) => <Card face={f} w={w} h={h} />}

@@ -414,7 +414,8 @@ export const BOSSES: Readonly<Record<string, FightSpec>> = {
   "a2-plank": { act: 2, tier: "boss", party: "brutes", spot: "ramp", first: false },
   "a3-boss": { act: 3, tier: "boss", party: "keepers", spot: "bowl", first: false, way: { name: "The Clean Floor" } },
   "a3-collection": { act: 3, tier: "boss", party: "keepers", spot: "bowl", first: false, like: "a3-boss", way: { name: "The Collection", opens: "Now you're standing under it." } },
-  "a3-deep": { act: 3, tier: "boss", party: "keepers", spot: "bowl", first: false, like: "a3-boss", way: { name: "The Deep Pool", opens: "It's deeper than it looks." } },
+  // Called by the pool's own name, the one the opening gives it and the act bears (2026-12-24).
+  "a3-deep": { act: 3, tier: "boss", party: "keepers", spot: "bowl", first: false, like: "a3-boss", way: { name: "The Deep End", opens: "It's deeper than it looks." } },
   // The Last Park (2.10): every spot's bonus and the Ultimate bonus; Velvet, the rails' Bailiffs, then the Receiver.
   "a4-park": { act: 4, tier: "boss", party: "collectors", spot: "bowl", first: false },
 };

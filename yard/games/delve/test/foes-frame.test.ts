@@ -59,14 +59,14 @@ describe("a foe's hooks", () => {
       },
       counted: (x, done) => {
         x.me.n = done.laid.length;
-        x.sign("stretch", { block: 0, to: 2 }, done.laid.length);
+        x.sign("shakes", { block: 0, to: 2 }, done.laid.length);
       },
       blow: (x, as) => ({ amount: as.amount + (x.me.n ?? 0), times: 2 }),
     };
     const f = asks(foe, ["pick", "pick", "pick"]);
     const turn = asShown(f);
     expect(turn.hits).toEqual([[f.foes[0], 5]]);
-    expect(turn.signs.map((s) => [s.kind, s.n])).toEqual([["stops", undefined], ["spear", 4], ["stops", undefined], ["stretch", 3]]);
+    expect(turn.signs.map((s) => [s.kind, s.n])).toEqual([["stops", undefined], ["spear", 4], ["stops", undefined], ["shakes", 3]]);
     expect(turn.said[1]).toBe("Hod-carrier's spear answers Pick for 4.");
     expect(turn.lost, "4 in the Work, then 9 and 3 twice").toBe(4 + 2 * 12);
     const instead = asks({ acts: (x) => (x.strike(9), true) }, ["pick"]);
