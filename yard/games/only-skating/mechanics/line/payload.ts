@@ -25,7 +25,7 @@ import { fire, lastTrick, spinsCounted, standing as standing_, staysNow, stood, 
 import { breakAims } from "./foes.ts";
 import { habitsAtTurnEnd, wholeFight } from "./habits.ts";
 import { giveHand, handFor, tricksIn } from "./hand.ts";
-import { deal, dealAll, dealThing, heldPuts, landingOf, landingShares } from "./landing.ts";
+import { deal, dealAll, dealThing, heldPuts, landingOf, landingOnAll, landingShares } from "./landing.ts";
 import { landPrice, ridePrice, thingPrice } from "./observe.ts";
 import { armOut, bringReceiver, dropsKept, heldUp, isRising, keepsLanding, struck, throwsThem, velvetOf, weigh } from "./park.ts";
 import { hatPays, partBlock, partDid } from "./parts.ts";
@@ -125,7 +125,7 @@ function refusedOn(es: EncSim, s: LineState, foe: number): string | null {
 }
 
 /** What stands on one of them (`SpotRow.stands`) where it says why no landing reaches him. */
-const SAYS_WHY: ReadonlySet<string> = new Set(["roped_off", "at_back", "across", "behind_pots", "his_only", "behind_sword", "standing_up", "clean_floor"]);
+const SAYS_WHY: ReadonlySet<string> = new Set(["at_back", "across", "behind_pots", "his_only", "behind_sword", "standing_up", "clean_floor"]);
 
 /** Those who stand and whom she can't land on this turn, each with why (`LineView.unreached`): in the words that stand on him, else in those that refuse the landing. */
 export function unreached(es: EncSim, s: LineState): LineView["unreached"] {
@@ -340,9 +340,9 @@ function landOn(es: EncSim, s: LineState, foe: EnemyUid, mid?: { readonly all: b
   if (before !== null && holds8x4(bar)) s.doubled = true;
   const whole = wholeFight(es);
   const rose = s.rising === true;
-  const lands = thing === undefined ? landingOf(es, s, foe) : landingOf(es, s, null, thing);
+  const lands = thing !== undefined ? landingOf(es, s, null, thing) : mid?.all === true ? landingOnAll(es, s) : landingOf(es, s, foe);
   // What it costs her at the place is what the button said: asked before the blow, which may fell whoever it hangs on or bring in the next.
-  const asked = mid?.all === true && thing === undefined ? null : landCosts(es, s, lands);
+  const costs = landCosts(es, s, lands);
   // A thing that holds so much goes over first, and then what was in it comes down on them.
   const tips = thing?.all !== undefined;
   if (tips) spotLands(spot, { t: "thing", landing: lands });
@@ -380,7 +380,6 @@ function landOn(es: EncSim, s: LineState, foe: EnemyUid, mid?: { readonly all: b
     else if (after !== null && after.hp <= t.velvetFloor) emitMech(es, LINE, LINE_EV.velvet, after.hp, undefined, { foe: before.uid });
   }
   // The spot's trick, if this was it, before what they were holding over her: it may be the end of the fight.
-  const costs = mid?.all === true && thing === undefined ? landCosts(es, s, landing) : asked;
   if (!tips) spotLands(spot, thing === undefined ? { t: "land", foe: foe as number, landing } : { t: "thing", landing });
   // Dead Hang's bill (promise 14): what is held lands while a foe still stands; a landing that ends the fight pays none.
   if (es.enc.outcome === null && s.held > 0) payHeld(es, s);
