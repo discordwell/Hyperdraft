@@ -134,11 +134,13 @@ export const KING = {
 } as const;
 
 /**
- * The King in his walking house (mechanics/course/foes/kinghouse.ts), Regular and Hard: what its first step strikes for and
- * what each turn of steps adds, the health of a piece of it that falls on her blocks, one at each notch of its health bar,
- * which is cut in `parts`, and what his menders patch as it gets up.
+ * The King in his walking house (mechanics/course/foes/kinghouse.ts), Regular and Hard: what a foot strikes for in its first
+ * turn of steps, and how many times as much in each after it; how much more health than that a piece has which falls on her
+ * blocks, one at each notch of its health bar, which is cut in `parts`; and what his menders patch as it gets up.
  */
-export const HOUSE: { readonly [k in "hp" | "step" | "heavier" | "piece" | "patch"]: readonly [number, number] } & { readonly parts: number } = { hp: [1000, 3200], step: [12, 18], heavier: [5, 8], piece: [20, 30], patch: [30, 40], parts: 4 };
+export const HOUSE: { readonly [k in "hp" | "step" | "piece" | "patch"]: readonly [number, number] } & { readonly grows: number; readonly parts: number } = { hp: [1100, 3600], step: [12, 20], grows: 2, piece: [10, 20], patch: [30, 40], parts: 4 };
+/** What a foot of it strikes for in its turn of steps number `turn`, from 0. */
+export const stepOf = (hard: boolean, turn: number): number => Math.round(HOUSE.step[hard ? 1 : 0] * HOUSE.grows ** turn);
 /** The moves of the house its rule names. */
 export const HOUSE_MOVES = { nears: "Come Nearer", step: "Step", rises: "Get Up" } as const;
 

@@ -6,13 +6,13 @@
 // down. So she lays there what is done before the foot comes, sets what is meant to stand somewhere else, or stacks a wall
 // there on purpose; one wall trips it, and two spare her the other foot as well.
 //
-// It walks one block further with each turn of steps, and each is heavier than the last, so a long fight needs a taller
+// It walks one block further with each turn of steps, and each strikes twice as hard as the last, so a long fight needs a taller
 // wall. At each notch of its health a piece falls off onto her blocks and stands there as a wall, so a deck with no walls
 // gets the thing that trips it by hitting hard.
 
 import type { EnemyUid } from "../../../../../packages/core/src/index.ts";
 import { enemyByUid } from "../../../../../packages/core/src/index.ts";
-import { HOUSE, HOUSE_MOVES } from "../../../content/act3/foes.ts";
+import { HOUSE, HOUSE_MOVES, stepOf } from "../../../content/act3/foes.ts";
 import { KIT } from "../../../content/kit.ts";
 import type { Built, CourseState } from "../../types.ts";
 import { MADE, standMade } from "../keepsakes.ts";
@@ -33,7 +33,7 @@ const stepped = ({ me }: FoeCtx): number => Number(me.own?.["stepped"] ?? 0);
 /** Its shadow falls on the two blocks it steps on next. */
 function looms(x: FoeCtx): void {
   const [at, next] = feetAt(x.c.len, stepped(x));
-  Object.assign(x.me, { at, next, n: HOUSE.step[on(x.hard)] + HOUSE.heavier[on(x.hard)] * stepped(x) });
+  Object.assign(x.me, { at, next, n: stepOf(x.hard, stepped(x)) });
 }
 
 const under = (c: CourseState, block: number): Built | undefined => c.built.find((b) => onCourse(b) && b.at <= block && block < b.at + b.width);
@@ -78,7 +78,7 @@ function sheds(x: FoeCtx): void {
   for (let piece = was; piece < now; piece++) {
     const block = fallsOn(x);
     if (block === undefined) return;
-    const uid = standMade(x.es, x.c, MADE.wall, block), health = HOUSE.piece[on(x.hard)];
+    const uid = standMade(x.es, x.c, MADE.wall, block), health = stepOf(x.hard, stepped(x)) + HOUSE.piece[on(x.hard)];
     x.c.built.find((b) => b.uid === uid)!.health = health;
     x.c.pieces = { ...x.c.pieces, [uid]: piece };
     x.sign("sheds", { block }, health);
@@ -92,9 +92,9 @@ export const kinghouse: Foe = {
     "The left foot comes down first, then the right. One wall that holds is enough for the house to fall over, but the other foot still comes down before it does.",
     "A foot strikes what stands on its block. What is no wall is thrown down to the discard pile. A wall takes the step with its health, and holds it if it has more. What it can't take goes on to you.",
     "It comes from above, so your other walls do not meet it. Your Guard does.",
-    `Each turn of steps strikes for ${HOUSE.heavier[0]} more than the last, ${HOUSE.heavier[1]} on Hard.`,
+    `Each turn of steps strikes ${HOUSE.grows === 2 ? "twice" : `${HOUSE.grows} times`} as hard as the last.`,
     `As it gets up, his menders patch up to ${HOUSE.patch[0]} of its health, ${HOUSE.patch[1]} on Hard, unless you have their bucket.`,
-    `Its health bar has ${HOUSE.parts - 1} notches. For each one it has come past as your Work ends, a piece of the house falls off and stands on your blocks as a wall with ${HOUSE.piece[0]} health, ${HOUSE.piece[1]} on Hard: under the right foot, or under the left if something stands there, or else on the last free block.`,
+    `Its health bar has ${HOUSE.parts - 1} notches. For each one it has come past as your Work ends, a piece of the house falls off and stands on your blocks as a wall, with enough health to hold one step: under the right foot, or under the left if something stands there, or else on the last free block.`,
     "The shield-bearer's shield holds the first foot.",
   ],
   puts: { move: HOUSE_MOVES.rises, says: "It Gets Up after a turn in which something held its foot." },
@@ -136,7 +136,7 @@ export const kinghouse: Foe = {
     // It comes back to every block within a walk there and back.
     for (let i = 0; i < 2 * x.c.len; i++) {
       const onIt = feetAt(x.c.len, stepped(x) + i).some((b) => thing.at <= b && b < thing.at + thing.width);
-      if (onIt && (!wall || thing.health <= x.lands(n + i * HOUSE.heavier[on(x.hard)]))) return i + 1;
+      if (onIt && (!wall || thing.health <= x.lands(n * HOUSE.grows ** i))) return i + 1;
       if (onIt && wall) return Infinity;
     }
     return Infinity;

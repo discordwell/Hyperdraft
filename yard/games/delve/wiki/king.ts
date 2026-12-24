@@ -18,7 +18,7 @@ function houseTurns(): OwnPart {
     place: "moves",
     lines: [
       `Turn 1, ${HOUSE_MOVES.nears}: it comes up to your blocks and strikes nobody.`,
-      `From turn 2 on, ${HOUSE_MOVES.step}: each foot strikes for ${HOUSE.step[0]} the first time, ${HOUSE.step[1]} on Hard. Each turn of steps after that strikes for ${HOUSE.heavier[0]} more, ${HOUSE.heavier[1]} on Hard.`,
+      `From turn 2 on, ${HOUSE_MOVES.step}: each foot strikes for ${HOUSE.step[0]} the first time, ${HOUSE.step[1]} on Hard. Each turn of steps after that strikes ${HOUSE.grows === 2 ? "twice" : `${HOUSE.grows} times`} as hard as the last.`,
       `${HOUSE_MOVES.rises}: only in the turn after a wall has held its foot. It strikes nobody, and his menders patch up to ${both(HOUSE.patch)}.`,
     ],
   };

@@ -1068,7 +1068,8 @@ const N_SAID: { readonly [ask: string]: ((n: number) => string) | undefined } = 
  */
 function foeLine(f: CourseView["foes"][number], place: Place, numbered: boolean): string {
   // 2026-12-22: the block a foe's question stands on, and the one it goes to.
-  const at = f.at === undefined ? null : `${f.hangs === true ? "over" : "at"} block ${f.at + 1}${f.next === undefined ? "" : `, block ${f.next + 1} next`}`;
+  // Where the feet of The King's house come down is said whole in what he `has`.
+  const at = f.at === undefined || f.ask === "kinghouse" ? null : `${f.hangs === true ? "over" : "at"} block ${f.at + 1}${f.next === undefined ? "" : `, block ${f.next + 1} next`}`;
   const n = f.ask === undefined || f.n === undefined ? null : (N_SAID[f.as ?? f.ask]?.(f.n) ?? null);
   const marks = [f.front ? "front" : null, f.lit ? "lit" : UNLIT[place], f.night ? "night thing" : null, at, n];
   return `${f.name}${numbered ? ` ${f.uid}` : ""} (${marks.filter((m) => m !== null).join(", ")})`;
