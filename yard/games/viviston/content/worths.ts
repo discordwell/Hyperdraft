@@ -32,6 +32,7 @@ import { PEOPLE } from "./people.ts";
  * copies saved 0.7, 0.1 and 0.6) and hatStand (2.4; 0.2 and 0.5). coldHands earned its number, each copy of it: 3.4, 1.4, 1.1, 1.8.
  * bootScraper and captainsChair have new rules since: every form of both was measured anew in 624 hard fights and bosses (bootScraper as it is
  * taken in 972), the player TWO, on the same scale and drawn in the same way (asked for so, 2026-12-24).
+ * breastbone, cargoVise and inTow are new and not measured yet: theirs is a guess beside parts of their kind (asked for so, 2026-12-24).
  * A number is what a part saves in chance company: what letterbox and bigLoudOne, both grown their own way, do for each other
  * is in neither of their numbers.
  */
@@ -43,8 +44,10 @@ export const SAVES: Readonly<Record<string, readonly [number, number, number]>> 
   bilgePump: [0.3, 2, 2],
   boa: [0.3, 1.3, 1.2],
   bootScraper: [1.7, 2, 2],
+  breastbone: [1.4, 2.4, 2.6],
   burningGlass: [1.6, 2.4, 2.8],
   captainsChair: [2.2, 2.7, 2.8],
+  cargoVise: [1.6, 2.4, 2.4],
   churchOrgan: [1.5, 1.8, 1.5],
   coatHooks: [0.9, 2.2, 1.9],
   coldHands: [3, 4.1, 4.5],
@@ -74,6 +77,7 @@ export const SAVES: Readonly<Record<string, readonly [number, number, number]>> 
   hug: [1.3, 3, 3],
   hush: [0.5, 1.4, 2.1],
   idleHands: [1.1, 1.1, 1.8],
+  inTow: [1.8, 2.4, 2.6],
   itchyPalm: [1.2, 1.2, 1.8],
   jackInTheBox: [0.3, 1.3, 2.1],
   kettleLid: [1.1, 2.2, 1.4],

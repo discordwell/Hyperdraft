@@ -1,7 +1,7 @@
 // What she tears off them: the taken commons and uncommons. The words and the exact rules: C1 and C2 of the pool.
 
 import { NEVER, part } from "../../fight/types.ts";
-import type { Act, Broken, C, Card, Hand, Hit, SeenFoe, Throw } from "../../fight/types.ts";
+import type { Act, Broken, C, Card, Hand, Hit, SeenFoe, SeenThing, Throw } from "../../fight/types.ts";
 import { NUMBERS } from "../numbers.ts";
 import { meets, passes } from "./blows.ts";
 import { biggest, has, lidded } from "./lid.ts";
@@ -437,11 +437,12 @@ export const bigLoudOne = part({
   job: "one blow out of all that is thrown in a turn",
   on: {
     again: (c, _a, _n, id) => c.thing(id) !== undefined,
-    hurls: (c, a, _n, id, to, own) => {
+    hurls: (c, a, _n, id, to) => {
       const x = c.thing(id);
       if (!x || !c.foe(to)) return false;
       c.words(x, a);
-      c.grow(x, (c.s.now.flung ?? 0) - own, a.id);
+      // All that was thrown this turn, itself with all that makes its throw harder.
+      c.grow(x, (c.s.now.flung ?? 0) - x.n, a.id);
       c.loft(x, to);
       return true;
     },
@@ -763,4 +764,35 @@ export const burningGlass = part({
   },
   own: { name: "Dark Glass", grip: 4, n: { dark: 0 }, text: "Instead: once a fight, it can hurt a ship it held last turn by {each} for each of the city's lights that are dark. No more go out." },
   metal: { name: "Passing Glare", grip: 4, n: { next: 1 }, text: "The next ship to the right is hurt as much." },
+});
+
+/** How far this stands from the ship in the jaws, in bays; null: one of the two stands nowhere. */
+const apart = (f: SeenFoe | undefined, rib: number | null): number | null => (f === undefined || f.rib === null || rib === null || f.rib === rib ? null : Math.abs(f.rib - rib));
+/** What a thing before another bay adds to the squeeze: one that stands there or is held, and is a container, a wreck or a missile. */
+const jaw = (c: C, f: SeenFoe | undefined, x: SeenThing, far: number): number => {
+  const off = apart(f, x.rib);
+  return off !== null && off <= far && ["crate", "wreck", "shell"].includes(x.kind) && x.land === null && (x.stands || c.holders(x.id).length > 0) ? x.n : 0;
+};
+/** And a caught ship beside it. A pull of `NEVER` is no number. */
+const flank = (c: C, f: SeenFoe | undefined, g: SeenFoe, hulls: number): number => (hulls > 0 && g.id !== f?.id && apart(f, g.rib) === 1 && c.caught(g) && c.pullOf(g) < NEVER ? c.pullOf(g) : 0);
+const jaws = (c: C, id: string | null, n: { readonly far: number; readonly hulls: number }): number => {
+  const f = c.foe(id);
+  return c.s.things.reduce((sum, x) => sum + jaw(c, f, x, n.far), 0) + c.s.foes.reduce((sum, g) => sum + flank(c, f, g, n.hulls), 0);
+};
+export const cargoVise = part({
+  id: "cargoVise", name: "Cargo Vise", family: "taken", rarity: "uncommon", looks: "hook", grip: 3, places: 1, n: { far: 1, hulls: 0 },
+  text: "Squeezes a ship harder by the number of each container, wreck or missile in front of the bays beside it.",
+  job: "turns what guards the bays beside a caught ship into its squeeze",
+  now: { text: "{sum} harder now.", n: (c, a, n) => { const sum = jaws(c, a.on, n); return sum > 0 ? { sum } : null; } },
+  seat: {
+    bays: (c, a, n) => { const f = c.foe(a.on); return c.s.wounds.flatMap((_, rib) => { const off = apart(f, rib); return off !== null && off <= n.far ? [rib] : []; }); }, text: "{sum} harder",
+    n: (c, a, n, id) => {
+      const f = c.foe(a.on), x = c.thing(id), g = c.foe(id);
+      const sum = id === a.on ? jaws(c, id, n) : x !== undefined ? jaw(c, f, x, n.far) : g !== undefined ? flank(c, f, g, n.hulls) : 0;
+      return sum > 0 ? { sum } : null;
+    },
+  },
+  on: { work: (c, _a, n, id, g) => (c.foe(id) === undefined ? undefined : g + jaws(c, id, n)) },
+  own: { name: "Long Jaws", grip: 4, n: { far: 4 }, text: "Those in front of your other bays, too." },
+  metal: { name: "Hull on Hull", grip: 4, n: { hulls: 1 }, text: "A caught ship beside it as well, by its pull." },
 });

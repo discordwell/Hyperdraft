@@ -323,9 +323,9 @@ describe("what a fight pays", () => {
 describe("what a wreck offers", () => {
   /** What each part does for her, in one word; some do two things. */
   const DOES: Readonly<Record<string, readonly string[]>> = {
-    hits: ["sorryGun", "bootScraper", "looseOne", "longNose", "bigLoudOne", "stillTicking", "tinOpener", "goodSilver", "politeCough", "niceGun", "burningGlass"],
+    hits: ["sorryGun", "bootScraper", "looseOne", "longNose", "bigLoudOne", "stillTicking", "tinOpener", "goodSilver", "politeCough", "niceGun", "burningGlass", "cargoVise"],
     holds: ["coatHooks", "coldHands", "kettleLid", "frontDoor", "doorstop", "dogLead", "letterbox", "sundayBest", "bagOfBolts", "pileUp"],
-    odd: ["coldHands", "niceGun", "hatStand", "goodBoots", "teaUrn", "oneWithButtons", "captainsChair", "bilgePump", "jackInTheBox", "readingLamp", "pileUp", "convoyLine"],
+    odd: ["coldHands", "niceGun", "hatStand", "goodBoots", "teaUrn", "oneWithButtons", "captainsChair", "bilgePump", "jackInTheBox", "readingLamp", "pileUp", "convoyLine", "inTow", "cargoVise"],
   };
   const rows = Object.entries(CARRIES) as [string, readonly string[]][];
   const START = begin(1);

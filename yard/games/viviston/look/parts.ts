@@ -11,7 +11,7 @@ export type Handed = Painted & { /** So wide is this hand over its four knuckles
 export const LIKE = { high: 620, knuckles: 145 } as const;
 
 /** Which picture each part has, by what it does (asked for so, 2026-12-23). Some are named here before they are painted. */
-const NAMED: Readonly<Record<string, string>> = {
+const PICTURE: Readonly<Record<string, string>> = {
   coatHooks: 'hook', readingLamp: 'magnet', frontDoor: 'ram-plate', sorryGun: 'rib-hammer', jackInTheBox: 'ring', goodBoots: 'engine',
   coldHands: 'jaw', tinOpener: 'shears', letterbox: 'shutter', looseOne: 'second-lance', bootScraper: 'ram-head', bigLoudOne: 'stoop',
   doorstop: 'keeper', wrongWayUp: 'wound-plug', hatStand: 'perch', longNose: 'long-lance', bagOfBolts: 'net', dogLead: 'keel-line', bilgePump: 'garden-heart', paperweight: 'hull-iron', politeCough: 'quick-spur', fishSlice: 'breakers-saw', kettleLid: 'interdict',
@@ -24,6 +24,17 @@ const NAMED: Readonly<Record<string, string>> = {
   badBlood: 'arm-shared-vein', phantomLimb: 'arm-phantom-limb', tantrum: 'arm-spasm', ticklishBit: 'arm-startle-reflex', hush: 'arm-submission-hold', welcomeAboard: 'arm-graft-bed',
   growingPains: 'arm-mimic-bud', wisdomTooth: 'arm-late-bud', seam: 'arm-suture', sling: 'arm-sling', afterYou: 'arm-offering-hand', greatArm: 'arm-great-arm',
   lap: 'arm-cradle', finger: 'arm-finger', neverLetGo: 'arm-locking-tendon', newborn: 'arm-new-hand', itStuck: 'arm-settling-copy',
+};
+/**
+ * New ones: the picture each is to have, and the one that stands there until it does. When it comes, its row under `PAINTED` is all it needs
+ * (asked for so, 2026-12-24). `fight-` and `grip-` go by the same names.
+ */
+const SOON: Readonly<Record<string, readonly [its: string, until: string]>> = {
+  breastbone: ['arm-breastbone', 'arm-settling-copy'],
+  cargoVise: ['cargo-vise', 'jaw'],
+  inTow: ['in-tow', 'pair-line'],
+  deadAhead: ['arm-dead-ahead', 'arm-locking-tendon'], falseRib: ['arm-false-rib', 'arm-training-fibre'],
+  pileUp: ['pile-up', 'wound-plug'], convoyLine: ['convoy-line', 'pair-line'], burningGlass: ['burning-glass', 'reprisal'],
 };
 /**
  * Those that are painted, in dots of the picture; every one of them lies in its file with its forearm coming from below, and all their hands are of one size (asked for so, 2026-12-23):
@@ -111,25 +122,19 @@ const PAINTED: Readonly<Record<string, Omit<Handed, 'like'>>> = {
   'arm-phantom-limb': { w: 308, h: 590, knuckles: 150, wrist: { x: 118, y: 548 }, half: 36, heel: 380, pinch: { x: 157, y: 206 }, works: { x: 157, y: 206, way: -0.01 }, edge: 'below', angle: 0 },
   'arm-settling-copy': { w: 245, h: 533, knuckles: 145, wrist: { x: 96, y: 491 }, half: 43, heel: 340, pinch: { x: 87, y: 238 }, works: { x: 87, y: 238, way: -0.01 }, edge: 'below', angle: 0 },
 };
-/** Those whose picture is on its way: its name, and until it is here that of the one that stands for it: for a hand of her own an arm that is seldom seen beside it, for one off a ship the nearest tool. When one comes, its row goes into `PAINTED`, and nothing else changes (asked for so, 2026-12-24). */
-const AWAITED: Readonly<Record<string, readonly [name: string, until: string]>> = {
-  deadAhead: ['arm-dead-ahead', 'arm-locking-tendon'], falseRib: ['arm-false-rib', 'arm-training-fibre'],
-  pileUp: ['pile-up', 'wound-plug'], convoyLine: ['convoy-line', 'pair-line'], burningGlass: ['burning-glass', 'reprisal'],
-};
-const PICTURE: Readonly<Record<string, string>> = { ...NAMED, ...Object.fromEntries(Object.entries(AWAITED).map(([id, [name, until]]) => [id, name in PAINTED ? name : until])) };
-/** Another's picture stands for it until its own is here. */
-export const awaited = (find: string): boolean => find in AWAITED && !(AWAITED[find]![0] in PAINTED);
 /** The name of its picture, painted or not. */
-export const partOf = (find: string): string | null => PICTURE[find] ?? null;
+export const partOf = (find: string): string | null => { const soon = SOON[find]; return soon === undefined ? (PICTURE[find] ?? null) : PAINTED[soon[0]] === undefined ? soon[1] : soon[0]; };
+/** Its own picture is still to come: the one of another part stands there. */
+export const standsIn = (find: string): boolean => SOON[find] !== undefined && partOf(find) !== SOON[find][0];
 /** The hand that has this find, and its picture; null: it has none of its own yet. */
-export function partIn(find: string): { readonly hand: Handed; readonly src: string } | null { const name = PICTURE[find] ?? '', hand = PAINTED[name]; return hand === undefined ? null : { hand: { ...hand, like: (LIKE.high * hand.knuckles) / LIKE.knuckles }, src: url(name.startsWith('arm-') ? name : `part-${name}`) }; }
+export function partIn(find: string): { readonly hand: Handed; readonly src: string } | null { const name = partOf(find) ?? '', hand = PAINTED[name]; return hand === undefined ? null : { hand: { ...hand, like: (LIKE.high * hand.knuckles) / LIKE.knuckles }, src: url(name.startsWith('arm-') ? name : `part-${name}`) }; }
 /** Every part that has a painted hand of its own. */
-export const inHands = (): readonly string[] => Object.keys(PICTURE).filter((id) => PAINTED[PICTURE[id]!] !== undefined);
+export const inHands = (): readonly string[] => [...Object.keys(PICTURE), ...Object.keys(SOON)].filter((id) => PAINTED[partOf(id)!] !== undefined);
 /** How far its picture goes out to both sides of the wrist (`beside.ts`). */
-export const outlineOf = (find: string): (typeof BESIDE)[string] | null => BESIDE[PICTURE[find] ?? ''] ?? null;
+export const outlineOf = (find: string): (typeof BESIDE)[string] | null => BESIDE[partOf(find) ?? ''] ?? null;
 /** Her hand with this very part, or that is this part, wherever one is shown, at a dock and in the wiki alike: a hand of her own that is not painted yet is a plain one. Null: it was taken and has no picture in a hand yet (asked for so, 2026-12-23). */
 export const shownOf = (find: string, family: 'start' | 'grown' | 'taken'): { readonly hand: Painted; readonly src: string } | null => partIn(find) ?? (family === 'taken' ? null : EMPTY);
 /** The piece of it that stands on her strip; null: it has none yet. */
 export function pieceIn(find: string): string | null { const name = `seat-${find}`; return has(name) ? url(name) : null; }
 /** The same find without the hand it is painted in, as it drifts in a wreck field (`loose-`); null: there it is seen in that hand (asked for so, 2026-12-23). */
-export function looseOf(find: string): string | null { const name = `loose-${PICTURE[find] ?? ''}`; return has(name) ? url(name) : null; }
+export function looseOf(find: string): string | null { const name = `loose-${partOf(find) ?? ''}`; return has(name) ? url(name) : null; }
