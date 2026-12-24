@@ -5,7 +5,6 @@
 import type { CardFaceView, CardUid, EndTurnPlan } from "@yard/core";
 import type { CaseView } from "@yard/mechanics";
 import { useState } from "react";
-import type { CSSProperties } from "react";
 import type { Rect } from "../shared/layout/screens.ts";
 import { PHONE } from "../shared/layout/phone.ts";
 import { BAR, Card, wordsRead } from "../shared/ui/card/Card.tsx";
@@ -98,7 +97,7 @@ export function FaceUp(props: { readonly m: EncounterModel }) {
         return face === null ? null : (
           <div key={uid} data-face-up={i} data-up={stands ? "true" : undefined} onPointerEnter={() => setUp(uid)} onPointerLeave={down} onFocus={() => setUp(uid)} onBlur={down} style={at({ x: rect.x - (w - rect.w) / 2, y: rect.y - (h - rect.h) / 2, w, h }, { zIndex: stands ? 2 : 1 })}>
             <Card face={face} act={m.act} w={w} h={h} wordless={small && !stands} tips typeWord={false} />
-            {does !== null && <Does does={does} size={Math.max(PHONE.text, Math.round(h * 0.1))} style={{ position: "absolute", left: "50%", bottom: 0, transform: "translate(-50%, 50%)" }} />}
+            {does !== null && <Does does={does} size={Math.max(PHONE.text, Math.round(h * 0.1))} hangs={0.5} />}
             {i === 0 && fate !== null && <HandTagMark looked tag={{ by: null, pic: view?.says?.sign.pic ?? null, words: { page: "t:odd-rule", title: fate, line: view?.says?.line ?? "" } }} />}
           </div>
         );
@@ -111,9 +110,9 @@ export function FaceUp(props: { readonly m: EncounterModel }) {
 const faceHere = (m: EncounterModel, uid: CardUid): CardFaceView | null => (m.laid === undefined ? null : m.printedOf(uid)) ?? m.faceOf(uid);
 const doesHere = (m: EncounterModel, uid: CardUid): LaidCard | null => m.laid?.find((c) => c.uid === uid) ?? null;
 
-/** What a card does in his hands, on the card: the number he hits you for, and the Block he has of it. */
-function Does(props: { readonly does: LaidCard; readonly size: number; readonly style?: CSSProperties }) {
-  const { does, size } = props;
+/** What a card does in his hands: the number he hits you for, and the Block he has of it. It hangs from the card's foot, so much of its height below it. */
+function Does(props: { readonly does: LaidCard; readonly size: number; readonly hangs: number }) {
+  const { does, size, hangs } = props;
   const one = (kind: "harm" | "self", sym: "fist" | "shield", n: number) => (
     <span style={{ ...chipColours(kind), display: "inline-flex", alignItems: "center", gap: 0.15 * size, padding: `0 ${0.3 * size}px`, borderRadius: 0.25 * size, fontSize: size, lineHeight: 1.3 }}>
       <Sym name={sym} size={size} />
@@ -121,7 +120,7 @@ function Does(props: { readonly does: LaidCard; readonly size: number; readonly 
     </span>
   );
   return (
-    <span className="display" data-does={does.uid} aria-hidden="true" style={{ display: "inline-flex", gap: 2, zIndex: 3, ...props.style }}>
+    <span className="display" data-does={does.uid} aria-hidden="true" style={{ position: "absolute", left: "50%", bottom: 0, transform: `translate(-50%, ${100 * hangs}%)`, display: "inline-flex", gap: 2, zIndex: 3 }}>
       {does.hits > 0 && one("harm", "fist", does.hits)}
       {does.covers > 0 && one("self", "shield", does.covers)}
     </span>
@@ -133,15 +132,17 @@ function Tab(props: { readonly face: CardFaceView; readonly index: number; reado
   const { face, rect } = props;
   const tip = useTip(cardWords(face));
   return (
-    <div {...tip} data-face-up={props.index} aria-label={`${cardName(face)}, cost ${face.cost ?? "none"}. ${face.text}`} style={at(rect, { zIndex: 1, display: "flex", flexDirection: "column", gap: 1, padding: "2px 4px", borderRadius: 6, borderTop: `5px solid ${BAR[face.type].background}`, background: "var(--paper)", color: "var(--ink)", boxShadow: "var(--shadow-hard)", overflow: "hidden" })}>
-      <span aria-hidden="true" style={{ display: "flex", alignItems: "center", gap: 4 }}>
-        <span className="display" style={{ width: 15, height: 15, borderRadius: "50%", background: "var(--cost)", color: "var(--on-cost)", border: "1.5px solid var(--cost-ring)", display: "grid", placeItems: "center", fontSize: 11, lineHeight: 1 }}>
-          {face.cost ?? "\u2013"}
+    <div style={at(rect, { zIndex: 1 })}>
+      <div {...tip} data-face-up={props.index} aria-label={`${cardName(face)}, cost ${face.cost ?? "none"}. ${face.text}`} style={{ position: "absolute", inset: 0, display: "flex", flexDirection: "column", gap: 1, padding: "2px 4px", borderRadius: 6, borderTop: `5px solid ${BAR[face.type].background}`, background: "var(--paper)", color: "var(--ink)", boxShadow: "var(--shadow-hard)", overflow: "hidden" }}>
+        <span aria-hidden="true" style={{ display: "flex", alignItems: "center", gap: 4 }}>
+          <span className="display" style={{ width: 15, height: 15, borderRadius: "50%", background: "var(--cost)", color: "var(--on-cost)", border: "1.5px solid var(--cost-ring)", display: "grid", placeItems: "center", fontSize: 11, lineHeight: 1 }}>
+            {face.cost ?? "\u2013"}
+          </span>
+          <Symbols symbols={face.symbols} size={tabLines(rect.w, face.symbols.length).size} gap={1} />
         </span>
-        <Symbols symbols={face.symbols} size={tabLines(rect.w, face.symbols.length).size} gap={1} />
-        {props.does !== null && <Does does={props.does} size={PHONE.text} style={{ marginLeft: "auto" }} />}
-      </span>
-      <TabName face={face} size={PHONE.text} room={`${rect.w}|${rect.h}`} style={{ flex: 1 }} />
+        <TabName face={face} size={PHONE.text} room={`${rect.w}|${rect.h}`} style={{ flex: 1 }} />
+      </div>
+      {props.does !== null && <Does does={props.does} size={PHONE.text + 1} hangs={0.85} />}
     </div>
   );
 }
