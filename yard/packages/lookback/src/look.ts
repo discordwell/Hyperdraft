@@ -109,7 +109,7 @@ export async function lookBack<G extends GameShape>(r: Rules<G>, fight: FightKep
   if (lived.length > 0) tell({ lines: lived, end: null });
 
   const quick = now();
-  ownTurn(r, startOf(turns[0]!));
+  if (r.full !== true) ownTurn(r, startOf(turns[0]!));
   const steps = now() - quick > STEPS.slowMs ? STEPS.few : STEPS.all;
 
   // 1. Which turn. Each place in the fight is played on from by the player alone. The search is not halved but quartered: the

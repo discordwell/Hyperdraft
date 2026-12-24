@@ -15,12 +15,13 @@ lies in the run's save, with RECORD RUNS on or off, and goes nowhere else. A new
 
 ## What it does
 
-1. It begins the lost fight again and goes through it by his own keys, to have every turn as it began.
+1. It begins the lost fight again and goes through it by his own keys, to have every turn as it began. His last turn is looked at
+   first: if it could have been lived through, that line stands within a second or two.
 2. From where a turn began the strong player of `packages/sim`, with a narrow search, plays on to the end four times. The cards to
    come and all else he could not see are drawn anew each time, so the answer never rests on a hidden card.
 3. A quarter of the fight at a time it finds the turn before which it mostly wins and after which it seldom does.
-4. It plays that turn his way and its own way on the same shuffles. If his way is no worse, the cards that came after lost
-   the fight, and the line says that.
+4. It plays that turn his way and its own way on the same shuffles. If his way is worse, the turn is told at once, before the
+   search for what to change in it. If it is no worse, the cards that came after lost the fight, and the line says that.
 5. It tries one change at a time: a card left out, played, or played on another; two in another order; another way to end the turn;
    the strong player's own turn, cut down to the least that does as well. The best stay for a second and a third round.
 6. Of those that win about as often it keeps the smallest, and plays both ways again on ten shuffles nobody has seen yet. It says the change only
@@ -29,7 +30,8 @@ lies in the run's save, with RECORD RUNS on or off, and goes nowhere else. A new
 
 Up to four workers share the plays, one fewer than the machine has cores. Each finding is told as soon as it is there. The script of the
 workers is about 390 KB, and is fetched on the press, not before. A fight the player thinks long over (one turn takes the machine more
-than a second and a half) is played by one that looks less far ahead, 600 steps a turn in place of 1500.
+than a second and a half) is played by one that looks less far ahead, 600 steps a turn in place of 1500. A game that such a
+player plays too badly says `full` in its `Rules`, and waits longer instead.
 
 | Last Train in Chromium, four workers, a busy 8-core machine | First finding | The turn | Done |
 | --- | --- | --- | --- |
@@ -67,8 +69,9 @@ lookback: () => new Worker(new URL("./lookback.worker.ts", import.meta.url), { t
 - **Words.** Cards and foes go by the names the player reads, and END TURN is said by itself. A key that is neither a card nor the end of
   the turn gets its words in the second argument of `serve` (`Words` in `packages/lookback/src/words.ts`). Last Train says
   its lever that way: "pulled the lever to HIGHBALL". The second argument of `step` is what stood there, so that a word can
-  depend on it. `not` is what leaving the step out is called ("let Rockfish wait"), and `who` the name in it that becomes
-  "it" the second time.
+  depend on it. `not` is what leaving the step out is called ("let a ghost wait"), and `who` the name in it that becomes
+  "it" the second time. `together` says several steps as one: "sent three ghosts to guard". More than three things are not told
+  one by one: SHOW ME plays them.
 - **A game whose keys are not the steps of a turn** gives an engine of its own for this and says how the page's fight goes into
   it and back (`Rules.page`). In Pelagic the orders of the followers are keys of the page's, may stand over from the turn
   before, and are all named again in END TURN's key: with one of them changed, END TURN is another key. Its

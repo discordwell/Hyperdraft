@@ -5,7 +5,7 @@
 // follower that had a choice; the cards she gave up; and the turn's end, which is one key whatever stands.
 
 import type { Action, ActionKey as PackKey, GameState } from "../../../../packages/core/src/index.ts";
-import { actionKey, createLog, legalActions, step as packStep } from "../../../../packages/core/src/index.ts";
+import { createLog, legalActions, step as packStep } from "../../../../packages/core/src/index.ts";
 import type { Rules } from "../../../../packages/lookback/src/fight.ts";
 import type { ActionKey, GameShape } from "../../../../packages/shell/src/engine.ts";
 import type { FightKept } from "../../../../packages/shell/src/lookback/kept.ts";
@@ -186,4 +186,5 @@ export function toPage(fight: FightKept<Shape>, { state, ways }: Shown): Shown {
   return { state: { ...from, stands: true } satisfies PgState, ways: ways.map((w) => ({ ...w, keys: pressed(w.keys) })) };
 }
 
-export const rules: Rules<LookShape> = { engine: turns, game, page: { from: (f) => fromPage(f as FightKept<Shape>), to: (f, shown) => toPage(f as FightKept<Shape>, shown) } };
+/** `full`: with 600 steps in place of 1500 the player won 48 of 88 fights on Hard where it wins 69, and the strongest there is 78 (2026-12-24). */
+export const rules: Rules<LookShape> = { engine: turns, game, page: { from: (f) => fromPage(f as FightKept<Shape>), to: (f, shown) => toPage(f as FightKept<Shape>, shown) }, full: true };
