@@ -4,13 +4,12 @@ import type { Her, HerBody, Loosens, Told } from '../client/ship.ts';
 import type { Arms } from '../client/fight/arms-types.ts';
 import type { Way } from '../client/fight/blows.ts';
 import type { Hulls } from '../client/fight/hulls-types.ts';
-import { takeCovers } from '../ship-painted/ahead.ts';
 import type { Covers } from '../ship-painted/covers.ts';
 import { FLANK, SITS } from './flank.ts';
 import { atWork } from './gaze.ts';
 import { toolOf } from './grips.ts';
 import { isGreat, isPainted, shipOf, wreckage } from './ships.ts';
-import { theArms, theShips, theWhale } from './late.ts';
+import { theArms, theCovers, theShips, theWhale } from './late.ts';
 import { chip, SHEET, splinter, STONE } from './splinter.ts';
 import { wanted } from './wanted.ts';
 
@@ -53,14 +52,14 @@ function armsIn(host: HTMLElement): Required<Arms> {
   const behind = canvas(), front = canvas(); /* what lies behind a held thing lies behind all things of the fight */ host.prepend(behind); host.append(front);
   let it: Arms | null = null, size: Parameters<Arms['size']> | null = null, last: Parameters<Arms['draw']> | null = null, gone = false;
   // The shields are nobody's body: they are drawn as before, over the arms, and only a page that has one takes their drawing; that is made ready on the chart, for it holds the page up (needs.ts). Null: there is no WebGL here.
-  let shields: Covers | null | undefined;
-  const cover = (): void => {
-    if (shields !== undefined || gone) return;
-    try { shields = takeCovers(host, 'hff-arms'); /* before what was laid over the arms since */ front.after(host.lastElementChild!); if (size !== null) shields.size(...size); } catch (e) { shields = null; console.warn('no shield can be drawn here', e); }
+  let shields: Covers | null = null, asked = false;
+  const cover = async (): Promise<void> => {
+    if (asked) return; asked = true;
+    try { const { takeCovers } = await theCovers(); if (gone) return; shields = takeCovers(host, 'hff-arms'); /* before what was laid over the arms since */ front.after(host.lastElementChild!); if (size !== null) shields.size(...size); if (last !== null) shields.draw(last[3] ?? [], last[1], last[2]); } catch (e) { console.warn('no shield can be drawn here', e); }
   };
   void theArms().then(async (m) => { it = await m.armsOn(behind, front); if (gone) return it.dispose(); if (size !== null) it.size(...size); /* a page that stands still asks only once */ if (last !== null) it.draw(...last); front.dataset['arms'] = 'there'; }, (e: unknown) => console.warn('her arms did not come', e));
   return {
-    draw(arms, now, calm, over) { last = [arms, now, calm, over]; atWork.arms = arms; it?.draw(arms, now, calm); if (over !== undefined && over.length > 0) cover(); shields?.draw(over ?? [], now, calm); },
+    draw(arms, now, calm, over) { last = [arms, now, calm, over]; atWork.arms = arms; it?.draw(arms, now, calm); if (over !== undefined && over.length > 0) void cover(); shields?.draw(over ?? [], now, calm); },
     there: () => it !== null, web: (id) => it?.web?.(id) ?? null, heel: (id) => it?.heel?.(id) ?? null, plus: (id, far) => it?.plus?.(id, far) ?? null, along: (id, far) => it?.along?.(id, far) ?? null, ends: (id) => it?.ends?.(id) ?? null, off: (id, at) => it?.off?.(id, at) ?? null, spans: (...asks) => it?.spans?.(...asks) ?? null, feet: () => it?.feet?.() ?? null,
     size(...all) { size = all; it?.size(...all); shields?.size(...all); },
     dispose() { gone = true; if (atWork.arms === last?.[0]) atWork.arms = []; behind.remove(); front.remove(); it?.dispose(); shields?.dispose(); },

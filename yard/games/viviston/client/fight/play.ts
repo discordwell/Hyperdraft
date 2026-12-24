@@ -3,6 +3,7 @@
 
 import type { Spot } from "./arms-types.ts";
 import type { Leaves } from "./ends.ts";
+import { gape } from "./gape.ts";
 import { DEATH, STILL, homes } from "./ends.ts";
 import { letsAt } from "./flights.ts";
 import { gifts } from "./given.ts";
@@ -419,5 +420,3 @@ function happen({ e, takes, last, shatters: broken, hull }: Beat, s: Stage, v: F
     default: break;
   }
 }
-/** How wide a wound stands open on her. */
-export const gape = (n: number): number => (n <= 0 ? 0 : Math.min(1, 0.4 + n / 20));

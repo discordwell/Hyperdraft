@@ -1,6 +1,7 @@
 // Which ship looks how: from the kind in the rules to its pictures and its numbers. The fight, the chart and "Hers now" all ask here; how it is drawn is in corvettes.ts.
 
 import type { Way } from '../client/fight/blows.ts';
+import { url } from './art.ts';
 import { BITES, CHOPS, CUTS, DRILLS, DRIVEN_IN, DROPS, FLAYS, GOES_OFF, HOOKS, KNOCKS, LETS_GO, LOOMS, POSTS, RAKES, RAMS, RUBS, RUNS_OUT, SAWS, SEALS, SKIPS, SLAPS, SLICES, SLIDES, SPEARS, STABS, STAYS, STOOPS, SWINGS } from './moves.ts';
 import { CRUSHED, HOUSE, LOOSE, SHEET } from './splinter.ts';
 
@@ -227,3 +228,7 @@ const peopled = (kind: string): string => (OWN[kind]?.made.t === 'weights' ? 'co
 export const kinOf = (kind: string): readonly string[] => [...Object.keys(SEVERAL), ...Object.keys(OWN)].filter((k) => peopled(k) === peopled(kind));
 /** The pictures that what is left of it is made of. */
 export const wreckage = (s: Ship): readonly string[] => (typeof s.left === 'string' ? [s.left] : isBeaten(s.left) ? [s.left.bow] : s.left.painted !== undefined ? [typeof s.left.painted === 'string' ? s.left.painted : s.left.painted.bow[0]] : [...parts(s), s.glass === undefined ? 'torn' : SHEET]);
+/** The pictures of the ship that will be met as the `n`th of its fight, one over the other, for where it is shown small; null for one that is not painted in this look. `all`: it stands for all of them, where they come as one. `afar`: it is seen on the map. */
+export const smallShip = (kind: string, n: number, all = false, afar = false): readonly string[] | null => { const s = shipOf(kind, n); return s === null ? null : afar && s.far !== undefined ? [url(s.far)] : all && s.gang !== undefined ? [url(s.gang.page)] : forPage(s).toReversed().map(url); };
+/** Whether that is a stretch of something that has no ends. */
+export const endless = (kind: string): boolean => shipOf(kind, 0)?.far !== undefined;

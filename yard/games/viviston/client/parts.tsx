@@ -22,7 +22,7 @@ import type { Purse, Shape } from "./engine.ts";
 import { cardName, nameOf } from "./engine.ts";
 import { faceOf, lineOf, linesOf, waysOf } from "./face.ts";
 import type { PartFace } from "./face.ts";
-import { gape } from "./fight/play.ts";
+import { gape } from "./fight/gape.ts";
 import type { Told } from "./ship.ts";
 import { LEAST, lettersOf } from "./fit.ts";
 import type { Body, Maybe } from "./her.ts";
@@ -337,6 +337,8 @@ function Racks({ obs, has, will, small, wide }: { readonly obs: Observation; rea
       })}
       {Array.from({ length: Math.max(0, all - racks.length) }, (_, i) => <i key={`more${i}`} className="hf-rack" data-holds="nothing" data-change="more" style={wide === undefined ? undefined : { width: wide }} />)}
       <Turns now={has} then={will?.containers} />
+      {/* The room of those that parts have, behind the number: the day and the city beside it stay where they are, however many she has. */}
+      {racks.map((r, i) => (r.holds === "part" && i !== freed && i !== will?.goes ? <i key={`part${i}`} className="hf-rack" data-holds="part" style={{ visibility: "hidden", ...(wide === undefined ? {} : { width: wide }) }} /> : null))}
     </span>
   );
 }
