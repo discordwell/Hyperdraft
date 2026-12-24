@@ -1,7 +1,7 @@
 // The Scaffold: poles from floor to roof, and behind them the new steps the masons lay. One of them was a doorstep before.
 
 import { GROUND, INK as I, tone } from "../../skin.tsx";
-import { groundAt } from "../land.ts";
+import { FAR, groundAt } from "../land.ts";
 import { noise, type Raster } from "../voxels.ts";
 import type { PlaceArt } from "./index.ts";
 import { ease } from "./level.ts";
@@ -27,6 +27,8 @@ function behind(r: Raster) {
   }
   const beams = [.2, .33, .46].map((at) => beam([r.w*(at+.22), r.h+8], [r.w*at, 30], [22, 44], .35));
   shine(r, I.moon, (x, up) => { const near = 1-ease(x/r.w, .42, .58); return near > 0 ? .3*near*Math.max(...beams.map((b) => b(x, up))) : 0; });
+  // Dust in the beam beside her.
+  r.stirs({ what: "drifts", many: 10, ink: tone(I.moon, -3), size: 2, each: 3, sways: 2, top: [r.w*.17, r.w*.225], foot: [0, r.w*.09] }, r.w*.18, FAR, r.w*.24, r.h-FAR);
   r.layer();
   const at = (u: number, up: number) => { const { x, z } = groundAt(r, u, 37, 1); return [x, up-37, z] as const; };
   for (let u = 14, i = 0; u < r.w+40; u += 42, i++) {

@@ -29,7 +29,9 @@ function stands(r: Raster) {
     r.box(x-1, high-3, z-4, 2, 5, 5, I.iron, "steel", 1);
     if (i === 2) continue;
     for (const [c, w, down] of [[-3, 6, 5], [-7, 4, 6], [3, 4, 6], [-10, 3, 8], [7, 3, 8]] as const) r.box(x+c, high-down, z-5, w, 3, 3, I.wood, "grain", 0, i);
-    for (const c of [-9, 8]) { r.box(x+c, high-8-cord, z-4, 1, cord, 1, I.ash, "weave", -1, i); r.box(x+c-1, high-10-cord, z-4, 3, 2, 1, I.iron, "steel", 0); }
+    r.moves({ what: "hangs", holds: Math.round(cord/2) }, () => {
+      for (const c of [-9, 8]) { r.box(x+c, high-8-cord, z-4, 1, cord, 1, I.ash, "weave", -1, i); r.box(x+c-1, high-10-cord, z-4, 3, 2, 1, I.iron, "steel", 0); }
+    });
   }
   timber(r, [a.x, high, a.z], [b.x, high, b.z], 3, I.oak, -2);
   for (const q of [a, b]) r.box(q.x-2, 0, q.z-2, 4, high+3, 4, I.oak, "grain", -2);

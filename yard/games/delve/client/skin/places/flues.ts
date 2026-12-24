@@ -2,7 +2,7 @@
 // the way: the hounds live in them. One of the table legs they were given is gnawed through.
 
 import { INK as I, tone } from "../../skin.tsx";
-import { groundAt } from "../land.ts";
+import { FAR, groundAt, onStage } from "../land.ts";
 import { noise, type Raster } from "../voxels.ts";
 import type { PlaceArt } from "./index.ts";
 import { beam, shine } from "./light.ts";
@@ -27,6 +27,7 @@ export const flues: PlaceArt = {
 /** The pile, row on row, each flue in the hollow between two under it. */
 function pile(r: Raster) {
   const S = 25;
+  let lip: ReturnType<typeof onStage> | null = null;
   for (let row = 0; row < 4; row++) for (let u = -30+(row%2)*13, i = 0; u < r.w+10; i++) {
     const seed = noise(i, row, 71), w = S+seed%6, { x, z } = groundAt(r, u, FOOT, 1), y = row*(S-3)-6, out = z-(seed>>>4)%7, ink = pick(BRICK, seed), light = -5-(u > r.w*.4 ? 1 : 0)-seed%2, t = 3;
     r.box(x, y, out, w-1, t, 26, ink, "bed", light, seed);
@@ -34,8 +35,11 @@ function pile(r: Raster) {
     r.box(x, y, out, t, S-3, 26, ink, "bed", light, seed+2);
     r.box(x+w-1-t, y, out, t, S-3, 26, ink, "bed", light, seed+3);
     r.box(x+t, y+t, out+3, w-1-2*t, S-3-2*t, 1, I.soot, "hide", -4, seed);
+    // Out of one of them the ash still runs, over the mouths of those below.
+    if (row === 2 && u < r.w*.33 && u+w >= r.w*.33) lip = onStage(r, [x+(w>>1), y+t, out]);
     u += w;
   }
+  if (lip !== null) r.stirs({ what: "falls", ink: tone(I.ash, -4) }, lip.x-2, FAR, 5, lip.up-FAR);
 }
 
 /** A turned leg of a table, as thick as an arm and gnawed through in the middle, and the chips about it. */

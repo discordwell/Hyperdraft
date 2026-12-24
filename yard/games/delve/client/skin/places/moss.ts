@@ -2,7 +2,7 @@
 // stood the rock is bare, but for what came in by its door and its two windows.
 
 import { GROUND, INK as I, tone } from "../../skin.tsx";
-import { groundAt } from "../land.ts";
+import { FAR, groundAt } from "../land.ts";
 import { noise, type Raster } from "../voxels.ts";
 import type { PlaceArt } from "./index.ts";
 import { glow, shine } from "./light.ts";
@@ -56,6 +56,9 @@ function behind(r: Raster) {
     r.box(x+m, foot+from, z-thick, 1, n-from, thick, near < 3 ? I.turfLit : I.turf, "leaf", (near < 3 ? -2 : -1)-own%2, own);
     from = grows ? n : NaN;
   }
+  // It drips where it hangs over the door.
+  const { w } = HOUSE;
+  r.stirs({ what: "falls", ink: tone(I.drip, -3), drop: true }, left+w-14, FAR, 3, foot+15-(w-13)/4-FAR);
 }
 
 export const moss: PlaceArt = {

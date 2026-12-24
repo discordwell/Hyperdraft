@@ -1,7 +1,7 @@
 // The Mason: his yard. The gable of the house stands half cut into blocks, the rest is stacked; the round window leans by itself.
 
 import { GROUND, INK as I, tone } from "../../skin.tsx";
-import { groundAt } from "../land.ts";
+import { FAR, groundAt } from "../land.ts";
 import { noise, type Raster } from "../voxels.ts";
 import type { PlaceArt } from "./index.ts";
 import { ease } from "./level.ts";
@@ -31,6 +31,8 @@ function behind(r: Raster) {
   }
   const lit = beam([r.w*(AT+.02), r.h+20], [r.w*(AT+.02), 20], [70, 130], .35);
   shine(r, I.rime, (a, up) => .5*lit(a, up));
+  // What was cut out of it is in the air yet.
+  r.stirs({ what: "drifts", many: 11, ink: tone(I.rime, -3), size: 2, each: 4, sways: 2, top: [r.w*.05, r.w*.17], foot: [r.w*.02, r.w*.2] }, r.w*.21, FAR, r.w*.21, r.h-FAR);
 }
 
 function stands(r: Raster) {
