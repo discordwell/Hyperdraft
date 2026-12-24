@@ -25,8 +25,9 @@ LINES, WIDTH, NODES = 8, 14, 1600  # turns weighed for a visiting AI, and how wi
 SURE = 12000  # positions looked at for a win this turn, and for what a turn leaves the other side to win by
 AHEAD = 4  # turns of either side a line is played on before the judge says who stands better
 BLOW = 16  # with more life than this above what stands ready against it, a hero fell in the next turn 1 time in 200
-LOOKS = 400  # positions looked at for the most that what stands there can deal to a hero
-SILENT = frozenset({"price", "tax", "burns", "embers", "bright", "still", "freezes"})  # what a card says of itself for others to ask, and does not do
+LOOKS, ENOUGH = 160, 40  # positions looked at for the most that what stands there can deal to a hero, and how many that bring no more
+# What a card answers to that no attack brings about, or says of itself for others to ask.
+SILENT = frozenset({"price", "tax", "burns", "embers", "bright", "still", "freezes", "taken", "burned", "dimmed", "melted"})
 REPLY = 3000  # positions looked at for the other side's win after one of the best lines
 THROWS_STONES = "last_fire"  # the stones it melts are its blow, and are seen to go into the hero one after another
 # Cards whose words count something, or ask whether something is so: what the rules make of them now (``_comes_to``) stands on them.
@@ -167,7 +168,7 @@ class Hearthstone(TableGame):
                              can_attack=i == g.active and g.hero_ready(i) is None),
                 "power": show(s.power_id, power, own, power_cost=g.power_cost(i), **ways(power)),
                 "power_used": s.power_used, "life": s.life, "armor": s.armor, "threat": threat,
-                "threat_by_power": threat - _most(strikers, i, power=False) if strikers else 0,
+                "threat_by_power": _by_power(strikers, i) if strikers else 0,
                 **({"threat_from_their_hearth": fire, "threat_from_their_hearth_by": by} if own else {}),
                 "damage_this_turn": s.hurt,
                 "mana": s.mana, "mana_next_turn": g.mana_next(i),
@@ -499,42 +500,54 @@ def _strikers(g: Game, seat: int, eyes: int) -> Optional[Game]:
     return None if w.over else w
 
 
-def _most(w: Game, seat: int, power: bool = True) -> int:
-    """The most this hero loses in the turn that is on to what stands there against it, a weapon and (``power``) the hero power, on top of
-    what it has lost by now: they attack whom they like in whatever order, and what answers to that (Mercy Turned, a Mother of the
-    Pack) and to the turn's end does so by the rules."""
-    key = (look(w), w.sides[0].cls, w.sides[1].cls, seat, power, w.over)
+def _most(w: Game, seat: int) -> int:
+    """The most this hero loses in the turn that is on to what stands there against it, a weapon and the hero power, on top of what it has
+    lost by now: they attack whom they like in whatever order, and what answers to that (Mercy Turned, a Mother of the Pack) and to
+    the turn's end does so by the rules."""
+    return _hardest(w, seat)[0]
+
+
+def _by_power(w: Game, seat: int) -> int:
+    """So much of ``_most`` is there only with the hero power."""
+    most, with_it = _hardest(w, seat)
+    if not with_it:
+        return 0
+    w = w.clone()
+    w.sides[1 - seat].power_used = True
+    return most - _hardest(w, seat)[0]
+
+
+def _hardest(w: Game, seat: int) -> tuple[int, bool]:
+    key = (look(w), w.sides[0].cls, w.sides[1].cls, seat, w.over)
     if key not in _MOST:
         if len(_MOST) > 4000:
             _MOST.clear()
-        _MOST[key] = _played_out(w, seat, power)
+        _MOST[key] = _played_out(w, seat)
     return _MOST[key]
 
 
-_MOST: dict[tuple, int] = {}
+_MOST: dict[tuple, tuple[int, bool]] = {}
 
 
-def _played_out(w: Game, seat: int, power: bool) -> int:
+def _played_out(w: Game, seat: int) -> tuple[int, bool]:
+    """The most, and whether the hero power was used for it."""
     foe, had = 1 - seat, w.sides[seat]
     if w.over or w.ask is not None:
-        return _blows(w, seat)
-    if not power:
-        w = w.clone()
-        w.sides[foe].power_used = True
-    stirs = _stirs(w)
-    ends = any("end" in (CARDS[m.key].on or ()) for m in w.sides[foe].board)
+        return _blows(w, seat), False
+    ends = any("end" in (d or ()) for s in w.sides for d in (*(CARDS[m.key].on for m in s.board), *(CARDS[x.card.key].glow for x in s.hearth if not x.down)))
+    stirs = ends or _stirs(w, foe)
 
     def lost(n: Game) -> int:
         s = n.sides[seat]
         return s.hurt - had.hurt if n.over else had.life + had.armor - s.life - s.armor
 
-    best, late, met = 0, 0, {look(w)}
+    best, late, found, met = (0, False), 0, 0, {look(w)}
     starts = [w] if stirs else _powered(w, seat)  # where nothing answers, the power comes first or not at all
-    waits = [(-lost(n) - _blows(n, seat), i - len(starts), n) for i, n in enumerate(starts)]
+    waits = [(-lost(n) - _blows(n, seat), i, n) for i, n in enumerate(starts)]  # of two as good, the one that is farther on
     heapify(waits)
-    while waits and late < LOOKS:
+    while waits and late < LOOKS and late - found < ENOUGH:
         hope, _, g = heappop(waits)
-        if not stirs and best >= -hope:
+        if not stirs and best[0] >= -hope:
             break  # nothing answers, so it can be no more than this
         if g.ask is None:
             n = g
@@ -543,38 +556,44 @@ def _played_out(w: Game, seat: int, power: bool) -> int:
                 n.fire("end", foe)
                 n.settle()
             # Whoever has not struck when the hero falls would have.
-            best = max(best, lost(n) + (_blows(g, seat) if n.over and n.sides[seat].life <= 0 else 0))
+            most = lost(n) + (_blows(g, seat) if n.over and n.sides[seat].life <= 0 else 0)
+            if most > best[0]:
+                best, found = (most, g.sides[foe].power_used and not w.sides[foe].power_used), late
         for move in () if g.over else _strikes(g, foe, stirs):
             n = _surely(g, move)
             if n is None or (seen := look(n)) in met:
                 continue
             met.add(seen)
             late += 1
-            heappush(waits, (-lost(n) - _blows(n, seat), late, n))
+            heappush(waits, (-lost(n) - _blows(n, seat), -late, n))
     return best
 
 
-def _stirs(g: Game) -> bool:
-    """Whether anything in play answers to what an attack or a hero power does; else their blows are all there is to add up."""
-    return any(d.dies is not None or not SILENT.issuperset(d.on or ()) for s in g.sides
+def _stirs(g: Game, foe: int) -> bool:
+    """Whether anything of ``foe``'s answers to what an attack or a hero power does; else their blows are all there is to add up."""
+    s = g.sides[foe]
+    return any(d.dies is not None or not SILENT.issuperset(d.on or ())
                for d in (*(CARDS[k] for m in s.board for k in (m.key, *m.extra)), *([s.weapon.d] if s.weapon is not None else [])))
 
 
-def _strikes(g: Game, foe: int, all: bool) -> list[Move]:
-    """The attacks, the hero power and the answers ``foe`` may give now, one of several that come to the same. Without ``all``, only
-    the attacks at the hero and at who stands before him."""
+def _strikes(g: Game, foe: int, stirs: bool) -> list[Move]:
+    """The attacks, the hero power and the answers ``foe`` may give now, one of several that come to the same. A minion that is no wall
+    before the hero is attacked only where something comes of that."""
     s, seat = g.sides[foe], 1 - foe
     if g.ask is not None:
         alike = {(c.key, c.less) if (c := next((c for c in g.ask.cards if c.id == i), None)) else i: i for i in g.ask.ids}
         return [Move("pick", i) for i in (*alike.values(), *((0,) if g.ask.skip else ()))] if g.ask.seat == foe else []
     hero, twins, out = g.sides[seat].hero_id, {m.id: _twin(m) for side in g.sides for m in side.board}, {}
-    at = lambda prey: [t for t in prey if all or t == hero or g.minion(t)[1].kw & TAUNT]
+    hooks = [CARDS[k] for m in s.board for k in (m.key, *m.extra)] if stirs else []
+    any_of = any(e in (d.on or ()) for d in hooks for e in ("healed", "minion_hurt"))  # who is hurt can be healed, or makes another stronger
+    at = lambda prey, free: [t for t in prey if free or t == hero or g.minion(t)[1].kw & TAUNT]
     for m in s.board:
         if g.ready(foe, m) is None:
-            out |= {(twins[m.id], twins.get(t, t)): Move("attack", m.id, t) for t in at(g.prey(foe, m))}
+            own = stirs and any(CARDS[k].dies is not None or "attacked" in (CARDS[k].on or ()) for k in (m.key, *m.extra))
+            out |= {(twins[m.id], twins.get(t, t)): Move("attack", m.id, t) for t in at(g.prey(foe, m), any_of or own)}
     if g.hero_ready(foe) is None:
-        out |= {(0, twins.get(t, t)): Move("attack", s.hero_id, t) for t in at(g.prey(foe, None))}
-    if all and g.power_refusal(foe) is None:
+        out |= {(0, twins.get(t, t)): Move("attack", s.hero_id, t) for t in at(g.prey(foe, None), any_of)}
+    if stirs and g.power_refusal(foe) is None:
         out |= {(1, m.option, twins.get(m.target, m.target)): m for m in g.powers(foe)}
     return list(out.values())
 
