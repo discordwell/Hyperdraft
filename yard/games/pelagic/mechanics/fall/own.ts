@@ -772,7 +772,7 @@ const WORDS: { readonly [W in OwnWord]: Word<Extract<OwnRule, { readonly word: W
   // What counts is all that a turn of hers takes off it, and not the one blow that brought it there: so a Nip breaks nothing
   // by mistake, and whoever has waited for the great turn has all of it before the break. What is left is there twice.
   splits: {
-    later: (own, at) => `It breaks as a turn of yours ends with it at ${at(own.at)} health or less. Then both halves strike, and it frenzies.`,
+    later: (own, at) => `It breaks if it has ${at(own.at)} health or less as your turn ends, and then both halves strike and it frenzies.`,
     now: ({ es, s }) => (s.flags[BODIES] === undefined ? null : fallenOf(es, s) === 0 ? "Both halves strike, and both must fall." : "One half is left."),
     figure: ({ s }) => (s.flags[BODIES] === undefined ? 0 : 1),
     form: ({ es, s }) => (s.flags[BODIES] !== undefined && bodyOf(es, s) === 0 ? DOWN_THERE : null),
