@@ -162,6 +162,7 @@ body {
 #root { position: relative; width: 100vw; height: 100vh; height: 100dvh; overflow: clip; }
 h1, h2, h3, .display { font-family: var(--font-display); font-weight: 400; letter-spacing: var(--track-display); text-transform: uppercase; margin: 0; }
 .mono { font-family: var(--font-mono); }
+input, textarea { font-family: inherit; }
 button {
   font-family: var(--font-display); font-size: var(--fs-lg); letter-spacing: var(--track-display); text-transform: uppercase;
   min-height: var(--tap-min); min-width: var(--tap-min); padding: 4px 12px; cursor: pointer;
@@ -198,12 +199,11 @@ button[data-danger="true"] { background: var(--hot); color: var(--on-hot); borde
 [data-preview="true"] { outline: var(--stroke-hair) dotted currentColor; }
 /* Laid out here and not in its own style, which would outdo the \`display: none\` under it. */
 [data-region="page-rules"] { display: flex; gap: 8px; }
-/* An ending the game draws with the run bar has the Rules control there, so the page's own (ui/RunBar.tsx \`PageRules\`)
-   stands down. Regression (2026-12-21): it stood over the bar's Rules and Settings controls; and again (2026-12-22),
-   once its own style laid it out (gfx/input/wiki.spec.ts holds both). So it does on a title page with a Rules control of
-   its own, and so does the Tutorial there. */
-body[data-page-kind="ending"]:has([data-region="run-bar"]) [data-region="page-rules"],
-body[data-page-kind="title"]:has([data-control="rules"]:not([data-region="page-rules"] *)) [data-region="page-rules"] [data-control="rules"],
+/* A title or an ending that draws a Rules control of its own, in a run bar or elsewhere, has no need of the page's
+   (ui/RunBar.tsx \`PageRules\`), nor a title with a Tutorial of its own of that. Regression (2026-12-21): on an ending with
+   a run bar it stood over the bar's Rules and Settings controls; and again (2026-12-22), once its own style laid it out;
+   then any run bar took it away, also one with no such control (2026-12-24; gfx/input/wiki.spec.ts holds all three). */
+body:is([data-page-kind="ending"], [data-page-kind="title"]):has([data-control="rules"]:not([data-region="page-rules"] *, [data-region^="drawer-"] *)) [data-region="page-rules"] [data-control="rules"],
 body[data-page-kind="title"]:has([data-control="lesson"]:not([data-region="page-rules"] *)) [data-region="page-rules"] [data-control="lesson"] { display: none; }
 .paper { background: var(--paper); color: var(--on-paper); }
 .ink { background: var(--ink); color: var(--paper); }
@@ -246,7 +246,12 @@ body[data-page-kind="title"]:has([data-control="lesson"]:not([data-region="page-
 :where([data-region="lesson"]) button[data-is="on"] { background: var(--focus); color: var(--ink); }
 :where([data-region="lesson"][data-form="phone"]) { gap: 0 12px; padding: 2px 4px 2px 10px; font-size: var(--fs-md); }
 :where([data-region="lesson"][data-form="phone"][data-low][data-waits]) { top: auto; bottom: 48px; left: calc(50% - 32px); }
+/* Between two steps the page goes dark and opens on who stands there now. */
+@keyframes yard-lesson-cut { 0%, 22% { opacity: 1; } 100% { opacity: 0; } }
+:where([data-lesson-cut]) { position: absolute; inset: 0; z-index: calc(var(--z-flight) + 4); background: var(--ink); pointer-events: none; animation: yard-lesson-cut 560ms ease-out forwards; }
 body:has([data-region="lesson"]) :where([data-region="run-bar"], [data-region="corner"]) { visibility: hidden; }
+/* Nor is there an UNDO in the corner over the wiki or an open drawer, one of the game's own there included (ui/Corner.tsx): what a step back changes could not be seen. */
+[data-region="corner"][data-page-covered] [data-control="undo"] { visibility: hidden; }
 /* A lost turn that plays by itself (lookback/show.ts) has nothing to press but its box: what else there is belongs to the run that waits. It keeps its place, so nothing moves. */
 body:has([data-region="lesson"][data-shown]) :is([data-region="undo"], [data-region="page-rules"], [data-control="undo"], [data-control="deck"], [data-control="map"], [data-control="rules"], [data-control="settings"]) { visibility: hidden; }
 body:has([data-region="lesson"][data-waits="end"]) :where([data-control="end-turn"]:not(:disabled)) { outline: 3px solid var(--focus); outline-offset: 5px; }

@@ -1,7 +1,7 @@
 // How one page of Delve! gives way to the next (2026-12-23, as asked: "how one page becomes the next", in its own hand: "she
 // steps on, the hill moves past"). The shell keeps a picture of the page that goes over the one that comes (packages/shell/
 // src/app/turn.ts) and this is how the picture goes: at a stop of the map it is walked into, about that stop (walk.tsx says
-// where it is in the window), and a reward or a stall she goes straight on from into a fight about its way out; as a run starts, about the mine's door; back to the map the place goes into the room it was dug
+// where it is in the window), and a reward or a stall she goes straight on from into a fight about its way out; as a run starts or goes on, about the mine's door; back to the map the place goes into the room it was dug
 // in, where she stands; and anywhere else it fades.
 
 import { TURN_MS } from "../../../packages/shell/src/app/turn.ts";
@@ -27,7 +27,7 @@ export function turn(from: string, to: string): { readonly ms: number } | undefi
   // Regression (a run filmed, 2026-12-23): a list opened over its page and shut in one frame, two thirds of the page at once.
   if (isOpened(from) !== isOpened(to) && from.replace(`:${OPENED}`, "") === to.replace(`:${OPENED}`, "")) return { ms: TURN_MS.over };
   if (HOME.has(from) && HOME.has(to)) return { ms: 380 };
-  if (from === "newRun") return { ms: 480 };
+  if (HOME.has(from) && to !== "ending") return { ms: 480 };
   if (from === "run" || walksOn(from, to)) return { ms: TURN_IN };
   // The run's end comes slowly off the stage it ended on (2026-12-23, as asked: "the turn has a breath before it").
   if (from === "fight" && to === "ending") return { ms: 560 };
@@ -37,7 +37,7 @@ export function turn(from: string, to: string): { readonly ms: number } | undefi
 const PAGE = (end: "from" | "to", at = "turn"): string => ["intro", "title", "newRun"].map((p) => `:not([data-${at}-${end}="${p}"])`).join("") + ["over:", "drawer:"].map((p) => `:not([data-${at}-${end}^="${p}"])`).join("");
 const OLD = "::view-transition-old(root)";
 /**
- * From the title to the page behind NEW RUN and back (2026-12-23, as asked: "DELVE! of blocks stays standing on its ledge as
+ * From the title to the wagers' page and back (2026-12-23, as asked: "DELVE! of blocks stays standing on its ledge as
  * the page turns, what was under it sinks away and the choice comes up in its place"): the name is a piece of its own on both
  * pages, so is what stands under it, and the one under goes before the other comes. The pieces are named for this turn alone.
  */
@@ -74,6 +74,6 @@ export const TURN_CSS = `${HOME_CSS}${OVER_CSS}${STAYS_CSS}@keyframes delve-turn
 html[data-turn-from="run"]${PAGE("to")}${OLD} { transform-origin: var(--stop-x, 50%) var(--stop-y, 50%); animation: delve-turn-into var(--turn-ms) cubic-bezier(0.5, 0, 0.8, 0.6) both; }
 html:is([data-turn-from^="reward"], [data-turn-from^="service"])[data-turn-to="fight"]${OLD} { transform-origin: var(--on-x, 50%) var(--on-y, 50%); animation: delve-turn-into var(--turn-ms) cubic-bezier(0.5, 0, 0.8, 0.6) both; }
 html[data-turn-from^="service"] { --on-x: 57% !important; --on-y: 40% !important; }
-html[data-turn-from="newRun"]${PAGE("to")}${OLD} { transform-origin: 74% 46%; animation: delve-turn-into var(--turn-ms) cubic-bezier(0.5, 0, 0.8, 0.6) both; }
+html:is([data-turn-from="title"], [data-turn-from="newRun"]):not([data-turn-to="ending"])${PAGE("to")}${OLD} { transform-origin: 74% 46%; animation: delve-turn-into var(--turn-ms) cubic-bezier(0.5, 0, 0.8, 0.6) both; }
 html[data-turn-to="run"]${PAGE("from")}${OLD} { transform-origin: var(--here-x, 50%) var(--here-y, 24%); animation: delve-turn-off var(--turn-ms) cubic-bezier(0.45, 0, 0.35, 1) both; }
 `;

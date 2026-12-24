@@ -9,7 +9,8 @@ import type { AnyEntry, FoeEntry, FightRow, Turn, TurnSign } from "../../../../w
 import { bare } from "../../../../wiki/src/entries.ts";
 import type { Size } from "../../layout/screens.ts";
 import type { LitThing } from "../lit-thing.ts";
-import { CARD_W, Door, Face, Gl, Pic, Plain, To, TurnSigns, Txt, useShut } from "./bits.tsx";
+import { ROOM } from "../room.ts";
+import { CARD_W, Door, Face, Gl, Pic, Plain, To, TurnSigns, Txt, cls, unsaid, useShut } from "./bits.tsx";
 import type { Wiki } from "./made.ts";
 import { cap, courseOf, entry, everywhere, openings, picOf, wordsOfCard } from "./made.ts";
 import type { LitPage } from "./state.ts";
@@ -39,12 +40,33 @@ export function besides(near: Near, size: Size, room: Size): { readonly x: numbe
   return { x: mid, y: under + size.h <= room.h - EDGE ? under : Math.max(EDGE, over) };
 }
 
-/** Lays its box beside `near` once its size is known, before it is seen. */
-export function useBeside(near: Near) {
-  const { box } = useFrame();
+/** The least a sheet is given of the page's height, px: what is over that is read by sliding it. */
+const SHEET = 240;
+/** What the name of a lit thing takes under it. */
+const NAMED = 26;
+/**
+ * A phone held upright: the short answer is a sheet as wide as the page. It stands on the foot, or hangs from the line
+ * where only there it leaves what it explains in sight, and is no higher than it can be beside that.
+ */
+export function sheetAt(near: Near, high: number, room: Size): { readonly y: number; readonly most: number; readonly hangs: boolean } {
+  const { line, foot } = ROOM.tall, low = room.h - foot;
+  const under = low - (near.y + near.h + NAMED), over = near.y - GAP - line, hangs = high > under && over > under;
+  const most = Math.max(SHEET, hangs ? over : under);
+  return { y: hangs ? line : low - Math.min(high, most), most, hangs };
+}
+
+/** Lays its box beside `near` once its size is known, before it is seen. `sheet`: on a phone held upright it is one (`sheetAt`). */
+export function useBeside(near: Near, sheet = false) {
+  const { box, form } = useFrame();
   const el = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
     const e = el.current!;
+    if (sheet && form === "tall") {
+      const { y, most, hangs } = sheetAt(near, e.scrollHeight, box);
+      e.toggleAttribute("data-wk-hangs", hangs);
+      Object.assign(e.style, { left: "0", top: `${y}px`, maxHeight: `${most}px` });
+      return;
+    }
     const at = besides(near, { w: e.offsetWidth, h: e.offsetHeight }, box);
     e.style.left = `${at.x}px`;
     e.style.top = `${at.y}px`;
@@ -63,9 +85,9 @@ export function Said(props: { readonly text: string; readonly near: Near }) {
 }
 
 export function Peek(props: { readonly of: PeekOf; readonly level: number; readonly lit: LitPage }) {
-  const el = useBeside(props.of.near);
+  const el = useBeside(props.of.near, true);
   return (
-    <div ref={el} className="wk-peek" data-wk-peek={props.level}>
+    <div ref={el} className={cls("wk-peek", props.of.to.startsWith("c:") && "wk-peek-c")} data-wk-peek={props.level}>
       <Short to={props.of.to} thing={props.of.thing} lit={props.lit} />
     </div>
   );
@@ -97,7 +119,7 @@ const WHEN = ["Now", "Next", "Then", "Then"] as const;
 /** What a thing on the page says of itself just now, where the wiki's own words do not say it already. */
 export function nowSaid(thing: LitThing | null, own: string): string | null {
   const plain = (s: string): string => s.toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
-  const lines = (thing?.says ?? "").split("\n").map((l) => l.trim()).filter((l) => l !== "" && !/^(drag|tap|press|click|hold|pull)\b/i.test(l) && !plain(own).includes(plain(l)));
+  const lines = (thing?.says ?? "").split("\n").map((l) => l.trim()).filter((l) => !/^(drag|tap|press|click|hold|pull)\b/i.test(l)).map((l) => l.replace(/([.!?])\s+(?:drag|tap|press|click|hold|pull)\b[^.!?]*[.!?]?/gi, "$1").trim()).filter((l) => l !== "" && !plain(own).includes(plain(l)));
   return lines.length === 0 ? null : lines.join("\n");
 }
 
@@ -137,7 +159,7 @@ function Told(props: { readonly x: AnyEntry; readonly thing: LitThing | null; re
   switch (x.kind) {
     case "t": {
       const says = x.it.plain ?? bare(x.it.short);
-      const now = nowSaid(thing, [x.it.name, says, bare(x.it.short), ...(x.it.exact ?? []).map(bare)].join(" "));
+      const now = nowSaid(thing, [x.it.name, says, bare(x.it.short), ...(x.it.exact ?? []).map(bare)].join(" ")), besides = now === null ? null : unsaid(now.split("\n")[0]!, [says]);
       return (
         <>
           <h4>
@@ -147,7 +169,7 @@ function Told(props: { readonly x: AnyEntry; readonly thing: LitThing | null; re
           <p>
             <Plain text={says} />
           </p>
-          {now !== null && <p className="wk-now">{now.split("\n")[0]}</p>}
+          {besides !== null && <p className="wk-now">{besides}</p>}
         </>
       );
     }
@@ -185,7 +207,7 @@ function Told(props: { readonly x: AnyEntry; readonly thing: LitThing | null; re
       const whole = thing?.kind === "card", next = whole && has + 1 < tiers;
       const width = CARD_W[form].peek;
       const says = whole || thing === null ? null : nowSaid(thing, x.it.tiers.flatMap((t) => t.text.map((s) => bare(s.text))).join(" "));
-      const words = wordsOfCard(w, x.it.words).filter((t) => t.plain !== undefined && !everywhere(w, t.id)).slice(0, 3);
+      const words = wordsOfCard(w, x.it.words).filter((t) => t.plain !== undefined && t.known !== true && !everywhere(w, t.id)).slice(0, 3);
       return (
         <>
           {(next || !whole) && (
@@ -244,7 +266,7 @@ function Told(props: { readonly x: AnyEntry; readonly thing: LitThing | null; re
           <p>
             <Plain text={x.it.line} />
           </p>
-          {word?.plain !== undefined && word.plain !== x.it.line && (
+          {word?.plain !== undefined && word.known !== true && word.plain !== x.it.line && (
             <p>
               <Plain text={word.plain} />
             </p>

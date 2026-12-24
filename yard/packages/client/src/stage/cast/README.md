@@ -127,6 +127,9 @@ Who has only been painted standing fights all the same: his standing body strike
 - `move` is for one who strikes nobody, and is what he does on his turn: he goes between `wound` and `lands`, `beats` times a
   second (the bandsman claps, the well-wisher waves his flag).
 - After a change to `acts`, `tools/relief/person.sh acts goon` writes it into the baked body at once. His film shows each act.
+- What the detective has in his hand is no part of a body: `tools/relief/things.py` makes each thing by itself, cut from its
+  card's painting or drawn there, with its grip at nought (`things.json`), and `stage/things.ts` puts it into the hand of the
+  body he stands in and says how he carries it, draws it back and brings it down.
 - When a blow of his is painted later, cut and bake it like any other: a painting comes before an act of the same name.
   How he is drawn back for it stays the act's `wound`. With no `acts` of his own his fist goes back from where it is painted
   (`../body.ts` `cocked`), so write one only where that does not suit him (the bookkeeper, whose ledger hides his chest).

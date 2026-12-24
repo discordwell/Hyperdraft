@@ -9,6 +9,7 @@ import { useDesignBox, useForm } from "../../app/box.ts";
 import { useSnap, useStore } from "../../app/context.tsx";
 import { hasCorner } from "../../app/corner.ts";
 import { inputKind } from "../../app/input.ts";
+import { TUTORIAL_TIP } from "../../app/starts.ts";
 import type { Store } from "../../app/store.ts";
 import type { CardFace, GameShape, WikiFrame } from "../../game.ts";
 import { WhyLost } from "../../lookback/WhyLost.tsx";
@@ -29,7 +30,7 @@ import { Z, pageAway } from "../StepBack.tsx";
 import type { WikiState } from "../store.ts";
 import { wiki } from "../store.ts";
 import type { CardLook, Draw, PicLook, SignLook } from "./draw.ts";
-import { madeOf, untold } from "./made.ts";
+import { madeOf, nowAt, untold } from "./made.ts";
 import { Plan } from "../Planned.tsx";
 import type { Nav } from "./Root.tsx";
 import { WikiRoot } from "./Root.tsx";
@@ -137,7 +138,7 @@ export function WikiFrameView(props: { readonly state: WikiState; readonly entri
   const { view, turn, case: at } = seen?.screen ?? {};
   const fight = view === "encounter" && at !== undefined && turn !== undefined ? at.id : null;
   // What was lit as it opened stands for as long as it is open; the entries may have come after it.
-  const things = useMemo(() => litNow().filter((t) => w.at.has(t.to) && !untold(w.at.get(t.to), reached)), [w]);
+  const things = useMemo(() => litNow().map((t) => ({ ...t, to: nowAt(w, t.to) })).filter((t) => w.at.has(t.to) && !untold(w.at.get(t.to), reached)), [w]);
   const lit = useMemo(
     (): LitPage => ({
       things,
@@ -159,6 +160,9 @@ export function WikiFrameView(props: { readonly state: WikiState; readonly entri
 
   const asked = useLostFight()?.fight ?? null;
   const lost = useMemo(() => (asked === null ? null : { fight: asked.id, Button: WhyButton }), [asked]);
+  // It lies over the page the wiki was opened on, and gives that back.
+  const has = store.tutorial !== null && store.inTutorial() === null;
+  const tutorial = useMemo(() => (has ? { ...TUTORIAL_TIP, open: () => (wiki.close(), void store.openTutorial()) } : undefined), [store, has]);
   const why = useMemo(() => (state.why === null ? null : { reason: state.why.reason, state: { ...state.why, ...(game.wiki?.why?.(snap.model) ?? {}) } }), [state.why]);
   const difficulty = seen?.run?.difficulty ?? store.lastDifficulty;
   return (
@@ -178,6 +182,7 @@ export function WikiFrameView(props: { readonly state: WikiState; readonly entri
         types={types}
         shuts={!hasCorner(game.views, snap)}
         lost={lost}
+        tutorial={tutorial}
         Plan={Plan}
         why={why}
         answers={hostedPage()}

@@ -44,6 +44,10 @@ photographers and the players find the ways by them. Do not write an `onClick` o
 - **Over a saved run** the first press on Regular or Hard asks in the button's own place: "You have a run in act 2 on Hard. Press again to give
   it up". The second begins. A press within half a second is no answer; Escape, a press elsewhere and a press on another way take the question back.
   You write nothing for it. A run that is won or lost is nothing to give up.
+- **A way out of your own** (she rides out of her picture, and then the run begins): `useStarts({ goes: (begin) => rideOut(begin) })`. It is
+  handed what begins the run once the question is answered; the page of deals on Hard comes at once. **No room for a line under Regular?**
+  `useStarts({ under: false })`: `StartLine` is empty at rest, and how far UNDO goes is said with the rest as one points at Regular. While the
+  title still stands for the run on its way, its ways are as they were; `useAsLeft` (`src/app/as-left.ts`) keeps anything else of yours so.
 - **Dress them** by `button[data-lit]` (the one to press: Continue, or the Tutorial for a browser that never played, or what he started last;
   while a button asks, that button alone) and `button[data-asking]`. Neither may change the button's size or place.
 
