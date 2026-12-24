@@ -37,12 +37,12 @@ function played(done: (s: Run) => boolean, seed = 7): { readonly state: Run; rea
 }
 const inFight = played((s) => s.place === "fight" && (s.fight as { turn?: number }).turn !== 1 && s.fight !== null).state;
 
-type Match = { readonly captain: object; readonly waits: number; readonly him: { readonly deck: readonly string[] } };
-/** A run as its first match begins: the map leads there, and the short fights before it are won by whoever plays by lot. */
+type Match = { readonly captain: { readonly who: string }; readonly waits: number; readonly him: { readonly deck: readonly string[] } };
+/** A run as its first match begins: the map leads there, and the short fights before it are won by whoever plays by lot. Not against Full Side: he ends it in the second turn when she gives no order. */
 function met(): Run {
   for (let seed = 1; seed < 200; seed++) {
     const { state } = played((s) => s.end !== null || (s.place === "fight" && (s.fight as Partial<Match>).captain !== undefined), seed);
-    if (state.end === null) return state;
+    if (state.end === null && (state.fight as unknown as Match).captain.who !== "fullside") return state;
   }
   throw new Error("no run came to a captain");
 }

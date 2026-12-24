@@ -18,7 +18,7 @@ import * as table from "../play/run/table.mjs";
 // ---- the numbers, as the rules have them (play.d.ts says less of these tables than is in them) -----------------------------
 
 /** A card's numbers. One that a card has not is missing, and `num` throws at it. */
-type Card = Readonly<Partial<Record<"cost" | "go" | "hull" | "hits" | "fuel" | "run" | "brings" | "alone" | "adds" | "reach" | "mends" | "beside" | "pushes" | "boards" | "turns" | "fly", number>>>;
+type Card = Readonly<Partial<Record<"cost" | "go" | "hull" | "hits" | "fuel" | "run" | "brings" | "alone" | "adds" | "reach" | "mends" | "beside" | "pushes" | "far" | "boards" | "turns" | "fly", number>>>;
 export const CARDS = core.CARDS as unknown as Readonly<Record<string, Card>>;
 export const RULES = core.RULES as unknown as {
   readonly orders: number; readonly ahead: number; readonly reach: number; readonly full: number; readonly run: number; readonly ram: number; readonly ramCost: number; readonly twice: number;
@@ -240,8 +240,17 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     { id: "jettison-back", q: "Do the cards I throw out with Jettison come back?", a: `Yes. They go to the used pile, like a card you have laid, and come round again in the same fight. Only what a part has put into your hand is gone.`, also: ["does Jettison lose my cards for good", "where do the cards go that I throw overboard", "is my hand empty after Jettison"] },
     { id: "jettison-ships", q: "Can my ships still act in the turn I play Jettison?", a: `Yes. ${card("jettison")} takes all ${word(RULES.orders)} orders of a turn, so nothing that costs one goes with it. Ships that are out cost none: send them before or after it.`, also: ["why can't I play Jettison after another order", "why is Jettison grey", "can I fire and play Jettison in the same turn"] },
   ],
+  "c:hitrun": [
+    { id: "hitrun-once", q: "Do my ships strike twice with Hit and Run?", a: `No, each works once a turn: now, and not when the turn ends. What you win is that they strike first and go twice. With ${card("again")} they work now and once more when the turn ends.`, also: ["does Hit and Run make my ships hit again", "do my ships work again at the end of the turn", "Hit and Run with Again", "why does my ship do nothing after Hit and Run"] },
+    { id: "hitrun-idle", q: "What happens to a ship that had nobody to strike when I laid Hit and Run?", a: `It goes where you send it and works when the turn ends, as always. Only the ships that struck have done their work.`, also: ["can a ship strike after Hit and Run", "one of my ships was too far away for Hit and Run", "which ships work with Hit and Run"] },
+  ],
   "c:seam": [
     { id: "seam-one-turn-off", q: "With No Time to Weld+, does it stay open if I miss a turn?", a: `No. ${card("seam2")} keeps open only what you hit again in every turn. After one turn without a hit a small ship is whole, and so is his armor on that side.`, also: ["how long does No Time to Weld+ last", "when does his armor come back after No Time to Weld", "do I have to hit the same ship every turn"] },
+  ],
+  "c:ball": [
+    { id: "ball-when", q: "Where does a foe have to be for the Wrecking Ball to hit it?", a: `In the quarter her bow swings through, up to ${word(num("ball", "far"))} spaces past her bow, when everybody has gone. A foe that lies there now and goes on is missed, and one that comes in is hit. The board shows the quarter as soon as you point at a swing.`, also: ["why did the Wrecking Ball miss", "how far does the Wrecking Ball reach", "does the Wrecking Ball hit before he moves"] },
+    { id: "ball-bow", q: "Can I still launch torpedoes with a Wrecking Ball at her bow?", a: "Out of her bays, as always. Not from her bow: the ball hangs there until the fight is over.", also: ["can I take the Wrecking Ball down again", "does the Wrecking Ball block the tube"] },
+    { id: "ball-mine", q: "Does the Wrecking Ball hit my own ships?", a: "No. It passes over them and strikes only foes and his ships.", also: ["is the Wrecking Ball dangerous for my Fighters", "friendly fire with the Wrecking Ball"] },
   ],
   "c:side": [
     { id: "under-sidestep", q: "Can a foe slip out from under a Sidestep?", a: `No. A small one that lies right beside her on that side when you lay the card stays there and is crushed. One that lies farther off goes where it meant to go. A ${foe("breaker")} is too large, and she shoves it aside.`, also: ["does Sidestep always crush what is beside her", "can fighters dodge Sidestep", "what does Sidestep do to a Breaker"] },
@@ -252,6 +261,10 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     { id: "swing-waits", q: "What happens to the swing I ordered when he grapples me?", a: `It waits as long as the ${card("grapple")} holds her. In the turn in which you break it she goes ahead, and she swings the turn after.`, also: ["do I swing at once when the Grapple is gone", "is my swing lost when he holds me"] },
     { id: "held-captain", q: "If I Grapple him, can he still swing and shoot?", a: `He can shoot, but he cannot swing. A swing he has ordered waits until the ${card("grapple")} is gone, and his guns, torpedoes and small ships work as always.`, also: ["does Grapple stop his guns", "what can he do while he is held", "does being held stop everything"] },
     { id: "grapple-after-grapple", q: "Can I keep him held for the whole fight with one Grapple after another?", a: `No. You cannot lay a second ${card("grapple")} on him while the first one hangs there, and a new one holds only from the next turn. So one turn in ${word(num("grapple", "turns") + 1)} he is free.`, also: ["can I grapple him forever", "can I play a second Grapple while the first still holds", "can I stunlock a captain"] },
+  ],
+  "c:call": [
+    { id: "called-ships", q: "If I am right with Called It, does he do nothing at all that turn?", a: `No. His ships that are out go on, for they cost him no order, and so do torpedoes on their way. But he lays no card, loads no gun and does not fire.`, also: ["do his ships still strike after Called It", "what does no orders mean for the captain", "is he safe to pass when Called It was right"] },
+    { id: "called-how-long", q: "What happens to Called It if he does not swing next turn?", a: `It stands until he does, however long that is. A second ${card("call")} takes the place of the first, so you can still change sides. A swing with his ${part("bowTugs")} counts too, and takes what orders he has left.`, also: ["how long does Called It last", "what if he goes straight on after Called It", "can I change the side I named", "can I play two Called It"] },
   ],
   "c:ahead": [
     { id: "sudden-way", q: "If I play Full Burn or Swing Now, can foes still get out of my way?", a: "Small foes can: they see it at once and choose again where they go. A captain's ships cannot choose again, for he gives his orders before you give yours.", also: ["do foes dodge when I speed up", "can I surprise a foe and crush it", "do they see Swing Now coming"] },

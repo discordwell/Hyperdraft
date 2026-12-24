@@ -33,6 +33,8 @@ const SIGNS = {
   roll: `<path d="M17 28H27V22H37V28H47L42 39H22Z"/>${[0, 180].map((d) => `<path transform="rotate(${d} 32 32)" d="M4 24A29 29 0 0 1 51 10L56 4L60 25L39 24L44 18A19 19 0 0 0 14 27Z"/>`).join('')}`, // she from ahead, and round she goes
   jettison: '<path d="M22 4H60V22H22L30 13Z"/><path transform="rotate(24 40 38)" d="M24 30H56V34H52V42H56V46H24V42H28V34H24ZM34 34V42H46V34Z" fill-rule="evenodd"/><path transform="rotate(-20 14 48)" d="M2 42L18 40L26 48L16 58L4 54Z"/>', // out of her stern: a cradle, and a plate
   loose: '<path d="M16 21H31V26H56V24H63V40H56V38H31V43H16ZM11 23H14V41H11Z"/><path d="M18 9H34V17H18L13 20V6ZM18 47H34V55H18L13 58V44Z"/><path d="M10 8L0 13L10 18ZM10 46L0 51L10 56Z"/>', // one gun, torn off behind, and an engine at each side
+  call: '<path d="M32 44L42 62H22Z"/><path fill-rule="evenodd" d="M25 6H39V38H25ZM28 9V35H36V9Z"/><path fill-rule="evenodd" transform="rotate(-48 32 60)" d="M25 6H39V38H25ZM28 9V35H36V9Z"/><path transform="rotate(48 32 60)" d="M21 2H43V40H21Z"/>', // the three ways he can go, and the one that was named
+  hitrun: '<path d="M44 4L48 15L60 12L53 22L63 29L51 31L52 43L44 34L35 41L37 30L26 26L37 21L35 10Z"/><path d="M2 24L30 34L24 38C30 46 40 50 60 48V57C38 60 24 55 16 43L9 46Z"/>', // the blow, and the way that goes on from it
   seam: '<path d="M3 8H29L22 24L33 35L25 56H3Z"/><path d="M38 8H61V56H33L42 35L31 24Z"/>', // a side of him, torn from top to bottom
   side: `${[8, 20, 32, 44].map((x) => `<path d="M${x} 14L${x + 4} 1L${x + 8} 14Z"/>`).join('')}<path d="M4 17H50L62 25L50 33H4Z"/><path d="M22 37H42V47H53L32 63L11 47H22Z"/>`, // her far edge burns, and all of her goes to the side
   hold: '<path d="M2 20H18L24 26H42V38H24L18 44H2Z"/><path d="M48 6H56V58H48Z"/>',

@@ -5,7 +5,7 @@
 //   3. deeper    the best few once more, one turn further, with the swings of the next turn as well
 //   4. one way   out of the best plan's rows and columns the odds with which he should swing, and what only he can know, his hand, draws from them: he cannot be read, and the same state gives the same keys
 // Steps are counted, never time: `how` is so many of each.
-import { sendings, look } from './sends.mjs'
+import { look, seconds, sendings } from './sends.mjs'
 import { SHIP } from './looks.mjs'
 import { wished } from './wishes.mjs'
 
@@ -55,6 +55,10 @@ function posture(M, a, b, T) {
   if (g) v += (g.n * 1.5 + g.k * 0.4) * T.guns + (g.armor ? 0 : T.stern); if (e) v -= (e.n * 1.5 + e.k * 0.4) * T.care * 0.1 + (e.armor ? 0 : T.stern) - (e.armor > 2 ? T.bow : 0)
   return v - Math.abs(Math.abs(b.x - a.x) + Math.abs(b.y - a.y) - T.near) * T.pull
 }
+/** A Wrecking Ball hangs at the bow of a: does b lie where a swing would bring it, to one side or the other? What it takes then is seen when the swing is played; this is for the turns before, and says where to lie. */
+const swept = (M, a, b, id) => [-1, 1].some((by) => M.sweeps(a, by, M.CARDS[id]).some(([x, y]) => M.on(b, x, y)))
+/** He swings to h: what comes of a side that she has named, Called It (../shadow/duel.mjs, calls). */
+const named = (M, s, h) => { const { call } = s; if (!h || s.over || !call || call.right !== undefined) return; const right = call.by === h; s.call = { by: call.by, right }; if (right) { M.him(s).orders = 0; if (call.more) s.orders += s.crew } }
 /** From the chair: what s is worth to somebody of this temper. */
 export function worth(M, s, T) {
   if (s.over) return s.over === 'won' ? LOST + s.lights * T.care - s.turn : s.over === 'lost' ? -LOST + s.turn : (s.lights * T.care - M.him(s).lights * T.bite) / 2 - (T.away ?? 0) // away: too far apart, or the twelfth turn is over
@@ -65,10 +69,12 @@ export function worth(M, s, T) {
   if (T.home) for (const c of s.hand) if (/\.h\d/.test(c.uid)) v += (shipWorth(M, c.id) || 6 /* only a Burglar brings what is no ship */) * T.ships * T.home // who came home lies in the hand, whole and with fuel
   for (let b = 0; b < 6; b++) { v += M.brings(s0, b) * T.guns * 0.35; v -= M.brings(h0, b) * 0.35 } // a gun that is loaded waits for its turn, on whichever side it lies; an empty one is an order away from it
   for (let b = 0; b < 6; b++) { if (s.guns[b]) v += M.gunOf(s.guns[b]) * T.guns * 0.2; if (h.guns[b]) v -= M.gunOf(h.guns[b]) * 0.2 }
+  if (s.tube?.what === 'ball') v += T.bite * 0.6 // it is there for every swing to come
   v -= T.reach * apart(M, mine, h); v += pressing(M, mine, h) * T.bite * 0.3 - pressing(M, his, s) * T.care * 0.3
   if (T.press) v += T.press * threat(M, mine, s, h)
+  if (s.call && s.call.right === undefined) v += T.care * (s.call.more ? 0.7 : 0.4) // it stands until he swings, and is right about one time of two
   // How they lie to each other now, after the turn that is certain, and after one more straight on: a ship this heavy is judged by where she is going.
-  let me = s, you = h; for (const part of [0.4, 0.35, 0.25]) { v += part * (posture(M, me, you, T) + (T.wish ? wished(M, s, me, you, T.wish) : 0)); me = M.next(calm(me), s); you = M.next(calm(you), s) }
+  let me = s, you = h; for (const part of [0.4, 0.35, 0.25]) { v += part * (posture(M, me, you, T) + (s.tube?.what === 'ball' && swept(M, me, you, s.tube.card) ? T.bite * 1.6 : 0) + (T.wish ? wished(M, s, me, you, T.wish) : 0)); me = M.next(calm(me), s); you = M.next(calm(you), s) }
   return v
 }
 
@@ -126,7 +132,7 @@ export function* thinking(M, s, T, how = HARD, first = true) {
   for (const set of new Set([...front.slice(0, how.sets), start])) {
     let lay = [set, ...(fire ? [add(set, ['fire'])] : [])].filter(Boolean)
     for (let i = 0; i < 6; i++) {
-      const next = []; for (const p of lay) { const kinds = new Set(); for (const c of p.mid.hand) { if (kinds.has(c.id)) continue; kinds.add(c.id); for (const keys of M.lays(p.mid, c)) { const q = add(p, keys); if (q) next.push(q); if (beat()) yield } } for (const keys of [...M.loads(p.mid), ...(T.once ? [] : M.twices(p.mid)), ...(M.canFire(p.mid) ? [['fire']] : [])]) { const q = add(p, keys); if (q) next.push(q); if (beat()) yield } }
+      const next = []; for (const p of lay) { const kinds = new Set(); for (const c of p.mid.hand) { if (kinds.has(c.id)) continue; kinds.add(c.id); for (const keys of M.lays(p.mid, c)) { const q = add(p, keys); if (q) next.push(q); if (beat()) yield } } for (const keys of [...M.loads(p.mid), ...(T.once ? [] : M.twices(p.mid)), ...seconds(M, p.mid, T), ...(M.canFire(p.mid) ? [['fire']] : [])]) { const q = add(p, keys); if (q) next.push(q); if (beat()) yield } }
       if (!next.length) break; lay = next.sort((a, b) => b.b - a.b).slice(0, how.cards)
     }
   }
@@ -135,7 +141,7 @@ export function* thinking(M, s, T, how = HARD, first = true) {
     const mine = SWINGS.filter((w) => M.maySwing(p.mid, w) && !(w && faces?.abreast)), A = [], now = (s, w) => (M.atOnce(s, w) ? w : 0), other = M.turned(p.mid) // near the mass a swing is part of this turn
     const ends = new Map(), ended = (w, h) => { const a = now(p.mid, w), b = now(other, h), k = `${w ? 1 : 0}${h ? 1 : 0}${a}${b}`; if (!ends.has(k)) { const c = M.clone(p.mid); if (a) c.helm = { by: a, in: 1 }; if (b) M.him(c).helm = { by: b, in: 1 }; if (first) { M.swap(c); quick(M, c, h ? 1 : 0); M.swap(c) } M.end(c); stats.ends++; ends.set(k, c) } return ends.get(k) }
     const theirs = SWINGS.filter((h) => M.maySwing(other, h))
-    for (const w of mine) { const row = []; for (const h of theirs) { const c = M.clone(ended(w, h)); if (!c.over) M.swung(c, now(p.mid, w) ? 0 : w, now(other, h) ? 0 : h); row.push(on(c, far - 1)); yield } A.push(row) }
+    for (const w of mine) { const row = []; for (const h of theirs) { const c = M.clone(ended(w, h)); if (!c.over) M.swung(c, now(p.mid, w) ? 0 : w, now(other, h) ? 0 : h); if (!now(other, h)) named(M, c, h); row.push(on(c, far - 1)); yield } A.push(row) }
     return { mine, A }
   }
   /** Played on by the quick hand of both, whoever orders first first; at more than one turn the swings of that turn are weighed as well. */
@@ -143,10 +149,11 @@ export function* thinking(M, s, T, how = HARD, first = true) {
     if (c.over || !far) return worth(M, c, T)
     const d = M.clone(c), theirs1 = () => { M.swap(d); quick(M, d); M.swap(d) }; if (first) { quick(M, d); theirs1() } else { theirs1(); quick(M, d) }
     M.end(d, far === 1); stats.ends++; if (far === 1 || d.over) return worth(M, d, T)
-    const mine = SWINGS.filter((w) => !d.helm || !w), theirs = SWINGS.filter((h) => !M.him(d).helm || !h), rows = mine.map((w) => theirs.map((h) => { const e = M.clone(d); M.swung(e, w, h); return on(e, 1) }))
+    const mine = SWINGS.filter((w) => !d.helm || !w), theirs = SWINGS.filter((h) => !M.him(d).helm || !h), rows = mine.map((w) => theirs.map((h) => { const e = M.clone(d); M.swung(e, w, h); named(M, e, h); return on(e, 1) }))
     return Math.max(...rows.map((r) => 0.5 * Math.min(...r) + (0.5 * r.reduce((a, b) => a + b, 0)) / r.length))
   }
   const list = all.sort((a, b) => b.b - a.b).slice(0, how.plans); if (!list.includes(start)) list.push(start)
+  for (const p of list.slice(0, 4)) for (const c of p.mid.hand) if (M.plain(c.id) === 'call') for (const keys of M.lays(p.mid, c)) { const q = more(p, keys); if (q) list.push(weigh(q)) } // Called It: which side it is to be only the rows below say
   const judge = function* (p, far) { const t = yield* table(p, far); if (T.nerve) t.A = t.A.map((r) => r.map((x) => x + (r[0] - x) * T.nerve)); const g = odds(t.A); Object.assign(p, t, { odds: g, v: 0.8 * g.v + 0.2 * p.b + p.keys.length * T.does }) }
   for (const p of list) yield* judge(p, Math.min(2, how.far))
   list.sort((a, b) => b.v - a.v)
