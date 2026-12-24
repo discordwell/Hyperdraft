@@ -6,7 +6,7 @@ import { useEffect, useRef } from "react";
 import { useSnap, useStore } from "../app/context.tsx";
 import type { Frame } from "../layout/screens.ts";
 import { Beside } from "./Beside.tsx";
-import { undoPlace } from "./Undo.tsx";
+import { undoAt } from "./Undo.tsx";
 
 /** Its width on a desk and on a phone, and what it keeps from the button and from the page's edge. */
 const WIDE = { desk: 300, phone: 264 } as const;
@@ -14,7 +14,7 @@ const GAP = 8;
 
 export function WayBack(props: { readonly frame: Frame }) {
   const store = useStore();
-  useSnap();
+  const { screen } = useSnap();
   const list = useRef<HTMLDivElement>(null);
   const way = store.way();
   const here = way?.lines.find((l) => l.where === "here")?.at;
@@ -24,7 +24,7 @@ export function WayBack(props: { readonly frame: Frame }) {
     line?.scrollIntoView?.({ block: "nearest" });
   }, [here]);
   if (way === null) return null;
-  const at = undoPlace(props.frame);
+  const at = undoAt(props.frame, screen);
   const wide = WIDE[props.frame.form === "phone" ? "phone" : "desk"];
   const onKeyDown = (e: KeyboardEvent): void => {
     const by = e.key === "ArrowDown" ? 1 : e.key === "ArrowUp" ? -1 : 0;

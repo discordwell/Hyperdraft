@@ -108,8 +108,8 @@ test("a press on a card's name, its picture, its words or its symbols lifts it a
     await page.mouse.click(b.x + b.width / 2, b.y + b.height * down);
     await expect(lifted).toHaveAttribute("data-hand-uid", uid!);
     await expect(spent).toHaveCount(0);
-    // Lifted by its symbols, the slot they would go into is lit.
-    await expect(lit).toHaveCount(down > 0.9 ? 1 : 0);
+    // Lifted by any part of it, the slot it would go into is lit.
+    await expect(lit).toHaveCount(1);
     if (down < 0.9) await page.keyboard.press("Escape");
   }
   await lit.click();

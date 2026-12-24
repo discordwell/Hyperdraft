@@ -593,8 +593,11 @@ export function Office(props: { readonly frame: Frame; readonly file: boolean; r
   const his = door !== undefined && way === null;
   const papers = papersToday(act, obs.run.day, today);
   const arrivals = today.arrivals.flatMap((a) => {
-    const r = arrivalRect(layout, pic, a.show);
-    const lead = a.show.glass !== undefined && glass === null ? undefined : board.leads.find((l) => l.lead === a.lead);
+    // Where somebody else stands at the glass, whoever brought it is not seen: what he left at the door is still pointed at.
+    // Regression (a first half hour, 2026-12-24): the chalk on the door had only the words of the man selling there.
+    const { glass: _, ...left } = a.show;
+    const r = arrivalRect(layout, pic, glass === null ? left : a.show);
+    const lead = board.leads.find((l) => l.lead === a.lead);
     // A prop that opens large on its own (Sal's card, the handbill, a paper with its own words) keeps its own press.
     if (r === null || lead === undefined || a.show.prop === "sal_card" || a.show.prop === "handbill" || papers.some((p) => p.id === a.show.prop)) return [];
     return [{ r, lead: a.lead, title: lead.title }];

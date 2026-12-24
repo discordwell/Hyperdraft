@@ -196,6 +196,11 @@ ${WORDS_CSS}
 .receipt { display: flex; flex-direction: column; gap: 10px; padding: 18px 18px 22px; background: var(--paper); color: var(--on-paper); clip-path: var(--receipt-edge); }
 .receipt-facts { display: flex; gap: 16px; align-items: center; padding: 4px 0; border-top: var(--stroke-hair) dashed var(--ink); border-bottom: var(--stroke-hair) dashed var(--ink); font-size: var(--fs-lg); }
 /* The optional step's pay, dashed as its tile is on the band. */
+/* The card it was closed with, made better: as large as the slip is wide, and the stamp falls on its foot, clear of its name and the + there, once the slip has come. */
+.receipt-better { --face-k: 1.6; position: relative; align-self: center; margin-top: 12px; }
+.receipt-better .plus-stamp { --cut: var(--spot); right: -8px; top: auto; bottom: -10px; width: 60px; height: 60px; animation: plus-falls calc(120ms * var(--pace)) cubic-bezier(0.5, 0, 0.9, 0.5) calc(420ms * var(--pace)) backwards; }
+[data-form="phone"] .receipt-better { --face-k: 0.92; margin-top: 4px; }
+[data-form="phone"] .receipt-better .plus-stamp { width: 40px; height: 40px; }
 .receipt-optional { display: inline-flex; gap: 6px; align-items: center; padding: 2px 6px; border: var(--stroke-hair) dashed var(--ink); border-radius: 4px; }
 /* An elite's or a boss's portrait heads its receipt (BUILD-WORDS W6): whose take the cards are. */
 .receipt-head { display: block; flex: none; width: 112px; height: 112px; align-self: center; overflow: hidden; border: var(--stroke) solid var(--ink); background: var(--paper); }
