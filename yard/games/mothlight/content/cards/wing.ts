@@ -22,10 +22,12 @@ export const wingCards: CardDef[] = [
   card("diver", "Kingfisher", "common", 1, (up) => [hit(16), when(kill, oil(1), draw(2), ...(up ? [does("back")] : []))],
     ["Deal $0. If it fells the foe, gain $1.0 and draw $1.1.",
     "Deal $0. If it fells the foe, gain $1.0, draw $1.1 and take this card back."]),
-  card("sandflies", "Sandflies", "common", 1, (up) => [status("bleeding", scale(plays, 6, 3 + up))],
-    "Apply $0."),
-  card("round", "Round the Lamp", "uncommon", 1, (up) => [does("firefly", 3), when(sparked, does("brighter", 3 + 2 * up))],
-    "Put $0 in your hand. With 1 energy left, Fireflies deal #1.0 more this fight."),
+  // The five cards that ask for a second kind (Sandflies, Round the Lamp, Rock Salt, Sandbar and Cold Current) were left
+  // lying by the strongest player, and lost with where it had to take them (sixty runs, 2026-12-24): each is of use alone now.
+  card("sandflies", "Sandflies", "common", 1, (up) => [status("bleeding", scale(plays, 6, 3 + up)), draw(1)],
+    "Apply $0. Draw $1."),
+  card("round", "Round the Lamp", "uncommon", 1, (up) => [does("firefly", 3), either(sparked, [does("brighter", 4 + 2 * up)], [does("brighter", 2 + up)])],
+    "Put $0 in your hand. Fireflies deal #1!0 more this fight, or #1.0 more with 1 energy left."),
   card("stream", "Slipstream", "uncommon", 4, (up) => [hit(12, 2 + up)],
     "Deal $0. Costs 1 less for each card you played this turn.", { less: () => ({ by: just(plays) }) }),
   habit("dance", "Moth Dance", "uncommon", 2, () => [does("firefly", 2)], (up) => [on("free", [sweep(5 + 3 * up)])],
