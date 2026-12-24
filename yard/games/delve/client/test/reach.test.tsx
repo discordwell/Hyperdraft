@@ -74,7 +74,8 @@ const walls = (s: DelveState) => (courseOf(engine.observe(s))?.blocks ?? []).fla
 describe("a foe whose hits pass walls", () => {
   it("the Lamp-thief's Snatch takes health and leaves every wall whole, and its hover says so before it does and the walls while it stands", () => {
     // It slips in first, past a Work with nothing laid, and shows its Snatch as the walls go up.
-    const laid = layAll(press(fight("delve_fight_306", ["wall", "wall", "brace", "pick", "pick"]), KEY.work), "wall");
+    // The light is for him to take after his move: with none lit he takes her thickest wall then, on Hard (test/foe-thief.test.ts).
+    const laid = layAll(layAll(press(fight("delve_fight_306", ["wall", "wall", "lamp", "pick", "pick"]), KEY.work), "wall"), "lamp");
     if (laid.inner.screen.screen !== "encounter") throw new Error("no fight");
     const next = laid.inner.screen.enc.enemies[0]!.intent?.action;
     expect(thief.pattern.actions.find((a) => a.id === next)?.name).toBe("Snatch");
@@ -98,8 +99,8 @@ describe("a foe whose hits pass walls", () => {
   });
 
   it("while a card on the course holds such hits to the walls, the badge makes no exception and the mark says so", () => {
-    // Built on turn two, past the blow he slips in with, which would break it.
-    const stood = press(layAll(press(fight("delve_fight_306", ["wall", "getbehind", "getbehind", "getbehind", "getbehind"]), KEY.work), "wall"), KEY.work);
+    // Built on turn two, past the blow he slips in with, which would break it, with a light beside it for him to take in its place.
+    const stood = press(layAll(layAll(press(fight("delve_fight_306", ["wall", "lamp", "getbehind", "getbehind", "getbehind"]), KEY.work), "wall"), "lamp"), KEY.work);
     expect(walls(stood)).toHaveLength(1);
     const s = layAll(stood, "getbehind");
     expect(pastWalls(engine.observe(s))).toBeNull();
