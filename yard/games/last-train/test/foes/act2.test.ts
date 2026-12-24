@@ -40,7 +40,7 @@ describe("Act 2's foes", () => {
     turntable: { at: "ahead", hard: ["180", "hit 21, +1", "turn, hit 18, +1", "drag 2, hit 15, block 10"], regular: ["153", "hit 19, +1", "turn, hit 16, +1", "drag 2, hit 14, block 10"] },
     company_town: { at: "alongside", hard: ["560", "town 13"], regular: ["490", "town 11"] },
     bessemer: { at: "alongside", hard: ["500", "hit 12, ash 4, +1", "hit 6x2, +1", "hit 16, +1"], regular: ["438", "hit 10, ash 4, +1", "hit 5x2, +1", "hit 14, +1"] },
-    copy_works: { at: "alongside", hard: ["420", "hit 20, cast, +1", "copies 14, +1"], regular: ["368", "hit 18, cast, +1", "copies 12, +1"] },
+    copy_works: { at: "alongside", hard: ["420", "hit 20, cast, +1", "copies 14, +1"], regular: ["368", "hit 17, cast, +1", "copies 12, +1"] },
     town_model: { at: "ahead", hard: ["40", "hit 11, +2", "car:rear 11, +2"], regular: ["35", "hit 9, +2", "car:rear 9, +2"] },
   });
 

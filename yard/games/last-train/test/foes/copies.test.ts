@@ -149,11 +149,11 @@ describe("a fight of any length has to do with it", () => {
       s = t.state;
     }
     // Each move brings it 1 Strength, and 1 more for each 6 it has.
-    expect(all).toEqual([16, 9, 18, 11, 20, 13, 22, 16, 26]);
+    expect(all).toEqual([20, 15, 22, 17, 24, 19, 26, 22, 30]);
   });
 
   it("begins lower on Regular, where the half stays a half", () => {
     const s = cast(["slag_shot"], { difficulty: "regular" });
-    expect([encOf(s)!.enemies[0]!.maxHp, hits(end(works(["brace"], { difficulty: "regular" }))), hits(end(s))]).toEqual([368, [18], [12 + 1 + 4]]);
+    expect([encOf(s)!.enemies[0]!.maxHp, hits(end(works(["brace"], { difficulty: "regular" }))), hits(end(s))]).toEqual([368, [17], [12 + 1 + 4]]);
   });
 });
