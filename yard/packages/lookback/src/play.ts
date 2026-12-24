@@ -42,8 +42,8 @@ const over = (s: GameState): boolean => {
 };
 
 /** Plays a fight on to its end. A player who has got out of it, or beaten it, has won it. */
-export function playOn(game: Game, from: GameState): Came {
-  const bot = new SearchBot(game, { ...BOT_DEFAULTS, t2: NARROW });
+export function playOn(game: Game, from: GameState, t2: T2Params = NARROW): Came {
+  const bot = new SearchBot(game, { ...BOT_DEFAULTS, t2 });
   let state = from, turns = 0;
   for (let acts = 0; !over(state) && turns < TURNS_MOST && acts < ACTIONS_MOST; acts++) {
     const turn = fightOn(state)!.turn;
