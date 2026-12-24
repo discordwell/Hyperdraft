@@ -128,12 +128,15 @@ const leaves = `
 @keyframes skate-plate-goes { to { opacity: 0; } }
 `;
 
-/**
- * The kerb (kerb.tsx, kerb-bar.tsx). The rules' and the settings' buttons are the shell's own: they stand after the map in
- * the row's order, bare, and what she owns lies on their signs: a scrap with a question painted on it, and her radio. The
- * way on is the whole of its tail.
- */
-const RUN = '[data-region="kerb"] [data-region="run-bar"]', ON = '[data-region="tail"] > button';
+/** The signs at the page's corner (corner.tsx): each lies on whatever the page has there, the one whose page is open is lit, and the first lesson's page has none. */
+const CORNER = '[data-region="corner"]';
+const corner = `
+${CORNER} :is(img, button > svg, [data-board], [data-value-of]) { filter: drop-shadow(0 1px 1px var(--game-night)) drop-shadow(0 0 5px var(--game-night)); }
+${CORNER} [aria-pressed="true"] > :is(svg, [data-board]) { filter: drop-shadow(0 0 1px var(--game-bone)) drop-shadow(0 0 6px var(--game-bone)); }
+body:has([data-region="lesson"]) ${CORNER} { visibility: hidden; }
+`;
+/** The kerb (kerb.tsx, kerb-bar.tsx). The way on is the whole of its tail. */
+const ON = '[data-region="tail"] > button';
 /**
  * A foe's part of the stone (kerb-fight.tsx `StonePlate`). His number and his bar beside it stand on one foot. On a desk what
  * is stuck to him stands over the bar and his Block's shield over its left end: neither takes from it (the owner's sheet,
@@ -144,15 +147,6 @@ const FOES = '.plate[data-plate-owner="enemy"]';
 const FOE = `[data-form="desk"] [data-region="fight"] ${FOES} :has(> :first-child > [data-hp-bar])`;
 const MARKED = `[data-form="phone"] [data-region="fight"] ${FOES} :has(> [data-status-row])`, TIGHT = `[data-form="phone"] [data-region="fight"] [data-tight] ${FOES} :has(> [data-hp-bar])`;
 const kerb = `
-${RUN} > :is([data-control="rules"], [data-control="settings"]) { flex: none; background: none; color: var(--game-bone); }
-${RUN} > [data-control="rules"] { order: 1; width: calc(var(--radio-w) * 0.62); min-width: 28px; padding: 0 !important; font-size: 0 !important; background: var(--help) 50% 50% / contain no-repeat; }
-${RUN} > [data-control="settings"] { order: 2; width: var(--radio-w); padding: 0 !important; font-size: 0 !important; background: var(--radio) 50% 50% / contain no-repeat; }
-/* What opens something does so with a card picked up too: the stage lies over the kerb then, and a press on it plays the card. */
-[data-region="fight"] ${RUN} > button { z-index: calc(var(--z-live) + 1); }
-${RUN} > [data-deal] { order: 4; }
-${RUN} > span:empty:not([data-region], [aria-hidden]) { order: 5; }
-${RUN} > .small { order: 7; }
-[data-form="phone"] ${RUN} > [data-control="rules"] { display: none; }
 ${ON} { flex: 1; height: 100%; min-height: 0; box-sizing: border-box; padding: 0 22px 12px 38px; border: none; background: var(--tail) 0 0 / 100% 100% no-repeat; color: var(--game-bone); font-family: var(--font-display); font-size: 56px; line-height: 1; letter-spacing: 0; text-transform: uppercase; white-space: nowrap; text-shadow: 0 2px 3px var(--game-night); }
 [data-form="phone"] ${ON} { padding: 0 16px 6px 22px; font-size: 27px; }
 /* What takes a thing has its price on it too, and is the wider for it: the word stands clear of the bolts. */
@@ -210,4 +204,4 @@ const refused = `
 [data-refused] { animation: yard-refused var(--roll, 380ms) linear; }
 `;
 
-export const SHEET = [letters, STICKERS, leaves, refused, buttons, kerb, title, newRun, picture, story, TURNS].join("\n");
+export const SHEET = [letters, STICKERS, leaves, refused, buttons, corner, kerb, title, newRun, picture, story, TURNS].join("\n");

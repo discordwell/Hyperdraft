@@ -5,8 +5,8 @@ game's own things in its own order and place. Drawn once at 1728 by 934 on 23 De
 drawing is [frame.html](frame/frame.html): its cuts, plasters, board and letters can be taken over as they stand. It takes
 the card pictures and fonts of a built game from a folder `a/` beside it.
 
-**In one sentence: nothing hangs in the sky. What she has lies on the kerb she skates along, what goes on is always the
-tail at the right, and her deck is the deck of her board.**
+**In one sentence: what she has lies on the kerb she skates along, what goes on is always the tail at the right, and her
+deck is the deck of her board.** Only the four signs that open something hang at the page's top right.
 
 | ![the fight](frame/fight.jpg) | ![the reward](frame/reward.jpg) |
 | --- | --- |
@@ -37,14 +37,15 @@ tape and maple, both already on her board and on the sprayed plate of the title.
 what she has is written under her feet.
 
 **What a player needs from it.** In a fight: how much health is left, all the time. Coin, deck, map and settings now and
-then. So health is the largest number on the page, and it stands under her and nowhere else. Today it stands twice.
+then. So health is the largest number on the page, and it stands under her and nowhere else. What opens something is no
+number to watch: those four stand together at the top right (The corner, below).
 
 **In a fight** (y 534 to 694, in place of today's strip, plates and line):
 
 - Iron, y 534 to 590, left to right: act and place small (x 30); the sign of the kind this spot helps (200); the line's
   tricks as small stickers (from 300); its points; the counts, all as now. From the right end inwards: her parts, 46 px round.
 - Stone, y 590 to 694, **the left half is hers**: health 64 (x 30, digits 60 px high), its plasters (114 to 300), coin (330),
-  deck (466), map (660), `?` (716), radio (752). Block and every mark on her stand under the plasters.
+  her debts and her blessings after it. Block and every mark on her stand under the plasters.
 - **The right half is theirs**: each foe's health and bar under his feet, his marks beside it over the bar, and right below, as wide
   as his part, LAND: what the line deals him, what that leaves him, what it costs her.
 - The stage keeps its 694 px and moves up by the strip's 40, so nobody is drawn larger or smaller. The kerb lies over its lower part, as
@@ -56,10 +57,22 @@ same x. In the right half: act and place (960), her parts (leftwards from 1490),
 **The tail is the way on**, on every page, where RIDE ON is today: a kicktail of grip tape with the ply showing at its edge.
 RIDE ON, Skip, Leave, Walk on, Close, DROP IN AGAIN. One place to look, and the thumb's place on a phone. Undo stays beside it.
 
-**Press.** Deck, map, `?` and radio open what they open now. Stone does nothing; its tooltips stay.
+**Press.** Stone does nothing; its tooltips stay.
+
+**The corner** (2026-12-24; the owner: "You should always have a map button that you can pull up because sometimes when you're taking a card, you
+have to decide on the map"). `client/corner.tsx`. At the top right of every page of a run four signs stand, desk and phone, in one order and one place:
+deck, a folded map, a zine with a question on its cover, the radio. The zine is the wiki, and says so under the pointer; it opens at the page on what is before her
+(her foe, the shop, the rest), its first page a step back. They are live over a scene and over an open drawer: the press that opened the map shuts it. D and M
+open and shut the deck and the map, each from the other's drawer too. On the map's own page its sign stands lit and M does nothing. The first lesson, the
+introduction and the end of a run have none. `cornerSizes` in `client/margins.ts` says how large they are and where what is under them begins; a foe who
+would have his intent up there has it lower (`clearOfSigns` in `client/table.tsx`), and who is next in stands before them.
+
+**The map over a page.** The act's map lies over the whole page down to the kerb, where the map's own page has it (`client/map-over.tsx`), only looked at:
+her stop, the ways open next lit, the boss at the end, everything saying what it is. The sign, M, Escape or a press on the kerb put it away, and the page
+is as it was. A fight's kerb is higher up, so there the map brings the length of stone it ends on.
 
 **Things and signs** (the owner, 2026-12-23: icons of one make). What she owns is the thing itself, a picture of a model (`client/skin/kerbshots.ts`): nuts, board,
-her book for the map, a scrap with a question painted on it for the rules, the radio. The two piles by her energy are stacks of
+the radio; the map and the wiki are paper, drawn (`client/corner.tsx`). The two piles by her energy are stacks of
 her cards, the count on the top one's strip (`client/pile.tsx`). They open as the deck does, by a press or by A and S, all three in the list
 the upgrades are read in (`client/card-drawers.tsx`); the one she draws from lies by kind and name there, for nobody knows its order. Whatever stands for a rule, with a number beside it, is a sign: one flat cut shape,
 no outline (`client/glyphs.tsx`). In one row stands one of the two makes.
@@ -67,14 +80,14 @@ no outline (`client/glyphs.tsx`). In one row stands one of the two makes.
 **Debts** crack the small board that is the deck's sign. `debtBoard` draws those cracks already, on a second board beside
 the deck; the two become one. Blessings keep their marks, right of the deck.
 
-**Phone** (844 by 390): iron 32, stone 44, health 34 px high, the same order. `?` is left out: RULES is on the radio. Of the counts only the
+**Phone** (844 by 390): iron 32, stone 44, health 34 px high, the same order. Of the counts only the
 kinds stand there that are above nought, a third larger.
 
 ![the phone](frame/phone.jpg)
 
 ## 2. The settings: the radio
 
-**What it is.** The small radio the music comes from. It stands on the kerb in every page's row; a press brings it up
+**What it is.** The small radio the music comes from. It stands at the top right of every page; a press brings it up
 close, standing on the same kerb. What she has stays in sight under it.
 
 Every setting is a part a radio has, so all are on one page and nothing scrolls:
@@ -226,17 +239,14 @@ Together 4.3 h for one. Steps 1 and 2 share files and belong to one builder. A s
   keep their count in violet beside it: the cracks alone do not say how many. On a phone and
   on a page under 1300 px wide the act is left out, since the map says it; there her parts lie over each other, and from where they could not be told
   apart their number stands in their place.
-- **Gone round:** the shell draws the settings' and the rules' buttons itself. The sheet lays the radio's picture over the one and puts both in their
-  place. When yardkit's SettingsButton and RulesButton take a drawing, those lines of `sheet.ts` go. The nuts are
-  a sign alone: the word stays coin until he has heard it (step 7).
+- **The nuts** are a sign alone: the word stays coin until he has heard it (step 7).
 - **Step 2 is built** (2026-12-23): the kerb in the fight. The stage starts at the page's top and keeps its height; the strip, the plates and the line's
   own row are gone. `client/kerb-fight.tsx` (`FightKerb`: the iron, her half, `StonePlate` for each foe), `client/table.tsx` (`KERB`, `THEIRS`, `layoutOf`)
   and `client/phone/table.ts` (`KERB`, `phoneKerb`, `foesPart`) say where everything lies.
 - **Otherwise than drawn in the fight,** each because the page asked for it:
   - Her half ends at 0.48 of the width, not in the middle, so that the first of three foes has his health under his feet; under 1190 px at 0.44, and in
     the Last Park where its first perch stands. Whoever falls or comes in, it stays.
-  - Where her half is too narrow for one row (1024 wide, and the Last Park on every page), coin, deck, map, `?` and radio stand in a second row under her
-    plasters, and what she owes and her blessings go up on the iron, before her parts.
+  - Where her half is too narrow for one row (a narrow page, the Last Park), what she owes and her blessings go up on the iron, before her parts.
   - A foe's health is his number and his bar; how much he had is in his tooltip. The bar says it already, and the number can be large.
   - What the multiplier is made of stands over the iron, above the multiplier (it lay behind the hand's tallest card), told by kind: a kind's signs and what
     they add. No kind is counted a second time beside the sum, and one that is not in the line is not on the page. Grip stands after the sum while she holds
@@ -296,7 +306,7 @@ Together 4.3 h for one. Steps 1 and 2 share files and belong to one builder. A s
 - The fight's coin stands large between two stickers, since there is no headline to carry it. With a boss down, or something paid beside the coin, it is a row
   over the cards, and her board gives way: smaller, and on a small page not there at all.
 - On her board the last card she took lies on the tail when nothing is offered; the dashed place is only there while a card is.
-- A card taken flies to the dashed place (`takings.tsx`), and to the deck's sign on the kerb where the page has no room for her board.
+- A card taken flies to the dashed place (`takings.tsx`), and to the deck's sign at the corner where the page has no room for her board.
 - He who beat her stands behind his case and looks out over her board. The plate shows the rest of the act's road, faint, after the place
   where she fell. On a narrow page and on a phone the plate's lines lie under YOU LOST, across the plate.
 
