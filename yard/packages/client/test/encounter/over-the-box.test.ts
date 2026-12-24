@@ -59,11 +59,12 @@ describe("a card in the air that is aimed at a man and whose symbol stops him", 
       expect(tagsWith(markup, { "data-preview": "true" })).toEqual([]);
       expect(tagsWith(markup, { "data-aim-ring": String(uid) })).toHaveLength(1);
       expect(markup).not.toContain('data-aim-solid="true"');
-      // His move is struck, and the words under the pointer say that he is stopped, not what he would have done.
+      // His move is struck, and the words under the pointer say that he is stopped, not what he would have done. One who does
+      // nothing this turn has the pause before it, which says that.
       const said = [...chipsOf(markup, uid).matchAll(/data-chip=/g)].length;
       expect(said).toBeGreaterThan(0);
       expect(chipsOf(markup, uid)).toContain("data-struck");
-      expect(chipsOf(markup, uid).split(`aria-label="Stopped. ${who} does nothing ${when} turn."`).length - 1).toBe(said + (when === "next" ? 1 : 0));
+      expect(chipsOf(markup, uid).split(`aria-label="Stopped. ${who} does nothing ${when} turn."`).length - 1).toBe(said - (when === "next" ? 1 : 0));
     });
 
     it(`over the man himself shows the play on him, his move whole and his box not lit (${when} turn's move)`, async () => {

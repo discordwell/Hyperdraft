@@ -54,7 +54,7 @@ test("a scry keeps the hand drawn and unplayable, says what it is, and is answer
 
   // It says what it is, and END TURN says why it waits.
   await expect(page.locator("[data-choice-prompt=scryPlace]")).toContainText("SCRY");
-  await expect(page.locator("[data-choice-prompt=scryPlace] [data-choice-line]")).toHaveText("The top of your draw pile. Drag to order: 1 is drawn next.");
+  await expect(page.locator("[data-choice-prompt=scryPlace] [data-choice-line]")).toHaveAttribute("aria-label", "Scry. The top of your draw pile. Drag to order: 1 is drawn next.");
   expect(await endTurnTip(page)).toContain("Finish the choice first.");
 
   // All three revealed cards at once; DONE keeps them as shown, in the order revealed, and Snoop then draws the first.

@@ -47,8 +47,11 @@ export function kept(hands: Hands, what: "deck" | "trophies"): Spot | null {
 /** His health where the bar says it; null with no bar on the page. */
 export const healthIn = (): HTMLElement | null => document.querySelector<HTMLElement>(`[data-region="run-bar"] [data-value-of="${valueField.hp(HERO)}"]`)?.parentElement ?? null;
 
-/** What a hand on a thing changes of it, and gives back. */
-const TAKEN = ["transform", "transform-origin", "clip-path", "opacity", "visibility", "z-index", "position"] as const;
+/**
+ * What a hand on a thing changes of it, and gives back. Regression (his run filmed, 2026-12-24): without `filter`, the cards
+ * he did not take of the first of PICK 2 CARDS lay dark through the second.
+ */
+const TAKEN = ["transform", "transform-origin", "clip-path", "filter", "opacity", "visibility", "z-index", "position"] as const;
 
 /** What is at a place in the bar gets something: it jumps, `u` from 0 to 1. */
 export const jumps = (u: number): string => (u <= 0 || u >= 1 ? "" : `scale(${1 + 0.32 * Math.sin(Math.PI * u) * (1 - 0.4 * u)})`);

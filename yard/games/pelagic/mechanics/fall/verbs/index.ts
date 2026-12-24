@@ -12,13 +12,13 @@ import { fallRunOf } from "../../state.ts";
 import type { Colour, FallState, Follower, Gives } from "../../types.ts";
 import { FALL_EV } from "../../types.ts";
 import { cardByUid, foeOf, wholeCost, wordsOf } from "../data.ts";
-import { STING_STAYS, allMine, biggest, foeRead, growthOf, hostOf, hunterOf, isFoe, isFollower, isKin, keptWords, kinBySize, kinOf, kinPower, lastOf, leftOf, powerOf, servedBy, sizeOf, smallest, sourcesOf, stands, topOf, toughnessOf, wordsNow } from "../floor.ts";
+import { STING_STAYS, allMine, biggest, foeRead, growthOf, hostOf, hunterOf, isFoe, isFollower, isKin, keptWords, kinBySize, kinOf, kinPower, lastOf, leftOf, powerOf, servedBy, sizeOf, smallest, sourcesOf, stands, staticOf, topOf, toughnessOf, wordsNow } from "../floor.ts";
 import { foeGrows } from "../foes.ts";
 import { hardestStrike, setsForth, tradeTeeth } from "../block.ts";
 import { costNow } from "../mana.ts";
 import type { Aim, Body, CardRef, Ctx, Fn, Name, Verb } from "../lines.ts";
 import { floorNow, hushes } from "../own.ts";
-import { castTrick } from "../play.ts";
+import { AGAIN, castTrick } from "../play.ts";
 import { DID, LAST, SANK, countTurn } from "../ledger.ts";
 import { doLine, doOwn, oneThing, tell } from "../queue.ts";
 import { fallTuning } from "../tuning.ts";
@@ -409,7 +409,7 @@ export const VERBS: Readonly<Record<string, Verb>> = {
     if (f !== undefined) doOwn(c.es, c.s, f, "joins");
   }),
   again: v("n", 1, (c, n) => {
-    c.s.flags["turn.again"] = (c.s.flags["turn.again"] ?? 0) + Math.max(1, whole(n));
+    c.s.flags[AGAIN] = (c.s.flags[AGAIN] ?? 0) + Math.max(1, whole(n));
     given(c, "again", Math.max(1, whole(n)));
   }),
   allnow: v("times", 0, (c, times = 1) => {
@@ -458,7 +458,7 @@ export const VERBS: Readonly<Record<string, Verb>> = {
     tell(c.es, c.s, FALL_EV.pump, Number(p), { cause: c.cause });
   }),
   wake: v("b", 1, (c, b) => {
-    if (!isFollower(b) || topOf(c.s, b).wake) return;
+    if (!isFollower(b) || topOf(c.s, b).wake || staticOf(c.es, c.s, b, "still_guards") > 0) return;
     topOf(c.s, b).wake = true;
     given(c, "guards", 1, b);
   }),

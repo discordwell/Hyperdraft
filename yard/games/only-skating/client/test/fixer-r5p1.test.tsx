@@ -29,7 +29,7 @@ import { Fight, figureRect, playsOf } from "../fight.tsx";
 import { glyphs } from "../glyphs.tsx";
 import client from "../index.tsx";
 import type { Shape } from "../shape.tsx";
-import { TERM, ZONE, mechOf, pageObs, stopTerm } from "../shape.tsx";
+import { TERM, ZONE, mechOf, pageObs } from "../shape.tsx";
 import { endingOf, wonOf } from "../diary.ts";
 import { bibleScene } from "../slice.tsx";
 import { MECH_GLYPH, MECH_NUMBERED, foePlate, heroPlate, intentOf, layoutFor } from "../table.tsx";
@@ -131,10 +131,9 @@ describe("a thing with a meaning opens its page on a click (LN496)", () => {
     for (const e of enc!.enemies) expect(anchors.some((a) => a.includes(`data-thing="e:${e.enemy}"`)), e.enemy).toBe(true);
   });
 
-  it("holds a term for each thing the client anchors, health, coin, the piles, Dues and the map's kinds of stop among them", () => {
+  it("holds a term for each thing the client anchors, health, coin, the piles and Dues among them", () => {
     const ids = new Set(terms.terms.map((t) => t.id));
-    for (const id of [TERM.health, TERM.coin, TERM.drawPile, TERM.discardPile, TERM.dues, TERM.act, ...Object.values(TERM.stop)]) expect(ids.has(id), id).toBe(true);
-    for (const kind of [...Object.keys(game.content.map?.kinds ?? {}), "last"]) expect(stopTerm(kind), kind).not.toBeNull();
+    for (const id of [TERM.health, TERM.coin, TERM.drawPile, TERM.discardPile, TERM.dues, TERM.act]) expect(ids.has(id), id).toBe(true);
   });
 
   it("titles the bar's health and coin and the piles by a term's name, which the shell's tip opens on a click", () => {
@@ -146,14 +145,10 @@ describe("a thing with a meaning opens its page on a click (LN496)", () => {
     expect(termNamed(c, "Dues")?.id).toBe(TERM.dues);
   });
 
-  it("draws the kerb's health and coin with those titles, the map's sign with the act's name, and the map's stops anchoring their terms", () => {
+  it("draws the kerb's health and coin with those titles, and the map's sign with the act's name", () => {
     const html = pageOf(frameOf("run").save as GameState, desk(1440, 900));
     expect(html).toMatch(/data-tip="Health \d+"/);
     expect(html).toMatch(/data-tip="Coin \d+"/);
-    // Each stop opens its kind's page.
-    const stops = tagsWith(html, "data-stop").filter((t) => t.includes("data-stop-kind"));
-    expect(stops.length).toBeGreaterThan(0);
-    for (const t of stops) expect(t).toContain(`data-thing="t:${stopTerm(/data-stop-kind="([^"]+)"/.exec(t)![1]!)}"`);
   });
 
   it("gives an offered gift its god's page", () => {

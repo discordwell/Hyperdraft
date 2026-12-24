@@ -304,24 +304,25 @@ export function lookAhead(es: EncSim, stays = false): Ahead {
   const felt = (t: number): number => { const n = Math.min(t, small); return Math.max(0.3 * n, n - stops); };
   const foes = es.enc.enemies.filter((e) => (enemyDef(es.game.content, e.enemy).mech?.[MOULT] as unknown as BeastData | undefined)?.rules.some((r) => PROPS.has(r.is)) !== true).map((e) => {
     const x = e.statuses as unknown as { exposed: number; shaken: number };
-    return { t: felt(threat(es, e, s)), hp: toFell(es, e, s, hit + st.grit), x, blow: felt(blowDrawn(es, e, s)), due: dueBlow(es, e, s) };
+    return { t: felt(threat(es, e, s)), hp: toFell(es, e, s, hit + st.grit), x, blow: felt(blowDrawn(es, e, s)), due: dueBlow(es, e, s), at: placeIn(es, e) };
   });
   // What they are still to be once broken: without it a shell broken looks like a new foe called up, and nobody breaks one.
   for (const c of boss || es.enc.tier === "elite" ? stillToCome(es) : []) {
     const as = { ...es.enc.enemies[0]!, uid: -1, enemy: c.enemy, hp: c.hp, block: 0, statuses: { grit: 0, exposed: 0, shaken: 0, bleeding: 0 } } as unknown as EnemyState;
-    foes.push({ t: felt(threat(es, as, s)), hp: Math.max(1, c.hp), x: { exposed: 0, shaken: 0 }, blow: 0, due: null });
+    foes.push({ t: felt(threat(es, as, s)), hp: Math.max(1, c.hp), x: { exposed: 0, shaken: 0 }, blow: 0, due: null, at: null });
   }
   // The first of them to die is buried and three grubs come up: they are on the way while everybody stands, so that a kill does not look like what brings them.
   const digs = (e: EnemyState): boolean => (enemyDef(es.game.content, e.enemy).mech?.[MOULT] as unknown as BeastData | undefined)?.rules.some((r) => r.is === "buries") === true;
   const adults = es.enc.enemies.filter((e) => e.enemy !== ("grub" as never));
-  if (mine !== undefined && es.enc.enemies.some((e) => digs(e) && (mine.foes[e.uid]?.in === true || (mine.foes[e.uid]?.done !== true && adults.length > 1)))) for (let k = 0; k < 3; k++) foes.push({ t: 4, hp: 11, x: { exposed: 0, shaken: 0 }, blow: 0, due: null });
+  if (mine !== undefined && es.enc.enemies.some((e) => digs(e) && (mine.foes[e.uid]?.in === true || (mine.foes[e.uid]?.done !== true && adults.length > 1)))) for (let k = 0; k < 3; k++) foes.push({ t: 4, hp: 11, x: { exposed: 0, shaken: 0 }, blow: 0, due: null, at: null });
   // Those on their way in are counted as standing there, as the sign at the picture's edge says they will be: a room is not won while it is empty.
   const next = es.enc.waves.findIndex((w) => w.came === 0);
   if (next >= 0) for (const { enemy } of waveSlots(es, next)) {
     const def = enemyDef(es.game.content, enemy), as = { uid: -1, enemy, block: 0, statuses: { grit: 0, exposed: 0, shaken: 0, bleeding: 0 } } as unknown as EnemyState;
-    foes.push({ t: felt(threat(es, as, s)), hp: es.run.difficulty === "hard" ? (def.hardBaseHp ?? def.hp) : def.hp, x: { exposed: 0, shaken: 0 }, blow: 0, due: null });
+    foes.push({ t: felt(threat(es, as, s)), hp: es.run.difficulty === "hard" ? (def.hardBaseHp ?? def.hp) : def.hp, x: { exposed: 0, shaken: 0 }, blow: 0, due: null, at: null });
   }
-  foes.sort((a, b) => b.t / b.hp - a.t / a.hp);
+  // Of men in a queue the last goes first: whoever is felled before one behind him heals that one and hands him a better weapon (by hand, 2026-12-24).
+  foes.sort((a, b) => (a.at !== null && b.at !== null ? b.at - a.at : b.t / b.hp - a.t / a.hp));
 
   // A limb lost and a card glued are each a card not drawn, until she climbs out: soon with Shell on, later without.
   const drawn = Math.max(0, 5 - (holdsRule(es, "handless") ? 0 : Math.max(0, s.lost - s.spared)) - (mine?.glued.length ?? 0)), thins = PACE[drawn]!, lasts = p.block >= TUNING.per ? 1.5 : 3;
@@ -384,6 +385,10 @@ function atSight(es: EncSim): number {
   for (const e of es.enc.enemies) left += e.hp + 0.7 * e.block + 5 + 5 * (e.enemy === ("corpse_carrier" as never) ? (s.beasts?.foes[e.uid]?.n ?? 0) : 0);
   return es.run.hp - 0.62 * left + 0.3 * es.enc.player.block + 1.6 * grit + 5 * es.enc.piles.habits.length + 0.25 * s.eyes - 1.5 * s.lost;
 }
+
+/** Where a man stands in a queue, the first at 0; null for whoever is in none. */
+const placeIn = (es: EncSim, e: EnemyState): number | null =>
+  (enemyDef(es.game.content, e.enemy).mech?.[MOULT] as unknown as BeastData | undefined)?.rules.reduce<number | null>((n, r) => (r.is === "queues" ? r.at : n), null) ?? null;
 
 /** Cards of the deck that use a cast, against what lies there. */
 function castWorth(es: EncSim): number {

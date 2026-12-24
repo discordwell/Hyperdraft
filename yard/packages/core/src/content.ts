@@ -651,6 +651,9 @@ export type CastRef =
   | { readonly cast: "fixed"; readonly name: string }
   | { readonly cast: "fromClosed"; readonly choices: readonly { readonly case: CaseId; readonly name: string }[]; readonly fallback: string };
 
+/** The name content gives him, where no roll decides it. */
+export const fixedCast = (cast: CastRef | null | undefined): string | null => (cast?.cast === "fixed" ? cast.name : null);
+
 export type EnemySlot = {
   readonly enemy: EnemyId;
   readonly cast: CastRef | null;

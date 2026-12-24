@@ -39,7 +39,7 @@ import { DayOffSign, DayOffThere, DaysOff } from "./dayoff.tsx";
 import { Backdrop, Face, useEscape } from "./parts.tsx";
 import type { Pin, Tag } from "./places.ts";
 import { harrow } from "./city.ts";
-import { busyDistricts, buildingsOf, onPicture, pinSpots, pinsOf, placeRect } from "./places.ts";
+import { busyDistricts, buildingsOf, coveredNames, onPicture, pinSpots, pinsOf, placeRect } from "./places.ts";
 import { PieceMark } from "../../shared/ui/Piece.tsx";
 
 const MAP_W = 3200;
@@ -363,7 +363,7 @@ export function CityMap(props: { readonly frame: Frame; readonly over?: Looked }
   const nameSpot = (d: CityDistrict) => {
     const m = onPicture(pic, labelSpot(town, d));
     if (over !== undefined) return m;
-    if (phone) return { x: m.x, y: Math.max(m.y, PHONE.tap * 1.5 + 4) };
+    if (phone) return { x: m.x, y: m.x - 60 < his.column + 130 && m.y + 16 > his.block.y - 8 ? his.block.y - 26 : Math.max(m.y, PHONE.tap * 1.5 + 4) };
     // His block lies on the foot of the Narrows: its name stands above the block.
     return m.x - 60 < his.column && m.y + 20 > his.block.y ? { x: Math.max(m.x, 70), y: his.block.y - 24 } : m;
   };
@@ -393,6 +393,7 @@ export function CityMap(props: { readonly frame: Frame; readonly over?: Looked }
     drawn.tags,
     names,
   );
+  const covered = coveredNames(names, at, drawn.tags);
   const rainOn = new Set<CityDistrict>([...city.rain.districts, ...pins.filter((p) => city.rain.whileLead.includes(p.lead.lead)).map((p) => p.district)]);
   // A split lead's two routes, tied by a red string (§3.3); two leads to one case, too, and an act's two openings.
   const strings: { x1: number; y1: number; x2: number; y2: number }[] = [];
@@ -424,12 +425,13 @@ export function CityMap(props: { readonly frame: Frame; readonly over?: Looked }
           onOpen={over === undefined ? (d) => store.goHub({ at: "district", district: d }) : null}
         />
       </div>
-      {DISTRICT_IDS.map((d) => {
+      {DISTRICT_IDS.map((d, i) => {
         const c = town.districts[d];
-        // A name sits at its district's middle, nudged off a pin under it.
+        // A name sits at its district's middle, nudged off a pin under it; one a pin still lies on waits till it is pointed at.
         const mid = nameSpot(d);
+        const named = first && !covered[i];
         return (
-          <button key={d} type="button" className="d-name" data-district-name={d} data-dusk={busy.has(d) ? undefined : "true"} data-quiet={first ? undefined : "true"} data-shown={first || pointed === d ? "true" : undefined} style={{ left: mid.x, top: mid.y }} {...(over === undefined ? { onClick: () => store.goHub({ at: "district", district: d }) } : { tabIndex: -1 })}>
+          <button key={d} type="button" className="d-name" data-district-name={d} data-dusk={busy.has(d) ? undefined : "true"} data-quiet={named ? undefined : "true"} data-shown={named || pointed === d ? "true" : undefined} style={{ left: mid.x, top: mid.y }} {...(over === undefined ? { onClick: () => store.goHub({ at: "district", district: d }) } : { tabIndex: -1 })}>
             {c.name}
           </button>
         );

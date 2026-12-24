@@ -27,6 +27,7 @@ import { stepsOf } from "./from-far.ts";
 import { FEAR, FEAR_BED, isAfraid } from "./low-health.tsx";
 import type { BeastObs, Heard, Model, Shape } from "./shape.tsx";
 import { HERO } from "./shape.tsx";
+import { listAsked } from "./card-now.ts";
 import { cageOf, hisLamps, inForGood, standOf, turnShown } from "./table.tsx";
 import { tapeNow } from "./rewind.tsx";
 import { justPaid, wonModel } from "./room-behind.tsx";
@@ -102,6 +103,10 @@ function stepHeard(from: Model, to: Model): readonly (SoundAsk & { readonly soun
 function modelSound(from: Model, to: Model): (SoundAsk & { readonly sound: BeastSound }) | null {
   const heard = to.heard ?? null;
   if (heard !== null && heard.n !== from.heard?.n) return { sound: HEARD[heard.what], ...(heard.step === undefined ? {} : { rate: 2 ** (Math.min(12, 2 * heard.step) / 12) }) };
+  // A page of cards to pick from is laid over the fight, and left with nothing taken the card is back in its place.
+  const [was, now] = [listAsked(from.obs), listAsked(to.obs)];
+  if (was === null && now !== null) return { sound: "card.draw", rate: 0.85 };
+  if (was?.unplayed === true && now === null && to.obs?.screen.view === "encounter" && to.obs.screen.hand.some((c) => c.uid === was.by?.uid)) return { sound: "card.back" };
   if (theyThin(to) && !theyThin(from)) return { sound: "spider.gone", rate: 0.7, gain: -5 };
   return from.obs === to.obs && to.over != null && to.over !== from.over ? { sound: "card.over" } : null;
 }

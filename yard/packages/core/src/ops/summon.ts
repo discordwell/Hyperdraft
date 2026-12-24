@@ -7,7 +7,8 @@
 // the summon names one (rule 146 otherwise names the case's own enemies), each
 // arrival rolling its own from a `fromClosed` list. In combat the text shows how many
 // will arrive now under the cap ("1 Sewer Rat arrives"); outside it, the cap
-// is printed ("1 Sewer Rat arrives, up to 6 Sewer Rats").
+// is printed ("1 Sewer Rat arrives, up to 6 Sewer Rats"). In combat one who comes under a name of his own is said by
+// it, as he will stand there ("Leon Hatch arrives"); outside it his kind is said, which the wiki has a page for.
 
 import type { OpModule } from "../rules.ts";
 import { addEnemy, arrivalOrigin, castName, defeatEnemy } from "../engine/encounter.ts";
@@ -15,6 +16,7 @@ import { rngKeys } from "../rng-keys.ts";
 import { arriving } from "../engine/forecast.ts";
 import { enemyCount, enemyNames } from "../text/grammar.ts";
 import { caseHere } from "../run/jobs.ts";
+import { fixedCast } from "../content.ts";
 
 export const summon: OpModule<"summon"> = {
   execute(op, ctx, es) {
@@ -37,7 +39,8 @@ export const summon: OpModule<"summon"> = {
     // How many arrive is a count of the board: known only for an arrival that happens now.
     const now = tc.combat !== null && tc.combat.countsUnknown !== true ? tc.combat.es : null;
     const n = now === null ? op.count : arriving(now, op);
-    const who = n === 0 ? `no ${enemyNames(tc, op.enemy)}` : enemyCount(tc, op.enemy, n);
+    const cast = now !== null && n === 1 ? fixedCast(op.cast) : null;
+    const who = n === 0 ? `no ${enemyNames(tc, op.enemy)}` : (cast ?? enemyCount(tc, op.enemy, n));
     if (op.inPlace === true) return `${who} takes his place`;
     const verb = n === 1 ? "arrives" : "arrive";
     // One of a kind (an elite, a boss, a "The" name) reads by name, so a cap of one is said as what it means: "Ashworth's

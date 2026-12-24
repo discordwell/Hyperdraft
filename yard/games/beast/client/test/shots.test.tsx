@@ -9,7 +9,7 @@ import { ART_STEPS, GLYPH_WINDOW, NARROW_UNDER, windowHeight } from "../../../..
 import { CSS, bareFrom, cardPicture } from "../pictured.tsx";
 import { keyOf } from "../skin/acts.ts";
 import { faceAcross, liesIn, pictureOf } from "../skin/pictures.ts";
-import { ACROSS, BY_FOOT, BY_TOP, SHOTS, shotOf } from "../skin/shots.ts";
+import { ACROSS, BORROWED, BY_FOOT, BY_TOP, SHOTS, shotOf } from "../skin/shots.ts";
 import { STAGED } from "../skin/staged.ts";
 import { shots } from "../skin/stills.ts";
 
@@ -17,7 +17,7 @@ const CARDS = Object.keys(game.content.cards);
 
 describe("the cards' pictures", () => {
   it("has one picture planned for every card of the pack, and none for anything else", () => {
-    expect([...Object.keys(SHOTS), ...Object.keys(STAGED)].sort()).toEqual(CARDS.map(keyOf).sort());
+    expect([...Object.keys(SHOTS), ...Object.keys(STAGED), ...Object.keys(BORROWED)].sort()).toEqual(CARDS.map(keyOf).sort());
   });
 
   // Most windows show the middle two thirds of a picture's width, and a page may ask where to look (stills.ts `face`).
