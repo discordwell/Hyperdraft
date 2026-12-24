@@ -40,4 +40,14 @@ describe('the second way to use a card', () => {
     expect(standsBeside({ ...l, fights: true }).top).toBeGreaterThanOrEqual(438);
     expect(standsBeside(l).top).toBeLessThan(320 - 42);
   });
+
+  it('stands in the window, beside the card, where the table goes down to its edge under the hand (24 December 2026: "Warp" in Magic lay below the window)', () => {
+    const wide = (l: Laid, rests: Laid['card']) => ({ ...l, card: box(20, 71, 200, 320) /* read, large and at the top */, rests, label: { width: 121, height: 54 }, row: box(0, 422, l.window.width, l.window.height), hand: box(0, rests.top, l.window.width, l.window.height + 60) });
+    for (const l of [wide(phone, box(150, 680, 240, 860)), wide(phone, box(290, 680, 380, 860)), wide(desk, box(740, 720, 880, 940))]) {
+      const p = standsBeside(l);
+      inside(p, l);
+      expect(meets(p, l, l.rests)).toBe(false);
+      expect(p.top).toBeGreaterThanOrEqual(l.rests.top);
+    }
+  });
 });

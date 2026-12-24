@@ -118,7 +118,7 @@ function bodies(board: MagicBoard, ids: string[], l: Layout, mine: boolean): Bod
   for (const id of ids) {
     const card = board.cards[id];
     const like = card?.token ? `${card.name} ${card.power}/${card.toughness} ${!!card.tapped} ${!!card.sick}` : null, there = like === null ? undefined : piles.get(like);
-    if (there && there.ids.length < 6) {
+    if (there && there.ids.length < 12) {
       there.ids.push(id);
       continue;
     }
@@ -153,14 +153,18 @@ interface Lane {
 }
 type Mode = 'calm' | 'short' | 'full';
 
-/** While you lay out an attack whoever goes steps forward out of the row, as large as it stood there, and everybody else stays. Null: too many for that. */
-function stepping(l: Layout, home: Body[], going: Body[], at: Homes[Who]): { spots: [string, Spot][]; lanes: Lane[] } | null {
-  const { wide } = l, spots = [...home, ...going].flatMap((b) => b.ids.flatMap((id) => { const spot = at.get(id); return spot ? [[id, spot] as [string, Spot]] : []; })), close = spots.some(([, s]) => s.close);
-  if (!wide && !close) return null;
-  const out = new Set(going.map((b) => b.ids[0])), steps = l.phone ? 16 : close ? 34 : wide!.steps;
+/** While you lay out an attack whoever goes steps forward out of the row, as large as it stood there, and everybody else stays. Null: on a phone, while there is
+ *  room for them between the rows. */
+function stepping(l: Layout, home: Body[], going: Body[], at: Homes[Who]): { spots: [string, Spot][]; lanes: Map<string, Lane> } | null {
+  const { wide } = l, of = (all: Body[]) => all.flatMap((b) => b.ids.flatMap((id) => { const spot = at.get(id); return spot ? [[id, spot] as [string, Spot]] : []; })), stay = of(home), go = of(going);
+  const close = [...stay, ...go].some(([, s]) => s.close), steps = l.phone ? 16 : close ? 34 : wide?.steps;
+  if (!steps || (!wide && !close)) return null;
   return {
-    spots: spots.map(([id, spot]) => [id, out.has(id) ? { ...spot, y: spot.y - steps, z: close ? spot.z : 22 } : spot]),
-    lanes: going.map((b) => { const { x, y, k, room = 0 } = at.get(b.ids[0])!; return { x, w: close ? room * 0.46 : Math.min(spots.length > 1 ? room : Infinity, Math.max(150, (b.w + 24) * k)), top: l.lane.short[0], foot: close ? y + 4 : wide!.foot }; }),
+    spots: [...stay, ...go.map(([id, spot]): [string, Spot] => [id, { ...spot, y: spot.y - steps, z: close ? spot.z - 0.9 : 22 }])],
+    lanes: new Map(going.flatMap((b) => {
+      const { x, y, k, room = 0 } = at.get(b.ids[b.ids.length - 1])!, lane = { x, w: close ? room * 0.46 : Math.min(stay.length + go.length > 1 ? room : Infinity, Math.max(150, (b.w + 24) * k)), top: l.lane.short[0], foot: close ? y + 4 : wide!.foot };
+      return b.ids.map((id) => [id, lane] as [string, Lane]);
+    })),
   };
 }
 
@@ -193,17 +197,17 @@ function useStands(l: Layout, fight: Combat | null, mode: Mode, at: Homes, base:
     : banners(l, fighting.map((lane) => lane.blockers.length))).map((b) => ({ ...b, top: short ? on.short[0] : on.top, foot: short ? on.short[1] : on.foot }));
   let stepped = false;
   for (const who of SIDES) {
-    const every = calm(who), all = every.filter((c) => !out.has(c.id)), home = homes[who], row = mode === 'full' ? l.aside[who] : l.row[who];
+    const every = calm(who), all = every.filter((c) => !out.has(c.id)), home = homes[who], row = mode !== 'full' ? l.row[who] : who === 'you' && l.aside.you.crowd && board.you.others.length ? { ...l.aside.you, crowd: [l.wide!.x0 - 10, l.aside.you.crowd[1]] as [number, number] } /* what lies beside your flag stays free */ : l.aside[who];
     const own: Homes[Who] = l === base ? at[who] : new Map([...at[who]].map(([id, spot]) => [id, shifted(spot, base.row[who], l.row[who])]));
-    const steps = short && who === 'you' ? stepping(l, home, fighting.flatMap((lane) => bodies(board, [lane.attacker], l, true)), own) : null;
+    const going = short && who === 'you' ? bodies(board, every.filter((c) => out.has(c.id)).map((c) => c.id), l, true) : [], steps = going.length ? stepping(l, home, going, own) : null;
     if (steps) {
       stepped = true;
-      ({ lanes } = steps);
+      lanes = fighting.map(({ attacker }, i) => steps.lanes.get(attacker) ?? lanes[i]);
     }
     const beside = mode === 'full' && wide && lanes.length ? outside(home, l.row[who], wide, lanes[0].x - lanes[0].w / 2 - 14, lanes[lanes.length - 1].x + lanes[lanes.length - 1].w / 2 + 14, row.k * 1.15) : null;
     const stay = (k = 1) => home.flatMap((b) => b.ids.flatMap((id) => { const spot = own.get(id); return spot ? [[id, { ...spot, k: spot.k * k }] as [string, Spot]] : []; }));
-    const placed = steps?.spots ?? beside ?? (mode === 'full' ? rows(home, row, 0) : stay(short && who === 'you' ? 0.78 : 1)), many = new Map(home.map((b) => [b.ids[b.ids.length - 1], b.ids.length]));
-    for (const [id, spot] of placed) stands.push({ id, who, ghost: false, spot, count: out.has(id) ? 1 : many.get(id) ?? 0, fights: out.has(id) });
+    const placed = steps?.spots ?? beside ?? (mode === 'full' ? rows(home, row, 0) : stay(short && who === 'you' ? 0.78 : 1)), many = new Map([...home, ...(steps ? going : [])].map((b) => [b.ids[b.ids.length - 1], b.ids.length]));
+    for (const [id, spot] of placed) stands.push({ id, who, ghost: false, spot, count: many.get(id) ?? 0, fights: out.has(id) });
     // What a card in the hand would bring stands where it will, and nothing moves for it.
     const there = new Map(placed), near = home.flatMap((b) => { const spot = there.get(b.ids[b.ids.length - 1]); return spot ? [[b, spot] as [Body, Spot]] : []; });
     for (const c of all.filter((g) => g.ghost)) {
@@ -213,12 +217,14 @@ function useStands(l: Layout, fight: Combat | null, mode: Mode, at: Homes, base:
       stands.push({ id: c.id, who, ghost: true, spot: { ...spot, z: 30 }, count: 1, fights: false });
     }
   }
+  // Where the banners are too narrow for what is written on them, every second one and who blocks it stand higher: each has twice the width.
+  const narrow = fighting.length > 1 && Math.min(...lanes.map((b) => b.w)) < (l.phone ? 48 : 84);
   if (!stepped) fighting.forEach((lane, i) => {
-    const { x, w } = lanes[i], k = short ? on.k * 0.84 : large(lane.attacker, !lane.blockers.length);
-    stands.push({ id: lane.attacker, who: by, ghost: false, count: 1, fights: true, spot: { x, y: short ? on.short[2] : foeUp ? on.foe : on.you, k: Math.min(k, (w * 1.04) / sizeOf(card(lane.attacker)).w), z: 22, room: w, bare: w + 8 < tagOf(card(lane.attacker), l.phone, by === 'you') } });
+    const { w } = lanes[i], x = narrow ? Math.max(on.from + 22, Math.min(on.to - 22, lanes[i].x)) : lanes[i].x, up = narrow && i % 2 ? (l.phone ? 62 : 106) : 0, room = narrow ? w * 1.9 : w, k = short ? on.k * 0.84 : large(lane.attacker, !lane.blockers.length);
+    stands.push({ id: lane.attacker, who: by, ghost: false, count: 1, fights: true, spot: { x, y: (short ? on.short[2] : foeUp ? on.foe : on.you) - up, k: Math.min(k, (room * 1.04) / sizeOf(card(lane.attacker)).w), z: up ? 20 : 22, room, bare: room + 8 < tagOf(card(lane.attacker), l.phone, by === 'you'), close: narrow } });
     // Those who block the only attacker have the whole width to stand in.
-    const [x0, x1] = fighting.length > 1 || wide ? [x - w * 0.54, x + w * 0.54] : [on.from, on.to], row = { x0, x1, y: foeUp ? on.you : on.foe, rise: 0, k: on.k, few: wide?.few ?? on.few, tall: on.tall };
-    for (const [id, spot] of line(bodies(board, lane.blockers, l, !foeUp), row, 24, 4).spots) stands.push({ id, who: foeUp ? 'you' : 'foe', ghost: false, count: 1, fights: true, spot });
+    const [x0, x1] = fighting.length > 1 || wide ? [x - room * 0.54, x + room * 0.54] : [on.from, on.to], row = { x0, x1, y: (foeUp ? on.you : on.foe) - up, rise: 0, k: on.k, few: wide?.few ?? on.few, tall: on.tall };
+    for (const [id, spot] of line(bodies(board, lane.blockers, l, !foeUp), row, up ? 23 : 24, narrow ? 0 : 4).spots) stands.push({ id, who: foeUp ? 'you' : 'foe', ghost: false, count: 1, fights: true, spot: { ...spot, close: narrow } });
   });
   return { stands, lanes };
 }
@@ -384,7 +390,7 @@ function Shields({ who, l }: { who: Who; l: Layout }) {
 // ------------------------------------------------------------------------------------------------ the fight and the spells
 
 /** The banners behind a fight: what gets through stands on each, pointing at whom it hits. */
-function Banners({ lanes, fight, shown, short, bare }: { lanes: Lane[]; fight: Combat; shown: Combat; short: boolean; bare: boolean }) {
+function Banners({ lanes, fight, shown, short, bare, full }: { lanes: Lane[]; fight: Combat; shown: Combat; short: boolean; bare: boolean; full: boolean }) {
   const { board, aim, hold, asked } = usePlay<MagicBoard>();
   return (
     <>
@@ -398,7 +404,7 @@ function Banners({ lanes, fight, shown, short, bare }: { lanes: Lane[]; fight: C
             <i className="ty-rod" />
           </div>
           {/* The number speaks for itself, and is no part of the creature whose banner it is. */}
-          {now.through > 0 && !bare && <div className="ty-gets" style={hangs}><span className="ty-through" role="img" data-big={big ? '' : undefined} data-down={down ? '' : undefined} aria-label={`${now.through} damage gets through`} data-say={throughSays(board, now, fight.by, open)}><Blade />{now.through}</span></div>}
+          {now.through > 0 && !bare && !(full && now.through === board.cards[lane.attacker]?.power && !now.blockers.length /* it stands on its plate */) && <div className="ty-gets" style={hangs}><span className="ty-through" role="img" data-big={big ? '' : undefined} data-down={down ? '' : undefined} aria-label={`${now.through} damage gets through`} data-say={throughSays(board, now, fight.by, open)}><Blade />{now.through}</span></div>}
         </Fragment>);
       })}
     </>
@@ -531,7 +537,8 @@ function asks({ board, table, card }: Play<MagicBoard>, l: Layout, aside: boolea
   if (!laid.length) return <Asked />;
   const at = ({ targets: [id] }: Move) => SIDES.find((who) => board[who].graveyard.includes(id) || board[who].exile.includes(id));
   const groups = [...SIDES, undefined].map((who) => ({ who, moves: laid.filter((m) => at(m) === who) })).filter((g) => g.moves.length);
-  const [wide, high, most, least] = l.phone ? (aside ? [350, 216, 82, 46] : [350, l.H * 0.54, 108, 60]) : aside ? [l.W - free - 62, l.H - 370, 150, 50] : [1240, l.H * 0.6, 172, 90];
+  const small = l.u < 0.5 && !l.phone; // a phone on its side
+  const [wide, high, most, least] = l.phone ? (aside ? [350, 216, 82, 46] : [350, l.H * 0.54, 108, 60]) : aside ? [l.W - free - 62, l.H - 370, 150, small ? 110 : 50] : small ? [1500, l.H * 0.42, 190, 120] : [1240, l.H * 0.6, 172, 90];
   const gap = l.phone ? 9 : 14, { card: one, across } = fit(groups.map((g) => g.moves.length), wide, high, { most, least, gap, head: groups[0].who ? (l.phone ? 18 : 26) : 0 });
   const words = table.moves.filter((m) => m.kind === 'choose' && !laid.includes(m)), { prompt } = board.ask!;
   return (
@@ -578,7 +585,7 @@ function Fan({ l, n, first, children }: { l: Layout; n: number; first: boolean; 
 // ------------------------------------------------------------------------------------------------ the whole
 
 export function Table({ board, table }: BoardProps<MagicBoard>) {
-  const { preview, hold, card, game, asked, lands } = usePlay<MagicBoard>();
+  const { preview, hold, card, game, asked, lands, looking } = usePlay<MagicBoard>();
   const own = useRef<HTMLDivElement>(null), l = useLayout(own), page = table.page!, soon = useSoon();
   const then = (preview ? (preview.board as MagicBoard) : soon) ?? null, fight = open(board.combat), struck = table.beats.flatMap((b) => (b.kind === 'blow' ? (b.blows as Hit[]) : [])), striking = struck.length > 0;
   // While the blows fall, what they were foreseen to do stays until each is felt.
@@ -609,6 +616,9 @@ export function Table({ board, table }: BoardProps<MagicBoard>) {
   const asks = askedAt(board, offers(board, table).length > 0 || table.moves.some((m) => m.kind === 'choose' && m.placement !== null)), free = Math.max(l.W - 520, Math.min(l.W - 350, 12 + Math.max(...stands.map((s) => s.spot.x + (sizeOf(card(s.id)).w * s.spot.k) / 2), ...lanes.map((b) => b.x + b.w / 2))));
   const first = board.step === 'mulligan' && !!board.ask; // the hand is kept, given back, or a part of it goes to the bottom: one page
   const undone = table.over ? SIDES.filter((who) => table.over!.won !== (who === 'you')) : [];
+  // On a full table a fight has some twenty pairs of numbers: whoever has no part in it any more keeps theirs to themselves until they are asked.
+  const full = mode === 'full' && stands.length >= 12, may = flown?.could ?? [];
+  const quiet = ({ id, who, fights }: Stand) => full && !fights && looking?.id !== id && (flown?.by === who || flown?.stage === 'blocked' || !!card(id)?.tapped || (may.length > 0 && !may.some((c) => c.blocker === id)));
   const worn = (id: string) => [...board.you.others, ...board.foe.others].filter((o) => board.cards[o]?.on === id);
   const foeName = page.guest?.side === 'foe' ? page.guest.name ?? 'Your AI' : page.decks.foe.name;
   return (
@@ -621,7 +631,7 @@ export function Table({ board, table }: BoardProps<MagicBoard>) {
           <Place name="front" className="ty-front" style={{ top: 0, height: u(l.lane.short[1]) }} />
           {SIDES.map((who) => <Lands key={who} who={who} l={l} dyes={dyes[who]} />)}
           {undone.map((who) => <Bare key={who} l={l} who={who} />)}
-          {flown && <Banners lanes={lanes} fight={flown} shown={(fight && shown) || flown} short={mode === 'short'} bare={mode === 'short' && !l.phone /* what gets through is what stands on its plate, and the flag says the whole */} />}
+          {flown && <Banners lanes={lanes} fight={flown} shown={(fight && shown) || flown} short={mode === 'short'} full={full} bare={mode === 'short' && (!l.phone || stands.some((s) => s.spot.close)) /* what gets through is what stands on its plate, and the flag says the whole */} />}
           <Life who="foe" l={l} name={foeName} after={after('foe')} fight={shown?.result ? shown : null} unsure={now === 'short' && fight!.could.some((c) => fight!.lanes.some((lane) => lane.attacker === c.attacker))} />
           <Life who="you" l={l} name={page.watch ? page.guest?.name ?? 'Your AI' : 'You'} after={after('you')} fight={shown?.result ? shown : null} />
           {SIDES.map((who) => <Shields key={who} who={who} l={l} />)}
@@ -639,7 +649,7 @@ export function Table({ board, table }: BoardProps<MagicBoard>) {
         <i className="ty-ache" />
         <div className="ty-plates">
           {stands.map((s) => !undone.includes(s.who) && (s.count > 0 || falls.get(s.id)?.dies) && (
-            <Plate key={s.id} id={s.id} ghost={s.ghost} spot={s.spot} fall={falls.get(s.id) ?? null} told={told} then={then} count={s.count} mine={s.who === 'you'}>
+            <Plate key={s.id} id={s.id} quiet={quiet(s)} ghost={s.ghost} spot={s.spot} fall={falls.get(s.id) ?? null} told={told} then={then} count={s.count} mine={s.who === 'you'}>
               {(s.fights || mode === 'calm' || (mode === 'short' && s.who === 'you')) && !(s.spot.bare && signsOf(card(s.id)).length) && <Called id={s.id} card={card(s.id)} room={s.spot.room} phone={l.phone} />}
             </Plate>
           ))}

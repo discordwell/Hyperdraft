@@ -74,7 +74,7 @@
 /* ---- numbers and signs, over everything woven */
 .ty-plates { left: 0; top: 0; z-index: 2; width: 0; height: 0; pointer-events: none; }
 .ty-plate { position: absolute; left: 0; top: 0; width: 0; height: 0; transition: transform .42s cubic-bezier(.2, .8, .25, 1); }
-.ty-plate[data-ghost] { opacity: .75; } .ty-plate[data-doom] .ty-signs { opacity: .5; } .ty-plate[data-doom] .ty-pt { background: var(--ink); color: var(--cream); box-shadow: 0 0 0 calc(var(--u) * 2.5) var(--gold); }
+.ty-plate[data-ghost] { opacity: .75; } .ty-plate > .ty-tag { transition: opacity .2s; } .ty-plate[data-quiet] > .ty-tag { opacity: 0; } .ty-plate[data-doom] .ty-signs { opacity: .5; } .ty-plate[data-doom] .ty-pt { background: var(--ink); color: var(--cream); box-shadow: 0 0 0 calc(var(--u) * 2.5) var(--gold); }
 .ty-tag { position: absolute; left: 0; top: calc(var(--u) * -8); display: flex; align-items: center; gap: calc(var(--u) * 5); transform: translateX(-50%); white-space: nowrap; }
 .ty-pt { position: relative; display: flex; align-items: center; justify-content: center; gap: calc(var(--u) * 1); min-width: calc(var(--u) * 72); height: calc(var(--u) * 39); padding: 0 calc(var(--u) * 10); background: var(--cream); color: var(--ink); font-weight: 800; font-size: calc(var(--u) * 34); line-height: 1; box-shadow: 0 0 0 calc(var(--u) * 2) var(--ink), inset 0 0 0 calc(var(--u) * 2) var(--cream), inset 0 0 0 calc(var(--u) * 3.2) #b99a63; }
 .ty-pt i { margin: 0 calc(var(--u) * 1); font-style: normal; font-weight: 600; font-size: .85em; opacity: .7; }
@@ -338,7 +338,7 @@
 @media (max-width: 700px) {
   .ty-pt { min-width: calc(var(--u) * 48); height: calc(var(--u) * 27); padding: 0 calc(var(--u) * 5); font-size: calc(var(--u) * 24); } .ty-tag .ty-will { height: calc(var(--u) * 21); padding: 0 calc(var(--u) * 5); font-size: calc(var(--u) * 20); } .ty-tag .ty-will[data-dies] { height: calc(var(--u) * 26); padding: 0 calc(var(--u) * 6); font-size: calc(var(--u) * 24); }
   .ty-tag { gap: calc(var(--u) * 2); top: calc(var(--u) * -6); } .ty-sign { width: calc(var(--u) * 19); height: calc(var(--u) * 19); } .ty-signs { gap: calc(var(--u) * 2); }
-  .ty-plate[data-bare] .ty-pt { min-width: calc(var(--u) * 40); padding: 0 calc(var(--u) * 2); font-size: calc(var(--u) * 22); } .ty-plate[data-bare] .ty-signs { top: calc(100% + var(--u) * 2.5); gap: calc(var(--u) * 1.5); } .ty-plate[data-bare] .ty-sign { width: calc(var(--u) * 14); height: calc(var(--u) * 14); } .ty-plate[data-bare] .ty-snail { width: calc(var(--u) * 20); height: calc(var(--u) * 14); }
+  .ty-plate[data-bare] .ty-pt { min-width: calc(var(--u) * 40); padding: 0 calc(var(--u) * 2); font-size: min(calc(var(--u) * 22), calc(var(--u) * var(--room, 99) / (var(--digits, 2) * .5 + .45))); } .ty-plate[data-bare] .ty-signs { top: calc(100% + var(--u) * 2.5); gap: calc(var(--u) * 1.5); } .ty-plate[data-bare] .ty-sign { width: calc(var(--u) * 14); height: calc(var(--u) * 14); } .ty-plate[data-bare] .ty-snail { width: calc(var(--u) * 20); height: calc(var(--u) * 14); }
   .ty-banner[data-slim] { background: linear-gradient(90deg, var(--ink) 0 1px, var(--gold) 1px 3px, var(--ink) 3px 4px, transparent 4px calc(100% - 4px), var(--ink) calc(100% - 4px) calc(100% - 3px), var(--gold) calc(100% - 3px) calc(100% - 1px), var(--ink) calc(100% - 1px)), var(--b); }
   .ty .ty-chosen { right: calc(var(--u) * -4); top: calc(var(--u) * -6); width: calc(var(--u) * 27); font-size: calc(var(--u) * 19); line-height: calc(var(--u) * 27); }
   .ty .mx-under > span { width: calc(var(--u) * 21); margin-right: calc(var(--u) * -9); } .ty-shield > .mx-under { right: calc(var(--u) * 7); top: calc(var(--u) * -17); } .ty-lift > .mx-under { left: calc(var(--u) * -6); }
@@ -419,3 +419,11 @@
 .ty-told-step { --c: .9px; } .ty-told-step .mg-bead-in { width: 27px; height: 27px; } .ty-told-step svg { width: 66%; height: 66%; fill: #d8c9b4; }
 .ty-told-mast { --c: 1.2px; width: 18px; height: 22px; } .ty-told-mast > i.mg-flag { height: 22px; }
 .ty-told-button { width: 30px; height: 30px; background: #b8ab96; box-shadow: 0 0 0 1.6px var(--ink); } .ty-told-button svg { width: 19px; height: 19px; }
+
+/* A phone on its side (844 by 390): a unit is small, letters and buttons are not. What is asked keeps to the right of the rows, or to their side of the cloth, off the numbers of your own row. */
+@media (max-height: 500px) and (min-width: 701px) {
+  .ty .mx-asked p, .ty-asks { font-size: 14px; } .ty .mx-asked .t-button, .t-table .ty-offer .mx-answers .t-button { min-height: 44px; padding: 4px 10px; font-size: 15px; }
+  .ty-ask:not([data-stands=middle]) .mx-asked:not(.mx-ends) { right: 6px; top: 6px; width: 170px; max-width: none; flex-direction: column; align-items: stretch; gap: 6px; padding: 9px; transform: none; } .ty-ask:not([data-stands=middle]) .mx-asked:not(.mx-ends) > div { gap: 5px; } .ty .mx-asked:not(.mx-ends) .mx-answers { margin: 0; } .ty .mx-asked:not(.mx-ends) .mx-answers > .t-button { flex: 1 1 auto; }
+  .ty-ask:not([data-stands=middle]) .mx-asked > .mx-asked-from { width: 100%; height: 34px; } .ty .mx-asked[data-about] > span { width: 62px; margin: auto; }
+  .ty-ask[data-stands=middle] :is(.ty-offer, .mx-asked) { top: 5px; transform: translateX(-50%); } .ty-ask[data-stands=middle] .ty-offer:has(> .mx-answers) { grid-template-columns: auto auto; align-items: center; } .ty-offer > .ty-asks { grid-column: 1 / -1; } .ty-offer > .mx-answers { margin: 0; flex-direction: column; }
+}

@@ -31,12 +31,14 @@ def _beat(name: str) -> Row:
     if c.breed == "scrappy":
         says = f"When it leads, the smaller number wins: answer with {_a(n - 1)} or less. When it answers you, it is {_a(n)}: lead {_a(n)} or more, or another Scrappy cat with {_a(n)} or less."
     elif c.breed == "sleek":
-        says = f"It counts two more when it leads, so you need {_a(n + 3)} or more. " + ("No cat is that good alone, so answer with your worst one. " if n + 3 > 10 else "") + lead
+        says = f"It counts two more when it leads, so you need {_a(n + 3)} or more{', or [The Shadow Loaf]' if n in (6, 7) else ''}. " + ("No cat is that good alone, so answer with your worst one" + (". " if name == "The Brigadier" else ", or with [The Shadow Loaf], who beats it. ") if n + 3 > 10 else "") + lead
     elif c.breed == "fluffy":
         says = f"When it leads you need {_a(n + 1)} or more. {lead} It goes home even when it loses, so let it win rounds that are worth little."
     else:
         says = f"When it leads you see only a blanket, and {_a(n + 1)} or more beats what is under it. {lead}"
-    return (name, f"How do I beat {name}?", f"{says} {_MIND.get(name, 'Each cat on a couch makes its side one better.')}", f"what beats {name}", f"how do i kill {name}", f"what do i do against {name}", f"what do i answer {name} with", f"how strong is {name}")
+    if n >= 8 and "Shadow Loaf" not in says and name != "The Brigadier":
+        says += " [The Shadow Loaf] beats it too."
+    return (name, f"How do I beat {name}?", f"{says} {_MIND.get(name, 'Cats on a couch make their side better.')}", f"what beats {name}", f"how do i kill {name}", f"what do i do against {name}", f"what do i answer {name} with", f"how strong is {name}")
 
 
 def about() -> list[Row]:

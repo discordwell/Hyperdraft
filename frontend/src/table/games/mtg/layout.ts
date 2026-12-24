@@ -151,13 +151,14 @@ export interface Spot extends Foot {
 
 /** How close they stand, as a part of their width with the cloth they are sewn on: apart, or at the worst one a little before the other. */
 const APART = 1.08, SQUEEZE = 0.8, CLOTH = 20;
-const BEHIND = 17;
+/** In a pile, how far the next one looks out behind the one in front. */
+const leaf = (n: number) => Math.min(17, 85 / Math.max(1, n - 1));
 const HEM = 8; // the cloth round a head
 
 /** What each of a pile takes, the one in front last. */
 const spread = (b: Body, spot: Spot): [string, Spot][] => b.ids.map((id, n) => {
   const back = b.ids.length - 1 - n;
-  return [id, { ...spot, x: spot.x + (n - (b.ids.length - 1) / 2) * BEHIND, y: spot.y - back * 5, z: spot.z - back * 0.1, ...(b.ids.length > 1 && { lead: b.ids[b.ids.length - 1] }) }];
+  return [id, { ...spot, x: spot.x + (n - (b.ids.length - 1) / 2) * leaf(b.ids.length), y: spot.y - back * 5 * (leaf(b.ids.length) / 17), z: spot.z - back * 0.1, ...(b.ids.length > 1 && { lead: b.ids[b.ids.length - 1] }) }];
 });
 
 /** Side by side in the order they came, so that nobody changes places when one leaves. */
@@ -165,7 +166,7 @@ export function line(list: Body[], { x0, x1, y, k: most, few = most, tall = y }:
   let k = Math.max(few, most), close = APART;
   const room = x1 - x0, high = (b: Body) => Math.min(k, Math.max(Math.min(k, most), tall / b.h), (y - (b.air ?? 0) - HEM) / (b.h - (b.air ?? 0))); // its head stays on the board
   const all = (of: 'tag' | 'bare') => list.reduce((sum, b) => sum + b[of], 0), bare = all('tag') > room, says = bare ? Math.min(1, room / all('bare')) : 1; // what is written makes nobody smaller
-  const own = (b: Body) => Math.max((b.w + CLOTH) * close * high(b) + (b.ids.length - 1) * BEHIND, bare ? b.bare * says : b.tag);
+  const own = (b: Body) => Math.max((b.w + CLOTH) * close * high(b) + (b.ids.length - 1) * leaf(b.ids.length), bare ? b.bare * says : b.tag);
   const wide = () => list.reduce((sum, b) => sum + own(b), 0);
   while (k > most * 0.34 && wide() > room) {
     if (k <= most && close > SQUEEZE) close -= 0.02;
@@ -220,28 +221,29 @@ export function rows(list: Body[], row: Row, step: number): [string, Spot][] {
   return deep(list, row, one.k) ? crowd(list, row) : one.spots;
 }
 
-const isFar = (spot: Foot, row: Row) => row.rise > 0 && spot.y < row.y - row.rise / 2;
-/** Where one more finds a place among those who stand, and nobody moves for it: at the free end, where somebody has gone, or before two larger ones, a little
- *  smaller. Null: there is none. */
+/** Where one more finds a place among those who stand, and nobody moves for it: at the free end, where somebody has gone, before two larger ones a little
+ *  smaller, or behind them; what is least in the way, and nothing written ever lies on what is written. Null: there is none. */
 export function joins(b: Body, stood: readonly (readonly [Body, Spot])[], row: Row): Spot | null {
-  const two = stood.some(([, s]) => isFar(s, row)), k0 = Math.max(...stood.map(([, s]) => s.k)), air = b.air ?? 0, right = Math.max(...stood.map(([o, s]) => s.x + (o.w * s.k) / 2));
-  const gaps = two ? stood.map(([, s]) => s.room ?? 0) : [], gap = Math.max(...gaps, 0), numbers = (o: Body, s: Spot) => (s.bare ? o.bare : o.tag);
+  const isFar = (s: Spot) => row.rise > 0 && s.y < row.y - row.rise / 2, crowded = stood.some(([, s]) => s.close), gap = Math.max(0, ...stood.map(([, s]) => (s.close && s.room) || 0)) || (row.x1 - row.x0) / 5;
+  const air = b.air ?? 0, k0 = Math.max(...stood.map(([, s]) => s.k)), end = Math.max(...stood.map(([o, s]) => s.x + (o.w * s.k) / 2)), numbers = (o: Body, s: Spot) => (s.bare ? o.bare : o.tag);
   let best: { cost: number; spot: Spot } | null = null;
-  for (const far of two ? [false, true] : [false]) {
-    const same = stood.filter(([, s]) => two === false || isFar(s, row) === far), other = two ? stood.filter(([, s]) => isFar(s, row) !== far) : [];
-    const full = two ? inRank(b, 0, far, row, gap) : { x: 0, y: row.y, k: Math.min(k0, Math.max(Math.min(k0, row.k), (row.tall ?? row.y) / b.h), (row.y - air - HEM) / (b.h - air)), z: 16 };
-    for (const part of [1, 0.9, 0.8, 0.7, 0.6]) for (const bare of [false, true]) {
+  for (const far of row.rise > 0 ? [false, true] : [false]) {
+    const same = stood.filter(([, s]) => isFar(s) === far), other = stood.filter(([, s]) => isFar(s) !== far);
+    const full: Spot = far || crowded ? inRank(b, 0, far, row, gap) : { x: 0, y: row.y, k: Math.min(k0, Math.max(Math.min(k0, row.k), (row.tall ?? row.y) / b.h), (row.y - air - HEM) / (b.h - air)), z: 16 };
+    for (const part of far ? [1, 0.8] : [1, 0.9, 0.8, 0.7, 0.6]) for (const bare of b.bare < b.tag ? [false, true] : [false]) {
       const k = full.k * part, w = b.w * k, own = bare ? b.bare : b.tag, half = Math.max(own, w * 0.86) / 2;
       for (let x = row.x0 + half; x <= row.x1 - half + 1; x += 6) {
-        let cost = (1 - part) * 1.2 + (bare && b.bare < b.tag ? 0.2 : 0) + (two && far !== !!b.air ? 0.15 : 0) + (two ? 0 : Math.abs(x - w / 2 - right) * 0.0004), room = 2 * Math.min(x - row.x0, row.x1 - x) + own;
+        let cost = (1 - part) * 1.2 + (bare ? 0.2 : 0) + (crowded ? (far !== !!b.air ? 0.15 : 0) : Math.abs(x - w / 2 - end) * 0.0004 + (far ? 0.5 : 0)), room = 2 * Math.min(x - row.x0, row.x1 - x) + own;
+        const over = (o: Body, s: Spot) => Math.max(0, ((w + o.w * s.k) / 2) * 0.92 - Math.abs(x - s.x)) / Math.min(w, o.w * s.k);
         for (const [o, s] of same) {
-          const d = Math.abs(x - s.x), needs = (own + numbers(o, s)) / 2 + 2, wide = ((w + o.w * s.k) / 2) * 0.92;
-          if (d < needs) { cost = Infinity; break; }
-          cost += Math.max(0, wide - d) / Math.min(w, o.w * s.k);
+          const d = Math.abs(x - s.x), by = over(o, s);
+          if (d < (own + numbers(o, s)) / 2 + 2 || by > 0.8) { cost = Infinity; break; }
+          cost += by;
           room = Math.min(room, d);
         }
-        for (const [, s] of other) cost += Math.max(0, 56 - Math.abs(x - s.x)) * 0.006;
-        if (cost < (best?.cost ?? 0.95)) best = { cost, spot: { ...full, x, k, bare: bare && b.bare < b.tag, room: Math.max(own, room), z: full.z + 1 - part } };
+        // Of whoever is behind, what the heads before it hide; and its numbers lie on nobody's face.
+        for (const [o, s] of other) cost += Math.max(0, 56 - Math.abs(x - s.x)) * 0.004 + (over(o, s) * Math.max(0, far ? (o.h * s.k - row.rise) / (b.h * k) : (b.h * k - row.rise) / (o.h * s.k)));
+        if (cost < (best?.cost ?? Infinity)) best = { cost, spot: { ...full, x, k, bare, room: Math.max(own, room), z: full.z + 1 - part, ...((far || part < 1) && { close: true }) } };
       }
     }
   }
@@ -256,9 +258,9 @@ export function drawnUp(list: Body[], row: Row, step: number, was: ReadonlyMap<s
   for (const b of list) {
     const front = b.ids[b.ids.length - 1], had = [...b.ids].reverse().flatMap((id) => was.get(id) ?? [])[0], lead = had?.lead, spot = (lead && was.get(lead)) || had;
     const other = !!lead && (led.has(lead) || (!b.ids.includes(lead) && list.some((o) => o.ids.includes(lead)))); // of a pile that has come apart the one in front stays there
-    if (spot && !other && !stood.some(([, s]) => Math.abs(s.x - spot.x) < 20 && Math.abs(s.y - spot.y) < 10)) stood.push([b, { ...spot, lead: undefined, x: spot.x - ((b.ids.length - 1) / 2) * BEHIND }]);
+    if (spot && !other && !stood.some(([, s]) => Math.abs(s.x - spot.x) < 20 && Math.abs(s.y - spot.y) < 10)) stood.push([b, { ...spot, lead: undefined, x: spot.x - ((b.ids.length - 1) / 2) * leaf(b.ids.length) }]);
     else come.push(b);
-    led.add(lead ?? front);
+    if (!other) led.add(lead ?? front);
   }
   if (!stood.length) return anew();
   for (const b of come) {
@@ -266,7 +268,8 @@ export function drawnUp(list: Body[], row: Row, step: number, was: ReadonlyMap<s
     if (!spot) return anew();
     stood.push([b, spot]);
   }
-  return new Map([...was, ...stood.flatMap(([b, spot]) => spread(b, spot))]);
+  const close = stood.some(([, s]) => s.close);
+  return new Map([...was, ...stood.flatMap(([b, spot]) => spread(b, close ? { ...spot, close } : spot))]);
 }
 /** The same places in a row that lies elsewhere for a moment. */
 export function shifted(spot: Spot, from: Row, to: Row): Spot {

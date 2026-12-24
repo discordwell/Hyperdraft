@@ -8,6 +8,7 @@ import { lifeAt, reach, useBack, useBlock, useFight } from './Field';
 import { BOLTS_APART, Bolts } from './Bolts';
 import { panOf, toneOf, useCourt } from './Slab';
 import { castOf, comesAfter, strikesAfter } from './cast';
+import { lightOf } from './element';
 import { chips, dust, glare, jolt, whirl } from './grit';
 import { STONE } from './stone';
 import { clockOf, hardness, poise, strike } from './strike';
@@ -22,7 +23,6 @@ const BY_RACE: Record<string, BlowKind> = {
 };
 /** Those that do not fight like the rest of their kind. */
 const BY_NAME: Record<string, BlowKind> = { 'Cannon Soldier': 'shot', 'Cyber Dragon': 'breath', Marshmallon: 'bite', 'Thousand-Eyes Restrict': 'bolt', 'Breaker the Magical Warrior': 'slash', 'Exiled Force': 'ram', Kuriboh: 'ram' };
-const LIGHT: Record<string, string> = { LIGHT: '#ffe98a', DARK: '#b06bff', FIRE: '#ff7a1f', WATER: '#58c4ff', WIND: '#7fe39a', EARTH: '#ffbf66' };
 
 export const blowOf = (card: Card | undefined): BlowKind => (card && !card.hidden ? BY_NAME[card.name] ?? BY_RACE[card.race ?? ''] : undefined) ?? 'ram';
 
@@ -85,7 +85,7 @@ export function Blow() {
     const side: Side = board.you.monsters.includes(fight.a) ? 'you' : 'foe', other: Side = side === 'you' ? 'foe' : 'you', to = fight.t ? blockOf(fight.t) : null, card = board.cards[fight.a];
     const middle = (b: typeof from) => flat(court, b, b.h).reduce(([x, y], p) => [x + p[0] / 4, y + p[1] / 4], [0, 0]), home = middle(from), way = reach(court, from, to, side);
     const up = side === 'you' ? -1 : 1, at = [home[0] + way[0], home[1] + way[1]], face = lifeAt(court, other), target = to ? middle(to) : [face.x, face.y], u = (from.w * court.s) / 100;
-    const { attacker_falls: a = false, target_falls: t = false } = board.moment?.clash ?? {}, { whole, meets } = clockOf(table.beatMs, beat!), kind = blowOf(card), light = LIGHT[card?.attribute ?? ''] ?? '#ffd27a';
+    const { attacker_falls: a = false, target_falls: t = false } = board.moment?.clash ?? {}, { whole, meets } = clockOf(table.beatMs, beat!), kind = blowOf(card), light = lightOf(card);
     const hard = beat!.last ? 1 : hardness(Math.max(beat!.to_target ?? 0, beat!.to_attacker ?? 0), beat!.attack ?? 0, a || t), stops = !!to && !t, body = (id: string | null) => (id ? el(`thing:${id}`)?.querySelector<HTMLElement>('.yg-body') ?? null : null);
     const meet = { x: target[0], y: to ? target[1] + (stops ? 1 : 0) * (at[1] - target[1]) * 0.42 : target[1] - up * face.h * 0.3 };
     const life = (of: Side, much = 0) => {

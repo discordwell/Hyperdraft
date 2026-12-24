@@ -32,4 +32,5 @@
 .t-table[data-game=mtg] .t-read-terms { font-size: 16.5px; opacity: 1; color: #3a2c3f; }
 .t-table[data-game=mtg] .t-stuff .t-choice-one { font: 600 20px/1.12 var(--t-display); font-feature-settings: 'lnum'; }
 /* On a phone the ways of a card lie between the two rows, where nobody stands: at the foot they lay on your life, which one of them may cost (the critic, 2026-12-24: the two doors of the Annex). */
-@media (max-width: 700px) { .t-table[data-game=mtg] .t-choice[data-at] { top: 44dvh; bottom: auto; translate: 0 -50%; gap: 6px; } }
+@media (max-width: 700px) { .t-table[data-game=mtg] .t-choice[data-at] { top: 44dvh; bottom: auto; translate: 0 -50%; gap: 6px; } .t-table[data-game=mtg] .t-choice[data-at] .t-choice-close { display: none; /* the big button says it */ } .t-table[data-game=mtg] .t-choice[data-at]:has(.t-choice-numbers) { top: 48dvh; padding: 17px 8px; } }
+@media (max-height: 500px) and (min-width: 701px) { .t-table[data-game=mtg] .t-choice[data-at] { left: 50% !important; top: calc(var(--t-strip) + 5px) !important; max-width: 640px; padding: 15px 8px; translate: -50% 0; } } /* a phone on its side: over their row, for between the two is no room, and your own numbers stay free */

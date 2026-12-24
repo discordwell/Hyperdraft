@@ -13,6 +13,9 @@ export interface Hull {
   /** Where along its height the middle of the hull lies, and where the water cuts it when it is up. */
   mid: number;
   line: number;
+  /** Its outline in eighths of its length from stern to bow: how far down the picture it begins and ends. */
+  top: number[];
+  foot: number[];
 }
 
 const HULLS = new Map<string, Hull>(Object.entries(META as Record<string, Omit<Hull, 'art' | 'line'> & { line: number | null }>)
@@ -20,6 +23,20 @@ const HULLS = new Map<string, Hull>(Object.entries(META as Record<string, Omit<H
 const PLAIN = HULLS.get('stalker_sub')!;
 
 export const hullOf = (card: Pick<Card, 'art'>): Hull => HULLS.get(card.art?.split('/').pop()?.replace(/\.\w+$/, '') ?? '') ?? PLAIN;
+/** The outline from the middle of the hull, in its length: the bow to the right. `null`: the one shape of whatever nobody has found (`gloomShape`). */
+export interface Outline { top: readonly number[]; foot: readonly number[] }
+const UNKNOWN: Outline = { top: [-0.04, -0.06, -0.14, -0.14, -0.065, -0.063, -0.06, -0.03], foot: [0.06, 0.07, 0.08, 0.081, 0.081, 0.08, 0.075, 0.03] };
+const outlines = new Map<string, Outline>();
+export function outlineOf(hull: Hull | null): Outline {
+  if (!hull) return UNKNOWN;
+  let known = outlines.get(hull.art);
+  if (!known) {
+    const from = (all: number[]) => all.map((y) => ((y - hull.mid) * hull.h) / hull.w);
+    outlines.set(hull.art, known = { top: from(hull.top), foot: from(hull.foot) });
+  }
+  return known;
+}
+
 export const hullUrl = (hull: Hull): string => FILES[`../hulls/${hull.art}.webp`];
 
 export interface Dress {

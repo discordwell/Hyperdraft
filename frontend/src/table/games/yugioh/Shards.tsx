@@ -1,13 +1,16 @@
 /** What breaks, breaks into pieces: the frame lays a copy of what is gone where it stood (`data-gone`), and it falls apart here. */
 import { useEffect, useLayoutEffect, useRef } from 'react';
+import { say } from '../../audio';
 import { usePlay } from '../../kit';
 import { still } from '../../kit/motion';
-import { chips, dust, footOf, rays } from './grit';
+import { causeOf, type Happened } from './beat';
+import { ICE, burns, flames, iced } from './element';
+import { chips, dust, footOf, jolt, rays, whirl } from './grit';
 import { gulp, swallow } from './maw';
-import { ready } from './paintings';
+import { paintingOf, ready } from './paintings';
 import { panOf, useCourt, type Tone } from './Slab';
 import { STONE } from './stone';
-import type { DuelBoard } from './types';
+import type { DuelBoard, Side } from './types';
 
 const LONG = 760;
 
@@ -60,8 +63,8 @@ function pictureOf(top: HTMLElement): HTMLCanvasElement {
   return out;
 }
 
-/** Hides this block and lets a copy of it fall to pieces in its place, away from what struck it. */
-export function fall(copy: HTMLElement) {
+/** Hides this block and lets a copy of it fall to pieces in its place, away from what struck it. `ice`: its picture, where it has frozen. */
+export function fall(copy: HTMLElement, ice?: HTMLCanvasElement) {
   const node = copy.cloneNode(true) as HTMLElement; // the frame fades its own copy and takes it away when that ends or is stopped
   const body = node.querySelector<HTMLElement>('.yg-body'), top = node.querySelector<HTMLElement>('.yg-top');
   if (!body || !top || typeof top.animate !== 'function') return;
@@ -69,7 +72,7 @@ export function fall(copy: HTMLElement) {
   copy.style.visibility = 'hidden';
   copy.after(node);
   body.style.transition = 'none';
-  const lay = top.style.transform, [w, h] = [top.offsetWidth, top.offsetHeight], whole = pictureOf(top), k = whole.width / Math.max(1, w);
+  const lay = top.style.transform, [w, h] = [top.offsetWidth, top.offsetHeight], whole = ice ?? pictureOf(top), k = whole.width / Math.max(1, w);
   top.remove();
   const monster = node.classList.contains('yg-mon'), away = !monster ? 0 : node.dataset.side === 'foe' ? -1 : 1, down = 0.55 + h / 330;
   for (const { points, at: [x, y] } of pieces()) {
@@ -104,9 +107,86 @@ export function fall(copy: HTMLElement) {
   for (const part of body.querySelectorAll<SVGElement | HTMLElement>('.yg-sides, .yg-shade, .yg-edge, .yg-passed')) part.animate([{ opacity: 1 }, { opacity: 0 }], { duration: part.matches('.yg-shade') ? 420 : 110, fill: 'forwards' });
   const foot = footOf(body), tone = (node.dataset.tone ?? 'you') as Tone;
   dust(foot, monster ? 0.75 : 0.25);
-  if (foot) chips(foot.x, foot.y, [0, away || 1], monster ? 0.45 : 0.15, STONE[tone] ?? STONE.you);
+  if (foot) chips(foot.x, foot.y, [0, away || 1], ice ? 0.6 : monster ? 0.45 : 0.15, ice ? ICE : STONE[tone] ?? STONE.you);
   setTimeout(() => node.remove(), LONG);
 }
+
+const FREEZES = 230;
+
+/** What Mobius takes: ice grows over it, and it breaks. */
+function freeze(copy: HTMLElement) {
+  const node = copy.cloneNode(true) as HTMLElement, top = node.querySelector<HTMLElement>('.yg-top'), was = copy.querySelector<HTMLElement>('.yg-top');
+  if (!top || !was || typeof top.animate !== 'function') return fall(copy);
+  for (const mark of ['gone', 'aimed', 'can']) delete node.dataset[mark];
+  const ice = iced(pictureOf(was));
+  ice.className = 'yg-iced';
+  copy.style.visibility = 'hidden';
+  copy.after(node);
+  top.append(ice);
+  ice.animate([{ clipPath: 'circle(0 at 50% 50%)' }, { clipPath: 'circle(75% at 50% 50%)' }], { duration: FREEZES * 0.75, easing: 'cubic-bezier(.2, .7, .4, 1)' });
+  setTimeout(() => {
+    if (!node.isConnected) return;
+    fall(node, ice);
+    jolt([0, 1], 4);
+  }, FREEZES);
+  setTimeout(() => node.remove(), FREEZES + LONG);
+}
+
+const WHIRLS = 640;
+
+/** What Raiza sends back is torn up by the wind, round and round, and dropped on the deck of whoever owns it. */
+function whisk(copy: HTMLElement, side: Side) {
+  const node = copy.cloneNode(true) as HTMLElement, r = copy.getBoundingClientRect(), foot = footOf(copy), deck = document.querySelector(`.yg-deck[data-side=${side}]`), pile = deck?.getBoundingClientRect();
+  if (!pile?.width || !r.width || !foot) return;
+  for (const mark of ['gone', 'aimed', 'can']) delete node.dataset[mark];
+  copy.style.visibility = 'hidden';
+  copy.after(node);
+  node.style.zIndex = '41';
+  for (const part of node.querySelectorAll<HTMLElement>('.yg-shade, .yg-edge')) part.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 120, fill: 'forwards' });
+  const x = pile.left + pile.width / 2 - r.left - r.width / 2, y = pile.top + pile.height / 2 - r.top - r.height / 2, up = Math.min(r.height * 0.8, Math.max(0, r.top - 8)), turn = Math.sign(x) || 1;
+  whirl(foot, foot.w * 0.95, foot.w * 0.95, WHIRLS * 1.1, 38);
+  node.animate([
+    { translate: '0 0', rotate: '0deg', scale: '1', easing: 'cubic-bezier(.5, 0, .7, .6)' }, { translate: `${x * 0.05}px ${-up * 0.55}px`, rotate: `${150 * turn}deg`, scale: '.94 .8', offset: 0.32, easing: 'linear' },
+    { translate: `${x * 0.2}px ${-up}px`, rotate: `${430 * turn}deg`, scale: '.86 .74', offset: 0.62, easing: 'cubic-bezier(.4, 0, .8, .6)' }, { translate: `${x}px ${y}px`, rotate: `${720 * turn}deg`, scale: String(pile.width / r.width) },
+  ], { duration: WHIRLS, fill: 'forwards' });
+  setTimeout(() => {
+    node.remove();
+    dust(footOf(deck), 0.3);
+  }, WHIRLS);
+}
+
+const BURNT = 640;
+
+/** A card out of a hand comes before everybody, turns over and burns. `from`: where it lay; `to`: where it is seen. */
+function burnsOut(from: DOMRect, to: { x: number; y: number; w: number }, art: string | undefined, tone: Tone, turns: boolean) {
+  const court = document.querySelector('.yg-court'), base = court?.getBoundingClientRect(), painting = art ? paintingOf(art) : null, w = Math.round(to.w), h = Math.round(to.w * 1.28);
+  if (!court || !base || still()) return;
+  const whole = document.createElement('canvas'), on = document.createElement('canvas'), pen = whole.getContext('2d'), show = on.getContext('2d'), paint = STONE[tone] ?? STONE.you, x = from.left + from.width / 2 - base.left, y = from.top + from.height / 2 - base.top;
+  Object.assign(whole, { width: w, height: h });
+  Object.assign(on, { width: w, height: h, className: 'yg-burning' });
+  if (!pen || !show) return;
+  pen.fillStyle = paint[0];
+  pen.fillRect(0, 0, w, h);
+  if (painting) {
+    const edge = w * 0.045, [pw, ph] = [w - 2 * edge, h - 2 * edge], k = Math.max(pw / painting.naturalWidth, ph / painting.naturalHeight), [cw, ch] = [pw / k, ph / k];
+    pen.drawImage(painting, (painting.naturalWidth - cw) / 2, (painting.naturalHeight - ch) * 0.3, cw, ch, edge, edge, pw, ph);
+  }
+  show.fillStyle = paint[0];
+  show.fillRect(0, 0, w, h);
+  if (!turns) show.drawImage(whole, 0, 0);
+  Object.assign(on.style, { left: `${to.x - w / 2}px`, top: `${to.y - h / 2}px` });
+  court.append(on);
+  on.animate([
+    { translate: `${x - to.x}px ${y - to.y}px`, scale: `${from.width / w} ${from.height / h}`, easing: 'cubic-bezier(.2, .7, .4, 1)' }, { translate: `${(x - to.x) * 0.25}px ${(y - to.y) * 0.25}px`, scale: turns ? `0 .9` : '.95 .95', offset: 0.55 }, { translate: '0 0', scale: '1 1' },
+  ], { duration: COMES_OUT });
+  if (turns) setTimeout(() => show.drawImage(whole, 0, 0), COMES_OUT * 0.55);
+  setTimeout(() => {
+    burns(on, whole, BURNT);
+    flames({ x: to.x, y: to.y + h * 0.46, w: w * 0.98, h: h * 0.1 }, h * 0.5, BURNT + 200, 34, h * 0.8);
+  }, COMES_OUT);
+  setTimeout(() => on.remove(), COMES_OUT + BURNT);
+}
+const COMES_OUT = 240;
 
 const RISES = 620;
 
@@ -201,16 +281,29 @@ function sink(copy: HTMLElement, to: { x: number; y: number }) {
 const quiet = (copy: HTMLElement) => { copy.style.visibility = 'hidden'; };
 
 /** How what leaves the court goes: as the beat has it, or, after all of them, the used card itself. */
-const goes = (what: string | undefined, node: HTMLElement) => (what === 'tribute' ? rise : what === 'banish' ? leaves : !what && node.dataset.up !== undefined && node.classList.contains('yg-back') ? (node.dataset.away !== undefined ? quiet : spend) : fall)(node);
+const goes = (what: string | undefined, node: HTMLElement, by: string | undefined) => (what === 'destroy' && by === 'WATER' ? freeze : what === 'tribute' ? rise : what === 'banish' ? leaves : !what && node.dataset.up !== undefined && node.classList.contains('yg-back') ? (node.dataset.away !== undefined ? quiet : spend) : fall)(node);
 
 export function Shards() {
-  const { table, el } = usePlay<DuelBoard>(), court = useCourt(), now = table.beat as { what?: string; card?: string; who?: 'you' | 'foe' } | null, beat = useRef<string>();
+  const { table, board, el } = usePlay<DuelBoard>(), court = useCourt(), now = table.beat as { what?: string; card?: string; who?: Side; to?: string } | null, beat = useRef<string>(), home = useRef<Side | null>(null);
   beat.current = now?.what;
+  home.current = now?.what === 'bounce' && now.to === 'deck' ? now.who ?? 'you' : null;
+  const element = useRef<string>();
+  element.current = causeOf(table.beats as unknown as Happened[], board.cards)?.attribute;
   const eats = now?.what === 'swallow' && now.card ? { id: now.card, el, ms: table.beatMs } : null, eater = useRef(eats);
   eater.current = eats;
   useLayoutEffect(() => {
     if (eats) gulp(eats.ms, panOf(court, footOf(el(`thing:${eats.id}`))?.x ?? court.W / 2), now!.who === 'foe');
   }, [eats && `${table.coming?.n}.${table.beats.length}`]); // eslint-disable-line react-hooks/exhaustive-deps
+  const out = now?.what === 'discard' && (now as { burns?: boolean }).burns && now.card ? now.card : null;
+  useLayoutEffect(() => {
+    if (!out) return;
+    const mine = now!.who !== 'foe', lies = mine ? el(`thing:${out}`) : [...document.querySelectorAll<HTMLElement>('.yg-theirs-card')].pop(), r = lies?.getBoundingClientRect(), side = mine ? 'you' : 'foe', w = (court.phone ? 210 : 250) * court.s;
+    const base = document.querySelector('.yg-court')?.getBoundingClientRect(), row = court.life[side], [, y] = court.project(row.x, 0, row.z);
+    say('burns', { after: COMES_OUT / 1000, pan: 0, theirs: !mine });
+    if (!r?.width || !base) return;
+    if (mine) lies!.style.visibility = 'hidden';
+    burnsOut(r, mine ? { x: r.left + r.width / 2 - base.left, y: r.top - base.top + r.height * 0.1, w: Math.max(w * 0.8, r.width) } : { x: court.W / 2, y: Math.max(w * 0.7, y), w }, board.cards[out]?.art, side, !mine);
+  }, [out && `${table.coming?.n}.${table.beats.length}`]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
     const over = document.querySelector('.t-moving');
     if (!over || still() || typeof MutationObserver === 'undefined') return;
@@ -223,7 +316,8 @@ export function Shards() {
         }
         const hole = /^(destroy|banish)$/.test(beat.current ?? '') && mouth(node);
         if (hole) sink(node, hole);
-        else if (node.dataset.gone === 'dies') goes(beat.current, node);
+        else if (node.dataset.gone === 'dies') goes(beat.current, node, element.current);
+        else if (home.current && element.current === 'WIND') whisk(node, home.current);
       }
     });
     watch.observe(over, { childList: true });
