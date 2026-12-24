@@ -17,7 +17,7 @@
 // out, and a pass that turns on which cards come up (it reads the hand's Cinders) is played on several draws.
 
 import type { CardUid, EncSim, EnemyUid, EventBlock, EventLog, Game, GameEvent, GameState, IntentView, LogEntry } from "../../../../packages/core/src/index.ts";
-import { SCREEN_SEED, UNHURT, cloneState, createLog, encSim, endTurn, intentHidden, intentNow, legalAction, observe, payloadsOf, redrawPiles, runTurnEnd, seed, step } from "../../../../packages/core/src/index.ts";
+import { SCREEN_SEED, UNHURT, cloneState, createLog, encSim, endTurn, intentHidden, intentNow, legalAction, mechDraw, observe, payloadsOf, redrawPiles, runTurnEnd, seed, step } from "../../../../packages/core/src/index.ts";
 import { CINDER } from "../../content/keys.ts";
 import type { Act, AshState, EndStep, Landing, Lay, TrainState } from "../types.ts";
 import { trainRunOf } from "../road/state.ts";
@@ -347,8 +347,9 @@ function readOn(game: Game, state: GameState, payload: string, draw: Draw, befor
   const passes = { draw: 0, energy: 0 };
   /** The energy she does not use and keeps, which no pull and no carriage gives her. */
   let spared = 0;
-  /** The cards that come up from her next turn's start on, and whether her hand took no more. */
+  /** The cards that come up from her next turn's start on, and whether her hand took no more; and how many of them the turn draws with nothing from the train. */
   const drawn = { n: 0, full: false };
+  let own = 0;
   let keeps = false;
   let lit = 0;
   /** What the lever's Highball drops into the pan, and whether the last event told of that Highball: its Cinders are the next. */
@@ -654,6 +655,7 @@ function readOn(game: Game, state: GameState, payload: string, draw: Draw, befor
         left = null;
         beforeDraw = moment();
         heldThen = heldNow();
+        own = mechDraw(es, game.content.tuning.draw) - s.next.draw;
         break;
       default:
         break;
@@ -691,9 +693,12 @@ function readOn(game: Game, state: GameState, payload: string, draw: Draw, befor
 
   const blind = s.blind ?? [];
   const byThen = byFoes ?? { ...cameNow(), known: guessed, mixed };
+  // What she is given is what her hand has room for. Regression (a look, 2026-12-24): with ten cards kept against the Devil
+  // in the moon, HIGHBALL said 3 cards and none came.
+  const given = next.draw + passes.draw;
   const read = {
     byFoes: byThen,
-    byNext: { ...cameNow(), block: byThen.block, draw: next.draw + passes.draw, energy: next.energy - spared + passes.energy },
+    byNext: { ...cameNow(), block: byThen.block, draw: drawn.full ? Math.min(given, Math.max(0, drawn.n - own)) : given, energy: next.energy - spared + passes.energy },
     had,
     lit,
     hp: new Map(hp),

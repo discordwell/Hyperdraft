@@ -233,6 +233,17 @@ describe("what she does not use, she keeps", () => {
     expect([0, 7, 8, 9].map(says)).toEqual([3, 3, 2, 1]);
   });
 
+  // Regression (a look, 2026-12-24): with ten cards kept a Highball said 3 cards, and none came.
+  it("a pull gives the cards her hand has room for, past those the turn draws", () => {
+    const gives = (n: number): unknown => {
+      // The last is for his bite: two draw in the pull, and one as the next turn opens.
+      const s = night(["mail_car", "mail_car"], { hand: Array.from({ length: n }, () => "headbutt" as const) });
+      end(s, HIGHBALL);
+      return givenBy(turnAhead(game, s, HIGHBALL)!).draw;
+    };
+    expect([0, 3, 4, 5, 10].map(gives)).toEqual([3, 2, 1, 0, 0].map((n) => ({ n, sure: true })));
+  });
+
   it("the energy she keeps is not what a pull gives her", () => {
     const s = night(["headbutt"]);
     const pull = turnAhead(game, s, HIGHBALL)!;
