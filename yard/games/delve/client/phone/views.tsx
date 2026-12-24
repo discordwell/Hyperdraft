@@ -32,6 +32,7 @@ import { HOUSE_W, HillPicture, phonePlaces, useHillCell } from "../hillmap.tsx";
 import { Plank, PlankSign } from "../plank.tsx";
 import { OfferedPair } from "../pair.tsx";
 import type { KingComes } from "../../content/act3/ways.ts";
+import { useStillHere } from "../gave.tsx";
 import type { DelveObs, Model, Shape } from "../shape.tsx";
 import { VALUE, ZONE, keepsakeArt } from "../shape.tsx";
 import { Bunkhouse, RoadsideStall } from "../skin/theatre.tsx";
@@ -266,8 +267,9 @@ function PhoneNightList(props: { readonly picks: readonly RaisedCard[]; readonly
 const between = (a: Rect, b: Rect): Rect => ({ x: a.x + a.w, y: a.y, w: b.x - a.x - a.w, h: a.h });
 
 /** The card a night was spent on, on its slab: as the forge made it, or crossed out for the fire (bunk.tsx `NightDone`). */
-function PhoneNightDone(props: { readonly spent: NonNullable<ReturnType<typeof spentCard>>; readonly o: DelveObs; readonly l: Laid; readonly style: CSSProperties }) {
-  const { spent, o } = props;
+function PhoneNightDone(props: { readonly m: Model; readonly spent: NonNullable<ReturnType<typeof spentCard>>; readonly o: DelveObs; readonly l: Laid; readonly style: CSSProperties }) {
+  const { spent, o } = props, here = useStillHere(props.m);
+  if (spent.on === "sit" && !here) return null;
   const done = rectOf(props.l, "done")!;
   const card = shift(rectOf(props.l, "done card")!, done);
   return (
@@ -333,7 +335,7 @@ export function PhoneRest(props: Props) {
   return (
     <PhonePage {...props} region="rest" her={her}>
       {bunk}
-      {spent !== null && <PhoneNightDone spent={spent} o={o} l={l} style={passes === "sit" ? {} : comes(0)} />}
+      {spent !== null && <PhoneNightDone m={m} spent={spent} o={o} l={l} style={passes === "sit" ? {} : comes(0)} />}
       {m.rested > 0 && slept !== null && (
         <div style={{ ...at(slept), ...SLAB, display: "flex", alignItems: "center", justifyContent: "center", ...comes(0) }}>
           <Gain glyph="health" n={m.rested} size={24} font="20px" says={{ title: "The bunk", line: sleptWords(m.rested) }} attrs={{ "data-slept": String(m.rested) }} />

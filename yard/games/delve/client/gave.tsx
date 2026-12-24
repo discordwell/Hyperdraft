@@ -21,7 +21,7 @@ import { Named, namedIn } from "./named.tsx";
 import { Peekable } from "./peek.tsx";
 import { useSaid } from "./phone/words.tsx";
 import { hurried } from "./hurry.ts";
-import { usePace } from "./lively.ts";
+import { cameBack, usePace } from "./lively.ts";
 import type { DelveObs, GivenNow, Model } from "./shape.tsx";
 import { CONTROL, keepsakeArt } from "./shape.tsx";
 import { FLY, WARE } from "./stall-times.ts";
@@ -118,7 +118,7 @@ export function Given(props: { readonly gave: readonly Gave[]; readonly healed: 
 // ---- on its way ----------------------------------------------------------------------------------------------------------
 
 export type Box = { readonly x: number; readonly y: number; readonly w: number; readonly h: number };
-type Flight = { readonly key: string; readonly thing: { readonly relic: string } | { readonly card: CardView }; readonly from: Box; readonly to: Box; readonly into: Element; readonly own: boolean; /** Until when it is not seen. */ readonly comes: number; readonly wait: number; readonly ms: number };
+type Flight = { readonly key: string; readonly thing: { readonly relic: string } | { readonly card: CardView }; readonly from: Box; readonly to: Box; readonly into: Element; readonly own: boolean; /** Its own place on the page, which goes as it does; null for a page that goes on showing it. */ readonly leaves: { readonly card: Element; readonly slab: Element } | null; /** Until when it is not seen. */ readonly comes: number; readonly wait: number; readonly ms: number };
 
 const is = (attr: string, v: string): string => `[${attr}="${v}"]`;
 /** The place a ware just left (views.tsx `EmptyPlace`). */
@@ -169,7 +169,8 @@ function flights(given: GivenNow, o: DelveObs, host: HTMLElement, pace: number, 
     // A card flies as a card, whatever stood for it on the page.
     const h = "card" in thing ? (at.w * CARD.h) / CARD.w : at.h;
     const [wait, ms] = from.closest("[data-stock]") !== null ? [WARE.waits, WARE.goes] : [from.closest("[data-dig-got]") !== null ? FLY.dug : FLY.read, FLY.ms];
-    return [{ key, thing, from: { ...at, y: at.y + (at.h - h) / 2, h }, to: boxOf(into), into, own: into === own, comes: comes * pace, wait: wait * pace, ms: ms * pace }];
+    const slab = from.closest(NIGHT_DONE);
+    return [{ key, thing, leaves: slab === null ? null : { card: from, slab }, from: { ...at, y: at.y + (at.h - h) / 2, h }, to: boxOf(into), into, own: into === own, comes: comes * pace, wait: wait * pace, ms: ms * pace }];
   };
   return [
     ...given.relics.flatMap((r) => flight(r, { relic: r }, first(FROM.relic(r)), document.querySelector(is("data-relic", r)), document.querySelector("[data-keepsakes]"))),
@@ -180,7 +181,12 @@ function flights(given: GivenNow, o: DelveObs, host: HTMLElement, pace: number, 
   ];
 }
 
-/** One thing on its way: it leaves the page's copy where it was, and where it lands answers it. */
+/** Where the card she raised in the night stands on the page after it (bunk.tsx, phone/views.tsx). */
+const NIGHT_DONE = '[data-night-done="sit"]';
+/** How long its slab takes to go from under it, ms at Normal. */
+const SLAB_GOES = 160;
+
+/** One thing on its way, and where it lands answers it. It leaves the page's copy where it was, but for the card she raised in the night (the coordinator, 2026-12-24: "the card itself goes into her pack and nothing of it stays on the page"). */
 function Flying(props: { readonly f: Flight; readonly o: DelveObs; readonly over: () => void }) {
   const { f, o } = props;
   const at = useRef<HTMLDivElement | null>(null);
@@ -202,12 +208,18 @@ function Flying(props: { readonly f: Flight; readonly o: DelveObs; readonly over
       { duration: f.ms, delay: f.wait, fill: "both" },
     ));
     const comes = f.comes > 0 ? hurried(el.animate([{ opacity: 0 }, { opacity: 0 }], { duration: f.comes })) : null;
+    const leaves = f.leaves === null ? [] : [
+      f.leaves.card.animate([{ visibility: "hidden" }, { visibility: "hidden" }], { fill: "both" }),
+      hurried(f.leaves.slab.animate([{ opacity: 1, visibility: "visible" }, { opacity: 0, visibility: "hidden" }], { duration: (SLAB_GOES * f.ms) / FLY.ms, delay: f.wait, fill: "both" })),
+    ];
     const waits = f.own ? hurried(f.into.animate([{ opacity: 0 }, { opacity: 0 }], { duration: f.ms + f.wait })) : null;
     flies.onfinish = () => {
       f.into.animate([{ transform: "scale(1)" }, { transform: `scale(${f.own ? 1.1 : 1.3})`, offset: 0.35 }, { transform: "scale(1)" }], { duration: FLY.lands, easing: "ease-out" });
       over.current();
     };
     return () => {
+      // Once it is in the pack nothing of it comes back.
+      if (flies.playState !== "finished") for (const a of leaves) a.cancel();
       flies.cancel();
       comes?.cancel();
       waits?.cancel();
@@ -231,6 +243,12 @@ function Flying(props: { readonly f: Flight; readonly o: DelveObs; readonly over
 /** What has been seen on its way, so that a page drawn again does not send it a second time. */
 const flown = new WeakSet<GivenNow>();
 
+/** Whether the card raised in the night just spent still stands on the page after it: until it has gone into her pack, and where nothing moves until the next step. */
+export function useStillHere(m: Model): boolean {
+  const given = m.given ?? null, [stood] = useState(() => given !== null && !flown.has(given));
+  return stood && given !== null;
+}
+
 /** What the last step gave, on its way over the page. The frame draws it, so every page has it. Nothing moves where the player lets nothing move. */
 export function Flights(props: { readonly model: Model }): ReactNode {
   const given = props.model.given ?? null;
@@ -238,7 +256,10 @@ export function Flights(props: { readonly model: Model }): ReactNode {
   const pace = usePace();
   const [air, setAir] = useState<{ readonly host: HTMLElement; readonly all: readonly Flight[] } | null>(null);
   // At each draw until it is sent: a step's page may stand as it was for a moment before it shows what came.
+  const back = cameBack(props.model);
   useLayoutEffect(() => {
+    // What UNDO took back flies no further.
+    if (back) return setAir(null);
     if (given === null || o === null || flown.has(given)) return;
     const host = wholePage();
     if (host === null || pace === 0) return;
