@@ -14,8 +14,9 @@ import { numbers } from "../numbers.tsx";
 import { cues } from "../beats.tsx";
 import { engine } from "../engine.tsx";
 import { GOLD } from "../../content/act3/index.ts";
+import { KIT } from "../../content/kit.ts";
 import { GOLD_CHIPS, GOLD_GILDS, GOLD_PATCHED } from "../gold-moves.ts";
-import { HOUSE_HELD, HOUSE_LIFTS, HOUSE_LOSES, HOUSE_MS, HOUSE_NEARS, HOUSE_RISES, HOUSE_STEPS } from "../house-moves.ts";
+import { HOUSE_HELD, HOUSE_LIFTS, HOUSE_LOSES, HOUSE_MS, HOUSE_NEARS, HOUSE_RISES, HOUSE_STEPS, HOUSE_TRIPS } from "../house-moves.ts";
 import { BOSS_FALLS, handSinksAfter, COMES_UP, KING_CALLS, KING_CRASHES, KING_DARKENS, KING_HEAVES, KING_HELD, KING_SETS, KING_STRIKES, MASON_BREAKS, MASON_CALLS, MASON_HAULS, MASON_RINGS, MASON_SPEARS, MASON_STANDS, MASON_STEPS, ROUNDS, STOPPED, TOR_GATHERS, TOR_HAILS, TOR_RAMS, TOR_SLAMS, TOR_SNAPS, WAKES_UP } from "../foe-looks.ts";
 import type { DelveState, Model, Shape } from "../shape.tsx";
 import { HERO, KEY, foeFigure } from "../shape.tsx";
@@ -572,8 +573,8 @@ describe("Wren with little health left", () => {
 
 describe("the King's walking house in the replay", () => {
   const PLAIN = { lit: true, len: 5 } as const;
-  const steps = (row: Row, { past = 0, ...more }: { readonly past?: number; readonly hp?: number } = {}) =>
-    foeFight([{ key: "kinghouse", move: "Step" }], row, { ...PLAIN, before: (es, c) => { es.run.hp = es.run.maxHp = 300; Object.assign(Object.values(c.foes!)[0]!, { at: 0, next: 2, own: { past, stepped: 0 } }); Object.assign(es.enc.enemies[0]!, more); } });
+  const steps = (row: Row, { past = 0, warm = false, ...more }: { readonly past?: number; readonly warm?: boolean; readonly hp?: number } = {}) =>
+    foeFight([{ key: "kinghouse", move: "Step" }], row, { ...PLAIN, before: (es, c) => { es.run.hp = es.run.maxHp = 300; if (warm) es.run.flags.push(KIT.warmth); Object.assign(Object.values(c.foes!)[0]!, { at: 0, next: 2, own: { past, stepped: 0 } }); Object.assign(es.enc.enemies[0]!, more); } });
   const own = (seen: ReturnType<typeof played>["seen"]) => seen.flatMap((c) => c.beats.flatMap((b) => (b.beat === "own" && b.move.startsWith("house-") ? [[b.move, b.n ?? null]] : [])));
 
   it("comes nearer on turn one, lifts a foot as her turn starts, and comes down with one and then the other, each blow landing with its foot", () => {
@@ -595,15 +596,27 @@ describe("the King's walking house in the replay", () => {
 
   it("falls over where a wall holds a foot, and then gets up", () => {
     const f = steps([null, null, { stands: { kind: "wall", health: 60 } }]), from = { inner: f.s, row: [] }, page = standing(from), s = page.works(from, () => {});
-    expect(own(page.seen)).toEqual([[HOUSE_STEPS, 0], [HOUSE_HELD, 2]]);
+    expect(own(page.seen)).toEqual([[HOUSE_STEPS, 0], [HOUSE_HELD, 2], [HOUSE_TRIPS, null]]);
     page.rests();
     page.works({ ...s, row: [] }, () => {});
-    expect(own(page.seen).slice(2)).toEqual([[HOUSE_RISES, null], [HOUSE_LIFTS, null]]);
+    expect(own(page.seen).slice(3)).toEqual([[HOUSE_RISES, null], [HOUSE_LIFTS, null]]);
   });
 
   it("loses a piece onto her blocks at each notch her Work takes it past, before its feet come down", () => {
     const f = steps(["pick"], { past: 1, hp: 501 }), { seen } = played(lay(f), () => {});
-    expect(own(seen)).toEqual([[HOUSE_LOSES, 2], [HOUSE_STEPS, 0], [HOUSE_HELD, 2]]);
+    expect(own(seen)).toEqual([[HOUSE_LOSES, 2], [HOUSE_STEPS, 0], [HOUSE_HELD, 2], [HOUSE_TRIPS, null]]);
+  });
+
+  it("has the left foot held where the wall is under that one, and goes over only once the right one is down", () => {
+    const { seen } = played({ inner: steps([{ stands: { kind: "wall", health: 60 } }]).s, row: [] }, () => {}), at = (move: string) => seen.find((c) => c.beats.some((b) => b.beat === "own" && b.move === move))!.t;
+    expect(own(seen)).toEqual([[HOUSE_HELD, 0], [HOUSE_STEPS, 2], [HOUSE_TRIPS, null]]);
+    expect(at(HOUSE_TRIPS) - at(HOUSE_STEPS)).toBeGreaterThanOrEqual(HOUSE_MS.then);
+  });
+
+  it("has its first foot held by the shield of the Shield-bearer, with no blow of it", () => {
+    const { seen } = played(lay(steps([], { warm: true })), () => {});
+    expect(own(seen)).toEqual([[HOUSE_HELD, 0], [HOUSE_STEPS, 2], [HOUSE_TRIPS, null]]);
+    expect(hits(seen, (who) => who === HERO)).toHaveLength(1);
   });
 });
 

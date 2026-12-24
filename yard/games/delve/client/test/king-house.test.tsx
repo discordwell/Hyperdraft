@@ -4,7 +4,7 @@
 
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import type { FigureId } from "../../../../packages/shell/src/game.ts";
-import { HOUSE_HELD, HOUSE_LOSES, HOUSE_MS, HOUSE_RISES, HOUSE_STEPS, type HouseSeen } from "../house-moves.ts";
+import { HOUSE_HELD, HOUSE_LOSES, HOUSE_MS, HOUSE_RISES, HOUSE_STEPS, HOUSE_TRIPS, type HouseSeen } from "../house-moves.ts";
 import type { Stamp } from "../skin/batch.ts";
 import type { Hall } from "../skin/boss.ts";
 import { figure, tallOf } from "../skin/cast.ts";
@@ -90,10 +90,29 @@ describe("The King's walking house", () => {
     }
   });
 
+  // 2026-12-24, as asked: "the left foot stops on top of the wall and does not come down to the block, the right one comes down as it does now, then the house goes over".
+  it.each([["desk", HOUSE_HELD, HOUSE_STEPS], ["desk", HOUSE_STEPS, HOUSE_HELD], ["phone", HOUSE_HELD, HOUSE_STEPS], ["phone", HOUSE_STEPS, HOUSE_HELD]] as const)("on a %s keeps a held foot up on its wall till it goes over (%s, %s)", (page, left, right) => {
+    const s = stage(page, 5, { ...STANDS, up: true }), falls = 100 + HOUSE_MS.steps + HOUSE_MS.then + 1800;
+    s.says({ ...STANDS, up: true }, 100, true);
+    s.does(left, 100, HOUSE_MS.steps, 0);
+    // What the first foot broke may take a while to be told.
+    const second = 100 + HOUSE_MS.steps + 900;
+    for (let t = 100; t < second; t += 40) s.draw(t);
+    s.does(right, second, HOUSE_MS.then, 2);
+    for (let t = second; t < falls; t += 40) s.draw(t);
+    const { all, low } = s.draw(falls, true);
+    /** How low the foot over a block is, in px of the page. */
+    const sole = (block: number) => Math.max(...[...all.at.entries(), ...low.at.entries()].filter(([, [who]]) => who === "house").map(([k]) => k.split(":").map((n) => Number(n) * s.p.unit) as [number, number]).filter(([x]) => Math.abs(x - s.spots[block]!) < s.p.step * .4).map(([, y]) => y));
+    const [held, down] = left === HOUSE_HELD ? [0, 2] : [2, 0];
+    expect(sole(down), "one is down on its block").toBeGreaterThan(s.p.top);
+    expect(sole(down) - sole(held), "the other stands higher by a wall").toBeGreaterThan(s.p.block * .25);
+  });
+
   it("goes over where a wall holds its foot, lies there on any page that has it so, and stands again once it has got up", () => {
     const s = stage("desk", 5), up = picture(s.draw(0, true).all);
     s.says(STANDS, 100, true);
     s.does(HOUSE_HELD, 100, HOUSE_MS.steps, 0);
+    s.does(HOUSE_TRIPS, 100 + HOUSE_MS.steps, HOUSE_MS.trips);
     for (let t = 100; t < 4000; t += 50) s.draw(t);
     const lies = picture(s.draw(4000, true).all);
     expect(lies).not.toEqual(up);

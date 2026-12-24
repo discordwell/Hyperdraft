@@ -22,7 +22,7 @@ import { IN_HOLE, planOf } from "./plan.ts";
 import type { DelveEvent } from "./shape.tsx";
 import { moveOf } from "./skin/acts.ts";
 import { GOLD_CHIPS, GOLD_GILDS, GOLD_MS, GOLD_PATCHED } from "./gold-moves.ts";
-import { HOUSE_COMES, HOUSE_HELD, HOUSE_LIFTS, HOUSE_LOSES, HOUSE_MS, HOUSE_NEARS, HOUSE_RISES, HOUSE_STEPS } from "./house-moves.ts";
+import { HOUSE_COMES, HOUSE_HELD, HOUSE_LIFTS, HOUSE_LOSES, HOUSE_MS, HOUSE_NEARS, HOUSE_RISES, HOUSE_STEPS, HOUSE_TRIPS } from "./house-moves.ts";
 import { FALLS, STAFF } from "./skin/foes.ts";
 import { COMES_BY, DOWN } from "./skin/king-house.ts";
 import { FALL as TOR_FALL, HURLED } from "./skin/tor.ts";
@@ -189,7 +189,8 @@ const MOVES: Readonly<Record<string, (ms: number) => readonly Ask[]>> = {
   [HOUSE_NEARS]: (ms) => [ask("move.drag", { rate: 0.7, gain: -4 }), ...treads([ms * 0.5, ms])],
   [HOUSE_LIFTS]: () => [ask("move.drag", { rate: 0.9, gain: -5 })],
   [HOUSE_STEPS]: (ms) => [ask("course.stood", { after: ms, rate: 0.6 })],
-  [HOUSE_HELD]: (ms) => [ask("course.walled", { after: ms, rate: 0.7 }), ask("move.drag", { after: ms + 120, rate: 0.8 }), ask("course.toppled", { after: Math.round(ms + HOUSE_MS.trips * DOWN.trips[1][0]), rate: 0.75 }), ask("blow.deep", { after: Math.round(ms + HOUSE_MS.trips * DOWN.trips[1][0]), rate: 0.7 })],
+  [HOUSE_HELD]: (ms) => [ask("course.walled", { after: ms, rate: 0.7 })],
+  [HOUSE_TRIPS]: (ms) => [ask("move.drag", { after: 120, rate: 0.8 }), ask("course.toppled", { after: Math.round(ms * DOWN.trips[1][0]), rate: 0.75 }), ask("blow.deep", { after: Math.round(ms * DOWN.trips[1][0]), rate: 0.7 })],
   [HOUSE_RISES]: (ms) => [ask("move.drag", { rate: 0.7 }), ...treads(DOWN.rises.map(([down]) => down * ms))],
   [HOUSE_LOSES]: () => [ask("course.broke", { rate: 1.2, gain: -4 }), ask("course.toppled", { after: HOUSE_MS.loses, rate: 1.15 })],
   // The King in gold: a piece rings as it leaves him, and again on the floor.
