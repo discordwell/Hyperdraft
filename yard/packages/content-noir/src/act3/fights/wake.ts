@@ -13,13 +13,16 @@ import { BALL_EXHIBITS } from "../spine.ts";
 const CASE = caseId("the_wake_for_augie_sloane");
 const MOURNER = enemyId("hired_mourner");
 
+/** What a word does for you, whichever of them hears it (mechanics case/rooms/act3/wake.ts `answered`). */
+const does = { name: "Get your card back", says: "It comes back to your hand, free. Next turn he is on his feet.", once: true } as const;
+
 /** What each of the five weeps, along the row, and what he wants to hear. */
 const weeps: readonly ActionDef[] = [
-  stoppedBy({ symbol: "lips" }, action("so_young", "So Young", [])),
-  stoppedBy({ symbol: "lens" }, action("so_sudden", "So Sudden", [])),
-  stoppedBy({ symbol: "book" }, action("so_prepaid", "So Prepaid", [])),
-  stoppedBy({ symbol: "boot" }, action("such_nice_shoes", "Such Nice Shoes", [])),
-  stoppedBy({ symbol: "key" }, action("so_near_the_door", "So Near the Door", [])),
+  stoppedBy({ symbol: "lips", does }, action("so_young", "So Young", [])),
+  stoppedBy({ symbol: "lens", does }, action("so_sudden", "So Sudden", [])),
+  stoppedBy({ symbol: "book", does }, action("so_prepaid", "So Prepaid", [])),
+  stoppedBy({ symbol: "boot", does }, action("such_nice_shoes", "Such Nice Shoes", [])),
+  stoppedBy({ symbol: "key", does }, action("so_near_the_door", "So Near the Door", [])),
 ];
 const stands = action("pays_his_respects", "Pays His Respects", [attack(13)], "fist");
 
@@ -34,7 +37,8 @@ const people: readonly EnemyDef[] = [
 export const wake: Fight = {
   kase: {
     id: CASE, name: "The Wake for Augie Sloane", act: 3, tier: "normal", street: false,
-    mech: says("Give a mourner his symbol, and your card comes back, free. Beat him, and the next one takes it.", "Another stands up every turn", { rule: { id: "wake", who: MOURNER, weeps: weeps.map((w) => w.id), stands: stands.id } }),
+    // What to do, and no more: who takes the card when he falls is seen as it goes along the row (ADDENDUM-226, 2026-12-23: the longer line had to be read twice).
+    mech: says("Give a mourner his symbol. He gives your card back.", "Another stands up every turn", { pic: "arrive", n: "+1" }, { rule: { id: "wake", who: MOURNER, weeps: weeps.map((w) => w.id), stands: stands.id } }),
     place: { plate: "bg/case/the_wake_for_augie_sloane", mirror: false, ways: [] },
     opening: null,
     people: [{ who: ASHWORTH_PERSON, at: { x: 0.075, lift: 0.06 }, figure: "person.ashworth_lectern" }],

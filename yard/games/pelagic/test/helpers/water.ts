@@ -69,6 +69,8 @@ export type Given = {
   readonly stung?: number;
   /** Her first turn in place of the second. `dealt`: with what the fight opened on, and nothing set out here. */
   readonly first?: "set" | "dealt";
+  /** On Hard. */
+  readonly hard?: true;
 };
 
 type Printed = { readonly key: string; readonly tier: 0 | 1; readonly growth: number };
@@ -82,7 +84,7 @@ const said = (id: string): string => id.replaceAll("_", "-");
 const TOKEN: Readonly<Record<string, readonly [number, number]>> = { fry: [1, 1], pup: [2, 2], ghost: [0, 3] };
 
 /** What is named as a card is let go: followers, sources, and cards of the hand and the spent pile, by key; a foe as `at`. */
-export type Let = { readonly at?: string; readonly name?: readonly string[]; readonly young?: true };
+export type Let = { readonly at?: string; readonly name?: readonly string[]; readonly young?: true; /** The one of hers it is let go on, whose place it takes. */ readonly on?: string };
 
 const isHunter = (e: { readonly enemy: string }): boolean => e.enemy.startsWith("hunter") || e.enemy === HUNTER;
 
@@ -99,7 +101,7 @@ export class Water {
     const cards = [...(given.hand ?? []), ...(given.floor ?? []).filter((k) => TOKEN[read(k).key] === undefined), ...(given.deck ?? DECK), ...(given.spent ?? []), ...(given.sources ?? [])];
     const run = initialRun(g, {
       seed: seed(3),
-      difficulty: "regular",
+      difficulty: given.hard === true ? "hard" : "regular",
       forced: {},
       deck: [...cards, "source-glow", ...(given.home ?? [])].map((k) => ({ card: cardId(idOf(read(k).key)), upgraded: read(k).tier === 1, tier: read(k).tier })),
       hp: g.content.economy.maxHp,
@@ -153,6 +155,8 @@ export class Water {
     });
     s.nextId = 200;
     s.joins = 50;
+    // What a thief took on turn 1 lies where it was said to.
+    delete s.loot;
     s.sources = sources.map((card, i) => ({ card, colours: cardOf(this.game, idOf(read(given.sources![i]!).key))!.colours, laid: i, rested: false }));
     s.fall = given.food ?? 0;
     Object.assign(s.ledger.turn, given.turn);
@@ -216,7 +220,7 @@ export class Water {
     const card = this.cardIn(this.es.enc.piles.hand, k);
     if (card === undefined) throw new Error(`no ${k} in the hand: ${this.hand.join(", ")}`);
     const named = this.things(how.name ?? []);
-    const text = how.young === true ? (named === "" ? "young" : `young;${named}`) : named;
+    const text = [how.young === true ? "young" : "", how.on === undefined ? "" : `in=f${this.follower(how.on).id}`, named].filter((x) => x !== "").join(";");
     this.take({ t: "play", card: card as never, target: how.at === undefined ? null : this.foe(how.at), ...(text === "" ? {} : { how: text }) });
     return this;
   }

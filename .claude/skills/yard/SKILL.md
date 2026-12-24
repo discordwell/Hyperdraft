@@ -17,11 +17,11 @@ Work on a branch from `origin/yard-trunk`. `main` is old.
 2. **Worlds.** Three to six, a line each, as a person would say them, and none of the worn ones (HOW.md, under the steps: never dreams or
    light, nor what a fresh agent says first). Send them and go on; do not wait. If he already named the world, skip this.
 3. **Toys,** three or four at once, one designer each: `yard/tools/lead/toy.md` is their brief, with his words about the fight and the one heart that is
-   theirs. They wear grey until he has picked a world. Each lives in `yard/design/X/<heart>/`. Send each link when a stranger can play it for five minutes (from a rented
+   theirs. They wear grey until he has picked a world. Each lives in `yard/design/X/<heart>/`. Send each link as soon as its fight can be played to its end (from a rented
    machine: a line `TOY: <path of its index.html>: <what it is>` in your status page), with at most seven plain lines: what is
    new, then what is weak.
 4. **He picks one by playing.** If he is away, you do, and say why in a line.
-5. **Then the world gets a toy,** before a name, a line or any other picture: his scene in six manners, then the thing the game is about in six
+5. **Then what lies underneath:** one fresh agent, `yard/tools/lead/under.md`, five to ten minutes (HOW.md, 5). **And the world gets a toy,** before a name, a line or any other picture: his scene in six manners, then the thing the game is about in six
    designs in the hand he took (`pnpm yard picture` alone says how; HOW.md, the row after step 4, and under the steps).
 6. **Then the real game,** HOW.md from step 5: `pnpm yard new "<his sentence>" --game X` for a turn of cards, with `--ground` where the fight has places.
    Say its one tension in a sentence before you make its cards, and answer the starter's counts in its own way (`own.md`). Act 1, then everything else side by side, and he gets a build whenever something is better.

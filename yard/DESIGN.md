@@ -487,7 +487,7 @@ is hidden there or nowhere. `PatternCursor.prevPick` lets a redrawn intent keep
 | 162 | `observe.ts` nextTurn (V11) |
 | 163 | `mechanics/case/spend.ts` (V19's Paired as the card left the hand) |
 | 164 | `engine/interpreter.ts` evalCount `playedThisTurn` (V2) |
-| Lint 12 | `core/src/loops.ts` loopsIn, loopOf; `content-noir/test/lints.test.ts`; the loop finder `sim/src/loops.ts`, `sim/bin/loops.ts` |
+| Lint 12 | `core/src/loops.ts` loopsIn, loopOf; `content-noir/test/lints.test.ts`; the loop finder `sim/src/loops.ts`, `sim/src/loops-run.ts`, `sim/bin/loops.ts` |
 | Section 8 | `core/src/ops.ts`; one module per operation in `core/src/ops/`, `mechanics/src/case/ops/`, `mechanics/src/drink/ops/` |
 | Part 4, section 10 | counts and conditions: `engine/interpreter.ts` evalCount, evalCondition, with phrases in `text/grammar.ts`; hooks: `engine/triggers.ts` (filters), fired from `encounter.ts` (V23, V25), `scry.ts` (V24), `mechanics/case/spend.ts` (V19-V22), `mechanics/case/steps.ts` (V26), `run/rewards.ts` (V27); statics: `triggers.ts` staticTotal (V33), `case/spend.ts` (V29, V30), `zones.ts` (V31), `run/economy.ts` (V32), `case/module.ts` spendSets (V34a), `statuses.ts` (V34b), `case/spend.ts` and `case/module.ts` spendableCards (V34c), `engine/bill.ts` (V34d), `turn.ts` (V34e), `observe.ts` (V34f); V35 to V37: `encounter.ts` finishCardPlay, `drink/ops/endReeling.ts`, interpreter evalCondition; tuning: `content.ts` Tuning, read in `turn.ts`, `engine/bill.ts`, `case/spend.ts`, `drink/drunk.ts`, `run/difficulty.ts` |
 

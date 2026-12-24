@@ -12,11 +12,14 @@
 import type { BlockKind, EnemyUid, EventBlock, GameEvent, LogEntry, StatusTable, View } from "@yard/core";
 import { CLASSIC_STATUSES, foldEvents } from "@yard/core";
 import { ActorCursor } from "./actor.ts";
+import type { Blow } from "./blows.ts";
+import { blowsIn } from "./blows.ts";
 import type { Clock } from "./clock.ts";
 import type { Actor, BeatKind, Cue, Delivered, Mark, TimedCue } from "./cue.ts";
 import type { Speed } from "./durations.ts";
-import { beatTimings, blockTiming, eventTiming, markTimings, speedFactor } from "./durations.ts";
+import { CARD_TO_HAND, HAND_OUT_EVERY, LAST_CONTACT, beatTimings, blockTiming, eventTiming, markTimings, speedFactor } from "./durations.ts";
 import type { Weight } from "../theme/weight.ts";
+import { AUGIE_HARD, HARD } from "../theme/weight.ts";
 import { sameView } from "./display.ts";
 
 /** "own": the player's play or choice, whose controls stay live (SPEC §6.10). "other": every other replay, where a press skips. */
@@ -80,6 +83,16 @@ type LayoutState = {
   readonly statuses: StatusTable;
   /** Inside a fight's start that goes on to fill a step that speaks or open a beat (TimingCtx.startMoves). */
   startMoves: boolean;
+  /** What each hit comes to (blows.ts), read ahead. */
+  readonly blows: ReadonlyMap<GameEvent, Blow>;
+  /**
+   * When the case may close: `LAST_CONTACT` after the blow that ends the fight (a boss takes longer to go down). What a
+   * felled man sets off, his step's stamp among it, runs on under that. Null where a stamp ends it: the lamps go out on that
+   * stamp (stage/director.ts `stamped`), and nothing is waited for.
+   */
+  closes: number | null;
+  /** When the last card of the old hand has left it: the new one is not dealt before. */
+  handOut: number;
 };
 
 function enemyRow(v: View): EnemyUid[] {
@@ -96,7 +109,8 @@ function push(s: LayoutState, cue: Cue, at: number, dur: number): void {
 }
 
 function layoutEvent(e: GameEvent, within: readonly BlockKind[], actor: Actor, s: LayoutState): void {
-  const tm = eventTiming(e, { prev: s.prev, afterHit: s.afterHit, within, actor, weight: s.weight, startMoves: s.startMoves });
+  const blow = s.blows.get(e);
+  const tm = eventTiming(e, { prev: s.prev, afterHit: s.afterHit, within, actor, weight: s.weight, startMoves: s.startMoves, blow });
   // Augie's first blow of a play waits for his dash to the man it strikes (the join's look, defect 2).
   const p = s.played;
   if (p !== null && p.from !== null && p.need > 0 && e.e === "hit" && e.attack && e.target.unit === "enemy") {
@@ -110,9 +124,11 @@ function layoutEvent(e: GameEvent, within: readonly BlockKind[], actor: Actor, s
     s.anchorAt = s.t;
     s.t += tm.gap;
   }
-  s.busyUntil = Math.max(s.busyUntil, at + tm.dur);
+  if (tm.runsOn !== true) s.busyUntil = Math.max(s.busyUntil, at + tm.dur);
+  if (e.e === "cardMoved" && e.from === "hand" && within.at(-1) === "endTurn") s.handOut = Math.max(s.handOut, at) + HAND_OUT_EVERY;
+  if (blow?.fells === "last") s.closes = e.e === "hit" ? at + LAST_CONTACT : Math.max(s.closes ?? 0, at + tm.gap);
   s.view = foldOne(s.view, e, s.statuses);
-  push(s, { t: "event", event: e, within, actor }, at, tm.dur);
+  push(s, { t: "event", event: e, within, actor, ...(blow === undefined ? {} : { blow }) }, at, tm.dur);
   if (p !== null && p.from === null && e.e === "cardMoved" && e.from === "hand" && e.to === "resolving") p.from = at;
   s.afterHit = e.e === "hit" || (attach && s.afterHit);
   s.prev = e;
@@ -131,23 +147,21 @@ function layoutMark(m: Mark, within: readonly BlockKind[], s: LayoutState, event
   push(s, { t: "mark", mark: m, within }, at, tm.dur);
 }
 
-/** The enemy a play's first attack strikes, nested blocks included, or null. */
-function firstVictim(entries: readonly LogEntry[]): number | null {
+/** The first attack in a deed that strikes `on`, nested blocks included, or null. */
+function firstBlow(entries: readonly LogEntry[], on: "enemy" | "player"): Extract<GameEvent, { readonly e: "hit" }> | null {
   for (const x of entries) {
-    const v = "block" in x ? firstVictim(x.children) : x.e === "hit" && x.attack && x.target.unit === "enemy" ? x.target.uid : null;
-    if (v !== null) return v;
+    const hit = "block" in x ? firstBlow(x.children, on) : x.e === "hit" && x.attack && x.target.unit === on ? x : null;
+    if (hit !== null) return hit;
   }
   return null;
 }
 
+/** Whether an act shows nothing: no word, no move, no mark. */
+const nothingIn = (entries: readonly LogEntry[]): boolean => entries.every((x) => !("block" in x) && (x.e === "mech" || x.e === "marked"));
+
 /** Whether a fight's start fills a step that speaks or opens a beat, nested blocks included (its triggers'). */
 function movesOn(entries: readonly LogEntry[]): boolean {
   return entries.some((x) => ("block" in x ? movesOn(x.children) : x.e === "beatOpened" || (x.e === "stepFilled" && x.line !== undefined)));
-}
-
-/** Whether an act strikes Augie: an attack's hit on him anywhere inside it. */
-function strikesPlayer(entries: readonly LogEntry[]): boolean {
-  return entries.some((x) => ("block" in x ? strikesPlayer(x.children) : x.e === "hit" && x.attack && x.target.unit === "player"));
 }
 
 function layoutBlock(b: EventBlock, within: readonly BlockKind[], actor: Actor, s: LayoutState): void {
@@ -155,18 +169,23 @@ function layoutBlock(b: EventBlock, within: readonly BlockKind[], actor: Actor, 
   if (b.block === "enemyTurn") s.actors.enterTurn(enemyRow(s.view));
   if (b.block === "enemyAct") own = s.actors.enterAct(b, enemyRow(s.view));
   if (b.block === "sceneAct") own = "scene";
-  const timing = blockTiming(b.block, b.block === "enemyAct" && typeof own === "number" ? s.weight(own) : null);
+  const strikes = b.block === "enemyAct" && typeof own === "number" ? firstBlow(b.children, "player") : null;
+  const timing = blockTiming(b.block, b.block !== "enemyAct" || nothingIn(b.children) ? null : { weight: typeof own === "number" ? s.weight(own) : null, points: strikes?.amount ?? null });
   // An enemy that strikes Augie from where it cannot reach him steps out first: its act leads by the steps' time.
-  const step = b.block === "enemyAct" && typeof own === "number" && strikesPlayer(b.children) ? Math.max(0, s.step(own)) : 0;
+  const step = strikes !== null && typeof own === "number" ? Math.max(0, s.step(own)) : 0;
   const steppedBefore = s.stepped;
   const outerPlay = s.played;
   if (b.block === "play") {
-    const victim = firstVictim(b.children);
-    s.played = { from: null, need: victim === null ? 0 : Math.max(0, s.dash(victim)) };
+    const blow = firstBlow(b.children, "enemy");
+    const on = blow?.target.unit === "enemy" ? blow.target.uid : null;
+    // He winds up while the card flies into his hand, and dashes to a man further off; a hard blow takes longer.
+    s.played = { from: null, need: blow === null || on === null ? 0 : Math.max(CARD_TO_HAND, s.dash(on)) + (blow.amount >= HARD ? AUGIE_HARD : 0) };
   }
   s.stepped += step;
   if (b.block === "encounterStart") s.startMoves = movesOn(b.children);
+  if (b.block === "encounterEnd" && s.closes !== null) s.t = Math.max(s.cues.at(-1)?.at ?? 0, s.closes);
   const bt = step > 0 ? { ...timing, lead: timing.lead + step } : timing;
+  if (b.block === "turnStart") s.t = Math.max(s.t, s.handOut);
   const start = s.t;
   s.prev = null;
   s.afterHit = false;
@@ -179,17 +198,24 @@ function layoutBlock(b: EventBlock, within: readonly BlockKind[], actor: Actor, 
   s.anchorAt = childStart;
   layoutEntries(b.children, [...within, b.block], own, s);
   let end = Math.max(s.t, s.busyUntil);
-  const natural = end - childStart;
+  // A fight that begins in this block (a boss's, as the reward before his day is taken) has its own time: the cap is for what comes before it.
+  const fight = s.cues.findIndex((c, i) => i >= first && c.cue.t === "block" && c.cue.block === "encounterStart" && c.cue.edge === "start");
+  const until = fight === -1 ? s.cues.length : fight;
+  const natural = (fight === -1 ? end : s.cues[fight]!.at) - childStart;
   // The cap (an enemy turn's budget, SPEC §8.6) holds the step-outs laid inside it on top of the rest.
   const cap = bt.cap === null ? null : bt.cap + (s.stepped - steppedBefore);
   if (cap !== null && natural > cap) {
     const f = cap / natural;
     for (let i = first; i < s.cues.length; i++) {
       const c = s.cues[i]!;
-      c.at = childStart + (c.at - childStart) * f;
-      c.dur *= f;
+      if (i >= until) c.at -= natural - cap;
+      else {
+        c.at = childStart + (c.at - childStart) * f;
+        c.dur *= f;
+      }
     }
-    end = childStart + cap;
+    if (s.closes !== null && s.closes > childStart) s.closes = childStart + (s.closes - childStart) * f;
+    end -= natural - cap;
   }
   end = Math.max(end + bt.tail, start + bt.min);
   s.t = end;
@@ -214,7 +240,7 @@ function layoutEntries(entries: readonly LogEntry[], within: readonly BlockKind[
  * go backwards, so folding at each start folds in log order.
  */
 export function layoutReplay(from: View, events: readonly EventBlock[], beats: readonly BeatKind[], speed: Speed, marks: readonly Mark[] = [], weight: (uid: number) => Weight | null = () => null, step: (uid: number) => number = () => 0, dash: (uid: number) => number = () => 0, holds: Replay["holds"] = {}, statuses: StatusTable = CLASSIC_STATUSES): { readonly cues: readonly TimedCue[]; readonly total: number } {
-  const s: LayoutState = { t: 0, busyUntil: 0, anchorAt: 0, prev: null, afterHit: false, view: from, cues: [], actors: new ActorCursor(), marks: [...marks], weight, step, stepped: 0, dash, played: null, statuses, startMoves: false };
+  const s: LayoutState = { t: 0, busyUntil: 0, anchorAt: 0, prev: null, afterHit: false, view: from, cues: [], actors: new ActorCursor(), marks: [...marks], weight, step, stepped: 0, dash, played: null, statuses, startMoves: false, blows: blowsIn(events), closes: null, handOut: 0 };
   for (const beat of beats) {
     const ms = holds[beat] ?? beatTimings[beat];
     push(s, { t: "beat", beat, edge: "start" }, s.t, ms);

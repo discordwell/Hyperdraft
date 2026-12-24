@@ -101,7 +101,7 @@ export const nightCourt: CaseDef = {
   people: [{ who: DESK_SERGEANT, at: 0.05 }, { who: JUNE, at: 0.34 }],
   enemies: [slot(NIGHTBIRD), slot(PICKPOCKET)],
   waves: [wave([{ enemy: MUGGER, cast: { cast: "fixed", name: "the lawyer's man" }, ownStep: null }, slot(PICKPOCKET)], LAST_WAVE_TURN.normal)],
-  mech: says("The desk sergeant is watching. You can't lay a hand on the Nightbird until June has told her story.", "Hear June's story first", { rule: { id: "under_his_eye", who: NIGHTBIRD, until: stepKey("junes_story") } }),
+  mech: says("The desk sergeant is watching. You can't hit the Nightbird until you have filled “June's story”.", "Hit her after June's story", { pic: "under_his_eye" }, { rule: { id: "under_his_eye", who: NIGHTBIRD, until: stepKey("junes_story") } }),
   scene: { name: "Night Court", pattern: null },
   // The owner, 2026-12-04 (BRIEF 5.4): "For each case you have to decide also whether the actions need to be done
   // concurrently or they can be done in parallel." In order: June tells what she saw before she goes anywhere with
@@ -142,7 +142,7 @@ export const fultonStreetAtDawn: CaseDef = {
   // cornered (encounter v2 6.6).
   beats: inOrder(
     // In the room: Augie watches the two of them to see whose coat sags (screen A4, 2026-12-05: `look`, art top-up 3).
-    step("which_one_has_it", "Which one has her scarf", [symbols(2, "lens", "lips")], { at: 0.22, pose: "look" }),
+    step("which_one_has_it", "Spot her scarf", [symbols(2, "lens", "lips")], { at: 0.22, pose: "look" }),
     // In the room: Augie pins that one against the shutters, his mate swinging at him.
     // tune-attrition (2026-12-05): 2 (was 3): with the Mugger growing, four turns cost the starting deck 4.5 HP a fight.
     step("corner_him", "Corner him", [symbols(2, "boot", "key")], { at: 0.36, pose: "boot" }),
@@ -197,7 +197,7 @@ export const theJungleUnderTheViaduct: CaseDef = {
   scene: { name: "The Jungle", pattern: null },
   beats: [
     // In the room: the jungle squares up to a man who smells of the precinct, and Augie talks his way in.
-    together(step("not_a_bull", "Not a bull", [symbols(2, "lips")], { at: 0.3, pose: "lips", onFill: [fleeAll(JUNGLE_BUZZARD), fleeAll(PICKPOCKET)] })),
+    together(step("not_a_bull", "Not a cop", [symbols(2, "lips")], { at: 0.3, pose: "lips", onFill: [fleeAll(JUNGLE_BUZZARD), fleeAll(PICKPOCKET)] })),
     // In the room: the jungle has scattered, a yard bull's lantern comes through the arch, and Tuesday points out Dot's
     // roll. Together: searching the roll and getting past the bulls are two jobs in one place, done in either order.
     {
@@ -247,10 +247,10 @@ const defeatTheRagman = (at: number): CaseStepDef => step("defeat_the_ragman", "
 /**
  * STORY v3 5.1 item 2 (act1.read.md screen 87, act1.pictures.md; story v2 C1, Her Mark 4d): once the gate step fills
  * (the vault door, the pigeon lofts, the wire cage) Dot is out, and she stands behind Augie on her own figure
- * (`person.dot`) for the rest of the fight, left of every spot he works in those beats (0.08 to 0.36); in the Roofs'
- * last beat, where he works at both ends, a step upstage instead.
+ * (`person.dot`) for the rest of the fight: right of the left margin, where the cards in play and the calling cards lie,
+ * and left of every spot he works in those beats (0.29 to 0.36), so the player sees all of her.
  */
-const dotBehindAugie = { who: DOT, at: 0.04 } as const;
+const dotBehindAugie = { who: DOT, at: 0.17 } as const;
 
 /** The vault under the loft: coats on the lines, the round vault door at the centre with its wheel, bales at the right. */
 const vaultRoom: Place = { plate: "bg/case/sorkins_vault", mirror: false, ways: [] };
@@ -342,7 +342,7 @@ export const theRoofs: CaseDef = {
     // In the room: across the lofts, cornered by the chimneys. The owner, 2026-12-02 (BRIEF 1.4): "defeat the elite and
     // also resolve the symbols." Together: talk his Debtors away first, have the book off his wrist, or put him down first.
     // Over the lofts, Dot is out of the last one and stands behind him (dotBehindAugie).
-    { steps: [readTheDebts(0.3, 5), hisBook("the_ledgers_last_page", 0.2, 2, [exposes(RAGMAN, 2)]), defeatTheRagman(0.36)], place: { ...roofs, mirror: true }, people: [dotBehindAugie] },
+    { steps: [readTheDebts(0.3, 5), hisBook("the_ledgers_last_page", 0.3, 2, [exposes(RAGMAN, 2)]), defeatTheRagman(0.36)], place: { ...roofs, mirror: true }, people: [dotBehindAugie] },
   ],
   optional: null, rival: null, onClose: [], followUps: [],
 };
@@ -379,8 +379,7 @@ export const theLedgerCage: CaseDef = {
       steps: [
         // tune-fights (2026-12-06): 5 (was 3), found through the wire while he swings: at 3 it filled on turn 4.5 and the
         // kill went on alone to turn 7.4, a third of the expert's turns putting nothing on the case (23% at 5).
-        // At 0.18, was 0.12: there his coat covered half of Dot behind him at both sizes (the 4d look).
-        hisBook("dots_page", 0.18, 5, [heHesitates(RAGMAN), exposes(RAGMAN, 3)]),
+        hisBook("dots_page", 0.3, 5, [heHesitates(RAGMAN), exposes(RAGMAN, 3)]),
         defeatTheRagman(0.3),
       ],
       people: [dotBehindAugie],

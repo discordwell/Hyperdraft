@@ -1,6 +1,6 @@
 // On to the floor and off it. Joining, from anywhere and in any way, always happens the same way: the body stands, it does
-// what it does as it joins, others hear it, and then a full floor makes room (rules 4): the smallest sinks, a fry before
-// another as small, and it may be the newcomer. Who would go, the screen reads off the play run ahead (ahead.ts).
+// what it does as it joins, others hear it, and then a full floor makes room (rules 4): a ghost or a fry as it came goes
+// first, else the smallest, and it may be the newcomer. Who would go, the screen reads off the play run ahead (ahead.ts).
 //
 // A verb changes the floor at once and then says what happened: what answers does so after it, in the queue's order.
 
@@ -44,6 +44,8 @@ export type JoinOpts = {
   readonly growth?: number;
   /** Aboard this follower: a guest, which takes no place. */
   readonly host?: number;
+  /** Whose place it takes where the floor is full. */
+  readonly place?: number;
   readonly until?: number;
   /** What she named as she let the card go, for its own joining lines. */
   readonly named?: Named;
@@ -129,7 +131,7 @@ export function join(es: EncSim, s: FallState, who: Newcomer, o: JoinOpts): Foll
   if (o.quick === true) f.quick = true;
   if (o.like !== undefined) f.guests = guestsLike(s, o.like.of, o.like.grown, o.until ?? null);
   if (o.until !== undefined) f.until = o.until;
-  stand(es, s, f, o.cause, o.host === undefined ? null : byId(s, o.host), o.named, keepsake);
+  stand(es, s, f, o.cause, o.host === undefined ? null : byId(s, o.host), o.named, keepsake, o.place);
   return f;
 }
 
@@ -139,13 +141,13 @@ function takesPlace(s: FallState, f: Follower): void {
   Object.assign(f, { joined: s.joins });
 }
 /** The body stands, aboard its host or in a place of its own, and has joined. */
-function stand(es: EncSim, s: FallState, f: Follower, cause: Cause, host: Follower | null = null, named?: Named, keepsake?: ToldOf["keepsake"]): void {
+function stand(es: EncSim, s: FallState, f: Follower, cause: Cause, host: Follower | null = null, named?: Named, keepsake?: ToldOf["keepsake"], place?: number): void {
   takesPlace(s, f);
   if (host === null) s.followers.push(f);
   else host.guests.push(f);
   hadKeywords(es, s, f);
   hasJoined(es, s, f, cause, named, keepsake);
-  if (host === null) makeRoom(s);
+  if (host === null) makeRoom(s, place);
 }
 /** Siphonophore, practised, has every keyword that stood this fight. */
 function hadKeywords(es: EncSim, s: FallState, f: Follower): void {
@@ -485,17 +487,24 @@ function sameBearer(s: FallState, was: Follower, now: { readonly id: number }): 
 
 // ---- a full floor -------------------------------------------------------------------------------------------------------
 
-/** Who makes room on a floor as it stands: the smallest, of two the same a fry, and of those the last to join. Null while there is room. */
-export function whoMakesRoom(es: EncSim, s: FallState): Follower | null {
+/**
+ * Who makes room on a floor as it stands: the one whose place she gave away (`place`), while it still stands there; else a
+ * ghost or a fry that has not grown, before any card of hers; else the smallest. Of two the same a fry goes, and of those the
+ * last to join. Null while there is room.
+ */
+export function whoMakesRoom(es: EncSim, s: FallState, place: number | null = null): Follower | null {
   if (s.followers.length <= floorNow(es, s)) return null;
-  return firstToGo(es, s);
+  return s.followers.find((f) => f.id === place) ?? firstToGo(es, s);
 }
+type Goer = { readonly f: Follower; readonly small: boolean; readonly size: number };
+/** A ghost or a fry as it came: it is no card of hers, and nothing was spent on it. */
+const asItCame = (f: Follower): boolean => (f.key === "ghost" || f.key === "fry") && f.growth === 0 && f.guests.length === 0;
 /** Whether one that has just joined goes before another. */
-const goesBefore = (a: { readonly key: string; readonly size: number }, b: { readonly key: string; readonly size: number }): boolean =>
-  a.size !== b.size ? a.size < b.size : a.key === "fry" || b.key !== "fry";
+const goesBefore = (a: Goer, b: Goer): boolean =>
+  a.small !== b.small ? a.small : a.size !== b.size ? a.size < b.size : a.f.key === "fry" || b.f.key !== "fry";
 function firstToGo(es: EncSim, s: FallState): Follower | null {
-  const by = [...s.followers].sort((a, b) => a.joined - b.joined).map((f) => ({ f, key: f.key, size: sizeOf(es, s, f) }));
-  return by.reduce<(typeof by)[number] | null>((first, x) => (first === null || goesBefore(x, first) ? x : first), null)?.f ?? null;
+  const by = [...s.followers].sort((a, b) => a.joined - b.joined).map((f): Goer => ({ f, small: asItCame(f), size: sizeOf(es, s, f) }));
+  return by.reduce<Goer | null>((first, x) => (first === null || goesBefore(x, first) ? x : first), null)?.f ?? null;
 }
 
 // ---- guests, copies and kin that change sides ---------------------------------------------------------------------------

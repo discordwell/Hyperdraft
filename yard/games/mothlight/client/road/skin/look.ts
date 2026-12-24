@@ -12,7 +12,11 @@ export const night = (a: number): string => `rgba(${CHART.night}, ${a})`;
 export const shadowText = `0 1px 2px ${night(0.95)}, 0 0 14px ${night(0.9)}`;
 export const glow = (r: number, a = 0.8): string => `drop-shadow(0 0 ${r}px ${warm(a)})`;
 
-export const roadStyle = `
+/** What takes no press goes under for a moment and comes up again, its light low (the shell's own gives to both sides). */
+const noStyle = `@keyframes yard-refused{35%{translate:0 7px;filter:brightness(.5)}60%{translate:0 7px;filter:brightness(.5)}}
+[data-refused]{animation:yard-refused 360ms ease-in-out}`;
+
+export const roadStyle = `${noStyle}
 .road-picture,.road-picture canvas{position:absolute;inset:0;width:100%;height:100%}
 .road-picture canvas{object-fit:cover;object-position:0 50%}
 .road-stop{position:absolute;padding:0;border:0;background:none;min-width:0;min-height:0;display:grid;place-items:center;color:inherit;transform:translate(-50%,-50%);transition:opacity .25s,filter .25s,transform .18s}
@@ -24,19 +28,24 @@ export const roadStyle = `
 .road-lamp{position:absolute;width:92px;height:92px;left:50%;top:50%;margin:-46px;border-radius:50%;background:radial-gradient(circle,${warm(0.42)},${warm(0.12)} 42%,transparent 70%);pointer-events:none}
 .road-word{position:absolute;top:100%;left:50%;transform:translate(-50%,8px);white-space:nowrap;font-size:16px;line-height:1.1;padding:2px 12px;background:radial-gradient(closest-side,${night(0.85)} 40%,transparent);text-shadow:${shadowText}}
 .road-answer,.road-pick{font-family:var(--font-body);font-weight:500}
-.road-answer{display:block;width:100%;text-align:left;text-transform:none;letter-spacing:0;padding:16px 20px;border:1px solid ${CHART.contour};border-radius:10px;background:${night(0.72)};color:${CHART.pale};min-height:0;transition:border-color .15s,background .15s,transform .15s}
-.road-answer:hover:not(:disabled),.road-answer:focus-visible{border-color:${CHART.warm};background:${night(0.9)};transform:translateX(-6px);outline:none}
-.road-answer:disabled{opacity:.55}
-.road-quiet{background:${night(0.6)};color:${CHART.pale};border:1px solid rgba(220,235,242,.3);border-radius:999px;padding:0 30px;min-height:52px;font-size:21px;line-height:1;text-transform:none;letter-spacing:0;transition:border-color .14s,color .14s}
-.road-quiet:hover,.road-quiet:focus-visible{border-color:${CHART.warm};color:${CHART.warm};outline:none}
-.road-main{background:${CHART.warm};color:${CHART.sea};border:0;border-radius:999px;padding:0 42px;min-height:62px;font-size:26px;line-height:1;text-transform:none;letter-spacing:0;box-shadow:0 0 34px ${warm(0.35)};transition:background .14s}
-.road-main:hover,.road-main:focus-visible{background:${CHART.pale};outline:none}
+.road-answer{display:block;width:100%;text-align:left;text-transform:none;letter-spacing:0;padding:19px 16px 18px 26px;color:${CHART.pale};min-height:0}
+.road-bed{display:grid;place-items:center;gap:5px;padding:13px 16px 15px;min-height:0;color:${CHART.pale};font-family:var(--font-display);font-weight:400;font-size:25px;line-height:1.12;text-transform:none;letter-spacing:0}
+.road-bed:is(:hover,:focus-visible):not(:disabled){color:${CHART.warm}}
+.road-bed .money{color:${CHART.warm}}
+.road-bed:disabled .money{color:inherit}
+.road-bed .tokens{gap:18px;font-family:var(--font-body);font-weight:500;font-size:24px;justify-content:center}
+.road-ropes{position:absolute;bottom:calc(100% - 9px);width:3px;height:108px;margin-left:-1px;background:linear-gradient(90deg,#c49a6c,#5d4236)}
+.road-quiet{padding:0 30px;min-height:52px;font-size:21px;line-height:1;text-transform:none;letter-spacing:0}
+.road-answers .road-quiet{position:relative}
+.road-main{padding:0 42px;min-height:62px;font-size:26px;line-height:1;text-transform:none;letter-spacing:0}
 .road-pick{position:absolute;padding:0;border:0;background:none;min-width:0;min-height:0;color:inherit;text-transform:none;letter-spacing:0;text-align:center}
 .road-pick:disabled{opacity:1;background:none;border:0;box-shadow:none}
 .road-pick .road-thing{transition:transform .18s,filter .18s}
-.road-pick:hover:not(:disabled) .road-thing,.road-pick:focus-visible .road-thing{transform:translateY(-8px);filter:drop-shadow(0 0 20px ${warm(0.55)})}
+.road-pick:hover:not(:disabled) .road-thing,.road-pick:focus-visible .road-thing{filter:drop-shadow(0 0 8px ${warm(1)})}
 .road-pick:hover,.road-pick:focus-visible{outline:none;border:0;background:none;box-shadow:none}
+.pick-list{scrollbar-width:thin;scrollbar-color:#9fb2d066 transparent;-webkit-mask:linear-gradient(#000 calc(100% - 30px),transparent);mask:linear-gradient(#000 calc(100% - 30px),transparent)}
 @media (prefers-reduced-motion: no-preference){
+.road-arrives{position:absolute;box-sizing:border-box;border:3px solid var(--warm);border-radius:50%;opacity:0;pointer-events:none}
 .road-moving .road-ring{animation:road-ring 2.6s ease-in-out infinite}
 .road-moving .road-lamp{animation:road-lamp 3.8s ease-in-out infinite}
 .road-moving .road-bob{animation:road-bob 4.4s ease-in-out infinite}
@@ -47,8 +56,22 @@ export const roadStyle = `
 @keyframes road-in{from{opacity:0}}
 @property --open{syntax:"<length>";inherits:false;initial-value:0px}
 .asleep{position:absolute;inset:0;z-index:3;pointer-events:none;background:radial-gradient(circle at var(--lamp),transparent calc(var(--open)*.2),${night(0.6)} calc(var(--open)*.6),${night(0.985)} var(--open))}
+.deal-marks{display:inline-flex;align-items:center}
+.deal-marks-with{font-size:18px;white-space:nowrap;margin-right:4px;text-shadow:${shadowText}}
+[data-form="phone"] .deal-marks-with{font-size:14px;margin-right:0}
+.shore button.deal-mark,button.deal-mark{display:block;padding:0;border:0;background:none;box-shadow:none;min-width:0;min-height:0;border-radius:50%;transition:transform .14s,filter .14s,opacity .14s}
+button.deal-mark:hover,button.deal-mark:focus-visible,button.deal-mark[data-lit]{transform:translateY(-3px) scale(1.06);filter:drop-shadow(0 0 12px ${warm(0.7)});outline:none}
+.shore button.deal-open,.deal-open{display:block;padding:0;border:0;background:none;box-shadow:none;min-width:0;min-height:0;text-align:left;color:inherit;cursor:pointer;animation:road-in .15s both}
 .road-flare{position:absolute;width:260px;height:260px;border-radius:50%;opacity:0;pointer-events:none;background:radial-gradient(circle,${warm(0.95)},${warm(0.35)} 40%,transparent 68%)}
-@keyframes road-late{from{opacity:0;visibility:hidden;transform:translateY(-10px)}}
+.road-stays{position:absolute;border-radius:50%;pointer-events:none}
+.road-stays[data-is="dark"]{background:radial-gradient(circle,${night(0.9)},${night(0.74)} 34%,${night(0.3)} 62%,transparent 72%)}
+.road-stays[data-is="lit"]{background:radial-gradient(circle,${warm(0.5)},${warm(0.2)} 38%,transparent 70%)}
+.road-picture canvas.road-out{inset:auto;object-fit:fill;-webkit-mask:linear-gradient(90deg,#000 78%,transparent);mask:linear-gradient(90deg,#000 78%,transparent)}
+.road-answers[data-given]>:not([data-given],.road-rack),.ph-dark[data-given] :is(.ph-dark-gives,.ph-dark-asks)>:not([data-given]){transition:opacity .16s;opacity:0!important;pointer-events:none}
+:is(.road-answers,.ph-dark-asks)>[data-given]{opacity:1!important}
+[data-given]>:not([data-given]) :is(.card,[data-art^="relic/"]),[data-given]>[data-given] :is(.card,[data-art^="relic/"]){visibility:hidden}
+.road-lifts{position:absolute;inset:0;background:${night(0.9)};opacity:0;animation:road-lifts .2s}
+@keyframes road-lifts{from{opacity:1}}
 @keyframes road-kindle{from{opacity:0;transform:scale(.3)}}
 @keyframes road-sweep{from{transform:rotate(-196deg)}to{transform:rotate(-20deg)}}
 `;

@@ -15,7 +15,7 @@ import { idOf } from "../mechanics/fall/data.ts";
 import { unknownPool } from "../mechanics/fall/gang.ts";
 import { marks } from "../skin/marks.ts";
 import { wikiData } from "../wiki/index.ts";
-import { own } from "../wiki/plan.ts";
+import { PLANNED, own } from "../wiki/plan.ts";
 
 const source: PlanSource = { game, foldsFrom: wikiData.foldsFrom!, wiki: { title: "Pelagic" }, art: { card: (id) => `card/${id}`, relic: (id) => `relic/${id}` } };
 const plan = corePlan(source, own);
@@ -41,7 +41,7 @@ describe("the plan of a run", () => {
     const open = JSON.stringify([plan.acts.map(({ hidden: _h, ...a }) => a), plan.stops.map(({ hidden: _h, ...s }) => s), plan.things.filter((t) => t.hidden !== true)]);
     expect(plan.acts.map((a) => a.hidden?.map((h) => h.title) ?? [])).toEqual([[], ["Who stands at a fight", "Who stands at a hard fight", "Its boss"], ["Who stands at a fight", "Who stands at a hard fight", "The last boss"]]);
     expect(plan.acts.at(-1)!.hidden!.at(-1)!.lines).toEqual(["Carmine"]);
-    expect(plan.acts.at(-1)!.hidden!.flatMap((h) => h.lines).sort()).toEqual(FIGHTS.filter((f) => f.act === 3).map((f) => FIGHT_SPECS[f.key]!.name).sort());
+    expect(plan.acts.at(-1)!.hidden!.flatMap((h) => h.lines).sort()).toEqual([...new Set(FIGHTS.filter((f) => f.act === 3).map((f) => FIGHT_SPECS[f.key]!.name))].sort());
     for (const name of plan.acts.flatMap((a) => (a.hidden ?? []).flatMap((h) => h.lines))) for (const told of [`"${name}"`, `"${name}: `]) expect(open).not.toContain(told);
     const shut = (id: string) => plan.stops.find((s) => s.id === id)!.hidden!;
     expect(shut("unknown").map((h) => h.lines.length)).toEqual([1, 2, 3].map((act) => unknownPool(act).length));
@@ -52,7 +52,7 @@ describe("the plan of a run", () => {
 
   it("deals a run as the game does, though it looks the page's weights up once", () => {
     const { game: _quick, ...slow } = own.deal!;
-    const plain = coreDeal(source, { deal: slow });
+    const plain = coreDeal({ ...source, game: PLANNED }, { deal: slow });
     const route = usualRoute(plan);
     for (let run = 0; run < 40; run++) {
       const [a, b] = [rolls(run), rolls(run)];

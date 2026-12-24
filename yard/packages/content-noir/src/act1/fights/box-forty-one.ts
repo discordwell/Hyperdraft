@@ -31,7 +31,7 @@ export const boxFortyOne: BossFight = {
   flags: [{ id: BURIAL_SLIP, name: "The burial slip", meaning: "Dot Pruitt was signed into the ground a day before she ran." }],
   case: {
     id: BOX_FORTY_ONE, name: "Box Forty-One", act: 1, tier: "normal", street: false,
-    mech: says(`They only dig, till you hit one. ${DIRT} shovelfuls and the lid asks ${HEAVIER} more.`, `Hit a digger and he hits you: ${SHOVEL}`),
+    mech: says(`They only dig, till you hit one. ${DIRT} shovelfuls and the lid asks ${HEAVIER} more.`, `Hit a digger and he hits you: ${SHOVEL}`, { pic: "shovel", n: SHOVEL }),
     place: { plate: "bg/case/box_forty_one", mirror: false, ways: [] },
     opening: { who: { by: "enemy", enemy: DIGGER }, says: "Dot Pruitt? That's Forty-One, mister. We're just filling it in." },
     people: [],
@@ -52,7 +52,7 @@ export const boxFortyOne: BossFight = {
   where: { district: "flats", spot: [0.05, 0.36] },
   close: {
     speaker: "bust/dominic", knows: ["street", "flats"],
-    cracked: ["Boots. That's all that's in there. Some fella in gray gloves signed for her."],
+    cracked: ["Some fella in gray gloves signed for her."],
     hands: {},
   },
 };

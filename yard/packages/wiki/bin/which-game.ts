@@ -13,7 +13,7 @@ import type { PackWikiData } from "../src/pack.ts";
 import { loadTerms } from "../src/load-terms.ts";
 import { packWiki } from "../src/pack.ts";
 import type { Draw, FaceArt } from "../src/pictures.ts";
-import { faceGlyph, finalsIn, glyphPicture, pointersIn } from "../src/pictures.ts";
+import { faceGlyph, finalName, finalsIn, glyphPicture, pointersIn, svgOf } from "../src/pictures.ts";
 
 /** Where a game's wiki came from: the module its manifest names (its whole wiki, or its data on its pack), or its pack alone. */
 export type WikiFrom = { readonly manifest: Manifest; readonly game: WikiGame; readonly from: "module" | "pack" };
@@ -42,13 +42,14 @@ async function onPack(manifest: Manifest, what: string, data: PackWikiData): Pro
   const client = data.drawn === undefined ? null : await drawingClient(manifest, what);
   const drawnData = client === null ? data : { ...data, glyphs: withClientGlyphs(data.glyphs ?? {}, client.glyphs ?? {}) };
   const wiki = packWiki({ title: manifest.title, ...(manifest.hook === undefined ? {} : { hook: manifest.hook }), game }, drawnData, terms);
-  if (client !== null && data.drawn === "client") return { ...wiki, draw: drawOf(manifest, what, client, drawnData.glyphs ?? {}) };
+  const files = new Map(Object.entries(data.files ?? {}).map(([key, path]) => [finalName(key), pathIn(manifest, path)]));
+  if (client !== null && data.drawn === "client") return { ...wiki, finals: files, draw: drawOf(manifest, what, client, drawnData.glyphs ?? {}) };
   // The art run's finals of its kept style fill the pages' pictures (src/pictures.ts); a game with none leaves them. A
   // final that is a Git LFS pointer fills nothing, and the report says how many there are.
   const art = manifest.art;
-  if (art === undefined) return wiki;
+  if (art === undefined) return { ...wiki, finals: files };
   const dir = pathIn(manifest, `${art.run}/final/${art.style}`);
-  return { ...wiki, finals: finalsIn(dir), pointers: pointersIn(dir), ...(data.drawings === undefined ? {} : { drawings: data.drawings }) };
+  return { ...wiki, finals: new Map([...finalsIn(dir), ...files]), pointers: pointersIn(dir), ...(data.drawings === undefined ? {} : { drawings: data.drawings }) };
 }
 
 /** A glyph as a client's glyph set gives it (shell game.ts `GameClient.glyphs`): an SVG body on a 24 by 24 grid, and its name. */
@@ -58,7 +59,7 @@ type ClientGlyph = { readonly svg: string; readonly title: string };
  * What the wiki reads of a shell client's module: its art table (shell game.ts `ArtTable`), its glyph set, and its cards'
  * faces where it gives them (`GameClient.wiki.cardFace`), for the cards it draws as a glyph.
  */
-type DrawingClient = {
+export type DrawingClient = {
   readonly art: { picture(key: string): string | null; standIn(key: string): (size: { readonly w: number; readonly h: number }) => string };
   readonly glyphs?: Readonly<Record<string, ClientGlyph>>;
   readonly wiki?: { readonly cardFace?: (id: string) => FaceArt | null };
@@ -74,15 +75,18 @@ async function drawingClient(manifest: Manifest, what: string): Promise<DrawingC
 
 /**
  * The client's drawings made in code, by art key. A card its faces draw as a glyph (pictures.ts `faceGlyph`) is that
- * glyph. A key the client shows a picture for, not a drawing, is refused: the wiki would show what the game does not.
+ * glyph, and one its table hands the page as an SVG address is that SVG. A key the client shows a picture file for is
+ * refused: the wiki would show what the game does not.
  */
-function drawOf(manifest: Manifest, what: string, client: DrawingClient, glyphs: NonNullable<PackWikiData["glyphs"]>): Draw {
+export function drawOf(manifest: Pick<Manifest, "id">, what: string, client: DrawingClient, glyphs: NonNullable<PackWikiData["glyphs"]>): Draw {
   const { art } = client;
   return (key, size) => {
     const g = faceGlyph(key, client.wiki?.cardFace);
     const body = g === null ? undefined : glyphs[g]?.svg;
     if (body !== undefined) return glyphPicture(body, size);
-    if (art.picture(key) !== null) throw new ManifestError(`${manifest.id}'s client shows a picture for ${key}, not a drawing, so ${what} cannot draw it: its wiki data's \`drawn\` says the client draws every picture`);
+    const shown = art.picture(key), svg = shown === null ? null : svgOf(shown);
+    if (svg !== null) return svg;
+    if (shown !== null) throw new ManifestError(`${manifest.id}'s client shows a picture for ${key}, not a drawing, so ${what} cannot draw it: its wiki data's \`drawn\` says the client draws every picture`);
     return art.standIn(key)(size);
   };
 }
@@ -91,9 +95,6 @@ function drawOf(manifest: Manifest, what: string, client: DrawingClient, glyphs:
 function withClientGlyphs(own: NonNullable<PackWikiData["glyphs"]>, drawn: Readonly<Record<string, ClientGlyph>>): NonNullable<PackWikiData["glyphs"]> {
   const out: Record<string, NonNullable<PackWikiData["glyphs"]>[string]> = {};
   for (const [name, g] of Object.entries(drawn)) out[name] = { svg: g.svg, title: g.title };
-  for (const [name, g] of Object.entries(own)) {
-    const svg = g.svg ?? drawn[name]?.svg;
-    out[name] = svg === undefined ? g : { ...g, svg };
-  }
+  for (const [name, g] of Object.entries(own)) out[name] = { ...out[name], ...g };
   return out;
 }

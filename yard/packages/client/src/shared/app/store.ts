@@ -4,10 +4,12 @@
 // React reads it through useSyncExternalStore; the stage and audio subscribe
 // to the timeline's cues. No state library (SPEC §12).
 
-import type { Action, ActNo, CardUid, Difficulty, EncounterView, EventBlock, Game, IntentView, DealId, LogEntry, Observation, ScreenView, TuningName, View } from "@yard/core";
-import { dealNamed, defaultTuning, knownVariant, parseSpendPayload, statusTableOf, tuningOf } from "@yard/core";
+import type { Action, ActNo, CardUid, Difficulty, EncounterView, EnemyId, EventBlock, Game, IntentView, DealId, LogEntry, Observation, ScreenView, SentTo, StepKey, TuningName, View } from "@yard/core";
+import { dealNamed, defaultTuning, knownVariant, openBeatIndex, parseSpendPayload, statusTableOf, tuningOf } from "@yard/core";
 import { toldDayOff, type JournalEntry } from "../session/journal.ts";
 import type { CaseReceipt } from "../session/receipt.ts";
+import type { NoteDay } from "../session/found.ts";
+import { unread } from "../session/found.ts";
 import type { Committed, Session } from "../session/session.ts";
 import { NO_LONGER_POSSIBLE, Session as SessionClass } from "../session/session.ts";
 import type { ClientProfile } from "../session/profile.ts";
@@ -27,18 +29,22 @@ import type { CityDistrict, Told } from "@yard/content-noir";
 import { INTRO_VERSION, noirStory } from "@yard/content-noir";
 import type { RunLogBox } from "../session/runlog.ts";
 import type { ClientInfo } from "@yard/protocol";
+import type { NextRun } from "../../../../shell/src/app/newest.ts";
 import { onLook } from "./looks.ts";
+import type { Weight } from "../theme/weight.ts";
 import { weightOf } from "../theme/weight.ts";
 import { motionLevel, systemReduced } from "../../stage/level.ts";
 import { stageReach } from "../../stage/reach.ts";
+import { firstDeal } from "./opening.ts";
+import { paced } from "./pace.ts";
 import type { Cutscene, CutsceneId, Seam, SeamPhase } from "./seam.ts";
-import { endingScene, firstPhase, nextPhase, seamPlanOf } from "./seam.ts";
+import { endingScene, firstPhase, nextPhase, scenePictures, seamPlanOf, withoutSeen } from "./seam.ts";
 
 export type ScreenKind = "title" | "newRun" | "encounter" | "board" | "reward" | "fence" | "study" | "room9" | "over";
 
 export type DrawerKind = "deck" | "relics" | "casebook" | "log" | "notebook" | "draw" | "discard" | "exhausted" | "window" | "help" | "settings" | "credits";
 
-export type Staging = { readonly spend: readonly CardUid[]; readonly optionalFirst: boolean };
+export type Staging = { readonly spend: readonly CardUid[]; readonly optionalFirst: boolean; /** The step each card was put on, where more than one is open. */ readonly sent: SentTo };
 
 /** END TURN's guards (SPEC §6.8): an end of turn that kills, and the first encounter's empty end of turn. */
 export type EndGuard = "kills" | "ask";
@@ -127,6 +133,8 @@ export type Snapshot = {
   readonly knownEnemies: ReadonlyMap<number, KnownEnemy>;
   readonly busy: boolean;
   readonly replayKind: "own" | "other" | null;
+  /** The action whose events are on show, until they are told: what a page he leaves by it goes by. */
+  readonly acting: Action | null;
   /** The 300 ms after a replay the player did not start, when commit buttons ignore presses (§6.10). */
   readonly inert: boolean;
   readonly caseName: CaseName | null;
@@ -154,12 +162,13 @@ export type Snapshot = {
   readonly inspect: InspectTarget | null;
   /** One line under the controls: "That is no longer possible.", "2 of 2 spends used." */
   readonly status: string | null;
+  /** How often he has been refused something he asked for (`refuse`): each is seen and heard once (shared/ui/No.tsx, audio/pages.ts). */
+  readonly noes: number;
   /** The newest narration lines, for the polite live region. */
   readonly announce: readonly string[];
   readonly mode: Session["mode"] | null;
+  /** The key a lesson marks as the next to press (session.ts `Guide`), or null. */
   readonly suggested: string | null;
-  /** Guided: the script's actions taken so far, "off" once the player left it (SPEC §11.1). */
-  readonly guideAt: number | "off" | null;
   readonly undoDepth: number;
   readonly settings: Settings;
   readonly save: SaveLoad;
@@ -212,10 +221,13 @@ export type Snapshot = {
   readonly ask: DayOffAsk | null;
 };
 
+/** Whether pictures lie over the page: the intro's, the ones between two acts, an act's card. Nothing on the page under them is seen or heard yet. */
+export const behindPictures = (s: Pick<Snapshot, "seam" | "cutscene" | "actCard" | "prologue">): boolean => s.seam !== null || s.cutscene !== null || s.actCard !== null || s.prologue !== null;
+
 /** A day off a place offers. */
 export type DayOffAsk = "rest" | "study" | "fence";
 
-const NO_STAGING: Staging = { spend: [], optionalFirst: false };
+const NO_STAGING: Staging = { spend: [], optionalFirst: false, sent: {} };
 
 /** The drawers that are a fight's piles: looking in one is `pile:<name>` in the run's record. */
 /** A fight's piles: a look at one is `pile:<kind>`; any other drawer, the deck's included, is `drawer:<kind>` (@yard/protocol's Look). */
@@ -251,15 +263,18 @@ export const PROLOGUE_PANELS = 4;
 /** The words in some lines, as a reader counts them. */
 export { wordsIn };
 
-/** The act's Rest line (story v3 10.1), which Rest's beat shows under the heal. */
+/** The act's Rest line (story v3 10.1), which Rest's beat shows as it goes dark. */
 export const restLine = (act: number): readonly string[] => noirStory.daysOff.find((d) => d.act === act && d.kind === "rest")?.line ?? [];
 
+/** How long the office takes to go dark as he lies down, in ms at Normal. */
+export const REST_DARK_MS = 300;
+
 /**
- * How long Rest's beat holds at Normal: the heal's rise, and the time the act's Rest line takes to read. A press still
+ * How long Rest's beat holds at Normal: the dark, and the time the act's Rest line takes to read. A press still
  * skips it. Regression (Her Mark 4a's look, finding 6): the beat held 1.2 s in every act, so Acts 2 and 3's 13- and
  * 12-word lines (and Act 1's) were gone before anyone could read them.
  */
-export const restHold = (act: number): number => beatTimings.rest + wordsIn(restLine(act)) * READ_MS_PER_WORD;
+export const restHold = (act: number): number => REST_DARK_MS + wordsIn(restLine(act)) * READ_MS_PER_WORD;
 
 /** SPEC §6.10: how long commit controls ignore presses after a replay the player did not start. */
 export const INERT_MS = 300;
@@ -302,6 +317,8 @@ export type StoreDeps = {
   readonly onVariant?: (name: TuningName) => void;
   /** A page whose runs are no player's (a test's): none counts to the wins in a row this browser remembers. */
   readonly uncounted?: boolean;
+  /** Begins a new run on the newest build (newest.ts): by `here`, or on the page that comes. Gives back what takes it back. None, and a run begins at once. */
+  readonly newest?: (run: NextRun, here: () => void) => () => void;
 };
 
 export class Store {
@@ -325,6 +342,8 @@ export class Store {
   private actCard: ActCard | null = null;
   private beatPanel: BeatPanel | null = null;
   private resting = false;
+  /** Rest's night is on the page, and its replay has not turned the day yet. */
+  private slept = false;
   /** A close scene told as a beat (the boss's day, a new act), shown over the screen until it ends. */
   /** The morning of a day with a case of its own, while he has it: the run as its office shows it, and the case's name. */
   private morning: { readonly obs: Observation; readonly name: string } | null = null;
@@ -346,6 +365,7 @@ export class Store {
   private pickedUp: string | null = null;
   private inspectTarget: InspectTarget | null = null;
   private status: string | null = null;
+  private noes = 0;
   private announce: readonly string[] = [];
   private lastEvents: readonly EventBlock[] = [];
   private inertUntil = 0;
@@ -449,6 +469,7 @@ export class Store {
       knownEnemies: this.known,
       busy: this.timeline.busy(),
       replayKind: this.timeline.kind(),
+      acting: this.replayAction,
       inert: this.isInert(),
       caseName: this.caseName,
       actCard: this.actCard,
@@ -465,10 +486,10 @@ export class Store {
       pickedUp: this.pickedUp,
       inspect: this.inspectTarget,
       status: this.status,
+      noes: this.noes,
       announce: this.announce,
       mode: this.session?.mode ?? null,
       suggested: this.session?.suggested() ?? null,
-      guideAt: this.session?.guidePosition() ?? null,
       undoDepth: this.session?.undoDepth() ?? 0,
       settings: this.settings,
       save: this.saveLoad,
@@ -583,6 +604,7 @@ export class Store {
   // Starting and leaving
 
   private begin(session: Session, beats: boolean, straight = false): void {
+    this.takeBack?.();
     this.session = session;
     this.sessions++;
     this.appScreen = "game";
@@ -613,7 +635,7 @@ export class Store {
     if (beats && straight) this.prologue = { phase: "black", straight: true };
     else if (beats && session.obs().screen.view === "encounter") {
       // office-and-city.md §1.2: a run opens frozen on its cold open, then cuts back (the panels once a profile), then
-      // the fight with the case's name over it; a fixture or the guided cellar goes straight to the fight.
+      // the fight with the case's name over it; a fixture or a lesson goes straight to the fight.
       if (session.mode === "run") this.prologue = { phase: "freeze" };
       else this.nameTheCase();
     }
@@ -650,9 +672,9 @@ export class Store {
   /**
    * The run's opening moves on (story v3 7.1; the owner, 2026-12-08, BRIEF 5.17: black opens every run; 2026-12-20:
    * it carries Augie's line, the hook): the freeze always to black, Esc too; black to the panels while the profile has
-   * not seen this intro (`INTRO_VERSION`), else to the fight; Esc (`toCard`) on black or a panel to the fight. Showing
-   * the last panel marks the intro seen, so a run that leaves it early plays it again next time. Settings' replay marks
-   * nothing.
+   * not seen this intro (`INTRO_VERSION`), else to the fight; Esc (`toCard`) on black or a panel to the fight. The last
+   * panel marks the intro seen, and so does Esc on any of them: what he has waved away once does not stand in his way
+   * again. Settings' replay marks nothing.
    */
   advancePrologue(toCard = false): void {
     const p = this.prologue;
@@ -670,10 +692,23 @@ export class Store {
     else if (p.phase === "black") next = panels > 0 ? { phase: "panel", panel: 0, ...more } : bare ? null : { phase: "act" };
     // After the last panel, Act 1's card (story v3 7, 7.1; Her Mark stage 1's look, defect 4); a replay ends on the panels.
     else next = p.panel + 1 < panels ? { phase: "panel", panel: p.panel + 1, ...more } : bare ? null : { phase: "act" };
-    if (!replay && next !== null && next.phase === "panel" && next.panel === PROLOGUE_PANELS - 1) s.markIntroSeen(INTRO_VERSION);
+    if (!replay && ((next?.phase === "panel" && next.panel === PROLOGUE_PANELS - 1) || (toCard && p.phase === "panel"))) s.markIntroSeen(INTRO_VERSION);
     this.prologue = next;
-    if (next === null && !replay) this.nameTheCase();
+    if (next === null && !replay) {
+      this.nameTheCase();
+      this.dealFirst();
+    }
     this.emit();
+  }
+
+  /** The run's first hand is dealt as its opening lifts (opening.ts), where anything moves. */
+  private dealFirst(): void {
+    const expected = this.timeline.view();
+    const deal = this.timeline.busy() || paced(1) === 0 ? null : firstDeal(expected);
+    if (deal === null) return;
+    this.lastKind = "own";
+    this.timeline.reset(deal.from);
+    this.timeline.play({ events: deal.events, expected, kind: "own" });
   }
 
   /**
@@ -685,9 +720,10 @@ export class Store {
     this.emit();
   }
 
-  /** Settings' PROLOGUE (office-and-city.md §1.2): Augie's line and the four panels again, over the run as it stands. */
+  /** Settings' PROLOGUE (office-and-city.md §1.2): Augie's line and the four panels again, over the run as it stands. Who asks for the story has the pictures between the acts again too, as they come. */
   replayPrologue(): void {
     if (this.session === null) return;
+    this.session.markScenes(null);
     this.drawer = null;
     this.prologue = { phase: "black", replay: true };
     this.emit();
@@ -696,6 +732,7 @@ export class Store {
   /** Settings' SHOW TIPS AGAIN (§8): every pencil note shows once more. */
   clearTaught(): void {
     this.session?.clearTaught();
+    if (this.settings.lessons === "learnt") return this.setSettings({ lessons: "met" });
     this.emit();
   }
 
@@ -743,8 +780,10 @@ export class Store {
     const c = this.cutscene;
     if (c === null) return;
     if (!toEnd && c.at + 1 < c.panels.length) this.cutscene = { ...c, at: c.at + 1 };
-    else if (this.seam !== null && (this.seam.phase === "closing" || this.seam.phase === "opening")) this.toPhase(nextPhase(this.seam.plan, this.seam.phase));
-    else this.cutscene = null;
+    else if (this.seam !== null && (this.seam.phase === "closing" || this.seam.phase === "opening")) {
+      this.session?.markScenes(scenePictures(c));
+      this.toPhase(nextPhase(this.seam.plan, this.seam.phase));
+    } else this.cutscene = null;
     this.emit();
   }
 
@@ -866,6 +905,21 @@ export class Store {
     this.emit();
   }
 
+  /** What he has found out, as the casebook has it (session/found.ts). */
+  casebook(): readonly NoteDay[] {
+    return this.session?.casebook() ?? [];
+  }
+
+  /** Its lines he has not looked at. */
+  unread(): ReadonlySet<string> {
+    return this.session === null ? new Set() : unread(this.session.casebook(), this.session.read);
+  }
+
+  /** The casebook lies open. */
+  readCasebook(): void {
+    if (this.session?.readCasebook() === true) this.emit();
+  }
+
   /** A first-time teaching line has shown (§8). */
   markTaught(id: string): void {
     this.session?.markTaught(id);
@@ -898,11 +952,31 @@ export class Store {
     this.emit();
   }
 
+  /** What takes back the new run he asked for, while the page finds out whether a newer build stands there to begin it on. */
+  private takeBack: (() => void) | null = null;
+
+  /** Begins the run he asked for, on the newest build (StoreDeps.newest): every press that begins a run comes here. */
+  private askFor(run: NextRun): void {
+    this.takeBack?.();
+    if (this.deps.newest === undefined) this.beginAsked(run);
+    else this.takeBack = this.deps.newest(run, () => this.beginAsked(run));
+  }
+
+  /** Begins here a run asked for on this page, or on the one before it (newest.ts). `again`: from a run's end, straight in on the black. */
+  beginAsked(run: NextRun): void {
+    this.newRun(run.difficulty, { straight: run.again, tuning: run.variant });
+  }
+
+  /** REGULAR or HARD on the new-run screen, under the variant chosen there. */
+  startRun(difficulty: Difficulty): void {
+    this.askFor({ difficulty, variant: this.variantChoice, again: false });
+  }
+
   /**
    * A new run under `opts.tuning`, else the new-run screen's choice (BUILD.md V1; "Play again" passes the run's own).
    * A run started under another variant than the page's address names moves the address with it, so a reload loads it.
    */
-  newRun(difficulty: Difficulty, opts: { readonly seed?: number; readonly coldOpen?: string; readonly mode?: "run" | "fixture"; readonly tuning?: TuningName; readonly straight?: true } = {}): void {
+  newRun(difficulty: Difficulty, opts: { readonly seed?: number; readonly coldOpen?: string; readonly mode?: "run" | "fixture"; readonly tuning?: TuningName | null; readonly straight?: boolean } = {}): void {
     const mode = opts.mode ?? "run";
     const tuning = knownVariant(this.deps.game, opts.tuning) ?? this.variantChoice;
     // A witness's telling lasts one run: the page stays the variant's.
@@ -933,19 +1007,18 @@ export class Store {
   again(): void {
     const run = this.session?.obs().run;
     if (run === undefined) return;
-    this.newRun(run.difficulty, { straight: true, ...(run.tuning === null ? {} : { tuning: run.tuning.name }) });
+    this.askFor({ difficulty: run.difficulty, variant: run.tuning?.name ?? null, again: true });
   }
 
   /** The next witness is called: a run on Hard as they tell it, or as Augie does (null). */
   callWitness(tuning: TuningName | null): void {
     const own = this.pageVariant ?? defaultTuning(this.deps.game);
-    const to = tuning ?? own;
-    this.newRun("hard", { straight: true, ...(to === null ? {} : { tuning: to }) });
+    this.askFor({ difficulty: "hard", variant: tuning ?? own, again: true });
   }
 
-  /** The witnesses laid out on a page have been called by name. */
-  markCalled(ids: readonly DealId[]): void {
-    this.session?.markCalled(ids);
+  /** The witnesses laid out on a page have been called by name, `first` with a word from Strand. */
+  markCalled(ids: readonly DealId[], first: DealId | null): void {
+    this.session?.markCalled(ids, first);
     this.emit();
   }
 
@@ -996,12 +1069,13 @@ export class Store {
     return true;
   }
 
-  /** Starts any prepared session: the guided cellar, a fixture. */
+  /** Starts any prepared session: a lesson, a fixture. */
   load(session: Session, beats = false): void {
     this.begin(session, beats);
   }
 
   toTitle(): void {
+    this.takeBack?.();
     this.morning = null;
     this.timeline.end();
     this.appScreen = "title";
@@ -1017,6 +1091,7 @@ export class Store {
   }
 
   openNewRun(): void {
+    this.takeBack?.();
     this.appScreen = "newRun";
     this.variantChoice = this.firstChoice();
     this.emit();
@@ -1038,13 +1113,6 @@ export class Store {
   /** What Strand can prove of the run just lost, or null. */
   readBack(): string | null {
     return this.session?.readBack() ?? null;
-  }
-
-  dismissRoom9(): void {
-    if (!this.room9) return;
-    this.room9 = false;
-    this.presentedScreen = "over";
-    this.emit();
   }
 
   // -------------------------------------------------------------------------
@@ -1084,8 +1152,7 @@ export class Store {
     const acted = s.act(key, rest);
     const r = acted.ok && rest.length > 0 ? { ...acted, replay: { ...acted.replay, holds: { ...acted.replay.holds, rest: restHold(act) } } } : acted;
     if (!r.ok) {
-      this.status = r.reason;
-      this.emit();
+      this.refuse(r.reason);
       return r.reason;
     }
     this.afterCommit(r);
@@ -1123,6 +1190,7 @@ export class Store {
     this.ask = null;
     this.presentedScreen = screenOf(r.before.screen);
     if (r.replay.beats?.includes("rest") === true) this.resting = true;
+    this.slept = false;
     this.selected = null;
     this.aiming = null;
     this.inspectTarget = null;
@@ -1141,7 +1209,8 @@ export class Store {
     if (plan !== null) {
       this.timeline.play(r.replay);
       this.timeline.finish();
-      this.seam = { plan, phase: firstPhase(plan) };
+      const due = withoutSeen(plan, new Set(this.session?.profile.scenesSeen));
+      this.seam = { plan: due, phase: firstPhase(due) };
       this.enterPhase(this.seam.phase);
       this.emit();
       return;
@@ -1153,7 +1222,11 @@ export class Store {
     const known = this.known;
     const moves = motionLevel(this.settings.motion, systemReduced()) !== "off";
     const reach = stageReach(this).get();
-    this.timeline.play(moves ? { ...r.replay, weight: (uid) => (known.has(uid) ? weightOf(known.get(uid)!.enemy) : null), ...(reach === null ? {} : { step: reach.step, dash: reach.dash }) } : r.replay);
+    const weighs = (uid: number): Weight | null => {
+      const id = known.get(uid)?.enemy;
+      return id === undefined ? null : weightOf(id, this.game.content.enemies[id as EnemyId]?.role);
+    };
+    this.timeline.play(moves ? { ...r.replay, weight: weighs, ...(reach === null ? {} : { step: reach.step, dash: reach.dash }) } : r.replay);
     if (this.timeline.busy()) this.emit();
   }
 
@@ -1161,7 +1234,12 @@ export class Store {
     const obs = this.session?.obs() ?? null;
     const c = d.cue;
     if (c.t === "beat") {
-      if (c.beat === "rest" && c.edge === "end") this.resting = false;
+      // He sleeps from the dark on, and what the rest heals comes with the night's picture. A day with a case of its own
+      // has its night at its day's end, and it stays dark until then.
+      if (c.beat === "rest" && c.edge === "end" && obs?.screen.view === "board") {
+        this.comeHome(obs);
+        this.slept = true;
+      }
     } else if (c.t === "block" && c.block === "day" && c.edge === "end" && this.ownCase && this.session !== null) {
       // A day with a case of its own starts it in the step that turned the day. He has his morning first: the close, the
       // walk home and the office, whose door goes on to the case. Regression (a player's log, 2026-12-22): "without a
@@ -1198,7 +1276,8 @@ export class Store {
         this.still = null;
         this.shownObs = obs;
       } else if (e.e === "day" && obs !== null && obs.screen.view === "board") {
-        this.comeHome(obs);
+        if (!this.slept) this.comeHome(obs);
+        this.slept = false;
       } else if (e.e === "intent" && obs !== null && obs.screen.view === "encounter") {
         const key = e.actor === null ? "scene" : `e${e.actor}`;
         const now = e.actor === null ? obs.screen.scene.intent : (obs.screen.enemies.find((x) => x.uid === e.actor)?.intent ?? null);
@@ -1217,6 +1296,7 @@ export class Store {
    * straight to the walk.
    */
   private comeHome(obs: Observation): void {
+    this.resting = false;
     this.presentedScreen = "board";
     this.shownObs = obs;
     const s = this.session;
@@ -1298,7 +1378,7 @@ export class Store {
   }
 
   endTurnKey(): string | null {
-    return this.session?.endTurnKey(this.staging.spend, this.staging.optionalFirst) ?? null;
+    return this.session?.endTurnKey(this.staging.spend, this.staging.optionalFirst, this.staging.sent) ?? null;
   }
 
   /** Whether the optional step can go first: a legal end of turn with the staged set, an empty one too, takes it so (§6.7). */
@@ -1309,7 +1389,7 @@ export class Store {
   /** Whether the staged spend puts symbols on the case that the optional step would take, were it first (rule 42): its frame then lights. */
   optionalFirstWanted(): boolean {
     if (this.staging.optionalFirst || this.staging.spend.length === 0 || this.session === null) return false;
-    const onOptional = (first: boolean): number => this.session?.plan(this.staging.spend, first)?.landing.steps.filter((x) => x.optional).reduce((a, x) => a + x.adds, 0) ?? 0;
+    const onOptional = (first: boolean): number => this.session?.plan(this.staging.spend, first, this.staging.sent)?.landing.steps.filter((x) => x.optional).reduce((a, x) => a + x.adds, 0) ?? 0;
     return onOptional(true) > onOptional(false);
   }
 
@@ -1319,16 +1399,25 @@ export class Store {
     if (this.staging.spend.includes(uid) && !this.staging.optionalFirst) this.toggleOptionalFirst();
   }
 
-  stage(uid: CardUid): void {
+  /**
+   * Puts a card in a spend slot, and on the step `to` if it was let go there: where two stand side by side its symbols go
+   * to that one. A card in a slot already only goes to the other step.
+   */
+  stage(uid: CardUid, to: StepKey | null = null): void {
     const obs = this.session?.obs();
     if (obs === undefined || obs.screen.view !== "encounter") return;
-    if (this.staging.spend.includes(uid)) return;
+    if (this.staging.spend.includes(uid)) {
+      if (to === null) return;
+      this.staging = { ...this.staging, sent: { ...this.staging.sent, [uid]: to } };
+      this.reconcileStaging();
+      return this.emit();
+    }
     if (!this.spendable().has(uid)) {
-      this.status = "That card cannot be spent.";
+      return this.refuse("That card cannot be spent.");
     } else if (this.staging.spend.length >= obs.screen.spendLimit) {
-      this.status = `Your spend slots are full.`;
+      return this.refuse("Your spend slots are full.");
     } else {
-      this.staging = { ...this.staging, spend: [...this.staging.spend, uid] };
+      this.staging = { ...this.staging, spend: [...this.staging.spend, uid], sent: to === null ? this.staging.sent : { ...this.staging.sent, [uid]: to } };
       this.stagedTurn = obs.screen.turn;
       this.status = null;
       if (this.selected === uid) this.selected = null;
@@ -1338,7 +1427,8 @@ export class Store {
   }
 
   unstage(uid: CardUid): void {
-    this.staging = { ...this.staging, spend: this.staging.spend.filter((u) => u !== uid) };
+    const { [uid]: _, ...sent } = this.staging.sent;
+    this.staging = { ...this.staging, spend: this.staging.spend.filter((u) => u !== uid), sent };
     if (!this.optionalFirstOffered()) this.staging = { ...this.staging, optionalFirst: false };
     this.emit();
   }
@@ -1372,7 +1462,7 @@ export class Store {
 
   /** Sets the staging directly (the test hook `stage`). */
   setStaging(spend: readonly CardUid[], optionalFirst = false): void {
-    this.staging = { spend: [...spend], optionalFirst };
+    this.staging = { spend: [...spend], optionalFirst, sent: {} };
     this.stagedTurn = this.session?.obs().screen.view === "encounter" ? (this.session.obs().screen as EncounterView).turn : -1;
     this.emit();
   }
@@ -1421,14 +1511,36 @@ export class Store {
       }
     }
     if (why.length > 0) this.status = why.join(" ");
-    this.staging = { spend, optionalFirst };
+    this.staging = { spend, optionalFirst, sent: enc.pending === null ? this.sentStill(enc, spend) : this.staging.sent };
+  }
+
+  /** Of the cards put on a step, those whose step is still one of several open: a step filled or passed over lets go of its cards, and with one step open there is nothing to say. */
+  private sentStill(enc: EncounterView, spend: readonly CardUid[]): SentTo {
+    const open = enc.beats[openBeatIndex(enc.beats)]?.steps.filter((x) => !x.filled && x.goals.some((g) => g.goal === "symbols")) ?? [];
+    if (open.length < 2) return {};
+    return Object.fromEntries(spend.flatMap((u) => {
+      const to = this.staging.sent[u];
+      return to !== undefined && this.session!.endTurnKey([u], false, { [u]: to }) !== null ? [[u, to]] : [];
+    }));
   }
 
   select(uid: CardUid | null): void {
     this.selected = this.selected === uid ? null : uid;
     this.aiming = null;
-    if (this.selected !== null) this.caseName = null;
+    if (this.selected !== null) {
+      this.caseName = null;
+      this.status = null;
+    }
     this.emit();
+  }
+
+  /**
+   * He carries a card: why the last thing was refused is no longer said (on a phone it lay over the card), and a card that
+   * was up lies down. Regression (played by finger, 2026-12-23): a card opened and then dragged stood on the page twice.
+   */
+  carries(): void {
+    if (this.status !== null) this.setStatus(null);
+    if (this.selected !== null) this.select(null);
   }
 
   aim(uid: CardUid): void {
@@ -1498,6 +1610,12 @@ export class Store {
     if (t?.kind === "enemy") this.session?.markTaught(ENEMY_PRESS);
     this.inspectTarget = t;
     this.emit();
+  }
+
+  /** He is refused what he asked for, and told why. */
+  refuse(why: string): void {
+    this.noes++;
+    this.setStatus(why);
   }
 
   setStatus(line: string | null): void {

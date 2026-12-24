@@ -7,17 +7,18 @@ export const CHART = {
   pale: "#dcebf2", warm: "#ffc766", glow: "255, 190, 98", night: "4, 11, 24", danger: "#f19a86",
 } as const;
 
-/** Each act's own water and land: the harbour's blue, the choir's indigo, the sound's dark violet. */
+/** Each act's own water and land: the harbour's sea green, the choir's blue, the sound's wine dark. Shrunk to a stamp the three are still told apart. */
 const WATERS: Readonly<Record<number, Partial<Record<"sea" | "contour" | "land" | "coast" | "ink" | "faint", string>> & { readonly shallow?: readonly [string, string, string] }>> = {
-  2: { sea: "#0b1433", shallow: ["#101c44", "#162552", "#1e3066"], contour: "#3c538f", land: "#20294a", coast: "#b3c4f2", ink: "#97a9dc", faint: "#6679b0" },
-  3: { sea: "#120e2a", shallow: ["#1a1438", "#231b47", "#2f2458"], contour: "#5a4585", land: "#2b2140", coast: "#d6b9dc", ink: "#b39ac4", faint: "#7f6a9c" },
+  1: { sea: "#06262d", shallow: ["#0a343a", "#0f454a", "#16595c"], contour: "#2f7f80", land: "#24362f", coast: "#b4e0d2", ink: "#93c7bd", faint: "#5b9891" },
+  2: { sea: "#0c1a4a", shallow: ["#13245e", "#1b3076", "#253f92"], contour: "#4763b8", land: "#232c56", coast: "#bccbfb", ink: "#9db1ec", faint: "#6a80c4" },
+  3: { sea: "#260c30", shallow: ["#35123f", "#471a50", "#5a2362"], contour: "#8a4488", land: "#36203a", coast: "#ecbfdc", ink: "#cf9cc4", faint: "#9a6a98" },
 };
 
-/** The act's own place names, set by hand clear of the title, the key and the lantern's line. */
+/** The act's own place names, set by hand clear of the string of lights, the title, the key and the lantern's line. */
 export const PLACES: Readonly<Record<number, readonly { readonly text: string; readonly x: number; readonly y: number; readonly turn?: number }[]>> = {
-  1: [{ text: "Saltgate", x: 1330, y: 62 }, { text: "The Teeth", x: 900, y: 58, turn: -2 }, { text: "Old Slip", x: 1010, y: 862 }],
-  2: [{ text: "St. Brine", x: 830, y: 62 }, { text: "The Sunken Nave", x: 1010, y: 862, turn: 1 }, { text: "Bell Rock", x: 1290, y: 60 }],
-  3: [{ text: "No bottom found", x: 1010, y: 862 }, { text: "The Quiet", x: 840, y: 60 }, { text: "Ice", x: 1290, y: 62 }],
+  1: [{ text: "Saltgate", x: 1330, y: 104 }, { text: "The Teeth", x: 940, y: 106, turn: -2 }, { text: "Old Slip", x: 1100, y: 862 }],
+  2: [{ text: "St. Brine", x: 900, y: 106 }, { text: "The Sunken Nave", x: 1100, y: 862, turn: 1 }, { text: "Bell Rock", x: 1290, y: 104 }],
+  3: [{ text: "No bottom found", x: 1100, y: 862 }, { text: "The Quiet", x: 900, y: 106 }, { text: "Ice", x: 1290, y: 104 }],
 };
 
 export type Point = { readonly x: number; readonly y: number };
@@ -136,11 +137,11 @@ function roseOf({ x, y }: Point, ink: Ink): string {
     ${[45, 135, 225, 315].map(a => point(a, 30, 6)).join("")}${[90, 180, 270, 0].map(a => point(a, a === 0 ? 48 : 42, 7)).join("")}<path d="M0 -66l5 10h-10Z" fill="${ink.ink}"/></g>`;
 }
 
-/** The chart's frame, its scale in light and dark along every side. */
+/** The chart's frame, its scale in light and dark along its sides and its foot: its top is under the string of lights. */
 function frameOf(w: number, h: number, ink: Ink): string {
   const step = 48;
   let ticks = "";
-  for (let x = 14, i = 0; x < w - 14; x += step, i++) if (i % 2 === 0) ticks += `M${x} 17H${Math.min(x + step, w - 14)}M${x} ${h - 17}H${Math.min(x + step, w - 14)}`;
-  for (let y = 14, i = 0; y < h - 14; y += step, i++) if (i % 2 === 0) ticks += `M17 ${y}V${Math.min(y + step, h - 14)}M${w - 17} ${y}V${Math.min(y + step, h - 14)}`;
-  return `<path d="${ticks}" stroke="${ink.ink}" stroke-opacity=".6" stroke-width="5"/><g fill="none" stroke="${ink.ink}" stroke-opacity=".6"><path d="M14 14H${f(w - 14)}V${h - 14}H14ZM20 20H${f(w - 20)}V${h - 20}H20Z"/></g>`;
+  for (let x = 14, i = 0; x < w - 14; x += step, i++) if (i % 2 === 0) ticks += `M${x} ${h - 17}H${Math.min(x + step, w - 14)}`;
+  for (let y = -34, i = 0; y < h - 14; y += step, i++) if (i % 2 === 0) ticks += `M17 ${y}V${Math.min(y + step, h - 14)}M${w - 17} ${y}V${Math.min(y + step, h - 14)}`;
+  return `<path d="${ticks}" stroke="${ink.ink}" stroke-opacity=".6" stroke-width="5"/><g fill="none" stroke="${ink.ink}" stroke-opacity=".6"><path d="M14 -9V${h - 14}H${f(w - 14)}V-9M20 -9V${h - 20}H${f(w - 20)}V-9"/></g>`;
 }

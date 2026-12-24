@@ -9,6 +9,7 @@ import { CAST_AIR } from './reach.ts';
 // Cool colours that belong to these three Act 1 things, kept separate from the Beast's pink.
 const chairGreen = coat(0x356b5d, .16, .08);
 const chairGreenDark = coat(0x244f48, .2, .04);
+const piping = coat(0xc3cdb0, .04, .05);
 const shoeSage = coat(0x92b89e, .05, .08);
 const shoeLilac = coat(0xc7b8db, .04, .1);
 const shoeBlue = coat(0x627fa1, .1, .06);
@@ -28,74 +29,97 @@ const goldVerdigris = coat(0x1d6266, .16, .05);
 
 const { sin, cos, PI } = Math;
 
-/** The Third Chair — a tall green vinyl swivel chair with a scowling padded back, stiff armrests and five castors.
- * Idle rocks and swivels; attack turns and charges toward -x; hit spins back and tips away. */
+/**
+ * The Third Chair — the Office Chair's own foot, five castors on one column, and on it green padding that has set in the
+ * shape of somebody sitting in it: a head, shoulders, forearms along its rests, knees (the coordinator, 2026-12-23: "its
+ * padded leather has set in the shape of somebody sitting in it (head, shoulders, forearms, knees), and nobody is
+ * there"; "keeps the office chair's foot with the five wheels, so that one sees at once it is the same chair with
+ * somebody's shape left in it"). It was the Office Chair again in green. All of it is upholstery: piped, and buttoned
+ * where a face would be. It sits quite still; in a blow it swings round and what sits in it leans out over him.
+ */
 const thirdChair: Build = kit => {
   kit.turn(.56);
-
-  // The five-spoked base is intentionally broad and low so it cannot read as the first, slate office chair.
   for (let index = 0; index < 5; index++) {
     const angle = index * PI * .4;
-    const left = 31 * sin(angle), depth = 31 * cos(angle);
-    kit.body.cord(navy, 3.4, [0, -35, 0], [left * .62, -37, depth * .62], [left, -41, depth]);
-    kit.body.ball(ink, left, -44, depth, 5.7);
-    kit.body.ball(steel, left, -44, depth + 4, 3.1, 3.1, 1.9);
+    const left = 30 * sin(angle), depth = 30 * cos(angle);
+    kit.body.cord(navy, 3, [0, -34, 0], [left * .65, -35, depth * .65], [left, -39, depth]);
+    kit.body.ball(ink, left, -43, depth, 5.5);
+    kit.body.ball(steel, left, -43, depth + 4, 3, 3, 1.8);
+    kit.body.ball(navy, left, -43, depth + 6, 1.5);
   }
-  kit.body.cord(steel, 5.5, [0, -36, 0], [0, -12, 0]);
-  kit.body.cord(navy, 7, [0, -36, 0], [0, -26, 0]);
-  kit.body.ball(steel, 0, -34, 0, 8, 3.5, 8);
+  kit.body.cord(steel, 4, [0, -35, 0], [0, -12, 0]);
+  kit.body.cord(navy, 6, [0, -36, 0], [0, -26, 0]);
 
-  const seat = kit.joint(kit.body, 0, -13, 0);
-  seat.box(chairGreenDark, 0, -3, 0, 49, 8, 44);
-  seat.box(chairGreen, 0, 2, 0, 51, 12, 47);
-  seat.ball(chairGreen, 0, 7, 2, 26, 5.5, 24);
-  seat.box(cream, -23, 5, 22, 1.5, 9, 1.3);
-  seat.box(cream, 23, 5, 22, 1.5, 9, 1.3);
-  seat.box(cream, 0, 8, 22, 46, 1.5, 1.3);
-  for (const left of [-14, 0, 14]) seat.ball(cream, left, 4, 24, 1.7, 2.1, 1.2);
+  const seat = kit.joint(kit.body, 0, -15);
+  seat.box(ink, 0, -3, 0, 46, 8, 44);
+  seat.box(chairGreen, 0, 2, 0, 50, 13, 48);
+  seat.box(ink, 0, 29, -21, 52, 52, 7);
+  seat.box(chairGreen, 0, 29, -15, 55, 55, 12);
+  seat.cord(piping, .9, [-25, 5, -9.4], [-26, 30, -9.4], [-25, 53, -9.4], [0, 55, -9.4], [25, 53, -9.4], [26, 30, -9.4], [25, 5, -9.4]);
+  for (const side of [-1, 1]) {
+    seat.cord(steel, 2.6, [side * 18, -3, 2], [side * 28, 2, 3], [side * 28, 20, 3]);
+    // A thigh, pressed out of the cushion, and the knee over its edge.
+    seat.cord(chairGreen, 9, [side * 9, 5, -10], [side * 11, 7.4, 8], [side * 12.6, 7.2, 24], [side * 13, 2, 28.6], [side * 13, -3, 28.6]);
+    seat.ball(chairGreen, side * 12.6, 6, 24.6, 10, 9.8, 9.6);
+    seat.ball(chairGreen, side * 13, -3, 28.4, 9, 6.6, 8.6);
+    seat.cord(piping, .85, [side * 2.4, 11.6, -4], [side * 3.4, 13, 14], [side * 4, 10, 30], [side * 5, -3, 34.6]);
+  }
 
-  const back = kit.joint(seat, 0, 7, -15);
-  back.box(chairGreenDark, 0, 26, 0, 54, 54, 16);
-  back.box(chairGreen, 0, 26, 6, 49, 50, 17);
-  back.box(cream, -24, 26, 15, 1.5, 45, 1.1);
-  back.box(cream, 24, 26, 15, 1.5, 45, 1.1);
-  for (const left of [-15, 0, 15]) for (const up of [20, 34]) back.ball(cream, left, up, 15.5, 1.7, 2.2, 1.2);
-  // A separate padded brow folds over the seat, so the chair's anger survives the small fight silhouette.
-  const brow = kit.joint(back, 0, 51, 0);
-  brow.box(chairGreenDark, 0, 0, 0, 55, 18, 16);
-  brow.box(chairGreen, 0, 0, 6, 50, 15, 17);
-  brow.box(cream, 0, 7, 15, 48, 1.5, 1.1);
-  // The low centre of this seam makes the top read as a frown without giving the chair a face.
-  brow.cord(cream, 1.05, [-21, 3, 15], [0, -.5, 15], [21, 3, 15]);
-  for (const left of [-15, 0, 15]) brow.ball(cream, left, -1, 15.5, 1.7, 2.2, 1.2);
+  // What sits in it: the padding of its back.
+  const sat = kit.joint(seat, 0, 8, -8);
+  sat.ball(chairGreen, 0, 4, 1, 20, 13, 14);
+  sat.ball(chairGreen, 0, 20, -1, 19, 25, 12.6);
+  sat.ball(chairGreen, 0, 33, -2, 27, 13.6, 11.6);
+  sat.cord(chairGreen, 9, [0, 36, -3], [0, 46, -1]);
+  sat.cord(piping, .85, [0, 1, 15.2], [0, 12, 13.6], [0, 24, 12.9], [0, 36, 11.2], [0, 43, 9]);
+  for (const side of [-1, 1]) {
+    sat.cord(piping, .85, [side * 14, 45, 6], [side * 17, 38, 10.4], [side * 16.6, 27, 10.8], [side * 15, 14, 11.4]);
+    for (const up of [18, 31]) {
+      sat.ball(chairGreenDark, side * 8, up, 11.4, 3.4, 3, 1.4);
+      sat.ball(piping, side * 8, up, 12.4, 1.8, 1.8, 1.1);
+    }
+  }
+  const head = kit.joint(sat, 0, 43, 0);
+  kit.face(head);
+  head.ball(chairGreen, 0, 14, 0, 12.8, 15, 12.6);
+  // One button, drawn in deep, and the creases it pulls.
+  const face = -1.5;
+  head.ball(chairGreenDark, face, 13.6, 11.2, 4.6, 4.8, 2.2);
+  head.ball(piping, face, 13.6, 12.9, 2.1, 2.1, 1.2);
+  for (let index = 0; index < 7; index++) {
+    const angle = index * PI * 2 / 7 + .3;
+    const reach = (share: number): [number, number, number] => {
+      const x = face + 10.4 * share * cos(angle), y = 13.6 + 11.6 * share * sin(angle);
+      return [x, y, 12.7 * Math.sqrt(Math.max(.05, 1 - (x / 12.8) ** 2 - ((y - 14) / 15) ** 2)) + .1];
+    };
+    head.cord(chairGreenDark, .95, reach(.36), reach(.55), reach(.78));
+  }
+  // The seam from ear to ear over its head.
+  head.cord(piping, .85, [-12.6, 9, 0], [-11.4, 21, 0], [0, 29.2, 0], [11.4, 21, 0], [12.6, 9, 0]);
 
+  // Its arms lie along the rests, and end in one blunt fold each.
   const arms = [-1, 1].map(side => {
-    const arm = kit.joint(seat, side * 23, 10, 2);
-    arm.cord(chairGreenDark, 4.8, [0, 0, 0], [side * 7, 7, 0], [side * 13, 10, 0]);
-    arm.box(chairGreen, side * 15, 12, 0, 17, 8, 13);
-    arm.box(cream, side * 15, 16.2, 6, 15, 1.1, 1.2);
-    arm.ball(cream, side * 22, 12, 0, 2.3, 3.1, 2.2);
+    const arm = kit.joint(sat, side * 23, 33, -1);
+    arm.ball(chairGreen, 0, 0, 0, 8.6, 9.4, 9);
+    arm.cord(chairGreen, 6.7, [0, 0, 0], [side * 5, -10, -3], [side * 5.6, -18, 1], [side * 5.4, -19, 12], [side * 4.6, -19, 27]);
+    arm.ball(chairGreen, side * 5.6, -17.6, -1, 7.6, 7.4, 7.6);
+    arm.ball(chairGreen, side * 4.4, -19, 29, 7.8, 6, 9);
+    arm.cord(piping, .85, [side * 12.4, -14, 0], [side * 12.6, -18, 12], [side * 11.8, -18.6, 26], [side * 8, -18.8, 37]);
     return arm;
   });
 
   kit.move((time, attack, hit) => {
-    const rock = sin(time * 2.1) * .12;
-    seat.rotation.y = sin(time * 2.3) * .24 + attack * 1.62 - hit * 1.08;
-    // Before a blow it is up off its base, square to him.
+    // Before a blow it is up off its base, square to him, and what sits in it has straightened.
     const up = kit.stands('tilts', time);
-    seat.rotation.y *= 1 - up;
-    seat.rotation.z = rock * (1 - up) + attack * .28 - hit * .4 - .14 * up;
+    const creak = sin(time * .7) ** 3;
+    seat.rotation.y = (.05 * creak + attack * 1.05 - hit * .8) * (1 - up);
+    seat.rotation.z = attack * .16 - hit * .26 - .1 * up;
     seat.position.x = -3.5 * attack + 2.5 * hit;
-    seat.position.y = -13 + sin(time * 3) * .7 + attack * 2.8 - hit * 1.4 + 9 * up;
-    seat.rotation.x = attack * .08;
-    back.rotation.z = .06 + attack * .18 - hit * .22;
-    back.rotation.y = sin(time * 2.3) * .04 + attack * .12;
-    brow.rotation.z = .2 + attack * .17 - hit * .2;
-    for (const [index, arm] of arms.entries()) {
-      const side = index === 0 ? -1 : 1;
-      arm.rotation.z = side * (.04 * sin(time * 2.1 + index) + attack * .08 + hit * .2);
-      arm.rotation.y = attack * .14;
-    }
+    seat.position.y = -15 + attack * 2.8 - hit * 1.4 + 8 * up;
+    sat.rotation.x = .02 * creak + .62 * attack - .3 * hit + .1 * up;
+    head.rotation.x = .16 + .03 * creak - .26 * attack + .5 * hit - .16 * up;
+    head.rotation.z = .13 * (1 - up) - .3 * hit;
+    for (const arm of arms) arm.rotation.x = -1.05 * attack + .3 * hit - .12 * up;
   });
 };
 
@@ -280,6 +304,7 @@ const gold: Build = kit => {
   torso.box(oldSkin, 4, -8, 11, 4, 4, 1.4, .22);
 
   const head = kit.joint(torso, -1, 24, 5);
+  kit.face(head);
   head.ball(oldSkin, 0, 0, 0, 23, 22, 15);
   head.ball(gilt, -2, 1, 5, 21, 20, 14);
   // Two shallow places where eyes were, filled to the brim, and the runs it set in.

@@ -15,7 +15,7 @@ import { forEach } from "../face.ts";
 import { layDrag } from "../foe-words/first.ts";
 import type { Family, Part, Place, Saying } from "../rows.ts";
 import { FITTING, claim, fireCar, missNext } from "../run.ts";
-import { SIDE, aCarriage, alone, carriagesOf, clause, isCarName, moreTimes, numberWord, often, reach, times } from "../say.ts";
+import { SIDE, aCarriage, alone, carriagesOf, clause, isCarName, moreTimes, numberWord, often, reach, times, ordinal } from "../say.ts";
 import { dataOfCard, sideOf } from "../side.ts";
 import { highball } from "../whistle.ts";
 import { carAt, carriages, coupledFlatcars, flatcarOf, loadedCars, swapPair } from "../who.ts";
@@ -138,7 +138,7 @@ function activateSays(a: ActOf<"activate">, w: Saying, prev: { readonly do: stri
   if (w.place === null && prev?.do === "destroy" && (a.who === "others" || a.who === "all")) return alone(`every other carriage activates${often(a.times)}`);
   // A card played has the carriages do it, each its own: "Your front carriage activates.", "Every carriage with a cow
   // aboard activates twice." The owner's Double Shift, played, activates the one at the back.
-  if (w.face === "played" && a.who !== "rear") return alone(`${a.who === "all" && prev === null ? "every carriage on your train" : carriagesOf(a.who, w)} ${does(a.who, "activates", "activate")}${often(a.times)}`);
+  if (w.face === "played" && a.who !== "rear") return alone(`${carriagesOf(a.who, w)} ${does(a.who, "activates", "activate")}${often(a.times)}`);
   // 2026-12-13, LN217: the owner's Dead Man's Switch, "activate every other carriage."
   return clause(`activate ${carriagesOf(a.who, w)}${often(a.times)}`);
 }
@@ -221,16 +221,20 @@ export function howMany(who: Who): number {
   return who === "all" || who === "others" || who === "allAhead" || who === "heaters" || who === "cowed" || who === "sides" ? 2 : 1;
 }
 
-/** How a listener of a turn's start or end opens: every turn's, the fight's first, or null for any other of them. */
-const opensTurn = (which: Which, every: string, first: string): string | null =>
-  which.nth !== undefined || which.every !== undefined ? null : which.inFight !== true || which.first === undefined ? every : which.first === 1 ? first : null;
+/** How a listener of a turn's start or end opens: every turn's, or the fight's first, its second, every third of it. A turn has one of each, so `every` and `nth` count a fight's (`inFight`). */
+const opensTurn = (which: Which, side: "start" | "end"): string | null => {
+  const turn = (nth: string): string => (side === "start" ? `as your ${nth}turn starts` : `at the end of your ${nth}turn`);
+  if (which.every !== undefined) return side === "start" ? `every ${ordinal(which.every)} turn` : `at the end of every ${ordinal(which.every)} turn`;
+  if (which.nth !== undefined) return turn(`${which.nth.map(ordinal).join(" and ")} `);
+  return which.inFight !== true || which.first === undefined ? turn("") : which.first === 1 ? turn("first ") : null;
+};
 
 /** Whether an activation stands where its answer may make one (language.ts `MAY_ACTIVATE`). */
 export const mayAnswer = (hears: string): boolean => (MAY_ACTIVATE as readonly string[]).includes(hears);
 
 export const PASS: Family<
   "activate" | "swap" | "highball" | "sitOut" | "tune" | "copy" | "drag",
-  "repeatsTurn" | "repeatsSince" | "colours" | "ownRepeats" | "frontRepeats" | "itsFires" | "cars" | "full" | "atBack",
+  "repeatsTurn" | "repeatsSince" | "colours" | "ownRepeats" | "frontRepeats" | "itsFires" | "worked" | "cars" | "full" | "atBack",
   "pass" | "repeat" | "turnStart" | "turnEnd",
   "twice" | "moreCars" | "highballCost" | "alightTimes" | "worksBoarded" | "morePasses" | "mirror" | "tuned" | "boxcars" | "noWideOpen" | "dragSlips"
 > = {
@@ -248,7 +252,7 @@ export const PASS: Family<
       // 2026-12-21, the owner: nothing does a keyword's job in spelled-out words.
       says: (a, w) => {
         const now = `highball now${a.per === undefined ? "" : `, once ${forEach({ n: 1, per: a.per }, w)}`}`;
-        return a.clean === true ? alone(now, "it throws no Cinders") : alone(now);
+        return a.clean === true ? alone(now, "it drops no Cinders") : alone(now);
       },
       worth: (a, v) => (2 * ONE_MORE + (a.clean === true ? 1 : 0)) * (a.per === undefined ? 1 : v.count({ n: 1, per: a.per })),
     },
@@ -262,7 +266,7 @@ export const PASS: Family<
     },
     copy: {
       does: (ctx, a, d) => cardsOn(ctx, a.who, d).forEach((uid) => ctx.port.copies(uid, a.n)),
-      says: (a, w) => clause(`put ${a.n === 1 ? "a copy" : `${a.n} copies`} of ${cardOf(a.who, w)} in your hand this fight`),
+      says: (a, w) => alone(`put ${a.n === 1 ? "a copy" : `${a.n} copies`} of ${cardOf(a.who, w)} in your hand`, a.n === 1 ? "it lasts only this fight" : "they last only this fight"),
       worth: (a) => howMany(a.who) * a.n * PRICE.draw,
     },
     // Half the fights lay some, and each off is one activation more.
@@ -284,8 +288,9 @@ export const PASS: Family<
     },
     repeatsSince: {
       reads: (ctx, d) => (d.at.face === "bolted" ? 0 : (ctx.s.turn.since[String(d.at.card)]?.n ?? 0)),
-      each: "repeat since it last activated this turn",
-      many: "repeats since it last activated this turn",
+      // Those since it last activated: "this turn since it last activated" was two limits in a row, and read twice.
+      each: "new repeat this turn",
+      many: "new repeats this turn",
       asks: (least) => (least === 1 ? "if a carriage has repeated since it last activated this turn" : `if carriages have repeated ${numberWord(least)} times since it last activated this turn`),
       mean: 1,
       found: 0.5,
@@ -325,9 +330,17 @@ export const PASS: Family<
       mean: 2,
       grows: SCALE_COUNTS.repeats,
     },
+    // Kept by the card, so one that was destroyed counts on when it is laid again.
+    worked: {
+      reads: (ctx, d) => (d.at.face === "bolted" ? 0 : (ctx.s.fight.worked[String(d.at.card)] ?? 0)),
+      each: "time it has activated this fight",
+      many: "times it has activated this fight",
+      asks: (least) => `if it has activated${least === 1 ? "" : ` ${times(least)}`} this fight`,
+      mean: 2.5,
+    },
     cars: {
       reads: (ctx) => Object.keys(loadedCars(ctx)).length,
-      each: "carriage on your train",
+      each: "loaded carriage",
       asks: (least) => `if your train has ${numberWord(least)} or more loaded carriages`,
       mean: 3,
       found: 0.6,
@@ -351,8 +364,8 @@ export const PASS: Family<
     pass: { says: () => "a pass starts", opens: (which) => (which.first === undefined ? "as each pass starts" : null), often: 1.2 },
     repeat: { says: (which) => `${aCarriage(which.who)} repeats`, often: 1 },
     // A turn starts and ends once, so what it opens with says which only for one of the fight's.
-    turnStart: { says: () => "your turn starts", opens: (which) => opensTurn(which, "as your turn starts", "as your first turn starts"), often: 1 },
-    turnEnd: { says: () => "your turn ends", opens: (which) => opensTurn(which, "at the end of your turn", "at the end of your first turn"), often: 1 },
+    turnStart: { says: () => "your turn starts", opens: (which) => opensTurn(which, "start"), often: 1 },
+    turnEnd: { says: () => "your turn ends", opens: (which) => opensTurn(which, "end"), often: 1 },
   },
   holds: {
     twice: {
@@ -382,10 +395,10 @@ export const PASS: Family<
     tuned: { stack: "any", says: tunedSays, worth: (a) => (howMany(a.who) * ONE_MORE) / 2 },
     boxcars: {
       stack: "add",
-      says: (a) => (a.n === 1 ? alone("an empty boxcar rides at the back in every fight", "it does nothing, and it takes a hit like any carriage") : alone(`${numberWord(a.n)} empty boxcars ride at the back in every fight`, "they do nothing, and they take a hit like any carriage")),
+      says: (a) => (a.n === 1 ? alone("a boxcar rides behind your carriages in every fight", "it does nothing, and it takes a hit like any carriage") : alone(`${numberWord(a.n)} boxcars ride behind your carriages in every fight`, "they do nothing, and they take a hit like any carriage")),
       worth: (a) => a.n * 1.5,
     },
     noWideOpen: { stack: "any", says: () => alone("you can't go Wide open"), worth: () => -2 },
-    dragSlips: { stack: "add", says: (a) => alone(a.n === 1 ? "the first Drag each fight doesn't stick" : `the first ${a.n} Drag each fight don't stick`), worth: (a) => a.n / 2 },
+    dragSlips: { stack: "add", says: (a) => alone(a.n === 1 ? "the first Drag each fight does nothing" : `the first ${a.n} Drag each fight do nothing`), worth: (a) => a.n / 2 },
   },
 };

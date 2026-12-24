@@ -24,11 +24,11 @@ import type { Game, Sim } from "../rules.ts";
 import type { GameState, MapState, MapStop, RunState, StopId } from "../state.ts";
 import { rngKeys } from "../rng-keys.ts";
 import type { Words } from "../text/words.ts";
-import { moneyWord, pluralOf, relicWord, wordsOf } from "../text/words.ts";
+import { moneyWord, pluralOf, relicWord, sumSaid, wordsOf } from "../text/words.ts";
 import { drawFrom, rollBelow, rollWeighted, shuffled } from "../rng.ts";
 import { cardDef, caseDef } from "../engine/lookup.ts";
 import { startEncounter } from "../engine/encounter.ts";
-import { setFlag } from "./flags.ts";
+import { runCondition, setFlag } from "./flags.ts";
 import { bossCase, endDay } from "./days.ts";
 import { topUpKit } from "./kit.ts";
 import { openStudy, rest, restHealOf } from "./off-duty.ts";
@@ -305,7 +305,8 @@ function attemptMap(game: Game, run: RunState, act: ActNo, rules: MapRules, atte
       if (order !== undefined && order.length > 0 && rules.kinds[kind]?.dealt !== "entered") {
         const beside = new Set(bound[r]!.slice(0, c).flatMap((x) => (x === null ? [] : [foesOf(game, x)])));
         const apart = (x: CaseId) => rules.apart === undefined || (!leftBy(game, rules, x).some((f) => before.has(f)) && !beside.has(foesOf(game, x)));
-        const fits = (x: CaseId) => (rules.caseRows?.[x] ?? 0) <= r;
+        const stands = (x: CaseId) => (rules.caseRows?.[x] ?? 0) <= r;
+        const fits = (x: CaseId) => stands(x) && !openedLast(rules, run, x, r);
         const fresh = (x: CaseId) => fits(x) && !met.has(x);
         const best = (x: CaseId) => fresh(x) && apart(x);
         let now = left.get(kind) ?? [];
@@ -313,7 +314,7 @@ function attemptMap(game: Game, run: RunState, act: ActNo, rules: MapRules, atte
         // A case no road to here has met: the first left in the pool's order, else the first of the whole order (the rest
         // of the round stays as it is); only where the pool holds none does the round's next case stand again.
         const pick = rules.once !== true ? (now.find((x) => fits(x) && apart(x)) ?? now.find(fits)) : (now.find(best) ?? order.find(best) ?? now.find(fresh) ?? order.find(fresh) ?? now.find(fits));
-        kase = pick ?? null;
+        kase = pick ?? order.find(stands) ?? null;
         const at = pick === undefined ? -1 : now.indexOf(pick);
         left.set(kind, at < 0 ? now : now.filter((_, i) => i !== at));
       }
@@ -744,9 +745,9 @@ export function stopAt(map: Pick<MapState, "stops" | "at">): MapStop | null {
   return map.at === null ? null : (map.stops.find((s) => s.id === map.at) ?? null);
 }
 
-/** The act's scenes that play as the run comes to a row (content `MapRules.scenes`), in the order listed: the first choice's own plays with it (`playOpening`). */
-export const rowScenes = (game: Game, act: ActNo, row: number): RowScene[] =>
-  (mapRulesOf(game)?.scenes ?? []).filter((x) => x.act === act && x.row === row && x.id !== game.content.firstChoice?.scene);
+/** The act's scenes that play as the run comes to its day's row (content `MapRules.scenes`), in the order listed: the first choice's own plays with it (`playOpening`). */
+export const rowScenes = (game: Game, run: RunState): RowScene[] =>
+  (mapRulesOf(game)?.scenes ?? []).filter((x) => x.act === run.act && x.row === run.day - 1 && x.id !== game.content.firstChoice?.scene && (x.when ?? []).every((c) => runCondition(game, run, c)));
 
 /**
  * The scenes of the row a day comes to (its row is the day less one), whatever stop is then taken: each one's pictures
@@ -754,7 +755,7 @@ export const rowScenes = (game: Game, act: ActNo, row: number): RowScene[] =>
  */
 export function dayScenes(game: Game, run: RunState, flags: readonly FlagId[]): MapSceneShown[] {
   const held: RunState = { ...run, flags: [...run.flags, ...flags.filter((f) => !run.flags.includes(f))] };
-  return rowScenes(game, run.act, run.day - 1).map((x) => ({ scene: x.id, panels: panelsOf(game, held, x.panels) }));
+  return rowScenes(game, held).map((x) => ({ scene: x.id, panels: panelsOf(game, held, x.panels) }));
 }
 
 /** The scene of the run's first choice plays as the choice opens (content `FirstChoice.scene`), until the player's next action. */
@@ -765,6 +766,15 @@ export function playOpening(sim: Sim): void {
   if (scene === undefined) throw new Error(`firstChoice plays ${id}, which is no scene of the map's`);
   ensureMap(sim).scenes = [id];
   playSceneAct(sim, scene);
+}
+
+/** The scenes the modules have play as their acts come to stand on the board (mechanic.ts `HubActs.opens`), until the player's next action. */
+export function playHubScenes(sim: Sim): void {
+  const { run } = sim.state;
+  const shows = modulesOf(sim.game).flatMap((m) => m.hub?.opens?.(sim.game, run, run.mech?.[m.id] ?? null) ?? []);
+  if (shows.length === 0) return;
+  const map = ensureMap(sim);
+  map.scenes = [...(map.scenes ?? []), ...shows];
 }
 
 /** The player acts, wherever: the scenes showing since the step before have been seen (engine/step.ts). */
@@ -833,7 +843,8 @@ export function dealOnEntry(game: Game, run: RunState, map: MapState, s: MapStop
   // told the player that fight stands elsewhere (only-skating T5 r2, looker-screen S11: 15 of 16 unnamed fights entered
   // dealt a fight the same map named at another stop).
   const named = new Set(map.stops.flatMap((x) => bound(x.id)));
-  const may = (c: CaseId) => (rules.caseRows?.[c] ?? 0) <= s.row && (rules.follows?.[c] === undefined || run.closed.includes(rules.follows[c]!));
+  const stands = (c: CaseId) => (rules.caseRows?.[c] ?? 0) <= s.row && (rules.follows?.[c] === undefined || run.closed.includes(rules.follows[c]!));
+  const may = (c: CaseId) => stands(c) && !openedLast(rules, run, c, s.row);
   // With `apart`: not the foes just fought, nor those of the next on a road from it; and, while one is left, none on the page
   // beside this stop, which she has walked past by now.
   const road = map.taken.flatMap((id) => (id === s.id ? [] : (map.dealt?.[id] ?? bound(id))));
@@ -856,9 +867,13 @@ export function dealOnEntry(game: Game, run: RunState, map: MapState, s: MapStop
     order.find((c) => may(c) && !met.has(c) && !ahead.has(c)) ??
     order.find((c) => may(c) && !met.has(c)) ??
     longestAgo(order.filter(may)) ??
+    longestAgo(order.filter(stands)) ??
     null
   );
 }
+
+/** Whether the player's last run opened with this fight and the row is one of those that hold none of them (content `MapRules.unlikeLast`). */
+const openedLast = (rules: MapRules, run: Pick<RunState, "deal">, c: CaseId, row: number): boolean => row < (rules.unlikeLast ?? 0) && run.deal?.opened?.includes(c) === true;
 
 /** The case at a stop: bound as the map was made, or dealt as it was entered. */
 export const caseAt = (map: Pick<MapState, "dealt">, s: MapStop): CaseId | null => s.case ?? map.dealt?.[s.id] ?? null;
@@ -929,7 +944,7 @@ export function travel(sim: Sim, stop: StopId): void {
       return endDay(sim);
     case "either":
       // The board waits on the choice (choosingAt): its actions are the stop's, and the one taken ends the day.
-      return;
+      return playHubScenes(sim);
     case "mech":
       return enterMechStop(sim, s, d.does);
   }
@@ -1075,7 +1090,7 @@ export function prizePay(game: Game, prize: Extract<StopDoes, { does: "prize" }>
   // The game's own words for its money and its relic (ask beast T4-money-words: its map said "40 gold" of prize money).
   const w = wordsOf(game);
   const things = (prize.oneOf?.of ?? []).filter((t) => everGiven(game, t)).map((t) => thingSaid(t, w));
-  const says = andList([...((prize.gold ?? 0) > 0 ? [`${prize.gold} ${moneyWord(w)}`] : []), ...(relics > 0 ? [article(relicWord(w))] : []), ...(prize.oneOf === undefined ? [] : [`one of ${Math.min(prize.oneOf.shows, things.length)}: ${orList(things)}`]), ...card]);
+  const says = andList([...((prize.gold ?? 0) > 0 ? [sumSaid(w, prize.gold ?? 0)] : []), ...(relics > 0 ? [article(relicWord(w))] : []), ...(prize.oneOf === undefined ? [] : [`one of ${Math.min(prize.oneOf.shows, things.length)}: ${orList(things)}`]), ...card]);
   return { says, pays: { gold: prize.gold ?? 0, relic: relics > 0, card: card.length > 0, takes: [] } };
 }
 

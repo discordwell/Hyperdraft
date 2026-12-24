@@ -310,7 +310,7 @@ const megaphoneTurn: ModuleExample = {
     play("Shot2"),
     // Its Loud lands on both guards.
     play("Megaphone"),
-    expect(shown("turn", ["each card you aim at a thing frightens it by your Hype too"]), left("G1", 14 - loudOf("megaphone")), left("G2", 14 - loudOf("megaphone"))),
+    expect(shown("turn", ["each card you aim frightens by your Hype too"]), left("G1", 14 - loudOf("megaphone")), left("G2", 14 - loudOf("megaphone"))),
     // Its Hype, then Surprise!'s 5, then its Loud 1.
     play("Surprise1", "G1"),
     expect(left("G1", 14 - loudOf("megaphone") - 2 * SHOT - 6), left("G2", 13 - loudOf("megaphone")), said(`megaphoneHit:${2 * SHOT}/Surprise1`)),

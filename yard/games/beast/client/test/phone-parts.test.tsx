@@ -5,20 +5,24 @@
 import { isValidElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { startDrag } from "../../../../packages/shell/src/ui/drag.ts";
 import { STARSTRUCK } from "../../content/keys.ts";
 import { MARKS } from "../../mechanics/cage/words.ts";
 import type { CageThing } from "../../mechanics/cage/words.ts";
 import { statusWords } from "../cage.tsx";
-import { script } from "../facts.tsx";
 import { PILE_OPENS, PILE_TIPS } from "../fight.tsx";
 import { doorShut } from "../history.tsx";
 import client from "../index.tsx";
 import { pastPlanRows, tally } from "../phone/history.tsx";
 import { chipRows, lineChips } from "../phone/marks.tsx";
 import { columnRows, discardWords } from "../phone/play.tsx";
-import { groundPress, holdPress } from "../phone/press.ts";
+import { groundPress, holdPress, holdReads } from "../phone/press.ts";
+import { script } from "./scripted.ts";
 
-afterEach(() => vi.useRealTimers());
+afterEach(() => {
+  vi.useRealTimers();
+  vi.unstubAllGlobals();
+});
 
 /** A pointer event of pointer `id` at (x, y), `after` ms from now by its own stamp, as the window hears it. */
 const pointer = (type: string, id: number, x: number, y: number, after = 0): Event => Object.defineProperty(Object.assign(new Event(type), { pointerId: id, clientX: x, clientY: y }), "timeStamp", { value: performance.now() + after });
@@ -59,6 +63,76 @@ describe("a hold read from the whole page", () => {
   });
 });
 
+describe("a finger held on a hand card reads it while it is down", () => {
+  const over = (_x: number, y: number) => y > 280;
+  const reads = (then: (page: EventTarget, cancel: () => void) => void): readonly string[] => {
+    vi.useFakeTimers();
+    const page = new EventTarget();
+    const said: string[] = [];
+    const cancel = holdReads(page, { pointerId: 7, clientX: 100, clientY: 300, timeStamp: performance.now() }, 10, 400, over, { show: () => said.push("shown"), done: (stood) => said.push(stood ? "done" : "never stood") });
+    then(page, cancel);
+    vi.advanceTimersByTime(1000);
+    return said;
+  };
+  const stand = () => vi.advanceTimersByTime(500);
+
+  it("shows the card before the finger lifts, and takes it away once as it lifts, slides off or is lost", () => {
+    expect(reads(() => {})).toEqual(["shown"]);
+    expect(reads((page) => (stand(), page.dispatchEvent(pointer("pointermove", 7, 130, 290))))).toEqual(["shown"]);
+    expect(reads((page) => (stand(), page.dispatchEvent(pointer("pointerup", 7, 100, 300))))).toEqual(["shown", "done"]);
+    expect(reads((page) => (stand(), page.dispatchEvent(pointer("pointermove", 7, 100, 200)), page.dispatchEvent(pointer("pointerup", 7, 100, 200))))).toEqual(["shown", "done"]);
+    expect(reads((page) => (stand(), page.dispatchEvent(pointer("pointercancel", 7, 100, 300))))).toEqual(["shown", "done"]);
+    expect(reads((_page, cancel) => (stand(), cancel()))).toEqual(["shown", "done"]);
+  });
+
+  it("shows nothing for a tap, one heard late behind a busy page too, or for a drag", () => {
+    expect(reads((page) => page.dispatchEvent(pointer("pointerup", 7, 100, 300)))).toEqual([]);
+    expect(reads((page) => page.dispatchEvent(pointer("pointerup", 7, 100, 300, 450)))).toEqual([]);
+    expect(reads((page) => page.dispatchEvent(pointer("pointermove", 7, 100, 250)))).toEqual([]);
+  });
+
+  // Regression (2026-12-23): a finger that strayed 7 px as it stood had lifted the card, and slid away it played the card
+  // unseen behind the sheet its hold had opened.
+  it("plays nothing when a finger that strayed as it stood slides off the card", () => {
+    vi.useFakeTimers();
+    const page = new EventTarget();
+    vi.stubGlobal("window", page);
+    vi.stubGlobal("document", Object.assign(new EventTarget(), { visibilityState: "visible", querySelector: () => null, querySelectorAll: () => [] as never[] }));
+    const dropped = vi.fn(() => "taken" as const);
+    const press = { pointerId: 7, clientX: 100, clientY: 300, timeStamp: performance.now() };
+    const pick = () => startDrag({ uid: 9, from: "hand", event: { ...press, button: 0, isPrimary: true, pointerType: "touch", target: null }, card: { x: 80, y: 180, w: 84, h: 119 }, blocked: () => false, over: () => "stage", onDrop: dropped });
+    const hold = () => holdReads(page, { ...press, timeStamp: performance.now() }, 10, 400, over, { show: () => {}, done: () => {} });
+    const slide = (first: readonly [number, number]) => {
+      page.dispatchEvent(pointer("pointermove", 7, ...first));
+      vi.advanceTimersByTime(500);
+      page.dispatchEvent(pointer("pointermove", 7, 120, 150));
+      page.dispatchEvent(pointer("pointerup", 7, 120, 150));
+    };
+    for (const first of [[105, 295], [100, 300]] as const) {
+      dropped.mockClear();
+      pick();
+      slide(first);
+      expect(dropped, "a drag no hold reads is dropped where it is let go").toHaveBeenCalledTimes(1);
+      hold();
+      pick();
+      slide(first);
+      expect(dropped).toHaveBeenCalledTimes(1);
+    }
+    // The same drag begun in time, its first move heard after the hold's timer behind a busy page.
+    dropped.mockClear();
+    hold();
+    pick();
+    vi.advanceTimersByTime(500);
+    page.dispatchEvent(pointer("pointermove", 7, 110, 250, -400));
+    page.dispatchEvent(pointer("pointerup", 7, 120, 150));
+    expect(dropped, "a quick drag heard late").toHaveBeenCalledTimes(1);
+  });
+
+  it("takes a tap heard after its timer for the tap it was", () => {
+    expect(reads((page) => (stand(), page.dispatchEvent(pointer("pointerup", 7, 100, 300, -400))))).toEqual(["shown", "never stood"]);
+  });
+});
+
 describe("a sheet's ground", () => {
   // The beast-phone verifier, r1: a hold on a hand tab opened its sheet under the finger, and the release's click landed
   // on the sheet's ground and shut it.
@@ -90,16 +164,17 @@ describe("a thing's chips on a phone", () => {
     expect(lineChips({ ...chair, marks: [] }, null, client.words.block, null, null).map((c) => c.key)).toEqual(["push"]);
   });
 
-  // ADDENDUM-38 on a phone (2026-12-21): the desk's marks of an exact break and of the panic a card adds, in the desk's words.
-  it("ends with what the card held makes of it: an exact break, the panic past it, or the panic a calm leaves", () => {
+  // As asked, 2026-12-23: what a card puts on a thing's push or takes off it wears the push's own sign, and an exact break
+  // is the lit gate at the end of its Fright (phone/play.tsx), so it has no chip.
+  it("ends with what the card held makes of its push, and with nothing for an exact break", () => {
     const after = (x: CageThing, p: Parameters<typeof lineChips>[4], calming = false) => lineChips({ ...x, marks: [] }, null, client.words.block, null, p, calming).find((c) => c.key === "forecast");
     const exact = after(chair, { fright: 8, panic: 0, push: 3, inCage: true });
-    expect(exact).toMatchObject({ glyph: "exact", n: null, tone: "exact", attrs: { "data-runs-in": "e1" }, tip: { title: "Exact break" } });
+    expect(exact).toBeUndefined();
     const over = after(chair, { fright: 10, panic: 2, push: 5, inCage: true });
-    expect(over).toMatchObject({ glyph: "panic", n: "+2", tone: "warn", attrs: { "data-runs-in": "e1" }, field: "panic-added:e1" });
+    expect(over).toMatchObject({ glyph: "push", n: "→5", tone: "warn", attrs: { "data-runs-in": "e1" }, tip: { title: "2 more push" } });
     const caged = { ...chair, fright: 11, panic: 3, inCage: true };
     const calmed = after(caged, { fright: 9, panic: 1, push: 4, inCage: true }, true);
-    expect(calmed).toMatchObject({ glyph: "calm", n: 1, field: "panic-after:e1" });
+    expect(calmed).toMatchObject({ glyph: "push", n: "→4", tip: { title: "1 extra push left" } });
     expect(calmed?.attrs).not.toHaveProperty("data-runs-in");
     // Short of its nerve the line's own dashed number says it all; with no card held nothing is said.
     expect(after(chair, { fright: 6, panic: 0, push: 3, inCage: false })).toBeUndefined();

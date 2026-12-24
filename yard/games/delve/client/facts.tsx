@@ -15,7 +15,7 @@
 import type { CardId, CaseDef, CaseId, Game, GameState } from "../../../packages/core/src/index.ts";
 import { cardsForSale, createLog, dealsOf, gameForRun, newRun, seed, startEncounter, stateUnder } from "../../../packages/core/src/index.ts";
 import type { ActionKey, FactsTable, FrameRecord, FrameSource, Log } from "../../../packages/shell/src/game.ts";
-import { DEALS_TAG, STAGING_TAG, encounterTag } from "../../../packages/shell/src/page.ts";
+import { DEALS_TAG, FRESH_DEAL_TAG, STAGING_TAG, encounterTag } from "../../../packages/shell/src/page.ts";
 import { valueField } from "../../../packages/shell/src/ui/plate/PlateParts.tsx";
 import { fightId } from "../content/fights.ts";
 import { game } from "../content/index.ts";
@@ -33,7 +33,7 @@ import { COURSE_SPAN, dealtHealth, figuresOf, waveFigure, wavesCameIn, wavesComi
 import { GO_ON } from "../mechanics/course/events.ts";
 import { atBunk, nightsAt } from "./bunk.tsx";
 import type { CourseView, DelveEvent, DelveObs, DelveState, Shape } from "./shape.tsx";
-import { COUNTS, DRAWER, PANEL_COUNTS, FRAME, HERO, KEY, VALUE, composeTag, foeFigure, toldFigure } from "./shape.tsx";
+import { COUNTS, DRAWER, PANEL_COUNTS, FRAME, HERO, KEY, VALUE, composeTag, foeFigure, scaleNumber, toldFigure } from "./shape.tsx";
 
 /** A frame's tag that takes a legal action as the frame is placed (`press:<key>`). */
 export const PRESS_TAG = "press";
@@ -48,8 +48,8 @@ export const PEEK_TAG = "peek";
 /** G2: a frame's tag that goes on from a won run's summary to its credits, as a press on CONTROL.credits does. */
 export const CREDITS_TAG = "credits";
 
-/** The pool piece the event screen's frame shows (`FRAME.piece`): its fight, and the line the pack opens it on (core `Line.narrated`). */
-export const PIECE: { readonly case: CaseId; readonly says: string } = { case: fightId(4), says: game.content.cases[fightId(4)]!.opening!.says };
+/** The fight `FRAME.piece` shows as it opens, under its room's name and with nothing said (content/told.ts). */
+export const PIECE: CaseId = fightId(4);
 
 // ---- the facts ---------------------------------------------------------------------------------------------------------
 
@@ -74,7 +74,8 @@ export const facts: FactsTable<Shape> = {
   // the run page with its heal said, the trader's says what she does in a line over her cards. A4 r3 (2026-12-19,
   // LN490): the trunk's hook (ce99a7eac) is 24 words and stands as it is, so the title holds 31 words and its budget is 31.
   // The wins in a row (2026-12-22) are 8 words more on the title and at most 14 on an ending, with what beat her.
-  budgets: { title: 39, newRun: 30, run: 24, rest: 26, service: 30, reward: 30, ending: 34 },
+  // The new-run page says what Hard does in a line of its own (2026-12-23, as asked), 17 words.
+  budgets: { title: 39, newRun: 47, run: 24, rest: 26, service: 30, reward: 30, ending: 34 },
   truth: (o) => {
     const run = o.inner.run;
     const t: Record<string, number> = {
@@ -117,16 +118,16 @@ export const facts: FactsTable<Shape> = {
     // The blocks no laid card lies on (LN114): a lay takes its card's width of them.
     t[VALUE.free] = turn.course.len - o.row.reduce((n, l) => n + (turn.widths[l.uid] ?? 1), 0);
     // What each card that reads a count reads in the Work as laid (asks T4-drive-op, T4-road-ops, T5-fold-chip).
-    for (const [uid, s] of Object.entries(turn.scales)) t[VALUE.scale(Number(uid))] = s.count;
+    for (const [uid, s] of Object.entries(turn.scales)) t[VALUE.scale(Number(uid))] = scaleNumber(s);
     // A block's fires in the Work as laid: the tier of its last, and how many.
     for (const f of turn.fires) if (f.after !== true) Object.assign(t, { [VALUE.fireTier(f.at)]: f.tier, [VALUE.fireTimes(f.at)]: (t[VALUE.fireTimes(f.at)] ?? 0) + 1 });
     // Wren's tag draws her health as her next turn starts (ADDENDUM-13 item 1).
     Object.assign(t, { [VALUE.afterHp(HERO)]: turn.after.hero.next, [VALUE.afterBlock(HERO)]: turn.after.hero.block, [VALUE.afterHit(HERO)]: turn.after.hero.struck });
     for (const f of turn.after.foes) Object.assign(t, { [VALUE.afterHp(foeFigure(f.uid))]: f.hp, [VALUE.afterBlock(foeFigure(f.uid))]: f.block, ...(f.hit === null || f.hit[0] === undefined ? {} : { [VALUE.afterHit(foeFigure(f.uid))]: f.hit[0].n }) });
     // Each foe of a wave waiting past the light, by the health it comes in with.
-    if (e.view === "encounter") wavesComing(e).arrivals.flatMap((x) => Array.from({ length: x.count }, () => x.enemy)).forEach((enemy, k) => Object.assign(t, { [valueField.hp(waveFigure(k))]: dealtHealth(o.inner, enemy) }));
+    if (e.view === "encounter") wavesComing(o.inner, e).forEach(({ enemy }, k) => Object.assign(t, { [valueField.hp(waveFigure(k))]: dealtHealth(o.inner, enemy) }));
     // Each wave foe the Work as laid brings in and strikes, on its waiting figure (A4 carry, ADDENDUM 10 item 4).
-    if (e.view === "encounter") for (const [fig, c] of wavesCameIn(e, turn.after)) if (c.struck > 0) Object.assign(t, { [VALUE.afterHp(fig)]: c.hp, [VALUE.afterBlock(fig)]: c.block });
+    if (e.view === "encounter") for (const [fig, c] of wavesCameIn(o.inner, e, turn.after)) if (c.struck > 0) Object.assign(t, { [VALUE.afterHp(fig)]: c.hp, [VALUE.afterBlock(fig)]: c.block });
     for (const w of turn.after.walls) t[VALUE.wallAfter(w.at)] = w.health;
     // An arrival told and waiting past the light, by its place in the noise's list (from 0).
     turn.noise?.told.forEach((a, k) => Object.assign(t, { [valueField.hp(toldFigure(k))]: a.hp, [valueField.maxHp(toldFigure(k))]: a.hp }));
@@ -295,7 +296,7 @@ function takeKeepsake(s: S): S | null {
   const loudness = (x: (typeof relics)[number]): number => {
     const a = x.action.t === "inner" ? x.action.action : null;
     const says = (a !== null && a.t === "takeRelic" ? game.content.relics[a.relic as keyof typeof game.content.relics]?.says : undefined) ?? "";
-    return (/every Work|level higher/i.test(says) ? 2 : 0) + (/\bring|noise/i.test(says) ? 1 : 0);
+    return (/noise each turn|each turn makes|sizes? bigger/i.test(says) ? 2 : 0) + (/\bring|noise/i.test(says) ? 1 : 0);
   };
   const relic = relics.reduce<(typeof relics)[number] | undefined>((best, x) => (best === undefined || loudness(x) < loudness(best) ? x : best), undefined);
   return relic === undefined ? null : press(s, relic.key);
@@ -419,6 +420,14 @@ function enter(c: CaseDef, setup: Setup): S {
   startEncounter({ game: played(inner), state: inner, log: createLog(false) }, { caseId: c.id, soured: false, street: null });
   if (inner.screen.screen !== "encounter" || inner.screen.enc.outcome !== null) throw new Missed(`${c.id} ends as it starts`);
   return { inner, row: [] };
+}
+
+/** A run on Hard lost in Act 3: its first fight there, worked with nothing laid until Wren falls. */
+export function lostInAct3(variant: string | null = null): S {
+  let s = enter(Object.values(game.content.cases).find((c) => c.act === 3)!, { variant, difficulty: "hard" });
+  for (let i = 0; i < 30 && inFight(s); i++) s = press(s, KEY.work);
+  if (s.inner.screen.screen !== "over") throw new Missed("Wren never fell in Act 3");
+  return s;
 }
 
 /** One of the pack's fights by its id. */
@@ -723,23 +732,19 @@ export function script(variant: string | null = null, runSeed = RUN_SEED): { rea
     push("fell-discard", s, ["drawer:discard"]);
   });
 
-  // A row of the map with one way on, on Hard (LN42): the act's middle fight and its bunk's
-  // row before the boss stand alone, so the run goes straight on from the reward before the fight (core run/days.ts
-  // `startDay`; LN117 (2)), and the reward names the fight and what it pays. The forge's raises are taken on
-  // each reward first, since a raise left to take keeps the run page open (the forge is something to do). The way is
-  // fought by `walkOut`; each page is drawn with her own health.
+  // The rewards of an act on Hard (LN42), the way fought by `walkOut`, the forge's raises taken on each reward first, and
+  // each page drawn with her own health.
   //
   // T7 r11 fixer (2026-12-11, looker-screen 2, 3): the rewards the run meets to the act's end are frames too: the reward
   // after a plain fight chosen on the map, which says what it paid; and the reward of the act's last fight, at the act's end. A1 r2
   // (2026-12-12): the harder way is taken on each row that offers it until one has shown its keepsakes, then plain ways, and a reward
   // is a frame for each of these it shows; the run goes on into the next act when the first has not shown them all.
-  // ADDENDUM 10 item 7 (2026-12-19): the boss waits on the map, its one stop (content/map.ts `waits`), so the run page
-  // before it is a frame in place of the reward whose choice went straight into it.
-  moment("a row with one way on, on Hard, and the act's rewards after it", () => {
+  // ADDENDUM 10 item 7 (2026-12-19): the boss waits on the map, its one stop (content/map.ts `waits`), and that is a frame.
+  moment("the act's rewards, on Hard, to the next act", () => {
     const start = firstFight("hard");
     const own = { hp: start.inner.run.hp, maxHp: start.inner.run.maxHp };
     const shown = (x: S): S => withHealth(x, { hp: Math.min(own.maxHp, Math.max(1, own.hp - 20)), maxHp: own.maxHp });
-    const wanted: string[] = [FRAME.rewardOneWay, FRAME.rewardKeepsake, FRAME.rewardPaid, FRAME.bossWay, FRAME.bossKeepsakes, FRAME.rewardActEnd];
+    const wanted: string[] = [FRAME.rewardKeepsake, FRAME.rewardPaid, FRAME.bossWay, FRAME.bossKeepsakes, FRAME.rewardActEnd];
     const got = new Set<string>();
     let s = withHealth(start, TOUGH);
     for (let i = 0; i < 200 && wanted.some((w) => !got.has(w)) && s.inner.screen.screen !== "over"; i++) {
@@ -765,10 +770,10 @@ export function script(variant: string | null = null, runSeed = RUN_SEED): { rea
         const o = look(s);
         const next = o.next ?? null;
         // A reward is a frame for each thing it shows: what the fight paid, and the fight its choice opens.
-        const ids = [...(o.paid != null ? [FRAME.rewardPaid] : []), ...(next === null ? [] : [next.act !== null ? FRAME.rewardActEnd : FRAME.rewardOneWay])];
+        const ids = [...(o.paid != null ? [FRAME.rewardPaid] : []), ...(next === null ? [] : [FRAME.rewardActEnd])];
         for (const id of ids) {
           if (got.has(id)) continue;
-          push(id, id === FRAME.rewardOneWay ? withHealth(s, own) : shown(s));
+          push(id, shown(s));
           got.add(id);
           if (id === FRAME.rewardPaid) push(FRAME.rewardWaits, withWaits(shown(s), WOLF_WAITS));
           // The act's seam: the step from the act's last reward goes on into the next act, with nothing played over it.
@@ -863,12 +868,10 @@ export function script(variant: string | null = null, runSeed = RUN_SEED): { rea
     push(FRAME.credits, shown(s), [CREDITS_TAG]);
   });
 
-  // G2 (2026-12-12): a pool piece's fight under its opening line (screens.json Event: "the pool pieces of section 7,
-  // each with a way in"): its first turn, as it opens. A4 (2026-12-18) wrote the pieces' lines into the pack.
+  // G2 (2026-12-12): a pool piece's fight on its first turn, as it opens; since 2026-12-23 with nothing said over it.
   moment("a pool piece's opening", () => {
-    const c = game.content.cases[PIECE.case];
-    if (c === undefined) throw new Missed(`the piece's fight ${PIECE.case} is not the pack's`);
-    if (c.opening === null) throw new Missed(`the pack gives ${c.id} no opening line`);
+    const c = game.content.cases[PIECE];
+    if (c === undefined) throw new Missed(`the piece's fight ${PIECE} is not the pack's`);
     push(FRAME.piece, enter(c, { variant }));
   });
 
@@ -1031,7 +1034,8 @@ export function script(variant: string | null = null, runSeed = RUN_SEED): { rea
   });
 
   // The King's wagers (deals.tsx; 2026-12-22), as a player who has won on Hard meets them: the slabs on the new-run page,
-  // a run that plays one, its lost ending, and the summary of a run won on Hard under another.
+  // a run that plays one, its lost ending, and the summary of a run won on Hard under another; and the lost ending of a run
+  // that came as far as Act 3, with the first wager it laid out.
   moment("the wagers", () => {
     const [first, second, third] = dealsOf(game);
     if (first === undefined) return;
@@ -1051,6 +1055,7 @@ export function script(variant: string | null = null, runSeed = RUN_SEED): { rea
       push("fight-deal-felled", lay(felled, "Topple", (courseOf(felled)?.blocks.findIndex((b) => b.stands !== null) ?? 0) + 1));
       push("fight-deal-felled-deck", felled, ["drawer:deck"]);
     }
+    push("ending-lost-wager", lostInAct3(variant), [FRESH_DEAL_TAG]);
     // The deal with the longest name, which the lost page's one button says.
     const longest = dealsOf(game).reduce((a, b) => (b.name.length > a.name.length ? b : a));
     for (const [from, id, deal, tags] of [["ending-lost", "ending-lost-deal", longest, []], [FRAME.summary, "ending-won-deals", second ?? first, [DEALS_TAG]]] as const) {
@@ -1060,9 +1065,14 @@ export function script(variant: string | null = null, runSeed = RUN_SEED): { rea
     }
   });
 
+  const cases = Object.values(game.content.cases).sort((a, b) => a.act - b.act);
+  // On Hard: the one more foe waits past the light, with his name and his turn over him, alone in a hard room and beside an
+  // ordinary room's own second wave.
+  moment("a hard room's one more foe", () => push("fight-second", enter(cases.find((c) => c.hardWaves !== undefined && c.tier === "elite")!, { variant, difficulty: "hard" })));
+  moment("an ordinary room's one more foe", () => push("fight-one-more", enter(cases.find((c) => c.hardWaves !== undefined && c.waves.length > 0)!, { variant, difficulty: "hard" })));
+
   // Every fight of the pack, by act: its first turn. The wiring check holds each to a frame tagged with its id; the
   // staging question reads these.
-  const cases = Object.values(game.content.cases).sort((a, b) => a.act - b.act);
   for (const c of cases) moment(`fight ${c.id}`, () => push(`encounter-${c.id}`, enter(c, { variant }), [STAGING_TAG]));
   return { frames: out, missed };
 }

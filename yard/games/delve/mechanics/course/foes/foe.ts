@@ -37,8 +37,8 @@ export type FoeCtx = {
   readonly steps: (who: FoeRef, block: number, by?: number) => void;
   /** A blow at Wren beside its move, dealt as a move's hit is: its statuses, her Guard and her walls, `flags` as a move's. One it makes as it falls has none of its statuses. */
   readonly strike: (amount: number, flags?: readonly string[], /** The walls of hers, by their uids, that do not meet it. */ unmet?: readonly number[]) => void;
-  /** One hit at Wren that comes through the ground, dealt as a move's hit is: neither her walls nor her Guard meet it. */
-  readonly strikeUp: (amount: number) => void;
+  /** One hit at Wren that comes through the ground, dealt as a move's hit is: neither her walls nor her Guard meet it. `most`: what is left of it for her, where something held the rest. */
+  readonly strikeUp: (amount: number, most?: number) => void;
   /** The first hit of the move it shows, as the move says it and before its statuses; null for a move that hits nothing. */
   readonly first: () => number | null;
   /** What a blow of `amount` at Wren is with its statuses in it, before her Guard; without an amount, all the hits of the move it shows. */
@@ -111,6 +111,8 @@ export type Foe = {
   readonly starts?: (x: FoeCtx, laid: readonly LaidAt[]) => void;
   /** The Work comes to a block, before it fires, an empty one too. */
   readonly before?: (x: FoeCtx, at: AtBlock) => void;
+  /** What she is spared as a card of hers breaks a stone it laid: what it would have struck for from there. */
+  readonly spares?: (x: FoeCtx) => number;
   /** It stops a hit on any foe, itself or another (true). A stopped hit does nothing at all. */
   readonly stops?: (x: FoeCtx, hit: FoeHit) => boolean;
   /** How much of a hit on it gets in: `hit.amount` for all of it, 0 to stop it. A stopped hit does nothing at all. */

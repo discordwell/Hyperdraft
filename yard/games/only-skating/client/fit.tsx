@@ -3,6 +3,8 @@
 // something else of her run (her coin, her gods, how few cards she has, how big she lands), what it would do as she stands.
 
 import type { ReactNode } from "react";
+import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
+import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { game } from "../content/index.ts";
 import type { Fit } from "../mechanics/line/fit.ts";
 import { fitOf } from "../mechanics/line/fit.ts";
@@ -10,14 +12,14 @@ import { lineTuning } from "../mechanics/line/tuning.ts";
 import type { SkateObs } from "./shape.tsx";
 import { KIND_INK } from "./skin.tsx";
 
-/** What each part would do for her run as a page shows it. */
-export function fitsOf(o: Pick<SkateObs, "held">): (relic: string) => Fit | null {
+/** What each part would do for her run as a page shows it, once it is paid for (`price`, where it has one). */
+export function fitsOf(o: Pick<SkateObs, "held">): (relic: string, price?: number) => Fit | null {
   const t = lineTuning(game);
-  return (relic) => fitOf(relic, o.held, t);
+  return (relic, price = 0) => fitOf(relic, { ...o.held, coin: Math.max(0, o.held.coin - price) }, t);
 }
 
 /** The words a reader who sees no strip is given. */
-export const fitSaid = (f: Fit): string => [f.each.length === 0 ? "" : `${f.lit} of your ${f.each.length} cards.`, f.now === null ? "" : `${f.now}.`].filter((s) => s !== "").join(" ");
+export const fitSaid = (f: Fit): string => [f.each.length === 0 ? "" : `${f.lit} of your ${f.each.length} cards.`, f.now === null ? "" : f.now.says].filter((s) => s !== "").join(" ");
 
 const PIP = { desk: { w: 9, h: 13, gap: 3 }, phone: { w: 5, h: 8, gap: 2 } } as const;
 
@@ -37,15 +39,22 @@ export function FitStrip(props: { readonly fit: Fit | null; readonly phone?: boo
             ))}
           </span>
           <span className="display" style={{ fontSize: props.phone === true ? "var(--fs-sm)" : "var(--fs-md)", whiteSpace: "nowrap" }}>
-            {fit.lit} of {fit.each.length}
+            {fit.lit} of {fit.each.length} cards
           </span>
         </>
       )}
-      {fit.now !== null && (
-        <span className="display" style={{ fontSize: props.phone === true ? "var(--fs-sm)" : "var(--fs-md)", whiteSpace: "nowrap" }}>
-          {fit.now}
-        </span>
-      )}
+      {fit.now !== null && <NowMark now={fit.now} phone={props.phone === true} />}
+    </span>
+  );
+}
+
+/** What it would do as she stands: the picture of what it gives, and how much. */
+function NowMark(props: { readonly now: NonNullable<Fit["now"]>; readonly phone: boolean }) {
+  const { mark, shown, says } = props.now;
+  const tip = useTip({ title: shown, line: says }, { focusable: false });
+  return (
+    <span {...tip} data-now={mark} className="display" style={{ display: "inline-flex", alignItems: "center", gap: 4, fontSize: props.phone ? "var(--fs-sm)" : "var(--fs-md)", whiteSpace: "nowrap" }}>
+      <Glyph name={mark} size={props.phone ? 15 : 20} /> {shown}
     </span>
   );
 }

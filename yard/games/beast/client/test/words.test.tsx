@@ -15,13 +15,15 @@ import { INTRO as TEMPLATE } from "../../../../harness/scaffold/client/intro.ts"
 import { periodWordsIn, readVoice } from "../../../../packages/lint/src/voice.ts";
 import { story } from "../../bible/story.ts";
 import { game } from "../../content/index.ts";
+import { hardBlowIn } from "../../mechanics/cage/port.ts";
 import { cageTuning } from "../../mechanics/cage/tuning.ts";
 import { cellPay } from "../../mechanics/cage/value.ts";
-import { hardLine } from "../hard.ts";
+import { ON_HARD, hardLine } from "../hard.ts";
 import { CLASS_NAME } from "../cage.tsx";
+import { glyphs } from "../glyphs.tsx";
 import client, { words } from "../index.tsx";
 import { INTRO } from "../intro.ts";
-import { keepWords } from "../wiki.tsx";
+import { keepWords, tutorial } from "../wiki.tsx";
 import { CREDITS, SHARED } from "../credits.ts";
 import { ART } from "../shape.tsx";
 
@@ -43,12 +45,11 @@ const TROPHY_TEXTS: readonly { readonly card: string; readonly text: string }[] 
 const screens = INTRO.screens ?? [];
 const introLines = screens.flatMap((s) => s.lines.map(introLine));
 
-/** The game's own words to the player here: the drawers' names, the shield's word and line, each keyword's and kind's line, Hard's line, the credits. */
+/** The game's own words to the player here: the drawers' names, the shield's word and line, each keyword's line, Hard's line, the credits. */
 const OWN_WORDS: readonly { readonly where: string; readonly text: string }[] = [
   ...Object.entries(words.drawers).map(([k, v]) => ({ where: `drawer ${k}`, text: v })),
   ...(words.block === undefined ? [] : [{ where: "block word", text: words.block.word }, { where: "block line", text: words.block.line }]),
   ...Object.entries(words.keywords).map(([k, v]) => ({ where: `keyword ${k}`, text: v })),
-  ...Object.entries(words.kinds ?? {}).map(([k, v]) => ({ where: `kind ${k}`, text: v })),
   ...(words.hard === undefined ? [] : [{ where: "hard", text: words.hard }]),
   ...(words.credits ?? []).flatMap((p) => [{ where: "credits heading", text: p.title }, ...p.lines.map((l) => ({ where: "credit", text: l.line }))]),
 ];
@@ -121,7 +122,7 @@ describe("the client's words", () => {
   });
 
   it("marks every term the chassis capitalises on a card: a capital inside a sentence, or a sentence of one word", () => {
-    // A person of the cast is a name, not a term (the hard setting's junk card says "Nan never takes it out").
+    // A person of the cast is a name, not a term.
     const people = new Set(story.cast.map((c) => c.name.replace(/^the /i, "")));
     // So is another card's ("Use up your hand but Put Up Bars, Duck and Hello, Everybody!", 2026-12-22).
     const cards = Object.values(game.content.cards).map((c) => c.name);
@@ -162,7 +163,7 @@ describe("the client's words", () => {
     // The sign under a thing shows its class by name, so the one tip that says what a class is names all three.
     const classes: readonly string[] = Object.values(CLASS_NAME);
     for (const w of OWN_WORDS) expect([w.where, periodWordsIn(voice, w.text).filter((x) => w.where !== "keyword class" || !classes.includes(x))]).toEqual([w.where, []]);
-    for (const [k, line] of Object.entries({ ...words.keywords, ...words.kinds })) expect([k, /^[A-Z].*\.$/.test(line)]).toEqual([k, true]);
+    for (const [k, line] of Object.entries(words.keywords)) expect([k, /^[A-Z].*\.$/.test(line)]).toEqual([k, true]);
   });
 
   it("takes nothing the send-up's lines keep out: no string matches the research's belongs list", () => {
@@ -177,22 +178,6 @@ describe("the client's words", () => {
   });
 });
 
-// Regression (the looker-rules, T7 r6, 2026-12-12): a kind's tooltip named things six of its cards do not do. Each
-// kind's meaning is true of every card that wears it: a scare is aimed at one thing, a skill at none.
-describe("each kind of card's meaning", () => {
-  it("is true of every card of the kind", () => {
-    const kinds = words.kinds ?? {};
-    expect(kinds["scare"]).toMatch(/one loose thing/);
-    expect(kinds["skill"]).toMatch(/no pick/);
-    // A face is aimed when an operation of its acts on the thing the player picks (core target `chosen`).
-    const aimed = (effect: readonly unknown[]): boolean => effect.some((op) => (op as { readonly target?: { readonly sel?: string } }).target?.sel === "chosen");
-    for (const def of Object.values(game.content.cards)) {
-      if (def.type === "junk") continue;
-      for (const face of [def.base, def.upgraded]) expect([def.name, def.type, aimed(face.effect)]).toEqual([def.name, def.type, def.type === "attack"]);
-    }
-  });
-});
-
 describe("the hard setting's line", () => {
   // Regression (ask T7-hard-healing): the shell said "less healing" whatever the game did. Beast heals after a boss
   // alone, less on Hard, and Hard deals a card that can't be played.
@@ -200,6 +185,18 @@ describe("the hard setting's line", () => {
     expect(words.hard).toBe("Harder fights, less healing after a boss, and a card in your deck that can't be played.");
     expect(hardLine({ healAfterCase: { regular: 0, hard: 0 }, bossHealMissing: { regular: 1, hard: 1 } })).toBe("Harder fights, and a card in your deck that can't be played.");
     expect(hardLine({ healAfterCase: { regular: 3000, hard: 2000 }, bossHealMissing: { regular: 1, hard: 1 } })).toMatch(/less healing after a fight/);
+  });
+});
+
+describe("the line of its own where a run begins", () => {
+  it("says of Hard what the pack does on it", () => {
+    const cases = Object.values(game.content.cases);
+    expect(ON_HARD).toMatch(/more come in/);
+    expect(cases.some((c) => c.hardWaves !== undefined)).toBe(true);
+    expect(ON_HARD).toMatch(/hit harder/);
+    expect(cases.some((c) => hardBlowIn(game, c, c.enemies[0]!.enemy, 1, 2) > 0)).toBe(true);
+    expect(ON_HARD).toMatch(/one card in your deck can't be played/);
+    expect(game.content.hardJunk).toBeDefined();
   });
 });
 
@@ -228,5 +225,14 @@ describe("the credits", () => {
       expect([s.path, lines.some((l) => l.text.includes(s.text) && l.html.includes(`href="${page}"`))]).toEqual([s.path, true]);
     }
     expect(all.some((l) => /not endorsed/.test(l.line))).toBe(true);
+  });
+});
+
+// Regression (a first-time player, 2026-12-23): Fright, nerve and panic for one strip, and a box and an arrow for one push.
+describe("one word and one sign for a thing", () => {
+  it("no keyword, trophy, name of a sign or step of the guide says nerve or panic, or calls its Fright a bar", () => {
+    // A step's sentence is read as it is written: the guide had "Fill a thing's bar" and no list of the page's words held it.
+    const said = [...tutorial.map((s) => ({ where: `guide ${s.id}`, text: String(s.says) })), ...OWN_WORDS, ...CARD_TEXTS, ...TROPHY_TEXTS, ...Object.entries(glyphs).map(([k, g]) => ({ where: `sign ${k}`, text: g.title })), ...Object.keys(words.keywords).map((k) => ({ where: "keyword", text: k }))];
+    expect(said.filter((x) => /\b(?:nerve|panic)|\b(?:its|his|their|whose|thing's) bar\b/i.test(x.text))).toEqual([]);
   });
 });

@@ -1,5 +1,5 @@
 // The second waves that come by a set turn whether the first has fallen or not (as asked, 2026-12-22): Stone Hounds,
-// The Keystone and Shell and Eel. A strong row felled the first wave and then met the second alone, so the three rooms
+// Miner, Hound and Mender and Shell and Eel. A strong row felled the first wave and then met the second alone, so the three rooms
 // cost 3 to 9 health on Hard. Nobody strikes before the player has had a whole turn with the blow in sight.
 
 import { describe, expect, it } from "vitest";
@@ -9,11 +9,12 @@ import { encounterState, makeBot, parseFlags, publicModel } from "../../../packa
 import { fightId } from "../content/fights.ts";
 import { game } from "../content/index.ts";
 import { kindId } from "../mechanics/course/kinds.ts";
+import { alone } from "./helpers/alone.ts";
 import { bareTurn, opening } from "./helpers/first-turn.ts";
 
 const ROOMS = [
   [304, "Stone Hounds", 2, ["Stone Hound"]],
-  [301, "The Keystone", 3, ["Stone Hound", "Mender"]],
+  [301, "Miner, Hound and Mender", 3, ["Stone Hound", "Mender"]],
   [12, "Shell and Eel", 3, ["Lake Eel"]],
 ] as const;
 
@@ -25,7 +26,7 @@ const fightOf = (s: GameState) => {
 
 describe("a second wave that comes by a set turn", () => {
   it.each(ROOMS)("%i, %s: is named from turn one, told the turn before %i, and stands that whole turn with its move in sight", (n, _name, by, comes) => {
-    let s = opening(fightId(n), { deck: [], relics: [], flags: [] }, 1);
+    let s = alone(opening(fightId(n), { deck: [], relics: [], flags: [] }, 1));
     const first = fightOf(s).enemies.length;
     for (let turn = 1; turn < by; turn++) {
       const o = fightOf(s);

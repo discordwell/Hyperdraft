@@ -10,7 +10,7 @@ import type { Page } from "@playwright/test";
 import { expect, test } from "@playwright/test";
 import { explainSpots, faultLines, hoverShows, keysHold, nestedToWiki, rightClickHolds, rightClickShowsUpgrades } from "../explain.ts";
 import type { Point, Win } from "./finger.ts";
-import { ACT_MS, busy, fightWhere, moveOn, opened, pressable, revision, skipPoint } from "./finger.ts";
+import { ACT_MS, busy, cardsUp, fightWhere, moveOn, opened, pressable, revision, skipPoint } from "./finger.ts";
 import type { Gesture } from "../../src/page.ts";
 import { ATTR } from "../../src/page.ts";
 
@@ -192,7 +192,7 @@ test("a held explanation stays as the mouse leaves for the page, and a click out
   await page.waitForTimeout(400);
   expect(await chain(page)).toEqual([]);
   expect(await revision(page)).toBe(was);
-  expect(await page.locator('[data-card-zone="hand"][data-selected="true"]').count()).toBe(0);
+  expect(await cardsUp(page)).toEqual([]);
 });
 
 test("by the keys: the hold key holds the focused thing's explanation; Escape closes it and gives the focus back", async ({ page }) => {
@@ -312,7 +312,7 @@ test("a hand card is picked up by a click on a word in its text and played on a 
   test.skip(w === null, "no hand card with a target says a term here (the aim fixture's does)");
   await page.mouse.click(w!.x, w!.y);
   // Picked up, not to the wiki: a word inside a thing that acts takes no click (rule 6).
-  await expect.poll(() => page.locator(`[data-card-uid="${w!.uid}"][data-selected="true"]`).count()).toBe(1);
+  await expect.poll(() => cardsUp(page)).toEqual([w!.uid]);
   expect(await wikiPage(page)).toBeNull();
   const f = await foe(page, w!.uid);
   expect(f).not.toBeNull();

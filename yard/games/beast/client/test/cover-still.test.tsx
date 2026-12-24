@@ -13,10 +13,11 @@ import { Store, sendOf } from "../../../../packages/shell/src/app/store.ts";
 import type { GameShape } from "../../../../packages/shell/src/game.ts";
 import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
 import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
-import { Cover } from "../cover.tsx";
+import { Cover, asideAt } from "../cover.tsx";
 import type { History } from "../shape.tsx";
 import type { Shape } from "../shape.tsx";
-import { CONTROL } from "../shape.tsx";
+import { ART, CONTROL } from "../shape.tsx";
+import { BREATH_CSS } from "../title-breath.tsx";
 
 // The title's canvas says whether it was told to stand still; the rest of what the page reads of the 3D is the real one.
 vi.mock("../skin/site.tsx", async (real) => ({
@@ -52,6 +53,25 @@ describe("the cover's 3D title", () => {
   it("stands still on a held clock, whatever the motion setting", async () => {
     expect(await stillOn(new ManualClock(), "full")).toBe("true");
   });
+  // Regression (2026-12-23): three pictures of him stood there one after another on a slow line, each in a hall of its own.
+  it("lies on one picture, its own, and no painting of him or of another hall", async () => {
+    const html = await coverOn(new RunningClock(), "full");
+    expect([...html.matchAll(/data-art="([^"]+)"/g)].map((m) => m[1]).filter((k) => /^(bg|char)\//.test(k!))).toEqual([ART.title, ART.title]);
+    // The second is him alone, cut out of the first, who breathes over it.
+    expect(html).toMatch(new RegExp(`data-breathes="" class="beast-breathes"[^>]*><img[^>]*data-art="${ART.title}"`));
+  });
+  it("breathes until its 3D is there, but for one who asked for less motion", async () => {
+    expect(await coverOn(new RunningClock(), "full")).toContain("data-breathes");
+    expect(BREATH_CSS).toContain("@media (prefers-reduced-motion: reduce) { .beast-breathes { animation: none; } }");
+    expect(await coverOn(new RunningClock(), "reduced")).not.toContain("data-breathes");
+  });
+  // Regression (2026-12-23): at 1024 by 768 his open hand was cut off by the right edge.
+  it("has him whole in a window little wider than tall, and in its middle in every other", () => {
+    /** How far his open hand's fingers reach from the hall's middle, in heights of it (title-hall.jpg). */
+    const HAND = 0.783;
+    for (const [w, h] of [[1024, 768], [1152, 864], [1280, 960], [1024, 740], [1280, 800]] as const) expect(w / 2 - asideAt(w, h) + HAND * h, `${w} by ${h}`).toBeLessThanOrEqual(w);
+    for (const [w, h] of [[1728, 934], [1440, 900], [1366, 768], [844, 390], [712, 300]] as const) expect(asideAt(w, h), `${w} by ${h}`).toBe(0);
+  });
   it("moves on a running clock, and stands still at reduced motion", async () => {
     expect(await stillOn(new RunningClock(), "full")).toBe("false");
     expect(await stillOn(new RunningClock(), "reduced")).toBe("true");
@@ -59,13 +79,11 @@ describe("the cover's 3D title", () => {
 });
 
 describe("the cover's picture before it comes", () => {
-  it("is his own drawing, never the box of a picture that is missing", async () => {
+  it("is a hall drawn in code, never the box of a picture that is missing", async () => {
     const { art } = await import("../art.tsx");
     const size = { w: 420, h: 400 };
-    const keys = [...(await coverOn(new ManualClock(), "full")).matchAll(/data-art="(char\/[^"]+)"/g)].map((m) => m[1]!);
-    expect(keys).toHaveLength(1);
-    expect(art.picture(keys[0]!)).not.toBeNull();
-    expect(art.standIn(keys[0]!)(size)).toBe(art.standIn("hero")(size));
+    expect(art.picture(ART.title)).not.toBeNull();
+    expect(art.standIn(ART.title)(size)).not.toBe(art.standIn("nothing/known")(size));
   });
 });
 
@@ -80,12 +98,12 @@ describe("the cover's past videos and the Site's book", () => {
 
   it("draws each once the device holds something for it, with its tooltip", async () => {
     const { historyOf } = await import("../history.tsx");
-    const { endingLost, endingWon } = await import("../facts.tsx");
+    const { finished } = await import("./scripted.ts");
     // A lost run that shut nothing in: its video, and no page of the book yet.
-    const lostOnly = await coverOn(new ManualClock(), "full", historyOf([endingLost(null)]));
+    const lostOnly = await coverOn(new ManualClock(), "full", historyOf([finished("lost")]));
     expect(control(lostOnly, CONTROL.videos)).toMatch(/data-tip="Past videos"/);
     expect(control(lostOnly, CONTROL.book)).toBeUndefined();
-    const both = await coverOn(new ManualClock(), "full", historyOf([endingLost(null), endingWon(null)]));
+    const both = await coverOn(new ManualClock(), "full", historyOf([finished("lost"), finished("won")]));
     expect(control(both, CONTROL.videos)).toMatch(/data-tip="Past videos"/);
     expect(control(both, CONTROL.book)).toMatch(/data-tip="The Site&#x27;s book"/);
   });

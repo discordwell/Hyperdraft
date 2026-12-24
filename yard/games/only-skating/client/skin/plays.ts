@@ -1,7 +1,13 @@
 import { POOL } from '../../mechanics/line/cards.ts';
-import { SLAM_LANDS, ownShape, slamOf, trickOf, type Trick } from './tricks.ts';
+import { SLAM_LANDS, guardOf, ownShape, slamOf, trickOf, type Trick } from './tricks.ts';
 
 export { SLAM_LANDS };
+
+/** A boss stands in the angle of the blow, sinks by two knocks and lies: when each is, and how long until the page goes on, ms at Normal. */
+export const BOSS_GOES = { knocks: [700, 1100], ms: 1500 } as const;
+
+/** Her push as she rides on: the street goes by under it (street.ts). */
+export const RIDES_ON = 'ride_on';
 
 /** What is left of the golden hand's moment, run off (theatre.tsx). */
 export const FIVE_OVER = 'five_over';
@@ -14,12 +20,17 @@ export const inLine = (slug: string): string => LINE + slug;
 const SLAM = 'slam/', SLAM_720 = 'slam-720/';
 export const slam = (seven20: boolean, force: number): string => (seven20 ? SLAM_720 : SLAM) + Math.round(force*10);
 
+/** Her board held up against them for so long, ms at Normal. */
+const GUARD = 'guards/';
+export const guards = (ms: number): string => GUARD + ms;
+
 /** The trick each card is played with, by the card's art slug, from the symbols it is dealt with; and a landing's own. */
 const TRICKS = new Map<string, Trick>();
 export function trickFor(slug: string): Trick {
   const known = TRICKS.get(slug);
   if (known) return known;
   const made = slug.startsWith(LINE) ? { ...trickFor(slug.slice(LINE.length)), inLine: true }
+    : slug.startsWith(GUARD) ? guardOf(Number(slug.slice(GUARD.length)))
     : slug.startsWith(SLAM) ? slamOf(Number(slug.slice(SLAM.length))/10, false)
     : slug.startsWith(SLAM_720) ? slamOf(Number(slug.slice(SLAM_720.length))/10, true) : null;
   if (made) { TRICKS.set(slug, made); return made; }
@@ -30,4 +41,4 @@ export function trickFor(slug: string): Trick {
 }
 
 /** Whether she has a trick by this name: every card of the pool has, and so has each moment with a shape of its own. */
-export const plays = (name: string): boolean => name in POOL || ownShape(name) || name.startsWith(SLAM) || name.startsWith(SLAM_720) || (name.startsWith(LINE) && plays(name.slice(LINE.length)));
+export const plays = (name: string): boolean => name in POOL || ownShape(name) || name.startsWith(GUARD) || name.startsWith(SLAM) || name.startsWith(SLAM_720) || (name.startsWith(LINE) && plays(name.slice(LINE.length)));

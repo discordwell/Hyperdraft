@@ -5,6 +5,7 @@
 import type { AudioSound } from "../../../../packages/shell/src/game.ts";
 import { bell, bubble, embers, flame, fx, glass, hz, lampglass, paper, room, slosh, thud, warmth } from "./kit.ts";
 import type { Synth } from "./kit.ts";
+import { gives } from "./wings.ts";
 
 /** Stone or shell knocked: short, dull, no pitch to speak of. */
 function knock(s: Synth, at: number, f: number, dur: number, peak = 1): void {
@@ -26,6 +27,9 @@ function wings(s: Synth, at: number, beats: number, gap: number, freq: number, p
 
 /** A blow: what it is made of lifted out of the low end that they all share. */
 const blow = (ms: number, level: number, variants: number, draw: (s: Synth) => void): AudioSound => fx("effects", ms, level, variants, draw, 7);
+
+/** How long a heavy blow is heard to come before it lands, in ms. */
+export const COMING = 300;
 
 export const BLOWS = {
   // The first ten cards: a beam of light, a tap of glass where it lands.
@@ -90,12 +94,27 @@ export const BLOWS = {
       d.burst({ at: 0, dur: 0.26, type: "bandpass", freq: 620, to: 320, q: 0.6, attack: 0.002, peak: 2.6 });
     }),
   ),
-  "weight.3": blow(2000, 0, 1, (s) =>
+  "weight.3": blow(2000, 0, 2, (s) =>
     room(s, 1.8, 1100, -5, (d) => {
       thud(d, 0, 112, 0.6, 0.8);
       thud(d, 0.02, 82, 0.8, 0.7);
       d.burst({ at: 0, dur: 0.6, type: "bandpass", freq: 760, to: 300, q: 0.6, attack: 0.003, peak: 3.2 });
       slosh(d, 0.1, 1.3, 850, 260, 0.5, 8);
+    }),
+  ),
+  // A heavy one is heard to come: air drawn in, thinner and faster, and cut off by the blow.
+  "blow.comes": blow(320, -5, 2, (s) => {
+    s.burst({ at: 0, dur: 0.3, type: "bandpass", freq: 210, to: 1500, q: 0.8, attack: 0.285, peak: 1.5 });
+    s.burst({ at: 0.1, dur: 0.2, type: "bandpass", freq: 900, to: 3000, q: 1.1, attack: 0.19, peak: 0.55 });
+    s.tone({ type: "sine", freq: 64, to: 150, at: 0.02, dur: 0.28, attack: 0.24, peak: 0.3 });
+  }),
+  // And after it the sea it threw up comes down again, and the ground of it rolls away.
+  "blow.falls": blow(2300, -8, 2, (s) =>
+    room(s, 1.5, 1300, -7, (d) => {
+      d.burst({ at: 0, dur: 1.5, type: "lowpass", freq: 260, to: 70, q: 0.7, attack: 0.05, peak: 0.9 });
+      slosh(d, 0.12, 1.1, 1500, 300, 0.8, 7);
+      slosh(d, 0.42, 1.2, 900, 220, 0.55, 5);
+      for (let i = 0; i < 9; i++) bubble(d, 0.35 + i * d.between(0.06, 0.13), d.between(320, 1000), 0.12 * 0.9 ** i);
     }),
   ),
   // A foe's Block takes it.
@@ -118,7 +137,7 @@ export const BLOWS = {
       for (const [at, f] of [[0.05, 520], [0.13, 640], [0.24, 500]] as const) glass(d, at, d.vary(f, 0.03), 0.14, 0.11);
     }),
   ),
-  "hurt.3": blow(2200, 0, 1, (s) =>
+  "hurt.3": blow(2200, 0, 2, (s) =>
     room(s, 1.7, 900, -5, (d) => {
       thud(d, 0, 84, 0.8, 1);
       thud(d, 0.03, 122, 0.4, 0.6);
@@ -130,7 +149,7 @@ export const BLOWS = {
     }),
   ),
   // A third of all you have, at one blow: the hull of the sea itself, under everything else, and the lantern swinging on its ring after it.
-  "hurt.4": blow(3000, 1, 1, (s) =>
+  "hurt.4": blow(3000, 1, 2, (s) =>
     room(s, 2.4, 700, -4, (d) => {
       thud(d, 0, 54, 1.5, 1.2);
       thud(d, 0.02, 81, 0.9, 0.9);
@@ -162,13 +181,8 @@ export const BLOWS = {
     s.grains({ at: 0, span: 0.3, count: 34, dur: [0.002, 0.007], freq: [1500, 5200], q: 1.4, db: [-9, 1] });
     for (const [at, f] of [[0.03, 880], [0.09, 740], [0.16, 587]] as const) glass(s, at, s.vary(f, 0.03), 0.12, 0.22);
   }),
-  // Little health left: the heart, under the blow that took it there.
-  "hurt.low": fx("effects", 1400, -1, 1, (s) => {
-    for (const [at, f, peak] of [[0, 92, 0.9], [0.23, 78, 0.7], [0.83, 92, 0.6], [1.05, 78, 0.45]] as const) {
-      thud(s, at, f, 0.2, peak);
-      s.burst({ at, dur: 0.09, type: "bandpass", freq: 460, to: 330, q: 0.7, attack: 0.003, peak: 1.6 * peak });
-    }
-  }),
+  // Little health left: Pip's wings beat and will not hold it, under the blow that took them there (wings.ts goes on from here).
+  "hurt.low": fx("effects", 1500, -3, 1, (s) => gives(s, 0, 860), 4),
 
   // Block: silk drawn up round you, and it closes. It comes in where a blow held off hits. A taller wall is a lower one.
   block: fx("effects", 420, -5, 3, (s) => {
@@ -177,7 +191,7 @@ export const BLOWS = {
     warmth(s, 0.05, 294, 0.09, 0.32, 0.42);
     warmth(s, 0.09, 440, 0.09, 0.28, 0.26);
   }),
-  heal: fx("effects", 1100, -7, 1, (s) =>
+  heal: fx("effects", 1100, -7, 2, (s) =>
     room(s, 1, 2200, -9, (d) => {
       warmth(d, 0, hz("D4"), 0.12, 0.9, 0.5);
       warmth(d, 0.12, hz("A4"), 0.14, 0.85, 0.3);
@@ -220,7 +234,7 @@ export const BLOWS = {
     thud(s, 0, 110, 0.14, 0.4);
   }),
   // A foe made to wait.
-  hush: fx("effects", 1100, -8, 1, (s) =>
+  hush: fx("effects", 1100, -8, 2, (s) =>
     room(s, 1.1, 1500, -6, (d) => {
       d.burst({ at: 0, dur: 0.7, type: "bandpass", freq: 1900, to: 420, q: 0.7, attack: 0.2, peak: 0.4 });
       bell(d, 0.05, hz("A3"), 0.9, 0.3, 4);

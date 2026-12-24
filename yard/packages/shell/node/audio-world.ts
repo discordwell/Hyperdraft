@@ -12,9 +12,10 @@ export type Drawn = { readonly sound: AudioSound; readonly variant: number } | {
 
 /**
  * A source the page started: what it plays, when, from how far in, how fast, how loud at the output, and whether its path
- * there is heard. `cut`: when it began to die away and when it stopped, or null while it plays on.
+ * there is heard. `round`: how long each round of one that goes round is, s. `cut`: when it began to die away and when it
+ * stopped, or null while it plays on.
  */
-export type Started = { readonly drawn: Drawn | null; readonly at: number; readonly from: number; readonly rate: number; readonly level: number; readonly heard: boolean; readonly loop: boolean; cut: { readonly from: number; readonly at: number } | null };
+export type Started = { readonly drawn: Drawn | null; readonly at: number; readonly from: number; readonly rate: number; readonly level: number; readonly heard: boolean; readonly loop: boolean; readonly round: number | null; cut: { readonly from: number; readonly at: number } | null };
 
 /** One thing asked of a param: to be `v` at `at`, to have run there by `at`, or to set out for it at `at` with a time constant. */
 type Step = { readonly how: "set" | "ramp" | "target"; readonly v: number; readonly at: number; readonly tc: number };
@@ -45,6 +46,10 @@ class Param {
     return this.ask("set", v, at);
   }
   linearRampToValueAtTime(v: number, at = 0): this {
+    return this.ask("ramp", v, at);
+  }
+  /** Drawn straight here: a test reads where it comes from, when it gets there and what it gets to. */
+  exponentialRampToValueAtTime(v: number, at = 0): this {
     return this.ask("ramp", v, at);
   }
   /** When it was last sent to nothing. */
@@ -91,6 +96,12 @@ class Node {
   }
 }
 
+class Filter extends Node {
+  type: BiquadFilterType = "lowpass";
+  readonly frequency = new Param(350);
+  readonly Q = new Param(1);
+}
+
 class Gain extends Node {
   override readonly gain = new Param(1);
 }
@@ -135,12 +146,14 @@ function levelTo(n: Node, out: Node, t?: number): number {
 /** A recording world: the page's sound as a graph a test reads. `now` is the audio clock, moved by the test. */
 export class RecordingWorld implements AudioWorld {
   now = 0;
-  /** How many contexts the page made: none before its first press. */
+  /** How many contexts the page made: none before its first press, or one that waits for it (`GameAudio.early`). */
   contexts = 0;
   readonly started: Started[] = [];
   /** Every take the page drew, in order. */
   readonly takes: Drawn[] = [];
   private out: Node | null = null;
+  /** Every source started whose end nobody has told yet. */
+  private readonly playing: { onended: (() => void) | null }[] = [];
   private readonly bedNodes: { readonly what: string | DrawnBed; readonly node: Node; stopped: boolean }[] = [];
 
   context(): AudioContext {
@@ -168,6 +181,7 @@ export class RecordingWorld implements AudioWorld {
       },
       createGain: () => new Gain("gain"),
       createDynamicsCompressor: () => Object.assign(new Node("limiter"), { threshold: new Param(0), knee: new Param(0), ratio: new Param(1), attack: new Param(0), release: new Param(0) }),
+      createBiquadFilter: () => new Filter("filter"),
       createWaveShaper: () => Object.assign(new Node("ceiling"), { curve: null as Float32Array | null }),
       createBuffer: (ch: number, len: number, rate: number) => new Buffer(ch, len, rate, null),
       createBufferSource: () => {
@@ -175,12 +189,14 @@ export class RecordingWorld implements AudioWorld {
         const src = Object.assign(new Node("source"), {
           buffer: null as Buffer | null,
           loop: false,
+          loopEnd: 0,
           playbackRate: new Param(1),
           onended: null as (() => void) | null,
           start(at = world.now, from = 0) {
             const drawn = src.buffer?.drawn ?? null;
-            mine = { drawn, at, from, rate: src.playbackRate.value, level: levelTo(src, destination), heard: heardFrom(src, destination), loop: src.loop, cut: null };
+            mine = { drawn, at, from, rate: src.playbackRate.value, level: levelTo(src, destination), heard: heardFrom(src, destination), loop: src.loop, round: src.loop ? src.loopEnd || src.buffer!.duration : null, cut: null };
             world.started.push(mine);
+            world.playing.push(src);
             if (drawn !== null && "bed" in drawn) world.bedNodes.push({ what: drawn.bed, node: src, stopped: false });
           },
           stop(at = world.now) {
@@ -235,11 +251,38 @@ export class RecordingWorld implements AudioWorld {
     return b === undefined || this.out === null ? 0 : levelTo(b.node, this.out, t);
   }
 
+  /** What gets through the filters on the way out from here, Hz, at `t` on the audio clock. */
+  private band(from: Node | undefined, t: number): { readonly from: number; readonly to: number } {
+    let least = 0, most = Infinity;
+    for (let at = from; at !== undefined; at = at.outs[0]) {
+      if (!(at instanceof Filter)) continue;
+      const f = at.frequency.at(t);
+      if (at.type === "highpass") least = Math.max(least, f);
+      else most = Math.min(most, f);
+    }
+    return { from: least, to: most };
+  }
+
+  /** What of a bed heard now gets through. */
+  bedBand(bed: string | DrawnBed, t = this.now): { readonly from: number; readonly to: number } {
+    return this.band(this.bedNodes.find((x) => !x.stopped && x.what === bed)?.node, t);
+  }
+
+  /** What gets through of every bed ever begun, the stopped ones too, as each stands at last; those with no filter on their way left out. */
+  bandsLaid(): readonly { readonly from: number; readonly to: number }[] {
+    return this.bedNodes.map((b) => this.band(b.node, Infinity)).filter((b) => b.to !== Infinity);
+  }
+
   /** How low a bed heard now was ever made to stand under a sound, as a share of itself: 1 for never. */
   bedSank(bed: DrawnBed): number {
     let least = 1;
     for (let at: Node | undefined = this.bedNodes.find((x) => !x.stopped && x.what === bed)?.node; at !== undefined; at = at.outs[0]) least = Math.min(least, at.gain?.least ?? 1);
     return least;
+  }
+
+  /** Every sound started so far has run out, as a browser tells the page. */
+  ends(): void {
+    for (const src of this.playing.splice(0)) src.onended?.();
   }
 
   /** The beds heard now: a drawn bed's object, or a file bed's address. */

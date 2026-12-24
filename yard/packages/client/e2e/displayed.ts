@@ -40,8 +40,31 @@ export type Shown = {
   readonly keys?: readonly string[];
 };
 
-/** Reads the page once React has drawn the settled state. */
-export async function shown(page: Page): Promise<Shown> {
+/**
+ * Each key that works on a card of the deck, with that of the first card that is equal to it in all the game tells of the
+ * two: a list shows equal cards once, and one button does for them. A card that differs in anything has its own.
+ */
+export function stacks(o: Observation): ReadonlyMap<string, string> {
+  const told = new Map(o.run.deck.map((c) => [c.uid as number, JSON.stringify({ ...c, uid: null })]));
+  const first = new Map<string, string>();
+  return new Map(
+    o.legal.flatMap(({ key, action: a }) => {
+      if (a.t !== "upgrade" && a.t !== "removeCard" && a.t !== "copyCard") return [];
+      const card = `${a.t} ${told.get(a.card)}`;
+      if (!first.has(card)) first.set(card, key);
+      return [[key, first.get(card)!] as const];
+    }),
+  );
+}
+
+/** Reads the page once React has drawn the settled state; `o`, the observation it is read beside: a button for equal cards then counts as the first one's. */
+export async function shown(page: Page, o?: Observation): Promise<Shown> {
+  const read = await readPage(page);
+  const as = o === undefined ? null : stacks(o);
+  return as === null || read.keys === undefined ? read : { ...read, keys: read.keys.map((k) => as.get(k) ?? k).sort() };
+}
+
+function readPage(page: Page): Promise<Shown> {
   return page.evaluate(async () => {
     await new Promise<void>((r) => requestAnimationFrame(() => requestAnimationFrame(() => r())));
     const all = (css: string, root: ParentNode = document) => [...root.querySelectorAll<HTMLElement>(css)];
@@ -79,7 +102,8 @@ export async function shown(page: Page): Promise<Shown> {
         .sort();
     }
     if (screen === "board") {
-      out["keys"] = (out["keys"] as string[]).filter((k) => !k.startsWith("offDuty:"));
+      // Nor what lies behind the open case file: who stands at the office door is seen once it is shut.
+      out["keys"] = (out["keys"] as string[]).filter((k) => !k.startsWith("offDuty:") && !k.startsWith("mech:case:door:"));
       out["leads"] = all("[data-lead-id]").map((e) => e.dataset["leadId"]!);
       out["today"] = num(document.querySelector("[data-day][data-today]"), "data-day");
     }
@@ -98,7 +122,8 @@ export function expected(o: Observation, room9: boolean): Shown {
   const screen = s.view === "over" && s.result === "lost" && room9 ? "room9" : s.view;
   const base = { screen, hp: [], gold: [] };
   const run = { hp: [o.run.hp], gold: [o.run.gold] };
-  const keys = [...new Set(o.legal.map((l) => l.key))].sort();
+  const as = stacks(o);
+  const keys = [...new Set(o.legal.map((l) => as.get(l.key) ?? l.key))].sort();
   switch (s.view) {
     case "encounter":
       return {
@@ -125,14 +150,13 @@ export function expected(o: Observation, room9: boolean): Shown {
       // Read in the case file (act1.spec's playThrough opens it): its FOLLOWs; a day off asks at its place first (the
       // cot, the lamp, the shop's sign: hub look, defect 2), so its key shows only in its look. While somebody calls at
       // the office he is answered first (run/hub/Caller.tsx), and the leads show after.
-      return { screen, ...run, keys: keys.filter((k) => !k.startsWith("offDuty:")), leads: s.caller === undefined ? s.leads.map((l) => l.lead) : [], today: o.run.day };
+      return { screen, ...run, keys: keys.filter((k) => !k.startsWith("offDuty:") && !k.startsWith("mech:case:door:")), leads: s.caller === undefined ? s.leads.map((l) => l.lead) : [], today: o.run.day };
     case "reward":
       return { screen, ...run, keys, offers: s.choice.choice === "card" ? s.choice.options.map((c) => c.card) : [], relicOffers: s.choice.choice === "bossRelic" || s.choice.choice === "eliteRelic" ? s.choice.options.map((r) => r.relic) : [] };
     case "fence":
       return {
         screen,
         ...run,
-        gold: [o.run.gold, o.run.gold],
         // REMOVE A CARD opens a dialog of the deck; each removal's control lives there (SPEC §7.4).
         keys: keys.filter((k) => !k.startsWith("removeCard:")),
         offers: s.cards.map((c) => c.card.card),

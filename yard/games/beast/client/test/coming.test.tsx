@@ -13,18 +13,21 @@ import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixtu
 import { encounterState } from "../../../../packages/sim/src/index.ts";
 import { game } from "../../content/index.ts";
 import { fightId } from "../../content/keys.ts";
+import { soundOf } from "../../audio/cues.ts";
 import { kindId } from "../../mechanics/cage/cards.ts";
 import type { GameEvent } from "../../../../packages/core/src/index.ts";
 import client from "../index.tsx";
-import { DRESS } from "../dress.tsx";
+import { DRESS, IN_CELLS_FIELD } from "../dress.tsx";
 import { Fight, cageNow } from "../fight.tsx";
 import type { BeastState, Model, Shape } from "../shape.tsx";
 import { thingFigure } from "../shape.tsx";
-import { comingOf, sceneWith } from "../table.tsx";
+import { SIDE_DOOR } from "../skin/names.ts";
+import { stanced } from "../skin/foe-acts.ts";
+import { comersOf, comingOf, sceneWith } from "../table.tsx";
 
-function roomOf(room: string): BeastState {
+function roomOf(room: string, difficulty: "regular" | "hard" = "regular"): BeastState {
   const deck = Array.from({ length: 10 }, () => ({ card: kindId("surprise"), upgraded: false }));
-  return encounterState(game, { caseId: fightId(room as never), difficulty: "regular", soured: false, deck, relics: [], flags: [], hp: game.content.economy.maxHp }, 1) as BeastState;
+  return encounterState(game, { caseId: fightId(room as never), difficulty, soured: false, deck, relics: [], flags: [], hp: game.content.economy.maxHp }, 1) as BeastState;
 }
 
 function opened(state: BeastState): Store<Shape> {
@@ -34,30 +37,59 @@ function opened(state: BeastState): Store<Shape> {
   return store;
 }
 
-function drawn(room: string, w: number, h: number, form?: "phone"): string {
-  const store = opened(roomOf(room));
+function drawn(room: string, w: number, h: number, form?: "phone", difficulty?: "hard"): string {
+  const store = opened(roomOf(room, difficulty));
   const b = form === undefined ? boxFor({ w, h }) : boxFor({ w, h }, form);
   if (!b.ok) throw new Error("no box");
   return renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(Page, { box: b.box as DesignBox })));
 }
 
+// Regression (filmed, 2026-12-23): the counts waited on a desk and stood there all through a phone's fight.
+describe("the bar over a fight", () => {
+  it.each([["a desk", 1728, 934, undefined], ["a phone", 844, 390, "phone"], ["a small phone", 712, 300, "phone"]] as const)("draws none of the show's counts on %s", (_, w, h, form) => {
+    const page = drawn("laundry", w, h, form);
+    expect(page).not.toContain(`data-value-of="${IN_CELLS_FIELD}"`);
+    expect(page.split("data-dress-waits").length - 1).toBeGreaterThan(0);
+  });
+});
+
 // Regression (the first player, 2026-12-22): in the laundry two moths stood, the bar over the hand had two parts, and
 // with both shut in a third moth came: nothing had said the room was not over.
 describe("a room with more to come", () => {
-  it("names who comes next where it stands, and gives it a dark part of the bar", () => {
+  it("names who comes next where it stands in the dark, and puts no sign over it", () => {
     const page = drawn("laundry", 1728, 934);
     expect(page).toContain('data-tip="Next: Hall Moth"');
-    expect(page).toMatch(/data-chapters-coming="1"/);
-    expect(page).toMatch(/data-room-bar[^>]*data-tip-line="[^"]*1 still to come|data-tip-line="[^"]*1 still to come[^"]*"[^>]*data-room-bar/);
+    for (const [w, h, form] of [[1728, 934, undefined], [712, 300, "phone"]] as const) {
+      expect(drawn("laundry", w, h, form)).not.toContain('data-glyph="waits"');
+      const { model } = opened(roomOf("laundry")).getSnapshot();
+      const b = form === undefined ? boxFor({ w, h }) : boxFor({ w, h }, form);
+      if (!b.ok) throw new Error("no box");
+      const next = comingOf(model).map((c) => thingFigure(c.uid));
+      expect(next.length).toBeGreaterThan(0);
+      for (const f of sceneWith(DRESS)(model, b.box)!.figures) expect([f.id, f.dark], `${w} by ${h}`).toEqual([f.id, next.includes(f.id)]);
+    }
   });
 
   it("gives who comes next a place of its own to tap on a phone", () => {
     expect(drawn("laundry", 712, 300, "phone")).toContain("Next: Hall Moth");
   });
 
+  // content/hard.ts: on Hard one more stands at the door of some rooms of Acts 2 and 3 from turn one.
+  it("says when one who comes in next turn does, and shows what it first hits for by an hourglass", () => {
+    const says = "Not in the fight yet. He comes in as your next turn starts, or once everything here is shut in. He hits for";
+    for (const page of [drawn("a2_meeting", 1728, 934, undefined, "hard"), drawn("a2_meeting", 712, 300, "phone", "hard")]) {
+      expect(page).toContain("Next: ");
+      expect(page).toContain(says);
+      expect(page).toMatch(/data-coming-hit="[^"]+"/);
+    }
+    expect(drawn("a2_meeting", 1728, 934)).not.toContain("Not in the fight yet");
+  });
+
   it("says nothing of the kind in a room that holds all it will", () => {
     for (const page of [drawn("moths", 1728, 934), drawn("moths", 712, 300, "phone")]) {
-      expect(page).not.toContain("Next: ");
+      // "Next: " alone is a thing's own next moves, too (client/table.tsx `movesAhead`).
+      expect(page).not.toContain("Next: Hall Moth");
+      expect(page).not.toContain("Not in the fight yet");
       expect(page).not.toContain("still to come");
     }
   });
@@ -65,14 +97,14 @@ describe("a room with more to come", () => {
 
 const flat = (log: readonly unknown[]): readonly GameEvent[] => log.flatMap((x) => ((x as { children?: readonly unknown[] }).children !== undefined ? flat((x as { children: readonly unknown[] }).children) : [x as GameEvent]));
 
-/** The step that shuts the last thing here in, played there by scares and held doors: the state before it and what it did. */
-function clearing(room: string): { readonly from: BeastState; readonly to: BeastState; readonly events: readonly GameEvent[] } {
+/** The step in which one more comes into this room, played there by scares and held doors, or by turns ended alone: the state before it and what it did. */
+function coming(room: string, plays = true, difficulty: "regular" | "hard" = "regular"): { readonly from: BeastState; readonly to: BeastState; readonly events: readonly GameEvent[] } {
   const e = client.engine;
-  let s = roomOf(room);
+  let s = roomOf(room, difficulty);
   for (let i = 0; i < 60; i++) {
     const legal = e.legal(e.observe(s));
     const one = (start: string) => legal.find((l) => (l.key as string).startsWith(start));
-    const r = e.step(s, (one("play:") ?? one("endTurn:hold") ?? one("endTurn"))!.key);
+    const r = e.step(s, ((plays ? one("play:") : undefined) ?? one("endTurn:hold") ?? one("endTurn"))!.key);
     if (!r.ok) throw new Error(r.reason);
     const events = flat(e.shown(r.log, e.observe(s), e.observe(r.state)));
     if (events.some((x) => x.e === "arrived")) return { from: s, to: r.state, events };
@@ -86,7 +118,7 @@ function clearing(room: string): { readonly from: BeastState; readonly to: Beast
 // beside it, and its nerve and its next move faded in after the page had said it was the player's turn.
 describe("one who comes in as the room is cleared", () => {
   it("steps out of the dark where it stood, with its line, from its own cue on", () => {
-    const { from, to, events } = clearing("laundry");
+    const { from, to, events } = coming("laundry");
     const e = client.engine;
     const [shown, obs] = [e.observe(from), e.observe(to)];
     const store = opened(from);
@@ -117,6 +149,51 @@ describe("one who comes in as the room is cleared", () => {
         expect(page).toMatch(new RegExp(`data-intent-of="${thingFigure(uid)}"`));
       }
       expect(came).toBeGreaterThan(0);
+    }
+  });
+});
+
+// The coordinator, 2026-12-23: whoever waits at the side door on Hard is seen to open it and step in as the next turn starts.
+describe("one who waits at the side door", () => {
+  it("waits behind it, then steps out of the open door to its place, its sign over it, with the door's own sound", () => {
+    for (const room of ["a2_meeting", "a3_dogs"]) {
+      const { from, to, events } = coming(room, false, "hard");
+      const e = client.engine;
+      const [shown, obs] = [e.observe(from), e.observe(to)];
+      const store = opened(from);
+      const { shell } = store.getSnapshot().model;
+      for (const size of [{ w: 1024, h: 768 }, { w: 750, h: 340 }]) {
+        const b = boxFor(size, size.h < 500 ? "phone" : "desk");
+        if (!b.ok) throw new Error("no box");
+        const at = (view: Model["view"]): Model => ({ obs, shown, view, legal: [], aim: null, rest: null, scene: 0, told: null, shell });
+        const figuresAt = (m: Model) => sceneWith(DRESS)(m, b.box)!.figures;
+        const signs = (m: Model): string => {
+          const page = renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(Fight, { model: m, send: () => {}, box: b.box, dress: DRESS })));
+          return /<span style="position:absolute;left:([-\d.]+px;top:[-\d.]+px)[^>]*><span[^>]*>(?:(?!<span style="position:absolute).)*?data-coming-hit/.exec(page)?.[1] ?? "none";
+        };
+        const start = e.present(from);
+        const before = at(start);
+        const him = comersOf(before).find((c) => c.door)!;
+        const waits = figuresAt(before);
+        const [w, shut] = [waits.findIndex((f) => f.id === thingFigure(him.uid)), waits.findIndex((f) => f.art === SIDE_DOOR)];
+        expect(shut, "it is in front of him").toBe(w + 1);
+        const comes = events.findIndex((x) => x.e === "arrived");
+        const after = at(events.slice(0, comes + 1).reduce((v, x) => e.fold(v, x), start));
+        const uid = (events[comes] as unknown as { readonly enemy: number }).enemy;
+        const inside = figuresAt(after);
+        const [i, open] = [inside.findIndex((f) => f.id === thingFigure(uid)), inside.findIndex((f) => f.art === stanced(SIDE_DOOR, "let_in"))];
+        expect(inside[i]).toMatchObject({ was: thingFigure(him.uid), height: waits[w]!.height });
+        expect(open, "he is out in front of it").toBeLessThan(i);
+        expect({ ...inside[open], art: null }, "the same door in the same place").toEqual({ ...waits[shut], art: null });
+        const [stood, stands] = [waits[w]!, inside[i]!];
+        expect(stood.feet.x, "never out of the room").toBeGreaterThanOrEqual(stands.feet.x);
+        expect(Math.hypot(stood.feet.x - stands.feet.x, stood.feet.y - stands.feet.y) / stands.height, "he is seen to step in").toBeGreaterThan(0.15);
+        expect(signs(before)).not.toBe("none");
+        expect(signs(after)).not.toBe("none");
+        expect(signs(after)).not.toBe(signs(before));
+        expect(figuresAt({ ...after, shown: obs, view: null }).some((f) => f.id.startsWith("door:")), "nobody waits any more").toBe(false);
+      }
+      expect(events.filter((x) => x.e === "arrived").map((x) => soundOf(x))).toEqual(["door.opens"]);
     }
   });
 });

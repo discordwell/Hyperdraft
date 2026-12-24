@@ -71,7 +71,7 @@ describe("the sim's players on the probe pack", () => {
 
 // Velvet stood at 1 for ever before a player who only covered up (test/park.test.ts), and this file never finished.
 describe("no boss fight goes on for ever", () => {
-  /** The starter through a boss, by one who plays each Brace and nothing else, and lands on anyone but the boss while others stand. */
+  /** The starter through a boss, by one who plays each Brace and nothing else, and lands on anyone but the boss while others stand. She tells the crowd of the last fight what it asks before her first turn. */
   function stalled(f: string, difficulty: "regular" | "hard"): number {
     const deck = STARTER.map((k) => ({ card: card(k), upgraded: false, tier: 0 }));
     let s = encounterState(game, { caseId: fight(f), difficulty, soured: false, deck, relics: [], flags: [], hp: game.content.economy.maxHp }, DEV[0]!);
@@ -84,7 +84,8 @@ describe("no boss fight goes on for ever", () => {
       const others = es.enc.enemies.filter((e) => (e.uid as number) !== boss).map((e) => `endTurn:land:${e.uid}`);
       const brace = legal.find((l) => l.action.t === "play" && es.run.deck[l.action.card]?.card === card("brace"));
       const trick = others.length === 0 ? undefined : legal.find((l) => l.action.t === "play");
-      const l = brace ?? trick ?? legal.find((x) => others.includes(x.key)) ?? legal.find((x) => x.key === "endTurn:ride") ?? legal.find((x) => x.action.t === "endTurn")!;
+      const call = legal.find((x) => x.action.t === "mech" && x.key.startsWith(`mech:${LINE}:call:`));
+      const l = call ?? brace ?? trick ?? legal.find((x) => others.includes(x.key)) ?? legal.find((x) => x.key === "endTurn:ride") ?? legal.find((x) => x.action.t === "endTurn")!;
       const r = step(game, s, l.action);
       if (!r.ok) throw new Error(`a legal action was refused: ${r.rejected.reason}`);
       s = r.state;
@@ -159,21 +160,20 @@ const uidOf = (g: Game, s: GameState, key: FoeKey): number => read(g, s).enc.ene
 
 describe("no rule forbids a first-turn kill (LN601: a very strong line may fell a boss on its first turn)", () => {
   const wagon = FIGHTS["a1-boss"]!;
-  it("promise 41: a planted line of the Pay Wagon's health lands and wins the fight on its first turn", () => {
+  const health = (s: GameState): number => read(game, s).enc.enemies.reduce((n, e) => n + e.hp + e.block, 0);
+  it("promise 41: a planted line of the health of the Pay Wagon and the two men before it lands on them and wins the fight on its first turn", () => {
     expect(wagon.tier).toBe("boss");
     const s0 = start("a1-boss");
-    const hp = read(game, s0).enc.enemies.find((e) => e.enemy === foe("pay_wagon"))!;
-    const s = withLine(game, s0, hp.hp + hp.block);
+    const s = withLine(game, s0, health(s0));
     expect(read(game, s).enc.turn).toBe(1);
-    const after = endTurn(game, s, `land:${uidOf(game, s, "pay_wagon")}`).state;
+    const after = endTurn(game, s, `land:${uidOf(game, s, "unpaid")}`).state;
     expect(after.run.lastEncounter?.result).toBe("victory");
     expect(after.run.closed).toContain(fight("a1-boss"));
   });
 
   it("and a line one short of it leaves the wagon standing at 1, the line spent", () => {
     const s0 = start("a1-boss");
-    const w = read(game, s0).enc.enemies.find((e) => e.enemy === foe("pay_wagon"))!;
-    const after = endTurn(game, withLine(game, s0, w.hp + w.block - 1), `land:${uidOf(game, s0, "pay_wagon")}`).state;
+    const after = endTurn(game, withLine(game, s0, health(s0) - 1), `land:${uidOf(game, s0, "unpaid")}`).state;
     expect(read(game, after).enc.enemies.find((e) => e.enemy === foe("pay_wagon"))!.hp).toBe(1);
     expect(lineIn(game, after).cards).toEqual([]);
   });

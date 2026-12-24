@@ -1,33 +1,27 @@
-// The teaching on screen (SPEC §11): the guided cellar's panel and its arrow
-// in the encounter. It does not block input: the panel sits in the stage's
-// open middle, off the one who speaks and off whoever fights. SPEC §11.2's margin notes are gone: on a fight they put 35 to 57 words
-// on screens the owner's rule holds to 30 (screen look 3, defect 2), and on the
-// board and the reward, read by eye since screen R4 (2026-12-05), every idea a
-// note taught (a lead's last day and hint, the days off, the card pick) is the
-// tooltip of the symbol it was about.
+// The lesson's words on the fight's own screen: what to do, then what came of it, and Skip at every moment. The fight
+// under them is a real one (course.ts); once its turn is played it takes no more presses. The arrow shows a hand that
+// does not know yet how a card is played or spent.
 
+import { useEffect, useRef } from "react";
+import type { CardUid } from "@yard/core";
+import type { SymbolName } from "../../shared/theme/symbols.ts";
 import { useSnap, useStore } from "../../shared/app/context.tsx";
-import type { Store } from "../../shared/app/store.ts";
-import { CHIP_H } from "../../shared/layout/encounter.ts";
+import { closedAt } from "../../shared/layout/closed.ts";
 import type { Rect } from "../../shared/layout/screens.ts";
+import { Sym } from "../../shared/ui/Sym.tsx";
 import type { EncounterModel } from "../../encounter/model.ts";
 import { guideMarks } from "../../encounter/guide.ts";
 import { handPlaces } from "../../encounter/hand-places.ts";
-import { GUIDE_BEATS, guideText, nextInWords } from "./guided.ts";
-import type { CardUid } from "@yard/core";
-import { parseSpendPayload } from "@yard/core";
+import { again, endsInNewRun, finish, leave, lessonNow, next } from "./course.ts";
 
 export { TEACH_CSS } from "./style.ts";
-
-// ---------------------------------------------------------------------------
-// The encounter
 
 /** The nearest point of `r`'s edge to `p`. */
 function edgePoint(r: Rect, p: { readonly x: number; readonly y: number }): { x: number; y: number } {
   return { x: Math.max(r.x, Math.min(r.x + r.w, p.x)), y: Math.max(r.y, Math.min(r.y + r.h, p.y)) };
 }
 
-/** The guided cellar's arrow, from the card to play to its target or the clip, over everything, taking no presses. */
+/** The arrow from the card to play to its target or the clip, over everything, taking no presses. */
 function Leader(props: { readonly from: { readonly x: number; readonly y: number }; readonly to: Rect; readonly frame: Rect }) {
   const end = edgePoint(props.to, props.from);
   const f = props.frame;
@@ -42,74 +36,132 @@ function Leader(props: { readonly from: { readonly x: number; readonly y: number
   );
 }
 
-/** The widest the guided panel is, at u = 1. */
-const PANEL_W = 330;
+/** The widest the words are, at u = 1. */
+const PANEL_W = 380;
 
-/** Where the guided panel sits: in the open middle of the stage, under the run bar and the case band, between Augie and the enemies. */
-function panelRect(m: EncounterModel): Rect {
+/**
+ * Where the words stand, the same in every position: in the stage's open middle, off Augie's side of it, under the case
+ * band. Once the case has closed its file lies across the middle with the stamp on it, and they stand under both.
+ * Regression (a new player, 2026-12-23): the last words of four positions of six lay under them and could not be read.
+ */
+export function panelRect(m: Pick<EncounterModel, "layout">, closed: boolean): Rect {
   const l = m.layout;
+  if (closed) {
+    const { file, stamp } = closedAt(l.backdrop, true);
+    const y = file.y + file.h + stamp.letters * 0.35;
+    // On a phone they reach as far as the stamp, half of it 2.4 letters long.
+    const w = l.phone === true ? stamp.x - 2.5 * stamp.letters - 8 - file.x : PANEL_W * l.u;
+    // On a desk off the middle, where a foe who is left stands.
+    return { x: l.phone === true ? file.x : l.backdrop.w / 2 - w, y, w, h: l.bottom.y + l.bottom.h - y - 8 };
+  }
   if (l.phone === true) {
-    // The phone's margin is a press wide (encounter-phone.ts): the panel stands at the top right instead, under the bar
-    // and over the cellar's rats and their chips, clear of Augie.
-    const x = Math.max(l.midStage.x, l.backdrop.w * 0.4);
-    const y = l.runBar.y + l.runBar.h + 6;
-    const chipsTop = Math.min(...l.chips.map((c) => c.foot - CHIP_H * l.u), l.floor - l.figureH);
-    return { x, y, w: l.backdrop.w - 8 - x, h: Math.max(96, chipsTop - 6 - y) };
+    // The room between Augie and the first of the foes, under the band and the sign at the door.
+    const y = l.caseBand.y + l.caseBand.h + 4;
+    return { x: l.backdrop.w * 0.22, y, w: l.backdrop.w * 0.36, h: l.bottom.y - 4 - y };
   }
   const mid = l.midStage;
-  const w = Math.min(PANEL_W * l.u, mid.w - 24 * l.u);
-  return { x: mid.x + (mid.w - w) / 2, y: mid.y + 12 * l.u, w, h: mid.h - 24 * l.u };
+  return { x: mid.x + 12 * l.u, y: mid.y + 12 * l.u, w: Math.min(PANEL_W * l.u, mid.w - 24 * l.u), h: mid.h - 24 * l.u };
 }
 
-/** The encounter's teaching: the guided cellar's panel, and nothing in a run. */
+/** A line with the symbols in it drawn: `{lips}`. */
+function Line(props: { readonly text: string }) {
+  return props.text.split(/\{(\w+)\}/).map((t, i) => (i % 2 === 1 ? <Sym key={i} name={t as SymbolName} size={20} label={t} style={{ verticalAlign: "-0.2em" }} /> : t));
+}
+
+/**
+ * While a lesson waits for NEXT its fight takes no press, and everything in it still explains itself under the pointer.
+ * Regression (a player's first half hour, 2026-12-23): a sheet lay over it all, so a sign the turn had just brought
+ * could not be asked what it was.
+ */
+function Rests() {
+  const ref = useRef<HTMLSpanElement>(null);
+  useEffect(() => {
+    const fight = ref.current?.parentElement;
+    if (fight == null) return;
+    const swallow = (e: Event) => {
+      if (e.target instanceof Element && e.target.closest("[data-region=guide]") !== null) return;
+      e.stopPropagation();
+      e.preventDefault();
+    };
+    for (const k of PRESSES) fight.addEventListener(k, swallow, true);
+    return () => PRESSES.forEach((k) => fight.removeEventListener(k, swallow, true));
+  }, []);
+  return <span ref={ref} hidden data-region="lesson-rests" />;
+}
+const PRESSES = ["pointerdown", "pointerup", "mousedown", "mouseup", "click", "dblclick", "contextmenu"] as const;
+
+/** The words of the lesson over the encounter, and nothing in a run. */
 export function EncounterTeach(props: { readonly m: EncounterModel }) {
-  const snap = useSnap();
-  return snap.mode === "guided" ? <GuidePanel m={props.m} /> : null;
-}
-
-/** Names for the caption's enemy labels, as the log says them ("Sewer Rat 2"), the departed included. */
-function enemyNames(store: Store): (uid: number) => string {
-  return (uid) => store.enemyName(uid);
-}
-
-/** The guided cellar's panel (SPEC §11.1): the beat, the next move in words, and what the screen cannot show of it (screen R4). */
-function GuidePanel(props: { readonly m: EncounterModel }) {
   const store = useStore();
   const snap = useSnap();
+  const now = lessonNow(store, snap);
+  // What came of a turn is said once it has been seen; while it plays out nothing is said, and the board has the page.
+  const last = useRef<typeof now>(null);
+  if (!snap.busy) last.current = now;
+  const said = last.current ?? now;
+  const playing = said !== now && now !== null && now.right !== null;
+  const over = said !== null && said.right !== null;
+  const go = said?.right === false ? again : next;
+  // The turn is played: a key goes on, and nothing else of the fight answers one.
+  useEffect(() => {
+    if (!over) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.repeat || e.altKey || e.ctrlKey || e.metaKey || store.getSnapshot().drawer !== null || e.key === "Escape" || e.key === "Tab") return;
+      e.stopImmediatePropagation();
+      if (e.key !== "Enter" && e.key !== " " && e.key.toLowerCase() !== "e") return;
+      e.preventDefault();
+      go(store);
+    };
+    window.addEventListener("keydown", onKey, true);
+    return () => window.removeEventListener("keydown", onKey, true);
+  }, [over, go, store]);
+  if (said === null) return null;
   const { m } = props;
-  const r = panelRect(m);
-  const frame = { x: 0, y: 0, w: m.layout.runBar.w, h: m.layout.bottom.y + m.layout.bottom.h };
-  const at = snap.guideAt;
-  const names = enemyNames(store);
+  const { lesson, right } = said;
+  const r = panelRect(m, over && snap.obs?.screen.view !== "encounter");
+  const frame = { x: 0, y: 0, w: m.layout.backdrop.w, h: m.layout.bottom.y + m.layout.bottom.h };
   const marks = guideMarks(snap);
-  const a = snap.suggested === null ? undefined : snap.obs?.legal.find((l) => l.key === snap.suggested)?.action;
-  const spent = a?.t === "endTurn" ? parseSpendPayload(a.payload)!.spend : [];
-  const staged = spent.length > 0 && spent.every((u) => snap.staging.spend.includes(u));
-  const text = typeof at === "number" ? guideText(at, staged) : null;
-  const next = a === undefined || snap.obs === null ? null : nextInWords(snap.obs, a, snap.staging.spend, names);
-  // The arrow: from the card to play to its target, or from the next card to spend to the clip.
   const cardUid = marks?.card ?? marks?.spend[0] ?? null;
   const from = cardUid === null ? null : handPlaces(store).of(m).get(cardUid as CardUid);
   const ti = marks?.target == null ? -1 : m.pv.enemies.findIndex((e) => e.uid === marks.target);
   const to = marks === null ? null : ti >= 0 ? m.layout.enemyPlates[ti] : marks.spend.length > 0 ? m.layout.clip : marks.card !== null ? m.playPoint : null;
+  // After the last position the ways out are the run and the title.
+  const end = over && said.at + 1 === said.of;
+  const text = right === null ? lesson.asks : right ? lesson.answer : lesson.wrong;
   return (
     <>
-      <div data-region="guide" style={{ position: "absolute", left: r.x, top: r.y, width: r.w, maxHeight: r.h, overflowY: "auto", zIndex: "var(--z-preview)" }}>
-        <aside className="teach-note paper" role="note" aria-live="polite" data-guide-beat={text?.beat ?? "off"}>
-          <div className="teach-kicker">TUTORIAL{text !== null ? ` ${text.beat}/${GUIDE_BEATS}` : ""}</div>
-          {at === "off" ? (
-            <p style={{ margin: "4px 0 0" }} data-guide-off="true">
-              You're on your own now. The rats will keep coming.
+      {over && (snap.obs?.screen.view === "encounter" ? <Rests /> : <div data-region="lesson-over" style={{ position: "absolute", inset: 0, zIndex: "var(--z-preview)" }} />)}
+      <div data-region="guide" style={{ position: "absolute", left: r.x, top: r.y, width: r.w, maxHeight: r.h, zIndex: "var(--z-preview)" }}>
+        <aside className="teach-note paper" role="note" aria-live="polite" data-lesson={said.at + 1} data-right={right === null ? undefined : String(right)}>
+          <div className="teach-kicker">
+            {said.at + 1} OF {said.of}
+            {!end && (
+              <button type="button" className="teach-skip" data-control="lesson-skip" onClick={() => leave(store)}>
+                SKIP
+              </button>
+            )}
+          </div>
+          {!playing && (
+            <p>
+              <Line text={text} />
             </p>
-          ) : (
-            <>
-              {next !== null && (
-                <div className="display" data-guide-next="true" style={{ fontSize: "var(--fs-lg)", lineHeight: 1.1, margin: "4px 0" }}>
-                  {next}
-                </div>
+          )}
+          {right !== null && (
+            <div className="row teach-row">
+              {right === false && (
+                <button type="button" className="spot-fill" data-control="lesson-again" onClick={() => again(store)}>
+                  AGAIN
+                </button>
               )}
-              {text !== null && <p style={{ margin: 0 }}>{text.look}</p>}
-            </>
+              <button type="button" className={right ? "spot-fill" : undefined} data-control="lesson-next" onClick={() => next(store)}>
+                {!end ? "NEXT" : endsInNewRun(store) ? "NEW RUN" : "BACK TO THE RUN"}
+              </button>
+              {end && (
+                <button type="button" data-control="lesson-title" onClick={() => finish(store, "title")}>
+                  TITLE
+                </button>
+              )}
+            </div>
           )}
         </aside>
       </div>

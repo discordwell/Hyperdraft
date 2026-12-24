@@ -4,7 +4,7 @@
 import { beforeAll, describe, expect, it } from "vitest";
 import type { Game, GameState } from "../../../packages/core/src/index.ts";
 import { legalActions, observe } from "../../../packages/core/src/index.ts";
-import { fight } from "../content/keys.ts";
+import { fight, part as partId } from "../content/keys.ts";
 import { PARK } from "../content/park.ts";
 import { crowdAdds } from "../mechanics/line/crowd.ts";
 import { lineEnemyOp } from "../mechanics/line/foes.ts";
@@ -39,8 +39,27 @@ describe("the crowd at the Last Park", () => {
     expect(keys.some((k) => k.startsWith("mech:line:"))).toBe(false);
   });
 
-  it("takes the kind her deck holds most of when she ends the turn without a word", () => {
-    expect(viewOf(endTurn(game, asked(), "ride").state).crowd).toMatchObject({ asks: null, called: "flip" });
+  // Regression (2026-12-23, a fresh player): under Locals Only an Ollie is a trick of the place's own kind, and the page counted none of them.
+  it("counts a plain card as a trick of the park's own kind under Locals Only", () => {
+    const deck = ["kickflip", "ollie", "ollie", "three_sixty"];
+    const tricks = (s: GameState) => Object.fromEntries(viewOf(s).crowd!.asks!.map((x) => [x.kind, x.tricks]));
+    const own = viewOf(asked(deck)).spot.kinds[0]!;
+    const was = tricks(asked(deck));
+    expect(tricks(edit(game, asked(deck), (es) => void es.run.relics.push(partId("locals_only"))))).toEqual({ ...was, [own]: was[own]! + 2 });
+  });
+
+  // Regression (2026-12-23, a player's film): RIDE ON was there while they asked. The foes' turn played behind the question and the crowd took flips for her.
+  it("ends no turn before she has answered, and never answers for her", () => {
+    const ends = (s: GameState) => legalActions(game, s).map((l) => String(l.key)).filter((k) => k.startsWith("endTurn:"));
+    // A line that stands already, from a part or a debt, does not land over the question either.
+    const lined = edit(game, call(asked(), "spin"), (es) => void (lineOf(es)!.called = null));
+    for (const s of [asked(), lined]) {
+      expect(ends(s)).toEqual([]);
+      expect(() => endTurn(game, s, "ride")).toThrow();
+      expect(() => endTurn(game, s, `land:${read(game, s).enc.enemies[0]!.uid}`)).toThrow();
+      expect(viewOf(s).crowd).toMatchObject({ called: null });
+    }
+    expect(ends(call(asked(), "spin"))).toEqual(["endTurn:ride"]);
   });
 
   it("is in no other fight", () => {

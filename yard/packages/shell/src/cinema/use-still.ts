@@ -3,8 +3,11 @@
 
 import { useSyncExternalStore } from "react";
 
-/** A figure's picture: its PNG as a URL, `waiting` until it is drawn, `none` where no 3D draws it. */
-export type Still = { readonly url: string } | "waiting" | "none";
+/**
+ * A figure's picture: its PNG as a URL, `waiting` until it is drawn, `none` where no 3D draws it. `face`: where across it
+ * the middle of its face is, 0 to 1 from the left, for a place that shows a part of it.
+ */
+export type Still = { readonly url: string; readonly face?: number } | "waiting" | "none";
 
 export type Stills = {
   /** What there is of a figure's picture now. */

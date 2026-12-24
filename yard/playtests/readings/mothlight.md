@@ -1,10 +1,9 @@
-# Mothlight: the build of 23 December 2026 with Grey Whiskers' fog and The Two Choirs (393fd311e), read by 08:15 UTC
+# Mothlight: six cards with a plain use of their own (5609ee7970), read by 06:03 UTC on 24 December 2026
 
-- **A strong human should win about one run in four on Hard.** Our strongest test player, going boldly over the map, won 8 of 30 runs, so 14 to 44 in 100. On the 29 starts it shares with the build before (4eea5487d) it won 8 now and 12 then, which chance alone can do.
-- **A player with a person's habits wins one run in ten:** 3 of 30, so 3 to 26 in 100, and 3 of the same 30 before.
-- **The three new bosses are as dear as the old ones.** The Fog Bank takes 9.6 health from the strongest player beside 8.2 and 10.5 for the two others of Act 1. Sent the same 70 decks, The Two Choirs take 22.4 health, The Organ Loft 20.9 and The Bell Tower 18.3. Sent the same 64, The Whale of the build after takes 27.7, The Last Beacon 29.2 and The Light That Walks 27.2.
-- **The strongest player loses in Act 3,** in 18 of its 22 lost runs: ten in ordinary rooms, two in hard rooms and six at the bosses, where it arrives with about 44 health.
-- **With habits the runs end in Act 2:** 19 of 30, where it was 12. Its hard rooms ended nine of them.
-- **Two rooms that were made lighter do not play lighter yet.** Candlemas takes 21.9 health and ended 3 of 9 meetings, as before; The Undercroft took 23.5 where it took 16.0. Glass Shallows and Moon Pools end fewer runs than they did. All four counts are small.
-- **What to change first:** the hard rooms of Act 2, so that a player who is not the strongest comes out of them with something left.
-- How: 60 runs on Hard from the same 30 starts, by players that see only what a player sees, and 402 boss fights fought from the decks and health that earlier runs brought to them. The Whale's build is counted by its boss fights only.
+- **It is as hard as before.** Our test player that keeps the lantern lit won 3 of 20 on Hard, 5 of 20 on the build before from the same starts. Twenty runs cannot tell those apart; a strong human should win about one run in four.
+- **Five of the six cards are taken now.** Offered and taken: Round the Lamp 17 and 9, Cold Current 15 and 8, Sandbar 7 and 6, Sandflies 7 and 4, Rock Salt 10 and 3. On the build before the five were offered 56 times and taken twice.
+- **St. Elmo's Fire is still left lying:** offered 11 times, taken once.
+- **Sandbar stood in all three winning decks,** Round the Lamp in two. Three runs are a hint and no more.
+- **Keelhaul and Twin Flint stay the ones to take.** Keelhaul is good in any deck, and runs that began with Twin Flint won more often than runs with one of the three newer first lanterns.
+- **What to change first:** a better reason to take St. Elmo's Fire.
+- How: twenty whole runs on Hard with free choice, on the starts of the page before. Twin Flint was taken whenever it was offered. The player sees only what a player sees and rates cards by the health they save in the game's own trial fights. Regular was not played.

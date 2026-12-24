@@ -107,7 +107,7 @@ export function foeGrows(es: EncSim, s: FallState, uid: EnemyUid, n: number): vo
  * and what was left of the blow is gone. `told` tells the blow, before the fall it brings: on a hunter the whole of it, also
  * where it had less health left than that.
  */
-export function foeTakes(es: EncSim, s: FallState, uid: EnemyUid, n: number, by: EffectSource, o: { readonly stopped?: false; readonly told?: (n: number) => void } = {}): number {
+export function foeTakes(es: EncSim, s: FallState, uid: EnemyUid, n: number, by: EffectSource, o: { readonly cause: Cause; readonly stopped?: false; readonly told?: (n: number) => void }): number {
   const e = enemyByUid(es, uid);
   if (e === null || e.hp <= 0 || es.enc.outcome !== null) return 0;
   const kin = isKin(es, e);
@@ -123,6 +123,7 @@ export function foeTakes(es: EncSim, s: FallState, uid: EnemyUid, n: number, by:
   else if (lost > 0) {
     ownHears(es, s, "hurt", lost);
     takesForm(es, s, e);
+    happen(es, s, { what: "bleeds", who: null, n: lost, cause: o.cause });
   }
   return lost;
 }
@@ -214,7 +215,7 @@ export function rakes(es: EncSim, s: FallState, e: EnemyState, n: number, whom: 
   });
 }
 
-/** Its tail stuns each follower that struck this turn: it is no strike, and what it stuns stays tapped as her next turn starts (turn.ts `rests`). */
+/** Its tail stuns each follower that struck this turn: it is no strike, and what it stuns stays tired as her next turn starts (turn.ts `rests`). */
 function tails(es: EncSim, s: FallState, e: EnemyState): void {
   for (const f of s.followers) {
     if (!hasStruck(s, f)) continue;
@@ -260,7 +261,7 @@ export const fallEnemyOp: NonNullable<Mechanic<FallState>["enemyOp"]> = {
     // A kin's strike is its power, and its health grows with it.
     if (ev === "grow") return `its strikes grow by ${n}`;
     if (ev === "rake") return `rakes every follower for ${n}`;
-    if (ev === "tail") return "its tail stuns each follower that struck this turn: it stays tapped next turn";
+    if (ev === "tail") return "its tail stuns each follower that struck this turn: it stays tired next turn";
     if (ev === "swallow") return "swallows your biggest follower whole, before it strikes";
     if (ev === "wait") return "waits, so it can block in your next turn";
     if (ev === "rest") return "does nothing to you this turn";
@@ -399,7 +400,7 @@ export function huntBegins(es: EncSim, s: FallState): void {
       now.stung -= wears;
       showMarks(es, s, uid);
       hurtFrom(e, cause);
-      foeTakes(es, s, uid, n, FALL_SOURCE, { stopped: false, told: (took) => tell(es, s, FALL_EV.stung, took, { who: { e: uid }, cause }) });
+      foeTakes(es, s, uid, n, FALL_SOURCE, { cause, stopped: false, told: (took) => tell(es, s, FALL_EV.stung, took, { who: { e: uid }, cause }) });
     }
   });
   if (es.enc.outcome !== null) return;

@@ -49,6 +49,8 @@ export type Envelope = {
   readonly variant?: TuningName;
   /** What the run's end did to the player's count (past.ts), once it is counted, so its page says it again after a reload. */
   readonly end?: RunEnd;
+  /** The casebook's lines he has looked at (found.ts); absent before he first opens it. */
+  readonly read?: readonly string[];
 };
 
 export type SaveLoad =
@@ -82,9 +84,9 @@ export function hashOf(game: Game): string {
 }
 
 /** `game` is the game the run plays (core gameForRun): the save carries its content hash and names its variant. */
-export function envelopeOf(game: Game, state: GameState, journal: readonly JournalEntry[], profile: ClientProfile, receipt: CaseReceipt | null, rec: RecorderState | "off" | null = null, end: RunEnd | null = null): Envelope {
+export function envelopeOf(game: Game, state: GameState, journal: readonly JournalEntry[], profile: ClientProfile, receipt: CaseReceipt | null, rec: RecorderState | "off" | null = null, end: RunEnd | null = null, read: readonly string[] = []): Envelope {
   const variant = tuningOf(game);
-  return { v: 1, schema: SCHEMA, contentHash: hashOf(game), state, journal, profile, receipt, ...(rec === null ? {} : { rec }), ...(variant === null ? {} : { variant }), ...(end === null ? {} : { end }) };
+  return { v: 1, schema: SCHEMA, contentHash: hashOf(game), state, journal, profile, receipt, ...(rec === null ? {} : { rec }), ...(variant === null ? {} : { variant }), ...(end === null ? {} : { end }), ...(read.length === 0 ? {} : { read }) };
 }
 
 /** Writes the slot. Returns the error text when storage throws; the game keeps playing either way. */
@@ -142,17 +144,20 @@ export function readSave(store: KeyValueStore, game: Game, page: TuningName | nu
   const moved = env.contentHash === state.contentHash ? continueRetired(game, state) : null;
   if (moved !== null) {
     const now = tuningOf(gameForRun(game, moved.run));
-    return { kind: "ok", envelope: { v: 1, schema: SCHEMA, contentHash: moved.contentHash, state: moved, journal: env.journal ?? [], profile, receipt: env.receipt ?? null, ...(now === null ? {} : { variant: now }) } };
+    return { kind: "ok", envelope: { v: 1, schema: SCHEMA, contentHash: moved.contentHash, state: moved, journal: env.journal ?? [], profile, receipt: env.receipt ?? null, ...(now === null ? {} : { variant: now }), ...savedRead(env.read) } };
   }
   const played = savedGame(game, state);
   const variant = played === null ? null : tuningOf(played);
   // The envelope's name and the state's must agree: a save that says one variant and plays another is not this build's.
   if (played === null || env.contentHash !== hashOf(played) || (env.variant !== undefined && env.variant !== variant)) return { kind: "stale", profile };
   const end = savedEnd(state.run.difficulty, env.end);
-  const envelope: Envelope = { v: 1, schema: SCHEMA, contentHash: env.contentHash, state, journal: env.journal ?? [], profile, receipt: env.receipt ?? null, ...(env.rec === undefined ? {} : { rec: env.rec }), ...(variant === null ? {} : { variant }), ...(end === null ? {} : { end }) };
+  const envelope: Envelope = { v: 1, schema: SCHEMA, contentHash: env.contentHash, state, journal: env.journal ?? [], profile, receipt: env.receipt ?? null, ...(env.rec === undefined ? {} : { rec: env.rec }), ...(variant === null ? {} : { variant }), ...(end === null ? {} : { end }), ...savedRead(env.read) };
   if (page !== null && variant !== null && variant !== page) return { kind: "otherVariant", profile, saved: variant, page, envelope };
   return { kind: "ok", envelope };
 }
+
+/** The casebook's lines looked at, as a save has them. */
+const savedRead = (raw: unknown): { readonly read?: readonly string[] } => (Array.isArray(raw) ? { read: raw.filter((t): t is string => typeof t === "string") } : {});
 
 /** The browser's localStorage, or null when the browser blocks it. */
 export function browserStore(): KeyValueStore | null {
@@ -200,6 +205,8 @@ export type Settings = {
    * off, nothing of a run is recorded or sent (session.ts `stopRecording`).
    */
   readonly record: boolean;
+  /** How far this browser's player has come with the lesson (run/teach): never met, offered or left early, or taken to its end. */
+  readonly lessons: "none" | "met" | "learnt";
 };
 
 export const DEFAULT_SETTINGS: Settings = {
@@ -209,6 +216,7 @@ export const DEFAULT_SETTINGS: Settings = {
   playWhenMuted: false,
   labels: false,
   record: true,
+  lessons: "none",
 };
 
 export function readSettings(store: KeyValueStore | null): Settings {

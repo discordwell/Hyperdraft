@@ -45,6 +45,8 @@ export function cardWords(game: Game, card: CardDef, tier: number, held?: readon
   const fight = now?.fight != null && now.inHand !== null && now.fight.run.deck[now.inHand]?.tier === tier ? asPaid(now.fight, now.inHand) : null;
   const parts = fight === null || face.effect.length === 0 ? null : partsNow(fight, now!.inHand!);
   const ctx: EffectCtx | null = parts === null ? null : { source: { src: "card", card: now!.inHand!, attack: card.type === "attack" }, target: null, subject: null, paired: false };
+  // What stays in play says the number that holds now.
+  const inPlay = now?.fight != null && now.card !== undefined && now.fight.enc.piles.habits.includes(now.card) ? fightOf(now.fight) : null;
   const at = (k: number): Now | null => (parts === null ? null : { es: parts(Math.min(k, face.effect.length - 1)), ctx: ctx! });
   // What lasts and a jar's own turn deal from no card: her Might is in them, and nothing that asks for an attack played.
   const lasting: Now | null = fight === null ? null : { es: fight, ctx: { source: { src: "module", id: MOULT }, target: null, subject: null, paired: false } };
@@ -59,6 +61,7 @@ export function cardWords(game: Game, card: CardDef, tier: number, held?: readon
     if (how === "@") return times(Number(path) * often.happens * often.hits);
     const steps = path.split(/(?=[.!])/), k = Number(steps[0]);
     const op = opAt(of === "t" ? "triggers" : face.effect, steps, card, side);
+    if (inPlay?.most != null && op.op === "mech" && op.ev === "most") return String(inPlay.most.n);
     const here = of === "t" ? lasting : at(k), before = of === "" ? Array.from({ length: often.happens }, () => face.effect.slice(0, k)).flat() : [];
     if (how === "=" && here !== null && counted(op, here)) whole.add(path);
     if (how === "%" && whole.has(path)) return "";
@@ -122,6 +125,8 @@ function lands(effect: Effect, blow: number, es: EncSim, card: CardUid): Often {
   const of = (x: Op): number => played.filter((y) => y === x).length;
   // A cast falls once, on each foe as often as an attack hits.
   if (op?.op === "mech" && op.ev === "topple") return { happens: 1, hits: s.swings };
+  // One that comes to nothing as it is played (the Taster has it) still says what it is.
+  if (of(step) === 0) return ONCE;
   return { happens: of(step), hits: op === undefined ? 1 : of(hit) / of(step) };
 }
 
@@ -161,7 +166,7 @@ const amountOf = (op: Op): Amount => (op.op === "mech" && op.ev === "holdMore" ?
 const byMight = (a: Amount): boolean => typeof a !== "number" && a.of.count === "mech" && a.of.of === ("might" satisfies CountOf);
 
 /** Counts on the foe the card goes to: none is chosen while it is in the hand, so there they are said as the rule alone. */
-const AIMED: ReadonlySet<string> = new Set(["aimCracked", "aimCracks", "aimEights", "metNow", "metEver"] satisfies CountOf[]);
+const AIMED: ReadonlySet<string> = new Set(["aimCracked", "aimCracks", "aimEights", "aimFell", "metNow", "metEver"] satisfies CountOf[]);
 const aimed = (a: Amount): boolean => typeof a !== "number" && a.of.count === "mech" && AIMED.has(a.of.of);
 
 /** Where all of the card happens again, step k is said once and for all of it: what she holds on to, and what is on the foe by the time the card's blow lands once for each of it. */
@@ -259,7 +264,7 @@ export function said(was: string, now: string): readonly Said[] {
 export type AfterMoult = { readonly text: string; readonly said: readonly Said[]; readonly cost: number | null };
 /**
  * The hand as it would be if she moulted now, by card: the rules make the moult on a copy, relics and cards in play and
- * Crab's Eyes included, and `state` is not touched. Null where she cannot. Only cards she holds now: one that the moult
+ * Another One Under It included, and `state` is not touched. Null where she cannot. Only cards she holds now: one that the moult
  * would draw or bring back is not hers to see yet.
  */
 export function handAfterMoult(game: Game, state: GameState): Readonly<Record<number, AfterMoult>> | null {

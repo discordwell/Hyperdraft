@@ -9,16 +9,26 @@
 // it clear of any chip row: the frames and labels of the whole stage and the
 // band's strip ran through Big Sal's chips (screen look 2, defect 10).
 
-import { useLayoutEffect, useState, useSyncExternalStore } from "react";
+import { useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
+import type { CardFaceView } from "@yard/core";
 import { useSnap, useStore } from "../shared/app/context.tsx";
 import type { Rect } from "../shared/layout/screens.ts";
+import { Strike } from "../shared/ui/Sym.tsx";
 import { Card } from "../shared/ui/card/Card.tsx";
 import { aimedFace } from "../shared/ui/card/words.ts";
-import type { DragBack } from "./drag.ts";
-import { BACK_MS, dragOf } from "./drag.ts";
+import { paced } from "../shared/app/pace.ts";
+import { CARRIED, Carry, PARK_MS } from "./carry.ts";
+import type { DragBack, DragState } from "./drag.ts";
+import { BACK_MS, dragOf, stopsHim } from "./drag.ts";
 import { handPlaces } from "./hand-places.ts";
 import type { EncounterModel } from "./model.ts";
 import { at } from "./place.ts";
+
+/** Whether a card is Paired as it lies in the hand: lifted out of it, it looks as it did there. */
+const paired = (m: EncounterModel, uid: number): boolean => m.hand.some((h) => h.uid === uid && h.paired);
+
+/** On a phone the letters of the raised card it is lifted out of (PhoneHand.tsx). */
+const floor = (m: EncounterModel): number | undefined => (m.layout.phone === true ? 12 : undefined);
 
 /** The case band's panel and every chip row on the stage, as drawn, in design pixels (none outside a page). */
 function drawn(): { readonly panel: Rect | null; readonly rows: readonly Rect[] } {
@@ -35,6 +45,15 @@ function drawn(): { readonly panel: Rect | null; readonly rows: readonly Rect[] 
   return { panel: panel === null ? null : box(panel), rows: [...document.querySelectorAll("[data-intent-of], [data-arrival-of], [data-tell], [data-scene-chips]")].map(box) };
 }
 
+/** The foot of a step's tile on the page, in design pixels; null outside a page. */
+function footOf(step: string): number | null {
+  const app = typeof document === "undefined" ? null : document.querySelector<HTMLElement>("[data-region=app]");
+  const tile = app?.querySelector(`[data-step-key="${step}"]`);
+  if (app == null || tile == null) return null;
+  const a = app.getBoundingClientRect();
+  return (tile.getBoundingClientRect().bottom - a.top) / (app.offsetWidth === 0 ? 1 : a.width / app.offsetWidth);
+}
+
 const meets = (a: Rect, b: Rect): boolean => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
 
 /** A card springing back from where it was let go to its place in the hand or the clip. */
@@ -47,11 +66,62 @@ function Back(props: { readonly m: EncounterModel; readonly back: DragBack; read
   }, [back.id]);
   const face = m.faceOf(back.uid);
   if (face === null) return null;
-  const p = landed ? { x: home.x, y: home.y } : { x: back.x, y: back.y };
+  const { r, rot, k, grab } = back.drawn ?? { r: { ...home, x: back.x, y: back.y }, rot: 0, k: 1, grab: { x: 0, y: 0 } };
+  // Held by the spot it was taken by, so its box at its own size stands off from the one drawn by what it grew.
+  const p = landed ? { x: home.x, y: home.y, rot: 0, k: 1 } : { x: r.x - grab.x * (1 - k), y: r.y - grab.y * (1 - k), rot, k };
   return (
-    <div data-springing={back.uid} style={{ position: "absolute", left: 0, top: 0, transform: `translate(${p.x}px, ${p.y}px)`, transition: props.reduced ? undefined : `transform ${BACK_MS}ms cubic-bezier(.2, 1.3, .4, 1)`, zIndex: "var(--z-flight)", pointerEvents: "none" }}>
-      <Card face={face} act={m.act} w={home.w} h={home.h} trueSize typeWord={false} />
+    <div data-springing={back.uid} style={{ position: "absolute", left: 0, top: 0, transformOrigin: `${grab.x}px ${grab.y}px`, transform: `translate(${p.x}px, ${p.y}px) rotate(${p.rot}deg) scale(${p.k})`, transition: props.reduced ? undefined : `transform ${paced(BACK_MS)}ms cubic-bezier(.2, 1.3, .4, 1)`, zIndex: "var(--z-flight)", pointerEvents: "none" }}>
+      <Card face={face} act={m.act} w={home.w} h={home.h} trueSize typeWord={false} paired={paired(m, back.uid)} textFloor={floor(m)} />
     </div>
+  );
+}
+
+/** The card in the air, or standing over its slot while it is aimed (carry.ts). */
+function Carried(props: { readonly m: EncounterModel; readonly d: DragState; readonly face: CardFaceView; readonly parked: Rect | null; /** Over a step: the foot of its tile. The card hangs under it, so that he sees which one lights. */ readonly under: number | null }) {
+  const store = useStore();
+  const { m, d, parked, under } = props;
+  const box = useRef<HTMLDivElement>(null);
+  const size = m.layout.card;
+  const carry = useRef<Carry | null>(null);
+  if (carry.current === null) carry.current = new Carry({ x: d.x - d.grab.x, y: d.y - d.grab.y, k: d.k }, store.clock.now(), paced(CARRIED.ms));
+  const k = parked === null ? CARRIED.k : parked.w / size.w;
+  const to = parked === null ? { x: d.x - d.grab.x, y: d.y - d.grab.y, k } : { x: parked.x - d.grab.x * (1 - k), y: parked.y - d.grab.y * (1 - k), k };
+  if (parked === null && under !== null) to.y = Math.max(to.y, under + 8 * m.layout.u - d.grab.y * (1 - k));
+  const off = parked !== null || under !== null;
+  const latest = useRef({ to, off });
+  latest.current = { to, off };
+  const draw = () => {
+    const p = carry.current!.step(latest.current.to, latest.current.off, store.clock.now(), paced(PARK_MS));
+    dragOf(store).drawn = { r: { x: p.x + d.grab.x * (1 - p.k), y: p.y + d.grab.y * (1 - p.k), w: size.w * p.k, h: size.h * p.k }, rot: p.lean, k: p.k, grab: d.grab };
+    if (box.current !== null) box.current.style.transform = `translate(${p.x}px, ${p.y}px) rotate(${p.lean}deg) scale(${p.k})`;
+  };
+  useLayoutEffect(draw);
+  useLayoutEffect(() => {
+    let on = true;
+    store.clock.loop(() => {
+      if (on) draw();
+      return on;
+    });
+    return () => void (on = false);
+    // One loop for as long as the card is held; it reads the newest place.
+  }, []);
+  return (
+    <div ref={box} data-dragged={d.uid} data-parked={parked === null ? undefined : "true"} style={{ position: "absolute", left: 0, top: 0, transformOrigin: `${d.grab.x}px ${d.grab.y}px`, boxShadow: parked === null ? "var(--shadow-hard)" : "0 0 0 3px var(--aim-ring), var(--shadow-hard)", borderRadius: "var(--radius-card)" }}>
+      <Card face={props.face} act={m.act} w={size.w} h={size.h} trueSize typeWord={false} paired={paired(m, d.uid)} textFloor={floor(m)} />
+    </div>
+  );
+}
+
+/** Over a man whose move the card stops: said on his chest, as SPEND is beside the case, so that it is not taken for a play. A blow stops him in his slot alone, and there the slot lights, not he. */
+function StopLabel(props: { readonly m: EncounterModel; readonly uid: number }) {
+  const { m, uid } = props;
+  const i = m.pv.enemies.findIndex((e) => e.uid === uid);
+  const feet = m.layout.enemyFeet[i];
+  if (feet === undefined) return null;
+  return (
+    <span className="enc-zone-label" data-zone-label="answer" data-hot="true" style={{ position: "absolute", left: feet.x, top: feet.y - (m.layout.enemyDrawn[i] ?? m.layout.figureH) * 0.5, transform: "translate(-50%, -50%)", marginTop: 0, zIndex: "var(--z-preview)", whiteSpace: "nowrap" }}>
+      STOP
+    </span>
   );
 }
 
@@ -68,11 +138,10 @@ export function DragLayer(props: { readonly m: EncounterModel; readonly spendabl
     return slot === undefined ? null : <Back m={m} back={back} home={back.from === "hand" ? slot : { ...slot, w: m.layout.card.w, h: m.layout.card.h }} reduced={props.reduced} />;
   }
   const l = m.layout;
-  const face = aimedFace(m.faceOf(d.uid), d.zone === "answer" ? null : d.target);
+  const face = aimedFace(m.faceOf(d.uid), stopsHim(d.zone) ? null : d.target);
   const options = m.playsOf(d.uid);
   const targeted = options.some((o) => o.target !== null);
   const canSpend = d.from === "hand" && props.spendable.has(d.uid);
-  const playLabel = options.length === 0 ? "CANNOT BE PLAYED NOW" : "PLAY";
   const page = drawn();
   const panel = page.panel ?? { x: l.band.x, y: l.band.y, w: l.band.h * 3, h: l.band.h };
   const frame = { x: panel.x - 4, y: panel.y - 4, w: panel.w + 8, h: panel.h + 8 };
@@ -82,31 +151,27 @@ export function DragLayer(props: { readonly m: EncounterModel; readonly spendabl
   return (
     <div data-region="drag" style={{ position: "absolute", inset: 0, pointerEvents: "none", zIndex: "var(--z-flight)" }}>
       {!targeted && (
-        <div className="enc-zone" data-zone="play" data-hot={d.zone === "play" ? "true" : undefined} style={at({ x: l.stage.x + 8, y: l.stage.y + 8, w: l.stage.w - 16, h: l.stage.h - 16 })}>
-          <span className="enc-zone-label">{playLabel} ▲</span>
+        <div className="enc-zone enc-zone-play" data-zone="play" data-hot={d.zone === "play" ? "true" : undefined} style={at({ x: l.stage.x + 8, y: l.stage.y + 8, w: l.stage.w - 16, h: l.stage.h - 16 })}>
+          {!stopsHim(d.zone) && (
+            <span className="enc-zone-label" data-no-play={options.length === 0 ? "true" : undefined}>
+              PLAY ▲{options.length === 0 && <Strike />}
+            </span>
+          )}
         </div>
       )}
+      {stopsHim(d.zone) && !targeted && d.target !== null && <StopLabel m={m} uid={d.target} />}
       {canSpend && (
         <>
-          <div className="enc-zone" data-zone="spend" data-hot={d.zone === "spend" ? "true" : undefined} style={at(frame)} />
+          <div className="enc-zone enc-zone-band" data-zone="spend" data-hot={d.zone === "spend" ? "true" : undefined} style={at(frame)} />
           <span className="enc-zone-label" data-zone-label="spend" data-hot={d.zone === "spend" ? "true" : undefined} style={{ position: "absolute", left: label.x, top: label.y, marginTop: 0, zIndex: "var(--z-preview)" }}>
             SPEND ▸
           </span>
-          <div className="enc-zone" data-zone="spend" data-hot={d.zone === "spend" ? "true" : undefined} style={at({ x: l.clip.x - 4, y: l.clip.y - 4, w: l.clip.w + 8, h: l.endTurn.y - l.clip.y })}>
+          <div className="enc-zone enc-zone-clip" data-zone="spend" data-hot={d.zone === "spend" ? "true" : undefined} style={at({ x: l.clip.x - 4, y: l.clip.y - 4, w: l.clip.w + 8, h: l.endTurn.y - l.clip.y })}>
             <span className="enc-zone-label">SPEND ▸</span>
           </div>
         </>
       )}
-      {face !== null && props.parked !== null && (
-        <div data-dragged={d.uid} data-parked="true" style={{ position: "absolute", left: props.parked.x, top: props.parked.y, boxShadow: "0 0 0 3px var(--aim-ring), var(--shadow-hard)", borderRadius: "var(--radius-card)" }}>
-          <Card face={face} act={m.act} w={props.parked.w} h={props.parked.h} trueSize typeWord={false} />
-        </div>
-      )}
-      {face !== null && props.parked === null && (
-        <div data-dragged={d.uid} style={{ position: "absolute", left: d.x - d.grab.x, top: d.y - d.grab.y, transform: "rotate(-3deg)", boxShadow: "var(--shadow-hard)" }}>
-          <Card face={face} act={m.act} w={l.card.w} h={l.card.h} trueSize typeWord={false} />
-        </div>
-      )}
+      {face !== null && <Carried key={d.uid} m={m} d={d} face={face} parked={props.parked} under={d.step == null ? null : footOf(d.step)} />}
     </div>
   );
 }

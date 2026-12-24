@@ -27,6 +27,8 @@ import { COURSE, NOISE } from "../mechanics/types.ts";
 const STARTER = STARTER_DECK.map((k) => ({ card: `delve_${k}` as CardId, upgraded: true, tier: 1 }));
 /** The four keepsakes whose words give every foe something as a fight opens. */
 const GIFTS: readonly CourseKeepsake[] = ["wedgebag", "coldchisel", "glowglass", "sunstone"];
+/** With those that give a few Cracks beside what else they do (2026-12-23). */
+const GIVERS: readonly CourseKeepsake[] = [...GIFTS, "colours", "splitting", "frostwedge"];
 
 function fightWith(n: number, keys: readonly CourseKeepsake[], seed = 1): GameState {
   return encounterState(game, { caseId: fightId(n), difficulty: "regular", soured: false, deck: STARTER, relics: keys.map((k) => relicId(keepsakeId(k))), flags: [], hp: 70 }, seed, createLog(false));
@@ -191,12 +193,12 @@ describe("LN466: what every foe gains as a fight opens reaches a foe that comes 
       return same ? [] : [r.id];
     });
     expect(missing).toEqual([]);
-    // The four are the pool's whole list today.
-    expect(KEEPSAKES.filter((r) => r.passives.triggers.some(opening)).map((r) => r.id).sort()).toEqual(GIFTS.map((k) => keepsakeId(k)).sort());
+    // These are the pool's whole list today.
+    expect(KEEPSAKES.filter((r) => r.passives.triggers.some(opening)).map((r) => r.id).sort()).toEqual(GIVERS.map((k) => keepsakeId(k)).sort());
   });
 
   it("their words say it reaches a foe as it comes into a fight, the game's words for an arrival", () => {
-    for (const k of GIFTS) expect([k, KEEPSAKE_WORDS[k]]).toEqual([k, expect.stringContaining("as it comes into a fight")]);
-    for (const k of GIFTS) expect([k, KEEPSAKE_WORDS[k]]).toEqual([k, expect.not.stringContaining("starts each fight")]);
+    for (const k of GIVERS) expect([k, KEEPSAKE_WORDS[k]]).toEqual([k, expect.stringMatching(/as it comes in\b|as it comes into a fight|(?:Foes come|Every foe comes) in(?:to a fight)? with/)]);
+    for (const k of GIVERS) expect([k, KEEPSAKE_WORDS[k]]).toEqual([k, expect.not.stringContaining("starts each fight")]);
   });
 });

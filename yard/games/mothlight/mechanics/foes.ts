@@ -3,7 +3,7 @@
 
 import type { ActionId, CardId, CardUid, EncSim, EnemyId, EnemyState, EnemyUid, Json, Mechanic, PatternDef, TraitDef } from "../../../packages/core/src/index.ts";
 import {
-  actionDef, actionText, addBlock, addEnemy, applyStatus, arrivalOrigin, cardDef, changeStacks, cloneState, createLog, dealHit, defOf, defeatEnemies, drive, emitMech, encSim, enemyByUid, enemyDef, enemyMaxHp, evalAmount, faceOf, forecastTurn, handAtEndOfTurn, healEnemy, heldBy, mechState, pluralOf, settle, staticsOf, takeCard, toHandOrDiscard,
+  actionDef, actionText, addBlock, addEnemy, applyStatus, arrivalOrigin, cardDef, changeEnergy, changeStacks, cloneState, createLog, dealHit, defOf, defeatEnemies, drive, emitMech, encSim, enemyByUid, enemyDef, enemyMaxHp, evalAmount, faceOf, forecastTurn, handAtEndOfTurn, healEnemy, heldBy, loseHp, mechState, pluralOf, settle, staticsOf, takeCard, toHandOrDiscard,
 } from "../../../packages/core/src/index.ts";
 import type { CountOf, Rule } from "./kinds.ts";
 import { AMBUSH, MARKS, WICK } from "./kinds.ts";
@@ -56,6 +56,13 @@ export type Trait =
   /** `n`: the Flame it gains when the other falls. */
   | { readonly is: "calls"; readonly n: number }
   | { readonly is: "withdraws" }
+  | { readonly is: "tide" }
+  /** `n`: how many of your turns it lies there. */
+  | { readonly is: "hatches"; readonly n: number; readonly into: EnemyId; readonly name: string }
+  | { readonly is: "burns"; readonly n: number; readonly flame: number }
+  | { readonly is: "buries" }
+  | { readonly is: "wing"; readonly n: number }
+  | { readonly is: "pulls"; readonly draw: number; readonly energy: number }
   /** `every`: the health it loses for them to come up; `hits`: how much harder it hits for each it holds. */
   | { readonly is: "swallows"; readonly n: number; readonly every: number; readonly hits: number }
   /** `by`: the ones it lies behind, and how many of them there were. */
@@ -108,6 +115,8 @@ type Fight = {
   /** The cards of this turn's hand that were locked, and how many plays into the turn they open. */
   locked: CardUid[];
   opens: number;
+  /** The last card you played this turn, for one who buries it. */
+  latest?: CardUid | null;
   /** Whom the last card that hit anyone hit, whatever turn that was; and whom the card now played has hit so far. */
   struck: EnemyUid[];
   striking: EnemyUid[];
@@ -119,7 +128,7 @@ const WORDS: { readonly [K in TraitName]: { readonly title: string; readonly say
   hide: { title: "Hide", says: (t) => (t.cracks === undefined ? `Each hit does ${t.n} less. Bleeding gets under it.` : `Each hit does ${t.n} less, until one of ${t.cracks} or more cracks it.`) },
   shut: { title: "Shut", says: (t) => `Takes half from the first ${t.n} cards you play each turn.` },
   heavy: { title: "Heavy", says: (t) => `Only the first ${t.n} hits each turn hurt it. Bleeding gets under it.` },
-  swells: { title: "Swells", says: (t) => `Each hit from a card you play adds ${t.n} to its blow this turn.` },
+  swells: { title: "Swells", says: (t) => `Each hit on it from your cards adds ${t.n} to its damage this turn.` },
   echoes: { title: "Echoes", says: () => "Its blow gains half of the hardest hit a card gave it this turn." },
   spines: { title: "Spines", says: (t) => `Each hit from a card you play pricks you for ${t.n}.` },
   flinches: { title: "Flinches", says: (t) => `Loses its move if it loses ${t.n} health in your turn.` },
@@ -134,7 +143,7 @@ const WORDS: { readonly [K in TraitName]: { readonly title: string; readonly say
   splits: { title: "Splits", says: () => "At half its health it breaks in two. Each has all the health that is left, and makes no move that turn." },
   falls: { title: "Falls apart", says: (t) => `When it falls, ${t.count} ${t.name}s are left. Two that stand when your next turn ends join again.` },
   joins: { title: "Joins", says: (t, foe) => `When your turn ends, two ${foe}s become one ${t.name} with the health of both.` },
-  shoal: { title: "Shoal", says: (t, foe) => `Hits ${t.n} harder for each other ${foe}.` },
+  shoal: { title: "Shoal", says: (t) => `Hits ${t.n} harder for each other of its kind.` },
   cornered: { title: "Cornered", says: () => "At half its health or less, it strikes twice." },
   asleep: { title: "Asleep", says: () => "Sleeps until it is hit. Bleeding does not wake it. Wakes once nobody else is awake." },
   mends: { title: "Mends", says: (t) => `Mends ${t.n} each time you play a card that costs nothing.` },
@@ -154,6 +163,12 @@ const WORDS: { readonly [K in TraitName]: { readonly title: string; readonly say
   caged: { title: "Caged", says: (t) => `Takes half while a ${t.name} stands. Strikes once more for each ${t.name} that has fallen.` },
   learns: { title: "Remembers", says: () => "Takes half from a card if one of that name has already hit it this turn." },
   calls: { title: "Call and answer", says: (t) => `Takes half from a card if the last card that hit anyone hit it. When the other falls it loses this rule and gains ${t.n} Flame.` },
+  tide: { title: "Tide", says: () => "Every other turn it is all wave, and takes half." },
+  hatches: { title: "Hatches", says: (t) => `Hatches into a ${t.name} as your ${["", "1st", "2nd", "3rd"][t.n + 1] ?? `${t.n + 1}th`} turn starts.` },
+  burns: { title: "Burns down", says: (t) => `Each time it moves, it loses ${t.n} health and gains ${t.flame} Flame.` },
+  buries: { title: "Buries", says: () => "As your turn ends, it buries the last card you played. They all come back when it falls." },
+  wing: { title: "Takes wing", says: (t) => `Once it has lost ${t.n} health in your turn, nothing more hurts it until your next.` },
+  pulls: { title: "Spring tide", says: (t) => `While it stands, each turn you draw ${t.draw} more cards and have ${t.energy} energy less.` },
   withdraws: { title: "Draws in", says: () => "Takes half from an attack played right after an attack." },
   returns: { title: "Comes back", says: (t) => `${t.says} What comes strikes at once if this falls on your turn, not if it bleeds out on its own. Until your next hand only Bleeding hurts it, and nothing you set for next turn does.` },
 };
@@ -165,7 +180,8 @@ export function traitDef(t: Trait, foe: string): TraitDef {
 }
 
 /** One mark on a foe's plate: its name, its number where it counts something, and its rule. */
-export type Mark = { readonly id: string; readonly title: string; readonly n: number | null; readonly says: string };
+/** `adds`: what one more hit adds, where that is the number to know and what has come of it stands in its blow. */
+export type Mark = { readonly id: string; readonly title: string; readonly n: number | null; readonly says: string; readonly adds?: number };
 /** `locked`: the cards of the hand that are locked now; `opens`: how many more cards open them. */
 export type FoesView = { readonly foes: Readonly<Record<string, readonly Mark[]>>; readonly locked: readonly { readonly uid: CardUid; readonly name: string }[]; readonly opens: number };
 
@@ -183,6 +199,16 @@ function breaks(es: EncSim, s: Fight, e: EnemyState): boolean {
   e.hp = 0;
   return true;
 }
+
+/** Whether one that comes and goes with the tide is all wave in that turn: in your first, so that there is light to hold back for the next. */
+const isWave = (turn: number): boolean => turn % 2 === 1;
+/** The card one who buries would take if your turn ended now: the last one played, if it still lies in a pile of yours. */
+const nextBuried = (es: EncSim, s: Fight): CardUid | null => {
+  const uid = s.latest ?? null, { piles } = es.enc;
+  return uid !== null && (piles.discard.includes(uid) || piles.hand.some((h) => h.uid === uid)) ? uid : null;
+};
+/** How much more health one that takes wing can lose before it is in the air. */
+const beforeWing = (es: EncSim, s: Fight, e: EnemyState, t: Of<"wing">): number => Math.max(0, t.n - (read(es, s, e).from - e.hp));
 
 const isDown = (es: EncSim, s: Fight, e: EnemyState): boolean => traitOf(es, e, "last") !== undefined && read(es, s, e).n > 0;
 /** One that a hit had felled goes, once its move is made. */
@@ -499,11 +525,11 @@ function marksOf(es: EncSim, s: Fight, e: EnemyState): Mark[] {
       case "shut":
         return s.plays < t.n ? mark(t, t.n - s.plays) : [];
       case "swells":
-        return mark(t, t.n * mine.hits);
+        return mark(t, t.n * mine.hits).map((m) => ({ ...m, adds: t.n }));
       case "echoes":
         return mark(t, Math.floor(mine.n / 2));
       case "flinches":
-        return mark(t, Math.max(0, t.n - (mine.from - e.hp)));
+        return mine.from - e.hp >= t.n ? [] : mark(t, t.n - (mine.from - e.hp));
       case "counts": case "arms": case "heavy":
         return mark(t, mine.n);
       case "drinks":
@@ -567,6 +593,24 @@ function marksOf(es: EncSim, s: Fight, e: EnemyState): Mark[] {
         return mark(t, null, `Each card you play turns it to its next move. Next: ${Array.from({ length: pattern.then.kind === "cycle" ? pattern.then.order.length - 1 : 1 }, (_, i) => move(chosen(pattern, e.cursor.taken + s.plays + i))).join(". Then: ")}.`);
       case "calls":
         return !answered(es, e) ? [] : halves(es, s, e) ? [{ id: "hushed", title: "Takes half", n: null, says: `${says(t)} Your next card does it half.` }] : mark(t, null);
+      case "tide":
+        return isWave(es.enc.turn) ? [{ id: "wave", title: "All wave", n: null, says: "Takes half this turn, and all of it next turn." }] : mark(t, null, "Takes all of it this turn, and half next turn.");
+      case "hatches": {
+        const more = t.n + 1 - es.enc.turn;
+        return mark(t, more, `${more > 1 ? `In ${more} turns` : "As your next turn starts"}, a ${t.name} comes out (${healthOf(es, t.into)} health).`);
+      }
+      case "burns":
+        return mark(t, t.n);
+      case "buries": {
+        const next = nextBuried(es, s), down = heldBy(es, e.uid);
+        return mark(t, down.length, `${says(t)}${next === null ? "" : ` Now: ${cardName(es, next)}.`}${down.length === 0 ? "" : ` Buried so far: ${down.map((c) => cardName(es, c)).join(", ")}.`}`);
+      }
+      case "wing": {
+        const more = beforeWing(es, s, e, t);
+        return more === 0 ? [{ id: "aloft", title: "In the air", n: null, says: "Nothing more hurts it this turn." }] : mark(t, more);
+      }
+      case "pulls":
+        return mark(t, null);
       case "withdraws":
         return halves(es, s, e) ? [{ id: "drawn", title: "Drawn in", n: null, says: `${says(t)} Your last card was an attack.` }] : mark(t, null);
       case "locks": {
@@ -673,6 +717,9 @@ const mechanic: Mechanic<Fight & Json> = {
         if (t.is === "fog" && source !== null && light(es, s) < t.n) n = Math.ceil(n / 2);
         // What a card left for this turn lands by itself, and is no card you play.
         if ((t.is === "calls" || t.is === "withdraws") && source?.src === "card" && (t.is === "calls" || source.attack) && es.enc.piles.resolving !== null && halves(es, s, e)) n = Math.ceil(n / 2);
+        // What is set for next turn lands in the next.
+        if (t.is === "tide" && isWave(es.enc.turn + (source === null ? 1 : 0))) n = Math.ceil(n / 2);
+        if (t.is === "wing" && source !== null && yourTurn(es) && beforeWing(es, s, e, t) === 0) n = 0;
         if ((t.is === "heavy" && mine.n === 0) || (t.is === "last" && mine.n > 0)) n = 0;
         if (t.is === "hide" && mine.n === 0 && n < (t.cracks ?? Infinity)) n = Math.max(0, n - t.n);
       }
@@ -689,8 +736,15 @@ const mechanic: Mechanic<Fight & Json> = {
       settle(es);
       return true;
     },
-    /** One that was down has made its move, and falls. */
-    acted: (es, s, uid) => fall(es, s, enemyByUid(es, uid)!),
+    /** One that was down has made its move, and falls; one that burns down is shorter by a piece, and hotter. */
+    acted(es, s, uid) {
+      const e = enemyByUid(es, uid)!, t = traitOf(es, e, "burns");
+      fall(es, s, e);
+      if (t === undefined || e.hp <= 0) return;
+      loseHp(es, { unit: "enemy", uid }, t.n, { src: "enemy", enemy: uid });
+      if (e.hp > 0) applyStatus(es, { unit: "enemy", uid }, "grit", t.flame, { source: { src: "enemy", enemy: uid }, target: null, subject: null, paired: false });
+      settle(es);
+    },
     /** As many hits as it has arms up, or one more for each it lay behind; and with the weight of its planks, where the blow is made with them. */
     attack(es, s, uid, as) {
       const e = enemyByUid(es, uid);
@@ -701,6 +755,8 @@ const mechanic: Mechanic<Fight & Json> = {
       return traitOf(es, e, "arms") === undefined ? null : { amount: as.amount, times: read(es, s, e).n };
     },
   },
+
+  draw: (es, _s, n) => n + es.enc.enemies.reduce((more, e) => more + (traitOf(es, e, "pulls")?.draw ?? 0), 0),
 
   hitWords: (_game, flag, at) => (flag === PLANKS && at === undefined ? "1 more for every 2 Block it has" : null),
   foesKeepBlock: (es, _s, uid) => { const e = enemyByUid(es, uid); return e !== null && traitOf(es, e, "nails") !== undefined; },
@@ -841,7 +897,7 @@ const mechanic: Mechanic<Fight & Json> = {
       if (gone > 0) changeStacks(es, { unit: "player" }, "grit", -gone);
       if (es.enc.turn > 1) for (const n of es.enc.enemies.flatMap((e) => traitOf(es, e, "rings")?.n ?? []))
         for (const e of es.enc.enemies) applyStatus(es, { unit: "enemy", uid: e.uid }, "grit", n, { source: { src: "case" }, target: null, subject: null, paired: false });
-      Object.assign(s, { plays: 0, free: 0, last: null, aimed: false, over: [], locked: [], opens: 0, striking: [] });
+      Object.assign(s, { plays: 0, free: 0, last: null, latest: null, aimed: false, over: [], locked: [], opens: 0, striking: [] });
       // Two that slept on side by side gave every turn after for nothing.
       const still = es.enc.enemies.every((e) => traitOf(es, e, "asleep") !== undefined && own(es, s, e).n === 0);
       for (const e of es.enc.enemies) {
@@ -852,6 +908,12 @@ const mechanic: Mechanic<Fight & Json> = {
         if (still) mine.n = 1;
         comeUp(es, s, e);
         swallow(es, e);
+      }
+      for (const e of [...es.enc.enemies]) {
+        const t = traitOf(es, e, "hatches");
+        if (t === undefined || es.enc.turn <= t.n) continue;
+        comeIn(es, t.into);
+        defeatEnemies(es, [e.uid], "fled");
       }
       show(es, s);
     },
@@ -870,6 +932,14 @@ const mechanic: Mechanic<Fight & Json> = {
       // Once the hand is whole, with what a Power or a relic drew into it as the turn began.
       lock(es, s);
     },
+    afterDraw(es) {
+      for (const e of es.enc.enemies) {
+        const less = Math.min(traitOf(es, e, "pulls")?.energy ?? 0, es.enc.player.energy);
+        if (less <= 0) continue;
+        emitMech(es, "foes", "ebbs", less, () => `${nameOf(es, e.enemy)} pulls ${less} energy out of your turn.`, { foe: e.uid });
+        changeEnergy(es, -less);
+      }
+    },
     cardExhausted: unlocked,
     cardDrawn: unlocked,
     // As much, and not half: with half, a player who took no notice of it lost 2 health more than one who did; with as much, 26 (test players, 2026-12-23).
@@ -880,6 +950,7 @@ const mechanic: Mechanic<Fight & Json> = {
       s.plays += 1;
       if (s.locked.length > 0 && s.plays >= s.opens) open(es, s);
       s.last = defOf(es.game, es.run, card).type === "attack" ? "attack" : "other";
+      s.latest = card;
       if (target !== null) s.aimed = true;
       if (s.striking.length > 0) Object.assign(s, { struck: s.striking, striking: [] });
       // By a hit it broke as the hit landed; by Bleeding a card brought on it stood whole until the next hit (a guest, 2026-12-23).
@@ -914,6 +985,11 @@ const mechanic: Mechanic<Fight & Json> = {
       s.left = es.enc.piles.hand.length;
       s.spark = countOf(es, "spark") > 0;
       s.over = dearestFirst(es);
+      const digs = es.enc.enemies.find((e) => traitOf(es, e, "buries") !== undefined), buried = nextBuried(es, s);
+      if (digs !== undefined && buried !== null) {
+        takeCard(es, buried, digs.uid);
+        emitMech(es, "foes", "buries", 1, () => `${nameOf(es, digs.enemy)} buries ${cardName(es, buried)}.`, { foe: digs.uid, card: buried });
+      }
       for (const mine of Object.values(s.foes)) if (mine.knows !== undefined) mine.knows = {};
       for (const twin of s.down.splice(0)) comeIn(es, twin.enemy, twin.hp);
       // One that is down and has lost its move has nothing left to stand for.

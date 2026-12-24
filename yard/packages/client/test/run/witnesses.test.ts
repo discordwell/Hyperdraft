@@ -14,7 +14,7 @@ import { NEW_CLIENT_PROFILE, parseProfile } from "../../src/shared/session/profi
 import { storedPast } from "../../src/shared/session/past.ts";
 import { ManualClock } from "../../src/shared/timeline/clock.ts";
 import type { Told } from "../../src/run/again.ts";
-import { benchOf, calledFirst, said } from "../../src/run/again.ts";
+import { benchOf, calledFirst, freshFirst, said } from "../../src/run/again.ts";
 import { augieOffers, unseenCases } from "../../src/run/Bench.tsx";
 import { render } from "../encounter/helpers.ts";
 
@@ -53,11 +53,24 @@ describe("who is called next", () => {
     expect(calledFirst(deals, signed(), { ...PLAIN, days: 12 })).toBeNull();
   });
 
+  // Regression (a player's report, 2026-12-23): two wins with a loss between them, and he said the same line both times,
+  // the second time of the telling just lost.
+  it("is nobody who told this run or the one before, and nobody he called the last time", () => {
+    const long = { ...PLAIN, cards: 35, threwAway: false };
+    expect(calledFirst(deals, signed(), long, { tellers: [null] })?.id).toBe("mrs-abernathy");
+    expect(calledFirst(deals, signed("june"), long, { tellers: ["june", "mrs-abernathy"], before: "mrs-abernathy" })).toBeNull();
+    expect(calledFirst(deals, signed(), long, { tellers: [null, null], before: "mrs-abernathy" })?.id).toBe("june");
+    // The page read again after a reload says what it said.
+    expect(calledFirst(deals, signed(), long, { tellers: [null], called: "mrs-abernathy" })?.id).toBe("mrs-abernathy");
+  });
+
   it("stands first on the bench of three", () => {
     const all = ["june", "dot", "sorkin", "a", "b"].map((id) => ({ id }));
     expect(benchOf(all, all.slice(0, 3), "b").map((d) => d.id)).toEqual(["b", "june", "dot"]);
     expect(benchOf(all, all.slice(0, 3), "dot").map((d) => d.id)).toEqual(["dot", "june", "sorkin"]);
     expect(benchOf(all, all.slice(0, 3), null).map((d) => d.id)).toEqual(["june", "dot", "sorkin"]);
+    // Whoever told the run before stands behind the rest.
+    expect(freshFirst(all.slice(0, 3), { tellers: ["sorkin", "june"] }).map((d) => d.id)).toEqual(["dot", "june", "sorkin"]);
   });
 
   it("has Augie count the cases never met, by name, and says a number as a man does", () => {
@@ -96,7 +109,7 @@ describe("a run as a witness tells it", () => {
     const { store, clock } = open();
     store.callWitness("deal-june");
     for (let i = 0; i < 5; i++) store.advancePrologue(true);
-    for (const [pages, take, picks] of [[4, "takeCard", 5], [1, "takeRelic", 5], [1, "takeRelic", 2]] as const) {
+    for (const [pages, take, picks] of [[4, "takeCard", 5], [1, "takeRelic", 3], [1, "takeRelic", 1]] as const) {
       for (let p = 0; p < pages; p++) {
         clock.advance(400);
         const keys = legalOf(store.getSnapshot().obs!, take).slice(0, picks).map((l) => l.key);
@@ -109,7 +122,7 @@ describe("a run as a witness tells it", () => {
     expect(obs!.screen.view).toBe("board");
     // Hard's Hangover and the twenty he took.
     expect(obs!.run).toMatchObject({ act: 3, day: 1 });
-    expect([obs!.run.deck.length, obs!.run.relics.length]).toEqual([21, 7]);
+    expect([obs!.run.deck.length, obs!.run.relics.length]).toEqual([21, 4]);
   });
 
   it("counts, is gone on with after a reload, and is begun again the same way when it is lost", () => {
@@ -122,13 +135,19 @@ describe("a run as a witness tells it", () => {
     expect(storedPast(storage)!.streaks.hard.runs).toBe(1);
     expect(store.getSnapshot().profile.deals).toMatchObject({ runs: { dot: { ended: 1, won: 0 } } });
     expect(render(store)).toContain("the way Dot Pruitt tells it");
+    // Regression (a player's report, 2026-12-23): after a loss nobody else was there to tell the next.
+    expect(store.getSnapshot().profile.lately).toEqual({ tellers: ["dot"] });
+    const page = render(store);
+    expect(page.indexOf('data-control="again"')).toBeGreaterThan(0);
+    expect(page.indexOf('data-control="again"')).toBeLessThan(page.indexOf('data-witness="augie"'));
+    expect(page).not.toContain('data-witness="dot"');
     store.again();
     expect(store.getSnapshot()).toMatchObject({ screen: "encounter", prologue: { phase: "black" } });
     expect(store.getSnapshot().obs!.run).toMatchObject({ difficulty: "hard", day: 1, tuning: { name: "deal-dot" } });
   });
 
   it("is kept in the profile, and a profile of before any witness reads as it did", () => {
-    const kept = { ...NEW_CLIENT_PROFILE, deals: signed("dot"), signed: { dot: { cases: 28, byHand: 3, cards: 31, mostly: "The Bottle" } } };
+    const kept = { ...NEW_CLIENT_PROFILE, deals: signed("dot"), signed: { dot: { cases: 28, byHand: 3, cards: 31, mostly: "The Bottle" } }, lately: { tellers: ["dot", null], called: "june", before: "big-sal" } };
     expect(parseProfile(JSON.parse(JSON.stringify(kept)))).toEqual(kept);
     expect(parseProfile({ ...NEW_CLIENT_PROFILE })).toEqual(NEW_CLIENT_PROFILE);
     expect(parseProfile({ ...NEW_CLIENT_PROFILE, signed: { dot: { cases: "x" } }, deals: 3 })).toMatchObject({ signed: {}, deals: NO_DEALS });

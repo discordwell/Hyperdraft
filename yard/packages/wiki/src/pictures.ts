@@ -51,14 +51,17 @@ function finalFiles(dir: string): (readonly [string, string, ReturnType<typeof f
     .map((f) => [f.replace(PICTURE, ""), join(dir, f), fileKind(join(dir, f))] as const);
 }
 
-/** The finals in an art run's style folder that are pictures, by name; none where the folder is missing. */
+/** The folder of a style's finals that holds the pictures drawn for the wiki alone, which the game's client does not carry. */
+export const WIKI_DIR = "wiki";
+
+/** The finals in an art run's style folder that are pictures, by name, and those of its `wiki/` folder over them; none where the folder is missing. */
 export function finalsIn(dir: string): Finals {
-  return new Map(finalFiles(dir).flatMap(([name, file, kind]) => (kind === "picture" ? [[name, file] as const] : [])));
+  return new Map([dir, join(dir, WIKI_DIR)].flatMap(finalFiles).flatMap(([name, file, kind]) => (kind === "picture" ? [[name, file] as const] : [])));
 }
 
 /** The names of the finals in an art run's style folder that are Git LFS pointers, not pictures: art never pulled. */
 export function pointersIn(dir: string): string[] {
-  return finalFiles(dir).flatMap(([name, , kind]) => (kind === "pointer" ? [name] : []));
+  return [dir, join(dir, WIKI_DIR)].flatMap(finalFiles).flatMap(([name, , kind]) => (kind === "pointer" ? [name] : []));
 }
 
 /** The build report's line on finals that are pointers: how many, and how to fetch them; none when there are none. */
@@ -71,6 +74,12 @@ export function pointersNote(pointers: readonly string[]): string | null {
 
 /** A picture a game draws in code, by its art key, at a size: an SVG document (the shell's `ArtTable.standIn`). */
 export type Draw = (key: string, size: { readonly w: number; readonly h: number }) => string;
+
+/** The SVG document an address holds (shell art/seed.ts `svgUrl`), or null where it leads to a file. */
+export function svgOf(url: string): string | null {
+  const body = /^data:image\/svg\+xml[^,]*,([\s\S]*)$/.exec(url)?.[1];
+  return body === undefined ? null : decodeURIComponent(body);
+}
 
 /** What a card's face draws in its picture window (the shell's `CardFace`: `art`, else `glyph` on its ground). */
 export type FaceArt = { readonly art: string | null; readonly glyph: string | null };
@@ -113,7 +122,8 @@ export function drawnSvg(draw: Draw, key: string): string {
 }
 
 /**
- * Fills each page's pictures: `src` from the page to `art/<file>`, the key kept. A key with a final takes it; one with
+ * Fills each page's pictures: `src` from the page to `art/<file>`, the key kept. A key with a final takes it, in a list
+ * (`pic-thumb`, `pic-tile`) its small one where the art run has `<name>.small` (2026-12-23, Only Skating's 62 places); one with
  * none takes the game's drawing of it (`drawings`, or `draw` where the client draws in code), written into `files` as
  * `art/<final name>.svg`; any other is left empty. Returns the finals the site must carry, by their path in the site, each with the file it copies.
  */
@@ -126,20 +136,20 @@ export function fillPictures(files: Map<string, string>, finals: Finals, draw?: 
     const up = rel(path, "");
     files.set(
       path,
-      html.replace(/<img data-art="([^"]+)"/g, (all, key: string) => {
+      html.replace(/(<span class="pic ([^"]*)">)?<img data-art="([^"]+)"/g, (all, frame: string | undefined, cls: string | undefined, key: string) => {
         const named = key.replace(/&amp;/g, "&");
         const name = finalName(named);
-        const file = finals.get(name);
+        const file = (/\bpic-(thumb|tile)\b/.test(cls ?? "") ? finals.get(`${name}.small`) : undefined) ?? finals.get(name);
         if (file !== undefined) {
           const site = `${ART_DIR}/${basename(file)}`;
           art.set(site, file);
-          return `<img src="${up}${site}" data-art="${key}"`;
+          return `${frame ?? ""}<img src="${up}${site}" data-art="${key}"`;
         }
         const drawing = drawings[named];
         if (draw === undefined && drawing === undefined) return all;
         const site = `${ART_DIR}/${name}.svg`;
         if (!drawn.has(site)) drawn.set(site, drawing ?? drawnSvg(draw!, named));
-        return `<img src="${up}${site}" data-art="${key}"`;
+        return `${frame ?? ""}<img src="${up}${site}" data-art="${key}"`;
       }),
     );
   }

@@ -5,17 +5,21 @@
 import type { CSSProperties, ReactNode } from "react";
 import { createContext, useContext, useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { Act, At, Part } from "./acts.ts";
+import { stillOf } from "../../../../packages/shell/src/art/coming.ts";
+import { usePainting } from "../book/Painting.tsx";
+import { soon } from "../stage/ahead.ts";
 import { ACTS, lasts } from "./acts.ts";
 import { usePace } from "./goes.tsx";
+import { SHAPES } from "./pictures.ts";
 import { PASSES } from "./times.ts";
 
-/** The measure a picture is cut in: so wide, and as high as it is for that. The opening's are all of one shape. */
-const W = 2000, H = 667;
+/** The measure a picture is cut in: so wide, and as high as it is for that. */
+const W = 2000;
 const at = ([x, y]: At, h: number): string => `${((100 * x) / W).toFixed(3)}% ${((100 * y) / h).toFixed(3)}%`;
 const cutTo = (h: number, ...loops: readonly (readonly At[])[]): string => `polygon(evenodd, ${loops.flat().map((p) => at(p, h)).join(", ")})`;
 
 /** The picture, how high it is in its own measure, that measure in px, how fast it goes, and whether it is there to go at all. */
-export const Playing = createContext<{ readonly url: string; readonly h: number; readonly u: number; readonly pace: number; readonly on: boolean }>({ url: "", h: H, u: 1, pace: 1, on: false });
+export const Playing = createContext<{ readonly url: string; readonly h: number; readonly u: number; readonly pace: number; readonly on: boolean }>({ url: "", h: W, u: 1, pace: 1, on: false });
 
 /** How far down the picture a piece begins (0) or ends (1), in percent. */
 const bared = (cut: readonly At[], end: 0 | 1, h: number): number => (100 * (end === 0 ? Math.min : Math.max)(...cut.map(([, y]) => y))) / h;
@@ -42,11 +46,13 @@ export function Piece({ part, children }: { readonly part: Part; readonly childr
 
 const holes = (p: Part): readonly (readonly At[])[] => (p.hole !== undefined ? [p.hole] : p.cut !== undefined ? (p.from === undefined ? [p.cut] : []) : (p.parts ?? []).flatMap(holes));
 /** The picture without its pieces: a sheet of its size with their holes in it. */
-const left = (act: Act): string => cutTo(H, [[0, 0], [W, 0], [W, H], [0, H], [0, 0]], ...act.parts.flatMap(holes).map((h) => [...h, h[0]!, [0, 0] as const]));
+const left = (act: Act, h: number): string => cutTo(h, [[0, 0], [W, 0], [W, h], [0, h], [0, 0]], ...act.parts.flatMap(holes).map((hole) => [...hole, hole[0]!, [0, 0] as const]));
 
 /** One picture: in pieces for as long as it is at it, and whole from then on. */
-function Once(props: { readonly url: string; readonly act: Act; readonly w: number }): ReactNode {
-  const { url, act, w } = props, pace = usePace(), [on, setOn] = useState(false), [over, setOver] = useState(pace === 0);
+function Once(props: { readonly url: string; readonly act: Act; readonly w: number; readonly h: number }): ReactNode {
+  const { url, act, w, h } = props, pace = usePace(), [on, setOn] = useState(false), here = usePainting(url, { fit: "fill" });
+  // One whose small copy stood there first has been seen as it ends, and lies still.
+  const [over, setOver] = useState(pace === 0 || (here.coming && stillOf(url, 0) !== null));
   useEffect(() => {
     let gone = false;
     const img = new Image();
@@ -59,12 +65,12 @@ function Once(props: { readonly url: string; readonly act: Act; readonly w: numb
     const t = setTimeout(() => setOver(true), lasts(act) * pace + 60);
     return () => clearTimeout(t);
   }, [on, over]);
-  if (over) return <img src={url} alt="" draggable={false} />;
+  if (over) return <img ref={here.ref} src={here.src} alt="" draggable={false} onLoad={here.onLoad} onError={here.onError} style={here.style} />;
   return (
-    <Playing.Provider value={{ url, h: H, u: w / W, pace, on }}>
+    <Playing.Provider value={{ url, h, u: w / W, pace, on }}>
       <Piece part={act.all ?? {}}>
         {act.under.map((p, i) => <Piece key={`u${i}`} part={p} />)}
-        <div style={{ clipPath: left(act) }}><img src={url} alt="" draggable={false} /></div>
+        <div style={{ clipPath: left(act, h) }}><img src={url} alt="" draggable={false} /></div>
         {act.parts.map((p, i) => <Piece key={i} part={p} />)}
       </Piece>
     </Playing.Provider>
@@ -72,7 +78,7 @@ function Once(props: { readonly url: string; readonly act: Act; readonly w: numb
 }
 
 export const ACTED_CSS = `
-.m-acted { overflow: hidden; } .m-acted div, .m-acted img { position: absolute; inset: 0; width: 100%; height: 100%; user-select: none; }
+.m-acted { overflow: hidden; } .m-acted div, .m-acted img { position: absolute; inset: 0; width: 100%; height: 100%; }
 @keyframes m-goes-off { to { transform: translateX(-100%); } } @keyframes m-comes-on { from { transform: translateX(100%); } } @keyframes m-gives-way { to { opacity: 0; } }
 `;
 
@@ -88,12 +94,12 @@ export function Acted(props: { readonly of: string; readonly url: string; readon
     const t = setTimeout(() => setWas(null), PASSES.ms * pace);
     return () => clearTimeout(t);
   }, [was]);
-  useEffect(() => { if (next !== undefined) new Image().src = next; }, [next]);
+  useEffect(() => soon([next]), [next]);
   const act = ACTS[of], same = act?.same === true, how = (name: string): CSSProperties => (was === null || pace === 0 ? {} : { animation: `${name} ${(same ? PASSES.same : PASSES.ms) * pace}ms ${same ? "linear" : "cubic-bezier(.45,.05,.3,1)"} both` });
   return (
     <div className="m-acted" data-of={of}>
       {/* The one that goes lies under who comes in at another place, and over who comes in at the same. */}
-      <div key={of} style={same ? {} : how("m-comes-on")}>{act === undefined ? <img src={url} alt="" draggable={false} /> : <Once url={url} act={act} w={w} />}</div>
+      <div key={of} style={same ? {} : how("m-comes-on")}>{act === undefined ? <img src={url} alt="" draggable={false} /> : <Once url={url} act={act} w={w} h={W / SHAPES[of]!} />}</div>
       {was !== null && <div key={`was ${was.of}`} style={how(same ? "m-gives-way" : "m-goes-off")}><img src={was.url} alt="" draggable={false} /></div>}
     </div>
   );

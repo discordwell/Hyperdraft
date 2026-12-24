@@ -2,11 +2,11 @@
 // written from the bible's act 3 (bible/story.ts 7.3 and 7.4), which held more of the act than the pack did. Each fight
 // is won by clearing the room, as every fight of the course is (fights.ts: no step, `beats: []`). A fight of more than
 // one wave says how they come: "together" is one first wave; "in order" is a second wave the cleared room brings in
-// (rule 180), or by a set turn at the latest where the fight says so (`by`: Stone Hounds and The Keystone, 2026-12-22).
+// (rule 180), or by a set turn at the latest where the fight says so (`by`: Stone Hounds and Miner, Hound and Mender, 2026-12-22).
 //
 // The act's shape:
 // - the spine: three cold opens (a run meets one: The Miners, A Mender at the Wall, Lamp-eaters, the bible's three),
-//   the middle (The Keystone, the bible's midpoint, a row of one every road runs through), the late fight (The King's
+//   the middle (Miner, Hound and Mender, the bible's midpoint, a row of one every road runs through), the late fight (The King's
 //   Gate, on the row before the bunk at the earliest) and the boss (The King);
 // - the pool: The Menders' Yard, The Horn Hall, A Dry Fountain and Stone Hounds, and the two elites, The Lamp-thief and
 //   The Shield-bearer;
@@ -20,17 +20,16 @@
 // shares an id. The Old Country's noise wakes Stone Hounds in every fight but the King's, where it wakes his Hall
 // Miners, who leave with him (foes.ts header; ask A3-arrivals-long).
 
-import type { CaseDef, CaseId, CaseTier, EnemySlot, Line, WaveDef } from "../../../../packages/core/src/index.ts";
-import { HERO, actionId, caseId } from "../../../../packages/core/src/index.ts";
-import type { Line as StoryLine, Scene } from "../../../../packages/lint/src/story/types.ts";
+import type { CaseDef, CaseId, CaseTier, EnemySlot, WaveDef } from "../../../../packages/core/src/index.ts";
+import { actionId, caseId } from "../../../../packages/core/src/index.ts";
 import type { CourseCaseData, NoiseCaseData } from "../../mechanics/types.ts";
 import type { Piece } from "../kit.ts";
 import { KIT, gives } from "../kit.ts";
-import { bossOpening } from "../told.ts";
+import { second } from "../second.ts";
+import { BOSS_SAYS } from "../told.ts";
 import type { TurnOne } from "../turn-one.ts";
 import type { Act3Key } from "./foes.ts";
 import { KING, act3FoeId, act3Slots } from "./foes.ts";
-import { ACT3_SCENES } from "./scenes.ts";
 
 /** The act's place name, as fights.ts `PLACE_NAMES.hall` says it: a fight's scene and the act's title. */
 export const ACT3_PLACE_NAME = "The Old Country";
@@ -44,7 +43,7 @@ export type Act3Fight = {
   readonly slot: Act3Slot;
   readonly kind: CaseTier;
   readonly name: string;
-  /** The bible's scene for it (bible/story.ts act 3), whose opening and close are its way in and out (L111). */
+  /** The bible's scene for it (bible/story.ts act 3), whose opening and close are the reasons nobody says (content/told.ts). */
   readonly scene: string;
   /** The first wave: those standing as the fight opens, front first ("together"). */
   readonly foes: readonly Act3Key[];
@@ -54,6 +53,8 @@ export type Act3Fight = {
   readonly then?: readonly Act3Key[];
   /** The turn that wave is in the room at the latest, whether the first has fallen or not (core `WaveDef.turn`). */
   readonly by?: number;
+  /** Who comes in on turn two on Hard, front first, in place of who does by its slot (content/second.ts). */
+  readonly hard?: readonly Act3Key[];
   /** The keeper's thing it gives as it closes (story 7.4), said on its map stop before it is chosen. */
   readonly gives?: Piece;
   /** Its seam where it is not the Old Country's plain one (tuning seamMetal and seamOre). */
@@ -79,7 +80,10 @@ export const ACT3_FIGHTS: readonly Act3Fight[] = [
   // who gets the Hound up again (2026-12-22, over whole runs on Hard: with a second Miner beside the Mender this ordinary
   // fight took the strongest player 22 health and ended 7 runs of 38, with nobody beside him 13 and none; asked for at 17).
   // They wait for turn three at most: while they waited for him to fall, the two of them cost nothing in 14 fights of 18.
-  { n: 301, slot: "middle", kind: "normal", name: "The Keystone", scene: "a3.mid", foes: ["household"], then: ["hound", "tender"], by: 3 },
+  // On Hard one Hound is there from turn two and goes in with him under her thickest wall (2026-12-23, asked for at about
+  // 18 from 9, as "a question of whom to fell first and where to stand"; mechanics/course/foes/hound.ts). She has turn one
+  // to fell him in, and what falls before the Mender is there stays down.
+  { n: 301, slot: "middle", kind: "normal", name: "Miner, Hound and Mender", scene: "a3.mid", foes: ["household"], then: ["hound", "tender"], by: 3, hard: ["hound"] },
   // The pool.
   // Two Miners in front of a Mender, in the menders' yard: fell one a turn and he gets one up a turn. Their bucket is the
   // King's mend.
@@ -97,7 +101,7 @@ export const ACT3_FIGHTS: readonly Act3Fight[] = [
   // The fountain's guard, in order: a Miner and the Toll-taker behind him (2026-12-22: the good card played answers the
   // one, the good card left in the hand pays the other), then a Lamp-eater alone. A second Miner came in with it until
   // the first dug under her wall (mechanics/course/foes/household.ts): over 70 Hard fights with the decks players had
-  // at the Keystone, 11.4 health lost before he dug, 15.5 with both, 11.9 without the second.
+  // at Miner, Hound and Mender, 11.4 health lost before he dug, 15.5 with both, 11.9 without the second.
   // 2026-12-22 (the first turn): he raises his cudgel on turn one, and takes his card, and strikes with it from turn two.
   // With the Miner's pick it was 42 on Hard with nothing laid.
   { n: 303, slot: "pool", kind: "normal", name: "A Dry Fountain", scene: "a3.fountain", foes: ["household", "toll"], turnOne: { 1: { opensWith: [actionId("toll_4")] } }, then: ["hungry"] },
@@ -137,49 +141,24 @@ export const PIECE_MARKS: Readonly<Record<Piece, string>> = {
   warmth: "The shield-bearer's shield",
 };
 
-/** A fight's story piece (scenes.ts), by its key. */
-function sceneOf(key: string): Scene {
-  const s = ACT3_SCENES.find((x) => x.key === key);
-  if (s === undefined) throw new Error(`content/act3/fights.ts: the act has no scene ${key}`);
-  return s;
-}
-
-/** A story line as said over a fight: the narrator's marked narrated (LN227), Wren's her own. */
-function said(l: StoryLine): Line {
-  if (l.by === "narrator") return { who: HERO, says: l.text, narrated: true };
-  if (l.by === "player") return { who: HERO, says: l.text };
-  throw new Error(`content/act3/fights.ts: nobody in the act's fights says the story's ${l.by}`);
-}
-
-/**
- * A fight's way in (A4 r1, the integrator: as act one's and act two's fights): the King's own line as his fight opens
- * (ask T7-boss-opening; told.ts `bossOpening(3)`), else its piece's opening, narrated.
- */
-function openingOf(f: Act3Fight): Line {
-  if (f.kind === "boss") return bossOpening(3);
-  const o = sceneOf(f.scene).opening;
-  if (o === undefined) throw new Error(`content/act3/fights.ts: the piece ${f.scene} has no opening`);
-  return said(o);
-}
-
 function caseOf(f: Act3Fight): CaseDef {
   const id = act3FightId(f.n);
   // The sack's stolen light shows every foe in the King's fight (kit.ts `KIT_FLAGS`; the course's `litWhen`).
   const course: CourseCaseData = { place: "hall", ...(f.kind === "boss" ? { litWhen: KIT.colour } : {}), ...(f.seam === undefined ? {} : { seam: f.seam }) };
   const noise: NoiseCaseData = { sends: act3FoeId(f.kind === "boss" ? HALL_SENDS.king : HALL_SENDS.plain) };
+  // Who else comes on Hard (content/second.ts).
+  const joins = f.hard ?? (f.kind === "elite" ? [HALL_SENDS.plain] : f.kind === "normal" && f.by === undefined ? [f.foes[0]!] : []);
   const waves: WaveDef[] = f.then === undefined ? [] : [{ enemies: act3Slots(f.then) as [EnemySlot, ...EnemySlot[]], turn: f.by ?? null }];
   return {
     id, name: f.name, act: 3, tier: f.kind, street: false,
     place: { plate: `bg/case/${id}`, mirror: false, ways: [] },
-    opening: openingOf(f), people: [], enemies: act3Slots(f.foes, f.turnOne), waves,
+    opening: f.kind === "boss" ? BOSS_SAYS.king : null, people: [], enemies: act3Slots(f.foes, f.turnOne), waves, ...(joins.length === 0 ? {} : { hardWaves: [second(act3Slots(joins))] }),
     scene: { name: ACT3_PLACE_NAME, pattern: null },
     beats: [],
     optional: null, rival: null,
     onClose: f.gives === undefined ? [] : gives(f.gives),
     followUps: [],
     ...(f.gives === undefined ? {} : { marks: [PIECE_MARKS[f.gives]] }),
-    // Its way out, said in the log as it closes (L111), as act two's fights say theirs.
-    ...(sceneOf(f.scene).close === undefined ? {} : { told: sceneOf(f.scene).close!.text }),
     mech: { course, noise },
   };
 }
@@ -190,12 +169,12 @@ export const ACT3_CASES: readonly CaseDef[] = ACT3_FIGHTS.map(caseOf);
 const idsOf = (slotOf: Act3Slot, kind?: CaseTier): CaseId[] => ACT3_FIGHTS.filter((f) => f.slot === slotOf && (kind === undefined || f.kind === kind)).map((f) => act3FightId(f.n));
 
 /**
- * The act's parts as the act and its map read them (acts.ts `actOf`, map.ts `MAP`): its cold opens, its middle fight,
+ * The act's parts as the act and its map read them (acts.ts `actOf`, map.ts `MAP`): its cold opens, its middle fights,
  * its elites, its plain pool, its late fight and the lowest row each may stand on, and its boss.
  */
 export const ACT3_PARTS = {
   coldOpens: idsOf("cold-open") as [CaseId, ...CaseId[]],
-  middle: idsOf("middle")[0]!,
+  middles: idsOf("middle"),
   elites: idsOf("pool", "elite") as [CaseId, ...CaseId[]],
   pool: idsOf("pool", "normal"),
   late: idsOf("late")[0]!,

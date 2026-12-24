@@ -8,17 +8,18 @@ import { RARITY_WORDS, marked } from "../../../../packages/shell/src/ui/card/rar
 import { useTip } from "../../../../packages/shell/src/ui/Tip.tsx";
 import { useTerms } from "../../../../packages/shell/src/wiki/terms.ts";
 import { termsUsed } from "../../../../packages/wiki/src/registry.ts";
-import { upgradeShown } from "../table.tsx";
+import { becomesAs, upgradeShown } from "../table.tsx";
 import type { Over, Row } from "./words.tsx";
 import { listed } from "./words.tsx";
 
 /** 12 px of the glass on the narrowest phone, whose box is drawn a little smaller than it is laid out. */
 export const PHONE_LEAST = 13;
 
-/** The face with a kind that is only a word: the shell's own kinds each take a press. */
-export function plainFace(face: CardFace): CardFace {
+/** The face with a kind that is only a word: the shell's own kinds each take a press. `alone`: nothing beside it says what it becomes, so a finger held on it does. */
+export function plainFace(face: CardFace, alone = false): CardFace {
   const plain = { ...face, kind: face.kind.charAt(0).toUpperCase() + face.kind.slice(1) };
-  upgradeShown.add(plain);
+  if (alone) becomesAs(plain, face);
+  else upgradeShown.add(plain);
   return plain;
 }
 

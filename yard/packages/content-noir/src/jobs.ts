@@ -35,7 +35,7 @@ const twoPicks: Pick<PayWay, "card" | "gives"> = { card: true, gives: [{ grant: 
 const kinds: readonly JobDef[] = [
   { id: WALK_IN, name: "Walk-in", says: "" },
   {
-    id: CASH_UP_FRONT, name: "Cash Up Front", says: "There is one more of them than he says.", more: 1,
+    id: CASH_UP_FRONT, name: "Cash Up Front", says: "There is one man more in there than usual.", more: 1,
     pays: ([[26, 38], [32, 46], [38, 56]] as const).map((g) => [way("Now", range(g), { upFront: true })]),
   },
   {
@@ -47,13 +47,13 @@ const kinds: readonly JobDef[] = [
     pays: TIER.map((g, i) => [way(`Closed by turn ${TRAIN[i]!}`, range(g), { when: [byTurn(TRAIN[i]!)], ...twoPicks }), way("Later", 10)]),
   },
   {
-    id: NEIGHBOR, name: "Neighbor's Trouble", says: "There is one more of them than they knew.", more: 1,
+    id: NEIGHBOR, name: "Neighbor's Trouble", says: "There is one man more in there than usual.", more: 1,
     pays: always(way("What they have", { min: 5, max: 8 })),
     // A bed for the night, something mended, or Sunday dinner.
     inKind: [{ grant: "rest" }, { grant: "deck", does: "upgrade", n: 1 }, { grant: "maxHp", amount: 4 }],
   },
   {
-    id: EVIDENCE, name: "Evidence", says: "What you find counts in the last act.",
+    id: EVIDENCE, name: "Evidence", says: "What you find is proof. In the last act each piece you have fills 1 of a step, up to 3.",
     pays: always(way("What he had on him", { min: 5, max: 10 })),
     inKind: KIND_EXHIBITS.map((flag) => ({ grant: "exhibit" as const, flag })),
   },
@@ -62,14 +62,14 @@ const kinds: readonly JobDef[] = [
     pays: ([[45, 60], [55, 70], [65, 85]] as const).map((g) => [way("For the parcel", range(g))]),
   },
   {
-    id: OLD_FILE, name: "Old File", says: "Every day it waits, 10 more gold. Every second day, one more of them.", days: 5, waits: { gold: 10, people: 2 },
+    id: OLD_FILE, name: "Old File", says: "Every day it waits, $10 more. Every second day, one more of them.", days: 5, waits: { gold: 10, people: 2 },
     pays: always(way("Today", 10, { card: true })),
   },
   {
     id: LESSON, name: "A Lesson", says: "The card that closes it is upgraded.", closer: true,
     pays: always(way("For your time", { min: 8, max: 12 })),
   },
-  { id: GRUDGE, name: "A Grudge", says: "" },
+  { id: GRUDGE, name: "Hard Case", says: "" },
 ];
 
 /** The game's kinds, over what each act's cases come as. */

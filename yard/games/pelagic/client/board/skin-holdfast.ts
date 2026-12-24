@@ -7,9 +7,10 @@
 
 import { HOLD } from "../../skin/pool/holdfast.ts";
 import type { Act } from "../../skin/palette.ts";
-import { p as C, outline } from "../../skin/palette.ts";
+import { p as C, hers, outline } from "../../skin/palette.ts";
 import { FIG } from "../shape.tsx";
 import type { Figure } from "./cast.ts";
+import { stillHis } from "./end.ts";
 import type { Reach, RingAt } from "./holdfast.ts";
 import { ARMS, FREED, HELD, MIDDLE, driftAt, lapOf, ringAt, rootAt, slipAt } from "./holdfast.ts";
 import type { Pt } from "./measure.ts";
@@ -31,7 +32,7 @@ const LIGHT = {
   limp: { hide: "#8d6473", warm: "#c7a49b", cup: "#dccabf", rim: "#8d6473" },
 } as const;
 /** Maren's own skin, for the arm she leaves (skin/cephalopods.ts `maren`). */
-const MAREN = { hide: C.rose, warm: "#b98ca4", cup: C.pink, rim: "#aa6287" } as const;
+const MAREN = { hide: hers.back, warm: hers.pale, cup: hers.ring, rim: hers.deep } as const;
 type Tone = { readonly hide: string; readonly warm: string; readonly cup: string; readonly rim: string };
 
 const hunterOf = (s: Scene): Actor | undefined => (s.board.hunter === null ? undefined : s.actor(s.board.hunter.fig));
@@ -331,6 +332,8 @@ export function paintHoldWater(g: G, s: Scene): void {
   const { m, clock } = s;
   const { tight, jelly } = s.boss.hold;
   const cold = clamp(s.boss.hold.cold);
+  g.save();
+  g.globalAlpha *= stillHis(H.end, clock);
   g.fillStyle = LIGHT.dusk(0.44 * (1 - cold));
   g.fillRect(-20, -20, m.W + 40, m.H + 40);
   g.fillStyle = LIGHT.cold(0.46 * cold);
@@ -347,6 +350,7 @@ export function paintHoldWater(g: G, s: Scene): void {
   dark.addColorStop(1, LIGHT.edge(lerp(0.6, 0.86, cold)));
   g.fillStyle = dark;
   g.fillRect(-m.W * 1.2, -m.H * 1.6, m.W * 2.4, m.H * 3.2);
+  g.restore();
   g.restore();
   const from = jelly === null ? null : driftAt(jelly, clock);
   const lit = from !== null ? from.k : H.gone || s.past.dead.has(H.id) ? 0 : 1 - cold;

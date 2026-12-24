@@ -4,7 +4,7 @@
 // here and is drawn across the water by the page (client/board/skin-holdfast.ts), so her arms can be counted.
 import * as T from 'three'
 import { suckers } from '../cephalopods.ts'
-import { p } from '../palette.ts'
+import { hers, p } from '../palette.ts'
 import type { Rig } from '../poses.ts'
 import { eye, type Joint, type Knot } from '../sculpt.ts'
 import type { Made } from './make.ts'
@@ -168,8 +168,8 @@ function holdfast({ body, moves }: Rig) {
   const left = body.joint(30, -26, 30)
   left.userData['flat'] = 32
   suckers(left, [[17, 19, 0, 6.6], [9, 11, 2, 6.4], [-3, 4, 4, 5.8], [-13, -5, 4, 4.9], [-13, -17, 4, 3.8], [-2, -23, 4, 2.7], [8, -17, 4, 1.7], [4, -11, 4, .1]], left.detail ? 3.6 : 5, 1)
-  left.oval(p.pink, 18.2, 20.5, 0, 6.4, 3.9, 6, -.72)
-  left.oval('#b98ca4', 18.7, 21.1, 1, 4.4, 2.4, 5.4, -.72)
+  left.oval(hers.pale, 18.2, 20.5, 0, 6.4, 3.9, 6, -.72)
+  left.oval(hers.scar, 18.7, 21.1, 1, 4.4, 2.4, 5.4, -.72)
   const hugs = [
     { side: 1, path: [[-2, -10, 18, 8.6], [-9, -32, 28, 7.6], [4, -53, 38, 6.2], [25, -56, 46, 4.7], [36, -46, 48, 3.1], [31, -39, 49, 1.6], [27, -42, 49, .1]] },
     { side: -1, path: [[26, -6, 18, 8.4], [49, -12, 30, 7.2], [56, -31, 38, 5.6], [46, -45, 45, 4], [34, -36, 49, 2.6], [36, -28, 50, 1.3], [40, -30, 50, .1]] },

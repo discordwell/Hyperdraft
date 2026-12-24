@@ -27,7 +27,7 @@ const people: readonly EnemyDef[] = [
 export const wrongHusband: Fight = {
   kase: {
     id: CASE, name: "The Wrong Husband", act: 3, tier: "normal", street: false,
-    mech: says("What lands on one lands on both. Drop them both, and Mrs. Sabo is a widow.", "One's hurt is both's"),
+    mech: says("What lands on one lands on both. Drop them both, and Mrs. Sabo is a widow.", "One's hurt is both's", { pic: "link" }),
     place: { plate: "bg/case/the_wrong_husband", mirror: false, ways: [] },
     opening: null,
     people: [{ who: MRS_SABO_PERSON, at: { x: 0.06, lift: 0.05 }, figure: "person.mrs_sabo_supper" }],
@@ -42,7 +42,7 @@ export const wrongHusband: Fight = {
       ),
       {
         onOpen: [summon(WRONG_ONE, 1, 1), fleeAll(JANOS)],
-        line: { who: { by: "person", person: MRS_SABO_PERSON }, says: "That one. My Janos has a shadow." },
+        line: { who: { by: "person", person: MRS_SABO_PERSON }, says: "That one isn't my Janos." },
         steps: [step("the_wrong_one_goes_down", "Defeat the wrong one", [defeat(WRONG_ONE)], { at: 0.36, pose: "boot", onFill: [owes(MRS_SABO)] })],
       },
     ],

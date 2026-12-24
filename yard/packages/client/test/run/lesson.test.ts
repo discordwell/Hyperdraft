@@ -1,0 +1,168 @@
+// The lesson on the page (run/teach): a new player's NEW RUN comes by it once and somebody who has played never meets it;
+// each position says what to do, then what came of it, with AGAIN after a wrong turn and SKIP until the last is played;
+// and the last case closed leads to the page that asks how hard, as every NEW RUN does.
+
+import { beforeAll, describe, expect, it } from "vitest";
+import { actionKey, spendAction } from "@yard/core";
+import { noir } from "@yard/content-noir";
+import { pressTitle } from "../../src/run/Title.tsx";
+import { again, leave, lessonNow, lessonsOwed, next, startLessons } from "../../src/run/teach/course.ts";
+import { knows } from "../../src/run/hub/teaching.ts";
+import { Store } from "../../src/shared/app/store.ts";
+import { memoryStore } from "../../src/shared/session/save.ts";
+import { closedAt } from "../../src/shared/layout/closed.ts";
+import { frameOf } from "../../src/shared/layout/screens.ts";
+import { ManualClock } from "../../src/shared/timeline/clock.ts";
+import { assets, render, tagsWith } from "../encounter/helpers.ts";
+
+const END = actionKey(spendAction([]));
+
+function page(storage = memoryStore()) {
+  const clock = new ManualClock();
+  const store = new Store({ game: noir, clock, storage, strict: true, randomSeed: () => 1 });
+  store.setSettings({ speed: "instant" });
+  const press = (key: string) => {
+    store.press(key);
+    store.timeline.finish();
+    clock.advance(400);
+  };
+  /** The asked turn, as the lesson's own way has it. */
+  const solve = () => lessonNow(store, store.getSnapshot())!.lesson.way.forEach((a) => press(actionKey(a)));
+  return { store, clock, storage, press, solve, now: () => lessonNow(store, store.getSnapshot()) };
+}
+const has = (markup: string, control: string) => tagsWith(markup, { "data-control": control }).length;
+
+beforeAll(assets);
+
+describe("the lesson is offered", () => {
+  it("once, by the first NEW RUN of a browser that has never played", () => {
+    const { store, storage } = page();
+    pressTitle(store, "new-run");
+    expect(store.getSnapshot().mode).toBe("guided");
+    leave(store);
+    expect(store.getSnapshot().screen).toBe("newRun");
+    // The next time, and on the next page of the same browser.
+    for (const p of [store, page(storage).store]) {
+      p.toTitle();
+      pressTitle(p, "new-run");
+      expect(p.getSnapshot().screen).toBe("newRun");
+    }
+  });
+
+  it("never unasked to somebody who has played", () => {
+    const { store, storage } = page();
+    store.newRun("regular", { seed: 7 });
+    store.toTitle();
+    expect(lessonsOwed(store.getSnapshot())).toBe(false);
+    expect(lessonsOwed(page(storage).store.getSnapshot())).toBe(false);
+  });
+});
+
+describe("a position", () => {
+  it("says what to do, and what came of it once the turn is played", () => {
+    const { store, solve, press, now } = page();
+    startLessons(store, "title");
+    const { lesson } = now()!;
+    let markup = render(store);
+    expect(markup).toContain(lesson.asks);
+    expect(markup).toContain('data-teach-leader="true"');
+    expect([has(markup, "lesson-skip"), has(markup, "lesson-again"), has(markup, "lesson-next")]).toEqual([1, 0, 0]);
+    press(END);
+    markup = render(store);
+    expect(markup).toContain(lesson.wrong.replace("'", "&#x27;"));
+    expect([has(markup, "lesson-skip"), has(markup, "lesson-again"), has(markup, "lesson-next")]).toEqual([1, 1, 1]);
+    again(store);
+    expect(now()).toMatchObject({ at: 0, right: null });
+    solve();
+    markup = render(store);
+    expect(markup).toContain(lesson.answer);
+    expect([has(markup, "lesson-skip"), has(markup, "lesson-again"), has(markup, "lesson-next")]).toEqual([1, 0, 1]);
+  });
+
+  // A new player, 2026-12-23: "ALL lesson closers half hidden", under the closed case's file and its stamp.
+  it.each([[1728, 934], [1024, 768], [844, 390]])("says its last words clear of the closed file and its stamp, at %i by %i", (w, h) => {
+    const frame = frameOf({ w, h });
+    if (!frame.ok) throw new Error("no frame");
+    const p = page();
+    startLessons(p.store, "title");
+    p.solve();
+    const [guide] = tagsWith(render(p.store, frame.frame), { "data-region": "guide" });
+    const { file, stamp } = closedAt({ w, h }, true);
+    // How far the stamp reaches: half its turned length to the left, and down half its letters too.
+    const half = stamp.letters * 2.4;
+    const foot = stamp.y + stamp.letters * 0.65 + half * Math.sin((-stamp.turn * Math.PI) / 180);
+    const [left, top, width] = ["left", "top", "width"].map((k) => Number(new RegExp(`[;"]${k}:([\\d.]+)px`).exec(guide!)![1])) as [number, number, number];
+    expect(top).toBeGreaterThan(file.y + file.h);
+    expect(left + width <= stamp.x - half || top >= foot, `words ${left} to ${left + width} from ${top}`).toBe(true);
+  });
+
+  it("marks its way only after a wrong turn, but for the first two, which show how a card is played and spent", () => {
+    const { store, press, now } = page();
+    startLessons(store, "title");
+    for (let i = 0; i < 6; i++) {
+      expect(store.getSnapshot().suggested !== null, `lesson ${i + 1}`).toBe(i < 2);
+      press(END);
+      expect(now()!.right).toBe(false);
+      again(store);
+      expect(store.getSnapshot().suggested).not.toBeNull();
+      if (i < 5) next(store);
+    }
+  });
+});
+
+describe("the end of the lesson", () => {
+  const through = (p: ReturnType<typeof page>) => {
+    for (let i = 0; i < 6; i++) {
+      p.solve();
+      expect(p.now(), `lesson ${i + 1}`).toMatchObject({ at: i, right: true });
+      if (i < 5) next(p.store);
+    }
+  };
+
+  it("is the case closing on the board, and its NEW RUN asks how hard, once, and tells the prologue once", () => {
+    const p = page();
+    startLessons(p.store, "newRun");
+    through(p);
+    const markup = render(p.store);
+    expect([has(markup, "lesson-skip"), has(markup, "lesson-next"), has(markup, "lesson-title")]).toEqual([0, 1, 1]);
+    expect(markup).toContain(">NEW RUN<");
+    next(p.store);
+    expect(p.store.getSnapshot().screen).toBe("newRun");
+    const opening = () => {
+      const beats: string[] = [];
+      for (let i = 0; i < 12 && p.store.getSnapshot().prologue !== null; i++) {
+        beats.push(p.store.getSnapshot().prologue!.phase);
+        p.store.advancePrologue();
+      }
+      return beats;
+    };
+    p.store.startRun("regular");
+    expect(p.store.getSnapshot()).toMatchObject({ mode: "run", screen: "encounter" });
+    expect(opening()).toContain("panel");
+    // Back for the other one, a minute later: its pictures are not turned over again.
+    p.store.toTitle();
+    p.store.startRun("hard");
+    expect(p.store.getSnapshot().obs?.run.difficulty).toBe("hard");
+    expect(opening()).not.toContain("panel");
+    // What it showed is not said again in the margin of the first fight.
+    for (const id of ["step", "spend", "wave", "hunch"]) expect(knows(p.store.getSnapshot(), id), id).toBe(true);
+  });
+
+  it("never throws away a run that is saved", () => {
+    const p = page();
+    p.store.newRun("regular", { seed: 7 });
+    const run = p.store.getSnapshot().obs;
+    p.store.toTitle();
+    startLessons(p.store, "title");
+    through(p);
+    next(p.store);
+    expect(p.store.getSnapshot().screen).toBe("newRun");
+    p.store.toTitle();
+    startLessons(p.store, "run");
+    through(p);
+    expect(render(p.store)).toContain(">BACK TO THE RUN<");
+    next(p.store);
+    expect(p.store.getSnapshot().mode).toBe("run");
+    expect(p.store.getSnapshot().obs).toEqual(run);
+  });
+});

@@ -57,8 +57,8 @@ export const wineCellar: CaseDef = {
   // the next lead's man), who has followed her down to lean on her about the money. Nobody else comes: the candle is the
   // case's own clock.
   grows: GROWS,
-  mech: says("The rats are eating your candle: 1 for each one standing as your turn ends. In the dark they bite twice.", "Each rat eats 1 of the candle", { rule: { id: "the_candle", tallow: TALLOW, who: SEWER_RAT } }),
-  enemies: [rat, rat, rat, { enemy: GOON, cast: null, ownStep: null }],
+  mech: says("Each rat still standing as your turn ends eats 1 of your candle. Once it's gone they bite twice.", "Each rat eats 1 of the candle", { pic: "candle" }, { rule: { id: "the_candle", tallow: TALLOW, who: SEWER_RAT } }),
+  enemies: [rat, rat, rat, { enemy: GOON, cast: { cast: "fixed", name: "Haller's friend" }, ownStep: null }],
   waves: [],
   // The room acts at the drain: its chips stand there and its rats come up out of it (screen T0, 2026-12-04).
   scene: { name: "The Wine Cellar", pattern: pick([], [{ action: oneRat, weight: 1, notTwice: false }, { action: twoRats, weight: 1, notTwice: false }]), at: drain },

@@ -115,15 +115,21 @@ Who has only been painted standing fights all the same: his standing body strike
   goes before he settles. Each is turns from the painting, in radians: `z` positive turns to the screen's left (against the
   clock), `y` brings a side of him forward, and `across` and `up` are pixels of the painting.
 - The poses are the fight's: `attack` (a boss has `attack1` and `attack2`; with one of them written, both are that), `hit`,
-  `defeat`. Anyone's flinch and fall are there already, so write `hit` or `defeat` only where they do not suit him.
+  `defeat`. Anyone's flinch is there already, so write `hit` only where it does not suit him. How he falls and lies is found
+  from his own body (`lying.ts`): write `defeat` only for one who does not lie down (a dog on her feet, a man in his car).
 - **An arm that hangs goes over his head** to strike: `z` of 4.2 to 4.5 on `upA` or `upB`, never the short way through his
   coat, and a `y` of about 0.4 so that it passes in front of him. It comes home the short way by itself.
 - **An arm half behind his side is a strip of cloth**, and raised it is a string. Name it after `body`, cut at the edge you see,
   and give it an `under` as wide as a sleeve is (Royce).
+- Any other pose of the fight that has no painting is his standing body's too once it is written here (the detective's `guard`,
+  `lens` or `lips` in his diving dress, `augie_diver`). `takes` is how many seconds he needs to get there, where a blow's 0.07
+  is too quick for him.
 - `move` is for one who strikes nobody, and is what he does on his turn: he goes between `wound` and `lands`, `beats` times a
   second (the bandsman claps, the well-wisher waves his flag).
 - After a change to `acts`, `tools/relief/person.sh acts goon` writes it into the baked body at once. His film shows each act.
 - When a blow of his is painted later, cut and bake it like any other: a painting comes before an act of the same name.
+  How he is drawn back for it stays the act's `wound`. With no `acts` of his own his fist goes back from where it is painted
+  (`../body.ts` `cocked`), so write one only where that does not suit him (the bookkeeper, whose ledger hides his chest).
   One who strikes nobody shows his painted `attack` as his `move`. A blow painted drawn back strikes by `past`: his arm swings
   from the painting out to where it lands (Royce). Give `body` an `under` over the whole breadth such an arm covers.
 

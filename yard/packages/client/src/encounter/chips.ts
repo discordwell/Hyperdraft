@@ -9,12 +9,12 @@
 // table (theme/symbols.ts) filled from the same observation, so the glyph and
 // the sentence cannot say two things.
 
-import type { EncounterView, EnemyId, IfClearedView, IntentView, PartView, StatusId, Statuses, StepView, TellView } from "@yard/core";
-import { STATUSES, SYMBOLS, orList } from "@yard/core";
+import type { EncounterView, EnemyId, IfClearedView, IntentView, PartView, StatusId, Statuses, StepView, Sym, TellView } from "@yard/core";
+import { EVERYTHING, STATUSES, SYMBOLS, orList } from "@yard/core";
 import type { ChipFamily } from "../shared/ui/Sym.tsx";
 import type { TipWords } from "../shared/ui/Tip.tsx";
 import type { SymbolName } from "../shared/theme/symbols.ts";
-import { STATUS_SYMBOL, SYMBOL_PAGE, mechNumber, partSymbol, words } from "../shared/theme/symbols.ts";
+import { STATUS_SYMBOL, SYMBOL_PAGE, mechHarms, mechNumber, partSymbol, words } from "../shared/theme/symbols.ts";
 
 export type { TipWords };
 
@@ -40,6 +40,8 @@ export type Chip = {
   readonly riders: readonly Rider[];
   /** Who comes in, one face for each kind. */
   readonly faces: readonly EnemyId[];
+  /** The symbols a step takes from now on, where a move turns it round. */
+  readonly takes?: readonly Sym[];
   readonly tip: TipWords;
   /** For the truth checks (e2e/displayed.ts): the hit as it lands, before Block. */
   readonly hit: { readonly perHit: number; readonly hits: number } | null;
@@ -88,6 +90,12 @@ export function rewriteLine(p: Extract<PartView, { readonly part: "rewrite" }>, 
   const asks = p.goals.map((g) => (g.goal === "symbols" ? `${g.count} of ${orList(SYMBOLS.filter((s) => g.accepts.includes(s)))}` : g.goal === "deed" ? g.says : `defeat ${who(g.enemy, g.cast)}`)).join(", or ");
   return words("rewrite", { change: now === p.name ? `"${now}" now asks ${asks}.` : `"${now}" turns into "${p.name}" (${asks}).` }).line;
 }
+
+/** Whether the step takes other symbols by it than it did. */
+const turned = (p: Extract<PartView, { readonly part: "rewrite" }>, step: StepView | undefined): boolean => {
+  const takes = (gs: readonly { readonly goal: string; readonly accepts?: readonly string[] }[] | undefined): string => JSON.stringify(gs?.flatMap((g) => g.accepts ?? []));
+  return step !== undefined && takes(p.goals) !== takes(step.goals);
+};
 
 /** A signed count: "+1", "−2". */
 export const signed = (n: number): string => (n > 0 ? `+${n}` : `−${-n}`);
@@ -208,7 +216,7 @@ export function intentChips(i: IntentView, ctx: IntentContext): Chip[] {
         // Nobody comes, so nobody is announced: with nothing else in the move, he is shown doing nothing.
         if (count === 0) break;
         const names = and(p.arrivals.filter((a) => a.count > 0).map((a) => a.said));
-        out.push({ ...plain("board", String(count), { title: `${i.name} · ${names} ${count === 1 ? "comes" : "come"} in`, line: words("arrive", { names }).line }), faces: [...new Set(p.arrivals.map((a) => a.enemy))] });
+        out.push({ ...plain("board", howMany(count), { title: `${i.name} · ${names} ${count === 1 ? "comes" : "come"} in`, line: words("arrive", { names }).line }), faces: [...new Set(p.arrivals.map((a) => a.enemy))] });
         break;
       }
       case "cuff":
@@ -219,7 +227,7 @@ export function intentChips(i: IntentView, ctx: IntentContext): Chip[] {
         out.push(plain(p.n < (ctx.hp ?? p.n) ? "harm" : "case", String(p.n), { title: `${i.name} · You get ${p.n}`, line: `After everyone has swung, his health is yours, ${p.n}, and yours is his.` }));
         break;
       case "energy":
-        out.push(plain("case", `+${p.n}`, { title: `${i.name} · ${p.n} energy`, line: p.n === 0 ? "Your next card costs nothing, so there is nothing in it for you." : `You have ${p.n} more energy next turn.` }));
+        out.push(plain(p.n < 0 ? "harm" : "case", `${p.n < 0 ? "−" : "+"}${Math.abs(p.n)}`, { title: `${i.name} · ${Math.abs(p.n)} ${p.n < 0 ? "less " : ""}energy`, line: p.n < 0 ? `You have ${-p.n} less energy next turn.` : p.n === 0 ? "Your next card costs nothing, so there is nothing in it for you." : `You have ${p.n} more energy next turn.` }));
         break;
       case "tag":
         if (p.relic === null) break;
@@ -248,6 +256,9 @@ export function intentChips(i: IntentView, ctx: IntentContext): Chip[] {
         out.push(plain("case", `+${p.n}`, { title: `${i.name} · Advance ${p.n}`, line: m === null ? `Fills ${p.n} more of the red track.` : `${m.name}: ${m.filled} of ${m.size}, ${p.n} more if you end now.` }));
         break;
       }
+      case "fill":
+        out.push(plain("case", `+${p.n}`, { title: `${i.name} · Fill ${p.n}`, line: `Puts ${p.n} wild ${p.n === 1 ? "symbol" : "symbols"} on the case for you.` }));
+        break;
       // Rule 60 (Her Mark 4b, K5): a Scene's water hurting the kinds it names, the face of each beside its number, and
       // the water going down off the red track. A kind it would hurt for nothing now (none of them stands, or no water
       // under them) has no chip: the number is what lands if you end now (rule 47), and nothing lands on nobody.
@@ -270,7 +281,12 @@ export function intentChips(i: IntentView, ctx: IntentContext): Chip[] {
         const said = rewriteLine(p, step?.name ?? p.name, (_e, cast) => cast ?? "this one");
         // Two who each make it longer by 1 say 1 each; the step's own tile has the sum.
         const own = p.grows ?? d;
-        out.push(plain("case", own === null ? null : signed(own), { title: `${i.name} · Rewrite`, line: said + counts }));
+        // Symbols taken off it, and the step as it was; or the step turned round, which its own symbols say.
+        const on = `"${step?.name ?? p.name}"`;
+        const off = p.upTo === undefined ? null : p.upTo >= EVERYTHING ? `Everything on ${on} comes off.` : `${p.upTo} ${p.upTo === 1 ? "comes" : "come"} off ${on}.`;
+        const line = [...(off === null ? [] : [off]), ...(off !== null && own === 0 && !turned(p, step) ? [] : [said + counts])].join(" ");
+        const chip = plain("case", p.upTo !== undefined ? (p.upTo < EVERYTHING ? signed(-p.upTo) : p.back! > 0 ? signed(-p.back!) : "all") : own === null || own === 0 ? null : signed(own), { title: `${i.name} · Rewrite`, line });
+        out.push(turned(p, step) && to?.goal === "symbols" ? { ...chip, takes: to.accepts } : chip);
         break;
       }
       case "swap":
@@ -289,7 +305,7 @@ export function intentChips(i: IntentView, ctx: IntentContext): Chip[] {
         out.push({ ...plain("self", `+${p.amount}`, { title: `${i.name} · mends ${p.amount}`, line: p.who === "self" ? `Gets back ${p.amount} health.` : `Gives ${p.name} back ${p.amount} health.` }), faces: p.who === "self" ? [] : [p.who] });
         break;
       case "mech":
-        out.push(plain("case", mechNumber(p.ev, p.n), { title: i.name, line: `${p.text.charAt(0).toUpperCase()}${p.text.slice(1)}.` }));
+        out.push(plain(mechHarms(p.ev) ? "harm" : "case", mechNumber(p.ev, p.n), { title: i.name, line: `${p.text.charAt(0).toUpperCase()}${p.text.slice(1)}.` }));
         break;
       case "heal":
         out.push(plain("case", `+${p.amount}`, { title: `${i.name} · Heal ${p.amount}`, line: `Heals ${p.amount}.` }));
@@ -320,6 +336,9 @@ export function comingChip(i: IntentView): Chip {
   return { family: "board", sym: "clock", times: null, n: due, byThen: null, nothing: false, riders: [], faces: [], tip: { title: due !== null ? i.text : i.name, line, page: "t:intent" }, hit: null };
 }
 
+/** How many come in, beside their faces. One is his face alone: "a door, a face, 1" was read as "in 1 turn" (a player's first half hour, 2026-12-23). */
+const howMany = (n: number): string | null => (n === 1 ? null : String(n));
+
 /**
  * A wave's tell (rule 179; ui-v2 D12): the paper door with the faces of who comes in and how many, at the end of the
  * enemy turn, as fixed when the tell first showed (ruling 24). Its title is the engine's sentence, rule 55's cap in it
@@ -329,7 +348,7 @@ export function comingChip(i: IntentView): Chip {
 export function tellChip(tell: TellView): Chip {
   const count = tell.arrivals.reduce((n, a) => n + a.count, 0);
   const names = and(tell.arrivals.map((a) => a.said));
-  const n = tell.upTo !== null ? `≤${count}` : String(count);
+  const n = tell.upTo !== null ? `≤${count}` : howMany(count);
   return { family: "board", sym: "arrive", times: null, n, byThen: null, nothing: false, riders: [], faces: [...new Set(tell.arrivals.map((a) => a.enemy))], tip: { title: tell.text, line: words("arrive", { names }).line, page: "t:tell" }, hit: null };
 }
 
@@ -358,8 +377,18 @@ export function aimChip(c: IfClearedView): Chip {
   if (c.then === "cracked") return { family: "case", sym: "folder", times: null, n: null, byThen: null, nothing: false, riders: [], faces: [], tip: { title, page: "t:case", line: "That fills the last steps, so the case closes before anyone else comes in." }, hit: null };
   const count = c.comes.reduce((n, a) => n + a.count, 0);
   const line = c.then === "again" ? "They come back each time the room is cleared." : "The room is clear, so the next wave comes in at once.";
-  return { family: "board", sym: c.then === "again" ? "again" : "arrive", times: null, n: String(count), byThen: null, nothing: false, riders: [], faces: [...new Set(c.comes.map((a) => a.enemy))], tip: { title, line, page: "t:wave" }, hit: null };
+  return { family: "board", sym: c.then === "again" ? "again" : "arrive", times: null, n: howMany(count), byThen: null, nothing: false, riders: [], faces: [...new Set(c.comes.map((a) => a.enemy))], tip: { title, line, page: "t:wave" }, hit: null };
 }
+
+/** At the door, once one blow can clear the room: whom to beat (none: a card that fells everybody), and who comes in as he falls. */
+export function fallChips(c: IfClearedView, last: EnemyId | null): Chip[] {
+  const tip: TipWords = { title: `${c.text.slice(0, 1).toUpperCase()}${c.text.slice(1)}`, line: c.then === "again" ? "They come back each time nobody is left standing." : "They come in as soon as nobody is left standing.", page: "t:wave" };
+  const who: Chip = { family: "none", sym: "fist", times: null, n: null, byThen: null, nothing: false, riders: [], faces: last === null ? [] : [last], tip, hit: null };
+  return [who, { ...aimChip(c), tip }];
+}
+
+/** What somebody has once you have changed places with him (core plan.ts `trade`): the health the swings leave you. */
+export const swapChip = (had: number): Chip => ({ family: "board", sym: "swap", times: null, n: String(had), byThen: null, nothing: false, riders: [], faces: [], tip: { title: `He has ${had} next turn`, line: "You change places when everyone has swung: your health is his." }, hit: null });
 
 const SETS = ", which sets ";
 

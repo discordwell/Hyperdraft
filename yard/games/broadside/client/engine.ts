@@ -16,7 +16,7 @@ import type { Last } from "./last.ts";
 /** What the shell keeps of a step: a fight begun, a fight ended, the run ended, and whether the step can be taken back. */
 export type Said =
   | { readonly e: "begun"; readonly id: string }
-  | { readonly e: "fought"; readonly id: string; readonly won: boolean; readonly away: boolean; readonly left: number; readonly turns: number }
+  | { readonly e: "fought"; readonly id: string; readonly won: boolean; readonly away: boolean; readonly left: number; readonly turns: number; readonly act: boolean }
   | { readonly e: "end"; readonly won: boolean }
   | { readonly e: "now"; readonly back: boolean };
 
@@ -96,7 +96,7 @@ export const engine: Engine<Shape> = {
     const log: Said[] = [];
     if (state.log.length > s.log.length && s.fight !== null) {
       const { id, left, away } = state.log.at(-1)!;
-      log.push({ e: "fought", id, won: left > 0 && away === undefined, away: away !== undefined, left, turns: fight.see(s.fight).turn });
+      log.push({ e: "fought", id, won: left > 0 && away === undefined, away: away !== undefined, left, turns: fight.see(s.fight).turn, act: state.act > s.act || state.end === "won" });
     }
     if (state.place === "fight" && s.place !== "fight") log.push({ e: "begun", id: state.fighting ?? "" });
     if (state.end !== null) log.push({ e: "end", won: state.end === "won" });
@@ -124,7 +124,7 @@ export const engine: Engine<Shape> = {
   marks: (log, _before, after) =>
     said(log).flatMap((e): RunMark[] => {
       if (e.e === "begun") return [{ t: "fight", id: e.id, name: fightName(e.id), hp: after.hull }];
-      return e.e === "fought" ? [{ t: "fought", result: e.away ? "away" : e.won ? "won" : "lost", hp: e.left, turns: e.turns }] : [];
+      return e.e === "fought" ? [{ t: "fought", result: e.away ? "away" : e.won ? "won" : "lost", hp: e.left, turns: e.turns, ...(e.act ? { act: true as const } : {}) }] : [];
     }),
   seedIfOver: (s) => (s.end === null ? null : s.seed),
   profiles: {

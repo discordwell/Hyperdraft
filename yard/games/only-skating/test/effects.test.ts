@@ -10,10 +10,10 @@ import { STARTER, card } from "../content/keys.ts";
 import { POOL } from "../mechanics/line/cards.ts";
 import { landingOf } from "../mechanics/line/landing.ts";
 import { lineOf } from "../mechanics/state.ts";
-import type { LineState } from "../mechanics/types.ts";
+import type { LineState, LineView } from "../mechanics/types.ts";
 import { LINE_EV } from "../mechanics/types.ts";
 import { FOE_STATUS } from "../mechanics/line/foes.ts";
-import { edit, endTurn, fightOf, inHand, lineIn, mechEvents, play, read } from "./helpers/fight.ts";
+import { act, edit, endTurn, fightOf, inHand, lineIn, mechEvents, play, read } from "./helpers/fight.ts";
 import { plantHand } from "./helpers/fixture.ts";
 import { testFight, withTestFoes } from "./helpers/foes.ts";
 
@@ -183,6 +183,9 @@ describe("grind", () => {
     const one = playAll(on, ["handrail"]);
     const two = playAll(one, ["handrail"]);
     expect([on, one, two].map((x) => read(game, x).enc.player.energy)).toEqual([19, 19, 18]);
+    // One of the two, whichever: each says its price, and the line that the first is free.
+    const once = (x: GameState) => (observe(game, x).screen as unknown as { mech: { line: LineView } }).mech.line.once;
+    expect([on, one].map((x) => [once(x).grind, Object.values(once(x).full)])).toEqual([[true, [1, 1]], [false, []]]);
   });
   it("Wallride: lands and its Block is still there at her next turn", () => {
     expect(blockOf(land(played(["wallride"])))).toBeGreaterThanOrEqual(12);
@@ -268,7 +271,7 @@ describe("hands", () => {
   it("Both Hands: each Grip she holds adds 1 to the multiplier, named in the sum", () => {
     const s = played(["ambidextrous", "hang_on"]);
     const l = landingOf(read(game, s), line(s), foeUid(s));
-    expect(l.parts.find((p) => p.what === "grip")).toEqual({ what: "grip", n: 2, adds: 2 });
+    expect(l.parts.find((p) => p.what === "grip")).toEqual({ what: "grip", n: 2, adds: 2, from: [{ key: "ambidextrous", name: "Both Hands", adds: 2 }] });
     expect(l.times).toBe(1 + l.parts.reduce((n, p) => n + p.adds, 0));
   });
   it("Grudge: 20 points for each Grip spent, on Let Go's own", () => {
@@ -307,7 +310,7 @@ describe("flip", () => {
   });
   it("Clean Catch: each flip on the bar adds 1 more, named in the sum", () => {
     const s = played(["clean_catch", "kickflip", "kickflip", "one_foot"]);
-    expect(landingOf(read(game, s), line(s), foeUid(s)).parts.find((p) => p.what === "flips")).toEqual({ what: "flips", n: 2, adds: 2 });
+    expect(landingOf(read(game, s), line(s), foeUid(s)).parts.find((p) => p.what === "flips")).toEqual({ what: "flips", n: 2, adds: 2, from: [{ key: "clean_catch", name: "Clean Catch", adds: 2 }] });
   });
   it("Ghost Ride: does the trick before it again, each ride", () => {
     const s = ride(ride(played(["kickflip", "ghost_ride"])));
@@ -330,6 +333,16 @@ describe("flip", () => {
     expect(pays).toBe(paid! + 3);
     // Smith's own 3 Block, and 3 for the grind it puts on the bar.
     expect(guards).toBe(guarded! - 6);
+  });
+  // Regression (2026-12-23, a whole run): Long Game done again as she rode asked her to sort the top of her draw pile before the
+  // foes had their turn. Their hits waited behind the choice, and once the turn's draw had taken those cards there was nothing
+  // left to choose and no way on.
+  it("Ghost Ride: a trick that has her look at her draw pile asks her nothing as she rides, and the foes have their turn", () => {
+    const looks = playAll(at(["hang_on", "long_game", "ghost_ride"], "bite"), ["hang_on", "long_game"]);
+    const s = playAll(act(game, looks, observe(game, looks).legal[0]!.key).state, ["ghost_ride"]);
+    const after = ride(s);
+    expect([read(game, after).enc.pending, read(game, after).enc.turn]).toEqual([null, 2]);
+    expect(after.run.hp).toBeLessThan(s.run.hp);
   });
   it("Kitchen Sink: one of each kind the bar was missing, a Hands with its Grip", () => {
     const s = played(["kickflip", "kitchen_sink"]);

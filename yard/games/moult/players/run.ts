@@ -78,6 +78,10 @@ export const PILOTS: Readonly<Record<string, () => Pilot>> = {
       road: keen,
     };
   },
+  later: knowing({ ...KNOWS, later: true }, PLAIN),
+  first: knowing({ ...KNOWS, at: 1 }, PLAIN),
+  second: knowing({ ...KNOWS, at: 2 }, PLAIN),
+  third: knowing({ ...KNOWS, at: 3 }, PLAIN),
   bold: knowing(KNOWS, { ...PLAIN, bold: 1.9 }),
   meek: knowing(KNOWS, { ...PLAIN, bold: -1 }),
   // Those that break the rule of the game: no moult at all, every turn, only when nothing is coming, and sitting at a full shell. And the shiniest card with the best hands.
@@ -104,7 +108,7 @@ const rand = (n: number): ((below: number) => number) => {
   };
 };
 
-export function run(name: string, n: number, g: Game = game, make: () => Pilot = PILOTS[name]!, to = 3): Ran {
+export function run(name: string, n: number, g: Game = game, make: () => Pilot = PILOTS[name]!, to = 3, enters: (state: GameState) => void = () => {}): Ran {
   const pilot = make();
   const roll = rand(n * 7919);
   const began = performance.now();
@@ -154,7 +158,7 @@ export function run(name: string, n: number, g: Game = game, make: () => Pilot =
     const on = next.state.run.act > state.run.act;
     if (on) ends.push(bag());
     state = next.state;
-    if (on) gifts();
+    if (on) { gifts(); enters(state); }
     if (state.run.act > to) break;
     if (before !== null && at !== null && state.screen.screen === "encounter") {
       const now = (state.screen.enc.mech as Record<string, unknown>)[MOULT] as MoultView & { moults: number; shedLast: number };

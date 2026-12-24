@@ -11,7 +11,7 @@ import { parseArgs } from "node:util";
 import { gameIds, readManifest } from "../../packages/core/node/manifest.ts";
 import { isGameId } from "../../packages/core/src/manifest.ts";
 import { heldFiles, namesIn, namesOf } from "../../packages/shell/node/game-names.ts";
-import { withWorld, worldOf } from "../run/own.ts";
+import { ownsOf, withWorld, worldOf } from "../run/own.ts";
 import { serveGame } from "./play.ts";
 
 export const about = '"<sentence>" --game <id> [--title "..."] [--ground]: a new game that plays, at an address; --ground: its fight has places';
@@ -50,6 +50,7 @@ const TABLE: Starter = {
   first: (id) => [
     `games/${id}/content/index.ts: the opening's words, the rule of its own at the foot (the starter's is a cold that climbs), then the cards, the foes and the map`,
     `games/${id}/content/events.ts: what happens on the road, and what each choice costs`,
+    `games/${id}/client/dress.tsx, then views.tsx: its frame, which is a thing of this world and not the starter's strip`,
   ],
 };
 
@@ -122,7 +123,7 @@ export function writeGame(yard: string, g: NewGame): void {
 const next = (g: NewGame): string => `It plays from its opening to an ending with the starter's cards, foes and map. Make it yours, in this order:
 ${[
   `\`pnpm yard play --game ${g.id} --live\`: from now on each file you save is in the browser at once`,
-  `games/${g.id}/own.md: his message at its head, whole, if only the sentence stands there; its one tension in a sentence, then what it gives, sells and takes, in its own way and not the starter's`,
+  `games/${g.id}/own.md: his message at its head, whole, if only the sentence stands there; its one tension in a sentence, what only it does, then what it gives, sells and takes, in its own way and not the starter's`,
   ...starterOf(g).first(g.id),
   `games/${g.id}/client/skin.tsx, art.tsx and glyphs.tsx: its colours, its pictures and its symbols`,
   `\`pnpm yard playable --game ${g.id}\`: plays it for you and says what is broken. games/README.md has the rest`,
@@ -138,7 +139,9 @@ export async function main(argv: readonly string[]): Promise<number> {
   const g: NewGame = { id: o.game, title: o.title ?? titleOf(o.game), sentence: positionals[0]!, ground: o.ground };
   const why = refusal(YARD, g);
   if (why !== null) return no(why);
+  const others = ownsOf(YARD);
   writeGame(YARD, g);
+  if (others.length > 0) console.log(`\nWhat other games do already, and this one leaves to them:\n${others.map((o) => `  ${o}`).join("\n")}\n`);
   try {
     const s = await serveGame(readManifest(g.id));
     console.log(`\n${g.title}: ${s.url}\nIt stays up after this command. \`kill ${s.pid}\` stops it.\n\n${next(g)}`);

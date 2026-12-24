@@ -6,7 +6,7 @@
 // trials' own seed.
 
 import type { Action, ActionKey, ActNo, CardId, CaseId, Game, GameState, Observation, RunState } from "@yard/core";
-import { bossCase, createCard, kindPools, mapRulesOf, rollCardOffer, seed } from "@yard/core";
+import { LAST_STOP, bossCase, bossesOf, createCard, kindPools, mapRulesOf, rollCardOffer, seed } from "@yard/core";
 import type { Bot, BotOptions, Decision } from "../src/bots.ts";
 import type { PublicModel } from "../src/model.ts";
 import { mix, mixString, publicModel, unit } from "../src/model.ts";
@@ -20,12 +20,13 @@ import { runTrials, t2Pilot, trialsOf } from "../src/trials.ts";
 export type Tier = "normal" | "elite" | "boss";
 export type Foe = { readonly case: CaseId; readonly act: ActNo; readonly tier: Tier };
 
-/** The foes the game can still bring a run in `run.act`: this act's and the later ones', each act's boss last. */
+/** The foes the game can still bring a run in `run.act`: this act's and the later ones', each act's boss last: this act's own, and every one a later act may hold, for the run does not say yet which it was dealt. */
 export function foesAhead(game: Game, run: RunState): Foe[] {
   const rules = mapRulesOf(game);
   const closed = new Set(rules === null ? run.closed : []);
   const at = game.content.acts.findIndex((a) => a.act === run.act);
-  return game.content.acts.slice(Math.max(0, at)).flatMap(({ act, boss }) => {
+  return game.content.acts.slice(Math.max(0, at)).flatMap((its) => {
+    const { act } = its;
     const of = (tier: "normal" | "elite"): CaseId[] => {
       if (rules === null) return Object.values(game.content.cases).filter((c) => c.act === act && c.tier === tier && !c.street && !closed.has(c.id)).map((c) => c.id);
       const pools = kindPools(game, act, rules);
@@ -34,9 +35,19 @@ export function foesAhead(game: Game, run: RunState): Foe[] {
     return [
       ...of("normal").map((c) => ({ case: c, act, tier: "normal" as const })),
       ...of("elite").map((c) => ({ case: c, act, tier: "elite" as const })),
-      { case: act === run.act ? bossCase(game, run) : boss.fallback, act, tier: "boss" as const },
+      ...(act === run.act ? [bossCase(game, run)] : bossesOf(its).map((b) => b.fallback)).map((c) => ({ case: c, act, tier: "boss" as const })),
     ];
   });
+}
+
+/**
+ * Whether a run between two fights has its act's boss behind it: at the reward that boss pays, before the act's number
+ * moves on. Nothing of the act can come again. On a map the run stands on the last stop, on a board it is the last day.
+ */
+export function actIsOver(game: Game, run: RunState): boolean {
+  if (mapRulesOf(game) === null) return run.day >= game.content.economy.daysPerAct;
+  const map = run.map;
+  return map !== undefined && map.act === run.act && map.stops.some((s) => s.id === map.at && s.kind === LAST_STOP);
 }
 
 // ---------------------------------------------------------------------------
@@ -207,10 +218,10 @@ export class Luck {
 }
 
 /** The work of a fight's decision beside its search, in search steps: what makes a trial fight and one of the run's own cost alike by the clock (2026-12-22: 19 to 42 on two games, a third's about 0). */
-const LOOK = 20;
+export const LOOK = 20;
 
 /** A pilot that counts the work it does. */
-class Counted implements Bot {
+export class Counted implements Bot {
   readonly name: string;
   work = 0;
   private readonly bot: Bot;

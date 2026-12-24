@@ -6,7 +6,7 @@ import { bossesOf } from "../../../packages/core/src/index.ts";
 import type { OwnPart } from "../../../packages/wiki/src/own.ts";
 import { FIGHT_SPECS } from "../content/fights.ts";
 import type { FightKey } from "../content/foes.ts";
-import { FIGHTS } from "../content/keys.ts";
+import { FIGHTS, LAST_ACT } from "../content/keys.ts";
 import { idOf } from "../mechanics/fall/data.ts";
 import { fallTuning } from "../mechanics/fall/tuning.ts";
 import type { FightDeed } from "../mechanics/types.ts";
@@ -28,7 +28,8 @@ export function runParts(game: Game): readonly OwnPart[] {
         "There are three acts, The Blue, The Sparks and The Bottom, and each is a page of stops that you read from the top.",
         `A page has ${numberWord(rows)} rows of stops and then its boss. You take one stop in each row, along the lines between them, and you see what kind each stop is before you choose.`,
         "Every page begins with a Fight and has a Rest right before its boss.",
-        ...game.content.acts.filter((a) => bossesOf(a).length > 1).map((a) => `Act ${a.act} ends at ${bossesOf(a).map((b) => game.content.cases[b.fallback]!.name).join(" or ")}, whichever you met longer ago.`),
+        // A boss of a later act is not named before it is met.
+        ...game.content.acts.filter((a) => bossesOf(a).length > 1).map((a) => `Act ${a.act} ends at ${a.act === 1 ? bossesOf(a).map((b) => game.content.cases[b.fallback]!.name).join(" or ") : `one of ${numberWord(bossesOf(a).length)} bosses`}, whichever you met longer ago.`),
         ...Object.values(stopSaid(game)),
       ],
     },
@@ -72,10 +73,10 @@ export function runParts(game: Game): readonly OwnPart[] {
 
 const BY_ID: ReadonlyMap<string, FightKey> = new Map(FIGHTS.map((f) => [idOf(f.key), f.key]));
 
-/** What winning a fight gives, as its page says it; null for the last, which the kit says wins the run. */
+/** What winning a fight gives, as its page says it; null for a boss of the last act, which the kit says wins the run. */
 export function pays(game: Game, id: string): string | null {
   const fight = FIGHTS.find((f) => idOf(f.key) === id);
-  if (fight === undefined || fight.key === "boss-3") return null;
+  if (fight === undefined || (fight.tier === "boss" && fight.act === LAST_ACT)) return null;
   const eco = game.content.economy;
   const t = fallTuning(game);
   const of = `one of ${numberWord(eco.offerSize)} cards`;

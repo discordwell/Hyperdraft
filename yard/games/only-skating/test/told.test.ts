@@ -1,22 +1,20 @@
 // What a player is told before it happens: a foe whose hit grows by itself says what it will be the next time
-// (mechanics/line/grows.ts), in every fight of the game, and a god's feat landed while his Bailiff is away says why it pays
-// nothing (mechanics/debt/away.ts).
+// (mechanics/line/grows.ts), in every fight of the game, and which debts a landing pays (mechanics/feats.ts `asked`).
 
 import { describe, expect, it } from "vitest";
 import type { GameState } from "../../../packages/core/src/index.ts";
 import { observe } from "../../../packages/core/src/index.ts";
 import { game } from "../content/index.ts";
 import { FIGHTS, FIGHT_KEYS, fight, foe } from "../content/keys.ts";
-import { awayWords } from "../mechanics/debt/away.ts";
 import { landPrice } from "../mechanics/line/observe.ts";
-import type { DebtRun, Kind } from "../mechanics/types.ts";
+import type { DebtRun, DebtView, Kind } from "../mechanics/types.ts";
 import { DEBT, DEBT_EV, KINDS } from "../mechanics/types.ts";
 import { edit, endTurn, fightOf, flat, inHand, lineIn, play, read } from "./helpers/fight.ts";
 import { plantHand } from "./helpers/fixture.ts";
 import { marked, viewOf } from "./helpers/proof.ts";
 
 /** Every foe whose hit is harder the next time by itself. */
-const GROW = ["bailiff_flip", "bailiff_grind", "bailiff_hands", "bailiff_spin", "cook", "huntsman", "knight_captain", "lord", "marshal", "oathless", "old_no", "pay_wagon", "rails_bailiff", "shrine_walker", "swarm_mother", "velvet"];
+const GROW = ["bailiff_flip", "bailiff_grind", "bailiff_hands", "bailiff_spin", "cook", "huntsman", "knight_captain", "marshal", "old_no", "pay_wagon", "rails_bailiff", "shrine_walker", "swarm_mother", "velvet"];
 
 type Shown = { readonly uid: number; readonly enemy: string; readonly intent: { readonly parts: readonly { readonly part: string; readonly perHit?: number }[] } | null };
 const foesSeen = (s: GameState): readonly Shown[] => (observe(game, s).screen as unknown as { enemies: readonly Shown[] }).enemies;
@@ -35,13 +33,23 @@ const rested = (s: GameState): GameState =>
     for (const e of es.enc.enemies) if (e.enemy === foe("velvet")) e.hp = 1;
   });
 
-/** A fight with each of its rooms standing, first to last: a landing of three kinds and more points than anybody has clears the one before. */
+/** A fight with each of its rooms standing, first to last: landings of three kinds and more points than anybody has clear the one before. */
 function roomsOf(k: string, difficulty: "regular" | "hard"): GameState[] {
   const out = [rested(fightOf(game, fight(k), Array.from({ length: 10 }, () => "ollie"), { act: FIGHTS[k]!.act, difficulty }))];
-  while (read(game, out.at(-1)!).enc.waves.some((w) => w.came === 0)) {
-    const on = plantHand(game, out.at(-1)!, ["ollie"]);
-    const s = marked(play(game, on, inHand(game, on, "ollie")[0]!).state, { bar: { spin: 1, grind: 1, hands: 1, flip: 0 }, trickPoints: 1e6, sand: 0, grabbedBy: null });
-    out.push(rested(endTurn(game, s, `land:${read(game, s).enc.enemies[0]!.uid as number}`).state));
+  const toCome = (s: GameState): number => read(game, s).enc.waves.filter((w) => w.came === 0).length;
+  while (toCome(out.at(-1)!) > 0) {
+    let s = out.at(-1)!;
+    // Some places keep a foe out of reach until those before him are down, or the row's thing is over.
+    while (toCome(s) === toCome(out.at(-1)!)) {
+      const on = plantHand(game, s, ["ollie"]);
+      s = marked(play(game, on, inHand(game, on, "ollie")[0]!).state, { bar: { spin: 1, grind: 1, hands: 1, flip: 0 }, trickPoints: 1e6, sand: 0, grabbedBy: null });
+      const { lands, thing } = viewOf(s);
+      const first = read(game, s).enc.enemies[0]!.uid as number;
+      const reached = lands.find((l) => l.foe === first) ?? lands[0];
+      // Nobody is in reach of a landing while the third Oathless alone stands behind his sword: she rides, and he comes out.
+      s = rested(endTurn(game, s, thing !== null && reached?.foe !== first ? "thing" : reached === undefined ? "ride" : `land:${reached.foe}`).state);
+    }
+    out.push(s);
   }
   return out;
 }
@@ -53,7 +61,7 @@ describe("a hit that grows by itself", () => {
     const untold = new Set<string>();
     const wrong: string[] = [];
     for (const k of FIGHT_KEYS) {
-      for (const difficulty of ["regular", "hard"] as const) for (const room of [...roomsOf(k, difficulty), ...(k === "a1-first-boots" ? KINDS.map((god) => rested(owing(god, false))) : [])]) {
+      for (const difficulty of ["regular", "hard"] as const) for (const room of [...roomsOf(k, difficulty), ...(k === "a1-first-boots" ? KINDS.map((god) => rested(owing(god))) : [])]) {
         let s = room;
         /** By foe and move: the hit it was last shown with, and what it was told to be next. */
         const said = new Map<string, { readonly was: number; readonly to: number | null }>();
@@ -78,43 +86,52 @@ describe("a hit that grows by itself", () => {
     }
     expect(wrong).toEqual([]);
     expect([...told].sort()).toEqual(GROW);
-    expect([...untold].sort()).toEqual(["bedtime", "pay_wagon", "trooper"]);
+    expect([...untold].sort()).toEqual(["bedtime", "cook", "trooper"]);
   }, 240_000);
 });
 
-// ---- a god's feat with his Bailiff away ------------------------------------------------------------------------------------
+// ---- a debt is paid wherever his Bailiff is ---------------------------------------------------------------------------------
 
-/** Owing one god, his Bailiff standing or already out for the fight. */
-const owing = (god: Kind, out: boolean): GameState => {
-  const debt = (r: DebtRun): DebtRun => ({ ...r, blessings: [{ id: "regrowth", god, act: 1, debt: 1 }], owed: [{ id: 1, god, blessing: "regrowth", act: 1, from: "stash" }], nextId: 2 });
-  const s = edit(game, fightOf(game, fight("a1-first-boots"), Array.from({ length: 12 }, () => "ollie"), { debt }), (es) => {
+/** Four of every kind on the bar and a trick to land, on one who stands through it. */
+const four = (s: GameState): GameState => marked(plantHand(game, s, ["ollie"], 3), { bar: { spin: 4, grind: 4, hands: 4, flip: 4 } });
+/** Owing a god in Act 1, or two: the first's Bailiff stands there as the fight opens, the second's walks in a turn later. */
+const owing = (...gods: readonly [Kind, Kind?]): GameState => {
+  const held = gods.flatMap((god, i) => (god === undefined ? [] : [{ god, blessing: (["regrowth", "afterglow"] as const)[i]!, id: i + 1 }]));
+  const debt = (r: DebtRun): DebtRun => ({ ...r, blessings: held.map((x) => ({ id: x.blessing, god: x.god, act: 1, debt: x.id })), owed: held.map((x) => ({ ...x, act: 1, from: "stash" as const })), nextId: held.length + 1 });
+  return edit(game, fightOf(game, fight("a1-first-boots"), Array.from({ length: 12 }, () => "ollie"), { debt }), (es) => {
     for (const e of es.enc.enemies) e.hp = e.maxHp = 9999;
     es.enc.player.block = 99;
   });
-  if (!out) return s;
-  // He is knocked out by a landing that pays him nothing.
+};
+/** The same with the Bailiff at the door knocked out, by a landing that pays nobody. */
+const out = (s: GameState): GameState => {
   const his = read(game, s).enc.enemies.find((e) => (e.enemy as string).includes("bailiff"))!;
   const weak = edit(game, s, (es) => void (es.enc.enemies.find((e) => e.uid === his.uid)!.hp = 1));
   return endTurn(game, play(game, weak, inHand(game, weak, "ollie")[0]!).state, `land:${his.uid}`).state;
 };
 const at = (s: GameState): number => read(game, s).enc.enemies[0]!.uid as number;
-const says = (events: readonly unknown[], ev: string): number[] => flat(events as never).flatMap((e) => (e.e === "mech" && e.by === DEBT && e.ev === ev ? [e.n] : []));
-const landWords = (s: GameState): string => landPrice(read(game, s), lineIn(game, s), at(s)).words;
+const paidBy = (s: GameState): number[] => {
+  const landed = endTurn(game, play(game, s, inHand(game, s, "ollie")[0]!).state, `land:${at(s)}`);
+  return flat(landed.events as never).flatMap((e) => (e.e === "mech" && e.by === DEBT && e.ev === DEBT_EV.letGo ? [e.n] : [])).sort();
+};
+const owed = (s: GameState): DebtView["owed"] => (observe(game, s).screen as unknown as { mech: { debt: DebtView } }).mech.debt.owed;
 
-describe("a god's feat landed while his Bailiff is away", () => {
-  it.each(KINDS)("says before and as it lands that it pays nothing, and nothing of it while he stands (%s)", (god) => {
-    const four = (s: GameState): GameState => marked(plantHand(game, s, ["ollie"], 3), { bar: { spin: 4, grind: 4, hands: 4, flip: 4 } });
-    const gone = four(owing(god, true));
-    expect(viewOf(gone).counter).toBe(awayWords(god));
-    expect(landWords(gone)).toContain(awayWords(god));
-    const landed = endTurn(game, play(game, gone, inHand(game, gone, "ollie")[0]!).state, `land:${at(gone)}`);
-    expect(says(landed.events, DEBT_EV.away)).toEqual([KINDS.indexOf(god)]);
-    expect(says(landed.events, DEBT_EV.letGo)).toEqual([]);
+// Regression (2026-12-23, a stranger's first runs): a debt was paid only while its Bailiff stood. With two owed, nine
+// spins landed left the spin debt where it was, since the other's man was the one at the door.
+describe("what a debt asks, landed, pays it wherever his Bailiff is", () => {
+  it.each(KINDS)("pays the one at the door and the one who has not walked in yet, and says so before (%s)", (god) => {
+    const other = KINDS[(KINDS.indexOf(god) + 1) % 4]!;
+    const s = four(owing(god, other));
+    expect(owed(s).map((d) => d.stands !== null)).toEqual([true, false]);
+    expect(owed(s).map((d) => d.ways.filter((w) => w.pays).length)).toEqual([1, 1]);
+    expect(viewOf(s).counter).toBeNull();
+    expect(paidBy(s)).toEqual([1, 2]);
+  });
 
-    const here = four(owing(god, false));
-    expect([viewOf(here).counter, landWords(here)].join(" ")).not.toContain(awayWords(god));
-    const paid = endTurn(game, play(game, here, inHand(game, here, "ollie")[0]!).state, `land:${at(here)}`);
-    expect(says(paid.events, DEBT_EV.away)).toEqual([]);
-    expect(says(paid.events, DEBT_EV.letGo)).toHaveLength(1);
+  it.each(KINDS)("pays the one who is knocked out (%s)", (god) => {
+    const s = four(out(owing(god, KINDS[(KINDS.indexOf(god) + 1) % 4]!)));
+    expect(owed(s).map((d) => d.stands !== null)).toEqual([false, true]);
+    expect(landPrice(read(game, s), lineIn(game, s), at(s)).letsGo).toBe(2);
+    expect(paidBy(s)).toEqual([1, 2]);
   });
 });

@@ -1,6 +1,6 @@
 // The stops between fights (the T7 stops unit, round 1, 2026-12-20): a fight's reward, the Treasure, a Rest and its
 // practice, and an Unknown, each drawn on one frame (`StopPage`) the cleaners' page (shop.tsx) stands on too. The run
-// page routes to them (views.tsx `route`); these pages read the presented observation alone.
+// page routes to them (route.ts); these pages read the presented observation alone.
 //
 // The frame: the run bar; under it the page's body, a column that scrolls (with the shell's cue while more is below),
 // its title first; and the
@@ -11,36 +11,45 @@
 // for, named by the engine in the foot (`othersOf`, `Foot`), so a key a module adds later is never left without one.
 
 import type { CSSProperties, ReactNode } from "react";
+import type { Point } from "../../../packages/shell/src/page.ts";
 import { useRef } from "react";
-import type { Action, CardDef, CardFaceView, CardId, CardView, HubView, Observation } from "../../../packages/core/src/index.ts";
+import type { Action, CardDef, CardFaceView, CardId, HubView, Observation } from "../../../packages/core/src/index.ts";
 import { mechCardHead, mechCardText, relicsOffered, tierMark } from "../../../packages/core/src/index.ts";
 import type { ActionKey, DesignBox, Legal, Rect, Send, Size, ViewProps } from "../../../packages/shell/src/game.ts";
 import { useForm } from "../../../packages/shell/src/app/box.ts";
-import { useStore } from "../../../packages/shell/src/app/context.tsx";
+import { useSnap, useStore } from "../../../packages/shell/src/app/context.tsx";
 import { levelOf } from "../../../packages/shell/src/stage/level.ts";
 import { PHONE, pressRoom } from "../../../packages/shell/src/theme/css.ts";
-import { ActionButton } from "../../../packages/shell/src/ui/Button.tsx";
+import { Art } from "../../../packages/shell/src/ui/Art.tsx";
+import { ActionButton, UiButton } from "../../../packages/shell/src/ui/Button.tsx";
 import { Card } from "../../../packages/shell/src/ui/card/Card.tsx";
 import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
+import { whyNot } from "../../../packages/shell/src/ui/refused.ts";
 import { ScrollMore } from "../../../packages/shell/src/ui/ScrollMore.tsx";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { story } from "../bible/story.ts";
 import { game } from "../content/index.ts";
 import { TERM } from "../content/term-ids.ts";
+import type { WayView } from "../mechanics/fall/gang.ts";
 import { terms } from "../wiki/terms.ts";
-import { FALL } from "../mechanics/types.ts";
 import { frame, spots } from "../skin/unknowns/frame.ts";
-import { RunBar, barHeight } from "./bar.tsx";
-import { betterThan, faceOf, upgradesOf } from "./cards.tsx";
-import { StaysHome } from "./deck.tsx";
+import { Won } from "./later.tsx";
+import { RunBar, lostNow } from "./bar.tsx";
+import { faceOf } from "./cards.tsx";
+import { ComesWith, comesSaid, comesWith } from "./deck.tsx";
 import { DRESS } from "./dress.tsx";
+import { fallPayload, stepOf } from "./hub.ts";
+import { LINE_W, PHONE_LINE_W, cornerRoom } from "./frame.ts";
+import { readable } from "./letters.ts";
 import { Lying } from "./lying.tsx";
+import { useCardTip } from "./meant.ts";
 import { Pass } from "./pass.tsx";
+import { YardPage, learners, leavers } from "./yard.tsx";
 import { Place } from "./place.tsx";
-import { SaidLine } from "./said.tsx";
-import type { Out } from "./reward.tsx";
-import type { GlyphName, Model, PgFace, PgObs, Shape } from "./shape.tsx";
+import type { GlyphName, Model, PgObs, Shape } from "./shape.tsx";
 import { ART, THING, pageObs, placeOf } from "./shape.tsx";
+import { backSays } from "./shelf.ts";
+import { Figure, footTaken } from "./stays.tsx";
 
 type Props = ViewProps<Shape>;
 
@@ -69,19 +78,27 @@ export const STOP_WORDS = {
   restTip: (n: number) => (n > 0 ? { title: `Rest: heal ${n}`, line: `Sleep in the den and get ${n} health back.` } : { title: "Rest", line: "You are at full health: a rest heals nothing." }),
   practiseLine: "Improve a card",
   practiseTip: { title: "Practise", line: "Improve one card of the gang. Each is shown beside what it becomes." },
-  practiseLeft: (n: number) => (n === 1 ? "Pick a card to improve." : `Pick ${n} cards to improve.`),
-  takeCard: (name: string) => ({ title: `Take ${name}`, line: "It joins the gang's deck." }),
+  /** The page's title says that it is one card alone, and pointing at it how (a stranger's look, 2026-12-23: neither was seen). */
+  practiseNow: (n: number) => ({ title: `Practise ${n === 1 ? "one" : n}`, line: "Look at each, then press one to practise it." }),
   takeKeepsake: (name: string) => ({ title: `Take ${name}`, line: "A keepsake works for the rest of the run." }),
   skipTip: { title: "Skip", line: "Take no card, and go on." },
   leaveKeepsakes: { title: "Leave them", line: "Take no keepsake, and go on." },
   doneTip: { title: "Done", line: "Go on from the den." },
   backTip: { title: "Back", line: "Back to rest or practise: nothing is improved." },
   /** An Unknown's step after a way that asks a card, by the step (mechanics/fall/gang.ts `pendingOffers`). */
-  step: { give: "Pick one to give up.", practise: "Pick a card to practise.", out: "Pick a card to leave out.", take: "Pick a card to take." } as Readonly<Record<string, string>>,
+  step: {
+    give: { title: "Give one up", line: "Press the one that leaves your gang. Then you take one of three." },
+    practise: { title: "Practise one", line: "Look at each, then press one to practise it." },
+    out: { title: "Leave one out", line: "Press the card that leaves your gang." },
+    take: { title: "Take one", line: "Press the card that joins your gang." },
+  } as Readonly<Record<string, { readonly title: string; readonly line: string }>>,
+  /** Where a friend of a way comes. */
+  atTheLast: "at the whale",
+  /** One of hers as a way's price. */
+  oneLess: { follower: "−1 follower", trick: "−1 trick" },
   // What a way gives is the module's words, a thing ("a card") or a sentence of its own ("they will come to the whale"):
   // said as a sentence after the price, never run into it (T7 r2's first-timer 14: "Costs 4 health; gives they will come
   // to the whale.").
-  like: (n: number) => `1 of ${n}`,
   oneOf: (names: readonly string[]) => `one of ${names.slice(0, -1).join(", ")}${names.length > 1 ? " or " : ""}${names.at(-1) ?? ""}`,
   wayTip: (name: string, price: string, gives: string | undefined) => ({ title: name, line: `${price === "free" ? "Free" : `Costs ${price}`}.${gives === undefined || gives === "" ? "" : ` ${gives[0]!.toUpperCase()}${gives.slice(1)}${/[.!?]$/.test(gives) ? "" : "."}`}` }),
 } as const;
@@ -94,11 +111,15 @@ export const SMALL: Size = { w: 96, h: 134 };
 
 /** A stop page's parts in the design box. */
 export type StopLayout = {
-  /** The body: under the bar (or the dress's window), over the foot. It scrolls. */
+  /** The body: over the foot, and on a phone right of the sounding line (or the dress's window). It scrolls. */
   readonly body: Rect;
+  /** What of the body its words and cards lie in: on a phone all of it under the run's signs at the top right (corner.tsx). */
+  readonly list: Rect;
   /** The foot, with the controls that move the run on; null on a page with none. */
   readonly foot: Rect | null;
   readonly pad: number;
+  /** The body's edge at each side beside that: on a desk the sounding line hangs down the left one, and what the page offers stays in its middle. */
+  readonly side: number;
   readonly gap: number;
   /** The title row's height. */
   readonly head: number;
@@ -117,52 +138,51 @@ const WIDE = 1500;
 /** Whether this box is a wide desk's. */
 export const isWide = (box: DesignBox): boolean => box.form !== "phone" && box.size.w >= WIDE;
 
+/** What of `r` on a phone's page is under the run's signs. */
+const under = (r: Rect): Rect => ({ ...r, y: Math.max(r.y, cornerRoom(true).foot), h: r.y + r.h - Math.max(r.y, cornerRoom(true).foot) });
+
 const sized = (h: number): Size => ({ w: Math.round((h * CARD.w) / CARD.h), h: Math.round(h) });
 
 /**
- * A stop page's parts in this box: the bar's height (bar.tsx), the foot where the page has controls that move on, and
+ * A stop page's parts in this box: the foot where the page has controls that move on, and
  * the cards sized so a row of them stands whole in the body under its title (on a phone held on its side, 340 high at
  * the least, they are smaller than the desk's).
  */
-export function stopLayout(box: DesignBox, o: Observation | null, foot: boolean): StopLayout {
+export function stopLayout(box: DesignBox, foot: boolean): StopLayout {
   const phone = box.form === "phone";
   const pad = phone ? PHONE.edge : 24;
   const gap = phone ? PHONE.gap : 16;
   const tap = phone ? PHONE.tap : 40;
   const head = phone ? 28 : 36;
   const footH = foot ? tap + 2 * (phone ? PHONE.gap : 12) : 0;
-  const bar = barHeight(box, o);
-  const top = DRESS?.frame.window(box) ?? { x: 0, y: bar, w: box.size.w, h: box.size.h - bar };
+  const from = phone ? PHONE_LINE_W : 0;
+  const top = DRESS?.frame.window(box) ?? { x: from, y: 0, w: box.size.w - from, h: box.size.h };
   const body = { x: top.x, y: top.y, w: top.w, h: Math.max(0, top.h - footH) };
   const room = body.h - 2 * pad - head - gap;
   const card = sized(Math.max(0, Math.min(CARD.h, room)));
   const small = phone ? sized(Math.min(SMALL.h, card.h * 0.75)) : SMALL;
-  return { body, foot: foot ? { x: top.x, y: body.y + body.h, w: top.w, h: footH } : null, pad, gap, head, card, small, tap };
+  return { body, list: phone ? under(body) : body, foot: foot ? { x: top.x, y: body.y + body.h, w: top.w, h: footH } : null, pad, side: phone ? 0 : LINE_W, gap, head, card, small, tap };
 }
 
 /**
  * The faces of `n` things offered on this page: on a desk, the largest at which all of them stand in the body at once,
  * between the printed size and `LARGE_H`; a deck too long for that takes the printed size (a step larger on a wide
  * desk), and the body scrolls. `under`: what else the body holds beside them, in px; `each`: what stands under each
- * card; `pair`: each is two faces with an arrow between.
+ * card.
  */
-export function facesFor(box: DesignBox, l: StopLayout, n: number, opts: { readonly under?: number; readonly each?: number; readonly pair?: boolean } = {}): Size {
+export function facesFor(box: DesignBox, l: StopLayout, n: number, opts: { readonly under?: number; readonly each?: number } = {}): Size {
   if (box.form === "phone") return l.card;
-  const w = l.body.w - 2 * l.pad;
+  const w = l.body.w - 2 * (l.pad + l.side);
   const h = l.body.h - 2 * l.pad - l.head - l.gap - (opts.under ?? 0);
   for (let face = LARGE_H; face >= CARD.h; face -= 4) {
     const size = sized(face);
-    const across = (opts.pair === true ? 2 * size.w + PAIR_ROOM : size.w) + l.gap;
-    const down = face + (opts.each ?? 0) + (opts.pair === true ? PAIR_EDGE : 0) + l.gap;
+    const across = size.w + l.gap;
+    const down = face + (opts.each ?? 0) + l.gap;
     const rows = Math.ceil(n / Math.max(1, Math.floor((w + l.gap) / across)));
     if (across - l.gap <= w && rows * down - l.gap <= h) return size;
   }
   return sized(isWide(box) ? 256 : CARD.h);
 }
-/** A pair's arrow, its gaps and its button's edge, beside its two faces. */
-const PAIR_ROOM = 44;
-/** What its button's edge adds to its height, above and below. */
-const PAIR_EDGE = 10;
 
 export const at = (r: Rect) => ({ position: "absolute", left: r.x, top: r.y, width: r.w, height: r.h }) as const;
 
@@ -170,13 +190,12 @@ export const at = (r: Rect) => ({ position: "absolute", left: r.x, top: r.y, wid
  * The act's own water behind a page between fights (the lead, 2026-12-22: at 1728 by 934 these pages were a small island
  * on a flat ground): the place she has just fought in, dim, with no one in it. The picture is the stage's own flat one.
  */
-function Water(props: { readonly m: Model; readonly o: Observation | null; readonly box: DesignBox; readonly top: number; readonly behind: Behind | undefined }) {
+function Water(props: { readonly m: Model; readonly o: Observation | null; readonly box: DesignBox; readonly behind: Behind | undefined }) {
   if (props.o === null) return null;
-  const w = props.box.size.w;
-  const h = props.box.size.h - props.top;
+  const { w, h } = props.box.size;
   return (
-    <div aria-hidden="true" data-region="water-behind" style={{ position: "absolute", left: 0, top: props.top, width: w, height: h, overflow: "hidden", pointerEvents: "none", opacity: props.behind?.lit === true ? 1 : 0.28 }}>
-      <Place art={props.behind?.art ?? placeOf(props.o)} w={w} h={h} level={levelOf(props.m.shell.settings.motion)} lit={props.behind?.lit === true} />
+    <div aria-hidden="true" data-region="water-behind" style={{ position: "absolute", left: 0, top: 0, width: w, height: h, overflow: "hidden", pointerEvents: "none", opacity: props.behind?.lit === true ? 1 : 0.28 }}>
+      <Place art={props.behind?.art ?? placeOf(props.o)} w={w} h={h} level={levelOf(props.m.shell.settings.motion)} lit={props.behind?.lit === true} lost={lostNow(props.m)} />
     </div>
   );
 }
@@ -201,6 +220,19 @@ function Spots(props: { readonly piece: string; readonly w: number; readonly h: 
   );
 }
 
+/** Under her in an Unknown's picture, for her plate. */
+function underHer(piece: string, { w, h }: Rect): Point | undefined {
+  const all = spots[piece];
+  if (all === undefined) return undefined;
+  const k = Math.max(w / frame.w, h / frame.h), [x, y, , high] = all.her;
+  return { x: x * k, y: Math.min(h - 30, h / 2 + (y + high * 0.6 - frame.h / 2) * k) };
+}
+
+/** On a phone what says that more is below lies across the whole page, the line's room too, and has no edge. */
+const MORE_ACROSS = `[data-scroll-more] { margin-left: -${PHONE_LINE_W}px; padding-left: ${PHONE_LINE_W}px; border: none !important; background: linear-gradient(transparent, color-mix(in srgb, var(--ink) 80%, transparent) 40% 60%, transparent) !important; mask-image: linear-gradient(to right, transparent 90px, #000 160px); }`;
+/** On a phone the arrow to what lies below stands left of the sand and not under it. */
+const MORE_BY_SAND = `[data-scroll-more] { justify-content: flex-start !important; padding-left: ${PHONE_LINE_W + 22}px; }`;
+
 /**
  * A stop's page: the bar, the act's water, the body that scrolls (its title, what the page offers), and the foot. A page
  * with a story to tell (`met`) shows its picture and keeps the body to the words' own place.
@@ -208,31 +240,35 @@ function Spots(props: { readonly piece: string; readonly w: number; readonly h: 
 export function StopPage(props: { readonly m: Model; readonly box: DesignBox; readonly send: Send<Shape>; readonly region: string; readonly head: ReactNode; readonly foot: ReactNode | null; readonly met?: Met; /** The place she stands in, where it is not the act's own water. */ readonly behind?: Behind; readonly children: ReactNode }) {
   const list = useRef<HTMLDivElement>(null);
   const o = pageObs(props.m);
-  const l = stopLayout(props.box, o, props.foot !== null);
+  const l = stopLayout(props.box, props.foot !== null);
   const met = props.met;
+  // On a phone what the page holds can be scrolled out from behind the sand at its foot (stays.tsx).
+  const phone = props.box.form === "phone";
+  const sand = phone ? Math.max(0, footTaken(props.m, props.box) - (props.box.size.h - l.body.y - l.body.h)) : 0;
   return (
     <>
-      <Water m={props.m} o={o} box={props.box} top={barHeight(props.box, o)} behind={props.behind} />
+      <Water m={props.m} o={o} box={props.box} behind={props.behind} />
       {met !== undefined && (
         <div aria-hidden="true" data-region="met" style={{ ...at(met.picture), overflow: "hidden" }}>
-          <Place art={met.art} w={met.picture.w} h={met.picture.h} level={levelOf(props.m.shell.settings.motion)} lit={met.dim !== true} />
+          <Place art={met.art} w={met.picture.w} h={met.picture.h} level={levelOf(props.m.shell.settings.motion)} lit={met.dim !== true} lost={lostNow(props.m)} />
           <Spots piece={met.piece} w={met.picture.w} h={met.picture.h} />
           <i data-dim={met.dim === true ? "on" : ""} style={{ position: "absolute", inset: 0, background: "var(--ink)", opacity: met.dim === true ? 0.72 : 0, transition: "opacity 260ms ease-out" }} />
         </div>
       )}
-      <RunBar m={props.m} box={props.box} send={props.send} />
-      <div data-region={props.region} className="col" style={{ ...at(met?.words ?? l.body), gap: 0, ...(met?.over === true ? { justifyContent: "center" } : {}) }}>
-        <div ref={list} data-scroll={props.region} className={met?.over === true ? "plate col" : "col"} style={{ flex: met?.over === true ? "0 1 auto" : "1 1 auto", minHeight: 0, overflowX: "hidden", overflowY: "auto", overscrollBehavior: "contain", padding: l.pad }}>
+      <RunBar m={props.m} box={props.box} send={props.send} her={met === undefined || met.dim === true ? undefined : underHer(met.piece, met.picture)} />
+      <div data-region={props.region} className="col" style={{ ...at(met === undefined ? l.list : phone ? under(met.words) : met.words), gap: 0, ...(met?.over === true ? { justifyContent: "center" } : {}) }}>
+        <div ref={list} data-scroll={props.region} className={met?.over === true ? "plate col" : "col"} style={{ flex: met?.over === true ? "0 1 auto" : "1 1 auto", minHeight: 0, overflowX: "hidden", overflowY: "auto", overscrollBehavior: "contain", padding: l.pad, paddingBottom: l.pad + sand, ...(met === undefined || met.dim === true ? { paddingInline: l.pad + l.side } : {}) }}>
           {/* Centred where it is short, from its top where it scrolls. */}
           <div className="col" style={{ marginBlock: "auto", alignItems: "center", gap: l.gap, width: "100%" }}>
             {props.head}
             {props.children}
           </div>
         </div>
+        {phone && <style>{MORE_ACROSS + (sand > 0 ? MORE_BY_SAND : "")}</style>}
         <ScrollMore list={list} name={props.region} />
       </div>
       {l.foot !== null && (
-        <div data-region="foot" className="row" style={{ ...at(l.foot), alignItems: "center", justifyContent: props.box.form === "phone" ? "center" : "flex-end", gap: l.gap, padding: `0 ${l.pad}px`, flexWrap: "nowrap" }}>
+        <div data-region="foot" className="row" style={{ ...at(l.foot), ...(props.box.form === "phone" ? { zIndex: 5 } : {}), alignItems: "center", justifyContent: props.box.form === "phone" ? "center" : "flex-end", gap: l.gap, padding: `0 ${l.pad}px`, flexWrap: "nowrap" }}>
           {props.foot}
         </div>
       )}
@@ -245,7 +281,7 @@ export function StopPage(props: { readonly m: Model; readonly box: DesignBox; re
  * words (`thing`, a term's page) carries the term's own line as its explanation and its way to the wiki (LN496, LN2094;
  * T7 r2's looker-screen: the shop's heading showed nothing on a hover or a right click).
  */
-export function Title(props: { readonly glyph?: GlyphName; readonly word: string; readonly thing?: string | undefined; readonly box: DesignBox; readonly children?: ReactNode }) {
+export function Title(props: { readonly glyph?: GlyphName; readonly word: string; readonly thing?: string | undefined; /** What pointing at it says, where that is not its word's own line. */ readonly line?: string; readonly box: DesignBox; readonly children?: ReactNode }) {
   const phone = props.box.form === "phone";
   const look: CSSProperties = { margin: 0, display: "inline-flex", alignItems: "center", gap: 8, fontSize: phone ? "var(--fs-lg)" : "var(--fs-xl)", minHeight: phone ? 28 - 4 : 36 - 4 };
   const face = (
@@ -264,7 +300,7 @@ export function Title(props: { readonly glyph?: GlyphName; readonly word: string
         // On a phone the heading is an anchor a finger opens, so its box is a tap's high (LN4011), standing where it stood,
         // over the line under it, which stood over 8 px of its room (the gate's screen.phone-press-size, T7 r2: the shop's
         // heading gave a finger 39 px).
-        <TitleOf page={props.thing} word={props.word} style={phone ? { ...look, ...pressRoom({ w: PHONE.tap, h: 28 - 4 }), position: "relative", zIndex: 1 } : look}>
+        <TitleOf page={props.thing} word={props.word} line={props.line} style={phone ? { ...look, ...pressRoom({ w: PHONE.tap, h: 28 - 4 }), position: "relative", zIndex: 1 } : look}>
           {face}
         </TitleOf>
       )}
@@ -274,9 +310,9 @@ export function Title(props: { readonly glyph?: GlyphName; readonly word: string
 }
 
 /** A title that is a thing with a page: the heading carries the term's line and its page. */
-function TitleOf(props: { readonly page: string; readonly word: string; readonly style: CSSProperties; readonly children: ReactNode }) {
+function TitleOf(props: { readonly page: string; readonly word: string; readonly line: string | undefined; readonly style: CSSProperties; readonly children: ReactNode }) {
   const term = props.page.startsWith("t:") ? termShortOr(props.page.slice(2)) : null;
-  const tip = useTip({ title: props.word, line: term ?? "" }, { page: props.page });
+  const tip = useTip({ title: props.word, line: props.line ?? term ?? "" }, { page: props.page });
   return (
     <h2 {...tip} className="display" style={props.style}>
       {props.children}
@@ -354,11 +390,11 @@ export function MoveOn(props: { readonly k: ActionKey; readonly word: string; re
 // ---- cards offered ----------------------------------------------------------------------------------------------------------
 
 /** A card offered on a page: its face, the key that takes it (null: it cannot be taken now), and anything under it. */
-export type Offer = { readonly face: CardFaceView; readonly uid: number; readonly key: ActionKey | null; readonly tip: { readonly title: string; readonly line: string } | null; readonly under?: ReactNode; /** It has been taken, and its place stands empty. */ readonly gone?: boolean; /** She has not the catch for it. */ readonly short?: boolean };
+export type Offer = { readonly face: CardFaceView; readonly uid: number; readonly key: ActionKey | null; readonly under?: ReactNode; /** Who stands over it, a part of its button, in room `high`; and how it comes up to its place (reward.tsx). */ readonly over?: { readonly who: ReactNode; readonly high: number; readonly rises: CSSProperties }; /** It has been taken, and its place stands empty. */ readonly gone?: boolean; /** What puts it back there, while that can be done. */ readonly back?: (() => void) | null; /** She has not the catch for it. */ readonly short?: boolean; /** And how much is missing, as it is said where it is pressed. */ readonly lacks?: string | null };
 
 /**
  * Cards offered, each the button that takes it, in rows that wrap: drawn as the hand draws them, with its wiki page on
- * the button that carries its words (`useTip`'s `page`) and what it does when pointed at or held.
+ * the button, and what its own words mean when it is pointed at or held (meant.ts).
  */
 const OFFERED = `
 [data-offered] .card { transition: translate 140ms cubic-bezier(.2,.9,.3,1.4), box-shadow 140ms ease-out; }
@@ -369,31 +405,77 @@ const OFFERED = `
 [data-zone="unknown"] > [data-offered]:nth-of-type(2) { animation-delay: 60ms; }
 [data-zone="unknown"] > [data-offered]:nth-of-type(n+3) { animation-delay: 120ms; }
 @keyframes pelagic-offered { from { opacity: 0; transform: translateY(70px) scale(.72); } }
+[data-hung] [data-faint] { opacity: .28; transition: opacity 140ms ease-out; }
+[data-hung]:is(:hover, :focus-visible) [data-faint] { opacity: .75; }
+[data-comes-back] { color: var(--game-glow); transition: transform 140ms cubic-bezier(.2,.9,.3,1.4); }
+[data-hung]:is(:hover, :focus-visible) [data-comes-back] { transform: scale(1.22); }
+[data-returned] { animation: pelagic-returned 340ms cubic-bezier(.2,.9,.3,1.1) backwards; }
+@keyframes pelagic-returned { from { opacity: 0; transform: translate(-26vw, 52vh) rotate(-14deg) scale(.22); } 35% { opacity: 1; } }
 [data-price] { transition: transform 140ms cubic-bezier(.2,.9,.3,1.4), color 140ms ease-out; }
 :is([data-offered], [data-tile]):has(button:enabled:is(:hover, :focus-visible)) [data-price] { transform: scale(1.22); color: var(--game-glow); }
 `;
-export function Offered(props: { readonly cards: readonly Offer[]; readonly zone: string; readonly size: Size; readonly gap: number; /** How each comes to its place, where it does not only stand there (reward.tsx). */ readonly out?: Out }) {
+export function Offered(props: { readonly cards: readonly Offer[]; readonly zone: string; readonly size: Size; readonly gap: number }) {
   return (
     <div className="row" data-zone={props.zone} data-glide="" style={{ justifyContent: "center", alignItems: "flex-start", gap: props.gap, flexWrap: "wrap", width: "100%" }}>
       <style>{OFFERED}</style>
-      {props.cards.map((c, i) => (c.gone === true ? <span key={c.uid} aria-hidden="true" data-empty="" style={{ width: props.size.w, height: props.size.h, flex: "none" }} /> : <OfferedCard key={c.uid} c={c} zone={props.zone} size={props.size} out={props.out?.(i) ?? null} />))}
+      {props.cards.map((c) => <OfferedPlace key={c.uid} c={c} zone={props.zone} size={props.size} />)}
     </div>
   );
 }
 
-function OfferedCard(props: { readonly c: Offer; readonly zone: string; readonly size: Size; readonly out: ReturnType<Out> }) {
+/** Whether what was `gone` from its place is there again: it is seen to come back to it. */
+export function useReturned(gone: boolean): boolean {
+  const went = useRef(false);
+  if (gone) went.current = true;
+  return went.current && !gone;
+}
+
+function OfferedPlace({ c, zone, size }: { readonly c: Offer; readonly zone: string; readonly size: Size }) {
+  const returned = useReturned(c.gone === true);
+  if (c.gone !== true) return <OfferedCard c={c} zone={zone} size={size} returned={returned} />;
+  if (!c.back) return <span aria-hidden="true" data-empty="" style={{ width: size.w, height: size.h, flex: "none" }} />;
+  return (
+    <Hung id={c.face.card} name={c.face.name} back={c.back} style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 4, paddingBottom: 4, alignSelf: "flex-start" }}>
+      <span aria-hidden="true" data-faint="">
+        <Card face={faceOf(c.face, c.uid)} w={size.w} h={size.h} tips={false} kindWord={false} {...readable(false, size.w)} />
+      </span>
+      {c.under}
+    </Hung>
+  );
+}
+
+/**
+ * Where a thing bought hung: it is seen there faintly (`data-faint`), clearer under the pointer, with what comes back for it
+ * where its price stood, and a press puts it back (shelf.ts), but not the second of a double click that bought it.
+ */
+export function Hung(props: { readonly id: string; readonly name: string; readonly back: () => void; readonly style?: CSSProperties; readonly children: ReactNode }) {
+  const says = backSays(props.name);
+  return (
+    <UiButton control={`shelf:${props.id}`} label={says} tip={useTip({ title: says, line: "" })} onClick={(e) => e.detail < 2 && props.back()} attrs={{ "data-hung": "" }} style={{ padding: 0, border: "none", background: "transparent", minHeight: 0, minWidth: 0, textTransform: "none", ...props.style }}>
+      {props.children}
+    </UiButton>
+  );
+}
+
+function OfferedCard(props: { readonly c: Offer; readonly zone: string; readonly size: Size; readonly returned: boolean }) {
   const c = props.c;
-  const tip = useTip(c.tip ?? { title: c.face.name, line: "" }, { page: THING.card(c.face.card) });
+  const comes = comesWith(pageObs(useSnap().model as Model), c.face);
+  const tip = useCardTip(c.face, { also: comesSaid(comes) });
   // On a phone a tap on the card opens the card's own words, never a keyword's inside it (LN4012, the slice's fixer,
   // 2026-12-20: a tap on Pumice for sale opened "Vent"); its words are read whole on its face.
   const tips = useForm() !== "phone";
+  // Over the corner its price stands in; by what it costs in the great mouth on a phone, whose cards touch the page's top.
+  const corner = tips || c.over !== undefined;
+  const badge = comes.length === 0 ? null : <ComesWith all={comes} size={tips ? 20 : 15} />;
   return (
-    <span className="col" data-offered="" {...(c.short === true ? { "data-short": "" } : {})} {...props.out} style={{ alignItems: "center", gap: 4, ...props.out?.style }}>
-      <ActionButton actionKey={c.key} tip={c.tip === null ? undefined : tip} style={{ padding: 0, border: "none", background: "transparent", minHeight: 0, minWidth: 0, textTransform: "none" }}>
+    <span className="col" data-offered="" {...(props.returned ? { "data-returned": "" } : {})} {...(c.short === true ? { "data-short": "", ...whyNot(c.lacks) } : {})} {...(c.over === undefined ? {} : { "data-rises": "" })} style={{ alignItems: "center", gap: 4, ...c.over?.rises }}>
+      <ActionButton actionKey={c.key} tip={tip} style={{ padding: c.over === undefined ? 0 : `${c.over.high}px 0 0`, position: "relative", border: "none", background: "transparent", minHeight: 0, minWidth: 0, textTransform: "none" }}>
+        {c.over?.who}
+        {corner && badge !== null && <span style={{ position: "absolute", left: 0, top: (c.over?.high ?? 0) - (tips ? 30 : 23), zIndex: 2 }}>{badge}</span>}
         {/* No kind word: the head says the kind (cards.tsx); a word on the face too was the template's double. */}
-        <Card face={faceOf(c.face, c.uid)} w={props.size.w} h={props.size.h} zone={props.zone} tips={tips} kindWord={false} />
+        <Card face={faceOf(c.face, c.uid)} w={props.size.w} h={props.size.h} zone={props.zone} tips={tips} kindWord={false} {...readable(!tips, props.size.w)} />
       </ActionButton>
-      {c.under}
+      {corner || badge === null ? c.under : <span className="row" style={{ gap: 8 }}>{c.under}{badge}</span>}
     </span>
   );
 }
@@ -416,6 +498,13 @@ export function keepsakeOffers(m: Model, options: readonly { readonly relic: str
   return options.map((r) => ({ ...r, key: keyWhere(m.legal, (a) => a.t === "takeRelic" && a.relic === r.relic) }));
 }
 
+/** After a hunt: who comes along, one card of three or none, and before that what a hard one or a boss leaves (reward.tsx); or a Treasure. */
+export function Reward(props: Props) {
+  const o = pageObs(props.model);
+  if (o === null || o.screen.view !== "reward") return null;
+  return o.screen.choice.choice === "prizeRelic" ? <Treasure {...props} /> : <Won {...props} />;
+}
+
 /** The Treasure (screens.json: an old octopus den's hoard): one of the keepsakes that lie in it, or none (LEAVE). */
 export function Treasure(props: Props) {
   const m = props.model;
@@ -430,7 +519,7 @@ export function Treasure(props: Props) {
 // ---- an Unknown ---------------------------------------------------------------------------------------------------------------
 
 /** One of an Unknown's ways: its key, its name, what it costs and what it gives, in the module's words. */
-export type Way = { readonly key: ActionKey; readonly name: string; readonly price: string; readonly gives: string | undefined; /** The cards it gives one of. */ readonly cards: readonly CardFaceView[] };
+export type Way = { readonly key: ActionKey; readonly name: string; readonly price: string; readonly gives: string | undefined; /** The same as things and their numbers, as its button draws them; null for the way past. */ readonly sign: WayView | null; /** The cards it gives one of. */ readonly cards: readonly CardFaceView[] };
 /** A step after a way that asks a card: the card's face, and the key that picks it. */
 export type StepCard = { readonly key: ActionKey; readonly face: CardFaceView; readonly uid: number; readonly name: string };
 
@@ -443,11 +532,6 @@ export type UnknownNow = {
   readonly cards: readonly StepCard[];
 };
 
-const MECH = `mech:${FALL}:`;
-
-/** The fall's offer a hub key is (`way:a1-net:0`, `practise:12`), or null for another module's. */
-const fallPayload = (key: string): string | null => (key.startsWith(MECH) ? key.slice(MECH.length) : null);
-
 /**
  * The Unknown the player stands at, read from the offers the fall lists at it (mechanics/fall/gang.ts: each way is a
  * forced offer `way:<piece>:<n>`, and a way that asks a card lists the step's cards, `<step>:<uid or card>`). The
@@ -459,7 +543,6 @@ export function unknownNow(o: PgObs): UnknownNow | null {
   const ways: Way[] = [];
   const cards: StepCard[] = [];
   const piece = o.unknown;
-  let step: string | null = null;
   for (const h of hub) {
     const p = fallPayload(h.key as string);
     if (p === null) continue;
@@ -467,24 +550,23 @@ export function unknownNow(o: PgObs): UnknownNow | null {
     const key = h.key as string as ActionKey;
     const [verb, a, b] = p.split(":");
     if (verb === "way" && a !== undefined && b !== undefined) {
-      // The three of a "one of three" are named on the button, and their faces are in its words (`WayButton`).
-      const faces = (o.ways[p] ?? []).flatMap((c) => printedView(c) ?? []);
-      ways.push({ key, name: h.name, price: h.price, gives: faces.length === 0 ? h.gives : STOP_WORDS.oneOf(faces.map((f) => f.name)), cards: faces });
+      // The three of a "one of three" are drawn on the button, and their faces are in its words (`WayButton`).
+      const sign = o.ways[p] ?? null;
+      const faces = sign?.gives.what === "cards" ? sign.gives.cards.flatMap((c) => printedView(c) ?? []) : [];
+      ways.push({ key, name: h.name, price: h.price, gives: faces.length === 0 ? h.gives : STOP_WORDS.oneOf(faces.map((f) => f.name)), sign, cards: faces });
     } else if ((verb === "give" || verb === "practise" || verb === "out") && a !== undefined) {
       const c = o.run.deck.find((x) => x.uid === Number(a));
       if (c === undefined) continue;
-      step ??= verb;
       cards.push({ key, face: c, uid: c.uid, name: h.name });
     } else if (verb === "take" && a !== undefined) {
       const f = printedView(a);
       if (f === null) continue;
-      step ??= verb;
       cards.push({ key, face: f, uid: 3000 + cards.length, name: h.name });
     }
   }
   if (ways.length === 0 && cards.length === 0) return null;
   const scene = piece === null ? undefined : story.scenes.find((s) => s.key === piece);
-  return { piece, title: scene?.title ?? STOP_WORDS.unknown, ways, step, cards };
+  return { piece, title: scene?.title ?? STOP_WORDS.unknown, ways, step: stepOf(o), cards };
 }
 
 /** Where an Unknown's picture and its words stand in the page's body, and whether the words stand over the picture. */
@@ -518,7 +600,7 @@ export function Unknown(props: Props) {
   const now = unknownNow(o);
   const drawn = new Set<string>([...(now?.ways ?? []).map((w) => w.key as string), ...(now?.cards ?? []).map((c) => c.key as string)]);
   const others = othersOf(m, drawn);
-  const l = stopLayout(props.box, o, others.length > 0);
+  const l = stopLayout(props.box, others.length > 0);
   const phone = props.box.form === "phone";
   const foot = others.length === 0 ? null : <Foot box={props.box} others={others} />;
   const title = <Title glyph="stop-unknown" word={now?.title ?? STOP_WORDS.unknown} thing={THING.term(TERM.unknown)} box={props.box} />;
@@ -532,92 +614,81 @@ export function Unknown(props: Props) {
       </StopPage>
     );
   }
-  const faces = facesFor(props.box, l, now?.cards.length ?? 0, { under: 24 + l.gap, pair: now?.step === "practise" });
+  const faces = facesFor(props.box, l, now?.cards.length ?? 0, { under: 24 + l.gap });
   // On a ground of its own: the picture behind it has bright things anywhere.
   const head = (
     <div className="plate col" style={{ alignItems: "center", gap: 0, padding: phone ? "2px 16px" : "4px 24px 8px" }}>
       {title}
-      {now !== null && now.step !== null && <p style={{ margin: 0, fontSize: "var(--fs-md)" }}>{STOP_WORDS.step[now.step] ?? ""}</p>}
+      {now !== null && now.step !== null && STOP_WORDS.step[now.step] !== undefined && <Asks {...STOP_WORDS.step[now.step]!} />}
     </div>
   );
+  const met = piece === null ? {} : { met: { art: ART.met(piece), piece, picture: l.body, words: l.body, over: false, dim: true } };
+  // One of hers is asked for: all of them are read at once on the yard's stones, one of each kind (yard.tsx).
+  const hers = now?.step === "practise" ? learners(now.cards) : now?.step === "give" || now?.step === "out" ? leavers(now.cards) : null;
+  if (hers !== null) return <YardPage m={m} box={props.box} send={props.send} region="unknown" zone="unknown" all={hers} title={head} under={24 + l.gap} foot={foot} {...met} />;
   return (
-    <StopPage m={m} box={props.box} send={props.send} region="unknown" foot={foot} head={head} {...(piece === null ? {} : { met: { art: ART.met(piece), piece, picture: l.body, words: l.body, over: false, dim: true } })}>
-      {now !== null && now.cards.length > 0 && (now.step === "practise" ? <StepPairs cards={now.cards} deck={o.run.deck} size={faces} gap={l.gap} /> : <Offered zone="unknown" size={faces} gap={l.gap} cards={now.cards.map((c) => ({ face: c.face, uid: c.uid, key: c.key, tip: { title: c.name, line: c.face.text } }))} />)}
+    <StopPage m={m} box={props.box} send={props.send} region="unknown" foot={foot} head={head} {...met}>
+      {now !== null && now.cards.length > 0 && <Offered zone="unknown" size={faces} gap={l.gap} cards={now.cards.map((c) => ({ face: c.face, uid: c.uid, key: c.key }))} />}
     </StopPage>
   );
 }
 
-/** A way's button: its name, then what it costs and what it gives, said on it (LN2045), all of it seen without a pointer. */
+/** What a step asks, in two or three words, and under the pointer how. */
+function Asks(props: { readonly title: string; readonly line: string }) {
+  const tip = useTip(props);
+  return <p {...tip} data-words="step" className="display" style={{ margin: 0, fontSize: "var(--fs-lg)", lineHeight: 1.25 }}>{props.title}</p>;
+}
+
+/** What a way costs and what it gives, each a thing with its number. A way that costs nothing shows no price. */
+function WaySign(props: { readonly sign: WayView; readonly phone: boolean }) {
+  const { pays, gives } = props.sign;
+  const size = props.phone ? 17 : 24, high = props.phone ? 30 : 48;
+  const cell: CSSProperties = { display: "inline-flex", alignItems: "center", gap: 6, minHeight: size + 6 };
+  const some = (what: "health" | "catch", n: string) => <><Glyph name={what} size={size} /><span>{n}</span></>;
+  const given = (): ReactNode => {
+    switch (gives.what) {
+      case "nothing": return null;
+      case "health":
+      case "catch": return some(gives.what, `+${gives.n}`);
+      case "practise": return <Glyph name="practise" size={size} />;
+      case "keepsake": return <Art artKey={ART.relic(gives.relic)} w={high} h={high} fit="contain" />;
+      case "friend": return <><Art artKey={ART.crew(gives.card)} w={high * 1.5} h={high} fit="contain" /><span>{gives.power}/{gives.toughness}</span><span style={{ fontSize: "0.8em", whiteSpace: "nowrap" }}>{STOP_WORDS.atTheLast}</span></>;
+      case "cards": return gives.cards.map((c) => <Figure key={c} card={c} w={high * 1.35} h={high} />);
+    }
+  };
+  return (
+    <span aria-hidden="true" className="display" style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: props.phone ? "2px 16px" : "4px 26px", fontSize: props.phone ? "var(--fs-md)" : "var(--fs-lg)", fontWeight: 700, lineHeight: 1 }}>
+      {pays.what !== "nothing" && <span data-way="price" style={cell}>{"n" in pays ? some(pays.what, `−${pays.n}`) : STOP_WORDS.oneLess[pays.what]}</span>}
+      {gives.what !== "nothing" && <span data-way="gives" style={cell}>{given()}</span>}
+    </span>
+  );
+}
+
+/** A way's button: its name, then what it costs and what it gives, seen on it without a pointer (LN2045), and told whole under one. */
 function WayButton(props: { readonly w: Way; readonly tap: number; readonly phone: boolean; /** It is the one she took, on a page that goes. */ readonly taken: boolean }) {
   const w = props.w;
   const faces = w.cards.length === 0 ? undefined : { key: w.cards.map((c) => c.card).join(), wide: 3 * SMALL_TIP.w + 40, node: <WayFaces cards={w.cards} /> };
-  const tip = useTip({ ...STOP_WORDS.wayTip(w.name, w.price, w.gives), extra: faces });
+  const told = STOP_WORDS.wayTip(w.name, w.price, w.gives);
+  const tip = useTip({ ...told, extra: faces });
   return (
-    <ActionButton actionKey={w.key} tip={tip} control="way" {...(props.taken ? { attrs: { "data-taken": "" } } : {})} style={{ width: "100%", minHeight: props.tap, display: "flex", flexDirection: "column", alignItems: "flex-start", gap: 2, padding: props.phone ? "6px 12px" : "8px 14px", textTransform: "none", textAlign: "left", whiteSpace: "normal" }}>
+    <ActionButton actionKey={w.key} tip={tip} label={`${w.name}. ${told.line}`} control="way" {...(props.taken ? { attrs: { "data-taken": "" } } : {})} style={{ width: "100%", minHeight: props.tap, display: "flex", flexDirection: "column", alignItems: "flex-start", gap: 2, padding: props.phone ? "6px 12px" : "8px 14px", textTransform: "none", textAlign: "left", whiteSpace: "normal" }}>
       <span className="display" style={{ fontSize: props.phone ? "var(--fs-md)" : "var(--fs-lg)" }}>
         {w.name}
       </span>
-      {/* A space, drawn as nothing in the flex box, so the way's name and its price read apart ("Lead them a while50 catch"). */}{" "}
-      <span style={{ fontSize: props.phone ? "var(--fs-sm)" : "var(--fs-md)" }}>
-        <span data-way="price">{w.price}</span>
-        {w.gives !== undefined && w.gives !== "" && (
-          <>
-            {" → "}
-            <span data-way="gives">{w.gives}</span>
-          </>
-        )}
-      </span>
+      {w.sign !== null && <WaySign sign={w.sign} phone={props.phone} />}
     </ActionButton>
   );
 }
 
 /** The cards a way gives one of, whole, in its words: what she pays for is read before she pays. */
 function WayFaces(props: { readonly cards: readonly CardFaceView[] }) {
+  const phone = useForm() === "phone";
   return (
     <div className="row" style={{ gap: 6, flexWrap: "nowrap" }}>
       {props.cards.map((c, i) => (
-        <Card key={c.card} face={faceOf(c, 3000 + i)} w={SMALL_TIP.w} h={SMALL_TIP.h} tips={false} kindWord={false} />
+        <Card key={c.card} face={faceOf(c, 3000 + i)} w={SMALL_TIP.w} h={SMALL_TIP.h} tips={false} kindWord={false} {...readable(phone, SMALL_TIP.w)} />
       ))}
     </div>
   );
 }
 const SMALL_TIP: Size = sized(196);
-
-/** An Unknown's practice: each card beside what it becomes, as the Rest's practice shows it. */
-export function StepPairs(props: { readonly cards: readonly StepCard[]; readonly deck: readonly CardView[]; readonly size: Size; readonly gap: number }) {
-  const like = (c: CardView): number => props.deck.filter((x) => x.card === c.card && x.tier === c.tier).length;
-  return (
-    <div className="row" data-zone="unknown" style={{ gap: props.gap, justifyContent: "center", flexWrap: "wrap", width: "100%" }}>
-      {props.cards.map((c) => {
-        const up = upgradesOf(faceOf(c.face, c.uid))?.[0];
-        const was = c.face as CardView;
-        return up === undefined ? (
-          <Offered key={c.key} zone="unknown" size={props.size} gap={props.gap} cards={[{ face: c.face, uid: c.uid, key: c.key, tip: { title: c.name, line: c.face.text } }]} />
-        ) : (
-          <PracticePair key={c.key} was={was} up={up} k={c.key} name={c.name} size={props.size} like={like(was)} />
-        );
-      })}
-    </div>
-  );
-}
-
-/** `like`: how many of this card she owns at this tier: a practice is of one. */
-function PracticePair(props: { readonly was: CardView; readonly up: PgFace; readonly k: ActionKey; readonly name: string; readonly size: Size; readonly like: number }) {
-  const tip = useTip({ title: props.name, line: props.up.text }, { page: THING.card(props.was.card) });
-  const tips = useForm() !== "phone";
-  return (
-    <span style={{ display: "inline-flex" }}>
-      <ActionButton actionKey={props.k} tip={tip} attrs={{ "data-pair": String(props.was.uid) }} style={{ display: "inline-flex", alignItems: "center", gap: 4, padding: 4, minHeight: 0, textTransform: "none" }}>
-        <Card face={faceOf(props.was, props.was.uid)} w={props.size.w} h={props.size.h} zone="unknown" tips={tips} kindWord={false} />
-        <span className="col" style={{ alignItems: "center", gap: 2, flex: "none" }}>
-          <span aria-hidden="true" className="display">
-            →
-          </span>
-          {props.like > 1 && <span style={{ fontSize: "var(--fs-sm)", whiteSpace: "nowrap" }}>{STOP_WORDS.like(props.like)}</span>}
-        </span>
-        <StaysHome uid={props.was.uid} />
-        <Card face={betterThan(props.up, props.was)} w={props.size.w} h={props.size.h} tips={tips} kindWord={false} />
-      </ActionButton>
-    </span>
-  );
-}

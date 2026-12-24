@@ -87,10 +87,11 @@ const harbour = {
   bottlecap: foe(1, "crab", "Bottlecap", "regular", 49, [{ is: "dial" }], ["Tuck in", block(4), hit(3)], ["Scuttle", hit(4, 2)], ["Pincer", hit(10)]),
   dewbell: foe(1, "jelly", "Dewbell", "regular", 27, [{ is: "mourns", n: 2 }], ["Pulse", hit(4)], ["Sting", on("bleeding"), hit(2)]),
   thief: foe(1, "gull", "Bread Thief", "regular", 54, [{ is: "thief" }], ["Screech", on("exposed"), hit(3)], ["Snatch", steal, hit(6)], ["Dive", hit(14)]),
-  bollard: foe(1, "post", "Bollard", "regular", 40, [{ is: "guard" }], ["Lean", hit(4)], ["Stand fast", block(6), hit(3)]),
-  clam: foe(1, "clam", "Penny Clam", "regular", 40, [{ is: "shut", n: 2 }], ["Snap", hit(10)], ["Spit", hit(3, 2)]),
+  // The third blow of these is one that three Cocoons do not hold: behind them one waited unhurt until the sum came out at one (a stranger, 2026-12-23).
+  bollard: foe(1, "post", "Bollard", "regular", 40, [{ is: "guard" }], ["Lean", hit(4)], ["Stand fast", block(6), hit(3)], ["Topple", hit(15)]),
+  clam: foe(1, "clam", "Penny Clam", "regular", 40, [{ is: "shut", n: 2 }], ["Snap", hit(10)], ["Spit", hit(3, 2)], ["Clap shut", hit(16)]),
   sprat: foe(1, "sprat", "Sprat", "regular", 13, [{ is: "shoal", n: 1 }], ["Nip", hit(2)], ["Dart", hit(3)]),
-  bellows: foe(1, "puff", "Bellows", "regular", 42, [{ is: "swells", n: 3 }], ["Blow", hit(6)], ["Gulp", block(5), hit(5)]),
+  bellows: foe(1, "puff", "Bellows", "regular", 42, [{ is: "swells", n: 3 }], ["Blow", hit(6)], ["Gulp", block(5), hit(5)], ["Gale", hit(14)]),
   seal: foe(1, "seal", "Harbour Seal", "regular", 60, [{ is: "flinches", n: 22 }], ["Slap", hit(9)], ["Belly flop", hit(18)], ["Bark", on("shaken", 1), hit(5)]),
   ray: foe(1, "ray", "Velvet Ray", "elite", 101, [{ is: "answers" }],
     { after: ["Undertow", hit(8), on("shaken")], attack: ["Breach", hit(7, 2)] }, { after: ["Sink", block(12), hit(5)], attack: ["Lash", hit(15)] }),
@@ -99,6 +100,11 @@ const harbour = {
   snuffer: foe(1, "snuff", "Old Snuffer", "elite", 98, [{ is: "drinks", n: 3 }], ["Pinch", hit(10)], ["Smother", block(8), hit(7)], ["Snuff", hit(13)]),
   // Each card that shields you boards it up, and every fourth turn all of that comes down on you: what you knock off it before then is worth as much as Block.
   wright: foe(1, "wright", "The Shipwright", "elite", 84, [{ is: "nails" }], ["Hammer down", hit(12)], ["Plank up", block(8), hit(5)], ["Down the slip", planks(6)], ["Tacks", hit(3, 3)]),
+  // All wave in your first turn, so there is light to hold back for the next, when it stands there on four legs.
+  horse: foe(1, "horse", "The White Horse", "elite", 94, [{ is: "tide" }], ["Trample", hit(14)], ["Toss its mane", on("shaken", 1), hit(4)], ["Gallop", hit(4, 3)], ["Draw back", block(8), hit(4)]),
+  // Break the eggs and she is the worse for each; leave them and there are three of them.
+  // The best decks lost 6 health to her where the other hard rooms took 18 (twenty runs, 2026-12-23): she strikes harder from the first turn on, since a few more health alone ends the weaker decks.
+  blackback: foe(1, "nest", "Old Blackback", "elite", 66, [{ is: "mourns", n: 2 }], ["Mob", hit(5, 2)], ["Shriek", on("exposed", 1), hit(6)], ["Swoop", hit(13)]),
   king: foe(1, "boss", "The Buoy King", "boss", 145, [{ is: "rights", n: 60 }], ["Black tide", hit(10), block(5)], ["Shipwreck", hit(5, 2)], ["Low water", block(5), hit(6)], ["High water", hit(16)]),
   // Two hard turns, then three light ones that leave you worse off for the next two: waiting him out costs more each round.
   master: foe(1, "master", "The Harbour Master", "boss", 160, [{ is: "arms", n: ARMS }],
@@ -114,7 +120,7 @@ const choir = {
   barnacle: foe(2, "crab", "Barnacle", "regular", 72, [{ is: "crust", n: 6 }], ["Pincer", hit(12)], ["Tuck in", block(8), hit(7)], ["Scuttle", hit(7, 2)]),
   chime: foe(2, "jelly", "Blue Chime", "regular", 58, [{ is: "rings", n: 2 }], ["Peal", hit(7), shield(11)], ["Sting", on("bleeding"), hit(7)]),
   gull: foe(2, "gull", "Choir Gull", "regular", 112, [{ is: "answers" }],
-    { after: ["Updraft", flame(3), block(8)], attack: ["Dive", hit(18)] }, { after: ["Screech", on("exposed"), hit(6)], attack: ["Dive", hit(18)] }),
+    { after: ["Updraft", flame(2), block(8)], attack: ["Dive", hit(18)] }, { after: ["Screech", on("exposed"), hit(6)], attack: ["Dive", hit(18)] }),
   acolyte: foe(2, "wax", "Wax Acolyte", "regular", 84, [{ is: "fears" }], ["Snuff", hit(16)], ["Drip", hit(7, 2)]),
   leech: foe(2, "leech", "Font Leech", "regular", 92, [{ is: "drinks", n: 4 }], ["Sip", hit(8)], ["Gulp", block(6), hit(6)]),
   beadle: foe(2, "beadle", "Beadle", "regular", 80, [{ is: "counts", every: 5, hit: 6 }], ["Tut", on("shaken", 1), hit(6)], ["Rap", hit(10)]),
@@ -152,11 +158,11 @@ const sound = {
   droplet: foe(3, "drop", "Droplet", "regular", 24, [{ is: "joins", into: enemyId("moth_3_jelly"), name: "Moon Drop" }], ["Drip", hit(8)], ["Burst", hit(11)]),
   pearl: foe(3, "crab", "Black Pearl", "regular", 142, [{ is: "hide", n: 8, cracks: 20 }], ["Pincer", hit(21)], ["Black nacre", block(16), shadow], ["Scuttle", hit(10, 2)]),
   heron: foe(3, "gull", "Night Heron", "regular", 172, [{ is: "cornered" }], ["Snatch", shadow, hit(13)], ["Stab", hit(18)], ["Bank", block(8), hit(13)]),
-  angler: foe(3, "angler", "Angler", "regular", 155, [{ is: "baits", n: 4 }], ["Lure", hit(13)], ["Bite", hit(18)]),
+  angler: foe(3, "angler", "Angler", "regular", 155, [{ is: "baits", n: 4 }], ["Lure", hit(13)], ["Bite", hit(18)], ["Hang still", block(12), hit(5)]),
   gloam: foe(3, "gloam", "Gloam", "regular", 144, [{ is: "last" }], ["Smother", on("bleeding"), hit(16)], ["Close in", hit(26)]),
   urchin: foe(3, "urchin", "Black Urchin", "regular", 112, [{ is: "spines", n: 3 }], ["Roll", hit(16)], ["Bristle", block(12), hit(9)]),
   // Two of three guests struck 200 to 300 with a dozen small hits and never met its blow (2026-12-22): here a few great ones count.
-  weight: foe(3, "weight", "Deadweight", "regular", 180, [{ is: "heavy", n: 5 }], ["Haul up", block(14), hit(8)], ["Drop", hit(30)]),
+  weight: foe(3, "weight", "Deadweight", "regular", 180, [{ is: "heavy", n: 5 }], ["Haul up", block(14), hit(8)], ["Drop", hit(24)]),
   lamprey: foe(3, "lamprey", "Lamprey", "regular", 130, [{ is: "mends", n: 8 }], ["Latch", hit(16)], ["Gnaw", hit(6, 3)]),
   ray: foe(3, "ray", "Noon Eater", "elite", 262, [{ is: "eats", n: 3 }], ["Undertow", hit(28), on("shaken")], ["Breach", hit(15, 2)], ["Swallow the sun", flame(3), hit(21)]),
   dial: foe(3, "dial", "Star Dial", "elite", 280, [{ is: "dial" }], ["North", hit(44)], ["East", block(18), hit(20)], ["South", hit(11, 3)], ["West", on("exposed"), shadow, hit(15)]),
@@ -165,28 +171,41 @@ const sound = {
   nautilus: foe(3, "nautilus", "The Nautilus", "elite", 280, [{ is: "learns" }], ["Jet", hit(25), on("shaken")], ["Ninety arms", hit(6, 5)], ["Hood", block(22), flame(1), hit(18)], ["Beak", hit(42)]),
 };
 const moon = foe(3, "jelly", "Moon Drop", "regular", 88, [{ is: "falls", into: sound.droplet, count: 2, name: "Droplet" }], ["Moonburn", on("bleeding"), hit(11)], ["Falling stars", hit(5, 3)]);
+// The last fight of every run is the Eclipse, in one of three ways, and the chart says which from the act's first stop (the
+// owner, 2026-12-24: one villain for a game): over the last beacon, in a lighthouse that walks, or in a whale.
 const last = foe(3, "last", "The Last Dark", "boss", 240, [{ is: "dims" }], ["Nightfall", hit(27)], ["No stars", hit(12, 2)], ["Hush of the sea", block(18), hit(19)]);
 const ring = foe(3, "ring", "The Diamond Ring", "boss", 185, [{ is: "spines", n: 2 }], ["Glitter", hit(6, 4)], ["Flare", hit(26)]);
 const total = foe(3, "total", "Totality", "boss", 175, [{ is: "hide", n: 5 }], ["Black noon", hit(30)], ["Cold wind", hit(12, 2)]);
 const eclipse = foe(3, "boss", "The Last Eclipse", "boss", 215, [
   returns("When it falls, the Diamond Ring comes if you still hold energy: it has spines. If you hold none, Totality comes: it has a hide. Then the Last Dark, who puts out Flame.", { held: [ring], spent: [total] }, [last])],
   ["Black tide", hit(22), on("bleeding")], ["Penumbra", hit(9, 3), shadow], ["Waxing dark", flame(2), block(15), hit(12)]);
-const lit = foe(3, "lit", "The Dead Light, Lit", "boss", 250, [{ is: "drinks", n: 8 }], ["Beam", hit(35)], ["Sweep", hit(18, 2)]);
+const lit = foe(3, "lit", "The Ring of Fire", "boss", 250, [{ is: "drinks", n: 8 }], ["Beam", hit(35)], ["Sweep", hit(18, 2)]);
 const keeper = foe(3, "keeper", "The Keeper", "boss", 190, [{ is: "cornered" }], ["Bare claw", hit(19)], ["Scrabble", hit(10, 2)]);
-const lighthouse = foe(3, "light", "The Dead Light", "boss", 195, [
-  { is: "crust", n: 10 }, returns("When it falls the Keeper leaves the shell. When the Keeper falls, the light comes on.", [keeper], [lit])],
+const lighthouse = foe(3, "light", "The Walking Eclipse", "boss", 195, [
+  { is: "crust", n: 10 }, returns("When it falls, the Keeper leaves the shell. When the Keeper falls, the Ring of Fire comes.", [keeper], [lit])],
   ["Slam", hit(26)], ["Grind", hit(11, 2), shadow], ["Dig in", block(16), hit(16)]);
 
 const rib = foe(3, "rib", "Rib", "boss", 80, [], ["Press", hit(10)], ["Splinters", hit(4, 3)], ["Close up", block(10), hit(6)]);
-const heart = foe(3, "heart", "The Heart", "boss", 300, [{ is: "caged", by: rib, n: 3, name: "Rib" }, { is: "leads" }],
+const heart = foe(3, "heart", "The Swallowed Eclipse", "boss", 300, [{ is: "caged", by: rib, n: 3, name: "Rib" }, { is: "leads" }],
   ["Beat", hit(7)], ["Flutter", on("shaken", 1), hit(4, 2)], ["Quicken", block(14), flame(1), hit(6)]);
-const whale = foe(3, "whale", "The Whale", "boss", 440, [
+const whale = foe(3, "whale", "The Eclipse's Whale", "boss", 440, [
   { is: "swallows", n: 2, every: 80, hits: 3 },
-  { ...returns("When it falls it swallows you. Inside, its Heart lies behind 3 Ribs, and the cards it still holds cost you nothing.", [rib, rib, rib, heart]), apart: true }],
+  { ...returns("When it falls, it swallows you. The Swallowed Eclipse is inside, behind 3 Ribs. The cards the whale still holds cost you nothing there.", [rib, rib, rib, heart]), apart: true }],
   ["Fluke", hit(5, 3)], ["Come down", hit(26)], ["Old song", on("exposed"), hit(13)], ["Draw breath", block(20), flame(2), hit(13)]);
 
+// ---- The hard rooms that had only the act's ordinary foes in them (2026-12-23) ----
+
+const egg = foe(1, "egg", "Gull's Egg", "regular", 14, [{ is: "hatches", n: 3, into: harbour.thief, name: "Bread Thief" }], ["Rock", block(3)]);
+// To wait makes it smaller and worse.
+const candle = foe(2, "candle", "The Great Candle", "elite", 185, [{ is: "burns", n: 20, flame: 3 }], ["Drip", hit(5, 2)], ["Gutter", on("shaken", 1), hit(8)], ["Flare", hit(14)]);
+// What you play last is gone until it falls: a card you would rather not draw again, or the best one, once.
+const sexton = foe(2, "sexton", "The Sexton", "elite", 150, [{ is: "buries" }], ["Spade", hit(15)], ["Fill in", block(12), hit(8)], ["Knell", hit(5, 3)]);
+// A hand of 300 settled the late hard fights in one turn; here light kept for the next turn is worth more than what is spent in this.
+const albatross = foe(3, "albatross", "The Albatross", "elite", 235, [{ is: "wing", n: 110 }], ["Stoop", hit(30)], ["Long glide", block(20), hit(16)], ["Wingbeats", hit(11, 3)], ["Ill wind", on("exposed"), hit(17)]);
+const fallen = foe(3, "fallen", "The Fallen Moon", "elite", 270, [{ is: "pulls", draw: 2, energy: 1 }], ["High water", hit(15, 2)], ["Cold face", hit(36)], ["Wane", block(24), hit(16)], ["Far side", shadow, hit(20)]);
+
 export const cast = {
-  1: harbour,
-  2: { ...choir, window, verger, mother, organ, ebb, flow, abbot },
-  3: { ...sound, moon, eclipse, lighthouse, whale },
+  1: { ...harbour, egg },
+  2: { ...choir, window, verger, candle, sexton, mother, organ, ebb, flow, abbot },
+  3: { ...sound, moon, albatross, fallen, eclipse, lighthouse, whale },
 } as const;

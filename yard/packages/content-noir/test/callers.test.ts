@@ -57,11 +57,11 @@ describe("what somebody promised you", () => {
     s.run.act = 2;
     s.run.day = 2;
     s = answered(s, "take");
-    const first = { act: 2, day: 2, pays: "", gets: "30 gold" };
+    const first = { act: 2, day: 2, pays: "", gets: "$30" };
     expect(observe(noir, s).run.promises).toEqual([{ ...rosa, open: true, came: [first] }]);
     s.run.act = 3;
     s = answered(s, "take");
-    expect(observe(noir, s).run.promises).toEqual([{ ...rosa, open: false, came: [first, { act: 3, day: 2, pays: "", gets: "140 gold and 1 of 2 relics" }] }]);
+    expect(observe(noir, s).run.promises).toEqual([{ ...rosa, open: false, came: [first, { act: 3, day: 2, pays: "", gets: "$140 and 1 of 2 relics" }] }]);
   });
 
   it("is not there for an answer nobody comes back about", () => {
@@ -106,6 +106,13 @@ describe("callers at the office", () => {
     }
   });
 
+  // A new player, 2026-12-23: "Remove a Jab and a The Dirt on Him".
+  it("a card whose name begins with The is told without an article", () => {
+    const s = morning("the_barber_on_ninth");
+    s.run.deck[99 as never] = { uid: 99, card: "the_dirt_on_him", tier: 0, lifetime: "run", bonus: [] } as never;
+    expect(JSON.stringify(office(s))).toMatch(/remove an? [^"]* and The Dirt on Him/i);
+  });
+
   it("an answer that cannot be paid for is shown and not offered, and every caller has one for an empty pocket", () => {
     for (const c of callers.list) {
       const s = morning(c.id, { act: c.act as 1, day: c.on?.day ?? 3, gold: 0, ...sentFor(c) });
@@ -116,6 +123,19 @@ describe("callers at the office", () => {
       expect(here.ways.length, c.id).toBe(c.ways.length);
       expect(here.ways.filter((w) => w.key !== null).length, c.id).toBe(legalActions(noir, s).length);
       expect(legalActions(noir, s).length, c.id).toBeGreaterThan(0);
+    }
+  });
+
+  // Regression (a player's report, 2026-12-23): "All your health back" was offered at 70 of 70.
+  it("nobody well is offered his health back, and everybody who calls still has an answer for him", () => {
+    for (const c of callers.list) {
+      const s = morning(c.id, { act: c.act as 1, day: c.on?.day ?? 3, gold: 0, ...sentFor(c) });
+      if (c.needs !== undefined && "card" in c.needs) s.run.deck[99 as never] = { uid: 99, card: c.needs.card, tier: 0, lifetime: "run", bonus: [] } as never;
+      if (c.needs !== undefined && "hurt" in c.needs) continue;
+      s.run.hp = s.run.maxHp;
+      const open = legalActions(noir, s).map((l) => l.key.split(":").at(-1));
+      expect(open.length, c.id).toBeGreaterThan(0);
+      for (const w of c.ways) if (w.gets.length > 0 && w.gets.every((g) => "heal" in g && g.heal === "all")) expect(open, `${c.id} ${w.id}`).not.toContain(w.id);
     }
   });
 
@@ -141,7 +161,7 @@ describe("callers at the office", () => {
     expect(answered(s, "coat").run.kit).toHaveLength(1);
     const full = structuredClone(s);
     full.run.kit = (["candle", "bell", "chalk"] as const).map((kind) => ({ kind, name: kind, from: "caller" as const, elite: false }));
-    expect(said(full)).toContain("15 gold, for you have one in your kit");
+    expect(said(full)).toContain("$15, for you have one in your kit");
     const after = answered(full, "coat");
     expect(after.run.kit).toEqual(full.run.kit);
     expect(after.run.gold - full.run.gold).toBe(15 - 20);

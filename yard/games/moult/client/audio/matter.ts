@@ -4,7 +4,7 @@
 
 import type { Rng } from "../../../../packages/shell/src/audio/synth.ts";
 import { mulberry32, takeSeed } from "../../../../packages/shell/src/audio/synth.ts";
-import type { AudioSound, SoundBus } from "../../../../packages/shell/src/game.ts";
+import type { SoundBus } from "../../../../packages/shell/src/game.ts";
 
 export const RATE = 48_000;
 const TAU = 2 * Math.PI;
@@ -64,7 +64,7 @@ export const swell = (u: number, rise: number, fall: number): number => {
 type Span = readonly [number, number];
 
 export class Take {
-  readonly x: Float32Array;
+  readonly x: Float32Array<ArrayBuffer>;
   readonly rng: Rng;
   readonly rate: number;
 
@@ -365,24 +365,12 @@ export class Take {
 export type Made = { readonly ms: number; readonly level: number; readonly takes: number; readonly bus: SoundBus; readonly draw: (t: Take) => void };
 export const fx = (ms: number, level: number, takes: number, draw: (t: Take) => void, bus: SoundBus = "effects"): Made => ({ ms, level, takes, bus, draw });
 
-/** The shell's sounds from ours: each take is seeded by the sound's own name, and its last tenth fades. */
-export function sounds<K extends string>(all: Readonly<Record<K, Made>>): Readonly<Record<K, AudioSound>> {
-  const one = (id: string, m: Made): AudioSound => ({
-    bus: m.bus, variants: m.takes, ms: m.ms, level: m.level,
-    draw(ctx, variant) {
-      const take = new Take(m.ms / 1000, takeSeed(`moult/${id}`, variant), ctx.sampleRate);
-      m.draw(take);
-      take.press();
-      const { x } = take;
-      const fade = Math.ceil(x.length / 10);
-      for (let i = 0; i < fade; i++) x[x.length - 1 - i]! *= i / fade;
-      const buffer = ctx.createBuffer(1, x.length, ctx.sampleRate);
-      buffer.getChannelData(0).set(x);
-      const source = ctx.createBufferSource();
-      source.buffer = buffer;
-      source.connect(ctx.destination);
-      source.start(0);
-    },
-  });
-  return Object.fromEntries(Object.entries(all).map(([id, m]) => [id, one(id, m as Made)])) as Record<K, AudioSound>;
+/** One take of a sound, worked out: each is seeded by the sound's own name, and its last tenth fades. */
+export function worked(id: string, m: Made, variant: number, rate: number): Float32Array<ArrayBuffer> {
+  const take = new Take(m.ms / 1000, takeSeed(`moult/${id}`, variant), rate), { x } = take;
+  m.draw(take);
+  take.press();
+  const fade = Math.ceil(x.length / 10);
+  for (let i = 0; i < fade; i++) x[x.length - 1 - i]! *= i / fade;
+  return x;
 }

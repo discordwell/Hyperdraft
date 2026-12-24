@@ -1,9 +1,9 @@
 // Small builders that keep content readable. Data only: each returns a plain
 // object of a core content type. Unit: noir content (U6).
 
-import type { ActionDef, Amount, Answer, AugiePose, BeatDef, CardFace, CaseId, CaseStepDef, CaseTier, DamageOp, Deed, DeedGoal, DefeatGoal, DefeatTarget, EnemyId, EnemySlot, Effect, FlagId, HowDone, Keyword, MechData, NonEmpty, Op, PatternDef, PatternSwap, PickOption, Place, SecondMove, StatusId, StepDef, StepGoals, Sym, Symbols, SymbolsGoal, WaveDef, WaveTurn } from "@yard/core";
+import type { ActionDef, Amount, Answer, AugiePose, BeatDef, CardFace, CaseId, CaseStepDef, CaseTier, DamageOp, Deed, DeedGoal, DefeatGoal, DefeatTarget, EnemyId, EnemySlot, Effect, FlagId, HowDone, Keyword, MechData, NonEmpty, Op, PatternDef, PatternSwap, PickOption, Place, SecondMove, StatusId, StepDef, StepRef, StepGoals, Sym, Symbols, SymbolsGoal, WaveDef, WaveTurn } from "@yard/core";
 import { SYMBOLS, THROUGH_BLOCK, actionId, stepKey } from "@yard/core";
-import type { CaseRoom, CaseRules } from "@yard/mechanics";
+import type { CaseRoom, CaseRules, RuleSign } from "@yard/mechanics";
 
 export const chosen = { sel: "chosen" } as const;
 export const allEnemies = { sel: "allEnemies" } as const;
@@ -67,6 +67,11 @@ export function rewrite(key: string, to: StepDef): Op {
   return { op: "rewriteStep", step: { step: "key", key: stepKey(key) }, to };
 }
 
+/** What somebody does to the case and not to you: the step that is being worked, or the one named, asks `n` more; or `n` of what stands on it come off. */
+const on = (key?: string): StepRef => (key === undefined ? { step: "open" } : { step: "key", key: stepKey(key) });
+export const asksMore = (n: number, key?: string): Op => ({ op: "rewriteStep", step: on(key), to: { grow: n } });
+export const takesOff = (n: number, key?: string): Op => ({ op: "rewriteStep", step: on(key), to: { grow: 0, back: n } });
+
 /** The symbols a step takes, in rule 1's order however they are given. */
 export function symbols(count: number, ...accepts: [Sym, ...Sym[]]): SymbolsGoal {
   return { goal: "symbols", accepts: accepts.sort((a, b) => SYMBOLS.indexOf(a) - SYMBOLS.indexOf(b)), count };
@@ -100,12 +105,13 @@ export function mechanicalPose(goals: StepGoals): AugiePose {
   return way === undefined ? "boot" : way.accepts[0];
 }
 
-export function step(key: string, name: string, goals: StepGoals, extra: Partial<Pick<CaseStepDef, "onFill" | "startProgress" | "startFrom" | "at" | "pose" | "names" | "faces" | "subject" | "line" | "piece" | "payroll" | "life">> = {}): CaseStepDef {
+export function step(key: string, name: string, goals: StepGoals, extra: Partial<Pick<CaseStepDef, "onFill" | "hardOnFill" | "startProgress" | "startFrom" | "at" | "pose" | "names" | "faces" | "subject" | "line" | "piece" | "payroll" | "life">> = {}): CaseStepDef {
   return {
     key: stepKey(key),
     name,
     goals,
     onFill: extra.onFill ?? [],
+    ...(extra.hardOnFill === undefined ? {} : { hardOnFill: extra.hardOnFill }),
     startProgress: extra.startProgress ?? [],
     at: extra.at ?? MECHANICAL_SPOT,
     pose: extra.pose ?? mechanicalPose(goals),
@@ -127,11 +133,12 @@ export function ownPlate(id: CaseId): Place {
 }
 
 /**
- * A fight's odd rule: its line, said before the first card, and the short form that stays by END TURN; `gold` makes money
- * a symbol there, and `rule` names the room rule it is played by, with the rule's numbers (mechanics case/rooms/rule.ts `CaseRoom`).
+ * A fight's odd rule: its line, said large as the fight begins, its short form, and the small sign it folds into with his
+ * first press, a thing of the place with the number that counts; `gold` makes money a symbol there, and `rule` names the
+ * room rule it is played by, with the rule's numbers (mechanics case/rooms/rule.ts `CaseRoom`).
  */
-export function says(line: string, short: string, room: Omit<CaseRoom, "says"> = {}): MechData {
-  return { case: { says: { line, short }, ...room } };
+export function says(line: string, short: string, sign: RuleSign, room: Omit<CaseRoom, "says"> = {}): MechData {
+  return { case: { says: { line, short, sign }, ...room } };
 }
 
 /** The same for a rule whose line gives numbers that are its own on Hard: the rule, and what of it is otherwise there. */
@@ -168,6 +175,9 @@ export const onHard = (effect: Effect, a: ActionDef): ActionDef => ({ ...a, hard
 /** An action you can stop: with a card of this symbol pitched at him, or with gold (core engine/answer.ts). */
 export const stoppedBy = (answer: Answer, a: ActionDef): ActionDef => ({ ...a, answer });
 
+/** A move on the case, or on your next turn, and not on you: a card with this symbol pitched at him keeps him from it, and he shows it in the turn before as well, so that there is time to keep one. */
+export const onTheCase = (symbol: Sym, a: ActionDef): ActionDef => ({ ...stoppedBy({ symbol }, a), ahead: true });
+
 /** An action he drops for another of his, `instead`, this turn, once you do what he minds (core engine/second.ts). Put `instead` in his pattern with `also`. */
 export const until = (when: SecondMove["when"], instead: ActionDef, a: ActionDef): ActionDef => ({ ...a, second: { when, to: instead.id } });
 
@@ -179,6 +189,9 @@ export const untilRuled = (first: ActionDef, ...others: readonly ActionDef[]): P
 
 /** A pattern with actions beside its own: the second moves of those it has. */
 export const also = (p: PatternDef, ...more: readonly ActionDef[]): PatternDef => ({ ...p, actions: [...p.actions, ...more] });
+
+/** He is at his first move as you walk in, though nobody swings on turn 1 (PatternDef.atIt). */
+export const atIt = (p: PatternDef): PatternDef => ({ ...p, atIt: true });
 
 /** Every action a pattern names, each once, in first-use order. */
 function actionsOf(used: readonly ActionDef[]): NonEmpty<ActionDef> {

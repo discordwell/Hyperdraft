@@ -7,7 +7,7 @@ fight, soft as butter, while something is trying to eat you.
 way I hit harder is to throw all of it away. Do I climb out now, or after this blow?*
 
 It is a traditional deckbuilder: one hero on the left, foes on the right who show what they will do, a hand of five, three
-energy, a deck that starts weak and becomes absurd, three acts on a map with every stop in sight, gold, shops, relics,
+energy, a deck that starts weak and becomes absurd, three acts on a map with every stop in sight, pearls to pay with, shops, relics,
 potions, rests, hard fights, bosses. Nothing else is new. No board, no second hand, no new screen.
 
 ## The rules that are ours
@@ -16,13 +16,14 @@ potions, rests, hard fights, bosses. Nothing else is new. No board, no second ha
    is lost. She walks into every fight wearing **15**.
 2. **Moult**: once a turn, for 1 energy, she sheds all her Shell. **1 Might for every 5 Shell shed.** Shell still on from last
    turn counts double (since 2026-12-23): what was on her when the foes' turn ended has hardened, what she put on since has
-   not. Her shell holds **5 more** for the rest of the fight. Limbs she has lost grow back.
+   not. Her shell holds **5 more** for the rest of the fight. Limbs she has lost grow back, with the first moult
+   of a turn and not with a second.
 3. **Might**: each hit of hers deals that much more, for the rest of the fight.
 4. **They smell it.** When she moults, any foe that was going to do something other than attack drops it and goes for her this
    turn. It is seen at once, over its head. So no moult is free, and a moult into a foe's wind-up breaks the wind-up and
    brings the bite instead.
 5. **Soft** means she has no Shell. Some foes wait for it. Some of her cards do too.
-6. **Limbs.** She has four and can spare three. Each one lost is a card fewer drawn each turn. A moult grows them all back.
+6. **Limbs.** She has four and can spare three. Each one lost is a card fewer drawn each turn. The first moult of a turn grows them all back.
 7. **The cast** is the last shell she shed, with the Shell that was in it. It lies there until a card uses it: it can be stood
    up in front of her, pushed over on them, or eaten. A standing cast takes the hits first.
 
@@ -84,7 +85,7 @@ a day. By law his champion stands inside the door while he is soft.
 - **The long shell.** One enormous moult: everything into Shell and into how much a shell holds, 60 shed at once, one blow.
 - **Quick change.** Two or three moults a turn, each small, and everything that happens whenever she moults.
 - **Butter.** Never wear a shell at all: blows miss, attacks are cheaper while Soft. The deck that ignores the rule.
-- **Short-handed.** Throw the limbs at them, draw more the fewer there are, and grow them back to throw again.
+- **Short-handed.** Throw the limbs at them, draw more the fewer there are, and grow them back next turn to throw again.
 - **Empty suits.** What she sheds stays useful: a wall, a weight to push over, a meal.
 
 Each strong enough that a player thinks they broke the game. Then a foe that asks whether they did.

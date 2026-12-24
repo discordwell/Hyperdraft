@@ -38,7 +38,11 @@ export const ATTR = {
   /** A control by its name, a control that takes an action by the action's key, a control that moves the game on. */
   control: "data-control",
   actionKey: "data-action-key",
+  /** On what takes no press now: why, in a word or two ("9 short"), said where it is pressed (ui/refused.ts). A press on it opens nothing. */
+  whyNot: "data-why-not",
   moveOn: "data-move-on",
+  /** A thing that answers a pointer over it, whether or not it takes a press, by a figure's id: it is heard (audio/touch.ts), and the figure looks at it (cinema/stage.tsx). */
+  points: "data-points",
   /** A card: its uid and the zone it is drawn in (the game's word: `hand`, `bench:2`, `reward`). */
   cardUid: "data-card-uid",
   cardZone: "data-card-zone",
@@ -46,6 +50,8 @@ export const ATTR = {
   zone: "data-zone",
   /** A card dragged: the copy under the pointer. A drop target, by the game's name for it. */
   dragGhost: "data-drag-ghost",
+  /** The arrow of a card that is aimed from its place, by the card's uid: there is no copy under the pointer then. `data-holds` on it: it is over a place that takes the card (ui/AimLayer.tsx). */
+  arrow: "data-arrow",
   drop: "data-drop",
   /** Dims cards on purpose during a choice: what stands under it is not covered. */
   veil: "data-veil",
@@ -53,10 +59,14 @@ export const ATTR = {
   valueOf: "data-value-of",
   /** Round numbers that keep saying what they said until this mark goes, and count then (ui/numbers.ts): money that starts with the first coin. */
   valueWaits: "data-value-waits",
+  /** Round numbers the page has said before they came true (what a held card would do): they stand at once and count from nothing (ui/numbers.ts). */
+  valueSaid: "data-value-said",
   /** The plate under a figure, by the figure's id: its statuses are drawn under it. */
   plateOf: "data-plate-of",
   /** Where the numbers that rise from a figure are born, by the figure's id: over the top edge of this element. A figure with none has them over its plate. */
   numbersOf: "data-numbers-of",
+  /** Where on a figure a blow's number stands, by the figure's id: its middle on this element's, and no wider than it. A figure with none has it as its other numbers. */
+  blowsOn: "data-blows-on",
   /** A figure's intent, by the figure's id; each chip inside it is a glyph, with the engine's number and how many times. */
   intentOf: "data-intent-of",
   /** Anything else of a game's own that goes with a figure on its way to a new place, by the figure's id, as its plate and its intent do (ui/presence.ts `useAlong`). */
@@ -252,6 +262,10 @@ export const INTRO_TAG = "intro";
 
 /** The tag of a frame drawn with the game's deals laid out, as for a player who has won on Hard (engine.ts `DealTable`). */
 export const DEALS_TAG = "deals";
+/** The tag of a lost ending's frame drawn as for a player whose first deal this very run laid out (engine.ts `DealTable.fresh`). */
+export const FRESH_DEAL_TAG = "deal-fresh";
+/** How a frame's tags have the deals drawn (`Store.openDeals`). */
+export const dealsDrawn = (tags: readonly string[]): boolean | "lost" => (tags.includes(FRESH_DEAL_TAG) ? "lost" : tags.includes(DEALS_TAG));
 
 /**
  * `intro-screen:<n>`: on a frame tagged `intro`, the screen of an introduction of screens drawn, from 1 (absent: the
@@ -504,7 +518,7 @@ export type SoundOutcome =
 /** A sound a cue asked for: by the table's id, which rule named it, its bus, and what became of it. */
 export type SoundLog = {
   readonly sound: string;
-  readonly from: "event" | "beat" | "page" | "touch";
+  readonly from: "event" | "beat" | "page" | "touch" | "far";
   readonly outcome: SoundOutcome;
   readonly bus: "effects" | "ui" | null;
   readonly replay: number;

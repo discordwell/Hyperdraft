@@ -3,9 +3,11 @@
 
 import type { FigureId, Rect } from "../../../../packages/shell/src/game.ts";
 import { PHONE } from "../../../../packages/shell/src/theme/css.ts";
+import type { GlyphName } from "../shape.tsx";
+import { FIG } from "../shape.tsx";
 import type { Board, Fish } from "./board.ts";
-import type { Measure, Pt } from "./measure.ts";
-import { along, clamp, lerp, letter, lifeBox, smooth } from "./measure.ts";
+import type { Measure, Pt, Way } from "./measure.ts";
+import { along, clamp, lerp, letter, lifeBox, plateH, plateWide, smooth } from "./measure.ts";
 import type { Rest } from "./stand.ts";
 import { placeOn, small } from "./saddle.ts";
 import type { Tip } from "./cast.ts";
@@ -14,26 +16,38 @@ import type { RingAt } from "./holdfast.ts";
 import { MIDDLE, ringAt } from "./holdfast.ts";
 import { bellyOf, tipOf } from "./skin-own.ts";
 import type { LaneWay } from "./stand.ts";
-import { atItsSide, byHunter, crowded, fishSize, hunterSize, hunterTag, kinSize, lies, roomy, struckAt } from "./stand.ts";
+import { swiftPins, swiftWays } from "./swift.ts";
+import { TIRED, atItsSide, byHunter, den, fishScale, fishSize, hunterSize, hunterTag, isUnder, kinSize, roomy, seenOf, struckAt } from "./stand.ts";
 import type { LaneNow, Scene } from "./scene.ts";
 
 export type Pin = Pt & { readonly rot?: number; readonly fade?: number; readonly z?: number };
 /** A figure as its number needs to know it. */
-type Body = Pt & { readonly w: number; readonly h: number; readonly beside: number; readonly lie: number; readonly fade: number; readonly up: number; /** It is a guest still on a back: its numbers are its host's. */ readonly rides?: boolean };
+type Body = Pt & { readonly w: number; readonly h: number; readonly beside: number; readonly fade: number; readonly up: number; /** It is a guest still on a back: its numbers are its host's. */ readonly rides?: boolean };
 
 /** The number of a squeeze stands on the front of the ring that makes it. */
 const numberAt = (at: RingAt): Pt => ({ x: at.x, y: at.y + at.r * at.deep + 4 });
 /** Where Auntie Glim's lamp hangs, before she is first drawn. */
 const lampAt = (h: Body): Pt => ({ x: h.x - h.w * 0.36, y: h.y - h.h * 0.36 });
 
-/** The height of a creature's numbers, in the stage's units. */
-export const plateH = (m: Measure): number => (letter(m, 20, 13) / m.k) * 1.46;
+/**
+ * Whether the numbers of one of hers that guards at `at` would lie over Maren's face, beside it: they stand under it then. So
+ * wide as they are with what this turn makes of them, or they would change places as the turn is played (a stranger's play,
+ * 2026-12-23: "2/5 → 14/6" and the sword lay over her eyes).
+ */
+export function overHer(b: Pick<Board, "hunter">, m: Measure, f: Fish, at: Pt): boolean {
+  const px = letter(m, 20, 13);
+  const gets = b.hunter?.fate?.word === "sword" && b.hunter.fate.gives?.who === f.fig ? 7 + px * 2.6 : 0;
+  const half = (plateWide(px, f.plate, f.then ?? f.plate) + gets) / 2 / m.k;
+  const size = fishSize(f);
+  const p = plateOf({ ...at, w: size.w * fishScale(f), h: size.h * fishScale(f), beside: 1, fade: 1, up: 0 }, true, m);
+  return p.x - half < m.maren.x + 84 && p.x + half > m.maren.x - 20 && Math.abs(p.y - (m.maren.y - 55)) < 34 + plateH(m) / 2;
+}
 
-/** The numbers under a creature, lying or not; beside it where bodies stand close; never out of the water. */
+/** The numbers under a creature; beside it where bodies stand close; never out of the water. */
 function plateOf(c: Body, hers: boolean, m: Measure): Pin {
   const size = letter(m, 20, 13) / m.k;
-  const under = lerp(c.h, c.w * 0.94, clamp(c.lie)) * 0.5 + size * 0.42;
-  const side = c.x + (hers ? -1 : 1) * (lerp(c.w, c.h, clamp(c.lie)) * 0.5 + size * 1.15);
+  const under = c.h * 0.5 + size * 0.42;
+  const side = c.x + (hers ? -1 : 1) * (c.w * 0.5 + size * 1.15);
   const b = clamp(c.beside);
   return { x: lerp(c.x + (hers ? 0 : 6), side, b), y: Math.min(lerp(c.y + under, c.y, b), m.H - size * 0.73 - 3), fade: c.fade, z: c.up > 0.5 ? 1 : 0 };
 }
@@ -74,13 +88,18 @@ function pins(b: Board, m: Measure, body: (id: FigureId) => Body | null, seat: (
       const a = body(x.who);
       if (a === null) continue;
       if (!x.hers) {
-        out.set(`meal:${x.who}`, { x: a.x - lerp(a.w, a.h, clamp(a.lie)) * 0.5 - 28 / m.k, y: a.y + (m.phone ? 13 : 8) / m.k, fade: a.fade });
+        out.set(`meal:${x.who}`, { x: a.x - a.w * 0.5 - 28 / m.k, y: a.y + (m.phone ? 13 : 8) / m.k, fade: a.fade });
         continue;
       }
       const to = jawsOf({ ...c, f: -1 });
       const d = Math.hypot(to.x - a.x, to.y - a.y) || 1;
       const off = Math.min(d * 0.6, Math.max(a.w, a.h) * 0.62 + 40);
       out.set(`meal:${x.who}`, { x: a.x + ((to.x - a.x) / d) * off, y: a.y + ((to.y - a.y) / d) * off, fade: a.fade });
+    }
+    // On the way his arms take up from the whale: what the pieces in them put on his strikes for good.
+    if (c !== null && b.hunter.fate?.word === "whale" && (b.hunter.eats?.gives ?? 0) > 0) {
+      const to = jawsOf({ ...c, f: -1 });
+      out.set("whale", { x: lerp(m.food.x, to.x, 0.42), y: lerp(m.food.y - 46, to.y, 0.42), fade: c.fade });
     }
     // Over the end of its tail, clear of the lines that leave it.
     if (c !== null && b.hunter.tail?.by === "tail") {
@@ -92,10 +111,20 @@ function pins(b: Board, m: Measure, body: (id: FigureId) => Body | null, seat: (
   if (b.hunter?.fate?.word === "clasp") {
     for (const f of b.fish) {
       const a = f.strike === null || f.order.kind !== "s" ? null : body(f.fig);
-      if (a !== null) out.set(`sleeve:${f.fig}`, { x: a.x + a.w * (m.phone ? 0.12 : -0.24), y: Math.max(15 / m.k, a.y - lerp(a.h, a.w, clamp(a.lie)) * 0.5 - 12 / m.k), fade: a.fade });
+      if (a !== null) out.set(`sleeve:${f.fig}`, { x: a.x + a.w * (m.phone ? 0.12 : -0.24), y: Math.max(15 / m.k, a.y - a.h * 0.5 - 12 / m.k), fade: a.fade });
     }
     const M = body("hero");
     if (M !== null) out.set("squeeze", { ...coil(M), fade: M.fade });
+  }
+  // What he has taken goes with him where he goes for her, and is still while he only breathes.
+  if (b.hunter?.fate?.word === "steals") {
+    const c = body(b.hunter.fig);
+    const home = den(b, m);
+    if (c !== null) {
+      const [x, y] = [c.x - home.x, c.y - home.y];
+      const far = Math.max(0, 1 - 14 / (Math.hypot(x, y) || 1));
+      out.set("loot", { x: x * far, y: y * far, fade: c.fade });
+    }
   }
   const blocking = b.kin.flatMap((k) => (k.holds === null ? [] : (out.get(`plate:${k.fig}`) ?? [])));
   for (const f of b.fish) {
@@ -112,10 +141,26 @@ export function tagOf(b: Pick<Board, "hunter" | "lanes">, m: Measure, w: LaneWay
   return { x: at.x, y: at.y, fade: now !== null && (now.done || now.came >= now.stop) ? 0 : 1 };
 }
 
+/** What the marks beside a strike's number are. */
+const FLAG: Readonly<Record<string, GlyphName>> = { through: "through", beckon: "beckon", gape: "gape", sword: "sword" };
+export const marksOf = (lane: LaneWay["lane"]): readonly GlyphName[] => lane.flags.flatMap((f) => FLAG[f.split(":")[0]!] ?? []);
+/** Whether a strike says its number on its way: the hunter's own, and what its kin's numbers do not say. */
+export const tagged = (b: Pick<Board, "kin">, lane: LaneWay["lane"]): boolean => {
+  const kin = b.kin.find((x) => x.uid === lane.foe);
+  return byHunter(lane.ref) || lane.hidden || marksOf(lane).length > 0 || (kin !== undefined && kin.view.now.power !== lane.amount);
+};
+
 export function livePins(s: Scene): ReadonlyMap<string, Pin> {
   const lanes = [...s.lanes].map(([ref, l]) => [`lane:${ref}`, tagOf(s.board, s.m, l.way, l)] as const);
-  return new Map([...lanes, ...figurePins(s)]);
+  return new Map([...lanes, ...figurePins(s), ...swifts(s.swiftWays())]);
 }
+
+const swifts = (ways: readonly (Way | null)[]): readonly (readonly [string, Pin])[] =>
+  ways.flatMap((w, i) => {
+    if (w === null) return [];
+    const { n, back } = swiftPins(w);
+    return [[`swift:${i}`, { x: n.x, y: n.y }] as const, [`back:${i}`, { x: back.x, y: back.y }] as const];
+  });
 
 function figurePins(s: Scene): ReadonlyMap<string, Pin> {
   return pins(
@@ -125,7 +170,8 @@ function figurePins(s: Scene): ReadonlyMap<string, Pin> {
       const a = s.actor(id);
       // Its numbers stand under it as big as it is drawn: on a phone one that waits is drawn bigger (stand.ts `roomy`).
       const wide = a !== undefined && s.m.phone && id.startsWith("f") ? Math.max(1, a.s) : 1;
-      return a === undefined ? null : { x: a.x, y: a.y, w: a.w * wide, h: a.h * wide, beside: a.beside, lie: a.lie, fade: a.gone || s.boss.pack.fed.has(a.id) ? 0 : clamp(a.fade), up: a.up, rides: a.on !== null || a.hangs !== null };
+      return a === undefined ? null : { x: a.x, y: a.y, w: a.w * wide, h: a.h * wide, beside: a.beside, // What is written by a hunter's body goes out as it falls.
+        fade: a.gone || s.boss.pack.fed.has(a.id) || (a.end !== null && a.end.hers !== true) ? 0 : clamp(a.fade) * (1 - s.behind(a)), up: a.up, rides: a.on !== null || a.hangs !== null };
     },
     (f, i) => {
       const g = f.riders[i]!;
@@ -157,25 +203,24 @@ function figurePins(s: Scene): ReadonlyMap<string, Pin> {
   );
 }
 
-export function restPins(b: Board, m: Measure, rest: Rest): ReadonlyMap<string, Pin> {
-  const strikers = b.fish.filter((f) => f.order.kind === "s").length;
+export function restPins(b: Board, m: Measure, rest: Rest, comes: ReadonlyMap<number, Pt> = new Map()): ReadonlyMap<string, Pin> {
   const beside = (id: FigureId): number => {
     const f = b.fish.find((x) => x.fig === id);
-    if (f !== undefined) return (f.order.kind === "s" && crowded(strikers)) || ((f.order.kind === "g" || f.pulled !== null) && b.lanes.length > 1) ? 1 : 0;
+    if (f !== undefined) return (f.order.kind === "g" || f.pulled !== null) && b.lanes.length > 1 && !overHer(b, m, f, rest.figures.get(id) ?? m.maren) ? 1 : 0;
     const k = b.kin.find((x) => x.fig === id);
-    return k !== undefined && (k.holds !== null ? crowded(strikers) : atItsSide(b, k)) ? 1 : 0;
+    return k !== undefined && k.holds === null && atItsSide(b, k) ? 1 : 0;
   };
-  return pins(
+  const swift = swifts(swiftWays(b, m, (fig) => rest.figures.get(fig) ?? null, comes));
+  return new Map([...pins(
     b,
     m,
     (id) => {
       const p = rest.figures.get(id);
-      const down = b.kin.some((k) => k.fig === id && lies(k)) || b.fish.find((f) => f.fig === id)?.tapped === true;
-      return p === undefined ? null : { ...p, beside: beside(id), lie: down ? 1 : 0, fade: 1, up: 0 };
+      return p === undefined ? null : { ...p, beside: beside(id), fade: 1, up: 0 };
     },
     (f, i) => {
       const p = rest.figures.get(f.fig);
-      return p === undefined ? null : placeOn({ x: p.x, y: p.y, art: f.art, size: fishSize(f), s: p.w / fishSize(f).w, rot: f.tapped ? Math.PI / 2 : 0, f: 1 }, fishSize(f.riders[i]!), i, f.riders.length, m);
+      return p === undefined ? null : placeOn({ x: p.x, y: p.y, art: f.art, size: fishSize(f), s: p.w / fishSize(f).w, rot: f.tapped ? TIRED.nose : 0, f: 1 }, fishSize(f.riders[i]!), i, f.riders.length, m);
     },
     (id) => {
       const f = b.fish.find((x) => x.id === id);
@@ -190,7 +235,7 @@ export function restPins(b: Board, m: Measure, rest: Rest): ReadonlyMap<string, 
     (h) => bellyOf({ tip: null }, h),
     lampAt,
     (M) => ({ x: M.x + M.w * 0.02, y: M.y + M.h * 0.2 }),
-  );
+  ), ...swift]);
 }
 
 /** What a finger or a pointer takes hold of each creature by, at rest, in px from the water's corner. */
@@ -204,9 +249,15 @@ export function boxesOf(b: Board, m: Measure, rest: Rest): ReadonlyMap<FigureId,
   };
   const tap = (px: number) => ({ w: px, h: px });
   if (b.hunter !== null) put(b.hunter.fig, { w: hunterSize(b).w * 0.9, h: hunterSize(b).h * 0.9 }, tap(0));
+  // Of one that has dived what is still seen. Regression (the lead's film, 2026-12-23): a card held over the water lit the empty place 110 px over its back.
+  if (b.hunter !== null && isUnder(b.hunter)) {
+    const { x, y, w, h } = seenOf(b, m);
+    const high = Math.max(h * m.k, m.phone ? PHONE.tap : 0);
+    out.set(b.hunter.fig, { x: (x - w / 2) * m.k, y: (y + h / 2) * m.k - high, w: w * m.k, h: high });
+  }
   // One that lies turned is as wide as it was high: what lights it round a held card, and takes the press, stands as it
   // does (Pelagic's screen, 2026-12-22: the rings lay flat across upright squid, over one another).
-  for (const x of b.kin) put(x.fig, lies(x) ? { w: kinSize(x).h, h: kinSize(x).w } : kinSize(x), tap(m.phone ? PHONE.tap : 34));
+  for (const x of b.kin) put(x.fig, kinSize(x), tap(m.phone ? PHONE.tap : 34));
   for (const f of b.fish) {
     const wide = roomy(f, m);
     // A little more than a tap on a phone: a fish set to guard is small, and is picked up again (2026-12-22).
@@ -214,4 +265,24 @@ export function boxesOf(b: Board, m: Measure, rest: Rest): ReadonlyMap<FigureId,
     for (const g of f.riders) put(g.fig, { w: fishSize(g).w * small(m) * wide, h: fishSize(g).h * small(m) * wide }, { w: 26, h: 22 });
   }
   return out;
+}
+
+/** Where Maren, each of hers and of his kin is seen at rest, body and numbers, in px from the water's corner: what words said over the water keep clear of. */
+export function seenAt(b: Board, m: Measure, rest: Rest): readonly Rect[] {
+  const at = restPins(b, m, rest);
+  const px = letter(m, 20, 13);
+  const bodyOf = (fig: FigureId): Rect[] => {
+    const c = rest.figures.get(fig);
+    return c === undefined ? [] : [{ x: (c.x - c.w / 2) * m.k, y: (c.y - c.h / 2) * m.k, w: c.w * m.k, h: c.h * m.k }];
+  };
+  const hers = bodyOf(FIG.hero);
+  return [...b.fish, ...b.kin].flatMap((c) => {
+    const plate = at.get(`plate:${c.fig}`);
+    const boxes = bodyOf(c.fig);
+    if (plate !== undefined) {
+      const [w, h] = [plateWide(px, c.plate, c.then ?? null), plateH(m) * m.k];
+      boxes.push({ x: plate.x * m.k - w / 2, y: plate.y * m.k - h / 2, w, h });
+    }
+    return boxes;
+  }).concat(hers);
 }

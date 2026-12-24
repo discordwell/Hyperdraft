@@ -32,7 +32,7 @@ export const maMulcahy: Fight = {
     id: CASE, name: "Ma Mulcahy's Table", act: 1, tier: "elite", street: false,
     grows: GETS_READY,
     goesOn: "Big Pat's fall ends nothing here: he has two brothers, and Ma is still at the head of the table.",
-    mech: says(`Every other turn is supper: they sit, and mend ${SUPPER}. Hit one then, and all three get up with ${SPOILED} Grit.`, "Hit nobody at supper"),
+    mech: says(`Every other turn is supper: they sit, and mend ${SUPPER}. Hit one then, and all three get up with ${SPOILED} Grit.`, "Hit nobody at supper", { pic: "heal", n: SUPPER }),
     place: { plate: "bg/case/ma_mulcahys_table", mirror: false, ways: [] },
     opening: null,
     people: [{ who: MA, at: 0.07 }],
@@ -55,7 +55,7 @@ export const maMulcahy: Fight = {
   where: { district: "flats", spot: [0.31, 0.52] },
   close: {
     speaker: "bust/landlady", head: "bust/big_pat", knows: ["flats", "laundry", "street"],
-    cracked: ["Dot left by the back stairs, Ma says, with her shoes in her hand."],
+    cracked: [],
     hands: {},
   },
   comes: { channel: "tag" },

@@ -5,6 +5,7 @@
 
 import type { UnitRef } from "@yard/core";
 import type { BlockCueTable, Delivered, EventCueTable, MarkCueTable } from "../shared/timeline/cue.ts";
+import { STAMP, homecomings } from "../shared/timeline/durations.ts";
 import type { Director, Who } from "./director.ts";
 
 export type StageCue = (dir: Director, t: number, dur: number) => void;
@@ -23,7 +24,11 @@ function attackerOf(d: Delivered): Who | null {
 
 export const stageEventCues: EventCueTable<StageCue | null> = {
   // A card leaving the hand to resolve: Augie takes its pose (§8.2). Card flights are the effects overlay's.
-  cardMoved: (e) => (e.from === "hand" && e.to === "resolving" ? (dir, t) => dir.playCard(e.card, t) : null),
+  cardMoved: (e) => {
+    const { by, card } = e;
+    if (e.to === "taken" && by !== undefined) return (dir, t, dur) => dir.takesCard(by, t, dur);
+    return e.from === "hand" && e.to === "resolving" ? (dir, t) => dir.playCard(card, t) : null;
+  },
   shuffled: null,
   mech: null,
   paired: null,
@@ -33,7 +38,7 @@ export const stageEventCues: EventCueTable<StageCue | null> = {
   cardRemoved: null,
   favor: null,
   cardUpgraded: null,
-  hit: (e, d) => (dir, t, dur) => dir.hit(unit(e.target), e.amount, e.absorbed, attackerOf(d), t, dur),
+  hit: (e, d) => (dir, t, dur) => dir.hit(unit(e.target), e.amount, e.absorbed, attackerOf(d), t, dur, d.cue.t === "event" ? (d.cue.blow?.fells ?? null) : null),
   hp: (e) => (dir, t) => dir.hp(unit(e.unit), e.cause, e.after, t),
   block: (e) => (dir, t) => dir.block(unit(e.unit), e.delta, t),
   status: (e) => (e.delta > 0 ? (dir, t) => dir.status(unit(e.unit), e.status, e.delta, t) : null),
@@ -46,7 +51,7 @@ export const stageEventCues: EventCueTable<StageCue | null> = {
   waveIn: (e) => (dir, t) => dir.waveIn(e.wave, t),
   beatOpened: (e) => (dir, t) => dir.beatOpened(e.place, t),
   stepWorked: null,
-  defeated: (e) => (dir, t) => dir.defeat(e.enemy, e.how, t, e.up !== undefined),
+  defeated: (e, d) => (dir, t) => dir.defeat(e.enemy, e.how, t, e.up !== undefined, d.cue.t === "event" && d.cue.blow?.fells === "last"),
   keptOut: null,
   stoodUp: (e) => (dir, t) => dir.standUp(e.enemy, t),
   moved: null,
@@ -57,18 +62,16 @@ export const stageEventCues: EventCueTable<StageCue | null> = {
     return (dir, t) => dir.triggered(enemy, t);
   },
   intent: null,
-  spent: (e) => (dir, t) => dir.spent(e.cards, t),
-  answered: (e) => {
-    const card = e.card;
-    return card === null ? null : (dir, t) => dir.spent([card], t);
-  },
+  spent: () => (dir, t) => dir.spent(t),
+  answered: (e) => (e.card === null ? null : (dir, t) => dir.answered(t)),
   hunch: null,
   floor: null,
-  placed: null,
+  // He sets out for the step as its first symbol leaves (encounter/model.ts `augieOf`), and works as each comes home.
+  placed: (e) => (e.optional ? null : (dir, t, dur) => dir.placed(homecomings(e.n, dur).map((x) => t + x.home), e.after)),
   unplaced: null,
   symbolsLost: null,
   held: null,
-  stepFilled: null,
+  stepFilled: (e) => (e.optional || e.lost === true ? null : (dir, t) => dir.stamped(t + STAMP)),
   rewritten: null,
   meter: null,
   meterFull: null,

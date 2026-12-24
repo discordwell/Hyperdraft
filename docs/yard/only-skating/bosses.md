@@ -1,0 +1,467 @@
+# Only Skating: a boss does something
+
+What this is for: a boss here is a number that comes in second. On Hard the careful test player fells the Pay Wagon on
+turn 1 in 27 fights of 100, and a person who did it wrote: "I never saw what the wagon does." From here each of them has
+one idea. It is on the stage before her first card, it grows, and a huge landing does something to it that is worth
+seeing. Nothing is capped to get there.
+
+Three bosses and two hard fights get a new idea: the Pay Wagon, Suet the Cook, Lord Alabaster, Old No and the Huntsman.
+Velvet and the Receiver keep theirs, because it is right. Numbers are for Hard as the page shows them, with the act's level
+already in; Regular's stand beside them.
+
+**In the game:** the Pay Wagon, Suet, Lord Alabaster, the Last Park and Old No (2026-12-23). Their sections say what stands.
+**Not yet:** the Huntsman, whose section is still a plan.
+
+Beside a number stands where it comes from. **Counted:** 28 whole runs of the careful player on Hard. **Tried:** the
+rule laid over the engine in a throwaway script, and decks out of whole runs fought again from the boss's door, with the
+health they came with, by the player who brought them. The *careful* one builds well and looks ahead (28 to 41 doors a
+fight, on Hard). The *blind* one takes cards at random and plays them well (34 to 54 doors, on Hard). The *newcomer*
+plays as somebody does on a first evening (110 doors at the Wagon, each fought twice, on Regular). "5, 17, 66" is how
+many fights of 100 she won on turns 1, 2 and 3. **Played:** by hand: ten fights of today's on the page and one in text,
+and seven under the new rules in text, since nobody has drawn those yet. Anything else is a sum or a guess, and says so.
+No boss has changed since these were fought, but the gods' Bailiffs have: lighter in Act 3, heavier at the Last Park.
+
+## What is wrong today
+
+| Counted | On turn 1 | On turn 2 | Turns | Health it costs |
+|---|---|---|---|---|
+| The Pay Wagon (Act 1) | 27 | 54 | 1.9 | 0.5 |
+| Suet the Cook (Act 2) | 0 | 32 | 3.2 | 7.5 |
+| Lord Alabaster (Act 3) | 5 | 16 | 3.5 | 0.3 |
+| Velvet and the Receiver (Act 4) | 5 | 11 | 4.3 | 3.9 |
+| Old No (the undercity's hard fight) | 7 | 50 | 2.4 | 10.3 |
+| The Huntsman (a hard fight of Act 2) | 4 | 54 | 2.8 | 8.2 |
+
+- **They don't get to do anything.** Lord Alabaster fell without having made one move in 30 of 32 fights tried, and Suet
+  in 17 of 35. The Wagon made one, its first, in 27 of 41: Block, and a hit of 7. The Huntsman made one, a net.
+- **What does get through comes all at once.** In sixty later runs of the test players, on Hard, the lord took 7 health
+  on average and 33 or more in some meetings, and he ended 5 of 43. Half of all their lost runs ended from 60 health or
+  more by the third turn of the fight. A boss who costs nothing five times and the run the sixth has taught nobody
+  anything.
+- **A second room gives a second turn, and nothing else.** A hard fight or a boss in one room is over by turn 2 in 61 to
+  89 of 100 (`acts.md`, "What it shows"). But whoever comes in waits a turn, so a deck that clears a room a turn is
+  never touched by any of them, and a boss who waits in the last room is one more room.
+- **Health is no answer.** A strong deck builds as big as what stands there. With the Cook there from the start at the
+  845 health he has today, it felled him on turn 1 in 43 of 100; the lord at 1,425 in 41, and at 2,600 still in 25. What
+  more health does do is end the runs of the weak: the first try at the Wagon, 430 health and little that wears it down,
+  still fell on turn 2 to the careful one in 44 of 100, and ended 154 newcomers of 220. Today's ends 46.
+- **Getting back up is not felt.** A landing with three kinds in it keeps him down, and a finished deck lands three or
+  four without looking.
+
+## The rule of the whole
+
+1. **He is there on turn 1**, with his idea, before her first card. The bosses' rooms go, and the health they had is
+   his. The Huntsman has a first room, his dogs, and stands in sight behind it with his number over him.
+2. **When he is down it is over.** Whoever stood with him goes home, and the landing that fells him says so first.
+3. **Time works on a boss too, by what she does.** His men strip the Wagon, the pot boils, every mark hurts the lord. So
+   his health can stand out of reach of one landing, and a small deck still gets there. Of all that was tried for a
+   boss, only this worked on every deck.
+4. **What grows is one number, on the thing itself**, in the place where her eye is anyway.
+5. **A great blow stands on the page a turn before it lands,** something meets it, and the turns before it have a price
+   of their own. His first blow is the smallest he has. "Side by side" says for each of them what it is and since when
+   she can read it.
+6. **A huge landing stays huge.** It is answered by what flies off, goes over or falls down.
+7. **Felling him on turn 1 stays possible,** in about one fight of twenty for a deck built well. The Huntsman takes two
+   landings in one turn, and that is rarer.
+8. **He says no more than he does today.** The Colonel has said it at the gate the stop before, the Cook on the old
+   road, the lord as she drops in. Nothing here needs a new line.
+9. One sentence, on the same board and in the same words as an ordinary fight's (`spots.md`, "On the page"), with
+   nothing under it for pay, since a boss pays what bosses pay. The spot's bonus by kind stays at bosses and hard
+   fights, and the trials were fought with it.
+
+## 1. The Pay Wagon (`a1-boss`): built
+> **Block all of a man's hit, and he tears 40 off the Wagon instead.**
+- **On the stage, before a card:** the strongbox stands in the arch of the only gate with its doors open. Two Troopers
+  stand in the row before it, hands out, a 2 over each. The rest of the Levy queue behind them to the booth with the
+  lamp in it, where it says NEXT.
+- **The rule:** each man hits once, and then he goes home, whatever came of it. If he got through her Block he has his
+  pay: 2 health, and as much coin, as a looting hit takes today. If she stopped him he puts his crowbar under a plate of
+  the Wagon, and it loses 40. She can't name the Wagon while a man stands before it, but a landing on the men goes on
+  through them and into it, as every landing does.
+- **What she sees as she plays:** the men take her Block from left to right, and each one's sign turns from the 2 to a
+  crowbar and a 40 as soon as her Block covers him. The Wagon's bar shows what they are about to take off it.
+- **It grows:** as turn 1 ends the doors slam and plates come down over them: 270 Block, which stays. With each of its
+  moves it calls the next men up, and one more than last time: 3, 4, 5, and then 5. On turns 2, 4 and 6 the cannon
+  fires: 8, 13, 18. All of it is over its head a turn before. The next men come up in front of it, never behind.
+- **The doors are its second room:** what a landing on turn 1 leaves standing has 270 before it on turn 2. It needs no
+  other.
+- **Why** (for `story/reasons.md`): a man who can't get his pay out of her takes it out of the box it was promised from,
+  and whoever has been paid goes home, because pay is all he stayed for.
+- **There:** the Wagon, 430 health, then the 270; Troopers of 18. On Regular 280 and 176; Troopers of 12 who hit for 1;
+  the cannon at 4, 6 and 8; and a plate is 70, so that a new player's little Block is worth a landing.
+- **It asks a small deck** to stand there. One Brace stops both men, and that is 80 off the Wagon, a landing it hasn't
+  got. So riding on with Block up pays, while the line grows and the hits for riding double.
+- **It asks a big deck** whether to go through the men, who eat 18 each, or to let them work and keep the line another
+  turn. Five men on turn 4 are 90 of a landing, or 200 off the Wagon.
+- **A turn-1 kill:** 466 in one landing while the doors are open. The two go down like pins, what is left goes in
+  through the doors, and it tips over on its side with nothing falling out. The queue stands and looks. 2 fights of 41
+  for the careful one, none of 54 for the blind, none of 220 for the newcomer. A 600 on turn 2 sends plates over the
+  wall, one for each 40.
+- **Good today, and stays:** how big it is; the cannon that grows, over its head a turn before; "the best fight I have
+  played" was three turns of it with two landings held back, and that is what this asks for every time. The shop's stock
+  in its strongbox, and the closing picture.
+- **Goes:** Collect Back Pay, the single Trooper it called and paid out of its own health, and the Levy's one more hit
+  for each man standing. Pressed Men still pays what its board says: each man she sent home is one the Wagon calls who
+  goes straight to a plate and home.
+
+| Tried | | 1, 2, 3 | Turns | Health | Runs it ended |
+|---|---|---|---|---|---|
+| careful | today | 12, 66, 22 | 2.1 | 2.8 | 0 of 41 |
+| | with this | **5, 17, 66** | **2.9** | **3.1** | 0 of 41 |
+| blind | today | 9, 54, 31 | 2.4 | 3.9 | 0 of 54 |
+| | with this | 0, 19, 52 | 3.3 | 5.6 | 0 of 54 |
+| newcomer | today | 1, 4, 13 | 4.8 | 12.3 | 46 of 220 |
+| | with this | 0, 1, 24 | 4.2 | 11.4 | **37 of 220** |
+
+- **Played:** *17 cards, 59 of 70 health, a lot of Block:* rode twice, and five blocked men had taken 200 off it that I
+  never touched. *15 cards, 32 health:* landed 99 through two men, rode, landed 392 through four, and on turn 4 it had
+  153 left with five men before it. I put up 30 Block and rode. Five plates, and it was in pieces before its gun came
+  round. Its own army took it apart, for 2 health. That is the one I would tell somebody about.
+- **The other idea: they fill the gate.** The men stay, more of them every turn, and she has to chew through them to get
+  at it. Careful 0, 17, 44 and 3.6 turns; but it ended 157 newcomers of 220, because whoever can't clear a row is under
+  it. What it had, a crowd in front of the thing she wants, is in this one: the men stand in the way, and go home.
+- **Lacks:** a foe who can't be named while others stand before him; what a foe's hit came to, told to the row; a call
+  that brings a number of men, into the places before the caller.
+- **To make it harder or easier:** the plate. 5 more on it is a shorter fight for everybody and most for the weak.
+
+Counted as built, the same doors: careful on Hard 3, 20, 60 in 2.9 turns for 3.9 health (30 fights, none lost); blind 3, 17,
+57, 3.0 turns, 4.0; careful on Regular 8, 67, 25, 2.2 turns, 0.8; a newcomer 4.2 turns, 10.2, and it ended 6 of 60 where the
+old one ended 46 of 220. It is the shortest of the bosses, and three turns is what a first act's last fight has here.
+
+Where the page led away from the plan: what a man will do is on him as a sign (a crowbar and the 40), and Ride On says how many
+plates that makes before she takes it, so the Wagon's own bar doesn't show it as well. One number, in one place, is enough.
+Every LAND says the same of the men it leaves standing, because that is the choice each turn: three felled, or three plates.
+When the plates are what brings it down, both say **Down it goes**.
+
+## 2. Suet the Cook (`a2-boss`): built
+> **He's behind four pots. Land on one for its heat to tip it on them all.**
+
+Built on 2026-12-23 in `mechanics/line/spots-bosses.ts`, where the pots' numbers are (`POT`); his own are in `content/act2.ts`.
+- **On the stage, before a card:** the pot across all four lanes with the bus burning under it and its heat chalked on its
+  side, two Greedyguts before it, and the Cook behind it with his cleaver.
+- **The rule:** nobody lands on Suet while a pot hangs. She lands on the pot, and a line that comes to its heat tips it: she
+  hits it, over it goes, and what was in it comes down on each of them, him too, for just its heat. What the line had over
+  that is gone. Four pots are four landings, however big they are.
+- **It splashes.** As it goes over she loses 1 health for each whole 100 of heat, and no Block meets that.
+- **The next one:** as that turn ends a Greedygut pushes it in, hotter than the last, and hits her for 5 as he comes. 150, 220,
+  290, 360. One she leaves hanging is 25 hotter each turn. After the fourth there are no more, and he stands in the open.
+- **He dips her.** Cleaver, Grab for the Pot, Into the Pot: every third move is worth 3 for each 100 of heat. Whoever has hold of
+  her, the pot can still be landed on, and when it goes over she is out of his hands.
+- **What she sees as she plays:** the number on the pot, and on the button what it does: 150 on each of them, and what it costs
+  her. Until the line comes to the heat there is no button on the pot. The board says how many more are to come.
+- **Why:** nobody eats before it's hot, and he cooks for everybody, so there is always a next one.
+- **There:** Suet, 1,690 health, who doesn't get back up; two Greedyguts (144). On Regular three pots, 90, 180 and 270, each 30
+  hotter for a turn's waiting.
+- **It asks a small deck** which turn: 150 now, with a Greedygut who hits as he brings the next one, or 175 next turn, when the
+  dip is a turn nearer.
+- **It asks a big deck** for four landings and what is left of him after them. A thousand on a pot of 150 is 150, so the rest of
+  her turn is for Block and for what stays in the line.
+- **No turn-1 kill** but for a deck that lands in the middle of its turn, again and again.
+- **To make it harder or easier:** `POT.more` and `POT.swing` for a deck that is only just big enough; how many `pots` for one
+  that is far too big, since nothing else asks it anything.
+
+**Why it isn't the plan.** The plan was one pot that doubled, 150, 300, 600, 1,200, with half her landing on each of them and
+the heat on top, and him beside it at 2,200 health. By numbers it was right (2.9 turns, 11 health). On the page it was one
+more big number: a strong deck landed on him on turn 1 and never looked at the pot, and a middling one tipped it once. And
+a pot that pays more the bigger the landing is asks a deck far too big for nothing at all. What the page did show was the
+pot itself: it is in front of him, as wide as the road. So it stands in the way, and that is the rule. Three things follow:
+- *A landing of its own for each pot.* It is what no loop and no single number answers.
+- *The splash.* With Block for everything, a deck strong enough for the pots paid nothing in any fight. 1 for each 100 is
+  small, and nobody stands that near a pot and stays dry.
+- *Whoever brings the next one hits as he comes.* A turn that tips a pot had left nobody standing to do anything.
+
+What went with the plan: his fat no longer spits at what tips over him, since none of that is her landing. The one who eats
+whoever falls was not tried again.
+
+| Counted | | 1, 2, 3 | Turns | Health | Runs it ended |
+|---|---|---|---|---|---|
+| careful on Hard | the old Cook | 3, 40, 37 | 2.8 | 3.8 | 0 of 35 |
+| | pots of 150, 300, 450, 600 | 0, 0, 0 | 6.1 | 22.0 | 2 of 30 |
+| | **as he is** | 0, 0, 0 | 8.1 | 21.9 | 6 of 30 |
+| blind on Hard | the old Cook | 2, 28, 42 | 3.1 | 2.3 | 0 of 40 |
+| | pots of 150, 300, 450, 600 | 0, 0, 0 | 8.2 | 30.6 | 7 of 30 |
+| | **as he is** | 0, 0, 0 | 10.2 | 25.2 | 7 of 30 |
+| careful on Regular | **as he is**, pots of 90, 180, 270 | 0, 0, 0 | 6.1 | 9.8 | 1 of 24 |
+
+The cooler pots after the first came with 1,690 health where he had 2,200, and with a test player that builds its line for a pot
+that one turn's cards can't tip. In the middle fight he now takes 14. Of the six he ended, two came with 38 health or less, and
+the other four went on for 9 turns and more: what a long fight costs is his cleaver, 5 harder each time.
+**Played:** *28 cards, 60 of 70 health:* a pot on turn 1, a turn of setting up, one on 3, one on 4, a turn behind Block, the last on
+6, and then he stood there alone, twice as big, and I landed on him: seven turns, 25 health. *A strong deck, 54 health:* four
+pots in four turns, hotter ones than now, and him in the fifth, 19 health.
+
+Only one newcomer in the kept runs came as far as him, so nothing is known of how he meets one.
+
+## 3. Lord Alabaster (`a3-boss`): built
+> **Each trick marks his floor. Each turn a mark costs him 80 and you 1 health.**
+
+Built on 2026-12-23 in `mechanics/line/spots-bosses.ts`, where all his numbers are (`LORD`).
+- **On the stage, before a card:** the Deep End, white from the coping to the drain without a line on it, two Attendants
+  with their cloths, and the lord at the far side with his lens. The number on the floor is 0. Two sand carts stand full.
+  A mark is the two thick tracks of her wheels, each trick's its own, up the far wall or over the flat; the first dozen lie
+  where nobody stands (`client/skin/spots/pool.ts` `STROKES`), so they can be counted by eye.
+- **The rule:** each trick she does leaves a black mark on the plaster, and it stays. As her turn ends each Attendant
+  still standing rubs one of them out. Then every mark left costs him 80, and her 1. No Block helps.
+- **He won't set foot on a clean floor,** in case the first mark on it is his. She can't land on him until there are four.
+  The marks reach him wherever he stands.
+- **He has it filled in.** When he falls, to a landing of any size or to the marks, those marks cost her what they cost,
+  the sand comes down over them, and at her next turn he gets up beside a clean floor. There are two loads, so there are
+  three floors: 600 health, then 900, then 1,300. A mark costs her 1 on the first two and 2 on
+  the last, and the sentence on the board says which. When he falls on the last it is over, and those marks cost nothing.
+- **What she sees as she plays:** a mark at each trick, the number on the floor going up by 1, and under it how many more
+  he waits for, then how many the cloths will rub out. Land and Ride say what the marks will take from both of them.
+- **What he does himself:** he calls an Attendant back, up to two of them, and hits for 7, then comes for her with 10, turn about.
+- **Why:** he took this place out of the world so that nobody would leave a mark on it. He can't look at one.
+- **It asks a small deck** whether to fell the Attendants. While they rub she is safe and he is slow to go; without them
+  it is quick, and it hurts both.
+- **It asks a big deck** what one more trick is worth. No landing is too big for him and none is made smaller: it is
+  worth one floor. The next floor is clean, so a line that lands by itself reaches nobody on it, and she has to go and
+  make four more marks, the last ones at twice the price.
+- **No turn-1 kill.** Turn 3 is the soonest.
+- **On Regular:** 65 in 100 of his health, a mark costs him 52, three marks bring him out, and one costs her 1, 1 and 2.
+
+- **Tried first:** three floors of 2,400 each, a mark at 1 all through, him in reach from the start, and two marks off for
+  each cloth: 6 to 7 turns. Then 1,700, 2,400 and 3,400 with both Attendants back at every call and 20 for his own blow:
+  7 to 10 turns, and half of the runs ended there. With every blow at once that was 64 in a turn, which is a whole run's
+  health; now it is 58 at the most beside the marks, and it is said a turn ahead.
+- **Counted** on Hard with a mark costing her 1, 2 and 3 on the three floors, dearer than it is now, from his door, by a
+  player who plays each turn out in full before choosing:
+
+  | Deck at his door | Fights | Turns | Health it costs | Lost |
+  |---|---|---|---|---|
+  | The old fight, a careful player's | 32 | 3.3 | 4 | 0 |
+  | This one, a careful player's | 9 | 5.9 | 41 | 1 |
+  | This one, picked blind | 4 | 6 to 7 | 10 to 49 | 1 |
+
+  The aim was 15 to 30 health. Most of what it costs a careful player is the Attendants' blows and his own on the turns
+  she rides, not the marks.
+- **To make it harder or easier:** `LORD.her`, what a mark costs her on each floor. It is what he asks of every deck.
+  `LORD.wants` is how many she must make before she can land on him, and is felt most by a deck that needs few.
+  `LORD.floor` only makes him longer, and asks a very strong deck little.
+
+## 4. Velvet and the Receiver (`a4-park`): built
+> **Each time it gets up it hits you with every card you landed or still hold.**
+
+The rule is `mechanics/line/spots4.ts`, every number is in `content/park-level.ts`.
+- **What was right in it and stays:** she hangs there and can't fall, and she has 60 health. So everybody lands on her, she
+  stops at 1, whatever the landing was, and an arm comes out of her. That is an answer to a huge landing with something to
+  see and no cap. Then it wears whatever Block she kept and hits for half of it more, and harder every turn, so her own good
+  habit, keeping Block, is what makes it worse.
+- **What is new:** it stands up again, in four parts, out of her reach until her next turn. The cards of the landing that put it
+  down are its own for a turn, and each costs her 1 health that no Block meets.
+- **Why:** in eleven fights of sixteen it had cost nothing, and neither more health nor harder hits changed that: with 11,000
+  health it cost the same, and hits half again as hard changed nothing. It lacked what the lord has, a small price each time
+  that Block doesn't answer.
+- **Played, before the parts:** *39 loose cards, two debts:* four turns, 34 coming at 36 health, and I counted my own Block
+  because he would wear it. *23 cards that cost nothing:* 8,814 on turn 2, and I laughed at the number and never felt him.
+
+## 5. Old No (`a1-under-last`, a hard fight): built
+> **While one of his signs stands he gets back up. Land on the signs first.**
+
+Built on 2026-12-23: his row is in `mechanics/line/spots-hard.ts`, he and his signs are in `content/act1.ts`.
+- **On the stage, before a card:** the heap of every NO SKATING sign there ever was, Old No on it, and one sign up before him
+  with the kind of trick her deck has most of struck out on it.
+- **The rule:** a trick of a kind with a sign up costs her 4, and does its work all the same. As each of her turns starts he brings
+  his hammer down on his floor and one more sign swings up out of it, against the kind she did most in the turn before that has
+  none yet: four at the most. A sign can be landed on, and the landing goes on through it into him. While one of them stands he
+  gets back up with half his health, every time he falls.
+- **What she sees as she plays:** the 4 over the sign of that kind. On the board, which kind is next: "No grinds next", which turns
+  as her line does. Under his bar, 78, the health he would get up with, gone once the landing she is looking at takes the last sign
+  down. On the buttons, that the same landing keeps him down when it goes through the sign first and not when it goes to him.
+- **It grows:** a sign a turn, and his No, 4 harder each time he says it.
+- **Why:** he can't lie down while there is a sign up. Somebody might skate.
+- **There:** Old No, 155 health; signs of 20. He starts with the small one: Mind the Post, 9 and a little Block; then No, 16; then
+  No, No, No, 6 three times. On Regular 100, signs of 13, his blows
+  half as hard, and a trick costs 2.
+- **It asks a small deck** which one first: the sign that costs it 4 a trick, or him, who gets up again.
+- **It asks a big deck** to pay: the more it does of one thing, the more of what it does is struck out.
+- **A turn-1 kill:** 175 through the one sign and him.
+- **Went:** three kinds to keep him down, which is another foe's rule, and his 21 on turn 1. It took 13.5 of the 17.2 health he cost
+  before she could do anything about it.
+- **To make it harder or easier:** the health of a sign, which is how much of a landing he is safe behind; then the 4.
+
+Where the page led away from the plan:
+- *He is seen to do it.* A sign that was simply there as her hand came was nobody's. So he strikes first, and the sign comes up as
+  the hammer lands.
+- *78, and not "once more".* An arrow with a 1 beside it read as one more time and then no more. What he gets up with is a number
+  she can do sums with, and it says that he will.
+- *The price stands on the sign.* It stood under her own plate, where nothing said which sign asked it.
+- *The board says what is next, the buttons don't.* "One more sign" stood on every button, and was true of each of them.
+- *The signs stand nearer than he does.* The second one was behind his arms.
+- *He comes to pieces, and out of them again.* Lying there while his bar fills says nothing. It is what makes "gets up" something
+  she saw.
+
+| Counted | | 1, 2, 3 | Turns | Health | Runs it ended |
+|---|---|---|---|---|---|
+| careful on Hard | the old one | 7, 59, 21 | 2.4 | 16.7 | 1 of 29 |
+| | **as he is** | 10, 28, 31 | 2.9 | 13.1 | 1 of 29 |
+| blind on Hard | the old one | 0, 53, 20 | 2.7 | 18.5 | 3 of 30 |
+| | **as he is** | 7, 20, 33 | 3.3 | 14.0 | 2 of 30 |
+| careful on Regular | the old one | 25, 54, 17 | 2.0 | 5.4 | 0 of 24 |
+| | **as he is** | 21, 50, 25 | 2.1 | 1.8 | 0 of 24 |
+| newcomer on Regular | the old one | | 3.4 | 25.1 | 18 of 23 |
+| | **as he is** | | 4.6 | 23.2 | 17 of 23 |
+
+Fewer of his fights are over by turn 2, and he costs a little less, since what went was the blow nobody could answer. On Regular
+a deck built well is through with him as fast as before.
+
+**Played**, on the page: *16 cards, 84 of 85 health:* the first sign on turn 1, past the second on turn 2, and on turn 3 a 900 with
+No Spins up, which cost 12, and 501 through both signs and him: 28 health. *8 cards, 52 of 70:* five turns, each landing through
+every sign that stood and into him, and he never got up: 8 health.
+
+- **The other idea: smaller every time.** He gets up again and again, half as big, with a smaller No. Without the three kinds that
+  kept him down it was five turns, 37 health and 11 runs of 29.
+
+## 6. The Huntsman (`a2-hunt`, a hard fight)
+> **He won't shoot into his dogs. Each turn he waits, his shot is harder.**
+- **On the stage, before a card:** the burnt wood, the tree with the bitten boards of everybody he has caught, and his
+  dogs in the row. He stands on his stump behind them with the long gun up, a number over his head and his string of
+  wheels at his belt.
+- **The rule:** while a dog stands she can't get at him, by name or by what is left of a landing, and he doesn't shoot.
+  The turn the last dog goes, he shoots as it ends. Then he comes down to load, and she has him in the open for a turn;
+  as that ends he kicks for 6 and whistles, and two dogs are back before him.
+- **What she sees as she plays:** the landing that would take the last dog says "and he shoots: 20". Leave one, and it
+  doesn't.
+- **It grows:** the shot, by 10 as each of her turns starts, and firing doesn't set it back: 20, 30, 40.
+- **Why:** he strings the wheels of the fastest thing on every world. She is too fast to shoot at, so the dogs hold her
+  for him.
+- **There:** the Huntsman, 625 health, as today, who doesn't get back up; two dogs of 48 who bite for 6. On Regular 406,
+  31 and 4, and the shot 12 and 6 more. A dog that has had enough runs home between the trees; nobody wants to have
+  killed one.
+- **It asks a small deck** when the gun goes off. One dog is 6 a turn, and she can keep it until she has the Block in
+  her hand; but he aims all the while.
+- **It asks a big deck** for Block in the same turn as its landing, and for all it has in the one turn he stands in the
+  open.
+- **A turn-1 kill:** two landings in one turn, the first on the dogs. 1 fight of 28 for the careful one, none of 36 for
+  the blind.
+- **Good today, and stays:** "be ready when he strikes". It was always his question. Now she says when.
+- **Goes:** the net and the knife, which the story took off him and gave him a gun; the aim that breaks when he loses a
+  fifth of his health, because a good deck's every landing breaks it and then he never moves again; and his getting up.
+
+| Tried | | 1, 2, 3 | Turns | Health | Runs it ended |
+|---|---|---|---|---|---|
+| careful | today | 14, 39, 32 | 2.5 | 3.8 | 0 of 28 |
+| | with this | **4, 29, 43** | **3.2** | **11.0** | 1 of 28 |
+| blind | today | 11, 39, 33 | 2.4 | 5.4 | 3 of 36 |
+| | with this | 0, 19, 33 | 3.7 | 9.6 | 1 of 36 |
+
+- **What came of it:** the gun went off in 25 of the careful one's 28 fights and took 8 health a time; her Block stopped
+  it whole in one of three.
+- **Played** (with three dogs and a shot from 26, before the last numbers)**:** *19 cards, 67 health.* Today: 473 of his
+  625 on turn 1, a net on my Block, and over on turn 2. With this: the dogs on turn 1, and the gun took 6 through 20
+  Block; 263 on him in the open; then the dogs were back, his shot stood at 46, and I put up 30 Block before I took the
+  last one off me. It went off into 50. Four turns, and he had fired twice, both times when I let him.
+- **The other idea: he aims where she was.** Each turn he shoots, and he misses if she plays more tricks than in her
+  last. It is a joy to see, his 20 dropping to 0 as the trick goes down, and it is what the story says of her. But it
+  lasted no longer than today (2.4 turns) and cost less (3.2), because a deck that grows is always faster than last
+  turn. It would make a good ordinary fight.
+- **Tried and left out:** a landing that carries on through the dogs into him. It was over on turn 1 in 11 fights of 100
+  again, in 2.7 turns.
+- **Lacks:** a dog, on the stage and among the foes, and the whistle, which is the Wagon's call. The rest is in the
+  table of places already: a foe out of reach (`out`), a foe who waits (`waits`), an attack the row sizes (`attack`).
+- **To make it harder or easier:** the shot. From 26 on, with three dogs, it cost the careful one 14.6.
+
+## Side by side
+
+| | What grows | His great blow, and since when she reads it | It asks a small deck | It asks a big deck | Moves he gets to make, today and with this |
+|---|---|---|---|---|---|
+| The Pay Wagon | the queue, and the gun | the cannon, 8, 13, 18: over its head from the turn before, as today | stand there behind Block | through them, or wait? | 1, then 2 |
+| Suet the Cook | each next pot | the dip, 3 for each 100 of heat: the heat from turn 1, his hand on her a turn before | now, or hotter? | four landings, not one | 0 or 1, then 5 |
+| Lord Alabaster | the marks | none: 1 for each mark, every turn, on the floor as she plays | leave them polishing? | is one more trick worth it? | 0, then 2 |
+| The Receiver | its parts, and what it wears | its next hit, over its head: harder each turn, and half of the Block she keeps | how much Block to keep | which cards to put it down with | as today |
+| Old No | the signs | none: his No, 16 and 4 more each time, and the small one first | which one first? | pay for your favourite | 1, then 2 |
+| The Huntsman | his shot | the shot, 20 and 10 more a turn: over his head from turn 1, and she says when | when does it go off? | Block with the landing | 1, then 1 or 2 |
+
+The moves are the middle fight's of the careful player (Suet's as built: one a turn from the second on). No two of them ask
+the same thing, and each asks something the act has shown before: men who loot, pots to land on, Attendants who polish, a
+sign that costs 4. The dogs are new.
+
+**How evenly it takes.** An average hides a boss who costs nothing five times and then the run. These are the careful
+one's fights in the trials, before and with the plan; Suet's, the Receiver's and Old No's rules have changed since:
+
+| | Of 100, cost her nothing | The middle fight | The dearest |
+|---|---|---|---|
+| The Pay Wagon | 51, then 46 | 0, then 1 | 20, then 33 |
+| Suet the Cook | 42, then 34 | 2, then 5 | 24, then 48 |
+| Lord Alabaster | 62, then **12** | 0, then **16** | 46, then 40 |
+| Old No | 3, then 6 | 19, then 10 | 38, then 33 |
+| The Huntsman | 53, then 25 | 0, then 10 | 35, then 60 |
+| The Receiver | 56, as today | 0 | 45 |
+
+The lord is the one it was wrong with, and the one it mends most. Suet with one pot was the least even of the new ones: 9
+fights of 35 cost 21 and more. The splash and whoever brings the next pot are there for that as well: something every turn,
+in place of a blow now and then. The Huntsman's 60 was mostly not his: 40 of it was one hook of a debt's Bailiff.
+
+## What the engine needs
+
+**There already:** a landing that ends the fight with others still up (`ends`, `walkOff`), a thing in the row, an attack
+the row sizes, a foe who waits, a word on the thing for what stands now (`note`, `chalked`), a blow from the place, what
+the place does as a trick joins the line, a price no Block meets (`placeCostsHer`), a sentence that names what only this
+fight knows (`now`), and Block a foe keeps (core's `foesKeepBlock`, for a module to answer). A man called in their turn
+acts in the next one, with her whole turn between, so nobody a boss calls hits as he comes in.
+
+**What came with those that are built:** what a foe's move did, and how much health it took, told to the row (`foes.acted`); a foe
+she can't name while others stand before him (`out`); a call that brings so many men into the places before the caller; a thing in
+the row that stays open while somebody has hold of her; getting up that asks the place (`rises`), given whom the landing fells; and
+a word on a landing for what it changes in the turn to come (`does`). The Huntsman needs no more than these.
+
+How a boss comes and how he falls is `polish.md`, 10; what *A turn-1 kill* tells above is what else moves then. On the
+stage: the queue that gets shorter, the doors, plates that come off one at a time (the gate); the pot's heat as light,
+and the pot going over (the camp); marks where her wheels were, and an Attendant on his knees at one (the pool); a sign
+pulled out of the heap and planted (the heap); the gun that follows her, and dogs that run home (the wood). Each is a
+wind-up, a blow and what comes of it.
+
+A test player needs nothing new. It looks a turn ahead, and all of this is health on one side or the other: in the
+trials it let the men strip the Wagon, and tipped the pot after turn 1 in 15 fights of 35, without being told of either.
+
+## Who builds what
+
+The bosses' rows are in `mechanics/line/spots-bosses.ts`, the Last Park's in `spots4.ts`; the stage's things come from
+whoever has the places; Old No's row is in `spots-hard.ts`. All are in but **the Huntsman**, who is last because a dog has to be
+made for him. Nobody waits for him.
+
+The acts' level is set in `content/level.ts` ([level.md](level.md)), each boss's own by the lever its section names.
+
+**A boss is done** when somebody who has seen only the stage on turn 1, and not the board, can say what he is about to
+do; when it has been played to its end by hand with a small deck and a finished one; and when the board, the preview,
+the map and the wiki say the same numbers from the same row.
+
+## How we shall know
+
+- Whole runs on Hard, before and after, on the same seeds: felled on turn 1 in about 1 of 20; 3 to 5 turns; health,
+  about 4 in Act 1, 12 in Act 2 and 18 in Act 3; how many of the fights cost nothing; and **how many moves he got to
+  make**, which is the one that says a boss did something. Under one in the middle fight, and we are back where we were.
+- The newcomer on Regular, 300 runs: of those who reach the Wagon it ends no more than now, 34 of 110.
+- By boss: men paid, stopped and felled; the pot's heat as it tips; marks on the floor as each turn ends; signs up as
+  Old No falls; what the gun goes off at, and the Block it meets. If the pot is only ever tipped on turn 1, or nobody
+  ever stops a man on purpose, the idea isn't being played.
+- A fresh player, asked an hour later what each boss does. Today three of them could say it of Old No and the Receiver.
+
+## Found on the way
+
+- **A debt unpaid in Act 3 decided the lord's fight before he did.** The gods' Bailiffs stood there at 600 health and
+  hit for 90 to 150 on turn 2, and by hand two unpaid debts killed me then with the lord not yet in the room. They have
+  400 now and hit a third less, and with him there from the start they share the turn with him. Whoever counts a boss
+  should count the runs with a debt apart.
+- **Hits under a finished deck's Block are no hits.** The middle Block at a turn's end is 9 in Act 1, 16 in Act 2, 28 to
+  38 in Act 3 and 34 to 58 in the Last Park. A hit has to be read against that, or against how it grows, or cost health
+  outright as the lord's marks do.
+- The lord says "Fill it in." today while he isn't on the stage. That mends itself.
+- **Whoever steps into a cleared room of Act 3 swings as he comes in** (`acts.md`, its first change), and so in four
+  rooms of Act 2. That is the same cure for the other fights. No boss here has a room to step into any more, so none
+  needs it; the second room `acts.md` asks for the Huntsman is his dogs, and the Wagon's is its doors.
+- **A Huntsman with a net.** His moves are the net and the knife the story took away; his gun does nothing in the game
+  today.
+
+## What I am least sure of
+
+- **Whether the two men are read at a glance.** The sign over a man turns from his 2 into a crowbar and a 40 as her Block
+  covers him. On the page it reads; somebody who hasn't read the board has not been asked.
+- **A deck that can't tip a pot in a turn.** The first is tipped on turn 1 or 2 in 18 fights of 30, but in six not before the
+  fourth, and in two never. It gets 25 hotter meanwhile. A line that grows from turn to turn gets there; whoever has neither is stuck behind it.
+- **Block does nothing against the lord.** A deck of walls will notice. It is the one fight that asks it for something
+  else, and the Attendants' 14s are still there for a wall to stop; but somebody may resent it.
+- **The dogs.** Neither the story nor the game has one yet; the bites in the boards of his tree are all there is. And
+  somebody may not want to land on a dog, whatever it does afterwards.
+- The numbers for Regular of Suet, the lord and the Huntsman are sums or guesses; no newcomer gets that far often enough
+  to try them.

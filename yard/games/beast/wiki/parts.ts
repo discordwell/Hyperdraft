@@ -5,7 +5,7 @@
 // Every figure is read from the pack: the economy, the map's kinds, the cage's step pay and each thing's cage data.
 
 import type { CaseDef, EnemyDef, Game, RunState } from "../../../packages/core/src/index.ts";
-import { orList } from "../../../packages/core/src/index.ts";
+import { caseSlots, orList } from "../../../packages/core/src/index.ts";
 import type { OwnPart, OwnStop } from "../../../packages/wiki/src/own.ts";
 import { pageRules } from "../content/act3/things.ts";
 import { caseDataOf, hidersIn, thingDataOf } from "../mechanics/cage/data.ts";
@@ -14,7 +14,8 @@ import { paysWords, stepOf } from "../mechanics/cage/steps.ts";
 import { numberWord, rungPays } from "../mechanics/cage/words.ts";
 import type { OneHand, Rung } from "../mechanics/types.ts";
 import { CAGE } from "../mechanics/types.ts";
-import { share } from "./pack.ts";
+import { hardPushIn } from "../mechanics/cage/port.ts";
+import { hardMore, share } from "./pack.ts";
 
 const cap = (s: string): string => s.charAt(0).toUpperCase() + s.slice(1);
 /** A name after "a", by its sound: "an Office Security", "a Night Guard" (W1 r2, looker-rules F13: "a Office Security"). */
@@ -33,7 +34,7 @@ const thingSaid = (game: Game, id: string): string => {
 
 /** The ids of every thing a case's room holds: its first wave's, every later wave's, and what its calls bring in. */
 function roomOf(game: Game, c: CaseDef): string[] {
-  return [...new Set([...c.enemies, ...c.waves.flatMap((w) => [...w.enemies])].map((s) => s.enemy as string).concat(caseDataOf(game, c.id).calls ?? []))];
+  return [...new Set(caseSlots(c).map((s) => s.enemy as string).concat(caseDataOf(game, c.id).calls ?? []))];
 }
 
 /** What a step pays, as its line on the fight's screen says it, before the fight (a tip's card where none is left is said too). */
@@ -95,7 +96,7 @@ function oneHandPart(game: Game, c: CaseDef, { bars, inside = 0, dreams = 0, run
         ? `You play one hand, and the room is over. Everything here is asleep, and ${numberWord(bars)} bars already stand in your cage.`
         : `You play one hand, and the room is over. ${cap(and(names.slice(0, inside)))} are in your cage already, with ${bars === 0 ? "just the bars that hold them" : `the bars that hold them and ${numberWord(bars)} more`}. ${cap(and(names.slice(inside)))} are asleep outside.`,
       ...(dreams === 0 ? [] : [`${cap(names[inside]!)} is having a bad dream, with ${dreams} Fright on it already.`]),
-      ...(still.length === 0 ? [] : [`${cap(and(still.map((id) => thingSaid(game, id))))}: in here only ${still.length === 1 ? "its nerve and its push" : "their nerve and their push"} count, and nothing else ${still.length === 1 ? "its own page says" : "their own pages say"}.`]),
+      ...(still.length === 0 ? [] : [`${cap(and(still.map((id) => thingSaid(game, id))))}: in here only ${still.length === 1 ? "its Fright and its push" : "their Fright and their push"} count, and nothing else ${still.length === 1 ? "its own page says" : "their own pages say"}.`]),
       "A card of yours that frightens a thing wakes it, and noise doesn't.",
       `As the door shuts, the hardest of those awake outside your cage hits you once: ${and(outside.map((s) => `${thingSaid(game, s.enemy)} for ${firstHit(game, s.enemy)}`))}.`,
       ...(byPush ? ["Everything in your cage pushes, and your noise makes it push harder. Here that is what wins the prizes, so long as your bars hold."] : inside === 0 ? [] : ["Noise makes those in your cage push harder, as in any fight."]),
@@ -113,7 +114,7 @@ function oneHandPart(game: Game, c: CaseDef, { bars, inside = 0, dreams = 0, run
  */
 export function letIn(game: Game): string {
   const waited = Object.values(game.content.cases).map((c) => caseDataOf(game, c.id)).find((d) => d.queue === true)?.waited ?? 0;
-  const left = waited === 0 ? "" : `, each with ${share(100 * (100 - waited))} of its nerve left`;
+  const left = waited === 0 ? "" : `, each ${share(100 * (100 - waited))} short of breaking`;
   return `Those that went ahead wait there in line, and are let in one at a time${left}, until the last boss is out of the fight.`;
 }
 
@@ -142,9 +143,10 @@ export function caseParts(game: Game, caseId: string): OwnPart[] {
     const last = (data.calls ?? []).map((id) => aName(enemyOf(game, id)?.name ?? id));
     room.push(
       `Every Hard fight you went past this run, in any act, sends its first thing here. It comes at its own act's size. ${letIn(game)}`,
-      ...(last.length === 0 ? [] : [`Behind them in the line ${last.length === 1 ? "stands" : "stand"} ${and(last)}, with all of their nerve.`]),
+      ...(last.length === 0 ? [] : [`Behind them in the line ${last.length === 1 ? "stands" : "stand"} ${and(last)}, and nothing has frightened them yet.`]),
     );
   }
+  if (data.blow !== undefined) room.push(`On Hard, each move of ${data.gate === undefined ? "a thing's" : "the Doorman's"} that hits you here hits ${data.blow} harder from turn two on, shared out over its hits.`);
   if (room.length > 0) out.push({ title: "In the room", lines: room });
   return out;
 }
@@ -156,11 +158,22 @@ function hidesIn(game: Game, id: string): string[] {
     .map((c) => c.name);
 }
 
+/** What it pushes with on Hard, where that is more, and in which acts where it is met in others too. */
+function hardPushSaid(game: Game, id: string, push: number): string {
+  const met = Object.values(game.content.cases).filter((c) => roomOf(game, c).includes(id));
+  const harder = met.filter((c) => hardPushIn(game, c, push) > 0);
+  const by = new Map(harder.map((c) => [c.act, push + hardPushIn(game, c, push)]));
+  if (by.size === 0) return "";
+  const elsewhere = new Set(met.map((c) => c.act)).size > by.size;
+  const same = new Set(by.values()).size === 1;
+  return ` On Hard it pushes with ${same ? `${[...by.values()][0]!}${elsewhere ? ` in ${and([...by.keys()].map((a) => `Act ${a}`))}` : ""}` : and([...by].map(([a, n]) => `${n} in Act ${a}`))}.`;
+}
+
 /** A thing's own part: what it asks (cage/foes), how hard it pushes in the cage, its class, whether it hides, and its count. */
 export function enemyParts(game: Game, enemyId: string): OwnPart[] {
   const t = thingDataOf(game, enemyId);
   if (t === null) return [];
-  const lines = [...ruleOf(enemyId), ...pageRules(enemyId), `In the cage it pushes the bars with ${t.push}. Its class is ${cap(t.cls)}.`];
+  const lines = [...ruleOf(enemyId), ...pageRules(enemyId), `In the cage it pushes the bars with ${t.push}.${hardPushSaid(game, enemyId, t.push)} Its class is ${cap(t.cls)}.`];
   if (t.hides === true) lines.push("It hides: its intent shows once a card is aimed at it.");
   else {
     const rooms = hidesIn(game, enemyId);
@@ -190,7 +203,7 @@ export function mapStops(game: Game): OwnStop[] {
         : d.does === "prize"
           ? `It holds no fight: it offers a choice of ${d.relics ?? 0} trophies, and you take one or leave both.`
           : d.does === "fence"
-            ? `Nan's lift brings trays, two things on each, sold together at one price. She also takes one card a visit out of your deck, for prize money.`
+            ? "It sells trays, two things on each, sold together at one price. It also takes one card a visit out of your deck, for prize money."
             : `It gives one of two: rest, and heal ${pct(eco.restHeal)} of your maximum health, rounded down, no more than you are missing; or Read, and make ${eco.studyUpgrades} of your cards better.`;
     const said = k.hidden === true ? `${k.word} stops` : k.word.endsWith("s") ? k.word : `${k.word}s`;
     out.push({ id: k.word.toLowerCase().replace(/[^a-z]+/g, "-"), name: k.word, line, said: [said] });
@@ -238,17 +251,17 @@ function plannedStops(game: Game): string[] {
   ];
 }
 
-/** The run between fights, as the manual tells it: the map's stops and what each gives, Nan's opening, and the starter deck. */
+/** The run between fights, as the manual tells it: the map's stops and what each gives, the opening's three, and the starter deck. */
 export function runParts(game: Game): OwnPart[] {
   const eco = game.content.economy;
   const kinds = Object.values(game.content.map?.kinds ?? {});
   const store = kinds.find((k) => k.does.does === "prize");
   const storeSays = store !== undefined && store.does.does === "prize" ? `A ${store.word} stop holds no fight: it offers a choice of ${store.does.relics ?? 0} trophies, and you take one or leave both.` : null;
   const first = game.content.firstChoice;
-  const nanHas = first?.relics?.length ?? 0;
+  const lie = first?.relics?.length ?? 0;
   const sure = (first?.sureRelics ?? []).map((id) => game.content.relics[id]!.name);
   const always = sure.length === 0 ? "" : ` At least one of them is ${orList(sure)}, which help any deck.`;
-  const nan = first === undefined || nanHas === 0 ? null : `After your first fight, Nan offers ${first.drawRelics ?? nanHas} of her ${nanHas} trophies, drawn at random.${always} Take one, or leave them.`;
+  const lockers = first === undefined || lie === 0 ? null : `After your first fight, three lockers of a low-security storeroom stand open, with ${first.drawRelics ?? lie} of ${lie} trophies in them, drawn at random.${always} Take one, or leave them.`;
   const starter = game.content.starterDeck;
   const counts = new Map<string, number>();
   for (const id of starter) counts.set(id, (counts.get(id) ?? 0) + 1);
@@ -264,8 +277,8 @@ export function runParts(game: Game): OwnPart[] {
         ...(storeSays === null ? [] : [storeSays]),
         `A Rest stop gives one of two: rest, and heal ${pct(eco.restHeal)} of your maximum health, rounded down, no more than you are missing; or Read, and make ${eco.studyUpgrades} of your cards better.`,
         ...plannedStops(game),
-        `At a Shop stop Nan's lift brings ${eco.fence.relics + (eco.fence.secondShelf?.cards ?? 0)} trays with two things on each, and you buy a tray whole or not at all. ${eco.fence.relics} hold a trophy and a card, and ${eco.fence.secondShelf?.cards ?? 0} hold a card only she sells and another card. A tray costs what the dearer of its two things costs, and one tray is at half price. A common card costs ${eco.cardPrice.common} prize money, an uncommon ${eco.cardPrice.uncommon} and a rare ${eco.cardPrice.rare}; her own cards cost ${pct(eco.fence.secondShelf?.price?.markup ?? 0)} more. A common trophy costs ${eco.relicPrice.common}, an uncommon ${eco.relicPrice.uncommon} and a rare ${eco.relicPrice.rare}. She takes one card a visit out of your deck, for ${eco.removal.base} prize money, and ${eco.removal.step} more for each card she has taken before.`,
-        ...(nan === null ? [] : [nan]),
+        `A Shop stop has ${eco.fence.relics + (eco.fence.secondShelf?.cards ?? 0)} trays with two things on each, and you buy a tray whole or not at all. ${eco.fence.relics} hold a trophy and a card, and ${eco.fence.secondShelf?.cards ?? 0} hold a card only the Shop sells and another card. A tray costs what the dearer of its two things costs, and one tray is at half price. A common card costs ${eco.cardPrice.common} prize money, an uncommon ${eco.cardPrice.uncommon} and a rare ${eco.cardPrice.rare}; its own cards cost ${pct(eco.fence.secondShelf?.price?.markup ?? 0)} more. A common trophy costs ${eco.relicPrice.common}, an uncommon ${eco.relicPrice.uncommon} and a rare ${eco.relicPrice.rare}. It takes one card a visit out of your deck, for ${eco.removal.base} prize money, and ${eco.removal.step} more for each card taken out before.`,
+        ...(lockers === null ? [] : [lockers]),
         `Between the acts you heal ${pct(eco.bossHealMissing.regular)} of the health you are missing (on Hard ${pct(eco.bossHealMissing.hard)}).`,
       ],
     },
@@ -274,7 +287,7 @@ export function runParts(game: Game): OwnPart[] {
       lines: [
         `You start with ${starter.length} cards: ${and(named)}.${junk === undefined ? "" : ` On Hard the deck also holds ${junk}.`}`,
         `These are starter cards. No fight, Stores or Shop offers a starter card: they offer ${and(rarities)} cards. Read makes a starter card better as it does any other.`,
-        "Nan takes a starter card out of your deck as she takes any other, but never the last Put Up Bars, Duck or Hello, Everybody!.",
+        "The Shop takes a starter card out of your deck as it does any other, but never the last Put Up Bars, Duck or Hello, Everybody!.",
       ],
     },
     {
@@ -282,9 +295,10 @@ export function runParts(game: Game): OwnPart[] {
       // Rounded up as core/run/difficulty.ts does (mulBpsCeil): 29 nerve is 32 on Hard. W1 r1, looker-rules. W1 r2,
       // looker-rules F9: by the thing's own role, so a moth beside a Hard fight's thing or a boss keeps its nerve.
       lines: [
-        `On Hard, a thing whose role is Hard fight or Boss has ${pct(eco.hard.eliteBossHp)} of its nerve, rounded up. Every other thing keeps its nerve, in a Hard fight or a boss's fight too.`,
-        ...(junk === undefined ? [] : [`Your deck also holds ${junk}, which Nan never takes out.`]),
+        `On Hard, a thing whose role is Hard fight or Boss takes ${pct(eco.hard.eliteBossHp)} of the Fright to break it, rounded up. Every other thing breaks where it always does, in a Hard fight or a boss's fight too.`,
+        ...(junk === undefined ? [] : [`Your deck also holds ${junk}, which the Shop never takes out.`]),
         `Between the acts you heal ${pct(eco.bossHealMissing.hard)} of the health you are missing, not ${pct(eco.bossHealMissing.regular)}.`,
+        ...hardMore,
       ],
     },
     ...hardRules(game),

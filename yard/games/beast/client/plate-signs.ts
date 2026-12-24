@@ -46,9 +46,9 @@ export const ownSign = (key: string): boolean => /^(push|in-cage|mark-.+|status-
 /**
  * The marks a thing's figure wears as it is drawn, which its plate needs no second sign for: the Doorman's keys on his belt
  * and round his head where the stage is 3D (skin/doorman.ts `ringOfKeys`), and on a desk the net at a loose guard's side
- * with the cards in it (signs.tsx `Net`).
+ * with the cards in it (signs.tsx `Net`). The cards SCP-106 has are in his chest on both (behind.tsx `Sunk`).
  */
-export const wornBy = (x: { readonly inCage: boolean }, drawn: { readonly in3D: boolean; readonly phone?: boolean }): readonly ("keys" | "net")[] => [...(drawn.in3D ? (["keys"] as const) : []), ...(drawn.phone === true || x.inCage ? [] : (["net"] as const))];
+export const wornBy = (x: { readonly inCage: boolean; readonly foe?: { readonly ask: string } }, drawn: { readonly in3D: boolean; readonly phone?: boolean }): readonly ("keys" | "net")[] => [...(drawn.in3D ? (["keys"] as const) : []), ...((drawn.phone === true && x.foe?.ask !== "scp_106") || x.inCage ? [] : (["net"] as const))];
 
 /** A sign as the fold reads it. `now`: he must act on it this turn, so it is always up. `changed`: the card held changes it, so it is up while that card is. */
 export type PlateSign = { readonly key: string; readonly now?: boolean; readonly changed?: boolean };
@@ -83,12 +83,32 @@ export function plateUp(was: PlateUp | null, turn: string, signs: readonly Plate
   return { turn, up: [...was.up, ...up], folded: [...was.folded, ...folded] };
 }
 
-/** A plate's signs as it draws them: the ones up in their places, then what the held card brings out or puts on, and the folded. */
-export function foldSigns<T extends PlateSign>(plate: PlateUp, signs: readonly T[]): { readonly shown: readonly T[]; readonly folded: readonly T[] } {
+/**
+ * A plate's signs as it draws them: the ones up in their places, then what the held card brings out or puts on, and the
+ * folded. Those up that its room does not hold (`fits`, with whether the mark that counts the folded stands beside them)
+ * fold from the last, but for what he must act on now, its push and its place in the cage. As asked, 2026-12-23: the bodies
+ * come first, so a plate folds before it rises over the feet it stands under. A held card changes nothing of that.
+ */
+export function foldSigns<T extends PlateSign>(plate: PlateUp, signs: readonly T[], fits: (up: readonly T[], more: boolean) => boolean = () => true): { readonly shown: readonly T[]; readonly folded: readonly T[] } {
   const drawn = (keys: readonly string[]): readonly T[] => keys.flatMap((key) => signs.find((s) => s.key === key) ?? []);
-  const under = drawn(plate.folded);
+  let [up, under] = [drawn(plate.up), drawn(plate.folded)];
+  while (!fits(up, under.length > 0)) {
+    const last = up.findLast((s) => s.now !== true && s.key !== "push" && s.key !== "in-cage");
+    if (last === undefined) break;
+    [up, under] = [up.filter((s) => s !== last), [last, ...under]];
+  }
   const come = signs.filter((s) => !plate.up.includes(s.key) && !plate.folded.includes(s.key));
-  return { shown: [...drawn(plate.up), ...under.filter((s) => s.changed === true), ...come], folded: under.filter((s) => s.changed !== true) };
+  return { shown: [...up, ...under.filter((s) => s.changed === true), ...come], folded: under.filter((s) => s.changed !== true) };
+}
+
+/** How many rows chips of these widths take across `w`, `gap` between two. */
+export function rowsOf(widths: readonly number[], w: number, gap: number): number {
+  let [rows, at] = [1, 0];
+  for (const c of widths) {
+    if (at > 0 && at + gap + c > w) [rows, at] = [rows + 1, c];
+    else at += (at > 0 ? gap : 0) + c;
+  }
+  return rows;
 }
 
 /** A rule's first sentence, its closing quote with it. */

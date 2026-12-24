@@ -84,7 +84,7 @@ describe("LN32 (2), looker-screen S1, looker-rules R1: a full course always leav
       }
       expect([seed, ended]).toEqual([seed, true]);
     }
-  }, 60_000);
+  });
 });
 
 describe("looker-rules R5 and R7: a snap is its number, and it meets Guard", () => {
@@ -130,9 +130,9 @@ describe("looker-screen S16, S17; looker-first-timer F9: a Work's lines name the
     const { state, events } = work(s, `${inHand(s, "cairn")[0]}@0,${inHand(s, "pick")[0]}@1`);
     const lines = narrate(events, observe(fixture, s), observe(fixture, state));
     // A Cairn's numbers have no tier, so its line names none; the Pick's says the tier it gained (T5 r4 looker-rules R6).
-    expect(lines).toContain("Block 1: Cairn fires.");
+    expect(lines).toContain("Block 1: Cairn activates.");
     expect(lines).toContain("Cairn stands on block 1.");
-    expect(lines).toContain("Block 2: Pick fires a tier up, at bluesilver.");
+    expect(lines).toContain("Block 2: Pick activates, a level higher, at bluesilver.");
     expect(lines.some((l) => l.startsWith("A card stands on the course"))).toBe(false);
   });
 
@@ -168,7 +168,7 @@ describe("LN32 (4); looker-rules R8, looker-first-timer F2, looker-screen S3: th
     const open = forecastText(g, s, "Work: Pick+ #1 on 1, Pick+ #2 on 2, Drive Home+ #8 on 3, Drystone Wall+ #9 on 4", forecastWork);
     // The header names each card as the action list does, by its tier's word (X4c, ask T4-tier-word; the X4c check).
     expect(open[0]).toMatch(/^Forecast: Work: Pick \(stone\) #1 on 1, Pick \(stone\) #2 on 2, Drive Home \(stone\) #8 on 3, Drystone Wall \(stone\) #9 on 4\./);
-    expect(open).toContain("  > Block 3: Drive Home fires at stone.");
+    expect(open).toContain("  > Block 3: Drive Home activates, at stone.");
     // T3 rounds 4 and 5 (promise 25): with no Cairn standing Drive Home hits its size once, so the front wolf lives through
     // the three hits and snaps at each (the pack's meadow sizes, T3 round 4).
     expect(open.filter((l) => /snaps back at you/.test(l))).toHaveLength(3);
@@ -177,7 +177,7 @@ describe("LN32 (4); looker-rules R8, looker-first-timer F2, looker-screen S3: th
     expect(walled.some((l) => /snaps back/.test(l))).toBe(false);
     // T3 round 5 (promise 25): one Cairn standing, Drive Home a tier up hits twice, 8 each at bluesilver (A3 r1, bold B2:
     // separate hits; the wall is no Cairn), and the forecast says it.
-    expect(walled).toContain("  > Block 4: Drive Home fires a tier up, at bluesilver.");
+    expect(walled).toContain("  > Block 4: Drive Home activates, a level higher, at bluesilver.");
     // LN120 (harness HT): delve tells a hit by what reached health. LN227 (ask A1-foe-hit-words, `hitOnce`): a hit nothing
     // stops is said once, "takes 8", where it read "is hit for 8 and it takes 8".
     expect(walled.filter((l) => l === "  > Starving Wolf 1 takes 8.")).toHaveLength(2);
@@ -219,9 +219,9 @@ describe("LN32 (3); looker-screen S10, Rubble, S11, S21; looker-first-timer F10:
 
   it("S10: the hand says once that its cards are laid with Work; no card is marked as one that cannot be played, but Rubble", () => {
     const text = renderObservation(observe(game, hardStart()));
-    expect(text).toMatch(/^Hand \(each card is laid on the course, and fires when you Work\):$/m);
+    expect(text).toMatch(/^Hand \(each card is laid on the course, and activates when you Work\):$/m);
     expect(text.match(/\[cannot play: /g) ?? []).toHaveLength(1);
-    expect(text).toMatch(/Rubble #\d+: Hard adds it to your deck\. It takes up a place in your hand, and nothing removes it from your deck\. \[cannot play: Rubble is never laid\]/);
+    expect(text).toMatch(/Rubble #\d+: You can't lay it\. It stays in your deck\. \[cannot play: Rubble is never laid\]/);
   });
 
   it("Guard is the one word for Block on delve's screens, and Incoming names the walls; the first game's word is unchanged", () => {

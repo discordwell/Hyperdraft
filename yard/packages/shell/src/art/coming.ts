@@ -26,8 +26,8 @@ export function asIfNoneCame<T>(draw: () => T): T {
   }
 }
 
-/** A scene painted in code, as pixels: rows from the top, each pixel its red, green and blue. */
-export type Painted = { readonly w: number; readonly h: number; readonly rgb: Uint8Array };
+/** A picture painted in code, as pixels: rows from the top, each pixel its red, green and blue, and with `clear` a fourth byte, how much of it is there. */
+export type Painted = { readonly w: number; readonly h: number; readonly rgb: Uint8Array; readonly clear?: true };
 
 /**
  * The title's own pictures, each written once more very small, by the address of the picture it is a copy of: the build
@@ -58,15 +58,63 @@ export function stillOf(url: string, across: number): string | null {
   return stills[url] ?? null;
 }
 
-/** The small copy of a scene painted in code, or null in a page that paints it itself, as every page with its script does. */
+/** The small copy of a picture painted in code, or null in a page that paints it itself, as every page with its script does. */
 export function paintedStill(name: string, paint: () => Painted): string | null {
   asks?.painting(name, paint);
   return stills[name] ?? null;
 }
 
+/** What waits for a picture that someone else fetches (`onceHere`), by its address. */
+const wanting = new Map<string, Set<() => void>>();
+
+/** When the last picture landed (`inTurn`). */
+let lastLanded = -Infinity;
+
 /** Says a picture has landed. */
 export function hasLanded(url: string): void {
   landed.add(url);
+  lastLanded = performance.now();
+  const then = wanting.get(url);
+  wanting.delete(url);
+  for (const f of then ?? []) f();
+}
+
+/** Calls `then` once a picture is here, at once when it is. It asks for nothing: the picture comes in its turn (ahead.ts), or as a page draws it. */
+export function onceHere(url: string, then: () => void): void {
+  if (hasCome(url)) return then();
+  const all = wanting.get(url) ?? new Set();
+  wanting.set(url, all.add(then));
+}
+
+/** How long no picture at all has landed, in ms, when one that waits for its turn (`inTurn`) is asked for out of it: its turn may never come (a player's data saver, a line that was down as it did). */
+export const TURN_MS = 20_000;
+
+/** Calls `then` for a picture that a page stands without and its drawing fetches for itself: once it is here (`onceHere`), so that nothing the page needs shares the line with it, or once none has landed for `TURN_MS`. The call this returns gives it up. */
+export function inTurn(url: string, then: () => void): () => void {
+  if (hasCome(url)) {
+    then();
+    return () => {};
+  }
+  let open = true;
+  let late: ReturnType<typeof setTimeout>;
+  const go = (): void => {
+    if (!open) return;
+    open = false;
+    clearTimeout(late);
+    then();
+  };
+  const from = performance.now();
+  const look = (): void => {
+    const left = Math.max(from, lastLanded) + TURN_MS - performance.now();
+    if (left <= 0) go();
+    else late = setTimeout(look, left);
+  };
+  look();
+  onceHere(url, go);
+  return () => {
+    open = false;
+    clearTimeout(late);
+  };
 }
 
 /** Says a picture asked for did not come: one that was here before is here no more. */
@@ -97,11 +145,23 @@ export function drawnEarly(img: HTMLImageElement): void {
   drawn.add(img);
 }
 
-/** Stops the pictures of pages that are gone, which the browser goes on fetching: what the player waits for has the line. */
-export function letGo(): void {
+/**
+ * A picture with nothing in it, for an `<img>` whose own did not come or was let go. With no address at all Chrome still
+ * draws its torn picture over the stand-in, and with the failed one Safari its question mark (seen in both, 2026-12-23).
+ */
+export const NOTHING = "data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==";
+
+/**
+ * Stops pictures still on their way, so that what the player waits for has the line: those of pages that are gone, which
+ * the browser goes on fetching, and with `standing` those of the page he is leaving as well, which stands in its stand-ins.
+ */
+export function letGo(standing = false): void {
   for (const i of drawn) {
-    if (i.isConnected) continue;
-    if (!i.complete) i.removeAttribute("src");
+    if (i.isConnected && !standing) continue;
+    if (!i.complete) {
+      if (i.isConnected) i.src = NOTHING;
+      else i.removeAttribute("src");
+    }
     drawn.delete(i);
   }
 }
@@ -134,4 +194,6 @@ export function forgetComing(): void {
   stills = {};
   landed.clear();
   asked.clear();
+  wanting.clear();
+  lastLanded = -Infinity;
 }

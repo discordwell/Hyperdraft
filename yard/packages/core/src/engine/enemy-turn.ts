@@ -2,15 +2,18 @@
 
 import { mechFoesKeepBlock } from "../mechanic.ts";
 import type { EncSim } from "../rules.ts";
+import type { EnemyUid } from "../ids.ts";
 import type { IntentActor } from "../rng-keys.ts";
 import { enemyByUid, enemyDef } from "./lookup.ts";
 import { bleed, decayStatuses } from "./statuses.ts";
-import { aboutToAttack, actionDef, patternOf, showIntents } from "./intents.ts";
+import { aboutToAttack, aboutToSwing, actionDef, patternOf, showEnemyIntent, showIntents } from "./intents.ts";
 import { drive, runEffect } from "./interpreter.ts";
 import { fireHook } from "./triggers.ts";
 import { wavesOnTheirTurn } from "./waves.ts";
-import { runFoeActed, runFoeActs, runFoesDone } from "../mechanic.ts";
+import { runFoeActed, runFoeActs, runFoeAgain, runFoesDone } from "../mechanic.ts";
 import { standUp } from "./down.ts";
+import { progressSteps } from "../query.ts";
+import { caseHere } from "../run/jobs.ts";
 
 /**
  * Lets the screen's forecast (forecast.ts) watch the enemy turn: each actor as
@@ -27,7 +30,8 @@ export type ActWatch = (es: EncSim, actor: IntentActor, at: "comes" | "runs" | "
  * nothing), but one just in (rule 54); then the Scene acts; then the wave whose turn is the next one
  * comes in (rule 177, engine/waves.ts). Then rule 53: every enemy's Exposed
  * and Shaken drop by 1, and every enemy and the Scene show their next
- * intents, one just in keeping its own (intents.ts showIntents). Stops at once if the encounter ends. Nothing here counts turns
+ * intents, one just in keeping its own (intents.ts showIntents). In a case that closes once the last blows have landed
+ * (content CaseDef `lastBlows`), only those who had one ready act, and it ends there. Stops at once if the encounter ends. Nothing here counts turns
  * toward a penalty: Heat and Stalling went with encounter v2 (the owner,
  * 2026-12-04: "I don't want a timer."), and a wave's turn is its own.
  */
@@ -39,6 +43,52 @@ export function runEnemyTurn(es: EncSim, watch?: ActWatch): void {
   log.close();
 }
 
+/** The move an enemy on the board shows, made: nothing for one that has fallen, that Hesitates or that shows none. */
+function act(es: EncSim, uid: EnemyUid, watch: ActWatch | undefined): void {
+  const { enc } = es;
+  const e = enemyByUid(es, uid);
+  const actor: IntentActor = { actor: "enemy", uid };
+  const intent = e?.intent ?? null;
+  if (enc.outcome !== null || e === null || intent === null || intent.hesitate) return;
+  const action = actionDef(patternOf(es.game, es, actor), intent.action, es.run.difficulty);
+  // A move a forecast cannot see does nothing there, but the foe's own rules run, since what they do to the player's
+  // side is shown.
+  const seen = intent.unseen !== true;
+  const attacks = aboutToAttack(es, e);
+  enc.turnState.tookFromYou = 0;
+  if (seen) watch?.(es, actor, "runs");
+  const instead = runFoeActs(es, uid);
+  const goesOn = (): boolean => enc.outcome === null && enemyByUid(es, uid) !== null;
+  const moves = seen && !instead && goesOn();
+  if (moves) runEffect(es, action.effect, { source: { src: "enemy", enemy: uid }, target: null, subject: null, paired: false }, null);
+  if (goesOn()) runFoeActed(es, uid);
+  if (seen) watch?.(es, actor, instead ? "instead" : "ran");
+  if (moves && attacks && enc.outcome === null) {
+    fireHook(es, { on: "enemyAttacked", enemy: uid });
+    drive(es);
+  }
+  // Made anew and not deleted from: V8 turns a record that loses a member into a hash table, slow to read and to copy.
+  const { tookFromYou: _took, ...turn } = enc.turnState;
+  enc.turnState = turn;
+}
+
+/** Whether every step of the case is filled and what holds it open is a blow or two still to come (content CaseDef `lastBlows`, Hard's alone). */
+export function closesAfterBlows(es: EncSim): boolean {
+  if (es.enc.outcome !== null || es.run.difficulty !== "hard") return false;
+  const steps = progressSteps(es.enc.progress);
+  return steps.length > 0 && steps.every((s) => s.filled) && caseHere(es).lastBlows === true;
+}
+
+/**
+ * Whether somebody still has a blow to land before a case with every step filled closes, at you or at somebody you keep
+ * (intents.ts `aboutToSwing`). In your turn that is whoever shows one, so the rest of the turn is there to put up Block, to beat him down or to spoil his swing, and with nobody
+ * left to swing it closes at once. A case whose last step fills while they act closes there, as any other does.
+ */
+export function blowsToCome(es: EncSim): boolean {
+  if (!closesAfterBlows(es)) return false;
+  return es.enc.closing === true || (es.enc.phase === "player" && es.enc.enemies.some((e) => aboutToSwing(es, e)));
+}
+
 function enemyPhase(es: EncSim, watch: ActWatch | undefined): void {
   const { enc, log } = es;
   // Rule 54: an enemy that arrives during this turn first acts on the next one, and one just in (it came in during your
@@ -47,6 +97,12 @@ function enemyPhase(es: EncSim, watch: ActWatch | undefined): void {
     const e = enemyByUid(es, uid);
     if (e === null) continue;
     const actor: IntentActor = { actor: "enemy", uid };
+    // Whoever shows no blow as the case closes has his block all the same, empty: the page and the logs tell who acts by its place in the row.
+    if (enc.closing === true && !aboutToSwing(es, e)) {
+      log.open("enemyAct", enemyDef(es.game.content, e.enemy).name);
+      log.close();
+      continue;
+    }
     watch?.(es, actor, "comes");
     log.open("enemyAct", enemyDef(es.game.content, e.enemy).name);
     // Rule 52 / 72: its Block is removed when it acts, unless a module keeps it.
@@ -57,29 +113,25 @@ function enemyPhase(es: EncSim, watch: ActWatch | undefined): void {
     }
     // Rule 77.
     bleed(es, { unit: "enemy", uid });
-    const intent = e.intent;
-    if (enc.outcome === null && enemyByUid(es, uid) !== null && intent !== null && !intent.hesitate) {
-      const action = actionDef(patternOf(es.game, es, actor), intent.action, es.run.difficulty);
-      // A move a forecast cannot see does nothing there, but the foe's own rules run, since what they do to the player's
-      // side is shown.
-      const seen = intent.unseen !== true;
-      const attacks = aboutToAttack(es, e);
-      enc.tookFromYou = 0;
-      if (seen) watch?.(es, actor, "runs");
-      const instead = runFoeActs(es, uid);
-      const goesOn = (): boolean => enc.outcome === null && enemyByUid(es, uid) !== null;
-      const moves = seen && !instead && goesOn();
-      if (moves) runEffect(es, action.effect, { source: { src: "enemy", enemy: uid }, target: null, subject: null, paired: false }, null);
-      if (goesOn()) runFoeActed(es, uid);
-      if (seen) watch?.(es, actor, instead ? "instead" : "ran");
-      if (moves && attacks && enc.outcome === null) {
-        fireHook(es, { on: "enemyAttacked", enemy: uid });
-        drive(es);
-      }
-      delete enc.tookFromYou;
-    }
+    act(es, uid, watch);
     log.close();
     if (enc.outcome !== null) return;
+    // One that a module has move again makes its order's next move, as a turn of its own to whoever listens.
+    while (enemyByUid(es, uid) !== null && runFoeAgain(es, uid)) {
+      const unseen = e.intent?.unseen;
+      showEnemyIntent(es, uid, enc.turn + 1);
+      // What a forecast could not see of its first move it cannot see of the next.
+      if (unseen === true && e.intent !== null) e.intent.unseen = true;
+      log.open("enemyAct", enemyDef(es.game.content, e.enemy).name);
+      act(es, uid, watch);
+      log.close();
+      if (enc.outcome !== null) return;
+    }
+  }
+
+  if (enc.closing === true) {
+    enc.outcome = "victory";
+    return;
   }
 
   const scene = enc.scene.intent;

@@ -1,7 +1,7 @@
 // What a person can give beside gold, a card and a relic, and who owes you one (docs/yard/four-dollars/fights.md, parts 16 and 17).
 
 import { describe, expect, it } from "vitest";
-import type { ActionKey, GameState, RewardGrant } from "@yard/core";
+import type { ActionKey, Game, GameState, Mechanic, RewardGrant } from "@yard/core";
 import { SCHEMA, caseId, contentHash, createLog, favorId, initialRun, legalAction, legalActions, observe, relicId, seed, startEncounter, step } from "@yard/core";
 import { KID_DONNELLY, LT_STRAND, MR_PLUMB, MRS_SABO, noir } from "../src/index.ts";
 
@@ -49,6 +49,18 @@ function won(s: GameState): GameState {
 }
 
 describe("who owes you one", () => {
+  // Moult's jars were offered with half of what they do refused: a favor alone never asked the game (2026-12-23).
+  it("is asked of the game's rules as a card is, and says why it is refused", () => {
+    const s = fight(["kid_donnelly"]), key = throwKey(s, KID_DONNELLY, 1), uid = enc(s).rack![0]!.card;
+    const mind = { id: "mind", role: "risk", secondWay: false, writes: [], tuning: {}, rules: [], check: () => [], hooks: {}, canPlay: (_es: unknown, _s: unknown, card: unknown) => (card === uid ? "He is asleep." : null) } as unknown as Mechanic;
+    const { mechanics } = noir.rules;
+    const game: Game = { ...noir, rules: { ...noir.rules, mechanics: { ...mechanics, risk: mind } } };
+    expect(keys(s)).toContain(key);
+    expect(legalActions(game, s).map((l) => l.key)).not.toContain(key);
+    const seen = observe(game, s).screen;
+    expect(seen.view === "encounter" && seen.rack!.map((r) => r.card.why)).toEqual(["He is asleep."]);
+  });
+
   it("is asked once, for nothing, and is no card of the deck", () => {
     const s = fight(["kid_donnelly", "mrs_sabo"], { hp: 30 });
     const obs = observe(noir, s);
@@ -103,6 +115,24 @@ describe("who owes you one", () => {
     const out = act(s, throwKey(s, "captain_toomey"));
     expect([out.screen.screen, out.run.gold, out.run.maxHp]).toEqual(["board", s.run.gold, s.run.maxHp]);
     expect(out.run.closed).toContain("stop_press");
+  });
+});
+
+describe("whoever is asked owes you nothing after, however the fight goes on", () => {
+  /** A fight whose people are down to one with a point of health and whose steps lack one symbol, so whatever he does ends it. */
+  const last = (favor: string): GameState => {
+    const s = fight([favor, "mrs_sabo"]);
+    const e = enc(s);
+    e.waves = [];
+    e.enemies = e.enemies.slice(0, 1).map((x) => ({ ...x, hp: 1, block: 0 }));
+    for (const b of e.progress.beats) for (const st of b.steps) (st as { placed: number }).placed = st.def.goals.flatMap((g) => (g.goal === "symbols" ? [g.count - 1] : []))[0] ?? 0;
+    return s;
+  };
+  it.each(["captain_toomey", "kid_donnelly", "mr_plumb", "lt_strand", "mrs_abernathy", "jimmy_zelenko"])("%s, who ends it", (favor) => {
+    const s = last(favor), key = throwKey(s, favor);
+    const out = act(s, keys(s).find((k) => k === key || k.startsWith(`${key}:`))!);
+    expect(out.screen.screen).not.toBe("encounter");
+    expect(out.run.favors).toEqual([MRS_SABO]);
   });
 });
 

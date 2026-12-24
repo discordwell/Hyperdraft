@@ -10,7 +10,7 @@ import type { Action, EndingPanel, GameEvent, GameState, LogEntry } from "../../
 import { LAST_STOP, cloneState, createLog, finishEndedEncounters, gameForRun, makeMap, mapFaults, relicText, travel } from "../../../../packages/core/src/index.ts";
 import type { ActionKey, Log } from "../../../../packages/shell/src/game.ts";
 import { story } from "../../bible/story.ts";
-import { HARD, LOOSE } from "../../content/fights.ts";
+import { HARD, KINDS, LOOSE } from "../../content/fights.ts";
 import { game } from "../../content/index.ts";
 import { CAGE } from "../../mechanics/types.ts";
 import type { CageState } from "../../mechanics/types.ts";
@@ -152,8 +152,8 @@ describe("the plans", () => {
       expect(s.run.deck).toEqual(s0.run.deck);
       expect(gameOf(s).content.acts[act - 1]!.coldOpens).toContain(encOf(s).caseId);
       const first = (game.content.map!.scenes ?? []).filter((x) => x.act === act && x.row === 0).map((x) => x.id);
-      expect(first.length).toBeGreaterThan(0);
-      expect(s.run.map!.scenes).toEqual(first);
+      expect(first).toEqual(act === 3 ? ["a3-home"] : []);
+      expect(s.run.map!.scenes ?? []).toEqual(first);
       // The page reads the act's own words: the act's name and its rooms.
       const o = engine.observe(s);
       expect(gameAt(o).content.acts.find((a) => a.act === act)!.name).toBe(act === 2 ? "The Offices" : "The Yard");
@@ -178,12 +178,12 @@ describe("Act 1's boss beaten", () => {
     for (const id of relics) expect(relicText({ game: gameOf(state), combat: null }, gameOf(state).content.relics[id]!)).toMatch(/^[A-Z].*\.$/);
   });
 
-  it("is followed by a seam: Act 1's closing, then Act 2's card and opening, with their pictures, and Act 2's plan", () => {
+  it("is followed by a seam: Act 1's closing, then Act 2's card alone, and Act 2's plan", () => {
     const { state, events: told } = leaveRewards(won(boss).state);
     expect(saidIn(panelsOf(told, "actEnded"))).toEqual(linesOf("a1-close"));
     const started = told.find((e) => e.e === "actStarted") as Extract<GameEvent, { e: "actStarted" }>;
     expect([started.act, started.name]).toEqual([2, "The Offices"]);
-    expect(saidIn(started.panels)).toEqual(linesOf("a2-open"));
+    expect(saidIn(started.panels)).toEqual([]);
     expect(state.run.act).toBe(2);
     expect(state.run.map!.act).toBe(2);
     expect(state.screen.screen).not.toBe("over");
@@ -197,7 +197,7 @@ describe("Ruth", () => {
     const act2 = atAct(packRun({ seed: 4, difficulty: "regular", variant: null }), 2);
     expect(ruthHeld(engine.observe(act2))).toBe(false);
     const middle = onStop(act2, 5);
-    expect(gameOf(middle).content.cases[encOf(middle).caseId]!.name).toBe("Held");
+    expect(KINDS.middle).toContain(encOf(middle).caseId);
     expect(ruthHeld(engine.observe(middle))).toBe(false);
     const after = won(middle).state;
     expect(after.run.flags).toContain(RUTH_HELD);
@@ -226,14 +226,14 @@ describe("the front gate", () => {
     expect(HARD.slice(0, 2).every((c) => two.run.flags.includes(LOOSE[c]!))).toBe(true);
   });
 
-  // LN676 (2026-12-20): the plan is shown before each room, its one way on pressed (content/map.ts `waits`), so the
-  // room by the gatehouse's scene stands over the plan and the gate is the one stop it offers.
-  it("is come to from the Rest row by way of the room by the gatehouse, its scene shown over the plan before it", () => {
+  // LN676 (2026-12-20): the plan is shown before each room, its one way on pressed (content/map.ts `waits`), so the gate
+  // is the one stop it offers. No scene stands over it (2026-12-23).
+  it("is come to from the Rest row by the plan, with no scene over it", () => {
     const rows = game.content.map!.rows;
     const rest = onStop(atAct(packRun({ seed: 6, difficulty: "regular", variant: null }), 3, 1), rows - 1);
     const slept = stepBy(rest, (a) => a.t === "offDuty" && a.what === "rest").state;
     expect(slept.screen.screen).toBe("board");
-    expect(slept.run.map!.scenes).toEqual(["a3-room"]);
+    expect(slept.run.map!.scenes ?? []).toEqual([]);
     const ways = engine.legal(engine.observe(slept)).map((l) => l.action as Action);
     const last = slept.run.map!.stops.find((x) => x.kind === LAST_STOP)!.id;
     expect(ways.filter((a) => a.t === "travel").map((a) => (a.t === "travel" ? a.stop : ""))).toEqual([last]);
@@ -251,8 +251,18 @@ describe("the front gate", () => {
     expect(saidIn(panelsOf(told, "ending"))).toEqual(all.filter((_, i) => i === 4 || i >= 6));
     expect(told.some((e) => e.e === "runEnded" && e.result === "won")).toBe(true);
     const chain = (game.content.cases[BOSSES_LATER.cases.gate]!.mech?.[CAGE] as { readonly gate: { readonly won: string; readonly kept: string } }).gate;
-    const through = cloneState(gate);
-    through.run.flags = [...through.run.flags, chain.won, chain.kept] as typeof through.run.flags;
-    expect(saidIn(panelsOf(won(through).events, "ending"))).toEqual(all.filter((_, i) => i !== 4));
+    const endingWith = (...flags: string[]) => {
+      const through = cloneState(gate);
+      through.run.flags = [...through.run.flags, ...flags] as typeof through.run.flags;
+      return panelsOf(won(through).events, "ending");
+    };
+    const kept = endingWith(chain.won, chain.kept);
+    expect(saidIn(kept)).toEqual(all.filter((_, i) => i !== 4));
+    expect(kept.slice(0, 2).map((p) => p.panel)).toEqual(["scene/a3-end", "scene/a3-end"]);
+    // Regression (2026-12-23): through the script with all five loose, his camera stood on a cage with one shut in it.
+    const loose = endingWith(chain.won);
+    expect(saidIn(loose)).toEqual(all.filter((_, i) => i !== 4 && i !== 5));
+    expect(loose.map((p) => p.panel).filter((p) => p === "scene/a3-end")).toEqual([]);
+    expect(loose.slice(0, 2).map((p) => p.panel)).toEqual(["scene/a3-end-loose", "scene/a3-end-loose"]);
   });
 });

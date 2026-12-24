@@ -4,7 +4,7 @@
 // reached as a stop. Every kind is shown by its word from the act's start; nothing is hidden on purpose.
 //
 // Rows count from 0, as the core counts. Row 0 is the act's cold open alone, one of its three (A4), so the run's first
-// fight is a first minute's fight (T5's measures read Wolves at the Door, one of the meadow's three). Row 3 is the act's middle fight alone, where the middle band's scene plays on
+// fight is a first minute's fight (T5's measures read Wolves at the Door, one of the meadow's three). Row 3 is one of the act's middle fights alone, where the middle band's scene plays on
 // every path (12.1). Row 5, the row before the boss, is the bunk alone (12.1), which every path runs through: a row of
 // two or three bunks offered a choice of the same (A1 r1 verifier finding 3; WORDS.md rule 8). The boss stands after it.
 
@@ -37,19 +37,21 @@ export const MAP: MapRules = {
     // The harder way (LN45 (3), LN46): an elite fight, which says what it pays before it is chosen (core MapStopView
     // `says`: its gold and its keepsake).
     vein: { does: { does: "fight", tier: "elite" }, word: "Hard fight", weight: 2 },
-    // Up to the house. The bunk: a night there is spent one way (2026-12-22; mechanics/course/bunk.ts): asleep, which mends
-    // health, or up with Keld for a raise, or with a card on the fire. The run carries no food (A4: ask A4-bread, the owner's).
-    bunk: { does: { does: "either", of: ["rest"], acts: "raise a card for nothing, or burn one" }, word: "Rest", weight: 1 },
+    // The bunk, a shelter on the way: a night there is spent one way (2026-12-22; mechanics/course/bunk.ts): asleep, which mends
+    // health, or at the forge for a raise, or with a card on the fire. The run carries no food (A4: ask A4-bread, the owner's).
+    bunk: { does: { does: "either", of: ["rest"], acts: "raise a card for no ore, or burn every copy of one" }, word: "Rest", weight: 1 },
     // An event (A4 r3, 2026-12-19; LN469, LN480): one drawn at random from the act's pool as the run comes to it
     // (content/events.ts), two or three choices, each with a price or a gamble. Keld's bench, which stood here and gave a
     // card for nothing, is one of the pool. The kind keeps its id and weight, so every seed's map and every save's stands.
     bench: { does: { does: "event", says: EVENT_SAYS }, word: "Event", weight: 1 },
-    // Tansy at the door: trade, and a card removed, which is what gold buys (LN28: gold had no use).
-    door: { does: { does: "fence" }, word: "Trader", weight: 1 },
+    // A stall by the road that nobody stands at (2026-12-23, as asked: a place and not a person): a card for a card, and
+    // what gold buys, a card taken out of the deck among it (LN28: gold had no use).
+    door: { does: { does: "fence" }, word: "Stall", weight: 1 },
     // The spine's fights, each a row of one every path runs through: the act's cold open and its middle fight.
-    // A4 (2026-12-18): each act has three cold opens, a run meets one (the run's own, `run.coldOpen`).
+    // A4 (2026-12-18): each act has three cold opens, a run meets one (the run's own, `run.coldOpen`). 2026-12-23, as
+    // asked: so with the middle, and what the player's last run met is dealt last (core run/map.ts `run.deal`).
     open: { does: { does: "fight", tier: "normal", cases: COLD_OPENS.flat() }, word: "Fight", weight: 0 },
-    middle: { does: { does: "fight", tier: "normal", cases: [...MIDDLES] }, word: "Fight", weight: 0 },
+    middle: { does: { does: "fight", tier: "normal", cases: MIDDLES.flat() }, word: "Fight", weight: 0 },
   },
   last: { word: "Boss" },
   rows: 6,
@@ -70,12 +72,7 @@ export const MAP: MapRules = {
   // A4 (2026-12-18): a piece of an act's story stands no higher than its own row (act1/index.ts, act3/fights.ts): one
   // that names Marl below the middle fight, where he is met; the King's Gate on the row before the bunk.
   caseRows: CASE_ROWS,
-  // ADDENDUM 10 item 7 (2026-12-19): a stop with one way on passed by itself, so leaving the Trader walked through a full
-  // health bunk into the boss with no map shown, which reads as a skipped choice. No owner's word asked for that (the
-  // ledger's B5.21-one-way-board and LN379: "One way on is fine. Look at the Slay the Spire maps"). The map is shown
-  // before the boss, the boss its one stop. The cold open, the middle fight and the bunk are still gone to at once; the
-  // bunk waits there on its own choice (2026-12-22), at full health too, so no bunk is passed unseen.
-  // 2026-12-22: a raise at the forge on the map ends on the map ("The free raise on the map starts the next fight by
-  // itself. It should end on the map."), its one way on waiting for the press.
-  waits: ["last", "acted"],
+  // 2026-12-23, as asked: every stop after the act's first waits for the press on the map, one way on or many, for on a
+  // phone the stall's LEAVE walked into a hard fight with no map between.
+  waits: ["rooms"],
 };

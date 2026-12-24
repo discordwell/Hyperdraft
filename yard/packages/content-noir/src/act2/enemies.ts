@@ -3,10 +3,10 @@
 // make sense, not tuned. "Grows" in each comment is the maintainer's ruling 17: "an ordinary enemy left alive gets
 // worse with time".
 
-import type { EnemyDef } from "@yard/core";
-import { cardId, enemyId } from "@yard/core";
+import type { ActionDef, EnemyDef, Op } from "@yard/core";
+import { EVERYTHING, cardId, enemyId } from "@yard/core";
 import { BRUISE } from "../cards/junk.ts";
-import { action, advance, allEnemies, apply, attack, cycle, gainBlock, onceFilled, player, self, stoppedBy, summon } from "../dsl.ts";
+import { action, advance, allEnemies, apply, asksMore, atIt, attack, cycle, gainBlock, onHard, onceFilled, onTheCase, player, self, stoppedBy, summon, takesOff } from "../dsl.ts";
 
 export const BOOTLEGGER = enemyId("bootlegger");
 export const TORPEDO = enemyId("torpedo");
@@ -37,7 +37,7 @@ const bottle = action("bottle_and_drunk", "Bottle", [attack(10), { op: "addDrunk
 const stackCrates = action("stack_crates", "Stack Crates", [gainBlock(8), apply("grit", 1, self)]);
 // Three small hits: his Grit counts three times.
 const spray = action("spray", "Spray", [attack(4, 3), apply("grit", 1, self)], "gun");
-const reload = action("reload", "Reload", []);
+export const RELOAD = action("reload", "Reload", []);
 const pick = action("pick", "Pickaxe", [attack(11)], "club");
 export const SHORE_UP = action("shore_up", "Shore Up", [gainBlock(10)]);
 // One call brings one person, kept to one of his own (2026-12-07, the join; the owner, BRIEF 5.13: "It's more like there was one guy who was calling two dudes and that's kind of crazy. It just feels like the numbers are getting out of hand"): up to 1 Sandhog, was 2.
@@ -60,6 +60,12 @@ const crawlerSinks = action("into_the_dark", "Sinks into the Coal", [gainBlock(1
 const standBetween = action("stand_between", "Stand Between", [{ op: "gainBlock", amount: 12, target: { sel: "named", enemy: MAYOR_HALE } }]);
 const shove = action("shove", "Shove", [attack(9)], "fist");
 
+const STRIKES_IT_OUT = onTheCase("lips", action("strikes_it_out", "Strikes It Out", [takesOff(2, "rosas_story")]));
+/** He reaches the switch over you: it costs you the plate and a blow, so stopping him is worth a card with little on it too. Between two of those he only shoves. */
+const lightOn = (id: string, name: string, plate: string) => onTheCase("boot", action(id, name, [attack(12), takesOff(EVERYTHING, plate)], "fist"));
+const LIGHT_ON = lightOn("puts_the_light_on", "Puts the Light On", "develop_the_plate");
+const shoves = action("shoves_you_off_it", "Shoves You Off It", [attack(4)], "fist");
+
 // First pass (acts-build, 2026-12-06): the regulars at about 0.87 of section 7's HP (Bootlegger 26, Torpedo 22, Sandhog
 // 30, Picket Captain 24, Flatfoot 20, Precinct Dick 24, Bouncer 34, Bookkeeper 18). At section 7's, Act 2 cost the
 // expert 90 HP over its fights against Act 1's 47, and Act 3 only 66: each act should cost more than the last.
@@ -70,7 +76,7 @@ export const act2Enemies: readonly EnemyDef[] = [
   // Grows: 1 Grit every other turn, and the Drunk he pours (rule 143), read at your next turn's start (rule 165).
   { id: BOOTLEGGER, name: "Bootlegger", acts: [2], role: "bruiser", hp: 26, pattern: cycle([], [bottle, stackCrates]), triggers: [] },
   // Grows: each Spray adds 1 to every bullet (12, then 16, then 20). Reload is his Hesitate; the drum turning is its tell.
-  { id: TORPEDO, name: "Torpedo", acts: [2], role: "gunner", hp: 22, pattern: cycle([], [spray, reload]), triggers: [] },
+  { id: TORPEDO, name: "Torpedo", acts: [2], role: "gunner", hp: 22, pattern: cycle([], [spray, RELOAD]), triggers: [] },
   // Never grows: the honest man, answered by talk in every case he is in (run-whole.md section 9, Act 2 item 5, kept).
   { id: SANDHOG, name: "Miner", acts: [2], role: "honest man", hp: 30, pattern: cycle([], [pick, SHORE_UP]), triggers: [] },
   // Grows: the room's Grit, every third turn.
@@ -103,8 +109,49 @@ export const act2Enemies: readonly EnemyDef[] = [
   },
 ];
 
+/**
+ * One man in a room of ordinary people who goes for the case and not for you, every third turn, unless you pitch him what
+ * he asks. A strong deck wins by the steps and nobody minded (docs/yard/four-dollars/acts.md): now where a pitch goes is a
+ * choice, and it is worth something to hold a man, or to be rid of him.
+ */
+export const DOCK_BOSS = enemyId("dock_boss");
+export const RAID_SERGEANT = enemyId("raid_sergeant");
+export const MAN_AT_THE_SWITCH = enemyId("man_at_the_switch");
+export const act2OnTheCase: readonly EnemyDef[] = [
+  // Crates Off the Molly B.: whatever you are at on his pier, his crates go on top of it.
+  {
+    id: DOCK_BOSS, name: "The Dock Boss", named: true, acts: [2], role: "bruiser", hp: 26, triggers: [],
+    pattern: atIt(cycle([], [onTheCase("boot", action("stacks_them_on_top", "Stacks Them on Top", [asksMore(2), gainBlock(8)])), bottle, bottle])),
+  },
+  // The Raid Wagon: he takes down what she says, and strikes it out again; with that settled he cuffs her to the wagon.
+  {
+    id: RAID_SERGEANT, name: "The Dry Squad Sergeant", named: true, acts: [2], role: "nuisance", hp: 24, triggers: [],
+    pattern: cycle([], [STRIKES_IT_OUT, rabbitPunch, rabbitPunch], [onceFilled("rosas_story", STRIKES_IT_OUT, onTheCase("key", action("cuffs_her_to_the_wagon", "Cuffs Her to the Wagon", [asksMore(2, "get_her_clear")])))]),
+  },
+  // Glass Plates: a light in a darkroom, and what was coming up on the plate is gone.
+  {
+    id: MAN_AT_THE_SWITCH, name: "The Man at the Switch", named: true, acts: [2], role: "nuisance", hp: 24, triggers: [],
+    pattern: cycle([], [LIGHT_ON, shoves, shoves], [onceFilled("develop_the_plate", LIGHT_ON, lightOn("puts_it_on_again", "Puts It On Again", "read_the_bearings"))]),
+  },
+];
+
 const callItIn = action("call_it_in", "Call It In", [summon(FLATFOOT, 1, 1)]);
 const pour = action("pour", "Pour", [advance(1), apply("grit", 1, self)]);
+
+/** What Benny has in the envelope for you, if you go slow for him: at the shop, a common card at half price. */
+const FOR_YOU = 25;
+/**
+ * What you owe for what he gives (the room's rule: mechanics case/rooms/act2/bought.ts), and while he has you at it he
+ * gets ready with the other hand. The slow turn costs everybody about the same; his Grit costs whoever is still in the
+ * room with him two whips later. So with him nearly down you drink it, and behind you tell him no.
+ */
+export const TAKEN = 3;
+export const TAKEN_ON_HARD = 5;
+const goingSlow = (grit: number): readonly Op[] => [{ op: "mech", id: "case", ev: "slow", n: 1 }, apply("grit", grit, self)];
+const slowly = (id: string, name: string, gives: Op): ActionDef => onTheCase("lips", onHard([gives, ...goingSlow(TAKEN_ON_HARD)], action(id, name, [gives, ...goingSlow(TAKEN)])));
+const paysYou = slowly("pays_you_to_go_slow", "Pays You to Go Slow", { op: "mech", id: "case", ev: "bought", n: FOR_YOU });
+/** First only a drink, and a good one: with money beside it, the drink pays for the slow turn and the money is a present. */
+const pours = slowly("have_a_drink_augie", "Pours a Drink", { op: "addCard", card: BOURBON, upgraded: true, temporary: true });
 
 export const act2Elites: readonly EnemyDef[] = [
   // Grows: his whole room, every other turn (a buffer elite; act2-staged.md A2-5).
@@ -119,12 +166,12 @@ export const act2Elites: readonly EnemyDef[] = [
     pattern: cycle([], [pour, action("trowel", "Trowel", [attack(10, 2)], "knife"), pour, action("hod", "Bricks", [attack(20)], "club")], [onceFilled("get_the_men_out_of_the_forms", pour)]),
     triggers: [],
   },
-  // Grows: 2 Grit every fourth turn. His opener is a drink that helps you now and bills you next turn (rule 144).
+  // Grows: his Grit, with every envelope you take. The first comes with a drink that helps you now and bills you next turn (rule 144).
   {
     id: BENNY_LUSK, name: "Benny Lusk", acts: [2], role: "elite", hp: 84,
-    pattern: cycle([action("have_a_drink_augie", "Pours a Drink", [{ op: "addCard", card: BOURBON, upgraded: false, temporary: true }])], [
+    pattern: cycle([pours], [
       pistolWhip,
-      action("count_the_envelope", "Count the Envelope", [gainBlock(12), apply("grit", 2, self)]),
+      paysYou,
       pistolWhip,
       // 2026-12-07, the join (the owner, BRIEF 5.13: "It's more like there was one guy who was calling two dudes and that's kind of crazy. It just feels like the numbers are getting out of hand"): up to 1 Flatfoot, was 2.
       callItIn,

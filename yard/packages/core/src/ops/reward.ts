@@ -2,12 +2,12 @@
 // Execute: Rule 43: gold now; a card or relic grant is queued in enc.bonusRewards for closeCase.
 // Text, for example: gain 15 gold; about a step, gives 10 gold
 
-import type { OpModule } from "../rules.ts";
-import type { Content } from "../content.ts";
+import type { Game, OpModule } from "../rules.ts";
 import type { RewardGrant } from "../ops.ts";
 import { inPurse } from "../engine/energy.ts";
 import { orList, voiceOf } from "../text/grammar.ts";
 import { thingSaid } from "../text/things.ts";
+import { sumSaid, wordsOf } from "../text/words.ts";
 
 export const reward: OpModule<"reward"> = {
   execute(op, _ctx, es) {
@@ -24,15 +24,26 @@ export const reward: OpModule<"reward"> = {
   },
   text(op, tc) {
     // About a step, as an optional step's printed reward: "gives 10 gold and sets *cufflink*" (2026-12-06, BRIEF 5.14).
-    return `${voiceOf(tc) === "it" ? "gives" : "gain"} ${grantText(tc.game.content, op.grant)}`;
+    const work = deckWork(op.grant);
+    if (work !== null) return `${voiceOf(tc) === "it" ? "lets you " : ""}${work}`;
+    return `${voiceOf(tc) === "it" ? "gives" : "gain"} ${grantText(tc.game, op.grant)}`;
   },
 };
 
+/** Work on the deck as something you do, where a sentence says it: "gain a card thrown out" was on two bosses' pages (2026-12-23). Null for every other grant. */
+function deckWork(g: RewardGrant): string | null {
+  if (g.grant !== "deck" || g.held === true || (g.does !== "remove" && g.does !== "upgrade")) return null;
+  const cards = g.n === 1 ? "a card" : `${g.n} cards`;
+  return g.does === "remove" ? `take ${cards} out of your deck` : `make ${cards} of your deck better`;
+}
+
 /** A grant in words ("a rare card"); the lead's pay (run/leads.ts rewardText) says a case's take with it too. */
-export function grantText(content: Content, g: RewardGrant): string {
+export function grantText(game: Game, g: RewardGrant): string {
+  const { content } = game;
+  const w = wordsOf(game);
   switch (g.grant) {
     case "gold":
-      return `${g.amount} gold`;
+      return sumSaid(w, g.amount);
     case "card":
       return g.tier === "normal" ? "a card" : g.tier === "elite" ? "a card, likelier to be rare" : g.tier === "power" ? "a power or a rare card" : "a rare card";
     case "relic":
@@ -42,7 +53,7 @@ export function grantText(content: Content, g: RewardGrant): string {
     case "relicOf":
       return `a choice of ${g.relics.map((r) => content.relics[r]?.name ?? r).join(" or ")}`;
     case "oneOf":
-      return `your pick of ${orList(g.of.map((t) => thingSaid(t, {}, content.flags)))}`;
+      return `your pick of ${orList(g.of.map((t) => thingSaid(t, w, content.flags)))}`;
     case "nextLead":
       return `your pick of ${g.from} for the next lead`;
     case "maxHp":

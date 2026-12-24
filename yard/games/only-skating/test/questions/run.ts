@@ -13,7 +13,7 @@ import { fitOf, heldBy, lineSuits } from "../../mechanics/line/fit.ts";
 import { lineTuning } from "../../mechanics/line/tuning.ts";
 import type { Bar, BlessingId, DebtRun, Kind } from "../../mechanics/types.ts";
 import { KINDS } from "../../mechanics/types.ts";
-import { act, debtIn, edit, endTurn, fightOf, flat, nextFight, read, yoursDealt } from "../helpers/fight.ts";
+import { act, debtIn, edit, endTurn, fightOf, flat, nextFight, read } from "../helpers/fight.ts";
 import type { Proofs } from "../helpers/proof.ts";
 import { AT_PLAIN, foeHp, foes, hp, lands, legal, lined, marked, plays, rides, start, viewOf, wins } from "../helpers/proof.ts";
 
@@ -123,8 +123,8 @@ export const PROOFS: Proofs = {
         const s = at("stash", n).screen;
         return s.screen === "reward" && s.queue[0]?.choice === "thing" ? s.queue[0].options : [];
       });
-      expect(stashes).toContainEqual({ gives: "deck", does: "remove", n: 2 });
-      expect(a).toContain("may offer to take two");
+      expect(stashes).toContainEqual({ gives: "deck", does: "remove", n: 1 });
+      expect(a).toContain("may offer to take one");
     },
   },
   pebble: {
@@ -330,11 +330,11 @@ export const PROOFS: Proofs = {
   },
   "what-to-call": {
     says: "fact",
-    shows: "with a deck of flips most of all, flips stand first, and a turn ended without a word calls them",
+    shows: "with a deck of flips most of all, flips stand first, and neither a card nor the turn's end is there before she calls",
     run: () => {
       const s = fightOf(game, fight("a4-park"), ["kickflip", "kickflip", "kickflip", "three_sixty", "three_sixty"], { act: 4, asks: true });
       expect(viewOf(s).crowd!.asks![0]).toMatchObject({ kind: "flip", tricks: 3 });
-      expect(viewOf(rides(s)).crowd).toMatchObject({ asks: null, called: "flip" });
+      expect(legal(s).filter((k) => k.startsWith("play:") || k.startsWith("endTurn:"))).toEqual([]);
     },
   },
   // ---- the undercity --------------------------------------------------------------------------------------------------------
@@ -417,15 +417,11 @@ export const PROOFS: Proofs = {
   },
   "after-paying": {
     says: "fact",
-    shows: "a paid Bailiff hits after a landing for the answer's number in each act, twice that after two of his god's tricks, and the gift still works",
-    run: (a) => {
-      const per = ([1, 2, 3, 4] as const).map((n) => {
-        const s = plays(edit(game, owes(["spin"], true, n), (es) => void (es.enc.player.energy = 9)), ["ollie_180"]);
-        return yoursDealt(flat(endTurn(game, s, `land:${foes(s)[0]}`).events as never));
-      });
-      expect(per.map((x) => x.length)).toEqual([1, 1, 1, 1]);
-      expect(a).toContain(`for ${per.slice(0, 3).join(", ")} or ${per[3]} by the act`);
-      expect(read(game, owes(["spin"], true)).enc.player.energy).toBe(game.content.economy.energy + 1);
+    shows: "a debt paid, no Bailiff is in the fight, and the gift still works",
+    run: () => {
+      const [owed, paid] = [owes(["spin"]), owes(["spin"], true)];
+      expect([owed, paid].map((s) => debtIn(game, s).standing.length)).toEqual([1, 0]);
+      expect(read(game, paid).enc.player.energy).toBe(game.content.economy.energy + 1);
     },
   },
   "knock-a-bailiff-out": {

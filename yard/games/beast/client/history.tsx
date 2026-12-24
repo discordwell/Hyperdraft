@@ -137,8 +137,15 @@ function bookWith(book: readonly string[], kinds: readonly string[]): readonly s
 export function historyAfter(history: History, step: Pick<Committed<Shape>, "before" | "after" | "ended">, plans: readonly KeptPlan[]): History {
   const video = videoOf(step, plans, (history.videos.at(-1)?.n ?? 0) + 1);
   const book = bookWith(history.book, video?.caged ?? kindsIn(step.after.block));
-  if (video === null) return book === history.book ? history : { videos: history.videos, book };
-  return { videos: [...history.videos, video].slice(-VIDEOS_KEPT), book };
+  if (video === null) return book === history.book ? history : { ...history, book };
+  return { ...history, videos: [...history.videos, video].slice(-VIDEOS_KEPT), book };
+}
+
+/** The history with these scenes gone through (`History.scenes`). */
+export function withScenes(history: History, ids: readonly string[]): History {
+  const was = history.scenes ?? [];
+  const scenes = bookWith(was, ids);
+  return scenes === was ? history : { ...history, scenes };
 }
 
 /** What `Slice.device` writes: the history as stored. */
@@ -204,7 +211,8 @@ export function readHistory(raw: unknown): History {
   if (!isObj(raw)) return NO_HISTORY;
   const videos = listOf(raw["videos"], readVideo).slice(-VIDEOS_KEPT);
   const book = bookWith([], Array.isArray(raw["book"]) ? raw["book"].filter(isStr) : []);
-  return videos.length === 0 && book.length === 0 ? NO_HISTORY : { videos, book };
+  const scenes = bookWith([], Array.isArray(raw["scenes"]) ? raw["scenes"].filter(isStr) : []);
+  return withScenes(videos.length === 0 && book.length === 0 ? NO_HISTORY : { videos, book }, scenes);
 }
 
 /** A finished run for the frames: its ended state, and the plans of the acts it left where the frames kept them. */
@@ -235,7 +243,7 @@ const ENDED: Readonly<Record<PastVideo["result"], string>> = { won: "Won", lost:
 /** The tooltips of the drawers' controls (B5.4-tip-every-control). */
 export const HISTORY_TIPS = {
   video: (v: PastVideo) => ({ title: `Video #${v.n}`, line: `${ENDED[v.result]} on ${SETTING[v.difficulty]}${dealOf(v) === null ? "" : ` with ${dealOf(v)!.name}`}. Click to see the plans he chalked.` }),
-  list: { title: "All videos", line: "Back to the list of your past videos." },
+  list: { title: "All videos", line: "" },
   sheet: (act: number, place: string) => ({ title: `Act ${act}: ${place}`, line: `Show the plan he chalked in Act ${act}.` }),
 } as const;
 
@@ -257,7 +265,7 @@ export const doorShut = (s: MapStopFacts, plan: KeptPlan, result: PastVideo["res
 /** A room's tooltip on a past plan: its kind, and what became of it. */
 export function pastRoomLine(s: MapStopFacts, shut: boolean, endedHere: boolean): string {
   const named = s.name === undefined ? "" : /[.!?]$/.test(s.name) ? s.name : `${s.name}.`;
-  const what = endedHere ? "The video ends here." : shut ? "He went through and shut the door." : s.been === "passed" ? "Walked past." : "Not reached.";
+  const what = endedHere ? "The video ends here." : shut ? "He went through." : s.been === "passed" ? "Walked past." : "Not reached.";
   const left = s.left === undefined ? "" : "What was in it got out.";
   return [named, what, left].filter((x) => x !== "").join(" ");
 }
@@ -567,7 +575,7 @@ function BookPage(props: { readonly enemy: EnemyDef; readonly fit: BookFit }) {
   const e = props.enemy;
   const f = props.fit;
   const cls = classOf(e);
-  const clsTip = useTip(cls === null ? { title: "No class", line: "The Site gives it no class." } : { title: CLASS_WORD[cls], line: CLASS_LINE[cls] });
+  const clsTip = useTip(cls === null ? { title: "No class", line: "" } : { title: CLASS_WORD[cls], line: CLASS_LINE[cls] });
   // On a phone the page is the one thing a finger reads: a tap opens its class and its moves together, as its marks are
   // too small to tap one by one (the YARD kit, beast stage 2).
   const phone = useForm() === "phone";

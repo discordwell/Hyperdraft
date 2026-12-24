@@ -16,7 +16,7 @@
 // only what the rules allow (no word that points left, no spike with a top); the parser refuses the rest, so a planted
 // break written as JSON is caught by the check.
 
-import type { CardUid, EnemyUid, Json, Tuning } from "../../../packages/core/src/index.ts";
+import type { CardUid, EnemyUid, Json, RelicId, Tuning } from "../../../packages/core/src/index.ts";
 
 // ---- places and tiers (2.1, 2.7) ---------------------------------------------------------------------------------
 
@@ -390,7 +390,8 @@ export type OpOf<K extends OpName> = Extract<CourseOp, { readonly op: K }>;
  * A wall's numbers (2.5): it stands with `health` when it first fires and mends `mend` at each later fire. A3 r1 S16:
  * `fall` what it does at no health ("flat": lies flat, keeps its block, stands again at its next fire, Turf Wall;
  * absent: the tuning's `wallFlat`); `bites` the status a foe whose hit it takes gains (Gate Hurdle); `guards` Wren gains
- * Guard equal to each of its mends (Rampart); `healthPer`: after the Work it is built in, its health is `per` more for each
+ * Guard equal to each of its mends (Rampart); `byWall` they give it only with another wall next to it (Rampart,
+ * 2026-12-23); `healthPer`: after the Work it is built in, its health is `per` more for each
  * of `count` (Tailings Heap: M an ore dug), and at none it leaves the course as a wall at no health does.
  */
 export type WallData = {
@@ -399,6 +400,7 @@ export type WallData = {
   readonly fall?: "leaves" | "flat";
   readonly bites?: { readonly status: StatusWord; readonly stacks: Size };
   readonly guards?: true;
+  readonly byWall?: true;
   readonly healthPer?: { readonly count: Count; readonly per: Size };
 };
 
@@ -407,8 +409,8 @@ export type WallData = {
  * top, and rings. A spike either grows or counts, never both and never neither (round 5; `check` holds it): Light the
  * Room and Struck Lode add `grows` (1) to their own number at every fire; Raise the Fold and Temper have `grows` 0 and an
  * op that reads a count (`foldMend`, `edgeTier`). Its ring is one noise (`ring`), or the loose ore it shakes loose
- * (`ore`, Struck Lode). When each rings is the Work's (2.10, 6.1): the Fold and Light the Room at every fire, Temper when
- * set and in each later Work it raises an edge (the tuning's `temperRings`).
+ * (`ore`, Struck Lode). When each rings is the Work's (2.10, 6.1): the Fold and Light the Room at every fire, Temper
+ * in each Work it raises an edge (the tuning's `temperRings`).
  */
 export type SpikeData = { readonly grows: number; readonly ring: "ring" | "ore" };
 
@@ -509,7 +511,7 @@ export type Built = {
   readonly tier: Tier;
   /** Its first block; -1 once it stands beside the course and holds no block (`goesBeside`: a Lampstone and Temper after the Work they are set). */
   at: number;
-  /** Blocks it keeps: 1, the tuning's `spikeWidth` for a spike, 0 beside the course. */
+  /** Blocks it keeps: its card's width, 0 beside the course. */
   width: number;
   /** A wall's health; 0 for anything else. */
   health: number;
@@ -527,6 +529,8 @@ export type Built = {
    * fires again (tiers.ts `standingTier`). Absent: none.
    */
   lift?: number;
+  /** 2026-12-23: the Works a Temper has stood through, the one it was laid in among them (`temperTiers`). Absent: none. */
+  stood?: number;
   /**
    * A4 r3 (2026-12-19, LN468): a wall that holds a light a Lamp Niche gave it. While it stands (on its block, not flat)
    * it is one of the lights lit (ops/counts.ts `lightsLit`), and the course's view shows the light on it (LN450: a mark
@@ -660,7 +664,7 @@ export type FoeSign = {
     | "hands" | "gives"
     /** It stops this card, which breaks a ring of its shell: `n` less on its blow. */
     | "ring"
-    /** The Mason comes up a step he laid: the stone there goes, and he strikes past her walls. */
+    /** The Mason comes up a step he laid: the stone there goes, and he strikes past her walls. A card that `breaks` one first has what he would have struck for (`n`). */
     | "treads"
     /** A Hound runs a block nearer. */
     | "nears"
@@ -711,7 +715,7 @@ export type FoeState = {
   asks?: number;
   /** The foes that lie fallen for it, by uid, the next to get up first. */
   lying?: readonly number[];
-  /** The wall of hers it digs under, by its uid; or `next`, that it digs under one next turn. */
+  /** The wall of hers it is under, by its uid: a Miner digs there, and a Hound goes in after him. Or `next`, that he digs under one next turn. */
   mines?: number | "next";
   /** It carries a lamp, one of the lights lit while it stands (ops/counts.ts `lightsLit`). */
   lamp?: true;
@@ -1009,6 +1013,10 @@ export type BasePort = {
   readonly acts: (at: number, card: number, tier: number, times: number) => void;
   /** What the card firing now, or acting after this Work, read of a count, or how many foes it found of a kind it names (2026-12-22): the page's laid face shows it. A port that shows nothing has none. */
   readonly counts?: (card: number, count: Count | FoeKind, n: number) => void;
+  /** A hit of a card that a foe let do nothing, and its size (2026-12-23): the page's laid face keeps its number. A port that shows nothing has none. */
+  readonly stopped?: (card: number, foe: FoeRef, amount: number) => void;
+  /** `n` tiers that `by` gives the card or thing `to` in this Work (2026-12-23): the page shows each lifter lifting. Only a watched port has it. */
+  readonly lifts?: (by: number, to: number, n: number) => void;
   /** The fight has ended (every foe down): the Work stops. */
   readonly over: () => boolean;
   /**
@@ -1024,7 +1032,7 @@ export type BasePort = {
 export type Dealt = { readonly amount: number; readonly lost: number; readonly guard?: number };
 
 /** What a course event is about, for its words: a card (a uid) and the block it is in (from 0), or a foe. */
-export type About = { readonly card?: number; readonly block?: number; readonly foe?: FoeRef };
+export type About = { readonly card?: number; readonly block?: number; readonly foe?: FoeRef; /** The keepsake that did it. */ readonly relic?: RelicId };
 
 /**
  * What the Work reads besides the state, the row and the port: the place, the tuning, each card's course data, and the
@@ -1124,6 +1132,7 @@ export type CourseEvent = keyof typeof COURSE_EVENTS;
 export const NOISE_EVENTS = {
   marked: "the fight's noise passed a mark (n: the noise level now)",
   arrived: "who the noise woke came in (n: his level)",
+  forward: "who waited with the act's boss stepped in front of him in the middle of her Work (n: his level)",
   neverCame: "the fight was won with this many woken and not in (n: how many)",
   waits: "a fight was won, and who was woken and not in went on to wait with the act's boss (n: how many)",
 } as const;
@@ -1131,12 +1140,12 @@ export type NoiseEvent = keyof typeof NOISE_EVENTS;
 
 // ---- the noise's state ------------------------------------------------------------------------------------------------
 
-/** One on his way in: his kind, his level, and `due`, the turn at whose start he comes in (noise `comesAt`). */
+/** One on his way in: his kind, his level, and `due`, the turn at whose start he comes in at the latest (noise `comesNow`). */
 export type Told = {
   readonly kind: string;
   readonly level: number;
   readonly due: number;
-  /** The turn Brace the Door held him back in, once ever: he comes a turn after `due`. Absent: never held. */
+  /** The turn Brace the Door held him back in, once ever: he comes a turn after he would have. Absent: never held. */
   readonly held?: number;
   /** Health past its level's: what she dug on for (`Wait.more`). */
   readonly more?: number;
@@ -1268,11 +1277,13 @@ export type CourseTuning = {
   readonly toppleFold: number;
   /** The most walls a Topple throws down, the nearest to its left first. Absent: every one. Set under You Broke It, You Keep It (tuning.ts `courseTuning`). */
   readonly toppleWalls?: number;
-  /** Temper's tiers a step: an edge fires `temperPer` times rise(k) higher, or times k under `temperShape` "flat". */
-  readonly temperPer: number;
-  /** Temper's steps for k edges counted (A4 r2, LN456): "rising" k(k+1)/2, "flat" k (standing.ts `temperTiers`). */
-  readonly temperShape: "rising" | "flat";
-  /** Temper rings in each Work it raises an edge, beside the ring as it is set (as decided); false: only as set (arm quiet). */
+  /** Temper's tiers a step, at its own metal (tiers.ts `stepsAt`): an edge fires that many higher, times what `temperShape` makes of the edges there. */
+  readonly temperPer: Whole;
+  /** Temper's steps for k edges counted (A4 r2, LN456): "rising" k(k+1)/2, "flat" k, "same" 1 however many (2026-12-23; standing.ts `temperStep`). */
+  readonly temperShape: "rising" | "flat" | "same";
+  /** 2026-12-23: the tiers Temper gives more for each Work it has stood, at its own metal. 0: the same at every Work. */
+  readonly temperGrows: Whole;
+  /** Temper rings in each Work it raises an edge, and in no other (as asked, 2026-12-23); false: only as it is set (arm quiet). */
   readonly temperRings: boolean;
   /**
    * The edges Temper counts (A4 r2, LN449, LN456: no card marks an edge any more, so Temper counts what stands on the
@@ -1326,6 +1337,8 @@ export type NoiseTuning = {
   readonly hpPerLevel: number;
   /** Rise an arrival gains for each level above the first: what each hit adds. */
   readonly hitPerLevel: number;
+  /** The health she dug on for (`Wait.more`) that makes each of its hits 1 harder. */
+  readonly moreAHit: number;
   /**
    * What a fight won adds to the act's count beside what it heard, in units (LN28; synthesis 2.10 and 12.1: each cell
    * opened is heard): `cell` for a plain fight, `cellHarder` for a harder one (its case's tier `elite`).
@@ -1338,8 +1351,10 @@ export type NoiseTuning = {
    * "waits" (2026-12-22, dig on), it goes on to the act's boss and comes in there.
    */
   readonly wonFight: "cancels" | "comes" | "waits";
-  /** The turn of the boss's fight at whose start he who waits there comes in. */
+  /** The turn of the boss's fight at whose start he who waits there comes in at the latest. */
   readonly waitTurn: number;
+  /** He comes in sooner, in her Work too, once the boss is down to one part in so many of his health (2026-12-23): 2 is half. */
+  readonly waitPart: number;
   /** Works in a row that bring no foe nearer to falling before the dark draws in (rule noise.draws-in). */
   readonly drawsInAfter: number;
 };

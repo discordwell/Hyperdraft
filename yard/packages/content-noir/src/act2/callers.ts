@@ -17,11 +17,11 @@ const STONES = 25;
 const PAPERS = 3;
 const FAME = 1;
 
-const telephone = given("the_first_call", "The First Call of the Day", "In {next} there's one more man, a cop on the take, and it pays twice the gold.", { triggers: [starts([oneMore(FLATFOOT)])], statics: [{ mod: "economy", field: "goldTimes", set: 2 }] }, { fights: 1 });
+const telephone = given("the_first_call", "The First Call of the Day", "In {next} there's one more man, a cop on the take, and it pays twice the money.", { triggers: [starts([oneMore(FLATFOOT)])], statics: [{ mod: "economy", field: "goldTimes", set: 2 }] }, { fights: 1 });
 const coat = given("somebody_elses_coat", "Somebody Else's Coat", "Its owner is at {next}: one more man, a Torpedo.", { triggers: [starts([oneMore(TORPEDO)])] }, { fights: 1 });
 const local = given("the_local_goes_in_first", "The Local Goes In First", `As {next} start, everybody there loses ${STONES} health.`, { triggers: [starts([damage(STONES, { target: allEnemies })])] }, { fights: 2, against: "boss" });
 const doctor = given("the_doctors_hard_feelings", "The Doctor's Hard Feelings", "In {next} there's one more man, a Torpedo.", { triggers: [starts([oneMore(TORPEDO)])] }, { fights: 1, against: "elite" });
-const picture = given("your_picture_in_the_ledger", "Your Picture in the Ledger", `They know your face: in {next} everybody there has ${FAME} Grit as you walk in, and each pays twice the gold.`, { triggers: [starts([apply("grit", FAME, allEnemies)])], statics: [{ mod: "economy", field: "goldTimes", set: 2 }] }, { fights: PAPERS });
+const picture = given("your_picture_in_the_ledger", "Your Picture in the Ledger", `They know your face: in {next} everybody there has ${FAME} Grit as you walk in, and each pays twice the money.`, { triggers: [starts([apply("grit", FAME, allEnemies)])], statics: [{ mod: "economy", field: "goldTimes", set: 2 }] }, { fights: PAPERS });
 const quiet = given("a_quiet_week", "A Quiet Week", "In {next}, nobody new comes in but the man you're after.", { statics: [{ mod: "arrivals", first: "never" }] }, { fights: 1 });
 const rates = given("his_rates_in_print", "The Mayor's Rates in Print", `You start {next} with ${RATES} symbols filled.`, { triggers: [starts([fill(RATES)])] }, { fights: 1, against: "boss" });
 
@@ -31,7 +31,7 @@ const caller = (c: Omit<CallerDef, "act">): CallerDef => ({ act: 2, ...c });
 
 export const act2Callers: readonly CallerDef[] = [
   caller({
-    id: "after_the_ragman", name: "The Morning After the Ragman", by: "bust/dot", on: { act: 2, day: 1 },
+    id: "after_the_ragman", name: "Dot in the Doorway", by: "bust/dot", at: "dayoff/dot_doorway", on: { act: 2, day: 1 },
     ways: [
       way("sleep", "Sleep till noon", [], [{ heal: "all" }]),
       way("files", "Let Dot go through the files", [], [{ favors: [MRS_ABERNATHY, CAPTAIN_TOOMEY, EMIL_OSTROW, JUDGE_BIRDSALL, LT_STRAND] }]),
@@ -47,7 +47,7 @@ export const act2Callers: readonly CallerDef[] = [
     ],
   }),
   caller({
-    id: "the_wrong_coat", name: "Somebody Else's Coat", by: "bust/nightbird", at: "bg/case/last_call_at_the_gilded_bell",
+    id: "the_wrong_coat", name: "Somebody Else's Coat", by: "bust/nightbird", at: "dayoff/coat_check",
     ways: [
       way("left", "The left pocket", [], [{ relics: 2 }, lends(coat, -50)]),
       way("right", "The right pocket", [], [gold(45)]),
@@ -55,7 +55,7 @@ export const act2Callers: readonly CallerDef[] = [
     ],
   }),
   caller({
-    id: "the_strike_fund", name: "The Strike Fund", by: "bust/shift_boss", at: "bg/case/the_women_at_the_gate",
+    id: "the_strike_fund", name: "The Strike Fund", by: "bust/shift_boss", at: "dayoff/strike_hat",
     ways: [
       way("fifty", "Put in fifty", [gold(50)], [lends(local, 72)]),
       way("line", "Put in a day on the line", [{ days: 1 }], [{ favors: [LOCAL_12] }, { heal: 10 }]),
@@ -63,7 +63,7 @@ export const act2Callers: readonly CallerDef[] = [
     ],
   }),
   caller({
-    id: "miss_toole_trades", name: "Miss Toole Proposes a Trade", by: "bust/miss_vera_toole", at: "bg/case/closing_time_at_the_anchor",
+    id: "miss_toole_trades", name: "Miss Toole Proposes a Trade", by: "bust/miss_vera_toole", at: "dayoff/toole_table",
     ways: [
       way("give", "Give it to her", [{ card: "best" }], [{ relics: 3 }]),
       way("cut", "\"Cut you for it\"", [{ card: "any" }], [{ cards: "any", better: true }]),
@@ -71,7 +71,7 @@ export const act2Callers: readonly CallerDef[] = [
     ],
   }),
   caller({
-    id: "ostrows_studio", name: "Ostrow's Studio", by: "bust/ostrow", at: "bg/case/glass_plates",
+    id: "ostrows_studio", name: "Ostrow's Studio", by: "bust/ostrow", at: "dayoff/darkroom",
     ways: [
       way("print", "Pay him for a print", [gold(45)], [{ work: "copy" }]),
       way("sit", "Sit for a portrait", [{ days: 1 }], [{ work: "upgrade", n: 2 }]),
@@ -79,15 +79,15 @@ export const act2Callers: readonly CallerDef[] = [
     ],
   }),
   caller({
-    id: "the_company_tonic", name: "The Company Doctor's Tonic", by: "bust/company_doctor", at: "bg/case/the_women_at_the_gate", says: "All the men on the deep shift take it.",
+    id: "the_company_tonic", name: "The Company Doctor's Tonic", by: "bust/company_doctor", at: "dayoff/tonic", says: "All the men on the deep shift take it.",
     ways: [
       way("drink", "Drink it, and sign", [{ holds: STATEMENT }], [{ heal: "all" }, { maxHp: 8 }]),
-      way("doc", "Show the bottle to another doctor", [], [{ exhibit: TONIC_BOTTLE }], "In Act 3 it fills 1 symbol of \"Serve the papers\"."),
+      way("doc", "Show the bottle to another doctor", [], [{ exhibit: TONIC_BOTTLE }], "It's proof: in the last act it fills 1 of a step."),
       way("pour", "Pour it out in front of him", [], [{ work: "remove" }, lends(doctor, -30)]),
     ],
   }),
   caller({
-    id: "the_headline", name: "The Headline", by: "bust/june", at: "bg/case/stop_press",
+    id: "the_headline", name: "The Headline", by: "bust/june", at: "dayoff/newsroom",
     ways: [
       way("picture", "\"Name and picture\"", [], [lends(picture, 36)]),
       way("out", "\"Keep me out of it\"", [], [lends(quiet, 40)]),

@@ -10,6 +10,7 @@ import { useEffect, useRef, useState } from "react";
 import type { Store } from "../../../packages/shell/src/app/store.ts";
 import { useSnap, useStore } from "../../../packages/shell/src/app/context.tsx";
 import type { ActionKey, ViewProps } from "../../../packages/shell/src/game.ts";
+import { useOwnUndo } from "../../../packages/shell/src/ui/UndoButton.tsx";
 import type { Run } from "../play/run/road.mjs";
 import { HIS } from "../play/run/undo.mjs";
 import { openWiki } from "../../../packages/shell/src/wiki/store.ts";
@@ -66,6 +67,8 @@ export function Game(props: ViewProps<Shape>) {
   const store = useStore() as unknown as Store<Shape>;
   const snap = useSnap();
   const front = snap.shell.screen !== "game";
+  // Every page of a run has its own, in the window (play/grid/board/road.js, table.js).
+  useOwnUndo();
   /** How often the title was come to: a window for each. None before the title has been drawn once. */
   const [visit, setVisit] = useState(0);
   const [stands, setStands] = useState(false);
@@ -144,10 +147,10 @@ export function Game(props: ViewProps<Shape>) {
   }, [store, visit]);
 
   // Another run has begun, or something outside the page has moved this one. `back`: it was taken back, and what stands now
-  // is shown without the way there. The shell says so from the build on that takes back more than a turn; until then never.
+  // is shown without the way there.
   useEffect(() => {
     if (front || seen.current === null || store.obs() === null || store.obs() === seen.current) return;
-    if ((snap.shell as { readonly back?: boolean }).back === true) pageNow()?.road?.shows();
+    if (snap.shell.back === true) pageNow()?.road?.shows();
     else pageNow()?.road?.back();
   }, [store, front, snap.shell.revision, snap.shell.session, snap.obs]);
 

@@ -6,8 +6,9 @@ import { capitalize } from "../../../packages/core/src/index.ts";
 import type { DealMark } from "../../../packages/shell/src/game.ts";
 import type { Kind, RunTally } from "../mechanics/types.ts";
 import { KINDS } from "../mechanics/types.ts";
-import type { Best } from "./end.tsx";
+import type { Best } from "./counted.ts";
 import { KIND_NAME } from "./line.tsx";
+import { whole } from "./sum.tsx";
 
 /** A won run as she looks at it: the board it was on, what the run counted, and what she came home with. */
 export type WonRun = {
@@ -24,7 +25,6 @@ const ONES = ["", "one", "two", "three", "four", "five", "six", "seven", "eight"
 const TENS = ["", "", "twenty", "thirty", "forty", "fifty", "sixty", "seventy", "eighty", "ninety"];
 /** A count as she says it aloud. */
 export const spelled = (n: number): string => (n < 1 || n > 99 ? String(n) : n < 20 ? ONES[n]! : `${TENS[Math.floor(n / 10)]}${n % 10 === 0 ? "" : `-${ONES[n % 10]}`}`);
-const num = (n: number): string => n.toLocaleString("en-US");
 
 /** The kind most of a run's tricks were, with how many of all of them; null where no kind was most of a good many. */
 export function mostly(tally: RunTally | null): { readonly kind: Kind; readonly n: number; readonly of: number } | null {
@@ -34,25 +34,26 @@ export function mostly(tally: RunTally | null): { readonly kind: Kind; readonly 
   return of >= 40 && tally.did[kind] * 10 >= of * 7 ? { kind, n: tally.did[kind], of } : null;
 }
 
-/** What she says of a run and the board she means by it, the plainest first; the first whose board he has not won on is said. */
+/** What she says of a run and the board she means by it, the plainest first; the first whose board he has not won on is said. Where none is true of this run she says nothing. */
 const SAW: readonly { readonly board: string; readonly says: (r: WonRun) => string | null }[] = [
   { board: "one-trick-pony", says: ({ tally }) => (tally !== null && tally.turn >= 10 ? `${capitalize(spelled(tally.turn))} tricks in one turn. Try one.` : null) },
   { board: "everything-must-go", says: ({ cards }) => (cards <= 10 ? `You won that with ${spelled(cards)} cards. Here's sixty.` : null) },
-  { board: "encore", says: ({ best }) => (best !== null && best.of > 0 && best.on !== "" && best.deals >= best.of * 5 ? `${best.on} had ${num(best.of)}. You landed ${num(best.deals)}. Let's see that twice.` : null) },
+  { board: "encore", says: ({ best }) => (best !== null && best.of > 0 && best.on !== "" && best.deals >= best.of * 5 ? `${best.on} had ${whole(best.of)}. You landed ${whole(best.deals)}. Let's see that twice.` : null) },
   { board: "no", says: ({ tally }) => { const m = mostly(tally); return m === null ? null : `${m.n} of your ${m.of} tricks were ${KIND_NAME[m.kind].many}. He noticed.`; } },
   { board: "hold-it", says: ({ tally }) => (tally !== null && tally.first >= 4 ? `${capitalize(spelled(tally.first))} of them never got a turn. Hold it.` : null) },
   { board: "the-same-ten", says: ({ cards }) => (cards >= 24 ? `${capitalize(spelled(cards))} cards you lugged round out there. Here's ten.` : null) },
   { board: "all-the-skin", says: ({ hp, maxHp }) => (hp * 10 >= maxHp * 8 ? `${hp} health left over. Here's six hundred. Use it.` : null) },
 ];
 
-export function wheelsSays(run: WonRun): { readonly line: string; readonly meant: string | null } {
-  if (run.wall.every((m) => m.won > 0)) return { line: "That's the lot.", meant: null };
+export function wheelsSays(run: WonRun): { readonly line: string | null; readonly meant: string | null } {
+  // Said once, by the run that won the last of them.
+  if (run.wall.every((m) => m.won > 0)) return { line: run.wall.find((m) => m.deal.id === run.board)?.won === 1 ? "That's the lot." : null, meant: null };
   for (const { board, says } of SAW) {
     if (run.wall.find((m) => m.deal.id === board)?.won !== 0) continue;
     const line = says(run);
     if (line !== null) return { line, meant: board };
   }
-  return { line: "Take one. It never ends well.", meant: null };
+  return { line: null, meant: null };
 }
 
 // ---- what she remembers of a run won on a board -------------------------------------------------------------------------------
@@ -92,5 +93,5 @@ export function wonWords(won: number, k: Kept | undefined): string | null {
   if (won === 0) return null;
   const times = won === 1 ? "once" : won === 2 ? "twice" : `${won} times`;
   if (k === undefined || k.deals === 0) return `Won ${times}.`;
-  return `Won ${times}: ${num(k.deals)}${k.on === "" ? "" : ` on ${k.on.replace(/^The /, "the ")}`}, with ${k.cards} cards${k.kind === null ? "" : `, mostly ${KIND_NAME[k.kind].many}`}.`;
+  return `Won ${times}: ${whole(k.deals)}${k.on === "" ? "" : ` on ${k.on.replace(/^The /, "the ")}`}, with ${k.cards} cards${k.kind === null ? "" : `, mostly ${KIND_NAME[k.kind].many}`}.`;
 }

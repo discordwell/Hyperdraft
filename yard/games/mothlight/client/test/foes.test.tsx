@@ -9,7 +9,7 @@ import { comingAfter } from "../skin/heirs.ts";
 import { tellsOf } from "../skin/tells.ts";
 import { makeFoe, placeOf } from "../skin/foes.ts";
 import type { Tells } from "../skin/foes/kit.ts";
-import { SAG, join } from "../skin/foes/kit.ts";
+import { FLARE_MS, SAG, flareAt, join } from "../skin/foes/kit.ts";
 import { PASSAGE } from "../skin/places.ts";
 import { makePassage } from "../skin/theatre.tsx";
 import { poses, sheet } from "../sprites.ts";
@@ -32,15 +32,15 @@ it("gives every foe a body of its own that stands on the water, in its place, an
     expect(sight.every(Number.isFinite), key).toBe(true);
     let triangles = 0, pieces = 0;
     foe.root.traverse((node) => { if (node instanceof THREE.Mesh && node.visible) { pieces++; triangles += (node.geometry.index?.count ?? 0) / 3; } });
-    expect(pieces, key).toBeLessThan(42);
-    expect(triangles, key).toBeLessThan(56_000);
+    expect(pieces, key).toBeLessThan(44);
+    expect(triangles, key).toBeLessThan(57_000);
     shapes.add(`${pieces}:${triangles}`);
     const still = makeFoe(key);
     still.root.updateMatrixWorld(true);
     const { min, max } = new THREE.Box3().setFromObject(still.root, true);
     // One who wades has the rest of it under the water, where nothing of it is seen.
     expect(min.y, key).toBeGreaterThan(foe.wades ? -0.8 : -0.62);
-    // The Heart hangs by cords that go up out of sight.
+    // The Eclipse in the whale hangs by cords that go up out of sight.
     expect(max.y, key).toBeLessThan(key === "moth_3_heart" ? 2.2 : 0.8);
   }
   // The two harbour lamps are one shape in two colours.
@@ -49,13 +49,25 @@ it("gives every foe a body of its own that stands on the water, in its place, an
 
 it("shows on a foe's body what its rule asks of you", () => {
   const before: Readonly<Record<string, readonly [Tells, Tells]>> = {
-    "1_clam": [{ shut: 2 }, { shut: 0 }], "1_gull": [{ thief: 0 }, { thief: 1 }], "1_puff": [{ swells: 0 }, { swells: 9 }], "1_snuff": [{ light: 0 }, { light: 3 }], "1_master": [{ arms: 8 }, { arms: 3 }], "1_wright": [{ block: 0 }, { block: 30 }], "1_catfish": [{ light: 0 }, { light: 3 }],
+    "1_clam": [{ shut: 2 }, { shut: 0 }], "1_gull": [{ thief: 0 }, { thief: 1 }], "1_puff": [{ swells: 0 }, { swells: 9 }], "1_horse": [{ tide: 1 }, { wave: 1 }], "1_nest": [{ flame: 0 }, { flame: 4 }], "1_egg": [{ hatches: 2 }, { hatches: 1 }], "1_snuff": [{ light: 0 }, { light: 3 }], "1_master": [{ arms: 8 }, { arms: 3 }], "1_wright": [{ block: 0 }, { block: 30 }], "1_catfish": [{ light: 0 }, { light: 3 }],
     "2_wax": [{ light: 0 }, { light: 2 }], "2_leech": [{ light: 0 }, { light: 3 }], "2_beadle": [{ counts: 5 }, { counts: 2 }], "2_effigy": [{ asleep: 1 }, { asleep: 0 }],
     "2_chorister": [{ company: 0 }, { company: 0, echoes: 10 }], "2_verger": [{ locks: 2 }, { locks: 0 }], "2_window": [{ health: 1 }, { health: 0.4 }], "2_bell": [{ swells: 0 }, { swells: 8 }], "2_organ": [{ counts: 5 }, { counts: 1 }],
     "2_pipe": [{ company: 2, nth: 0 }, { company: 0, nth: 0 }], "2_organist": [{ next0: 1 }, { next0: 0, next2: 1 }],
     "2_ebb": [{ calls: 1 }, { calls: 0, hushed: 1 }], "2_flow": [{ calls: 1 }, { calls: 0 }], "2_abbot": [{ drawn: 0 }, { drawn: 1 }],
-    "3_angler": [{ flame: 0 }, { flame: 8 }], "3_gloam": [{ light: 0 }, { light: 2 }], "3_weight": [{ next0: 0, next1: 1 }, { next0: 0, next1: 1, stops: 1 }],
+    // It is as tall as it is well, and its flame as long as its Flame.
+    "2_candle": [{ health: 1 }, { health: 0.4, flame: 12 }],
+    // A grave beside it for every card of yours it has buried.
+    "2_sexton": [{ buries: 1 }, { buries: 2 }],
+    // It hangs lower the less health it has.
+    "3_jelly": [{ health: 1 }, { health: 0.2 }],
+    // Cornered at half its health, it strikes twice from there: its crest is up and the cloak no longer shuts.
+    "3_gull": [{ health: 0.6 }, { health: 0.5 }],
+    // Its claw is whole, or cracked.
+    "3_crab": [{ hide: 8 }, { hide: 0 }], "3_angler": [{ flame: 0 }, { flame: 8 }], "3_gloam": [{ light: 0 }, { light: 2 }], "3_weight": [{ next0: 0, next1: 1 }, { next0: 0, next1: 1, stops: 1 }],
     "3_lamprey": [{ fed: 0 }, { fed: 1 }], "3_dial": [{ next0: 1 }, { next0: 0, next1: 1 }], "3_mourner": [{ flame: 0 }, { flame: 4 }], "3_nautilus": [{ learns: 1 }, { learns: 2 }],
+    // It waxes and wanes with its Block, and while it stands the sea stands up to it.
+    "3_fallen": [{ pulls: 1 }, { pulls: 1, block: 24 }],
+    "3_albatross": [{ wing: 0.7 }, { aloft: 1 }],
     "3_last": [{ light: 0 }, { light: 2 }], "3_light": [{ crust: 10 }, { crust: 9 }], "3_keeper": [{ health: 1 }, { health: 0.4 }], "3_lit": [{ light: 0 }, { light: 3 }],
     "3_whale": [{ belly: 0 }, { belly: 2 }], "3_rib": [{ health: 1 }, { health: 0.4 }], "3_heart": [{ caged: 3 }, { caged: 0 }],
   };
@@ -175,4 +187,17 @@ it("goes inside the Whale with those who stand there, by way of the dark and bac
   expect(passage.at(9000 + over)).toBeNull();
   passage.settle("belly", true);
   expect([passage.at(9000), passage.moving(9000)]).toEqual([{ place: "belly", way: 2 }, false]);
+});
+
+// 2026-12-23: every light of a foe burned all the way out and home, and a white glare hid its face while it struck.
+it("flares a foe's lights for a moment as its blow lands, and lets its face be seen on the way there and back", () => {
+  for (const ms of [-200, -1, FLARE_MS, 200]) expect(flareAt(ms), `${ms}`).toBe(0);
+  expect(flareAt(30)).toBeGreaterThan(0.9);
+  for (const key of keys) {
+    // In the middle of a move of its own, all the way out.
+    const lamps = (attack: number, flares: number) => { const foe = makeFoe(key); foe.animate(4, attack, 0, { name: `${key}_9`, began: 0, at: 0.5, to: null, blows: { landed: 1, of: 1, next: 0 } }, { health: 1, light: 3, flares }); return [...foe.lamps]; };
+    const [still, out, lands] = [lamps(0, 0), lamps(1, 0), lamps(1, 1)];
+    out.forEach((l, i) => expect(l, `${key} lamp ${i}`).toBeLessThanOrEqual(still[i]! + 0.2));
+    expect(Math.max(...lands.map((l, i) => l - out[i]!)), key).toBeGreaterThan(0.5);
+  }
 });

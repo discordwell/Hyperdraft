@@ -19,6 +19,7 @@ const WORDS: Readonly<Record<SignKind, (x: { readonly who: string; readonly on: 
   walksOut: ({ who, on, n }) => `${who} shuts the door ${n} ${n === 1 ? "bar" : "bars"} short, and ${on} walks straight out.`,
   noBars: ({ who, n }) => `${who} lets no more bars go up, so the ${n} of your card ${n === 1 ? "doesn't" : "don't"}.`,
   stepsOut: ({ on }) => `${on} steps back out of the other doorway as the door shuts.`,
+  letOut: ({ on }) => `A bear of ${on}'s lets it out again as the door shuts.`,
   walksIn: ({ who }) => `Not one sound this turn, so ${who} walks into the cage by itself.`,
   rams: ({ who, n }) => `A door shut without ${who}, and it rams you for ${n}.`,
   cuts: ({ who, on, n }) => `${who} cuts you for ${n}: ${on} left in your hand.`,
@@ -46,6 +47,7 @@ const WORDS: Readonly<Record<SignKind, (x: { readonly who: string; readonly on: 
   blots: ({ who }) => `Your card doesn't fit, so ${who} starts his slip again.`,
   fills: ({ who }) => `The slip is full: ${who} writes it down, and makes no move.`,
   caught: ({ on, n }) => `Your card catches ${on} behind it: he takes ${n} more Fright.`,
+  sinks: ({ who, on }) => `${who} sinks into the wall and takes ${on} with him.`,
   refines: ({ who, on }) => `${who} hands ${on} out upgraded, for this fight.`,
   doubles: ({ who, on, n }) => `${who} hands ${on} out as two, each Loud ${n} more, for this fight.`,
   wrecks: ({ who, on }) => `${who} grinds ${on} up. It's gone for this fight.`,
@@ -53,7 +55,7 @@ const WORDS: Readonly<Record<SignKind, (x: { readonly who: string; readonly on: 
   leaves: ({ who, on }) => `${who} hands ${on} out as it was. It's upgraded already.`,
   winds: ({ who, n }) => `${who} winds up, and hits for ${n} next turn.`,
   windsLong: ({ who, n }) => `${who} winds up, and hits for ${n} the turn after next.`,
-  tomorrow: ({ who }) => `${who} waits until tomorrow. It runs in with your next turn's first card.`,
+  tomorrow: ({ who }) => `${who} waits. It runs in with your next turn's first card.`,
 };
 
 /** A sign in words: `thing` and `card` name one by its uid. */
@@ -80,7 +82,7 @@ const memoryText = (x: Asking): readonly string[] =>
  * words, 2026-12-22, as one line. Regression (a player, the same day): the Office Chair of Room for One More looked as it
  * does in any fight, and they planned their hand on its rolling the Fright on, which it does not do there.
  */
-export const PLAIN = "In here only its nerve and its push count.";
+export const PLAIN = "In here only its Fright and its push count.";
 
 /** The card a thing is behind, and the one it goes to next (cage/foes/scp_106.ts), by name. */
 const behindText = (x: Asking): readonly string[] => {
@@ -107,5 +109,5 @@ export const asksText = (x: Asking): readonly string[] => [
 ];
 
 /** For the wiki page of a thing that lets one out, itself or another: how that one stands once it is out. */
-export const IS_OUT = "A thing that gets out this way is loose at half its nerve, or at the Fright it had if that is less, with no panic, and it makes its move that turn.";
+export const IS_OUT = "A thing that gets out this way is loose at half the Fright it breaks at, or at the Fright it had if that is less, with no extra push, and it makes its move that turn.";
 export const WORN_OUT = "A thing gets out twice in a fight at most. After that it is worn out and stays in.";

@@ -13,7 +13,7 @@ import { IntroPanel } from "../src/app/Intro.tsx";
 import type { MapFacts } from "../src/page.ts";
 import { Card, PHONE_TEXT_SIZES } from "../src/ui/card/Card.tsx";
 import { Credits } from "../src/ui/Credits.tsx";
-import { Drawer } from "../src/ui/Drawer.tsx";
+import { Drawer, wideDrawer } from "../src/ui/Drawer.tsx";
 import { ThingHeld, ThingOffer } from "../src/ui/Offer.tsx";
 import { RunMap } from "../src/ui/RunMap.tsx";
 import { SceneWindow } from "../src/ui/Frame.tsx";
@@ -55,6 +55,12 @@ describe("the parts on the phone form", () => {
     expect(Number(size![1])).toBeGreaterThanOrEqual(PHONE.rules);
   });
 
+  // Regression (the coordinator, 2026-12-23): the Beast's plate had an empty white lower half from every fight's first second.
+  it("keeps the desk's row of statuses while it stands empty, unless the game wants none, and opens it for a status", () => {
+    const row = (statuses: readonly (typeof plate.statuses)[number][], emptyRow?: boolean): number => tagsWith(drawn(DESK_BOX, createElement(Plate, { plate: { ...plate, statuses }, name: "The foe", emptyRow })), { "data-status-row": "foe" }).length;
+    expect([row([]), row([], true), row([], false), row(plate.statuses, false)]).toEqual([1, 1, 0, 1]);
+  });
+
   it("draws a plate one row high in a tap's height, its statuses beside its health, each chip a tap to press", () => {
     const m = drawn(PHONE_BOX, createElement(Plate, { plate, name: "The foe", u: PHONE.u }));
     const [outer] = tagsWith(m, { "data-plate-of": "foe" });
@@ -67,6 +73,8 @@ describe("the parts on the phone form", () => {
     const chips = tagsWith(m, { "data-status-of": "foe" });
     expect(chips).toHaveLength(1);
     for (const chip of chips) expect(chip).toContain(`min-height:${PHONE.tap}px`);
+    // With no status there is no row to wrap under the health (2026-12-23: the fourth of four narrow plates stood taller).
+    expect(drawn(PHONE_BOX, createElement(Plate, { plate: { ...plate, statuses: [] }, name: "The foe", u: PHONE.u }))).not.toContain("data-status-row");
   });
 
   it("keeps a desk plate's column and its own height", () => {
@@ -96,6 +104,16 @@ describe("the parts on the phone form", () => {
     }
     const [sheet] = tagsWith(drawn(PHONE_BOX, createElement(Drawer, { title: "Deck", kind: "deck", children: null })), { "data-region": "drawer-deck" });
     expect(sheet).not.toContain("vw");
+  });
+
+  // As asked, 2026-12-23: a drawer that holds a list of cards has room for the one pointed at beside it.
+  it("stands a drawer of cards wide on a desk, its body the room its view lays itself out in, and as ever on a phone", () => {
+    const wide = (box: DesignBox) => tagsWith(drawn(box, createElement(Drawer, { title: "Deck", kind: "deck", wide: true, children: null })), { "data-region": "drawer-deck" })[0]!;
+    const share = Number(/;width:([\d.]+)%/.exec(wide(DESK_BOX))![1]) / 100, room = wideDrawer(DESK_BOX.size);
+    expect(share).toBeGreaterThan(0.75);
+    expect(room.w).toBeLessThanOrEqual(share * DESK_BOX.size.w - 24);
+    expect(room.h).toBeLessThan(DESK_BOX.size.h - 60);
+    expect(wide(PHONE_BOX)).toBe(tagsWith(drawn(PHONE_BOX, createElement(Drawer, { title: "Deck", kind: "deck", children: null })), { "data-region": "drawer-deck" })[0]);
   });
 
   it("stands a scene's picture beside its lines on a phone, over them on a desk", () => {

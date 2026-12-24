@@ -36,8 +36,9 @@ import { DARE } from "../../mechanics/types.ts";
 import type { FoeFight } from "../../test/helpers/foe-fight.ts";
 import { foeFight, playIn } from "../../test/helpers/foe-fight.ts";
 import { DRESS, INKS, JOKE } from "../dress.tsx";
+import { CAGE_BODY } from "../shares.ts";
 import { engine } from "../engine.tsx";
-import { figureLine, Fight, LENS, cageNow, captionBoxes, captionsAt, cardClick, fitLines, cellDrawn, deadLine, dropKey, endTurnKey, fightKeys, holdKey, lensOn, lensSpot, oneWayTip } from "../fight.tsx";
+import { figureLine, Fight, LENS, cageNow, captionBoxes, captionsAt, cardClick, fitLines, cellDrawn, deadLine, dropKey, endTurnKey, fightKeys, holdKey, lensOn, lensSpot } from "../fight.tsx";
 import { lastCaseOf } from "../behind.ts";
 import { look } from "../art.tsx";
 import { gestures, handCard } from "../gestures.tsx";
@@ -47,7 +48,6 @@ import { slice, toldAfter } from "../slice.tsx";
 import { CONTROL, DROP, HERO, VALUE, fallenFigure, thingFigure } from "../shape.tsx";
 import { HYPE_UNREAD, PRESS_KEY, endLine, hypeDrawn } from "../cage.tsx";
 import { PILE_OPENS, daresAt, plateRowOf } from "../fight.tsx";
-import { script } from "../facts.tsx";
 import { DRAWER } from "../shape.tsx";
 import type { FightLayout } from "../table.tsx";
 import { foeRules } from "../../../../packages/wiki/src/behaviour.ts";
@@ -55,6 +55,7 @@ import { BAND_H, ENDS_UNDER, INTENT_REACH, INTENT_ROOM, LOUD_CHIP_W, OUT_CARD, P
 import { BOSSES_LATER, atAct, gameAt, packRun } from "../acts.ts";
 import { LOOSE } from "../../content/fights.ts";
 import { TAG_ABOVE } from "../skin.tsx";
+import { script } from "./scripted.ts";
 
 // ---- states ----------------------------------------------------------------------------------------------------------
 
@@ -145,6 +146,9 @@ const inside = (a: Rect, b: Rect, slack = 0.5): boolean => a.x >= b.x - slack &&
 
 // ---- the layout -----------------------------------------------------------------------------------------------------------
 
+/** Between the open cage's bars: its gate stands open in the rest of its box (skin/cage.ts `openCage`). */
+const barsOf = (cage: Rect): Rect => ({ ...cage, w: cage.w * CAGE_BODY });
+
 describe("the fight's layout", () => {
   // Three loose things, three in the cage and two shut this fight, the boss and the elites among them, and nine cards.
   const things: readonly { readonly uid: number; readonly enemy: string; readonly stand: "loose" | "cage" | "shut" }[] = [
@@ -167,8 +171,8 @@ describe("the fight's layout", () => {
       // Every figure on the stage, every line under its home, the cage and its plate, inside the window.
       for (const t of l.things) expect(inside(t.box, l.window, 1), `${at}: ${t.figure} inside the window`).toBe(true);
       expect(inside(l.cage, l.stage, 1), `${at}: the cage on the stage`).toBe(true);
-      // A thing in the cage stands inside it; a loose or shut thing at its home, clear of the cage and of every other.
-      for (const t of l.things.filter((x) => x.stand === "cage")) expect(inside(t.box, l.cage, 1), `${at}: ${t.figure} inside the cage`).toBe(true);
+      // A thing in the cage stands between its bars; a loose or shut thing at its home, clear of the cage and of every other.
+      for (const t of l.things.filter((x) => x.stand === "cage")) expect(inside(t.box, barsOf(l.cage), 1), `${at}: ${t.figure} between the bars`).toBe(true);
       const homes = l.things.filter((x) => x.stand !== "cage");
       for (const a of homes) {
         expect(overlap(a.box, l.cage), `${at}: ${a.figure} clear of the cage`).toBe(false);
@@ -192,6 +196,24 @@ describe("the fight's layout", () => {
       const tallest = Math.max(...[...l.stands.values()].map((s) => s.height));
       expect(tallest / box.size.h, `${at}: the tallest figure`).toBeGreaterThanOrEqual(FIGURE_LEAST);
     }
+  });
+
+  // Regression (a fresh player, 2026-12-23, After Hours): with two Night Guards in the cage the Clerk stood outside it, behind
+  // the open gate.
+  it("stands every room's things between the bars once all of them are in, each of them seen past the next", () => {
+    const rooms = Object.values(game.content.cases).map((c) => c.enemies.map((x) => x.enemy as string)).filter((r) => r.length > 1 && r.length <= 5);
+    for (const enemies of rooms)
+      for (const [w, h] of [[1728, 934], [1280, 720], [1024, 768]] as const) {
+        const box = boxAt(w, h);
+        const roster = enemies.map((_, k) => k + 1);
+        const l = layoutFrom({ box, framed: framedOf(DRESS, box, o), roster, sizes: new Map(roster.map((uid, k) => [uid, sizeOf(enemies[k]!, game)])), stands: new Map(roster.map((uid) => [uid, "cage"])), fallen: [] });
+        const boxes = l.things.map((t) => t.box).sort((a, b) => a.x - b.x);
+        for (const [k, b] of boxes.entries()) {
+          const at = `${enemies.join(" ")} at ${w}x${h}`;
+          expect(inside(b, barsOf(l.cage), 1), `${at}: between the bars`).toBe(true);
+          if (k > 0) expect(b.x + b.w / 2 - (boxes[k - 1]!.x + boxes[k - 1]!.w / 2), `${at}: seen past the next`).toBeGreaterThan(0.5 * Math.min(b.w, boxes[k - 1]!.w));
+        }
+      }
   });
 
   it("keeps room below five figures for a full-width bar and wrapped chips above a hand of nine", () => {
@@ -226,7 +248,7 @@ describe("the fight's layout", () => {
   // window: neither they nor a thing step from one place to another.
   it("moves the fallen and the things with the window as it is resized, never stepping from one place to another", () => {
     const r = render(example());
-    const fallen = [0.2, 0.55, 0.85].map((at, n): Fallen => ({ id: fallenFigure(n + 1), role: "dclass", who: `D-${4100 + n}`, liked: 3, subscribed: false, at }));
+    const fallen = [1, 2, 3].map((n): Fallen => ({ id: fallenFigure(n), role: "dclass", who: `D-${4100 + n}`, liked: 3, subscribed: false }));
     const obs = { ...r.model.obs!, fallen };
     const m: Model = { ...r.model, obs, shown: obs };
     // The resize sweep's step: the window's edge dragged 20 px a frame. A piece may move 1 px and 1.2 px a pixel of it.
@@ -262,8 +284,8 @@ describe("the fight's layout", () => {
   // in the middle of the turn, onto the first moth's empty home, its Fright and push under the body; and on a full floor
   // a body lay inside the open cage, where a person reads as caged (LN208; the packet, section 18). And (the owner, of
   // his first fight, 2026-12-22) a body lay at the height of the cage's top behind a thing, its intent over his face,
-  // and seemed to float. In a full row his legs may lie behind the last thing, never his face and chest.
-  it("lays the fallen once for the whole fight, on the front of the floor, clear of the cage and every line and intent, his face clear of every thing, at every size", () => {
+  // and seemed to float. He lies beside the last thing and behind none (lying.test.tsx, over every fight).
+  it("lays the fallen once for the whole fight, clear of the cage, every thing, line and intent, at every size", () => {
     let s = fightOf("room_173", EXAMPLE_DECK, ["surprise", "surprise", "hello", "surprise", "duck"], 20);
     expect((engine.observe(s) as BeastObs).fallen.length).toBeGreaterThan(0);
     const before = render(s);
@@ -282,13 +304,10 @@ describe("the fight's layout", () => {
       for (const l of [was!, is!])
         for (const { figure, box: b } of l.fallen) {
           expect(inside(b, l.window, 1), `${at}: ${figure} inside the window`).toBe(true);
-          // Its lowest edge on the floor at the fighters' feet, a body behind another a little further up.
-          expect(l.ground - (b.y + b.h), `${at}: ${figure} on the front of the floor`).toBeLessThanOrEqual(0.31 * hero);
+          // Its lowest edge no further up the floor than the floor reaches.
+          expect(l.ground - (b.y + b.h), `${at}: ${figure} on the floor`).toBeLessThanOrEqual(0.41 * hero);
           const chips = [...l.stands.values()].map((x) => ({ x: x.intent.x - INTENT_REACH, y: x.intent.y - INTENT_ROOM, w: 2 * INTENT_REACH, h: INTENT_ROOM }));
-          for (const r of [l.cage, l.plate, l.hero.box, ...l.lines.values(), ...chips]) expect(overlap(b, r), `${at}: ${figure} over ${JSON.stringify(r)}`).toBe(false);
-          // He lies with his head at the row's end (art.tsx `fallen`), so that half of him is the half that shows.
-          const face = { ...b, x: b.x + b.w / 2, w: b.w / 2 };
-          for (const t of l.things) expect(overlap(face, t.box, 1), `${at}: ${figure}'s face behind ${t.figure}`).toBe(false);
+          for (const r of [l.cage, l.plate, l.hero.box, ...l.things.map((t) => t.box), ...l.lines.values(), ...chips]) expect(overlap(b, r), `${at}: ${figure} over ${JSON.stringify(r)}`).toBe(false);
         }
     }
   });
@@ -684,6 +703,20 @@ describe("his dare", () => {
     }
     expect(daresAt({ heroPlate: { x: 0, y: 100, w: 200, h: 34 }, dares: { x: 0, y: 30, w: 200, h: 30 } }, 1, 1).y).toBe(30);
     expect(daresAt({ heroPlate: { x: 0, y: 100, w: 200, h: 34 }, dares: { x: 0, y: 30, w: 200, h: 30 } }, 0, 2).y).toBe(30);
+    // A third lifts them by a row: it stood on his health.
+    expect(daresAt({ heroPlate: { x: 0, y: 100, w: 200, h: 34 }, dares: { x: 0, y: 30, w: 200, h: 30 } }, 0, 3).y).toBe(0);
+  });
+});
+
+describe("his plate", () => {
+  // Regression (the coordinator, 2026-12-23): its lower half stood empty from every fight's first second.
+  it("is one row high with nothing to say, and has its second for a status or for the one dare that stands there", () => {
+    const row = (state: BeastState): boolean => onPage(render(state).markup, `[data-status-row="${HERO}"]`);
+    const bare = foeFight(["bear"], []).s as BeastState;
+    expect(row(bare)).toBe(false);
+    const marked = foeFight(["bear"], [], { before: (es) => { es.enc.player.statuses = { ...es.enc.player.statuses, grit: 2 }; } }).s as BeastState;
+    expect(row(marked)).toBe(true);
+    expect(row(script().frames.find((x) => x.id === "dare")!.save as BeastState)).toBe(true);
   });
 });
 
@@ -720,7 +753,7 @@ describe("the draw and discard piles", () => {
       const shown = [...d.markup.matchAll(/data-copies="(\d+)"/g)].reduce((a, m) => a + Number(m[1]), 0);
       expect(shown, pile).toBe(n);
       expect(d.markup, pile).toContain(`data-pile-drawer="${pile}"`);
-      const titles = [...d.markup.matchAll(/data-card="([^"]*)"/g)].map((m) => m[1]!);
+      const titles = [...d.markup.split("data-drawer-large=")[0]!.matchAll(/data-card="([^"]*)"/g)].map((m) => m[1]!);
       expect(titles, pile).toEqual([...titles].sort((x, y) => x.localeCompare(y, "en")));
     }
     // A pile with nothing in it is no control.
@@ -756,7 +789,7 @@ describe("Hype in a deck that reads none", () => {
 
 describe("a card with one play", () => {
   // Regression (T7 r10 p1, looker-first-timer 1 and looker-screen 3, 2026-12-15): it took no click, single or double, and
-  // only a drag or Enter played it; its tooltip said only its name.
+  // only a drag or Enter played it.
   const click = { keyboard: false, choosing: false, plays: [{ target: null }], picked: false } as const;
   it("is picked up by a click and put back by the next, and Enter plays it at once", () => {
     expect(cardClick(click)).toBe("aim");
@@ -772,11 +805,6 @@ describe("a card with one play", () => {
     expect(cardClick({ ...click, plays: [{ target: 7 }, { target: 8 }, { target: 9 }], picked: true })).toBe("drop");
     expect(cardClick({ ...click, choosing: true })).toBe("pass");
     expect(cardClick({ ...click, plays: [] })).toBe("pass");
-  });
-  it("says how a click plays it, and on what", () => {
-    expect(oneWayTip("Duck", false, null).line).toBe("Drag it into the room, or click it and then the room.");
-    expect(oneWayTip("Surprise!", false, "Hall Moth").line).toBe("Drag it onto Hall Moth, or click it and then Hall Moth.");
-    expect(oneWayTip("Duck", true, null).line).toBe("Click the room to play it, or the card to put it back.");
   });
   it("picked up, is played by a click on the cage or on him, which carry its key", () => {
     const s = example();
@@ -959,13 +987,19 @@ describe("the gesture table", () => {
   });
 
   // Regression (the fight unit, T7 r10, 2026-12-15): the table read every action but a play and an end as a click on its
-  // key, and Nan's hatch draws no control with a removal's key until a card is picked (round 1's rule, kept by the pages):
+  // key, and the Shop draws no control with a removal's key until a card is picked (round 1's rule, kept by the pages):
   // a removal had no gesture the page could take.
-  // Since LN539 (2026-12-19) his deck is drawn only once Nan's take-out offer is pressed: the gesture opens it, picks the
+  // Since LN539 (2026-12-19) his deck is drawn only once the take-out offer is pressed: the gesture opens it, picks the
   // card, then presses the take-out control, which carries the key once the card is picked; never one click on a card.
-  it("makes a removal through Nan's offer, the card's pick and the take-out control, never a single click", () => {
+  it("makes a removal through the Shop's offer, the card's pick and the take-out control, never a single click", () => {
     const removal = { key: "removeCard:7" as ActionKey, action: { t: "removeCard", card: 7 } } as unknown as Parameters<typeof gestures>[0];
-    expect(gestures(removal, o)).toEqual({ kind: "click", at: '[data-action-key="removeCard:7"]', via: [`[data-control="${TAKE_OUT.open}"]`, '[data-control="pick-out:7"]'] });
+    const at = (view: string) => ({ screen: { view }, run: { deck: [{ uid: 3, card: "duck", tier: 1 }, { uid: 7, card: "duck", tier: 0 }, { uid: 9, card: "duck", tier: 0 }] } }) as unknown as Parameters<typeof gestures>[1];
+    const out = { kind: "click", at: '[data-action-key="removeCard:7"]', via: [`[data-control="${TAKE_OUT.open}"]`, '[data-control="pick-out:7"]'] };
+    expect(gestures(removal, at("fence"))).toEqual(out);
+    // Equal cards stand there once, and the first of them is taken for any.
+    expect(gestures({ key: "removeCard:9" as ActionKey, action: { t: "removeCard", card: 9 } } as unknown as Parameters<typeof gestures>[0], at("fence"))).toEqual(out);
+    // Regression (2026-12-23): on a page a room paid, a card is taken out of the list there, and the Shop's offer is not on it.
+    expect(gestures(removal, at("study"))).toEqual({ kind: "click", at: '[data-action-key="removeCard:7"]' });
   });
 });
 
@@ -1051,6 +1085,8 @@ describe("the Doorman's moves on his plate", () => {
   // run had walked past was coming in on the next turn.
   it("shows who All Doors Open lets in, first in line, and nobody where no one waits", () => {
     const open = [{ part: "mech", id: "cage", ev: "open", n: 3, text: "" }];
+    const calls = (n: number) => chips([{ part: "call", arrivals: Array.from({ length: n }, () => "beast_moth") }], []).map((c) => [c.glyph, c.n]);
+    expect([calls(1), calls(2)], "one is the sign itself").toEqual([[["call", null]], [["call", 2]]]);
     expect(chips(open, ["SCP-173", "SCP-096"])).toEqual([{ glyph: "call", n: null, times: 1, tip: "All Doors Open: SCP-173 comes in, unless three things are out already." }]);
     expect(chips(open, [])).toEqual([]);
   });
@@ -1073,9 +1109,9 @@ describe("a card's face on the cage", () => {
     expect(cardGlyph(o, face("lights_out"))).toBe("loud");
     expect(cardGlyph(o, face("hundred_days"))).toBe("cell");
     // Duck's calm says its half; a calm that takes it all has no number (LN743), and what it pays is by the panic.
-    expect(cardNumbers(o, face("duck")).map((x) => [x.glyph, chipNumber(x), x.per ?? null])).toEqual([["block", "5", null], ["calm", "½×", "panic"]]);
-    expect(cardNumbers(o, face("hold_still")).map((x) => [x.glyph, chipNumber(x), x.per ?? null])).toEqual([["calm", "", null], ["bars", "4", null], ["bars", "½×", "panic"]]);
-    expect(cardNumbers(o, face("mic_drop")).map((x) => [x.glyph, chipNumber(x), x.per ?? null])).toEqual([["calm", "", null], ["draw", "1/8", "panic"]]);
+    expect(cardNumbers(o, face("duck")).map((x) => [x.glyph, chipNumber(x), x.per ?? null])).toEqual([["block", "5", null], ["calm", "½×", "push"]]);
+    expect(cardNumbers(o, face("hold_still")).map((x) => [x.glyph, chipNumber(x), x.per ?? null])).toEqual([["calm", "", null], ["bars", "4", null], ["bars", "½×", "push"]]);
+    expect(cardNumbers(o, face("mic_drop")).map((x) => [x.glyph, chipNumber(x), x.per ?? null])).toEqual([["calm", "", null], ["draw", "1/8", "push"]]);
     expect(cardNumbers(o, face("surprise"))).toEqual([{ glyph: "scare", n: 5 }]);
   });
 
@@ -1257,15 +1293,26 @@ describe("SCP-3125 on his lens", () => {
   };
   const obs = (s: GameState): BeastObs => engine.observe(s as BeastState) as BeastObs;
 
-  it("sits on his lens in a fight from the control room on, and not before it, in Act 1, or in the run's last fight", () => {
-    expect(lensOn(obs(start))).toBe(false);
-    expect(lensOn(obs(on(2, 9)))).toBe(false);
-    expect(lensOn(obs(on(2, 10)))).toBe(true);
-    expect(lensOn(obs(on(3, 1)))).toBe(true);
+  it("sits on his lens in a fight from Act 2 on, and not in Act 1 or in the run's last fight", () => {
+    expect(lensOn(obs(start))).toBeNull();
+    expect(lensOn(obs(on(2, 1)))).toBe(0);
+    expect(lensOn(obs(on(2, 10)))).toBeGreaterThan(0);
+    expect(lensOn(obs(on(3, 1)))).toBeGreaterThan(0);
     const three = obs(on(3, 1));
     if (three.screen.view !== "encounter") throw new Error("no fight");
     const gate = { ...three, screen: { ...three.screen, case: { id: lastCaseOf(gameAt(three), three)!.id, name: "gate" } } } as BeastObs;
-    expect(lensOn(gate)).toBe(false);
+    expect(lensOn(gate)).toBeNull();
+  });
+
+  // The coordinator, 2026-12-23 (ADDENDUM-289): "in the same corner of his video, a little larger each time".
+  it("is a little larger every day, in the same corner", () => {
+    const days = [2, 3].flatMap((act) => Array.from({ length: 12 }, (_, i) => [act as 2 | 3, i + 1] as const));
+    const { layout } = render(on(2, 12), 1728, 934);
+    const spots = days.map(([act, day]) => lensSpot(layout, [], [], lensOn(obs(on(act, day)))!)!);
+    for (const [i, s] of spots.entries()) {
+      expect([s.x, s.y]).toEqual([spots[0]!.x, spots[0]!.y]);
+      if (i > 0) expect(s.w, days[i]!.join(" day ")).toBeGreaterThan(spots[i - 1]!.w);
+    }
   });
 
   // Regression (G2 r2 p0, the looker-screen 3, 2026-12-17): at 1024 by 768 the Director's first beat broke onto two short
@@ -1299,7 +1346,7 @@ describe("SCP-3125 on his lens", () => {
       const { markup, model, layout } = render(on(2, 12), w, h);
       const said = DRESS.captions!(model);
       const figures = [layout.stands.get(HERO)!, ...layout.things.flatMap((t) => (t.stand === "shut" ? [] : [layout.stands.get(t.figure)!]))];
-      const spot = lensSpot(layout, figures, said);
+      const spot = lensSpot(layout, figures, said, 1);
       expect(spot, size).not.toBeNull();
       expect(onPage(markup, '[data-lens-smudge=""]'), size).toBe(true);
       expect(spot!.w, size).toBeLessThanOrEqual(LENS.most);

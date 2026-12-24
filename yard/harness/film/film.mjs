@@ -8,6 +8,7 @@ import { homedir, loadavg } from 'node:os'
 import { createRequire } from 'node:module'
 import { basename, dirname, join, isAbsolute } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { WAIT_MS, lane } from './lay.ts'
 
 const HERE = dirname(fileURLToPath(import.meta.url)), ME = fileURLToPath(import.meta.url), MAC = process.platform === 'darwin'
 const FILMS = join(HERE, '../../loops/.cache'), folderOf = (name) => join(FILMS, name, 'film')
@@ -103,7 +104,7 @@ async function browser({ name, url, opt }) {
   const log = { inputs: [], sounds: [], longs: [], paints: [], pressable: null, contexts: [], unheard: [], refused: [], errors: [], moments: [] }
   let fresh = [], pointer = [size.width / 2, size.height / 2]
   // -- the page's own clock: the real one, `lag` ms behind; but while a film is taken picture by picture it stands (slow.js)
-  let lag = 0, stands = null, drawnAt = 0
+  let lag = 0, stands = null
   const now = () => stands ?? Date.now() - lag
   const rest = async (ms) => { if (stands === null) return sleep(ms); const until = stands + ms; while (stands !== null && stands < until) await sleep(4) }
   const fault = (text) => { log.errors.push({ t: now(), text }); fresh.push(text) }
@@ -117,11 +118,14 @@ async function browser({ name, url, opt }) {
   const cut = (from, to) => { const n = Math.max(0, to - from), a = new Float32Array(n * 2); for (let k = 0; k < n; k++) { const s = from + k; if (s >= 0 && s < hi && s >= hi - KEEP) { a[k * 2] = ring[(s % KEEP) * 2]; a[k * 2 + 1] = ring[(s % KEEP) * 2 + 1] } } return a }
   const s16 = (a) => { const o = Buffer.alloc(a.length * 2); for (let i = 0; i < a.length; i++) { const v = a[i]; if (v > 1 || v < -1) overs++; o.writeInt16LE(Math.max(-32768, Math.min(32767, Math.round(v * 32767))), i * 2) } return o }
   const pour = (to) => { if (to <= written) return; reach(to); enc.stdin.write(s16(cut(written, to))); written = to }
-  const pouring = setInterval(() => pour(Math.floor((Date.now() - T0 - 3000) * RATE / 1000)), 1000)
+  const pouring = setInterval(() => { lay(Date.now()); pour(Math.floor((Date.now() - T0 - 3000) * RATE / 1000)) }, 1000)
   function pcm(m) {
-    const step = m.rate / RATE, n = Math.round(m.n / step), at = Math.round((m.t - T0) * RATE / 1000) - n
-    const lane = lanes.get(m.id) || { next: at, silent: true }; lanes.set(m.id, lane)
-    const pos = Math.abs(at - lane.next) < 3600 ? lane.next : at; lane.next = pos + n
+    const step = m.rate / RATE, n = Math.round(m.n / step)
+    if (!lanes.has(m.id)) lanes.set(m.id, lane(RATE))
+    lanes.get(m.id).block({ m, step, n, t: m.t, heard: !!m.b, frame: Math.round(m.f / step), at: Math.round((m.t - T0) * RATE / 1000) - n })
+  }
+  const lay = (now) => { for (const l of lanes.values()) for (const b of l.due(now)) mix(b) }
+  function mix({ m, step, n, pos }) {
     if (!m.b || pos < 0) return
     reach(pos + n); const v = new Int16Array(Uint8Array.from(Buffer.from(m.b, 'base64')).buffer)
     for (let k = 0; k < n; k++) { const s = pos + k; if (s < written && s < hi - KEEP) continue; const x = k * step, i = Math.min(m.n - 1, Math.floor(x)), j = Math.min(m.n - 1, i + 1), u = x - i, o = (s % KEEP) * 2; ring[o] += (v[i * 2] * (1 - u) + v[j * 2] * u) / 8191; ring[o + 1] += (v[i * 2 + 1] * (1 - u) + v[j * 2 + 1] * u) / 8191 }
@@ -162,7 +166,7 @@ async function browser({ name, url, opt }) {
   }
   const page = await ctx.newPage(), cdp = await guard(page, true)
   page.on('frameattached', (f) => void guard(f)); ctx.on('page', (p) => { if (p !== page) { fault(`the page opened another window: ${p.url()}`); void guard(p) } })
-  page.on('framenavigated', (f) => { if (f !== page.mainFrame()) return; lag = 0; if (stands === null) return; stands = null; if (cast) cast.over = true; void cdp.send('Animation.setPlaybackRate', { playbackRate: 1 }).catch(() => {}); fault('the page was loaded anew, which a film taken picture by picture does not outlast: film it with --live') })
+  page.on('framenavigated', (f) => { if (f !== page.mainFrame()) return; lag = 0; if (stands === null) return; stands = null; if (cast) cast.over = true; fault('the page was loaded anew, which a film taken picture by picture does not outlast: film it with --live') })
   await cdp.send('Animation.enable').catch(() => {})
   page.on('console', (m) => { if (m.type() === 'error' && !/ERR_BLOCKED_BY_CLIENT/.test(m.text())) fault('console: ' + m.text().slice(0, 400)) })
   page.on('pageerror', (e) => fault('error in the page: ' + String(e.stack || e).slice(0, 500)))
@@ -177,11 +181,11 @@ async function browser({ name, url, opt }) {
     const f = join(cast.dir, `${String(cast.frames.length).padStart(5, '0')}.jpg`), t = (e.metadata.timestamp ? e.metadata.timestamp * 1000 : Date.now()) - lag
     cast.frames.push({ f, t }); cast.jobs.push(writeFile(f, Buffer.from(e.data, 'base64')).catch(() => {}))
   })
-  // Picture by picture: what CSS moves goes on for a moment, the page's clock follows by as much, the page draws one frame, and it is taken.
-  const inAll = (f, a) => Promise.all(page.frames().map((x) => x.evaluate(f, a).catch(() => null))), cssPace = (playbackRate) => cdp.send('Animation.setPlaybackRate', { playbackRate })
-  const stand = async () => { stands = now(); await cssPace(0); await inAll((t) => window.__filmClock?.hold(t), stands); drawnAt = await page.evaluate(() => window.__filmClock.drawn()) }
-  const onward = async () => { await cssPace(1); await sleep(24); await cssPace(0); const n = await page.evaluate(() => window.__filmClock.drawn()), t = stands + Math.min(100, Math.max(1, n - drawnAt)); drawnAt = n; await inAll((t) => window.__filmClock?.to(t), t); if (stands !== null) stands = t }
-  const wake = async () => { if (stands === null) return; const at = Math.max(stands, ...(await inAll(() => window.__filmClock?.state().stood)).filter((t) => t > 0)); lag = Date.now() - at; stands = null; await cssPace(1); await inAll((l) => window.__filmClock?.wake(l), lag) }
+  // Picture by picture: the page's clock goes on by a thirtieth of a second (slow.js), the page draws one frame, and it is taken.
+  const inAll = (f, a) => Promise.all(page.frames().map((x) => x.evaluate(f, a).catch(() => null)))
+  const stand = async () => { stands = now(); await inAll((t) => window.__filmClock?.hold(t), stands) }
+  const onward = async () => { const t = stands + 1000 / 30, at = await inAll((t) => window.__filmClock?.to(t), t); if (stands !== null) stands = Math.max(t, ...at.filter((x) => x > 0)) }
+  const wake = async () => { if (stands === null) return; const at = Math.max(stands, ...(await inAll(() => window.__filmClock?.state().stood)).filter((t) => t > 0)); lag = Date.now() - at; stands = null; await inAll((l) => window.__filmClock?.wake(l), lag) }
   const oneByOne = async () => { const c = cast; while (!c.over) { await onward(); const t = stands, { data } = await cdp.send('Page.captureScreenshot', { format: 'jpeg', quality: 88, optimizeForSpeed: true }), f = join(c.dir, `${String(c.frames.length).padStart(5, '0')}.jpg`); if (t === null) return; c.frames.push({ f, t }); c.jobs.push(writeFile(f, Buffer.from(data, 'base64')).catch(() => {})) } }
   const roll = async (slowly = false) => { rmSync(raw, { recursive: true, force: true }); const dir = join(raw, String(++castNo)); mkdirSync(dir, { recursive: true }); cast = { dir, frames: [], jobs: [] }; if (slowly) { cast.shots = oneByOne().catch((e) => { if (stands !== null) fault('the film broke off: ' + e.message) }); return } await cdp.send('Page.startScreencast', { format: 'jpeg', quality: 88, maxWidth: Math.round(size.width * scale), maxHeight: Math.round(size.height * scale), everyNthFrame: 1 }) }
   const halt = async () => { const c = cast; if (c.shots) { c.over = true; await c.shots } else await cdp.send('Page.stopScreencast').catch(() => {}); cast = null; await Promise.all(c.jobs); c.frames.sort((a, b) => a.t - b.t); return c } // they do not always arrive in the order they were taken
@@ -202,7 +206,7 @@ async function browser({ name, url, opt }) {
 
   async function finish(label, { begin, t0, end, how, noted, first, intervals, c, slowly = false, realT0 = t0 + lag }) {
     c ??= await halt()
-    await sleep(500); await flush(); await sleep(60)
+    await sleep(slowly ? 500 : WAIT_MS + 200); await flush(); await sleep(60); lay(Date.now())
     const lead = Math.max(300, +(moreOpt.before ?? 0)), A = Math.floor((realT0 - lead - T0) * RATE / 1000), Z = A + Math.floor((end - t0 + lead) * RATE / 1000)
     const a = slowly ? new Float32Array((Z - A) * 2) : cut(A, Z), wav = join(OUT, label + '.wav'), d = s16(a), h = Buffer.alloc(44); let peak = 0; for (const v of a) if (Math.abs(v) > peak) peak = Math.abs(v)
     h.write('RIFF', 0); h.writeUInt32LE(36 + d.length, 4); h.write('WAVEfmt ', 8); h.writeUInt32LE(16, 16); h.writeUInt16LE(1, 20); h.writeUInt16LE(2, 22); h.writeUInt32LE(RATE, 24); h.writeUInt32LE(RATE * 4, 28); h.writeUInt16LE(4, 32); h.writeUInt16LE(16, 34); h.write('data', 36); h.writeUInt32LE(d.length, 40); writeFileSync(wav, Buffer.concat([h, d]))
@@ -300,7 +304,7 @@ async function browser({ name, url, opt }) {
     return (closing = (async () => {
       clearInterval(pouring); clearInterval(idling); const L = [`${name} is closed (${why}).`]
       try { await flush(); await sleep(300); await ctx.storageState({ path: statePath, indexedDB: true }); L.push('What the game had saved is kept: `start` goes on from it, `start --fresh` does not.') } catch (e) { L.push('The save of the game could not be kept: ' + e.message) }
-      const end = Date.now(); pour(Math.floor((end - T0) * RATE / 1000)); enc.stdin.end(); await encDone
+      const end = Date.now(); lay(Infinity); pour(Math.floor((end - T0) * RATE / 1000)); enc.stdin.end(); await encDone
       await b.close().catch(() => {})
       try {
         const sounds = await Promise.all(log.sounds.map(named)); writeFileSync(join(SES, 'sounds.jsonl'), sounds.map((s) => JSON.stringify({ at: Math.round(s.t - T0), ...s })).join('\n') + '\n')
@@ -334,16 +338,23 @@ async function browser({ name, url, opt }) {
   }
 
   // -- wait to be spoken to
-  let spoken = Date.now(), busy = 0, line = Promise.resolve()
+  let spoken = Date.now(), busy = 0, line = Promise.resolve(), nap
+  // While nobody speaks to it, what moves without end stands: a page left open took a whole core of the machine with it.
+  const atRest = async (on) => { for (const f of page.frames()) await f.evaluate((on) => {
+    if (on) window.__idle = document.getAnimations().filter((a) => a.playState === 'running' && a.effect?.getComputedTiming().endTime === Infinity)
+    for (const a of window.__idle ?? []) on ? a.pause() : a.play()
+    if (!on) window.__idle = []
+  }, on).catch(() => {}) }
+  const doze = () => { if (!busy && !closing) nap = setTimeout(() => { line = line.then(() => busy || closing ? undefined : atRest(true)) }, 1500) }
   const server = createServer((req, res) => {
     if (req.headers['x-film'] !== key) { res.statusCode = 403; res.end('{}'); return }
-    let s = ''; req.setEncoding('utf8'); req.on('data', (d) => (s += d)); req.on('end', () => { busy++; spoken = Date.now()
-      line = line.then(async () => { let a; try { const { cmd, args, opt: o } = JSON.parse(s); a = { ok: true, text: await commands[cmd](args, o) } } catch (e) { a = { ok: false, text: 'It did not work: ' + (e.message || e) } } if (!closing) a.text += trouble(); res.end(JSON.stringify(a)); busy--; spoken = Date.now() }) })
+    let s = ''; req.setEncoding('utf8'); req.on('data', (d) => (s += d)); req.on('end', () => { busy++; spoken = Date.now(); clearTimeout(nap)
+      line = line.then(async () => { let a; await atRest(false); try { const { cmd, args, opt: o } = JSON.parse(s); a = { ok: true, text: await commands[cmd](args, o) } } catch (e) { a = { ok: false, text: 'It did not work: ' + (e.message || e) } } if (!closing) a.text += trouble(); res.end(JSON.stringify(a)); busy--; spoken = Date.now(); doze() }) })
   }); server.requestTimeout = 0; server.timeout = 0
   const idling = setInterval(() => { if (!busy && Date.now() - spoken > IDLE) void finishAll('nobody spoke to it for twelve minutes') }, 5000)
   for (const s of ['SIGTERM', 'SIGINT', 'SIGHUP']) process.on(s, () => void finishAll(`signal ${s}`))
   b.on('disconnected', () => { if (!closing) { console.log('the browser died'); rmSync(join(RUN, name + '.json'), { force: true }); rmSync(join(SLOTS, name + '.json'), { force: true }); process.exit(1) } })
-  await new Promise((r) => server.listen(0, '127.0.0.1', r))
+  await new Promise((r) => server.listen(0, '127.0.0.1', r)); doze()
   const hello = `${name} is open: ${url}\n  ${goOn ? 'It goes on from what this name had saved (--fresh begins anew).' : 'Nothing was saved: a first visit.'}\n  first picture after ${load.firstPictureMs} ms, "${load.canPress}" can be pressed after ${load.canPressMs} ms, all loaded after ${load.allLoadedMs} ms: ${load.files} files, ${load.kB} kB (about ${load.secondsAt20Mbit} s on a line of 20 Mbit/s)${filmText}\n  ${names}\n  folder: ${OUT}` + trouble()
   save(join(RUN, name + '.json'), { pid: process.pid, port: server.address().port, key, url, hello })
 }

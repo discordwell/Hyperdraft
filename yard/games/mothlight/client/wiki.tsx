@@ -121,11 +121,11 @@ export function refusal(card: Pick<HandCard, "name" | "cost">, energy: number, n
 }
 
 /** A hand card's tooltip where it can't be played now: why, and a way on that asks the wiki about it. */
-export function whyNot(m: Model, card: HandCard, rule: string | undefined): TipWords {
+export function whyNot(m: Model, card: HandCard): TipWords {
   const enc = encounterOf(m.obs);
   const asks = enc?.hand.find((h) => (h.uid as unknown as number) === card.uid);
   const reason = refusal(card, m.view?.encounter?.energy ?? enc?.energy ?? 0, asks?.refused === true ? asks.why : null);
-  return { title: cardLabel(card), line: rule === undefined || rule === card.text ? reason : `${rule} ${reason}`, more: { label: "Why?", go: () => openWhy(`${card.name}: ${reason}`, `Play ${card.name}`) } };
+  return { title: cardLabel(card), line: reason, more: { label: "Why?", go: () => openWhy(`${card.name}: ${reason}`, `Play ${card.name}`) } };
 }
 
 /** The fight as a refused card's Why sends it, in the game's words and only what the page shows. */

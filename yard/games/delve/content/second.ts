@@ -1,0 +1,18 @@
+// The one more foe of a fight on Hard, in Acts 2 and 3 (2026-12-23, as asked: "one more in each hard room of Acts 2 and 3 on
+// Hard", and then of their ordinary rooms). In a hard room it is whoever that room's noise sends: its one foe was felled on turn one
+// or two by the strongest decks before he had struck. In an ordinary room it is one more of the foe at its front: the
+// strongest decks lost nothing in half of those rooms, since what stood there struck twice at most, into walls. An ordinary
+// room whose own second wave is there by a set turn keeps only that (as asked). The bosses have none. The
+// middle fights name who comes (`hard` in each act's fights.ts); Watch on the Shelf names nobody, where one more of the kind
+// at once was too many, and in Crawlers, where it was too many on turn two, it comes on turn four. He is named the turn
+// before, comes in after the Work, and stands all of his first turn, turn two but there, with his move in sight. He is the fight's own: it ends once he has fallen too.
+
+import type { EnemySlot, WaveDef } from "../../../packages/core/src/index.ts";
+
+/**
+ * What Hard does to a fight, in one sentence, said where the difficulty is chosen and once in the wiki, and nowhere else.
+ * The words are as asked, 2026-12-23, the first sentence later that day (`HARD_HEALS` in index.ts has its number). The wall that opens is the hole behind her (mechanics/course/behind.ts).
+ */
+export const HARD_SAYS = "Wounds heal slower. In Acts 2 and 3 more come in, and the wall behind you opens.";
+
+export const second = (enemies: readonly EnemySlot[], turn = 2): WaveDef => ({ enemies: enemies as [EnemySlot, ...EnemySlot[]], turn, afterTurnEnd: true });

@@ -9,7 +9,7 @@
 // rollout policy's own `maxSteps` each of its turns.
 
 import type { Action, ActionKey, Game, Observation } from "@yard/core";
-import { actionKey, endTurn, favorOf, payloadsOf } from "@yard/core";
+import { actionKey, endTurn, favorOf, payloadsOf, uncompared } from "@yard/core";
 import type { Bot, BotOptions, Decision } from "./bots.ts";
 import type { PlanStep } from "./bots.ts";
 import { defaultsFor, followPlan, legalFor, planActions, planRest, runDecision, searchInfo } from "./bots.ts";
@@ -81,7 +81,7 @@ function playPlan(es: EncSim, plan: Plan, counter: SearchCounter): number {
  * target standing, and in a game whose modules list moves of their own, their word on it.
  */
 function holds(es: EncSim, play: Action): boolean {
-  if (listsMoves(es.game)) return canMake(es, play);
+  if (listsMoves(es.game) || play.t === "mech") return canMake(es, play);
   if (play.t !== "play") return true;
   return (es.enc.piles.hand.some((h) => h.uid === play.card) || favorOf(es, play.card) !== null) && (play.target === null || es.enc.enemies.some((e) => e.uid === play.target));
 }
@@ -125,7 +125,12 @@ export class EncounterSearchBot implements Bot {
     this.rest = [];
   }
 
+  /** All it tries it tries on copies, so the comparison of L62 is left to the fight itself (bots.ts SearchBot). */
   decide(obs: Observation, model: PublicModel): Decision {
+    return uncompared(() => this.decided(obs, model));
+  }
+
+  private decided(obs: Observation, model: PublicModel): Decision {
     if (obs.screen.view !== "encounter") {
       this.rest = [];
       return runDecision(this.game, obs, this.o, model.key);

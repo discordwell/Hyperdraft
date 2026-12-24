@@ -13,13 +13,15 @@ export const CARD_CSS = `
 .enc-cost[data-playable="false"] { background: var(--card); color: var(--on-card); border: var(--stroke-hair) dashed var(--cost-ring); }
 .enc-type-tag {
   position: absolute; left: 50%; bottom: -7px; transform: translateX(-50%); white-space: nowrap;
-  font-size: var(--fs-2xs); line-height: 13px; height: 13px; padding: 0 6px;
+  font-size: var(--fs-2xs); line-height: 1.18em; height: 1.18em; padding: 0 6px;
 }
 .enc-band {
   position: absolute; left: 5px; right: 5px; bottom: 5px; display: flex; align-items: center; justify-content: space-between;
   padding: 0 6px; background: var(--band); color: var(--on-band); border: none; border-radius: 0 0 calc(var(--radius-card) - 4px) calc(var(--radius-card) - 4px);
   min-height: 0; min-width: 0; font-size: var(--fs-xs); cursor: pointer;
 }
+/* A symbol the open step takes (encounter/serves.ts). */
+.sym-lit { display: inline-grid; place-items: center; padding: 2px 3px; background: var(--sym-lit); color: var(--sym-lit-ink); --cut: var(--sym-lit); border-radius: 3px; }
 div.enc-band { cursor: default; }
 .enc-band-say { visibility: hidden; font-family: var(--font-display); font-size: var(--fs-sm); letter-spacing: var(--track-display); }
 .enc-band:hover .enc-band-say, .enc-band:focus-visible .enc-band-say { visibility: visible; }
@@ -45,7 +47,7 @@ div.enc-band { cursor: default; }
   background: linear-gradient(to top right, transparent calc(50% - 2px), var(--mark) calc(50% - 2px), var(--mark) calc(50% + 2px), transparent calc(50% + 2px));
 }
 .up-new { background: var(--spot); color: var(--on-spot); padding: 0 2px; border-radius: 2px; }
-.kw { font-variant-caps: all-small-caps; letter-spacing: 0.03em; border-bottom: 1px dotted currentColor; cursor: help; }
+.kw { font-weight: 700; border-bottom: 1px dotted color-mix(in srgb, currentColor 60%, transparent); cursor: help; }
 .kw-link { display: inline; padding: 0; margin: 0; border: none; border-bottom: 1px dotted currentColor; border-radius: 0; background: none; color: inherit; font: inherit; text-transform: inherit; min-height: 0; min-width: 0; cursor: pointer; }
 .kw-link:hover { border-bottom-style: solid; }
 /* A word inside a held explanation (Words.tsx TipTerm): a way on in, underlined by its own decoration, since under a finger

@@ -30,11 +30,12 @@ export const ACT2_EVENTS = {
       { key: "short", name: "A short one", steps: [{ do: "heal", n: 14 }] },
       { key: "bottle", name: "The whole bottle", not: "left/old_milkers", steps: [{ do: "heal", n: "full" }, { do: "owe", what: "whole_bottle", for: { left: 3 } }] },
       // The Old Milkers are behind the bar, if she left them, and nothing there costs her.
-      { key: "bottle", says: "treat", name: "The whole bottle, on the Old Milkers", was: "left/old_milkers", steps: [{ do: "heal", n: "full" }] },
+      { key: "bottle", name: "The whole bottle, on the Old Milkers", was: "left/old_milkers", steps: [{ do: "heal", n: "full" }] },
     ],
   },
   "a2-union": {
     act: 2,
+    boss: "a2_town",
     choices: [
       { key: "feed", name: "Feed them", steps: [{ do: "pay", n: 70 }, { do: "owe", what: "downed_tools", for: "act" }] },
       { key: "borrow", name: "Borrow a hammer", steps: [{ do: "owe", what: "slow_gangs", for: "act" }, { do: "work", work: "upgrade", n: 2 }] },

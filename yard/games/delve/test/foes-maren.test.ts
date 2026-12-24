@@ -3,6 +3,7 @@
 
 import { describe, expect, it } from "vitest";
 import type { GameState } from "../../../packages/core/src/index.ts";
+import { fightId } from "../content/fights.ts";
 import { game } from "../content/index.ts";
 import { hasOf } from "../mechanics/course/foes/index.ts";
 import type { CourseState } from "../mechanics/types.ts";
@@ -21,8 +22,8 @@ function course(f: FoeFight, s: GameState): (number | null)[] {
     return thing === undefined ? null : f.uids.indexOf(thing.uid as never);
   });
 }
-/** What he does to her things, his ore apart. */
-const says = (f: FoeFight, t: ReturnType<typeof asShown>) => t.signs.filter((s) => s.kind !== "loosens").map((s) => [s.kind, "card" in s.on ? f.uids.indexOf(s.on.card as never) : null]);
+/** What he does to her things, his ore and his steps apart. */
+const says = (f: FoeFight, t: ReturnType<typeof asShown>) => t.signs.filter((s) => s.kind !== "loosens" && s.kind !== "stone").map((s) => [s.kind, "card" in s.on ? f.uids.indexOf(s.on.card as never) : null]);
 
 describe("The Mason", () => {
   it("moves everything standing one block right, whether or not it touches, and what is on the last block falls off", () => {
@@ -30,7 +31,7 @@ describe("The Mason", () => {
     const t = asShown(f);
     expect(course(f, t.next)).toEqual([null, 0, 1, null, null]);
     expect(says(f, t)).toEqual([["throws", 4], ["pushes", 1], ["pushes", 0]]);
-    expect(courseIn(t.next, game).stones ?? {}).toEqual({});
+    expect(Object.keys(courseIn(t.next, game).stones ?? {}), "his steps, on the free blocks nearest her once he has pushed").toEqual(["0", "3"]);
   });
 
   it("with the course full, throws down the last thing alone, and what is laid this Work moves with the rest", () => {
@@ -96,36 +97,37 @@ describe("The Mason", () => {
     expect(heard).toBe(`You have dug ${dug} ore since his last Break, so the next is ${3 * dug} less.`);
     saves(t.next, f.foes[0]!);
     expect(heard).toBeNull();
-    // What was dug before this Break is spent: the next one is whole again.
-    expect(asShown(nextTurn(f, edit(t.next, (es) => void (es.enc.enemies[0]!.intent = f.s.screen.screen === "encounter" ? f.s.screen.enc.enemies[0]!.intent : null), game), [])).lost).toBe(38);
+    // What was dug before this Break is spent: the next one is whole again, and he treads the two steps this one left.
+    expect(asShown(nextTurn(f, edit(t.next, (es) => { es.run.hp = 70; es.enc.enemies[0]!.intent = f.s.screen.screen === "encounter" ? f.s.screen.enc.enemies[0]!.intent : null; }, game), [])).lost).toBe(38 + 2 * 10);
   });
 
   it("shakes no ore loose with another move, or when he has lost the Break", () => {
-    for (const put of [{ key: "maren", move: "Spear" }, { ...BREAK, stilled: true as const }]) expect(asShown(foeFight([put], [], HARD)).signs).toEqual([]);
+    for (const put of [{ key: "maren", move: "Call the Watch" }, { ...BREAK, stilled: true as const }]) expect(asShown(foeFight([put], [], HARD)).signs).toEqual([]);
   });
 
   // 2026-12-23: strong decks felled him in three or four turns and lost nothing to him in 52 fights of 285.
   describe("his steps", () => {
     const stonesOf = (s: GameState) => Object.keys(courseIn(s, game).stones ?? {}).map(Number);
-    const step = (move: string, row: Row = []) => foeFight([{ key: "maren", move }], row, HARD);
+    // In his own room: in Act 2's other fights on Hard a part of each blow comes from behind her, and none does in a boss's.
+    const step = (move: string, row: Row = []) => foeFight([{ key: "maren", move }], row, { ...HARD, room: fightId(14) });
     const next = (f: FoeFight, s: GameState, row: Parameters<typeof nextTurn>[2] = []) => asShown(nextTurn(f, s, row));
 
-    it("lays two after First Step and after Stand and Jab, on the free blocks nearest her, and none after another move", () => {
-      for (const move of ["First Step", "Stand and Jab"]) expect(stonesOf(asShown(step(move)).next), move).toEqual([0, 1]);
-      for (const move of ["Break", "Spear", "Call the Watch"]) expect(stonesOf(asShown(step(move)).next), move).toEqual([]);
+    it("lays two after First Step, after his Break and after Stand and Jab, on the free blocks nearest her, and none after another move", () => {
+      for (const move of ["First Step", "Break", "Stand and Jab"]) expect(stonesOf(asShown(step(move)).next), move).toEqual([0, 1]);
+      for (const move of ["Spear", "Call the Watch"]) expect(stonesOf(asShown(step(move)).next), move).toEqual([]);
       // What stands has been pushed to blocks 2 and 4 by then.
       expect(stonesOf(asShown(step("First Step", stood("cairn", null, "cairn"))).next)).toEqual([0, 2]);
       // Four things fill all but the block his push bares.
       expect(stonesOf(asShown(step("First Step", stood("cairn", "cairn", "cairn", "cairn"))).next)).toEqual([0]);
     });
 
-    it("treads each one left on his next move, a blow past her walls and into her Guard, and it is gone", () => {
+    it("treads each one left on his next move, a blow past her walls and into her Guard, and it is gone, with his next two there after a Break", () => {
       // The wall takes the whole of his Break, and none of his steps.
       const f = step("First Step", [{ stands: { kind: "wall", health: 90 } }]), s = asShown(f).next;
       const t = next(f, s);
       // His Rise of 3 is in each.
       expect(t.signs.flatMap((x) => (x.kind === "treads" ? [[x.on, x.n]] : []))).toEqual([[{ block: 0 }, 13], [{ block: 2 }, 13]]);
-      expect([t.lost, stonesOf(t.next)]).toEqual([26, []]);
+      expect([t.lost, stonesOf(t.next)]).toEqual([26, [0, 1]]);
       expect(next(f, s, [null, null, null, "brace"]).lost).toBeLessThan(26);
     });
 
@@ -133,6 +135,8 @@ describe("The Mason", () => {
       const f = step("First Step"), s = asShown(f).next;
       const t = next(f, s, ["cairn", "pick"]);
       expect([t.signs.some((x) => x.kind === "treads"), t.lost]).toEqual([false, 41]);
+      // Each says what he would have trodden it for, his Rise in it, as `treads` does.
+      expect(t.signs.flatMap((x) => (x.kind === "breaks" && "block" in x.on ? [[x.on.block, x.n]] : []))).toEqual([[0, 13], [1, 13]]);
       expect(courseIn(t.next, game).built).toEqual([]);
       expect(t.hits.map(([foe]) => foe)).toEqual([f.foes[0]]);
     });

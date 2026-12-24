@@ -1,12 +1,77 @@
-// What The Last Eclipse turns into: the Diamond Ring if you hold light, Totality if you hold none, and at the end the Last
-// Dark, which a held light burns a hole in.
+// The Eclipse, that put the beacons out: the last fight of every run, in one of three ways (2026-12-24: the owner wants one
+// villain, there from the first minute). It stands over the last beacon itself, sits where the lamp was in a lighthouse that
+// walks (deadlight.ts), or lies in a whale (whale.ts, swallowed.ts). `face` is what is the same in all of them. Over the beacon
+// it turns into the Diamond Ring if you hold light, Totality if you hold none, and at the end the Last Dark, which a held
+// light burns a hole in.
 
-import type { Build, Finish, Part } from "./kit.ts";
-import { EYES, PIERCED, TAU, clamp, dice, fade, ink, max, mix, sides, times } from "./kit.ts";
+import type { Build, Finish, Kit, Now, Part } from "./kit.ts";
+import { EYES, PIERCED, TAU, clamp, dice, fade, fire, gold, ink, ivory, max, mix, pearl, sides, times, wardrobe } from "./kit.ts";
 
 const { sin, cos, abs, PI } = Math;
 const EDGE = 2, STONE = 3;
 const blaze: Finish = ["#e8f0ff", 0.2, 0.12, 1.5, EDGE];
+
+const { shell: VIOLET, light: PINK } = wardrobe(3);
+type Face = { readonly all: Part; readonly eye: Part; readonly pupil: Part; readonly corona: Part; readonly dial: Part };
+/**
+ * The disc, the light of what it covers round its edge, its crown and its one eye, `size` times as large as it stands over
+ * the last beacon; under half of that its crown stands still. `rim`: what the light round it is made of, if a lamp of the body's own is to turn it up; `rays`: how long its crown is.
+ */
+export function face(kit: Kit, parent: Part, x: number, y: number, z: number, size = 1, { rim = fire, rays = 1 }: { readonly rim?: Finish; readonly rays?: number } = {}): Face {
+  const all = kit.joint(parent, x, y, z), { joint } = kit;
+  all.scale.setScalar(size);
+  const still = size < 0.5, dial = still ? all : joint(all, 0, 0, -5), corona = still ? all : joint(all, 0, 0, -8), [back, behind] = still ? [-5, -8] : [0, 0];
+  dial.ring(gold, 0, 0, back, 43, 0.94);
+  dial.ring(PINK, 0, 0, back, 41, 0.38);
+  const marks = still ? 20 : 40;
+  times(marks, (i) => { const a = (i * TAU) / marks; dial.oval(i % 2 ? gold : rim, sin(a) * 43, cos(a) * 43, back + 0.3, 1, i % 2 ? 3 : 6, 1, -a); });
+  times(24, (i) => {
+    const a = (i * PI) / 12, long = 36 + (i % 2 ? 14 : 24) * rays, mid = 36 + 9 * rays;
+    corona.plume(i % 2 ? VIOLET : gold, 0.6, [sin(a) * 36, cos(a) * 36, behind, 5], [sin(a + 0.04) * mid, cos(a + 0.04) * mid, behind, 3], [sin(a + 0.14) * long, cos(a + 0.14) * long, behind, 0]);
+  });
+  all.oval(rim, 0, 0, 0, 40, 40, 8);
+  all.oval(ink, 3, -2, 5, 38, 38, 11);
+  times(12, (i) => { const a = (i * PI) / 6; all.star(sin(a) * 32, cos(a) * 30, 15, i % 2 ? 2 : 4, PINK); });
+  for (const s of sides) all.plume(gold, 0.4, [-30, 0, 19, 0], [0, s * 16, 19, 2], [30, 0, 19, 0]);
+  const eye = joint(all, 0, 0, 18);
+  eye.plume(ivory, 0.66, [-29, 0, 0, 0], [-13, 0, 0, 11], [0, 0, 0, 15], [13, 0, 0, 11], [29, 0, 0, 0]);
+  const pupil = joint(eye, -4, 0, 8);
+  pupil.oval(VIOLET, 0, 0, 0, 13, 13, 7);
+  pupil.ring(PINK, 0, 0, 5, 10, 1.2);
+  pupil.oval(ink, 0, 0, 7, 4, 12, 2);
+  pupil.star(-4, 5, 9, 5);
+  return { all, eye, pupil, corona, dial };
+}
+/** It looks about, blinks, and narrows its eye on a blow. `lids`: how far down they are, 0 to 1. */
+export function looks({ all, eye, pupil, corona, dial }: Face, { time, strike, hit }: Now, lids = 0): void {
+  if (dial !== all) dial.rotation.z = time * 0.11 + strike * 0.35;
+  if (corona !== all) corona.rotation.z = -0.09 * time - strike * 0.45;
+  pupil.position.x = -4 + sin(time * 1.6) * 2 - strike * 3;
+  pupil.scale.x = 1 - strike * 0.42;
+  eye.scale.y = max(0.05, (1 - 0.93 * max(0, sin(time * 1.16)) ** 160 * (1 - strike) - hit * 0.85 + strike * 0.25) * (1 - lids));
+}
+
+/** Over the last beacon, as itself. */
+export const lastEclipse: Build = (kit) => {
+  const { body, joint } = kit;
+  // It fills its place both ways.
+  kit.fills = true;
+  const its = face(kit, body, 0, 0, 0);
+  const veils = sides.map((s) => {
+    const veil = joint(body, s * 17, -19, 8);
+    times(4, (i) => {
+      const reach = 14 + i * 9;
+      veil.plume(i % 2 ? pearl : VIOLET, 0.63, [0, 0, -i, 6], [s * reach, 8 * i - 14, -i, 6], [s * (reach + 11), 14 * i - 20, -i, 3], [s * (reach + 6), 19 * i - 36, -i, 0]);
+      veil.oval(PINK, s * reach, 8 * i - 14, 4 - i, 1.25);
+    });
+    return { veil, s };
+  });
+  body.star(0, -30, 17, 12);
+  kit.moves((now) => {
+    looks(its, now);
+    for (const { veil, s } of veils) veil.rotation.z = s * (0.12 * sin(now.time * 1.8) - 0.55 * now.strike);
+  });
+};
 
 export const diamondRing: Build = (kit) => {
   const { body, joint, three } = kit;
@@ -43,9 +108,9 @@ export const diamondRing: Build = (kit) => {
   times(8, (i) => { const a = (i / 8) * TAU; cut.plume(["#ffffff", 0, 0.2, 0.6, STONE], 1, [11.6 * sin(a), 4, 11.6 * cos(a), 0.34], [6.4 * sin(a), 9.4, 6.4 * cos(a), 0.34]); });
   cut.rotation.x = 0.5;
   for (const [a, long, w] of [[0, 36, 1], [PI / 2, 36, 1], [PI / 4, 21, 0.7], [-PI / 4, 21, 0.7]] as const) for (const s of sides) rays.plume(["#dfe9ff", 0, 0.2, 0.86, STONE], 0.5, [0, 0, 0, w * 1.6], [s * long * 0.3 * cos(a), s * long * 0.3 * sin(a), 0, w * 0.6], [s * long * cos(a), s * long * sin(a), 0, 0]);
-  kit.moves(({ time, wind, strike, hit, move, tell }) => {
+  kit.moves(({ time, wind, strike, flares, hit, move, tell }) => {
     const flare = move === 1 ? max(wind * 0.6, strike) : 0, glitter = move === 0 ? strike : 0, fallen = tell("fallen"), jab = max(hit, 0.8 * glitter), beat = 0.5 + 0.5 * sin(time * 2.6);
-    kit.lamps[EDGE] = (0.85 + 0.12 * sin(time * 5) + 0.7 * strike + 0.5 * hit) * (1 - fallen);
+    kit.lamps[EDGE] = (0.85 + 0.12 * sin(time * 5) + 0.7 * flares + 0.5 * hit) * (1 - fallen);
     kit.lamps[STONE] = (0.85 + 0.25 * beat + 1.3 * flare + 0.4 * glitter) * (1 - fallen);
     near.rotation.z = -time * 0.32 - 2.4 * glitter; far.rotation.z = time * 0.22 + 1.8 * glitter;
     near.scale.setScalar(1 + 0.02 * beat - 0.05 * wind + 0.24 * jab - 0.5 * fallen); far.scale.setScalar(1 + 0.02 * (1 - beat) - 0.05 * wind + 0.17 * jab - 0.5 * fallen);

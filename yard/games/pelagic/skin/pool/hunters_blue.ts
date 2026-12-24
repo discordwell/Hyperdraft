@@ -30,7 +30,7 @@ export function plump(knots: Knot[], n = 14): Knot[] {
 }
 /** The flat drawing (profile.ts) has no depth within a part: there, what lies on a skin is lifted off it by `z` to be seen. */
 export const lift = (j: Joint, z: number) => 'parts' in j ? z : 0
-export const flesh = (j: Joint, color: string, knots: Knot[], belly?: string, n = 14) => j.tube(color, plump(knots, n), 0, belly, 1)
+export const flesh = (j: Joint, color: string, knots: Knot[], belly?: string, n = 14, finish = 0) => j.tube(color, plump(knots, n), finish, belly, 1)
 
 /** A tooth: its root, its point, and how thick it stands. */
 export function tooth(j: Joint, [x, y, z]: V, [tx, ty, tz]: V, r: number, color: string = p.foam, bow = 0) {
@@ -162,7 +162,7 @@ function barracudinas({ body, moves }: Rig) {
     fish.fin(web, [[-73, -2], [-81, -8.4], [-89, -9.4], [-92, -6], [-93, -1]], 0, 1)
     return { fish, lie, up, near, size, own, i }
   })
-  moves.push(({ t, breath, strike, coil, recoil, sink, leave, n, then }: Told) => {
+  moves.push(({ t, breath, strike, coil, recoil, sink, leave, n, then, away }: Told) => {
     const left = clamp(n ?? ALL, 0, ALL), live = 1 - sink, mid = (left - 1) / 2
     for (const { fish, lie, up, near, size, own, i } of shoal) {
       // The nearest goes first: it rolls belly up and sinks away.
@@ -182,7 +182,8 @@ function barracudinas({ body, moves }: Rig) {
         lerp(x, 40 + 15 * (i % 3) + 6 * side, dart) + 9 * over - 13 * fated,
         lerp(y, 6 + (2.5 - i) * 17, dart) - 92 * over * over - 24 * fated,
         near)
-      fish.visible = gone < .97
+      // The nearest is the one that strikes: it is not here while it is on its way there.
+      fish.visible = gone < .97 && !(first && away === true)
       fish.scale.setScalar(size * (1 - .7 * ease(gone, .6, 1)))
       const bow = (.2 + .1 * sin(t * 1.3 + own)) * (1 - dart) * (i % 2 ? 1 : -1) + .5 * coil
       lie.turn(long * .42, 0, u => bow * (u - .4) + .1 * sin(t * 3 + own - u * 5) * live * u * (1 - .7 * dart) + .9 * over * (u - .4))

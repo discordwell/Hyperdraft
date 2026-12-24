@@ -1,8 +1,8 @@
 // What a fitting or a rider changes of the run between fights, and the one word of a fight that belongs to the run: that
 // Daisy stands up again, once. No card says one. Where each is read:
 //
-// - `runNumber`: the run's own numbers core asks a module for (core `Mechanic.economy`): the cards of a reward, a shop's
-//   shelf and prices, whether Water still lets her rest, and whether a rest goes on to a card.
+// - `runNumber`: the run's own numbers core asks a module for (core `Mechanic.economy`): the cards of a reward, whether
+//   a station still lets her rest, and whether a rest goes on to a card.
 // - `restedOn`: the cards made better as she rests. `standsUp`: her health when it would reach 0, once a run.
 // - `knowsUnknown` is the module's `sees` (index.ts).
 
@@ -16,25 +16,23 @@ import { alone, numberWord } from "../say.ts";
 import { TURNS } from "../worth.ts";
 import { trainTell } from "../tells.ts";
 
-export const ROAD: Family<never, never, never, "lastStand" | "noRest" | "restAndWork" | "restUpgrades" | "pickMore" | "shelfMore" | "shopLess" | "knowsUnknown"> = {
+export const ROAD: Family<never, never, never, "lastStand" | "noRest" | "restAndWork" | "restUpgrades" | "pickMore" | "knowsUnknown"> = {
   acts: {},
   tallies: {},
   hears: {},
   holds: {
     // Its health is had once in the twenty fights a run is.
     lastStand: { stack: "most", says: (a) => alone(`Once a run, when your health would reach 0, it becomes ${a.n} instead`), worth: (a) => (3 * a.n * 1.5) / (20 * TURNS) },
-    noRest: { stack: "any", says: () => alone("you can't rest at Water"), worth: () => -12 / TURNS },
-    restAndWork: { stack: "any", says: () => alone("at Water you may rest and work on a card, both"), worth: () => 4 / TURNS },
-    restUpgrades: { stack: "add", says: (a) => alone(`when you rest at Water, ${a.n === 1 ? "a random card is upgraded" : `${numberWord(a.n)} random cards are upgraded`}`), worth: (a) => (a.n * 3) / TURNS },
+    noRest: { stack: "any", says: () => alone("you can't heal at a station"), worth: () => -12 / TURNS },
+    restAndWork: { stack: "any", says: () => alone("at a station you may heal and upgrade a card, both"), worth: () => 4 / TURNS },
+    restUpgrades: { stack: "add", says: (a) => alone(`when you heal at a station, ${a.n === 1 ? "a random card is upgraded" : `${numberWord(a.n)} random cards are upgraded`}`), worth: (a) => (a.n * 3) / TURNS },
     pickMore: { stack: "add", says: (a) => alone(`choose from ${a.n === 1 ? "1 more card" : `${a.n} more cards`} after a fight`), worth: (a) => (a.n * 3) / TURNS },
-    shelfMore: { stack: "add", says: (a) => alone(`shops sell ${a.n === 1 ? "1 more fitting" : `${a.n} more fittings`}`), worth: (a) => (a.n * 2) / TURNS },
-    shopLess: { stack: "add", says: (a) => alone(`everything in a shop costs ${a.n}% less`), worth: (a) => a.n / 10 / TURNS },
     knowsUnknown: { stack: "any", says: () => alone("every Unknown stop shows what it is"), worth: () => 1 / TURNS },
   },
 };
 
 /** Which number of the run each word changes, and by how much of what holds. */
-const NUMBERS: Readonly<Partial<Record<EconomyField, StandingName>>> = { offerSize: "pickMore", fenceRelics: "shelfMore", fenceLess: "shopLess", noRest: "noRest", restAndStudy: "restAndWork" };
+const NUMBERS: Readonly<Partial<Record<EconomyField, StandingName>>> = { offerSize: "pickMore", noRest: "noRest", restAndStudy: "restAndWork" };
 
 /** What the fittings and riders add to a number of the run. */
 export function runNumber(game: Game, run: RunState, field: EconomyField): number {

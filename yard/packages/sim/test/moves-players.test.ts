@@ -3,9 +3,9 @@
 
 import { describe, expect, it } from "vitest";
 import type { Action, ActionKey, GameState, Mechanic } from "@yard/core";
-import { actionKey, deckCards, legalActions, observe, playActionsOf, step } from "@yard/core";
+import { actionKey, deckCards, isPlayAct, legalActions, observe, playActionsOf, step } from "@yard/core";
 import type { Bot, BotSpec, Plan } from "../src/index.ts";
-import { T2_DEFAULTS, Waiter, decisionKind, greedyPolicy, lethalOnTheLast, listsMoves, longestTurn, makeBot, newStats, optionsOf, planWords, playMeasuredRun, playWaitFight, playsOf, probeDefaults, rand, sameMove, searchTurn, simIn, triedLines, turnMoves } from "../src/index.ts";
+import { LoopFinder, T2_DEFAULTS, Waiter, decisionKind, greedyPolicy, lethalOnTheLast, listsMoves, makeBot, newStats, optionsOf, planWords, playMeasuredRun, playWaitFight, playsOf, rand, sameMove, searchTurn, simIn, triedLines, turnMoves } from "../src/index.ts";
 import { RunRecord } from "../src/kit-record.ts";
 import { CALL, GUARD, JAB, ONE, PASSED, SWING, TWO, smithy, smithyGame, smithyTurn } from "./ways-game.ts";
 
@@ -60,15 +60,16 @@ describe("the players on a game whose module lists moves of its own", () => {
     expect(whole.home).toBeUndefined();
   });
 
-  it("the waiter waits with acts and ways too, and the loop probe ends its turns", () => {
+  it("the waiter waits with acts and ways too, and the search for turns without end plays its cards", () => {
     const start = smithyTurn(game, [SWING, CALL, GUARD, JAB], { rest: [GUARD, SWING, CALL, GUARD, GUARD, SWING], edit: foe(30) });
     for (const mode of ["search", "safe"] as const) {
       const waiter = new Waiter(game, makeBot(game, { bot: "greedy" }), 2, mode, { ...T2_DEFAULTS, maxSteps: 600 });
       expect(playWaitFight(game, start, waiter, 30).turns).toBeGreaterThan(2);
       expect([...waiter.line.keys()].join(", ")).toMatch(/Guard|Call|forge|end the turn/);
     }
-    const probe = longestTurn(game, { cards: [{ card: CALL, upgraded: true }, { card: JAB, upgraded: false }], relics: [] }, { ...probeDefaults(game), caseId: ONE, tries: 2 });
-    expect(probe.plays).toBe(2);
+    const finder = new LoopFinder(game, ONE);
+    finder.measure(1);
+    expect([finder.moved, finder.feeds.has(`${CALL}+`)]).toEqual([true, true]);
   });
 });
 
@@ -88,6 +89,15 @@ describe("a game whose only acts count as plays", () => {
     const both = { ...game, rules: { ...game.rules, mechanics: { defining: smithy({ over: { acts } }) as unknown as Mechanic } } };
     const all = turnMoves(simIn(both, s)).map(actionKey);
     expect(new Set(all).size).toBe(all.length);
+  });
+
+  it("where only some of its acts are plays, a search takes those, and the rest are listed after them", () => {
+    const some = { ...smithy().acts!, menu: () => ["bellows"], problem: () => null, play: { is: (p: string) => p === "stoke", menu: () => ["stoke"] } };
+    const g = { ...game, rules: { ...game.rules, mechanics: { defining: { ...plain, acts: some } as unknown as Mechanic } } };
+    const acts = (keys: readonly string[]) => keys.filter((k) => k.startsWith("mech:"));
+    expect(acts(turnMoves(simIn(g, s)).map(actionKey))).toEqual(["mech:smithy:stoke"]);
+    expect(acts(legalActions(g, s).map((l) => l.key))).toEqual(["mech:smithy:stoke", "mech:smithy:bellows"]);
+    expect(["stoke", "bellows"].map((payload) => isPlayAct(g, { t: "mech", id: "smithy" as never, payload }))).toEqual([true, false]);
   });
 
   it("the simple player does not start to buy", () => {

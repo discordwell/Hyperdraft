@@ -88,12 +88,21 @@ describe("P-keepsakes: the keepsakes", () => {
       if (KEEPSAKE_POOL[key].part !== "P-keepsakes") continue;
       expect([key, r.says]).toEqual([key, KEEPSAKE_WORDS[key]]);
     }
+    // 2026-12-23: twenty words at most on a face.
+    expect(KEEPSAKES.map((r) => [r.name, (r.says ?? "").split(/\s+/).length] as const).filter(([, n]) => n > 20)).toEqual([]);
     // A number said as a figure is the one the keepsake plays with.
     expect(KEEPSAKE_WORDS.vest).toContain(`${KEEP.vest.guard} Guard`);
-    expect(KEEPSAKE_WORDS.wedgebag).toContain(`Cracks ${KEEP.wedgebag.cracks}`);
-    expect(KEEPSAKE_WORDS.crock).toContain(`mend ${KEEP.crock.mend} health`);
+    expect(KEEPSAKE_WORDS.wedgebag).toContain(`${KEEP.wedgebag.cracks} Cracks`);
+    expect(KEEPSAKE_WORDS.crock).toContain(`heal ${KEEP.crock.mend}.`);
     expect(KEEPSAKE_WORDS.coin).toContain(`${KEEP.coin.gold} gold`);
     expect(KEEPSAKE_WORDS.oresack).toContain(`${KEEP.oresack.ore} ore`);
+  });
+
+  // 2026-12-23: with a Bag of Wedges, a Cold Chisel and a Glass of Glowworms it ended 8 of 12 hard rooms of Act 1 on the first
+  // turn, 2 without; each half alone, 2. The pair is as strong as it was, and its halves are met far apart.
+  it("Tinker's Box is offered from Act 2; what puts a status on every foe is, in Act 1", () => {
+    expect(relicOf("box")!.acts).toEqual([2, 3]);
+    for (const k of ["wedgebag", "coldchisel", "glowglass"]) expect([k, relicOf(k)!.acts]).toEqual([k, undefined]);
   });
 
   it("every point says what its number is and where it is read", () => {
@@ -156,6 +165,14 @@ describe("P-keepsakes: the keepsakes core carries, played in a fight of the pack
     const es = esOf(fightWith(5, ["wedgebag", "coldchisel", "glowglass"]));
     expect(es.enc.enemies.length).toBeGreaterThan(1);
     for (const e of es.enc.enemies) expect([stacks(e, CRACKS), stacks(e, UNDERMINED), stacks(e, BLINDED)]).toEqual([KEEP.wedgebag.cracks, KEEP.coldchisel.undermined, KEEP.glowglass.blinded]);
+  });
+
+  it("Splitting Wedges, Every Colour of Stone, Frost Wedge: every foe comes in with Cracks of the keepsake's own", () => {
+    const with_ = (k: CourseKeepsake) => esOf(fightWith(5, [k])).enc.enemies.map((e) => stacks(e, CRACKS));
+    const foes = esOf(fightWith(5, [])).enc.enemies;
+    expect([with_("splitting"), with_("colours")]).toEqual([KEEP.splitting.cracks, KEEP.colours.cracks].map((n) => foes.map(() => n)));
+    // Frost Wedge's grow by half as the first turn starts.
+    expect(with_("frostwedge")).toEqual(foes.map(() => KEEP.frostwedge.cracks + Math.floor((KEEP.frostwedge.cracks * KEEP.frostwedge.halves) / 2)));
   });
 
   it("Heavy Gloves: Wren starts each fight with Rise 2", () => {
@@ -269,12 +286,16 @@ describe("P-keepsakes: each point as the keepsakes held change its number", () =
     expect([atPoint("past", held(["oldapron"])), atPoint("past", held([]))]).toEqual([KEEP.oldapron.times, 0]);
   });
 
-  it("snap, stay, foeHit, foeSize: Leather Apron takes 3 off a snap and off a hit that reaches past walls; Salt Pouch has one card stay; Hard Hat meets the dark with Guard, and takes 3 off each hit from it", () => {
+  it("snap, stay, foeHit, foeSize: Leather Apron takes 3 off a snap and off a hit that reaches past walls; Salt Pouch has one card stay; Hard Hat meets the dark with Guard, and takes 3 off each hit from it and 1 off any other; Pocket Mirror 3 off a hit of the first turn", () => {
     expect([7, 1].map((n) => atPoint("snap", held(["apron"], { n })))).toEqual([7 - KEEP.apron.less, 0]);
     expect([atPoint("stay", held(["saltpouch"])), atPoint("stay", held([]))]).toEqual([KEEP.saltpouch.cards, 0]);
     expect((["fell", "salt", "hall"] as const).map((place) => atPoint("foeHit", held(["hardhat"], { c: courseOf(place), n: 1 })))).toEqual([0, 0, 0]);
     const size = (keys: readonly CourseKeepsake[], unlit: boolean, past: boolean) => atPoint("foeSize", held(keys, { n: 10, unlit, past }));
-    expect([size([], true, true), size(["hardhat"], true, false), size(["hardhat"], false, true), size(["apron"], true, false), size(["apron"], false, true)]).toEqual([10, 10 - KEEP.hardhat.less, 10, 10, 10 - KEEP.apron.less]);
+    expect([size([], true, true), size(["hardhat"], true, false), size(["hardhat"], false, true), size(["apron"], true, false), size(["apron"], false, true)]).toEqual([10, 10 - KEEP.hardhat.less, 10 - KEEP.hardhat.every, 10, 10 - KEEP.apron.less]);
+    const mirror = esOf(fightWith(4, ["pocketmirror"]));
+    const first = atPoint("foeSize", { es: mirror, c: null, n: 10 });
+    mirror.enc.turn = KEEP.pocketmirror.turns + 1;
+    expect([first, atPoint("foeSize", { es: mirror, c: null, n: 10 })]).toEqual([10 - KEEP.pocketmirror.less, 10]);
     expect(atPoint("foeHit", held([], { c: courseOf("fell"), n: 1 }))).toBe(1);
   });
 
@@ -295,7 +316,7 @@ describe("P-keepsakes: each point as the keepsakes held change its number", () =
     expect({ gain: none.w.gain, extra: none.w.extra }).toEqual({ gain: [0], extra: [0] });
   });
 
-  it("atWorkStart: under Bellows Chain an edge to the right of a Temper that lifts it fires once more, and rings; one to its left does not", () => {
+  it("atWorkStart: under Bellows Chain an edge to the right of a Temper that lifts it fires once more, and rings; so does the row's first edge, with no ring, and no other", () => {
     const temper = { kind: "spike", ops: [{ op: "edgeTier", count: "edges" }], spike: { grows: 0, ring: "ring" } } as unknown as CourseCardData;
     // Bluesilver Picks, which Temper counts under the unit fixture's bar ("raised") as under the shipped one.
     const bluePick = (uid: number, at: number) => ({ uid, at, card: "delve_pick", width: 1, tier: 2, data: { kind: "edge", ops: [], digs: 1 } as unknown as CourseCardData });
@@ -307,8 +328,24 @@ describe("P-keepsakes: each point as the keepsakes held change its number", () =
     const r = withHeld(rulesWith("fell", []), [keepsakeId("bellows")]);
     const x = { c: courseOf("fell"), r, w: { gain: [0, 0, 0], extra: [0, 0, 0] }, slots, row: [left, right], port, edges: [1, 0, 1] } as unknown as WorkCtx;
     atWorkStart(x);
-    expect(x.w.extra).toEqual([0, 0, KEEP.bellows.fires]);
+    expect(x.w.extra).toEqual([KEEP.bellows.fires, 0, KEEP.bellows.fires]);
     expect(rang).toEqual(Array.from({ length: KEEP.bellows.rings }, () => 1));
+    // With no Temper, the first alone.
+    const plain = { ...x, w: { gain: [0, 0, 0], extra: [0, 0, 0] }, slots: [slots[0], null, slots[2]] } as unknown as WorkCtx;
+    atWorkStart(plain);
+    expect(plain.w.extra).toEqual([KEEP.bellows.fires, 0, 0]);
+  });
+
+  it("atWorkStart: under Mason's Plumb a card beside a wall fires a tier higher, on either side of it, and none beside a flat one", () => {
+    const slot = (data: CourseCardData, width = 1, flat = false) => ({ uid: 1, card: "x", tier: 1, width, data, laid: false, built: { flat } });
+    const gain = (slots: unknown[]): number[] => {
+      const x = { c: courseOf("fell"), r: withHeld(rulesWith("fell", []), [keepsakeId("masonplumb")]), w: { gain: slots.map(() => 0), extra: slots.map(() => 0) }, slots, row: [], port: { marks: () => 0, statuses: () => 0, foes: () => [], emit: () => undefined }, edges: slots.map(() => 0) } as unknown as WorkCtx;
+      atWorkStart(x);
+      return [...x.w.gain];
+    };
+    const up = KEEP.masonplumb.tiers;
+    expect(gain([slot(moveCard, 2), null, slot(wall), slot(moveCard), slot(moveCard)])).toEqual([up, 0, 0, up, 0]);
+    expect(gain([slot(moveCard), slot(wall, 1, true), null, null, null])).toEqual([0, 0, 0, 0, 0]);
   });
 
   it("withHeld: under Mason's Plumb a Fold's data counts from the first wall (point foldFrom); openFace: under Mossy Cairn a Cairn on the last block leaves the face open", () => {
@@ -375,19 +412,20 @@ describe("P-keepsakes: the points that act on a fight of the pack", () => {
     expect(atPoint("turnStart", { es: esOf(holding(s, ["wedgebag"])), c: null, n: 0 })).toBe(0);
   });
 
-  it("close: Ore Sack pays 2 ore more when nothing arrived; Heavy Pack adds a Rubble to the deck for the run", () => {
+  it("close: Ore Sack pays 1 ore more, and 2 when nothing arrived; Heavy Pack adds a Rubble to the deck for the run", () => {
     const s = holding(fightWith(4, []), ["oresack", "heavypack"]);
     const es = esOf(s);
     const noise = es.enc.mech![NOISE] as unknown as NoiseState;
     noise.arrived = 0;
     const deck = Object.values(es.run.deck).filter((c) => c.card === "delve_rubble").length;
-    expect(atPoint("close", { es, c: courseIn(es), n: 3 })).toBe(3 + KEEP.oresack.ore);
+    expect(atPoint("close", { es, c: courseIn(es), n: 3 })).toBe(3 + KEEP.oresack.quiet);
     const rubble = Object.values(es.run.deck).filter((c) => c.card === "delve_rubble");
     expect(rubble.length).toBe(deck + KEEP.heavypack.rubble);
     expect(rubble.every((c) => c.lifetime === "run")).toBe(true);
-    // A fight that something arrived in pays nothing more.
+    // A fight that something arrived in pays less.
     noise.arrived = 1;
-    expect(atPoint("close", { es: esOf(holding(s, ["oresack"])), c: null, n: 3 })).toBe(3);
+    expect(atPoint("close", { es: esOf(holding(s, ["oresack"])), c: null, n: 3 })).toBe(3 + KEEP.oresack.ore);
+    expect(KEEP.oresack.quiet).toBeGreaterThan(KEEP.oresack.ore);
   });
 
   // Regression (the integrator, 2026-12-12; the fire census's Tier 0, "events do not add up after endTurn"): Heavy
@@ -419,13 +457,13 @@ describe("P-keepsakes: the points that act on a fight of the pack", () => {
     expect(atPoint("close", { es: esOf(holding(s, [])), c: null, n: 3 })).toBe(3);
   });
 
-  it("hit: Stonemason's Gloves add 1 to each of Wren's hits for each Cairn standing", () => {
+  it("hit: Stonemason's Gloves add 1 to each of Wren's hits, and 1 for each Cairn standing", () => {
     const es = esOf(holding(fightWith(4, []), ["masongloves"]));
     const c = courseIn(es);
     c.built = [0, 1].map((at) => ({ uid: 900 + at, card: "delve_cairn", tier: 1, at, width: 1, health: 0, flat: false, n: 0 }));
-    expect(atPoint("hit", { es, c, n: 5 })).toBe(5 + 2 * KEEP.masongloves.rise);
+    expect(atPoint("hit", { es, c, n: 5 })).toBe(5 + KEEP.masongloves.hits + 2 * KEEP.masongloves.rise);
     c.built[1]!.flat = true;
-    expect(atPoint("hit", { es, c, n: 5 })).toBe(5 + KEEP.masongloves.rise);
+    expect(atPoint("hit", { es, c, n: 5 })).toBe(5 + KEEP.masongloves.hits + KEEP.masongloves.rise);
   });
 
   it("reveal: Pocket Mirror shows every foe's move on the fight's first turn, and not after", () => {
@@ -503,19 +541,22 @@ describe("P-keepsakes: the course's calls, played through a Work", () => {
     expect(snapped(["apron"])).toEqual(bare.map((n) => n - KEEP.apron.less));
   });
 
-  it("hit (port.ts, P-rules): with Stonemason's Gloves a Pick beside the Mallet's Cairn hits 1 harder", () => {
+  it("hit (port.ts, P-rules): with Stonemason's Gloves a Pick hits 1 harder, and 1 again beside the Mallet's Cairn", () => {
     const bearAfter = (keys: readonly CourseKeepsake[]): number => {
       const s = fightWith(4, keys);
       const after = endTurn(s, `${inHand(s, "delve_pick")}@1`).state;
       return esOf(after).enc.enemies[0]!.hp;
     };
-    expect(bearAfter(["mallet"]) - bearAfter(["mallet", "masongloves"])).toBe(KEEP.masongloves.rise);
+    expect([[], ["mallet"] as const].map((k) => bearAfter(k) - bearAfter([...k, "masongloves"]))).toEqual([KEEP.masongloves.hits, KEEP.masongloves.hits + KEEP.masongloves.rise]);
   });
 
   it("turnStart (index.ts, P-rules): with Splitting Wedges every foe loses its Cracks as each of Wren's turns starts, the first and the next", () => {
-    const hp = (keys: readonly CourseKeepsake[]): number[] => esOf(endTurn(fightWith(5, keys), "").state).enc.enemies.map((e) => e.hp);
-    const split = hp(["wedgebag", "splitting"]);
-    expect(hp(["wedgebag"]).map((h, i) => h - split[i]!)).toEqual(split.map(() => 2 * KEEP.wedgebag.cracks * KEEP.splitting.ticks));
+    // By itself: the Cracks each foe comes in with fall off its health twice as each turn starts, once as the foes' own does.
+    const s = fightWith(5, ["splitting"]), foes = esOf(s).enc.enemies, had = KEEP.splitting.cracks, bare = esOf(fightWith(5, [])).enc.enemies;
+    expect(foes.map((e) => stacks(e, CRACKS))).toEqual(foes.map(() => had));
+    expect(foes.map((e, i) => bare[i]!.hp - e.hp)).toEqual(foes.map(() => had * KEEP.splitting.ticks));
+    const next = esOf(endTurn(s, "").state).enc.enemies, plain = esOf(endTurn(fightWith(5, []), "").state).enc.enemies;
+    expect(next.map((e, i) => plain[i]!.hp - e.hp)).toEqual(next.map(() => had * (1 + 2 * KEEP.splitting.ticks)));
   });
 
   it("close (index.ts, P-rules): a fight won with nothing arrived pays Ore Sack's ore; Heavy Pack's Rubble joins the deck", () => {
@@ -523,7 +564,7 @@ describe("P-keepsakes: the course's calls, played through a Work", () => {
     const rubble = (s: GameState): number => Object.values(s.run.deck).filter((c) => c.card === "delve_rubble").length;
     const bare = win(fightWith(4, []));
     const kept = win(fightWith(4, ["oresack", "heavypack"]));
-    expect([ore(kept) - ore(bare), rubble(kept) - rubble(bare)]).toEqual([KEEP.oresack.ore, KEEP.heavypack.rubble]);
+    expect([ore(kept) - ore(bare), rubble(kept) - rubble(bare)]).toEqual([KEEP.oresack.quiet, KEEP.heavypack.rubble]);
   });
 
   it("foeHit (index.ts beforeBlock, P-rules): with Hard Hat the meadow's foes in the dark meet Wren's Guard", () => {

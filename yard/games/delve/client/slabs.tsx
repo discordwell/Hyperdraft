@@ -1,0 +1,182 @@
+// The end of a won fight is a place and no page (2026-12-23, asked for: "The room the fight stood in stays, the last foe
+// lies there as he fell. She turns to the rock behind him and strikes it once; three slabs stand in the wall where she
+// struck"). What is offered stands in the rock, the black opening at its right is the way on, the hole in the floor before
+// her is dig on, and where the hand lay her pack's tiles lie while there is ore for one. views.tsx `Reward` and
+// phone/views.tsx `PhoneReward` stand their controls where this says; skin/rock.ts paints the rock.
+
+import type { CSSProperties, ReactNode } from "react";
+import { useEffect, useMemo, useState } from "react";
+import type { ActionKey, DesignBox, Rect } from "../../../packages/shell/src/game.ts";
+import { ActionButton } from "../../../packages/shell/src/ui/Button.tsx";
+import type { TipProps } from "../../../packages/shell/src/ui/Tip.tsx";
+import { at } from "../../../packages/shell/src/ui/place.ts";
+import { HpBar, HpNumbers } from "../../../packages/shell/src/ui/plate/PlateParts.tsx";
+import { figureAspect, look } from "./art.tsx";
+import { holeOf, useOpenFace } from "./digon.tsx";
+import { useLively, usePace } from "./lively.ts";
+import { DUSK, groundOf, type Hour } from "./plan.ts";
+import type { Stone } from "./raise.tsx";
+import { HERO, type Fell, type Model, type OpenFace } from "./shape.tsx";
+import { placeOfAct } from "./grid.tsx";
+import { REACH, struckAt, type DigRoom } from "./skin/digs.ts";
+import { tallOf as cellsTall } from "./skin/cast.ts";
+import { liesAcross, type Cells, type Rock } from "./skin/rock.ts";
+import { unitOf } from "./skin/rooms.ts";
+import { WonRoom, type Strikes } from "./skin/theatre.tsx";
+import { fightLayout, hourAt, tallOf, weightOf } from "./table.tsx";
+import { OUT } from "./taken.tsx";
+import { BREAKS, WON } from "./won.tsx";
+
+/** So many cells under a room's foot its ground is paving, its edge and the beds under that (skin/rooms.ts `brink`); from there down it is rock. */
+const BRINK = 70;
+
+/** Where everything stands, in px from the corner under the run bar. */
+export type WonPlaces = {
+  readonly room: DigRoom;
+  readonly unit: number;
+  /** The fight's own painting ends here, and its ground goes on to where it is cut off; the ledge is where the band of the hand began. */
+  readonly high: number;
+  readonly ledge: number;
+  readonly offers: readonly Rect[];
+  readonly way: Rect;
+  readonly pit: Rect | null;
+  /** Her plate, where the fight had it; a phone's bar says it large enough. */
+  readonly plate: Rect | null;
+  /** The last foe's feet, and how tall it stood. */
+  readonly lies: { readonly x: number; readonly y: number; readonly tall: number };
+  /** Where the rock begins and its foot. */
+  readonly from: number;
+  readonly foot: number;
+};
+/** What a room has to hold: what is offered, each as wide and as tall as it is at the least and at the most. */
+export type WonNeeds = { readonly n: number; readonly least: { readonly w: number; readonly h: number }; readonly most: number; readonly dig: boolean; /** How tall one so wide has to be. */ readonly tall?: (w: number) => number };
+
+const mix = (a: number, b: number, u: number): number => a + (b - a) * Math.min(1, Math.max(0, u));
+
+/** The desk's room: the fight's own layout, with nothing on it but her and the one who fell. */
+export function wonPlaces(size: DesignBox["size"], fell: Fell | null, need: WonNeeds): WonPlaces {
+  const of = fell?.of ?? 1, foes = Array.from({ length: of }, () => fell?.enemy ?? ""), known = fell !== null;
+  const l = fightLayout({ size, form: "desk" }, foes.map((_, i) => i + 1), 0, 4, 8, known ? { foes: foes.map((e) => figureAspect(look.figureArt(e))), heavy: foes.map((e) => weightOf(e) !== "medium"), tall: foes.map(tallOf) } : {}, of, of);
+  const { w, h } = size, bar = l.stage.y, unit = unitOf(l.stage), her = l.figures[0]!, he = l.figures[1 + (fell?.i ?? 0)] ?? her;
+  const k = Math.max(1, Math.round(her.height / unit)) / cellsTall("hero"), home = her.feet.x / unit, face = home + REACH * k, sill = 10;
+  const ground = l.ground - bar, foot = ground - sill * unit, from = Math.round(face) - 3;
+  const wayW = Math.round(mix(108, 150, (w - 1024) / 416)), wayH = Math.min(foot - 56, Math.round(wayW * 1.4));
+  const way: Rect = { x: w - wayW - Math.round(w * 0.045), y: foot - wayH, w: wayW, h: wayH };
+  const left = (from + 9) * unit, span = way.x - 4 * unit - left, gap = Math.round(mix(18, 34, (w - 1024) / 416));
+  const { n, least, most } = need, shape = least.h / least.w;
+  const cw = n === 0 ? 0 : Math.round(Math.max(Math.min(least.w, (span - (n - 1) * gap) / n), Math.min(most, (span - (n - 1) * gap) / n, (foot - 34) / shape)));
+  const ch = Math.max(Math.round(cw * shape), need.tall?.(cw) ?? 0), all = n * cw + (n - 1) * gap, x0 = Math.round(left + (span - all) / 2), top = Math.max(12, Math.min(18, Math.round((foot - ch) / 2)));
+  const ledge = l.bandTop - bar, high = l.stage.h, front = Math.min(ledge - 2 * unit, high + 22 * unit);
+  // He lies clear of the slabs, his head whole (2026-12-23, asked for), and of the hole and him who waits by it (digon.tsx): before it, or right of it where there is no room for that.
+  const pitX = Math.max(Math.round(face - 4) * unit, her.plate.x + her.plate.w + 10 * unit), pitW = Math.min(500, w - 40), right = pitX + pitW + 7 * unit, pitY = Math.max(ground + 5 * unit, front - 82), pitH = front - pitY;
+  const under = top + ch + unit, whole = known ? lieIn(fell.enemy, he.height, unit) : NOBODY, beside = need.dig && (under + whole.h > pitY - unit || he.feet.x - whole.w / 2 < pitX + pitW - 30);
+  const tall = he.height * Math.min(1, (front - under) / Math.max(1, whole.h), beside ? (w - right) / Math.max(1, whole.w) : 1);
+  const body = known ? lieIn(fell.enemy, tall, unit) : NOBODY, lieY = Math.round(Math.max(ground, Math.min(front, under + body.h)));
+  const lieX = beside ? Math.max(he.feet.x, Math.min(right + body.w / 2, w - body.w / 2)) : he.feet.x;
+  return {
+    room: { w: w / unit, home, face, hole: (way.x + way.w / 2) / unit, floor: ground / unit, unit, rows: (h - bar) / unit, k, sill },
+    unit, high, ledge, from, foot, way,
+    offers: Array.from({ length: n }, (_, i) => ({ x: x0 + i * (cw + gap), y: top, w: cw, h: ch })),
+    plate: { ...her.plate, y: her.plate.y - bar },
+    pit: need.dig ? { x: pitX, y: pitY, w: pitW, h: pitH } : null,
+    lies: { x: lieX, y: lieY, tall },
+  };
+}
+
+const NOBODY = { w: 0, h: 0 };
+/** How much room the one she felled takes as it lies, in px. */
+function lieIn(enemy: string, tall: number, unit: number): { readonly w: number; readonly h: number } {
+  const { w, h } = liesAcross(look.figureArt(enemy), Math.round(tall / unit));
+  return { w: w * unit, h: h * unit };
+}
+
+/** A phone's room: where phone/pages.tsx `wonLayout` stands the things, with the same room painted round them. `r`: its rects, from the page's corner. */
+export function phonePlaces(size: DesignBox["size"], bar: number, fell: Fell | null, r: { readonly offers: readonly Rect[]; readonly way: Rect | null; readonly pit: Rect | null; /** Her tiles' row, over which he lies. */ readonly forge: Rect | null; readonly ground: number; readonly sill: number }): WonPlaces {
+  const under = (x: Rect, by = 0): Rect => ({ x: x.x - by, y: x.y - bar - by, w: x.w + 2 * by, h: x.h + 2 * by });
+  const unit = 2, h = size.h - bar, ground = r.ground - bar, ledge = ground + 14, tall = Math.min(150, Math.round(ground * 0.6)), k = Math.round(tall / unit) / cellsTall("hero");
+  const home = (SIDE_W + tall * 0.33) / unit, face = home + REACH * k, sill = r.sill / unit, first = r.offers[0]?.x ?? size.w / 2, mid = r.offers.length === 0 ? size.w / 2 : (first + r.offers.at(-1)!.x + r.offers.at(-1)!.w) / 2;
+  // The dark way's crown stands clear of the bar (2026-12-23, asked for).
+  const crown = 12, out = r.way === null ? { x: size.w - 160, y: 4, w: 150, h: ground - r.sill - 4 } : under(r.way), way = { ...out, y: out.y + crown, h: out.h - crown };
+  // He lies under the slabs, his head whole, as large as the room there has him; on a phone too short for him not at all.
+  const slabs = Math.max(0, ...r.offers.map((x) => x.y + x.h - bar)) + 6, foot = Math.min((r.forge?.y ?? size.h) - bar - 6, ground + 48), stood = tall * 0.9, body = fell === null ? 0 : lieIn(fell.enemy, stood, unit).h;
+  const room = body === 0 ? 1 : Math.min(1, (foot - slabs) / body), fits = room < 0.35 ? 0 : room;
+  return {
+    room: { w: size.w / unit, home, face, hole: (way.x + way.w / 2) / unit, floor: ground / unit, unit, rows: h / unit, k, sill },
+    unit, high: ground + 10, ledge, foot: ground - r.sill, way, from: Math.round(Math.min(face - 3, first / unit - 12)),
+    offers: r.offers.map((x) => under(x)), plate: null, pit: r.pit === null ? null : under(r.pit, 4),
+    lies: { x: mid, y: Math.max(ground, Math.min(foot, slabs + body * fits)), tall: stood * fits },
+  };
+}
+const SIDE_W = 10;
+
+/** The dark way out, in parts of a window `h` px tall, for the page to close in on as she goes on (walk.tsx). */
+export const wonWay = ({ way }: WonPlaces, size: DesignBox["size"], bar: number): { readonly x: number; readonly y: number } => ({ x: (way.x + way.w / 2) / size.w, y: (bar + way.y + way.h * 0.6) / size.h });
+
+/** Where a card lies before her as she strikes it (raise.tsx), in px of the whole page. */
+export function wonStone({ room, unit }: WonPlaces, bar: number): Stone {
+  const on = struckAt(room), w = 16 * room.k;
+  return { x: (on.x + w / 2) * unit, y: bar + (on.y + 7) * unit, w: w * unit };
+}
+
+/** Who lies there: the last one she felled, or on a page come back to with no word of it, the last the fight names. */
+export function fellOn(m: Model): Fell | null {
+  if (m.fell != null) return m.fell;
+  const last = (m.shown ?? m.obs)?.won?.last ?? null;
+  return last === null ? null : { enemy: last, i: 0, of: 1 };
+}
+
+const cells = (r: Rect, unit: number): Cells => ({ x: Math.round(r.x / unit), y: Math.round(r.y / unit), w: Math.round(r.w / unit), h: Math.round(r.h / unit) });
+
+/** The room itself, under all that is pressed in it. */
+export function WonPlace(props: { readonly model: Model; readonly size: DesignBox["size"]; readonly bar: number; readonly places: WonPlaces; readonly face: OpenFace | undefined; readonly strikes: Strikes | null; readonly offers: string }) {
+  const { model: m, places: p, size, bar } = props, o = (m.shown ?? m.obs)!, { unit } = p, fell = fellOn(m), pace = usePace(), lively = useLively();
+  const act = o.inner.run.act, place = placeOfAct(act);
+  const hour: Hour = o.won === undefined ? DUSK : hourAt(place, o.inner.run.map, o.won.fight), ground = groundOf(place, hour);
+  const open = useOpenFace(props.face, p.room, lively);
+  const art = fell === null || p.lies.tall === 0 ? null : look.figureArt(fell.enemy), out = m.took != null && m.took.cards.length === 0 && m.took.relic === null;
+  const rock: Rock = { w: Math.ceil(size.w / unit), h: Math.ceil((size.h - bar) / unit), from: p.from, foot: Math.round(p.foot / unit), ground, beds: p.offers.map((r) => cells(r, unit)), way: cells(p.way, unit), pit: p.pit === null ? null : cells(holeOf(p.pit), unit), lamp: { x: Math.round(p.room.home + 8), y: Math.round(p.room.floor - 44 * p.room.k) }, deep: Math.round(p.high / unit) + BRINK };
+  return (
+    <WonRoom {...open} strikes={props.strikes} offers={props.offers} won={{ place, hour, high: p.high, rock, lies: art === null ? null : { art, x: p.lies.x / unit, y: p.lies.y / unit, tall: p.lies.tall / unit }, out: out && pace > 0 ? OUT * pace : null, breaks: { first: BREAKS.first * pace, next: BREAKS.next * pace } }} />
+  );
+}
+
+/** What stands in the rock: one slab, as thick as the stone it was cut from. */
+export const Slab = (props: { readonly r: Rect; readonly children: ReactNode }) => (
+  <div data-slab="" style={{ ...at(props.r), borderRadius: "var(--radius-card)", boxShadow: "4px 5px 0 var(--game-ink-slate-light)" }}>
+    {props.children}
+  </div>
+);
+
+/** The plate the room's small marks stand on, as a foe's health does in a fight. */
+export const ON_PLATE: CSSProperties = { background: "var(--plate)", color: "var(--paper)", borderRadius: 6, padding: "4px 10px" };
+
+/** Her plate as the fight had it: her health, what was given back running in as its marks land on the bar, and under it what the fight gave. */
+export function HerPlate(props: { readonly r: Rect; readonly hp: number; readonly most: number; readonly healed: number; readonly children: ReactNode }) {
+  const { r, hp, most, healed } = props, pace = usePace(), [back, setBack] = useState(healed === 0 || pace === 0);
+  useEffect(() => {
+    if (back) return;
+    const id = setTimeout(() => setBack(true), (WON.first + WON.ms) * pace);
+    return () => clearTimeout(id);
+  }, []);
+  const now = back ? hp : hp - healed;
+  return (
+    <div data-won="" data-tip-clear="" className="col" style={{ ...at(r), height: "auto", ...ON_PLATE, gap: 6, padding: "5px 8px 6px" }}>
+      <span className="row" style={{ gap: 8, alignItems: "center" }}>
+        <HpNumbers figure={HERO} hp={now} max={most} u={1} />
+        <HpBar hp={now} max={most} owner="hero" height={12} label={`Wren: health ${now} of ${most}`} />
+      </span>
+      {props.children}
+    </div>
+  );
+}
+
+/** The black way out: the whole of it is pressed, and its one word says what it is. */
+export function WayOn(props: { readonly r: Rect; readonly k: ActionKey; readonly tip: TipProps; readonly px?: number }) {
+  return (
+    <ActionButton actionKey={props.k} moveOn="skip" tip={props.tip} attrs={{ "data-tip-clear": "others", "data-way-on": "" }} style={{ ...at(props.r), minHeight: 0, minWidth: 0, padding: 0, border: "none", boxShadow: "none", background: "transparent", display: "flex", alignItems: "flex-end", justifyContent: "center", borderRadius: `${props.r.w / 2}px ${props.r.w / 2}px 0 0` }}>
+      <span className="display" style={{ marginBottom: "18%", padding: "5px 10px", borderRadius: "var(--radius)", background: "var(--btn)", color: "var(--on-btn)", fontSize: props.px ?? 20, lineHeight: 1.1 }}>
+        Skip
+      </span>
+    </ActionButton>
+  );
+}

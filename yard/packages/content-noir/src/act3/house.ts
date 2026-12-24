@@ -6,7 +6,8 @@
 import type { ActDef, BeatDef, BossDef, CaseDef, CaseId, CaseStepDef, Condition, EnemySlot, PieceKind, Place, Sym } from "@yard/core";
 import { caseId, stepKey, wayId } from "@yard/core";
 import { MARK_COPIED, TUESDAY_TAUGHT } from "../act1/flags.ts";
-import { LAST_WAVE_TURN, action, cycle, damage, defeat, fleeAll, later, player, says, step, summon, symbols, together, wave } from "../dsl.ts";
+import type { CaseRules } from "@yard/mechanics";
+import { LAST_WAVE_TURN, action, cycle, damage, defeat, fleeAll, later, onHard, player, saysOnHard, step, summon, symbols, together, wave } from "../dsl.ts";
 import { ASHWORTH, ASHWORTHS_REFLECTION, GUEST_FROM_BELOW, LUND_MASKED, SAL_MASKED, USHER } from "./enemies.ts";
 import { LUND_WENT, SAL_TAKEN } from "./flags.ts";
 
@@ -75,15 +76,18 @@ function theRite(kinds: readonly HouseKind[]): BeatDef {
 
 /** What the house hits for, times the turn it is: the pressure that never stops, whoever is standing and whatever is left to do. */
 const A_TURN = 4;
-const theHouse = damage({ base: 0, per: A_TURN, of: { count: "turn" } }, { target: player });
+const A_TURN_ON_HARD = 7;
+const theHouse = (each: number) => damage({ base: 0, per: each, of: { count: "turn" } }, { target: player });
+const rule = (each: number): CaseRules => ({ says: { line: `The house hits you every turn, ${each} harder each time.`, short: `The house: ${each} harder each turn`, sign: { pic: "house", n: `+${each}` } } });
+const letsOut = summon(GUEST_FROM_BELOW, 1, 1);
 /**
  * The glass (the Scene). It reaches for Augie every turn, harder each time, and every other turn it lets a Guest out as
  * well, until Ashworth comes through it. Behind it the house goes on hitting, so a man who has beaten everybody still
  * wants out.
  */
-const somethingReachesOut = action("something_reaches_out", "Something Reaches Out", [theHouse], "reach");
-const aGuestStepsOut = action("a_guest_steps_out", "A Guest Steps Out", [theHouse, summon(GUEST_FROM_BELOW, 1, 1)], "reach");
-const theHouseWantsYou = action("the_house_wants_you", "The House Wants You", [theHouse], "reach");
+const somethingReachesOut = onHard([theHouse(A_TURN_ON_HARD)], action("something_reaches_out", "Something Reaches Out", [theHouse(A_TURN)], "reach"));
+const aGuestStepsOut = onHard([theHouse(A_TURN_ON_HARD), letsOut], action("a_guest_steps_out", "A Guest Steps Out", [theHouse(A_TURN), letsOut], "reach"));
+const theHouseWantsYou = onHard([theHouse(A_TURN_ON_HARD)], action("the_house_wants_you", "The House Wants You", [theHouse(A_TURN)], "reach"));
 const glassPattern = cycle([], [somethingReachesOut, aGuestStepsOut]);
 const theMirror = { name: "The Mirror", pattern: { ...glassPattern, actions: [...glassPattern.actions, theHouseWantsYou] }, at: THE_GLASS } as const;
 
@@ -97,7 +101,7 @@ const hisReflection = { name: "His reflection steps out", meter: 3, advancedBy: 
 export function houseFor(kinds: readonly HouseKind[]): CaseDef {
   return {
     id: houseId(kinds), name: "The Ashworth House", act: 3, tier: "boss", street: false,
-    mech: says(`The house hits you every turn, ${A_TURN} harder each time.`, `The house: ${A_TURN} harder each turn`),
+    mech: saysOnHard(rule(A_TURN), rule(A_TURN_ON_HARD)),
     goesOn: "His fall doesn't end it: you're behind the glass, and you still have to get back.",
     place: chamber,
     opening: null,

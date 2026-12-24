@@ -14,7 +14,7 @@
 // Every ink is the skin's (skin.tsx `PALETTE`); nothing here is a literal colour (the colour lint).
 
 import type { GlyphName } from "./shape.tsx";
-import { PALETTE, speakerSvg } from "./skin.tsx";
+import { PALETTE, QUIET_SVG, speakerSvg } from "./skin.tsx";
 
 const CUR = "currentColor";
 
@@ -22,7 +22,7 @@ const CUR = "currentColor";
 const line = (d: string, w = 2.2, ink: string = CUR): string => `<path d="${d}" fill="none" stroke="${ink}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"/>`;
 /** A shape filled in the current colour, or an ink. */
 const solid = (d: string, ink: string = CUR): string => `<path d="${d}" fill="${ink}"/>`;
-/** A shape in its own flat ink, outlined in the current colour (the one ink line). */
+/** A shape in its own flat ink, outlined in the current colour (the one ink line). What is drawn on a pale one takes an ink too: the current colour is pale on the bar's green. */
 const inked = (d: string, fill: string, w = 1.6): string => `<path d="${d}" fill="${fill}" stroke="${CUR}" stroke-width="${w}" stroke-linejoin="round"/>`;
 const dot = (cx: number, cy: number, r: number, fill: string = CUR): string => `<circle cx="${cx}" cy="${cy}" r="${r}" fill="${fill}"/>`;
 const ellipse = (cx: number, cy: number, rx: number, ry: number): string => `M${cx - rx} ${cy}a${rx} ${ry} 0 1 0 ${2 * rx} 0a${rx} ${ry} 0 1 0 ${-2 * rx} 0Z`;
@@ -45,18 +45,22 @@ function burst(n: number, r1: number, r2: number, turn = -Math.PI / 2, cx = 12, 
 const CROSS = { a: "M6.2 6.6Q11.8 12.1 17.8 17.6", b: "M17.6 6.2Q12.3 11.9 6.4 17.8" } as const;
 const QUESTION = "M8.6 8.6c0-2.6 1.6-4.1 3.6-4.1 2.1 0 3.6 1.4 3.6 3.3 0 2.7-3.4 3-3.4 5.9";
 const DOOR = "M5 3h14v18H5Z";
+/** A fist from the front: four knuckles, and the thumb laid across under them. Asked for 2026-12-23: the hit was a burst, and read as a gear. */
+const FIST = "M3 9.6a2.6 2.6 0 0 1 4.6-1.7 2.6 2.6 0 0 1 4.4-.9 2.6 2.6 0 0 1 4.4.6A2.5 2.5 0 0 1 21 9.4V15a6 6 0 0 1-6 6H9a6 6 0 0 1-6-6Z";
+const FINGERS = "M7.6 9.2v3.6M12 8.6v4.2M16.4 9.2v3.6M5.6 15.6h7.2a1.9 1.9 0 0 0 1.9-1.9";
 const PERSON = (x: number, s: number): string => `${ellipse(x, 8.2 * s + (1 - s) * 12, 2.3 * s, 2.3 * s)}M${x - 3.6 * s} ${12 + 8 * s}v${-3.2 * s}a${3.6 * s} ${3.6 * s} 0 0 1 ${7.2 * s} 0v${3.2 * s}Z`;
 
 export const glyphs: Readonly<Record<GlyphName, { readonly svg: string; readonly title: string }>> = {
   // ---- the run bar and the piles ----
   health: { svg: inked("M9 3h6v6h6v6h-6v6H9v-6H3V9h6Z", PALETTE.green), title: "Health" },
-  prize: { svg: [17.2, 12.6, 8].map((y) => inked(ellipse(12, y, 8, 3.2), PALETTE.steel)).join(""), title: "Prize money" },
+  // One coin from the front. As asked, 2026-12-23: three discs on each other were not read as money.
+  prize: { svg: inked(ellipse(12, 12, 9.2, 9.2), PALETTE.steel, 1.8) + line("M15 9.2c-.5-1.3-1.6-1.9-3-1.9-1.8 0-3 .9-3 2.3 0 3 6 1.7 6 4.8 0 1.4-1.2 2.3-3 2.3-1.5 0-2.6-.6-3.1-1.9", 1.9) + line("M12 5.4v13.2", 1.6), title: "Prize money" },
   trophy: {
     svg: inked("M7 3.5h10v4.5a5 5 0 0 1-10 0Z", PALETTE.steel) + line("M7 5H4.5a2.6 2.6 0 0 0 2.6 4M17 5h2.5a2.6 2.6 0 0 1-2.6 4", 1.6) + line("M12 13v4", 2) + inked("M7.5 17.5h9V21h-9Z", PALETTE.steel) + inked("M12 14.6l-3 2.2v-3.2ZM12 14.6l3 2.2v-3.2Z", PALETTE.pink, 1),
     title: "Trophies",
   },
   deck: { svg: line("M4.5 6h10v14.5h-10ZM8.5 3h10v14.5"), title: "Deck" },
-  map: { svg: inked("M3 4h18v16H3Z", PALETTE.sheet) + line("M3 12h8.5M11.5 4v16M11.5 15H21", 1.6) + dot(17, 8, 2.1, PALETTE.pink), title: "Map" },
+  map: { svg: inked("M3 4h18v16H3Z", PALETTE.sheet) + line("M4 12h7.5M11.5 5v14M11.5 15H20", 1.6, PALETTE.print) + dot(17, 8, 2.1, PALETTE.pink), title: "Map" },
   draw: { svg: line("M4 6.5h9v13H4ZM18.5 4v10M15.5 11l3 3 3-3"), title: "Draw pile" },
   discard: { svg: line("M11 6.5h9v13h-9ZM5.5 14V4M2.5 7l3-3 3 3"), title: "Discard pile" },
   played: { svg: line("M3.2 7.6l7.2-2 3 11.4-7.2 2ZM13 4.5h8v12.5h-8Z"), title: "Cards played this turn" },
@@ -76,7 +80,7 @@ export const glyphs: Readonly<Record<GlyphName, { readonly svg: string; readonly
   // ---- a card and the turn: its Loud (a speaker), quiet, Block, bars put up, a scare ----
   loud: { svg: speakerSvg(3), title: "Loud" },
   // The speaker alone, struck through: a quiet card frightens nothing.
-  quiet: { svg: speakerSvg(0) + line("M15.4 9.2l5.4 5.6M20.8 9.2l-5.4 5.6", 2), title: "Quiet" },
+  quiet: { svg: QUIET_SVG, title: "Quiet" },
   block: { svg: inked("M12 2.5L20 5.5v6c0 5-3.6 8.4-8 10-4.4-1.6-8-5-8-10v-6Z", PALETTE.tileLight), title: "Block" },
   bars: { svg: [5, 9.4, 13.8, 18.2].map((x) => inked(`M${x - 1.2} 5h2.4v14h-2.4Z`, PALETTE.steel, 1.2)).join("") + inked("M3 3h18v2.6H3ZM3 18.4h18V21H3Z", PALETTE.door, 1.4), title: "Bars" },
   scare: { svg: inked(burst(9, 10.4, 5.6), PALETTE.pink, 1.4), title: "Frighten" },
@@ -101,12 +105,11 @@ export const glyphs: Readonly<Record<GlyphName, { readonly svg: string; readonly
   burst: { svg: line("M3 3.5h7v17H3Z") + inked("M10 3.5l6.6-2v21l-6.6-2Z", PALETTE.door, 1.4) + line("M19 6l3-2M19.6 12H23M19 18l3 2", 2), title: "Burst" },
 
   // ---- a thing: its nerve, its panic, its class, running in, a pick ----
-  nerve: { svg: line("M9 3h6v18H9Z") + solid("M9 13.6h6V21H9Z") + line("M5 7h2.4M5 12h2.4M5 17h2.4", 1.6), title: "Nerve" },
-  target: { svg: line(ellipse(12, 12, 9, 9), 2.6) + dot(12, 12, 4), title: "Fright to break" },
-  exact: { svg: line(ellipse(12, 12, 9.5, 9.5), 2.3) + line("M6.8 12.1l3.6 3.6 7-7.4", 2.7), title: "Exact break" },
+  // The cage's gate, open: where a thing goes whose Fright is full. It stands at the end of the Fright on its plate (2026-12-23; a target stood there).
+  into: { svg: line("M3 21V3h12v18", 2.4) + solid("M4.2 4.2h9.6V21H4.2Z", PALETTE.deep) + line("M15 3.2l6.4 2.6v16L15 21M18.2 4.8v16.6M15 9.4l6.4 1.6M15 15.4l6.4 1", 1.7), title: "Breaks here, and runs into your cage" },
+  exact: { svg: line(ellipse(12, 12, 9.5, 9.5), 2.3) + line("M6.8 12.1l3.6 3.6 7-7.4", 2.7), title: "Filled" },
   // Stopped 1 short of its nerve (Cut to Black): the exact break's ring with a 1 still to go.
   oneShort: { svg: line(ellipse(12, 12, 9.5, 9.5), 2.3) + line("M5.8 12.4h4M12.8 9l2.6-1.9v10", 2.5), title: "One short" },
-  panic: { svg: line("M2.5 13.5l3-5 3 8 3-10 3 10 3-8 3 5", 2.2), title: "Panic" },
   // The calm (LN153): the jolt of panic settling into a flat line.
   calm: { svg: line("M2.5 10.5l2.6-4.4 2.6 8 2.4-5.4 1.8 1.8H21.5", 2.2) + line("M2.5 18.4h19", 1.4), title: "Calms the cage" },
   safe: { svg: inked("M4 8h16v12H4Z", PALETTE.steel) + inked("M3 5h18v3H3Z", PALETTE.steelDark, 1.4) + line("M10 12.4h4", 2), title: "Safe" },
@@ -146,7 +149,7 @@ export const glyphs: Readonly<Record<GlyphName, { readonly svg: string; readonly
   // Jittery: it shakes on both sides, and jumps at each card aimed at it.
   jittery: { svg: inked(ellipse(12, 12, 5, 5), PALETTE.lemon, 1.6) + dot(10.2, 11.4, 1) + dot(13.8, 11.4, 1) + line("M4.6 6.4L2.8 9.2l1.8 2.8-1.8 2.8 1.8 2.8M19.4 6.4l1.8 2.8-1.8 2.8 1.8 2.8-1.8 2.8", 1.7), title: "Jittery" },
   // On Camera: his camera on it, running.
-  onCamera: { svg: inked("M15 11l6-3.4v8.8L15 13Z", PALETTE.steelDark, 1.4) + inked("M2.6 6.8h12.6v10.4H2.6Z", PALETTE.cream) + dot(6.4, 10.4, 1.7), title: "On Camera" },
+  onCamera: { svg: inked("M15 11l6-3.4v8.8L15 13Z", PALETTE.steelDark, 1.4) + inked("M2.6 6.8h12.6v10.4H2.6Z", PALETTE.cream) + dot(6.4, 10.4, 1.7, PALETTE.ink), title: "On Camera" },
   // Special Guest: one more head than it has.
   guest: { svg: inked(PERSON(8.6, 0.88), PALETTE.cream, 1.4) + line("M18.6 5v7M15.1 8.5h7", 2.2), title: "Special Guest" },
   shaken: { svg: line("M4 8c3-3 5 3 8 0s5 3 8 0M4 16c3-3 5 3 8 0s5 3 8 0"), title: "Shaken" },
@@ -154,7 +157,7 @@ export const glyphs: Readonly<Record<GlyphName, { readonly svg: string; readonly
   bleeding: { svg: solid("M12 2C8 8 6 11 6 14.5A6 6 0 0 0 18 14.5C18 11 16 8 12 2Z"), title: "Bleeding" },
 
   // ---- intents: a symbol and a number (L74) ----
-  hit: { svg: solid(burst(8, 10.6, 5.4, -Math.PI / 2 + 0.2)) + dot(12, 12, 2.6, PALETTE.paper), title: "Hit" },
+  hit: { svg: solid(FIST) + line(FINGERS, 1.3, PALETTE.paper), title: "Hit" },
   cut: { svg: line("M4.5 3.5v17M19.5 3.5v17", 2.4) + line("M8.2 8.2l7.6 7.6M15.8 8.2l-7.6 7.6", 2) + inked(ellipse(7, 17.4, 2, 2) + ellipse(17, 17.4, 2, 2), PALETTE.lemon, 1.2), title: "Cuts the bars" },
   // A boss's call: one more thing in through the door.
   call: { svg: line("M14 3h7v18h-7") + inked(PERSON(16.6, 0.66), PALETTE.lilac, 1.2) + line("M2.6 12h8.4M7.8 8.6L11.2 12l-3.4 3.4", 2.2), title: "Calls one in" },
@@ -164,11 +167,12 @@ export const glyphs: Readonly<Record<GlyphName, { readonly svg: string; readonly
   mend: { svg: inked(burst(8, 7.8, 4.2, -Math.PI / 2, 9.2, 10.4), PALETTE.pink, 1.4) + line("M18.6 5v14M15.2 15.6l3.4 3.4 3.4-3.4", 2.2), title: "Fright off" },
   // One of the Doorman's keys, its bow up and its bit down.
   key: { svg: inked(ellipse(12, 7, 4.6, 4.6), PALETTE.lemon, 1.8) + dot(12, 7, 1.7) + line("M12 11.8v9.4M12.4 16.2h3.8M12.4 20h4.8", 2.4), title: "Key" },
-  lost: { svg: solid(burst(8, 8, 4)) + line("M3.4 3.4l17.2 17.2", 2.6) + line("M3.4 3.4l17.2 17.2", 1, PALETTE.paper), title: "Skips its move" },
+  lost: { svg: solid(FIST) + line("M3.4 3.4l17.2 17.2", 4.4, PALETTE.paper) + line("M3.4 3.4l17.2 17.2", 2.2), title: "Skips its move" },
   // A4 r3 (LN715): Derealizing, a figure going to dashes.
-  // An hourglass: what is written beside it comes a turn from now.
-  winds: { svg: line("M5.5 3h13M5.5 21h13M7.4 3c0 5 3.4 6 4.6 9 1.2-3 4.6-4 4.6-9M7.4 21c0-5 3.4-6 4.6-9 1.2 3 4.6 4 4.6 9", 2) + solid("M8.8 20.2c.6-2.6 2.2-3.2 3.2-4.6 1 1.4 2.6 2 3.2 4.6Z"), title: "Winds up" },
-  fade: { svg: `<circle cx="12" cy="12" r="9.4" fill="none" stroke="${CUR}" stroke-width="2" stroke-dasharray="2.4 3.2"/>` + line("M12 6.6v4.2M12 13.2v4.2M6.6 12h4.2M13.2 12h4.2", 1.6), title: "Fades out of this world" },
+  // The same fist, hollow: what is written beside it comes a turn from now, and its chip is dashed as all is that is not yet
+  // (2026-12-23; it was an hourglass, and read as a count of turns).
+  winds: { svg: line(FIST, 1.9) + line(FINGERS, 1.4), title: "Hits next turn" },
+  fade: { svg: `<circle cx="12" cy="12" r="9.4" fill="none" stroke="${CUR}" stroke-width="2" stroke-dasharray="2.4 3.2"/>` + line("M12 6.6v4.2M12 13.2v4.2M6.6 12h4.2M13.2 12h4.2", 1.6), title: "Gone when this turn ends" },
   unread: { svg: `<circle cx="12" cy="12" r="9.6" fill="none" stroke="${CUR}" stroke-width="1.6" stroke-dasharray="3 2.6"/>` + line(QUESTION, 2) + dot(12.4, 17.4, 1.3), title: "Unknown move" },
 
   // ---- a dare: its bet and its forfeit ----
@@ -197,9 +201,9 @@ export const glyphs: Readonly<Record<GlyphName, { readonly svg: string; readonly
   raised: { svg: inked("M5.6 3h12.8v18H5.6Z", PALETTE.paper) + line("M8.6 12.6L12 9.2l3.4 3.4M8.6 17.2L12 13.8l3.4 3.4", 2.2, PALETTE.ink), title: "Raised face" },
   // His past videos (screens.json "Run history"): a stack of them, the front one's picture a plain triangle in the
   // current colour, so it never reads as the cover's pink play button.
-  videos: { svg: line("M7.4 3.4h13.2v10", 1.6) + inked("M3.4 7h13.4v13.6H3.4Z", PALETTE.paper) + solid("M8.4 10.6v6.4l5.4-3.2Z"), title: "Past videos" },
+  videos: { svg: line("M7.4 3.4h13.2v10", 1.6) + inked("M3.4 7h13.4v13.6H3.4Z", PALETTE.paper) + solid("M8.4 10.6v6.4l5.4-3.2Z", PALETTE.ink), title: "Past videos" },
   // The Site's book: Ruth's fat cream ring binder (packet "Character colours"), its rings on the spine and a label.
-  book: { svg: inked("M5 3h14v18H5Z", PALETTE.cream) + line("M9 3v18", 1.6) + inked(ellipse(9, 8, 1.5, 1.5) + ellipse(9, 16, 1.5, 1.5), PALETTE.steel, 1) + inked("M11.6 6.6h5v3.4h-5Z", PALETTE.paper, 1.2), title: "The book" },
+  book: { svg: inked("M5 3h14v18H5Z", PALETTE.cream) + line("M9 4v16", 1.6, PALETTE.ink) + inked(ellipse(9, 8, 1.5, 1.5) + ellipse(9, 16, 1.5, 1.5), PALETTE.steel, 1) + inked("M11.6 6.6h5v3.4h-5Z", PALETTE.paper, 1.2), title: "The book" },
   // Act 3's last stop, the front gate (story 6.1, 6.2), in the guards' grease pencil as the plan's other marks: two
   // posts and a gate of bars braced corner to corner.
   gate: { svg: grease("M3.4 21V3.4M20.6 21V3.4", 2.6) + grease("M3.4 7.2h17.2M3.4 19.4h17.2M3.6 19.2L20.4 7.4", 1.8) + grease("M9.1 7.2v12.2M14.9 7.2v12.2", 1.4), title: "Front gate" },

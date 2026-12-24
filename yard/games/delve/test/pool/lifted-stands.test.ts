@@ -13,8 +13,8 @@ import { cardDefOf, KINDS, kindId } from "../../mechanics/course/kinds.ts";
 import { idleAt, isTable, ridesDigs, sizeAt, stepsAt } from "../../mechanics/course/tiers.ts";
 import { COURSE_TUNING } from "../../mechanics/course/tuning.ts";
 import type { CourseView } from "../../mechanics/course/words.ts";
-import { NEVER_RAISED, cardText, growsTo } from "../../mechanics/course/words.ts";
-import type { CourseCardData, CourseOp } from "../../mechanics/types.ts";
+import { cardText, growsTo } from "../../mechanics/course/words.ts";
+import type { CourseCardData, CourseOp, DelveTuning } from "../../mechanics/types.ts";
 import { COURSE } from "../../mechanics/types.ts";
 import { fight } from "../helpers/pack-fight.ts";
 import type { Card, Fight, Setup } from "../helpers/pack-fight.ts";
@@ -33,7 +33,11 @@ function countsOf(key: KindKey, own: number): Game {
   const { onBuild, ...rest } = level(d);
   const built = of(onBuild ?? []);
   const data: CourseCardData = { ...rest, ops: of(d.ops), ...(built.length === 0 ? {} : { onBuild: built }) };
-  return { ...PACK, content: { ...PACK.content, cards: { ...PACK.content.cards, [def.id]: { ...PACK.content.cards[def.id]!, mech: { ...def.mech, [COURSE]: data as never } } as typeof def } } };
+  // Temper's steps by metal are the tuning's (2026-12-23).
+  const tuning = PACK.content.tuning as DelveTuning;
+  const mech = { ...tuning.mech, course: { ...tuning.mech[COURSE], temperPer: stepsAt(COURSE_TUNING.temperPer, own), temperGrows: stepsAt(COURSE_TUNING.temperGrows, own) } };
+  const levelled: DelveTuning = { ...tuning, mech };
+  return { ...PACK, content: { ...PACK.content, tuning: levelled, cards: { ...PACK.content.cards, [def.id]: { ...PACK.content.cards[def.id]!, mech: { ...def.mech, [COURSE]: data as never } } as typeof def } } };
 }
 
 /** The numbers Raise the Fold's walls gained, block by block, in the last Work. */
@@ -44,14 +48,15 @@ describe("a card that stands, lifted a tier: its face says what it does", () => 
   // Two walls to its left and, from the third Work, one to its right, so a wall is the first the foes strike till then; a
   // footing, a hit, a digger on the face, and Cracks to add to.
   const setup: Setup = { place: "hall", foes: [{ hit: 3, holds: { cracks: 1 } }, { night: true, hit: 2 }, {}], seam: { metal: 0, ore: 5000 } };
-  const play = (card: Card, game: Game, lift: number): { readonly told: Fight["told"][]; readonly at: number[] } => {
+  const play = (card: Card, game: Game, lift: number, wide: number): { readonly told: Fight["told"][]; readonly at: number[] } => {
     const f = fight(["shalewall", card, "turf", "wedgecairn", "pick", "sledge", "wall"], { ...setup, game });
     f.change((c) => {
-      c.len = 8;
+      c.len = 7 + wide;
       if (lift > 0) c.kept = { [String(f.uid(1))]: lift };
     });
     const told: Fight["told"][] = [];
-    for (const row of ["0@0 2@1 1@2 3@3 5@4 4@7", "5@4 4@7", "6@5 4@7", "4@7"]) {
+    // A card of two blocks moves what lies to its right one along.
+    for (const row of [`0@0 2@1 1@2 3@${2 + wide} 5@${3 + wide} 4@${6 + wide}`, `5@${3 + wide} 4@${6 + wide}`, `6@${4 + wide} 4@${6 + wide}`, `4@${6 + wide}`]) {
       f.work(row);
       // Less the narration of each fire, which says that the row lifted it.
       told.push(f.told.map((e) => (e.e === "mech" && e.ev === "fired" ? { ...e, told: "" } : e)));
@@ -64,11 +69,11 @@ describe("a card that stands, lifted a tier: its face says what it does", () => 
       const plain = countsOf(key, own);
       const def = PACK.content.cards[kindId(key)]!;
       // The plain pack's counts are one at every metal, so more of its cards say that no forge raises them.
-      const said = (text: string | null) => text?.replace(` ${NEVER_RAISED}`, "");
+      const said = (text: string | null) => text;
       expect(said(cardText(PACK, def, own + 1, [], own))).toBe(said(cardText(plain, plain.content.cards[def.id]!, own + 1)));
-      const lifted = play([key, own], PACK, 1);
-      const forged = play([key, own + 1], plain, 0);
-      expect(lifted.at.every((t) => t === own + 1), "it fires a tier higher").toBe(true);
+      const lifted = play([key, own], PACK, 1, KINDS[key].width);
+      const forged = play([key, own + 1], plain, 0, KINDS[key].width);
+      expect(lifted.at.every((t) => t === own + 1), "it gains a level").toBe(true);
       expect(lifted.told).toEqual(forged.told);
     }
   });

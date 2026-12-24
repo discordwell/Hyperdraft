@@ -100,9 +100,9 @@ a.kw, a.ent { color: inherit; text-decoration: underline dotted var(--red); text
 a.ent { text-decoration-style: solid; text-decoration-color: #d2312b66; }
 a.kw:hover, a.kw:focus, a.ent:hover, a.ent:focus { color: var(--red); }
 a.kw-status svg.g { margin-right: 2px; color: var(--red); }
-a.kw-symbol, .sym { display: inline-grid; place-items: center; width: 1.45em; height: 1.45em; border-radius: 50%; background: var(--slate-dark); color: var(--cream); --cut: var(--slate-dark); text-decoration: none; vertical-align: -0.32em; box-shadow: 1px 1px 0 var(--charcoal); margin: 0 1px; }
-a.kw-symbol:hover, a.sym:hover { background: var(--red); color: var(--cream); --cut: var(--red); }
-a.kw-symbol svg.g, .sym svg.g { width: 0.95em; height: 0.95em; vertical-align: 0; }
+a.kw-symbol:not(.chip), .sym { display: inline-grid; place-items: center; width: 1.45em; height: 1.45em; border-radius: 50%; background: var(--slate-dark); color: var(--cream); --cut: var(--slate-dark); text-decoration: none; vertical-align: -0.32em; box-shadow: 1px 1px 0 var(--charcoal); margin: 0 1px; }
+a.kw-symbol:not(.chip):hover, a.sym:hover { background: var(--red); color: var(--cream); --cut: var(--red); }
+a.kw-symbol:not(.chip) svg.g, .sym svg.g { width: 0.95em; height: 0.95em; vertical-align: 0; }
 
 /* Tooltip. It stands in the page, so a held one stays by its word as the page scrolls (W1 r2, looker-screen 7). The
    first, until it is held, lets the pointer through to the words under it (looker-screen 5: a rule word on the next line
@@ -384,6 +384,12 @@ ol.steps li { margin: 6px 0; }
 .tile:hover { transform: translate(-2px, -2px); color: var(--ink); box-shadow: 6px 6px 0 var(--red); }
 .tile-pics { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-bottom: 6px; }
 .tile-pics .pic { border: 2px solid var(--slate-dark); }
+/* A part's pictures as the fight's page shows them, each with its number and what it says. */
+.own-signs { list-style: none; margin: 4px 0 12px; padding: 0; display: flex; flex-wrap: wrap; gap: 6px 18px; }
+.own-signs li { display: inline-flex; align-items: center; gap: 8px; }
+.own-sign { display: inline-flex; align-items: center; gap: 4px; padding: 3px 9px; border-radius: 6px; background: var(--slate-dark); color: var(--cream); --cut: var(--slate-dark); }
+.own-sign svg.g { width: 26px; height: 26px; vertical-align: 0; }
+.own-sign b { font: 20px/1 var(--display); }
 .tile-glyphs { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 6px; }
 .tile-glyphs:empty { display: none; }
 .tile-glyphs svg.g { width: 34px; height: 34px; padding: 6px; border-radius: 50%; background: var(--slate-dark); color: var(--cream); --cut: var(--slate-dark); }
@@ -425,6 +431,7 @@ ul.narration { margin: 0; color: var(--muted); font-size: 15px; }
   .cf-title { font-size: 18px; }
   .cf-text { font-size: 13.5px; padding: 4px 8px 6px; }
   .cf-bar { padding-left: 34px; min-height: 30px; }
+  table.odds th, table.odds td, table.odds .n { padding-left: 0; padding-right: 9px; }
   .cf-cost { width: 34px; height: 34px; font-size: 22px; line-height: 28px; }
   .cf-syms .sym { width: 26px; height: 26px; font-size: 17px; }
   .te-name { font-size: 20px; }

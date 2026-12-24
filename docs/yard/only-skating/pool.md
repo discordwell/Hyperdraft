@@ -4,6 +4,8 @@ Two builders work from this page, one on the cards and one on the parts. It hold
 
 **How many.** The game offers 75 cards today. Its table has 103, but 7 are the starter and 21 are out of the offers. The first plan was 55 more, which makes 130. So this page has two shelves. The first shelf is 55 cards, landings 1 to 5. The second is 30 cards, landings 6 to 8, and it brings the game to 160. The second shelf needs one word that the first does not have. With the 40 parts the game offers 53, because Wire Pads leaves the offers. Toe Caps gives the same thing every turn.
 
+**What the first offer holds.** After a run's first fight she is offered only cards that put kinds and points on the line, give Block, draw a card or give energy, which is all that fight has shown (`mechanics/line/first-offer.ts` reads it off the card's data). From the second offer on it is every card.
+
 | Offered at 160 | Spin | Grind | Hands | Flip | No kind | Common | Uncommon | Rare |
 |---|---|---|---|---|---|---|---|---|
 | Today | 18 | 16 | 18 | 14 | 9 | 32 | 32 | 11 |
@@ -15,7 +17,7 @@ I played on Hard with the mouse before I chose: Act 1 twice, and Act 2 to its th
 
 | What I wished for | What answers it |
 |---|---|
-| A first pick that is a plan | Slam Section, Energy Drink, Hung Up, Show Off, Getting Warmer, Primo |
+| A first pick that is a plan | Slam Section, Energy Drink, Hung Up, Show Off, Getting Warmer |
 | Coin that does something in a fight. I died with 162 unspent | Energy Drink, Put Money on It, Hush Money, Bail Money, The Strongbox |
 | A use for the cards I could not pay for | Show Off, Blindside, Curl Up, Call It a Night, Not Yet |
 | A use for the three Ollies | Razor Tail, Locals Only, Wood Chipper, Stencil |
@@ -116,7 +118,7 @@ A clause that counts the bar at a landing counts the bar that was landed, so a f
 
 | Card | Kind | | Cost, print, points | Says | Fixed | Its one job | New word |
 |---|---|---|---|---|---|---|---|
-| **Primo** | flip | uncommon | 0, a flip, +2 | Lose 1 health for each other flip on the bar. This is back in your hand. | two flips | One more? |  |
+| **Primo** | flip | rare | 0, a flip, +2 | Lose 1 health for each other flip this turn. This is back in your hand. Never stale. | two flips | One more? |  |
 | **Getting Warmer** | none | common | Style, 1 | When you land, your next line starts with 3 points for each landing this fight. | 5 points | Each landing makes the next one bigger. |  |
 | **Barricade** | grind | common | 1, a grind, +3 | Gain 6 Block for each foe standing. | Ride: gain it again. | A wall as wide as the room. | `foes` |
 | **Call It a Night** | none | common | 0, joins no line | Discard your hand to draw that many more cards and gain 1 more energy next turn. | 1 more card and 1 more energy for each card | Gives up this turn for the next. | the price in hand |
@@ -229,7 +231,7 @@ The last three tables went in as one landing.
 
 A part is an event. A run gives about nine: one after the first fight, one from every hard fight and every boss, and what the shops sell. Each comes as a choice of three, one taken. Under each stands what it would do for the deck she holds: her deck as a strip of small cards with the ones it works with lit and counted ("12 of 18"), or what it would do now for a part that goes by coin, debts or how small the deck is. One of a hard fight's three, a boss's three and a shop's three always suits her deck (`mechanics/line/fit.ts`), and the rest are whatever comes.
 
-A Stash gives no part. It holds three unlike things of these five, one taken: a rare card, two cards taken out, two cards fixed, one card doubled, 120 coin (`content/map.ts` `STASH`).
+A Stash gives no part. It holds three unlike things of these five, one taken: a rare card, one card taken out, two cards fixed, one card doubled, 120 coin (`content/map.ts` `STASH`).
 
 Every part is good by itself in most decks, and far better in one. The owner, 2026-12-23: "artifacts can have downsides they generally shouldn't be one-trick-combo-ponies". So a part has a use of its own, said in the same breath as what it does for the deck it suits: a kind of trick, dear cards, few cards, long rides, Styles, falling, debt, coin. The use of its own is the same idea, smaller: the Slate Tape gives any deck 2 Grip, and a deck of hands more. How well a part suits a deck is read by one function, which the offer shows, the shop's and the bosses' dealing uses and the test player prices by.
 
@@ -247,7 +249,7 @@ Where a part comes from is half of what it does.
 
 A list with nothing left to give deals an ordinary part.
 
-A part that only does something beside something else you have is not offered to you without it. Pro Model asks for a Style in your deck, Worn-In Deck for a deck of 15 cards or fewer, and Crossed Ledger, Cracked Deck and the Dark God's Wheels for a blessing.
+A part that only does something beside something else you have is not offered to you without it. Pro Model asks for a Style in your deck, Worn-In Deck for a deck of 15 cards or fewer, and Cracked Deck and the Dark God's Wheels for a blessing.
 
 ### Landing 1: the eight a player notices most
 
@@ -257,9 +259,9 @@ A part that only does something beside something else you have is not offered to
 | **Razor Tail** | boss | Your plain cards cost 0 and Snap. On the first turn of a fight your other cards cost 1 less. | any boss | The three Ollies go away by being played, and a fight opens cheap. |  |
 | **The Strongbox** | boss | The landing that wins a fight pays 15 coin. Every landing deals 1 more for each 2 coin you hold over 150. | the Pay Wagon's own | A run that buys nothing. Every fight won is 15 coin nearer; at 300 it is 75 a landing. |  |
 | **Wood Chipper** | rare | Once a fight you can feed it a card from your hand. Three copies come out, each good for one free play. The card is gone from your deck for good. | the run list | Every fight she can turn one card into three free plays, and never has it again: a weak one to be rid of it, or her best one to win this fight. |  |
-| **The Provost's Whistle** | common | Every foe loses its turn on the first turn of a fight, and when a line rides on a second time. | the Provost's own | A turn to set up in every fight, and a line held for two rides gets another. | `flinch` |
+| **The Provost's Whistle** | common | When a line rides on a second time, every foe loses its turn. | the Provost's own | A free turn for whoever has paid for one: the first ride costs what it costs, the second nothing. |  |
 | **Shopping Cart** | uncommon | You take every card of a reward, or none. | the shop's list | Three cards at once, so skipping is a real question. |  |
-| **Bail Money** | uncommon | When you would die, pay all your coin and get 1 health for every 3. Nothing hurts you again until your next turn. | the shop's list | All her coin is a second life, and the more she kept the more of it there is. Without the second sentence the next foe in the same turn killed her at once. |  |
+| **Bail Money** | uncommon | When you would die, pay all your coin and get 1 health for every 3. Until your next turn, only what you pay yourself hurts you, and that can kill you. | the shop's list | All her coin is a second life, and the more she kept the more of it there is. Without the second sentence the next foe in the same turn killed her at once. |  |
 | **Stencil** | common | When you fix a card, every copy of it is fixed. | the shop's list | A second copy is worth drafting. |  |
 
 ### Landing 2
@@ -289,7 +291,7 @@ A part that only does something beside something else you have is not offered to
 | **Pit Pass** | uncommon | When a foe hits you, it takes 4. When they close in, every foe takes four times the hit. | dealt anywhere | The ride's clock runs for them too, and much faster. Until then whoever hits her pays for it. |  |
 | **Swellbow** | common | Gain 20 Block when you wipe out, and on the turn after you are first hurt in a fight. | dealt anywhere | Falling on purpose is a wall, and the first hit of a fight is answered by one. | `wipeOut` |
 | **No Skating Sign** | common | You are only offered the kind you hold most of, and cards of no kind. | Old No's own | Every page is about what you already do most. |  |
-| **Heavy Wheels** | common | Your tricks have 4 more points, or 15 more if their printed cost is 2 or more. | the run list | Every trick lands a little harder; fewer, bigger ones much harder: the 540, the Madonna, the Laser Flip. |  |
+| **Heavy Wheels** | common | Your tricks have 2 more points, or 15 more if their printed cost is 2 or more. | the run list | Every trick lands a little harder; fewer, bigger ones much harder: the 540, the Madonna, the Laser Flip. |  |
 | **Kicker** | common | What carries on past a foe you fell is multiplied by 3. | dealt anywhere | Aim at the smallest first. |  |
 
 ### Landing 4
@@ -298,9 +300,9 @@ A part that only does something beside something else you have is not offered to
 |---|---|---|---|---|---|
 | **Loose Trucks** | boss | 1 more energy every turn. Each fight starts with a wipe-out. | any boss | An energy for 4 health a fight, unless falling is the plan. | `wipe` |
 | **Twin Tail** | boss | Your tricks that cost 0 happen twice. | any boss | A deck of free tricks, and the plain ones too with Razor Tail and Locals Only. |  |
-| **Sawdust** | common | When you lose a symbol from the bar, +8 to the line. When you land, your next line starts with 3 points for each symbol on the bar. | dealt anywhere, from Act 2 on | Decay pays. A landing with a full bar starts the next line. | `shed` |
+| **Sawdust** | common | When you lose a symbol from the bar, +8 to the line. When you land, your next line starts with 2 points for each symbol on the bar. | dealt anywhere, from Act 2 on | Decay pays. A landing with a full bar starts the next line. | `shed` |
 | **Pro Model** | rare | Each fight starts with all your Styles in play. | dealt anywhere, from Act 2 on | Every Style she drafts is in play from the first turn, and none of them is ever a dead draw. |  |
-| **Crossed Ledger** | rare | Bailiffs you owe hit the other foes, not you, while any stand. Those on your side hit twice as hard. | dealt anywhere, while a debt is owed | Owe more, on purpose. Pay, and he hits twice as hard for her. |  |
+| **Crossed Ledger** | rare | What a foe hits you for, it owes you. Your next landing on it deals that much more. | dealt anywhere | Let the big one swing first, and land on him. |  |
 | **Worn-In Deck** | rare | On your first shuffle each turn, put two spins, two grinds, two hand tricks and two flips on the bar. | the run list, for a deck of 15 or fewer | A deck small enough to go round starts every bar full. | `shuffle` |
 | **Two-Tone Deck** | rare | A bar of exactly two kinds adds 2 to the multiplier, not 0.5. | dealt anywhere | Any two kinds, and no third. |  |
 | **Notched Deck** | rare | The last trick of a landing that fells a foe has 3 more points, for good. | the Huntsman's own | One trick grows all run long. |  |
@@ -321,9 +323,9 @@ One of the Management has had enough and quits: it waits past Old No, large, on 
 
 | Part | Who | Says | What it does to a run |
 |---|---|---|---|
-| **Can of Worms** | a handful of Brother Many | It eats the first card you play each fight, for good. Every line starts with all the tricks it has eaten on the bar. | A pick is food. A 540 fed is three spins on every landing for the rest of the run, and the deck gets smaller as the bar gets longer. |
-| **Finders Keepers** | Lost Property (only on a road he stands on) | Each turn it holds the dearest card left in your hand. Play it and you have it back every turn of that fight, and it goes off once more for each turn it waited. | Holding back. It stays held from one fight into the next, so every fight asks: is this the one I use it in? Played, it is there for all three rooms of a hard fight, for a dear card's energy each time; won, it is an ordinary card again and the winding starts from nothing. |
-| **Stamp of Approval** | the Inspector (only on a road he stands on) | Each landing bigger than the one before turns its first card into a free copy of its last trick, for good. It's in your next hand. | Beating yourself. What he begins on is what he is rid of, and what he ends on is what he wants nine of: the deck stays the size it is, gets sharper, and costs less each time. How little is enough now, so that the next one beats it too: three rooms are a climb, and a big one early leaves nothing to climb to. His sign says how far the line is from the last landing, and which card turns into which, so he rides once more to beat it. |
+| **Can of Worms** | a handful of Brother Many | It eats the first card you play each fight, for good. Every line starts with its last three meals on the bar. | A pick is food. A 540 fed is three spins on every landing till three more meals have pushed it out, so it asks for a good card each fight, and a poor one costs him a good one. The deck gets smaller, the bar does not get longer. |
+| **Finders Keepers** | Lost Property (only on a road he stands on) | It holds the dearest card you leave, till you play it. Then you have it every turn of that fight, and it goes off once more for each turn it waited, five at most. | Holding back. It stays held from one fight into the next, so every fight asks: is this the one I use it in? After five turns it is wound up all the way (its sign lights), and waiting longer brings nothing. Played, it is there for all three rooms of a hard fight, for a dear card's energy each time; won, it is an ordinary card again and the winding starts from nothing. |
+| **Stamp of Approval** | the Inspector (only on a road he stands on) | Each landing bigger than the one before turns its first card into a copy of its last trick, for good. It's in your next hand. The last five copies are free. | Beating yourself. What he begins on is what he is rid of, and what he ends on is what he wants nine of: the deck stays the size it is, gets sharper, and the five he made last cost nothing. How little is enough now, so that the next one beats it too: three rooms are a climb, and a big one early leaves nothing to climb to. His sign says how far the line is from the last landing, and which card turns into which, so he rides once more to beat it. |
 
 Put aside for these two: every card ever kept in every first hand (the same first turn every fight); one card that doubles each turn (carried through two acts it fells anybody); a held card used up by one landing (in a fight of three rooms it was spent on the first); no landing smaller than the best (one Ollie a turn wins the run); every fight opening with the best landing (ordinary fights are over before he plays); a card more for each best (the deck went from 20 cards to 38, and the trick he wanted came once a fight); the last trick worth double for each best (one card wins the run, and nothing else ever beats it); the best landing of the whole run as the one to beat (one freak landing in Act 2 and he never lifts the stamp again); a copy that is free only until it is played (a strong player lost as often as with nobody).
 
@@ -401,7 +403,7 @@ Cards: Push, Shrapnel, Easy Come, Powerslide, Bank It, Kitchen Sink, Too Easy, I
 Cards: Noise Complaint, Rot, Rail Burn, Axle Stall, Hurricane, Shrapnel, Ledge Hog, Let It Ride, Hangtime. Parts: Pit Pass, The Provost's Whistle, Training Wheels, Long Ride Home.
 
 **The crowd.** "Suet stands there alone, and that's no good to me. Say Yes: two Bailiffs walk in, and I have 2 more energy and two cards. Crowd Surf, Tough Crowd, Dominoes, Barricade for 18 Block, and I ride. Now a Kickflip, and Cannonball lands the lot on all three. Both Bailiffs go down, and Dominoes takes what each of them started with off Suet as well. That's 429 off him on my second turn."
-Cards: Say Yes, Crowd Surf, Tough Crowd, Barricade, Dominoes, Cannonball, Come At Me, Chicken. Parts: Crossed Ledger, which turns the Bailiffs you owe on everyone else, and Pit Pass.
+Cards: Say Yes, Crowd Surf, Tough Crowd, Barricade, Dominoes, Cannonball, Come At Me, Chicken. Parts: Crossed Ledger, which has every one of them owe you for its hits, and Pit Pass.
 
 Two more are there to be found. **The blood deck** is Seeing Stars, Primo, Break a Leg, Sleep When You're Dead, Knee Pads and Blood Tape. **The Styles deck** is any three Styles with Steeze, Encore and Pro Model.
 
@@ -437,6 +439,19 @@ Two more are there to be found. **The blood deck** is Seeing Stars, Primo, Break
 - Hair Trigger lands once the third trick has done all it says. `third` fires before a card's own words today, so the landing has to wait for them.
 - Kick Out lands in the foes' turn. The line is gone, so the rest of that turn takes no Grip and causes no fall.
 
+**Done again** (`line/stale.ts`)
+
+- The very same card again in one line counts half, then a quarter, then for nothing: its points, its symbols, its Block and what its words give. Halves round up, so one symbol is laid twice. The cards it draws and what it only moves about stay whole. The energy it gives and what it takes off the bar stay whole too, until the card counts for nothing: then it does neither.
+- It goes by the card and not by its name: a first deck has five Ollies, and each is a trick of its own. So the picture says which one is used: its edge is worn, tape holds its corner and it is scraped, more at a quarter and most at nothing (`client/scuffed.tsx`). Pointed at, it lights where it lies in the line. The page shows a stamp and the share; the reason is under the pointer (`againLine`).
+- What happens again counts as its play did and uses nothing up. For Double Take, Fingerflip, Encore, Ghost Ride and Stunt Double that is the trick before, or the last one, at what that one counted for.
+- For Twin Tail, One-Trick Pony and Déjà Vu it is the card she played, all it does: under Twin Tail a Double Take is there twice, and does the trick before it twice. One that counts for nothing happens for nothing twice.
+- A card pays for nothing it has nothing left of: at a quarter Fingerflip does no trick again, and takes no Grip.
+- Everything is fresh with the next line. A line ridden on is the same line, and a landing in the middle of a turn freshens nothing until the turn is over.
+- A trick past its last step is no trick: it counts for no golden hand, no third trick and nothing that counts tricks.
+- Only Primo is never stale. Its price grows by a health each time, over a landing in the middle of the turn too (Hair Trigger lands every third trick), so it ends by itself. A card like it needs a price no loop gives back; energy and cards are none, and neither is what Bail Money forgives, so she pays what her own cards ask with it too, and it pays once a turn: Whiplash Claim turns health into coin, and coin into more health than she paid.
+- A card that becomes another in the middle of a turn (the Stamp of Approval) is as used as the card it was. A new one each landing kept a deck that lands itself fresh for ever.
+- So a few cheap cards that draw each other can still go round, and add nothing past the fourth lap. `pnpm sim:loops --game only-skating` looks for a turn that goes on and still adds, with every card, Style and part.
+
 **What stays**
 
 - A card that stays keeps its points and its own symbols that are still on the bar. It counts as a trick in the line, and not as one played this turn.
@@ -448,7 +463,7 @@ Two more are there to be found. **The blood deck** is Seeing Stars, Primo, Break
 **The multiplier**
 
 - What `mult` adds outlasts every ride. A landing clears it.
-- Training Wheels' limit of 4 is applied last, to the whole multiplier.
+- Training Wheels add 1 to the multiplier for each ride first. Their limit, 6 and 5 more for each ride, is applied last, to the whole of it.
 - Grip Tape Halo and Two-Tone Deck go through the one function that reads the bar for a landing. Decay reads the real bar, and Grip counts real hand tricks.
 - The Strongbox and The Cleaver add after the multiplier, as Trench Wheels do. The Cleaver gives nothing on the first landing, 10 on the second and 20 on the third.
 
@@ -479,28 +494,29 @@ Two more are there to be found. **The blood deck** is Seeing Stars, Primo, Break
 - **Razor Tail** and **Locals Only** together make plain cards free tricks that Snap.
 - **Locals Only** takes the first kind the spot favours, the one its shape gives.
 - **Wood Chipper** and **Dumpster Key** never take your last card that adds to a line, as the shop's removal never does. A copy out of the Chipper is a first card like any other to the Can of Worms: it eats the copy, and the deck loses only the card that was fed. A skipped card still pays nothing. The key is a part you chose.
-- **Bail Money** pays every time, as long as you hold 75. The rest of that turn cannot hurt her.
-- **The Provost's Whistle** puts a foe's move off, and the foe still shows it until she rides: she may land instead, and then he makes it.
+- **Bail Money** pays once a turn, every time you hold the coin. The rest of that turn cannot hurt her.
+- **The Provost's Whistle** is blown by the ride: a foe shows its move until she rides, since she may land instead, and then it makes it. Nobody closes in on that ride either, so it takes nothing. A line's first ride is never free, and an empty line's never blows it. A foe only just in has no turn to lose. What a place takes for riding on it takes all the same.
 - **Sponsor's Sticker** asks nothing. With under 15 coin it takes nothing and gives nothing.
+- **Swellbow**'s Block for being hurt comes once a fight, as her next turn starts, so it stands against their next move.
 - **Loose Trucks'** fall is before the first turn, so that turn has the usual 3 energy.
 - **Pro Model**'s Style is in play before the first turn starts, so Vertigo pays on turn 1. The run's seed picks it.
 - **Long Ride Home** keeps the bar of the landing that won, as it lay there, and no points or cards. Closing in starts again. The multiplier takes the kept symbols, and Grip does not come with them.
 - **Double Set**, and a card that lands in the middle of a turn: a turn she has landed in is not one they close in on, and it does not count up.
 - **Blood Tape** never takes her last health: a card that would is not played. Block does not stop the price, and Knee Pads and Seeing Stars hear it.
-- **Bald Grip Tape** makes nobody fall: with no Grip to take, a ride that did not hurt takes nothing. A Grip spent in the middle of your turn draws at once.
+- **Bald Grip Tape** makes nobody fall: with no Grip to take, a ride takes 3 health and draws all the same. With 3 health or less it takes nothing, and a ride that hurt is a fall as without it. A Grip spent in the middle of your turn draws at once.
 - **Pit Pass** hits after they do, through the foes' Block, and also where the closing-in hit is held or goes into the line.
 - **Heavy Wheels** puts its points on every trick's face. A plain card under Locals Only is a trick, so it has them too.
 - **No Skating Sign** goes by the cards filed under each kind, Styles too. Where two tie for fewest it is the first of them, in the order spin, grind, hand tricks, flip, and the reward page says which.
-- **Crossed Ledger** sends a Bailiff's hit to the foe with the most health who is not a Bailiff. While he does, a small ledger stands beside his next hit and says who gets it.
-- **Kicker** doubles each time the landing carries on. The forecast and the blow use one function.
+- **Crossed Ledger** writes down the whole of a foe's hit, what her Block stopped of it too. A small ledger beside the foe says how much it owes. Her next landing on it takes the lot, and what is over carries on past it as any landing does.
+- **Kicker** multiplies again each time the landing carries on. The forecast and the blow use one function.
 - **Best Trick Medal** goes by points as they stand, and never picks a copy card or the card that asks. It holds for every card that says "the trick before it", and the card then says "the biggest trick in the line".
 - **Twin Tail**'s second go counts as a trick, so the next third trick is two away.
 - **Notched Deck** adds its point once a landing, to that very card and not to its copies, and the card's face says the new number. A card that is yours for one fight takes none.
 - **Hat on the Ground** pays as the last foe falls, and the page shows the coin then. The Undercity's double pay is fights' pay too, so it goes. It goes by how many times the landing could have won the whole fight, every foe from the health it came with: by what it had to spare, a run that lands in the thousands was paid thousands, and the shop had no question left to ask her.
-- **Unbending Plate** rounds up, so 1 Block stays 1.
+- **Unbending Plate** puts its 10 Block up before the first turn, and nothing is taken off her Block between turns.
 - **Bolt Cutters** draws a path to every stop of the next row, and keeps the ones you have walked.
 - **All-Nighter**: with nothing to choose, a Rest opens on the cards to fix.
-- **Sawdust** hears a symbol that decay takes and one that a card sells, each on its own.
+- **Sawdust** hears a symbol that decay takes and one that a card sells, each on its own. What it leaves on the next line counts the bar as it stood when she landed.
 
 ## Left out, and why
 

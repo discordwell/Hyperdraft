@@ -1,14 +1,15 @@
 // The title before the script (src/app/early.ts, node/early.ts): what the build writes into a game's page is the title
 // the script then draws, in the window and for the browser it finds, so nothing moves as the script takes it over.
 
-import { join } from "node:path";
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { readManifest } from "../../core/node/manifest.ts";
 import type { EarlyTitle } from "../node/early.ts";
-import { pageOf, quietMarkup, scriptOf, titlesOf, withEarlyTitle } from "../node/early.ts";
-import { loadClientWith, shellGameIds } from "../node/load.ts";
+import { clientForEarly, dressFor, pageOf, quietMarkup, scriptOf, titlesOf, toldOf, withEarlyTitle, withStart } from "../node/early.ts";
+import { shellGameIds } from "../node/load.ts";
 import type { Asked, EarlyTitles, Kept, Row } from "../src/app/early.ts";
-import { askedNow, earlyMarkup, keptNow, leftStills, markupAt, standEarly } from "../src/app/early.ts";
+import { askedNow, earlyMarkup, earlyUpright, keptNow, leftStills, markupAt, rounded, rowsOf, standEarly, startScript } from "../src/app/early.ts";
 import { Store } from "../src/app/store.ts";
 import type { GameClient, GameShape } from "../src/game.ts";
 import { KEY, storageKey } from "../src/game.ts";
@@ -18,21 +19,35 @@ import { memoryStore, readSettings, writeLast, writePast, writeSettings } from "
 import { ManualClock, fakeReplayer } from "./fixture/replayer.ts";
 import { tiny } from "./fixture/game.tsx";
 
+// Who watches the script it starts is tested by itself (lost.test.ts).
+vi.mock("../src/app/lost.ts", () => ({ watchScript: () => {} }));
+
 /** Games whose title draws only in a browser: they open on the waiting page (node/waiting.ts). */
 const IN_A_BROWSER = ["broadside"];
 
-const DRAW = join(import.meta.dirname, "../src/app/early-draw.tsx");
 const NEW: Kept = { save: false, runs: 0, streak: false, device: null };
 const FIRST_RUN: Asked = { hard: false, save: false, streak: false, notice: false };
 const NUMBER = /-?\d+(?:\.\d+)?(?:e-?\d+)?/g;
 
 /** Markup with what stands in for its pictures and the marks of his last runs out of it, and how far a move that goes by the clock has got: a drawing is stretched to its place, and the marks are not shown. */
-const bare = (html: string): string => html.replace(/data:image\/(?:svg\+xml|webp)[^&]*/g, "").replace(/animation-delay:-?[\d.]+m?s/g, "").replace(/\ue001\d+\ue002/g, "").replace(/<span[^>]*data-past-run=.*?<\/svg><\/span>/g, "");
+const bare = (html: string): string => html.replace(/data:image\/(?:svg\+xml|webp)[^&"]*/g, "").replace(/animation-delay:-?[\d.]+m?s/g, "").replace(/\ue001\d+\ue002/g, "").replace(/<span[^>]*data-past-run=.*?<\/svg><\/span>/g, "");
+
+/** What would ask the network for something: an address that is neither a drawing's mark, nor written out in the page itself, nor a place in it. */
+const ASKS = /\bsrc="(?!data:)|url\((?!(?:&quot;|["'])?(?:\ue001|data:|#))|<link\b|@import/;
 
 describe("the title before the script", () => {
-  it.each(shellGameIds().filter((id) => !IN_A_BROWSER.includes(id)))("%s's is the one the script draws", async (id) => {
+  // Regression (2026-12-24): a title that brings its own letters written out in its rules was taken for one that asks for them.
+  it("asks the network for nothing where its pictures and letters are written out in it", () => {
+    for (const asks of ['<img src="./a.webp">', "url(./a.woff2)", 'url("https://a.b/c.woff2")', "url(&quot;./a.webp&quot;)", '<link rel="preload">', '@import "a.css"']) expect(asks, asks).toMatch(ASKS);
+    for (const none of ['<img src="data:image/webp;base64,UklG">', 'src: url("data:font/woff2;base64,d09G") format("woff2")', "url(data:font/woff2;base64,d09G)", "url(&quot;\ue0014\ue002&quot;)", 'url("\ue0014\ue002")', "fill:url(#ink)"]) expect(none, none).not.toMatch(ASKS);
+  });
+
+  // A whole client is loaded, and drawn some hundreds of times: 5 to 20 s with the machine to itself, and over a minute beside other work.
+  it.each(shellGameIds().filter((id) => !IN_A_BROWSER.includes(id)))("%s's is the one the script draws", { timeout: 240_000 }, async (id) => {
     const m = readManifest(id);
-    const { client, other } = await loadClientWith<typeof import("../src/app/early-draw.tsx"), GameClient<GameShape>>(m, DRAW);
+    const { client, other, sheets } = await clientForEarly(m);
+    // Regression (2026-12-24): a title carried every picture its client fetches behind it, and stood after ten seconds in place of two.
+    expect(client.art?.part?.now().it ?? null).toBeNull();
     const seen = [[1728, 934], [1512, 860], [1366, 700], [1280, 720], [1024, 768], [1920, 970], [844, 390], [750, 340], [667, 331], [800, 360]] as const;
     // Each picture of it has a small copy, whose address is no place for the sizes between two boxes to be read.
     const shown = other.shownOn([other.titleOf(client, NEW), other.newRunOf(client, FIRST_RUN)], seen.flatMap(([w, h]) => {
@@ -42,6 +57,8 @@ describe("the title before the script", () => {
     const pictures = [...shown.pictures.keys()];
     const stills = Object.fromEntries([...pictures, ...shown.paintings.keys()].map((name, i) => [name, `data:image/webp;base64,UklGR${i}/1e5+20=`]));
     const titles = titlesOf(client as never, other, m.title, { records: true, urlOf: (address) => (pictures.includes(address) ? `./assets/${pictures.indexOf(address)}.webp` : null) }, stills);
+    // Regression (2026-12-23): one game's title and another's new-run page stood bare until the script came.
+    expect(dressFor(titles, other.lookOf(client).css, sheets).bare).toEqual([]);
     const stood = new Set<string>();
     const kepts: readonly (Kept | Asked)[] = [{ ...FIRST_RUN, notice: true }, { ...FIRST_RUN, hard: true }, { ...FIRST_RUN, hard: true, save: true, streak: true }, NEW, { save: true, runs: 0, streak: false, device: null }, { save: true, runs: 3, streak: true, device: titles.device.length > 0 ? 0 : null }, { save: "won", runs: 3, streak: true, device: null }];
     let drawn = 0;
@@ -50,7 +67,7 @@ describe("the title before the script", () => {
       if (!fit.ok) continue;
       for (const kept of kepts) {
         const html = earlyMarkup(titles, kept, fit.box)!;
-        for (const [name, still] of Object.entries(stills)) if (html.includes(`url(&quot;${still}&quot;)`)) stood.add(name);
+        for (const [name, still] of Object.entries(stills)) if (html.includes(`url(&quot;${still}&quot;)`) || html.includes(`url("${still}")`)) stood.add(name);
         const early = bare(html).replace(/^<div[^>]*>|<\/div>$/g, "");
         other.keepStills(stills);
         const script = bare(quietMarkup(("runs" in kept ? other.titleOf(client, kept) : other.newRunOf(client, kept))(fit.box)).text);
@@ -66,12 +83,33 @@ describe("the title before the script", () => {
     expect([...stood].sort()).toEqual(Object.keys(stills).sort());
     expect(Object.fromEntries(Object.entries(titles.stills).map(([url, n]) => [url, titles.drawings[n]]))).toEqual(Object.fromEntries(pictures.map((name, i) => [`./assets/${i}.webp`, stills[name]])));
     // It asks the network for nothing: the script's own files are on the same line.
-    for (const text of titles.pages.flatMap((p) => p.texts)) expect(text).not.toMatch(/\bsrc="(?!data:)|url\((?!(?:&quot;|")\ue001|#)|<link\b|@import/);
+    for (const text of titles.pages.flatMap((p) => p.texts)) expect(text).not.toMatch(ASKS);
   });
+
+  // Regression (2026-12-23): a phone held upright showed a bare waiting page until the script came and drew the game's name and picture.
+  it("stands a phone held upright on the game's own page there, where rules alone lay its scene", async () => {
+    const { client, other } = await clientForEarly(readManifest("delve"));
+    const still = "data:image/webp;base64,UklGR/1e5+20=";
+    const of = (game: typeof client) => titlesOf(game, other, "Delve!", {}, { title: still });
+    const upright = earlyUpright(of(client))!;
+    expect(upright).toContain('data-region="upright"');
+    expect(upright).toContain(`url(&quot;${still}&quot;)`);
+    expect(upright).toContain("Turn the phone.");
+    const scene = (client.cover as { readonly scene: () => null }).scene;
+    expect(earlyUpright(of({ ...client, cover: { scene } }))).toBeNull();
+  }, 60_000);
 
   it("asks for no picture, and keeps the page's own rules as a browser reads them", () => {
     const { text, drawings } = quietMarkup(`<link rel="preload" as="image" href="/a.webp"/><style>[data-region=&quot;title&quot;] &gt; h1 { text-transform: none; }</style><img src="/a.webp" style="left:0;background-image:url(&quot;data:image/svg+xml,${encodeURIComponent("<svg/>")}&quot;)"/><i style="background:url(/b.png)"></i>`);
     expect(text).toMatch(/^<style>\[data-region="title"\] > h1 \{ text-transform: none; \}<\/style><img src="data:image\/gif[^"]*" style="left:0px;background-image:url\(&quot;\ue0010\ue002&quot;\)"\/><i style="background:none"><\/i>$/);
+    expect(drawings).toEqual(["<svg/>"]);
+  });
+
+  // Regression (2026-12-23): DELVE!'s blocks are a drawing in its page's own rules, whose quotes React leaves as they are, and its first title had no name.
+  it("keeps a drawing in the page's own rules", () => {
+    const rules = (picture: string) => `h1{background:url("${picture}") 0 0/100% 100% no-repeat}`;
+    const { text, drawings } = quietMarkup(renderToStaticMarkup(createElement("style", null, rules(`data:image/svg+xml,${encodeURIComponent("<svg/>")}`) + rules("/b.png"))));
+    expect(text).toBe(`<style>${rules("\ue0010\ue002")}h1{background:none 0 0/100% 100% no-repeat}</style>`);
     expect(drawings).toEqual(["<svg/>"]);
   });
 
@@ -94,6 +132,20 @@ describe("the title before the script", () => {
     // Laid out another way at one of the four sizes round it: the nearest size's, whole.
     expect(at(190, 58)).toBe('<b style="left:30px"/>');
     expect(at(110, 58)).toBe('<i style="left:0px;top:4px"/>');
+  });
+});
+
+describe("a title's numbers, as the page has them written", () => {
+  const grid = { w: [712, 750, 844, 932], h: [300, 340, 390, 430] };
+  const each = (of: (w: number, h: number) => number) => grid.h.flatMap((h) => grid.w.map((w) => rounded(of(w, h))));
+
+  it("are shares of the window and of one another where they follow it, and themselves where nothing says them", () => {
+    const d = (w: number, h: number) => Math.min(w / 844, h / 390);
+    const rows = [each((w, h) => 460 * d(w, h)), each((w) => w - 204), each((w, h) => h - 88 - 32.5 * d(w, h)), each((w, h) => w / 2 - 0.3 * h + 7 * d(w, h)), each((w, h) => (w * h) % 97), each((w, h) => 0.052 * d(w, h))];
+    const told = toldOf(rows, grid);
+    expect(told.map((t) => ("by" in t ? t.of : null))).toEqual([null, [], [0], [0], null, [0]]);
+    const read = rowsOf(told, grid);
+    for (const [n, row] of rows.entries()) for (const [i, x] of row.entries()) expect(Math.abs(read[n]![i]! - x), `row ${n} at size ${i}`).toBeLessThanOrEqual(Math.min(0.05, 0.002 * Math.max(...row.map(Math.abs))));
   });
 });
 
@@ -164,6 +216,12 @@ describe("what a browser keeps, before the script can say", () => {
     // A win on Hard opens the deals, where the game has them: that page is the script's.
     expect(asked({ ...records, deals: true })).toBeNull();
     expect(askedNow({ ...records, deals: true }, storage(), NEW)).not.toBeNull();
+    // So does a run lost far enough in, which lays one out (core deals.ts `DealBook.early`).
+    const lost = played(storage()), save = JSON.parse(lost.getItem(saveKey)!);
+    const asks = () => askedNow({ ...records, deals: true }, lost, keptNow(titles, lost)!);
+    expect(asks()).not.toBeNull();
+    lost.setItem(saveKey, JSON.stringify({ ...save, profile: { ...save.profile, deals: { early: 1 } } }));
+    expect(asks()).toBeNull();
   });
 
   it("is his finished runs, whether his wins say anything, and what the game keeps on the device", () => {
@@ -196,8 +254,61 @@ describe("the small copies of its pictures", () => {
   });
 });
 
+describe("the app's script", () => {
+  afterEach(() => (vi.unstubAllGlobals(), vi.useRealTimers()));
+
+  /** A page with a title or without, seen or not; what it has started so far, and its first picture. */
+  function page(o: { title: boolean; hidden?: boolean; knows?: boolean; reading?: boolean }) {
+    vi.useFakeTimers();
+    const started: string[] = [];
+    let painted = (_name: string) => {};
+    const link = { href: "a.js", crossOrigin: "anonymous", relList: { supports: () => o.knows ?? true } };
+    let read = () => {};
+    let come = !(o.reading ?? false);
+    vi.stubGlobal("addEventListener", (_name: string, then: () => void) => (read = () => ((come = true), vi.stubGlobal("document", { ...document, readyState: "interactive" }), then())));
+    vi.stubGlobal("document", { hidden: o.hidden ?? false, readyState: come ? "interactive" : "loading", querySelector: () => (come ? link : null), createElement: () => ({}), head: { append: (s: { src: string }) => started.push(s.src) } });
+    vi.stubGlobal("PerformanceObserver", class {
+      constructor(on: (seen: { getEntriesByName(n: string): readonly string[] }) => void) {
+        painted = (name) => on({ getEntriesByName: (n) => (n === name ? [n] : []) });
+      }
+      observe() {}
+    });
+    startScript({ hasAttribute: () => o.title } as unknown as HTMLElement);
+    return { started, painted: (name: string) => painted(name), read: () => read() };
+  }
+
+  it("waits for the page's last line, where its link stands", () => {
+    const { started, painted, read } = page({ title: true, reading: true });
+    expect(started).toEqual([]);
+    read();
+    painted("first-contentful-paint");
+    expect(started).toEqual(["a.js"]);
+  });
+
+  it("starts once the title is seen, and once only", () => {
+    const { started, painted } = page({ title: true });
+    painted("first-paint");
+    expect(started).toEqual([]);
+    painted("first-contentful-paint");
+    vi.advanceTimersByTime(1000);
+    expect(started).toEqual(["a.js"]);
+  });
+
+  it("starts after half a second where no picture is named", () => {
+    const { started } = page({ title: true });
+    vi.advanceTimersByTime(499);
+    expect(started).toEqual([]);
+    vi.advanceTimersByTime(1);
+    expect(started).toEqual(["a.js"]);
+  });
+
+  it.each([["no title stands", { title: false }], ["nobody looks", { title: true, hidden: true }], ["the browser does not know the link", { title: true, knows: false }]])("starts at once where %s", (_, o) => {
+    expect(page(o).started).toEqual(["a.js"]);
+  });
+});
+
 describe("the page it is written into", () => {
-  const t: EarlyTitle = { css: ":root{--a:1}", early: "", script: "stand()", faces: [{ family: "A Face", source: 'url("/@fs/x/a.woff2") format("woff2")', descriptors: { weight: "400" } }, { family: "Lost", source: 'url("/gone.woff2")', descriptors: {} }, { family: "Near", source: 'local("Near")', descriptors: { ascentOverride: "90%" } }] };
+  const t: EarlyTitle = { css: ":root{--a:1}", sheets: [{ id: "", at: "head", css: '.name { background: url("/@fs/x/a.woff2"), url("/gone.webp"), url("data:image/gif;base64,AA==") }' }, { id: "look", at: "body", css: ".b{} @font-face{font-family:\"Own\";src:url(\"/@fs/x/a.woff2\");font-display:block} @font-face{font-family:\"Own Lost\";src:url(/gone.woff2)}" }], early: "", script: "stand()", faces: [{ family: "A Face", source: 'url("/@fs/x/a.woff2") format("woff2")', descriptors: { weight: "400" } }, { family: "Lost", source: 'url("/gone.woff2")', descriptors: {} }, { family: "Near", source: 'local("Near")', descriptors: { ascentOverride: "90%" } }] };
   const html = '<html><head><title>T</title></head><body><div id="root"><p>waiting</p></div></body></html>';
 
   it("has its look in the head, the page's own faces with it, and its script after the app's element", () => {
@@ -208,7 +319,26 @@ describe("the page it is written into", () => {
     expect(head).toContain('@font-face{font-family:"A Face";src:url("./assets/a-1.woff2") format("woff2");font-display:swap;font-weight:400}');
     expect(head).toContain('src:local("Near");font-display:swap;ascent-override:90%');
     expect(head).not.toContain("Lost");
-    expect(page.slice(page.indexOf('<div id="root">'))).toMatch(/^<div id="root"><p>waiting<\/p><\/div><script>stand\(\)<\/script>/);
+    // The game's own sheet stands after the skin's, as the script puts it in. Its faces are the page's, as the skin's are.
+    expect(head).toMatch(/<\/style><style data-early-sheet="">\.name \{ background: url\("\.\/assets\/a-1\.woff2"\), none, url\("data:image\/gif;base64,AA=="\) \}<\/style>$/);
+    expect(page.slice(page.indexOf('<div id="root">'))).toMatch(/^<div id="root"><p>waiting<\/p><\/div><style data-early-sheet="look">\.b\{\} *<\/style><script>stand\(\)<\/script>/);
+    expect(head).toContain('@font-face{font-family:"Own";src:url("./assets/a-1.woff2");font-display:swap}');
+    expect(page).not.toContain("Own Lost");
+    // Regression (2026-12-23): it had the name of the game's own sheet, which the game then never put in.
+    expect(page).not.toMatch(/<style[^>]*id="look"/);
+  });
+
+  it("starts the app's script itself, fetched meanwhile", async () => {
+    const page = withEarlyTitle(html.replace("</head>", '<script type="module" crossorigin src="./assets/index-1.js"></script>\n<link rel="modulepreload" crossorigin href="./assets/engine-1.js"></head>'), t, () => null);
+    // After the title: nothing is asked for that would take the line from it.
+    expect(page).toMatch(/<script>stand\(\)<\/script><link rel="modulepreload" crossorigin data-early-script href="\.\/assets\/index-1\.js"><link rel="modulepreload" crossorigin href="\.\/assets\/engine-1\.js">\s*<\/body><\/html>$/);
+    expect(page.slice(0, page.indexOf("</head>"))).not.toContain("assets/");
+    expect(page).not.toContain('<script type="module"');
+  });
+
+  it("starts the script of a page without a title too, and watches it", async () => {
+    const page = withStart(html.replace("</head>", '<script type="module" crossorigin src="./assets/index-1.js"></script></head>'), await scriptOf(null));
+    expect(page).toMatch(/<\/div><script>[^]*Try again[^]*<\/script><link rel="modulepreload" crossorigin data-early-script href="\.\/assets\/index-1\.js">\s*<\/body>/);
   });
 
   it("is refused where it has no place", () => {

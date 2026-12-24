@@ -11,8 +11,7 @@
 // until his debt goes (promise 44). In each fight she lands a line, which holds his feat (the god's own kind leads it: 2.6)
 // at the chance `featChance` reads from the deck's symbols by kind, a line holding `weigh.reach` times an average hand's.
 // Until it does each fight with him costs her `weigh.through` of his first hit, which goes by act and by the blessings she
-// held when she took his, the Carver's half again (promise 45): that is the cost. From the fight after the one that pays him he is on her side, and saves
-// `weigh.yours` of what each costs.
+// held when she took his, the Carver's half again (promise 45): that is the cost. Paid, he is gone, and the blessing stays.
 //
 // The answer is health a fight: worth less cost over the run, over the fights ahead. A blessing is taken when it is
 // above `weigh.margin`. Not weighed: the Scab's rot, the Kick's and the Catch's manners, and what one more blessing adds
@@ -237,7 +236,7 @@ export const onceOf = (id: BlessingId, t: DebtTuning): number => (id === "regrow
 /** A Bailiff's first hit in an act: by act, `perBlessing` more for each blessing she held when she took his debt, the Carver's `manners.cut` times. */
 export function bailiffHit(t: DebtTuning, act: number, heldBefore: number, god: Kind): number {
   const base = t.bailiff.hit[Number(actKey(act)) - 1]!;
-  return base * (1 + t.bailiff.perBlessing * heldBefore) * (god === "spin" ? t.manners.cut : 1);
+  return Math.min(t.bailiff.most[Number(actKey(act)) - 1]!, base * (1 + t.bailiff.perBlessing * heldBefore)) * (god === "spin" ? t.manners.cut : 1);
 }
 
 /** What a fight with a Bailiff costs her, from his first hit (`weigh.through`). */
@@ -247,16 +246,14 @@ export const costsHer = (t: DebtTuning, act: number, first: number): number => f
 export type DebtAsk = { readonly god: Kind; readonly heldBefore: number; readonly ahead: number };
 
 /**
- * A debt's life over the fights ahead: `cost`, the health its Bailiff's hits are likely to take; `after`, the cost of the
- * fights he is likely to be on her side in (what his share is taken of); `fights`, the fights ahead.
+ * A debt's life over the fights ahead: `cost`, the health its Bailiff's hits are likely to take; `fights`, the fights ahead.
  */
-export type Life = { readonly cost: number; readonly after: number; readonly fights: number };
+export type Life = { readonly cost: number; readonly fights: number };
 
 export function debtLife(game: Game, run: RunState, r: Pick<DebtRun, "seen">, debt: DebtAsk, road: readonly FightsAhead[] = roadAhead(game, run), mu: BarRead = linePerTurn(game, run)): Life {
   const t = debtTuning(game);
   let unpaid = 1;
   let cost = 0;
-  let after = 0;
   let fights = 0;
   for (const f of road) {
     const p = featChance(f.act, debt.god, mu, r.seen, t.seen === "act1") / (1 + debt.ahead);
@@ -267,13 +264,12 @@ export function debtLife(game: Game, run: RunState, r: Pick<DebtRun, "seen">, de
     // A stretch of n fights, a share of a fight counted as that share of one.
     for (let left = f.n; left > 1e-9; left -= 1) {
       const w = Math.min(1, left);
-      after += w * (1 - unpaid) * fightCostOf(t, f.act, f.tier);
       cost += w * unpaid * hits;
       unpaid *= stillUnpaid ** w;
     }
     fights += f.n;
   }
-  return { cost, after, fights };
+  return { cost, fights };
 }
 
 /** The symbols of each kind one line holds: her draw's worth of cards (`tuning.draw`) at her deck's symbols a card, `weigh.reach` times over, for she picks and draws toward a feat. */
@@ -291,14 +287,14 @@ export function linePerTurn(game: Game, run: RunState): Bar {
 /** The cost of the fights ahead. */
 const aheadCost = (t: DebtTuning, road: readonly FightsAhead[]): number => road.reduce((a, f) => a + f.n * fightCostOf(t, f.act, f.tier), 0);
 
-/** A blessing taken now, over the run: what it and its Bailiff's coming over are worth and what he costs until then, in health, and the fights ahead. */
+/** A blessing taken now, over the run: what it is worth and what its Bailiff costs until he is paid, in health, and the fights ahead. */
 export type Weighed = { readonly worth: number; readonly cost: number; readonly fights: number };
 
 export function weighTaking(game: Game, run: RunState, r: DebtRun, id: BlessingId, god: Kind): Weighed {
   const t = debtTuning(game);
   const road = roadAhead(game, run);
   const life = debtLife(game, run, r, { god, heldBefore: r.blessings.length, ahead: r.owed.filter((d) => d.god === god).length }, road);
-  return { worth: shareOf(id, t) * aheadCost(t, road) + onceOf(id, t) + t.weigh.yours * life.after, cost: life.cost, fights: life.fights };
+  return { worth: shareOf(id, t) * aheadCost(t, road) + onceOf(id, t), cost: life.cost, fights: life.fights };
 }
 
 /** A blessing's worth less its debt's cost to this run, in health a fight; taken when above `weigh.margin`. */

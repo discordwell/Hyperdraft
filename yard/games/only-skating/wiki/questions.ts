@@ -200,7 +200,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     {
       id: "the-sum",
       q: "How is my damage worked out?",
-      a: "Add up the points of your tricks and multiply them. Then add the points of the cards with no symbol. That's the hit, and their Block comes off it.",
+      a: "Add up the points of your tricks and multiply them. Then add the damage of your plain cards, the ones with no symbol. That's the hit, and their Block comes off it.",
       also: ["How is damage worked out?", "How is damage calculated?", "How does damage work?", "How is my landing worked out?", "How is the damage calculated?", "How do points work?", "How much damage will I do?", "How much damage do I do?", "How does scoring work?", "What is the damage formula?"],
     },
   ],
@@ -384,7 +384,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     {
       id: "ollie-multiplied",
       q: `Is an ${card("ollie")} multiplied?`,
-      a: "No. It has no symbol, so it's no trick. Its points go on after the multiplying.",
+      a: "No. It has no symbol, so it's no trick. Its damage goes on after the multiplying.",
       also: ["Does the multiplier work on an Ollie?", "Does spin multiply an Ollie?", "Do spins multiply my Ollie?", "Is an Ollie a trick?", "Does an Ollie count as a trick?", "Why is my Ollie not multiplied?", "Why isn't my Ollie multiplied?", "Why does spin not multiply my Ollie?", "Are plain cards multiplied?", "Do plain cards get multiplied?", "Are Ollies bad?", "Is Ollie a trick?"],
     },
   ],
@@ -532,7 +532,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     {
       id: "what-to-call",
       q: "Which kind should I call for the crowd?",
-      a: "The one your deck has most of. It stands first in what you can call. End your turn without a word and they pick that one for you.",
+      a: "The one your deck has most of. It stands first in what you can call. They wait until you answer: no card is played and no turn ends before that.",
       also: [
         "What should I call?", "What should I tell the crowd?", "What do I tell the crowd?", "Which kind should I call?", "Which should I call?", "What should I pick for the crowd?", "Which kind should I tell the crowd?", "What do I say to the crowd?", "What should I say to the crowd?", "What if I don't answer the crowd?", "What happens if I don't call?",
         "What do I answer the crowd?", "Which kind should I pick for the crowd?", "What's the best call for the crowd?",
@@ -621,21 +621,21 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     {
       id: "pay-a-debt",
       q: "How do I pay a debt?",
-      a: "Land the feat the gods ask in this act, with that god's kind in it, while his Bailiff is standing. In Act 1 that's four of one kind, or one each of three.",
+      a: "Land the feat the gods ask in this act, with that god's kind in it. In Act 1 that's four of one kind, or one each of three.",
       also: ["How do I pay my debt?", "How do I pay off a debt?", "How do I pay the debt?", "How do I clear a debt?", "How do I clear my debt?", "How do I get rid of a debt?", "How do I get rid of debt?", "How do I get out of debt?", "How do I get rid of a Bailiff?", "How do I get rid of the Bailiff?", "How do I get rid of Bailiffs?", "How do I stop the Bailiff?", "How do I stop the Bailiffs?", "How do I pay a Bailiff?", "How do I pay the Bailiff?", "How do I beat the Bailiff?", "Can I pay with coin?", "Can I pay a debt with coin?"],
     },
     {
       id: "after-paying",
       q: "What happens when I pay a debt?",
-      a: `His Bailiff comes over to your side for good. Every time you land he hits too, for ${d.yours.per.slice(0, 3).join(", ")} or ${d.yours.per[3]} by the act, for each trick of his god's kind you've landed in that fight. You keep the blessing.`,
-      also: ["What happens after I pay a debt?", "What happens when I pay my debt?", "What happens when a debt is paid?", "What happens to the Bailiff when I pay?", "What do I get for paying a debt?", "Why should I pay a debt?", "Why pay a debt?", "Why is the Bailiff on my side?", "Why is a Bailiff helping me?", "Is it worth paying a debt?"],
+      a: "His Bailiff leaves and doesn't come back. You keep the blessing.",
+      also: ["What happens after I pay a debt?", "What happens when I pay my debt?", "What happens when a debt is paid?", "What happens to the Bailiff when I pay?", "What do I get for paying a debt?", "Why should I pay a debt?", "Why pay a debt?", "Is it worth paying a debt?"],
     },
   ],
   "t:bailiff": [
     {
       id: "knock-a-bailiff-out",
       q: "Is the debt paid if I knock the Bailiff out?",
-      a: "No. He's gone for that fight and back in the next. Only the feat, landed while he stands, pays him.",
+      a: "No. He's gone for that fight and back in the next. Only the feat pays him, and it does so even with him knocked out.",
       also: [
         "Does killing the Bailiff pay the debt?", "Does knocking out a Bailiff pay the debt?", "What happens if I kill the Bailiff?", "What happens if I knock out a Bailiff?", "What happens when I beat a Bailiff?", "Can I kill the Bailiff?", "Can I just kill the Bailiff?", "Why did the Bailiff come back?", "Why does the Bailiff keep coming back?", "Why is there a Bailiff in every fight?", "Should I kill the Bailiff?",
         "The Bailiff is back again, didn't I kill him?", "The Bailiff is back again", "The Bailiff came back", "Why is the Bailiff back?", "I killed the Bailiff, why is he back?", "Didn't I kill the Bailiff?", "Can I kill the Bailiff for good?", "How do I make the Bailiff go away?",

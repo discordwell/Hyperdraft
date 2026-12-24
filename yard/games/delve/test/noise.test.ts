@@ -341,7 +341,7 @@ describe("promise 9: one Work wakes one arrival, at the fight's noise level", ()
     const v = observe(fixture, fight("first")).screen;
     if (v.view !== "encounter") throw new Error("not a fight");
     const view = v.mech?.["noise"] as unknown as NoiseView;
-    expect([view.rings, view.of, view.level, view.next]).toEqual([0, NOISE_TUNING.mark, 0, { kind: STIRRER, name: "Stirrer", level: 1, hp: 20, rise: 0 }]);
+    expect([view.rings, view.of, view.level, view.next]).toEqual([0, NOISE_TUNING.mark, 0, { kind: STIRRER, name: "Stirrer", level: 1, hp: 20, rise: 0, hit: expect.any(Number) }]);
     const two = observe(fixture, work(fight("first"), "dug:5").state).screen;
     if (two.view !== "encounter") throw new Error("not a fight");
     expect(two.mechLines?.[0]).toBe("Noise: 2 of 3. Nothing is left here to wake.");
@@ -677,6 +677,7 @@ describe("noise.check", () => {
     expect(codes(withNoiseTuning(fixture, { wonFight: "later" }))).toEqual(["tuning"]);
     expect(codes(withNoiseTuning(fixture, { wonFight: "comes" }))).toEqual([]);
     expect(codes(withNoiseTuning(fixture, { waitTurn: 1 }))).toEqual(["tuning"]);
+    expect(codes(withNoiseTuning(fixture, { waitPart: 1 }))).toEqual(["tuning"]);
   });
 });
 
@@ -751,7 +752,7 @@ describe("the noise's worth at the search's leaf (X4b value)", () => {
     expect(deafDug.every((d) => d > 0)).toBe(true);
     expect(heard.reduce((a, d) => a + d, 0)).toBeLessThan(deafDug.reduce((a, d) => a + d, 0));
     expect(fights.some((_, i) => heard[i]! < NOISE_TUNING.mark && deafDug[i]! >= NOISE_TUNING.mark)).toBe(true);
-  }, 120_000);
+  });
 });
 
 describe("the noise's words", () => {
@@ -800,8 +801,8 @@ describe("the noise's words", () => {
 // uid, and the noise keepsakes read by id at their points (content/pool/skeleton.ts `KEEPSAKE_POOL`, `noise@<point>`),
 // on the fixture with the keepsakes in its content and Cracks in its statuses.
 
-/** Bottomless Sack, Night's Bargain and Echo Stone are P-keepsakes's; the fixture holds a bare relic of each, which the noise reads by id. */
-const SIDE: readonly RelicDef[] = (["bottomless", "bargain", "echostone"] as const).map((k) => ({ id: keepsakeId(k), name: KEEPSAKE_POOL[k].name, rarity: "boss", passives: { triggers: [], statics: [] } }));
+/** Bottomless Sack, Night's Bargain, Echo Stone and Mossy Cairn are P-keepsakes's; the fixture holds a bare relic of each, which the noise reads by id. */
+const SIDE: readonly RelicDef[] = (["bottomless", "bargain", "echostone", "mossy"] as const).map((k) => ({ id: keepsakeId(k), name: KEEPSAKE_POOL[k].name, rarity: "boss", passives: { triggers: [], statics: [] } }));
 const MUFFLE = "delve_muffle" as CardId;
 const kept: Game = {
   ...fixture,
@@ -945,6 +946,7 @@ describe("A3 r1: the noise keepsakes, each at its point", () => {
     expect(says("crackedbell")).toContain(`${NOISE_TUNING.bellCracks} Cracks`);
     expect(says("ropebell")).toContain(`${NOISE_TUNING.ropeOre} ore`);
     expect(says("toll")).toContain(`${NOISE_TUNING.tollGold} gold`);
+    expect(NOISE_KEEPSAKES.map((r) => [r.name, r.says!.split(/\s+/).length] as const).filter(([, n]) => n > 20)).toEqual([]);
   });
 
   it("Felt Boots (noise@mark): it takes one mark more to wake what sleeps here, and the one before stirs it", () => {
@@ -979,6 +981,15 @@ describe("A3 r1: the noise keepsakes, each at its point", () => {
 
   it("Listening Stick: what wakes comes a level lighter", () => {
     expect(woken(work(holding(["listening"]), "dug:6", kept).state)).toEqual([2 - NOISE_TUNING.stickLower]);
+  });
+
+  // 2026-12-23: what woke at the first level came as heavy as with no Stick, so in Act 1 it did nothing.
+  it("Listening Stick: one that wakes at the first level comes with 30% less health, and Toll Jar pays for it as for the first", () => {
+    const s = work(holding(["listening", "toll"]), "dug:3", kept).state, plain = work(holding(["toll"]), "dug:3", kept).state;
+    const woke = (x: GameState) => read(x, kept).enc.enemies.find((e) => e.uid === fightOf(x).came![0]!.uid)!;
+    expect(woken(s)).toEqual([1 - NOISE_TUNING.stickLower]);
+    expect(woke(s).hp).toBe(Math.round((woke(plain).hp * (10_000 - NOISE_TUNING.hpPerLevel * NOISE_TUNING.stickLower)) / 10_000));
+    expect(win(s).run.gold).toBe(win(plain).run.gold);
   });
 
   it("Night's Bargain's noise side: every arrival comes two levels higher, and the screen shows it so", () => {
@@ -1022,9 +1033,9 @@ describe("A3 r1: the noise keepsakes, each at its point", () => {
     expect([fightOf(holding([])).level0, woken(work(holding([]), "dug:3", kept).state)]).toEqual([0, [1]]);
   });
 
-  it("Sacking Cloth (noise@actCount): the rings' noise stays in the fight, and dug ore's goes on to the act's count", () => {
+  it("Sacking Cloth (noise@actCount): the rings' noise stays in the fight, and half of dug ore's goes on to the act's count", () => {
     const won = win(work(holding(["cloth"]), "dug:1,rang:2", kept).state);
-    expect(noiseRunOf(won)).toMatchObject({ act: 1, count: NOISE_TUNING.ore + NOISE_TUNING.cell });
+    expect(noiseRunOf(won)).toMatchObject({ act: 1, count: (NOISE_TUNING.ore * NOISE_TUNING.clothHalves) / 2 + NOISE_TUNING.cell });
     const plain = win(work(holding([]), "dug:1,rang:2", kept).state);
     expect(noiseRunOf(plain)).toMatchObject({ act: 1, count: NOISE_TUNING.ore + 2 * NOISE_TUNING.ring + NOISE_TUNING.cell });
   });
@@ -1043,15 +1054,29 @@ describe("A3 r1: the noise keepsakes, each at its point", () => {
     expect(noiseOre(read(edit(work(holding([]), "dug:6", kept).state, (x) => void (x.enc.enemies = []), kept), kept))).toBe(0);
   });
 
-  it("Rings of Felt (noise@ring): in a Work with a Muffle laid, no ring is heard; dug ore still is", () => {
+  it("Rings of Felt (noise@ring): in a Work with a Muffle laid, no ring is heard; dug ore still is; each Work makes 1 noise less, never less than none", () => {
     const s = holding(["felt"]);
     const es = read(s, kept);
     const muffle = Object.values(es.run.deck).find((c) => c.card === MUFFLE)!.uid;
     const work1 = [{ by: "course", ev: "fired", n: 1, about: { card: muffle } }, { by: "course", ev: "rang", n: 2 }, { by: "course", ev: "dug", n: 1 }] satisfies MechEvent[];
-    expect(workNoise(es, NOISE_TUNING, work1)).toEqual({ units: NOISE_TUNING.ore, rings: 0 });
+    const less = NOISE_TUNING.feltLess * NOISE_TUNING.unit;
+    expect(workNoise(es, NOISE_TUNING, [...work1, { by: "course", ev: "dug", n: 2 }])).toEqual({ units: 3 * NOISE_TUNING.ore - less, rings: 0 });
+    expect(workNoise(es, NOISE_TUNING, work1)).toEqual({ units: 0, rings: 0 });
     // No Muffle laid, or no Rings of Felt: the rings are heard.
-    expect(workNoise(es, NOISE_TUNING, work1.slice(1))).toEqual({ units: NOISE_TUNING.ore + 2 * NOISE_TUNING.ring, rings: 2 * NOISE_TUNING.ring });
+    expect(workNoise(es, NOISE_TUNING, work1.slice(1))).toEqual({ units: NOISE_TUNING.ore + 2 * NOISE_TUNING.ring - less, rings: 2 * NOISE_TUNING.ring });
+    // A hush takes what it takes, no more.
+    expect(workNoise(es, NOISE_TUNING, [{ by: "course", ev: "hushed", n: 3 }])).toEqual({ units: -3 * NOISE_TUNING.unit, rings: 0 });
     expect(workNoise(read(holding([]), kept), NOISE_TUNING, work1)).toEqual({ units: NOISE_TUNING.ore + 2 * NOISE_TUNING.ring, rings: 2 * NOISE_TUNING.ring });
+  });
+
+  it("Mossy Cairn (2026-12-23): a fight's first dig is silent, whichever Work it is in, and no dig after it", () => {
+    const heard = (s: GameState): number => fightOf(s).heard;
+    const mossy = holding(["mossy"]);
+    const first = work(mossy, "dug:2,dug:1", kept).state;
+    expect([heard(work(holding([]), "dug:2,dug:1", kept).state), heard(first)]).toEqual([3 * NOISE_TUNING.ore, NOISE_TUNING.ore]);
+    expect(heard(work(first, "dug:1", kept).state)).toBe(2 * NOISE_TUNING.ore);
+    // A Work that digs nothing leaves it for the next.
+    expect(heard(work(work(mossy, "rang:1", kept).state, "dug:2", kept).state)).toBe(NOISE_TUNING.ring);
   });
 
   // A4 r2 integrator (2026-12-19; LN443, LN448): Rings of Felt and Sacking Cloth said "cards", and each reads every ring
@@ -1063,7 +1088,7 @@ describe("A3 r1: the noise keepsakes, each at its point", () => {
     const hook = [{ by: "course", ev: "fired", n: 1, about: { card: muffle } }, { by: "course", ev: "rang", n: 1 }] satisfies MechEvent[];
     expect(workNoise(es, NOISE_TUNING, hook)).toEqual({ units: 0, rings: 0 });
     const says = (key: NoiseKeepsake): string => pack.content.relics[keepsakeId(key) as keyof typeof pack.content.relics]!.says ?? "";
-    expect([says("felt"), says("cloth")].map((w) => /\bkeepsake\b/.test(w))).toEqual([true, true]);
+    expect([/\bkeepsake\b/.test(says("felt")), says("cloth").includes("No other noise carries.")]).toEqual([true, true]);
     const carried = win(work(holding(["cloth"]), "rang:1", kept).state);
     expect(noiseRunOf(carried)).toEqual({ act: 1, count: NOISE_TUNING.cell, fight: 0 });
   });

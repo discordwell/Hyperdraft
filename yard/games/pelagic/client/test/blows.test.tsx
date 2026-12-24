@@ -25,7 +25,7 @@ function turnOf(given: Given, turn: number, strikers: number): Told {
     const fall = mechOf(engine.observe(state))!.fall;
     const orders: FallPayload["orders"] = i < turn ? [] : fall.followers.filter((f) => f.ready).slice(0, strikers + 1).map((f, n) => (n < strikers ? { follower: f.id, kind: "s" } : { follower: f.id, kind: "g", guards: "h" }));
     const draft: FallPayload = { orders, spend: fall.hand.map((c) => c.card as number).slice(0, Math.max(0, fall.hand.length - 8)) };
-    const before: PgState = { ...state, draft };
+    const before: PgState = { ...state, draft, spending: draft.spend.length > 0 };
     const key = `endTurn:${payloadText(draft)}` as unknown as ActionKey;
     const r = engine.step(before, key);
     if (!r.ok) throw new Error(r.reason);
@@ -39,6 +39,7 @@ describe("a blow", () => {
     ["one that eats and then strikes", { hunt: "a1-tiger", floor: FLOOR, health: 80, food: 6 }, 1],
     ["one that brings its tail over", { hunt: "a1-thresher", floor: FLOOR, health: 80 }, 1],
     ["one that throws an arm", { hunt: "a3-phantom", floor: FLOOR, health: 80 }, 1],
+    ["a school that sends one of them", { hunt: "a1-barracudinas", floor: FLOOR, health: 80 }, 1],
     ["a pack", { hunt: "a2-blackfish", floor: FLOOR, health: 80 }, 1],
     ["small ones that turn off to one of hers", { hunt: "a2-cookies", floor: FLOOR, health: 80 }, 0],
     ["one with four strikes", { hunt: "a3-spider", floor: FLOOR, health: 80 }, 1],

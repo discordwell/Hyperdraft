@@ -1,8 +1,12 @@
 // What the page fetches before it is asked for (what comes next is next.ts's to say): a few files at a time, at the
 // lowest priority, nearest first, and none while anything the page itself shows is still on its way. On a slow line the
-// first scene stood empty for 15 seconds behind 136 sounds and forty paintings nobody was looking at.
+// first scene stood empty for 15 seconds behind 136 sounds and forty paintings nobody was looking at. (The sounds are drawn
+// in the page now, audio/takes.ts, and are not fetched.)
 //
 // A picture is held once it has come, so the browser keeps it and the screen that wants it draws it at once.
+
+import type { How } from "./retry.ts";
+import { bytes, picture } from "./retry.ts";
 
 /** One thing to fetch: a name it is asked for once by, and how. `alone`: it has the whole line until it has come. */
 export type Errand = { readonly name: string; readonly go: () => Promise<unknown>; readonly alone?: boolean };
@@ -18,10 +22,8 @@ export class Ahead {
   private near: readonly Errand[] = [];
   private soon: readonly Errand[] = [];
   private far: readonly Errand[] = [];
-  private sounds: readonly Errand[] = [];
-  private moreSounds: readonly Errand[] = [];
   private readonly asked = new Set<string>();
-  /** Whether it has been told what comes next: until then no sound goes, and no music. */
+  /** Whether it has been told what comes next: until then no music goes. */
   private told = false;
   private running = 0;
   private alone = false;
@@ -36,19 +38,12 @@ export class Ahead {
     this.shows = shows;
   }
 
-  /** What is wanted next, in place of what was: `near` before any sound or music, `soon` before any more sounds, `far` between the first sounds and the rest. */
+  /** What is wanted next, in place of what was: `near` before any music, then `soon`, then `far`. */
   want(near: readonly Errand[], far: readonly Errand[], soon: readonly Errand[] = []): void {
     this.told = true;
     this.near = near;
     this.soon = soon;
     this.far = far;
-    this.pump();
-  }
-
-  /** The sounds to have ready: one take of each, then the others. */
-  wantSounds(first: readonly Errand[], rest: readonly Errand[]): void {
-    this.sounds = first;
-    this.moreSounds = rest;
     this.pump();
   }
 
@@ -87,7 +82,7 @@ export class Ahead {
   }
 
   private next(): { readonly errand: Errand; readonly near: boolean } | null {
-    for (const list of [this.near, this.soon, this.sounds, this.far, this.moreSounds]) for (const e of list) if (!this.asked.has(e.name)) return { errand: e, near: list === this.near };
+    for (const list of [this.near, this.soon, this.far]) for (const e of list) if (!this.asked.has(e.name)) return { errand: e, near: list === this.near };
     return null;
   }
 
@@ -127,22 +122,8 @@ const held = new Map<string, HTMLImageElement>();
 
 /** A picture (or a body's mesh, which the browser keeps) to fetch ahead, held once it has come. */
 export function pictureErrand(url: string): Errand {
-  if (url.endsWith(".bin")) return { name: url, go: () => fetch(url, { priority: "low" }).then((r) => r.arrayBuffer()) };
-  return {
-    name: url,
-    go: () =>
-      new Promise<void>((done) => {
-        const img = new Image();
-        held.set(url, img);
-        img.fetchPriority = "low";
-        // The stage's 3D library asks for its pictures this way: asked for otherwise, the browser reads and unpacks them again.
-        if (/\/(?:bodies|relief)\//.test(url)) img.crossOrigin = "anonymous";
-        img.onload = () => done();
-        img.onerror = () => {
-          held.delete(url);
-          done();
-        };
-        img.src = url;
-      }),
-  };
+  if (url.endsWith(".bin")) return { name: url, go: () => bytes(url, { priority: "low" }) };
+  // The stage's 3D library asks for its pictures this way: asked for otherwise, the browser reads and unpacks them again.
+  const how: How = { fetchPriority: "low", ...(/\/(?:bodies|relief)\//.test(url) ? { crossOrigin: "anonymous" } : {}) };
+  return { name: url, go: () => picture(url, how).then((img) => void held.set(url, img)) };
 }

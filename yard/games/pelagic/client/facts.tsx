@@ -30,7 +30,7 @@ import { CREDITS } from "./credits.ts";
 import { engine } from "./engine.tsx";
 import { INTRO } from "./intro.ts";
 import type { Composed, PgObs, PgState, Shape } from "./shape.tsx";
-import { COMPOSED, DEPTH_OF_ACT, FIG, VALUE, ZONE, composeTag, draftOf, mechOf, stingTaken } from "./shape.tsx";
+import { COMPOSED, DEPTH_OF_ACT, FIG, KEY, VALUE, ZONE, composeTag, draftOf, mechOf, stingTaken } from "./shape.tsx";
 import { orderOf, sameOrder } from "./turn.tsx";
 
 // ---- the facts -----------------------------------------------------------------------------------------------------
@@ -76,8 +76,8 @@ export function heldChips(p: PartView): { readonly glyph: string; readonly n: nu
   }
 }
 
-/** What of a hunter's move the water writes beside its strike's lane. */
-const BESIDE: ReadonlySet<string> = new Set(["eat", "grow", "tail", "swallow", "air", "call", "wait", "fall", "hidden"]);
+/** What of a hunter's move the water writes beside its strike's lane: what it grows, eats, taps and swallows has its own sign, and so has a wait where it has a rule of its own (board/signs.ts). */
+const BESIDE: ReadonlySet<string> = new Set(["air", "call", "wait", "fall", "hidden"]);
 
 /** A status table with only the statuses held (a count of 0 is not held). */
 const held = (s: Readonly<Record<string, number>>): Record<string, number> => Object.fromEntries(Object.entries(s).filter(([, n]) => n !== 0));
@@ -146,9 +146,12 @@ export const facts: FactsTable<Shape> = {
     const at: Record<string, string> = {};
     for (const c of sc.hand) at[`card:${c.uid}`] = ZONE.hand;
     for (const c of sc.discard) at[`card:${c.uid}`] = ZONE.discard;
+    for (const c of fall?.covered ?? []) at[`card:${c.card}`] = ZONE.inked;
+    const lost = new Set((fall?.inked ?? []).map((c) => c.card)), loot = new Set((fall?.loot ?? []).map((x) => x.card));
     for (const c of sc.exhausted) {
       const uid = c.uid as number;
-      at[`card:${uid}`] = floor.has(uid) ? ZONE.floor : laid.has(uid) ? ZONE.sources : ZONE.exhausted;
+      if (lost.has(uid)) continue;
+      at[`card:${uid}`] = loot.has(uid) ? ZONE.loot : floor.has(uid) ? ZONE.floor : laid.has(uid) ? ZONE.sources : ZONE.exhausted;
     }
     return at;
   },
@@ -167,7 +170,7 @@ export const facts: FactsTable<Shape> = {
       ...sc.enemies.map((x) => {
         // A hunter's strike is its lane in the water, and a kin's move is where it stands: only the rest of a hunter's move is a chip.
         const seen = kin.has(x.uid as number) || x.intentHidden === true || x.intent === null || x.intent.hesitate ? [] : x.intent.parts;
-        const chips = seen.flatMap(heldChips).filter((c) => BESIDE.has(c.glyph));
+        const chips = seen.flatMap(heldChips).filter((c) => BESIDE.has(c.glyph) && (c.glyph !== "wait" || mechOf(o)?.fall.hunter?.own == null));
         const stung = stingTaken(told, x.uid as number);
         return { figure: FIG.foe(x.uid as number), statuses: held({ ...x.statuses, ...(kin.has(x.uid as number) ? { grown: 0 } : {}), ...(stung === null ? {} : { stung }) }), intent: chips.length === 0 ? null : { unread: false, chips } };
       }),
@@ -278,6 +281,15 @@ function withGuests(s: PgState, kinds: readonly string[]): PgState | null {
   return at;
 }
 
+/** What a player with no wish of its own presses in the open spend step: the newest card not named yet while DONE is shut, then DONE. Null where the step is not open. */
+export function spendKey(o: PgObs): ActionKey | null {
+  const t = o.turn;
+  if (t?.spend?.open !== true || o.screen.view !== "encounter") return null;
+  const { short, marked, comes } = t.spend;
+  const card = short === 0 ? undefined : [...o.screen.hand.map((h) => h.uid as number), ...comes].reverse().find((c) => c !== null && !marked.includes(c));
+  return card == null ? t.end.key : KEY.spend(card);
+}
+
 /** The fight waiting on Maren's turn with no choice open and no spend step, or null. */
 const onTurn = (o: PgObs) => (o.screen.view === "encounter" && o.screen.pending === null && o.turn !== null && o.turn.spend?.open !== true ? o.turn : null);
 
@@ -307,7 +319,7 @@ export function proposedKey(o: PgObs): ActionKey | null {
 
 /**
  * The fixed policy's key, whatever the page. In a fight: a scry's first answer; a choice's first pick, else done; in the
- * spend step its DONE; else a play with no foe, then one with a foe, then her fish where the fall proposes, then END TURN. On
+ * spend step the newest cards, then its DONE; else a play with no foe, then one with a foe, then her fish where the fall proposes, then END TURN. On
  * the board: the way to a stop of a kind not met yet, else the first way; at a Rest, rest (Study once); at an Unknown,
  * its first way. A reward's first card or keepsake; the cleaners left; Study finished. Null when the run is over.
  */
@@ -322,7 +334,7 @@ function policyKey(s: PgState, met: ReadonlySet<string>): ActionKey | null {
       if (sc.pending !== null) return first("chooseCard") ?? first("doneChoosing") ?? null;
       const t = o.turn;
       if (t === null) return legal[0]?.key ?? null;
-      if (t.spend?.open === true) return t.end.key;
+      if (t.spend?.open === true) return spendKey(o);
       // Her stones' colours come before anything else (the engine lists nothing beside them).
       const stones = legal.find((l) => l.key.startsWith(`mech:${FALL}:stones:`))?.key;
       if (stones !== undefined) return stones;
@@ -620,7 +632,7 @@ function scripted(variant: string | null = null): readonly FrameRecord[] {
   if (fight !== undefined) {
     push("fight-hand-15", enter(withHand(fight.inner, 15)));
     push("fight-statuses", enter(withStatuses((out.find((f) => f.id === "fight-followers")?.save as PgState | undefined)?.inner ?? fight.inner)));
-    // The spend step: the hand two over its limit as END TURN is pressed, the newest marked to go.
+    // The spend step: the hand two over its limit as END TURN is pressed, none named yet.
     const limit = mechOf(engine.observe(fight))?.fall.handLimit ?? 0;
     const over = enter(withHand(fight.inner, limit + 2));
     push("fight-spend", go(over, engine.observe(over).turn?.end.key));

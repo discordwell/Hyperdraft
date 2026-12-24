@@ -3,9 +3,9 @@
 // event kinds: the fixture's cue table says what each cue means, and the shell times that.
 
 import { describe, expect, it } from "vitest";
-import type { Delivered, Log } from "../../src/game.ts";
+import type { Beat, Delivered, Log, Pressed } from "../../src/game.ts";
 import { ManualClock } from "../../src/stage/clock.ts";
-import { PRESS_LEAD_MS, READ_DIGIT_MS, READ_MS, RETURN_MS, STAMP, cueTiming, readMs } from "../../src/stage/timing.ts";
+import { APART_MS, PRESS_LEAD_MS, READ_DIGIT_MS, READ_MS, RETURN_MS, STAMP, cueTiming, readMs } from "../../src/stage/timing.ts";
 import { LAST_BLOW_HOLD_MS, createReplayer, layoutReplay } from "../../src/stage/timeline.ts";
 import { ACT_LEAD, windowPause } from "../../src/stage/weight.ts";
 import type { FxEvent, FxShape, FxView } from "./fixture.ts";
@@ -34,6 +34,13 @@ describe("the last blow of a fight (ask T7-last-blow-hold)", () => {
     }
   });
 
+  // 2026-12-23: a game that shows the last foe lie there for its own while had the beat above added to it.
+  it("adds nothing to the hold a game puts after its last blow itself", () => {
+    const { cues } = lay([...act("hero", "e1", { amount: 6 }), { e: "count", ms: 120 }, { e: "won" }] as Log<FxEvent>);
+    const held = cues.find((c) => c.beats.some((b) => b.beat === "hold"))!;
+    expect(cues.find((c) => c.beats.some((b) => b.beat === "cut"))!.at).toBe(held.at + held.dur);
+  });
+
   it("holds nothing before a cut that follows no blow", () => {
     const { cues } = lay([{ e: "won" } as FxEvent], { level: "off" });
     expect(cues.find((c) => c.beats.some((b) => b.beat === "cut"))!.at).toBe(0);
@@ -59,6 +66,17 @@ describe("the layout", () => {
     expect(laid.cues.map((c) => [c.at, c.dur])).toEqual(plain.cues.map((c) => [c.at, c.dur]));
     expect(laid.total).toBe(plain.total);
     expect(laid.cues.every((c) => c.beats.some((b) => b.beat === "sound"))).toBe(true);
+  });
+
+  it("begins what follows over a cue that says so, its block over with it and its striker on his way home; with motion off no sooner than the eye tells two apart", () => {
+    const log = [...act("e1", "hero", { amount: 6 }), ...act("e2", "hero", { amount: 6 })];
+    const told: typeof fixtureCues = { ...fixtureCues, beats: (cue, at) => fixtureCues.beats(cue, at).flatMap((b): readonly Beat[] => (b.beat === "hit" ? [b, { beat: "under", ms: 120 }] : [b])) };
+    for (const level of ["light", "off"] as const) {
+      const { cues } = layoutReplay<FxShape>(V, { shown: log, panels: [] }, { engine: fixtureEngine, cues: told, obs: V, timing: { level, reach: () => 0 } }, "normal");
+      const hit = cues.find((c) => c.beats.some((b) => b.beat === "hit"))!;
+      const next = cues.findLast((c) => c.beats.some((b) => b.beat === "turn"))!;
+      expect([level, next.at - hit.at, hit.dur]).toEqual(level === "off" ? ["off", APART_MS, APART_MS] : ["light", 120, 120]);
+    }
   });
 
   it("lays an attack's wind-up by its weight and a step out where its blow cannot reach, and ends its cue on its first blow", () => {
@@ -97,6 +115,16 @@ describe("the layout", () => {
   });
 
   // Regression (a player's look, 2026-12-22): a turn waited out a stamp's 460 ms for a status that went off, with nothing to see.
+  it("gives a card and a status the time the game gives them, where it does", () => {
+    const at = (level: "off" | "light", ...b: Parameters<typeof cueTiming>[0]) => cueTiming(b, { level, reach: () => 0 });
+    const card = { beat: "card", uid: 1, from: "draw", to: "hand" } as const, status = { beat: "status", who: "e1", glyph: "x", delta: 1 } as const;
+    expect(at("light", { ...card, ms: 120, gap: 30 })).toEqual({ dur: 120, gap: 30 });
+    expect(at("light", { ...status, ms: 210 })).toEqual({ dur: 210, gap: 210 });
+    // With the motion off a number stands as long as it takes to read, whatever the game says.
+    expect(at("off", { ...status, ms: 210 })).toEqual(at("off", status));
+    expect(at("off", { ...card, ms: 120, gap: 30 }).dur).toBe(0);
+  });
+
   it("holds a turn for a status's stamp, and not for one that goes down", () => {
     const status = (delta: number) => cueTiming([{ beat: "status", who: "e1", glyph: "x", delta }], { level: "light", reach: () => 0 }).dur;
     expect(status(1)).toBe(STAMP.land + STAMP.hold + STAMP.drop);
@@ -235,6 +263,16 @@ describe("the replayer", () => {
     expect(r.progress()!.t).toBeCloseTo(2000 - PRESS_LEAD_MS + 50, 5);
   });
 
+  it("goes to the very end of a hold that says so, on a press during it", () => {
+    const { clock, r } = make();
+    const log: Log<FxEvent> = [{ e: "count", ms: 2000, over: true }, ...act("e1", "hero")];
+    r.play({ shown: log, expected: endOf(log), kind: "other", panels: [] });
+    clock.advance(100);
+    r.skip();
+    clock.advance(10);
+    expect(r.progress()!.t).toBeCloseTo(2010, 5);
+  });
+
   it("plays each stretch at the pace its cues ask, and what follows at its own, however late a frame comes", () => {
     const quick = act("e1", "hero", { hits: 2 });
     const log: Log<FxEvent> = [{ e: "pace", rate: 4 }, ...quick, { e: "pace", rate: 1 }, ...act("e2", "hero")];
@@ -270,6 +308,28 @@ describe("the replayer", () => {
     r.skip();
     clock.advance(10);
     expect(r.progress()!.t).toBeCloseTo(steady + 50, 5);
+  });
+
+  // What a press does to the clock is told to what goes by a clock of its own: a sound laid ahead of its cue.
+  it("says how much a press passed over, or how much quicker the rest goes by, and names the cues passed over", () => {
+    const { clock, r, got } = make();
+    const told: Pressed[] = [];
+    r.onPress!((p) => told.push(p));
+    const log: Log<FxEvent> = [{ e: "count", ms: 1000 }, { e: "pace", rate: 2, ends: true }, ...act("e1", "hero", { hits: 3 }), { e: "pace", rate: 1 }, ...act("e2", "hero")];
+    const { cues } = lay(log);
+    const [quick, steady] = cues.filter((c) => c.beats.some((b) => b.beat === "pace")).map((c) => c.at);
+    r.play({ shown: log, expected: endOf(log), kind: "other", panels: [] });
+    clock.advance(100);
+    r.skip();
+    expect(told).toEqual([{ replay: 1, over: 900 - PRESS_LEAD_MS, by: 1 }]);
+    clock.advance(PRESS_LEAD_MS + 10);
+    // In the quick stretch, 20 ms of it on: the rest of it would have taken half its length.
+    r.skip();
+    expect(told[1]).toEqual({ replay: 1, over: (steady! - quick! - 20) / 2, by: 1 });
+    clock.advance(1);
+    expect(got.filter((d) => d.passed === true).map((d) => d.at)).toEqual(cues.filter((c) => c.at > quick! + 20 && c.at < steady!).map((c) => c.at));
+    r.skip();
+    expect(told[2]).toEqual({ replay: 1, over: 0, by: 4 });
   });
 
   it("folds at once at Instant, every cue a snap", () => {

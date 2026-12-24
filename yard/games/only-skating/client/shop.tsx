@@ -1,23 +1,29 @@
 // Wheels's cart, the Shop: what the desk's page (views.tsx) and the phone's (phone/pages.tsx) both draw. The shelf in its
 // three parts (cards a fight could offer, cards she has fixed already, cards sold only here), a price with what it was
 // before the half came off, a part for sale, and the card of the deck taken out: a tile that opens the deck over the
-// page (the shell's TakeOut), where one is picked, looked at and only then paid for, with a way back that costs nothing.
+// page (`TakeOutDeck`), where one is looked at and only then paid for, with a way back that costs nothing.
 
 import type { ReactNode } from "react";
-import { useCallback, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import type { CardFaceView, CardView, FenceView } from "../../../packages/core/src/index.ts";
 import { shelfParts } from "../../../packages/core/src/index.ts";
 import type { ActionKey } from "../../../packages/shell/src/game.ts";
-import { saysAttrs } from "../../../packages/shell/src/page.ts";
+import { WAY_BACK, saysAttrs } from "../../../packages/shell/src/page.ts";
+import { useForm } from "../../../packages/shell/src/app/box.ts";
 import { Art } from "../../../packages/shell/src/ui/Art.tsx";
 import { UiButton } from "../../../packages/shell/src/ui/Button.tsx";
 import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
 import { RulesText } from "../../../packages/shell/src/ui/card/Card.tsx";
-import { TAKE_OUT, TakeOut } from "../../../packages/shell/src/ui/TakeOut.tsx";
+import { shortOf, whyNot } from "../../../packages/shell/src/ui/refused.ts";
+import { TAKE_OUT } from "../../../packages/shell/src/ui/TakeOut.tsx";
+import { useOpenedByPress } from "../../../packages/shell/src/ui/click.ts";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { game } from "../content/index.ts";
 import type { CloseUp } from "./closer.tsx";
-import { LookAt, PartPicture, WithCloser } from "./closer.tsx";
+import { LETTER, LookAt, PartPicture, WithCloser } from "./closer.tsx";
+import { CardList } from "./card-list.tsx";
+import { Tail } from "./kerb.tsx";
+import { ThingPicture } from "./placed.tsx";
 import { FitStrip, fitsOf } from "./fit.tsx";
 import type { Fit } from "../mechanics/line/fit.ts";
 import type { Model } from "./shape.tsx";
@@ -39,7 +45,7 @@ export type ShopRead = {
   /** Whether this run's shops take a card out at all (deals/the-same-ten.ts takes none). */
   readonly takesOut: boolean;
   /** The card taken out: its price, and each card of the deck with the key that takes it; null once one is gone. */
-  readonly takeOut: { readonly price: number; readonly keys: readonly ActionKey[]; readonly deck: readonly { readonly face: CardView; readonly key: ActionKey | null }[] } | null;
+  readonly takeOut: { readonly price: number; /** What her coin lacks for it, in a word or two. */ readonly short: string | null; readonly keys: readonly ActionKey[]; readonly deck: readonly { readonly face: CardView; readonly key: ActionKey | null }[] } | null;
 };
 
 /** What the cart holds now and what can be bought of it; null on a page that is no shop. */
@@ -61,14 +67,11 @@ export function shopOf(m: Model): ShopRead | null {
     offered: cards.filter((_, i) => part(i) === "offered"),
     fixed: cards.filter((_, i) => part(i) === "fixed"),
     only: cards.filter((_, i) => part(i) === "shopOnly"),
-    parts: f.relics.map((r) => ({ ...r, key: r.sold ? null : (buys.get(r.relic) ?? null), fit: fit(r.relic) })),
+    parts: f.relics.map((r) => ({ ...r, key: r.sold ? null : (buys.get(r.relic) ?? null), fit: fit(r.relic, r.price) })),
     takesOut: f.noRemoval !== true,
-    takeOut: f.removalUsed ? null : { price: f.removalPrice, keys: [...takes.values()], deck: o.run.deck.map((c) => ({ face: c, key: takes.get(c.uid) ?? null })) },
+    takeOut: f.removalUsed ? null : { price: f.removalPrice, short: shortOf(f.removalPrice, o.run.gold), keys: [...takes.values()], deck: o.run.deck.map((c) => ({ face: c, key: takes.get(c.uid) ?? null })) },
   };
 }
-
-/** The words over the shelf's two parts no fight offers. */
-export const SHELF_WORDS = { fixed: "Fixed already", only: "Only sold here" } as const;
 
 /** The names the shelf's things are looked at by: the key of the act that buys each, whether her coin reaches it or not. */
 export const shelfName = { card: (c: CardFaceView): string => `buyCard:${c.card}`, part: (relic: string): string => `buyRelic:${relic}` } as const;
@@ -77,8 +80,8 @@ export const shelfName = { card: (c: CardFaceView): string => `buyCard:${c.card}
 export function shelfCloser(shop: ShopRead, name: string): CloseUp | null {
   const buy = (n: number, full?: number): ReactNode => (
     <>
-      <span className="display">Buy it</span>
-      <span className="display" style={{ display: "inline-flex", alignItems: "center", gap: 4 }}>
+      <span>Buy it</span>
+      <span style={{ display: "inline-flex", alignItems: "center", gap: 4, fontSize: "0.72em" }}>
         <Coin n={n} full={full} />
       </span>
     </>
@@ -95,9 +98,10 @@ export const priceLine = (can: boolean): string => (can ? "Buying it takes this 
 
 /** The coin and a number, and before it what the thing would have cost where the half is off. */
 function Coin(props: { readonly n: number; readonly full?: number | undefined; readonly px?: number }) {
+  const phone = useForm() === "phone";
   return (
     <>
-      <Glyph name="gold" size={props.px ?? 18} />
+      <Glyph name="gold" size={props.px ?? (phone ? 18 : 24)} />
       {props.full !== undefined && (
         <s data-price-was={props.full} style={{ opacity: 0.6 }}>
           {props.full}
@@ -114,7 +118,7 @@ export function Price(props: { readonly n: number; readonly on: ActionKey | null
   const half = props.full === undefined ? "" : ` Half price: it was ${props.full}.`;
   const tip = useTip({ title: `${props.n} coin`, line: `${priceLine(props.on !== null)}${half}` }, { focusable: false, page: `t:${TERM.coin}` });
   return (
-    <span {...tip} {...claim} role="img" aria-label={`${props.n} coin`} className="display" style={{ display: "inline-flex", alignItems: "center", gap: 4, opacity: props.on === null ? 0.5 : 1 }}>
+    <span {...tip} {...claim} role="img" aria-disabled={props.on === null} aria-label={`${props.n} coin`} className="display" style={{ display: "inline-flex", alignItems: "center", gap: 4, opacity: props.on === null ? 0.5 : 1 }}>
       <Coin n={props.n} full={props.full} {...(props.px === undefined ? {} : { px: props.px })} />
     </span>
   );
@@ -145,7 +149,7 @@ function PartForSale(props: { readonly part: ShelfPartFor; readonly form: "desk"
   const t = PART_TILE[props.form];
   const box = { flex: "1 1 0", minWidth: 0, maxWidth: t.most, boxSizing: "border-box" } as const;
   // A part bought is gone from the cart, its place kept.
-  if (part.sold) return <span data-sold="" aria-hidden="true" style={{ ...box, border: "var(--stroke-base) dashed var(--line)", borderRadius: 6, opacity: 0.5 }} />;
+  if (part.sold) return <span data-sold="" aria-hidden="true" style={{ ...box, border: "var(--stroke) dashed var(--line)", borderRadius: 6, opacity: 0.5 }} />;
   return (
     <LookAt at={shelfName.part(part.relic)} label={`${part.name}: ${part.text}`} tip={{ title: `${part.name}: ${part.price} coin`, line: priceLine(part.key !== null) }} onLook={props.onLook} attrs={{ "data-part": part.relic }} style={{ ...box, display: "flex", alignItems: "center", gap: t.gap, padding: t.pad, textAlign: "left", whiteSpace: "normal" }}>
       <span aria-hidden="true" style={{ width: t.art, height: t.art, flex: "none" }}>
@@ -174,13 +178,13 @@ export function TakeOutTile(props: { readonly takeOut: ShopRead["takeOut"]; read
   const t = props.takeOut;
   const can = t !== null && t.keys.length > 0;
   const tip = useTip({ title: `Take a card out: ${t?.price ?? 0} coin`, line: can ? "Look through your deck and pick one to be rid of. Looking is free." : `You need ${t?.price ?? 0} coin.` });
-  if (t === null) return <span data-sold="" aria-hidden="true" style={{ width: props.size.w, height: props.size.h, boxSizing: "border-box", border: "var(--stroke-base) dashed var(--line)", borderRadius: 8, opacity: 0.5 }} />;
+  if (t === null) return <span data-sold="" aria-hidden="true" style={{ width: props.size.w, height: props.size.h, boxSizing: "border-box", border: "var(--stroke) dashed var(--line)", borderRadius: 8, opacity: 0.5 }} />;
   const claim = can ? saysAttrs({ what: "costs", of: VALUE.gold, n: t.price, on: t.keys.map((k) => k as string) }) : {};
   return (
-    <UiButton control={TAKE_OUT.open} tip={tip} disabled={!can} onClick={props.onOpen} style={{ width: props.size.w, height: props.size.h, boxSizing: "border-box", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: props.size.w < 100 ? 6 : 12, padding: 6, textTransform: "none", whiteSpace: "normal", textAlign: "center" }}>
-      <Glyph name="junk" size={props.size.w < 100 ? 26 : 40} />
-      <span className="display" style={{ fontSize: props.size.w < 100 ? "var(--fs-sm)" : "var(--fs-md)", lineHeight: 1.15 }}>
-        Take a card out
+    <UiButton control={TAKE_OUT.open} tip={tip} disabled={!can} attrs={whyNot(can ? null : t.short)} onClick={props.onOpen} style={{ width: props.size.w, height: props.size.h, boxSizing: "border-box", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: props.size.w < 100 ? 3 : 8, padding: 6, textTransform: "none", whiteSpace: "normal", textAlign: "center" }}>
+      <ThingPicture art="thing/hide_remove" px={Math.round(Math.min(props.size.w - 14, props.size.h * 0.56))} />
+      <span className="display" style={{ display: "inline-flex", alignItems: "center", gap: 4, fontSize: props.size.w < 100 ? "var(--fs-md)" : "var(--fs-xl)", lineHeight: 1 }}>
+        <Glyph name="deck" size={props.size.w < 100 ? 18 : 24} /> −1
       </span>{" "}
       <span {...claim} role="img" aria-label={`${t.price} coin`} className="display" style={{ display: "inline-flex", alignItems: "center", gap: 4 }}>
         <Coin n={t.price} />
@@ -193,7 +197,7 @@ export function TakeOutTile(props: { readonly takeOut: ShopRead["takeOut"]; read
  * The shop's page, and over it the deck a card is taken out of or the thing looked at closer: `page` draws the shelf with
  * what opens the deck and what brings a thing up. While either is open the page under it is out of reach.
  */
-export function ShopWithDeck(props: { readonly shop: ShopRead; readonly room: Size; readonly top: number; readonly page: (open: () => void, look: (name: string) => void) => ReactNode }) {
+export function ShopWithDeck(props: { readonly shop: ShopRead; readonly room: Size; /** The kerb's height, under it. */ readonly foot: number; readonly page: (open: () => void, look: (name: string) => void) => ReactNode }) {
   const [open, setOpen] = useState(false);
   const back = useCallback(() => setOpen(false), []);
   const t = props.shop.takeOut;
@@ -203,7 +207,74 @@ export function ShopWithDeck(props: { readonly shop: ShopRead; readonly room: Si
       <div inert={deckOpen} style={{ display: "contents" }}>
         <WithCloser room={props.room} zone={ZONE.shop} find={(name) => shelfCloser(props.shop, name)} page={(look) => props.page(() => setOpen(true), look)} />
       </div>
-      {deckOpen && <TakeOut top={props.top} zone={ZONE.remove} cards={t.deck.map((c) => ({ uid: c.face.uid, face: faceOf(c.face, c.face.uid), key: c.key }))} words={{ ask: "Which one goes?", gone: "It's gone for good.", take: "Take it out" }} price={<Coin n={t.price} />} onBack={back} />}
+      {deckOpen && <TakeOutDeck takeOut={t} room={props.room} foot={props.foot} onBack={back} />}
     </>
+  );
+}
+
+/** What is asked over the deck, and what is said of the card that goes. */
+const OUT = { ask: "Which one goes?", gone: "It's gone for good.", take: "Take it out" } as const;
+
+/**
+ * The deck to take a card out of, over the shop (the owner, 2026-12-19: "card removal (should only show your deck when you
+ * click and should allow you to back out)"). A press on a card brings it up large with what taking it out costs, and only
+ * the button there takes it (closer.tsx); Back, Escape or a press beside the cards shuts the deck with nothing paid.
+ */
+function TakeOutDeck(props: { readonly takeOut: NonNullable<ShopRead["takeOut"]>; readonly room: Size; readonly foot: number; readonly onBack: () => void }) {
+  const { takeOut, room, foot, onBack } = props, phone = useForm() === "phone", pad = phone ? 8 : 24;
+  const goes = takeOut.deck.filter((c) => c.key !== null);
+  useOpenedByPress();
+  const find = (name: string): CloseUp | null => {
+    const c = goes.find((x) => (x.key as string) === name);
+    return c === undefined ? null : { key: c.key, show: { cards: [faceOf(c.face, c.face.uid)] }, says: OUT.gone, take: <><span className="display">{OUT.take}</span><Coin n={takeOut.price} /></> };
+  };
+  return (
+    <div data-region="take-out" role="dialog" aria-label={OUT.ask} style={{ position: "absolute", inset: 0, zIndex: 3, color: "var(--on-back)", ...LETTER }}>
+      <WithCloser
+        room={room}
+        zone={ZONE.remove}
+        find={find}
+        page={(look, up) => (
+          <>
+            <Shuts on={up === null} shut={onBack} />
+            <div onClick={(e) => e.target instanceof Element && e.target.closest("button, [data-pile]") === null && onBack()} style={{ position: "absolute", left: 0, right: 0, top: 0, bottom: foot, boxSizing: "border-box", padding: `${pad}px ${phone ? 12 : 32}px`, display: "flex", flexDirection: "column", alignItems: "center", gap: phone ? 6 : 16, overflowY: phone ? "auto" : "hidden", background: "color-mix(in srgb, var(--back) 84%, transparent)", backdropFilter: "blur(16px)" }}>
+              <h2 className="display" style={{ margin: 0, flex: "none", fontSize: phone ? "var(--fs-lg)" : "var(--fs-xl)", lineHeight: 1.1 }}>
+                {OUT.ask}
+              </h2>
+              <CardList zone={ZONE.remove} room={{ w: room.w - 64, h: room.h - foot - 2 * pad - 50 }} onLook={look} cards={goes.map((c) => ({ uid: c.face.uid, face: faceOf(c.face, c.face.uid), at: c.key as string }))} />
+            </div>
+            <ShutTail onBack={onBack} />
+          </>
+        )}
+      />
+    </div>
+  );
+}
+
+/** Escape shuts what lies over a page while nothing is brought up over that. */
+function Shuts(props: { readonly on: boolean; readonly shut: () => void }): null {
+  const { on, shut } = props;
+  useEffect(() => {
+    if (!on) return;
+    const key = (e: KeyboardEvent) => {
+      if (e.key !== "Escape" || e.defaultPrevented) return;
+      e.preventDefault();
+      shut();
+    };
+    addEventListener("keydown", key);
+    return () => removeEventListener("keydown", key);
+  }, [on, shut]);
+  return null;
+}
+
+/** The way back, on the kerb where every way is. */
+function ShutTail(props: { readonly onBack: () => void }) {
+  const tip = useTip({ title: "Back", line: "Nothing is taken out and nothing is paid." });
+  return (
+    <Tail>
+      <UiButton control={WAY_BACK} tip={tip} onClick={props.onBack}>
+        Back
+      </UiButton>
+    </Tail>
   );
 }

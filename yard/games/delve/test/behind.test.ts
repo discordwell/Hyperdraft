@@ -47,9 +47,9 @@ const viewOf = (f: { readonly s: Parameters<typeof observe>[1] }): CourseView =>
 const struck = (f: ReturnType<typeof at>): number => flat(work(f.s, f.payload, f.game).events).reduce((n, e) => (e.e === "mech" && e.ev === "walled" ? n + e.n : n), 0);
 
 describe("a part of each blow comes from behind", () => {
-  it("in Acts 2 and 3 from the third turn: half of it, rounded down, past every wall, and the walls take the rest", () => {
+  it("in Acts 2 and 3 from the second turn: half of it, rounded down, past every wall, and the walls take the rest", () => {
     for (const act of [2, 3] as const)
-      for (const turn of [3, 4, 9]) {
+      for (const turn of [2, 3, 9]) {
         const f = at(BITE, [wall(200)], { act, turn });
         expect(asShown(f).lost, `Act ${act}, turn ${turn}`).toBe(REAR);
         expect(struck(f)).toBe(BLOW - REAR);
@@ -59,7 +59,6 @@ describe("a part of each blow comes from behind", () => {
 
   it.each<[string, At]>([
     ["on the first turn", { turn: 1 }],
-    ["on the second turn", { turn: 2 }],
     ["on Regular", { hard: false }],
     ["in Act 1", { act: 1 }],
     ["at a boss", { act: "boss" }],
@@ -72,7 +71,7 @@ describe("a part of each blow comes from behind", () => {
   });
 
   it("is a part of the blow and never on top of it: with nothing standing she loses what she would have lost", () => {
-    for (const turn of [2, 3]) expect(asShown(at(BITE, [], { turn })).lost).toBe(BLOW);
+    for (const turn of [1, 2]) expect(asShown(at(BITE, [], { turn })).lost).toBe(BLOW);
   });
 
   it("her Guard meets the part from behind first, and what is left of it the front part before her walls do", () => {
@@ -113,9 +112,9 @@ describe("a part of each blow comes from behind", () => {
 });
 
 describe("the hole behind her", () => {
-  it("shows from the first turn, one board gone on the second and both on the third, with its one line", () => {
-    const says = "From turn 3 half of each blow comes from behind you. Walls do not stop it, Guard does.";
-    for (const [turn, boards] of [[1, 2], [2, 1], [3, 0], [7, 0]] as const) expect(viewOf(at(BITE, [], { turn })).behind).toEqual({ from: 3, part: 1 / 2, boards, says });
+  it("shows from the first turn with one board over it, and none from the second, with its one line", () => {
+    const says = "From turn 2 half of each blow comes from behind you. Walls do not stop it, Guard does.";
+    for (const [turn, boards] of [[1, 1], [2, 0], [7, 0]] as const) expect(viewOf(at(BITE, [], { turn })).behind).toEqual({ from: 2, part: 1 / 2, boards, says });
     expect(courseLines(viewOf(at(BITE, [], { turn: 1 })) as never)).toContain(`  ${says}`);
     for (const o of [{ hard: false }, { act: 1 }, { act: "boss" }, { act: "foreman" }] as const) expect(viewOf(at(BITE, [], o)).behind).toBeUndefined();
   });
@@ -132,7 +131,7 @@ describe("the hole behind her", () => {
     const f = at(BITE, [wall(200)], { turn: 2, tuning });
     expect([asShown(f).lost, headOf(f)?.text]).toEqual([5, `Bite ${BLOW} (a third of it from behind)`]);
     expect([fromBehind(30, 1 / 3), fromBehind(1, 1 / 2), fromBehind(0, 1 / 2)]).toEqual([10, 0, 0]);
-    expect([COURSE_TUNING.behindFrom, COURSE_TUNING.behindPart]).toEqual([[0, 3, 3], [0, 1 / 2, 1 / 2]]);
+    expect([COURSE_TUNING.behindFrom, COURSE_TUNING.behindPart]).toEqual([[0, 2, 2], [0, 1 / 2, 1 / 2]]);
   });
 
   it("a fight saved before there was such a rule goes on, and the hole is as open as its turn has it", () => {

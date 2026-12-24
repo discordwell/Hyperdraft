@@ -25,6 +25,9 @@ const railed = (p: Piece, bar: number, rail: number, many: number, wide: number,
   for (let k = 0; k < many; k++) post(p, bar, (k / (many - 1) - .5) * wide, -high / 2, 0, thick, thick, high);
   for (const side of sides) p.box(rail, 0, side * (high / 2 - 3), 0, wide + 10, 6, 7);
 };
+/** His own fist, and a finger of it from `x`, `y` to where it ends, with its nail. */
+const fist = (p: Piece) => { p.ball(plum, 0, 0, 5, 11, 11, 10); p.ball(0x934387, 4, -4, 13, 8, 3.6, 5); };
+const digit = (p: Piece, x: number, y: number, tipX: number, tipY: number) => { p.cord(plum, 3.9, [x, y, 6], [(x + tipX) / 2, (y + tipY) / 2, 7], [tipX, tipY, 6]); p.ball(plum, tipX, tipY, 6, 4.2); p.ball(lilac, tipX, tipY + 1, 9.4, 2.6, 3.2, 1.4); };
 /** A box with its ribbon. */
 const boxed = (p: Piece, paper: number, ribbon: number, size: number) => {
   p.box(paper, 0, 0, 0, size, size * .86, size * .86);
@@ -47,6 +50,8 @@ const speaker = (p: Piece, y: number, size: number) => {
 const BUILDS = {
   // ---- the cage
   bars: (p) => railed(p, steel, navy, 4, 34, 58),
+  // One bar by itself, pushed toward us: it stands before his palm.
+  one_bar: (p) => post(p, steel, 0, -78, 11, 5, 5, 156),
   gold_bars: (p) => { railed(p, gold, gold, 4, 36, 60, 3.2); for (const side of sides) p.ball(gold, side * 20, 33, 0, 5); },
   gift_bars: (p) => { railed(p, steel, navy, 4, 34, 58); p.box(red, 0, 0, 3, 42, 7, 7); for (const side of sides) p.ball(red, side * 10, 5, 7, 10, 6, 4, side * .5); p.ball(chalk, 0, 2, 9, 4); },
   crossed_bars: (p) => { for (const side of sides) { p.box(steel, 0, 0, side * 2, 7, 74, 7, side * .72); p.box(navy, 0, 0, side * 2, 8.4, 9, 8.4, side * .72); } p.ball(gold, 0, 0, 7, 5); },
@@ -80,7 +85,7 @@ const BUILDS = {
   fan: (p) => { post(p, slate, 0, -10, 0, 2.6, 2.6, 24); p.ring(steel, 0, 34, 0, 23, 2); p.ring(steel, 0, 34, 3, 14, 1); for (let k = 0; k < 4; k++) { const a = k * PI / 2 + .4; p.ball(pool, sin(a) * 11, 34 + cos(a) * 11, 0, 5.4, 10, 1.6, -a + .5); } p.ball(red, 0, 34, 4, 4.4); },
   hanky: (p) => { p.ball(pale, 4, 2, 0, 13, 9, 5, .2); for (const [x, y, a] of [[-8, -7, .5], [2, -11, 0], [13, -8, -.4]] as const) p.tuft(pale, x, y, 0, 7, 17, PI + a); p.box(leaf, 5, 3, 5, 8, 2, 1, .4); },
   cymbals: (p) => { p.shape(gold, new THREE.CylinderGeometry(20, 20, 1.8, 30).rotateZ(PI / 2 - .2), 6, 2, 0); p.shape(gold, new THREE.SphereGeometry(7, 16, 9).scale(.5, 1, 1), 8, 2, 0); p.ball(red, 0, 1, 0, 4.4); },
-  gong: (p) => { disc(p, gold, 30, 6, 0, 27, 3.6); disc(p, wood, 30, 6, -.6, 30, 2); p.ball(gold, 30, 6, 2, 9, 9, 3); for (const side of sides) p.cord(red, 1.3, [30 + side * 14, 28, 0], [30, 48, 0]); tube(p, wood, -14, -8, 6, 2, 2, 32, .5); p.ball(red, 16, 9, 7, 7.5); },
+  alarm: (p) => { p.box(slate, 30, 4, -4, 58, 66, 4); disc(p, red, 30, 8, 0, 26, 5); p.ball(red, 30, 8, 2, 23, 23, 13); p.ring(white, 30, 8, 4, 20, 1.6); p.ball(steel, 30, 8, 14, 6, 6, 4); for (const x of sides) for (const y of sides) p.ball(steel, 30 + x * 25, 4 + y * 29, 0, 2.4); p.box(black, 30, -23, 1, 14, 9, 7); tube(p, wood, -14, -8, 9, 2, 2, 34, .45); p.ball(steel, 18, 8, 15, 7); },
   ring_bell: (p) => { p.box(navy, 26, -18, 0, 34, 7, 14); p.ball(gold, 26, -10, 0, 17, 13, 13); post(p, steel, 26, 1, 0, 2, 2, 6); tube(p, wood, -12, 8, 5, 2, 2, 30, -.3); p.ball(steel, 18, 2, 6, 5.4); },
   hand_bell: (p) => { post(p, wood, 0, -4, 0, 3, 2.6, 18); p.shape(gold, new THREE.CylinderGeometry(6, 17, 22, 24), 0, -15, 0); p.ring(gold, 0, -26, 0, 17, 2, PI / 2); p.ball(steel, 0, -28, 0, 4.4); },
   broom: (p) => { tube(p, wood, -34, 0, 0, 2, 2, 66); p.box(red, 35, 0, 0, 7, 22, 9); for (let k = -3; k <= 3; k++) p.box(lemon, 46, k * 3.4, 0, 17, 3, 7, k * -.05); },
@@ -108,8 +113,8 @@ const BUILDS = {
   house: (p) => { p.box(cream, 0, -6, 0, 42, 30, 32); p.shape(red, new THREE.CylinderGeometry(0, 34, 22, 4).rotateY(PI / 4), 0, 20, 0); p.box(wood, 0, -13, 16, 9, 16, 2); for (const side of sides) p.box(pool, side * 13, -3, 16, 8, 8, 2); p.box(slate, 12, 25, 0, 6, 16, 6); p.box(chalk, 0, -6, 0, 5, 31, 34); },
   envelope: (p) => { p.box(white, 0, 0, 0, 40, 26, 2.4); for (const side of sides) p.box(lilac, side * 9, 5, 1.6, 23, 2, 1.4, -side * .62); p.ball(red, 0, -1, 2, 4.6, 4.6, 1.6); },
   bin: (p) => { p.shape(emerald, new THREE.CylinderGeometry(19, 14, 34, 20), 0, 0, 0); for (const up of [-10, 0, 10]) p.ring(teal, 0, up, 0, 16.4 + up * .14, 1.4, PI / 2); p.box(red, -7, 21, 0, 10, 14, 9, .4); p.ball(lemon, 7, 21, 3, 7); p.box(blue, 2, 25, -5, 7, 18, 6, -.3); },
-  jumper: (p) => { p.box(red, 0, -2, 0, 32, 34, 9); for (const side of sides) p.box(red, side * 22, 6, 0, 11, 30, 8, side * .6); for (const up of [-10, 0, 9]) for (let k = -2; k <= 2; k++) p.box(k % 2 === 0 ? white : leaf, k * 6, up, 5, 4, 4, 1.4, PI / 4); p.ring(white, 0, 16, 0, 7, 2.4, PI / 2); },
-  teapot: (p) => { p.ball(blue, 0, 0, 0, 18, 15, 16); p.cord(blue, 3.4, [14, -3, 0], [24, 2, 0], [28, 13, 0]); p.ring(blue, -20, 1, 0, 8, 2.4); p.ball(blue, 0, 13, 0, 10, 4, 9); p.ball(white, 0, 18, 0, 3.4); for (const x of [-7, 7]) p.ball(white, x, 0, 14, 4, 4, 2); },
+  spy_camera: (p) => { p.cord(black, 2.4, [-14, -11, 0], [-12, 0, 0], [12, 0, 0], [14, -11, 0]); p.box(white, 2, -22, 0, 42, 21, 17); p.box(slate, 2, -11, 0, 44, 4, 19); lensed(p, 23, -22, 0, 8, 10); p.ball(lit, -10, -20, 9, 6, 6, 3); p.ring(black, -10, -20, 8, 6, 1.6); p.box(black, 8, -28, 9, 14, 3, 1); },
+  armful: (p) => { p.box(card, -6, -4, 0, 32, 24, 22, .12); p.box(blue, 17, 5, 3, 22, 26, 16, -.2); p.ball(lemon, -4, 16, 2, 10); p.box(cream, 8, 25, -3, 20, 13, 5, .5); post(p, leaf, -22, 6, 0, 5, 6, 15, .4); p.ring(leaf, -31, 13, 0, 5, 1.6); p.ball(red, 26, 23, 4, 6.4); p.ring(steel, 18, -12, 10, 9, 2.4); },
   dice: (p) => { for (const [x, y, tilt] of [[-12, -4, .3], [12, 7, -.35]] as const) { p.box(red, x, y, 0, 20, 20, 20, tilt); for (const [a, b] of [[-5, 5], [0, 0], [5, -5]] as const) p.ball(white, x + a * cos(tilt) - b * sin(tilt), y + a * sin(tilt) + b * cos(tilt), 10, 2.3, 2.3, 1); } },
   teddy: (p) => { p.ball(wood, 0, -8, 0, 12, 14, 10); p.ball(wood, 0, 11, 0, 11); p.ball(cream, 0, 8, 9, 5, 4, 3); p.ball(ink, 0, 10, 11, 1.8); for (const side of sides) { p.ball(wood, side * 9, 20, 0, 4.6); p.ball(wood, side * 12, -3, 3, 5, 9, 5, side * .6); p.ball(wood, side * 8, -20, 4, 6, 8, 6); p.ball(ink, side * 4, 14, 9, 1.6); } p.ball(red, 0, 1, 9, 5, 3, 2); },
   ticket: (p) => { p.box(gold, 0, 8, 0, 44, 21, 2.4); p.box(cream, 0, 8, .8, 34, 14, 2.4); p.box(red, 0, 8, 2, 12, 3, 1.4); p.box(red, 0, 8, 2, 3, 12, 1.4); },
@@ -148,6 +153,15 @@ const BUILDS = {
   big_glove: (p) => { p.box(red, 6, 0, 0, 23, 25, 13); tube(p, red, 14, 6, 0, 5.6, 5, 34); p.ball(red, 48, 6, 0, 5); for (const up of [-1, -8]) p.ball(red, 20, up, 2, 7, 4.4, 6); tube(p, white, -14, 0, 0, 11, 12, 11); },
   pointers: (p) => { p.box(white, 3, 0, 0, 13, 13, 8); tube(p, white, 7, 3, 0, 3.6, 3, 24); tube(p, black, -9, 0, 0, 7, 7.4, 8); },
   thumb: (p) => { p.box(blue, 0, 6, 0, 28, 24, 12); post(p, blue, -7, 14, 0, 6.6, 6, 22); p.ball(blue, -7, 37, 0, 6.2); for (const up of [-1, 6, 13]) p.ball(blue, 13, up, 3, 6, 3.6, 6); p.box(white, 0, -10, 0, 26, 9, 14); },
+  // His own hand, shut, its thumb up.
+  thumb_up: (p) => { p.ball(plum, 0, 0, 5, 11, 11, 10); for (const up of [-7, -.5, 6]) p.ball(0x934387, 4, up, 12, 7.6, 3.3, 5.4); p.cord(plum, 4.6, [-4, 6, 6], [-5, 15, 7], [-3, 24, 6]); p.ball(plum, -3, 24, 6, 4.9); p.ball(lilac, -3, 25, 10, 3.1, 3.8, 1.5); },
+  // His own hand again: one finger out, and three, four and five of them up.
+  finger: (p) => { fist(p); digit(p, -4, 6, -5, 27); p.ball(0x934387, 3, 8, 11, 5, 3.4, 5); },
+  up_3: (p) => { fist(p); for (const k of [-1, 0, 1]) digit(p, k * 6, 6, k * 12, 27 - Math.abs(k) * 2); },
+  up_4: (p) => { fist(p); for (const k of [-1.5, -.5, .5, 1.5]) digit(p, k * 5, 6, k * 10, 28 - Math.abs(k) * 3); },
+  up_5: (p) => { fist(p); for (const k of [-1.5, -.5, .5, 1.5]) digit(p, k * 5, 6, k * 10, 28 - Math.abs(k) * 3); digit(p, -8, -2, -19, 9); },
+  // Flat, its palm down: so tall.
+  flat_hand: (p) => { p.ball(plum, 0, 0, 4, 12, 5, 11); for (const k of [-1.5, -.5, .5, 1.5]) p.cord(plum, 3.4, [k * 5, 0, 10], [k * 6, 1, 18], [k * 7, 0, 25]); p.cord(plum, 3.4, [-9, 0, 4], [-16, 1, 8], [-20, 0, 13]); },
   grabber: (p) => { tube(p, orange, -24, 0, 0, 2.2, 2.2, 50); for (const side of sides) p.cord(steel, 2.4, [26, 0, 0], [34, side * 11, 0], [47, side * 4, 0]); p.box(black, -22, -5, 0, 5, 12, 5); },
   gloves: (p) => { p.ball(red, 4, 4, 0, 14, 13, 12); p.ball(red, -2, 12, 6, 6, 7, 6); tube(p, white, -17, 1, 0, 8, 9, 9); },
   puppet: (p) => { p.ball(leaf, 0, 18, 0, 14, 12, 12); p.ball(ink, 7, 14, 4, 9, 4.4, 8); for (const side of sides) { p.ball(white, side * 6, 28, 5, 5.4); p.ball(ink, side * 6 + 1.5, 28, 10, 2.2); } for (let k = -2; k <= 2; k++) p.tuft(orange, k * 5, 32 - Math.abs(k) * 2, -3, 3, 13, -k * .3); post(p, leaf, 0, -10, 0, 10, 9, 20); p.box(red, 14, 13, 5, 10, 2, 5, -.3); },

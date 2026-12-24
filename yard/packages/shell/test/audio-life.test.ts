@@ -3,7 +3,7 @@
 // and played again each time its bed comes back (iOS refuses a media element first played outside a press), a bed the
 // browser refused anyway starts on the next press, and sound stops while the page is hidden and comes back with it.
 
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import type { AudioSound, GameAudio, GameClient } from "../src/game.ts";
 import { installAudio } from "../src/audio/install.ts";
 import { playThroughRinger } from "../src/audio/player.ts";
@@ -156,6 +156,101 @@ describe("the shell's sound on a phone", () => {
     expect(p.el("hard.webm")!.paused).toBe(false);
     expect(p.world.bedsHeard()).toEqual(["hard.webm"]);
   });
+
+  // Regression (2026-12-23): hidden while its track was still coming down the line, a page held the track for broken ("The
+  // play() request was interrupted by a call to pause()") and had no music as it showed again.
+  it("plays, as the page shows again, a track that was still loading when it was hidden", async () => {
+    class Loading extends RecordingWorld {
+      override element(files: readonly string[]): HTMLMediaElement | null {
+        const el = super.element(files);
+        if (el === null) return null;
+        const [play, pause] = [el.play.bind(el), el.pause.bind(el)];
+        let cut: ((e: Error) => void) | null = null;
+        let first = true;
+        return Object.assign(el, {
+          play: () => {
+            const plays = play();
+            if (!first) return plays;
+            first = false;
+            return new Promise<void>((_, no) => void (cut = no));
+          },
+          pause: () => {
+            pause();
+            cut?.(new Error("AbortError: The play() request was interrupted by a call to pause()."));
+          },
+        });
+      }
+    }
+    const p = page(new Loading());
+    p.press();
+    await flush();
+    p.store.newRun("regular");
+    await flush();
+    p.shown(false);
+    await flush();
+    p.shown(true);
+    await flush();
+    expect(p.player.probe().errors).toEqual([]);
+    expect(p.el("fight.webm")!.paused).toBe(false);
+    expect(p.world.bedsHeard()).toEqual(["fight.webm"]);
+  });
+});
+
+// Regression (Pelagic, 2026-12-23): a file counted as there before it played, so on a slow line the last page's music was
+// gone in 2.6 s and the next still on its way: silence.
+describe("the last page's music while the next is on its way", () => {
+  /** Files that come when they are let: `come` by its name, or `refuse`. */
+  class Line extends RecordingWorld {
+    readonly come = new Map<string, () => void>();
+    readonly refuse = new Map<string, () => void>();
+    override element(files: readonly string[]): HTMLMediaElement | null {
+      const el = super.element(files), name = files[0]!;
+      if (el === null) return null;
+      const play = el.play.bind(el);
+      return Object.assign(el, { play: () => new Promise<void>((ok, no) => (this.come.set(name, () => void play().then(ok)), this.refuse.set(name, () => no(new Error("NotSupportedError"))))) });
+    }
+  }
+  const started = async () => {
+    const world = new Line(), p = page(world);
+    p.press();
+    await flush();
+    p.store.newRun("regular");
+    await flush();
+    return { ...p, world };
+  };
+
+  it("goes on until the next one's file plays, and then gives way to it", async () => {
+    const p = await started();
+    expect(p.world.bedsHeard()).toEqual([BEDS.home]);
+    p.world.come.get("fight.webm")!();
+    await flush();
+    expect(p.world.bedsHeard()).toEqual(["fight.webm"]);
+    // From one file to the next as well.
+    p.player.setBeds(["hard"]);
+    await flush();
+    expect(p.player.probe().beds.filter((b) => b.playing).map((b) => b.id)).toEqual(["fight"]);
+    p.world.come.get("hard.webm")!();
+    await flush();
+    expect(p.player.probe().beds).toEqual([{ id: "hard", playing: true, error: null }]);
+  });
+
+  it("goes on past a page left before its own came, to the one after it", async () => {
+    const p = await started();
+    p.store.toTitle();
+    await flush();
+    p.world.come.get("fight.webm")!();
+    await flush();
+    expect(p.world.bedsHeard()).toEqual([BEDS.home]);
+    expect(p.world.started.filter((s) => s.loop), "and it never began anew").toHaveLength(1);
+  });
+
+  it("ends where the browser will not play the next one's file at all", async () => {
+    const p = await started();
+    p.world.refuse.get("fight.webm")!();
+    await flush();
+    expect(p.world.bedsHeard()).toEqual([]);
+    expect(p.player.probe().errors).toEqual(["bed fight: Error: NotSupportedError"]);
+  });
 });
 
 describe("a track and the page's pictures", () => {
@@ -183,5 +278,62 @@ describe("a track and the page's pictures", () => {
     p.shown(true);
     await flush();
     expect(fight.paused, "it waits for nothing again").toBe(false);
+  });
+});
+
+// Far sounds (2026-12-23, as asked of Delve!: "Every 8 to 15 s one far sound"): one now and then that nobody asks for, on
+// a page that is shown and heard, and never into a replay or over another sound.
+describe("a game's far sounds", () => {
+  afterEach(() => vi.useRealTimers());
+  const FAR: GameAudio<TinyShape> = { ...TABLE, sounds: { strike: tone("effects"), owl: tone("effects") }, far: { every: [8000, 15000], sound: (page) => (page === "fight" ? { sound: "owl" } : null) } };
+  /** A fight that nobody touches, its sound unlocked, and how many owls were heard since the last asking. */
+  async function fight() {
+    vi.useFakeTimers();
+    const p = page(new RecordingWorld(), FAR);
+    p.store.newRun("regular");
+    const owls = async (ms: number) => {
+      await vi.advanceTimersByTimeAsync(ms);
+      p.world.now += ms / 1000;
+      return p.player.probe().log.filter((e) => e.from === "far" && e.outcome === "played").length;
+    };
+    return { ...p, owls };
+  }
+  it("plays one each 8 to 15 seconds from the first press on, and none before it", async () => {
+    const p = await fight();
+    expect(await p.owls(60_000)).toBe(0);
+    p.press();
+    expect(await p.owls(7_900)).toBe(0);
+    expect(await p.owls(7_200)).toBe(1);
+    p.world.ends();
+    let n = 0;
+    for (let i = 0; i < 300; i++) {
+      n += await p.owls(1000);
+      p.world.ends();
+    }
+    expect(n).toBeGreaterThanOrEqual(300 / 16);
+    expect(n).toBeLessThanOrEqual(300 / 8);
+  });
+
+  it("plays none while the page is hidden, its sound is off, or something else is heard, and one soon after", async () => {
+    const p = await fight();
+    p.press();
+    p.shown(false);
+    expect(await p.owls(60_000)).toBe(0);
+    p.shown(true);
+    expect(await p.owls(1_100)).toBe(1);
+    // The owl itself still sounds: no other falls over it.
+    expect(await p.owls(60_000)).toBe(0);
+    p.world.ends();
+    expect(await p.owls(1_100)).toBe(1);
+    p.world.ends();
+    p.store.setSettings({ sound: false });
+    expect(await p.owls(60_000)).toBe(0);
+  });
+
+  it("plays none on a page the game names none for", async () => {
+    const p = await fight();
+    p.press();
+    p.store.toTitle();
+    expect(await p.owls(60_000)).toBe(0);
   });
 });

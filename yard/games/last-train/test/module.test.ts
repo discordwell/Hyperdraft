@@ -9,6 +9,7 @@ import type { CardUid, EncSim, EventBlock, Game, GameEvent, GameState, Json, Mec
 import { cardOf, createLog, defOf, legalAction, legalActions, mechStanding, observe, toDiscard, toExhausted } from "../../../packages/core/src/index.ts";
 import type { CardKey } from "../content/keys.ts";
 import { CINDER, card } from "../content/keys.ts";
+import { ashIn } from "../mechanics/ash/pan.ts";
 import { train, trainOf } from "../mechanics/train/index.ts";
 import { carsAimed, ctxOf, portOf } from "../mechanics/train/port.ts";
 import { TRAIN_TUNING } from "../mechanics/train/tuning.ts";
@@ -373,16 +374,17 @@ describe("nothing the train gives as the turn ends is lost", () => {
     expect(trainIn(two).next).toEqual(nothingNext());
   });
 
-  // Regression: a carriage set off in the foes' turn threw its Cinders after the ash had been told the turn's, and the
-  // next turn's start forgot them, so Blowdown gave its energy for nothing.
-  it("nor is what it costs: a Cinder thrown in the foes' turn is billed with the next turn's", () => {
+  // Regression: Cinders were billed as the turn ended, so what a carriage set off in the foes' turn threw was forgotten, and
+  // Blowdown gave its energy for nothing.
+  it("nor is what it costs: a Cinder thrown in the foes' turn drops into the ash pan like any other", () => {
     // The Heeler takes Dead Man's Switch off the back, and it sets off the Blowdown.
     const s = coupled(fightOf("second", ["blowdown", "dead_mans_switch", "brace", "brace", "brace"]), ["blowdown", "dead_mans_switch"]);
     const two = endTurn(s).state;
     expect(Object.keys(trainIn(two).cars)).toEqual(["1"]);
     expect(read(two).enc.player.energy).toBe(fixture.content.economy.energy + 1 + 1);
-    const cinders = (g: GameState) => Object.values(g.run.deck).filter((c) => c.card === CINDER).length;
-    expect([cinders(two), cinders(endTurn(two).state)]).toEqual([0, 2]);
+    // The one of the foes' turn went in with the shuffle of the next draw, and is in the hand; the pass that starts the turn drops another.
+    expect(ashIn(read(two))).toMatchObject({ pan: 1, thrown: 2 });
+    expect(cycling(read(two)).filter((uid) => read(two).run.deck[uid]!.card === CINDER)).toHaveLength(1);
   });
 });
 

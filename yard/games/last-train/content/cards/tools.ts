@@ -36,8 +36,10 @@ export const TOOLS_CARDS = {
       [{ do: "rattle", n: 1, to: "all" }],
     ],
   },
+  // 2026-12-24, the owner's own name for it, in place of Sand the Rails: nobody who doesn't know an engine sees why sand
+  // takes Drag away, and Drag's sign is a brake shoe on a wheel. Keep it. The key is the one it was made under.
   sand_the_rails: {
-    name: "Sand the Rails", rarity: "common", cost: [0, 0], paint: "bone",
+    name: "Release the Brakes", rarity: "common", cost: [0, 0], paint: "bone",
     played: [
       [{ do: "drag", n: "none" }, { do: "block", n: 4 }],
       [{ do: "drag", n: "none" }, { do: "block", n: 7 }],
@@ -148,7 +150,7 @@ export const TOOLS_CARDS = {
       [{ do: "hit", n: 3 }, { do: "on", hears: "felled", then: [{ do: "scrip", n: 5 }] }],
       [{ do: "hit", n: 3 }, { do: "on", hears: "felled", then: [{ do: "scrip", n: 8 }] }],
     ],
-    own: { played: "Deal {hit} damage. If this fells the foe, gain {scrip} money." },
+    own: { played: "Deal {hit} damage. If the foe falls, gain {scrip} money." },
   },
   tune_up: {
     name: "Tune-Up", rarity: "uncommon", cost: [1, 1], paint: "bone",

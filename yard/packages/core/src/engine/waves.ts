@@ -13,6 +13,7 @@
 
 import type { EnemyOrigin } from "../ids.ts";
 import type { CaseDef, EnemySlot } from "../content.ts";
+import type { Effect } from "../ops.ts";
 import type { EncounterWay, WaveWhy } from "../events.ts";
 import type { EncSim } from "../rules.ts";
 import type { EncounterState, WaveState } from "../state.ts";
@@ -25,7 +26,7 @@ import { nobodyComes } from "../run/worn.ts";
 import { changeStacks } from "./statuses.ts";
 import { mulBps } from "../math.ts";
 import type { Bps } from "../math.ts";
-import { addEnemy, castName } from "./encounter.ts";
+import { addEnemy, castName, opensWithOf } from "./encounter.ts";
 import { openBeatIndex, progressSteps, slotComes } from "../query.ts";
 import { waveMark } from "../stage.ts";
 import { runEffect } from "./interpreter.ts";
@@ -121,10 +122,17 @@ export function grownHealth(base: number, bps: Bps, times: number): number {
   return Math.max(1, hp);
 }
 
-/** Rules 138 and 176: a step's call brings the first wave still to come in now; nothing when none is left. */
-export function callWave(es: EncSim): void {
-  const next = es.enc.waves.findIndex((w) => w.came === 0);
-  if (next !== -1) bringIn(es, next, "called");
+/** The waves a call brings in now (ops.ts CallOp): the first still to come, or the first `waves` of them that bring somebody. */
+export function calledWaves(es: EncSim, waves?: number): number[] {
+  const coming = es.enc.waves.flatMap((w, i) => (w.came === 0 ? [i] : []));
+  if (waves === undefined) return coming.slice(0, 1);
+  const last = coming.filter((i) => waveSlotsAt(es, i).length > 0)[waves - 1];
+  return last === undefined ? coming : coming.filter((i) => i <= last);
+}
+
+/** Rules 138 and 176: a step's call brings the first wave still to come in now, or so many; nothing when none is left. */
+export function callWave(es: EncSim, waves?: number): void {
+  for (const i of calledWaves(es, waves)) bringIn(es, i, "called");
 }
 
 /** A call with `upTo` (ops.ts CallOp): the waves still to come, one after another, until `n` enemies stand or none is left. */
@@ -194,6 +202,15 @@ export function wayOf(enc: EncounterState): EncounterWay | null {
   return steps.length > 0 && steps.every((s) => s.filled) ? "cracked" : "passed";
 }
 
+/** What wave `i` does the first time it comes in (`WaveDef.onIn`), on this run's difficulty, and on Hard what the first of the `slots` it brings does who has something (`EnemySlot.hardOnIn`). */
+export function onInAt(es: EncSim, i: number, slots: Iterable<number> = waveSlotsAt(es, i)): Effect | undefined {
+  const def = caseHere(es).waves[i];
+  if (def === undefined || es.run.difficulty !== "hard") return def?.onIn;
+  const his = [...slots].map((s) => def.enemies[s]?.hardOnIn).find((x) => x !== undefined);
+  const own = def.hardOnIn ?? def.onIn;
+  return his === undefined ? own : [...(own ?? []), ...his];
+}
+
 /**
  * Wave `i` comes in (rule 54: the right end of the row): each of its enemies
  * there under rule 55's cap and its slot's flag. Rule 129: an enemy is named
@@ -232,15 +249,16 @@ function bringIn(es: EncSim, i: number, why: WaveWhy): void {
     const origin = (times === 0 ? `w${i}s${s}` : `w${i}r${times}s${s}`) as EnemyOrigin;
     // Rule 142: an arrival takes the step named for its case's first enemy of that type, as a summon's does (ops/summon.ts).
     const ownStep = slot.ownStep ?? kase.enemies.find((first) => first.enemy === slot.enemy)?.ownStep ?? null;
-    const hp = grows === undefined ? undefined : grownHealth(enemyMaxHp(es.game, es.run, enemyDef(es.game.content, slot.enemy), kase), grows.healthBps, streak);
-    const uid = addEnemy(es, slot.enemy, { origin, cast: castName(es, rngKeys.arrivalCast(es.enc.key, origin), slot.cast), ownStep, from, ...(hp === undefined ? {} : { hp }), ...(slot.opensOn === undefined ? {} : { opensOn: slot.opensOn }), ...(slot.opensWith === undefined ? {} : { opensWith: slot.opensWith }) });
+    const hp = grows === undefined ? slot.hp : grownHealth(slot.hp ?? enemyMaxHp(es.game, es.run, enemyDef(es.game.content, slot.enemy), kase), grows.healthBps, streak);
+    const uid = addEnemy(es, slot.enemy, { origin, cast: castName(es, rngKeys.arrivalCast(es.enc.key, origin), slot.cast), ownStep, from, ...(hp === undefined ? {} : { hp }), ...(slot.opensOn === undefined ? {} : { opensOn: slot.opensOn }), ...opensWithOf(es.run, slot) });
     if (grows !== undefined && grows.grit > 0) changeStacks(es, { unit: "enemy", uid }, "grit", grows.grit * streak);
   });
   // Rule 176 (ruling 27): the wave's own effect, the first time it comes, on a stack of its own (it can come in the
   // middle of another effect, a kill that clears the room), as the case's own.
-  if (times === 0 && def.onIn !== undefined && def.onIn.length > 0 && es.enc.outcome === null) {
+  const onIn = onInAt(es, i, slots);
+  if (times === 0 && onIn !== undefined && onIn.length > 0 && es.enc.outcome === null) {
     const saved = es.stack.splice(0, es.stack.length);
-    runEffect(es, def.onIn, { source: { src: "case" }, target: null, subject: null, paired: false }, null);
+    runEffect(es, onIn, { source: { src: "case" }, target: null, subject: null, paired: false }, null);
     es.stack.length = 0;
     es.stack.push(...saved);
   }

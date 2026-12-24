@@ -18,11 +18,13 @@
 //   Settings.tsx, Title.tsx) opens the panel, where every term is a button to its page.
 
 import type { MouseEvent, PointerEvent, ReactNode } from "react";
-import { useContext, useRef, useSyncExternalStore } from "react";
+import { useContext, useEffect, useRef, useSyncExternalStore } from "react";
 import type { CompiledTerm } from "../../../wiki/src/registry.ts";
 import { findTerms } from "../../../wiki/src/registry.ts";
 import { INPUT_ATTR } from "../app/input.ts";
 import { openWiki } from "../wiki/store.ts";
+import { useStore } from "../app/context.tsx";
+import type { CardSlots } from "../game.ts";
 import { termNamed, termPage, useTerms } from "../wiki/terms.ts";
 import { installCardCss } from "./card/style.ts";
 import { EXPLAIN_DEPTH, ExplainContext } from "./explain.ts";
@@ -91,11 +93,21 @@ function installWordsCss(): void {
   document.head.appendChild(el);
 }
 
+/** A word a card's face sets bold, since what it means has to be learned (`GameTerm.learned`; card/style.ts). */
+const learned = (term: CompiledTerm): { readonly "data-learned"?: "" } => (term.learned === true ? { "data-learned": "" } : {});
+
+/** What a term's tip says: its short words, and under them the mark a card wears for it (game.ts `CardSlots.term`). */
+function termWords(term: CompiledTerm, slots: CardSlots | undefined): TipWords {
+  const node = slots?.term?.(term.id) ?? null;
+  return { title: term.name, line: term.short, ...(node === null ? {} : { extra: { key: term.id, node } }) };
+}
+
 /** A term in a sentence, as `way` says it answers (`TermWay`). */
 export function TermWord(props: { readonly text: string; readonly term: CompiledTerm; readonly way?: TermWay | undefined }) {
   installWordsCss();
   const at = useContext(ExplainContext);
   const page = termPage(props.term.id);
+  const words = termWords(props.term, useStore().skin.card);
   const way = props.way ?? "tip";
   if (way === "link")
     return (
@@ -105,32 +117,67 @@ export function TermWord(props: { readonly text: string; readonly term: Compiled
     );
   if (way === "mark")
     return (
-      <span className="kw" data-keyword={props.term.name} data-term={props.term.id}>
+      <span className="kw" data-keyword={props.term.name} data-term={props.term.id} {...learned(props.term)}>
         {props.text}
       </span>
     );
   // Inside an explanation: held, it goes on in (rule 3); only shown, it is marked and does nothing (no pointer reaches it).
   if (at !== null)
     return at.held ? (
-      <InWord text={props.text} words={{ title: props.term.name, line: props.term.short }} page={page} depth={at.depth} term={props.term.id} />
+      <InWord text={props.text} words={words} page={page} depth={at.depth} term={props.term.id} learned={props.term.learned} />
     ) : (
-      <span className="kw" data-keyword={props.term.name} data-term={props.term.id}>
+      <span className="kw" data-keyword={props.term.name} data-term={props.term.id} {...learned(props.term)}>
         {props.text}
       </span>
     );
-  return <TipTerm text={props.text} term={props.term} />;
+  return <TipTerm text={props.text} term={props.term} words={words} />;
 }
 
-function TipTerm(props: { readonly text: string; readonly term: CompiledTerm }) {
+function TipTerm(props: { readonly text: string; readonly term: CompiledTerm; readonly words: TipWords }) {
   // Its page is read from its mark (`data-term`; Tip.tsx `pageOfOpen`): a mouse's click on it goes there where it stands
   // in nothing that acts (Tip.tsx `clickGoesToPage`, rule 6), and its held popout has a way there (rule 4).
-  const tip = wordOnPage(useTip({ title: props.term.name, line: props.term.short }, { focusable: false }));
+  const el = useRef<HTMLElement | null>(null);
+  // On a raised card of the hand it stands beside the card. Regression (two strangers, 2026-12-23): with ten cards held it
+  // lay over the raised card's own cost and name.
+  const { ref, ...tip } = wordOnPage(useTip(props.words, { focusable: false, anchor: () => el.current?.closest<HTMLElement>("[data-raised]") ?? null }));
   return (
-    <span className="kw" data-keyword={props.term.name} data-term={props.term.id} {...tip}>
+    <span
+      className="kw"
+      data-keyword={props.term.name}
+      data-term={props.term.id}
+      {...learned(props.term)}
+      {...tip}
+      ref={(at) => {
+        el.current = at;
+        ref(at);
+      }}
+    >
       {props.text}
     </span>
   );
 }
+
+/** A box of a word on the page: one for each line it stands on (`getClientRects`). */
+type Lined = { getClientRects(): Iterable<Pick<DOMRect, "left" | "right" | "top" | "bottom">> };
+
+/**
+ * Of the words whose boxes a finger came down in, the one on whose line it did. Under a finger a word reaches 14 px over
+ * and under its line, so over the word on the line above it too, and the later of the two lies on top. Regression
+ * (2026-12-23): a tap on "ore" in the forge's words opened "farthest foe", which stood a line below it.
+ */
+export function wordTapped<W extends Lined>(words: readonly W[], x: number, y: number): W | null {
+  let best: { readonly word: W; readonly off: number } | null = null;
+  for (const word of words)
+    for (const r of word.getClientRects()) {
+      if (x < r.left || x > r.right || y < r.top || y > r.bottom) continue;
+      const off = Math.abs(y - (r.top + r.bottom) / 2);
+      if (best === null || off < best.off) best = { word, off };
+    }
+  return best?.word ?? null;
+}
+
+/** What a finger's tap does on each word of a held explanation, for the tap that landed on another over it (`wordTapped`). */
+const taps = new WeakMap<Element, () => void>();
 
 /**
  * A word inside a held explanation of `depth` (the kit's GRAMMAR.md rules 3 and 4): marked, and a tab stop. The mouse
@@ -138,7 +185,7 @@ function TipTerm(props: { readonly text: string; readonly term: CompiledTerm }) 
  * focus, opens it in its place; a click, a second tap on it once open, or Enter opens its page (`page`), where the build
  * holds one. On the deepest level it opens nothing more, and still goes to its page.
  */
-export function InWord(props: { readonly text: string; readonly words: TipWords; readonly page: string | null; readonly depth: number; readonly term?: string | undefined; readonly keyword?: string | undefined; readonly chip?: { readonly finger: boolean } | undefined }) {
+export function InWord(props: { readonly text: string; readonly words: TipWords; readonly page: string | null; readonly depth: number; readonly term?: string | undefined; readonly keyword?: string | undefined; readonly learned?: true | undefined; readonly chip?: { readonly finger: boolean } | undefined }) {
   installWordsCss();
   const id = useRef(0);
   if (id.current === 0) id.current = tips.id();
@@ -148,6 +195,16 @@ export function InWord(props: { readonly text: string; readonly words: TipWords;
   const open = chain[props.depth]?.el === ref.current && ref.current !== null;
   const held = (el: HTMLElement): Held => ({ id: id.current, words: props.words, el, from: el, page: props.page });
   const deepest = props.depth >= EXPLAIN_DEPTH;
+  // A finger's first tap goes in; its second, on the word already open, goes to the page (rule 4 by finger).
+  const tap = () => {
+    const el = ref.current;
+    if (el === null) return;
+    if (!deepest && !tips.opener(props.depth + 1, el)) tips.goIn(props.depth + 1, held(el), "touch");
+    else tips.wiki(props.page);
+  };
+  useEffect(() => {
+    if (ref.current !== null && props.chip === undefined) taps.set(ref.current, tap);
+  });
   return (
     <span
       ref={ref}
@@ -156,6 +213,7 @@ export function InWord(props: { readonly text: string; readonly words: TipWords;
       data-in-open={open ? "" : undefined}
       data-keyword={props.keyword ?? props.words.title}
       data-term={props.term}
+      data-learned={props.learned === true ? "" : undefined}
       data-in-page={props.page ?? undefined}
       data-tip-term={props.chip !== undefined ? props.term : undefined}
       tabIndex={0}
@@ -169,13 +227,9 @@ export function InWord(props: { readonly text: string; readonly words: TipWords;
       onClick={(e) => {
         e.stopPropagation();
         e.preventDefault();
-        const el = e.currentTarget;
-        // A finger's first tap goes in; its second, on the word already open, goes to the page (rule 4 by finger).
-        if (by.current !== "mouse" && e.detail > 0 && !deepest && !tips.opener(props.depth + 1, el)) {
-          tips.goIn(props.depth + 1, held(el), "touch");
-          return;
-        }
-        tips.wiki(props.page);
+        if (by.current === "mouse" || e.detail === 0) return void tips.wiki(props.page);
+        const under = props.chip === undefined ? document.elementsFromPoint(e.clientX, e.clientY).filter((el) => taps.has(el)) : [];
+        (taps.get(wordTapped(under, e.clientX, e.clientY) ?? e.currentTarget) ?? tap)();
       }}
       onFocus={(e) => {
         if (!deepest && e.currentTarget.matches(":focus-visible")) tips.goIn(props.depth + 1, held(e.currentTarget), "keys");
@@ -203,11 +257,15 @@ export function Words(props: { readonly text: string; readonly not?: string | un
   if (hits.length === 0) return props.text;
   const out: ReactNode[] = [];
   let at = 0;
-  for (const h of hits) {
+  hits.forEach((h, i) => {
     if (h.start > at) out.push(props.text.slice(at, h.start));
-    out.push(<TermWord key={h.start} text={props.text.slice(h.start, h.end)} term={h.term} way={props.way} />);
-    at = h.end;
-  }
+    const word = <TermWord key={h.start} text={props.text.slice(h.start, h.end)} term={h.term} way={props.way} />;
+    // A button is a box of its own, and a line may break behind it: what is written on to the word stays on its line.
+    // Regression (a stranger's look, 2026-12-24): a page's first sentence ended in a full stop alone on a line.
+    const on = props.way === "link" ? (/^\S+/.exec(props.text.slice(h.end, hits[i + 1]?.start))?.[0] ?? "") : "";
+    out.push(on === "" ? word : <span key={h.start} style={{ whiteSpace: "nowrap" }}>{word}{on}</span>);
+    at = h.end + on.length;
+  });
   if (at < props.text.length) out.push(props.text.slice(at));
   return <>{out}</>;
 }
@@ -220,6 +278,7 @@ export function Words(props: { readonly text: string; readonly not?: string | un
  */
 export function PopoutTerms(props: { readonly from: HTMLElement | undefined; readonly title: string; readonly said: string; readonly own: string | null; readonly depth: number; readonly finger: boolean }): ReactNode {
   const terms = useTerms();
+  const slots = useStore().skin.card;
   if (terms === null) return null;
   const from = typeof props.from?.querySelectorAll === "function" ? props.from : null;
   const marked = new Set(findTerms(terms, props.said).map((h) => h.term.id));
@@ -235,7 +294,7 @@ export function PopoutTerms(props: { readonly from: HTMLElement | undefined; rea
       {ids.map((id) => {
         const t = terms.byId.get(id)!;
         return (
-          <InWord key={id} text={t.name.replace(/ N$/, "")} words={{ title: t.name, line: t.short }} page={termPage(id)} depth={props.depth} term={id} chip={{ finger: props.finger }} />
+          <InWord key={id} text={t.name.replace(/ N$/, "")} words={termWords(t, slots)} page={termPage(id)} depth={props.depth} term={id} chip={{ finger: props.finger }} />
         );
       })}
     </div>

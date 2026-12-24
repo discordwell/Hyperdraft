@@ -2,7 +2,7 @@
 
 import { describe, expect, it } from "vitest";
 import type { CardDef, FlagId, Game, GameState, RelicId } from "@yard/core";
-import { buildExampleState, cardId, caseId, legalAction, legalActions, observe, relicId, step } from "@yard/core";
+import { buildExampleState, cardId, caseId, endTurnPlan, legalAction, legalActions, observe, relicId, step } from "@yard/core";
 import { PAY_BOOK, STRAND_DOWN } from "../src/act3/flags.ts";
 import { LT_STRAND, MRS_SABO } from "../src/favors.ts";
 import { noir } from "../src/index.ts";
@@ -18,8 +18,8 @@ const HEAVY = card("test_heavy", ["boot"], { cost: 2, keywords: [], effect: [{ o
 const NOTHING = card("test_nothing", ["book"], { cost: 0, keywords: [], effect: [{ op: "gainGrit", n: 1 }] } as unknown as ReturnType<typeof face>);
 const game: Game = { ...noir, content: { ...noir.content, cards: { ...noir.content.cards, [SWEEP.id]: SWEEP, [PUNCH.id]: PUNCH, [HEAVY.id]: HEAVY, [NOTHING.id]: NOTHING } } };
 
-const start = (id: string, deck: CardDef = SWEEP, flags: readonly FlagId[] = [], hp = 900, relics: readonly RelicId[] = [], difficulty: "regular" | "hard" = "regular"): GameState =>
-  buildExampleState(game, { case: caseId(id), difficulty, act: 3, hp, gold: 0, deck: Array.from({ length: 20 }, (_, i) => ({ label: `c${i}`, card: deck.id, upgraded: false })), relics: [...relics], flags, shuffles: [], picks: [], enemies: {} });
+const start = (id: string, deck: CardDef = SWEEP, flags: readonly FlagId[] = [], hp = 900, relics: readonly RelicId[] = [], difficulty: "regular" | "hard" = "regular", length = 20): GameState =>
+  buildExampleState(game, { case: caseId(id), difficulty, act: 3, hp, gold: 0, deck: Array.from({ length }, (_, i) => ({ label: `c${i}`, card: deck.id, upgraded: false })), relics: [...relics], flags, shuffles: [], picks: [], enemies: {} });
 const act = (s: GameState, key: string): GameState => {
   const l = legalAction(game, s, key);
   if (l === null) throw new Error(`${key} is not legal`);
@@ -138,7 +138,8 @@ describe("Strand at My Door", () => {
 describe("the Undertaker", () => {
   it("hits on Hard for what his line says on Hard", () => {
     const hits = (["regular", "hard"] as const).map((difficulty) => {
-      const v = seen(start("the_undertaker", PUNCH, [], 900, [], difficulty));
+      // He is nailing the box as you walk in, and hits from the second turn on.
+      const v = seen(act(start("the_undertaker", PUNCH, [], 900, [], difficulty), "endTurn:"));
       const said = Number(/He hits for (\d+),/.exec((v.mech!["case"] as { says: { line: string } }).says.line)![1]);
       expect(v.enemies.find((e) => e.name === "Amos Crale")!.intent!.parts[0]).toMatchObject({ part: "hit", perHit: said });
       return said;
@@ -148,7 +149,7 @@ describe("the Undertaker", () => {
 
   it("hits harder for every man beaten in the room", () => {
     const crale = (s: GameState) => seen(s).enemies.find((e) => e.name === "Amos Crale")!.intent!.parts[0];
-    let s = start("the_undertaker", PUNCH);
+    let s = act(start("the_undertaker", PUNCH), "endTurn:");
     expect(crale(s)).toMatchObject({ part: "hit", perHit: 10 });
     s = punch(s, 2);
     expect(crale(s)).toMatchObject({ perHit: 16 });
@@ -352,12 +353,14 @@ describe("Act 3's elites", () => {
   });
 
   it("the Other Mr. Sloane: your next three cards hit you and cover him, and one with neither is thrown", () => {
-    let s = end(start("the_other_mr_sloane", HEAVY));
+    // On turns 2 and 3 he signs your name, which is two cards; the turn after he plays all three.
+    const long = (deck: CardDef) => end(end(end(start("the_other_mr_sloane", deck, [], 900, [], "regular", 30))));
+    let s = long(HEAVY);
     const hp = s.run.hp;
     s = end(s);
     expect(hp - s.run.hp).toBe(3 * 9);
     expect(foe(s, "The Other Mr. Sloane")[0]!.block).toBe(3 * 5);
-    s = end(start("the_other_mr_sloane", NOTHING));
+    s = long(NOTHING);
     const now = s.run.hp;
     expect(now - end(s).run.hp).toBe(3 * 8);
   });
@@ -372,6 +375,14 @@ describe("Act 3's elites", () => {
     (t.screen as unknown as { enc: { enemies: { hp: number; block: number }[] } }).enc.enemies[0]!.hp = 1;
     const down = punch(t, him(t).uid);
     expect(seen(down).hand.find((c) => c.uid === his[0])).toMatchObject({ cost: 0 });
+  });
+
+  // A player, 2026-12-23: his step "began at 4 of 5, and nobody says why". It was a relic of his own.
+  it("a step that a relic of yours has begun says which one", () => {
+    const steps = (relics: RelicId[]) => { const v = observe(game, start("the_other_mr_sloane", PUNCH, [], 900, relics)).screen; if (v.view !== "encounter") throw new Error("no fight"); return v.beats[0]!.steps.map((x) => [x.placed, x.startedBy, x.startRelic]); };
+    const press = "press_card" as RelicId;
+    expect(steps([press])).toEqual([[1, ["Press Card"], press], [0, undefined, undefined]]);
+    expect(steps([])).toEqual([[0, undefined, undefined], [0, undefined, undefined]]);
   });
 
   it("the Bailiff: the newest relic is off, reading the writ brings it back, and with his last tag he leaves with one", () => {
@@ -420,17 +431,36 @@ describe("Act 3's rooms", () => {
 
   it("Lindauer's: a lens holds the nearest where she stands, and one left alone comes to arm's length and swings", () => {
     let s = start("after_hours_at_lindauers", LENS);
-    const offs = (x: GameState) => seen(x).enemies.slice(0, 3).map((e) => e.traits!.find((t) => t.id === "steps_off")!.n);
-    expect(offs(s)).toEqual([2, 2, 2]);
+    const offs = (x: GameState) => seen(x).enemies.slice(0, 2).map((e) => e.traits!.find((t) => t.id === "steps_off")!.n);
+    expect(offs(s)).toEqual([2, 2]);
     s = pitch(s, 1);
-    expect(offs(s)).toEqual([2, 1, 1]);
+    expect(offs(s)).toEqual([2, 1]);
     s = act(s, "endTurn:");
-    expect(offs(s)).toEqual([1, 0, 0]);
-    const hp = s.run.hp;
-    s = pitch(s, 2);
-    expect(s.run.hp).toBe(hp);
-    expect(offs(s)).toEqual([0, 0, 0]);
+    expect(offs(s)).toEqual([1, 0]);
+    // The one in the doorway swings on the turns he is not in it: his swing is this turn's one blow.
+    const hp = s.run.hp, his = seen(s).incoming.total;
+    s = pitch(s, 1);
+    expect(hp - s.run.hp).toBeLessThan(his);
+    expect(offs(s)).toEqual([0, 0]);
     expect(intentOf(s)).toBe("Has You by the Lapels");
+  });
+
+  // Regression (a player, 2026-12-23): two of them hit for 26 each on turn 4, and nothing on turn 3 had said so.
+  it("Lindauer's: whoever takes his last step shows the blow it brings him to, a whole turn before it lands", () => {
+    const swing = "has_you_by_the_lapels";
+    let s = start("after_hours_at_lindauers", NOTHING);
+    let blows = 0;
+    for (let turn = 1; turn <= 5; turn++) {
+      const was = new Map(seen(s).enemies.map((e) => [e.uid, e] as const));
+      s = act(s, "endTurn:");
+      for (const e of seen(s).enemies.filter((x) => x.intent?.action === swing)) {
+        const { intent, next } = was.get(e.uid)!;
+        // One who had you by the lapels already goes on, and is not told twice.
+        expect(intent?.action === swing ? next : next?.text).toBe(intent?.action === swing ? undefined : e.intent!.text);
+        blows++;
+      }
+    }
+    expect(blows).toBeGreaterThan(4);
   });
 
   it("the Funhouse: his health for yours as the third turn ends, standing or lying", () => {
@@ -444,6 +474,19 @@ describe("Act 3's rooms", () => {
     s = act(s, "endTurn:");
     expect(s.run.hp).toBe(Math.min(his, s.run.maxHp));
     expect(seen(s).enemies[0]!.hp).toBe(mine - swing);
+  });
+
+  // Regression (a player's run, 2026-12-23): the plan had the swings and the change of places in one number, so on that turn the heart said nothing was lost.
+  it("the Funhouse: the plan has what the swings leave you and what you get, each by itself, on that turn and no other", () => {
+    let s = start("the_funhouse", NOTHING, [], 60);
+    for (let t = 1; t < 3; t++) {
+      expect(endTurnPlan(game, s, "")!.trade).toBeUndefined();
+      s = act(s, "endTurn:");
+    }
+    const foe = seen(s).enemies[0]!;
+    const { lost, had, gets, foe: who } = endTurnPlan(game, s, "")!.trade!;
+    const after = act(s, "endTurn:");
+    expect([who, lost, had, gets]).toEqual([foe.uid, seen(s).incoming.total, seen(after).enemies[0]!.hp, after.run.hp]);
   });
 
   it("the Free Clinic: a pint is a symbol, each dearer than the last, and never your last health", () => {
@@ -539,6 +582,7 @@ describe("Act 3's rooms", () => {
     // A lens for the second of them.
     s = act(s, legalActions(game, s).find((l) => l.action.t === "answer" && l.action.enemy === seen(s).enemies[1]!.uid)!.key);
     expect(seen(s).hand.filter((c) => c.card === HEAVY.id).map((c) => c.cost)).toEqual([0]);
+    expect(seen(s).enemies[1]!.answer, "he has nothing more to give").toBeUndefined();
     s = act(s, "endTurn:");
     expect(s.run.hp).toBe(900);
     expect(swings(s)).toEqual([true, true, false, false, false]);

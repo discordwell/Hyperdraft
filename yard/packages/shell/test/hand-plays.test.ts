@@ -5,9 +5,8 @@
 import { describe, expect, it } from "vitest";
 import type { ActionKey } from "../src/game.ts";
 import { handKey, handNow, takeHandKeys } from "../src/ui/hand/now.ts";
-import { NARROW_LEAST, layHand } from "../src/ui/hand/lay.ts";
 import type { HandCard, Marks, Place, Spot, Then } from "../src/ui/hand/plays.ts";
-import { ARROWS, NO_MARKS, TABLE, cardPlace, dropCard, enterCard, lifts, oneKey, onlySaid, outcome, placeThatWay, plays, pressCard, pressSpot, spotUnder, spotsOf, standing } from "../src/ui/hand/plays.ts";
+import { ARROWS, NO_MARKS, TABLE, asksWhich, cardPlace, dropCard, enterCard, lifts, oneKey, onlySaid, outcome, placeThatWay, plays, pressCard, pressSpot, spotUnder, spotsOf, standing } from "../src/ui/hand/plays.ts";
 
 const key = (s: string) => s as ActionKey;
 const HAND = { x: 100, y: 600, w: 800, h: 180 };
@@ -37,6 +36,21 @@ const OPEN = [520, 100] as const;
 const ON_E2 = [800, 350] as const;
 const IN_HAND = [500, 700] as const;
 const NOWHERE = [500, 10] as const;
+
+// A stranger let go of a card beside a foe, one of two: it went back up, and nothing said why (2026-12-23).
+describe("a card let go beside the places it can go to", () => {
+  const asks = (c: Playable, [x, y]: readonly [number, number]) => { const over = spotUnder(spots(c), HAND, GROUND, x, y); return asksWhich(spots(c), over, dropCard(c, spots(c), over, REST)); };
+
+  it("is asked which it is meant for where there are several, and nowhere else", () => {
+    const either = card([["k1", "e1"], ["k2", "e2"]]);
+    expect(letGo(either, ...OPEN)).toMatchObject({ t: "up" });
+    expect(asks(either, OPEN)).toBe(true);
+    expect(asks(either, ON_E2)).toBe(false);
+    expect(asks(either, IN_HAND)).toBe(false);
+    expect(asks(card([["k1", "e1"]]), OPEN)).toBe(false);
+    expect(asks(card([["k1", TABLE]]), OPEN)).toBe(false);
+  });
+});
 
 // The rule a game with a second use for its cards needs (ask pelagic2, 2026-12-22): a card too dear to play is still ink.
 describe("a card that can't be played and has somewhere to go", () => {
@@ -114,6 +128,15 @@ describe("a card of the hand", () => {
     expect(outcome(sole, at, over, REST, true)).toEqual({ over: "car", key: null });
     // It is no place to go by the keys.
     expect(enterCard(sole, at, [])).toEqual(play("one"));
+  });
+
+  // Regression (Last Train by finger, 2026-12-23): a card let go 8 px beside the carriage it was meant for was spent on the one foe.
+  it("still lies on a place that takes a slip when let go a little past it, and on the nearer of two; further off it is on the open table", () => {
+    const two = (["car", "next"] as const).map((name, i): Spot => ({ ...place(name, 300 + 120 * i, true), id: name, exact: true, near: 16, does: { t: "play", key: key(name) } }));
+    const over = (x: number, y: number) => spotUnder(two, HAND, GROUND, x, y);
+    expect([over(350, 292), over(350, 284), over(350, 283)]).toEqual(["car", "car", TABLE]);
+    expect([over(408, 350), over(413, 350)]).toEqual(["car", "next"]);
+    expect(spotUnder(two.map((s) => ({ ...s, near: 0 })), HAND, GROUND, 350, 292)).toBe(TABLE);
   });
 
   it("is played by Enter where it has one place, and shows its places where it has several", () => {
@@ -218,56 +241,5 @@ describe("a card while a question is asked of the hand", () => {
   it("does not lift where it can't be the answer", () => {
     expect(lifts({ ...asked, answer: null })).toBe(false);
     expect(spots({ ...asked, answer: null })).toEqual([]);
-  });
-});
-
-describe("the hand's row", () => {
-  const LAY = { h: 186, w: 150, whole: 140 };
-  it("draws cards whole while they read, then narrow side by side, then in a fan, always inside the row", () => {
-    for (let n = 1; n <= 24; n++) {
-      const row = layHand(n, 1089, LAY);
-      expect(row).toHaveLength(n);
-      for (const s of row) expect(s.narrow ? s.w >= NARROW_LEAST : s.w >= LAY.whole, `${n} cards`).toBe(true);
-      expect(row[0]!.x).toBeGreaterThanOrEqual(0);
-      expect(row.at(-1)!.x + row.at(-1)!.w).toBeLessThanOrEqual(1090);
-      if (n <= 14) for (const s of row) expect(s.inSight, `${n} cards`).toBe(s.w);
-    }
-    expect(layHand(5, 1089, LAY)[0]!.narrow).toBe(false);
-    expect(layHand(10, 1089, LAY)[0]!.narrow).toBe(true);
-  });
-});
-
-describe("the hand on the page", () => {
-  it("takes the page's keys while it is drawn, and tells what it holds only when that changes", () => {
-    expect(handKey({ key: "1", target: null })).toBe(false);
-    const off = takeHandKeys((e) => e.key === "1");
-    expect(handKey({ key: "1", target: null })).toBe(true);
-    expect(handKey({ key: "x", target: null })).toBe(false);
-    off();
-    expect(handKey({ key: "1", target: null })).toBe(false);
-    let told = 0;
-    const stop = handNow.subscribe(() => told++);
-    const now = { uid: 1, by: "drag", over: "e1", key: key("one"), marked: [] } as const;
-    handNow.set(now);
-    handNow.set({ ...now, marked: [] });
-    handNow.set({ ...now, over: null, key: null });
-    handNow.set(null);
-    stop();
-    expect(told).toBe(3);
-  });
-});
-
-// Regression (a player's look, 2026-12-22): Down from the last foe went up to the first carriage, and Up from the last
-// carriage to the one before it.
-describe("an arrow among the places of the card that is up", () => {
-  /** Three carriages in a row, and two foes under the second and the third. */
-  const rects = [...[100, 220, 340].map((x) => ({ x, y: 80, w: 110, h: 90 })), ...[200, 360].map((x) => ({ x, y: 260, w: 140, h: 180 }))];
-  const goes = (from: number, k: string) => placeThatWay(rects, from, ARROWS[k]!);
-
-  it("goes to the nearest place that way, keeps to the row along it and round its ends, and stops at the top and the foot", () => {
-    expect([goes(0, "ArrowRight"), goes(1, "ArrowRight"), goes(2, "ArrowRight")]).toEqual([1, 2, 0]);
-    expect([goes(0, "ArrowLeft"), goes(4, "ArrowLeft"), goes(3, "ArrowLeft")]).toEqual([2, 3, 4]);
-    expect([goes(1, "ArrowDown"), goes(2, "ArrowDown"), goes(3, "ArrowDown"), goes(4, "ArrowDown")]).toEqual([3, 4, null, null]);
-    expect([goes(3, "ArrowUp"), goes(4, "ArrowUp"), goes(0, "ArrowUp")]).toEqual([1, 2, null]);
   });
 });

@@ -22,10 +22,12 @@ import { parsePosePlan } from "../../../../tools/art/check/game.ts";
 import { art } from "../../art/tables.ts";
 import { game } from "../../content/index.ts";
 import { POOL } from "../../mechanics/line/cards.ts";
+import { rowOf } from "../../mechanics/line/spots.ts";
 import { aliases, makeCast, setPose } from "../skin/cast.ts";
-import { BELOW_IDS } from "../skin/below/names.ts";
+import { BELOW_IDS, DIE, RISE } from "../skin/below/names.ts";
 import { heights, panel } from "../skin/pictures.ts";
 import { HOURS } from "../skin/hours.ts";
+import { PAGES, faultOf, ringOn, signAt, stageOf } from "../skin/render/ring.ts";
 import { fetchSet, setHere } from "../skin/sets.ts";
 import { kit } from "../skin/spot.ts";
 import type { SpotId } from "../spots.ts";
@@ -1196,8 +1198,9 @@ describe("the look in the played game (T7 r5)", () => {
     }
   });
 
-  // A fight's place of its own (../spots.ts): what the table says of a set is so, and it costs no more than the act's place.
-  it("stands each fight in one place, and its set moves what the table names and draws no more than its act's place", () => {
+  // A fight's place of its own (../spots.ts): what the table says of a set is so, and it costs the page no
+  // more than the heaviest of the acts' own places, which every phone that plays a run has to draw.
+  it("stands each fight in one place, and its set moves what the table names and draws no more than the heaviest act's place", () => {
     const cases = new Set(Object.keys(game.content.cases).map((id) => id.replaceAll("_", "-")));
     const listed = SPOT_IDS.flatMap((id) => spotOf(id).fights);
     expect(listed.filter((f) => !cases.has(f)), "fights the story does not have").toEqual([]);
@@ -1218,6 +1221,9 @@ describe("the look in the played game (T7 r5)", () => {
       });
       return n;
     };
+    const acts = [...new Set(SPOT_IDS.map((id) => spotOf(id).in))].map((country) => weight(PLATE[country]));
+    const most = { triangles: Math.max(...acts.map((a) => a.triangles)), draws: Math.max(...acts.map((a) => a.draws)) };
+    const heavy: string[] = [];
     for (const id of SPOT_IDS) {
       const spot = spotOf(id), set = setHere(id);
       expect(spotOfFight(spot.fights[0]!), id).toBe(id);
@@ -1226,9 +1232,55 @@ describe("the look in the played game (T7 r5)", () => {
       const { k } = kit(new T.Group(), id, spot, 1), made = set.build(k);
       expect(Object.keys(made.play ?? {}).sort(), `${id}: what moves`).toEqual([...spot.moves].sort());
       for (const move of Object.values(made.play ?? {})) for (const t of [0, 0.5, 1, 0]) move(t);
-      const own = weight(PLATE[id]), act = weight(PLATE[spot.in]);
-      expect(own.triangles, `${id}: triangles`).toBeLessThanOrEqual(act.triangles);
-      expect(own.draws, `${id}: draws`).toBeLessThanOrEqual(act.draws);
+      const own = weight(PLATE[id]);
+      for (const n of ["triangles", "draws"] as const) if (own[n] > most[n]) heavy.push(`${id}: ${own[n]} ${n}, the heaviest act's place ${most[n]}`);
+    }
+    expect(heavy, "places heavier than the heaviest act's own").toEqual([]);
+  });
+
+  // Regression (2026-12-23): Old No fell to pieces, got back up by the page's words, and lay there for the rest of the fight.
+  it("stands one of the undercity up again once the stage has, by its own move or at once where a press skipped it", () => {
+    for (const skipped of [false, true]) {
+      const rig = makeCast("old_no"), stands = new T.Group();
+      stands.add(rig.root);
+      const at = (t: number, act: { name: string; at: number } | null, lean: number): number => {
+        stands.rotation.z = lean;
+        rig.animate(t, 0, 0, act);
+        stands.updateMatrixWorld(true);
+        const box = new T.Box3().setFromObject(rig.root.children[0]!, true);
+        return box.max.y - box.min.y;
+      };
+      const tall = at(0, null, 0);
+      at(1, { name: DIE, at: 0.5 }, 0);
+      at(2, null, -1.4);
+      stands.rotation.z = 0;
+      if (!skipped) for (const [t, up] of [[2.2, 0.3], [2.4, 0.9]] as const) at(t, { name: RISE, at: up }, 0);
+      at(3, null, 0);
+      expect(at(3.1, null, 0), skipped ? "skipped" : "got up").toBeGreaterThan(tall * 0.9);
+    }
+  });
+
+  // The mark is chalked on the thing its trick is done to (skin/chalk.ts). Regression (2026-12-23): it was held only to have
+  // two fifths of itself on any surface, and in a third of the fights it lay broken over folds, half behind a foe, over a
+  // word or on the bare wall beside the thing.
+  it("lays each trick's mark whole on its thing, nobody before it, no letter and nothing of the page over it", async () => {
+    const wrong: string[] = [];
+    for (const fight of SPOT_IDS.flatMap((id) => spotOf(id).fights)) {
+      for (const [w, h] of PAGES) {
+        const stage = await stageOf(fight, w, h), at = rowOf(fight) === null ? null : signAt(stage), fault = at === null ? null : faultOf(ringOn(stage, at));
+        if (fault !== null) wrong.push(`${fight} at ${w} by ${h}: ${fault}`);
+      }
+    }
+    expect(wrong, "marks that cannot be seen whole").toEqual([]);
+  }, 240_000);
+
+  // Regression (2026-12-23): the foot of the ring ran over on to the plates under the pot it is chalked on, and a yellow
+  // scrap of it stood on them once the pot had come down.
+  it("chalks the pots' mark on the one pot alone, which takes it along as it falls", async () => {
+    for (const [w, h] of PAGES) {
+      const on: string[] = [];
+      (await stageOf("a2-pots", w, h)).set.traverse((o) => void (o.name === "chalk" && on.push(o.parent!.uuid)));
+      expect(on.length, `at ${w} by ${h}`).toBe(1);
     }
   });
 

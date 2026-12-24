@@ -39,6 +39,9 @@ async function answer(m: ToWorker): Promise<void> {
   switch (m.t) {
     case "open": {
       game = await play.gameOf(m.pack);
+      // A check of the rules' own hygiene at every hook: a quarter of a fight's time, and the build's gates have made it. Older builds have no such switch.
+      const core = (await import("@yard/core")) as { readonly compareRiskWrites?: (on: boolean) => void };
+      core.compareRiskWrites?.(false);
       flags = m.flags;
       return say({ t: "ready", cases: play.casesOf(game) });
     }

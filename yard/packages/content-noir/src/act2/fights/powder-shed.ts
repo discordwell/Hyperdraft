@@ -33,7 +33,7 @@ const people: readonly EnemyDef[] = [
 export const powderShed: Fight = {
   kase: {
     id: THE_POWDER_SHED, name: "The Powder Shed", act: 2, tier: "normal", street: false,
-    mech: says(`Lit Stick: 1 energy, ${BLAST} to one man. In your hand when the turn ends, it's ${BLAST} to you.`, "Don't hold a Lit Stick"),
+    mech: says(`Lit Stick: 1 energy, ${BLAST} to one man. In your hand when the turn ends, it's ${BLAST} to you.`, "Don't hold a Lit Stick", { pic: "stick", n: BLAST }),
     place: { plate: "bg/case/the_powder_shed", mirror: false, ways: [] },
     opening: null,
     people: [],
@@ -59,7 +59,7 @@ export const powderShed: Fight = {
   spot: { district: "cut", spot: [0.55, 0.71] },
   story: {
     speaker: "bust/nell", knows: ["cut"],
-    cracked: ["Every box has the company's own seal on it! They stole it from themselves."],
+    cracked: [],
     hands: {},
   },
 };

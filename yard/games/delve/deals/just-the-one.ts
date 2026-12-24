@@ -2,12 +2,11 @@
 // whole fight. The rules are mechanics/course/deals.ts ("Just the One") and row.ts `RowView.one`.
 
 import type { DealFile } from "../../../packages/core/src/index.ts";
-import { keepsakeId } from "../mechanics/course/keepsakes.ts";
 import { kindId } from "../mechanics/course/kinds.ts";
 
 export const JUST_THE_ONE: DealFile = {
   name: "Just the One",
-  face: "You can lay only one card a turn. It fires once for each card left in your hand. You draw a new hand only when one card is left.",
+  face: "You can lay only one card a turn. It activates once for each card left in your hand. You draw a new hand only when one card is left.",
   sets: {
     "firstChoice.cards": (["drive", "fold", "lightroom", "temper"] as const).map(kindId),
   },
@@ -16,7 +15,5 @@ export const JUST_THE_ONE: DealFile = {
     ...(["digin", "featherplug", "sap", "heirloom", "salt", "aside", "wind", "prop", "spit", "clear", "lode", "freezethaw", "noon", "split", "spalling", "runcrack"] as const).map(kindId),
     // These do nothing with no card laid beside them.
     ...(["swing", "grain", "shim", "muffle", "hone", "drawedge", "edgeonedge", "doubleshift", "echo", "cast", "follow", "gap", "kit", "foot", "readstones", "drillline", "burst"] as const).map(kindId),
-    // It waits on a Muffle.
-    ...(["felt"] as const).map(keepsakeId),
   ],
 };

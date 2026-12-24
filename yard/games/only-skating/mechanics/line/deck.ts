@@ -21,7 +21,7 @@ import { OWN, READS } from "./deck-fit.ts";
 import { fxWorth } from "./effects.ts";
 import { COIN_HP } from "./value.ts";
 import { secondPart } from "./habits.ts";
-import { receiverOf } from "./park.ts";
+import { partsAfter, receiverOf } from "./park.ts";
 import { lineTuning } from "./tuning.ts";
 
 /** How a turn on paper reads as a turn played: each is a share or a size, fitted all at once. */
@@ -155,7 +155,7 @@ export function turnOf(game: Game, deck: readonly DeckCard[], r: Reads = READS):
     switch (k) {
       case "otherSpins": return 0.5 * bar.spin;
       case "otherGrinds": return 0.5 * bar.grind;
-      case "otherFlips": return 0.5 * bar.flip;
+      case "otherFlips": case "otherFlipsTurn": return 0.5 * bar.flip;
       case "handsWithGrip": return 0.5 * bar.hands;
       case "kinds": return KINDS.reduce((a, x) => a + 1 - Math.exp(-0.7 * bar[x]), 0);
       case "ridden": return r.rides;
@@ -288,7 +288,7 @@ export function standsOf(game: Game): readonly Stands[] {
     const last = act === "4" ? receiverOf(game) : null;
     const waves = [c.enemies, ...c.waves.map((w) => w.enemies)].map((w) => w.map((s) => s.enemy));
     if (last !== null) waves.push([last]);
-    const read = waves.map((w) => w.flatMap((id) => game.content.enemies[id] ?? [])).map((w) => ({ hp: w.reduce((n, e) => n + (e.hardBaseHp ?? e.hp) + secondPart(game, Number(act), e.id, e.hardBaseHp ?? e.hp), 0), hits: w.reduce((n, e) => n + hitsOf(e), 0) }));
+    const read = waves.map((w) => w.flatMap((id) => game.content.enemies[id] ?? [])).map((w) => ({ hp: w.reduce((n, e) => n + (e.hardBaseHp ?? e.hp) + secondPart(game, Number(act), e.id, e.hardBaseHp ?? e.hp) + partsAfter(game, e.id, "hard"), 0), hits: w.reduce((n, e) => n + hitsOf(e), 0) }));
     const hp = read.reduce((n, w) => n + w.hp, 0);
     const habit = last === null ? undefined : foeLineOf(game, last)?.habit;
     return [{ id: c.id as string, act: Number(act), hp, hits: read.reduce((n, w) => n + w.hits * w.hp, 0) / Math.max(1, hp), foes: c.enemies.length, grows: habit === undefined ? 0 : (habit.hard ?? habit.n) }];

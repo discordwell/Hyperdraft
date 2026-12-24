@@ -15,11 +15,13 @@ import { cageTuning } from "../mechanics/cage/tuning.ts";
 import { cellPay } from "../mechanics/cage/value.ts";
 import { guestTip } from "../mechanics/cage/ops/crowd.ts";
 import { CREEPED_TIP } from "../mechanics/cage/ops/dread.ts";
+import { keptNames } from "../mechanics/cage/ops/giveaway.ts";
 import { ON_CAMERA_RULE } from "../mechanics/cage/ops/show.ts";
 import { MARKS } from "../mechanics/cage/words.ts";
 import type { Trophies } from "../mechanics/types.ts";
 import { art, look, stage } from "./art.tsx";
 import { audio } from "./audio.ts";
+import { numbers } from "./numbers.tsx";
 import { cues } from "./beats.tsx";
 import { HYPE_INTO } from "./cage.tsx";
 import { UprightCover } from "./cover.tsx";
@@ -33,6 +35,7 @@ import { glyphs } from "./glyphs.tsx";
 import { hardLine } from "./hard.ts";
 import { INTRO } from "./intro.ts";
 import { nextPictures } from "./next.ts";
+import { storySince } from "./seam.ts";
 import { runSaid } from "./ran.tsx";
 import { sent } from "./sent.ts";
 import type { Shape } from "./shape.tsx";
@@ -41,8 +44,12 @@ import { stills } from "./skin/site.tsx";
 import { slice } from "./slice.tsx";
 import { faceOf, playedGame } from "./table.tsx";
 import { viewsOf } from "./views.tsx";
+import { coached } from "./lesson.ts";
 import { cardFace, tipPage, tutorial, upgradesFor, why } from "./wiki.tsx";
 import { terms } from "../wiki/terms.ts";
+import { turn } from "./turns.ts";
+import { wearTurns } from "./skin/turns.ts";
+import { wearBreath } from "./title-breath.tsx";
 
 const env = import.meta.env as Readonly<Record<string, string | undefined>>;
 /** The game the build is of. A test outside a build has no env, and reads beast's id for both the id and the title. */
@@ -113,13 +120,13 @@ export const words: GameWords = {
   block: { word: "Block", line: BLOCK_LINE },
   keywords: {
     ...namedCards(),
-    Frighten: "Gives it that much Fright. The moment a thing's Fright reaches its nerve, it runs into the cage.",
-    Fright: "What fills a thing's nerve. Once it reaches the nerve, the thing runs into the cage, and every point past it is panic.",
-    nerve: "How much Fright a thing takes before it runs into the cage. The bar under it fills with its Fright.",
-    panic: "Fright past a thing's nerve. Each point of it makes the thing push the bars 1 harder. Calming the cage takes it off: all of it, unless the card says how much stays.",
-    push: "How hard what is in the cage pushes on the bars: each thing's own push, and its panic.",
+    Frighten: "Gives it that much Fright. The moment it breaks, it runs into the cage.",
+    Fright: "How scared a thing is. It breaks at the number beside it and runs into the cage, and every point past that is extra push.",
+    // As asked, 2026-12-23: what fills on a thing is its Fright, and what it is past its number is said as what it does.
+    "extra push": "Fright past what a thing breaks at. Each point of it makes the thing push the bars 1 harder. Calming the cage takes it off: all of it, unless the card says how much stays.",
+    push: "How hard what is in the cage pushes on the bars: each thing's own push, and its extra push.",
     bar: `What the cage holds with. As your turn ends with something in the cage, the door shuts on it if the bars cover the push, and the cell takes every bar, or only those it needs where a card or trophy says so. If they're short, you hold the door for ${cage.doorPrice} health for each bar short, or the cage bursts, and what gets out breaks a bar for each point it hits before any of it reaches you.`,
-    cage: "The open cage in the room. A thing runs into it the moment its Fright reaches its nerve. No card can aim at a thing in it, but every Loud card still reaches it.",
+    cage: "The open cage in the room. A thing runs into it the moment it breaks. No card can aim at a thing in it, but every Loud card still reaches it.",
     door: "The cage's door. When it shuts, everything in the cage goes into one cell, out of the fight, and a new cage stands open.",
     cell: `Where a shut door puts what was in the cage, out of the fight. When you win the fight, each cell pays prize money: ${cellPay({ heads: 1, classes: [] }, false)} for a cell of one, ${cellPay({ heads: 2, classes: [] }, false)} for two, ${cellPay({ heads: 3, classes: [] }, false)} for three.`,
     loose: "In the room: not in the cage and not shut in a cell.",
@@ -146,18 +153,10 @@ export const words: GameWords = {
     "Special Guest": cap(guestTip(NONE_HELD).replace(/^Special Guest: /, "")),
     prize: MARKS.prize.tip,
     "prize money": "The run's money. Cells and won dares pay it, and the shop takes it.",
-    "Used up": "Once played, it's out until the fight ends.",
+    "Used up": `Once played, it's out until the fight ends. Using up your hand leaves ${keptNames()} in it.`,
     "Gone for good": "Once played, it's out of your deck for the rest of the run.",
-    dare: "A bet on your next door. The next door that shuts judges it, held or not, and a burst before it loses it. Won, it pays the prize money it names. Lost, it takes the health it names at the start of your next turn.",
+    dare: "A bet on your next door, and its card is used up. The next door that shuts judges it, held or not, and a burst before it loses it. Won, it pays the prize money it names. Lost, it takes the health it names at the start of your next turn.",
     forfeit: "What a lost dare costs you: health, taken at the start of your next turn.",
-  },
-  // What each kind of card means, by the word its face shows (table.tsx KIND_WORD): its kind tag's tooltip (LN160, ask
-  // T7-kind-tip; the first-timer, T7 r1 p1: the tag's tooltip said the card's name again). Each true of every card that
-  // wears it: a scare names one thing and a skill names none (test/words.test.tsx; test/tips.test.tsx reads every tag).
-  kinds: {
-    scare: "You pick one loose thing for it.",
-    skill: "It needs no pick: it works on the cage, on you, on your cards or on the whole room.",
-    junk: "It takes a place in your hand and can't be played.",
   },
   // What the game takes from elsewhere (credits.ts; LN230, LN356): the shell's credits page, reached from the title and
   // the settings.
@@ -189,6 +188,7 @@ const client: Omit<GameClient<Shape>, "views" | "frame"> = {
   // A card offered shows its upgrades in the shell's held explanation (the explanation grammar's rule 7; wiki.tsx).
   upgradesOf: (face, m) => upgradesFor(face, m?.obs == null ? game : playedGame(m.obs)),
   tutorial,
+  coached,
   engine,
   skin: skins,
   art,
@@ -199,15 +199,20 @@ const client: Omit<GameClient<Shape>, "views" | "frame"> = {
   // An aimed card is dragged onto a loose thing, any other card onto the stage; each end of the turn is its own control,
   // and every other action is clicked (gestures.tsx).
   gestures,
+  // The cards beside the one that is up go aside by the hand's own row (fight.tsx).
+  handMoves: { way: 0 },
   frames,
   facts,
   // The game's sound (audio.ts; L47, LN202): its synthesized effects, a bed under every page, and the rules that choose them.
   audio,
+  // The numbers of a blow, as large as it is and there to be read (numbers.tsx; 2026-12-23).
+  numbers,
   hooks: null,
   // The shared look at the draw pile (Sneak Peek; the shell's ui/Sort.tsx) shows its cards in the faces the hand wears,
   // and says where the kept cards go.
   sort: { face: (c, o) => faceOf(c as unknown as CardView, c.uid, o), line: (choice) => LOOK_LINE(choice.cards.length) },
   nextPictures,
+  storySince: (m) => storySince(m.history?.scenes),
   sent,
   // The kit's stage 2 (2026-12-19): the owner asked to play beast on a phone, by touch alone, held sideways (phone/).
   forms: ["desk", "phone"],
@@ -218,6 +223,7 @@ const client: Omit<GameClient<Shape>, "views" | "frame"> = {
   cover: { scene: UprightCover },
   // How far a run got and what beat him, as the browser remembers it (ran.tsx).
   runSaid,
+  turn,
 };
 
 /**
@@ -226,5 +232,11 @@ const client: Omit<GameClient<Shape>, "views" | "frame"> = {
  * shell's line said the card on the left is drawn first, and Sneak Peek's draw took another card.
  */
 export const LOOK_LINE = (n: number): string => (n === 1 ? "If you keep it, it waits for your next hand." : "The cards you keep wait for your next hand, the left one first.");
+
+// The page's own sheets, for how one page becomes the next and for the title's breath; a test draws no page.
+if (typeof document !== "undefined") {
+  wearTurns(document);
+  wearBreath(document);
+}
 
 export default defineGame<Shape>(clientWith(DRESS));

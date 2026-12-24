@@ -49,8 +49,8 @@ export const legworkCards: readonly CardDef[] = [
   },
   {
     id: cardId("peephole"), name: "Peephole", rarity: "common", archetype: "legwork", type: "skill", symbols: ["wild"],
-    base: { ...face(0, [scry(2)]), spent: [block(perAttacker(3))] },
-    upgraded: { ...face(0, [scry(2)], ["both"]), spent: [block(perAttacker(3))] },
+    base: { ...face(0, [scry(2)], ["onceATurn"]), spent: [block(perAttacker(3))] },
+    upgraded: { ...face(0, [scry(2)], ["both", "onceATurn"]), spent: [block(perAttacker(3))] },
   },
   {
     id: cardId("stakeout"), name: "Stakeout", rarity: "common", archetype: "legwork", type: "skill", symbols: ["lens"],
@@ -71,8 +71,8 @@ export const legworkCards: readonly CardDef[] = [
   },
   {
     id: cardId("tip_off"), name: "Tip-Off", rarity: "uncommon", archetype: "legwork", type: "skill", symbols: ["lips", "key"],
-    base: face(0, [draw(perAttacker(1))]),
-    upgraded: face(0, [draw(perAttacker(1, 1))]),
+    base: face(0, [draw(perAttacker(1))], ["onceATurn"]),
+    upgraded: face(0, [draw(perAttacker(1, 1))], ["onceATurn"]),
   },
   {
     id: cardId("dragnet"), name: "Dragnet", rarity: "uncommon", archetype: "legwork", type: "attack", symbols: ["lens"],
@@ -80,7 +80,7 @@ export const legworkCards: readonly CardDef[] = [
     upgraded: face(1, [scry(3), damage({ base: 0, per: 3, of: window }, { target: allEnemies })]),
   },
   {
-    id: cardId("long_way_round"), name: "Long Way Round", rarity: "uncommon", archetype: "legwork", type: "habit", symbols: ["book", "wild"],
+    id: cardId("long_way_round"), name: "Long Way Round", rarity: "rare", archetype: "legwork", type: "habit", symbols: ["book", "wild"],
     base: { ...face(1, []), passives: longWayRound },
     upgraded: { ...face(0, []), passives: longWayRound },
   },
@@ -100,7 +100,7 @@ export const legworkCards: readonly CardDef[] = [
     upgraded: face(0, [{ op: "topdeck", n: 5 }, scry(5), draw(5)], ["exhaust"]),
   },
   {
-    id: cardId("case_board"), name: "Case Board", rarity: "rare", archetype: "legwork", type: "habit", symbols: ["lens", "book"],
+    id: cardId("case_board"), name: "Case Board", rarity: "uncommon", archetype: "legwork", type: "habit", symbols: ["lens", "book"],
     base: habit(1, caseBoard(gainEnergy(1), draw(1))),
     upgraded: habit(1, caseBoard(gainEnergy(1), draw(1), fill(1))),
   },

@@ -7,9 +7,9 @@ import type { Game, Sim } from "../rules.ts";
 import type { CardOffer, FenceCard, FenceStock, GameState, RunState } from "../state.ts";
 import type { RngKey } from "../rng-keys.ts";
 import { rngKeys } from "../rng-keys.ts";
-import { drawFrom, rollBelow } from "../rng.ts";
+import { drawWeighted, rollBelow } from "../rng.ts";
 import { cardDef, cardOf, createCard, deckCards, dropFromRun, gainPlace, relicDef } from "../engine/lookup.ts";
-import { applyHub, AT_FENCE, hubOffers, mechOfferCards, mechOfferTier, mechRelicSuits, settleRun } from "../mechanic.ts";
+import { applyHub, AT_FENCE, hubOffers, mechLikelier, mechOfferCards, mechOfferTier, mechRelicSuits, settleRun } from "../mechanic.ts";
 import type { Bps } from "../math.ts";
 import { idiv, mulBps } from "../math.ts";
 import { endDay } from "./days.ts";
@@ -20,7 +20,7 @@ import type { RewardCard, RewardRarity } from "./rewards.ts";
 import { fenceOnlyCards, foundTier, gainGold, giveRelic, nearestRarity, ofUse, offerTier, relicPool, rewardCards, rollRarity, shopOnlyCards, showRelics } from "./rewards.ts";
 
 // Roll counters within the visit's stream: two per card (rarity, pick), then
-// the half-price picks, then the relics. A pick is a draw (rng.ts drawFrom):
+// the half-price picks, then the relics. A pick is a draw (rng.ts drawWeighted):
 // each candidate's own roll at that counter.
 const HALF_PRICE_ROLLS = 100;
 const RELIC_ROLLS = 200;
@@ -54,7 +54,7 @@ function shelfCards(game: Game, run: RunState, key: RngKey, poolAt: (slot: numbe
     const left = ofUse(game, deckCards(run), laid, poolAt(i).filter((c) => !laid.includes(c.id)));
     if (left.length === 0) continue;
     const rarity = rollRarity(odds, 0, rollBelow(run.seed, key, 2 * i, 10000));
-    const card = drawFrom(run.seed, key, 2 * i + 1, nearestRarity(left, rarity), (c) => c.id)!;
+    const card = drawWeighted(run.seed, key, 2 * i + 1, nearestRarity(left, rarity), (c) => c.id, (c) => mechLikelier(game, run, c.id))!;
     // A4 r2 (2026-12-18; the second game's LN439, LN440): under `offerTierByAct` the fence's cards arrive at the act's
     // tier as a reward's do; without it, at the found tier as before (no fence card was ever offered upgraded). A second
     // shelf's cards follow the same rule on their own stream.
@@ -141,7 +141,7 @@ export function rollFenceStock(game: Game, run: RunState): FenceStock {
     // The first of the ordinary ones is drawn from those that suit what the run holds, where the game says which do.
     const suited = suits !== null && relicChoices === anyRelic && !relics.some((r) => suits(r.relic)) ? relicChoices.filter(suits) : [];
     // Rule 129: an owned relic changes the stock only where it would have been drawn.
-    const relic = drawFrom(run.seed, key, RELIC_ROLLS + j, suited.length > 0 ? suited : relicChoices, (r) => r);
+    const relic = drawWeighted(run.seed, key, RELIC_ROLLS + j, suited.length > 0 ? suited : relicChoices, (r) => r, (r) => mechLikelier(game, run, r));
     if (relic === undefined) break;
     relicChoices.splice(relicChoices.indexOf(relic), 1);
     const rarity = relicDef(game.content, relic).rarity;
@@ -149,7 +149,7 @@ export function rollFenceStock(game: Game, run: RunState): FenceStock {
     relics.push({ relic, price: off(relicPrice(game, rarity)), sold: false });
   }
   // Under the counter, a boss relic, after the others so the shelf's own rolls stand.
-  const under = eco.fence.counter === undefined ? undefined : drawFrom(run.seed, key, COUNTER_ROLL, relicPool(game, run, ["boss"]), (r) => r);
+  const under = eco.fence.counter === undefined ? undefined : drawWeighted(run.seed, key, COUNTER_ROLL, relicPool(game, run, ["boss"]), (r) => r, (r) => mechLikelier(game, run, r));
   if (under !== undefined) relics.push({ relic: under, price: eco.fence.counter!, sold: false });
   const second = eco.fence.secondShelf;
   const own = mechOfferCards(game, run, fenceOnlyCards(game));
@@ -187,7 +187,8 @@ export function openFence(sim: Sim): void {
  * Attack"); never the last copy of a card its def keeps (content `kept`); and never a basic card (content `basic`).
  */
 export function removable(game: Game, run: RunState) {
-  const deck = deckCards(run);
+  // In a fight the run's cards also hold what is gone as it ends: the copies made for it, and a card already lost for good. None of them is the Attack she keeps.
+  const deck = deckCards(run).filter((c) => c.lifetime !== "encounter");
   const may = removableAt(game, deck);
   return deck.filter((_, i) => may[i]);
 }

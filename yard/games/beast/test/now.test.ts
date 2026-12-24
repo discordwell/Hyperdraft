@@ -14,6 +14,7 @@ import { ruleCtx } from "../mechanics/cage/data.ts";
 import { cageAmounts } from "../mechanics/cage/words.ts";
 import { famOf } from "../mechanics/cage/ops/index.ts";
 import { turn } from "../mechanics/cage/ops/turn.ts";
+import { PLAIN } from "../content/relics.ts";
 import type { CageCardEv, CageState, TrophyKey } from "../mechanics/types.ts";
 import { CAGE } from "../mechanics/types.ts";
 import { edit, fightOf, fixture, inHand, play, putIn, read, thingAt, toHand } from "./helpers/cage-fixture.ts";
@@ -142,7 +143,9 @@ describe("every card's number is what playing it gives", () => {
             // Stage Dive's number is what it would do to a thing that can take it: its nerve is the most the target takes.
             const target = read(s).enc.enemies[0]!;
             const capped = def.type === "attack" && faceOps(def, tier).some((o) => o.op === "mech" && o.ev === "stopAtNerve");
-            expect(given(s, uid, a, def.type === "attack")).toContain(capped ? Math.min(a.n, target.hp) : a.n);
+            // What runs in under Confetti Cannon frightens the rest a little more: the trophy's own, and no card's number.
+            const n = capped ? Math.min(a.n, target.hp) : a.n, moved = given(s, uid, a, def.type === "attack");
+            expect(trophies.includes("confetti") ? moved.flatMap((x) => [x, x - PLAIN.confetti.fright]) : moved).toContain(n);
           });
         }
       }

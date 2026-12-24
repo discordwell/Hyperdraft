@@ -11,17 +11,20 @@ import type { AskFile, AskPage, GameTerms, Question } from "../../../wiki/src/re
 import { useForm } from "../app/box.ts";
 import { useSnap, useStore } from "../app/context.tsx";
 import { Art, Picture } from "../ui/Art.tsx";
+import { Glyph } from "../ui/Glyph.tsx";
 import { foeFrame, paintedOf, useFoePicture } from "../ui/Foe.tsx";
 import { Card, FACE_ASPECT, NARROW_UNDER } from "../ui/card/Card.tsx";
+import { ScrollMore } from "../ui/ScrollMore.tsx";
 import { Words } from "../ui/Words.tsx";
 import type { ModelAnswer, WhyBody } from "./ask.ts";
 import { askFile, askModel, cutQuestion, hostedPage } from "./ask.ts";
 import type { Answered } from "./questions.ts";
 import { questionsLike } from "./questions.ts";
 import type { Answer } from "./search.ts";
-import { actReached, openPages, pagesNow, showHeld, subscribePages, termPages } from "./pages.ts";
+import { actReached, onHard, openPages, pagesNow, showHeld, stoodNow, subscribePages, termPages } from "./pages.ts";
 import { answerLinks, answerLocal, lineBeside, pagesTyped } from "./search.ts";
 import type { WhyAsk } from "./store.ts";
+import { Coming, bodyStyle } from "./Layer.tsx";
 import { PLAN_PAGE, questionOf, WHY_PAGE, wiki } from "./store.ts";
 import { useTerms } from "./terms.ts";
 
@@ -63,7 +66,7 @@ export function modelDrawn(m: ModelAnswer, reason: string | null): Drawn {
  */
 const ROW_CSS = `
 .wiki-row { display: block; position: relative; box-sizing: border-box; width: 100%; margin: 0; padding: 7px 22px 7px 4px; border: none; border-top: var(--stroke-hair) solid color-mix(in srgb, currentColor 30%, transparent); border-radius: 0; background: none; color: inherit; font-family: var(--font-body); font-size: inherit; line-height: inherit; letter-spacing: normal; text-align: left; text-transform: none; }
-.wiki-row:hover { background: color-mix(in srgb, currentColor 12%, transparent); }
+@media (hover: hover) { .wiki-row:hover { background: color-mix(in srgb, currentColor 12%, transparent); } }
 .wiki-row::after { content: "›"; position: absolute; right: 8px; top: 50%; transform: translateY(-50%); font-size: 1.3em; opacity: 0.6; }
 .wiki-row .kw { margin-right: 0.35em; border-bottom: none; font-size: 1.15em; font-weight: 700; cursor: inherit; }
 [data-wiki-head] > h2:not(:only-child) { display: none; }
@@ -79,17 +82,30 @@ function installRowCss(): void {
   document.head.append(el);
 }
 
+/** A name in the game's own letters where it has some for it (game.ts `WikiParts.lettered`), said once. */
+function Name(props: { readonly of: string; readonly at: "row" | "page" | "part" }) {
+  const drawn = useStore().game.wiki?.lettered?.(props.of, props.at);
+  return drawn === undefined ? props.of : (
+    <>
+      <span className="sr-only">{props.of}</span>
+      {drawn}
+    </>
+  );
+}
+
 /**
  * The panel's insides. `tap`: the least a control of it is high. `head`: where the panel's own head keeps a place for the
- * ask box, as a sheet over a phone does, whose height is dear.
+ * ask box, as a sheet over a phone does, whose height is dear, and a page of the game's own. `more`: it says that it goes
+ * on (ui/ScrollMore.tsx).
  */
-export function WikiBody(props: { readonly tap: number; readonly head?: HTMLElement | null }) {
+export function WikiBody(props: { readonly tap: number; readonly head?: HTMLElement | null; readonly more?: boolean }) {
   installRowCss();
   const { tap } = props;
   const state = useSyncExternalStore(wiki.subscribe, wiki.get, wiki.get)!;
   const store = useStore();
   const phone = useForm() === "phone";
   const given = store.game.words.terms;
+  const Index = store.game.wiki?.index;
   const [file, setFile] = useState<AskFile | null | undefined>(undefined);
   const body = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -131,7 +147,7 @@ export function WikiBody(props: { readonly tap: number; readonly head?: HTMLElem
   return (
     <>
       {props.head == null ? box : createPortal(box, props.head)}
-      <div ref={body} data-wiki-body="" onScroll={(e) => (tops.current[depth] = e.currentTarget.scrollTop)} style={{ flex: 1, minHeight: 0, overflowY: "auto", overscrollBehavior: "contain", touchAction: "pan-y", fontSize: phone ? 13 : "var(--fs-sm)", lineHeight: "var(--lh-body)", paddingBottom: 12 }}>
+      <div ref={body} data-wiki-body="" onScroll={(e) => (tops.current[depth] = e.currentTarget.scrollTop)} style={bodyStyle(phone)}>
         {naming.length > 0 && (
           <section data-wiki-typed="" style={place === null ? {} : { marginBottom: 12, paddingBottom: 8, borderBottom: "var(--stroke-hair) solid var(--line)" }}>
             {naming.map((p) => (
@@ -143,11 +159,17 @@ export function WikiBody(props: { readonly tap: number; readonly head?: HTMLElem
           <Said key={place} question={question} why={place === WHY_PAGE ? state.why : null} file={open} pages={pages} byId={byId} tap={tap} onAsk={ask} />
         ) : place === null ? (
           // The names typed take the place of the list of words: a word of both stood there twice.
-          naming.length === 0 && <WordsIndex pages={pages} terms={given} tap={tap} />
+          naming.length === 0 && (
+            <>
+              {store.game.wiki?.front !== undefined && <FrontRow {...store.game.wiki.front} tap={tap} onAsk={(msg) => (wiki.close(), store.send({ kind: "local", msg }))} />}
+              {Index === undefined ? <WordsIndex pages={pages} terms={given} tap={tap} all={store.game.wiki?.lettered === undefined || (tops.current[0] ?? 0) > 0} /> : <section data-wiki-page="index"><Index stood={stoodNow()} tap={tap} /></section>}
+            </>
+          )
         ) : (
-          <PageView id={place} byId={byId} tap={tap} />
+          <PageView id={place} byId={byId} tap={tap} coming={file === undefined} />
         )}
       </div>
+      {props.more === true && <ScrollMore list={body} name="wiki" whole=".wiki-row" />}
     </>
   );
 }
@@ -246,8 +268,9 @@ function PageLink(props: { readonly id: string; readonly byId: ReadonlyMap<strin
   if (face !== null) {
     // On a phone the page's words are 12 px or more: the face is drawn as wide as a face that is not narrow, where its
     // title has room at 12 or more (at 96, "Scaffold Guard" stepped down to 11), and without its kind tag, which every
-    // face draws at 11. A title too long even for that can still step down to the phone's floor, 11.
-    const w = phone ? NARROW_UNDER : 96;
+    // face draws at 11. A title too long even for that can still step down to the phone's floor, 11. A page of the game's
+    // own (game.ts `Views.rules`) has the width of the screen for them, so what they say is read there as well.
+    const w = phone || store.game.views.rules !== undefined ? NARROW_UNDER : 96;
     return (
       <button type="button" data-wiki-link={props.id} aria-label={title} onClick={() => wiki.open(props.id)} style={{ padding: 2, minHeight: props.tap, background: "none", border: "none" }}>
         <Card face={face} w={w} h={Math.round(w / FACE_ASPECT)} tips={false} kindWord={!phone} />
@@ -266,7 +289,7 @@ function Links(props: { readonly ids: readonly string[]; readonly byId: Readonly
   if (ids.length === 0) return null;
   return (
     <section style={{ marginTop: 10 }}>
-      {props.heading !== undefined && <h3 style={{ margin: "0 0 4px", fontSize: "var(--fs-md)" }}>{props.heading}</h3>}
+      {props.heading !== undefined && <h3 style={{ margin: "0 0 4px", fontSize: "var(--fs-md)" }}><Name of={props.heading} at="part" /></h3>}
       <div className="row" style={{ gap: 6, flexWrap: "wrap", alignItems: "flex-start" }}>
         {ids.map((id) => (
           <PageLink key={id} id={id} byId={props.byId} tap={props.tap} face={props.faces === true} />
@@ -300,7 +323,7 @@ export function AnswerView(props: AnswerProps) {
   }, [props.answer, props.byId, terms, title]);
   return (
     <section data-wiki-answer="" data-from={props.answer.from} aria-live="polite">
-      {(props.answer.from === "rules" || props.answer.reason !== undefined) && <h3 style={{ margin: "0 0 4px", fontSize: "var(--fs-md)" }}>{WIKI_WORDS.why}</h3>}
+      {(props.answer.from === "rules" || props.answer.reason !== undefined) && <h3 style={{ margin: "0 0 4px", fontSize: "var(--fs-md)" }}><Name of={WIKI_WORDS.why} at="part" /></h3>}
       {/* What a term is, or a question of the game's own: its name, or the question, over its page's words for it. */}
       {heads !== undefined && (
         <h3 data-wiki-meaning="" style={{ margin: "0 0 4px", fontSize: "var(--fs-md)" }}>
@@ -337,7 +360,18 @@ export function AnswerView(props: AnswerProps) {
 function PageRow(props: { readonly page: AskPage; readonly says: string; readonly tap: number }) {
   return (
     <button type="button" className="wiki-row" data-wiki-link={props.page.id} onClick={() => wiki.open(props.page.id)} style={{ minHeight: props.tap }}>
-      <span className="kw">{props.page.title}</span> {props.says}
+      <span className="kw">
+        <Name of={props.page.title} at="row" />
+      </span> {props.says}
+    </button>
+  );
+}
+
+/** The game's own line at the head of the list (game.ts `WikiParts.front`). */
+function FrontRow<M>(props: { readonly title: string; readonly says: string; readonly msg: M; readonly tap: number; readonly onAsk: (msg: M) => void }) {
+  return (
+    <button type="button" className="wiki-row" data-wiki-front="" onClick={() => props.onAsk(props.msg)} style={{ minHeight: props.tap, marginBottom: 12 }}>
+      <span className="kw">{props.title}</span> {props.says}
     </button>
   );
 }
@@ -347,7 +381,9 @@ function Like(props: { readonly of: readonly Answered[]; readonly tap: number; r
   if (props.of.length === 0) return null;
   return (
     <div data-wiki-like="" style={{ marginTop: 10 }}>
-      <h3 style={{ margin: "0 0 4px", fontSize: "var(--fs-md)" }}>{WIKI_WORDS.like}</h3>
+      <h3 style={{ margin: "0 0 4px", fontSize: "var(--fs-md)" }}>
+        <Name of={WIKI_WORDS.like} at="part" />
+      </h3>
       {props.of.map((x) => (
         <button key={x.question.id} type="button" className="wiki-row" data-wiki-like-one={x.question.id} onClick={() => props.onChoose?.(x)} style={{ minHeight: props.tap }}>
           {x.question.q}
@@ -357,18 +393,39 @@ function Like(props: { readonly of: readonly Answered[]; readonly tap: number; r
   );
 }
 
+/** With how many words the list opens where all of them at once are slow to draw: twice what any page shows. */
+export const WORDS_FIRST = 24;
+/** The others come once what opens it has come to rest, or as it is first scrolled. */
+const OTHERS_MS = 500;
+
 /**
  * The game's words, each a way to its page: the panel opened from its Rules control. They stand in the order the game
- * lists its terms in, before the wiki file is read and after, so the list does not move under the player.
+ * lists its terms in, before the wiki file is read and after, so the list does not move under the player. `all` false: it
+ * opens with the first of them (`WORDS_FIRST`). Regression (a game's rules, 2026-12-23): seventy names cut into
+ * letters took two and a half times as long to open as the same names in words.
  */
-export function WordsIndex(props: { readonly pages: readonly AskPage[]; readonly terms?: GameTerms | undefined; readonly tap: number }) {
+export function WordsIndex(props: { readonly pages: readonly AskPage[]; readonly terms?: GameTerms | undefined; readonly tap: number; readonly all?: boolean }) {
+  const [all, setAll] = useState(props.all !== false);
+  useEffect(() => {
+    if (all) return;
+    const come = () => setAll(true);
+    const at = setTimeout(come, OTHERS_MS);
+    // A scroll is not told to what holds the thing scrolled, but is seen on its way down to it.
+    window.addEventListener("scroll", come, { capture: true, once: true });
+    return () => {
+      clearTimeout(at);
+      window.removeEventListener("scroll", come, { capture: true });
+    };
+  }, [all]);
   const place = new Map(props.terms?.terms.map((t, i) => [`t:${t.id}`, i]));
   const at = (p: AskPage) => place.get(p.id) ?? place.size;
   const termsOf = props.pages.filter((p) => p.kind === "term").sort((a, b) => at(a) - at(b));
   return (
     <section data-wiki-page="index">
-      <h3 style={{ margin: "0 0 6px", fontSize: "var(--fs-md)" }}>{WIKI_WORDS.words}</h3>
-      {termsOf.map((p) => (
+      <h3 style={{ margin: "0 0 6px", fontSize: "var(--fs-md)" }}>
+        <Name of={WIKI_WORDS.words} at="part" />
+      </h3>
+      {(all ? termsOf : termsOf.slice(0, WORDS_FIRST)).map((p) => (
         <PageRow key={p.id} page={p} says={p.short ?? ""} tap={props.tap} />
       ))}
     </section>
@@ -380,7 +437,9 @@ function Questions(props: { readonly of: readonly Question[]; readonly own: stri
   if (props.of.length === 0) return null;
   return (
     <section data-wiki-questions="" style={{ marginTop: 10 }}>
-      <h3 style={{ margin: "0 0 4px", fontSize: "var(--fs-md)" }}>{WIKI_WORDS.questions}</h3>
+      <h3 style={{ margin: "0 0 4px", fontSize: "var(--fs-md)" }}>
+        <Name of={WIKI_WORDS.questions} at="part" />
+      </h3>
       <dl style={{ margin: 0 }}>
         {props.of.map((x) => (
           <div key={x.id} style={{ margin: "0 0 8px" }}>
@@ -435,17 +494,28 @@ function PagePicture(props: { readonly page: AskPage }) {
   );
 }
 
+/** A foe's move by its signs, as the fight draws them over it: each glyph with its number, before the move's own line. */
+function MoveSigns(props: { readonly signs: readonly { readonly glyph: string; readonly n: string }[] }) {
+  return (
+    <span data-wiki-signs="" style={{ display: "inline-flex", flexWrap: "wrap", alignItems: "center", gap: 8, marginRight: 8, verticalAlign: "middle", fontWeight: 700 }}>
+      {props.signs.map((s, i) => (
+        <span key={i} style={{ display: "inline-flex", alignItems: "center", gap: 3 }}>
+          <Glyph name={s.glyph} size={18} />
+          {s.n}
+        </span>
+      ))}
+    </span>
+  );
+}
+
 /** A term page's lines that list its makers and readers, as the wiki file writes them. */
 const LISTED = { makes: /^(Makes it: |Made by the rules? )/, reads: /^Reads it: / } as const;
 
-export function PageView(props: { readonly id: string; readonly byId: ReadonlyMap<string, AskPage>; readonly tap: number }) {
+/** `coming`: the wiki file is on its way, so a page not here yet is not a page there is none of. */
+export function PageView(props: { readonly id: string; readonly byId: ReadonlyMap<string, AskPage>; readonly tap: number; readonly coming?: boolean }) {
+  const { game, lastDifficulty } = useStore();
   const p = props.byId.get(props.id);
-  if (p === undefined)
-    return (
-      <section data-wiki-page={props.id}>
-        <p>{WIKI_WORDS.missing}</p>
-      </section>
-    );
+  if (p === undefined) return <section data-wiki-page={props.id}>{props.coming === true ? <Coming lost={false} tap={props.tap} /> : <p>{WIKI_WORDS.missing}</p>}</section>;
   const own = p.kind === "term" ? p.id.slice(2) : undefined;
   // A term page's text ends with what makes and reads it, by name (the file's writer, packages/wiki/src/ask.ts, says it
   // for the model): the page draws those as its own sections, so the lines are not said twice.
@@ -453,26 +523,43 @@ export function PageView(props: { readonly id: string; readonly byId: ReadonlyMa
   const lines = p.text.split("\n").filter((l) => l.trim() !== "" && l.trim() !== p.short?.trim() && l.trim() !== p.title.trim() && !listedBelow(l.trim()));
   const rests = p.links.filter((id) => id.startsWith("u:"));
   const rest = p.links.filter((id) => !id.startsWith("u:") && !(p.makes ?? []).includes(id) && !(p.reads ?? []).includes(id));
-  const out: ReactNode[] = lines.map((l, i) => (
-    <p key={i} style={{ margin: "0 0 6px" }}>
-      <Words text={l} not={own} way="link" />
-    </p>
-  ));
+  // The numbers of a foe's moves are those of the run being played, where the game says its moves apart.
+  const hard = lastDifficulty === "hard";
+  const moves = p.kind === "foe" ? (game.wiki?.foeSigns?.(p.id.slice(2), hard) ?? []) : [];
+  const moveOf = (l: string) => moves.find((m) => l.startsWith(`${m.of}: `));
+  const out: ReactNode[] = lines.map((line, i) => {
+    const move = moveOf(line);
+    const signs = (move?.signs.length ?? 0) > 0 ? move!.signs : undefined;
+    const l = hard && moves.length > 0 && (move !== undefined || line.startsWith("Health ")) ? onHard(line) : line;
+    return (
+      <p key={i} style={{ margin: "0 0 6px" }}>
+        {signs !== undefined && <MoveSigns signs={signs} />}
+        <Words text={l} not={own} way="link" />
+      </p>
+    );
+  });
+  const drawn = game.wiki?.page?.(p, hard) ?? null;
   return (
     <article data-wiki-page={p.id} data-wiki-kind={p.kind}>
-      <PagePicture page={p} />
-      <h3 style={{ margin: "0 0 4px", fontSize: "var(--fs-lg)" }}>{p.title}</h3>
-      {p.short !== undefined && (
-        <p data-wiki-short="" style={{ margin: "0 0 8px", fontWeight: 700 }}>
-          <Words text={p.short} not={own} way="link" />
-        </p>
-      )}
-      {out}
-      <Questions of={p.questions ?? []} own={own} />
-      {p.kind === "term" && <Links heading={WIKI_WORDS.makes} ids={p.makes ?? []} byId={props.byId} tap={props.tap} faces />}
-      {p.kind === "term" && <Links heading={WIKI_WORDS.reads} ids={p.reads ?? []} byId={props.byId} tap={props.tap} faces />}
-      <Links heading={WIKI_WORDS.rests} ids={rests} byId={props.byId} tap={props.tap} />
-      {p.kind !== "term" && <Links heading={WIKI_WORDS.see} ids={rest} byId={props.byId} tap={props.tap} />}
+      <div data-wiki-part="says">
+        {drawn?.sign == null ? drawn?.whole !== true && <PagePicture page={p} /> : <span data-wiki-sign="">{drawn.sign}</span>}
+        <h3 style={{ margin: "0 0 4px", fontSize: "var(--fs-lg)" }}>
+          <Name of={p.title} at="page" />
+        </h3>
+        {p.short !== undefined && (
+          <p data-wiki-short="" style={{ margin: "0 0 8px", fontWeight: 700 }}>
+            <Words text={p.short} not={own} way="link" />
+          </p>
+        )}
+        {drawn?.body ?? out}
+        {drawn?.whole !== true && <Questions of={p.questions ?? []} own={own} />}
+      </div>
+      <div data-wiki-part="lists">
+        {p.kind === "term" && <Links heading={WIKI_WORDS.makes} ids={p.makes ?? []} byId={props.byId} tap={props.tap} faces />}
+        {p.kind === "term" && <Links heading={WIKI_WORDS.reads} ids={p.reads ?? []} byId={props.byId} tap={props.tap} faces />}
+        {drawn?.whole !== true && <Links heading={WIKI_WORDS.rests} ids={rests} byId={props.byId} tap={props.tap} />}
+        {p.kind !== "term" && drawn?.whole !== true && <Links heading={WIKI_WORDS.see} ids={rest} byId={props.byId} tap={props.tap} />}
+      </div>
     </article>
   );
 }

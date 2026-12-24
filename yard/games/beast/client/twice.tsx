@@ -4,12 +4,11 @@
 
 import type { Observation } from "../../../packages/core/src/index.ts";
 import { Card } from "./pictured.tsx";
+import { WHOLE } from "./one-hand.tsx";
 import { PALETTE } from "./skin.tsx";
 import { faceOf } from "./table.tsx";
-import { small } from "./views.tsx";
 
-/** How wide it stands, and how far the second one looks out. */
-const W = 104, H = 148, OUT = 9;
+const { w: W, h: H, out: OUT } = WHOLE;
 
 export function Twice(props: { readonly uid: number; readonly o: Observation }) {
   const card = props.o.run.deck.find((c) => c.uid === props.uid);
@@ -18,7 +17,7 @@ export function Twice(props: { readonly uid: number; readonly o: Observation }) 
     <span data-twice={props.uid} aria-hidden="true" style={{ position: "relative", display: "inline-block", width: W + OUT, height: H + OUT, flex: "none", whiteSpace: "normal", lineHeight: "normal" }}>
       <span style={{ position: "absolute", left: OUT, top: 0, width: W, height: H, borderRadius: 6, boxSizing: "border-box", background: PALETTE.paper, border: `2px solid ${PALETTE.ink}` }} />
       <span style={{ position: "absolute", left: 0, top: OUT, display: "flex" }}>
-        <Card face={small(faceOf(card, card.uid, props.o), W)} w={W} h={H} zone="twice" tips={false} kindWord={false} />
+        <Card face={faceOf(card, card.uid, props.o)} w={W} h={H} zone="twice" tips={false} />
       </span>
     </span>
   );

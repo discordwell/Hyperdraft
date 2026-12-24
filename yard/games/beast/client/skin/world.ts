@@ -1,23 +1,12 @@
 import * as THREE from "three";
+import { paintedTexture } from "../../../../packages/shell/src/cinema/painted-texture.ts";
+import { PLACES, brush, placeInks, randomSource, roomNamed } from "./brush.ts";
 import { containment } from "./containment.ts";
+import { afraid, failing } from "./fear.ts";
 import { CONTAINMENT } from "./drawn-room.ts";
-
-const palettes = [
-  { deep: "#071626", steel: "#245069", light: "#4af3ff", signal: "#ff973e", label: "DEEP CELLS" },
-  { deep: "#15162e", steel: "#424275", light: "#a599ff", signal: "#ffca64", label: "OFFICES" },
-  { deep: "#111a32", steel: "#345771", light: "#61ffda", signal: "#ff7546", label: "THE YARD" },
-  // Nan's block, by the lamp in her cell.
-  { deep: "#21142b", steel: "#6a5262", light: "#ffc46b", signal: "#ff973e", label: "CELL ONE" },
-] as const;
-
-type Palette = (typeof palettes)[number];
-
-function randomSource(seed: number) {
-  return () => {
-    seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
-    return seed / 4294967296;
-  };
-}
+import { makeRoom, standingWall, vertex } from "./room.ts";
+import { ROOMS } from "./rooms/index.ts";
+import { PASSER, lampAt, openingOf, passerAt, passerPath, type OnWall } from "./lives.ts";
 
 /**
  * The wall's texture's share of its full 3840 by 1080 on a phone (the YARD kit, beast stage 2, 2026-12-19): a phone's
@@ -29,65 +18,65 @@ export const PHONE_WALL = 2 / 3;
 /** Whether the page is laid out for a phone now (the shell's app root says its form). */
 const onPhone = (): boolean => typeof document !== "undefined" && document.querySelector('[data-form="phone"]') !== null;
 
-function wallCanvas(k = onPhone() ? PHONE_WALL : 1) {
-  const canvas = document.createElement("canvas");
-  canvas.width = Math.round(3840 * k);
-  canvas.height = Math.round(1080 * k);
-  const paint = canvas.getContext("2d")!;
-  if (k !== 1) paint.scale(k, k);
-  paint.translate(1920, 0);
-  return paint;
-}
+/** Has a pen go by a wall's own px on a canvas `k` of its 3840 by 1080: across from its middle, down from its top. */
+const byTheWall = (pen: CanvasRenderingContext2D, k: number): void => pen.setTransform(k, 0, 0, k, 1920 * k, 0);
 
-/** The palette of the place a backdrop is of. */
-const paletteOf = (backdrop: string): Palette => (/yard|a3|act.?3/i.test(backdrop) ? palettes[2] : /office|a2|act.?2/i.test(backdrop) ? palettes[1] : /block/i.test(backdrop) ? palettes[3] : palettes[0]);
+/** A wall as a texture, a smaller one on a phone. */
+function wallTexture(paint: (pen: CanvasRenderingContext2D) => void): THREE.CanvasTexture {
+  const k = onPhone() ? PHONE_WALL : 1;
+  return paintedTexture(Math.round(3840 * k), Math.round(1080 * k), (pen) => {
+    byTheWall(pen, k);
+    paint(pen);
+  });
+}
 
 /** What the sign over the wall's door says: the place's name, that he is on air, or no sign at all. */
 type Sign = "place" | "on air" | "none";
 
-/** The wall of a place, painted: 3840 by 1080, or `k` of it. */
-export function paintedWall(backdrop: string, sign: Sign, k?: number): HTMLCanvasElement {
-  const palette = paletteOf(backdrop);
-  const paint = wallCanvas(k);
+/** The sign over the wall's door: how wide and tall, and how far up from the door's middle, in the wall's px; the door's middle is `DOOR` down. */
+const SIGN = { w: 316, h: 65, up: 326 }, DOOR = 483;
+function signOver({ rect, text }: ReturnType<typeof brush>, { deep, steel }: (typeof PLACES)[number], says: string, onAir = false): void {
+  rect(-SIGN.w / 2, -SIGN.up, SIGN.w, SIGN.h, deep);
+  rect(-146, -318, 292, 48, onAir ? "#c23125" : steel);
+  text(says, 0, -281, 35, "#fff5d8");
+}
+
+/** A sign with another name on it, to hang over the wall's own. */
+function hungSign(backdrop: string, says: string): THREE.Mesh {
+  const palette = placeInks(backdrop);
+  const map = paintedTexture(SIGN.w * 2, SIGN.h * 2, (paint) => {
+    paint.scale(2, 2);
+    paint.translate(SIGN.w / 2, SIGN.up);
+    signOver(brush(paint, palette), palette, says);
+  });
+  map.colorSpace = THREE.SRGBColorSpace;
+  const mesh = new THREE.Mesh(new THREE.PlaneGeometry(SIGN.w / 100, SIGN.h / 100), new THREE.MeshBasicMaterial({ map }));
+  // The wall is 100 px to a unit, its middle at the stage's.
+  mesh.position.set(0, (540 - DOOR + SIGN.up - SIGN.h / 2) / 100, -5.79);
+  return mesh;
+}
+
+/** The wall of a place, `k` of its 3840 by 1080, to paint with at once: nothing paints it again. */
+export function paintedWall(backdrop: string, sign: Sign, k: number): HTMLCanvasElement {
+  const canvas = document.createElement("canvas");
+  canvas.width = Math.round(3840 * k);
+  canvas.height = Math.round(1080 * k);
+  const paint = canvas.getContext("2d")!;
+  byTheWall(paint, k);
+  const room = roomNamed(backdrop);
+  if (room === null) paintWall(paint, backdrop, sign);
+  else ROOMS[room].wall(paint);
+  return canvas;
+}
+
+function paintWall(paint: CanvasRenderingContext2D, backdrop: string, sign: Sign): void {
+  const palette = placeInks(backdrop);
   const { deep, steel, light, signal, label } = palette;
-  const outside = palette === palettes[2];
-  const offices = palette === palettes[1];
+  const outside = palette === PLACES[2];
+  const offices = palette === PLACES[1];
   const random = randomSource([...backdrop].reduce((sum, char) => sum * 31 + char.charCodeAt(0) | 0, 17));
   const tau = Math.PI * 2;
-  function rect(left: number, top: number, width: number, height: number, color: string | CanvasGradient) {
-    paint.fillStyle = color;
-    paint.fillRect(left, top, width, height);
-  }
-  function shade(top: number, bottom: number, ...colors: string[]) {
-    const gradient = paint.createLinearGradient(0, top, 0, bottom);
-    colors.forEach((color, index) => gradient.addColorStop(index / (colors.length - 1), color));
-    return gradient;
-  }
-  function glow(left: number, top: number, width: number, height: number, color: string) {
-    paint.save();
-    paint.translate(left, top);
-    paint.scale(width, height);
-    const gradient = paint.createRadialGradient(0, 0, 0, 0, 0, 1);
-    gradient.addColorStop(0, color);
-    gradient.addColorStop(1, color.slice(0, 7) + "00");
-    paint.globalCompositeOperation = "lighter";
-    rect(-1, -1, 2, 2, gradient);
-    paint.restore();
-  }
-  function text(value: string, left: number, top: number, size: number, color: string) {
-    paint.fillStyle = color;
-    paint.font = `900 ${size}px Arial, sans-serif`;
-    paint.textAlign = "center";
-    paint.fillText(value, left, top);
-  }
-  function caution(left: number, top: number, width: number, height: number) {
-    paint.save();
-    paint.translate(left, top);
-    rect(0, 0, width, height, deep);
-    paint.transform(1, 0, -0.65, 1, 0, 0);
-    for (let offset = height; offset < width; offset += height * 1.55) rect(offset, 0, height * 0.8, height, signal);
-    paint.restore();
-  }
+  const { rect, shade, glow, text, caution } = brush(paint, palette);
   rect(-1920, 0, 3840, 1080, shade(0, 735, deep, steel, outside ? "#ee856b" : deep));
   if (outside) {
     for (let star = 0; star < 520; star++) rect(random() * 3840 - 1920, random() * 400, 2, 2, "#fff9");
@@ -167,7 +156,7 @@ export function paintedWall(backdrop: string, sign: Sign, k?: number): HTMLCanva
     }
   }
   paint.save();
-  paint.translate(0, 483);
+  paint.translate(0, DOOR);
   function arc(radius: number, width: number, color: string, start = 0, end = tau) {
     paint.beginPath();
     paint.arc(0, 0, radius, start, end);
@@ -195,7 +184,7 @@ export function paintedWall(backdrop: string, sign: Sign, k?: number): HTMLCanva
     rect(-240, row, 480, 4, "#020b1866");
     rect(-240, row + 4, 480, 2, "#d4faff13");
   }
-  text(`0${palettes.indexOf(palette) + 1}`, 0, 31, 174, "#cef7ff40");
+  text(`0${PLACES.indexOf(palette) + 1}`, 0, 31, 174, "#cef7ff40");
   rect(-8, -240, 16, 480, deep);
   rect(-2, -240, 4, 480, light);
   glow(0, 0, 80, 340, light + "64");
@@ -209,32 +198,97 @@ export function paintedWall(backdrop: string, sign: Sign, k?: number): HTMLCanva
       caution(left + 29, top + 31, 56, 16);
     }
   }
-  if (sign !== "none") {
-    rect(-158, -326, 316, 65, deep);
-    rect(-146, -318, 292, 48, sign === "on air" ? "#c23125" : steel);
-    text(sign === "on air" ? "●  ON AIR" : label, 0, -281, 35, "#fff5d8");
-  }
+  if (sign !== "none") signOver(brush(paint, palette), palette, sign === "on air" ? "●  ON AIR" : label, sign === "on air");
   paint.restore();
   rect(-1920, 518, 3840, 210, shade(518, 728, deep + "00", deep + "ac"));
   glow(0, 686, 1780, 135, light + "39");
-  return paint.canvas;
 }
 
 function cyclorama(backdrop: string, title: boolean) {
-  const texture = new THREE.CanvasTexture(paintedWall(backdrop, title ? "on air" : "place"));
+  const texture = wallTexture((paint) => paintWall(paint, backdrop, title ? "on air" : "place"));
   texture.colorSpace = THREE.SRGBColorSpace;
   return texture;
 }
 
-const vertex = `
-  varying vec2 tex;
-  varying vec3 point;
-  void main(){
-    tex = uv;
-    vec4 world = modelMatrix * vec4(position, 1.);
-    point = world.xyz;
-    gl_Position = projectionMatrix * viewMatrix * world;
-  }`;
+/** The cells that live, from the wall's middle out: on the title both sides, in a fight his own alone, since the other has the plates of what is loose before it. */
+const CELLS = { title: [[-1, 0], [1, 0], [-1, 1], [1, 1]], fight: [[-1, 0], [-1, 1]] } as const;
+/** The sign over the title's door (`paintedWall`), and the dot on it. */
+const ON_AIR = { sign: { x: -146, y: 165, w: 292, h: 48 }, dot: { x: -101, y: 180, w: 18, h: 18 } } as const;
+
+/**
+ * What lives on the wall while nobody does anything (lives.ts): dark laid over a cell as its lamp stutters, and over the
+ * title's sign as it does; somebody who goes by behind the bars. At the time 0 of a stage held still it is as it was painted.
+ */
+function wallLives(backdrop: string, title: boolean, plane: THREE.PlaneGeometry): { readonly root: THREE.Group; animate(time: number): void } {
+  const root = new THREE.Group(), offices = placeInks(backdrop) === PLACES[1];
+  const over = ({ x, y, w, h }: OnWall, near: number, material: THREE.MeshBasicMaterial): THREE.Mesh<THREE.PlaneGeometry, THREE.MeshBasicMaterial> => {
+    const mesh = new THREE.Mesh(plane, material);
+    mesh.scale.set(w / 100, h / 100, 1);
+    mesh.position.set((x + w / 2) / 100, (540 - y - h / 2) / 100, -5.8 + near);
+    mesh.visible = false;
+    root.add(mesh);
+    return mesh;
+  };
+  const dark = (map: THREE.Texture | null, more: THREE.MeshBasicMaterialParameters = {}) => new THREE.MeshBasicMaterial({ color: "#02060e", transparent: true, depthWrite: false, map, ...more });
+  const dims: { readonly mesh: ReturnType<typeof over>; readonly at: (t: number) => number }[] = [];
+  const cells = CELLS[title ? "title" : "fight"], holes = cells.map(([side, bay]) => openingOf(backdrop, side, bay));
+  const round = paintedTexture(64, 64, (paint) => {
+    const g = paint.createRadialGradient(32, 32, 0, 32, 32, 32);
+    for (const [at, a] of [[0, 0.94], [0.4, 0.88], [0.7, 0.5], [1, 0]] as const) g.addColorStop(at, `rgb(255 255 255 / ${a})`);
+    paint.fillStyle = g;
+    paint.fillRect(0, 0, 64, 64);
+  });
+  holes.forEach((o, i) => {
+    const room = offices ? { x: o.x - o.w * 0.12, y: o.y - o.h * 0.17, w: o.w * 1.24, h: o.h * 1.34 } : { x: o.x - o.w * 0.35, y: o.y - 190, w: o.w * 1.7, h: 520 };
+    dims.push({ mesh: over(room, 0.02, dark(round)), at: (t) => 1 - lampAt(i + 11, t, i === 0 || i === 3) });
+  });
+  if (title) {
+    dims.push({ mesh: over(ON_AIR.sign, 0.02, dark(null, { color: "#1a0a10" })), at: (t) => 0.8 * (1 - lampAt(90, t, true)) });
+    dims.push({ mesh: over(ON_AIR.dot, 0.03, dark(round, { color: "#6d1712" })), at: (t) => 0.5 - 0.5 * Math.cos(t * 2.3) });
+  }
+  // He is drawn between the bars, which stand before him, and in the offices behind the panes; the picture of him goes by in the opening.
+  const { w, h } = holes[0]!, high = h * PASSER.h, broad = h * PASSER.w;
+  const he = paintedTexture(160, 300, (paint) => {
+    paint.fillStyle = "#fff";
+    paint.filter = "blur(2px)";
+    paint.translate(5, 5);
+    paint.fill(new Path2D(passerPath(150, 300)));
+  });
+  he.repeat.set(w / broad, h / high);
+  const between = paintedTexture(w, h, (paint) => {
+    paint.fillStyle = "#fff";
+    paint.fillRect(0, 0, w, h);
+    paint.fillStyle = "#2a2a2a";
+    if (offices) for (let pane = 1; pane < 4; pane++) paint.fillRect(pane * 89 - 7, 0, 7, h);
+    else {
+      for (let bar = 0; bar < 11; bar++) paint.fillRect(bar * 31, 0, 13, h);
+      paint.fillRect(0, 134, w, 14);
+    }
+    // No edge of the opening is seen on him: he comes out of the dark at its sides, and his feet are lost in it.
+    paint.globalCompositeOperation = "multiply";
+    const sides = paint.createLinearGradient(0, 0, w, 0), foot = paint.createLinearGradient(0, h * 0.6, 0, h);
+    for (const [at, c] of [[0, "#000"], [0.12, "#fff"], [0.88, "#fff"], [1, "#000"]] as const) sides.addColorStop(at, c);
+    for (const [at, c] of [[0, "#fff"], [0.9, "#000"]] as const) foot.addColorStop(at, c);
+    for (const shade of [sides, foot]) {
+      paint.fillStyle = shade;
+      paint.fillRect(0, 0, w, h);
+    }
+  });
+  const passers = holes.map((o) => over(o, 0.01, dark(he, { alphaMap: between, opacity: 0.86 })));
+  return {
+    root,
+    animate(time) {
+      for (const { mesh, at } of dims) {
+        const deep = time === 0 ? 0 : at(time);
+        mesh.visible = deep > 0.01;
+        mesh.material.opacity = deep;
+      }
+      const now = time === 0 ? null : passerAt(5, time, holes.length);
+      passers.forEach((mesh, i) => { mesh.visible = now?.cell === i; });
+      if (now !== null) he.offset.set(1 - (now.across * (w + broad)) / broad, -0.02 * now.up);
+    },
+  };
+}
 
 const deck = `
   varying vec3 point;
@@ -288,21 +342,23 @@ const shafts = `
     #include <colorspace_fragment>
   }`;
 
-export function makeWorld(backdrop: string, title: boolean): { root: THREE.Group; animate(time: number): void } {
-  if (backdrop === CONTAINMENT) return containment(wallCanvas());
+export function makeWorld(backdrop: string, title: boolean): { root: THREE.Group; animate(time: number, mood?: Readonly<Record<string, number>>, scenery?: Readonly<Record<string, string | number>>): void } {
+  if (backdrop === CONTAINMENT) return containment(wallTexture);
+  const room = roomNamed(backdrop);
+  if (room !== null) return makeRoom(ROOMS[room], wallTexture);
   const root = new THREE.Group();
-  const palette = paletteOf(backdrop);
+  const palette = placeInks(backdrop);
   const clock = { value: 0 };
   const uniforms = { lightTint: { value: new THREE.Color(palette.light) }, signalTint: { value: new THREE.Color(palette.signal) }, clock };
   const plane = new THREE.PlaneGeometry();
-  const wall = new THREE.Mesh(plane, new THREE.MeshBasicMaterial({ map: cyclorama(backdrop, title) }));
-  wall.position.z = -5.8;
-  wall.scale.set(38.4, 10.8, 1);
+  const wall = standingWall(plane, cyclorama(backdrop, title));
   const floor = new THREE.Mesh(plane, new THREE.ShaderMaterial({ uniforms: { ...uniforms, reflection: { value: wall.material.map } }, vertexShader: vertex, fragmentShader: deck }));
   floor.rotation.x = -Math.PI / 2;
-  floor.scale.set(40, 9, 1);
-  floor.position.set(0, -1.68, -1.5);
-  root.add(wall, floor);
+  // It goes on past the stage's foot, for a page that shows more of it (the shell's `StageScene.below`), and ends short of the lens.
+  floor.scale.set(40, 10, 1);
+  floor.position.set(0, -1.68, -1);
+  const lives = wallLives(backdrop, title, plane);
+  root.add(wall, floor, lives.root);
   const fill = new THREE.HemisphereLight(0xe4f9ff, 0x9684aa, 1.42);
   const key = new THREE.DirectionalLight(0xffefd8, 2.05);
   key.position.set(-3, 5, 4);
@@ -313,7 +369,11 @@ export function makeWorld(backdrop: string, title: boolean): { root: THREE.Group
   const beams: THREE.Mesh[] = [];
   const black = new THREE.MeshBasicMaterial({ color: "#07121e" });
   const tube = new THREE.MeshBasicMaterial({ color: "#d7ffff" });
-  const warning = new THREE.MeshBasicMaterial({ color: palette.signal });
+  const warnings: THREE.MeshBasicMaterial[] = [];
+  // The lamp over him is a light of its own: it stutters while he is afraid (fear.ts; asked for so, 2026-12-23: "one strip light stutters").
+  const his = { tube: tube.clone(), light: new THREE.Color(palette.light) };
+  const hisBeam = beamMaterial.clone();
+  hisBeam.uniforms = { ...uniforms, lightTint: { value: his.light } };
   const box = new THREE.BoxGeometry();
   function girder(left: number, top: number, depth: number, width: number, height: number, length: number, material: THREE.Material) {
     const mesh = new THREE.Mesh(box, material);
@@ -324,16 +384,19 @@ export function makeWorld(backdrop: string, title: boolean): { root: THREE.Group
   }
   for (const side of [-1, 1]) {
     for (const offset of [3.3, 7.7, 12.1]) {
-      const beam = new THREE.Mesh(plane, beamMaterial);
+      const over = side < 0 && offset === 7.7;
+      const beam = new THREE.Mesh(plane, over ? hisBeam : beamMaterial);
       beam.scale.set(side * 5.2, 5.54, 1);
       beam.position.set(side * (offset - 1.196), 1.05, -4);
       beams.push(beam);
       root.add(beam);
       girder(side * offset, 4.03, -4, .76, .38, .49, black).rotation.z = -.35 * side;
-      girder(side * offset, 3.84, -3.74, .59, .088, .12, tube).rotation.z = -.35 * side;
+      girder(side * offset, 3.84, -3.74, .59, .088, .12, over ? his.tube : tube).rotation.z = -.35 * side;
+      const warning = new THREE.MeshBasicMaterial({ color: palette.signal });
+      warnings.push(warning);
       girder(side * (offset + .29), 4.06, -3.73, .07, .07, .07, warning);
     }
-    if (palette !== palettes[2]) {
+    if (palette !== PLACES[2]) {
       for (const offset of [4.3, 9.1]) {
         girder(offset * side, 3.72, -2.9, .36, .2, 5.4, black);
         girder(offset * side, 3.61, -2.9, .13, .04, 5.16, tube);
@@ -353,11 +416,25 @@ export function makeWorld(backdrop: string, title: boolean): { root: THREE.Group
   dust.setAttribute("position", new THREE.BufferAttribute(motes, 3));
   const air = new THREE.Points(dust, new THREE.PointsMaterial({ color: 0xfff1c4, size: .032, transparent: true, opacity: .56, depthWrite: false, blending: THREE.AdditiveBlending }));
   root.add(air);
+  /** The name hung over the door, once a scene has said one (StageScene.scenery `sign`). */
+  let hung: { readonly says: string; readonly mesh: THREE.Mesh } | null = null;
   return {
     root,
-    animate(time) {
+    animate(time, _mood, scenery) {
       clock.value = time;
-      warning.color.set(palette.signal).multiplyScalar(.55 + .45 * Math.sin(time * 4));
+      const says = scenery?.["sign"];
+      if (typeof says === "string" && hung?.says !== says) {
+        hung?.mesh.removeFromParent();
+        hung = { says, mesh: hungSign(backdrop, says) };
+        root.add(hung.mesh);
+      }
+      if (hung !== null) hung.mesh.visible = says !== undefined;
+      // Each in its own time (2026-12-23): all six went in one beat.
+      warnings.forEach((warning, index) => warning.color.set(palette.signal).multiplyScalar(.55 + .45 * Math.sin(time * (3.3 + index * .23) + (time === 0 ? 0 : index * 2.2))));
+      lives.animate(time);
+      const bright = afraid() ? failing(time) : 1;
+      his.tube.color.set(tube.color).multiplyScalar(.12 + .88 * bright);
+      his.light.set(palette.light).multiplyScalar(bright);
       air.position.y = .19 * Math.sin(time * .42);
       air.rotation.z = .03 * Math.cos(time * .29);
       beams.forEach((beam, index) => {

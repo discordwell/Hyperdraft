@@ -5,6 +5,7 @@ bg.*.webp -filter -diff -merge
 panel.*.webp -filter -diff -merge
 relic.*.webp -filter -diff -merge
 thing.*.webp -filter -diff -merge
+wiki/*.webp -filter -diff -merge
 char.*.idle.webp -filter -diff -merge
 card.*.webp -filter -diff -merge
 char.many.attack.webp -filter -diff -merge
@@ -21,3 +22,11 @@ char.lost.attack.webp -filter -diff -merge
 char.lost.hit.webp -filter -diff -merge
 char.old_no.attack.webp -filter -diff -merge
 char.old_no.hit.webp -filter -diff -merge
+char.no_flip.attack.webp -filter -diff -merge
+char.no_flip.hit.webp -filter -diff -merge
+char.no_grind.attack.webp -filter -diff -merge
+char.no_grind.hit.webp -filter -diff -merge
+char.no_hands.attack.webp -filter -diff -merge
+char.no_hands.hit.webp -filter -diff -merge
+char.no_spin.attack.webp -filter -diff -merge
+char.no_spin.hit.webp -filter -diff -merge

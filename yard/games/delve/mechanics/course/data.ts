@@ -115,7 +115,7 @@ export function parseCardData(v: Json | undefined, where = "mech.course"): { rea
     if (!built) out.push(`${where}.wall is on a card that does not stand (${String(kind)})`);
     if (!isObj(wall) || !is.size(wall["health"]) || !is.size(wall["mend"])) out.push(`${where}.wall has no proper health and mend`);
     else {
-      strays(wall, ["health", "mend", "fall", "bites", "guards", "healthPer"], `${where}.wall`, out);
+      strays(wall, ["health", "mend", "fall", "bites", "guards", "byWall", "healthPer"], `${where}.wall`, out);
       wallFields(wall, `${where}.wall`, out);
     }
   }
@@ -167,7 +167,7 @@ function wallFields(wall: Obj, where: string, out: string[]): void {
   if (wall["fall"] !== undefined && !one(["leaves", "flat"] as const, wall["fall"])) out.push(`${where}.fall is "leaves", "flat" or absent`);
   const bites = wall["bites"];
   if (bites !== undefined && !(isObj(bites) && one(STATUS_WORDS, bites["status"]) && is.size(bites["stacks"]) && Object.keys(bites).every((k) => k === "status" || k === "stacks"))) out.push(`${where}.bites has no proper status and stacks`);
-  if (wall["guards"] !== undefined && wall["guards"] !== true) out.push(`${where}.guards is true or absent`);
+  for (const f of ["guards", "byWall"]) if (wall[f] !== undefined && wall[f] !== true) out.push(`${where}.${f} is true or absent`);
   const per = wall["healthPer"];
   if (per !== undefined && !(isObj(per) && one(COUNTS, per["count"]) && is.size(per["per"]) && Object.keys(per).every((k) => k === "count" || k === "per"))) out.push(`${where}.healthPer has no proper count and per`);
 }
@@ -286,14 +286,17 @@ export function courseOf(es: EncSim): CourseState {
 
 // ---- the row's view of the fight -----------------------------------------------------------------------------------
 
-/** A card's width on the course: its face's cost (section 11); a spike keeps the tuning's `spikeWidth`. */
+/** A width as a card's kind keeps it: a spike the tuning's `spikeWidth` at least (Light the Room's own is more, 2026-12-23). */
+const widthAs = (cost: number, data: CourseCardData | null, t: CourseTuning): number => (data?.kind === "spike" ? Math.max(cost, t.spikeWidth) : cost);
+
+/** A card's width on the course: its face's cost (section 11), as its kind keeps it. */
 export function widthOf(es: EncSim, uid: CardUid, data: CourseCardData, t: CourseTuning): number {
-  return data.kind === "spike" ? t.spikeWidth : (cardFaceOf(es.game, es.run, uid)?.cost ?? 1);
+  return widthAs(cardFaceOf(es.game, es.run, uid)?.cost ?? 1, data, t);
 }
 
 /** A card's width as its words say it: the same rule as `widthOf`, read from its definition (both faces cost the same). */
-export function cardWidth(def: CardDef, data: CourseCardData, t: CourseTuning): number {
-  return data.kind === "spike" ? t.spikeWidth : def.type === "junk" ? 1 : def.base.cost;
+export function cardWidth(def: CardDef, data: CourseCardData | null, t: CourseTuning): number {
+  return def.type === "junk" ? 1 : widthAs(def.base.cost, data, t);
 }
 
 /** The hand as the row sees it: the cards with course data, less the ones the tuning's `dead` names. */
@@ -472,10 +475,11 @@ function tuningFaults(game: Game, t: CourseTuning): MechFault[] {
   // The roads' switches (forks mason-blow and temper-step; types.ts CourseTuning).
   if (!["rising", "square"].includes(t.foldShape)) at("foldShape", `foldShape is "rising" or "square"`);
   if (!(t.toppleFold >= 0)) at("toppleFold", "toppleFold is 0 or more");
-  if (!(t.temperPer > 0)) at("temperPer", "temperPer is more than 0: Temper has no top, and a step of nothing is no Temper");
+  if (!(Array.isArray(t.temperPer) ? t.temperPer : [t.temperPer]).every((n) => n > 0)) at("temperPer", "temperPer is more than 0 at every metal: Temper has no top, and a step of nothing is no Temper");
   if (typeof t.temperRings !== "boolean") at("temperRings", "temperRings is true or false");
   if (!["every", "raised", "place"].includes(t.temperBar)) at("temperBar", `temperBar is "every", "raised" or "place"`);
-  if (!["rising", "flat"].includes(t.temperShape)) at("temperShape", `temperShape is "rising" or "flat"`);
+  if (!["rising", "flat", "same"].includes(t.temperShape)) at("temperShape", `temperShape is "rising", "flat" or "same"`);
+  if (!(Array.isArray(t.temperGrows) ? t.temperGrows : [t.temperGrows]).every((n) => Number.isInteger(n) && n >= 0)) at("temperGrows", "temperGrows is a whole number of tiers, 0 or more, at every metal");
   if (!["fewer", "waits", "whole"].includes(t.temperSet)) at("temperSet", `temperSet is "fewer", "waits" or "whole"`);
   // A3 r1's switches (types.ts CourseTuning).
   if (!["add", "largest"].includes(t.temperCopies)) at("temperCopies", `temperCopies is "add" or "largest"`);

@@ -21,7 +21,8 @@ const hp = (n: number) => ({ ...HARD, before: (es: EncSim) => void (es.enc.enemi
 
 describe("Lake Serpent", () => {
   it("each card takes it no further than the end of its coil, and one that ends on it leaves the next a whole one", () => {
-    const row: Row = [{ kind: "temper", tier: 2 }, "wall", { kind: "hammer", tier: 2 }, { kind: "pick", tier: 2 }, { kind: "chisel", tier: 2 }];
+    // A Temper of bluesilver lifts each past what a coil holds (2026-12-23: a stone one lifts a level alone).
+    const row: Row = [{ stands: { kind: "temper", tier: 2 } }, "wall", { kind: "hammer", tier: 2 }, { kind: "pick", tier: 2 }, { kind: "chisel", tier: 2 }];
     const f = foeFight([STRIKE], row, HARD);
     const t = asShown(f);
     expect([taken(t), health(t)]).toEqual([[40, 40, 40], 120]);

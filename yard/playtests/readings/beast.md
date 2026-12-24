@@ -1,10 +1,9 @@
-# Everybody Back In: the harder Hard of 23 December 2026 (30a82b6ff), read by 09:40 UTC
+# Everybody Back In: simpler cards and two new bosses, 24 December 2026 (77366d44b; whole runs on e08b4435e, the same but for the bosses), read by 05:04 UTC
 
-- **A strong human should now win about one run in two on Hard.** Our strongest test player won 14 of 30 runs, so 30 to 64 in 100. On the same 30 starts it won 22 on the build before (64ad8fdb6). One of its lost runs is the player's own mistake, mended since.
-- **A player with a person's habits wins about one run in seven:** 4 of 29, so 5 to 31 in 100, where it won 9 of the same 29 before. Half of its runs end in Act 2.
-- **The guarded rooms did it.** For the strongest player an ordinary room of Act 2 takes 11 health where it took 6, and one of Act 3 takes 12 where it took 7. About half of them still cost 4 or less.
-- **No room is a wall for the strong player.** Its lost runs ended in 13 different rooms, none of them more than twice. The dearest are The Loading Dock (24 health), Burned Open (22), The Control Room (21) and Lab Rats, Over the Fence and The Meeting (19 each).
-- **For the player with habits, One to One is the nearest to one.** It takes 24 health and ended 4 of 17 meetings; before it ended none of 14. O-5, The Grey Man, Through the Walls and The Front Gate ended three each.
-- **The Front Gate is no longer where runs end.** It took 23 health from the 16 runs that reached it and ended 2; before it took 39 and ended 7 of 29. That is partly because only the stronger runs get there now.
-- **What to change first:** take the guard from two of the rooms that open Act 2, Lab Rats first, so that a middling player reaches Act 3. For a strong player Hard is where it was meant to be.
-- How: 59 runs on Hard from the same 30 starts, by two test players that see only what a player sees; one run of the player with habits is left out: it thinks so long over a full hand that the run was not through after 20 minutes, with 70 of 70 health at the last stop. The six kinds of deck were not played. The builds that went live after it change looks and sound, and add three decks to set out with at the last fight; the runs count for them too.
+- **Hard asks a deck made with care.** A test player who tries each offered card out in fights before it takes it won 6 of 20. One who takes what looks best won 4 of 20, one who takes cards by chance 5 of 20, and the starting deck alone 1 of 20.
+- **So what looks good on a card is not what wins.** Looks better than it is: Contagious, Bet You Can't, Bargain Bin. Looks worse than it is: Wait For It, Turn It Up, Bury the Tape.
+- **SCP-1471, new at the end of Act 2, is the dearest boss before the last act:** 25 health in 6 turns, and no deck gets by for less than 9. O-5 takes 18 from the same decks, and mostly from other ones.
+- **SCP-2006, new in Act 1, costs what the other two cost:** 15 health against 16 each. It is beaten in four turns, before a deck comes round to cards it has seen, so its rule is hardly felt.
+- **The last gate has three ways:** the Front Gate takes 23 health, Seven Chains and The Fire 14 each. None ended a run of the eight that met all three.
+- **What to change first:** more turns for SCP-2006, so that it can learn.
+- How: 80 whole runs on Hard from the same 20 starts; each boss played before the decks that came to its act (20, 14 and 8 decks). The gate's three ways were played on dbaa5b3de.

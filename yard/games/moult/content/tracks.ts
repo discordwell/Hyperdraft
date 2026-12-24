@@ -25,6 +25,8 @@ const LAID: readonly { readonly kind: StopKind; readonly least: number; readonly
 ];
 /** The rows of the hard fights on the hard track: never the next row to one another. */
 const HARD_ROWS: readonly (readonly [number, number])[] = [[4, 5], [7, 8], [10, 11]];
+/** Rows from one shop to the next on any track, at the least: between two that stood nearer nothing was paid, and she came to the second with 8 pearls (a player, 2026-12-23). */
+const SHOPS_APART = 4;
 /** Kinds that never stand twice running on a track. */
 const APART: ReadonlySet<StopKind> = new Set(["hard", "shop", "rest", "chest"]);
 
@@ -76,11 +78,14 @@ function lay(page: Node[][], hard: boolean, roll: Roll): void {
   const rows = page.length;
   const above = (n: Node): Node[] => n.to.flatMap((p) => nodeAt(page, n.row + 1, p) ?? []);
   const below = (n: Node): Node[] => (page[n.row - 1] ?? []).filter((o) => o.to.includes(n.place));
+  /** Every stop so many rows on or fewer, by whichever way. */
+  const within = (n: Node, rowsOn: number, next: (o: Node) => Node[]): Node[] => (rowsOn === 0 ? [] : next(n).flatMap((o) => [o, ...within(o, rowsOn - 1, next)]));
   const free = (n: Node): boolean => n.kind === "fight" && n.row > 1 && n.row < rows - 1;
   const besides = (n: Node): Node[] => below(n).flatMap(above).filter((o) => o !== n);
   const fits = (n: Node, kind: StopKind): boolean => {
     const near = [...above(n), ...below(n)];
     if (APART.has(kind) && near.some((o) => o.kind === kind)) return false;
+    if (kind === "shop" && [above, below].some((next) => within(n, SHOPS_APART - 1, next).some((o) => o.kind === "shop"))) return false;
     // Two of the same to choose between is no choice, and three events running is a walk.
     if (besides(n).some((o) => o.kind === kind)) return false;
     return kind !== "event" || !near.some((o) => o.kind === "event" && [...above(o), ...below(o)].some((x) => x !== n && x.kind === "event"));
@@ -146,19 +151,23 @@ function faults(page: readonly (readonly Node[])[], hard: boolean): number {
   return n;
 }
 
-/** The two easy fights an act opens on, one a row, and those the third is one of. */
-export type Openers = Partial<Record<ActNo, readonly [CaseId, CaseId]>>;
+/** What stands on an act's first stop and on its second, never two with a beast in common; on Hard others may. `only`: those of them no later stop has. */
+export type Openers = Partial<Record<ActNo, {
+  readonly first: readonly CaseId[]; readonly second: readonly CaseId[];
+  readonly hard?: { readonly first?: readonly CaseId[]; readonly second: readonly CaseId[] };
+  readonly only: readonly CaseId[];
+}>>;
+/** Those the third is one of. */
 export type Thirds = Partial<Record<ActNo, readonly CaseId[]>>;
 
 /**
  * Which ordinary fight stands on each stop, laid with the tracks: never one with a beast of the fight before it, whatever
  * stands between them and by whichever way she came, and none twice on a track while there is another. The map does not name them.
  */
-function dealFights(game: Game, seed: Seed, act: ActNo, stops: readonly MapStop[], thirds: readonly CaseId[]): MapStop[] {
+function dealFights(game: Game, seed: Seed, act: ActNo, stops: readonly MapStop[], opens: readonly CaseId[], thirds: readonly CaseId[]): MapStop[] {
   const cases = game.content.cases, rows = game.content.map!.caseRows ?? {};
   const beasts = (c: CaseId): readonly string[] => cases[c]!.enemies.map((e) => e.enemy as string);
-  const opens = new Set(stops.flatMap((s) => (s.case === null ? [] : [s.case])));
-  const pool = Object.values(cases).filter((c) => c.act === act && c.tier === "normal" && !opens.has(c.id)).map((c) => c.id);
+  const pool = Object.values(cases).filter((c) => c.act === act && c.tier === "normal" && !opens.includes(c.id)).map((c) => c.id);
   let best: { readonly dealt: MapStop[]; readonly wrong: number } | null = null;
   for (let t = 1; t <= DEALS && best?.wrong !== 0; t++) {
     let n = 0, wrong = 0;
@@ -190,7 +199,7 @@ function dealFights(game: Game, seed: Seed, act: ActNo, stops: readonly MapStop[
   return best!.dealt;
 }
 
-export function tracks(game: Game, seed: Seed, act: ActNo, openers: Openers, thirds: Thirds = {}): MapState {
+export function tracks(game: Game, seed: Seed, act: ActNo, openers: Openers, thirds: Thirds = {}, onHard = false): MapState {
   const rules = game.content.map!;
   const hard = Object.values(game.content.cases).some((c) => c.act === act && c.tier === "elite");
   let best: { readonly page: Node[][]; readonly wrong: number } | null = null;
@@ -204,15 +213,20 @@ export function tracks(game: Game, seed: Seed, act: ActNo, openers: Openers, thi
   }
   const page = best!.page;
   const opens = openers[act];
-  const first = opens === undefined ? 0 : rollBelow(seed, rngKeys.map(act, TRIES), 0, 2);
+  const firsts = opens === undefined ? [] : (() => {
+    const foes = (c: CaseId): readonly string[] => game.content.cases[c]!.enemies.map((e) => e.enemy);
+    const one = (of: readonly CaseId[], n: number): CaseId => of[rollBelow(seed, rngKeys.map(act, TRIES), n, of.length)]!;
+    const { first, second } = onHard ? { ...opens, ...opens.hard } : opens, opening = one(first, 0);
+    return [opening, one(second.filter((c) => !foes(c).some((e) => foes(opening).includes(e))), 1)];
+  })();
   const id = (row: number, place: number): MapStop["id"] => `${row + 1}${String.fromCharCode(97 + place)}`;
   const last = id(rules.rows, 0);
   const stops = page.flat().map((n): MapStop => ({
     id: id(n.row, n.place), row: n.row, col: n.place, kind: n.kind,
-    case: opens !== undefined && n.row < 2 ? opens[(n.row + first) % 2]! : null,
+    case: firsts[n.row] ?? null,
     to: n.row === rules.rows - 1 ? [last] : n.to.map((p) => id(n.row + 1, p)),
   }));
-  return { act, stops: [...dealFights(game, seed, act, stops, thirds[act] ?? []), { id: last, row: rules.rows, col: 0, kind: LAST_STOP, case: null, to: [] }], at: null, taken: [], passed: [] };
+  return { act, stops: [...dealFights(game, seed, act, stops, opens?.only ?? [], thirds[act] ?? []), { id: last, row: rules.rows, col: 0, kind: LAST_STOP, case: null, to: [] }], at: null, taken: [], passed: [] };
 }
 
 /** The game's rule, with the act's tracks laid as the act starts, and its boss named at the top of them from the first step. */
@@ -227,7 +241,7 @@ export function withTracks<S extends Json, R extends Json>(rule: Mechanic<S, R>,
       ...run,
       settle: (sim, r, after) => {
         const on: RunState = sim.state.run;
-        if (after === "day" && on.map?.act !== on.act) on.map = tracks(sim.game, on.seed, on.act, openers, thirds);
+        if (after === "day" && on.map?.act !== on.act) on.map = tracks(sim.game, on.seed, on.act, openers, thirds, on.difficulty === "hard");
         return run.settle?.(sim, r, after) ?? r;
       },
     },

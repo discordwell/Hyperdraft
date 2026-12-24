@@ -1,14 +1,15 @@
 // What a spot can do and what its trick pays, for the rows of the table (spots1.ts, spots2.ts, spots3.ts): a row is data
 // and a few lines that say when, and these are its verbs. The table itself, and where the line asks it, is spots.ts.
 
-import type { ActionId, CardUid, EffectSource, EncSim, EnemyUid, FoeAttack, FoeTrait, RewardGrant, SizedAttack } from "../../../../packages/core/src/index.ts";
-import { dealHit, defeatEnemies, emitMech, enemyByUid, gainGold, hesitate, resume } from "../../../../packages/core/src/index.ts";
+import type { ActionId, CardUid, EffectSource, EncSim, EnemyId, EnemyUid, FoeAttack, FoeTrait, RewardGrant, SizedAttack } from "../../../../packages/core/src/index.ts";
+import { addEnemy, arrivalOrigin, dealHit, defeatEnemies, emitMech, enemyByUid, enemyDef, gainGold, hesitate, relicPool, resume, rngKeys, rollRelics } from "../../../../packages/core/src/index.ts";
 import type { PartKey } from "../../content/keys.ts";
 import type { FoeKey } from "../../content/keys.ts";
 import { foe, part } from "../../content/keys.ts";
-import { bailiffsStanding } from "../state.ts";
-import type { ActMark, Kind, Landing, LineCard, LineState, SpotDid, SpotMoved, SpotNow, SpotPay } from "../types.ts";
+import { bailiffsStanding, debtsOwed } from "../state.ts";
+import type { ActMark, HitCards, Kind, Landing, LineCard, LineState, SpotArrival, SpotDid, SpotFigure, SpotMark, SpotMoved, SpotNow, SpotPay, SpotSign } from "../types.ts";
 import { LINE, LINE_EV } from "../types.ts";
+import { loseHealth } from "./effects.ts";
 import { numberWord } from "./say.ts";
 
 /** An end of her turn as a spot is asked about it, with the line still up: a landing on somebody, one on the thing in the row, or a ride. */
@@ -23,9 +24,12 @@ export type Says = string | ((hard: boolean) => string);
 /** What a row reads and moves: the fight, the line, and its own count. */
 export type SpotAt = { readonly es: EncSim; readonly s: LineState; readonly now: SpotNow };
 
+/** A line's event on the copy that prices a ride: what it was and in whose words, whom it was done to, the thing of the place that moved, and where in the turn it came (the turn's end, their turn, or her next turn's start). */
+export type SpotHeard = { readonly ev: string; readonly n: number; readonly told: string; readonly at: "end" | "foes" | "start"; readonly foe?: number; readonly thing?: string };
+
 /**
  * One fight's trick. Its words: `says`, the sentence on the board, which is the rule itself: after it a stranger can say
- * what to do (75 letters at the most), on the map's stop too; `rule`, exactly what it asks and does; `name`, on the button
+ * what happens in a turn and what to do (75 letters at the most; what doesn't fit is `more`), on the map's stop too; `rule`, exactly what it asks and does; `name`, on the button
  * that would do it. `thing` is what moves on the stage as it is done, by its name there (client/spot-play.ts), and is all
  * the answer there is: nobody says a word.
  *
@@ -33,13 +37,50 @@ export type SpotAt = { readonly es: EncSim; readonly s: LineState; readonly now:
  *
  * It is open until the first of them falls, and the landing that fells him may still do it; with `allFight`, to the end.
  * With `again` it stays open once it is done. `place`: the place does it by itself, and there is nothing to have done.
+ *
+ * A boss's row names him (`boss`): the spot keeps its bonus by kind beside it, and when he is down it is over, whoever
+ * stood with him goes home, and the landing that fells him says so.
  */
+/** The health of each time he still gets back up, the next one first, and of all of them in the fight together. `up`: he stands at the first of them already, and would only be back at it if he fell again now. `says`: how long he goes on getting up, for one whom no count but the place itself stops. */
+export type Rises = { readonly yet: readonly number[]; readonly whole: number; readonly up?: boolean; readonly says?: string };
+
+/** What stands now, where it is no good to her: past what the trick asks for, or what the next step costs. */
+export type BadNews = { readonly bad: string };
+export const bad = (says: string): BadNews => ({ bad: says });
+
+/** Two marks many rows have: he does not hit her, and the fight is over. */
+export const SPARES: SpotMark = { does: "spares" };
+export const OVER: SpotMark = { does: "over" };
+/** What it costs her, always with its minus; and what it hits them for. */
+export const costs = (n: number): SpotMark => ({ does: "costs", n: `\u2212${n}` });
+/** Half of what her landing comes to. */
+export const HALF = "1/2";
+export const strikes = (n: number): SpotMark => ({ does: "strikes", n: `${n}` });
+/** Nobody else comes in. */
+export const NOBODY: SpotMark = { does: "nobody" };
+/** A place's sign: the number that counts, or null where its thing says it alone, and what it does. */
+export const figure = (n: string | number | null, marks: readonly SpotMark[] = [], more: Omit<SpotFigure, "n" | "marks"> = {}): SpotFigure => ({ ...(n === null ? {} : { n: `${n}` }), marks, ...more });
+
 export type SpotRow = {
+  /** The sentence said large as the fight starts, and again beside the sign while it is pointed at. */
   readonly says: Says;
+  /** The whole of it, for the wiki. */
   readonly rule: Says;
+  /** Under the pointer, beside the sentence: what that leaves out and she needs here, in two plain sentences at most; the rule itself, where it is as short. */
+  readonly more?: Says;
+  /** How whoever is next comes in, a sentence under the pointer on his sign, where it isn't as the room is cleared. */
+  readonly comes?: string;
   readonly name: string;
   readonly thing: string;
+  /**
+   * What the place's small sign shows beside its thing: the number that counts and what the rule does, each number as it is
+   * now, from the same state as the rule. `at` is null on the map and in the wiki, where nobody is in the fight yet: what it
+   * opens with.
+   */
+  readonly sign: (hard: boolean, at: SpotAt | null) => SpotFigure;
   readonly pays: readonly SpotPay[];
+  /** What it would pay her as the fight stands, where that hangs on what she owes: the board's; `pays` is the map's, where nobody knows yet. */
+  readonly paysNow?: (at: SpotAt) => readonly SpotPay[];
   /** Nobody else comes once it is done. The sentence says so: it is what the trick does, never a pay beside it. */
   readonly alone?: true;
   /** It pays one of them and not all: which, `does` says. */
@@ -47,14 +88,26 @@ export type SpotRow = {
   readonly allFight?: true;
   readonly again?: true;
   readonly place?: true;
-  /** A thing in the row she can land on, by its name: every one of them gets this share of the landing. */
-  readonly target?: { readonly name: string; readonly share: number };
+  /** Everything it says is what those who stand here do, and each of them says it of himself: no sign hangs over them. */
+  readonly foes?: true;
+  readonly boss?: FoeKey;
+  /** A hard fight's: the spot keeps its bonus by kind beside it. */
+  readonly hard?: true;
+  /** The last fight's: the same, and its boss is on nobody's board yet as it begins, so no row's `boss` can name it. */
+  readonly last?: true;
+  /** A thing in the row she can land on, by its name: every one of them gets this share of the landing; or what it holds (`all`), where the landing is as big as that, and one that is smaller can't be made. `held`: whoever has hold of her doesn't keep her from it. */
+  readonly target?: { readonly name: string; readonly held?: true } & ({ readonly share: number; readonly all?: never } | { readonly all: (at: SpotAt) => number; readonly share?: never });
   /** Whether this end of the turn does it, and what comes of it. Asked with the line still up, before anything of the end has happened, of ends she may never choose: it changes nothing. */
   readonly does?: (at: SpotAt, end: SpotEnd) => SpotDid | null;
   /** What a landing that does it changes before its blow: who is still to come. */
   readonly before?: (at: SpotAt, did: SpotDid) => void;
   /** What it does, once the blow or the ride is over and before they act; what it pays follows. */
   readonly did?: (at: SpotAt, end: SpotEnd | SpotMoment, did: SpotDid) => void;
+  /** What the foes' own moves on a ride bring on here, from what was heard on the copy that prices the ride: said on Ride on, and done by them; and what stands over each of them for it, in place of the hit he shows. */
+  readonly hears?: (at: SpotAt, heard: readonly SpotHeard[], landing?: Landing) => SpotDid | null;
+  /** And on every LAND too, of whoever that landing leaves standing. */
+  readonly hearsLandings?: true;
+  readonly signs?: (at: SpotAt, heard: readonly SpotHeard[]) => readonly SpotSign[];
   /** Whether her falling off does it, and what comes of it. Asked of a ride she would fall off as well: it changes nothing. */
   readonly falls?: (at: SpotAt) => SpotDid | null;
   /** What the place does at a moment of the fight: before her first turn, as each turn of hers starts, once a landing or a ride that didn't do the trick is over, as her turn ends, and as one of them goes. */
@@ -64,8 +117,8 @@ export type SpotRow = {
   readonly ended?: (at: SpotAt, end: SpotEnd) => void;
   /** What it answers is done then: `does` said it on the button, as `later`. */
   readonly turnEnds?: (at: SpotAt) => SpotDid | null | void;
-  /** One that does the trick by going, whatever felled him, answers what it does: the landing that does it says so on its button (`does`), and this is for any other end of him. */
-  readonly gone?: (at: SpotAt, uid: number) => SpotDid | null | void;
+  /** One that does the trick by going, whatever felled him, answers what it does: the landing that does it says so on its button (`does`), and this is for any other end of him. `own`: the fight itself brought him, and no debt or move did. */
+  readonly gone?: (at: SpotAt, uid: number, own: boolean) => SpotDid | null | void;
   /** A trick has joined the line. */
   readonly joined?: (at: SpotAt) => void;
   /** How many times over a trick's points count in a landing here, on this foe or on nobody yet: 0 for not at all. */
@@ -74,6 +127,16 @@ export type SpotRow = {
   readonly quiet?: (at: SpotAt) => boolean;
   /** No landing can be named on him, nor run on to him. */
   readonly out?: (at: SpotAt, uid: number) => boolean;
+  /** Why, where it is not that he is roped off for the turn. */
+  readonly outSays?: (at: SpotAt, uid: number) => string;
+  /** Others stand before him: she can't name him, but a landing on them runs on to him. */
+  readonly behind?: (at: SpotAt, uid: number) => boolean;
+  /** Whom the place has get back up when he falls, whatever felled him, and no landing keeps him down. Null for one it has no say in. `felled`: whom the landing being reckoned has gone through before him, who still stand on the board. */
+  readonly rises?: (at: SpotAt, enemy: EnemyId, felled: readonly number[]) => Rises | null;
+  /** One of them has made his move and still stands; `took`: the health it took off her. */
+  readonly acted?: (at: SpotAt, uid: number, took: number) => void;
+  /** The Block he puts up stays on him. */
+  readonly keepsBlock?: (at: SpotAt, uid: number) => boolean;
   /** As her hand is drawn; once a card she plays has done all it does; and as somebody comes in. */
   readonly drawn?: (at: SpotAt) => void;
   readonly played?: (at: SpotAt) => void;
@@ -82,23 +145,42 @@ export type SpotRow = {
   readonly stands?: (at: SpotAt, uid: number) => readonly FoeTrait[];
   readonly shows?: (at: SpotAt, uid: number, picked: ActionId) => ActionId;
   readonly attack?: (at: SpotAt, uid: number, as: FoeAttack) => SizedAttack | null;
+  /** The health a landing costs her at the place, once it is over and before they act, and why; null for nothing. No hit, unless it says so (`hit`): Block does not stop it, so there is always a landing or a trick of the place that does. Asked of landings she may never make, and when the trick is done or gone too. A landing that wins the fight costs nothing. */
+  readonly landCosts?: (at: SpotAt, landing: Landing) => SpotBlow | null;
+  /** What each of those who step into the cleared room does to her as he comes, in place of what the act has them do (content/act3.ts `swingsIn`): after this landing, or as the line stands where it is null. */
+  readonly swings?: (at: SpotAt, landing: Landing | null) => SpotBlow | null;
+  /** What each of them does besides, once the others have had their turn: to her hand, her line, her Block or her coin (`arrives.ts`). Asked like `swings`; null for one who only hits. */
+  readonly arrives?: (at: SpotAt, landing: Landing | null) => SpotArrival | null;
+  /** A landing here stops at the one it is on, whatever is left of it. */
+  readonly stopsAtOne?: true;
   /** The kind of trick whose next one scores nothing here, or null. */
   readonly stops?: (at: SpotAt) => Kind | null;
   /** Here riding on out of somebody's hands costs nothing: he comes along. */
   readonly drags?: true;
   /** Its sentence and its rule in the fight itself, where they name something only the fight knows (the kind of trick she does most); the map says the row's own. */
   readonly now?: (at: SpotAt) => { readonly says: string; readonly rule?: string };
+  /** What of its sentence goes on once the trick can't be done any more: a price it still takes; null once it takes none. */
+  readonly still?: (at: SpotAt) => string | null;
   /** How far along the thing on the stage is as the page rests, 0 to 1, and each other thing of the place that moves with it, by its name; what stands now in a few words; and how much of its pay the turns so far are worth (0 to 1, the test player's). */
   readonly at?: (at: SpotAt) => number;
   readonly things?: (at: SpotAt) => Readonly<Record<string, number>>;
-  readonly note?: (at: SpotAt) => string | null;
-  /** The rule's own numbers that stand chalked on the place, left to right (client/spot-board.tsx has where). */
-  readonly chalked?: (hard: boolean) => readonly number[];
-  /** The kinds of trick it asks for, in order, and whether the line has each; and whom the thing on the stage is at now. */
-  readonly asks?: (at: SpotAt) => readonly { readonly kind: Kind; readonly has: boolean }[];
-  readonly who?: (at: SpotAt) => number | null;
+  /** Where the thing is left once the trick is done, 0 to 1; all the way, where the row doesn't say. */
+  readonly rests?: (at: SpotAt) => number;
+  readonly note?: (at: SpotAt) => string | BadNews | null;
+  /** Whether the place has turned the line to her good, for one that does it by its own count and not as the turn ends. */
+  readonly good?: (at: SpotAt) => boolean;
+  /** The rule's own numbers that stand chalked on the place, left to right (client/spot-board.tsx has where), null for one that is off it. */
+  readonly chalked?: (at: SpotAt) => readonly (number | null)[];
+  /** Whom the thing on the stage is at now. */
+  readonly who?: (at: SpotAt) => readonly number[];
   readonly worth?: (at: SpotAt) => number;
+  /** The health of those it has still to bring in, each as he comes. The test player owes it from the first turn, so that having one come costs it nothing. */
+  readonly brings?: (at: SpotAt) => number;
 };
+
+/** What a place does to her, and the sentence that says it before: on the button, or on the sign of who is next in. */
+/** `noHit`: it is health lost, and Block does not stop it. `hit`: what a landing costs is a hit, and Block does. */
+export type SpotBlow = { readonly n: number; readonly says: string; readonly noHit?: true; readonly hit?: true; /** Where it is cards that hit her: how many of the landing's, and how many still in her hand. */ readonly cards?: HitCards };
 
 // ---- what it pays --------------------------------------------------------------------------------------------------------
 
@@ -111,11 +193,25 @@ type Paying = {
   readonly gives?: (es: EncSim, s: LineState) => void;
 };
 
+/** What somebody pays who came for what she owes: so many of her oldest debts go with him, and `coin` for each she hasn't got. */
+export function paysDebts(es: EncSim, n: number, coin: number): { readonly debts: number; readonly pays: readonly SpotPay[] } {
+  const debts = Math.min(n, debtsOwed(es).length);
+  const gone: readonly SpotPay[] = debts === 0 ? [] : [{ pays: "here", says: debts === 1 ? "your oldest debt let go" : `your ${numberWord(debts)} oldest debts let go` }];
+  return { debts, pays: n === debts ? gone : [...gone, { pays: "coin", n: (n - debts) * coin }] };
+}
+
 /** What the act's next hard fight has more of for a tip: parts to pick from. */
 export const TIP_PARTS = 1;
 
 const after = (grant: RewardGrant) => (es: EncSim): void => void es.enc.bonusRewards.push(grant);
 const work = (does: "upgrade" | "remove" | "copy", of: readonly number[] | undefined) => after({ grant: "deck", does, n: 1, ...(of === undefined ? {} : { of: of as readonly CardUid[] }) });
+
+/** A part, on a page of its own that she can leave: this one, or one drawn as after a hard fight. The owner, 2026-12-22: "it would be nice to be able to avoid taking them if we desire." */
+function offersPart(es: EncSim, k: PartKey | undefined): void {
+  const { run, enc, game } = es;
+  const relics = k !== undefined ? [part(k)] : rollRelics(game, run, rngKeys.bonus(enc.key, enc.bonusRewards.length + 1), relicPool(game, run, ["common", "uncommon", "rare"]), 1, 0);
+  if (relics.length > 0) enc.bonusRewards.push({ grant: "relicOf", relics });
+}
 
 /** What one thing a trick pays is: its words, its worth and how it is given. */
 export function payOf(p: SpotPay): Paying {
@@ -135,22 +231,31 @@ export function payOf(p: SpotPay): Paying {
     case "double":
       return { worth: 80, words: "a Double", gives: work("copy", p.of) };
     case "part":
-      return { worth: 100, words: p.part === undefined ? "a part" : partName(p.part), gives: after(p.part === undefined ? { grant: "relic", tier: "normal" } : { grant: "namedRelic", relic: part(p.part) }) };
+      return { worth: 100, words: p.part === undefined ? "a part" : partName(p.part), gives: (es) => offersPart(es, p.part) };
     case "most":
       return { worth: 6 * p.n, words: `${p.n} more health at the most`, gives: after({ grant: "maxHp", amount: p.n }) };
     case "tip":
       return { worth: 10, words: "one more part to pick from at the next hard fight", short: "one more part to pick", gives: (_, s) => mark(s, "tip") };
+    case "better":
+      return { worth: 5 * p.n, words: `${p.n} more points on that trick, for good`, gives: (es, s) => betters(es, s, p.of, p.n) };
     case "here":
       return { worth: 0, words: p.says };
   }
 }
 
+/** So many more points on one of her tricks for the rest of the run; a card that is hers for the fight alone keeps none. */
+function betters(es: EncSim, s: LineState, uid: number, n: number): void {
+  if (es.run.deck[uid as CardUid]?.lifetime === "run") s.notches = { ...s.notches, [uid]: (s.notches[uid] ?? 0) + n };
+}
+
 /** A part's name from its key ("velvet_rope" is the Velvet Rope). */
 const partName = (k: PartKey): string => `the ${k.split("_").map((w) => w.charAt(0).toUpperCase() + w.slice(1)).join(" ")}`;
 
-/** A Privateer's licence in her bag: what each new one gives her as he comes in, and what stands on him. */
-export const LICENCE_PAYS = 15;
+/** What stands on a Privateer while she has a licence of theirs. */
 export const LICENCE_TRAIT: FoeTrait = { id: "her_licence", name: "You have the licence", says: "He charges you nothing for riding." };
+
+/** On the Pay Wagon, for the men she has sent home before she met it: so many of those it calls never come for her. */
+export const homeTrait = (n: number): FoeTrait => ({ id: "sent_home", name: `${n} ${n === 1 ? "plate" : "plates"} off`, says: `You sent ${n === 1 ? "one" : numberWord(n)} of its men home. The first ${n === 1 ? "one it calls pulls" : `${numberWord(n)} it calls each pull`} a plate off it at once and ${n === 1 ? "goes" : "go"} home.`, n });
 
 /** Keeps a mark for the rest of the act. */
 export function mark(s: LineState, m: ActMark, n = 1): void {
@@ -164,7 +269,7 @@ export function useMark(s: LineState, m: ActMark): void {
 }
 
 /** What the place does, as the source of its blows. */
-const PLACE: EffectSource = { src: "module", id: LINE };
+export const PLACE: EffectSource = { src: "module", id: LINE };
 
 /** The place hits one of them, or her. Block meets it as it meets any hit. */
 export const placeHits = (es: EncSim, uid: number, n: number): void => {
@@ -172,6 +277,16 @@ export const placeHits = (es: EncSim, uid: number, n: number): void => {
 };
 export const placeHitsHer = (es: EncSim, n: number): void => {
   if (es.enc.outcome === null) dealHit(es, PLACE, null, { unit: "player" }, n, false);
+};
+
+/** The place costs her health, and Block does not stop it: its own trick, or another landing, is the way round. */
+export const placeCostsHer = ({ es, s }: Pick<SpotAt, "es" | "s">, n: number): void => {
+  if (es.enc.outcome === null) loseHealth(es, s, n);
+};
+
+/** One of them hits her, now and not in their turn, for just the number the place says. */
+export const heHitsHer = (es: EncSim, uid: number, n: number): void => {
+  if (enemyByUid(es, uid as EnemyUid) !== null && es.enc.outcome === null) dealHit(es, { src: "enemy", enemy: uid as EnemyUid }, { unit: "enemy", uid: uid as EnemyUid }, { unit: "player" }, n, false);
 };
 
 /** The row's own thing on the stage moves, so far along, or `thing` does, whole; and the log says why. */
@@ -189,11 +304,21 @@ export const acts = (es: EncSim, uid: number): boolean => {
 };
 export const isDoing = (es: EncSim, uid: number, move: ActionId): boolean => acts(es, uid) && enemyByUid(es, uid as EnemyUid)!.intent!.action === move;
 
+/** The name of the move he shows, or null where he has none. */
+export function showing(es: EncSim, uid: number): string | null {
+  const e = enemyByUid(es, uid as EnemyUid);
+  return e === null || e.intent === null ? null : (enemyDef(es.game.content, e.enemy).pattern.actions.find((a) => a.id === e.intent!.action)?.name ?? null);
+}
+
 /** The tricks of the line, its plain cards left out. */
 export const tricksOf = (s: LineState): readonly LineCard[] => s.cards.filter((c) => !c.plain);
 
 /** Whether the run is at Hard, whose numbers the design's are. */
 export const isHard = (es: EncSim): boolean => es.run.difficulty === "hard";
+
+/** Whether he is one of the case's own who has stepped into the room she cleared (core `arrivalOrigin`: `w0s0`), and not somebody a move called; and whether he is only just in. */
+export const stepped = (es: EncSim, uid: number): boolean => /^w\d+s/.test(enemyByUid(es, uid as EnemyUid)?.origin ?? "");
+export const justIn = (es: EncSim, uid: number): boolean => enemyByUid(es, uid as EnemyUid)?.justIn === true;
 
 // ---- who is there -------------------------------------------------------------------------------------------------------
 
@@ -215,17 +340,18 @@ export function onlyCome(es: EncSim, n: number): void {
   else for (const w of es.enc.waves) if (w.came === 0) w.brings = Array.from({ length: n }, (_, i) => i);
 }
 
+/** How many lots are still to come, and whether a landing leaves nobody up before them, a debt's Bailiff counted. */
+export const lotsLeft = (es: EncSim): number => es.enc.waves.filter((w) => w.came === 0).length;
+export const empties = (es: EncSim, landing: Landing): boolean => landing.up.length === 0 && es.enc.enemies.every((e) => e.hp <= 0 || landing.fells.includes(e.uid as number));
+
+/** One more of theirs comes in before her next turn, at `at` in the row, and does nothing else this turn. */
+export function stepsIn(es: EncSim, k: FoeKey, at?: number): number {
+  const id = foe(k);
+  return addEnemy(es, id, { origin: arrivalOrigin(es, id), cast: null, ownStep: null, from: null, ...(at === undefined ? {} : { at }) }) as number;
+}
+
 /** One of them walks off. */
 export const goes = (es: EncSim, uid: number): void => void defeatEnemies(es, [uid as EnemyUid], "fled");
-
-/** One of those the Pay Wagon has just called and paid goes straight home, for each man she sent home in the act (Pressed Men). */
-export function paidToGo(es: EncSim, s: LineState, called: readonly number[]): void {
-  for (const uid of called) {
-    if (holdsMark(s, "home") <= 0) return;
-    mark(s, "home", -1);
-    goes(es, uid);
-  }
-}
 
 /** Nobody else comes: each wave still to come counts as one that has. */
 export function callOff(es: EncSim): void {

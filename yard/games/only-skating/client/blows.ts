@@ -1,0 +1,41 @@
+// What a blow does to the picture, by how much of one it is. Hers grow by `forceOf` (playback.ts); a blow into her by the
+// health it takes, so that 4, 10 and 14 are told apart with the sound off.
+
+/** The most the picture jolts for a landing, px at 1440 wide; one of the smallest jolts nothing. */
+const LANDED = 14;
+export const joltOf = (force: number): number => LANDED * force;
+
+/** From this much health on a blow into her jolts the picture, by `from` px, up to `most` for one of `all` or more; one of `light` or less barely bends her. */
+const HURT = { light: 4, jolts: 10, all: 24, from: 4, most: 10 } as const;
+export function hurts(lost: number): { readonly force: number; readonly jolt: number } {
+  const part = (from: number): number => Math.max(0, Math.min(1, (lost - from) / (HURT.all - from)));
+  return { force: part(HURT.light), jolt: lost < HURT.jolts ? 0 : HURT.from + (HURT.most - HURT.from) * part(HURT.jolts) };
+}
+
+/** How long a shot is on its way, ms: a cannon's shell is seen coming, a pistol's is a streak. */
+const SHELL = 150;
+const BULLET = 70;
+export const flightOf = (enemy: string | undefined): number => (enemy === "pay_wagon" ? SHELL : BULLET);
+
+/**
+ * The last boss hits her with her own cards (the line's `thrown`), in ms at Normal: its arm goes back, each flies so long,
+ * and they come closer and closer behind one another. `lands`: when each strikes her, from the cue's start; `all`: until the
+ * last of them has, and she has taken it.
+ */
+export const THROWN = { back: 170, fly: 230, apart: 130, sooner: 8, closest: 50, taken: 240 } as const;
+export function volley(n: number): { readonly lands: readonly number[]; readonly all: number } {
+  const lands: number[] = [];
+  for (let i = 0, t: number = THROWN.back + THROWN.fly; i < n; t += Math.max(THROWN.closest, THROWN.apart - THROWN.sooner * i), i++) lands.push(t);
+  return { lands, all: (lands.at(-1) ?? 0) + THROWN.taken };
+}
+
+/**
+ * A foe takes cards of her next hand (the line's `lifted`), in ms at Normal: each is so long on its way, and they leave one
+ * behind another, so that they are counted as they go; many go closer together. `leaves`: when each sets out, from the cue's
+ * start; `all`: until he has the last of them.
+ */
+export const LIFTS = { fly: 520, apart: 120, most: 360 } as const;
+export function liftsOf(n: number): { readonly leaves: readonly number[]; readonly all: number } {
+  const apart = n < 2 ? 0 : Math.min(LIFTS.apart, LIFTS.most / (n - 1));
+  return { leaves: Array.from({ length: n }, (_, i) => i * apart), all: LIFTS.fly + apart * Math.max(0, n - 1) };
+}

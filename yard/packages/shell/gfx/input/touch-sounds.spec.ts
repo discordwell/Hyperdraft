@@ -6,21 +6,25 @@ import type { Page } from "@playwright/test";
 import { expect, test } from "@playwright/test";
 import { build } from "vite";
 
-const ENTRY = join(import.meta.dirname, "../../src/audio/touch.ts");
+const part = (name: string): string => join(import.meta.dirname, `../../src/${name}.ts`);
 
-/** A control and one shut; a hand of two cards, one that can go nowhere; and a table that takes the card that is up. */
+/** A control and one shut; a hand of two cards, one that can go nowhere, and each as it is raised over its row; and a table that takes the card that is up. */
 const HTML = `<!doctype html><style>button, [data-hand-card] { position: absolute; width: 90px; height: 60px; padding: 0 } [data-card-uid] { display: block; width: 100%; height: 100% }</style>
 <div id="root"><button data-control="deck" style="left: 20px; top: 20px"><span>Deck</span></button>
 <button data-action-key="endTurn" disabled style="left: 140px; top: 20px">End</button>
 <div data-hand-card="1" style="left: 20px; top: 300px"><button style="left: 0; top: 0"><span data-card-uid="1" data-card-zone="hand">One</span></button></div>
 <div data-hand-card="2" data-cant="true" style="left: 140px; top: 300px"><button aria-disabled="true" style="left: 0; top: 0"><span data-card-uid="2" data-card-zone="hand">Two</span></button></div>
+<div data-raised="1" style="position: absolute; left: 500px; top: 200px; width: 120px; height: 160px"><span data-card-uid="-1" data-card-zone="peek">One</span></div>
+<div data-raised="2" data-cant="true" aria-disabled="true" style="position: absolute; left: 640px; top: 200px; width: 120px; height: 160px"><span data-card-uid="-1" data-card-zone="peek">Two</span></div>
 <button data-action-key="play:1" style="left: 260px; top: 160px">Foe</button></div>`;
 
 let code = "";
 test.beforeAll(async () => {
-  const made = await build({ configFile: false, logLevel: "error", define: { "process.env.NODE_ENV": `"production"` }, build: { write: false, minify: false, lib: { entry: ENTRY, formats: ["iife"], name: "Hand" } } });
-  const out = (Array.isArray(made) ? made[0]! : made) as { readonly output: readonly { readonly type: string; readonly code?: string }[] };
-  code = out.output.find((o) => o.type === "chunk")!.code!;
+  for (const [name, entry] of [["Hand", part("audio/touch")], ["refused", part("ui/refused")]] as const) {
+    const made = await build({ configFile: false, logLevel: "error", define: { "process.env.NODE_ENV": `"production"` }, build: { write: false, minify: false, lib: { entry, formats: ["iife"], name, fileName: () => `${name}.js` } } });
+    const out = (Array.isArray(made) ? made[0]! : made) as { readonly output: readonly { readonly type: string; readonly code?: string }[] };
+    code += `${out.output.find((o) => o.type === "chunk")!.code!}\n`;
+  }
 });
 
 type Said = { said: string[]; busy: boolean; step: number; drag: { uid: number; from: string } | null; back: { uid: number; from: string; id: number; refused: boolean } | null; moved: () => void };
@@ -28,7 +32,7 @@ type Win = { game: Said; Hand: typeof import("../../src/audio/touch.ts") };
 
 async function open(page: Page): Promise<() => Promise<string[]>> {
   await page.setContent(HTML);
-  await page.addScriptTag({ content: `${code}\nwindow.Hand = Hand;` });
+  await page.addScriptTag({ content: `${code}window.Hand = Hand; refused.watchRefused({ moves: () => false, say: () => {} });` });
   await page.evaluate(() => {
     const w = window as unknown as Win;
     const heard = new Set<() => void>();
@@ -75,7 +79,7 @@ test("a press on a control, on a shut one, and on a card that can go nowhere", a
   await page.mouse.move(40, 40);
   await heard();
   await page.mouse.click(40, 40);
-  expect(await heard()).toEqual(["press control deck"]);
+  expect(await heard()).toEqual(["down control deck", "press control deck"]);
   await page.mouse.click(180, 40);
   expect(await heard()).toEqual(["refused control endTurn"]);
   await page.mouse.click(180, 330);
@@ -90,7 +94,20 @@ test("a press on a control, on a shut one, and on a card that can go nowhere", a
     expect((await heard()).filter((s) => s.startsWith("press"))).toEqual([]);
   }
   await page.mouse.click(40, 40);
-  expect(await heard()).toEqual(["press control deck"]);
+  expect(await heard()).toEqual(["down control deck", "press control deck"]);
+});
+
+// The picture of a card raised over the hand is drawn apart from it, and is that card all the same (ui/hand/Hand.tsx).
+test("a raised card is its card of the hand: come to once, and refused where that is", async ({ page }) => {
+  const heard = await open(page);
+  await page.mouse.move(60, 330);
+  expect(await heard()).toEqual(["over card 1 in hand"]);
+  await page.mouse.move(560, 280);
+  expect(await heard()).toEqual([]);
+  await page.mouse.move(700, 280);
+  expect(await heard()).toEqual([]);
+  await page.mouse.click(700, 280);
+  expect(await heard()).toEqual(["refused card 2 in hand"]);
 });
 
 // Asked by a game's lead, 2026-12-23: on a page that took a fifth of a second to draw a step, its sound came after it.
@@ -101,7 +118,7 @@ test("a press is heard before the page draws what it does", async ({ page }) => 
     document.querySelector('[data-control="deck"]')!.addEventListener("click", () => void game.said.push("drawn"));
   });
   await page.mouse.click(40, 40);
-  expect((await page.evaluate(() => (window as unknown as Win).game.said)).filter((s) => !s.startsWith("over"))).toEqual(["press control deck", "drawn"]);
+  expect((await page.evaluate(() => (window as unknown as Win).game.said)).filter((s) => !s.startsWith("over"))).toEqual(["down control deck", "press control deck", "drawn"]);
 });
 
 test("a thing a game's own hand lifts is heard, and what it is carried over is not", async ({ page }) => {
@@ -128,7 +145,7 @@ test("a card picked up, put back, and played, which is no way back", async ({ pa
   expect(await heard()).toEqual(["back card 1 in hand"]);
   await page.mouse.click(60, 330);
   await page.mouse.click(300, 190);
-  expect(await heard()).toEqual(["lift card 1 in hand", "over control play:1", "press control play:1"]);
+  expect(await heard()).toEqual(["lift card 1 in hand", "over control play:1", "down control play:1", "press control play:1"]);
 });
 
 test("a card dragged out, let go over nothing, and let go where it cannot go", async ({ page }) => {

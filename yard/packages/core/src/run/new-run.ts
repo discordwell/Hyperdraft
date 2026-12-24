@@ -8,12 +8,15 @@ import { SCHEMA } from "../state.ts";
 import type { RngKey } from "../rng-keys.ts";
 import { rngKeys } from "../rng-keys.ts";
 import { contentHash, rollBelow } from "../rng.ts";
+import { cloneState } from "../engine/clone.ts";
 import { cardDef, createCard } from "../engine/lookup.ts";
 import { createLog } from "../engine/log.ts";
+import type { EventBlock } from "../events.ts";
 import { initRunMech } from "../mechanic.ts";
 import { startDay } from "./days.ts";
+import { midway } from "../math.ts";
 import type { MetCases } from "./deal.ts";
-import { dealFor, metIn } from "./deal.ts";
+import { bossesShown, dealFor, metIn } from "./deal.ts";
 import { cardsToCarve, drawStartRelics, foundTier, openDraft, openFirstChoice } from "./rewards.ts";
 import { economyFaults } from "./economy.ts";
 import type { DealBook } from "../deals.ts";
@@ -36,10 +39,26 @@ export type Profile = {
   readonly deals?: DealBook;
   /** The run each case was last met in, by its number (deal.ts): what was met goes to the bottom of its pile. Absent before there was a deal. */
   readonly met?: MetCases;
+  /** The fights the last run opened with, first to last (`OPENED` of them at most), a run given up included: the next one deals others (deal.ts `Deal.opened`). */
+  readonly opened?: readonly CaseId[];
 };
 
 /** A player who has never played. */
 export const NEW_PROFILE: Profile = { runsPlayed: 0, coldOpensSeen: [] };
+
+/** How many of a run's first fights the next run does not deal in the same days. */
+export const OPENED = 3;
+
+/**
+ * The profile once this run is over or left for another: what it opened with, and the bosses its maps showed, met later
+ * than everything before and earlier than the next run finished, so a run given up does not deal the same one again.
+ */
+export function withOpened<P extends Profile>(profile: P, state: GameState): P {
+  const now = state.screen.screen === "encounter" ? state.screen.enc.caseId : state.run.lastEncounter?.case;
+  const shown = bossesShown(state.run);
+  const at = midway(Math.max(profile.runsPlayed, ...Object.values(profile.met ?? {})), profile.runsPlayed + 1);
+  return { ...profile, ...(shown.length === 0 ? {} : { met: { ...profile.met, ...Object.fromEntries(shown.map((c) => [c, at])) } }), opened: [...new Set([...state.run.closed, ...(now === undefined ? [] : [now])])].slice(0, OPENED) };
+}
 
 /** The profile once a run has started on this cold open, played to its end or not: it is the last of those seen. */
 export function withOpenStarted<P extends Profile>(profile: P, open: CaseId): P {
@@ -52,7 +71,7 @@ export function withOpenStarted<P extends Profile>(profile: P, open: CaseId): P 
  */
 export function profileAfterRun(profile: Profile, state: GameState, game?: Game): Profile {
   const runsPlayed = profile.runsPlayed + 1;
-  const next: Profile = { ...withOpenStarted(profile, state.run.coldOpen), runsPlayed, met: { ...profile.met, ...Object.fromEntries(metIn(state).map((c) => [c, runsPlayed])) } };
+  const next: Profile = { ...withOpened(withOpenStarted(profile, state.run.coldOpen), state), runsPlayed, met: { ...profile.met, ...Object.fromEntries(metIn(state).map((c) => [c, runsPlayed])) } };
   const deals = game === undefined ? [] : dealsOf(game);
   if (deals.length === 0) return next;
   const result = state.screen.screen === "over" ? state.screen.result : null;
@@ -92,20 +111,30 @@ function lifetimeOf(def: CardDef): CardLifetime {
   return def.leaves;
 }
 
+const foesIn = (game: Game, c: CaseId): readonly string[] => (game.content.cases[c]?.enemies ?? []).map((e) => e.enemy);
+
 /**
  * Act 1's cold-open variant (rules 150, 161): the one a seeded replay names;
  * else, for a player who has started no run, the act's `firstRun` where it has one; else, with a profile, the first listed that the player has not seen, and
  * once all are seen, the one started longest ago, so none is played twice running, a run given up included; else a roll on the
  * seed, which a forced `index` can state. A single variant needs no roll.
  */
-export function coldOpenFor(game: Game, setup: Pick<RunSetup, "seed" | "coldOpen" | "profile" | "forced">): CaseId {
-  const opens = game.content.acts[0].coldOpens;
+export function coldOpenFor(game: Game, setup: Pick<RunSetup, "seed" | "difficulty" | "coldOpen" | "profile" | "forced">): CaseId {
+  const act = game.content.acts[0];
+  // On Hard, only those the act says are a first fight there (content `coldOpensHard`).
+  const opens = (setup.difficulty === "hard" ? act.coldOpensHard : undefined) ?? act.coldOpens;
   if (setup.coldOpen !== undefined) return setup.coldOpen;
   const profile = setup.profile;
   const first = game.content.acts[0].firstRun;
   if (first !== undefined && profile !== undefined && profile.runsPlayed === 0 && profile.coldOpensSeen.length === 0) return first;
   if (opens.length === 1) return opens[0];
-  if (profile !== undefined) return opens.find((c) => !profile.coldOpensSeen.includes(c)) ?? profile.coldOpensSeen.find((c) => opens.includes(c))!;
+  if (profile !== undefined) {
+    // The run after the very first opens on other foes than it did: its opening is one of these made smaller.
+    // Regression (2026-12-23, a stranger's first two runs): both opened with the same people in the same place.
+    const last = profile.coldOpensSeen.at(-1), stood = last !== undefined && last === first ? new Set(foesIn(game, last)) : null;
+    const unseen = opens.filter((c) => !profile.coldOpensSeen.includes(c));
+    return unseen.find((c) => stood === null || !foesIn(game, c).some((f) => stood.has(f))) ?? unseen[0] ?? profile.coldOpensSeen.find((c) => opens.includes(c))!;
+  }
   const forced = setup.forced?.[rngKeys.coldOpen()];
   if (forced !== undefined && forced.forced !== "index") throw new Error(`forced roll ${rngKeys.coldOpen()} is a ${forced.forced}, not an index`);
   const at = forced?.forced === "index" ? forced.index : rollBelow(setup.seed, rngKeys.coldOpen(), 0, opens.length);
@@ -134,7 +163,7 @@ export function initialRun(game: Game, setup: RunSetup): RunState {
     // Rule 135.
     ...(setup.difficulty === "hard" ? [{ card: content.hardJunk, upgraded: false }] : []),
   ];
-  const deal = setup.deal ?? dealFor(game, { seed: setup.seed, difficulty: setup.difficulty, ...(setup.profile === undefined ? {} : { runsPlayed: setup.profile.runsPlayed, ...(setup.profile.met === undefined ? {} : { met: setup.profile.met }) }) });
+  const deal = setup.deal ?? dealFor(game, { seed: setup.seed, difficulty: setup.difficulty, ...(setup.profile === undefined ? {} : { runsPlayed: setup.profile.runsPlayed, ...(setup.profile.met === undefined ? {} : { met: setup.profile.met }), ...(setup.profile.opened === undefined ? {} : { opened: setup.profile.opened }) }) });
   const run: RunState = {
     seed: setup.seed,
     forced: { ...setup.forced },
@@ -182,13 +211,26 @@ function untiered(game: Game, card: CardId, upgraded: boolean): number {
 
 /** A new run on day 1, inside the cold open's encounter (rule 107), under the setup's tuning or else the game's. */
 export function newRun(base: Game, setup: RunSetup): GameState {
+  return begun(base, setup, createLog(false)).state;
+}
+
+/** How that run comes to where it begins: its state before day 1, and the log of all that then opens (its first fight, dealt). */
+export function runBegins(base: Game, setup: RunSetup): { readonly before: GameState; readonly log: readonly EventBlock[] } {
+  const log = createLog(true);
+  const { before } = begun(base, setup, log);
+  return { before: before!, log: log.take() };
+}
+
+/** `before`: where the log is kept. */
+function begun(base: Game, setup: RunSetup, log: Sim["log"]): { readonly state: GameState; readonly before: GameState | null } {
   const game = setup.tuning === undefined ? base : withNamedTuning(base, setup.tuning);
   const state: GameState = { schema: SCHEMA, contentHash: contentHash(game.content), run: initialRun(game, setup), screen: { screen: "board" } };
-  const sim: Sim = { game, state, log: createLog(false) };
-  drawStartRelics(sim);
+  drawStartRelics({ game, state, log: createLog(false) });
+  const before = log.enabled ? cloneState(state) : null;
+  const sim: Sim = { game, state, log };
   // A game whose run opens on its own choice (content `FirstChoice` at "start") starts day 1 once it is made.
   if (dealRule(game, "opens") !== undefined) openDraft(sim);
   else if (game.content.firstChoice?.at === "start") openFirstChoice(sim);
   else startDay(sim);
-  return state;
+  return { state, before };
 }

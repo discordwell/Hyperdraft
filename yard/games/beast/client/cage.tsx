@@ -21,12 +21,13 @@
 // warning, nowhere large.
 
 import type { CSSProperties, ReactNode } from "react";
-import { useMemo, useRef } from "react";
+import { useLayoutEffect, useMemo, useRef, useState } from "react";
 import { foePage, thingPage } from "./wiki.tsx";
 import { ACT_THREE_THINGS } from "../content/act3/things.ts";
 import type { DoorsDo } from "../mechanics/cage/gate.ts";
 import { useForm } from "../../../packages/shell/src/app/box.ts";
 import { useSnap, useStore } from "../../../packages/shell/src/app/context.tsx";
+import { speedFactor } from "../../../packages/shell/src/stage/timing.ts";
 import type { Rect } from "../../../packages/shell/src/game.ts";
 import type { Says } from "../../../packages/shell/src/page.ts";
 import { saysAttrs } from "../../../packages/shell/src/page.ts";
@@ -34,9 +35,11 @@ import { valueField } from "../../../packages/shell/src/ui/plate/PlateParts.tsx"
 import { ActionButton } from "../../../packages/shell/src/ui/Button.tsx";
 import { Glyph, useGlyphTitle } from "../../../packages/shell/src/ui/Glyph.tsx";
 import { at } from "../../../packages/shell/src/ui/place.ts";
+import { levelOf } from "../../../packages/shell/src/stage/level.ts";
 import { BLOCK_TIP } from "../../../packages/shell/src/ui/plate/Plate.tsx";
+import { Fill } from "../../../packages/shell/src/ui/plate/Fill.tsx";
 import { BlockShield } from "../../../packages/shell/src/ui/plate/PlateParts.tsx";
-import { arrivedStyle, useArrived } from "../../../packages/shell/src/ui/presence.ts";
+import { arrivedStyle, useAlong, useArrived } from "../../../packages/shell/src/ui/presence.ts";
 import type { TipWords } from "../../../packages/shell/src/ui/Tip.tsx";
 import { TIP_OVER, useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { andList } from "../../../packages/core/src/index.ts";
@@ -45,23 +48,29 @@ import { BAG, COUNTED, CORNERED, STARSTRUCK } from "../content/keys.ts";
 import { TROPHIES } from "../content/relics.ts";
 import { KINDS } from "../mechanics/cage/cards.ts";
 import { cageCounts } from "../mechanics/cage/counts.ts";
+import type { CageCountId } from "../mechanics/cage/counts.ts";
 import { CAGE_TUNING } from "../mechanics/cage/tuning.ts";
 import { ENTER_TIP, MARKS, cageLine, cageTrophyText, nextSaid, numberWord, stepLine, storedSaid, wanedSaid } from "../mechanics/cage/words.ts";
 import { headWord } from "../mechanics/dare/index.ts";
 import { CLEAN_DOOR, cleanPaySaid } from "../mechanics/dare/clean.ts";
 import { CAGE } from "../mechanics/types.ts";
+import { SinksUnder, sinksSaid } from "./behind.tsx";
 import { DiscFace } from "./dress.tsx";
 import { glyphs } from "./glyphs.tsx";
 import { Leaving } from "./one-hand.tsx";
-import { CHALK, PALETTE } from "./skin.tsx";
-import { ENDS_UNDER, countedWhy, statusLine } from "./table.tsx";
-import type { BeastObs, CageCountsProps, CagePlateProps, CageThing, CageTurn, CageView, DoorForecast, CardPick, DareChipsProps, DareView, EndOffer, EndsProps, FamilyMark, FoeSign, GlyphName, PlayPreview, SignMark, ThingAfter, ThingLineProps } from "./shape.tsx";
-import { barsDrawn, CLASS_GLYPH, CONTROL, FAMILY_GLYPH, HERO, MARK_GLYPH, SIGN_GLYPH, VALUE, WHERE, isMade, pastGoes, plateMarks, thingFigure } from "./shape.tsx";
+import { CHALK, PALETTE, READ, useRead } from "./skin.tsx";
+import { ENDS, ENDS_UNDER, countedWhy, encounterOf, endDisc, endTurnColumn, statusLine } from "./table.tsx";
+import { FORFEIT } from "./beats.tsx";
+import { filled, rising, useRises, useMoves, useStanding } from "./door.tsx";
+import type { BeastObs, CageCountsProps, CagePlateProps, CageThing, CageTurn, CageView, DoorForecast, CardPick, DareChipsProps, DareView, EndOffer, EndsProps, FamilyMark, FoeSign, GlyphName, PlayPreview, SignMark, ThingAfter, ThingLineProps, DareTold } from "./shape.tsx";
+import { useAwaited } from "./quiet.ts";
+import type { Awaited } from "./quiet.ts";
+import { barsDrawn, CONTROL, FAMILY_GLYPH, HERO, MARK_GLYPH, SIGN_GLYPH, VALUE, WHERE, isMade, pastGoes, plateMarks, thingFigure } from "./shape.tsx";
 import { asksText, signText } from "../mechanics/cage/foes/words.ts";
 import { SEAT } from "./shares.ts";
 import { asWho, tipOf } from "./who.ts";
 import type { PlateSign, PlateUp } from "./plate-signs.ts";
-import { firstSentence, foldSigns, plateUp } from "./plate-signs.ts";
+import { firstSentence, foldSigns, plateUp, rowsOf } from "./plate-signs.ts";
 
 // ---- words ---------------------------------------------------------------------------------------------------------------
 
@@ -70,7 +79,7 @@ const MONEY = game.words?.money ?? "prize money";
 
 /**
  * A count's sentence as the module declares it (core `CountDef.says`, synthesis 2.9's "what raises it, and what it does
- * for me"), said to the player: "My scares and my noise fill it" is "Your scares and your noise fill it".
+ * for me"), said to the player: "My scares and my noise raise it" is "Your scares and your noise raise it".
  */
 export function yours(says: string): string {
   return says
@@ -83,7 +92,7 @@ export function yours(says: string): string {
 /** The cage's counts' sentences, by count id, said to the player. */
 export const COUNT_SAYS: Readonly<Record<string, string>> = Object.fromEntries(cageCounts().map((c) => [c.id, yours(c.says)]));
 
-const says = (id: string): string => COUNT_SAYS[id] ?? "";
+const says = (id: CageCountId): string => COUNT_SAYS[id] ?? "";
 
 const cap = (s: string): string => `${s.charAt(0).toUpperCase()}${s.slice(1)}`;
 const bars = (n: number): string => (n === 1 ? "bar" : "bars");
@@ -95,11 +104,11 @@ export function namesOf(names: readonly string[]): string {
 
 /** A share in basis points as a person says it of how hard a thing hits: "half again", "a quarter more". */
 const harder = (bps: number): string => (bps === 5000 ? "half again as hard" : bps === 10000 ? "twice as hard" : `${bps / 100}% harder`);
-/** What a burst leaves of a thing's nerve, of one thing or of several: "half its nerve", "half their nerve". */
-const burstShare = (bps: number, one: boolean): string => `${bps === 5000 ? "half" : `${bps / 100}% of`} ${one ? "its" : "their"} nerve`;
+/** What a burst leaves of a thing's nerve, of one thing or of several: "half the Fright it breaks at". */
+const burstShare = (bps: number, one: boolean): string => `${bps === 5000 ? "half" : `${bps / 100}% of`} the Fright ${one ? "it breaks" : "they break"} at`;
 
 /**
- * What a burst does to the `n` things in the cage, as a clause: "the cage bursts, and both get out at half their nerve,
+ * What a burst does to the `n` things in the cage, as a clause: "the cage bursts, and both get out at half the Fright they break at,
  * Cornered: each hits half again as hard until you cage it". A4 r3 (LN704, LN717): a burst no longer takes every bar;
  * what the bars take of the hits after it is `breaksLine`'s. `waned`: what is said of one that gets out with less each
  * time (words.ts `wanedSaid`).
@@ -155,7 +164,7 @@ const HIS = CHALK;
 export const WARN: CSSProperties = { background: "var(--hot)", color: "var(--on-hot)" };
 
 /** An exact break, the best a card can do to a thing: the one chip in teal. */
-const EXACT: CSSProperties = { background: "var(--game-ink-teal)", color: "var(--paper)" };
+export const EXACT: CSSProperties = { background: "var(--game-ink-teal)", color: "var(--paper)" };
 
 /** A count a card changes: tooltips stand clear of it (LN230; shell Tip.tsx `data-tip-clear`). */
 const CLEAR = { "data-tip-clear": "" } as const;
@@ -178,6 +187,8 @@ export function Count(props: {
   readonly name?: string;
   readonly attrs?: Readonly<Record<string, string>>;
   readonly chip?: boolean;
+  /** Said and not in force yet. */
+  readonly pale?: boolean;
   /** Drawn before the number and outside its field: the minus of a price; and after it, "+?" where part of it is hidden. */
   readonly prefix?: string;
   readonly suffix?: string | undefined;
@@ -190,14 +201,16 @@ export function Count(props: {
   const tone = props.tone ?? "plain";
   const label = `${props.tip.title}. ${props.tip.line}`;
   const chip = props.chip === true || tone !== "plain";
-  const size = props.size ?? 18;
-  const tight = size <= 14;
+  const read = useRead();
+  const size = read(props.size ?? 18);
+  const tight = (props.size ?? 18) <= 14;
   return (
     <span {...tip} {...(thing === null ? {} : { "data-thing": thing })} {...props.attrs} role="img" aria-label={label} style={{ display: "inline-flex", flexDirection: "column", alignItems: "center", lineHeight: 1, flex: "none", maxWidth: "100%" }}>
       <span
         className="display"
         data-tone={tone === "plain" ? undefined : tone}
         style={{
+          ...(props.pale === true ? { opacity: 0.6 } : {}),
           display: "inline-flex",
           alignItems: "center",
           justifyContent: "center",
@@ -206,7 +219,7 @@ export function Count(props: {
           gap: tight ? 1 : 2,
           whiteSpace: "nowrap",
           fontSize: size,
-          ...(chip ? { padding: tight ? "1px 2px" : "1px 5px", minHeight: size + 6, borderRadius: (size + 6) / 2, boxSizing: "border-box", border: `1.5px solid ${tone === "his" ? HIS : "var(--chip-frame)"}`, ...(tone === "warn" ? WARN : tone === "exact" ? EXACT : { background: "var(--chip)", color: "var(--on-chip)" }) } : {}),
+          ...(chip ? { padding: tight ? "1px 2px" : "1px 5px", minHeight: size + 6, borderRadius: (size + 6) / 2, boxSizing: "border-box", border: `1.5px ${props.glyph === "winds" ? "dashed" : "solid"} ${tone === "his" ? HIS : "var(--chip-frame)"}`, ...(tone === "warn" ? WARN : tone === "exact" ? EXACT : { background: "var(--chip)", color: "var(--on-chip)" }) } : {}),
         }}
       >
         <Glyph name={props.glyph} size={size + 2} {...(props.name === undefined ? {} : { title: props.name })} />
@@ -216,7 +229,7 @@ export function Count(props: {
         {props.ghost !== undefined && props.ghost !== null && <Ghost n={props.ghost} />}
       </span>
       {labels && (
-        <span className="small" data-label-of={props.glyph} style={{ fontSize: 11, whiteSpace: "nowrap", marginTop: 1 }}>
+        <span className="small" data-label-of={props.glyph} style={{ fontSize: read(11), whiteSpace: "nowrap", marginTop: 1 }}>
           {props.name ?? title}
         </span>
       )}
@@ -226,8 +239,9 @@ export function Count(props: {
 
 /** What a card held or pointed at would make a number (`PlayPreview`): drawn after it, dashed in his chalk, never read as the number. */
 export function Ghost(props: { readonly n: number; readonly style?: CSSProperties }) {
+  const least = useRead()(0);
   return (
-    <span data-preview="" style={{ fontSize: "0.8em", padding: "0 3px", marginLeft: 2, border: `1.5px dashed ${HIS}`, borderRadius: 4, ...props.style }}>
+    <span data-preview="" style={{ fontSize: `max(0.8em, ${least}px)`, padding: "0 3px", marginLeft: 2, border: `1.5px dashed ${HIS}`, borderRadius: 4, ...props.style }}>
       →{props.n}
     </span>
   );
@@ -250,26 +264,33 @@ export function shortLine(cage: CagePlateProps["cage"]): string {
   return `End the turn and either hold the door for ${d.hold} health, which Block does not stop, or ${burst}.`;
 }
 
+/** How many bars the card held would put up, in its own play. */
+export const barsMore = (cage: Pick<CagePlateProps["cage"], "bars">, pv: PlayPreview | null): number => (pv === null ? 0 : Math.max(0, pv.bars - cage.bars));
+
 /** The cage as the door at this turn's end will judge it, where that is not as it stands (`DoorForecast.then`); after the card held, where one is. */
 const thenOf = (cage: CagePlateProps["cage"], pv: CagePlateProps["preview"]): DoorForecast["then"] => (pv?.door ?? cage.door).then;
 
+type BarsAsk = { readonly key: string; readonly words: string; readonly met: boolean; readonly loose: boolean; readonly tip: TipWords };
 /**
- * What the things in the cage ask of the bars at the door (mechanics/cage/foes `bars`; 2026-12-22), one chip for each
+ * What the things in the room ask of the bars at the door (mechanics/cage/foes `bars`; 2026-12-22), one chip for each
  * ask, beside the bars and the push it is judged on: at most so many to spare, or a wall at least so tall. `met`: the door
- * at this turn's end would hold it. With a card held, as the cage stands after it, and those it runs in with them.
+ * at this turn's end would hold it. With a card held, as the cage stands after it. `loose`: whoever asks it is not in the
+ * cage yet, so it is said from the first turn and judged once it is in (2026-12-23).
  */
-export function askedOfBars(cage: CagePlateProps["cage"], pv: CagePlateProps["preview"]): readonly { readonly key: string; readonly words: string; readonly met: boolean; readonly tip: TipWords }[] {
+export function askedOfBars(cage: CagePlateProps["cage"], pv: CagePlateProps["preview"]): readonly BarsAsk[] {
   const door = pv?.door ?? cage.door;
   const [bars, push] = [door.then?.bars ?? pv?.bars ?? cage.bars, door.then?.push ?? pv?.push ?? cage.push];
-  const out = new Map<string, { readonly key: string; readonly words: string; readonly met: boolean; readonly tip: TipWords }>();
+  const out = new Map<string, BarsAsk>();
   for (const x of cage.things) {
     const asked = x.foe?.bars;
     const inside = door.then?.inside.includes(x.uid) ?? pv?.things[String(x.uid)]?.inCage ?? x.inCage;
-    if (asked === undefined || !inside) continue;
+    if (asked === undefined) continue;
     const spare = "spare" in asked;
     const key = spare ? `spare-${asked.spare}` : `wall-${asked.wall}`;
+    // One that is in says it for its like outside.
+    if (!inside && out.has(key)) continue;
     const now = spare ? `${Math.max(0, bars - push)} to spare` : `${bars} up`;
-    out.set(key, { key, words: spare ? `≤${asked.spare} spare` : `≥${asked.wall}`, met: spare ? bars - push <= asked.spare : bars >= asked.wall, tip: { title: x.name, line: `${x.foe!.says} There ${(spare ? Math.max(0, bars - push) : bars) === 1 ? "is" : "are"} ${now} now.` } });
+    out.set(key, { key, words: spare ? `≤${asked.spare} spare` : `≥${asked.wall}`, met: spare ? bars - push <= asked.spare : bars >= asked.wall, loose: !inside, tip: { title: x.name, line: `${x.foe!.says} There ${(spare ? Math.max(0, bars - push) : bars) === 1 ? "is" : "are"} ${now} now.` } });
   }
   return [...out.values()];
 }
@@ -301,6 +322,7 @@ export function CagePlate(props: CagePlateProps) {
   const arrived = useArrived(HERO);
   const c = props.cage;
   const pv = props.preview;
+  const stands = useStanding(barsDrawn(c));
   const short = c.door.short;
   const doorThen = pv === null ? null : pv.door;
   const shortThen = doorThen === null ? null : doorThen.short;
@@ -316,7 +338,7 @@ export function CagePlate(props: CagePlateProps) {
       {...CLEAR}
       style={{ ...at(props.box, { height: undefined, minHeight: props.box.h, transform: `translateY(min(0px, ${props.box.h}px - 100%))` }), display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "center", gap: "2px 5px", padding: "2px 4px", background: "var(--plate)", color: "var(--on-plate)", border: "var(--stroke-hair) solid var(--plate-frame)", borderRadius: Math.min(props.box.h / 2, 18), zIndex: "var(--z-live)", ...arrivedStyle(arrived) }}
     >
-      <Count glyph="bars" n={barsDrawn(c)} field={VALUE.bars} ghost={ghostOf(barsDrawn(c), thenOf(c, pv)?.bars ?? (pv === null ? null : barsDrawn(pv)))} tip={{ title: `Bars: ${barsDrawn(c)}`, line: barsLine(c) }} />
+      <Count glyph="bars" n={stands} field={VALUE.bars} ghost={ghostOf(barsDrawn(c), thenOf(c, pv)?.bars ?? (pv === null ? null : barsDrawn(pv)))} tip={{ title: `Bars: ${barsDrawn(c)}`, line: barsLine(c) }} />
       <span aria-hidden="true" className="display" style={{ fontSize: 18, opacity: 0.6 }}>
         /
       </span>
@@ -324,7 +346,7 @@ export function CagePlate(props: CagePlateProps) {
       {asleep !== undefined && <Count glyph="asleep" chip tone={asleep.push > 0 ? "warn" : "plain"} n={asleep.push > 0 ? `+${asleep.push}` : asleep.heads} size={14} attrs={{ "data-stored": String(asleep.heads) }} tip={{ title: asleep.push > 0 ? "Awake" : "Asleep", line: storedSaid(asleep) }} />}
       {over !== undefined && <Count glyph="leftOver" chip tone="warn" n="×2" size={14} attrs={{ "data-left-over": String(over.uid) }} tip={tipOf(over.name, { title: MARKS.leftOver.name, line: MARKS.leftOver.tip })} />}
       {askedOfBars(c, pv).map((a) => (
-        <Count key={a.key} glyph="bars" chip tone={a.met ? "plain" : "warn"} n={a.words} size={14} attrs={{ "data-asked": a.key, "data-met": String(a.met) }} tip={a.tip} />
+        <Count key={a.key} glyph="bars" chip tone={a.met || a.loose ? "plain" : "warn"} pale={a.loose} n={a.words} size={14} attrs={{ "data-asked": a.key, ...(a.loose ? { "data-loose": "" } : { "data-met": String(a.met) }) }} tip={a.tip} />
       ))}
       {short > 0 && <Count glyph="short" n={short} field={VALUE.short} tone="warn" size={16} ghost={ghostOf(short, shortThen)} tip={{ title: `${short} ${bars(short)} short`, line: shortLine(c) }} />}
       {short === 0 && doorThen !== null && doorThen.short > 0 && <Count glyph="short" n={null} tone="warn" size={14} ghost={doorThen.short} tip={{ title: `This card leaves the bars ${doorThen.short} short`, line: shortLine({ ...c, door: doorThen }) }} />}
@@ -341,8 +363,8 @@ export const asksOf = (x: CageThing | null): string => (x === null ? "" : asksTe
 export const frightLine = (x: CageThing): string => asWho(x.name, `${asksOf(x)}${frightStands(x)}`);
 
 function frightStands(x: CageThing): string {
-  if (x.waits === true && x.fright >= x.nerve) return `Fright ${x.fright} of ${x.nerve}: it's waiting, and can't run into the cage yet. More Fright now is ${pastGoes(x) === "lost" ? "lost" : "panic"}.`;
-  if (x.panic > 0) return `Fright ${x.fright} of ${x.nerve}: ${x.panic} past its nerve. ${says("panic")}`;
+  if (x.waits === true && x.fright >= x.nerve) return `Fright ${x.fright} of ${x.nerve}: it's waiting, and can't run into the cage yet. More Fright now is ${pastGoes(x) === "lost" ? "lost" : "extra push"}.`;
+  if (x.panic > 0) return `Fright ${x.fright} of ${x.nerve}: ${x.panic} more than it breaks at. ${says("panic")}`;
   if (x.inCage) return `Fright ${x.fright} of ${x.nerve}: it is in your cage. ${says("fright")}`;
   return `Fright ${x.fright} of ${x.nerve}. ${says("fright")}`;
 }
@@ -371,7 +393,7 @@ export function CagePairs(props: { readonly cage: Pick<CageView, "pairs">; reado
 
 /** Why a push is what it is in a run whose heads pair off in the cage (rules.ts `pairOf`): of a thing in there, or of one that would be the next in. */
 const pairSays = (x: CageThing): string =>
-  x.pair === undefined ? "" : x.inCage ? ` ${MARKS[x.pair].tip}` : x.pair === "paired" ? " It will be one of a pair, so it pushes only its panic." : " It will be the one left over, so it pushes twice as hard.";
+  x.pair === undefined ? "" : x.inCage ? ` ${MARKS[x.pair].tip}` : x.pair === "paired" ? " It will be one of a pair, so only its extra push counts." : " It will be the one left over, so it pushes twice as hard.";
 
 /** A thing's push, said for its class mark's hover: what it pushes with, and why. The class's own word stays off (B5.22). */
 export function pushOfLine(x: CageThing): string {
@@ -379,17 +401,17 @@ export function pushOfLine(x: CageThing): string {
   const own = x.push - x.panic - past.reduce((a, p) => a + p.n, 0);
   // Each part of the sum by its name. Regression (a first-time player, 2026-12-22): under Found Footage a Lab Rat's own 5
   // and the trophy's 2 were said as "7 of its own", beside a page that says it pushes 5.
-  const parts = [`${own} of its own`, ...(x.panic > 0 ? [`${x.panic} for its panic`] : []), ...past.flatMap((p) => (p.n <= 0 ? [] : [p.by === null ? `${p.n} by its own rule` : `${p.n} from ${p.by}`]))];
+  const parts = [`${own} of its own`, ...(x.panic > 0 ? [`${x.panic} extra for the Fright past ${x.nerve}`] : []), ...past.flatMap((p) => (p.n <= 0 ? [] : [p.by === null ? `${p.n} by its own rule` : `${p.n} from ${p.by}`]))];
   const less = past.flatMap((p) => (p.n >= 0 ? [] : [` ${p.by} takes ${-p.n} off.`])).join("");
   // A halved push (There, There, a Little Bear's hug) is no sum of its own and its panic, so it says the half alone.
   const half = x.marks.find((m) => m.id === "halved");
   const why = x.pair !== undefined ? pairSays(x) : half !== undefined ? ` ${half.tip}` : parts.length > 1 || less !== "" ? ` That is ${andList(parts)}.${less}` : "";
   const where = x.inCage ? `In your cage it pushes on the bars with ${x.push}.${why}` : `Once it is in your cage, it will push on the bars with ${x.push}.${why}`;
-  // The chip's picture is its class's mark, said by name. Regression (G2 r1 p1, the first-timer, 2026-12-17): moths wore
-  // a box, the guards a box with an eye, the Eyes a third mark, and nothing on the fight page said what the marks were.
+  // As asked, 2026-12-23: its push and the cage's are one thing and wear one sign, the arrow at the wall, and its class is
+  // said here alone. It had worn its class's box, and a first-time player read a parcel.
   // It said "the harder the class, the harder it pushes" until 2026-12-22: the pack has a Safe thing that pushes 30 and a
   // Keter that pushes 5 (the wiki's page on class says the same: a push is a thing's own).
-  return asWho(x.name, `${where} The sign on it is its class, ${CLASS_NAME[x.cls]}.`);
+  return asWho(x.name, `${where} Its class is ${CLASS_NAME[x.cls]}.`);
 }
 
 /** A class by the name the Site's book gives it (history.tsx), said on a thing's push. */
@@ -423,13 +445,10 @@ export function signMarks(turn: CageTurn | null, pv: PlayPreview | null, uid: nu
   return [...ruled, ...shut];
 }
 
-/** The signs of a play that a card says on itself, since they are about it or about its next play (cage/foes/gold.ts). */
-const ON_CARD: readonly FoeSign["kind"][] = ["handsBack", "harder"];
+/** The signs of a play that a card says on itself, since they are about it or about its next play (cage/foes/gold.ts), or take part of it away (gate_guard.ts). */
+const ON_CARD: readonly FoeSign["kind"][] = ["handsBack", "harder", "noBars"];
 
 const signLines = (turn: CageTurn | null, signs: readonly FoeSign[], card: (uid: number) => string): string => signs.map((s) => signText(s, (u) => turn?.cage.things.find((x) => x.uid === u)?.name ?? "It", card)).join(" ");
-
-/** What a card in his hand says the things' rules will do as it is played, of the signs all its plays make; "" for nothing. */
-export const cardSays = (turn: CageTurn | null, sure: readonly FoeSign[], card: (uid: number) => string): string => signLines(turn, sure.filter((s) => ON_CARD.includes(s.kind)), card);
 
 const SHUT_IN = "The door shuts on it as soon as this card is done.";
 /** What a card held on a thing says of it where the door then shuts on it, in the middle of the turn. */
@@ -479,10 +498,10 @@ export function corneredLine(out: number): string {
 
 /** The pick mark's words (T3-noise-count (3)): what the card held does to this thing. */
 export function pickWords(pick: CardPick): TipWords {
-  if (pick === "runTwo") return { title: `${RUN_NOW ?? "This card"} takes this one`, line: "Of the loose things at half their nerve or more, it takes the two with the most nerve, so this one runs into your cage now." };
+  if (pick === "runTwo") return { title: `${RUN_NOW ?? "This card"} takes this one`, line: "Of the loose things at least halfway to breaking, it takes the two hardest to break, so this one runs into your cage now." };
   if (pick === "brawl") return { title: `${BRAWL ?? "This card"} takes this one`, line: "The two that push hardest in your cage fight: the weaker one's push comes off both, this turn." };
   if (pick === "brawlOn") return { title: `${BRAWL ?? "This card"} takes this one`, line: "The two that push hardest in your cage fight, again and again, until only one still pushes this turn." };
-  if (pick === "runNow") return { title: `${RUN_NOW ?? "This card"} takes this one`, line: "Of the loose things at half their nerve or more, this one has the most nerve, so it runs into your cage now." };
+  if (pick === "runNow") return { title: `${RUN_NOW ?? "This card"} takes this one`, line: "Of the loose things at least halfway to breaking, this one is the hardest to break, so it runs into your cage now." };
   if (pick === "soothe") return { title: `${SOOTHE ?? "This card"} takes this one`, line: "It pushes hardest in your cage, so this card calms it." };
   return { title: `${LOCK_ONE ?? "This card"} takes this one`, line: `It pushes hardest in your cage, so it is shut in a cell of its own, with ${CAGE_TUNING.hundred} days on its door, whatever the bars. The bars stay up.` };
 }
@@ -556,23 +575,28 @@ export function statusWords(id: string, n: number, why: string | null = null): T
   return { title: id === COUNTED ? `${name} ${n}` : name, line: `${statusLine(id)}${id === COUNTED && why !== null ? ` ${why}` : ""}` };
 }
 
-/** At zero the target doubles as the nerve, so the number stays at the same end of the bar all fight. */
-function BreakTarget({ x, compact }: { readonly x: CageThing; readonly compact: boolean }) {
-  const fig = thingFigure(x.uid);
+/** Whether the gate stands at the end of a thing's Fright: while it is loose and has not broken (`CageThing.waits`: one kept waiting has). */
+export const gateUp = (x: Pick<CageThing, "inCage" | "fright" | "nerve">): boolean => !x.inCage && x.fright < x.nerve;
+
+/** Whether the card held breaks it exactly, so that its gate is lit. */
+export const gateLit = (x: CageThing, pv: ThingLineProps["preview"]): boolean => breakPreview(x, pv)?.mark === "exact";
+
+/**
+ * The cage's gate at the end of a thing's Fright: where the strip leads. As asked, 2026-12-23: a target stood here with a
+ * third number, what was left, beside "0/8". Lit while a card is held that lands exactly there; it was a ring with a tick.
+ */
+function BreakTarget({ x, compact, lit }: { readonly x: CageThing; readonly compact: boolean; readonly lit: boolean }) {
   const left = x.nerve - x.fright;
   const title = `${left} more Fright to break`;
   const past = pastGoes(x);
   const line = asWho(
     x.name,
-    past === "lost" ? `At ${x.nerve} Fright its nerve is gone. Fright past that is lost.` : `At exactly ${x.nerve} Fright it runs into your cage without panic. Each point past that ${past === "rolls" ? "rolls on to the next thing" : "adds one to its push"}.`,
+    past === "lost" ? `It breaks at ${x.nerve} Fright. Fright past that is lost.` : `At ${x.nerve} Fright it breaks and runs into your cage. Each point past that ${past === "rolls" ? "rolls on to the next thing" : "adds one to its push"}.`,
   );
   const tip = useTip({ title, line });
   return (
-    <span {...tip} role="img" aria-label={`${title}. ${line}`} className="display" style={{ display: "inline-flex", alignItems: "center", marginLeft: "auto", gap: compact ? 1 : 2, background: "var(--game-ink-tile-light)", padding: compact ? "1px 3px 1px 1px" : "1px 5px 1px 2px", borderRadius: 10, fontSize: compact ? 14 : 16, lineHeight: 1, fontWeight: 700 }}>
-      <Glyph name="target" size={compact ? 14 : 16} />
-      <span data-value-of={x.fright === 0 ? VALUE.nerve(fig) : undefined}>
-        <span data-value-of={VALUE.frightLeft(fig)}>{left}</span>
-      </span>
+    <span {...tip} data-gate={lit ? "lit" : ""} role="img" aria-label={`${title}. ${line}`} style={{ display: "inline-flex", alignItems: "center", marginLeft: compact ? "auto" : -2, padding: "0 2px", borderRadius: 5, lineHeight: 0, flex: "none", ...(lit ? EXACT : {}) }}>
+      <Glyph name="into" size={compact ? 15 : 18} />
     </span>
   );
 }
@@ -592,21 +616,21 @@ function previewSays(x: CageThing, pv: ThingPreview["preview"], calming: boolean
   const added = pv.panic - x.panic;
   if (pv.atLeast === true) return { mark: "fright", title: `${pv.fright} Fright or more`, line: "Its move is hidden. This card also gives it, as Fright, all that move would have hit you for." };
   if (runsIn && pv.fright === x.nerve && pv.panic === 0) {
-    return { mark: "exact", title: "Exact break", line: `Right on its nerve at ${pv.fright} Fright. It runs into your cage without panic.` };
+    return { mark: "exact", title: "Exact break", line: `It breaks at exactly ${pv.fright} Fright and runs into your cage with no extra push.` };
   }
   // It goes in on another's heels, short of its own nerve (Hall Moth, 2026-12-22).
-  if (runsIn && pv.fright < x.nerve) return { mark: "runs", title: "Runs in too", line: `It goes into your cage right behind another, with no panic, and pushes on the bars with ${pv.push}.` };
+  if (runsIn && pv.fright < x.nerve) return { mark: "runs", title: "Runs in too", line: `It goes into your cage right behind another, with no extra push, and pushes on the bars with ${pv.push}.` };
   if (added > 0) {
     const where = runsIn ? "It runs into your cage" : x.inCage ? "It's already in your cage" : "It waits outside your cage";
-    return { mark: "panic", added, title: `${added} more panic`, line: `${where}. At ${pv.fright} Fright it has ${pv.panic} panic and ${runsIn || x.inCage ? "pushes" : "will push"} on the bars with ${pv.push}.` };
+    return { mark: "panic", added, title: `${added} more push`, line: `${where}. It breaks at ${x.nerve}, so at ${pv.fright} Fright it ${runsIn || x.inCage ? "pushes" : "will push"} ${pv.panic} harder: ${pv.push} on the bars.` };
   }
   if (added < 0 || (calming && x.inCage && pv.inCage)) {
-    const change = added < 0 ? `This card calms it from ${x.panic} panic to ${pv.panic}.` : "Its panic stays the same.";
-    return { mark: "calm", title: `${pv.panic} panic left`, line: `${change} It pushes on the bars with ${pv.push}.` };
+    const change = added < 0 ? `This card calms it from ${x.panic} extra push to ${pv.panic}.` : "Its extra push stays the same.";
+    return { mark: "calm", title: `${pv.panic} extra push left`, line: `${change} It pushes on the bars with ${pv.push}.` };
   }
   // Its push alone moves: Cage Match, a thing worn out (2026-12-22).
   if (pv.fright === x.fright) return pv.push === x.push ? null : { mark: "push", title: `Pushes with ${pv.push}`, line: `After this card it pushes on the bars with ${pv.push}, not ${x.push}.` };
-  if (pv.fright >= x.nerve) return { mark: "fright", title: `${pv.fright} Fright`, line: `It's at its nerve, and waits outside your cage. More Fright on it is ${pastGoes(x) === "lost" ? "lost" : "panic"}.` };
+  if (pv.fright >= x.nerve) return { mark: "fright", title: `${pv.fright} Fright`, line: `It has broken, and waits outside your cage. More Fright on it is ${pastGoes(x) === "lost" ? "lost" : "extra push"}.` };
   return { mark: "fright", title: `${pv.fright} Fright`, line: `After this card it needs ${x.nerve - pv.fright} more Fright to break.` };
 }
 
@@ -614,8 +638,10 @@ function previewSays(x: CageThing, pv: ThingPreview["preview"], calming: boolean
 function BreakPreview({ thing: x, preview: pv, compact, calming }: ThingPreview & { readonly compact: boolean; readonly calming: boolean }) {
   const outcome = breakPreview(x, pv, calming);
   const tip = useTip(outcome ?? { title: "", line: "" });
-  // A push that changes stands on the push's own chip, dashed.
-  if (pv === null || outcome === null || outcome.mark === "push") return null;
+  const read = useRead();
+  // A push that changes stands on the push's own chip, dashed, whatever changes it (as asked, 2026-12-23: a zigzag stood
+  // here with what the card put on, and another with what a calm left).
+  if (pv === null || outcome === null || (outcome.mark !== "runs" && pv.fright === x.fright && pv.atLeast !== true)) return null;
   const fig = thingFigure(x.uid);
   const runsIn = !x.inCage && pv.inCage;
   const { mark, title, line } = outcome;
@@ -629,26 +655,10 @@ function BreakPreview({ thing: x, preview: pv, compact, calming }: ThingPreview 
       role="img"
       aria-label={`${title}. ${line}`}
       className="display"
-      style={{ display: "inline-flex", alignItems: "center", flexWrap: "wrap", justifyContent: "center", gap: compact ? 1 : 2, minHeight: 21, borderRadius: 11, padding: compact ? "0 2px" : "0 4px", fontSize: compact ? 13 : 15, lineHeight: 1, border: mark === "fright" ? `1.5px dashed ${HIS}` : "1.5px solid var(--plate-frame)", ...tone }}
+      style={{ display: "inline-flex", alignItems: "center", flexWrap: "wrap", justifyContent: "center", gap: compact ? 1 : 2, minHeight: 21, borderRadius: 11, padding: compact ? "0 2px" : "0 4px", fontSize: read(compact ? 13 : 15), lineHeight: 1, border: mark === "fright" ? `1.5px dashed ${HIS}` : "1.5px solid var(--plate-frame)", ...tone }}
     >
       {(pv.fright !== x.fright || pv.atLeast === true) && <span>→<span data-value-of={VALUE.frightAfter(fig)}>{pv.fright}</span>{pv.atLeast === true && "+"}</span>}
-      {mark === "exact" && (
-        <>
-          <Glyph name="exact" size={18} />
-          {!compact && <span style={{ fontSize: 12, fontWeight: 700 }}>Exact</span>}
-        </>
-      )}
       {mark === "runs" && <Glyph name="runs" size={18} />}
-      {mark === "panic" && (
-        <span style={{ display: "inline-flex", alignItems: "center" }}>
-          <Glyph name="panic" size={18} />+<span data-value-of={VALUE.panicAdded(fig)}>{outcome.added}</span>
-        </span>
-      )}
-      {mark === "calm" && (
-        <span style={{ display: "inline-flex", alignItems: "center" }}>
-          <Glyph name="calm" size={18} /><span data-value-of={VALUE.panicAfter(fig)}>{pv.panic}</span>
-        </span>
-      )}
     </span>
   );
 }
@@ -676,7 +686,7 @@ export function EndGives(props: { readonly n: number; readonly from: number; rea
 }
 
 /** The nerve bar (2.1): Fright fills it in his chalk; past its nerve, a run past the end for the panic; a preview dashed. */
-function NerveBar({ thing: x, preview, gives }: ThingPreview & { /** The Fright the end of the turn then gives it (`CageTurn.doors`). */ readonly gives: number }) {
+function NerveBar({ thing: x, preview, gives, up }: ThingPreview & { /** How far it has stood up (door.tsx `useRises`). */ readonly up: number; /** The Fright the end of the turn then gives it (`CageTurn.doors`). */ readonly gives: number }) {
   const { fright, nerve, panic } = x;
   const fig = thingFigure(x.uid);
   const full = Math.max(1, nerve);
@@ -689,8 +699,8 @@ function NerveBar({ thing: x, preview, gives }: ThingPreview & { /** The Fright 
   const overW = over > 0 ? Math.round(8 + 18 * Math.min(1, over / (full / 2))) : 0;
   return (
     <span style={{ flex: 1, display: "flex", alignItems: "center", minWidth: 30 }}>
-      <span role="img" aria-label={`Fright ${fright} of nerve ${nerve}`} data-nerve-bar={fig} style={{ flex: 1, height: 12, borderRadius: 6, background: "var(--hp-trough)", border: "1.5px solid var(--plate-frame)", boxSizing: "border-box", position: "relative", display: "block", overflow: "hidden" }}>
-        <span style={{ position: "absolute", left: 0, top: 0, bottom: 0, width: `${100 * fill}%`, background: "var(--hp-fright)" }} />
+      <span role="img" aria-label={`Fright ${fright} of ${nerve}`} data-nerve-bar={fig} style={{ ...filled(up), flex: 1, height: 12, borderRadius: 6, background: "var(--hp-trough)", border: "1.5px solid var(--plate-frame)", boxSizing: "border-box", position: "relative", display: "block", overflow: "hidden" }}>
+        <Fill share={fill} ink="var(--hp-fright)" />
         <LandsOn thing={x} />
         {ghost !== null && ghost > fill && <span data-preview="" style={{ position: "absolute", left: `${100 * fill}%`, top: 0, bottom: 0, width: `${100 * (ghost - fill)}%`, border: `1.5px dashed ${HIS}`, boxSizing: "border-box" }} />}
         <EndGives n={gives} from={preview?.fright ?? fright} nerve={nerve} />
@@ -733,11 +743,11 @@ export type SignChip = PlateSign & {
 /** What Cornered does to it now, for its row in the list of the folded: its tooltip opens with how it came, and gives the share for each time it got out. */
 export const corneredDoes = (x: Pick<CageThing, "name" | "out">): string => asWho(x.name, `Each of its hits lands ${harder(CAGE_TUNING.cornerBps * x.out)} until it is caged.`);
 
-/** Which of a thing's signs its plate shows now (plate-signs.ts), kept through the turn while the plate is drawn. `turn`: the turn, of whom, and what of his his figure wears, so another's plate or another stage begins again. */
-export function usePlateSigns<T extends PlateSign>(turn: string, signs: readonly T[], held: boolean): { readonly shown: readonly T[]; readonly folded: readonly T[] } {
+/** Which of a thing's signs its plate shows now (plate-signs.ts), kept through the turn while the plate is drawn. `turn`: the turn, of whom, and what of his his figure wears, so another's plate or another stage begins again. `fits`: what its room holds. */
+export function usePlateSigns<T extends PlateSign>(turn: string, signs: readonly T[], held: boolean, fits?: (up: readonly T[], more: boolean) => boolean): { readonly shown: readonly T[]; readonly folded: readonly T[] } {
   const plate = useRef<PlateUp | null>(null);
   plate.current = plateUp(plate.current, turn, signs, held);
-  return foldSigns(plate.current, signs);
+  return foldSigns(plate.current, signs, fits);
 }
 
 /** A sign's name, without the number its own tooltip's title ends in. */
@@ -746,10 +756,10 @@ const nameOf = (s: SignChip): string => s.tip.title.replace(/:? \d+$/, "");
 /** The signs a plate folds, a row each: its picture, its number and its first sentence. */
 export function FoldedRows(props: { readonly signs: readonly SignChip[] }) {
   return (
-    <ul style={{ listStyle: "none", margin: 0, padding: 0, display: "grid", gridTemplateColumns: "auto auto 1fr", columnGap: 6, rowGap: 4, alignItems: "baseline", fontSize: 14, lineHeight: 1.3 }}>
+    <ul style={{ listStyle: "none", margin: 0, padding: 0, display: "grid", gridTemplateColumns: "auto auto 1fr", columnGap: 6, rowGap: 4, alignItems: "baseline", fontSize: "var(--fs-sm)", lineHeight: 1.3 }}>
       {props.signs.map((s) => (
         <li key={s.key} data-folded-row={s.key} style={{ display: "contents" }}>
-          <span style={{ alignSelf: "start" }}><Glyph name={s.glyph} size={18} /></span>
+          <span style={{ alignSelf: "start" }}><Glyph name={s.glyph} style={{ width: "1.3em", height: "1.3em" }} /></span>
           <b className="display">{s.n}</b>
           <span><b>{nameOf(s)}</b>. {firstSentence(s.does ?? s.tip.line)}</span>
         </li>
@@ -780,6 +790,31 @@ export function MoreSigns(props: { readonly figure: string; readonly name: strin
   );
 }
 
+/** How tall the mark is that a stamp comes down on, which the shell sizes it by. */
+export const STAMPS = 32;
+/** Where the stamp of one in the cage comes down: over the number that stands on its plate's edge. Inside the plate, whose top moves with its rows. */
+export const StampsOver = (props: { readonly figure: string }) => <span data-numbers-of={props.figure} aria-hidden="true" style={{ position: "absolute", left: 0, right: 0, top: -40, height: STAMPS, pointerEvents: "none" }} />;
+
+/**
+ * Whether a thing's line is drawn: once the thing has come in, and from then on while the line keeps its place. It went out
+ * as the thing ran into the cage and came in again half a second later where it had stood (2026-12-23).
+ */
+function useStood(arrived: boolean, box: Rect): boolean {
+  const at = `${box.x} ${box.y}`;
+  const stood = useRef<string | null>(null);
+  useLayoutEffect(() => {
+    if (arrived) stood.current = at;
+  }, [arrived, at]);
+  return arrived || stood.current === at;
+}
+
+/** What a digit of the display face takes across, as a share of its size. */
+const DIGIT_W = 0.56;
+/** How wide a sign's chip stands with no card held (`Count`), before the page has drawn it. */
+const chipWide = (n: SignChip["n"], px: number, tight: boolean): number => px + 2 + (tight ? 7 : 13) + (n === null ? 0 : (tight ? 1 : 2) + String(n).length * DIGIT_W * px);
+/** Between two chips of a plate that folds some, in px. */
+const FOLDED_GAP = 2;
+
 /**
  * A thing's line under its figure (T3-cage-screen (2), (3), (5); T4-cage-marks): a pill with its Fright of its nerve and
  * the bar, then a row of chips: its push by its class mark, Cornered with the times it got out, its marks, its statuses
@@ -787,23 +822,25 @@ export function MoreSigns(props: { readonly figure: string; readonly name: strin
  * stands before the thing does (ui/presence.ts).
  */
 export function ThingLine(props: ThingLineProps) {
-  const x = props.thing;
+  const up = useRises(props.rises === true);
+  const x = rising(props.thing, up);
   const e = props.enemy;
   const pv = props.preview;
   const fig = thingFigure(x.uid);
-  const arrived = useArrived(fig);
+  const arrived = useStood(useAlong(fig), props.box);
   const block = useStore().game.words.block;
   const tip = useTip({ title: x.name, line: frightLine(x) });
   // In a crowded room let the bar use the whole row and put Block with the other chips.
   const compact = props.box.w < (e?.block ? 184 : 160);
-  const chipSize = props.box.w < 100 ? 12 : compact ? 14 : 15;
+  const read = useRead();
+  const chipSize = props.box.w < 100 ? 12 : compact ? 14 : 16;
   const shield = e !== null && e.block > 0 && <BlockShield figure={fig} n={e.block} u={0.7} tip={BLOCK_TIP(e.block, block)} />;
   const statuses = Object.entries((e?.statuses ?? {}) as Readonly<Record<string, number>>).filter(([id, n]) => n !== 0 && id !== CORNERED && STATUS_GLYPH[id] !== undefined);
   // Its own signs, four at most and the rest behind one mark (plate-signs.ts). What the held card makes of it (its forecast,
   // its pick) stands beside them.
   const own: SignChip[] = [
     ...(props.signs ?? []).map((m) => ({ key: m.key, now: true, tone: "warn" as const, glyph: m.glyph, n: m.n, attrs: { "data-sign": m.glyph, "data-sign-on": fig, "data-preview": "" }, tip: m.tip })),
-    { key: "push", glyph: CLASS_GLYPH[x.cls], n: x.push, ghost: ghostOf(x.push, pv?.push), field: VALUE.thingPush(fig), attrs: CLEAR, tip: { title: `Push: ${x.push}`, line: pushOfLine(x) } },
+    { key: "push", glyph: "push", n: x.push, ghost: ghostOf(x.push, pv?.push), field: VALUE.thingPush(fig), attrs: CLEAR, tip: { title: `Push: ${x.push}`, line: pushOfLine(x) } },
     ...(x.inCage ? [{ key: "in-cage", tone: "his" as const, glyph: "cage" as const, n: null, attrs: { "data-line-in-cage": fig }, tip: tipOf(x.name, IN_CAGE_TIP) }] : []),
     ...(x.out > 0 ? [{ key: `status-${CORNERED}`, glyph: "cornered" as const, n: x.out, field: VALUE.out(fig), attrs: { "data-status-of": fig, "data-status": CORNERED }, tip: tipOf(x.name, { title: "Cornered", line: corneredLine(x.out) }), does: corneredDoes(x) }] : []),
     ...plateMarks(x, pv, props.onBody).map((m) => {
@@ -813,36 +850,36 @@ export function ThingLine(props: ThingLineProps) {
     ...familyShown(x, pv).map((m) => ({ key: `mark-${m.id}`, now: m.lands, changed: m.ghost !== null, glyph: FAMILY_GLYPH[m.id], n: m.n, ghost: m.ghost, attrs: { "data-mark": m.id, "data-mark-of": fig, ...(m.n === null ? { "data-preview": "" } : {}) }, tip: tipOf(x.name, m.tip) })),
     ...statuses.map(([id, n]) => ({ key: `status-${id}`, glyph: STATUS_GLYPH[id]!, n: game.words?.statusCounts?.[id] === "none" ? null : game.words?.statusCounts?.[id] === "adds" ? `+${n}` : n, attrs: { "data-status-of": fig, "data-status": STATUS_GLYPH[id]! }, tip: tipOf(x.name, statusWords(id, n, countedWhy(props.enemy?.enemy))) })),
   ];
-  const { shown, folded } = usePlateSigns(`${e?.enemy ?? ""} ${props.turn ?? 0} ${props.onBody?.includes("keys") === true}`, own, props.held === true || pv !== null);
+  const px = read(chipSize);
+  const gap = compact ? FOLDED_GAP : 4;
+  const rows = Math.max(1, Math.floor((props.box.h - (compact ? 40 : 28) - gap) / 26));
+  const fits = (up: readonly SignChip[], more: boolean): boolean =>
+    rowsOf([...(compact && shield !== false ? [28] : []), ...up.map((c) => chipWide(c.n, px, chipSize <= 14)), ...(more ? [2 * DIGIT_W * px + 4] : [])], props.box.w, more ? FOLDED_GAP : gap) <= rows;
+  const { shown, folded } = usePlateSigns(`${e?.enemy ?? ""} ${props.turn ?? 0} ${props.onBody?.includes("keys") === true}`, own, props.held === true || pv !== null, fits);
   return (
     <div data-plate-of={fig} data-plate-owner="enemy" data-thing-line={fig} data-stand={x.inCage ? "cage" : "loose"} {...(props.held === true ? { ...CLEAR, [TIP_OVER]: "" } : {})} className="plate" role="group" aria-label={`${x.name}, Fright ${x.fright} of ${x.nerve}`} style={{ ...at(props.box, { height: undefined, transform: `translateY(min(0px, ${props.box.h}px - 100%))` }), display: "flex", flexDirection: "column", gap: compact ? 2 : 4, zIndex: "var(--z-live)", ...arrivedStyle(arrived) }}>
       <span {...tip} {...CLEAR} data-pill={fig} style={{ display: "flex", alignItems: "center", flexWrap: "wrap", justifyContent: "space-between", gap: compact ? 2 : 5, minHeight: 24, padding: compact ? "1px 3px 3px" : "0 2px 0 6px", borderRadius: 12, background: "var(--plate)", color: "var(--on-plate)", border: "var(--stroke-hair) solid var(--plate-frame)" }}>
         {!compact && shield}
-        <span className="display" style={{ fontSize: compact ? chipSize : 17, lineHeight: 1, whiteSpace: "nowrap", flex: "none" }}>
+        <span className="display" style={{ fontSize: read(compact ? chipSize : 17), lineHeight: 1, whiteSpace: "nowrap", flex: "none" }}>
           <span data-value-of={VALUE.fright(fig)}>{x.fright}</span>
-          {(x.fright !== 0 || x.inCage) && <span style={{ fontSize: 12 }}>/<span data-value-of={VALUE.nerve(fig)}>{x.nerve}</span></span>}
+          <span style={{ fontSize: read(compact ? 12 : 16) }}>/<span data-value-of={VALUE.nerve(fig)}>{x.nerve}</span></span>
         </span>
         <span style={compact ? { display: "flex", order: 1, flexBasis: "100%" } : { display: "contents" }}>
-          <NerveBar thing={x} preview={pv} gives={props.gives ?? 0} />
+          <NerveBar thing={x} preview={pv} gives={props.gives ?? 0} up={up} />
         </span>
-        {/* None once its nerve is gone, where another keeps it waiting (`CageThing.waits`): it said "-1 more Fright to break" (2026-12-22). */}
-        {!x.inCage && x.fright < x.nerve && <BreakTarget x={x} compact={compact} />}
-        {x.panic > 0 && (
-          <span className="display" style={{ ...WARN, fontSize: 14, lineHeight: 1, padding: "1px 4px", borderRadius: 4, flex: "none" }}>
-            +<span data-value-of={VALUE.panic(fig)}>{x.panic}</span>
-          </span>
-        )}
+        {gateUp(x) && <BreakTarget x={x} compact={compact} lit={gateLit(x, pv)} />}
       </span>
-      <span style={{ display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "center", gap: compact || folded.length > 0 ? 2 : 4, minHeight: 24 }}>
+      <span style={{ display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "center", gap: folded.length > 0 ? FOLDED_GAP : gap, minHeight: 24 }}>
         {compact && shield}
         <BreakPreview thing={x} preview={pv} compact={compact} calming={props.calming === true} />
         {shown.map((c) => (
           <Count key={c.key} glyph={c.glyph} {...(c.key === "push" ? { name: "Push" } : {})} chip size={chipSize} n={c.n} ghost={c.ghost ?? null} field={c.field} tone={c.tone ?? "plain"} attrs={c.attrs} tip={c.tip} />
         ))}
-        {folded.length > 0 && <MoreSigns figure={fig} name={x.name} page={e === null ? null : foePage(e.enemy as string)} signs={folded} size={chipSize} />}
+        {folded.length > 0 && <MoreSigns figure={fig} name={x.name} page={e === null ? null : foePage(e.enemy as string)} signs={folded} size={px} />}
         {props.pick !== null && <Count glyph="pick" tone="his" size={chipSize} n={null} attrs={{ "data-pick": props.pick, "data-pick-of": fig }} tip={tipOf(x.name, pickWords(props.pick))} />}
       </span>
       {props.play}
+      {x.inCage && <StampsOver figure={fig} />}
     </div>
   );
 }
@@ -880,7 +917,7 @@ const CHANGED = ACT_THREE_THINGS.gate_two.name;
 /** Its words, for the hover of what is drawn. */
 export function doorsTip(d: DoorsDo): { readonly title: string; readonly line: string } {
   const back = `He unlocks the cell and comes back as ${CHANGED}.`;
-  if (d.shuts) return { title: "His own door shuts on him", line: `Your Block stops his whole hit, so his door swings back with ${d.swings} Fright, the last of his nerve. ${d.back ? back : "He stays in for good."}` };
+  if (d.shuts) return { title: "His own door shuts on him", line: `Your Block stops his whole hit, so his door swings back with ${d.swings} Fright, and that breaks him. ${d.back ? back : "He stays in for good."}` };
   if (d.back) return { title: "He comes back changed", line: back };
   const ones = d.gives - d.swings;
   return { title: `${d.gives} Fright on him as your turn ends`, line: [d.swings > 0 ? "Your Block stops his whole hit, so his door swings back on him." : "", ones > 0 ? `What he let in is shut in, and that gives him ${ones}.` : ""].filter((s) => s !== "").join(" ") };
@@ -969,6 +1006,7 @@ export function endLine(o: EndOffer, held: DoorTrophies = NO_DOOR_TROPHIES, noHo
   if (breaks !== "") out.push(breaks);
   if (!o.clears) out.push(hitsLine(o.hits, "Then they", o.endsRun, o.doors));
   out.push(...dareSaid(o.dare), ...inAll(o));
+  if (o.sinks !== undefined) out.push(sinksSaid(o.sinks.name));
   if (o.payload === "press" && noHold !== null) out.push(noHold);
   return out.join(" ");
 }
@@ -1024,7 +1062,8 @@ export const pricedEnd = (o: EndOffer): boolean => o.costs > 0 || mayBeMore(o);
 function doorSaid(o: EndOffer): string {
   if (o.does === "burst") return `The bars are short, so the cage bursts and ${numberWord(o.out.length)} ${o.out.length === 1 ? "gets" : "get"} out.`;
   if (o.does !== "shut") return "";
-  return o.caught.length === 0 ? "The door shuts on nobody." : `The door shuts on ${numberWord(o.caught.length)}: one cell, out of the fight.`;
+  const slips = o.slips === 0 ? "" : ` ${o.slips === 1 ? "One slips" : `${numberWord(o.slips).replace(/^./, (c) => c.toUpperCase())} slip`} out of it.`;
+  return o.caught.length === 0 ? `The door shuts on nobody.${slips}` : `The door shuts on ${numberWord(o.caught.length)}: one cell, out of the fight.${slips}`;
 }
 
 /**
@@ -1049,6 +1088,29 @@ export function costTip(o: EndOffer): TipWords {
 export const costClaims = (o: EndOffer): readonly Says[] => (o.costs === 0 || mayBeMore(o) || o.endsRun || o.clears ? [] : [{ what: "costs", of: valueField.hp(HERO), n: o.costs, on: [o.key] }]);
 
 /**
+ * What an end takes of his health, in words under both ends: "−4 HEALTH". As asked, 2026-12-23: a cross stood before the
+ * minus and read as "plus minus four". Part of it hidden, the number has "+?" after it, or is "?" alone.
+ */
+export const EndCostWords = ({ o }: { readonly o: EndOffer }) => (
+  <>
+    <span aria-hidden="true">−</span>
+    {o.costs > 0 && <span data-value-of={VALUE.costs(o.payload)}>{o.costs}</span>}
+    {mayBeMore(o) && <span aria-hidden="true">{o.costs > 0 ? "+?" : "?"}</span>}
+    <span aria-hidden="true">&nbsp;HEALTH</span>
+  </>
+);
+
+function EndCosts(props: { readonly o: EndOffer; readonly said: TipWords }) {
+  const tip = useTip(props.said);
+  const read = useRead();
+  return (
+    <span {...tip} data-costs={props.o.payload} role="img" aria-label={`${props.said.title}. ${props.said.line}`} className="display" style={{ ...WARN, display: "inline-flex", alignItems: "center", flex: "none", padding: "1px 7px", minHeight: 21, borderRadius: 11, boxSizing: "border-box", border: "1.5px solid var(--chip-frame)", fontSize: read(15), lineHeight: 1, whiteSpace: "nowrap" }}>
+      <EndCostWords o={props.o} />
+    </span>
+  );
+}
+
+/**
  * What an end costs him in health, under its control: one number, the same chip for END TURN and HOLD DOOR, so the two
  * can be weighed. Nothing where it costs nothing; the sign of what stops the hits where they are stopped whole; a mark of
  * its own where it takes the last of his health. Regression (a fresh player, three times, 2026-12-22): under END TURN
@@ -1060,11 +1122,10 @@ function CostUnder(props: { readonly o: EndOffer }) {
   const tip = costTip(o);
   if (stop !== null) return <Count glyph={stop} size={15} n={null} attrs={{ "data-stops-hits": o.payload }} tip={tip} />;
   if (!pricedEnd(o)) return null;
-  const more = mayBeMore(o);
   return (
     <Claimed claims={costClaims(o)}>
       {o.endsRun && <Count glyph="runEnds" tone="warn" size={18} n={null} attrs={{ "data-ends-run": o.payload }} tip={{ title: "The run ends", line: tip.line }} />}
-      <Count glyph="health" tone="warn" size={15} prefix="−" n={o.costs === 0 ? null : o.costs} suffix={more ? (o.costs === 0 ? "?" : "+?") : undefined} field={VALUE.costs(o.payload)} attrs={{ "data-costs": o.payload }} tip={tip} />
+      <EndCosts o={o} said={tip} />
     </Claimed>
   );
 }
@@ -1092,7 +1153,7 @@ function DoorUnder(props: { readonly o: EndOffer; readonly held: DoorTrophies })
   if (o.does === "none")
     return (
       <>
-        {o.barsLeft > 0 && <Count glyph="bars" size={15} n={o.barsLeft} field={VALUE.stays(o.payload)} attrs={{ "data-bars-stay": "" }} tip={{ title: `${barsStay(o.barsLeft)}`, line: `Nothing is in your cage, so no door takes them. They still stand on your next turn${o.hits.unknown ? ", unless a move you cannot see cuts them" : ""}.` }} />}
+        {o.barsLeft > 0 && <Count glyph="bars" size={16} n={o.barsLeft} field={VALUE.stays(o.payload)} attrs={{ "data-bars-stay": "" }} tip={{ title: `${barsStay(o.barsLeft)}`, line: `Nothing is in your cage, so no door takes them. They still stand on your next turn${o.hits.unknown ? ", unless a move you cannot see cuts them" : ""}.` }} />}
         {breaks}
       </>
     );
@@ -1113,7 +1174,7 @@ function DoorUnder(props: { readonly o: EndOffer; readonly held: DoorTrophies })
 }
 
 /** Whether an end's row under it draws anything: what its door does, or what it costs. */
-export const underShown = (o: EndOffer): boolean => o.does !== "none" || o.barsLeft > 0 || pricedEnd(o) || stoppedBy(o) !== null;
+export const underShown = (o: EndOffer): boolean => o.does !== "none" || o.barsLeft > 0 || pricedEnd(o) || stoppedBy(o) !== null || o.sinks !== undefined;
 
 /**
  * What an end does, under its control, on a pill of its own, so the two ends' rows read as two and never as one line.
@@ -1128,13 +1189,13 @@ export const underShown = (o: EndOffer): boolean => o.does !== "none" || o.barsL
  * Regression (G2 r1 p1, the first-timer, 2026-12-17): the cage's plate, the Hype chip and END TURN's "✸12" stood on the
  * page for about 600 ms before he and the things walked in.
  */
-function EndUnder(props: { readonly o: EndOffer; readonly children: ReactNode }) {
+function EndUnder(props: { readonly o: EndOffer; readonly waits?: boolean; readonly children: ReactNode }) {
   const arrived = useArrived(HERO);
-  const shown = underShown(props.o);
+  const shown = props.waits !== true && underShown(props.o);
   return (
     <span style={{ width: "100%", height: ENDS_UNDER, display: "flex", alignItems: "flex-start", justifyContent: "center", flex: "none" }}>
       <span data-end-under={props.o.payload} style={{ display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "center", columnGap: 6, rowGap: 1, maxWidth: "100%", minHeight: 24, boxSizing: "border-box", ...(shown ? { padding: "0 4px", borderRadius: 12, border: "var(--stroke-hair) solid color-mix(in srgb, var(--chip) 40%, transparent)" } : {}), ...arrivedStyle(arrived) }}>
-        {props.children}
+        {props.waits !== true && props.children}
       </span>
     </span>
   );
@@ -1144,11 +1205,11 @@ function EndUnder(props: { readonly o: EndOffer; readonly children: ReactNode })
 export const END_TURN_WORDS = "END TURN";
 /** The held door's words, as plain. */
 export const HOLD_WORDS = "HOLD DOOR";
-/** A4 r3 (LN697): at the open door of SCP-3125's room, the end that goes in; END TURN beside it walks away. */
+/** A4 r3 (LN697): at the open door of SCP-3125's room, the end that goes in, and the one that walks away (its words as asked, 2026-12-23). */
 export const GO_IN_WORDS = "GO IN";
+export const WALK_AWAY_WORDS = "WALK AWAY";
 
-const LABEL_H = 28;
-const GAP = 6;
+const { labelH: LABEL_H, gap: GAP } = ENDS;
 
 const LABEL: CSSProperties = { display: "inline-flex", alignItems: "center", justifyContent: "center", height: LABEL_H, padding: "0 8px", boxSizing: "border-box", whiteSpace: "nowrap", background: "var(--chip)", color: "var(--on-chip)", border: "var(--stroke) solid var(--chip-frame)", borderRadius: LABEL_H / 2, fontSize: "var(--fs-lg)", flex: "none" };
 
@@ -1207,6 +1268,23 @@ export const endKeyStale = (timeStamp: number): boolean => timeStamp < endTaken;
 export const endKeyTaken = (now: () => number = () => performance.now()): void => void (endTaken = now());
 
 /**
+ * END TURN's face: the next-video disc in a light ring, found first on the dark band in a blurred picture. `lit`: no card
+ * in his hand can be played, so it swells once, and stays filled with his chalk (both asked 2026-12-23).
+ */
+export function EndFace(props: { readonly size: number; readonly lit: boolean }) {
+  const moves = levelOf(useSnap().shell.settings.motion) !== "off";
+  const { size, lit } = props;
+  const ring = Math.max(2, Math.round(size * 0.055));
+  return (
+    <span {...(lit ? { "data-nothing-left": "" } : {})} style={{ display: "block", flex: "none", borderRadius: "50%", boxShadow: `0 0 0 ${ring}px var(--chip)${lit ? `, 0 0 ${ring * 5}px ${ring * 2}px var(--chip)` : ""}`, ...(lit && moves ? { animation: "beast-end-lights 460ms ease-out" } : {}) }}>
+      {lit && moves && <style>{END_LIGHTS}</style>}
+      <DiscFace size={size} mark="next" lit={lit} />
+    </span>
+  );
+}
+const END_LIGHTS = "@keyframes beast-end-lights { 35% { transform: scale(1.16); } }";
+
+/**
  * The ends of the turn (2.5, 2.6): the next-video disc, which presses (`CONTROL.endTurn`, `endTurn:press`), its label "END
  * TURN", its tooltip and accessible name its offer's name ("End turn: shut the door on two"); while the pack offers
  * `hold`, the held door beside it (`CONTROL.holdDoor`), its own name and price. Under each, what it does to the cage and
@@ -1223,31 +1301,56 @@ export function Ends(props: EndsProps) {
   // A short cage's hold not offered: the next-video disc says why.
   const noHold = cage === null ? null : heldOffLine(cage.door);
   const b = props.box;
-  if (press === null && hold === null && enter === null) return null;
-  const discW = hold === null && enter === null ? b.w : Math.round((b.w - GAP) * 0.54);
+  if (press !== null && enter !== null) return <DoorChoices press={press} enter={enter} box={b} disabled={props.disabled} />;
+  if (press === null && hold === null) return null;
+  // END TURN's own column at the box's right, whether or not the held door stands beside it: it is always in one place, and
+  // UNDO at its right hand (asked 2026-12-23). Regression: it stood 60 px to the left on a turn with no door to hold.
+  const discW = endTurnColumn(b);
   const holdW = b.w - discW - GAP;
-  const disc = Math.max(32, Math.min(88, discW - 8, b.h - LABEL_H - ENDS_UNDER - 2 * GAP));
+  const disc = endDisc(b).w;
   return (
     <div data-region="ends" role="group" aria-label="The end of your turn" {...gate} style={{ ...at(b), display: "flex", flexDirection: "row-reverse", alignItems: "flex-end", gap: GAP, zIndex: "var(--z-live)" }}>
-      {press !== null && <EndTurnDisc o={press} free={props.free} w={discW} disc={disc} held={held} noHold={noHold} room={cage?.oneHand} disabled={props.disabled} />}
+      {press !== null && <EndTurnDisc o={press} free={props.free} lit={props.lit === true} waits={props.waits ?? null} w={discW} disc={disc} held={held} noHold={noHold} room={cage?.oneHand} disabled={props.disabled} />}
       {hold !== null && <HoldDoor o={hold} w={holdW} h={disc + LABEL_H + GAP} held={held} disabled={props.disabled} />}
-      {enter !== null && <GoIn o={enter} w={holdW} h={disc + LABEL_H + GAP} disabled={props.disabled} />}
     </div>
   );
 }
 
-/** A4 r3 (LN697, LN698): going into SCP-3125's room; its name says the cost, and its hover says it again. */
-function GoIn(props: { readonly o: EndOffer; readonly w: number; readonly h: number; readonly disabled: boolean }) {
-  const o = props.o;
-  const tip = useTip({ ...ENTER_TIP, key: GO_IN_KEY });
-  const icon = Math.max(24, Math.min(44, props.h - LABEL_H - 2 * GAP));
+/**
+ * The two ends at the open door of SCP-3125's room: choices of one size, each saying what it does (as asked, 2026-12-23).
+ * Regression: GO IN stood small beside the END TURN of every other turn, which never said that it walked away from the room.
+ */
+function DoorChoices(props: { readonly press: EndOffer; readonly enter: EndOffer; readonly box: Rect; readonly disabled: boolean }) {
+  const b = props.box;
+  const gate = useEndGate();
+  const goes = useTip({ ...ENTER_TIP, key: GO_IN_KEY }), leaves = useTip({ title: props.press.name, line: "", key: PRESS_KEY });
+  const h = Math.min(72, Math.floor((b.h - GAP) / 2));
+  const face: CSSProperties = { display: "flex", alignItems: "center", justifyContent: "center", gap: 8, width: b.w, height: h, padding: "0 6px", minHeight: 0, boxSizing: "border-box", whiteSpace: "nowrap", background: "var(--chip)", color: "var(--on-chip)", border: "var(--stroke) solid var(--chip-frame)", borderRadius: 14, fontSize: "var(--fs-lg)" };
+  const icon = Math.min(34, h - 16);
   return (
-    <div style={{ width: props.w, display: "flex", flexDirection: "column", alignItems: "center", gap: GAP, flex: "none" }}>
-      <ActionButton actionKey={props.disabled ? null : o.key} moveOn="go-in" control={CONTROL.goIn} tip={tip} style={{ display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "flex-end", gap: GAP, width: "100%", height: props.h, padding: 0, minHeight: 0, background: "transparent", border: "none", textTransform: "none" }}>
+    <div data-region="ends" role="group" aria-label="The end of your turn" {...gate} style={{ ...at(b), display: "flex", flexDirection: "column", justifyContent: "center", gap: GAP, zIndex: "var(--z-live)" }}>
+      <ActionButton actionKey={props.disabled ? null : props.enter.key} moveOn="go-in" control={CONTROL.goIn} tip={goes} style={face}>
         <Glyph name="gate" size={icon} />
-        <span className="display" style={{ ...LABEL, fontSize: "var(--fs-md)", padding: "0 6px" }}>
-          {GO_IN_WORDS}
-        </span>
+        <span className="display">{GO_IN_WORDS}</span>
+      </ActionButton>
+      <ActionButton actionKey={props.disabled ? null : props.press.key} moveOn="end-turn" control={CONTROL.endTurn} tip={leaves} style={face}>
+        <DiscFace size={icon} mark="next" />
+        <span className="display">{WALK_AWAY_WORDS}</span>
+      </ActionButton>
+    </div>
+  );
+}
+
+/** The open door of SCP-3125's room, pressed, goes in as GO IN does (as asked, 2026-12-23). `box`: the door as it is drawn. Nothing on any other turn. */
+export function DoorWay(props: { readonly ends: readonly EndOffer[]; readonly box: Rect | null }) {
+  const enter = props.ends.find((o) => o.payload === "enter");
+  const gate = useEndGate();
+  const tip = useTip({ ...ENTER_TIP, key: GO_IN_KEY });
+  if (enter === undefined || props.box === null) return null;
+  return (
+    <div {...gate} style={{ ...at(props.box), zIndex: "var(--z-live)" }}>
+      <ActionButton actionKey={enter.key} control={CONTROL.openDoor} tip={tip} label={GO_IN_WORDS} style={{ width: "100%", height: "100%", padding: 0, minHeight: 0, background: "transparent", border: "none", cursor: "pointer" }}>
+        {null}
       </ActionButton>
     </div>
   );
@@ -1259,6 +1362,9 @@ function GoIn(props: { readonly o: EndOffer; readonly w: number; readonly h: num
  */
 export const freeNow = (hand: readonly { readonly playable: boolean }[], toPlay: { readonly left: number } | null = null): number => (toPlay !== null ? 0 : hand.filter((h) => h.playable).length);
 
+/** On his own turn, whether no card of his hand can be played: END TURN is lit (`EndFace`). Never while the things take theirs, when his hand is gone. */
+export const nothingLeft = (hand: readonly { readonly playable: boolean }[], theirs: boolean): boolean => !theirs && !hand.some((h) => h.playable);
+
 /**
  * The cards he can still play, over END TURN: every card is free, and nothing on the page said so.
  * 2026-12-22 (the owner, BRIEF 5.99): "a short reminder stays by the button". Gone with the last card he can play.
@@ -1266,10 +1372,15 @@ export const freeNow = (hand: readonly { readonly playable: boolean }[], toPlay:
  */
 export function FreeCards(props: { readonly n: number; readonly inControl?: "wide" | "narrow" }) {
   const tip = useTip({ title: "Every card is free", line: "You can play your whole hand, every turn." });
+  const hand = encounterOf(useSnap().obs as BeastObs | null)?.hand.length ?? 0;
   if (props.n === 0) return null;
+  // Of how many, and that they can be played: "5 CARDS FREE" was read as a price alone, and whether it was the whole hand was a guess (a first look, 2026-12-23).
+  const [lead, words] = props.inControl === "narrow" ? ["", " FREE"] : hand > props.n ? ["", ` OF ${hand} FREE TO PLAY`] : [hand > 1 ? "ALL " : "", " FREE TO PLAY"];
   return (
-    <span {...(props.inControl === undefined ? tip : {})} data-free-cards={String(props.n)} className="display" style={{ ...(props.inControl === undefined ? { fontSize: 16, lineHeight: 1.25 } : { fontSize: 11, lineHeight: 1 }), whiteSpace: "nowrap", flex: "none" }}>
-      <span data-value-of={VALUE.free}>{props.n}</span> {props.inControl === "narrow" ? "" : props.n === 1 ? "CARD " : "CARDS "}FREE
+    <span {...(props.inControl === undefined ? tip : {})} data-free-cards={String(props.n)} className="display" style={{ ...(props.inControl === undefined ? { fontSize: 16, lineHeight: 1.25 } : { fontSize: 11, lineHeight: 1, letterSpacing: 0 }), whiteSpace: "nowrap", flex: "none" }}>
+      {lead}
+      <span data-value-of={VALUE.free}>{props.n}</span>
+      {words}
     </span>
   );
 }
@@ -1288,30 +1399,32 @@ export function NextUp(props: { readonly next: NonNullable<CageView["next"]>; re
     <div {...tip} data-next-card={`${stops}/${of}`} role="img" aria-label={nextSaid(props.next)} style={{ position: "absolute", left: props.box.x, top: props.box.y, width: props.box.w, height: props.box.h, boxSizing: "border-box", borderRadius: "var(--radius-card)", ...(of === 0 ? { border: "var(--stroke-hair) dashed var(--line)" } : { border: "var(--stroke) solid var(--card-frame)", background: "var(--back)" }) }}>
       <span className="display" style={{ position: "absolute", left: "50%", top: "50%", transform: "translate(-50%, -50%)", display: "flex", flexDirection: "column", alignItems: "center", gap: small ? 1 : 4, padding: small ? "2px 6px" : "8px 10px", borderRadius: 4, whiteSpace: "nowrap", lineHeight: 1, ...(of === 0 ? { color: "var(--paper)" } : hot ? { background: "var(--hot)", color: "var(--on-hot)" } : { background: "var(--card)", color: "var(--on-card)" }) }}>
         <span style={{ fontSize: small ? 16 : of === 0 ? 18 : 26 }}>{odds}</span>
-        {on !== null && <span style={{ fontSize: small ? 12 : 15 }}>{on}</span>}
+        {on !== null && <span style={{ fontSize: small ? 12 : READ }}>{on}</span>}
       </span>
     </div>
   );
 }
 
 // The next-video mark is only the face. The control keeps its plain label, the pack's name and the press key.
-function EndTurnDisc(props: { readonly o: EndOffer; readonly free: number; readonly w: number; readonly disc: number; readonly held: DoorTrophies; readonly noHold: string | null; readonly room: CageView["oneHand"]; readonly disabled: boolean }) {
+function EndTurnDisc(props: { readonly o: EndOffer; readonly free: number; readonly lit: boolean; readonly waits: Awaited; readonly w: number; readonly disc: number; readonly held: DoorTrophies; readonly noHold: string | null; readonly room: CageView["oneHand"]; readonly disabled: boolean }) {
   const o = props.o;
-  const tip = useTip({ title: o.name, line: endLine(o, props.held, props.noHold), key: PRESS_KEY });
+  const waits = useAwaited(props.waits);
+  const tip = useTip({ title: o.name, line: waits ? "" : endLine(o, props.held, props.noHold), key: PRESS_KEY });
   return (
     <div style={{ width: props.w, display: "flex", flexDirection: "column", alignItems: "center", gap: GAP, flex: "none" }}>
       <Leaving room={props.room} />
       <FreeCards n={props.free} />
       <ActionButton actionKey={props.disabled ? null : o.key} moveOn="end-turn" control={CONTROL.endTurn} tip={tip} style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: GAP, padding: 0, minHeight: 0, background: "transparent", border: "none", textTransform: "none" }}>
-        <DiscFace size={props.disc - (props.room === undefined ? 0 : 16)} mark="next" />
+        <EndFace size={props.disc - (props.room === undefined ? 0 : 16)} lit={props.lit} />
         <span className="display" style={LABEL}>
           {END_TURN_WORDS}
         </span>
       </ActionButton>
-      <EndUnder o={o}>
+      <EndUnder o={o} waits={waits}>
         <DoorUnder o={o} held={props.held} />
         <DoorsUnder o={o} />
         <CostUnder o={o} />
+        {o.sinks !== undefined && <SinksUnder name={o.sinks.name} />}
       </EndUnder>
     </div>
   );
@@ -1416,8 +1529,8 @@ const matSaid = (mat: DareView["mat"]): string => (mat === true ? ` ${TROPHIES.s
 /** An open dare's words for its hover, as the dare's own narration says it, by what this turn's doors have made of it. */
 export function dareWords(d: DareView["open"][number], mat: DareView["mat"] = null): TipWords {
   if (d.clean !== undefined) {
-    if (d.now === "won") return { title: "Dare met", line: `Your door shut with no panic in the cage. It pays ${d.pays} ${MONEY} as the turn ends.` };
-    if (d.now === "lost") return { title: "Dare lost", line: `The door shut with panic in the cage, or the cage burst. A forfeit of ${d.forfeit} health lands at the start of your next turn.${matSaid(mat)}` };
+    if (d.now === "won") return { title: "Dare met", line: `Your door shut with no extra push in the cage. It pays ${d.pays} ${MONEY} as the turn ends.` };
+    if (d.now === "lost") return { title: "Dare lost", line: `The door shut with extra push in the cage, or the cage burst. A forfeit of ${d.forfeit} health lands at the start of your next turn.${matSaid(mat)}` };
     return { title: `Dare: ${CLEAN_DOOR}`, line: `If it does, you get ${cleanPaySaid(d.pays, d.clean.perHead, MONEY)}. If it doesn't, you lose ${d.forfeit} health at the start of your next turn.${matSaid(mat)}` };
   }
   const spare = `with ${d.bet} or fewer to spare`;
@@ -1427,18 +1540,45 @@ export function dareWords(d: DareView["open"][number], mat: DareView["mat"] = nu
   return { title: `Dare: the next door${d.tight === true ? `'s bars hold ${spare}` : ` shuts on ${headWord(d.bet)} or more`}`, line: `If ${d.tight === true ? "they do" : "it does"}, you get ${pays}. If ${d.tight === true ? "they don't" : "it doesn't"}, you lose ${d.forfeit} health at the start of your next turn.${matSaid(mat)}` };
 }
 
-const DARE_CHIP: CSSProperties = { display: "inline-flex", alignItems: "center", gap: 3, padding: "1px 6px", minHeight: 24, boxSizing: "border-box", borderRadius: 12, background: "var(--chip)", color: "var(--on-chip)", fontSize: 15, whiteSpace: "nowrap", flex: "none" };
+const DARE_CHIP: CSSProperties = { display: "inline-flex", alignItems: "center", gap: 3, padding: "1px 6px", minHeight: 24, boxSizing: "border-box", borderRadius: 12, background: "var(--chip)", color: "var(--on-chip)", fontSize: READ, whiteSpace: "nowrap", flex: "none" };
 
-function DareChip(props: { readonly i: number; readonly d: DareView["open"][number]; readonly mat: DareView["mat"] }) {
+/** A dare's end, on its chip, as its sound is heard. */
+const DARE_ENDS = { ms: 240, frames: "@keyframes beast-struck { from { transform: rotate(-5deg) scaleX(0); } } @keyframes beast-dare-paid { from { transform: scale(1.35); } }" } as const;
+
+/**
+ * The chip of a dare the replay has told judged (coordinator, 2026-12-23: "A dare that is lost is struck through or falls
+ * off as its sound is heard, a dare that is won is seen paid."): a lost one is struck through, a won one is filled with his
+ * chalk and says what it paid. Its words keep their place under the pay, so the chips beside it stand still.
+ */
+function DareEnds(props: { readonly now: "won" | "lost"; readonly pays: number }) {
+  const moves = useMoves();
+  const anim = (name: string): CSSProperties => (moves ? { animation: `${name} ${DARE_ENDS.ms}ms ease-out backwards` } : {});
+  return (
+    <>
+      {moves && <style>{DARE_ENDS.frames}</style>}
+      {props.now === "lost" ? (
+        <span data-struck="" style={{ position: "absolute", left: -3, right: -3, top: "calc(50% - 1.5px)", height: 3, borderRadius: 2, background: "currentColor", transform: "rotate(-5deg)", transformOrigin: "left", ...anim("beast-struck") }} />
+      ) : (
+        <span data-paid-dare="" style={{ position: "absolute", inset: -1.5, display: "flex", alignItems: "center", justifyContent: "center", gap: 3, borderRadius: 12, background: HIS, color: "var(--paper)", ...anim("beast-dare-paid") }}>
+          <Glyph name="shut" size={16} />
+          <Glyph name="prize" size={14} />
+          <span>+{props.pays}</span>
+        </span>
+      )}
+    </>
+  );
+}
+
+function DareChip(props: { readonly i: number; readonly d: DareView["open"][number]; readonly mat: DareView["mat"]; /** The replay has told it judged. */ readonly told: boolean }) {
   const d = props.d;
   const w = dareWords(d, props.mat);
   const tip = useTip(w);
   const lost = d.now === "lost";
   return (
-    <span {...tip} {...CLEAR} data-thing="t:dare" data-dare={String(props.i)} data-dare-now={d.now} role="img" aria-label={`${w.title}. ${w.line}`} className="display" style={{ ...DARE_CHIP, ...(lost ? WARN : {}), border: `1.5px ${d.now === "open" ? "dashed" : "solid"} ${d.now === "won" ? HIS : "var(--chip-frame)"}` }}>
+    <span {...tip} {...CLEAR} data-thing="t:dare" data-dare={String(props.i)} data-dare-now={d.now} role="img" aria-label={`${w.title}. ${w.line}`} className="display" style={{ ...DARE_CHIP, ...(lost ? WARN : {}), ...(props.told ? { position: "relative" } : {}), border: `1.5px ${d.now === "open" ? "dashed" : "solid"} ${d.now === "won" ? HIS : "var(--chip-frame)"}` }}>
       <Glyph name={d.now === "won" ? "shut" : "dare"} size={16} />
       {d.tight === true && "≤"}
-      {d.clean === undefined ? <span data-value-of={VALUE.dareBet(props.i)}>{d.bet}</span> : <Glyph name="exact" size={14} />}
+      {d.clean === undefined ? <span data-value-of={VALUE.dareBet(props.i)}>{d.bet}</span> : <Glyph name="into" size={14} />}
       {d.tight === true && <Glyph name="bars" size={14} />}
       <Glyph name="forfeit" size={14} />
       <span data-value-of={VALUE.dareForfeit(props.i)}>{d.forfeit}</span>
@@ -1450,6 +1590,7 @@ function DareChip(props: { readonly i: number; readonly d: DareView["open"][numb
           <span data-dare-ahead="">{d.ahead}</span>
         </>
       )}
+      {props.told && d.now !== "open" && <DareEnds now={d.now} pays={d.pays} />}
     </span>
   );
 }
@@ -1481,12 +1622,73 @@ function ForfeitChip(props: { readonly n: number; readonly owed: boolean; readon
 }
 
 /**
- * The open dares as the replay has judged them so far (`CageTold.dares`, in the order the dare told them): each still
- * open takes the next judgement, so a dare met by the door that ends the fight is drawn met before the page cuts.
+ * The open dares as the replay has judged them so far (`CageTold.dares`), so a dare met by the door that ends the fight is
+ * drawn met before the page cuts. The dare tells them in the order it holds them, those a door of his own judged in the
+ * turn among them, and those stand first: the first told is the first here.
  */
-export function judgedSoFar(open: DareView["open"], told: readonly ("won" | "lost")[]): DareView["open"] {
-  let k = 0;
-  return open.map((d) => (d.now !== "open" || k >= told.length ? d : { ...d, now: told[k++]! }));
+export function judgedSoFar(open: DareView["open"], told: readonly DareTold[]): DareView["open"] {
+  return open.map((d, i) => {
+    const t = told[i];
+    return t === undefined ? d : { ...d, now: t.now, ...(t.now === "won" ? { pays: t.n } : {}) };
+  });
+}
+
+const FORFEIT_CSS = `@keyframes beast-dare-snaps { 0%, 100% { transform: none; } 20% { transform: translateX(-3px) rotate(-3deg); } 60% { transform: translateX(3px) rotate(3deg); } }
+@keyframes beast-dare-left { ${(50 * FORFEIT.snaps) / FORFEIT.breaks}% { transform: none; opacity: 1; } 100% { transform: translate(-9px, 26px) rotate(-24deg); opacity: 0; } }
+@keyframes beast-dare-right { ${(50 * FORFEIT.snaps) / FORFEIT.breaks}% { transform: none; opacity: 1; } 100% { transform: translate(9px, 30px) rotate(28deg); opacity: 0; } }
+@keyframes beast-forfeit-goes { 0%, 14% { transform: scale(.5); opacity: 0; } 25% { transform: scale(1); opacity: 1; animation-timing-function: cubic-bezier(.5,0,.8,.6); } 56% { transform: translate(var(--to-x), var(--to-y)) scale(1.7); opacity: 1; } 62%, 86% { transform: translate(var(--to-x), var(--to-y)) scale(1.5); opacity: 1; } 100% { transform: translate(var(--to-x), var(--to-y)) scale(1.5); opacity: 0; } }`;
+/** How long a move of the page's own takes, at the speed the replay plays at. */
+const usePaced = (ms: number): string => `${Math.round(ms * speedFactor[useSnap().shell.settings.speed])}ms`;
+
+/** The sign of a dare whose forfeit lands: it snaps in two and falls, and is gone. */
+function Breaks(props: { readonly how: "now" | "gone" | null; readonly children: ReactNode }) {
+  const moves = useMoves();
+  const ms = usePaced(FORFEIT.breaks), falls = usePaced(FORFEIT.breaks * 2);
+  if (props.how === null) return props.children;
+  // It keeps its place, so the chips beside it stand still.
+  if (props.how === "gone" || !moves) return <span data-dare-broken="" style={{ display: "inline-flex", visibility: "hidden" }}>{props.children}</span>;
+  const half = (name: string, cut: string): CSSProperties => ({ display: "inline-flex", clipPath: cut, animation: `beast-dare-${name} ${falls} ease-in both` });
+  return (
+    <span data-dare-broken="now" aria-hidden="true" style={{ position: "relative", display: "inline-flex", animation: `beast-dare-snaps ${ms} linear` }}>
+      <style>{FORFEIT_CSS}</style>
+      <span style={half("left", "polygon(-9% -30%, 58% -30%, 44% 48%, 55% 52%, 42% 130%, -9% 130%)")}>{props.children}</span>
+      <span style={{ ...half("right", "polygon(58% -30%, 109% -30%, 109% 130%, 42% 130%, 55% 52%, 44% 48%)"), position: "absolute", inset: 0 }}>{props.children}</span>
+    </span>
+  );
+}
+
+/**
+ * The loss of a lost dare on its way to him: from the sign that breaks, or on a fight's first turn from the note that says
+ * whose it was (fight.tsx `ForfeitNote`), to `to`, where it stands while his health falls. Nothing with motion off: the number pops on him.
+ */
+export function ForfeitFlies(props: { readonly landed: readonly number[]; readonly to: { readonly x: number; readonly y: number } }) {
+  const { landed, to } = props;
+  const moves = useMoves();
+  const here = useRef<HTMLSpanElement>(null);
+  const [from, setFrom] = useState<{ readonly x: number; readonly y: number } | null>(null);
+  const time = usePaced(FORFEIT.breaks + FORFEIT.flies + FORFEIT.stands);
+  const n = landed.at(-1);
+  useLayoutEffect(() => {
+    const own = here.current?.getBoundingClientRect();
+    const sign = (document.querySelector("[data-dare-broken=now]") ?? document.querySelector("[data-forfeit-landed]"))?.getBoundingClientRect();
+    if (own === undefined || own.width === 0 || sign === undefined) return setFrom(null);
+    const k = 100 / own.width;
+    setFrom({ x: (sign.x + sign.width / 2 - own.x) * k, y: (sign.y + sign.height / 2 - own.y) * k });
+  }, [landed.length]);
+  if (n === undefined || !moves) return null;
+  return (
+    <>
+      <style>{FORFEIT_CSS}</style>
+      <span ref={here} aria-hidden="true" style={{ position: "absolute", left: 0, top: 0, width: 100, height: 1, visibility: "hidden", pointerEvents: "none" }} />
+      {from !== null && (
+        <span key={landed.length} data-forfeit-goes={String(n)} aria-hidden="true" style={{ position: "absolute", left: from.x, top: from.y, zIndex: "var(--z-live)", pointerEvents: "none", "--to-x": `${to.x - from.x}px`, "--to-y": `${to.y - from.y}px`, animation: `beast-forfeit-goes ${time} linear both` } as CSSProperties}>
+          <span className="display" style={{ ...DARE_CHIP, ...WARN, transform: "translate(-50%, -50%)", border: "1.5px solid var(--chip-frame)", fontSize: 18 }}>
+            <Glyph name="forfeit" size={18} />−{n}
+          </span>
+        </span>
+      )}
+    </>
+  );
 }
 
 /**
@@ -1498,14 +1700,22 @@ export function DareChips(props: DareChipsProps) {
   const arrived = useArrived(HERO);
   const v = props.dare;
   if (v.open.length + v.due.length + props.owed.length === 0 && v.ahead === undefined) return null;
-  const open = judgedSoFar(v.open, props.told ?? []);
+  const told = props.told ?? [];
+  const open = judgedSoFar(v.open, told);
+  // The forfeits land in the order they were booked: those due before, then those of the dares lost since (mechanics/dare `settle`).
+  const bills = [...v.due.map((_, i) => `d${i}`), ...open.flatMap((d, i) => (d.now === "lost" ? [`o${i}`] : []))];
+  const landed = props.landed ?? 0;
+  const breaks = (key: string): "now" | "gone" | null => {
+    const k = bills.indexOf(key);
+    return k < 0 || k >= landed ? null : k === landed - 1 ? "now" : "gone";
+  };
   return (
     <div data-region="dares" style={{ ...at(props.box), display: "flex", flexWrap: "wrap", alignItems: "flex-start", alignContent: "flex-start", gap: 4, zIndex: "var(--z-live)", ...arrivedStyle(arrived) }}>
       {open.map((d, i) => (
-        <DareChip key={`o${i}`} i={i} d={d} mat={v.mat} />
+        <Breaks key={`o${i}`} how={breaks(`o${i}`)}><DareChip i={i} d={d} mat={v.mat} told={i < told.length} /></Breaks>
       ))}
       {v.due.map((n, i) => (
-        <ForfeitChip key={`d${i}`} n={n} owed={false} mat={v.mat} />
+        <Breaks key={`d${i}`} how={breaks(`d${i}`)}><ForfeitChip n={n} owed={false} mat={v.mat} /></Breaks>
       ))}
       {props.owed.map((n, i) => (
         <ForfeitChip key={`w${i}`} n={n} owed mat={v.mat} />

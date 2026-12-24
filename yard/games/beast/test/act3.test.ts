@@ -72,8 +72,8 @@ describe("act three's encounters", () => {
     expect(new Set(ACT_THREE_THING_KEYS.map((k) => ACT_THREE_THINGS[k].name)).size).toBe(ACT_THREE_THING_KEYS.length);
     const listed = new Set(ACT_THREE_CAST.map((c) => c.id));
     // Office Security is in Act 2's cast, and at the gatehouse too; the Thing in the Old Wing is in Act 1's, and up the
-    // watchtower (2026-12-22).
-    expect([...used].filter((id) => !listed.has(id)).sort()).toEqual([foeId("security"), foeId("old_wing")].sort());
+    // watchtower (2026-12-22); SCP-1048 and the bears it builds are in Act 1's, and in one or two rooms here on Hard (2026-12-23).
+    expect([...used].filter((id) => !listed.has(id)).sort()).toEqual([foeId("security"), foeId("old_wing"), foeId("bear")].sort());
     expect(ACT_THREE.people.map((p) => p.id as string).filter((id) => !listed.has(id))).toEqual([]);
   });
 
@@ -126,27 +126,25 @@ describe("act three on the plan", () => {
     expect(faults).toEqual([]);
   });
 
-  it("plays the gate's page on the Rest row after the queue's fight, and One at a Time on the boss's row", () => {
-    const at = (id: string) => ACT_THREE.scenes.find((x) => x.id === id);
-    expect(at("a3-late.after")?.row).toBe(10);
-    const said = (at("a3-late.after")?.panels ?? []).flatMap((slot) => slot.flatMap((c) => (Array.isArray(c.says) ? c.says : [])));
-    expect(said.some((l) => /SCP-3125/.test(l.says))).toBe(true);
-    expect(at("a3-room")?.row).toBe(11);
-    expect(at("a3-home")?.row).toBe(0);
+  // 2026-12-23, the coordinator: the pages that briefed him are gone (the gate's page, the lead-lined room).
+  it("plays one scene, his block shut, before the first row", () => {
+    expect(ACT_THREE.scenes.map((x) => [x.id, x.row])).toEqual([["a3-home", 0]]);
   });
 
   it("opens on the bible's opening and ends on its ending, its pictures holding every line of Day One", () => {
     const lines = story.scenes.find((s) => s.key === "a3-end")!.lines!;
     const ending = ACT_THREE.act.ending ?? [];
     expect(ending.length).toBe(11);
-    const said = ending.flatMap((slot) => slot.flatMap((c) => (Array.isArray(c.says) ? c.says : [])));
-    expect(said.map((l) => l.says).sort()).toEqual(lines.map((l) => l.text).sort());
+    // A page whose cage stands open says what the same page with somebody in it says, and is shown in its place.
+    const saidOn = (page: (panel: string) => boolean) => ending.flatMap((slot) => slot.flatMap((c) => (page(c.panel) && Array.isArray(c.says) ? c.says.map((l) => l.says) : [])));
+    expect(saidOn((p) => p !== "scene/a3-end-loose").sort()).toEqual(lines.map((l) => l.text).sort());
+    expect(saidOn((p) => p === "scene/a3-end-loose")).toEqual(saidOn((p) => p === "scene/a3-end"));
     expect((ACT_THREE.act.opening ?? []).length).toBeGreaterThan(0);
     expect(ACT_THREE.act.closing).toBeUndefined();
   });
 
   // Regression (the coordinator, 2026-12-23): a run that walked past SCP-3125's room ended on nine lines over one picture
-  // of the yard, with SCP-3125 in a cage that run never shut.
+  // of the yard, with SCP-3125 in a cage that run never shut. So did one that read the script through with all five loose.
   it("shows each moment of its ending in a picture of its own, and SCP-3125 caged only where the run caged it", () => {
     const shown = (ACT_THREE.act.ending ?? []).map((slot) => slot.map((c) => ({ panel: c.panel, needs: c.when.length > 0 })));
     const passed = shown.flatMap((slot) => slot.filter((c) => !c.needs).map((c) => c.panel));
@@ -154,8 +152,8 @@ describe("act three on the plan", () => {
     expect(passed).not.toContain("scene/a3-end");
     // Beaten in its room, it has two pages: he shows it to everybody, and it asks them not to look.
     const beaten = shown.flatMap((slot) => slot.filter((c) => c.needs).map((c) => c.panel));
-    expect(beaten.filter((p) => p === "scene/a3-end").length).toBe(2);
-    expect(new Set([...beaten, ...passed]).size).toBe(beaten.length + passed.length - 1);
+    for (const page of ["scene/a3-end", "scene/a3-end-loose"]) expect(beaten.filter((p) => p === page).length, page).toBe(2);
+    expect(new Set([...beaten, ...passed]).size).toBe(beaten.length + passed.length - 2);
   });
 });
 
@@ -465,7 +463,7 @@ describe("the Doorman's doors", () => {
         s = cageThese(s, [0]);
         cageOf(s).bars = 0;
         // What the end of the turn says he gets out with, before it does.
-        expect(renderObservation(observe(joined, s))).toContain(["at half its nerve", "with a quarter of its nerve left", "with an eighth of its nerve left", "with a sixteenth of its nerve left"][i]!);
+        expect(renderObservation(observe(joined, s))).toContain(["at half the Fright it breaks at", "a quarter short of breaking", "an eighth short of breaking", "a sixteenth short of breaking"][i]!);
         // No Block, so his door does not swing back on him.
         sim(s).enc.player.block = 0;
         s = actTold(s, "endTurn:press").state;
@@ -692,7 +690,12 @@ describe("SCP-3125's room", () => {
     const two = playFirst(one.state);
     expect(two.field).toBe(1);
     expect(hand(two.state)).toBe(before - 4);
+    // The room keeps which it took, for the page to give them back as its door shuts, and they lie in the discard pile.
+    const took = (x: GameState): readonly number[] => (sim(x).enc.mech![CAGE] as unknown as CageState).gate!.taken ?? [];
+    expect(took(two.state)).toHaveLength(2);
+    expect(sim(two.state).enc.piles.discard).toEqual(expect.arrayContaining([...took(two.state)]));
     s = toTheScript().state;
+    expect(took(s)).toEqual([]);
     const full = hand(s);
     const after = playFirst(s);
     expect(after.field).toBe(0);
@@ -717,10 +720,21 @@ describe("SCP-3125's room", () => {
     expect(count(s, CHAIN.portal)).toBe(1);
     expect(count(s, CHAIN.spider)).toBe(0);
     for (const t of FIGHT_TURNS) {
-      s = actTold(cageThese(s, []), "endTurn:press").state;
+      r = actTold(cageThese(s, []), "endTurn:press");
+      s = r.state;
+      // Each turn's lines are told as it begins, T5's scene once he has come through T5 (2026-12-23).
+      expect(said(r.events).filter((x) => x.ev === "script").map((x) => x.told), `T${t}`).toEqual(SCRIPT[t]!.map((l) => expect.stringContaining(l.text)));
+      // The machine's own is told before its spider comes in (2026-12-23, as asked).
+      const told = r.events.findLastIndex((e) => e.e === "mech" && e.ev === "script"), comes = r.events.findIndex((e) => e.e === "arrived");
+      expect(comes, `T${t}`).toBeGreaterThan(told);
       expect(count(s, CHAIN.spider), `T${t}`).toBe(t - 2);
       expect(count(s, CHAIN.portal), `T${t}`).toBe(t === 7 ? 0 : 1);
     }
+    r = actTold(cageThese(s, []), "endTurn:press");
+    const lands = r.events.map((e) => e.e).lastIndexOf("hit"), close = r.events.findIndex((e) => e.e === "mech" && e.ev === "script");
+    expect(lands).toBeGreaterThan(-1);
+    expect(close).toBeGreaterThan(lands);
+    expect(said(r.events).filter((x) => x.ev === "script").map((x) => x.told)).toEqual(SCRIPT[LAST_TURN]!.map((l) => expect.stringContaining(l.text)));
   });
 
   // Regression (2026-12-22): over 20 doors of players' winning runs with 30 health or more, a careful player came through
@@ -922,5 +936,5 @@ describe("whole runs of act three", () => {
           const r = playRun(joined, n, difficulty, rand(n), { cap: 60_000, deep: false, policy });
           expect([n, r.result]).not.toEqual([n, "capped"]);
         }
-      }, 300_000);
+      });
 });

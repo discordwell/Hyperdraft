@@ -71,8 +71,10 @@ export type DealMark = { readonly deal: Deal; readonly won: number; readonly tri
 /** The game's deals over a player's profile (core deals.ts `dealTable` is one). */
 export type DealTable<G extends GameShape> = {
   readonly list: readonly Deal[];
-  /** The deals laid out for a run on Hard now; none before the player has won on Hard. */
+  /** The deals laid out for a run on Hard now; none before the player has won on Hard, or lost there as far in as the game asks. */
   offered(profile: ProfileOf<G>): readonly Deal[];
+  /** The one of them that the run just lost laid out, for its ending to lay beside the ways on; null for none, and absent for a game whose losses lay none. */
+  fresh?(profile: ProfileOf<G>): Deal | null;
   /** Every deal of the game, in its own order. */
   wall(profile: ProfileOf<G>): readonly DealMark[];
   /** The profile of a player the page knows to have won on Hard before profiles kept it: the offer stands at once. */
@@ -103,6 +105,12 @@ export type Engine<G extends GameShape> = {
   readonly deals?: DealTable<G> | undefined;
   newRun(setup: RunSetup, profile: ProfileOf<G>): StateOf<G>;
   /**
+   * For a game whose run begins in a fight: how it comes to that, from the same setup and profile: its state before, and the
+   * log of all that opens. The page plays it where the run waited under the first lesson (app/store.ts `endCoached`), so its
+   * foes and cards come in as in any later fight. Absent: they stand there.
+   */
+  begins?(setup: RunSetup, profile: ProfileOf<G>): { readonly before: StateOf<G>; readonly log: Log<EventOf<G>> };
+  /**
    * What the game opens by itself, by name (the page's address, `?start=<name>`, or a control the game's title draws):
    * each its whole state for a seed. It is no run of the player's: nothing of it is saved, counted or recorded, and the
    * run in the slot waits as it was left.
@@ -111,6 +119,11 @@ export type Engine<G extends GameShape> = {
   /** The variant a state plays, or null for the default. */
   variantOf(state: StateOf<G>): string | null;
   observe(state: StateOf<G>): ObsOf<G>;
+  /**
+   * `observe` without what each action would do from there, where that is a good part of its work: for a check that steps
+   * through many states and reads what `facts` give of each (the sweep). Absent, it reads `observe`.
+   */
+  counted?(state: StateOf<G>): ObsOf<G>;
   legal(obs: ObsOf<G>): readonly Legal<G>[];
   /** One action by its key, read again against the state: the new state and the step's whole log, or why not. */
   step(state: StateOf<G>, key: ActionKey): Stepped<G> | Refused;
@@ -128,8 +141,13 @@ export type Engine<G extends GameShape> = {
   narrate(log: Log<EventOf<G>>, before: ObsOf<G>, after: ObsOf<G>): readonly string[];
   /** Whether a step's replay is the player's own (their play): a press during it finishes it; any other replay a press skips. */
   own(action: ActionOf<G>): boolean;
-  /** Whether undo may take a step back: one that showed nothing hidden before it. */
-  undoable(action: ActionOf<G>, log: Log<EventOf<G>>): boolean;
+  /**
+   * Whether a step may be taken back on either difficulty: one that showed nothing hidden before it, and what one chose at a
+   * stop until one moves on (session/way.ts has the owner's words, 2026-12-24). `before`: the state it was taken from (a game
+   * on packages/core asks its `takesBack`). On Regular UNDO goes further, and the shell alone knows it: no game asks its
+   * difficulty here.
+   */
+  undoable(action: ActionOf<G>, log: Log<EventOf<G>>, before: StateOf<G>): boolean;
   /**
    * How many of the steps undo can take back one press takes, and which of them it is named by (an index of `keys`, the
    * steps' keys from the oldest): for a game with a menu, whose opening and shutting are steps that plan nothing. Absent:
@@ -142,8 +160,10 @@ export type Engine<G extends GameShape> = {
   closesChunk(log: Log<EventOf<G>>): boolean;
   /**
    * What a step means to the reader of people's runs (`pnpm yard runs`, @yard/protocol RunMark): the fight it opens,
-   * each card played, the fight's end, with the hero's health. Read only when a run is replayed in Node, never in the
-   * page. A game that leaves it out has its runs counted with no table per fight, and the reader says so.
+   * each card played, the fight's end, with the hero's health. Read when a run is replayed in Node, and on the page: by a
+   * game that can look back at a lost fight (game.ts `GameClient.lookback`), and for where UNDO ends on Regular, the last
+   * fight of an act won (`act`). A game that leaves it out has its runs counted with no table per fight, and the reader says
+   * so; UNDO goes back to its run's start.
    */
   marks?(log: Log<EventOf<G>>, before: ObsOf<G>, after: ObsOf<G>): readonly RunMark[];
   /**
@@ -191,6 +211,8 @@ export type Profiles<G extends GameShape> = {
   /** The profile once a run has started (what a new run counts as seen). */
   started(profile: ProfileOf<G>, state: StateOf<G>): ProfileOf<G>;
   afterRun(profile: ProfileOf<G>, state: StateOf<G>, result: "won" | "lost"): ProfileOf<G>;
+  /** The profile once a run is left for a new one, where it stood (what the new one need not deal again). */
+  left?(profile: ProfileOf<G>, state: StateOf<G>): ProfileOf<G>;
   /** The profile once the run saved with it was refused, a run of another build: the player did not give that run up. */
   refused?(profile: ProfileOf<G>): ProfileOf<G>;
 };

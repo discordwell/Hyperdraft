@@ -1,10 +1,10 @@
-# Moult: the build in which old Shell counts double (34a77dd4e), read by 09:38 UTC on 23 December 2026
+# Moult: the same five starts by hand on Hard (404d1856b), read by 06:01 UTC on 24 December 2026
 
-- **A strong human who plans two turns ahead still wins nearly every run on Hard.** Five starts were played by hand and all five were won, with 46, 50, 50, 10 and 68 of 70 health at the end. On the build before (b9351856d) it was nine of ten.
-- **Waiting with the moult is a choice now, but only sometimes.** Of 86 first moults in Acts 2 and 3, 71 came on turn 1 and 15 on turn 2. Waiting nearly always paid: 32 Might instead of 16 against Thumb-splitter, 52 instead of 10 against Perkin Loy.
-- **Gin Trap takes that choice away.** With it nearly every hand ends the fight at once, so there is nothing to wait for. The four runs that had it waited 8 times in 70 and never in Act 3; the one without it waited 7 times in 16 and went best.
-- **Act 3 before its boss is still too kind.** Doorhead and Master Gunner fell on turn 1 in all four runs that met them, and The King's Tongue, with 560 health, in all three.
-- **Three things stand up:** Perkin Loy (2 to 60 health, 4 to 7 turns), Sir Aubrey's Sac (24 to 36 health, whatever you hold) and Two Coursers, whose blows double when you have too little Shell on.
-- **Nothing to decide:** The Queue, Three Gentlemen of the Seam, and Four Pismires in Act 1.
-- **What to change first:** Gin Trap, then more foes of Act 3 that punish a moult made too early, as the Coursers do. Loy is hard enough. (He was made a little harder after this build.)
-- How: five runs on Hard played card by card by readers who see only the screen. The computer players were not run on this build; on the one before they won 11 of 30 and, with a person's habits, 1 of 30.
+- **A strong human wins nearly every run on Hard.** All five were won, with 51 to 72 health left. On the two builds before it was four of five.
+- **Perkin Loy as your squire takes nothing from a good deck.** Four met him and every point of health they lost was the price of their own cards. He is down in 4 to 6 turns, and his length comes from the rule that no turn takes him below two thirds and then one third.
+- **The second room of the wood asks something now:** 3 to 10 health, where it was 0 to 3. The first room still costs nothing.
+- **The Thumb-splitter is fair.** Its arm no longer falls at a moment the screen did not name, and nobody came out of it more than 5 health poorer.
+- **Who comes in during a fight is seen by everybody, and in Act 3 it hardly matters.** Six rooms there had a newcomer, and together they cost 1 health. In the wood he makes a player keep Shell for him or kill him first.
+- **Vinegaroon and Taster is the ordinary room of Act 3 that hurts:** 18 and 7 health in two of six meetings.
+- **What to change first:** give Loy as your squire a blow that a miss or a fed limb does not answer. Then let the newcomers of Act 3 act on the turn they come in.
+- How: five readers, each playing one run card by card from the start, on the starts of the page before. The live build has other names for cards and the same foes, but for who comes in at two places in Act 3. Room by room for older builds: [moult-rooms.md](moult-rooms.md).

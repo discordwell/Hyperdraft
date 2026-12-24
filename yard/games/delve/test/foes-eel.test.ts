@@ -1,9 +1,11 @@
 // The Lake Eel's question (2026-12-22, the foes' round): its Shock runs the longest unbroken stretch of her row.
 
 import { describe, expect, it } from "vitest";
+import { alone } from "./helpers/alone.ts";
 import type { FoePut, Row } from "./helpers/foe-fight.ts";
 import { asShown, foeFight, press, stateOfFoe } from "./helpers/foe-fight.ts";
 import { edit, read, work } from "./helpers/course-fixture.ts";
+import type { EncSim } from "../../../packages/core/src/index.ts";
 import { changeStacks } from "../../../packages/core/src/index.ts";
 import { encounterState } from "../../../packages/sim/src/index.ts";
 import { game } from "../content/index.ts";
@@ -19,16 +21,26 @@ const shock = (row: Row, opts: Parameters<typeof foeFight>[2] = {}, foes: readon
 };
 
 describe("the Lake Eel's Shock", () => {
-  it("is 8 for each block of the longest stretch on Hard, 4 on Regular: the third block left empty turns 40 into 16", () => {
-    expect(shock(["pick", "pick", "pick", "pick", "pick"])).toEqual({ signs: [[0, 4, 40]], lost: 40 });
-    expect(shock(["pick", "pick", null, "pick", "pick"])).toEqual({ signs: [[0, 1, 16]], lost: 16 });
+  it("is 6 for each block of the longest stretch on Hard, 4 on Regular: the third block left empty turns 30 into 12", () => {
+    expect(shock(["pick", "pick", "pick", "pick", "pick"])).toEqual({ signs: [[0, 4, 30]], lost: 30 });
+    expect(shock(["pick", "pick", null, "pick", "pick"])).toEqual({ signs: [[0, 1, 12]], lost: 12 });
     expect(shock(["pick", "pick", "pick", "pick", "pick"], { hard: false })).toEqual({ signs: [[0, 4, 20]], lost: 20 });
   });
 
+  // 2026-12-23, as asked: "give the hard fight its 8 back, the ordinary rooms keep 6".
+  it("is 8 a block in The Thing in the Lake on Hard, 6 in the ordinary rooms and 4 on Regular, with its Rise on it once", () => {
+    const five: Row = ["pick", "pick", "pick", "pick", "pick"];
+    const shocks = (room: string, hard = true) => shock(five, { room, hard }).lost;
+    expect([shocks("delve_fight_13"), shocks("delve_fight_8"), shocks("delve_a2_lake"), shocks("delve_fight_13", false)]).toEqual([40, 30, 30, 20]);
+    const before = (es: EncSim) => changeStacks(es, { unit: "enemy", uid: es.enc.enemies[0]!.uid }, RISE, 2);
+    expect(shock(five, { room: "delve_fight_13", before })).toEqual({ signs: [[0, 4, 42]], lost: 42 });
+    expect(shock(five, { room: "delve_fight_13" }, [BITE]).lost, "its Bite is the same").toBe(shock(five, {}, [BITE]).lost);
+  });
+
   it("counts every block of a wide card, and what stands from before, flat or not", () => {
-    expect(shock([null, "sledge", null]).signs).toEqual([[1, 3, 24]]);
-    expect(shock([{ stands: "cairn" }, "pick", null, "pick"]).signs).toEqual([[0, 1, 16]]);
-    expect(shock([null, { stands: "cairn" }, null]).signs).toEqual([[1, 1, 8]]);
+    expect(shock([null, "sledge", null]).signs).toEqual([[1, 3, 18]]);
+    expect(shock([{ stands: "cairn" }, "pick", null, "pick"]).signs).toEqual([[0, 1, 12]]);
+    expect(shock([null, { stands: "cairn" }, null]).signs).toEqual([[1, 1, 6]]);
   });
 
   it("is no Shock with nothing laid and nothing standing", () => {
@@ -36,20 +48,20 @@ describe("the Lake Eel's Shock", () => {
   });
 
   it("has Rise and the dark's Ravenous in it once, however long the stretch", () => {
-    expect(shock(["pick", "pick", "pick"], { lit: false }).signs).toEqual([[0, 2, 27]]);
+    expect(shock(["pick", "pick", "pick"], { lit: false }).signs).toEqual([[0, 2, 21]]);
     const risen = shock(["pick", "pick", "pick"], {
       before: (es) => changeStacks(es, { unit: "enemy", uid: es.enc.enemies[0]!.uid }, RISE, 2),
     });
-    expect(risen).toEqual({ signs: [[0, 2, 26]], lost: 26 });
+    expect(risen).toEqual({ signs: [[0, 2, 20]], lost: 20 });
   });
 
   it("is each eel's own on the same stretch, and no eel's that Bites or has lost its move", () => {
-    expect(shock(["pick", "pick", null], {}, [EEL, EEL, BITE])).toEqual({ signs: [[0, 1, 16], [0, 1, 16]], lost: 16 + 16 + 17 });
+    expect(shock(["pick", "pick", null], {}, [EEL, EEL, BITE])).toEqual({ signs: [[0, 1, 12], [0, 1, 12]], lost: 12 + 12 + 17 });
     expect(shock(["pick", "pick", null], {}, [{ ...EEL, stilled: true }])).toEqual({ signs: [], lost: 0 });
   });
 
-  it("asks in the design's words, 4 on Regular and 8 on Hard", () => {
-    expect([false, true].map((hard) => saysOf("delve_eel", hard))).toEqual(["4 for each block.", "8 for each block. Felled, its last runs back from the card that did it, 3 for each."].map((n) => `Its shock runs the longest unbroken stretch of your row, ${n}`));
+  it("asks in the design's words, 4 on Regular and 6 on Hard", () => {
+    expect([false, true].map((hard) => saysOf("delve_eel", hard))).toEqual(["4 a block.", "6 a block (8 in a harder fight), and 3 a block from the card that fells it."].map((n) => `Its shock runs your row's longest unbroken stretch, ${n}`));
   });
 
   it("goes Shock, Bite, Shock, Coil, and its next Shock is counted anew", () => {
@@ -68,7 +80,7 @@ describe("the Lake Eel's Shock", () => {
       ["delve_fight_8", [["Shock", "Coil"], ["Bite", "Shock"], ["Shock", "Bite"], ["Coil", "Shock"]]],
       ["delve_a2_lake", [["Shock", "Bite"], ["Bite", "Shock"], ["Shock", "Coil"], ["Coil", "Shock"]]],
     ] as const) {
-      let s = encounterState(game, { caseId: id as never, difficulty: "hard", soured: false, deck: [], relics: [], flags: [], hp: 70 }, 1000027);
+      let s = alone(encounterState(game, { caseId: id as never, difficulty: "hard", soured: false, deck: [], relics: [], flags: [], hp: 70 }, 1000027));
       const turns = Array.from({ length: 4 }, () => {
         const shown = read(s, game).enc.enemies.map((e) => game.content.enemies[e.enemy]!.pattern.actions.find((a) => a.id === e.intent!.action)!.name);
         s = edit(work(s, "", game).state, (es) => void (es.run.hp = 70), game);

@@ -14,16 +14,21 @@ export type Meant = {
   readonly over: boolean;
   /** Her turn has begun: the next ones are known. */
   readonly next: boolean;
+  /** Who has got into another shell: what is written at his feet is of that one from then on. */
+  readonly into: readonly string[];
 };
-export const STAND: Meant = { at: null, left: 0, done: [], over: false, next: false };
+export const STAND: Meant = { at: null, left: 0, done: [], over: false, next: false, into: [] };
 const lands = (m: Meant): Meant => (m.at === null ? m : { ...m, at: null, left: 0, done: [...m.done, m.at] });
 
 /** What a beat does to them. `same`: it is told together with the one before it. */
 export function meantAfter(m: Meant, b: Beat, same: boolean): Meant {
+  if (b.beat === "own" && b.move.startsWith("puts:")) return { ...m, into: [...m.into, b.who] };
   if (m.over || m.next) return m;
   if (b.beat === "own" && b.move === "dies") return { ...lands(m), over: true };
-  if (b.beat === "turn") return b.who === "player" ? { ...STAND, next: true } : lands(m);
+  if (b.beat === "turn") return b.who === "player" ? { ...STAND, into: m.into, next: true } : lands(m);
   if (b.beat === "own") {
+    // Her card has made it another: a door that shuts does not butt.
+    if (b.move === "means") return { ...m, done: [...m.done, b.who] };
     const move = readMove(b.move);
     if (move !== null) return { ...lands(m), at: b.who, left: move.hits };
     // What it says or what a rule of it does is told as it sets off.

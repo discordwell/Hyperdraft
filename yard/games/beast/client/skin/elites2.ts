@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { paintedTexture } from '../../../../packages/shell/src/cinema/painted-texture.ts';
 import type { Build, Kit, Piece, Point } from './kit.ts';
 import type { Stance } from './foe-acts.ts';
 import { coat, cream, ink, pool, sides, steel, white } from './kit.ts';
@@ -73,6 +74,7 @@ function doctor(kit: Kit) {
   vial.shape(brass, new THREE.CylinderGeometry(2, 2, 3, 12), 0, -1.6, 0);
   vial.ball(white, -.9, -7, 2.6, .52, 1.6, .4);
   const head = joint(body, -2, 30, 3);
+  kit.face(head);
   head.shape(cloth, loft([[-16, 0, -3, 0, 0], [-15, 0, -3, 12, 12], [-10, 0, -2, 15, 14],
     [0, 0, -1, 16, 16], [10, 0, -1, 15, 15], [14, 0, -1, 0, 0]], 36), 0, 0, 0);
   head.shape(bone, loft([[-13, 0, 9, 0, 0], [-12, 0, 9, 7, 7], [-7, 0, 9, 12, 9],
@@ -167,6 +169,7 @@ function patient(kit: Kit) {
   body.box(ink, 0, -13, 13, 4.5, 2.6, 1);
   chest.ball(skin, 0, 30, 1, 7, 10, 6);
   const head = joint(chest, -2, 44, 5);
+  kit.face(head);
   head.shape(skin, loft([[-17, -1, 5, 0, 0], [-16, -1, 5, 8, 8], [-13, -1, 4, 12, 10], [-7, 0, 2, 15, 13],
     [1, 0, 0, 17.5, 15], [10, 0, 0, 17, 14], [15, 0, 0, 13, 11], [18, 0, 0, 0, 0]], 32), 0, 0, 0);
   head.ball(hair, 0, 9, -4, 18, 11, 13);
@@ -291,6 +294,7 @@ function oldMan(kit: Kit) {
   ribs.cord(hide, 3, [-8, 52, 5], [4, 43, 12], [12, 45, 14], [24, 51, 9]);
   back.ball(hide, 6, 56, 0, 12, 14, 12);
   const head = joint(stain);
+  kit.face(head);
   head.shape(hide, loft([[-20, 0, 4, 0, 0], [-19, 0, 5, 7, 8], [-16, 0, 4, 12, 11],
     [-9, 0, 2, 15, 14], [-2, 0, 1, 18, 15], [5, 0, 0, 19, 16.5], [12, 0, -1, 18, 16],
     [18, 0, -1, 14, 13], [21, 0, -1, 8, 8], [22, 0, -1, 0, 0]], 40), 0, 0, 0);
@@ -443,21 +447,16 @@ function clockworks(kit: Kit) {
     height: number, draw: (ctx: CanvasRenderingContext2D) => void) {
     const material = new THREE.MeshBasicMaterial({ color: cream });
     if (typeof document !== 'undefined') {
-      const canvas = document.createElement('canvas');
-      canvas.width = 512;
-      canvas.height = height;
-      const ctx = canvas.getContext('2d');
-      if (ctx) {
+      material.color.setHex(0xffffff);
+      material.map = paintedTexture(512, height, ctx => {
         ctx.fillStyle = '#ffedbf';
-        ctx.fillRect(0, 0, canvas.width, canvas.height);
+        ctx.fillRect(0, 0, 512, height);
         ctx.fillStyle = '#271421';
         ctx.textBaseline = 'middle';
         ctx.textAlign = 'center';
         draw(ctx);
-        material.color.setHex(0xffffff);
-        material.map = new THREE.CanvasTexture(canvas);
-        material.map.colorSpace = THREE.SRGBColorSpace;
-      }
+      });
+      material.map.colorSpace = THREE.SRGBColorSpace;
     }
     const lettering = new THREE.Mesh(geometry, material);
     lettering.position.set(x, y, z);

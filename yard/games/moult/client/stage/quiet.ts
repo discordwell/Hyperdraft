@@ -18,9 +18,13 @@ let on = false, dealing = false, playing = false;
 let at = { x: 0, y: 0 }, lay = { x: 0, y: 0 }, mouse = false;
 /** Where it was as the play began. */
 let from = at;
+/** The page is up and its play has not begun: a mouse that moves by then has moved in it. */
+let before = false;
 /** What it was on when it fell quiet. */
 let was: Element | null = null;
 
+/** The leaf still turns (packages/shell/src/app/turn.ts): what the mouse does then is done on the page that goes. */
+const turning = (): boolean => document.documentElement.dataset["turnTo"] !== undefined;
 const under = (): Element | null => document.elementFromPoint(at.x, at.y);
 const far = (a: typeof at, b: typeof at): boolean => Math.hypot(a.x - b.x, a.y - b.y) > MOVES;
 const told = (x: number) => ({ bubbles: true, cancelable: true, composed: true, pointerType: "mouse", pointerId: 1, isPrimary: true, clientX: at.x + x, clientY: at.y });
@@ -51,6 +55,7 @@ function hears(e: MouseEvent): void {
   if (e.type === "pointermove") {
     mouse = true;
     at = { x: e.clientX, y: e.clientY };
+    if (turning()) from = lay = at;
   }
   if (!on) return;
   if (e.type === "pointermove" && !dealing && far(at, lay)) return answers();
@@ -60,6 +65,7 @@ function hears(e: MouseEvent): void {
 export const quiet = {
   /** A hand is being dealt; `fresh`: on a page that has only just come up, which knows nothing of the mouse yet. */
   falls(fresh: boolean): void {
+    if (!playing) [from, before] = [at, true];
     if (on || !mouse) return;
     on = true;
     dealing = true;
@@ -68,9 +74,10 @@ export const quiet = {
   },
   /** Whether the step still plays: once a frame. Where the mouse lies as it ends is where it has to be moved from. */
   plays(now: boolean): void {
-    if (now && !playing) from = at;
+    if (now && !playing && !before) from = at;
     if (playing && !now && mouse && far(at, from)) setTimeout(pointed, SETTLES_MS);
     playing = now;
+    before = false;
     if (dealing && !now) lay = at;
     dealing = now;
   },

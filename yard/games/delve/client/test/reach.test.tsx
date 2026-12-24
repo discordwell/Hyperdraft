@@ -22,6 +22,7 @@ import { engine } from "../engine.tsx";
 import client from "../index.tsx";
 import type { DelveState, Shape } from "../shape.tsx";
 import { KEY } from "../shape.tsx";
+import { alone } from "../../test/helpers/alone.ts";
 import { courseOf, marksOf, pastWalls, reachingMoves } from "../table.tsx";
 
 const html = (s: string): string => s.replaceAll("&", "&amp;").replaceAll('"', "&quot;").replaceAll("'", "&#x27;");
@@ -37,7 +38,7 @@ function render(state: DelveState): string {
 
 function fight(caseId: string, cards: readonly string[], difficulty: Difficulty = "hard"): DelveState {
   const deck = cards.map((k) => ({ card: kindId(k as never) as never, upgraded: true, tier: 1 }));
-  return { inner: encounterState(game, { caseId: caseId as CaseId, difficulty, soured: false, deck, relics: [] as RelicId[], flags: [], hp: 90 }, 77), row: [] };
+  return { inner: alone(encounterState(game, { caseId: caseId as CaseId, difficulty, soured: false, deck, relics: [] as RelicId[], flags: [], hp: 90 }, 77)), row: [] };
 }
 
 function press(s: DelveState, key: string): DelveState {
@@ -60,6 +61,8 @@ function layAll(s: DelveState, card: string): DelveState {
 
 const thief = Object.values(game.content.enemies).find((e) => e.name === "Lamp-thief")!;
 
+/** The blows over the foes' heads, by their signs. */
+const chipsOf = (page: string) => [...page.matchAll(/data-chip-glyph="(hit|reach)"/g)].map((m) => m[1]);
 const walls = (s: DelveState) => (courseOf(engine.observe(s))?.blocks ?? []).flatMap((b) => (b.stands?.wall === true ? [b.stands.health] : []));
 
 describe("a foe whose hits pass walls", () => {
@@ -70,17 +73,18 @@ describe("a foe whose hits pass walls", () => {
     const next = laid.inner.screen.enc.enemies[0]!.intent?.action;
     expect(thief.pattern.actions.find((a) => a.id === next)?.name).toBe("Snatch");
     const before = render(laid);
-    expect(before).toContain('data-mark="reach"');
+    // Over its head, in the arrow's place, and listed under it.
+    expect(chipsOf(before)).toEqual(["reach"]);
     expect(before).toContain(html("Its Snatch reaches past your walls. Your Guard still takes it first."));
     // The fight itself.
     const built = engine.observe(laid).turn!.after.walls.map((w) => w.health);
     const struck = press(laid, KEY.work);
     expect(built).toHaveLength(2);
     expect(walls(struck), "the walls stand as the Work built them").toEqual(built);
-    expect(laid.inner.run.hp - struck.inner.run.hp, "a hit past them for each light in its sack, on Hard").toBe(THIEF.opens * THIEF.snatch[1]);
+    expect(laid.inner.run.hp - struck.inner.run.hp, "a hit past them for each light in its sack, on Hard as many as it strikes at most").toBe(Math.min(THIEF.opens[1], THIEF.most[1]) * THIEF.snatch[1]);
     // The badge over each wall, while the thief stands there.
     const page = render(struck);
-    // Then, on Hard from turn 3 on, what of every blow comes from behind her.
+    // Then, on Hard from turn 2 on, what of every blow comes from behind her.
     const said = pastWalls(engine.observe(struck))!;
     expect(said).toMatch(/^But the Lamp-thief's Snatch reaches past it\./);
     expect(page).toContain(html(wallLine(said)));
@@ -96,6 +100,9 @@ describe("a foe whose hits pass walls", () => {
     const page = render(s);
     expect(page).toContain(html(wallLine(null)));
     expect(page).toContain(html("Its Snatch reaches past your walls, but a card on your course makes them take it this turn."));
+    // Its blow is a plain one that turn, and says no more that it passes them.
+    const snatch = press(fight("delve_fight_306", ["wall", "getbehind", "getbehind", "getbehind", "getbehind"]), KEY.work);
+    expect([snatch, layAll(snatch, "getbehind")].map((x) => chipsOf(render(x)))).toEqual([["reach"], ["hit"]]);
   });
 
   it("reads each foe's moves at the run's difficulty, and says when only part of a move passes", () => {

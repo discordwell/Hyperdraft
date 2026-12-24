@@ -4,37 +4,19 @@ import type { P } from "./kit.ts";
 import { FLAME, H, Paint, W, f, nights } from "./kit.ts";
 import { blob, boat, shore } from "./places.ts";
 
+export { shark } from "./shark.ts";
+
 const N = nights[2];
 
 /** The moon with the dark across it, and its thin burning edge. */
 function eclipse(p: Paint, x: number, y: number, r: number): string {
+  p.moon = [x, y];
   return `<circle cx="${x}" cy="${y}" r="${r * 4.6}" fill="${p.rad([[0, N.moon, 0.5], [0.2, N.moon, 0.3], [0.42, N.haze, 0.12], [1, N.haze, 0]])}"/><circle cx="${x}" cy="${y}" r="${r * 1.05}" fill="${N.moon}"/><circle cx="${x - r * 0.05}" cy="${y - r * 0.03}" r="${r}" fill="${N.zenith}"/><circle cx="${x + r * 0.84}" cy="${y + r * 0.56}" r="${r * 0.3}" fill="${p.rad([[0, "#fff", 1], [0.3, N.moon, 0.7], [1, N.moon, 0]])}"/>`;
 }
 
-/** The old shark, his back scarred, as long as the jetty, waiting. */
-export function shark(): string {
-  const p = new Paint(N, 400, 61), hot = { x: 206, y: 690, r: 340 };
-  p.sky(null, 0.55);
-  p.add(eclipse(p, 640, 170, 62));
-  const far = shore(p, 3);
-  p.add(far); p.haze(0.4);
-  p.water(far);
-  p.glitter(640, 200, 150, N.moon, 0.7);
-  // Him, under the clear water.
-  const body = blob([[196, 700], [300, 640], [470, 604], [660, 600], [820, 622], [930, 650], [990, 640], [1040, 596], [1030, 660], [1060, 726], [980, 692], [880, 700], [700, 742], [500, 762], [330, 752], [230, 730]] as P[]);
-  p.add(`<g opacity=".92">${p.solid(body, ["#4d3f63", "#191128"], { cool: [2, 7], coolA: 0.55, hot, more: `<path d="M196 712Q420 700 700 700T1040 680V800H196Z" fill="${N.haze}" opacity=".2"/><path d="M356 654q-12 34 2 66M378 648q-12 36 2 72M400 644q-12 38 2 78M422 640q-12 40 2 82" stroke="${N.deep}" stroke-width="5" fill="none"/><path d="M560 622l70 46M590 612l64 50M740 636l-46 52" stroke="${N.rim}" stroke-opacity=".6" stroke-width="3.500"/><path d="M212 712Q262 726 320 716" stroke="${N.deep}" stroke-width="5" fill="none"/>` })}
-    ${p.solid("M470 742Q470 830 390 868Q520 852 590 752Z", ["#3b2f50", "#150e24"], { cool: [2, 2], coolA: 0.3 })}<circle cx="282" cy="682" r="10" fill="#f6e3c4"/><circle cx="280" cy="683" r="5" fill="#120c1e"/><path d="M262 668q20 -10 40 2" stroke="${N.deep}" stroke-width="5" fill="none"/></g>`);
-  let skin = "";
-  for (let i = 0; i < 60; i++) { const x = p.between(180, 1080), y = p.between(590, 790); skin += `M${f(x)} ${f(y)}q${f(p.between(20, 60))} -6 ${f(p.between(50, 140))} 0`; }
-  p.add(`<path d="${skin}" stroke="${N.rim}" stroke-opacity=".16" stroke-width="2.500" fill="none"/>`);
-  p.add(p.solid("M560 612Q600 540 648 414Q658 392 672 414Q676 520 748 616Q650 634 560 612Z", ["#5b4b72", "#241935"], { cool: [-4, 4], coolA: 0.8, hot, more: `<path d="M680 470l-24 16l22 14M690 540l-30 6" stroke="${N.deep}" stroke-width="6" fill="none"/>` }), p.foam(540, 770, 618, 0.8), p.solid("M1000 640Q1010 560 1056 520Q1050 590 1064 650Z", ["#5b4b72", "#241935"], { cool: [-3, 3], coolA: 0.6 }), p.foam(980, 1080, 650, 0.7));
-  p.add(p.rock(20, 850, 330, 150, { hot: { x: 206, y: 700, r: 220 } }), p.pip(190, 712, 118));
-  return p.svg();
-}
-
 /** The last keeper, asleep on his feet beside the light he has kept. */
-export function keeper(): string {
-  const p = new Paint(N, 470, 67), hot = { x: 560, y: 478, r: 430 };
+export function keeper(_: number, out = false): string {
+  const p = new Paint(N, 470, 67, out), hot = { x: 560, y: 478, r: 430 };
   p.sky(null, 0.6);
   p.add(eclipse(p, 250, 180, 46));
   const far = shore(p, 3);
@@ -55,7 +37,7 @@ export function keeper(): string {
   const coat = blob([[322, 760], [306, 640], [330, 540], [372, 470], [420, 452], [466, 478], [498, 560], [516, 650], [508, 762], [420, 772]] as P[]);
   p.add(p.solid(coat, ["#8c7466", "#2c1f2b"], { cool: [3, 2], coolA: 0.4, hot: { ...hot, x: 640, y: 560 }, edge: [-4, 3], more: `<path d="M420 470Q400 620 414 768M372 520Q344 640 350 764M470 520Q486 640 476 764" stroke="#2c1f2b" stroke-width="4" stroke-opacity=".7" fill="none"/><circle cx="366" cy="620" r="15" fill="#33222f"/><circle cx="366" cy="620" r="7" fill="#c9a98a"/><circle cx="480" cy="626" r="15" fill="#33222f"/><circle cx="480" cy="626" r="7" fill="#c9a98a"/>` }));
   p.add(p.solid(blob([[382, 470], [376, 430], [396, 396], [432, 386], [468, 402], [482, 436], [472, 474], [430, 492]] as P[]), ["#a48d7c", "#3a2a36"], { hot: { ...hot, x: 640, y: 480 }, edge: [-4, 2] }), `<path d="M410 394Q396 350 356 344M446 392Q452 346 494 338" stroke="#5a4545" stroke-width="6" fill="none"/><path d="M426 444q10 8 20 0M456 442q8 7 16 -1" stroke="#1d1420" stroke-width="4.500" fill="none" stroke-linecap="round"/><path d="M392 478q40 38 88 -2l10 30q-52 34 -108 4Z" fill="#d9cbb9"/><path d="M430 490l-8 22M452 490l2 22M472 482l10 20" stroke="#8d7a70" stroke-width="3"/>`, `<path d="M506 600Q540 590 556 560V770" stroke="#4a3433" stroke-width="9" fill="none" stroke-linejoin="round"/>`);
-  p.add(p.pip(930, 780, 118, { flip: true }));
+  p.add(p.pip(930, 786, 142, { flip: true, look: [46, 12] }));
   return p.svg();
 }
 
@@ -65,11 +47,11 @@ export function slack(): string {
   p.sky(null, 0.6);
   p.add(eclipse(p, 540, 200, 70));
   const gulls = [[250, 330, 1.2], [360, 280, 0.8], [800, 300, 1], [900, 350, 0.7]].map(([x, y, s]) => `<path transform="translate(${x} ${y}) scale(${s})" d="M-54 -16Q-28 -30 0 0Q28 -30 54 -16Q30 -18 4 10L0 18L-4 10Q-30 -18 -54 -16Z" fill="${N.near}" stroke="${N.rim}" stroke-opacity=".5"/>`).join("");
-  const skiff = boat(p, 540, 476, 210, { hot: { x: 566, y: 430, r: 130 } }), pip = p.pip(560, 464, 84);
-  const over = shore(p, 3) + eclipse(p, 540, 200, 70) + gulls + skiff + pip;
+  const skiff = boat(p, 540, 476, 210, { hot: { x: 566, y: 430, r: 130 } });
+  const over = shore(p, 3) + eclipse(p, 540, 200, 70) + gulls + skiff;
   p.add(shore(p, 3)); p.haze(0.5);
   p.water(over, true);
-  p.add(gulls, `<ellipse cx="540" cy="482" rx="150" ry="7" fill="${N.rim}" opacity=".28"/>`, p.pip(560, 464, 84), boat(p, 540, 476, 210, { hot: { x: 566, y: 430, r: 130 } }));
+  p.add(gulls, `<ellipse cx="540" cy="482" rx="150" ry="7" fill="${N.rim}" opacity=".28"/>`, p.pip(548, 470, 96, { look: [26, 16], mirror: 470 }), boat(p, 540, 476, 210, { hot: { x: 566, y: 430, r: 130 } }));
   // The wave, held as it curled, its drops hung over it.
   const wave = `M-40 ${H}V700Q60 560 190 520Q320 488 384 560Q414 604 380 640Q372 590 318 588Q250 596 236 680Q236 790 420 ${H}Z`;
   let lines = "";
@@ -97,7 +79,7 @@ export function voice(): string {
   let over = "";
   for (let i = 0; i < 46; i++) { const x = p.between(180, 900), y = p.between(560, 880); over += `M${f(x)} ${f(y)}q${f(p.between(20, 50))} -7 ${f(p.between(60, 150))} 0`; }
   p.add(`<path d="${over}" stroke="${N.water}" stroke-opacity=".75" stroke-width="6" fill="none"/><path d="${over}" stroke="${N.rim}" stroke-opacity=".22" stroke-width="1.500" fill="none" transform="translate(0 -4)"/>`);
-  p.add(p.pip(366, 428, 128), boat(p, 330, 470, 420, { hot }), p.foam(120, 560, 478, 0.5));
+  p.add(p.pip(352, 420, 150, { stance: "lifts", look: [42, -20] }), boat(p, 330, 470, 420, { hot }), p.foam(120, 560, 478, 0.5));
   p.glitter(420, 110, 90, FLAME.glow, 0.7, 486);
   return p.svg();
 }
@@ -128,7 +110,7 @@ export function names(): string {
     for (let i = 0; i < 6 + (n % 3); i++) cut += `M${x - 46 + i * 12} ${y + 40}${["l5 -14l5 14", "v-14q8 2 6 8t-6 6", "v-14h7M0 0", "q8 -4 6 -10t-6 -4", "v-13l8 13v-13"][Math.floor(p.roll() * 5)]!.replace("M0 0", "")}`;
     if (!empty) p.add(`<path d="${cut}" stroke="#a78fae" stroke-opacity=".55" stroke-width="2.500" fill="none" stroke-linecap="round" stroke-linejoin="round"/>`);
   }
-  p.add(p.glow(612, 420, 470, 0.85), `<rect x="${W * 0.5}" width="${W * 0.5}" height="${H}" fill="${p.lin([[0, N.deep, 0], [0.34, N.deep, 0.78], [1, N.deep, 0.95]], [1, 0])}"/>`, p.pip(612, 484, 122), p.sparks(612, 420, 500, 300, 40, FLAME.glow));
+  p.add(p.glow(612, 420, 470, 0.85), `<rect x="${W * 0.5}" width="${W * 0.5}" height="${H}" fill="${p.lin([[0, N.deep, 0], [0.34, N.deep, 0.78], [1, N.deep, 0.95]], [1, 0])}"/>`, p.pip(612, 488, 140, { stance: "turns", look: [136, 8] }), p.sparks(612, 420, 500, 300, 40, FLAME.glow));
   for (const [x, y] of [[250, 270], [768, 470], [900, 270], [352, 662]] as const) p.add(`<rect x="${x - 7}" y="${y - 20}" width="13" height="20" rx="2" fill="#d9cbb9"/>`);
   return p.svg();
 }
@@ -157,6 +139,6 @@ export function wake(): string {
   for (let i = 0; i < 10; i++) p.glitter(690 - i * 14, 40, 26 + i * 22, FLAME.glow, 0.8 - i * 0.06, 392 + i * 38);
   // What fell off her: a hat box, a chair, coal.
   p.add(p.solid("M700 706l74 -14l14 56l-76 12Z", ["#7a4a4a", "#2b1a26"], { cool: [2, 3], coolA: 0.7 }), `<path d="M704 722l74 -13M736 700l14 54" stroke="#d9b98a" stroke-width="5"/>`, p.foam(686, 810, 756, 0.8), p.solid("M430 742l10 -66l12 1l-6 40l52 4l8 -38l11 2l-14 68Z", ["#6b5148", "#231824"], { cool: [2, 2], coolA: 0.6 }), p.foam(410, 530, 748, 0.8));
-  p.add(p.rock(0, 860, 420, 190, { hot }), p.pip(200, 688, 120));
+  p.add(p.rock(0, 860, 420, 190, { hot }), p.pip(200, 692, 146, { stance: "turns", look: [124, 4] }));
   return p.svg();
 }

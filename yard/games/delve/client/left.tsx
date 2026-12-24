@@ -6,14 +6,14 @@
 import type { ReactNode } from "react";
 import type { TipWords } from "../../../packages/shell/src/ui/Tip.tsx";
 import { ChipFace } from "../../../packages/shell/src/ui/plate/PlateParts.tsx";
-import { tierName } from "../mechanics/course/words.ts";
+import { levels, tierName } from "../mechanics/course/words.ts";
 import type { CourseTurn, GlyphName, LeftInHand } from "./shape.tsx";
 import { INK } from "./skin.tsx";
 import type { Names, Sign } from "./signs.tsx";
 import { SignTag, signsListed } from "./signs.tsx";
 import { PEEK_LINE, withoutPeek } from "./table.tsx";
 
-const tiers = (n: number): string => (n === 1 ? "a tier" : `${n} tiers`);
+
 
 /** A chip of this file: its glyph, what stands beside it, and its words. */
 /** `sign`: a foe does it (signs.tsx), and it wears the foes' mark. */
@@ -33,9 +33,9 @@ export function handChips(left: LeftInHand, uid: number): readonly LeftChip[] {
   const out: LeftChip[] = [];
   if (fire !== undefined) {
     const times = fire.times === 1 ? "" : fire.times === 2 ? " twice" : ` ${fire.times} times`;
-    out.push({ glyph: "fires", mark: nth(k + 1), words: { title: "Fires from your hand", line: `After this Work it fires${times} from your hand, ${nth(k + 1)}, at tier ${fire.tier} (${tierName(fire.tier)}).` } });
+    out.push({ glyph: "fires", mark: nth(k + 1), words: { title: "Activates from your hand", line: `After this Work it activates${times} from your hand, ${nth(k + 1)}, at level ${fire.tier} (${tierName(fire.tier)}).` } });
   }
-  if (stay !== undefined) out.push({ glyph: "kept", mark: stay.up === 0 ? "" : `+${stay.up}`, words: { title: "Stays in your hand", line: `After this Work it stays in your hand for next turn${stay.up === 0 ? "" : `, ${tiers(stay.up)} higher for the rest of the fight`}.` } });
+  if (stay !== undefined) out.push({ glyph: "kept", mark: stay.up === 0 ? "" : `+${stay.up}`, words: { title: "Stays in your hand", line: `After this Work it stays in your hand for next turn${stay.up === 0 ? "" : `, ${levels(stay.up)} higher for the rest of the fight`}.` } });
   if (left.gone.includes(uid)) out.push({ glyph: "exhausted", mark: "", words: { title: "Leaves the fight", line: "This Work takes it out of the fight." } });
   return out;
 }
@@ -86,11 +86,11 @@ export function LeftChips(props: { readonly chips: readonly LeftChip[]; readonly
 }
 
 /** A sanded block, now: the card laid there this turn gains. */
-export const sandWords = (n: number): TipWords => ({ title: "Sanded", line: `The card laid here this turn gains ${tiers(n)}. A wide card over two sanded blocks gains once.` });
+export const sandWords = (n: number): TipWords => ({ title: "Sanded", line: `The card laid here this turn gains ${levels(n)}. A wide card over two sanded blocks gains once.` });
 /** A block the Work as laid leaves sanded. */
-export const sandedWords = (n: number): TipWords => ({ title: "Once the course fires", line: `This block is sanded: the card laid here next turn gains ${tiers(n)}.` });
+export const sandedWords = (n: number): TipWords => ({ title: "Once the cards activate", line: `This block is sanded: the card laid here next turn gains ${levels(n)}.` });
 /** An empty block a laid card counts. */
-export const gapWords = (name: string): TipWords => ({ title: "An empty block that counts", line: `${name} counts it: the first card past the gap fires once more for it.` });
+export const gapWords = (name: string): TipWords => ({ title: "An empty block that counts", line: `${name} counts it: the first card past the gap activates once more for it.` });
 
 /** The marks over an empty block of the row as laid: counted by Leave a Gap, and sanded once the Work is done. */
 export function emptyChips(turn: CourseTurn | null, at: number, nameOf: (uid: number) => string): readonly LeftChip[] {

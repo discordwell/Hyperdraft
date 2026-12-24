@@ -43,6 +43,7 @@ import { trophyId } from "../../content/keys.ts";
 import type { CardData, DareCardEv, DareRun, DareState, OpenDare, TrophyKey, Verdict } from "../types.ts";
 import { CAGE, DARE, DARE_CARD_EVS, turnMarks } from "../types.ts";
 import { endForecast, panicNow } from "../cage/words.ts";
+import { plainSaid } from "../cage/plain.ts";
 import { BAR, moneyWorth } from "../cage/value.ts";
 import { CLEAN_DOOR, SHUTS_CLEAN, cleanPaySaid, wonPay } from "./clean.ts";
 import { judge } from "./judge.ts";
@@ -104,6 +105,9 @@ function stakeOf(t: DareNumbers, ev: DareCardEv, n: number): Pick<OpenDare, "bet
 /** What wins a dare, as a card, its line and its event say it: "next door catches two or more". */
 const betsOn = (d: Pick<OpenDare, "bet" | "tight" | "clean">, door: string, catches: string, heads: (n: number) => string = headWord): string =>
   d.clean !== undefined ? `${door} ${SHUTS_CLEAN}` : d.tight === true ? `${door}'s bars hold with ${d.bet} or fewer to spare` : `${door} ${catches} ${heads(d.bet)} or more`;
+
+/** The same on a card's face, where "dare" is underlined and its tip says the next door judges it and the card is used up (2026-12-23, fewer words on a face). */
+const betShort = (d: Pick<OpenDare, "bet" | "tight" | "clean">): string => (d.clean !== undefined ? "shut with no extra push" : d.tight === true ? `${d.bet} or fewer bars spare` : `catch ${d.bet} or more`);
 
 /** A dare's forfeit as it is taken in this fight (`forfeitAt`). The dare keeps it, so what the screen shows is what lands. */
 export function forfeitFor(es: EncSim, open: number): number {
@@ -422,8 +426,8 @@ const END_SAID: Readonly<Record<Exclude<DareEnd, null>, string>> = {
 
 /** What the two ends say of a dare on a clean break, where a door loses it by the panic in the cage. */
 const CLEAN_END_SAID: Partial<typeof END_SAID> = {
-  lost: "The door at this turn's end shuts with panic in the cage, and loses it.",
-  either: "The turn's end loses it either way: a held door shuts with panic in the cage, and a burst loses it too.",
+  lost: "The door at this turn's end shuts with extra push in the cage, and loses it.",
+  either: "The turn's end loses it either way: a held door shuts with extra push in the cage, and a burst loses it too.",
 };
 const endSaid = (d: DareSeen): string => (d.end === undefined || d.end === null ? "" : ` ${(d.clean !== undefined ? CLEAN_END_SAID : d.tight === true ? TIGHT_END_SAID : END_SAID)[d.end] ?? END_SAID[d.end]}`);
 
@@ -510,15 +514,16 @@ export function betText(ev: string, n: Amount, said: (noun: (n: number) => strin
   const t = at === undefined ? DARE_TUNING : dareTuning(at.game);
   const relics = at?.held ?? [];
   const lost = `dare ${forfeitAt(t, 0, relics)} health for`;
-  if (typeof n !== "number") return `${lost} ${t.paysPerHead} ${MONEY} a head: next door catches ${said((k) => (k === 1 ? "thing" : "things"))} or more`;
+  if (typeof n !== "number") return `${lost} ${t.paysPerHead} ${MONEY} a head: catch ${said((k) => (k === 1 ? "thing" : "things"))} or more`;
   const x = stakeOf(t, ev, n);
-  const ahead = x.ahead === undefined ? "" : `, and ${x.ahead} bars next fight`;
-  return `${lost} ${cleanPaySaid(x.pays, x.clean?.perHead ?? 0, MONEY)}${ahead}: ${betsOn(x, "next door", "catches", String)}`;
+  const ahead = x.ahead === undefined ? "" : `, +${x.ahead} bars next fight`;
+  const more = x.clean === undefined || x.clean.perHead === 0 ? "" : `, +${x.clean.perHead} a head past the first`;
+  return `${lost} ${x.pays} ${MONEY}${more}${ahead}: ${betShort(x)}`;
 }
 
 /** The Stunt Mat's words, from the rule it reads (TT-0.3); Prize Budget's are its cage half's (cage-side.ts). */
 export function dareRelicText(_game: Game, relic: Pick<RelicDef, "id">): string | null {
-  if (relic.id === trophyId("stunt_mat")) return "Each dare you take has its forfeit halved, rounded down.";
+  if (relic.id === trophyId("stunt_mat")) return `${plainSaid("stunt_mat")} Each dare you take has its forfeit halved, rounded down.`;
   return null;
 }
 
@@ -532,10 +537,10 @@ const T = DARE_TUNING;
  * `dare.step`'s alone).
  */
 const RULES: readonly MechRule[] = [
-  { id: "dare.bet", text: "A dare card bets on the next door you shut: that it holds a number of things or more, that the bars hold it with only a few to spare, or that no panic is in the cage as it shuts. It is used up when played." },
+  { id: "dare.bet", text: "A dare card bets on the next door you shut: that it holds a number of things or more, that the bars hold it with only a few to spare, or that no extra push is in the cage as it shuts. It is used up when played." },
   { id: "dare.door", text: "A dare is judged by the next door that shuts after you take it, held or not, in the middle of a turn or at its end. Of two doors after it in one turn the first judges it, and a door shut before you took it never does. A Hundred Days' door takes no bars, so it never wins a bet on bars to spare." },
   { id: "dare.burst", text: "A burst before its door loses it. A turn that ends with the cage empty judges nothing, and the dare stays open." },
-  { id: "dare.won", text: `Won, a dare pays ${T.paysPerHead} ${MONEY} for each thing it bets on, ${T.tightPays} for a bet on bars to spare, or ${T.cleanPays} for a bet on no panic. Some also put ${T.aheadBars} bars up as your next fight starts.` },
+  { id: "dare.won", text: `Won, a dare pays ${T.paysPerHead} ${MONEY} for each thing it bets on, ${T.tightPays} for a bet on bars to spare, or ${T.cleanPays} for a bet on no extra push. Some also put ${T.aheadBars} bars up as your next fight starts.` },
   { id: "dare.lost", text: "Lost, its forfeit of health lands on you at the start of the next turn." },
   { id: "dare.step", text: `A dare's forfeit is ${T.forfeit} health, and ${T.step} more for each dare still open when you take it. Nothing refuses a dare.` },
   { id: "dare.cleared", text: "As the room clears, the door that cleared it judges every dare still open. Lost then, its forfeit is owed and lands at the start of your next fight's first turn; in the run's last fight it lands at once, but never takes your last health. Nothing forgives a forfeit." },

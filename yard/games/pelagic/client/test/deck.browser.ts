@@ -60,10 +60,22 @@ async function took(key: string, what: string): Promise<void> {
   await still(page);
   if ((await mine()) !== JSON.stringify(obs())) fault(what, key, "the page and the copy differ");
 }
+/** Where a hand goes for it: as soon as it stands in the page and nothing moves it any more (the sand of the note comes up from under the page, those beside one that swims over close up), and no later: what it leaves behind may not lie over it. */
 const middle = async (sel: string): Promise<{ x: number; y: number }> => {
-  const b = await page.locator(sel).first().boundingBox();
-  if (b === null) throw new Error(`${sel} is not drawn`);
-  return { x: b.x + b.width / 2, y: b.y + b.height / 2 };
+  for (let i = 0; i < 300; i++) {
+    // Null on a page that is just being turned: a press in the instant its picture is taken goes nowhere (packages/shell/src/app/turn.ts).
+    const at = await page.evaluate((q) => {
+      const el = document.querySelector(q);
+      const moves = (a: Animation): boolean => a.playState === "running" && a.effect?.getComputedTiming().iterations !== Infinity && (a.effect as KeyframeEffect).target?.contains(el) === true;
+      const { goesFrom, turnFrom } = document.documentElement.dataset;
+      if (el === null || goesFrom !== undefined || turnFrom !== undefined || document.getAnimations().some(moves)) return null;
+      const { x, y, width, height } = el.getBoundingClientRect();
+      return { x: x + width / 2, y: y + height / 2 };
+    }, sel);
+    if (at !== null && at.y < 934) return at;
+    await page.waitForTimeout(16);
+  }
+  throw new Error(`${sel} never comes to rest in the page`);
 };
 const press = async (sel: string): Promise<void> => {
   const at = await middle(sel);
@@ -86,7 +98,7 @@ const drag = async (uid: number, row: "home" | "down"): Promise<void> => {
 
 /** The deck's page: a card down and another home by taps, both again by drags, a tap refused, and by the keys alone. */
 async function changeDeck(): Promise<void> {
-  await press('[data-control="gang"]');
+  await press('[data-control="deck"]');
   await see("deck");
   const [back] = home();
   if (back === undefined) return fault("nobody is home to take down");
@@ -110,14 +122,14 @@ async function changeDeck(): Promise<void> {
   await drag(out, "home");
   if ((await mine()) !== was) fault("a refused card moved");
   const atHome = (): Promise<boolean> => page.evaluate(() => document.activeElement?.closest('[data-row="home"]') != null);
-  for (let i = 0; i < 4 && !(await atHome()); i++) await page.keyboard.press("ArrowUp");
+  for (let i = 0; i < 9 && !(await atHome()); i++) await page.keyboard.press("ArrowLeft");
   await see("deck-arrows");
   await page.keyboard.press("Enter");
   await took(setting("down", back), "keys down");
   await page.keyboard.press("Enter");
   await took(setting("home", back), "keys home");
   await see("deck-keys");
-  await press('[data-control="drawer-close"]');
+  await press('[data-control="deck"]');
 }
 
 /** One step of the run by its key: with the mouse where the page has its gesture, else by the page's hook. */
@@ -182,8 +194,23 @@ for (let n = 0; n < 3000 && faults < 5; n++) {
       stops++;
       continue;
     }
+    // Regression (2026-12-23): those who may stay home come out of her cards, and a quick press on her cards sent one home.
+    if (rewards === 1) {
+      const cards = await middle('[data-control="deck"]');
+      for (let i = 0; i < 12 && (await page.locator('[data-region="drawer-gang"]').count()) === 0; i++) await page.mouse.click(cards.x, cards.y);
+      await press('[data-control="deck"]');
+    }
     await took(key, "take a card");
     await see(`taken-${rewards}`);
+    const [asked] = obs().deck!.asks;
+    if (asked !== undefined) {
+      // It takes a press once it is there to be seen (stays.tsx `stays-ready`).
+      await page.waitForFunction(() => getComputedStyle(document.querySelector("[data-one] button")!).pointerEvents !== "none");
+      await press("[data-one] button");
+      await page.waitForFunction(() => document.querySelector('[data-control="put-back"]') !== null);
+      const sent = Number((await page.locator('[data-control="put-back"]').first().getAttribute("data-action-key"))!.split(":").at(-1));
+      await took(setting("home", sent), "stays home");
+    }
     const [out] = home();
     console.log("took", v.choice.options[0]!.name, "and home went", home().map(nameOf));
     if (rewards === 1 && out !== undefined) {
@@ -191,10 +218,10 @@ for (let n = 0; n < 3000 && faults < 5; n++) {
       await took(setting("down", out), "put back");
       await see("put-back");
       const other = down()[0]!;
-      await press('[data-control="gang"]');
+      await press('[data-control="deck"]');
       await press(card(other));
       await took(setting("home", other), "tap home");
-      await press('[data-control="drawer-close"]');
+      await press('[data-control="deck"]');
     }
     await changeDeck();
     continue;
@@ -221,7 +248,7 @@ for (let n = 0; n < 3000 && faults < 5; n++) {
   }
   for (const key of keys) await make(key);
 }
-await press('[data-control="gang"]');
+await press('[data-control="deck"]');
 await see("the-end");
 console.log("stops", stops, "health", obs().run.hp, "cards down", down().length, "home", home().map(nameOf), "made", made, "said by the page", await page.evaluate(() => (window as unknown as Win).__yard.errors()));
 await browser.close();

@@ -20,10 +20,11 @@ import { game } from "../../content/index.ts";
 import { STOP } from "../../content/keys.ts";
 import { gestures } from "../gestures.tsx";
 import client from "../index.tsx";
-import { PRACTISE, PRACTISE_WORDS } from "../practise.tsx";
+import { PRACTISE } from "../hub.ts";
 import type { PgState, Shape } from "../shape.tsx";
 import { CONTROL, VALUE } from "../shape.tsx";
 import { CLEAN_OUT, SHOP_WORDS } from "../shop.tsx";
+import { STOP_WORDS } from "../stops.tsx";
 
 const still: Clock = { now: () => 0, loop: () => undefined, frozen: () => true };
 
@@ -102,7 +103,7 @@ describe("the cleaners' practice", () => {
       expect(markup).toContain('data-region="practise"');
       for (const k of paid(store)) expect(keysOn(markup).has(k), k).toBe(true);
       expect(markup).toContain(`data-control="${CONTROL.back}"`);
-      expect(markup).toContain(PRACTISE_WORDS.title);
+      expect(markup).toContain(STOP_WORDS.practiseNow(1).title);
     });
   }
 
@@ -129,7 +130,7 @@ describe("the cleaners' practice", () => {
         const clicks = clicksOf(g, drawn);
         const practice = paid(store).includes(l.key as string);
         if ((l.key as string).startsWith("setting:")) {
-          expect(clicks, what).toEqual([`[data-control="gang"]`, g.at]);
+          expect(clicks, what).toEqual([`[data-control="deck"]`, g.at]);
           continue;
         }
         // A control the page draws is pressed where it stands (the strip and the button stand on both pages); one behind
@@ -191,7 +192,7 @@ describe("the cleaners' practice", () => {
     const markup = draw(store);
     const tag = unescape(markup).match(new RegExp(`<button[^>]*data-control="${CONTROL.removal}"[^>]*>`))?.[0] ?? "";
     expect(tag).toContain("disabled");
-    expect(markup).toContain(PRACTISE_WORDS.poor(store.obs()!.deck!.practice));
+    expect(unescape(markup)).toContain(`data-short=""`);
     // Pressed anyway (a stale press), it shows nothing: the list needs a card she can pay for.
     store.send(CLEAN_OUT.open);
     expect(draw(store)).not.toContain('data-region="practise"');

@@ -18,7 +18,7 @@ import type { Shape, Tried } from "./engine.tsx";
 import { engine } from "./engine.tsx";
 import { behindCount } from "./behind.ts";
 import { eventAt } from "../mechanics/road.ts";
-import { HERO, countChips, countField, deedGlyph, enemyId, traitChips } from "./table.tsx";
+import { HERO, casts, countChips, countField, deedGlyph, enemyId, laterOf, numberIn, partsAs, passing, traitChips } from "./table.tsx";
 
 /** `scene:<n>`: a frame of a scene the run plays, with n of its pictures gone on from (views.tsx `SceneOver`). */
 const SCENE_TAG = "scene";
@@ -44,7 +44,7 @@ function heldChip(p: PartView): { readonly glyph: string; readonly n: number | n
     case "junk":
       return { glyph: "junk", n: null, times: 1 };
     case "mech":
-      return { glyph: deedGlyph(p.ev, p.by), n: p.n === 0 ? null : p.n, times: 1 };
+      return { glyph: deedGlyph(p.ev, p.by, p.n), n: numberIn(p.ev, p.n), times: 1 };
     default:
       return { glyph: "act", n: null, times: 1 };
   }
@@ -89,8 +89,8 @@ export const facts: FactsTable<Shape> = {
       { figure: HERO, statuses: held(e.statuses), intent: null },
       ...e.enemies.map((x) => ({
         figure: enemyId(x.uid),
-        statuses: { ...held(x.statuses), ...Object.fromEntries([...traitChips(x), ...countChips((o as Tried).counts ?? [], x.uid)].map((c) => [c.glyph, c.n])) },
-        intent: x.intentHidden === true ? { unread: true, chips: [] } : x.intent === null ? null : { unread: false, chips: x.intent.parts.map(heldChip) },
+        statuses: { ...held(x.statuses), ...Object.fromEntries([...traitChips(x).filter((c) => c.rests !== true), ...countChips((o as Tried).counts ?? [], x.uid)].map((c) => [c.glyph, c.n])) },
+        intent: x.intentHidden === true ? { unread: true, chips: [] } : x.intent === null ? null : { unread: false, chips: [...partsAs(x.intent.parts, x.traits, heldChip), ...passing(x.intent.parts, casts(e)), ...laterOf(x.traits, x.intent.parts)].map(({ glyph, n, times }) => ({ glyph, n, times })) },
       })),
     ];
   },

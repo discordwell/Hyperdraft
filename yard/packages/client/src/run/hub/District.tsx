@@ -13,9 +13,8 @@ import { useSnap, useStore } from "../../shared/app/context.tsx";
 import type { Frame } from "../../shared/layout/screens.ts";
 import { WIDE, isPhone } from "../../shared/layout/screens.ts";
 import { Art } from "../../shared/ui/Art.tsx";
-import { RunBar } from "../../shared/ui/RunBar.tsx";
+import { HisThings, useHis } from "../../shared/ui/His.tsx";
 import { useTip } from "../../shared/ui/Tip.tsx";
-import { Words } from "../../shared/ui/Words.tsx";
 import { morning } from "../account.ts";
 import { CasePicture, OpenDays } from "../LeadCard.tsx";
 import { Fact, PayCoin } from "../parts.tsx";
@@ -54,14 +53,14 @@ function Doorway(props: { readonly figure: ReturnType<typeof figureOf>; readonly
   const f = props.figure;
   // Everyone stands at one height: a head over a lead's arched doorway, whatever the frame beside them.
   const fh = props.w * DOOR_ASPECT * FIGURE_OVER_DOOR;
-  // A contact with no painted figure stands as their bust in an oval frame beside the doorway, at a figure's head
+  // A contact with no painted figure stands as their bust in a round frame beside the doorway, at a figure's head
   // height (hub look, defect 11: a coin-sized bust stuck on the doorway's corner).
   if (f === null && props.bust != null) {
     const bw = props.w * 0.62;
     return (
       <span className="door-wrap" style={{ position: "relative", width: props.w, height: props.h, transform: `translateX(${-props.w * FIGURE_SHIFT}px)` }}>
         {props.children}
-        <span className="figure figure-bust" data-figure={props.bust} style={{ width: bw, height: bw * 1.3, left: `calc(100% - ${props.w * 0.08}px)`, bottom: props.h * 0.18 }}>
+        <span className="figure figure-bust" data-figure={props.bust} style={{ width: bw, height: bw, left: `calc(100% - ${props.w * 0.08}px)`, bottom: props.h * 0.18 }}>
           <Art assetKey={props.bust} act={props.act} fit="cover" />
         </span>
       </span>
@@ -166,7 +165,9 @@ export function District(props: { readonly frame: Frame; readonly district: City
   const way = dayWayOn(obs, store.game.content, snap.dayCase);
   const own = way?.to === "own" && way.case !== null && harrow().where[way.case]?.district === props.district ? way : null;
   const n = pins.length + buildings.length + (own === null ? 0 : 1);
-  const xs = stationXs(n);
+  // The doorways stand right of his leaf and his block.
+  const { column } = useHis();
+  const xs = stationXs(n).map((x) => (column + x * (W - column)) / W);
   // The doorways stand on one line a little above the plate's floor line, their tags hung under them; on a phone high
   // enough that a tag (its words cut to two lines, hub/style.ts) ends over THE MAP (verify r1: a tag's facts ran past
   // the foot of a 390 window).
@@ -182,8 +183,8 @@ export function District(props: { readonly frame: Frame; readonly district: City
       <div className="hub-pic" style={{ inset: 0, filter: quiet ? "brightness(0.6)" : undefined }}>
         <Art assetKey={d.plate} act={act} fit="cover" />
       </div>
-      <RunBar style={{ height: 36 }} />
-      <div className="district-head" data-region="district-head" style={{ top: 48 }}>
+      <HisThings />
+      <div className="district-head" data-region="district-head" style={{ left: "var(--his-column)", top: 16 }}>
         <h1>{d.name}</h1>
         {d.owner !== null && <span className="owner">{d.owner.toUpperCase()}</span>}
       </div>
@@ -206,11 +207,11 @@ export function District(props: { readonly frame: Frame; readonly district: City
       )}
       {quiet && (
         <div className="teaser" data-region="quiet">
-          <Words text="No leads here today." />
+          <Fact sym="folder" n={0} tone="paper" size={30} tip={{ page: "t:lead", title: "No leads here today", line: "" }} />
         </div>
       )}
       {open !== null && openLead !== null && <LeadPop lead={open} obs={obs} x={openLead.x} y={openLead.y} w={250} h={410} frame={props.frame} must={obs.screen.mustFollow?.lead === open.lead} onClose={() => setOpenLead(null)} />}
-      <button type="button" className="back" data-control="back-map" data-move-on="back" style={{ left: 16, bottom: 16 }} onClick={() => store.goHub({ at: "map" })}>
+      <button type="button" className="back" data-control="back-map" data-move-on="back" style={{ left: "var(--his-column)", bottom: 16 }} onClick={() => store.goHub({ at: "map" })}>
         THE MAP
       </button>
     </div>

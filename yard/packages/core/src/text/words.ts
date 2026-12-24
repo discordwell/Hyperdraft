@@ -6,7 +6,8 @@
 // The case track's and the risk resource's own words (steps, symbols, the spend, Drunk) are their mechanic's, and move
 // with it behind the mechanic contract (X4).
 
-import type { Answer, CaseTier, PassPay } from "../content.ts";
+import type { Answer, CaseTier, Gold, PassPay } from "../content.ts";
+import { goldBounds, goldText } from "../run/economy.ts";
 import type { CardSymbol } from "../symbols.ts";
 import type { Game } from "../rules.ts";
 
@@ -122,6 +123,8 @@ export type Words = {
    * run line, a rest's heal and a hit on the player. Absent: `health`.
    */
   readonly heroHealth?: string;
+  /** What a foe's own move calls the others and itself, where the game's cards say another word than "enemy": "every foe gains 1 Strength". */
+  readonly foe?: string;
   /**
    * Which foes the screens and the narration give their number (HH; ask T5-chassis-text: "The Great Tor 1" for a lone
    * foe): absent, "every", as typed actions name a foe, by its name and number; "twins", only a foe that stands beside
@@ -178,6 +181,8 @@ export type Words = {
   readonly encounter?: string;
   /** The run's money, as a noun after its count: "22 gold". Absent: "gold" (ask beast T4-money-words: prize money). */
   readonly money?: string;
+  /** How a sum of it is written. Absent: its count and that noun, "22 gold". "dollars": as a price is, "$22". */
+  readonly sums?: "dollars";
   /**
    * The game's word for a card used up for the fight, as its card's words end with it: absent, "Exhaust", the
    * chassis's; the third game's cards say "Used up" (ask beast T4-look-alike-fate). The look-alike reading reads it as a
@@ -253,6 +258,11 @@ export type Words = {
    * lasting line alone, the chassis's (ask beast T7-junk-words: "Can never be removed." said nothing of the setting).
    */
   readonly hardJunk?: string;
+  /**
+   * What takes a card thrown away as a turn ends out of the deck, where a deal has that (content `DealRules`
+   * thrownIsGone): "the hatchet". A junk card only that can remove says so.
+   */
+  readonly thrownTakenBy?: string;
   /**
    * What a junk card says before how long it lasts, a sentence: "Can't be played." Absent: how long it lasts alone, the
    * first game's, whose players know the word Junk.
@@ -335,13 +345,28 @@ export const relicWord = (w: Pick<Words, "relic">): string => w.relic ?? "relic"
 /** The run's money by the game's word for it (Words.money). */
 export const moneyWord = (w: Pick<Words, "money">): string => w.money ?? "gold";
 
+/** A sum in dollars, or a range of them: "$15", "$10 to $20". */
+export function dollars(g: Gold): string {
+  const { min, max } = goldBounds(g);
+  return min === max ? `$${min}` : `$${min} to $${max}`;
+}
+
+/** What a game's sums are written with (`sumSaid`). */
+type MoneyWords = Pick<Words, "money" | "sums">;
+
+/** A sum of the run's money, or a range of it, as the game writes it: "15 gold", "10 to 20 prize money", "$15". The one place a sum is written. */
+export const sumSaid = (w: MoneyWords, g: Gold): string => (w.sums === "dollars" ? dollars(g) : `${goldText(g)} ${moneyWord(w)}`);
+
+/** The same where what is counted has been said already: "5 more", "$5 more". */
+const sumShort = (w: MoneyWords, g: Gold): string => (w.sums === "dollars" ? dollars(g) : goldText(g));
+
 /** What you spend or pay to stop an action (engine/answer.ts), as a thing: "a key", "lips", "10 gold". */
-export const answerThing = (a: { readonly symbol?: CardSymbol | null; readonly gold?: number | null }, w: Pick<Words, "money">): string =>
-  a.symbol == null ? `${a.gold} ${moneyWord(w)}` : a.symbol === "lips" ? "lips" : a.symbol === "wild" ? "any card" : `a ${a.symbol}`;
+export const answerThing = (a: { readonly symbol?: CardSymbol | null; readonly gold?: number | null }, w: MoneyWords): string =>
+  a.symbol == null ? sumSaid(w, a.gold ?? 0) : a.symbol === "lips" ? "lips" : a.symbol === "wild" ? "any card" : `a ${a.symbol}`;
 
 /** The same as an action's words end on it: "a key stops it", "10 gold stops it, 5 more each time". */
-export const answerSays = (a: Answer, w: Pick<Words, "money">): string =>
-  "does" in a && a.does !== undefined ? `${answerThing(a, w)}: ${a.does.name.toLowerCase()}` : `${answerThing(a, w)} ${"symbol" in a && a.symbol === "lips" ? "stop" : "stops"} it${"gold" in a && a.more > 0 ? `, ${a.more} more each time` : ""}${"gold" in a && a.orCard === true ? "; so does the dearest card in your hand, and he keeps it" : ""}`;
+export const answerSays = (a: Answer, w: MoneyWords): string =>
+  "does" in a && a.does !== undefined ? `${answerThing(a, w)}: ${a.does.name.toLowerCase()}` : `${answerThing(a, w)} ${"symbol" in a && a.symbol === "lips" ? "stop" : "stops"} it${"gold" in a && a.more > 0 ? `, ${sumShort(w, a.more)} more each time` : ""}${"gold" in a && a.orCard === true ? "; so does the dearest card in your hand, and he keeps it" : ""}`;
 
 /** What makes somebody do his second move instead (engine/second.ts): "hit him", "hit anybody", "spend on His coat pocket". */
 export const secondWhen = (when: "hit" | "anyHit" | "reach", step: string | null, but?: string): string => (when === "hit" ? "hit him" : when === "anyHit" ? `hit anybody${but === undefined ? "" : ` but ${but}`}` : `spend on ${step ?? "what he guards"}`);
@@ -364,7 +389,7 @@ export function payWithoutZero(says: string, gold: number): string {
  * now is not said.
  */
 export const passSaid = (pay: PassPay, w: Pick<Words, "money" | "health" | "heroHealth">): string =>
-  [...(pay.health > 0 ? [`${pay.health} ${heroHealthWord(w)}`] : []), ...(pay.gold > 0 ? [`${pay.gold} ${moneyWord(w)}`] : [])].join(" and ");
+  [...(pay.health > 0 ? [`${pay.health} ${heroHealthWord(w)}`] : []), ...(pay.gold > 0 ? [sumSaid(w, pay.gold)] : [])].join(" and ");
 
 /** The player's Block by the game's word for it. */
 export const blockWord = (w: Words): string => w.block ?? "Block";

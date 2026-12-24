@@ -13,6 +13,7 @@ import type { Held, TipWords } from "../src/ui/Tip.tsx";
 import { setInputKind } from "../src/app/input.ts";
 import { ACTING, TAKES_CLICKS, TipLayer, Tips, clickGoesToPage, pageOfOpen, tips as pageTips } from "../src/ui/Tip.tsx";
 import { GFX_ACTING, GFX_HOLD_KEY } from "../gfx/explain.ts";
+import { wordTapped } from "../src/ui/Words.tsx";
 import { EXPLAIN_DEPTH, HOLD_KEY, IN_GRACE_MS, IN_HOVER_MS, isHoldKey } from "../src/ui/explain.ts";
 import { forgetPages, setPagesFile, setThingPages } from "../src/wiki/pages.ts";
 import { setCardFace } from "../src/ui/card/faces.ts";
@@ -244,6 +245,25 @@ describe("the wiki from a held explanation (rule 4)", () => {
   });
 });
 
+describe("a finger's tap on the words of an explanation", () => {
+  /** A word 40 by 16 at each of `at`, one for each line it stands on, with a finger's 14 px over and under it. */
+  const word = (...at: readonly (readonly [x: number, y: number])[]) => ({ getClientRects: () => at.map(([left, y]) => ({ left, right: left + 40, top: y - 14, bottom: y + 16 + 14 })) });
+
+  // Regression (2026-12-23): the lower word lies on top, and a tap on "ore" opened "farthest foe" from the line below.
+  it("is for the word on whose line it lands, where the one a line below reaches over it", () => {
+    const ore = word([100, 40]), foe = word([90, 60]);
+    expect(wordTapped([foe, ore], 110, 48)).toBe(ore);
+    expect(wordTapped([foe, ore], 110, 68)).toBe(foe);
+    expect(wordTapped([foe, ore], 92, 48)).toBe(foe);
+  });
+
+  it("finds a word that goes on in the next line on either, and none where there is none", () => {
+    const next = word([200, 40], [0, 60]), ore = word([10, 40]);
+    expect([wordTapped([next, ore], 220, 48), wordTapped([next, ore], 20, 66), wordTapped([next, ore], 20, 46)]).toEqual([next, next, ore]);
+    expect(wordTapped([next, ore], 120, 48)).toBeNull();
+  });
+});
+
 describe("a finger's hold that opens an explanation", () => {
   beforeEach(() => vi.useFakeTimers());
   afterEach(() => vi.useRealTimers());
@@ -361,6 +381,13 @@ describe("a click outside a held explanation (rule 6)", () => {
     expect(clickGoesToPage(inRoom, inRoom, false)).toBe(false);
   });
 
+  // Regression (a player's film, 2026-12-23): a click on a thing in a shop that was too dear opened the rules at a word of it.
+  it("opens no page for a press on what has said why it takes none, on a word of it neither", () => {
+    const w = wordIn(false);
+    const dear = { ...w, closest: (sel: string) => (sel === "[data-why-not]" ? {} : sel === "[data-tip]" ? dear : null) } as unknown as HTMLElement;
+    expect(clickGoesToPage(dear, dear, false)).toBe(false);
+  });
+
   it("is read by the harness's walker as the shell reads it: what a press acts in, and the key that holds", () => {
     expect(GFX_ACTING).toBe(ACTING);
     expect(GFX_HOLD_KEY).toBe(HOLD_KEY);
@@ -461,17 +488,19 @@ describe("a held card's explanation (rule 7)", () => {
     }
   });
 
+  // Regression (gfx:input explain, 2026-12-23): the keyboard's focus stands its words by a part of the page as a hover
+  // does, was taken for one, and nobody was told the key that holds them.
   it("names the key that holds it to the keys alone, never to a hover after a key was pressed", () => {
     const { store } = testStore();
     const card = el();
     setInputKind("keys");
     try {
-      const shown = (from?: HTMLElement) => {
-        pageTips.show(pageTips.id(), { title: "Strike", line: "Deal 6 damage." }, card, false, from);
+      const shown = (opts?: { readonly by: "keys" }) => {
+        pageTips.show(pageTips.id(), { title: "Strike", line: "Deal 6 damage." }, card, false, card, opts);
         return tagsWith(render(store, createElement(TipLayer)), { "data-tip-hold-key": "" }).length;
       };
-      expect(shown()).toBe(1);
-      expect(shown(card)).toBe(0);
+      expect(shown({ by: "keys" })).toBe(1);
+      expect(shown()).toBe(0);
     } finally {
       setInputKind("mouse");
     }

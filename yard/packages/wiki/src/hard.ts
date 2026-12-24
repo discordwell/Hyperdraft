@@ -4,7 +4,7 @@
 // game heals 12, and nothing on it said that a foe has more health.
 
 import type { ActNo, Bps, CaseId, EnemyDef, Game } from "@yard/core";
-import { andList, capitalize, caseSteps, enemiesOfCase, firstEliteBy, heroHealthWord, initialRun, moneyWord, orList, seed, wordsOf } from "@yard/core";
+import { andList, capitalize, caseSteps, enemiesOfCase, firstEliteBy, heroHealthWord, initialRun, orList, seed, sumSaid, wordsOf } from "@yard/core";
 import { changesOnHard, healthMet } from "./behaviour.ts";
 import { healthSaid, tierSaid } from "./cases.ts";
 import { fightHealSaid, healsBetween } from "./heals.ts";
@@ -23,7 +23,7 @@ export function startsWith(game: Game): string {
   // Every card with its count and the last after "and", so a name with a comma in it stays one card (W1 r2, looker-rules
   // F10: "2 Duck, Hello, Everybody!." read as two cards).
   const deck = andList([...copies].map(([name, n]) => (n === 1 ? name : `${name} ×${n}`)));
-  return `${economy.maxHp} ${heroHealthWord(w)} (also your maximum), ${economy.startGold} ${moneyWord(w)} and ${starterDeck.length} cards: ${deck}.`;
+  return `${economy.maxHp} ${heroHealthWord(w)} (also your maximum), ${sumSaid(w, economy.startGold)} and ${starterDeck.length} cards: ${deck}.`;
 }
 
 /** The junk card Hard puts in the deck, by its name; undefined for a game that has none. */
@@ -83,6 +83,14 @@ function steps(game: Game, fights: readonly CaseId[]): string[] {
   return [`${more.length} of the ${all.length} steps ask for ${least === most ? least : `${least} to ${most}`} more ${most === 1 ? "symbol" : "symbols"}, as each ${w.fight}'s own page says.`];
 }
 
+/** How many of the fights bring in more foes there (core content `CaseDef.hardWaves`). */
+function joined(game: Game, fights: readonly CaseId[]): string[] {
+  const { fight } = wordsOf(game);
+  const more = fights.map((id) => (game.content.cases[id]!.hardWaves ?? []).flatMap((w) => w.enemies).length).filter((n) => n > 0);
+  const [least, most] = [Math.min(...more), Math.max(...more)];
+  return more.length === 0 ? [] : [`${more.length} of the ${fights.length} ${fight}s bring in ${least === most ? numberWord(least) : `${numberWord(least)} to ${numberWord(most)}`} more ${most === 1 ? "foe" : "foes"}, as each ${fight}'s own page says.`];
+}
+
 const percent = (p: number): number => Math.round(100 * p);
 const span = (all: readonly number[]): string => {
   const [least, most] = [Math.min(...all), Math.max(...all)];
@@ -114,19 +122,31 @@ function foes(game: Game, fights: readonly CaseId[], own: Pick<WikiOwn, "enemyPa
   return said.length === 0 ? [] : [...said, "A foe's own page says what it has and does on Hard."];
 }
 
+/** Whether Hard starts on some of the first act's first fights alone (core `ActDef.coldOpensHard`): they then come as often as Hard has it, and no other chance moves. */
+const startsApart = ({ content: { acts: [first] } }: Game): boolean => first.coldOpensHard !== undefined && first.coldOpensHard.length < first.coldOpens.length;
+
+/** What Hard makes of how often a first fight comes, beside its chance on Regular; undefined for any fight whose chance is the same. */
+export function firstOnHard(game: Game, id: CaseId): string | undefined {
+  const [first] = game.content.acts;
+  if (!startsApart(game) || !first.coldOpens.includes(id)) return undefined;
+  return first.coldOpensHard!.includes(id) ? "On Hard it comes more often." : "On Hard it never comes.";
+}
+
 /**
  * What Hard changes of a run, a line each, after what stays: the plan's numbers are Regular's. `fights`: those a run may
- * meet, whose foes are counted. `own`: the game's own parts of a foe's page, which may say more of Hard.
+ * meet, whose foes are counted. `own`: the game's own parts of a foe's page, which may say more of Hard. `joins`: its own
+ * words for who comes in there alone.
  */
-export function onHard(game: Game, fights: readonly CaseId[], own?: Pick<WikiOwn, "enemyParts">): readonly string[] {
+export function onHard(game: Game, fights: readonly CaseId[], own?: Pick<WikiOwn, "enemyParts">, joins?: string): readonly string[] {
   const junk = hardJunkName(game);
   const { waveEarlier } = game.content.economy.hard;
   return [
-    game.content.map === undefined ? "What a stop gives, and how often, is as on Regular. What comes to the board is not, and the map here is Regular's." : "The map and every chance on this page are the same as on Regular.",
+    game.content.map === undefined ? "What a stop gives, and how often, is as on Regular. What comes to the board is not, and the map here is Regular's." : `The map and every chance on this page are the same as on Regular${startsApart(game) ? `, except for Act ${game.content.acts[0].act}'s first fights: Hard has its own` : ""}.`,
     ...board(game),
     ...(junk === undefined ? [] : [`Your deck also holds ${junk}.`]),
     ...heals(game),
     ...foes(game, fights, own),
+    ...(joins === undefined ? joined(game, fights) : [joins]),
     ...steps(game, fights),
     ...(waveEarlier === 0 ? [] : [`Whoever joins a ${wordsOf(game).fight} later comes ${waveEarlier === 1 ? "a turn" : `${numberWord(waveEarlier)} turns`} sooner.`]),
   ];

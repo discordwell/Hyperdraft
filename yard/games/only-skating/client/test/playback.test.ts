@@ -14,10 +14,11 @@ function landing(n: number): Landing {
 }
 
 describe("a landing played back", () => {
-  it.each(["light", "lively"] as MotionLevel[])("is at its blow and past its pause within two and a half seconds however long the line (motion %s)", (level) => {
+  it.each(["light", "lively"] as MotionLevel[])("is at its blow and past its pause within 2.6 seconds however long the line (motion %s)", (level) => {
+    // The page's own numbers (docs/yard/only-skating/polish.md): the line 1500 at most, the breath, and the wind by its force.
     for (const n of [1, 3, 5, 8, 12, 20, 60]) {
       const p = playbackOf(landing(n), level);
-      expect(p.hit + 220 + windowPause(p.landing.deals, null, 0) + FORCE_PAUSE, `${n} tricks`).toBeLessThanOrEqual(2500);
+      expect(p.hit + 220 + windowPause(p.landing.deals, null, 0) + FORCE_PAUSE, `${n} tricks`).toBeLessThanOrEqual(2600);
     }
   });
 
@@ -28,7 +29,21 @@ describe("a landing played back", () => {
       expect(stepAt(p, 0)).toBe(0);
       expect(p.steps[stepAt(p, p.sum - 1)!]).toMatchObject(p.landing.tally.at(-1)!);
       expect(stepAt(p, p.sum)).toBeNull();
-      expect(p.hit - p.sum).toBeGreaterThanOrEqual(300);
+      expect(p.hit - p.sum).toBeGreaterThanOrEqual(220);
+      // The number sets out for whom it hits once it has been seen to stand.
+      expect(p.leaves - p.sum).toBeGreaterThanOrEqual(60);
+    }
+  });
+
+  it("counts faster and faster, and from three tricks on holds its breath before the sum", () => {
+    for (const n of [2, 3, 5, 9]) {
+      const p = playbackOf(landing(n));
+      for (let i = 1; i < n; i++) expect(p.steps[i]!.ms, `${n} tricks, the ${i + 1}th`).toBeLessThanOrEqual(p.steps[i - 1]!.ms);
+      expect(p.steps[0]!.ms).toBeGreaterThan(p.steps.at(-1)!.ms);
+      expect(p.counted).toBeLessThanOrEqual(1500 + n);
+      expect(p.sum - p.counted).toBe(n < 3 ? 0 : 120);
+      // Nothing new is said in it.
+      expect(stepAt(p, p.sum - 1)).toBe(n - 1);
     }
   });
 

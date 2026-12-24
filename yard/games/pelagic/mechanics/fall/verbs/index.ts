@@ -21,7 +21,7 @@ import { castTrick } from "../play.ts";
 import { DID, LAST, SANK } from "../ledger.ts";
 import { doLine, doOwn, oneThing, tell } from "../queue.ts";
 import { fallTuning } from "../tuning.ts";
-import { costOf, dearest, draw, handOf, kindOf, lies, look, moveCard, spentOf } from "./card.ts";
+import { costOf, dearest, dearestNow, draw, handOf, kindOf, lies, look, moveCard, spentOf } from "./card.ts";
 import { BURNED, drop, grow, gulp, vent } from "./food.ts";
 import { SHUT, gain, lay, unlay } from "./ground.ts";
 import { RAISED, SAVES, board, cheaper, comeBack, copy, fuse, guestsLike, join, lift, rejoin, rise, sink, sinkRaised, spit, sunkAway, swallow, turnKin } from "./join.ts";
@@ -71,14 +71,14 @@ const dearestSpent = (c: Ctx): CardRef | null => {
 
 const count = (get: Fn): Name => ({ get, count: true });
 const now = (get: Fn): Name => ({ get });
-const turn = (k: keyof FallState["ledger"]["turn"]): Name => count((c) => c.s.ledger.turn[k]);
+const turn = (k: keyof FallState["ledger"]["turn"]): Name => count((c) => c.s.ledger.turn[k] ?? 0);
 const fight = (k: keyof FallState["ledger"]["fight"]): Name => count((c) => c.s.ledger.fight[k]);
 const word = (w: string): Name => now(() => w);
 
 export const NAMES: Readonly<Record<string, Name>> = {
   // Of this turn.
   joined: turn("joined"), sunk: turn("sunk"), sunkany: turn("sunkany"), lifted: turn("lifted"), tricks: turn("tricks"), cards: turn("cards"), drawn: turn("drawn"), laid: turn("laid"),
-  vented: turn("vented"), burned: turn("burned"), eaten: turn("eaten"), dropcount: turn("dropcount"), mydropped: turn("mydropped"), struckcount: turn("struckcount"), inkedturn: turn("inked"), hunterbled: turn("hunterbled"),
+  vented: turn("vented"), burned: turn("burned"), eaten: turn("eaten"), dropcount: turn("dropcount"), fell: turn("fell"), mydropped: turn("mydropped"), struckcount: turn("struckcount"), inkedturn: turn("inked"), hunterbled: turn("hunterbled"),
   inkedsources: count((c) => Object.keys(c.s.flags).filter((k) => k.startsWith(INKED) && kindOf(c.es, Number(k.slice(INKED.length))) === "source").length),
   // Of the last turn, and of the fight.
   lastjoined: count((c) => c.s.ledger.last.joined),
@@ -117,6 +117,16 @@ export const NAMES: Readonly<Record<string, Name>> = {
   }),
   newest: now((c) => c.s.followers.reduce<Follower | null>((a, f) => (a === null || f.joined > a.joined ? f : a), null)),
   hunter: now((c) => hunterOf(c.es)),
+  /** 1 while the hunter has half its health or less, 0 before. */
+  hunterhalf: count((c) => {
+    const hunter = hunterOf(c.es);
+    return hunter !== null && hunter.hp * 2 <= hunter.maxHp ? 1 : 0;
+  }),
+  /** The card in her hand that costs most as it stands now. Null for an empty hand. */
+  dear_hand: now((c) => {
+    const uid = dearestNow(c.es, c.s);
+    return uid === null ? null : { uid };
+  }),
   lastblow: now((c) => me(c) !== null && c.s.flags[LAST_BLOW] === me(c)!.id),
   all: now(() => MOST_AT_ONCE), kins: word("kins"), foes: word("foes"), followers: word("followers"), now: word("now"), fight: word("fight"),
   // Of the event, and of what she named.
@@ -159,6 +169,12 @@ const sinkSources = (c: Ctx, k: unknown): number => {
 /** Lays these again, one after another, as far as each still lies in the spent pile. */
 const layAgain = (c: Ctx, uids: readonly number[]): void => {
   for (const uid of uids) if (lies(c.es, uid, c.s) === "spent") inTurn(c, () => void lay(c.es, c.s, uid, c.cause));
+};
+/** Lays the next source of her deck: its order is the shuffle's, so it is any of them, and most often one of the colour she has most of. */
+const layNext = (c: Ctx): void => {
+  const { window, unseen } = c.es.enc.piles;
+  const uid = [...window, ...unseen].find((u) => kindOf(c.es, u) === "source");
+  if (uid !== undefined) inTurn(c, () => void lay(c.es, c.s, uid, c.cause));
 };
 /** The spent follower she named, or the dearest there. */
 const spentAim = (c: Ctx, x: Any): number | null => {
@@ -511,6 +527,14 @@ export const VERBS: Readonly<Record<string, Verb>> = {
   remember: v("n", 1, (c, n) => void (c.me !== null && "num" in c.me && (c.me.num = whole(n)))),
   // ---- cards
   draw: v("n", 0, (c, n = 1) => draw(c.es, c.s, Math.min(whole(n), 99), c.cause)),
+  drawfree: v("n", 1, (c, n) => {
+    const had = new Set(handOf(c.es));
+    draw(c.es, c.s, Math.min(whole(n), 99), c.cause);
+    for (const uid of handOf(c.es)) if (!had.has(uid)) {
+      cheaper(c.es, c.s, uid, { n: FREE, until: null });
+      tell(c.es, c.s, FALL_EV.given, 0, { who: { c: uid }, cause: c.cause, gives: "costs" });
+    }
+  }),
   look: v("n spend grow", 1, (c, n, spend, grows) => look(c.es, c.s, whole(n), c.cause, { spend: Boolean(spend), ...(grows ? { grow: whole(grows) } : {}) })),
   totop: v("me", 1, (c, x) => {
     const uid = cardIn(x);
@@ -593,6 +617,7 @@ export const VERBS: Readonly<Record<string, Verb>> = {
   }),
   sinksources: v("n", 1, (c, n) => sinkSources(c, n)),
   relay: v("n", 0, (c, n) => layAgain(c, n === undefined ? (me(c)?.sank ?? []) : c.sank.splice(0, whole(n)))),
+  laynext: v("", 0, (c) => layNext(c)),
   // Two of a word: she takes `n` of her sources back (it says how many went), or (Whale Tooth) this follower keeps a share of its growth.
   carry: v("n share", 1, (c, n, share) => {
     if (isFollower(n)) {

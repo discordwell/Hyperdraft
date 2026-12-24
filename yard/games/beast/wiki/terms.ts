@@ -18,9 +18,10 @@ import { game } from "../content/index.ts";
 import { trophyId } from "../content/keys.ts";
 import { kindId } from "../mechanics/cage/cards.ts";
 import { FIELD_NAME } from "../mechanics/cage/field-words.ts";
+import { keptNames } from "../mechanics/cage/ops/giveaway.ts";
 import { statusNames } from "../mechanics/cage/rules.ts";
 import type { CageCardEv, TrophyKey } from "../mechanics/types.ts";
-import { acts, actsNamed, bagFree, bossHeals, bossPays, bossesBefore, cage, cellOf, dare, dareSizes, doorPrice, hardCard, hardNerve, hardPays, listedAnd, makersOf, numberWord, readMakes, restHeals, storesOffer } from "./pack.ts";
+import { acts, actsNamed, bagFree, bossHeals, bossPays, bossesBefore, cage, cellOf, dare, dareSizes, doorPrice, guestMakers, hardCard, hardMore, hardNerve, hardPays, listedAnd, numberWord, readMakes, restHeals, storesOffer } from "./pack.ts";
 import { QUESTIONS } from "./questions.ts";
 
 const GAME = "beast";
@@ -28,7 +29,6 @@ const GAME = "beast";
 /** Every term's id, so the reading and the rows name one list. A status's term has its status's id. */
 export const T = {
   fright: "fright",
-  nerve: "nerve",
   panic: "panic",
   push: "push",
   bars: "bars",
@@ -185,8 +185,8 @@ export const CARD_WORDS: Readonly<Record<CageCardEv, Says>> = {
   loudAsTop: NONE,
   creep: CREEP,
   creepLoose: CREEP,
-  creepOthers: CREEP,
   doubleCreep: { makes: [T.creeped], reads: [T.creeped] },
+  doubleCreepLoose: { makes: [T.creeped], reads: [T.creeped] },
   haunt: { later: [T.creeped] },
   hauntTwo: { later: [T.creeped] },
   // The stack lands as Fright now, and then the thing has none.
@@ -375,7 +375,7 @@ export const TROPHY_TERMS: Readonly<Record<TrophyKey, Says>> = {
   pleaser: HYPE,
   stunt_mat: NONE,
   double: { makes: [T.hype], reads: [T.hype] },
-  mixed_bag: NONE,
+  mixed_bag: { makes: [T.block, T.bars, T.hype] },
   boombox: { makes: [T.noise] },
   creepy_doll: CREEP,
   bedtime: CREEP,
@@ -390,7 +390,7 @@ export const TROPHY_TERMS: Readonly<Record<TrophyKey, Says>> = {
   clipboard: NONE,
   night_vision: { makes: [T.bars], reads: [T.creeped] },
   whistle: BARS,
-  laugh_track: { makes: [T.hype], reads: [T.panic] },
+  laugh_track: { makes: [T.fright, T.hype], reads: [T.panic] },
   catch_release: HYPE,
   foam_finger: HYPE,
   velvet_rope: { reads: [T.guest] },
@@ -543,11 +543,10 @@ const ASKS: Readonly<Record<string, readonly string[]>> = {
   [`t:${T.cornered}`]: ["got out", "escaped", "broke out", "hit harder", "hits harder", "more damage", "stronger", "angrier"],
   [`t:${T.burst}`]: ["get out", "gets out", "getting out", "escape", "escapes", "cage breaks", "cage broke", "breach"],
   // "Break" is the marks' own word on a thing's line ("3 more Fright to break"), and what he says of it: "without terrifying it".
-  [`t:${T.nerve}`]: ["health", "hit points", "HP", "break a thing", "break an enemy", "break it", "to break", "exact break"],
   [`t:${T.panic}`]: ["terrify", "terrified", "terrifying", "too scared", "too much Fright", "overkill", "more than it needs"],
   "u:cage.nerve": ["kill", "killed", "die"],
   [`t:${T.cage}`]: ["catch", "trap", "capture", "contain", "jail"],
-  [`t:${T.fright}`]: ["scare", "scared", "fear", "damage", "attack", "hurt"],
+  [`t:${T.fright}`]: ["scare", "scared", "fear", "damage", "attack", "hurt", "health", "hit points", "HP", "break a thing", "break an enemy", "break it", "to break", "exact break"],
   [`t:${T.starstruck}`]: ["weak", "weaker", "softer"],
   [`t:${T.spooked}`]: ["vulnerable"],
   [`t:${T.bag}`]: ["deck size", "too many cards", "big deck", "cards in my deck", "bag"],
@@ -602,37 +601,24 @@ export const terms: GameTerms = {
       name: "Fright",
       kind: "term",
       forms: ["Fright", "frighten", "frightens", "frightened"],
-      short: "What fills a thing's nerve. The moment its Fright reaches its nerve, it runs into the cage.",
+      short: "How scared a thing is. It breaks at the number shown on it, and runs into the cage.",
       page: [
-        "A thing's nerve is how much Fright it takes before it runs.",
+        "A thing breaks once its Fright reaches the number shown on it, and runs into the cage, after the card that did it.",
+        "Nothing is killed: a thing leaves the fight only through a shut door.",
         "A card that frightens a thing gives it that much Fright, and a card's Loud gives everything not shut in that much Fright.",
-        "A thing runs into the cage the moment its Fright reaches its nerve, after the card that did it.",
-        "Fright past a thing's nerve is panic.",
+        "Fright that lands exactly there brings no extra push, and past that each point is extra push.",
         // W1 r1, looker-rules F6: a thing's own move takes Fright off too (SCP-3125's), and so does a rule (the Quiet Thing's).
         "Fright falls when the cage is calmed or bursts, when a thing gets out some other way, and when a thing's own rule or move takes it off.",
       ],
       rules: ["cage.nerve", "cage.loud", "cage.run-in", "cage.panic"],
     }),
     row({
-      id: T.nerve,
-      name: "nerve",
-      kind: "term",
-      forms: ["nerve"],
-      short: "How much Fright a thing takes before it runs into the cage.",
-      page: [
-        "A thing's nerve is how much Fright it takes before it runs.",
-        "Nothing is killed: a thing whose Fright reaches its nerve breaks, and runs into the cage.",
-        "Fright that lands exactly on its nerve breaks it with no panic, and past that each point is panic.",
-      ],
-      rules: ["cage.nerve", "cage.run-in"],
-    }),
-    row({
       id: T.panic,
-      name: "panic",
+      name: "extra push",
       kind: "term",
-      forms: ["panic"],
-      short: "Fright past a thing's nerve. In the cage every point of it pushes the bars one harder.",
-      page: ["Fright past a thing's nerve is panic.", "In the cage every point of panic pushes the bars one harder.", "Calming the cage takes it off: all of it, or half with Duck."],
+      forms: ["extra push"],
+      short: "Fright past what a thing breaks at. In the cage every point of it pushes the bars one harder.",
+      page: ["Fright past what a thing breaks at is extra push.", "In the cage every point of it pushes the bars one harder.", "Calming the cage takes it off: all of it, or half with Duck."],
       rules: ["cage.panic"],
     }),
     row({
@@ -640,14 +626,14 @@ export const terms: GameTerms = {
       name: "push",
       kind: "term",
       forms: ["push", "pushes"],
-      short: "How hard what is in the cage pushes on the bars: each thing's own push, and its panic.",
+      short: "How hard what is in the cage pushes on the bars: each thing's own push, and its extra push.",
       page: [
         "Once in the cage, a thing pushes the bars with its own push, shown on it.",
         // W1 r1, looker-rules F5: a thing's push is its own, whatever its class (the Director is Safe and pushes 22).
         "Its push is its own, whatever its class.",
         "Some push harder or softer for what you do or for who is in there with them, and it says how on them.",
         "A thing pushes half as hard once a turn, however many cards say so.",
-        "In the cage every point of panic pushes the bars one harder.",
+        "In the cage every point of Fright past what it breaks at pushes the bars one harder.",
         "As your turn ends, the door shuts if the bars cover the push in the cage.",
       ],
       rules: ["cage.push", "cage.panic", "cage.door"],
@@ -673,10 +659,10 @@ export const terms: GameTerms = {
       name: "cage",
       kind: "term",
       forms: ["cage"],
-      short: "The open cage in the room. A thing runs into it the moment its Fright reaches its nerve.",
+      short: "The open cage in the room. A thing runs into it the moment it breaks.",
       page: [
-        "A thing runs into the cage the moment its Fright reaches its nerve, after the card that did it.",
-        "Some things make another wait, or wait themselves. A thing that waits stays out at its nerve and runs in the moment it's let go. More Fright on it is panic, unless it waits until tomorrow.",
+        "A thing runs into the cage the moment it breaks, after the card that did it.",
+        "Some things make another wait, or wait themselves. A thing that waits stays out once broken and runs in the moment it's let go. More Fright on it is extra push, unless it waits until your next turn.",
         "Some go along with another as it runs in, whatever their Fright, and it says so on them.",
         "No card can aim at a thing in the cage.",
         "As your turn ends, the door shuts on everything in the cage if your bars cover their push. If the bars are short, you hold the door or the cage bursts.",
@@ -726,7 +712,7 @@ export const terms: GameTerms = {
       // A4 r3 (LN704, LN717, LN719): what breaks out breaks a bar for each point it hits for, and no more.
       short: "If the bars are short and you let the cage burst, everything in it gets out, Cornered. Its hits break the bars first, a bar for each point.",
       page: [
-        "Everything in the cage gets out at half its nerve, rounded down, with no panic, and Cornered.",
+        "Everything in the cage gets out at half the Fright it breaks at, rounded down, with no extra push, and Cornered.",
         "On the things' turn, each hit of a thing that got out breaks a bar for each point first, and only what the bars do not take reaches you.",
         "Bars it does not break stay up.",
         "A few things get out without a burst. Each says how on it, and none is Cornered for it.",
@@ -751,12 +737,12 @@ export const terms: GameTerms = {
       name: "calm",
       kind: "term",
       forms: ["calm", "calms", "calmed", "calming"],
-      short: "Calming takes panic off what is in the cage. Duck takes half, and any other calm takes it all.",
+      short: "Calming takes extra push off what is in the cage. Duck leaves half of it, rounded down, and any other calm leaves none.",
       page: [
-        "Calming the cage takes panic off everything in it. There, There calms one thing: the one that pushes hardest.",
-        "Duck leaves each thing half its panic, rounded down.",
-        "Any other calm leaves none: each thing falls back to its nerve.",
-        "Some calms pay you for the panic they take off, in bars, cards, Hype or Block.",
+        "Calming the cage takes extra push off everything in it. There, There calms one thing: the one that pushes hardest.",
+        "Duck leaves each thing half its extra push, rounded down.",
+        "Any other calm leaves none: each thing falls back to the Fright it broke at.",
+        "Some calms pay you for the push they take off, in bars, cards, Hype or Block.",
       ],
       rules: ["cage.panic"],
     }),
@@ -769,7 +755,7 @@ export const terms: GameTerms = {
       page: [
         "When a card has done its act, everything not shut in takes its Loud number as Fright, in the cage or out, its own target too.",
         "Some things do not hear it, and it says when on them.",
-        "A loud card makes the cage harder to hold: its Loud is panic on what is in there, and each point needs one more bar.",
+        "A loud card makes the cage harder to hold: its Loud is extra push on what is in there, and each point needs one more bar.",
       ],
       rules: ["cage.loud"],
     }),
@@ -778,8 +764,9 @@ export const terms: GameTerms = {
       name: "Quiet",
       kind: "keyword",
       forms: ["quiet"],
-      short: "A quiet card makes no noise: it frightens nothing but what its words say.",
-      page: ["A quiet card frightens nothing by its noise.", "A thing a quiet card brings exactly to its nerve runs in with no panic."],
+      // A quiet card wears no mark, so the word says how it is known (as asked, 2026-12-23).
+      short: "A card with no Loud number on it is quiet: it frightens nothing but what its words say.",
+      page: ["A quiet card frightens nothing by its noise.", "A thing a quiet card breaks exactly runs in with no extra push."],
       rules: ["cage.loud"],
     }),
     row({
@@ -902,7 +889,7 @@ export const terms: GameTerms = {
       kind: "term",
       forms: ["Special Guests?"],
       short: "In the cage it counts 1 more head for each, at its door, in its cell and in a dare.",
-      page: [`${listedAnd(makersOf("Special Guest"))} make a thing a Special Guest: in the cage it counts 1 more head for each.`],
+      page: [`${listedAnd(guestMakers)} make a thing a Special Guest: in the cage it counts 1 more head for each.`],
       rules: [],
     }),
     // 2026-12-22 (the cards round): the one word for what stays on a thing and shows on its line, and for nothing else.
@@ -924,8 +911,9 @@ export const terms: GameTerms = {
       name: "Used up",
       kind: "keyword",
       forms: ["used up", "use up"],
-      short: "Once played, it is out until the fight ends.",
-      page: ["A card that is used up is out for the rest of the fight.", "A dare card is used up when played."],
+      // 2026-12-23: what stays of a hand used up left Empty the Warehouse's face for this tip.
+      short: `Once played, it is out until the fight ends. Using up your hand leaves ${keptNames()} in it.`,
+      page: ["A card that is used up is out for the rest of the fight.", "A dare card is used up when played.", `A card that uses up your hand leaves ${keptNames()} in it.`],
       rules: ["dare.bet"],
     }),
     row({
@@ -934,7 +922,7 @@ export const terms: GameTerms = {
       kind: "keyword",
       forms: ["dares?"],
       // W1 r1, looker-rules F16: the door that clears the room moves a lost dare's forfeit to the next fight (rule dare.cleared).
-      short: `A bet on your next door. Won, it pays ${dare.paysPerHead} prize money for each thing it bets on, or ${dare.tightPays} for a bet on bars to spare. Lost, its forfeit of health lands at the start of the next turn, or of your next fight when the door that lost it cleared the room.`,
+      short: `A bet on your next door, and its card is used up. Won, it pays ${dare.paysPerHead} prize money for each thing it bets on, or ${dare.tightPays} for a bet on bars to spare. Lost, its forfeit of health lands at the start of the next turn, or of your next fight when the door that lost it cleared the room.`,
       page: [
         "A dare card bets on the next door you shut: that it holds a number of things or more, or that the bars hold it with only a few to spare.",
         "The next door that shuts after you take it judges it, held or not.",
@@ -1057,14 +1045,14 @@ export const terms: GameTerms = {
       page: [`At a Rest stop, Read makes as many as ${readMakes} cards better, in place of resting.`],
       rules: [],
     }),
-    // The map's Shop stop opens this page (client/grid.tsx `t:shop`), so the wiki in the game says what the hatch does.
+    // The map's Shop stop opens this page (client/grid.tsx `t:shop`), so the wiki in the game says what the Shop does.
     row({
       id: T.shop,
       name: "Shop",
       kind: "term",
       forms: ["Shop", "shop"],
-      short: "Nan's hatch: buy a tray of two things, or pay to take a card out of your deck.",
-      page: ["The Shop sells trays for prize money, two things on each: a trophy or one of Nan's own cards, and a card with it. You buy a tray whole or not at all.", "The Shop takes one card a visit out of your deck, for prize money, and the price rises each time."],
+      short: "SCP-261, a vending machine in the corridor: buy a tray of two things, or pay to take a card out of your deck.",
+      page: ["The Shop is SCP-261, a vending machine that gives something else each time. It sells trays for prize money, two things on each: a trophy or a card only it sells, and a card with it. You buy a tray whole or not at all.", "The Shop takes one card a visit out of your deck, for prize money, and the price rises each time."],
       rules: [],
     }),
     // The run round the fights: the map's signs, trophies, the two settings and a room's bonus. Nothing here names the last
@@ -1100,9 +1088,10 @@ export const terms: GameTerms = {
       forms: ["Regular and Hard", "Regular", "Hard(?! (?:fights?|rooms?|Hat|to)\\b)"],
       short: "The two settings of a run. You choose one as the run starts.",
       page: [
-        `On Hard, bosses and other big things have ${hardNerve} more nerve.`,
+        `On Hard, bosses and other big things take at least ${hardNerve} more Fright to break.`,
         `On Hard, your deck starts with ${hardCard}, a card that can't be played.`,
         `On Hard, you heal ${bossHeals("hard")} your missing health after an act's boss, not all of it.`,
+        ...hardMore.map((l) => `On Hard, ${l[0]!.toLowerCase()}${l.slice(1)}`),
       ],
       rules: [],
     }),
@@ -1125,7 +1114,7 @@ export const terms: GameTerms = {
       kind: "term",
       forms: ["[Ss]ponsors?"],
       short: "A deal you can take as you start a run on Hard: a gift with a catch, and both last the whole run.",
-      page: ["Win a run on Hard, and sponsors' deals are laid out each time you start one on Hard. You take one or none.", "A deal is a gift with a catch, and both last the whole run.", ...dealsOf(game).map((d) => `${d.name}: ${d.face}`)],
+      page: [`Win a run on Hard, and three sponsors' deals are laid out each time you start one there. Until then, each run on Hard you lose in Act ${game.tunings!.asks!.lostIn} adds one, up to three. You take one or none.`, "A deal is a gift with a catch, and both last the whole run.", ...dealsOf(game).map((d) => `${d.name}: ${d.face}`)],
       rules: [],
     }),
   ],

@@ -18,12 +18,12 @@ import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
 import { createReplayer } from "../../../../packages/shell/src/stage/timeline.ts";
 import { renderState } from "../../../../packages/shell/node/sweep.tsx";
 import { game } from "../../content/index.ts";
-import { CLOSER } from "../closer.tsx";
+import { CLOSER } from "../closer-names.ts";
 import client from "../index.tsx";
 import type { Model, Shape, SkateObs } from "../shape.tsx";
 import { offerOf, readHub } from "../shape.tsx";
 import { healedBefore, slice } from "../slice.tsx";
-import { route } from "../views.tsx";
+import { route } from "../laid.tsx";
 
 type Legal = ReturnType<typeof legalActions>[number];
 
@@ -76,9 +76,9 @@ describe("a Rest on the map", () => {
       [1024, 768],
     ] as const) {
       const html = renderState(client, atRest, size);
-      // A gift of the gods is looked at before it is taken: its control brings it up (closer.tsx).
-      const gifts = new Set(offerOf(o).filter((h) => readHub(h.key as string)?.t === "take").map((h) => h.key as string));
-      for (const l of o.legal) expect(tagsWith(html, gifts.has(l.key as string) ? { "data-control": CLOSER.at(l.key as string) } : { "data-action-key": l.key as string }), `${size.join("x")}: ${l.key as string}`).toHaveLength(1);
+      // A gift of the gods is looked at before it is taken, and so is sleep, which ends the Rest: its control brings it up (closer.tsx).
+      const lifted = new Set([offDuty(o, "rest").key as string, ...offerOf(o).filter((h) => readHub(h.key as string)?.t === "take").map((h) => h.key as string)]);
+      for (const l of o.legal) expect(tagsWith(html, lifted.has(l.key as string) ? { "data-control": CLOSER.at(l.key as string) } : { "data-action-key": l.key as string }), `${size.join("x")}: ${l.key as string}`).toHaveLength(1);
     }
   });
 

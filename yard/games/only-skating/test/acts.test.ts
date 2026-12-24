@@ -20,7 +20,7 @@ import { parties, story } from "../bible/story.ts";
 import { SPOT_KINDS, act1, sceneOf, spotOf } from "../content/act1.ts";
 import { act2 } from "../content/act2.ts";
 import { act3 } from "../content/act3.ts";
-import { BAILIFF_OF, DOUBLES, bailiffDefs } from "../content/gods.ts";
+import { BAILIFF_OF, bailiffDefs, doubles } from "../content/gods.ts";
 import type { ActPack, FoeKey } from "../content/keys.ts";
 import { FIGHTS, FIGHT_KEYS, FOES, fight, foe } from "../content/keys.ts";
 import { LEVEL, REGULAR } from "../content/level.ts";
@@ -82,8 +82,8 @@ const ASKS: Readonly<Record<PartyId, { readonly asks: string; readonly holds: (d
   turncoats: { asks: "come owing nothing", holds: (d) => has(d, says(DEBT, "sign"), flagged("oath")) },
   // Their hiding is the line's, read by their party (mechanics/line/foes.ts `lineIntentHidden`).
   seers: { asks: "land to see them", holds: (d) => lineOfFoe(d)?.party === "seers" },
-  // Each of the undercity's has a habit of its own (line/habits.ts), and Brother Many comes apart into two who do.
-  undercity: { asks: "skate round its rule", holds: (d) => lineOfFoe(d)?.habit !== undefined || (d.traits ?? []).some((t) => t.id === "comes_apart") },
+  // Each of the undercity's has a habit of its own (line/habits.ts); Brother Many comes apart into two who do, and Old No plants signs that do (line/spots-hard.ts).
+  undercity: { asks: "skate round its rule", holds: (d) => lineOfFoe(d)?.habit !== undefined || d.id === foe("old_no") || (d.traits ?? []).some((t) => t.id === "comes_apart") },
   // A god's Bailiff: his god under the debt, and his hook in that god's coin.
   collectors: { asks: "the feat, or the arm's price", holds: (d) => godOf(d) !== undefined && has(d, flagged(dueFlag(godOf(d)!))) },
 };
@@ -191,23 +191,21 @@ describe("the parties' acts in their fights (2.12)", () => {
     expect(idleActs(idle)).toEqual(["Idle"]);
   });
 
-  it("grows the Cook's cleaver and Lord Alabaster's 'Off the floor' by one step a round (4 at the act's level, content/level.ts), shown in each intent and said by its trait, and no other act of theirs", () => {
-    for (const [k, growing, act] of [["cook", "Cleaver", 2], ["lord", "Off the Floor, Please", 3]] as const) {
+  it("grows the Cook's cleaver by one step a round (3 at the act's level, content/level.ts), shown in each intent and said by its trait, and no other act of his", () => {
+    for (const [k, growing, act] of [["cook", "Cleaver", 2]] as const) {
       const d = PACK.enemies[foe(k)]!;
       const acts = actsInOrder(d);
       const swings = acts.filter((a) => a.name === growing).map((a) => a.hit!);
       expect(swings.length).toBeGreaterThan(8);
       const rising = swings.slice(0, swings.length - 2);
-      const step = Math.round(4 * LEVEL[act].boss.hit * REGULAR.hit);
+      const step = Math.round(3 * LEVEL[act].boss.hit * REGULAR.hit);
       expect(rising.slice(1).map((n, i) => n - rising[i]!)).toEqual(rising.slice(1).map(() => step));
       for (const name of new Set(acts.map((a) => a.name).filter((n) => n !== growing))) expect(new Set(acts.filter((a) => a.name === name).map((a) => a.hit)).size).toBe(1);
       expect(d.traits?.some((t) => new RegExp(`\\b${step} more`).test(t.says)), `${k}'s trait says ${step} more`).toBe(true);
     }
   });
 
-  it("2.12: the lord holds Block in the pool and throws sand; the Oathless's every hit wears its oath", () => {
-    const lord = PACK.enemies[foe("lord")]!;
-    expect(has(lord, (o) => o.op === "gainBlock", says(LINE, "sand"))).toBe(true);
+  it("2.12: the Oathless's every hit wears its oath", () => {
     const oathless = PACK.enemies[foe("oathless")]!;
     expect(opsOf(oathless).filter(attacks).every(flagged("oath"))).toBe(true);
   });
@@ -227,7 +225,7 @@ describe("the gods' Bailiffs (2.8; content/gods.ts)", () => {
     for (const [i, d] of defs.entries()) {
       const k = KINDS[i]!;
       expect(opsOf(d).filter(attacks).map((o) => (o.op === "attack" ? o.flags : null)), d.id).toEqual([[dueFlag(k)]]);
-      expect(d.traits?.map((t) => t.says), d.id).toEqual([`${MANNER[k]} ${DOUBLES}`]);
+      expect(d.traits?.map((t) => t.says), d.id).toEqual([`${MANNER[k]} ${doubles(k)}`]);
     }
   });
 
@@ -325,6 +323,8 @@ describe("each party's act, planted once in its own fight (the pack's game)", ()
   };
   const canEnd = (s: GameState, payload: string): boolean => legalAction(game, s, `endTurn:${payload}`) !== null;
   const gold = (s: GameState): number => s.run.gold;
+  const kindAt = (s: GameState, k: FoeKey): number => read(game, s).enc.enemies.find((e) => e.enemy === foe(k))!.uid as number;
+  const handAt = (s: GameState): number => read(game, s).enc.piles.hand.length;
   const hpLost = (from: GameState, to: GameState): number => from.run.hp - to.run.hp;
   const enemyHp = (s: GameState, uid: number): number => read(game, s).enc.enemies.find((e) => e.uid === uid)!.hp;
 
@@ -418,7 +418,27 @@ describe("each party's act, planted once in its own fight (the pack's game)", ()
     const [privateer] = foesOn(s0);
     const s = setPlayer(tricks(next(only(s0, [privateer!]), privateer!, says(LINE, "fee")), 2), 99);
     expect(gold(endTurn(game, s, "ride").state)).toBe(gold(s) - 8);
-    expect(gold(endTurn(game, s, `land:${privateer}`).state)).toBe(gold(s));
+    // What his licence pays, and no charge.
+    expect(gold(endTurn(game, s, `land:${privateer}`).state)).toBe(gold(s) + 15);
+  });
+
+  it("the Licensed and the Critic: a card fewer in her next hand (a2-seal, a3-review)", () => {
+    for (const [at, who] of [["a2-seal", "privateer"], ["a3-review", "critic"]] as const) {
+      const s0 = start(at);
+      const uid = kindAt(s0, who);
+      const after = endTurn(game, setPlayer(next(only(s0, [uid]), uid, says(LINE, "lift")), 99), "ride").state;
+      expect([handAt(after), lineIn(game, after).lifted], at).toEqual([handAt(s0) - 1, [uid]]);
+    }
+  });
+
+  it("the Framer: the Block she has left hangs on him (a3-hook)", () => {
+    const s0 = start("a3-hook");
+    const uid = kindAt(s0, "framer");
+    const s = setPlayer(next(only(s0, [uid]), uid, says(LINE, "collect")), 99);
+    const after = endTurn(game, s, "ride").state;
+    const him = read(game, after).enc.enemies.find((e) => (e.uid as number) === uid)!;
+    expect(him.block).toBeGreaterThan(60);
+    expect(read(game, after).enc.player.block).toBe(0);
   });
 
   it("the Huntsman: his net takes 1 Grip off a riding line of 25 or more, and keeps the line (a2-hunt)", () => {
@@ -442,7 +462,7 @@ describe("each party's act, planted once in its own fight (the pack's game)", ()
     const cue = (opsOf(game.content.enemies[foe("mummer")]!).find(flagged("cue")) as { readonly amount: number }).amount;
     const landed = endTurn(game, tricks(s, 1), `land:${mummer}`).state;
     const rode = endTurn(game, tricks(s, 1), "ride").state;
-    expect(hpLost(s, landed)).toBe(cue);
+    expect(hpLost(s, landed), "and 2 health on Regular for landing with Grip left (line/spots3.ts)").toBe(cue + 2);
     expect(hpLost(s, rode)).toBe(2 * cue + LINE_TUNING.closing.first);
   });
 

@@ -15,15 +15,16 @@ import { lineSuits } from "./fit.ts";
 import { fire, lineHandChoice, lineShuffled } from "./effects.ts";
 import { lineCounts } from "./counts.ts";
 import { lineCheck, lineOffersCard, lineOffersRelic } from "./data.ts";
+import { lineOfferWeight } from "./first-offer.ts";
 import { foesCheck, lineEnemyOp, lineHitWords, lineIntentHidden } from "./foes.ts";
 import { getUp } from "./habits.ts";
-import { spotAttack, spotCame, spotGone, spotShows, spotTraits } from "./spots.ts";
+import { spotActed, spotArrivals, spotAttack, spotCame, spotGone, spotKeepsBlock, spotShows, spotTraits } from "./spots.ts";
 import { lineAmountNow, lineNarrate, lineObserve, lineTell } from "./observe.ts";
 import { weigh } from "./park.ts";
 import { landable, lineEndTurn, lineTurnEnd } from "./payload.ts";
 import { lineAfterHit, lineBeforeBlock, lineBlockComing, lineKeepsBlock, lineKeepsHand, lineKeepsUp, lineShortOf, lineTurnStart } from "./ride.ts";
 import { lineScales } from "./scales.ts";
-import { doubledLine, initLine, keepLine } from "./state.ts";
+import { copyLine, doubledLine, initLine, keepLine } from "./state.ts";
 import { LINE_TUNING, lineTuning } from "./tuning.ts";
 import { lineHabitWorth, lineProgress, lineRelicWorth, lineValue, lineWonValue } from "./value.ts";
 import { lineCardText, lineRelicText, lineRules, rulesAt } from "./words.ts";
@@ -34,7 +35,7 @@ export const line: Mechanic<LineState, LineRun | null> = {
   secondWay: false,
   // Its own state; foes' health (a landing, through `dealHit`), arrivals (the Receiver), statuses (a foe's hit sized by
   // the line's rules), Block (grinds, parts), the hand and piles (a seized trick), coin (a fee, the
-  // strongbox, loot), energy (a wipe-out), her health (Blood In, what Dead Hang held).
+  // loot), energy (a wipe-out), her health (Blood In, what Dead Hang held).
   writes: [LINE, "enemies", "arrivals", "statuses", "block", "hand", "piles", "gold", "energy", "hp"],
   tuning: LINE_TUNING,
   get rules() {
@@ -43,6 +44,7 @@ export const line: Mechanic<LineState, LineRun | null> = {
   rulesAt: (game) => rulesAt(lineTuning(game)),
   check: (game) => [...lineCheck(game), ...foesCheck(game)],
   init: (es, run) => initLine(es, run),
+  copy: copyLine,
   run: { init: () => null, close: (es, s, kept) => keepLine(es, s, kept), doubled: doubledLine },
   hooks: {
     turnStart: lineTurnStart,
@@ -54,6 +56,7 @@ export const line: Mechanic<LineState, LineRun | null> = {
     },
     shuffled: lineShuffled,
     turnEnd: lineTurnEnd,
+    foesDone: spotArrivals,
   },
   canPlay: lineCanPlay,
   costs: lineCosts,
@@ -65,6 +68,7 @@ export const line: Mechanic<LineState, LineRun | null> = {
   handChoice: lineHandChoice,
   amountNow: lineAmountNow,
   offersCard: lineOffersCard,
+  offerWeight: lineOfferWeight,
   offersRelic: lineOffersRelic,
   relicSuits: lineSuits,
   relicWorth: lineRelicWorth,
@@ -76,6 +80,7 @@ export const line: Mechanic<LineState, LineRun | null> = {
   hitWords: lineHitWords,
   foes: {
     came: spotCame,
+    acted: spotActed,
     move: spotShows,
     attack: spotAttack,
     traits: spotTraits,
@@ -92,6 +97,7 @@ export const line: Mechanic<LineState, LineRun | null> = {
   afterHit: lineAfterHit,
   draw: lineDraw,
   keepsBlock: lineKeepsBlock,
+  foesKeepBlock: spotKeepsBlock,
   intentHidden: lineIntentHidden,
   progress: lineProgress,
   value: lineValue,

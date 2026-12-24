@@ -31,4 +31,6 @@ export { INTRO_VERSION } from "./channels.ts";
 export { tell, arrivalShow, howOf, pictureOf, canTell, caseStory, leadStory } from "./tell.ts";
 export { cardWords, leadFace, sceneThatTold } from "./card.ts";
 export type { CardWords } from "./card.ts";
+export { found, foundIn, heard } from "./found.ts";
+export { nameOf } from "./names.ts";
 export type * from "./types.ts";
