@@ -285,6 +285,7 @@ const FOE_TERMS: Readonly<Record<FoeWord, Says>> = {
   turn: NONE,
   bill: reads(T.train),
   pack: NONE,
+  crash: NONE,
   rob: reads(T.money),
   tip: makes(T.loose),
   cut: { makes: [T.loose], reads: [T.highball] },

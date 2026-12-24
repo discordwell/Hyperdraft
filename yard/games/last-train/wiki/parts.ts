@@ -80,13 +80,15 @@ function partsOf(id: string, FOES: Readonly<Record<FoeKey, Foe>>): OwnPart[] {
   ];
   if (d.town !== undefined) {
     const model = FOES[d.town.model as FoeKey].name;
-    lines.push(`Each turn it builds ${one(model)} while it has the health for it, until ${numberWord(t.townModels)} stand. The first has ${d.town.hp} health, and each after it has ${d.town.step} more.`);
+    lines.push(`Each turn it builds ${one(model)} while it has the health for it, until ${numberWord(t.townModels)} stand. The first has ${d.town.hp} health, and each after it has ${d.town.step} more.${d.throws === undefined ? "" : " It builds none while the house it throws is on its way or on the line."}`);
     lines.push("It pays for each out of its own health, as much as the model has. So every model you beat brings it nearer its fall.");
     lines.push(`Whether it builds or not, it hits you and your back carriage for ${d.town.shell} each.`);
-    lines.push(`When ${inside(foe.name)} falls, its models go with it and the fight is won.`);
+    lines.push(`When ${inside(foe.name)} falls, its models go with it${d.throws === undefined ? " and the fight is won" : ", and the fight is won once its house is gone too"}.`);
   }
   const town = Object.values(FOES).find((f) => f.data.town?.model === id);
   if (town?.data.town !== undefined) lines.push(`${town.name} builds it out of its own health. The first has ${town.data.town.hp} health, and each after it has ${town.data.town.step} more.`);
+  const thrower = Object.values(FOES).find((f) => f.data.throws?.foe === id);
+  if (thrower !== undefined) lines.push(`${thrower.name} throws it at half its health, and pays its ${thrower.data.throws!.hp} health.`, "Damage and Block count the same against it.");
   if (d.role === "hook") {
     lines.push(`Each card its hook holds gives ${inside(FOES.hangman.name)} ${t.hangmanStep} Strength.`);
     lines.push("Beat it, and every card it holds drops into your discard pile.");

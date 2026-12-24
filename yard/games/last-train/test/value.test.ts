@@ -65,13 +65,15 @@ const model = (hp: number) => ({ key: "town_model", hp, at: MODEL.at, role: "mod
 
 /**
  * A train on a fake Company Town fight: the cards (Headbutt alone by default, at `tier`) on flatcars from 1, the Town at
- * `town` (75) and its `models` ahead of it, and both foes' train data as the pack gives it, so the Town's move builds.
+ * `town` (75) and its `models` ahead of it, and both foes' train data as the pack gives it, so the Town's move builds. It
+ * throws no house at half its health unless the test gives it one (`house`, its health).
  */
-function townTrain(models: readonly ReturnType<typeof model>[], o: { readonly town?: number; readonly cars?: readonly CardKey[]; readonly tier?: number } = {}): { readonly f: FakeFight; readonly ctx: TrainCtx } {
-  const town = FOES.company_town;
+function townTrain(models: readonly ReturnType<typeof model>[], o: { readonly town?: number; readonly cars?: readonly CardKey[]; readonly tier?: number; readonly house?: number } = {}): { readonly f: FakeFight; readonly ctx: TrainCtx } {
+  const { throws, ...builds } = FOES.company_town.data;
+  const town = { ...FOES.company_town, data: { ...builds, ...(o.house === undefined ? {} : { throws: { ...throws!, hp: o.house } }) } };
   const f = fakeFight([{ key: "company_town", hp: o.town ?? 75, at: town.data.at, role: "town" }, ...models]);
   const cars = o.cars ?? ["headbutt"];
-  const ctx = fakeCtx(f, { flatcars: Math.max(4, cars.length), foes: { company_town: town.data, town_model: MODEL } });
+  const ctx = fakeCtx(f, { flatcars: Math.max(4, cars.length), foes: { company_town: town.data, town_model: MODEL, company_house: FOES.company_house.data } });
   cars.forEach((k, i) => onFlatcar(ctx, f, i + 1, addCard(f, i + 1, k, o.tier ?? 0)));
   return { f, ctx };
 }
@@ -321,6 +323,14 @@ describe("the train's value on a fake fight: each part priced by the train's own
     // hits fell that, and one is the Town's. It pays nothing for a third, and the run after takes the 21 it has left.
     const guns = playRuns(townTrain([model(2)], { cars: Array.from({ length: 8 }, (): CardKey => "rivet_gun"), tier: 1, town: 96 }).ctx, leafWith());
     expect(guns.runs.slice(0, 3).map((r) => r.dmg)).toEqual([35, 5, 21]);
+  });
+
+  it("the house the Town throws is run into as the next turn ends: the runs after that hit the Town again", () => {
+    // Eight Rivet Gun+ carriages, 5 each. 200 less 40, and 35 for a model. That is felled with one hit left for the Town, and
+    // a second would take it to half: it throws its house, and has 90. The house is up while the next run hits, and gone
+    // after it. A house left standing would take 30 of the run after.
+    const guns = townTrain([], { cars: Array.from({ length: 8 }, (): CardKey => "rivet_gun"), tier: 1, town: 200, house: 30 }).ctx;
+    expect(playRuns(guns, leafWith()).runs.map((r) => r.dmg)).toEqual([40, 5, 40, 40, 10]);
   });
 
   // A1 r2 verifier finding 3: the Block share's price of the fight left read the models' health too, and no test held it.

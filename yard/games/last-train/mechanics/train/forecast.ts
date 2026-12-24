@@ -474,7 +474,8 @@ function readOn(game: Game, state: GameState, payload: string, draw: Draw, befor
           break;
         }
         hp.set(e.unit.uid as number, Math.max(0, e.after));
-        if (e.delta < 0) dealt(e.unit.uid as number, -e.delta);
+        // What a foe pays of its own health (the Town for its models, and for the house it throws) nothing of hers dealt.
+        if (e.delta < 0 && e.by?.src !== "enemy") dealt(e.unit.uid as number, -e.delta);
         break;
       case "block":
         if (e.unit.unit === "player" && e.delta > 0 && top !== undefined) top.block += e.delta;

@@ -11,13 +11,13 @@
 // 1. What was promised comes: energy and Block, then the cards that couple again. On the fight's first turn the Berth's
 //    card couples before them. A card that couples now does not activate: the pass is about to come to it.
 // 2. Each card drawn is heard, then the turn's start is.
-// 3. The train makes its pass, unless that was promised away, and the foes are settled.
+// 3. The train makes its pass, unless that was promised away, and the foes are settled. Then what the Town threw comes down.
 
 import type { Drew, HandCard, Lay, Promised, TrainCtx, TrainState } from "../types.ts";
 import { at } from "../types.ts";
 import { couple, settleIn, stand } from "./couple.ts";
 import { hearFirstHand, inPile, nobodyKnows } from "./family/hand.ts";
-import { settleFoes } from "./foes.ts";
+import { comesDown, settleFoes } from "./foes.ts";
 import { happens } from "./hear.ts";
 import { blockToHeat } from "./hits.ts";
 import { holding } from "./holds.ts";
@@ -106,6 +106,7 @@ export function copyTrain(s: TrainState): TrainState {
       worked: { ...fight.worked },
     },
     lastRun: { ...s.lastRun },
+    ...(s.thrown === undefined ? {} : { thrown: { ...s.thrown } }),
     ...(s.lastBlock === undefined ? {} : { lastBlock: { ...s.lastBlock } }),
     ...(s.blind === undefined ? {} : { blind: [...s.blind] }),
   };
@@ -167,6 +168,7 @@ export function handDrawn(ctx: TrainCtx, berths: readonly Lay[], drew?: Drew): v
   if (noPass) port.emit("still", 0);
   else runTrain(ctx, "run");
   settleFoes(ctx);
+  comesDown(ctx);
 }
 
 /** A card promised back couples on the carriage it stood on, or on the first empty one; with none empty it goes to the discard pile. */

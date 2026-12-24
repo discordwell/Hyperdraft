@@ -42,4 +42,7 @@ export const foeTraitsSay = (data: FoeData, nameOf: (foe: string) => string): st
 
 /** The same as its wiki page has them, each with the rest of its rule. */
 export const foeTraitsTell = (data: FoeData, nameOf: (foe: string) => string): string[] =>
-  traitsOf(data).map((t) => [table().traits[t].says(data, nameOf), ...(table().traits[t].more === undefined ? [] : [table().traits[t].more])].join(" "));
+  traitsOf(data).map((t) => {
+    const { says, more } = table().traits[t];
+    return [says(data, nameOf), ...(more === undefined ? [] : [more(data)])].join(" ");
+  });

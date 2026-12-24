@@ -59,6 +59,8 @@ export type TrainView = {
   readonly named: readonly number[];
   /** Whether each foe's move after the one it shows is to be read beside it (`seeTwo`): the order of its moves is the observation's own (core `MovesView`). */
   readonly seesTwo: boolean;
+  /** What a foe has thrown in this fight (the Company Town's house), `up` until it is down on the line; null while nothing was. It is said after it is gone, too: it is thrown once. */
+  readonly thrown: { readonly foe: number; readonly up: boolean } | null;
 };
 
 /** The carriages that sit out the next pass for Drag: the rearmost loaded ones, as many as the Drag. */
@@ -71,6 +73,9 @@ function dragged(s: TrainState): ReadonlySet<number> {
 
 /** A card on the train or on the hook as the view names it: its name, kind and tier. */
 export type ObservedCard = { readonly name: string; readonly key: string; readonly tier: number };
+
+/** What the page says of a house still on its way down. */
+export const COMING_DOWN = "It is still coming down. It lands after the pass of your next turn, and nothing can hit it before that.";
 
 /** What a chip says of why its carriage sits out. */
 const SITS: Readonly<Record<Sits, string>> = { boarder: "a foe stands on it", rest: "the next pass only", drag: "Drag" };
@@ -147,6 +152,7 @@ export function trainObserve(game: Game, s: TrainState, cards: Readonly<Record<s
     aim: s.aim,
     named: goneFor,
     seesTwo,
+    thrown: s.thrown === undefined ? null : { foe: s.thrown.foe, up: !s.thrown.down },
   };
   return view as unknown as Json;
 }
@@ -168,6 +174,7 @@ export function trainNarrate(view: Json, words: Words): readonly string[] {
   if (v.repeats > 0) lines.push(`  Repeats this turn: ${v.repeats}.`);
   if (v.drawnPast > 0) lines.push(`  Extra cards drawn this turn: ${v.drawnPast}.`);
   if (v.hook.length > 0) lines.push(`  On the hook: ${v.hook.join(", ")}.`);
+  if (v.thrown?.up === true) lines.push(`  ${COMING_DOWN.replace("It is", "The house is")}`);
   if (v.built > 0) lines.push(`  Models the Company Town has built: ${v.built}.`);
   return lines;
 }
