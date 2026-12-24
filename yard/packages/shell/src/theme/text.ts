@@ -1,8 +1,9 @@
 // How large the words stand, as the player has it (game.ts `Settings.text`): every size of the shell's (theme/css.ts
 // `--fs-*`), and any size a game says by `asText`. A card's words are none of them: they go by the card's own fitting.
-// The title's first script reads this too, so it brings nothing with it.
+// The title's first script and the wiki's frame read this too, so it hangs on nothing.
 
-import type { TextSize } from "../game.ts";
+/** How large a player has the words. */
+export type TextSize = "normal" | "large" | "largest";
 
 /** What a size is more by, as a share of itself (proposed 2026-12-24: 1, 1.15, 1.3). */
 export const TEXT_MORE: Readonly<Record<TextSize, number>> = { normal: 0, large: 0.15, largest: 0.3 };

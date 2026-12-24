@@ -28,6 +28,7 @@ import type { HandMoves } from "./ui/hand/way.ts";
 import type { NumberLook, StampLook } from "./stage/fx/numbers.ts";
 import type { SceneryMaker } from "./stage/scenery.ts";
 import type { RunKept, RunSaid } from "./session/past.ts";
+import type { TextSize } from "./theme/text.ts";
 import { loadsFinal } from "./art/names.ts";
 import { filesOf } from "./art/resolve.ts";
 import type { FightKept, FightsKept } from "./lookback/kept.ts";
@@ -38,7 +39,7 @@ import type { Begins } from "./session/way.ts";
 import { fightsKeptOf } from "./lookback/kept.ts";
 import { runKeptOf } from "./session/past.ts";
 
-export type { RunKept, RunSaid };
+export type { RunKept, RunSaid, TextSize };
 export type { DesignBox, FigureFacts, Form, FrameRecord, GamePageFacts, Gesture, MapFacts, PageKind, Point, Rect, SceneFacts, Size, StageProbe };
 
 export * from "./engine.ts";
@@ -280,9 +281,6 @@ export type Speed = "normal" | "fast" | "instant";
 export type MotionSetting = "system" | "reduced" | "full" | "lively";
 /** How much the stage moves (BRIEF 5.16's three levels): `?motion=` on the page, else the setting. */
 export type MotionLevel = "off" | "light" | "lively";
-
-/** How large a player has the words. */
-export type TextSize = "normal" | "large" | "largest";
 
 /** Settings are a game's (`yard.<ns>.settings`); these are the shell's. */
 export type Settings = {
