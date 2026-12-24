@@ -66,7 +66,7 @@ const SPECS = {
   nose_grab: { name: "Nose Grab", rarity: "starter", cost: same(1), points: same(2), symbols: [{ hands: 1 }, { hands: 2 }], block: same(3) },
   // Plain cards.
   scout: { name: "Scout", rarity: "common", cost: same(0), draw: [2, 3] },
-  bail_out: { name: "Bail Out", rarity: "common", cost: [1, 0], block: same(11) },
+  bail_out: { name: "Tuck and Roll", rarity: "common", cost: [1, 0], block: same(11) },
   // Spin.
   frontside_180: { name: "Frontside 180", rarity: "common", cost: same(0), points: same(4), symbols: sym({ spin: 1 }), draw: [0, 1] },
   kick_turn: { name: "Kick Turn", rarity: "common", cost: same(1), points: same(7), symbols: [{ spin: 1 }, { spin: 2 }], block: same(3) },
@@ -99,7 +99,7 @@ const SPECS = {
   casper: { name: "Casper", rarity: "uncommon", cost: same(1), points: same(5), symbols: [{ flip: 1, hands: 1 }, { flip: 2, hands: 1 }] },
   showboat: { name: "Showboat", rarity: "uncommon", cost: [1, 0], points: same(3), symbols: sym({ flip: 1 }), reader: reads("otherFlips", "points", 5) },
   // The readers 6.3 adds for the gods' road, the long ride and the mix: plain cards whose reader adds trick points.
-  owe_it: { name: "Owe It", rarity: "uncommon", cost: [1, 0], points: same(3), symbols: sym(none), reader: reads("blessings", "points", 3) },
+  owe_it: { name: "Count Your Blessings", rarity: "uncommon", cost: [1, 0], points: same(3), symbols: sym(none), reader: reads("blessings", "points", 3) },
   pay_them_back: { name: "Pay Them Back", rarity: "uncommon", cost: [1, 0], points: same(3), symbols: sym(none), reader: reads("debtsLetGo", "points", 6) },
   long_way_round: { name: "Long Way Round", rarity: "uncommon", cost: [1, 0], points: same(3), symbols: sym(none), reader: reads("ridden", "points", 8) },
   lean_on_it: { name: "Lean On It", rarity: "uncommon", cost: [1, 0], points: same(0), symbols: sym(none), reader: reads("grindBlock", "points", 0.5) },

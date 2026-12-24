@@ -6,7 +6,8 @@
 // every card that has no picture yet. (With no line, the card's own move is drawn from somewhere its name picks.) It writes
 // art-runs/yard-only-skating/final/vigil/card.<key>.webp, which the client's build picks up by itself, and two sheets to
 // look at in /tmp/cards/: hand.png (each picture at the size a hand draws it, twice over for a sharp screen) and
-// held.png (as it is drawn large). Add --draft to write nothing but the sheets.
+// held.png (as it is drawn large). Add --draft to write nothing but the sheets. SHEETS=<folder> puts them elsewhere: two who
+// draw on one machine at the same time would write over each other's.
 //
 // To find a framing: `cards.ts <key> --try '[{"from":[35,-28,0.95]},{"from":[70,-20,0.9],"at":0.4}]'` draws the card once
 // for each change to its line, into the sheets alone.
@@ -17,12 +18,12 @@ import { ROOT, openStudio } from "./studio.ts";
 
 /** Twice the largest a card's picture is drawn (a card held or offered), and as heavy as one may be on the owner's line. */
 const W = 640, H = 320, MOST = 22_000;
-const FINAL = join(ROOT, "art-runs/yard-only-skating/final/vigil"), SHEETS = "/tmp/cards";
+const FINAL = join(ROOT, "art-runs/yard-only-skating/final/vigil"), SHEETS = process.env["SHEETS"] ?? "/tmp/cards";
 const tries = process.argv.includes("--try") ? (JSON.parse(process.argv[process.argv.indexOf("--try") + 1]!) as object[]) : null;
 const draft = tries !== null || process.argv.includes("--draft"), asked = process.argv.slice(2).find((a) => !a.startsWith("--")) ?? "new";
 const LENSES = 4;
 
-const studio = await openStudio("cards.html", "/tmp/cards/.vite-cache", "only-skating card pictures");
+const studio = await openStudio("cards.html", join(SHEETS, ".vite-cache"), "only-skating card pictures");
 try {
   const open = async () => {
     const page = await studio.ctx.newPage();

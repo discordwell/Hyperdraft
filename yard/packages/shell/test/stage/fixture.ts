@@ -42,7 +42,7 @@ export function tableEnv(table: StageTable = fixtureTable(), art: ArtTable = fix
 }
 
 /** One figure of the fixture's cast. */
-export type Cast = { readonly id: FigureId; readonly art?: "duelist" | "blob"; readonly weight?: Weight; readonly x?: number; readonly y?: number; readonly height?: number; readonly faces?: "left" | "right"; readonly kind?: StageFigure["kind"]; readonly dark?: boolean; readonly turned?: boolean; readonly rides?: FigureId; readonly lifts?: Readonly<Record<string, number>>; readonly lies?: StageFigure["lies"] };
+export type Cast = { readonly id: FigureId; readonly art?: "duelist" | "blob"; readonly weight?: Weight; readonly x?: number; readonly y?: number; readonly height?: number; readonly faces?: "left" | "right"; readonly kind?: StageFigure["kind"]; readonly dark?: boolean; readonly turned?: boolean; readonly ready?: string; readonly rides?: FigureId; readonly lifts?: Readonly<Record<string, number>>; readonly lies?: StageFigure["lies"] };
 
 /** The hero of the fixture: a duelist at 400, facing right. */
 export const HERO: Cast = { id: "hero", art: "duelist", weight: "medium", x: 400, faces: "right" };
@@ -65,6 +65,7 @@ export function scene(cast: readonly Cast[], o: { readonly width?: number; reado
         kind: c.kind ?? "fighter",
         dark: c.dark ?? false,
         ...(c.turned === undefined ? {} : { turned: c.turned }),
+        ...(c.ready === undefined ? {} : { ready: c.ready }),
         ...(c.rides === undefined ? {} : { rides: c.rides }),
         ...(c.lifts === undefined ? {} : { lifts: c.lifts }),
         ...(c.lies === undefined ? {} : { lies: c.lies }),

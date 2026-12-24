@@ -3,6 +3,7 @@
 // shows its stand-in in its own box (art/use-coming.ts), so no frame is ever empty.
 
 import type { CSSProperties } from "react";
+import { useEffect } from "react";
 import { useStore } from "../app/context.tsx";
 import { useComingPart } from "../app/later.ts";
 import { useHeld } from "../art/held.ts";
@@ -46,8 +47,11 @@ function Drawn(props: Props) {
 
 const BARE = svgUrl('<svg xmlns="http://www.w3.org/2000/svg"/>');
 
-/** A picture by its file's address, in a place the page makes for it: nothing stands there until it is here, whole. */
-export function Picture(props: { readonly url: string; readonly style: CSSProperties; readonly artKey?: string | undefined }) {
-  const c = useComing(props.url, () => BARE);
+/** A picture by its file's address, in a place the page makes for it: nothing stands there until it is here, whole (`onHere`, once it is). */
+export function Picture(props: { readonly url: string; readonly style: CSSProperties; readonly artKey?: string | undefined; readonly onHere?: () => void }) {
+  const c = useComing(props.url, () => BARE), { onHere } = props;
+  useEffect(() => {
+    if (!c.coming) onHere?.();
+  }, [c.coming]);
   return <img ref={c.ref} src={c.src} alt="" draggable={false} data-art={props.artKey} data-art-coming={c.mark} decoding={c.decoding} onLoad={c.onLoad} onError={c.onError} style={{ ...props.style, ...c.style }} />;
 }

@@ -13,7 +13,7 @@ const FROM_ACT_2: Readonly<Record<string, CaseId | null>> = {
   bar_mirror: caseId("pour_night"),
   // Grit: Brass Knuckles, Working Stiff, Bad Temper, Mean Drunk.
   range_finder: caseId("soldier_dace"),
-  // What is put on them: Two-Headed Coin, The Long Con, A Little Pressure; Party Line; Word Gets Around, Mean Drunk.
+  // What is put on them: Two-Headed Coin, The Long Con, A Little Pressure; Party Line; Words Cut Deep, Mean Drunk.
   switchblade: caseId("nobody_move"),
   dossier: caseId("bennys_envelope"),
   swizzle_stick: null,

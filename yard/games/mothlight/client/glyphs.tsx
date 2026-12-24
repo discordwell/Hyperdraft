@@ -1,12 +1,19 @@
 
 import type { GlyphSet } from "../../../packages/shell/src/game.ts";
+import { road } from "../content/road.ts";
+import { MARKS } from "./road/skin/marks.ts";
 
 const fill = (d: string): string => `<path d="${d}" fill="currentColor"/>`;
 const line = (d: string): string => `<path d="${d}" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>`;
 
 const LANTERN = "M9 5a3 3 0 0 1 6 0M7 7h10M8 7l-1.5 11h11L16 7M6 21h12";
 
+/** The kinds of stop, each by its sign on the chart, which is drawn on a ground of 64. */
+const stops: GlyphSet = Object.fromEntries(Object.entries(road.kinds).map(([kind, k]) => [`stop-${kind}`, { svg: `<g transform="scale(0.375)">${MARKS[kind]!}</g>`, title: k.word }]));
+export const STOP_GLYPHS: Readonly<Record<string, string>> = Object.fromEntries(Object.keys(road.kinds).map((kind) => [kind, `stop-${kind}`]));
+
 export const glyphs: GlyphSet = {
+  ...stops,
   lantern: { svg: line(LANTERN) + fill("M12 9.5c.6 2 2.6 2.9 2.6 5a2.6 2.6 0 0 1-5.2 0c0-1.7 1.7-2.5 2.6-5Z"), title: "Lantern lit" },
   "lantern-out": { svg: line(LANTERN), title: "Lantern out" },
   health: { svg: fill("M12 21C5 15 2 11 2 7.5A5 5 0 0 1 12 6a5 5 0 0 1 10 1.5C22 11 19 15 12 21Z"), title: "Health" },

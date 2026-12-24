@@ -81,9 +81,9 @@ export function defeat(enemy: DefeatTarget): DefeatGoal {
   return { goal: "defeat", enemy };
 }
 
-/** A way through a step by something done: `says` is its line, `mark` what its tile shows, `count` how often it is wanted. */
-export function deed(says: string, mark: string, what: Deed, count = 1): DeedGoal {
-  return { goal: "deed", deed: what, count, says, mark };
+/** A way through a step by something done: `says` is its line, `mark` what its tile shows, `count` how often it is wanted, `pic` its picture where the mark is a word. */
+export function deed(says: string, mark: string, what: Deed, count = 1, pic?: DeedGoal["pic"]): DeedGoal {
+  return { goal: "deed", deed: what, count, says, mark, ...(pic === undefined ? {} : { pic }) };
 }
 
 /** A step a Rewrite puts in place (rule 44). */
@@ -158,6 +158,9 @@ export function anyOf(first: CaseStepDef, ...rest: CaseStepDef[]): BeatDef {
 export function inOrder(first: CaseStepDef, ...rest: CaseStepDef[]): NonEmpty<BeatDef> {
   return [together(first), ...rest.map((s) => together(s))];
 }
+
+/** A step in a beat of its own that on Hard opens as a turn starts: nothing that fills the one before it reaches it that turn. */
+export const nextTurn = (s: CaseStepDef): BeatDef => ({ ...together(s), nextTurn: "hard" });
 
 /** A pattern that does one action every turn. */
 export function always(id: string, name: string, effect: Effect, how?: HowDone): PatternDef {
@@ -246,7 +249,7 @@ export function pick(opener: readonly ActionDef[], options: NonEmpty<{ readonly 
  * Rule 184: where its figures wait in the picture (null: out of sight), and the way in it comes by (null: the right
  * edge); the mechanical conversion (A4) waits out of sight and comes in at the edge.
  */
-export function wave(enemies: NonEmpty<EnemySlot>, turn: WaveTurn, upTo?: number, staging: Pick<WaveDef, "waits" | "via" | "onItsTurn"> = {}): WaveDef {
+export function wave(enemies: NonEmpty<EnemySlot>, turn: WaveTurn, upTo?: number, staging: Pick<WaveDef, "waits" | "via" | "onItsTurn" | "ifQuiet" | "hardFromTheStart"> = {}): WaveDef {
   return { enemies, turn, ...(upTo === undefined ? {} : { upTo }), ...staging };
 }
 

@@ -42,8 +42,8 @@ function heldChip(p: PartView, stopped: boolean): { readonly glyph: string; read
 }
 
 export const facts: FactsTable<Shape> = {
-  // His wins in a row (2026-12-22): 8 words on the title, 14 on the new-run page with what a new run gives up, and 18 on
-  // an ending with what beat Pip and the ways to another run.
+  // His wins in a row (2026-12-22): 8 words on the title, and 18 on an
+  // ending with what beat Pip and the ways to another run.
   budgets: { title: 24, newRun: 30, run: 40, reward: 30, service: 40, rest: 20, ending: 30 },
   paid: (field, log) => {
     if (field !== "energy") return undefined;
@@ -224,7 +224,6 @@ function scripted(variant: string | null = null): readonly FrameRecord[] {
   const out: FrameRecord[] = [
     { id: "title", tags: [], save: null },
     { id: "title-settings", tags: ["drawer:settings"], save: null },
-    { id: "new-run", tags: ["page:newRun"], save: null },
   ];
   const first = firstState(variant);
   introScreens(INTRO).forEach((_, i) => out.push({ id: i === 0 ? "intro" : `intro-${i + 1}`, tags: [kindTag(observe(g, first)), INTRO_TAG, `${INTRO_SCREEN_TAG}:${i + 1}`], save: first }));
@@ -305,7 +304,7 @@ function scripted(variant: string | null = null): readonly FrameRecord[] {
     s = t;
   }
   push("ending", s);
-  // The deals (skin/deals.tsx) as a player who has won on Hard meets them: on the new-run page, over a run won with none, in a
+  // The deals (skin/deals.tsx) as a player who has won on Hard meets them: on their own page, over a run won with none, in a
   // fight under one, and on the last page of a run lost with one.
   const [deal] = dealsOf(game);
   if (deal !== undefined) {

@@ -105,7 +105,7 @@ describe("what a card counts", () => {
     expect(onCase(s) - was).toBe(2);
     expect(hp(done(play(noir, s, 4)))).toEqual([90, 90]);
   });
-  it("Private Collection gives a Block for each symbol on the case, By the Book a hit for each step left", () => {
+  it("Private Collection gives a Block for each symbol on the case, Unfinished Business a hit for each step left", () => {
     const s = play(noir, play(noir, bar(up("private_collection"), "stool_pigeon", "by_the_book"), 1), 2);
     const left = view(s).beats.flatMap((b) => b.steps).filter((x) => !x.filled).length;
     expect(100 - him(play(noir, s, 3, 1)).hp).toBe(4 * left);
