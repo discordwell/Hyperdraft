@@ -18,7 +18,7 @@ import { Lands } from "../rail/down.ts";
 import { Funnels, MOUTHS } from "../rail/funnels.ts";
 import LIES from "../rail/lies.json" with { type: "json" };
 import LOOSE from "../rail/loose.json" with { type: "json" };
-import { cutOf } from "../rail/loose.ts";
+import { cutOf, looseOf } from "../rail/loose.ts";
 import type { Going, Standing } from "../rail/parts.ts";
 import { CRUISE, HARD } from "../rail/parts.ts";
 import { BOOT_HEARD, HALTS_HEARD, POST_HEARD, WINS, landsHeard } from "../rail/says.ts";
@@ -156,14 +156,17 @@ describe("who falls last", () => {
       const cut = cutOf(foe)!;
       expect(cut.length, foe).toBeGreaterThan(6);
       expect(cut.every((n) => n > -0.05 && n < 1.05), foe).toBe(true);
+      // Regression (films, 2026-12-24): the rim round it stood in the air over him by itself, whole on a phone. It is 1.6 px
+      // wide on every page, and he is drawn there at a tenth of his picture.
+      const { of, h } = looseOf(foe)!;
+      const topOf = (at: readonly number[]): number => Math.min(...at.filter((_, i) => i % 2 === 1));
+      expect(topOf(of) - topOf(cut) * h, foe).toBeGreaterThan(16);
       const [xs, ys] = [0, 1].map((odd) => cut.filter((_, i) => i % 2 === odd)) as [number[], number[]];
       // An outline about one thing, not a strip of the drawing.
       expect(Math.max(...xs) - Math.min(...xs), foe).toBeLessThan(0.75);
       expect(LIES, foe).toHaveProperty(foe);
     }
     expect(cutOf("vulture")).toBeUndefined();
-    // Past the edge of the drawing, where the boot comes up to it: the stage draws a rim round it there.
-    expect(Math.min(...cutOf("heeler")!.filter((_, i) => i % 2 === 1))).toBeLessThan(0);
   });
 
   /** She brakes beside one thrown `way` px, at `at` ms and down at `lands`: he and the ground at his row, each 10 ms. */

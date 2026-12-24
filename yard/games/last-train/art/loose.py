@@ -25,7 +25,7 @@ LOOSE = {
     'gandy_dancer': [(465, 248)],
     'outrider': [(1308, 64)],
 }
-RING = 6
+RING = 24
 PAD = 60
 
 
@@ -52,10 +52,12 @@ def loose(foe):
     body = np.argmax(np.where(np.arange(len(sizes)) == 0, 0, sizes))
     assert body not in ids, f'{foe}: that is the foe'
     thing = parts == ids[0]
-    # It goes past the edge of the picture where the thing does. Regression (a film, 2026-12-24): the dog's boot comes up to it, and
-    # the rim that the stage draws round a drawing stood there by itself, a dark sliver in the air over the dog.
+    # Regression (films, 2026-12-24): the rim that the stage draws round a drawing is as wide on a phone, where he is drawn
+    # small, and there it stood by itself in the shape of the boot over the dog; and at the top edge of the picture, which the
+    # boot comes up to, a sliver of it on the desk. What is nearer to him than to the thing is his.
+    near = ndimage.distance_transform_edt(~np.pad(np.isin(parts, ids), PAD)) < ndimage.distance_transform_edt(~np.pad(parts == body, PAD))
     out = ndimage.binary_closing(np.pad(np.isin(parts, ids), PAD), round_of(30))
-    out = ndimage.binary_dilation(out, round_of(RING)) & ~ndimage.binary_dilation(np.pad(parts == body, PAD), round_of(2))
+    out = ndimage.binary_dilation(out, round_of(RING)) & near
     within = out[PAD:-PAD, PAD:-PAD]
     rest = a & ~within & (parts != body)
     print(foe, 'left over beside him, px:', int(rest.sum()), 'cut off him:', int((within & (parts == body)).sum()))
