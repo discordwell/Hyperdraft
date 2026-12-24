@@ -110,13 +110,18 @@ export function afterLine(end: Pick<End, "after"> & Partial<Pick<End, "bill" | "
 // ---- the two controls ----------------------------------------------------------------------------------------------------------
 
 const both = (...said: readonly string[]): string => said.filter((s) => s !== "").join(" ");
+/** A sentence with more told in it, not after it: an end is told in two. */
+const andSo = (said: string, more: string): string => (said === "" || more === "" ? said + more : `${said.replace(/\.$/, "")}, ${more}`);
 /** What is left over of it, and whether whoever is next in comes for that (On the Nose). */
 function doorLine({ door }: End): string {
   if (door === undefined) return "";
-  return door.shuts === 0 ? `${door.spare} left over, more than ${door.most}: whoever is next in comes.` : `${door.spare === 0 ? "Nothing" : door.spare} left over: ${door.shuts === 1 ? "whoever is next in stays" : `the next ${numberWord(door.shuts)} lots stay`} out.`;
+  return door.shuts === 0 ? `with ${door.spare} left over, more than ${door.most}: whoever is next in comes.` : `with ${door.spare === 0 ? "nothing" : door.spare} left over: ${door.shuts === 1 ? "whoever is next in stays" : `the next ${numberWord(door.shuts)} lots stay`} out.`;
 }
-/** What a landing says: what it does to them, and what it costs her. `his`: the health of the one it is on, null on the place's thing. */
-export const landLine = (e: End, name: Names, his: number | null, hp: number | null): string => both(e.brings ? "What's in her comes out." : doesLine(e, name, his), doorLine(e), e.fixes?.says ?? "", afterLine(e, hp));
+/** What a landing says: what it does to them and for her cards, and what it costs her. `his`: the health of the one it is on, null on the place's thing. */
+export const landLine = (e: End, name: Names, his: number | null, hp: number | null): string => {
+  const does = andSo(e.brings ? "What's in her comes out." : doesLine(e, name, his), doorLine(e));
+  return both(andSo(does, e.fixes === undefined ? "" : `${does === "" ? "" : "and "}${e.fixes.says}`), afterLine(e, hp));
+};
 /** What a ride says: what it does to them or, where it does nothing, the first thing it does besides (the line's own words, else `covers`), and what it costs her. */
 export function rideLine(e: Pick<End, "after" | "bill" | "rides" | "took" | "gone"> & Partial<Pick<End, "gains" | "trick">>, name: Names, hp: number | null, covers: string | null = null): string {
   const does = doesLine({ ...e, foe: null }, name, null), off = e.bill.parts.find((p) => p.why === "line")?.n ?? 0;

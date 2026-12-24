@@ -251,8 +251,8 @@ export function thingPrice(now: EncSim, line: LineState): ThingPrice | null {
 /** What the golden hand makes better for good where a card of the line asks it to (High Five), or null: one that is Fixed already has more points. */
 function fixesNow(es: EncSim, s: LineState): { readonly of: readonly number[]; readonly says: string } | null {
   const of = wouldFix(es, s), [had, not] = [true, false].map((fixed) => of.filter((uid) => (es.run.deck[uid as CardUid]!.tier > 0) === fixed).map((uid) => cardName(es, uid))) as [string[], string[]];
-  const says = [...(not.length === 0 ? [] : [`${andList(not)} ${not.length === 1 ? "is" : "are"} Fixed for good.`]), ...(had.length === 0 ? [] : [`${andList(had)} ${had.length === 1 ? "has" : "have"} ${GOLDER} more points for good.`])];
-  return of.length === 0 ? null : { of, says: says.join(" ") };
+  const says = [...(not.length === 0 ? [] : [`${andList(not)} ${not.length === 1 ? "is" : "are"} Fixed for good`]), ...(had.length === 0 ? [] : [`${andList(had)} ${had.length === 1 ? "has" : "have"} ${GOLDER} more points for good`])];
+  return of.length === 0 ? null : { of, says: `${says.join(", and ")}.` };
 }
 
 /** Of the foes a landing fells, those with a second part: who gets back up, and what comes back at her; or that he is kept down. */
