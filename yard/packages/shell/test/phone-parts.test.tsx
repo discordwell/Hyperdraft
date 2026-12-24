@@ -13,7 +13,7 @@ import { IntroPanel } from "../src/app/Intro.tsx";
 import type { MapFacts } from "../src/page.ts";
 import { Card, PHONE_TEXT_SIZES } from "../src/ui/card/Card.tsx";
 import { Credits } from "../src/ui/Credits.tsx";
-import { Drawer } from "../src/ui/Drawer.tsx";
+import { Drawer, wideDrawer } from "../src/ui/Drawer.tsx";
 import { ThingHeld, ThingOffer } from "../src/ui/Offer.tsx";
 import { RunMap } from "../src/ui/RunMap.tsx";
 import { SceneWindow } from "../src/ui/Frame.tsx";
@@ -104,6 +104,16 @@ describe("the parts on the phone form", () => {
     }
     const [sheet] = tagsWith(drawn(PHONE_BOX, createElement(Drawer, { title: "Deck", kind: "deck", children: null })), { "data-region": "drawer-deck" });
     expect(sheet).not.toContain("vw");
+  });
+
+  // As asked, 2026-12-23: a drawer that holds a list of cards has room for the one pointed at beside it.
+  it("stands a drawer of cards wide on a desk, its body the room its view lays itself out in, and as ever on a phone", () => {
+    const wide = (box: DesignBox) => tagsWith(drawn(box, createElement(Drawer, { title: "Deck", kind: "deck", wide: true, children: null })), { "data-region": "drawer-deck" })[0]!;
+    const share = Number(/;width:([\d.]+)%/.exec(wide(DESK_BOX))![1]) / 100, room = wideDrawer(DESK_BOX.size);
+    expect(share).toBeGreaterThan(0.75);
+    expect(room.w).toBeLessThanOrEqual(share * DESK_BOX.size.w - 24);
+    expect(room.h).toBeLessThan(DESK_BOX.size.h - 60);
+    expect(wide(PHONE_BOX)).toBe(tagsWith(drawn(PHONE_BOX, createElement(Drawer, { title: "Deck", kind: "deck", children: null })), { "data-region": "drawer-deck" })[0]);
   });
 
   it("stands a scene's picture beside its lines on a phone, over them on a desk", () => {

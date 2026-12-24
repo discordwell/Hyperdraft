@@ -1,0 +1,93 @@
+// What a fight's odd rule folds into (Says.tsx): a tab of the same paper, out from under the end of the case's file, with a
+// thing of the place on it and what counts of it now (mechanics rooms/rule.ts `RuleSign`): the boat and what it weighs, the
+// candle and what is left of it, the hook and whose head it is over. Pointed at, or held by a finger, it says the whole
+// rule again. The owner, 2026-12-23: "an icon with numbers is all you need".
+
+import type { Sym as CardSym } from "@yard/core";
+import type { CaseView, RuleSign as Sign } from "@yard/mechanics";
+import { StruckSymbol } from "../shared/ui/Glyph.tsx";
+import { EnemyFace, PersonFace } from "../shared/ui/Face.tsx";
+import { Drawing, Strike, Sym } from "../shared/ui/Sym.tsx";
+import { useTapPad } from "../shared/ui/TapPad.tsx";
+import { useTip } from "../shared/ui/Tip.tsx";
+import type { TipWords } from "../shared/ui/Tip.tsx";
+import type { EncounterModel } from "./model.ts";
+import { ruleDrawing } from "./rule-things.ts";
+
+/** A hand of cards against a dealer's number (a room rule's `pot`): what each card left in your hand is worth to it. */
+type Pot = { readonly number: number; readonly wins: number; readonly costs: number; readonly cards: readonly (readonly [uid: number, worth: number])[] };
+/** What of a rule's view the sign draws beside its picture: the symbols that count for nothing this turn, and the dealer's pot. */
+type Now = { readonly dead?: readonly CardSym[]; readonly pot?: Pot };
+
+const viewOf = (m: EncounterModel): CaseView | undefined => m.enc.mech?.["case"] as CaseView | undefined;
+
+/** The rule's words as the sign explains them, or null where it has nothing left to say. */
+export function signWords(m: EncounterModel): TipWords | null {
+  const says = viewOf(m)?.says;
+  if (says === undefined || (says.sign.off === true && says.short === "")) return null;
+  const pot = potNow(m);
+  const title = pot !== null ? `He has ${pot.number}, you hold ${pot.yours}` : says.short === "" ? "The odd rule here" : says.short;
+  return { page: "t:odd-rule", title, line: says.line };
+}
+
+/** What you hold against the dealer's number if the turn ends with this pitch, and what comes of it. */
+function potNow(m: EncounterModel): { readonly number: number; readonly yours: number; readonly comes: number } | null {
+  const pot = (viewOf(m)?.now as Now | null | undefined)?.pot;
+  if (pot === undefined) return null;
+  const yours = pot.cards.reduce((n, [uid, worth]) => n + (m.hand.some((h) => h.uid === uid && !h.staged) ? worth : 0), 0);
+  return { number: pot.number, yours, comes: yours >= pot.number ? pot.wins : -pot.costs };
+}
+
+/** Whose head it is over, small. */
+function Who(props: { readonly m: EncounterModel; readonly who: NonNullable<Sign["who"]>; readonly size: number }) {
+  const { m, who, size } = props;
+  if (who === "you") return <PersonFace person="augie" act={m.act} size={size} ring="var(--on-spot)" />;
+  const enemy = m.enc.enemies.find((e) => e.uid === who);
+  return enemy === undefined ? null : <EnemyFace enemy={m.drawnAs(who) ?? enemy.enemy} act={m.act} size={size} ring="var(--on-spot)" />;
+}
+
+export function RuleSign(props: { readonly m: EncounterModel; readonly words: TipWords; /** The picture's size, in pixels. */ readonly size: number; readonly reduced: boolean }) {
+  const { m, words, size } = props;
+  const tip = useTip(words, { reduced: props.reduced });
+  const pad = useTapPad(true);
+  const sign = viewOf(m)!.says!.sign;
+  const dead = (viewOf(m)?.now as Now | null | undefined)?.dead ?? [];
+  const pot = potNow(m);
+  const n = pot === null ? sign.n : `${pot.yours}/${pot.number}`;
+  return (
+    <span {...tip} data-rule-sign={sign.pic} data-sign-n={sign.off === true ? undefined : n} data-sign-off={sign.off === true ? "true" : undefined} role="img" aria-label={`${words.title}. ${words.line}`} className="enc-sign-paper" style={{ fontSize: size, ...pad.style }}>
+      <span className="enc-sign-pic">
+        <Drawing svg={ruleDrawing(sign.pic)} size={size} name={sign.pic} />
+        {sign.off === true && <Strike />}
+      </span>
+      {sign.off !== true && (
+        <>
+          {n !== undefined && (
+            <span key={n} className="enc-sign-n" data-ticks="odd">
+              {n}
+            </span>
+          )}
+          {pot !== null && (
+            <span className="enc-sign-n" data-pot={pot.yours} data-won={pot.comes > 0 ? "true" : "false"}>
+              <Sym name="coin" size={size * 0.8} />
+              {pot.comes > 0 ? `+${pot.comes}` : `\u2212${-pot.comes}`}
+            </span>
+          )}
+          {sign.who !== undefined && <Who m={m} who={sign.who} size={size * 1.1} />}
+          {sign.then !== undefined && (
+            <>
+              <Sym name="chevron" size={size * 0.6} />
+              <Who m={m} who={sign.then} size={size * 0.85} />
+            </>
+          )}
+          {sign.word !== undefined && <span className="enc-sign-word">{sign.word}</span>}
+          {sign.done === true && <Sym name="tick" size={size * 0.8} />}
+          {dead.map((x) => (
+            <StruckSymbol key={x} name={x} size={size * 0.9} />
+          ))}
+        </>
+      )}
+      {pad.node}
+    </span>
+  );
+}

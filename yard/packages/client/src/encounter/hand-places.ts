@@ -1,68 +1,73 @@
-// Where each card of the hand stands, and which one the pointer is on. While the pointer is over the hand the cards keep
-// their places after a play, so the next card never slides under it; whoever draws from a card (the aim line, a card
+// Where each card of the hand stands, and which one the pointer is on. Whoever draws from a card (the aim line, a card
 // springing back, the tutorial's arrow) asks here, so a line never starts at the card beside it.
 //
-// The place takes the pointer, not the card: the card under it grows and rises and the ones beside it move aside, while
-// the places stay where they are, so nothing flickers at an edge.
+// The place takes the pointer, not the card: the card under it grows and rises and the others move aside, while the
+// places stay where they are, so nothing flickers at an edge. While the pointer is over the hand, cards that come and go
+// leave the one under it there. How far each goes aside and what stays after a play are every hand's
+// (shell/src/ui/hand/row.ts); that every card is narrower in a bigger hand is this one's (`laidAround`).
+//
+// Asked for by the owner of every game, 2026-12-23: "how cards display in the hand".
 
 import type { CardUid } from "@yard/core";
+import type { Room, Row } from "../../../shell/src/ui/hand/row.ts";
+import { goAside, inSight, placeAt, stays } from "../../../shell/src/ui/hand/row.ts";
 import type { Store } from "../shared/app/store.ts";
+import { RAISED_K } from "../shared/layout/encounter.ts";
 import type { Point, Rect } from "../shared/layout/screens.ts";
 import type { EncounterModel } from "./model.ts";
 
-/** The card under the pointer: how much larger, and how far up (its layout may say how high it stands at most, `raisedTop`: a card that stood up already grows down from there); and how far the ones beside it move, at most where they overlap. */
-export const RAISED = { k: 1.18, rise: 8, aside: 14, most: 40 } as const;
+/** The clear strip over and under the row that still belongs to it. */
+const STRIP = 16;
+/** How far inside a raised card the pointer that raised it stays. */
+const WITHIN = 8;
+/** What stands between two cards where a row has less room than its cards were laid for. */
+const APART = 4;
 
-/** The clear strip under the row that still belongs to the card over it. */
-const UNDER = 16;
-
-/** A raised card as it is drawn, from the place it stands in. */
-export function raisedRect(r: Rect, top = r.y - (RAISED.k - 1) * r.h - RAISED.rise): Rect {
-  return { x: r.x - ((RAISED.k - 1) * r.w) / 2, y: top, w: RAISED.k * r.w, h: RAISED.k * r.h };
-}
+const clamp = (v: number, least: number, most: number): number => Math.max(least, Math.min(most, v));
 
 /**
- * The place the pointer is in: a place takes half the gap on either side, one that the next card overlaps ends where that
- * one begins. The card that is up keeps the pointer as high as it stands.
+ * The places of a hand that grew, whose cards are all narrower for it (`spots`, as its layout has them): the card at `i`
+ * is under the pointer, which rests at `x`, and once it stands up, `wide`, every other one lies open beside it. It goes
+ * from where the layout has it only as far as that asks. The row keeps its two ends: on the side with less room all are
+ * narrower alike, on the other they have what is left over, so the pointer finds a card wherever it goes from there.
  */
-export function placeAt(row: readonly (readonly [CardUid, Rect])[], p: Point, up: CardUid | null, raisedTop?: number): CardUid | null {
-  // What is clear under a card that stands up is still its own.
-  const foot = Math.max(...row.map(([, r]) => r.y + r.h)) + UNDER;
-  for (let i = 0; i < row.length; i++) {
-    const [uid, r] = row[i]!;
-    const before = row[i - 1]?.[1];
-    const after = row[i + 1]?.[1];
-    const from = before === undefined ? r.x : before.x + before.w < r.x ? (before.x + before.w + r.x) / 2 : r.x;
-    const to = after === undefined ? r.x + r.w : Math.min(after.x, (r.x + r.w + after.x) / 2);
-    const top = uid === up ? raisedRect(r, raisedTop).y : r.y;
-    if (p.x >= from && p.x < to && p.y >= top && p.y <= foot) return uid;
-  }
-  return null;
-}
-
-/** How far each card stands aside for the one that is up: its neighbours a little, further where they overlap, and the next ones half as far. */
-export function asideOf(row: readonly (readonly [CardUid, Rect])[], up: CardUid | null): ReadonlyMap<CardUid, number> {
-  const out = new Map<CardUid, number>();
-  const i = row.findIndex(([uid]) => uid === up);
-  if (i < 0) return out;
-  for (const side of [-1, 1] as const) {
-    const next = row[i + side];
-    if (next === undefined) continue;
-    const overlap = Math.max(0, row[i]![1].w - Math.abs(next[1].x - row[i]![1].x));
-    const by = Math.min(RAISED.most, RAISED.aside + overlap);
-    out.set(next[0], side * by);
-    const further = row[i + 2 * side];
-    if (further !== undefined) out.set(further[0], (side * by) / 2);
-  }
-  return out;
+export function laidAround(spots: readonly Rect[], i: number, x: number, wide: number): readonly Rect[] {
+  const own = spots[i]!;
+  const half = (wide - own.w) / 2;
+  const big = clamp(own.x - half, x + WITHIN - wide, x - WITHIN);
+  const place = clamp(big + half, x + WITHIN - own.w, x - WITHIN);
+  /** Cards between the raised one and the row's end, from where the layout has them beside it to `from` and `to`; and back again as they lie while none is up. */
+  const beside = (cards: readonly Rect[], by: number, from: number, to: number, back: number): readonly Rect[] => {
+    if (cards.length === 0) return [];
+    const at = cards[0]!.x + by;
+    const k = (to - from) / (cards.at(-1)!.x + cards.at(-1)!.w + by - at);
+    return cards.map((c) => ({ ...c, x: from + (c.x + by - at) * k + back, w: Math.min(c.w * k, Math.max(c.w, wide / RAISED_K)) }));
+  };
+  const [before, after] = [spots.slice(0, i), spots.slice(i + 1)];
+  const moved = big + half - own.x;
+  return [
+    ...beside(before, -half, (before[0]?.x ?? 0) - half, (before.at(-1)?.x ?? 0) + (before.at(-1)?.w ?? 0) - half + moved, place - big),
+    { ...own, x: place },
+    ...beside(after, half, (after[0]?.x ?? 0) + half + moved, (after.at(-1)?.x ?? 0) + (after.at(-1)?.w ?? 0) + half, place + own.w - big - wide),
+  ];
 }
 
 export class HandPlaces {
   private over = false;
-  private held: ReadonlyMap<CardUid, Rect> = new Map();
+  private row: Row<Rect> = { uids: [], spots: [] };
+  /** The row as the hand's layout has it. */
+  private laid: Row<Rect> = this.row;
   private pointer: Point | null = null;
+  /** The card whose own controls the pointer is on: they lie past its place. */
+  private on: CardUid | null = null;
   private up: CardUid | null = null;
-  private top: number | undefined;
+  private keyed = false;
+  private wide = 0;
+  private top = 0;
+  private room: Room = { left: 0, right: 0 };
+  /** In a hand that grew under the pointer, the card its places were laid around; null where they were not. */
+  private around: number | null = null;
+  private slid = 0;
   private readonly listeners = new Set<() => void>();
 
   subscribe = (fn: () => void): (() => void) => {
@@ -70,34 +75,118 @@ export class HandPlaces {
     return () => this.listeners.delete(fn);
   };
   isOver = (): boolean => this.over;
-  /** The card the pointer is on, or null. */
-  pointed = (): CardUid | null => this.up;
+  /** The card the pointer is on, or null; none while a card chosen by a key goes before it (`yields`). */
+  pointed = (): CardUid | null => (this.keyed ? null : this.up);
 
-  /** The pointer moved: over the hand or not, and where on it, null for a finger and where something else lies on the hand. */
-  move(over: boolean, at: Point | null): void {
-    const was = [this.over, this.up];
+  /** Counts how often the row went on towards its layout under a moving pointer. */
+  slides = (): number => this.slid;
+
+  /** The pointer moved: over the hand or not, and where on it, null for a finger and where something else lies on the hand; `on`, the card whose controls it is on. */
+  move(over: boolean, at: Point | null, on: CardUid | null = null): void {
+    const was = [this.over, this.pointed()];
     this.over = over;
     this.pointer = at;
+    this.on = on;
+    this.keyed = false;
     this.look();
-    if (was[0] !== this.over || was[1] !== this.up) for (const fn of this.listeners) fn();
+    const slid = this.goesHome();
+    if (slid) this.slid++;
+    if (slid || was[0] !== this.over || was[1] !== this.pointed()) for (const fn of this.listeners) fn();
+  }
+
+  /** While a key has another card chosen, the one under a pointer that rests gives way to it. */
+  yields(keyed: boolean): void {
+    if (this.keyed === keyed) return;
+    this.keyed = keyed;
+    for (const fn of this.listeners) fn();
   }
 
   private look(): void {
-    this.up = this.pointer === null ? null : placeAt([...this.held], this.pointer, this.up, this.top);
+    const { pointer: p, row } = this;
+    const i = p === null ? null : placeAt(row.spots, p.x + (row.off ?? 0));
+    // One strip over the whole row and one under it, though some of its cards stand higher; and while one is up they all
+    // reach as high as it does, so along its top the next one takes over.
+    const top = Math.min(...row.spots.map((s) => s.y - STRIP), ...(this.up === null ? [] : [this.top]));
+    const foot = Math.max(...row.spots.map((s) => s.y + s.h)) + STRIP;
+    const on = p === null || i === null || p.y < top || p.y > foot ? null : (row.uids[i]! as CardUid);
+    this.up = p === null ? null : (this.on ?? on);
   }
 
-  /** Each card's place. Held along the row only while cards leave: a card arriving lets go, so nothing overlaps; how high it stands is always the layout's. */
+  /** Each card's place. */
   of(m: EncounterModel): ReadonlyMap<CardUid, Rect> {
-    const hold = this.over && m.layout.phone !== true && m.hand.every((h) => this.held.has(h.uid));
-    this.top = m.layout.phone === true ? undefined : m.layout.raisedTop;
-    const laid = new Map<CardUid, Rect>(hold ? this.held : []);
-    m.hand.forEach((h, i) => {
-      const r = m.layout.handCards[i];
-      if (r !== undefined) laid.set(h.uid, hold ? { ...this.held.get(h.uid)!, y: r.y } : r);
-    });
-    this.held = laid;
+    const spots = m.hand.flatMap((_, i) => m.layout.handCards[i] ?? []);
+    const now: Row<Rect> = { uids: m.hand.map((h) => h.uid as number), spots };
+    this.wide = m.layout.raisedW;
+    this.top = m.layout.raisedTop;
+    this.room = { left: m.layout.hand.x, right: m.layout.hand.x + m.layout.hand.w };
+    this.laid = now;
+    const same = this.row.uids.length === now.uids.length && now.uids.every((uid, i) => uid === this.row.uids[i]);
+    if (!this.over || m.layout.phone === true || this.pointer === null || this.up === null) this.lay(null, 0);
+    else if (!same) this.changed(this.pointer.x);
+    // How high each stands is always the layout's: one that serves the open step stands up.
+    this.row = { ...this.row, spots: this.row.spots.map((s, i) => ({ ...s, y: spots[i]?.y ?? s.y })) };
     this.look();
-    return laid;
+    return new Map(this.row.uids.map((uid, i) => [uid as CardUid, this.place(i)]));
+  }
+
+  /** Cards came and went: the one under the pointer is still under it, and one that was played gives its place to the next. */
+  private changed(x: number): void {
+    const { laid } = this;
+    const was = this.row.uids;
+    if (laid.uids.every((uid) => was.includes(uid))) {
+      this.row = stays(this.row, laid, x, { room: this.room, wide: this.wide });
+      return;
+    }
+    const i = was.indexOf(this.up as number);
+    this.lay([...was.slice(i), ...was.slice(0, i).reverse()].find((uid) => laid.uids.includes(uid)) ?? null, x);
+  }
+
+  /** Lays the row as its layout has it, or, where that takes the card `uid` from under a pointer at `x`, round that one. */
+  private lay(uid: number | null, x: number): void {
+    const { laid } = this;
+    const i = uid === null ? -1 : laid.uids.indexOf(uid);
+    const own = laid.spots[i];
+    const home = own === undefined || (x >= own.x + WITHIN && x <= own.x + own.w - WITHIN);
+    this.around = home ? null : uid;
+    this.row = home ? laid : { uids: laid.uids, spots: laidAround(laid.spots, i, x, this.wide) };
+  }
+
+  /**
+   * In a hand that grew under the pointer, the card under it goes with it to its place in the layout and never away from
+   * there: so those that came in narrow at the end get their room, and the pointer meets each card once on its way.
+   */
+  private goesHome(): boolean {
+    const { up, pointer, row } = this;
+    if (this.around === null || up === null || pointer === null || this.on !== null) return false;
+    const far = (r: Row<Rect>): number => {
+      const i = this.laid.uids.indexOf(up);
+      return Math.abs((r.spots[i]?.x ?? 0) - (this.laid.spots[i]?.x ?? 0));
+    };
+    const was = this.around;
+    this.lay(up, pointer.x);
+    if (was !== up || far(this.row) < far(row)) return true;
+    this.row = row;
+    this.around = was;
+    return false;
+  }
+
+  /** A place as wide as the next one leaves of it: where they have less room its card is drawn narrower, not covered. */
+  private place(i: number): Rect {
+    const spot = this.row.spots[i]!;
+    const seen = inSight(this.row.spots, i);
+    return seen < spot.w ? { ...spot, w: Math.max(1, seen - APART) } : spot;
+  }
+
+  /** Every card's box as it is drawn while `up` stands up: that one whole over the row and larger, the others beside it. */
+  drawn(up: CardUid | null): ReadonlyMap<CardUid, Rect> {
+    const { row } = this;
+    const at = row.uids.indexOf(up as number);
+    const spots = row.uids.map((_, i) => this.place(i));
+    if (at < 0) return new Map(row.uids.map((uid, i) => [uid as CardUid, spots[i]!]));
+    const aside = goAside(spots, at, this.wide, this.room);
+    // Where its place had to go from under the pointer, the card stays under it.
+    const x = this.pointer === null || up !== this.up || this.on !== null ? aside.x : clamp(aside.x, this.pointer.x + WITHIN - aside.w, this.pointer.x - WITHIN);
+    return new Map(row.uids.map((uid, i) => [uid as CardUid, i === at ? { x, y: this.top, w: aside.w, h: RAISED_K * spots[i]!.h } : { ...spots[i]!, x: spots[i]!.x + aside.by[i]! }]));
   }
 }
 

@@ -28,7 +28,7 @@ import { cannotPlay, defeatEnemies, faceNow, landsTwice } from "./engine/encount
 import { paysGold, priceOf } from "./engine/energy.ts";
 import { favorCard, favorDef, favorsOf } from "./engine/favors.ts";
 import { heldBy } from "./engine/taken.ts";
-import { everybodyRises, fallEnds, getsUpOf, lying, mayGetUp, standingHealth, staysDown } from "./engine/down.ts";
+import { everybodyRises, fallEnds, getsUpOf, lying, mayGetUp, standingHealth, staysDown, upOf } from "./engine/down.ts";
 import { drive } from "./engine/interpreter.ts";
 import { cloneState } from "./engine/clone.ts";
 import { startEncounter } from "./engine/encounter.ts";
@@ -189,6 +189,8 @@ export type IntentView = {
   readonly second?: SecondView;
   /** What stops it (content ActionDef.answer), wherever the move is shown, this turn's or the next one's. What of it you can give him now is `EnemyView.answer`. Absent when nothing does. */
   readonly stop?: StopView;
+  /** It is stopped already, a turn before he makes it: he Hesitates over it (engine/answer.ts). */
+  readonly answered?: true;
 };
 
 /** What stops a move: a card with this symbol pitched at him, or this much gold. */
@@ -259,6 +261,8 @@ export type EnemyView = {
   readonly intentHidden?: true;
   /** What you can give him so that he does not do what he means to (engine/answer.ts), hidden intent or not: a room's rule may ask for it. Absent when nothing stops it, for Hesitate and for one just in. */
   readonly answer?: AnswerView;
+  /** The same for the move he shows for the turn after (`next`, or the `intent` of one `justIn`): what you can give him now so that he Hesitates over it then. Absent when nothing stops it, when it is stopped already, and for a hidden one. */
+  readonly answerAhead?: AnswerView;
   /**
    * Rule 54 (2026-12-06, BRIEF 5.8, the owner: "when you defeat the current enemy and new enemies come in, they should
    * not attack right away."): it came in during your turn and takes no part in the coming enemy turn, so Incoming
@@ -417,6 +421,8 @@ export type StageView = {
 export type IfClearedView = {
   readonly then: "next" | "again" | "passed" | "cracked";
   readonly comes: readonly ArrivalView[];
+  /** The wave they are, and the way it comes in by (null: the right edge), as its tell has them; absent for anyone else who comes. */
+  readonly wave?: { readonly i: number; readonly from: Mark | null };
   /** For the log: "2 Yard Bulls come in", "1 Debtor comes in again", "the case is passed", "the case is cracked". */
   readonly text: string;
 };
@@ -1308,8 +1314,9 @@ export function clearedBy(game: Game, events: readonly GameEvent[]): IfClearedVi
     else comes[at] = arrivalOf(game, e.def, comes[at]!.count + 1);
   }
   if (comes.length === 0) return null;
-  const again = events.some((e) => e.e === "waveIn" && e.why === "again");
-  return { then: again ? "again" : "next", comes, text: `${comeInText(comes)}${again ? " again" : ""}` };
+  const waves = events.flatMap((e) => (e.e === "waveIn" ? [e] : []));
+  const again = waves.some((e) => e.why === "again");
+  return { then: again ? "again" : "next", comes, ...(waves[0] === undefined ? {} : { wave: { i: waves[0].wave, from: waves[0].from } }), text: `${comeInText(comes)}${again ? " again" : ""}` };
 }
 
 /** The flags a case's close sets only when it is passed by fighting (an `if` on the `passed` condition, rule 181). */
@@ -1325,7 +1332,8 @@ function cagedView(es: EncSim): CagedView[] {
 /** Those lying beaten who will get up (engine/down.ts), in the order of the row. */
 function downView(es: EncSim): DownView[] {
   return lying(es)
-    .map(({ enemy: e, up }) => ({ uid: e.uid, enemy: e.enemy, name: enemyDef(es.game.content, e.enemy).name, cast: e.cast, up, hp: standingHealth(es, e), maxHp: e.maxHp }))
+    .map((d) => [d.enemy, upOf(es, d)] as const)
+    .map(([e, up]) => ({ uid: e.uid, enemy: e.enemy, name: enemyDef(es.game.content, e.enemy).name, cast: e.cast, up, hp: standingHealth(es, e), maxHp: e.maxHp }))
     .sort((a, b) => a.uid - b.uid);
 }
 
@@ -1333,8 +1341,9 @@ function downView(es: EncSim): DownView[] {
 function getsUpTrait(es: EncSim, e: EnemyState): TraitView[] {
   if (staysDown(es, e)) return [];
   const until = everybodyRises(es) ? "" : progressSteps(es.enc.progress).some((x) => !x.filled && x.def.goals.some((g) => g.goal === "defeat" && g.enemy === e.enemy)) ? (fallEnds(es, e.enemy) ? " Only once, and not at all with every other step done." : " Once every other step is done, beaten is beaten.") : "";
-  const { after } = getsUpOf(es, e.enemy)!;
-  return [{ id: "gets_up", name: "Gets up", says: `Beaten, lies still for your next ${after === 1 ? "turn" : `${after} turns`}, then stands with ${standingHealth(es, e)} health.${until}` }];
+  const { after, soonWithout } = getsUpOf(es, e.enemy)!;
+  const early = soonWithout === undefined || es.run.difficulty !== "hard" ? "" : ` With no ${enemyDef(es.game.content, soonWithout).name} left, it's the next turn.`;
+  return [{ id: "gets_up", name: "Gets up", says: `Beaten, lies still for your next ${after === 1 ? "turn" : `${after} turns`}, then stands with ${standingHealth(es, e)} health.${early}${until}` }];
 }
 
 /**
@@ -1513,8 +1522,8 @@ function encounterView(es: EncSim, legal: readonly LegalAction[]): EncounterView
     const moves = game.content.movesShown === true ? { moves: movesOf(def.pattern, e, hiddenNow, game.content.firstMoveShown === true) } : {};
     const reach = { ...(def.untouchable === true && def.healthShows !== true ? { untouchable: true as const } : {}), ...(covered && front.unit === "enemy" ? { coveredBy: front.uid } : {}) };
     const body = mechFoeBody(game, e.enemy, { es, uid: e.uid });
-    const answer = answerView(es, e);
-    const view: EnemyView = { uid: e.uid, enemy: e.enemy, name: def.name, ...(def.several === undefined ? {} : { several: def.several }), cast: e.cast, hp: e.hp, maxHp: e.maxHp, block: e.block, ...(body === null ? {} : { body }), statuses: { ...e.statuses }, intent, ...(next === undefined ? {} : { next }), justIn: e.justIn, exposedFresh: e.exposedFresh, ...(answer === null ? {} : { answer }), ...((held) => (held.length === 0 ? {} : { holds: held.map(cview) }))(heldBy(es, e.uid)), ...traits, ...reach, ...moves };
+    const answer = answerView(es, e), answerAhead = answerView(es, e, true);
+    const view: EnemyView = { uid: e.uid, enemy: e.enemy, name: def.name, ...(def.several === undefined ? {} : { several: def.several }), cast: e.cast, hp: e.hp, maxHp: e.maxHp, block: e.block, ...(body === null ? {} : { body }), statuses: { ...e.statuses }, intent, ...(next === undefined ? {} : { next }), justIn: e.justIn, exposedFresh: e.exposedFresh, ...(answer === null ? {} : { answer }), ...(answerAhead === null ? {} : { answerAhead }), ...((held) => (held.length === 0 ? {} : { holds: held.map(cview) }))(heldBy(es, e.uid)), ...traits, ...reach, ...moves };
     return hiddenNow ? { ...view, intentHidden: true } : view;
   });
   const scene = plan.actors[plan.actors.length - 1]!.intent;

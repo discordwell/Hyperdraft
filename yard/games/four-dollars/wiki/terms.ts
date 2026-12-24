@@ -115,7 +115,7 @@ function rolesIn(value: unknown): RoleOf[] {
 function cardRoles(def: CardDef, tier: number): RoleOf[] {
   if (def.type === "junk") return [{ term: "junk", role: "makes" }];
   const face = tier > 0 ? def.upgraded : def.base;
-  return [...face.keywords.map((k): RoleOf => ({ term: k, role: "makes" })), ...(face.spent === undefined ? [] : [{ term: "spent", role: "makes" } as const]), ...rolesIn([face.effect, face.spent ?? [], "passives" in face ? face.passives : []])];
+  return [...face.keywords.map((k): RoleOf => ({ term: k === "onceATurn" ? "once-a-turn" : k, role: "makes" })), ...(face.spent === undefined ? [] : [{ term: "spent", role: "makes" } as const]), ...rolesIn([face.effect, face.spent ?? [], "passives" in face ? face.passives : []])];
 }
 
 /** The pack read for its terms: cards at both levels, relics, and enemies' moves and reactions. */
@@ -203,8 +203,8 @@ export const terms: GameTerms = {
       page: [
         "A wild goes onto whichever open step it does the most good.",
         "It is no symbol of its own: a Hunch, or a card that counts different symbols, does not count it.",
-        `Spend cards showing ${tune.hunch.threshold} different symbols for ${wilds(tune.hunch.wilds)}, or all five for ${tune.hunch.allFive}. That is Hunch.`,
-        `Spend ${floor.minSpent} or more cards that put nothing on the case and you get ${wilds(floor.wilds)} anyway. That is the Floor.`,
+        `Spend cards showing ${tune.hunch.threshold} different symbols for ${wilds(tune.hunch.wilds)}, or all five for ${tune.hunch.allFive}. That is a Hunch.`,
+        `Spend ${floor.minSpent} or more cards that put nothing on the case and you get ${wilds(floor.wilds)} anyway.`,
         "A card that says Fill puts wilds on the case at once.",
         "A wild on a card pairs with every card that shows a symbol.",
         "A wild is not a different symbol for Hunch.",
@@ -319,6 +319,11 @@ export const terms: GameTerms = {
       id: "exhaust",
       short: "After you play it, the card is gone until the case ends.",
       page: ["It doesn't go to your discard pile, so you won't draw it again in this case.", "It is back in your deck for the next case.", "Spending a card never Exhausts it, because spending never does a card's text."],
+    }),
+    row({
+      id: "once-a-turn",
+      short: "After you play it, the card waits in your discard pile until your turn ends.",
+      page: ["If your discard pile is shuffled into your draw pile in the middle of the turn, this card stays behind, so you can't draw it and play it again.", "Next turn it is a card like any other."],
     }),
     row({
       id: "both",
@@ -539,10 +544,10 @@ export const terms: GameTerms = {
     }),
     row({
       id: "floor",
-      name: "Floor",
-      forms: ["Floor", "bad hands?", "none fits", "doesn't fit"],
+      name: "Bad hand",
+      forms: ["[Bb]ad hands?", "none fits", "doesn't fit"],
       short: `Spend ${floor.minSpent} or more cards that can put nothing on the case and you get ${wilds(floor.wilds)} anyway.`,
-      page: ["It is there for a bad hand. The End turn button tells you when it will happen.", "If your spend limit is 1, spending 1 card is enough.", "If any symbol you spent goes on a step, or is saved for the next steps, you don't get it.", "Cards you played with Both count as spent."],
+      page: ["The spend slots show it before you end your turn.", "If your spend limit is 1, spending 1 card is enough.", "If any symbol you spent goes on a step, or is saved for the next steps, you don't get it.", "Cards you played with Both count as spent."],
     }),
 
     // ---- the case ---------------------------------------------------------------------------------------------------------
@@ -628,8 +633,8 @@ export const terms: GameTerms = {
       name: "Odd rule",
       kind: "term",
       forms: ["odd rules?"],
-      short: "A rule that only this fight has. It is written over your hand on the first turn, and by END TURN after that.",
-      page: ["It holds until the case ends.", "Hover over the short line by END TURN, or hold it, to read it in full.", "Most cases have none."],
+      short: "A rule that only this fight has. It is written under the steps as the fight begins, and your first press folds it into a small picture beside them.",
+      page: ["It holds until the case ends.", "Hover over the picture, or tap it, to read the rule again.", "A number on it counts what the rule goes by now.", "Most cases have none."],
     }),
     row({ id: "victory", name: "Closing a case", forms: ["[Cc]los(?:e|es|ing) (?:the|a) case", "the case closes"], short: "The case is over the moment its last step fills, or when you have beaten everyone in an ordinary one.", page: ["Nothing happens after that: no enemy acts, and what would have happened at the end of your turn doesn't.", `You heal ${eco.healAfterCase.regular} HP, take the gold, and choose a card or skip it.`, "Your Drunk, your Block and your statuses are cleared."] }),
 
@@ -654,9 +659,10 @@ export const terms: GameTerms = {
       short: "Some enemies show, beside their move, what stops it: a card with a symbol, or money. Give it and they do nothing this turn.",
       page: [
         "Drag a card with that symbol into the dashed slot, or pick the card and press the slot.",
-        "The card takes one of your spend slots, and the case gets nothing from it. It doesn't count for Hunch or the Floor.",
+        "The card takes a spend slot. The case gets nothing from it, and it doesn't count for a Hunch or a bad hand.",
         "If the slot shows a coin, press it to pay that much.",
         "A wild counts as the symbol.",
+        "A gray slot is for the move it makes next turn. It takes the card now, and the enemy does nothing then.",
         "It stops one move. The next turn they go on with the move after.",
       ],
     }),
@@ -798,7 +804,7 @@ export const terms: GameTerms = {
     row({ id: "vanishes", short: "A lead that goes cold and is simply gone.", page: ["Nothing else happens.", "A lead that would go sour too close to the boss vanishes instead."] }),
     row({ id: "sours", name: "Goes sour", forms: ["goes? sour", "sours?", "soured", "souring"], short: `A lead that comes back harder after its last day, for ${SOUR_DAYS} more days. It pays money but no card.`, page: ["Its biggest step asks for 1 more symbol.", "If you leave it again it is gone."] }),
     row({ id: "consequence", name: "If it goes cold", forms: ["consequences?", "if it goes cold"], short: "Some leads, left alone, change a later case. The lead says how.", page: ["You can't follow the lead after that.", "What happened is written in your casebook."] }),
-    row({ id: "flag", name: "Casebook", glyph: "casebook", forms: ["casebook", "flags?"], short: "What you have learned and done this run that a later case will remember.", page: ["Closing a case, filling an optional step, a full red track or a lead gone cold can add to it.", "A lead that is changed by something in it shows the change before you choose.", "What somebody at the office promised you is in it too, open until it is kept, and your open leads."] }),
+    row({ id: "flag", name: "Casebook", glyph: "casebook", forms: ["casebook", "flags?"], short: "What you have found out this run, the newest first.", page: ["Filling a step, closing a case, a full red track or a lead gone cold can add to it.", "A lead that is changed by something in it shows the change before you choose.", "What somebody at the office promised you is in it too, open until it is kept, and your open leads."] }),
     row({ id: "kit", short: "The things you carry to the last boss: the book, and up to three more.", page: ["You keep one only in the last act.", "A lead that gives a piece shows it.", "Each piece helps you with one step of the last case.", "If you come with too few, some last cases make up the number for you."] }),
     row({ id: "piece", short: "One thing in the kit: the book, a bell, a candle, a chant or the chalk.", page: ["Each goes with a symbol: a bell with boot, a candle with lens, a chant with lips and the chalk with key.", "In the last case it is a step of its own, or it fills 1 circle of a step that asks for its symbol.", "You hold one of each kind.", "When the kit is full and a new kind comes, you choose which one stays behind."] }),
     row({
@@ -845,6 +851,7 @@ export const terms: GameTerms = {
     "t:dead-symbols": ["dead symbols", "dead cards", "symbols gone", "symbols missing", "blank card", "no symbols"],
     "t:block": ["shield", "armor", "armour", "defend", "defense", "defence", "protect"],
     "t:exhaust": ["one use", "used up", "removed from the fight"],
+    "t:once-a-turn": ["play it again", "why can't I draw it again"],
     "t:both": ["play and spend", "play and spend the same card"],
     "t:pocket": ["retain", "keep a card", "hold a card"],
     "t:paired": ["pairing", "combo", "next to each other", "adjacent"],
@@ -891,7 +898,7 @@ export const terms: GameTerms = {
     "t:flee": ["run away", "ran away", "escaped", "got away"],
     "t:profile": ["save", "saved", "continue", "quit", "come back later"],
     "t:stop-move": ["dashed slot", "symbol beside an enemy", "coin beside an enemy", "pay an enemy", "bribe"],
-    "t:odd-rule": ["special rule", "words over my hand", "line by end turn"],
+    "t:odd-rule": ["special rule", "yellow paper", "picture beside the steps"],
     "t:flag": ["notes", "what I learned", "consequence"],
     // An enemy by the short of his name. Strand and Sabo are left out: each is the name of somebody who can owe you one.
     "e:sewer_rat": ["rat", "rats"],

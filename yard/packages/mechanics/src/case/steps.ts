@@ -17,7 +17,10 @@ import { ruleOf, ruleState } from "./rooms/played.ts";
  *
  * Rule 39 wins over the tail: when the last step fills, its own on-fill effect
  * still happens (rule 138: the moment it fills), and then the encounter ends,
- * so no "when any step fills" reaction runs after it. A step of the open beat
+ * so no "when any step fills" reaction runs after it. Where somebody has a blow
+ * to land first (core `blowsToCome`) it has not ended yet, so those reactions
+ * run: they are what a deck has ready for that very blow. Only the swap waits,
+ * since nobody here has another turn to come to. A step of the open beat
  * that is then complete (a Defeat already true as its beat opens) fills at once
  * (rule 35).
  */
@@ -64,13 +67,14 @@ export function fillStep(es: EncSim, key: StepKey, optional: boolean): void {
   }
   resolveAtOnce(es, lost ? [{ op: "summon", enemy: life.rises, count: 1, upTo: null }] : s.def.onFill, { src: "step", step: key });
   if (es.enc.outcome === null) isolated(es, () => ruleOf(es)?.stepFilled?.(es, ruleState(es), key));
-  if (!lost && es.enc.outcome === null && openSteps(es.enc.progress).length > 0) {
+  const goesOn = openSteps(es.enc.progress).length > 0;
+  if (!lost && es.enc.outcome === null && (goesOn || blowsToCome(es))) {
     fireAtOnce(es, { on: "anyStepFilled" }, (source) => source.src !== "enemy" || stood.has(source.enemy));
     lyingLeave(es, "anyStepFilled");
     // V26: the player's reactions come after the enemies' (rule 140).
     comeBackOnStep(es);
     fireAtOnce(es, { on: "playerStepFilled", optional: false });
-    if (es.enc.outcome === null) refreshSwappedIntents(es);
+    if (es.enc.outcome === null && goesOn) refreshSwappedIntents(es);
   }
   if (hisFall && es.enc.outcome === null) othersRun(es);
   es.log.close();

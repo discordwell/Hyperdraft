@@ -4,7 +4,6 @@
 
 import { useEffect, useRef } from "react";
 import type { CardUid } from "@yard/core";
-import { RECORD_NOTICE } from "@yard/protocol";
 import type { SymbolName } from "../../shared/theme/symbols.ts";
 import { useSnap, useStore } from "../../shared/app/context.tsx";
 import { closedAt } from "../../shared/layout/closed.ts";
@@ -50,7 +49,8 @@ export function panelRect(m: Pick<EncounterModel, "layout">, closed: boolean): R
   if (closed) {
     const { file, stamp } = closedAt(l.backdrop, true);
     const y = file.y + file.h + stamp.letters * 0.35;
-    const w = l.phone === true ? l.backdrop.w * 0.5 : PANEL_W * l.u;
+    // On a phone they reach as far as the stamp, half of it 2.4 letters long.
+    const w = l.phone === true ? stamp.x - 2.5 * stamp.letters - 8 - file.x : PANEL_W * l.u;
     // On a desk off the middle, where a foe who is left stands.
     return { x: l.phone === true ? file.x : l.backdrop.w / 2 - w, y, w, h: l.bottom.y + l.bottom.h - y - 8 };
   }
@@ -67,6 +67,28 @@ export function panelRect(m: Pick<EncounterModel, "layout">, closed: boolean): R
 function Line(props: { readonly text: string }) {
   return props.text.split(/\{(\w+)\}/).map((t, i) => (i % 2 === 1 ? <Sym key={i} name={t as SymbolName} size={20} label={t} style={{ verticalAlign: "-0.2em" }} /> : t));
 }
+
+/**
+ * While a lesson waits for NEXT its fight takes no press, and everything in it still explains itself under the pointer.
+ * Regression (a player's first half hour, 2026-12-23): a sheet lay over it all, so a sign the turn had just brought
+ * could not be asked what it was.
+ */
+function Rests() {
+  const ref = useRef<HTMLSpanElement>(null);
+  useEffect(() => {
+    const fight = ref.current?.parentElement;
+    if (fight == null) return;
+    const swallow = (e: Event) => {
+      if (e.target instanceof Element && e.target.closest("[data-region=guide]") !== null) return;
+      e.stopPropagation();
+      e.preventDefault();
+    };
+    for (const k of PRESSES) fight.addEventListener(k, swallow, true);
+    return () => PRESSES.forEach((k) => fight.removeEventListener(k, swallow, true));
+  }, []);
+  return <span ref={ref} hidden data-region="lesson-rests" />;
+}
+const PRESSES = ["pointerdown", "pointerup", "mousedown", "mouseup", "click", "dblclick", "contextmenu"] as const;
 
 /** The words of the lesson over the encounter, and nothing in a run. */
 export function EncounterTeach(props: { readonly m: EncounterModel }) {
@@ -108,7 +130,7 @@ export function EncounterTeach(props: { readonly m: EncounterModel }) {
   const text = right === null ? lesson.asks : right ? lesson.answer : lesson.wrong;
   return (
     <>
-      {over && <div data-region="lesson-over" style={{ position: "absolute", inset: 0, zIndex: "var(--z-preview)" }} />}
+      {over && (snap.obs?.screen.view === "encounter" ? <Rests /> : <div data-region="lesson-over" style={{ position: "absolute", inset: 0, zIndex: "var(--z-preview)" }} />)}
       <div data-region="guide" style={{ position: "absolute", left: r.x, top: r.y, width: r.w, maxHeight: r.h, zIndex: "var(--z-preview)" }}>
         <aside className="teach-note paper" role="note" aria-live="polite" data-lesson={said.at + 1} data-right={right === null ? undefined : String(right)}>
           <div className="teach-kicker">
@@ -140,12 +162,6 @@ export function EncounterTeach(props: { readonly m: EncounterModel }) {
                 </button>
               )}
             </div>
-          )}
-          {/* The new-run page says it once (NewRun.tsx), and this way does not come by there. */}
-          {end && endsInNewRun(store) && store.recordNotice && (
-            <p className="serif teach-small" data-region="record-notice">
-              {RECORD_NOTICE}
-            </p>
           )}
         </aside>
       </div>

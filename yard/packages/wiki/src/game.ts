@@ -161,6 +161,8 @@ export const noirArt: GameArt = {
         return p.how === null ? "water" : HOW_SYMBOL[p.how];
       case "drain":
         return "advance";
+      case "fill":
+        return "wild";
       default:
         return p.part;
     }

@@ -99,6 +99,21 @@ describe("a drag by touch", () => {
     expect(tips.get()).toBeNull();
   });
 
+  // Regression (played by finger, 2026-12-23): a card opened and then dragged stood on the page twice, with two PLAYs.
+  it("puts an opened card down once it is lifted", () => {
+    const { store } = s1();
+    const model = () => encounterModel(store.getSnapshot(), frameAt(1440, 900), store.game.content);
+    const m = model()!;
+    const uid = uidOf(store, "Duck");
+    const card = m.layout.handCards[enc(store).hand.findIndex((h) => h.uid === uid)]!;
+    store.select(uid);
+    startPress(store, model, uid, "hand", pointer("pointerdown", { x: card.x + 10, y: card.y + 10 }) as PointerEvent, card);
+    expect(store.getSnapshot().selected).toBe(uid);
+    win.dispatchEvent(pointer("pointermove", { x: card.x + 10, y: card.y - 80 }));
+    expect(dragOf(store).holds(uid)).toBe(true);
+    expect(store.getSnapshot().selected).toBeNull();
+  });
+
   // Regression (unit hermark-phone, verify r2): on a busy phone the hold's timer ran before the finger's first move came
   // in, so the card's words opened, the card was then carried and played, and they stayed over the hand.
   it("closes the held explanation once the card is lifted", () => {
@@ -113,5 +128,44 @@ describe("a drag by touch", () => {
     win.dispatchEvent(pointer("pointermove", { x: card.x + 10, y: card.y - 80 }));
     expect(tips.get()).toBeNull();
     win.dispatchEvent(pointer("pointercancel", { x: card.x + 10, y: card.y - 80 }));
+  });
+});
+
+// Regression (measured with a mouse and by finger, 2026-12-23): a hand still going as it pressed a card lost the click.
+// Eight pixels on it was a drag, and the card sprang back; from the card's head it was let go on the stage, and played.
+describe("a press on a card of the hand that moves a little", () => {
+  /** Duck pressed, moved by `by` and let go `ms` later. */
+  const pressed = (pointerType: string, by: { x: number; y: number }, ms: number, up = false) => {
+    const { store } = s1();
+    const model = () => encounterModel(store.getSnapshot(), frameAt(1440, 900), store.game.content);
+    const uid = uidOf(store, "Duck");
+    const card = model()!.layout.handCards[enc(store).hand.findIndex((h) => h.uid === uid)]!;
+    if (up) store.select(uid);
+    const from = { x: card.x + card.w / 2, y: card.y + 4 };
+    const event = (type: string, at: { x: number; y: number }, when: number) => Object.defineProperty(Object.assign(pointer(type, at), { pointerType }), "timeStamp", { value: 1000 + when }) as PointerEvent;
+    const to = { x: from.x + by.x, y: from.y + by.y };
+    startPress(store, model, uid, "hand", event("pointerdown", from, 0), card);
+    win.dispatchEvent(event("pointermove", to, ms / 2));
+    win.dispatchEvent(event("pointerup", to, ms));
+    // The browser's own click comes next, and is nobody's.
+    expect(dragOf(store).meant(uid)).toBe(false);
+    store.timeline.finish();
+    return { lifted: store.getSnapshot().selected === uid, sprang: dragOf(store).getBack() !== null, spent: !enc(store).hand.some((h) => h.uid === uid) || store.getSnapshot().staging.spend.length > 0 };
+  };
+
+  it.each(["mouse", "touch"])("is a click by %s when it is short and near: the card is lifted, not spent, and does not spring", (type) => {
+    for (const by of [{ x: 8, y: 0 }, { x: -20, y: 10 }, { x: 6, y: -22 }]) {
+      expect(pressed(type, by, 90)).toEqual({ lifted: true, sprang: false, spent: false });
+      expect(pressed(type, by, 90, true)).toEqual({ lifted: false, sprang: false, spent: false });
+    }
+  });
+
+  it("is a drag when it is slow or goes far: let go over the hand the card springs back", () => {
+    expect(pressed("mouse", { x: 8, y: 0 }, 400)).toEqual({ lifted: false, sprang: true, spent: false });
+    expect(pressed("mouse", { x: 60, y: 0 }, 90)).toEqual({ lifted: false, sprang: true, spent: false });
+  });
+
+  it("still plays a card thrown quickly onto the stage", () => {
+    expect(pressed("mouse", { x: 0, y: -200 }, 120)).toEqual({ lifted: false, sprang: false, spent: true });
   });
 });

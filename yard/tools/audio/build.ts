@@ -9,7 +9,7 @@
 //
 // A table names this build in its `bedBuild` (`bedBuildOf`), so whatever needs a game's music and has none builds it.
 
-import { basename, join, resolve } from "node:path";
+import { basename, join } from "node:path";
 import { ManifestError, gameArg, readManifest, withoutGame } from "../../packages/core/node/manifest.ts";
 import type { Cut, Source } from "../../packages/client/tools/audio/music.ts";
 import { encodeBed, fetchPinned, masterBed, opened, readPage } from "../../packages/client/tools/audio/music.ts";
@@ -82,7 +82,7 @@ async function main(argv: readonly string[]): Promise<number> {
   return failed === 0 ? 0 : 1;
 }
 
-if (process.argv[1] !== undefined && resolve(process.argv[1]) === resolve(import.meta.filename))
+if (import.meta.main)
   main(process.argv.slice(2)).then(
     (code) => (process.exitCode = code),
     (e: unknown) => {

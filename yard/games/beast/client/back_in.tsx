@@ -30,9 +30,12 @@ export const whoIsIn = (block: readonly BlockCell[]): readonly { readonly i: num
   block.map((cell, i) => ({ i, cell, things: cell.kinds.filter((k) => !ELSEWHERE.has(k)) })).filter((c) => c.things.length > 0);
 
 /** Asks for the pictures of everything in a block, so that they are drawn before its page is reached; draws again as each comes. */
-export function useCaughtPictures(block: readonly BlockCell[]): void {
+export const useCaughtPictures = (block: readonly BlockCell[]): void => usePicturesOf(whoIsIn(block).flatMap((c) => c.things));
+
+/** The same of these things, by content id. */
+export function usePicturesOf(things: readonly string[]): void {
   const [, told] = useReducer((k: number) => k + 1, 0);
-  const figures = [...new Set(whoIsIn(block).flatMap((c) => c.things.map(look.figureArt)))].sort().join(" ");
+  const figures = [...new Set(things.map(look.figureArt))].sort().join(" ");
   useEffect(() => {
     const stops = figures === "" ? [] : figures.split(" ").map((f) => stills.ask(f, told));
     return () => stops.forEach((stop) => stop());
@@ -41,9 +44,13 @@ export function useCaughtPictures(block: readonly BlockCell[]): void {
 
 /** A thing's picture: the 3D figure its fight draws; where the page draws no 3D, its painting or its drawing; null until it is here. */
 function pictureOf(figure: string): string | null {
+  return stills.of(figure) === "waiting" ? null : pictureNow(figure);
+}
+
+/** The same, for a picture that cannot wait: until the 3D one is here, its painting or its drawing. */
+export function pictureNow(figure: string): string {
   const still = stills.of(figure);
-  if (still === "waiting") return null;
-  if (still !== "none") return still.url;
+  if (typeof still === "object") return still.url;
   return art.figure(figure, "idle") ?? `data:image/svg+xml;charset=utf-8,${encodeURIComponent(art.standIn(figure)({ w: 192, h: 192 }))}`;
 }
 
