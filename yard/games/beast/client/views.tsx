@@ -1528,7 +1528,7 @@ function WhyKey(props: { readonly phone: boolean; readonly style: CSSProperties 
       <span aria-hidden="true" className="display" style={{ ...props.style, gridArea: "1 / 1", display: "grid", placeItems: "center", boxSizing: "border-box", padding: props.phone ? "2px 6px" : "0 14px", opacity: 0.55 }}>
         {ASKS}
       </span>
-      <WhyLost style={{ ...props.style, gridArea: "1 / 1", background: "var(--btn)" }} box={box} />
+      <WhyLost style={{ ...props.style, gridArea: "1 / 1", position: "relative", background: "var(--btn)" }} box={box} />
     </span>
   );
 }

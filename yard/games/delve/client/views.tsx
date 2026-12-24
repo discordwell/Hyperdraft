@@ -1055,7 +1055,7 @@ function WhyBlock(props: { readonly phone: boolean }) {
       <span aria-hidden="true" className="display" style={{ ...size, display: "grid", placeItems: "center", boxSizing: "border-box", background: RUN.shut[2], color: "var(--paper)", opacity: 0.6 }}>
         {ASKS}
       </span>
-      <WhyLost style={{ ...size, background: undefined, color: undefined, border: undefined }} box={{ ...ON_SLAB, position: "absolute", zIndex: 4, ...WHY_BOX[props.phone ? "phone" : "desk"] }} />
+      <WhyLost style={{ ...size, position: "relative", background: undefined, color: undefined, border: undefined }} box={{ ...ON_SLAB, position: "absolute", zIndex: 4, ...WHY_BOX[props.phone ? "phone" : "desk"] }} />
     </span>
   );
 }
