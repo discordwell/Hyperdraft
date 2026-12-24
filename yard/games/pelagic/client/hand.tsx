@@ -231,7 +231,7 @@ export const RING_COMES = "pg-ring";
  */
 export const ringOf = (card: CardHeld | null) => (place: string, lit: boolean): CSSProperties => {
   if (place === DROP.stage) return { borderStyle: "none", borderRadius: 0, ...(colourAt(card?.now.over ?? null) === undefined && !(wantsPlace(card) && card!.plays.any?.go(card!.now.marked) == null) ? EDGE : { background: "none", boxShadow: "none" }) };
-  if (colourAt(place) !== undefined || place.startsWith("way:")) return { borderStyle: "none", background: "none" };
+  if (colourAt(place) !== undefined || place.startsWith("way:")) return { borderStyle: "none", background: "none", boxShadow: "none" };
   if (place === DROP.pool) return { borderStyle: "dashed", borderColor: "var(--game-glow)", borderRadius: 14, background: "none" };
   // Whose place it may take: her six places are lit for that in the water (board/skin-places.ts).
   if (!lit && card !== null && takesPlace(card.view).some((id) => DROP.follower(id) === place) && !(card.now.marked.length === 0 && namesOf(card.view).includes(place))) return { borderStyle: "none", background: "none" };
