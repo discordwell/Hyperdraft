@@ -174,7 +174,7 @@ describe("the fight's layout", () => {
 
 /**
  * The first fight of a run (Wolves at the Door): its state and the pack's observation of it, with the first hand's
- * first cards made `kinds`, each keeping its uid (LN109's starter holds no Cairn, Read the Grain or Swing Through).
+ * first cards made `kinds`, each keeping its uid (LN109's starter holds no Cairn, Staircase or Once More).
  */
 function firstFight(s = 1, kinds: readonly KindKey[] = []): { readonly state: GameState; readonly obs: ReturnType<typeof observe> } {
   // The run's first choice left (LN122): its first fight is the cold open.
@@ -190,14 +190,14 @@ function firstFight(s = 1, kinds: readonly KindKey[] = []): { readonly state: Ga
 
 describe("the forecast over each block", () => {
   it("draws each block's tier and fire count from the forecast of the row as laid", () => {
-    // LN109's starter holds no Cairn and no Read the Grain: the first hand's first four cards are made them, a Pick and a Brace.
+    // LN109's starter holds no Cairn and no Staircase: the first hand's first four cards are made them, a Pick and a Brace.
     const { state, obs } = firstFight(1, ["cairn", "grain", "pick", "brace"]);
     expect(obs.screen.view).toBe("encounter");
     const hand = obs.screen.view === "encounter" ? obs.screen.hand : [];
     const uid = (name: string) => hand.find((c) => c.name === name)!.uid as unknown as number;
-    // A Cairn lifts every card to its right by a tier. Read the Grain lifts the second card to its right by one, the third by
+    // A Cairn lifts every card to its right by a tier. Staircase lifts the second card to its right by one, the third by
     // two: the Pick right beside it gains nothing from it, the one after that does.
-    const payload = `${uid("Cairn")}@0,${uid("Read the Grain")}@1,${uid("Pick")}@2,${uid("Brace")}@3`;
+    const payload = `${uid("Cairn")}@0,${uid("Staircase")}@1,${uid("Pick")}@2,${uid("Brace")}@3`;
     const fires = forecast(game, state, payload);
     expect(fires).not.toBeNull();
     const marks = marksByBlock(fireMarks(fires!));
@@ -311,7 +311,7 @@ describe("the picture a card wears until its own is drawn", () => {
   });
 
   // Regression (G2 r2, looker-first-timer F5, F6): the forge's tiles draw each card by its picture glyph, and Drystone
-  // Wall and Raise the Fold were one stack of blocks side by side, the Sledge, Drive Home and Dazzle one pick-head; the
+  // Wall and Ring Wall were one stack of blocks side by side, the Sledgehammer, Drive Home and Dazzle one pick-head; the
   // Mattock wore the lump of ore, read as a card about ore and its tile as ore for sale.
   // A3 r1's pool, met at the merge of the trunk into A3's lane (2026-12-14): the kinds this was written over, the pack
   // before the pool (mechanics/course/kinds.ts `TODAY`), still wear a picture each. The pool's own are held below.
@@ -344,13 +344,13 @@ describe("the picture a card wears until its own is drawn", () => {
     picturesOf(Object.values(game.content.cards));
   });
 
-  // T7 r1 p1 fixer, 2026-12-09 (looker-first-timer F8): Cairn, Read the Grain, Swing Through and Muffle wore one bar
+  // T7 r1 p1 fixer, 2026-12-09 (looker-first-timer F8): Cairn, Staircase, Once More and Muffle wore one bar
   // chart, and Mattock and Drive Home one pick. A card wears its sign until its picture is drawn.
   it("gives each card of the starter a sign of its own", () => {
     const starter = [...new Set(game.content.starterDeck)];
     const signs = starter.map((id) => windowGlyph(cardData(game, id)));
     expect(new Set(signs).size, signs.join(" ")).toBe(starter.length);
-    const named = ["Cairn", "Read the Grain", "Swing Through", "Muffle"].map((n) => windowGlyph(data(n)));
+    const named = ["Cairn", "Staircase", "Once More", "Muffle"].map((n) => windowGlyph(data(n)));
     expect(new Set(named).size).toBe(4);
     expect(windowGlyph(data("Mattock"))).not.toBe(windowGlyph(data("Drive Home")));
   });
@@ -1275,7 +1275,7 @@ describe("things beside the course", () => {
   // LN108: the light that grows is never the Lampstone, nor the crystal of Temper or Struck Lode.
   it("draws each built thing as itself, and Light the Room never as the Lampstone", () => {
     const look = (name: string) => lookOfData(cardData(game, Object.values(game.content.cards).find((c) => c.name === name)!.id));
-    expect(["Lampstone", "Light the Room", "Temper", "Struck Lode", "Raise the Fold", "Drystone Wall", "Turf Wall", "Gate Hurdle", "Cairn"].map(look)).toEqual(["lamp", "light-room", "temper", "lode", "wall", "wall", "turf", "hurdle", "stands"]);
+    expect(["Lampstone", "Light the Room", "Temper", "Struck Lode", "Ring Wall", "Drystone Wall", "Turf Wall", "Swinging Gate", "Cairn"].map(look)).toEqual(["lamp", "light-room", "temper", "lode", "wall", "wall", "turf", "hurdle", "stands"]);
     const glyph = (name: string) => windowGlyph(cardData(game, Object.values(game.content.cards).find((c) => c.name === name)!.id));
     expect(glyph("Light the Room")).toBe("light-room");
     expect(glyph("Lampstone")).toBe("lamp");

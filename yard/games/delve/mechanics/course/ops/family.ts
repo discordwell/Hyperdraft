@@ -123,8 +123,8 @@ export type WorkScratch = {
   /** 2026-12-22: the ore dug and shaken loose before this Work, and what blasts had taken of it: a blast takes of its own Work's alone (dig.ts `burnOre`). */
   readonly before: { readonly ore: number; readonly burnt: number };
   /**
-   * 2026-12-22: what the next card's hits give the foes they land on, by that card's block (`statusByNext`: Wedge, Scoring
-   * Iron). The Work's strike gives it; one that waits for the first hit ("dealt") is spent by it.
+   * 2026-12-22: what the next card's hits give the foes they land on, by that card's block (`statusByNext`: Wedge, Starter
+   * Crack). The Work's strike gives it; one that waits for the first hit ("dealt") is spent by it.
    */
   readonly onHits: HitGives[][];
   /** The tier each block last fired at this Work, null for one that has not: what a standing rider's own size reads, and which edges fired. */
@@ -250,11 +250,11 @@ export type OpHandler<K extends PoolOpName> = {
   readonly worth: (op: OpOf<K>, n: number, thing: Built, r: Reading) => number;
   /** The counts it grows with (scales.ts `courseScales`); empty for none. */
   readonly scales: (op: OpOf<K>) => readonly ScaleWord[];
-  /** While its thing stands: a hit a card landed this Work (Quarryman's Bar, Brittle Ground). */
+  /** While its thing stands: a hit a card landed this Work (Rock Breaker, Brittle Ground). */
   readonly onHit?: (op: OpOf<K>, x: StandCtx, hit: Hit) => void;
   /** While its thing stands: a foe fell to a card's hit this Work, holding `held` of each status as it fell (Fault Line). */
   readonly onFall?: (op: OpOf<K>, x: StandCtx, foe: FoeRef, held: Readonly<Partial<Record<StatusWord, number>>>) => void;
-  /** While its thing stands: how much more a hit a card is about to land is for (Quarryman's Bar). */
+  /** While its thing stands: how much more a hit a card is about to land is for (Rock Breaker). */
   readonly liftsHit?: (op: OpOf<K>, x: StandCtx, hit: Omit<Hit, "amount">) => number;
 };
 

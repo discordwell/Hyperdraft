@@ -19,8 +19,8 @@
 // and he strikes before each, so there is a blow between any two.
 //
 // Noise wakes him as it wakes all that sleeps in the game, at the mark (rule noise): what her Works have made since he dug in,
-// whoever makes it. While any noise did, he woke with nothing laid in 21 of 28 turns (2026-12-24, counted), since a Fold that
-// stands rings in every Work, and she had no choice.
+// whoever makes it. While any noise did, he woke with nothing laid in 21 of 28 turns (2026-12-24, counted), since a Ring Wall
+// that stands rings in every Work, and she had no choice.
 //
 // He sleeps a number of turns and not until he is back at his notch: with that, Cracks that take what he heals had him
 // asleep till he was dead.
@@ -30,6 +30,7 @@ import { enemyByUid } from "../../../../../packages/core/src/index.ts";
 import { BADGER } from "../../../content/act1/foes.ts";
 import { NOISE_TUNING, noiseTuning } from "../../noise/tuning.ts";
 import type { Foe, FoeCtx } from "./foe.ts";
+import { notchesBehind } from "./foe.ts";
 
 /** What he does in place of his Claw while he is down, and as he is woken (content/act1/foes.ts, his asides). */
 const SLEEP = "Sleep", BURST_UP = "Burst Up";
@@ -40,7 +41,7 @@ const dug = (x: FoeCtx): number => Number(x.me.own?.["dug"] ?? 0);
 /** Whether he is down at a notch he has not dug in at yet. */
 const due = (x: FoeCtx): boolean => {
   const { hp, maxHp } = enemyByUid(x.es, x.foe as EnemyUid) as EnemyState;
-  return Array.from({ length: BADGER.parts - 1 }, (_, i) => i + 1).filter((i) => hp * BADGER.parts <= maxHp * (BADGER.parts - i)).length > dug(x);
+  return notchesBehind(hp, maxHp, BADGER.parts) > dug(x);
 };
 
 /** The block he comes up at in his next move, since her Work has woken him; undefined while he is not to. */
@@ -96,12 +97,12 @@ export const badger: Foe = {
     look(x);
   },
   ends: (x, { noise, loud }) => {
-    const { me } = x;
+    const { me } = x, { mark } = noiseTuning(x.es.game);
     if (me.asleep !== undefined && noise > 0) {
-      const heard = Math.min(me.asleep.of, me.asleep.heard + noise);
+      const heard = Math.min(mark, (me.asleep.heard ?? 0) + noise);
       me.asleep = { ...me.asleep, heard };
       x.sign("stirs", { foe: x.foe }, heard);
-      if (heard >= me.asleep.of) wakes(x, loud);
+      if (heard >= mark) wakes(x, loud);
     }
     look(x);
   },
@@ -121,7 +122,7 @@ export const badger: Foe = {
       }
     } else if (due(x)) {
       me.own = { dug: dug(x) + 1 };
-      me.asleep = { heals: BADGER.heals, turns: BADGER.sleeps, woken: woken(x), heard: 0, of: noiseTuning(x.es.game).mark };
+      me.asleep = { heals: BADGER.heals, turns: BADGER.sleeps, woken: woken(x), heard: 0 };
       x.sign("beds", { foe: x.foe });
     }
   },

@@ -79,6 +79,20 @@ describe("the layout", () => {
     }
   });
 
+  // Regression (a foe that throws and then steps in to strike, 2026-12-24): the last thing it threw was counted among the
+  // blows of the attack that began as it landed, so the first attack was told of one blow too few.
+  it("tells each of two attacks its own blows where the second begins as the first's last blow lands", () => {
+    const log = act("e1", "hero", { hits: 3, amount: 6 }), hits = log.flatMap((x) => ("children" in x ? x.children : [x])).filter((x) => !("children" in x) && x.e === "hurt");
+    const twice: typeof fixtureCues = {
+      ...fixtureCues,
+      beats: (cue, at) => fixtureCues.beats(cue, at).map((b) => (b.beat === "attack" ? { ...b, hits: 2 } : b)).concat(cue.t === "event" && cue.event === hits[1] ? [{ beat: "attack", who: "e1", at: ["hero"], hits: 1, swing: "blow", weight: "medium" }] : []),
+    };
+    const { cues } = layoutReplay<FxShape>(V, { shown: log, panels: [] }, { engine: fixtureEngine, cues: twice, obs: V, timing: { level: "light", reach: () => 0 } }, "normal");
+    expect(hits).toHaveLength(3);
+    const lands = cues.filter((c) => c.beats.some((b) => b.beat === "hit")).map((c) => c.at);
+    expect(cues.flatMap((c) => (c.beats.some((b) => b.beat === "attack") ? [c.blows?.["e1"]?.map((b) => b.at)] : []))).toEqual([lands.slice(0, 2), lands.slice(2)]);
+  });
+
   it("lays an attack's wind-up by its weight and a step out where its blow cannot reach, and ends its cue on its first blow", () => {
     for (const [who, lead] of [["e1", ACT_LEAD.medium], ["e2", ACT_LEAD.heavy]] as const) {
       const near = lay(act(who, "hero"));

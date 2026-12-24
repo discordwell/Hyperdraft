@@ -2,7 +2,7 @@
 // them through its port (`FoesInWork`, types.ts), the engine through the course module's `foes` (core `FoeRules`), the
 // row through `shutBlocks`. No other file names a foe.
 
-import type { ActionId, Effect, EffectCtx, EncSim, EnemyId, EnemyState, EnemyUid, FoeRules, Game, Json, MechEvent, PartView } from "../../../../../packages/core/src/index.ts";
+import type { ActionId, CardUid, Effect, EffectCtx, EncSim, EnemyId, EnemyState, EnemyUid, FoeRules, Game, Json, MechEvent, PartView } from "../../../../../packages/core/src/index.ts";
 import { actionDef, attackNow, computeHit, dealHit, emitMech, enemyByUid, enemyDef, evalAmount, hitFactors, loseHp, partsOf, runEffect, showMove, statusTableOf } from "../../../../../packages/core/src/index.ts";
 import type { AtBlock, Built, CourseState, FoeHit, FoeRef, FoeSign, FoeState, FoesInWork, LaidCard, Tallied, WorkPort } from "../../types.ts";
 import { COURSE } from "../../types.ts";
@@ -27,6 +27,7 @@ import { delver, kingsDelver } from "./delver.ts";
 import { eel } from "./eel.ts";
 import type { Foe, FoeCtx } from "./foe.ts";
 import { foreman } from "./foreman.ts";
+import { geode } from "./geode.ts";
 import { gnawer } from "./gnawer.ts";
 import { hallminer } from "./hallminer.ts";
 import { hod } from "./hod.ts";
@@ -66,6 +67,7 @@ export const FOES: { readonly [key: string]: Foe } = {
   delver,
   eel,
   foreman,
+  geode,
   gnawer,
   hallminer,
   hod,
@@ -282,6 +284,11 @@ function ctxOf(es: EncSim, c: CourseState, foe: FoeRef, me: FoeState, was: Enemy
       c.fallen = (c.fallen ?? 0) + 1;
       loseHp(es, { unit: "enemy", uid: e.uid }, e.hp, by.source);
     },
+    wounds: (n, card) => {
+      if (n <= 0 || e === null || enemyByUid(es, e.uid) === null) return;
+      loseHp(es, { unit: "enemy", uid: e.uid }, n, { src: "card", card: card as CardUid, attack: false });
+      if (enemyByUid(es, e.uid) === null) c.fallen = (c.fallen ?? 0) + 1;
+    },
     topple: (onto) => {
       if (e === null || enemyByUid(es, onto as EnemyUid) === null) return;
       sign("topples", { foe: onto }, e.maxHp);
@@ -452,6 +459,10 @@ export function foesInWork(es: EncSim, state: () => CourseState | null): FoesInW
       const c = state();
       if (c !== null) each(es, c, "lights", (hook, x) => hook(x, at));
     },
+    dug: (at, n) => {
+      const c = state();
+      if (c !== null) each(es, c, "dug", (hook, x) => hook(x, at, n));
+    },
     broke: (stones, card, spent) => {
       for (const s of stones) {
         const a = on(s.foe);
@@ -492,7 +503,7 @@ export function foesInWork(es: EncSim, state: () => CourseState | null): FoesInW
   };
 }
 
-/** What of a hit made outside the Work gets in on a foe, by the same hooks (a Buttress's hit back in the foes' turn, Get Behind the Wall's as Wren's turn starts): 0 where it does not find the foe from its block, or is stopped. */
+/** What of a hit made outside the Work gets in on a foe, by the same hooks (a Bounce Back's hit back in the foes' turn, Get Behind the Wall's as Wren's turn starts): 0 where it does not find the foe from its block, or is stopped. */
 export function getsIn(es: EncSim, c: CourseState, foe: FoeRef, hit: FoeHit): number {
   const ask = foesInWork(es, () => c);
   return ask.line("front", hit.block, hit.block + hit.width - 1).includes(foe) ? ask.lets(foe, hit) : 0;

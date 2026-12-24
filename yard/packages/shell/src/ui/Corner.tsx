@@ -129,11 +129,27 @@ function WithUndo(props: { readonly fight: boolean; readonly away?: boolean; rea
   );
 }
 
-/** UNDO at the top right of a page with no corner: a lost run's, which it leads back out of into the fight. */
-export function UndoAlone(props: { readonly fight: boolean; readonly inert: boolean }) {
+/** The signs a page with no corner may have of its own, at its top right. */
+const SIGNS = [...Object.values(CORNER_CONTROL)].map((c) => `[data-control="${c}"]`).join(", ");
+
+/**
+ * UNDO at the top right of a page with no corner: a lost run's, which it leads back out of into the fight. It stands left
+ * of the signs the game has there itself.
+ */
+export function UndoAlone(props: { readonly box: DesignBox; readonly fight: boolean; readonly inert: boolean }) {
+  const el = useRef<HTMLDivElement>(null);
+  const { w, h } = props.box.size;
+  const [right, setRight] = useState(0);
+  useLayoutEffect(() => {
+    const at = el.current!, page = at.closest<HTMLElement>('[data-region="app"]')?.getBoundingClientRect();
+    if (page === undefined) return;
+    const k = page.width / w;
+    const signs = [...at.ownerDocument.querySelectorAll<HTMLElement>(SIGNS)].map((s) => s.getBoundingClientRect()).filter((r) => r.width > 0 && r.bottom - page.top < 0.2 * h * k && r.left - page.left > 0.6 * w * k);
+    setRight(signs.length === 0 ? 0 : w - (Math.min(...signs.map((r) => r.left)) - page.left) / k);
+  }, [w, h]);
   return (
-    <div data-region="undo" data-at-once="" inert={props.inert} style={{ position: "absolute", top: 0, right: 0, zIndex: LAYER.page, padding: 6 }}>
-      <WithUndo fight={props.fight} />
+    <div ref={el} data-region="undo" data-at-once="" inert={props.inert} style={{ position: "absolute", top: 0, right, zIndex: LAYER.page, padding: "0 6px" }}>
+      <UndoHere fight={props.fight} />
     </div>
   );
 }

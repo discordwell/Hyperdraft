@@ -30,7 +30,7 @@ export const shell: Foe = {
     "A thing that stands from an earlier Work strikes it freely until the shell is shut, and never shuts it. So does a card that strikes from your hand.",
     "Once it is shut every other hit on it is stopped: it takes no health and no Guard, and what comes with the hit is lost. The card still counts as laid. Burst the Vein strikes after the Work, so any laid striker before it shuts it out.",
     `As its move is made it grows ${GROWS === 2 ? "two" : GROWS} rings, up to ${MOST === 6 ? "six" : MOST}. Each card or thing the shut shell stops breaks one, once each Work.`,
-    "Cracks bite through the shell. It is open when the foes act, for every Buttress that hits back.",
+    "Cracks bite through the shell. It is open when the foes act, for every Bounce Back that hits back.",
   ],
   enters: open,
   readies: open,

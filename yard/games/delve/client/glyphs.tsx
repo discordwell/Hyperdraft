@@ -169,6 +169,9 @@ export const glyphs: Readonly<Record<GlyphName, { readonly svg: string; readonly
   "ring-broken": { svg: line("M6.4 6.4A8.1 8.1 0 1 0 17.6 6.4", 5.4) + solid("M9 1.2L13.2 4.8L10.8 8.4L15 12L10.2 10.8L7.8 6.6Z"), title: "Breaks a ring" },
   // A plate of the King's gold with a piece struck off it, and one with a piece hung on.
   "gold-off": { svg: solid("M1.2 1.2H16.8V8.4L12 10.8L13.8 15.6L9.6 21H1.2Z") + solid("M17.4 13.2L22.8 15.6L20.4 22.8L13.8 21Z"), title: "Off his number" },
+  // The Geode's lid thrown open, and a point of ore struck out of it.
+  "stone-open": { svg: solid("M1.2 13.2H15.6L13.8 21.6H3.6Z") + solid("M16.2 12.6L10.2 4.2L13.8 1.2L20.4 3.6L22.8 9.6L20.4 14.4Z"), title: "It opens" },
+  "ore-out": { svg: solid("M9.6 0.6L16.2 7.8L12 18H7.2L3 7.8Z") + solid("M17.4 13.2L22.8 15.6L20.4 22.8L13.8 21Z"), title: "Knocks ore out" },
   "gold-on": { svg: solid("M1.2 1.2H15V13.2H1.2Z") + line("M15.6 12V22.2M10.4 17.1H20.8", 3.4), title: "Hangs plates on" },
   pushed: { svg: solid("M1.2 8.4H11.4V2.4L22.8 12L11.4 21.6V15.6H1.2Z"), title: "Pushed" },
   bolt: { svg: solid("M14.4 0.6L3 13.8H10.2L7.8 23.4L21 9.6H13.2Z"), title: "Shock" },
@@ -205,7 +208,7 @@ export const glyphs: Readonly<Record<GlyphName, { readonly svg: string; readonly
   // A drystone wall: blocks laid with no mortar, in a bond.
   wall: { svg: miniature(construction("wall")), title: "Wall" },
   // A Lampstone: the light that leaves its block after its Work, a block of lampstone set down on the ground.
-  // A4 carry (2026-12-19; ADDENDUM 10 item 5): "Light", where it was "Lampstone": the lamp marks every light, a Waymark or
+  // A4 carry (2026-12-19; ADDENDUM 10 item 5): "Light", where it was "Lampstone": the lamp marks every light, a Lamp Cairn or
   // a Glowworm Jar too, and what a face counts by it is the lights lit, not the Lampstones.
   lamp: { svg: lampstone(), title: "Light" },
   // Light the Room: the light that grows, never the Lampstone's block (LN108): a pane of lampstone in a frame of four
@@ -232,11 +235,11 @@ export const glyphs: Readonly<Record<GlyphName, { readonly svg: string; readonly
   // mattock: a wooden haft under a heavy head with an edge at each end.
   mattock: { svg: miniature(implement("mattock")), title: "Mattock" },
   // A sledge: a haft under a block of a head.
-  sledge: { svg: miniature(implement("maul")), title: "Sledge" },
-  // Hone and Read the Grain wore one ladder on the forge's tiles (2026-12-22): a blade on its stone, and a split board
-  // whose grain rises to the right.
+  sledge: { svg: miniature(implement("maul")), title: "Sledgehammer" },
+  // Hone and Staircase wore one ladder on the forge's tiles (2026-12-22): a blade on its stone, and steps that rise to
+  // the right.
   hone: { svg: miniature(whetted()), title: "Honed" },
-  grain: { svg: block(1.8, 4.2, 20.4, 15.6, INK.wood) + line("M3.6 17.4H9C14.4 17.4 14.4 14.4 20.4 14.4M3.6 13.8H6.6C13.2 13.8 13.2 9.6 20.4 9.6M3.6 10.2H4.8C10.8 10.2 12 5.4 18.6 5.4", 1.6, INK.key), title: "Grain" },
+  grain: { svg: block(1.2, 16.2, 7.2, 6, INK.slate) + block(8.4, 10.2, 7.2, 12, INK.stone) + block(15.6, 4.2, 7.2, 18, INK.gold), title: "Steps" },
   // A flash of the lamp's light.
   dazzle: { svg: inked("M12 1.2L14.4 8.4L21.6 6L16.8 12L21.6 18L14.4 15.6L12 22.8L9.6 15.6L2.4 18L7.2 12L2.4 6L9.6 8.4Z", INK.lamp) + flat(10.2, 10.2, 3.6, 3.6, INK.moss), title: "Dazzle" },
   // A wall with an arrow rising from it: walls raised.

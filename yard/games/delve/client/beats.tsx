@@ -34,7 +34,9 @@ import { goesBeside } from "../mechanics/course/standing.ts";
 import { courseTuning } from "../mechanics/course/tuning.ts";
 import type { FoeSign } from "../mechanics/types.ts";
 import { COURSE, NOISE } from "../mechanics/types.ts";
-import { NEARS, BOSS_FALLS, BREAKS_OFF, COLD_TO, COMES_UP, CRACKS_ON, DIGS_IN, DIGS_SEAM, TUNNELS, FELLED, FIGHT_WON, FREEZES, GETS_UP, GNAWS, GOES_UNDER, HURLS, KING_CALLS, KING_CRASHES, KING_DARKENS, KING_HEAVES, KING_HELD, KING_SETS, KING_STRIKES, MASON_BREAKS, MASON_CALLS, MASON_HAULS, MASON_RINGS, MASON_SPEARS, MASON_STANDS, MASON_STEPS, ROLLS_INTO, ROUNDS, SPILLS, STONE_FROM, STOPPED, TAKES_TOLL, TOPPLES, TOR_GATHERS, TOR_HAILS, TOR_RAMS, TOR_SLAMS, TOR_SNAPS, WREN_FALLS, LAST_BLOW, HEAVES_UP, TOR_RISES, CRACKS_OPEN, WOKEN_UP, gapesAfter, COMES, KING_COMES, KING_NOTCH, ROW_LANDS } from "./foe-looks.ts";
+import { notchesBehind } from "../mechanics/course/foes/foe.ts";
+import { GEODE } from "../mechanics/course/foes/geode.ts";
+import { NEARS, BOSS_FALLS, BREAKS_OFF, COLD_TO, COMES_UP, CRACKS_ON, DIGS_IN, DIGS_SEAM, TUNNELS, FELLED, FIGHT_WON, FREEZES, GEODE_FILLS, GEODE_OPENS, GEODE_SNAPS, GEODE_THROWS, GETS_UP, GNAWS, GOES_UNDER, HURLS, KING_CALLS, KING_CRASHES, KING_DARKENS, KING_HEAVES, KING_HELD, KING_SETS, KING_STRIKES, MASON_BREAKS, MASON_CALLS, MASON_HAULS, MASON_RINGS, MASON_SPEARS, MASON_STANDS, MASON_STEPS, ROLLS_INTO, ROUNDS, SPILLS, STONE_FROM, STOPPED, TAKES_TOLL, TOPPLES, TOR_GATHERS, TOR_HAILS, TOR_RAMS, TOR_SLAMS, TOR_SNAPS, WREN_FALLS, LAST_BLOW, HEAVES_UP, TOR_RISES, CRACKS_OPEN, WOKEN_UP, gapesAfter, COMES, KING_COMES, KING_NOTCH, ROW_LANDS } from "./foe-looks.ts";
 import { heard, landsWith, placed, type Heard } from "./blow-sounds.ts";
 import { heardBeats, noiseBeats, wokenBeats } from "./heard.ts";
 import { OF_HOUSE, houseBeats } from "./house-beats.ts";
@@ -54,7 +56,7 @@ import { COSTS, choseAt, dugBeats, dugBy } from "./place-times.ts";
 import { raiseBeats } from "./raise.tsx";
 import { handedBeats } from "./stall-times.ts";
 import { oreBeats } from "./ore-flies.tsx";
-import { ADDER, GILDED, HOUSED, VILLAIN, courseOf, isKing, reachHeld } from "./table.tsx";
+import { ADDER, GILDED, HOUSED, VILLAIN, courseOf, isKing, oreOut, reachHeld } from "./table.tsx";
 import { gainBeats, leftBeats } from "./taken.tsx";
 import { walkBeats } from "./walk.tsx";
 import { goldLands } from "./won.tsx";
@@ -112,6 +114,10 @@ const HOLD = {
   wakes: 300,
   /** He is down again, up through her block, and stands there. */
   tunnels: 940,
+  /** The Geode's lid has fallen back open, before the next card (2026-12-24, as asked: heavy, and no more than about 300). */
+  gapes: 280,
+  /** Ore has grown in it again, and her turn may come (2026-12-24). */
+  fills: 260,
   /** From one of the things a foe's act opens with to the next (2026-12-22). */
   next: 70,
   /** The Thaw has drawn breath and blown, and its cold is on the blocks (2026-12-22). */
@@ -170,7 +176,7 @@ const flat = (x: DelveEvent | Block<DelveEvent>): DelveEvent[] => (isBlock(x) ? 
 function oreHeld(ms: number, e: Extract<DelveEvent, { readonly e: "mech" }>, at: At): readonly Beat[] {
   const course = courseOf(at.before ?? null);
   if (course?.seam === undefined || ("level" in at && at.level === "off")) return [{ beat: "hold", ms }];
-  return oreBeats(ms, { n: e.n, metal: course.seam.metal, block: e.ev === "dug" || e.ev === "quiet" ? course.len - 1 : (e.about?.block ?? -1) });
+  return oreBeats(ms, { n: e.n, metal: course.seam.metal, block: (e.ev === "dug" || e.ev === "quiet") && course.seam.all !== true ? course.len - 1 : (e.about?.block ?? -1) });
 }
 
 /** The entries of the block a cue's event is in, and the event's place among them. */
@@ -455,19 +461,22 @@ function cracksOpen(act: Block<DelveEvent>, bite: ReadonlyMap<number, number>, a
     return off ? [hit] : [{ beat: "own", move: CRACKS_OPEN, who: foeFigure(foe), n, ms: gapesAfter(n) + HOLD.gape }, { ...hit, after: gapesAfter(n) }];
   });
 }
-/** The parts The King's bar is in, whichever way he comes. */
-const PARTS: Readonly<Record<string, number>> = { [VILLAIN]: KING.parts, [HOUSED]: HOUSE.parts, [GILDED]: GOLD.parts };
-/** How many notches of The King's bar an event takes him past, `loses` of his health in all; 0 for any other foe. */
+const GEODE_ID = "delve_geode";
+/** The parts The King's bar is in, whichever way he comes, and The Geode's. */
+const PARTS: Readonly<Record<string, number>> = { [VILLAIN]: KING.parts, [HOUSED]: HOUSE.parts, [GILDED]: GOLD.parts, [GEODE_ID]: GEODE.parts };
+/** How many notches of such a bar an event takes it past, `loses` of its health in all; 0 for any other foe. */
 function notchesPast(e: Of<"hp">, loses: number, at: At): number {
   const he = e.unit.unit === "enemy" ? asShown(e.unit.uid as unknown as number, at) : undefined;
   const parts = PARTS[he?.enemy ?? ""];
   if (he === undefined || loses <= 0 || parts === undefined) return 0;
-  const from = e.after - e.delta, behind = (hp: number): number => Array.from({ length: parts - 1 }, (_, i) => i + 1).filter((i) => hp * parts <= he.maxHp * i).length;
-  return behind(from - loses) - behind(from);
+  const from = e.after - e.delta;
+  return notchesBehind(from - loses, he.maxHp, parts) - notchesBehind(from, he.maxHp, parts);
 }
 /** A notch of his bar breaks as his health falls past it, and his rows stir (2026-12-23: a man came in two seconds later, and nothing tied the two together). */
 const pastNotch = (e: Of<"hp">, loses: number, at: At): readonly Beat[] =>
-  notchesPast(e, loses, at) === 0 ? [] : [{ beat: "sound", sound: "course.broke", rate: 1.5, gain: -2 }, ...(e.unit.unit === "enemy" && asShown(e.unit.uid as unknown as number, at)?.enemy === VILLAIN ? [{ beat: "sound", sound: "row.lift", after: 180 } as const] : [])];
+  notchesPast(e, loses, at) === 0 ? [] : [{ beat: "sound", sound: "course.broke", rate: 1.5, gain: -2 }, ...(e.unit.unit === "enemy" && asShown(e.unit.uid as unknown as number, at)?.enemy === VILLAIN ? [{ beat: "sound", sound: "row.lift", after: 180 } as const] : []),
+    // An ore grows in the stone.
+    ...(e.unit.unit === "enemy" && asShown(e.unit.uid as unknown as number, at)?.enemy === GEODE_ID ? [{ beat: "sound", sound: "gold.lands", after: 130, rate: 0.55, gain: -2 } as const] : [])];
 /** Those of his men who stand there and will step for it at the end of his act. */
 function answers(act: Block<DelveEvent>, e: Of<"hp">, at: At): readonly Beat[] {
   if (("level" in at && at.level === "off") || notchesPast(e, [...biteIn(act).values()].reduce((n, x) => n + x, 0), at) === 0) return [];
@@ -486,9 +495,9 @@ function strikesIn(act: Block<DelveEvent>, uid: number, at: At, struck?: number)
   const evs = flat(act);
   const hits = struck ?? overCourse(evs);
   const acts = evs.some((e) => !(e.e === "block" && e.delta <= 0) && !(e.e === "hp" && e.cause === "bleeding"));
-  const d = actDef(uid, act, at);
+  const d = actDef(uid, act, at), first = d?.id === GEODE_ID && oreLeft(at) > 0 ? Math.min(hits, oreLeft(at)) : hits;
   if (hits === 0 && !acts && !(d !== undefined && atRest(d, uid, at))) return [];
-  const blow = { beat: "attack", who, at: hits > 0 ? [HERO] : [], hits, swing: swingOfDef(d), weight: weightOfDef(d) } as const;
+  const blow = { beat: "attack", who, at: hits > 0 ? [HERO] : [], hits: first, swing: swingOfDef(d), weight: weightOfDef(d) } as const;
   const move = "level" in at && at.level === "off" ? undefined : bossMove(d, evs, uid, at);
   if (move === undefined) return [blow];
   const goes = STRIKES_NOBODY.get(move);
@@ -508,20 +517,37 @@ const BOSS_MOVES: Readonly<Record<string, Readonly<Record<string, string>>>> = {
   [HOUSED]: { "Come Nearer": HOUSE_NEARS, "Get Up": HOUSE_RISES },
   // His fist and how he puts the gold on are his as he strikes and as he strikes nobody (skin/foes.ts).
   [GILDED]: { "The Great Blow": KING_CRASHES },
+  // Which it makes is told by the ore left in it: her Work has changed it since the page showed one.
+  [GEODE_ID]: {},
 };
 /** The moves of the King's house that strike nobody, and how long each takes; its steps are told by its own signs (house-beats.ts). */
 const STRIKES_NOBODY: ReadonlyMap<string, number> = new Map([[HOUSE_NEARS, HOUSE_MS.nears], [HOUSE_RISES, HOUSE_MS.rises]]);
 /** What a boss does from where he stands, and how long (ms) it takes to go to her by itself. */
-const FROM_HOME: ReadonlyMap<string, number> = new Map([[KING_DARKENS, HOLD.bossStays], [KING_CRASHES, HOLD.bossStays], [TOR_HAILS, HOLD.hails]]);
+const FROM_HOME: ReadonlyMap<string, number> = new Map([[KING_DARKENS, HOLD.bossStays], [KING_CRASHES, HOLD.bossStays], [TOR_HAILS, HOLD.hails], [GEODE_THROWS, HOLD.hails]]);
 /** What an act did for him who made it, and whether it drove him out of a stand he had taken. */
-type Did = { readonly guard: number; readonly rise: number; readonly hits: number; readonly called: boolean; readonly loosened: boolean; readonly stood: boolean; readonly lay: boolean };
+type Did = { readonly guard: number; readonly rise: number; readonly hits: number; readonly called: boolean; readonly loosened: boolean; readonly stood: boolean; readonly lay: boolean; readonly ore: number };
 /** Each boss's move by what it did, where the page did not know its name: only a stand gives Guard, and of the rest only a call raises The King or strikes nobody, whose blow out of the dark is the Blow. */
 const BY_DEED: Readonly<Record<string, ((d: Did) => string) | undefined>> = {
   [TOR]: (d) => (d.guard > 0 ? TOR_GATHERS : d.hits > 1 ? TOR_HAILS : TOR_SLAMS),
   [MASON]: (d) => (d.guard > 16 ? MASON_STANDS : d.guard > 0 ? MASON_STEPS : d.called ? MASON_CALLS : d.loosened ? MASON_BREAKS : MASON_SPEARS),
   [VILLAIN]: (d) => (d.guard > 0 ? KING_DARKENS : d.rise > 0 || d.hits === 0 ? KING_CALLS : d.stood ? KING_STRIKES : KING_CRASHES),
   [HOUSED]: (d) => (d.lay ? HOUSE_RISES : HOUSE_NEARS),
+  [GEODE_ID]: (d) => (d.ore > 0 ? GEODE_THROWS : GEODE_SNAPS),
 };
+/** The ore her Work has left in the seam as the foes' turn comes. */
+function oreLeft(at: At): number {
+  const o = at.before ?? null, held = courseOf(o)?.seam.ore ?? 0;
+  return o?.turn == null ? held : Math.max(0, held - oreOut(o.turn));
+}
+/** The Geode has thrown the last of its ore, and goes to her with its lid: a blow of its own, after those. The lid is heard as it comes down on her. */
+function thenSnaps(cue: EventCue, at: At): readonly Beat[] {
+  const act = cue.within.at(-1), uid = act?.block !== "enemyAct" ? null : actorOf(act, cue.within.slice(0, -1), at), d = uid === null ? undefined : actDef(uid, act!, at);
+  if (uid === null || d?.id !== GEODE_ID) return [];
+  const { list, i } = placeOf(cue), landed = list.slice(0, i + 1).flatMap(flat).filter(isHeroHit).length - oreLeft(at);
+  if (landed > 0) return [{ beat: "sound", sound: "course.stood", rate: 0.5, gain: 3 }, { beat: "sound", sound: "body.stone", rate: 0.6 }];
+  if (landed < 0 || !list.slice(i + 1).flatMap(flat).some(isHeroHit)) return [];
+  return [...(at.level === "off" ? [] : [{ beat: "own", move: GEODE_SNAPS, who: foeFigure(uid), ms: 0 } as const]), { beat: "attack", who: foeFigure(uid), at: [HERO], hits: 1, swing: swingOfDef(d), weight: weightOfDef(d) }];
+}
 /** A foe as the page had it when Work was pressed. */
 function asShown(uid: number, at: At) {
   const s = at.before?.inner.screen;
@@ -557,7 +583,7 @@ function bossMove(d: EnemyDef | undefined, evs: readonly DelveEvent[], uid: numb
   return BY_DEED[d.id]?.({
     guard: sum(evs.flatMap((e) => (e.e === "block" && his(e.unit) ? [e.delta] : []))), rise: sum(evs.flatMap((e) => (e.e === "status" && e.status === RISE && his(e.unit) ? [e.delta] : []))),
     hits: overCourse(evs), called: evs.some((e) => e.e === "arrived"), loosened: evs.some((e) => e.e === "mech" && signIn(e)?.kind === "loosens"), stood: (asShown(uid, at)?.block ?? 0) > 0,
-    lay: d.id === HOUSED && courseOf(at.before ?? null)?.foes.find((f) => f.uid === uid)?.down === true,
+    lay: d.id === HOUSED && courseOf(at.before ?? null)?.foes.find((f) => f.uid === uid)?.down === true, ore: d.id === GEODE_ID ? oreLeft(at) : 0,
   });
 }
 
@@ -847,6 +873,8 @@ function signBeats(e: Of<"mech">, cue: EventCue, at: At): readonly Beat[] {
   if (sign.kind === "sets") return off || !("block" in sign.on) ? [] : [{ beat: "own", move: KING_SETS, who: foeFigure(sign.foe), n: sign.on.block, ms: 0 }];
   if (sign.kind === "cracks") return [{ beat: "own", move: GOES_UNDER, who: foeFigure(sign.foe), ms: off ? 0 : HOLD.under }];
   if (sign.kind === "beds" || sign.kind === "wakes") return [{ beat: "own", move: sign.kind === "beds" ? DIGS_IN : WOKEN_UP, who: foeFigure(sign.foe), ms: off ? 0 : HOLD[sign.kind] }];
+  if (sign.kind === "empties") return [{ beat: "own", move: GEODE_OPENS, who: foeFigure(sign.foe), ms: off ? 0 : HOLD.gapes }];
+  if (sign.kind === "fills") return off ? [] : [{ beat: "own", move: GEODE_FILLS, who: foeFigure(sign.foe), ms: HOLD.fills }];
   if (sign.kind === "chips" || sign.kind === "gilds" || sign.kind === "patched") return goldBeats(sign, stoppedBy(e) !== null, off);
   if (stoppedBy(e) !== null) {
     const next = list[i + 1], then = next === undefined || isBlock(next) || next.e !== "mech" ? null : signIn(next);
@@ -1002,7 +1030,7 @@ function eventBeats(cue: EventCue, at: At): readonly Beat[] {
     case "mech":
       return mechBeats(e, cue, at);
     case "hit":
-      if (!isFoeHit(e)) return [...(cameUp(before(cue)[0]) === "holds" ? [] : [hitBeat(e, rearOf(cue))]), ...wrenFalls(cue, at), ...goesOn(cue, at), ...treadsHome(cue, at)];
+      if (!isFoeHit(e)) return [...(cameUp(before(cue)[0]) === "holds" ? [] : [hitBeat(e, rearOf(cue))]), ...wrenFalls(cue, at), ...goesOn(cue, at), ...thenSnaps(cue, at), ...treadsHome(cue, at)];
       return [...(e.amount === 0 ? takesNothing(e.target.uid as unknown as number, at) : [hitBeat(e, 0)]), ...turnsRing(cue, e.target.uid as unknown as number, at), ...breaksOpen(e, at), ...goesDown(cue, e.target.uid as unknown as number, at)];
     case "block":
       return e.delta > 0 ? [{ beat: "guard", who: whoOf(e.unit), amount: e.delta }] : [];

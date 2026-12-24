@@ -8,26 +8,25 @@ import { BADGER } from "../content/act1/foes.ts";
 import { game } from "../content/index.ts";
 import { CRACKS } from "../content/statuses.ts";
 import { ruleOf, saysOf } from "../mechanics/course/foes/index.ts";
-import { NOISE_TUNING } from "../mechanics/noise/tuning.ts";
 import { read } from "./helpers/course-fixture.ts";
 import type { FoeFight, Row } from "./helpers/foe-fight.ts";
 import { asShown, foeFight, headOf, nextTurn, stateOfFoe } from "./helpers/foe-fight.ts";
 
 const CLAW = 18, FULL = 400, NOTCH = FULL / BADGER.parts;
-const { heals, sleeps, angrier } = BADGER, of = NOISE_TUNING.mark;
+const { heals, sleeps, angrier } = BADGER;
 /** What he comes up for, woken after so many whole turns of the `nth` time he digs in: 2026-12-24, as asked. */
 const WOKEN = [[13, 8, 3], [17, 12, 7], [21, 16, 11]] as const;
 const woken = (nth: 1 | 2 | 3, slept: 0 | 1 | 2 = 0): number => WOKEN[nth - 1]![slept];
 
 /** Awake with this health of 400, a fight no card of these ends. */
 const awake = (hp: number, row: Row, dug = 0): FoeFight => foeFight([{ key: "badger", full: FULL, hp }], row, { meadow: true, before: (es, c) => void (c.foes![es.enc.enemies[0]!.uid]!.own = { dug }) });
-/** Asleep at the notch he dug in at last, `dug` of them so far, with this much noise heard since. */
+/** Asleep at the notch he dug in at last, `dug` of them so far, with this much noise heard since: none, as in a fight saved before he counted it. */
 const asleep = (hp: number, row: Row, { dug = 1, turns = sleeps as number, woken = 0, cracks = 0, stilled = false, heard = 0 } = {}): FoeFight =>
   foeFight([{ key: "badger", full: FULL, hp, move: "Sleep", ...(stilled ? { stilled: true as const } : {}) }], row, {
     meadow: true,
     before: (es, c) => {
       const e = es.enc.enemies[0]!;
-      Object.assign(c.foes![e.uid]!, { own: { dug }, asleep: { heals, turns, woken: 0, heard, of }, ...(woken === 0 ? {} : { n: woken }) });
+      Object.assign(c.foes![e.uid]!, { own: { dug }, asleep: { heals, turns, woken: 0, ...(heard === 0 ? {} : { heard }) }, ...(woken === 0 ? {} : { n: woken }) });
       if (cracks > 0) Object.assign(e.statuses, { [CRACKS]: cracks });
     },
   });
@@ -53,7 +52,7 @@ describe("The Badger", () => {
   it("strikes when her Work brings him down to a notch as he would have, and then digs in, which is said before the Work", () => {
     const f = awake(3 * NOTCH + 1, ["pick"]), t = turnOf(f), over = awake(FULL, ["pick"]);
     expect([t.head, t.lost, kinds(t)]).toEqual(["Claw", turnOf(over).lost, ["beds"]]);
-    expect(t.me.asleep).toEqual({ heals, turns: sleeps, woken: woken(1), heard: 0, of });
+    expect(t.me.asleep).toEqual({ heals, turns: sleeps, woken: woken(1), heard: 0 });
     expect(kinds(turnOf(awake(3 * NOTCH + 1, [])))).toEqual([]);
   });
 

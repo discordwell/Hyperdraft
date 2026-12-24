@@ -20,7 +20,7 @@ export function strikeWall(es: EncSim, c: CourseState, w: Built, amount: number,
   const d = dataFn(es.game)(w.card);
   const took = Math.min(w.health, amount * times);
   w.health -= took;
-  // A3 r1 S16 `bites` (Gate Hurdle): the foe whose hit the wall takes gains the status, sized at the tier the wall last fired at.
+  // A3 r1 S16 `bites` (Swinging Gate): the foe whose hit the wall takes gains the status, sized at the tier the wall last fired at.
   const bites = d.wall!.bites !== undefined && took > 0 ? { status: d.wall!.bites.status, n: sizeAt(t, d.wall!.bites.stacks, standingTier(w)) } : null;
   const fell = w.health > 0 ? null : wallLeaves(d, t) ? "broke" : "flat";
   if (fell !== null) w.flat = true;
@@ -55,7 +55,7 @@ export function strikeWalls(es: EncSim, c: CourseState, amount: number, batter: 
 /** The walls a foe's hit struck, told after the hit: what each took, the status it gave the foe, whether it lies flat or leaves; then what strikes the foe back. */
 export function tellWalls(es: EncSim, c: CourseState, struck: readonly WallStruck[]): void {
   for (const w of struck) tellStruck(es, c, w);
-  // Buttress (2026-12-22): the hit is hit back once, however many walls it went through, a wall's last hit too. A foe
+  // Bounce Back (2026-12-22): the hit is hit back once, however many walls it went through, a wall's last hit too. A foe
   // felled so does no more: core's attack stops at the hit under way.
   const by = struck[0]?.by;
   if (by === undefined) return;

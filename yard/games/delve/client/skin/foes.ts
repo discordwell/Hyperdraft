@@ -6,7 +6,7 @@
 // tips backward; below 0 they come down at her.
 
 import type { FigureId } from "../../../../packages/shell/src/game.ts";
-import { COMES_UP, DIGS_IN, DIGS_SEAM, FREEZES, GNAWS, GOES_UNDER, KING_CALLS, KING_CRASHES, KING_DARKENS, KING_HEAVES, KING_HELD, KING_NOTCH, KING_SETS, KING_STRIKES, MASON_BREAKS, MASON_CALLS, MASON_HAULS, MASON_RINGS, MASON_SPEARS, MASON_STANDS, MASON_STEPS, ROLLS_INTO, STOPPED, TAKES_TOLL, TOR_GATHERS, TOR_HAILS, TOR_RAMS, TOR_SLAMS, TOR_SNAPS, TUNNELS, WAKES_UP, WOKEN_UP } from "../foe-looks.ts";
+import { COMES_UP, DIGS_IN, DIGS_SEAM, FREEZES, GEODE_FILLS, GEODE_OPENS, GEODE_SNAPS, GEODE_THROWS, GNAWS, GOES_UNDER, KING_CALLS, KING_CRASHES, KING_DARKENS, KING_HEAVES, KING_HELD, KING_NOTCH, KING_SETS, KING_STRIKES, MASON_BREAKS, MASON_CALLS, MASON_HAULS, MASON_RINGS, MASON_SPEARS, MASON_STANDS, MASON_STEPS, ROLLS_INTO, STOPPED, TAKES_TOLL, TOR_GATHERS, TOR_HAILS, TOR_RAMS, TOR_SLAMS, TOR_SNAPS, TUNNELS, WAKES_UP, WOKEN_UP } from "../foe-looks.ts";
 import { poseAt, type Motion } from "./motions.ts";
 
 export type Blow = {
@@ -60,6 +60,16 @@ const BLOWS = {
   drop: { keys: [[0,STILL],[.34,{reach:8,tilt:36,low:0},out],[.5,{reach:2,tilt:-8,low:1},fall],[.6,{reach:-4,tilt:-3}],[1,STILL]], backs: { tilt: 26, reach: 7 } },
   /** Its front legs go up, and both points come down. */
   stab: { keys: [[0,STILL],[.34,{tilt:34,arm:74,rise:3,stride:16},out],[.5,{tilt:-8,arm:-6,rise:-1,stride:-10,low:1},fall],[.68,{tilt:-6,low:2}],[1,STILL]], backs: { tilt: 24, arm: 60, low: 0 } },
+
+  /** The Geode rocks back, its lid wide, and falls on her with it shut; and shut it stays till it is home. */
+  snap: { keys: [[0,STILL],[.34,{tilt:13,jaw:7},out],[.5,{tilt:-17,jaw:-2},fall],[.64,{tilt:-12}],[.86,{tilt:-2,jaw:-1.7}],[1,STILL]], backs: { tilt: 9, jaw: 6 } },
+  /** It crouches with its lid down, and jerks up with it open: what lay under it is out. */
+  spits: { keys: [[0,STILL],[.24,{low:5,tilt:7,jaw:-2},out],[.34,{low:0,up:3,tilt:-8,jaw:4},out],[.5,{up:0,tilt:-3,jaw:1.5}],[.64,{tilt:0,jaw:.5}],[1,STILL]], backs: { low: 4, tilt: 5, jaw: -1.6 } },
+
+  /** The last ore is out from under its lid: it jumps, and falls back open with all its weight, and rocks. */
+  gapes: { keys: [[0,{...STILL,jaw:-1.6}],[.16,{jaw:-1.3,tilt:-4}],[.5,{jaw:1.6,tilt:9},fall],[.66,{jaw:-.2,tilt:5},out],[.8,{jaw:.5,tilt:2}],[1,STILL]] },
+  /** Its lid is down on what has grown in it, and is pushed up as far as that stands. */
+  fills: { keys: [[0,{...STILL,jaw:-2}],[.3,{jaw:-2,low:2}],[.6,{jaw:.6,low:0},out],[.8,{jaw:-.3}],[1,STILL]] },
 
   /** What takes and does not strike: a step in, a hand out to hers; what was in it goes to the box, and he looks after it. */
   pocket: { keys: [[0,STILL],[.3,{hand:-9,tilt:-15,stride:22,nod:-4},out],[.46,{hand:-11,tilt:-19,stride:26,nod:-8}],[.74,{hand:9,tilt:5,stride:0,nod:-24},out],[.88,{hand:9,low:2,nod:-20}],[1,STILL]] },
@@ -170,7 +180,7 @@ export const BLOW: Readonly<Record<BlowName, Motion<Blow>>> = BLOWS;
 export const FOE_BLOWS: Readonly<Record<string, readonly [strikes: BlowName, else_: BlowName]>> = {
   wolf: ["bite", "howl"], dam: ["bite", "howl"], gnawer: ["nip", "howl"], hungry: ["gulp", "howl"], hound: ["gore", "howl"], thief: ["snatch", "howl"],
   bear: ["maul", "roar"], badger: ["maul", "roar"], thaw: ["gore", "roar"],
-  stone: ["slam", "stand"], ringstone: ["slam", "stand"], tor: ["slam", "stand"], pebble: ["roll", "stand"],
+  stone: ["slam", "stand"], ringstone: ["slam", "stand"], tor: ["slam", "stand"], geode: ["snap", "stand"], pebble: ["roll", "stand"],
   noonman: ["chop", "stand"], delver: ["chop", "stand"], delver2: ["chop", "stand"], hallminer: ["chop", "stand"], watch: ["jab", "stand"], maren: ["chop", "stand"], foreman: ["chop", "stand"],
   hod: ["jab", "stand"], tender: ["jab", "stand"], tender2: ["jab", "stand"], stowe: ["jab", "stand"], kinggold: ["fist", "dons"], kinghouse: ["drop", "stand"],
   household: ["swing", "stand"], toll: ["swing", "stand"], hornblower: ["blare", "stand"], bearer: ["shove", "stand"],
@@ -179,7 +189,7 @@ export const FOE_BLOWS: Readonly<Record<string, readonly [strikes: BlowName, els
 };
 
 /** How each takes a blow of hers, by how it strikes: what bites is a beast, what lashes has a neck to whip. */
-const TAKES: Readonly<Partial<Record<BlowName, BlowName>>> = { bite: "yelp", nip: "yelp", gulp: "yelp", gore: "yelp", snatch: "yelp", maul: "yelp", slam: "rock", roll: "rock", lash: "whip", drop: "tuck", stab: "tuck" };
+const TAKES: Readonly<Partial<Record<BlowName, BlowName>>> = { bite: "yelp", nip: "yelp", gulp: "yelp", gore: "yelp", snatch: "yelp", maul: "yelp", slam: "rock", snap: "rock", roll: "rock", lash: "whip", drop: "tuck", stab: "tuck" };
 /** The motion of a foe struck for `amount` (none of it where its Guard or a wall takes all), how far it goes (0 to 1) and for how long, ms. */
 export function takesBlow(strikes: BlowName, amount: number, blocked: boolean): { readonly blow: BlowName; readonly much: number; readonly ms: number } {
   if (blocked || amount <= 0) return { blow: "jar", much: 1, ms: 260 };
@@ -198,6 +208,7 @@ export const BOSS_BLOWS: Readonly<Record<string, readonly [strikes: BlowName, el
   [KING_CALLS]: ["swing", "summon"], [KING_DARKENS]: ["snuff", "snuff"], [KING_STRIKES]: ["chop", "stand"], [KING_CRASHES]: ["crash", "stand"],
   [MASON_STEPS]: ["heave", "stand"], [MASON_SPEARS]: ["thrust", "stand"], [MASON_CALLS]: ["hammer", "stand"], [MASON_STANDS]: ["poke", "stand"], [MASON_BREAKS]: ["wheel", "wheel"],
   [TOR_SLAMS]: ["topple", "stand"], [TOR_GATHERS]: ["gather", "gather"], [TOR_RAMS]: ["ram", "stand"], [TOR_HAILS]: ["hurl", "stand"], [TOR_SNAPS]: ["jerk", "jerk"],
+  [GEODE_THROWS]: ["spits", "stand"], [GEODE_SNAPS]: ["snap", "stand"],
 };
 
 /** The King under a Miner that has come down on him (2026-12-22, the coordinator: "it is plain that this hurt HIM"), and for how long (ms). */
@@ -229,6 +240,8 @@ export const OWN_MOVES: Readonly<Record<string, { readonly blow: BlowName; reado
   [TUNNELS]: { blow: "tunnel", held: .6, there: true, stays: .96, after: TUNNEL.down },
   [WAKES_UP]: { blow: "rouse", held: WOKEN.held },
   [DIGS_IN]: { blow: "scrape", held: 1 },
+  [GEODE_OPENS]: { blow: "gapes", held: .5 },
+  [GEODE_FILLS]: { blow: "fills", held: 1, ms: 420 },
   [WOKEN_UP]: { blow: "roar", held: 1, ms: 520 },
   [FREEZES]: { blow: "breathe", held: .8 },
   [DIGS_SEAM]: { blow: "dig", held: .66, short: .55 },
@@ -291,10 +304,10 @@ export class Foes {
     return a?.way?.home === undefined || a.over === undefined || (t-a.began)/(a.over-a.began) >= a.way.home ? null : a.way.x < 0 ? 1 : -1;
   }
 
-  /** A blow on somebody of hers landed at `t`. */
+  /** A blow on somebody of hers landed at `t`: the last one's, but not an attack's that has only begun with it (The Geode goes to her as the last of its ore lands). */
   landed(t: number) {
     const a = this.last === null ? undefined : this.acts.get(this.last);
-    if (a === undefined || a.landed >= a.of) return;
+    if (a === undefined || a.landed >= a.of || (a.began === t && a.contacts[0]! > t+1)) return;
     a.contacts[a.landed++] = t;
   }
 

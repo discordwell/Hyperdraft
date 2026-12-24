@@ -103,7 +103,7 @@ describe("the Shield-bearer covers half the course", () => {
       return { ore, rest, stops: turn.signs.filter((x) => x.kind === "stops").length };
     };
     const none = dug([]);
-    // The Plug Drill's Cracks ride on its dig: they are no dig. A Claim Cairn is not built.
+    // The Rock Drill's Cracks ride on its dig: they are no dig. A Digging Cairn is not built.
     for (const row of [at(6, { kind: "pick", tier: 3 }), at(6, { kind: "drill", tier: 3 }), ...kinds.filter(digs).map((k) => at(4, { kind: k, tier: 3 }))]) {
       const did = dug(row);
       expect([did.ore > 0, did.rest, did.stops], JSON.stringify(row.at(-1))).toEqual([true, none.rest, 0]);
@@ -170,7 +170,7 @@ describe("the Shield-bearer covers half the course", () => {
     expect(asShown(f).hits.map(([foe]) => foe)).toEqual(f.foes);
   });
 
-  it("a Buttress under it hits nobody back", () => {
+  it("a Bounce Back under it hits nobody back", () => {
     const row: Row = [{ stands: "buttress" }, null, { stands: { kind: "wall", health: 40 } }];
     const foes: readonly FoePut[] = [{ key: "bearer", move: "Bash" }];
     expect(asShown(fight(row, { foes })).hits.length).toBe(1);

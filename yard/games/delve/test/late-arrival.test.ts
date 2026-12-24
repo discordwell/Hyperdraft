@@ -1,6 +1,6 @@
 // LN466 (the owner, 2026-12-19: "Artifact that makes everything cracked doesn't fire on new entrants") and LN476: a
 // keepsake whose words give every foe something as a fight opens gives it to a foe that comes into the fight later too.
-// Regression: Bag of Wedges, Cold Chisel, Glass of Glowworms and Sun-Stone gave their status through core's
+// Regression: Bag of Wedges, Loose Floorboard, Glass of Glowworms and Sun-Stone gave their status through core's
 // `encounterStart` alone, so the noise's arrival, a wave the cleared room brought and a summoned foe came in with none.
 // The mend is core's `enemyArrived` hook, fired by `addEnemy` as each later foe comes in (content/keepsakes/core.ts
 // `everyFoe`). Played here in fights of the pack, through each way a foe comes in.
