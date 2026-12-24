@@ -31,7 +31,7 @@
     "When two great ships meet: whose bow meets the other's side or back rams it. That takes {ram} hull, past any armor, and costs {cost}. Bow to bow costs both {cost}. Whoever rammed lies still the next turn.",
     "A small ship that lies where the other great ship comes is crushed. Flights get out of the way.",
     "Your flights take out theirs, and torpedoes: send them there.",
-    "Under End turn stands what the next turn costs. \"Up to\" is the most he can do with the ships he has out and the guns he has in his bays. Cards he has not laid yet are not in it.",
+    "Under End turn stands what is on its way already and costs her hull next turn, if nothing is done about it.",
     "Everything happens to both at once. If both fall in one turn, she holds together with 1 hull, and he is beaten. After turn twelve they break off. If half their hull is gone by then, you have won. If not, nobody has. With half their hull gone and none of their ships out they are beaten at once. The captain at the end of an act stays until one of you is beaten."
   ],
   "words": [
