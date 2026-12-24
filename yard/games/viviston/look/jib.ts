@@ -70,22 +70,30 @@ export function jib(g: CanvasRenderingContext2D, d: number, { line, bend, from: 
   g.restore();
 }
 
-/** From where to where the forearm goes in each column of a hand that is laid flat, from this one, its middle and half its breadth there, on to both sides; null: it is not there. What hangs beside it, as her own fingers do, or a container, is not of it. */
-export type Forearm = readonly (readonly [from: number, to: number] | null)[];
+type Run = readonly [from: number, to: number];
+/** From where to where the forearm goes in each column of a hand that is laid flat, followed from this one, its middle and half its breadth there, on to both sides; null: it is not there. What hangs beside it, as her own fingers do, or a container, is not of it. */
+export type Forearm = readonly (Run | null)[];
 export function forearmIn({ data, width: w, height: h }: Pick<ImageData, 'data' | 'width' | 'height'>, [x, mid, half]: readonly [number, number, number]): Forearm {
-  const all: (readonly [number, number] | null)[] = Array.from({ length: w }, () => null);
-  const near = (at: number, [from, to]: readonly [number, number]): readonly [number, number] | null => { let begins = -1, one: readonly [number, number] | null = null; for (let y = 0; y <= h; y++) { const there = y < h && data[4 * (y * w + at) + 3]! > 12; if (there && begins < 0) begins = y; if (!there && begins >= 0) { if (begins <= to && y >= from) one = [one?.[0] ?? begins, y]; begins = -1; } } return one; };
-  const first = Math.max(0, Math.min(w - 1, Math.round(x))); for (const way of [1, -1]) { let is: readonly [number, number] | null = [mid - half, mid + half]; for (let at = first; at >= 0 && at < w && is !== null; at += way) all[at] = is = near(at, is); }
-  return all;
+  const runs: (Run | null)[] = Array.from({ length: w }, () => null), first = Math.max(0, Math.min(w - 1, Math.round(x)));
+  const near = (at: number, [from, to]: Run): Run | null => { let begins = -1, one: Run | null = null; for (let y = 0; y <= h; y++) { const there = y < h && data[4 * (y * w + at) + 3]! > 12; if (there && begins < 0) begins = y; if (!there && begins >= 0) { if (begins <= to && y >= from) one = [one?.[0] ?? begins, y]; begins = -1; } } return one; };
+  for (const way of [1, -1]) { let is: Run | null = [mid - half, mid + half]; for (let at = first; at >= 0 && at < w && is !== null; at += way) runs[at] = is = near(at, is); }
+  return runs;
+}
+/** The forearm alone in a run. `set`: it is painted before something broad (`parts.ts`), and goes only half its breadth to both sides of its middle there. */
+export const ownIn = (run: Run, mid: number, half: number, set: boolean): Run => (set ? [Math.max(run[0], mid - half), Math.min(run[1], mid + half)] : run);
+/** What of a run goes where as the forearm in it gets so much slenderer: what it is set before keeps its outer edges and closes up to it. The forearm is the last, and lies a dot over the others. */
+export function drawnIn(run: Run, own: Run, mid: number, s: number): readonly { readonly from: Run; readonly to: Run }[] {
+  const to = own.map((y) => mid + (y - mid) * s) as unknown as Run;
+  return [...(own[0] > run[0] ? [{ from: [run[0], own[0]], to: [run[0], to[0] + 1] } as const] : []), ...(own[1] < run[1] ? [{ from: [own[1], run[1]], to: [to[1] - 1, run[1]] } as const] : []), { from: own, to }];
 }
 
-/** A hand as slender at its wrist as its arm: its forearm is drawn in, from where the picture begins to where the hand does, about its own middle, and what hangs beside it stays as it was painted. `wrist` and `whole`: the column, the middle and half the breadth there; `to`: half of it as it is to be there; `ends`: from this column on it is as it was painted. */
-export function slender(im: HTMLImageElement | HTMLCanvasElement, wrist: readonly [number, number, number], whole: readonly [number, number, number], to: number, ends: number, arm?: Forearm): HTMLCanvasElement {
+/** A hand as slender at its wrist as its arm: its forearm is drawn in, from where the picture begins to where the hand does, about its own middle, and what is beside it or behind it stays as large as it was painted. `wrist` and `whole`: the column, the middle and half the breadth there; `to`: half of it as it is to be there; `ends`: from this column on it is as it was painted. */
+export function slender(im: HTMLImageElement | HTMLCanvasElement, wrist: readonly [number, number, number], whole: readonly [number, number, number], to: number, ends: number, set = false, arm?: Forearm): HTMLCanvasElement {
   const c = document.createElement('canvas'), g = c.getContext('2d', { willReadFrequently: true })!, k = Math.min(1, to / whole[2]); c.width = im.width; c.height = im.height; g.imageSmoothingQuality = 'high'; g.drawImage(im, 0, 0);
-  const its = arm ?? forearmIn(g.getImageData(0, 0, c.width, c.height), whole), from = Math.min(im.width, Math.ceil(ends));
+  const runs = arm ?? forearmIn(g.getImageData(0, 0, c.width, c.height), whole), from = Math.min(im.width, Math.ceil(ends));
   for (let x = 0; x < from; x++) {
-    const s = mix(k, 1, smooth((x - whole[0]) / Math.max(1, ends - whole[0]))), on = Math.max(0, Math.min(1.4, (x - wrist[0]) / Math.max(1, whole[0] - wrist[0]))), mid = mix(wrist[1], whole[1], on), at = its[x] ?? null; if (s > 0.999) break; if (at === null) continue;
-    const [y, high] = [at[0], at[1] - at[0]]; g.clearRect(x, y, 1, high); g.drawImage(im, x, y, 1, high, x, mid + (y - mid) * s, 1, high * s);
+    const s = mix(k, 1, smooth((x - whole[0]) / Math.max(1, ends - whole[0]))), on = Math.max(0, Math.min(1.4, (x - wrist[0]) / Math.max(1, whole[0] - wrist[0]))), mid = mix(wrist[1], whole[1], on), run = runs[x] ?? null; if (s > 0.999) break; if (run === null) continue;
+    g.clearRect(x, run[0], 1, run[1] - run[0]); for (const { from, to } of drawnIn(run, ownIn(run, mid, whole[2], set), mid, s)) if (from[1] > from[0]) g.drawImage(im, x, from[0], 1, from[1] - from[0], x, to[0], 1, to[1] - to[0]);
   }
   return c;
 }

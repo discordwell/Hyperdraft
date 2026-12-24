@@ -59,7 +59,7 @@ type Shaped = { readonly c: HTMLImageElement | HTMLCanvasElement; readonly tones
 const made = new Map<HTMLImageElement | HTMLCanvasElement, Shaped>();
 /** Half as wide as an arm ends, in dots of a hand that is so wide over its knuckles. */
 const half = (wide: number): number => (0.5 * THICK.wrist * wide) / KNUCKLES;
-const shaped = (im: HTMLImageElement | HTMLCanvasElement, grip: Grip): Shaped => { let it = made.get(im); if (it === undefined) { const c = slender(inSkin(im, TONES.pale), grip.wrist, grip.whole, half(grip.wide), grip.hand); made.set(im, (it = { c, tones: coloursAt(c, grip.whole, half(grip.wide)), dots: dotsOf(c) })); } return it; };
+const shaped = (im: HTMLImageElement | HTMLCanvasElement, grip: Grip): Shaped => { let it = made.get(im); if (it === undefined) { const c = slender(inSkin(im, TONES.pale), grip.wrist, grip.whole, half(grip.wide), grip.hand, grip.keeps?.set); made.set(im, (it = { c, tones: coloursAt(c, grip.whole, half(grip.wide)), dots: dotsOf(c) })); } return it; };
 /** Her empty hands made slender ahead, one after the other: all at once they held up the first page that needs them. */
 export async function shapes(): Promise<void> {
   const all = await Promise.all((Object.keys(HANDS) as (keyof typeof HANDS)[]).map(async (n) => [await picture(n), HANDS[n]] as const));
