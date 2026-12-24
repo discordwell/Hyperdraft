@@ -2,10 +2,10 @@
 
 import type { SeenStop } from "../rules/observe.ts";
 import type { StopKind } from "../rules/types.ts";
-import type { At } from "./orbit.ts";
+import type { At, Laid } from "./orbit.ts";
 import { ROOM } from "./orbit.ts";
 import { kept, placeOf } from "./place.ts";
-import { HULL, moor } from "./ships.ts";
+import { HULL, inkOf, moor } from "./ships.ts";
 import { grow, twigs } from "./vessels.ts";
 
 /** The stops as they are painted for the new look: how wide and high each is for a badge of 64. They lie on the way as they are, without a badge; one that has no picture keeps its drawn sign, as the ship at the end of an act does that is not the Harrow. */
@@ -58,6 +58,34 @@ export function cityAt(act: number | undefined, { w, h }: Size, l: Layout): City
 }
 /** What of it nothing is to lie over: its number, and the city itself while it does not stand behind all the rest. */
 export const cityRects = (act: number | undefined, size: Size, l: Layout): readonly Rect[] => { const { near, x, y, w, number } = cityAt(act, size, l); return [...(near === "near" ? [] : [{ x, y, w: w / 2, h: w * 0.287 }]), { ...number, w: l.phone ? 26 : 42, h: l.phone ? 9 : 15 }]; };
+/** How wide the face is of somebody who has come back and stands at a stop: known at arm's length, also on a phone (asked for so, 2026-12-24). */
+export const faceWide = (phone: boolean): number => (phone ? 27 : 42);
+/** Where those faces lie: each close beside its stop, on no other stop, on no number of a way or of the city, and off the ways as far as that goes. Before a fight they stand over it, for its ships come under it. They lie still all through the act. */
+function facesOf(stops: readonly SeenStop[], spots: ReadonlyMap<string, At>, ways: readonly Laid[], city: readonly Rect[], size: Size, l: Layout): ReadonlyMap<string, At> {
+  const wide = faceWide(l.phone), r = wide / 2 + 2, ink = inkOf(ways, l.phone ? 0.6 : 1), out = new Map<string, At>();
+  const halfOf = (s: SeenStop): readonly [w: number, h: number] => { const edge = badgeSize(s.kind, l.phone) / 2, [w, h] = markOf(s.kind, 0, l.phone); return [Math.max(edge, w / 2), Math.max(edge, h / 2)]; };
+  /** How far a face reaches into a box. */
+  const into = (c: At, at: At, [w, h]: readonly [number, number]): number => r - Math.hypot(Math.max(0, Math.abs(c.x - at.x) - w), Math.max(0, Math.abs(c.y - at.y) - h));
+  for (const s of stops) {
+    const at = spots.get(s.id); if (s.returns === null || s.been || at === undefined) continue;
+    const half = halfOf(s), best = s.kind === "fight" || s.kind === "hard" ? -Math.PI / 4 : Math.PI / 4;
+    let least = Infinity, lies: At = at;
+    for (let k = 0; k < 32; k++) {
+      const turn = (k / 32) * 2 * Math.PI, put = (d: number): At => ({ x: at.x + Math.cos(turn) * d, y: at.y + Math.sin(turn) * d });
+      let d = r; while (into(put(d), at, half) > 0) d += 1;
+      for (let step = 0; step < 6; step++) {
+        const c = put(d + step * 4), others = stops.filter((x) => x.id !== s.id).map((x) => [spots.get(x.id) ?? { x: 0, y: 0 }, halfOf(x)] as const);
+        const cost = step * 5 + 8 * (1 - Math.cos(turn - best)) + ink.filter((p) => Math.hypot(p.x - c.x, p.y - c.y) < r + 3).length * 12
+          + others.filter(([p, h]) => into(c, p, h) > -4).length * 900 + others.filter(([p, h]) => into(c, p, h) > into(c, at, half)).length * 300
+          + city.filter((q) => into(c, q, [q.w, q.h]) > -4).length * 900 + [...out.values()].filter((p) => Math.hypot(p.x - c.x, p.y - c.y) < wide + 6).length * 900
+          + (c.x - r < 6 || c.x + r > size.w - 6 || c.y - r < l.bar + (l.phone || c.x > 700 ? 6 : 62) || c.y + r > size.h - (l.phone ? 6 : l.strip + 4) ? 900 : 0);
+        if (cost < least) [least, lies] = [cost, c];
+      }
+    }
+    out.set(s.id, lies);
+  }
+  return out;
+}
 /** The stops, the ways between them, the ships beside them, and what lies behind: the same from the act's first day to its last, but for the ships. */
 export function charted(act: number, stops: readonly SeenStop[], size: Size, l: Layout) {
   const drawnOf = drawnIn(stops), city = cityRects(act, size, l);
@@ -65,24 +93,25 @@ export function charted(act: number, stops: readonly SeenStop[], size: Size, l: 
   const spots = new Map(stops.map((s) => [s.id, { x: l.x + s.x * l.w, y: l.y + s.y * l.h }]));
   const between = stops.flatMap((s) => s.lanes.filter((x) => s.id < x.to).map((x) => ({ a: s.id, b: x.to, days: x.days })));
   const ways = grow(spots, between, ROOM[l.phone ? "phone" : "desk"]);
+  const faces = facesOf(stops, spots, ways, city, size, l), wide = faceWide(l.phone) / 2 + 2;
   const edged = stops.map((s) => ({ id: s.id, at: spots.get(s.id) ?? { x: 0, y: 0 }, edge: badgeEdge(s.kind, drawnOf(s).length, l.phone) }));
   const moored = moor(stops.flatMap((s, i) => { const n = drawnOf(s).length, e = edged[i]; return n === 0 || e === undefined ? [] : [{ ...e, n, wide: shipsWide(s.kind, n, l.phone) }]; }), {
     stops: edged, ways, scale: l.phone ? 0.6 : 1, page: { x0: 8, x1: size.w - 8, y0: l.bar + 10, y1: size.h - (l.phone ? 6 : l.strip + 4) },
-    not: [...city.map(({ x, y, w, h }) => ({ x0: x - w - 12, x1: x + w + 12, y0: y - h - 8, y1: y + h + 8 })), ...(l.phone ? [] : [{ x0: 40, x1: 700, y0: 0, y1: l.bar + 58 }])],
+    not: [...[...faces.values()].map(({ x, y }) => ({ x0: x - wide, x1: x + wide, y0: y - wide, y1: y + wide })), ...city.map(({ x, y, w, h }) => ({ x0: x - w - 12, x1: x + w + 12, y0: y - h - 8, y1: y + h + 8 })), ...(l.phone ? [] : [{ x0: 40, x1: 700, y0: 0, y1: l.bar + 58 }])],
   });
   // No moon stands among the ships or behind the city, and none behind Undo or in the bearing circle.
-  const drawn = [...(l.phone ? [] : city.flatMap(({ x, y, w, h }) => [-0.7, 0, 0.7].flatMap((a) => [-0.6, 0, 0.6].map((b) => ({ x: x + a * w, y: y + b * h }))))), ...[16, 40, 64].map((x) => ({ x, y: size.h - (l.phone ? 24 : 110) })), ...(l.phone ? [] : [-0.06, 0, 0.06]).flatMap((x) => [-0.06, 0, 0.06].map((y) => ({ x: size.w * 0.07 + x * size.h, y: size.h * (0.78 + y) }))), ...ways.flatMap((x) => x.fall.points), ...spots.values(), ...[...moored.values()].flatMap(({ wide, at }) => at.flatMap((c) => [-0.4, 0, 0.4].map((x) => ({ x: c.x + x * wide, y: c.y }))))];
-  return { place: kept(place, drawn, l.phone ? 14 : 24), spots, ways, moored, fine: twigs(ways, [...spots.values()], [...moored.values()].flatMap((m) => m.at), l.phone ? 0.6 : 1) };
+  const drawn = [...(l.phone ? [] : city.flatMap(({ x, y, w, h }) => [-0.7, 0, 0.7].flatMap((a) => [-0.6, 0, 0.6].map((b) => ({ x: x + a * w, y: y + b * h }))))), ...[16, 40, 64].map((x) => ({ x, y: size.h - (l.phone ? 24 : 110) })), ...(l.phone ? [] : [-0.06, 0, 0.06]).flatMap((x) => [-0.06, 0, 0.06].map((y) => ({ x: size.w * 0.07 + x * size.h, y: size.h * (0.78 + y) }))), ...ways.flatMap((x) => x.fall.points), ...spots.values(), ...faces.values(), ...[...moored.values()].flatMap(({ wide, at }) => at.flatMap((c) => [-0.4, 0, 0.4].map((x) => ({ x: c.x + x * wide, y: c.y }))))];
+  return { place: kept(place, drawn, l.phone ? 14 : 24), spots, ways, moored, faces, fine: twigs(ways, [...spots.values()], [...moored.values()].flatMap((m) => m.at), l.phone ? 0.6 : 1) };
 }
 
 export type Rect = { readonly x: number; readonly y: number; /** Half as wide and as high as it is. */ readonly w: number; readonly h: number };
-/** What is not to lie under her: every stop as it is painted, the ones she can take now as they are pressed, and the ships beside them. The stop she is at is none of them. */
-export function solidsOf(at: string, stops: readonly SeenStop[], { spots, moored }: Pick<ReturnType<typeof charted>, "spots" | "moored">, phone: boolean): readonly Rect[] {
+/** What is not to lie under her: every stop as it is painted, the ones she can take now as they are pressed, the ships beside them, and the face of whoever has come back to one. The stop she is at is none of them. */
+export function solidsOf(at: string, stops: readonly SeenStop[], { spots, moored, faces }: Pick<ReturnType<typeof charted>, "spots" | "moored" | "faces">, phone: boolean): readonly Rect[] {
   const drawnOf = drawnIn(stops);
   return stops.flatMap((s) => {
-    const p = spots.get(s.id), ships = s.been ? undefined : moored.get(s.id); if (p === undefined) return [];
+    const p = spots.get(s.id), face = faces.get(s.id), ships = s.been ? undefined : moored.get(s.id); if (p === undefined) return [];
     const [w, h] = s.been ? [19, 19] : markOf(s.kind, drawnOf(s).length, phone), least = s.open && !s.been ? (phone ? 44 : 60) : 0;
-    return [...(s.id === at ? [] : [{ ...p, w: Math.max(w, least) / 2, h: Math.max(h, least) / 2 }]), ...(ships?.at ?? []).map((c) => ({ ...c, w: (ships!.wide * HULL.w) / 2, h: (ships!.wide * HULL.h) / 2 }))];
+    return [...(s.id === at ? [] : [{ ...p, w: Math.max(w, least) / 2, h: Math.max(h, least) / 2 }]), ...(face === undefined ? [] : [{ ...face, w: faceWide(phone) / 2 + 2, h: faceWide(phone) / 2 + 2 }]), ...(ships?.at ?? []).map((c) => ({ ...c, w: (ships!.wide * HULL.w) / 2, h: (ships!.wide * HULL.h) / 2 }))];
   });
 }
 /** Half of her on the chart, for her length: she is a little shorter and lower than this ellipse. */
@@ -123,9 +152,9 @@ export function berth(at: At, solids: readonly Rect[], ways: readonly { readonly
 /** How large the letters are in which the ship at the end of the act is named, in pixels. */
 export const endLetters = (phone: boolean): number => (phone ? 14 : 20);
 /** Where that name stands, all through the act, so that a deck can be built towards it (asked for so, 2026-12-23): under its sign, else over it or beside it, where it covers no stop, no ship, nothing of `city`, not her where she lies now (it gives way to her: asked for so, 2026-12-24), and least of the ways, as near its ship as that goes. `long`: of how many letters it is. */
-export function nameAt(end: SeenStop, long: number, stops: readonly SeenStop[], { spots, moored, ways }: Pick<ReturnType<typeof charted>, "spots" | "moored" | "ways">, city: readonly Rect[], size: Size, l: Layout, her: Lying | null): Rect {
+export function nameAt(end: SeenStop, long: number, stops: readonly SeenStop[], { spots, moored, ways, faces }: Pick<ReturnType<typeof charted>, "spots" | "moored" | "ways" | "faces">, city: readonly Rect[], size: Size, l: Layout, her: Lying | null): Rect {
   const at = spots.get(end.id) ?? { x: 0, y: 0 }, mark = markOf("boss", drawnIn(stops)(end).length, l.phone), px = endLetters(l.phone), [w, h] = [long * px * 0.28 + 4, px * 0.62], [mw, mh] = [mark[0] / 2 + 8, mark[1] / 2 + 5];
-  const solids: readonly Rect[] = [...solidsOf(end.id, stops, { spots, moored }, l.phone), { ...at, w: mark[0] / 2, h: mark[1] / 2 }, ...city, ...(her === null ? [] : [{ x: her.x, y: her.y, w: her.w * HERS[0], h: her.w * HERS[1] }])], within = (x: number): number => Math.min(size.w - 8 - w, Math.max(8 + w, x));
+  const solids: readonly Rect[] = [...solidsOf(end.id, stops, { spots, moored, faces }, l.phone), { ...at, w: mark[0] / 2, h: mark[1] / 2 }, ...city, ...(her === null ? [] : [{ x: her.x, y: her.y, w: her.w * HERS[0], h: her.w * HERS[1] }])], within = (x: number): number => Math.min(size.w - 8 - w, Math.max(8 + w, x));
   let best: At = { x: within(at.x), y: at.y + mh + h }, least = Infinity;
   const round = (far: number): readonly (readonly [x: number, y: number, more: number])[] => [...[0, 0.35, -0.35, 0.7, -0.7].flatMap((off) => [[at.x + off * mark[0], at.y + mh + h + far, Math.abs(off) * 2] as const, [at.x + off * mark[0], at.y - mh - h - far, 1 + Math.abs(off) * 2] as const]), [at.x - mw - w - far, at.y, 2], [at.x + mw + w + far, at.y, 2]];
   for (const far of [0, 14, 30, 48, 70]) for (const [x, y, more] of round(far)) {

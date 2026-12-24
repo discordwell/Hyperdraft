@@ -12,6 +12,7 @@ import { racksOf } from '../client/her.ts';
 import { her } from '../client/her-layer.tsx';
 import { highOf } from '../client/hold-hand.ts';
 import type { AskOf, Props } from '../client/parts.tsx';
+import { Backs } from '../client/back.tsx';
 import { Choice, Page, barOf, bodyOf, isPhone } from '../client/parts.tsx';
 import type { Pointing, Will } from '../client/point.ts';
 import { point } from '../client/point.ts';
@@ -99,7 +100,7 @@ export function AskFurther(props: Props) {
 export function AskHome(props: Props) {
   const page = askOf(props, 'home'), { obs } = props.model; if (page === null || obs === null) return null;
   const of = new Map(page.cards.map((c) => [c.uid, c])), gives = [...new Set(page.cards.map((c) => c.gives))], all = gives.length === 1 ? (gives[0] ?? '') : '', pays: Will = page.price > 0 ? { containers: obs.containers - page.price } : {}, words = goesWords(page.days, partNamed(obs, page.into));
-  return <Asks props={props} at="home" goal="black" does={words.does} back={page.back} title={words.asks} under={<>{HOME.pays(page.price)}{words.frees}{all !== '' && <> <b className="hf-good">{all}</b></>}</>} shows={(one) => [{ tag: words.bye, way: 'goes', one: { ...one, n: 1 } }]}
+  return <Asks props={props} at="home" goal="black" does={words.does} back={page.back} title={words.asks} under={<>{HOME.pays(page.price)}{words.frees}{all !== '' && <> <b className="hf-good">{all}</b></>}<Backs of={page.brings} phone={isPhone(props.box)} /></>} shows={(one) => [{ tag: words.bye, way: 'goes', one: { ...one, n: 1 } }]}
     all={askedOf(props, piles(obs.deck.filter((c) => of.has(c.uid)), (c) => `${of.get(c.uid)?.frees}${of.get(c.uid)?.gives}`), 'home', (c) => ({ will: { ...(of.get(c.uid)?.frees === true ? { rack: 'free' } : {}), ...pays } }), (c) => { const { gives = '', frees = false } = of.get(c.uid) ?? {}; return all === '' && gives !== '' ? { note: gives, good: true } : frees || words !== HOME ? {} : { note: HOME.none }; })} />;
 }
 /** No rack is free for what joins: what is in them stands there, and one goes. */
