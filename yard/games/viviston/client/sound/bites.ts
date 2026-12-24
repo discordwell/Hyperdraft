@@ -6,7 +6,7 @@
 import type { Drawn } from "./flesh.ts";
 import { GIVES, grains, gust, hit, stretch, strike, thud, wet } from "./flesh.ts";
 import type { Bench, Points } from "./kit.ts";
-import { PLATE, line, mix } from "./kit.ts";
+import { BAR, PLATE, line, mix } from "./kit.ts";
 import { grind, near } from "./them.ts";
 
 /** Metal as heavy as a house, laid against her: it is dull, and what rings of it is over at once, for she lies on it. */
@@ -44,6 +44,13 @@ export function trembles(b: Bench, loud: Points, freq: number, out: AudioNode): 
 export function finger(b: Bench, at: number, low: number, loud: number, out: AudioNode): void {
   thud(b, at, low, low * 0.6, 0.09, 0.55 * loud, out);
   gust(b, [[at, 0], [at + 0.007, loud], [at + 0.06, 0]], "bandpass", b.between(380, 620), 0.9, out);
+}
+
+/** One bone of hers cracks: a dry blow with nothing after it, and the hollow of the rib round it. */
+export function cracks(b: Bench, at: number, freq: number, loud: number, out: AudioNode): void {
+  strike(b, at, loud, { freq, ratios: BAR.slice(0, 3), ring: 0.045, secs: 0.09, hard: 0.55 }, out);
+  gust(b, [[at, 0], [at + 0.002, 0.9 * loud], [at + 0.028, 0]], "bandpass", [[at, 1500], [at + 0.028, 620]], 1.1, out);
+  thud(b, at, freq * 0.5, freq * 0.27, 0.1, 0.6 * loud, out);
 }
 
 export const BITES = {
