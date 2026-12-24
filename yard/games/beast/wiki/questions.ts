@@ -215,7 +215,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     {
       id: "winds-up",
       q: "What does the hollow fist over a thing mean?",
-      a: "The thing is winding up. It hits nobody this turn, and the number beside the hollow fist is what it hits for next turn, or the turn after next where its words say so. A thing shut in before then never lands it, and Block takes it as any hit.",
+      a: "The thing is winding up. It hits nobody this turn, and the number beside the hollow fist is what it hits for next turn. One that strikes a turn later still has nothing over it yet: point at it, and it says when. A thing shut in before then never lands it, and Block takes it as any hit.",
       also: ["Why does a thing do nothing on the first turn?", "What does winds up mean?", "Why is its next hit so big?"],
     },
     {

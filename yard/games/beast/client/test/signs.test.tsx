@@ -30,7 +30,7 @@ import client from "../index.tsx";
 import { turnOf } from "../turn.tsx";
 import { OVER_IT, landsOn } from "../signs.tsx";
 import { costTip, frightLine, signMarks } from "../cage.tsx";
-import { faceOf, forThisFight, intentOf, presentedHand, signAfter } from "../table.tsx";
+import { faceOf, forThisFight, hoverSays, intentOf, presentedHand, signAfter } from "../table.tsx";
 import { boothNumbers, palesIn, shutOn } from "../fight.tsx";
 import { viewsOf } from "../views.tsx";
 import type { BeastEvent, BeastObs, Shape } from "../shape.tsx";
@@ -166,13 +166,36 @@ describe("the Thing in the White Room's day", () => {
 
 // Regression (2026-12-22): a move that only mends drew nothing, so SCP-914 stood on 1:1, the turn its rule is about, with no sign over it.
 describe("the sign over a thing", () => {
-  it("says something for every move of every thing of the pack", () => {
+  // Regression (2026-12-24): the second guard of a room wore the first one's dashed fist, and struck a turn after him.
+  it("is a dashed fist on turn after turn of every room only over what then hits for that number on the very next turn", () => {
+    let held = 0;
+    for (const c of Object.values(pack.content.cases)) for (const difficulty of ["regular", "hard"] as const) {
+      let s = encounterState(pack, { caseId: c.id, difficulty, soured: false, deck: Array(5).fill({ card: kindId("duck"), upgraded: false, tier: 0 }), relics: [], flags: [], hp: 900, act: c.act }, 1) as FoeFight["s"];
+      const over = (): Map<number, readonly { readonly glyph: string; readonly n: number | null; readonly times: number; readonly later?: true }[]> => new Map(s.screen.screen !== "encounter" ? [] : enemiesOf(asFight(s)).map((e) => [e.uid as unknown as number, intentOf(e, false, pack)?.chips ?? []]));
+      for (let t = 1; t <= 6 && s.screen.screen === "encounter"; t++) {
+        const now = over();
+        s = act(s, "endTurn:press", pack).state as FoeFight["s"];
+        for (const [uid, chips] of over()) for (const x of now.get(uid) ?? []) if (x.glyph === "winds") {
+          held += 1;
+          expect(x.later, c.id).toBe(true);
+          expect(chips.filter((y) => y.glyph === "hit").map((y) => (y.n ?? 0) * y.times), `${c.id}, ${difficulty}, turn ${t}`).toContain(x.n);
+        }
+      }
+    }
+    expect(held).toBeGreaterThan(50);
+  });
+
+  it("says something for every move of every thing of the pack, but for one that strikes the turn after next: its hover says that", () => {
     const bare = Object.values(pack.content.enemies).flatMap((d) =>
       d.pattern.actions.flatMap((a) => {
         const f = foeFight([{ key: keyOf(d.id), move: a.name }], ["duck"]);
         const e = enemiesOf(f).find((x) => (x.uid as unknown as number) === f.things[0])!;
         // What stands in the scene and never moves on him (the portal, the terminal, the door) has no intent at all.
-        return intentOf(e, false, pack, ["SCP-173"])?.chips.length === 0 ? [`${d.name}: ${a.name}`] : [];
+        const none = intentOf(e, false, pack, ["SCP-173"])?.chips.length === 0;
+        const strikes = /, and hits for (\d+) the turn after next$/.exec(e.intent?.text ?? "")?.[1];
+        const says = hoverSays({ enemy: d.id as string, stands: "", asks: false, next: e }, pack);
+        expect([d.name, a.name, none]).toEqual([d.name, a.name, strikes !== undefined]);
+        return strikes !== undefined && !new RegExp(`\\b(It|He|She|They) hits? you for ${strikes} the turn after next\\.`).test(says) ? [`${d.name}: ${a.name}: ${says}`] : [];
       }),
     );
     expect(bare).toEqual([]);
@@ -217,25 +240,25 @@ describe("the Thing from the Bottom in the way", () => {
 // Regression (the fresh player, 2026-12-22): under the Grey Man every second card takes one from the hand, and nothing on
 // him or on the hand said that the next card was the one that costs.
 describe("a field's price of the next card", () => {
-  const price = (markup: string): readonly string[] => [...markup.matchAll(/<[a-z][^>]*data-chip-glyph="discard"[^>]*>/g)].map(([tag]) => / data-chip-n="(\d+)"/.exec(tag)?.[1] ?? "none");
+  const price = (markup: string): readonly string[] => [...markup.matchAll(/<[a-z][^>]*data-chip-glyph="takes(?:None)?"[^>]*>/g)].map(([tag]) => / data-chip-n="(\d+)"/.exec(tag)?.[1] ?? "none");
   const taken = (f: FoeFight, g: FoeFight): number => [f, g].map((x) => (x.s.screen.screen === "encounter" ? x.s.screen.enc.piles.hand.length : Number.NaN)).reduce((a, b) => a - b) - 1;
 
-  it("stands on the Grey Man's sign from his first card of the turn to his second, with a card held too", () => {
+  it("stands on the Grey Man's sign before each card, 1 from his first card of the turn to his second, with a card held too", () => {
     const f = foeFight(["grey"], ["duck", "duck", "duck", "duck"], { bars: 12 });
-    expect([price(page(f)), price(page(f, 0))]).toEqual([[], []]);
+    expect([price(page(f)), price(page(f, 0))]).toEqual([["none"], ["none"]]);
     const g = playIn(f, 0);
     expect(taken(f, g)).toBe(0);
     expect([price(page(g)), price(page(g, 1))]).toEqual([["1"], ["1"]]);
     const h = playIn(g, 1);
     expect(taken(g, h)).toBe(1);
-    expect(price(page(h))).toEqual([]);
+    expect(price(page(h))).toEqual(["none"]);
   });
 
-  it("stands on SCP-3125's sign with every card, and not over a last card, which costs none", () => {
+  it("is 1 on SCP-3125's sign with every card, and none over a last card", () => {
     const f = foeFight(["scp_3125"], ["duck", "duck"], { bars: 12 });
     expect([price(page(f)), price(page(f, 0))]).toEqual([["1"], ["1"]]);
     const last = foeFight(["scp_3125"], ["duck"], { bars: 12 });
-    expect([price(page(last)), price(page(last, 0))]).toEqual([[], []]);
+    expect([price(page(last)), price(page(last, 0))]).toEqual([["none"], ["none"]]);
   });
 
   it("says beside the card SCP-3125 takes the 5 Block it gives, which the Grey Man's does not", () => {

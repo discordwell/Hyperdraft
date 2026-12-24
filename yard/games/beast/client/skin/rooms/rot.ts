@@ -1,5 +1,5 @@
-import * as THREE from "three";
 import { ROOM_INKS, brush, randomSource, type Brush, type Pen } from "../brush.ts";
+import { breath, drip, light as shines, spell, type Part } from "../moves.ts";
 import { FLOOR, type Room } from "../room.ts";
 import { dusk } from "./strokes.ts";
 
@@ -102,18 +102,13 @@ export const rot: Room = {
     color = mix(color, black, .93*wet) + shine(pos, vec2(.02,.06)) * (.07 + .35*wet);
     return color * (.94+.12*grit) * (1. - .6*smoothstep(-.6,2.,pos.y));
   }`,
-  lives({ patch, picture, soft }) {
-    // Drops, that take their time; and all of it, that comes and goes by a hair, as if it had breath.
-    const drop = picture(20, 56, (pen) => { pen.fillStyle = "#070404"; pen.beginPath(); pen.moveTo(10, 0); pen.bezierCurveTo(12, 26, 18, 32, 17, 42); pen.arc(10, 43, 7.4, 0, Math.PI); pen.bezierCurveTo(2, 32, 8, 26, 10, 0); pen.fill(); pen.fillStyle = "#fff6d880"; pen.fillRect(6, 38, 3, 8); });
-    const drops = ([[-150, 440], [140, 366], [-104, 520]] as const).map(([dx, y], k) => ({ y, k, mesh: patch({ x: ROT.x + dx - 10, y, w: 20, h: 56 }, 2 + k * 0.1, new THREE.MeshBasicMaterial({ map: drop, transparent: true, depthWrite: false })) }));
-    const well = patch({ x: ROT.x - 120, y: ROT.y - 160, w: 240, h: 330 }, 1, new THREE.MeshBasicMaterial({ map: soft, color: "#000000", transparent: true, depthWrite: false }));
-    const glow = patch({ x: LAMP.x - 360, y: -40, w: 720, h: 460 }, 1.5, new THREE.MeshBasicMaterial({ map: soft, color: signal, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }));
-    return (time) => {
-      for (const { y, k, mesh } of drops) { const t = (time * 0.17 + k * 0.37) % 1, at = y + (FLOOR - 40 - y) * t * t; mesh.position.y = (540 - at) / 100; mesh.material.opacity = Math.min(1, t * 6, (1 - t) * 8); }
-      const breath = Math.sin(time * 1.1);
-      well.scale.set(2.4 * (1 + 0.12 * breath), 3.3 * (1 + 0.08 * breath), 1);
-      well.material.opacity = 0.6 + 0.2 * breath;
-      glow.material.opacity = 0.08 + (Math.sin(time * 9.1) * Math.sin(time * 1.7) > 0.9 ? -0.05 : 0);
-    };
-  },
+  moves: [
+    // All of it comes and goes by a hair, as if it had breath; and between two breaths, drops, that take their time.
+    { w: 240, h: 330, at: [ROT.x, ROT.y + 5], color: "#000000", does: spell({ every: 17.6, from: 0, to: 11.4 }, breath({ wide: 0.12, tall: 0.08, every: 5.7, seen: 0.7 })) },
+    { w: 720, h: 460, at: [LAMP.x, 190], color: signal, lit: true, does: shines({ seen: 0.08, by: 0.008, every: 4.7, dips: 17.6 }) },
+    ...([[-150, 440], [140, 366], [-104, 520]] as const).map(([dx, y], k): Part => ({
+      w: 20, h: 56, at: [ROT.x + dx, y], hold: [10, 2], does: spell({ every: 17.6, from: 11.3 + k * 0.9, to: 15.6 + k * 0.9 }, drip({ falls: FLOOR - 50 - y, every: 4.3 })),
+      paint(pen) { pen.fillStyle = "#070404"; pen.beginPath(); pen.moveTo(10, 0); pen.bezierCurveTo(12, 26, 18, 32, 17, 42); pen.arc(10, 43, 7.4, 0, Math.PI); pen.bezierCurveTo(2, 32, 8, 26, 10, 0); pen.fill(); pen.fillStyle = "#fff6d880"; pen.fillRect(6, 38, 3, 8); },
+    })),
+  ],
 };

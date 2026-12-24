@@ -1,5 +1,5 @@
-import * as THREE from "three";
 import { ROOM_INKS, brush, randomSource, type Brush, type Pen } from "../brush.ts";
+import { light as shines } from "../moves.ts";
 import { FLOOR, type Room } from "../room.ts";
 import { TAU, disc, dusk } from "./strokes.ts";
 
@@ -11,7 +11,7 @@ const { deep, light, signal } = ROOM_INKS.corner;
 /** The corner's edge: right of it the wall is near and dark, left of it the way goes off behind it and is lit. A phone's first number stands at it, and they run left of that. */
 const EDGE = -404, LIT = { x0: -1270, x1: EDGE } as const;
 /** The alarm, on a bracket over the corner. */
-const ALARM = { x: EDGE - 40, y: 118 } as const;
+const ALARM = { x: EDGE - 40, y: 118 } as const, BEAT = 2.9;
 
 /**
  * A night guard's shadow running to the left, his feet at 0, 0: cap, coat with its tails behind him, and his own net, held
@@ -124,28 +124,18 @@ export const corner: Room = {
     vec3 color = mix(stone*(.82+.3*own), joint, .75*seam) * (.07 + .14*near);
     float down = pos.y + 6., edge = ${(EDGE / 100).toFixed(2)} + .9*down;
     float red = (1. - smoothstep(-.12-.05*down,.12+.1*down,pos.x-edge)) * smoothstep(-14.,-8.5,pos.x + 1.2*down) * exp(-.27*down);
-    color += lamp * red * (.19 + .06*sin(clock*2.2)) * (1.-.5*seam);
+    color += lamp * red * (.19 + .06*sin(clock*${(TAU / BEAT).toFixed(4)})) * (1.-.5*seam);
     color += shine(pos, vec2(.008,.05)) * (.1 + .14*near);
     return color * (.94+.12*grit) * (1. - .6*smoothstep(-.6,2.,pos.y));
   }`,
-  lives({ patch, picture, soft }) {
-    // Their shadows, the two steps of their run side by side in one picture.
-    const w = LIT.x1 - LIT.x0, h = 640, map = picture(w * 2, h, (pen) => {
-      const b = brush(pen, ROOM_INKS.corner);
-      for (const stride of [0, 1] as const) for (const [x, over] of [[500, false], [718, true]] as const) { pen.save(); pen.translate(x + stride * w, h - (stride === 1 ? 0 : 8)); guard(b, pen, 404, over, over ? ((1 - stride) as 0 | 1) : stride); pen.restore(); }
-    });
-    map.repeat.x = 0.5;
-    const shadows = patch({ x: LIT.x0, y: 40, w, h }, 1, new THREE.MeshBasicMaterial({ map, transparent: true, depthWrite: false, opacity: 0.86 }));
-    const glow = patch({ x: ALARM.x - 620, y: ALARM.y - 420, w: 1240, h: 900 }, 2, new THREE.MeshBasicMaterial({ map: soft, color: signal, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }));
-    patch({ x: ALARM.x - 80, y: ALARM.y - 90, w: 160, h: 180 }, 3, new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false, map: picture(160, 180, (pen) => { pen.translate(80, 90); alarm(brush(pen, ROOM_INKS.corner)); }) }));
-    const turn = patch({ x: ALARM.x - 110, y: ALARM.y - 110, w: 220, h: 220 }, 4, new THREE.MeshBasicMaterial({ map: soft, color: light, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }));
-    return (time) => {
-      const beat = 0.5 + 0.5 * Math.sin(time * 2.2);
-      glow.material.opacity = 0.16 + 0.12 * beat;
-      turn.material.opacity = 0.35 + 0.45 * beat;
-      // They run and run; the light they run before throws them a little on and a little back.
-      map.offset.x = (Math.floor(time * 5.5) % 2) * 0.5 - (0.014 * Math.sin(time * 0.9)) / 2;
-      shadows.position.y = (540 - 40 - h / 2) / 100;
-    };
-  },
+  moves: [
+    // Their shadows, before the light they run before, which throws them a little on and a little back.
+    {
+      w: LIT.x1 - LIT.x0, h: 640, at: [(LIT.x0 + LIT.x1) / 2, 360], does: shines({ seen: 0.86, by: 0, every: BEAT * 2, sways: 9 }),
+      paint(pen) { const b = brush(pen, ROOM_INKS.corner); for (const [x, over] of [[500, false], [718, true]] as const) { pen.save(); pen.translate(x, 632); guard(b, pen, 404, over, over ? 1 : 0); pen.restore(); } },
+    },
+    { w: 1240, h: 900, at: [ALARM.x, ALARM.y + 30], color: signal, lit: true, does: shines({ seen: 0.22, by: 0.06, every: BEAT }) },
+    { w: 160, h: 180, at: [ALARM.x, ALARM.y], paint(pen) { pen.translate(80, 90); alarm(brush(pen, ROOM_INKS.corner)); } },
+    { w: 220, h: 220, at: [ALARM.x, ALARM.y], color: light, lit: true, does: shines({ seen: 0.57, by: 0.2, every: BEAT }) },
+  ],
 };

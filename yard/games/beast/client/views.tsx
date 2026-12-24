@@ -32,6 +32,7 @@ import { ATTR, SCENE_OVER } from "../../../packages/shell/src/page.ts";
 import { levelOf } from "../../../packages/shell/src/stage/level.ts";
 import { LOST_PART, rewardPart } from "./turns.ts";
 import { Art } from "../../../packages/shell/src/ui/Art.tsx";
+import { useFoePicture } from "../../../packages/shell/src/ui/Foe.tsx";
 import { Captions } from "../../../packages/shell/src/ui/Caption.tsx";
 import { ActionButton, TipButton, UiButton } from "../../../packages/shell/src/ui/Button.tsx";
 import { AgainButton, ChooseButton, QUIET, useEndingOffer } from "../../../packages/shell/src/ui/Again.tsx";
@@ -105,7 +106,7 @@ import { ASPECT, DrawerList, LIST, ListFace } from "./list.tsx";
 import { InHerHands, StudyCards, studyLay } from "./study.tsx";
 import type { BeastObs, GlyphName, Model, Msg, Paid, Shape } from "./shape.tsx";
 import { ART, CONTROL, DRAWER, HERO, VALUE, ZONE } from "./shape.tsx";
-import { faceOf, forThisFight, pileCards } from "./table.tsx";
+import { faceOf, fell, forThisFight, pileCards } from "./table.tsx";
 import { thingAttr } from "./wiki.tsx";
 import { useSaid } from "./phone/words.tsx";
 import { SAID_TAB, TAP } from "./phone/rect.tsx";
@@ -1581,8 +1582,11 @@ function Ending(props: Dressed) {
   // What the run did to his wins in a row (the owner, 2026-12-22: "I want to try streaking on these runs."): under the end
   // card's words; on a lost run's pages on the picture, with what beat him; over the picture's foot on a phone whose
   // picture his block takes.
-  const end = useStore().ended()?.end ?? null;
+  const ended = useStore().ended(), end = ended?.end ?? null;
   const row = end === null ? null : endLine(end);
+  // Drawn from the page's first moment, long before the card with it falls in. Regression (filmed on a slow machine,
+  // 2026-12-24): his name hung there for half a second with no picture beside it.
+  useFoePicture(ended?.by?.foe ?? null);
   // The last page of either end, whose room for lines stood all but empty, has its line on the wall there, large (the
   // coordinator, 2026-12-23): that the run is won, or its report's first line once more.
   const wall = !last || page.lines.length > 0 || under ? null : won ? WON_WORDS : endingLines(false)[0]!.text;
@@ -2028,6 +2032,8 @@ export function viewsOf(dress: Dress | null): Views<Shape> {
       const holds = cameTo(m) ? { holds: true as const } : {};
       return what === "scene" ? { name: `${SCENE_OVER}:${m.scene + 1}`, view: sceneView, ...holds } : what === "rested" ? { name: "rested", view: restedView, ...holds } : null;
     },
+    // SHOOT IT AGAIN, from the blow that ends the run on (2026-12-23, as asked).
+    ahead: (m) => (fell(m) ? "again" : null),
     stage: stageScene,
     // The fight's keys (E presses), on the fight alone.
     keys: (e, m, send) => route(m).view === "fight" && fightKeys(e, m, send),

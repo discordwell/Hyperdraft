@@ -63,8 +63,8 @@ import { RISE_MS } from "./chained.tsx";
 import { CLOSES_ON } from "./script-lines.ts";
 import { scriptBeats } from "./script-stage.tsx";
 import { stopBeats } from "./stops.ts";
-import { ACT_LEAD, ACT_MS, CHASE, CHASE_MS, DOOR, DOOR_WINS, FALLS, FALLS_MS, LEAVES, WON, actNamed, goesTo, staying } from "./skin/acts.ts";
-import { LANDS } from "./skin/motions.ts";
+import { ACT_LEAD, ACT_MS, CHASE, CHASE_MS, DOOR, DOOR_WINS, FALLS, FALLS_AFTER, FALLS_MS, FLOOR_AFTER, LEAVES, WON, actNamed, goesTo, staying } from "./skin/acts.ts";
+import { DESK } from "./hang.ts";
 
 type At = Parameters<CueTable<Shape>["beats"]>[1];
 
@@ -1175,8 +1175,8 @@ function playBeats(play: Block<BeastEvent>, at: At): readonly Beat[] {
 /** A card's art slug: its picture's key (`card/<id>`, art.tsx) without `card/`. */
 const artSlug = (card: string): string => card;
 
-/** How long after the blow that ends the run he goes over (it is seen on him first), how long after it he is on the floor, and the breath before the page. */
-const FALLS_AFTER = 140, FLOOR_AFTER = FALLS_AFTER + LANDS * FALLS_MS, LIES = 550;
+/** The breath before the page, once he is on the floor. */
+const LIES = 550;
 
 /** Whether the hit a cue tells takes his last health: his next health in its block, before another hit on him. (The price of a held door never does: rules.ts `holdRefused`.) */
 function lastBlow(cue: EventCue): boolean {
@@ -1189,12 +1189,13 @@ function lastBlow(cue: EventCue): boolean {
 /**
  * The blow that ends the run, as the coordinator asked for it (2026-12-23): "the last blow, his fall, a breath, the
  * page". He stood grinning at 0 health. All in the blow's own cue, so his health is gone on its frame. The breath, once
- * he is down, is held here too: the shell adds none where a game holds the page itself (stage/timeline.ts `held`).
+ * he is down, is held here too: the shell adds none where a game holds the page itself (stage/timeline.ts `held`). In it
+ * his hand and desk come down, and are heard to (rail.tsx `comesDown`).
  */
 const fallsBeats = (cue: EventCue, at: At): readonly Beat[] =>
   at.level === "off" || !lastBlow(cue)
     ? []
-    : [{ beat: "pose", who: HERO, pose: FALLS, as: "defeat", ms: FALLS_MS, after: FALLS_AFTER }, { beat: "sound", sound: "cell.sits", rate: 0.7, gain: 4, after: FLOOR_AFTER, dip: 8 }, hold(FLOOR_AFTER + LIES, at)];
+    : [{ beat: "pose", who: HERO, pose: FALLS, as: "defeat", ms: FALLS_MS, after: FALLS_AFTER }, { beat: "sound", sound: "cell.sits", rate: 0.7, gain: 4, after: FLOOR_AFTER, dip: 8 }, { beat: "sound", sound: "turn.falls", after: FLOOR_AFTER + DESK.after }, hold(FLOOR_AFTER + LIES, at)];
 
 /** How long after his Block gives way what came through it lands on him, in ms; and what it held of a blow that broke it. */
 const BREAKS = 120;

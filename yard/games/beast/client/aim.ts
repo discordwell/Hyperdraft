@@ -5,7 +5,7 @@
 
 import type { Game } from "../../../packages/core/src/index.ts";
 import type { Rect } from "../../../packages/shell/src/game.ts";
-import { figureBox } from "./fight.tsx";
+import { figureBox, ringAround } from "./fight.tsx";
 import { DROP, HERO } from "./shape.tsx";
 import type { FightLayout } from "./table.tsx";
 import { INTENT_REACH, INTENT_ROOM } from "./table.tsx";
@@ -59,6 +59,17 @@ const standsAt = (room: Room, p: Point): Standing | null => {
 
 /** The same, by uid. */
 export const thingAt = (room: Room, p: Point): number | null => standsAt(room, p)?.uid ?? null;
+
+/**
+ * The top of the plate a card in the air at `p` is over and does something to there, which the card stays clear of (as asked,
+ * 2026-12-23). `on`: the thing it is played on there; `all`: what one played on the room does something to. Null where it
+ * is over nothing it goes to.
+ */
+export function plateUnder(l: Pick<FightLayout, "lines" | "cage" | "plate">, room: Room, p: Point, on: number | null, all: { readonly cage: boolean; readonly things: readonly number[] } | null): number | null {
+  const near = on ?? (all === null ? null : thingAt(room, p));
+  if (near !== null && (near === on || all?.things.includes(near) === true)) return l.lines.get(near)?.y ?? null;
+  return all?.cage === true && off(ringAround(l.cage, l.plate), p) === 0 ? l.plate.y : null;
+}
 
 /** Where a card that goes to a thing lands, let go at `p`: on that thing, else on the stage. */
 export function landsAt(room: Room, p: Point): string | null {

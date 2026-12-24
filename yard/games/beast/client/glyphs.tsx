@@ -48,6 +48,8 @@ const DOOR = "M5 3h14v18H5Z";
 /** A fist from the front: four knuckles, and the thumb laid across under them. Asked for 2026-12-23: the hit was a burst, and read as a gear. */
 const FIST = "M3 9.6a2.6 2.6 0 0 1 4.6-1.7 2.6 2.6 0 0 1 4.4-.9 2.6 2.6 0 0 1 4.4.6A2.5 2.5 0 0 1 21 9.4V15a6 6 0 0 1-6 6H9a6 6 0 0 1-6-6Z";
 const FINGERS = "M7.6 9.2v3.6M12 8.6v4.2M16.4 9.2v3.6M5.6 15.6h7.2a1.9 1.9 0 0 0 1.9-1.9";
+/** An open palm held out from the right, seen from its side: the thumb up at the near end, the cuff behind it. */
+const PALM = line("M2.4 16.6c2.4 3 5.4 4.4 9.2 4.4h5.2", 2.6) + solid("M17.2 16.2h5v6.6h-5Z");
 const PERSON = (x: number, s: number): string => `${ellipse(x, 8.2 * s + (1 - s) * 12, 2.3 * s, 2.3 * s)}M${x - 3.6 * s} ${12 + 8 * s}v${-3.2 * s}a${3.6 * s} ${3.6 * s} 0 0 1 ${7.2 * s} 0v${3.2 * s}Z`;
 
 export const glyphs: Readonly<Record<GlyphName, { readonly svg: string; readonly title: string }>> = {
@@ -123,6 +125,9 @@ export const glyphs: Readonly<Record<GlyphName, { readonly svg: string; readonly
 
   // A guard's net on its hoop, with his cards in it.
   net: { svg: line("M3 6.4h18M4.6 6.4c0 8.4 2.6 14 7.4 14s7.4-5.6 7.4-14M9 6.4c0 6 1 10.6 3 13.6M15 6.4c0 6-1 10.6-3 13.6M5.2 11.4h13.6M7 16h10", 1.6), title: "In the net" },
+  // An antimemetic field: the palm a card is wiped out in, with the next one's price in it, black, and only a card's empty place while there is none.
+  takes: { svg: solid("M6 1.6h10.4v13.2H6Z") + PALM, title: "Antimemetic field" },
+  takesNone: { svg: line("M7 5.4V2.6h2.4M13 2.6h2.4v2.8M15.4 11v2.8H13M9.4 13.8H7V11", 1.7) + PALM, title: "Antimemetic field, open" },
   // A Cell for Two: a heart for a thing in there with someone, and half of one for whoever is left over.
   paired: { svg: inked("M12 20.8C5.2 15.6 2.4 12.2 2.4 8.4a4.9 4.9 0 0 1 9.6-1.6 4.9 4.9 0 0 1 9.6 1.6c0 3.8-2.8 7.2-9.6 12.4Z", PALETTE.pink), title: "Paired" },
   leftOver: { svg: inked("M12 20.8C5.2 15.6 2.4 12.2 2.4 8.4a4.9 4.9 0 0 1 9.6-1.6l-2.6 4 3.4 2.6-3 3Z", PALETTE.pink) + line("M15.6 4.2a4.9 4.9 0 0 1 6 4.2c0 3-1.8 5.8-5.6 9", 1.6), title: "Left over" },

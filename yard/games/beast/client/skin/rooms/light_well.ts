@@ -1,5 +1,5 @@
-import * as THREE from "three";
 import { ROOM_INKS, brush, randomSource, type Brush, type Pen } from "../brush.ts";
+import { light as shines, swing } from "../moves.ts";
 import { FLOOR, type Room } from "../room.ts";
 import { TAU, dusk } from "./strokes.ts";
 
@@ -10,7 +10,7 @@ import { TAU, dusk } from "./strokes.ts";
 const { deep, light, signal } = ROOM_INKS.light_well;
 
 /** The lamp that burns, high in the middle (asked for, 2026-12-23: not behind the cage again), and over every head and number: where it hangs still, how wide its shade is; its chain goes up to what is over the picture. */
-const LAMP = { x: 40, y: 196, r: 164, up: 900 } as const;
+const LAMP = { x: 40, y: 196, r: 164, up: 900 } as const, HANGS = { by: 0.045, every: 5 } as const;
 /** The galleries, from the top down: where each one's floor is, and how tall a cell's door on it. The lowest is ours. */
 const GALLERIES = [[96, 78], [246, 108], [430, 138]] as const;
 
@@ -100,38 +100,30 @@ export const light_well: Room = {
     float seam = min(line(fract(at.x)-.5,.008) + line(fract(at.y)-.5,.012), 1.);
     float own = fract(sin(dot(vec2(floor(at.x+.5),floor(at.y+.5)),vec2(12.99,78.2)))*437.5);
     vec3 color = mix(stone*(.8+.3*own), joint, .7*seam) * (.07 + .14*near);
-    float swing = sin(clock*1.45 + .5)*.62;
+    float swing = -sin(clock*${(TAU / HANGS.every).toFixed(4)})*${(HANGS.by * LAMP.up / 100).toFixed(3)};
     vec2 off = vec2(pos.x - .4 - swing*1.5, (pos.y + 4.3)*1.75);
     float d = length(off);
     color += lamp * (.2*(1. - smoothstep(2.1,2.9,d)) + .07*exp(-d*d*.05)) * (1.-.5*seam);
     color += shine(pos, vec2(.01,.06)) * .1;
     return color * (.94+.12*grit) * (1. - .6*smoothstep(-.6,2.,pos.y));
   }`,
-  lives({ patch, picture, soft }) {
-    const beam = patch({ x: 0, y: 0, w: 780, h: 380 }, 1, new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, map: picture(250, 140, (pen) => {
-      const g = pen.createLinearGradient(0, 0, 0, 140);
-      for (const [at, a] of [[0, 0.4], [0.4, 0.14], [1, 0]] as const) g.addColorStop(at, `rgb(255 205 96 / ${a})`);
-      pen.fillStyle = g;
-      pen.beginPath();
-      for (const [x, y] of [[82, 0], [168, 0], [246, 140], [4, 140]] as const) pen.lineTo(x, y);
-      pen.fill();
-    }) }));
-    const w = 400, h = 300, hangs = patch({ x: 0, y: 0, w, h }, 3, new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false, map: picture(w, h, (pen) => { pen.translate(w / 2, 226); const b = brush(pen, ROOM_INKS.light_well); b.rect(-5, -226, 10, 60, "#7f95dc"); for (let k = 0; k < 4; k++) b.oval(0, -216 + k * 16, 8, 9, k % 2 === 0 ? "#a4b8f4" : "#33438a"); shade(b, false); }) }));
-    const chain = patch({ x: 0, y: 0, w: 14, h: LAMP.up }, 2, new THREE.MeshBasicMaterial({ map: picture(14, 256, (pen) => { const b = brush(pen, ROOM_INKS.light_well); b.rect(5, 0, 4, 256, "#33438a"); for (let k = 0; k < 22; k++) b.oval(7, 6 + k * 12, k % 2 === 0 ? 6 : 3, 6, k % 2 === 0 ? "#8ea4e6" : "#4a5eac"); }), transparent: true, depthWrite: false }));
-    const glow = patch({ x: 0, y: 0, w: 900, h: 700 }, 4, new THREE.MeshBasicMaterial({ map: soft, color: light, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }));
-    // About where the chain is fast, far over the picture: `down` from there, in the wall's px.
-    const at = (mesh: THREE.Mesh, a: number, down: number): void => {
-      mesh.position.set((LAMP.x + Math.sin(a) * down) / 100, (540 - LAMP.y + LAMP.up - Math.cos(a) * down) / 100, mesh.position.z);
-      mesh.rotation.z = a;
-    };
-    return (time) => {
-      const a = 0.07 * Math.sin(time * 1.45 + 0.5);
-      at(hangs, a, LAMP.up - (h / 2 - (h - 226)));
-      at(chain, a, LAMP.up / 2 - 210);
-      at(beam, a, LAMP.up + 190);
-      at(glow, a, LAMP.up + 20);
-      glow.material.opacity = 0.2 + 0.02 * Math.sin(time * 9.1) * Math.sin(time * 2.3);
-      beam.material.opacity = 0.7;
-    };
-  },
+  moves: [
+    // All of it about where its chain is fast, far over the picture.
+    {
+      w: 780, h: 380, at: [LAMP.x, LAMP.y - LAMP.up], hold: [390, -LAMP.up], fine: 0.32, lit: true, does: swing({ ...HANGS, seen: 0.7 }),
+      paint(pen) {
+        const g = pen.createLinearGradient(0, 0, 0, 380);
+        for (const [at, a] of [[0, 0.4], [0.4, 0.14], [1, 0]] as const) g.addColorStop(at, `rgb(255 205 96 / ${a})`);
+        pen.fillStyle = g;
+        pen.beginPath();
+        for (const [x, y] of [[256, 0], [524, 0], [768, 380], [12, 380]] as const) pen.lineTo(x, y);
+        pen.fill();
+      },
+    },
+    {
+      w: 400, h: 300, at: [LAMP.x, LAMP.y - LAMP.up], hold: [200, 226 - LAMP.up], does: swing(HANGS),
+      paint(pen) { pen.translate(200, 226); const b = brush(pen, ROOM_INKS.light_well); b.rect(-5, -226, 10, 60, "#7f95dc"); for (let k = 0; k < 4; k++) b.oval(0, -216 + k * 16, 8, 9, k % 2 === 0 ? "#a4b8f4" : "#33438a"); shade(b, false); },
+    },
+    { w: 900, h: 700, at: [LAMP.x, LAMP.y - LAMP.up], hold: [450, 330 - LAMP.up], color: light, lit: true, does: swing({ ...HANGS, seen: 0.2 }) },
+  ],
 };
