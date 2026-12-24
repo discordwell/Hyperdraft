@@ -23,6 +23,7 @@ import type { DebtRun, LineState } from "../../mechanics/types.ts";
 import { LINE } from "../../mechanics/types.ts";
 import { plantHand } from "../../test/helpers/fixture.ts";
 import { debtIn, edit, endTurn as endTurnIn, fightOf, inHand, play, read } from "../../test/helpers/fight.ts";
+import { numberWord } from "../../mechanics/line/say.ts";
 import { lineFor, spotFight, tricksFor, unhurt, viewOf as turnView } from "../../test/helpers/spots.ts";
 import { script } from "../facts.tsx";
 import client from "../index.tsx";

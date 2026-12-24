@@ -68,7 +68,7 @@ describe("the Town Clock", () => {
   });
   it("drops back to one once she has landed, after it has struck, and stays where it is for a ride; both buttons say so", () => {
     const s = plays(at(7, 2), "kickflip"), land = viewOf(s).lands[0]!, { ride } = viewOf(s);
-    expect([land.words.includes("The hand drops back to one."), ride.words.includes("The hand stays at eight.")]).toEqual([true, true]);
+    expect([land.words.includes("and the hand drops back to one."), ride.words.includes("and the hand stays at eight.")]).toEqual([true, true]);
     expect(land.landing.trick?.mark).toMatchObject({ n: `${CLOCK.opens}`, most: true });
     expect([endTurn(game, s, `land:${land.foe}`), endTurn(game, s, "ride")].map((x) => hour(x.state))).toEqual([CLOCK.opens, 8]);
   });

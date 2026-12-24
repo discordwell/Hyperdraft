@@ -3,7 +3,7 @@
 // foes, their health and their moves are content/act1.ts's; numbers here are Hard's with Regular's beside them.
 
 import type { EncSim, EnemyUid } from "../../../../packages/core/src/index.ts";
-import { blowsOf, enemyByUid, enemyDef, enemyMaxHp } from "../../../../packages/core/src/index.ts";
+import { blowsOf, capitalize, enemyByUid, enemyDef, enemyMaxHp } from "../../../../packages/core/src/index.ts";
 import { foe } from "../../content/keys.ts";
 import { REGULAR } from "../../content/level.ts";
 import type { Kind, Landing } from "../types.ts";
@@ -330,8 +330,8 @@ export const BOSS_SPOTS: Readonly<Record<string, SpotRow>> = {
     hears: ({ now }, heard) => {
       const [struck, drops] = (["bell", "falls"] as const).map((thing) => heard.find((h) => h.ev === LINE_EV.spotMoved && h.thing === thing && h.at === "end"));
       if (struck === undefined && drops === undefined) return null;
-      const stays = drops === undefined ? ` The hand stays at ${numberWord(now.n)}.` : "", after = drops?.n ?? now.n;
-      return { n: struck?.n ?? drops!.n, later: true, says: `${[struck?.told, drops?.told].filter((x) => x !== undefined).join(" ")}${stays}`, mark: { does: "costs", n: `${after}`, most: true } };
+      const after = drops?.n ?? now.n, hand = `the hand ${drops === undefined ? "stays at" : "drops back to"} ${numberWord(after)}.`;
+      return { n: struck?.n ?? after, later: true, says: struck === undefined ? capitalize(hand) : `The clock strikes: you lose ${struck.n} health, and ${hand}`, mark: { does: "costs", n: `${after}`, most: true } };
     },
     hearsLandings: true,
     turnEnds: (at) => {
