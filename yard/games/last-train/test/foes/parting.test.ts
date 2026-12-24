@@ -33,9 +33,11 @@ describe("a foe that moves before it falls", () => {
       const [late, early] = [s.end({ lay: { 1: "headbutt", 2: "brace" }, lever }), s.end({ lay: { 1: "brace", 2: "headbutt" }, lever })];
       expect([lost(s, late), lost(s, early), late.foes[0], early.foes[0]], lever).toEqual([HARD, HARD - BRACE, 0, 0]);
     }
+    // In the Highball's pass, and not before it: the lever doesn't name it among those who move first.
     for (const lever of ["highball", "wide"] as const) {
       const s = scene({ cars: ["brace", "headbutt"], foes: pair(BUTT) });
-      expect(lost(s, s.end({ lever })), lever).toBe(HARD - (lever === "wide" ? 2 : 1) * BRACE);
+      const end = s.end({ lever });
+      expect([lost(s, end), end.said!.acts[0]!.during], lever).toEqual([HARD - (lever === "wide" ? 2 : 1) * BRACE, "highball"]);
     }
   });
 
