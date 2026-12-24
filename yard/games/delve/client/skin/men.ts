@@ -46,7 +46,8 @@ function legs(m: Model, s: Stance, lefts: readonly [number, number], w: number, 
 type Eyes = "open" | "lit" | "slits";
 function eyes(m: Model, s: Stance, x: number, y: number, z: number, are: Eyes) {
   for (const i of [0, 5]) {
-    if (shut(s) || are === "slits") m.add(I.key, x+i,y,z, 3,1,1);
+    if (shut(s)) m.add(I.key, x+i,y,z, 3,1,1);
+    else if (are === "slits") m.add(I.eye, x+i,y-.4,z, 3.4,1.8,1, "glass");
     else if (are === "lit") m.add(I.litEye, x+i,y,z, 2,2,1, "glass");
     else {
       m.add(I.eye, x+i,y-1,z, 3,2,1);
@@ -90,16 +91,16 @@ function digger(m: Model, s: Stance, empty: boolean) {
     });
     b(I.copper, -1,neck-2,-1, 18,3,11, "weave");
     m.joint(s.reach,neck,0, () => about(m, 7,0, s.nod-s.tilt*.6, () => {
-      b(I.mane, 1,-1,-2, 13,10,11, "weave");
-      b(I.mask, 1,-2,-4, 10,10,3, "hide");
-      b(I.peat, 0,3,-4.4, 12,3,12, "weave");
-      eyes(m, s, 2,4,-5.4, "slits");
-      b(I.furDeep, 1,-3,-5, 9,3,2, "hide");
-      b(I.mask, 5,0,-6, 3,3,2, "hide", -1);
-      b(I.beard, -7,8,-7, 28,2,24, "weave");
-      b(I.ash, -7,8,-7.4, 28,1,1, "weave");
-      b(I.beard, 1,10,-1, 13,4,12, "weave");
-      b(I.scarf, .6,10,-1.4, 14,2,13, "weave");
+      b(I.mane, 1,-1,-2, 13,12,11, "weave");
+      b(I.skin, 1,-3,-4, 10,13,3, "hide");
+      b(I.peat, 0,3,-4.4, 12,4,12, "weave");
+      eyes(m, s, 1.6,4.4,-5.4, "slits");
+      b(I.furDeep, 1,-4,-5, 9,3,2, "hide");
+      b(I.skin, 4.6,-.6,-6.4, 3.4,3.4,3, "hide", -1);
+      b(I.beard, -7,10,-5, 28,2,22, "weave");
+      b(I.ash, -7,10,-5.4, 28,1,1, "weave");
+      b(I.beard, 1,12,0, 13,4,12, "weave");
+      b(I.scarf, .6,12,-.4, 14,2,13, "weave");
     }));
     const p = poised(s, { arm: 138, lean: 16, long: 14, haft: 21, from: [-9,9] }, hip);
     about(m, -1,neck-3, p.arm, () => {
@@ -159,11 +160,12 @@ const greatDigger = (kings: boolean): Man => (m, s, empty) => {
       b(I.peat, 0,0,0, 13,10,10, "weave");
       b(I.furPale, 0,-1,-1.4, 11,9,2, "hide");
       b(I.greyHair, 0,-4,-2, 10,5,3, "hide");
-      eyes(m, s, 1,5,-2.4, "slits");
+      b(I.peat, 0,4,-1.8, 12,4,2, "weave");
+      eyes(m, s, 1,5.4,-2.6, "slits");
       b(I.furDeep, 4,2,-2.4, 3,2,1.4, "hide");
-      b(I.granite, -3,8,-4, 18,4,15, "rock");
-      b(I.granite, -1,12,-2, 13,3,11, "rock", 1);
-      b(I.stone, 1,15,0, 8,3,7, "rock", 1);
+      b(I.granite, -3,9,-3, 18,4,14, "rock");
+      b(I.granite, -1,13,-1, 13,3,10, "rock", 1);
+      b(I.stone, 1,16,1, 8,2,6, "rock", 1);
       b(I.rime, 3,18,2, 4,2,3, "rock");
     }));
     about(m, 0,top-6, p.arm, () => {
@@ -291,7 +293,7 @@ const DIGITS: Readonly<Record<number, readonly string[]>> = {
   4: ["......####.", ".....#####.", ".....#####.", "....###.##.", "...###.###.", "...###.###.", "..###..###.", ".###...###.", "###....###.", "###########", "###########", "###########", ".......###.", ".......###.", ".......###."],
   5: ["###########", "###########", "###########", "###........", "###........", "########...", "##########.", "###....####", "........###", "........###", "........###", "###.....###", "####...####", ".#########.", "..#######.."],
 };
-/** On two cut stones, his shoulders like a lintel, and his hammer standing on its head beside him: the Foreman. The number he calls is chalked on the slate in his raised hand. */
+/** On two cut stones, his shoulders like a lintel, and his hammer standing on its head beside him: the Foreman. The number he calls is chalked on the slate he holds up. */
 function foreman(m: Model, s: Stance, empty: boolean) {
   const sole = 11, hip = sole+9-s.low, neck = hip+17, b = m.add.bind(m);
   [0, 9].forEach((x, i) => about(m, x+3,hip, i ? -s.stride : s.stride, () => {
@@ -313,20 +315,14 @@ function foreman(m: Model, s: Stance, empty: boolean) {
       b(I.granite, x,neck-2,-2, 9,4,13, "steel");
       b(I.iron, x,neck-2,-2.6, 9,1.4,14, "steel");
     }
-    const calls = DIGITS[Number(/^calls-(\d)$/.exec(s.doing)?.[1] ?? 0)];
-    if (calls === undefined) about(m, 22,neck-1, s.arm*.6, () => {
-      b(I.oak, 19,neck-14,1, 6,13,7, "weave");
-      b(I.furDeep, 18.6,neck-19,0, 7,6,8, "hide");
+    b(I.oak, 19,neck-4,3, 6,7,6, "weave");
+    b(I.skin, 19,neck+2,2, 6,5,6, "hide");
+    m.joint(16,neck+5,2, () => {
+      b(I.oak, 0,0,0, 15,19,2, "grain");
+      b(I.key, 1,1,-1, 13,17,1);
+      const calls = DIGITS[Number(/^calls-(\d)$/.exec(s.doing)?.[1] ?? 0)];
+      calls?.forEach((row, y) => { for (const run of row.matchAll(/#+/g)) b(I.lamp, 2+run.index,16-y,-2, run[0].length,1,1, "hide", 2); });
     });
-    else {
-      b(I.oak, 19,neck-4,3, 6,11,6, "weave");
-      b(I.skin, 19,neck+6,2, 6,5,6, "hide");
-      m.joint(15,neck+10,2, () => {
-        b(I.oak, 0,0,0, 15,19,2, "grain");
-        b(I.key, 1,1,-1, 13,17,1);
-        calls.forEach((row, y) => { for (const run of row.matchAll(/#+/g)) b(I.lamp, 2+run.index,16-y,-2, run[0].length,1,1, "hide", 2); });
-      });
-    }
     m.joint(2+s.reach,neck,0, () => about(m, 5,0, s.nod-s.tilt*.6, () => {
       b(I.crown, 0,0,0, 11,9,9, "weave");
       b(I.furPale, 0,0,-1, 9,8,2, "hide");
