@@ -12,7 +12,7 @@ import type { N } from "./num.tsx";
 import { UNSURE } from "./num.tsx";
 import { leavesAt, outOf, upAt } from "./line.tsx";
 import type { End, LineTurn } from "./shape.tsx";
-import { END, readEnd } from "./shape.tsx";
+import { DROP, END, readEnd } from "./shape.tsx";
 import type { EndNumbers, Would } from "./would.ts";
 import { endThen, endWith, landsWith, sureOf } from "./would.ts";
 
@@ -167,15 +167,24 @@ function leftOf(e: End, foe: { readonly uid: number; readonly hp: number; readon
   return { hp: foe.hp, max: foe.max, leaves: leavesAt(his, foe.hp), falls: t.goes === true || (t.falls && up === null), up, would: false };
 }
 
+/** What a card itself does to one of them, as it is played (Stomp lands the line there and then); null where it does nothing to him, or nobody can know. */
+export function struckBy(would: Would, foe: { readonly uid: number; readonly hp: number; readonly max: number }): Left | null {
+  const then = would.then.foes[foe.uid], hp = then === undefined ? 0 : then === UNSURE ? UNSURE : then.hp;
+  return hp === UNSURE || hp >= foe.hp ? null : { hp: foe.hp, max: foe.max, leaves: hp, falls: then === undefined, up: null, would: true };
+}
+
 /**
  * What each one's bar says: what landing on him leaves him with, or riding on where she has nothing to land. While an end is
- * pointed at each says what that one does to him, whoever it is landed on. With a card looked at it is what the landing on
- * him would then do, and nothing where that can't be known.
+ * pointed at each says what that one does to him, whoever it is landed on. With a card looked at it is what that does to him
+ * itself, or else what the landing on him would then do, and nothing where that can't be known. `each`: what a card held for
+ * one of them does on each (would.ts `useOnEach`), while it is over none.
  */
-export function leftsOf(turn: LineTurn | null, would: Would | null, asked: string | null, foes: readonly { readonly uid: number; readonly hp: number; readonly max: number }[]): ReadonlyMap<number, Left> {
+export function leftsOf(turn: LineTurn | null, would: Would | null, asked: string | null, foes: readonly { readonly uid: number; readonly hp: number; readonly max: number }[], each: ReadonlyMap<string, Would> = new Map()): ReadonlyMap<number, Left> {
   const ends = turn?.ends ?? [], pointed = would === null ? ends.find((e) => e.key === asked) : undefined;
   const lands = ends.some((e) => e.kind === "land" || e.kind === "thing"), ride = ends.find((e) => e.kind === "ride");
   return new Map(foes.flatMap((f): [number, Left][] => {
+    const card = each.get(DROP.foe(f.uid)) ?? would, struck = card === null ? null : struckBy(card, f);
+    if (struck !== null) return [[f.uid, struck]];
     const e = pointed ?? (lands ? ends.find((x) => x.kind === "land" && x.foe === f.uid) : ride);
     const now = e === undefined ? null : leftOf(e, f);
     if (would === null) return now === null ? [] : [[f.uid, now]];

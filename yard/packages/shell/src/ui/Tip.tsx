@@ -645,6 +645,9 @@ export class Tips {
     // on a device with a finger and a mouse the card's next mouse click or Enter was lost.
     this.untake(pointerId);
     this.taken = null;
+    // Nor does the mouse that carries it open its words on the way.
+    this.disarm();
+    this.waiting = null;
     this.clear();
   }
   /** Whether a press is under way that may still open words. For tests. */

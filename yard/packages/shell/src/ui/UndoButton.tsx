@@ -28,7 +28,8 @@ import { tips, useTip } from "./Tip.tsx";
  */
 export function undoLine(leads: Leads | null, why: "yet" | "kept" | "boss" | "changed" | "end"): string {
   if (leads !== null) {
-    const { to, before } = leads;
+    // A bargain goes by what it gives: what is owed for it is a sentence or two of its own ("More, for Land 4 flips in one line, or ...").
+    const { to } = leads, before = leads.before.replace(/, for .+$/, "");
     return to === null ? `Back to before ${before}.` : `Back to ${"turn" in to ? `turn ${to.turn}` : to.stop}: before ${before}.`;
   }
   if (why === "boss") return "This is as far back as you can go: the last boss stays beaten.";

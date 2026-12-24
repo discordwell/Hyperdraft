@@ -42,7 +42,7 @@ import type { Shape } from "./shape.tsx";
 import { FORMS_LAID } from "./shape.tsx";
 import { skins } from "./skin.tsx";
 import { slice } from "./slice.tsx";
-import { meantBy } from "./table.tsx";
+import { faceOf, meantBy } from "./table.tsx";
 import { printedFace, upgradeFaces } from "./turn.tsx";
 import { turn } from "./turns.ts";
 import { WAY, WayStrip, stood } from "./way-back.tsx";
@@ -188,6 +188,8 @@ const client: Omit<GameClient<Shape>, "views" | "frame"> = {
   // A card's upgrades in its held explanation, the shell's one way for every game (LN528): a right click on an offered
   // or chosen card, or a finger's hold, shows each tier above it as the card it becomes (turn.tsx `upgradeFaces`).
   upgradesOf: (face) => upgradeFaces(face),
+  // A card of a look at the draw pile (Scout's) is the card it is in her hand, with its picture and its number.
+  sort: { face: (c) => faceOf(c as unknown as Parameters<typeof faceOf>[0]) },
   // Its own sounds over one track (audio.ts).
   audio,
   // What she meets next is fetched behind the page (next.ts).
