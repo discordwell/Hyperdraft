@@ -16,7 +16,7 @@ const sent = (f: Fight): Fight => act({ ...f, who: f.who.map((w) => ({ ...w, wan
 
 test("nobody waits on the first floor, and more of them the higher one gets", () => {
   expect([0, 1, 4, 5, 9, 12].map((n) => laterOn(n, false))).toEqual([0, 1, 1, 2, 3, 3]);
-  expect([0, 1, 4, 5, 9, 12].map((n) => laterOn(n, true))).toEqual([0, 1, 1, 3, 3, 3]);
+  expect([0, 1, 4, 5, UPPER, 12].map((n) => laterOn(n, true))).toEqual([0, 1, 1, 2, 3, 3]);
   expect(begun("rules", 0).waits).toEqual([]);
   expect(begun("rules", 9).waits.map((w) => w.id)).toEqual(LATER["rules"]);
 });
@@ -30,7 +30,7 @@ test("when all who are on it have gone home the floor is not won while somebody 
   expect(people(next).map((w) => [w.id, w.place >= 0, w.side])).toEqual(f.waits.slice(0, f.crowd).map((w) => [w.id, true, w.side]));
   expect(next.waits).toHaveLength(f.waits.length - f.crowd);
 });
-test("on Hard, from the sixth floor on, the piano is heavier from the first turn and one more gets on as it ends; below, on Regular and where the whole floor is against them nobody comes unasked", () => {
+test("on Hard, from the ninth floor on, the piano is heavier from the first turn and one more gets on as it ends; below, on Regular and where the whole floor is against them nobody comes unasked", () => {
   const after = (group: string, floor: number, foeHits = 1): readonly unknown[] => ((f) => [own(f), people(f).length, comesNow(f), people(act(strong(f), "end")).length])(begun(group, floor, foeHits));
   const whole = Object.keys(GROUPS).find((g) => GROUPS[g]!.rank === "hard")!, regular = 0.5;
   expect([after("rules", UPPER), after("rules", UPPER - 1), after("rules", UPPER, regular)]).toEqual([[OWN + 1, 2, true, 3], [OWN, 2, false, 2], [OWN, 2, false, 2]]);

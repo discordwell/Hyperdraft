@@ -193,7 +193,7 @@ export const PROOFS: Proofs = {
     const inside = (heavier: number): number => lit(down(as(heavier, ["widow", 1, 900], { lift: { gone: 0, here: true, since: 1 } }), 1, 2));
     expect([inside(0), inside(2)]).toEqual([KINDS["sitter"]!.weight, KINDS["sitter"]!.weight + 2]);
   }),
-  "piano-grows-heavier": proof("fact", "Nothing on it but one who sleeps in the middle: each end weighs 2 for four turns, 3 for the next four, and so on for 24 turns; the next fight begins with 2, on Hard from floor 6 on with 3.", () => {
+  "piano-grows-heavier": proof("fact", "Nothing on it but one who sleeps in the middle: each end weighs 2 for four turns, 3 for the next four, and so on for 24 turns; the next fight begins with 2, on Hard from floor 9 on with 3.", () => {
     let f = on([["night", 4, 900]]);
     for (let turn = 1; turn <= 6 * TIRE; turn++) {
       const heavier = Math.floor((turn - 1) / TIRE);

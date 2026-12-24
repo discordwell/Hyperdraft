@@ -71,9 +71,10 @@ export const LATER: Readonly<Record<string, readonly string[]>> = {
 /**
  * On Hard from this floor on, counted from 0: all of them are behind the doors, the piano weighs 1 more at each end from the first turn on, and on an ordinary floor one of them comes out as
  * the first turn ends and does not wait until somebody has gone home. By count (12-24) every second ordinary fight there cost a good player a rung or none, and nobody was lost before the
- * eleventh floor. At the lift only the piano is heavier.
+ * eleventh floor. At the lift only the piano is heavier. From the sixth floor on it stopped every second newcomer there, whatever health they came with; from the ninth on it stops no more of
+ * them there than before, and the good players win as often (96 runs each).
  */
-export const UPPER = 5;
+export const UPPER = 8;
 export const upper = (floor: number, hard: boolean): boolean => hard && floor >= UPPER;
 /** How many of them there are on a floor: none on the first, where one learns whom one has before one. On the second there was none either, and it was over in one turn (a stranger, 12-24). */
 export const laterOn = (floor: number, hard: boolean): number => (floor < 1 ? 0 : floor < 5 ? 1 : floor < 9 && !upper(floor, hard) ? 2 : 3);
