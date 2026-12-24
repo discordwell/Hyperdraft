@@ -45,7 +45,7 @@ import { EACH_LOUD, EACH_LOUD_SAYS } from "./foes/scp_939.ts";
 import { pointOf } from "./point.ts";
 import { plainPays } from "./plain.ts";
 import { cagePort, cardInfo, dryPort, hardBlowOn, moveIdOf, moveNamed, nerveGone, quietBlock, woundNow } from "./port.ts";
-import { applyCardEv, breakBars, canHold, cardMisses, emptyCage, endOfTurn, burstNow, frightenShort, holdRefused, shutByItsDoor, keptOut, kitOf, pickLock, pickRunners, shareFloor, swapOf, turnStartRules, find, walkPrice, wholeOf } from "./rules.ts";
+import { applyCardEv, breakBars, canHold, cardMisses, emptyCage, endOfTurn, burstNow, frightenShort, holdRefused, shutByItsDoor, keptOut, kitOf, lastIn, pickLock, pickRunners, shareFloor, swapOf, turnStartRules, find, walkPrice, wholeOf } from "./rules.ts";
 import { fieldAfterCard } from "./field.ts";
 import { standsAt } from "./hard-rooms.ts";
 import { cageScales } from "./scales.ts";
@@ -337,6 +337,12 @@ export function swapsAt(es: EncSim, s: CageState, card: CardUid, enemy: EnemyUid
     if (out !== null) return { in: th.uid, out };
   }
   return null;
+}
+
+/** Whom Switcheroo would land on, aimed at this thing now, where something keeps that one out of the cage; null where it would go in, and with nobody in there to change places with. */
+export function keptFromSwap(es: EncSim, s: CageState, card: CardUid, enemy: EnemyUid): number | null {
+  if (lastIn(s) === null || swapsAt(es, s, card, enemy) !== null) return null;
+  return wouldLand(es, s, card, enemy)[0]?.uid ?? null;
 }
 
 /** For how much Fright a card pays 1 prize money (I'll Pay You to Get In), or null for every other card. */

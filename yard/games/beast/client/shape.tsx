@@ -276,7 +276,7 @@ export type CageTurn = {
   readonly kept: readonly number[];
   /** What pressing END TURN now does to the Doorman by his own doors: the press's `EndOffer.doors`. */
   readonly doors: DoorsDo | null;
-  /** For each card of his hand that pays a thing to come in (I'll Pay You to Get In), by its uid, what each loose thing would ask were it aimed there, by that one's. */
+  /** For each card of his hand that pays a thing to come in (I'll Pay You to Get In), by its uid, what each loose thing would ask were it aimed there, by that one's; and for one that swaps two (Switcheroo) those alone that something keeps out. */
   readonly asked: Readonly<Record<string, Readonly<Record<string, Asked>>>>;
 };
 

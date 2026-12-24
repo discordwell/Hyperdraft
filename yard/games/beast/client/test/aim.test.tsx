@@ -592,6 +592,13 @@ describe("a card picked up, before it is over anything", () => {
     expect(ringsOn(dragged(table(f.s), f.hand[0] as unknown as number, DROP.thing(f.things[1]!)), f)).toEqual(["solid", undefined, "solid"]);
   });
 
+  // Regression (2026-12-24): let go on a loose thing that is held back, it said "Drop it on a thing that's loose".
+  it("Switcheroo says of a loose thing that something keeps it out, and nothing of one it can bring in", () => {
+    const f = foeFight(["hands", "monitor", caged("eyes")], ["switcheroo", "duck"]), t = table(f.s), card = f.hand[0] as unknown as number;
+    expect(ringsOn(dragged(t, card, null), f).map((x) => x !== undefined)).toEqual([true, false, true]);
+    expect([0, 1, 2].map((i) => staysOutOn(t.model(), card, DROP.thing(f.things[i]!)))).toEqual([null, "Something keeps it from walking in.", null]);
+  });
+
   it.each(FORMS)("Hold It In lights whoever would hear it, the cage too, each with the Fright it would have, on a %s", (form, w, h) => {
     const f = foeFight(["monitor", "eyes", { key: "moth", in: true }], ["hold_it_in", "hello", "duck"]);
     const card = f.hand[0] as unknown as number;

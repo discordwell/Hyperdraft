@@ -12,7 +12,7 @@ import type { ActionKey } from "../../../packages/shell/src/game.ts";
 import { CAGE, DARE } from "../mechanics/types.ts";
 import type { CageState } from "../mechanics/types.ts";
 import { holdsOne } from "../mechanics/cage/deals.ts";
-import { asksAt, swapsAt } from "../mechanics/cage/index.ts";
+import { asksAt, keptFromSwap, swapsAt } from "../mechanics/cage/index.ts";
 import { lightsOf } from "../mechanics/cage/lights.ts";
 import { stampedeNow } from "../mechanics/cage/ops/crowd.ts";
 import { fieldAhead, fieldNow } from "../mechanics/cage/field.ts";
@@ -319,15 +319,16 @@ function swapIn(es: EncSim, card: CardUid, target: EnemyUid | null): Pick<PlayPr
   const swaps = target === null || s === null || face === null || !lightsOf(face).swaps ? null : swapsAt(es, s, card, target);
   return swaps === null ? {} : { swaps };
 }
-/** What each loose thing asks of each card of his hand that pays (`CageTurn.asked`). */
+/** What each loose thing asks of each card of his hand that pays, and which of them a card that swaps two can't bring in (`CageTurn.asked`). */
 function askedIn(es: EncSim): CageTurn["asked"] {
   const s = cageStateOf(es.state);
   if (s === null) return {};
   return Object.fromEntries(es.enc.piles.hand.flatMap(({ uid }) => {
-    const face = faceNow(es, uid);
-    if (face === null || !lightsOf(face).pays) return [];
+    const face = faceNow(es, uid), lit = face === null ? null : lightsOf(face);
+    if (lit === null || !(lit.pays || lit.swaps)) return [];
     const by = es.enc.enemies.flatMap((e): (readonly [string, Asked])[] => {
-      const a = s.inCage.includes(e.uid) ? null : asksAt(es, s, uid, e.uid);
+      const kept = lit.swaps && !s.inCage.includes(e.uid) ? keptFromSwap(es, s, uid, e.uid) : null;
+      const a: Asked | null = s.inCage.includes(e.uid) ? null : kept !== null ? { of: kept, price: 0, not: "kept" } : asksAt(es, s, uid, e.uid);
       return a === null ? [] : [[String(e.uid), a]];
     });
     return [[String(uid), Object.fromEntries(by)] as const];
