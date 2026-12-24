@@ -36,7 +36,7 @@ export function RobotAt({ id, board, spot, hall, seen, ghost, who, struck, meets
   const { table, hold, aim, asked } = play;
   const robot = (board.cards[id] ?? play.preview?.board.cards[id]) as Robot | undefined;
   const beat = struck?.blow ? struck.beat : null;
-  const acts = beat?.source === id, isHit = !!beat?.targets?.includes(id), fires = beat?.fires?.filter((f) => f.id === id), style = acts ? strikesAs(beat!, board) : undefined;
+  const acts = beat?.source === id || !!beat?.pack?.includes(id), isHit = !!beat?.targets?.includes(id), fires = beat?.fires?.filter((f) => f.id === id), style = acts ? strikesAs(beat!, board, id) : undefined;
   const fig = useRef<HTMLSpanElement>(null), u = (hall.phone ? 0.5 : 1) * hall.s, over = beat?.kind === 'blow' ? OVER_ALL : OVER_FIGURES, under = useRef<{ all: (Animation | undefined)[]; lead: number } | null>(null);
   // It goes at the other one in the manner of its weapon, or gives way under the blow.
   useLayoutEffect(() => {
@@ -49,7 +49,11 @@ export function RobotAt({ id, board, spot, hall, seen, ghost, who, struck, meets
     const goes = meets && { go: (meets.x - spot.x) * hall.s, goY: (meets.y - spot.y) * hall.s, grown: meets.grown };
     if (on && beat && acts) { // it is there: its own beat has begun
       under.current = null;
-      for (const move of on.all) if (move && Number(move.currentTime) > on.lead + 40) move.currentTime = on.lead + struck!.clock.hits * 0.8; // the page was late, and the blow falls by the beat
+      for (const move of on.all) {
+        if (!move) continue;
+        move.playbackRate = 1;
+        if (Number(move.currentTime) > on.lead + 40) move.currentTime = on.lead + struck!.clock.hits * 0.8; // the page was late, and the blow falls by the beat
+      }
       return;
     }
     if (on && !sets) {
@@ -60,7 +64,11 @@ export function RobotAt({ id, board, spot, hall, seen, ghost, who, struck, meets
     const { clock } = struck;
     if (acts && goes) out(strike(style!, clock, { way: looks, ...goes, u }), clock.ends);
     else if (sets && goes) {
-      if (on) return;
+      if (on) { // a page that was late with the blow before holds it back a little, or it would strike before its own
+        const left = Math.max(1, sets.wait + sets.lead);
+        for (const move of on.all) if (move) move.playbackRate = Math.max(0.3, Math.min(1.2, (on.lead - Number(move.currentTime)) / left));
+        return;
+      }
       const its = clockOf(sets.takes), ends = Math.max(sets.takes, 430);
       under.current = { all: out(strike(styleOf(board, id), { ...its, ends }, { way: looks, ...goes, u, lead: sets.lead }), ends + sets.lead, sets.wait, sets.lead), lead: sets.wait + sets.lead };
     } else if (fires?.length) moves(el, strike(fires.some((f) => f.lob) ? 'lob' : 'gun', clock, { way: looks, go: 0, goY: 0, u: u * (beat.wave?.full ? 1 : 0.6), grown: grownFor(hall, robot!, spot) }), { duration: clock.ends });

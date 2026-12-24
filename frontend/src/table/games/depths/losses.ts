@@ -1,6 +1,7 @@
 /** What a blow takes stands over the tower of the boat it struck, where there is only water, goes along with it and is gone in half a second.
  * Blows that fall together count up: three torpedoes of a volley at one each are -1, -2, -3, each as it strikes. One that falls by itself
- * writes its own number: the one before it goes. */
+ * writes its own number: the one before it goes. `sofar`: what its volley has taken with this one, however long that one took (2026-12-24: six torpedoes
+ * ended on "-3", where the machine had stood still between them). */
 import type { Blow } from './scene/stage';
 import type { XY } from './scene/maths';
 
@@ -8,7 +9,7 @@ import type { XY } from './scene/maths';
  * Flagship's 19 and sounded as five grazes, the smallest there is (2026-12-24). */
 export function sharesOf({ n, sinks }: Blow, torpedoes: number): Blow[] {
   const by = (i: number) => Math.floor((n * i) / torpedoes);
-  return Array.from({ length: torpedoes }, (_, i) => ({ n: by(i + 1) - by(i), sinks: sinks && i === torpedoes - 1, whole: i === torpedoes - 1 ? n : 0 }));
+  return Array.from({ length: torpedoes }, (_, i) => ({ n: by(i + 1) - by(i), sinks: sinks && i === torpedoes - 1, whole: i === torpedoes - 1 ? n : 0, sofar: by(i + 1) }));
 }
 
 interface Water {
@@ -18,11 +19,11 @@ interface Water {
 const TOGETHER_MS = 250; // since the last of them
 const STOOD_MS = 90; // it has come up by then (`dp-took` in depths.css)
 
-export function says(board: HTMLElement, water: Water, id: string, by: number): void {
+export function says(board: HTMLElement, water: Water, id: string, by: number, sofar?: number): void {
   if (!by) return;
   const key = `loss:${id}`, before = [...board.querySelectorAll<HTMLElement>('.dp-took')].find((e) => e.dataset.of === id);
-  const now = performance.now(), one = before && Number(before.dataset.by) < 0 === by < 0 && now - Number(before.dataset.at) < TOGETHER_MS ? before : undefined;
-  const all = by + (one ? Number(one.dataset.by) : 0);
+  const now = performance.now(), one = before && Number(before.dataset.by) < 0 === by < 0 && (sofar === undefined ? now - Number(before.dataset.at) < TOGETHER_MS : sofar > -by) ? before : undefined;
+  const all = sofar === undefined ? by + (one ? Number(one.dataset.by) : 0) : -sofar;
   if (before && !one) before.remove();
   const own = one ?? document.createElement('span'), words = (one?.firstElementChild as HTMLElement | null | undefined) ?? document.createElement('b');
   Object.assign(own.dataset, { of: id, by: String(all), at: String(now), way: all < 0 ? 'bad' : 'good' });

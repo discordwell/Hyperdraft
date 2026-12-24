@@ -1,14 +1,14 @@
 {
- "commit": "7c6e209216da61ccb828679011ef7cdb459c5740",
+ "commit": "3bdc573510eda64469607bb542b96814b5ae7aaa",
  "art": "art-runs/yard-noir/final/B-frozen-pool",
  "note": "Early access, still being tuned",
  "yes": {
   "said": "I'd like you to try doubling the number of cards!",
   "at": "2026-12-21T11:04:12Z"
  },
- "moved": "2026-12-24T17:21:34Z",
+ "moved": "2026-12-24T17:49:36Z",
  "news": {
-  "said": "Pin It on Him",
-  "at": "2026-12-24T17:21:34Z"
+  "said": "Sleep on It",
+  "at": "2026-12-24T17:49:36Z"
  }
 }

@@ -2,7 +2,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { say } from '../../audio';
 import { fetchHulls, hullOf, hullUrl } from './scene/hulls';
-import { measure, openWater } from './scene/layout';
+import { bothIn, measure } from './scene/layout';
 import { grainOf, seaOf } from './scene/paint';
 import { Guard, Loss, Plate } from './signs';
 
@@ -37,9 +37,9 @@ export function DoorSea({ you, foe }: { you: string; foe: string }) {
     if (!door) return;
     const lay = () => {
       const page = own.current!.getBoundingClientRect(), { water } = measure(page.width, page.height), foot = door.querySelector('.t-door-foot')!;
-      const bar = getComputedStyle(foot).position === 'sticky', taken = [...door.querySelectorAll(`.t-door-head > *, .t-door-v, .t-seat-face, .t-seat-words > *, .t-seat-deck, .t-door-foot${bar ? '' : ' > *'}`)].map((e) => e.getBoundingClientRect()).filter((r) => r.width).map((r) => ({ x: r.left - page.left, y: r.top - page.top, w: r.width, h: r.height }));
-      const sea = { w: page.width, h: page.height, water, taken }, decks = door.querySelector('.t-seat-decks')!.getBoundingClientRect();
-      const lies = { mine: openWater(sea, thin(you), { x: decks.left - page.left + decks.width / 2, y: page.height }), theirs: openWater(sea, thin(foe), { x: page.width, y: water }, 0.12) };
+      const things = `.t-door-head > *, .t-seat, .t-door-foot${getComputedStyle(foot).position === 'sticky' ? '' : ' > *'}`;
+      const taken = [...door.querySelectorAll(things)].map((e) => e.getBoundingClientRect()).filter((r) => r.width).map((r) => ({ x: r.left - page.left, y: r.top - page.top, w: r.width, h: r.height }));
+      const lies = bothIn({ w: page.width, h: page.height, water, taken }, thin(you), thin(foe));
       Object.entries(lies).forEach(([of, at]) => Object.entries(at).forEach(([k, n]) => own.current!.style.setProperty(`--${of}-${k}`, `${Math.round(n)}px`)));
     };
     lay();
