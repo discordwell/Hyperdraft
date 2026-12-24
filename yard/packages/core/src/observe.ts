@@ -548,8 +548,6 @@ export type EncounterView = {
   readonly discard: readonly CardView[];
   /** The last card of the deck you played here: the one that comes along if the case closes now (content `lastComesAlong`). Absent: none yet, or a game without it. */
   readonly lastPlayed?: CardUid;
-  /** The card that came along from the case before (content `lastComesAlong`), wherever it is now. Absent when none did. */
-  readonly along?: CardUid;
   readonly exhausted: readonly CardView[];
   /**
    * Of the exhausted pile, the cards a module says stand on its board, not spent (mechanic.ts `standing`); absent for a
@@ -1770,7 +1768,6 @@ function encounterView(es: EncSim, legal: readonly LegalAction[]): EncounterView
     unseenCount: enc.piles.unseen.length,
     discard: enc.piles.discard.map(cview),
     ...(enc.lastPlayed === undefined ? {} : { lastPlayed: enc.lastPlayed }),
-    ...(enc.along === undefined ? {} : { along: enc.along }),
     exhausted: enc.piles.exhausted.map(cview),
     ...((standing) => (standing === null ? {} : { standing }))(mechStanding(es)),
     habits: enc.piles.habits.map((uid) => ({ ...combatCardView(es, uid, "habits"), ...(enc.habitsTwice?.includes(uid) === true ? { twice: true as const } : {}) })),

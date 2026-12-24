@@ -34,7 +34,7 @@ import { NO_STEP } from "../stage.ts";
 import { hitsNobody, missSweeps, playCost, willMiss } from "./drunk.ts";
 import { changeEnergy, paysGold } from "./energy.ts";
 import { checkCleared, initWaves, nobodyToCall, wayOf } from "./waves.ts";
-import { comesAlong, progressSteps, slotComes } from "../query.ts";
+import { progressSteps, slotComes } from "../query.ts";
 import { layDown, lying, staysDown, takeAway } from "./down.ts";
 import { giveBack, handOn, heldBy } from "./taken.ts";
 import { comesDue, pinnable } from "./pins.ts";
@@ -234,8 +234,7 @@ function bringAlong(es: EncSim): void {
   if (!piles.unseen.includes(uid)) return;
   piles.unseen = piles.unseen.filter((u) => u !== uid);
   piles.hand.push({ uid, paired: false, free: true });
-  enc.along = uid;
-  es.log.emit({ e: "cardMoved", card: uid, from: "unseen", to: "hand", index: 0, along: true });
+  es.log.emit({ e: "cardMoved", card: uid, from: "unseen", to: "hand", index: 0 });
 }
 
 /**
@@ -251,8 +250,7 @@ export function finishEncounter(es: EncSim): void {
   if (result === null) throw new Error("finishEncounter before the encounter ended");
   const way = wayOf(enc);
   log.open("encounterEnd", result);
-  const along = result === "victory" ? comesAlong(run, enc) : null;
-  log.emit({ e: "encounterEnded", result, way, turn: enc.turn, ...(along === null ? {} : { along }) });
+  log.emit({ e: "encounterEnded", result, way, turn: enc.turn });
   run.lastEncounter = { case: enc.caseId, result, way, turns: enc.turn };
   // Rule 97: every card goes back to the deck, since the encounter's zones go
   // with its screen; temporary cards and Bruise-like Junk leave it (rule 144).
@@ -274,7 +272,7 @@ export function finishEncounter(es: EncSim): void {
   if (result === "victory") {
     // Ask T3-contract 4: a module's run state, and what it adds to the rewards, before the case closes and pays.
     runFightClose(closed);
-    if (along !== null) run.along = along;
+    if (enc.lastPlayed !== undefined && run.deck[enc.lastPlayed] !== undefined) run.along = enc.lastPlayed;
     closeCase(es);
     // Counted once it has paid: the men it put on the floor are the next case's trouble (`Grudges`).
     // It is the last of them that closed it: one who walked out (a cup for him in the Jungle) was not put there.
