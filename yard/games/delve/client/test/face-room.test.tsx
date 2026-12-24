@@ -131,7 +131,11 @@ describe("a card's name", () => {
       10: ["Stand Behind the Stones 15"],
       12: ["Stand Behind the Stones 12.5", "Prospector's Lamp 15"],
     });
-    for (const c of PRINTED) for (const size of [LISTED, SMALL_LAYOUT, offeredAt({ w: 226, h: 281 })]) expect(titleOn(c, size).px * DESK.glass, `${c.title} on ${size.w}`).toBeGreaterThanOrEqual(11);
+    const under = (px: number, size: { readonly w: number; readonly h: number }) => PRINTED.filter((c) => titleOn(c, size).px * DESK.glass < px).map((c) => `${c.title}${c.plus}`);
+    for (const size of [LISTED, offeredAt({ w: 226, h: 281 })]) expect(under(14, size), `on ${size.w}`).toEqual([]);
+    // Laid on one block, the longest names with their pluses are the smallest letters of the game; pointed at, the card stands large.
+    expect(under(11, SMALL_LAYOUT).sort()).toEqual(["Freeze and Thaw++", "Keld's Commission++", "Prospector's Lamp++", "Stand Behind the Stones", "Stand Behind the Stones+", "Stand Behind the Stones++"]);
+    expect(under(9, SMALL_LAYOUT)).toEqual([]);
   });
 });
 

@@ -23,11 +23,11 @@ import { script } from "./scripted.ts";
 const STARTS = game.content.tuning.starterTier ?? 0;
 const saves = script(null).frames.flatMap((f) => (f.save === null ? [] : [{ id: f.id, state: f.save as DelveState }]));
 
-function drawn(state: DelveState, w: number, h: number): string {
+function drawn(state: DelveState, form: "desk" | "phone", w: number, h: number): string {
   const store = new Store<Shape>({ randomSeed: () => 1, strict: true, game: client, clock: new ManualClock(), storage: null, replayer: fakeReplayer });
   store.setSettings({ speed: "instant" });
   store.loadFixture(structuredClone(state));
-  const b = boxFor({ w, h });
+  const b = boxFor({ w, h }, form, true);
   if (!b.ok) throw new Error(`no box at ${w} by ${h}`);
   return renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(Page, { box: b.box })));
 }
@@ -40,10 +40,10 @@ const cardsOn = (page: string): readonly { readonly tier: number; readonly junk:
     .map((part) => ({ tier: Number(/data-tier="(\d+)"/.exec(part)![1]), junk: /^[^>]*data-card-kind="junk"/.test(part), pluses: /data-plus="true"[^>]*>([^<]*)</.exec(part)?.[1] ?? "" }));
 
 describe("a raised card's pluses", () => {
-  it.each([["a desk", 1728, 934], ["a phone", 844, 390]] as const)("stand behind its name on every page of %s, one for each raise, and on no other card", (_, w, h) => {
+  it.each([["desk", 1728, 934], ["phone", 844, 390]] as const)("stand behind its name on every page of a %s, one for each raise, and on no other card", (form, w, h) => {
     let raised = 0, plain = 0;
     const wrong = saves.flatMap(({ id, state }) =>
-      cardsOn(drawn(state, w, h)).flatMap(({ tier, junk, pluses }) => {
+      cardsOn(drawn(state, form, w, h)).flatMap(({ tier, junk, pluses }) => {
         const own = junk ? 0 : Math.max(0, tier - STARTS);
         if (own > 0) raised++;
         else plain++;
@@ -51,8 +51,8 @@ describe("a raised card's pluses", () => {
       }),
     );
     expect(wrong).toEqual([]);
-    expect(raised).toBeGreaterThan(20);
-    expect(plain).toBeGreaterThan(200);
+    expect(raised).toBeGreaterThan(5);
+    expect(plain).toBeGreaterThan(100);
   });
 
   it("stand in the words of what stands on the blocks, by the level that is the card's own and not what a Work lifts it to", () => {

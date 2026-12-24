@@ -8,8 +8,8 @@
 // right, the rim of the light at the right edge where told arrivals wait; the plates under the figures' feet; the course
 // along the floor from Wren toward the foes, the Work at its far end; the hand under it, and her piles on the belt under that.
 
-import type { CardFaceView, CaseId, EncounterView, EnemyId, EnemyView, IntentView, MapView, MovesView, Observation, Op, PartView, RunState, Statuses } from "../../../packages/core/src/index.ts";
-import { actionDef, cardLabel, enemyMaxHp, gameForRun, onDifficulty } from "../../../packages/core/src/index.ts";
+import type { CardFaceView, CaseId, EncounterView, EnemyId, EnemyView, IntentView, MapView, MovesView, Observation, Op, PartView, RunState, Statuses, TierMark } from "../../../packages/core/src/index.ts";
+import { actionDef, cardLabel, enemyMaxHp, gameForRun, onDifficulty, tierMark } from "../../../packages/core/src/index.ts";
 import { CLASS } from "../../../packages/shell/src/stage/classes.ts";
 import { boxFor } from "../../../packages/shell/src/layout/screens.ts";
 import type { DropTarget } from "../../../packages/shell/src/ui/drag.ts";
@@ -129,6 +129,12 @@ export function noiseOf(o: DelveObs | null): NoiseView | null {
 
 /** The pack as this run plays it (a variant's numbers). */
 export const playedGame = (o: Observation) => gameForRun(game, o.run.tuning === null ? {} : { tuning: o.run.tuning.name });
+
+/** What stands behind the name of `c` at another level: a + for each raise over the starter's level, none for one under it. */
+export function markAt(c: CardFaceView, tier: number, o: Observation): TierMark {
+  const g = playedGame(o), def = g.content.cards[c.card];
+  return def === undefined ? c.tierMark : tierMark(g, def, tier);
+}
 
 // ---- the layout ---------------------------------------------------------------------------------------------------
 

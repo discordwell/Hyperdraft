@@ -59,7 +59,7 @@ import { ROWS } from "./skin/digs.ts";
 import { CRUSHER, IN_MOUTH, OVER_STONES, UNDER_STONES, type CartAt } from "./skin/stall.ts";
 import { RoadsideStall } from "./skin/theatre.tsx";
 import { UnderCart } from "./stall-life.tsx";
-import { faceOf, playedGame } from "./table.tsx";
+import { faceOf, markAt, playedGame } from "./table.tsx";
 import { DeckOut, GoldPrice, removalCosts, staysWhy } from "./takeout.tsx";
 import { whyMore } from "./things.tsx";
 import { TRADE, TradePair } from "./trade.tsx";
@@ -348,7 +348,7 @@ export function inMetal(c: CardFaceView, tier: number, o: Observation): CardFace
   const g = playedGame(o);
   const def = g.content.cards[c.card];
   const text = def === undefined || tier === c.tier ? null : cardText(g, def, tier, o.run.relics.map((r) => r.relic));
-  return text === null ? c : { ...c, tier, text, upgrade: null, tierMark: { word: null, plus: c.tierMark.plus + tier - c.tier } };
+  return text === null ? c : { ...c, tier, text, upgrade: null, tierMark: markAt(c, tier, o) };
 }
 
 /** How one of hers stands: at rest, lit for the card held, dark for it, or traded. `gold`: what the card held needs on top for it. */
