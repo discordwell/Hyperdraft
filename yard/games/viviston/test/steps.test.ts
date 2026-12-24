@@ -140,7 +140,7 @@ function again(card: string, way: "own" | "metal" | null): readonly (Turned | nu
   const homes = board({ hand: [], crates: boxes.length }).things.map((x) => x.home ?? 0), at = cast.blow?.at === undefined ? 3 : cast.blow.at === "w" ? 4 : homes[boxes.indexOf(cast.blow.at as "box")] ?? 0;
   let s = board({
     hand: cast.lies ? others : [me, ...others], gone: cast.lies ? [me] : [], crates: boxes.length, people: [cast.p, cast.q].flatMap((q) => q ?? []), deck: cast.deck ? Array.from({ length: 30 }, () => "palm") : [],
-    foes: ships.map((r) => ({ hull: cast[r]?.[0] ?? 0, pull: cast[r]?.[1] ?? 0, acts: r === cast.blow?.by ? cast.blow.ns.map((n) => ({ t: "shot", rib: at, n })) : [] })).concat(ships.length > 0 ? [] : [{ hull: 99, pull: 99, acts: [] }]),
+    foes: ships.map((r) => ({ hull: cast[r]?.[0] ?? 0, pull: cast[r]?.[1] ?? 0, acts: r === cast.blow?.by ? cast.blow.ns.map((n) => ({ t: "shot", rib: at, n, ...(cast.blow?.blunt === true ? { blunt: true } : {}) })) : [] })).concat(ships.length > 0 ? [] : [{ hull: 99, pull: 99, acts: [] }]),
     ...(cast.w ? { wounds: { 4: cast.w } } : {}), ...(cast.blood === undefined ? {} : { blood: cast.blood }),
   });
   boxes.forEach((r, i) => { const x = s.things[i]; if (x !== undefined) x.n = cast[r] ?? x.n; });
@@ -152,7 +152,7 @@ function again(card: string, way: "own" | "metal" | null): readonly (Turned | nu
       over ||= act === "next";
       if (over) return null;
       aside();
-      const [verb = "", ...who] = act.split(":") as [string, ...Role[]], key = verb === "stow" ? stowKey(s, ids.get(who[0]!)!) : [verb, ...who.map((r) => ids.get(r))].join(":");
+      const [verb = "", ...who] = act.split(":") as [string, ...Role[]], key = verb === "stow" ? stowKey(s, ids.get(who[0]!)!) : [verb, ...who.map((r) => (verb === "put" && r === "w" ? 4 : ids.get(r)))].join(":");
       const all = events(s, key) as readonly { t: string; id?: string; by?: string | null; wreck?: string | null }[];
       was = new Map(ids);
       came = verb === "end" ? (id) => all.filter((e) => e.t === "aim" && e.by === id).length : null;
