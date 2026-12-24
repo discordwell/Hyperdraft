@@ -1,5 +1,5 @@
-import { render } from '@testing-library/react';
-import { expect, it } from 'vitest';
+import { act, render } from '@testing-library/react';
+import { expect, it, vi } from 'vitest';
 import { Here, type Play } from '../../here';
 import type { Board } from '../../types';
 import { layoutOf } from './layout';
@@ -87,4 +87,22 @@ it.each([0, -2])('whoever is out has an empty banner and nothing left over it (%
   render(<Here.Provider value={play}><Capital who="you" lay={layoutOf(1728, 894)} /></Here.Provider>);
   expect(document.querySelector('.fi-capital')!.textContent).toBe('0');
   expect(document.querySelector('.fi-left')).toBeNull();
+});
+
+// The board held the Capital back until the blow landed, and then the number waited as long again: the banner said 17 for half a second after the Dove had struck it, and the last blow's 0 came when the match was over (2026-12-24).
+it('takes the number down as the blow lands, not as long again after it', () => {
+  vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'performance'] });
+  try {
+    const beat = { kind: 'blow', striker: 'dove', struck: 'foe', dealt: 16 };
+    const street = (capital: number) => {
+      const board = { active: 'you', phase: 'main', you: side(35, 0), foe: side(capital, 0), tape: [], cards: {}, attack: null } as unknown as Board;
+      return <Here.Provider value={{ board, table: { moves: [], beats: [beat], beat, beatMs: 546, yours: false }, bind: () => () => {}, el: () => null, preview: null, lands: 380 } as unknown as Play}><Capital who="foe" lay={layoutOf(1728, 894)} /></Here.Provider>;
+    };
+    const { rerender } = render(street(17));
+    rerender(street(1)); // it has landed: so `useStruck` hands it on
+    act(() => { vi.advanceTimersByTime(230); });
+    expect(document.querySelector('.fi-capital .t-now')!.textContent).toBe('1');
+  } finally {
+    vi.useRealTimers();
+  }
 });

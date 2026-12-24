@@ -5,7 +5,7 @@ import { still } from '../../kit/motion';
 import { Pile, Stat, Thing, usePlay } from '../../kit';
 import type { Who } from '../../types';
 import { fly } from './bits';
-import { BREATH } from './blow';
+import { BREATH, holdsBack } from './blow';
 import type { Layout } from './layout';
 import { billSays, fightSays, flagSays, leftSays, slipSays, stoppable, sum, type Blocked } from './says';
 import { Coin, Crate, Fitted, Scraps, Slip, Star, Weather, minus } from './signs';
@@ -126,7 +126,7 @@ export function Capital({ who, lay }: { who: Who; lay: Layout }) {
       <i className="fi-pole" />
       <div className="fi-cloth">
         <div className="fi-gold" style={{ height: gold }}>
-          <span data-say={`${whose} Capital: ${cap}. At 0 ${who === 'you' ? 'you are' : 'they are'} out.`}><Stat of={`${who}.capital`} className="fi-capital" label={`${whose} Capital`} /></span>
+          <span data-say={`${whose} Capital: ${cap}. At 0 ${who === 'you' ? 'you are' : 'they are'} out.`}><Stat of={`${who}.capital`} held={holdsBack(table)} className="fi-capital" label={`${whose} Capital`} /></span>
           {cap > 0 && left !== told && <span className="fi-left" data-open={open ? '' : undefined} data-say={leftSays(who, left, { card: card > 0, attack: hit > card, bill: bill > 0 }, blocked)}>{minus(left)}</span>}
         </div>
         {hit > 0 && <div className="fi-black" data-open={open ? '' : undefined} style={{ height: black }} data-say={fightSays(who, after[who], card, blocked)}>{minus(-says)}</div>}
