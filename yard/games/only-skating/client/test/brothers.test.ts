@@ -64,11 +64,13 @@ describe("the Two Brothers' plank", () => {
       line.plainPoints = 300;
     });
     const { turn } = engine.observe(s), enc = encOf(s), uids = enc.enemies.map((e) => e.uid as number), n = PLANK.level[1] + Math.floor(300 / PLANK.each[1]);
-    const over = (asked: string | null): readonly number[] =>
-      enc.enemies.map((e) => ((blow) => (intentOf(e, enc, blow)!.chips[0]!.glyph === "spares" || blow === undefined || blow.pale ? 0 : (blow.n as number)))(costsOf(turn, null, asked, { hp: 60, block: 0 }, null).blows.get(e.uid as number)));
+    const over = (onto: number | null): readonly number[] => {
+      const asked = turn?.ends.find((e) => e.kind === "land" && e.foe === onto)?.key ?? null;
+      return enc.enemies.map((e) => ((blow) => (intentOf(e, enc, blow)!.chips[0]!.glyph === "spares" || blow === undefined || blow.pale ? 0 : (blow.n as number)))(costsOf(turn, null, asked, { hp: 60, block: 0 }, null).blows.get(e.uid as number)));
+    };
     expect(over(null)).toEqual([PLANK.level[1], 0]);
-    expect(over(`land:${uids[0]}`)).toEqual([0, n]);
-    expect(over(`land:${uids[1]}`)).toEqual([n, 0]);
+    expect(over(uids[0]!)).toEqual([0, n]);
+    expect(over(uids[1]!)).toEqual([n, 0]);
   });
 
   it("draws two men, not one man twice, and both by one name when they are down", () => {
