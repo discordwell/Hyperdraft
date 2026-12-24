@@ -1591,7 +1591,7 @@ function lettersOf(card: Element): CSSProperties {
 export const against = (card: CardFace, ups: readonly CardFace[]): readonly CardFace[] =>
   ups.map((u, i) => {
     const before = ups[i - 1] ?? card;
-    return u.was !== undefined ? u : { ...u, was: { text: before.text, cost: before.cost, ...(before.first === undefined ? {} : { first: before.first }) } };
+    return u.was !== undefined ? u : { ...u, was: { text: before.text, cost: before.cost, ...(before.first === undefined ? {} : { first: before.first }), of: before } };
   });
 
 /**

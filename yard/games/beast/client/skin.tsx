@@ -185,8 +185,11 @@ export function Loud(props: { readonly n: number; readonly was?: CardFace["was"]
   const { n, was } = props;
   const tip = useCardPart({ title: `Loud ${n}`, line: `Once it has done its job, everything ${props.noiseIn === true ? "else " : ""}not shut in takes ${n} Fright, in the cage or out.` });
   // On a card made better, a mark that is not what it was is marked as the shell marks a new word.
-  const other = was !== undefined && (was.cost ?? 0) !== n, fresh = other && was.now !== true;
-  return <LoudMark {...tip} n={n} small={props.small} edged={props.edged} fresh={fresh} by={!other || fresh ? undefined : n < (was.cost ?? 0) ? "less" : "more"} data-loud={n} data-new={fresh ? "" : undefined} role="img" aria-label={`Loud ${n}`} />;
+  // Regression (seen on Hype Man+ in the wiki, 2026-12-24): read by the shell, a card's `cost` is its price in energy and no
+  // card of his has one, so every loud card made better wore the ring, a reward's too, "3" beside "3".
+  const before = (was?.of === undefined ? was?.cost : loudOf(was.of)) ?? 0;
+  const other = was !== undefined && before !== n, fresh = other && was.now !== true;
+  return <LoudMark {...tip} n={n} small={props.small} edged={props.edged} fresh={fresh} by={!other || fresh ? undefined : n < before ? "less" : "more"} data-loud={n} data-new={fresh ? "" : undefined} role="img" aria-label={`Loud ${n}`} />;
 }
 
 /** The mark a card wears for a word of the game's, in that word's own tip: who has only seen the mark knows it there. */

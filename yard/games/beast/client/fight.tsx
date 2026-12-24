@@ -53,7 +53,7 @@ import { CAGE_BODY } from "./shares.ts";
 import { UndoButton } from "../../../packages/shell/src/ui/UndoButton.tsx";
 import { Words } from "../../../packages/shell/src/ui/Words.tsx";
 import { openWhy } from "../../../packages/shell/src/wiki/store.ts";
-import { foePage } from "./wiki.tsx";
+import { foePage, thingAttr } from "./wiki.tsx";
 import { game } from "../content/index.ts";
 import { eatsPorridge, holdsOne, holdsWholeDeck } from "../mechanics/cage/deals.ts";
 import { NOT_TWICE } from "../mechanics/cage/foes/head.ts";
@@ -1406,12 +1406,12 @@ function OpenCage(props: { /** What stands in it for good, said in the cage's ow
     );
   if (props.play !== null)
     return (
-      <ActionButton actionKey={props.play.key} tip={tip} attrs={{ "data-open-cage": String(props.heads), ...OVER_IT_ATTRS }} style={{ ...at(props.rect), zIndex: 1, padding: 0, minHeight: 0, minWidth: 0, background: "transparent", border: "none" }}>
+      <ActionButton actionKey={props.play.key} tip={tip} attrs={{ ...thingAttr("t:cage"), "data-open-cage": String(props.heads), ...OVER_IT_ATTRS }} style={{ ...at(props.rect), zIndex: 1, padding: 0, minHeight: 0, minWidth: 0, background: "transparent", border: "none" }}>
         {bars}
       </ActionButton>
     );
   return (
-    <div {...tip} data-open-cage={String(props.heads)} aria-hidden="true" style={{ ...at(props.rect), zIndex: 1, ...(props.under ? { opacity: 0 } : {}) }}>
+    <div {...tip} {...thingAttr("t:cage")} data-open-cage={String(props.heads)} aria-hidden="true" style={{ ...at(props.rect), zIndex: 1, ...(props.under ? { opacity: 0 } : {}) }}>
       {bars}
     </div>
   );

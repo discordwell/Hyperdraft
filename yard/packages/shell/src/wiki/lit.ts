@@ -154,6 +154,8 @@ export function readLit(root: HTMLElement, form: Form = "desk", cards: ReadonlyM
     if (own === undefined) things.push({ main: raw, parts: [raw] });
     else own.parts.push(raw);
   }
+  /** What no explanation may cover (ui/Tip.tsx `data-tip-clear`) is no place for a name either. */
+  const clear = [...root.querySelectorAll("[data-tip-clear]")].filter((el) => el.closest(NOT) === null).map((el) => ({ el, r: el.getBoundingClientRect() }));
   // A plate may say nothing of itself; it is still whose figure stands over it.
   const under = (r: DOMRect): string | null =>
     plates.filter((p) => p.r.width > 0 && together(r, p.r, NEAR.plate * scale)).sort((a, b) => Math.abs(mid(a.r) - mid(r)) - Math.abs(mid(b.r) - mid(r)))[0]?.who ?? null;
@@ -164,11 +166,12 @@ export function readLit(root: HTMLElement, form: Form = "desk", cards: ReadonlyM
     const says = parts.find((p) => p.says !== "") ?? main;
     const zone = card?.el.closest(`[${ATTR.cardZone}]`)?.getAttribute(ATTR.cardZone) ?? null;
     const who = ownerOf(parts) ?? (main.to.startsWith("e:") ? under(main.r) : null);
+    const kind = card !== null && main.r.height > FACE * main.r.width && w >= 60 ? "card" : main.to.startsWith("e:") && w >= FIGURE[form].w && h >= FIGURE[form].h ? "foe" : h < SIGN_H ? "sign" : "thing";
     return {
       to: main.to,
-      kind: card !== null && main.r.height > FACE * main.r.width && w >= 60 ? "card" : main.to.startsWith("e:") && w >= FIGURE[form].w && h >= FIGURE[form].h ? "foe" : h < SIGN_H ? "sign" : "thing",
+      kind,
       // A card in its button: the button's box and the card's are one part.
-      parts: card !== null ? [main.drawn] : parts.map((p) => p.drawn),
+      parts: card !== null ? [main.drawn] : [...parts.map((p) => p.drawn), ...(kind === "thing" ? standsIn(main.r, clear).map((c) => [c.el]) : [])],
       title: says.title || (card?.face.title ?? ""),
       says: says.says,
       // A foe's plate that says the name itself says it for the figure too.
@@ -182,6 +185,18 @@ export function readLit(root: HTMLElement, form: Form = "desk", cards: ReadonlyM
 
 /** A plate is so wide of the whole at the least, and begins so far down at the soonest. */
 const PLATE = { wide: 0.35, down: 0.4 } as const;
+
+type Side = Pick<DOMRect, "left" | "top" | "width" | "height">;
+/**
+ * Which of these stand in a thing's box, as its numbers do, and are not the thing itself. Regression (2026-12-24, the
+ * Beast on a phone): the cage and its plate are one place for the finger there, the counts on the plate take no touch,
+ * and the name lay over them.
+ */
+export const standsIn = <T extends { readonly r: Side }>(whole: Side, of: readonly T[]): readonly T[] =>
+  of.filter(({ r }) => {
+    const x = r.left + r.width / 2 - whole.left, y = r.top + r.height / 2 - whole.top;
+    return r.width > 0 && r.height > 0 && x > 0 && y > 0 && x < whole.width && y < whole.height && r.width * r.height < (whole.width * whole.height) / 2;
+  });
 
 /**
  * Where it stands now on the page, in the page's own px, or null where nothing of it is drawn any more. `page`: the page's

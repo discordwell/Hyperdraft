@@ -8,12 +8,12 @@ import { cap, entry, headOf, once, untold } from "../made.ts";
 import { useFrame } from "../state.ts";
 
 const plainly = (x: WordEntry): string => x.plain ?? bare(x.short);
-/** Where a game's signs stand, where it says nothing else of one (entries.ts `SignEntry.under`). */
+/** Where a game's signs stand, where it says nothing else of one (entries.ts `SignEntry.under`) and has no word of its own for it (`Say.over`). */
 const OVER_A_FOE = "Over a foe";
 
 export function WordsPage() {
   const { w, form, reached } = useFrame();
-  const { signs, wordGroups } = w.e;
+  const { signs, wordGroups } = w.e, over = w.e.say.over ?? OVER_A_FOE;
   const words = w.e.words.filter((x) => !untold(w.at.get(`t:${x.id}`), reached));
   const first = words.filter((x) => x.first !== undefined).sort((a, b) => a.first! - b.first!);
   const groups = [...wordGroups.map((g) => ({ ...g, words: words.filter((x) => x.group === g.id) })), { id: "", name: wordGroups.length === 0 ? "" : "Others", words: words.filter((x) => !wordGroups.some((g) => g.id === x.group)) }].filter((g) => g.words.length > 0);
@@ -36,11 +36,11 @@ export function WordsPage() {
           ))}
         </div>
       )}
-      {once(signs.map((s) => s.under ?? OVER_A_FOE)).map((head) => (
+      {once(signs.map((s) => s.under ?? over)).map((head) => (
         <section key={head}>
           <h2>{head}</h2>
           <div className="wk-signs2">
-            {signs.filter((s) => (s.under ?? OVER_A_FOE) === head).map((s) => (
+            {signs.filter((s) => (s.under ?? over) === head).map((s) => (
               <div key={`${s.sign} ${s.name}`} className="wk-sign" data-wk-say={s.line} tabIndex={0}>
                 <Gl name={s.sign} size={small} />
                 <b>{s.to === undefined ? s.name : <To to={s.to}>{s.name}</To>}</b>
