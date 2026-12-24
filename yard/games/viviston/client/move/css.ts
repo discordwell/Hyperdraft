@@ -34,5 +34,4 @@ body[data-came]:not([data-came="fight"]) :is(.hf-main, .hf-foot) { animation-del
 .hf :is(.hf-go, .hf-plain, .hf-undo, .hf-open):hover:not(:disabled) { translate: 0 -2px; } .hf-choice[data-can="false"] button:disabled { pointer-events: none; }
 /* A wreck that is dealt with goes pale, and what was still to be had of it with it. */
 .hf-wreck { transition: opacity .3s; } .hf-offers { transition: opacity .16s, visibility 0s .16s; } .hf-offers[inert] { opacity: 0; } .hf-fate { animation: hf-in-water .5s; }
-.hf-windows i { transition: background-color .35s, box-shadow .35s; }
 `;
