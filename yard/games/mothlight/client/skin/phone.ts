@@ -111,9 +111,6 @@ const CSS = `
 
 /* A card read before it is taken */
 .ph-sheet { position: absolute; inset: 0; z-index: calc(var(--z-dialog) + 1); display: flex; align-items: center; justify-content: center; gap: 12px; background: rgba(${NIGHT}, 0.93); ${OVER(`rgba(${NIGHT}, 0.93)`)} animation: ph-sheet 240ms linear; }
-/* The corner stays at hand over a card held up to be read: the map is asked for while a card is chosen. */
-body:has(.ph-sheet[data-on="page"]) .string { z-index: calc(var(--z-dialog) + 2); }
-body:has(.ph-sheet[data-on="page"]) .string > :not(.string-quay) { visibility: hidden; }
 @keyframes ph-sheet { from { opacity: 0; } to { opacity: 1; } }
 .ph-read { flex: none; }
 [data-form="phone"] .card-kind { font-size: ${WORDS} !important; }
@@ -124,8 +121,8 @@ body:has(.ph-sheet[data-on="page"]) .string > :not(.string-quay) { visibility: h
 .ph-becomes path { fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
 .ph-becomes small { font-size: 13px; }
 .ph-deeds { flex: none; align-self: flex-end; width: 136px; margin: 0 0 14px 8px; display: flex; flex-direction: column; gap: 12px; }
-.ph-sheet button { width: 100%; min-height: ${TAP}; font-size: 17px; line-height: 1; }
-.ph-sheet button.go { min-height: 58px; }
+.ph-deeds button { width: 100%; min-height: ${TAP}; font-size: 17px; line-height: 1; }
+.ph-deeds button.go { min-height: 58px; }
 /* A second tap in haste, meant for the card, finds no button under it yet. */
 .ph-deeds { animation: ph-wake 250ms; }
 @keyframes ph-wake { from, to { pointer-events: none; } }

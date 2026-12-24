@@ -188,13 +188,19 @@ function Quay({ line, high, phone, cards, map }: { readonly line: Line; readonly
         <path d={`M${24 - post} ${to.y - 6}H24V${top + 2}H${24 - post}Z`} fill={POST.body} /><path d={`M${24 - post} ${to.y - 6}h${post * 0.34}V${top + 2}h${-post * 0.34}Z`} fill={POST.top} /><path d={`M${22 - post} ${to.y - 8}H26V${to.y - 4}H${22 - post}Z`} fill={POST.dark} />
         <path d={`M${22 - post} ${to.y}Q${24 - post / 2} ${to.y + 3} 26 ${to.y}M${22 - post} ${to.y + 3.4}Q${24 - post / 2} ${to.y + 6.4} 26 ${to.y + 3.4}M${22 - post} ${to.y + 6.8}Q${24 - post / 2} ${to.y + 9.8} 26 ${to.y + 6.8}`} fill="none" stroke={POST.wound} strokeWidth={3.6} /><path d={`M${22 - post} ${to.y}Q${24 - post / 2} ${to.y + 3} 26 ${to.y}M${22 - post} ${to.y + 3.4}Q${24 - post / 2} ${to.y + 6.4} 26 ${to.y + 3.4}M${22 - post} ${to.y + 6.8}Q${24 - post / 2} ${to.y + 9.8} 26 ${to.y + 6.8}`} fill="none" stroke={POST.rope} strokeWidth={2} />
       </svg>
-      <button type="button" {...deckTip} data-control="deck" aria-label={`Deck ${cards}`} style={cardsAt.style} onClick={() => send({ kind: "drawer", open: "deck" })}>{cardsAt.picture}<span className="quay-n" data-value-of="deck">{deck}</span></button>
+      <button type="button" {...deckTip} data-control="deck" aria-label={`Deck ${cards}`} style={cardsAt.style} onClick={() => send({ kind: "drawer", open: "deck" })}>{cardsAt.picture}<span className="quay-n" data-value-of="deck" style={{ bottom: Math.max(0, press - top) }}>{deck}</span></button>
       {map !== null && <button type="button" {...mapTip} data-control="map" aria-label="Map" aria-pressed={map !== "shut"} style={mapAt.style} onClick={map === "here" ? undefined : () => send({ kind: "local", msg: { t: "chart", open: map === "shut" } })}>{mapAt.picture}</button>}
       {store.game.words.terms !== undefined && <RulesButton style={book.style}>{book.picture}</RulesButton>}
       <SettingsButton style={wick.style}>{wick.picture}</SettingsButton>
     </span>
   );
 }
+
+/** The corner alone, over what lies on the page. */
+export const Corner = ({ box, o }: { readonly box: DesignBox; readonly o: MothObs }) => {
+  const high = topOf(box);
+  return <div className="string display" style={{ height: high }}><Quay line={lineOf(box)} high={high} phone={box.form === "phone"} cards={o.owned.length} map={o.run.map === undefined ? null : "shut"} /></div>;
+};
 
 /** The run's deal, or the tuning it plays where that is not the game's own, on the line's far end. */
 function Plays({ name, phone }: { readonly name: string | null; readonly phone: boolean }): ReactNode {
