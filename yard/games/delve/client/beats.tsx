@@ -1143,6 +1143,15 @@ function landsAt(cue: EventCue, at: At): Heard["lands"] {
   return "edge";
 }
 
+/** What the hardest blow on Wren takes that follows a cue before anything else is done: a block of her Work fires, or another's rule. */
+function comesNext(cue: Cue<DelveEvent>): number | undefined {
+  if (cue.t !== "block" && cue.t !== "event") return undefined;
+  const { list, i } = cue.t === "event" ? placeOf(cue) : { list: cue.block.children, i: -1 }, evs = list.slice(i + 1).flatMap(flat);
+  const till = cue.t === "event" ? evs.findIndex((x) => isFire(x) || isMech(x, COURSE, "sign")) : -1;
+  const hits = evs.slice(0, till < 0 ? undefined : till).filter(isHeroHit).map((x) => x.amount);
+  return hits.length === 0 ? undefined : Math.max(...hits);
+}
+
 /** The sounds of a cue (blow-sounds.ts), read off what it is in. */
 function soundsOf(beats: readonly Beat[], cue: Cue<DelveEvent>, at: At): readonly Beat[] {
   // The chime of a fight won is heard before its end is told, once he is down (`FIGHT_WON`).
@@ -1155,6 +1164,7 @@ function soundsOf(beats: readonly Beat[], cue: Cue<DelveEvent>, at: At): readonl
     after: cue.t === "event" && beats.length === 0 ? workBefore(cue, at) : 0,
     walled: last?.e === "hit",
     cracks: cue.t === "block",
+    comes: beats.some((b) => b.beat === "attack" && b.who !== HERO) ? comesNext(cue) : undefined,
     breathes: beats.some((b) => b.beat === "attack" && met.some((f) => foeFigure(f.uid) === b.who && ruledMove(defById(f.enemy)!, f.uid, at) === BREATHES)),
     run: cue.t === "event" ? runAt(cue) : null,
     off: "level" in at && at.level === "off",

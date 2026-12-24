@@ -47,7 +47,7 @@ export const SOUNDS = [
   // A chain off SCP-2317
   "chain.falls",
   // SCP-1471: a step as the room gives it back, the same step close by, it right behind him, and its blow
-  "follows.room", "follows.step", "follows.behind", "follows.strikes",
+  "follows.room", "follows.step", "follows.behind", "follows.strikes", "follows.message",
   // SCP-939: its ears going round for him, it going down and off the floor, and all four feet back on it
   "hunts.listens", "hunts.leaps", "hunts.lands",
   // The door, and a thing caged
@@ -282,8 +282,8 @@ export const SIGN_SOUND: Readonly<Record<SignKind, BeastSound>> = {
   tomorrow: "status.counted",
   // A small mark, made.
   sits: "status.other", types: "status.other", rolls: "status.other", caps: "status.other",
-  // An egg drops, and one cracks.
-  lays: "vend.drops", hatches: "bar.snaps",
+  // SCP-3199's egg, set down and opened: `EGG` below has the whole of each.
+  lays: "lens.lands", hatches: "dare.snaps",
   learns: "status.other", ticks: "status.other", blots: "status.other", fills: "status.other",
 };
 
@@ -313,6 +313,53 @@ export function follows(steps: number): readonly (SoundAsk & { readonly sound: B
   if (steps <= 1) return [{ sound: "follows.step", dip, dipFor: 1100 }, { sound: "follows.behind", after: 260 }];
   return [{ sound: "follows.room", gain: 0.5 * (1 - steps), dip, dipFor: 450 }, { sound: "follows.step", gain: 3 * (1 - steps) }];
 }
+
+/**
+ * What a boss who walks in is heard by before the floor gives under him, by its enemy id (2026-12-24, as asked: each its own,
+ * under half a second): SCP-939's claws, the sheet of SCP-2006, O-5's soles, one message on somebody's phone for SCP-1471,
+ * SCP-3199's long dry legs and the Doorman's keys. Five of them came in with one and the same sound, SCP-3199 with none.
+ */
+export const BOSS_FIRST: Readonly<Record<string, SoundAsk & { readonly sound: BeastSound }>> = {
+  [`${PREFIX}scp_939`]: { sound: "comes.paws", gain: 1 },
+  [`${PREFIX}scp_2006`]: { sound: "comes.rug", gain: -1 },
+  [`${PREFIX}a2_director`]: { sound: "comes.person", rate: 0.9, gain: -1 },
+  [`${PREFIX}a2_scp_1471`]: { sound: "follows.message", gain: 2 },
+  [`${PREFIX}a2_scp_3199`]: { sound: "comes.legs" },
+  [`${PREFIX}a3_gate_one`]: { sound: "keys.jingle", gain: -5 },
+};
+/** The common arrival, so many ms after that. SCP-1471's is the quietest of all: it is only an app on somebody's phone (2026-12-24, as asked). */
+export const bossStands = (id: string): SoundAsk & { readonly sound: BeastSound } => ({ sound: "thing.arrive.boss", after: 330, ...(id === `${PREFIX}a2_scp_1471` ? { gain: -6 } : {}) });
+
+/**
+ * What a boss sets out for a blow with, by its enemy id, over the lunge every one of them had alone (2026-12-24, as asked:
+ * "each body's own sound before the common one"): a lamp's contact for the Grey Man, the flap of SCP-2006's sheet as it
+ * leaps, O-5's soles, SCP-3199's beak and the Doorman's keys. SCP-939 and SCP-1471 have whole blows of their own.
+ */
+export const BOSS_LUNGES: Readonly<Record<string, SoundAsk & { readonly sound: BeastSound; readonly rate: number; readonly gain: number }>> = {
+  [thingId("grey")]: { sound: "lamps.contact", rate: 1, gain: 0 },
+  [`${PREFIX}scp_2006`]: { sound: "comes.rug", rate: 1.45, gain: -1.5 },
+  [`${PREFIX}a2_director`]: { sound: "comes.person", rate: 1.8, gain: -3 },
+  [`${PREFIX}a2_scp_3199`]: { sound: "lens.knock", rate: 2, gain: 4 },
+  ...Object.fromEntries(["one", "two", "chains", "fire"].map((form) => [`${PREFIX}a3_gate_${form}`, { sound: "keys.clink", rate: 1, gain: 0 }] as const)),
+};
+/** The setting out for a blow, whoever's: the heavier the blow to come (`force`, client/beats.tsx `blowForce`), the lower and louder. */
+export const setsOut = (sound: BeastSound, force: number): SoundAsk & { readonly sound: BeastSound } => ({ sound, rate: 1.12 - 0.3 * force, gain: 4 * (force - 1) });
+/** A boss's: his own sound at once, and the lunge behind it and under it. Null for one who has none. */
+export function bossLunge(id: string, force: number): readonly (SoundAsk & { readonly sound: BeastSound })[] | null {
+  const own = BOSS_LUNGES[id], common = setsOut("thing.lunge", force);
+  return own === undefined ? null : [{ ...own, rate: own.rate * common.rate!, gain: own.gain + common.gain! }, { ...common, after: 50, gain: common.gain! - 3 }];
+}
+/**
+ * SCP-3199's egg, ms from the start of its act (client/skin/foe-acts.ts): wet on the floor and its shell set down after it,
+ * as the squat ends; and then two taps of a beak from inside, and it cracks. It fell as a bag out of the vending machine and
+ * opened as a chocolate bar (2026-12-24).
+ */
+export const EGG: Readonly<Record<"lays" | "hatches", readonly (SoundAsk & { readonly sound: BeastSound })[]>> = {
+  lays: [{ sound: "lens.lands", after: 240, rate: 0.8, gain: 6 }, { sound: "lens.knock", after: 300, rate: 0.8 }],
+  hatches: [{ sound: "lens.knock", rate: 1.7, gain: 3 }, { sound: "lens.knock", after: 140, rate: 1.9, gain: 5 }, { sound: "dare.snaps", after: 300, rate: 1.7, gain: -1.5 }],
+};
+/** SCP-2317 goes at the cage it hung in: a lunge lower than anybody's, and then the bars (2026-12-24). */
+export const BREAKS_IN = { sound: "thing.lunge", rate: 0.6, gain: 2 } as const satisfies SoundAsk & { readonly sound: BeastSound };
 
 /** Its blow (2026-12-24, as asked: the heaviest it has, and silence right after it): the music is gone from the moment its arms come down until it has long been far away again. */
 export const FOLLOWS_STRIKES = { sound: "follows.strikes", dip: 40, dipFor: 2400 } as const satisfies SoundAsk & { readonly sound: BeastSound };
@@ -375,7 +422,7 @@ const own = (table: Readonly<Record<string, BeastSound | null>>, ev: string): Be
 
 /** The Grey Man and his fight. */
 const HIM = thingId("grey"), HIS_CASE = `${PREFIX}boss`;
-/** Of SCP-3199 only its eggs come in during a fight, and each is heard as it is laid (`SIGN_SOUND`). */
+/** Of SCP-3199 only its eggs come in during a fight, and each is heard as it is laid (client/beats.tsx, which has its own coming in too). */
 const LAID = `${PREFIX}a2_scp_3199`;
 
 /**
