@@ -13,6 +13,8 @@ class Thing extends EventTarget {
     this.attrs = attrs;
   }
   getAttribute(name: string): string | null { return this.attrs[name] ?? null; }
+  /** Every thing here stands at 380 to 420 each way. */
+  getBoundingClientRect() { return { left: 380, top: 380, right: 420, bottom: 420 }; }
   closest(sel: string): Thing | null { return Object.keys(this.attrs).some((a) => sel.includes(`[${a}]`) || (a === "data-control" && sel.includes("button"))) ? this : null; }
 }
 const control = (name: string) => new Thing({ "data-control": name });
@@ -26,13 +28,14 @@ beforeEach(() => {
 });
 afterEach(() => void vi.unstubAllGlobals());
 
-/** A page that turned by a press at 100, 100, with `goes` under the pointer at 400, 400 and `comes` there once it has turned. */
-function turning(goes: Thing, comes: Thing, more: Partial<{ -readonly [K in keyof Pages]: Pages[K] }> = {}) {
+/** A page that turned by a press at 100, 100, with `goes` under the pointer at 400, 400 and `comes` there once it has turned; `undo`: the UNDO of either. */
+function turning(goes: Thing, comes: Thing, more: Partial<{ -readonly [K in keyof Pages]: Pages[K] }> = {}, undo?: { readonly goes: Thing; readonly comes: Thing }) {
   const win = new EventTarget(), after: (() => void)[] = [], clicks: string[] = [];
   let seen = () => {}, now = 1000;
-  const store = { turning: "goes" as Pages["turning"], turnedBy: { x: 100, y: 100, at: 900 }, waits: false, interceptsInput: () => false, page: { follow: (fn: () => void) => ((seen = fn), () => {}) }, ...more };
+  const store = { turning: "goes" as Pages["turning"], turnedBy: { x: 100, y: 100, at: 900 }, waits: false, interceptsInput: () => false, undoesNow: () => true, page: { follow: (fn: () => void) => ((seen = fn), () => {}) }, ...more };
   comes.addEventListener("click", (e) => clicks.push(isKept(e) ? "kept" : "other"));
-  keepPresses(store, win as unknown as Window, { under: () => comes as unknown as Element, next: (then) => void after.push(then) });
+  undo?.comes.addEventListener("click", (e) => clicks.push(isKept(e) ? "undone" : "other"));
+  keepPresses(store, win as unknown as Window, { under: () => comes as unknown as Element, next: (then) => void after.push(then), undo: () => (store.turning === "goes" ? undo?.goes : undo?.comes) as unknown as Element ?? null });
   const tell = (type: string, x: number, y: number, id = 1) => {
     const e = Object.assign(new Event(type), { clientX: x, clientY: y, pointerId: id, button: 0, isPrimary: true });
     Object.defineProperty(e, "timeStamp", { value: (now += 40) });
@@ -119,6 +122,28 @@ it("as a page turns by itself, a press on a sign that opens something over any p
   expect(pressed(control("end-turn"), map()), "it was another control's").toEqual([]);
   expect(pressed(ground(), action("takeCard:1"))).toEqual([]);
   expect(pressed(ground(), control("skip"))).toEqual([]);
+});
+
+// Regression (`yard playable`, 2026-12-24): UNDO pressed half a second after a card was taken, as the page turned into the map,
+// took nothing back: the browser shows a picture of the page that goes, so the press named no control, and the map began with a
+// replay. UNDO takes every press, however fast it follows (app/App.tsx).
+it("UNDO pressed while the page turns takes back, whatever turned it and whatever the next page begins with", () => {
+  const both = () => ({ goes: control("undo"), comes: control("undo") });
+  const pressed = (goes: Thing, more = {}, at: readonly [number, number] = [400, 400], comes: Thing = ground()) => {
+    const page = turning(goes, comes, more, both());
+    page.down(...at);
+    page.up(...at);
+    page.comes();
+    page.comes();
+    return page.clicks;
+  };
+  expect(pressed(ground()), "its place on the next page may be another").toEqual(["undone"]);
+  expect(pressed(ground(), { interceptsInput: () => true }), "over a replay").toEqual(["undone"]);
+  expect(pressed(ground(), { turnedBy: null }), "the page turned by itself").toEqual(["undone"]);
+  expect(pressed(ground(), { turnedBy: { x: 400, y: 400, at: 900 } }), "the second of two quick ones on it").toEqual(["undone"]);
+  expect(pressed(ground(), { interceptsInput: () => true, undoesNow: () => false }), "what plays cannot be taken back").toEqual([]);
+  expect(pressed(ground(), { interceptsInput: () => true }, [300, 300]), "not on it").toEqual([]);
+  expect(pressed(control("undo")), "the page that goes is no picture yet, and its UNDO has taken it").toEqual([]);
 });
 
 it("a page turns by the last press where that was just now", () => {
