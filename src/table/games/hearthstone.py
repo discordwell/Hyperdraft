@@ -647,6 +647,8 @@ def _why(costs: Sequence[tuple[int, str]], body: Sequence[tuple[int, int, str]])
 def _comes_to(g: Game, seat: int, card: Card) -> Any:
     """What this card of ``seat``'s would do if it were played now, out of its hand or its hearth, whatever it costs and at the enemy
     hero if it can choose: the number that ``COUNTS`` says, a body as (Attack, Health); None while it cannot be played."""
+    if g.over:
+        return None
     w = g.clone()
     own, foe, sees = w.sides[seat], w.sides[1 - seat], COUNTS[card.key]
     w.phase, w.ask, w.later = "main", None, ()
