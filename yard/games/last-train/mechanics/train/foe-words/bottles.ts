@@ -21,8 +21,8 @@ const encoresKey = (foe: number): string => `encores:${foe}`;
 /** Whether a card is a bottle. */
 export const isBottle = (ctx: TrainCtx, card: number): boolean => ctx.data(ctx.port.card(card).key)?.bottle === true;
 
-/** What it hands out on a turn: the show's round for it, the last one from then on. */
-const roundOf = ({ rounds, turns }: NonNullable<FoeData["bottles"]>, turn: number): readonly string[] => rounds[Math.min(rounds.length - 1, Math.floor((turn - 1) / turns))]!;
+/** What it hands out on a turn: that turn's, the last one's from then on. */
+const handedOn = (bottles: NonNullable<FoeData["bottles"]>, turn: number): readonly string[] => bottles[Math.min(bottles.length, turn) - 1]!;
 
 /** The bottles of a foe's still to be drunk: by the player, or by it. */
 const leftBy = (ctx: TrainCtx, foe: number): number[] => Object.entries(ctx.s.fight.notes).flatMap(([k, by]) => (k.startsWith(BOTTLE) && by === foe ? [Number(k.slice(BOTTLE.length))] : []));
@@ -47,7 +47,7 @@ export function handsOut(ctx: TrainCtx): void {
     const own = ctx.foe(f.key)?.bottles;
     if (own === undefined || port.over()) continue;
     over(ctx, f.uid);
-    for (const key of roundOf(own, port.turn())) {
+    for (const key of handedOn(own, port.turn())) {
       const card = port.newCard(key);
       if (card === null) continue;
       s.fight.notes[`${BOTTLE}${card}`] = f.uid;
