@@ -1,7 +1,7 @@
 /** A creature cut from its painting and woven into the cloth; its numbers and signs lie over everything woven. */
 import { memo, useEffect, useId, useMemo, useRef, type CSSProperties, type ReactNode } from 'react';
 import { Painting, Skull, Thing, usePlay } from '../../kit';
-import { Cost, Moon, Out, Snail, TERMS, SignOf, cardAt, countersSay, drawn, has, meaning, signsOf, sure, type Card, type MagicBoard } from '../../magic';
+import { Cost, Moon, Out, Snail, TERMS, SignOf, Under, cardAt, countersSay, drawn, has, meaning, signsOf, sure, type Card, type MagicBoard } from '../../magic';
 import { useAir } from '../../magic/clock';
 import { useGift } from '../../magic/gift';
 import { useBaked, type Job } from './cloth/bake';
@@ -69,6 +69,7 @@ export function Figure({ id, ghost, spot, dyes, doom, size, fights, worn = [] }:
       <span className="ty-lift">
         {card?.name && <Body card={card} dyes={dyes} lit dim={tapped} />}
         {worn.length > 0 && <span className="ty-worn">{worn.map((o) => <Badge key={o} id={o} />)}</span>}
+        <Under of={id} />
       </span>
       {flies && <Cloud />}
       <Chosen id={id} />
