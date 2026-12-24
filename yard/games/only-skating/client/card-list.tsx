@@ -16,7 +16,8 @@ import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { Card } from "../../../packages/shell/src/ui/card/Card.tsx";
 import { cardPage } from "../../../packages/shell/src/wiki/pages.ts";
 import { CardBarred } from "./barred.tsx";
-import { BARE, CLOSER, Cards } from "./closer.tsx";
+import { CLOSER } from "./closer-names.ts";
+import { BARE, Cards } from "./closer.tsx";
 import type { Size } from "./shop.tsx";
 import { askew, lineFor, oneLine, tallIn } from "./stickers.ts";
 

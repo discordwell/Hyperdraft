@@ -160,6 +160,26 @@ describe("a place's rule", () => {
   });
 });
 
+// Regression (2026-12-23, a stranger's first runs): with "exactly one trick" done and with it lost the sign was one and the same, and
+// pointed at it only said the rule again.
+describe("the sign of a place whose trick is over", () => {
+  it("looks different done and lost, and says which", () => {
+    const open = unhurt(tricksFor(spotFight("a1-pilgrims"), [[4, "flip"]]));
+    const first = open.screen.screen === "encounter" ? (open.screen.enc.enemies[0]!.uid as number) : -1;
+    const done = endTurn(game, open, `land:${first}`).state;
+    const lost = endTurn(game, tricksFor(open, [[10, "flip"], [14, "spin"]]), `land:${first}`).state;
+    for (const at of PAGES) {
+      const [was, did, no] = [open, done, lost].map((s) => {
+        const m = drawn(s, at).split('data-region="place-sign"')[1]!;
+        return { face: /data-sign-over="(\w+)"/.exec(m)?.[1] ?? null, line: /data-tip-line="([^"]*)"/.exec(m)![1]!.replace(/&#x27;/g, "'") };
+      });
+      expect([was!.face, did!.face, no!.face]).toEqual([null, "done", "lost"]);
+      expect(did!.line).toMatch(/You did it\.$/);
+      expect(no!.line).toMatch(/It can't be done any more\.$/);
+    }
+  });
+});
+
 describe("a page of a fight", () => {
   /** Every place's fight in each of those moments, on both pages: drawn once for all that is asked of them. */
   const all = PAGES.flatMap((at) => spotKeys().map((key) => ({ key, pages: momentsOf(key).map((s) => drawn(s, at)) })));

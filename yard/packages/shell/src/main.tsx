@@ -14,8 +14,8 @@ import { PartsContext, StoreContext } from "./app/context.tsx";
 import { doLeft, leftStills, takeEarly } from "./app/early.ts";
 import { trackInput } from "./app/input.ts";
 import type { Later } from "./app/later.ts";
-import { behind } from "./app/later.ts";
-import { keepStills, quiet } from "./art/coming.ts";
+import { behindTitle } from "./app/later.ts";
+import { keepStills } from "./art/coming.ts";
 import { trackWikiLinks } from "./app/looks.ts";
 import { browserNewest, dropNext, isOther, nextRun } from "./app/newest.ts";
 import { Store } from "./app/store.ts";
@@ -201,10 +201,11 @@ const audio = installAudio(store, browserWorld(), windowPresses, pageShown, page
 // opens its page (LN496; ui/Tip.tsx). A page under test is ready once it has the parts.
 // Regression (2026-12-21): the file was asked for when an explanation was first held, so until then a click on a foe, a
 // card or a trophy opened nothing: only the terms' pages are known without it.
-const parts: readonly Later<unknown>[] = [stagePart(game.stage), PANEL].filter((p) => p !== null);
-if (hooks) installHooks(store, clock, () => Promise.all([ready, named, ...parts.map((p) => p.want())]).then(() => undefined), audio);
+const stageFirst = stagePart(game.stage);
+const thenOthers: readonly Later<unknown>[] = [game.views.part ?? null, PANEL].filter((p) => p !== null);
+if (hooks) installHooks(store, clock, () => Promise.all([ready, named, stageFirst?.want(), ...thenOthers.map((p) => p.want())]).then(() => undefined), audio);
 
-/** He has gone on from the title: its pictures are waited for no more. */
+/** He has gone on from the title: its pictures are waited for no more, and the stage is what he waits for now. */
 const goneOn = new Promise<void>((on) => {
   const look = () => {
     if (store.getSnapshot().shell.screen === "title") return;
@@ -274,5 +275,5 @@ void Promise.all([ready, next() === null ? null : named]).then(() => {
   );
   // Each on the page the one before brought: a turn would have left the old one standing, and the next press found nothing.
   if (run === null) doLeft(root, left, (press) => atOnce(() => flushSync(press)), focusQuietly);
-  void behind(parts, () => Promise.race([quiet(), goneOn])).then(wantPages);
+  void behindTitle(stageFirst, thenOthers, goneOn).then(wantPages);
 });

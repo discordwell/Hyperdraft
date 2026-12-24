@@ -11,7 +11,7 @@ import { cardLineOf } from "../mechanics/line/data.ts";
 import type { Kind } from "../mechanics/types.ts";
 import { viewOfFace } from "./table.tsx";
 
-/** The kind the next fight counts for nothing, on every page between fights (views.tsx `byForm`). */
+/** The kind the next fight counts for nothing, on every page between fights (laid.tsx `byForm`). */
 export const Barred = createContext<Kind | null>(null);
 
 function Sign(props: { readonly kind: Kind; readonly px: number; readonly at: CSSProperties }) {
