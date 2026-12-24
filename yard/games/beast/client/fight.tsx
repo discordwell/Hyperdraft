@@ -1852,8 +1852,11 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
   const placedAt = (x: number): number | null => (row.line === null ? (row.now.uids[placeAt(row.now.spots, x) ?? -1] ?? null) : row.under(x));
   const pointerAt = (x: number | null) => {
     const uid = x === null ? null : placedAt(x);
-    if (x === null || uid === null) row.left();
-    else row.reads(uid, x);
+    // With a card in the air the row is left to itself (`takenOut`).
+    if (drags.get() === null) {
+      if (x === null || uid === null) row.left();
+      else row.reads(uid, x);
+    }
     setPeek(uid);
   };
   useLayoutEffect(() => {
@@ -1894,6 +1897,21 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
   const carries = inAir?.carried === true ? inAir : null;
   // One that goes to a thing stays up in the hand, and its arrow goes with the pointer (arrow.tsx).
   const aiming = inAir?.aims === true ? inAir.uid : null;
+  // A card taken out of the row by the pointer is read there no more, and the row is laid anew at once; for one that is aimed
+  // it stands until that is let go. As the shell's own hand has it (ui/hand/Hand.tsx).
+  // Regression (2026-12-24): the row closed up half a second after the pointer had gone out with a card, as the next one was
+  // pressed: the page played its neighbour, or the press was lost.
+  const takenOut = inAir === null ? null : aiming === null ? "off" : "aimed";
+  useLayoutEffect(() => {
+    const anew = (): void => {
+      const was = row.now;
+      row.left(true);
+      if (was !== row.now) layAnew();
+    };
+    if (takenOut === "aimed") return anew;
+    if (takenOut === "off") anew();
+    return undefined;
+  }, [takenOut]);
   const carried = useRef<{ readonly uid: number; readonly stop: (back: boolean) => void } | null>(null);
   /** A card that goes to a thing is aimed, over what a press there is on. */
   const aimsAt = (uid: number) => (takesThing(playsOf(m.legal, uid)) ? { aims: true, over: (x: number, y: number) => (inRoom.current === null ? null : landsAt(inRoom.current, { x, y })) } : {});
@@ -2380,7 +2398,7 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
             // It is drawn whole at a card's size, and larger by `up`; the others make room for it on both sides.
             const size = isUp ? upCard : { w: r.w, h: r.h };
             const seen = covered ? r.inSight : size.w;
-            const spot = { position: "absolute", left: r.x, top: r.y, width: size.w, height: size.h, zIndex: isUp ? 100 : i + 1, translate: `${asideBy(i)}px 0`, transition: `translate ${MOVES}, left ${MOVES}` } as const;
+            const spot = { position: "absolute", left: r.x, top: r.y, width: size.w, height: size.h, zIndex: isUp ? 100 : i + 1, translate: `${asideBy(i)}px 0`, transition: motionOff(m) ? "none" : `translate ${MOVES}, left ${MOVES}` } as const;
             const style = { position: "absolute", inset: 0, padding: 0, border: "none", background: "transparent", minHeight: 0, minWidth: 0, ...HOLDS } as const;
             // An empty slot draws nothing: a dashed well where a card was played read as a missing card.
             if (h === undefined) return null;
