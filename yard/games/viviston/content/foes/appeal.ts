@@ -6,8 +6,8 @@ import { type Act, type C, foe, type FoeKind, repays, type SeenFoe } from "../..
 
 /** Whoever is only sent by another ship: the blood is that one's doing. */
 const SENT_BY: Readonly<Record<string, string>> = { pigeon: "loft" };
-/** Who never comes back: a ship that goes off, or leaves with what it took, before anybody has broken it; one that is only itself beside others; and one that does what others did. */
-const NEVER: ReadonlySet<string> = new Set(["fireship", "bailiff", "boom", "knowYourStation", "relief"]);
+/** Who never comes back: a ship that goes off, or leaves with what it took, before anybody has broken it; one that is only itself beside others; one that does what others did; and one whose blow doubles until it is caught, which this ship forbids. */
+const NEVER: ReadonlySet<string> = new Set(["fireship", "bailiff", "boom", "knowYourStation", "relief", "kettle"]);
 /** Who comes back for the blood this ship has cost: null for nobody. `great`: the ships at the end of an act do not, nor what belongs to them. */
 export const backAs = (id: string, kind: Pick<FoeKind, "act">, great: boolean): string | null => SENT_BY[id] ?? (kind.act === 0 || NEVER.has(id) || great ? null : id);
 
