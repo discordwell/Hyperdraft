@@ -97,20 +97,21 @@ describe("a kind dealt from beside it", () => {
   });
 
   it("walked past was not met: the next stop of the kind is dealt as if it had never been", () => {
-    const told = { gone: 0, entered: 0 };
+    let told = 0;
     for (let n = 1; n <= 30; n++) {
       const run = initialRun(beside, { seed: seed(n), difficulty: "regular" }), map = makeMap(beside, run);
-      const [a, b] = map.stops.filter((s) => s.kind === "odd");
+      // Where both of the kind's cases may stand: below that row there is one alone.
+      const high = map.stops.filter((s) => s.kind === "odd" && s.row >= Math.max(...Object.values(PLAN.caseRows!))), a = high[0], b = high.at(-1);
       if (a === undefined || b === undefined || a.row === b.row) continue;
       const bare = dealOnEntry(beside, run, map, b)!;
       const past = { ...map, passed: [a.id], dealt: { [a.id]: bare } };
       expect(dealOnEntry(beside, run, past, b)).toBe(bare);
       // Gone into, it was met; and a kind dealt on entering counts every case dealt, as it did.
-      if (dealOnEntry(beside, run, { ...past, passed: [], taken: [a.id] }, b) !== bare) told.gone++;
-      if (dealOnEntry(late, run, past, b) !== bare) told.entered++;
+      expect(dealOnEntry(beside, run, { ...past, passed: [], taken: [a.id] }, b)).not.toBe(bare);
+      expect(dealOnEntry(late, run, past, b)).not.toBe(bare);
+      told++;
     }
-    // Not at every stop: on a low row the pool may hold one case alone.
-    expect(Math.min(told.gone, told.entered)).toBeGreaterThan(10);
+    expect(told).toBeGreaterThan(10);
   });
 
   // Two of the rest in a row are what a list under `apart` keeps from him: a neighbour's room must not use the list up.
@@ -118,7 +119,7 @@ describe("a kind dealt from beside it", () => {
     const [room] = (PLAN.kinds["odd"]!.does as { readonly cases: readonly CaseId[] }).cases;
     const g = of({ ...PLAN, kinds: kinds("beside"), caseRows: {}, some: { odd: { bps: 10000, rooms: [[room!]] } } });
     let pairs = 0;
-    for (let n = 1; n <= 30; n++) {
+    for (let n = 1; n <= 60; n++) {
       const run = initialRun(g, { seed: seed(n), difficulty: "regular" }), map = (run.map = makeMap(g, run));
       const at = map.stops.find((a) => a.to.filter((id) => map.stops.find((x) => x.id === id)!.kind === "odd").length > 1);
       if (at === undefined) continue;
