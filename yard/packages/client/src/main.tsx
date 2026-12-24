@@ -7,10 +7,12 @@ import { createRoot } from "react-dom/client";
 import { nextRun } from "../../shell/src/app/newest.ts";
 import { namespaceOf } from "../../shell/src/game.ts";
 import { browserStore } from "../../shell/src/session/save.ts";
-import { fillPress, shareHere } from "../../shell/src/ui/press-fill.ts";
-import type { Filling, Part } from "../../shell/src/ui/press-fill.ts";
+import { shareHere } from "../../shell/src/ui/press-fill.ts";
+import type { Part } from "../../shell/src/ui/press-fill.ts";
 import { Door, keptLoudness, keptSettings, storedFacts } from "./run/Door.tsx";
 import { doorGone, doorPressed, doorWaits } from "./run/door-press.ts";
+import { fills } from "./run/fills.ts";
+import type { Fills } from "./run/fills.ts";
 import type { Press } from "./run/TitlePage.tsx";
 import TITLE_STILL from "./run/title-still.webp";
 import { trackInput } from "./shared/app/input.ts";
@@ -67,10 +69,10 @@ let asked: number | null = null;
 /** What they are thought to take before the first of them is here: a poor line, 130 KB a second. */
 const TAKES_MS = [...parts.values()].reduce((sum, { kb }) => sum + kb, 0) / 0.13;
 /** The choice he pressed fills from left to right as the game comes, as on every title of ours (the shell's press-fill.ts). */
-let filling: Filling | null = null;
+let filling: Fills | null = null;
 const press = (what: Press): void => {
   pressed = what;
-  filling ??= fillPress(() => document.querySelector<HTMLElement>("[data-control][data-coming]"), () => (asked === null ? 0 : shareHere([...parts.values()], asked, performance.now(), TAKES_MS)));
+  filling ??= fills(() => (asked === null ? 0 : shareHere([...parts.values()], asked, performance.now(), TAKES_MS)));
   doorPressed(keptLoudness(browserStorage()));
 };
 // The title is set in one face, which the page asks for beside this script (vite.config.ts).
@@ -104,8 +106,8 @@ const ahead = async (): Promise<void> => {
   asked = performance.now();
   if (!left && asked > SLOWLY) void doorWaits();
   await fetched({ rel: "modulepreload" }, "game");
-  // The tutorial's place: whoever has pressed a run by now goes to another.
-  if (saved() === null && pressed !== "regular" && pressed !== "hard") void fetched({ rel: "preload", as: "image" }, "place");
+  // The tutorial's place; whoever has pressed a run by now sees its opening's first picture instead.
+  if (saved() === null) void fetched({ rel: "preload", as: "image" }, pressed === "regular" || pressed === "hard" ? "panel" : "place");
 };
 
 /** How long before a game that did not come is asked for again (ms). */
@@ -114,7 +116,7 @@ const come = async (): Promise<void> => {
   await ahead();
   for (;;) {
     const it = await import("./game.tsx").catch(() => null);
-    if (it !== null) return it.start(root, import.meta.url, () => { game = true; filling?.ends(); doorGone(); return pressed; });
+    if (it !== null) return it.start(root, import.meta.url, () => { game = true; doorGone(); return pressed === null || filling === null ? null : { what: pressed, filling }; });
     await new Promise((r) => setTimeout(r, AGAIN_MS));
   }
 };
