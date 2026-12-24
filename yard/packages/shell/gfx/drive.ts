@@ -200,10 +200,14 @@ async function until(page: Page, ok: () => Promise<boolean>, ms: number): Promis
   }
 }
 
+/** Whether a tap acts on it, where it says so itself (ui/Tip.tsx). */
+const ACTS = "data-tip-acts";
+
 /**
  * Presses the `nth` element `s` names where it is seen (`seenPoint`), brought into its scroller's view first, by the
  * mouse or by a finger; returns the point pressed, on the window. `what` names it in the error when no point of it can
- * be pressed. `before` runs with the point just before the press.
+ * be pressed. `before` runs with the point just before the press. What a finger's first tap only lifts and reads (`data-tip-acts`
+ * is "false": a stop on a phone's map) is tapped again once it says that a tap acts.
  */
 async function press(page: Page, s: string, by: By, what: string, nth = 0, before?: (p: Point) => Promise<void>): Promise<Point> {
   const control = page.locator(s).nth(nth);
@@ -211,8 +215,14 @@ async function press(page: Page, s: string, by: By, what: string, nth = 0, befor
   const p = await seenPoint(page, s, nth);
   if (p === null) throw new Error(`${what} ${s} is drawn where no point of it can be pressed`);
   await before?.({ x: p.x, y: p.y });
-  if (by.kind === "touch") await tap(by.finger, p);
-  else await control.click({ position: { x: p.dx, y: p.dy } });
+  const reads = by.kind === "touch" && (await control.getAttribute(ACTS)) === "false";
+  if (by.kind === "touch") {
+    await tap(by.finger, p);
+    if (reads) {
+      if (!(await until(page, async () => (await control.getAttribute(ACTS)) !== "false", ACT_MS))) throw new Error(`${what} ${s} was tapped and still says that a tap does nothing`);
+      await tap(by.finger, (await seenPoint(page, s, nth)) ?? p);
+    }
+  } else await control.click({ position: { x: p.dx, y: p.dy } });
   return { x: p.x, y: p.y };
 }
 
