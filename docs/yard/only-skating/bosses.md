@@ -501,7 +501,7 @@ first step and what of it gets past Block, the step from which he stays down, an
     and nobody else, and so would more health.
 
 ## 3c. The Collection (`a3-collection`), a way he fights: built
-> **The first trick of a kind drops 25 on you. Then that kind counts double.**
+> **The first trick of a kind drops 25 on you. Then that kind's points double.**
 
 Another way he fights, built on 2026-12-24 in `mechanics/line/spots-bosses.ts`, where its numbers are (`COLLECTION`). The
 scene before it, the reward and the story are the ones of every way; his first line there is "Now you're standing under it."
@@ -510,8 +510,8 @@ scene before it, the reward and the story are the ones of every way; his first l
   for flips. Each wears its kind's sign and what it hits for (`client/skin/spots/hung.ts`, `client/hung.tsx`).
 - **The rule:** the first trick of a kind brings its piece loose, and it swings in over her. As her turn ends, landed or
   ridden, it falls on her for 25, less her Block, and goes on over the edge into the pool. From her next turn it stands
-  there with a ×2 on it, and every trick of that kind counts double. A card of two kinds brings two pieces down; one with no
-  symbol, none.
+  there with a ×2 on it, and the points of every trick of that kind count double, of those already in the line as well: the card
+  says the doubled number in her hand. A card of two kinds brings two pieces down; one with no symbol, none.
 - **He gets up once.** When he falls, chains come down for the pieces that stand in the pool and haul them up again, and he
   is there with 4,200 health where he had 3,000. What she had brought loose by then still comes down on her as that turn ends,
   with his own blow, and it is hers from then on. It says so on him, under the pointer, from the first turn, and LAND says it
@@ -526,7 +526,7 @@ scene before it, the reward and the story are the ones of every way; his first l
 - **It asks a small deck** to bring them down one a turn, behind Block for one piece and for him, and to use each before
   the next.
 - **It asks a big deck** whether to take 50 or 75 at once on the first turn, when he does nothing himself, for a second turn
-  that counts double throughout.
+  whose points all count double.
 - **No landing ends it,** however large: what it had to spare is lost, and the next line starts from nothing, with only those
   kinds doubled whose pieces fell in that turn. A deck whose turn goes on after it lands can do both in one.
 - **On Regular:** 65 in 100 of his health, 10 a piece, 8 for his own blow. That is still more health than the Receiver's there, the

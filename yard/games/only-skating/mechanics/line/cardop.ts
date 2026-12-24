@@ -12,14 +12,15 @@
 
 import type { Amount, AmountNow, CardFace, CardOpTextAt, CardUid, Effect, EncSim, EnemyUid, EventLog, PlayedTo } from "../../../../packages/core/src/index.ts";
 import { SCREEN_SEED, addBlock, cloneState, defOf, emitMech, encSim, faceOf, loseForRun, playCard, pushEffect, redrawPiles, removable, toHandOrDiscard } from "../../../../packages/core/src/index.ts";
-import { bailiffsCalled, blessingsCounted, blessingWorks } from "../state.ts";
+import { bailiffsCalled, blessingWorks } from "../state.ts";
 import type { ActKey, CardLine, Clause, Kind, LineCard, LineState, LineView, Reader } from "../types.ts";
 import { CARD_ACTS, KINDS, LINE, LINE_EV, barSize, emptyBar } from "../types.ts";
-import { NO_SKIN, ONE_A_TURN, PONY_TIMES, RIDE_FIRST, SKIN_COSTS, countsTimes, gotBetter, isPony, isSkin, mustRide, saysNo, skinned, trickDone } from "./boards.ts";
+import { NO_SKIN, ONE_A_TURN, RIDE_FIRST, SKIN_COSTS, countsTimes, gotBetter, isPony, isSkin, mustRide, saysNo, skinned, trickDone } from "./boards.ts";
 import type { At } from "./effects.ts";
 import { ACTS, COUNTS, LAP, PURSES, atNow, clausesOf, comesHidden, costHeard, countSaid, fire, firePlay, fxNow, heldNow, loseHealth, perSaid, playedBack, priceNow, standing, stood } from "./effects.ts";
 import { landMidTurn } from "./payload.ts";
 import { blessingSize, symbolBlock, holds, kindHere, printOf, putOnBar, seconds, symbolsHere } from "./bar.ts";
+import { againNow, bringsNow, partsBring } from "./brings.ts";
 import { isChip } from "./chipper.ts";
 import { costsNothing, eats, lineStarts, playedOnce, waited } from "./company.ts";
 import { ANSWER_FIRST, crowdAsks, crowdCount, ofTheCall } from "./crowd.ts";
@@ -80,8 +81,7 @@ function join(es: EncSim, s: LineState, uid: CardUid, n: number, share: number, 
   const no = isTrick && saysNo(s, kind);
   const stale = trick && ((kind !== null && kind === staleKind(es, s)) || hushedNow(es, s));
   let points = Math.max(0, n);
-  const nose = trick && s.tricksThisTurn === 0 && holds(es, "shrine_nose") ? t.parts.shrineNose * (faceOf(es.game, es.run, uid)?.cost ?? 0) : 0;
-  const cracked = trick && holds(es, "cracked_deck") ? t.parts.crackedDeck * blessingsCounted(es) : 0;
+  const { nose, cracked } = trick ? partsBring(es, s, uid) : { nose: 0, cracked: 0 };
   const heavy = trick && holds(es, "heavy_wheels") ? heavyPoints(t, d.key, tier) : 0;
   const local = isTrick && kind !== null && kind === s.spot.kinds[0] && holds(es, "locals_only") ? t.parts.localsPoints : 0;
   // What the Notched Deck has cut into it, or The Same Ten put on it, is its own by now.
@@ -158,12 +158,11 @@ const PLACE = "place";
 /** The play is counted, and a card she has played in this line before does less (`stale.ts`). A card that waited goes off once more for each turn it did; a trick that cost her nothing, under the Twin Tail, does what it does twice; and one trick a turn happens as often as its board says (core `playing`). */
 export function linePlaying(es: EncSim, s: LineState, card: CardUid, cost: number, once: Effect): Effect {
   const effect = waited(s, card, wornOps(once, playCounts(es, s, card)));
-  const twin = cost <= 0 && holds(es, "twin_tail");
-  const pony = isPony(es.game) && s.tricksThisTurn === 0;
+  const { twin, pony } = againNow(es, s, cost);
   const again = (ev: string): Effect[number] => ({ op: "mech", id: LINE, ev, n: 1 });
   const place = spotMinds(es, s) ? [again(PLACE)] : [];
-  if ((!twin && !pony) || !printsNow(es, s, card)) return place.length === 0 ? effect : [...effect, ...place];
-  return [...effect, ...(pony ? Array.from({ length: PONY_TIMES - 1 }, () => again(PONY)) : []), ...(twin ? [again(TWIN)] : []), ...place];
+  if (twin + pony === 0 || !printsNow(es, s, card)) return place.length === 0 ? effect : [...effect, ...place];
+  return [...effect, ...Array.from({ length: pony }, () => again(PONY)), ...Array.from({ length: twin }, () => again(TWIN)), ...place];
 }
 
 /**
@@ -367,20 +366,21 @@ function playedFor(es: EncSim, card: CardUid): number {
   return n ?? 0;
 }
 
-/** What a card in hand counts to now ("(15 now)", after its count's words; core `amountNow`): its reader's pay, else its first counted clause's; null for a card that counts nothing. */
+/** What a card in hand counts to now ("(15 now)", after its count's words; core `amountNow`): its reader's pay, else its first counted clause's, as many times over as the place counts them (`brings.ts`); null for a card that counts nothing. */
 export function readerNow(es: EncSim, s: LineState, card: CardUid): AmountNow | null {
+  const over = Math.max(1, bringsNow(es, s, card).times);
   // Regression (2026-12-24, the wiki's answers played again): Duck! and Come At Me said "4 now" of Long Masks who hid their move, and 74 came; and at Lord
   // Alabaster's Collection Come At Me said 12 and gave 22, since its own flip changes what the place does.
   for (const c of clausesOf(es, card)) {
     const d = c.on === "play" ? c.do.find((x) => x.per === "coming") : undefined;
-    if (d !== undefined) return { n: comesHidden(es) ? null : playedFor(es, card), after: perSaid(d, c.purse) };
+    if (d !== undefined) return { n: comesHidden(es) ? null : playedFor(es, card) * (d.act === "points" ? over : 1), after: perSaid(d, c.purse) };
   }
   const at = dataOf(es, card);
   const share = es.run.deck[card] === undefined ? 1 : shareNext(es, s, card);
-  if (at?.d.reader !== undefined) return { n: worn(readerPays(es, s, card, at.d.reader, at.tier), share), after: countSaid(at.d.reader.count) };
+  if (at?.d.reader !== undefined) return { n: worn(readerPays(es, s, card, at.d.reader, at.tier), share) * (at.d.reader.pays === "points" ? over : 1), after: countSaid(at.d.reader.count) };
   const face = es.run.deck[card] === undefined ? null : faceOf(es.game, es.run, card);
   const block = (face?.effect ?? []).reduce((n, op) => n + (op.op === "block" && typeof op.amount === "number" ? worn(op.amount, share) : 0), 0);
   const print = at === null ? emptyBar() : wornBar(printOf(es, s, at.d, at.tier), share);
   const now = fxNow(es, s, card, print, block + symbolBlock(es, s, print));
-  return now === null ? null : { n: now.n, after: perSaid(now.d, now.c.purse) };
+  return now === null ? null : { n: now.n * (now.d.act === "points" ? over : 1), after: perSaid(now.d, now.c.purse) };
 }

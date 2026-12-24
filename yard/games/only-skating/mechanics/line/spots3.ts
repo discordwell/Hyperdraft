@@ -238,6 +238,7 @@ export const SPOTS3: Readonly<Record<string, SpotRow>> = {
     pays: [],
     place: true,
     counts: ({ s }, _, card) => (card.nth !== THIRD ? 1 : tricksOf(s)[tricksOf(s).indexOf(card) + 1]?.nth === THIRD + 1 ? 2 : 0),
+    countsSays: () => "A turn's third trick scores nothing until you play a fourth.",
     joined: ({ es, s, now }) => {
       now.n = s.tricksThisTurn;
       if (now.n === THIRD) placeCostsHer({ es, s }, third(isHard(es)));
