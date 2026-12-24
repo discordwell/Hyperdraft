@@ -479,7 +479,9 @@ function Stop(props: {
   const { who } = props;
   const page = useStopPage(who === undefined ? s : { ...s, name: who.name }, word);
   const { name: _, ...unnamed } = s;
-  const line = [who === undefined ? stopLine(s) : `${what}. ${stopLine(unnamed)}`.trim(), ahead ? (props.planned ? PLOT_LINE.marked : PLOT_LINE.mark) : ""].filter((x) => x !== "").join(" ");
+  // One whose words are its kind's alone says what such a stop is, as the key does.
+  const kind = useKindTerm(word), short = ahead || open ? (says === "" && who === undefined && s.name === undefined ? kind?.short ?? "" : "") : "";
+  const line = [short, who === undefined ? stopLine(s) : `${what}. ${stopLine(unnamed)}`.trim(), ahead ? (props.planned ? PLOT_LINE.marked : PLOT_LINE.mark) : ""].filter((x) => x !== "").join(" ");
   const tip = useTip({ title: who?.name ?? what, line }, { page: who?.page ?? page });
   const label = who === undefined ? word : `${who.name}, ${word}`;
   const size = open ? props.size * 1.12 : props.size;
