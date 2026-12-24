@@ -7,8 +7,10 @@ import type { ReactNode } from "react";
 import type { Effect, EnemyId, IntentView, MovesView, Observation, PartView } from "../../../packages/core/src/index.ts";
 import type { TipWords } from "../../../packages/shell/src/ui/Tip.tsx";
 import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
+import { Words } from "../../../packages/shell/src/ui/Words.tsx";
 import type { CourseView } from "./shape.tsx";
-import { bothSides, encounterOf, metByWalls, movesLine, partsOf, playedGame } from "./table.tsx";
+import type { Mark } from "./table.tsx";
+import { HOUSED, bothSides, encounterOf, metByWalls, movesLine, partsOf, playedGame, stepSign } from "./table.tsx";
 
 type MoveSign = { readonly glyph: string; readonly n: number | null; readonly times: number };
 type Move = { readonly signs: readonly MoveSign[]; readonly next: boolean };
@@ -51,9 +53,9 @@ function writtenMove(o: Observation, enemy: EnemyId, at: number | null, name: st
 
 const NOTHING: MoveSign = { glyph: "void", n: null, times: 1 };
 /** A move's parts as signs; in the dark without a number. */
-function signsOf(parts: readonly PartView[], dark: boolean): readonly MoveSign[] {
+function signsOf(enemy: EnemyId, parts: readonly PartView[], dark: boolean): readonly MoveSign[] {
   const all = parts.flatMap((p): readonly MoveSign[] => partsOf(p) ?? [{ glyph: "act", n: null, times: 1 }]);
-  return all.length === 0 ? [NOTHING] : all.map(({ glyph, n, times }) => (dark ? { glyph, n: null, times: 1 } : { glyph, n, times }));
+  return all.length === 0 ? [NOTHING] : all.map(({ glyph: g, n, times }) => ({ glyph: enemy === HOUSED ? stepSign(g) : g, ...(dark ? { n: null, times: 1 } : { n, times }) }));
 }
 
 /** What a foe on the page brings to its row: its move as its head shows it, and what the course says of it (none of a foe who has not come in). */
@@ -67,14 +69,14 @@ export function movesRow(o: Observation, enemy: EnemyId, m: MovesView | undefine
   const random = m.then.kind === "pick", names = [...m.opener, ...(m.then.kind === "pick" ? m.then.options : m.then.order)];
   const move = (name: string, i: number | null): Move => {
     const next = i === null || i === m.next || (random && m.next === undefined && m.instead === undefined && shown?.name === name && !shown.hesitate);
-    if (next && lands?.name === name) return { signs: signsOf(lands.parts, false), next };
+    if (next && lands?.name === name) return { signs: signsOf(enemy, lands.parts, false), next };
     const at = i === null ? undefined : now?.[i];
     // The same blow from behind her, and past her walls, as its head shows them.
     const read = (parts: readonly PartView[]): readonly PartView[] => {
       const it = bothSides({ action: "" as IntentView["action"], name, text: name, hesitate: false, nothing: null, parts }, here?.course);
       return (here?.held === true ? metByWalls(it) : it)!.parts;
     };
-    return { signs: signsOf(at === undefined ? writtenMove(o, enemy, i, name, here !== undefined) : read(at), dark), next };
+    return { signs: signsOf(enemy, at === undefined ? writtenMove(o, enemy, i, name, here !== undefined) : read(at), dark), next };
   };
   const all = names.map(move), first = m.opener.length;
   return {
@@ -120,5 +122,24 @@ function MovesStrip(props: { readonly row: MovesRow }): ReactNode {
   );
 }
 
+/**
+ * A foe's words with the one sign of his rule beside its sentence, under what he does next, in the size of the words over it
+ * (2026-12-24, as asked: "One sign for one thing in the whole game, the explanation of each in one or two sentences").
+ */
+export function withRule(name: string, { next, rule }: { readonly next: string; readonly rule: string }, own: Mark | null): TipWords {
+  if (own === null) return { title: name, line: `${next} ${rule}`.trim() };
+  const node = (
+    <div data-rule-said={own.glyph} style={{ display: "grid", gridTemplateColumns: "22px 1fr", gap: 6, alignItems: "start", fontSize: "var(--fs-sm)", lineHeight: "var(--lh-body)" }}>
+      <span style={{ display: "grid", placeItems: "center", height: "1.4em" }}><Glyph name={own.glyph} size={20} /></span>
+      <span><b>{own.tip.title}.</b> <Words text={rule} /></span>
+    </div>
+  );
+  return { title: name, line: next, extra: { key: `${own.glyph}:${own.tip.title}:${rule}`, node } };
+}
+
 /** A foe's words with its row of moves under them. */
-export const withMoves = (words: TipWords, row: MovesRow | null): TipWords => (row === null ? words : { ...words, extra: { key: JSON.stringify(row), node: <MovesStrip row={row} /> } });
+export function withMoves(words: TipWords, row: MovesRow | null): TipWords {
+  if (row === null) return words;
+  const over = words.extra, key = JSON.stringify(row), strip = <MovesStrip row={row} />;
+  return { ...words, extra: over === undefined ? { key, node: strip } : { ...over, key: `${over.key}|${key}`, node: <div style={{ display: "grid", gap: 8 }}>{over.node}{strip}</div> } };
+}

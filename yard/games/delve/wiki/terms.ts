@@ -296,7 +296,7 @@ const KEEPSAKE_SAYS: Readonly<Record<string, Says>> = {
   feltboots: { reads: [T.mark] },
   crock: NONE,
   vest: { makes: [T.guard] },
-  hardhat: { reads: [T.dark, T.guard] },
+  hardhat: { reads: [T.dark] },
   saltpouch: NONE,
   wedgebag: { status: { term: T.cracks, on: "foes", ways: ["puts"] } },
   gloves: { status: { term: T.rise, on: "you", ways: ["puts"] } },
@@ -458,8 +458,8 @@ const MORE_GOLD = `${saidOnce(`To gain more gold, ${[...new Set(roles.makes(T.go
  * upgrade, poison), by the page that answers it. A phrase finds its page over a term said in passing; one word does not.
  */
 const ASKS: Readonly<Record<string, readonly string[]>> = {
-  [`t:${T.guard}`]: ["shield", "armor", "armour", "defend", "defence", "defense"],
-  [`t:${T.dark}`]: ["through my shield", "through my guard", "ignored my guard", "can't see", "hidden intent", "hidden move"],
+  [`t:${T.guard}`]: ["shield", "armor", "armour", "defend", "defence", "defense", "through my shield", "through my guard", "ignored my guard"],
+  [`t:${T.dark}`]: ["can't see", "hidden intent", "hidden move"],
   [`t:${T.rise}`]: ["strength", "hit harder", "hits harder", "stronger", "more damage"],
   [`t:${T.undermined}`]: ["vulnerable", "take more damage", "takes more damage"],
   [`t:${T.blinded}`]: ["weak", "weaker", "less damage"],
@@ -488,6 +488,9 @@ const ASKS: Readonly<Record<string, readonly string[]>> = {
   "e:delve_wolf": ["wolf", "wolves"],
   "e:delve_bear": ["bear"],
   "e:delve_tor": ["the tor"],
+  "e:delve_adder": ["adder"],
+  "e:delve_badger": ["badger"],
+  "e:delve_toad": ["toad"],
   "e:delve_dam": ["the mother"],
   "e:delve_gnawer": ["gnawer"],
   "e:delve_eel": ["eel"],
@@ -598,7 +601,7 @@ export const terms: GameTerms = {
       forms: ["levels?"],
       short: "How strong a card is. Each level makes its hits, its Guard, its walls and its digs bigger. A card can gain levels from the cards to its left.",
       page: [
-        `The cards you start with are at level ${game.content.tuning.starterTier ?? 0}. The notches in a card's frame count its level.`,
+        `The cards you start with are at level ${game.content.tuning.starterTier ?? 0}. Each + behind a card's name is one raise: Pick+ is at level ${(game.content.tuning.starterTier ?? 0) + 1}. The notches in its frame count the level it activates at.`,
         "The forge raises a card a level at a time after a fight.",
         // As asked, 2026-12-23: the one place that says what a right click does.
         "Right-click a card to see where its numbers come from, and the card a level higher.",
@@ -843,10 +846,10 @@ export const terms: GameTerms = {
       forms: ["in the dark", "unlit"],
       short: "Where no light falls. What the dark does depends on the place: a light ends it, for every foe.",
       page: [
-        "On the meadow the front foe stands in the light of your lamp, and stays in it for that turn if another steps in front of it. Every unlit foe behind it hides its intent, and its hits pass your Guard, not your walls.",
+        "On the meadow the front foe stands in the light of your lamp, and stays in it for that turn if another steps in front of it. Every unlit foe behind it hides its intent.",
         `In the caves every unlit night thing is Ravenous: each of its hits deals ${COURSE_TUNING.ravenous} more.`,
         "In the Old Country no foe's intent shows until a light stands.",
-        `While you carry a Hard Hat, each hit from a foe in the dark deals ${KEEP.hardhat.less} less, in every place, and your Guard meets it on the meadow too.`,
+        `While you carry a Hard Hat, each hit from a foe in the dark deals ${KEEP.hardhat.less} less, in every place.`,
         "The dark hides the move a foe will make next, never the order of the moves it repeats.",
       ],
       rules: ["light.fell", "light.salt", "light.hall", "light.order"],
@@ -878,11 +881,10 @@ export const terms: GameTerms = {
       short: "It takes a hit before your walls and your health do. Yours is gone as your next turn starts, but for the half a Standing Stone keeps.",
       page: [
         "After Get Behind the Wall your walls meet each hit before it, until your next turn.",
-        "On the meadow a hit from a foe in the dark passes Guard.",
         "On Hard it meets what comes from behind you first, then the rest of the blow.",
         "Foes gain Guard by their moves. It takes your hits before their health does, and is gone as their next turn starts.",
       ],
-      rules: ["course.guard-first", "light.fell"],
+      rules: ["course.guard-first"],
     }),
     row({
       id: T.batter,
@@ -900,7 +902,7 @@ export const terms: GameTerms = {
       // Only a hit's reach: "the Work reaches it" and "the noise reaches 3" are other senses (W1 r1 p1, looker-rules F1,
       // LN450), so a form is the keyword's own phrase.
       forms: ["Reach", "reach(?:es)? past", "(?<=hits? that )reach(?:es)?"],
-      short: "A hit that reaches passes your walls. Your Guard still takes it, unless the meadow's dark hides the foe.",
+      short: "A hit that reaches passes your walls. Your Guard still takes it.",
       page: [
         "To stop it at your walls, lay Get Behind the Wall, for one turn, or stand a Gatepost to their left.",
         "A foe's move that reaches says so: \"reaches past your walls\".",
@@ -930,7 +932,7 @@ export const terms: GameTerms = {
       page: [
         `${listed(SNAPS)} ${SNAPS.length === 1 ? "snaps" : "snap"}. Each one's page says for how much.`,
         "Only a card laid this Work makes it snap, not a thing that stood before. A foe the hit fells or stops still does not snap.",
-        "The snap is a hit of its own: it meets your Guard even from the dark, its Rise does not add to it, and a Hard Hat takes nothing off it.",
+        "The snap is a hit of its own: it meets your Guard, its Rise does not add to it, and a Hard Hat takes nothing off it.",
         "A wall laid to the left of the hits stands before they land. The Den Mother snaps past any wall, and only Guard meets it.",
       ],
       rules: ["course.snaps"],

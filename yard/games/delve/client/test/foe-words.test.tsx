@@ -12,7 +12,7 @@ import { engine } from "../engine.tsx";
 import type { MovesRow } from "../foe-moves.tsx";
 import { movesRow } from "../foe-moves.tsx";
 import type { DelveObs } from "../shape.tsx";
-import { bothSides, courseOf, encounterOf, foeSaid } from "../table.tsx";
+import { bothSides, courseOf, encounterOf, foeSaid, headOf, intentOf, onFeet } from "../table.tsx";
 
 const words = (s: string): number => s.split(/\s+/).filter((w) => w !== "").length;
 /** The one foe of a fight on `move`, lit, with nothing laid. */
@@ -49,11 +49,27 @@ describe("a foe's explanation", () => {
       }
   });
 
+  // Regression (a test player, 2026-12-24): pointing at the Mason said his push and his Break and not his steps, and a Risen Stone's said nothing of the cards it gives back.
+  it("says the Mason's steps, and that the cards stuck in a Risen Stone come back", () => {
+    for (const [hard, n] of [[false, 7], [true, 8]] as const) expect(said(shown("maren", "Spear", hard))).toContain(`Cards on his steps break them, or he treads each for ${n}.`);
+    expect(said(shown("stone", "Settle", false))).toContain("three stuck cards split it, and it gives every card back.");
+  });
+
   it("reads off his content the moves the page does not show, two of one name each its own", () => {
     const { o, e } = shown("stowe", "Blow", false), written = movesRow(o.inner, e.enemy, e.moves)!;
     const signs = (r: MovesRow) => [...r.once, ...r.round].map((m) => m.signs.map((s) => s.glyph).join(" "));
     expect(signs(written)).toEqual(signs(row({ o, e }, "")));
     expect(new Set(signs(written)).size).toBe(5);
+  });
+
+  // Found 2026-12-24: his row had the fist for a step that has the foot over his head and on its two blocks.
+  it("has the King's house step by the foot, as over his head, whether the page shows its numbers, hides them or has yet to see it", () => {
+    const at = shown("kinghouse", "Step", true), { o, e } = at, c = courseOf(o)!;
+    const over = onFeet(headOf(intentOf(bothSides(e.intent, c), false)).over, c.foes[0])!.chips.map((x) => x.glyph);
+    const steps = (r: MovesRow) => [...r.once, ...r.round].flatMap((m) => m.signs.map((s) => s.glyph)).filter((g) => ["foot", "hit", "reach", "behind"].includes(g));
+    const rows = [row(at, "Step"), movesRow(o.inner, e.enemy, e.moves, { intent: null, course: c, uid: -1, held: false })!, movesRow(o.inner, e.enemy, e.moves)!];
+    expect(new Set([...over, ...rows.flatMap(steps)])).toEqual(new Set(["foot"]));
+    for (const r of rows) expect(steps(r).length).toBeGreaterThan(0);
   });
 
   it.each(FOE_KEYS)("%s: his row has every move of his order, one of them next, and each number is the one over his head once it is", (key) => {

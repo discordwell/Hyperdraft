@@ -123,11 +123,11 @@ export const NOISE_EXAMPLES: readonly ModuleExample[] = [
     script: [
       work("{Door}@0,{Brace1}@1,{Mattock}@2"),
       expect(noiseSaid("marked:1", "arrived:1"), { check: "enemies", are: ["Wolf", "DiggerA", "DiggerB"] }),
-      // The front Digger's 9 met Guard, and the other's 9 came past it, from the dark. Just in, the wolf sits the next
-      // foes' turn out too: the Diggers alone strike, 4 twice each.
-      expect({ check: "hp", is: 61 }),
+      // Both Diggers' 9 met Guard. Just in, the wolf sits the next foes' turn out too: the Diggers alone strike, 4 twice
+      // each.
+      expect({ check: "hp", is: 70 }),
       work(""),
-      expect({ check: "hp", is: 45 }),
+      expect({ check: "hp", is: 54 }),
     ],
   },
   {
@@ -157,12 +157,11 @@ export const NOISE_EXAMPLES: readonly ModuleExample[] = [
     script: [
       expect(heard("next.name", "Starving Wolf"), heard("next.level", 1)),
       work(`${braces(1, 2)},{Mattock}@2`),
-      // He came in as the Work ended, and the Diggers alone struck, 9 each. The one that stood in front is in her lamplight
-      // for this turn yet, so its 9 met Guard; the other's 9 came past it, from the dark.
-      expect(noiseSaid("marked:1", "arrived:1"), { check: "enemies", are: ["Wolf", "DiggerA", "DiggerB"] }, heard("next", null), { check: "hp", is: 61 }),
+      // He came in as the Work ended, and the Diggers alone struck, 9 each, which met Guard.
+      expect(noiseSaid("marked:1", "arrived:1"), { check: "enemies", are: ["Wolf", "DiggerA", "DiggerB"] }, heard("next", null), { check: "hp", is: 70 }),
       // His bite for 8, and theirs, 4 twice each.
       work(""),
-      expect({ check: "hp", is: 37 }),
+      expect({ check: "hp", is: 46 }),
     ],
   },
   {

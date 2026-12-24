@@ -9,7 +9,7 @@
 // What a foe leaves on the course for good (a stone) is the course's, not the foe's: `FoeState` goes when it falls.
 
 import type { EncSim, FallenFoe, FoeAttack } from "../../../../../packages/core/src/index.ts";
-import type { AtBlock, Built, CourseCardData, CourseState, Dealt, FoeHit, FoeRef, FoeSign, FoeState, LaidAt, Tallied } from "../../types.ts";
+import type { AtBlock, Built, CourseCardData, CourseState, Dealt, FoeHit, FoeRef, FoeSign, FoeState, LaidAt, OnBlocks, Tallied } from "../../types.ts";
 
 /** What every hook of a foe is given. */
 export type FoeCtx = {
@@ -32,17 +32,21 @@ export type FoeCtx = {
   /** The blocks a card may be laid on now with nothing standing there, left to right. */
   readonly open: () => readonly number[];
   /** Says what it does to something of Wren's, as it does it: the line in the log and the mark on the page. */
-  readonly sign: (kind: FoeSign["kind"], on: FoeSign["on"], n?: number, /** The thing of hers that brings it about, by its uid. */ by?: number) => void;
+  readonly sign: (kind: FoeSign["kind"], on: FoeSign["on"], n?: number, /** The thing of hers that brings it about, by its uid. */ by?: number, /** Of the King's number. */ gold?: Pick<FoeSign, "off" | "whole">) => void;
   /** Says that another foe steps onto a block of hers, and for which card of hers. */
   readonly steps: (who: FoeRef, block: number, by?: number) => void;
   /** A blow at Wren beside its move, dealt as a move's hit is: its statuses, her Guard and her walls, `flags` as a move's. One it makes as it falls has none of its statuses. */
-  readonly strike: (amount: number, flags?: readonly string[], /** The walls of hers, by their uids, that do not meet it. */ unmet?: readonly number[]) => void;
+  readonly strike: (amount: number, flags?: readonly string[], /** The walls of hers, by their uids, that do not meet it. */ unmet?: readonly number[], /** What is left of it, where something took the rest already. */ most?: number) => void;
   /** One hit at Wren that comes through the ground, dealt as a move's hit is: neither her walls nor her Guard meet it. `most`: what is left of it for her, where something held the rest. */
   readonly strikeUp: (amount: number, most?: number) => void;
   /** The first hit of the move it shows, as the move says it and before its statuses; null for a move that hits nothing. */
   readonly first: () => number | null;
   /** What a blow of `amount` at Wren is with its statuses in it, before her Guard; without an amount, all the hits of the move it shows. */
   readonly lands: (amount?: number) => number;
+  /** What another move of its own would land for, all its hits together, with `more` on each. */
+  readonly wouldLand: (move: string, more: number) => number;
+  /** What a hit of hers of `amount` comes to on it, with her keepsakes, her Rise and its statuses in it, its Guard still to meet. */
+  readonly meets: (amount: number) => number;
   /** Its Rise now. */
   readonly rise: number;
   /** The dark has drawn in on the fight, as this turn started (rule noise.draws-in). */
@@ -59,6 +63,8 @@ export type FoeCtx = {
   readonly fall: () => void;
   /** As it falls it goes over onto another foe, and says so: one hit of all the health it came in with, no status in it, the other's Guard first. */
   readonly topple: (onto: FoeRef) => void;
+  /** One hit on itself, and if it still stands one on Wren. Both are the numbers given, whatever statuses anybody has; hers meets her Guard, then her walls. */
+  readonly blast: (it: number, her: number) => void;
   /** Leaves a stone on a block where nothing of hers stands and no foe holds, and says so; false where it cannot. */
   readonly stone: (block: number) => boolean;
 };
@@ -84,6 +90,8 @@ export type WorkDone = {
 export type Foe = {
   /** Its question in a line or two with its number, word for word as the design has it: in the text game and on its wiki page, and on its hover where that has no `brief`. */
   readonly says: (hard: boolean, /** Its own number this turn (`FoeState.n`), in a fight; none on its wiki page. */ n?: number, /** The block it is at (`FoeState.at`), from 0, in a fight. */ at?: number) => string;
+  /** Its own number is what a blow of it strikes for, so its question says it as it lands on Wren, its Rise and the rest in it, as the page's signs do. */
+  readonly strikesFor?: true;
   /** The same in one sentence, on its hover (as asked, 2026-12-23: "one sentence for what he does next, one for his own rule"); the rest is on its wiki page. Absent where `says` is one sentence. */
   readonly brief?: Foe["says"];
   /** The rest of its rule, for its wiki page: what counts and what does not. */
@@ -109,16 +117,24 @@ export type Foe = {
   readonly covers?: (me: FoeState) => readonly [number, number] | null;
   /** The line as a hit from blocks `from` to `to` finds it, front to back; `who` is the end the hit looks from. -1 beside the course. A hit on every foe asks nothing. */
   readonly line?: (x: FoeCtx, line: readonly FoeRef[], who: "front" | "farthest", from: number, to: number) => readonly FoeRef[];
+  /** It lies along the course in pieces: those a hit from blocks `from` to `to` strikes, each with the whole hit; with `every`, a hit on every foe. -1 beside the course. */
+  readonly pieces?: (x: FoeCtx, from: number, to: number, every: boolean) => readonly number[];
   /** The Work starts, with the row as she laid it: nothing has fired. */
   readonly starts?: (x: FoeCtx, laid: readonly LaidAt[]) => void;
   /** The Work comes to a block, before it fires, an empty one too. */
   readonly before?: (x: FoeCtx, at: AtBlock) => void;
+  /** A card or thing of hers on the course is about to hit a foe, or to dig, in the Work. */
+  readonly swings?: (x: FoeCtx, at: OnBlocks) => void;
+  /** The Work has lit a light of hers on a block. */
+  readonly lights?: (x: FoeCtx, at: OnBlocks) => void;
   /** What she is spared as a card of hers breaks a stone it laid: what it would have struck for from there. */
   readonly spares?: (x: FoeCtx) => number;
   /** It stops a hit on any foe, itself or another (true). A stopped hit does nothing at all. */
   readonly stops?: (x: FoeCtx, hit: FoeHit) => boolean;
   /** How much of a hit on it gets in: `hit.amount` for all of it, 0 to stop it. A stopped hit does nothing at all. */
   readonly lets?: (x: FoeCtx, hit: FoeHit) => number;
+  /** How much gets in of what takes health from it and is no hit of hers: all its Cracks at once, or one who falls on it. Absent: all of it. */
+  readonly loses?: (x: FoeCtx, n: number) => number;
   /** The most a hit on it may land for, its Guard's part and its statuses in it. What it cuts off is lost; a hit cut to 0 is stopped. Absent: no most. */
   readonly most?: (x: FoeCtx, hit: FoeHit) => number;
   /** A hit has landed on it and it still stands; the Work's tally so far has it in. */
@@ -154,6 +170,8 @@ export type Foe = {
   readonly spent?: (x: FoeCtx) => number;
   /** What it strikes for a turn by what it holds, on average over its order, before her Guard. */
   readonly blows?: (x: FoeCtx) => number;
+  /** What it strikes for in its next turn alone by what it holds now, before her Guard. */
+  readonly owes?: (x: FoeCtx) => number;
   /** The Works a thing of hers on the course has, the next one with them, before this foe has it down, as things stand; Infinity where it leaves it alone. */
   readonly works?: (x: FoeCtx, thing: Built) => number;
 };

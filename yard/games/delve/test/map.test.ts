@@ -203,7 +203,7 @@ describe("what each stop shows and does (LN28, LN46)", () => {
         }
         expect(new Set(hard).size, `seed ${n}, act ${act}`).toBe(hard.length);
       }
-    expect([...met].sort()).toEqual(["3 Leaning Stones", "Foreman", "Lake Serpent", "Lamp-thief", "Shield-bearer", "The Great Tor", "The King", "The Mason", "The Thaw"]);
+    expect([...met].sort()).toEqual(["3 Leaning Stones", "Foreman", "Lake Serpent", "Lamp-thief", "Shield-bearer", "The Adder", "The Badger", "The Great Tor", "The King", "The Mason", "The Thaw"]);
   });
 
   // A4 r3 (2026-12-19; LN469, LN480): Keld's bench, which stood here and offered a card for the taking, is one event of

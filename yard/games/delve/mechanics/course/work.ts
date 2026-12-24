@@ -211,6 +211,14 @@ const fireCourse: WorkFn = (c, row, port, r, up = 0) => {
   const litFoe = (foe: FoeRef, all: readonly FoeRef[]): boolean => lit(c, r.data) || (r.place === "fell" && all[0] === foe);
   /** The foes `who` names. A hit from blocks `b` to `end` finds the front and the farthest of the line it can reach from there (2026-12-22, course/foes; -1 beside the course). */
   const foesOf = (who: Who, b = -1, end = b): FoeRef[] => {
+    const found = named(who, b, end);
+    if (who !== "front" && who !== "farthest") every.add(found);
+    return found;
+  };
+  /** The foes found by a word for all of a kind ("every", "lit"), and not by a place in the line. */
+  const every = new WeakSet<readonly FoeRef[]>();
+  const sweep = (foes: readonly FoeRef[]): Pick<StrikeOpts, "sweeps" | "every"> => ({ sweeps: foes.length > 1, every: every.has(foes) });
+  const named = (who: Who, b: number, end: number): FoeRef[] => {
     const all = port.foes();
     switch (who) {
       case "front":
@@ -245,7 +253,8 @@ const fireCourse: WorkFn = (c, row, port, r, up = 0) => {
    * whatever the row (T5 r3, the spikes' acts in order).
    */
   const strike = (card: number, foes: readonly FoeRef[], amount: (foe: FoeRef) => number, opts: StrikeOpts = {}): void => {
-    const how = foes.length > 1 ? { ...opts, sweeps: true } : opts, b = opts.block ?? -1;
+    const all = sweep(foes), b = opts.block ?? -1;
+    const how: StrikeOpts = { ...opts, sweeps: all.sweeps === true || opts.sweeps === true, every: all.every === true || opts.every === true };
     // Nobody is in reach of it, for the foes left are under the ground: stopped as any other hit, and the page strikes it through.
     if (foes.length === 0 && r.noHits !== true && lineFrom("front", b, b < 0 ? b : b + (slots[b]?.width ?? 1) - 1).length === 0) {
       const under = port.foes()[0], own = under === undefined ? 0 : amount(under);
@@ -256,13 +265,25 @@ const fireCourse: WorkFn = (c, row, port, r, up = 0) => {
       if (port.over()) return;
     }
   };
-  /** One hit of `strike`'s, and what it dealt; null for one not made. */
+  /** One hit of `strike`'s, and what it dealt; null for one not made. A foe that lies along the course has it in each piece the hit finds. */
   const strikeOne = (card: number, f: FoeRef, amount: (foe: FoeRef) => number, opts: StrikeOpts): Dealt | null => {
+    const b = opts.block ?? -1;
+    let dealt: Dealt | null = null;
+    for (const piece of port.foesAsk?.pieces(f, b, b < 0 ? b : b + (slots[b]?.width ?? 1) - 1, opts.every === true) ?? [undefined]) {
+      dealt = hitOne(card, f, amount, opts, piece);
+      if (port.over() || !port.foes().includes(f)) break;
+    }
+    return dealt;
+  };
+  const hitOne = (card: number, f: FoeRef, amount: (foe: FoeRef) => number, opts: StrikeOpts, piece: number | undefined): Dealt | null => {
     if (r.noHits === true || !port.foes().includes(f)) return null;
     const own = amount(f);
     if (own <= 0) return null;
+    // A foe may answer the blow before it lands (course/foes `swings`), and fall to its own answer.
+    if ((opts.block ?? -1) >= 0) port.foesAsk?.swings({ card, block: opts.block!, width: slots[opts.block!]?.width ?? 1 });
+    if (port.over() || !port.foes().includes(f)) return null;
     const lift = own + lifted(card, f, opts);
-    const hit = { card, block: opts.block ?? -1, width: slots[opts.block ?? -1]?.width ?? 1, laid: laidNow.has(card), edge: opts.edge === true, amount: lift, ...(opts.sweeps === true ? { sweeps: true as const } : {}) };
+    const hit = { card, block: opts.block ?? -1, width: slots[opts.block ?? -1]?.width ?? 1, laid: laidNow.has(card), edge: opts.edge === true, amount: lift, ...(opts.sweeps === true ? { sweeps: true as const } : {}), ...(piece === undefined ? {} : { piece }) };
     // A foe may stop a hit (2026-12-22, course/foes): a stopped hit does nothing, and nothing rides on it.
     const n = port.foesAsk?.lets(f, hit) ?? lift;
     const most = n <= 0 ? 0 : (port.foesAsk?.most(f, hit) ?? Infinity);
@@ -323,6 +344,7 @@ const fireCourse: WorkFn = (c, row, port, r, up = 0) => {
     foes: (who, by) => foesOf(who, ...from(by)),
     front: (by) => frontFrom(...from(by)),
     strike: (card, foes, amount, opts) => strike(card, foes, amount, opts),
+    sweep,
     sized,
     reach: (at, end) => reach(at, end, c.len),
     count: (n, self) => countOf(x, n, self),
@@ -374,7 +396,7 @@ const fireCourse: WorkFn = (c, row, port, r, up = 0) => {
         const line = lineFrom("front", ...fx.aim);
         if (!line.includes(f)) break;
         const need = toFell?.(f) ?? Infinity;
-        const dealt = strikeOne(fx.s.uid, f, size, { block: fx.b, edge: edgeAt(x, fx.s, fx.b), sweeps: foes.length > 1 });
+        const dealt = strikeOne(fx.s.uid, f, size, { block: fx.b, edge: edgeAt(x, fx.s, fx.b), ...sweep(foes) });
         if (dealt === null || port.foes().includes(f) || dealt.amount <= need) break;
         const past = (dealt.amount - need) * times;
         size = () => past;
@@ -458,7 +480,10 @@ const fireCourse: WorkFn = (c, row, port, r, up = 0) => {
       built.lamp = true;
       port.emit("lamped", 1, { card: lamp.card });
     }
-    if (built.lamp === true || isLight(s.data)) lightSet(c, s.uid);
+    if (built.lamp === true || isLight(s.data)) {
+      lightSet(c, s.uid);
+      port.foesAsk?.lights({ card: s.uid, block: b, width: s.width });
+    }
     return built;
   };
 
@@ -708,7 +733,7 @@ const fireCourse: WorkFn = (c, row, port, r, up = 0) => {
           for (const f of all) {
             if (!port.foes().includes(f)) continue;
             if (port.stone(f)) port.emit("stoned", 1, { foe: f });
-            fx.hit([f], hit, { stoned: true, sweeps: all.length > 1 });
+            fx.hit([f], hit, { stoned: true, ...sweep(all) });
           }
           break;
         }

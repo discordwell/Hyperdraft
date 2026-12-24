@@ -54,7 +54,7 @@ function wallHits(x: WorkCtx, w: Built, foes: readonly FoeRef[], amount: number,
     if (!x.foes("every").includes(foe)) continue;
     x.port.emit("wallHits", amount, { card: w.uid, block: w.at, foe });
     if (i === 0 && lost > 0) x.port.emit("robbed", lost, { card: w.uid, block: w.at });
-    x.strike(w.uid, [foe], () => amount, { block: w.at, ...(foes.length > 1 ? { sweeps: true } : {}) });
+    x.strike(w.uid, [foe], () => amount, { block: w.at, ...x.sweep(foes) });
     if (x.port.over()) return;
   }
 }
@@ -228,6 +228,7 @@ export function hitBacks(c: CourseState, data: (card: string) => CourseCardData,
  */
 export function falls(c: CourseState, data: (card: string) => CourseCardData, port: Pick<WorkPort, "toppled" | "backNext" | "emit">, thing: { readonly uid: number; readonly card: string }): void {
   port.toppled(thing.uid);
+  if (c.pieces?.[thing.uid] !== undefined) return;
   const d = data(thing.card);
   if (!isWall(d) && d.feeds !== "cairn") return;
   const up = c.built.filter(onCourse).flatMap((b) => data(b.card).ops.flatMap((o) => (o.op === "rebuild" ? [stepsAt(o.n, b.tier)] : [])));

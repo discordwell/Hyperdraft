@@ -12,6 +12,7 @@ import { COUNTED_HITS, withRise } from "./table.tsx";
 
 /** A card as it stands: at `tier`, of the metal `own`, with what Wren's Rise and her keepsakes add to a hit. Of a laid card, what it counts, the hits it deals and the Guard it gives in the Work as laid. */
 export type Stands = {
+  readonly name: string;
   readonly data: CourseCardData;
   readonly tier: number;
   readonly t: CourseTuning;
@@ -28,7 +29,7 @@ export function wordsNow(c: Stands): FaceWords {
   const data = c.rise === 0 ? c.data : { ...c.data, ops: c.data.ops.map((op) => withRise(op, c.rise)) };
   // A card that digs instead of hitting says that alone, and the hit of a time that finds the seam empty after it. Regression (a stranger, 2026-12-23): a Pick laid on the ore still said "Hit 5".
   if (c.dug > 0 && data.digs !== undefined) {
-    const dig = digFace(data, c.dug, c.tier, c.t, c.own);
+    const dig = digFace(c.name, data, c.dug, c.tier, c.t, c.own);
     return c.dealt === undefined || c.dealt.length === 0 ? dig : { ...dig, rest: [`Hit ${hits(c.dealt, { first: "", rest: [] })}.`, ...dig.rest] };
   }
   const said = standing(data, c), { first } = said;
@@ -42,9 +43,9 @@ export function wordsNow(c: Stands): FaceWords {
 }
 
 /** A card's words with its counts as they stand, or as printed where they come to the printed number, or to none for a card that opens on no number. */
-function standing(data: CourseCardData, { tier, t, own, counted, rise }: Stands): FaceWords {
-  const printed = faceWords(data, tier, t, own);
-  const now = counted === undefined ? printed : faceWords(data, tier, t, own, { ...counted, rise });
+function standing(data: CourseCardData, { name, tier, t, own, counted, rise }: Stands): FaceWords {
+  const printed = faceWords(name, data, tier, t, own);
+  const now = counted === undefined ? printed : faceWords(name, data, tier, t, own, { ...counted, rise });
   // A hit by a count has what is added to each hit once, however high it counts, so its rule can't hold it ("5 per light").
   if (now === printed && rise > 0 && data.ops.some((op) => COUNTED_HITS.has(op.op)) && !data.ops.some((op) => op.op === "hit")) return { ...printed, rest: [...printed.rest, `Each hit does ${rise} more.`] };
   return now.first === printed.first || (printed.first === "" && /\b0\b/.test(now.first)) ? printed : now;

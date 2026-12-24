@@ -4,6 +4,8 @@
 
 import type { Beat, FigureId, Rect, StageScene } from "../../../packages/shell/src/game.ts";
 import type { Place } from "../mechanics/types.ts";
+import type { GoldSeen } from "./gold-moves.ts";
+import type { HouseSeen } from "./house-moves.ts";
 
 /** Where a card acts: the middle of its blocks (a card two wide has a half), or null beside the course. */
 export type Spot = number | null;
@@ -41,9 +43,9 @@ export type LastBeat = Extract<Beat, { readonly beat: "own" }> & { readonly last
 export const lastOf = (b: Beat): LastBeat | null => (b.beat === "own" && "last" in b ? (b as LastBeat) : null);
 
 /** Whose fight it is where a boss stands, by his content id less the pack's own part. */
-export type BossKey = "tor" | "maren" | "stowe";
+export type BossKey = "tor" | "badger" | "maren" | "stowe" | "kinghouse" | "kinggold";
 /** The boss as the page has him now: how much of the height it keeps for him is his own (foe-looks.ts `KING_STANDS`), his Rise, his Guard, and whether he is felled. */
-export type BossSeen = { readonly who: FigureId; readonly is: BossKey; readonly body: number; readonly rise: number; readonly guard: number; /** How much of his health is left, 0 to 1. */ readonly share: number; readonly felled: boolean };
+export type BossSeen = { readonly who: FigureId; readonly is: BossKey; readonly body: number; readonly rise: number; readonly guard: number; /** How much of his health is left, 0 to 1. */ readonly share: number; readonly felled: boolean; /** His walking house, where he comes in that. */ readonly house?: HouseSeen; /** How much of his gold he has on, where he comes in that. */ readonly gold?: GoldSeen };
 
 /** The hole behind Wren that blows come out of (2026-12-23, mechanics/course/behind.ts): how many of the two boards over it are still up. */
 export type HoleSeen = { readonly boards: number };
@@ -78,7 +80,7 @@ export const bedrockOf = (ground: Ground): Exclude<Ground, "ice"> => (ground ===
 export const DUSK: Hour = { gone: 0, round: "meadow" };
 
 /** The scene with the middle of each block of the course, across the stage in its own pixels, and how far down it the blocks begin. */
-export type CourseScene = StageScene & { /** Where what moves means something: each foe with what is said over him, and his plate. The room lies still there (skin/alive.ts). */ readonly told: readonly Rect[]; readonly spots: readonly number[]; readonly row: number; readonly hollow: { readonly x: number; readonly y: number }; /** It is the Mason's room, his cut stone about it. */ readonly yard: boolean; /** Wren has little health left. */ readonly low: boolean; readonly boss: BossSeen | null; readonly hole: HoleSeen | null; /** See `belowOf`; the shell's own `below` is how far the ground goes on under the stage. */ readonly climbedDown: readonly FigureId[]; readonly hour: Hour };
+export type CourseScene = StageScene & { /** Where what moves means something: each foe with what is said over him, and his plate. The room lies still there (skin/alive.ts). */ readonly told: readonly Rect[]; readonly spots: readonly number[]; readonly row: number; /** Where the blocks themselves begin under their cards, and how wide one is. */ readonly tread?: { readonly y: number; readonly w: number }; readonly hollow: { readonly x: number; readonly y: number }; /** It is the Mason's room, his cut stone about it. */ readonly yard: boolean; /** Wren has little health left. */ readonly low: boolean; readonly boss: BossSeen | null; readonly hole: HoleSeen | null; /** See `belowOf`; the shell's own `below` is how far the ground goes on under the stage. */ readonly climbedDown: readonly FigureId[]; readonly hour: Hour };
 /** Where who sleeps by the seam comes up out of his hollow (den.tsx), on the stage; null on a page that lays out none. */
 export const hollowOf = (s: StageScene): CourseScene["hollow"] | null => (s as Partial<CourseScene>).hollow ?? null;
 /** Who has climbed down from the stage's floor onto her course: the page has his feet lower by `BELOW` of his height. */
@@ -95,3 +97,4 @@ export const holeOf = (s: StageScene): HoleSeen | null => (s as Partial<CourseSc
 /** The page's own picture over the tops of the blocks, where the stage's does not reach (course.tsx `data-row-dust`): it begins so many of the stage's cells over the row, and is so many high. */
 export const OVER_ROW = { up: 14, high: 26 } as const;
 export const rowOf = (s: StageScene): number => (s as Partial<CourseScene>).row ?? s.rect.h;
+export const treadOf = (s: StageScene): { readonly y: number; readonly w: number } => (s as Partial<CourseScene>).tread ?? { y: rowOf(s), w: 100 };

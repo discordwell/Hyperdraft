@@ -476,8 +476,8 @@ export type CourseCaseData = {
   readonly asks?: Readonly<Record<string, string>>;
 };
 
-/** `mech.noise` on a case: the kind the place sends when the noise wakes something (6.2). */
-export type NoiseCaseData = { readonly sends: string };
+/** `mech.noise` on a case: the kind the place sends when the noise wakes something (6.2), and the run's flag that keeps it back (the King's horn). */
+export type NoiseCaseData = { readonly sends: string; readonly unless?: string };
 
 /**
  * `mech.course` on an enemy: whether it is a night thing, what the dark woke (2.11). The King's people are not. `snaps`:
@@ -607,6 +607,8 @@ export type CourseState = {
   back?: number;
   /** 2026-12-22: the blocks a foe left a stone on, each with that foe's uid; it outlasts the foe (course/foes/stones.ts). Absent: none. */
   stones?: { [block: string]: number };
+  /** The walls that are pieces of the King's house (course/foes/kinghouse.ts), by their uids: which piece each is, from 0. One that breaks or is thrown down is gone. Absent: none. */
+  pieces?: { readonly [uid: string]: number };
   /** A3 r1 S15: tiers a card keeps for the rest of the fight, by its uid (Hone, Set Aside). Absent: none. Written by families `edges` and `row`. */
   kept?: { [uid: string]: number };
   /** 2026-12-22: tiers a card gains each time it fires for the rest of the fight, by its uid (Hone). Absent: none. Written by family `edges`. */
@@ -679,16 +681,42 @@ export type FoeSign = {
     | "heaves" | "holds"
     /** He sets his staff on a block, for his next move. */
     | "sets"
+    /** A hit on the piece of it over this block leaves the piece `n` health; 0, the piece falls. */
+    | "piece"
+    /** The Badger digs in and falls asleep; is up by himself; or this card of hers, or her noise, wakes him, and each blow of his gains `n` for good. */
+    | "beds" | "up" | "wakes"
     /** As he falls he goes over onto the foe behind him. */
     | "topples"
+    /**
+     * The King's walking house: a foot comes down on a block (`n`: what it strikes for), what stands there holds it (`by`:
+     * the wall; none for the shield she carries), the house falls over, and a piece falls off it onto a block and stands
+     * there as a wall (`n`: its health).
+     */
+    | "stomps" | "trips" | "falls" | "sheds"
     /** What is in it is hers as it falls, for this card of hers; or it is lost. */
-    | "opens" | "crumbles";
+    | "opens" | "crumbles"
+    /**
+     * The King in gold. This card of hers, or on him what is no hit (his Cracks), takes `off` from his number; his menders
+     * hang all of it back on him at a notch of his health; or he hangs more on after his move. `n`: the number he has
+     * then, `whole`: what it is with nothing off it. Or `n` of this card's hit is lost, since it brought him to a notch.
+     */
+    | "chips" | "patched" | "gilds" | "closes"
+    /**
+     * The Gas Toad's gas (2026-12-24). It spreads over a block; a light burns its block clean (`by`: the light); a card or
+     * thing of hers sets all of it off; it has every block and will go off by itself in the toad's next turn; or it does.
+     * `n`: what the blast strikes her for from then on, and the toad for twice that.
+     */
+    | "spreads" | "burns" | "sparks" | "looms" | "blows";
+
   /** What it does it to: a block or a run of them (from 0), a card or thing by its uid, a light, another foe. */
   readonly on: { readonly block: number; readonly to?: number } | { readonly card: number } | { readonly light: number } | { readonly foe: number };
   /** The number that will happen. */
   readonly n?: number;
   /** The card or thing of hers that brought it about (`steps`, `holds`). */
   readonly by?: number;
+  /** What came off the King's number (`chips`), and what it is with nothing off it (`chips`, `patched`, `gilds`). */
+  readonly off?: number;
+  readonly whole?: number;
 };
 
 /**
@@ -714,6 +742,10 @@ export type FoeState = {
   hangs?: true;
   /** The number on it. */
   n?: number;
+  /** It lies along the course: the health of the piece of it over each block, 0 where that has fallen (course/foes/adder.ts). */
+  pieces?: readonly number[];
+  /** What that number is with nothing taken off it. */
+  whole?: number;
   /** What one card must take from it in a Work, now, for it to give something up. */
   asks?: number;
   /** The foes that lie fallen for it, by uid, the next to get up first. */
@@ -724,6 +756,14 @@ export type FoeState = {
   lamp?: true;
   /** Its weapon is still up this turn: nothing laid on its block `at` draws a blow. */
   up?: true;
+  /** The blocks its gas lies over, from hers to its own; `n` is what the blast would strike her for, and `next` the block it spreads over next. */
+  gas?: readonly number[];
+  /** Its gas goes off by itself in its next turn (1), or in the one after (2). */
+  due?: 1 | 2;
+  /** It is dug in and asleep: what it heals each turn, the turns until it is up by itself, and what it strikes for if this Work wakes it. */
+  asleep?: { readonly heals: number; readonly turns: number; readonly woken: number };
+  /** It has fallen over, and gets up in its next turn. */
+  down?: true;
   /** What it alone reads, never shown. */
   own?: { readonly [key: string]: Json };
 };
@@ -742,11 +782,14 @@ export type AtBlock = {
   readonly times: number;
 };
 
+/** A card or thing of hers, by its uid, on its blocks: the first of them, and how many. */
+export type OnBlocks = { readonly card: number; readonly block: number; readonly width: number };
+
 /** A card laid this Work, by its uid: its first block and how many it lies on. */
 export type LaidAt = { readonly uid: number; readonly at: number; readonly width: number };
 
 /** One hit of Wren's on a foe: the card or thing that makes it, its first block (-1 beside the course, `FROM_HAND` from the hand) and how many it lies on. */
-export type FoeHit = { readonly card: number; readonly block: number; readonly width: number; readonly laid: boolean; readonly edge: boolean; readonly amount: number; /** It is one hit on several foes at once. */ readonly sweeps?: true };
+export type FoeHit = { readonly card: number; readonly block: number; readonly width: number; readonly laid: boolean; readonly edge: boolean; readonly amount: number; /** It is one hit on several foes at once. */ readonly sweeps?: true; /** The block of the piece it strikes, of a foe that lies along the course. */ readonly piece?: number };
 
 /** What a hit took from a foe, for the tally: the health it had to lose, and the Guard struck off (by Break Guard too, which is no hit). */
 export type Tallied = { readonly foe: FoeRef; readonly card: number; readonly block: number; readonly width: number; readonly health: number; readonly guard: number };
@@ -761,6 +804,10 @@ export type FoesInWork = {
   readonly fired: (at: AtBlock) => void;
   /** The Work is done with a block, an empty one too. */
   readonly passed: (block: number) => void;
+  /** A card or thing on these blocks is about to hit a foe, or to dig. */
+  readonly swings: (at: OnBlocks) => void;
+  /** A light has been lit on these blocks. */
+  readonly lights: (at: OnBlocks) => void;
   /** A card laid on a stone, or on several, has broken them; `spent`, it digs none and does not fire. */
   readonly broke: (stones: readonly { readonly block: number; readonly foe: FoeRef }[], card: number, spent: boolean) => void;
   /** The Work has come to a card or thing under a foe's shield that does not dig there, or under a foe's feet, so it does nothing. */
@@ -769,6 +816,8 @@ export type FoesInWork = {
   /** The most the hit may land for, the foe's statuses and its Guard in it. */
   readonly most: (foe: FoeRef, hit: FoeHit) => number;
   readonly landed: (foe: FoeRef, hit: FoeHit, dealt: Dealt) => void;
+  /** The pieces of a foe that lies along the course that a hit from blocks `from` to `to` strikes, each with the whole hit; with `every`, all it has left. Null for a foe that is one body. */
+  readonly pieces: (foe: FoeRef, from: number, to: number, every: boolean) => readonly number[] | null;
   /** Whether the foe's snap goes past any wall. */
   readonly snapsPast: (foe: FoeRef) => boolean;
   /** A card took Guard off a foe with no hit (Break Guard). */
@@ -1240,8 +1289,8 @@ export type CourseTuning = {
   readonly seamPays: "by-ore" | "whole";
   /** Struck Lode's loose ore is heard (its ring); false: truly silent (LN23 (3)'s control). */
   readonly lodeHeard: boolean;
-  /** On the meadow an unlit foe behind the front "strike"s past Guard (round 2), is "unread" only (round 1), or "none" (LN23 (2), F8). */
-  readonly fellDark: "strike" | "unread" | "none";
+  /** On the meadow an unlit foe behind the front is "unread", its next move hidden, or the dark does nothing there ("none"; LN23 (2), F8). */
+  readonly fellDark: "unread" | "none";
   /** On the meadow a night thing in the dark shies when a set-down light first falls on it (LN23 (2)). */
   readonly fellShy: boolean;
   /**
