@@ -41,7 +41,7 @@ function turning(goes: Thing, comes: Thing, more: Partial<{ -readonly [K in keyo
   const store = { turning: "goes" as Pages["turning"], turnedBy: { x: 100, y: 100, at: 900 }, waits: false, interceptsInput: () => false, undoesNow: () => true, page: { follow: (fn: () => void) => ((seen = fn), () => {}) }, ...more };
   (over ?? comes).addEventListener("click", (e) => clicks.push(isKept(e) ? "kept" : "other"));
   undo?.comes.addEventListener("click", (e) => clicks.push(isKept(e) ? "undone" : "other"));
-  keepPresses(store, win as unknown as Window, { under: () => (store.turning === "comes" ? nowhere : comes) as unknown as Element, sign: () => (store.turning === "goes" ? null : over) as unknown as Element | null, undo: () => ((store.turning === "goes" ? undo?.goes : undo?.comes) ?? null) as unknown as Element | null, next: (then) => void after.push(then), fell: (on) => on === nowhere });
+  keepPresses(store, win as unknown as Window, { under: () => (store.turning === "comes" ? nowhere : comes) as unknown as Element, sign: () => (store.turning === "goes" ? null : over) as unknown as Element | null, undo: () => ((store.turning === "goes" ? undo?.goes : undo?.comes) ?? null) as unknown as Element | null, next: (then) => void after.push(then), now: () => now, fell: (on) => on === nowhere });
   const tell = (type: string, x: number, y: number, id = 1) => {
     const e = Object.assign(new Event(type), { clientX: x, clientY: y, pointerId: id, button: 0, isPrimary: true });
     Object.defineProperty(e, "timeStamp", { value: (now += 40) });
@@ -61,6 +61,11 @@ function turning(goes: Thing, comes: Thing, more: Partial<{ -readonly [K in keyo
     drawn: (takes = false) => {
       store.turning = "comes";
       early = takes;
+    },
+    /** That page is made whole for `ms`, under the picture of the one that goes. */
+    whole: (ms: number) => {
+      now += ms;
+      store.waits = false;
     },
     comes: () => {
       store.turning = "came";
@@ -184,6 +189,23 @@ it("a press made or let go before the page that is drawn stands on the glass is 
   took.up();
   took.comes();
   expect(took.clicks, "the page took it itself").toEqual([]);
+});
+
+// Regression (2026-12-24, a map left for its Shop as soon as it was drawn): each page is made whole under the picture of the one before
+// it, for two or three frames where all of it is here, and a press made in them went nowhere.
+it("a press made just before the page that is made whole comes is that page's, and one made long before was on what was seen", () => {
+  const pressed = (ms: number) => {
+    const page = turning(ground(), action("travel:shop"), { waits: true });
+    page.drawn();
+    page.down();
+    page.up();
+    page.whole(ms);
+    expect(page.clicks).toEqual([]);
+    page.comes();
+    return page.clicks;
+  };
+  expect(pressed(30)).toEqual(["kept"]);
+  expect(pressed(2000)).toEqual([]);
 });
 
 // Regression (2026-12-24, in a browser): it stood in the corner through the whole turn, and a press on it was one on the
