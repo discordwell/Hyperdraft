@@ -129,6 +129,7 @@ export const HERD_CARDS = {
       [{ do: "hit", n: 2 }, { do: "heat", n: 1, per: "ownCows", plus: 2 }],
       [{ do: "hit", n: 3 }, { do: "heat", n: 1, per: "ownCows", plus: 3 }],
     ],
+    own: { played: "Deal {hit} damage, and generate {heat} Heat for each cow aboard." },
   },
   chuck_wagon: {
     name: "Chuck Wagon", rarity: "uncommon", cost: [1, 1], paint: "pink",
@@ -140,6 +141,7 @@ export const HERD_CARDS = {
       [{ do: "hit", n: 2 }, { do: "on", hears: "drawnPast", then: [{ do: "cows", who: "self", n: 1 }] }],
       [{ do: "hit", n: 4 }, { do: "on", hears: "drawnPast", then: [{ do: "cows", who: "self", n: 1 }] }],
     ],
+    own: { coupled: "Deal {hit} damage. Whenever you draw an extra card, a cow climbs aboard." },
   },
   mad_cow: {
     name: "Mad Cow", rarity: "rare", cost: [2, 2], paint: "azure",

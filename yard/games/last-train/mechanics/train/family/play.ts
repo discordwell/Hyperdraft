@@ -150,7 +150,7 @@ export const PLAY: Family<never, "cardsPlayed" | "laid", "played" | "coupled", "
       worth: (a) => uses(a, 2) * 2,
     },
     // Two cards of a turn that had one come back, one turn in four.
-    freeBack: { stack: "any", says: () => alone("a card that came back to your hand costs nothing to lay that turn"), worth: () => PRICE.energy / 2 },
+    freeBack: { stack: "any", says: () => alone("every card that came back to your hand costs nothing to lay that turn"), worth: () => PRICE.energy / 2 },
     laidTimes: { stack: "most", says: (a) => alone(`cards you lay activate ${times(a.n)} as they couple`), worth: (a) => (a.n - 1) * ONE_MORE },
     swingLay: { stack: "any", says: () => alone("you may lay a card on a loaded carriage", "the old card comes back to your hand"), worth: () => 1 },
   },

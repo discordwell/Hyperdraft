@@ -385,7 +385,7 @@ describe("a carriage that burned up", () => {
     const flown = beats(laid).flatMap(({ i, b }) => (b.beat === "card" ? [{ i, uid: b.uid, from: b.from, to: b.to }] : []));
     const burnt = flown.filter((c) => c.uid === HB[0] || c.uid === BR[0]);
     expect(burnt.map(({ uid, from, to }) => [uid, from, to])).toEqual([[HB[0], ZONE.car(1), ZONE.hand], [BR[0], ZONE.car(2), ZONE.hand]]);
-    const drawn = flown.find((c) => c.from === ZONE.deck && c.to === ZONE.hand)!;
+    const drawn = flown.find((c) => c.to === ZONE.hand && !burnt.includes(c))!;
     expect(burnt.at(-1)!.i).toBeLessThan(drawn.i);
     // Slowly enough to be seen, one behind the other.
     expect(laid[burnt[1]!.i]!.at - laid[burnt[0]!.i]!.at).toBeGreaterThanOrEqual(50);

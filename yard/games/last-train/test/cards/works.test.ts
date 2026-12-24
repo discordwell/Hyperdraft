@@ -38,8 +38,8 @@ describe("the Works' cards", () => {
     crankshaft: { says: "Play: Deal # damage. Double it for each time your front carriage has repeated this turn. Couple: Deal # damage. Double it for each time it has repeated this turn.", grows: [SCALE_COUNTS.repeats] },
     double_header: { says: "Play: Every carriage activates twice. Couple: Every carriage ahead of it activates again." },
     asleep_at_the_switch: {
-      says: "Play: The next two times your turn ends, every carriage activates. Couple: At the end of your turn, if you've played no card, every carriage activates.",
-      plus: "Play: The next three times your turn ends, every carriage activates. Couple: At the end of your turn, if you've played fewer than two cards, every carriage activates.",
+      says: "Play: For two turns, every carriage activates as your turn ends. Couple: Every carriage activates as your turn ends, unless you've played a card.",
+      plus: "Play: For three turns, every carriage activates as your turn ends. Couple: Every carriage activates as your turn ends, unless you've played two cards.",
     },
     perpetual_mootion: { says: "Play: Draw a card for each loaded carriage. Couple: Whenever a carriage repeats, draw a card.", plus: "Play: Draw a card for each loaded carriage. Couple for #: Whenever a carriage repeats, draw a card.", grows: [SCALE_COUNTS.cars] },
   });

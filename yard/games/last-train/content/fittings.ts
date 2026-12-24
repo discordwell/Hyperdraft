@@ -98,7 +98,7 @@ export const FITTINGS = {
     rules: [{ do: "on", hears: "lost", first: 1, then: [{ do: "return", who: "heard", to: "hand" }] }, { do: "on", hears: "turnStart", nth: [2], inFight: true, then: [{ do: "couple", from: "discard", n: 1 }] }],
     says: "As your {on#2.nth|nth} turn starts, couple the top card of your discard pile on an empty carriage. The first carriage destroyed each turn comes back to your hand.",
   },
-  knuckle_coupler: { name: "Knuckle Coupler", rarity: "uncommon", from: 2, rules: [{ do: "while", what: "freeBack" }], says: "A card that came back to your hand costs nothing to lay that turn." },
+  knuckle_coupler: { name: "Knuckle Coupler", rarity: "uncommon", from: 2, rules: [{ do: "while", what: "freeBack" }], says: "Every card that came back to your hand costs nothing to lay that turn." },
   iron_couplings: { name: "Iron Couplings", rarity: "uncommon", rules: [{ do: "on", hears: "coupled", then: [{ do: "block", n: 1 }] }, { do: "while", what: "carHolds", n: 20 }] },
   old_flatcar: { name: "Old Flatcar", rarity: "uncommon", rules: [{ do: "while", what: "moreCars", n: 1 }], says: "Your train has {moreCars|word} more carriage." },
   cow_magnet: { name: "Cow Magnet", rarity: "uncommon", rules: [{ do: "on", hears: "won", then: [{ do: "scrip", n: 10 }] }], says: "Gain {scrip} more money after each fight." },

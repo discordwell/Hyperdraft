@@ -170,7 +170,7 @@ describe("the finals", () => {
   });
 
   /** Never painted: it is missing, and the page draws its stand-in. */
-  const ASKED = new Set(["card.boxcar"]);
+  const ASKED = new Set(["card.boxcar", ...["cow_chips", "kindling", "blast_pipe", "on_the_fly", "sleeping_car", "chuck_wagon", "asleep_at_the_switch"].flatMap((c) => [`char.car_${c}.idle`, `char.car_${c}.attack`])]);
   /** Whether the page draws the picture where it is painted, and nothing under its name where it is only asked for. */
   const placed = (name: string, url: string | null): boolean => (FINAL_NAMES.includes(name) ? isFinal(url, name) : ASKED.has(name));
 

@@ -35,7 +35,7 @@ describe("the Wreckers' cards", () => {
     },
     scrap_heap: { says: "Play: Deal # damage, plus # for each carriage destroyed this fight. Couple: Deal # damage for each carriage destroyed this fight.", grows: [SCALE_COUNTS.lost] },
     wrecking_crane: { says: "Play: Deal # damage. Destroy your back carriage to deal # more. Couple: Destroy the carriage ahead. If you do, deal # damage." },
-    kindling: { says: "Play: Deal # damage. Generate # Heat for each carriage destroyed since your last turn. Couple: Deal # damage. Whenever another carriage is destroyed, generate # Heat.", grows: [SCALE_COUNTS.lost] },
+    kindling: { says: "Play: Deal # damage. Each carriage destroyed since last turn generates # Heat. Couple: Deal # damage. Each other one destroyed generates # Heat.", grows: [SCALE_COUNTS.lost] },
     spare_parts: {
       says: "Play: Couple the last # cards in your discard pile on empty carriages. Couple: Once a turn, when another carriage is destroyed, it couples again next turn.",
       plus: "Play: Couple the last # cards in your discard pile on empty carriages. Couple: Whenever another carriage is destroyed, it couples again next turn.",

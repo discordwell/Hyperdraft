@@ -38,7 +38,7 @@ describe("the Dining Car's cards", () => {
       says: "Play: Draw # cards now and # more next turn. Couple: At the end of your turn, each energy you have left draws you # cards next turn.",
       grows: [SCALE_COUNTS.energy],
     },
-    ticket_punch: { says: "Play: Deal # damage for each other card in your hand. Couple: Deal # damage for each card in your hand.", grows: [SCALE_COUNTS.hand] },
+    ticket_punch: { says: "Play or couple: Deal # damage for each card in your hand.", grows: [SCALE_COUNTS.hand] },
     dine_and_dash: { says: "Play: Gain # energy and draw a card. Lose # health. Couple for #: You can play cards you can't pay for. Lose # health for each energy you're short." },
     porter: { says: "Play: Draw until you hold # cards. Couple: Whenever you draw an extra card, gain # Block.", grows: [SCALE_COUNTS.drawnPast] },
     greener_grass: {
@@ -130,7 +130,7 @@ describe("the Dining Car's cards", () => {
   });
 
   it("Ticket Punch: a hit for each other card in the hand, a Cinder among them; coupled, for each card of the hand the turn starts with", () => {
-    for (const [card, [each, rides]] of tiers("ticket_punch", [3, 1], [4, 2])) {
+    for (const [card, [each, rides]] of tiers("ticket_punch", [3, 3], [4, 4])) {
       const { s, hand } = stand({ hand: [card, "brace", "brace", "cinder"] });
       expect(foe(s).hp - foe(playsAsSaid(still, s, at(hand[0]!, foe(s)))).hp).toBe(3 * each);
       const { s: from } = stand({ cars: [card] });

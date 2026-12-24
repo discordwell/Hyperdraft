@@ -550,7 +550,7 @@ export const terms: GameTerms = {
       name: "destroyed",
       kind: "keyword",
       forms: ["[Dd]estroy(?:ed|s)?", "[Kk]nocked loose"],
-      short: "The carriage is off your train, whichever way it went. Its card goes to your discard pile, unless it was hooked or uncoupled or it burned up.",
+      short: "The carriage is off your train, whichever way it went. Its card goes to your discard pile, unless it was hooked, uncoupled or burned up.",
       page: [
         "A carriage is destroyed when any of a hit on it gets past your Block.",
         "It is destroyed when it burns up too, when a foe hooks it or pulls it off, and when a card of yours uncouples or destroys it.",

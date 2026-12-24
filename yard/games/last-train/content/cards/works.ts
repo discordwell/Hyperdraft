@@ -122,8 +122,8 @@ export const WORKS_CARDS = {
       [{ do: "on", hears: "turnEnd", then: [{ do: "if", when: { count: "cardsPlayed", least: 2 }, then: [], else: [{ do: "activate", who: "all" }] }] }],
     ],
     own: {
-      played: "The next {on.uses|word} times your turn ends, every carriage activates.",
-      coupled: ["At the end of your turn, if you've played no card, every carriage activates.", "At the end of your turn, if you've played fewer than {if.least|word} cards, every carriage activates."],
+      played: "For {on.uses|word} turns, every carriage activates as your turn ends.",
+      coupled: ["Every carriage activates as your turn ends, unless you've played a card.", "Every carriage activates as your turn ends, unless you've played {if.least|word} cards."],
     },
   },
 } satisfies CardRows;

@@ -218,7 +218,7 @@ describe("Rivet Gun", () => {
 
 // ---- a card that came back to the hand ------------------------------------------------------------------------------
 
-describe("Knuckle Coupler: a card that came back to your hand costs nothing to lay that turn", () => {
+describe("Knuckle Coupler: every card that came back to your hand costs nothing to lay that turn", () => {
   const game = gameWith({ rivet_gun: { cost: 0, played: [{ do: "destroy", who: "front", to: "hand" }] }, headbutt: { cost: 2, played: [hits(6)], coupled: [hits(2)] } }, { ash_pan: [{ do: "while", what: "freeBack" }], salt_lick: [{ do: "while", what: "freeLays", first: 1 }] });
   const paid = (s: GameState, uid: number, on: number): number => energy(game, s) - energy(game, lay(game, s, uid, on));
 

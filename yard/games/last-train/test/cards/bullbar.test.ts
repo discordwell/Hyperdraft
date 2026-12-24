@@ -21,8 +21,8 @@ describe("the Bull Bar's cards", () => {
       grows: [SCALE_COUNTS.block],
     },
     sleeping_car: {
-      says: "Play: Gain # Block. If you still have Block as your next turn starts, draw # cards. Couple: Gain # Block. If you still have Block as your turn starts, draw a card.",
-      plus: "Play: Gain # Block. If you still have Block as your next turn starts, draw # cards. Couple: Gain # Block. If you still have Block as your turn starts, draw # cards.",
+      says: "Play: Gain # Block. If you still have any as your next turn starts, draw # cards. Couple: Gain # Block. If you still have any as your turn starts, draw a card.",
+      plus: "Play: Gain # Block. If you still have any as your next turn starts, draw # cards. Couple: Gain # Block. If you still have any as your turn starts, draw # cards.",
     },
     armour_plate: { says: "Play: Gain # Block, plus # for each carriage a foe is going for. Couple: Gain # Block, plus # for each carriage a foe is going for.", grows: [SCALE_COUNTS.named] },
     cow_tipping: {

@@ -85,8 +85,8 @@ export const DINING_CARDS = {
       [{ do: "hit", n: 4, per: "hand" }],
     ],
     coupled: [
-      [{ do: "hit", n: 1, per: "hand" }],
-      [{ do: "hit", n: 2, per: "hand" }],
+      [{ do: "hit", n: 3, per: "hand" }],
+      [{ do: "hit", n: 4, per: "hand" }],
     ],
   },
   dine_and_dash: {

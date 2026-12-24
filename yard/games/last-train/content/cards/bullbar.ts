@@ -46,8 +46,8 @@ export const BULL_BAR_CARDS = {
       [{ do: "spend", what: "block", n: "all" }, { do: "heat", n: 2, per: "took" }],
     ],
     coupled: [
-      [{ do: "block", n: 2 }, { do: "while", what: "blockToHeat", n: 2 }],
-      [{ do: "block", n: 3 }, { do: "while", what: "blockToHeat", n: 3 }],
+      [{ do: "block", n: 2 }, { do: "while", what: "blockToHeat", n: 1 }],
+      [{ do: "block", n: 3 }, { do: "while", what: "blockToHeat", n: 2 }],
     ],
   },
   // Block that was too much draws.
@@ -62,8 +62,8 @@ export const BULL_BAR_CARDS = {
       [{ do: "block", n: 2 }, { do: "on", hears: "turnStart", when: { count: "blockLeft" }, then: [{ do: "draw", n: 2 }] }],
     ],
     own: {
-      played: "Gain {block} Block. If you still have Block as your next turn starts, draw {draw|cards}.",
-      coupled: "Gain {block} Block. If you still have Block as your turn starts, draw {draw|cards}.",
+      played: "Gain {block} Block. If you still have any as your next turn starts, draw {draw|cards}.",
+      coupled: "Gain {block} Block. If you still have any as your turn starts, draw {draw|cards}.",
     },
   },
   beef_up: {
