@@ -60,8 +60,9 @@ export interface Card {
   sent?: boolean;
   hits_smaller_by?: number;
   hits_the_chassis_first?: boolean;
-  /** Of a program that has been run, while somebody can run it once more: what that costs, and how large what it does is by now, where that grows. */
+  /** Of a program that has been run, while somebody can run it once more: what that costs. */
   cost_again?: number;
+  /** Of a program: how large what it does is by now, where that grows with those run before it. */
   number_now?: number;
   /** Of a program that changes a whole side, and is no trifle: the whole hall stirs (`whole.ts`). */
   for_all?: boolean;
@@ -101,6 +102,8 @@ export interface Side {
   this_turn: { built: number; welded: number; programs: number } | null;
   /** On its own turn: what is left of its workshop if everybody who stands on the other side now attacks next turn; below 0 by how much it is lost. */
   workshop_if_they_all_strike_back: number | null;
+  /** The card there beside which a robot attacks the turn it is built; told of the side that waits. */
+  new_robots_attack_at_once_by?: string | null;
   [key: string]: unknown;
 }
 
@@ -143,7 +146,7 @@ export interface Clankers extends Board {
   attack: Attack | null;
   question: { side: Who; by: string; words: string } | null;
   /** Who took most off the workshop that came down; `shown`: the card that stands for it, a robot or none. Null until then, and where somebody gave up. */
-  did_most: { name: string; shown: string | null; amount: number } | null;
+  did_most: { name: string; /** How many of that name did it together. */ of?: number; shown: string | null; amount: number } | null;
   cards: Record<string, Card>;
 }
 

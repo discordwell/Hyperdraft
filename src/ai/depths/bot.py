@@ -18,7 +18,8 @@ from src.ai.depths.think import Effort, Thinker
 from src.engine import depths_core as C
 
 LEARNS = ("fire", "look", "play")
-SMALL = 0.25  # seconds for the answer to a shot that does 1 damage: whoever fires waits for it, and has more of them
+SMALL = 0.25  # seconds for the answer to a shot that does 1 damage: whoever fires waits for it, and has more of them. Whether
+              # its Flagship outlives the turn is looked into for as long as it takes, up to the level's seconds
 
 
 @dataclass(frozen=True)
@@ -28,7 +29,7 @@ class Level:
 
 
 LEVELS = {"regular": Level(Effort(beam=2, ends=2, worlds=1, steps=6, wins=80), 1.0),
-          "hard": Level(Effort(beam=8, ends=12, worlds=3, steps=10, lines=6, tries=90, ahead=3, wins=6000, sight=3000, bared=0.08), 3.0)}
+          "hard": Level(Effort(beam=8, ends=12, worlds=3, steps=10, lines=6, tries=90, ahead=3, wins=6000, sight=3000, finish=200, bared=0.08), 3.0)}
 
 
 class Bot:
@@ -42,8 +43,8 @@ class Bot:
         sea = game.sea
         if decision.kind == "block":
             self.plan = []
-            small = sea.shot_reach(sea.boats[sea.shot.target].depth) <= 1
-            return port.action(sea, self.thinker.answer(sea, self._late(SMALL if small else self.level.seconds)))
+            small, seconds = sea.shot_reach(sea.boats[sea.shot.target].depth) <= 1, self.level.seconds
+            return port.action(sea, self.thinker.answer(sea, self._late(SMALL if small else seconds), self._late(seconds)))
         if not self.plan or self.plan[0] not in C.moves(sea):
             self.plan = self._turn(sea)
         move = self.plan.pop(0)

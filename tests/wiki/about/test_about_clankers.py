@@ -290,17 +290,17 @@ def test_two_of_a_kind():
     assert all(counted(name, 2) == counted(name, 1) for name in ONCE)
 
 
-@plays("clankers", "Why did I draw no card?", "Why did they have more compute than I?")
+@plays("clankers", "Why did I draw only one card?", "Why did they have more compute than I?")
 def test_the_start_of_a_turn():
     s = begun(1, "forge", "bulwark")
     had = list(s.seats[0].hand)
-    assert len(had) == 6 and s.seats[0].compute == 2
+    assert len(had) == C.HAND + 1 == 7 and s.seats[0].compute == 2
     C.do(s, ("end",))
     got = [s.seats[1].compute]
     for _ in range(4):
         C.do(s, ("end",))
         got.append(s.seats[s.active].compute)
-    assert s.seats[0].hand == had, "a full hand draws nothing"
+    assert s.seats[0].hand[:7] == had and len(s.seats[0].hand) == 9, "a full hand draws one card a turn"
     assert got == [3, 3, 4, 4, 4]
 
 
@@ -800,7 +800,7 @@ def test_what_a_turn_brings():
     assert len(at.held()) == 6 == C.HAND
     C.draw(at.s, 0, 3)
     at.end().end()
-    assert len(at.held()) == 9, "nothing is thrown away, and nothing comes"
+    assert len(at.held()) == 10, "nothing is thrown away, and one comes"
 
 
 @plays("clankers", "Do I have to attack?", "Do they choose who blocks before or after I attack?", "Two robots are equally strong. What happens?", "They have more robots than I do. Can I still hold?")

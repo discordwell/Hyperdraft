@@ -52,7 +52,7 @@ function tell(step: Step<Clankers>, before: Clankers) {
 /** What the fight as it stands, or their answer to it, would leave of a workshop: the number in the ring beside it, and on what it hangs. */
 function ahead(board: Clankers, who: Who): string | undefined {
   const seen = foresee(board, null), on = seen.if[who];
-  return on ? aheadOf(on, seen.shop[who]) : seen.shop[who] !== undefined ? standsOf('workshop', seen.shop[who]) : undefined;
+  return on ? aheadOf(on, seen.shop[who], board.foe.new_robots_attack_at_once_by) : seen.shop[who] !== undefined ? standsOf('workshop', seen.shop[who]) : undefined;
 }
 
 /** What its picture shows in signs of its own: the lock on a robot and the rings of its fight, why its price is not the printed one, and that a photograph on the wall is of a program that was run. */
@@ -126,7 +126,7 @@ export default defineGame<Clankers>({
   cause: (over, last, _page, whose) => {
     const shop = `${whose(over.won ? 'foe' : 'you').replace(/^(Your|Their)\b/, (w) => w.toLowerCase())} workshop`;
     const did = last.board?.did_most;
-    return over.won === null ? over.cause : did ? `${did.name} did ${did.amount} damage to ${shop}` : `${over.cause} brought ${shop} down`;
+    return over.won === null ? over.cause : did ? `${(did.of ?? 1) > 1 ? `${did.of} ${did.name}s` : did.name} did ${did.amount} damage to ${shop}` : `${over.cause} brought ${shop} down`;
   },
   // The workshop has come down while its blow was shown; now all who had their current from it do, and one breath more. With nobody left there it is the workshop itself that has to lie first (2026-12-24).
   ends: (steps) => {
