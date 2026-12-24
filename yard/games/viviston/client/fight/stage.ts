@@ -3400,7 +3400,7 @@ export class Stage {
       t.save(); const back = this.plainly(to); t.globalAlpha = (hot ? 1 : 0.62) * dim * back; t.strokeStyle = hot ? "#ffffff" : harm ? "#f2b7a6" : C.lagoon; t.lineWidth = (hot ? 5 : 2.4) * z;
       // One whose gift is for a hand: the hands light up for it, and all else it can take hold of steps back (asked for so, 2026-12-23).
       if (fits && !hot) { t.globalAlpha = (lights ? 1 : 0.3) * dim * back; if (lights) { t.strokeStyle = C.lamp; t.lineWidth = 4 * z; } }
-      if (carries && m.verb !== "strike") { t.strokeStyle = hot ? "#ffffff" : TAKES.line; t.globalAlpha = back; } else if (!hot && !lights) t.setLineDash([7 * z, 9 * z]);
+      if ((carries || (this.trial && this.grab !== null && !fits)) && m.verb !== "strike") { t.strokeStyle = hot ? "#ffffff" : TAKES.line; t.lineWidth = (hot ? 5 : 3) * z; t.globalAlpha = back; } else if (!hot && !lights) t.setLineDash([7 * z, 9 * z]);
       t.beginPath();
       if (/^r\d$/.test(to) && this.o.her.rests === true) this.kindles(`rib:${to.slice(1)}`, this.grab === null ? 0.2 : /* half of what it was, so that the eye goes to the one that is struck (asked for so, 2026-12-23) */ hot ? 0.3 : 0.12);
       else if (/^r\d$/.test(to)) {
@@ -3412,7 +3412,7 @@ export class Stage {
         if (this.grab !== null) { t.globalAlpha = 1; t.fillStyle = hot ? "rgba(255,210,122,.34)" : "rgba(9,16,18,.38)"; t.fill(); t.strokeStyle = hot ? C.lamp : C.bone; t.lineWidth = (hot ? 5 : 3) * z; }
         if (hot && !itself) this.belongs(t, rib, up);
       }
-      else if (this.o.her.rests === true && this.isStowed(to)) { this.kindles(this.liesAt(to) ?? undefined, hot ? 1 : this.grab === null ? 0.2 : 0.35); if (this.trial && hot && this.grab !== null && !over) this.comesTo(t, m); }
+      else if (this.o.her.rests === true && this.isStowed(to)) { /* what a hand can take out of her is framed as the cubicles are that take what is carried (asked for so, 2026-12-24) */ const p = this.trial && this.grab !== null && !hot ? this.o.her.place(this.liesAt(to) ?? "") : null; if (p?.wide !== undefined && p.high !== undefined) { t.globalAlpha = (fits ? 0.3 : 1) * back; t.roundRect(p.x - p.wide / 2 - 3 * z, p.y - p.high / 2 - 3 * z, p.wide + 6 * z, p.high + 6 * z, 4 * z); } this.kindles(this.liesAt(to) ?? undefined, hot ? 1 : this.grab === null ? 0.2 : 0.35); if (this.trial && hot && this.grab !== null && !over) this.comesTo(t, m); }
       else if (thingOf(this.view as Fight, to)?.home != null) t.roundRect(s.x - 36 * this.k, s.y - 25 * this.k, 72 * this.k, 50 * this.k, 4 * this.k);
       else t.arc(s.x, s.y, isWound(to) ? 58 * z : s.r - 5 * z, 0, 7);
       // Dark under light, so that it stands out from skin and from the sky; never filled, as a number may stand in it.
