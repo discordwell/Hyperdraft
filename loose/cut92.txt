@@ -1,0 +1,7 @@
+Auto packing the repository in background for optimum performance.
+See "git help gc" for manual housekeeping.
+build 92 = 12ec1affc7e544d64d6840b98e18c5fec5b9b773
+changed on the server: src/ai/minecraft/port.py src/wiki/hints/yugioh.json src/wiki/steps.json 
+older than its board: cats, clankers, depths, draft, finance, hearthstone, kindling, minecraft, mtg, pokemon, scp, yugioh
+0 names gone from all of src/cards
+matches: cats desk hearthstone phone pokemon desk minecraft phone
