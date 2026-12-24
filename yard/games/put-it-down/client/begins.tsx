@@ -25,8 +25,10 @@ const SIGN = 66;
 const CABIN = { x: 0.1, y: 0.075, w: 0.697, h: 0.88 } as const;
 /** What he does at the lift, each from when to when, in ms: the sign goes up on its nail, the doors open, he goes in, they shut. */
 const HE = { hangs: [0, 300], opens: [330, 560], goes: [560, 1240], shuts: [1270, 1560] } as const;
+/** How the look goes up at the end: the street sinks out of the page and the house of the map comes down from over it, one movement. The street alone sank by a third, and the map was suddenly there (a marker, 12-24). */
+const RISES = "cubic-bezier(.6, 0, .2, 1)";
 /** In ms: how long one looks at the lift, how long it takes to stand back, how long one looks up, and how long to go up. */
-export const BEGINS = { lift: 1650, back: 1300, looks: 700, up: 700 } as const;
+export const BEGINS = { lift: 1650, back: 1300, looks: 650, up: 850 } as const;
 const LONG = BEGINS.lift + BEGINS.back + BEGINS.looks + BEGINS.up, SHORT = 260 + BEGINS.up;
 /** The floors as they are painted over the lift, by the height at which each begins: his light is seen on one after the other, from `STARTS` on and each for `EACH` ms, so that whoever stands back has it in sight. */
 const FLOORS = [597, 470, 363, 288, 232, 183, 146, 115, 90, 69, 52, 37, 24, 12, 1] as const, EACH = 110, STARTS = BEGINS.lift + 330;
@@ -41,7 +43,8 @@ const STYLE = `
 html[data-turn-from="title"][data-turn-to="run"]:has([data-region="begins"])::view-transition-old(root) { animation: pid-gives-way var(--turn-ms) both; }
 html[data-turn-from="title"][data-turn-to="run"]:has([data-region="begins"]) [data-region="app"] { animation: none; }
 @keyframes pid-gives-way { to { opacity: 0 } }
-@keyframes pid-looks-up { from { translate: 0 0; opacity: 1 } 70% { opacity: 1 } to { translate: 0 46%; opacity: 0 } }
+@keyframes pid-looks-up { to { translate: 0 100% } }
+@keyframes pid-map-comes { from { translate: 0 -100% } to { translate: 0 0 } }
 @keyframes pid-sign-up { from { translate: 0 30px } to { translate: 0 0 } }
 @keyframes pid-on-toes { from { scale: 1.05 .86 } 80% { scale: .99 1.01 } to { scale: 1 1 } }
 @keyframes pid-is-gone { to { visibility: hidden } }
@@ -115,8 +118,8 @@ function Street({ size, long, pace, over }: { readonly size: Size; readonly long
   }, [long, all, pace]);
   const moves: CSSProperties = long ? { transform: near, animation: `pid-stands-back ${ms(BEGINS.back)} cubic-bezier(.55, 0, .15, 1) ${ms(BEGINS.lift)} both` } : { transform: far };
   return (
-    <div data-region="begins" aria-hidden="true" onPointerDown={(e) => (e.stopPropagation(), e.preventDefault())} onClick={(e) => (e.stopPropagation(), over())} style={{ position: "absolute", inset: 0, zIndex: 40, overflow: "hidden", background: INK.sky, animation: `pid-looks-up ${ms(BEGINS.up)} cubic-bezier(.5, 0, .8, .5) ${ms(all - BEGINS.up)} both` }}>
-      <style>{STYLE}</style>
+    <div data-region="begins" aria-hidden="true" onPointerDown={(e) => (e.stopPropagation(), e.preventDefault())} onClick={(e) => (e.stopPropagation(), over())} style={{ position: "absolute", inset: 0, zIndex: 40, overflow: "hidden", background: INK.sky, animation: `pid-looks-up ${ms(BEGINS.up)} ${RISES} ${ms(all - BEGINS.up)} both` }}>
+      <style>{`${STYLE} [data-region="run"]:has(> [data-region="begins"]) > :not([data-region="begins"], style) { animation: pid-map-comes ${ms(BEGINS.up)} ${RISES} ${ms(all - BEGINS.up)} both; }`}</style>
       <div style={{ position: "absolute", left: 0, top: 0, width: STREET.w, height: STREET.h, transformOrigin: "0 0", willChange: "transform", ["--near" as string]: near, ["--far" as string]: far, ...moves }}>
         <img src={whole("bg.house") ?? undefined} alt="" draggable={false} style={{ position: "absolute", inset: 0, width: STREET.w, height: STREET.h, maxWidth: "none" }} />
         <div style={{ position: "absolute", left: 376, top: 846, width: 78, height: 14, borderRadius: "50%", background: INK.shade, opacity: 0.6, filter: "blur(4px)", mixBlendMode: "multiply" }} />
