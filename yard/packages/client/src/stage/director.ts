@@ -1225,8 +1225,53 @@ export class Director {
   // ---------------------------------------------------------------------------
   // Augie's turn
 
-  /** A card leaves the hand to resolve: Augie takes its pose (§8.2). An attack winds up and waits for its hit. */
+  /**
+   * A card leaves the hand to resolve: Augie takes its pose (§8.2). An attack winds up and waits for its hit; a card that
+   * is none and strikes all the same (a Habit's blow on its Hunch) has him do what it says, and then go and strike.
+   */
   playCard(card: number, t: number): void {
+    const at = this.blowAt;
+    const on = this.blowOn;
+    this.shows(card, t);
+    this.blowAt = null;
+    this.blowOn = null;
+    const a = this.rigs.get("augie");
+    const v = on === null ? undefined : this.rigs.get(on);
+    if (at === null || on === null || a === undefined || v === undefined || a.throws !== null) return;
+    a.throws = "blow";
+    a.holds = null;
+    if (this.reduced) return;
+    a.approach = this.approachTo(a, v);
+    const from = Math.max(t, at - Math.max(COCKS, this.dash(on)));
+    a.pose.cut(from, "idle", this.blendMs(a, a.pose.at(from), "idle"));
+    for (const c of [a.bend, a.nod]) c.to(from, 80, 0, ease.out);
+    if (a.approach > 0) this.goesIn(a, from, at);
+    else this.augieWindUp(a, from);
+    a.arm = { from, blow: at, pose: this.strikePose(a, 1) };
+  }
+
+  /** From `t` on Augie runs the way to his man (`Rig.approach`), and is drawn back for his blow as it comes. */
+  private goesIn(a: Rig, t: number, blow: number): void {
+    a.pose.cut(t, "idle");
+    // Quick strides in, leaning into them (not a glide), a plant, and at once the wind-up into the blow: he never
+    // stands at the enemy waiting for it (motion look, defect 3: a 100 ms dash, then 170 ms standing in idle). The
+    // store gives a far dash its time (`dash`).
+    const wind = dashWind(blow - t);
+    const go = Math.max(100, blow - t - wind);
+    const plant = t + go;
+    const n = Math.max(2, Math.round((go * paceOf(a)) / DASH.stride));
+    a.lunge.to(t, go, a.approach, strides(n));
+    this.stride(a, t, go, n);
+    a.tilt.to(t, Math.min(80, go / 2), this.lv(5 * DEG), ease.out);
+    a.squash.set(plant, 0.04).to(plant, 50, 0.06, ease.out);
+    // The wind-up from the plant: drawn back and leaning back, still moving when the blow comes.
+    const pull = this.lv(26) * this.scale();
+    a.lunge.to(plant, (blow - plant) * 0.6, a.approach - pull * 0.8, ease.out).to(plant + (blow - plant) * 0.6, (blow - plant) * 0.4, a.approach - pull, ease.linear);
+    a.tilt.to(plant, blow - plant, -this.lv(5 * DEG), ease.out);
+  }
+
+  /** He takes the pose of `card`, or does what it says (gestures.ts), or winds up with it. */
+  private shows(card: number, t: number): void {
     this.heard = t;
     const a = this.rigs.get("augie");
     if (a === undefined) return;
@@ -1235,6 +1280,7 @@ export class Director {
     a.swept = false;
     a.hits = 0;
     a.arm = null;
+    a.throws = null;
     const pose = this.env.playPose(card);
     const s = this.scale();
     // In a diving dress his hands are other hands, and his joints others.
@@ -1302,28 +1348,12 @@ export class Director {
         if (v !== undefined) this.fx.push({ kind: "bottle", who: "augie", to: v.who, t0: goes, t1: blow, colour: flies });
         return;
       }
-      a.approach = v === undefined ? 0 : this.approachTo(a, v);
-      if (v === undefined || this.reduced || (a.throws === "sweep" && a.approach <= 0)) {
+      // One that has no blow yet (it asks first which cards go) finds him ready where he stands: he does not go to the man for nothing.
+      a.approach = v === undefined || hits === null ? 0 : this.approachTo(a, v);
+      if (v === undefined || this.reduced || hits === null || (a.throws === "sweep" && a.approach <= 0)) {
         a.approach = 0;
         this.augieWindUp(a, t);
-      } else {
-        a.pose.cut(t, "idle");
-        // Quick strides in, leaning into them (not a glide), a plant, and at once the wind-up into the blow: he never
-        // stands at the enemy waiting for it (motion look, defect 3: a 100 ms dash, then 170 ms standing in idle). The
-        // store gives a far dash its time (`dash`).
-        const wind = dashWind(blow - t);
-        const go = Math.max(100, blow - t - wind);
-        const plant = t + go;
-        const n = Math.max(2, Math.round((go * paceOf(a)) / DASH.stride));
-        a.lunge.to(t, go, a.approach, strides(n));
-        this.stride(a, t, go, n);
-        a.tilt.to(t, Math.min(80, go / 2), this.lv(5 * DEG), ease.out);
-        a.squash.set(plant, 0.04).to(plant, 50, 0.06, ease.out);
-        // The wind-up from the plant: drawn back and leaning back, still moving when the blow comes.
-        const pull = this.lv(26) * s;
-        a.lunge.to(plant, (blow - plant) * 0.6, a.approach - pull * 0.8, ease.out).to(plant + (blow - plant) * 0.6, (blow - plant) * 0.4, a.approach - pull, ease.linear);
-        a.tilt.to(plant, blow - plant, -this.lv(5 * DEG), ease.out);
-      }
+      } else this.goesIn(a, t, blow);
       a.arm = { from: Math.max(t, blow - COCKS), blow, pose: this.strikePose(a, 1) };
       return;
     }
@@ -1910,8 +1940,7 @@ export class Director {
   }
 
   /**
-   * The frame a figure strikes in: Augie keeps the played card's pose, and an Attack's is one fist and then the other
-   * (`boot`, `other`); a raise painter with its
+   * The frame a figure strikes in: Augie's is one fist and then the other (`boot`, `other`); a raise painter with its
    * contact painting strikes in it (art top-up 4: the blow landed, the weapon down); Dunne brings his down; a boss, and a
    * figure with a second attack painting (Ashworth), take their two by turns. `ahead`: the blow that many after the last.
    */
@@ -1919,7 +1948,7 @@ export class Director {
     const hits = a.hits + ahead;
     if (a.who === "augie") {
       const now = a.pose.final();
-      if (now !== "idle" && now !== "hurt" && now !== a.rest && !FISTS.has(now)) return now;
+      if (a.throws === null && now !== "idle" && now !== "hurt" && now !== a.rest && !FISTS.has(now)) return now;
       // What he has in his hand is in the hand of that one arm.
       if (a.holds !== null) return "boot";
       return (a.blows + ahead) % 2 === 0 && this.has(a, "other") ? "other" : "boot";

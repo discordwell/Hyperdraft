@@ -58,7 +58,8 @@ export async function check(page: Page, copy: Copy, errors: string[], at: string
   const obs = copy.obs();
   expect(await hooks(page, (y) => y.observation()), `observation ${at}`).toEqual(obs);
   expect(await hooks(page, (y) => y.foldOk()), `fold ${at}`).toBe(true);
-  expect(await shown(page, obs), `what the page shows ${at}`).toEqual(expected(obs, room9));
+  // A page that is just leaving still stands beside the one that comes, so what differs is read again for a moment.
+  await expect(async () => expect(await shown(page, obs), `what the page shows ${at}`).toEqual(expected(obs, room9))).toPass({ timeout: 2000, intervals: [100] });
   expect(errors, `console ${at}`).toEqual([]);
   expect((await hooks(page, (y) => y.errors())).slice(told), `hook errors ${at}`).toEqual([]);
   await drainSounds(page);
