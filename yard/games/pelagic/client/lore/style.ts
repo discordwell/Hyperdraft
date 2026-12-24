@@ -54,6 +54,8 @@ const CSS = `
 [data-lore-helps] > h3 { margin: 0 0 3px; }
 [data-lore-helps] > p { margin: 0; }
 [data-lore-under] { clear: both; padding-top: 6px; }
+/* Beside the picture where there is room for it, else under it as the rest: on a phone the ways would begin below the page's foot. */
+[data-lore-by-picture] { clear: none; display: flow-root; min-width: 330px; }
 [data-lore-under] section { max-width: 720px; }
 [data-lore-under] section > h3 { margin: 14px 0 3px; }
 [data-lore-under] section > p { margin: 0 0 6px; }
