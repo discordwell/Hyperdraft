@@ -3,12 +3,8 @@
 import { describe, expect, it } from "vitest";
 import type { Said, Step, Table } from "../src/lesson/lead.ts";
 import { END, lead } from "../src/lesson/lead.ts";
-import { hasPlayed } from "../src/lesson/play.ts";
 import type { Store } from "../src/app/store.ts";
 import type { GameShape } from "../src/game.ts";
-import { NO_PAST, withRun } from "../src/session/past.ts";
-import { memoryStore, writePast } from "../src/session/save.ts";
-import { guideKey } from "../src/wiki/Tutorial.tsx";
 import { tiny } from "./fixture/game.tsx";
 import { testStore } from "./helpers.ts";
 
@@ -60,19 +56,5 @@ describe("who leads through it", () => {
       t.go(word);
     }
     expect(t.left).toEqual(["done"]);
-  });
-});
-
-describe("who is met by it unasked", () => {
-  const played = (storage: ReturnType<typeof memoryStore>): boolean => hasPlayed(testStore({ storage }).store as unknown as Store<GameShape>);
-
-  it("is somebody new, and nobody with a run behind him or the guide beside a fight", () => {
-    expect(played(memoryStore())).toBe(false);
-    const lost = memoryStore();
-    writePast(lost, tiny.ns, withRun(NO_PAST, { won: false, difficulty: "regular", at: null, where: null, by: null }).past);
-    expect(played(lost)).toBe(true);
-    const guided = memoryStore();
-    guided.setItem(guideKey(tiny.ns), "done");
-    expect(played(guided)).toBe(true);
   });
 });

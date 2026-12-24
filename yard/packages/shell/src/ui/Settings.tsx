@@ -94,7 +94,7 @@ function Way({ way }: { readonly way: SettingWay }) {
   );
 }
 
-const RULES: readonly SettingWay["id"][] = ["rules", "lesson", "guide-again"];
+const RULES: readonly SettingWay["id"][] = ["rules", "lesson", "story"];
 
 export function Settings() {
   const { rows, ways } = useSettings();
