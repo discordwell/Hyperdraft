@@ -1529,12 +1529,16 @@ function Entrance(props: Props) {
   return <AtTheEntrance size={props.box.size}><Title /></AtTheEntrance>;
 }
 
+/** What stands under HARD on the page behind NEW RUN; nothing stands under REGULAR. */
+const UNDER_HARD = { hard: HARD_SAYS };
+
 export const views: Views<Shape> = {
   title: Entrance,
   // ADDENDUM 10 item 6b (2026-12-19): the difficulty page is dressed as the title is, in the entrance's voxel scene and
   // its palette, with the shell's own choice of Regular or Hard over it.
   // 2026-12-23, as asked: it "says in a line of its own what Hard does, without pointing at anything", whichever is picked.
-  newRun: ({ box }) => <AtTheEntrance size={box.size}><NewRun /><p data-region="hard-says"><b>HARD</b> {HARD_SAYS}</p></AtTheEntrance>,
+  // 2026-12-24, as asked: that sentence stands under HARD's own button and nowhere else.
+  newRun: ({ box }) => <AtTheEntrance size={box.size}><NewRun says={UNDER_HARD} /></AtTheEntrance>,
   run: byForm(Run, PhoneRun),
   layer: layerOf,
   fight: byForm(FightPage, FightPage),

@@ -92,7 +92,7 @@ describe("what the dark does here", () => {
         // 2026-12-23, as asked: "one sign, no star and no closed eye. The three small signs on his plate go behind the press."
         if (e.intentHidden === true && glyphs(head).length !== 1) say(`wears ${glyphs(head).join(" ")} over its head`);
         if (glyphs(under).some((g) => g === "unread" || g === "dark" || g === "reach")) say("says of the dark under its feet");
-        if (place === "fell" && !lists.includes("In the dark")) say("does not say its hits pass her Guard");
+        if (place === "fell" && !lists.includes("In the dark")) say("does not say it stands in the dark");
         if (place === "salt" && onCourse(uid)!.night && !line.includes('data-status="ravenous"')) say("is not Ravenous");
         if (place !== "fell" && !lists.includes("In the d")) say("does not list the dark");
         seen[place]++;
@@ -112,11 +112,8 @@ describe("what the dark does here", () => {
       expect(read, at.form).not.toMatch(/can't see|only a wall|in the dark/i);
     }
     const foe = courseOf(engine.observe(s))!.foes.find((e) => !e.lit)!;
-    expect(marksOf(foe, "fell").find((k) => k.glyph === "dark")!.tip.line).toBe("You can't see its next move, and only a wall stops its hits. A light you set down lights it.");
+    expect(marksOf(foe, "fell").find((k) => k.glyph === "dark")!.tip.line).toBe("You can't see its next move. A light you set down lights it.");
     // One explanation: the "?" over its head says what its plate's own mark says.
-    expect(page(s, FORMS[0]!)).toContain(`aria-label="Hidden. You can&#x27;t see its next move, and only a wall stops its hits. A light you set down lights it."`);
-    // Of a foe with a move that passes walls it is not said that a wall stops it.
-    const past = marksOf(foe, "fell", null, false, { moves: [{ name: "Snatch", whole: true }], held: false });
-    expect(past.find((k) => k.glyph === "dark")!.tip.line).toBe("You can't see its next move. A light you set down lights it.");
+    expect(page(s, FORMS[0]!)).toContain(`aria-label="Hidden. You can&#x27;t see its next move. A light you set down lights it."`);
   });
 });

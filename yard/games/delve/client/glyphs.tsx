@@ -4,7 +4,7 @@
 import { pile } from "./frame/draw.ts";
 import { forge, monolith } from "./skin/cards.ts";
 import { courseStone } from "./skin/rooms.ts";
-import { construction, crossed, cuttingEdge, farHit, implement, tiers, whetted } from "./skin/equipment.ts";
+import { bundle, construction, crossed, cuttingEdge, farHit, implement, tiers, whetted } from "./skin/equipment.ts";
 import { Raster } from "./skin/voxels.ts";
 import type { GlyphName } from "./shape.tsx";
 import { INK, RUN } from "./skin.tsx";
@@ -115,7 +115,6 @@ export const glyphs: Readonly<Record<GlyphName, { readonly svg: string; readonly
   // A broad unlit core and cold rim stay visible on all three plates.
   dark: { svg: flat(9,11,6,11,INK.ice) + flat(5,1,14,14,INK.rime) + flat(8,4,8,8,INK.panel), title: "In the dark" },
   // The wall of three stones that Guard is, and a blow through it (2026-12-23).
-  "past-guard": { svg: guard() + line("M1.8 12H20.4M14.4 6L21 12L14.4 18", 3, INK.hit), title: "Past guard" },
   // A round moon, never a square one (packet section 7), with a night thing's bite out of it.
   night: { svg: `<path d="M12 2.4a9.6 9.6 0 1 0 8.6 13.8a6.6 6.6 0 1 1 -4.4 -12.8A9.6 9.6 0 0 0 12 2.4Z" fill="${INK.rime}" stroke="${INK.key}" stroke-width="1.4"/>`, title: "Night thing" },
   // The dark drawing in: a wedge from each side, and what light is left between them. The wedges are the strike's rose: in
@@ -164,6 +163,9 @@ export const glyphs: Readonly<Record<GlyphName, { readonly svg: string; readonly
   // A ring grown on a shell, and one with a piece struck out of it.
   ring: { svg: `<path d="M12 1.2A10.8 10.8 0 1 0 12 22.8A10.8 10.8 0 1 0 12 1.2ZM12 6.6A5.4 5.4 0 1 1 12 17.4A5.4 5.4 0 1 1 12 6.6Z" fill="currentColor" fill-rule="evenodd"/>`, title: "Ring" },
   "ring-broken": { svg: line("M6.4 6.4A8.1 8.1 0 1 0 17.6 6.4", 5.4) + solid("M9 1.2L13.2 4.8L10.8 8.4L15 12L10.2 10.8L7.8 6.6Z"), title: "Breaks a ring" },
+  // A plate of the King's gold with a piece struck off it, and one with a piece hung on.
+  "gold-off": { svg: solid("M1.2 1.2H16.8V8.4L12 10.8L13.8 15.6L9.6 21H1.2Z") + solid("M17.4 13.2L22.8 15.6L20.4 22.8L13.8 21Z"), title: "Off his number" },
+  "gold-on": { svg: solid("M1.2 1.2H15V13.2H1.2Z") + line("M15.6 12V22.2M10.4 17.1H20.8", 3.4), title: "Hangs plates on" },
   pushed: { svg: solid("M1.2 8.4H11.4V2.4L22.8 12L11.4 21.6V15.6H1.2Z"), title: "Pushed" },
   bolt: { svg: solid("M14.4 0.6L3 13.8H10.2L7.8 23.4L21 9.6H13.2Z"), title: "Shock" },
   crawler: { svg: line("M12 0.6V7.2", 1.8) + solid("M7.2 9.6L12 6L16.8 9.6L15.6 16.8L12 19.8L8.4 16.8Z") + line("M7.8 10.2L3 6.6L1.2 12M8.4 14.4L3.6 15L2.4 21M16.2 10.2L21 6.6L22.8 12M15.6 14.4L20.4 15L21.6 21", 2), title: "Hangs here" },
@@ -171,6 +173,8 @@ export const glyphs: Readonly<Record<GlyphName, { readonly svg: string; readonly
   // A light falling out of the sack.
   loosed: { svg: solid("M6 1.2H18V4.2H6ZM7.2 5.4H16.8V13.2H7.2Z") + solid("M12 23.4L4.8 16.2H19.2Z"), title: "Light falls out" },
   turned: { svg: line("M19.8 14.4A8.4 8.4 0 1 1 14.4 4.2", 3) + solid("M12.6 0L21.6 4.8L13.8 10.2Z"), title: "Turns" },
+  // A leg on its broad stone foot, as the King's house has them (skin/walker.ts).
+  foot: { svg: solid("M9.6 0.6H14.4V9.6H9.6Z") + solid("M7.2 10.8H16.8L22.8 17.4V22.8H1.2V17.4Z"), title: "Foot" },
   // A post going over.
   topples: { svg: `<g transform="rotate(34 8 19)">${solid("M4.8 1.2H11.4V19.2H4.8Z")}</g>` + solid("M1.2 19.8H22.8V23.4H1.2Z"), title: "Falls onto him" },
   thrown: { svg: `<g transform="rotate(-20 12 7)">${solid("M4.8 2.4H19.2V11.4H4.8Z")}</g>` + solid("M12 23.4L4.2 16.2H9V13.2H15V16.2H19.8Z"), title: "Thrown down" },
@@ -256,8 +260,8 @@ export const glyphs: Readonly<Record<GlyphName, { readonly svg: string; readonly
   fires: { svg: block(6.6, 9, 10.8, 13.2, INK.paper) + flat(9.6, 13.2, 4.8, 4.8, INK.hit) + keyed("M12 1.8V5.4M3.6 3L6.6 6.6M20.4 3L17.4 6.6", INK.lamp, 2), title: "Activates from your hand" },
   // Rock no way goes through (B5.27-run-page): a block of shut rock, barred.
   shut: { svg: block(1.8, 1.8, 20.4, 20.4, INK.folkDeep) + line("M6 6L18 18M18 6L6 18", 2.6, INK.paperDim), title: "Shut" },
-  // A relic a fight pays: a keystone.
-  relic: { svg: inked("M4.8 2.4H19.2L16.8 21.6H7.2Z", INK.bluesilver) + flat(10.8, 6, 2.4, 9.6, INK.gold) + flat(7.2, 3.4, 9.6, 1.4, INK.paper), title: "Relic" },
+  // A keepsake, wherever one is counted or paid.
+  relic: { svg: miniature(bundle()), title: "Keepsake" },
   // The act's boss at the foot of its map (A1 r2, 2026-12-12, LN162): a crown cut square, in rose, on a block of stone.
   boss: { svg: block(3, 15.6, 18, 6.6, INK.stone) + inked("M3.6 14.4V4.8L8.4 9.6L12 2.4L15.6 9.6L20.4 4.8V14.4Z", INK.rose) + flat(10.8, 9.6, 2.4, 2.4, INK.gold), title: "Boss" },
   // ---- G2 (the look unit, 2026-12-12): the depth, the statistics, a hint, the house, the kit, a peek ----

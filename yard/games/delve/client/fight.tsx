@@ -6,7 +6,7 @@
 //
 // The turn (synthesis 2.2, 2.3): drag a hand card onto a block (or press it, then a block) to lay it; drag a laid card
 // along the course to move it, the others making room (rearrange.ts), or off the course to take it back; press a laid
-// card to lift it back; press Work, or W, to fire the row. While a card is held over a place, every number on the page is
+// card to lift it back; press Work, or E, to fire the row. While a card is held over a place, every number on the page is
 // what laying it there would make it (`modelIf`). A block that refuses a card says why. No energy, no timer, no
 // turn number: numbers and glyphs at rest, their sentences in tooltips (L74; LN34).
 
@@ -65,10 +65,12 @@ import { CONTROL, HERO, KEY, VALUE, ZONE, foeFigure } from "./shape.tsx";
 import { bedrockOf, groundOf, type Ground, type Hour } from "./plan.ts";
 import type { Asks, Came, FightLayout, Held, LineItem, Mark, Waiting } from "./table.tsx";
 import { HOLDS_CARDS, HeldCards } from "./foe-things.tsx";
+import { Breastplate, bareBlow, goldAhead, goldShown } from "./gold.tsx";
 import { AtNotch, NotchCalls } from "./waits.tsx";
+import { OverCourse } from "./house-over.tsx";
 import { Frame, Under } from "./frame/frame.tsx";
 import { PhonePiles, Piles } from "./frame/piles.tsx";
-import { DIGIT_EM, READ, aheadWords, withSnaps, darkHead, hourAt, foesDid, playedGame, EDGE, cellAt, JUST_IN_LINE, LINE_GAP, VILLAIN, LINE_U, RULE_U, FOE_WORDS, wordsIn, foeSays, movesOfKind, movesWith, chipItem, markName, chipNamePx, plateScale, courseOf, digitsOf, encounterOf, faceOf, foeNameIn, foePlate, bothSides, foeSaid, headOf, heroPlate, heroSaid, intentOf, letGo, nearBlock, lightFired, laysAnywhere, layoutOfModel, laysNowhere, lineScale, markItem, marksOf, metByWalls, noiseOf, pageObs, reachHeld, reachingMoves, rosterOf, rowLights, rowShown, standing, statusLine, stonedNow, waitingOf, wavesCameIn, lineKeyOf, LOST_LINE, closingMark, cutOf } from "./table.tsx";
+import { DIGIT_EM, READ, aheadWords, withSnaps, darkHead, hourAt, foesDid, playedGame, EDGE, cellAt, JUST_IN_LINE, LINE_GAP, HOUSED, isKing, onFeet, LINE_U, RULE_U, FOE_WORDS, wordsIn, foeSays, movesOfKind, movesWith, chipItem, markName, chipNamePx, plateScale, courseOf, digitsOf, encounterOf, faceOf, foeNameIn, foePlate, bothSides, foeSaid, headOf, heroPlate, heroSaid, intentOf, letGo, nearBlock, lightFired, laysAnywhere, layoutOfModel, laysNowhere, lineScale, markItem, marksOf, metByWalls, noiseOf, pageObs, reachHeld, reachingMoves, rosterOf, rowLights, rowShown, standing, statusLine, stonedNow, waitingOf, wavesCameIn, lineKeyOf, LOST_LINE, closingMark, cutOf } from "./table.tsx";
 import { movesRow, withMoves, withRule } from "./foe-moves.tsx";
 import type { Listed } from "./phone/hand.tsx";
 import { PhoneColumn, PhoneHand, chipsListed, listedWords, listsAttrs } from "./phone/hand.tsx";
@@ -450,11 +452,6 @@ function MarkView(props: { readonly mark: Mark; readonly u: number; readonly nam
     <span {...tip} role="img" aria-label={`${k.tip.title}. ${k.tip.line}`} data-mark={k.glyph} data-rule={k.rule === true ? k.glyph : undefined} className="display" style={{ display: "inline-flex", flexDirection: "column", alignItems: "center", padding: `0 ${2 * u}px`, lineHeight: 1, color: "var(--on-plate)" }}>
       <span style={{ display: "inline-flex", alignItems: "center", gap: 2 * u, minHeight: 26 * u, fontSize: Math.max(18 * u, phone ? 0 : READ) }}>
         <Glyph name={k.glyph} size={Math.max(12, 20 * u)} />
-        {(k.does ?? []).map((g) => (
-          <span key={g} data-does={g} style={{ display: "inline-flex" }}>
-            <Glyph name={g} size={Math.max(12, 20 * u)} />
-          </span>
-        ))}
         {k.n !== null && <span>{k.said ?? k.n}</span>}
       </span>
       {labels && (
@@ -499,7 +496,7 @@ export function foeLineItems(held: Omit<HeldLine, "u">, names: boolean, named: (
   const item = (x: LineSign): LineItem => {
     if ("sign" in x) return (u, px = 0) => tagWidth(x.sign, phone, lineTagK(x, phone, u, px), x.n);
     if ("chip" in x) return chipItem(digitsOf(x.chip.n), names ? glyphTitle(x.chip.glyph) : "");
-    const { mark: k } = x, wide = markItem(k.said?.length ?? digitsOf(k.n), names && named(k.glyph) ? markName(k.glyph) : "", k.does?.length);
+    const { mark: k } = x, wide = markItem(k.said?.length ?? digitsOf(k.n), names && named(k.glyph) ? markName(k.glyph) : "");
     return k.rule === true ? (_, px) => wide(RULE_U[phone ? "phone" : "desk"], px) : wide;
   };
   return [...held.shown.map(item), ...(held.after === null ? [] : [afterItem(held.after, phone)])];
@@ -1543,10 +1540,10 @@ export function Fight(props: Props) {
     // Once a light in the Work being replayed has fired, a move it brings to view shows (T7 r6 fixer, 2026-12-09,
     // looker-first-timer F8).
     const seen = lamp ? (o.turn?.after.foes.find((x) => x.uid === uid)?.seen ?? null) : null;
-    const shown = foePlate(readNow(e), now, e.enemy === VILLAIN, guard, asksOf(uid));
+    const shown = foePlate(readNow(e), now, isKing(e.enemy), guard, asksOf(uid));
     // Turned to stone by a card the Work has fired: its move is lost from then on (looker-first-timer F2).
     const plate = stoned.has(uid) ? { ...shown, intent: LOST_INTENT } : seen === null ? shown : { ...shown, intent: intentOf(bothSides(seen, course), false, e.justIn) };
-    const { over } = headOf(plate.intent);
+    const { over: whole } = headOf(plate.intent), he = course?.foes.find((x) => x.uid === uid), over = onFeet(bareBlow(whole, goldAhead(he, o.turn?.after.signs ?? [])), he);
     const head = darkHead(over, marksAll.find((x) => x.uid === uid)?.marks ?? []);
     return { guard, plate, over: withSnaps(head, afters.get(uid)?.snaps) };
   };
@@ -1563,7 +1560,7 @@ export function Fight(props: Props) {
   // Whether the fight's opening stands over its line, each in its place, rather than before it.
   const sky = phone === null && m.opening !== null ? openingSky(l, m.opening, bodies) : null;
   // The King comes out of his gate: his name waits till the replay has him come, and his words till his name has gone.
-  const king = m.opening === null || o.inner.screen.view !== "encounter" ? undefined : o.inner.screen.enemies.find((e) => e.enemy === VILLAIN);
+  const king = m.opening === null || o.inner.screen.view !== "encounter" ? undefined : o.inner.screen.enemies.find((e) => isKing(e.enemy));
   const kingComes = king !== undefined && v.enemies.some((x) => x.uid === king.uid);
   const shares = king === undefined && phone === null && m.opening !== null && stageLineOf(o) !== null && (sky !== null || openingShares(l, m.opening));
   // A phone's free places are off every foe of the fight as its opening is let down, those who have still to come in too:
@@ -1629,7 +1626,7 @@ export function Fight(props: Props) {
         const line = foeLineHeld(lineSigns(rule, ruleSoon(course?.foes.find((x) => x.uid === uid), ruleAt.signs), sign, plate, marks), phone !== null && !left.changed ? null : foeAfter, statusLine(f.plate, phone !== null), printed, namesHere, phone !== null);
         const waits = waitingOf(m).find((t) => t.low?.foe === uid);
         const rows = phone === null ? [...told, ...unseenRows(line.folded, wordsIn(`${rule?.tip.title ?? ""} ${foeSaid(called, ...asks).line} ${told.map((x) => `${x.title} ${x.line}`).join(" ")}`))] : [...told, ...(waits === undefined ? [] : [{ glyph: "health", n: waits.hp, ...waitsHere(waits) }]), ...chipsListed(null, plate.statuses, marks, foeAfter === null ? null : afterListed(foeAfter, after?.won === true, e.justIn))];
-        const own = course?.foes.find((x) => x.uid === uid);
+        const own = course?.foes.find((x) => x.uid === uid), gold = goldShown(m, own);
         const cut = cutOf(own, plate.maxHp, waits?.low!.hp);
         const u = plateScale(f.plate.w, plate.maxHp, plate.maxHp, phone === null ? READ : 0);
         const drawn = <Plate plate={{ ...moving(plate, u), statuses: [], ...((next?.bite ?? 0) > 0 && next !== null ? { soon: { hp: next.hp, loses: next.bite! } } : {}), ...cut }} name={called} rect={f.plate} clear u={u} {...(phone === null ? {} : plateLists(rows))} style={phone === null ? plateStyle : { ...plateStyle, ...shieldRoom(plate.block, u) }} />;
@@ -1640,6 +1637,7 @@ export function Fight(props: Props) {
             ) : (
               <FigureTip figure={fig} r={figureBox(f, figureAspect(look.figureArt(e.enemy)))} words={listedWords(said, rows)} rows={rows} page={foePage(e.enemy)} answers={m.aim == null ? foeTouched(e.enemy, fig) : undefined} />
             )}
+            {gold !== null && <Breastplate figure={fig} n={gold} at={f} least={phone === null ? READ : 19} />}
             <FoeHead figure={fig} intent={head} p={f.intent} place={place} row={headRow[i]} {...(phone === null ? {} : { says: { words: said, rows, page: foePage(e.enemy) } })} />
             {cut.part === undefined || own?.ask !== "serpent" ? drawn : <Coiled hp={plate.hp} max={plate.maxHp} coil={cut.part}>{drawn}</Coiled>}
             {phone === null && <PlateTip figure={fig} r={pastShield(f.plate, plate.block, u)} words={{ ...listedWords(said, rows), title: `${called}: ${plate.hp} of ${plate.maxHp} health` }} page={foePage(e.enemy)} />}
@@ -1711,6 +1709,7 @@ export function Fight(props: Props) {
           ))}
         </div>
       )}
+      {enc?.enemies.some((e) => e.enemy === HOUSED) === true && <OverCourse l={l} />}
       <Gifts l={l} />
       <OreFlies l={l} />
       <LiftedFromHand />
@@ -1722,13 +1721,14 @@ export function Fight(props: Props) {
 }
 
 /**
- * W works the row as laid, while Work is legal (its keycap shows in Work's tooltip once a key has been used), and never
- * while the run's introduction stands over the fight (T7 r2 fixer, 2026-12-09, looker-rules 2: W under the intro worked
+ * E works the row as laid, while Work is legal (its keycap shows in Work's tooltip once a key has been used): the key that
+ * ends the turn in the Beast too. W, its key until 2026-12-24, does the same until the common wiki is in, whose key W is in
+ * every game (ADDENDUM-445). Never while the run's introduction stands over the fight (T7 r2 fixer, 2026-12-09, looker-rules 2: W under the intro worked
  * the first turn the player had not seen, and Undo could not take it back; the shell's own guard is ask T7-intro-keys).
  */
 export const fightKeys: Keys = (e, m, send) => {
   if (m.shell.intro) return false;
-  if (e.ctrlKey || e.metaKey || e.altKey || e.key.toLowerCase() !== "w") return false;
+  if (e.ctrlKey || e.metaKey || e.altKey || !["e", "w"].includes(e.key.toLowerCase())) return false;
   if (!m.legal.some((x) => x.key === KEY.work)) return false;
   workPressed();
   send({ kind: "act", key: KEY.work });

@@ -59,6 +59,10 @@ const RULES: { readonly [ask: string]: ((f: Foe, at: RuleAt) => Rule | null) | u
   hound: () => ({ glyph: "bitten", title: "Bites a block" }),
   household: () => ({ glyph: "foe-pick", title: "His pick" }),
   hungry: () => ({ glyph: "eats-light", title: "Eats your light" }),
+  // His number stands on his breastplate and nowhere a second time (gold.tsx, 2026-12-24, as asked), so his sign has none.
+  kinggold: () => ({ glyph: "gold-off", title: "His gold" }),
+  // Its feet have what they strike for, over its head and on their blocks.
+  kinghouse: () => ({ glyph: "foot", title: "Steps on two blocks" }),
   maren: () => ({ glyph: "pushed", title: "Pushes" }),
   // A Fieldstone, and a rock of Bluesilver (`as`): one roll.
   pebble: () => ({ glyph: "rolls", title: "Rolls" }),

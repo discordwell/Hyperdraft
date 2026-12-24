@@ -30,6 +30,11 @@ export function shine(r: Raster, ink: string, much: (x: number, up: number) => n
     if (steps === undefined) under.set(was, steps = []);
     return steps[step] ??= mixed(was, ink, step);
   };
+  // A lamp it falls on burns on in another ink.
+  for (const o of r.living) if (!moving(o)) for (let y = Math.max(0, o.y); y < Math.min(r.h, o.y+o.h); y++) for (let x = Math.max(0, o.x); x < Math.min(r.w, o.x+o.w); x++) {
+    const was = r.pixels[y*r.w+x]!, now = seen(was, falls(x, y));
+    if (now !== was) (o.under ??= {})[now] = o.under[was] ?? was;
+  }
   for (let y = 0, at = 0; y < r.h; y++) for (let x = 0; x < r.w; x++, at++) r.pixels[at] = seen(r.pixels[at]!, falls(x, y));
   // It falls as well on what is behind a thing that moves.
   for (const o of r.living) if (moving(o)) for (let i = 0; i < o.seen.length; i++) {

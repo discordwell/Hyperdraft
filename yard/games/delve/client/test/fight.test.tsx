@@ -2,7 +2,7 @@
 // (10 cards) at every size of the grid with nothing clipped and no part over another (T3-course-screen-r2); every lay
 // is a drag onto the block its drop resolves to, and every other action a click; each block's tier and fire count are
 // the forecast's; a card's face shows its width and its numbers at its tier; a hit's words for walls are
-// chips on the intent; a foe in the Fell's dark says that its hits pass Guard. Run from yard/:
+// chips on the intent; a foe in the Fell's dark says that its next move is hidden. Run from yard/:
 //   node_modules/.bin/vitest run --config games/delve/client/vitest.config.ts test/fight.test.tsx
 
 import { describe, expect, it } from "vitest";
@@ -396,11 +396,11 @@ describe("a foe's intent and marks", () => {
   // T7 r4 fixer, 2026-12-09 (LN37 (3)): the shell's unread stamp draws delve's unread glyph and carries it for the
   // checks, so a hidden intent is the stamp again. (looker-first-timer F5): the dark mark spoke of a Guard the starter
   // never gives.
-  it("stamps a hidden intent unread, and on the Fell says beside it that only a wall stops its hits", () => {
+  it("stamps a hidden intent unread, and on the Fell says beside it that the dark hides it", () => {
     expect(intentOf(null, true)).toEqual({ chips: [], unread: true });
     const dark = marksOf({ uid: 2, name: "Starving Wolf", front: false, lit: false, night: true, snaps: 6 }, "fell");
     expect(dark.map((k) => k.glyph)).toEqual(["dark", "night"]);
-    expect(dark[0]!.tip.line).toContain("only a wall stops its hits");
+    expect(dark[0]!.tip.line).toContain("You can't see its next move.");
   });
 
   // T7 r4 fixer, 2026-12-09 (looker-first-timer F5): no mark speaks of Guard, which the starter never gives, or puts an
@@ -1178,23 +1178,23 @@ describe("a drop and a key", () => {
     expect(shown).toEqual({ why: AWAY_LINE, at: 0, n: 1, point: { x: 640, y: 240 } });
   });
 
-  it("works the row on W while Work is legal, and only then (M32)", () => {
+  it("works the row on E, and on W until the wiki has that key, while Work is legal, and only then (M32)", () => {
     const st = startFight(1, "regular");
     const o = engine.observe(st);
     const m = { obs: o, shown: o, view: engine.present(st), legal: o.legal, aim: null, dug: [], shell: {} } as unknown as Model;
     const sent: unknown[] = [];
     const key = (k: string, mods: Partial<KeyboardEvent> = {}) => ({ key: k, ctrlKey: false, metaKey: false, altKey: false, ...mods }) as KeyboardEvent;
-    // T7 r11 fixer, 2026-12-11 (looker-screen 5): a Work pressed shuts the tooltip open over it, by W as by a press.
+    // T7 r11 fixer, 2026-12-11 (looker-screen 5): a Work pressed shuts the tooltip open over it, by its key as by a press.
     tips.show(tips.id(), { title: "Work", line: "Everything on the blocks activates." }, {} as HTMLElement, false);
-    expect(views.keys!(key("w"), m, (x) => sent.push(x))).toBe(true);
+    expect(views.keys!(key("e"), m, (x) => sent.push(x))).toBe(true);
     expect(tips.get()).toBeNull();
     tips.show(tips.id(), { title: "Work", line: "Everything on the blocks activates." }, {} as HTMLElement, false);
     workPressed();
     expect(tips.get()).toBeNull();
     expect(sent).toEqual([{ kind: "act", key: KEY.work }]);
     expect(views.keys!(key("W"), m, (x) => sent.push(x))).toBe(true);
-    expect(views.keys!(key("w", { metaKey: true }), m, (x) => sent.push(x))).toBe(false);
-    expect(views.keys!(key("w"), { ...m, legal: m.legal.filter((l) => l.key !== KEY.work) }, (x) => sent.push(x))).toBe(false);
+    expect(views.keys!(key("e", { metaKey: true }), m, (x) => sent.push(x))).toBe(false);
+    expect(views.keys!(key("e"), { ...m, legal: m.legal.filter((l) => l.key !== KEY.work) }, (x) => sent.push(x))).toBe(false);
     expect(sent).toHaveLength(2);
   });
 });
@@ -1338,7 +1338,7 @@ describe("a card's line of glyphs, op by op", () => {
     const f = op(fold, "foldMend");
     expect(opLine(f, 1, t)).toContain(`+${[1, 3, 6].map((k) => k * magnitudeAt(t, 1)).join("/")}`);
     // 2026-12-23: Temper's face says what its first Work gives and what each Work adds, both at its own metal; laid, this Work's.
-    for (const own of [1, 2, 3, 4]) expect(faceWords(temper, own, t).first, `Temper at ${own}`).toBe(`+${temperStep(t, 1, own)} level${temperStep(t, 1, own) === 1 ? "" : "s"}`);
+    for (const own of [1, 2, 3, 4]) expect(faceWords("Temper", temper, own, t).first, `Temper at ${own}`).toBe(`+${temperStep(t, 1, own)} level${temperStep(t, 1, own) === 1 ? "" : "s"}`);
     expect(opLine(op(temper, "edgeTier"), 1, t, temperTiers(t, 2, false, 2, 1))).toContain("+3");
     for (const d of [fold, temper]) for (const o of d.ops) expect(opLine(o, 1, t), o.op).not.toContain("×");
   });
