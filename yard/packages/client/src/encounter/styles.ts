@@ -242,6 +242,10 @@ button.enc-block { --tick: 1.05; }
   padding: calc(5 * var(--u)) calc(8 * var(--u)) calc(4 * var(--u)); border-radius: calc(7 * var(--u)); cursor: pointer;
   display: flex; flex-direction: column; align-items: center; justify-content: center; gap: calc(4 * var(--u));
 }
+/* What is done is a tick and no more, and steps done together stand close; so do those that wait, where the band is crowded. */
+.enc-tile[data-tone="done"] { min-width: calc(40 * var(--u)); padding-inline: calc(4 * var(--u)); }
+.enc-tray:is([data-beat-state="done"], [data-folded]) > .enc-join[data-join="plus"] { display: none; }
+[data-folded] > .enc-tile { min-width: calc(50 * var(--u)); padding-inline: calc(5 * var(--u)); }
 .enc-tile[data-tone="now"] { background: var(--step-now); color: var(--on-step-now); border: 3px solid var(--step-ring); box-shadow: 0 0 0 3px var(--step-halo); --cut: var(--step-now); }
 /* While symbols are on their way to it a step stands out over the place, from its corner so that it stays on the page, and each ring closes on its own. */
 .enc-tile { transform-origin: 0 0; transition: translate calc(90ms * var(--pace)) cubic-bezier(0.16, 0.8, 0.3, 1), scale calc(90ms * var(--pace)) cubic-bezier(0.16, 0.8, 0.3, 1), box-shadow calc(90ms * var(--pace)) cubic-bezier(0.16, 0.8, 0.3, 1); }

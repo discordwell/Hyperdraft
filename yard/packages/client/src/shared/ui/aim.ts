@@ -288,8 +288,15 @@ export class Aim {
       const ms = this.wait(el, at);
       if (light.playState === "paused") light.play();
       if (ms === 0) light.finish();
-      else light.updatePlaybackRate((Number(light.effect!.getTiming().duration) - Number(light.currentTime ?? 0)) / ms);
+      else light.updatePlaybackRate(this.toGo(light) / ms);
     }
+  }
+
+  /** How much of a light is still to come, in its own ms. One at its end begins again: it has longer to wait than it thought. */
+  private toGo(light: Animation): number {
+    const whole = Number(light.effect!.getTiming().duration);
+    if (Number(light.currentTime ?? 0) >= whole) light.currentTime = 0;
+    return whole - Number(light.currentTime ?? 0);
   }
 
   /** `el` comes into the page now, or out from under what covered it: at no time yet, and then at the time it is drawn. */

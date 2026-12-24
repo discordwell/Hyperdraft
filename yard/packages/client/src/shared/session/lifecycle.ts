@@ -75,7 +75,7 @@ export function keepRun(store: LifeStore, env: LifeEnv): Life {
     const s = store.getSnapshot();
     if (s.mode === "fixture" || s.mode === "guided") return;
     store.toTitle();
-    if (s.screen !== "title" && s.screen !== "tellers") store.continueRun();
+    if (s.screen !== "title") store.continueRun();
   };
   const visibility = () => (env.doc.visibilityState === "hidden" ? away() : back());
   const hide = () => away();
