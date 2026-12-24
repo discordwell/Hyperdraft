@@ -81,6 +81,8 @@ export const SLOT_MOST = { w: 172, h: 200 } as const;
 export const HAND_TALLEST = 222;
 /** Room over the tallest head for its intent's row. */
 const INTENT_ROOM = 48;
+/** How much more over the head of one who asks a debt back, which stands over his row: on a perch in Next in Line it stood half off the page. */
+const ASKS_ROOM = 20;
 /** How far over a head that row stands. */
 const OVER_HEAD = 6;
 /** The foes' part of the stage starts here, as a share of the width; a place with a perch nearer her starts it there. */
@@ -337,7 +339,7 @@ const PERCH_AT = { w: 1440, h: 900 } as const;
  * A fight's geometry at a window size: the stage, its contacts and plates' row, the one share every figure is drawn at,
  * each foe's room and reach, and the rooms shared out on the floor (`lefts0`). Pure.
  */
-function rooms(size: { readonly w: number; readonly h: number }, foes: readonly Pick<LaidFoe, "enemy" | "apart">[], place: FightPlace, perchOf: readonly (number | null)[] = []) {
+function rooms(size: { readonly w: number; readonly h: number }, foes: readonly Pick<LaidFoe, "enemy" | "apart" | "asks">[], place: FightPlace, perchOf: readonly (number | null)[] = []) {
   const set: SetLevels = SET[place];
   const { w: W, h: H } = size;
   const bandTop = H - BAND_H;
@@ -387,7 +389,7 @@ function rooms(size: { readonly w: number; readonly h: number }, foes: readonly 
     const p = perchOf[i];
     return p === undefined || p === null ? floorY : perchY[p]!;
   };
-  const fitsH = Math.min(...drawnWanted.map((d, i) => (standsAt(i) - stage.y - INTENT_ROOM) / (d * crests[i]!)), (heroAt.y - stage.y - GAP) / unit);
+  const fitsH = Math.min(...drawnWanted.map((d, i) => (standsAt(i) - stage.y - INTENT_ROOM - (foes[i]!.asks === true ? ASKS_ROOM : 0)) / (d * crests[i]!)), (heroAt.y - stage.y - GAP) / unit);
   const tallest = Math.max(unit, ...drawnWanted) / DRAWN_SHARE;
   const least = (LEAST_TALLEST * H) / tallest;
   const k = Math.min(fitsH, fitsPerched(), Math.max(least, Math.min(1, fitsW)));
