@@ -37,7 +37,8 @@ export const wingCards: CardDef[] = [
     "Lose #0 Flame. Draw until you hold 6 cards."], {
     needs: () => ({ is: atLeast(heat, 1), why: "It needs a Flame." }),
   }),
-  habit("goesround", "Round She Goes", "uncommon", 1, () => [does("firefly", 2)], (up) => [rule("beam", up)],
+  // Free: at 1 it was laid on turn 2 or 3, and in 71 of its 93 turns there was one foe left (test players, 2026-12-24).
+  habit("goesround", "Round She Goes", "uncommon", 0, () => [does("firefly", 2)], (up) => [rule("beam", up)],
     ["Put $0 in your hand. With 1 energy left, what you aim at one foe reaches every foe.",
     "Put $0 in your hand. With 1 or 2 energy left, what you aim at one foe reaches every foe."]),
   // Round She Goes came in its place on 2026-12-24: one of those cards that are `GONE` (content/cards.ts).

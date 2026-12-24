@@ -12,12 +12,13 @@ import type { EncSim, EnemyUid, TurnEnd } from "../../../../packages/core/src/in
 import { enemyByUid } from "../../../../packages/core/src/index.ts";
 import type { Cause, Ev, FallPayload, FallState, Follower, Order } from "../types.ts";
 import { FALL_EV, inPlace, parsePayload } from "../types.ts";
-import { FIRST, LANDED, blocksNow, blowHeard, goesThrough, guardsSet, hitsFoe, setsForth, shellBack, strikeParts, throughLoss, together } from "./block.ts";
+import { FIRST, LANDED, blocksNow, blowHeard, goesThrough, guardsSet, hitsFoe, lightsFall, setsForth, shellBack, strikeParts, throughLoss, together } from "./block.ts";
 import { FALL_SOURCE, foeCause, foeData, foeTakes, huntBegins, ruleCause } from "./foes.ts";
 import { anyStatic, byId, foeMark, gulpOf, keepsakeOf, keepsakeStatic, kinPower, leftOf, stands, staticOf, strikesOf, theHunter, topOf } from "./floor.ts";
 import { spendExtra } from "./hand.ts";
 import { loseMana } from "./mana.ts";
 import { ownHears, ownHides, ownHoldsOut } from "./own.ts";
+import { isPart, partsOf, standsIn } from "./parts.ts";
 import { ordersTaken } from "./payload.ts";
 import { ENDED, atOnce, bearerId, happen, hurtFrom, oneThing, tell } from "./queue.ts";
 import { fallTuning } from "./tuning.ts";
@@ -58,6 +59,12 @@ function setsOut(es: EncSim, s: FallState, f: Follower, cause: Cause): boolean {
   return fit(es, s, f);
 }
 
+/** The part of the hunter its strike lands on where nothing blocks it: the one it was sent at while that stands, else the one that has what comes for the hunter. Null for the hunter itself. */
+function sentAt(es: EncSim, s: FallState, f: Follower): EnemyUid | null {
+  const at = s.orders.find((o) => o.follower === f.id)?.at;
+  return (partsOf(es, s).find((e) => (e.uid as number) === at) ?? standsIn(es, s))?.uid ?? null;
+}
+
 /**
  * Its strike lands: on the kin that blocks it, and past it with Through, or on the hunter. Both blows are read before
  * either lands, and all it sets off is finished before this returns. Returns what it took off the hunter.
@@ -77,7 +84,8 @@ function lands(es: EncSim, s: FallState, f: Follower, cause: Cause, o: { readonl
     s.flags[FIRST] = LANDED;
     let past = power;
     if (kin !== null) {
-      const back = o.unhurt === true ? null : Math.max(0, kinPower(es, s, kin) - staticOf(es, s, f, "shell"));
+      // A part of the hunter is struck as the hunter is: it does not hit her striker back, though its threads sting whatever touches it.
+      const back = o.unhurt === true || isPart(s, kin) ? null : Math.max(0, kinPower(es, s, kin) - staticOf(es, s, f, "shell"));
       const room = Math.max(0, leftOf(es, s, f));
       past = through ? Math.max(0, power - (foe?.shell ?? 0) - kin.hp - throughLoss(fallTuning(es.game), 0)) : 0;
       heard.push(...hitsFoe(es, s, f, kin, power));
@@ -95,7 +103,7 @@ function lands(es: EncSim, s: FallState, f: Follower, cause: Cause, o: { readonl
     else if (past > 0 && hunter !== null) {
       const chip = first === undefined ? undefined : keepsakeOf(es, s, "firststriker", first.n);
       const own = { who, foe: { e: hunter }, cause, ...(chip === undefined ? {} : { keepsake: chip }) } as const;
-      const lost = foeTakes(es, s, hunter, past, FALL_SOURCE, { cause, told: (n) => tell(es, s, FALL_EV.strike, n, kin === null ? own : { ...own, past: true }) });
+      const lost = foeTakes(es, s, hunter, past, FALL_SOURCE, { cause, told: (n, on) => tell(es, s, FALL_EV.strike, n, { ...own, foe: { e: on }, ...(kin === null ? {} : { past: true }) }) });
       // One of which nothing lands is told all the same: her fish went, and what stopped it is to be seen.
       if (lost === 0 && es.enc.outcome === null) tell(es, s, FALL_EV.strike, 0, kin === null ? own : { ...own, past: true });
       took = lost;
@@ -103,7 +111,7 @@ function lands(es: EncSim, s: FallState, f: Follower, cause: Cause, o: { readonl
       if (lost > 0) heard.push({ what: "hurts", n: lost, ...own, ...(kin === null ? {} : { blocked: true }) });
     }
     blowHeard(es, s, heard);
-    if (kin !== null && o.unhurt !== true) shellBack(es, s, f, kin.uid, Math.min(kinPower(es, s, kin), staticOf(es, s, f, "shell")));
+    if (kin !== null && o.unhurt !== true && !isPart(s, kin)) shellBack(es, s, f, kin.uid, Math.min(kinPower(es, s, kin), staticOf(es, s, f, "shell")));
     if (kin !== null && foe?.threads !== undefined && o.unhurt !== true) sting(es, s, f, foe.threads, foeCause(es, kin.uid), { e: kin.uid });
   });
   return took;
@@ -132,7 +140,7 @@ export function strikeNow(es: EncSim, s: FallState, who: Follower, cause: Cause,
       blocks(es, s, kin, f);
     }
   }
-  const lost = lands(es, s, f, cause, { kin, ...(o.unhurt === undefined ? {} : { unhurt: o.unhurt }) });
+  const lost = lands(es, s, f, cause, { kin: kin ?? sentAt(es, s, f), ...(o.unhurt === undefined ? {} : { unhurt: o.unhurt }) });
   ownHears(es, s, "struck", f, lost);
   return lost;
 }
@@ -175,7 +183,7 @@ function strikes(es: EncSim, s: FallState, out: ReadonlySet<string>, before: Rea
     let lost = 0;
     for (let i = 0; i < strikesOf(es, s, f) && fit(es, s, f); i++) {
       if ((i > 0 || !out.has(one)) && !setsOut(es, s, f, STRIKE)) break;
-      lost += lands(es, s, f, STRIKE, { kin: before.get(one) ?? null });
+      lost += lands(es, s, f, STRIKE, { kin: before.get(one) ?? sentAt(es, s, f) });
     }
     f.tapped = true;
     ownHears(es, s, "struck", f, lost);
@@ -225,4 +233,5 @@ export function fallTurnEnd(es: EncSim, s: FallState, end: TurnEnd): void {
   spendExtra(es, s, p.spend);
   guardsSet(es, s);
   huntBegins(es, s);
+  lightsFall(es, s, p.light ?? []);
 }

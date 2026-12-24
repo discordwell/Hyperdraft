@@ -8,7 +8,7 @@
 // puts the words alone in the page (packages/shell/node/terms.ts), and any other value of that file would bring it whole.
 
 import type { CardDef, CardFaceView } from "../../../packages/core/src/index.ts";
-import { cardLabel, cardTextAt, tierMark, topTier } from "../../../packages/core/src/index.ts";
+import { cardLabel, cardTextAt, pluralOf, tierMark, topTier } from "../../../packages/core/src/index.ts";
 import type { CardFace, WhyState } from "../../../packages/shell/src/game.ts";
 import type { TipWords } from "../../../packages/shell/src/ui/Tip.tsx";
 import { openWhy } from "../../../packages/shell/src/wiki/store.ts";
@@ -95,18 +95,23 @@ const NAMED: readonly Named[] = [
   ...Object.entries(CARDS).map(thing("c")),
   ...Object.entries(game.content.relics).map(thing("r")),
   ...Object.entries(game.content.enemies).map(thing("e")),
+  // Several of one are named as several: "Ambush: 2 Dewbells" led to dark water (yardkit, 2026-12-24).
+  ...Object.entries(game.content.enemies).map(([id, d]) => thing("e")([id, { name: pluralOf(d!.name) }])),
 ];
 
-/** What waits in the dark water and the wreck, each by its whole name. */
-const EVENTS: ReadonlyMap<string, string> = new Map([...choices, wreck].map((c) => [c.name, `v:${c.id}`]));
+/** What waits in the dark water and the wreck, and a beacon several keep, each by its whole name: such a beacon is looked up at who stands first in it. */
+const WHOLE: ReadonlyMap<string, string> = new Map([
+  ...Object.values(game.content.cases).flatMap((c) => (c!.tier === "boss" && c!.enemies.length > 1 ? [[c!.name, `e:${c!.enemies[0]!.enemy}`] as const] : [])),
+  ...[...choices, wreck].map((c) => [c.name, `v:${c.id}`] as const),
+]);
 
 /**
- * The wiki page of a thing on the game's screens by its tooltip's title: an event's, what `TITLED` says of it, else the first card,
+ * The wiki page of a thing on the game's screens by its tooltip's title: an event's, a beacon's, what `TITLED` says of it, else the first card,
  * relic, foe or term the title names ("Fight: Bottlecap" is Bottlecap's, "Take Limpet" is Limpet's). Null for one that names none.
  */
 export function thingPage(title: string): string | null {
-  const event = EVENTS.get(title);
-  if (event !== undefined) return event;
+  const whole = WHOLE.get(title);
+  if (whole !== undefined) return whole;
   const named = findHits(NAMED, title);
   const foe = named.find((h) => h.term.page.startsWith("e:"));
   if (foe !== undefined) return foe.term.page;

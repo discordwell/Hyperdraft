@@ -11,6 +11,7 @@ export const HIS_CSS = `
 .fight-purse { display: inline-flex; align-items: center; gap: 5px; padding: 3px 10px; background: var(--slip); color: var(--slip-ink); --cut: var(--slip); box-shadow: 3px 4px 0 color-mix(in srgb, var(--paper-shade) 50%, transparent); visibility: hidden; }
 .fight-purse[data-out] { visibility: visible; }
 .fight-purse .leaf-purse { font-size: 32px; }
+[data-form="phone"] .fight-purse { padding: 3px 6px; }
 [data-form="phone"] .fight-purse .leaf-purse { font-size: 20px; }
 
 .his { position: absolute; inset: 0; pointer-events: none; color: var(--ink); font-family: var(--font-display); letter-spacing: 0.02em; }

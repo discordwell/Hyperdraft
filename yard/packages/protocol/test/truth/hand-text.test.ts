@@ -87,6 +87,23 @@ describe("hand card numbers", () => {
     expect(textOf(begin(["shot_of_rye", "jab", "duck", "snoop", "jab"]), 1)).toBe("Gain 1 energy. Drink.");
   });
 
+  // Regression (2026-12-24): with a step asking one more, and with only somebody to beat left, the card still said Fill 2.
+  it("Fill says as much of it as goes anywhere: what the steps still ask, held for later ones where nobody but a man is in the way, and 0 where nothing takes it", () => {
+    const beat = { key: "beat_him", goals: [{ goal: "defeat", enemy: POST, cast: null }] as never };
+    const asks = (count: number) => ({ key: `asks_${count}`, goals: [{ goal: "symbols", accepts: ["boot"], count }] as never });
+    const says = (id: string, steps: Parameters<typeof caseOf>[1]["steps"], beats?: number[][]) => {
+      const game = gameWith({ cases: [caseOf(id, { enemies: [POST], steps, ...(beats === undefined ? {} : { beats }) })] });
+      const s = start(game, { case: id, deck: ["stool_pigeon", "jab", "jab", "jab", "jab"] });
+      const { events } = playOut(s, 1, null, game);
+      const went = events.reduce((n, e) => n + (e.e === "placed" ? e.n : e.e === "held" ? e.added : 0), 0);
+      return [/Fill (\d+)/.exec(textOf(s, 1, game))?.[1], String(went)];
+    };
+    expect(says("fill_room", [asks(5), beat])).toEqual(["2", "2"]);
+    expect(says("fill_one", [asks(1), beat])).toEqual(["1", "1"]);
+    expect(says("fill_held", [beat, asks(5)])).toEqual(["2", "2"]);
+    expect(says("fill_none", [beat])).toEqual(["0", "0"]);
+  });
+
   it("Fill on the optional step shows what it places while it is open, and says there is none before and after", () => {
     expect(textOf(begin(["off_the_books", "jab", "duck", "snoop", "jab"]), 1)).toBe("No optional step to fill. Exhaust.");
     const s = start(noir, { case: "chalk_on_the_water_tower", deck: ["off_the_books", "off_the_books", "jab", "duck", "snoop"] });

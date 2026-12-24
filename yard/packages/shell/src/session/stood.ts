@@ -17,7 +17,7 @@ export type Leads = { readonly to: Stood | null; readonly before: string };
 
 /** The part of the chassis's observation this reads (packages/core `Observation`), whatever a game adds to it. */
 type Chassis = {
-  readonly run?: { readonly act?: number; readonly map?: { readonly at: string | null; readonly stops: readonly { readonly id: string; readonly kind: string; readonly name?: string }[]; readonly kinds: Readonly<Record<string, string>> } };
+  readonly run?: { readonly map?: { readonly at: string | null; readonly stops: readonly { readonly id: string; readonly kind: string; readonly name?: string }[]; readonly kinds: Readonly<Record<string, string>> } };
   readonly screen?: { readonly view: string; readonly turn?: number; readonly case?: { readonly name: string } };
   readonly legal?: readonly { readonly action: { readonly t: string } }[];
 };
@@ -31,7 +31,7 @@ export function stoodAt<G extends GameShape>(game: Pick<GameClient<G>, "sort" | 
   const o = chassisOf(game, obs) as Chassis | null | undefined;
   const screen = o?.screen;
   if (screen === undefined || screen.view === "over") return null;
-  const map = o?.run?.map, here = map?.stops.find((s) => s.id === map.at), sign = here === undefined ? {} : { sign: game.stopGlyphs?.(o?.run?.act)[here.kind] ?? here.kind };
+  const map = o?.run?.map, here = map?.stops.find((s) => s.id === map.at), sign = here === undefined ? {} : { sign: game.stopGlyphs?.()[here.kind] ?? here.kind };
   if (screen.view === "encounter" && screen.turn !== undefined) return { turn: screen.turn, fight: screen.case?.name ?? "", ...sign };
   const page = PAGES[screen.view];
   if (page !== undefined) return { ...page, ...(screen.view === "reward" ? {} : sign) };

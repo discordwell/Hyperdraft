@@ -66,7 +66,8 @@ export function quietMarkup(html: string): { readonly text: string; readonly dra
     })
     .replace(/(<img\b[^>]*?\ssrc=")(?!data:)[^"]*"/g, `$1${EMPTY}"`)
     .replace(/\ssrc[sS]et="[^"]*"/g, "")
-    .replace(/url\((?!(?:&quot;|")[\ue001d]|#)[^)]*\)/g, "none")
+    // `%23`: a part of a drawing that an <img> holds names another of its parts.
+    .replace(/url\((?!(?:&quot;|")[\ue001d]|#|%23)[^)]*\)/g, "none")
     .replace(/\b(left|top|right|bottom|width|height):0(?=[;"])/g, "$1:0px")
     // React escapes a page's own rules as it does any words, and a browser reads a style element's as they stand.
     .replace(/(<style[^>]*>)([^<]*)/g, (_, tag: string, rules: string) => tag + unescaped(rules));

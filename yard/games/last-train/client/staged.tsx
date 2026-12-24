@@ -20,6 +20,8 @@ import { ART } from "./shape.tsx";
 import { SIZES } from "./sizes.tsx";
 import type { DrawnTrain, Seat } from "./road.tsx";
 import { BILL, NAILED, OFF_CARS, RIDER_TALL, SUNK } from "./road.tsx";
+import { CountOver } from "./train-said.tsx";
+import type { TrainCount } from "../mechanics/train/carriages.ts";
 
 /** One figure in front of a picture: its feet's middle and its height as shares of the picture, by its art. */
 export type Stood = {
@@ -228,20 +230,22 @@ export function trainWith(t: DrawnTrain, at: { readonly x: number; readonly w: n
   return [...ride.filter((r) => r.s !== "front").map((r) => r.f), ...engineWith(at.x, at.feet, h), ...coupled, caboose, ...ride.filter((r) => r.s === "front").map((r) => r.f), ...billed];
 }
 
-/** A train alone, with no place round it, its wheels on the foot of a box `w` by `h` px. */
-export function TrainAlone(props: { readonly train: DrawnTrain; readonly w: number; readonly h: number }) {
+/** A train alone, with no place round it, its wheels on the foot of a box `w` by `h` px; pointed at, it says its `count`. */
+export function TrainAlone(props: { readonly train: DrawnTrain; readonly count: TrainCount | undefined; readonly w: number; readonly h: number }) {
   const { w, h } = props;
   const tall = w / PLACE;
   // The riders' heads are half an engine over its stack at the most.
   const stood = trainWith(props.train, { x: 0, w: 1, feet: 1, h: (h * 0.7) / tall });
   return (
-    <span aria-hidden="true" data-train-alone="" style={{ position: "relative", display: "block", flex: "none", width: w, height: h }}>
-      <span style={{ position: "absolute", left: 0, bottom: 0, width: w, height: tall }}>
-        {stood.map((f, i) => (
-          <Figure key={i} f={f} ratio={PLACE} />
-        ))}
+    <CountOver count={props.count}>
+      <span aria-hidden="true" data-train-alone="" style={{ position: "relative", display: "block", flex: "none", width: w, height: h }}>
+        <span style={{ position: "absolute", left: 0, bottom: 0, width: w, height: tall }}>
+          {stood.map((f, i) => (
+            <Figure key={i} f={f} ratio={PLACE} />
+          ))}
+        </span>
       </span>
-    </span>
+    </CountOver>
   );
 }
 

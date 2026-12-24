@@ -5,6 +5,7 @@
 import type { CSSProperties } from "react";
 import { Fragment, useEffect, useRef, useSyncExternalStore } from "react";
 import type { EncounterView } from "../../../../packages/core/src/index.ts";
+import { andList } from "../../../../packages/core/src/index.ts";
 import type { Legal } from "../../../../packages/shell/src/game.ts";
 import { ActionButton } from "../../../../packages/shell/src/ui/Button.tsx";
 import { Glyph } from "../../../../packages/shell/src/ui/Glyph.tsx";
@@ -134,18 +135,18 @@ function Limbs(props: { readonly v: MoultView; /** How many of them go if the tu
 
 /** The shells that are hers and that she is not in, each with its name and its number over its empty collar: what is in the one that lies behind her, and what is left in the one that stands before her. */
 export function CastPlate(props: { readonly v: MoultView; readonly at: Layout["cast"]; /** She has the Lodger: it is said what comes out of it as her turn ends. */ readonly lodger?: boolean; /** Where she stands: the shell itself says what its number says. */ readonly her: Placed; /** How far down the tags of her cards in play reach: its own sign stands clear under them. */ readonly under: number }) {
-  const { cast, stand } = props.v;
+  const { v } = props, { cast, stand } = v;
   const lodges = (n: number): string => (props.lodger === true ? ` As your turn ends it deals ${n} damage to every foe, and half of it is gone.` : "");
   const lost = useSyncExternalStore(castNow.subscribe, castNow.get, castNow.get);
   const place = useSyncExternalStore(castNow.subscribe, castNow.place, castNow.place), there = (which: "lies" | "stands"): boolean => place === undefined || place === "both" || place === which;
   return (
     <>
       {cast > 0 && there("lies") && <OneCast n={cast} glyph="cast" says={{ title: `Your old shell, ${cast} Shell in it`, line: `The shell you shed last. Cards use it${stand === null ? "" : " before the one in front of you"}.${lodges(cast)}` }} at={props.at.lies} her={props.her} under={props.under} />}
-      {stand !== null && there("stands") && <OneCast n={Math.max(0, stand.hp - lost)} glyph="stand" says={{ title: `Your old shell, standing: ${stand.hp} of ${stand.of} Shell`, line: `It takes the hits before you do.${cast > 0 ? "" : lodges(stand.hp)}` }} at={props.at.stands} her={props.her} under={props.under} />}
+      {stand !== null && there("stands") && <OneCast n={Math.max(0, stand.hp - lost)} glyph="stand" holds={props.v.inIt?.length ?? 0} says={{ title: `Your old shell, standing: ${stand.hp} of ${stand.of} Shell`, line: `It takes the hits before you do.${v.inIt === undefined ? "" : ` The foe that breaks it takes ${andList(v.inIt)}.`}${cast > 0 ? "" : lodges(stand.hp)}` }} at={props.at.stands} her={props.her} under={props.under} />}
     </>
   );
 }
-function OneCast(props: { readonly n: number; readonly glyph: string; readonly says: { readonly title: string; readonly line: string }; readonly at: Layout["cast"]["lies"]; readonly her: Placed; readonly under: number }) {
+function OneCast(props: { readonly n: number; /** So many attacks lie in it. */ readonly holds?: number; readonly glyph: string; readonly says: { readonly title: string; readonly line: string }; readonly at: Layout["cast"]["lies"]; readonly her: Placed; readonly under: number }) {
   const { n, glyph, says, her: { feet, height } } = props, tip = useTip(says, { page: "t:cast" });
   const small = props.at.w < 100, r = { ...props.at, y: Math.max(props.at.y, props.under) };
   return (
@@ -154,6 +155,7 @@ function OneCast(props: { readonly n: number; readonly glyph: string; readonly s
       <span {...tip} data-region="cast" data-tip-clear="" className="display" role="img" aria-label={says.title} style={{ ...at(r), boxSizing: "border-box", display: "flex", alignItems: "center", justifyContent: "center", gap: 5, padding: 0, background: "var(--chip)", color: "var(--on-chip)", border: "1.5px solid var(--chip-frame)", zIndex: "var(--z-live)" }}>
         <Glyph name={glyph} size={small ? 19 : 26} />
         <span style={{ fontSize: small ? 18 : 24, lineHeight: 1 }}>{n}</span>
+        {(props.holds ?? 0) > 0 && <span data-holds={props.holds} style={{ display: "inline-flex" }}><Glyph name="hit" size={small ? 17 : 22} /></span>}
       </span>
     </>
   );

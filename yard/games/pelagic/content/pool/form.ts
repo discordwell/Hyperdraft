@@ -5,10 +5,15 @@
 import type { Rarity } from "../../../../packages/core/src/index.ts";
 import type { Ask, AskOf, Build, Colour, Face, FallCard, Keyword, KeywordName, ManaCost } from "../../mechanics/types.ts";
 
-/** The part of the work a card came with: content/pool.ts says which parts are in the game. */
-export type Step = 2 | 3 | 4 | 5;
+/** The part of the work a card came with: content/pool.ts says which parts are in the game. 1: it has left it. */
+export type Step = 1 | 2 | 3 | 4 | 5 | 6;
 
 export type NamedCard = {
+  /**
+   * What the players read: an object, a deed or a joke, and no rules text. The sea's own words stay. The owner, 2026-12-24,
+   * of a card whose name said the opposite of what it did: so a name changes when it points the wrong way, or when hardly
+   * anybody knows the word and the picture does not show the thing. The key stays when a name changes.
+   */
   readonly name: string;
   readonly rarity: Rarity;
   /** The animal it is, for its figure and its page. A trick and a source are none. */

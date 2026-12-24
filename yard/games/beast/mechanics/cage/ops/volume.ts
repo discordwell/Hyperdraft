@@ -15,13 +15,16 @@
 // - `calmAfter` (Mic Drop): the card's Fright and its noise land, the cage's too (promise 2), what they
 //   frighten runs in, and then the cage is calmed, so the cage the card leaves holds no panic.
 //
+// - `saves n` (Hold It In, 2026-12-24): while he holds its card every other card he plays is quiet, and it saves up the Loud
+//   each would have had, every lift in it, and n more for each. Its own Loud is what it has saved. A copy counts for itself.
+//
 // The family keeps no count on a fight's screen: the turn's Loud and the panic its readers read are the cage's own counts
 // (counts.ts). Its state is plain JSON (`VolumeState`).
 
 import type { CountDef, EncSim } from "../../../../../packages/core/src/index.ts";
 import { faceOf } from "../../../../../packages/core/src/index.ts";
-import type { CageState, PoolCardEv, RuleCtx, ScalesCount } from "../../types.ts";
-import { CAGE, POOL_WORDS } from "../../types.ts";
+import type { CageState, PoolCardEv, RuleCtx, Saver, ScalesCount } from "../../types.ts";
+import { CAGE, POOL_WORDS, key } from "../../types.ts";
 import { CAGE_TUNING } from "../tuning.ts";
 import { BAR, FOE_HP } from "../value.ts";
 import type { CardFight } from "../value.ts";
@@ -40,6 +43,10 @@ export type VolumeState = {
   armed: number;
   /** `calmAfter`'s calms waiting for their card's Loud step to end. */
   calm: number;
+  /** The Loud each Hold It In in his hand has saved up, by uid; one that is not here has saved none. */
+  saved?: Record<string, number>;
+  /** Those of them the card being played has brought to his hand: they do not hush it, for its horn said its Loud as he lifted it. */
+  came?: number[];
 };
 
 const fresh = (): VolumeState => ({ stack: 0, loudUp: 0, armed: 0, calm: 0 });
@@ -53,6 +60,23 @@ const vol = (s: CageState): VolumeState => famOf(s, "volume");
 const peek = (s: CageState): VolumeState | undefined => s.fam?.volume;
 
 const pct = (x: number, n: number): number => Math.floor((x * n) / 100);
+
+/** The cards in his hand that hush this one and save up its Loud: every Hold It In but itself, and one it brought. */
+const hushers = (s: CageState, ctx: RuleCtx, card: number): readonly Saver[] => (ctx.saving ?? []).filter((h) => h.card !== card && peek(s)?.came?.includes(h.card) !== true);
+
+/** What each Hold It In in his hand has saved up. */
+const savedBy = (s: CageState, card: number): number => peek(s)?.saved?.[key(card)] ?? 0;
+
+/**
+ * A card has come to his hand, by the card being played (`by`) or with none. A Hold It In starts at none each time: what it had
+ * saved never lands twice by a card that brings it back.
+ */
+export function cameToHand(s: CageState, ctx: RuleCtx, card: number, by: number | null): void {
+  if (ctx.saving?.some((h) => h.card === card) !== true) return;
+  const v = vol(s);
+  delete v.saved?.[key(card)];
+  if (by !== null) v.came = [...(v.came ?? []), card];
+}
 
 /** A share in percent as a person says it before a noun: "the panic in the cage", "1½ times that many". */
 function timesOf(n: number, noun: string): string {
@@ -98,6 +122,13 @@ function apply(ev: PoolCardEv, w: WordAct): void {
     case "loudAsTop":
       w.s.loudAs = Math.max(w.s.loudAs ?? 0, w.n * (w.s.loudest ?? 0));
       return;
+    case "saves": {
+      const card = w.port.card();
+      if (card === null) return;
+      w.s.loudMore = (w.s.loudMore ?? 0) + savedBy(w.s, card.uid);
+      delete peek(w.s)?.saved?.[key(card.uid)];
+      return;
+    }
     default:
       throw new Error(`the Volume has no word ${String(ev)}`);
   }
@@ -118,6 +149,7 @@ const at: Points = {
     v.loudUp = 0;
     v.armed = 0;
     v.calm = 0;
+    delete v.came;
   },
   // Turn It Up's lift names itself where it changes a card's Loud (T5 r7, looker-screen S3), before the noise lands.
   // Regression (2026-12-24): it did so for a card Quiet on Set! kept quiet.
@@ -126,6 +158,7 @@ const at: Points = {
     if (up > 0) port.emit("volume:lifted", up);
   },
   loud: ({ s, n }) => n + (peek(s)?.loudUp ?? 0),
+  hush: ({ s, ctx, card, n }) => (card !== null && hushers(s, ctx, card.uid).length > 0 ? 0 : n),
   afterNoise: ({ s, port, kit, landed, big }) => {
     const stack = peek(s)?.stack ?? 0;
     if (!big || stack <= 0) return;
@@ -134,9 +167,15 @@ const at: Points = {
     port.emit("volume:stack", bars);
     kit.addBars(bars);
   },
-  played: ({ s, kit }) => {
+  played: ({ s, port, ctx, kit, card, hushed }) => {
+    for (const h of card === null ? [] : hushers(s, ctx, card.uid)) {
+      if (hushed + h.more <= 0) continue;
+      (vol(s).saved ??= {})[key(h.card)] = savedBy(s, h.card) + hushed + h.more;
+      port.emit("volume:saved", hushed + h.more);
+    }
     const v = peek(s);
     if (v === undefined) return;
+    delete v.came;
     if (v.armed > 0) {
       v.loudUp += v.armed;
       v.armed = 0;
@@ -168,6 +207,9 @@ function text(ev: PoolCardEv, k: number, q: Quantity, who: Who, said: Said): str
     // The face's last sentence, its Loud's (words.ts `clausesOf`).
     case "loudAsTop":
       return `Loud ${num}, or as loud as your loudest card this turn`;
+    // What it has saved is its Loud, its last sentence (words.ts `clausesOf`).
+    case "saves":
+      return `while held, other cards are quiet and it saves up their Loud${k > 0 ? `, +${num} for each` : ""}`;
     default:
       return ev;
   }
@@ -183,6 +225,8 @@ function line(ev: string, n: number): string | null {
       return `Turn It Up: this card is Loud ${n} more.`;
     case "volume:stack":
       return "Speaker Stack turns the noise into bars.";
+    case "volume:saved":
+      return `Hold It In saves up Loud ${n}.`;
     default:
       return null;
   }
@@ -203,6 +247,9 @@ const LOUDER_BY = 1.5;
  * big line. A deck with none gets nothing from it (`value`), as Make Some Noise! is priced.
  */
 const BIG_LOUD_A_FIGHT = 2 * CAGE_TUNING.bigLoud;
+/** The cards a Hold It In is held for, and the Loud they save it: the starter's deck has 6 in all, one built for noise two or three times that. */
+const HELD_FOR = 5;
+const SAVES = 6;
 
 function worth(ev: PoolCardEv, n: number, k: CardFight): number {
   const fright = (x: number): number => FOE_HP * Math.min(x, k.nerve);
@@ -224,6 +271,9 @@ function worth(ev: PoolCardEv, n: number, k: CardFight): number {
     // one: about a point and a half of Loud over its own.
     case "loudAsTop":
       return n * LOUDER_BY * (FOE_HP * LOOSE - BAR * k.caged);
+    // Noise he had anyway, all of it at once on a turn he picks, and with the cage as he likes it.
+    case "saves":
+      return (SAVES + n * HELD_FOR) * (FOE_HP * LOOSE - BAR * k.caged);
     default:
       return 0;
   }
@@ -237,19 +287,27 @@ function deckMakesBig(es: EncSim, bigLoud: number): boolean {
   );
 }
 
-/** Speaker Stack down, while anything is loose and the deck still makes a big card; Turn It Up's lift dies with the turn. */
+/**
+ * Speaker Stack down, while anything is loose and the deck still makes a big card; and the Loud he has saved up in his hand, on
+ * what is loose and no further than its nerve, less a share for the turn it waits. Turn It Up's lift dies with the turn.
+ */
 function value(es: EncSim, s: CageState, ctx: RuleCtx): number {
+  const loose = es.enc.enemies.filter((e) => !s.inCage.includes(e.uid));
+  if (loose.length === 0) return 0;
+  const saved = (ctx.saving ?? []).reduce((n, h) => n + savedBy(s, h.card), 0);
+  const kept = loose.reduce((n, e) => n + FOE_HP * Math.min(saved, e.hp), 0) * WAITS;
   const stack = peek(s)?.stack ?? 0;
-  if (stack <= 0) return 0;
-  if (!es.enc.enemies.some((e) => !s.inCage.includes(e.uid))) return 0;
-  return deckMakesBig(es, ctx.t.bigLoud) ? (BAR * BIG_LOUD_A_FIGHT * stack) / 100 : 0;
+  return kept + (stack > 0 && deckMakesBig(es, ctx.t.bigLoud) ? (BAR * BIG_LOUD_A_FIGHT * stack) / 100 : 0);
 }
+/** What a point of Loud saved up is worth now of one that lands. */
+const WAITS = 0.75;
 
 const grows: Partial<Readonly<Record<PoolCardEv, ScalesCount>>> = {
   mosh: "panic in the cage",
   aimByNoise: "this turn's Loud",
   stack: "loud cards of 3 or more",
   loudAsTop: "the loudest card this turn",
+  saves: "the Loud of your other cards",
 };
 
 export const volume: Family = {

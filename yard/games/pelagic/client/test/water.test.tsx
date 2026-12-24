@@ -19,6 +19,7 @@ import type { BotKind } from "../../../../packages/sim/src/index.ts";
 import { makeBot } from "../../../../packages/sim/src/index.ts";
 import { enginePlayer } from "../../../../loops/player.ts";
 import { game } from "../../content/index.ts";
+import { strikesOn } from "../../mechanics/fall/block.ts";
 import { Water } from "../../test/helpers/water.ts";
 import type { Board } from "../board/board.ts";
 import { boardOf } from "../board/board.ts";
@@ -27,14 +28,13 @@ import { placeAt, refusedAt } from "../board/hold.ts";
 import { REFUSED, live } from "../board/live.ts";
 import type { Measure, Pt } from "../board/measure.ts";
 import { cornerRoom } from "../frame.ts";
-import { along, letter, lifeBox, lifeLeft, measureOf, plateH, plateWide, stagesAt } from "../board/measure.ts";
-import { tallOf } from "../board/size.ts";
-import { restPins, seenAt } from "../board/pins.ts";
-import { COLOURS, signsAt } from "../board/ink/painter.ts";
+import { along, letter, lifeBox, lifeLeft, measureOf, plateH, plateWide, stagesAt, nearWay } from "../board/measure.ts";
+import { nextTags, restPins, seenAt } from "../board/pins.ts";
+import { COLOURS, orbsAt, signsAt } from "../board/ink/painter.ts";
 import { slotsAt, slotsBox } from "../board/ink/skin-arms.ts";
 import { Scene } from "../board/scene.ts";
 import { markAt, markSize, platesAt, ruleAt, stingCorners } from "../board/stings.ts";
-import { atTheTop, attackers, fishScale, fishSize, folds, ghostsAt, guardSpot, hangs, homes, hunterTag, kinSize, restOf, tires } from "../board/stand.ts";
+import { INKED, atTheTop, attackers, berth, fishScale, fishSize, folds, ghostsAt, guardSpot, hangs, homes, hunterTag, inkedAt, kinSize, nextWays, placesOfSix, restOf, roomIn, tallOf, tires } from "../board/stand.ts";
 import { engine } from "../engine.tsx";
 import { Fight, fightKeys } from "../fight.tsx";
 import client from "../index.tsx";
@@ -130,6 +130,19 @@ function spread(s: PgState, by: number): PgState {
 
 const doing = (b: Board, fig: string): string => b.fish.find((f) => f.fig === fig)?.order.kind ?? b.kin.find((k) => k.fig === fig)?.does ?? "";
 
+describe("the food a strike will drop", () => {
+  it("stands on every strike that reaches Maren, a kin's as the hunter's", () => {
+    // Regression (the lead, 2026-12-24): with Chum kept the hunter's strike showed its food and the squid's none, though END TURN counted both.
+    const w = new Water({ hunt: "a1-tiger", floor: ["wreckfish"], hand: ["chum"], kin: ["kin-squid-1", "kin-isopod-1"] }).cast("chum");
+    const s: PgState = { inner: w.state, draft: NO_DRAFT, spending: false };
+    const { b } = at(modelOf(s));
+    const each = b.lanes.filter((l) => l.comes && !l.hidden && l.reaches > 0);
+    expect(each.some((l) => l.foe !== b.hunter!.uid)).toBe(true);
+    const html = htmlOf(modelOf(s), storeOf(s));
+    for (const l of each) expect(html, String(l.ref)).toContain(`data-bait="${b.bait.each * l.reaches}" data-bait-of="${l.ref}"`);
+  });
+});
+
 describe("a fish let go", () => {
   it("takes the order of the place it is over, and no order the engine refuses it", () => {
     const met = new Map<string, number>();
@@ -143,17 +156,20 @@ describe("a fish let go", () => {
       scene.settle();
       for (const f of b.fish) {
         const places: (readonly [OrderChoice, Pt])[] = [
-          [{ kind: "s" }, { x: u.zone.cx, y: u.zone.cy }],
+          // One that goes for a part of the hunter goes for that one still, where it is only moved about before them.
+          [f.order.kind === "s" && f.order.at !== undefined ? { kind: "s", at: f.order.at } : { kind: "s" }, { x: u.zone.cx, y: u.zone.cy }],
           [{ kind: "w" }, u.wait],
           [{ kind: "e" }, { x: u.food.x - 80, y: u.food.y }],
           [{ kind: "e" }, { x: u.food.x + 80, y: u.food.y }],
           ...[...scene.lanes.values()].filter((l) => !l.way.lane.hidden && l.way.lane.comes).map((l): readonly [OrderChoice, Pt] => [{ kind: "g", guards: l.way.lane.ref }, guardSpot(l.way, 0, 1, u)]),
         ];
         for (const [order, p] of places) {
+          // Where two strikes cross in the very place, one that is on the other holds it.
+          if (order.kind === "g" && [...scene.lanes.values()].some((l) => l.way.lane.ref !== order.guards && sameOrder(f.order, { kind: "g", guards: l.way.lane.ref }) && nearWay(l.way.way, p) <= 6)) continue;
           const got = placeAt(scene, p, f, f.order);
           const may = sameOrder(f.order, order) || scene.may(f.id, order);
           if (may) {
-            expect(got?.order, `${f.name} at ${DROP.place(order)}`).toEqual(order);
+            expect(got?.order, `${f.name} at ${DROP.place(order)}, ${b.hunter?.name} with ${b.kin.length} beside it, places ${places.map(([o, q]) => `${DROP.place(o)} ${Math.round(q.x)},${Math.round(q.y)}`).join(" ")}`).toEqual(order);
             met.set(order.kind, (met.get(order.kind) ?? 0) + 1);
           } else {
             refused++;
@@ -302,6 +318,23 @@ describe("a fish held where it may not act", () => {
     expect(live.said()).toBeNull();
     expect(live.drop()?.order).toEqual(f.order);
     expect(live.said()?.text).toBe(REFUSED.new);
+    live.leave();
+  });
+
+  it("goes home from clear water, whatever place it passed last", () => {
+    // Regression (by finger, 2026-12-24): led over the food and on into clear water, it ate as it was let go there.
+    const s = turns.find((q) => mechOf(engine.observe(q))!.fall.followers.some((f) => f.ready && f.eats))!;
+    const { b: real, u } = at(modelOf(s), boxOf(844, 390, "phone"));
+    const b: Board = { ...real, food: { ...real.food, now: 4 } };
+    live.show(b, u, () => true, (_, place) => place);
+    live.scene!.settle();
+    const f = b.fish.find((x) => !x.fresh && x.view.eats && x.order.kind !== "e")!;
+    live.take(f.id, null, { touch: true, stuck: false });
+    live.carry({ x: u.food.x - 80, y: u.food.y });
+    expect(live.held()).toEqual({ t: "fish", follower: f.id, order: { kind: "e" } });
+    live.carry({ x: u.W - 60, y: u.food.y - 60 });
+    expect(live.held()).toEqual({ t: "fish", follower: f.id, order: f.order });
+    expect(live.drop()?.order).toEqual(f.order);
     live.leave();
   });
 
@@ -546,18 +579,37 @@ describe("where everyone stands", () => {
   });
 
   // Regression (a stranger's run, 2026-12-23): over two cards lay five signs in a heap, "two overlap", and which card gave what could not be seen.
-  it("keeps what each card in her arms gives off every other's, whichever of them is asked", () => {
+  it("keeps what each card in her arms gives off every other's, whichever of them is asked and gives nothing yet", () => {
     const met: string[] = [];
     for (const [form, sizes] of [["desk", SIZE_GRID], ["phone", PHONE_GRID]] as const) for (const [w, h] of sizes) {
       const u = at(modelOf(turns[0]!), boxOf(w, h, form)).u;
       for (const n of [2, 3]) for (const asked of [null, ...Array.from({ length: n }, (_, i) => i)]) {
-        const all = Array.from({ length: n }, (_, i) => signsAt(n, u, i, i === asked ? COLOURS : ["heat"], i === asked)).flat();
+        const all = Array.from({ length: n }, (_, i) => (i === asked ? [] : signsAt(n, u, i, ["heat"]))).flat();
         for (const a of all) if (a.y < a.r) met.push(`${n} at ${w}x${h}: over the top`);
         // A sign and its number are about four times as wide as half its height; a hair of its round ends may touch.
         for (const [i, a] of all.entries()) for (const b of all.slice(i + 1)) if (Math.abs(a.x - b.x) < 1.7 * (a.r + b.r) && Math.abs(a.y - b.y) < 0.75 * (a.r + b.r)) met.push(`${n} at ${w}x${h}, ${asked === null ? "none" : `card ${asked}`} asked`);
       }
     }
     expect([...new Set(met)]).toEqual([]);
+  });
+
+  // Regression (a stranger, 2026-12-24): the three things a card of no colour may do were three small signs on the card, "too small to hit".
+  it("holds a card of no colour out three choices in the open water, each large enough for a finger", () => {
+    for (const [form, sizes] of [["desk", SIZE_GRID], ["phone", PHONE_GRID]] as const) for (const [w, h] of sizes) {
+      const u = at(modelOf(turns[0]!), boxOf(w, h, form)).u;
+      for (const n of [1, 2, 3]) {
+        const what = `${n} at ${w}x${h}`;
+        const all = orbsAt(n, u);
+        expect(all.map((o) => o.c), what).toEqual(COLOURS);
+        expect(all[0]!.x - all[0]!.r, `${what}: clear of her arms`).toBeGreaterThan(slotsBox(n, u).r);
+        expect(all[2]!.x + all[2]!.r, `${what}: clear of the hunter`).toBeLessThan(u.front);
+        for (const [i, o] of all.entries()) {
+          expect(2 * o.r * u.k, what).toBeGreaterThanOrEqual(form === "phone" ? 44 : 60);
+          expect(o.y - o.r, `${what}: under the water's edge`).toBeGreaterThan(0);
+          if (i > 0) expect(o.x - all[i - 1]!.x, `${what}: apart`).toBeGreaterThan(2 * o.r);
+        }
+      }
+    }
   });
 
   // Regression (a stranger's play, 2026-12-23): "the ball's number plate lies over Maren's face", and one let go over her lay
@@ -720,7 +772,7 @@ describe("where everyone stands", () => {
   });
 
   it("writes the strikes of one that strikes twice one by one where the first is the harder, and they come to what the hunter loses", () => {
-    // Regression (a stranger's play, 2026-12-23): "37 x2" was read as 74 and dealt 70, for the Bill Chip adds to the first alone.
+    // Regression (a stranger's play, 2026-12-23): "37 x2" was read as 74 and dealt 70, for the Sword Tip adds to the first alone.
     const said = (keepsakes: string[]): { readonly b: Board; readonly tag: string } => {
       const w = new Water({ hunt: "a1-shark", floor: ["grouper^5"], keepsakes: ["rent-book", ...keepsakes] });
       const store = storeOf({ inner: w.state, draft: { orders: [{ follower: w.follower("grouper").id, kind: "s" }], spend: [] }, spending: false });
@@ -789,6 +841,28 @@ describe("where everyone stands", () => {
     }
   });
 
+  // A stranger, 2026-12-24, had a first turn on which nothing struck and beads that were all alike, and did not see the hard second one coming.
+  it.each(["a1-tiger", "a1-mackerel", "a1-gannets"])("%s: on a turn that has no strikes the next one's stand in the water, as hard as they come, and its bead is empty", (hunt) => {
+    const w = new Water({ hunt, first: "dealt", health: 80 });
+    const page = (): string => { const store = storeOf({ inner: w.state, draft: NO_DRAFT, spending: false }); return htmlOf(store.getSnapshot().model, store); };
+    const said = (html: string): readonly string[] => [...html.matchAll(/data-next="[^"]*"[^>]*>(\d+)/g)].map((x) => x[1]!);
+    const hard = (html: string, turn: number): string | undefined => new RegExp(`data-bead="${turn}"[^>]*data-hard="(\\d+)"`).exec(html)?.[1];
+    const first = page();
+    w.end();
+    const comes = strikesOn(w.es, w.s, []).map((x) => x.amount);
+    expect([said(first).map(Number).sort(), hard(first, 1), hard(first, 2)]).toEqual([[...comes].sort(), "0", String(comes.reduce((a, b) => a + b, 0))]);
+    expect(said(page())).toEqual([]);
+  });
+
+  it.each([["desk", DESK], ["phone", boxOf(844, 390, "phone")]] as const)("a coming strike's number stands before the hunter's life and words, on a %s, also of one of the kin that is not here yet", (_, box) => {
+    const w = new Water({ hunt: "boss-1b", first: "dealt", health: 80 });
+    const { b, u } = at(modelOf({ inner: w.state, draft: NO_DRAFT, spending: false }), box);
+    const here = homes(b, u);
+    const tags = [...nextTags(b, new Set(here.keys()), u, [...nextWays(b, here, u).values()])];
+    expect(tags.filter(([way]) => !here.has(way.lane.foe) && way.lane.foe !== b.hunter!.uid).length).toBeGreaterThan(0);
+    for (const [way, pin] of tags) expect(pin.x * u.k + letter(u, 20, 13), String(way.lane.ref)).toBeLessThan(lifeLeft(u, u.hunterBar.x, lifeBox(u, { moves: false, doubt: false, marks: 1 }), false));
+  });
+
   it("says of a kin that grows on a phone what it is, which is its strike: with what it comes to beside it the numbers lay over the whole of it", () => {
     const w = new Water({ hunt: "a3-wavers", health: 80 });
     w.end();
@@ -796,13 +870,26 @@ describe("where everyone stands", () => {
     const grows = [boxOf(844, 390, "phone"), DESK].map((box) => (htmlOf(store.getSnapshot().model, store, box).match(/data-then="/g) ?? []).length);
     expect(grows).toEqual([0, w.kin.length]);
   });
+
+  it("who strikes at Carmine in his ink stands before the cards that lie under it, on a desk and on a phone", () => {
+    // Regression (2026-12-24): the last two of six stood behind them.
+    const w = new Water({ hunt: "boss-3c", floor: ["grouper", "wreckfish", "krill", "moray", "rockfish", "goatfish"], deck: Array<string>(20).fill("krill") }).end();
+    const orders = w.s.followers.map((f) => ({ follower: f.id, kind: "s" as const }));
+    for (const [form, box] of [["desk", DESK], ["phone", boxOf(844, 390, "phone")]] as const) {
+      const { b, u } = at(modelOf({ inner: w.state, draft: { orders, spend: [] }, spending: false }), box);
+      const cards = inkedAt(b, u, 0).x - INKED[form].w / 2 / u.k;
+      const put = attackers(b.fish, new Map(), u, null, roomIn(b, u));
+      expect(put.size).toBe(6);
+      for (const f of b.fish) expect(put.get(f.id)!.x + (fishSize(f).w * fishScale(f) * put.get(f.id)!.s) / 2, `${f.name} on a ${form}`).toBeLessThan(cards);
+    }
+  });
 });
 
 describe("a card held that has one of hers strike at once", () => {
   const held = (floor: readonly string[], hunt = "a1-gannets"): { readonly b: Board; readonly u: Measure } => {
     const w = new Water({ hunt, floor, hand: ["moray"] });
     const m = modelOf({ inner: w.state, draft: NO_DRAFT, spending: false });
-    const key = m.legal.find((l) => l.action.t === "pack" && l.action.action.t === "play" && !/=f\d/.test(l.key))!.key;
+    const key = m.legal.find((l) => l.action.t === "pack" && l.action.action.t === "play" && (floor.length < 6 ? !/=f\d/.test(l.key) : l.key.endsWith("in=f100")))!.key;
     return { b: boardOf(m, { t: "key", key })!, u: at(m).u };
   };
 
@@ -826,8 +913,20 @@ describe("a card held that has one of hers strike at once", () => {
       const rest = restOf(b, u, spots);
       const dead = rest.figures.get(b.fish.find((f) => f.dies === "now")!.fig)!;
       const comes = [...ghostsAt(b, spots, u).values()];
+      // On a full floor the one that dies as it joins leaves it a place, and the one whose place it was given stays.
       expect(comes.length).toBe(floor.length < 6 ? 1 : 0);
       for (const p of comes) expect(Math.hypot(p.x - dead.x, p.y - dead.y)).toBeGreaterThan(80);
     }
+  });
+
+  it("comes to the place it was shown in, also when who dies is gone before it is there", () => {
+    // Regression (2026-12-24): a Cannonball's fry was shown on an empty place, and stood where the one it sank had stood.
+    const { b, u } = held(["krill", "ghost", "fry"]);
+    const spots = new Map();
+    const [[id, shown]] = [...ghostsAt(b, spots, u)] as [[number, { x: number; y: number }]];
+    const left = b.fish.filter((f) => f.dies !== "now");
+    placesOfSix(spots, left);
+    const place = placesOfSix(spots, [...left, { id }]).get(id);
+    expect({ x: berth(place, u).x, y: berth(place, u).y }).toEqual({ x: shown.x, y: shown.y });
   });
 });

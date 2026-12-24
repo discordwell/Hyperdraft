@@ -49,6 +49,34 @@ export const NONE: Cards = {
     },
   }),
 
+  "says-who": trick({
+    name: "Says Who?", rarity: "common", step: 6, builds: ["ink"],
+    cost: cost(1),
+    plain: {
+      text: "This round the hunter's own rule does not count. Draw a card.",
+      rule: ["cast: hush(1); draw(1)"],
+    },
+    practised: {
+      text: "This round and the next, the hunter's own rule does not count. Draw a card.",
+      rule: ["cast: hush(2); draw(1)"],
+    },
+  }),
+
+  "no-vacancy": trick({
+    name: "No Vacancy", rarity: "common", step: 6, builds: ["ink", "shoal"],
+    cost: cost(1),
+    plain: {
+      text: "Close one or more of your empty places for this fight and the next. Draw a card for each.",
+      rule: ["cast: k=shut(); draw(k)"],
+      ask: some("place", 1, "any"),
+    },
+    practised: {
+      text: "Close one or more of your empty places for this fight and the next. Draw a card for each closed so far.",
+      rule: ["cast: k=shut(); draw(closed if k>0 else 0)"],
+      ask: some("place", 1, "any"),
+    },
+  }),
+
   "jet-away": trick({
     name: "Jet Away", rarity: "common", step: 2, builds: ["rise", "ink"],
     cost: cost(1),
@@ -76,6 +104,20 @@ export const NONE: Cards = {
       rule: ["static hold: all"],
     },
     fact: "Fills its gills with water, swells up, and holds it for minutes.",
+  }),
+
+  cuttlefish: follower({
+    name: "Cuttlefish", animal: "cuttlefish", rarity: "common", step: 6, builds: ["ink"],
+    cost: cost(2), body: [2, 3],
+    plain: {
+      text: "In the ink, it counts as every card still missing.",
+      rule: ["static ink_rest: 1"],
+    },
+    practised: {
+      text: "In the ink, it counts as every card still missing, each in the colour you pick.",
+      rule: ["static ink_rest: 2"],
+    },
+    fact: "It changes its colours in less than a second, and very likely sees none of them.",
   }),
 
   megamouth: follower({
@@ -141,7 +183,7 @@ export const NONE: Cards = {
   // ---- uncommon --------------------------------------------------------------------------------------------------
 
   "turncoat-octopus": follower({
-    name: "Turncoat Octopus", animal: "turncoat octopus", rarity: "uncommon", step: 3, builds: ["ink", "gulp"], starts: true,
+    name: "Trickster Octopus", animal: "turncoat octopus", rarity: "uncommon", step: 3, builds: ["ink", "gulp"], starts: true,
     cost: cost(2), body: [1, 3],
     plain: {
       text: "When you play a trick, its power doubles this turn.",
@@ -251,6 +293,20 @@ export const NONE: Cards = {
     fact: "Thick ink holds the shape of an octopus while the octopus leaves.",
   }),
 
+  manta: follower({
+    name: "Manta", animal: "manta", rarity: "uncommon", step: 6, builds: ["shoal", "sting", "gulp"],
+    cost: cost(4), body: [2, 5],
+    plain: {
+      text: "Its guests do for all your followers what they do for it.",
+      rule: ["static shares: 1"],
+    },
+    practised: {
+      text: "Every guest does for all your followers what it does for its host.",
+      rule: ["static shares: 2"],
+    },
+    fact: "Small fish ride on it and clean it, and it comes back to the same reef for that.",
+  }),
+
   // ---- rare ------------------------------------------------------------------------------------------------------
 
   "eight-arms": trick({
@@ -337,5 +393,19 @@ export const NONE: Cards = {
       rule: ["joins: strike_all(clear=1)"],
     },
     fact: "Dives a mile for squid, and sleeps standing on its tail.",
+  }),
+
+  // The arm that joins is content/kit.ts's.
+  "it-grows-back": trick({
+    name: "It Grows Back", rarity: "rare", step: 6, builds: ["bones", "gulp"],
+    cost: cost(3),
+    plain: {
+      text: "Maren gives an arm, 10 health: a Quick 6/6, hit whenever she is. Win while it stands, and she has it back.",
+      rule: ["cast: arm()"],
+    },
+    practised: {
+      text: "Maren gives an arm, 10 health: a Quick 6/6, 2 bigger for each 10 she lacks, hit whenever she is. Win while it stands, and she has it back.",
+      rule: ["cast: arm(1)"],
+    },
   }),
 };
