@@ -29,8 +29,13 @@ describe("the wiki's shelf", () => {
 
   it("asks for no painting the game does not have", () => {
     for (const [s, v] of Object.entries(SHELF)) for (const put of [...v.load, ...(v.small ?? [])]) if ("of" in put) expect(paintingOf(put.of), `${s}: ${put.of}`).not.toBeNull();
-    // The card on the flatcar has a painting too, beside the two behind it that show their backs' edge alone.
-    expect(drawn("section/cards", 62).match(/<img/g)).toHaveLength(2);
+    // The flatcar, and a painting in the window of each of its three cards.
+    for (const h of [62, 30]) expect(drawn("section/cards", h).match(/<img/g), `cards at ${h}`).toHaveLength(4);
+  });
+
+  it("writes what a card costs only where the number can be read", () => {
+    expect(drawn("section/cards", 62)).toContain(">1</text>");
+    expect(drawn("section/cards", 30)).not.toContain("<text");
   });
 
   it("says nothing to whoever hears the page: the tab's word is its name", () => {
