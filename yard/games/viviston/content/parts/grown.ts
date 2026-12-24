@@ -455,7 +455,7 @@ export const tantrum = part({
 export const ticklishBit = part({
   id: "ticklishBit", name: "Startle Reflex", family: "grown", rarity: "rare", looks: "fan", grip: 3, places: 1, n: { ends: 2, more: 1 },
   text: "When it lets go, so does every other hand. As many new hands come, and {more:word} more, and all can act.",
-  job: "all your leavings at once",
+  job: "every hand lets go at once, and new ones come",
   on: {
     letGo: (c, a, n, l: Let) => {
       if (a.on !== null) return;
