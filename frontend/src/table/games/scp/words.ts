@@ -271,7 +271,7 @@ export function beat(raw: Record<string, unknown>, board: Scp, step: Step<Scp>):
     }
     case 'break': {
       const crew = name(b.by);
-      return { kind: 'break', card: b.card, by_crew: b.by, n, source: null, lasts: 2.4, sound: null, says: `${crew ?? 'The crew'} breaks ${name(b.card) ?? 'the door'}${n ? ` for ${n}` : ''}` };
+      return { kind: 'break', card: b.card, by_crew: b.by, n, source: null, lasts: all.slice(i).some((x) => x.what === 'wreck' && x.card === b.card) ? 2 : 2.4, sound: null, says: `${crew ?? 'The crew'} breaks ${name(b.card) ?? 'the door'}${n ? ` for ${n}` : ''}` };
     }
     case 'way': return { kind: 'way', card: b.card, by_crew: b.by, source: null, lasts: 2.4, sound: null, says: `${name(b.by) ?? 'The crew'} gets past ${name(b.card) ?? 'the door'}` };
     case 'take': return { kind: 'take', card: b.card, n, lasts: 1.6, sound: null, says: `Walks on through ${name(b.card) ?? 'the door'}` };
@@ -320,7 +320,8 @@ export function beat(raw: Record<string, unknown>, board: Scp, step: Step<Scp>):
       if (before.some((x) => x.what === 'turn') || alone) return null; // the card a turn begins with
       return { kind: 'draw', set: { [`${who}.hand_size`]: board[who].hand_size + count, [`${who}.library`]: Math.max(0, board[who].library - count) }, by: who, says: count === 1 ? 'draws a card' : `draws ${count} cards` };
     }
-    case 'wreck': return { kind: 'wreck', words: 'Wrecked', targets: b.card ? [b.card as string] : [], says: `${name(b.card) ?? 'A door'} is wrecked` };
+    case 'wreck': return { kind: 'wreck', words: 'Wrecked', ...(!!b.card && board.run?.door === b.card && { lasts: 1.3 }), // both its halves fall (`LIE_MS`)
+      targets: b.card ? [b.card as string] : [], says: `${name(b.card) ?? 'A door'} is wrecked` };
     case 'lost': return { kind: 'lost', words: 'Lost', targets: [b.card as string], says: `${name(b.card)} is lost` };
     case 'show': // theirs are read, as many as there are; your own you know. They stood for a quarter of a second (2026-12-24).
       return { kind: 'show', cards: b.cards, ...(sideOf(board, 'guards') === 'foe' && { lasts: 2 + 0.6 * ((b.cards as string[]) ?? []).length }), says: `Shown: ${((b.cards as string[]) ?? []).map(name).join(', ')}` };
