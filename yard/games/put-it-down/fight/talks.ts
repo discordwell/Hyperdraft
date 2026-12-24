@@ -159,6 +159,10 @@ export function standsClear(his: number, top: number, half: number, high: number
   for (const x of [other.x + way * d, other.x - way * d]) if (within(x) === x && on(x, top) === undefined) return { x, top };
   return { x: at, top: Math.max(least, Math.min(...others.map((o) => o.top)) - high - gap) };
 }
+/** The bar ends here: a number that goes higher is half gone. */
+const UNDER_BAR = 44;
+/** Where a number goes that makes room for the next one, `high`, over the same head; null where the bar would cover it: then it stays, and the next stands beside it. */
+export const goesUp = (it: Stood, high: number): Stood | null => (it.top - high - 8 < UNDER_BAR ? null : { ...it, top: it.top - high - 8 });
 /** How wide a number with its minus stands, or a sum, for a digit 1 high. */
 export const long = (n: number): number => 0.4 + 0.6 * String(n).length;
 const wide = (sum: string): number => [...sum].reduce((n, c) => n + (c === " " ? 0.26 : 0.6), 0);

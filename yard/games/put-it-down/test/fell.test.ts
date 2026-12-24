@@ -1,7 +1,7 @@
 // The numbers that fall off them in the lift: under its lamps, and each by itself.
 
 import { expect, test } from "vitest";
-import { type Fell, type FellAt, type Stood, fallIn, long, standsClear } from "../fight/talks.ts";
+import { type Fell, type FellAt, type Stood, fallIn, long, goesUp, standsClear } from "../fight/talks.ts";
 
 /** The cabin on a page of 1440, on one of 1280, and on a phone, where what is read is drawn larger: its lamps end at `top`. */
 const ROOMS = [{ x: 1214, w: 210, top: 200, q: 1 }, { x: 1094, w: 170, top: 76, q: 1 }, { x: 900, w: 210, top: 90, q: 1.5 }] as const;
@@ -39,4 +39,12 @@ test("numbers that fall off several at once never lie on each other, at the page
       if (xs.length < 4) for (const b of stood.slice(i + 1)) expect(apart(a, b), `${xs} -${n}`).toBe(true);
     }
   }
+});
+test("the number before it makes room upwards, and stays where the bar would cover it: then the next stands beside it", () => {
+  const first = { x: 700, top: 300, half: 50, high: 80 };
+  expect(goesUp(first, 80)?.top).toBe(212);
+  const under = { ...first, top: 70 };
+  expect(goesUp(under, 80)).toBeNull();
+  const next = standsClear(700, 70, 50, 80, [under], [8, 1400], 62, 6);
+  expect([next.top, Math.abs(next.x - under.x) >= 100]).toEqual([70, true]);
 });

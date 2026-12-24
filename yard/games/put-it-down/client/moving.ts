@@ -5,7 +5,7 @@
 import { type Body, ENDS, type End, type Fight, type Shown, TOP, inLift, isThing } from "../fight/beam.ts";
 import { BACK, boardAt, standing } from "../fight/lid.tsx";
 import { BODY, CABIN, type Grip, type Lay, type Pose, THICK, type Two, type Hangs, cabinIn, deep, goesHome, hisIn, isStuck, movesOf, tilt, yOf } from "../fight/moves.ts";
-import { SUM, type Stood, fallIn, long, standsClear } from "../fight/talks.ts";
+import { SUM, type Stood, fallIn, goesUp, long, standsClear } from "../fight/talks.ts";
 import { GLAD, HERS_LATER, JAMS, PRESS, falls, passes, setsDown, when } from "../fight/times.ts";
 import { type Painted, figureOf, painted, shapeOf } from "./art.tsx";
 import { INK } from "./skin.tsx";
@@ -96,6 +96,8 @@ const FRAME = 1000 / 60;
 const onFrame = (t: number): number => Math.ceil(t / FRAME) * FRAME;
 /** How long a number that fell can be read, whatever the pace. */
 const READ = 900;
+/** Where each number stands that is still to be read. */
+const fell = new WeakMap<HTMLElement, Stood>();
 
 /** How far each has slipped down a steep lid while others went first: the next moment takes him on from there. */
 let slid: ReadonlyMap<string, number> = new Map();
@@ -191,11 +193,20 @@ export function play({ root, air, l, was, drawn, shown, pace, quick, q, glides }
     const high = size + (sum === null ? 0 : SUM.high * q);
     // What fell off him just before goes up, clear of this one, and its sum has been read. In the lift there is no room for that: it goes as this one lands.
     const before = [...air.querySelectorAll<HTMLElement>(cage === undefined ? `[data-fell="${uid}"]` : "[data-caged]")].filter((o) => !stoodNow.has(o));
-    if (cage === undefined) for (const older of before) older.querySelector("div")?.remove(), older.style.marginTop = `${Number.parseFloat(older.style.marginTop || "0") - high - 8}px`;
+    // Where the page ends over it, it stays, and this one stands beside it: it went half under the bar (12-24).
+    const stays: Stood[] = [];
+    for (const older of cage === undefined ? before : []) {
+      const it = fell.get(older)!, up = goesUp(it, high);
+      if (up === null) { stays.push(it); continue; }
+      older.querySelector("div")?.remove();
+      older.style.top = `${up.top}px`;
+      fell.set(older, up);
+    }
     const el = document.createElement("span");
     stoodNow.add(el);
-    const half = (long(n) * size + 8 * q) / 2, { x, top } = cage ?? standsClear(his, Math.max(62, foot - high), half, high, stood, [8, (root.offsetWidth || 1e4) - 8], 62, 6 * q);
+    const half = (long(n) * size + 8 * q) / 2, { x, top } = cage ?? standsClear(his, Math.max(62, foot - high), half, high, [...stood, ...stays], [8, (root.offsetWidth || 1e4) - 8], 62, 6 * q);
     stood.push({ x, top, half, high });
+    fell.set(el, { x, top, half, high });
     el.className = "display";
     el.dataset["fell"] = uid;
     if (cage !== undefined) el.dataset["caged"] = "";
