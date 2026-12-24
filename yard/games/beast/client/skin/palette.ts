@@ -45,6 +45,10 @@ export const PALETTE = {
   teal: "#1E786E",
   /** What his camera lays under its keys (keys.ts). */
   glass: "#04080E",
+  /** The Site's white enamel (enamel.tsx), from its lit edge to its foot. */
+  enamelLight: "#FFFFFA",
+  enamel: "#F3F2E4",
+  enamelDark: "#E6E6D6",
   /** His health in the battery, on that dark. */
   greenLight: "#57C98C",
   night: "#222870",

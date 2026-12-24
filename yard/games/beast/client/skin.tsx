@@ -16,7 +16,8 @@ import { loadFaces } from "../../../packages/shell/src/ui/fonts.ts";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { PALETTE } from "./skin/palette.ts";
 import { useCardPart } from "../../../packages/shell/src/ui/Words.tsx";
-import { KEY_CSS } from "./keys.ts";
+import { ENAMEL_CSS } from "./enamel.tsx";
+import { GLASS, KEY_CSS } from "./keys.ts";
 import { NamedUnder } from "./named.tsx";
 import type { BeastFace } from "./table.tsx";
 
@@ -84,8 +85,8 @@ export const gloss: Skin = {
     // holds no hue, so it takes none of the screen's hues (art.screens); a blue shadow did.
     stage: { keyline: null, flash: PALETTE.paper, pool: PALETTE.pool, dark: PALETTE.deep, rim: PALETTE.tileLight, shade: PALETTE.steelDark },
     // His video (packet section 2): the site's paper page round the window, the window's thin line in the ink, his
-    // pink for the face's ring and the Route bar's fill, plain steel for its trough, captions cream on the ink's green.
-    frame: { page: PALETTE.paper, line: PALETTE.ink, mark: PALETTE.pink, trough: PALETTE.steel, caption: { fill: PALETTE.caption, text: PALETTE.paper } },
+    // pink for the face's ring and the Route bar's fill, plain steel for its trough, captions white on his camera's glass.
+    frame: { page: PALETTE.paper, line: PALETTE.ink, mark: PALETTE.pink, trough: PALETTE.steel, caption: { fill: PALETTE.glass, text: PALETTE.paper } },
   },
   fonts: {
     faces: FACES,
@@ -111,7 +112,7 @@ export const gloss: Skin = {
   // A rule's word on a card is bold by its outline and as wide as any other word: in the bold face, which is wider, four
   // faces of a hand of eight took a line more of words and had no picture (as asked, 2026-12-23).
   // Bold alone marks it there; the dotted line under it is for running text (as asked, 2026-12-23).
-  sheet: `${KEY_CSS}@media (hover: hover) { .tip { --fs-sm: 16px; --fs-lg: 23px; } } .card-text .kw { font-weight: inherit; -webkit-text-stroke: 0.045em currentColor; } .card-text .kw:not(.kw-in) { border-bottom: none; }`,
+  sheet: `${KEY_CSS}${ENAMEL_CSS}p[data-caption] { background: ${GLASS} !important; border-radius: 0 !important; } @media (hover: hover) { .tip { --fs-sm: 16px; --fs-lg: 23px; } } .card-text .kw { font-weight: inherit; -webkit-text-stroke: 0.045em currentColor; } .card-text .kw:not(.kw-in) { border-bottom: none; }`,
 };
 
 /** The template's drawing inks, by its names, in the gloss's: what a file of the client that draws in code may read. */
