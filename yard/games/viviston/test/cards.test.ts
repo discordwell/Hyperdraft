@@ -9,7 +9,7 @@ import { book, tongue } from "../content/index.ts";
 import type { ThingKind } from "../fight/types.ts";
 import { textOf } from "../fight/words.ts";
 import { QUESTIONS } from "../wiki/questions.ts";
-import { entries, FIGHT_RULES, PART_IDS } from "../wiki/pages.ts";
+import { entries, FIGHT_RULES, lookUp, PART_IDS } from "../wiki/pages.ts";
 import { sheetOf } from "../wiki/source.ts";
 import { yours } from "../client/face.ts";
 import { rules } from "../client/fight/rules.ts";
@@ -17,7 +17,9 @@ import type { Thing } from "../client/fight/seam.ts";
 import * as WORDS from "../client/words.ts";
 import { NAMES, SIGNAL_NAMES } from "../content/names.ts";
 import { PEOPLE } from "../story/people.ts";
+import { LOOKS } from "../story/people-looks.ts";
 import { BOSSES, HARD, SHIPS } from "../story/ships.ts";
+import { BOSSES_TOLD, HARD_TOLD, SHIPS_TOLD } from "../story/ships-told.ts";
 import { SIGNALS } from "../story/signals.ts";
 
 /** Words no card may use, with what to say in their place. */
@@ -79,7 +81,7 @@ test("a part that is about some hands only says at an offer which of hers they a
 const sentences = (x: unknown): string[] => (typeof x === "string" ? [x] : typeof x === "object" && x !== null ? Object.values(x).flatMap(sentences) : []);
 /** All of it that a player reads: ids are left out, and so is `pic`, which is for whoever paints. */
 const said = [
-  WORDS, NAMES, SIGNAL_NAMES, Object.values(PEOPLE).map(({ pic, ...p }) => p), SHIPS, HARD, BOSSES, SIGNALS,
+  WORDS, NAMES, SIGNAL_NAMES, PEOPLE, Object.values(LOOKS).map(({ look }) => look), SHIPS, HARD, BOSSES, SHIPS_TOLD, HARD_TOLD, BOSSES_TOLD, SIGNALS,
   Object.values(PARTS).map((p) => [p.name, "own" in p ? [p.own?.name, p.metal?.name] : [], ([null, "own", "metal"] as const).filter((way) => way === null || "own" in p).map((way) => textOf(p, way))]),
   entries().map((e) => [e.title, shown(e.text)]),
 ].flatMap(sentences).filter((x) => /^[^a-z]| /.test(x));
@@ -88,6 +90,12 @@ test("whoever holds the siege is one of three peoples, and nobody a player reads
   expect(said.length).toBeGreaterThan(1000);
   expect(said.filter((x) => /[a-z,] (Drawn|Poured|Still|Hollow)\b|\bOrders\b|Holtzmann/.test(x))).toEqual([]);
   for (const people of ["Melk", "Bitaxi", "Court"]) expect(said.some((x) => new RegExp(`\\b${people}\\b`).test(x)), people).toBe(true);
+});
+test("no kettle and no teapot, in no word that is read or looked up", () => {
+  // Asked for so, 2026-12-24, for every game: "it doesn't need to be a thing". What stands somewhere is something that this very place would have.
+  const pot = /\b(kettles?|tea ?pots?|tea ?urns?|coffee ?pots?|samovars?)\b/i;
+  expect(said.filter((x) => pot.test(x))).toEqual([]);
+  expect(["kettle", "teapot"].flatMap((word) => lookUp(word, true).map((e) => e.title))).toEqual([]);
 });
 test("nobody shoots, nothing of an enemy grabs like a hand, and the Court has no staves", () => {
   // Shields stop whatever is fast, so ships strike at arm's length and let slow missiles go. Hands are ours (asked for so by the lead, 2026-12-23).

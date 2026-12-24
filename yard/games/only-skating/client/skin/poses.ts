@@ -40,7 +40,6 @@ export type Hold = [Pt, number];
 type Swing = [idle: Hold, strike: Hold, recoil: Hold, drawn: Hold];
 const swings: Record<string, Swing> = {
   levy: [[[-2, 52, 17], .83], [[-17, 60, 18], 1.6], [[9, 60, 17], 1.04], [[17, 55, 15], 1.36]],
-  unbending: [[[-22, 44, 20], .146], [[-30, 51, 20], 1.79], [[-22, 62, 23], .87], [[-8, 72, 16], -.84]],
   plain: [[[-16, 45, 9], 0], [[-36, 51, 11], 1], [[-13, 54, 11], 0], [[4, 66, 9], -.6]],
 };
 /** `a`: 0 at rest, 1 as the blow lands, -1 drawn back for it. */

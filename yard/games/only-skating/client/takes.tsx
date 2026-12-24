@@ -2,12 +2,13 @@
 // picked up, every place that takes it is marked. A place that would refuse it is not. Where a place matters more than
 // another just now (a shot comes down there, a foe stands behind it, something would be doubled), its mark looks different."
 //
-// One mark for every place: a broken edge where it can go, a whole and shining one where it goes if it is let go now, in
-// the multiplier's gold where that place matters more. It is there in the first frame after the lift, by a drag, a click, a
+// One mark for every place: a plain line of bone round where it can go, a thicker one where it goes if it is let go now, in
+// the multiplier's gold where that place matters more. Nothing of it shines, and it has no colour for being a place alone
+// (the owner's sheet, 2026-12-24, has no glow on it). It is there in the first frame after the lift, by a drag, a click, a
 // tap or a key alike, and gone in the first after it is let go; nothing of it blinks.
 //
 // Which places take a thing is the drag's own question (fight.tsx `playAt`, line.tsx `landingAt`), so a place marked is a
-// place that takes it, and the one that shines is the one the drag is over (packages/shell/src/ui/drag.ts).
+// place that takes it, and the thicker one is the one the drag is over (packages/shell/src/ui/drag.ts).
 
 import type { CSSProperties, ReactNode } from "react";
 import type { CardFace, Point, Rect } from "../../../packages/shell/src/game.ts";
@@ -37,16 +38,22 @@ export const marksOf = (held: HeldTo, over: string | null, matters: (place: stri
 /** What a mark is told by: the place's name, and whether it is the one, and one that matters more. */
 export const takesAttrs = (place: string, t: Takes) => ({ "data-takes": place, ...(t.over ? { "data-takes-over": "" } : {}), ...(t.strong ? { "data-takes-strong": "" } : {}) });
 
+/** The line, and how thick it is, in px: round a place that takes it, and round the one it goes to. */
+const LINE = { desk: { can: 2, goes: 5 }, phone: { can: 1.5, goes: 3.5 } } as const;
+const lineOf = (t: Takes, phone: boolean): { readonly ink: string; readonly px: number } => ({ ink: t.strong ? "var(--game-spin)" : "var(--game-bone)", px: LINE[phone ? "phone" : "desk"][t.over ? "goes" : "can"] });
+/** A hair of ink at both its sides: bone is not seen on a pale place without. */
+const HAIR = "0 0 0 1px var(--game-ink), inset 0 0 0 1px var(--game-ink)";
+
 /** The edge of the mark. */
 export function takesEdge(t: Takes, phone = false): CSSProperties {
-  const ink = t.strong ? "var(--game-spin)" : "var(--hot)", thick = (phone ? 2 : 3) + (t.strong ? 1 : 0);
-  return { border: `${thick}px ${t.over ? "solid" : "dashed"} ${ink}`, ...(t.over ? { boxShadow: `0 0 ${phone ? 8 : 16}px 2px ${ink}, inset 0 0 ${phone ? 6 : 12}px 0 ${ink}` } : {}) };
+  const { ink, px } = lineOf(t, phone);
+  return { border: `${px}px solid ${ink}`, boxShadow: HAIR };
 }
 
 /** The same round the plate of one it can go on, whose ring at his feet may lie under what is held. */
 export function takesPlate(t: Takes): CSSProperties {
-  const ink = t.strong ? "var(--game-spin)" : "var(--hot)";
-  return { outline: `3px ${t.over ? "solid" : "dashed"} ${ink}`, outlineOffset: 2, ...(t.over ? { boxShadow: `0 0 12px 4px ${ink}` } : {}) };
+  const { ink, px } = lineOf(t, false);
+  return { outline: `${px}px solid ${ink}`, outlineOffset: 2 };
 }
 
 /** A foe's or a thing's: a ring on the ground at its feet, `wide` px. */
@@ -100,7 +107,7 @@ export function CarriedSays(props: { readonly now: Numbers; readonly then: Numbe
   ];
   if (says.length === 0) return null;
   return (
-    <span className="display" data-carried-says="" style={{ position: "absolute", right: phone ? -4 : -10, top: phone ? -8 : -14, display: "flex", alignItems: "center", gap: phone ? 5 : 10, padding: phone ? "1px 5px" : "3px 10px", background: "var(--ink)", color: "var(--paper)", border: `2px solid ${props.strong ? "var(--game-spin)" : "var(--hot)"}`, fontSize: phone ? "var(--fs-md)" : "var(--fs-xl)", lineHeight: 1, whiteSpace: "nowrap", zIndex: 3, ...(large === 1 ? {} : { transform: `scale(${large})`, transformOrigin: "100% 0" }) }}>
+    <span className="display" data-carried-says="" style={{ position: "absolute", right: phone ? -4 : -10, top: phone ? -8 : -14, display: "flex", alignItems: "center", gap: phone ? 5 : 10, padding: phone ? "1px 5px" : "3px 10px", background: "var(--ink)", color: "var(--paper)", border: `2px solid ${props.strong ? "var(--game-spin)" : "var(--game-bone)"}`, fontSize: phone ? "var(--fs-md)" : "var(--fs-xl)", lineHeight: 1, whiteSpace: "nowrap", zIndex: 3, ...(large === 1 ? {} : { transform: `scale(${large})`, transformOrigin: "100% 0" }) }}>
       {says.map(({ sign, n }) => {
         const text = n === UNSURE ? "?" : figure(n);
         return (

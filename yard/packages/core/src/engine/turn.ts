@@ -2,7 +2,7 @@
 
 import type { Action } from "../actions.ts";
 import type { CardUid, StepKey } from "../ids.ts";
-import { cardUid, stepKey } from "../ids.ts";
+import { cardUid, isContentId, stepKey } from "../ids.ts";
 import { dealRule } from "../content.ts";
 import type { EncSim } from "../rules.ts";
 import { freshTurnState } from "../state.ts";
@@ -124,7 +124,13 @@ export function openPlayerTurn(es: EncSim): void {
   else enc.spentLast = enc.turnState.spentNow;
   // Rule 24: this turn's spend limit changes start from nothing.
   enc.turnState = freshTurnState();
+  // Before anything of yours does something as the turn starts, so that a Fill of a Habit counts too.
+  if (enc.sleptOn !== undefined) {
+    enc.turnState.twice = enc.sleptOn;
+    delete enc.sleptOn;
+  }
   log.emit({ e: "turnStarted", turn: enc.turn });
+  if (enc.turnState.twice !== undefined) log.emit({ e: "countsTwice", all: enc.turnState.twice === "all" });
   if (enc.roomLeft !== undefined) {
     enc.turnState.spendDelta += enc.roomLeft;
     log.emit({ e: "spendLimit", delta: enc.roomLeft, lasts: "turn" });
@@ -185,10 +191,15 @@ export function endTurnThroughEnemyTurn(es: EncSim, payload: string, watch?: Act
     log.close();
     return false;
   }
-  // What the payload itself spends counts toward the limit (rule 7: a card with Both does not).
-  const left = hasStatic(es, "roomCarry") ? spendLimit(es) - (parseSpendPayload(payload)?.spend.length ?? 0) : 0;
+  // What the payload itself spends counts toward the limit (rule 7: a card with Both does not). Read only where something
+  // asks for it: another game's payload is no list of cards spent.
+  const spent = (): number => parseSpendPayload(payload)?.spend.length ?? 0;
+  const left = hasStatic(es, "roomCarry") ? spendLimit(es) - spent() : 0;
+  const { sleepsOn } = enc.turnState;
+  const slept = sleepsOn !== undefined && spentNone(es) && spent() === 0 ? sleepsOn : undefined;
   runTurnEnd(es, payload);
   if (left > 0) enc.roomLeft = left;
+  if (slept !== undefined) enc.sleptOn = slept;
   closeLines(es);
   // A case that only waits for a last blow is done with the hand: nothing in it goes off or is thrown away.
   if (closesAfterBlows(es)) enc.closing = true;
@@ -230,6 +241,9 @@ export function spendLimit(es: EncSim): number {
   // A card pitched at an enemy is one of the turn's spends (answer.ts), the last one included.
   return Math.max(0, mechSpendLimit(es, Math.max(1, limitSet(es))) - (es.enc.turnState.answered ?? 0));
 }
+
+/** Whether none of this turn's spend limit is used yet, by a card given to an enemy; under a limit of 0 there is nothing to leave unused (the `sleepOn` operation). */
+export const spentNone = (es: EncSim): boolean => (es.enc.turnState.answered ?? 0) === 0 && spendLimit(es) > 0;
 
 /** The limit as the numbers set it, before a room has its word. */
 const limitSet = (es: EncSim): number =>
@@ -279,7 +293,8 @@ export function parseSpendPayload(payload: string): { readonly spend: readonly C
   let sent = NOWHERE;
   if (body.includes("@")) {
     const to = parts.map((p) => p.split("@"));
-    if (to.some((p) => p.length > 2 || p[1] === "")) return null;
+    // What stands after the "@" is a step's key; another game's payload may have a number there (Delve!'s row).
+    if (to.some(([, step, more]) => more !== undefined || (step !== undefined && !isContentId(step)))) return null;
     parts = to.map((p) => p[0]!);
     sent = Object.fromEntries(to.flatMap(([uid, step]) => (step === undefined ? [] : [[uid!, stepKey(step)]])));
   }

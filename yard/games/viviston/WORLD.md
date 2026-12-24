@@ -134,7 +134,7 @@ first: no needles, no chrome, no elegance. Its form waits for the one he picks.)
 the one who rides with the Melk, the one who counts the Bitaxi. The last ship is theirs.
 
 **Its people** (the lead's, 2026-12-23) are no humans: tall upright ribbons of silver-grey translucent tissue, exactly pleated, without a face or limbs, and all alike. Whoever wants another body has to leave. Low Fever
-had a human one made for himself. A **Melk** is only ever seen in closed armour, very broad, with a blank faceplate. A **Bitaxi** looks like The Sixtieth (`story/people.ts`).
+had a human one made for himself. A **Melk** is only ever seen in closed armour, very broad, with a blank faceplate. A **Bitaxi** looks like The Sixtieth (`story/people-looks.ts`).
 
 **The last word of it: Absolute.** A wall over Viviston, forty kilometres long, by far the largest ship there is: its own warships are specks before it. Ninety shutters, a square ram behind each, built for nine hundred.
 All but one of them have gone down to the city, a few at a time, because they could see the lights. The one who stayed is the Provost. He runs from shutter to shutter:
@@ -234,3 +234,6 @@ olive, are the only strong colours. Space is nearly black, with a breath of plum
 
 Her arms are cranes that end in human hands. A captured piece sits in a collar of cartilage, with muscle on its drives and filaments in its cables. A wound is
 a cut vessel that a hand pinches shut (asked for so, 2026-12-23).
+
+No kettle and no teapot, nor anything taken for one at a glance (asked for so, 2026-12-24). What stands on a shelf, in a window or at a rail is
+something that this very place would have, that somebody there uses, or that tells the rule. If it could stand in any other game, it is the wrong thing.

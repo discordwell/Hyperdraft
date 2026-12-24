@@ -860,7 +860,7 @@ export interface C {
   fire(x: SeenThing): void;
   point(x: SeenThing, at: string): void;
   /** What it counts for when the fight ends: so many wrecks or containers. 0: nothing. For a thing nobody holds: it counts as held. */
-  pays(x: SeenThing, times: number): void;
+  pays(x: SeenThing, times: number, whose?: string): void;
 
   // --- verbs: the fight, the run ---
   /** Every shot comes to this rib, while no hand's `aimed` says otherwise. */

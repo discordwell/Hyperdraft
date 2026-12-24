@@ -7,7 +7,8 @@ export const up = (a: number, b: number, t: number): number => { const k = clamp
 export const fall = (a: number, b: number, t: number, weight = 2.2): number => clamp((t - a) / (b - a)) ** weight;
 const SETS = 0.75, WORKS = 0.55, HOME = 0.65;
 /** Seconds for which a weight of the Court stands in its hollow, and in which it is up again. */
-const SEALED = 0.5, RISEN = 1.1;
+export const SEALED = 0.5;
+const RISEN = 1.1;
 /** How far down a weight of theirs is, `t` seconds after it lands: lifted a little first, slow as it begins to fall; then it is there, stops dead, and rises slowly (asked for so, 2026-12-24). */
 export const sealed = (t: number): number => (t < 0 ? -LIFTS * up(-0.8, -0.34, t) * (1 - fall(-0.34, 0, t, 2.6)) + fall(-0.34, 0, t, 2.6) : 1 - up(SEALED, SEALED + RISEN, t));
 const LIFTS = 0.16;

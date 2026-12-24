@@ -604,7 +604,7 @@ describe("a landing mark", () => {
   // LN503 (2026-12-19): the screen shows where a thing held can go. The line held in a drag rings every foe it can land on.
   it("rings every foe the line can land on while the line is dragged, and none at rest", () => {
     const s = troopersWithALine();
-    const rings = (m: string): number => tagsWith(m, "data-plate-owner").filter((t) => t.value === "enemy" && /outline:3px dashed/.test(t.tag)).length;
+    const rings = (m: string): number => tagsWith(m, "data-takes").length;
     expect(rings(page(s))).toBe(0);
     drags.set({ uid: LINE_UID, from: ZONE.line, x: 0, y: 0, grab: { x: 0, y: 0 }, w: 200, h: 40, over: null });
     try {

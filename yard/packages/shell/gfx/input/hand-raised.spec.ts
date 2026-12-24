@@ -16,10 +16,10 @@ test.slow();
 
 /** How many points across and down a card it is asked of. */
 const ACROSS = 9, DOWN = 15;
-/** Full hands first, then whatever fight there is. */
-const FULL = ["fight-hand-10", "fight-hand-15"];
 
 const settle = (page: Page) => page.evaluate(() => (window as unknown as Win).__yard.settled());
+/** The page as it stands after a move of the pointer: with no motion a card is up at once, and all that settles is not waited for. */
+const drawn = (page: Page) => page.evaluate(() => new Promise<null>((ok) => requestAnimationFrame(() => requestAnimationFrame(() => ok(null)))));
 const places = (page: Page) =>
   page.evaluate(() => [...new Map([...document.querySelectorAll<HTMLElement>('[data-card-zone="hand"][data-card-uid]')].map((e) => {
     const b = (e.closest("[data-hand-place]") ?? e).getBoundingClientRect();
@@ -46,30 +46,35 @@ for (const [width, height] of [[1728, 934], [1280, 720], [844, 390]] as const)
     await page.goto("index.html?hooks=1&motion=off&nowebgl=1");
     await page.evaluate(() => (window as unknown as Win).__yard.ready());
     const fights = (await pageFrames(page)).filter((x) => x.tags.includes("page:fight") && !x.tags.some((t) => /^(?:moment|aim|scene|intro|drawer|staging)/.test(t)));
-    let f: (typeof fights)[number] | undefined;
-    for (const x of [...FULL.flatMap((id) => fights.filter((y) => y.id === id)), ...fights].slice(0, 16)) {
+    const load = async (x: (typeof fights)[number]) => {
       await page.evaluate((save) => (window as unknown as Win).__yard.loadSave(save), x.save);
-      await settle(page);
-      // The way on ends the turn too: only where something else does as well can it lie over a card.
-      if ((await page.locator('[data-action-key^="endTurn"]').count()) < 2 || (await places(page)).length < 3) continue;
-      f = x;
-      break;
+      await drawn(page);
+    };
+    // The way on ends the turn too: only where something else does as well can it lie over a card. Of those, the fullest hand.
+    let f: (typeof fights)[number] | undefined, most = 0;
+    for (const x of fights.slice(0, 16)) {
+      await load(x);
+      const n = (await page.locator('[data-action-key^="endTurn"]').count()) < 2 ? 0 : (await places(page)).length;
+      if (n > most) [f, most] = [x, n];
+      if (most >= 5) break;
     }
     test.skip(f === undefined, "no scripted fight of the game has another way to end the turn");
+    await load(f!);
+    await settle(page);
     const held = await places(page);
     for (const c of held) {
       await page.mouse.move(c.x, c.y, { steps: 3 });
       // A finger's card is up while it is on it.
       if (phone) await page.mouse.down();
-      await settle(page);
+      await drawn(page);
       expect(await metOn(page, c.uid), `${f!.id}, card ${c.uid} pointed at`).toEqual([]);
       if (!phone) await page.mouse.down();
       await page.mouse.up();
-      await settle(page);
+      await drawn(page);
       if ((await cardsUp(page)).includes(c.uid)) expect(await metOn(page, c.uid), `${f!.id}, card ${c.uid} picked up`).toEqual([]);
       await page.keyboard.press("Escape");
       await page.mouse.move(2, height / 2);
-      await settle(page);
+      await drawn(page);
       expect((await places(page)).map((x) => x.uid), `the hand after card ${c.uid}`).toEqual(held.map((x) => x.uid));
     }
   });

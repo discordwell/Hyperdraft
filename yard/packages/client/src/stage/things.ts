@@ -48,6 +48,8 @@ export const USES: Readonly<Record<ThingId, Use>> = {
   bottle: { carried: COAT, wound: 2.3, lands: -0.2, reach: 134, breaks: [0x7a2f10, 0xb8561c, 0xe9a35a], strike: DOWN },
   book: { carried: COAT, wound: 1.9, lands: 0.1, reach: 128, strike: DOWN },
   plank: { carried: SHOULDER, wound: 2.1, lands: -0.25, reach: 298, strike: DOWN },
+  candlestick: { carried: SHOULDER, wound: 2.2, lands: -0.3, reach: 174, strike: DOWN },
+  leg: { carried: SHOULDER, wound: 2.1, lands: -0.25, reach: 238, strike: DOWN },
   chair: { carried: SHOULDER, wound: 2.1, lands: -0.35, reach: 298, breaks: [0x683218, 0x924e26, 0xc47c42], strike: DOWN },
   cue: { carried: SHOULDER, wound: 2.1, lands: -0.1, reach: 373, aims: true, strike: KICKS },
   stick: { carried: 0.2, wound: 1.7, lands: 0, reach: 187, flies: 0xb0281f, strike: DOWN },

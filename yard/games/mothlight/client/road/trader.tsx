@@ -25,6 +25,8 @@ import { BOAT, CLOTHS, FIRE, HOLDS, PEGS, RAIL, railAt } from "./lighter.ts";
 import { Painted, pictureOf } from "./place.tsx";
 import type { Picture } from "./place.tsx";
 import { DISH, HOOK, PEG, SOLD_LIGHT, WICK, clothArt, topsArt, traderStyle } from "./skin/trader.ts";
+import { grows } from "../skin/grows.ts";
+import { asText } from "../../../../packages/shell/src/theme/text.ts";
 
 type Form = keyof typeof CLOTHS;
 /** Her layers, painted like the sea under them ahead of the stop (chart.tsx), and finer for a phone, that sees two thirds of her. */
@@ -186,7 +188,7 @@ export function Trader(props: Berth & { readonly act: number; /** Which of the r
   return (
     <Drawn.Provider value={painted}>
     <div ref={root} className="trader" data-moves={pace > 0 ? "" : undefined} data-goes={goes === null ? undefined : ""} data-dark={props.aboard.covered && !painted ? "" : undefined} style={{ left: props.x, top: props.y, width: BOAT.w * props.scale, height: BOAT.h * props.scale }}>
-      <style>{traderStyle}</style>
+      <style>{grows(traderStyle)}</style>
       <div className="trader-boat" style={{ transform: `scale(${props.scale})` }}>
         <div className="trader-comes trader-layer">
           <div className="trader-rides">
@@ -226,7 +228,7 @@ export function Hung(props: { readonly i: number; readonly form: Form; readonly 
                 <i className="trader-cloth trader-lit" aria-hidden="true" data-lamp={lamp} dangerouslySetInnerHTML={{ __html: clothArt(i, w, h, props.act, true) }} />
               </Paint>
               {!sold && <div style={{ position: "absolute", left: (w - card.w) / 2, top: hem }}>{props.children}</div>}
-              {!sold && <span className="trader-price" data-short={out ? "" : undefined} data-tag={props.tag === true ? "" : undefined} style={props.tag === true ? { top: hem + 62, height: 36, fontSize: 27 } : { top: hem + card.h, height: foot, fontSize: props.form === "desk" ? 26 : 29 }}>{props.price}</span>}
+              {!sold && <span className="trader-price" data-short={out ? "" : undefined} data-tag={props.tag === true ? "" : undefined} style={props.tag === true ? { top: hem + 62, height: 36, fontSize: asText(27) } : { top: hem + card.h, height: foot, fontSize: props.form === "desk" ? 26 : 29 }}>{props.price}</span>}
             </div>
           )}
           <Paint>{[-0.2, 0.2].map((at) => <Svg key={at} className="trader-peg" of={PEG} style={{ left: at * w }} />)}</Paint>

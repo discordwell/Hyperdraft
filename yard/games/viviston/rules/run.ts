@@ -453,7 +453,7 @@ class Work {
 
     s.place = { at: rank === "boss" ? "seam" : "chart" };
     const wrecks = layWrecks(book, s, result.wrecks, rank, rulesOf(book, s).shown);
-    if (wrecks.length > 0) s.asks.push({ ask: "wrecks", rank, group, wrecks });
+    if (wrecks.length > 0) s.asks.push({ ask: "wrecks", rank, group, wrecks, ...(result.kept.length === 0 ? {} : { kept: result.kept }) });
     if (rank !== "fight") this.freed(rank, group);
     if (rank === "boss") {
       const kinds = some(die(s.dice, "people"), Object.keys(book.arms).filter((id) => book.arms[id]?.boss === s.act && !s.shown.arms.includes(id)), ARMS);
