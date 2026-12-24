@@ -19,7 +19,7 @@
 // wide for its stretch is drawn smaller, never over a face
 // (layout/encounter.ts `chips`).
 
-import type { EnemyUid, IntentView, Statuses } from "@yard/core";
+import type { Content, EnemyId, EnemyUid, IntentView, Statuses } from "@yard/core";
 import type { HTMLAttributes, ReactNode } from "react";
 import { useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
 import { useSnap, useStore } from "../shared/app/context.tsx";
@@ -193,6 +193,12 @@ export function Ahead(props: { readonly m: EncounterModel; readonly uid: number 
   );
 }
 
+/** Whether his room says when his turn comes (core `PatternDef.ruled`), and he has a move for it: whoever stands in line on the stairs wears the pause, one of the five or a man who came along. */
+function keptWaiting(content: Content, enemy: EnemyId): boolean {
+  const pattern = content.enemies[enemy]?.pattern;
+  return pattern?.ruled === true && pattern.actions.some((a) => a.effect.length > 0);
+}
+
 export function IntentRow(props: { readonly m: EncounterModel; readonly aim: Aim; readonly uid: number; readonly slot: ChipSlot; readonly plan: ScreenPlan | null; readonly reduced: boolean }) {
   const snap = useSnap();
   const store = useStore();
@@ -212,9 +218,9 @@ export function IntentRow(props: { readonly m: EncounterModel; readonly aim: Aim
   const pattern = store.currentSession()?.pattern({ of: "enemy", uid: uid as EnemyUid }) ?? null;
   const extra = patternTip(pattern, m.enc.intentsHidden ? null : (intent?.action ?? null), Math.min(1, m.layout.u) * 0.8, ctx);
   // One whose move only passes the time has none in the plan (core forecast.ts `shown`): the pause, but over nobody who has
-  // no other move (a sleeper; a mannequin, whom his room walks), and over nobody whose move the page may not show. In a
-  // replay a row with none is a deed done.
-  const idles = props.plan !== null && intent === null && m.enc.enemies.find((x) => x.uid === uid)?.intentHidden !== true && pattern !== null && [...pattern.opener, ...pattern.then.moves].some((x) => x.parts.length > 0);
+  // no other move (a sleeper), and over nobody whose move the page may not show. In a replay a row with none is a deed done.
+  const him = m.enc.enemies.find((x) => x.uid === uid);
+  const idles = props.plan !== null && intent === null && him !== undefined && him.intentHidden !== true && pattern !== null && ([...pattern.opener, ...pattern.then.moves].some((x) => x.parts.length > 0) || keptWaiting(store.game.content, him.enemy));
   const chips: readonly Chip[] = (m.enc.intentsHidden ? (acts ? [HIDDEN_CHIP] : []) : intent !== null ? intentChips(intent, ctx) : idles ? [passes(null)] : []).map(stopped ? strike(m.enemyName(uid), justIn) : (c) => c).map((c) => ({ ...c, tip: { ...c.tip, extra } }));
   const ahead = m.enc.intentsHidden || justIn ? null : next;
   if (chips.length === 0 && ahead === null) return null;
