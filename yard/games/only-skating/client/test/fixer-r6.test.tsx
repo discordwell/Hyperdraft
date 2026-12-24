@@ -33,7 +33,7 @@ import { mechOf, pageObs } from "../shape.tsx";
 import { beatenOf, bibleScene, wonOf } from "../slice.tsx";
 import { heroPlate, phoneLineChips } from "../table.tsx";
 import { bossFoe } from "../stop-figure.tsx";
-import { FightWon, lossWhere } from "../views.tsx";
+import { FightWon } from "../views.tsx";
 import { plantHand } from "./pack.tsx";
 
 const desk = (w = 1024, h = 768): DesignBox => {
