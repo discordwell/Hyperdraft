@@ -4,7 +4,7 @@ not touch, what two cards do together, how to get rid of it, and whether to play
 One module a game, `src/wiki/about/<game>.py`, with `about()`: rows of a card's name, a question, its answer, and more ways to
 ask it. Each stands on that card's page, and the search finds it by the card's name. A row about no one card stands in a chapter
 of the manual: `#` and its id in place of the name. What the cards' data can say of all cards
-at once is made there out of the data; the rest is written by hand. `tests/wiki/about/test_<game>.py` plays every one of them,
+at once is made there out of the data; the rest is written by hand. `tests/wiki/about/test_about_<game>.py` plays every one of them,
 and fails on a question that nothing plays.
 """
 from __future__ import annotations

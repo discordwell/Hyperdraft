@@ -21,7 +21,7 @@ const DRAWN = new Set(['fall', 'blocked', ...LOST]);
 
 export function hears(m: Moment<MagicBoard>): Cue[] | null {
   const { before, after, step } = m, land = (id: string) => before.you.lands.includes(id) || before.foe.lands.includes(id);
-  if (m.beat?.kind === 'blow' || m.beat?.kind === 'falls') return null;
+  if (m.beat?.kind === 'blow' || m.beat?.kind === 'falls' || m.beat?.kind === 'part') return null;
   if (m.is === 'move') {
     // What you play was heard as you let go of it, and a land is heard again as it opens.
     const heard = step.kind === 'land' || step.by === 'you' ? m.usual.map((cue) => ({ ...cue, gain: -5 })) : [...m.usual];
