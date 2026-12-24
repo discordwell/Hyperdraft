@@ -28,6 +28,7 @@ export const WIKI_DRESS = `
 .wk .wk-sign .wk-gl { --cut: var(--w-deep); border-radius: 0; }
 .wk :is(.wk-ph .wk-glyph, .wk-hards .wk-glyph, .wk-stop .wk-glyph, .wk-first .wk-gl:not(:empty), .wk-wordtop .wk-gl:not(:empty), .wk-bigsign.wk-glyph, .wk-hs.wk-glyph) { --cut: var(--w-hot); display: grid; place-items: center; background: var(--w-hot); color: var(--slip-ink); box-shadow: 0 0 0 1.5px var(--slip-ink), 4px 5px 0 1px color-mix(in srgb, var(--paper-shade) 45%, transparent); }
 .wk :is(.wk-ph .wk-glyph, .wk-hards .wk-glyph, .wk-stop .wk-glyph, .wk-first .wk-gl, .wk-wordtop .wk-gl, .wk-bigsign.wk-glyph, .wk-hs.wk-glyph) > svg { transform: scale(.68); }
+.wk .wk-first .wk-gl { justify-self: start; }
 .wk .wk-hards .wk-glyph { --cut: var(--step-tie); background: var(--step-tie); color: var(--slip-lit); }
 .wk .wk-ph { border-radius: 0; }
 .wk .wk-ph > em { left: 0; top: 0; width: 36px; height: 36px; border-radius: 0; background: var(--step-tie); color: var(--slip-lit); }

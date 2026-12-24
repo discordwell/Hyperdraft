@@ -118,7 +118,8 @@ export function litOn(root: HTMLElement, on: LitOn): readonly LitThing[] {
       parts: card !== null ? [main.drawn] : parts.map((p) => p.drawn),
       title: says.title,
       says: says.says,
-      wears: (main.el.textContent ?? "").trim().slice(0, 200),
+      // As it is laid out: a cost and a name beside it are two words.
+      wears: ((main.el as HTMLElement).innerText ?? main.el.textContent ?? "").trim().slice(0, 200),
       ...(card === null ? {} : { face: card.face }),
       ...(zone === null ? {} : { zone }),
       ...(who === null ? {} : { who }),
