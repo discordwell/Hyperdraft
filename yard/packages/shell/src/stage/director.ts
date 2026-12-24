@@ -149,6 +149,8 @@ const WINCE_MIN = 60;
 
 /** What goes over from a sweep (game.ts Beat "attack" `sends`) is on its way this long, at the most this share of the wind-up, and is seen so long after it has landed. */
 const SENT = { ms: 270, share: 0.6, stays: 260 } as const;
+/** A gun kicks so long after the shot has left it, in so long, and is back where it was so long after that, ms. */
+const KICKS = { after: 34, by: 26, home: 260 } as const;
 /** The smoke of a shot that flies hangs this long. */
 const SMOKE_MS = 700;
 /** The stage punch shakes and settles over this long (long enough to see at 30 frames a second). */
@@ -255,9 +257,10 @@ export type Told = {
    * body (`Cast.strikes`) also how far through the time it is held there it is, 0 to 1; how far the stage has carried it
    * since it set out for the blow, and since that landed, in its heights, forward; and how far a Block has thrown it off,
    * 0 to 1. An act of its own that strikes nobody is one too, where it has a word: `at` 1 is the middle of it. `again`: it
-   * has struck already, and this is the next blow of several.
+   * has struck already, and this is the next blow of several. One that shoots is told of whom it shoots from the start, and
+   * how far before it that one stands (`away`), for it aims as it comes.
    */
-  readonly swing?: { readonly at: number; readonly left: number; readonly by?: Swing; readonly with?: string; readonly held?: number; readonly went?: number; readonly gone?: number; readonly off?: number; readonly rises?: number; readonly tall?: number; readonly again?: true };
+  readonly swing?: { readonly at: number; readonly left: number; readonly by?: Swing; readonly with?: string; readonly held?: number; readonly went?: number; readonly gone?: number; readonly off?: number; readonly rises?: number; readonly tall?: number; readonly away?: number; readonly again?: true };
   /** It shoots or throws from where it stands: how far it is into that is the stage's own `attack`. */
   readonly shoots?: true;
   /** Its fall: how long it has been falling, and how much of that is left on one that gets up, 1 to 0; and how far through the time that takes it is, 0 to 1. */
@@ -1920,9 +1923,11 @@ export class Director {
   /** A shot leaves at `t` and lands at `lands` (game.ts Beat "attack" `flies`): the gun kicks back in its shooter's hands, the `n`th of them less. */
   private shoots(r: Rig, v: Rig | undefined, t: number, lands: number, n: number): void {
     const s = this.scale();
-    r.lunge.set(t, -this.lv(n > 1 ? 10 : 16) * s).to(t + 60, 260, 0, ease.out);
-    r.tilt.set(t, -this.lv(5 * DEG)).to(t + 60, 260, 0, ease.out);
-    // Shot in its own pose, as it kicks and not as the blow lands.
+    // On the picture of the shot it lies as he aimed it, or its flash hung under a barrel thrown up already.
+    const { after, by, home } = KICKS;
+    r.lunge.to(t, after, r.lunge.at(t)).to(t + after, by, -this.lv(n > 1 ? 10 : 16) * s, ease.out).to(t + after + by, home, 0, ease.out);
+    r.tilt.to(t, after, r.tilt.at(t)).to(t + after, by, -this.lv(5 * DEG), ease.out).to(t + after + by, home, 0, ease.out);
+    // Shot in its own pose, as it leaves and not as the blow lands.
     r.pose.cut(t, this.strikePose(r, n > 1 ? 0 : 1));
     this.fx = this.fx.filter((f) => !(f.kind === "shot" && f.who === r.who && f.t0 >= t));
     this.fx.push({ kind: "shot", who: r.who, to: v?.who ?? null, t0: t, lands, t1: Math.max(lands, t + SMOKE_MS) });
@@ -2227,18 +2232,19 @@ export class Director {
     return since >= SWING_LEFT_MS ? null : { at: 1, left: 1 - Math.max(0, since) / SWING_LEFT_MS };
   }
 
-  /** Whom its blow is at, once that is on its way: how high that one stands and how tall it is (`aimed`). */
-  private aimedIn(r: Rig, t: number): { readonly rises?: number; readonly tall?: number } {
-    if (t < r.swung!.goes) return {};
+  /** Whom its blow is at, once that is on its way: how high that one stands and how tall it is (`aimed`); of a shot from the start, and how far away. */
+  private aimedIn(r: Rig, t: number): Pick<NonNullable<Told["swing"]>, "rises" | "tall" | "away"> {
+    if (t < r.swung!.goes && r.throws !== "shot") return {};
     const v = this.victim(r);
-    return v === undefined ? { rises: 0 } : this.aimed(r, v);
+    if (v === undefined) return { rises: 0 };
+    return { ...this.aimed(r, v), ...(r.throws === "shot" ? { away: (r.side * (v.slot.at(t) - r.slot.at(t)) - r.lunge.at(t)) / r.height } : {}) };
   }
 
   /** What one that strikes with its own body is told of its blow beside how far through it it is (`Told.swing`). */
-  private carriedIn(r: Rig, t: number): Pick<NonNullable<Told["swing"]>, "by" | "held" | "went" | "gone" | "off" | "rises" | "tall"> {
+  private carriedIn(r: Rig, t: number): Pick<NonNullable<Told["swing"]>, "by" | "held" | "went" | "gone" | "off" | "rises" | "tall" | "away"> {
     const w = r.swung!, landed = r.landed !== null && r.landed.t >= w.blow - 1 ? r.landed : null, by = r.throws ?? "raise";
-    if (t < w.goes) return { by };
     const to = this.aimedIn(r, t);
+    if (t < w.goes) return { by, ...to };
     const at = (when: number): number => r.lunge.at(when) / r.height, blow = landed?.t ?? w.blow, went = at(Math.min(t, blow)) - at(w.goes);
     if (t < blow) return { by, went, ...to };
     const until = landed === null ? (w.shown ?? blow) : landed.t + landed.hs;

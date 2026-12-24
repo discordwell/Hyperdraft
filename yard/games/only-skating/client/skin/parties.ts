@@ -193,7 +193,10 @@ function person(base:T.Group,id:Person,rank:number) {
       [-32,priest?15:12,pistol?.16:Math.PI/2],
       [hunter?-8:9,nun?30:priest?19:12,nun?0:priest?-Math.PI/2:Math.PI/2]
     ] : act ? resting().map((rest,i)=>blend(rest,does[act.what][i]!,act.by)) as Stance : a<0 && drawn[id] ? resting().map((rest,i)=>blend(rest,drawn[id]![i]!,-a)) as Stance : stance(id,k,h,breath,fit);
-    if(aims) near.forEach((n,i)=>{ near[i]=n+KICKS[i]!*aims*kicks; });
+    if(aims) {
+      near[2]+=((act?.dips??0)-does.aims[0][2])*aims;
+      near.forEach((n,i)=>{ near[i]=n+KICKS[i]!*aims*kicks; });
+    }
     // The far hand to his mouth, wherever that is by now.
     if(whistles) {
       head.updateMatrix();
@@ -222,7 +225,8 @@ function person(base:T.Group,id:Person,rank:number) {
       const target:Pt=[x,y+.69*breath+hover,hunter?17:s<0?10:16];
       const gear=s<0?weapon:other;
       gear.position.set(...target);
-      gear.rotation.z=angle+(down||hunter?0:.11*fit+.018*breath);
+      // What he aims lies as he aims it, whichever of his kind he is.
+      gear.rotation.z=angle+(down||hunter?0:(.11*fit+.018*breath)*(s<0?1-aims:1));
       if(hunter && s<0) gear.translateY(-17);
       const elbow=blend(shoulder,target,.5);
       elbow[0]+=s*4+(hunter?6:1);

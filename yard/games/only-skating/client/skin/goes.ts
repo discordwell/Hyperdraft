@@ -72,16 +72,21 @@ const stepAt = (steps: NonNullable<Told['steps']>): number => steps.way > 0 && !
 const ARMS = .55;
 /** How far he is into his blow by what the stage tells of him. Its own `attack` is kept where he shoots. */
 const into = (attack: number, told: Told | null | undefined): number => told?.shoots ? attack : told?.swing ? blowAt(told.swing) : 0;
-/** How far through the time it is on her what an officer does is at its most, and is done with again. */
-const FIRES = .5;
+/** How far through its flight his shot is as his arm begins to go up after it; it is up as the shot lands. */
+const FIRES = .55;
+/** Where the mouth of a pistol is that is held out level, before his middle and over his ground, in his heights as drawn; and what he aims it at, in hers over her own. */
+const MOUTH = [.79, .755] as const, CHEST = .62;
+/** How far under level he holds it for that, radians. */
+const dipsTo = ({ rises, tall, away }: NonNullable<Told['swing']>): number =>
+  rises === undefined || tall === undefined || away === undefined ? 0 : Math.atan2(MOUTH[1]-rises-CHEST*tall, Math.max(.2, away-MOUTH[0]));
 /** What his hands do by what the stage tells of him, or nothing where that is a blow of his weapon or his boot. */
 function doesNow(way: Way, swing: Told['swing']): Does | undefined {
   const what = swing?.with === undefined ? undefined : way.does?.[swing.with]?.what;
   if (swing === undefined || what === undefined) return undefined;
   const by = soft(clamp(swing.at*2.4))*soft(swing.left), held = swing.held ?? 0;
-  // The barrel is level as the shot leaves it, and is thrown up after; behind a whistle he bends over her as it is heard.
-  const kicks = what === 'aims' ? (swing.at < 1 ? 0 : clamp(held/FIRES)) : clamp((swing.at-.5)*2)**2;
-  return { what, by, kicks: kicks*soft(swing.left) };
+  // The barrel lies as he aimed it as the shot leaves it, and is thrown up after; behind a whistle he bends over her as it is heard.
+  const kicks = what === 'aims' ? (swing.at < 1 ? 0 : soft(clamp((held-FIRES)/(1-FIRES)))) : clamp((swing.at-.5)*2)**2;
+  return { what, by, kicks: kicks*soft(swing.left), ...(what === 'aims' ? { dips: dipsTo(swing) } : {}) };
 }
 /** How wide open what takes hold of her stands: as wide as it goes on its way to her, and shut on her as it lands (../blows.ts `pullsHer`). */
 const opens = (swing: Told['swing']): number => swing?.with !== 'grab' ? 0 : swing.held === undefined ? soft(clamp(swing.at*2)) : 1-clamp(swing.held*4);

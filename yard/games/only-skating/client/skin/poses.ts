@@ -56,10 +56,10 @@ export const bent = (a: number): number => a < 0 ? .45*a : a;
 
 /**
  * What an officer does that is no blow (parties.ts), and how far his hands are there, 0 to 1: `aims` his pistol at whoever
- * it is for, `kicks` how far that has thrown his arm up as it went off; `whistles`, `kicks` how far he is bent over her
- * behind it; `orders` those who are to come.
+ * it is for, its barrel `dips` radians under level for that, `kicks` how far it has thrown his arm up as it went off;
+ * `whistles`, `kicks` how far he is bent over her behind it; `orders` those who are to come.
  */
-export type Does = { readonly what: 'aims' | 'whistles' | 'orders'; readonly by: number; readonly kicks: number };
+export type Does = { readonly what: 'aims' | 'whistles' | 'orders'; readonly by: number; readonly kicks: number; readonly dips?: number };
 /**
  * Legs under way: how many steps are done, how much of the gait they are in, 0 standing to 1, and how far the near one is into a kick, -1 its knee up for it to 1 as it lands.
  * `does`: what his hands are at meanwhile. `opens`: how far what takes hold of her stands open, 0 shut to 1.
