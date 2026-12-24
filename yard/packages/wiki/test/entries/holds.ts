@@ -65,6 +65,11 @@ export const wikiHolds = (id: string, left: readonly Address[] = [], { plain = f
     expect((from.terms.pages ?? []).map((p) => `u:${p.id}`).filter((to) => !stand.has(to))).toEqual([]);
   });
 
+  // Regression (Delve!, 2026-12-24): two events said "lose NaN health", for the run they were asked of had no health.
+  it("says a number wherever it counts one", () => {
+    expect(JSON.stringify(e).match(/.{0,60}\b(?:NaN|Infinity|undefined)\b.{0,20}/g) ?? []).toEqual([]);
+  });
+
   // yardkit, 2026-12-24: twelve of Only Skating's 68 words opened on the rule itself.
   it.runIf(plain)("opens every word on a plain sentence", () => {
     expect(e.words.filter((w) => w.plain === undefined).map((w) => w.id)).toEqual([]);

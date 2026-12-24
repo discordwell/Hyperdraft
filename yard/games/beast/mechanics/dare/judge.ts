@@ -23,6 +23,12 @@ export function judge(d: OpenDare, marks: readonly TurnMark[]): Verdict {
   return mark.heads >= d.bet ? "won" : "lost";
 }
 
+/**
+ * Whether a dare can still be won, with `most` the most heads the next door could shut in; null where that can still grow.
+ * What is on the door itself, its bars or the calm in there, he can still bring about as long as there is anyone to shut in.
+ */
+export const winnable = (d: Pick<OpenDare, "bet" | "tight" | "clean">, most: number | null): boolean => most === null || most >= (d.tight === true || d.clean !== undefined ? 1 : d.bet);
+
 /** Every open dare judged, in the order taken: the won, the lost, and those still open. */
 export function judgeAll(open: readonly OpenDare[], marks: readonly TurnMark[]): { readonly won: readonly OpenDare[]; readonly lost: readonly OpenDare[]; readonly open: readonly OpenDare[] } {
   const by: Record<Verdict, OpenDare[]> = { won: [], lost: [], open: [] };

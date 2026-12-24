@@ -264,7 +264,7 @@ export function apartIn(w: Wiki, tos: readonly string[], hard: boolean): Readonl
   const WAYS: readonly ((xs: readonly AnyEntry[]) => readonly (string | null)[])[] = [
     (xs) => xs.map((x) => (x.kind === "e" || x.kind === "v") && x.it.act !== undefined ? `Act ${x.it.act}` : null),
     (xs) => xs.map((x) => x.it.beside ?? null),
-    (xs) => xs.map((x) => foe(x)).map((f) => (f === null ? null : `${(hard ? f.health.hard : undefined) ?? f.health.regular} health`)),
+    (xs) => xs.map((x) => foe(x)).map((f) => (f === null ? null : `${(hard ? f.health.hard : undefined) ?? f.health.regular} ${healthWord(w)}`)),
     (xs) => firstWordOf(xs.map(lineOf)),
   ];
   const tell = (xs: readonly AnyEntry[], way: number): void => {

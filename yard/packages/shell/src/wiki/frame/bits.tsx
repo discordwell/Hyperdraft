@@ -255,8 +255,8 @@ export function listWide(leaf: number, list: number, pairs = false): number {
 const BAR = { desk: 18, phone: 0, tall: 0 } as const;
 /** The width a list of cards has on a page of the wiki. */
 export const useListWide = (pairs = false): number => {
-  const { box, form } = useFrame(), r = ROOM[form];
-  return listWide(box.w - r.rail - 2 * r.gut - BAR[form], CARD_W[form].list, pairs);
+  const { leaf, form } = useFrame();
+  return listWide(leaf - BAR[form], CARD_W[form].list, pairs);
 };
 
 /** Cards beside each other, over as many rows as they need. */

@@ -7,7 +7,9 @@ import type { Entries, FoeEntry } from "../../wiki/src/entries.ts";
 import { ALL_SEEN, noEntries } from "../../wiki/src/entries.ts";
 import type { Draw } from "../src/wiki/frame/draw.ts";
 import { Found, resultsOf } from "../src/wiki/frame/Found.tsx";
+import { Short } from "../src/wiki/frame/Peek.tsx";
 import { cap, madeOf, placeFrom } from "../src/wiki/frame/made.ts";
+import { EventsPage } from "../src/wiki/frame/pages/events.tsx";
 import { FoesPage } from "../src/wiki/frame/pages/foes.tsx";
 import { HintsPage } from "../src/wiki/frame/pages/hints.tsx";
 import { HowPage } from "../src/wiki/frame/pages/how.tsx";
@@ -21,7 +23,7 @@ const LIT: LitPage = { things: [], stands: () => [], at: { x: 0, y: 0, k: 1 }, f
 const wikiOf = (e: Partial<Entries>) => madeOf({ ...noEntries({ id: "tiny", title: "Tiny" }), ...e });
 const drawn = (e: Partial<Entries>, page: ReactNode): string => {
   const w = wikiOf(e), box = { w: 1440, h: 900 };
-  return renderToStaticMarkup(<FrameContext.Provider value={{ w, draw, place: placeFrom(w, null), page: null, go: () => {}, close: () => {}, form: "desk", box, hard: false, reached: ALL_SEEN, home: "" }}>{page}</FrameContext.Provider>);
+  return renderToStaticMarkup(<FrameContext.Provider value={{ w, draw, place: placeFrom(w, null), page: null, go: () => {}, close: () => {}, form: "desk", box, leaf: box.w, hard: false, reached: ALL_SEEN, home: "" }}>{page}</FrameContext.Provider>);
 };
 const words = (html: string): string => html.replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").trim();
 const squid = (act: number): FoeEntry => ({ id: `squid_${act}`, name: "Squid", act, role: "plain", health: { regular: "20" }, rule: `It strikes in water ${act}.`, fights: [] });
@@ -44,6 +46,18 @@ describe("the wiki's pages", () => {
   it("tell two of one name apart among all the foes by more than the act they stand under", () => {
     const foes = [squid(2), { ...squid(2), id: "old_squid", health: { regular: "90" } }, squid(3)];
     expect(words(drawn({ foes }, <FoesPage />))).toContain("Squid 20 health Squid 90 health Act 3 Squid");
+  });
+
+  // Pelagic's lead, 2026-12-24: "the wiki's frame has no place for an event's ways".
+  it("give an event's ways with what each asks and gives in an answer, and by name under a tile that has no text", () => {
+    const ways = [{ name: "Reach in", asks: "lose 5 health", gives: "get 2 pearls" }, { name: "Swim on", gives: "nothing happens" }];
+    const e: Partial<Entries> = { events: [{ id: "net", name: "The Net", kind: "", pic: "panel/net", ways }, { id: "well", name: "The Well", kind: "", pic: "panel/well", text: "It is deep.", ways }] };
+    const each = "Reach in Lose 5 health Get 2 pearls Swim on Nothing happens";
+    expect(words(drawn(e, <Short to="v:net" thing={null} lit={LIT} go={false} />))).toContain(`The Net ${each}`);
+    expect(words(drawn(e, <Found found={resultsOf(wikiOf(e), "net", ALL_SEEN, new Set())} chosen={0} lit={LIT} line="net" />))).toContain(`The Net ${each}`);
+    const tiles = words(drawn(e, <EventsPage />));
+    expect(tiles).toContain("The Net Reach in · Swim on");
+    expect(tiles).toContain("The Well It is deep.");
   });
 
   it("light the hint that was found, among the others", () => {
