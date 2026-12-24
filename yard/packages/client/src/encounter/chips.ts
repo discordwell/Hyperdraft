@@ -179,6 +179,32 @@ const IDLE = words("hesitate").line;
 /** One whose move only passes the time: the name of it, where it is known. */
 export const passes = (name: string | null): Chip => pause(name === null ? words("hesitate") : { ...words("hesitate"), title: name });
 
+/** Parts that are cards of yours in his hands (core parts.ts `card`). */
+type His = Extract<PartView, { part: "hit" }> | (Extract<PartView, { part: "block" }> & { readonly card?: string });
+const asHis = (p: PartView | undefined): His | null => ((p?.part === "hit" && (p.card !== undefined || p.more?.unseen === true)) || (p?.part === "block" && "card" in p && p.card !== undefined) ? p : null);
+
+/**
+ * The cards of yours he plays at you, read together: one number for all that comes at you, one for what covers him, and
+ * under the pointer what each of them does. The cards themselves lie face up (FaceUp.tsx).
+ */
+function hisChips(name: string, parts: readonly His[], ctx: IntentContext): Chip[] {
+  const hits = parts.flatMap((p) => (p.part === "hit" ? [p] : []));
+  const sum = hits.reduce((n, p) => n + p.perHit * p.hits, 0);
+  const covers = parts.reduce((n, p) => n + (p.part === "block" ? p.amount : 0), 0);
+  const unseen = hits.some((p) => p.more !== undefined);
+  const each = [...new Set(parts.map((p) => p.card))].map((card) =>
+    card === undefined ? "a card you have not seen" : `${card} (${parts.flatMap((p) => (p.card !== card ? [] : [p.part === "block" ? `${p.amount} Block` : p.hits > 1 ? `${p.hits}\u00d7${p.perHit}` : `${p.perHit}`])).join(", ")})`,
+  );
+  const line = `He plays ${and(each)}.`;
+  const math = hits.map((p) => hitMath(p, ctx)).find((x) => x !== null) ?? null;
+  const n = unseen ? (sum > 0 ? `${sum}+` : "?") : String(sum);
+  const chip = (family: ChipFamily, sym: SymbolName, much: string, tip: TipWords): Chip => ({ family, sym, times: null, n: much, byThen: null, nothing: false, riders: [], faces: [], tip, hit: null });
+  return [
+    ...(hits.length > 0 ? [{ ...chip("harm", "fist", n, { title: `${name} ${n}`, line: `${line} ${unseen ? "Damage" : `${sum} damage`} to you, less your Block.`, math, page: "t:attack" }), hit: { perHit: sum, hits: 1 } }] : []),
+    ...(covers > 0 || hits.length === 0 ? [chip("self", "shield", String(covers), { title: `${name} · Block ${covers}`, line: hits.length > 0 ? `He gains ${covers} Block.` : `${line} He gains ${covers} Block.`, page: SYMBOL_PAGE.shield })] : []),
+  ];
+}
+
 /** One intent's chips, in the order its action does them (rule 68). */
 export function intentChips(i: IntentView, ctx: IntentContext): Chip[] {
   if (i.hesitate) return [passes(null)];
@@ -189,6 +215,13 @@ export function intentChips(i: IntentView, ctx: IntentContext): Chip[] {
   const parts = i.parts;
   for (let k = 0; k < parts.length; k++) {
     const p = parts[k]!;
+    if (asHis(p) !== null) {
+      const all: His[] = [];
+      for (let at = asHis(p); at !== null; at = asHis(parts[++k])) all.push(at);
+      k--;
+      out.push(...hisChips(i.name, all, ctx));
+      continue;
+    }
     const page = p.part === "junk" || p.part === "card" ? `c:${p.card}` : p.part === "harm" ? `e:${p.enemy}` : SYMBOL_PAGE[partSymbol(p)];
     const plain = (family: ChipFamily, n: string | null, t: TipWords): Chip => ({ family, sym: partSymbol(p), times: null, n, byThen: null, nothing: false, riders: [], faces: [], tip: { ...t, page }, hit: null });
     switch (p.part) {
@@ -245,6 +278,9 @@ export function intentChips(i: IntentView, ctx: IntentContext): Chip[] {
       case "trade":
         // Red where his is less than you have, so the colour says which way it goes before the number is read.
         out.push(plain(p.n < (ctx.hp ?? p.n) ? "harm" : "case", String(p.n), { title: `${i.name} · You get ${p.n}`, line: `After everyone has swung, his health is yours, ${p.n}, and yours is his.` }));
+        break;
+      case "plays":
+        out.push(plain("harm", String(p.n), { title: `${i.name} · ${p.n} cards`, line: `He plays the ${p.n} cards that lie on top once you have drawn yours.` }));
         break;
       case "energy":
         out.push(plain(p.n < 0 ? "harm" : "case", `${p.n < 0 ? "−" : "+"}${Math.abs(p.n)}`, { title: `${i.name} · ${Math.abs(p.n)} ${p.n < 0 ? "less " : ""}energy`, line: p.n < 0 ? `You have ${-p.n} less energy next turn.` : p.n === 0 ? "Your next card costs nothing, so there is nothing in it for you." : `You have ${p.n} more energy next turn.` }));

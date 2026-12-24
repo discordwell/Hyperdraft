@@ -11,7 +11,7 @@
 
 import type { IntentView } from "./observe.ts";
 import { deedOpen } from "./engine/deeds.ts";
-import type { CardId, EnemyId, EnemyUid, FlagId, StepKey, RelicId } from "./ids.ts";
+import type { CardId, CardUid, EnemyId, EnemyUid, FlagId, StepKey, RelicId } from "./ids.ts";
 import type { DeedPic, EnemySlot, HowDone, StepDef, StepGrowth } from "./content.ts";
 import { asked } from "./run/difficulty.ts";
 import { grownStep } from "./content.ts";
@@ -30,7 +30,7 @@ import { calledDo, calledWaves, waveSlots } from "./engine/waves.ts";
 import { computeHit, hitFactors, isAttack } from "./engine/damage.ts";
 import { evalAmount, evalCondition, selectEnemies, selectUnits } from "./engine/interpreter.ts";
 import { beatenHere } from "./engine/down.ts";
-import { kindSaid } from "./engine/label.ts";
+import { cardSaid, kindSaid } from "./engine/label.ts";
 import { cardDef, enemyByUid, enemyDef, relicDef } from "./engine/lookup.ts";
 import { caseSlots, progressSteps, slotComes, stepAt } from "./query.ts";
 import { TIP_GOLD, tipPays } from "./run/leads.ts";
@@ -77,9 +77,11 @@ export type PartView =
    * `perHit` is worked out with today's, so what stands is the `least` it can be, and what is added to it, in words.
    * Regression (a reader, 2026-12-24): Major Farrell's grey number said 14 and he hit for 29 when the turn came.
    */
-  | { readonly part: "hit"; readonly how: HowDone | null; readonly hits: number; readonly perHit: number; readonly byThen: readonly ByThen[]; readonly flags?: readonly string[]; readonly text?: string; readonly more?: { readonly least: number; readonly each: string } }
-  /** Block an enemy gains, itself or the enemy on its left (rule 72). */
-  | { readonly part: "block"; readonly amount: number; readonly to: "self" | "all" | "left" }
+  | { readonly part: "hit"; readonly how: HowDone | null; readonly hits: number; readonly perHit: number; readonly byThen: readonly ByThen[]; readonly flags?: readonly string[]; readonly text?: string; readonly more?: { readonly least: number; readonly each: string; /** It is a card of yours he plays, which nobody has seen yet. */ readonly unseen?: true }; readonly card?: string }
+  /** Block an enemy gains, itself or the enemy on its left (rule 72). `card`, here and on a hit: the card of yours that does it, by its name, played at you (ops.ts PlaysYoursOp). */
+  | { readonly part: "block"; readonly amount: number; readonly to: "self" | "all" | "left"; readonly card?: string }
+  /** So many of your coming cards he plays at you, in the turn after: which they are nobody knows, for you draw first. */
+  | { readonly part: "plays"; readonly n: number }
   /** Block every enemy of a type gains (rule 72), as the screen names it (`name`): the Divers' Mayor Hale. */
   | { readonly part: "block"; readonly amount: number; readonly to: "named"; readonly enemy: EnemyId; readonly name: string }
   /** HP an enemy mends (X4c), itself or every enemy of a type (`name` is the one mended), what lands: never past its max HP. */
@@ -181,20 +183,29 @@ export function landingAndStopped(at: PartsAt, effect: Effect): { readonly lands
   return { lands: out, stopped };
 }
 
-/** What the next cards of yours do in his hands (ops/playsYours.ts), a part for each thing: the hits, and the Block that is his. */
+/**
+ * What the next cards of yours do in his hands (ops/playsYours.ts), a part for each thing: the hits, and the Block that is his.
+ * Regression (a reader, 2026-12-24): in the turn before, his numbers were those of the cards on top of the draw pile, which
+ * you draw yourself first, so he never did what they said.
+ */
 function hisParts(at: PartsAt, op: PlaysYoursOp): PartView[] {
   const { es, ctx } = at;
+  if (at.after === true) return [{ part: "plays", n: op.n }];
   const actor = actorStatuses(es, ctx);
-  // The cards of the turn after are not dealt yet.
-  const guess = at.after === true ? { more: { least: 0, each: "what your next cards do" } } : {};
-  return hisCards(es, op.n).flatMap((card) =>
-    turned(es, card, op.throws).map((t): PartView =>
+  const lands = (n: number): number => computeHit(n, actor, es.enc.player.statuses, true, hitFactors(es.game.content.tuning), statusTableOf(es.game));
+  return hisCards(es, op.n).flatMap((uid): PartView[] => {
+    if (at.now !== null && !known(at.now, uid)) return [{ part: "hit", how: at.how, hits: 1, perHit: 0, byThen: [], more: { least: 0, each: "what a card you have not seen does", unseen: true } }];
+    const card = cardSaid(es.game, es.run, uid);
+    return turned(es, uid, op.throws, lands).map((t): PartView =>
       t.does === "block"
-        ? { part: "block", amount: t.amount, to: "self" }
-        : { part: "hit", how: at.how, hits: t.times, perHit: computeHit(t.amount, actor, es.enc.player.statuses, true, hitFactors(es.game.content.tuning), statusTableOf(es.game)), byThen: byThen(at, actor, true), ...guess },
-    ),
-  );
+        ? { part: "block", amount: t.amount, to: "self", card }
+        : { part: "hit", how: at.how, hits: t.times, perHit: lands(t.amount), byThen: byThen(at, actor, true), card },
+    );
+  });
 }
+
+/** Whether you know where this card is: it lies in your window or your hand, and not somewhere in a pile. */
+export const known = (now: EncSim, uid: CardUid): boolean => now.enc.piles.window.includes(uid) || now.enc.piles.hand.some((h) => h.uid === uid);
 
 /** The same parts with every number 0: an action that does nothing now (rule 155). */
 export function zeroed(parts: readonly PartView[]): PartView[] {
@@ -213,6 +224,7 @@ export function zeroed(parts: readonly PartView[]): PartView[] {
       case "flees":
         return { ...p, count: 0 };
       case "energy":
+      case "plays":
         return { ...p, n: 0 };
       case "drinks":
       case "advance":
