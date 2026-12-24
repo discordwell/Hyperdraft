@@ -329,7 +329,7 @@ export const slice: Slice<Shape> = {
       took: tookOff(step),
     };
   },
-  // A turn's `spots` hold every hand card not laid: a pick of any other card, or with no turn open, goes.
-  onSettle: (obs, local) => (local.aim !== null && obs.turn?.spots[local.aim] !== undefined ? local : { ...local, aim: null, walk: null, took: null }),
+  // A turn's `spots` hold every hand card not laid and its `moves` every laid one, which a mouse can take up: a pick of any other card, or with no turn open, goes.
+  onSettle: (obs, local) => (local.aim !== null && (obs.turn?.spots[local.aim] ?? obs.turn?.moves[local.aim]) !== undefined ? local : { ...local, aim: null, walk: null, took: null }),
   cancel,
 };

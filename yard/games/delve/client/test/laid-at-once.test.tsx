@@ -12,6 +12,7 @@ import { StoreContext } from "../../../../packages/shell/src/app/context.tsx";
 import { Store } from "../../../../packages/shell/src/app/store.ts";
 import type { GameShape } from "../../../../packages/shell/src/game.ts";
 import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
+import { drags } from "../../../../packages/shell/src/ui/drag.ts";
 import { Settling, wouldTake } from "../../../../packages/shell/src/ui/settle.ts";
 import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
 import { mounted } from "../../../../packages/shell/test/mounted.ts";
@@ -69,5 +70,8 @@ it.each(["desk", "phone"] as const)("the second click of the double click that l
   await click(KEY.lift(card), now + 150);
   expect(row(), "the second of the two").toEqual([[card, at]]);
   await click(KEY.lift(card), now + 900);
-  expect(row(), "a press of its own").toEqual([]);
+  // On a desk it goes with the mouse from there (hand-carried.test.tsx).
+  if (form === "desk") expect([row(), drags.get()], "a press of its own").toMatchObject([[[card, at]], { uid: card, carried: true }]);
+  else expect(row(), "a press of its own").toEqual([]);
+  drags.set(null);
 }, 120_000);
