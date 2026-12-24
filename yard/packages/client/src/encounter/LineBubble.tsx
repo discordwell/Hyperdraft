@@ -109,8 +109,10 @@ export function bubblePlace(m: EncounterModel, line: Line, w: number, h: number,
   }
   const augieSays = line.who.by === "augie";
   const own = faceBox(head.x, head.top, head.h);
+  const his = augieSays ? null : speakerHead(m, { who: { by: "augie" } });
   const faces: Rect[] = [
-    ...(augieSays ? [] : [faceBox(l.augie.feet.x, l.augie.feet.y - l.augie.height, l.augie.height)]),
+    // The detective's where his pose puts it. Regression (seen on the first boss's first turn, 2026-12-24): he crouches there, and Captain Royce's line lay over his whole head.
+    ...(his === null ? [] : [faceBox(his.x, his.top, l.augie.height)]),
     ...m.pv.enemies.flatMap((e, i) => (saysIt(m, line, e.uid) ? [] : [faceBox(l.enemyFeet[i]!.x, l.enemyFeet[i]!.y - l.enemyDrawn[i]!, l.enemyDrawn[i]!)])),
     ...m.extras.filter((e) => !extraSays(line, e)).map((e) => faceBox(e.feet.x, e.box.y, e.box.h)),
     own,

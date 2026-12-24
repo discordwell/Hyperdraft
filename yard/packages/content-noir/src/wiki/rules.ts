@@ -52,7 +52,7 @@ export const playerRules: Readonly<Record<number, string>> = {
   25: "Spent cards go to your discard pile, in their order in your hand from left to right, before their symbols are placed.",
   26: "**Hunch:** if the cards you spend in a turn, Both cards included, and any you spent earlier in it, show 4 different symbols in all, you get 1 wild; if they show all 5, you get 2.",
   27: "A card you let go on a step puts its symbols there. All your other spent symbols and wilds are placed to finish the most steps, then to leave the most progress on the steps left open, ties going to the leftmost step. The order you pick cards in never matters.",
-  28: "Symbols no open step takes go to the optional step if it takes them (rule 42), and are otherwise lost. When the open beat had only a Defeat left before they were placed, they are held first, up to what the later steps still need, and placed when the next beat opens.",
+  28: "Symbols no open step takes go to the optional step if it takes them (rule 42), and are otherwise lost. When the open beat had only a Defeat left before they were placed, they are held first, up to what the later steps still need, and placed when the next beat opens, or, with five men, go on him (rule 197).",
   29: "**Bad hand:** if you spent 2 or more cards, or 1 while your spend limit is 1, Both cards included, and the case had no use for any symbol they showed, or for a Hunch's wilds, you get 1 wild, placed on the case, whatever the optional step or a Fill did.",
 
   // The case
@@ -66,7 +66,8 @@ export const playerRules: Readonly<Record<number, string>> = {
   37: "A step with two ways, such as \"Defeat the Ragpicker, or 3 of lips or book\", fills when either is complete. One way is always symbols.",
   38: "**Fill N** puts N wilds on the case at once, placed like spent symbols. A Fill as your turn ends and before your symbols are placed (rule 21) adds its wilds to them.",
   39: "**Victory:** the case closes the moment the last step fills and its own on-fill effect has happened, or the case is passed (rule 181; on Hard, rule 137). Nothing happens after that, not even a \"when any step fills\" reaction or the rest of the effect that filled it.",
-  194: "**A case ends with its man:** when the elite or boss that the last beat asks you to beat is down for good, everybody else runs and the case closes. One who gets up does it once, and not at all when the beat's other steps are filled. A case that goes on without him says so.",
+  194: "**A case ends with its man:** when the elite or boss that the last beat asks you to beat is down for good, by blows or, with five men, by symbols too (rule 197), everybody else runs and the case closes. One who gets up does it once, and not at all when the beat's other steps are filled. A case that goes on without him says so.",
+  197: "With five men (in Act 1: Captain Royce, the Ragman, the Professor and Victor), once every other step is full, any symbol goes on the man's own step too. Each is worth 6 of his health, so what you put there and what you hit add up. His Block, and whoever stands before him, make no difference to it.",
   40: "Victory is checked after every hit, every step that fills and every enemy that is defeated or flees; then the game checks whether the room is cleared (rule 180).",
   41: "An **optional step** sits beside the case, never has to be filled, pays something small when it fills, and disappears when the case ends.",
   42: "The case goes first, and the optional step takes what the case has no use for. Put the optional step first, and it takes as many of this turn's symbols and wilds as it can, leaving the case the most it can use. One that changes the fight itself, such as Hold the lamp, takes none unless you put it first.",
@@ -135,9 +136,9 @@ export const playerRules: Readonly<Record<number, string>> = {
   167: "An Attack card rolled to miss deals no damage when you play it. It does the rest of its text, counts as a played card, and can still be spent.",
   168: "A card whose symbols are dead shows no symbols: it cannot be spent, shares no symbol for a pair (rule 92) and adds no kind where symbols are counted, and a Both card played with dead symbols spends nothing at the end of the turn (rule 7). It can still be played, and an effect may give its symbols back.",
   169: "Only rule 13's draw is rolled. A card kept in your hand from the turn before, a card added to your hand, a card drawn by a start-of-turn or next-turn effect, such as Union Card's, and a card drawn later in the turn never miss and never have dead symbols.",
-  170: "A card is rolled for a miss and for dead symbols as it is drawn, never when it is played. Both show before you act: an Attack card that will miss says \"Miss\" where its damage would be, and a card with dead symbols shows none.",
+  170: "A miss and dead symbols both show before you act: an Attack card that will miss says \"Miss\" where its damage would be, and a card with dead symbols shows none.",
   171: "A card's miss and dead symbols end when your turn has ended (after rule 21) or when it leaves your hand, so a card kept in your hand is clear the next turn.",
-  172: "While your Drunk gives either chance, a debuff under you shows it with both, such as \"Drunk 5: 40% miss, 20% dead symbols\". Until the enemy turn is over it also shows the Drunk your next turn will read if you end your turn now, with what your end of turn and the shown intents add (rules 47 and 154), and the turn after that if you drink no more, such as \"then Drunk 4: 20% miss, 20% dead symbols\". It adds \"if no enemy adds Drunk\" when an enemy can (rule 143), warns when hidden intents may add more, and shows nothing when the case ends first.",
+  172: "While your Drunk gives either chance, a debuff under you shows it with both, such as \"Drunk 5: 40% miss, 20% dead symbols\". Until the enemy turn is over it also shows the Drunk your next turn will read if you end your turn now (rules 47 and 154), and the turn after that if you drink no more. It says when an enemy may add to it (rule 143).",
   174: "A card rolled to miss or with dead symbols is otherwise a card in your hand like any other.",
 
   // Scry and the window
@@ -195,7 +196,7 @@ export const playerRules: Readonly<Record<number, string>> = {
   195: "**Somebody at the door:** on each morning from the act's second on that no caller comes, somebody stands at the office door with one thing to sell. Buying takes no day, and he is gone when the day is.",
   116: "The board holds at most 4 leads that are not follow-ups. When another arrives, the one of them with the earliest last day is pushed out: the older on a tie, and never the midpoint or Hard's first elite. A lead pushed out vanishes; it never sours or sets a flag.",
   117: "Follow-up leads join the board whatever its size, never count toward the 4, and stay open for their full lifespan: their last day is the day they join plus their lifespan.",
-  118: "A lead that goes cold leaves the board and does what it showed: it **vanishes**; it **sours** into a harder version, open for 2 days, with 3 cards to choose from, not 5, that vanishes if it goes cold in turn; or it has a **consequence**: a flag that changes a named later case, after which the lead's own case cannot be played. A lead that would sour with no day left to follow it, or a consequence whose flag no case still to come reads, vanishes instead, and the lead shows so.",
+  118: "A lead that goes cold leaves the board and does what it showed: it **vanishes**; it **sours** into a harder version, open for 2 days, with 3 cards to choose from, not 5, that vanishes if it goes cold in turn; or it has a **consequence**: a flag that changes a named later case, after which the lead's own case cannot be played. One with no day left to sour in, or whose flag no later case reads, vanishes instead, and shows so.",
   119: "Following a lead plays its case. Following one route of a split lead (rule 147) closes the other route.",
   120: "Each act's midpoint lead is day 4's new lead. It never goes cold, and you must follow it on the act's last free day if it is still open then: day 11, or day 10 in an act with a late case.",
   121: "Each act offers 2 elite leads: the first arrives on a rolled day of 2, 3 or 5 (on Act 1's day 2, as one of the three leads), the second on a rolled day from 6 to 9.",
@@ -219,7 +220,7 @@ export const playerRules: Readonly<Record<number, string>> = {
   // Difficulty
   130: "You choose Regular or Hard at the start of a run.",
   131: "On Hard, every lead is open 1 day less than on Regular, but never less than 1 day.",
-  132: "On Hard, each act offers 3 elite leads. The third arrives on a rolled day from 3 to 10 other than day 4 and the other elites' days. The first never goes cold and must be followed by day 9, or day 8 in an act with a late case, so the day before the midpoint's last is always yours.",
+  132: "On Hard, each act offers 3 elite leads. The third arrives on a rolled day from 3 to 10 other than day 4 and the other elites' days. The first never goes cold and must be followed by day 9, or day 8 in an act with a late case.",
   133: "On Hard, you heal 3 HP after a case and 90% of your missing HP between acts, rounded down.",
   134: "On Hard, every wave's turn comes 1 turn earlier, never before turn 2.",
   135: "On Hard, your starting deck holds Hangover, a Junk card that can never be removed.",
@@ -235,7 +236,7 @@ export const playerRules: Readonly<Record<number, string>> = {
   143: "Some enemy intents add Drunk to you, never taking it above 10. Your next turn reads it like any other Drunk.",
   144: "Some effects add a **temporary** card to your hand, or to your discard pile if your hand is full. It is not drawn, so it never becomes Paired by rule 91, and it leaves your deck when the case ends.",
   145: "A Junk card that leaves at the end of the act stays in your deck through every case until the act's boss case closes. A case's second and later copies of it are temporary. An enemy's blow brings one only if it gets through your Block.",
-  146: "A case may show one of its enemies under a person's name and portrait: always the same person, or one rolled from those met in cases you have closed this run, else a fallback. An enemy that arrives later has one only if its arrival gives it. The name never changes what the enemy does, and a roll never gives a person this case has already shown.",
+  146: "A case may show one of its enemies under a person's name and portrait: always the same person, or one rolled from those met in cases you have closed this run, else a fallback. The name never changes what the enemy does, and a roll never gives a person this case has already shown.",
   147: "A **split lead** shows one text and two routes, each with its own case and its own hint symbol by rule 113.",
   148: "The harder version of a soured lead is its case with every wave's turn 1 earlier, never before turn 2, and its largest symbol step asking for 1 more symbol (the earliest on a tie; a two-way step counts by its symbols), on top of any Hard changes.",
   149: "Each day's new lead, other than the midpoint and the elite leads, is drawn from the act's leads that are not follow-ups and have not been offered. It is a street lead when none is left or when the lead drawn names a case already on the board.",

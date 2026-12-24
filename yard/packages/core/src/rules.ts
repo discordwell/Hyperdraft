@@ -159,8 +159,11 @@ export type CaseGoals = {
    * then checks for victory.
    */
   readonly settle: (es: EncSim) => void;
+  /** Somebody mended, stood up or came in, and nothing has settled since: what is asked of him is worked out anew. */
+  readonly renew: (es: EncSim) => void;
   /** "2 of lens or book", "Defeat Big Sal", "Defeat the Ragpicker, or 3 of lips or book". */
-  readonly describeStep: (game: Game, def: StepDef) => string;
+  /** `placed`: what lies on it, for a step whose words count it (a man's own, while any symbol goes on him). */
+  readonly describeStep: (game: Game, def: StepDef, placed?: number) => string;
   readonly describeGoal: (game: Game, goal: Goal) => string;
 };
 
