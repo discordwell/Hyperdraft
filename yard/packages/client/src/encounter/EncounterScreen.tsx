@@ -140,7 +140,10 @@ export function EncounterScreen(props: { readonly frame: Frame }) {
     return () => tips.hush(null);
   }, [snap.busy]);
   const cuts = hpCuts(settled ? session : null, shownOptions);
-  const off = sentOff(settled ? session : null, shownOptions);
+  // Whoever goes home with what is held out to his box goes as one a card sends off: his plate says so before it is let go.
+  // Regression (Coffee in the Jungle, 2026-12-24): only the words under the box said that a cup sends a man away.
+  const answered = held !== null && stopsHim(held.zone) && then !== null && then.plan !== null && !(held.target! in then.plan.foes) ? [held.target!] : [];
+  const off = new Set([...sentOff(settled ? session : null, shownOptions), ...answered]);
   // Regression (2026-12-03, VERIFY-client defect 14): the play preview drew the HP cut but no ghost status chip.
   const ghosts = statusGhosts(settled ? session : null, shownOptions);
   const clears = clearTags(settled ? session : null, shownOptions, m?.pv.enemies ?? []);

@@ -123,7 +123,7 @@ describe("a turn has an end or a price", () => {
   // Three pieces, where no two of them are enough (a count from outside and a search over threes and fours, 2026-12-24). Every
   // moult of a turn grew back the limb that the next lap spent, and every one through the Shoehorn was for nothing.
   it.each([
-    [["split", "eatone+", "miss"]], [["split", "eatone", "miss+"]], [["split", "eatone+", "miss", "buckram"]],
+    [["split", "eatone+", "miss"]], [["split", "eatone", "miss+"]], [["split", "eatone+", "miss", "windback"]],
     [["split", "miss", "shoehorn"]], [["split+", "miss+", "shoehorn"]], [["split", "miss+", "shoehorn", "trap"]],
   ])("three or four together: %s", (names) => {
     const pieces = names.map((name) => PIECES.find((p) => nameOf(p) === name)!);

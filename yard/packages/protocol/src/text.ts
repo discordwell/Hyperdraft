@@ -310,8 +310,9 @@ export function movesLine(m: MovesView): string {
 
 /** What your next turn finds gone, where it is not the hits past Block alone: Bleeding a move lays on you, a price of the turn, less what heals you (Mothlight's lead, 2026-12-23: 32 said, 34 lost). */
 function lostInAll(v: EncounterView, w: Words): string {
-  const { lost, afterBlock, unknown } = v.incoming;
-  return lost === afterBlock || lost < 0 ? "" : `; ${unknown.length > 0 ? "at least " : ""}${lost} ${heroHealthWord(w)} lost by your next turn`;
+  const { lost, afterBlock, unknown, gold } = v.incoming;
+  const paid = gold === undefined ? "" : `; ${sumSaid(w, gold)} goes in place of ${heroHealthWord(w)}`;
+  return paid + (lost === afterBlock || lost < 0 ? "" : `; ${unknown.length > 0 ? "at least " : ""}${lost} ${heroHealthWord(w)} lost by your next turn`);
 }
 
 /** " (18 from the Lit Stick in your hand)": what of the coming hits your own hand does as the turn ends; "" with none. */

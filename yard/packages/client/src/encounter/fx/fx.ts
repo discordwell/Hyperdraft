@@ -641,6 +641,10 @@ export class EncounterFx {
     this.traded = e.e === "spendLimit" ? this.energy : null;
     this.energy = e.e === "energy" ? e : null;
     if (e.e === "encounterStarted") {
+      // A case that pays nothing to choose from is followed, in the one replay, by the next day's own. Regression (2026-12-24, an act
+      // played on the page): the boss's room opened with the last case's CASE CLOSED across it and the hand under the window.
+      this.ending = null;
+      this.deeds.clear();
       this.seen.rewritten.clear();
     } else if (e.e === "cardGained" && e.lifetime === "encounter") this.seen.temporary.add(e.card);
     else if (e.e === "rewritten") this.seen.rewritten.add(e.step);
@@ -737,10 +741,12 @@ export class EncounterFx {
         const left = [...req.symbols];
         for (const uid of req.cards) {
           this.spending.add(uid);
-          const at = this.locate(`[data-staged="true"][data-card-uid="${uid}"]`) ?? this.locate(`[data-both-uid="${uid}"]`);
+          const lay = this.locate(`[data-staged="true"][data-card-uid="${uid}"]`) ?? this.locate(`[data-both-uid="${uid}"]`);
+          // One spent in the middle of the turn goes from where it was let go, or out of its place in the hand.
+          const at = lay ?? dragOf(this.store).caught(uid)?.r ?? this.locate(`[data-hand-uid="${uid}"] > .enc-lift`) ?? this.locate(`[data-hand-uid="${uid}"]`);
           const face = this.faceOf(uid);
           if (at === null) continue;
-          this.items.push({ kind: "card", id: `spend:${uid}`, uid, face, size: { w: at.w, h: at.h }, keys: [{ t: t0, r: at }], until: Number.POSITIVE_INFINITY, mini: true });
+          this.items.push({ kind: "card", id: `spend:${uid}`, uid, face, size: lay === null ? this.size : { w: at.w, h: at.h }, keys: [{ t: t0, r: at }], until: Number.POSITIVE_INFINITY, mini: lay !== null });
           const shown = (face?.symbols ?? []).filter((sym) => left.includes(sym) && left.splice(left.indexOf(sym), 1).length > 0);
           shown.forEach((sym, k) => this.addToken(sym, { x: at.x + at.w / 2 + (k - (shown.length - 1) / 2) * ON_CARD, y: at.y + at.h * 0.82 }, t0, dur));
         }
