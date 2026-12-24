@@ -1,5 +1,4 @@
-// The word of a foe that bets on how much damage she will take (the owner, 2026-12-24: "Each turn she names a number. Deal at
-// least that much damage and her attack misses. Deal less and it hits twice as hard.").
+// The word of a foe that bets on how much damage she will take: each turn she names a number, and it is hers or the player's.
 //
 // - Her count is the health that damage has taken off her since she last moved: the opening pass, the cards, the laid cards,
 //   the lever's pass and what burns up. What answers her own hit comes after she has settled, so it counts for the next bet.
