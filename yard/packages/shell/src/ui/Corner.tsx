@@ -22,6 +22,11 @@ import { useTip } from "./Tip.tsx";
 /** What a sign of the corner that opens a drawer is told: the drawer, where the game calls it otherwise, what pointing at it says, and the game's drawing in the shell's place. */
 type DrawerButton = OwnButton & { readonly opens?: string; readonly tip?: TipWords };
 
+/**
+ * A press on it is taken back by the same press, so a finger's is its own while an explanation is open (ui/Tip.tsx
+ * `tapWhilePinned`). Regression (a player's look at a phone, 2026-12-24): she read what a stop of the open map is and
+ * pressed the map's sign to go back to her cards, and the first press shut the words alone: the sign seemed dead.
+ */
 function DrawerSign(props: DrawerButton & { readonly sign: "deck" | "map"; readonly label: string; readonly words: TipWords; readonly here: boolean; readonly plain: ReactNode }) {
   const store = useStore();
   const opens = props.opens ?? props.sign;
@@ -33,6 +38,7 @@ function DrawerSign(props: DrawerButton & { readonly sign: "deck" | "map"; reado
     <button
       type="button"
       {...tip}
+      data-tip-through=""
       data-control={CORNER_CONTROL[props.sign]}
       aria-label={props.label}
       {...(props.here ? { "aria-pressed": true } : { "aria-expanded": open, onClick: closes(() => store.send({ kind: "drawer", open: opens })) })}
