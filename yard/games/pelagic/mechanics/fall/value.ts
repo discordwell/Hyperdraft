@@ -987,6 +987,7 @@ function playedOut(es: EncSim, a: Ahead, price: number, lot: Lot, holds = 0): Ou
     turns += alive;
     clean = through < a.quickens + 0.5;
     lost += alive * (Math.max(0, through - Math.max(0, kept)) - Math.min(0, kept) + PER_TURN);
+    for (const b of mine) if (b.deeds.feels && (b.toughness -= through) <= 0 && !fallen.includes(b)) fallen.push(b);
     if (own?.word === "clasp" && reached > 0) {
       const n = Math.min(own.most - clasped, reached);
       clasped += n;

@@ -234,6 +234,8 @@ export function darkStrikes(es: EncSim, x: ShownStrike): readonly ShownStrike[] 
 /** The flag of a strike of the hunter's that comes for no more than so much this round, by its ref (Trade Teeth); `EVERY` of all it makes. */
 const TEETH = "turn.teeth ";
 const EVERY = "all";
+/** How many strikes of the hunt's are cut down so this round, as far as it is known: the one traded for, and the others together. */
+export const cutShort = (s: FallState): number => Object.keys(s.flags).filter((k) => k.startsWith(TEETH)).length;
 /** What a strike of the hunt's lands for, on the arm she sees and as it comes: half where a Dazzle lies on it, less by the Sting that weakens it, and never more than what one of hers has traded for it. */
 function comesFor(s: FallState, ref: StrikeRef, whole: number, lit: boolean, weak: number): number {
   const most = Math.min(s.flags[TEETH + ref] ?? Infinity, typeof ref === "string" ? (s.flags[TEETH + EVERY] ?? Infinity) : Infinity);
