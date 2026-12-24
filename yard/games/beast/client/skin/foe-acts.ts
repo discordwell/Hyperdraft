@@ -603,7 +603,7 @@ export const READY: Readonly<Record<string, Stance | Readonly<Record<string, Sta
   suit: { "Hands Up": "braced", Claws: "braced_2" },
   // Fourteen more numbers (2026-12-24; scps/), stand-ins yet: a posture for all of a kind's blows.
   squonk: { "Sob at You": "braced", "Slip in the Puddle": "braced_2", "Burst into Tears": "braced_3" }, robot: { "Pinch Your Shin": "braced", "Fall on Your Foot": "braced_2" }, brass: { Stare: "braced", "Land on Your Foot": "braced_2" }, ink: { Drip: "braced", "Bleed Through": "braced_2" }, grub: "tilts", hawk: "cocks", hider: { "One Claw Round the Corner": "braced", "Out from Behind": "braced_2" }, snake: "tilts",
-  squid: "tilts", corgi: "crouches", goat: { "Horns Down": "braced", "Sickle and Staff": "braced_2" }, gator: "crouches", truck: "tilts", crab: "tilts",
+  squid: { Tongue: "braced", "Knock, Knock": "braced_2" }, corgi: { "Jump Up": "braced", "Wag, Wag": "braced_2", "Sit on You": "braced_3" }, goat: { "Horns Down": "braced", "Sickle and Staff": "braced_2" }, gator: "crouches", truck: "tilts", crab: { "One Claw": "braced", "Both Claws": "braced_2" },
   director: { "Hold Him": "orders", "Stand Aside": "orders", "Shutters Down": "switches" },
 };
 /** The posture a thing has before a move of its own that will hit him; null for one that has none: the Hard rooms' and the bosses', but O-5's (the Doorman has `DOORMAN_READY`). */

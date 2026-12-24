@@ -43,18 +43,20 @@ export type Lump = {
   readonly wide: number;
   /** How high it is against its thickness: a web, a sole. */
   readonly low: number;
+  /** And how deep from its front to its back: an ear that looks ahead. */
+  readonly slim: number;
   /** It is taken away, not put on. */
   readonly cut: boolean;
   /** Its colour, for whoever paints by lumps. */
   readonly tint: number;
 };
-export const lump = (on: number, a: V3, b: V3, r: number, s = r, more: { readonly soft?: number; readonly wide?: number; readonly low?: number; readonly cut?: boolean; readonly tint?: number } = {}): Lump => ({ on, a, b, r, s, soft: more.soft ?? min(r, s) * .6, wide: more.wide ?? 1, low: more.low ?? 1, cut: more.cut ?? false, tint: more.tint ?? 0 });
+export const lump = (on: number, a: V3, b: V3, r: number, s = r, more: { readonly soft?: number; readonly wide?: number; readonly low?: number; readonly slim?: number; readonly cut?: boolean; readonly tint?: number } = {}): Lump => ({ on, a, b, r, s, soft: more.soft ?? min(r, s) * .6, wide: more.wide ?? 1, low: more.low ?? 1, slim: more.slim ?? 1, cut: more.cut ?? false, tint: more.tint ?? 0 });
 
 /** How far a place is from a lump, below 0 in it. */
 function farFrom(l: Lump, x: number, y: number, z: number): number {
-  const w = l.wide, h = l.low, bx = l.b[0] - l.a[0], by = (l.b[1] - l.a[1]) / h, bz = (l.b[2] - l.a[2]) / w, px = x - l.a[0], py = (y - l.a[1]) / h, pz = (z - l.a[2]) / w, bb = bx * bx + by * by + bz * bz;
+  const w = l.wide, h = l.low, o = l.slim, bx = (l.b[0] - l.a[0]) / o, by = (l.b[1] - l.a[1]) / h, bz = (l.b[2] - l.a[2]) / w, px = (x - l.a[0]) / o, py = (y - l.a[1]) / h, pz = (z - l.a[2]) / w, bb = bx * bx + by * by + bz * bz;
   const t = bb < 1e-9 ? 0 : min(1, max(0, (px * bx + py * by + pz * bz) / bb)), dx = px - bx * t, dy = py - by * t, dz = pz - bz * t;
-  return (sqrt(dx * dx + dy * dy + dz * dz) - (l.r + (l.s - l.r) * t)) * min(1, w, h);
+  return (sqrt(dx * dx + dy * dy + dz * dz) - (l.r + (l.s - l.r) * t)) * min(1, w, h, o);
 }
 /** How far a place is from all of them run into one another. */
 export function whole(lumps: readonly Lump[], x: number, y: number, z: number): number {
