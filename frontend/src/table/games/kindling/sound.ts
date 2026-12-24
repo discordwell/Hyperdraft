@@ -192,12 +192,23 @@ const voices: Record<string, Voice> = {
     thud(s, 0.93, 96, 0.3, 1.2);
     for (const at of [0.93, 1.01]) paper(s, at, 0.1, 500, 1700, 0.6);
   }), 1),
-  /** Folded together, small again. */
-  shrink: v(620, -7, (s) => {
-    for (const [i, at] of [0, 0.09, 0.17].entries()) paper(s, at, 0.08, 2300 - 500 * i, 800, 0.8);
-    slap(s, 0.24, 165, 0.6);
-    tines(s, ['D5', 'B4', 'G4'], 0.06, 0.085, 0.3, 0.35);
-  }, 2),
+  /** Growing backwards: the light goes out of it, its shadow draws back into the wall, and the small one is left standing: at 0.2 s. */
+  shrink: v(620, -7, (s) => s.hall(0.5, 1900, -15, () => {
+    pinched(s, 0, 0.5);
+    s.chain(s.noise(0.02, 0.24), s.filter('bandpass', 1700, 0.8, { to: 300, at: 0.02, until: 0.22 }), s.swell(0.02, 0.03, 0.05, 0.14, 0.9));
+    tines(s, ['F#5', 'D5', 'A4', 'D4'], 0.01, 0.055, 0.32, 0.5);
+    for (const at of [0.05, 0.13]) paper(s, at, 0.08, 1900, 600, 0.5);
+    slap(s, 0.2, 170, 0.55);
+  }), 2),
+  /** One of the largest: at 0.25 s. */
+  dwindle: v(900, -4, (s) => s.hall(0.8, 1600, -13, () => {
+    pinched(s, 0, 0.8);
+    thud(s, 0.01, 78, 0.34, 0.9);
+    s.chain(s.noise(0.02, 0.3), s.filter('bandpass', 1500, 0.8, { to: 190, at: 0.02, until: 0.28 }), s.swell(0.02, 0.03, 0.08, 0.17, 1.4));
+    tines(s, ['D6', 'A5', 'F#5', 'D5', 'A4', 'D4'], 0.01, 0.045, 0.45, 0.5);
+    for (const at of [0.04, 0.11, 0.18]) paper(s, at, 0.09, 1500, 420, 0.6);
+    slap(s, 0.25, 165, 0.6);
+  }), 1),
   // ---- blows
   /** Drawn back, and off: the swish is over before the blow lands. */
   leap: v(340, -13, (s) => {
@@ -403,11 +414,11 @@ const OF: Partial<Record<Sprite, string>> = {
 };
 /** By the kind of a beat; what needs more than its kind is told in `hears`. */
 const BY_KIND: Record<string, string> = {
-  eat: 'eat', shrink: 'shrink', heal: 'heal', relight: 'relight', fall: 'fall', charm: 'charm', place: 'place', sleep: 'sleep', hold: 'hold', burn: 'burn',
+  eat: 'eat', heal: 'heal', relight: 'relight', fall: 'fall', charm: 'charm', place: 'place', sleep: 'sleep', hold: 'hold', burn: 'burn',
   guard: 'block', rage: 'rage', power: 'power', home: 'back', back: 'hush', gone: 'hush', unlight: 'dim',
 };
 
-type Told = Moment<KinBoard>['beat'] & { id?: string; to?: string; who?: 'you' | 'foe'; n?: number; force?: number; on?: string | null; lights?: Light[]; comes?: boolean; how?: string; struck?: boolean; benched?: boolean; ends?: boolean; empty?: boolean };
+type Told = Moment<KinBoard>['beat'] & { id?: string; to?: string; who?: 'you' | 'foe'; n?: number; force?: number; on?: string | null; lights?: Light[]; comes?: boolean; how?: string; struck?: boolean; benched?: boolean; vast?: boolean; ends?: boolean; empty?: boolean };
 
 /** Yours are heard a little to the left, where they stand, and theirs to the right. */
 const SIDE = 0.35;
@@ -434,6 +445,7 @@ function hears({ is, beat, step, before, after, theirs, usual }: Moment<KinBoard
     case 'eat': return [{ voice: 'eat', pan }, ...notes(0.45)];
     case 'light': case 'dye': return notes(0.1);
     case 'grow': return [{ voice: b.benched ? (card?.size === 'vast' ? 'towers' : 'risen') : card?.size === 'vast' ? 'tower' : 'grow', pan: pan / 2 }];
+    case 'shrink': return [{ voice: b.vast ? 'dwindle' : 'shrink', pan }];
     case 'blow': return [{ voice: 'leap', pan }, ...(b.on && !b.force ? [{ voice: 'blocked', after: 0.32, gain: -3, pan: -pan }] : [])]; // it does nothing: paper on paper
     case 'hurt': {
       const n = b.force ?? b.n ?? 1;

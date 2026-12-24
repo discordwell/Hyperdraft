@@ -1,4 +1,4 @@
-"""What people ask about the cards of Nine Fires while they play. `tests/wiki/about/test_hearthstone.py` plays it.
+"""What people ask about the cards of Nine Fires while they play. `tests/wiki/about/test_about_hearthstone.py` plays it.
 
 The first half is made for every card of the decks out of its data and what the core does with it; `RULES` and `ADVICE` are written."""
 from __future__ import annotations

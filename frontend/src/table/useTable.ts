@@ -10,11 +10,14 @@ import { brought } from './ahead';
 import { TableError, table } from './api';
 import { cardOf, type Held } from './beats';
 import { markRead, wasRead } from './memory';
+import { turnOf, type GameModule } from './module';
 import { PACE_MS, atIt, inPart, printed, tellingOf, upFor, type Reader } from './pace';
 import type { Beat, Board, Move, Page, Preview, Step } from './types';
 
 /** Held up for so much of the pace, a card has been read. */
 const SEEN = 0.3;
+/** Their answer to what you did in your own turn, ms: thought about for no longer, it is a part of what you did. */
+const ANSWERS_MS = 500;
 const WAIT_S = 20;
 const RETRY_MS = 1500;
 /** No answer came, or only word from a server that is going down or coming up. */
@@ -50,6 +53,11 @@ export interface Table<B extends Board = Board> {
   /** Steps are still being shown, or somebody else is thinking. */
   watching: boolean;
   thinking: boolean;
+  /** They only answer what you did with a thing of yours in your own turn (a guard, a block, a pass), and have not thought about it for long
+   * nor held up a card: your turn goes on. What you could use stays lit, and what you press has its turn afterwards. */
+  answers: boolean;
+  /** What you could do before that, without the thing you did it with; the next moves once they are known. */
+  open: readonly Move[];
   /** It is your move and the board has caught up; `moves` is empty otherwise. */
   yours: boolean;
   /** A move is on its way to the server. */
@@ -89,8 +97,16 @@ export interface Table<B extends Board = Board> {
 /** More is to come without a move of ours: the other side's, or an AI that sits down at an empty seat. */
 const comes = (page: Omit<Page, 'steps'>): boolean => !page.over && (page.turn === 'foe' || page.guest?.name === null);
 
+/** Your last move, if it was made with a thing of yours and it has been your turn ever since. */
+function goingOn<B extends Board>(steps: readonly Step<B>[], game: Pick<GameModule<B>, 'whose'>): Step<B> | null {
+  for (let i = steps.length - 1; i > 0 && turnOf(steps[i].board, game) === 'you'; i--) {
+    if (steps[i].by === 'you' && steps[i].kind !== 'alone') return steps[i].source === null ? null : steps[i];
+  }
+  return null;
+}
+
 /** `game` reads its own beats; null while it is still loading, and until then nothing goes on. */
-export function useTable<B extends Board = Board>(id: string, pace = PACE_MS, game?: Reader | null): Table<B> {
+export function useTable<B extends Board = Board>(id: string, pace = PACE_MS, game?: (Reader & Pick<GameModule, 'whose'>) | null): Table<B> {
   const [page, setPage] = useState<Omit<Page<B>, 'steps'> | null>(null);
   const [steps, setSteps] = useState<Step<B>[]>([]);
   const [shown, setShown] = useState(-1);
@@ -104,6 +120,7 @@ export function useTable<B extends Board = Board>(id: string, pace = PACE_MS, ga
   const [paused, pause] = useState(false);
   const [waits, wait] = useState(false);
   const held = useRef<Step<B>[]>([]);
+  const asked = useRef<readonly Move[]>([]); // what you could do when it was last your move
   const looks = useRef(new Map<string, Promise<Preview<B>>>());
 
   const take = useCallback((answer: Page<B>) => {
@@ -114,6 +131,7 @@ export function useTable<B extends Board = Board>(id: string, pace = PACE_MS, ga
     const opening = have === 0;
     held.current = [...held.current, ...fresh];
     looks.current.clear();
+    if (answer.turn === 'you') asked.current = answer.moves;
     const { steps: _steps, ...rest } = answer;
     setSteps(held.current);
     setPage(rest);
@@ -241,6 +259,7 @@ export function useTable<B extends Board = Board>(id: string, pace = PACE_MS, ga
 
   const caughtUp = shown >= last;
   const yours = page?.turn === 'you' && caughtUp && back === null && !busy;
+  const thinking = page?.turn === 'foe' && caughtUp;
 
   // One sent is sent again until it is answered: a request names the step it follows, so the server does it once.
   const left = useRef(false);
@@ -289,6 +308,18 @@ export function useTable<B extends Board = Board>(id: string, pace = PACE_MS, ga
     return null;
   }, [id, send]);
 
+  /** Taken back is the last press, with all that was answered by it. */
+  const undo = useCallback(async () => {
+    for (;;) {
+      let goes = false;
+      const why = await send((n) => table.undo<B>(id, n).then((answer) => {
+        goes = answer.turn === 'you' && answer.undo.can;
+        return answer;
+      }));
+      if (why || left.current || !goes || !game?.between?.(held.current[held.current.length - 1].board)) return why;
+    }
+  }, [id, send, game]);
+
   const idOf = (move: Move | string) => (typeof move === 'string' ? move : move.id);
   const at = back ?? Math.min(shown, last);
   const step = steps[at] ?? null;
@@ -298,6 +329,18 @@ export function useTable<B extends Board = Board>(id: string, pace = PACE_MS, ga
   reads.current.up = shows !== null;
   const upMs = shows && told ? pace * upFor(told, begun) : 0;
   const board = (coming && begun ? told?.inside[begun - 1]?.board : null) ?? step?.board ?? null;
+  // An answer that takes its time, or shows a card, is theirs: until it is your move again nothing of yours comes back in between.
+  const did = useMemo(() => (watch || !page || page.over ? null : goingOn(steps, (game ?? {}) as Pick<GameModule<B>, 'whose'>)), [watch, page, steps, game]);
+  const [long, setLong] = useState(false);
+  const holdsUp = shows !== null && coming?.by === 'foe';
+  useEffect(() => {
+    if (yours || holdsUp) setLong(holdsUp);
+    if (!thinking) return;
+    const timer = setTimeout(() => setLong(true), ANSWERS_MS);
+    return () => clearTimeout(timer);
+  }, [yours, holdsUp, thinking]);
+  const answers = did !== null && !yours && !busy && back === null && !long && !holdsUp && (page!.turn === 'foe' || steps.slice(shown + 1).some((s) => s.by === 'foe'));
+  const open = useMemo(() => (!page || page.turn === 'you' ? page?.moves ?? [] : asked.current.filter((m) => did === null || m.source !== did.source)), [page, did]);
   const beatMs = pace * (told?.beats[begun - 1] ?? 0), standsMs = coming ? pace * (told?.stands ?? 0) : 0;
 
   // A card is read once it has been held up for a while, or played by the person: no match holds it up as new again.
@@ -322,7 +365,7 @@ export function useTable<B extends Board = Board>(id: string, pace = PACE_MS, ga
     page, steps, step, board, coming, beats, beat: beats[beats.length - 1] ?? null, beatMs, standsMs, pace, shows, upMs, keep,
     rests: () => (rest.current.n !== at ? 0 : Math.max(0, pace * atIt(steps, at, (game ?? {}) as Reader<B>, rest.current.still) - (Date.now() - rest.current.at))),
     watching: page !== null && (page.turn === 'foe' || !caughtUp),
-    thinking: page?.turn === 'foe' && caughtUp,
+    thinking, answers, open,
     yours, busy, lookingBack: back !== null, ask: yours ? page!.ask : null, moves: yours ? page!.moves : [],
     refused, over: caughtUp ? page?.over ?? null : null,
     act: (move) => send((n) => table.move<B>(id, idOf(move), n)),
@@ -346,7 +389,7 @@ export function useTable<B extends Board = Board>(id: string, pace = PACE_MS, ga
       looks.current.set(key, asked);
       return asked;
     },
-    undo: { can: yours && !!page?.undo.can, why: page?.undo.why ?? null, take: () => send((n) => table.undo<B>(id, n)) },
+    undo: { can: yours && !!page?.undo.can, why: page?.undo.why ?? null, take: undo },
     concede: () => send((n) => table.concede<B>(id, n)),
     next: () => {
       const to = !coming || !told ? -1 : begun === 0 ? 0 : told.turned.findIndex((c, i) => i >= begun && c !== null);
@@ -357,5 +400,5 @@ export function useTable<B extends Board = Board>(id: string, pace = PACE_MS, ga
     skip: () => show(held.current.length - 1),
     revisit: setBack,
     gone, offline,
-  }), [game, at, page, steps, step, board, coming, beats, beatMs, pace, shows, upMs, told, begun, back, paused, shown, show, caughtUp, yours, busy, watch, refused, gone, offline, id, send, line, keep]);
+  }), [game, at, page, steps, step, board, coming, beats, beatMs, pace, shows, upMs, told, begun, back, paused, shown, show, caughtUp, thinking, answers, open, yours, busy, watch, refused, gone, offline, id, send, line, undo, keep]);
 }

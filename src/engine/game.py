@@ -10,7 +10,7 @@ import asyncio
 import copy
 
 from . import faults
-from .abilities import register_abilities
+from .abilities import enter_graveyard, register_abilities
 from .types import (
     GameState, GameObject, Player, Zone, ZoneType,
     Event, EventType, EventStatus,
@@ -1670,6 +1670,7 @@ class Game:
                 obj = self.state.objects.get(cid)
                 if obj:
                     obj.zone = ZoneType.GRAVEYARD
+                    enter_graveyard(obj, self.state)
 
         # Ensure top cards are at the top of library (index 0 = top)
         # Insert in reverse order so they maintain their original relative order at the top
