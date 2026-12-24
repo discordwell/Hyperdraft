@@ -891,7 +891,7 @@ export type ChipperView = { readonly fed: boolean; readonly n: number; readonly 
  * own (`adds`), and how many times over they all count (`times`, 0 for not at all), with what that comes `from`, in a sentence; how
  * often all of it happens (`goes`), and why (`again`).
  */
-export type Brings = { readonly adds: number; readonly times: number; readonly from: string | null; readonly goes: number; readonly again: string | null };
+export type Brings = { readonly adds: number; readonly times: number; readonly from: string | null; readonly goes: number; readonly again: string | null; /** Done so often already that none of its symbols is left: it is no trick any more, and has nothing of what her parts give a trick. */ readonly bare?: true };
 
 /** The line as a screen reads it (`observe`'s `mech.line`). */
 export type LineView = {

@@ -237,7 +237,8 @@ export function lineHeld(game: Game, printed: CardLine, tier: number, her: Her, 
   };
   if (isPlain(d, tier)) return held(notch);
   const local = spot !== null && d.kind === spot && relics.includes("locals_only") ? lineTuning(game).parts.localsPoints : 0;
-  const more = local + (relics.includes("heavy_wheels") ? heavyPoints(lineTuning(game), d.key, tier) : 0) + notch + (now?.adds ?? 0);
+  // Regression (2026-12-24): under Heavy Wheels a trick done for the third time said +1 in the hand and lay in the line for nothing.
+  const more = local + (relics.includes("heavy_wheels") && now?.bare !== true ? heavyPoints(lineTuning(game), d.key, tier) : 0) + notch + (now?.adds ?? 0);
   return held(more * countsTimes(game, true));
 }
 
