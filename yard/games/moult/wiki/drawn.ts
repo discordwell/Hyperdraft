@@ -23,6 +23,7 @@ const LOOKS: Readonly<Record<string, string>> = {
   halves: "a blue shell broken across, two halves of an egg",
   either: "a forked branch with two red tips, a slingshot",
   throws: "somebody falling head first between horns",
+  tosses: "an arrow and an egg cracked down the middle",
   rasps: "a row of teeth, a saw over a plank",
   lid: "a grey spiral, a snail shell",
   limbs: "a blue claw and a small cross",
