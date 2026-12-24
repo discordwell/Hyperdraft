@@ -9,7 +9,7 @@ import { SIGNALS as TALES } from "../story/signals.ts";
 import { fullHull } from "../fight/types.ts";
 import type { Sheet, Tale } from "./shape.ts";
 import { fill } from "../rules/fill.ts";
-import { hitsIn, hullIn } from "../rules/reckon.ts";
+import { hitsIn, hullIn, standsIn } from "../rules/reckon.ts";
 import { EXACT_FOES } from "./exact.ts";
 import { readSheet } from "./sheet.ts";
 
@@ -23,11 +23,11 @@ type TaleTold = { readonly says: readonly string[]; readonly choices: readonly {
 /** The last ship's own way is a surprise, and so is whoever stands only beside it. */
 const lastGroups = Object.values(book.groups).filter((g) => g.rank === "boss" && g.act === book.numbers.acts);
 const isLast = (id: string): boolean => KINDS[id]?.act === book.numbers.acts ? lastGroups.some((g) => g.foes[0] === id) : besideLast(id);
-export const besideLast = (id: string): boolean => lastGroups.some((g) => g.foes[0] !== id && g.foes.includes(id)) && Object.values(book.groups).every((g) => lastGroups.includes(g) || !g.foes.includes(id));
+export const besideLast = (id: string): boolean => lastGroups.some((g) => g.foes[0] !== id && g.foes.includes(id)) && Object.values(book.groups).every((g) => lastGroups.includes(g) || !standsIn(g, id));
 
 /** The acts a ship is met in: where its groups stand, or where whoever calls it does. A group of no act (0) is on no chart. */
 export function actsOf(id: string): number[] {
-  const where = (foe: string): number[] => Object.values(book.groups).filter((g) => g.act > 0 && g.foes.includes(foe)).map((g) => g.act), own = where(id);
+  const where = (foe: string): number[] => Object.values(book.groups).filter((g) => g.act > 0 && standsIn(g, foe)).map((g) => g.act), own = where(id);
   return [...new Set(own.length > 0 ? own : calledBy(id).flatMap(where))].sort();
 }
 /** The act its page speaks of: the first it is met in. */

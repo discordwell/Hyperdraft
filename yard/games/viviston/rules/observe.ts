@@ -5,7 +5,7 @@ import type { Book } from "./book.ts";
 import { journeys } from "./chart.ts";
 import type { Meeting, Since } from "./fight-door.ts";
 import { rollAt } from "./dice.ts";
-import { asked, backIn, choiceNo, daysCost, daysMore, eatOf, fedBy, furtherable, freeRacks, grafted, healOf, homeFor, joinedParts, liftOf, meetingOf, pickable, relitAt, rulesOf } from "./reckon.ts";
+import { asked, backIn, choiceNo, daysCost, daysMore, eatOf, fedBy, furtherable, freeRacks, grafted, groupOn, healOf, homeFor, joinedParts, liftOf, meetingOf, pickable, relitAt, rulesOf } from "./reckon.ts";
 import { comingBy } from "./returns.ts";
 import { harderAt, nextAt, type Tightening } from "./siege.ts";
 import { prisoner } from "./stock.ts";
@@ -246,7 +246,7 @@ function seenStops(book: Book, s: RunState): SeenStop[] {
       been: s.been.includes(x.id), here: s.at === x.id,
       days: j?.days ?? 0, way: j?.way ?? [], open, halts: j?.halts ?? null,
       after: then,
-      foes: foesOf(book, x.group), ...(x.group === null ? {} : backIn(book, s, book.groups[x.group])),
+      foes: foesOf(book, s, x.group), ...(x.group === null ? {} : backIn(book, s, book.groups[x.group])),
       pays: rank === null || last ? null : { shows: book.numbers.shows[rank] + rules.shown, eat: eatOf(book, s), strip: rules.strip, feasts: rules.feasts > 0, person: x.group === null ? null : prisoner(book, s, rank, x.group), arm: rank === "boss" },
       meets: open && rank !== null && x.group !== null ? meetingOf(book, s, rank, x.group, { ...then, day: s.day + (j?.days ?? 0) }) : null,
       told: toldOf(s, rules, x),
@@ -256,8 +256,8 @@ function seenStops(book: Book, s: RunState): SeenStop[] {
 }
 
 /** Who waits at a stop, and which of them is there only from a later turn on. */
-function foesOf(book: Book, group: string | null): SeenFoe[] {
-  const g = group === null ? undefined : book.groups[group];
+function foesOf(book: Book, s: RunState, group: string | null): SeenFoe[] {
+  const dealt = group === null ? undefined : book.groups[group], g = dealt && groupOn(dealt, s.difficulty);
   return (g?.foes ?? []).map((id, i) => { const later = g?.arrives?.find((x) => x.foe === i); return { id, parts: book.foes[id]?.parts ?? [], ...(later === undefined ? {} : { comes: later.turn }) }; });
 }
 

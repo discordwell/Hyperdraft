@@ -25,7 +25,7 @@ export function stoodOf(obs: Observation): Stood | null {
   }
   switch (page.at) {
     case "chart": return { stop: WAY_BACK.chart, chart: true, line: CHART.act[obs.act - 1] ?? WAY_BACK.chart, sign: signOf("gate") };
-    case "fight": { if (page.fight === null) return null; const name = groupName(page.group); return { turn: (page.fight as Fight).turn, fight: name, line: name, sign: signOf(page.rank) }; }
+    case "fight": { if (page.fight === null) return null; const name = groupName(page.group, obs.difficulty); return { turn: (page.fight as Fight).turn, fight: name, line: name, sign: signOf(page.rank) }; }
     case "signal": { const { name } = signalWords(page.id); return { stop: name, line: name, sign: signOf("signal") }; }
     case "seam": return { stop: WAY_BACK.seam(obs.act), line: WAY_BACK.seam(obs.act), sign: signOf("gate") };
     case "end": return null;

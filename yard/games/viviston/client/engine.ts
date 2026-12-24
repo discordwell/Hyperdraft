@@ -16,7 +16,8 @@ import type { Fight } from "./fight/seam.ts";
 import type { Observation } from "../rules/observe.ts";
 import { SHAPE, broughtUp } from "../rules/older.ts";
 import { plusOf } from "../rules/plus.ts";
-import type { Act, CardInDeck, CardOffer, RunEvent, RunState } from "../rules/types.ts";
+import { groupOn, meetingOf } from "../rules/reckon.ts";
+import type { Act, CardInDeck, CardOffer, Difficulty, RunEvent, RunState } from "../rules/types.ts";
 import type { Local, Msg } from "./local.ts";
 import { signalWords } from "./say.ts";
 import { BOSS_STARTS } from "./boss-starts.ts";
@@ -76,10 +77,10 @@ const COUNT = ["", "", "two", "three", "four", "five", "six"] as const;
 /** The ones there is only one of, wherever she meets them. */
 const THE = new Set(["bailiff", "bosun", "bouncer", "clerk", "duellist", "relief"]);
 /** The Orders' ships of a group as we speak of them: "The Bailiff, a Picket and two Tagalongs". A named one is only its name. */
-export function groupName(id: string): string {
-  const group = (book.groups as Readonly<Record<string, { readonly rank: string; readonly foes: readonly string[] }>>)[id];
-  if (group === undefined || group.rank !== "fight") return nameOf(id);
-  const kinds = [...new Set(group.foes)].map((foe) => {
+export function groupName(id: string, difficulty: Difficulty): string {
+  const dealt = GROUPS[id];
+  if (dealt === undefined || dealt.rank !== "fight") return nameOf(id);
+  const group = groupOn(dealt, difficulty), kinds = [...new Set(group.foes)].map((foe) => {
     const n = group.foes.filter((x) => x === foe).length;
     const name = nameOf(foe);
     return n > 1 ? `${COUNT[n] ?? n} ${name}${/(s|x|ch|sh)$/.test(name) ? "es" : "s"}` : `${THE.has(foe) ? "the" : /^[AEIOU]/.test(name) ? "an" : "a"} ${name}`;
@@ -88,7 +89,7 @@ export function groupName(id: string): string {
   return all.charAt(0).toUpperCase() + all.slice(1);
 }
 /** The same where it is spoken of: one that is only its name is the one there is, "against the Flayer" (asked for so, 2026-12-23). A boss's name has its "The" or wants none: "against Appeal". */
-export function groupSaid(id: string): string { const name = groupName(id); return nameOf(id) === name && GROUPS[id]?.rank !== "boss" && !name.startsWith("The ") ? `The ${name}` : name; }
+export function groupSaid(id: string, difficulty: Difficulty): string { const name = groupName(id, difficulty); return nameOf(id) === name && GROUPS[id]?.rank !== "boss" && !name.startsWith("The ") ? `The ${name}` : name; }
 export const cardName = (c: Pick<CardInDeck, "id" | "way" | "both">): string => `${tongue.name(c.id)}${plusOf(c)}`;
 
 /** A short print of everything a saved run depends on: one saved under other numbers or words is brought up to this build and asked whether it can go on (`goesOn`). */
@@ -155,7 +156,7 @@ function said(obs: Observation, a: Act): string {
   const { page } = obs;
   const cardOf = (uid: string): string => partNamed(obs, uid) ?? "";
   switch (a.do) {
-    case "go": { const stop = obs.chart.stops.find((x) => x.id === a.stop); return stop === undefined ? "" : stop.group === null ? STOPS[stop.kind].name : groupName(stop.group); }
+    case "go": { const stop = obs.chart.stops.find((x) => x.id === a.stop); return stop === undefined ? "" : stop.group === null ? STOPS[stop.kind].name : groupName(stop.group, obs.difficulty); }
     case "feed": return CHART.feed.title;
     case "graft": return `${WRECKS.graft}: ${offered(a.card, "ask" in page && page.ask === "wrecks" ? page.wrecks[a.wreck]?.parts : undefined)}`;
     case "eat": return WRECKS.eat;
@@ -185,11 +186,11 @@ function said(obs: Observation, a: Act): string {
   }
 }
 
-/** A ship where one speaks of it: "the Slick", "the Harrow", "Appeal". */
-const theShip = (kind: string): string => amid(groupSaid(kind));
 /** What the player did by an act, for the way back on Hard: "Before you grafted Casting Rod" (asked for so, 2026-12-24). */
 function didBy(obs: Observation, a: Act): Deed {
   const { page } = obs, ask = "ask" in page ? page : null;
+  /** A ship where one speaks of it: "the Slick", "the Harrow", "Appeal". */
+  const theShip = (kind: string): string => amid(groupSaid(kind, obs.difficulty));
   const part = (uid: string | null | undefined): string => (uid == null ? "a container" : (partNamed(obs, uid) ?? "a part"));
   const wreck = (i: number): string => { const foe = ask?.ask === "wrecks" ? ask.wrecks[i]?.foe : undefined; return foe === undefined ? "a wreck" : `the wreck of ${theShip(foe)}`; };
   const lifted = (i: number): string => { const x = "at" in page && page.at === "graveyard" ? page.things[i] : undefined; return x === undefined ? "a part" : x.card === null ? amid(nameOf(x.salvage)) : cardName(x.card); };
@@ -233,8 +234,8 @@ function told(e: PageEvent): string | null {
     case "part": return SAID[e.what](cardName(e));
     case "person": return SAID[e.what](nameOf(e.id));
     case "arm": return SAID.arm(nameOf(e.kind));
-    case "fightBegun": return SAID.fight(groupName(e.group));
-    case "fightWon": return SAID.won(groupName(e.group));
+    case "fightBegun": return SAID.fight(groupName(e.group, e.difficulty));
+    case "fightWon": return SAID.won(groupName(e.group, e.difficulty));
     case "act": return CHART.act[e.act - 1] ?? null;
     default: return null;
   }
@@ -273,7 +274,7 @@ export const engine: Engine<Shape> = {
     const over = r.state.place.at !== "fight" || r.state.asks.length > 0;
     // "It should also let you undo shopping decisions and choices when you haven't moved on yet" (asked for so, 2026-12-24): on Regular that holds also for a choice that showed something, until she sets out; and where a fight comes after it at the same stop, into that fight.
     const chosen = s.difficulty === "regular" && (s.place.at !== "fight" || s.place.fight === null) && action.do !== "go" && action.do !== "on";
-    const near = run.ended(r.state) !== null && s.place.at === "fight" && s.place.rank === "boss" ? nearOf((s.place.fight as Fight | null)?.foes ?? [], events, GROUPS[s.place.group]?.foes, (s.place.fight as Fight | null)?.comes) : null;
+    const near = run.ended(r.state) !== null && s.place.at === "fight" && s.place.rank === "boss" ? nearOf((s.place.fight as Fight | null)?.foes ?? [], events, meetingOf(book, s, s.place.rank, s.place.group).foes, (s.place.fight as Fight | null)?.comes) : null;
     const fought: readonly Fought[] = action.do === "fight" ? [{ e: "fought", key: key.slice(FIGHT.length), kind: (action.fight as FightAct).kind, events, over, near }] : [];
     return { ok: true, state: r.state, action, log: [...fought, ...rest, { e: "now", purse: purseOf(r.state), reveals: r.reveals && !chosen }] };
   },
@@ -304,7 +305,7 @@ export const engine: Engine<Shape> = {
   closesChunk: (log) => eventsOf(log).some((e) => e.e === "fightWon" || e.e === "act" || e.e === "end"),
   marks: (log, _before, after) =>
     eventsOf(log).flatMap((e): RunMark[] => {
-      if (e.e === "fightBegun") return [{ t: "fight", id: e.group, name: groupName(e.group), hp: after.blood }];
+      if (e.e === "fightBegun") return [{ t: "fight", id: e.group, name: groupName(e.group, e.difficulty), hp: after.blood }];
       // The way back ends where the last boss fell, as the title and Undo say (asked for so, 2026-12-24).
       if (e.e === "fightWon") return [{ t: "fought", result: "won", hp: after.blood, turns: e.turns, ...(e.rank === "boss" ? { act: true as const } : {}) }];
       return e.e === "end" && !e.won ? [{ t: "fought", result: "lost", hp: 0, turns: 0 }] : [];

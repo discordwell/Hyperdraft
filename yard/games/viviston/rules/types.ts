@@ -136,6 +136,8 @@ export type Group = {
   readonly foes: readonly string[];
   /** These are not there as the fight begins: each comes in with its turn (asked for so, 2026-12-23: not all of them at once, in about every third fight). */
   readonly arrives?: readonly Arrives[];
+  /** Who stands there on Hard instead, and with which turn they come: the whole of it, so whoever is left out is not there (asked for so, 2026-12-24). Read through `groupOn` (rules/reckon.ts). */
+  readonly hard?: { readonly foes: readonly string[]; readonly arrives?: readonly Arrives[] };
   /** So many ships come back in it: those that have cost her the most blood in this run, the worst last. Where fewer have, these (asked for so, 2026-12-23). On Hard every one with a name that she has broken, and so many at the least (`comesBack`; asked for so, 2026-12-24). */
   readonly back?: readonly string[];
 };
@@ -479,8 +481,8 @@ export type RunEvent =
   | { readonly e: "arm"; readonly kind: string }
   /** Somebody aboard did something. */
   | { readonly e: "spoke"; readonly id: string; readonly on: string }
-  | { readonly e: "fightBegun"; readonly group: string; readonly rank: Rank }
-  | { readonly e: "fightWon"; readonly group: string; readonly rank: Rank; readonly turns: number }
+  | { readonly e: "fightBegun"; readonly group: string; readonly rank: Rank; readonly difficulty: Difficulty }
+  | { readonly e: "fightWon"; readonly group: string; readonly rank: Rank; readonly difficulty: Difficulty; readonly turns: number }
   | { readonly e: "fight"; readonly event: unknown }
   | { readonly e: "act"; readonly act: number }
   | { readonly e: "end"; readonly won: boolean };
