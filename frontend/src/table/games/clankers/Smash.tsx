@@ -5,7 +5,7 @@ import { usePlay } from '../../kit';
 import { still } from '../../kit/motion';
 import type { Beat, Who } from '../../types';
 import { bodyOf, cutOf } from './art';
-import { closes, lossOf, programOf, sideOf, strikesAs, styleOf, timesOf, weighs, type Blow } from './beat';
+import { closes, lossOf, programOf, sideOf, strikesAs, styleOf, timesOf, wavesOf, weighs, type Blow } from './beat';
 import type { Struck } from './Board';
 import { machineSize, standsAt } from './Floor';
 import { across, grownFor, grownSpot, roomAround, sizeOf, type Hall, type Meets, type Spot } from './layout';
@@ -78,7 +78,7 @@ export function Smash({ board, hall, places, cores, struck, met }: { board: Clan
     // Who fights is where the two meet, and as large as there; who only throws something is large where it stands.
     const spotOf = (id: string | null | undefined) => {
       const spot = id ? stood.get(id) : undefined;
-      return spot && grownSpot(spot, met.get(id!) ?? (id === b.thrown ? { x: spot.x, y: spot.y, grown: grownFor(hall, was.cards[id!], spot) } : undefined));
+      return spot && grownSpot(spot, met.get(id!) ?? (id === b.thrown || b.fires?.some((f) => f.id === id) ? { x: spot.x, y: spot.y, grown: grownFor(hall, was.cards[id!], spot) } : undefined));
     };
     const point = (id: string | null | undefined, up = 0.5): At | null => {
       const spot = spotOf(id);
@@ -96,18 +96,33 @@ export function Smash({ board, hall, places, cores, struck, met }: { board: Clan
     const byItself = !own && !!b.thrown && !!sideOf(was, b.thrown) && isShot(styleOf(was, b.thrown)), striker = own ? b.source! : byItself ? b.thrown! : null;
     const style = striker ? strikesAs(b, was, striker) : 'ram', from = point(striker ?? b.source, 0.6), contact = (): At => (at && from && to && !isShot(style) ? { x: at.x - way * Math.min(to.wide, to.h) * 0.3, y: at.y } : at!);
     /** One of a row of blows: how many led up to it (after the heaviest they begin anew), and whether it has all the weight. */
-    const { volley } = b, row = !volley ? 0 : volley.nth > volley.heavy ? volley.nth - volley.heavy - 1 : volley.nth, full = !!volley && weighs(volley);
+    const { volley, wave } = b, row = wave?.nth ?? (!volley ? 0 : volley.nth > volley.heavy ? volley.nth - volley.heavy - 1 : volley.nth), full = wave?.full ?? (!!volley && weighs(volley));
+    /** A shot out of the gun that is welded on last, or out of the middle of one that has none. */
+    const shoots = (id: string, lob: boolean, force: number, bare = false) => {
+      const middle = point(id, 0.6), robot = was.cards[id] as Robot, spot = spotOf(id), size = spot && sizeOf(robot, spot);
+      if (!middle || !at) return;
+      const gun = size && !bare && bolted(robot, partsOf(was, robot), size.w, size.h, way as 1 | -1).filter((p) => p.card.kind === 'weapon').pop();
+      const mouth = gun ? { x: spot!.x - size.w / 2 + gun.x + way * gun.w * 0.42, y: spot!.y - size.h + gun.y } : middle, k = 0.7 + Math.min(1.1, force * 0.06), leaves = fires(lob ? 'lob' : 'gun', clock);
+      later(leaves, muzzle(mouth, way as 1 | -1, 70 * u * k, seed + middle.x));
+      later(leaves, shot(mouth, at, lob, s(clock.hits - leaves), u * k));
+    };
+    const shotHeard = (lob: boolean, x: number, gain: number) => hear(lob ? 'mortar' : 'gun', fires(lob ? 'lob' : 'gun', clock), x, gain);
     const strikes = () => {
       if (!from || !at || !striker) return;
       if (!isShot(style)) return void (volley && volley.nth > 1 && !full ? 0 : hear('wind', 0, stood.get(striker)!.x, -2)); // of a whole row the first are heard to swing, and the heaviest
-      // The shot comes out of the gun that is welded on last.
-      const robot = was.cards[striker] as Robot, spot = spotOf(striker), size = spot && sizeOf(robot, spot);
-      const gun = size && !b.home && bolted(robot, partsOf(was, robot), size.w, size.h, way as 1 | -1).filter((p) => p.card.kind === 'weapon').pop();
-      const mouth = gun ? { x: spot!.x - size.w / 2 + gun.x + way * gun.w * 0.42, y: spot!.y - size.h + gun.y } : from, force = Math.max(b.hit ?? 0, b.through ?? 0), k = 0.7 + Math.min(1.1, force * 0.06);
-      const leaves = fires(style, clock);
-      later(leaves, muzzle(mouth, way as 1 | -1, 70 * u * k, seed));
-      later(leaves, shot(mouth, at, style === 'lob', s(clock.hits - leaves), u * k));
-      hear(style === 'lob' ? 'mortar' : 'gun', leaves, from.x, Math.min(3, force * 0.35 - 3));
+      const force = Math.max(b.hit ?? 0, b.through ?? 0);
+      shoots(striker, style === 'lob', force, b.home);
+      shotHeard(style === 'lob', from.x, Math.min(3, force * 0.35 - 3));
+    };
+    /** They fire from home, all at once: one report for the guns among them and one for the mortars. */
+    const salute = () => {
+      if (!b.fires?.length) return;
+      if (full) hear('wind', 0, spotOf(b.fires[0].id)?.x ?? hall.mid, -1);
+      for (const { id, n, lob } of b.fires) shoots(id, lob, full ? n + 4 : n);
+      for (const kind of [false, true]) {
+        const some = b.fires.filter((f) => f.lob === kind);
+        if (some.length) shotHeard(kind, some.reduce((x, f) => x + (spotOf(f.id)?.x ?? hall.mid), 0) / some.length, Math.min(3, (full ? 0 : -5) + 1.5 * Math.log2(some.length)));
+      }
     };
     const breaks = (ids: readonly string[] | undefined, force: number) => (ids ?? []).forEach((id, i) => {
       const spot = spotOf(id), robot = was.cards[id] as Robot | undefined, side = sideOf(was, id), cut = robot && cutOf(robot);
@@ -115,10 +130,10 @@ export function Smash({ board, hall, places, cores, struck, met }: { board: Clan
       const { w, h } = sizeOf(robot, spot), looks = side === 'you' ? -1 : 1;
       later(Math.max(0, clock.gives - 16), shards(picture(cut.src), { x: spot.x, y: spot.y - h / 2, w, h }, bodyOf(robot).looks !== looks, id === b.source ? (-way as 1 | -1 | 0) : way, hardness(force), seed + i));
       later(clock.gives + 120, dust({ x: spot.x, y: spot.y }, w * 1.5, 0.8));
-      hear('fall', clock.gives, spot.x, Math.min(2, bulkOf(robot) * 3 - 2));
+      if (i < 2) hear('fall', clock.gives + i * 45, spot.x, Math.min(2, bulkOf(robot) * 3 - 2));
     });
     /** The workshop of a side is hit, `ms` from now, `nth` in a row; `weight`: it has the weight of the row, `undefined` when it is none. */
-    const workshop = (side: Who, amount: number, ms: number, goes: 1 | -1 | 0, nth = row, weight = volley && full) => {
+    const workshop = (side: Who, amount: number, ms: number, goes: 1 | -1 | 0, nth = row, weight = volley || wave ? full : undefined) => {
       const core = cores[side], had = was[side].workshop, last = had > 0 && had <= amount, hard = last ? 1.5 : Math.min(1.4, hardness(amount) + nth * 0.07 + (weight ? 0.35 : 0)), size = (hall.phone ? 62 : 128) * (0.8 + 0.45 * hard);
       later(ms, burst(core, { size, hard, way: goes, paint: paintOf(side), floor: core.y + (hall.phone ? 60 : 210), holds, seed: seed + 3 }));
       shake(last ? 24 : weight ? Math.max(13, amount) : amount + nth * 0.8, goes, ms + clock.gives - clock.hits);
@@ -146,14 +161,15 @@ export function Smash({ board, hall, places, cores, struck, met }: { board: Clan
     const nth = way && b.thrown ? was[way > 0 ? 'foe' : 'you'].machines.indexOf(b.thrown) : -1, foot = nth < 0 ? null : standsAt(hall, way > 0 ? 'foe' : 'you', nth);
     // A program strikes from where it hangs.
     const sheet = !foot && !!programOf(table.coming ?? step!, was) && (b.thrown === was.you.core || b.thrown === was.foe.core) ? canvas.current?.parentElement?.querySelector('.clk-load')?.getBoundingClientRect() : undefined, all = sheet && canvas.current!.getBoundingClientRect();
+    const goals = (b.targets ?? []).flatMap((id) => point(id) ?? []);
     const throws = foot ? { x: foot.x, y: foot.y - (hall.phone ? 40 : 120) } : sheet ? { x: (sheet.left - all!.left) / hall.s, y: (sheet.top - all!.top) / hall.s } : point(b.thrown, 0.62);
     if (throws && at && !striker) {
-      later(0, salvo(throws, at, s(clock.hits), (0.75 + 0.3 * hardness(b.hit ?? b.through ?? 0)) * u, seed, !!foot));
+      goals.forEach((goal, i) => later(0, salvo(throws, goal, s(clock.hits), (0.75 + 0.3 * hardness(b.hit ?? b.through ?? 0)) * u, seed + i, !!foot)));
       hear(foot ? 'spray' : 'scrap', 0, throws.x);
     }
     const force = Math.max(b.hit ?? 0, b.back ?? 0);
     /** As large as it is hard, but it does not cover the pair that fights beside this one. */
-    const large = (where: At, k: number, hard: number) => { const size = (to?.h ?? 200) * (k + 0.2 * hard); return Math.max(size * 0.6, Math.min(size, roomAround(was, stood, where, [striker, target]) / reachOf(hard))); };
+    const large = (where: At, k: number, hard: number, high = to?.h ?? 200) => { const size = high * (k + 0.2 * hard); return Math.max(size * 0.6, Math.min(size, roomAround(was, stood, where, [striker, ...(b.targets ?? [])]) / reachOf(hard))); };
     if (b.kind === 'clash' && from && at) {
       strikes();
       later(clock.hits, burst(contact(), { size: large(contact(), 0.4, hardness(force)), hard: hardness(force), way, paint: paintOf(hurt), floor: (to?.y ?? at.y + 90) + 6, holds, seed }));
@@ -168,6 +184,7 @@ export function Smash({ board, hall, places, cores, struck, met }: { board: Clan
       }
     } else if (b.kind === 'blow' && at && b.side) {
       strikes();
+      salute();
       if (b.press) {
         later(0, ram({ x: across(hall, b.side, hall.phone ? 146 : 742 * hall.k), y: hall.phone ? hall.wall - 74 : 112 }, u, s(clock.hits), holds));
         hear('chain', 0, at.x, 2, -4);
@@ -177,14 +194,18 @@ export function Smash({ board, hall, places, cores, struck, met }: { board: Clan
       workshop(b.side, b.through ?? 0, clock.hits, way);
     } else if (b.kind === 'shot' && at) {
       strikes();
-      const hit = b.hit ?? 0;
-      later(clock.hits, burst(at, { size: large(at, 0.36, hardness(hit)), hard: hardness(hit), way, paint: paintOf(hurt), floor: (to?.y ?? at.y + 90) + 6, holds, seed }));
-      shake(hit * 0.8, way, clock.gives);
-      hear(hit <= 2 ? 'graze' : hit >= 9 ? 'slam' : 'hit', clock.hits, at.x);
+      const hit = b.hit ?? 0, many = goals.length, weight = many > 1 && full;
+      b.targets!.forEach((id, i) => {
+        const where = point(id), its = spotOf(id), hard = hardness((b.hits?.[i] ?? hit) + (weight ? 2 : 0));
+        if (where) later(clock.hits, burst(where, { size: large(where, 0.36, hard, its?.h), hard, way, paint: paintOf(hurt), floor: (its?.y ?? where.y + 90) + 6, holds, seed: seed + i }));
+      });
+      shake(Math.min(14, hit * 0.8 * many) + (weight ? 4 : 0), way, clock.gives);
+      const x = goals.reduce((sum, goal) => sum + goal.x, 0) / many;
+      hear(weight || (hit > 2 && hit < 9) ? 'hit' : hit <= 2 ? 'graze' : 'slam', clock.hits, x, wave ? Math.min(2, 1.5 * Math.log2(many)) : 0, wave && !weight ? row : 0);
       breaks(b.broken, hit);
     } else if (/^(off|break)$/.test(b.kind) && at) {
-      later(0, burst(at, { size: (to?.h ?? 200) * 0.36, hard: 0.5, way: 0, paint: paintOf(hurt), floor: (to?.y ?? at.y + 90) + 6, holds, seed }));
-      hear('graze', 0, at.x);
+      goals.forEach((goal, i) => later(0, burst(goal, { size: (to?.h ?? 200) * 0.36, hard: 0.5, way: 0, paint: paintOf(hurt), floor: (to?.y ?? at.y + 90) + 6, holds, seed: seed + i })));
+      hear('graze', 0, at.x, wave ? Math.min(3, 1.5 * Math.log2(goals.length)) : 0);
       breaks(b.broken, 5);
     } else if (b.dry && b.side) {
       const card = was.cards[b.dry], cut = cutOf(card), foot = standsAt(hall, b.side, was[b.side].machines.indexOf(b.dry)), { w, h } = machineSize(card, hall.phone);
@@ -192,8 +213,8 @@ export function Smash({ board, hall, places, cores, struck, met }: { board: Clan
       later(clock.gives + 120, dust(foot, w * 1.2, 0.5));
       hear('fall', clock.gives, foot.x, -4);
     } else if (b.kind === 'repair' && at) {
-      later(0, glow(at, (to?.h ?? 200) * 0.62));
-      hear('heal', 0, at.x);
+      b.targets!.forEach((id, i) => { const where = point(id); if (where) later(Math.min(120, i * 25), glow(where, (spotOf(id)?.h ?? 200) * 0.62)); });
+      hear('heal', 0, goals.reduce((sum, goal) => sum + goal.x, 0) / goals.length, Math.min(3, Math.log2(goals.length)));
     }
     answered();
     begin(...paints);
@@ -324,7 +345,7 @@ export function Smash({ board, hall, places, cores, struck, met }: { board: Clan
         down.push(after((wait + DROPS * 0.6) / 1000, dust({ x: at.x, y: at.y }, sizeOf(board.cards[id] as Robot, at).w * 1.05, heavy * 0.8)));
       });
       // Those of a wave come down as one: one thud, the heavier the more they are, and each deeper than the last. (Twelve by themselves were a rattle.)
-      const waves = dead ? wavesOf(all.length) : [];
+      const waves = dead ? fallsOf(all.length) : [];
       waves.forEach((end, i) => {
         const fell = all.slice(waves[i - 1] ?? 0, end), ms = 120 + APART * i + DROPS * 0.6, heavy = Math.max(...fell.map(({ id }) => bulkOf(board.cards[id]))), last = i > 0 && i === waves.length - 1;
         say('thud', { after: ms / 1000, gain: heavy * 7 - 6 + 2.2 * Math.log2(fell.length) + (last ? 2 : 0), pitch: -1.3 * i - (last ? 1 : 0), pan: pan(fell.reduce((sum, { at }) => sum + at.x, 0) / fell.length), theirs: who === 'foe' });
@@ -345,13 +366,10 @@ export function Smash({ board, hall, places, cores, struck, met }: { board: Clan
 /** Ms one takes to go down, and between two waves of them. */
 const DROPS = 460, APART = 175;
 /** So many of `n` lie after each wave: never more than four, and the later ones are the larger. */
-const wavesOf = (n: number): number[] => {
-  const waves = Math.min(n, n > 6 ? 4 : 3);
-  return Array.from({ length: waves }, (_, i) => Math.max(i + 1, Math.round(n * ((i + 1) / waves) ** (n > 3 ? 1.5 : 1))));
-};
-const waveOf = (i: number, n: number): number => wavesOf(n).findIndex((end) => i < end);
+const fallsOf = (n: number): number[] => wavesOf(n, n > 6 ? 4 : 3, n > 3 ? 1.5 : 1);
+const waveOf = (i: number, n: number): number => fallsOf(n).findIndex((end) => i < end);
 /** Ms until the last of `n` lies. */
-export const allDown = (n: number): number => (n ? 120 + APART * (wavesOf(n).length - 1) + 18 + DROPS : 0);
+export const allDown = (n: number): number => (n ? 120 + APART * (fallsOf(n).length - 1) + 18 + DROPS : 0);
 /** Seconds one falls that a card has built. */
 const FALLS = 0.2;
 /** Ms after which what nobody saw touch down has done so: a robot on the floor, and a part, which hangs at its mount already, on the robot. */

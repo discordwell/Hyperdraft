@@ -74,5 +74,6 @@
  "Why did Light Carrier not launch a Drone?": ["light carrier didnt make a drone this turn"],
  "Which boat should I sink for Ditching Run?": ["should i sacrifice drones for torpedos"],
  "Does the computer see my cards?": ["can the computer see my hidden boats"],
- "Can I take a move back?": ["undo greyed out after i looked at a sub"]
+ "Can I take a move back?": ["undo greyed out after i looked at a sub"],
+ "What should I do in my first turn?": ["what should i do in my first turn"]
 }

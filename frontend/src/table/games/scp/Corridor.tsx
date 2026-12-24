@@ -35,9 +35,10 @@ function Lost({ of, coin }: { of: number; coin?: boolean }) {
 }
 
 /** A number of theirs in chalk, with what has just come or gone. While the great curtain hangs over it, it waits: what came of the
- *  card is told there, and a number that falls before that has given it away (2026-12-24). */
+ *  card is told there, and a number that falls before that has given it away (2026-12-24). Nor is anything foretold in it of the curtain that is about
+ *  to be opened: 2 stood there as 7 before it tore. */
 function Chalk({ of, now, label, coin }: { of: string; now: number; label: string; coin?: boolean }) {
-  const covered = usePlay<Scp>().table.beat?.kind === 'reveal', last = useRef(now);
+  const { table, aimed, preview } = usePlay<Scp>(), covered = table.beat?.kind === 'reveal' || (aimed ?? preview?.move)?.kind === 'open', last = useRef(now);
   if (!covered) last.current = now;
   return covered ? <span className="t-stat"><span className="t-now">{last.current}</span></span> : <><Stat of={of} floats={false} label={label} /><Lost of={now} coin={coin} /></>;
 }
@@ -110,9 +111,10 @@ export function Corridor({ run, s, gone, hall }: { run: Run; s: Site; gone: bool
   const byCrew = (id: string) => ways.find((m) => m.source === id && m.why_not === null);
   const people = [board[thieves].boss, ...board[thieves].table].filter((id) => board.cards[id] && personOf(board.cards[id].art));
   const before = useRef<string>(), here = (id: string | null | undefined) => (id && people.includes(id) ? id : undefined); // a way may be a tool's, and tools stand nowhere
-  const front = here(aimed?.source) ?? here(actor) ?? ways.find((m) => here(m.source) && m.why_not === null)?.source ?? here(before.current) ?? people[0]; // nobody steps back because a button was pressed
+  const front = here(aimed?.source) ?? here(actor) ?? ways.find((m) => here(m.source) && m.why_not === null)?.source ?? here(run.closed?.by) ?? here(before.current) ?? people[0]; // nobody steps back because a button was pressed
   before.current = front ?? undefined;
   const queue = [front, ...people.filter((p) => p !== front).slice(0, s.phone ? 1 : 3)], figures = people.filter((p) => queue.includes(p)); // whoever comes forward walks there
+  const breaker = run.closed?.by ? board.cards[run.closed.by] : undefined; // who stands in front, and what it takes him, while you are asked whether you close it
   const ahead = run.path.slice(run.at + 1), behind = cell?.card ? board.cards[cell.card] : undefined;
   const burns = spanOf(run.lies, 'burns', run.lie_burns), money = spanOf(run.lies, 'money');
   const state = last ? 'last' : shut ? 'shut' : 'open';
@@ -153,6 +155,7 @@ export function Corridor({ run, s, gone, hall }: { run: Run; s: Site; gone: bool
           <span className="scp-place">{placeName(placeNumber(run.place))}</span>
           <span className="scp-money scp-cut" data-say={SAYS.money("The guards'", board[guards].money)}><Sign is="coin" /><Chalk of={`${guards}.money`} now={board[guards].money} label="The guards' money" coin /></span>
           {!last && known(door) && <span className="scp-strength scp-cut" data-say={SAYS.strength(door.strength ?? 0)}><Sign is={door.door!} /><Stat of={`${run.door}.strength`} floats={false} label="Strength" /></span>}
+          {run.closed && <span className="scp-closed" data-say={SAYS.closed(breaker?.name, run.closed.for ?? 0, board[thieves].money + run.purse)}>{breaker ? <><By card={breaker} />{price(run.closed.for)}</> : <Sign is="crew" not />}</span>}
           <span className="scp-ahead">
             {ahead.map((id) => {
               const d = board.cards[id];

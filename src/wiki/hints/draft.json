@@ -129,20 +129,27 @@
   },
   {
    "ask": "Which card should I take from the deck I beat?",
-   "answer": "One in your colours that you can cast early, because it is in your first hand from now on.",
+   "answer": "A strong one in your colours that costs one to three mana, because it is in your first hand from now on. Something large only lies there for the first turns.",
    "also": [
     "which card should i take from the loser",
     "which card do i take after a win",
-    "choose the prize"
+    "choose the prize",
+    "big or cheap card after winning",
+    "take a big or a cheap card from the deck i beat",
+    "which card to take after winning"
    ]
   },
   {
    "ask": "Should I block or take the damage?",
-   "answer": "Block when your creature lives, or when theirs is worth more. While your life is high, take a small hit.",
+   "answer": "Block when your creature lives, or when it takes something better with it. While your life is high, take a small hit instead of losing a creature for nothing. When the hit would bring you near the end, block with everything.",
    "also": [
     "should i block or take the damage",
     "when should i block",
-    "block or not"
+    "block or not",
+    "two attack and i have a small creature block or not",
+    "two 3/3 attack and i have a 2/2 should i block",
+    "should i block with my small creature",
+    "chump block"
    ]
   },
   {
@@ -152,7 +159,10 @@
     "when should i attack and when stay home",
     "should i attack or keep my creature to block",
     "attack or defend",
-    "is it good to attack"
+    "is it good to attack",
+    "should i attack into two blockers",
+    "attack into their blockers",
+    "is it safe to attack"
    ]
   },
   {
@@ -162,7 +172,9 @@
     "kill a big creature",
     "their creature is too big",
     "how do i kill a large creature",
-    "against a huge attacker"
+    "against a huge attacker",
+    "what can kill a 5/5",
+    "what kills a 6/6"
    ]
   },
   {
@@ -182,6 +194,48 @@
     "i only draw lands",
     "too many lands",
     "nothing but lands"
+   ]
+  },
+  {
+   "ask": "A strong card in another colour, or a plain one in mine?",
+   "answer": "In the first pack take the strong one, for your colours are not settled yet. From the middle of the second pack on take the one you will play: a plain card in your colours is worth more than a strong one you have no land for.",
+   "also": [
+    "strong card in a wrong colour or ok one in mine",
+    "good card but wrong colour",
+    "should i switch colours",
+    "when should i settle on my colours",
+    "a rare card in a colour i do not play"
+   ]
+  },
+  {
+   "ask": "Which two colours are best?",
+   "answer": "None by itself: with cards of the same strength every pair wins about as often. So take the two of which the strongest cards come to you. Each ready deck shows what its two colours do together.",
+   "also": [
+    "best colours",
+    "what is the best colour",
+    "is one colour stronger",
+    "which colours should i play",
+    "best colour pair",
+    "which two colors are best",
+    "what are the best colors"
+   ]
+  },
+  {
+   "ask": "They kill my best creature every time. What can I do?",
+   "answer": "A deck has only about five such spells, so play one good creature after another and the best one last. Take creatures that do something as they arrive, such as [Blade Splicer]: they have paid for themselves before they die.",
+   "also": [
+    "he always kills my best creature",
+    "my big creature dies at once",
+    "they have an answer for everything"
+   ]
+  },
+  {
+   "ask": "Is it better to begin?",
+   "answer": "A little: of two equal decks the one that begins wins somewhat more often, although it draws no card in its first turn. Chance decides who begins.",
+   "also": [
+    "is it better to go first",
+    "should i want to begin",
+    "first or second"
    ]
   }
  ]
