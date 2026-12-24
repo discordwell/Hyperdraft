@@ -671,10 +671,8 @@ button.kin-verb:disabled, .kin-cast:disabled { pointer-events: none; }
 @media (max-width: 700px) { .t-table[data-game=kindling] .t-float { font-size: 20px; } }
 @media (prefers-reduced-motion: no-preference) { .t-table[data-game=kindling] .t-float[data-way=bad][data-of$='.health'] { visibility: hidden; } }
 /* An attack ends the turn: the bell stirs while one is aimed. */
-/* A strike rings the bell: while one is aimed it is lit and swings, and "Put back" is not said, though a press there still does it. */
+/* A strike rings the bell: while one is aimed it is lit and swings, and a press there makes it. */
 .kin[data-aims=attack] .kin-tools .kin-bell { opacity: 1; animation: kin-rung 1s infinite cubic-bezier(.3, 0, .6, 1); filter: drop-shadow(0 0 calc(5 * var(--u)) #fff3c4) drop-shadow(0 0 calc(16 * var(--u)) #ffd257); }
-.kin[data-aims=attack] .t-end[data-quiet] { visibility: hidden; }
-.kin[data-aims=attack] .t-end[data-quiet]::before { content: ''; visibility: visible; position: absolute; inset: 0; }
 .kin-says { position: absolute; z-index: 14; translate: -50% calc(26 * var(--u)); padding: .3em .8em .36em; border-radius: 3px; background: #fbf3df; color: #2b2f4a; font: 500 max(calc(18 * var(--u)), 14px)/1.2 var(--t-font); white-space: nowrap; box-shadow: 0 3px 10px #2a224066; pointer-events: none; animation: kin-asks .16s ease-out; }
 .kin-says[data-touch] { translate: calc(-100% - 44px) -64px; } /* beside the finger */
 .kin-comet { position: absolute; animation: kin-to-them both cubic-bezier(.5, 0, .9, .6); }

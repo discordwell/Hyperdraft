@@ -80,3 +80,17 @@ it('says so at the first three strikes; after that the bell says it alone', asyn
     await waitFor(() => expect(sent).toHaveLength(strike));
   }
 }, 60_000);
+
+it('a tap on the lit bell makes the attack that is pointed out: it put it back', async () => {
+  const [mine, theirs] = ['[data-thing=a1]', '[data-thing=b1]'].map((s) => document.querySelector(s)!);
+  const tap = (on: Element, x: number) => { at('pointerdown', on, x, 'touch'); at('pointerup', on, x, 'touch'); };
+  tap(mine, 300);
+  await waitFor(() => expect(document.querySelector('.t-play')).toHaveAttribute('data-holding'));
+  expect(document.querySelector('.t-end')).toHaveTextContent('Put back');
+  tap(theirs, 800);
+  await waitFor(() => expect(aims()).toBe('attack'));
+  expect(sent).toEqual([]);
+  expect(document.querySelector('.t-end')).toHaveTextContent('Attack');
+  fireEvent.click(document.querySelector('.t-end')!);
+  await waitFor(() => expect(sent).toEqual(['attack']));
+});

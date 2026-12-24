@@ -123,6 +123,9 @@ describe.each(['some', 'none', 'full'] as const)('with %s on the bench', (bench)
         if (cups.made === 'feed') expect([card, id, cups.says]).toEqual([card, id, ['Feed']]);
         (both[`${card} on ${id}`] ??= []).push(body);
       }
+      // An aimed charm says it at one of theirs as well: that was the one place where letting go did something without a word (2026-12-24).
+      const theirs = all[name][card].moves.filter(([, kind, , targets, , why_not]) => kind === 'play' && why_not === null && targets.join() === 'x1').length; // several: it asks for what
+      if (theirs) expect([card, await drop(card, 'x1', 'body')]).toMatchObject([card, { made: theirs > 1 ? null : 'play', says: ['Play'] }]);
       const wall = await drop(card, '', 'wall');
       if (bench === 'none') expect([card, wall.made]).not.toEqual([card, 'feed']); // the only one there is to feed
       if (!aimless(all[name][card])) continue;
