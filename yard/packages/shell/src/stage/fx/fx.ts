@@ -140,7 +140,7 @@ export function poseAt(keys: readonly Key[], t: number): Rect {
 
 /** A pop or a stamp stays at least this long (ms of the replay's clock), whatever its cue's length. */
 export const POP_MS = 420;
-/** A blow's number on the figure it hit, ms at Normal: it is hit in over `lands`, stands from the blow for `stands`, and goes over `goes`. */
+/** A blow's number on the figure it hit, ms at Normal: it is hit in over `lands`, stands from the blow for `stands`, one that `ends` whoever took it as long as that blow holds them (game.ts Beat "hit"), and goes over `goes`. */
 export const ON_BODY = { lands: 90, stands: 350, goes: 140 } as const;
 /** A stamp slams on over its first 30%, holds, and drops to the plate over its last 25%. */
 export const STAMP_MS = 460;
@@ -568,7 +568,7 @@ export class Effects {
         if (body !== null) {
           // The next blow's number takes the place of the last one's on the same body.
           this.items = this.items.map((it) => (it.kind === "pop" && it.room !== null && it.who === who && it.until > from ? { ...it, until: from } : it));
-          this.items.push({ kind: "pop", id, of, who, n, at: { x: body.x + body.w / 2, y: body.y + body.h / 2 }, room: body.w, from, until: from + (still ? dur : (ON_BODY.stands + ON_BODY.goes) * pace), still, force: b.beat === "hit" ? (b.force ?? 0) : 0 });
+          this.items.push({ kind: "pop", id, of, who, n, at: { x: body.x + body.w / 2, y: body.y + body.h / 2 }, room: body.w, from, until: from + (still ? dur : ((b.beat === "hit" && b.ends === true ? (b.pause ?? ON_BODY.lands) : ON_BODY.stands) + ON_BODY.goes) * pace), still, force: b.beat === "hit" ? (b.force ?? 0) : 0 });
           return;
         }
         this.items.push({ kind: "pop", id, of, who, n, at: { x: plate.x + plate.w / 2, y: plate.y }, room: null, from, until: from + (still ? dur : Math.max(dur, POP_MS)), still, force: b.beat === "hit" ? (b.force ?? 0) * Math.min(1, plate.h / 64) : 0 });

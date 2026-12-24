@@ -253,8 +253,12 @@ export type SeamPicture = { readonly picture: string | null; readonly lines: rea
 /** The boss a fight won was, by its enemy id and its name, on every reward page the win pays. */
 export type Beaten = { readonly enemy: string; readonly name: string };
 
-/** The blow that ends a fight: hers on the last of them, or one that fells her; `after`: how long all she plays with stands on after it, ms at Normal. */
-export type Ends = { readonly how: "won" | "lost"; readonly after: number };
+/**
+ * The blow that ends a fight: hers on the last of them, or one that fells her; `after`: how long all she plays with stands on
+ * after it, ms at Normal. One that fells her: how long until she `lies` there, who struck it (`by`: nobody, for one no foe
+ * did), and when it fell on which replay's clock.
+ */
+export type Ends = { readonly how: "won"; readonly after: number } | { readonly how: "lost"; readonly after: number; readonly lies: number; readonly by: FigureId | null; readonly replay: number; readonly at: number };
 
 /**
  * `aim`: a card picked up by a click, waiting for its foe (Pressure Flip, Carve). `rest`: a Rest just taken, what it

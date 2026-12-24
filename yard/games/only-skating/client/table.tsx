@@ -712,12 +712,6 @@ export function groundOf(l: FightLayout, place: FightPlace): Ground {
   const raised = (p: Share): Ground["raised"][number] => ({ from: p.x * w - PERCH_HALF * h, to: p.x * w + PERCH_HALF * h, top: p.y * h });
   return { floor: floor * h, raised: [{ ...raised(hero), from: 0 }, ...perches.map(raised)] };
 }
-/** Where her board stood, and how tall she is, in the picture come down (`StageScene.travels`: it grows from its top left corner). */
-export function herPlaceAtTheEnd(l: FightLayout, falls: number): { readonly feet: Point; readonly height: number } {
-  const nearer = Math.max(1, footOf(l, falls) / l.stage.h), { feet, height } = l.hero;
-  return { feet: { x: l.stage.x + (feet.x - l.stage.x) * nearer, y: l.stage.y + (feet.y - l.stage.y) * nearer }, height: height * nearer };
-}
-
 /** The gods whose blessings she holds, in `KINDS` order: each changes her body once (packet section 5; `heroArt`). */
 export const godsHeld = (gods: Pick<Gods, "places">): Kind[] => KINDS.filter((k) => gods.places.some((p) => p.blessing?.god === k));
 

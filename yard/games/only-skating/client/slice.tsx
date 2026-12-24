@@ -174,7 +174,7 @@ export function paidAt(d: Pick<Delivered<GameEvent>, "cue" | "beats" | "replay" 
   const when = { foe: (e.about?.foe as number | undefined) ?? null, replay: d.replay, at: d.at };
   if (e.ev === LINE_EV.spotDone) {
     const own = e.about?.own as unknown as SpotDone | undefined;
-    return { pays: own?.pays ?? [], n: e.n, thing: own?.thing ?? null, rests: own?.rests ?? 1, to: null, ...(endingIn(d.beats)?.how === "won" ? { over: true as const } : {}), ...when };
+    return { pays: own?.pays ?? [], n: e.n, thing: own?.thing ?? null, rests: own?.rests ?? 1, to: null, ...(endingIn(d)?.how === "won" ? { over: true as const } : {}), ...when };
   }
   if (e.ev === LINE_EV.spotMoved) {
     const own = e.about?.own as unknown as SpotMoved | undefined;
@@ -444,7 +444,7 @@ export const slice: Slice<Shape> = {
     const flung = flungAt(d, local.flung ?? null);
     const fired = firedAt(d, local.fired ?? null);
     const pops = poppedAt(d, local.pops ?? NO_POPS);
-    const ends = endingIn(d.beats) ?? local.ends ?? null;
+    const ends = endingIn(d) ?? local.ends ?? null;
     const comes = bossIn(d.beats) ? { replay: d.replay, at: d.at } : (local.comes ?? null);
     return said === local.said && landed === (local.landed ?? null) && ends === (local.ends ?? null) && comes === (local.comes ?? null) && fallen === (local.fallen ?? null) && paid === (local.paid ?? null) && lifted === (local.lifted ?? null) && wiped === (local.wiped ?? NONE_WIPED) && framed === (local.framed ?? NONE_FRAMED) && draws === (local.draws ?? null) && flung === (local.flung ?? null) && fired === (local.fired ?? null) && pops === (local.pops ?? NO_POPS) ? local : { ...local, said, landed, ends, comes, fallen, paid, lifted, wiped, framed, draws, flung, fired, pops, greeted: said === local.said && local.greeted === true };
   },
