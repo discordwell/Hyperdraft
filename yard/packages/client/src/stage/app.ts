@@ -500,6 +500,11 @@ export class StageApp {
     this.driver.director.anew();
   }
 
+  /** He took back a step of this turn (director.ts `stepsBack`). */
+  stepsBack(): void {
+    this.driver.director.stepsBack();
+  }
+
   /** Ticks once at the end of this frame, after every loop of the clock and every cue it delivered (`late`). */
   private tickLate(): void {
     if (this.late || this.destroyed) return;
@@ -635,7 +640,7 @@ export class StageApp {
       v.draw(r, s, { flash: this.flash, ink: this.ink }, light);
       // Down over what is on the floor he is behind it: it lies between his feet, under his fist.
       const over = s.pose === LOW;
-      const depth = depthOf(s.ground, r.clip !== null, scene.floor, r.who === lamp && !over, t < r.homing, r.role === "boss" || r.role === "elite") - LYING_BEHIND * s.lie - (over ? 0.1 : 0);
+      const depth = depthOf(s.ground, r.clip !== null, scene.floor, r.who === lamp && !over, t < r.homing, r.role === "boss" || r.role === "elite") - LYING_BEHIND * (r.lain === null ? s.lie : 1) - (over ? 0.1 : 0);
       const height = r.height * (inRow(r) ? rowK : 1);
       const solid = this.solid(r);
       const upright = city ? v.stance(r, s, solid ? (file) => bodyState(file) === "ready" : undefined) : null;
@@ -653,7 +658,7 @@ export class StageApp {
       const real = stance !== null && stance.art.status === "real";
       if (real && (solid || r.kind !== "fighter")) {
         const tint = s.flash ? PAPER : s.ink ? INK : shadeOf(r.id);
-        stood.push({ who: r.who, depth, as: { stance, shown: { pole: r.pole, asleep: r.asleep !== null, rim: r.kind === "waiting" ? s.rim : 0, rimColor: RIM, clip: r.clip, tint: tint?.color ?? null, toward: tint?.k ?? 0, drain: s.drain, value: s.value, alpha: s.alpha, lamp: s.pool, act: scene.act, side: r.side, mirrored: s.mirrored === true, turn: s.yaw ?? 0, now: seconds === 0 ? 0 : seconds + (manner?.together === true ? 0 : r.seed.phase / 1000) - (manner?.listens === true ? this.hush.lost : 0), time: t / 1000, sunk: manner?.sinks === undefined ? 0 : s.lie, sway: s.body === null ? 0 : Math.sin((now + r.seed.swayPhase) / r.seed.swayPeriod * Math.PI * 2), dark: solid && bodyState(stance.file) !== "ready", still: !idles || level === "off", ...(r.who === "augie" && scene.air !== undefined ? { air: scene.air } : {}) } } });
+        stood.push({ who: r.who, depth, as: { stance, shown: { pole: r.pole, asleep: r.asleep !== null, rim: r.kind === "waiting" ? s.rim : 0, rimColor: RIM, clip: r.clip, tint: tint?.color ?? null, toward: tint?.k ?? 0, drain: s.drain, value: s.value, alpha: s.alpha, lamp: s.pool, act: scene.act, coat: r.coat, side: r.side, mirrored: s.mirrored === true, turn: s.yaw ?? 0, now: seconds === 0 ? 0 : seconds + (manner?.together === true ? 0 : r.seed.phase / 1000) - (manner?.listens === true ? this.hush.lost : 0), time: t / 1000, sunk: manner?.sinks === undefined ? 0 : s.lie, sway: s.body === null ? 0 : Math.sin((now + r.seed.swayPhase) / r.seed.swayPeriod * Math.PI * 2), dark: solid && bodyState(stance.file) !== "ready", still: !idles || level === "off", ...(r.who === "augie" && scene.air !== undefined ? { air: scene.air } : {}) } } });
         // His bubbles go up whether he moves or not.
         if (r.who === "augie" && scene.air !== undefined) idleKey += `${Math.round(seconds * 30)};`;
         v.root.visible = v.floor.visible = false;

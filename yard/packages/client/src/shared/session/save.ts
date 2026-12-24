@@ -23,6 +23,8 @@ import { NEW_CLIENT_PROFILE, parseProfile } from "./profile.ts";
 import type { RunEnd } from "./past.ts";
 import { savedEnd } from "./past.ts";
 import type { CaseReceipt } from "./receipt.ts";
+import type { TextSize } from "../theme/text.ts";
+import { textSizeOf } from "../theme/text.ts";
 import type { Speed } from "../timeline/durations.ts";
 
 export { SAVE_KEY, SETTINGS_KEY, STORAGE_PREFIX } from "./keys.ts";
@@ -210,6 +212,8 @@ export type Settings = {
   readonly playWhenMuted: boolean;
   /** Label mode (ui-v2 section 8): each symbol's name printed under it, for a player who wants words. */
   readonly labels: boolean;
+  /** How large the words stand (theme/text.ts). */
+  readonly text: TextSize;
   /**
    * RECORD RUNS (the owner, 2026-12-06, BRIEF 5.13: "Are you tracking analytics for the game, tracking to see what
    * players do? Because that would be good to do."): runs are recorded and sent (gameplay only, an anonymous id);
@@ -228,6 +232,7 @@ export const DEFAULT_SETTINGS: Settings = {
   volumes: { master: 1, music: 1, ambience: 1, effects: 1, ui: 1 },
   playWhenMuted: false,
   labels: false,
+  text: "normal",
   record: true,
   lessons: "none",
   lessonAt: null,
@@ -239,7 +244,7 @@ export function readSettings(store: KeyValueStore | null): Settings {
     const raw = store.getItem(SETTINGS_KEY);
     if (raw === null) return DEFAULT_SETTINGS;
     const s = JSON.parse(raw) as Partial<Settings>;
-    return { ...DEFAULT_SETTINGS, ...s, volumes: { ...DEFAULT_SETTINGS.volumes, ...s.volumes } };
+    return { ...DEFAULT_SETTINGS, ...s, text: textSizeOf(s.text), volumes: { ...DEFAULT_SETTINGS.volumes, ...s.volumes } };
   } catch {
     return DEFAULT_SETTINGS;
   }
