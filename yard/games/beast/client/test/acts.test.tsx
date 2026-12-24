@@ -10,11 +10,12 @@ import type { Action, EndingPanel, GameEvent, GameState, LogEntry } from "../../
 import { LAST_STOP, cloneState, createLog, finishEndedEncounters, gameForRun, makeMap, mapFaults, relicText, travel } from "../../../../packages/core/src/index.ts";
 import type { ActionKey, Log } from "../../../../packages/shell/src/game.ts";
 import { story } from "../../bible/story.ts";
+import { SHUT_IN, pieceCaseId } from "../../content/act1/index.ts";
 import { HARD, KINDS, LOOSE } from "../../content/fights.ts";
 import { game } from "../../content/index.ts";
 import { CAGE } from "../../mechanics/types.ts";
 import type { CageState } from "../../mechanics/types.ts";
-import { BOSSES_LATER, RUTH_HELD, atAct, gameAt, gameOf, packRun, ruthHeld } from "../acts.ts";
+import { BOSSES_LATER, RUTH_HELD, atAct, endsOn, gameAt, gameOf, packRun, ruthHeld } from "../acts.ts";
 import { engine } from "../engine.tsx";
 import type { BeastEvent, BeastState } from "../shape.tsx";
 
@@ -164,7 +165,9 @@ describe("the plans", () => {
 // ---- a boss but the last ------------------------------------------------------------------------------------------------------
 
 describe("Act 1's boss beaten", () => {
-  const boss = atLast(packRun({ seed: 3, difficulty: "regular", variant: null }));
+  const first = packRun({ seed: 3, difficulty: "regular", variant: null });
+  endsOn(first.run, 1, game.content.acts[0].boss.fallback);
+  const boss = atLast(first);
 
   it("offers three of the pack's boss trophies, each taken by its own key, and a leave", () => {
     expect(encOf(boss).caseId).toBe(game.content.acts[0].boss.fallback);
@@ -176,6 +179,15 @@ describe("Act 1's boss beaten", () => {
     expect(engine.legal(o).some((l) => (l.action as Action).t === "leaveRelic")).toBe(true);
     // Each says what it does, in its own words, as an offer prints them (core `relicText`).
     for (const id of relics) expect(relicText({ game: gameOf(state), combat: null }, gameOf(state).content.relics[id]!)).toMatch(/^[A-Z].*\.$/);
+  });
+
+  it("closes the act with whom the run shut in in the cage", () => {
+    for (const [case_, picture] of [[game.content.acts[0].boss.fallback, "scene/a1-close"], ...Object.entries(SHUT_IN).map(([key, x]) => [pieceCaseId({ key }), x!.panel] as const)] as const) {
+      const s = packRun({ seed: 3, difficulty: "regular", variant: null });
+      endsOn(s.run, 1, case_);
+      const told = leaveRewards(won(atLast(s)).state).events.find((e) => e.e === "actEnded") as Extract<GameEvent, { e: "actEnded" }>;
+      expect(new Set(told.panels.map((p) => p.panel))).toEqual(new Set([picture]));
+    }
   });
 
   it("is followed by a seam: Act 1's closing, then Act 2's card alone, and Act 2's plan", () => {

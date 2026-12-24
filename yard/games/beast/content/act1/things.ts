@@ -93,7 +93,7 @@ export const ACT_ONE_THINGS: Readonly<Record<ActOneThingKey, ActOneThing>> = {
   bear: { name: "Little Bear", role: "regular", nerve: 8, push: 3, cls: "safe", moves: [move("Squeeze", "fist", 3), move("Hug", "fist", 5)] },
   // SCP-939, the act's second boss (2026-12-24): as big as the Grey Man, and it bites once for each Loud card he plays in the
   // turn (mechanics/cage/foes/scp_939.ts), so what is written here is one bite.
-  scp_939: { name: "SCP-939", role: "boss", nerve: 68, push: 23, cls: "keter", moves: [move("Follow Your Voice", "bite", 7), move("Come Closer", "bite", 7), move("Bite Down", "bite", 10)], each: EACH_LOUD },
+  scp_939: { name: "SCP-939", role: "boss", nerve: 68, push: 23, cls: "keter", moves: [move("Follow Your Voice", "bite", 10), move("Come Closer", "bite", 10), move("Bite Down", "bite", 12)], each: EACH_LOUD },
 };
 
 /** A move's operations: its hit, if any, then the cage's word it says (a build is a call and hits nothing). */

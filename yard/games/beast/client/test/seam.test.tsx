@@ -113,10 +113,11 @@ describe("the seam that began the act a frame stands in", () => {
 
 // ---- on the pack's three acts ------------------------------------------------------------------------------------------
 
-/** The step that ends Act 1: a run of the pack from its start, played by the greedy player at full health until a step tells the act's end. */
+/** The step that ends Act 1: a run of the pack from its start, played by the greedy player, whom nothing in it can kill, until a step tells the act's end. */
 function actOneEnds(): { readonly before: GameState; readonly by: unknown; readonly after: GameState; readonly shown: readonly unknown[] } {
   const r0 = rand(3);
-  let s: GameState = newRun(game, { seed: seed(70_003), difficulty: "regular", profile: NEW_PROFILE });
+  const start = newRun(game, { seed: seed(70_003), difficulty: "regular", profile: NEW_PROFILE });
+  let s: GameState = { ...start, run: { ...start.run, hp: 999, maxHp: 999 } };
   for (let i = 0; i < 4000; i++) {
     const g = gameOf(s);
     const legal = legalActions(g, s);

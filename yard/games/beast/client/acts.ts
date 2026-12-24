@@ -66,11 +66,14 @@ export function packRun(setup: { readonly seed: number; readonly difficulty: Dif
   return newRun(game, { seed: seed(setup.seed >>> 0), difficulty: setup.difficulty, profile: NEW_PROFILE, ...(setup.variant === null ? {} : { tuning: setup.variant }) });
 }
 
-/** Has the Doorman fight a run's last fight this way. */
-export function comesBy(run: GameState["run"], way: GateWay): void {
-  const { act } = ACT_THREE.act, deal = run.deal ?? { places: {}, last: [] };
-  Object.assign(run, { deal: { ...deal, places: { ...deal.places, [act]: { ...deal.places[act], boss: BOSSES_LATER.cases.gates[way] } } } });
+/** Has an act of a run end on this boss, whatever it was dealt. */
+export function endsOn(run: GameState["run"], act: ActNo, boss: CaseId): void {
+  const deal = run.deal ?? { places: {}, last: [] };
+  Object.assign(run, { deal: { ...deal, places: { ...deal.places, [act]: { ...deal.places[act], boss } } } });
 }
+
+/** Has the Doorman fight a run's last fight this way. */
+export const comesBy = (run: GameState["run"], way: GateWay): void => endsOn(run, ACT_THREE.act.act, BOSSES_LATER.cases.gates[way]);
 
 /** The Hard rooms of the acts before `act`, in act order: those `atAct`'s `walked` counts from. */
 const hardBefore = (act: ActNo): CaseId[] => HARD.filter((c) => game.content.cases[c]!.act < act);

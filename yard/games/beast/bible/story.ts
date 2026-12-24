@@ -232,7 +232,7 @@ const act1: Scene[] = [
   {
     // The act's other boss (2026-12-24): it stands there, and nobody names it before or after. No entry's title for the room.
     key: "a1-boss-939", act: 1, day: 12, slot: "boss", title: "Quiet, Please", fight: true,
-    opening: host("SCP-939 is at the end of the block. It hasn't got any eyes.", { when: "whispering" }),
+    opening: host("SCP-939 is at the end of the block. It's blind, and it's listening.", { when: "whispering" }),
     close: host("SCP-939 is in its cell. You can talk again."),
   },
   {
