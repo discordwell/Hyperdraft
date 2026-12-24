@@ -378,6 +378,13 @@ function goesBack({ es, s, landed }: At): readonly CardUid[] {
   return [...new Set(landed.map((c) => c.uid as CardUid))].filter((uid) => lies.has(uid) && !s.cards.some((c) => c.uid === (uid as number)) && !toHand(uid));
 }
 
+/** On top of her draw pile. One that lies further down in it is a card of the line she has before her and none she has yet to see, so what comes after this can still be told. */
+function putOnTop(es: EncSim, uid: CardUid): void {
+  const { unseen, window } = es.enc.piles, lies = unseen.indexOf(uid);
+  if (lies >= 0) window.push(...unseen.splice(lies, 1));
+  toDrawTop(es, uid);
+}
+
 /** A card hits a foe outside a landing: its Block stops it. */
 function hitFoe(at: Pick<At, "es" | "by">, uid: EnemyUid, n: number): boolean {
   const e = enemyByUid(at.es, uid);
@@ -527,8 +534,8 @@ export const ACTS: Readonly<Record<ActKey, ActRow>> = {
     apply: (at) => {
       const back = goesBack(at);
       // The first one played is drawn first, and this one before it.
-      for (const uid of [...back].reverse()) if (uid !== at.by) toDrawTop(at.es, uid);
-      if (back.includes(at.by as CardUid)) toDrawTop(at.es, at.by as CardUid);
+      for (const uid of [...back].reverse()) if (uid !== at.by) putOnTop(at.es, uid);
+      if (back.includes(at.by as CardUid)) putOnTop(at.es, at.by as CardUid);
       return back.length > 0;
     },
     say: () => "put this line on top of your draw pile",
