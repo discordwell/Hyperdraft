@@ -1,4 +1,4 @@
-# Put It Down: Hard gets hard from the ninth floor on (live since 22:54, 983d4f766), read by 23:00 UTC on 24 December 2026
+# Put It Down: Hard gets hard from the ninth floor on (live since 22:54, 983d4f766), read by 22:57 UTC on 24 December 2026
 
 - **Hard is where it should be for somebody good.** Our player that thinks this turn through and one more won 28 of 96, and the one that thinks no further than this turn 17. Before today's changes they won 49 and 45, on the same starts.
 - **It gets hard on the ninth floor.** From there on the piano is heavier, one more person gets on after the first turn, and all of them wait behind the doors. One fight in thirteen costs a good player nothing on floors nine to eleven, and nearly one in three on six to eight.
