@@ -115,6 +115,7 @@ const FACTS: Readonly<Record<string, (rows: Readonly<Record<FoeKey, FoeRow>>) =>
   "wire_stringer: she calls the Fence, which stands in the way and pricks": (r) => r.wire_stringer.data.calls!.foe === "fence" && r.fence.data.inWay === true && r.fence.data.pricks !== undefined,
   "slag_ladle: the front carriage and the hardest hitter": () => when("slag_ladle", word("light:front")).length > 0 && when("slag_ladle", word("light:hardest")).length > 0,
   "tuba and drum: less than half the health, both stronger, the front and the back": (r) => 2 * r.drum.hp < r.tuba.hp && r.drum.cycle.some((m) => m.does.some((d) => "everyFoe" in d)) && when("drum", word("board:front"))[0] === 1 && when("tuba", word("board:rear"))[0] === 1,
+  "hound: on Hard, and on Hard alone, each Highball makes them stronger": () => HARD.hound.data.riled !== undefined && FOES.hound.data.riled === undefined,
   "tuba and drum: on Hard, and on Hard alone, the Tuba moves before a Highball": () => [HARD.tuba, HARD.drum, FOES.tuba, FOES.drum].map((f) => f.data.quick === true).join() === "true,false,false,false",
   "cold_front: the one coupled last sits out on the turns it halves": () => when("cold_front", word("freeze:newest")).join() === when("cold_front", word("halve")).join(),
   "auditor: he stays on the third": (r) => !r.auditor.cycle.some((m) => m.does.some((d) => "train" in d && d.train.startsWith("board"))),

@@ -179,6 +179,7 @@ export function hold(where: string, a: TurnAhead, d: ReturnType<typeof done>): b
   }
   const all = flat(d.events);
   const trains = (ev: string, from = 0) => all.slice(from).flatMap((e) => (e.e === "mech" && e.by === TRAIN && e.ev === ev ? [e] : []));
+  if (sure) expect(`${where}: stronger for it ${trains("riled").map((e) => e.about!.foe)}`).toBe(`${where}: stronger for it ${a.riled}`);
   if (sure) expect(`${where}: hires ${trains("hire").map((e) => `${e.about!.foe} for ${e.n}`)}`).toBe(`${where}: hires ${a.hires.map((h) => `${h.foe} for ${h.blow}`).slice(-trains("hire").length || a.hires.length)}`);
   if (sure && d.heat !== null && !d.won && !d.falls) {
     const from = all.findIndex((e) => e.e === "turnStarted");

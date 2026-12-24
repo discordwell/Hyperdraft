@@ -50,6 +50,7 @@ const carriages = (n: number): string => (n === 1 ? "1 carriage" : `${n} carriag
  *   `comesBack`: all of them, at half its health and in place of its move.
  * - `lampOut`: the Devil in the moon puts the light out at half his health.
  * - `quick`: a foe makes its move before a Highball, its hits the chassis's lines after. `parting`: before it falls.
+ *   `riled`: a Highball has made it stronger, its Strength the chassis's line after.
  * - `betMet`, `betMissed`: a foe's bet (`n`) is settled; what it costs either side is the chassis's next line. `newGame`: at
  *   two thirds of her health she bets on Block instead (`n` what she bets).
  * - `handsOut`, `encore`, `swigs`: a bottle comes to the hand, is drunk by the player (`n` how many times he does his act
@@ -153,6 +154,7 @@ export const TRAIN_TELLS: Readonly<Record<string, (ev: MechEvent, words: Words, 
   comesBack: () => "He doesn't attack. His train drops back along the whole of yours, and every carriage is beside him.",
   quick: () => "It moves before your Highball.",
   parting: () => "It moves before it falls.",
+  riled: () => "Your Highball makes it stronger.",
   lampOut: () => "He pulls the cord, and the moon goes dark. Nothing more can hurt him this turn.",
   betMet: (ev) => `You met her bet of ${ev.n}.`,
   betMissed: (ev) => `You didn't meet her bet of ${ev.n}.`,

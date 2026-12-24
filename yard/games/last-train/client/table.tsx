@@ -304,7 +304,7 @@ const one = (name: string): string => (/^The /.test(name) ? name.replace(/^The /
  * player's run on Hard, 2026-12-23): it was read off the foe's row, whose numbers are Regular's, so the Devil was said to
  * come back with 179 health and came with 210.
  */
-export function badgeOf(data: FoeData | null | undefined, up = false, turn: Pick<TurnAhead, "beside" | "acts" | "light"> | null = null, uid: number | null = null): Badge | null {
+export function badgeOf(data: FoeData | null | undefined, up = false, turn: Pick<TurnAhead, "beside" | "acts" | "riled" | "light"> | null = null, uid: number | null = null): Badge | null {
   if (data == null) return null;
   // What it throws at half its health is said on its bar (`barMarkOf`).
   const { throws: _onItsBar, ...has } = data;
@@ -314,10 +314,11 @@ export function badgeOf(data: FoeData | null | undefined, up = false, turn: Pick
   const traits = traitsOf(own);
   const goes = turn?.acts.find((a) => a.comesBack !== undefined)?.comesBack ?? turn?.beside;
   const then = own.beside === undefined || goes == null || goes === own.beside.n ? {} : { then: goes };
-  // It moves before the Highball the lever stands at, or before the turn as it is laid out fells it.
+  // It moves before the Highball the lever stands at, or before the turn as it is laid out fells it; or is stronger for that Highball.
   const first = turn?.acts.some((a) => a.foe === uid && a.during !== undefined) === true;
+  const comes = (t: (typeof traits)[number]): boolean => (t === "quick" || t === "parting" ? first : t === "riled" && uid !== null && turn?.riled.includes(uid) === true);
   const says = up ? [COMING_DOWN] : foeTraitsSay(own, (k) => one(foeTable[k]?.name ?? k));
-  return traits.length === 0 ? null : { signs: traits.map((t) => ({ ...traitSign(t, own), n: traitNumber(t, own), ...(t === "beside" ? then : {}), ...((t === "quick" || t === "parting") && first ? { lit: true as const } : {}) })), rules: then.then === undefined ? says : [...says, `As the lever stands: ${then.then}.`] };
+  return traits.length === 0 ? null : { signs: traits.map((t) => ({ ...traitSign(t, own), n: traitNumber(t, own), ...(t === "beside" ? then : {}), ...(comes(t) ? { lit: true as const } : {}) })), rules: then.then === undefined ? says : [...says, `As the lever stands: ${then.then}.`] };
 }
 
 /**

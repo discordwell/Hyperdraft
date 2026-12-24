@@ -27,6 +27,9 @@ const herCard = (x: number, y: number, k: number): string => `<g transform="tran
 /** A small flatcar on its two trucks, the base the train's glyphs stand on. */
 const FLATCAR = `${line("M2 15h20")}${dot(7, 18.5, 2)}${dot(17, 18.5, 2)}`;
 
+/** A fist: Strength. */
+const FIST = "M7 21v-4.5L4 13V8.5l3-1.5V4.5a1.5 1.5 0 0 1 3 0V7h1V3.5a1.5 1.5 0 0 1 3 0V7h1V4.5a1.5 1.5 0 0 1 3 0V7h.5a1.5 1.5 0 0 1 1.5 1.5V13l-3 3.5V21Z";
+
 /** A sword, point up: a blow, wherever one is told. */
 const SWORD = "M21.6 2.4L20.9 7 10.8 17.1 6.9 13.2 17 3.1ZM5.1 11.3L12.7 18.9 10.8 20.8 3.2 13.2ZM5.5 16.1L7.9 18.5 4 22.4 1.6 20Z";
 
@@ -78,7 +81,7 @@ export const glyphs: GlyphSet & { readonly [N in GlyphName]: { readonly svg: str
   // as one on Daisy).
   "car-hit": { svg: `${FLATCAR}<g transform="translate(2.6 14.6) scale(.62 -.62)">${fill(SWORD)}</g>`, title: SIGN_SAYS["car-hit"].title },
   guard: { svg: fill("M12 2L21 5.5V12c0 5-4 9-9 10C7 21 3 17 3 12V5.5Z"), title: "Block" },
-  grit: { svg: fill("M7 21v-4.5L4 13V8.5l3-1.5V4.5a1.5 1.5 0 0 1 3 0V7h1V3.5a1.5 1.5 0 0 1 3 0V7h1V4.5a1.5 1.5 0 0 1 3 0V7h.5a1.5 1.5 0 0 1 1.5 1.5V13l-3 3.5V21Z"), title: "Strength" },
+  grit: { svg: fill(FIST), title: "Strength" },
   // Flagged: a signal flag on its stick, hung over the foe to hit (the shell names it by the status's id).
   exposed: { svg: `${line("M6 22V3")}${fill("M7.5 4h12.5l-3.5 4.5L20 13H7.5Z")}`, title: "Flagged" },
   arrive: { svg: line("M21 12H8M13 6l-6 6 6 6M3 4v16"), title: SIGN_SAYS.arrive.title },
@@ -165,6 +168,8 @@ export const glyphs: GlyphSet & { readonly [N in GlyphName]: { readonly svg: str
   quick: { svg: `${line("M3.2 19.5C1.2 15 1.4 8.5 5.8 8.5S10.4 15 8.4 19.5", 2.6)}${line("M15 22V2.5M12.500 22h5")}${dot(20, 6.200, 3.6)}`, title: "Moves before a Highball" },
   // Moves before it falls: a horseshoe, and a skull after it.
   parting: { svg: `${line("M3.2 19.5C1.2 15 1.4 8.5 5.8 8.5S10.4 15 8.4 19.5", 2.6)}<g transform="translate(9.6 6.4) scale(.6)">${SKULL}</g>`, title: "Moves before it falls" },
+  // Stronger for each Highball: a fist, and the signal ball after it.
+  riled: { svg: `<g transform="translate(-1.9 8.4) scale(.62)">${fill(FIST)}</g>${line("M15 22V2.5M12.500 22h5")}${dot(20, 6.200, 3.6)}`, title: "Stronger for each Highball" },
   // Goes mad: a jaw, its teeth out.
   mad: { svg: `${line("M2.5 6c6 2.5 13 2.5 19 0M4 18.5c5-2 11-2 16 0", 2)}${fill("M4 7.5l2.8 6 2.6-5 2.6 6.5 2.6-6.5 2.6 5 2.8-6c-5 1.7-11 1.7-16 0Z")}`, title: "Goes mad" },
   // Fights on: a second heart behind the first.

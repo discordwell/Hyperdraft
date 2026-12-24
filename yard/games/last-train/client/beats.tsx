@@ -42,6 +42,7 @@ import { ASH, TRAIN } from "../mechanics/types.ts";
 import type { Sound } from "./audio.ts";
 import { paintedAtWork } from "./art.tsx";
 import { GOES, gaveBy, liesFor } from "./going.ts";
+import { voiceOf } from "./heard.ts";
 import type { LtEvent, Shape, TakenEvent } from "./shape.tsx";
 import { RUN } from "./sheet/layout.ts";
 import { COAL, COAL_MS, fedFor, poursFor } from "./thrown.tsx";
@@ -922,6 +923,12 @@ function trainBeats(e: Mech, parent: Block<LtEvent> | undefined, inTurn: boolean
     // One that moves before it falls is seen to start as the hit that fells it is on its way.
     case "parting":
       return [{ beat: "turn", who: FIG.foe(e.about!.foe as number) }, heard("by.whip", { rate: 0.9, gain: -2, dip: 8 }), { beat: "hold", ms: at.level === "off" ? 0 : QUICK_MS }];
+    // The first of those a Highball has made stronger gives voice to it. The Strength each of them gains is told next.
+    case "riled": {
+      const foe = e.about?.foe as number | undefined;
+      if (foe === undefined || beside(e, parent).before.some((x) => isTrain(x) && x.ev === "riled")) return [];
+      return [{ beat: "turn", who: FIG.foe(foe) }, { beat: "sound", ...voiceOf(foeAt(foe, at)?.enemy ?? "", { gain: -2, dip: 8 }) }, { beat: "hold", ms: at.level === "off" ? 0 : QUICK_MS }];
+    }
     // Those left have no hit of their own: seen to stand alone before they go.
     case "flees":
       return [{ beat: "hold", ms: 320 }];
