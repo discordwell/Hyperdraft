@@ -33,6 +33,8 @@ describe("an optional step's pay, of each kind", () => {
     expect(tile.reward.map((r) => [r.sym, r.n])).toEqual(marks);
     expect(tile.tip.title).toBe(`${e.optional!.name} · optional`);
     expect(tile.tip.line).toContain(`If it fills: ${pay}`);
+    // And what one does with it (a first half hour, 2026-12-23: "explained by nothing").
+    expect(tile.tip.line).toMatch(/^Beside the case: spend \d of [^.]+ here before it closes\. /);
     expect(tile.tip.line).not.toMatch(/never needs/i);
   });
 

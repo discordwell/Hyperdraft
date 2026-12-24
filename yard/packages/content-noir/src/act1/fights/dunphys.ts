@@ -29,7 +29,7 @@ export const dunphys: Fight = {
     enemies: [slot(SILK), slot(GOON), slot(GOON)],
     waves: [],
     scene: { name: "The Back Room", pattern: null },
-    beats: [together(step(TABLE, "Clean him out", [symbols(8, "lens", "key"), deed(`${POTS} pots won`, "pot", { did: "rule" }, POTS)], { at: 0.4, pose: "lens" }))],
+    beats: [together(step(TABLE, "Clean him out", [symbols(8, "lens", "key"), deed(`${POTS} pots won`, "pot", { did: "rule" }, POTS, { pic: "hand" })], { at: 0.4, pose: "lens" }))],
     optional: null, rival: null, onClose: [], followUps: [],
     pays: [{ when: [], says: "Beside what you win", gold: 0, card: true }],
   },

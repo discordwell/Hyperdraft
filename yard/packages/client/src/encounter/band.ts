@@ -26,7 +26,7 @@ export type Way =
   | { readonly way: "symbols"; readonly accepts: readonly CardSymbol[]; readonly count: number; readonly placed: number; readonly ghost: number }
   | { readonly way: "defeat"; readonly enemy: EnemyId; readonly cast: string | null; readonly done: boolean }
   /** Something done (core DeedGoal): whom it is about, its mark, and how often of how often. */
-  | { readonly way: "deed"; readonly enemy: EnemyId | null; readonly mark: string; readonly count: number; readonly placed: number; readonly missed: boolean };
+  | { readonly way: "deed"; readonly enemy: EnemyId | null; readonly mark: string; readonly pic?: { readonly pic: string; readonly n?: number }; readonly count: number; readonly placed: number; readonly missed: boolean };
 
 /** One glyph of an on-fill tab (ui-v2 D9), with the faces it is about: who comes in, who leaves, whose move changes; `n` how much of it. */
 export type TabPart = { readonly sym: SymbolName; readonly faces: readonly EnemyId[]; readonly n?: string };
@@ -229,7 +229,7 @@ function defeatWho(enc: EncounterView, enemy: EnemyId, cast: string | null): str
 function ways(goals: StepView["goals"], placed: number, after: number | undefined): Way[] {
   const settled = goals.some((g) => g.goal === "defeat" && g.done);
   return goals.filter((g) => !(settled && g.goal === "symbols")).map((g): Way => {
-    if (g.goal === "deed") return { way: "deed", enemy: g.enemy, mark: g.mark, count: g.count, placed: g.done, missed: g.missed };
+    if (g.goal === "deed") return { way: "deed", enemy: g.enemy, mark: g.mark, ...(g.pic === undefined ? {} : { pic: g.pic }), count: g.count, placed: g.done, missed: g.missed };
     if (g.goal === "defeat") return { way: "defeat", enemy: g.enemy, cast: g.cast, done: g.done };
     const ghost = after === undefined ? 0 : Math.max(0, Math.min(g.count, after) - placed);
     return { way: "symbols", accepts: g.accepts, count: g.count, placed: Math.min(placed, g.count), ghost };
@@ -340,7 +340,8 @@ export function bandOf(enc: EncounterView, inp: BandInputs): Band {
             asks: false,
             ghostDone: !o.filled && fills(inp.preview, o.key, true),
             // R7 (story v3 10.3, 2026-12-09): an optional step pays, so its words no longer say the case never needs it.
-            tip: { page: "t:optional-step", title: `${o.name} · optional`, line: found !== null ? `${found} ${reward}` : o.filled ? `Done: ${reward}` : `${sentence(o.text)} If it fills: ${reward}`, math: ghost > 0 ? `Ending your turn now fills ${ghost} more.` : null },
+            // What one does with it they do say (a first half hour, 2026-12-23: the dashed box in the Dance with lips, a ring and a heart was explained by nothing).
+            tip: { page: "t:optional-step", title: `${o.name} · optional`, line: found !== null ? `${found} ${reward}` : o.filled ? `Done: ${reward}` : `${o.size === null ? sentence(o.text) : `Beside the case: spend ${o.text} here before it closes.`} If it fills: ${reward}`, math: ghost > 0 ? `Ending your turn now fills ${ghost} more.` : null },
             label: `Optional step ${o.name}: ${o.text}. ${o.placed} of ${o.size ?? 0} done. If it fills: ${reward}`,
           };
         })();

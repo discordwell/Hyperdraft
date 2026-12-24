@@ -364,8 +364,9 @@ export type Deed =
   | { readonly did: "downOn"; readonly enemy: EnemyId; readonly turn: number }
   | { readonly did: "busy"; readonly cards: number }
   | { readonly did: "rule" };
-/** A deed as a way of a step, done `count` times. `says` is it in words ("one blow of 18 on Magnus"), `mark` what fits on the step's tile ("18+"). */
-export type DeedGoal = { readonly goal: "deed"; readonly deed: Deed; readonly count: number; readonly says: string; readonly mark: string };
+/** A deed as a way of a step, done `count` times. `says` is it in words ("one blow of 18 on Magnus"), `mark` what fits on the step's tile ("18+"), and where that would be a word, the `pic` a screen draws for it, named as on the sign of a case's odd rule, with its number. */
+export type DeedGoal = { readonly goal: "deed"; readonly deed: Deed; readonly count: number; readonly says: string; readonly mark: string; readonly pic?: DeedPic };
+export type DeedPic = { readonly pic: string; readonly n?: number };
 export type Goal = SymbolsGoal | DefeatGoal | DeedGoal;
 
 /**

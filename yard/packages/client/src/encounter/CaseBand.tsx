@@ -24,7 +24,7 @@ import { dragOf } from "./drag.ts";
 import { optionalTakes } from "./optional.ts";
 import { CARD_SYMBOL, words } from "../shared/theme/symbols.ts";
 import { EnemyFace, PersonFace } from "../shared/ui/Face.tsx";
-import { Fist, Pips, Sym } from "../shared/ui/Sym.tsx";
+import { Drawing, Fist, Pips, Sym } from "../shared/ui/Sym.tsx";
 import type { TipWords } from "../shared/ui/Tip.tsx";
 import { useTip } from "../shared/ui/Tip.tsx";
 import { tapScale, useTapPad } from "../shared/ui/TapPad.tsx";
@@ -37,6 +37,7 @@ import { bandOf } from "./band.ts";
 import { signed } from "./chips.ts";
 import { STANDS, fxOf } from "./fx/fx.ts";
 import type { EncounterModel } from "./model.ts";
+import { ruleDrawing } from "./rule-things.ts";
 import { UnderFile } from "./Says.tsx";
 import { at } from "./place.ts";
 import { CoinSlot } from "./CoinSlot.tsx";
@@ -422,7 +423,8 @@ function WayView(props: { readonly w: Way; readonly m: EncounterModel; readonly 
       <span className="enc-way enc-deed" data-deed={w.mark} data-missed={w.missed ? "true" : undefined}>
         <span className="enc-syms">
           {w.enemy !== null && <EnemyFace enemy={w.enemy} act={m.act} size={26 * u} />}
-          <span className="display" style={{ fontSize: `max(1em, ${16 * u}px)` }}>{w.mark}</span>
+          {w.pic === undefined ? <span className="display" style={{ fontSize: `max(1em, ${16 * u}px)` }}>{w.mark}</span> : <Drawing svg={ruleDrawing(w.pic.pic)} size={24 * u} name={w.pic.pic} />}
+          {w.pic?.n !== undefined && <span className="display num" style={{ fontSize: `max(1em, ${16 * u}px)` }}>{w.pic.n}</span>}
         </span>
         {w.count > 1 && <Pips count={w.count} placed={w.placed} ghost={0} label={`${w.placed} of ${w.count}`} scale={u} />}
       </span>

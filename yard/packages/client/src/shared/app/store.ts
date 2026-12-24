@@ -1413,7 +1413,8 @@ export class Store {
       return this.emit();
     }
     if (!this.spendable().has(uid)) {
-      return this.refuse("That card cannot be spent.");
+      // The card goes back to the hand and the screen says no: words beside it say nothing more (a reader, 2026-12-24).
+      return this.refuse(null);
     } else if (this.staging.spend.length >= obs.screen.spendLimit) {
       return this.refuse("Your spend slots are full.");
     } else {
@@ -1613,7 +1614,7 @@ export class Store {
   }
 
   /** He is refused what he asked for, and told why. */
-  refuse(why: string): void {
+  refuse(why: string | null): void {
     this.noes++;
     this.setStatus(why);
   }

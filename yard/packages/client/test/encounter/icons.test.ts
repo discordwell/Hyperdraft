@@ -4,16 +4,19 @@
 // picture has its explanation, which a finger reaches as the pointer does (Tip.tsx: whatever carries `data-tip`).
 
 import { beforeAll, describe, expect, it } from "vitest";
-import type { CardUid, CaseId } from "@yard/core";
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import type { CardUid, CaseId, LeadPay } from "@yard/core";
 import type { CaseRoom, RuleSign } from "@yard/mechanics";
 import { noir } from "@yard/content-noir";
 import { ruleDrawing } from "../../src/encounter/rule-things.ts";
+import { PayMark } from "../../src/run/parts.tsx";
 import { firstTurnSession } from "../../src/shared/hooks/fixtures.ts";
 import type { Store } from "../../src/shared/app/store.ts";
 import type { Stands } from "../shared/markup.ts";
 import { inAttr, inClass, picturesOf, placeOf, pressedOf, reached, textsOf } from "../shared/markup.ts";
 import { testStore } from "../shared/store-runs.ts";
-import { assets, frameAt, phoneFrame, render } from "./helpers.ts";
+import { assets, frameAt, phoneFrame, render, tagsWith } from "./helpers.ts";
 
 const roomOf = (id: string): CaseRoom => (noir.content.cases[id as CaseId]!.mech?.["case"] ?? {}) as CaseRoom;
 const ODD = Object.keys(noir.content.cases).filter((id) => roomOf(id).says !== undefined);
@@ -100,6 +103,23 @@ describe("a fight's page", () => {
     const pic = (id: string): string | undefined => /data-rule-sign="([^"]*)"/.exec(render(begun(id), frameAt(1728, 934)))?.[1];
     // The +3 for each card held is on Farrell's blow, so the sign wears what he hits with.
     expect([pic("the_eleventh_day_of_the_dance"), pic("the_back_room_at_dunphys")]).toEqual(["club", "hand"]);
+  });
+
+  // Regression (a reader of every sign, 2026-12-24): "Closed by turn 4", "Later" and "POT" stood as words where a picture and
+  // a number say as much.
+  it("draws a way of ending a case that names a number, and a deed, as a thing and its number", () => {
+    const ways = [...Object.values(noir.content.cases).flatMap((c) => ((c.pays?.length ?? 0) > 1 ? c.pays! : [])), ...Object.values(noir.content.jobs?.kinds ?? {}).flatMap((j) => (j.pays ?? []).flat())];
+    // The one health he has left is a man's, and stands on his bar.
+    expect(ways.filter((w) => w.mark === undefined && /\d|\bturn\b/.test(w.says)).map((w) => w.says)).toEqual(["He talks, with 1 health left"]);
+    const pay = { gold: 10, card: false, relic: false, says: "Closed by turn 4", mark: { pic: "clock", atMost: 4 } } as LeadPay;
+    const drawn = (p: LeadPay, turn?: number) => tagsWith(renderToStaticMarkup(createElement(PayMark, { pay: p, size: 20, ...(turn === undefined ? {} : { turn }) })), { "data-pay-mark": "clock" }).map((t) => /data-n="([^"]*)"/.exec(t)![1]);
+    // On the lead at most 4; in the fight the turn it is before it, until it is too late.
+    expect([drawn(pay), drawn(pay, 2), drawn(pay, 5)]).toEqual([["\u22644"], ["2/4"], ["\u22644"]]);
+    const deeds = Object.values(noir.content.cases).flatMap((c) => c.beats.flatMap((b) => b.steps.flatMap((s) => s.goals.filter((g) => g.goal === "deed"))));
+    expect(deeds.filter((d) => d.pic === undefined && /[a-z]/i.test(d.mark)).map((d) => d.mark)).toEqual([]);
+    for (const d of deeds) if (d.pic !== undefined) expect(() => ruleDrawing(d.pic!.pic), d.mark).not.toThrow();
+    // The word itself is on no tile.
+    expect(textsOf(render(begun("the_back_room_at_dunphys"), frameAt(1728, 934))).filter((s) => /^pot$/i.test(s))).toEqual([]);
   });
 
   it.each(PAGES)("has no sentence on it that is not a card's, a name or the story's, on %s", (_, frame) => {

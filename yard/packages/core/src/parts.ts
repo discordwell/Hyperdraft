@@ -12,7 +12,7 @@
 import type { IntentView } from "./observe.ts";
 import { deedOpen } from "./engine/deeds.ts";
 import type { CardId, EnemyId, EnemyUid, FlagId, StepKey, RelicId } from "./ids.ts";
-import type { EnemySlot, HowDone, StepDef, StepGrowth } from "./content.ts";
+import type { DeedPic, EnemySlot, HowDone, StepDef, StepGrowth } from "./content.ts";
 import { asked } from "./run/difficulty.ts";
 import { grownStep } from "./content.ts";
 import { isThroughBlock } from "./ops.ts";
@@ -64,7 +64,7 @@ export type GoalView =
   | { readonly goal: "symbols"; readonly accepts: readonly Sym[]; readonly count: number }
   | { readonly goal: "defeat"; readonly enemy: EnemyId; readonly cast: string | null; readonly done: boolean }
   /** Something done (content DeedGoal), its words and its tile's mark, whom it is about, and how often it is done of how often it must be. */
-  | { readonly goal: "deed"; readonly says: string; readonly mark: string; readonly enemy: EnemyId | null; readonly count: number; readonly done: number; /** It can be done no more: he is gone, or the round is over. */ readonly missed: boolean };
+  | { readonly goal: "deed"; readonly says: string; readonly mark: string; /** Its picture, where `mark` is a word (content DeedGoal). */ readonly pic?: DeedPic; readonly enemy: EnemyId | null; readonly count: number; readonly done: number; /** It can be done no more: he is gone, or the round is over. */ readonly missed: boolean };
 
 /** One thing an effect does, in order (rule 68), as a glyph and a number. */
 export type PartView =
@@ -430,7 +430,7 @@ function byThen(at: PartsAt, actor: StatusStacks | null, attack: boolean): ByThe
 export function goalsOf(es: EncSim, def: StepDef, deeds = 0): GoalView[] {
   return def.goals.map((g): GoalView => {
     if (g.goal === "symbols") return { goal: "symbols", accepts: g.accepts, count: g.count };
-    if (g.goal === "deed") return { goal: "deed", says: g.says, mark: g.mark, enemy: "enemy" in g.deed ? g.deed.enemy : null, count: g.count, done: Math.min(g.count, deeds), missed: !deedOpen(es, g.deed) };
+    if (g.goal === "deed") return { goal: "deed", says: g.says, mark: g.mark, ...(g.pic === undefined ? {} : { pic: g.pic }), enemy: "enemy" in g.deed ? g.deed.enemy : null, count: g.count, done: Math.min(g.count, deeds), missed: !deedOpen(es, g.deed) };
     const target = g.enemy;
     const cast = typeof target === "object" ? target.cast : null;
     // A cast name names its slot's enemy (rule 146).
