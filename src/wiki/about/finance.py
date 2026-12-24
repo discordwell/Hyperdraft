@@ -1,0 +1,231 @@
+"""What people ask about the cards of Finance while they play. `tests/wiki/about/test_about_finance.py` plays it.
+
+The first half is made for every card of the decks out of its data and what the core does with it; `RULES` and `ADVICE` are written."""
+from __future__ import annotations
+
+import re
+from collections.abc import Iterator
+
+from src.cards.finance.floor import DECKS
+from src.engine import finance_core as C
+from src.engine.finance_core import CARDS, Card, Floor, Piece
+from src.wiki.about import Row
+
+SERVED = [CARDS[name] for name in dict.fromkeys(n for deck in DECKS.values() for n in deck)]
+NEEDS = {"Merger": "You need two Traders for it.", "Bailout": "You need Debt for it.", "Margin Call": "They must have Debt.", "Audit": "It may be a fixture of yours or theirs, but only an order of theirs.",
+         "Dividend": "You need one without Debt.", "Lemmings": "As many come as there is room for.", "After Hours": "It must be one that has attacked this turn.", "Buyout": "You need room for it on your side.",
+         "Stock Split": "You need room for one more.", "Dead Cat Bounce": "You need room for it on your side.", "To the Moon": "It must have some already.", "Downgrade": "Only one of theirs."}
+"""What an order cannot do without, where its words do not say it."""
+MOMENT = {"attack": "attack", "borrow": "borrow", "comes": "play a Trader from their hand"}
+
+
+def dies_of(order: str, trader: Card, debt: int) -> bool:
+    """Whether this order kills this Trader while it owes so much, by the core itself."""
+    f = Floor()
+    f.phase, f.turn, f.tape = "main", 3, [0] * 9
+    p = Piece("p", trader, 1, 1)
+    p.debt, f.seats[1].floor = debt, [p]
+    f.seats[0].cash, f.seats[0].hand = 9, [("o", CARDS[order])]
+    aims = CARDS[order].aim(f, 0) if CARDS[order].aim else [()]
+    return bool(aims) and C.apply(f, ("play", "o", aims[0])) is None and p not in f.seats[1].floor
+
+
+def _use(card: Card) -> Row:
+    """What it does and when: its words, and the rule of its kind that they do not say."""
+    name, text = card.name, card.text
+    also = [f"what does {name} do", f"how do i use {name}", f"how does {name} work", f"why cant i play {name}", f"what is {name} for"]
+    advised = any(where == name and re.search("[Ww]hen should|before or after", " ".join(row)) for where, *row in (*RULES, *ADVICE))
+    also += [] if advised else [f"when can i play {name}", f"{name} before or after the attack"]
+    if card.kind == C.TRADER:
+        words = " ".join(said for w, (_, said) in C.KEYWORDS.items() if w in card.keywords)
+        when = "" if C.FAST in card.keywords else "It can attack from the turn after it came, and block at once."
+        lends = f"You can borrow {card.credit} on it, in the turn it comes too." if card.credit else "It has no Credit, so you cannot borrow on it."
+        return (name, f"What does {name} do, and when can it attack?", " ".join(filter(None, (text, words, when, lends))), *also, f"can {name} attack right away", f"can {name} block",
+                f"why cant {name} attack", f"can i borrow on {name}", f"how much can i borrow on {name}")
+    if card.kind == C.ORDER:
+        when = "You can play it before your attack or after it."
+        return (name, f"What does {name} do?" if advised else f"What does {name} do, and when can I play it?", " ".join(filter(None, (text, NEEDS.get(name), when))), *also, f"what can i use {name} on")
+    if card.kind == C.HIDDEN:
+        when = f"You lay it in your turn. In theirs it goes off by itself the first time they {MOMENT[card.springs]}, and then it is gone. You cannot hold it back, and not lay a second one beside it."
+        return (name, f"What does {name} do, and when does it go off?", f"{text} {when}", *also, f"when does {name} go off", f"why did my {name} not go off", f"can i choose when {name} goes off", f"two {name}")
+    if card.kind == C.FIXTURE:
+        second = " A second one beside it does nothing more." if card.single else ""
+        return (name, f"What does {name} do, and how long does it stay?", f"{text} It stays for the whole match, unless they destroy it with [Audit].{second}", *also, f"how do i get rid of their {name}", f"what beats {name}", f"two {name}")
+    gives = [f"+{card.attack}/+{card.health}"] if card.attack or card.health else []
+    gives += [f"room for {card.credit} more Debt"] if card.credit else []
+    words = " ".join(said for w, (_, said) in C.KEYWORDS.items() if w in card.keywords)
+    return (name, f"What does {name} do, and who can wear it?", f"Drag it onto one of your Traders. The wearer has {' and '.join(gives)}. {text or words} It stays on that Trader until it is gone.", *also, f"who should wear {name}",
+            f"can i take {name} off", f"put {name} on a trader")
+
+
+def _beats(card: Card) -> Row:
+    """What gets rid of a Trader."""
+    name = card.name
+    crash = dies_of("Crash", card, 0)
+    owing = [n for n in range(1, 4) if dies_of("Short Sale", card, n)]
+    said = [f"It dies of {card.health} damage in one turn."]
+    if C.SLIPS in card.keywords:
+        said.append("You cannot block it.")
+    sale = "[Short Sale] only while it has " + ("Debt." if owing == [1, 2, 3] else "just 1 Debt.")
+    said.append("[Short Sale] kills it at once, and so does [Crash]." if dies_of("Short Sale", card, 0) else "Neither [Short Sale] nor [Crash] is enough." if not owing and not crash else
+                f"[Crash] kills it, {sale}" if crash else sale.replace("only", "kills it only"))
+    said.append("[Forced Sale] destroys it always, and [Foreclose] once it has 3 Debt.")
+    said.append("When it dies, the other side of it pays its Debt." if C.DEFAULTS in card.keywords else "Whoever owns it pays 1 Capital for each Debt it dies with.")
+    return (name, f"What beats {name}?", " ".join(said), f"how do i kill {name}", f"how do i beat {name}", f"how do i stop {name}", f"what do i do against {name}", f"how do i get rid of {name}", f"does short sale kill {name}",
+            f"does crash kill {name}", f"how much health has {name}", f"{name} is too strong", f"my {name} died and i lost capital")
+
+
+def _past(card: Card) -> Row:
+    """How to set off a face-down order of theirs at the least cost."""
+    first = {"attack": "Attack with one weak Trader alone. It goes off at that attack, and in your next turn the others are safe from it.",
+             "comes": "Play a cheap Trader first: it goes off at the next one that comes from your hand. Lemmings and what [Dead Cat Bounce] brings back do not set it off.",
+             "borrow": "Borrow 1 on your weakest Trader first. [Overdraft] and [To the Moon] do not set it off."}[card.springs]
+    return (card.name, f"How do I get past {card.name}?", f"{first} Or destroy it with [Audit], and it does nothing.", f"how do i beat {card.name}", f"how do i stop {card.name}", f"what do i do against {card.name}",
+            f"get rid of {card.name}", f"avoid {card.name}")
+
+
+RULES: tuple[Row, ...] = (
+    # ---- a Trader that dies, comes back or changes sides, and what it owes
+    ("Umbrella", "Does the Umbrella wipe out the Debt too?", "Yes. The first time its wearer would die it stays, all its Debt is gone, and you pay nothing for it. The Umbrella is used up by that.", "umbrella and debt", "does the umbrella wipe the loan",
+     "umbrella gone", "how often does the umbrella work"),
+    ("Umbrella", "Does the Umbrella help against Forced Sale and Black Swan?", "Yes, against everything that kills: damage, [Forced Sale], [Foreclose] and [Black Swan]. Not against [Riptide], [Buyout] or [Undertow], which kill nobody.", "umbrella against forced sale",
+     "umbrella and riptide", "umbrella black swan", "umbrella foreclose"),
+    ("Pump and Dump", "What if I use Pump and Dump on a Trader with an Umbrella?", "They lose its Attack, and you keep the Trader: only the Umbrella and the Debt are gone.", "pump and dump umbrella", "umbrella and pump and dump together", "default and umbrella"),
+    ("Pump and Dump", "Should I play Pump and Dump before or after attacking?", "After. The Trader hits first and then takes its Attack from them once more, whoever could block. You pay for the Debt it still has when it dies.", "pump and dump before the attack", "when do i play pump and dump",
+     "pump and dump on a trader that has attacked"),
+    ("Golden Parachute", "What does Golden Parachute do with Default or Zombie Company?", "With [Default] they still pay the Debt and 2 more, and you draw 2 cards. On [Zombie Company] they pay its Debt anyway, so there it brings only the 2 cards.", "parachute and default", "golden parachute on zombie company"),
+    ("Golden Parachute", "Does Golden Parachute save my Trader?", "No, it dies all the same. But you do not pay its Debt, and you draw 2 cards. If it only goes back to your hand, you pay the Debt and draw nothing.", "parachute my trader died anyway", "parachute riptide", "parachute or umbrella"),
+    ("Zombie Company", "Do they pay twice with Zombie Company and Default?", "No, once. [Default] takes its Debt off and makes them pay it and 2 more. Then it dies without Debt. If it dies any other way, they pay the Debt alone.", "zombie company and default", "zombie plus default double",
+     "default on zombie company"),
+    ("Zombie Company", "Who pays the Debt of a Zombie Company that I kill?", "You do, if it is theirs: 1 Capital for each Debt. So block it with a small Trader that does not kill it, or send it back with [Riptide]: then they pay.", "i killed the zombie and lost capital", "what do i do about the zombie",
+     "should i kill zombie company"),
+    ("Dead Cat Bounce", "Can I keep the Trader that Dead Cat Bounce brings back?", "Yes: play [Chapter Eleven] on it in the same turn. It starts over, does not die when the turn ends, and you draw a card. Let it attack first. An [Umbrella] keeps it for one turn more only.", "keep the one the dead cat brings back",
+     "dead cat bounce and chapter eleven", "stop it from dying at the end of the turn", "hourglass how do i keep it"),
+    ("Dead Cat Bounce", "Does “when it comes” count again with Dead Cat Bounce or Chapter Eleven?", "Yes for [Night Owl], [Black Swan], [Whale] and [Anglerfish]. No for those that need a target or a choice: [Weasel], [Bloodhound] and [Groundhog] do nothing then.", "night owl draws again",
+     "chapter eleven on night owl", "dead cat bounce black swan", "dead cat bounce whale", "when it comes a second time"),
+    ("Chapter Eleven", "What is left on a Trader after Chapter Eleven?", "Nothing: its Debt, damage, gear and everything it had gained are gone. It has just come, so it cannot attack this turn unless it is Fast. You pay nothing for the Debt.", "chapter eleven and gear",
+     "does chapter eleven keep the umbrella", "chapter eleven cannot attack", "chapter eleven before or after the attack"),
+    ("Undertow", "What sets off Undertow?", "Only a Trader played from the hand. One that comes by [Dead Cat Bounce], [Chapter Eleven], [Lemmings], [Stock Split] or [Buyout] does not set it off.", "undertow and a trader brought back", "undertow dead cat bounce", "undertow lemmings",
+     "does undertow take a trader that comes back", "piranhas and dead cat bounce", "does undertow work on buyout"),
+    ("Undertow", "What if my side is full when Undertow goes off?", "Then it brings you nothing, and it is gone all the same. Eight Traders are the most on a side.", "undertow floor full", "undertow did nothing"),
+    ("Undertow", "Who gets what the Trader does when it comes, if Undertow takes it?", "They do: it does that first, for whoever played it, and then it comes to you. So their [Night Owl] still draws them a card. It can block at once and attack in your next turn.", "undertow night owl", "undertow black swan",
+     "undertow whale", "when can the stolen trader attack"),
+    ("Undertow", "What if Undertow and Piranhas both lie there?", "Then the one you laid first goes off first. If Undertow takes the Trader, the Piranhas leave it alone and wait for the next one.", "undertow and piranhas together", "two orders for the same trader"),
+    ("Riptide", "Do I still pay the Debt when a Trader goes back to my hand?", "Yes, at once: 1 Capital for each, the same as if it had died. What it wore goes to your discard. You must pay for the card again.", "riptide and debt", "they sent my guy back do i still owe", "whale and debt",
+     "back to my hand what about the umbrella"),
+    ("Riptide", "What if Riptide and Poison Pill both lie there?", "Both go off at the same attack, the one you laid first before the other. If Riptide comes second, their strongest goes back to the hand and they pay 3 more for it.", "riptide and poison pill together", "two orders at one attack"),
+    ("Tripwire", "What does Tripwire do when they borrow?", "The Trader they borrow on dies at once and they pay for its Debt. The Cash they keep. [Overdraft], [To the Moon] and Debt you put there yourself do not set it off.", "tripwire and overdraft", "tripwire to the moon", "do they keep the cash with tripwire"),
+    ("Poison Pill", "Why do all my attackers have Debt?", "[Poison Pill] went off: 3 Debt on each attacker, no Cash, and no Attack from it this turn. From your next turn on you can pay it back, and until then each hits for 3 more. [Bailout] takes it off at once.", "attacked and now all of mine owe 3",
+     "what gave my traders debt", "where does this debt come from", "poison pill what now"),
+    ("Buyout", "When can the Trader I bought with Buyout attack?", "In your next turn, or at once if it is Fast. It can block in their turn already. Its Debt is yours now: the Debt it had, and as much more as it costs.", "buyout trader attack", "how much debt after buyout", "buyout who pays the debt",
+     "can i buy a trader with debt"),
+    ("Merger", "Which Trader should come first in a Merger?", "The one that can attack now. The second goes into it with its Attack, Health, Credit, signs, gear and Debt, even if it came only this turn. So its Attack strikes at once. Nobody dies by it.", "merger order", "merger with a trader i just played",
+     "merger can it attack", "what happens to the second one in a merger"),
+    ("Stock Split", "What does the second Trader of Stock Split have?", "The same Attack, Health and Credit, the same gear and signs, and half of the Debt. If the first could attack, so can the second. Damage stays on the first.", "stock split umbrella", "stock split can both attack", "stock split debt", "stock split spent trader"),
+    # ---- the Rate, and who changes it for whom
+    ("Too Big to Fail", "Why did Too Big to Fail stop working?", "It counts only while you have 8 Debt or more in all. When a Trader with Debt dies, goes back to your hand or is paid off and you fall under 8, you pay the Rate again for all that is left.", "too big to fail not working", "too big to fail stopped working",
+     "too big to fail and i still pay", "how much debt for too big to fail"),
+    ("Landlord", "I have Dove or Too Big to Fail. Why do I still pay?", "They have a [Landlord]: with him your Rate is never below 1, whatever makes it lower. What you pay goes to them on top. Destroy him, or owe nothing.", "i have the dove so why do i still pay", "landlord and dove", "landlord and too big to fail",
+     "the rate is 0 and i still pay 1"),
+    ("Dove", "Does a second Dove lower the Rate again?", "Yes, each Dove by 1, but never below 0. It counts for your own bill only. A [Hawk] raises the Rate by 1 for both sides.", "two doves", "does dove help them too", "dove and hawk", "does hawk cost me too"),
+    ("Rate Hike", "Does Rate Hike make my own Debt dearer too?", "Yes. The Rate is 2 higher at the end of this turn of yours and at the end of their next one. So pay your Debt back first, and play it when they owe much.", "rate hike do i pay more", "when do i play rate hike", "how long does rate hike last"),
+    ("Groundhog", "Does Groundhog change the Rate for both sides?", "Yes, tomorrow's Rate is then the same for both. You may also leave it as it is, when today is dearer than tomorrow.", "groundhog leave it", "does groundhog help them", "do i have to use groundhog"),
+    ("Bailout", "When should I play Bailout?", "After your attack and before you end the turn, best on a day with a high Rate. It also takes off what you borrowed this turn, and you keep the Cash. The Attack of the Debt goes with it, so attack first.", "bailout before or after the attack",
+     "does bailout work on debt from this turn", "do i keep the cash after bailout"),
+    ("Overdraft", "Can I use Overdraft on a Trader without Credit?", "Yes, on any Trader of yours: it goes over the Credit. You get 3 Cash at once and it hits for 3 more. You can pay it back from your next turn on, like any Debt.", "overdraft on hare", "overdraft credit is used up", "overdraft over the credit"),
+    ("Loan Shark", "What does Loan Shark count?", "Every Debt their Traders get, borrowed or put there by you: 1 Capital for each, at once. A [Poison Pill] on three attackers is 9. Two Loan Sharks take it twice.", "loan shark and poison pill", "loan shark toxic loan", "two loan sharks", "why do i lose capital when i borrow"),
+    ("Compound Interest", "Whom does Compound Interest choose?", "Their Trader with the most Attack among those without Debt, at the start of each turn of yours. If all of them have Debt, nothing happens.", "compound interest which trader", "how do i avoid compound interest"),
+    # ---- attacks, and whom an order helps
+    ("After Hours", "Do all my Traders attack again with After Hours?", "Only the one you play it on is ready again. But you may attack a second time, and others that have not attacked yet this turn may go with it.", "after hours everybody", "after hours who can attack", "attack twice in one turn", "second attack"),
+    ("After Hours", "Does Lone Wolf get its bonus twice with After Hours?", "Yes. Each time it attacks alone it gets 3 more for the turn, so the second time it has 6 more.", "lone wolf after hours", "lone wolf twice"),
+    ("Lone Wolf", "When does Lone Wolf get its 3 more Attack?", "When it is the only one that attacks. How many Traders stay at home does not matter.", "lone wolf bonus not working", "lone wolf with others"),
+    ("Fox", "Does a face-down order count for Fox, Grasshopper and Ticker?", "Yes, laying one counts as playing an order. Gear, fixtures and Traders do not count.", "what counts as an order", "does umbrella count for fox", "does gear count as an order", "grasshopper did not slip past", "ticker did not draw"),
+    ("Squirrel", "Why did my Squirrel not grow?", "It grows at the start of your turn only if none of your Traders has any Debt. One on anybody stops it, also one that they put there. What it has grown it keeps.", "squirrel didnt grow", "squirrel and debt", "why did golden goose not draw", "fat cat gave me nothing"),
+    ("Black Swan", "Does Black Swan kill my own Traders too?", "Yes, every other Trader with Debt dies, on both sides, and you pay for the Debt of yours. Pay it back first, or play it when only they owe.", "black swan my own", "black swan both sides", "how do i protect myself from black swan"),
+    ("Crash", "Does Crash hit my own Traders too?", "Yes, every Trader on both sides takes 3 damage. Play it when they have more that die of it than you do.", "crash my own", "crash both sides", "when to play crash"),
+    ("Weasel", "Who must kill the Trader that Weasel bets on?", "Nobody in particular: they lose 4 Capital whenever it dies, by you, by them or in a fight, as long as Weasel is still there. If it only goes back to the hand, they lose nothing.", "weasel bet", "weasel dotted line", "how does the bet work"),
+    ("Hummingbird", "Does Hummingbird give Cash when it is blocked?", "Nobody can block it. It gives 1 Cash each time it takes Capital, in your turn, so you can spend it at once.", "hummingbird cash", "how often does hummingbird give cash"),
+    ("Magpie", "When can I use Magpie?", "Once in each turn of yours, from the turn after it came. Any other Trader of yours will do, one that has attacked too. You pay for the Debt of the one that dies.", "magpie does nothing", "how do i use magpie", "magpie the turn it comes"),
+    ("Piggy Bank", "When should I break the Piggy Bank?", "It is gone when you break it, so wait until much is in it: 6 at most. Then give it to a Trader that slips past or tramples, before your attack. The Cash goes in by itself when you end your turn.", "how do i break the piggy bank",
+     "piggy bank full", "how does money get into the piggy bank", "can i take the cash out of the piggy bank"),
+    ("Elephant", "How cheap can Elephant get?", "It costs 7, and 1 less for each Trader of yours without Debt: with seven of them nothing. One with Debt does not count.", "elephant cost", "why is elephant so expensive", "elephant cheaper"),
+    ("Audit", "Can Audit destroy my own fixture?", "Yes, any fixture, yours or theirs, or a face-down order of theirs. Their order does not go off then. You draw a card either way.", "audit on a face down card", "audit does it set it off", "what can audit hit"),
+    ("Hedgehog", "Does Hedgehog hurt whoever it fights when it dies?", "Yes. Whoever fights it takes its 1 Attack and 2 more, whether it lives or not. [Jellyfish] puts 2 Debt on whoever fights it in the same way.", "hedgehog damage", "how much damage does hedgehog do", "jellyfish when it dies"),
+    ("Hyena", "Which deaths count for Hyena, Vulture and Grizzly?", "[Hyena]: your own other Traders. [Grizzly]: theirs. [Vulture]: everybody's but its own. When several die at once, each counts.", "does vulture grow when mine die", "does hyena count itself", "grizzly my own traders", "does a baby roach count"),
+    ("Downgrade", "Can a Trader still borrow after Downgrade?", "No, it has no Credit left. The Debt it has stays, and each still gives it 1 Attack. Gear with Credit gives it some again.", "downgrade and debt", "downgrade how long", "is downgrade for good"),
+    ("Pike", "When does Pike slip past?", "As long as at least one order of yours lies face down. If it goes off before the attack, Pike can be blocked again.", "pike can be blocked", "pike needs an order"),
+    ("Crocodile", "How cheap can Crocodile get?", "It costs 5, and 1 less for each order you have face down: with three of them 2.", "why is crocodile cheap", "crocodile cheaper"),
+    ("Monopoly", "Does Monopoly count when the attacker is blocked?", "Yes: 1 Capital from them to you for every Trader that attacks, blocked or not.", "monopoly blocked", "monopoly how much"),
+    ("Bear Market", "Why are all my Traders so weak?", "They have a [Bear Market]: your Traders without Debt have 2 less Attack. Borrow 1 on a Trader and it has its full Attack again, and 1 more. Or destroy it with [Audit].", "bear market my traders are weak", "my traders have less attack", "minus 2 attack"),
+    ("Golden Calf", "Does Golden Calf help itself?", "No, only your other Traders, and only those with Debt. The first Debt on a Trader beside it is worth 2 Attack and 2 Health.", "golden calf own debt", "golden calf not working"),
+    ("To the Moon", "Can To the Moon go over the Credit?", "Yes. It doubles the Debt whatever the Credit, and you get the Cash for the new half. With [Bailout] in the same turn all of it is gone again before the bill.", "to the moon credit", "to the moon with bailout", "to the moon and bailout together"),
+    # ---- chapters
+    ("#cards", "Do two of the same add up?", "Yes, each does its work by itself: with two [Golden Calf] the others get +2/+4, and two [Dove] lower your Rate by 2. Only a second [Too Big to Fail] does nothing.", "two of the same card", "does it stack", "stack", "two trust funds", "two landlords",
+     "second copy"),
+    ("#attack", "Do I have to block?", "No. Go on without a blocker, and what attacks takes its Attack from your Capital. No Trader of yours steps in by itself.", "can i choose not to block", "let them hit me", "skip the block"),
+    ("#borrow", "Can I borrow after I see who blocks?", "No. When you attack they choose their blocks and it is fought at once. Borrow for the Attack before you attack. Afterwards you can borrow again, but only for the Cash.", "borrow more after they block", "borrow during the attack", "borrow in their turn",
+     "can i borrow when they attack me"),
+    ("#borrow", "Why did my Trader’s Attack go down when I paid back?", "Each Debt is also 1 Attack, so paying it back takes that away. Attack first, and pay back afterwards.", "attack went down after i payed it back", "my trader got weaker", "attack is lower than before"),
+    ("#attack", "Can I attack one of their Traders?", "No. You attack the other side, and they choose which of their Traders steps in the way. For one that you choose you need a card, such as [Short Sale] or [Forced Sale].", "can i attack their animal directly", "attack a trader of theirs", "choose which trader i hit",
+     "how do i kill a trader that does not block"),
+    ("#attack", "They attacked with everything. Can I hit back?", "Yes. Whoever attacked you is spent and cannot block in your turn. Only those that stayed at home can, and those that came after the attack.", "they swung with everything can i just hit back", "are they open now", "who can block after they attacked"),
+    ("#attack", "Does a fight carry over what is left?", "Only with a Trader that Tramples: what its blocker cannot take hits their Capital. All others hit the blocker alone, however weak it is.", "blocked by a tiny trader and no damage", "chump block", "why did my big trader do nothing"),
+    ("#cards", "Does a face-down order stay if it does not go off?", "Yes, it waits as long as it takes, over many turns. It goes off once and only in their turn.", "how long does a face down order stay", "does it go off in my turn", "do face down cards expire"),
+)
+"""What follows from the rules when two things meet. The test plays each."""
+
+
+ADVICE: tuple[Row, ...] = (
+    ("Forced Sale", "Should I keep Forced Sale for something big?", "Yes: it kills anything, so keep it for a [Whale], an [Elephant], a [Grizzly] or a Trader with gear. For a small one, or one with Debt, [Short Sale] is enough and costs 1.", "hold forced sale", "forced sale now or later", "what is worth a forced sale",
+     "short sale or forced sale"),
+    ("Hare", "Hare or Hummingbird first?", "[Hare] in your first turn, because it can attack at once for 2. [Hummingbird] is better later: nobody can block it and it brings 1 Cash with each hit, but one damage kills it.", "hare or hummingbird", "which quick trader first"),
+    ("Hummingbird", "When should I put Debt on Hummingbird?", "In the turn in which it attacks, not before: with 1 Health it dies of the first [Short Sale], and then you pay for the Debt. [Overdraft] gives it 3 Attack that nobody can block.", "overdraft on hummingbird", "protect hummingbird", "umbrella on hummingbird"),
+    ("Groundhog", "Should I keep Groundhog or play it now?", "Play it on a day with Rate 0 or 1 when tomorrow is dearer: then tomorrow is as cheap as today. On a dear day keep it, or play it and leave tomorrow as it is.", "keep groundhog", "when do i play groundhog", "groundhog now or later"),
+    ("Short Sale", "When should I use Short Sale?", "At once on what grows or is hard to block, such as [Squirrel] and [Hummingbird]. Otherwise wait until their Trader has Debt: then it does 4 damage, and they pay for the Debt as well.", "keep short sale", "short sale now or later", "best target for short sale"),
+    ("Crash", "Should I keep Crash?", "Until it kills at least two of theirs more than of yours. Hold your next Traders back in the turn before.", "crash now or later", "hold crash"),
+    ("Umbrella", "Who should get the Umbrella?", "The Trader that owes most or that they will want to kill first: its Debt is gone when it would die. Not one that is cheap and owes nothing.", "umbrella on whom", "who should wear the umbrella", "best trader for the umbrella"),
+    ("Rocket Boots", "Who should get Rocket Boots?", "A Trader with much Attack that has just come: it attacks at once, and has 3 more Credit to borrow on. Keep them for the turn in which you play such a one.", "rocket boots on whom", "best trader for the boots"),
+    ("Audit", "Should I keep Audit?", "Keep it for the fixture their deck lives on, such as [Too Big to Fail], [Trust Fund] or [Ticker], or for a face-down order you are afraid of. If nothing of the kind comes, use it on anything: you draw a card.", "audit now or later", "what is audit good for"),
+    ("Toxic Loan", "When should I play Toxic Loan?", "On a Trader that has just attacked, or in the turn in which you kill it: 3 Debt are also 3 Attack for them. With [Foreclose] after it the Trader is dead for 2 Cash, and they lose 3 Capital.", "toxic loan makes it stronger", "toxic loan on whom",
+     "toxic loan and foreclose"),
+    ("Foreclose", "How do I get 3 Debt on a Trader for Foreclose?", "[Toxic Loan] puts them there at once. [Poison Pill], [Jellyfish] and [Compound Interest] bring some too, and many borrow that much by themselves.", "foreclose no target", "foreclose how"),
+    ("Bluff", "When should I play Bluff?", "Before an attack that would win or hit hard, on the one Trader that could block it. It draws a card, so it is never lost.", "bluff now or later", "best target for bluff"),
+    ("Stock Split", "Whom should I split with Stock Split?", "One that slips past or has much Debt: both have the full Attack of the card and share the Debt. Best before you attack with a Trader that is ready.", "best trader for stock split", "when to play stock split"),
+    ("Magpie", "Whom should I give up for Magpie?", "[Cockroach], because a Baby Roach takes its place, a Lemming, or a Trader that has just attacked and would die anyway.", "best target for magpie", "which trader should die"),
+    ("Default", "When should I play Default?", "After you have borrowed all you can on the Trader and attacked with it. They pay the whole Debt and 2 more. [Zombie Company] carries most: with 6 Debt that is 8 Capital.", "best trader for default", "default now or later"),
+    ("Undertow", "Which face-down orders should I lay?", "Different kinds, for each waits for something else: [Piranhas] and [Undertow] for a Trader, [Riptide] and [Poison Pill] for an attack, [Tripwire] for borrowing. With a [Dark Pool] lay one a turn, because only the first of a turn draws a card.",
+     "which order should i lay first", "should i lay all my face down cards"),
+    ("Whale", "When should I play Whale?", "When they have several Traders that cost 3 or less: they all go back to the hand and pay their Debt. Play it before your attack, for then hardly anybody is left to block.", "whale before or after the attack", "keep whale"),
+    ("Golden Calf", "Should I protect Golden Calf?", "Yes. When it dies, all others with Debt lose 1 Attack and 2 Health at once. Attack with the others and leave it at home.", "golden calf attack or stay", "golden calf died and all the others too"),
+    ("#cards", "How do I set off their face-down orders without losing much?", "Give them something small: attack with one weak Trader alone, play a cheap one before a dear one, and borrow 1 on your weakest first. Each goes off once. [Audit] destroys one before it does anything.",
+     "how do i set off their hidden cards", "what are they hiding", "scared of the face down cards", "envelopes what do i do", "attack into face down cards", "should i attack when they have envelopes"),
+    ("#cards", "Does the computer attack into my face-down orders?", "Yes, mostly. It often sends only one Trader into them and keeps the others at home, so a [Riptide] may catch only a small one.", "will the computer attack into my face down cards", "does the computer fear my envelopes", "why does the computer not attack"),
+    ("To the Moon", "When should I play To the Moon?", "On a Trader with 4 Debt or more, on a day with Rate 0 or with [Bailout] in hand: 4 more Attack, and 2 Cash over its price. Attack in the same turn.", "to the moon now or later", "best trader for to the moon"),
+    ("Unicorn", "What is Unicorn good for?", "It can carry 8 Debt: that is up to 8 Cash in one turn and 10 Attack. Put the [Umbrella] or the [Golden Parachute] on it, for one that owes so much is the first they will want to kill.", "is unicorn any good", "unicorn 8 credit", "how do i use unicorn"),
+    ("Hawk", "What goes well with Hawk?", "Having no Debt yourself: it raises the Rate for both, and then only they pay. With a [Landlord] beside it what they pay comes to you.", "hawk and landlord", "is hawk bad for me"),
+    ("Hyena", "What should I play first, Hyena or the ones that die?", "[Hyena] and [Vulture] first, the deaths after: they count only what dies while they are there. The same goes for [Grizzly] before [Margin Call].", "hyena before lemmings", "vulture first", "grizzly before margin call"),
+    ("Hot Tip", "When should I play Hot Tip?", "Early in your turn, before you spend your Cash, because what you take may be the card you want to play. With a [Ticker] keep it for a turn with a second order.", "hot tip now or later", "best time for hot tip"),
+    ("#start", "Which cards should I swap before the first turn?", "Those that cost 4 or more, but for one. You begin with 2 Cash and have 3 in the next turn, so you want a Trader for the first turn and one for the second. Swapping costs nothing.", "should i swap my first hand", "which cards to keep", "keep or swap",
+     "mulligan", "what do i send back"),
+    ("#rate", "Should I pay back all my Debt every turn?", "No. At Rate 0 a Debt costs nothing tonight, at 1 little, and each is 1 Attack as well. Pay back before you end a turn at Rate 2 or 3, and on a Trader that is about to die.", "pay back everything", "when should i pay back", "pay back now or later", "keep the debt or pay it"),
+    ("#rate", "Tomorrow is a dear day. What do I do?", "Today only today's Rate counts, so what you owe tonight is not dearer yet. Keep Cash in your next turn and pay back before you end it, or have the ones that owe attack and get rid of them.", "storm tomorrow what do i do", "rate 3 tomorrow", "a storm is coming"),
+    ("#borrow", "Does the computer borrow much?", "Yes, above all on days with Rate 0. Before a dear evening it has mostly paid back.", "does the computer go into debt", "how much does the computer borrow", "why does the computer borrow so much"),
+    ("#rate", "What is the best day to borrow much?", "A day with Rate 0: what you owe that evening costs nothing. Look at the next days too, and pay back before a 2 or a 3 comes, or win by then.", "best day to borrow a lot", "borrow today or tomorrow", "is today a good day to borrow"),
+    ("#rate", "I owe too much. How do I get out?", "Attack with the Traders that owe, then pay back what you can: 1 Cash takes 1 Debt off, and unspent Cash is lost anyway. [Bailout] and [Chapter Eleven] wipe it out. A Trader with Debt that dies costs only 1 for each, once, and that is less than two dear days.",
+     "too much debt what now", "how do i get out of debt", "i will die from the bill", "my bill is too high", "bill kills me next turn"),
+    ("#death", "What do I do with a Trader that is about to die?", "Use it first: borrow what it can still carry if you need Cash, attack with it, and then let it go. [Pump and Dump], [Default] and [Magpie] get something for it. Do not leave much Debt on it, for you pay for that.", "my trader will die anyway",
+     "about to lose my trader"),
+    ("#start", "I am far behind. What can I do?", "Keep enough blockers at home and owe nothing, so that only their attack can hurt you. A lead in the first turns says little: whoever was ahead then won hardly more often than the other.", "i am losing what now", "can i still win", "how do i come back", "way behind on capital"),
+    ("#turn", "No Cash left but still cards in my hand. What now?", "You do not lose by it. Borrow: a Trader with a dashed slip left gives 1 Cash for each Debt, at once. If that is not worth the Rate, attack and end the turn. The cards stay in your hand.", "no money left but still cards in my hand", "do i lose if i have 0 cash", "out of cash", "nothing i can pay for"),
+)
+"""Which of two, and now or later: out of the guides of the decks and the matches counted for them (`src/table/guides/finance`)."""
+
+
+def about() -> Iterator[Row]:
+    for card in SERVED:
+        yield _use(card)
+        if card.kind == C.TRADER:
+            yield _beats(card)
+        elif card.kind == C.HIDDEN:
+            yield _past(card)
+    yield from (*RULES, *ADVICE)

@@ -118,10 +118,26 @@ export const known = (card: Card | undefined): card is Card => typeof card?.name
  * just done and not one that is spent. Those that can attack have all of it. */
 export const arrived = (board: Hearthstone, who: 'you' | 'foe', card: Card): boolean => who === 'you' && board.active === 'you' && !!card.new && !card.can_attack;
 
+/** How many of its stones shine: those whose mana is not spent. When it is the other's turn, those of the turn to come. */
+export function shining(side: Side, now: boolean): number {
+  if (!now) return side.stones - side.dim_next;
+  return Math.max(0, Math.min(side.stones - side.dim_now, side.mana - 1));
+}
+
+const sum = (n: unknown) => (typeof n === 'number' ? n : 0);
+/** What blows have dealt to a side's hero between two boards, as the board counts it: anew each turn. */
+const counted = (was: Hearthstone, now: Hearthstone, who: 'you' | 'foe'): number => (
+  sum(now[who].damage_this_turn) - (was.turn === now.turn && was.active === now.active ? sum(was[who].damage_this_turn) : 0));
+
+/** Armor that a hero gives away himself (Shield Rush throws it): it is gone, and no blow has taken it. */
+export function gaveArmor(was: Hearthstone, now: Hearthstone, who: 'you' | 'foe'): number {
+  const a = was[who], b = now[who];
+  return typeof b.armor === 'number' && typeof b.damage_this_turn === 'number' && !(b.life < a.life) && counted(was, now, who) <= 0 ? Math.max(0, a.armor - b.armor) : 0;
+}
+
 /** What a side's hero loses in blows between two boards, also what is more than he has left. In a preview any number may be open. */
 export function dealt(was: Hearthstone, now: Hearthstone, who: 'you' | 'foe'): number {
-  const sum = (n: unknown) => (typeof n === 'number' ? n : 0), a = was[who], b = now[who];
+  const a = was[who], b = now[who];
   if (typeof b.life !== 'number' || typeof b.armor !== 'number') return 0;
-  const before = was.turn === now.turn && was.active === now.active ? sum(a.damage_this_turn) : 0; // it counts anew each turn
-  return Math.max(a.life + a.armor - b.life - b.armor, sum(b.damage_this_turn) - before, 0);
+  return Math.max(a.life + a.armor - b.life - b.armor - gaveArmor(was, now, who), counted(was, now, who), 0);
 }

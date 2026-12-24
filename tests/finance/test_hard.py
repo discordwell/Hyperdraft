@@ -37,6 +37,15 @@ def test_hard_takes_the_win_on_the_table():
     assert all([_turn(f.copy(), seed).winner == 0 for seed in range(8)])
 
 
+def test_hard_wins_with_the_blow_it_has_and_not_by_the_empty_library_after_it():
+    """Both win, and it ended its turn with the blow standing there (a critic saw Hard do so in Nine Fires, 2026-12-24)."""
+    f = table(["Hummingbird"], [("Stag", 6), ("Dove", 1), ("Golden Calf", 1), "Too Big to Fail"], ["Bluff", "Cheetah"], 4,
+              capital=(14, 4), tape=[3, 1, 0, 1])
+    at(f, "Stag").spent = at(f, "Dove").spent = True
+    f.seats[1].library = []
+    assert win.winning(f, 0, 8000)[-1][-1] == ("fight",)
+
+
 def test_hard_stays_home_where_the_blow_that_kills_it_is_in_sight():
     """Their Elephant tramples for 12 and Hard has 9 Capital: whoever it sends cannot stand in the way. It sent the Vulture."""
     f = table(["Vulture", "Zombie Company", "Estate Sale", "Estate Sale"], ["Landlord", "Landlord", "Elephant", "Trust Fund", "Monopoly"],
