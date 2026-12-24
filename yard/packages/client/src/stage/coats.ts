@@ -55,8 +55,8 @@ export const COATS: Readonly<Record<string, readonly (readonly Dye[])[]>> = {
     [{ ...GREY, sat: [-1, 0.42], light: [-1, 0.8], to: [0.1, 0.3, 0.5, 1.75] }],
   ],
   lamplighter: [
-    [{ hue: [0.87, 0.09], sat: [0.07, 2], light: ANY, to: [0.42, 0.9, 0.06, 0.86] }],
-    [{ hue: [0.87, 0.09], sat: [0.07, 2], light: ANY, to: [0.61, 1, 0.12, 0.84] }],
+    [{ hue: [0.9, 0.125], sat: [0.05, 2], light: ANY, to: [0.42, 0.9, 0.06, 0.86] }],
+    [{ hue: [0.9, 0.125], sat: [0.05, 2], light: ANY, to: [0.61, 1, 0.12, 0.84] }],
   ],
   usher: [
     [{ hue: [0.86, 0.1], sat: [0.24, 2], light: ANY, to: [0.42, 0.8, 0, 0.95] }],
