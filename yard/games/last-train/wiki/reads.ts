@@ -295,6 +295,7 @@ const FOE_TERMS: Readonly<Record<FoeWord, Says>> = {
   kick: makes(T.loose),
   call: NONE,
   halve: reads(T.heat),
+  bet: reads(T.highball),
 };
 
 function saysOf(a: Act): Says {

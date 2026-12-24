@@ -2,6 +2,7 @@
 // with no row, or two, fails to compile here. The join is made at the first look-up, as the acts' is (../table.ts).
 
 import type { FoeCar, FoeData } from "../../types.ts";
+import { BET_WORDS } from "./bets.ts";
 import { isFoeCar } from "./cars.ts";
 import { FIRST_TRAITS, FIRST_WORDS } from "./first.ts";
 import { HIT_WORDS, HURT_TRAITS } from "./hurt.ts";
@@ -17,10 +18,11 @@ const families = () => ({
   hand: { foe: TOLL_WORDS },
   guard: { trait: HURT_TRAITS, hit: HIT_WORDS },
   load: { foe: WRECK_WORDS, trait: WRECK_TRAITS },
+  bets: { foe: BET_WORDS },
 });
 
 let joined: { readonly words: Readonly<Record<FoeWord, FoeWordRow>>; readonly traits: Readonly<Record<FoeTrait, FoeTraitRow>> } | null = null;
-const table = () => (joined ??= { words: { ...FIRST_WORDS, ...MOVE_WORDS, ...TOLL_WORDS, ...WRECK_WORDS }, traits: { ...FIRST_TRAITS, ...HURT_TRAITS, ...WRECK_TRAITS } });
+const table = () => (joined ??= { words: { ...FIRST_WORDS, ...MOVE_WORDS, ...TOLL_WORDS, ...WRECK_WORDS, ...BET_WORDS }, traits: { ...FIRST_TRAITS, ...HURT_TRAITS, ...WRECK_TRAITS } });
 
 export const foeWordRow = (word: FoeWord): FoeWordRow => table().words[word];
 

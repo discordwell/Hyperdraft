@@ -36,7 +36,7 @@ import { lay, layMenu, layName, layOf, layProblem, laysRead, lift, liftName, lif
 import { cinderCount } from "./family/load.ts";
 import { cinderHit, costsLess, goesTo, healthFor } from "./family/play.ts";
 import { foesCar } from "./foe-words/cars.ts";
-import { endsTheFight, enemyOpApply, enemyOpHit, enemyOpText, movesAgain, roomEmpties, settleFoes, smoked } from "./foes.ts";
+import { endsTheFight, enemyOpApply, enemyOpHit, enemyOpNow, enemyOpText, movesAgain, roomEmpties, settleFoes, smoked } from "./foes.ts";
 import { carHit, hitLanded, hitWords, keptBlock } from "./hits.ts";
 import { hearWon } from "./hear.ts";
 import { holdsNow } from "./holds.ts";
@@ -196,6 +196,7 @@ const typed: Mechanic<TrainState, TrainRun> = {
   enemyOp: {
     apply: (es, s, ev, n, by) => enemyOpApply(ctxOf(es, s), ev, n, by),
     text: enemyOpText,
+    now: (es, s, ev, n, by) => enemyOpNow(ctxOf(es, s), ev, n, by),
     hit: (es, s, ev, n, by) => enemyOpHit(ctxOf(es, s), ev, n, by),
   },
   foes: { again: (es, s, foe) => movesAgain(ctxOf(es, s), foe) },
