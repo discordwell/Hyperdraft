@@ -233,7 +233,7 @@ export function giftWords(game: Game, run: RunState | null, g: CallerGift): stri
   if ("maxHp" in g) return `${g.maxHp} more max health`;
   if ("exhibit" in g) return game.content.flags[g.exhibit]?.name ?? g.exhibit;
   if ("sends" in g) return `${a(game.content.enemies[g.sends]?.name ?? g.sends)} in this act's boss fight`;
-  if ("relic" in g) return inside(relicText({ game, combat: null }, relicDef(game.content, g.relic)));
+  if ("relic" in g) return inside(relicText({ game, combat: null }, relicDef(game.content, g.relic), undefined, run ?? undefined));
   // Said before he pays for it: with a full kit he gets gold and not the piece.
   if ("piece" in g && noRoom(run, g.piece) !== null) return `${sumSaid(wordsOf(game), noRoom(run, g.piece) ?? 0)}, for you have one in your kit`;
   if ("piece" in g) return `${inside(pieceFor(run, g.piece).name)}, ${pieceDoes(game, run, pieceFor(run, g.piece).kind)}`;

@@ -12,7 +12,7 @@ Three acts. Each is a map of stops and an end, and each kind of stop gives in it
 | Signal | a deal | two to four choices with their price and what they give, one of them for nothing |
 | Wreck | seen on the map | a card (rare, refitted) or a part for hull, and more for more hull, unseen |
 | Cover | spent | hours: mend, refit a card, clear a jam, break up a ship for hull |
-| Foundry | bought | for steel, and one steel is one hull: parts, a card of each kind, refitted, hull as much as she likes (`plates:N` in one go), a ship lost for good built again, a card struck off |
+| Foundry | bought | for steel, and one steel is one hull: parts, a card of each kind, refitted, hull as much as she likes (`plates:N` in one go), a card struck off; a ship lost for good built again, which no card is any more since 23 December 2026 (a run begun before that may have one) |
 | End of an act | a card, and one thing | the captain who holds it and never gets away. As with any captain, and the rarest of his deck come first; he holds out three parts, his own and two she has not, by lot, and she takes one or none; no crew, for half of what she lacks is mended, on Regular all of it, and the next map lies open |
 
 What goes with two things she has taken comes a little more often, and nothing says so (`LEANS`, `ROAD.families`). `node run/builds.mjs` counts how much a run gives somebody who builds on one thing.

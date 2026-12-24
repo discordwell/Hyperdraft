@@ -13,7 +13,7 @@
 // events, so a car coupled at the whistle stands on the stage before it fires. The shown log wraps each car's fire and
 // its acts in a `car` block, so the cue table sets the car's pose and shot before its hits (contract.md, `shown`).
 
-import type { Action, CardUid, EncSim, EventBlock, Game, GameEvent, GameState, LogEntry, Observation, Profile, RunState, View } from "../../../packages/core/src/index.ts";
+import type { Action, CardUid, EncSim, EventBlock, Game, GameEvent, GameState, LogEntry, Observation, Profile, RelicId, RunState, View } from "../../../packages/core/src/index.ts";
 import {
   NEW_PROFILE,
   actionKey,
@@ -48,7 +48,7 @@ import { game } from "../content/index.ts";
 import { BOXCAR, CINDER, fight } from "../content/keys.ts";
 import { RIDERS, isRider } from "../content/riders.ts";
 import type { StartId } from "../content/starts.ts";
-import { STARTS, openFight, startRun } from "../content/starts.ts";
+import { STARTS, openFight, startRun, startState } from "../content/starts.ts";
 import { asKeptNow, laidAgain } from "./carried.ts";
 import { roadOf, trainRunOf } from "../mechanics/road/state.ts";
 import { stopNow, stopsAhead } from "../mechanics/road/stops.ts";
@@ -56,24 +56,31 @@ import { carriedWords } from "../mechanics/road/terms.ts";
 import { standsOnTrain } from "../mechanics/road/train.ts";
 import { aimOf, aimPayload, aimedAt } from "../mechanics/train/aim.ts";
 import { flungAt } from "../mechanics/train/fling.ts";
+import { betsOn } from "../mechanics/train/foe-words/bets.ts";
+import { asNow, burstIn } from "../mechanics/train/foe-words/bursts.ts";
 import { decoyAt, foesCar } from "../mechanics/train/foe-words/cars.ts";
 import { foeDataOf } from "../mechanics/train/data.ts";
 import { actAhead, aimAhead, layAhead, liftAhead, playAhead, movesAfter, turnAhead } from "../mechanics/train/forecast.ts";
-import { holding } from "../mechanics/train/holds.ts";
+import { holding, holdsNow } from "../mechanics/train/holds.ts";
 import { layPayload, layProblem, liftPayload, liftProblem } from "../mechanics/train/lays.ts";
 import { leverCost, parsePayload, payloadOf, whistleEnds, whistlePrice } from "../mechanics/train/payload.ts";
+import { isCopied } from "../mechanics/train/foe-words/copies.ts";
 import { ctxOf, trainIn } from "../mechanics/train/port.ts";
 import { boltedOf } from "../mechanics/train/bolted.ts";
-import { berthCards, fightFlatcars } from "../mechanics/train/runstate.ts";
+import { fightFlatcars, trainCount } from "../mechanics/train/carriages.ts";
+import { playsNow } from "../mechanics/train/plays-now.ts";
+import { berthCards } from "../mechanics/train/runstate.ts";
 import { trainTuning } from "../mechanics/train/tuning.ts";
 import type { AshState, Lever, TrainCtx, TrainRun } from "../mechanics/types.ts";
 import { ASH, LEVERS, TRAIN, at } from "../mechanics/types.ts";
+import type { End, Held, LeverThen, PlaysIn } from "./ahead.tsx";
 import { keepAhead } from "./ahead.tsx";
 import type { Riding } from "./rail/parts.ts";
-import { NO_RIDING, ridingAfter, ridingNext } from "./rail/parts.ts";
+import { NO_RIDING, ridingAfter, ridingNext, withCopies } from "./rail/parts.ts";
 import { lastWordsOf } from "./said.ts";
 import type { AshView, BurntBackEvent, FightObs, Lay, LeavesEvent, LtAction, LtEvent, LtObs, LtState, LtView, Pull, PullPrice, RidesEvent, RoadDid, RoadObs, RunTrain, Shape, Started, StopSeen, TrainView, TurnAhead } from "./shape.tsx";
-import { BLOCK, berthOfPayload, layKey, liftKey, openKey, readKey } from "./shape.tsx";
+import { BLOCK, berthOfPayload, isHouse, layKey, liftKey, openKey, readKey } from "./shape.tsx";
+import { TRIAL } from "./trying.ts";
 import { ALIGHT_ALREADY } from "./words.tsx";
 
 const STATUSES = statusTableOf(game);
@@ -120,21 +127,72 @@ function pullRefused(g: Game, s: GameState, lever: Pull): string | null {
   if (!onTurn(s) || pulls(g, s, lever)) return null;
   const why = payloadsOf(g).problem(quiet(g, s), payloadOf({ lays: [], lever }));
   if (why !== null) return sentence(why);
-  return lever === "wide" ? ALIGHT_ALREADY : "No carriage holds a card yet, so there is no pass to make.";
+  return lever === "wide" ? ALIGHT_ALREADY : "No carriage holds a card yet.";
 }
 
-/** A pull's price as the module reckons it (payload.ts `whistlePrice`), why it can't be made, and what it would do. */
+/**
+ * The Cinders a pull drops: those it drops in that turn, and only where it would do nothing the module's reckoning off the
+ * train as it stands (payload.ts `whistlePrice`). Regression (a player's look, 2026-12-24): it said 4 and 3 fell, for a
+ * carriage had taken another off the train before the Highball came.
+ */
+const dropsOf = (ctx: TrainCtx, lever: Pull, would: TurnAhead | null): number => would?.drops ?? whistlePrice(ctx, { lays: [], lever }).cinders ?? 0;
+
+/** A pull's price, why it can't be made, and what it would do. */
 function pullPrice(g: Game, s: GameState, ctx: TrainCtx, lever: Pull, pulled: TurnAhead | null): PullPrice {
   const energy = leverCost(ctx, lever);
-  return { energy, cinders: whistlePrice(ctx, { lays: [], lever }).cinders ?? 0, why: pullRefused(g, s, lever), would: pulled ?? wereItPaid(g, s, lever, energy) };
+  const would = pulled ?? wereItPaid(g, s, lever, energy);
+  const barred = lever === "wide" && holdsNow(ctx, "noWideOpen");
+  return { energy, cinders: dropsOf(ctx, lever, would), why: pullRefused(g, s, lever), would, ...(barred ? { barred } : {}) };
+}
+
+/** What each card of the hand would do played now, for those whose words do not say it by themselves. */
+const playsOf = (g: Game, s: GameState): PlaysIn =>
+  new Map((s.screen.screen === "encounter" ? s.screen.enc.piles.hand : []).flatMap(({ uid }) => {
+    const does = playsNow(g, s, uid);
+    return does === null ? [] : [[uid as unknown as number, does] as const];
+  }));
+
+/** The fight with at least so much energy left in it. */
+function paidFor(s: GameState, energy: number): GameState {
+  const paid = cloneState(s);
+  if (paid.screen.screen === "encounter") paid.screen.enc.player.energy = Math.max(energy, paid.screen.enc.player.energy);
+  return paid;
 }
 
 /** What a pull there is too little energy for would do, were there just enough; null for one that does nothing. */
 function wereItPaid(g: Game, s: GameState, lever: Pull, energy: number): TurnAhead | null {
-  const paid = cloneState(s);
-  if (paid.screen.screen !== "encounter" || paid.screen.enc.player.energy >= energy) return null;
-  paid.screen.enc.player.energy = energy;
+  const paid = paidFor(s, energy);
   return pulls(g, paid, lever) ? turnAhead(g, paid, payloadOf({ lays: [], lever })) : null;
+}
+
+/** Any end of the turn the page may ask for, with at least `least` energy for it once what goes before it is done. */
+function readEnd(g: Game, s: GameState, w: End, least?: number): TurnAhead | null {
+  const payload = payloadOf({ lays: [], lever: w.lever });
+  if (w.play !== undefined) return playAhead(g, s, w.play, payload, least);
+  if (w.lay !== undefined) return layAhead(g, s, w.lay, payload, least);
+  if (w.lift !== undefined) return liftAhead(g, s, w.lift, payload, least);
+  return w.sight === undefined ? turnAhead(g, s, payload) : aimAhead(g, s, w.sight, payload);
+}
+
+/**
+ * The lever as a card held would leave it, let go where it is. Why a pull can't be made is not said again: nothing has
+ * changed till the card is let go. A fight the card ends leaves no pull that does anything. Null where the card can't go
+ * there, or leaves a choice open.
+ */
+function leverAfter(g: Game, s: GameState, held: Held): LeverThen | null {
+  const next = actAhead(g, s, "play" in held ? held.play : `mech:${TRAIN}:${"lay" in held ? layPayload(held.lay) : liftPayload(held.lift)}`);
+  const end = readEnd(g, s, { lever: "end", ...held });
+  if (next === null || end === null) return null;
+  const es = onTurn(next) ? quiet(g, next) : null;
+  const ts = es === null ? null : trainIn(es);
+  const pull = (lever: Pull): LeverThen["pulls"][Pull] => {
+    if (es === null || ts === null) return null;
+    const ctx = ctxOf(es, ts);
+    const energy = leverCost(ctx, lever);
+    const would = pulls(g, paidFor(next, energy), lever) ? readEnd(g, s, { lever, ...held }, energy) : null;
+    return { energy, cinders: dropsOf(ctx, lever, would), would };
+  };
+  return { end, pulls: { highball: pull("highball"), wide: pull("wide") } };
 }
 
 /** The notches a card played or laid leaves too little energy for: none where it wins the fight. */
@@ -236,20 +294,14 @@ function fightOf(g: Game, s: LtState, o: Observation, legal: readonly Legal<Shap
     makes: { passes: 1 + holding(then, "morePasses", 0), alight: holding(then, "alightTimes", 2), turns: 1 + holding(then, "burnLate", 0) },
     unreached: Object.fromEntries(sights(g, s.inner).flatMap((x) => (x.why === null ? [] : [[String(x.foe), sentence(x.why)]]))),
     aim: aimOf(ctx),
-    foes: Object.fromEntries(o.screen.enemies.map((e) => [String(e.enemy), ctx.foe(String(e.enemy))])),
+    foes: Object.fromEntries(o.screen.enemies.map((e) => [String(e.enemy), asNow(ctx, String(e.enemy), e.uid as number)])),
     ...(decoy === null ? {} : { decoy }),
     ...(third === null || third === 3 ? {} : { third }),
     ...(train.seesTwo ? { after: movesAfter(g, s.inner) } : {}),
   };
   // Any other end of the turn (a card held over a carriage, a foe or the ground) is read when the page asks for it, from
   // this state.
-  keepAhead(fight, (w) => {
-    const payload = payloadOf({ lays: [], lever: w.lever });
-    if (w.play !== undefined) return playAhead(g, s.inner, w.play, payload);
-    if (w.lay !== undefined) return layAhead(g, s.inner, w.lay, payload);
-    if (w.lift !== undefined) return liftAhead(g, s.inner, w.lift, payload);
-    return w.sight === undefined ? turnAhead(g, s.inner, payload) : aimAhead(g, s.inner, w.sight, payload);
-  }, (key) => shutAfter(g, s.inner, key));
+  keepAhead(fight, { plays: () => playsOf(g, s.inner), read: (w) => readEnd(g, s.inner, w), lever: (held) => leverAfter(g, s.inner, held), shuts: (key) => shutAfter(g, s.inner, key) });
   return fight;
 }
 
@@ -316,16 +368,21 @@ const trainEvent = (e: LtEvent): e is Train => e.e === "mech" && (e as Train).by
 const flatcarOf = (e: Train): number | null => (e.about?.block === undefined ? null : e.about.block + 1);
 
 /** What a car's own acts tell of the train, as Heat and cows. */
-const CAR_ACTS: ReadonlySet<string> = new Set(["heat", "cows", "cab", "light", "burned", "later", "laterEnergy"]);
+const CAR_ACTS: ReadonlySet<string> = new Set(["heat", "cows", "cab", "light", "burned", "later", "laterEnergy", "throw", "makeWay"]);
 
 /**
  * An event a car's fire did, told before its `fire`: a hit and what follows it, Block, a status, a fall, energy gained, a
  * Cinder taken and burned or thrown away, and what `CAR_ACTS` names. Regression (2026-12-23): a carriage that burned three
  * Cinders began its act at the third, and the first two were burned and hit before it was seen to do anything.
  */
-function isAct(x: LogEntry): boolean {
+function isAct(x: LogEntry, before: LogEntry | undefined): boolean {
   if ("block" in x) return false;
   switch (x.e) {
+    // A house thrown at the hit, and its first move with it.
+    case "arrived":
+      return isHouse(String(x.def));
+    case "intent":
+      return before !== undefined && !("block" in before) && before.e === "arrived" && before.enemy === x.actor && isAct(before, undefined);
     case "hit":
     case "hp":
     case "block":
@@ -363,7 +420,7 @@ function carBlocks(entries: readonly LogEntry[]): LogEntry[] {
       continue;
     }
     let from = out.length;
-    while (from > 0 && isAct(out[from - 1]!)) from--;
+    while (from > 0 && isAct(out[from - 1]!, out[from - 2])) from--;
     const acts = out.splice(from);
     out.push({ block: BLOCK.car, label: String(flatcar), children: [...acts, x] } as unknown as EventBlock);
   }
@@ -485,10 +542,15 @@ const sceneless = (blocks: readonly EventBlock[]): EventBlock[] => blocks.map((b
 function trainOn(s: GameState): Omit<LtView, "inner"> {
   const g = played(s);
   const ts = s.screen.screen === "encounter" ? trainIn(quiet(g, s)) : null;
-  if (ts === null || s.screen.screen !== "encounter") return { cars: {}, boarders: {}, lays: [], pan: 0, riding: NO_RIDING };
+  if (ts === null || s.screen.screen !== "encounter") return { cars: {}, boarders: {}, lays: [], pan: 0, riding: NO_RIDING, thrown: null, burst: null, bets: [] };
   const standing = new Set(s.screen.enc.enemies.filter((e) => e.hp > 0).map((e) => e.uid as number));
   const boarders = Object.fromEntries(Object.entries(ts.boarders).filter(([, foe]) => standing.has(foe)));
-  return { cars: { ...ts.cars }, boarders, lays: laidOn(g, s), pan: (s.screen.enc.mech?.[ASH] as unknown as AshState | undefined)?.pan ?? 0, riding: { alight: ts.alight, cows: ts.cows, cab: ts.cab } };
+  return { cars: { ...ts.cars }, boarders, lays: laidOn(g, s), pan: (s.screen.enc.mech?.[ASH] as unknown as AshState | undefined)?.pan ?? 0, riding: withCopies({ alight: ts.alight, cows: ts.cows, cab: ts.cab }, Object.fromEntries(Object.values(ts.cars).flatMap((card) => (isCopied(ts, card) ? [[String(card), 1]] : [])))), thrown: ts.thrown === undefined ? null : { foe: ts.thrown.foe, up: !ts.thrown.down }, burst: burstOn(s.screen.enc.enemies.map((e) => e.uid as number), ts.fight.notes), bets: betsOn(ctxOf(quiet(g, s), ts)).map(({ foe, nth, on, chips }) => ({ foe, nth, on, chips })) };
+}
+
+function burstOn(foes: readonly number[], notes: Readonly<Record<string, number>>): LtView["burst"] {
+  const foe = burstIn(foes, notes);
+  return foe === null ? null : { foe, cracked: true };
 }
 
 const without = (r: Readonly<Record<string, number>>, drop: (k: string, v: number) => boolean): Record<string, number> => Object.fromEntries(Object.entries(r).filter(([k, v]) => !drop(k, v)));
@@ -506,7 +568,12 @@ function swapped(r: Readonly<Record<string, number>>, a: string, b: string): Rec
 /** `r` with each place counted from the other end of a train of `last` places. */
 const turnedRound = (r: Readonly<Record<string, number>>, last: number): Record<string, number> => Object.fromEntries(Object.entries(r).map(([k, v]) => [String(last + 1 - Number(k)), v]));
 
+/** `r` with the place `gone`, on which nothing stands, taken out: each behind it a place further up. */
+const movedUp = (r: Readonly<Record<string, number>>, gone: number): Record<string, number> => Object.fromEntries(Object.entries(r).map(([k, v]) => [String(Number(k) > gone ? Number(k) - 1 : Number(k)), v]));
+
 function foldPan(pan: number, e: GameEvent): number {
+  // A furnace that bursts takes them all, and they are seen to go to it before `gone` says so (beats.tsx `BURST_MS`).
+  if (e.e === "mech" && (e.ev === "bursts" || e.ev === "gone")) return 0;
   if (e.e === "mech" && e.by === ASH) return e.ev === "dropped" ? pan + e.n : e.ev === "tipped" || e.ev === "out" ? pan - e.n : pan;
   return clearsLays(e) && e.e !== "turnStarted" ? 0 : pan;
 }
@@ -549,6 +616,9 @@ function foldTrain(v: LtView, e: GameEvent): Pick<LtView, "cars" | "boarders" | 
     // The train is turned end for end: carriage 1 is where the last place was, which the event names.
     case "turned":
       return { cars: turnedRound(cars, n), boarders: turnedRound(boarders, n), lays };
+    // A boxcar's place is gone (mechanics/train/places.ts `closeUp`): each one behind it moves up.
+    case "closeUp":
+      return { cars: movedUp(cars, n), boarders: movedUp(boarders, n), lays: lays.map((l) => (l.flatcar > n ? { ...l, flatcar: l.flatcar - 1 } : l)) };
     // A Coupling Rod's swap (acts.ts `swapCars`): the two cars, and a boarder riding either, change flatcars. Regression
     // (A1 r1 integrator): with no swap told the fold kept each car on its old flatcar, and the replay ended on a mismatch.
     case "swap":
@@ -565,6 +635,40 @@ function foldRiding(v: LtView, e: GameEvent): Riding {
   return trainEvent(e) ? ridingAfter(v.riding, e.ev, e.about?.card as number | undefined, e.n) : v.riding;
 }
 
+/** The house the Company Town throws: about to go, on its way, down on the line, and as the train runs into it, until what she takes of that is told. */
+function foldThrown(v: LtView, e: GameEvent): LtView["thrown"] {
+  if (e.e === "encounterStarted" || e.e === "encounterEnded") return null;
+  if (trainEvent(e) && e.ev === "crash") return v.thrown === null ? null : { ...v.thrown, met: true };
+  if (v.thrown?.met === true && (runInto(v, e) !== null || e.e === "defeated")) return { foe: v.thrown.foe, up: false };
+  if (e.e === "arrived" && isHouse(String(e.def))) return { foe: e.enemy as number, up: true };
+  if (!trainEvent(e) || (e.ev !== "throw" && e.ev !== "lands")) return v.thrown;
+  return e.ev === "throw" ? { foe: null, up: true } : { foe: v.thrown?.foe ?? null, up: false };
+}
+
+/** The furnace that bursts: it is told, its fill goes to it (beats.tsx), and it cracks with the health that costs it. */
+function foldBurst(v: LtView, e: GameEvent): LtView["burst"] {
+  if (e.e === "encounterStarted" || e.e === "encounterEnded") return null;
+  if (trainEvent(e) && e.ev === "bursts") return v.burst ?? { foe: e.about?.foe as number, cracked: false };
+  return v.burst !== null && e.e === "hp" && e.unit.unit === "enemy" && (e.unit.uid as number) === v.burst.foe ? { ...v.burst, cracked: true } : v.burst;
+}
+
+/** The bets on her rake: one more each time one is settled or called off (foe-words/bets.ts). The last of one who falls goes with her. */
+function foldBets(v: LtView, e: GameEvent): LtView["bets"] {
+  if (e.e === "encounterStarted" || e.e === "encounterEnded") return [];
+  if (e.e === "arrived") return foeDataOf(game, e.def)?.bets === undefined ? v.bets : [...v.bets, { foe: e.enemy as number, nth: 1, on: "damage", chips: 1 }];
+  if (!trainEvent(e) || (e.ev !== "betMet" && e.ev !== "betMissed" && e.ev !== "newGame")) return v.bets;
+  return v.bets.map((b) => (b.foe !== e.about?.foe ? b : { foe: b.foe, nth: b.nth + 1, on: e.ev === "newGame" ? "block" : b.on, chips: e.ev === "betMet" ? 2 * b.chips : 1 }));
+}
+
+/** The house, where `e` is what Daisy takes of running into it. */
+const runInto = (v: LtView, e: GameEvent): number | null => (v.thrown?.met === true && e.e === "hit" && e.target.unit === "player" ? v.thrown.foe : null);
+/**
+ * A foe in pieces has no health left on its plate, which goes as any beaten foe's does. Regression (a player's look,
+ * 2026-12-24): no event takes the house's, and its plate said 44/44 for a quarter of a second after it had burst.
+ */
+const inPieces = (view: View, foe: number | null): View =>
+  foe === null || view.encounter === null ? view : { ...view, encounter: { ...view.encounter, enemies: view.encounter.enemies.map((x) => ((x.uid as number) === foe ? { ...x, hp: 0 } : x)) } };
+
 // ---- names ---------------------------------------------------------------------------------------------------------
 
 /** A card by its name as the screen shows it, its tier marked. */
@@ -575,7 +679,7 @@ function cardName(o: Observation, uid: number): string {
 
 function nameOf(o: LtObs, key: ActionKey): string {
   const k = readKey(key);
-  if (k !== null && k.t === "lay") return `Lay ${cardName(o.inner, k.card)} on carriage ${k.flatcar}`;
+  if (k !== null && k.t === "lay") return `Couple ${cardName(o.inner, k.card)} on carriage ${k.flatcar}`;
   if (k !== null) return `Take ${cardName(o.inner, k.card)} back`;
   if (o.start?.at === "door") return `Open ${game.content.cases[fight(STARTS[o.start.id].fight)]!.name}`;
   if (key.startsWith(END) && parsePayload(key.slice(END.length)) !== null) return payloadsOf(game).name(key.slice(END.length), (uid: CardUid) => cardName(o.inner, uid as number));
@@ -612,6 +716,16 @@ function reveals(e: GameEvent): boolean {
     default:
       return false;
   }
+}
+
+/** Whether a step showed her anything new. The house the Company Town throws is none: its bar and the turn ahead say when it comes, with what health, and what it does. */
+function revealed(log: Log<LtEvent>): boolean {
+  const houses = new Set<number>();
+  return walk(blocksOf(log), (e) => {
+    if (e.e === "arrived" && isHouse(String(e.def))) houses.add(e.enemy as number);
+    const who = e.e === "arrived" ? e.enemy : e.e === "intent" ? e.actor : null;
+    return reveals(e) && !houses.has(who as number);
+  });
 }
 
 /**
@@ -674,8 +788,11 @@ function stepOf(g: Game, s: LtState, a: LtAction): Stepped<Shape> | { readonly o
   return { ok: true, state: { inner: r.state, seam: seamOf(r.events), ...(did === null ? {} : { did }), ...(went === undefined ? {} : { went }) }, action: a, log: r.events as unknown as Log<LtEvent> };
 }
 
-/** Each start as it waits at its fight. */
-const starts = Object.fromEntries((Object.keys(STARTS) as StartId[]).map((id) => [id, (n: number): LtState => ({ inner: startRun(game, id, n), seam: [], start: { id, opened: false } })]));
+/** The start with a page of its own, as it waits at its fight. */
+const starts = { slag: (n: number): LtState => ({ inner: startRun(game, "slag", n), seam: [], start: { id: "slag", opened: false } }) };
+
+/** The tutorial's fight on its first turn, on a seed: the same for everybody where the shell lays it over what stands (index.tsx `guided`). */
+export const tutorialBegins = (n = 1): LtState => ({ inner: startState(game, "tutorial", n), seam: [], start: { id: "tutorial", opened: true } });
 
 /**
  * A run another build saved, as this one goes on with it: written as this build keeps one (carried.ts), the pack's state
@@ -706,7 +823,10 @@ export const engine: Engine<Shape> = {
   contentHash: (variant) => (variant === null ? contentHash(gameForRun(game, {}).content) : VARIANTS.some((v) => v.name === variant) ? contentHash(gameForRun(game, { tuning: variant }).content) : null),
   variants: VARIANTS,
   newRun: (setup, profile) => ({ inner: newRun(game, { seed: seed(setup.seed >>> 0), difficulty: setup.difficulty, profile, ...(setup.variant === null ? {} : { tuning: setup.variant }) }), seam: [] }),
-  starts,
+  // A boss opened by the page's address (trying.ts): none till that part of the script is here.
+  get starts() {
+    return { ...starts, ...TRIAL.now().it?.BOSS_STARTS };
+  },
   variantOf: (s) => s.inner.run.tuning ?? null,
   observe: (s) => {
     const g = played(s.inner);
@@ -721,7 +841,7 @@ export const engine: Engine<Shape> = {
     const road: RoadObs | null = train === null ? null : { stop: s.inner.screen.screen === "encounter" ? null : stopNow(g, run), train: trainOf(g, run), ...(known === null ? {} : { known }), ...s.did };
     const { bills = [] } = roadOf(train);
     const aboard = (train?.riders ?? []).filter(isRider).map((key) => ({ key, name: RIDERS[key].name, text: carriedWords(g, RIDERS[key]) }));
-    return { inner, lays: laidOn(g, s.inner), seam: s.seam, fight: fightOf(g, s, inner, legal), legal, flatcars, ...(start === null ? {} : { start }), ...(train === null ? {} : { carriages: train.flatcars }), ...(berths.length === 0 ? {} : { berths }), ...(road === null ? {} : { road }), ...(aboard.length === 0 ? {} : { aboard }), ...(bills.length === 0 ? {} : { billed: bills }), ...(s.went === undefined ? {} : { went: s.went }), bosses: g.content.acts.map((a) => String(bossCase(g, { ...run, act: a.act }))) };
+    return { inner, lays: laidOn(g, s.inner), seam: s.seam, fight: fightOf(g, s, inner, legal), legal, flatcars, ...(start === null ? {} : { start }), ...(train === null ? {} : { count: trainCount(g, run, train), carriages: train.flatcars }), ...(berths.length === 0 ? {} : { berths }), ...(road === null ? {} : { road }), ...(aboard.length === 0 ? {} : { aboard }), ...(bills.length === 0 ? {} : { billed: bills }), ...(s.went === undefined ? {} : { went: s.went }), bosses: g.content.acts.map((a) => String(bossCase(g, { ...run, act: a.act }))) };
   },
   legal: (o) => o.legal,
   step: (s, key) => {
@@ -739,11 +859,11 @@ export const engine: Engine<Shape> = {
       return { ...v, inner: foldEvents(v.inner, [{ block: "play", label: "", children: there }], STATUSES), cars: { ...v.cars, ...e.cars } };
     }
     const g = e as GameEvent;
-    return { inner: foldEvents(v.inner, [{ block: "play", label: "", children: [g] }], STATUSES), ...foldTrain(v, g), pan: foldPan(v.pan, g), riding: foldRiding(v, g) };
+    return { inner: inPieces(foldEvents(v.inner, [{ block: "play", label: "", children: [g] }], STATUSES), runInto(v, g)), ...foldTrain(v, g), pan: foldPan(v.pan, g), riding: foldRiding(v, g), thrown: foldThrown(v, g), burst: foldBurst(v, g), bets: foldBets(v, g) };
   },
   differ: (a, b) => {
     const keys: string[] = (Object.keys(a.inner) as (keyof View)[]).filter((k) => JSON.stringify(a.inner[k]) !== JSON.stringify(b.inner[k]));
-    for (const k of ["cars", "boarders", "lays", "pan", "riding"] as const) if (JSON.stringify(a[k]) !== JSON.stringify(b[k])) keys.push(k);
+    for (const k of ["cars", "boarders", "lays", "pan", "riding", "thrown", "burst", "bets"] as const) if (JSON.stringify(a[k]) !== JSON.stringify(b[k])) keys.push(k);
     return keys.length === 0 ? null : `the presented ${keys.join(", ")} differ`;
   },
   shown: (log, before, after) => [...leaves(before.inner, after.inner), ...withBurntBack(withBoxcars(withLastWords(soaks(carBlocks(playerEvents(blocksOf(log), before.inner, after.inner) as readonly EventBlock[])), before.inner), after.inner))] as unknown as Log<LtEvent>,
@@ -754,7 +874,7 @@ export const engine: Engine<Shape> = {
   narrate: (log, before, after) => narrate(sceneless(blocksOf(log)), before.inner, after.inner, { turns: "rule" }),
   own: (a) => a.t === "lay" || a.t === "lift" || (a.t === "inner" && OWN.has(a.action.t)),
   // A lay is taken back like any step; one over a loaded carriage may draw as the old card leaves.
-  undoable: (a, log, before) => a.t === "inner" && before.inner.screen.screen !== "encounter" ? takesBack(played(before.inner), before.inner, a.action, blocksOf(log)) : a.t !== "open" && (a.t !== "inner" || UNDOABLE.has(a.action.t) || aimed(a.action) !== null || flung(a.action)) && !walk(blocksOf(log), reveals),
+  undoable: (a, log, before) => a.t === "inner" && before.inner.screen.screen !== "encounter" ? takesBack(played(before.inner), before.inner, a.action, blocksOf(log)) : a.t !== "open" && (a.t !== "inner" || UNDOABLE.has(a.action.t) || aimed(a.action) !== null || flung(a.action)) && !revealed(log),
   ended: (log) => {
     let out: "won" | "lost" | null = null;
     walk(blocksOf(log), (e) => {

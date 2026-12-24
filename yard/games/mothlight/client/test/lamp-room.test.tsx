@@ -13,7 +13,7 @@ import { memoryStore } from "../../../../packages/shell/src/session/save.ts";
 import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
 import type { Shape } from "../engine.tsx";
 import client from "../index.tsx";
-import { heardIn, turned } from "../lamp-room.tsx";
+import { firstLine, heardIn, noteUnder, turned } from "../lamp-room.tsx";
 
 function room(form: "desk" | "phone"): string {
   const store = new Store<Shape>({ randomSeed: () => 1, strict: true, game: client, clock: new ManualClock(), storage: memoryStore(), replayer: fakeReplayer });
@@ -24,7 +24,7 @@ function room(form: "desk" | "phone"): string {
 
 it.each(["desk", "phone"] as const)("has one lantern of each choice lit, and all of them on the page: %s", (form) => {
   const html = room(form), groups = html.split('role="radiogroup"').slice(1);
-  expect(groups).toHaveLength(4);
+  expect(groups).toHaveLength(5);
   for (const group of groups) expect(group.match(/aria-checked="true"/g)).toHaveLength(1);
   const wide = form === "desk" ? 1728 : 844 - 280;
   for (const group of groups) {
@@ -42,4 +42,12 @@ it("turns each lamp by itself, and both turned out are silence", () => {
   expect(turned(off, "music", 0.5)).toEqual({ sound: true, music: 0.5, effects: 0 });
   expect(turned(DEFAULT_SETTINGS, "music", 0)).toEqual({ sound: true, music: 0, effects: DEFAULT_SETTINGS.effects });
   expect(turned({ sound: true, music: 0, effects: 0.05 }, "effects", 0).sound).toBe(false);
+});
+
+it("takes a choice more, as a browser that can fill the screen has: a phone's two lines share the lanterns, the last note stays on the page", () => {
+  expect(firstLine([3, 4, 2, 2])).toBe(2);
+  expect(firstLine([2, 3, 4, 2, 2])).toBe(2);
+  expect(noteUnder(1000, 200, 1728)).toEqual({ left: -70, right: -70 });
+  // A group that ends 40 before the page's edge: its note ends 30 before it, and is as wide as it was.
+  expect(noteUnder(1488, 200, 1728)).toEqual({ left: -130, right: -10 });
 });

@@ -5,7 +5,8 @@
 // A press on a card never spends it: it picks the card up and shows its places, and a second press puts it back. A card
 // is played by a press on one of its places, or by letting it go there. Let go over the open table it is played where it
 // can only go one way (one foe standing takes an attack let go anywhere); with several places it stays up, its places
-// shown, for a press. Let go over the hand, or over nothing, it goes back.
+// shown, for a press. Let go over the hand, or over nothing, it goes back. One a click of the mouse took up goes with the mouse
+// and is over a place as a dragged one is; the next click lets it go there, or lays it down again (`clickHeld`).
 //
 // While a question is asked of the hand ("discard one"), a press on a card answers it, and so does letting it go over the
 // open table.
@@ -50,7 +51,10 @@ export type Place = {
    * card that is not the plain one (a card laid on a car instead of played).
    */
   readonly exact?: boolean;
-  /** How far past its edge, in design px, it still takes a card let go on the open table: a slip off it is no play elsewhere. Absent: hardly at all. */
+  /**
+   * How far past its edge, in design px, it still takes a card, its own word on it: a slip off it is no play elsewhere, and the
+   * ground a game keeps free beside it stays free. Absent: a near miss, half the card (drag.ts `reachOf`), where the open table is no place for the card.
+   */
   readonly near?: number;
   /** Where what the play does there is said, while an aimed card is up and the place chosen with no drag (`HandCard.aims`): its arrow's point stands under it. Absent: in the middle of the place. */
   readonly told?: Rect;
@@ -220,6 +224,16 @@ export function dropCard(card: Playable, spots: readonly Spot[], over: string | 
 /** Whether a card let go on the open table has to be told where: it stays up, for it has several places and none of them is there. */
 export const asksWhich = (spots: readonly Spot[], over: string | null, then: Then): boolean => then.t === "up" && over !== null && spots.length > 1 && !spots.some((s) => s.id === over);
 
+/**
+ * What a click does with a card that goes with the mouse (drag.ts `carry`), over what a dragged one would be: what letting it go
+ * there does, but that it lies down again where nothing takes it, with several places too. It is up already, and stays so only
+ * for what it marks.
+ */
+export function clickHeld(card: Playable, spots: readonly Spot[], over: string | null, marked: readonly string[]): Then {
+  const then = dropCard(card, spots, over, { up: true, marked });
+  return then.t === "up" && !spots.some((s) => s.id === over) ? BACK : then;
+}
+
 /** What Enter does with the card up: plays it where it has one place or something marked; else null, and its places are next. */
 export function enterCard(card: Playable, spots: readonly Spot[], marked: readonly string[]): Then | null {
   if (card.any !== undefined) {
@@ -238,22 +252,27 @@ const past = (r: Rect, x: number, y: number): number => Math.hypot(Math.max(r.x 
 /** How far past a place's edge a card still lands on it: the line between two places is no place of its own. */
 const SEAM = 4;
 
+/** The place at a point, the last given first; one that a point is on before one it is just past. */
+const placeAt = (places: readonly Spot[], x: number, y: number): Spot | undefined => places.findLast((s) => holds(s.rect, x, y)) ?? places.findLast((s) => holds(s.rect, x, y, SEAM));
+
 /**
  * Where a dragged card is, by the point of the page its middle is at (drag.ts `DragState`; an arrow's, by its own point):
  * over one of its places, the last given first; else over the one at the height of the finger it hangs clear of (`low`); over
- * the hand (null); just past a place (`reach`, `Place.near`), the nearest; over the open table (`TABLE`); or over nothing
- * (null). Only a place that takes the card reaches past its edge, and only where the open table is none for it itself.
+ * the hand (null); with its middle on none, over the one that takes it under the `pointer` itself, for the open table is
+ * everywhere else and never wins over a place (the owner's rule and its one line more, 2026-12-24, drag.ts); just past a place
+ * (`reach`), the nearest, and one that is shut last of two as near; over the open table (`TABLE`); or over nothing (null). A place that says itself how far it reaches past its edge (`Place.near`) keeps to that; of
+ * the others only one that takes the card does, and only where the open table is none for it itself.
  */
-export function spotUnder(spots: readonly Spot[], hand: Rect, table: Rect, x: number, y: number, low: number | null = null, reach = SEAM): string | null {
+export function spotUnder(spots: readonly Spot[], hand: Rect, table: Rect, x: number, y: number, low: number | null = null, reach = SEAM, pointer: { readonly x: number; readonly y: number } | null = null): string | null {
   const own = spots.filter((s) => s.name !== TABLE);
-  for (const at of low === null ? [y] : [y, low]) {
-    for (const by of [0, SEAM]) {
-      for (let i = own.length - 1; i >= 0; i--) if (holds(own[i]!.rect, x, at, by)) return own[i]!.id;
-    }
-  }
+  const under = placeAt(own, x, y) ?? (low === null ? undefined : placeAt(own, x, low));
+  if (under !== undefined) return under.id;
   if (holds(hand, x, y)) return null;
-  const further = (s: Spot): number => Math.max(s.near ?? 0, own.length < spots.length || s.does.t === "shut" ? 0 : reach);
-  const close = own.filter((s) => holds(s.rect, x, y, further(s))).sort((a, b) => past(a.rect, x, y) - past(b.rect, x, y))[0];
+  const shut = (s: Spot): boolean => s.does.t === "shut";
+  const pointed = pointer === null || holds(hand, pointer.x, pointer.y) ? undefined : placeAt(own.filter((s) => !shut(s)), pointer.x, pointer.y);
+  if (pointed !== undefined) return pointed.id;
+  const further = (s: Spot): number => s.near ?? (own.length < spots.length || shut(s) ? 0 : reach);
+  const close = own.filter((s) => holds(s.rect, x, y, further(s))).sort((a, b) => past(a.rect, x, y) - past(b.rect, x, y) || Number(shut(a)) - Number(shut(b)))[0];
   if (close !== undefined) return close.id;
   const open = spots.find((s) => s.name === TABLE && holds(s.rect, x, y, PART_GAP));
   return open !== undefined ? open.id : holds(table, x, y) ? TABLE : null;

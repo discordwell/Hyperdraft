@@ -1,10 +1,10 @@
-# Pelagic: Four Ribbons and the Dazzle (live since 09:44, d095ce3d5), read by 10:29 UTC on 24 December 2026
+# Pelagic: the nine new cards (the live build d0c906545), read by 13:40 UTC on 24 December 2026
 
-- **A strong human should win between four and five runs in ten on Hard.** Our strongest test player won 9 of 20 and one who plays by habit won 6. On the build before it was 10 and 11, and before equal decks the two builds cost the same.
-- **Four Ribbons is the dearest of Act 3's hard hunts now.** Before the same 35 decks it takes 24 health where it took 20, and ends four of them. The page before this one called it mild, from nine meetings; that was wrong.
-- **They're Not Waving is an ordinary fight with the price of a hard hunt:** 20 health, and it ended three of 40 runs. The fights it wins are the long ones, or against divers who come in weak.
-- **The Dazzle you lay yourself** makes no fight dearer or cheaper for our test players. It is a choice to see, not a gift.
-- **Act 2's bosses stay as they were.** Auntie Glim and the Fire Body cost the most, near 40 health, and ended five runs; Mother Holdfast and the Flasher take 22.
-- **Runs end late:** two in Act 1, nine in Act 2, fourteen in Act 3. Carmine ended seven.
-- **What to change first:** Four Ribbons back to where it was. Then They're Not Waving, by its long fights.
-- How: Hard only, the same twenty starts as the page before, played whole by two test players who see what a player sees. Then 138 fights before equal decks on both builds.
+- **A strong human should win a little under half the runs on Hard.** Our strongest test player won 9 of 20 and one who plays by habit won 7. On the build before it was 8 and 9.
+- **Stargazer is the best of the new cards.** Our players take it nine times in fourteen, and four of the five runs that had to take it were won.
+- **Trade Teeth is a sound card that our players pass over.** Where they must take it, it is played once a fight, and three of eight runs were won.
+- **Four of them lie in the hand:** No Vacancy, Paid in Fish, Cuttlefish and Manta are played in one fight of three at most. It Grows Back is played every second fight, and each time it costs 10 health.
+- **Taking all nine makes a run no better and no worse:** 8 of 20 won, and 9 with free choice. Carmine then ends eight of the twelve lost runs, two of eleven with free choice.
+- **One small deck goes on for ever:** Everything She Knows+ twice, King Tide and Quake+. It is a find; leave it.
+- **What to change first:** No Vacancy, which was played twice in 31 turns that began with it in the hand.
+- How: Hard only, the same twenty starts played whole three times: by our strongest player and by one who plays by habit on aa7fa108f, and by the strongest with every new card taken on 80e72c2c4. The rules of the live build are the same. All see only what a player sees.

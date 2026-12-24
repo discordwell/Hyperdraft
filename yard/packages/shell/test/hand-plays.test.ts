@@ -137,6 +137,11 @@ describe("a card of the hand", () => {
     expect([over(350, 292), over(350, 284), over(350, 283)]).toEqual(["car", "car", TABLE]);
     expect([over(408, 350), over(413, 350)]).toEqual(["car", "next"]);
     expect(spotUnder(two.map((s) => ({ ...s, near: 0 })), HAND, GROUND, 350, 292)).toBe(TABLE);
+    // The place's own word on how far, however large the card is that nearly reaches it.
+    expect([284, 283].map((y) => spotUnder(two, HAND, GROUND, 350, y, null, 80))).toEqual(["car", TABLE]);
+    // Between a full one and a free one, as near to both.
+    const [full, free] = [{ ...two[0]!, does: { t: "shut", word: "FULL" } }, two[1]!] as const;
+    for (const order of [[full, free], [free, full]] as const) expect(spotUnder(order, HAND, GROUND, 410, 350)).toBe("next");
   });
 
   // The owner, 2026-12-24 (brief 5.148): it is its own middle that is over a place, and a place it nearly reaches takes it.
@@ -150,6 +155,23 @@ describe("a card of the hand", () => {
     expect(over([...own, { ...own[1]!, id: TABLE, name: TABLE, rect: GROUND }], next.x + next.w + 30, next.y + 5)).toBe(TABLE);
     // In the hand it is in the hand, however near a place is.
     expect(over([{ ...own[1]!, rect: { x: 0, y: HAND.y - 40, w: 1000, h: 30 } }], 300, HAND.y + 5)).toBeNull();
+  });
+
+  // Regression (Last Train, 602 of 2026-12-24): gripped off its middle, a card let go with the mouse on a lit carriage hung with
+  // its middle over the ground, and was played on the ground.
+  it("is over the place that takes it under the pointer where its middle is on none, and on the open ground only where neither is", () => {
+    const both = card([["ground", TABLE], ["lay", "source1"], ["hit", "e1"]]);
+    const over = (mid: readonly [number, number], pointer: readonly [number, number], c = both) => spotUnder(spots(c), HAND, GROUND, ...mid, null, 60, { x: pointer[0], y: pointer[1] });
+    const [ground, car, foe, hero] = [[500, 200], [500, 350], [650, 350], [150, 350]] as const;
+    const at = (name: string) => spots(both).find((s) => s.name === name)!.id;
+    expect([over(ground, car), over(ground, foe), over(ground, ground)]).toEqual([at("source1"), at("e1"), TABLE]);
+    expect(over(foe, car), "between two places its own middle").toBe(at("e1"));
+    expect(over(ground, hero), "no place of this card's").toBe(TABLE);
+    expect(over([500, 700], car), "its middle still in the hand").toBeNull();
+    // One that is full never wins by the pointer; its own middle on it still says why.
+    const full = spotsOf(card([["ground", TABLE], ["hit", "e1"]]), PLACES.map((p) => (p.name === "source1" ? { ...p, shut: "FULL" } : p)));
+    expect(spotUnder(full, HAND, GROUND, ...ground, null, 60, { x: car[0], y: car[1] })).toBe(TABLE);
+    expect(spotUnder(full, HAND, GROUND, ...car, null, 60, { x: car[0], y: car[1] })).toBe("source1");
   });
 
   it("is over what the finger under it is over, where its own middle is over none", () => {

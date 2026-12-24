@@ -33,10 +33,14 @@ type DrawerButton = OwnButton & { readonly opens?: string; readonly tip?: TipWor
 function DrawerSign(props: DrawerButton & { readonly sign: "deck" | "map"; readonly label: string; readonly words: TipWords; readonly here: boolean; readonly plain: ReactNode }) {
   const store = useStore();
   const opens = props.opens ?? props.sign;
-  const open = useSnap().shell.drawer === opens;
+  const snap = useSnap();
+  const open = snap.shell.drawer === opens;
   const tip = useTip({ ...(props.tip ?? props.words), key: CORNER_KEY[props.sign] });
   const phone = useForm() === "phone";
-  const pressed = props.here || open;
+  // On the map's own page, with a drawer over it, the map is what lies under it: the sign goes back to it. Regression (a
+  // player's report, 2026-12-24): the deck was open over the map, the map's sign was pressed, and the deck stayed.
+  const covered = props.here && snap.shell.drawer !== null;
+  const pressed = (props.here && !covered) || open;
   return (
     <button
       type="button"
@@ -44,9 +48,9 @@ function DrawerSign(props: DrawerButton & { readonly sign: "deck" | "map"; reado
       {...OPENS_ONLY}
       data-control={CORNER_CONTROL[props.sign]}
       aria-label={props.label}
-      {...(props.here ? { "aria-pressed": true } : { "aria-expanded": open, onClick: closes(() => store.send({ kind: "drawer", open: opens })) })}
+      {...(covered ? { "aria-pressed": false, onClick: closes(() => store.openDrawer(null)) } : props.here ? { "aria-pressed": true } : { "aria-expanded": open, onClick: closes(() => store.send({ kind: "drawer", open: opens })) })}
       className={props.className}
-      style={{ display: "inline-flex", alignItems: "center", justifyContent: "center", gap: 5, minWidth: PHONE.tap, minHeight: phone ? PHONE.tap : 0, height: "100%", padding: "0 8px", fontSize: "var(--fs-md)", border: "none", ...(props.here ? { cursor: "default" } : {}), ...(pressed && props.children === undefined ? PRESSED : {}), ...props.style }}
+      style={{ display: "inline-flex", alignItems: "center", justifyContent: "center", gap: 5, minWidth: PHONE.tap, minHeight: phone ? PHONE.tap : 0, height: "100%", padding: "0 8px", fontSize: "var(--fs-md)", border: "none", ...(props.here && !covered ? { cursor: "default" } : {}), ...(pressed && props.children === undefined ? PRESSED : {}), ...props.style }}
     >
       {props.children ?? props.plain}
     </button>
@@ -76,7 +80,7 @@ export function DeckButton(props: DrawerButton & { readonly n?: number | string;
   );
 }
 
-/** The map's sign; it opens the drawer named `map` and shuts it. On the map's own page (`here`, the shell's own reading where absent) it stands pressed, and a press does nothing. */
+/** The map's sign; it opens the drawer named `map` and shuts it. On the map's own page (`here`, the shell's own reading where absent) it stands pressed, and a press does nothing but shut a drawer that lies over it. */
 export function MapButton(props: DrawerButton & { readonly here?: boolean }) {
   const store = useStore();
   const snap = useSnap();

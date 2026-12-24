@@ -93,7 +93,7 @@ describe("the Last Park's foes (2.10)", () => {
       expect(all("hard"), d.id).toBeGreaterThan(d.hardBaseHp ?? d.hp);
     }
     for (const a of r.pattern.actions) for (const effect of [a.effect, a.hardEffect!]) expect([effect[0]!.op, (effect.at(-1) as { ev?: string }).ev], a.name).toEqual(["attack", "collect"]);
-    expect(r.traits?.map((t) => [t.says, t.hardSays])).toEqual([[`It hits ${INTEREST.n} harder every turn.`, `It hits ${INTEREST.hard} harder every turn.`], ["Whatever Block you have left after it hits, it takes and wears. It hits harder by half the Block it wears.", undefined]]);
+    expect(r.traits?.map((t) => [t.says, t.hardSays])).toEqual([[`It hits ${INTEREST.n} harder every turn.`, `It hits ${INTEREST.hard} harder every turn.`], ["It hits harder by half the Block it wears.", undefined]]);
   });
 
   it("is harder on Hard than on Regular in every number of the Receiver's and its arm's", () => {

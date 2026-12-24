@@ -156,7 +156,8 @@ it("leaves the card that is up its whole top, and room for its ring, in a row th
   expect(of('data-hand-card="5"')[0]).toBeGreaterThanOrEqual(4);
   // And the row has gone up by as much: each card stands where its place is on the page.
   expect(of('data-zone="hand"')[0]! + of('data-hand-card="4"')[0]!).toBe(row.y);
-  expect(of('data-zone="hand"')[1]).toBe(row.h + of('data-hand-card="4"')[0]!);
+  // And it goes on for 4 under its cards, for what is drawn over their lower edge (Last Train's wheels).
+  expect(of('data-zone="hand"')[1]).toBe(row.h + of('data-hand-card="4"')[0]! + 4);
 });
 
 // Regression (a lead's film, 2026-12-23): in a full hand the picture lay over a creature's numbers, which its game draws in

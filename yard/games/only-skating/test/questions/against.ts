@@ -2,8 +2,8 @@
 // is written: test/helpers/proof.ts.
 
 import { expect } from "vitest";
-import type { ActNo, EnemyState, GameState, LogEntry, Profile, RunState } from "../../../../packages/core/src/index.ts";
-import { LAST_STOP, NEW_PROFILE, SCHEMA, actionDef, contentHash, dealTable, gameForRun, initialRun, legalActions, makeMap, newRun, observe, profileAfterRun, rollFenceStock, seed, step } from "../../../../packages/core/src/index.ts";
+import type { ActNo, EnemyState, EnemyView, GameState, LogEntry, Observation, Profile, RunState } from "../../../../packages/core/src/index.ts";
+import { LAST_STOP, NEW_PROFILE, SCHEMA, actionDef, contentHash, dealTable, gameForRun, initialRun, intentHidden, legalActions, makeMap, newRun, observe, profileAfterRun, rollFenceStock, seed, step } from "../../../../packages/core/src/index.ts";
 import { owing } from "../../client/doors.ts";
 import { game } from "../../content/index.ts";
 import type { CardKey, FoeKey, PartKey } from "../../content/keys.ts";
@@ -15,7 +15,7 @@ import { debtRunOf } from "../../mechanics/state.ts";
 import type { FightOpts } from "../helpers/fight.ts";
 import { act, debtIn, edit, endTurn, fightOf, firstLanding, flat, inHand, lineIn, nextFight, read } from "../helpers/fight.ts";
 import type { Proofs } from "../helpers/proof.ts";
-import { blockIs, foeHp, foes, hitsOn, hp, lands, legal, lined, marked, plays, rides, start, viewOf, wins } from "../helpers/proof.ts";
+import { AT_PLAIN, blockIs, foeHp, foes, hitsOn, hp, lands, legal, lined, marked, plays, rides, start, viewOf, wins } from "../helpers/proof.ts";
 import type { Way } from "../helpers/stops.ts";
 import { keysOf, onward, run, stepped, to, until, wonHere } from "../helpers/stops.ts";
 
@@ -32,6 +32,8 @@ const room = (key: string, { hard, deck, block, ...o }: Room = {}): GameState =>
     es.enc.player.block = block ?? es.enc.player.block;
   });
 const enemies = (s: GameState): readonly EnemyState[] => read(game, s).enc.enemies;
+/** The foes as she sees them. */
+const viewsOf = (s: GameState): readonly EnemyView[] => (observe(game, s).screen as Extract<Observation["screen"], { readonly view: "encounter" }>).enemies;
 const on = (s: GameState): boolean => s.screen.screen === "encounter";
 const placeOf = (s: GameState, k: FoeKey): number => enemies(s).findIndex((e) => e.enemy === foe(k));
 const his = (s: GameState, k: FoeKey): EnemyState => enemies(s)[placeOf(s, k)]!;
@@ -124,6 +126,32 @@ const DEALS = dealTable(game)!;
 
 export const PROOFS: Proofs = {
   // ---- a fight, and who is in it ------------------------------------------------------------------------------------------
+  "red-splash": {
+    says: "fact",
+    shows: "whoever shows a hit hits her for just that as she lands, and her Block comes off it; two who have only just come in hit her for nothing, and on the turn after it for what they showed",
+    run: () => {
+      const shown = (x: GameState): number[] => viewsOf(x).flatMap((e) => (e.intent?.parts ?? []).flatMap((p) => (p.part === "hit" ? Array<number>(p.hits).fill(p.perHit) : [])));
+      const land = (x: GameState): string => `land:${enemies(x)[0]!.uid}`, up = lined(room(AT_PLAIN), 1), just = lined(room("a1-new-boots"), 1);
+      expect(shown(up).length).toBeGreaterThan(0);
+      expect(hitsOn(up, land(up))).toEqual(shown(up));
+      expect(hp(blockIs(up, 0)) - hp(lands(blockIs(up, 0)))).toBe(shown(up).reduce((a, b) => a + b, 0));
+      expect(hp(up) - hp(lands(blockIs(up, 3)))).toBe(shown(up).reduce((a, b) => a + b, 0) - 3);
+      expect(viewsOf(just).every((e) => e.justIn === true)).toBe(true);
+      expect(hitsOn(just, land(just))).toEqual([]);
+      const then = lined(lands(just), 1);
+      expect(hitsOn(then, land(then))).toEqual(shown(just));
+    },
+  },
+  "hidden-move": {
+    says: "fact",
+    shows: "a Long Mask's move is hidden after a ride with a trick up, not after one with none, and shows again on the turn after a landing; nobody else hides his",
+    run: () => {
+      const s = room("a3-masks"), hides = (x: GameState): boolean[] => enemies(x).map((e) => intentHidden(read(game, x), e.uid));
+      const up = rides(plays(s, ["kickflip"]));
+      expect([hides(s), hides(up), hides(rides(s)), hides(lands(lined(up, 1)))].map((h) => h.some((b) => b))).toEqual([false, true, false, false]);
+      expect(hides(rides(plays(room(AT_PLAIN), ["kickflip"]))).some((b) => b)).toBe(false);
+    },
+  },
   "lost-turn": {
     says: "no",
     shows: "on the bridge the knight loses his Hammer to a ride and turns round next turn as he would have; it is back when his order comes to it. The Sisters who knelt through their shields ring the bell next",

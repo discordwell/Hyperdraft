@@ -1,10 +1,10 @@
-# Last Train: the Copy Works (5d8791d39), read by 11:40 UTC on 24 December 2026
+# Last Train: the Devil in three ways (live since 14:23, a4e7c69dd), read by 14:49 UTC on 24 December 2026
 
-- **On Hard a strong human should win about seven runs in ten.** On the build before the new boss our strongest test player won 14 of 20 and one with a person's habits 12.
-- **The Copy Works asks what Act 2's other bosses do not: how hard do you let your own train work?** Half of the decks lose hardly anything to it. Three strong trains lost about 50 health, and were hit hardest on turn 2, by their own copies. A slow train is worn down by the boss's own hit.
-- **It costs about what the other two cost.** Before the same decks it takes 17 health, The Company Town 20 and Old Bessemer 13.
-- **One sees that the copies are one's own train, and counts them twice.** The boss's sword has the copies' damage in it already, and each copy shows its own sword beside it. Two of three readers who had never met the boss added them up once more.
-- **A cheap fitting in every shop made Act 1's shops worth a stop.** Our strongest player found nothing it could pay for in 7 of 25, where it was 20 of 26, and bought in twice as many.
-- **What to change first:** the boss's sword should show only its own hit, so that adding it to the copies' gives the right sum.
-- **Then the first two fights,** which still take about 20 health together.
-- How: 40 runs on Hard from the same twenty starts on f489b6751, by two test players that see only what a player sees. The three bosses of Act 2 were then played before 18 decks of those runs on 5d8791d39, and three readers looked at pictures of the Copy Works' first two turns on the live page. Whole runs with the new boss in them were not played.
+- **On Hard a strong human should win a little more than half of the runs.** A test player with a person's habits won 11 of 20, and 13 of the same 20 on the build before.
+- **The three Devils lie close together.** On his horse he takes 16 health, at his table 15 and in the moon 10. Who comes to him with 40 health or more gets past nearly always, whichever way he fights.
+- **Each is hard for somebody else.** The horse is dear for a train of up to five carriages, which pays three times what a longer one does. The table is dear for a deck of fewer than 23 cards, and so is the moon.
+- **In the moon a big deck pays next to nothing.** She keeps her cards and her energy over the dark turn and spends them all at full moon.
+- **Lost runs end in every act:** two in Act 1, four in Act 2 and three in Act 3. Both that ended in Act 1 went into their last fight with 4 health.
+- **Milk It, Moove Over and Go Down Swinging are played and hardly ever coupled.** Two of the coupled sides are being made bolder.
+- **What to change first:** those coupled sides. If one of the Devils is to change, it is the one in the moon, for the big decks.
+- How: twenty whole runs on Hard by the player with habits. For the Devil, 27 decks that whole runs had brought to his door, each dealt twice before each of his three ways, played by our strongest test player. Nobody has played the two new ones by hand. The three cards were read on 52aa14755.

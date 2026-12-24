@@ -1,15 +1,16 @@
 // The Flasher (Taningia danae, the Dana octopus squid), Act 2's thief of a colour: a red cloak of fins, eight arms with hooks
 // and no tentacles, and at the ends of two of them the largest lamps any animal has, each behind lids of its own. She holds
 // them up before her as a boxer holds his fists. One burns in the colour she is blinding (`n`: 0 white, 1 Glow, 2 Drift,
-// 3 Heat); her blow is the flash.
+// 3 Heat; the second lamp's times 4, once it is open too); her blow is the flash.
 import * as T from 'three'
 import { p } from '../palette.ts'
 import type { Rig } from '../poses.ts'
+import { blunt, straight, strikesWith } from '../reach.ts'
 import type { Joint, Knot, XY } from '../sculpt.ts'
 import { flesh, limber, plump, tooth, type Told } from './hunters_blue.ts'
 import type { Made } from './make.ts'
 
-const { sin, cos, max, min, abs, PI, round } = Math
+const { sin, cos, max, min, abs, PI, round, floor } = Math
 const { lerp, clamp, smoothstep: ease } = T.MathUtils
 const COAT = '#b42a3c', BACK = '#7c1b3a', DEEP = '#4c1230', FLUSH = '#ee7a5c', CLAW = '#ffe3a8', LID = '#3a0f2c'
 /** What a lamp burns in: white, Glow, Drift, Heat; and out. */
@@ -118,6 +119,18 @@ function flash({ body, moves }: Rig) {
       const q = far * (.2 + .105 * k), w = lerp(r * .9, r * .36, k / 7)
       tooth(j, [-q, w * .7, w * .5], [-q - 4 + k * .3, w * .8 + 8.6 - .7 * k, w * .5 + 1], 2.5 - .2 * k, CLAW, 2)
     }
+    // It is one of the hooked ones that goes out after Maren, never a lamp.
+    if (i === 4) {
+      const long = far + 30, rows = Array.from({ length: 11 }, (_, k) => long * (.16 + .072 * k)), girth = (u: number) => r * (1 - .74 * u) * blunt(u)
+      strikesWith(body, {
+        rest: j, long, root: 26, end: 20, broad: 1.35, beads: rows,
+        line: () => Array.from({ length: 12 }, (_, k) => hold.at(far * k / 11)),
+        draw(skin, beads) {
+          skin.tube('#c4353f', straight(long, girth), 0, DEEP, 1)
+          for (const [k, q] of rows.entries()) { const w = girth(q / long); tooth(beads, [-q, -w * .6, w * .5], [-q - 5, -w * .8 - 9 + .5 * k, w * .5 + 1], 2.7 - .14 * k, CLAW, 2) }
+        },
+      })
+    }
     return { j, hold, root: [24, 17 * sin(a) - 4, z] as const, lean, i, near }
   })
 
@@ -152,7 +165,7 @@ function flash({ body, moves }: Rig) {
   })
 
   moves.push(({ t, breath, strike, coil, recoil, sink, leave, n = 0 }: Told) => {
-    const live = 1 - sink, slow = t * 1.1, calm = 1 - max(strike, coil, recoil, sink), of = sink > .6 ? OUT : clamp(round(n), 0, 3)
+    const live = 1 - sink, slow = t * 1.1, calm = 1 - max(strike, coil, recoil, sink), of = sink > .6 ? OUT : clamp(round(n) % 4, 0, 3), second = sink > .6 ? OUT : clamp(floor(round(n) / 4), 0, 3)
     lie.turn(-8, 6, u => .34 * -1 + .1 * u + .05 * sin(slow - u * 2.4) * live - .16 * coil * u + .2 * strike * (1 - u) - .3 * recoil * u + sink * (.5 - .3 * u),
       { yaw: u => .1 * sin(slow * .8 - u * 2) * u * live, swell: u => 1 + (.035 * breath + .1 * coil - .07 * strike) * ease(u, .05, .4) * (1 - ease(u, .6, 1)) })
     const [hx, hy] = lie.at(0)
@@ -191,9 +204,9 @@ function flash({ body, moves }: Rig) {
       light.burst.rotation.z = -head.rotation.z
       // The one that has a colour lets it be seen; the other only winks.
       const wink = ease(sin(t * .9 + i * 2.6), .9, .98) * calm
-      const seen = up && of > 0 && of < OUT ? .62 + .05 * sin(t * 3) : .16 + .4 * wink
-      const open = clamp(lerp(seen, up && of > 0 ? .3 : 0, coil) * (1 - recoil) + strike + (sink > .6 ? .28 : 0), 0, 1) * (of === OUT ? 1 : 1 - ease(sink, .02, .2) * (.5 + .5 * sin(t * 37 + i)))
-      light.burn(open, ease(strike, .25, .8), of === OUT ? OUT : up ? of : 0, t)
+      const burns = up ? of : second, seen = burns > 0 && burns < OUT ? .62 + .05 * sin(t * 3) : .16 + .4 * wink
+      const open = clamp(lerp(seen, burns > 0 ? .3 : 0, coil) * (1 - recoil) + strike + (sink > .6 ? .28 : 0), 0, 1) * (of === OUT ? 1 : 1 - ease(sink, .02, .2) * (.5 + .5 * sin(t * 37 + i)))
+      light.burn(open, ease(strike, .25, .8), burns, t)
     })
     for (const { j, s } of beak) j.rotation.z = s * (.08 + .1 * coil + .5 * strike + .3 * recoil)
     const open = clamp(.52 + .22 * coil + .4 * strike - 1.4 * recoil - .9 * sink - 1.2 * ease(sin(t * .71), .985, 1) * calm, -.1, 1)

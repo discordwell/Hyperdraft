@@ -60,7 +60,7 @@ import client from "../index.tsx";
 import { DRAWER, FRAME } from "../shape.tsx";
 import { movesRow } from "../foe-moves.tsx";
 import { READ, courseOf, faceOf, foeSaid, heroSaid, wakeWords, wakesOf, wavesCameIn } from "../table.tsx";
-import { openingOf } from "../slice.tsx";
+import { openingOf, slice } from "../slice.tsx";
 import { wholeSentence } from "../turn.tsx";
 import { masonSpeaks } from "./boss-speaks.ts";
 import { script } from "./scripted.ts";
@@ -448,6 +448,27 @@ describe("the row during a Work's replay", () => {
     }
     // The case the finding names happened on some seed: a laid card was in the hand again before the replay ended.
     expect(drawnAgain).toBeGreaterThan(0);
+  });
+
+  // 2026-12-24, on film: the replay's last event clears the row, and the page then waits for who walks in to stand. For
+  // that while the walls just built were gone from their blocks, under the old forecast.
+  it("keeps what the Work built on its blocks until the page is the next turn's", () => {
+    let built = 0;
+    for (const s of [1, 2, 3, 4, 5, 6, 7, 8]) {
+      const st = startFight(s, "regular"), first = engine.observe(st);
+      const walls = new Set(first.inner.run.deck.filter((c) => cardData(game, c.card)?.kind === "stands").map((c) => c.uid as unknown as number));
+      const lay = first.legal.find((l) => l.action.t === "lay" && walls.has(l.action.card)), laid = lay === undefined ? null : engine.step(st, lay.key);
+      const worked = laid?.ok === true ? engine.step(laid.state, KEY.work) : null;
+      if (laid?.ok !== true || worked?.ok !== true) continue;
+      const before = engine.observe(laid.state), after = engine.observe(worked.state);
+      const all = flat(engine.shown(worked.log, before, after)), view = all.slice(0, -1).reduce((v, e) => engine.fold(v, e), engine.present(laid.state));
+      const on = (shown: DelveObs, v: typeof view) => rowShown(slice.model({ obs: after, shown, view: v, legal: [], local: slice.init(), shell: {} as never, profile: {} as never })).built;
+      const over = engine.fold(view, all.at(-1)!);
+      expect(on(before, over)).toEqual(on(before, view));
+      expect(on(after, over)).toEqual([]);
+      built += on(before, view).length;
+    }
+    expect(built).toBeGreaterThan(0);
   });
 });
 
@@ -1197,7 +1218,7 @@ describe("a drop and a key", () => {
     expect(shown).toEqual({ why: AWAY_LINE, at: 0, n: 1, point: { x: 640, y: 240 } });
   });
 
-  it("works the row on E, and on W until the wiki has that key, while Work is legal, and only then (M32)", () => {
+  it("works the row on E, while Work is legal, and only then (M32)", () => {
     const st = startFight(1, "regular");
     const o = engine.observe(st);
     const m = { obs: o, shown: o, view: engine.present(st), legal: o.legal, aim: null, dug: [], shell: {} } as unknown as Model;
@@ -1211,10 +1232,11 @@ describe("a drop and a key", () => {
     workPressed();
     expect(tips.get()).toBeNull();
     expect(sent).toEqual([{ kind: "act", key: KEY.work }]);
-    expect(views.keys!(key("W"), m, (x) => sent.push(x))).toBe(true);
+    // Regression (2026-12-24): W is the wiki's, which lets it by with a card in the air, and it worked the row then.
+    expect(views.keys!(key("w"), m, (x) => sent.push(x))).toBe(false);
     expect(views.keys!(key("e", { metaKey: true }), m, (x) => sent.push(x))).toBe(false);
     expect(views.keys!(key("e"), { ...m, legal: m.legal.filter((l) => l.key !== KEY.work) }, (x) => sent.push(x))).toBe(false);
-    expect(sent).toHaveLength(2);
+    expect(sent).toHaveLength(1);
   });
 });
 

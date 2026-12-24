@@ -4,7 +4,7 @@
 import type { CardDef, CaseDef, EnemyDef } from "../../../../packages/core/src/index.ts";
 import { cardId } from "../../../../packages/core/src/index.ts";
 import { GRUB, GRUB_BITES, PAST } from "../../mechanics/beasts.ts";
-import { DEEP, aside, bang, beast, does, fight, late, move, or, over, past, strikes, winds } from "./kit.ts";
+import { DEEP, TURN, aside, bang, beast, does, fight, late, move, or, over, past, strikes, winds } from "./kit.ts";
 
 const acts = [2] as const;
 /** The suits of the Queue from the front: what each holds, and hits for. */
@@ -103,7 +103,7 @@ export const beasts2: EnemyDef[] = [
     acts, hp: 580, role: "boss",
     moves: [move("drags", "Drags you in", "hook", strikes(10, 2)), move("shut", "Strikes through the gap", "bite", does("behind"), aside(5)), move("comes", "Comes out", "bite", strikes(5, 3)), move("fangs", "Fangs", "bite", strikes(8, 5))],
     lunge: move("lunge", "Out at you", "bite", strikes(6, 4)),
-    rules: [{ is: "door", on: "shut", each: 4, gap: 3 }], grows: { drags: 5, comes: 3, fangs: 3, lunge: 2 },
+    rules: [{ is: "door", on: "shut", each: 4, gap: 3 }, { is: "strikesFirst", name: TURN, deed: "it has used its Fangs", till: ["fangs"] }], grows: { drags: 5, comes: 3, fangs: 3, lunge: 2 },
   }),
   beast("robber", "The Robber", {
     acts, hp: 570, role: "boss",
@@ -151,7 +151,7 @@ export const fights2: CaseDef[] = [
   fight(2, "a2_men", "The Victualler's Men", "normal", "victuallers_man", "victuallers_man", "victuallers_man"),
   or(fight(2, "a2_beetles", "Two Blackbeetles", "normal", "blackbeetle@bites", "blackbeetle@bites"), "blackbeetle", "blackbeetle@feelers"),
   // Shell enough for the hook and the bite, and somebody comes who undoes it strap by strap.
-  late(or(fight(2, "a2_cellar", "Spitter and Long-legs", "normal", "spitter", "long_legs@line"), "spitter@walks_up", "long_legs@hook"), DEEP, { comes: ["dubber@picks"], after: 1 }),
+  late(or(fight(2, "a2_cellar", "Spitter and Long-legs", "normal", "spitter", "long_legs@line"), "spitter@walks_up", "long_legs@hook"), DEEP, { comes: ["dubber@picks"] }),
   // The Men wait for her to be bare, and she can moult before they are ready. Here they have the mallet out as she walks in: Shell first.
   late(or(fight(2, "a2_tank", "Spitter and the Men", "normal", "spitter", "victuallers_man", "victuallers_man"), "spitter@bite", "victuallers_man", "victuallers_man"), DEEP, { opens: ["", "victuallers_man@opens", "victuallers_man@opens"] }),
   // The Man leaves her alone until somebody is dead or she is bare. So it matters what she has on when the first of these falls.

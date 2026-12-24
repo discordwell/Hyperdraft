@@ -5,7 +5,7 @@
 // wiki data), numbered and grouped as the bible numbers them (data/rules.json).
 
 import type { ActNo, CardDef, CardSymbol, CaseDef, CaseTier, CastRef, EnemyDef, EnemyId, Game, RelicDef, TextCtx, WikiData } from "@yard/core";
-import { answerSays, caseSlots, cardLabel, cardTextAt, enemiesOfCase, enemyMaxHp, faceSymbols, hasEnergyPool, initialRun, insteadOf, mechCardHead, mechCardText, opsIn, relicText, seed, starterTier, tierMark, topTier, upgradeText, withVoice, wordsOf } from "@yard/core";
+import { answerSays, caseSlots, cardLabel, cardTextAt, enemiesOfCase, enemyMaxHp, faceSymbols, hasEnergyPool, initialRun, insteadOf, isOffered, mechCardHead, mechCardText, opsIn, relicText, seed, starterTier, tierMark, topTier, upgradeText, withVoice, wordsOf } from "@yard/core";
 import type { EnemyLook, GameArt, PersonPicture } from "./art.ts";
 import { foldsFrom, spoilerFoe } from "./ask.ts";
 import type { Behaviour, Called } from "./behaviour.ts";
@@ -340,8 +340,9 @@ export function buildModel(source: { readonly game: Game; readonly wiki: WikiDat
   const covers = new Map<number, string[]>();
   for (const e of examples) for (const n of e.teaches) covers.set(n, [...(covers.get(n) ?? []), e.id]);
   const tc = textCtx(game);
-  // A card a favor is thrown as is no card of a deck: people.html tells what each does.
-  const cards = Object.values(game.content.cards).filter((c) => c.type === "junk" || c.favor !== true).map((c) => cardFacts(game, art, terms, c, source.own.cardType));
+  // A card a favor is thrown as is no card of a deck: people.html tells what each does. One no run is offered is kept for the
+  // runs saved with it, and nobody can find it.
+  const cards = Object.values(game.content.cards).filter((c) => isOffered(game, c.id)).filter((c) => c.type === "junk" || c.favor !== true).map((c) => cardFacts(game, art, terms, c, source.own.cardType));
   const relics = Object.values(game.content.relics).map((r) => {
     const text = relicText(tc, r);
     return { def: r, slug: slugOf(r.id), text, terms: termsIn(terms, text), art: art.relic(r.id) };

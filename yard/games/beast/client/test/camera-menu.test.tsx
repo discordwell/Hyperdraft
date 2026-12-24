@@ -11,7 +11,7 @@ import type { GameShape, Rect, Settings } from "../../../../packages/shell/src/g
 import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
 import { memoryStore } from "../../../../packages/shell/src/session/save.ts";
 import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
-import { BARS, barsAt, barsOf, closeAt, formOf, headAt } from "../camera-menu.tsx";
+import { BARS, barsAt, barsOf, closeAt, formOf, headAt, scrolls } from "../camera-menu.tsx";
 import client from "../index.tsx";
 import type { Shape } from "../shape.tsx";
 
@@ -44,12 +44,20 @@ describe("the settings as his camera's menu", () => {
     expect(form.sign + form.title + form.bars).toBeLessThanOrEqual(form.rows[0]!.w);
   });
 
+  // With FULL SCREEN, on a phone whose browser can give a page the screen (2026-12-24): eight lines are higher than a small phone.
+  it.each(WINDOWS)("keeps a line a finger high where there are more of them, and scrolls where a phone cannot hold them: %i by %i", (w, h, kind) => {
+    const { size } = boxOf(w, h, kind), form = formOf(size, kind === "phone", 8, 4), last = form.rows.at(-1)!;
+    for (const r of [...form.rows, ...form.ways]) expect(r.h).toBeGreaterThanOrEqual(44);
+    if (!scrolls(form, size, kind === "phone")) expect(inside(last, size.w, size.h)).toBe(true);
+    expect(scrolls(formOf(size, kind === "phone", 7, 4), size, kind === "phone")).toBe(false);
+  });
+
   it.each(["desk", "phone"] as const)("has each value of the shell's as a press of its own, one of each line on: %s", (kind) => {
     const html = kind === "desk" ? menu(1728, 934, "desk") : menu(844, 390, "phone");
     for (const id of ["sound-on", "sound-off", "music", "effects", "speed-normal", "speed-fast", "speed-instant", "motion-system", "motion-reduced", "motion-full", "motion-lively", "labels-on", "labels-off", "record-on", "record-off"]) expect(html).toContain(`data-setting="${id}"`);
     for (const id of ["rules", "lesson", "credits", "drawer-close"]) expect(html).toContain(`data-control="${id}"`);
     const groups = html.split('role="radiogroup"').slice(1);
-    expect(groups).toHaveLength(5);
+    expect(groups).toHaveLength(6);
     for (const g of groups) expect(g.match(/aria-checked="true"/g)).toHaveLength(1);
     expect(html.match(/data-lit=""/g)).toHaveLength(1);
     expect(html).toContain("We record your runs without your name");

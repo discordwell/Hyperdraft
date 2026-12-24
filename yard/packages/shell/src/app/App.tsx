@@ -23,13 +23,14 @@ import { drags, putDown } from "../ui/drag.ts";
 import type { PressAt } from "../ui/again.ts";
 import { swallowReleaseClick, useOpenedByPress } from "../ui/click.ts";
 import { isKept } from "../ui/kept-press.ts";
-import { Settling, clickSettled, pressSettled, watchKeys, watchSettling, wouldTake } from "../ui/settle.ts";
+import { Settling, clickSettled, keySettled, pressSettled, watchKeys, watchSettling, wouldTake } from "../ui/settle.ts";
 import { useFinished } from "./finished.ts";
 import { kindOfPointer } from "./input.ts";
 import { CornerLayer, UndoAlone } from "../ui/Corner.tsx";
 import { Settings } from "../ui/Settings.tsx";
 import { CREDITS_DRAWER, Credits } from "../ui/Credits.tsx";
 import { Drawer, fullOf } from "../ui/Drawer.tsx";
+import { useCardsBeside } from "../ui/Offered.tsx";
 import { PageRules } from "../ui/RunBar.tsx";
 import { WayBack } from "../ui/WayBack.tsx";
 import { fingerCanTouch } from "../theme/touch.ts";
@@ -130,23 +131,31 @@ export const ASK_WORDS: Readonly<Record<Ask, string>> = {
   turn: "Turn the phone.",
   small: "This game needs a bigger window or a bigger screen.",
 };
+/** What `small` says in a desk's window, which its player can drag larger. */
+const WIDER = "Make the window bigger.";
+
+/** The words of an ask, on a page a finger can touch (`finger`) or in a desk's window. */
+export const askWords = (ask: Ask, finger: boolean): string => (ask === "small" && !finger ? WIDER : ASK_WORDS[ask]);
 
 /**
  * The ask (`[data-region=turn]` to turn the phone; `[data-region=landscape]` for a window too small), laid out as the
  * desk's always was. Over a page (`over`) it stands above it on the page's ground: the page under it is still drawn,
- * out of sight, inert. Alone (a first load that never fitted) it is the desk's ask as it was, on the body's ground. A
- * page a finger can touch shows the game round the same words (Upright.tsx).
+ * out of sight, inert. Alone (a first load that never fitted) it is on the body's ground. A page a finger can touch, and
+ * any window of a game with a picture for it (game.ts `GameClient.cover`), shows the game round the same words
+ * (Upright.tsx). Regression (2026-12-24): a desk's window made too small showed one line on a bare ground.
  */
 function AskLayer(props: { readonly ask: Ask; readonly over: boolean }) {
-  if (fingerCanTouch())
+  const { game } = useStore();
+  const finger = fingerCanTouch(), words = askWords(props.ask, finger);
+  if (finger || game.cover !== undefined)
     return (
       <div data-region={props.ask === "turn" ? "turn" : "landscape"} data-ask={props.ask} style={{ position: "absolute", inset: 0, zIndex: 1 }}>
-        <Upright words={ASK_WORDS[props.ask]} turn={props.ask !== "small"} />
+        <Upright words={words} turn={finger && props.ask !== "small"} />
       </div>
     );
   return (
     <div data-region={props.ask === "turn" ? "turn" : "landscape"} data-ask={props.ask} role="alert" className="col" style={{ position: "absolute", inset: 0, alignItems: "center", justifyContent: "center", padding: 16, ...(props.over ? { zIndex: 1, background: "var(--ground)", color: "var(--paper)" } : {}) }}>
-      {ASK_WORDS[props.ask]}
+      {words}
     </div>
   );
 }
@@ -250,7 +259,7 @@ function StageLayer(props: { readonly box: DesignBox; readonly scene: StageScene
         }}
         onAway={(away) => {
           carryParts(away);
-          store.setAlong(new Set(away.keys()));
+          store.setAlong(new Set([...away].flatMap(([who, how]) => (how.steps === true ? [] : [who]))));
         }}
       />
       <PartsStood scene={props.scene} />
@@ -281,6 +290,7 @@ export function DrawerLayer(props: { readonly box: DesignBox; readonly name: str
   useEffect(() => () => focusQuietly(opener.current), []);
   // As wide as what is in it asks for once that is here, where it comes behind the title.
   useComingPart(store.game.views.part ?? null);
+  const { box, column } = useCardsBeside(props.name, props.box);
   const { views } = store.game;
   const [Own, Shells] = props.name === SETTINGS_DRAWER ? [views.settings, Settings] : props.name === CREDITS_DRAWER ? [views.credits, Credits] : [];
   const own = Own === undefined ? null : <Own box={props.box} model={snap.model} send={send} />;
@@ -289,8 +299,10 @@ export function DrawerLayer(props: { readonly box: DesignBox; readonly name: str
   const V = store.game.views.drawers[props.name];
   if (V === undefined) return null;
   return (
-    <Drawer title={(store.game.words.drawers[props.name] ?? props.name).toUpperCase()} kind={props.name} wide={store.game.views.wide?.includes(props.name) === true} full={fullOf(store.game.views.full, props.name, props.box)} width={store.game.views.drawerRoom?.(props.name, snap.model, props.box) ?? null}>
-      <V box={props.box} model={snap.model} send={send} />
+    <Drawer title={(store.game.words.drawers[props.name] ?? props.name).toUpperCase()} kind={props.name} wide={store.game.views.wide?.includes(props.name) === true} full={fullOf(store.game.views.full, props.name, box)} width={store.game.views.drawerRoom?.(props.name, snap.model, props.box) ?? null} beside={column}>
+      <BoxContext.Provider value={box}>
+        <V box={box} model={snap.model} send={send} />
+      </BoxContext.Provider>
     </Drawer>
   );
 }
@@ -390,12 +402,15 @@ export function begun(was: boolean, page: PageKind, scene: Pick<StageScene, "fig
   return was || present === null || scene === null || scene.figures.every((f) => f.kind !== "fighter" || present.has(f.id));
 }
 
+/** The files of the introduction he sees next (store.ts `storyNext`): they come before the stage of the fight behind it (main.tsx). */
+export const storyAhead = (store: Pick<Store<GameShape>, "storyNext" | "game">): readonly string[] => store.storyNext.flatMap((key) => filesOf(store.game.art, key));
+
 /** Fetches the pictures the player meets next behind the page (art/ahead.ts), by what the run shows now. */
-function useNextPictures(store: Store<GameShape>, obs: Snapshot<GameShape>["obs"]): void {
+function useNextPictures(store: Store<GameShape>, obs: Snapshot<GameShape>["obs"], intro: Intro | null): void {
   const { game } = store;
   useEffect(() => {
-    if (!sparing()) ahead.next(() => comesNext(game, obs, pagesNow().ids, Object.keys(leftStills())));
-  }, [game, obs]);
+    if (!sparing()) ahead.next(() => comesNext(game, obs, pagesNow().ids, Object.keys(leftStills()), storyAhead(store)));
+  }, [store, obs, intro]);
   useEffect(() => () => ahead.stop(), []);
 }
 
@@ -604,19 +619,18 @@ export function App() {
   // A drawer open is drawn over the page as a panel is: the page under it is not at rest, and its controls are covered.
   useBodyFacts(store, snap, kind, intro !== null ? "intro" : (over?.name ?? (s.drawer === null ? null : `drawer:${s.drawer}`)));
 
-  useNextPictures(store, snap.obs);
+  useNextPictures(store, snap.obs, intro);
   useFinished(s.jump ?? 0);
 
-  // What the fights are drawn with comes behind the title (later.ts), and at once when he goes on from it. A fight he
-  // comes to first says it is on its way, in place of a page with nobody on it; a page of the introduction or a panel over
-  // the fight is something to read meanwhile, and is drawn as it is.
+  // What the fights are drawn with comes behind the title and the introduction's pictures (main.tsx), and at once when he
+  // goes on to the run. A fight he comes to first says it is on its way, in place of a page with nobody on it; a page of the
+  // introduction or a panel over the fight is something to read meanwhile, and is drawn as it is.
   const part = useMemo(() => (Stage === null ? null : stagePart(store.game.stage)), [Stage, store]);
   const partComing = useComingPart(part);
   const alone = useAlone(store.game, intro, s.screen === "game");
-  const none = alone || store.passing;
   useEffect(() => {
-    if (s.screen !== "title" && !none) void part?.want();
-  }, [part, s.screen, none]);
+    if (s.screen === "game" && intro === null) void part?.want();
+  }, [part, s.screen, intro === null]);
   const waits = partComing && s.screen === "game" && kind === "fight" && intro === null && Over === undefined;
   // Under the introduction, a game whose pages wait for what they need (`GameClient.needs`) draws nothing of a fight whose
   // stage is on its way: the pictures of its hand would have the line before the one he looks at, and before the stage.
@@ -900,8 +914,9 @@ export function App() {
         replayPress.current = null;
       }}
       onClickCapture={(e) => {
-        // A key's click (detail 0) comes from the control the focus is on, so nothing has come up under it.
-        const early = settling !== null && e.detail !== 0 && !clickSettled(settling, e.target, e.timeStamp);
+        // A click with no detail is a key's, or the page's own (`click()`), of a press that was asked as it was made.
+        const goes = e.detail !== 0 ? clickSettled : e.nativeEvent.isTrusted ? keySettled : null;
+        const early = settling !== null && goes !== null && !goes(settling, e.target, e.timeStamp);
         // One kept for this page while it came is a press of its own (ui/kept-press.ts).
         if ((!swallowClick.current || isKept(e.nativeEvent)) && !early && !store.waits) return;
         swallowClick.current = false;

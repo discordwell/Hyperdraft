@@ -10,6 +10,7 @@ import { BOARDS_SAY } from "../app/Boards.tsx";
 import { useForm } from "../app/box.ts";
 import { useSnap, useStore } from "../app/context.tsx";
 import { useInputKind } from "../app/input.ts";
+import { asText } from "../theme/text.ts";
 import type { WindowAt } from "../ui/Frame.tsx";
 import type { Box } from "./Tutorial.tsx";
 import { GUIDE_WORDS, Ring, placeIn, safe, targetOf } from "./Tutorial.tsx";
@@ -72,7 +73,7 @@ export function CoachedLayer(props: { readonly page: PageKind; readonly covered:
       )}
       <div data-region="guide" data-lesson-step={step?.id ?? "end"} style={{ position: "absolute", left: room.x, width: room.w, top: room.y + (phone ? 4 : 14), display: "flex", justifyContent: "center", zIndex: "calc(var(--z-flight) + 5)", pointerEvents: "none" }}>
         <div style={{ display: "flex", alignItems: "center", gap: phone ? 10 : 18, padding: phone ? "0 0 0 12px" : "6px 6px 6px 20px", borderRadius: "var(--radius)", background: "var(--caption, var(--ink))", color: "var(--on-caption, var(--paper))" }}>
-          <span role="status" data-words="line" style={{ fontSize: phone ? 17 : 27, lineHeight: 1.2 }}>
+          <span role="status" data-words="line" style={{ fontSize: asText(phone ? 17 : 27), lineHeight: 1.2 }}>
             {step !== undefined && now.wrong > 0 && <b>{BOARDS_SAY.again} </b>}
             {end?.says ?? said.current}
           </span>

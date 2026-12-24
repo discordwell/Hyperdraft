@@ -37,7 +37,7 @@ export function Clopper(props: { readonly w: number; readonly balance?: number; 
     <span data-clopper="" style={{ position: "relative", display: "block", width: w, height: w / CARD_ASPECT, ...props.style }}>
       <Drawn cut={CLOPPER} />
       {balance !== undefined && (
-        <span className="display" style={{ position: "absolute", right: "6.5%", top: "24%", lineHeight: 1, fontSize: w * (balance > 999 ? 0.2 : 0.25), color: "var(--game-ink-white)", WebkitTextStroke: `${w * 0.03}px var(--game-ink-plum-deep)`, paintOrder: "stroke fill" }}>
+        <span className="display" style={{ position: "absolute", right: "6.5%", top: "24%", lineHeight: 1, fontSize: w * 0.25, color: "var(--game-ink-white)", WebkitTextStroke: `${w * 0.03}px var(--game-ink-plum-deep)`, paintOrder: "stroke fill" }}>
           {balance}
         </span>
       )}
