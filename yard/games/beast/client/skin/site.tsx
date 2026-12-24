@@ -21,14 +21,23 @@ export const trophies = laterStills(SITE, (m) => m.trophies);
 
 /** The pictures to draw before their cards are shown, and the trophies' after them (queue.ts `soon`): kept until the part is here, which this does not fetch. */
 let soon: readonly [next: readonly string[], rest: readonly string[]] | null = null;
+/** Whose bodies are wanted next, by their art's keys (skin/body/foe-files.ts), kept the same way. */
+let foes: readonly string[] | null = null;
 const tellSoon = (): void => {
   const { it } = SITE.now();
-  if (it === null || soon === null) return;
+  if (it === null) return;
+  if (foes !== null) it.foesSoon(foes);
+  foes = null;
+  if (soon === null) return;
   it.shots.soon(...soon);
   it.trophies.soon();
   soon = null;
 };
 SITE.subscribe(tellSoon);
+export function fetchFoes(arts: readonly string[]): void {
+  foes = arts;
+  tellSoon();
+}
 export function drawSoon(next: readonly string[], rest: readonly string[]): void {
   soon = [next, rest];
   tellSoon();
