@@ -234,3 +234,6 @@ olive, are the only strong colours. Space is nearly black, with a breath of plum
 
 Her arms are cranes that end in human hands. A captured piece sits in a collar of cartilage, with muscle on its drives and filaments in its cables. A wound is
 a cut vessel that a hand pinches shut (asked for so, 2026-12-23).
+
+No kettle and no teapot, nor anything taken for one at a glance (asked for so, 2026-12-24). What stands on a shelf, in a window or at a rail is
+something that this very place would have, that somebody there uses, or that tells the rule. If it could stand in any other game, it is the wrong thing.
