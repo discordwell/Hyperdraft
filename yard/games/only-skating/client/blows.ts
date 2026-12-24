@@ -1,6 +1,9 @@
 // What a blow does to the picture, by how much of one it is. Hers grow by `forceOf` (playback.ts); a blow into her by the
 // health it takes, so that 4, 10 and 14 are told apart with the sound off.
 
+import type { ActionDef } from "../../../packages/core/src/index.ts";
+import { DEBT } from "../mechanics/types.ts";
+
 /** The most the picture jolts for a landing, px at 1440 wide; one of the smallest jolts nothing. */
 const LANDED = 14;
 export const joltOf = (force: number): number => LANDED * force;
@@ -10,6 +13,24 @@ const HURT = { light: 4, jolts: 10, all: 24, from: 4, most: 10 } as const;
 export function hurts(lost: number): { readonly force: number; readonly jolt: number } {
   const part = (from: number): number => Math.max(0, Math.min(1, (lost - from) / (HURT.all - from)));
   return { force: part(HURT.light), jolt: lost < HURT.jolts ? 0 : HURT.from + (HURT.most - HURT.from) * part(HURT.jolts) };
+}
+
+/** Two moves of one foe that are done with the same thing and are not the same blow, by their names (content/act3.ts). */
+const NAMED: Readonly<Record<string, string>> = { "Great Swing": "great", Backswing: "back" };
+/**
+ * What a foe's act is made with, in the words a body's blows go by (bodies.ts `STRIKES`): what else it does to her, or the
+ * way its hits are done; and one that hits nobody by what it does in place of that.
+ */
+export function withOf(act: ActionDef): string | undefined {
+  for (const e of act.effect) {
+    if (e.op === "summon") return "order";
+    if (e.op === "mech" && e.ev === "whistle") return "whistle";
+    if (e.op === "mech" && (e.ev === "grab" || e.ev === "seize")) return "grab";
+    if (e.op === "mech" && (e.ev === "polish" || e.ev === "rope")) return e.ev;
+    if (e.op === "mech" && e.id === DEBT && e.ev === "sign") return "offer";
+    if ("flags" in e && e.flags?.includes("cue") === true) return "cue";
+  }
+  return NAMED[act.name] ?? act.how ?? (act.effect.some((e) => e.op === "gainBlock") ? "guard" : undefined);
 }
 
 /** How long a shot is on its way, ms: a cannon's shell is seen coming, a pistol's is a streak. */

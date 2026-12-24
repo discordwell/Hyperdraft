@@ -99,7 +99,7 @@ describe("the sentence on a phone", () => {
         if (at === null) expect(feet.y - height, `${key} at ${w}: her head`).toBeGreaterThanOrEqual(foot - 1);
         else {
           beside++;
-          expect(from, `${key} at ${w}: her head`).toBeGreaterThan(feet.x + height * 0.17);
+          expect(from, `${key} at ${w}: her head`).toBeGreaterThan(feet.x + height * 0.36);
           expect(at.px, `${key} at ${w}: its size`).toBeGreaterThanOrEqual(13);
         }
         for (const { intent } of l.foes) if (intent.y - 21 < foot) expect(to, `${key} at ${w}: a foe's signs`).toBeLessThanOrEqual(intent.x - 22);
@@ -145,6 +145,15 @@ describe("a place's rule", () => {
       const [a, b] = linesOf(says, lines).map((x) => x.length) as [number, number];
       expect(Math.abs(a - b), key).toBeLessThanOrEqual(12);
       expect(linesOf(says, 3).join(" ")).toBe(says);
+    }
+  });
+
+  // Velvet stands close to her: two lines of it ended over what she was about to do (2026-12-23).
+  it("ends before the signs of whoever stands first in the Last Park, on a desk", () => {
+    const o = client.engine.observe(spotFight("a4-park") as Shape["state"]), { key, says } = mechOf(o)!.line.spot.trick!;
+    for (const [w, h] of [[1728, 934], [1440, 900], [1280, 720]] as const) {
+      const box = boxOf(w, h), first = Math.min(...layoutFor(box, encounterOf(o)!).foes.map((f) => f.intent.x));
+      expect(sentenceEnd(key, says, box.size.w, false), `${w} wide`).toBeLessThan(first - 60);
     }
   });
 
