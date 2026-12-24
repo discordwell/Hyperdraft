@@ -133,6 +133,7 @@ So a page that wants to think while the last turn is shown calls `captain` itsel
   - `then: { at, face, cells }`, for `me` as well: exactly where the ship lies after End turn, a ram and a shove counted in. `shadow` is what it covers on the way if nobody stops it.
   - `sealed`: `true` when more than one is possible. The sealed way itself is nowhere in `see`.
   - `name`, `temper`, `cards` (how many he holds), `deck` (his whole list as a match begins), `piles`, `spent` (orders he has spent in the open), `crew` (how many he has a turn), `gone`, `out`.
+  - `signs`: `[{ id, n, turns }]`, the signs at his hull: those of the end he holds, and `alone` as long as none of his ships is out: `n` is the hull at which he breaks then, `turns: 1` when it begins with the end of this turn. An empty list when there is none.
   - `later`: `{ parts, from, in, told }`: parts he has from turn `from` on, in `in` turns, and not before; `null` when nothing comes, and once it is there. `told`: it is two turns off or less, and stands at his ship, as the part's picture and the number of turns. When it happens the turn says `{ t: 'order', is: 'done', what: 'part', id, his: 1 }`.
 - `me.armor` and `him.armor`: `{ port, starboard, bow, stern }`, each `{ armor, reached, by: [{ id, n }], through }`: what stands there, what reaches it this turn as things stand, from whom, and what comes past it. `null` in a fight without a captain.
 - `ships`: hers and then his. **`mine`: `true` or `false`.** Of his: `next`, `does`, `work`, `hit`, `ends`, `on` as for hers, and `cells`, `foes`, `bays` empty. `on` is `null`, `'him'`, `'me'`, `f7` or `s9`; with a great ship `at` its bay, `'bow'` or `'stern'`. `ends` can be `'crushed'` as well. `foes` of hers holds `'him'` and ids of his ships when it can get to them, and `him` the bays it can get to: `[0, 1, 'bow']`.
@@ -154,6 +155,7 @@ The same as before. **Whatever he or a ship of his does carries `his: 1`, and he
 | `ram { by, to, side, dmg, cost, swings }` | `swings`: which way the bow that rams was coming round, 0 for straight on, first the one that rams (for `both`: hers, his). `by: 'both'` for bow against bow. A `shove { id: 'me' or 'him' }` follows for the one that was hit |
 | `gone { why: 'crushed' }` | a small ship lay in the way of the other great ship |
 | `gone { id: 'him' or 'me', why: 'destroyed' }`, `away` | the end of a match. The board shows the first as the act `dies`, and what is left of the ship stays |
+| `breaks { id, dmg }` | half his hull is gone and none of his ships is out as the turn ends: `dmg` is what is left of his hull, and goes with it. `gone { id, why: 'destroyed' }` follows |
 | `taken { bay, card }` | a Boarding Pod has a bay: it is out of the match (`shut: 'taken'`) with what lay in it. `bay: null`: it was one of his ships |
 
 ### End turn in a match
@@ -164,7 +166,7 @@ Each step runs for both sides from the same board, and only then is counted what
 2. Small ships work, both sides: torpedoes and flights are taken out, then all hits, then boarding, then pushing.
 3. Torpedoes run. Small foes on his side fire and go.
 4. **Both great ships go, space by space, together.** After each space loaded guns that were told to fire go off at the first thing past their bay, both sides at once. A bow that goes into the other: the ram.
-5. Bays open, fuel is counted, who is still to come comes.
+5. Bays open, fuel is counted, who is still to come comes. If none of his ships is out then and half his hull is gone, he breaks (`alone` in `duel.mjs`).
 6. Armor is whole again, both draw, and he orders.
 
 **Armor.** 2 on each long side, 4 on the bow, 0 behind, for both. In a turn in which the plates of a bow stop something one of them goes for good (`worn`, `RULES.strips`). What reaches a side in a turn is added up in the order above and the first of it does nothing. The rest hits what lies in the bay it meets, or the hull. A bay is shut next turn only if something came past the armor.

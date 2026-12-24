@@ -19,6 +19,7 @@ export const RULES = {
   reach: 4, orders: 3, hand: 5, lights: 12, ahead: 2, full: 1, run: 3, told: 2, mass: 3, // mass: so near the dark mass of act 3 pulls. told: so many turns before it comes a foe is seen coming
   seen: true, // when the wheel answers at once, they choose again where to go: only who cannot leave is caught
   armor: { port: 2, starboard: 2, bow: 4, stern: 0 }, ram: 5, ramCost: 1, strips: 1, lasts: 12, twice: 1, hunts: 16, apart: 26, kept: 28, scrape: 2, // a match: ./duel.mjs. strips: so many plates a bow can lose in one turn. twice: the orders it costs to have one ship work twice
+  breaks: 1, // 1: a captain with none of his ships out breaks at the wall at half his hull (duel.mjs, alone). 0: he fights on to the last of it
   long: 8, // a fight that has no end of its own lasts so many turns: then they break off
 }
 /** her: a great ship. front, back: what one is when the rule of an end has broken it in two (ends/halves.mjs, `bound.half`): the front is her four bays before the wall behind the second one and turns about what was her middle, the back is the last two. */

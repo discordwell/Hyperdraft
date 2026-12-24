@@ -246,10 +246,10 @@ export const PROOFS: Proofs = {
 
   // ---- against a captain -----------------------------------------------------------------------------------------------
   "half-and-far": {
-    says: "no", shows: "he at a sixth of his hull: as far apart as a match lasts, a space further, and that same place as turn twelve ends",
+    says: "no", shows: "he at a sixth of his hull with a Corvette out: as far apart as a match lasts, a space further, and that same place as turn twelve ends; and a space further with none of his ships out",
     run() {
-      const play = (off: number, now: number) => { const s = duel([0, -14, 0]); Object.assign(s, { x: 8, y: 22, face: 0, turn: now }); Object.assign(s.him, { x: 8 + off, y: 22, face: 0, lights: 2, lightsMax: 12 }); return turn(s).over; };
-      expect(play(RULES.apart, 5)).toBe(null); expect(play(RULES.apart + 1, 5)).toBe("away"); expect(play(RULES.apart + 1, RULES.lasts)).toBe("won");
+      const play = (off: number, now: number, ship = true) => { const s = duel([0, -14, 0]); Object.assign(s, { x: 8, y: 22, face: 0, turn: now }); Object.assign(s.him, { x: 8 + off, y: 22, face: 0, lights: 2, lightsMax: 12 }); if (ship) out(s, s.him, "corvette", at(s.him, -5, 0)); return turn(s).over; };
+      expect(play(RULES.apart, 5)).toBe(null); expect(play(RULES.apart + 1, 5)).toBe("away"); expect(play(RULES.apart + 1, RULES.lasts)).toBe("won"); expect(play(RULES.apart + 1, 5, false)).toBe("won");
     },
   },
   "his-lost-ships": {
