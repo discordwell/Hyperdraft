@@ -156,8 +156,10 @@ describe("the one more foe on Hard", () => {
   });
 
   it.each(ROOMS)("%s on Hard: a Work that fells the first ends no fight, and nothing of it strikes %s", (name, who) => {
-    const own = ownOf(felled(open(name, "hard")));
-    expect(own.map((e) => [game.content.enemies[e.enemy]!.name, e.hp === e.maxHp, e.justIn])).toEqual([[who, true, false]]);
+    const own = ownOf(felled(open(name, "hard"))), named = own.map((e) => game.content.enemies[e.enemy]!.name), him = own.at(-1)!;
+    // The Shield-bearer's Mender has him up at once, so the rest of the Work is on him.
+    expect(named).toEqual(name === "The Shield-bearer" ? ["Shield-bearer", "Mender", who] : [who]);
+    expect([him.hp === him.maxHp, him.justIn]).toEqual([true, false]);
   });
 
   // As asked, 2026-12-24: a question "from turn three on that belongs to who stands there", and none strikes in the turn he comes.

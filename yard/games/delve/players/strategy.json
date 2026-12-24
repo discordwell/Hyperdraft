@@ -2726,8 +2726,8 @@
    "name": "The Shield-bearer",
    "tier": "elite",
    "act": 3,
-   "beats": "Fell the Mender first, before Tend's Rise stacks; the Shield-bearer's 60 block on Shield Wall turns is wasted damage, so hit hardest on the other turns.",
-   "foes": "Mender (288 HP): Hammer 22, Tend (8, 20 block, Rise 3), Tongs 11 x3; Shield-bearer (240 HP): Shield Bash 24, Shield Wall (10, 60 block), Shove 14 x2",
+   "beats": "Fell the Mender first, with what reaches the one behind. On Hard a Shield-bearer who falls to your Work is up again at once and whole, once, while the Mender stands; so either the Mender falls before him, or the row has to fell the front twice. Lay your hits on the half his shield leaves free, and dig under it.",
+   "foes": "On Hard: Shield-bearer: Set the Shield 11, Bash 21 that batters walls, Shove 12 x2; Mender: Hammer 17 that batters walls, Tend (7, 20 Guard, Rise 3), Tongs 8 x3; from turn two a Stone Hound",
    "itsTurns": "health taken 446, Block spent 2",
    "reference": {
     "met": 113,

@@ -147,6 +147,7 @@ export const ACT3_FIGHTS: readonly Act3Fight[] = [
   // no light of hers is lit (2026-12-24, mechanics/course/foes/thief.ts `takeWall`).
   { n: 306, slot: "pool", kind: "elite", name: "The Lamp-thief", scene: "a3.thief", foes: ["thief"], turnOne: { 0: { opensWith: [actionId("thief_4")] } }, hard: ["hound", "hungry"], hardOpens: { 1: { opensWith: [actionId("hungry_4")] } }, gives: "colour" },
   // The Shield-bearer in front of his elder Mender, who gets him up whole if he falls alone (2026-12-22, the foes' design).
+  // On Hard he does it at once, in her Work (2026-12-24, mechanics/course/foes/tender.ts `elder`).
   { n: 19, slot: "pool", kind: "elite", name: "The Shield-bearer", scene: "a3.bearer", foes: ["bearer", "tender2"], gives: "warmth" },
   // The boss: his rank of Hall Miners in front of him.
   { n: 20, slot: "boss", kind: "boss", name: "The King", scene: "a3.boss", foes: [...Array.from({ length: KING.rankAtStart }, () => "hallminer" as const), "stowe"] },

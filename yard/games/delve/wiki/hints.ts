@@ -151,7 +151,7 @@ export const hints: Hints = {
     delve_hornblower: "Make a noise in every Work. One ore is enough, and he calls nobody.",
     // ---- Act 3
     delve_tender: "Fell him first, as he gets each fallen foe up again once. Or fell them all in one Work, and nobody gets up.",
-    delve_tender2: "Fell him first, as he gets each fallen foe up again once. Or fell them all in one Work, and nobody gets up.",
+    delve_tender2: "Fell him first, as he gets each fallen foe up again once, on Hard at once. What falls after him stays down.",
     delve_hungry: "Leave a light for it to eat, and keep one for the next to come in. With none its blow is twice as hard, and all it ate is lit again when it falls.",
     delve_hound: "It bites as your Work reaches its block. Lay Guard left of that block, or fell it with the cards left of it.",
     delve_toll: "He takes the best card left in your hand, so lay your good cards and leave a weak one. Fell him and they all come back.",
