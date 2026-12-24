@@ -1088,8 +1088,8 @@ export type SceneOf = (m: Model, box: DesignBox) => StageScene | null;
 /** A key the page takes (Views.keys' part for a page). */
 export type Keys = (e: KeyboardEvent, m: Model, send: Send<Shape>) => boolean;
 
-/** Her frame round every page of a run, over a page of `size`: her gold, her ore, her keepsakes, the deck, how deep she is, the rules and the settings. `depthTo`: how far down a finger presses that depth, where the page has a press of its own under it. */
-export type FrameProps = { readonly model: Model; readonly send: Send<Shape>; readonly size: Size; readonly depthTo?: number };
+/** Her frame round every page of a run, over a page of `size`: her gold, her ore, her keepsakes, the deck, how deep she is, the rules and the settings. `depthTo`: how far down a finger presses that depth, where the page has a press of its own under it. `king`: who waits at the end of the run, on a phone's map, which shows him under that depth. */
+export type FrameProps = { readonly model: Model; readonly send: Send<Shape>; readonly size: Size; readonly depthTo?: number; readonly king?: KingComes | undefined };
 
 /** The forge's offers on a page between fights (`BoardView.hub`, `RewardView.hub`): each a control with its key. */
 export type Forge = readonly HubView[];
