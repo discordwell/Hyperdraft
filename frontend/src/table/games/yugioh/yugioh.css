@@ -190,7 +190,8 @@
 .yg-pad-top span[data-tone=attack] { color: var(--yg-red); }
 .yg-pad-top span[data-tone=guard] { color: var(--yg-blue); }
 .yg-pad-top .yg-sign { width: .6em; height: .6em; }
-.yg-pad-top .yg-late { width: .5em; height: .5em; margin-left: .1em; color: var(--yg-ink); }
+.yg-pad-top .yg-late { width: .5em; height: .5em; }
+:is(.yg-pad-top, .yg-stance) .yg-late { margin-left: .1em; color: var(--yg-ink); }
 .yg-pad-top small { padding: .24em .4em .1em; background: var(--yg-chip); font: 400 max(15px, .4em)/1 Nib, var(--t-font); text-transform: uppercase; white-space: nowrap; color: var(--yg-ink); }
 .yg-pad[data-row=backs] .yg-pad-top { grid-auto-flow: column; align-items: center; gap: 0; }
 .yg-pad[data-row=backs] small { padding: .22em .5em .26em .1em; font-size: max(14px, calc(21 * var(--s))); }
@@ -561,6 +562,7 @@
 .yg[data-phone] .yg-mon .yg-strength { margin-left: 0; }
 .yg[data-phone] .yg-let { max-width: calc(var(--w) + 12px); } /* no wider than its card: close beside it lies the next */
 .yg[data-phone] .yg-pad { z-index: 5; }
+.yg[data-phone] .yg-mon .yg-ends { position: absolute; left: 50%; top: 52%; font-size: 1.9em; transform: translate(-50%, -50%); } /* beside the number there is no room */
 .yg[data-phone] .yg-court[data-lands] .yg-block[data-ghost] { z-index: 6; }
 .yg[data-phone] .yg-pad-top { place-content: end center; padding-bottom: 6px; background: rgb(255 208 98 / .2); }
 /* A finger's question, on a phone and on its side: letting it be and putting back share one place, firing has its own over it, and

@@ -44,13 +44,16 @@ const point = (type: string, on: Element | Window, x: number, y: number, pointer
   fireEvent(on, new PointerEvent(type, { bubbles: true, cancelable: true, clientX: x, clientY: y, button: 0, pointerType, pointerId: 1, isPrimary: true }));
 /** Taken up and drawn to what `to` finds then: what lies there may only come with the card in the hand. */
 function draw(from: Element, to: () => Element | null, by: string) {
+  carry(from, to, by);
+  point('pointerup', window, 700, 200, by);
+}
+function carry(from: Element, to: () => Element | null, by: string) {
   lies = from;
   point('pointerdown', from, 800, 600, by);
   point('pointermove', window, 790, 560, by);
   point('pointermove', window, 780, 500, by);
   lies = to();
   point('pointermove', window, 700, 200, by);
-  point('pointerup', window, 700, 200, by);
 }
 
 /** All that lies on their side of the river, and the floor between. */
@@ -112,5 +115,29 @@ describe.each(['mouse', 'touch'])('with a %s', (by) => {
     expect(sent).toEqual([]);
     draw(thing('Luster Dragon'), () => place('set'), by);
     await waitFor(() => expect(sent).toEqual(['set:Luster Dragon:']));
+  });
+});
+
+/** 2026-12-24: a monster summoned after the first attack ended the battle, and with it the attack that would have won. */
+describe.each(['mouse', 'touch'])('a card that ends the battle, held with a %s', (by) => {
+  const told = () => document.querySelector('.t-note')?.textContent ?? '', ended = 'path[d^="M15.2 14"]'; // the blade struck out
+  it.each([
+    ['Exiled Force', 'atk', 'Summoning now ends your attacks for this turn.'], ['Exiled Force', 'set', 'Laying it now ends your attacks for this turn.'],
+    ['Mirror Force', 'set', 'Laying it now ends your attacks for this turn.'],
+  ])('says so where %s would come down (%s), as long as one can still attack', async (card, way, words) => {
+    await sit('fought');
+    carry(thing(card), () => place(way), by);
+    await waitFor(() => expect(told()).toBe(words), { timeout: 3000 });
+    if (card === 'Exiled Force') expect(document.querySelector(`.yg-pad[data-way=${way}] ${ended}`)).toBeTruthy();
+    expect(thing('Elemental HERO Stratos').querySelector(ended)).toBeTruthy(); // he is the one who could
+    expect(thing('Breaker the Magical Warrior').querySelector(ended)).toBeNull();
+  });
+
+  it('says nothing once nobody could attack any more', async () => {
+    await sit('over');
+    carry(thing('Mirror Force'), () => place('set'), by);
+    await later(900);
+    expect(told()).toBe('');
+    expect(document.querySelector(ended)).toBeNull();
   });
 });
