@@ -56,6 +56,8 @@ export type ActTwoFoe = {
    * foe's every number is as the player meets it, and nothing resizes it or grows it (hard.ts `Num`).
    */
   readonly hp: Num;
+  /** The acts it is met in, where it is not this one alone. */
+  readonly acts?: readonly (2 | 3)[];
   /** A night thing: the caves' dark makes it Ravenous while it stands unlit (story 5.3). */
   readonly night: boolean;
   readonly role: "regular" | "elite" | "boss";
@@ -71,6 +73,9 @@ export type ActTwoFoe = {
 };
 
 // ---- the act's foes ------------------------------------------------------------------------------------------------
+
+/** What the Gas Toad's breath hits for, for each block its gas lies over (mechanics/course/foes/toad.ts). */
+export const BREATH = [5, 8] as const;
 
 /** The Foreman's blow at her walls, which two of his ids name (below). */
 const DRIVE = move("Drive", "club", batter([14, 22]));
@@ -120,13 +125,26 @@ export const FOES_TWO = {
     ],
     order: [3, 0, 1, 2],
   },
+  // The Gas Toad (boss, 2026-12-24): its gas is its rule (mechanics/course/foes/toad.ts). Its blows come only while that
+  // lies over one block, so setting it off every turn has her Guard meet a blow and a blast in the same turn. With more
+  // of it out it Breathes Out in their place, which its order leaves to the rule: the number for each block of gas, past
+  // her walls, so waiting costs her too. It has no Guard: what the blast would take from it is what it loses.
+  // Twenty meetings of the strongest player on Hard, the packs that stood before the Mason: winners lost 21.1 health, two of
+  // the twenty ended, 4.3 turns. A player who does not know the gas sets it off nearly every turn, and lost 24.6.
+  toad: {
+    name: "The Gas Toad", hp: [540, 950], night: false, role: "boss",
+    opener: move("Lick", "reach", hit([19, 30])),
+    moves: [move("Tongue Lash", "reach", hit([30, 48])), move("Slap", "fist", hit([14, 24], 2)), move("Belly Flop", "earth", hit([37, 60])), move("Breathe Out", "reach", reach(BREATH))],
+    order: [0, 1, 2],
+  },
   // New, 2026-12-18 (A4, story 7.2, The Scaffold: "The Mason's crew is hauling stone up a scaffold"). The crew's
   // hod-carrier shores up the watch beside him (core's gainBlock gives Guard to itself, the foe to its left or a kind),
   // then tips his load of stone onto Wren's walls.
   // 2026-12-22 (the foes' round): on both his moves he drops a stone on each block she left empty (course/foes/hod.ts).
   // 2026-12-22 (the first turn): he shores up first, then tips the hod on two turns running. Tipped first, beside the
   // Watch's Strike and spear, it cost health in 6 first hands of 40 on Hard, whatever was laid.
-  hod: { name: "Hod-carrier", hp: [50, 57], night: false, role: "regular", moves: [move("Shore Up", null, shore("watch", 10)), move("Tip the Hod", "earth", batter([9, 14]))], order: [0, 1, 1] },
+  // 2026-12-23: he carries for the King's Great Digger too (content/act3/fights.ts, The Low Gallery), as he is here.
+  hod: { name: "Hod-carrier", acts: [2, 3], hp: [50, 57], night: false, role: "regular", moves: [move("Shore Up", null, shore("watch", 10)), move("Tip the Hod", "earth", batter([9, 14]))], order: [0, 1, 1] },
   // New, 2026-12-18 (A4, story 7.2, The Ravine: "Things are climbing out of a crack in the cave floor, deeper than your
   // light"). A night thing of the caves: long arms that grab past a wall, then claw.
   // 2026-12-22 (the foes' round): it Grabs, and in a turn something of hers has hit it, it Scratches
@@ -223,7 +241,7 @@ export function sizedTwo(key: ActTwoKey, courseSize: Scale = SIZE_TWO): EnemyDef
   return {
     id: foeIdTwo(key),
     name: f.name,
-    acts: [2],
+    acts: f.acts ?? [2],
     role: f.role,
     hp: Math.round(onEither(f.hp, "regular") * size.hp),
     ...(typeof f.hp === "number" ? {} : { hardBaseHp: hardBase(f.role, f.hp[1]) }),

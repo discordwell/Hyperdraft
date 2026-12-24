@@ -11,7 +11,7 @@ import { cues } from "./beats.tsx";
 import { heard } from "./audio/cues.ts";
 import { audio } from "./audio/index.ts";
 import type { Shape } from "./engine.tsx";
-import { engine } from "./engine.tsx";
+import { engine, stoodIn } from "./engine.tsx";
 import { facts, frames } from "./facts.tsx";
 import { endTurnKey } from "./fight.tsx";
 import { glyphs } from "./glyphs.tsx";
@@ -21,7 +21,7 @@ import { installPress } from "./press.ts";
 import { STORY } from "./story.tsx";
 import { skins } from "./skin.tsx";
 import { slice } from "./slice.tsx";
-import { upgradesOf } from "./table.tsx";
+import { meantBy, upgradesOf } from "./table.tsx";
 import { viewsOf } from "./views.tsx";
 import { KINDS, cardFace, saysOf, thingPage, why } from "./wiki.tsx";
 import { terms } from "../wiki/terms.ts";
@@ -57,7 +57,7 @@ const client: Omit<GameClient<Shape>, "views" | "frame"> = {
     intro: STORY,
     title: env["VITE_YARD_TITLE"] ?? "Mothlight",
     hook: env["VITE_YARD_HOOK"] ?? null,
-    drawers: { deck: "Deck", ...PILE_NAMES, piles: "Your piles" },
+    drawers: { deck: "Deck", map: "The map", ...PILE_NAMES, piles: "Your piles" },
     // Every rule word and its page (../wiki/terms.ts): the terms mark each sentence, so no keyword is said apart.
     terms,
     keywords: {},
@@ -65,9 +65,10 @@ const client: Omit<GameClient<Shape>, "views" | "frame"> = {
     hard: "Stronger foes, less healing, and a card in your deck that can't be played.",
     block: { word: "Block", line: saysOf("block").line },
   },
-  wiki: { cardFace, thingPage, why },
+  wiki: { cardFace, thingPage, why, meant: meantBy },
   lesson,
   engine,
+  stood: stoodIn,
   skin: skins,
   art,
   glyphs,
@@ -94,6 +95,7 @@ const client: Omit<GameClient<Shape>, "views" | "frame"> = {
   facts,
   audio,
   hooks: null,
+  lookback: () => new Worker(new URL("./lookback.worker.ts", import.meta.url), { type: "module" }),
   // What the browser remembers of a run (the shell's session/past.ts, 2026-12-22): the stops it made and what beat Pip.
   runSaid: (o, end) => ({ where: howFar(o, { one: "stop", many: "stops" }), by: end === null ? null : whatBeat(end.shown as readonly LogEntry[], end.before) }),
   // The title's coast, and Pip, on a phone held upright.

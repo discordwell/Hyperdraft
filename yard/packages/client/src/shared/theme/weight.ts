@@ -110,6 +110,10 @@ export function stopOf(amount: number, attacker: Weight | null, of: Struck = {})
   return Math.max(STOP.least, of.whole === true ? 0.7 * stop : stop) + (of.fells === "foe" ? STOP.kill : 0);
 }
 
+/** A hit of this much or more that gets through puts Augie on one knee, where his stagger is painted (art top-up 4); a lost fight puts him there, and he is down in so long. */
+export const STAGGER_AT = 15;
+export const KNEE_MS = 120;
+
 /** How far the picture jolts at a blow, px at 1440 wide: nothing for a small one, and from a hard one on the more the harder. */
 export function joltOf(amount: number, attacker: Weight | null, of: Struck = {}): number {
   const hard = 8 + 8 * beyondHard(amount);
@@ -118,8 +122,8 @@ export function joltOf(amount: number, attacker: Weight | null, of: Struck = {})
   return amount >= 10 ? 4 : 0;
 }
 
-/** How large the number of a loss stands at the chest it was struck from, px at 1440 wide. */
-export const lossSize = (n: number): number => Math.min(110, 34 + 1.5 * n);
+/** How large the number of a loss stands at the chest it was struck from, px at 1440 wide. Augie's own is a third larger: 4 of his 70 is worth more than 4 of a thug's 32. */
+export const lossSize = (n: number, his = false): number => Math.min(110, 34 + 1.5 * n) * (his ? 1.35 : 1);
 
 /**
  * When one who goes down is on the floor, in ms at Normal from the start of his fall: a figure goes over by its joints

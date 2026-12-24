@@ -144,6 +144,12 @@ export function placeIn(box: HTMLElement, el: HTMLElement): Box {
   return { x: (r.left - b.left) / scale, y: (r.top - b.top) / scale, w: r.width / scale, h: r.height / scale };
 }
 
+/** The same, or null while it is out of the picture (`display: none`, which measures as nothing in the page's corner). */
+export function seenIn(box: HTMLElement, el: HTMLElement): Box | null {
+  const r = el.getBoundingClientRect();
+  return r.width === 0 && r.height === 0 ? null : placeIn(box, el);
+}
+
 /** The ring round what the words point at. */
 export const Ring = (props: { readonly at: Box }) => (
   <div data-guide-ring="" aria-hidden="true" style={{ position: "absolute", left: props.at.x - 4, top: props.at.y - 4, width: props.at.w + 8, height: props.at.h + 8, border: "var(--stroke-heavy) solid var(--focus)", borderRadius: "var(--radius)", zIndex: "calc(var(--z-flight) + 5)", pointerEvents: "none" }} />
@@ -273,7 +279,10 @@ function Bubble(props: { readonly id: string; readonly at: string; readonly clea
     const target = box?.querySelector<HTMLElement>(props.at) ?? null;
     if (el === null || box === null || box === undefined || target === null) return put(null);
     const scale = scaleOf(box);
-    const t = placeIn(box, target);
+    const t = seenIn(box, target);
+    // The words stay where they stand meanwhile. Regression (from play, 2026-12-23): while a card was held over the block
+    // they pointed at, which takes its sign away, they stood in the page's top left corner, over the health.
+    if (t === null) return;
     const size = { w: el.offsetWidth, h: el.offsetHeight };
     const room = { w: box.offsetWidth, h: box.offsetHeight };
     const s = el.querySelector<HTMLElement>("[data-guide-skip]");

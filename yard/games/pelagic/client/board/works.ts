@@ -196,7 +196,7 @@ function roundOf(s: Scene, a: Actor): NonNullable<Work["round"]> {
 /** One of hers, curled up, goes over and over through the water at whoever it is hurled at. */
 function hurls(s: Scene, w: Work, f: Actor): void {
   s.past.dead.add(f.id);
-  Object.assign(f, { tween: null, play: { tense: 1, sleep: 0, lie: 0, doze: 0, s: 0.9 } });
+  Object.assign(f, { tween: null, play: { tense: 1, tired: 0, doze: 0, s: 0.9 } });
   s.after(w.gathers, () => {
     if (f.gone) return;
     const from = { x: f.x, y: f.y };

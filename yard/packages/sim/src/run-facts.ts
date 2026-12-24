@@ -15,6 +15,8 @@ import type { RunLog, RunLogAction } from "@yard/protocol";
 import { nameActions, readRunLog, refusalText, replayRunLog, stateHash } from "@yard/protocol";
 import type { RunPart } from "./kit-record.ts";
 import { RunRecord } from "./kit-record.ts";
+import type { Rules, TurnsRead } from "./run-turns.ts";
+import { AWAY_MS, TurnReader, ownMs as own } from "./run-turns.ts";
 
 /** Where a choice was made: a fight and its turn, or what was on the screen between fights. */
 export type Where = { readonly act: number; readonly day: number; readonly fight: string | null; readonly turn: number | null; readonly screen: string };
@@ -63,17 +65,20 @@ export type RunFacts = {
   /** Where a run that did not end was left, and the choice still open there; null for a run that ended. */
   readonly left: { readonly at: Where; readonly open: string | null; readonly after: string | null; readonly answers: number } | null;
   readonly pauses: readonly Pause[];
+  /** Its fights, turn by turn; absent for a run read before 2026-12-24. */
+  readonly turns?: TurnsRead;
   /** Cards and relics by id, as the screen names them. */
   readonly names: Readonly<Record<string, string>>;
   /** What kept the log from being whole. */
   readonly problems: readonly string[];
 };
 
-export type Facts = { readonly ok: true; readonly facts: RunFacts } | { readonly ok: false; readonly why: string };
+/** What is read of a game whose rules are its own, not the chassis's: how it ended, and its turns. */
+export type OwnFacts = Pick<RunFacts, "run" | "game" | "title" | "commit" | "seed" | "difficulty" | "tuning" | "startedAt" | "result" | "actions" | "playedMs" | "undos" | "problems"> & { readonly turns: TurnsRead };
+
+export type Facts = { readonly ok: true; readonly facts: RunFacts } | { readonly ok: true; readonly own: OwnFacts } | { readonly ok: false; readonly why: string };
 
 const PAUSES = 5;
-const AWAY_MS = 120_000;
-const own = (a: RunLogAction): number | null => (a.ms === undefined ? null : Math.max(0, a.ms - (a.wait ?? 0)));
 
 /** One step as either reader hands it on, in the pack's own terms. */
 type Step = {
@@ -247,6 +252,10 @@ export async function factsOf(yard: string, text: string, { id, title, pack }: P
   const shell = await shellOf(yard, h.game);
   const read = shell === null ? chassis(game, log) : byShell(game, shell, log);
   if ("why" in read) return { ok: false, why: read.why };
+  if ("own" in read) {
+    const { seed, difficulty, tuning } = h.setup;
+    return { ok: true, own: { run: h.runId, game: id, title, commit: h.build.commit, seed, difficulty, tuning: tuning ?? null, startedAt: h.startedAt, actions: log.actions.length, ...read.own, problems } };
+  }
   const cards = game.content.cards as Readonly<Record<string, { readonly name: string } | undefined>>;
   const relics = game.content.relics as Readonly<Record<string, { readonly name: string } | undefined>>;
   const { row, relics: found } = read.facts;
@@ -274,7 +283,15 @@ export async function factsOf(yard: string, text: string, { id, title, pack }: P
   };
 }
 
-type Read = { readonly start: GameState; readonly facts: ReturnType<Reading["done"]> } | { readonly why: string };
+type Read =
+  | { readonly start: GameState; readonly facts: ReturnType<Reading["done"]> & { readonly turns: TurnsRead } }
+  | { readonly own: Pick<OwnFacts, "result" | "playedMs" | "undos" | "turns"> }
+  | { readonly why: string };
+
+const inFight = (game: Game, s: GameState): { readonly act: number | null; readonly fight: string | null } => {
+  const { act, fight } = whereOf(game, s);
+  return { act, fight };
+};
 
 /** Whether the pack begins a run of this setup in `start`; false too on a build that begins one another way. */
 function beginsAs(base: Game, { seed, difficulty, coldOpen, profile }: RunLog["header"]["setup"], start: GameState): boolean {
@@ -297,22 +314,30 @@ function chassis(base: Game, log: RunLog): Read {
   const game = wide === undefined ? base : wide(base, log.header.setup);
   let start: GameState | null = null;
   let reading: Reading | null = null;
+  const say = (s: GameState, keys: readonly string[]): string[] => nameActions(game, s, keys.flatMap((k) => core.legalAction(game, s, k) ?? [])).map((n) => n.name);
+  const turns = new TurnReader<GameState>({
+    legal: (s) => core.legalActions(game, s).map((l) => l.key),
+    step: (s, key) => {
+      const l = core.legalAction(game, s, key);
+      const to = l === null || l === undefined ? null : core.step(game, s, l.action);
+      return to?.ok === true ? to.state : null;
+    },
+    where: (s) => inFight(game, s),
+    say: (s, key) => say(s, [key])[0] ?? key,
+  });
   const r = replayRunLog(base, log, {
     onStart: (s: GameState) => {
       start = structuredClone(s);
       reading = new Reading(game, s);
     },
     onStep: (st: { readonly entry: RunLogAction; readonly before: GameState; readonly after: GameState; readonly events: readonly EventBlock[] }) => {
-      const say = (keys: readonly string[]): string[] => {
-        const legal = keys.flatMap((k) => core.legalAction(game, st.before, k) ?? []);
-        return nameActions(game, st.before, legal).map((n) => n.name);
-      };
-      reading!.step({ ...st, name: () => say([st.entry.key])[0] ?? st.entry.key, open: () => say(core.legalActions(game, st.before).map((l) => l.key)) });
+      turns.step(st);
+      reading!.step({ ...st, name: () => say(st.before, [st.entry.key])[0] ?? st.entry.key, open: () => say(st.before, core.legalActions(game, st.before).map((l) => l.key)) });
     },
   });
   if (!r.ok) return { why: refusalText(r.refusal) };
   const over = r.state.screen.screen === "over" ? r.state.screen.result : "unfinished";
-  return { start: start!, facts: reading!.done(log.footer === null ? over : log.footer.summary.result, core.legalActions(game, r.state).length) };
+  return { start: start!, facts: { ...reading!.done(log.footer === null ? over : log.footer.summary.result, core.legalActions(game, r.state).length), turns: turns.done() } };
 }
 
 type Shell = { readonly id: string; readonly engine: import("../../shell/src/engine.ts").Engine<import("../../shell/src/engine.ts").GameShape>; readonly replay: typeof import("../../shell/node/replay.ts") };
@@ -328,7 +353,7 @@ async function shellOf(yard: string, id: string): Promise<Shell | null> {
   return { id, engine, replay: await from("packages/shell/node/replay.ts") };
 }
 
-/** A run of a game the shell draws, replayed by the game's own engine; what is read is the pack's state inside it. */
+/** A run of a game the shell draws, replayed by the game's own engine; what is read is the pack's state inside it, and its turns alone where there is no pack. */
 function byShell(base: Game, { id, engine: e, replay }: Shell, log: RunLog): Read {
   const inner = (s: unknown): GameState => (e.pack === undefined ? s : e.pack.state(s as never)) as GameState;
   const wide = (core as Readonly<Record<string, unknown>>)["gameForRun"] as ((g: Game, r: unknown) => Game) | undefined;
@@ -338,7 +363,24 @@ function byShell(base: Game, { id, engine: e, replay }: Shell, log: RunLog): Rea
     const obs = e.observe(structuredClone(s) as never);
     return { obs, say: (key: string): string => { try { return e.name(obs, key as never); } catch { return key; } } };
   };
+  const onChassis = (s: unknown): boolean => (inner(s) as Partial<GameState>).screen !== undefined && (inner(s) as Partial<GameState>).run !== undefined;
+  const rules: Rules<unknown> = {
+    legal: (s) => e.legal(e.observe(structuredClone(s) as never)).map((l) => l.key),
+    step: (s, key) => {
+      try {
+        const to = e.step(structuredClone(s) as never, key as never);
+        return to.ok ? to.state : null;
+      } catch {
+        return null;
+      }
+    },
+    where: (s) => (onChassis(s) ? inFight(base, inner(s)) : ownFight(s)),
+    say: (s, key) => words(s).say(key),
+  };
+  const turns = new TurnReader(rules);
   const r = replay.replayShellRun({ id, engine: e }, log, null, (st) => {
+    turns.step(st);
+    if (!onChassis(st.before)) return;
     const before = inner(st.before);
     reading ??= new Reading(wide === undefined ? base : wide(base, before.run), before);
     reading.step({
@@ -355,10 +397,20 @@ function byShell(base: Game, { id, engine: e, replay }: Shell, log: RunLog): Rea
   });
   if (!r.ok) return { why: refusalText(r.refusal) };
   const { final, start, result } = r.run;
-  return { start: inner(start), facts: (reading ?? new Reading(base, inner(start))).done(result, e.legal(e.observe(structuredClone(final) as never)).length) };
+  if (!onChassis(start)) {
+    const times = log.actions.flatMap((a) => own(a) ?? []);
+    return { own: { result, playedMs: times.length === 0 ? null : times.reduce((n, ms) => n + Math.min(ms, AWAY_MS), 0), undos: log.actions.reduce((n, a) => n + (a.undo?.length ?? 0), 0), turns: turns.done() } };
+  }
+  return { start: inner(start), facts: { ...(reading ?? new Reading(base, inner(start))).done(result, e.legal(e.observe(structuredClone(final) as never)).length), turns: turns.done() } };
 }
 
-if (process.argv[1] !== undefined && resolve(process.argv[1]) === import.meta.filename) {
+/** Where a fight of a game with rules of its own stands: the act, where its state counts them. */
+const ownFight = (s: unknown): { readonly act: number | null; readonly fight: string | null } => {
+  const act = (s as { readonly act?: unknown }).act;
+  return { act: typeof act === "number" ? act : null, fight: null };
+};
+
+if (import.meta.main) {
   const [log, played] = process.argv.slice(2);
   let out: Facts;
   try {

@@ -5,11 +5,12 @@ import { GLYPHS, type GlyphName } from "./shape.tsx";
 
 const names = new Map<string, string>(terms.terms.map(t => [t.id, t.name]));
 const term: Partial<Record<GlyphName, string>> = {
-  hidden: "dark", fall: "the-fall", stones: "mana-stones",
+  fall: "the-fall", stones: "mana-stones",
 };
 const words: Partial<Record<GlyphName, string>> = {
-  generic: "Any mana", health: "Health", depth: "Depth", map: "Map", gang: "The Gang", dies: "Dies",
+  generic: "Any mana", hidden: "Not known", health: "Health", depth: "Depth", map: "Map", gang: "The Gang", dies: "Dies",
   circles: "Circles", hunts: "Hunts", frenzies: "Frenzies", wakes: "Wakes", sword: "His sword", lamp: "Her light", clasp: "Her arms", air: "Goes up for air",
+  crowd: "Your followers", biggest: "Your biggest", smallest: "Your smallest", away: "Swims away", life: "Its health", ring: "Its ring", dive: "Dives",
   "stop-fight": "Fight", "stop-hard": "Hard fight", "stop-shop": "Shop", "stop-last": "Boss",
 };
 
@@ -22,7 +23,7 @@ function glyph(id: GlyphName) {
 
 export const glyphs: GlyphSet = {
   ...Object.fromEntries(GLYPHS.map(id => [id, glyph(id)])),
-  unread: glyph("hidden"),
+  unread: glyph("dark"),
   left: { svg: marks.left, title: "Left behind" },
   waits: { svg: marks.waits, title: "Waiting" },
 };

@@ -4,6 +4,7 @@
 import type { Observation, View } from "../../../../packages/core/src/index.ts";
 import type { Lantern } from "../../mechanics/wick.ts";
 import { flameOf } from "../../mechanics/wick.ts";
+import type { Deed, Part } from "../road/deed.ts";
 import { game } from "../../content/index.ts";
 
 /** One energy left: the wick catches. */
@@ -12,8 +13,17 @@ export const CATCHES = 1;
 /** Where the sea is seen: under a fight, behind an open page, or not at all, under a page that covers it. */
 export const PAGE = { fight: 0, open: 1, covered: 2 } as const;
 
-/** The scene's word for whom the next stops hold, whose bodies are to be ready (ahead.ts). */
-export const AHEAD = "ahead";
+/** The scene's words for whom the next stops hold, whose bodies are to be ready, and for the places of its own a page to come has (ahead.ts). */
+export const AHEAD = "ahead", PLACES = "places";
+/** Its words for this page's own place (places.ts), what Pip does there, whether a night has been slept in its warm bed, and how long all that takes (pace.ts). */
+export const AT = "at", DOES = "does", WARMED = "warmed", PACE = "pace";
+/** In a cove he sits, sleeps or works; before what is in the dark water he stands. */
+export type Does = "sits" | "sleeps" | "works" | "stands";
+/** Its word for the answer just given there (road/deed.ts), as `doneSaid` has it. */
+export const DEED = "deed";
+export type Done = Pick<Deed, "answer" | "ends"> & { readonly parts: readonly Pick<Part, "kind" | "n" | "gives" | "at">[] };
+export const doneSaid = ({ answer, ends, parts }: Done): string => JSON.stringify({ answer, ends, parts: parts.map(({ kind, n, gives, at }) => ({ kind, n, gives, at })) });
+export const doneIn = (said: string): Done => JSON.parse(said) as Done;
 
 export type Mood = {
   /** One of `PAGE`. */
@@ -39,6 +49,8 @@ export type Mood = {
   readonly waiting: number;
   /** How near the act's own beacon is: 0 at the first stop of its coast, 1 at its foot. */
   readonly near: number;
+  /** The last page of a run won, and the share of its plain time it comes in (pace.ts): 0 has all of it there at once. */
+  readonly home?: number;
 };
 
 /** How near the beacon is from where a run stands on its chart, a stop nearer each time; with no run, at its foot. */
@@ -77,8 +89,11 @@ export const reachOf = (flame: number, caught = 0): number => 0.95 + 1.14 * Math
 /** How bright it burns: a third at none, and never past what a page can be read over. */
 export const burnOf = (flame: number, caught = 0): number => 0.34 + 2.05 * (1 - Math.exp(-Math.max(0, flame) / 13)) + 0.42 * caught;
 
-/** How much of the moon the eclipse has taken: none before Act 3, more with every stop of it, all of it before its keeper. */
-export const eclipseOf = (act: number, tier: number, near = 1): number => (act < 3 ? 0 : tier === 2 ? 1 : 0.4 + 0.32 * near + (tier === 1 ? 0.12 : 0));
+/**
+ * How much of the moon the Eclipse has taken: a bite as the game begins, more with every stop, all of it in the last fight.
+ * It is the one villain, there from the first minute (the owner, 2026-12-24).
+ */
+export const eclipseOf = (act: number, tier: number, near = 1): number => (act < 3 ? 0.14 * act - 0.02 + 0.13 * near : tier === 2 ? 1 : 0.46 + 0.28 * near + (tier === 1 ? 0.1 : 0));
 
 /** The beacon's own moment, in ms from the fall of its keeper: the wick, the beam coming round, the fog going. */
 export const BEACON = { wick: 350, beam: 800, sweep: 2600, fog: 1200, all: 3400 } as const;
@@ -145,6 +160,8 @@ export const say = {
   helps: (n: number) => `helps:${n}`,
   /** Something one has adds to the blow that is drawn back for, `after` ms from here. */
   adds: (what: Adds["what"], after: number) => `adds:${what}:${Math.round(after)}`,
+  /** `n` of the energy goes to the foe who pulls at it. */
+  ebbs: (n: number) => `ebbs:${n}`,
   /** Health goes with no blow: Bleeding, or a price. */
   bleeds: (n: number) => `bleeds:${n}`,
   /** A foe that burns down is `n` shorter. */
@@ -160,13 +177,16 @@ export function struckOf(move: string): { readonly through: number; readonly hel
   const m = /^struck:(\d+):(\d+):([\d.]+):([\d.]+)$/.exec(move);
   return m === null ? null : { through: Number(m[1]), held: Number(m[2]), share: Number(m[3]), heft: Number(m[4]) };
 }
-/** What can be seen to add to a blow: Flame, the marks on whom it strikes, the Block or the energy a card counts. */
-export type Adds = { readonly what: "grit" | "exposed" | "bleeding" | "block" | "energy"; readonly after: number };
+/** What can be seen to add to a blow: Flame, the marks on whom it strikes, the Block or the energy a card counts, and Red Tide in play. */
+/** `foe-…`: the sign of the rule by which a foe takes half, which jumps as Exposed does. */
+export type Adds = { readonly what: "grit" | "exposed" | "bleeding" | "block" | "energy" | "red" | `foe-${string}`; readonly after: number };
 /** What `say.adds` said; null for another move. */
 export function addsOf(move: string): Adds | null {
-  const m = /^adds:(grit|exposed|bleeding|block|energy):(\d+)$/.exec(move);
+  const m = /^adds:(grit|exposed|bleeding|block|energy|red|foe-[a-z]+):(\d+)$/.exec(move);
   return m === null ? null : { what: m[1] as Adds["what"], after: Number(m[2]) };
 }
+/** What `say.ebbs` said; 0 for another move. */
+export const ebbsOf = (move: string): number => Number(/^ebbs:(\d+)$/.exec(move)?.[1] ?? 0);
 /** What `say.helps` said; 0 for another move. */
 export const helpsOf = (move: string): number => Number(/^helps:(\d+)$/.exec(move)?.[1] ?? 0);
 /** What `say.brings` said; null for another move. */

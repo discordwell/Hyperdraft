@@ -1,7 +1,7 @@
 // The run by itself, with Books of its own: no game stands behind these.
 
 import { describe, expect, test } from "vitest";
-import { type Book, carried, die, type FightDoor, type FightSetup, type Game, newDice, pilotsOf, printOf, rows, type Run, runOf, type RunState } from "../src/index.ts";
+import { type Book, carried, die, type FightDoor, type FightSetup, type Game, newDice, pilotsOf, printOf, rows, type Run, runOf, type RunState, undoSpan } from "../src/index.ts";
 import * as own from "./own-places.ts";
 import * as least from "./ten-lines.ts";
 import { find, press, wander } from "./wander.ts";
@@ -90,6 +90,27 @@ describe("a Book with every part", () => {
     }
   });
 
+  // The owner, 2026-12-24: "It should also let you undo shopping decisions and choices when you haven't moved on yet".
+  test("what is bought and removed in a shop shows nothing new, nor does leaving it, and one press of UNDO takes each back whole", () => {
+    const shop = find(whole.run, (s) => s.place.at === "shop" && s.asks.length === 0 && ["buy", "remove"].every((w) => whole.run.legal(s).some((a) => a.do === w)) && s.gold > 200);
+    const bought = whole.run.legal(shop).find((a) => a.do === "buy" && a.ware === "cards")!.key;
+    const card = whole.run.legal(press(whole.run, shop, bought, "remove")).find((a) => a.do === "pick")!.key;
+    const keys = [bought, "remove", "back", "remove", card, "leave"], stood = [shop];
+    for (const k of keys) {
+      const r = whole.run.step(stood.at(-1)!, k);
+      if (!r.ok) throw new Error(r.why);
+      expect([k, r.reveals]).toEqual([k, false]);
+      stood.push(r.state);
+    }
+    const back: string[] = [];
+    for (let left = keys; left.length > 0; ) {
+      const { steps, named } = undoSpan(left);
+      back.push(left[named]!);
+      left = left.slice(0, left.length - steps);
+    }
+    expect(back).toEqual(["leave", "remove", bought]);
+  });
+
   test("an event that was promised is the first of the next act, and one that needs a promise never comes without", () => {
     let kept = 0;
     for (const seed of seeds(80)) {
@@ -144,6 +165,23 @@ describe("a Book with every part", () => {
     const out = press(whole.run, s, "remove", `pick:${s.deck[0]!.uid}`);
     expect([out.gold, out.deck.length, out.removals]).toEqual([s.gold - 25, s.deck.length - 1, 1]);
   });
+});
+
+test("offers show a build the deck has least of, and where the Book leans, the one it has most of from so many on", () => {
+  // Two blades in the deck: with one card on offer it is always of the build asked for.
+  const shown = (leans: number | undefined, first?: readonly string[]): readonly string[] => {
+    const book: Book = { ...least.book, starter: [...least.book.starter, "sword", "sword"], numbers: { ...least.book.numbers, rules: { ...least.book.numbers.rules, offer: 1 } }, offers: { ...least.book.offers!, ...(leans === undefined ? {} : { leans }), ...(first === undefined ? {} : { first }) } };
+    const seen = new Set<string>();
+    for (let seed = 1; seed <= 12; seed++) {
+      let first: string | undefined;
+      wander(runOf(book), seed, ({ asks }) => void (first ??= asks.flatMap((a) => (a.ask === "offer" ? (a.cards ?? []) : [])).map((c) => book.cards[c.id]!.build)[0]));
+      if (first !== undefined) seen.add(first);
+    }
+    return [...seen];
+  };
+  expect([shown(undefined), shown(3), shown(2)]).toEqual([["stone"], ["stone"], ["blade"]]);
+  // The first offer of a run comes from its own cards, whatever the deck holds.
+  expect(shown(undefined, ["spear"])).toEqual(["blade"]);
 });
 
 test("a map lays what its weights ask for where no promise speaks, from the row it may, and `mostly` holds it to one kind", () => {

@@ -48,6 +48,10 @@ export const CARD_CSS = `
   font-size: var(--fs-xs);
 }
 .card-new { background: color-mix(in srgb, var(--focus) 55%, transparent); color: inherit; border-radius: 3px; box-shadow: 0 0 0 2px color-mix(in srgb, var(--focus) 55%, transparent); }
+.card-was { opacity: 0.62; }
+.card-was[data-gone] { text-decoration: line-through; }
+.card-to { margin: 0 0.12em; }
+[data-change="number"] .card-new { font-size: 1.25em; line-height: 1; }
 /* A number that is not the one printed, for as long as it lands so: in the game's colour of more, or paler for less. */
 .card-now { color: var(--now-more, var(--focus)); }
 .card-now[data-by="less"] { color: var(--now-less, color-mix(in srgb, currentColor 55%, transparent)); }

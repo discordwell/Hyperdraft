@@ -11,9 +11,10 @@ import { finalsIn } from "../pictures.ts";
 import type { OwnPlan } from "./core.ts";
 import type { PlanLook, SkinOf } from "./look.ts";
 import { lookOf } from "./look.ts";
-import { esc, planPage } from "./page.ts";
+import { planPage } from "./page.ts";
 import type { RunPlan, Thing } from "./plan.ts";
 import { planFaults } from "./plan.ts";
+import { esc } from "./strip.ts";
 
 /** The file a game says its plan in, or what its pack leaves out of one, from the repository's root. */
 export const planFileOf = (id: string): string => `yard/games/${id}/wiki/plan.ts`;

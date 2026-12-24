@@ -10,13 +10,13 @@ import type { Kind, LineTuning } from "../types.ts";
 import { KINDS } from "../types.ts";
 import { POOL } from "./cards.ts";
 import { isOf } from "./kinds-of.ts";
-import type { Held, HeldCard } from "./parts.ts";
+import type { Held, HeldCard, PartNow } from "./parts.ts";
 import { PART_ROWS, partKey } from "./parts.ts";
 import { fightStarts } from "./state.ts";
 import { lineTuning } from "./tuning.ts";
 
-/** `each`: every card of the deck, those its words name first; none for a part that names no card. `now`: what it would do as her run stands: "Now: +8 Block", "Now: nothing". */
-export type Fit = { readonly each: readonly { readonly kind: Kind | null; readonly lit: boolean }[]; readonly lit: number; readonly now: string | null };
+/** `each`: every card of the deck, those its words name first; none for a part that names no card. `now`: what it would do as her run stands: the picture of what it gives, "+8", and the sentence that explains them. */
+export type Fit = { readonly each: readonly { readonly kind: Kind | null; readonly lit: boolean }[]; readonly lit: number; readonly now: { readonly mark: PartNow["mark"]; readonly shown: string; readonly says: string } | null };
 
 type InDeck = { readonly card: string; readonly upgraded: boolean };
 
@@ -40,8 +40,15 @@ export function fitOf(relic: string, held: Held, t: LineTuning): Fit | null {
   if (row === null || (row.works === undefined && row.now === undefined)) return null;
   const { works } = row;
   const each = works === undefined ? [] : held.cards.map((c) => ({ kind: c.card.kind, lit: works(c, held) })).sort((a, b) => Number(b.lit) - Number(a.lit) || rank(a.kind) - rank(b.kind));
-  const n = row.now?.(held, t.parts) ?? null;
-  return { each, lit: each.filter((c) => c.lit).length, now: n === null ? null : n <= 0 ? "Now: nothing" : (row.nowSays?.(n, t.parts) ?? `Now: ${row.did(n)}`) };
+  return { each, lit: each.filter((c) => c.lit).length, now: row.now === undefined ? null : nowOf(row.now, held, t.parts) };
+}
+
+function nowOf(now: PartNow, held: Held, p: LineTuning["parts"]): Fit["now"] {
+  const n = now.of(held, p);
+  if (n === null) return null;
+  if (n <= 0) return { mark: now.mark, shown: "0", says: "As you stand, it would do nothing." };
+  const shown = now.shown?.(n, p) ?? `+${n}`;
+  return { mark: now.mark, shown, says: now.says(shown.replace("+", "")) };
 }
 
 /** How many cards of a deck make a part one for it: those its words name, or those it goes well with. */
@@ -78,9 +85,9 @@ export function lineSuits(game: Game, run: RunState): (relic: RelicId) => boolea
     const key = partKey(relic);
     if (key === null || PART_ROWS[key].tidies === true) return false;
     const row = PART_ROWS[key];
-    return (row.now?.(held, parts) ?? 0) >= (row.least ?? 1) || cardsFor(key, held) >= Math.max(FEWEST, (row.wants ?? SHARE) * held.size);
+    return (row.now?.of(held, parts) ?? 0) >= (row.least ?? 1) || cardsFor(key, held) >= Math.max(FEWEST, (row.wants ?? SHARE) * held.size);
   };
 }
 
 /** What a part that goes by her run does as it stands (its row's `now`): the rule reads the number the offer shows. */
-export const partNow = (es: EncSim, key: PartKey): number => PART_ROWS[key].now?.(heldBy(es.run), lineTuning(es.game).parts) ?? 0;
+export const partNow = (es: EncSim, key: PartKey): number => PART_ROWS[key].now?.of(heldBy(es.run), lineTuning(es.game).parts) ?? 0;

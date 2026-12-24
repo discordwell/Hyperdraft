@@ -4,7 +4,7 @@
 //
 // A card says what it does in the rule's own words and leaves the rule to its tooltip and the wiki (LN495): "+9 to the
 // line. A flip." and never what a flip does. Its words are its face's operations at the tier, in order:
-// - the trick: "+N to the line.", N its operation's number, then the symbols it prints ("A spin and a flip.", "Two
+// - the trick: "+N to the line.", or a plain card's "+N damage.", N its operation's number, then the symbols it prints ("A spin and a flip.", "Two
 //   spins.", "A hand trick."), its own kind first. A reader that pays points says its count after the points, "+3 to the
 //   line, plus 3 for each other spin on the bar."; one that pays Block, after the symbols, "Gain 3 Block for each other
 //   grind on the bar." A count is said in the plan's `scalesSaid` words (`scales.ts` `SAID`) and no other card says them;
@@ -14,8 +14,10 @@
 // card say what stays or leaves (`page.look-alike`'s words), so two flips that open "A flip." differ in nothing that
 // check reads, and one that stays or leaves opens on its own word.
 //
-// One word means one thing (LN450): "the line" is the points, "the bar" the symbols; "adds" and "+N" are points, "puts"
-// is symbols, "Gain" is Block. The parts and the rules keep the same words.
+// One word means one thing (LN450): "the line" is the points the multiplier works on, "the bar" the symbols; "adds" and "+N"
+// are points, "puts" is symbols, "Gain" is Block. What a plain card adds goes on after the multiplier and is never "to the
+// line": it is "damage", as much as it says (a stranger, 2026-12-23: 13 points at ×2 came to 20, for the card of 6 said "to the
+// line" as well). What a plain card counts does go into the line, and says so. The parts and the rules keep the same words.
 
 import type { ActionCardDef, Amount, CardDef, CardFace, CardNow, CardOpTextAt, Game, MechRule, Op, RelicDef } from "../../../../packages/core/src/index.ts";
 import { andList, capitalize, effectText, wordsOf } from "../../../../packages/core/src/index.ts";
@@ -43,16 +45,19 @@ const times = (x: number): string => `×${Number(x.toFixed(2))}`;
 /** The tier's index in a card's line data: 0 at tier 0, 1 at every tier above (`ByTier`). */
 const at = (tier: number): 0 | 1 => (tier > 0 ? 1 : 0);
 
-/** The trick's sentences: its points (with a reader that pays points, or what its first clause adds for each thing it counts, `plus`), its symbols, and a reader that pays Block, said with the Block the card gives (`block`). */
+/** The trick's sentences: its points (with a reader that pays points, or what its first clause adds for each thing it counts, `plus`), its symbols, and a reader that pays Block, said with the Block the card gives (`block`). A plain card's own points are damage, and only what it counts goes into the line. */
 function trickSentences(d: Pick<CardLine, "kind" | "symbols" | "reader">, tier: number, n: number, plus: Do | null, block: number): string[] {
   const r: Reader | undefined = d.reader;
   const per = r?.per[at(tier)] ?? 0;
   const out: string[] = [];
+  const plain = isPlain(d, tier);
+  if (plain && n > 0) out.push(`+${n} damage.`);
   if (r !== undefined && r.pays === "points") {
-    if (r.count === "grindBlock") out.push(n > 0 ? `+${n} to the line, plus ${shareOf(per, countSaid("grindBlock"))}.` : `Add ${shareOf(per, countSaid("grindBlock"))} to the line.`);
-    else out.push(n > 0 ? `+${n} to the line, plus ${figure(per)} ${countSaid(r.count)}.` : `+${figure(per)} to the line ${countSaid(r.count)}.`);
+    const own = plain ? 0 : n;
+    if (r.count === "grindBlock") out.push(own > 0 ? `+${n} to the line, plus ${shareOf(per, countSaid("grindBlock"))}.` : `Add ${shareOf(per, countSaid("grindBlock"))} to the line.`);
+    else out.push(own > 0 ? `+${n} to the line, plus ${figure(per)} ${countSaid(r.count)}.` : `+${figure(per)} to the line ${countSaid(r.count)}.`);
   } else if (plus !== null) out.push(`+${n} to the line, plus ${figure(plus.n)} ${perSaid(plus)}.`);
-  else if (n !== 0) out.push(`+${n} to the line.`);
+  else if (n !== 0 && !plain) out.push(`+${n} to the line.`);
   const symbols = symbolWords(d.symbols[at(tier)], d.kind);
   if (symbols !== "") out.push(`${capitalize(symbols)}.`);
   if (r !== undefined && r.pays === "block") out.push(r.count === "grindBlock" ? `Gain Block equal to ${shareOf(per, countSaid("grindBlock"))}.` : block > 0 ? `Gain ${figure(block)} Block, plus ${figure(per)} ${countSaid(r.count)}.` : `Gain ${figure(per)} Block ${countSaid(r.count)}.`);
@@ -90,7 +95,7 @@ export function dataWords(game: Game, card: ActionCardDef, d: Pick<CardLine, "ki
   const face = share === 1 ? whole : { ...whole, effect: wornOps(whole.effect, share) };
   const tc = { game, combat: null, ...(held === undefined ? {} : { relics: held }) };
   const out: string[] = [];
-  const { plus, fx } = plusOf(d.fx?.[at(tier)] ?? [], pointsOf(face) ?? 0);
+  const { plus, fx } = plusOf(d.fx?.[at(tier)] ?? [], isPlain(d, tier) ? 0 : (pointsOf(face) ?? 0));
   // A card act is said after the face's other operations ("Gain 6 Block. Your Block lasts another turn."): it acts on a
   // later moment of the turn, and none reads what the others did.
   const acts: string[] = [];
@@ -208,20 +213,20 @@ function godTrickRules(): MechRule[] {
 export function rulesAt(t: LineTuning): readonly MechRule[] {
   const kinds = andList(KINDS.map((k) => KIND_WORD[k].many));
   return [
-    { id: "line.trick", text: `Playing a card deals nothing. It adds its points to the line. A trick also puts its symbols on the bar: ${kinds}. A card with no symbol is plain.` },
+    { id: "line.trick", text: `Playing a card deals nothing yet. A trick adds its points to the line and puts its symbols on the bar: ${kinds}. A card with no symbol is plain. It adds damage.` },
     { id: "line.words", text: `What a card says after "Ride:" happens each time you ride with it in the line. What it says after "Land:" happens when you land it. What it says after "In the line:" holds for as long as it is in the line.` },
     { id: "line.style", text: `A ${STYLE} is not a trick and joins no line. It stays in play until the fight ends, and does what it says each time.` },
     { id: "line.end", text: "You end your turn by landing the line on a foe or by riding on. With nothing in the line, or only what stayed there from a landing, you can only ride on." },
     {
       id: "line.landing",
-      text: `A landing hits the foe you pick for the line's total. The multiplier works on the points of tricks. The points of plain cards add after. What fells a foe carries on to the next foe on its right, then round from the left, through each one's Block. Then the line and the bar are empty.`,
+      text: `A landing hits the foe you pick for the line's points times the multiplier. The damage of plain cards goes on after that, and is not multiplied. What fells a foe carries on to the next foe on its right, then round from the left, through each one's Block. Then the line and the bar are empty.`,
     },
     { id: "line.spin", text: `Spin multiplies a landing: ${spinWords(t, false)}` },
     { id: "line.mix", text: mixWords(t) },
     { id: "line.hand", text: `Land more tricks in one line than ever before in the run, ${numberWord(t.hand.tricks)} at the least, and a golden hand comes down with a ${GREETING.high_five} and ${t.hand.coin} coin. For more than ${numberWord(t.hand.tricks)}, it is a ${GREETING.fist_bump}.` },
     {
       id: "line.stale",
-      text: `The same card played again in one line, or in one turn, is stale: it counts ${stepsSaid(t)}. That goes for its points, its symbols, its Block and all else it does, but the cards it draws and the energy it gives stay whole. Another card of the same name is another card. Land the line and end the turn, and everything is fresh. A trick that happens again counts as it did the first time, and is no staler for it.`,
+      text: `The same card played again in one line, or in one turn, is stale: it counts ${stepsSaid(t)}. That goes for its points, its symbols, its Block and all else it does, but the cards it draws stay whole. The energy it gives stays whole too, until the card counts for nothing. Another card of the same name is another card. Land the line and end the turn, and everything is fresh. A trick that happens again counts as it did the first time, and is no staler for it.`,
     },
     { id: "line.ultimate", text: `Four of one kind on the bar is that kind's Ultimate. Spin's is the ${GOD_TRICK_NAME.seven20}.` },
     {
@@ -238,7 +243,7 @@ export function rulesAt(t: LineTuning): readonly MechRule[] {
       text: "After a turn you ride, the bar loses one symbol of each kind it holds, except flips. A flip saves one of them and is spent in its place. Points never decay.",
     },
     ...godTrickRules(),
-    { id: "line.spot", text: "Every fight is at a spot. Some spots have a trick of their own: the board over the stage says it before your first card, with what it pays, and a button that would do it says so. Every other spot favours one kind or two, shown by their symbols, and each kind it favours gets its bonus there." },
+    { id: "line.spot", text: "Every fight is at a spot. Some spots have a trick of their own. It is said large as the fight opens. After that it stands in the top left corner as a sign, small pictures with their numbers. Point at the sign or hold it, and it is said again with what each picture means. A button that would do the trick shows it. Every other spot favours one kind or two, shown by their symbols, and each kind it favours gets its bonus there." },
     { id: "line.spot-spin", text: `At a spin spot, spin multiplies more: ${spinWords(t, true)}` },
     { id: "line.spot-grind", text: `At a grind spot, gain ${t.spot.grindBlock} Block for each grind you put on the bar.` },
     { id: "line.spot-flip", text: `At a flip spot, each flip saves ${numberWord(t.spot.flipSaves)} more symbol${t.spot.flipSaves === 1 ? "" : "s"} from decay.` },

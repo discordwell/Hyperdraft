@@ -15,6 +15,7 @@ import { cardFace } from "../pack.tsx";
 import { stroke } from "../signs/brush.ts";
 import { faceOf } from "../table.tsx";
 import { pilesOf } from "./deck.tsx";
+import { Undo } from "./binding.tsx";
 import { Slip } from "./entry.tsx";
 import { usePace } from "./goes.tsx";
 import { Wares } from "./wares.tsx";
@@ -80,6 +81,7 @@ export function Shop(props: Props) {
           ) : <Stall box={box} act={o.run.act} wares={wares} sold={sold} last={out}>{on !== null && <div className="m-foot">{on}</div>}</Stall>}
         </Page>
       </div>
+      {open && <nav data-region="run-bar" style={{ display: "contents" }}><Undo /></nav>}
       {open && (
         <Out
           box={box}

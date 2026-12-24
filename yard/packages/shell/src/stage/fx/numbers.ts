@@ -23,3 +23,13 @@ export type NumberLook = {
   readonly place: (said: NumberSaid, taken: readonly Rect[]) => Rect | null;
   readonly Draw: ComponentType<NumberDrawn>;
 };
+
+/** A status gained, as a game draws it over the whole page: whose, how many more, how long ago it was laid and how long it has left, ms at Normal. */
+export type StampDrawn = { readonly who: FigureId; readonly glyph: string; readonly delta: number; readonly age: number; readonly left: number };
+
+/** A game's own picture of a status gained (`GameClient.stamps`); at motion off there is none, and the plate says it. */
+export type StampLook = {
+  /** How long it is drawn at least, ms at Normal. */
+  readonly stands: number;
+  readonly Draw: ComponentType<StampDrawn>;
+};

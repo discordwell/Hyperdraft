@@ -162,7 +162,10 @@ const buttons = (at: string, on: string): string => `
 :root[data-input="keys"] :is(${at}, ${on}):focus-visible { outline: 3px solid rgb(${LAMP}); outline-offset: 3px; }`;
 
 const PORTS = `.lamp-room .room-close, .shore button.ph-more, .tip :is([data-tip-close], [data-tip-back]), .story-row [data-control="rules"], ${PANEL} :is(${SIGN})`;
-const PLAINS = [".harbour nav button", ".shore button.quiet", ".road-quiet", '.story button:not([data-control="rules"])', ".lamp-room .room-plate", ".left-corner button", '[data-region="page-rules"] button', '[data-region="lesson"] button', ".ph-sheet button.quiet", ".ph-foot > button.quiet", '[data-form="desk"] [data-region="fight"] [data-control="undo"]', PRESS, TIP_PRESS].join(", ");
+const ASKS = '[data-control="why-lost"], [data-control="why-lost-show"]';
+/** Undo on a last page, which leads back into the fight. */
+const BACK = '[data-region="ending"] [data-control="undo"]';
+const PLAINS = [ASKS, BACK, ".harbour nav button", ".shore button.quiet", ".road-quiet", '.story button:not([data-control="rules"])', ".lamp-room .room-plate", ".left-corner button", '[data-region="page-rules"] button', '[data-region="lesson"] button', ".ph-sheet button.quiet", ".ph-foot > button.quiet", '[data-form="desk"] [data-region="fight"] [data-control="undo"]', PRESS, TIP_PRESS].join(", ");
 const ONES = [".harbour nav button.first", ".shore button.go", ".road-main", '.story button[data-control="intro-continue"]', '[data-region="lesson"] button[data-is="on"]', ".ph-sheet button.go", ".ph-foot > button.go", `${PRESS}[data-selected="true"]`].join(", ");
 
 export const BOARD_CSS = `
@@ -179,7 +182,7 @@ ${buttons(PLAINS, ONES)}
 .planked:is(:hover, :focus-visible, [data-picked], [data-given]):not(:disabled) .plank-lit { opacity: 1; }
 .planked:not(:disabled) { transition: translate 90ms ease-out, filter 90ms ease-out, opacity 150ms; }
 .planked:is(:hover, :focus-visible):not(:disabled) { translate: 0 -2px; outline: none; }
-.planked:is(:hover, :focus-visible, [data-picked], [data-given]):not(:disabled) .display { color: #ffd994; }
+.planked:is(:hover, :focus-visible, [data-picked], [data-given]):not(:disabled) .display:not([data-card] *) { color: #ffd994; }
 .planked:is(:active, [data-down]):not(:disabled) { translate: 0 3px; filter: brightness(0.88); transition-duration: 0s; }
 :root[data-input="keys"] .planked:focus-visible { outline: 3px solid rgb(${LAMP}); outline-offset: 5px; }
 .posts { position: absolute; pointer-events: none; }
@@ -191,6 +194,30 @@ ${buttons(PLAINS, ONES)}
 /* What explains */
 .tip { border: 0 !important; border-radius: 2px !important; background: var(--board-ear) 100% 100% / 17px 17px no-repeat, ${PAPER}; box-shadow: 0 1px 0 #8d7853, 0 7px 14px rgba(2, 4, 12, 0.6) !important; }
 .tip[data-pinned] { background: var(--board-pin) 2px 2px / 12px 12px no-repeat, ${PAPER}; outline: none !important; }
+
+/* "Why did I lose?" and "Show me" (the shell's lookback/WhyLost.tsx): the shell writes both in capitals, and no board here does. */
+:is(${ASKS}) { flex: none; min-height: 52px; padding: 0 30px; font-size: 0 !important; line-height: 1; text-transform: none; letter-spacing: 0; }
+:is(${ASKS})::after { font-size: 21px; content: "Why did I lose?"; }
+[data-control="why-lost-show"]::after { content: "Show me"; }
+[data-form="phone"] :is(${ASKS}) { min-height: calc(48px * var(--k, 1)) !important; padding: 0 18px; }
+[data-form="phone"] :is(${ASKS})::after { font-size: 19px; }
+${BACK} { flex: none; flex-direction: row !important; gap: 9px !important; min-height: 52px; padding: 0 26px !important; font-size: 21px !important; text-transform: none; letter-spacing: 0; }
+${BACK} > span { display: inline-block; text-transform: lowercase; }
+${BACK} > span::first-letter { text-transform: uppercase; }
+[data-form="phone"] ${BACK} { min-height: calc(48px * var(--k, 1)); padding: 0 18px !important; font-size: 19px !important; }
+/* What is answered: a slip out of the ship's log, as low as the page's own words, so that no lamp of the way is under it. It takes the place of what the page says of other runs. */
+[data-region="why-lost"] { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-content: space-between; gap: 8px 24px; width: auto; min-height: 138px; padding: 12px 22px 14px; border: 0; border-radius: 2px; font-size: 19px; line-height: 1.28; color: #1b1420; background: var(--board-ear) 100% 100% / 17px 17px no-repeat, ${PAPER}; box-shadow: 0 1px 0 #8d7853, 0 10px 24px rgba(2, 4, 12, 0.6); text-shadow: none; }
+[data-region="why-lost"] > div > p + p { margin-top: 3px; }
+[data-region="why-lost"] > button { align-self: center; }
+[data-why-lost="thinking"] { grid-column: 1 / -1; font-size: 18px; }
+[data-why-lost="thinking"] > progress { appearance: none; height: 6px; margin-top: 6px; border: 0; border-radius: 3px; background: #d9caa6; overflow: hidden; }
+[data-why-lost="thinking"] > progress::-webkit-progress-bar { background: #d9caa6; }
+[data-why-lost="thinking"] > progress::-webkit-progress-value { background: #b8722c; transition: width 200ms linear; }
+[data-why-lost="thinking"] > progress::-moz-progress-bar { background: #b8722c; }
+.road-page header > [data-region="why-lost"] { flex: 1 1 0; }
+.road-page header > [data-region="why-lost"] ~ :not([data-region="kept"]) { display: none !important; }
+.shore-foot > [data-region="why-lost"] { position: absolute; left: 24px; right: 24px; bottom: calc(100% + 4px); min-height: 100px; padding: 9px 16px 11px; font-size: 15px; }
+.shore:has([data-region="why-lost"]) .ph-last > :is(header, .ph-last-row, [data-late]) { visibility: hidden; }
 
 /* A port */
 :is(${PORTS}) { border: 0; border-radius: 50%; background: var(--board-port) center / 100% 100% no-repeat; color: #f3f0e4; box-shadow: none; outline: none; transition: translate 90ms ease-out, filter 90ms ease-out, opacity 140ms; }
