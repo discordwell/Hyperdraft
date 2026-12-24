@@ -26,6 +26,7 @@ import { FALL } from "../mechanics/types.ts";
 import { cardQuestions } from "../wiki/cards.ts";
 import { keepsakeQuestions } from "../wiki/keepsakes.ts";
 import { QUESTIONS } from "../wiki/questions.ts";
+import { UNKNOWN_PAGES } from "../wiki/unknowns.ts";
 import { DECK_CARDS, game } from "./index.ts";
 import { OWN_PAGES } from "./own-pages.ts";
 import { MARK_SAID } from "./statuses.ts";
@@ -367,7 +368,7 @@ export function termsOf(g: Game): GameTerms {
     row(TERM.kit, "The kit", "term", ["the kit"], "Those you met on the way. They stand with you in the last fight.", ["The kit joins as the last fight opens, as many as your floor has places for.", "The rest of the kit joins as places come free."], ""),
   ];
   const gone = (rule: string | undefined): boolean => rule !== undefined && idle.has(rule.slice(FALL.length + 1));
-  return { game: "pelagic", terms: terms.flatMap((x) => (gone(x.rules[0]) ? [] : [{ ...x, rules: x.rules.filter((id) => !gone(id)) }])), pages: OWN_PAGES, names: thingNames(g), questions: { ...QUESTIONS, ...cardQuestions(DECK_CARDS), ...keepsakeQuestions(g) } };
+  return { game: "pelagic", terms: terms.flatMap((x) => (gone(x.rules[0]) ? [] : [{ ...x, rules: x.rules.filter((id) => !gone(id)) }])), pages: [...OWN_PAGES, ...UNKNOWN_PAGES], names: thingNames(g), questions: { ...QUESTIONS, ...cardQuestions(DECK_CARDS), ...keepsakeQuestions(g) } };
 }
 
 /** Pelagic's terms, read from the pack. */
