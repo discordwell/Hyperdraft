@@ -167,7 +167,7 @@ MANUAL = (
         ("Does Taunt stop spells?", "No. It only stops attacks, of minions and of heroes.", "cast a spell past taunt", "can my spell hit behind a taunt minion", "does the hero power care about taunt"),
         ("Does a minion with Taunt and Stealth stand in the way?", "Not before it has attacked and is seen.", "taunt and stealth together", "hidden taunt minion"),
         ("Does Stealth keep a minion safe from everything?", "From being attacked or chosen by the enemy. What hits all minions hits it too, and you can "
-         "choose it yourself.", "how do i kill a stealth minion", "hit a hidden minion", "can i attack a minion in stealth"),
+         "choose it yourself.", "how do i kill a stealth minion", "hit a hidden minion", "can i attack a minion in stealth", "is roof runner still hidden after it attacked", "when does stealth end", "does stealth stay after an attack"),
         ("Does Poison work through a Shield, or on a hero?", "Neither. It must hurt a minion.", "poison and shield", "does poison kill my hero", "poison on a hero"),
         ("Does Lifesteal count damage the minion had no health for?", "Yes, all of it.", "how much does lifesteal heal", "lifesteal on a small minion"),
         ("When does a frozen minion thaw?", "At the end of its owner's next turn.", "my guy is frozen how long", "how long does freeze last", "unfreeze my minion"),

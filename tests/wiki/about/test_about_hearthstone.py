@@ -738,6 +738,95 @@ def test_everybodys_cards():
     assert a.s.life == 23 and a.can("burn", "old_river")
 
 
+@plays("hearthstone", "How much does an Ember do with Star Charts?", "What if Anvil Brute melts no stone?", "What makes Tide Walker grow?", "Is Awaken good on The Horned King?", "Which minions step out with Lord Under the Fire?")
+def test_cards_that_ask_for_the_right_partner():
+    for name, seen in (("Falling Star", lambda t: LIFE - t.t.life == 4), ("Lantern Goblin", lambda t: len(t.s.hand) == 2), ("Temple Guardian", lambda t: t.s.armor == 6)):
+        t = At(hand=f"{KEY['Star Charts']} {KEY[name]}").do("play", KEY["Star Charts"]).pick(KEY[name])
+        assert seen(t), name
+    t = At("Warrior", "Mage", hand=KEY["Anvil Brute"]).do("play", KEY["Anvil Brute"])
+    brute = t.see(KEY["Anvil Brute"])
+    assert (brute.atk, brute.hp) == (2, 6) and not t.can("attack", KEY["Anvil Brute"])
+    dims = {"Thunderbolt": 1, "Fox Spirits": 1, "Four Winds": 1, "Black Storm": 2, "Stone Elder": 2, "Five Stars": 6}
+    for name, n in dims.items():
+        t = At("Shaman", "Mage", hand=KEY[name], side=KEY["Tide Walker"], fire="treant " * 6, their_side="treant")
+        before = t.see(KEY["Tide Walker"]).atk
+        t.do("play", KEY[name], "hero" if name == "Thunderbolt" else "")
+        assert t.see(KEY["Tide Walker"]).atk == before + n, name
+    assert dims.keys() == {d.name for d in SERVED if d.cls == "Shaman" and "Dim" in d.text and not re.search(r"Whenever|cannot|Dimmed for", d.text)}
+    for kind, what in (("burn", KEY["Thunderbolt"]), ("power", "")):
+        t = At("Shaman", "Mage", hand=KEY["Thunderbolt"], side=KEY["Tide Walker"], fire="treant " * 6)
+        before = t.see(KEY["Tide Walker"]).atk
+        t.do(kind, what)
+        assert t.see(KEY["Tide Walker"]).atk == before + 1, kind
+    t = At("Druid", "Mage", hand=KEY["Awaken"], fire=KEY["The Horned King"]).do("play", KEY["Awaken"])
+    assert t.can("attack", t.s.board[0].id, "hero") and (CARDS[KEY["Awaken"]].cost, CARDS[KEY["The Horned King"]].cost) == (5, 8)
+    t = At("Druid", "Mage", hand=KEY["Awaken"], fire=KEY["Red Sky Dragon"], their_side="treant").do("play", KEY["Awaken"])
+    assert t.can("attack", t.s.board[0].id, "treant") and not t.can("attack", t.s.board[0].id, "hero")
+    large = [KEY[n] for n in ("Red Sky Dragon", "Pit Lord", "Ash Fiend", "Burning Mare")]
+    t = At("Warlock", "Mage", hand=KEY["Lord Under the Fire"], fire=" ".join(large)).do("play", KEY["Lord Under the Fire"])
+    assert {c.key for c in t.g.ask.cards} == {*large} and t.g.ask.note == 3 and t.g.ask.skip
+
+
+@plays("hearthstone", "How many cards does Bell Ringer draw with Candle Priestess?", "Can Call Them Back bring one of their minions?", "Does Pyre Tender empty my deck too fast?")
+def test_cards_drawn_and_cards_lost():
+    t = At("Priest", "Mage", side=f"{KEY['Bell Ringer']} {KEY['Candle Priestess']} treant hound")
+    t.see("treant").hp -= 1
+    t.end()
+    assert len(t.s.hand) == 1
+    t = At("Priest", "Mage", hand=f"{KEY['Last Rites']} {KEY['Call Them Back']}", their_side=KEY["Pit Lord"]).do("play", KEY["Last Rites"], KEY["Pit Lord"])
+    t.do("play", KEY["Call Them Back"])
+    if t.g.ask:
+        t.g.do(t.g.legal()[0])
+    assert t.mine() == [KEY["Pit Lord"]]
+    lost = {}
+    for side in ("", KEY["Pyre Tender"]):
+        t = At("Warlock", "Mage", side=side)
+        n = len(t.s.deck)
+        t.end(2)
+        lost[side] = n - len(t.s.deck)
+    assert lost == {"": DRAWS, KEY["Pyre Tender"]: DRAWS + 1} and (30 - OPENING[0]) / DRAWS == 13
+
+
+@plays("hearthstone", "Can a minion attack in the turn it comes out of the hearth?", "What if I have no stone left in the hearth?", "Can I burn a minion that is on the table?", "Does a burned card come back by itself?",
+       "Can I use my hero power twice in a turn?")
+def test_what_the_hearth_does_not_do():
+    for name, ready in (("The Horned King", True), ("Chain Fang", False), ("Mother of the Pack", False)):
+        t = At("Hunter", "Mage", fire=KEY[name] + " treant" * 8, mana=9).do("take", KEY[name]).do("play", KEY[name])
+        assert t.can("attack", t.s.board[0].id, "hero") == ready, name
+    t = At(side="treant").end(2)
+    assert not t.s.hearth and t.s.mana == 1
+    t = At(side="treant", hand="hound" if "hound" in CARDS else "treant", mana=1)
+    assert {m.src for m in t.g.legal() if m.kind == "burn"} == {t.s.hand[0].id}
+    t.do("burn", t.s.hand[0].id)
+    assert t.s.mana == 2 and not t.s.hand
+    t.end(2)
+    assert len(t.s.hearth) == 1 and all(c.key == "treant" for c in t.s.hand), "it lies there, and two others are drawn"
+    t.s.deck = []
+    t.end(2)
+    assert not t.s.hearth and len(t.s.hand) == DRAWS + 1, "with an empty deck the stone comes, and hurts nobody"
+    assert {d.name for d in SERVED if "it becomes a stone" in d.text} == {"Ashborn Falconer", "The Moon Queen"}
+    t = At().do("power", "", "hero")
+    assert not t.can("power")
+
+
+@plays("hearthstone", "How do I get rid of a Shield?", "Can a hero be frozen?", "Why did my minion go back to my hand?")
+def test_shields_ice_and_minions_sent_back():
+    t = At(hand=KEY["Falling Star"], their_side=KEY["Silver Lancer"]).do("play", KEY["Falling Star"], KEY["Silver Lancer"])
+    assert t.yours() and not t.see(KEY["Silver Lancer"]).kw & KEYWORDS["Shield"]
+    for name, cls in (("Smoke Bomb", "Rogue"), ("Last Rites", "Priest"), ("The Whisper", "Priest")):
+        t = At(cls, "Mage", hand=KEY[name], their_side=KEY["Silver Lancer"]).do("play", KEY[name], KEY["Silver Lancer"])
+        assert not t.yours(), name
+    t = At("Paladin", "Mage", hand=KEY["Lay Down Arms"], their_side=KEY["Silver Lancer"]).do("play", KEY["Lay Down Arms"], KEY["Silver Lancer"])
+    assert (t.see(KEY["Silver Lancer"]).atk, t.see(KEY["Silver Lancer"]).hp) == (1, 1)
+    for frozen in (False, True):
+        t = At("Mage", "Druid", side=KEY["Moonlit Warden"], their_fire="treant treant treant")
+        if frozen:
+            t.do("attack", KEY["Moonlit Warden"], "hero")
+        t.end().do("power")
+        assert t.can("attack", "hero") != frozen
+    assert {d.name for d in SERVED if "owner's hand" in d.text} == {"Snare", "Smoke Bomb"}
+
+
 @plays("hearthstone", "How do I get rid of their Armor?", "Does Lifesteal count for my spells?")
 def test_armor_and_lifesteal():
     a = At("Mage", hand="falling_star", fire="echo echo echo")
