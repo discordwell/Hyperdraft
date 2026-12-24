@@ -6,7 +6,6 @@ import { bridge, built, frame, O, spine, stern } from './his.js'
 import { goesOff, parts, sinksBack, sinksFront, tears } from './last.js'
 import { BAYS } from './line.js'
 import { beak, both, dart, GAPS, gun, LIP, mine, nest, pod, rim } from './parts.js'
-import { BAYS } from './line.js'
 
 /** WHAT HE LEAVES BEHIND HIM: mines in every gap, a row of them down his back, and at his stern two long racks from which they fall. His bow is round and small, for he always goes away */
 function belt(g) {
