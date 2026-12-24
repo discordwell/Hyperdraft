@@ -6,7 +6,7 @@ import type { Lesson } from "../../../packages/shell/src/lesson/play.ts";
 import type { Step } from "../../../packages/shell/src/lesson/lead.ts";
 import { rulesOf } from "../../../packages/run/src/index.ts";
 import { book, game } from "../content/index.ts";
-import { type End, type Fight, add, people, plan, slope } from "../fight/beam.ts";
+import { type End, type Fight, add, people, plan } from "../fight/beam.ts";
 import { door } from "../fight/door.ts";
 import type { Shape } from "./engine.ts";
 import { FIGHT } from "./engine.ts";
@@ -25,10 +25,7 @@ function landing(h: readonly [number, number], who: readonly One[], hand: readon
   return { ...f, lesson: true };
 }
 const gone = (f: Fight): boolean => people(f).length === 0;
-/** What the one of the second step wants, before he slides: the long way, as steep as it goes. */
-const FAR = 7, STEEP = 4;
-/** What it slopes by, and how much less he wants it than he did. */
-const slopes = (f: Fight): number => Math.abs(slope(f));
+/** How much less he wants it than he did, if he is still there. */
 const less = (now: Fight, was: Fight): number => was.who[0]!.want - (people(now)[0]?.want ?? 0);
 
 /** Each step, and what on the page it speaks of (a selector), which is marked until it is done. `pull`: the way that thing is dragged. */
@@ -36,70 +33,49 @@ type Told = Step<Fight> & { readonly points: string; readonly pull?: "down" | "u
 const steps = (): readonly Told[] => [
   {
     over: "What you are here for",
-    state: landing([5, 5], [{ id: "sitter", place: 3, want: 12 }]),
+    state: landing([5, 5], [{ id: "sitter", place: 5, want: 16 }]),
     points: '[data-end="1"]', pull: "down", hides: "[data-scale]",
-    moves: /^lift:1=[1-4]$/,
+    moves: /^lift:1=4$/,
     given: gone,
-    asks: "He wants the piano put down, and his number says how much. Drag the blue end down two rungs or more, until he slides off.",
+    asks: "He wants the piano put down, and his number says how much. Pull the blue end down, and he slides off.",
     then: [],
     good: () => true,
-    answer: "Off he goes. At 0 he wants nothing more and goes home. When nobody is left, you have won the floor.",
+    answer: "4 places at a slope of 4 took 16 off him, and he goes home. When nobody is left, you have won the floor.",
   },
   {
-    over: "Far and steep",
-    state: landing([5, 5], [{ id: "sitter", place: 2, want: FAR * STEEP }, { id: "aunt", side: 1, want: FAR * STEEP }]),
+    over: "The long way",
+    state: landing([5, 5], [{ id: "sitter", place: 2, want: 14 }]),
     points: "[data-end]", pull: "down", hides: "[data-scale], [data-pale]",
-    moves: /^lift:[01]=[1-4]$/,
-    given: (now) => gone(now) || people(now)[0]!.want < FAR * STEEP,
-    asks: `Each place he slides takes off as much as the piano slopes, and whoever he lands on feels it too. The red numbers show what will be left. Which end do you let down, and how far?`,
+    moves: /^lift:[01]=4$/,
+    given: (now) => now.tips === 0,
+    asks: "Each place he slides takes off as much as the piano slopes. You tip it once a turn, to one side or the other. Which way do you send him?",
     then: [],
     good: gone,
-    answer: `${FAR} places at a slope of ${STEEP} take ${FAR * STEEP} off, and as much off her, since he landed on her. Letting an end down costs nothing.`,
-    wrong: (now, was) => `${less(now, was) / slopes(now)} places at a slope of ${slopes(now)} took only ${less(now, was)} off. ${now.h[0] < now.h[1] ? "The other way is longer." : "Steeper takes more."}`,
+    answer: "7 places at a slope of 2 took 14 off him. The other way is steeper, and only 3 places long.",
+    wrong: (now, was) => `3 places at a slope of 3 took only ${less(now, was)} off him. The other way is longer.`,
   },
   {
-    over: "Strength",
-    state: landing([3, 4], [{ id: "sitter", place: 0, want: 18 }]),
-    points: '[data-end="0"]', pull: "up", hides: "[data-weights], [data-sinks]",
-    moves: /^lift:0=[4-8]$/,
-    given: gone,
-    asks: "Down is free. Up costs him 1 of his red dots for each rung. Drag the red end up, until the man slides the other way.",
+    over: "First a key, then the piano",
+    state: landing([5, 5], [{ id: "sitter", place: 2, want: 28 }], ["shove"]),
+    points: "[data-card-uid], [data-end]", hides: "[data-scale], [data-pale]",
+    moves: /^(?:play:c1.*|lift:[01]=4)$/,
+    given: (now) => now.tips === 0,
+    asks: "He stands at the red end, so it hardly comes up. SHOVE him along first. Then pull the blue end down.",
     then: [],
-    good: () => true,
-    answer: "The dots are strength: his are red, hers are blue. Lifting and keys use them up. They are back every turn.",
+    good: gone,
+    answer: "The shove took 12 off him. Without him the red end came up 3, and the slide took 16. That is what keys are for: get them where you want them, then tip it.",
+    wrong: (now, was) => `That took ${less(now, was)} off him. SHOVE him first, then pull the blue end down.`,
   },
   {
-    over: "Holding",
-    state: landing([4, 4], [{ id: "sitter", place: 0, want: 30, weight: 4 }], ["brace"]),
+    over: "Carrying",
+    state: landing([5, 5], [{ id: "sitter", place: 1, want: 60, weight: 4 }], ["brace"]),
     points: '[data-scale="0"], [data-card-uid]',
     moves: /^play:c1/,
     given: (now) => now.hold[0] > 0,
-    asks: "The squares are weight. When the turn ends, every square needs a dot that is left to hold it. One is red: nobody holds it. Play BRACE.",
+    asks: "The squares are weight, the dots are what he can carry. When the turn ends, a square without a dot breaks a rung. Play BRACE.",
     then: ["Now every square has a dot. Press END TURN."],
     good: () => true,
-    answer: "It stays where it is. So keep some strength back: what you spend can't hold.",
-  },
-  {
-    over: "Too heavy",
-    state: landing([5, 4], [{ id: "sitter", place: 0, want: 30, weight: 4 }, { id: "crate", place: 1 }]),
-    points: '[data-scale="0"], [data-control="end-turn"]',
-    moves: /^$/,
-    given: () => true,
-    asks: "",
-    then: ["Two squares are red. Press END TURN, and watch his end."],
-    good: () => true,
-    answer: "It sank by 2, and the 2 top rungs broke. They stay broken on the floors that follow. The rungs are your hearts, and each end has its own.",
-  },
-  {
-    over: "Put down",
-    state: landing([1, 2], [{ id: "sitter", place: 0, want: 30, weight: 4 }]),
-    points: '[data-scale="0"], [data-control="end-turn"]',
-    moves: /^$/,
-    given: () => true,
-    asks: "",
-    then: ["His end hangs one rung over the floor, and one square is red. Press END TURN, to see it once."],
-    good: () => true,
-    answer: "It touched the floor: it is put down, and the run is lost. So let them get on, tip them off until all go home, and keep both ends up.",
+    answer: "Nothing broke. Rungs are your health, and a broken one stays broken on the next floors. Whoever fell off gets on again when a turn ends: throw them until they all go home.",
   },
 ];
 
