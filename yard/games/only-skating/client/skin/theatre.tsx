@@ -114,6 +114,8 @@ const tapped = (at: number) => at < .45 ? Math.sin(at/.45*Math.PI/2) : at < .62 
 
 /** How much of a trick goes by, and how long she takes after one cut short, before nothing is left of the pose she was in. */
 const INTO = .11, INTO_NEXT = .3, CUT_SHORT = .22;
+/** And how soon nothing is left of how she stood as she sets out for home, ms. */
+const INTO_HOME = 60;
 /** How long she takes to go down into how she rides with hardly anything left, and up out of it, s. */
 const SINKS = .5;
 /** And to have her board up over her once she has come to a stop where a run was won, s. */
@@ -127,10 +129,10 @@ function skating(rig: ReturnType<typeof makeCast>, scale: number, golden: (five:
   const marks = marksOf(rig.root), size = scale/TALL;
   let hurt: { readonly from: Stance; readonly ms: number } | null = null;
   let sunk = 0, then = 0, raised = 0;
+  // Her way home from a landing: from how she stood as it began, which way round she turns on it, and how much of it has been heard.
+  let homes: { readonly began: number; readonly from: Stance; readonly way: 1 | -1; readonly spun: boolean; heard: number } | null = null;
   let last: { stance: Stance; time: number } | null = null, from: Stance = ROLL, began = Number.NaN, met: { readonly five: Five; at: number; readonly left?: number } | null = null;
   return {
-/** And how soon nothing is left of how she stood as she sets out for home, ms. */
-const INTO_HOME = 60;
     answers: true,
     animate(time, attack, hit, act, told) {
       let stance: Stance | null = null;
@@ -142,33 +144,16 @@ const INTO_HOME = 60;
       const comes = told?.walked ? comesIn(told.walked.ms, told.walked.of) : null;
       raised = told?.mood?.['glad'] !== 1 || comes ? 0 : Math.min(1, raised+raises);
       const rides = told?.mood?.['down'] === 1 ? lies(time) : raised > 0 ? betweenStances(ROLL, glad(time), past(raised, 0, 1)) : sunk > 0 ? worn(time, sunk) : ROLL;
+      // On from one way home to the next she turns the other way round.
+      const home = told?.home && !(act && act.began > told.home.began) ? told.home : null;
+      if (home && homes?.began !== home.began) homes = { began: home.began, from: last?.stance ?? rides, way: homes?.way === 1 ? -1 : 1, spun: !!act && Math.abs(trickFor(act.name).turns) >= 1, heard: 0 };
       const struck = told?.struck ?? null, down = struck && !struck.held && !act ? reels(struck.ms, struck.hard, struck.on, struck.shaken ? 'shaken' : struck.pulled ? 'pulled' : undefined) : null;
       if (struck) hit = 0;
-  // Her way home from a landing: from how she stood as it began, which way round she turns on it, and how much of it has been heard.
-  let homes: { readonly began: number; readonly from: Stance; readonly way: 1 | -1; readonly spun: boolean; heard: number } | null = null;
       if (!down || !struck) hurt = null;
       // A blow finds her however she was drawn last, and a second one before she is up finds her still down.
       if (down && struck) {
         hurt = { from: hurt && struck.ms >= hurt.ms ? hurt.from : last?.stance ?? rides, ms: struck.ms };
         stance = betweenStances(hurt.from, sunk > 0 ? betweenStances(down, rides, sunk*past(struck.ms, 180, 380)) : down, clamp((struck.on === undefined ? .7 : .5)+struck.ms/80));
-        last = { stance, time };
-      } else if (act) {
-        if (act.began !== began) { began = act.began; from = last?.stance ?? rides; if (act.name === RIDES_ON) pushesOffAt(began); }
-        const trick = under(trickFor(act.name), told?.mood?.['room'] ?? Infinity), rest = act.name === FIVE_OVER ? met : null;
-        // The golden hand's moment run off: from where it stood to its end, however soon it was cut.
-        if (rest) met = { five: rest.five, left: rest.left ?? rest.at, at: mix(rest.left ?? rest.at, 1, act.at) };
-        else met = isFive(act.name) ? { five: act.name, at: act.at } : null;
-        const own = met ? stanceOf(trickFor(met.five), met.at) : stanceOf(trick, act.at), into = trick.inLine ? INTO_NEXT : INTO;
-      // On from one way home to the next she turns the other way round.
-      const home = told?.home && !(act && act.began > told.home.began) ? told.home : null;
-      if (home && homes?.began !== home.began) homes = { began: home.began, from: last?.stance ?? rides, way: homes?.way === 1 ? -1 : 1, spun: !!act && Math.abs(trickFor(act.name).turns) >= 1, heard: 0 };
-        stance = act.at < into && !rest ? betweenStances(from, own, act.at/into) : sunk > 0 && !rest && trick.act !== 'falls' ? betweenStances(own, rides, sunk*past(act.at, .82, 1)) : own;
-        last = { stance, time };
-      } else if (comes) {
-        stance = sunk > 0 ? betweenStances(comes, rides, sunk*.7) : comes;
-        last = { stance, time };
-      } else if (last) {
-        const since = (time-last.time)/CUT_SHORT;
         // With her back to it, it spins her round to it.
         stance = { ...stance, turn: betweenStances(hurt.from, down, clamp(.2+struck.ms/80)).turn };
         last = { stance, time };
@@ -177,6 +162,21 @@ const INTO_HOME = 60;
         for (const [when, sound, gain] of HOME_HEARD) if (when > homes.heard && when <= at) heardNow([{ sound, gain }]);
         homes.heard = Math.max(homes.heard, at);
         stance = home.ms < INTO_HOME ? betweenStances(homes.from, own, home.ms/INTO_HOME) : sunk > 0 ? betweenStances(own, rides, sunk*past(at, .9, 1.1)) : own;
+        last = { stance, time };
+      } else if (act) {
+        if (act.began !== began) { began = act.began; from = last?.stance ?? rides; if (act.name === RIDES_ON) pushesOffAt(began); }
+        const trick = under(trickFor(act.name), told?.mood?.['room'] ?? Infinity), rest = act.name === FIVE_OVER ? met : null;
+        // The golden hand's moment run off: from where it stood to its end, however soon it was cut.
+        if (rest) met = { five: rest.five, left: rest.left ?? rest.at, at: mix(rest.left ?? rest.at, 1, act.at) };
+        else met = isFive(act.name) ? { five: act.name, at: act.at } : null;
+        const own = met ? stanceOf(trickFor(met.five), met.at) : stanceOf(trick, act.at), into = trick.inLine ? INTO_NEXT : INTO;
+        stance = act.at < into && !rest ? betweenStances(from, own, act.at/into) : sunk > 0 && !rest && trick.act !== 'falls' ? betweenStances(own, rides, sunk*past(act.at, .82, 1)) : own;
+        last = { stance, time };
+      } else if (comes) {
+        stance = sunk > 0 ? betweenStances(comes, rides, sunk*.7) : comes;
+        last = { stance, time };
+      } else if (last) {
+        const since = (time-last.time)/CUT_SHORT;
         if (hit === 0 && since >= 0 && since < 1 && time > 0) stance = betweenStances(last.stance, rides, since*since*(3-2*since));
         else last = null;
       }

@@ -603,13 +603,13 @@ export type Rig = {
   holds: number | null;
   /** When it is in its place again after its last blow, ms from it, where its attack says (game.ts Beat "attack" `home`). */
   back: number | null;
-  /** When the stage first drew it, on the page's clock: its breath starts from there, so a room starts out of step. */
-  born: number;
   /** How far this side of whom it struck last it comes down as it rides home, in its heights, or null for one that walks (game.ts Beat "attack" `rides`); and that way, once it is on it. */
   wheels: number | null;
   homeward: { readonly t0: number; readonly ms: number } | null;
   /** When whoever struck it kicked off it to ride home, or null. */
   kicked: number | null;
+  /** When the stage first drew it, on the page's clock: its breath starts from there, so a room starts out of step. */
+  born: number;
   /** When it gets home from a blow struck away from its place (stage time), -Infinity when it is not on its way; and when it set out. */
   homing: number;
   homeFrom: number;
@@ -790,11 +790,11 @@ function newRig(who: FigureId, side: 1 | -1, kind: FigureKind): Rig {
     overThem: false,
     holds: null,
     back: null,
-    born: Number.NaN,
-    fall: null,
     wheels: null,
     homeward: null,
     kicked: null,
+    born: Number.NaN,
+    fall: null,
     lowUntil: Number.NEGATIVE_INFINITY,
     wakes: null,
     fellAt: null,
@@ -1815,12 +1815,12 @@ export class Director {
     r.thrown = null;
     r.standsOver = null;
     r.back = b.home ?? null;
+    r.wheels = b.rides ?? null;
+    r.homeward = null;
     if (!there) r.approach = 0;
     r.swept = false;
     r.past = b.past === true;
     r.rolls = null;
-    r.wheels = b.rides ?? null;
-    r.homeward = null;
     r.targets = b.at;
     r.strikes = b.hits;
     r.throws = b.hits > 0 ? b.swing : null;
@@ -2197,12 +2197,6 @@ export class Director {
   }
 
   /**
-   * From the blow that ended `v` he does not go home: from `t` on he walks up to them, in front of whoever is on his way,
-   * and stands over them where they lie. One who struck from too far off to be there by `until` has come as far as he walks till then.
-   */
-  private comesOver(r: Rig, v: Rig, t: number, until: number): void {
-    // What it had of a way home is off.
-  /**
    * Home on wheels from its last blow on `v`, which has it at `from` (game.ts Beat "attack" `rides`): from `t` on off him and
    * down on the ground they stand on, along that behind the row, and up on to the place it stands on.
    */
@@ -2223,6 +2217,12 @@ export class Director {
     v.knock.to(t, by, far * v.height, ease.out).to(t + by, up - by, 0, ease.inOut);
   }
 
+  /**
+   * From the blow that ended `v` he does not go home: from `t` on he walks up to them, in front of whoever is on his way,
+   * and stands over them where they lie. One who struck from too far off to be there by `until` has come as far as he walks till then.
+   */
+  private comesOver(r: Rig, v: Rig, t: number, until: number): void {
+    // What it had of a way home is off.
     r.walk = null;
     r.homing = r.homeFrom = Number.NEGATIVE_INFINITY;
     const from = r.lunge.at(t), lies = v.slot.final() - v.side * v.knock.final();
@@ -3119,12 +3119,6 @@ export class Director {
       this.leapHome(a, recoilAt, t + dur, homeMs);
       return;
     }
-    const off = whole && v?.looks.blocks === "stands";
-    const back = off ? reach - THROWN_OFF.back * a.height : a.approach + (reach - a.approach) * (whole ? 0.44 : 0.6);
-    a.lunge.set(t, reach);
-    if (off && this.byItself(a)) a.thrown = recoilAt;
-    else if (off) a.tilt.to(recoilAt, THROWN_OFF.ms, -THROWN_OFF.lean, ease.out).to(recoilAt + THROWN_OFF.ms, 160, 0, ease.inOut);
-    // The recoil runs on, fast then slow, until the hit's window ends and it goes home: it never stands at the end of
     if (a.wheels !== null && !more && !comes && v !== undefined && a.approach > 0) {
       // It holds on to him, bent to him a little, until it kicks off.
       const off = t + dur + (a.holds ?? 0);
@@ -3132,6 +3126,12 @@ export class Director {
       this.rideHome(a, v, off, a.lunge.at(off));
       return;
     }
+    const off = whole && v?.looks.blocks === "stands";
+    const back = off ? reach - THROWN_OFF.back * a.height : a.approach + (reach - a.approach) * (whole ? 0.44 : 0.6);
+    a.lunge.set(t, reach);
+    if (off && this.byItself(a)) a.thrown = recoilAt;
+    else if (off) a.tilt.to(recoilAt, THROWN_OFF.ms, -THROWN_OFF.lean, ease.out).to(recoilAt + THROWN_OFF.ms, 160, 0, ease.inOut);
+    // The recoil runs on, fast then slow, until the hit's window ends and it goes home: it never stands at the end of
     // its blow.
     if (off) a.lunge.to(recoilAt, THROWN_OFF.ms, back, ease.out).to(recoilAt + THROWN_OFF.ms, Math.max(60, t + dur - recoilAt - THROWN_OFF.ms), back - 0.02 * a.height, ease.linear);
     else if (whole) a.lunge.to(recoilAt, Math.max(120, t + dur - recoilAt), back, ease.out);

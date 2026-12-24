@@ -148,6 +148,7 @@ export const TURNS = `
 ${RIDE_SHEET}
 ${waits}
 ${pages}
+${back}
 ${deals}
 ${drawers}
 @keyframes skate-leaves { to { opacity: 0; translate: -72px 0; } }
@@ -166,4 +167,3 @@ export const turn: NonNullable<Exclude<GameClient<Shape>["turn"], false>> = (fro
   if (from === "newRun" || from === "title") return { ms: BEHIND_MS };
   return from === "run" && !to.startsWith("over:") ? { ms: RING_MS } : undefined;
 };
-${back}
