@@ -24,8 +24,10 @@ const endMove = (moves: Move[]): Move | undefined => first(moves, 'keep') ?? gif
 
 const cap = (words: string): string => words[0].toUpperCase() + words.slice(1);
 
+const KEEPS = /^Keep .* on top$/;
 function endWord(move: Move): string {
   if (move.kind === 'choose') return cap(move.label.split(': ').pop()!.split(' ')[0]); // "Ninja of the Deep Hours: draw a card"
+  if (move.kind === 'done' && KEEPS.test(move.label)) return /^Keep (both|all \d+)/.exec(move.label)?.[0] ?? 'Keep it'; // "Keep Marang River Regent on top" is wider than its button
   if (move.kind === 'done') return /^Done/.test(move.label) || move.why_not ? 'Done' : move.label;
   if (move.kind === 'attack') return move.attackers.length ? `Attack with ${move.attackers.length}` : 'No attack';
   if (move.kind === 'block') return move.blocks.length ? 'Block' : 'No blocks';
@@ -110,7 +112,7 @@ export const magic: Pick<GameModule<MagicBoard>, 'terms' | 'signs' | 'says' | 'a
   banner: (board) => (board.ask?.kind === 'block' ? 'They attack' : board.active === 'foe' || !begun(board) ? null : 'Your turn'),
   endMove,
   endWord,
-  endSays: (move, { combat }) => (move.kind === 'choose' ? `${move.label}.` : endWord(move) === 'Go on' ? `You do nothing now, and the ${combat ? 'fight' : 'turn'} goes on.` : undefined),
+  endSays: (move, { combat }) => (move.kind === 'choose' || KEEPS.test(move.label) ? `${move.label}.` : endWord(move) === 'Go on' ? `You do nothing now, and the ${combat ? 'fight' : 'turn'} goes on.` : undefined),
   pickWord: (move) => ({ cast: 'Cast it', act: 'Use it', guard: 'Block' }[move.kind] ?? 'This one'),
   // One target on the table, or who crews: Undo takes it back, unless a card is turned up or it is their turn. A finger sees first what comes of it, and only who crews needs no look.
   atOnce: (move, { active, ask, you, foe }, touch) => active === 'you' && !move.chance && ask?.most === 1 && (!touch || /^Crew\b/.test(ask.prompt))
