@@ -275,10 +275,10 @@ export const PART_ROWS: Readonly<Record<PartKey, PartRow>> = {
   },
   wood_chipper: {
     tidies: true,
-    says: (p) => `Once a fight you can feed it a card from your hand. ${capitalize(numberWord(p.chips))} copies come out, each good for one free play. The card is gone from your deck for good.`,
+    says: (p) => `Once a fight you can feed it a card from your hand, but not one you started with. ${capitalize(numberWord(p.chips))} copies come out, each good for one free play. The card is gone from your deck for good.`,
     did: (n) => `${n} come out`,
-    // Free plays of one card in every fight, and a card fewer to draw after it.
-    worth: (w, p) => p.chips * 0.6 * (w.energy + w.card) + w.card,
+    // Free plays of one card in every fight, for a card she would have kept.
+    worth: (w, p) => p.chips * 0.6 * (w.energy + w.card) - w.card,
     reads: ["energy"],
   },
   provosts_whistle: {
@@ -340,9 +340,11 @@ export const PART_ROWS: Readonly<Record<PartKey, PartRow>> = {
   },
   dumpster_key: {
     tidies: true,
-    says: () => "When you skip a card, throw one of yours away.",
+    says: (p) => `When you skip a card, you can throw one of yours away for ${p.keyCoin} coin.`,
     did: () => "Thrown away",
-    worth: (w) => 2 * w.card,
+    // Half of what it was for nothing: she throws only what is worth the coin to her.
+    worth: (w) => w.card,
+    reads: ["coin"],
   },
   sponsors_sticker: {
     suits: (c) => costOf(c) >= 2,

@@ -3,8 +3,9 @@
 // nothing by itself: what goes in, and when, is hers to say, and it pays there and then.
 //
 // Feeding is one act of the turn (core `Acts`), weighed with the plays by whoever thinks a turn through and undone like a
-// card. What may go in is what a shop would take out of her deck (core `removable`): never her last card that scores, and
-// never the Pebble.
+// card. What may go in is a card she took on her way, so each meal costs her one she wanted: to be rid of what she started
+// with is what a shop is paid for. And of those, what a shop would take (core `removable`): never her last card that scores,
+// and never the Pebble.
 
 import type { Acts, CardUid, EncSim } from "../../../../packages/core/src/index.ts";
 import { createCard, defOf, emitMech, gainPlace, loseForRun, removable, toHandOrDiscard } from "../../../../packages/core/src/index.ts";
@@ -26,6 +27,7 @@ function refuses(es: EncSim, s: LineState, uid: CardUid): string | null {
   if (!es.enc.piles.hand.some((h) => h.uid === uid)) return "That card isn't in your hand.";
   const card = es.run.deck[uid]!;
   if (card.lifetime !== "run") return "It only eats cards that are yours to keep.";
+  if (defOf(es.game, es.run, uid).rarity === "starter") return "It doesn't eat the cards you started with.";
   if (removable(es.game, es.run).some((c) => c.uid === uid)) return null;
   return defOf(es.game, es.run, uid).type === "junk" ? "It spits it back out." : "It won't eat the last card you can score with.";
 }

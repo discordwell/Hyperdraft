@@ -113,6 +113,13 @@ function Coin(props: { readonly n: number; readonly full?: number | undefined; r
   );
 }
 
+/** What a card thrown away costs where no shop asks it (Dumpster Key). */
+export const Costs = (props: { readonly n: number }) => (
+  <span role="img" aria-label={`${props.n} coin`} style={{ display: "inline-flex", alignItems: "center", gap: 4 }}>
+    <Coin n={props.n} />
+  </span>
+);
+
 /** What a thing costs; where it can be bought now, the claim the engine's step holds it to. */
 export function Price(props: { readonly n: number; readonly on: ActionKey | null; readonly full?: number | undefined; readonly px?: number }) {
   const claim = props.on === null ? {} : saysAttrs({ what: "costs", of: VALUE.gold, n: props.n, on: [props.on] });
