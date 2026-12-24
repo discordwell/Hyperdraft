@@ -50,7 +50,7 @@ export default defineGame<KinBoard>({
   about,
   beat,
   lands: () => 0, // 'hurt' begins with the contact: what draws back before it is the 'blow' (Fx.tsx)
-  ends: () => 1000, // whoever lost falls first (kindling.css: a match ends)
+  ends: () => 950, // whoever lost falls first (kindling.css: a match ends)
   tell,
   Story,
   Ending,

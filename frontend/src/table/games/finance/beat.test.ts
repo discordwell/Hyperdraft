@@ -95,18 +95,20 @@ describe('what happened inside a move', () => {
     it('is over in about 2.4 s, however many die and whoever eats', () => {
       for (const by of ['you', 'foe'] as const) for (const n of [3, 5, 8, 15]) for (const eaters of [['vulture'], ['vulture', 'grizzly']]) for (const theirs of [0, 2]) {
         const { told, ms } = crash(n, by, eaters, theirs), all = ms.reduce((a, b) => a + b, 0), burst = told.findIndex(({ beat: b }) => b.kind === 'burst');
-        expect(all, `${n} die, ${by} play it, ${eaters} beside them: ${ms}`).toBeLessThan(2600);
+        expect(all, `${n} die, ${by} play it, ${eaters} beside them: ${ms}`).toBeLessThan(eaters.length > 1 ? 2750 : 2600); // who takes for the dead does it himself, after them
         expect(ms[burst - 1]).toBeLessThan(320); // nobody hangs there alive with nothing left
         const at = bangsOf(told[burst].beat, ms[burst]), apart = at.slice(1).map((t, i) => t - at[i]);
         expect(Math.max(...apart)).toBeLessThan(215);
         expect(ms[burst] - at[at.length - 1]).toBeGreaterThan(230); // the slips of the last one get there with the others
       }
     });
-    it('takes what the dead owe and what others take for them in one tear', () => {
+    // Grizzly's 3 Capital flew out of the dead as red slips, like their Debt, and nobody saw that a card had done it; a critic, 2026-12-24.
+    it('takes what the dead owe in one tear, and then what somebody takes for them, by himself', () => {
       const { told } = crash(3, 'foe', ['grizzly']);
-      expect(told.map(({ beat: b }) => b.kind)).toEqual(['throw', 'hurt', 'burst', 'capital']);
-      expect(told[2].beat.owes).toEqual([{ id: 'd0', n: 1 }, { id: 'd1', n: 1 }, { id: 'd2', n: 1 }, { id: 'grizzly', n: 9, to: 'you' }]);
-      expect([told[3].beat.says, told[3].beat.lost]).toEqual(['loses 12 Capital: 3 for the Debt of your d0, your d1 and your d2, 9 to their grizzly', 12]);
+      expect(told.map(({ beat: b }) => b.kind)).toEqual(['throw', 'hurt', 'burst', 'capital', 'capital']);
+      expect(told[2].beat.owes).toEqual([{ id: 'd0', n: 1 }, { id: 'd1', n: 1 }, { id: 'd2', n: 1 }]);
+      expect([told[3].beat.says, told[3].beat.lost, told[3].beat.source]).toEqual(['loses 3 Capital for the Debt of your d0, your d1 and your d2', 3, 'you']);
+      expect([told[4].beat.says, told[4].beat.lost, told[4].beat.source, told[4].beat.doers]).toEqual(['loses 9 Capital to their grizzly', 9, 'grizzly', ['grizzly']]);
     });
   });
   it('has who is insured stay as the others burst, and what comes out of the dead come at once', () => {
@@ -150,6 +152,24 @@ describe('what happened inside a move', () => {
     expect(told.map(({ beat: b }) => [b.kind, b.at ?? b.targets])).toEqual([['spring', ['stag', 'calf']], ['air', ['stag', 'calf']]]);
     expect(told[1].beat.says).toBe('Your Stag and your Bull Calf have 3 more Debt, and no Attack from it this turn');
     expect(['stag', 'calf'].map((c) => [told[1].board.cards[c].attack, told[1].board.cards[c].debt])).toEqual([[2, 3], [2, 5]]);
+  });
+  it('has whatever a card does by its text come from that card: a line from him, and his name', () => {
+    const of = (...beats: object[]) => shown('foe', ...beats).map(({ beat: b }) => [b.kind, b.source, b.doers, b.targets]);
+    expect(of({ what: 'debt', id: 'stag', n: 2, by: 'fox' })).toEqual([['air', 'fox', ['fox'], ['stag']]]);
+    expect(of({ what: 'now', id: 'stag', attack: 2, health: 0, by: 'fox' }, { what: 'now', id: 'calf', attack: 2, health: 0, by: 'fox' })).toEqual([['grow', 'fox', ['fox'], ['stag', 'calf']]]);
+    expect(of({ what: 'grow', id: 'fox', attack: 1, health: 1, by: 'fox' })).toEqual([['grow', undefined, ['fox'], ['fox']]]); // himself: no line
+    expect(of({ what: 'debt', id: 'stag', n: 3 })).toEqual([['air', undefined, [], ['stag']]]); // an order, which has flown there
+    const earns = played({ n: 1, by: 'foe', kind: 'end', source: null, undoes: null, beats: ['stag', 'calf'].map((by) => ({ what: 'cash', seat: 'you', n: 1, by })), board: { ...before, you: { ...before.you, cash: 7 } } } as unknown as Step<FinanceBoard>, before, beat);
+    expect(earns.map(({ beat: b, board }) => [b.kind, b.doers, b.much, board.you.cash, b.says])).toEqual([['cash', ['stag', 'calf'], 2, 7, 'gets 2 Cash from your Stag and your Bull Calf']]); // both at once
+  });
+  it('tells whom a card makes stronger or weaker by standing there, once it stands there', () => {
+    const market = { name: 'Bear Market', kind: 'fixture', draw: 'bear-market', cost: 2 }, was = { ...before, cards: { ...before.cards, market }, you: { ...before.you, hand: ['market'], cash: 5 } } as unknown as FinanceBoard;
+    const told = played({ n: 1, by: 'you', kind: 'play', source: 'market', undoes: null, beats: [{ what: 'cash', seat: 'you', n: -2 }, { what: 'play', id: 'market', seat: 'you' }, { what: 'lends', id: 'fox', attack: -2, health: 0, by: 'market' }], board: { ...was, you: { ...was.you, hand: [], cash: 3, fixtures: ['market'] } } } as unknown as Step<FinanceBoard>, was, beat);
+    expect(told.map(({ beat: b, board }) => [b.kind, b.source, b.targets, b.good, board.you.fixtures, board.you.cash, board.cards.fox.attack])).toEqual([['grow', 'market', ['fox'], false, ['market'], 3, 1]]);
+  });
+  it('adds up what a Monopoly takes of a line of attackers', () => {
+    const rents = shown('you', ...['stag', 'calf'].flatMap(() => [{ what: 'capital', seat: 'you', n: -1, why: 'Hyena', by: 'fox' }, { what: 'capital', seat: 'foe', n: 1, why: 'gain', by: 'fox' }]));
+    expect(rents.map(({ beat: b, board }) => [b.kind, b.source, b.lost, board.you.capital, board.foe.capital])).toEqual([['capital', 'fox', 2, 18, 20], ['capital', 'fox', 0, 18, 22]]);
   });
   // Riptide took one of four attackers and their banner went on saying "26, -4", 2026-12-23.
   it('no longer foretells what an attack does once an order has sprung on it', () => {

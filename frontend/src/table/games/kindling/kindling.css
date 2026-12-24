@@ -1,5 +1,6 @@
 /* Kindling. A child's room at night: cut paper on a cloth, candles, and shadows on the wall. One unit of the plan is --u. */
 @property --u { syntax: '<length>'; inherits: true; initial-value: 1px; }
+@property --kin-lit { syntax: '<length>'; inherits: false; initial-value: 0px; }
 
 .t-table[data-game=kindling] .t-strip { background: linear-gradient(#4b615d, #3d5350 62%, #6d837b 66%, #475d59 74%, #2f4341); box-shadow: 0 3px 9px #1c26304d; }
 
@@ -418,6 +419,21 @@
 @keyframes kin-flares { 35% { scale: 1.5; } }
 @keyframes kin-flares-2 { 35% { scale: 1.5; } }
 
+/* ---- the last candle: a side without one has a dark half of the room, with all that stands in it, and no shadow on its wall (`lastFlames` in Fx.tsx puts it out).
+   Your own half goes darker, with your hand, and the dark of it reaches further into the room. */
+.kin-night { position: absolute; inset: 0; z-index: 8; pointer-events: none; --dark: rgb(12 20 48 / .68); --side: to left; --mask: linear-gradient(var(--side), #000 46%, #0000 66%);
+  background: radial-gradient(circle at var(--x) var(--y), #0000 calc(var(--kin-lit) * .3), rgb(12 20 48 / .42) calc(var(--kin-lit) * .68), var(--dark) var(--kin-lit)); -webkit-mask-image: var(--mask); mask-image: var(--mask); }
+.kin-night[data-who=you] { z-index: 10; --dark: rgb(9 14 38 / .76); --side: to right; --mask: linear-gradient(var(--side), #000 50%, #0004 74%, #0004); }
+.kin:not([data-wide]) .kin-night { --mask: linear-gradient(#000 36.5%, #0000 39.5%); }
+.kin:not([data-wide]) .kin-night[data-who=you] { --mask: linear-gradient(#0004 35%, #000 39.5%); }
+.kin[data-dark~=you] .kin-wall[data-who=you], .kin[data-dark~=foe] .kin-wall[data-who=foe] { opacity: 0; transition: none; }
+.kin[data-holds] *, .kin[data-holds] ::before, .kin[data-holds] ::after { animation-play-state: paused !important; }
+.kin[data-holds] .kin-last * { animation-play-state: running !important; }
+/* From the last blow on there is nothing to go on to: "Next" is not said, though a press there still does it. */
+.kin[data-last] .t-end[data-next] { position: relative; visibility: hidden; }
+.kin[data-last] .t-end[data-next]::before { content: ''; visibility: visible; position: absolute; inset: 0; }
+@media (prefers-reduced-motion: reduce) { .kin-night { display: none; } .kin[data-dark] .kin-wall { opacity: 1; } }
+
 /* ---- a match ends: a breath, then whoever lost falls flat on the cloth, and the light is all on the other side */
 .kin[data-won=you] .kin-spot:has([data-who=foe]) .kin-body, .kin[data-won=foe] .kin-spot:has([data-who=you]) .kin-body { animation: kin-topples .5s var(--late, .5s) both; }
 .kin-spot[data-front] { --late: .38s; }
@@ -428,6 +444,7 @@
 .kin[data-won=you] .kin-candles[data-who=you] .kin-halo, .kin[data-won=foe] .kin-candles[data-who=foe] .kin-halo { opacity: 1; animation: kin-leaps .9s calc(.45s + var(--i) * .06s) both; }
 .kin[data-won=you] .kin-candles[data-who=you] .kin-flame, .kin[data-won=foe] .kin-candles[data-who=foe] .kin-flame { animation: kin-lick 1.6s calc(var(--i) * -.66667s) steps(3) infinite, kin-leaps .9s calc(.45s + var(--i) * .06s) both; }
 @keyframes kin-leaps { 40% { scale: 1.7; } 100% { scale: 1.25; } }
+@media (prefers-reduced-motion: no-preference) { .kin[data-won=you] .kin-glow:not([data-who]) { opacity: 1; } .kin[data-won=you] .kin-glow:not([data-who]) img { opacity: .92 !important; transition: opacity .5s .45s; } } /* few of yours may be left: they light your wall as they leap */
 /* Behind the last page the room goes dark, and not black. */
 .t-table[data-game=kindling] .t-end-shade { background: color-mix(in srgb, #14202c 58%, transparent); }
 /* On the door whoever is chosen stands up out of the table, and its shadow grows on the wall behind it. */

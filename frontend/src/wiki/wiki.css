@@ -1,0 +1,8 @@
+/* The wiki over a page of a game's: its ground, the page that has stepped back (stepBack.ts), and the frame. */
+.t-wiki-ground { position: fixed; inset: 0; z-index: 97; background: color-mix(in srgb, var(--t-panel) 94%, var(--t-panel-ink)); }
+.t-table[data-aside] { z-index: 98; box-shadow: 0 0 0 4px var(--t-panel); }
+.t-table[data-aside=rail] { z-index: 101; } /* over the rail; it takes no press, so the way back under it does */
+.t-table.t-wiki.t-wiki { z-index: 100; background: none; display: block; }
+.t-table.t-wiki[data-ground] { z-index: auto; background: color-mix(in srgb, var(--t-panel) 94%, var(--t-panel-ink)); }
+.t-wiki-door.t-wiki-door { position: absolute; display: block; max-width: none; padding: 0; inset: 0; z-index: 2; overflow: hidden; pointer-events: none; transform-origin: 0 0; background: var(--t-ground); }
+.t-wiki-not { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; gap: 14px; background: var(--t-ground); }

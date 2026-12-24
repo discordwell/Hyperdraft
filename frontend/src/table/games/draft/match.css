@@ -61,8 +61,8 @@
 .t-table[data-game=draft] :is(.mx-unit[data-doom] > .mx-unit-in, .mx-unit[data-down] > .mx-half > .mx-unit-in) > .t-painting { filter: grayscale(1) sepia(.35) hue-rotate(205deg) brightness(.66) contrast(1.1) !important; }
 .t-table[data-game=draft] .mx-skull { background: none; } .t-table[data-game=draft] .mx-skull svg { width: 1.5em; height: 1.05em; padding: .1em .12em .1em .42em; clip-path: polygon(.28em 0, 100% 0, 100% 100%, .28em 100%, 0 68%, 0 32%); background: radial-gradient(circle at .3em 50%, #c8bfe0 0 .06em, #d9453a .07em .13em, transparent .14em), var(--mx-ink); color: #fff3cf; transform: rotate(-7deg) translateY(-22%); }
 
-/* what a blow took stands clear of the die */
-.t-table[data-game=draft] .t-float[data-of$='.life'] { margin-left: 30px; }
+/* A life that changes says by how much beside the die and never on it: over their head, and over your lamp. */
+.t-table[data-game=draft] .t-float[data-of$='foe.life'] { translate: -100% -50%; margin-left: -56px; } .t-table[data-game=draft] .t-float[data-of$='you.life'] { translate: 0 -50%; margin-left: 56px; }
 
 /* what a newcomer is told, on their half before the first turn */
 [data-dress=car] .dc-tells { top: calc(var(--far) + var(--row) / 2); display: grid; gap: .3em; padding: 0 max(24px, calc(50cqw - 560px)); font-size: clamp(16px, 1.55cqw, 26px); line-height: 1.25; } .dc-tells > span { text-wrap: balance; }
@@ -82,12 +82,12 @@
 [data-dress=car] .t-controls .t-end > * { word-spacing: inherit; }
 [data-dress=car] .mx-buttons { width: 232px; right: 14px; bottom: 12px; } [data-dress=car] .t-controls { flex-direction: row; align-items: flex-end; justify-content: flex-end; gap: 10px; }
 [data-dress=car] .t-controls .t-button { flex: none; border-radius: 50%; padding: 0 12px; box-shadow: 0 8px 10px rgb(4 16 30 / .5); color: var(--mx-ink); background: radial-gradient(circle at 34% 28%, #fff, #fffaf0 60%, #e6dccb); font: 600 16px/1.05 var(--t-font); text-align: center; white-space: normal; }
-[data-dress=car] .t-controls .t-undo { width: 84px; min-height: 84px; }
+[data-dress=car] .t-controls .t-undo { width: 84px; min-height: 84px; } [data-dress=car] .t-controls:not(:has(.t-end)) { padding-right: 138px; } /* it keeps its place while the big one is away */
 [data-dress=car] .t-controls .t-end { width: 128px; min-height: 128px; font-size: 22px; line-height: 1; word-spacing: 100vw; overflow: hidden; } [data-dress=car] .t-controls .t-end:not(:disabled, [data-quiet]) { color: #fffaf0; background: radial-gradient(circle at 36% 26%, #4fc78a, #0f8a55 45%, #06553e) content-box, #fffaf0; background-clip: content-box, border-box; padding: 11px; }
 [data-dress=car] .mx-small.t-button { background: rgb(255 249 236 / .92); }
 @media (max-width: 700px) {
   .t-table[data-game=draft] :is(.mx-unit, .mx-other, .mx-land)[data-can=spot]::after { inset: -2px; box-shadow: 0 0 0 1.5px #fffaf0, 0 0 0 4px var(--t-aim); } .t-table[data-game=draft] :is(.mx-unit, .mx-other, .mx-land)[data-can=spot]:is([data-aimed], [data-chosen])::after { box-shadow: 0 0 0 1.5px #fffaf0, 0 0 0 6px var(--t-aim), 0 0 16px 5px var(--t-aim); } .t-table[data-game=draft] .mx-land[data-can=spot]::after { inset: 1px; border-radius: 9px 9px 5px 5px; }
-  .t-table[data-game=draft] .t-float[data-of$='.life'] { margin-left: 14px; }
+  .t-table[data-game=draft] .t-float[data-of$='.life'] { font-size: 25px; } .t-table[data-game=draft] .t-float[data-of$='foe.life'] { margin-left: -28px; } .t-table[data-game=draft] .t-float[data-of$='you.life'] { margin-left: 28px; }
   [data-dress=car] .dc-tells { font-size: 16px; line-height: 1.2; padding: 0 14px; }
   .mx[data-dress=car] { --rail: 88px; --right: 66px; --sill: 6px; --far: 10.4cqh; --near: 10.4cqh; --row: 18cqh; --mid: 4.4cqh; }
   [data-dress=car] .mx-horizon { --lw: 42px; gap: 3px; } [data-dress=car] .mx-far .mx-horizon { padding: 5px 0 calc(var(--sill) + 4px); } [data-dress=car] .mx-near .mx-horizon { padding: calc(var(--sill) + 4px) 0 5px; }
@@ -95,7 +95,7 @@
   [data-dress=car] .mx-life em, [data-dress=car] .mx-life .t-then { left: calc(100% - 3px); gap: 3px; font-size: 21px; -webkit-text-stroke-width: 4px; } [data-dress=car] .mx-life .t-then { left: calc(100% + 8px); } [data-dress=car] .mx-life :is(em, .t-then)::before { width: 11px; height: 14px; } [data-dress=car] .mx-player:has(.dr-lamp) .mx-life :is(em, .t-then) { top: calc(50% - 24px); } /* over the lamp, which stays */
   [data-dress=car] .mx-mana { display: none; } [data-dress=car] .mx-heaps { gap: 9px; } [data-dress=car] .mx-heaps .t-pile { width: 24px; } [data-dress=car] .mx-heaps .t-pile-count { font-size: 11px; box-shadow: 0 0 0 1.5px var(--mx-ink); }
   [data-dress=car] .mx-backs { top: -30px; right: auto; } [data-dress=car] .mx-backs > .mx-back { width: 30px; } [data-dress=car] .mx-backs > .mx-back:has([data-won]) { width: 34px; margin: 28px 0 0; } .t-table[data-game=draft] .mx-unit-in { border-width: 3px; } .t-table[data-game=draft] .mx-unit { border-radius: 9px; }
-  [data-dress=car] .mx-buttons { width: auto; right: 8px; bottom: 6px; } [data-dress=car] .t-controls .t-end { flex: none; width: 82px; min-height: 82px; font-size: 15px; padding: 7px; } [data-dress=car] .t-controls .t-undo { width: 58px; min-height: 58px; font-size: 14px; padding: 0; }
+  [data-dress=car] .mx-buttons { width: auto; right: 8px; bottom: 6px; } [data-dress=car] .t-controls:not(:has(.t-end)) { padding-right: 92px; } [data-dress=car] .t-controls .t-end { flex: none; width: 82px; min-height: 82px; font-size: 15px; padding: 7px; } [data-dress=car] .t-controls .t-undo { width: 58px; min-height: 58px; font-size: 14px; padding: 0; }
   .t-table[data-game=draft] .mx-name, .t-table[data-game=draft] :is([data-frame=W], [data-frame=M]) > .mx-unit-in > .mx-name { top: 0; bottom: auto; padding: .25em .4em .9em; background: linear-gradient(rgb(16 14 40 / .84) 45%, transparent); font-size: max(11px, min(8cqw, 170cqw / var(--chars, 16))); } .t-table[data-game=draft] .mx-signs { top: auto; bottom: 3px; left: 3px; max-width: 52cqw; } .t-table[data-game=draft] .mx-counters { top: 19px; }
   /* In a fight the lanes fill the table: it lies across your hand, which has nothing to do just then. */
   .t-table[data-game=draft]:has(.mx[data-fight]) .t-announce-card { top: auto; bottom: max(94px, (100dvh - var(--t-strip)) * .388 - 174px); } /* over the buttons, and where there is room over the foot of the hand */
@@ -104,7 +104,7 @@
 /* The end: the loser's shutters come down one after the other, the lamp goes out, their number tips over. */
 [data-dress=car][data-lost=foe] .mx-horizon[data-who=foe] .dr-shutter, [data-dress=car][data-lost=you] .mx-horizon[data-who=you] .dr-shutter { transform: none; transition: transform .16s calc(.5s + var(--at, 0) * 70ms) cubic-bezier(.5, 0, 1, 1); }
 .mx-horizon > :nth-child(2) { --at: 1; } .mx-horizon > :nth-child(3) { --at: 2; } .mx-horizon > :nth-child(4) { --at: 3; } .mx-horizon > :nth-child(5) { --at: 4; } .mx-horizon > :nth-child(6) { --at: 5; } .mx-horizon > :nth-child(n+7) { --at: 6; }
-[data-dress=car][data-lost=foe] .mx-player[data-who=foe] .dr-die, [data-dress=car][data-lost=you] .mx-player[data-who=you] .dr-die { animation: dr-tips .7s .12s cubic-bezier(.3, 0, .4, 1) both; }
+[data-dress=car][data-lost=foe] .mx-player[data-who=foe] .dr-die:not([data-broken]), [data-dress=car][data-lost=you] .mx-player[data-who=you] .dr-die:not([data-broken]) { animation: dr-tips .7s .12s cubic-bezier(.3, 0, .4, 1) both; }
 /* What they play is held up at the right, under the hand it comes out of and beside the end of their row, where it will stand: clear of both lives and of the buttons. */
 @media (min-width: 700px) { .t-table[data-game=draft] .t-announce-card { left: auto; right: 12px; top: calc(var(--t-strip) + 11vh); } }
 @keyframes dr-tips { 30% { transform: translateY(-20px) rotate(-24deg); } 62% { transform: translateY(5px) rotate(64deg); } 80% { transform: translateY(0) rotate(52deg); } 100% { transform: translateY(3px) rotate(58deg); } }
@@ -124,7 +124,7 @@
 
 /* each sign in the middle of a sentence: the wiki (`manual.tsx`) */
 .dc-told { --mx-ink: #14243c; --mx-paper: #fff9ec; --mx-cloth: #aeb0dc; position: relative; isolation: isolate; display: inline-flex; align-items: center; justify-content: center; margin: 3px 6px 3px 2px; vertical-align: middle; color: var(--mx-ink); font: 700 18px/1 var(--t-font); white-space: nowrap; }
-.wiki-signs .dc-told { margin: 0; }
+.t-wiki .dc-told { margin: 0; }
 .dc-told-sign { width: 26px; height: 26px; border-radius: 50%; background: var(--mx-ink); color: #fff5dc; } .dc-told-sign svg { width: 72%; height: 72%; }
 .dc-told-die .dr-die { width: 44px; filter: none; } .dc-told-die .dr-die > b { font: 800 19px/1 var(--t-font); -webkit-text-stroke: 3px var(--rim); paint-order: stroke fill; }
 .dc-told-later { gap: 3px; padding: 2px 6px; border-radius: 6px; background: #1c6470; color: #ff9a86; font-size: 20px; } .dc-told-later[data-way=up] { color: #7fe0a8; } .dc-told-later::before { content: ''; width: 11px; height: 13px; background: #fff5dc; clip-path: polygon(0 32%, 46% 32%, 46% 0, 100% 50%, 46% 100%, 46% 68%, 0 68%); } .dc-told-later svg { width: 21px; height: 21px; }
