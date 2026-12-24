@@ -7,7 +7,7 @@ import type { BoardProps } from '../../module';
 import type { Move } from '../../types';
 import { Struck } from './Carried';
 import { Climbs, useCrew } from './Climb';
-import { Back, By, Closes, focusOf, looksLeft, personOf } from './Face';
+import { Back, By, Closes, focusOf, looksLeft, personOf, whoIs } from './Face';
 import { robbedOf, useDark, useStolen } from './Fallen';
 import { Glow, type Lit } from './glow';
 import { bakedHouse, fittings, houseLights } from './lamps';
@@ -270,7 +270,7 @@ function Drain({ s, lit, over }: { s: Site; lit: boolean; over: boolean }) {
   const people = all.filter((a) => a.person), gear = all.filter((a) => !a.person);
   const crew = useCrew(people.map((a) => a.id), lit, over, theirs && !s.phone), up = crew.climb;
   const roof = s.phone ? -900 : up?.rungs && placesOf(board)[up.place].doors.length ? s.house.slots[0] + s.house.slab : s.house.shafts[0][1]; // they climb as far as the first door
-  const [x0, x1, foot, tall] = s.phone ? [50, theirs ? 232 : 288, 606, 108] : [176, 684, 876, 206];
+  const [x0, x1, foot, tall] = s.phone ? [50, theirs ? 232 : 288, 606, 108] : [whoIs(board.cards[side.boss]?.art ?? '') === 'redline' ? 218 : 176, 684, 876, 206]; // her cloak reaches so much further back, over their numbers (2026-12-24)
   const wide = (a: (typeof all)[number]) => (a.person ? 0.62 : 0.5) * tall;
   const line = [...people, ...gear], end = line.length ? wide(line[line.length - 1]) : 0; // the last one stands whole, before the edge
   const before = line.reduce((n, a) => n + wide(a), 0) - end, k = before > 0 ? Math.min(1, (x1 - x0 - end) / before) : 1;

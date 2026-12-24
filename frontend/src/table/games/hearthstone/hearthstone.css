@@ -287,7 +287,7 @@
 .hs-price { --g: 40cqw !important; right: -8cqw; bottom: -8cqw; }
 /* While one is to be chosen, a stone or a card wears what choosing it does, larger than a price is: it is what one compares. */
 .hs-price.hs-does { --g: 50cqw !important; right: -12cqw; bottom: -12cqw; }
-.hs-price.hs-does[data-gem=blow] { --g: 58cqw !important; right: -16cqw; bottom: -16cqw; }
+.hs-price.hs-does[data-gem=blow] { --g: 68cqw !important; right: -20cqw; bottom: -20cqw; }
 .hs-price.hs-does[data-gem=attack]:not(:last-child) { right: auto; left: -12cqw; }
 .hs-stone > .hs-tab.hs-does { position: absolute; left: 50%; bottom: -14cqw; z-index: 3; translate: -50% 0; padding: 3cqw 6cqw; border-radius: 4cqw; white-space: nowrap; }
 .hs-stone > .hs-tab.hs-does, .hs-stone > .hs-tab.hs-does .hs-effect { font-size: max(12px, 28cqw); }
