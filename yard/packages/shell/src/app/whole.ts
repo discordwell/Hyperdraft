@@ -10,7 +10,7 @@
 
 import { hasCome, laidInPage, toCome } from "../art/coming.ts";
 import { preloadArt } from "../art/resolve.ts";
-import type { Needs } from "../game.ts";
+import type { Needs, StageApi } from "../game.ts";
 import type { Part } from "../ui/press-fill.ts";
 import { notBegun } from "../ui/seen-first.ts";
 import { PICTURES_MS, takes } from "./early.ts";
@@ -35,8 +35,8 @@ export const BARE = "the page";
 export type Lacks = { readonly files: readonly string[]; readonly made: boolean };
 export const LACKS_NOTHING: Lacks = { files: [], made: false };
 
-/** What is told of the page's stage (app/store.ts). */
-export type Staged = { readonly scene: unknown; readonly stageApi: { ready(): Promise<void> } | null; readonly stageSays: boolean };
+/** What is told of the page's stage (app/store.ts). `stageCovered`: nobody sees it now. */
+export type Staged = { readonly scene: unknown; readonly stageCovered?: boolean; readonly stageApi: Pick<StageApi, "ready" | "stands"> | null; readonly stageSays: boolean };
 
 /** What the turns ask of the page and of the line it comes over. */
 export type Looks = {
@@ -71,17 +71,21 @@ const isFile = (name: string): boolean => /\.\w{2,5}(?:[?#]|$)/.test(name);
 /** Asks for the pictures the page's sheets lay in it, each once for the page's life. From here on they are waited for as any picture the page asks for. */
 const askLaid = (): void => void preloadArt(laidInPage().filter((url) => !hasCome(url)));
 
-/** Reads what the page lacks. Its stage is asked once whether it has drawn what it stands there with. */
+/**
+ * Reads what the page lacks. Its stage is asked once whether it has drawn what it stands there with, and one that nobody
+ * sees is not asked. Regression (a first visit filmed on a line of 130 KB a second, 2026-12-24): a page with all its own
+ * pictures here, which covers the chart, came 5 s after the press for the engine and the carriages on that chart.
+ */
 export function lacking(store: Staged, slow: boolean): () => Lacks {
   const drawn = new Map<object, boolean>();
   const stage = (): boolean => {
     const api = store.stageApi;
-    if (store.scene === null) return false;
+    if (store.scene === null || store.stageCovered === true) return false;
     if (api === null) return !store.stageSays;
     if (!drawn.has(api)) {
       const on = (): void => void drawn.set(api, true);
       drawn.set(api, false);
-      api.ready().then(on, on);
+      (api.stands ?? api.ready).call(api).then(on, on);
     }
     return drawn.get(api) !== true;
   };
@@ -91,7 +95,7 @@ export function lacking(store: Staged, slow: boolean): () => Lacks {
       askLaid();
       read = performance.now();
     }
-    const names = toCome(), files = names.filter(isFile);
+    const names = toCome(store.stageCovered !== true), files = names.filter(isFile);
     const loading = typeof document === "undefined" ? undefined : document.querySelector<HTMLElement>('[data-region="app"] [data-loading-page]')?.dataset["loadingPage"];
     return { files: loading === undefined ? files : [...files, loading === "bare" ? BARE : "the script"], made: slow && (stage() || files.length < names.length) };
   };

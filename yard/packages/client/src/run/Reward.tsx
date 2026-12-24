@@ -10,7 +10,7 @@
 // BUILD-WORDS W6 (2026-12-09): no heading over the cards; an elite's or a boss's
 // portrait heads the receipt and says whose take they are.
 
-import { useLayoutEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { CSSProperties, ReactNode, RefObject } from "react";
 import type { Action, CardFaceView, Content, OfferedFaceView, Observation, PartView, ThingView } from "@yard/core";
 import { exhibitSaid, relicsOffered, thingSaid, wordsOf } from "@yard/core";
@@ -499,6 +499,17 @@ function Leave(props: { readonly actionKey: string | null; readonly one: boolean
   );
 }
 
+/** When the case's file is shut over what he left in it, ms at Normal (style.ts `file-shuts`): from then on it goes off the table (`.paid`). */
+const SHUT = 230;
+
+function Shuts() {
+  useEffect(() => {
+    sound("fileShuts", { inMs: paced(SHUT) });
+    sound("fileGoes", { inMs: paced(SHUT) });
+  }, []);
+  return <span className="file-cover" aria-hidden="true" />;
+}
+
 export function Reward(props: { readonly frame: Frame }) {
   const snap = useSnap();
   const { content } = useStore().game;
@@ -548,6 +559,7 @@ export function Reward(props: { readonly frame: Frame }) {
   return (
     <RunScreen region="reward" room={room}>
       <div className={filed ? "reward-grid open-file" : "reward-grid"} data-glide="" data-sheet={sheet} data-many={filed && n > 3 ? "true" : undefined} style={filed ? { ["--file" as string]: `url(${FILE})` } : undefined}>
+        {goes && filed && <Shuts />}
         {sheet === "side" && <FileString />}
         <div className="reward-receipt">{receipt}</div>
         <div className="col" style={{ gap: 18, minHeight: 0, alignItems: "center", justifyContent: "center" }}>
@@ -573,7 +585,8 @@ export function Reward(props: { readonly frame: Frame }) {
           </div>
         </div>
         <div className="reward-foot">
-          <DeckStrip deck={obs.run.deck} ghost={pointed === null ? null : (places[pointed]?.symbols ?? null)} />
+          {/* On a phone it ends before UNDO (2026-12-24: beside what somebody gives him, its fifth count lay under it). */}
+          <DeckStrip deck={obs.run.deck} ghost={pointed === null ? null : (places[pointed]?.symbols ?? null)} {...(phone ? { style: { maxWidth: `calc(100% - ${props.frame.size.w - undoPlace(props.frame).x - RUN_PHONE.pad + 6}px)` } } : {})} />
           {phone && !some && many}
           {choice.choice === "card" && <Skip actionKey={keyOf(obs, "skipCard")} left={left} some={some} />}
           {keyOf(obs, "leaveRelic") !== null && <Leave actionKey={keyOf(obs, "leaveRelic")} one={choice.options.length === 1} />}
