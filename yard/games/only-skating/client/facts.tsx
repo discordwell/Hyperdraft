@@ -595,11 +595,16 @@ export function script(variant: string | null = null, runSeed = RUN_SEED): { rea
       missed.push(`${name}: ${e instanceof Error ? e.message : String(e)}${at}`);
     }
   };
-  /** A new run of a player who has started some before, the first of theirs to open on the Levy's three; `fresh`: a player's very first. */
+  /**
+   * A new run of a player who has started some before, in its first fight, the first of theirs to open on the Levy's three:
+   * from the second run on the map stands before that fight (content/map.ts `waits`), with one way on. `fresh`: a player's
+   * very first.
+   */
   const run = (difficulty: "regular" | "hard" = "regular", fresh = false): S => {
     const start = (profile: typeof engine.profiles.fresh): S => engine.newRun({ seed: runSeed, difficulty, variant }, profile);
+    const inFight = (s: S): S => (s.screen.screen === "board" ? press(s, stopsOn(s)[0]!.key) : s);
     let profile = engine.profiles.fresh, s = start(profile);
-    for (let i = 0; !fresh && i < LONGEST && (i === 0 || !opensOnTheLevy(s)); i++) s = start((profile = engine.profiles.started(profile, s)));
+    for (let i = 0; !fresh && i < LONGEST && (i === 0 || !opensOnTheLevy(s)); i++) s = inFight(start((profile = engine.profiles.started(profile, s))));
     return s;
   };
   /** A fight a moment enters, with the deck and debts it needs. */
