@@ -514,6 +514,10 @@ export type TurnState = {
   allWild?: true;
   /** The cards spent this turn, those pitched in the middle of it too. Absent for none. */
   spentNow?: readonly CardUid[];
+  /** The symbols each card showed that you spent in the middle of this turn over the limit: the Hunch and the Floor at its end count them. Absent for none. */
+  early?: readonly (readonly CardSymbol[])[];
+  /** The symbols the card being played took off the open steps, by step (`takeSymbols`), until its play finishes. Absent for none. */
+  torn?: Readonly<Record<StepKey, number>>;
   /** Where the card being played goes as its play finishes (the `comeBack` operation). Absent: where it goes by itself. */
   comesBack?: "hand" | "drawTop";
   /** The damage the card being played has dealt (or the last one played), and how much of it was left over from what it felled. Absent for none. */
@@ -606,6 +610,8 @@ export type EffectCtx = {
    * dead symbols), which a `subjectHas` condition reads (form F2). Absent elsewhere.
    */
   readonly shows?: readonly CardSymbol[];
+  /** The cards that lay on each side of this one as it was played, the nearest first, for a card that asks for them (`spendBeside`). Absent otherwise. */
+  readonly beside?: { readonly left: readonly CardUid[]; readonly right: readonly CardUid[] };
 };
 
 /** One effect part-way through. `next` is the index of the next operation. */
@@ -630,14 +636,16 @@ export type Frame = {
  * `revealed` of the first card revealed after the scry shuffled the discard
  * pile in (rule 90), or null. V12: `remaining` cards of the hand still to put
  * on top of the draw pile. V13: up to `remaining` more cards of the hand to
- * Exhaust, or, where a module's word asked (`by`), to hand to that module (mechanic.ts `handChoice`). A scry with
+ * Exhaust, or, where a module's word asked (`by`), to hand to that module (mechanic.ts `handChoice`), one of `cards`
+ * where it names them; with `steps` it asks for no card but for symbols off the case, a step named once for each that can
+ * be taken off it. A scry with
  * `take` (ask pelagic, 2026-12-21, the owner: "always show them the next 3 cards and then let them pick one") takes the
  * one card of its answer into the hand: its game puts it there, and says where the others go.
  */
 export type Choice =
   | { readonly choice: "scryPlace"; readonly revealed: readonly CardUid[]; readonly shuffledAt: number | null; readonly take?: 1 }
   | { readonly choice: "topdeck"; readonly remaining: number }
-  | { readonly choice: "exhaustFromHand"; readonly remaining: number; readonly by?: ModuleWord; readonly must?: true };
+  | { readonly choice: "exhaustFromHand"; readonly remaining: number; readonly by?: ModuleWord; readonly must?: true; readonly cards?: readonly CardUid[]; readonly steps?: readonly StepKey[] };
 
 /** A module's word that asks for cards of the hand: the module, and the word its card said to it. */
 export type ModuleWord = { readonly id: MechanicId; readonly ev: string };

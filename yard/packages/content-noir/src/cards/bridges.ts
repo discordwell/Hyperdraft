@@ -98,6 +98,12 @@ export const bridgeCards: readonly CardDef[] = [
     upgraded: habit(0, meanStreak, [{ op: "gainGrit", n: 2 }]),
   },
   {
+    // You tear up the case to hit him with it: what you have pieced together is worth more in the fist than on the wall.
+    id: cardId("the_murder_weapon"), name: "The Murder Weapon", rarity: "uncommon", archetype: "bridge", type: "attack", symbols: ["boot", "book"],
+    base: face(1, [{ op: "takeSymbols" }, damage({ base: 8, per: 10, of: { count: "torn" } })]),
+    upgraded: face(1, [{ op: "takeSymbols" }, damage({ base: 8, per: 10, of: { count: "torn" } }), { op: "if", cond: { cond: "targetDefeated" }, then: [{ op: "putSymbolsBack" }], else: [] }]),
+  },
+  {
     id: cardId("knock_heads"), name: "Knock Heads", rarity: "uncommon", archetype: "bridge", type: "attack", symbols: ["boot", "key"],
     base: face(1, [damage(5, { target: allEnemies }), ifPaired([damage(5, { target: allEnemies })])]),
     upgraded: face(1, [damage(5, { target: allEnemies }), ifPaired([damage(5, { times: 2, target: allEnemies })])]),

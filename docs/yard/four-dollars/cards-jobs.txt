@@ -10,7 +10,7 @@ Flurry|many hits for your Grit
 Haymaker|one big hit that grows with Grit
 Spit on Your Hands|pitch it for Grit
 Sucker Punch|opens him, then uses the opening
-Kidney Punch|first card of the turn
+The Old One-Two|hit, and pitch the card beside it over the limit
 Stare Down|turns Grit into Shaken
 Lead With Your Chin|Grit at the price of being open
 Stiff-Arm|turns Block into a hit
@@ -103,7 +103,6 @@ Connections|each Paired draw hits the room
 Kickback|Paired cards played pay energy next turn
 Everybody Gets Theirs|Paired cards pitched hit the room
 Hush Money|Block, and stops a blow if Paired
-Spare No Expense|all your energy in one hit
 Dot the I's|Paired, it works the case
 Payday|energy for each Paired card held
 Master Plan|every draw is Paired
@@ -142,6 +141,7 @@ Telegraphed|a hit that also blocks the man who swings
 Bar Brawl|three hits on the room for your Grit
 Double Cross|hits hard a man who will not swing
 Hit Him with Everything|a hit for each symbol in hand
+The Murder Weapon|tear symbols off the case for a harder hit
 Dig Up Dirt|the case so far opens the room
 Stack the Deck|put two back for energy tomorrow
 Cross-Check|look for three symbols to draw two

@@ -407,6 +407,7 @@ export function startCardPlay(es: EncSim, uid: CardUid, target: EnemyUid | null,
   const health = short > 0 ? mechShort(es, short) : null;
   const spent = Math.min(cost, enc.player.energy);
   const next = enc.piles.hand[at + 1]?.uid ?? null;
+  const uids = hasOp(face.effect, "spendBeside") ? enc.piles.hand.map((h) => h.uid) : null;
   removeFromHand(es, uid);
   changeEnergy(es, -spent);
   if (health !== null) payShort(es, health);
@@ -424,7 +425,10 @@ export function startCardPlay(es: EncSim, uid: CardUid, target: EnemyUid | null,
   }
   const source = { src: "card", card: uid, attack: def.type === "attack" } as const;
   const aim = target === null ? null : aimedTo(es, uid, target);
-  const ctx: EffectCtx = how === undefined ? { source, target: aim, subject: null, paired } : { source, target: aim, how, subject: null, paired };
+  const ctx: EffectCtx = {
+    source, target: aim, ...(how === undefined ? {} : { how }), subject: null, paired,
+    ...(uids === null ? {} : { beside: { left: uids.slice(0, at).reverse(), right: uids.slice(at + 1) } }),
+  };
   runCardPlayed(es, uid, next);
   return { face, cost, ctx: misses ? { ...ctx, misses: true } : ctx };
 }
@@ -472,8 +476,8 @@ export function finishCardPlay(es: EncSim, uid: CardUid, ctx: EffectCtx): void {
   const def = defOf(es.game, es.run, uid);
   const face = faceNow(es, uid);
   const comes = es.enc.turnState.comesBack;
-  if (comes !== undefined) {
-    const { comesBack: _comes, ...rest } = es.enc.turnState;
+  if (comes !== undefined || es.enc.turnState.torn !== undefined) {
+    const { comesBack: _comes, torn: _torn, ...rest } = es.enc.turnState;
     es.enc.turnState = rest;
   }
   const to = mechPlayedTo(es, uid) ?? (comes === undefined || usedUpAsPlayed(es, uid) ? null : comes === "hand" ? "hand" : "top");

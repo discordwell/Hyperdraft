@@ -225,6 +225,17 @@ export function effectWorth(effect: Effect): number {
         // At a turn's three energy and two spends: a spend for an energy, or, raised, a spend for nothing.
         v += op.up === true ? 5 : 3;
         break;
+      case "spendBeside":
+        // A spend over the limit, of a card that happens to lie there: less than one freely chosen; on both sides, a card on each more often than not.
+        v += op.sides === "both" ? 5 : 3;
+        break;
+      case "takeSymbols":
+        // The damage counts two symbols in the fist (amountOf): they come off the case, and as often there is nobody worth them.
+        v -= 14;
+        break;
+      case "putSymbolsBack":
+        v += 5;
+        break;
       case "gainGrit":
         v += amountOf(op.n) * 4;
         break;

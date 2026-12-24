@@ -32,6 +32,8 @@ const G = gameWith({
     // The doubled pool's kill tests: enemy 1 has 5 HP, enemy 2 200; neither acts.
     caseOf("sb_dummy", { enemies: [DUMMY, POST], steps: [big] }),
     caseOf("sb_dummy_steps", { enemies: [DUMMY, POST], steps: [one("a", "lips"), one("b", "key"), big] }),
+    // Two open steps side by side: what is on them is torn off again (The Murder Weapon). Enemy 1 has 5 HP.
+    caseOf("sb_two", { enemies: [DUMMY, POST], steps: [{ key: "left", goals: [symbolsGoal(4, ...ALL)] as never }, { key: "right", goals: [symbolsGoal(4, ...ALL)] as never }, { key: "later", goals: [symbolsGoal(4, ...ALL)] as never }], beats: [[0, 1], [2]] }),
     caseOf("sb_steps2", { enemies: [POST, POST], steps: [one("a", "lips"), one("b", "key"), big] }),
   ],
 });
@@ -303,11 +305,11 @@ describe("bridges", () => {
 });
 
 // ---------------------------------------------------------------------------
-// The doubled pool (plan 2026-12-19, section 4): the Scholar's 13 and the bridges' 10 more, each printed as the renderer
+// The doubled pool (plan 2026-12-19, section 4): the Scholar's 13 and the bridges' 11 more, each printed as the renderer
 // prints it (T4), each played for its own effect and for what its upgrade changes.
 
 const NEW_SCHOLAR = ["shorthand", "weed_out", "by_the_book", "see_through_him", "the_big_picture", "public_record", "breakthrough", "blue_pencil", "midnight_oil", "jack_of_all_trades", "private_collection", "closing_argument", "the_whole_story"];
-const NEW_BRIDGES = ["called_shot", "mean_streak", "knock_heads", "shake_him_down", "stool_pigeon", "spotter", "cast_a_wide_net", "three_card_monte", "get_it_in_writing", "double_entry"];
+const NEW_BRIDGES = ["called_shot", "mean_streak", "the_murder_weapon", "knock_heads", "shake_him_down", "stool_pigeon", "spotter", "cast_a_wide_net", "three_card_monte", "get_it_in_writing", "double_entry"];
 
 describe("the doubled pool: printed card lines (the renderer's print)", () => {
   it.each<[string, string, number, string, string[], string, string]>([
@@ -348,6 +350,11 @@ describe("the doubled pool: printed card lines (the renderer's print)", () => {
     ],
     ["Called Shot", "common", 1, "attack", ["boot", "lens"], "Next turn, deal 18 damage.", "Each of your next 2 turns, deal 18 damage."],
     ["Mean Streak", "uncommon", 1, "habit", ["boot", "lips"], "Gain 2 Grit. Each time you gain any Grit, apply 2 Bleeding to all enemies.", "Costs 0. Gain 2 Grit. Each time you gain any Grit, apply 2 Bleeding to all enemies."],
+    [
+      "The Murder Weapon", "uncommon", 1, "attack", ["boot", "book"],
+      "Take any number of symbols off the open steps. Deal 8 damage, plus 10 for each of them.",
+      "Take any number of symbols off the open steps. Deal 8 damage, plus 10 for each of them. If this defeats the target, they go back.",
+    ],
     ["Knock Heads", "uncommon", 1, "attack", ["boot", "key"], "Deal 5 damage to all enemies. Paired: deal 5 damage to all enemies again.", "Deal 5 damage to all enemies. Paired: deal 5 damage to all enemies twice more."],
     ["Shake the Truth Out", "common", 1, "attack", ["boot", "book"], "Deal 6 damage. If you have 4 or more Grit, Fill 1.", "Gain 1 Grit. Deal 6 damage. If you have 4 or more Grit, Fill 1."],
     [
@@ -362,7 +369,7 @@ describe("the doubled pool: printed card lines (the renderer's print)", () => {
     expect(upgradeText(tc, d)).toBe(upText);
   });
 
-  it("the files hold the 13 and the 10, after their first 13 and 10, in the plan's order", () => {
+  it("the files hold the 13 and the 11, after their first 13 and 10, in the plan's order", () => {
     expect(scholarCards.slice(13).map((c) => c.id)).toEqual(NEW_SCHOLAR);
     expect(bridgeCards.slice(10).map((c) => c.id)).toEqual(NEW_BRIDGES);
   });
@@ -508,6 +515,39 @@ describe("Scholar, the doubled pool", () => {
 });
 
 describe("bridges, the doubled pool", () => {
+  describe("The Murder Weapon", () => {
+    /** Two symbols on the left step, one on the right. */
+    const built = (up: boolean) => edit(begin(["the_murder_weapon", "s_boot", "s_lens", "s_book", "s_book"], { up, case: "sb_two" }), (s) => {
+      const [left, right] = enc(s).progress.beats[0]!.steps;
+      left!.placed = 2;
+      right!.placed = 1;
+    });
+    const tear = (s: GameState, step: string) => act(G, s, { t: "chooseStep", step: stepKey(step) }).state;
+    const done = (s: GameState) => act(G, s, { t: "doneChoosing" });
+    const placed = (s: GameState) => enc(s).progress.beats[0]!.steps.map((x) => x.placed);
+
+    it("takes symbols off the open steps one at a time, and hits for 10 more for each", () => {
+      const asked = play(G, built(false), 1, 2);
+      expect(observe(G, asked).legal.map((l) => l.key)).toEqual(["chooseStep:left", "chooseStep:right", "doneChoosing"]);
+      expect(hits(done(asked).events)).toEqual([8]);
+      const two = tear(tear(asked, "left"), "right");
+      expect([placed(two), observe(G, two).legal.map((l) => l.key), hits(done(two).events), placed(done(two).state)]).toEqual([[1, 0], ["chooseStep:left", "doneChoosing"], [28], [1, 0]]);
+      // The last there is throws the blow by itself, and the next one starts from nothing.
+      const all = tear(two, "left");
+      expect([hp(all, 2), enc(all).pending, enc(all).turnState.torn]).toEqual([200 - 38, null, undefined]);
+    });
+
+    it("asks nothing with nothing on the open steps, or where it will miss", () => {
+      expect(hp(play(G, begin(["the_murder_weapon"], { case: "sb_two" }), 1, 2), 2)).toBe(192);
+      const s = play(G, edit(built(false), (c) => void (enc(c).piles.hand[0]!.miss = true)), 1, 2);
+      expect([enc(s).pending, placed(s), hp(s, 2)]).toEqual([null, [2, 1], 200]);
+    });
+
+    it("upgraded, what it took goes back where it came off when it puts him down, and only then", () => {
+      const blow = (up: boolean, him: number) => placed(done(tear(tear(play(G, built(up), 1, him), "left"), "right")).state);
+      expect([blow(false, 1), blow(true, 1), blow(true, 2)]).toEqual([[1, 0], [2, 1], [1, 0]]);
+    });
+  });
 
   it.each([[false], [true]])("Mean Streak (upgraded %s): in play, each gain of Grit applies 2 Bleeding to every enemy; out of play, nothing", (up) => {
     let s = play(G, begin(["mean_streak", "s_grit", "s_grit", "s_book", "s_book"], { up }), 1);

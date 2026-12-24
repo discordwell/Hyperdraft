@@ -151,12 +151,6 @@ export const fixerCards: readonly CardDef[] = [
     upgraded: face(1, [block(9), ifPaired([hesitate, apply("exposed", 2)])], ["exhaust"]),
   },
   {
-    // Form F0: every hit lands while an enemy stands. No energy back on either face (lint 12, beside Pick the Lock).
-    id: cardId("spare_no_expense"), name: "Spare No Expense", rarity: "uncommon", archetype: "fixer", type: "attack", symbols: ["boot", "key"],
-    base: face(0, [damage(3, { times: { base: 0, per: 1, of: energy } })]),
-    upgraded: face(0, [damage(3, { times: { base: 1, per: 1, of: energy } })]),
-  },
-  {
     id: cardId("dot_the_is"), name: "Dot the I's", rarity: "uncommon", archetype: "fixer", type: "skill", symbols: ["key", "book"],
     base: face(1, [draw(1), ifPaired([fill(1)])], ["exhaust"]),
     upgraded: face(1, [draw(1), ifPaired([fill(1)])]),
