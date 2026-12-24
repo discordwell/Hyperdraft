@@ -450,14 +450,14 @@ describe("the Mason's steps on the page before Work", () => {
           spent: page.includes('data-stopped="all"'),
         };
       };
-      expect(shows(bare), box).toEqual({ steps: [["step", 0], ["step", 1]], treads: [10, 10], spared: [], spent: false });
-      const broken = { steps: [["step-broken", 0], ["step", 1]], treads: [10], spared: [[0, 10, true]] };
+      expect(shows(bare), box).toEqual({ steps: [["step", 0], ["step", 1]], treads: [8, 8], spared: [], spent: false });
+      const broken = { steps: [["step-broken", 0], ["step", 1]], treads: [8], spared: [[0, 8, true]] };
       expect(shows(lay(brace)), box).toEqual({ ...broken, spent: true });
       expect(shows(lay(pick)), `${box}, one that digs`).toEqual({ ...broken, spent: false });
     }
-    expect([brace, pick].map((uid) => loses(bare) - loses(lay(uid)))).toEqual([10, 10]);
+    expect([brace, pick].map((uid) => loses(bare) - loses(lay(uid)))).toEqual([8, 8]);
     const s = lay(brace), m = { obs: engine.observe(s), shown: null, view: engine.present(s) };
-    expect(signsListed(signsAt(signsOn(signsOf(m)), 0, brace), namesOn(m)).map((l) => l.line)).toEqual(["Brace is spent on the stone and does not activate.", "The Mason's step on block 1 breaks, so he won't tread it for 10."]);
+    expect(signsListed(signsAt(signsOn(signsOf(m)), 0, brace), namesOn(m)).map((l) => l.line)).toEqual(["Brace is spent on the stone and does not activate.", "The Mason's step on block 1 breaks, so he won't tread it for 8."]);
   });
 });
 
