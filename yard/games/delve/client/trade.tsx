@@ -20,7 +20,7 @@ import { cardFrame } from "./skin.tsx";
 import { faceOf } from "./table.tsx";
 import { GoldPrice } from "./takeout.tsx";
 import { CARD, SmallCard } from "./views.tsx";
-import { laidAs, largeOf } from "./wide.ts";
+import { asHigh, laidAs } from "./wide.ts";
 import { widthOf } from "./plays.ts";
 
 /** The names of the controls (`data-control`): a card of the pack, one of hers, and the button that trades them. */
@@ -43,7 +43,9 @@ export function TradePair(props: { readonly give: PairCard; readonly get: PairCa
   const phone = useForm() === "phone";
   const box = useDesignBox();
   const at = phone ? HAND : DESK;
-  const size = pairCard(box?.size.h ?? 720, phone), most = (box?.size.w ?? 1024) * 0.32;
+  const size = pairCard(box?.size.h ?? 720, phone), wide = box?.size.w ?? 1024;
+  // On a phone Wren and the menu stand at the two sides, and the arrow between the cards.
+  const [give, get] = asHigh(size, [props.give, props.get].map((c) => widthOf(c.card.card)), phone ? wide - 240 : wide * 0.64) as [Size, Size];
   const back = useTip({ title: "Back", line: "Nothing is traded and nothing is paid." });
   // The press that opened it may be the first of two quick ones: the second neither trades nor shuts it. Nor does the
   // second of two that shut it press what of the page stood under it.
@@ -60,13 +62,13 @@ export function TradePair(props: { readonly give: PairCard; readonly get: PairCa
     <div data-region="trade-pair" {...changes({ adds: [props.get.card.card], drops: [props.give.uid] }, true)} role="dialog" aria-label="Trade" className="col" onClick={outside} style={{ position: "absolute", left: 0, right: 0, bottom: 0, top: 0, zIndex: 3, alignItems: "center", justifyContent: "center", gap: at.gap, padding: at.edge, boxSizing: "border-box", background: `color-mix(in srgb, var(--back) ${phone ? 96 : 84}%, transparent)`, backdropFilter: "blur(16px)", WebkitBackdropFilter: "blur(16px)", color: "var(--paper)" }}>
       <div className="row" style={{ alignItems: "flex-end", flexWrap: "nowrap", gap: phone ? 20 : 36 }}>
         <Captioned text="You give" h={at.caption} side="give">
-          <Large of={props.give} o={props.o} size={largeOf(size, widthOf(props.give.card.card), most)} />
+          <Large of={props.give} o={props.o} size={give} />
         </Captioned>
-        <span aria-hidden="true" style={{ display: "grid", placeItems: "center", height: size.h }}>
+        <span aria-hidden="true" style={{ display: "grid", placeItems: "center", height: give.h }}>
           <Glyph name="trade" size={phone ? 36 : 56} />
         </span>
         <Captioned text="You get" h={at.caption} side="get">
-          <Large of={props.get} o={props.o} size={largeOf(size, widthOf(props.get.card.card), most)} />
+          <Large of={props.get} o={props.o} size={get} />
         </Captioned>
       </div>
       <div className="row" onClickCapture={once} style={{ flexWrap: "nowrap", alignItems: "center", gap: 12 }}>

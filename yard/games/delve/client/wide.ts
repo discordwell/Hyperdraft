@@ -37,3 +37,9 @@ export function largeOf(one: Size, n: number, most: number): Size {
   const w = Math.min(n * one.w, Math.max(one.w, most));
   return { w: Math.round(w), h: Math.round((w * one.h) / (n * one.w)) };
 }
+
+/** Cards standing large side by side, all as high: each as wide as its blocks, one block `one` large, or all as much smaller as `most` across for them together asks. */
+export function asHigh(one: Size, takes: readonly number[], most: number): readonly Size[] {
+  const k = Math.min(1, most / (one.w * takes.reduce((a, n) => a + n, 0)));
+  return takes.map((n) => ({ w: Math.round(n * one.w * k), h: Math.round(one.h * k) }));
+}

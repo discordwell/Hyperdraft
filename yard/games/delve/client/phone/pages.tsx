@@ -506,7 +506,9 @@ function wonLayout(size: Size, need: RewardNeeds): ReturnType<typeof phoneReward
     // A row that reaches back over her plate, or what stands past it, ends over them.
     const hers = plate.x + plate.w + more * (GAIN.w + 3), over = open.x + open.w - n * most(room.h) - (n - 1) * GAP < hers, clear = Math.min(room.h, plate.y - GAP - room.y), w = most(over ? clear : room.h);
     face = { w, h: Math.round(w * 1.4) };
-    wide = widths(need.takes ?? Array.from({ length: n }, () => 1), open.w, { one: w, least: READ_FACE_LEAST, gap: GAP });
+    // Wide cards leave Wren seen beside them, where there is room for every face to be read.
+    const past = open.x + open.w - Math.max(open.x, hers + GAP), across = n * READ_FACE_LEAST + (n - 1) * GAP <= past ? past : open.w;
+    wide = widths(need.takes ?? Array.from({ length: n }, () => 1), across, { one: w, least: READ_FACE_LEAST, gap: GAP });
     const span = wide.reduce((a, b) => a + b, 0) + (n - 1) * GAP;
     cardsScroll = span > open.w + 0.5;
     left = cardsScroll ? open.x : open.x + open.w - span;

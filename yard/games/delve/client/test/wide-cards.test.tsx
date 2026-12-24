@@ -6,7 +6,7 @@
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
-import type { Rect } from "../../../../packages/shell/src/game.ts";
+import type { Rect, Size } from "../../../../packages/shell/src/game.ts";
 import { game } from "../../content/index.ts";
 import { phoneRoom } from "../frame/room.ts";
 import { phoneRewardLayout, phoneTraderLayout } from "../phone/pages.tsx";
@@ -15,6 +15,7 @@ import { Blocks, blocksPinned } from "../skin.tsx";
 import { wonPlaces } from "../slabs.tsx";
 import { stallLayout } from "../stall.tsx";
 import { OFFERED, offeredAt } from "../views.tsx";
+import { asHigh } from "../wide.ts";
 import { cardFace } from "../wiki.tsx";
 
 const DESKS = [[1024, 768], [1280, 720], [1440, 900], [1728, 934]] as const, PHONES = [[667, 331], [844, 390], [932, 430]] as const;
@@ -54,6 +55,16 @@ describe("a card of two or three blocks", () => {
       const won = phoneRewardLayout(room, { kind: "fight", cards: 3, takes, relics: 0, gains: 1, next: false, skip: true, tiles: 0, leftover: 0, relicChars: 0, openingChars: 0 });
       tellsWidths(won.wide.map((wide) => ({ x: 0, y: 0, w: wide, h: won.face.h })), takes, `won ${takes.join()}`);
     }
+  });
+
+  it("stands beside what it is traded for as high as that, and both in their room", () => {
+    for (const takes of [[1, 1], [1, 3], [3, 2]] as const)
+      for (const most of [427, 604, 1106]) {
+        const [a, b] = asHigh({ w: 240, h: 336 }, takes, most) as [Size, Size];
+        expect(a.h).toBe(b.h);
+        expect(b.w / a.w).toBeCloseTo(takes[1] / takes[0], 1);
+        expect(a.w + b.w).toBeLessThanOrEqual(most + 1);
+      }
   });
 
   it("shows its blocks on every face too narrow for them, and on none as wide as they are", () => {
