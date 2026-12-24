@@ -81,7 +81,11 @@ export const glyphs: Readonly<Record<GlyphName, { readonly svg: string; readonly
   behind: { svg: inked("M1.2 21.6V7.2L4.8 2.4H12L15.6 7.2V21.6Z", INK.stone) + flat(4.2, 7.2, 8.4, 13.2, INK.key) + line("M7.2 13.8H21", 3.2, INK.hit) + line("M16.8 9L21.6 13.8L16.8 18.6", 3.2, INK.hit), title: "From behind" },
   batter: { svg: block(12, 2.4, 9.6, 9, INK.stone) + block(12, 12.6, 9.6, 9, INK.stone) + line("M15 3.6L17.4 8.4L15.4 12.6L17.8 18", 1.4, INK.key) + line("M1.8 7.2L6 12L1.8 16.8M6 7.2L10.2 12L6 16.8", 2.2, INK.hit), title: "Batters walls" },
   stretch: { svg: block(1.6, 7.2, 6.4, 6.4, INK.stone) + block(8.8, 7.2, 6.4, 6.4, INK.stone) + block(16, 7.2, 6.4, 6.4, INK.stone) + line("M2.4 18.6H21.6", 2.6, INK.hit), title: "Each block of your longest stretch" },
-  snap: { svg: line("M20.4 8.4C16 3 7 4 5.4 10.8", 2.2) + line("M2.8 8.2L5.4 11.4L8.6 9", 2.2) + keyed("M4.8 19.2L7.2 15.6L9.6 19.2L12 15.6L14.4 19.2L16.8 15.6L19.2 19.2", INK.hit, 2.2), title: "Snaps back" },
+  // Two fangs over an arrow back to her: 2026-12-24, as asked, the one sign of his rule stands under a foe from the first
+  // turn, so its shape says it at 15 px, in one ink.
+  snap: { svg: solid("M1.2 0.6H22.8V5.4H20.7L17.4 13.8L14.1 5.4H9.9L6.6 13.2L3.3 5.4H1.2Z") + line("M21 19.2H8", 3) + solid("M8.7 14.6L0.9 19.2L8.7 23.8Z"), title: "Snaps back" },
+  // The same over a wall: hers is the snap no wall meets.
+  "snap-past": { svg: solid("M1.2 0.6H22.8V5.4H20.7L17.4 12.6L14.1 5.4H9.9L6.6 12.6L3.3 5.4H1.2Z") + solid("M9.9 18.6H15.3V23.4H9.9Z") + line("M21 22.8C21 13.8 6.6 13.2 4.8 19.2", 2.8) + solid("M0.6 16.8L9 18L3.6 24Z"), title: "Snaps back past walls" },
   // A horn: the call that brings more in (packet section 8). As asked (2026-12-23), the one horn of the game, only where a
   // foe calls others or a room cleared brings them, its number how many come: the health of one on his way wears the heart.
   arrive: { svg: inked("M1.2 9L4.8 7.8C6 13.2 9 15 12 13.2C14.4 11.7 15 8.4 13.2 4.2L21.6 1.2C24.6 10.2 21.6 18 15 20.7C8.4 23.4 1.8 18 1.2 9Z", INK.gold) + line("M14.4 5.1L20.9 2.9", 2.6, INK.brass) + line("M6.6 18.6L9.6 14.4", 2.2, INK.brass), title: "Calls" },
@@ -131,7 +135,21 @@ export const glyphs: Readonly<Record<GlyphName, { readonly svg: string; readonly
   // ---- what a foe will do to a thing of Wren's (signs.tsx) ----
   // Flat shapes in the tag's own ink, cut out of it where a part is told from another: read at 17 px on a phone.
   spear: { svg: solid("M1.2 22.8L3 13.2L7.2 12L12 16.8L10.8 21Z") + line("M9 15L22.2 1.8", 2.8) + line("M7.2 9.6L14.4 16.8", 2.2), title: "Spear" },
-  jaws: { svg: solid("M1.2 1.8H22.8V7.8L19.8 13.8L16.2 8.4L12 14.4L7.8 8.4L4.2 13.8L1.2 7.8Z") + solid("M3 22.2V18.6L7.8 13.2L12 18L16.2 13.2L21 18.6V22.2Z"), title: "Bite" },
+  // A block of wall with a bite out of it: a Stone Hound's. Fangs are the snap's (2026-12-24, as asked: "both teeth at 15 px").
+  bitten: { svg: `<path d="M1.8 1.8H9.6C9 5.4 10.8 7.2 13.8 6.6C13.2 9.6 15 11.4 17.4 10.8C16.8 13.2 18.6 15 22.2 14.4V22.2H1.8ZM1.8 11.4V13.2H12V11.4ZM7.8 13.2V22.2H9.6V13.2Z" fill="currentColor" fill-rule="evenodd"/>`, title: "Bite" },
+  // Her light between its teeth.
+  "eats-light": { svg: solid("M1.2 0.6H22.8V4.2L19.2 8.4L15.6 4.2H8.4L4.8 8.4L1.2 4.2Z") + solid("M1.2 23.4H22.8V19.8L19.2 15.6L15.6 19.8H8.4L4.8 15.6L1.2 19.8Z") + flat(6.6, 6.6, 10.8, 10.8, INK.amber) + flat(8.4, 8.4, 7.2, 7.2, INK.lamp) + flat(10.8, 10.8, 2.4, 2.4, INK.moss), title: "Eats a light" },
+  // A light in a tied sack.
+  sack: { svg: solid("M8.4 6.6L6.6 1.2H17.4L15.6 6.6C20.4 9 22.8 13.8 21.6 18.6C20.4 22.8 3.6 22.8 2.4 18.6C1.2 13.8 3.6 9 8.4 6.6Z") + flat(7.8, 10.8, 8.4, 8.4, INK.key) + flat(8.7, 11.7, 6.6, 6.6, INK.lamp) + line("M7.8 6.6H16.2", 1.6, INK.key), title: "Light in his sack" },
+  // An open palm held out from below with a fan of cards on it: the King's hand comes from above and closes (`claim`).
+  tolls: { svg: solid("M22.8 12.6V22.8H13.2L0.9 18.3L1.8 15L9.6 17.4H15V15H9V12.6Z") + `<g transform="rotate(-18 8 11)">${block(1.8, 1.4, 6.6, 9, INK.paperDim)}</g><g transform="rotate(18 12 11)">${block(12, 1.4, 6.6, 9, INK.paperDim)}</g>` + block(6.9, 0.8, 6.8, 9.8, INK.paper), title: "Takes from your hand" },
+  // What she hears as noise, and the blow that comes of it.
+  hears: { svg: line("M1.8 6A9 9 0 0 1 1.8 18M1.8 1.2A15 15 0 0 1 1.8 22.8", 2.8, INK.rose) + `<g transform="translate(8 3.6) scale(0.7)">${inked(PICK_HEAD, INK.hit)}</g>`, title: "Hears you" },
+  // One card on its way in by the gap in the shell.
+  "gets-in": { svg: solid("M13.2 0.6H17.4V6.6H13.2ZM13.2 17.4H17.4V23.4H13.2Z") + block(1.2, 7.2, 7.2, 9.6, INK.paper) + solid("M10.2 6.6L20.4 12L10.2 17.4Z"), title: "Gets in" },
+  "must-hit": { svg: `<circle cx="12" cy="12" r="7.6" fill="none" stroke="currentColor" stroke-width="3"/>` + line("M12 1.4V6M12 18V22.6M1.4 12H6M18 12H22.6", 2.8) + flat(9.9, 9.9, 4.2, 4.2, "currentColor"), title: "Must be hit" },
+  // Cards laid side by side, counted: its number is what he calls ("=3").
+  called: { svg: block(1.2, 4.2, 6.2, 9.6, INK.paper) + block(8.9, 4.2, 6.2, 9.6, INK.paper) + block(16.6, 4.2, 6.2, 9.6, INK.paper) + line("M2.4 18.6H21.6", 2.6), title: "Cards he calls" },
   // A hand closing on it from above.
   // A card in two arms.
   carried: { svg: solid("M7.2 1.2H16.8V12.6H7.2Z") + line("M3.4 9V18.6H20.6V9", 3.6), title: "Carried off" },

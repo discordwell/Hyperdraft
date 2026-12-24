@@ -155,8 +155,10 @@ describe("dig on's control", () => {
 
   it("says the same in words, and names itself to a reader of the page", () => {
     const s = frame("reward");
-    expect(digOnWords(engine.observe(s).face!)).toBe(`Take 1 bluesilver ore at ${HEARD + 1} noise. Its noise wakes a Starving Wolf with ${A} health, which joins the boss of this act and steps in front of him on turn 2, or as soon as he has lost half his health. You can do this 3 times here, to ${A}, ${A + B} and ${A + B + C} health. Once you take or skip what's offered, you leave the seam.`);
-    expect(digOnWords(engine.observe(press(s)).face!)).toBe(`Take 1 bluesilver ore at ${HEARD + 2} noise. The Starving Wolf waiting with the boss of this act comes with ${A + B} health, not ${A}. You can do this twice more here, to ${A + B} and ${A + B + C} health. Once you take or skip what's offered, you leave the seam.`);
+    expect(digOnWords(engine.observe(s).face!)).toBe(`You get 1 bluesilver ore. The noise wakes a Starving Wolf with ${A} health. It goes to wait with the boss of this act.`);
+    const twice = engine.observe(press(press(s))).face!, [now, then] = [twice.more.was!, twice.more.who];
+    expect(now.hit).toBeLessThan(then.hit);
+    expect(digOnWords(twice)).toBe(`You get 1 bluesilver ore. The Starving Wolf waiting with the boss of this act grows from ${A + B} health to ${A + B + C}, and its hits from ${now.hit} to ${then.hit}.`);
     expect(page(s, "desk", FORMS[0][1])).toContain(`aria-label="Dig on: 1 bluesilver ore. A Starving Wolf (${A} health) joins the boss of this act"`);
   });
 
@@ -194,9 +196,9 @@ describe("dig on's control", () => {
     expect(controlOf(m)).toContain('data-wait-grows="grown"');
     expect(shown(m)).toMatchObject({ there: true, hp: is.hp, says: ["Dig on", "+1", String(is.hp), `→ ${now.more.who.hp}`, ...(now.more.who.hit === is.hit ? [] : [String(is.hit), `→ ${now.more.who.hit}`])] });
     expect(is.hit).toBe(was.hit + is.rise - was.rise);
-    expect(digOnWords(now)).toContain(`What your last Work woke made the Starving Wolf waiting with the boss of this act heavier: ${is.hp} health, not ${was.hp}, and each hit ${is.rise} harder, not ${was.rise}.`);
-    // His hits are nowhere on his figure, so his words have them after each press.
-    expect(digOnWords(now)).toContain(`comes with ${now.more.who.hp} health, not ${is.hp}, each hit ${now.more.who.rise} harder.`);
+    expect(digOnWords(now)).toContain(` What your last Work woke had already given it ${is.hp - was.hp} health and ${is.rise - was.rise} to each hit.`);
+    // The most it ever says is what a hand reads in a glance (as asked, 2026-12-24).
+    expect(digOnWords(now).split(" ").length).toBeLessThanOrEqual(45);
     expect(page(press(s), form, size)).not.toContain("data-wait-grows");
     // The first of all has nothing to add to: he is there, with the health he comes with.
     const first = page(grown(null), form, size);

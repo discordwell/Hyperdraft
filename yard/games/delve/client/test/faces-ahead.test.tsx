@@ -98,6 +98,28 @@ describe("the faces set ahead", () => {
     }
   });
 
+  // Regression (2026-12-24): what was set ahead read the letters from the cards still in the hand, the row from all it had this
+  // turn, so in a hand of ten blocks no card came up as it was set once one was laid.
+  it("keep their letters in a full hand once a card of it is laid", () => {
+    const s = save("encounter-delve_fight_17"), { screen } = s.inner;
+    if (screen.screen !== "encounter") throw new Error("no fight");
+    const { hand, unseen } = screen.enc.piles;
+    hand.push(...unseen.splice(0, 10 - hand.length).map((uid) => ({ uid, paired: false })));
+    const o = engine.observe(s), lay = o.legal.find((l) => l.action.t === "lay")!, laid = lay.action.t === "lay" ? lay.action.card : -1, then = engine.step(s, lay.key);
+    if (!then.ok) throw new Error("not laid");
+    for (const b of BOXES.slice(0, 3)) {
+      const at = `${b.size.w} by ${b.size.h}`, [before, after] = [s, then.state].map((x) => drawnIn(storeOf(x), b, /^hand$/)) as [ReturnType<typeof drawnIn>, ReturnType<typeof drawnIn>];
+      expect([before.length, after.length], at).toEqual([10, 9]);
+      expect(new Set([...before, ...after].map((c) => JSON.stringify(c.reads))).size, at).toBe(1);
+      const drawn = encounterOf(o.inner)!.hand.map((c) => c.uid as unknown as number).filter((uid) => uid !== laid).flatMap((card) => {
+        const store = storeOf(then.state);
+        store.send({ kind: "local", msg: { t: "aim", card } });
+        return drawnIn(store, b, /^peek$/);
+      });
+      expect(all(raisedOn(storeOf(then.state).getSnapshot().model, b)), at).toEqual(drawn);
+    }
+  });
+
   it("are, at a turn, each card of the hand as it will lie on the first block that takes it, and the hand the Work leads to", () => {
     const store = storeOf(save("encounter-delve_fight_17")), { model } = store.getSnapshot(), o = store.obs()!, ways = turnsNext(o);
     const hand = encounterOf(o.inner)!.hand.length;

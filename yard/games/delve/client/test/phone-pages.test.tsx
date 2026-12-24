@@ -877,14 +877,13 @@ describe("what the second touch player left open (delve-merge)", () => {
             expect(chips.length === 1 || chips.every((g) => ["hit", "reach", "behind", "unread"].includes(g)), `${what}: ${chips.join(" ")}`).toBe(true);
             expect(headFoot(markup, f.id).foot, what).toBeLessThanOrEqual(top);
           }
-          // Every sign it counts is in its column.
-          const folded = /data-lists="([^"]*)"[^>]*data-folded[^>]*>\+?(\d+)<span/.exec(innerDiv(markup, markup.indexOf(line)));
-          if (folded === null) continue;
-          more++;
+          // It says nothing of what it leaves out (2026-12-24, as asked: "4 more" was read as four more foes), and its column lists that.
+          const under = innerDiv(markup, markup.indexOf(line));
+          expect(under.replace(/<[^>]*>/g, " "), what).not.toMatch(/more|\+\d/);
+          expect(under, what).not.toMatch(/data-mark="(front|lit|dark|night)"/);
           const lists = listsOf(tagsWith(markup, { "data-column-of": f.id })[0]!);
-          const counted = folded[1]!.split(" | ");
-          expect(counted.length, what).toBe(Number(folded[2]));
-          for (const title of counted) expect(lists, what).toContain(title);
+          expect(lists.some((x) => x === "Lit" || x.startsWith("In the d")), `${what}: ${lists.join(" | ")}`).toBe(true);
+          more++;
         }
         expect(markup, name).not.toContain("…");
       }
