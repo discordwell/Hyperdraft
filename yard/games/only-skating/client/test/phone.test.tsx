@@ -449,6 +449,16 @@ describe("the act's page on a phone", () => {
   });
 });
 
+describe("what a debt asks on a phone", () => {
+  // Regression (seen, 2026-12-24): four foes with the Bailiff at the end, under the signs of the page's corner. What pays him
+  // stood under those signs, and then on what the next foe will do.
+  it.each([[844, 390], [712, 300]] as const)("is by the counter, and not over the Bailiff, where the page's corner leaves no room over him: %i by %i", (w, h) => {
+    const { html } = phoneMarkup(frames.find((x) => x.id === "boss-bailiff")!.save as GameState, [w, h], null);
+    expect(html.match(/data-asks=""/g)).toHaveLength(1);
+    expect(html).toMatch(/data-debt-asks="[^"]*"(?:(?!data-debt-asks).)*data-asks=""/);
+  });
+});
+
 describe("the stage on a phone", () => {
   // The contract (shape.tsx `SceneOf`): on a phone box the stage stands each figure where the phone's layout puts it, so a
   // plate stands under its figure, on the same set (table.tsx `placeIn`): at the Last Park too, whose case is no act's.
