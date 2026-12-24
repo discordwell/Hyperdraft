@@ -323,6 +323,7 @@ function ofEvent(e: GameEvent, within: Within, at: At, seen: readonly Beat[]): A
       if (e.by === "foes" && e.ev === "ebbs") return [{ sound: "blow.comes", rate: semitones(-4), gain: -3 }, { sound: "card.gulp", rate: semitones(-6), after: 580, real: true }];
       if (e.by === "foes" && e.ev === "steals") return [{ sound: "card.draw", rate: semitones(-5) }];
       if (e.by === "foes" && e.ev === "buries") return [{ sound: "card.draw", rate: semitones(-5) }, { sound: "card.buried", after: TAKEN_MS }];
+      if (e.by === "foes" && e.ev === "sleeps") return e.about?.foe === undefined || speaks(e.about.foe, at) ? [] : call(foeOf(e.about.foe, at) ?? "", -7, semitones(-5));
       if (e.by === "foes") return e.ev === "locks" ? [{ sound: "lock.shut" }] : e.ev === "opens" ? [{ sound: "lock.open", dip: 3 }] : [];
       if (e.by !== "wick") return [];
       // It comes, and goes by.
