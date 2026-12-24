@@ -172,12 +172,12 @@
   "card": "Right of the middle, tall, stands the water tower beside the line: stout slate legs, and on them one huge round tub of {colour} planks with two steel hoops. Its fat pale steel spout has been pulled down to the left, and out of it falls one smooth column of pale blue water, as thick as a cow, straight into the open carriage in the middle of the picture, where a heap of crates was on fire. This is the moment it hits: a great white mushroom of steam jumps up, water runs over the sides of the deck, and the last flames duck away to the left. At the left end of the same deck stands Daisy, brown and white, side-on, the spout's long rope in her teeth, leaning back on it, quite dry, her eyes half closed. She has practised this. Nobody else is in the picture.",
   "small": "a big pale tub on legs, a blue column of water, and a cloud of steam jumping up.",
   "light": "It is late at night, violet, with no moon, and the only light is just going out: at the left it is still lemon, on Daisy's side and on her rope; in the middle it is caught in the steam, which glows from inside for one more breath; at the right, on the tub, it has already gone, and the planks there are cool and pale. The wet deck and the wet rail hold the last of it. Fifteen steps of trampled grass lie between us and the line.",
-  "car": "A water-tower car: a flatcar carrying a small railway water tower: four stout slate iron legs on one broad iron plate, on them one big round tub of thick planks with two pale steel hoops and a low pointed slate roof; at the front of the tub, toward screen-left, a thick pale steel spout, folded up, with a short rope hanging from its end.",
-  "foot": "plate",
+  "car": "A drenching car: a flatcar carrying one shower as big as a cart: at the back, toward screen-right, a low square iron water box with sharp corners and a flat top; out of its top rises one thick square post, which turns at the top in one square corner and reaches forward, level, over the deck toward screen-left; and under the end of that arm hangs, wide and flat, one big square shower head with rows of small round holes in its underside. On the post sits one long flat pull lever, standing out toward screen-right.",
+  "foot": "water box",
   "high": 1.5,
-  "long": "half",
-  "painted": "The round tub is freshly painted {paint}; legs, roof and spout are bare iron.",
-  "work": "the spout has dropped level toward screen-left and out of it shoots one thick smooth burst of pale blue water, in one arc over the front of the deck, a bright white splash of light at its front end; the rope swings"
+  "long": "two thirds",
+  "painted": "The water box and the big shower head are freshly painted {paint}; the post, the arm and the lever are pale steel.",
+  "work": "out of the whole width of the shower head falls one thick straight sheet of pale blue water on to the deck under it, and jumps up white along its foot in a few big round drops; the lever has been pulled down hard, and the arm bends a little under the weight of the water"
  },
  {
   "kind": "card",
@@ -345,14 +345,14 @@
   "card": "Out of three carriages that were lost she has put together one that runs. It stands on the track in the middle of the picture, and no part of it goes with the next: in front the end of a low plank wagon, {colour}; in the middle a piece of a fat round slate iron boiler, set in like a barrel; behind it, a head taller than the rest, the end of a passenger carriage, {colour} too, with one lit window and a crooked little stovepipe that smokes. Broad pale steel straps with fat bolts hold the three together, and under them are four wheels of four sizes, so that the whole of it stands aslant. Out of the window leans the black-and-white cow, large, a long pale steel spanner in her teeth, and gives the last bolt its last turn. On the ground lies one part that is left over, and she has seen it. Nobody else is in the picture.",
   "small": "three odd pieces of carriage strapped together on wheels of four sizes, and a cow at the window.",
   "light": "It is after daybreak, and there is no sun: an even grey-blue day, cool and quiet, that shows every patch and every strap as it is and lays no shadow but a soft one under the wheels. The one lit window looks forgotten. The works behind have stopped smoking; they are pale flat shapes in the haze. The gravel before us is wet. A few steps to it, and nothing between.",
-  "car": "A spare-parts car: a flatcar carrying one carriage body that is put together out of pieces of three others, side-on, in three steps that go up toward screen-right: in front the end of a low open plank wagon; in the middle a piece of a fat round slate iron boiler, lying like a barrel; at the back, the tallest, the end of a passenger carriage with one square lit window, a rounded slate roof and a crooked little stovepipe. Two broad pale steel straps with fat bolts join the three.",
+  "car": "A spare-parts car: a flatcar carrying one carriage body that is put together out of three others, in three steps that go up toward screen-right: in front the end of a low open plank wagon; in the middle, upright between the two, one big spoked driving wheel of a locomotive, pale steel, with six thick spokes; at the back, the tallest, the end of a passenger carriage with one square lit window, a rounded slate roof and a crooked little stovepipe. One broad pale steel strap with fat bolts runs low along all three and joins them.",
   "foot": [
    "three pieces"
   ],
   "high": 1.5,
   "long": "three quarters",
-  "painted": "The plank wagon's end and the passenger carriage's end are freshly painted {paint}; the piece of boiler is bare slate iron.",
-  "work": "the three pieces have jumped apart by a hand's breadth and hang a little above the deck, bright lemon-white light in both gaps; the straps have sprung open, their bolts flying up, and one loose pale steel carriage wheel drops in from above, toward the gap in front, spinning"
+  "painted": "The plank wagon's end and the passenger carriage's end are freshly painted {paint}; the wheel and the strap are bare steel.",
+  "work": "the big wheel in the middle spins and has thrown the other two pieces a hand's breadth away from it on both sides, bright lemon-white light in both gaps; the strap has sprung open, its bolts fly up, and the lit window's carriage end leans back toward screen-right"
  },
  {
   "kind": "card",
@@ -685,5 +685,33 @@
   "id": "devils_own_coal",
   "name": "The Devil's Own Coal",
   "object": "a gentleman's long thin ash-grey hand, held out palm up, a white shirt cuff and the end of a charcoal slate sleeve with three pale steel buttons; in the palm one lump of coal, lemon-white fire in its cracks, one small pale blue flame on it"
+ },
+ {
+  "kind": "card",
+  "id": "burnt_ends",
+  "name": "Burnt Ends",
+  "paint": "black",
+  "night": 2,
+  "measure": [
+   "runaway_boiler",
+   "dining_car"
+  ],
+  "also": [
+   {
+    "file": "char.herd.idle.png",
+    "words": "the black-and-white cow and the dun cow are the two cows of this picture: match their colours, their heads and how they are painted, and leave the grey one out"
+   },
+   "flatcar"
+  ],
+  "shot": "From the side, across the line, from as low as the deck, so that the two of them stand against the sky.",
+  "card": "On the open deck of a standing carriage lies, lengthwise, one candle as thick as a barrel and no longer than a cow, {colour}, in a low iron cradle, and it burns at both ends: at the left end one flame, at the right end one flame, both pale blue with lemon-white hearts. At each end stands a cow with her back to it, close up: at the left the black-and-white one, looking away to the left, at the right the dun one, looking away to the right, both chewing on a stalk of grass, both perfectly content. The tail of each hangs just where the flame is, and its tuft has caught and burns with a small pale blue flame of its own. Neither has noticed anything. The thick candle low in the middle and the four small fires round it read first. Nobody else is in the picture.",
+  "small": "one thick candle burning at both ends between the backs of two cows whose tails are on fire.",
+  "light": "The two flames are the only light: they lie lemon on the hindquarters of both cows and on the wax, which has begun to run at both ends in a few fat drops, and leave their faces in cool blue shade. Behind them, low and soft, stand the works in iron-blue haze with pale steam over them, no moon. A few steps to the candle, and nothing between.",
+  "car": "A candle car: a flatcar carrying one giant candle that lies on its side, level, along the deck, in a low slate iron cradle with two broad open rests: a plain straight round bar of wax, four times as long as it is thick, alike at both ends; out of the middle of each end stands one short thick black wick that turns up a little, and round each end the wax has run down in three or four fat drops. Both wicks glow lemon at the tip.",
+  "foot": "cradle",
+  "high": 1,
+  "long": "three quarters",
+  "painted": "The wax of the candle is {paint}; the cradle is bare iron.",
+  "work": "both ends burn at once with one big upright pale blue flame each, lemon-white at the heart, and light the wax lemon near them; the candle has hopped a little way up out of its cradle, and fat drops of wax fly off at both ends"
  }
 ]

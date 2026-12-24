@@ -401,16 +401,16 @@
   "card": "Right of the middle, coming down from the top edge, is the end of a thick pale steel pipe, and from its lip hangs one single huge round drop, glowing lemon-white, heavy, pure heat, as large as a head. It has already grown a neck and will fall this moment. Close behind it and left of it, just as large, is the face of Clinker, the small soot-black stoker: both his eyes are fixed on the drop, so near that he squints, his brows are up, his tongue is between his teeth, and he does not breathe. Under his chin, along the foot of the picture, he holds up a tin bucket in both hands. Behind him, soft and out of focus, stands where it comes from: a fat round tank, {colour}, with a domed lid, and the four big turns of a pale steel coil. Nobody else is in the picture.",
   "small": "one bright drop, and a black face squinting at it.",
   "light": "It is dark and close here, and the drop is the lamp. It lights his nose, his teeth and the inside of the bucket, and it stands twice more, tiny, in his two eyes. On the tank behind him lies one dull lemon gleam; between the turns of the coil there is only iron-blue night and a breath of steam. Everything that counts is within a hand's breadth.",
-  "car": "A condenser car: a flatcar carrying a still for steam: toward screen-left one fat round iron tank with a domed lid; from the top of the lid one very thick pipe, which bends over toward screen-right and comes down, on a low stand, in an upright coil of four big round turns, one on the other, and ends in a short spout; and under the spout, at the back, one small slate iron bucket.",
+  "car": "A condenser car: a flatcar carrying what turns spent steam back into heat, side-on: toward screen-left, on two thin posts, one wide flat-topped iron hood, open below, its four sides slanting up to a square flat top; from the middle of its back side one very thick square-cornered pipe goes level toward screen-right and comes down, on a low stand, in one upright coil of four big round turns, one on the other; the last turn ends in a short lip over one low square slate iron pan at the back.",
   "foot": [
-   "tank",
+   "two posts",
    "coil's stand",
-   "bucket"
+   "pan"
   ],
   "high": 1.5,
   "long": "two thirds",
-  "painted": "The tank and its lid are freshly painted {paint}; the pipe and the coil are pale steel.",
-  "work": "the whole coil glows lemon-white from its top to its spout, the domed lid has jumped up on the tank with a ring of white steam round it, and one huge round lemon-white drop falls out of the spout into the bucket with a splash of light"
+  "painted": "The big hood is freshly painted {paint}; the pipe and the coil are pale steel.",
+  "work": "three curls of white steam are being sucked in under the hood from below, the whole coil glows lemon-white from its top to its lip, and one huge round lemon-white drop falls from it into the pan with a splash of light"
  },
  {
   "kind": "card",

@@ -135,14 +135,12 @@
   ],
   "place": "the bare slope of the high range and one far ridge",
   "card": "On the deck of a carriage, right of the middle, Daisy stands braced on four spread legs, and between her teeth she has the pale steel nozzle of a thick {colour} hose, which comes in one fat curve from a small round boiler of the same blue close behind her. Out of the nozzle roars live steam: one broad white jet, lemon-white at its root, that widens to the left like a fan and sweeps the whole deck clean. At its far end the three imps who had climbed aboard all go over the edge at once, tumbling backwards, boots in the air, hats flying, small beside her. Her ears are blown back, her jaw is clamped tight, her look is level. The brown-and-white cow at the right and the great white fan at the left make one bold wedge, four fifths of the picture's height.",
-  "car": "A steam-jet car: a flatcar carrying a small round-ended boiler lying low on two slate iron saddles on the back half of the deck, with two pale steel bands, and out of its front end one thick pale steel pipe that rises high in a curve like a swan's neck and comes over at the top, its wide bell-shaped nozzle pointing forward and a little down, toward screen-left.",
-  "foot": [
-   "two slate saddles"
-  ],
+  "car": "A steam-hose car: a flatcar carrying one very thick hose and nothing else: it lies on the back half of the deck, toward screen-right, in three flat turns, one on the other, like a coiled snake; from the uppermost turn it rears up toward screen-left in one strong curve, as a snake lifts its neck, and at its end, level, pointing forward to screen-left, sits its head: one long straight pale steel nozzle, narrow at the mouth, with two short grips at its sides. A pale steel ring holds the hose at each turn. The coil lies on one low square slate iron plate.",
+  "foot": "iron plate",
   "high": 1.5,
   "long": "two thirds",
-  "painted": "The boiler and the bell of the nozzle are freshly painted {paint}.",
-  "work": "one broad jet of thick white steam, lemon-white at its root, blasts out of the nozzle toward screen-left and fans out over the front of the deck; the swan's neck has bucked up and back with the force of it, and the boiler has hopped on its saddles"
+  "painted": "The whole hose is freshly painted {paint}; the nozzle, its grips and the rings are pale steel.",
+  "work": "one broad jet of thick white steam, lemon-white at its root, blasts out of the nozzle toward screen-left and fans out over the front of the deck; the reared neck of the hose has bucked up and back with the force of it, and the turns have swollen and jumped apart"
  },
  {
   "kind": "card",
@@ -439,15 +437,15 @@
   "card": "An iron flywheel as tall as a barn has gone round so fast that it has jumped off its carriage and runs on by itself. It comes straight at us down the track, leaning into the bend, seen nearly from in front: its broad flat rim, {colour}, stands up behind like a tower, the full height of the picture, just right of the middle, and past its edge one sees a little of the thick spokes, run together into one pale disc. Before it, much nearer to us and left of it, runs an imp, also straight at us, on the sleepers, his knees up to his chin, his coat tails flying, one hand clapped on his hat, his mouth open and his eyes as round as coins, looking not back but at us: get out of the way. His face is the nearest thing in the picture. Nobody else is there.",
   "small": "one frightened running figure, and a blue wheel like a tower right behind him.",
   "light": "Where the rim grinds on the rail two sheets of lemon-white sparks stand up on both sides of it, low down, and light the imp from behind and his shadow toward us between the rails. High over it a small pale moon runs along the wet edge of the iron. To the left the ground drops away, and there is nothing but bottle-green air and, far below, a thread of river. The imp is six steps off, and the wheel not twice as far.",
-  "car": "A flywheel car: a flatcar carrying a flywheel and the small engine that drives it, side-on: on the front half of the deck, toward screen-left, one giant iron flywheel standing upright in a low slate iron cradle, with a broad thick rim, six stout spokes and a fat pale steel hub; on the back half one low fat pale steel steam cylinder lying on a slate block; and from the cylinder one long straight pale steel rod to a round knob on one spoke of the wheel.",
+  "car": "A flywheel car: a flatcar carrying a flywheel and what drives it, side-on: on the front half of the deck, toward screen-left, one giant iron flywheel standing upright in a low slate iron cradle, with a broad thick rim, six stout spokes and a fat pale steel hub; on the back half one long flat square-cornered iron block with a flat top, a guide with one straight slot along its side, and in the slot a square steel slide; and from the slide one long straight pale steel rod to a round knob on one spoke of the wheel.",
   "foot": [
    "cradle",
-   "slate block"
+   "iron block"
   ],
   "high": 1.5,
   "long": "three quarters",
-  "painted": "The rim and the spokes of the wheel are freshly painted {paint}.",
-  "work": "the rod has shot out of its cylinder with a puff of white steam, and the wheel spins: its spokes run together into one pale shining disc, short lemon-white sparks fly off its rim all the way round, and it has climbed a little way up out of its cradle and strains forward toward screen-left"
+  "painted": "The rim and the spokes of the wheel are freshly painted {paint}; the block is slate iron.",
+  "work": "the slide has shot forward in its slot, a short burst of lemon-white sparks behind it, and the wheel spins: its spokes run together into one pale shining disc, short lemon-white sparks fly off its rim all the way round, and it has climbed a little way up out of its cradle and strains forward toward screen-left"
  },
  {
   "kind": "card",

@@ -37,13 +37,13 @@
    "flatcar"
   ],
   "place": "the bare back of the high range",
-  "card": "A cow waters her own train, and what she waters it with is lamp oil. On the open deck of a running carriage, at the right, stands the black-and-white cow, side-on, facing left, large, and holds in her teeth by its big round handle an engine driver's oil can nearly as high as herself: a broad cone of {colour} iron, flat at the foot, with one long thin spout that reaches out to the left. She has tipped it, with great care, and a thin clear stream falls from the spout on to the planks; and where it has fallen three flames stand up like tulips, pale blue with lemon-white hearts, the farthest as tall as she is, the nearest just coming up. Her eyes are half closed; she takes pleasure in it. The big smooth cone with its long spout and the row of flames read first, four fifths of the picture's height. Nobody else is in the picture.",
-  "car": "An oil-can car: a flatcar carrying one giant engine driver's oil can, side-on: a broad smooth iron cone, flat at its foot, with a round pale steel collar at its top; out of the collar one long thin spout that climbs toward screen-left and bends over at its end; and at its back, toward screen-right, one big round loop of a handle. It stands in a flat round slate iron drip pan.",
-  "foot": "drip pan",
+  "card": "A cow waters her own train, and what she waters it with is lamp oil. On the open deck of a running carriage, at the right, stands the black-and-white cow, side-on, facing left, large. Before her stands an oil tin nearly as high as herself: a plain square tin box, {colour}, with sharp corners and flat smooth sides, and in its flat top, at the front corner, one short round steel neck with no cap on it. She has laid her forehead against its back and tipped it, with great care, on to its front edge, and out of the neck a thin clear stream falls on to the planks at the left; and where it has fallen three flames stand up like tulips, pale blue with lemon-white hearts, the farthest as tall as she is, the nearest just coming up. Her eyes are half closed; she takes pleasure in it. The big slanting square tin and the row of flames read first. Nobody else is in the picture.",
+  "car": "An oil-tin car: a flatcar carrying one giant square lamp-oil tin, side-on: a tall plain box of smooth sheet iron with sharp corners and flat sides, one third higher than it is wide, with one narrow pressed frame running round its side near the edge; in its flat top, at the corner toward screen-left, one short straight round pale steel neck, and its flat cap lies beside it on the top. The tin stands in a low square slate iron tray that is hinged at its front edge.",
+  "foot": "tray",
   "high": 1.5,
   "long": "half",
-  "painted": "The cone, its handle and its spout are freshly painted {paint}; collar and pan are bare iron.",
-  "work": "the can has tipped forward in its pan, toward screen-left, its handle high; a thin clear stream falls from the spout to the front of the deck, and there three upright flames have sprung up in a row, pale blue with lemon-white hearts, the foremost the tallest"
+  "painted": "The whole tin is freshly painted {paint}; the neck, the cap and the tray are bare iron.",
+  "work": "the tray has swung up and tipped the tin far forward toward screen-left; a thin clear stream falls from its neck to the front of the deck, and there three upright flames have sprung up in a row, pale blue with lemon-white hearts, the foremost the tallest; the cap flies up"
  },
  {
   "kind": "card",
