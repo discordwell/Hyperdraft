@@ -3,7 +3,7 @@
 
 export const FEEDS: Readonly<Record<string, readonly [string, string, string, string]>> = {
   // What grows.
-  badBlood: ["cork", "nip", "secondBreakfast", "midwife"],
+  badBlood: ["seam", "nip", "takeThis", "midwife"],
   boa: ["hatStand", "mother", "teaUrn", "goodSilver"],
   churchOrgan: ["pouch", "bigLoudOne", "longNose", "sling"],
   everybodyPull: ["pinkie", "milkTeeth", "hatStand", "phantomLimb"],
