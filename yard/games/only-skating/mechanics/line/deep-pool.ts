@@ -23,6 +23,7 @@ const sandOf = (hard: boolean): number => (hard ? DEEP.sand : Math.round(DEEP.sa
 
 /** The step she is on, from 1 at the top. There is no last one. */
 const stepOf = ({ now }: Pick<SpotAt, "now">): number => now.n + 1;
+const timesOf = (step: number): string => `×${step}`;
 /** What he gets back up with when he falls above the bottom step: in the wiki's words, and in the fight. */
 const upOf = (hard: boolean): number => Math.ceil(Math.round(DEEP.hp * (hard ? 1 : REGULAR.hp)) * DEEP.again);
 const upWith = ({ es }: Pick<SpotAt, "es">): number => Math.ceil(enemyMaxHp(es.game, es.run, enemyDef(es.game.content, foe("lord_deep"))) * DEEP.again);
@@ -45,7 +46,8 @@ export const DEEP_POOL: SpotRow = {
   name: "Deeper",
   thing: "deep",
   // The price on it is a landing's, as in every place's sign: one step's sand, and none on turn 1.
-  sign: (hard, at) => figure(at === null ? "×2 ×3 ×4" : `×${stepOf(at)}`, [{ does: "strikes" }, { does: "harder" }, ...(at?.es.enc.turn === 1 ? [] : [costs(sandOf(hard))])]),
+  sign: (hard, at) => figure(at === null ? "×2 ×3 ×4" : timesOf(stepOf(at)), [{ does: "strikes" }, { does: "harder" }, ...(at?.es.enc.turn === 1 ? [] : [costs(sandOf(hard))])]),
+  signAt: (far) => timesOf(Math.round(downFrom(far)) + 1),
   pays: [],
   allFight: true,
   again: true,

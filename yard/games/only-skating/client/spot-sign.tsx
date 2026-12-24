@@ -20,6 +20,7 @@ import { game } from "../content/index.ts";
 import { rowOf } from "../mechanics/line/spots.ts";
 import { lineTuning } from "../mechanics/line/tuning.ts";
 import type { SpotFigure, SpotMark, SpotPay, SpotTrickView } from "../mechanics/types.ts";
+import { farOf, onPlay } from "./spot-play.ts";
 import { Or } from "./asks.tsx";
 import { fellBetween } from "../../../packages/shell/src/ui/kept-press.ts";
 import { CardPicture, type SmallCard } from "./card-plus.tsx";
@@ -354,10 +355,20 @@ function useFirstPress(fresh: boolean): boolean {
 const FOLD_MS = 160;
 
 /**
+ * The number on the sign as the place stands now: while a turn plays it goes by the place's own thing on the stage.
+ * Regression (2026-12-24, seen on film at the Deep Pool): all through a ride it said ×1, with the wall and the lamp at ×2.
+ */
+function useFigure(trick: SpotTrickView | null, plays: boolean): SpotFigure | null {
+  const row = trick === null ? null : rowOf(trick.key), signAt = row?.signAt, read = (): number | null => (plays && signAt !== undefined ? farOf(row!.thing) : null);
+  const far = useSyncExternalStore(onPlay, read, read);
+  return trick === null || far === null || signAt === undefined ? (trick?.sign ?? null) : { ...trick.sign, n: signAt(far) };
+}
+
+/**
  * The sign, with the rule in it as long as nothing has been done. `lit`: the line as it stands would do it. `then`: how
  * it would stand with the card looked at. `fresh`: nothing has been done in this fight. `card`: the picture of a card of hers.
  */
-export function PlaceSign(props: { readonly line: LineView; readonly place: string; readonly lit: boolean; readonly then?: Numbers["spot"] | undefined; /** What landing costs her here (costs.ts `Costs.place`). */ readonly price: Seen | null; readonly paid: Paid | null; readonly box: DesignBox; readonly l: Pick<FightLayout, "hero" | "foes">; readonly fresh: boolean; readonly card: (uid: number) => SmallCard | null }) {
+export function PlaceSign(props: { readonly line: LineView; readonly place: string; readonly lit: boolean; readonly then?: Numbers["spot"] | undefined; /** What landing costs her here (costs.ts `Costs.place`). */ readonly price: Seen | null; readonly paid: Paid | null; readonly box: DesignBox; readonly l: Pick<FightLayout, "hero" | "foes">; readonly fresh: boolean; /** A turn plays out. */ readonly plays: boolean; readonly card: (uid: number) => SmallCard | null }) {
   const { line, paid, box } = props, spot = line.spot, trick = spot.trick;
   const p = box.form === "phone", z = sizeOf(box), w = z.said;
   const still = levelOf(useSnap().shell.settings.motion) === "off";
@@ -367,6 +378,7 @@ export function PlaceSign(props: { readonly line: LineView; readonly place: stri
   const first = useFirstPress(props.fresh && trick !== null);
   const asked = useSyncExternalStore(tips.subscribe, placeAsked, placeAsked);
   const whole = useRef<HTMLSpanElement>(null);
+  const shows = useFigure(trick, props.plays);
   const means = says === null ? undefined : signMeans(says.sign, pays, row?.either === true);
   const tip = useTip(
     says === null ? { title: props.place, line: over === null ? spotLine(spot) : `${trick!.says} ${over === "done" ? "You did it." : "It can't be done any more."}` } : { title: props.place, line: `${says.rule}${says.note === null ? "" : ` Now: ${says.note}.`}`, extra: means },
@@ -382,7 +394,7 @@ export function PlaceSign(props: { readonly line: LineView; readonly place: stri
   const kindSize = kindsAt(line, props.price, box, props.l.foes);
   /** The sentence stands over what the sign says after its thing, or ends before it does: that waits until it has folded. */
   const short = open && (beside !== null || text!.end < signEnd(line, props.price, box, kindSize) * unitOf(box));
-  const card = says?.sign.card === undefined ? null : props.card(says.sign.card), thing = says === null ? null : { thing: row!.thing, figure: says.sign, then: then?.sign ?? null, card };
+  const card = says?.sign.card === undefined ? null : props.card(says.sign.card), thing = says === null ? null : { thing: row!.thing, figure: shows ?? says.sign, then: then?.sign ?? null, card };
   const marks = says?.sign.marks ?? [], costs = props.price !== null || marks.some((m) => m.does === "costs"), paying = pays.some((x) => payMark(x).glyphs.length > 0), paper = !short && (costs || marks.length > 0 || paying || kinds.length > 0);
   const end = `0 ${u(z.end[1])} 0 ${u(z.end[0])}`;
   return (

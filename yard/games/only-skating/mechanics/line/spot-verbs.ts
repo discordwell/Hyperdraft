@@ -86,6 +86,8 @@ export type SpotRow = {
    * opens with.
    */
   readonly sign: (hard: boolean, at: SpotAt | null) => SpotFigure;
+  /** The number on it while a turn plays, by how far along its thing is then (`at`), where that is the thing's own: it turns as the thing does. */
+  readonly signAt?: (far: number) => string;
   readonly pays: readonly SpotPay[];
   /** What it would pay her as the fight stands, where that hangs on what she owes: the board's; `pays` is the map's, where nobody knows yet. */
   readonly paysNow?: (at: SpotAt) => readonly SpotPay[];
