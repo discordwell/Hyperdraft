@@ -86,7 +86,8 @@ describe("what a step between two hunts brought", () => {
 
   it("is both what a way cost in health and what it gave back, which meet in the end", () => {
     // Mussel Shell heals as it is taken; which keepsake lies in the lake is each run's own.
-    const lake = Array.from({ length: 200 }, (_, i) => i + 1).values().map((run) => brings(atUnknown("a3-lake", run), "mech:fall:way:a3-lake:0")[0]).find((x) => x!.got > 0);
+    let lake: Brought | null | undefined = null;
+    for (let run = 1; run < 200 && !(lake != null && lake.got > 0); run++) [lake] = brings(atUnknown("a3-lake", run), "mech:fall:way:a3-lake:0");
     expect(lake).toMatchObject({ lost: 8, got: 8, relics: [expect.any(String)] });
   });
 
