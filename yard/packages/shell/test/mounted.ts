@@ -15,7 +15,7 @@ class Knot {
   readonly childNodes: Knot[] = [];
   readonly attrs = new Map<string, string>();
   readonly dataset: Record<string, string> = {};
-  readonly style: Record<string, unknown> = { setProperty: (name: string, value: string) => this.attrs.set(`style ${name}`, value), removeProperty: (name: string) => this.attrs.delete(`style ${name}`), getPropertyValue: (name: string) => this.attrs.get(`style ${name}`) ?? "" };
+  readonly style: Record<string, unknown> = { setProperty: (name: string, value: string, over = "") => this.attrs.set(`style ${name}`, over === "" ? value : `${value} !${over}`), removeProperty: (name: string) => this.attrs.delete(`style ${name}`), getPropertyValue: (name: string) => this.attrs.get(`style ${name}`) ?? "" };
   readonly namespaceURI = "http://www.w3.org/1999/xhtml";
   readonly ownerDocument: unknown;
   readonly nodeType: number;

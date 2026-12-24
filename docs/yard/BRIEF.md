@@ -5873,3 +5873,12 @@ And of the pictures (caramel fur, horns, turquoise hoodie):
 > well can you do it without providing a credit card number! If so do it.
 
 - Static files of the games may come from Cloudflare's free hosting, as long as no card is asked for.
+
+### 5.156 The Beast: most enemies are SCPs, a few are people (2026-12-24)
+
+> Oh man I like the new beast! All the secondary SCPs generally sound good! I think it's good to have a few foundation personnel around but I would like more of the enemies to be SCPs
+
+- In every act at least three of four enemies one meets are SCPs, and at most one or two rooms hold
+  people alone. At most eight kinds of people stay in the whole game (the guard with the net for
+  certain), and they are best where they deal with an SCP in the same room.
+- The good rules of the people who go find an SCP that does just that by its own page.

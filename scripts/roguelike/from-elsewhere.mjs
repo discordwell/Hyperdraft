@@ -60,17 +60,22 @@ export function bothMaps(text, there) {
   return JSON.stringify({ ...map, imports: { ...map.imports, ...theirs } });
 }
 
+/** The letters a page itself declares, with both addresses: a browser takes the second where the first gives nothing. */
+const bothFaces = (page, there) =>
+  page.replace(/@font-face\s*\{[^{}]*\}/g, (face) =>
+    face.replace(/url\((["']?)\.\/(assets\/[^"')]+)\1\)(\s*format\([^)]*\))?/g, (own, _, file, format = "") => `url("${there}${file}")${format},${own}`));
+
 /**
  * The page `html` with its files at `there`. `first` is the file asked for before any other, by its name in the build: the
- * page's first script. A style sheet the page itself links stays where it is: the page is not drawn before it has come.
+ * page's first script.
  */
 export function secondPage(html, there, first) {
   const scripts = [], maps = [];
   // Nothing may be asked for before the page's part stands, and a map has both addresses in it: taken out first.
-  const page = html
+  const page = bothFaces(html, there)
     .replace(/<script type="module"[^>]*\ssrc="\.\/assets\/[^"]*"[^>]*><\/script>/g, (tag) => (scripts.push(attributes(tag.replace("./assets/", `${there}assets/`))), ""))
     .replace(/(<script type="importmap"[^>]*>)([\s\S]*?)(<\/script>)/g, (_, open, map, close) => `${open}\0${maps.push(bothMaps(map, there)) - 1}\0${close}`)
-    .replace(/<link\s[^>]*rel="stylesheet"[^>]*>|\.\/assets\//g, (found) => (found === "./assets/" ? `${there}assets/` : found))
+    .replace(/(,url\(["']?)?\.\/assets\//g, (found, second) => (second === undefined ? `${there}assets/` : found))
     .replace(/\0(\d+)\0/g, (_, n) => maps[Number(n)]);
   const part = `${pagePart()}(${[JSON.stringify(there), String(MOVED), JSON.stringify(first), JSON.stringify(scripts), PATIENCE_MS, SILENT_MS].join(", ")})`;
   const head = /<head[^>]*>(?:\s*<meta charset=[^>]*>)?/i.exec(page);
