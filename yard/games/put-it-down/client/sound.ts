@@ -314,7 +314,7 @@ function heardIn(ev: Ev, shown: Shown, was: Fight | null = null): SoundAsk[] {
     }
     case "act":
       switch (ev.does) {
-        case "on": return [{ sound: "climbs", after: wind, rate: heft(one) }, { sound: "gets.on", after: at, rate: heft(one), gain: -3 }];
+        case "on": return [...(ev.far > 0 ? steps(6, 40, 98, -3, 0, foot) : []), { sound: "climbs", after: wind, rate: heft(one) }, { sound: "gets.on", after: at, rate: heft(one), gain: -3 }];
         case "hang": return was?.who.find((w) => w.uid === ev.uid)?.hung === true ? [{ sound: "pulls", after: at, rate: 0.8 }] : [{ sound: "grabs", after: at, rate: heft(one) }];
         case "tug": return [...(ev.far > 0 ? steps(6, 40, 70, -2, 0, foot) : []), { sound: "pulls", after: at }, { sound: "pulls", after: at + 170, rate: 0.88 }];
         case "put": return [{ sound: "heaves", after: wind }, { sound: "oranges", after: at }, ...steps(5, at + 160, 92, -5)];
@@ -333,6 +333,8 @@ function heardIn(ev: Ev, shown: Shown, was: Fight | null = null): SoundAsk[] {
         case "opens": return [{ sound: "lift.opens" }];
       }
       break;
+    // Their steps, and what it weighs on them.
+    case "helps": return [...steps(4, wind + 30, 88, -3), ...(ev.carries[0] + ev.carries[1] > 0 ? [{ sound: "heaves", after: at - 40 }, { sound: "groans", after: at + 140, rate: 1.3, gain: -6 }] : [])];
     // His door, and his steps.
     case "comes": return [{ sound: "lift.opens", rate: 1.5, gain: -6 }, ...steps(2, 200, 110, -3)];
     case "go": return ev.last === true ? [...steps(9, 900, 115, -5, 1.6), ...putDown(ev, shown.fight)] : ev.uids.flatMap((_, i): SoundAsk[] => [{ sound: "goes", after: i * GO_EACH, rate: semis(2 * i) }, ...steps(7, wind + 330 + i * GO_EACH, 118, -2, 2)]);

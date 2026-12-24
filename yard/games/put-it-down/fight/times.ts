@@ -41,6 +41,8 @@ export const GLAD = { from: 120, cheers: 520, rests: 1240, ms: 1700 } as const;
 export const JAMS = { at: 980, dark: 1420, he: { comes: 40, hangs: 620, sign: 860, turns: 1200 } } as const;
 /** The cage with its last square lit, from when the piano is down: from when to when they roll it in, when its gates are shut, and when its lamps are out. */
 export const ROLLS = { from: 90, to: 950, shuts: 1150, dark: 1290 } as const;
+/** Whoever gets on at the other end than the one he stands at walks there first, on the floor under the piano. */
+export const ROUND_MS = 620;
 /** How much later each of several goes home. */
 export const GO_EACH = 130;
 
@@ -65,7 +67,7 @@ export function when(ev: Ev | null): When {
     }
     case "act":
       switch (ev.does) {
-        case "on": return plain(110, 370, 520);
+        case "on": return ((n) => plain(n + 110, n + 370, n + 520))(ev.far > 0 ? ROUND_MS : 0);
         case "hang": return plain(100, 260, 440);
         case "put": return plain(120, 380, 980);
         case "settle": return plain(110, 210, 460);
@@ -84,6 +86,8 @@ export function when(ev: Ev | null): When {
         case "opens": return plain(180, 420, 760);
       }
       break;
+    // They are under it at `at`, and take what it weighs; and they walk out again.
+    case "helps": return ev.carries[0] + ev.carries[1] > 0 ? plain(40, 430, 900) : plain(20, 360, 400);
     case "comes": return plain(80, 200, 460);
     case "go": return ev.last === true ? plain(420, 420, 1480 + GLAD.ms) : plain(160, 160, 620 + GO_EACH * (ev.uids.length - 1));
     case "tell": return ev.music === true ? plain(60, 180, 620) : plain(60, 140, 480);
