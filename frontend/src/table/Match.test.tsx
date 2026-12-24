@@ -2087,6 +2087,51 @@ describe('a match in the page', () => {
     await waitFor(() => expect(moves()).toEqual(['bolt-imp']));
   });
 
+  // A dragon lay in the fire and asked whom its Ember hits; the next card was lifted, and the dragon was in the hand again without a word (critic-14b, 2026-12-24).
+  it.each(['touch', 'mouse'])('while a card waits for its target no other is taken up, by a pull or by a tap, and it is said: %s', async (type) => {
+    first = page([step(0, board({}, { units: ['imp', 'orc'] }))], {
+      moves: [...['imp', 'orc'].map((x) => move(`bolt-${x}`, { source: 'bolt', targets: [x], placement: 'kiln' })), move('rock', { source: 'rock', placement: 'field' })],
+    });
+    first.steps[0].board.cards.orc = { name: 'Orc', health: 2 };
+    await sit();
+    const imp = screen.getByLabelText('Imp'), rock = screen.getByLabelText('Rock'), kiln = document.querySelector('[data-place=kiln]')!, floor = document.querySelector('.t-board')!;
+    under(kiln);
+    point('pointerdown', screen.getByLabelText('Bolt'), 5, 400, type);
+    for (const y of [360, 300]) point('pointermove', window, 5, y, type);
+    point('pointerup', window, 5, 300, type);
+    await waitFor(() => expect(imp.dataset.can).toBe('spot'));
+    under(rock);
+    point('pointerdown', rock, 60, 400, type);
+    under(floor);
+    for (const y of [360, 300, 200]) point('pointermove', window, 60, y, type);
+    expect(rock.dataset.held).toBeUndefined();
+    await screen.findByText('Choose what it goes for, or put it back');
+    point('pointerup', window, 60, 200, type);
+    under(rock);
+    point('pointerdown', rock, 60, 400, type);
+    point('pointerup', window, 60, 400, type);
+    expect([rock.dataset.held, imp.dataset.can]).toEqual([undefined, 'spot']);
+    fireEvent.click(screen.getByRole('button', { name: /Put back/ }));
+    await waitFor(() => expect(imp.dataset.can).not.toBe('spot'));
+    under(rock);
+    point('pointerdown', rock, 60, 400, type);
+    under(floor);
+    for (const y of [360, 300]) point('pointermove', window, 60, y, type);
+    expect(rock.dataset.held).toBe('drag');
+    point('pointercancel', window, 60, 300, type);
+  });
+
+  // The browser took the finger away while a card of the hand stood raised: its neighbours stayed pushed aside, one of them out of the window (critic-14b, 2026-12-24).
+  it('a finger that is taken away leaves no card of the hand raised', async () => {
+    await sit();
+    const bolt = screen.getByLabelText('Bolt');
+    under(bolt);
+    point('pointerdown', bolt, 10, 400, 'touch');
+    expect(bolt.dataset.raised).toBe('');
+    point('pointercancel', window, 10, 380, 'touch');
+    expect(bolt.dataset.raised).toBeUndefined();
+  });
+
   // The draft, 24 December 2026: an attacker that the block foreseen lifted by 44 px was gone from under the hand, and four blocks let go there were two.
   it.each([['is let go of', 'drag'], ['is clicked', 'click']])('what is aimed at keeps the place it had before what is foreseen moved it: %s', async (_, how) => {
     await sit();
@@ -2108,6 +2153,30 @@ describe('a match in the page', () => {
     if (how === 'click') point('pointerdown', floor, 50, 285);
     point('pointerup', how === 'click' ? floor : window, 50, 285);
     await waitFor(() => expect(moves()).toEqual(['bolt-imp']));
+  });
+
+  // Minecraft on a phone, 24 December 2026: a player set their own figure down where it had stood, to think, and struck whoever stood half on that ground.
+  it.each([['touch', 25, 0], ['touch', 6, 60], ['mouse', 12, 0]])('what is pulled and set down again where it stood does nothing, whoever stands half on it (%s, %i px)', async (type, off, wanders) => {
+    const strike = move('strike', { source: 'ox', targets: ['imp'] });
+    first = page([step(0, board({ you: { hand: ['bolt', 'rock'], units: ['ox'] }, cards: { bolt: { name: 'Bolt' }, rock: { name: 'Rock' }, imp: { name: 'Imp', health: 2 }, ox: { name: 'Ox' } } }))], { moves: [strike, MOVES[2]] });
+    await sit('Ox');
+    const ox = screen.getByLabelText('Ox'), imp = screen.getByLabelText('Imp');
+    ox.getBoundingClientRect = () => new DOMRect(100, 100, 60, 90);
+    document.elementFromPoint = () => imp; // it stands before the other, and hides its feet
+    point('pointerdown', ox, 130, 140, type);
+    point('pointermove', window, 130, 126, type);
+    point('pointermove', window, 130 + wanders, 100, type);
+    point('pointermove', window, 130, 140 + off, type);
+    expect(ox.dataset.held).toBe('drag');
+    expect(imp.dataset.aimed).toBeUndefined();
+    point('pointerup', window, 130, 140 + off, type);
+    expect(ox.dataset.held).toBeUndefined();
+    expect(moves()).toEqual([]);
+    point('pointerdown', ox, 130, 140, type); // and a pull on to it strikes, as ever
+    point('pointermove', window, 130, 160, type);
+    point('pointermove', window, 130, 175, type);
+    point('pointerup', window, 130, 175, type);
+    await waitFor(() => expect(moves()).toEqual(['strike']));
   });
 
   it('what a held thing cannot be aimed at says why, held over it and let go there', async () => {
@@ -2467,6 +2536,24 @@ describe('a match in the page', () => {
     await act(() => new Promise<void>((then) => { setTimeout(then, 700); }));
     seen.disconnect();
     expect(calls).toEqual(['Now you']);
+  });
+
+  // "Your turn" stood a whole second over the middle of the table in every turn of a match (critic-14, 2026-12-24); and where nothing moved any more
+  // it was sometimes not called out at all, because the same words came again before the page had seen them go.
+  it('calls out your turn in full twice, and from the third on in a breath', async () => {
+    const turns = [1, 2, 3].map((turn, n) => step(n, { ...board(), turn }));
+    first = page([turns[0]]);
+    await sit();
+    const stood: string[] = [];
+    for (const next of [turns[1], turns[2], null]) {
+      const plate = (await screen.findByText('Your turn', { selector: '.t-banner span' }, { timeout: 4000 })).parentElement!;
+      stood.push(plate.dataset.brief === undefined ? 'in full' : 'a breath');
+      await waitFor(() => expect(plate).not.toBeInTheDocument(), { timeout: 3000 });
+      if (!next) break;
+      moved = page([next]);
+      fireEvent.click(screen.getByText('End turn'));
+    }
+    expect(stood).toEqual(['in full', 'in full', 'a breath']);
   });
 
   // Won by 11 to the face, and the last page told of the creature that was blocked beside it (2026-12-22).
