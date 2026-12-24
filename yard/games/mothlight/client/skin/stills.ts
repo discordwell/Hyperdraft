@@ -19,6 +19,9 @@ type Still = { readonly act: number; readonly beacons: number; readonly ground: 
 const STILLS: Readonly<Record<string, Still>> = {
   // The title's own water, before Pip has come to it: as high as the window, and wider than most (skin/harbour.ts). Its ground is what theatre.tsx makes of where Pip's feet are there (water.ts).
   sea: { act: 1, beacons: 0, ground: -1.59, lights: { flame: 5, cover: eclipseOf(1, 0) }, stands: [] },
+  // The waters of the second act and the third, with the beacons lit that are lit there by then: behind the foes of each in the wiki, as the title's is behind the first act's.
+  "sea-2": { act: 2, beacons: 1, ground: -1.59, lights: { flame: 5, cover: eclipseOf(2, 0) }, stands: [] },
+  "sea-3": { act: 3, beacons: 2, ground: -1.59, lights: { flame: 5, cover: eclipseOf(3, 0) }, stands: [] },
   // The last fight of every run: the Eclipse before the last beacon, First Light on it, and the two beacons that are lit behind.
   eclipse: {
     act: 3, beacons: 2, ground: -1.12, lights: { flame: 6, cover: 1 }, strikes: true,
