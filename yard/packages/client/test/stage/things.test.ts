@@ -12,7 +12,7 @@ import type { StageScene } from "../../src/stage/scene.ts";
 import { USES, struckIn } from "../../src/stage/things.ts";
 import { NO_LOOK } from "../../src/stage/look.ts";
 
-const SOUNDS_AS: Readonly<Record<ThingId, string>> = { gun: "gun", sap: "club", plank: "club", chair: "club", cue: "club", stick: "blast", bottle: "bottle", book: "book" };
+const SOUNDS_AS: Readonly<Record<ThingId, string>> = { gun: "gun", sap: "club", plank: "club", chair: "club", candlestick: "club", leg: "club", cue: "club", stick: "blast", bottle: "bottle", book: "book" };
 
 const scene = (x: number): StageScene => ({
   width: 1440, height: 900, act: 1, caseId: "c", plateKey: "bg/case/c", raining: false, picture: { x: 0, y: 0, w: 1440, h: 810 }, unit: 810, bandTop: 654, mirror: false, floor: 590,
