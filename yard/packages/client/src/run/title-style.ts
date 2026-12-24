@@ -73,6 +73,9 @@ button.front-choice, a.front-choice {
 .front-menu[data-tight] { --row: 54px; }
 .front-menu[data-tight] .front-choice:not([data-small]) { min-height: calc(var(--row) * var(--k)); }
 .front-menu[data-tight] > .front-choice[data-control="continue"] { min-height: calc(64px * var(--k)); font-size: calc(44px * var(--k)); }
+.front-pair { display: flex; gap: 8px; }
+.front-pair > button { flex: 1 1 0 !important; min-width: 0; }
+.front-pair:has(> [data-asks]) > :not([data-asks]) { display: none !important; }
 [data-form="phone"] .front-called { width: auto; gap: 8px; }
 [data-form="phone"] .front-called > button { flex: 1 1 0; min-width: 0; padding: 0; gap: 8px; display: flex; align-items: center; min-height: ${TITLE_PHONE.row}px; font-size: 17px; line-height: 1; text-align: left; overflow: hidden; }
 [data-form="phone"] .front-called > button[data-asks] { padding: 0 16px; }

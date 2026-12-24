@@ -203,10 +203,16 @@ export type TitleFacts = {
   readonly note?: { readonly node: ReactNode; readonly rows: number } | null;
 };
 
+/** Whether a run waits to be gone on with. */
+const goesOn = (f: Pick<TitleFacts, "run">): boolean => f.run !== null && f.run.over === null;
+
+/** Whether a phone has REGULAR and HARD beside each other, for want of a row: with a run to go on with, and somebody else who may tell the next. */
+const paired = (f: Pick<TitleFacts, "run" | "tellers">): boolean => goesOn(f) && f.tellers.length > 0;
+
 /** The name's size on a phone, where its words take the room the menu leaves: CONTINUE, REGULAR, HARD, who else may tell it, TUTORIAL, the small row, a save's lines and the one on recording (TITLE_PHONE). None at a desk. */
 export function usePhoneTitleSize(facts: Pick<TitleFacts, "run" | "note" | "records" | "tellers">): number | undefined {
   const frame = useFrameNow();
-  const rows = (facts.run !== null && facts.run.over === null ? 1 : 0) + 3 + 1 + (facts.note?.rows ?? 0) + (facts.records ? 1 : 0) + (facts.tellers.length > 0 ? 1 : 0);
+  const rows = (goesOn(facts) ? 1 : 0) + 3 + 1 + (facts.note?.rows ?? 0) + (facts.records ? 1 : 0) + (facts.tellers.length > 0 && !paired(facts) ? 1 : 0);
   return frame?.form === "phone" ? phoneTitleSize(frame.size.h, rows, skin.fontSize.title * 1.5) : undefined;
 }
 
@@ -278,8 +284,18 @@ export function TitleMenu(props: TitleFacts) {
     const row = streakWords(past.streaks[d], d);
     return line === "" && row === null ? undefined : { page: d === "hard" ? "t:hard" : null, title: DIFFICULTY_NAME[d], line: line === "" ? row! : line, math: line === "" ? null : row, large: true, width: 400, side: "[data-region=title] .front-choice" };
   };
+  const both = (
+    <>
+      <MenuButton {...start("regular")} tip={tip("regular", difficultyLine({}, "regular"))}>
+        REGULAR
+      </MenuButton>
+      <MenuButton {...start("hard")} tip={tip("hard", props.hard ?? "")}>
+        HARD
+      </MenuButton>
+    </>
+  );
   return (
-    <nav aria-label="Title menu" {...(phone ? { className: "col", style: { gap: TITLE_PHONE.gap, marginTop: "auto", maxWidth: 400, paddingTop: TITLE_PHONE.gap, flex: "none" } } : { className: "front-menu", "data-tight": props.tellers.length > 0 && ((run !== null && over === null) || (props.note?.rows ?? 0) > 1) ? "" : undefined })}>
+    <nav aria-label="Title menu" {...(phone ? { className: "col", style: { gap: TITLE_PHONE.gap, marginTop: "auto", maxWidth: 400, paddingTop: TITLE_PHONE.gap, flex: "none" } } : { className: "front-menu", "data-tight": paired(props) || (props.tellers.length > 0 && (props.note?.rows ?? 0) > 1) ? "" : undefined })}>
       {run !== null && over === null && (
         <MenuButton
           {...button("continue")}
@@ -311,12 +327,7 @@ export function TitleMenu(props: TitleFacts) {
           click new game and then difficulty every game should have a "Regular" and a "Hard" difficulty options, as well as
           a tutorial that you can click on". One press on REGULAR or HARD and the run begins; only over a saved run does
           the button first ask, in its own place, what is given up. */}
-      <MenuButton {...start("regular")} tip={tip("regular", difficultyLine({}, "regular"))}>
-        REGULAR
-      </MenuButton>
-      <MenuButton {...start("hard")} tip={tip("hard", props.hard ?? "")}>
-        HARD
-      </MenuButton>
+      {phone && paired(props) ? <div className="front-pair">{both}</div> : both}
       {/* Regression (somebody's first evening, 2026-12-24): after a won run three new ones waited, and the title looked as it
           had before it. */}
       {props.tellers.length > 0 && (
