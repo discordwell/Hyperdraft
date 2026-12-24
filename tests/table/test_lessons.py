@@ -6,11 +6,17 @@ import re
 
 import pytest
 
-from src.table.game import LEVELS
+from src.table.game import GAME_IDS, LEVELS
 from src.table.match import Match
 from tests.table import lesson_play
 
 HELP = "The lesson no longer holds. Look for another deal with `python -m tests.table.lesson_play {game}` and put its seed in lesson.json: {why}"
+
+
+def test_every_game_has_a_tutorial():
+    """The owner, 2026-12-24: "every game should have [...] a tutorial that you can click on". The draft's is no lesson.json
+    (test_draft_tutorial.py)."""
+    assert {*lesson_play.taught(), "draft"} == set(GAME_IDS)
 
 
 @pytest.mark.parametrize("level", LEVELS)
@@ -172,6 +178,22 @@ def test_magic_blocks_and_shoots_in_their_second_turn(monkeypatch):
         if held[-1]:
             break
     assert any(held), HELP.format(game="mtg", why="they must attack in their second turn, and do nothing else before it")
+
+
+@pytest.mark.parametrize("idle", (1, 2))
+def test_magic_still_teaches_whoever_ends_their_first_turns_at_once(idle, monkeypatch):
+    """One press of "End turn" and the tutorial was gone (2026-12-24): their turns were counted as one's own."""
+    says = lesson_play.says
+
+    def told(lesson, at, board, moves):
+        line, fits = says(lesson, at, board, moves)
+        return line, [m for m in moves if m.kind == "end" and board["turn"] < 2 * idle] or fits
+
+    monkeypatch.setattr(lesson_play, "says", told)
+    ends = [lesson_play.play("mtg", "regular")]
+    while ends[-1] and len(ends) < 3:  # the bot thinks by the clock
+        ends.append(lesson_play.play("mtg", "regular"))
+    assert ends[-1] is None, ends
 
 
 def test_magic_tells_only_what_is_so(monkeypatch):

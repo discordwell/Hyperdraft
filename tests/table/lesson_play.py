@@ -80,7 +80,7 @@ def sit(game: str, level: str, seed: Optional[int] = None) -> Match:
     """The match a lesson is given in, dealt as the server deals it, with what is done before it begins."""
     rules, lesson = table_game(game), lesson_of(game)
     seed = lesson["seed"] if seed is None else seed
-    you, foe = lesson.get("decks") or rules.first_match()
+    you, foe = (lesson["decks"]["you"], lesson["decks"]["foe"]) if "decks" in lesson else rules.first_match()
     mine, theirs = rules.seat_for(you), rules.seat_for(foe)
     at = mine if mine is not None else 1 - theirs if theirs is not None else seed % 2
     match = Match(f"lesson-{game}-{level}", Setup(game, (you, foe) if at == 0 else (foe, you), at, level, seed))
@@ -122,7 +122,7 @@ def play(game: str, level: str, seed: Optional[int] = None, say=lambda *_: None,
             if any(meets(act, step, [match.steps[seen - 1].board, step.board], step.by) for act in (want["do"], *want.get("or", []))):
                 at += 1
                 turns.clear()
-            elif step.by == "you" and not tried(want, step, [match.steps[seen - 1].board, step.board]):
+            elif step.by == "you" and match.steps[seen - 1].board.get("active") != "foe" and not tried(want, step, [match.steps[seen - 1].board, step.board]):
                 turns.add(match.steps[seen - 1].board["turn"])
             seen += 1
         if at == len(lesson["steps"]):

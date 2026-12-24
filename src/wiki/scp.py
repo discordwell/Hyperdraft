@@ -151,7 +151,7 @@ def _stats(card: C.Card) -> dict[str, int | str]:
     if card.door:
         return {"Strength": card.strength, **({"Burns" if card.door == C.SHOT else "Heat": card.bite} if card.bite else {})}
     if card.kind == C.CREW:
-        return {"Power": card.power, "Breaks": " and ".join(card.breaks)}
+        return {"Power": card.power, **({"Breaks": " and ".join(card.breaks)} if card.breaks else {})}
     return {}
 
 
