@@ -52,7 +52,7 @@ import { BOSS_FALLS, BOSS_FIRST, BOSS_SLAM, BREAKS_IN, COMES_SOUND, EGG, FOLLOWS
 import { GOES_DOWN, bodyKind, slamOf, type BodyKind } from "./skin/foe-bodies.ts";
 import { ENTERS_SOUND, type LandsSound, LANDS_SOUND } from "../audio/kinds.ts";
 import { FIRST_NAMES } from "./skin/names.ts";
-import { ANSWERS, BURSTS, BURSTS_MS, FLEES, FLEES_MS, FOE_ACTS, FOE_LEAD, LEAPS, LEAPT_HOME, RUNS_OFF, RUNS_OFF_MS, SEAMS, SEARCHES, SEARCHES_MS, UNLOCKS, foeActOf, halvedWeight } from "./skin/foe-acts.ts";
+import { ANSWERS, BARES, BARES_FOR, BURSTS, BURSTS_MS, FLEES, FLEES_MS, FOE_ACTS, FOE_LEAD, LEAPS, LEAPT_HOME, RUNS_OFF, RUNS_OFF_MS, SEAMS, SEARCHES, SEARCHES_MS, UNLOCKS, foeActOf, halvedWeight } from "./skin/foe-acts.ts";
 import { INTO_THE_LIGHT, LIGHT_FALLS, LIGHT_FULL, ROOM_OPENS, STANDS_EMPTY, UNFOLDS, WALKS_OFF } from "./room-door.ts";
 import { LAST_DOOR, offAir, THUMB_AT, THUMB_MS, WON_SOUND, lastDoor, slamFor, wonAct } from "./last-door.ts";
 import type { LastDoor } from "./last-door.ts";
@@ -611,11 +611,15 @@ const popOf = (l: Landing, at: At, over: number | null = null, heard: Heard | nu
 /** The setting out for a blow (audio/cues.ts `setsOut`), in place of its beat's own sound. */
 const rush = (sound: BeastSound, force: number): Beat => ({ beat: "sound", ...setsOut(sound, force), instead: true });
 
-/** The same for a thing by who it is: SCP-939 is heard to go down and leap, and most bosses have a sound of their own over the lunge (`bossLunge`). */
+/**
+ * The same for a thing by who it is: SCP-939 is heard to go down and leap, and most bosses have a sound of their own over
+ * the lunge (`bossLunge`). SCP-2006 is heard only as it sets out, once its sheet has been off long enough to be seen (`bares`).
+ */
 function comesFor(uid: number, force: number, at: At): readonly Beat[] {
   if (hunts(uid, at)) return [{ beat: "sound", sound: "hunts.leaps", instead: true }];
-  const own = bossLunge((standing(uid, at)?.def?.id ?? "") as string, force);
-  return own?.map((x): Beat => ({ beat: "sound", ...x, instead: true })) ?? [rush(comesAs(uid, at), force)];
+  const late = bares(uid, at) ? BARES_FOR : 0, own = bossLunge((standing(uid, at)?.def?.id ?? "") as string, force);
+  if (own === null) return [{ ...rush(comesAs(uid, at), force), ...(late === 0 ? {} : { after: late }) } as Beat];
+  return own.map((x): Beat => ({ beat: "sound", ...x, instead: true, ...(late === 0 ? {} : { after: (x.after ?? 0) + late }) }));
 }
 
 /**
@@ -1176,6 +1180,12 @@ function hunts(uid: number, at: At): boolean {
   return at.level !== "off" && s !== null && s.move !== null && s.def?.id === "beast_scp_939";
 }
 
+/** Whether it is SCP-2006 and it means it (2026-12-24): off comes the sheet, and he has time to see what was under it (skin/foe-acts.ts `BARES`). */
+function bares(uid: number, at: At): boolean {
+  const s = standing(uid, at);
+  return at.level !== "off" && s?.def?.id === "beast_scp_2006" && s.def.pattern.actions.find((a) => a.id === s.move)?.name === "Drop the Sheet";
+}
+
 /** SCP-939 back on its feet after the last of its leaps, heard as it is seen to land (2026-12-24); not once that blow has ended the run. */
 function leaptHome(cue: EventCue, at: At): readonly Beat[] {
   const uid = actsIn(cue, at), { list, i } = placeOf(cue);
@@ -1199,9 +1209,9 @@ function actBeats(act: Block<BeastEvent>, within: readonly Block<BeastEvent>[], 
   if (hits > 0 && standing(uid, at)?.def?.id === actTwoThingId("scp_1471")) return [turn, ...ruleBeats({ kind: "strikes", foe: uid, on: { thing: uid } }, [], at), { beat: "sound", ...FOLLOWS_STRIKES, instead: true }, hold(HOLD.foe, at)];
   if (hits > 0) {
     // One that reaches him from its place has no way to come that says so beforehand: it draws back for as long as he does.
-    const swing = swingOf(uid, at);
+    const swing = swingOf(uid, at), off = bares(uid, at);
     const most = Math.max(...evs.map((e) => (e.e === "hit" && e.attack && e.target.unit === "player" ? e.amount : 0)));
-    return [turn, ...(hunts(uid, at) ? [{ beat: "pose", who, pose: LEAPS, at: [HERO], as: "attack" } as const] : []), { beat: "attack", who, at: [HERO], hits, swing, weight: weightOf(who, at) }, ...comesFor(uid, blowForce(most), at), ...(swing === "sweep" && at.level !== "off" ? [hold(ACT_LEAD, at)] : [])];
+    return [turn, ...(hunts(uid, at) || off ? [{ beat: "pose", who, pose: off ? BARES : LEAPS, at: [HERO], as: "attack" } as const] : []), { beat: "attack", who, at: [HERO], hits, swing, weight: weightOf(who, at), ...(off ? { raises: BARES_FOR } : {}) }, ...comesFor(uid, blowForce(most), at), ...(swing === "sweep" && at.level !== "off" ? [hold(ACT_LEAD, at)] : [])];
   }
   if (hunts(uid, at)) return [turn, { beat: "pose", who, pose: SEARCHES, ms: SEARCHES_MS }, { beat: "sound", sound: "hunts.listens", instead: true }, hold(SEARCHES_MS * 0.7, at)];
   return evs.some((e) => isCage(e, "cut")) ? [turn, { beat: "pose", who, pose: "attack" }] : [turn];
