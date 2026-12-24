@@ -7,6 +7,7 @@ import { ALL_SEEN, noEntries } from "../../wiki/src/entries.ts";
 import { madeOf, placeFrom, shutBy } from "../src/wiki/frame/made.ts";
 import { besides, fewTurns, nowSaid } from "../src/wiki/frame/Peek.tsx";
 import { costOf } from "../src/wiki/frame/pages/cards.tsx";
+import { unstopped } from "../src/wiki/frame/pages/foes.tsx";
 import { namesAt, readingOrder, tagOf } from "../src/wiki/frame/Table.tsx";
 import { ENTRIES } from "../src/wiki/entries.ts";
 import { standsAt, together } from "../src/wiki/lit.ts";
@@ -86,6 +87,15 @@ describe("an answer beside a thing", () => {
     expect(nowSaid(thing("It burns off next turn.\nDrag it onto a carriage."), "Fire burns.")).toBe("It burns off next turn.");
     expect(nowSaid(thing("Fire burns"), "Fire: Fire burns. It does.")).toBeNull();
     expect(nowSaid(null, "Fire")).toBeNull();
+  });
+});
+
+// Regression: beside two rats a Goon was left out of what a turn takes, for which of his blows comes is luck.
+describe("what a turn takes if nothing of it is stopped", () => {
+  it("counts whoever's blow is luck by the least and the most of them", () => {
+    const hit = (takes: number) => ({ signs: [], takes });
+    const rat = { foe: "rat", regular: { turns: [hit(0), hit(3), hit(6)] } }, goon = { foe: "goon", regular: { turns: [hit(0)], then: { line: "One of these.", moves: [hit(9), hit(4)] } } };
+    expect(unstopped([rat, goon] as unknown as readonly FightRow[], false, 3)).toEqual([{ takes: 0, most: 0, other: 0 }, { takes: 7, most: 12, other: 0 }, { takes: 10, most: 15, other: 0 }]);
   });
 });
 

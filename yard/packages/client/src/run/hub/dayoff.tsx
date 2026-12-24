@@ -164,15 +164,23 @@ export function DayMark(props: { readonly off: DayOffKind; readonly taken: boole
     );
   // The Fence's own symbol is a dollar: alone in its frame under his hands it read as a slot to pay into.
   if (!props.taken && props.off === "fence") return null;
+  // The words belong to the mark: they are explained with it, and the wiki's names keep off them.
+  if (props.taken)
+    return (
+      <span className="day-mark" data-day-mark="taken">
+        <Fact sym="tick" tone="paper" size={22} tip={{ page: OFF_DUTY_PAGE[props.off], title: "Day off taken", line: "It took today and one of your days off." }}>
+          DAY TAKEN
+        </Fact>
+      </span>
+    );
   return (
-    <span className="day-mark" data-day-mark={props.taken ? "taken" : "look"}>
+    <span className="day-mark" data-day-mark="look">
       <Fact
-        sym={props.taken ? "tick" : OFF_DUTY_SYM[props.off]}
+        sym={OFF_DUTY_SYM[props.off]}
         tone="paper"
         size={22}
-        tip={props.taken ? { page: OFF_DUTY_PAGE[props.off], title: "Day off taken", line: "It took today and one of your days off." } : { page: OFF_DUTY_PAGE[props.off], title: "Just looking", line: `Looking is free until you ${props.off === "study" ? "upgrade a card" : props.off === "fence" ? "buy or remove something" : "rest"}.` }}
+        tip={{ page: OFF_DUTY_PAGE[props.off], title: "Just looking", line: `Looking is free until you ${props.off === "study" ? "upgrade a card" : props.off === "fence" ? "buy or remove something" : "rest"}.` }}
       />
-      {props.taken && "DAY TAKEN"}
     </span>
   );
 }
