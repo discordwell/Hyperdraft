@@ -44,7 +44,7 @@ const DRESS = `
 [data-strip] button:is([data-move-on="intro"], [data-move-on="scene"], [data-move-on="title"]):hover { filter: brightness(1.08); }
 [data-strip="sand"] [data-intro-dots] { filter: brightness(0) opacity(.72); }
 [data-strip] [data-control="rules"] { font-size: 0 !important; padding: 5px 24px 8px !important; }
-[data-strip] [data-control="rules"]::after { content: "RULES"; font-family: var(--font-display); font-size: 18px; }
+[data-strip] [data-control="rules"]::after { content: "WIKI"; font-family: var(--font-display); font-size: 18px; }
 [data-form="phone"] [data-strip] [data-control="rules"] { padding: 3px 12px 6px !important; }
 [data-form="phone"] [data-strip] [data-control="rules"]::after { font-size: 14px; }
 body:has([data-strip] [data-control="rules"]) [data-region="page-rules"] { display: none; }

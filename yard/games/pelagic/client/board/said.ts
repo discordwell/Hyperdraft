@@ -80,6 +80,7 @@ export function fishSaid(f: Fish, b: Board, name: Names, may: May): string {
   if (turn !== null) return said(turn, next === null ? (f.doubt && !ends ? "A dark strike may pull it in front of you." : null) : `Then ${next}.`);
   const { view: v } = f;
   const aboard = f.riders.filter((g) => !g.pale).map((g) => g.name);
+  const serve = f.lent.filter((g) => !g.comes).map((g) => g.name);
   const changed = v.damage > 0 ? `It has ${v.damage} damage on it until your next turn.` : v.plate.powerIs === "printed" && v.plate.toughnessIs === "printed" ? null : `Its own numbers are ${bodyWord(v.printed)}.`;
   const more = [
     next === null ? null : `${capital(next)}.`,
@@ -89,6 +90,7 @@ export function fishSaid(f: Fish, b: Board, name: Names, may: May): string {
     f.doubt ? "A dark strike may pull it in front of you." : null,
     f.fresh ? "It joined this turn, so it can only guard." : null,
     v.holes > 0 ? `${v.holes} power and ${v.holes} toughness are bitten out of it, for this fight.` : null,
+    serve.length > 0 ? `${andList(serve)} ${serve.length === 1 ? "serves" : "serve"} it too, from another's back.` : null,
     aboard.length > 0 ? `It carries ${andList(aboard)}.` : null,
     changed,
   ].find((x) => x !== null) ?? null;

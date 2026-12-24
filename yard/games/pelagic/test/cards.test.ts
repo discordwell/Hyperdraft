@@ -1182,6 +1182,34 @@ const CARDS: Readonly<Record<string, Rows>> = {
       [{ floor: ["krill"], hand: ["remora+"], deck: ["nip", "scraps", "krill", "moray", "settle"] }, (w) => w.board("krill", "remora+").end([["krill", "s"]]), { dealt: 2, hand: ["krill", "nip", "scraps"] }],
     ],
   },
+  manta: {
+    // Its guests do for all your followers what they do for it. (Their bodies are its own: 2/5 and 1/1 are one 3/6.)
+    plain: [
+      // Pilotfish: whoever strikes guards too. Aboard another host it serves that one alone.
+      [{ floor: ["manta", "wreckfish^1"], hand: ["pilotfish"] }, (w) => w.board("manta", "pilotfish").end([["wreckfish", "s>h"], ["manta", "s"]]), { dealt: 5 + 3, hurt: 0, floor: ["manta 3/6", "wreckfish 5/5"] }],
+      [{ floor: ["manta", "wreckfish", "krill"], hand: ["pilotfish"] }, (w) => { w.board("wreckfish", "pilotfish"); expect(() => w.end([["krill", "s>h"]])).toThrow(); }, {}],
+      // Remora: each that hurts the hunter draws. (And the turn's two.)
+      [{ floor: ["manta", "wreckfish", "rockfish"], hand: ["remora"], deck: ["nip", "scraps", "krill", "moray", "settle"] }, (w) => w.board("manta", "remora").end([["wreckfish", "s"], ["rockfish", "s"]]), { dealt: 4 + 2, hand: ["krill", "moray", "nip", "scraps"] }],
+      // Fire Urchin: what strikes any of hers.
+      [{ floor: ["manta", "wreckfish"], hand: ["fire-urchin"] }, (w) => w.board("manta", "fire-urchin").end([["wreckfish", "g>h"]]), { also: stung({ hunter: 2 }) }],
+      // Cloak Anemone: it sinks for the first card that would, and that one grows 2; not for a fry or a ghost.
+      [{ floor: ["manta", "krill"], hand: ["cloak-anemone"] }, (w) => w.board("manta", "cloak-anemone").end([["krill", "g>h"]]), { floor: ["manta 2/5", "krill 3/3"], food: 2 }],
+      [{ floor: ["manta", "fry"], hand: ["cloak-anemone"] }, (w) => w.board("manta", "cloak-anemone").end([["fry", "g>h"]]), { floor: ["manta 2/7"] }],
+      // Tongue Louse: everybody has Gulp 1, and 2 with a second guest aboard the Manta.
+      [{ floor: ["manta", "wreckfish"], hand: ["tongue-louse"], food: 5 }, (w) => w.board("manta", "tongue-louse").end([["wreckfish", "s"]]), { dealt: 5, food: 4, floor: ["manta 3/6", "wreckfish 5/5"] }],
+      [{ floor: ["manta", "wreckfish"], hand: ["tongue-louse", "pilotfish"], food: 5 }, (w) => w.board("manta", "tongue-louse", "pilotfish").end([["wreckfish", "s"]]), { dealt: 6, food: 3 }],
+      // Angler's Mate: a fry for each that strikes or guards.
+      [{ floor: ["manta", "wreckfish", "rockfish"], hand: ["anglers-mate"] }, (w) => w.board("manta", "anglers-mate").end([["wreckfish", "s"], ["rockfish", "s"]]), { dealt: 4 + 2, floor: ["manta 2/6", "wreckfish 4/4", "rockfish 2/2", "fry 1/1", "fry 1/1"] }],
+      // Pearlfish: as it joins all grow 1. What the Manta had grown is its own to take.
+      [{ floor: ["manta", "wreckfish"], hand: ["pearlfish"] }, (w) => w.board("manta", "pearlfish"), { floor: ["manta 4/7", "wreckfish 5/5"] }],
+      [{ floor: ["manta", "wreckfish"], hand: ["pearlfish", "sinking"] }, (w) => w.board("manta", "pearlfish").cast("sinking", { name: ["manta"] }), { also: (w) => { expect(w.floor).toContain("pearlfish 2/2"); expect(w.floor).toContain("wreckfish 5/5"); } }],
+    ],
+    // Every guest does for all your followers what it does for its host.
+    practised: [
+      [{ floor: ["manta+", "wreckfish", "rockfish"], hand: ["pilotfish"] }, (w) => w.board("wreckfish", "pilotfish").end([["rockfish", "s"], ["manta", "s>h"]]), { dealt: 2 + 2, hurt: 0 }],
+      [{ floor: ["manta+", "wreckfish", "krill"], hand: ["fire-urchin", "pearlfish"] }, (w) => w.board("wreckfish", "fire-urchin").board("manta", "pearlfish").end([["wreckfish", "w"], ["manta", "g>h"]]), { floor: ["manta 4/7", "wreckfish 5/7", "krill 2/2"], also: stung({ hunter: 2 }) }],
+    ],
+  },
   "loneliest-whale": {
     // +2/+2 for each empty place on your floor. (It stands on one of the six.)
     plain: [
