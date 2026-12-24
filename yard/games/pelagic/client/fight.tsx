@@ -47,6 +47,7 @@ import { homes, kinSize, restOf, tallOf } from "./board/stand.ts";
 import { Bait, Water, fallen, useHeld, useLooming, useMath, useRiser } from "./board/water.tsx";
 import { faceInHand, faceOf } from "./cards.tsx";
 import { CHIP, Count } from "./count.tsx";
+import { Dealt } from "./dealt.tsx";
 import { GANG_DRAWER } from "./drawers.ts";
 import { packOf } from "./gestures.tsx";
 import { Ground, Sand, Stone, leanOf, riseOf, stands } from "./ground.tsx";
@@ -473,7 +474,7 @@ function Hunt(props: Props & { /** In the tutorial, where each water shows only 
   const terms = useTerms();
   const takes = board.playing ? null : (thiefOf(board)?.takes ?? null);
   const cards: readonly OneCard[] = [
-    ...cardsOf({ terms, row, viewOf, fall, t, given: m.local.arms.length, held: card, after, legal: m.legal, answer: spending ? (uid) => legalKey(KEY.spend(uid)) : choice !== null ? chosen : null }).map((c): OneCard => (c.uid !== takes ? c : { ...c, over: (inSight) => <>{c.over?.(inSight)}<TakesIt /></> })),
+    ...cardsOf({ terms, row, viewOf, fall, t, dawns: (m.view?.encounter?.turn ?? 0) >= (encounterOf(m.obs)?.turn ?? Infinity), given: m.local.arms.length, held: card, after, legal: m.legal, answer: spending ? (uid) => legalKey(KEY.spend(uid)) : choice !== null ? chosen : null }).map((c): OneCard => (c.uid !== takes ? c : { ...c, over: (inSight) => <>{c.over?.(inSight)}<TakesIt /></> })),
     ...brought.map((c): OneCard => ({ uid: c.uid as number, face: faceOf(c, c.uid as number), ways: [], picked: t?.spend?.marked.includes(c.uid as number) === true, answer: legalKey(KEY.spend(c.uid as number)) })),
   ];
   // A card that will go stands out of the row, over it, in the spend step and for a trick that takes any number of them:
@@ -620,6 +621,7 @@ function Hunt(props: Props & { /** In the tutorial, where each water shows only 
         wordsFirst
         {...(phone ? { ghost: { w: 80, h: 104 }, draw: (c, s, on) => <Card face={c.face} w={s.w} h={s.h} zone={ZONE.hand} playable={on.playable} selected={on.up || on.picked} says={c.says} kindWord={false} brief tips={false} />, look: (c, on, close) => <PhoneLook card={c} view={viewOf(c.uid)} l={l} playable={on.playable} close={close} /> } : { look: raisedLook({ spots, cards, size: lifted, row: l.hand, stage: l.stage, backdrop, pace: paceOf(m.shell.settings) }) })}
       />
+      <Dealt hand={l.hand} spots={new Map(cards.flatMap((c, i) => (laid[i] === undefined ? [] : [[c.uid, laid[i]] as const])))} card={{ w: laid[0]?.w ?? z.card.w, h: laid[0]?.h ?? z.card.h }} backdrop={backdrop} pace={paceOf(m.shell.settings)} />
       {t !== null && !looking && !spending && choice === null && card === null && row.length > 0 && armsOut(fall, m.local.arms.length) > 0 && (inkSeen || m.local.arms.length > 0) && <InkBeads phone={phone} hand={l.hand} cards={row.flatMap((h) => { const v = viewOf(h.uid); return v === null ? [] : [{ uid: h.uid, clouds: v.clouds }]; })} />}
       {/* What the play she holds would draw or look at. */}
       {after !== null && after.unknown.draws > 0 && last !== undefined && last.x + last.w <= l.hand.w + 1 && <Backs n={after.unknown.draws} face={cards[0]!.face} x={last.x + last.w + 8} hand={l.hand} card={{ w: last.w * BACK, h: last.h * BACK }} />}

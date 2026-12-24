@@ -107,11 +107,11 @@ export const playsIn = (legal: readonly Legal<Shape>[], uid: number): readonly A
 const leaves = (uid: number, on: readonly ActionKey[]): Says | null => (on.length === 0 ? null : { what: "leaves", of: `card:${uid}`, n: null, on });
 
 /** The hand's cards with their ways. `terms`: the game's words, compiled; `t`: her turn, or null while something plays; `answer`: what a card is to the question asked of the hand now. */
-export function cardsOf(o: { readonly terms: CompiledTerms | null; readonly row: readonly HandCard[]; readonly viewOf: (uid: number) => HandView | null; readonly fall: FallView; readonly t: TurnView | null; readonly given: number; readonly held: CardHeld | null; /** What the play she holds comes to: the other cards show their price and their light as they will be then. */ readonly after: Now | null; readonly legal: readonly Legal<Shape>[]; readonly answer: ((uid: number) => ActionKey | null) | null }): readonly OneCard[] {
+export function cardsOf(o: { readonly terms: CompiledTerms | null; readonly row: readonly HandCard[]; readonly viewOf: (uid: number) => HandView | null; readonly fall: FallView; readonly t: TurnView | null; /** Her new turn has begun, and what it brings is told still. */ readonly dawns: boolean; readonly given: number; readonly held: CardHeld | null; /** What the play she holds comes to: the other cards show their price and their light as they will be then. */ readonly after: Now | null; readonly legal: readonly Legal<Shape>[]; readonly answer: ((uid: number) => ActionKey | null) | null }): readonly OneCard[] {
   const { fall, held, t } = o;
   const listed: ReadonlySet<string> = new Set(o.legal.map((l) => l.key as string));
   const inks = t !== null && armsOut(fall, o.given) > 0;
-  return o.row.map((h): OneCard => {
+  return o.row.map((h, i): OneCard => {
     const view = o.viewOf(h.uid);
     // A stranger, 2026-12-23: two tricks both said 0, and only the first of them was free; a Moray took the Glow the next one needed.
     const then = held !== null && held.now.uid !== h.uid ? (o.after?.fall.hand.find((x) => x.card === h.uid) ?? null) : null;
@@ -125,7 +125,8 @@ export function cardsOf(o: { readonly terms: CompiledTerms | null; readonly row:
       // A card marked to be spent stands in the row until the turn ends.
       return { ...card, answer, says: leaves(h.uid, answer === null || t?.spend?.open === true ? [] : [answer]) };
     }
-    if (t === null || view === null) return { ...card, over: () => <Shade /> };
+    // While END TURN plays she can play none of them; with her new turn they light up along the row, and what is drawn then comes as it will lie.
+    if (t === null || view === null) return { ...card, over: () => <Shade on={!o.dawns || !h.playable} nth={i} /> };
     const mine = held?.now.uid === h.uid ? held : null;
     // Ink, and the pool for a source, are places of the card once it is held: at rest it has its plain play alone, which Enter makes.
     const ink = !inks || (mine === null && h.playable) ? [] : mine === null || view.clouds.length > 0 ? [DROP.maren] : [DROP.maren, ...COLOURS.map(DROP.pearl)];
@@ -133,7 +134,7 @@ export function cardsOf(o: { readonly terms: CompiledTerms | null; readonly row:
       // None on a Silt she can ink with, which is there for that alone, nor on one the card that is up can name.
       const plain = (ink.length > 0 && view.kind === null) || (held !== null && [...held.plays.at.keys(), ...(held.plays.any?.of ?? [])].includes(DROP.card(h.uid)));
       const why = view.kind === "source" && fall.lays === 0 ? laysLine(fall) : `${sentence(h.why ?? "It can't be played now")}.`;
-      return { ...card, gives: ink, why, over: () => (plain || !shut ? null : <Shade ink={ink.length > 0} />) };
+      return { ...card, gives: ink, why, over: () => <Shade on={!plain && shut} ink={ink.length > 0} /> };
     }
     const { at, any } = mine?.plays ?? playsOf(view, (key) => listed.has(key));
     return {
@@ -145,7 +146,7 @@ export function cardsOf(o: { readonly terms: CompiledTerms | null; readonly row:
       ways: [...at].filter(([drop]) => mine !== null || drop !== DROP.pool).map(([drop, key]) => ({ key, at: drop })),
       ...(any === undefined ? {} : { any }),
       gives: ink,
-      ...(shut ? { over: () => <Shade ink={inks} /> } : {}),
+      over: () => <Shade on={shut} ink={inks} />,
       ...(any?.most === 1 ? { tip: { title: called(h), line: `${rule}${mine === null ? "Drag it onto what it is for; on the water, a second press plays it with nothing." : "Now press what it is for, or the water to play it with nothing."}` } } : {}),
     };
   });
@@ -244,9 +245,15 @@ export function placesOf(o: { readonly board: Board; readonly u: Measure; readon
 /** The part of a box that ends over `foot`: the ring round the hunter lay on its health, on the very number the card would make. */
 const over = (r: Rect, foot: number): Rect => (r.y + r.h <= foot || foot < r.y + r.h / 2 ? r : { ...r, h: foot - r.y });
 
-/** A card that cannot be played now, under a shade: seen before it is tried. Lighter on one she can still ink with. While END TURN plays that is every card, and those she can play light up as her turn starts. */
-function Shade(props: { readonly ink?: boolean }) {
-  return <span data-shade={props.ink === true ? "ink" : ""} style={{ position: "absolute", inset: 0, borderRadius: 9, background: "var(--ink)", opacity: props.ink === true ? 0.2 : 0.42 }} />;
+/** How long a shade takes to come and to go, and how much later the next card's does as they change along the row, in ms at Normal. */
+const SHADES = { ms: 150, apart: 16 } as const;
+/**
+ * A card that cannot be played now, under a shade (`on`): seen before it is tried. Lighter on one she can still ink with.
+ * While END TURN plays that is every card, and those she can play light up as her turn starts, one after another (`nth`).
+ */
+function Shade(props: { readonly on: boolean; readonly ink?: boolean; readonly nth?: number }) {
+  const { on, ink = false, nth = 0 } = props;
+  return <span {...(on ? { "data-shade": ink ? "ink" : "" } : {})} style={{ position: "absolute", inset: 0, borderRadius: 9, background: "var(--ink)", opacity: !on ? 0 : ink ? 0.2 : 0.42, transition: `opacity calc(${SHADES.ms}ms * var(--pace, 1)) ease-out calc(${nth * SHADES.apart}ms * var(--pace, 1))` }} />;
 }
 
 /** The glow inside the open water's edge, each 10 px further in, in hundredths. Four strips and no blurred shadow: painted by the graphics card, a blur as large as the water held the next frame for 0.1 to 0.4 s in some rounds, the strips in none (2026-12-23). */

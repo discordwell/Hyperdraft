@@ -64,7 +64,7 @@ function given(s: PgState, uid: number, now: HandNow | null): { readonly card: H
   const plays = playsOf(view, (key) => ahead(t, { t: "key", key }) !== null, now?.marked);
   const held = now === null ? null : { now, view, plays, key: keyNow(plays, now) };
   const row = (o.screen.view === "encounter" ? o.screen.hand : []).filter((x) => (x.uid as number) === uid).map((x) => ({ ...x, uid }));
-  return { card: cardsOf({ terms: null, row, viewOf: (uid) => fallView(engine, s).hand.find((x) => x.card === uid) ?? null, fall: fallView(engine, s), t, given: 0, held, after: null, legal: engine.legal(o), answer: null })[0]!, shown: held?.key ?? null };
+  return { card: cardsOf({ terms: null, dawns: false, row, viewOf: (uid) => fallView(engine, s).hand.find((x) => x.card === uid) ?? null, fall: fallView(engine, s), t, given: 0, held, after: null, legal: engine.legal(o), answer: null })[0]!, shown: held?.key ?? null };
 }
 
 /** What one drop, or one press with the card up, comes to at a place. */
@@ -312,7 +312,7 @@ describe("the hand beside a card that is held", () => {
     const view = viewOf(of.uid)!;
     const at = key(of.uid) as ActionKey;
     const after = ahead(o.turn!, { t: "key", key: at })!.now;
-    const cards = cardsOf({ terms: null, row: hand, viewOf, fall, t: o.turn!, given: 0, held: { now, view, plays: playsOf(view, () => true), key: at }, after, legal: engine.legal(o), answer: null });
+    const cards = cardsOf({ terms: null, dawns: false, row: hand, viewOf, fall, t: o.turn!, given: 0, held: { now, view, plays: playsOf(view, () => true), key: at }, after, legal: engine.legal(o), answer: null });
     return Object.fromEntries(cards.flatMap((c, i) => (c.uid === of.uid ? [] : [[hand[i]!.card as string, { mana: wholeCost(headOfFace(c.face)!.cost!), dark: c.over?.({} as never) != null }]])));
   };
 
