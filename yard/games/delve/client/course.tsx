@@ -382,7 +382,7 @@ export function blockWords(b: CourseView["blocks"][number], course: CourseView, 
  * none (T7 r6 fixer, 2026-12-09, looker-first-timer F5); LN109's starter holds three Braces whose words say what Guard
  * does, so a wall says a hit meets her Guard first, as the rules do (course.guard-first; T7 r9 fight unit, 2026-12-11).
  * It mends at every fire after the one that builds it, in the same Work too (T7 r7 fixer, 2026-12-10, looker-rules 3:
- * "It gains health at each Work" undersold a Swing Through before a wall). `past`: the moves of the foes standing that pass
+ * "It gains health at each Work" undersold a Once More before a wall). `past`: the moves of the foes standing that pass
  * it (table.tsx `pastWalls`; 2026-12-22, beside a Lamp-thief whose hits did).
  */
 export const wallLine = (past: string | null): string => `A hit that gets past your Guard strikes it before it reaches you.${past === null ? "" : ` ${past}`} It gains health each turn after the one it is laid in.`;
@@ -489,7 +489,7 @@ function Built(props: { readonly said: BuiltSaid; readonly look: ReturnType<type
  * The words of the light a Lamp Niche put in a wall (A4 r3, LN468): one of the lights lit while the wall stands, dark
  * while it lies flat, gone when it breaks.
  */
-/** What a Waymark says while a foe holds its light (2026-12-22, `Built.dark`). */
+/** What a Lamp Cairn says while a foe holds its light (2026-12-22, `Built.dark`). */
 export const TAKEN_LIGHT = "A foe has its light. It burns again when that foe falls.";
 export const LAMP_WORDS = (name: string, flat: boolean): TipWords => ({
   title: `${name} holds a light`,
@@ -581,7 +581,7 @@ export function laidWords(o: DelveObs, uid: number, said: TipWords | null, phone
   const unpaid = short?.why === "short" ? ` Your pack holds ${short.held}, so it does nothing this Work.` : "";
   // On a phone, whose tile holds no words, the face's own mark says it, and is listed with these.
   const digs = o.turn?.dug[uid]?.some((n) => n > 0) === true && !phone ? digFires(o, uid) : null, dug = digs === null ? "" : ` ${digWords(o.turn!.course, digs)}`;
-  // Its sign counts the blows of every fire (2026-12-23: a Hammer that Forge Bellows fire twice shows 5 ×4 beside "for 5, twice").
+  // Its sign counts the blows of every fire (2026-12-23: a Hammer that a Two-Headed Hammer fires twice shows 5 ×4 beside "for 5, twice").
   const fires = fireMarks(o.turn?.fires ?? []).get(uid);
   const again = fires !== undefined && fires.times > 1 ? ` This Work activates it ${fires.times} times.` : "";
   // A lifted card whose numbers do not all rise says so: its number on the row stands where it was (walls-marks.test.tsx).
@@ -621,7 +621,7 @@ const STOPPED_CSS = `[data-stopped="all"] [data-card-line], ${[1, 2, 3].map((n) 
 [data-laid-tile][data-stopped]::after, [data-stands-stopped]::after { content: ""; position: absolute; left: -15%; right: -15%; top: 50%; height: 4px; margin-top: -2px; background: ${INK.rose}; box-shadow: 0 0 0 1.5px ${INK.key}; transform: rotate(-38deg); }
 [data-stands-stopped]::after { left: 0; right: 0; }`;
 
-/** Which of a face's sentences says the hit a foe stops, where that is not the first thing it says (Counterweight: "Guard 3", then "Hit for all your Guard"). */
+/** Which of a face's sentences says the hit a foe stops, where that is not the first thing it says (Drop Your Guard: "Guard 3", then "Hit for all your Guard"). */
 function hitLine(face: CardFace, stopped: "hit" | "all" | null): number | undefined {
   if (stopped !== "hit" || (face.first ?? "").startsWith("Hit ")) return undefined;
   const at = face.text.split("\n").findIndex((x) => /\bhits?\b/i.test(x));
@@ -849,7 +849,7 @@ export const digSaid = (course: Pick<CourseView, "seam">, dig: FaceDig): TipWord
  */
 export function digWords(course: Pick<CourseView, "seam">, dig: FaceDig): string {
   const { seam } = course, whose = seam.all === true ? "its" : "the seam's";
-  // A4 r2 fixer (2026-12-19; LN446): the dig is the preview's own, and a Claim Cairn to its left adds ore to the seam in the
+  // A4 r2 fixer (2026-12-19; LN446): the dig is the preview's own, and a Digging Cairn to its left adds ore to the seam in the
   // Work, so a dig may take more than the seam holds now: then it names no share of it ("digs 4 of its 2").
   const of = dig.took <= seam.ore ? ` of ${whose} ${seam.ore}` : "";
   const digs = `It digs ${dig.took}${of} ${tierName(seam.metal)} ore this Work`;
@@ -868,8 +868,8 @@ const digit = (px: number): number => 0.62 * px;
 
 /**
  * What an idle mark prints beside its glyph, after the ore's: for a card that spends more ore than the pack holds, what the
- * pack holds of what it takes, so the reason stands in sight beside a face that asks for 2 (2026-12-22: a player laid Pay
- * Dirt with 1 ore and 4 dug, and only a hover said why it did nothing). As asked (2026-12-23), the ore's sign and "1/2" on
+ * pack holds of what it takes, so the reason stands in sight beside a face that asks for 2 (2026-12-22: a player laid Throw
+ * Ore with 1 ore and 4 dug, and only a hover said why it did nothing). As asked (2026-12-23), the ore's sign and "1/2" on
  * the desk and on a phone, where the desk said "pack holds 1".
  */
 export function idleSaid(idle: Idle, data: CourseCardData | null): string {

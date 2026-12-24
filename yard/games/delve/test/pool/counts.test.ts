@@ -47,7 +47,7 @@ describe("P-counts: the ops that read a count (synthesis 12.2 S11, S13)", () => 
     expect(f.guard).toBe(3 * M());
   });
 
-  it("S13 guardRise: Stand Behind the Stones gives Guard M times (1 + rise(c)) with two Cairns standing", () => {
+  it("S13 guardRise: Behind the Cairns gives Guard M times (1 + rise(c)) with two Cairns standing", () => {
     const { f } = workOnce([laid(3, move("behind", { op: "guardRise", count: "cairn", size: size(1), base: 1 }), 2)], { cards: [cairn], course: { built: [built(1, cairn, 0), built(2, cairn, 1)] } });
     expect(f.guard).toBe(M() * (1 + 3));
   });
@@ -90,7 +90,7 @@ describe("P-counts: the counts (S10, S12, S14, and the pool's counts in countOf)
 });
 
 describe("P-counts: where each count is read (S10, S12, L28)", () => {
-  it("S10: a Cairn that lights (Waymark) counts as a Cairn and as a light; a plain Cairn is no light", () => {
+  it("S10: a Cairn that lights (Lamp Cairn) counts as a Cairn and as a light; a plain Cairn is no light", () => {
     const waymark = inline("waymark", { kind: "stands", feeds: "cairn", ops: [{ op: "light" }] });
     const data = rulesWith("fell", [waymark, cairn]).data;
     const c = courseOf("fell", { built: [built(1, waymark, 0), built(2, cairn, 1)] });
@@ -111,7 +111,7 @@ describe("P-counts: where each count is read (S10, S12, L28)", () => {
     expect([fedCount(one, data, "light"), fedCount(two, data, "light"), fedCount(two, data, "cairn")]).toEqual([4, 8, 0]);
   });
 
-  it("L28 kinds: a Cairn, a wall that gives Cracks and a light standing, an edge laid: Tinker's Kit counts five kinds and no copy twice", () => {
+  it("L28 kinds: a Cairn, a wall that gives Cracks and a light standing, an edge laid: Bit of Everything counts five kinds and no copy twice", () => {
     const hurdle = inline("hurdle", { kind: "stands", feeds: "wall", ops: [], wall: { health: size(2), mend: size(0), bites: { status: "cracks", stacks: size(1) } } });
     const kit = move("kit", { op: "tierPer", at: "right", count: "kinds", per: 1 });
     const course = { built: [built(1, cairn, 0), built(2, hurdle, 1, { health: 10 }), built(4, lamp, -1), built(5, cairn, -1)] };
@@ -122,7 +122,7 @@ describe("P-counts: where each count is read (S10, S12, L28)", () => {
 
   it("oreDug reads the dig family's books: the seam's own ore dug and every ore beyond it, the loose among them (dig.ts `oreDugOf`)", () => {
     const per = move("per-ore", { op: "hitPer", who: "front", count: "oreDug", per: 1 });
-    // The meadow's seam holds 4: 6 dug is 4 of its own and 2 past it (Dowsing's), which with 1 loose make the 3 beyond.
+    // The meadow's seam holds 4: 6 dug is 4 of its own and 2 past it (Behind the Ore's), which with 1 loose make the 3 beyond.
     const { f } = workOnce([laid(1, per, 0)], { foes: [{ hp: 999 }], course: { dug: 6, loose: 1, beyond: 3 } });
     expect(hitsBy(f.calls, 1)).toEqual([7]);
   });

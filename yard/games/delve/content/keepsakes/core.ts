@@ -1,7 +1,7 @@
 // The keepsakes core carries (A3 r1; part P-keepsakes): each as core's passives, built from the numbers the course keeps
 // (mechanics/course/keepsakes.ts `KEEP`), so a keepsake's words (`KEEPSAKE_WORDS`) and what it does move together. The
 // skeleton's `core:` hooks are here, and so are four whose effect core can carry whole or in part, though the skeleton
-// names a course point for them: Hobnail Boots' first-turn card (a draw as the fight opens, before the first turn's
+// names a course point for them: Rooster's first-turn card (a draw as the fight opens, before the first turn's
 // draw), Heavy Pack's two cards a turn (core's drawPerTurn, which the course's draw adds), Sun-Stone's Rise on every foe,
 // and Every Colour of Stone (a foe gaining Cracks or Blinded while it holds the other). Nothing then waits on a course
 // point to call it.

@@ -1,5 +1,5 @@
 // A card's symbol is what it does (A4 carry, 2026-12-19; ADDENDUM 10 item 3). The Mac's browser pass on A4 at
-// 76f867abf saw Staggered Stones and Counting Stones wear the hit's mark as their picture, and neither hits: table.tsx
+// 76f867abf saw Wall on Wall and Counting Stones wear the hit's mark as their picture, and neither hits: table.tsx
 // `windowGlyph` ended on the hit's mark, so every card no earlier rule named wore it, 43 that hit nothing among them.
 // Held here over the whole pool: a card wears the hit's mark only where, laid, it hits a foe.
 
@@ -46,10 +46,10 @@ function rowsWith(hand: readonly { readonly uid: number; readonly card: string }
 
 /**
  * Whether a card of kind `k` hits a foe when laid: over fights in each act, beside its road's partners, a Pick and a
- * Brace, with ore in the pack (Pay Dirt spends it), for eight turns, any row of up to three hand cards with it laid
+ * Brace, with ore in the pack (Throw Ore spends it), for eight turns, any row of up to three hand cards with it laid
  * deals a hit from it in the preview (the fight's own turn end, LN446). Each turn the longest such row the pack takes
  * is worked, so what it counts can stand. A card that strikes the foes that arrived (Ambush) goes with loud cards, so
- * the noise brings some in: Keld's Marks, which ring as each is laid and hurt nobody (Feather and Plug fells the room now).
+ * the noise brings some in: Keld's Marks, which ring as each is laid and hurt nobody (Crack It Open fells the room now).
  */
 function hitsWhenLaid(k: KindKey, i: number): boolean {
   const arch = (KINDS[k].course as CourseCardData).arch;
@@ -78,9 +78,9 @@ function hitsWhenLaid(k: KindKey, i: number): boolean {
 }
 
 describe("a card's symbol is what it does (ADDENDUM 10 item 3)", () => {
-  it("Staggered Stones wears the wall it feeds and Counting Stones what stands, not the hit's mark", () => {
+  it("Wall on Wall wears the wall it feeds and Counting Stones what stands, not the hit's mark", () => {
     const of = (name: string) => windowGlyph(cardData(game, Object.values(game.content.cards).find((c) => c.name === name)!.id));
-    expect(of("Staggered Stones")).toBe("wall");
+    expect(of("Wall on Wall")).toBe("wall");
     expect(of("Counting Stones")).toBe("stands");
   });
 

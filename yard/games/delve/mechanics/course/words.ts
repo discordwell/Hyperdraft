@@ -29,7 +29,7 @@ import { WHO_WORDS, giveWords, hitWords, levels } from "./who.ts";
  */
 export const levelName = (tier: number): string => `level ${tier}`;
 
-/** What a raise is called: "Raise Pick to level 2". A card whose name begins with the verb says it once: "Raise the Fold to level 2". */
+/** What a raise is called: "Raise Pick to level 2". A card whose name begins with the verb says it once: "Ring Wall to level 2". */
 export const raiseName = (name: string, to: number): string => `${/^Raise\b/.test(name) ? "" : "Raise "}${name} to ${levelName(to)}`;
 
 const ofEachOre = (t: Pick<CourseTuning, "seamMetal">, first: string, level: (metal: number) => number): string => {
@@ -200,7 +200,7 @@ function opText(op: CourseOp, tier: number, t: CourseTuning, say: Say): string {
       return set === null ? line : `${line}. ${set}`;
     }
     case "foldMend": {
-      // Raise the Fold, with no other wall: what more walls give is the keyword's (wiki/terms.ts `fold`), the row's own line
+      // Ring Wall, with no other wall: what more walls give is the keyword's (wiki/terms.ts `fold`), the row's own line
       // for the walls that stand (client/table.tsx `opLine`), and rule course.fold-strike's.
       const gives = foldGives(op, standingWith(op.count, 0).c, standingWith(op.count, 0).data, t) * sizeAt(t, { m: 1, plus: 0 }, tier);
       const out = [`cards beside walls: left heals ${gives}${op.who === null ? "" : `, right hits ${op.who === "front" ? "" : `${WHO_WORDS[op.who]} for `}${gives}`}`];
@@ -245,7 +245,7 @@ function addedTo(before: CourseOp, op: CourseOp, say: Say): string | null {
     if (before.at === "right" && op.at === "next") return `. The next one gains ${say.n(op.per)} more per ${countWords(op.count, say)}`;
     if (before.at === op.at) return `, +${say.n(op.per)} per ${countWords(op.count, say)}`;
   }
-  // 2026-12-22: Gatepost's walls gain health, and meet every hit; Dig In doubles after it guards.
+  // 2026-12-22: Gatepost's walls gain health, and meet every hit; Hunker Down doubles after it guards.
   if (op.op === "unbatter" && before.op === "mendWalls" && before.at === op.at) return ". No hit passes them";
   if (before.op === "guard") {
     if (op.op === "doubleGuard") return ", then double your Guard";
@@ -349,7 +349,7 @@ const statusName = (st: StatusWord): string => cap(st);
 /**
  * A wall's numbers and its own rules (2.5; A3 r1 S16), short, since the wall's kind rule (it takes hits before your
  * health, and breaks at none) is the keyword "wall"'s (LN159): its health, with what `healthPer` gives it after the Work;
- * its gain; whom it bites; the Guard it gives (Rampart); and whether it stands up again. That Raise the Fold does is said
+ * its gain; whom it bites; the Guard it gives (Rampart); and whether it stands up again. That Ring Wall does is said
  * by its keyword alone (wiki/terms.ts `fold`): its card is full.
  */
 function wallText(wall: WallData, tier: number, t: CourseTuning, spike: boolean): string[] {
@@ -413,7 +413,7 @@ function saidOf(data: CourseCardData, tier: number, t: CourseTuning, edges: stri
   }
   const as = countsAs(data, say, name);
   if (only && data.feeds !== undefined && lights.length > 0) {
-    // A thing that is a Cairn and a light and does nothing more (Waymark).
+    // A thing that is a Cairn and a light and does nothing more (Lamp Cairn).
     const [c, l] = [say.n(data.feedsAs ?? 1), say.n((lights[0] as Extract<CourseOp, { op: "light" }>).n ?? 1)];
     parts.push(cap(`${c === 1 ? `a ${FED_WORDS[data.feeds][0]}` : `${numberWord(c)} ${FED_WORDS[data.feeds][1]}`} and ${l === 1 ? "a light" : `${numberWord(l)} lights`}`));
   } else {
@@ -491,7 +491,7 @@ export type CountsNow = Counted & { readonly times?: number; readonly rise?: num
 /**
  * A card's face at a tier (client/card.tsx): the first thing it does, and the rest. With `now`, `first` of a card that opens on a
  * count is the number as it stands ("Hit 15"), and the line under it stays the rule ("5 per Cairn."). `name` is asked for, since
- * what a card counts as goes by it (`countsAs`). Regression (2026-12-24): a face said none, and Through-Stone, a wall that is
+ * what a card counts as goes by it (`countsAs`). Regression (2026-12-24): a face said none, and Cairn Wall, a wall that is
  * also a Cairn, read as the Drystone Wall does.
  */
 export function faceWords(name: string, data: CourseCardData, tier: number, t: CourseTuning, own: Tier = tier, now?: CountsNow): FaceWords {
@@ -603,7 +603,7 @@ export const NEVER_RAISED = "The forge can't raise it.";
 /** The edges' names, worked out once a content's cards (data.ts `cardData`, the same): every card's words ask for them, and read over the whole pool each time they took a third of an observation. */
 const edgesOf = new WeakMap<object, string>();
 
-/** The cards an edge is, by name, as Temper's words say them ("Pick, Mattock, Sledge or Chisel"; Drive Home is a move from T3 round 4). */
+/** The cards an edge is, by name, as Temper's words say them ("Pick, Mattock, Sledgehammer or Chisel"; Drive Home is a move from T3 round 4). */
 export function edgeNames(game: Game): string {
   const known = edgesOf.get(game.content.cards);
   if (known !== undefined) return known;
@@ -876,7 +876,7 @@ export function tellAbout(ev: string, n: number, a: Named): string | null {
     case "short":
       return `${card}${at} does nothing: your pack holds ${n} ore, too little for it to spend. Ore dug this fight reaches your pack once you win.`;
     // A card that changes the cards to its right, with none there (T5 r4 looker-screen S27); a Temper with cards to its
-    // right and no edge among them names the edges (T5 r6 F3: it said nothing was there); Read the Grain with one card
+    // right and no edge among them names the edges (T5 r6 F3: it said nothing was there); Staircase with one card
     // there and no tier for it (2026-12-22).
     case "alone":
       return n === 0 ? `${card}${at}: nothing is to its right for it to change.` : a.edges === undefined ? `${card}${at}: it changes nothing with ${n === 1 ? "one card" : `${n} cards`} to its right.` : `${card}${at}: no ${a.edges} is to its right for it to change.`;
@@ -939,7 +939,7 @@ export function oreText(ore: Readonly<Record<number, number>>, price?: (metal: n
 
 /**
  * One block as the view shows it (index.ts `observe`). `grows` is what a spike's number grows by at each fire, 0 for a
- * thing that does not grow (Raise the Fold and Temper read a count from round 5, and their `n` says nothing then).
+ * thing that does not grow (Ring Wall and Temper read a count from round 5, and their `n` says nothing then).
  */
 export type BlockView = {
   readonly at: number;
@@ -950,7 +950,7 @@ export type BlockView = {
   /** 2026-12-22: the foe that holds it shut this turn, by name (foes/index.ts `shutBy`: the King's Miner's pick lies on it). */
   readonly shut?: string;
   readonly face: boolean;
-  /** 2026-12-22 (Sand the Blocks): the tiers the card laid there this turn gains, on a sanded block. */
+  /** 2026-12-22 (Salt the Ice): the tiers the card laid there this turn gains, on a sanded block. */
   readonly sand?: number;
   /** 2026-12-22: a stone a foe left on it (course/foes/stones.ts). It may still be laid on. */
   readonly stone?: true;

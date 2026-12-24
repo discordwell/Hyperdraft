@@ -222,7 +222,7 @@ export function coursePort(es: EncSim): WorkPort {
 /** The source of a hit that no card makes: a blow that Wren's Guard alone sends back (deals.ts `sendBack`). */
 export const OF_THE_COURSE = 0;
 
-/** A hit made outside the Work, a Buttress's in the foes' turn or Get Behind the Wall's as Wren's turn starts: the foe it is for answers it as it answers the Work's (2026-12-22, course/foes). */
+/** A hit made outside the Work, a Bounce Back's in the foes' turn or Get Behind the Wall's as Wren's turn starts: the foe it is for answers it as it answers the Work's (2026-12-22, course/foes). */
 export function hitOutside(es: EncSim, c: CourseState, foe: number, hit: FoeHit): void {
   const amount = getsIn(es, c, foe, hit);
   const port = coursePort(es);

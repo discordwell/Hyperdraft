@@ -95,7 +95,7 @@ describe("The Adder", () => {
     expect(t.struck).toEqual([[1, 0], [0, 12]]);
   });
 
-  it("is struck by a wall that hits back from its own block: a Buttress", () => {
+  it("is struck by a wall that hits back from its own block: a Bounce Back", () => {
     const t = turnOf(lies([20, 20, 20, 20], [{ stands: "buttress" }, { stands: "wall" }]));
     expect(t.struck.length).toBeGreaterThan(0);
     expect(new Set(t.struck.map(([b]) => b))).toEqual(new Set([0]));

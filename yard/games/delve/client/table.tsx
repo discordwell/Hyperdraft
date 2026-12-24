@@ -353,7 +353,7 @@ export function fightLayout(box: Pick<DesignBox, "size" | "form">, foes: readonl
   const fy = clamp01((H - 768) / 132);
   // The hand's band. With Names on a card is drawn at its widest at every size, so a line holds a mark's name beside
   // another's (G2 r2, LN191: at 96 px, Chisel's, the Cairn's, Drive Home's and Set a Prop's two marks and their names
-  // took two lines, and Temper's and Raise the Fold's three and four, so their pictures gave the words their height).
+  // took two lines, and Temper's and Ring Wall's three and four, so their pictures gave the words their height).
   const card = handCardOf(W, H);
   const bandTop = handTop(box.size) - HAND_OVER;
   // The course: blocks sized so the cap fits the width with Work at its end, no taller than the height allows.
@@ -1864,8 +1864,8 @@ function standingWith(kind: FeedKind, k: number): { readonly c: CourseState; rea
 /**
  * A scaler's first three steps as the module counts them, "5/10/20": the three roads' counts rise faster than a count
  * times a size, so a face that read "5×" and a Cairn said 5, 10, 15 where Drive Home strikes 5, 10, 20, 35, and drew
- * Light the Room's straight 5, 10, 15 by the same sign (T7 r9 p1 fixer, 2026-12-11, looker-first-timer F4). Raise the
- * Fold's and Temper's "+M×" read the same way wrong.
+ * Light the Room's straight 5, 10, 15 by the same sign (T7 r9 p1 fixer, 2026-12-11, looker-first-timer F4). Ring
+ * Wall's and Temper's "+M×" read the same way wrong.
  */
 const steps = (ns: readonly number[]): string => ns.join("/");
 
@@ -1964,8 +1964,8 @@ export type LaidCounts = Counted & { readonly times?: number; readonly gives?: n
 
 /**
  * The hits a wall deals in the Work as laid, in words: under a Fold a wall hits for a card laid to its right, and no word of
- * its own says so (a Turf Wall and a Gate Hurdle say their own hit, for their health). Empty for a wall that deals none, and for any other card. (The owner's fresh player,
- * 2026-12-22: under Raise the Fold a laid Drystone Wall's face showed a hit of 5 its words never spoke of.)
+ * its own says so (a Turf Wall and a Swinging Gate say their own hit, for their health). Empty for a wall that deals none, and for any other card. (The owner's fresh player,
+ * 2026-12-22: under Ring Wall a laid Drystone Wall's face showed a hit of 5 its words never spoke of.)
  */
 export function wallHits(o: DelveObs, uid: number): string {
   const c = o.inner.run.deck.find((x) => (x.uid as unknown as number) === uid);
@@ -2035,7 +2035,7 @@ export const NOBODY: Readonly<Record<FoeKind, { readonly words: string; readonly
 /**
  * The glyph in a card's picture window when the art run has no picture for it: a stand-in in the packet's inks, by what
  * the card does first, so no two cards a first act deals wear one picture (T7 r1 p1 fixer, 2026-12-09,
- * looker-first-timer F8: Cairn, Read the Grain, Swing Through and Muffle wore one bar chart, Mattock and Drive Home one
+ * looker-first-timer F8: Cairn, Staircase, Once More and Muffle wore one bar chart, Mattock and Drive Home one
  * pick).
  */
 export function windowGlyph(data: CourseCardData | null): GlyphName {
@@ -2046,10 +2046,10 @@ export function windowGlyph(data: CourseCardData | null): GlyphName {
   if (readsLights(data)) return "light-room";
   if (has("light")) return "lamp";
   // A wall that raises the walls is not the wall's picture (G2 r2, looker-first-timer F6: on the forge's tiles Drystone
-  // Wall and Raise the Fold were one stack of blocks).
+  // Wall and Ring Wall were one stack of blocks).
   if (data.wall !== undefined) return has("foldMend") ? "fold" : "wall";
   // On the course every card wears its glyph where no picture can be drawn, so no two cards of the starter share one there (T7 r2 fixer,
-  // 2026-12-09, looker-screen 9: Pick and Mattock wore one seam, Chisel and Read the Grain one tier): the Mattock digs
+  // 2026-12-09, looker-screen 9: Pick and Mattock wore one seam, Chisel and Staircase one tier): the Mattock digs
   // twice as deep as the Pick, and the Chisel's hit reaches the farthest foe.
   // The Mattock wears its own head, never the lump of ore (G2 r2, looker-first-timer F5: read as a card about ore, and its
   // forge tile as ore for sale).
@@ -2077,12 +2077,12 @@ export function windowGlyph(data: CourseCardData | null): GlyphName {
   if (data.ops.some((op) => op.op === "tier" && !idleAt(op, 1))) return "tier";
   if (has("guard")) return "guard";
   // Three cards that hit wore one pick-head on the forge's tiles (G2 r2, looker-first-timer F6's kin): a hit on every
-  // foe is the Sledge's, a hit on the lit ones the Dazzle's.
+  // foe is the Sledgehammer's, a hit on the lit ones the Dazzle's.
   if (data.ops.some((op) => op.op === "hit" && op.who === "every")) return "sledge";
   if (data.ops.some((op) => op.op === "hit" && op.who === "lit")) return "dazzle";
   // A4 carry (2026-12-19; ADDENDUM 10 item 3): the hit's mark was the last word here, so every card that came this far
-  // wore it, hitting or not (Staggered Stones, Counting Stones, and 41 more). Only a card that hits wears it now; any
-  // other wears the first mark of what its face says it does (Staggered Stones the wall).
+  // wore it, hitting or not (Wall on Wall, Counting Stones, and 41 more). Only a card that hits wears it now; any
+  // other wears the first mark of what its face says it does (Wall on Wall the wall).
   if (data.ops.some(strikesFoes)) return "hit";
   if (has("spread")) return "spread";
   return leadGlyph(data);
@@ -2427,18 +2427,18 @@ export function scaleWords(name: string, s: Scale, size: number, bar = ""): Said
       return { title: `${name}: ${s.count} of ${s.of}`, line: `${more === 1 ? "The next card you lay to its right" : `Of the next ${more} cards you lay to its right, the last`} activates ${timesWord(s.times)}. It keeps its count from turn to turn.` };
     }
     case "foldMend": {
-      // The integrator (2026-12-12): the Fold counts every wall, Turf Wall, Gate Hurdle and Rampart among them. A4 r2
+      // The integrator (2026-12-12): the Fold counts every wall, Turf Wall, Swinging Gate and Rampart among them. A4 r2
       // integrator (2026-12-19, LN443): it counts the other walls, as its face says (`foldCounted`); the line said
       // "drystone walls" over Turf Walls, and "one wall" with none standing.
       // Regression (a fresh player, 2026-12-23): with a second Fold standing the line said "One other wall stands" over two
       // others, which reads as a wrong count. A Fold never counts another, so the line says which walls it counted.
       const beside = s.folds !== undefined;
-      const title = `${name}: ${beside ? `${plural(s.count, "wall", "walls")} besides the Folds` : plural(s.count, "other wall", "other walls")}`;
+      const title = `${name}: ${beside ? `${plural(s.count, "wall", "walls")} besides the Ring Walls` : plural(s.count, "other wall", "other walls")}`;
       const stand = beside
-        ? `${s.count === 0 ? "No wall stands" : s.count === 1 ? "One wall stands" : `${s.count} walls stand`} besides the Folds`
+        ? `${s.count === 0 ? "No wall stands" : s.count === 1 ? "One wall stands" : `${s.count} walls stand`} besides the Ring Walls`
         : s.count === 0 ? "No other wall stands" : s.count === 1 ? "One other wall stands" : `${s.count} other walls stand`;
       if (!s.counts) return { title, line: "Two of these don't add up: only the larger counts, so this one is a plain wall that makes no noise." };
-      const more = s.folds === undefined ? "" : s.folds === 1 ? " The other Fold gives its own on top." : " The other Folds give their own on top.";
+      const more = s.folds === undefined ? "" : s.folds === 1 ? " The other Ring Wall gives its own on top." : " The other Ring Walls give their own on top.";
       return { title, line: `${stand}: each card you lay just left of a wall heals it ${s.gives * size}${s.hitsNone === true ? "" : `; just right, that wall hits for ${s.gives * size}`}.${more}` };
     }
     case "edgeTier": {
@@ -2555,7 +2555,7 @@ export function besideOf(m: Pick<Model, "obs" | "shown" | "view">): readonly Bes
 }
 
 /**
- * A card that stands, as the look draws it by its course data: a wall (Raise the Fold is one), a wall that hits when a card beside it does (one that is never lost is the Turf Wall, else the Gate Hurdle), Temper, Struck Lode,
+ * A card that stands, as the look draws it by its course data: a wall (Ring Wall is one), a wall that hits when a card beside it does (one that is never lost is the Turf Wall, else the Swinging Gate), Temper, Struck Lode,
  * Fault Line, Light the Room, a Lampstone, any other spike, or another thing (the Cairn, a prop). Each of the built things a player
  * meets differs at a glance, and the light that grows is never the Lampstone (LN108).
  */
@@ -2706,7 +2706,7 @@ export const faceCover = (o: DelveObs): string | null => faceCoverCard(o)?.name 
 
 /**
  * Each wall laid in the row as laid whose Work leaves it standing with other health than its face shows, by its block:
- * fired twice, it is built and then mended (T7 r5 fixer, 2026-12-09, looker-rules 6: Swing Through, then a Drystone
+ * fired twice, it is built and then mended (T7 r5 fixer, 2026-12-09, looker-rules 6: Once More, then a Drystone
  * Wall: the face said 10 +5, and the wall stood with 15, which nothing showed), or that the foes bring down and a
  * Rebuild gives back (2026-12-22).
  */
@@ -2777,7 +2777,7 @@ export const faceDiggers = (o: DelveObs): string => diggersNamed(playedGame(o.in
  * at: it hits instead (2.9). Null when none is laid there, it digs in the Work as laid, it reaches, or it never fires
  * (T7 r5 fixer, 2026-12-09, looker-rules 2, looker-first-timer F1: a slate Pick on the Salt's salt-iron face hit for 5,
  * while the face said a Pick laid there digs). A4 r2 fixer (2026-12-19; LN446): by the module's own rule of who digs
- * (course/keepsakes.ts `keptData`, ops/dig.ts `canDig`), so the Auger, which digs a seam of any metal, is never too
+ * (course/keepsakes.ts `keptData`, ops/dig.ts `canDig`), so the Deep Drill, which digs a seam of any metal, is never too
  * soft, and a Pick under Keld's Stamp, which digs no more, is no card too soft but one that hits.
  */
 export function faceSoft(o: DelveObs, uid?: number): Soft | null {
@@ -2809,8 +2809,8 @@ export function digForecast(o: DelveObs): number | null {
  *
  * A4 r2 fixer (2026-12-19; LN446, LN457): the ore each fire takes is the preview's own (CourseTurn `dug`), not a dig
  * sized here from the card's printed digs and the seam's ore before the Work. That dig said a Pick dug under Keld's
- * Stamp, that the Auger hit where it digs any metal, and counted the ore the seam held before a Claim Cairn added to it or
- * Hammer and Gad, or a Pick after Follow the Vein, dug it first (client/test/face-dig.test.tsx: 142 of 360 rows).
+ * Stamp, that the Deep Drill hit where it digs any metal, and counted the ore the seam held before a Digging Cairn added to it or
+ * Strip the Seam, or a Pick after Follow the Vein, dug it first (client/test/face-dig.test.tsx: 142 of 360 rows).
  */
 export function digFires(o: DelveObs, uid?: number): FaceDig | null {
   const on = onFace(o, uid);

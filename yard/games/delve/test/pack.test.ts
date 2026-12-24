@@ -382,7 +382,7 @@ function worked(s: GameState, payload: string): { readonly state: GameState; rea
 }
 
 describe("the roads' seeds and the growing spikes' offer (T4 round 4; T3 rounds 5 and 6, LN92)", () => {
-  it("promise 31: the first morning's three seeds are a Drive Home, Raise the Fold and Temper, in that order, one a road, each its road's scaler, at the starter's tier", () => {
+  it("promise 31: the first morning's three seeds are a Drive Home, Ring Wall and Temper, in that order, one a road, each its road's scaler, at the starter's tier", () => {
     expect(SEEDS.map((sd) => [sd.road, sd.cards])).toEqual([["cairn", ["drive"]], ["mason", ["fold"]], ["edge", ["temper"]]]);
     expect([...SEEDS.map((sd) => sd.road)].sort()).toEqual([...ROADS].sort());
     for (const sd of SEEDS)
