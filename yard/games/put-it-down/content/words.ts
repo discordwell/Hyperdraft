@@ -53,16 +53,16 @@ export const NAMES: Readonly<Record<string, string>> = {
   door: "The Narrow Door", tuner: "The Blind Tuner", soup: "Soup for Two", wedding: "The Wedding", exam: "The Examination", dentist: "The Dentist", cards: "The Last Trick", echo: "The Echo", basket: "The Basket",
 };
 export const GROUP_NAMES: Readonly<Record<string, string>> = { lunch: "Lunch", recital: "She Used to Play", rules: "House Rules", hours: "Quiet Hours", running: "No Running", noon: "Not Before Noon", moving: "Also Moving", school: "No School Today", shore: "Shore Leave", party: "It Would Look So Nice Here", meeting: "The House Meeting", night: "Night Shift", lift: "Full Up", step: "Mind the Step" };
-/** The kinds of stop on the map, and what each holds. */
+/** The kinds of stop on the map, and what each holds. The open door's line and the lift's are ../under.md's, word for word (12-24). */
 export const STOPS = {
-  fight: { name: "Somebody", says: "A fight: people who want it put down." }, hard: { name: "The whole floor", says: "A harder fight: people who are all of one mind." }, shop: { name: "An open door", says: "Keys and a thing for the piano. Each takes some minutes of the morning." },
-  rest: { name: "Nobody home", says: "You can mend broken rungs or tune a key here, for minutes of the morning." }, unknown: { name: "Unknown", says: "Mostly somebody with an offer, sometimes a fight. You see who when you come to it." }, find: { name: "A thing to take up", says: "One thing to stand on the piano. It helps you in every fight from then on." }, boss: { name: "The lift", says: "The last fight of the way up. It is broken one way or another, and people come out of it." },
+  fight: { name: "Somebody", says: "A fight: people who want it put down." }, hard: { name: "The whole floor", says: "A harder fight: people who are all of one mind." }, shop: { name: "An open door", says: "Somebody had a piano put down here. Keys and a thing for yours. Each takes some minutes." },
+  rest: { name: "Nobody home", says: "You can mend broken rungs or tune a key here, for minutes of the morning." }, unknown: { name: "Unknown", says: "Mostly somebody with an offer, sometimes a fight. You see who when you come to it." }, find: { name: "A thing to take up", says: "One thing to stand on the piano. It helps you in every fight from then on." }, boss: { name: "The lift", says: "The last fight before floor 14. The lift works, and people come out of it." },
 } as const;
 
 /** The map: its name, which way it runs (`up`, `down` or `across`), and the title of the page between two acts. */
 export const WAY = { name: "The building", runs: "up", seam: "Further up" } as const;
-/** The last page's title. */
-export const ENDINGS = { won: "Thirteen floors up", lost: "It stays here" };
+/** The last page's title: after the lift it is ../under.md's, word for word (12-24). */
+export const ENDINGS = { won: "Now it really is out of order", lost: "It stays here" };
 /** A key picked out of the deck: the question, what comes of it, and the button. */
 export const PICKS = {
   remove: { ask: "Which key comes out?", gone: "Gone for the rest of the run.", take: "Take it out" },

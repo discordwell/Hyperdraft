@@ -34,7 +34,8 @@ export const EVENTS: Readonly<Record<string, Story>> = {
     ],
   },
   exam: {
-    says: "Hers is tomorrow, and yours is the only piano on the stairs.",
+    // She is the girl the piano is for, come down because she can't wait: ../under.md, word for word (12-24).
+    says: "It is hers, and the exam is tomorrow.",
     named: { turn: "Turn her pages to the end", carry: "Carry it on while she plays" },
     choices: [
       { id: "turn", price: [{ v: "pay", n: 25 }], gain: [{ v: "card", id: "tune" }] },
@@ -66,11 +67,12 @@ export const EVENTS: Readonly<Record<string, Story>> = {
     ],
   },
   basket: {
-    says: "Two coins, a list, and a loaf from yesterday. She can't see who you are.",
-    named: { shop: "Go down for what is on it", loaf: "Eat the loaf" },
+    // It is the basket of the man underneath: this line and "Send him up a key" are ../under.md's, word for word (12-24).
+    says: "He lets it down from the thirty-ninth floor for whoever stops you.",
+    named: { loaf: "Eat the loaf", send: "Send him up a key" },
     choices: [
-      { id: "shop", price: [{ v: "pay", n: 45 }], gain: [{ v: "heal", n: 3 }, { v: "upgrade", n: 1 }] },
       { id: "loaf", price: [{ v: "card", id: "stuck" }], gain: [{ v: "heal", n: 6 }] },
+      { id: "send", price: [{ v: "pay", n: 25 }], gain: [{ v: "remove", n: 1 }] },
     ],
   },
   soup: {
