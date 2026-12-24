@@ -15,7 +15,7 @@ import { pageNeeds } from "./laid.tsx";
 import { LESSON_FIGHTS, LESSON_FOES } from "./lesson.ts";
 import { lessonFirst, told } from "./newcomer.ts";
 import { firstPictures, headsOf, picturesOf } from "./next.ts";
-import type { Shape } from "./shape.tsx";
+import type { Model, Shape } from "./shape.tsx";
 import { allCame, comesFirst, fightNeeds, wantBodies, wantBodiesSoon, wantSets } from "./skin/site.tsx";
 import type { SpotId } from "./spots.ts";
 import { overNeeds } from "./over.tsx";
@@ -117,7 +117,7 @@ export function useNextRun(): void {
 let waited: string | null = null;
 /** The shell's `GameClient.needs`: a page comes with what draws it (laid.tsx), a picture of the story with its painting (over.tsx), and a fight with its place and who is in it. Its cards are dealt once it has come, so the page shows none of their pictures yet: they are named here, with the kerb's and the heads of who comes, and have the line behind the bodies. */
 export const needs: NonNullable<GameClient<Shape>["needs"]> = (page, obs) => {
-  const script = pageNeeds(page), model = page.startsWith("over:") ? told()?.getSnapshot().model : undefined;
+  const script = pageNeeds(page), model = page.startsWith("over:") ? (told()?.getSnapshot().model as Model | undefined) : undefined;
   if (model !== undefined) return overNeeds(page, model);
   const enc = page.split(":")[0] === "fight" ? encounterOf(obs) : null;
   if (obs === null || enc === null) return script;
