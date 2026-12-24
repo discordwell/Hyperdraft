@@ -201,7 +201,7 @@ const RULES: Readonly<Record<string, string>> = {
 /** The kin by what they are; one that is not here is told by its turns. */
 const KIN_RULES: Readonly<Record<string, string>> = {
   kin_thread: "Whatever hits it is stung, and so is whatever it hits.", kin_tentacle: "Whatever hits it is stung, and so is whatever it hits.",
-  kin_cookie: "It bites your biggest animal, and what it bites off is gone for this fight.",
+  kin_cookie: "It bites your biggest animal, which stays that much smaller until it leaves your floor.",
   kin_silky: `It strikes whoever has lost health this turn: you, ${foeName("hunter_boss_1b")}, or both.`,
   kin_sponge: "It never strikes. The crab holds it in front of the biggest of yours that strikes.",
   kin_waver: "It strikes every turn, and it grows each time.",

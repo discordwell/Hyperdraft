@@ -25,8 +25,8 @@ export const UNKNOWNS: readonly Unknown[] = ([1, 2, 3] as const).flatMap((act) =
 
 /** What holds for all of them, said once. */
 export const UNPAID = "A way you cannot pay for is not offered.";
-/** Whether a price of this Unknown may be more than she has. Health never is: it leaves her 1. */
-export const mayLack = (u: Unknown): boolean => u.ways.some((w) => w.sign !== null && w.sign.pays.what !== "nothing" && w.sign.pays.what !== "health");
+/** Whether a price of this Unknown may be more than she has. */
+export const mayLack = (u: Unknown): boolean => u.ways.some((w) => w.sign !== null && w.sign.pays.what !== "nothing");
 
 /** What comes of it whichever way she takes, or null. */
 export const bringsSaid = ({ brings }: Unknown): string | null => (brings === null ? null : `Whichever way you take: ${brings.gives}`);

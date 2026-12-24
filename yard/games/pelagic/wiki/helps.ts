@@ -34,7 +34,7 @@ export const HELPS: Readonly<Partial<Record<FightKey, string>>> = {
   "a2-first-cold": "It eats its own dead and strikes once more a turn for each. So don't sink its squid. Put guards before them that are too weak to sink them, such as ghosts, use no Heat ink, and strike the hunter.",
   "a2-seal": "While it sleeps the seal does nothing, and it sleeps until turn 5 or until one hit takes 3 or more from it. Use those turns to cast followers and feed them, then wake it with all of them at once. But each turn it sleeps gives it 15 health.",
   "a2-oarfish": "No hit takes more than 4 health from it, so a giant does no more here than a follower with 4 power. Send as many as you can. One that strikes several times, such as Frilled Shark, counts each time.",
-  "a2-cookies": "They bite your biggest follower, and what they bite off is gone for this fight. Put a guard before each of them. A ghost or a fry is enough.",
+  "a2-cookies": "They bite your biggest follower, and it stays that much smaller until it leaves your floor. Put a guard before each of them. A ghost or a fry is enough.",
   "a2-blackfish": "It is strongest on turns 2 and 5 and weaker on each turn after. Keep your guards at home on those two, and send everybody on turns 4 and 7, when it is weakest.",
   "a2-fangtooth": "Each follower on your floor makes every strike of its 1 stronger, and ghosts and fry count too. So have a few good ones here and leave the other places empty.",
   "a2-red": "Nothing but Sting finds it while two Lightfish shine, and you can't send a striker at them. But they strike every turn, and a guard with 2 power sinks one. Heat ink sinks them all. Glow ink puts them all out for one turn, and in that turn your strikes find it.",

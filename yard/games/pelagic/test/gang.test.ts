@@ -106,8 +106,8 @@ describe("an Unknown", () => {
     expect(runOf(after).pending).toBeUndefined();
   });
 
-  it("a way that brings a kit piece adds it to the kit, and a price in health never takes her below 1", () => {
-    const s = atUnknown("a1-net", { hp: 2 });
+  it("a way that brings a kit piece adds it to the kit, and takes its price in health", () => {
+    const s = atUnknown("a1-net", { hp: amounts.littleHealth + 1 });
     const after = take(s, way("a1-net", 0));
     expect(fallRunOf(after.run).kit).toEqual(["kit-freed"]);
     expect(after.run.hp).toBe(1);
@@ -117,6 +117,15 @@ describe("an Unknown", () => {
   it("a way is dealt only when it can be taken on arrival: no card at the shop's price without the catch", () => {
     const price = mapped.content.economy.cardPrice.common;
     expect(keys(atUnknown("a1-lanterns", { gold: price - 1 }))).toEqual([way("a1-lanterns", 1), way("a1-lanterns", 2)]);
+  });
+
+  it("and no way at a price in health she does not have: she always has some left", () => {
+    // Regression (played on the Mac, 2026-12-24): at 3 health a way for 5 was offered, and left her at 1.
+    const { littleHealth } = amounts;
+    expect(keys(atUnknown("a1-net", { hp: littleHealth }))).toEqual([way("a1-net", 1)]);
+    const s = atUnknown("a1-net", { hp: littleHealth + 1 });
+    expect(keys(s)).toEqual([way("a1-net", 0), way("a1-net", 1)]);
+    expect(take(s, way("a1-net", 0)).run.hp).toBe(1);
   });
 
   it("where every way has a price she can swim on, and pays and gets nothing", () => {

@@ -154,6 +154,11 @@ export const reading: RoleReading = {
 const printed = (g: Game, kw: KeywordName): boolean =>
   Object.keys(g.content.cards).some((id) => cardOf(g, id)?.faces.some((f) => f.keywords.some((k) => k.kw === kw)) === true);
 
+type Asked = NonNullable<GameTerms["questions"]>;
+/** Several lists of questions as one: a page that more than one has answers all of theirs, the first list's first. */
+const byPage = (...lists: readonly Asked[]): Asked =>
+  Object.fromEntries([...new Set(lists.flatMap((l) => Object.keys(l)))].map((page) => [page, lists.flatMap((l) => l[page] ?? [])]));
+
 /** The game's words, from its own data and tuning. */
 export function termsOf(g: Game): GameTerms {
   const t = fallTuning(g);
@@ -296,6 +301,7 @@ export function termsOf(g: Game): GameTerms {
     row(TERM.young, "Young N", "keyword", ["Young"], `You can cast it for ${t.young} mana as a 1/1. Until it has eaten N food it does nothing its card says, not even as it joins.`, [
       `A Young follower can be cast whole for its cost, or small for ${t.young} mana.`,
       "Once a Young one has eaten enough it has its full body and words, and it joins: what its card does as it joins, it does then.",
+      "Growing up does not make a Young one new: cast on an earlier turn, it can strike the turn it grows up.",
     ], "young fed"),
     ...(printed(g, "guest") ? [row(TERM.guest, "Guest", "keyword", ["Guest", "guests?"], "Play it on to one of your followers, and the two are one creature with both bodies. Or play it by itself.", ["A guest takes no place on your floor.", `A follower carries ${numberWord(t.guests)} guests at most.`, "When its host leaves, a guest stands by itself, unhurt."], "guest")] : []),
     row(TERM.shoal, "Shoal", "keyword", ["Shoal"], "When it strikes, it has +1 power for each other follower that strikes this turn.", ["Shoal adds power for that strike alone."], "shoal"),
@@ -369,7 +375,7 @@ export function termsOf(g: Game): GameTerms {
     row(TERM.kit, "Friends", "term", ["friends"], "Those you met on the way. They stand with you in the last fight.", ["Your friends join as the last fight opens, as many as your floor has places for.", "The rest of your friends join as places come free."], ""),
   ];
   const gone = (rule: string | undefined): boolean => rule !== undefined && idle.has(rule.slice(FALL.length + 1));
-  return { game: "pelagic", terms: terms.flatMap((x) => (gone(x.rules[0]) ? [] : [{ ...x, rules: x.rules.filter((id) => !gone(id)) }])), pages: [...OWN_PAGES, ...UNKNOWN_PAGES], names: thingNames(g), questions: { ...QUESTIONS, ...cardQuestions(DECK_CARDS), ...keepsakeQuestions(g) } };
+  return { game: "pelagic", terms: terms.flatMap((x) => (gone(x.rules[0]) ? [] : [{ ...x, rules: x.rules.filter((id) => !gone(id)) }])), pages: [...OWN_PAGES, ...UNKNOWN_PAGES], names: thingNames(g), questions: byPage(QUESTIONS, cardQuestions(DECK_CARDS), keepsakeQuestions(g)) };
 }
 
 /** Pelagic's terms, read from the pack. */

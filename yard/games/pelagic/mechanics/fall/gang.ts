@@ -272,10 +272,10 @@ function healthPrice(game: Game, c: WayCost): number {
   return c.size === "some" ? a.someHealth : a.littleHealth;
 }
 
-/** Whether a way can be taken now. */
+/** Whether a way can be taken now: one she cannot pay for is not offered, and health she has no more of than the price pays for none. */
 export function wayOpen(game: Game, run: RunState, stop: string, w: UnknownWay): boolean {
   if (!offered(game, w)) return false;
-  if (catchPrice(game, w.cost) > run.gold) return false;
+  if (catchPrice(game, w.cost) > run.gold || healthPrice(game, w.cost) >= run.hp) return false;
   if (w.cost.pay === "follower" && givable(game, run, "follower").length === 0) return false;
   if (w.cost.pay === "trick" && givable(game, run, "trick").length === 0) return false;
   switch (w.gain.get) {
@@ -519,14 +519,12 @@ function menu(game: Game, run: RunState, r: FallRun | null, at?: HubAt): readonl
   return p !== undefined && p.stop === u.stop && p.act === run.act ? pendingOffers(game, run, p) : wayOffers(game, run, u.stop, u.piece);
 }
 
-/** Health a way costs: never below 1, so a price never ends the run. */
+/** Health a way costs. She has more than that (`wayOpen`), so a price never ends the run. */
 function loseHealth(sim: Sim, n: number): void {
+  if (n === 0) return;
   const run = sim.state.run;
-  const after = Math.max(1, run.hp - n);
-  const delta = after - run.hp;
-  if (delta === 0) return;
-  run.hp = after;
-  sim.log.emit({ e: "hp", unit: { unit: "player" }, delta, after, cause: "damage" });
+  run.hp -= n;
+  sim.log.emit({ e: "hp", unit: { unit: "player" }, delta: -n, after: run.hp, cause: "damage" });
 }
 
 /** A way's gain that needs no choice; the run state after it. */

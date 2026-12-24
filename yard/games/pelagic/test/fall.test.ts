@@ -180,6 +180,11 @@ describe("the floor", () => {
   it("one that goes back to the hand loses its growth, its damage and its place", () => {
     expect(at({ floor: ["big^3"], hand: ["pull"] }).cast("pull", { name: ["big"] }).cast("big").floor).toEqual(["big 5/5"]);
   });
+  it("a Young one that has stood since an earlier turn is not new as it grows up, and strikes that turn", () => {
+    const at = (w: Water): Water => w.cast("wreckfish", { young: true });
+    expect(at(new Water({ hand: ["wreckfish", "gobble"], food: 3 })).end().cast("gobble", { name: ["wreckfish"] }).end([["wreckfish", "s"]]).dealt).toBe(4);
+    expect(() => at(new Water({ hand: ["wreckfish", "gobble"], food: 3 })).cast("gobble", { name: ["wreckfish"] }).end([["wreckfish", "s"]])).toThrow("was refused");
+  });
   it("a new follower strikes from her next turn, and guards at once", () => {
     const w = at({ hand: ["big"] }).cast("big");
     expect(() => w.end([["big", "s"]])).toThrow();
@@ -339,6 +344,13 @@ describe("a fight opens", () => {
         expect([seed, turn, a > 0 || !left.includes(true), b > 0 || !left.includes(false)]).toEqual([seed, turn, true, true]);
       }
     }
+  });
+  it("and Hard's Silt is no card to play: one that can be played comes up in its stead", () => {
+    // Regression (played on the Mac, 2026-12-24): a turn began on two sources and a Silt with Nip still in the deck.
+    const given = { hunt: "a1-first-fangs", hard: true, hand: [], sources: ["source-glow", "source-glow"] } as const;
+    const sources = ["source-glow", "source-glow", "source-glow"];
+    expect(new Water({ ...given, deck: [...sources, "silt", "nip", "scraps"] }).end().hand).toContain("nip");
+    expect(new Water({ ...given, deck: ["silt", ...sources, "nip", "scraps"] }).end().hand).toContain("nip");
   });
   it("with a stone for Act 2 and two for Act 3: she picks their colours before anything else, and they pay each turn", () => {
     let s = fightOf(pack, "a2_red", [...deck, "still"], { act: 2 });
