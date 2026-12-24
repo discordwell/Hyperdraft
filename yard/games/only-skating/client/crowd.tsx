@@ -86,7 +86,8 @@ export function CrowdAsk(props: { readonly crowd: CrowdView; readonly says: Said
       <div style={{ display: "flex", gap: u(z.gap), justifyContent: "center", alignItems: "stretch", paddingRight: u(guest) }}>
         {asks.map((a) => <Answer key={a.kind} ask={a} step={props.crowd.step} z={z} w={w} beside={p} />)}
       </div>
-      <p data-words="prompt" style={{ margin: 0, fontSize: p ? "var(--fs-sm)" : "var(--fs-lg)", textAlign: "center" }}>{crowdRule(props.crowd.step)}</p>
+      {/* On a phone it lies on the kerb's iron, over what stands there: on a ground of its own, as what is said has. */}
+      <p data-words="prompt" style={{ margin: 0, fontSize: p ? "var(--fs-sm)" : "var(--fs-lg)", textAlign: "center", ...(p ? { padding: "0 10px", borderRadius: "var(--radius)", background: "var(--caption, var(--ink))" } : {}) }}>{crowdRule(props.crowd.step)}</p>
     </div>
   );
 }
