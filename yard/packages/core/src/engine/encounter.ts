@@ -693,6 +693,7 @@ export function arrivalOrigin(es: EncSim, enemy: EnemyId): EnemyOrigin {
  */
 export function addEnemy(es: EncSim, enemy: EnemyId, arrival: Arrival): EnemyUid {
   const added = newEnemy(es, enemy, arrival);
+  es.game.rules.goals.renew(es);
   // 2026-12-19 (LN466, the owner: "Artifact that makes everything cracked doesn't fire on new entrants"): a relic that
   // gives every enemy something as the encounter starts gives it to each later arrival here, now, in the middle of
   // whatever brought it in (a wave, a summon, a module's arrival), so the enemy turn's rule 53 sees it.

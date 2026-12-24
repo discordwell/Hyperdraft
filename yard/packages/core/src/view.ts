@@ -7,6 +7,7 @@
 import type { CardUid, EnemyUid, StepKey } from "./ids.ts";
 import type { StatusTable, Statuses } from "./statuses.ts";
 import { CLASSIC_STATUSES, noStatuses } from "./statuses.ts";
+import { onHimself } from "./query.ts";
 import type { EventBlock, GameEvent, LogEntry, TrackBeat, TrackStep, Zone } from "./events.ts";
 import type { StepDef } from "./content.ts";
 import type { Sym } from "./symbols.ts";
@@ -51,8 +52,9 @@ export function stepSize(def: StepDef): number | null {
   return null;
 }
 
+/** The track as a screen follows it event by event. What a man's own step asks is his health, which no event of the track tells: a screen counts it off what it shows of him (query.ts `symbolsOfHealth`). */
 export function trackBeats(progress: CaseProgress): TrackBeat[] {
-  return progress.beats.map((b) => ({ steps: b.steps.map((s): TrackStep => ({ key: s.key, placed: s.placed, size: stepSize(s.def), filled: s.filled, ...(s.lost === true ? { lost: true as const } : {}), ...(s.over === true ? { over: true as const } : {}) })) }));
+  return progress.beats.map((b) => ({ steps: b.steps.map((s): TrackStep => ({ key: s.key, placed: s.placed, size: onHimself(s.def) === null ? stepSize(s.def) : null, filled: s.filled, ...(s.lost === true ? { lost: true as const } : {}), ...(s.over === true ? { over: true as const } : {}) })) }));
 }
 
 export function meterView(progress: CaseProgress): number | null {

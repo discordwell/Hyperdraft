@@ -26,7 +26,7 @@ import { projectView } from "../view.ts";
 import type { MechanicId } from "../mechanic.ts";
 import type { IntentActor } from "../rng-keys.ts";
 import { rngKeys } from "../rng-keys.ts";
-import { hash32, shuffled } from "../rng.ts";
+import { hash32, rollShuffle, shuffled } from "../rng.ts";
 import { answerOf } from "./answer.ts";
 import { cloneState } from "./clone.ts";
 import { blowsToCome } from "./enemy-turn.ts";
@@ -256,35 +256,61 @@ export function redrawPiles(s: GameState, sampleSeed: Seed): void {
 export type UnseenKind = (card: CardInstance) => string;
 const byCard: UnseenKind = (c) => `${c.card} ${c.tier}`;
 
-/** The kinds of card among those nobody has seen, in an order that says nothing of how they lie. A pile that is empty is dealt again from the spent one. */
-function kindsUnseen(s: GameState, kind: UnseenKind): readonly (readonly CardUid[])[] {
-  if (s.screen.screen !== "encounter") return [];
-  const { unseen, discard } = s.screen.enc.piles;
+/** The kinds of card among these, in an order that says nothing of how they lie. */
+function kindsOf(s: GameState, uids: readonly CardUid[], kind: UnseenKind): readonly (readonly CardUid[])[] {
   const of = new Map<string, CardUid[]>();
-  for (const uid of [...(unseen.length > 0 ? unseen : discard)].sort((a, b) => a - b)) {
+  for (const uid of [...uids].sort((a, b) => a - b)) {
     const k = kind(s.run.deck[uid]!);
     of.set(k, [...(of.get(k) ?? []), uid]);
   }
-  return [...of].sort(([a], [b]) => (a < b ? -1 : 1)).map(([, uids]) => uids);
+  return [...of].sort(([a], [b]) => (a < b ? -1 : 1)).map(([, those]) => those);
+}
+
+/** With no more than this left of the unseen cards, what is drawn in a turn may reach the spent ones, shuffled in again. */
+const NEAR_THE_END = 5;
+/** The kinds among the cards nobody has seen, and among the spent ones where they may be dealt again this turn. */
+function kindsUnseen(s: GameState, kind: UnseenKind): { readonly unseen: readonly (readonly CardUid[])[]; readonly spent: readonly (readonly CardUid[])[] } {
+  if (s.screen.screen !== "encounter") return { unseen: [], spent: [] };
+  const { unseen, discard } = s.screen.enc.piles;
+  return { unseen: kindsOf(s, unseen, kind), spent: unseen.length > NEAR_THE_END ? [] : kindsOf(s, discard, kind) };
 }
 
 /** How many ways `redrawOtherwise` can deal the unseen cards: with each kind of them on top once, and never fewer than three. */
-export const waysUnseen = (s: GameState, kind: UnseenKind = byCard): number => Math.max(3, kindsUnseen(s, kind).length);
+export function waysUnseen(s: GameState, kind: UnseenKind = byCard): number {
+  const { unseen, spent } = kindsUnseen(s, kind);
+  return Math.max(3, unseen.length, spent.length);
+}
 
 /**
  * `redrawPiles`, with the unseen cards as unlike the other ways as they can lie: the `way`th kind of them on top, then one
- * of each kind after it in turn. What comes the same in every way does not hang on a card nobody has seen, so it may be
- * told; what a seeded shuffle or two have in common may only be likely.
+ * of each kind after it in turn; and where the pile is near its end, a seed that deals the `way`th kind of the spent cards
+ * first. What comes the same in every way does not hang on a card nobody has seen, so it may be told; what a seeded shuffle
+ * or two have in common may only be likely.
  */
 export function redrawOtherwise(s: GameState, way: number, kind: UnseenKind = byCard): void {
-  const kinds = kindsUnseen(s, kind);
+  const { unseen: kinds, spent } = kindsUnseen(s, kind);
   redrawPiles(s, seed(way + 1));
-  if (s.screen.screen !== "encounter" || s.screen.enc.piles.unseen.length === 0) return;
+  if (s.screen.screen !== "encounter") return;
+  const { enc } = s.screen;
+  if (spent.length > 1) {
+    const first = spent[way % spent.length]!;
+    // Regression (2026-12-24): with two cards in the spent pile and none to draw, three seeds dealt the same one first, and the page
+    // said what The Other Mr. Sloane would do with it.
+    for (let k = 0; k < SEEDS_TRIED; k++) {
+      const at = seed(hash32(seed(way + 1), rngKeys.sampleUnseen(), k));
+      if (!first.includes(rollShuffle({ ...s.run, seed: at }, rngKeys.shuffle(enc.key, enc.shuffles + 1), enc.piles.discard)[0]!)) continue;
+      s.run = { ...s.run, seed: at };
+      break;
+    }
+  }
+  const n = enc.piles.unseen.length;
+  if (n === 0) return;
   const out: CardUid[] = [];
-  for (let k = 0; out.length < s.screen.enc.piles.unseen.length; k++) for (let i = 0; i < kinds.length; i++) out.push(...kinds[(way + i) % kinds.length]!.slice(k, k + 1));
+  for (let k = 0; out.length < n; k++) for (let i = 0; i < kinds.length; i++) out.push(...kinds[(way + i) % kinds.length]!.slice(k, k + 1));
   // With one kind alone the cards themselves take turns on top.
-  s.screen.enc.piles.unseen = kinds.length > 1 ? out : [...out.slice(way % out.length), ...out.slice(0, way % out.length)];
+  enc.piles.unseen = kinds.length > 1 ? out : [...out.slice(way % n), ...out.slice(0, way % n)];
 }
+const SEEDS_TRIED = 200;
 
 /** What several ways it could go have in common, in order: what is sure of them all. */
 export function inCommon(ways: readonly (readonly string[])[]): readonly string[] {
