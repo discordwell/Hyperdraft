@@ -23,9 +23,8 @@ export const HELD = "held";
 const NAMED: Readonly<Record<string, string>> = { "Great Swing": "great", Backswing: "back", Shakedown: "shake", "Grab at the Wheels": "grab", "Warm Embrace": "grab", "Straighten It": "straighten", "Hang It Up": "nail", "Frame It": "frames", "Tip a Cart In": "carts", "Please Don't Touch": "pieces", "Reach Out of Her": HELD, Cannon: "fires" };
 /** What has hold of her as it lands, and pulls her to whoever has it (the shell's game.ts Beat "attack" `pulls`): a hand, a wrench, a hook. */
 export const pullsHer = (using: string | undefined): boolean => using === "grab" || using === "hook" || shakesHer(using);
-/** Who has her by the strap shakes her on it, and what he takes jumps out of her as he does it the second time, so long after it lands, ms at Normal. */
+/** Who has her by the strap shakes her on it, and what he takes jumps out of her from the first of it on. */
 export const shakesHer = (using: string | undefined): boolean => using === "shake";
-export const JUMPS_OUT = 190;
 /**
  * What a foe's act is made with, in the words a body's blows go by (bodies.ts `STRIKES`): what else it does to her, or the
  * way its hits are done; and one that hits nobody by what it does in place of that.

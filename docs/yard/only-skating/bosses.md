@@ -149,7 +149,7 @@ of three decks. **To check him:** `test/{bosses,map,story,place-sign,spots1,pack
   the Wagon, and it loses 40. She can't name the Wagon while a man stands before it, but a landing on the men goes on
   through them and into it, as every landing does.
 - **What she sees as she plays:** the men take her Block from left to right, and each one's sign turns from the 2 to a
-  crowbar and a 40 as soon as her Block covers him. The Wagon's bar shows what they are about to take off it.
+  small Wagon, a minus and 40 as soon as her Block covers him. The Wagon's bar shows what they are about to take off it.
 - **It grows:** as turn 1 ends the doors slam and plates come down over them: 270 Block, which stays. With each of its
   moves it calls the next men up, and one more than last time: 3, 4, 5, and then 5. The next men come up in front of it,
   never behind.
@@ -216,7 +216,7 @@ Counted before the guns, the same doors: careful on Hard 3, 20, 60 in 2.9 turns 
 57, 3.0 turns, 4.0; careful on Regular 8, 67, 25, 2.2 turns, 0.8; a newcomer 4.2 turns, 10.2, and it ended 6 of 60 where the
 old one ended 46 of 220. It is the shortest of the bosses, and three turns is what a first act's last fight has here.
 
-Where the page led away from the plan: what a man will do is on him as a sign (a crowbar and the 40), and Ride On says how many
+Where the page led away from the plan: what a man will do is on him as a sign (the Wagon, a minus and the 40), and Ride On says how many
 plates that makes before she takes it, so the Wagon's own bar doesn't show it as well. One number, in one place, is enough.
 Every LAND says the same of the men it leaves standing, because that is the choice each turn: three felled, or three plates.
 When the plates are what brings it down, both say **Down it goes**.
@@ -541,7 +541,7 @@ first step and what of it gets past Block, the step from which he stays down, an
     and nobody else, and so would more health.
 
 ## 3c. The Collection (`a3-collection`), a way he fights: built
-> **The first trick of a kind drops 25 on you. Then that kind counts double.**
+> **The first trick of a kind drops 25 on you. Then that kind's points double.**
 
 Another way he fights, built on 2026-12-24 in `mechanics/line/spots-bosses.ts`, where its numbers are (`COLLECTION`). The
 scene before it, the reward and the story are the ones of every way; his first line there is "Now you're standing under it."
@@ -550,8 +550,8 @@ scene before it, the reward and the story are the ones of every way; his first l
   for flips. Each wears its kind's sign and what it hits for (`client/skin/spots/hung.ts`, `client/hung.tsx`).
 - **The rule:** the first trick of a kind brings its piece loose, and it swings in over her. As her turn ends, landed or
   ridden, it falls on her for 25, less her Block, and goes on over the edge into the pool. From her next turn it stands
-  there with a ×2 on it, and every trick of that kind counts double. A card of two kinds brings two pieces down; one with no
-  symbol, none.
+  there with a ×2 on it, and the points of every trick of that kind count double, of those already in the line as well: the card
+  says the doubled number in her hand. A card of two kinds brings two pieces down; one with no symbol, none.
 - **He gets up once.** When he falls, chains come down for the pieces that stand in the pool and haul them up again, and he
   is there with 4,200 health where he had 3,000. What she had brought loose by then still comes down on her as that turn ends,
   with his own blow, and it is hers from then on. It says so on him, under the pointer, from the first turn, and LAND says it
@@ -566,7 +566,7 @@ scene before it, the reward and the story are the ones of every way; his first l
 - **It asks a small deck** to bring them down one a turn, behind Block for one piece and for him, and to use each before
   the next.
 - **It asks a big deck** whether to take 50 or 75 at once on the first turn, when he does nothing himself, for a second turn
-  that counts double throughout.
+  whose points all count double.
 - **No landing ends it,** however large: what it had to spare is lost, and the next line starts from nothing, with only those
   kinds doubled whose pieces fell in that turn. A deck whose turn goes on after it lands can do both in one.
 - **On Regular:** 65 in 100 of his health, 10 a piece, 8 for his own blow. That is still more health than the Receiver's there, the
@@ -821,7 +821,7 @@ the map and the wiki say the same numbers from the same row.
 
 ## What I am least sure of
 
-- **Whether the two men are read at a glance.** The sign over a man turns from his 2 into a crowbar and a 40 as her Block
+- **Whether the two men are read at a glance.** The sign over a man turns from his 2 into the Wagon and −40 as her Block
   covers him. On the page it reads; somebody who hasn't read the board has not been asked.
 - **A deck that can't tip a pot in a turn.** The first is tipped on turn 1 or 2 in 18 fights of 30, but in six not before the
   fourth, and in two never. It gets 25 hotter meanwhile. A line that grows from turn to turn gets there; whoever has neither is stuck behind it.

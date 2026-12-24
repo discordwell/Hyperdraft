@@ -22,7 +22,7 @@ import { aboard } from "../skin/aboard.ts";
 import { BOOT, DIE } from "../skin/below/names.ts";
 import { makeCast } from "../skin/cast.ts";
 import { TURNS_OVER } from "../skin/plays.ts";
-import { layoutOf, placeIn } from "../table.tsx";
+import { drawnOver, layoutOf, placeIn } from "../table.tsx";
 import { blankCanvas } from "./canvas.ts";
 import { readBare } from "./glb.ts";
 
@@ -159,5 +159,10 @@ describe("the Colonel on his wagon", () => {
     const stood = head();
     for (let i = 0; i <= 10; i++) at(1.2 + i / 60, { hit: 1 });
     expect(head().x - stood.x).toBeGreaterThan(0.03);
+  });
+
+  it("has the wagon as large where the stage is painted: its picture, with him on it, stands higher than the wagon by as much as he does", () => {
+    expect(Math.abs(drawnOver("enemy/pay_wagon")! - topOf("enemy/pay_wagon")!)).toBeLessThan(0.1);
+    expect(drawnOver("enemy/trooper")).toBeNull();
   });
 });
