@@ -98,8 +98,12 @@ export class Travel {
     return t.way - this.way;
   }
 
+  /**
+   * The harder she pulls the sooner she is at it. Regression (films, 2026-12-24): at Fast a boss's wreck still stood behind
+   * what he paid as that rolled in.
+   */
   private get gathers(): number {
-    return GATHER.ms + GATHER.car * this.cars;
+    return (GATHER.ms + GATHER.car * this.cars) / this.pull ** 0.7;
   }
 
   /** A car is about to fire: the train runs quicker, or goes on running hard. */

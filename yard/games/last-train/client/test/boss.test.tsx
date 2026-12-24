@@ -19,7 +19,9 @@ import { fightStart } from "../../players/record.ts";
 import { SETTLES_MS, comingOf } from "../arrival.ts";
 import { isPainted } from "../art.tsx";
 import { hurriesFall } from "../fight.tsx";
+import { GOES } from "../going.ts";
 import { client } from "../index.tsx";
+import { speedFactor } from "../../../../packages/shell/src/stage/timing.ts";
 import { Arrival } from "../rail/arrival.ts";
 import { COMES, FALLS, RUNS, valueAt } from "../rail/falls.ts";
 import type { Going } from "../rail/parts.ts";
@@ -453,6 +455,20 @@ describe("the page a boss is paid on", () => {
     expect(plain!.way).toBeLessThan(900);
     expect(past!.way).toBeGreaterThanOrEqual(899);
     expect(past!.ms).toBe(plain!.ms);
+  });
+
+  // Regression (films, 2026-12-24): what he paid rolled in at Fast with his wreck still behind the last of it.
+  it("has most of his wreck's way behind it by the time what he paid comes at Fast", () => {
+    const [near, far] = [0, 4000].map((least) => {
+      const t = new Travel();
+      t.load(6);
+      t.stand(true, false);
+      t.pulls(least);
+      const from = t.way;
+      for (let ms = 0; ms < (GOES.after + GOES.runs / 2) * speedFactor.fast; ms += 8) t.step(8);
+      return t.way - from;
+    });
+    expect(far!).toBeGreaterThan(2.4 * near!);
   });
 });
 
