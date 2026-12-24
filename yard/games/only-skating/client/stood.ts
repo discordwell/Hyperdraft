@@ -56,9 +56,9 @@ export type Laid = {
 };
 
 /** What a page that ended so shows of the last fight. */
-export function laidEnd(m: Pick<Model, "obs" | "shown" | "stood" | "ends">, ending: Ending, box: DesignBox): Laid {
+export function laidEnd(m: Pick<Model, "obs" | "shown" | "stood">, ending: Ending, box: DesignBox): Laid {
   const stood = m.stood ?? null, act = pageObs(m)?.run.act ?? 1, place = stood?.place ?? placeOfFight(act, ""), l = layoutAt(box, stood?.foes ?? [], place), { w: W, h: H } = box.size, { hero } = l;
-  const seen = ending === "lost" && m.ends?.how === "lost" ? leftStanding() : null;
+  const seen = ending === "lost" ? leftStanding() : null;
   const at = l.foes.find((f) => (seen?.him == null ? f.uid === stood?.by : FIG.foe(f.uid) === seen.him.who)), enemy = stood?.foes.find((f) => f.uid === at?.uid)?.enemy;
   // Where the last blow threw her: how far, the stage says.
   const fell: Standing = { feet: { x: hero.feet.x + (seen?.her.thrown ?? 0) * hero.height, y: hero.feet.y }, height: hero.height };

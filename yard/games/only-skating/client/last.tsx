@@ -27,7 +27,7 @@ export type LastPicture = { readonly her: Stood & { readonly thrown: number }; r
 type Pool = { readonly x: number; readonly y: number; readonly rx: number; readonly ry: number };
 
 /** It gets dark over this long from when she lies, ms at Normal, to so much of black. */
-const DARKENS = { ms: 300, to: 0.9 } as const;
+export const DARKENS = { ms: 300, to: 0.9 } as const;
 /** The light on each: its middle from the feet, how far it reaches, in the heights of whoever it is on, and how much wider it is as it begins to close in. She lies on her back behind her feet. */
 const LIGHT = { her: { x: -0.55, y: -0.14, rx: 1, ry: 0.5 }, him: { x: 0, y: -0.5, rx: 0.62, ry: 0.72 }, from: 2.4 } as const;
 /** A light is whole so far out, a share of its reach, and gone at so much more than all of it. */
@@ -59,7 +59,7 @@ export function lastPicture(l: Pick<FightLayout, "hero" | "foes">, by: FigureId 
 
 /** The last picture there was, for the page that comes of it (`leftStanding`). */
 let left: LastPicture | null = null;
-/** How the two of them stood on the last frame of the fight that lost the run, in px of its page, so that the page after it can go on from there: null where nothing moved, or no fight was seen to end. */
+/** How the two of them stood on the last frame of the fight that lost the run, in px of its page, so that the page after it can go on from there, and stands so until the next fight: null where nothing moved, or no fight was seen to end. */
 export const leftStanding = (): LastPicture | null => left;
 
 /** The dark is painted this many times smaller than the page: it has no edge anywhere. */

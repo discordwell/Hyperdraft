@@ -26,7 +26,7 @@ import { useNextRun } from "./first.ts";
 import type { Owned } from "./her-board.tsx";
 import { BOARD_HIGH, HerBoard } from "./her-board.tsx";
 import { KerbStone, kerbH, kerbOf } from "./kerb.tsx";
-import { lightOf, paintDark } from "./last.tsx";
+import { DARKENS, lightOf, paintDark } from "./last.tsx";
 import { marginOf, underCorner } from "./margins.ts";
 import { overPictures } from "./over.tsx";
 import { paceOf, usePaceVars } from "./pace.ts";
@@ -102,13 +102,13 @@ function Ground(props: { readonly at: Laid; readonly as: Ending; readonly box: D
 /** How many pictures the way of the dark is told in: between two of them it goes evenly. */
 const STEPS = 12;
 
-/** The dark of the fight's last picture (last.tsx), with its light on both of them: it goes along with the picture as that comes nearer. */
+/** The dark of the fight's last picture (last.tsx), with its light on both of them: it goes along with the picture as that comes nearer, once, where the page has come out of the fight just now. */
 function Dark(props: { readonly at: Laid; readonly box: DesignBox }) {
-  const { her: at, him, part, last } = props.at, { w, h } = props.box.size, store = useStore(), pace = store.clock.frozen() ? 0 : paceOf(useSnap().shell.settings);
-  const canvas = useRef<HTMLCanvasElement>(null), alone = useRef<HTMLCanvasElement>(null), k = w / part.w, comes = last !== null && pace > 0;
+  const { her: at, him, part, last } = props.at, { w, h } = props.box.size, store = useStore(), { model, shell } = useSnap(), pace = store.clock.frozen() ? 0 : paceOf(shell.settings);
+  const canvas = useRef<HTMLCanvasElement>(null), alone = useRef<HTMLCanvasElement>(null), k = w / part.w, [now] = useState(model.ends != null), comes = now && last !== null && pace > 0;
   const on = ({ feet, height }: Laid["her"]) => ({ feet: { x: (feet.x - part.x) * k, y: (feet.y - part.y) * k }, height: height * k });
   const her = on(at), his = him === null ? null : { who: FIG.foe(him.uid), ...on(him) }, dawns = comes && last.him === null && his !== null;
-  // Half a page more on every side: nearer or further, all of the page lies in it.
+  // Half a page more on every side, and beyond that it is as dark as it gets.
   useLayoutEffect(() => {
     paintDark(canvas.current, lightOf({ her, him: his }, Number.POSITIVE_INFINITY), -w / 2, -h / 2);
     paintDark(alone.current, lightOf({ her, him: null }, Number.POSITIVE_INFINITY), -w / 2, -h / 2);
@@ -122,7 +122,7 @@ function Dark(props: { readonly at: Laid; readonly box: DesignBox }) {
       return `${(i * 100) / STEPS}% { transform: translate(${(part.x - go(was.x, part.x)) * now}px, ${(part.y - go(was.y, part.y)) * now}px) scale(${now / k}); }`;
     }).join(" ");
   }
-  const lies: CSSProperties = { position: "absolute", left: -w / 2, top: -h / 2, width: 2 * w, height: 2 * h, transformOrigin: `${w / 2}px ${h / 2}px`, ...(comes ? { animation: `skate-dark-goes ${COMES_NEARER}ms linear` } : {}) };
+  const lies: CSSProperties = { position: "absolute", left: -w / 2, top: -h / 2, width: 2 * w, height: 2 * h, boxShadow: `0 0 0 ${2 * w}px rgb(4 5 12 / ${DARKENS.to})`, transformOrigin: `${w / 2}px ${h / 2}px`, ...(comes ? { animation: `skate-dark-goes ${COMES_NEARER}ms linear` } : {}) };
   return (
     <>
       {comes && <style>{`@keyframes skate-dark-goes { ${way} } @keyframes skate-dark-lifts { from { opacity: 1; } }`}</style>}
@@ -191,12 +191,12 @@ function Close(props: { readonly left: Left }) {
 }
 export const leftWords = (l: Left): string => (l.held ? "You never saw what holds her up." : `${l.name} had ${whole(l.hp)} of ${whole(l.of)} left.`);
 
-/** The run's biggest landing, the number large. */
-function Landing(props: { readonly best: Best | null; readonly px: number }) {
+/** The run's biggest landing, the number large; `under` the title, its height clear of it. */
+function Landing(props: { readonly best: Best | null; readonly px: number; readonly under?: true }) {
   const { best, px } = props;
   if (best === null || best.deals <= 0) return null;
   return (
-    <p data-region="biggest-landing" style={P}>
+    <p data-region="biggest-landing" style={{ ...P, ...(props.under === true ? { marginTop: Math.round(px * 0.3) } : {}) }}>
       Your biggest landing: <b className="display" style={{ fontSize: px, lineHeight: 0.9, color: BRASS, verticalAlign: "-0.06em" }}>{whole(best.deals)}</b>
       {best.on === "" ? "" : ` on ${inside(best.on)}`}
     </p>
@@ -209,7 +209,7 @@ function Won(props: { readonly o: SkateObs; readonly best: Best | null }) {
   return (
     <>
       <Title as="won">You won</Title>
-      <Landing best={props.best} px={phone ? 44 : 104} />
+      <Landing best={props.best} px={phone ? 44 : 104} under />
       {props.o.run.difficulty === "regular" && <p data-region="on-hard" style={P}>{ON_HARD}</p>}
     </>
   );
