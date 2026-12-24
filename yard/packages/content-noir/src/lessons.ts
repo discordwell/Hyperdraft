@@ -25,6 +25,8 @@ export type LessonEnd = {
 export type Lesson = {
   /** The one thing to do. `{lips}` in a line stands for the symbol. */
   readonly asks: string;
+  /** The same on a phone, where it names a way of the hand: a tap on the card, and the press that comes up beside it. */
+  readonly taps?: string;
   /** Why it came out as it did: said once the board has shown it. */
   readonly answer: string;
   readonly wrong: string;
@@ -109,6 +111,7 @@ export const lessonsOf = (game: Game): readonly Lesson[] => [
   {
     // a card for its deed
     asks: `The rat bites when your turn ends. Drag ${name(JAB)} onto it.`,
+    taps: `The rat bites when your turn ends. Tap ${name(JAB)}, then PLAY.`,
     answer: "Nobody left standing is one way to end a fight.",
     wrong: `It's still there. ${name(JAB)} is the card that hits.`,
     start: () => spot(game, { steps: inOrder(calmHer), foes: [rat], hand: [JAB, DUCK, SNOOP] }),
@@ -119,6 +122,7 @@ export const lessonsOf = (game: Game): readonly Lesson[] => [
   {
     // a card for its symbol
     asks: `Calming her takes {lips}. Drag ${name(SWEET_TALK)} into a slot, which is free, and end your turn.`,
+    taps: `Calming her takes {lips}. Tap ${name(SWEET_TALK)}, then SPEND, which is free, and end your turn.`,
     answer: "A card gives you what it does or its symbol. Never both.",
     wrong: "Her step got no {lips}. The card has to lie in a slot when you end your turn.",
     start: () => spot(game, { steps: inOrder(calmHer, theDoor(2)), foes: [rat], justIn: true, hand: [DUCK, SWEET_TALK] }),

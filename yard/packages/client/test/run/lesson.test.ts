@@ -182,6 +182,19 @@ describe("the end of the lesson", () => {
     expect(p.store.getSnapshot().obs).toEqual(run);
   });
 
+  it("says on a phone what a finger does, and has its way out beside the corner's signs, clear of the card he picks up", () => {
+    const frame = frameOf({ w: 844, h: 390 });
+    if (!frame.ok) throw new Error("no frame");
+    const { store } = page();
+    startLessons(store, "title");
+    const said = (markup: string) => /data-region="guide".*?<\/aside>/s.exec(markup)![0];
+    const [desk, phone] = [render(store), render(store, frame.frame)];
+    expect(said(desk)).toContain("Drag Jab onto it.");
+    expect(said(phone)).toContain("Tap Jab, then PLAY.");
+    expect(said(phone)).not.toContain("Drag");
+    expect([has(said(desk), "lesson-skip"), has(said(phone), "lesson-skip"), has(phone, "lesson-skip")]).toEqual([1, 0, 1]);
+  });
+
   it("lets a card picked up on a phone, and what plays it, lie over its words", () => {
     const frame = frameOf({ w: 844, h: 390 });
     if (!frame.ok) throw new Error("no frame");
