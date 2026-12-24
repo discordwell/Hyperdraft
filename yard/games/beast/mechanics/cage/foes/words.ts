@@ -51,6 +51,7 @@ const WORDS: Readonly<Record<SignKind, (x: { readonly who: string; readonly on: 
   refines: ({ who, on }) => `${who} hands ${on} out upgraded, for this fight.`,
   doubles: ({ who, on, n }) => `${who} hands ${on} out as two, each Loud ${n} more, for this fight.`,
   wrecks: ({ who, on }) => `${who} grinds ${on} up. It's gone for this fight.`,
+  feeds: ({ on, n }) => `The fire burns ${on}, which is gone for this fight, and hits ${n} harder from now on.`,
   halves: ({ who, on }) => `${who} hands ${on} out with half its numbers, for this fight.`,
   leaves: ({ who, on }) => `${who} hands ${on} out as it was. It's upgraded already.`,
   winds: ({ who, n }) => `${who} winds up, and hits for ${n} next turn.`,

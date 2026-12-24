@@ -759,6 +759,23 @@ export function cageAmounts(es: EncSim, uid: CardUid): readonly AmountNow[] {
   return [...said.body.flatMap((b) => numbersOf(b, read)), ...[loudNow(said.loud, read)].filter((a) => a !== null)];
 }
 
+/** Whether a card's words are being read for `biggestOn`: they play it on a copy, where a card it draws asks for its own. */
+let reading = false;
+
+/** The biggest number on a card of his hand, as its words read now, its Loud and what its counts make now among them; 0 where they say none. */
+export function biggestOn(es: EncSim, uid: CardUid): number {
+  const inst = es.run.deck[uid];
+  const def = inst === undefined ? undefined : es.game.content.cards[inst.card];
+  if (inst === undefined || def === undefined || reading) return 0;
+  reading = true;
+  try {
+    const text = cageCardText(es.game, def, inst.tier, es.run.relics, { run: es.run, fight: es, inHand: uid, card: uid }) ?? "";
+    return Math.max(0, ...(text.match(/\d+/g) ?? []).map(Number));
+  } finally {
+    reading = false;
+  }
+}
+
 /** What a found card says under Same Again Porridge, in place of "Used up.". */
 export const GONE_FOR_GOOD = "Gone for good.";
 

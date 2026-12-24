@@ -77,7 +77,7 @@ import { LAST_TURN_SHOWN, PORTAL_SAYS, SPINNER } from "./script.ts";
 /** Act 3's kinds, by key: the enemy id is `beast_a3_<key>`. */
 export const ACT_THREE_THING_KEYS = [
   "kennel_dog", "crawler", "fence_walker", "big_moth", "storm_arm", "gate_guard", "extra_dog", "pole", "runner",
-  "scp_079", "scp_035", "scp_682", "gate_one", "gate_two", "scp_3125", "spider", "door", "terminal", "portal",
+  "scp_079", "scp_035", "scp_682", "gate_one", "gate_two", "gate_fire", "scp_3125", "spider", "door", "terminal", "portal",
 ] as const;
 export type ActThreeThingKey = (typeof ACT_THREE_THING_KEYS)[number];
 export const actThreeThingId = (k: ActThreeThingKey): EnemyId => enemyId(`${PREFIX}a3_${k}`);
@@ -183,6 +183,8 @@ const OUT_MOST = 3;
 const doorOpen = (name: string, next: Move): Move => ({ ...windsFor(name, next), lets: OUT_MOST });
 const PAST_PRESENT_FUTURE = move("Past, Present, Future", "reach", 14, 1, swing(DOOR_SWINGS));
 const EVERY_DOOR = move("Every Door at Once", "reach", 16, 1, swing(DOOR_SWINGS));
+/** What the fire hits for before it has burned a card. */
+const FIRE = move("Open the Furnace", "flame", 10, 1, swing(DOOR_SWINGS));
 const STAB_DOWN = move("Stab Down", "club", 14);
 const ROLL_OVER = move("Roll Over", "reach", 5, 3);
 
@@ -195,9 +197,10 @@ const HUNDRED = CARDS.hundred_days.name;
  * run"). A hundred-day cell is a cell like any other: the Doorman unlocks the first he is shut in, whichever shut it
  * (mechanics/cage/gate.ts `gateCleared`), and every other cell holds. The cage's rule says it of every cell (`cage.win`).
  */
-export const HUNDRED_DAYS_ON: Readonly<Record<"gate_one" | "gate_two" | "scp_3125" | "spider", { readonly name: string; readonly says: string }>> = {
+export const HUNDRED_DAYS_ON: Readonly<Record<"gate_one" | "gate_two" | "gate_fire" | "scp_3125" | "spider", { readonly name: string; readonly says: string }>> = {
   gate_one: { name: "His Own Key", says: `Shut him in, by the door or with ${HUNDRED}, and he unlocks his own cell and comes back with a key for each card you have at work.` },
   gate_two: { name: "A Cell Holds Him", says: `Shut him in, by the door or with ${HUNDRED}, and he stays in for good.` },
+  gate_fire: { name: "A Cell Holds Him", says: `Shut him in, by the door or with ${HUNDRED}, and he stays in for good, and the furnace falls shut.` },
   scp_3125: { name: "A Cell Holds It", says: `Shut it in, by the door or with ${HUNDRED}, and it stays in, and its field goes with it.` },
   spider: { name: "A Cell Holds It", says: `Shut one in, by the door or with ${HUNDRED}, and it stays in. ${HUNDRED} takes one spider whatever the bars, and leaves the bars up for the next.` },
 };
@@ -335,6 +338,14 @@ export const ACT_THREE_THINGS: Readonly<Record<ActThreeThingKey, ActThreeThing>>
       bagTrait(FREE_CARDS),
       OUT_AGAIN,
     ],
+  },
+  // His second form in the runs where he comes with the fire (2026-12-24): what the fire burns and hits for is in
+  // mechanics/cage/foes/gate_fire.ts. It hits every other turn, so what he feeds it is seen for a turn before it lands.
+  gate_fire: {
+    name: "The Doorman and the Fire", role: "boss", nerve: 210, push: 50, cls: "keter", bag: FREE_CARDS, wanes: true,
+    moves: [windsFor("Stoke the Fire", FIRE), FIRE],
+    traits: [HUNDRED_DAYS_ON.gate_fire],
+    rules: [SWINGS_BACK, bagTrait(FREE_CARDS), OUT_AGAIN],
   },
   // SCP-3125's part (LN697, LN723): fives. 125 nerve, 45 push; 15, five fives, then 25.
   scp_3125: {
