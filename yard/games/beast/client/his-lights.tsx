@@ -9,7 +9,7 @@ import { useLayoutEffect, useRef } from "react";
 import { useSnap, useStore } from "../../../packages/shell/src/app/context.tsx";
 import { speedFactor } from "../../../packages/shell/src/stage/timing.ts";
 import { DARK, GREY_MAN, laysDark } from "./all-along.ts";
-import { run, useMoves } from "./door.tsx";
+import { runInStep, useMoves } from "./door.tsx";
 import { type Model, thingFigure } from "./shape.tsx";
 import { ease } from "./skin/foe-pose.ts";
 import { LAYS, WIPES } from "./skin/room-acts.ts";
@@ -52,9 +52,9 @@ export function HisLights(props: { readonly m: Pick<Model, "obs" | "shown" | "vi
     // A page opened in such a turn has them as they stay, and so has one with motion off, where no blow has a dark of its own.
     if (!moves || from === undefined) return show(ENDS[`${now}`]);
     if (from === null && now === null) return show(0);
-    return run(store.clock, (on) => {
-      show(on / pace);
-      return on / pace < ENDS[`${now}`];
+    return runInStep(store, pace, (ms) => {
+      show(ms);
+      return ms < ENDS[`${now}`];
     });
   }, [store, moves, now]);
   return <div ref={shade} data-his-lights={now ?? ""} aria-hidden="true" style={{ position: "absolute", left: stage.x, top: stage.y, width: stage.w, height: stage.h, zIndex: 1, pointerEvents: "none" }} />;

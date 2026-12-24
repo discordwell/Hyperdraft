@@ -8,7 +8,7 @@ import { useSnap, useStore } from "../../../packages/shell/src/app/context.tsx";
 import { speedFactor } from "../../../packages/shell/src/stage/timing.ts";
 import type { Rect } from "../../../packages/shell/src/game.ts";
 import { GREY_MAN } from "./all-along.ts";
-import { run, useMoves } from "./door.tsx";
+import { runInStep, useMoves } from "./door.tsx";
 import { type Model, ZONE, thingFigure } from "./shape.tsx";
 import { ease } from "./skin/foe-pose.ts";
 import { PALM } from "./skin/room-acts.ts";
@@ -53,8 +53,8 @@ export function Palm(props: { readonly m: Pick<Model, "obs" | "shown" | "view" |
     const box = page.current;
     if (card === null || box === null || !moves) return;
     let from: Rect | null = null, el: HTMLElement | null = null;
-    const stop = run(store.clock, (now) => {
-      const ms = now / pace, to = palm.current;
+    const stop = runInStep(store, pace, (ms) => {
+      const to = palm.current;
       const its = el === null ? flying(card) : null;
       if (its !== null) {
         from ??= placeIn(its, box);

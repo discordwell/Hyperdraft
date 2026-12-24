@@ -7,10 +7,12 @@ import type { GameState } from "../../../../packages/core/src/index.ts";
 import type { Beat, MotionLevel } from "../../../../packages/shell/src/game.ts";
 import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
 import { layoutReplay } from "../../../../packages/shell/src/stage/timeline.ts";
+import { SKIP_RATE } from "../../../../packages/shell/src/stage/timing.ts";
 import { foeFight, type ThingPut } from "../../test/helpers/foe-fight.ts";
 import { DARK, WIPE_IT_CLEAN, darkAt, laysDark } from "../all-along.ts";
 import { audioOf } from "../audio.ts";
 import { cues } from "../beats.tsx";
+import { runInStep } from "../door.tsx";
 import { DRESS } from "../dress.tsx";
 import client from "../index.tsx";
 import { takenAt } from "../palm.tsx";
@@ -138,6 +140,20 @@ it("has every light of his between two darks on for as long as it takes to see b
   const [comes, lays] = [lights(darkAt, ALL_ALONG.ends), lights(laysDark, LAYS.ends + 100)];
   expect([comes.length, lays.length]).toEqual([2, 1]);
   for (const ms of [...comes, ...lays]) expect(ms).toBeGreaterThanOrEqual(LIT_AT_LEAST);
+});
+
+it("goes on in step with the replay: a press that hurries that hurries his dark and the card in his palm as much, and no more once it is over", () => {
+  let now = 0, rate: number | undefined, playing = true, frame = (): boolean => false;
+  const seen: number[] = [];
+  const store = { clock: { now: () => now, loop: (f: () => boolean) => void (frame = f) }, replayer: { progress: () => (playing ? { ...(rate === undefined ? {} : { rate }) } : null) } };
+  runInStep(store, 0.5, (ms) => { seen.push(ms); return ms < 1000; });
+  const after = (ms: number): boolean => { now += ms; return frame(); };
+  after(50);
+  rate = SKIP_RATE;
+  after(50);
+  playing = false;
+  expect([after(50), after(200)]).toEqual([true, false]);
+  expect(seen).toEqual([0, 100, 500, 600, 1000]);
 });
 
 describe("his first blow", () => {
