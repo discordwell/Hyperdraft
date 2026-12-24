@@ -51,7 +51,7 @@ import { fitsOf } from "./fit.tsx";
 import { QuitsHead, quitterOf } from "./quits.tsx";
 import type { Raised } from "./raise.tsx";
 import { Raise, TakeIt, useRaised } from "./raise.tsx";
-import { RestPlace, restThings } from "./rest.tsx";
+import { DropIn, RestPlace, restThings } from "./rest.tsx";
 import { BOLTED, Bolted } from "./bolted.tsx";
 import { PERSON_CANVAS, FirstParts } from "./sellers.tsx";
 import { fixedFrom } from "./signs.tsx";
@@ -188,13 +188,14 @@ function RestStop(props: Props) {
   const { w, h } = props.box.size;
   return (
     <>
-      <RestPlace things={restThings(o, m.legal, lastDoor(m))} pump={atPump(o)} room={{ w, h }} foot={kerbH(props.box)} health={{ hp: o.run.hp, max: o.run.maxHp }} {...(band === undefined ? {} : { band: band + PAD })}>
+      <RestPlace things={restThings(o, m.legal)} pump={atPump(o)} room={{ w, h }} foot={kerbH(props.box)} health={{ hp: o.run.hp, max: o.run.maxHp }} {...(band === undefined ? {} : { band: band + PAD })}>
         <TurnedUp o={o} w={w} h={h - kerbH(props.box)} side="left" foot={band ?? 0} />
         <div style={{ position: "absolute", left: marginOf(w, false), top: 12 }}>
           <PartNote part="all_nighter" relics={o.run.relics} />
         </div>
       </RestPlace>
       <KerbBar {...props} />
+      <DropIn door={lastDoor(m)} offered={band !== undefined} />
       <OfferAtFoot {...props} o={o} />
     </>
   );
@@ -235,7 +236,7 @@ const APART = 18;
  * and what of one is its words and its strip (in px of a card 152 wide); her board, whose tail has the place for the next, and the smallest it is drawn.
  * All of it 12 px lower than on the sheet, under the signs that stand at the page's corner now.
  */
-const HANGS = { w: 301, h: 428, step: 466, least: 24, feet: 498, bolts: 64, edge: 40, lean: [-0.5, 0.35, 0.6], line: { words: 79, strip: 38 }, board: { w: 1263, top: 542, least: 520 } } as const;
+const HANGS = { w: 301, h: 428, step: 466, least: 24, feet: 498, bolts: 64, edge: 40, lean: [-0.5, 0.35, 0.6], line: { words: 79, strip: 38 }, board: { w: 1263, top: 542, least: 520 }, lower: 64 } as const;
 /** Between two cards this far apart stands the coin the fight paid; closer, over them. */
 const COIN_ROOM = 130;
 
@@ -285,6 +286,9 @@ function Reward(props: Props) {
     const step = Math.min(HANGS.step * k, (w - 2 * HANGS.edge * k - widest) / Math.max(1, n - 1)), first = (w - (n - 1) * step) / 2;
     const beside = plain && n > 1 && step - widest >= COIN_ROOM * k, over = (m.won != null && !beside) || offerNotes(run, choice) > 0;
     const up = choice.options.findIndex((f) => take(f.card) === raised.up && raised.up !== null);
+    // Under a boss's name they hang lower, and her board, smaller, under them.
+    const lower = m.beaten == null ? 0 : HANGS.lower * k, low = HANGS.board.top * k + lower;
+    const wide = lower === 0 ? boardW : Math.min(boardW, Math.floor((h - kerbH(props.box) - low - APART / 2) / BOARD_HIGH)), left = wide === boardW ? boardX : Math.min((w - wide) / 2, w - tailW(props.box) - wide);
     return page(
       <div data-region="reward" style={{ position: "absolute", left: 0, top: 0, width: w, height: h - kerbH(props.box), ...unit(k) }}>
         {over && (
@@ -293,10 +297,10 @@ function Reward(props: Props) {
             <OfferNotes run={run} choice={choice} />
           </div>
         )}
-        <Hung cards={choice.options.map((f, i) => ({ face: f, key: take(f.card), uid: 1000 + i }))} raised={raised} all={choice.all === true} says={choice.own === true ? "You keep one. The others go." : choice.all === true ? "All of them go into your deck." : "One of them goes into your deck."} at={(i) => first + i * step} size={{ w: widest, h: Math.min(HANGS.h * k, (widest * HANGS.h) / HANGS.w) }} feet={HANGS.feet * k} over={over ? body.y : null} />
+        <Hung cards={choice.options.map((f, i) => ({ face: f, key: take(f.card), uid: 1000 + i }))} raised={raised} all={choice.all === true} says={choice.own === true ? "You keep one. The others go." : choice.all === true ? "All of them go into your deck." : "One of them goes into your deck."} at={(i) => first + i * step} size={{ w: widest, h: Math.min(HANGS.h * k, (widest * HANGS.h) / HANGS.w) }} feet={HANGS.feet * k + lower} over={over ? body.y : null} />
         {beside && won({ left: first + step / 2, top: 150 * k, translate: "-50% 0" })}
-        <div style={{ position: "absolute", left: boardX, top: HANGS.board.top * k + ((HANGS.board.w * k - boardW) * BOARD_HIGH) / 2, filter: `drop-shadow(0 ${10 * k}px ${12 * k}px #000a)` }}>
-          <WallBoard deck={run.deck as unknown as readonly Owned[]} wide={boardW} next laid={up < 0 ? null : choice.options[up]!} />
+        <div style={{ position: "absolute", left, top: low + (lower === 0 ? ((HANGS.board.w * k - boardW) * BOARD_HIGH) / 2 : 0), filter: `drop-shadow(0 ${10 * k}px ${12 * k}px #000a)` }}>
+          <WallBoard deck={run.deck as unknown as readonly Owned[]} wide={wide} next laid={up < 0 ? null : choice.options[up]!} />
         </div>
       </div>,
     );
