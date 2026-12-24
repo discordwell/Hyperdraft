@@ -1,7 +1,7 @@
 // The Wings: dawn air and dust.
 
 import { billow, oval, type Picture, puffs, ribbon, spark, traced } from "./kit.ts";
-import { moth, rope } from "./things.ts";
+import { lantern, moth, rope } from "./things.ts";
 
 export const wings: Readonly<Record<string, Picture>> = {
   diver: (p) => {
@@ -114,5 +114,29 @@ export const wings: Readonly<Record<string, Picture>> = {
     return p.sky(74, [0, c.top], [0.5, c.sky], [0.85, c.low], [1, c.haze]) + p.glow(112, 34, 96, c.hot, 1) + p.fill(oval(112, 34, 21), c.hot) + p.sea(74, [0, c.warm], [0.3, c.sea], [1, c.deep]) + p.line("M0 74H200", c.hot, 1.4) + small(184, 62, 0.42) + small(160, 72, 0.7) +
       p.inside(wave, p.fill("M-10-10H210V110H-10Z", p.rad(108, 34, 116, [0, c.hot], [0.14, c.haze], [0.3, c.warm], [0.55, c.own], [1, c.deep])) + p.line("M90 32C74 46 80 70 104 82M72 26C54 46 62 76 88 92M52 22C32 44 38 78 64 100M30 22C10 44 14 78 36 104M8 30C-6 50-6 80 8 104", c.hot, 1.8, 0.65, "34 6 18 5") + p.line("M90 32C74 46 80 70 104 82", c.deep, 6, 0.3)) +
       p.line("M-8 34C10 10 44-2 78 2C104 6 122 20 126 40", c.hot, 3.6) + p.fill(billow("76 0 96 2 112 10 124 22 132 36 134 48 128 50 122 40 116 34 108 26 98 22 90 14 80 10", 0.62), c.hot) + p.specks([[136, 56, 2.2], [126, 58, 1.6], [142, 46, 1.6], [138, 66, 1.4], [118, 46, 1.5], [146, 58, 1.2]], c.hot) + p.fill(billow("70 110 82 96 96 90 108 84 122 88 134 86 146 92 160 90 172 96 190 94 210 110", 0.6), c.hot);
+  },
+  sandflies: (p) => {
+    const { c } = p;
+    const fly = (x: number, y: number, s: number, turn: number, side = 1) => p.at(x, y, p.line("M-3 3L-10 11L-8 23M1 4L-2 14L4 25M5 3L11 11L10 22", c.ink, 1.3) + p.fill("M1-3C-10-6-24-18-22-26C-12-28 0-18 4-4ZM4-4C2-16 8-28 18-30C22-22 14-8 7-3Z", c.top, 0.6) + p.line("M1-3L-19-24M5-4L16-27", c.body, 1) + p.fill("M2-3C-4-4-18 0-23 8C-14 10-2 7 4 3Z", c.warm) + p.fill(oval(4, -1, 6, 4.600) + oval(11, 2, 3.200), c.ink) + p.line("M13 4L16 11", c.ink, 1.3), turn, `${side * s} ${s}`);
+    const roll = (i: number) => { const v = Math.sin(i * 12.9898) * 43758.5453; return v - Math.floor(v) - 0.5; };
+    // The cloud is one long turn after another, wider as it climbs: points far off, then specks with two wings.
+    let far = "", near = "", small = "";
+    for (let i = 0; i < 300; i++) { const t = (i / 300) ** 0.7, a = 2 + t * 19, r = 3 + 42 * t ** 1.5, k = 3 + 6 * t, x = Math.round(92 + 4 * t + r * Math.cos(a) + roll(i) * k), y = Math.round(84 - 74 * t + r * 0.24 * Math.sin(a) + roll(i + 400) * k); if (Math.hypot(x - 142, y - 18) < 28 || Math.hypot(x - 58, y - 21) < 20 || Math.hypot(x - 90, y - 12) < 13 || x > 113) continue; if (i % 13 === 5 && t > 0.4) small += `M${x - 3} ${y - 3}l3 3l2-4`; else if (Math.sin(a) > 0) near += `M${x} ${y}h0`; else far += `M${x} ${y}h0`; }
+    // Wet weed as the sea left it: two long blades with frilled edges and a rib, one over the other.
+    const blade = (from: number, to: number, y: number, tall: number) => { const n = 11, step = (to - from) / n, mid = (i: number) => y + 3.5 * Math.sin(i * 0.9 + y), half = (i: number) => tall * Math.sin((Math.PI * (i + 0.7)) / (n + 1.4)) ** 0.6; let up = "", down = ""; for (let i = 0; i < n; i++) { const x = from + step * (i + 0.5); up += `Q${x.toFixed(0)} ${(mid(i) - half(i) - 5 - (i % 3) * 2).toFixed(0)} ${(x + step / 2).toFixed(0)} ${(mid(i + 1) - half(i + 1)).toFixed(0)}`; down = `Q${x.toFixed(0)} ${(mid(i) + half(i) + 5 + (i % 2) * 3).toFixed(0)} ${(x - step / 2).toFixed(0)} ${(mid(i) + half(i)).toFixed(0)}` + down; } return `M${from} ${(mid(0) - half(0)).toFixed(0)}${up}L${to} ${(mid(n) + half(n)).toFixed(0)}${down}Z`; };
+    const under = blade(206, 88, 82, 5), over = blade(-8, 128, 89, 5.5);
+    return p.fill("M0 0H200V100H0Z", p.lin(0, 0, 0, 100, [0, c.haze], [1, c.low])) + p.line("M-4 44C40 38 70 48 110 42S180 34 204 38M-4 62C30 58 60 64 90 60", c.warm, 1.4, 0.22) + p.line(far, c.body, 1.5, 0.75) + p.line(small, c.body, 1.2) +
+      p.at(1, 5, p.fill(under + over, c.warm, 0.4)) + p.fill(under, c.body) + p.line("M206 84C180 79 150 86 131 83", c.own, 1.8) + p.fill(over, c.ink) + p.line("M-6 92C20 86 50 93 78 88S104 90 118 90", c.own, 1.8) + p.line(near, c.ink, 1.9) +
+      fly(142, 36, 1.2, 0) + fly(56, 33, 0.8, 8, -1) + fly(90, 13, 0.42, 16);
+  },
+  round: (p) => {
+    const { c } = p;
+    // Each ring goes behind the lamp and comes round before it; where it is brightest, there the firefly is.
+    const rings = [[84, 23, -16, 28, 100, 46], [64, 31, 22, 150, 98, 44], [42, 13, -30, 70, 102, 42], [74, 11, 6, 120, 97, 52], [38, 26, 62, 215, 102, 44], [54, 19, -50, 318, 98, 44], [92, 35, 9, 236, 102, 45]] as const;
+    type Ring = (typeof rings)[number];
+    const at = ([rx, ry, tilt, , x, y]: Ring, deg: number) => { const a = (deg * Math.PI) / 180, k = (tilt * Math.PI) / 180, u = rx * Math.cos(a), v = ry * Math.sin(a); return [Math.round((x + u * Math.cos(k) - v * Math.sin(k)) * 10) / 10, Math.round((y + u * Math.sin(k) + v * Math.cos(k)) * 10) / 10] as const; };
+    const arcs = (span: (r: Ring) => readonly [from: number, to: number]) => rings.map((r) => { const [a, b] = span(r); return `M${at(r, a).join(" ")}A${r[0]} ${r[1]} ${r[2]} 0 1 ${at(r, b).join(" ")}`; }).join(""), heads = rings.map((r) => at(r, r[3]));
+    return p.sky(100, [0, c.ink], [1, c.deep]) + p.glow(100, 46, 110, c.top, 0.7) + p.glow(100, 46, 54, c.warm, 0.9) + p.line(arcs(() => [180, 360]), c.low, 1.1, 0.75) + p.line("M100-4V24", c.ink, 2) + p.at(100, 45, lantern(p), 0, 0.42) + p.line(arcs(() => [0, 180]), c.glow, 1.4) +
+      p.line(arcs((r) => [r[3] - 80, r[3]]), c.glow, 1.8) + p.line(arcs((r) => [r[3] - 45, r[3]]), c.hot, 2.2) + p.line(arcs((r) => [r[3] - 18, r[3]]), c.hot, 2.8) + [[7.5, 0.16], [5, 0.34], [3, 1]].map(([r, o]) => p.specks(heads.map(([x, y]) => [x, y, r!] as const), c.hot, o)).join("");
   },
 };
