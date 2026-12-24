@@ -123,7 +123,7 @@ export const CAIRN_PLACE = 1;
 
 /**
  * The health a wall standing holds past what its own tier builds it with (T5 r9 looker-rules R1; LN90), outside the
- * mend's cap, at this weight a point. Read the Grain laid before a wall builds it a tier up, with more health; the wall
+ * mend's cap, at this weight a point. Staircase laid before a wall builds it a tier up, with more health; the wall
  * mends at its own tier after, so that health is the whole difference, and the leaf, which counts a wall's health only
  * against the coming hit, priced "Cairn, Grain, wall, Pick" and "Cairn, wall, Grain, Pick" alike (53.8 and 53.8). Like
  * `CAIRN_PLACE` it reads no foe, so a hit never lowers it, and it only orders rows the leaf otherwise prices alike: a
@@ -149,8 +149,8 @@ export const WIDER_TURNS = 3;
 
 /**
  * The cards round (2026-12-22; LN90): what this turn leaves for the next, which the leaf priced at nothing. A card that
- * stays in the hand (Set Aside, Salt Pouch) is one more to choose three or four from, at this share of a card's hit, and a
- * tier it keeps is certain in that hand, not the deck's share of it. A sanded block (Sand the Blocks) is its tiers on
+ * stays in the hand (Set Aside, Deep Pocket) is one more to choose three or four from, at this share of a card's hit, and a
+ * tier it keeps is certain in that hand, not the deck's share of it. A sanded block (Salt the Ice) is its tiers on
  * whichever card is laid there, at the share of the cards laid whose number a tier moves.
  */
 export const STAY_TERM = 0.2;
@@ -274,13 +274,13 @@ export type Board = {
   readonly m: number;
   readonly step: number;
   readonly ore: number;
-  /** The Cracks on the front foe now (2026-12-22: Quarryman's Bar's hits read them). Absent: none. */
+  /** The Cracks on the front foe now (2026-12-22: Rock Breaker's hits read them). Absent: none. */
   readonly cracks?: number;
 };
 
 type FoldOp = Extract<CourseOp, { readonly op: "foldMend" }>;
 
-/** Raise the Fold's op on a card, if it has one. */
+/** Ring Wall's op on a card, if it has one. */
 const foldOf = (d: CourseCardData): FoldOp | undefined => d.ops.find((o): o is FoldOp => o.op === "foldMend");
 
 const targets = (who: Who, b: Board): number => (who === "front" || who === "farthest" ? Math.min(1, b.foes) : who === "night" ? b.night : b.foes);
@@ -548,7 +548,7 @@ function poolTerms(es: EncSim, c: CourseState, t: CourseTuning, orePrice: number
  * the course's worth, the ore the run carries out of the fight (the ore dug and the pack's ore, at the run's price). The
  * leaf bends an open state under the win with it. With the open state's own worth instead, the fight yet to come (Wren's
  * Rise on hits to come, what stands) ranked an open state above the win itself: on the fire census (Regular dev seed
- * 1002124) the census's T2, and the measuring player at the same turn, laid Shim and Braces behind a drystone wall for a
+ * 1002124) the census's T2, and the measuring player at the same turn, laid Step Up and Braces behind a drystone wall for a
  * hundred turns at the Lake Serpent's 201 health, the course's worth 255 open and 31 won, the open leaf 351.9 against
  * the win three Picks gave at 300.8.
  */

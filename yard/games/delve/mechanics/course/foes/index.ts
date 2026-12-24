@@ -469,7 +469,7 @@ export function foesInWork(es: EncSim, state: () => CourseState | null): FoesInW
   };
 }
 
-/** What of a hit made outside the Work gets in on a foe, by the same hooks (a Buttress's hit back in the foes' turn, Get Behind the Wall's as Wren's turn starts): 0 where it does not find the foe from its block, or is stopped. */
+/** What of a hit made outside the Work gets in on a foe, by the same hooks (a Bounce Back's hit back in the foes' turn, Get Behind the Wall's as Wren's turn starts): 0 where it does not find the foe from its block, or is stopped. */
 export function getsIn(es: EncSim, c: CourseState, foe: FoeRef, hit: FoeHit): number {
   const ask = foesInWork(es, () => c);
   return ask.line("front", hit.block, hit.block + hit.width - 1).includes(foe) ? ask.lets(foe, hit) : 0;

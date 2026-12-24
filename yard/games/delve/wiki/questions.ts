@@ -132,8 +132,8 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
       a: "No. The levels a card gives go by its own level, never by one it was given, so its words always say what it gives. Raise the Cairn at the forge and it gives the next card more. What a lifted card does more of is hit, guard, heal, crack and dig.",
       also: [
         "Does lifting a Cairn make it lift more?",
-        "Does a Swing Through after a Cairn give more levels?",
-        "Does a lifted Shim give more?",
+        "Does a Once More after a Cairn give more levels?",
+        "Does a lifted Step Up give more?",
         "Does lifting a lifter help?",
       ],
     },
@@ -157,7 +157,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     {
       id: "behind-stops",
       q: "What stops a blow from behind?",
-      a: "Your Guard. It meets the part from behind first, so any card that gives Guard answers it, Stand Behind the Stones too. A wall takes only the front part. Get Behind the Wall has your walls meet all of it for a turn.",
+      a: "Your Guard. It meets the part from behind first, so any card that gives Guard answers it, Behind the Cairns too. A wall takes only the front part. Get Behind the Wall has your walls meet all of it for a turn.",
       also: [
         "How do I stop hits from behind?",
         "Why do I lose health behind a full wall on Hard?",
@@ -165,7 +165,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
         "Does a wall stop hits from behind?",
         "Does Guard stop hits from behind?",
         "What is the hole behind me?",
-        "Does Stand Behind the Stones help against the hole?",
+        "Does Behind the Cairns help against the hole?",
       ],
     },
   ],
@@ -197,14 +197,14 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     },
     {
       id: "two-folds",
-      q: "Do two Raise the Folds add up?",
-      a: "Yes. Each card you lay just left of a wall adds what both Folds give to its health; just right, that wall hits for as much. Both ring. Neither counts the other: each counts only your walls that are no Fold.",
+      q: "Do two Ring Walls add up?",
+      a: "Yes. Each card you lay just left of a wall adds what both Ring Walls give to its health; just right, that wall hits for as much. Both ring. Neither counts the other: each counts only your other walls, and no Ring Wall.",
       also: [
-        "Does Raise the Fold stack?",
-        "Do Folds stack?",
-        "Does Raise the Fold count another Fold?",
-        "Is a second Raise the Fold worth it?",
-        "Why does my Fold count too few walls?",
+        "Does Ring Wall stack?",
+        "Do Ring Walls stack?",
+        "Does Ring Wall count another Ring Wall?",
+        "Is a second Ring Wall worth it?",
+        "Why does my Ring Wall count too few walls?",
         "Why does it say one other wall stands when I have three walls?",
       ],
     },
@@ -234,7 +234,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
       also: [
         "What happens to the second time when the seam runs out?",
         "If the first time mines the ore out, does it activate again?",
-        "Is Swing Through wasted on a card that digs?",
+        "Is Once More wasted on a card that digs?",
         "Do I lose the second time if the ore is gone?",
         "What does a Pick do when the ore runs out?",
       ],
@@ -258,7 +258,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     {
       id: "next-card-digs",
       q: "Must the next card be on the last block for a Brace to give more?",
-      a: "Yes, unless the card digs from any block, as Hammer and Gad does. A Brace gives more only once the card after it has dug ore this Work. A Pick that hits, or finds the seam dug out or too hard, adds nothing.",
+      a: "Yes, unless the card digs from any block, as Strip the Seam does. A Brace gives more only once the card after it has dug ore this Work. A Pick that hits, or finds the seam dug out or too hard, adds nothing.",
       also: [
         "Does the Pick after my Brace have to dig?",
         "Does a Brace work if the Pick only hits?",
@@ -324,7 +324,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
       q: "Does a honed card that activates twice gain two levels?",
       a: "Yes. It gains one after each time it activates, so the second is already a level higher, and it keeps both for the rest of the fight. A second Hone on it gives it two each time.",
       also: [
-        "How does Hone work with Swing Through?",
+        "How does Hone work with Once More?",
         "Does Hone stack?",
         "Does Hone last the whole fight?",
         "Can I hone a card twice?",

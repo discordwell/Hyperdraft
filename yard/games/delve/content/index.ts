@@ -129,7 +129,7 @@ const economy: Economy = {
   // A harder fight offers two keepsakes (common to rare) beside its card, and one of them is taken. One until 2026-12-23: of
   // 58 offered in the runs played by then, 58 were taken.
   eliteRelicOffer: 2,
-  // 2026-12-22 (a first-time player, whom the second boss offered the Mason's Plumb he had passed over at the first): a
+  // 2026-12-22 (a first-time player, whom the second boss offered the Mason's Ladder he had passed over at the first): a
   // keepsake left comes again only when the others are too few.
   leftLast: true,
   // The lead board's parts, which a run on the map does not read: the map's rows set an act's length (map.ts).

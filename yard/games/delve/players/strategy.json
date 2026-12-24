@@ -2446,7 +2446,7 @@
    "name": "The Stone Ring",
    "tier": "elite",
    "act": 1,
-   "beats": "Take the stones down one at a time from the front before Face In stacks their Rise; Chisel strikes the farthest. Do not sit behind a growing wall: the reference stalled here twice in 300 runs, laying Shim and Brace for 100 turns.",
+   "beats": "Take the stones down one at a time from the front before Face In stacks their Rise; Chisel strikes the farthest. Do not sit behind a growing wall: the reference stalled here twice in 300 runs, laying Step Up and Brace for 100 turns.",
    "foes": "three Leaning Stones (30 HP each): Face In (6 block, Rise 1), Lean 8, Topple 10 that batters walls",
    "itsTurns": "health taken 116, set-up that came due 42, Block spent 32, answered (bare it took health, a card or money) 18, set-up that never came due 12, a card lost 2",
    "reference": {

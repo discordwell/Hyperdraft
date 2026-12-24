@@ -249,7 +249,7 @@ describe("the fight on a phone", () => {
   });
 
   // Regression (2026-12-23, by finger): the card over the finger was 80 px tall whatever it said, and the last line of a
-  // long one, Spalling Hammer's, was cut in half.
+  // long one, Cracking Hammer's, was cut in half.
   it("draws the card over a finger with all its words, as tall as they are", () => {
     const first = firstFight(), uid = firstCard(first), face = faceOfCard(first, uid);
     drags.set({ uid, from: "hand", x: 400, y: 280, grab: { x: 70, y: 110 }, w: SMALL.held, h: 80, over: "block:1", on: null });
@@ -262,7 +262,7 @@ describe("the fight on a phone", () => {
     } finally {
       drags.set(null);
     }
-    const hammer = Object.keys(game.content.cards).map(cardFace).find((f) => f?.title === "Spalling Hammer")!;
+    const hammer = Object.keys(game.content.cards).map(cardFace).find((f) => f?.title === "Cracking Hammer")!;
     expect(smallTall(hammer, SMALL.held)).toBeGreaterThan(80);
   });
 
@@ -709,12 +709,12 @@ describe("what the second touch player left open (delve-merge)", () => {
   });
 
   // The forge offers every card (2026-12-22): a card that lifts the next one says in the same sheet how much more.
-  it("shows a Cairn and a Swing Through as a raise makes them in the sheet its hold opens, and says there what it costs", () => {
+  it("shows a Cairn and a Once More as a raise makes them in the sheet its hold opens, and says there what it costs", () => {
     const s = frame(FRAME.forgeAll);
     const deck = Object.fromEntries(Object.entries(s.inner.run.deck).map(([uid, c], i) => [uid, i < 2 ? { ...c, card: kindId(i === 0 ? "cairn" : "swing"), tier: 1 } : c]));
     const with2: DelveState = { ...s, inner: { ...s.inner, run: { ...s.inner.run, deck } } };
-    const raises = forgeRaises(client.engine.observe(with2)).filter((r) => r.card.name === "Cairn" || r.card.name === "Swing Through");
-    expect(raises.map((r) => r.card.name).sort()).toEqual(["Cairn", "Swing Through"]);
+    const raises = forgeRaises(client.engine.observe(with2)).filter((r) => r.card.name === "Cairn" || r.card.name === "Once More");
+    expect(raises.map((r) => r.card.name).sort()).toEqual(["Cairn", "Once More"]);
     for (const size of TWO)
       for (const r of raises) {
         const { markup } = onPhone(with2, size, "touch", (store) => store.send({ kind: "local", msg: { t: "peek", card: r.card.uid as unknown as number } }));

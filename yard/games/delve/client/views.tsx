@@ -1174,7 +1174,7 @@ export const SMALL = { w: 112, h: 157 } as const;
 /**
  * The size a small card is laid out at before it is drawn at its own: a hand card's at its widest (table.tsx
  * `HAND_WIDEST`), as the fight lays out every card it draws, so a face's marks and its picture fit as they do in the
- * hand (G2 r2, LN191, with Names on: laid out at 96 px, Temper's and Raise the Fold's names took three and four lines,
+ * hand (G2 r2, LN191, with Names on: laid out at 96 px, Temper's and Ring Wall's names took three and four lines,
  * and a face whose words stood at the edge of the shell's last two picture steps never came to rest, which blanks the
  * page). Regression (a fresh player's pack at the trader's, 2026-12-22): with Names off it was `SMALL`, where one card in
  * eight gave some of its picture to its words and Landslide gave it all (client/test/face-room.test.tsx).

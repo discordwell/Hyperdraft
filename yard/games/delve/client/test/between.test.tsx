@@ -375,7 +375,7 @@ describe("the forge lists every raise (screens.json: Crafting table, The anvil, 
   });
 
   // Regression (a fresh player, 2026-12-22): one of three Picks raised made a new tile, every tile after it moved one
-  // place, and the next press raised Auger where Shim had stood.
+  // place, and the next press raised Deep Drill where Step Up had stood.
   it("keeps every tile where it stood while cards are raised on its page: the run page's, the reward's and the phone's", () => {
     const phone = boxFor({ w: 750, h: 340 }, "phone");
     if (!phone.ok) throw new Error("no phone box");
@@ -444,7 +444,7 @@ describe("the forge lists every raise (screens.json: Crafting table, The anvil, 
     }
   });
 
-  // Regression (a fresh player, 2026-12-23): "Raise panel in Act 2: 11 tiles, two both named Guide Stone (one 2, one 3) and
+  // Regression (a fresh player, 2026-12-23): "Raise panel in Act 2: 11 tiles, two both named Twin Cairn (one 2, one 3) and
   // only hover shows which is which."
   it("tells two of one card apart on their tiles, by the tier each fires at and the metal round it", () => {
     const s = frame("run");

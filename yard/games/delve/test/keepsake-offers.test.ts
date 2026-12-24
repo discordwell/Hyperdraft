@@ -100,7 +100,7 @@ describe("a keepsake is offered while what it does can still come", () => {
   });
 });
 
-// Regression (a first-time player, 2026-12-22): the second boss offered the Mason's Plumb he had passed over at the first.
+// Regression (a first-time player, 2026-12-22): the second boss offered the Mason's Ladder he had passed over at the first.
 describe("a boss's keepsake passed over", () => {
   /** What the second boss shows of the first's three, the first of them taken. */
   function again(g: typeof game, n: number): readonly string[] {

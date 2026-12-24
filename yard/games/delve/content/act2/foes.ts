@@ -100,8 +100,8 @@ export const FOES_TWO = {
   // back by a ramp ("he can give you time to get set up and then he just starts ramping up the damage"). His Stand and
   // his call also jab past the walls: the boss reading (content.boss-threatens on the act joined in a scratch copy)
   // found walls that hold took his Break whole, so a Stand set up a blow that never landed and a watch called in died
-  // before it struck (29% of 24 turns did nothing against Raise the Fold, 70% of 10 against Feather and Plug and
-  // Tinker's Kit; with Stand's jab alone, 25% of 142 overall). His four moves keep their ids; their order, the opener,
+  // before it struck (29% of 24 turns did nothing against Ring Wall, 70% of 10 against Crack It Open and
+  // Bit of Everything; with Stand's jab alone, 25% of 142 overall). His four moves keep their ids; their order, the opener,
   // Stand's Rise and the two jabs are new. 2026-12-22 (the foes' round): each turn everything standing moves
   // one block right (course/foes/maren.ts), and he strikes as he opens.
   // 2026-12-22 (the players' decks of one kind, Hard): he ended 7 Ore decks of the 16 that met him, 10 Cairns of 15, 11
