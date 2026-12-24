@@ -1,8 +1,8 @@
 /// <reference path="../../../../packages/shell/node_modules/vite/client.d.ts" />
 // The bodies that come out of files (skin/figures/<body>.glb; bodies.ts says who stands in which), each fetched ahead of
 // the first fight that needs it (sets-ahead.ts) and kept once it is here. What reads such a file is a part of the script
-// of its own, fetched with the first of them. Whoever's body is not here stands as he is drawn in code until it is, and
-// then, once he is at rest, in it (the shell's scene.tsx `Cast.stale`).
+// of its own, fetched with the first of them. Until whoever's body is here his outline stands there (outline.ts), and from
+// then on, between two movements of his, he does (the shell's scene.tsx `Cast.stale`).
 
 import { DRAWN_SHARE, FEET_DROP } from '../shape.tsx';
 import { BODIES, STRIKES, standsIn, whoseBody, type Body, type BodyId, type Wears } from '../bodies.ts';
@@ -71,26 +71,50 @@ const standing = (id: BodyId, { figure, kit }: Filed): Made => (as, key, drawn) 
   const at = { height: as.tall/DRAWN_SHARE, ground: FEET_DROP-.53/DRAWN_SHARE, tint: body.tint };
   const way = wayOf(key);
   // The time of his way to her is what it is for the one drawn in code (goes.ts).
-  return { ...leaving(kit.stand(figure, { ...at, coat: as.coat, dust: as.dust, turn: TURN, falls: body.falls, goes: as.goes ?? body.goes, breaks: body.breaks, without: as.without, swells: as.swells, looks: body.looks, away: body.away, grown: body.grown, copies: body.copies && copyOf, idles: body.idles, strikes: { ...STRIKES, ...body.strikes, ...as.strikes }, paces: way ? way.reach*at.height : undefined, foot: home => heardNow([{ sound: as.foot ?? body.foot, gain: home ? HOME : 0 }]) })), trails: false };
+  return { ...leaving(kit.stand(figure, { ...at, coat: as.coat, dust: as.dust, turn: TURN, falls: body.falls, goes: as.goes ?? body.goes, breaks: body.breaks, without: as.without, swells: as.swells, looks: body.looks, hurt: body.hurt, away: body.away, copies: body.copies && copyOf, idles: body.idles, strikes: { ...STRIKES, ...body.strikes, ...as.strikes }, paces: way ? way.reach*at.height : undefined, foot: home => heardNow([{ sound: as.foot ?? body.foot, gain: home ? HOME : 0 }]) })), trails: false };
 };
 
-async function bring(id: BodyId, url: string): Promise<Filed> {
-  const kit = await import('../../../../packages/shell/src/cinema/figure/index.ts');
-  return { figure: await kit.readFigure(url), kit };
+/** What is on its way now, by its address. */
+const under = new Map<string, Promise<Filed>>();
+/** Reads a body's file, once for whoever asks while it comes. */
+function bring(url: string): Promise<Filed> {
+  const it = under.get(url) ?? import('../../../../packages/shell/src/cinema/figure/index.ts').then(async kit => ({ figure: await kit.readFigure(url), kit })).finally(() => under.delete(url));
+  under.set(url, it);
+  return it;
 }
+const wholeOf = (id: BodyId): string => (small() ? SMALL : FILES)[`./figures/${id}.glb`]!;
 /** Fetches a body's file and what reads it. Whoever stands in the first copy by then stays in it to the end of his fight. */
 export async function fetchBody(id: BodyId): Promise<void> {
   if (here.has(id) && !rough.has(id)) return;
-  here.set(id, await bring(id, (small() ? SMALL : FILES)[`./figures/${id}.glb`]!));
+  here.set(id, await bring(wholeOf(id)));
   rough.delete(id);
 }
 /** The same with its first copy, where nothing of it is here. */
 export async function fetchFirstCopy(id: BodyId): Promise<void> {
   if (here.has(id)) return;
-  const filed = await bring(id, FIRST[`./figures/${id}.glb`]!);
+  const filed = await bring(FIRST[`./figures/${id}.glb`]!);
   if (here.has(id)) return;
   here.set(id, filed);
   rough.add(id);
+}
+
+const pause = (ms: number) => new Promise(done => setTimeout(done, ms));
+/** How long a line that failed is left before it is asked again, longer every time, and at the most, ms. */
+const AGAIN = { first: 1000, most: 15_000 } as const;
+/** A body somebody stands on the stage without: asked for once the line is free of others, and again until it is here. Those of a fight, or their first copies, come one behind the other (site.tsx `wantBodiesSoon`), the next asked for as the last is here and before this one looks. */
+async function fetchUntilHere(id: BodyId): Promise<void> {
+  for (let again: number = AGAIN.first; !here.has(id);) {
+    if (under.size > 0 && !under.has(wholeOf(id))) await Promise.race(under.values()).catch(() => {}).then(() => pause(0));
+    else await fetchBody(id).catch(() => pause(again).then(() => { again = Math.min(AGAIN.most, again*2); }));
+  }
+}
+/** How long whoever takes a picture of the stage waits for a body, ms: then it is taken with the outline. */
+const PICTURE_WAITS = 20_000;
+/** What whoever `key` is stands on the stage without while his body is on its way; null for one who has none, or whose is here. */
+export function comes(key: string): Pick<Cast, 'stale' | 'comes'> | null {
+  const row = whoseBody(key);
+  if (row === null || here.has(row.body)) return null;
+  return { stale: () => here.has(row.body), comes: Promise.race([fetchUntilHere(row.body), pause(PICTURE_WAITS)]) };
 }
 
 const standsAmong = (all: ReadonlyMap<BodyId, Filed>) => (key: string, drawn: () => Cast): Cast | null => {
@@ -98,17 +122,11 @@ const standsAmong = (all: ReadonlyMap<BodyId, Filed>) => (key: string, drawn: ()
   return row === null || filed === undefined ? null : standing(row.body, filed)(row, key, drawn);
 };
 const embodies = standsAmong(here);
-/** Stands somebody in his body: null for one who has none, or whose is not here. */
+/** Stands somebody in his body: null for one who has none, or whose is not here (`comes`). */
 export function bodied(key: string, drawn: () => Cast): Cast | null {
   standsIn(here.keys());
   return embodies(key, drawn);
 }
-/** Whether whoever `key` is has a body, and it is here. */
-export const hasBody = (key: string): boolean => {
-  const row = whoseBody(key);
-  return row !== null && here.has(row.body);
-};
-
 /** For the pictures, which are drawn with no stage (sitter.ts): every body there is, fetched. */
 export const fetchEveryBody = (): Promise<unknown> => Promise.all((Object.keys(BODIES) as BodyId[]).map(fetchBody));
 /** Has the body of whoever `key` is go where the joints of `drawn` are at each call, by a clock of its own, s; null for one whose body is not posed by the drawn one, or is not here. */

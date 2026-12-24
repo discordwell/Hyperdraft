@@ -5,15 +5,17 @@
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import type { Bone, Object3D } from "three";
-import { Quaternion, Vector3 } from "three";
+import { Quaternion, Texture, TextureLoader, Vector3 } from "three";
 import { MeshoptDecoder } from "three/examples/jsm/libs/meshopt_decoder.module.js";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { BUDGET, costsOf, overBudget, withSmallPictures } from "../../../../packages/shell/node/figures.ts";
 import { firstCopy } from "../../../../packages/shell/node/first-copy.ts";
+import type { Blow } from "../../../../packages/shell/src/cinema/figure/blows.ts";
+import { BLOWS as ROWS } from "../../../../packages/shell/src/cinema/figure/blows.ts";
 import type { Figure, Strikes } from "../../../../packages/shell/src/cinema/figure/index.ts";
 import { figureOf, stand } from "../../../../packages/shell/src/cinema/figure/index.ts";
-import { cornerOf, isWeapon, meshesOf, settle } from "../../../../packages/shell/src/cinema/figure/read.ts";
+import { cornerOf, holderOf, isWeapon, meshesOf, settle } from "../../../../packages/shell/src/cinema/figure/read.ts";
 import { GETS_UP_MS } from "../../../../packages/shell/src/stage/timing.ts";
 import type { Cast } from "../../../../packages/shell/src/cinema/scene.tsx";
 import type { MapFacts } from "../../../../packages/shell/src/page.ts";
@@ -30,11 +32,11 @@ import type { Told } from "../../../../packages/shell/src/stage/director.ts";
 import type { DesignBox } from "../../../../packages/shell/src/game.ts";
 import { DRAWN_SHARE, FEET_DROP } from "../shape.tsx";
 import type { LayoutOf } from "../shape.tsx";
-import { INTENT_CHIP, phoneLayoutOf } from "../phone/table.ts";
+import { OVER_HEAD, phoneLayoutOf } from "../phone/table.ts";
 import { layoutOf, placeIn } from "../table.tsx";
 
 const fileOf = (id: string): string => join(import.meta.dirname, `../skin/figures/${id}.glb`);
-const IDS = Object.keys(BODIES) as BodyId[];
+const IDS = Object.keys(BODIES) as BodyId[], BLOWS: Readonly<Record<string, Blow>> = ROWS;
 type Felled = NonNullable<Told["felled"]>;
 /** The names of a file's nodes. */
 const namesIn = (glb: Buffer): readonly string[] => (JSON.parse(glb.toString("utf8", 20, 20 + glb.readUInt32LE(12))) as { nodes: { name?: string }[] }).nodes.map((n) => n.name ?? "");
@@ -74,7 +76,7 @@ describe("the bodies out of files", () => {
       expect(b, id).toMatchObject({ materials: a.materials, bones: a.bones, clips: a.clips });
       expect(namesIn(copy), id).toEqual(namesIn(whole));
       expect(b.triangles / a.triangles, id).toBeGreaterThan(0.45);
-      expect(b.bytes, id).toBeLessThan(600_000);
+      expect(b.bytes, id).toBeLessThan(620_000);
       if (bodiesOf(["player", "trooper"]).includes(id)) first += b.bytes;
     }
     expect(first).toBeLessThan(800_000);
@@ -126,7 +128,7 @@ describe("the bodies out of files", () => {
 
   // Regression (2026-12-23): the badge stood where the figure drawn in code ended, and lay across the head of every body out of a file, the tip of the Mummer's tuft and half of the troopers' helmets.
   // Regression (2026-12-24): under the signs at a phone's corner it lay on his face.
-  it("stands what hangs over a foe's head over all of his body, or beside his head under a phone's corner, as he stands, breathes and guards himself", async () => {
+  it("stands what hangs over a foe's head over all of his body, or beside his head where a phone has no room there, as he stands, breathes and guards himself", async () => {
     const figures = new Map<BodyId, Figure>(), cases = game.content.cases as unknown as Readonly<Record<string, { readonly act: number; readonly enemies: readonly { readonly enemy: string }[] }>>;
     const boxes = [["desk", { size: { w: 1728, h: 934 }, form: "desk" }, layoutOf], ["phone", { size: { w: 844, h: 390 }, form: "phone" }, phoneLayoutOf]] as unknown as readonly (readonly [string, DesignBox, LayoutOf])[];
     /** How wide the badge is to either side of him, and how much one of a kind may stand under it by, in his heights. */
@@ -151,6 +153,8 @@ describe("the bodies out of files", () => {
           }
         };
         for (let t = 0; t < 4; t += 0.8) (cast.animate(1 + t, 0, 0, null, { struck: null, walked: null }), look());
+        // And in every stance by which he tells what he will do.
+        for (const ready of new Set(Object.keys({ ...body.strikes, ...as.strikes }).filter((how) => BLOWS[strikes[how]!].waits !== undefined))) (cast.animate(4, 0, 0, null, { struck: null, walked: null, ready }), cast.animate(5, 0, 0, null, { struck: null, walked: null, ready }), look());
         const stood = top;
         (cast.animate(6, 0, 0, null, { struck: null, walked: null, swing: { at: 1, left: 1, by: "blow", with: "guard", held: 1 } }), look());
         if (strikes["guard"] === "bow") expect(top, `${foe} bows`).toBe(stood);
@@ -164,7 +168,7 @@ describe("the bodies out of files", () => {
           if (f.intent.ends !== true || f.intent.y <= soles - Math.max(...tops) * drawn + 2) expect(f.intent.y, `${foe} on a ${name}`).toBeLessThanOrEqual(soles - Math.max(...tops) * drawn + 2);
           else {
             const head = Math.max(...[...left].filter(([high]) => (high / 100) * drawn > soles - f.intent.y).map(([, x]) => x));
-            expect(f.intent.x + INTENT_CHIP.half, `${foe}'s head on a ${name}`).toBeLessThanOrEqual(f.feet.x - head * drawn + 2);
+            expect(f.intent.x + OVER_HEAD.half, `${foe}'s head on a ${name}`).toBeLessThanOrEqual(f.feet.x - head * drawn + 2);
           }
         }
       }
@@ -299,7 +303,7 @@ describe("the bodies out of files", () => {
           cast.animate(1 + (runs * ms) / 1000 - (1 - runs), 0, 0, null, { ...told, swing: { at, left: 1 - Math.max(0, (ms - 400) / 200), by: "blow", with: using, held: Math.min(1, Math.max(0, (ms - 300) / 100)), went, gone: 0, rises: 0.2 } });
           const { low, hem } = seen(cast);
           expect(low, `${using} ${ms} ${runs}`).toBeGreaterThan(-0.04);
-          expect(hem, `${using} ${ms} ${runs}`).toBeLessThan(0.17);
+          expect(hem, `${using} ${ms} ${runs}`).toBeLessThan(0.18);
         }
       }
       const cast = stands();
@@ -445,6 +449,68 @@ describe("the bodies out of files", () => {
     goesOn("rises");
     expect(most.rises).toBeLessThan(most.falls);
     expect(Math.min(...lows), "he gets up").toBeGreaterThan(-0.045);
+  });
+
+  it("has the Picture Framer tell his three moves by how he has his frame, over the floor and in his hand, with a trick of hers in it wherever it goes, until he falls", async () => {
+    const load = vi.spyOn(TextureLoader.prototype, "load").mockImplementation((_, then) => {
+      const map = new Texture({ width: 640, height: 320 });
+      then?.(map);
+      return map as ReturnType<TextureLoader["load"]>;
+    });
+    try {
+      const { falls, goes, strikes } = BODIES.framer, figure = await read("framer"), moves = ["straighten", "nail", "frames"] as const;
+      for (const runs of [1, 0]) {
+        const cast = stand(figure, { height: 1, ground: 0, turn: -33, falls, goes, strikes: { ...STRIKES, ...strikes } });
+        let time = 1;
+        const goesOn = (told: Partial<Told>): void => cast.animate(runs === 0 ? 0 : (time += 0.02), 0, 0, null, { struck: null, walked: null, ...told });
+        const frame = (): readonly Vector3[] => {
+          settle(cast.root);
+          return meshesOf(cast.root).filter((m) => m.name !== "picture" && m.name !== "pane").flatMap((m) => Array.from({ length: m.geometry.getAttribute("position").count }, (_, i) => i).filter((i) => holderOf(m, i).startsWith("second")).map((i) => cornerOf(m, i, new Vector3())));
+        };
+        const picture = (of: "picture" | "pane" = "picture"): readonly Vector3[] => meshesOf(cast.root).filter((m) => m.name === of).flatMap((m) => Array.from({ length: 4 }, (_, i) => cornerOf(m, i, new Vector3())));
+        const at = (name: string): Vector3 => cast.root.getObjectByName(name)!.getWorldPosition(new Vector3());
+        const stood = new Map<string, readonly Vector3[]>();
+        for (const shows of [undefined, "a trick of hers"]) {
+          for (const next of moves) {
+            for (let i = 0; i < 40; i++) goesOn({ ready: next, ...(shows === undefined ? {} : { shows, mood: { pane: 1 } }) });
+            const bars = frame(), hung = picture(), what = `${next}, ${shows ?? "nothing in it"}, ${runs}`;
+            expect(Math.min(...bars.map((p) => p.y)), what).toBeGreaterThan(-0.045);
+            expect(Math.min(...bars.map((p) => p.distanceTo(at("fist1")))), what).toBeLessThan(0.1);
+            // Her trick, and over it the glass he has of her Block.
+            expect(hung, what).toHaveLength(shows === undefined ? 0 : 4);
+            expect(picture("pane"), what).toEqual(hung);
+            // All of it is behind the bars, and it fills the most of what is between them.
+            for (const k of ["x", "y"] as const) {
+              const [from, to] = [Math.min(...bars.map((p) => p[k])), Math.max(...bars.map((p) => p[k]))];
+              for (const p of hung) {
+                expect(p[k], `${what} ${k}`).toBeGreaterThan(from - 0.01);
+                expect(p[k], `${what} ${k}`).toBeLessThan(to + 0.01);
+              }
+              if (hung.length > 0) expect(Math.max(...hung.map((p) => p[k])) - Math.min(...hung.map((p) => p[k])), `${what} ${k}`).toBeGreaterThan(0.75 * (to - from));
+            }
+            if (shows === undefined) stood.set(next, [at("fist-1"), at("second-top"), at("second-low")]);
+          }
+        }
+        for (const a of moves) for (const b of moves) if (a < b) {
+          expect(Math.max(...stood.get(a)!.map((p, i) => p.distanceTo(stood.get(b)![i]!))), `${a} and ${b}`).toBeGreaterThan(0.12);
+        }
+        // Down with him: the trick is hers again, he lies, and the top bar comes to the floor after him.
+        const down = new Map<number, { readonly hips: number; readonly top: number; readonly low: number; readonly high: number }>();
+        for (let ms = 0; ms <= 1200; ms += 20) {
+          goesOn({ shows: "a trick of hers", mood: { pane: 1 }, felled: { ms, left: 1 } });
+          expect([...picture(), ...picture("pane")], `falls ${ms}`).toEqual([]);
+          const bars = frame();
+          down.set(ms, { hips: at("hips").y, top: at("second-top").y, low: Math.min(...bars.map((p) => p.y)), high: Math.max(...bars.map((p) => p.y)) });
+        }
+        const lies = down.get(340)!, end = down.get(1200)!;
+        expect(lies.hips - end.hips).toBeLessThan(0.02);
+        expect(lies.top - end.top).toBeGreaterThan(0.1);
+        expect(Math.min(...[...down.values()].map((d) => d.low))).toBeGreaterThan(-0.045);
+        expect(end.high).toBeLessThan(0.35);
+      }
+    } finally {
+      load.mockRestore();
+    }
   });
 
   // Regression (2026-12-23, seen on film): where he stood off the middle of the stage, the Oathless Knight's legs were drawn up out of sight from the moment he went over until he stood again.

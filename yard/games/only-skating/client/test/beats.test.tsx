@@ -6,7 +6,7 @@
 
 import { describe, expect, it } from "vitest";
 import type { EncSim, GameEvent, GameState, Observation, View } from "../../../../packages/core/src/index.ts";
-import { foldEvents, legalAction, observe, playerEvents, playerView, statusTableOf, step } from "../../../../packages/core/src/index.ts";
+import { actionId, foldEvents, legalAction, observe, playerEvents, playerView, statusTableOf, step } from "../../../../packages/core/src/index.ts";
 import type { Beat, Log, MotionLevel } from "../../../../packages/shell/src/game.ts";
 import type { Laid } from "../../../../packages/shell/src/stage/timeline.ts";
 import { layoutReplay } from "../../../../packages/shell/src/stage/timeline.ts";
@@ -22,7 +22,7 @@ import { UP_SAYS } from "../../mechanics/line/habits.ts";
 import { heldOf } from "../../mechanics/line/fit.ts";
 import type { LineState } from "../../mechanics/types.ts";
 import { DEBT, DEBT_EV, LINE, LINE_EV } from "../../mechanics/types.ts";
-import { edit, fightOf, lineIn, read } from "../../test/helpers/fight.ts";
+import { edit, fightOf, inHand, lineIn, play, read } from "../../test/helpers/fight.ts";
 import { lineFor, spotFight, standing, unhurt } from "../../test/helpers/spots.ts";
 import { liftsOf, volley } from "../blows.ts";
 import { BODIES, standsIn } from "../bodies.ts";
@@ -32,9 +32,11 @@ import { FIG, ZONE, mechOf } from "../shape.tsx";
 import { LET_OFF_MS } from "../let-off.tsx";
 import { PACE } from "../pace.ts";
 import { landingOn } from "../playback.ts";
+import { art, look } from "../art.tsx";
 import { lineChips } from "../fight.tsx";
 import { fightIn, position } from "../lesson.ts";
 import { fallenAt, slice } from "../slice.tsx";
+import { sceneOf } from "../table.tsx";
 import { BOOT, LEAVES } from "../skin/below/names.ts";
 import { BOSS_GOES, inLine } from "../skin/plays.ts";
 import { DIE, RISE, STRIKES } from "../skin/below/names.ts";
@@ -573,6 +575,41 @@ describe("a ride and their turn", () => {
     expect(first.at - blow.at).toBeGreaterThanOrEqual(0);
     expect(first.at - blow.at).toBeLessThan(400);
     expect(slice.onSettle!(o, local).wiped).toEqual([]);
+  });
+
+  it("hangs the trick a Framer takes in his own frame as his blow lands, by the picture its card has in her hand, until she lands on him", () => {
+    // The first frames her trick, and the other hits her.
+    let riding = edit(game, fightOf(game, fight("a3-bids"), ["kickflip", "three_sixty", "ollie", "nose_grab", "fifty_fifty"], { seed: SEED, act: 3 }), (es) => {
+      es.enc.enemies.forEach((e, i) => { e.intent = { action: actionId(`framer_${2 - i}`), hesitate: false }; });
+      Object.assign(es.enc.player, { block: 99, energy: 9 });
+    });
+    for (const kind of ["kickflip", "three_sixty"] as const) riding = play(game, riding, inHand(game, riding, kind)[0]!).state;
+    const at = (s: GameState, local: ReturnType<typeof slice.init>) => {
+      const o = skate(observe(game, s)), scene = sceneOf({ obs: o, shown: o, view: playerView(s), framed: local.framed } as Parameters<typeof sceneOf>[0], { size: { w: 1728, h: 934 }, form: "desk" } as Parameters<typeof sceneOf>[1])!;
+      return scene.figures.slice(1).map((f) => f.shows);
+    };
+    const { state, laid } = take(riding, "endTurn:ride");
+    const taken = lineIn(game, state).cards.find((c) => c.framed !== undefined)!, his = fightIn(riding).enemies.findIndex((e) => (e.uid as number) === taken.framed), up = art.picture(look.cardArt(state.run.deck.find((c) => c.uid === taken.uid)!.card as string)!)!;
+    let local = slice.init();
+    const seen = laid.map((d) => {
+      local = slice.onCue!({ ...d, replay: 1 } as never, local);
+      return { at: d.at, up: at(riding, local) };
+    });
+    const first = seen.find((x) => x.up.some((u) => u !== undefined))!, blow = laid.find((c) => beatsOf([c], "hit").some((b) => b.who === FIG.hero))!;
+    expect(up).toMatch(/webp/);
+    expect(at(riding, slice.init())).toEqual([undefined, undefined]);
+    expect(first.up).toEqual(his === 0 ? [up, undefined] : [undefined, up]);
+    expect(first.at - blow.at).toBeGreaterThanOrEqual(0);
+    expect(first.at - blow.at).toBeLessThan(400);
+    // The page that comes of it says so by itself.
+    expect(at(state, slice.init())).toEqual(first.up);
+    const uid = taken.framed as number, landed = take(state, `endTurn:land:${uid}`).laid;
+    local = slice.init();
+    const gone = landed.map((d) => {
+      local = slice.onCue!({ ...d, replay: 2 } as never, local);
+      return { at: d.at, up: at(state, local) };
+    }), met = landed.find((c) => beatsOf([c], "hit").some((b) => b.who === FIG.foe(uid)))!;
+    expect(gone.find((x) => x.up.every((u) => u === undefined))!.at).toBe(met.at);
   });
 
   it("knocks her down for good on the blow that ends her, and the page waits until she has been seen to lie there", () => {

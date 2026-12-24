@@ -154,8 +154,9 @@ export function installHooks<G extends GameShape>(store: Store<G>, clock: TestCl
     },
     settled: async () => {
       await document.fonts.ready;
-      // A fight's stage is made a moment after the page: wait for it to say it draws, then for its drawings.
-      for (let i = 0; i < 500 && pageKind() === "fight" && document.querySelector("[data-region=stage]") !== null && store.stageApi === null; i++) await sleep(10);
+      // A fight's stage is made a moment after the page, or once what the fight waits for is here (app/waiting.ts, for
+      // seconds on a slow line): wait for it to say it draws, then for its drawings (`StageApi.ready`).
+      for (let i = 0; i < 2500 && pageKind() === "fight" && document.querySelector("[data-region=stage], [data-loading-page]") !== null && store.stageApi === null; i++) await sleep(10);
       for (let i = 0; i < 500 && ![...document.images].every((im) => im.complete); i++) await sleep(10);
       await store.stageApi?.ready();
       await frame();

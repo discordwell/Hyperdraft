@@ -94,7 +94,7 @@ export const hints: Hints = {
     huntsman: "His Trophy Knife misses if you take enough health off him that turn, and the move says how much. It comes on turns 2, 5 and 8, so have a landing ready. Fell him with three kinds of trick, or he gets back up.",
     swarm_mother: "Land on this one before the small ones. Its bites grow every time, and it calls more Crawlers as long as it stands.",
     cook: "Land on the pot as soon as your line reaches its heat. Anything over that is lost, so play Block with the rest of your energy before you land. Tipping the pot also gets you out of a grab. When the last pot is over, bring everything you have.",
-    prizefighter: "What you land comes back at you, so land hard and not often. Ride while your Block covers the number on your landing, and land when it says he goes down. A small landing is fair too, as long as your Block covers what it says.",
+    prizefighter: "What you land comes back at you, so land hard and not often. Ride while your Block covers the number over his head, and land when it says he goes down. A small landing is fair too, as long as your Block covers what it says comes back.",
     deep_attendant: "If you ride while he shows Polish, he takes your last two tricks. Land that turn, or play two poor ones last.",
     mummer: "Your Cue hits twice as hard if you ride, so land that turn. When he shows Take a Bow he doesn't hit, and that is the turn to ride.",
     seer: "You can't see his move while you ride, but he only has two and does them in turns. After Turn Back comes Foreseen, the harder one, so have more Block for that.",
@@ -125,6 +125,9 @@ export const hints: Hints = {
     bald_grip_tape: { cards: ["white_knuckles"], line: "White Knuckles spends Grip, and Bald Grip Tape draws 2 cards for each one spent." },
     patchwork_deck: { cards: ["kitchen_sink"], line: "Kitchen Sink puts up the kinds you are missing, and Patchwork Deck gives Block for landing them." },
     heavy_wheels: { cards: ["run_it_back"], line: "Its printed cost is 2, so it gets the 15 points." },
+    wood_chipper: { cards: ["nine_hundred"], line: "Feed it one, and you play the 900 three times in one turn for nothing." },
+    // By the two rules, and not counted.
+    long_ride_home: { relics: ["folded_deck"], line: "A ride takes nothing off the bar with Folded Deck, so ride once in every fight and the bar you carry only grows." },
     juggling_act: { cards: ["showboat"], line: "Juggling Act puts up flips for the cards in your hand, and Showboat gets points for each other flip." },
   },
 };

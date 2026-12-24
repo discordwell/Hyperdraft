@@ -12,6 +12,7 @@ Most of what a player gets comes with nothing written. The rest is one field, on
 | A page to plan a run from: every card beside its upgrade, every stop with what it gives, the odds | the one file `games/<id>/wiki/plan.ts` | [wiki.md](wiki.md) |
 | The game on a phone held sideways | `forms: ["desk", "phone"]`, and every view branches on `box.form` | [pages.md](pages.md) |
 | A picture for a phone held upright; its page before the script has come, for a scene that rules alone lay in any window | `cover`, `cover.early` | `src/app/Upright.tsx` |
+| Deck, map, wiki and menu at the top right of every page of a run, and the keys D and M; the map over the whole page | `views.corner`, made of the shell's four signs with the game's drawing in them; `views.full` | [pages.md](pages.md) |
 | A deck to take a card out of, with a way back | `<TakeOut>` on the page that offers it | [pages.md](pages.md) |
 | A new-run page on the game's own ground | `views.newRun`, with the shell's parts on it | [pages.md](pages.md) |
 | A hand of cards laid evenly: the one pointed at stands whole beside the others and stays under the pointer while cards come and go; played by a drag, two clicks or a number key on every place it can go | `<Hand>`, its cards and every way each can go now | [pages.md](pages.md) |
@@ -41,7 +42,8 @@ Rules that hold for every game:
   stage, plays it. A drag plays it in one move.
 - **A deck, a list or a page opens on a press**, and has a way back that costs nothing.
 - **A surprise lies behind a press that says so**: what an event does, a last boss, the story.
-- **The rule book gives no advice.** It says what a thing does and how often it comes, never what is good to take.
+- **The rule book gives hints, and points at a door without walking through it** (the owner, 2026-12-24): how to play, ways to win,
+  what helps against a foe. They stand apart from the exact words, in `wiki/hints.ts`.
 - **The page is right before it is quick, and quick on a poor line**: 60 to 90 KB a second. A frame shows a drawing until its
   picture is here, never nothing.
 

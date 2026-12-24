@@ -2,9 +2,11 @@
 // title and the new-run page round her sprayed name, and how one page gives way to the next (turns.ts). It is part of the
 // skin's stylesheet, so the title that stands before the script has it too. Colours are the skin's, by name.
 
+import { CORNER_KEY } from "../../../packages/shell/src/app/corner.ts";
 import { WAY_BACK } from "../../../packages/shell/src/page.ts";
 import { DESK_EDGE, UNDER_SIGN, marginOf } from "./margins.ts";
 import { CURVE } from "./pace.ts";
+import { DRAWER } from "./shape.tsx";
 import { STICKERS } from "./stickers.ts";
 import { WEAR } from "./worn.ts";
 import { TURNS } from "./turns.ts";
@@ -128,24 +130,36 @@ const leaves = `
 @keyframes skate-plate-goes { to { opacity: 0; } }
 `;
 
-/** The signs at the page's corner (corner.tsx): each lies on whatever the page has there, the one whose page is open is lit, and the first lesson's page has none. */
+/** The signs at the page's corner (corner.tsx): each lies on whatever the page has there, and the one whose page is open is lit. */
 const CORNER = '[data-region="corner"]';
 const corner = `
 ${CORNER} :is(img, button > svg, [data-board], [data-value-of]) { filter: drop-shadow(0 1px 1px var(--game-night)) drop-shadow(0 0 5px var(--game-night)); }
-${CORNER} [aria-pressed="true"] > :is(svg, [data-board]) { filter: drop-shadow(0 0 1px var(--game-bone)) drop-shadow(0 0 6px var(--game-bone)); }
-body:has([data-region="lesson"]) ${CORNER} { visibility: hidden; }
+${CORNER} :is([aria-pressed="true"], [aria-expanded="true"]) > :is(svg, [data-board]) { filter: drop-shadow(0 0 1px var(--game-bone)) drop-shadow(0 0 6px var(--game-bone)); }
+/* What pointing at the two says has their keys in words (corner.tsx): no keycap after them. */
+.keycap:is([data-tip-key="${CORNER_KEY.deck}"], [data-tip-key="${CORNER_KEY.map}"]) { display: none; }
+/* The map ends on the kerb, which is read under it as on every page. */
+[data-drawer-beside]:has(+ [data-region="drawer-${DRAWER.map}"]) { background: none !important; }
 `;
 /** The kerb (kerb.tsx, kerb-bar.tsx). The way on is the whole of its tail. */
 const ON = '[data-region="tail"] > button';
 /**
  * A foe's part of the stone (kerb-fight.tsx `StonePlate`). His number and his bar beside it stand on one foot. On a desk what
  * is stuck to him stands over the bar and his Block's shield over its left end: neither takes from it (the owner's sheet,
- * 2026-12-24). On a phone his marks are over the iron, and where his Block has no room of its own its shield stands before
- * the bar.
+ * 2026-12-24). On a phone his marks are over the iron.
  */
 const FOES = '.plate[data-plate-owner="enemy"]';
-const FOE = `[data-form="desk"] [data-region="fight"] ${FOES} :has(> :first-child > [data-hp-bar])`;
-const MARKED = `[data-form="phone"] [data-region="fight"] ${FOES} :has(> [data-status-row])`, TIGHT = `[data-form="phone"] [data-region="fight"] [data-tight] ${FOES} :has(> [data-hp-bar])`;
+const LAID = { desk: `[data-form="desk"] [data-region="fight"] ${FOES} :has(> :first-child > [data-hp-bar])`, phone: `[data-form="phone"] [data-region="fight"] ${FOES} :has(> [data-hp-bar])` } as const;
+/** That row, and what stands in it: on a desk the kit has it a row deeper. */
+const row = (of: string, form: keyof typeof LAID): string => { const at = LAID[form], its = form === "desk" ? `${at} > :first-child` : at; return `
+${at} { display: grid !important; grid-template-columns: auto var(--foe-wide); gap: 0 var(--foe-gap) !important; justify-content: center; align-content: end; align-items: end !important; height: var(--foe-feet); }
+${form === "desk" ? `${its} { display: contents !important; }` : ""}
+${its} > [data-hp] { grid-area: 1 / 1; line-height: 0.86 !important; margin-bottom: calc(-0.07em - 3px) !important; }
+${its} > [data-hp-bar] { grid-area: 1 / 2; min-width: 0 !important; width: 100%; }
+${its} > [data-scrape] { grid-area: 1 / 2; align-self: end; z-index: 1; }
+${its} > :not([data-hp], [data-hp-bar], [data-scrape], [data-status-row]) { grid-area: 1 / 2; z-index: 1; justify-self: start; margin: 0 0 -2px -4px !important; scale: var(--foe-shield); transform-origin: 0 100%; }
+${of}`; };
+/** What ends the turn, each a thing she lays a hand on: her board's tail tips under it, a strip of paper lifts; pressed, both give. */
+const RIDES = "[data-tail]:not(:disabled)", LANDS = "[data-land] > *";
 const kerb = `
 ${ON} { flex: 1; height: 100%; min-height: 0; box-sizing: border-box; padding: 0 22px 12px 38px; border: none; background: var(--tail) 0 0 / 100% 100% no-repeat; color: var(--game-bone); font-family: var(--font-display); font-size: 56px; line-height: 1; letter-spacing: 0; text-transform: uppercase; white-space: nowrap; text-shadow: 0 2px 3px var(--game-night); }
 [data-form="phone"] ${ON} { padding: 0 16px 6px 22px; font-size: 27px; }
@@ -161,7 +175,8 @@ ${ON} { flex: 1; height: 100%; min-height: 0; box-sizing: border-box; padding: 0
 [data-form="phone"] [data-region="closer"] [data-control="${WAY_BACK}"] { font-size: ${gothic(24)}; }
 @keyframes skate-peels { 0%, 42% { opacity: 0.5; } 100% { opacity: 0; } }
 [data-region="fight"] .plate { border-color: transparent; background: none; }
-[data-region="fight"] .plate > button { background: color-mix(in srgb, var(--hot) 16%, transparent) !important; }
+[data-region="fight"] .plate > button { background: none !important; }
+[data-region="fight"] [data-aimed] .plate > button { background: color-mix(in srgb, var(--hot) 16%, transparent) !important; }
 /* The lesson's words hang under the place's sign on her side of a desk and end before the foes begin: a tall man's signs stand at the page's top. */
 [data-region="lesson"][data-form="desk"] { top: ${UNDER_SIGN}px; left: ${DESK_EDGE}; transform: none; max-width: 41%; flex-wrap: wrap; justify-content: space-between; gap: 2px 20px; padding: 4px 6px 8px 16px; }
 [data-region="lesson"][data-form="desk"] > p { order: 1; flex: 1 0 100%; }
@@ -174,18 +189,23 @@ ${ON} { flex: 1; height: 100%; min-height: 0; box-sizing: border-box; padding: 0
 /* Red paint on the stone, worn (the owner's sheet, 2026-12-24: these reds), in a trough that is dark where it has run out. */
 [data-region="fight"] ${FOES} [data-hp-bar] { height: var(--foe-bar) !important; border: none !important; border-radius: 0 !important; background: #0a0d13 !important; box-shadow: inset 0 2px 3px #000, 0 1px 0 rgba(150,178,210,.28); }
 [data-region="fight"] ${FOES} [data-hp-bar] > span:not([data-hp-lost], [data-hp-soon], [data-hp-cut]) { background: linear-gradient(#f04a5c, #e02c42 35%, #b81c30) !important; mask: ${WEAR}; }
-${FOE} { display: grid !important; grid-template-columns: auto var(--foe-wide); gap: 0 var(--foe-gap) !important; justify-content: center; align-content: end; align-items: end; height: var(--foe-feet); }
-${FOE} > :first-child { display: contents !important; }
-${FOE} > :first-child > [data-hp] { grid-area: 1 / 1; line-height: 0.86 !important; margin-bottom: calc(-0.07em - 3px) !important; }
-${FOE} [data-hp-bar] { grid-area: 1 / 2; min-width: 0 !important; }
-${FOE} > :first-child > :not([data-hp], [data-hp-bar]) { grid-area: 1 / 2; z-index: 1; justify-self: start; margin: 0 0 -2px -4px !important; scale: var(--foe-shield); transform-origin: 0 100%; }
-${FOE} > [data-status-row] { grid-area: 1 / 2; min-height: 0 !important; width: max-content; justify-self: center; margin: -40px -60px var(--foe-bar) !important; padding-bottom: 2px; flex-wrap: nowrap !important; }
-${TIGHT} { gap: 0 3px !important; }
-${TIGHT} > [data-hp] { order: -1; width: 100%; }
-${TIGHT} > [data-hp-bar] { min-width: 0 !important; }
-${MARKED} > [data-status-row] { position: absolute; left: 0; bottom: calc(100% + var(--iron)); width: max-content; max-width: 100%; }
+[data-region="fight"] ${FOES} { align-items: flex-start !important; padding: 0 !important; border: none; }
+[data-region="fight"] ${FOES} > button { display: flex; align-items: flex-start; padding: 0 !important; }
+${row(`${LAID.desk} > [data-status-row] { grid-area: 1 / 2; min-height: 0 !important; width: max-content; justify-self: center; margin: -40px -60px var(--foe-bar) !important; padding-bottom: 2px; flex-wrap: nowrap !important; }`, "desk")}
+${row(`${LAID.phone} > [data-status-row] { position: absolute; left: 0; bottom: calc(100% + var(--iron)); width: max-content; max-width: 100%; }`, "phone")}
 [data-form="phone"] ${FOES} { position: relative; }
-[data-form="phone"] [data-signed] ${FOES} [data-hp-bar], [data-form="phone"] [data-signed="over"] ${FOES} [data-value-of] { visibility: hidden; }
+[data-tail] { transform-origin: 0 70%; transition: transform .12s ease-out, filter .12s ease-out !important; }
+${LANDS} { transition: translate .12s ease-out; }
+@media (hover: hover) { ${RIDES}:hover { transform: rotate(-1.6deg) translateY(-4px); } [data-land]:hover > * { translate: 0 -5px; } }
+[data-land][data-points] > * { translate: 0 -5px; }
+[data-tail]:not(:disabled):active { transform: rotate(1deg) translateY(3px); transition-duration: 0s !important; }
+[data-land]:active > * { translate: 0 2px; transition-duration: 0s; }
+/* UNDO is a strip of paper, there only while there is something to take back. */
+[data-undo] button { background: var(--paper-of), #e9dfc6 !important; background-blend-mode: multiply !important; color: #171b25; clip-path: polygon(0 5%,99% 0,100% 95%,1% 100%); line-height: 1; transition: transform .12s ease-out; }
+[data-undo] button svg { width: var(--sign); height: var(--sign); }
+[data-undo] button:disabled { visibility: hidden; }
+@media (hover: hover) { [data-undo] button:hover { transform: rotate(-2deg) translateY(-4px); filter: none; translate: none; } }
+[data-undo] button:active { transform: translateY(2px); }
 `;
 
 /**
