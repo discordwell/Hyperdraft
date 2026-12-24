@@ -24,7 +24,7 @@
 // opens its raised face (raised.tsx `RaisedFace`).
 
 import type { CSSProperties, ReactNode } from "react";
-import { useLayoutEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { CardFaceView, CaseDef, DeckWork, EndingPanel, FenceView, Game, Observation } from "../../../packages/core/src/index.ts";
 import { andList, relicsOffered, wordsOf } from "../../../packages/core/src/index.ts";
 import type { ActionKey, CardFace, DesignBox, Legal, Rect, Route, Size, ViewProps, Views } from "../../../packages/shell/src/game.ts";
@@ -1361,7 +1361,7 @@ const CLOSE_SCENE = "a1-close";
 /**
  * The ending's words where the observation gives none: the story's own (bible/story.ts). Lost, the Site's report and his
  * one line (`loss/report`, `loss/line`); won, the act's close (`a1-close`) as the bible writes it, each line by its
- * speaker: his day done, Ruth on what Keter means, the Thing from the Bottom afraid of him in the stair (LN19), and his
+ * speaker: his day done, Ruth on what Keter means, SCP-2662 afraid of him in the stair (LN19), and his
  * prize. The report is said a sentence a line, its second sentence as two: a line over the picture holds at most twelve
  * words (screen.dress), and the story's second sentence holds fourteen (the integrator, 2026-12-11; ask T7-loss-report
  * to the story's lane). His own lines carry his name, as a scene's do (the lookers, T7 r1 p1); the Site's report is the
@@ -1937,7 +1937,9 @@ function RestedOver(props: Dressed) {
   const model = props.model.rest?.by === "acts" ? { ...props.model, shown: null } : props.model;
   const o = pageObs(model);
   const rect = storyOf(props.box);
-  const tip = useTip({ title: RESTED_WORDS.title, line: words.line(heal) });
+  // The focus is on it as it is drawn, as on a scene's CONTINUE before it: Enter goes on.
+  const go = useRef<HTMLButtonElement>(null);
+  useEffect(() => go.current?.focus({ preventScroll: true }), []);
   const radius = props.dress?.frame.radius ?? 0;
   return (
     <>
@@ -1946,7 +1948,7 @@ function RestedOver(props: Dressed) {
       integrator, 2026-12-17): unmarked, the input loop's play spec pressed the last control that moves on, the end turn
       under this panel, and stood on its inert page until it timed out. It is only read, so any press takes it away as soon
       as it is drawn (ui/settle.ts). Regression (2026-12-24, on a phone): the first presses on it went nowhere. */}
-      <UiButton control="go-on" attrs={{ "data-move-on": "rest-seen", "data-only-read": "", ...MAIN_KEY }} tip={tip} label={words.label(heal)} onClick={() => props.send({ kind: "local", msg: { t: "restSeen" } })} style={{ position: "absolute", left: rect.x, top: rect.y, width: rect.w, height: rect.h, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 16, background: "none", color: "var(--on-back)", border: "none", borderRadius: radius, zIndex: "var(--z-dialog)", ...HOLDS }}>
+      <TipButton buttonRef={go} focusOpens={false} words={{ title: RESTED_WORDS.title, line: words.line(heal) }} data-control="go-on" data-move-on="rest-seen" data-only-read="" {...MAIN_KEY} aria-label={words.label(heal)} onClick={() => props.send({ kind: "local", msg: { t: "restSeen" } })} style={{ position: "absolute", left: rect.x, top: rect.y, width: rect.w, height: rect.h, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 16, background: "none", color: "var(--on-back)", border: "none", borderRadius: radius, zIndex: "var(--z-dialog)", ...HOLDS }}>
         <span data-region="rested" className="display" style={{ ...RESTED_CHIP, gap: 12, padding: "0 18px", fontSize: "var(--fs-title)" }}>
           <Glyph name={words.glyph} size={64} />
           <span>+{heal}</span>
@@ -1966,10 +1968,10 @@ function RestedOver(props: Dressed) {
         )}
         {/* The way on, drawn as a control: the whole page takes the press, and this says so. Regression (T7 r10 p1,
             looker-first-timer 15, 2026-12-15): "YOU SLEPT. GO ON." stood with no control drawn, waiting for a click. */}
-        <span data-go-on="" className="display" style={{ display: "inline-flex", alignItems: "center", padding: "6px 22px", borderRadius: "var(--radius)", background: "var(--chip)", color: "var(--on-chip)", border: "var(--stroke) solid var(--chip-frame)", fontSize: "var(--fs-lg)" }}>
+        <span data-go-on="" data-outline="here" className="display" style={{ display: "inline-flex", alignItems: "center", padding: "6px 22px", borderRadius: "var(--radius)", background: "var(--chip)", color: "var(--on-chip)", border: "var(--stroke) solid var(--chip-frame)", fontSize: "var(--fs-lg)" }}>
           {RESTED_WORDS.go}
         </span>
-      </UiButton>
+      </TipButton>
     </>
   );
 }

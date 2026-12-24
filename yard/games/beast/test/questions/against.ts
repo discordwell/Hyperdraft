@@ -63,13 +63,13 @@ function cardsShown(s: GameState): number {
 }
 const deckOf = (s: GameState): string[] => Object.values(s.run.deck).map((x) => `${x.card}/${x.tier}`).sort();
 /** Everything of the fight that can be shut in stands in the cage behind bars enough. */
-const allIn = (s: GameState, only: (enemy: string) => boolean = () => true): GameState =>
+export const allIn = (s: GameState, only: (enemy: string) => boolean = () => true): GameState =>
   edit(s, (es: EncSim, cage: CageState) => {
     for (const e of es.enc.enemies) if (only(e.enemy as string)) putIn(es, cage, e.uid);
     cage.bars = 999;
   }, game);
 /** A fight of a room at the start of a run, on these cards, the first of them in his hand. */
-function room(key: string, cards: readonly KindKey[], health = HP): GameState {
+export function room(key: string, cards: readonly KindKey[], health = HP): GameState {
   const s = start();
   s.run.act = actIn(key);
   s.run.hp = health;
@@ -84,23 +84,23 @@ function room(key: string, cards: readonly KindKey[], health = HP): GameState {
 /** The game's own client engine (client/engine.tsx): what the page reads of a state, and what UNDO may take back. */
 const clientEngine = async (): Promise<{ readonly observe: (s: GameState) => unknown }> => (await loadClientPart<{ readonly engine: { readonly observe: (s: GameState) => unknown } }>(readManifest("beast"), join(import.meta.dirname, "../../client/engine.tsx"))).part.engine;
 
-type Pressed = { readonly act: (key: string) => { readonly ok: boolean }; readonly undoDepth: () => number; readonly undo: () => boolean };
+export type Pressed = { readonly act: (key: string) => { readonly ok: boolean }; readonly undoDepth: () => number; readonly undo: () => boolean };
 type ShellSession = { readonly fixture: (g: { readonly id: string; readonly ns: string; readonly engine: unknown }, state: GameState, profile: unknown) => Pressed };
 /** The page's own run of a fight: the shell's session over the game's client engine, as a press meets them. */
-async function pageOf(): Promise<(s: GameState) => Pressed> {
+export async function pageOf(): Promise<(s: GameState) => Pressed> {
   const m = readManifest("beast"), shell = join(import.meta.dirname, "../../../../packages/shell/src/session/session.ts");
   const engine = await clientEngine();
   const { Session } = (await loadClientPart<{ readonly Session: ShellSession }>(m, shell)).part;
   return (s) => Session.fixture({ id: "beast", ns: "beast", engine }, s, NEW_PROFILE);
 }
 /** The same run on this difficulty, which is how far UNDO goes. */
-const on = (s: GameState, difficulty: Difficulty): GameState => {
+export const on = (s: GameState, difficulty: Difficulty): GameState => {
   const as = cloneState(s);
   Object.assign(as.run, { difficulty });
   return as;
 };
 /** The key that plays the hand's card of a kind, on a thing by its place. */
-function keyOf(s: GameState, kind: KindKey, at?: number): string {
+export function keyOf(s: GameState, kind: KindKey, at?: number): string {
   const uid = inFight(s).piles.hand.map((h) => h.uid).find((u) => s.run.deck[u]!.card === kindId(kind));
   if (uid === undefined) throw new Error(`no ${kind} in the hand`);
   return at === undefined ? `play:${uid}` : `play:${uid}:e${inFight(s).enemies[at]!.uid}`;

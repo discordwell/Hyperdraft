@@ -16,7 +16,8 @@ import { ActionButton } from "../../../packages/shell/src/ui/Button.tsx";
 import { at } from "../../../packages/shell/src/ui/place.ts";
 import { Words } from "../../../packages/shell/src/ui/Words.tsx";
 import { changes } from "./found.tsx";
-import { RUN } from "./skin.tsx";
+import { RUN, readsAt } from "./skin.tsx";
+import type { Reads } from "./skin.tsx";
 import { CARD_BUTTON, OfferedCard } from "./views.tsx";
 
 /** A card offered with its partner, as the reward's page draws it (views.tsx `rewardParts`). */
@@ -54,6 +55,16 @@ export function deskPair(w: number): PairBox {
 }
 
 /**
+ * What a phone's pair has the words of both its cards at, by its big card: the largest at which all but a few keep their
+ * picture there. Regression (the first morning filmed at 667 by 331, 2026-12-24): each card had them at what a card of its
+ * size alone has, the small one's larger than the big one's, and five of the six cards on the page stood without a picture.
+ */
+export function pairReads({ w, h }: Size): Pick<Reads, "words" | "first"> {
+  const words = h < 180 ? 13 : h < 195 ? 14 : h < 205 ? 15 : readsAt(w, h).words;
+  return { words, first: Math.round(2.8 * words) / 2 };
+}
+
+/**
  * The slab under a pair's cards is a button for the same take, with the plus and the line in it (2026-12-22, a first
  * player: only the two cards took the click). The keys go to the cards, so it is no tab stop.
  */
@@ -72,7 +83,7 @@ export function OfferedPair(props: { readonly pair: Paired; readonly o: Observat
   // On a phone the line lies on the slab and not in its button, and only its marked words take a finger (phone/css.ts
   // `WORD_CSS`): a tap on one says what it means. Regression (the first act by finger, 2026-12-23): in the button, a tap on
   // "Work" took the pair and the first fight began, with no way back. Beside the words the slab still takes the pair.
-  const byFinger = useForm() === "phone";
+  const byFinger = useForm() === "phone", reads = byFinger ? pairReads(box.front) : undefined;
   const line = (
     <span data-pair-says={byFinger ? "finger" : ""} data-words="rules" style={{ ...at(box.says), display: "flex", alignItems: "center", justifyContent: "center", textAlign: "center", fontSize: box.px, lineHeight: 1.25, ...(byFinger ? { pointerEvents: "none", zIndex: 2 } : {}) }}>
       <span style={{ textWrap: "balance" }}>
@@ -99,10 +110,10 @@ export function OfferedPair(props: { readonly pair: Paired; readonly o: Observat
         {!byFinger && line}
       </ActionButton>
       <div style={at(box.front, { zIndex: 1 })}>
-        <OfferedCard takes={takes} face={pair.face} uid={pair.uid} k={pair.key} o={o} size={box.front} />
+        <OfferedCard takes={takes} face={pair.face} uid={pair.uid} k={pair.key} o={o} size={box.front} reads={reads} />
       </div>
       <div style={at(box.behind)}>
-        <OfferedCard takes={takes} face={pair.partner.face} uid={pair.partner.uid} k={pair.key} o={o} size={box.behind} />
+        <OfferedCard takes={takes} face={pair.partner.face} uid={pair.partner.uid} k={pair.key} o={o} size={box.behind} reads={reads} />
       </div>
       {byFinger && line}
     </div>

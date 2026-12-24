@@ -1,10 +1,10 @@
-// The One from the Vents (mechanics/cage/foes/vents.ts): a turn's first two cards reach it, and the rest miss it whole.
+// SCP-058 (mechanics/cage/foes/vents.ts): a turn's first two cards reach it, and the rest miss it whole.
 
 import { describe, expect, it } from "vitest";
 import { cageIn, read } from "../helpers/cage-fixture.ts";
 import { asShown, foeFight, lineOf, playIn, viewOf } from "../helpers/foe-fight.ts";
 
-describe("the One from the Vents", () => {
+describe("SCP-058", () => {
   it("the turn's third card and every one after it miss it, whatever the first two were, and reach the others", () => {
     const f = foeFight(["vents", "masked"], ["surprise", "put_up_bars", "surprise", "encore"], { bars: 0 });
     const two = playIn(playIn(f, 0, 0), 1);

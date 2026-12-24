@@ -1,4 +1,4 @@
-// The Masked Man (mechanics/cage/foes/masked.ts): once a fight he burns the last cell open.
+// The Fire Eater (mechanics/cage/foes/masked.ts): once a fight he burns the last cell open.
 
 import { describe, expect, it } from "vitest";
 import { projectView } from "../../../../packages/core/src/index.ts";
@@ -15,10 +15,10 @@ const shows = (f: FoeFight): (string | undefined)[] => {
 };
 const kinds = (f: { readonly signs: readonly { readonly kind: string; readonly on: object }[] }) => f.signs.map((s) => [s.kind, s.on]);
 
-describe("the Masked Man", () => {
+describe("the Fire Eater", () => {
   it("burns the cell shut as the turn ends with the move he makes then: 6, and what was in it is back at half its nerve", () => {
     const turn = asShown(foeFight(["masked", small], [], { bars: 20 }));
-    expect([kinds(turn), turn.said, turn.lost]).toEqual([[["burns", { cell: 0 }]], ["Masked Man burns open the last cell you shut."], 6]);
+    expect([kinds(turn), turn.said, turn.lost]).toEqual([[["burns", { cell: 0 }]], ["Fire Eater burns open the last cell you shut."], 6]);
     expect(cage(turn.after).cells).toEqual([]);
     expect(projectView(turn.after.s).encounter!.caged, "nobody is shut in now").toBeUndefined();
     const back = read(turn.after.s, turn.after.game).enc.enemies[1]!;
