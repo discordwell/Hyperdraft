@@ -1039,7 +1039,7 @@ export function Fight(props: Props) {
     const c = o.inner.run.deck.find((x) => (x.uid as unknown as number) === uid);
     return c === undefined ? "Its card" : cardLabel(c);
   };
-  /** A card's words, as its owner's deck has them. */
+  /** A card's words, as the deck it is in has them. */
   const faceByUid = (uid: number): CardFaceView | undefined => o.inner.run.deck.find((x) => (x.uid as unknown as number) === uid) ?? madeFace(m.made?.[String(uid)]);
   /** What a carriage the last step took off says of it; null for any other. */
   const lostSays = (flatcar: number): TipWords | null => {

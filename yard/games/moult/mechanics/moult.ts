@@ -24,7 +24,7 @@ export type Fight = {
   /** What her shell holds; at most this from now on, once a card has said so. */
   holds: number; cap: number | null;
   /** Shell shed this turn, in the last moult, in the biggest and in all of the fight; moults this turn and this fight; of the turn's own, how many are used. */
-  shedNow: number; shedLast: number; shedMost: number; shedFight: number; moultsNow: number; moults: number; own: number;
+  shedNow: number; shedLast: number; shedMost: number; /** The Shell shed in the first moult of the fight. */ shedFirst?: number; shedFight: number; moultsNow: number; moults: number; own: number;
   /** Shell still on her from last turn: what she wore when their turn ended. What that added to the last moult; less than nothing where Shell that gives none took from it. */
   old: number; oldShed: number;
   /** The Shell that made 1 Might in the last moult, where that was a tight one (`tightPer`): what comes to it after is paid as it was. */
@@ -310,6 +310,11 @@ function layCast(es: EncSim, s: Fight, n: number): void {
     later(es, s, "gone");
   }
 }
+/** The Shell that would lie there if she moulted now. */
+export const thrown = (es: EncSim, s: Fight): number => {
+  const shed = es.enc.player.block;
+  return shed <= 0 || (s.roped === 2 && s.stand !== null) ? s.cast : shed + (holdsRule(es, "nest") ? s.cast : 0);
+};
 /** The cast that lies there is used up. */
 function castGone(es: EncSim, s: Fight): number {
   const had = castTaken(s);
@@ -349,6 +354,7 @@ function moult(es: EncSim, s: Fight, per: number = TUNING.per, { more = 0, keep 
   s.shedNow += shed;
   s.shedFight += shed;
   s.shedMost = Math.max(s.shedMost, shed);
+  if (s.moults === 0) s.shedFirst = shed;
   layCast(es, s, shed);
   s.moultsNow += 1;
   s.moults += 1;
@@ -887,7 +893,7 @@ const COUNTS: { readonly [K in CountOf]: (es: EncSim, s: Fight, ctx: EffectCtx) 
   cast: (_es, s) => castOf(s),
   lying: (_es, s) => s.cast,
   casts: (_es, s) => s.cast + (s.stand?.hp ?? 0),
-  castFours: (_es, s) => Math.floor(castOf(s) / 4),
+  bitten: (_es, s) => Math.min(s.hurt, castOf(s)),
   castHalf: (_es, s) => Math.floor(castOf(s) / 2),
   standing: (_es, s) => s.stand?.hp ?? 0,
   // 45: what a run begun before 2026-12-24 has, where nobody has written it down yet; the card said 9 until then.

@@ -4,19 +4,22 @@
 
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { StoreContext } from "../../../../packages/shell/src/app/context.tsx";
 import { REGULAR_UNDO, START_CONTROL, SURE_MS } from "../../../../packages/shell/src/app/starts.ts";
 import { Store } from "../../../../packages/shell/src/app/store.ts";
 import type { Difficulty, GameShape } from "../../../../packages/shell/src/game.ts";
 import { KEY, storageKey } from "../../../../packages/shell/src/game.ts";
+import type { PastRun } from "../../../../packages/shell/src/session/past.ts";
 import { NO_PAST, withRun } from "../../../../packages/shell/src/session/past.ts";
 import { memoryStore, writeLast, writePast } from "../../../../packages/shell/src/session/save.ts";
+import { dealsLaid } from "../../../../packages/shell/src/ui/Deals.tsx";
 import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
 import { mounted } from "../../../../packages/shell/test/mounted.ts";
 import client from "../index.tsx";
 import type { Shape } from "../shape.tsx";
-import { TitleWords } from "../title.tsx";
+import { Boards, TitleWords, boardsNamed } from "../title.tsx";
+import { layFirst } from "../wheels.ts";
 
 type Kept = ReturnType<typeof memoryStore>;
 function browser(storage: Kept = memoryStore()) {
@@ -134,6 +137,56 @@ describe("what the title says of its ways", () => {
     const html = renderToStaticMarkup(browser().page);
     expect(html.replace(/<[^>]*>/g, "")).not.toContain(REGULAR_UNDO);
     expect(/<button[^>]*data-control="new-regular"/.exec(html)![0]).toContain(`data-tip-line="${client.words.regular}\n${REGULAR_UNDO}"`);
+  });
+});
+
+/** What lies on the page of a run on Hard, in order, by the boards' ids; her own is "". */
+const laid = (page: string): string[] => [...page.matchAll(/data-deal="([\w-]*)"/g)].map((m) => m[1]!);
+const within = (store: Store<GameShape>, page: typeof Boards): string => renderToStaticMarkup(createElement(StoreContext.Provider, { value: store }, createElement(page, { ride: (begin) => begin() })));
+
+describe("the boards that wait for a run on Hard", () => {
+  // Regression (a player's evening on Hard, 2026-12-24): after his win the title said nowhere that three boards waited, and pointing at HARD did not either.
+  it("stand behind HARD, the same that a press on it lays out, and pointing at it names them", () => {
+    const { store, any, page } = browser(over("hard"));
+    expect(renderToStaticMarkup(page)).not.toContain('data-region="boards-wait"');
+    store.openDeals(true);
+    const html = renderToStaticMarkup(page), hard = /<button[^>]*data-control="new-hard".*?<\/button>/.exec(html)![0];
+    expect(hard.match(/<svg/g)).toHaveLength(3);
+    const says = renderToStaticMarkup(createElement("p", null, boardsNamed(dealsLaid(any.dealsNow()))!.node));
+    for (const { name } of any.dealsNow()!.offered) expect(says).toContain(name);
+    expect(laid(within(any, Boards))).toEqual([...any.dealsNow()!.offered.map((d) => d.id), ""]);
+  });
+
+  // Regression (the same evening): Wheels meant The Same Ten, whose turn had not come; he took it, gave the run up, and it lay nowhere any more and hung on the wall as one never met.
+  it("have the one she laid down first after his last run among them until she lays another, also when a run on it was given up", () => {
+    vi.stubGlobal("localStorage", memoryStore());
+    const { store, any } = browser(over("hard"));
+    store.openDeals(true);
+    const meant = any.dealsNow()!.wall.find((m) => !m.seen)!.deal;
+    expect(laid(within(any, Boards))).not.toContain(meant.id);
+    layFirst(meant.id);
+    expect(laid(within(any, Boards)).slice(0, 1)).toEqual([meant.id]);
+    expect(laid(within(any, Boards))).toHaveLength(4);
+    expect(within(any, Boards)).toContain(`data-deal-mark="${meant.id}"`);
+    layFirst(null);
+    expect(laid(within(any, Boards))).not.toContain(meant.id);
+  });
+});
+
+describe("what is left of her last runs", () => {
+  const past = (...runs: readonly Partial<PastRun>[]): Kept => {
+    const storage = over("hard");
+    writePast(storage, client.ns, [...runs].reverse().reduce((p, r) => withRun(p, { won: false, difficulty: "hard", at: null, where: null, by: null, ...r }).past, NO_PAST));
+    return storage;
+  };
+  const shown = (storage: Kept): string[] => [...renderToStaticMarkup(browser(storage).page).matchAll(/<span[^>]*data-past-run.*?<\/b><\/span><\/span>|<span[^>]*data-past-run.*?<\/span><\/span>/g)].map(([m]) => `${/data-foe-sign="(\w+)"/.exec(m)?.[1] ?? "her"} ${m.replace(/<[^>]*>/g, " ").trim().replace(/\s+/g, " ")}`);
+
+  // Regression (a player's evening on Hard, 2026-12-24): a small x was all the title had of a run of thirty-one days, and who, where and how it went stood under the pointer alone.
+  it("is read without pointing: who stood over her, in which act, and how much she landed", () => {
+    expect(shown(past({ where: "in Act 4", by: "The Receiver", foe: "receiver", best: 41_865 }, { won: true, where: "in Act 4", best: 5791 }))).toEqual(["receiver Act 4 41,865", "her Act 4 5,791"]);
+  });
+  it("tells one remembered before this by its foe's name, and leaves out one given up for another", () => {
+    expect(shown(past({ left: true, where: "in Act 1" }, { where: "in Act 4", by: "The Receiver" }))).toEqual(["receiver Act 4"]);
   });
 });
 

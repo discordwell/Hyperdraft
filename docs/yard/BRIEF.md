@@ -5910,3 +5910,14 @@ And of the pictures (caramel fur, horns, turquoise hoodie):
 - The class: a homely thing that turns up in game after game, because something had to stand on the
   shelf. What stands there is something this very place would have, that somebody there uses, or
   that tells the rule. If it could stand in any other game, it is the wrong thing.
+
+### 5.160 Harrow: the last card does not come along; the best play has to be fun (2026-12-24)
+
+> IDK about this for Harrow; this leads to optimal play being unfun where people cycle through their decks to pick the right card.
+
+(Since that afternoon the last card played before a case closed came along to the next case, for nothing.)
+
+- The rule goes out whole.
+- The class, for every game: nothing that is kept past a fight gets better by staying in a fight that
+  is won. Asked of every rule before it is built: would somebody who plays as well as possible stay a
+  turn longer for it, lay a card for nothing, or go through the deck for the right one? Then it is out.

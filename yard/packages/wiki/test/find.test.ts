@@ -10,7 +10,7 @@ const wiki: Entries = {
   cards: [
     { id: "low_wall", name: "Low Wall", kind: "Skill", tiers: [{ cost: "1", text: [{ text: "Gain 5 [[t:block|Block]]." }] }], does: ["block"], words: ["block"] },
     { id: "high_wall", name: "High Wall", kind: "Skill", tiers: [{ cost: "2", text: [{ text: "Gain 12 [[t:block|Block]]." }] }], does: ["block"], words: ["block"] },
-    { id: "kettle", name: "Kettle", kind: "Attack", tiers: [{ cost: "1", text: [{ text: "Deal 7 damage. Gain 1 [[t:drag|Drag]]." }] }], does: ["damage"], words: ["drag"], looks: "a pot on a chain" },
+    { id: "hammer", name: "Hammer", kind: "Attack", tiers: [{ cost: "1", text: [{ text: "Deal 7 damage. Gain 1 [[t:drag|Drag]]." }] }], does: ["damage"], words: ["drag"], looks: "a head on a chain" },
   ],
   relics: [{ id: "lamp", name: "Lamp", text: "Your first card each turn costs 0." }],
   words: [
@@ -36,11 +36,11 @@ const shown = (line: string) => { const f = find(index, line); return f === null
 
 describe("what a player types", () => {
   it("finds a name whole, by its beginning, and with a slip in it", () => {
-    expect([first("low wall"), first("kett"), first("ketle"), first("OLD PINCER")]).toEqual(["c:low_wall", "c:kettle", "c:kettle", "e:crab"]);
+    expect([first("low wall"), first("hamm"), first("hamer"), first("OLD PINCER")]).toEqual(["c:low_wall", "c:hammer", "c:hammer", "e:crab"]);
   });
 
   it("finds a thing by what it looks like, by a player's own word for it and by another game's", () => {
-    expect([first("red crab"), first("pot on a chain"), first("armor"), first("guard")]).toEqual(["e:crab", "c:kettle", "t:block", "t:block"]);
+    expect([first("red crab"), first("head on a chain"), first("armor"), first("guard")]).toEqual(["e:crab", "c:hammer", "t:block", "t:block"]);
   });
 
   // The card games' lead, 2026-12-24: in a card game attack is no damage and mana no energy, and a question for the one found the other.
@@ -53,7 +53,7 @@ describe("what a player types", () => {
 
   // Regression (2026-12-24): "goon turn 3" found nothing at all, for no page of a foe has the words "turn" and "3".
   it("finds whoever is named whole, whatever else is written beside it", () => {
-    expect([first("old pincer turn 3"), first("kettle or wall")]).toEqual(["e:crab", "c:kettle"]);
+    expect([first("old pincer turn 3"), first("hammer or wall")]).toEqual(["e:crab", "c:hammer"]);
   });
 
   it("answers which cards give a thing with the word for it", () => {
@@ -107,9 +107,9 @@ describe("what a player types", () => {
   // Regression (two newcomers at the card games' wiki, 2026-12-24): "what does the snail mean" was answered with "What does it mean to counter a spell?".
   it("does not take the question's own word for what is asked", () => {
     const at = indexOf({ ...wiki, asks: [...wiki.asks, { id: "shut", on: "e:crab", q: "What does it mean to shut the shell?", a: "Nothing hurts it then." }] });
-    for (const line of ["what does the kettle mean", "meaning of kettle", "kettle means what"]) {
+    for (const line of ["what does the hammer mean", "meaning of hammer", "hammer means what"]) {
       const s = shownOf(find(at, line)!);
-      expect([line, s.asksFirst, s.asks.map((a) => a.ask.id), s.groups[0]?.hits[0]?.doc.to]).toEqual([line, false, [], "c:kettle"]);
+      expect([line, s.asksFirst, s.asks.map((a) => a.ask.id), s.groups[0]?.hits[0]?.doc.to]).toEqual([line, false, [], "c:hammer"]);
     }
   });
 
@@ -171,13 +171,13 @@ describe("what a player types", () => {
       ...wiki,
       words: [...wiki.words, { id: "boss", name: "Boss", short: "The last one of an act.", asks: ["chief"] }],
       foes: [...wiki.foes, { id: "dock_boss", name: "The Dock Boss", act: 1, role: "boss", health: { regular: "40" }, rule: "He stacks crates.", fights: [] }],
-      asks: [...wiki.asks, { id: "boss-how", on: "t:boss", q: "How do I beat a boss?", a: "Bring him down to 0." }, { id: "drag-is", on: "t:drag", q: "What is Drag?", a: "Weight." }, { id: "pincer", on: "t:block", q: "How do I beat Old Pincer?", a: "Block every third turn." }, { id: "kettle-hot", on: "c:kettle", q: "Is the Kettle hot at once?", a: "Yes." }, { id: "chief-who", on: "t:boss", q: "Who is the chief of an act?", a: "The boss." }],
+      asks: [...wiki.asks, { id: "boss-how", on: "t:boss", q: "How do I beat a boss?", a: "Bring him down to 0." }, { id: "drag-is", on: "t:drag", q: "What is Drag?", a: "Weight." }, { id: "pincer", on: "t:block", q: "How do I beat Old Pincer?", a: "Block every third turn." }, { id: "hammer-hot", on: "c:hammer", q: "Is the Hammer hot at once?", a: "Yes." }, { id: "chief-who", on: "t:boss", q: "Who is the chief of an act?", a: "The boss." }],
     });
     const of = (line: string) => { const s = shownOf(find(docks, line)!); return s.asksFirst ? s.asks[0]!.ask.id : s.groups[0]?.hits[0]?.doc.to; };
     expect(["How do I beat a boss?", "how to beat the boss", "What is Drag?", "how do I beat old pincer?"].map(of)).toEqual(["boss-how", "boss-how", "drag-is", "pincer"]);
     expect(["how do I beat the dock boss", "how to beat old pincer"].map(of)).toEqual(["e:dock_boss", "e:crab"]);
     // And whoever asks what a thing is by its name, or by another name it goes by, wants that thing and no question about it.
-    expect(["what is the kettle", "what does kettle do", "what is a chief"].map(of)).toEqual(["c:kettle", "c:kettle", "t:boss"]);
+    expect(["what is the hammer", "what does hammer do", "what is a chief"].map(of)).toEqual(["c:hammer", "c:hammer", "t:boss"]);
   });
 
   it("finds nothing where there is nothing, and says so apart from an empty line", () => {
