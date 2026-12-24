@@ -14,7 +14,7 @@ import { STAMP } from "../../../packages/shell/src/stage/timing.ts";
 import { heavyBlow } from "../../../packages/shell/src/stage/weight.ts";
 import type { DelveSound } from "../audio/cues.ts";
 import { soundOf } from "../audio/cues.ts";
-import { BOSS_FALLS, JOB_DONE, COMES_UP, CRACKS_ON, DIGS_IN, DIGS_SEAM, TUNNELS, FELLED, FIGHT_WON, FREEZES, GEODE_FILLS, GEODE_OPENS, GEODE_SNAPS, GEODE_THROWS, GNAWS, GOES_UNDER, HURLS, KING_CALLS, KING_DARKENS, KING_HEAVES, KING_HELD, KING_SETS, MASON_HAULS, MASON_RINGS, ROLLS_INTO, ROUNDS, STONE_FROM, TOPPLES, TOR_GATHERS, WOKEN_UP, WREN_FALLS, HEAVES, TOR_RISES, TOR_HAILS, TOR_RAMS, CRACKS_OPEN, COMES, KING_COMES } from "./foe-looks.ts";
+import { thrownFor, BOSS_FALLS, JOB_DONE, COMES_UP, CRACKS_ON, DIGS_IN, DIGS_SEAM, TUNNELS, FELLED, FIGHT_WON, FREEZES, GEODE_FILLS, GEODE_OPENS, GEODE_SNAPS, GEODE_THROWS, GNAWS, GOES_UNDER, HURLS, KING_CALLS, KING_DARKENS, KING_HEAVES, KING_HELD, KING_SETS, MASON_HAULS, MASON_RINGS, ROLLS_INTO, ROUNDS, STONE_FROM, STONE_HITS, TOPPLES, TOR_GATHERS, WOKEN_UP, WREN_FALLS, HEAVES, TOR_RISES, TOR_HAILS, TOR_RAMS, CRACKS_OPEN, COMES, KING_COMES } from "./foe-looks.ts";
 import { signIn } from "../mechanics/course/forecast.ts";
 import type { FoeSign } from "../mechanics/types.ts";
 import { COURSE } from "../mechanics/types.ts";
@@ -264,7 +264,7 @@ const treads = (at: readonly number[]): readonly Ask[] => at.map((after, i) => a
 const RUBBED = 0.33, RUB_MS = 75;
 
 /** What a foe does besides striking, by its move's name (foe-looks.ts), as `ms` of it run before what comes of it. What her One Last Job lies on does its own there too. */
-const MOVES: Readonly<Record<string, (ms: number) => readonly Ask[]>> = {
+const MOVES: Readonly<Record<string, (ms: number, n: number) => readonly Ask[]>> = {
   [ROLLS_INTO]: () => [ask("move.roll")],
   [DIGS_SEAM]: (ms) => [ask("course.dug", { after: Math.max(0, ms - 40) })],
   [GOES_UNDER]: (ms) => [ask("move.dig", { after: Math.max(0, ms - 520) })],
@@ -288,6 +288,8 @@ const MOVES: Readonly<Record<string, (ms: number) => readonly Ask[]>> = {
   [HURLS]: (ms) => begun(ms, "swing.throw", 0.9),
   [TOPPLES]: (ms) => begun(ms, "wind.stone", 0.8),
   [STONE_FROM]: () => [ask("swing.throw", { rate: 1.25, gain: -5 })],
+  // A larger one grinds as it breaks out of the wall.
+  [STONE_HITS]: (_, n) => (thrownFor(n) === 0 ? [] : [ask("body.stone", thrownFor(n) === 1 ? { rate: 1.2, gain: -4 } : { rate: 0.75 })]),
   [CRACKS_ON]: (ms) => [ask("body.stone", { after: Math.max(0, ms - 40), rate: 0.85 })],
   // They run on; what gives as they gape is heard with the number (`contact`).
   [CRACKS_OPEN]: () => [ask("body.stone", { gain: -9, rate: 1.5 })],
@@ -435,7 +437,7 @@ export function heard(beats: readonly Beat[], h: Heard): readonly Ask[] {
     if (plan?.by !== undefined && plan.by.ms > 0) out.push(ask("grease.rubs", { after: Math.max(0, Math.round(plan.by.ms * RUBBED) - RUB_MS) }));
     if (b.beat === "attack" && !b.who.startsWith("hero")) out.push(...windUp(b, h, own === undefined || own.ms === 0 ? null : own.ms));
     if (b.beat === "own" && b.move === FIGHT_WON) out.push(ask("fight.won", { after: b.n ?? 0 }));
-    if (b.beat === "own") out.push(...(MOVES[b.move]?.(b.ms) ?? []));
+    if (b.beat === "own") out.push(...(MOVES[b.move]?.(b.ms, b.n ?? 0) ?? []));
   }
   const sign = h.event?.e === "mech" ? signIn(h.event) : null;
   if (sign?.kind === "piece" && sign.n === 0) out.push(...PIECE_FALLS);

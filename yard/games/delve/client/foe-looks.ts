@@ -195,6 +195,9 @@ export const LAST_BLOW = "last-blow";
 export const FIGHT_WON = "fight-won";
 /** A stone of a wall of Wren's hits the beat's `who`: it flies out of the block `n`, where the wall stands, and lands as the hit does. */
 export const STONE_FROM = "stone-from";
+/** How hard that stone hits (`n`): more and larger ones fly as the blow grows, in three sizes (2026-12-24, as asked), each from where a number's own digits step up (numbers.tsx `TALL`). */
+export const STONE_HITS = "stone-hits";
+export const thrownFor = (amount: number): 0 | 1 | 2 => (amount >= 80 ? 2 : amount >= 30 ? 1 : 0);
 /**
  * A boss's own moves (2026-12-22, the coordinator, of The King: "make each of his five moves a thing of its own that is read
  * without words"; of the other two: "Each of their moves a thing of its own that reads without a word"). Each beat only

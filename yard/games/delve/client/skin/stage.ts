@@ -2,14 +2,14 @@
 // beats, and Wren's cards are played by her own acts (actor.ts) in its stead. theatre.tsx draws it with WebGL; a tool or
 // a test can draw it with any stamp.
 
-import type { Clock, FigureId, Replayer, StageCue, StageProbe, StageScene, StageTable } from "../../../../packages/shell/src/game.ts";
+import type { Beat, Clock, FigureId, Replayer, StageCue, StageProbe, StageScene, StageTable } from "../../../../packages/shell/src/game.ts";
 import type { MotionLevel } from "../../../../packages/shell/src/game.ts";
 import type { Rig } from "../../../../packages/shell/src/stage/director.ts";
 import { StageDriver } from "../../../../packages/shell/src/stage/driver.ts";
 import { RETURN_MS } from "../../../../packages/shell/src/stage/timing.ts";
 import { STAMP_MS } from "../../../../packages/shell/src/stage/fx/fx.ts";
 import { numbers } from "../numbers.tsx";
-import { JOB_DONE, NEARS, BOSS_COMES, BOSS_FALLS, BREAKS_OFF, COLD_TO, COMES_UP, CRACKS_ON, DIGS_IN, FELLED, FIGHT_WON, LAST_BLOW, GETS_UP, GOES_UNDER, KING_HEAVES, ROUNDS, SLEEPS, SPILLS, STONE_FROM, STOPPED, TUNNELS, WAKES_UP, WREN_FALLS, TOR_RISES, CRACKS_OPEN, gapesAfter, KING_COMES, ROW_LANDS } from "../foe-looks.ts";
+import { thrownFor, JOB_DONE, NEARS, BOSS_COMES, BOSS_FALLS, BREAKS_OFF, COLD_TO, COMES_UP, CRACKS_ON, DIGS_IN, FELLED, FIGHT_WON, LAST_BLOW, GETS_UP, GOES_UNDER, KING_HEAVES, ROUNDS, SLEEPS, SPILLS, STONE_FROM, STONE_HITS, STOPPED, TUNNELS, WAKES_UP, WREN_FALLS, TOR_RISES, CRACKS_OPEN, gapesAfter, KING_COMES, ROW_LANDS } from "../foe-looks.ts";
 import { BELOW, IN_HOLE, RIDES, belowOf, bossOf, holeOf, hollowOf, hourOf, lastOf, liesOf, planOf, rowOf, lowOf, ridesOf, spotsOf, toldOf, treadOf, yardOf, type BossKey } from "../plan.ts";
 import { HERO, HERO_OUT, foeFigure, type Place } from "../shape.tsx";
 import { INK as I, LIGHT, UNLIT, type Lighting } from "../skin.tsx";
@@ -414,7 +414,7 @@ export class FightStage {
       }
       if (b.beat === "arrive" && this.boss.here && !this.boss.is(b.who)) this.boss.enters(b.who, t, dur);
       if (b.beat === "own" && b.move === SPILLS) this.spill(b.who, b.n ?? 0, t, dur);
-      if (b.beat === "own" && b.move === STONE_FROM && b.n !== undefined) this.fling(b.who, b.n, t, dur);
+      if (b.beat === "own" && b.move === STONE_FROM && b.n !== undefined) this.fling(b.who, b.n, d.beats.find(x => x.beat === "own" && x.move === STONE_HITS), t, dur);
       if (b.beat === "own" && b.move === CRACKS_OPEN && b.n !== undefined) this.opens.set(b.who, { t0: t, gapes: t+gapesAfter(b.n), over: t+dur, n: b.n, reeled: false });
       if (b.beat === "own" && (b.move === FELLED || b.move === BOSS_FALLS)) {
         const open = this.opens.get(b.who);
@@ -629,10 +629,10 @@ export class FightStage {
     if (rig !== undefined && to !== undefined) this.cold.push({ x: rig.slot.final()-rig.height*figureAspect(rig.art)*.5, y: rig.feetY-rig.height*.3, to, t0: t+ms*.5, t1: t+ms*1.15 });
   }
 
-  /** The wall on the block `n` hits `who`: a stone of it is there as the blow lands. */
-  private fling(who: string, n: number, t: number, ms: number) {
+  /** The wall on the block `n` hits `who`, so `hard`: a stone of it is there as the blow lands. */
+  private fling(who: string, n: number, hard: Beat | undefined, t: number, ms: number) {
     const rig = this.driver.director.rigs.get(who), x = spotsOf(this.scene)[n];
-    if (rig !== undefined && x !== undefined) this.flung.push({ x, from: rowOf(this.scene), to: this.placeOf(rig)-rig.height*figureAspect(rig.art)*.12, y: rig.feetY-rig.height*.5, t0: t, t1: t+ms, gone: t+ms+SCATTERS });
+    if (rig !== undefined && x !== undefined) this.flung.push({ x, from: rowOf(this.scene), to: this.placeOf(rig)-rig.height*figureAspect(rig.art)*.12, y: rig.feetY-rig.height*.5, t0: t, t1: t+ms, gone: t+ms+SCATTERS, much: thrownFor(hard?.beat === "own" ? hard.n ?? 0 : 0) });
   }
 
   /** A blow of `amount` meets `who`: on the side it comes from, half way up. What Guard or her walls take (`by`) flies off those. */
