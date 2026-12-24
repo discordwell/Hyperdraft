@@ -129,6 +129,26 @@ describe("dragging a card", () => {
     expect(hitTest(idle, placesOf(store, idle, duck as CardUid), center(m.layout.enemySlots[crale]!).x, center(m.layout.enemySlots[crale]!).y)).toEqual({ zone: "play", target: null });
   });
 
+  // Regression (Five Chairs played by hand, 2026-12-24): "any card you spend on a towel lifts it", and a rye let go on the
+  // man under it was drunk: only the small box over him took a card.
+  it("goes to a man nobody can hit, wherever on him it is let go, whatever card it is", () => {
+    const { store } = testStore();
+    store.load(firstTurnSession(noir, "five_chairs" as never, { cards: ["shot_of_rye", "jab", "duck"] }));
+    const m = encounterModel(store.getSnapshot(), frameAt(1728, 934), store.game.content)!;
+    const under = enc(store).enemies.flatMap((e, i) => (e.answer?.symbol === "wild" ? [{ uid: e.uid, i }] : []));
+    expect(under.length).toBeGreaterThan(1);
+    for (const card of ["Shot of Rye", "Jab", "Duck"]) {
+      const uid = uidOf(store, card) as CardUid;
+      const places = placesOf(store, m, uid);
+      for (const he of under) {
+        const [figure, plate] = [m.layout.enemySlots[he.i]!, m.layout.enemyPlates[he.i]!].map(center) as [{ x: number; y: number }, { x: number; y: number }];
+        for (const p of [figure, plate]) expect(hitTest(m, places, p.x, p.y), `${card} on ${he.uid}`).toEqual({ zone: "answer", target: he.uid });
+        expect(raisedPlayOn(m, { selected: uid, aiming: null }, he.uid)).toBe(answerKey(he.uid, uid));
+      }
+    }
+    expect(drop(store, m, { uid: uidOf(store, "Shot of Rye") as CardUid, from: "hand", x: 0, y: 0, zone: "answer", target: under[0]!.uid })).toBe("played");
+  });
+
   // The slot of a move he shows for next turn takes the card in the turn he shows it (2026-12-23): on the slot, and for a
   // card aimed at nobody on the man himself.
   it("answers a man a turn early: in his gray slot, or a card aimed at nobody on him; a blow on him is a blow", () => {

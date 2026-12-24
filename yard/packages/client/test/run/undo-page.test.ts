@@ -3,20 +3,23 @@
 // is told, paid or played again.
 
 import { describe, expect, it } from "vitest";
-import type { ActNo, CaseId, GameState } from "@yard/core";
+import type { ActNo, CaseId, Difficulty, GameState } from "@yard/core";
 import { contentHash, createLog, finishEndedEncounters, initialRun, SCHEMA, seed, startEncounter } from "@yard/core";
 import { noir } from "@yard/content-noir";
 import { saveSession } from "../../src/shared/hooks/fixtures.ts";
-import type { Snapshot, Store } from "../../src/shared/app/store.ts";
+import type { Snapshot } from "../../src/shared/app/store.ts";
+import { Store } from "../../src/shared/app/store.ts";
+import { memoryStore } from "../../src/shared/session/save.ts";
 import { undoThere } from "../../src/shared/ui/Undo.tsx";
-import type { ManualClock } from "../../src/shared/timeline/clock.ts";
+import { ManualClock } from "../../src/shared/timeline/clock.ts";
+import { rand } from "@yard/sim";
 import { testStore } from "../shared/store-runs.ts";
 
-const run = (act: ActNo, day: number) => ({ ...initialRun(noir, { seed: seed(1), difficulty: "regular", forced: {}, hp: 50, gold: 400, relics: [], flags: [] }), act, day });
+const run = (act: ActNo, day: number, difficulty: Difficulty = "regular") => ({ ...initialRun(noir, { seed: seed(1), difficulty, forced: {}, hp: 50, gold: 400, relics: [], flags: [] }), act, day });
 
 /** A case won on `day` of `act`, at its reward. */
-function won(act: ActNo, day: number, caseId: string): GameState {
-  const state: GameState = { schema: SCHEMA, contentHash: contentHash(noir.content), run: run(act, day), screen: { screen: "board" } };
+function won(act: ActNo, day: number, caseId: string, difficulty?: Difficulty): GameState {
+  const state: GameState = { schema: SCHEMA, contentHash: contentHash(noir.content), run: run(act, day, difficulty), screen: { screen: "board" } };
   const sim = { game: noir, state, log: createLog(false) };
   startEncounter(sim, { caseId: caseId as CaseId, soured: false, street: null });
   if (state.screen.screen !== "encounter") throw new Error(`${caseId} did not start`);
@@ -106,10 +109,9 @@ describe("UNDO between two cases", () => {
     expect(now()).toEqual(before);
   });
 
-  it("goes back from the morning of a day with its own case, and not once he has gone out to it", () => {
-    const from = won(2, 11, "glass_plates");
-    const morning = () => {
-      const t = at(from);
+  it("goes back from the morning of a day with its own case, and once he has gone out to it on Regular alone", () => {
+    const morning = (difficulty: Difficulty) => {
+      const t = at(won(2, 11, "glass_plates", difficulty));
       let before = t.now();
       for (let n = 0; n < 9 && t.store.getSnapshot().dayCase === null; n++) {
         t.clock.advance(1000);
@@ -121,13 +123,103 @@ describe("UNDO between two cases", () => {
       expect(t.store.getSnapshot().dayCase).not.toBeNull();
       return { ...t, before };
     };
-    const back = morning();
+    const back = morning("hard");
     expect(back.store.undo()).toBe(true);
     expect(back.now()).toEqual(back.before);
-    const gone = morning();
-    gone.store.toDayCase();
-    gone.clock.advance(5000);
-    expect(gone.now().screen).toBe("encounter");
-    expect(gone.store.undo()).toBe(false);
+    for (const difficulty of ["hard", "regular"] as const) {
+      const gone = morning(difficulty);
+      gone.store.toDayCase();
+      gone.clock.advance(5000);
+      expect(gone.now().screen).toBe("encounter");
+      expect(gone.store.undo()).toBe(difficulty === "regular");
+      if (difficulty === "regular") expect(gone.now()).toEqual(gone.before);
+    }
+  });
+
+  it("lists the way back on Regular: a line for each turn, case, reward and morning, and each leads there and forward again", () => {
+    const { store, clock, now, press } = at(won(1, 3, "the_gray_homburg"));
+    store.openWay(true);
+    expect(store.way()).toBeNull();
+    while (store.getSnapshot().screen === "reward") {
+      const { legal } = store.getSnapshot().obs!;
+      press((legal.find((l) => l.action.t === "takeRelic") ?? legal[0]!).action.t);
+      clock.advance(1000);
+    }
+    const morning = now();
+    press("follow");
+    clock.advance(5000);
+    const turn = now();
+    for (const _ of [1, 2]) (press("endTurn"), clock.advance(5000));
+    const last = now();
+    const name = store.currentSession()!.caseTitle();
+    store.openWay(true);
+    const says = () => store.way()!.lines.map((l) => `${l.day ?? ""} ${l.says}${l.where === "here" ? " <" : ""}`.trim());
+    expect(says()).toEqual(["4 Now <", "Turn 2", `${name}: turn 1`, "Morning", "3 Reward"]);
+    const to = (what: string) => store.goTo(store.way()!.lines.find((l) => l.says.endsWith(what))!.at);
+    to("turn 1");
+    expect(now()).toMatchObject({ ...turn, undo: expect.any(String) });
+    to("Morning");
+    expect(now()).toEqual({ ...morning, hub: expect.anything() });
+    expect(says()).toEqual(["4 Where you were", `${name}`, "Morning <", "3 Reward"]);
+    to("Where you were");
+    expect(now()).toEqual(last);
+    // Something else done in the morning, and what lay ahead is gone.
+    to("Morning");
+    store.askDayOff("rest");
+    store.openWay(false);
+    expect(store.getSnapshot().wayOpen).toBe(false);
+  });
+
+  it("stands as it stood wherever he goes back to on Regular, in the middle of what is being told too", { timeout: 60_000 }, () => {
+    const clock = new ManualClock();
+    const store = new Store({ game: noir, clock, storage: memoryStore(), strict: true, randomSeed: () => 7 });
+    store.newRun("regular");
+    while (store.getSnapshot().prologue !== null) store.advancePrologue(true);
+    const on = (ms: number) => {
+      for (let t = 0; t < ms; t += 250) clock.advance(250);
+    };
+    const quiet = () => {
+      on(1000);
+      for (let i = 0; i < 80 && store.getSnapshot().busy; i++) on(1000);
+      for (let i = 0; i < 40 && store.getSnapshot().seam !== null; i++) store.getSnapshot().cutscene !== null ? store.advanceCutscene() : store.advanceSeam();
+      on(1000);
+    };
+    const stands = () => {
+      const { screen, shown, obs, view, room, receipt, journal } = store.getSnapshot();
+      return { screen, shown, obs, view, room, receipt, journal: [...journal] };
+    };
+    const r = rand(5);
+    let way: { readonly key: string; readonly page: ReturnType<typeof stands> }[] = [];
+    quiet();
+    for (let i = 0; i < 160 && store.getSnapshot().screen !== "room9"; i++) {
+      const { legal } = store.getSnapshot().obs!;
+      const key = legal[Math.floor(r.next() * legal.length)]!.key;
+      way.push({ key, page: stands() });
+      expect(store.press(key)).toBeNull();
+      if (r.chance(0.15)) {
+        // Before it is told to its end, or after.
+        if (r.chance(0.5)) quiet();
+        else on(300);
+        const to = Math.floor(r.next() * way.length);
+        if (r.chance(0.5)) {
+          for (; way.length > to; way = way.slice(0, -1)) {
+            expect(store.undo()).toBe(true);
+            expect(stands()).toEqual(way.at(-1)!.page);
+          }
+        } else {
+          const was = way[to]!;
+          store.goTo(to);
+          expect(stands()).toEqual(was.page);
+          if (r.chance(0.5)) {
+            store.goTo(way.length - 1);
+            expect(stands()).toEqual(way.at(-1)!.page);
+            way = way.slice(0, -1);
+          } else way = way.slice(0, to);
+        }
+      }
+      quiet();
+    }
+    expect(store.errors).toEqual([]);
+    expect(store.timeline.errors).toEqual([]);
   });
 });

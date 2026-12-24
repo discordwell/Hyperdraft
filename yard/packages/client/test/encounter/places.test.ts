@@ -16,7 +16,7 @@ import { testStore } from "../shared/store-runs.ts";
 import { assets, enc, frameAt, phoneFrame, render, tagsWith } from "./helpers.ts";
 
 /** Fights of every kind of place: men, a barred one, boxes of this turn and the next, steps side by side, an optional one. */
-const FIGHTS = ["the_undertaker", "glass_plates", "the_raid_wagon_act2", "the_wake_for_augie_sloane", "twelve_dollars_and_a_watch", "last_call_at_the_gilded_bell", "somebodys_been_in_her_room", "three_kings_and_a_queen"].filter((id) => id in noir.content.cases);
+const FIGHTS = ["the_undertaker", "glass_plates", "the_raid_wagon_act2", "the_wake_for_augie_sloane", "twelve_dollars_and_a_watch", "last_call_at_the_gilded_bell", "somebodys_been_in_her_room", "three_kings_and_a_queen", "five_chairs"].filter((id) => id in noir.content.cases);
 const CARDS = ["jab", "duck", "snoop", "sweet_talk", "low_blow", "shot_of_rye", "haymaker", "weed_out", "case_file", "roundhouse"];
 
 function open(id: string, seed: number): Store {
