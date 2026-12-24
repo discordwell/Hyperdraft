@@ -14,13 +14,13 @@ import { counts } from "./stale.ts";
 import { lineTuning } from "./tuning.ts";
 
 /** What the hand does, by the name of its moment on the stage. */
-export type Greeting = "high_five" | "fist_bump";
+export type Greeting = "golden_five" | "fist_bump";
 export type Hand = { readonly greeting: Greeting; readonly tricks: number; readonly coin: number };
 
 /** What the hand gives for a best line of this many tricks, or null for one too short. */
 export function handAt(t: LineTuning, tricks: number): Hand | null {
   const { tricks: asks, coin } = t.hand;
-  return tricks < asks ? null : { greeting: tricks === asks ? "high_five" : "fist_bump", tricks, coin };
+  return tricks < asks ? null : { greeting: tricks === asks ? "golden_five" : "fist_bump", tricks, coin };
 }
 
 /** The tricks a landing now would count for the longest line of the run: its cards that are not plain, count for something, and were in no landing before. */
@@ -33,7 +33,7 @@ export function handFor(es: EncSim, s: LineState): Hand | null {
 }
 
 /** Each greeting as a person says it. */
-export const GREETING: Readonly<Record<Greeting, string>> = { high_five: "high five", fist_bump: "fist bump" };
+export const GREETING: Readonly<Record<Greeting, string>> = { golden_five: "high five", fist_bump: "fist bump" };
 
 /** "A new best line: five tricks. A high five and 20 coin." */
 export const handWords = (h: Hand): string => `A new best line: ${numberWord(h.tricks)} tricks. ${capitalize(`a ${GREETING[h.greeting]}`)} and ${h.coin} coin.`;

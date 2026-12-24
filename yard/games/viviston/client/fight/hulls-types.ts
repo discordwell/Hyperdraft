@@ -67,12 +67,14 @@ export type Hull = {
   /** It has something of ours, or a hand of hers. */
   readonly has?: boolean;
   /** The last thing of ours it took, for a ship that is painted with it: how it is drawn round its middle, in points of the page, as large as it hangs at her ribs; `wreck`: it is what is left of a ship of that kind. */
-  readonly load?: { readonly wreck: string | null; draw(g: CanvasRenderingContext2D): void } | null;
+  readonly load?: { readonly wreck: string | null; /** It lies in there already, and does not come to it now. */ readonly lies: boolean; draw(g: CanvasRenderingContext2D): void } | null;
   /** Only its outline: where it will stand as it strikes. */
   readonly ghost?: boolean;
   /** It comes later (asked for so, 2026-12-23). `dark`: 1 it is an outline without a light but the point of its engine, 0 it is here; `as`: what its outline is called. `plate`: it lies plate to plate with the others that have that, 1 without a gap to 0. */
   readonly late?: { readonly dark: number; readonly as: string; readonly plate?: number };
   /** What is left of it goes down into her there, through the open doors of her back: how far it has, 0 to 1 (asked for so, 2026-12-24). */
+  /** A loose wreck on its way into the hollow of a ship: how far it is, 0 to 1, and how long it is in there (asked for so, 2026-12-24). */
+  readonly nests?: { readonly way: number; readonly long: number };
   readonly into?: { readonly at: Spot; readonly wide: number; readonly high: number; readonly way: number };
   /** How plainly it is seen, 0 to 1: a thing that drifts off fades, and so does what is not being talked about. */
   readonly alpha: number;
@@ -103,6 +105,8 @@ export type Hulls = {
   gun(id: string): Spot | null;
   /** Where its fruit hangs from, in the last picture, by its places; empty: it bears none, or has not been drawn. */
   bears?(id: string): readonly Spot[];
+  /** The middle of what stands in its hollow, or would, in the last picture; null: it has none, or has not been drawn. */
+  hollow?(id: string, wreck: string): (Spot & { /** How long that wreck is in there. */ readonly long: number }) | null;
   /** How far its plates go from a place on it, that way on the page, as it hangs when it does not lean; `from`: from the middle of the ship. Null: it has not been drawn, or is not known so well. */
   plates?(id: string, from: Spot, way: number): number | null;
   /** How far a place of the page is from what is painted of this ship in the last picture; not above nought: on it. Null: it has not been drawn. */

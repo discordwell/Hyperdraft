@@ -23,6 +23,8 @@ import type { Stands } from "./stands.ts";
 import { useStands } from "./stands.ts";
 import type { AnswerView, ChoiceView, LineView } from "./view.ts";
 import { Token } from "../token.tsx";
+import { grows } from "../skin/grows.ts";
+import { asText } from "../../../../packages/shell/src/theme/text.ts";
 
 export const answerKey = (answer: string, card?: number): string => `mech:wick:${answer}${card === undefined ? "" : `:${card}`}`;
 /** What an answer is called: one thing to carry away is named by what it is. */
@@ -42,12 +44,12 @@ export function Dark(props: { readonly box: DesignBox; readonly act: number; rea
   const left = wideOf(props.box) - 690, ground = useDark(choice.id, props.act, [42, 64, 0.5, 0.72]);
   return (
     <Place box={props.box} region="dark" {...ground}>
-      <style>{roadStyle}</style>
+      <style>{grows(roadStyle)}</style>
       {asked !== null && given !== null && <div className="road-lifts" />}
       {asked !== null && given === null ? <Burn choice={asked} cards={props.deck.filter(c => asked.burns!.some(uid => uid === c.uid))} wide={wideOf(props.box)} back={() => setAsking(null)} /> : (
         <div className="road-answers" data-given={given ?? undefined} style={{ position: "absolute", left, top: 0, bottom: 0, width: 620, display: "flex", flexDirection: "column", justifyContent: "center", gap: GAP }}>
-          <h2 className="display" data-thing={`v:${choice.id}`} style={{ margin: 0, width: "fit-content", fontSize: 50, lineHeight: 1.05, textShadow: shadowText }}>{choice.name}</h2>
-          <p style={{ margin: "0 0 12px", fontSize: 23, lineHeight: 1.4, color: "var(--pale)", textShadow: shadowText }}>{choice.line}</p>
+          <h2 className="display" data-thing={`v:${choice.id}`} style={{ margin: 0, width: "fit-content", fontSize: asText(50), lineHeight: 1.05, textShadow: shadowText }}>{choice.name}</h2>
+          <p style={{ margin: "0 0 12px", fontSize: asText(23), lineHeight: 1.4, color: "var(--pale)", textShadow: shadowText }}>{choice.line}</p>
           <div className="road-rack" style={{ position: "relative", height: 0, marginBottom: -GAP }}><Posts w={620} h={HIGH} style={{ left: 0, top: -16 }} /></div>
           {choice.answers.map((a, n) => <AnswerRow key={a.id} n={n} answer={a} given={a.id === given} ask={() => setAsking(a.id)} />)}
           <ActionButton actionKey={answerKey("on")} className="road-quiet" control="answer-on" moveOn="on" style={{ alignSelf: "flex-end" }}>Sail on</ActionButton>
@@ -69,8 +71,8 @@ function AnswerRow({ n, answer, given, ask }: { readonly n: number; readonly ans
   const faint = answer.not === null ? 1 : 0.5;
   const body = <span style={{ display: "grid", gridTemplateColumns: card !== undefined ? "1fr 168px" : relic !== undefined ? "1fr 92px" : "1fr", gap: 16, alignItems: "center" }}>
     <span style={{ display: "grid", gap: 6 }}>
-      <strong className="display" style={{ fontSize: 25, lineHeight: 1.1, fontWeight: 600 }}>{says}</strong>
-      {found !== undefined ? <span style={{ fontSize: 19, lineHeight: 1.32 }}><RulesText text={found.text} size={16} tips /></span> : <span className="tokens" style={{ marginTop: 4 }}>{answer.lines.map(l => <Line key={l.text} line={l} size={24} />)}</span>}
+      <strong className="display" style={{ fontSize: asText(25), lineHeight: 1.1, fontWeight: 600 }}>{says}</strong>
+      {found !== undefined ? <span style={{ fontSize: asText(19), lineHeight: 1.32 }}><RulesText text={found.text} size={16} tips /></span> : <span className="tokens" style={{ marginTop: 4 }}>{answer.lines.map(l => <Line key={l.text} line={l} size={24} />)}</span>}
     </span>
     {relic !== undefined && <span style={{ opacity: faint }}><RelicPicture relic={relic.relic} size={92} /></span>}
     {card !== undefined && <span style={{ margin: "-4px 0", opacity: faint }}><Card face={faceOf(card, 0)} w={168} h={235} zone="shown" textLeast={LIST_LEAST} tips /></span>}
@@ -102,7 +104,7 @@ export function PickCard(props: { readonly title: ReactNode; /** The fire on the
   const w = Math.round(face.w * Math.min(1.12, size)), h = Math.round((w * face.h) / face.w);
   return (
     <div style={{ position: "absolute", inset: 0, background: fire === undefined ? night(0.9) : `radial-gradient(circle at ${fire.x}px ${fire.y}px, transparent 90px, ${night(0.9)} 330px)`, display: "flex", flexDirection: "column", alignItems: "center", gap: 18, padding: `${TITLE}px ${60 + beside}px 34px 60px`, animation: "road-in .2s both" }}>
-      <h2 className="display" style={{ margin: 0, fontSize: 38, lineHeight: "46px" }}>{props.title}</h2>
+      <h2 className="display" style={{ margin: 0, fontSize: asText(38), lineHeight: "46px" }}>{props.title}</h2>
       <div style={{ flex: 1, minHeight: 0, display: "flex", alignItems: "center", gap: ASIDE }}>
       {shown !== undefined && <Large of={{ now: faceOf(shown) }} fit={place} box={pointed.box} />}
       <div data-zone="burn" className="pick-list" style={{ maxHeight: "100%", boxSizing: "border-box", overflowY: "auto", display: "flex", flexWrap: "wrap", gap, justifyContent: "center", alignContent: "safe center", width: cols * (w + gap) - gap + 42, padding: "16px 20px 30px" }}>

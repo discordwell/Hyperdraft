@@ -36,6 +36,8 @@ export type InHand = {
   readonly looks: ReactNode;
   /** The find it is, if it is one: some have a place where a hand takes them. */
   readonly find: string | null;
+  /** What is left of a ship of stone. */
+  readonly block?: true;
   /** So much larger than its place it is drawn. */
   readonly more?: number;
   /** How large it is and the hand that has it, 1 as the others: it grows and shrinks from its wrist up. `breathes`: a little more and a little less, slowly. */
@@ -202,7 +204,7 @@ export function Hands({ things, arms, box, root, near = null, lifted = null, bef
           if (page != null) page.style.transform = `translate(${((p.x - q.thing.x * k - box.offset.x) / k).toFixed(1)}px, ${((p.y - q.thing.y * k - box.offset.y) / k).toFixed(1)}px)`;
           if (whole !== null) { if (imgs[0] !== undefined) pictures.set(q.id, imgs[0]); g = p; return; }
           // Where it is taken: at its side by a hand that stands up, at its upper edge by one that hangs, and what lies along her back at its end.
-          const stands = q.waits === true ? [other ? 0.84 : 0.16, 0.56] as const : takenBy(q.find, pic, other), taken = between({ x: stands[0], y: stands[1] }, { x: 0.5 + (0.5 - stands[0]) * 0.4, y: 0.45 }, over), [bw, bh] = [q.thing.w * k, q.thing.h * k], fits = pic === null || pic.naturalWidth === 0 ? 0 : Math.min(bw / pic.naturalWidth, bh / pic.naturalHeight), fit = fits === 0 || pic === null ? { w: bw, h: bh } : { w: pic.naturalWidth * fits, h: pic.naturalHeight * fits }, more = q.more ?? 1;
+          const stands = q.waits === true ? [other ? 0.84 : 0.16, 0.56] as const : takenBy(q.find, pic, other, q.block), taken = between({ x: stands[0], y: stands[1] }, { x: 0.5 + (0.5 - stands[0]) * 0.4, y: 0.45 }, over), [bw, bh] = [q.thing.w * k, q.thing.h * k], fits = pic === null || pic.naturalWidth === 0 ? 0 : Math.min(bw / pic.naturalWidth, bh / pic.naturalHeight), fit = fits === 0 || pic === null ? { w: bw, h: bh } : { w: pic.naturalWidth * fits, h: pic.naturalHeight * fits }, more = q.more ?? 1;
           const lean = (still ? 0 : Math.sin(t / 1700 + i * 2.3) * 0.028) + (was === undefined || !fronted ? 0 : 0.2 * Math.sin(was.turn)), [c, s] = [Math.cos(lean), Math.sin(lean)], [ox, oy] = [(taken.x - 0.5) * fit.w * more * p.s, (taken.y - 0.5) * fit.h * more * p.s];
           if (img != null) { pictures.set(q.id, img); img.style.transform = `translate(${(p.x - bw / 2).toFixed(1)}px, ${(p.y - bh / 2).toFixed(1)}px) scale(${p.s.toFixed(3)}) rotate(${lean.toFixed(4)}rad)`; }
           if (j === 0) g = { x: p.x + ox * c - oy * s, y: p.y + ox * s + oy * c };

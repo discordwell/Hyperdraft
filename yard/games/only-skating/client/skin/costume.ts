@@ -1,4 +1,4 @@
-import { cuirass, hanging } from './armour.ts';
+import { hanging } from './armour.ts';
 import type { Group, Object3D } from 'three';
 import { both, box, egg, loft, rod, cord, plate, ring, group } from './materials.ts';
 import { P } from './palette.ts';
@@ -39,19 +39,9 @@ function belt(p: Object3D, w: number, d: number) {
     egg(p, P.brass, x, -.38, z+2.17, .49);
   }
 }
-export function dress(p: Group, id: string, dye: number, raw: string, rank = 0) {
+export function dress(p: Group, id: string, dye: number) {
   const scuff = id === 'scuff', old = id === 'wheels',
-    knight = id === 'unbending', levy = id === 'levy', shade = id === 'velvet';
-  if (knight) { cuirass(p, rank);
-    if (raw === 'knight_captain') {
-      const mantle = group(p, 0, 32, -11);
-      mantle.name = 'mantle';
-      const cloth = group(mantle, 0, -32, 11);
-      hanging(cloth, P.dusk, 23, 32, -42, -12, 5, 1.69, 16);
-      hanging(cloth, P.slate, 18, 29, -39, -10, 6, 1.67, 19);
-      for(const s of both) loft(p,P.dusk,[[16,4,11,s*21],[27,8,14,s*19],[33,4,9,s*14]],.74,.055);
-    }
-     return; }
+    levy = id === 'levy', shade = id === 'velvet';
   rod(p, P.skin, [0, 25, 0], [0, 38, 1], 4.3, 3.15);
   if (scuff) {
     loft(p, dye, [[-10, 16, 13], [-7, 17, 13], [-4, 16, 12], [1, 15, 11], [4, 13, 10], [11, 14, 11], [21, 16, 11], [26, 14, 10], [30, 8, 8]], .86, .044, 1.1);

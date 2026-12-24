@@ -17,7 +17,8 @@
 //   removeCard:<uid>             a click on the cart's tile, on the card in the      shop.tsx, the shell's TakeOut
 //                                deck it opens, then on the button that takes it
 //   buyCard, buyRelic, upgrade   a click on the thing, which brings it up large,    closer.tsx
-//                                then on the button beside it that pays for it
+//                                then on the button beside it that takes it, or on
+//                                it again
 //   mech:debt:take:<id>          the same, on a gift of the dark gods               offer.tsx
 //   takeCard, takeRelic          a click on it, which chooses it, then on the       raise.tsx
 //                                tail (TAKE IT) or on it again

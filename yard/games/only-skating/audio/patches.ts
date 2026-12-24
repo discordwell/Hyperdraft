@@ -463,6 +463,15 @@ export const PATCHES = {
     for (const [t, f, k] of [[0.45, 520, 1], [0.535, 610, 0.42], [0.59, 566, 0.2]] as const) ply(s, t, s.vary(f, 0.04), k);
     for (const [t, k] of [[0.452, 0.3], [0.54, 0.12]] as const) s.modal(t, [2730, 4410, 6150].map((f, i) => ({ f: s.vary(f, 0.02), decay: 0.16 * 0.7 ** i, amp: k * 0.6 ** i })));
   }),
+  // A hammer made of two bells drops out of the hand of one who lies there: its shaft, the one bell on the stones and the other after it, both of them lying on what they would ring with (the shell's cinema/figure/falls.ts `CLANGS`).
+  "foe.hammer": fx(1300, -10, (s0) => {
+    const s = room(s0, { long: 0.7, wet: 0.2, bright: 3000 });
+    for (const [t, k] of [[0.425, 0.5], [0.56, 0.2]] as const) ply(s, t, s.vary(236, 0.04), k);
+    for (const [t, f, k] of [[0.44, 440, 1], [0.505, 523.3, 0.5], [0.61, 440, 0.18]] as const) {
+      knock(s, t, 1700, 0.8 * k, 0.008);
+      s.modal(t + 0.001, [[1, 0.34, 0.8], [2.02, 0.26, 0.55], [2.43, 0.2, 0.4], [3.1, 0.14, 0.26], [4.4, 0.09, 0.16]].map(([by, decay, amp]) => ({ f: s.vary(f * by!, 0.008), decay: decay!, amp: k * amp! })));
+    }
+  }),
   // Many small hard feet, one run of them for a rush.
   "foe.step.many": fx(150, -15, (s) => {
     for (const [t, k] of [[0, 1], [0.021, 0.7], [0.038, 0.85], [0.061, 0.6], [0.079, 0.75], [0.104, 0.45]] as const) knock(s, s.vary(t, 0.12), s.vary(1500, 0.16), 0.7 * k, 0.006);
