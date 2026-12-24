@@ -800,7 +800,8 @@ export class Stage {
     const full = this.entry?.rises(this.now)?.full === true ? v.foes.flatMap((f) => (f.memo?.["blood"] === undefined ? [] : [{ kind: f.kind, slot: f.slot, in: 0, blood: Number(f.memo["blood"]), sent: true as const }])) : [];
     for (const x of [...full, ...(v.comes ?? []).filter((q) => !isBehind(q.slot))]) {
       const { slot, in: turns } = x, id = lateAs(slot), p = full.includes(x as never) ? berth({ id, kind: x.kind, slot } as Foe, this.page) ?? this.p(id) : this.p(id), px = this.iconPx(); t.save();
-      if (x.sent !== true) { t.globalAlpha = 0.9 * this.legible; this.puts(t, { id }, [{ dots: turns, says: "" }], { x: p.x + 0.45 * this.radius(id), y: p.y + this.radius(id) * 0.62 + 0.9 * px }, "center"); }
+      // A blow that lands as soon as it is there is known from the start, as that of a ship on the board is (asked for so, 2026-12-24).
+      if (x.sent !== true) { const ready = this.o.rules.ready(v, slot); t.globalAlpha = 0.9 * this.legible; this.puts(t, { id }, [ready === null ? { dots: turns, says: "" } : { icon: ready.blunt ? "block" : "edge", n: `${ready.n}`, dots: turns, color: "#ffc9bd", says: ready.says }], { x: p.x + 0.45 * this.radius(id), y: p.y + this.radius(id) * 0.62 + 0.9 * px }, "center"); }
       // The blood that one took stands in its niche with it, and is there as soon as that is light.
       else { t.globalAlpha = this.entry === null ? 1 : this.seenAs({ kind: x.kind, slot } as Foe); this.puts(t, { id }, [...this.o.rules.owes(x.blood ?? 0), ...(this.entry === null ? [{ dots: turns, says: "" }] : [])], { x: p.x, y: p.y + 68 * this.page.k }, "center"); }
       t.restore();

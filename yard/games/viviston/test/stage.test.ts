@@ -3171,6 +3171,22 @@ test("in the new look a ship that comes later stands far back as an outline, say
   stage.dispose();
 });
 
+// "A ready blow has to be seen on turn 1 without pointing: the outline carries the same sign and number a ship on the board carries, beside its dots; nothing for ships that are not ready" (asked for so, 2026-12-24).
+test("in the new look the outline of a ship that comes with its blow ready shows that blow with its number, as it then lands; every other outline shows only when it comes", async () => {
+  rests = painted = whole = true;
+  try {
+    for (const [w, h, phone, least] of [[1728, 934, false, 16], [844, 390, true, 14]] as const) {
+      const far = { ...board({ hand: ["palm"], foes: [{ kind: "greaser", hull: 90 }], blood: 70, turn: 1 }), comes: [{ kind: "ram", in: 2, slot: 1, ready: true as const }, { kind: "ram", in: 2, slot: 2 }] }, stage = up(w, h, phone);
+      const its = stage as unknown as { icons: readonly (Spot & { readonly h: number; readonly id: string; readonly says: string })[] }; await lies(stage, far); frame?.(9400);
+      const next = step(K, far, "end").state, blow = step(K, next, "end").state.foes.find((f) => f.kind === "ram" && f.slot === 1)!.acts[0]!, see = far as unknown as Fight;
+      expect([rules.ready(see, 1)?.n, rules.ready(see, 1)?.blunt, rules.ready(see, 2)]).toEqual([blow.n, true, null]);
+      expect(written.filter((q) => q.s === `${blow.n}`), `${w}: once, on the one that is ready`).toHaveLength(1);
+      const sign = its.icons.find((q) => q.id === "late1")!; expect(sign.says).toMatch(new RegExp(`^Comes in 2 turns\\. .*\\b${blow.n}\\b`)); expect(its.icons.some((q) => q.id === "late2" && q.says !== "")).toBe(false);
+      expect(sign.h, `${w}: large enough to read`).toBeGreaterThanOrEqual(least); stage.dispose();
+    }
+  } finally { rests = painted = whole = false; }
+});
+
 test("in the new look what drifts, comes loose or is not paid for says it by an icon, and in words where it is pointed at", async () => {
   const foes = [{ kind: "picket", hull: 90, acts: [] }], hand = ["palm:9", "palm:9"], wreck = { kind: "wreck" as const, of: "boom", n: 9 };
   const open = board({ hand, foes, crates: 3, things: [wreck], turn: 2 }), it = open.things.find((q) => q.kind === "wreck")!.id, held = { hand, foes, crates: 3, things: [wreck], on: { a0: "c2", a1: it }, turn: 2 };

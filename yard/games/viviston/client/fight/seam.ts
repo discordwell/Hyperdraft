@@ -77,7 +77,7 @@ export interface Rules {
   guarded(f: Fight, foe: Foe): boolean;
   caught(f: Fight, foe: Foe): boolean;
   /** Whether its own line names something it goes on with though it is caught. */
-  goesOn(kind: string): boolean;
+  goesOn(f: Fight, foe: Foe): boolean;
   /** The rib an act comes to as things are: the one it is meant for, unless something of hers draws it to another. null: nobody knows. */
   aims(f: Fight, foe: Foe, a: Act): number | null | undefined;
   /** Why no hand can take hold of a ship as things lie; null: one can, or has it. */
@@ -121,6 +121,8 @@ export interface Rules {
   gets(blunt: boolean): string;
   /** The ship with the least hull, as the rules have it; undefined: none has a hull. */
   weakest(f: Fight): Foe | undefined;
+  /** The blow that a ship still to come has ready, by the place kept for it: it lands in the turn that ship comes. null: every other one (asked for so, 2026-12-24). */
+  ready(f: Fight, slot: number): { readonly n: number; readonly blunt: boolean; readonly says: string } | null;
   /** What a ship is built of that comes apart one piece a turn; null: every other one (asked for so, 2026-12-24). */
   pieces(f: Fight, foe: Foe): Pieces | null;
   /** How many hands at once haul it away, where that is what it asks for and no grip; null: every other ship. */

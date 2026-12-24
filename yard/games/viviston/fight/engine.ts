@@ -55,7 +55,7 @@ type RuleDef = Def & { readonly text: string; readonly asks: { readonly text: st
 type Kit = { readonly base: Def; readonly own: Def; readonly metal: Def; readonly both: Def };
 /** Whoever is aboard, or, after them, what they ask for it. */
 type Mate = { readonly id: string; readonly d: Def; readonly asks: boolean };
-type Kind = FoeKind & { readonly hooks: FoeHooks<any> };
+export type Kind = FoeKind & { readonly hooks: FoeHooks<any> };
 
 export type FightBook = {
   readonly parts: Readonly<Record<string, Part>>;
@@ -76,8 +76,8 @@ export type Known = {
 };
 /** What a ship plans, where the blow that takes turns to come has had them (`Coming.ready`). */
 export const due = (plan: readonly Act[]): readonly Act[] => plan.map((a) => (a.t !== "load" && (a.in ?? 0) > 0 ? { ...a, in: 0 } : a));
-/** A kind of ship as it is in this fight. */
-export const kindIn = (k: Known, s: Pick<State, "hard">, id: string): Kind | undefined => (s.hard === true ? k.hard : k.foes).get(id);
+/** A kind of ship as it is in this fight. One that comes back, for the blood it took in this run, is on Hard as on Regular: what it does besides, it does where it is met first (asked for so, 2026-12-24). */
+export const kindIn = (k: Known, s: Pick<State, "hard">, id: string, blood?: unknown): Kind | undefined => (s.hard === true && blood === undefined ? k.hard : k.foes).get(id);
 
 const def = (id: string, d: Omit<Def, "alone" | "id">): Def => {
   const out = { id, ...d, alone: [] as Def[] };
@@ -119,7 +119,7 @@ export function know(book: FightBook): Known {
       const d = (on: unknown): Def => def(id, { n: r.n, on: on as Any, grip: 0, places: 0, brief: false, now: undefined, seat: undefined });
       return [[id, { ...d(r.on), text: r.text, asks: r.asks ? { text: r.asks.text, d: d(r.asks.on) } : null }]];
     }));
-  const ships = (as: (f: FoeKind) => FoeKind): Map<string, Kind> => new Map(Object.entries(book.foes).map(([id, f]) => [id, { ...as(f), hooks: f.on ?? {} }]));
+  const ships = (as: (f: FoeKind) => FoeKind): Map<string, Kind> => new Map(Object.entries(book.foes).map(([id, f]) => { const kind = as(f); return [id, { ...kind, hooks: kind.on ?? {} }]; }));
   return {
     book, parts: new Map(Object.values(book.parts).map((p) => [p.id, kit(p)])), people: rules(book.people), places: rules(book.places),
     foes: ships((f) => f), hard: ships(onHard),
@@ -227,7 +227,7 @@ export class Fight implements C {
     return a.way === null ? kit.base : kit[a.way];
   }
   kind(f: SeenFoe): Kind {
-    return kindIn(this.k, this.s, f.kind) as Kind;
+    return kindIn(this.k, this.s, f.kind, f.memo["blood"]) as Kind;
   }
   /** The records whose words a hand has: its part's, what it has learned, its place's. */
   private defs(a: Hand): readonly Def[] {
@@ -360,7 +360,7 @@ export class Fight implements C {
     if (this.s.foes.some((g) => g.id !== f.id && this.kind(g).hooks.guards?.(this, g, this.kind(g).n, f) === true)) return Math.max(p, GUARDED);
     return Math.max(0, k.hooks.pull === undefined ? p : k.hooks.pull(this, f, k.n, p));
   }
-  caught(f: SeenFoe): boolean {
+  caught(f: SeenFoe, without: readonly string[] = NONE): boolean {
     let yes = f.kept > 0;
     if (this.asking.includes(f.id)) return yes;
     this.asking.push(f.id);
@@ -368,7 +368,7 @@ export class Fight implements C {
       let g = this.moored(f.id);
       let held = g > 0;
       for (const a of this.s.arms) {
-        if (!holds(a, f.id)) continue;
+        if (!holds(a, f.id) || without.includes(a.id)) continue;
         held = true;
         for (const d of this.defs(a)) if (d.on.catches?.(this, a, d.n, f)) yes = true;
         for (const m of this.crew) if (m.d.on.catches?.(this, a, m.d.n, f)) yes = true;
@@ -828,7 +828,7 @@ export class Fight implements C {
   }
   enter(kind: string, /** The place that was kept for it. */ kept?: number, /** What it cost her in this run, where it comes back, and how much harder it hits now. */ blood?: number, harder = 0): Foe | undefined {
     const { s } = this;
-    const k = kindIn(this.k, this.s, kind);
+    const k = kindIn(this.k, this.s, kind, blood);
     if (!k) throw new Error(`no foe "${kind}"`);
     // Whoever waits behind the row has no place kept in it.
     const comes = (s.comes ?? NONE).filter((x) => x.slot < RULES.row), behind = kept !== undefined && kept >= RULES.row;
@@ -1666,8 +1666,7 @@ export class Fight implements C {
     this.s.carry = { ...this.s.carry, [key]: value };
   }
   win(): void {
-    // Not while one is still to come.
-    if ((this.s.comes ?? NONE).length > 0) return;
+    if (this.owed()) return;
     const caught = this.caughtNow();
     for (const f of this.s.foes.slice()) if (this.s.foes.includes(f) && caught.has(f.id)) this.breaks(f, "win");
     this.s.foes = [];
@@ -2238,9 +2237,13 @@ export class Fight implements C {
     }
     for (const f of s.foes.slice()) if (f.bleeds > 0 && s.foes.includes(f) && !this.isHeld(f.id)) this.hurt(f, f.bleeds, "bleeding");
   }
+  /** Whether somebody is still to come that she has to break. One that strikes nobody keeps her no longer than it does where it stands. */
+  private owed(): boolean {
+    return (this.s.comes ?? NONE).some((x) => kindIn(this.k, this.s, x.kind, x.blood)?.meek !== true);
+  }
   private isWon(): boolean {
     const { s } = this;
-    if ((s.comes ?? NONE).length > 0 || s.foes.some((f) => !this.kind(f).meek)) return false;
+    if (this.owed() || s.foes.some((f) => !this.kind(f).meek)) return false;
     for (const a of s.arms) for (const d of this.defs(a)) if (d.on.mayWin?.(this, a, d.n) === false) return false;
     return this.crew.every((m) => m.d.on.mayWin?.(this, null, m.d.n) !== false);
   }
