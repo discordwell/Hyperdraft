@@ -12,13 +12,13 @@ import type { ActionDef, ActionId, CardFace, CardUid, CaseDef, EffectSource, Enc
 import { addBlock, addEnemy, arrivalOrigin, beginModuleChoice, caseDef, changeStacks, computeHit, dealHit, defeatEnemies, defOf, drawCards, emitMech, enemyDef, enemyId, healEnemy, healPlayer, hesitate, hitFactors, loseBlock, loseHp, mechFoeAttack, nextAction, resume, rngKeys, rollFrom, showAgain, showMove, statusTableOf, toExhausted, toHandOrDiscard, toldWave, useUpAsPlayed, usedUpAsPlayed, waveSlots } from "../../../../packages/core/src/index.ts";
 import { BAG, CORNERED, COUNTED, STARSTRUCK } from "../../content/keys.ts";
 import type { CagePort, CageState, CardInfo, FoeState, ThingData, ThingView } from "../types.ts";
-import { CAGE } from "../types.ts";
+import { CAGE, key } from "../types.ts";
 import { handToBox, outOfBox, usedUp } from "./box.ts";
 import { firstBlockIsQuiet, drawsNothing } from "./deals.ts";
 import { remake } from "./made.ts";
 import { cardSaid } from "./named.ts";
 import { cageOps, caseDataOf, hidersIn, runRow, thingDataOf } from "./data.ts";
-import { cageTuning } from "./tuning.ts";
+import { cageTuning, corneredBy } from "./tuning.ts";
 import { ringAhead } from "./ring.ts";
 import { SIGN, signText } from "./foes/words.ts";
 import { biggestOn, cageSay, thingName } from "./words.ts";
@@ -96,8 +96,15 @@ export function woundNow(es: EncSim, uid: EnemyUid, turns: 1 | 2, n: number): nu
   const d = thingDataOf(es.game, e.enemy);
   const keys = d?.ring === undefined ? 0 : ringAhead(d.ring, (es.enc.mech?.[CAGE] as unknown as CageState | undefined)?.gate, turns);
   const counts = (d?.counts ?? 0) * turns + keys;
-  return comesTo(es, e, turns, counts) || n + stacksOf(e, CORNERED) + stacksOf(e, COUNTED) + stacksOf(e, BAG) + counts + hardBlowOn(es, e.enemy, { amount: n, times: 1, flags: [] }, turns);
+  return comesTo(es, e, turns, counts) || n + gotOut(es, e, n) + stacksOf(e, COUNTED) + stacksOf(e, BAG) + counts + hardBlowOn(es, e.enemy, { amount: n, times: 1, flags: [] }, turns);
 }
+
+/**
+ * How much harder a hit of `hit` lands, in a turn to come, for a thing that got out of the cage: sized from that hit, as that
+ * turn's start will size it (rules.ts `turnStartRules`), where its stacks now are sized from the move it shows. Regression
+ * (the Mac's word probes, 2026-12-24): a moth that a burst let out while it circled said 11, and hit for 15.
+ */
+const gotOut = (es: EncSim, e: EnemyState, hit: number): number => corneredBy(hit, (es.enc.mech?.[CAGE] as unknown as CageState | undefined)?.cornered[key(e.uid)] ?? 0, cageTuning(es.game));
 
 /** What the move a thing loses this turn would have hit him for as the fight stands; 0 for a move that does not hit. */
 export function blowLost(es: EncSim, uid: EnemyUid): number {
@@ -112,7 +119,8 @@ function comesTo(es: EncSim, e: EnemyState, turns: number, more: number): number
   const cursor = structuredClone(e.cursor);
   let id: ActionId | null = null;
   for (let t = 1; t <= turns; t++) id = nextAction(es, { actor: "enemy", uid: e.uid }, pattern, cursor, es.enc.turn + t);
-  return blowOf(es, e, pattern.actions.find((a) => a.id === id), more, turns);
+  const move = pattern.actions.find((a) => a.id === id);
+  return blowOf(es, e, move, more + gotOut(es, e, largestHit(move).hit) - stacksOf(e, CORNERED), turns);
 }
 
 /** How much harder a thing of this push pushes on Hard in this fight: nothing at the front gate, in a room one hand long, or for one that pushes nothing. */

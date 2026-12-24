@@ -29,7 +29,7 @@ import type { PointCtx, PushTold, RuleKit } from "./ops/family.ts";
 import { doorBars } from "./ops/build.ts";
 import { acts, at, familyOf, poolMarkNames, poolMarksOn } from "./ops/index.ts";
 import { foeFalls, foeMisses, foes, foesCount, foesDone, foesDrew, foesEnter, foesHalve, foeStays, foesBreakIn, foesLast, foesOutside, foesPass, foesPush, foesShutOut, foesSlip, foesWait, foesWalk, takenBy } from "./foes/index.ts";
-import { STORAGE, burstFright } from "./tuning.ts";
+import { STORAGE, burstFright, corneredBy } from "./tuning.ts";
 import { asleepIn } from "./deals.ts";
 
 /** Basis points: tuning numbers read as shares of 10000. */
@@ -284,17 +284,8 @@ function hardest(s: CageState, port: CagePort, ctx: RuleCtx, of: readonly ThingV
   return best === null ? null : best.uid;
 }
 
-/**
- * The Cornered stacks a thing that got out `times` times carries on its shown hit (2.6: `cornerBps` of the hit for each
- * time). 2.6 says "half again as hard" and no rounding, so it rounds down as `sim.py` cuts the hit to a whole (`int`): a
- * Cornered 9 hits 13. A thing that got out keeps one stack at the least, whatever its next hit (a hit of 1, a move with
- * no hit, a prize): the status is on it until it is caged (promise 8). T5 r5 triage F9: a hit of 1 carried 0 stacks, so
- * the screen said "Cornered ends" while the thing was still Cornered.
- */
-export function corneredStacks(th: ThingView, times: number, ctx: RuleCtx): number {
-  if (times <= 0) return 0;
-  return Math.max(1, Math.floor((Math.max(0, th.hit) * ctx.t.cornerBps * times) / BPS));
-}
+/** The Cornered stacks of a thing that got out `times` times, sized from its shown hit (tuning.ts `corneredBy`). */
+export const corneredStacks = (th: ThingView, times: number, ctx: RuleCtx): number => corneredBy(th.hit, times, ctx.t);
 
 // ---- Fright, the noise and the run-in (2.1, 2.3, 2.4) --------------------------------------------------------------
 
