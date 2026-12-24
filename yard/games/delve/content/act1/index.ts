@@ -191,8 +191,8 @@ const FIGHTS: readonly Fight[] = [
 
   // The bosses, one a run (content/bosses.ts).
   { id: IDS.tor, scene: "a1.boss", role: "boss", foes: [kept("tor")] },
-  { id: IDS.adder, scene: "a1.boss.adder", role: "boss", undrawn: true, foes: [own("adder")] },
-  { id: IDS.badger, scene: "a1.boss.badger", role: "boss", undrawn: true, foes: [own("badger")] },
+  { id: IDS.adder, scene: "a1.boss.adder", role: "boss", foes: [own("adder")] },
+  { id: IDS.badger, scene: "a1.boss.badger", role: "boss", foes: [own("badger")] },
 ];
 
 // ---- the names -------------------------------------------------------------------------------------------------

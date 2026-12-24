@@ -12,7 +12,7 @@ import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
 import { RarityCorner } from "../../../packages/shell/src/ui/card/rarity.tsx";
 import type { TipProps, TipWords } from "../../../packages/shell/src/ui/Tip.tsx";
 import { Words } from "../../../packages/shell/src/ui/Words.tsx";
-import { Still } from "./card.tsx";
+import { Pluses, Still } from "./card.tsx";
 import { useSaid } from "./phone/words.tsx";
 import { cardFrame, voxel } from "./skin.tsx";
 import type { Faced } from "./table.tsx";
@@ -116,7 +116,7 @@ export function Strip(props: { readonly card: CardView; readonly o: Observation;
     </span>
   );
   return (
-    <span data-strip={c.card} style={{ display: "flex", flexDirection: narrow ? "column" : "row", width: "100%", height: "100%", minHeight: STRIP.least, boxSizing: "border-box", background: props.dim === true ? "color-mix(in srgb, var(--paper) 66%, var(--board))" : "var(--paper)", color: "var(--on-paper)", borderWidth: "var(--stroke)", borderStyle: "solid", borderColor: "var(--card-frame)", borderRadius: 8, overflow: "hidden", textAlign: "left", letterSpacing: "normal", ...cardFrame(c.tier), ...props.style }}>
+    <span data-strip={c.card} data-tier={c.tier} style={{ display: "flex", flexDirection: narrow ? "column" : "row", width: "100%", height: "100%", minHeight: STRIP.least, boxSizing: "border-box", background: props.dim === true ? "color-mix(in srgb, var(--paper) 66%, var(--board))" : "var(--paper)", color: "var(--on-paper)", borderWidth: "var(--stroke)", borderStyle: "solid", borderColor: "var(--card-frame)", borderRadius: 8, overflow: "hidden", textAlign: "left", letterSpacing: "normal", ...cardFrame(c.tier), ...props.style }}>
       <span style={{ display: "flex", flex: narrow ? "none" : "1 1 0", minWidth: 0 }}>
         <span style={{ position: "relative", flex: "none", width: pic.w, minHeight: pic.h, background: "var(--board)", overflow: "hidden" }}>
           <span style={{ display: "grid", placeItems: "center", height: pic.h, ...(props.dim === true ? { opacity: 0.6 } : {}) }}>
@@ -128,7 +128,7 @@ export function Strip(props: { readonly card: CardView; readonly o: Observation;
         </span>
         <span className="col" style={{ flex: "1 1 0", minWidth: 0, justifyContent: "center", gap: 1, padding: narrow ? "2px 6px" : "4px 8px" }}>
           <span className="display" style={{ display: "flex", flexWrap: "wrap", justifyContent: "space-between", alignItems: "center", gap: narrow ? "1px 6px" : "0 8px", fontSize: narrow ? 13 : STRIP.name, lineHeight: 1.1 }}>
-            <span data-tile-name="">{c.name}</span>
+            <span data-tile-name="">{c.name}<Pluses of={face} /></span>
             {(props.aside != null || alike > 1) && (
               <span style={{ display: "inline-flex", alignItems: "center", gap: 8, ...(narrow ? {} : { marginLeft: "auto" }) }}>
                 {props.aside}

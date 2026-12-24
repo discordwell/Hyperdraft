@@ -808,8 +808,8 @@ const NIGHT_BACK_W = 96;
 // ---- the title --------------------------------------------------------------------------------------------------------
 
 /**
- * The title's h1 on a phone (theatre.tsx's `.mine-title h1` is 70 px on the desk): "The King Below" in Georgia's black
- * stands in one line of the narrowest phone's column at 32 (the wireframes measured 40 in two), and its story's width.
+ * The title's h1 on a phone (theatre.tsx's `.mine-title h1` is 70 px on the desk): the game's name stands in one line of the
+ * narrowest phone's column at 32, and its story's width.
  */
 export const TITLE_PX = 32;
 export const TITLE_STORY_W = 300;

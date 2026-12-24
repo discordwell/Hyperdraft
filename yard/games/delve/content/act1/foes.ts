@@ -109,7 +109,7 @@ const FOES = {
   // A fight saved while it dug in, its third move until 2026-12-22, goes on with a Heave.
   delver: { name: "Great Digger", role: "regular", hp: 28, night: false, cycle: [move("Heave", "fist", hit(15)), move("Break Ground", "earth", hit(8, 1, "reach"))], asides: [move("Heave", "fist", hit(15))] },
   // Her first turn sets up and her second lands. Each bite is 2 harder than the turn before, so it is no foe to wait with.
-  adder: { name: "The Adder", role: "boss", hp: 80, night: true, first: [move("Rear Up", null, rise(2))], cycle: [move("Bite", "bite", hit(BITE, 4), rise(2))] },
+  adder: { name: "The Adder", role: "boss", hp: 108, night: true, first: [move("Rear Up", null, rise(2))], cycle: [move("Bite", "bite", hit(BITE, 4), rise(2))] },
   // He has one blow, so the number on him asleep is the same from turn to turn.
   badger: { name: "The Badger", role: "boss", hp: 124, night: true, cycle: [move("Claw", "bite", hit(18))], asides: [move("Dig In", null, { op: "mech", id: COURSE, ev: "beds", n: 1 }), move("Sleep", null, { op: "mend", amount: BADGER.heals, target: { sel: "self" } })] },
   gnawer: { name: "Root Gnawer", role: "regular", hp: 16, night: true, cycle: [move("Gnaw", "bite", hit(7))], asides: [move("Bring Down", null, FELLS), move("Bring Down and Bite", "bite", FELLS, hit(7))] },

@@ -7,7 +7,7 @@
 
 import type { CSSProperties, PointerEvent, ReactNode } from "react";
 import { useSyncExternalStore } from "react";
-import { starterTier } from "../../../packages/core/src/index.ts";
+import { cardLabel, starterTier } from "../../../packages/core/src/index.ts";
 import type { ActionKey, CardFace, Drawn, Rect } from "../../../packages/shell/src/game.ts";
 import { useSnap, useStore } from "../../../packages/shell/src/app/context.tsx";
 import { useForm } from "../../../packages/shell/src/app/box.ts";
@@ -49,7 +49,8 @@ import { AdderRow, liesOn, piecesOn } from "./adder.tsx";
 import { CREEPS, STIRS, STIRS_CSS, FoeThings, GONE, LEAVES, MOVED_CSS, OverMark, overWidth, cutStones, holesIn, doneTo, goesBy, headsOver, movedBy, overStanding, riseOver, WallStruck, type DoneTo, type OverIt } from "./foe-things.tsx";
 import type { BesideShown, FaceDig, Faced, FightLayout, FireMark, Said, Soft, Wakes } from "./table.tsx";
 import { INK } from "./skin.tsx";
-import { HAND_WIDEST, READ, NOBODY, standsDark, besideOf, besideSlots, blastName, blockAt, builtLook, cellAt, chipWidth, courseNow, digFires, digFloor, faceCover, faceDiggers, STARTER_DIGGERS, faceCoverCard, faceSoft, laidWalls, leastScale, faceOf, fireMarks, fireWords, firingAt, GROWS, putFor, marksAt, marksByBlock, nameWidth, noiseOf, pageObs, pastWalls, playedGame, rowShown, scaleSize, scaleWords, standsDo, standsLook, stillDone, wallHit, wallsHit, wallsThrew, tierMaterial, wallHits } from "./table.tsx";
+import { capsEms } from "./type.ts";
+import { HAND_WIDEST, READ, NOBODY, standsDark, besideOf, besideSlots, blastName, blockAt, builtLook, cellAt, chipWidth, courseNow, digFires, digFloor, faceCover, faceDiggers, STARTER_DIGGERS, faceCoverCard, faceSoft, laidWalls, leastScale, faceOf, fireMarks, fireWords, firingAt, GROWS, labelOf, putFor, marksAt, marksByBlock, nameWidth, noiseOf, pageObs, pastWalls, playedGame, rowShown, scaleSize, scaleWords, standsDo, standsLook, stillDone, wallHit, wallsHit, wallsThrew, tierMaterial, wallHits } from "./table.tsx";
 import { Peekable } from "./peek.tsx";
 import { useSaid } from "./phone/words.tsx";
 import { CourseWindow, PHONE_MARKS_CSS, PhoneLaid, anchorOf, marksSide, phoneMarksScales } from "./phone/course.tsx";
@@ -510,6 +511,28 @@ export function laidFace(face: CardFace, cell: Pick<Rect, "w" | "h">): FaceAhead
   return { face, w, h, kindWord: false, short: "first" };
 }
 
+/** What of a laid card a foe stops, as `rowFace` finds it. */
+type StoppedAs = NonNullable<ReturnType<typeof stoppedOn>>;
+
+/** The card as it lies on its blocks: its box, its paper and what a foe strikes through on it. `children`: its face, and what a press on it does. */
+function Lying(props: { readonly face: CardFace; readonly stopped: StoppedAs | null; readonly r: Pick<Rect, "w" | "h">; readonly children: ReactNode }) {
+  const box = laidBox(props.r);
+  return (
+    <span data-stopped={props.stopped ?? undefined} data-stopped-line={hitLine(props.face, props.stopped)} style={{ display: "block", width: box.w, height: box.h, ...LAID_WINDOW, ...STOPPED_INK, ...(box.k === 1 ? {} : { transform: `scale(${box.k})`, transformOrigin: "0 0" }) }}>
+      {props.children}
+    </span>
+  );
+}
+
+/** A card held over its blocks: the one that will lie there, as it will lie there. Regression (a test player, 2026-12-24): it was drawn as another face of its size, whose words had no room for a picture. */
+export function HeldOver(props: { readonly o: DelveObs; readonly face: CardFace; readonly w: number; readonly h: number }) {
+  return (
+    <Lying face={props.face} stopped={stoppedOn(props.o, props.face.uid)} r={props}>
+      <Card {...laidFace(props.face, props)} />
+    </Lying>
+  );
+}
+
 /** How much of a marked card grows with the tier it fires at. */
 function growsBy(o: DelveObs, mark: FireMark): Grows {
   const played = playedGame(o.inner), card = o.inner.run.deck.find((x) => (x.uid as unknown as number) === mark.uid);
@@ -637,17 +660,17 @@ function LaidCard(props: { readonly laid: Laid; /** What a foe has done to it in
   const tip = onDown === undefined ? said : { ...said, onPointerDown: (e: PointerEvent<HTMLElement>) => (said.onPointerDown(e), onDown(e)) };
   // Where a phone's course scrolls, a finger that starts along it slides it, and one that starts up or down lifts the card.
   const step: CSSProperties = { touchAction: onDown === undefined ? undefined : isPhone(props.l) && props.l.phone.scrolls ? "pan-x" : "none", transition: "left var(--t-fast), top var(--t-fast)", ...(props.handled === null ? {} : HANDLED[props.handled]), ...props.goes };
-  const stopped = stoppedOn(o, laid.uid) ?? undefined;
-  if (isPhone(props.l)) return <PhoneLaid r={r} uid={laid.uid} card={c} o={o.inner} at={laid.at} tip={tip} listed={props.listed} reach={props.reach} stopped={stopped} raised={raisedTo(o, laid.uid)} style={step} />;
+  const stopped = stoppedOn(o, laid.uid);
+  if (isPhone(props.l)) return <PhoneLaid r={r} uid={laid.uid} card={c} o={o.inner} at={laid.at} tip={tip} listed={props.listed} reach={props.reach} stopped={stopped ?? undefined} raised={raisedTo(o, laid.uid)} style={step} />;
   const box = laidBox(r);
   return (
     <ActionButton actionKey={KEY.lift(laid.uid)} tip={tip} style={{ ...place(r), padding: 0, border: "none", background: "transparent", minHeight: 0, minWidth: 0, textTransform: "none", textAlign: "left", zIndex: 2, ...step }}>
-      <span data-stopped={stopped} data-stopped-line={hitLine(faced.face, stopped ?? null)} style={{ display: "block", width: box.w, height: box.h, ...LAID_WINDOW, ...STOPPED_INK, ...(box.k === 1 ? {} : { transform: `scale(${box.k})`, transformOrigin: "0 0" }) }}>
+      <Lying face={faced.face} stopped={stopped} r={r}>
         {/* With its peek (peek.tsx; G2): a right-click shows it raised above the course, and lifts nothing. */}
         <Peekable card={c} uid={laid.uid} o={o.inner} w={box.w} h={box.h} side="above" frame={false}>
           <Card {...laidFace(faced.face, r)} zone={ZONE.block(laid.at)} />
         </Peekable>
-      </span>
+      </Lying>
     </ActionButton>
   );
 }
@@ -758,7 +781,7 @@ function scaleSaid(o: DelveObs, uid: number, s: Scale, tier?: number): Said {
   const data = card === undefined ? null : cardData(played, card.card);
   const t = courseTuning(played);
   const bar = edgeBarWords(t, starterTier(played));
-  return scaleWords(card?.name ?? "", s, scaleSize(data, tier ?? card?.tier ?? 1, t), bar === null ? "" : `${bar}.`);
+  return scaleWords(card === undefined ? "" : cardLabel(card), s, scaleSize(data, tier ?? card?.tier ?? 1, t), bar === null ? "" : `${bar}.`);
 }
 
 /**
@@ -1051,8 +1074,8 @@ export const WORK_LOOK: CSSProperties = {
 
 /** How high Work stands at the least for the rivets it is held by: lower, they lay by its letters. */
 const BOLTED = 56;
-/** Work's word at its widest, as a share of its type's size: its four capitals in the display face. */
-const WORK_EM = 3.16;
+/** Work's word, as a share of its type's size, and a little to spare. */
+const WORK_EM = 1.05 * capsEms("Work");
 /**
  * Work's glyph, the gap and its word, in a button `w` by `h`: as large as the form draws them, and whole, clear of both
  * edges. Regression (2026-12-22): at 1024 by 768 the glyph and the word filled the button from edge to edge, and the "K"
@@ -1212,10 +1235,10 @@ export function Course(props: { readonly m: Model; readonly real: Model; readonl
     if (now === undefined || now.at < 0) return null;
     const op = dataOf(now.uid)?.ops.find((x) => x.op === "loose");
     const card = o.inner.run.deck.find((x) => (x.uid as unknown as number) === now.uid);
-    return op === undefined || op.op !== "loose" || card === undefined ? null : { at: now.at, n: stepsAt(op.n, card.tier), name: card.name, blast: blastName(o) };
+    return op === undefined || op.op !== "loose" || card === undefined ? null : { at: now.at, n: stepsAt(op.n, card.tier), name: cardLabel(card), blast: blastName(o) };
   })();
   // An empty block's own marks (2026-12-22; left.tsx): counted by Leave a Gap, and sanded once the Work is done.
-  const counts = (uid: number): string => o.inner.run.deck.find((x) => (x.uid as unknown as number) === uid)?.name ?? "A card";
+  const counts = (uid: number): string => labelOf(o.inner, uid) ?? "A card";
   const empties = new Map(fired === 0 ? course.blocks.map((b) => [b.at, emptyChips(shownTurn, b.at, counts)] as const).filter(([, c]) => c.length > 0) : []);
   const told = signsOf(m), signs = signsOn(told), digs = seamTaken(signs, course.len - 1);
   const crawlers = isPhone(l) ? overStanding(course, under, told) : NO_CRAWLERS;
@@ -1305,11 +1328,11 @@ export function Course(props: { readonly m: Model; readonly real: Model; readonl
     const width = turn?.widths[x.uid] ?? o.turn?.widths[x.uid] ?? 1;
     return course.blocks.filter((b) => b.at >= x.at && b.at < x.at + width).flatMap((b) => [...(b.rime ? [{ glyph: "frozen", ...FROZEN }] : []), ...builtListed(b.stands === null ? null : builtSaid(b.stands, null, won, pastWalls(o))), ...marksListed(b.at)]);
   };
-  const nameOf = (uid: number): string => o.inner.run.deck.find((c) => (c.uid as unknown as number) === uid)?.name ?? "the card laid here";
+  const nameOf = (uid: number): string => labelOf(o.inner, uid) ?? "the card laid here";
   // The card laid over a block, by name: a covered block's list is titled with it.
   const coverName = (at: number): string | null => {
     const x = row.laid.find((y) => y.at <= at && at < y.at + (turn?.widths[y.uid] ?? o.turn?.widths[y.uid] ?? 1));
-    return x === undefined ? null : (o.inner.run.deck.find((c) => (c.uid as unknown as number) === x.uid)?.name ?? null);
+    return x === undefined ? null : labelOf(o.inner, x.uid);
   };
   /** A block's signs in words, those of a stretch that runs over it too, and what stands on it. */
   const blockSigns = (at: number, uid: number | null, width = 1): readonly Listed[] => signsListed(signsAt(signs, at, uid, width), names);

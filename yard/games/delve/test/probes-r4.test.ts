@@ -42,10 +42,10 @@ describe("looker-first-timer F1: after a forge, a row typed as the actions name 
     const s = fold([["drive", 2], ["pick", 1], ["pick", 1], ["wall", 1]], "regular");
     const drive = held(s, "drive");
     const obs = observe(game, s);
-    expect(actionNames(obs).some((n) => n.name.includes(`Drive Home (level 2) #${drive}`))).toBe(true);
+    expect(actionNames(obs).some((n) => n.name.includes(`Drive Home+ #${drive}`))).toBe(true);
     // Two cards, so the list (one-card rows) does not hold the row as a name of its own: the looker's row.
     const pick = held(s, "pick");
-    const r = parseCommand(`Work: Pick (level 1) #${pick} on 1, Drive Home (level 2) #${drive} on 2`, actionNames(obs), obs, game);
+    const r = parseCommand(`Work: Pick #${pick} on 1, Drive Home+ #${drive} on 2`, actionNames(obs), obs, game);
     expect(r.ok ? r.legal.key : r.error).toBe(`endTurn:${pick}@0,${drive}@1`);
     // The "+" forms the list used before still read the same row.
     const old = parseCommand(`Work: Pick+ #${pick} on 1, Drive Home++ #${drive} on 2`, actionNames(obs), obs, game);
