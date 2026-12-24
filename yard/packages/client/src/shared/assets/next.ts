@@ -124,7 +124,7 @@ export function sceneKeys(content: Content, id: string): { readonly opens: reado
 
 const cards = (ids: readonly string[]): string[] => [...new Set(ids)].map((c) => `card/${c}`);
 /** The same at the size the hand draws them (small-copy.ts). */
-const inHand = (ids: readonly string[]): string[] => cards(ids).map((k) => `small/${k}`);
+export const inHand = (ids: readonly string[]): string[] => cards(ids).map((k) => `small/${k}`);
 
 /** Home between cases: the office and its window, then the map and its lights. */
 const home = (act: ActNo): string[] => [noirCity.office.picture, noirCity.acts[act].office.window, noirCity.map, noirCity.acts[act].lights];

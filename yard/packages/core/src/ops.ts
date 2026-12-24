@@ -715,6 +715,8 @@ export type StaticMod =
   | { readonly mod: "energyCarry"; readonly cap: number }
   /** What a turn left of its spend limit is there on the next one, on top of that turn's own; kept again, it adds up. */
   | { readonly mod: "roomCarry" }
+  /** So many times for each enemy, any card spent on him makes him Hesitate (engine/answer.ts); more of them add up. */
+  | { readonly mod: "bribe"; readonly times: number }
   /** V34f: the observation hides enemy intents (not the Scene's). */
   | { readonly mod: "hideIntents" }
   /**

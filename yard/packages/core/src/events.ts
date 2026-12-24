@@ -86,7 +86,7 @@ export type GameEvent =
   | { readonly e: "energy"; readonly delta: number; readonly after: number }
   | { readonly e: "drunk"; readonly delta: number; readonly after: number }
   /** An enemy was given what his intent asks (engine/answer.ts), a card pitched at him or `gold`: his `intent` event follows. `ahead`: for the move he makes next turn, and it follows then. */
-  | { readonly e: "answered"; readonly enemy: EnemyUid; readonly card: CardUid | null; readonly gold: number; readonly ahead?: true; readonly acts?: true }
+  | { readonly e: "answered"; readonly enemy: EnemyUid; readonly card: CardUid | null; readonly gold: number; readonly ahead?: true; readonly acts?: true; /** He asked nothing, or not for this card: he is held by the `bribe` rule. */ readonly bribe?: true }
   | { readonly e: "spendLimit"; readonly delta: number; readonly lasts: "turn" | "encounter" }
   /**
    * `from`: where it comes in, a spot of the picture: its wave's waiting spot or way in (core/src/stage.ts waveMark),
@@ -142,8 +142,11 @@ export type GameEvent =
   | { readonly e: "spent"; readonly cards: readonly CardUid[]; readonly symbols: readonly CardSymbol[] }
   | { readonly e: "hunch"; readonly wilds: number }
   | { readonly e: "floor"; readonly wilds: number }
-  /** Symbols or wilds going onto a step. `optional` marks the optional step. */
-  | { readonly e: "placed"; readonly step: StepKey; readonly optional: boolean; readonly n: number; readonly after: number }
+  /**
+   * Symbols or wilds going onto a step. `optional` marks the optional step. `symbols` and `wilds`: which they are, where
+   * they come out of a pool; `own`: how many of them are those of the cards put on this step by hand, the wilds these made with them.
+   */
+  | { readonly e: "placed"; readonly step: StepKey; readonly optional: boolean; readonly n: number; readonly after: number; readonly symbols?: readonly Sym[]; readonly wilds?: number; readonly own?: number }
   /** A room took `n` of what was on a step off it again (Harrow's tide): no progress, and the room says it in its own words. */
   | { readonly e: "unplaced"; readonly step: StepKey; readonly n: number; readonly after: number }
   /** Rule 28: what no step took and no later step needs, `n` of them: the real symbols in rule 1's order, and wilds. */

@@ -107,7 +107,7 @@ function tagsOf(c: Exclude<CardDef, { type: "junk" }>): { readonly makes: Set<st
       else if (HOOKS[t.on] !== undefined) reads.add(HOOKS[t.on]!);
     }
     const statics = JSON.stringify(c.base.passives.statics);
-    for (const [says, tag] of [[/hunch/i, "hunch"], [/"paired"/, "paired"], [/status/i, "status"], [/blockStays/, "block"]] as const) if (says.test(statics)) reads.add(tag);
+    for (const [says, tag] of [[/hunch/i, "hunch"], [/"paired"/, "paired"], [/status/i, "status"], [/blockStays/, "block"], [/"bribe"/, "pitch"]] as const) if (says.test(statics)) reads.add(tag);
   }
   return { makes, reads };
 }

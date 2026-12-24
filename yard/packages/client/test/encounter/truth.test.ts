@@ -30,6 +30,7 @@ import { memoryStore, readSave } from "../../src/shared/session/save.ts";
 import type { Store } from "../../src/shared/app/store.ts";
 import { intentChips } from "../../src/encounter/chips.ts";
 import type { ScreenPlan } from "../../src/encounter/plan.ts";
+import { stageReach } from "../../src/stage/reach.ts";
 import { EncounterFx } from "../../src/encounter/fx/fx.ts";
 import { heartOf, plannedIntent } from "../../src/encounter/plan.ts";
 import { testStore } from "../shared/store-runs.ts";
@@ -414,6 +415,30 @@ describe("the screen tells the truth (audit 5.6 item 7)", () => {
     expect(most).toBeGreaterThan(1);
     expect(over).toBeGreaterThanOrEqual(0);
     expect(still).toBe(0);
+  });
+
+  // Regression (found on film, 2026-12-24): the symbols laid on him flew to his step's tile in the file, at the other end of the page from the man who went down.
+  it("the symbols laid on Captain Royce fly to his chest", async () => {
+    await assets();
+    const { store, clock } = testStore();
+    store.setSettings({ speed: "normal" });
+    store.load(new Session(noir, takesAny("captain_royce", "captain_royce", "defeat_captain_royce", 48, 6), { mode: "fixture", store: null, profile: NEW_CLIENT_PROFILE }));
+    clock.advance(1000);
+    store.timeline.finish();
+    const screen = store.getSnapshot().obs!.screen as EncounterView;
+    const him = screen.enemies.find((e) => e.enemy === "captain_royce")!.uid;
+    stageReach(store).set({ step: () => 0, dash: () => 0, hand: () => null, face: () => null, struck: () => null, enters: () => {}, foot: () => null, chest: (who) => (who === him ? { x: 1200, y: 420, w: 120, h: 400, side: -1 } : null) });
+    const fx = new EncounterFx(store, () => ({ x: 100, y: 100, w: 20, h: 20 }));
+    fx.setScene(screen, () => null, { x: 470, y: 400 }, { w: 152, h: 212 });
+    store.setStaging([...screen.hand].sort((a, b) => b.symbols.length - a.symbols.length).slice(0, 2).map((c) => c.uid), false);
+    store.press(store.endTurnKey()!);
+    const ends = new Map<string, readonly [number, number]>();
+    for (let t = 0; t < 5000 && store.timeline.busy(); t += 20) {
+      clock.advance(20);
+      for (const it of fx.active()) if (it.kind === "token" && it.flight !== null) ends.set(it.id, [it.flight.to.x + it.flight.to.w / 2, it.flight.to.y + it.flight.to.h / 2]);
+    }
+    expect(ends.size).toBeGreaterThan(1);
+    expect([...new Set([...ends.values()].map(String))]).toEqual(["1200,420"]);
   });
 
   it("Victor with every other step full: UNDO brings back his health, what lies on him and the case closed on him, and a reload shows each as it was", () => {

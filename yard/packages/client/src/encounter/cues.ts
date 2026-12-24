@@ -106,7 +106,7 @@ export const encounterCues: EventCueTable<FxRequest | null> = {
   sleepsOn: null,
   countsTwice: () => ({ fx: "pop", target: "[data-region=clip]", text: "COUNTS TWICE", dir: "up" }),
   pinPaid: (e) => ({ fx: "wilds", label: `+${e.n} WILD`, n: e.n, from: e.enemy }),
-  answered: (e) => ({ fx: "pop", target: `[data-enemy-uid="${e.enemy}"]`, text: e.card === null ? "PAID" : "ANSWERED", dir: "up" }),
+  answered: (e) => ({ fx: "pop", target: `[data-enemy-uid="${e.enemy}"]`, text: e.card === null ? "PAID" : e.bribe === true ? "PAID OFF" : "ANSWERED", dir: "up" }),
   hunch: (e) => ({ fx: "wilds", label: `+${e.wilds} WILD`, n: e.wilds }),
   floor: (e) => ({ fx: "wilds", label: `+${e.wilds} WILD`, n: e.wilds }),
   placed: (e) => ({ fx: "placed", step: e.step, n: e.n, after: e.after }),

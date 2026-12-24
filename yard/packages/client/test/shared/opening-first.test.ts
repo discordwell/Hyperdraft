@@ -59,8 +59,11 @@ it("on a fast one: the fight first, which the opening's first beat takes a pictu
   expect(at(list, panels.at(-1)!)).toBeLessThan(Infinity);
 });
 
-it("the tutorial: its place alone, which is all there is to see until the fight's page has come", async () => {
+it("the tutorial: its place, which is all there is to see until the fight's page has come, and with it the hand he is dealt there", async () => {
   const list = await firstRun(500, async (store) => (await import("../../src/run/teach/course.ts")).startLessons(store, "title"));
   expect(list[0]).toMatch(/bg\.case\./);
-  expect(list[1]).toBe("FIGHT");
+  // The cards were blank for a second as they were dealt: asked for with the stage's code, 270 KB.
+  const cards = list.slice(1, at(list, "FIGHT"));
+  expect(cards.length).toBeGreaterThan(2);
+  expect(cards.filter((f) => !/card\./.test(f))).toEqual([]);
 });
