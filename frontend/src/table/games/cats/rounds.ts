@@ -18,9 +18,21 @@ export interface Round {
   before: CatsBoard;
   after: CatsBoard;
   beats: CatBeat[];
+  /** How many points it would have gone your way without one thing in it. */
+  without: Without;
 }
 
+/** The round played again without one thing at a time, by the points it then goes your way: the power of a cat, a bowl that has not enough, and had the other cat won (cats.py `_without`). Whatever changes nothing is not in it. */
+export interface Without { cats: Record<string, number>; sick: Partial<Record<Who, number>>; won?: number }
+
 const lead = ({ you, foe }: CatsBoard) => you.score - foe.score;
+
+/** A round goes on where its winner has something to choose: what each part would have come to without a thing adds up, and is what it came to where that changes nothing. */
+function together(one: Without, came: number, next: Without, comes: number): Without {
+  const all = <K extends string>(a: Partial<Record<K, number>>, b: Partial<Record<K, number>>) =>
+    Object.fromEntries([...new Set([...Object.keys(a), ...Object.keys(b)] as K[])].map((k) => [k, (a[k] ?? came) + (b[k] ?? comes)])) as Record<K, number>;
+  return { cats: all(one.cats, next.cats), sick: all(one.sick, next.sick), won: one.won };
+}
 
 export function roundsOf(steps: readonly Step<CatsBoard>[]): Round[] {
   const rounds = new Map<number, Round>();
@@ -28,11 +40,12 @@ export function roundsOf(steps: readonly Step<CatsBoard>[]): Round[] {
     const before = steps[step.n - 1]?.board;
     if (!before) continue;
     const beats = step.beats as CatBeat[], fight = step.beats.find((b) => b.kind === 'fight'), here = rounds.get(before.turn);
+    const without = (step.beats.find((b) => b.without)?.without as Without | undefined) ?? { cats: {}, sick: {} };
     if (fight) {
       const won = fight.winner === before.trick?.by;
       const [best, other] = (won ? [fight.lead, fight.answer] : [fight.answer, fight.lead]) as [string, string];
-      rounds.set(before.turn, { round: before.turn, n: step.n, place: fight.place as PlaceName, winner: fight.winner as Who, best, other, swing: 0, before, after: step.board, beats });
-    } else if (here) Object.assign(here, { after: step.board, beats: [...here.beats, ...beats] }); // the winner had something more to choose
+      rounds.set(before.turn, { round: before.turn, n: step.n, place: fight.place as PlaceName, winner: fight.winner as Who, best, other, swing: 0, before, after: step.board, beats, without });
+    } else if (here) Object.assign(here, { after: step.board, beats: [...here.beats, ...beats], without: together(here.without, here.swing, without, lead(step.board) - lead(before)) }); // the winner had something more to choose
     const now = rounds.get(before.turn);
     if (!now) continue;
     now.swing = lead(now.after) - lead(now.before);
@@ -60,69 +73,99 @@ export function turningOf(rounds: readonly Pick<Round, 'round' | 'swing'>[], ahe
 }
 
 const OTHER: Record<Who, Who> = { you: 'foe', foe: 'you' }, HOUSE: Record<Who, string> = { you: 'your', foe: 'their' }, THEM: Record<Who, string> = { you: 'you', foe: 'them' };
-const NTH = ['', 'first', 'second', 'third', 'fourth', 'fifth', 'sixth', 'seventh', 'eighth', 'ninth', 'tenth'];
 /** Where in a house, before the name of its place; and at one place of both. */
 const IN: Record<PlaceName, string> = { couch: 'on', sunbeam: 'in', bowl: 'at' }, BOTH: Record<PlaceName, string> = { couch: 'on both couches', sunbeam: 'in both sunbeams', bowl: 'at both bowls' };
 /** What a cat did to those it had go, by the word of the log (`does`). */
 const DID: Record<string, string> = { drives: 'drove', takes: 'took' };
-/** The powers whose points one does not see where they come from, by the signs of their card: a point for each cat of the other couch, or for each that lies where it won; each worth more in a full sunbeam, or less. */
-const RENT = /^\{sofa.*\{plate:\+\d+ each\}/, AMONG = /^\{rosette\}.*\{plate:\+\d+ each\}/, FULL = /\{sun\}.*\{head:(\d+)\}.*\{plate:\d+ each\}/, SHADE = /\{sun\}.*\{plate:-\d+ each\}/;
 
-const worth = ({ points, counts, sun_each, bowl_each }: CatsBoard['you'], place: PlaceName) => ({ couch: counts.couch ? points.couch / counts.couch : 0, sunbeam: sun_each, bowl: bowl_each })[place];
+/** Where a cat lies. */
+const lies = (board: CatsBoard, cat: string) => (['you', 'foe'] as const).flatMap((side) => PLACES.map((place) => ({ side, place }))).find(({ side, place }) => board[side][place].includes(cat));
+const at = (side: Who, place: PlaceName) => `${IN[place]} ${HOUSE[side]} ${place}`;
 
-/** Those that one cat had go the same way, where they are many. */
-function sentIn(beats: readonly CatBeat[]): (CatBeat & { n: number }) | null {
-  const ways = new Map<string, CatBeat & { n: number }>();
-  for (const b of beats) {
-    if (b.kind !== 'moves' || !b.sent_by || b.sent_by === b.cat) continue;
-    const way = [b.sent_by, b.side, b.place, b.to_side, b.to_place].join(), had = ways.get(way);
-    if (had) had.n++;
-    else ways.set(way, { ...b, n: 1 });
+/** Whom a cat had go, those who went the same way together: the most of them. Itself only where it had nobody else go. */
+function sentBy(cat: string, beats: readonly CatBeat[]): CatBeat[] {
+  const all = beats.filter((b) => /^(moves|leaves)$/.test(b.kind) && (b.sent_by ?? b.cat) === cat), others = all.filter((b) => b.cat !== cat), ways = new Map<string, CatBeat[]>();
+  for (const b of others.length ? others : all) {
+    const way = [b.kind, b.side, b.place, b.to_side, b.to_place].join();
+    ways.set(way, [...(ways.get(way) ?? []), b]);
   }
-  return [...ways.values()].filter((w) => w.n > 1).sort((a, b) => b.n - a.n)[0] ?? null;
+  return [...ways.values()].sort((a, b) => b.length - a.length)[0] ?? [];
 }
 
-/** What made a round go the way it went, for the last page. It is said with what stood on the table before and after, and never with a number of its own that the points do not come to. */
-export function lineOf({ place, winner, best, other, swing, before, after, beats }: Round, card: (id: string) => CatCard | undefined): string {
-  const name = (id: string | null | undefined) => (id && card(id)?.name) || 'somebody', fav: Who = swing > 0 ? 'you' : 'foe', not = OTHER[fav], says = (id: string) => card(id)?.says ?? '';
-  const beat = `${name(best)} beat ${name(other)} for the ${place}`;
-  if (!swing) return beat;
-  if (after[not].sick && !before[not].sick) return `everybody at ${HOUSE[not]} bowl got sick`;
+/** What a cat does by lying there, `here`, by its key: said after its name. Of the others one sees it in what happens. */
+const BY_LYING: Record<string, (round: Round, here: { side: Who; place: PlaceName }, came: boolean) => string> = {
+  landlord: (_, { side }, came) => `${came ? `came to ${HOUSE[side]} house, and gets` : `gets ${THEM[side]}`} a point for each cat on ${HOUSE[OTHER[side]]} couch`,
+  tabitha: (_, { side }, came) => (came ? `came to ${HOUSE[side]} house, and is worth 5 points there` : `is worth 5 points in ${HOUSE[side]} house`),
+  mittens: ({ after }, { side }) => `makes each of the ${after[side].counts.couch} cats on ${HOUSE[side]} couch worth 2`,
+  loafington: ({ after }, { side }) => `makes each of the ${after[side].counts.sunbeam} cats in ${HOUSE[side]} sunbeam worth ${after[side].sun_each}`,
+  eclipse: (_, { side }) => `makes each cat in ${HOUSE[side]} sunbeam worth less`,
+  cinnamon: (_, { side }) => `is worth 5 at ${HOUSE[side]} bowl`,
+  toby: (_, { side, place }) => `counts as two cats ${at(side, place)}`,
+  dinners: (_, { place }) => `counts ${BOTH[place]}`,
+  twin: () => `counts ${BOTH.couch}`,
+  crumpet: (_, { side, place }) => `sits down ${at(side, place)}, win or lose`,
+  snuggles: (_, { side }) => `makes room for two more at ${HOUSE[side]} bowl`,
+  hairball: (_, { side }) => `leaves room for two fewer at ${HOUSE[side]} bowl`,
+};
 
-  const many = sentIn(beats);
-  if (many && many.side !== many.to_side && many.place === many.to_place) return `${name(many.sent_by)} won, and traded the cats ${BOTH[many.place!]}`;
-  if (many) {
-    const gets = (who: Who) => PLACES.reduce((sum, p) => sum + (p === many.place || p === many.to_place ? after[who].points[p] - before[who].points[p] : 0), 0);
-    if ((gets('you') - gets('foe')) * swing > 0) return `${name(many.sent_by)} ${DID[many.does ?? ''] ?? 'sent'} ${many.n} cats from ${HOUSE[many.side!]} ${many.place} to ${HOUSE[many.to_side!]} ${many.to_place}`;
-  }
+/** What a cat had to do with a round, said after its name: what happened through it, or what it does where it lies. Null where one does not see it. */
+function doing(cat: string, round: Round, card: (id: string) => CatCard | undefined, name: (id: string | null | undefined) => string): string | null {
+  const { best, other, place, before, after, beats } = round, key = card(cat)?.key ?? '';
+  const sent = sentBy(cat, beats), [first] = sent, paid = beats.find((b) => b.kind === 'points' && b.cat === cat), itself = sent.length === 1 && first.cat === cat;
+  const did = itself ? 'went' : `${DID[first?.does ?? ''] ?? 'sent'} ${sent.length > 1 ? `${sent.length} cats` : name(first?.cat)}`;
+  if (key === 'pomf' && cat === best) return 'got a point for each cat there';
+  if (first?.kind === 'moves' && first.side !== first.to_side && first.place === first.to_place && first.does !== 'takes') return `won, and traded the cats ${BOTH[first.place!]}`;
+  if (first?.kind === 'moves') return `${did} from ${HOUSE[first.side!]} ${first.place} to ${HOUSE[first.to_side!]} ${first.to_place}`;
+  if (first?.kind === 'leaves') return `${did} ${sent.length > 1 && first.place ? `off ${HOUSE[first.side!]} ${first.place}` : 'away'}${paid ? ` for ${paid.points} points` : ''}`;
+  const back = beats.find((b) => b.kind === 'returns' && (key === 'phantom' ? b.cat === cat : key === 'pancake' && cat === best));
+  if (back) return key === 'phantom' ? `went back to ${HOUSE[back.side!]} hand` : `woke ${name(back.cat)}`;
+  if (paid) return `got ${THEM[paid.side!]} ${paid.points} points`;
+  const friend = beats.find((b) => b.kind === 'visits');
+  if (key === 'bartholomew' && cat === best && friend) return `brought ${name(friend.cat)} along`;
+  if (key === 'whiskers' && cat === best) return `${round.winner === 'you' ? 'you' : 'they'} picked the ${place}`;
+  if (key === 'brigadier' && [best, other].includes(cat)) return `let ${name(cat === best ? other : best)} do nothing`;
+  const here = lies(after, cat), was = lies(before, cat);
+  if (here) return BY_LYING[key]?.(round, here, ![best, other].includes(cat) && was?.side !== here.side) ?? null;
+  return was && BY_LYING[key] ? `is not ${at(was.side, was.place)} any more` : null;
+}
 
-  const full = after[fav].sunbeam.find((id) => { // one that makes each worth more once so many lie there
-    const from = Number(FULL.exec(says(id))?.[1] ?? Infinity);
-    return before[fav].sunbeam.includes(id) && before[fav].counts.sunbeam < from && after[fav].counts.sunbeam >= from;
-  });
-  const [stood, stands] = [before[fav].sun_each, after[fav].sun_each]; // another cat may make each worth less at the same time
-  if (full && stands >= stood) return `a ${NTH[after[fav].counts.sunbeam] ?? 'last'} cat in ${HOUSE[fav]} sunbeam, and ${name(full)} ${stands > stood ? 'makes' : 'keeps'} each worth ${stands}`;
-  for (const p of PLACES) {
-    const [was, is] = [worth(before[fav], p), worth(after[fav], p)], n = after[fav].counts[p];
-    if (n < 2 || is <= was || (p !== 'couch' && !before[fav].counts[p])) continue;
-    if (p === 'bowl' && before[fav].sick) return `nobody at ${HOUSE[fav]} bowl is sick any more`;
-    const by = after[fav][p].find((id) => says(id).includes(`{plate:${is} each}`)), at = `${IN[p]} ${HOUSE[fav]} ${p}`;
-    if (by && !before[fav][p].includes(by)) return `${name(by)} makes each of the ${n} cats ${at} worth ${is}`;
-    return `each of the ${n} cats ${at} is worth ${is} now`;
-  }
+/** What made a round go the way it went, for the last page: that without which it would not have gone so (`Without`). First what a cat
+ * did or does, then a bowl that has not enough, then who won; and where none of them did it alone, who won and what brought most. */
+export function lineOf(round: Round, card: (id: string) => CatCard | undefined): string {
+  const { place, winner, best, other, swing, before, after, beats, without } = round, way = Math.sign(swing), fav: Who = swing > 0 ? 'you' : 'foe', not = OTHER[fav];
+  const name = (id: string | null | undefined) => (id && card(id)?.name) || 'somebody', beat = `${name(best)} beat ${name(other)}`, over = `${beat} for the ${place}`;
+  if (!swing) return over;
 
-  const paid = beats.find((b) => b.kind === 'points' && b.side === fav), landlord = [...PLACES.flatMap((p) => after[fav][p])].find((id) => RENT.test(says(id)));
-  if (winner === fav && AMONG.test(says(best)) && after[fav].points.more > before[fav].points.more) return `${beat}, and got a point for each cat there`;
-  if (landlord && after[fav].points.more > before[fav].points.more) {
-    if (!PLACES.some((p) => before[fav][p].includes(landlord))) return `${name(landlord)} came to ${HOUSE[fav]} house, and gets a point for each cat on ${HOUSE[not]} couch`;
-    if (winner !== fav && after[not].counts.couch > before[not].counts.couch) return `${beat}, but ${name(landlord)} gets ${THEM[fav]} a point for each cat on it`;
+  const cats = Object.entries(without.cats).map(([cat, n]) => ({ cat, left: n * way, does: doing(cat, round, card, name) })).filter((c) => c.does).sort((a, b) => a.left - b.left);
+  const sick = (without.sick[not] ?? swing) * way, well = (without.sick[fav] ?? swing) * way, [most] = cats, half = Math.abs(swing) / 2;
+  const decides = (left: number, than: number) => left <= than && left <= (most?.left ?? Infinity);
+  /** A cat and what it did as a whole sentence; `alone`: without who won, where it did it all. */
+  const tells = ({ cat, does }: (typeof cats)[number], alone: boolean) => {
+    if (/^(you|they)\b/.test(does!)) return `${beat}, and ${does}`;
+    if (/^won\b/.test(does!) || (alone && (cat === other ? / \d+ cats from / : /^(sent|drove|took|went|came)\b/).test(does!))) return `${name(cat)} ${does}`;
+    if (cat === other) return `${beat}, who ${does}`;
+    if (alone && winner === fav && cat !== best) return `${name(cat)} ${does}`;
+    return `${over}, ${winner === fav ? 'and' : 'but'} ${cat === best ? '' : `${name(cat)} `}${does}`;
+  };
+  const ill = () => {
+    const by = beats.filter((b) => b.kind === 'fills' && b.side === not).pop()?.cat;
+    if (before[not].sick) return winner === not && place === 'bowl' ? `${over}, but everybody there is sick` : `everybody at ${HOUSE[not]} bowl is sick`;
+    return by ? `${name(by)} came to ${HOUSE[not]} bowl, and everybody there got sick` : `everybody at ${HOUSE[not]} bowl got sick`;
+  };
+  if (decides(sick, 0)) return ill();
+  if (most && most.left <= 0) return tells(most, true);
+  if (well <= 0) return `nobody at ${HOUSE[fav]} bowl is sick any more`;
+
+  if (winner === fav) {
+    if (most && most.left <= half) return tells(most, false);
+    const came = [best, other].filter((cat) => after[fav][place].includes(cat) && !before[fav][place].includes(cat)).length;
+    return came ? `${beat}: ${came === 1 ? 'one cat' : 'two cats'} ${at(fav, place)}` : over;
   }
-  if (winner !== fav && place === 'bowl' && after[not].sick) return `${beat}, but everybody there is sick`;
-  const shade = place === 'sunbeam' && after[not].sun_each < before[not].sun_each && after[not].sunbeam.find((id) => SHADE.test(says(id)));
-  if (winner !== fav && shade) return `${beat}, but ${name(shade)} makes each cat there worth less`;
-  if (winner !== fav && paid?.cat === other) return `${beat}, but ${name(other)} got ${THEM[fav]} ${paid.points} points`;
-  if (winner !== fav && after[fav][place].includes(other)) return `${beat}, but ${name(other)} went home to ${HOUSE[fav]} ${place}`;
-  return beat;
+  if (decides(sick, half)) return ill();
+  if (most && most.left <= half) return tells(most, false);
+  if (after[fav][place].includes(other)) return `${over}, but ${name(other)} went home to ${HOUSE[fav]} ${place}`;
+  const sent = [other, best].map((cat) => ({ cat, left: 0, does: doing(cat, round, card, name) })).find((c) => /^(sent|drove|took)\b/.test(c.does ?? '')); // nothing alone did it: what one saw
+  return sent ? tells(sent, false) : over;
 }
 
 /** How far a round went whose way: "4 points their way". */
