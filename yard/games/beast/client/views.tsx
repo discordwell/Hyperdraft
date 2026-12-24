@@ -711,14 +711,20 @@ export function lockerSign(o: BeastObs): string {
   if (o.screen.view !== "reward" || o.screen.opening === true) return "LOW SECURITY";
   if (o.screen.choice.choice === "prizeRelic") return "THE LOCKERS";
   const room = o.screen.choice.choice === "bossRelic" ? bossRoom(o) : null;
-  return room === null ? "HIGH SECURITY" : `${room}'s room`.toUpperCase();
+  // A boss's own are under his name alone, as asked (2026-12-24): THE GREY MAN, SCP-939.
+  return room === null ? "HIGH SECURITY" : room.toUpperCase();
 }
 
-/** The boss just beaten, by name: the fight the reward follows (`wonLast`), else the act's last stop as the plan names it. */
+/**
+ * The boss just beaten, by its own name: the one of the fight the reward follows (`wonLast`), else of the act's last stop.
+ * Regression (all of them beaten, 2026-12-24): the sign had the room's name, right for the Grey Man and O-5 alone, whose
+ * rooms are called as they are: "QUIET, PLEASE'S ROOM" for SCP-939's.
+ */
 function bossRoom(o: Observation & { readonly wonLast?: string | null }): string | null {
-  const won = o.wonLast ?? null;
-  const name = won === null ? undefined : (gameAt(o).content.cases as Readonly<Record<string, { readonly name?: string } | undefined>>)[won]?.name;
-  return name ?? o.run.map?.stops.find((s) => s.kind === LAST_STOP)?.name ?? null;
+  const { cases, enemies } = gameAt(o).content;
+  const last = o.run.map?.stops.find((s) => s.kind === LAST_STOP)?.name;
+  const won = Object.values(cases).find((c) => (o.wonLast == null ? c.act === o.run.act && c.name === last : c.id === o.wonLast));
+  return won?.enemies.map((e) => enemies[e.enemy]!).find((e) => e.role === "boss")?.name ?? null;
 }
 
 /** A tier that pays on top of the cells, in a sentence (the map's word for the Hard room's kind). */
