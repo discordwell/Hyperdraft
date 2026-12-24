@@ -2916,6 +2916,25 @@ test("when the last ship of the run has broken its windows fall with it, held or
   stage.dispose();
 });
 
+// Its wall had no end upwards or to the sides: with the pointer off the page, and on a phone before the first touch, all it says stood over its own light (2026-12-24).
+test.each([[1728, 934, false], [844, 390, true]] as const)("Absolute says what it does where its wall is pointed at, and nothing while no pointer is on the page, at %s by %s", async (w, h, phone) => {
+  painted = rests = whole = true;
+  try {
+    const s = board({ hand: ["palm"], foes: ["everythingInItsPlace", "station", "station"], city: 9, lights: 9, turn: 2 }), stage = up(w, h, phone), hot = (): string | null => (stage as unknown as { hot: string | null }).hot; await lies(stage, s);
+    const draws = (from: number): void => { for (let t = 0; t < 1200; t += 16) frame?.(from + t); };
+    draws(100); expect(hot()).toBeNull(); stage.move({ x: 0.1 * w, y: 0.2 * h }); draws(1400); expect(hot()).toBe("f1"); stage.leave(); draws(2700); expect(hot()).toBeNull(); stage.dispose();
+  } finally { painted = rests = whole = false; }
+});
+test("no ship of any other fight is pointed at either while no pointer is on the page, on a desk and on a phone before the first touch", async () => {
+  painted = rests = whole = true;
+  try {
+    for (const foes of [["sentence"], ["appeal", "picket"], ["picket", "picket", "cutter"]]) for (const [w, h, phone] of [[1728, 934, false], [844, 390, true]] as const) {
+      const stage = up(w, h, phone); await lies(stage, board({ hand: ["palm"], foes, city: 9, lights: 9, turn: 2 })); for (let t = 100; t < 1300; t += 16) frame?.(t);
+      expect((stage as unknown as { hot: string | null }).hot, `${foes.join()} at ${w}`).toBeNull(); stage.dispose();
+    }
+  } finally { painted = rests = whole = false; }
+});
+
 // A hand she had grown lay before the stone that had come down on it, and an arm before her side (2026-12-24).
 test("while Sentence lies on her, the hands that are on it are behind it and not seen", async () => {
   painted = rests = whole = true;
