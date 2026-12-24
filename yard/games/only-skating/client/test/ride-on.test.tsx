@@ -25,19 +25,24 @@ import { edit, endTurn as endTurnIn, fightOf, read } from "../../test/helpers/fi
 import { lineFor, unhurt } from "../../test/helpers/spots.ts";
 import { script } from "../facts.tsx";
 import client from "../index.tsx";
+import { comesTo } from "../bill.ts";
 import { costsOf, leftsOf } from "../costs.ts";
 import { LandMark } from "../land.tsx";
-import { rideLines } from "../line.tsx";
+import { rideLines } from "../bill-words.ts";
 import type { End, Shape } from "../shape.tsx";
 import { RideOn } from "../tail.tsx";
 import { turnOf } from "../turn.tsx";
 
 const store = new Store<Shape>({ randomSeed: () => 1, strict: true, game: client, clock: new ManualClock(), storage: null, replayer: fakeReplayer });
 const inPage = (what: ReactNode): string => renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, what));
-/** The tail on the page for a state: its price, and the parts beside it, as she reads them. */
+/** The tail on the page for a state. */
+function page(s: GameState): string {
+  const turn = turnOf(s), block = read(gameOf(s), s).enc.player.block, c = costsOf(turn, null, null, { hp: s.run.hp, block }, null);
+  return inPage(createElement(RideOn, { form: "desk", turn, name: () => "him", price: c.prices.get(turn!.sticker!), parts: c.tail, thing: null, block, open: true, lead: null, offSign: null, choosing: null, asked: false, over: false, playing: false, hp: s.run.hp }));
+}
+/** What is written on it. */
 function face(s: GameState): { readonly price: string; readonly parts: readonly string[]; /** Written under the price. */ readonly numbers: readonly string[] } {
-  const turn = turnOf(s), c = costsOf(turn, null, null, { hp: s.run.hp, block: read(gameOf(s), s).enc.player.block }, null);
-  const m = inPage(createElement(RideOn, { form: "desk", turn, name: () => "him", price: c.prices.get(turn!.sticker!), parts: c.tail, thing: null, anyway: false, open: true, lead: null, offSign: null, choosing: null, asked: false, over: false, playing: false, hp: s.run.hp }));
+  const m = page(s);
   return { price: /data-price="([^"]*)"/.exec(m)![1]!, parts: [...m.matchAll(/data-part="(\w+)" data-part-n="([^"]*)"/g)].map((x) => `${x[1]} ${x[2]}`), numbers: (/data-ride-parts=""[^>]*>(.*)$/s.exec(m)?.[1] ?? "").replace(/<[^>]*>/g, " ").split(/\s+/).filter((x) => x !== "") };
 }
 const gameOf = (s: GameState) => gameForRun(game, s.run);
@@ -83,6 +88,9 @@ describe("what RIDE ON does to them", () => {
   });
 });
 
+/** A trick in the line. */
+const TRICKED = { cards: [{ uid: 1, key: "kickflip", tier: 0, points: 5, plain: false, put: { spin: 0, grind: 0, hands: 0, flip: 1 } }], trickPoints: 5, bar: { spin: 0, grind: 0, hands: 0, flip: 1 } };
+
 describe("RIDE ON's number", () => {
   it("is the health riding on takes, over a run's fights, and what it is made of adds up to it", () => {
     let known = 0;
@@ -99,11 +107,11 @@ describe("RIDE ON's number", () => {
         continue;
       }
       // Where it is all she has it says the whole of it, and so how much Block she is short of.
-      if (lost >= s.run.hp) expect(-Number(price.replace("−", "-")), at).toBeGreaterThanOrEqual(lost);
-      else expect(price, at).toBe(lost < 0 ? `+${-lost}` : lost === 0 ? "0" : `−${lost}`);
-      const made = (ride.made ?? []).reduce((n, x) => n + (x.why === "mends" ? -x.n : x.n), 0);
-      expect(made, at).toBe(lost);
-      expect((ride.made ?? []).filter((x) => x.why === "asks" && x.name === undefined), at).toEqual([]);
+      const comes = comesTo(ride.bill, read(gameOf(s), s).enc.player.block);
+      if (lost >= s.run.hp) expect(comes, at).toBeGreaterThanOrEqual(lost);
+      else expect(comes, at).toBe(lost);
+      expect(price, at).toBe(comes < 0 ? `+${-comes}` : comes === 0 ? "0" : `−${comes}`);
+      expect(ride.bill.parts.filter((x) => x.why === "asks" && x.name === undefined), at).toEqual([]);
     }
     expect(known).toBeGreaterThan(200);
   }, 240_000);
@@ -122,18 +130,54 @@ describe("RIDE ON's number", () => {
     const s = edit(game, fightOf(game, fight("a1-example"), STARTER), (es) => {
       es.enc.player.block = 0;
       const line = es.enc.mech![LINE] as unknown as LineState;
-      Object.assign(line, { cards: [{ uid: 1, key: "kickflip", tier: 0, points: 5, plain: false, put: { spin: 0, grind: 0, hands: 0, flip: 1 } }], trickPoints: 5, bar: { spin: 0, grind: 0, hands: 0, flip: 1 }, closing: 2, grip: 0 });
+      Object.assign(line, { ...TRICKED, closing: 2, grip: 0 });
     });
     const ride = rideOf(s)!, lost = s.run.hp - endTurn(s).run.hp;
-    const of = (why: string): number => ride.made!.find((x) => x.why === why)?.n ?? 0;
+    const of = (why: string): number => ride.bill.parts.find((x) => x.why === why)?.n ?? 0, hits = ride.bill.blows.reduce((n, b) => n + (b.n ?? 0), 0);
     expect(of("closes")).toBeGreaterThan(0);
     expect(of("falls")).toBeGreaterThan(0);
-    expect(of("hits") + of("closes") + of("falls")).toBe(lost);
+    expect(hits + of("closes") + of("falls")).toBe(lost);
     // The hits stand over whoever deals them, and what riding adds beside the price.
     expect(face(s)).toMatchObject({ price: `−${lost}`, parts: [`closes ${of("closes")}`, `falls ${of("falls")}`] });
-    const said = rideLines(ride, s.run.hp);
-    expect(said.filter((x) => /^Hits take|^They close in|^You wipe out/.test(x))).toHaveLength(3);
-    expect(said.join(" ")).toContain(`They close in for ${of("closes")}`);
+    expect(rideLines(ride, s.run.hp, 0)).toEqual([`They hit you for ${hits}.`, `They close in for ${of("closes")}. It doubles each turn you don't land.`, `You wipe out: ${of("falls")} health, and 1 energy less next turn.`]);
+  });
+
+  // Regression (2026-12-24, a player's reading of the page): a sign of a man with an arrow and 4 stood on the button, and the
+  // words said nothing of it where her Block took it all.
+  it("names what they close in with by the number on it, and what her Block takes in a line of its own", () => {
+    const s = edit(game, lineFor(fightOf(game, fight("a1-example"), STARTER), 12), (es) => {
+      Object.assign(es.enc.mech![LINE] as unknown as LineState, { closing: 2, grip: 1 });
+      es.enc.player.block = 99;
+    });
+    const ride = rideOf(s)!, closes = ride.bill.parts.find((p) => p.why === "closes")!.n, hits = ride.bill.blows.reduce((n, b) => n + (b.n ?? 0), 0);
+    expect([ride.after!.takes, face(s).parts]).toEqual([0, [`closes ${closes}`]]);
+    expect(rideLines(ride, s.run.hp, 99).slice(0, 3)).toEqual([`They hit you for ${hits}.`, `They close in for ${closes}. It doubles each turn you don't land.`, `Your Block takes all ${hits + closes}.`]);
+  });
+
+  // Regression (2026-12-24, the same player, who tore loose of a Greedygut with no Grip): 2 energy came next turn in place of 3,
+  // and nothing on the page had said so. "You tear loose and wipe out: 4 of that." had to be read twice.
+  it("has the energy a fall takes beside its health, whether she had no Grip for their hits or tore loose of one who held her", () => {
+    const at = (grip: number, held: boolean): GameState => edit(game, held ? fightOf(game, fight("a2-larder"), STARTER, { act: 2 }) : fightOf(game, fight("a1-example"), STARTER), (es) => {
+      es.enc.player.block = 0;
+      Object.assign(es.enc.mech![LINE] as unknown as LineState, { ...TRICKED, closing: 2, ...(held ? { grabbedBy: es.enc.enemies.find((e) => (e.enemy as string) === "brute")!.uid } : {}), grip });
+    });
+    const energy = (s: GameState): number => read(game, endTurn(s)).enc.player.energy;
+    for (const [s, stays] of [[at(0, false), energy(at(9, false))], [at(1, true), energy(at(9, true))]] as const) {
+      const ride = rideOf(s)!, falls = ride.bill.parts.find((p) => p.why === "falls")!;
+      expect([ride.after!.wipeOut, falls.energy]).toEqual([true, stays - energy(s)]);
+      expect(falls.energy).toBeGreaterThan(0);
+      const m = page(s);
+      expect([/data-part="falls" data-part-n="(\d+)"/.exec(m)![1], /data-part-energy="(\d+)"/.exec(m)![1]]).toEqual([String(falls.n), String(falls.energy)]);
+      expect(rideLines(ride, s.run.hp, 0)).toContain(`You wipe out: ${falls.n} health, and ${falls.energy} energy less next turn.`);
+    }
+    expect(rideLines(rideOf(at(1, true))!, 60, 0).join(" ")).toContain("Tearing loose takes 2 Grip and you have 1, so you wipe out.");
+  });
+
+  it("has words of its own on each sign beside the price, the ones it says them in itself", () => {
+    const s = edit(game, lineFor(fightOf(game, fight("a1-example"), STARTER), 12), (es) => Object.assign(es.enc.mech![LINE] as unknown as LineState, { closing: 2, grip: 0 }));
+    const said = rideLines(rideOf(s)!, s.run.hp, 0), signs = [...page(s).matchAll(/<span[^>]*data-part="(\w+)"[^>]*>/g)].map((x) => /data-tip-line="([^"]*)"/.exec(x[0])?.[1]!.replaceAll("&#x27;", "'"));
+    expect(signs.length).toBeGreaterThan(1);
+    for (const line of signs) expect(said).toContain(line);
   });
 
   // The lead, looking at the Town Clock (2026-12-24): one number stood on the button twice, with the place's sign and without.
