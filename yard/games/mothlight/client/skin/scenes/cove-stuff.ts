@@ -114,7 +114,7 @@ export function makeStuff(l: Light, { sways = false, patches = PATCHES, ground, 
           float dark = smoothstep(.3, .8, line * .55 + rings * .3 + knot * .5), crack = smoothstep(.70, .77, fibre(vec3(g.x * .7, g.y * 15., g.z * 15.) + 5.)) * SEEN(20.);
           diffuseColor.rgb = mix(diffuseColor.rgb * (1.12 + .2 * line), lower, dark * .75) * (.82 + .3 * knit(vec3(g.x * .9, g.y * 2., 4.)));
           diffuseColor.rgb *= 1. - .6 * crack;
-          height = line * .0045 * SEEN(46.) - crack * .010;
+          height = line * .0045 * SEEN(46.) - crack * .010 * SEEN(46.);
         } else if (kind == 2) {
           // A plain weave, seen as threads close by and as cloth from further off; worn paler in places.
           vec2 t = fine.xy * 130.; float over = step(.5, fract((floor(t.x) + floor(t.y)) * .5)), warp = mix(abs(sin(t.x * 3.14159)), abs(sin(t.y * 3.14159)), over), near_ = SEEN(130.);
