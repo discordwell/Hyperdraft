@@ -13,7 +13,7 @@ import { fighting } from "./bar.ts";
 import type { Living } from "./fight/board.tsx";
 import { Board, ms, useLifted } from "./fight/board.tsx";
 import { useSetDown } from "../look/brings.ts";
-import { brings, hasCome } from "../look/needs-behind.ts";
+import { brings, hasCome } from "../look/needs.ts";
 import { wanted } from "../look/wanted.ts";
 import { drowns } from "./fight/entry.ts";
 import { Onward, STANDS } from "./fight/onward.ts";

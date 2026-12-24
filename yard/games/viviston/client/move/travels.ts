@@ -86,6 +86,11 @@ export class Travels {
   private readonly draws: (drawn: Seat | null) => void;
   constructor(layers: () => Layers, draws: (drawn: Seat | null) => void) { this.layers = layers; this.draws = draws; }
 
+  /** Where she is drawn now, on her way or in her place; null: she is not. Her picture lies there too, as long as it stands for her, and so it goes with her. */
+  get drawn(): Seat | null { return this.way?.drawn ?? this.seat; }
+  /** Whether she is on her way, or waits to set out. */
+  get goes(): boolean { return this.way !== null; }
+
   /** A page has come where she stands there. Said as it is put in, before it is seen: until she is told the same (`stands`) she is still seen where she was. */
   turns(to: Seat, moves: boolean): void {
     const { her } = this.layers(), from = this.now(), k = opening();
@@ -180,11 +185,11 @@ export class Travels {
     this.armsToo(way.ms);
     const { her } = this.layers(), to = lens(way.to, seen), from = lens(way.from, seen);
     her.style.transformOrigin = "0 0"; her.style.transform = css(lens(way.drawn, seen));
-    this.goes(to, way.ms);
+    this.nearsHer(to, way.ms);
     for (const { el, old, by } of this.carried) el.style.transform = by(old ? from : to);
   };
   /** What is drawn on her where she will be goes with her. What she comes to stands there from the first, and is seen as she comes near. */
-  private goes(to: Lens, ms: number): void {
+  private nearsHer(to: Lens, ms: number): void {
     const { hold, front } = this.layers(), beside = inside(hold, front).filter((el) => !leaves(el));
     for (const el of beside) if (!el.matches(ON_HER) && !this.nears.has(el)) this.nears.set(el, el.animate([{ opacity: 0 }, { opacity: 0, offset: NEARS }, {}], { duration: ms, easing: "ease-out" }));
     for (const el of [...beside.filter((q) => q.matches(ON_HER)), ...(pageHere()?.querySelectorAll<HTMLElement>(".lk-crew > *") ?? []), ...board()]) {
