@@ -31,6 +31,21 @@ def _named(amounts: tuple) -> dict[str, int]:
     return {name: n for name, n in zip(C.MATERIALS, amounts) if n}
 
 
+def _tonight(w: C.World, seat: int) -> Optional[dict[str, Any]]:
+    """The dearest monster of this hand that is paid for, or that one more dig pays for, and where to dig: the tutorial speaks of it."""
+    s = w.seats[seat]
+    monsters = sorted((c for c in s.hand if w.card(c).kind == C.MONSTER), key=lambda c: -sum(w.card(c).cost))
+    for c in monsters:
+        if C.affords(s, w.card(c).cost):
+            return {"card": c, "paid": True, "dig": None, "where": None}
+    if not s.acted:
+        for c in monsters:
+            for lane, name in enumerate(C.LANES):
+                if not s.mined[lane] and all(have + more >= price for have, more, price in zip(s.mats, C.digs(w, seat, lane)[0], w.card(c).cost)):
+                    return {"card": c, "paid": False, "dig": f"ground{lane}", "where": f"in the {name}"}
+    return None
+
+
 def full_text(spec: C.Card) -> str:
     """What a card says with its keywords spelled out, for a reader without the icons."""
     words = [f"{name}: {says}" for key, (name, says) in KEYWORDS.items() if key in spec.keys and key != "bed"]
@@ -45,7 +60,7 @@ class Minecraft(TableGame):
         return [Deck(key, NAMES[key][0], NAMES[key][1]) for key in DECKS]
 
     def first_match(self) -> tuple[str, str]:
-        return "raider", "miner"
+        return "raider", "compleated"  # 26 of 40 won on Regular, against the Miner 18 (2026-12-24)
 
     def printed(self) -> dict[str, Any]:
         return C.CARDS
@@ -107,6 +122,7 @@ class Minecraft(TableGame):
                               for how in ("walks", "climbs")},  # what a strike of this side at the other base meets first, by lane; None: the player
                     "base": [{"piece": piece(w.pieces[p]) if p else None, "lit": C.square_lit(w, i, q)} for q, p in enumerate(w.grid[i])]}
             if own:
+                told["tonight"] = _tonight(w, i)
                 told["crafts"] = {name: _named(C.recipe_cost(w, i, name)) for name in C.RECIPES}
                 for name, made in C.MADE.items():  # what is crafted has a face like any card
                     face(name, i, C.card(made), cost=told["crafts"][name], **({"health": C.card(made).hp + C.forged(w, i)} if name == "wall" else {}))
@@ -122,7 +138,7 @@ class Minecraft(TableGame):
         while C.night_at(w, first) == dark:
             first += 1
         return {
-            "turn": w.turn + 1, "active": "you" if w.me == me else "foe",
+            "turn": w.turn // 2 + 1, "active": "you" if w.me == me else "foe",
             "clock": {"now": "night" if dark else "day", "next": "day" if dark else "night", "turns_until_next": first - w.turn,
                       "coming": ["night" if C.night_at(w, w.turn + n) else "day" for n in range(8)],
                       "fog": w.turn < w.fog, "fog_lifts_in": max(0, w.fog - w.turn), "blood_moon": C.blood(w)},

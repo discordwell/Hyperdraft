@@ -37,7 +37,7 @@ def test_a_lesson_is_four_to_six_short_sentences(game):
     assert 4 <= len(lesson["steps"]) <= 6
     told = [t for step in lesson["steps"] for t in (step, *step.get("else", []))] + lesson.get("else", [])
     said = [lesson["later"], *(t["say"] for t in told)]
-    assert [s for s in said if len(s.split()) > 16 or len(re.findall(r"[.!?:;]", s)) != 1] == []
+    assert [s for s in said if len(s.split()) > 16 or len(re.findall(r"[.!?:;]", re.sub(r"\{.+?\}", "", s))) != 1] == []
 
 
 @pytest.mark.parametrize("level", LEVELS)
@@ -49,7 +49,7 @@ def test_minecraft_never_ends_a_turn_in_which_a_monster_can_still_come(level, mo
         open_moves = {m.id: m for m in match.legal() if not m.disabled_reason}
         if open_moves[move].kind == "end_turn":
             laid = [m.label for m in open_moves.values() if m.kind == "play" and m.placement == "lane2" and match.board()["cards"][m.source]["kind"] == "monster"]
-            assert not laid or "Save wood for tonight" in said[-1], (said[-1], laid)
+            assert not laid or "at night, so end your turn" in said[-1], (said[-1], laid)
         return act(match, move, *more)
 
     monkeypatch.setattr(Match, "act", watched)

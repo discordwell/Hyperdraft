@@ -7,6 +7,7 @@
 import { Fragment, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import type { Move, Who } from '../../types';
 import type { BoardProps } from '../../module';
+import { useSeasoned } from '../../seasoned';
 import { Controls, Hand, MoveButton, Painting, Pile, Place, Skull, Thing, usePlay, type Play } from '../../kit';
 import { useArrival } from '../../kit';
 import { fatesOf, type Dies } from '../../kit/compare';
@@ -458,7 +459,7 @@ const WORDS: Record<string, string> = { send_all: 'All attack', combat: 'To comb
 /** The open hand stops after your own spells. On a phone the button with the flag opens the cord, where the flags are set, and the hand is there; at a desk the cord is always there. */
 function Buttons({ phone }: { phone: boolean }) {
   const { table, game, board } = usePlay<MagicBoard>(), [cord, setCord] = useState(false);
-  const { moves } = table, main = game.endMove?.(moves), hold = moves.find((m: Move) => m.kind === 'hold'), wary = !!board.stops?.hold;
+  const { moves } = table, main = game.endMove?.(moves), wary = !!board.stops?.hold, more = useSeasoned(game.id) || wary, hold = more ? moves.find((m: Move) => m.kind === 'hold') : undefined;
   // Asked at a step that a flag stops at, with nothing on its way and no block to make: the flag comes down here.
   const here = !board.stack.length && !wary && board.ask?.kind !== 'block' && board.stops?.[board.active].includes(board.step) ? moves.find((m) => m.kind === 'stop' && m.placement === `${board.active}:${board.step}`) : undefined;
   // The critic, 2026-12-23, on what it says: "Off: what you cast happens at once if they do not answer. On: you may answer your own spell first."
@@ -469,7 +470,7 @@ function Buttons({ phone }: { phone: boolean }) {
       <div className="ty-turn" data-open={cord && hold ? '' : undefined}>{phone && <p>Where you stop <b>in your turn</b> <b data-foe="">in theirs</b></p>}<Cord />{phone && always}</div>
       <div className="ty-buttons">
         <div className="ty-beside">
-          {moves.filter((m) => BESIDE.includes(m.kind) && m !== main).map((m) => <MoveButton key={m.id} move={m} className="ty-small">{WORDS[m.kind]}</MoveButton>)}
+          {moves.filter((m) => BESIDE.includes(m.kind) && m !== main && (more || m.kind !== 'combat')).map((m) => <MoveButton key={m.id} move={m} className="ty-small">{WORDS[m.kind]}</MoveButton>)}
           {here && <MoveButton move={here} className="ty-small ty-never" says={`For the rest of this match you do not stop at this moment of ${board.active === 'you' ? 'your' : 'their'} turn, unless they do something. Set its flag on the cord to stop here again.`}>Not here again</MoveButton>}
           {phone ? hold && <button type="button" className={`t-button ty-small ty-hold ${wary ? 'ty-kept' : ''}`} aria-expanded={cord} aria-label="Where you stop" onClick={() => setCord(!cord)}><Flag /></button> : always}
         </div>
@@ -516,9 +517,10 @@ function asks({ board, table, card }: Play<MagicBoard>, l: Layout, aside: boolea
   );
 }
 
-/** Where a question stands: in the middle of the cloth, unless a spell is there, or a fight that whoever lives still walks home from. Then at a desk between the trees on
+/** Where a question stands: in the middle of the cloth, unless a spell is there, or a fight that whoever lives still walks home from, or it is no more than
+ * a line and its answers and somebody stands there (the critic, 2026-12-24: it lay over what had just come). Then at a desk between the trees on
  * the right, and on a phone over the hand, or above it when the answer is a card in it. */
-const askedAt = ({ stack, ask, you, combat }: MagicBoard) => (!combat?.lanes.length && !stack.length ? 'middle' : ask?.options.some((o) => o.card && you.hand.includes(o.card)) ? 'above' : 'aside');
+const askedAt = ({ stack, ask, you, foe, combat }: MagicBoard, laid: boolean) => (!combat?.lanes.length && !stack.length && (laid || ![...you.creatures, ...foe.creatures].length) ? 'middle' : ask?.options.some((o) => o.card && you.hand.includes(o.card)) ? 'above' : 'aside');
 
 /** What comes of it if this one of theirs, alone, blocks the attacker in the hand. */
 function Could({ could, at, tall }: { could: Combat['could'][number]; at: Spot; tall: number }) {
@@ -567,7 +569,7 @@ export function Table({ board, table }: BoardProps<MagicBoard>) {
   }).sort((a, b) => a.at.x - b.at.x);
   const warded = attacking || ['attack', 'block', 'divide'].includes(board.ask?.kind ?? '') ? [] : stands.filter((s) => s.who === 'foe' && card(s.id)?.ward && asked.spots.has(`thing:${s.id}`));
   // From here on to the right nobody stands: what is laid out to choose from hides no fight there.
-  const asks = askedAt(board), free = Math.max(l.W - 520, Math.min(l.W - 350, 12 + Math.max(...stands.map((s) => s.spot.x + (sizeOf(card(s.id)).w * s.spot.k) / 2), ...lanes.map((b) => b.x + b.w / 2))));
+  const asks = askedAt(board, offers(board, table).length > 0 || table.moves.some((m) => m.kind === 'choose' && m.placement !== null)), free = Math.max(l.W - 520, Math.min(l.W - 350, 12 + Math.max(...stands.map((s) => s.spot.x + (sizeOf(card(s.id)).w * s.spot.k) / 2), ...lanes.map((b) => b.x + b.w / 2))));
   const first = board.step === 'mulligan' && !!board.ask; // the hand is kept, given back, or a part of it goes to the bottom: one page
   const undone = table.over ? SIDES.filter((who) => table.over!.won !== (who === 'you')) : [];
   const worn = (id: string) => [...board.you.others, ...board.foe.others].filter((o) => board.cards[o]?.on === id);
