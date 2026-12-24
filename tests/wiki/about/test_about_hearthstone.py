@@ -473,8 +473,9 @@ def test_the_castle():
     assert len(At("Paladin", hand="sworn_brothers", side="retainer " * 5).do("play", "sworn_brothers").mine()) == BOARD_MAX
 
 
-@plays("hearthstone", "What is left of a minion after Lay Down Arms?", "Is Golden Oath for one turn or for good?")
+@plays("hearthstone", "What is left of a minion after Lay Down Arms?", "Is Golden Oath for one turn or for good?", "Is there Silence?")
 def test_larger_and_smaller():
+    assert not [c.name for c in SERVED if "ilence" in c.text]
     a = At("Paladin", hand="lay_down_arms oath", their_side="morning_star").do("play", "lay_down_arms", "morning_star")
     m = a.see("morning_star")
     assert (m.atk, m.hp) == (1, 1) and m.kw == CARDS["morning_star"].kw
