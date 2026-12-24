@@ -166,7 +166,8 @@ def meaning(look: str) -> str:
 
 def _looks(game: str, signs: list[dict], words: list[dict]) -> list[dict]:
     """What a sign looks like is said of the sign, and is asked for as a question too, because the search reads it there more surely:
-    a sign that stands for a word is one more way to ask for the word; any other is a small question in the chapter of signs.
+    a sign that stands for a word is one more way to ask for the word; any other is a small question in the chapter of signs,
+    in full also of a look of one word, which else is taken for a card's name ("what does the sun mean").
     The numbers in a sign are examples out of the cards, so they do not count: `{heart 3}` is every heart with one number."""
     any_number = lambda sign: re.sub(r"\d+", "3", sign)
     by, out = {f"t:{w['id']}": w for w in words}, []
@@ -182,7 +183,7 @@ def _looks(game: str, signs: list[dict], words: list[dict]) -> list[dict]:
         else:
             id = f"sign-{slug(key)}"  # `{heart 3 ×}` has no letter that `{heart 3}` has not
             id += f"--{n + 1}" if (n := sum(re.sub(r"--\d+$", "", a["id"]) == id for a in out)) else ""
-            out.append({"id": id, "on": "u:signs", "q": meaning(looks[0]), "a": says, "also": [*looks[1:], f"{looks[0]} icon symbol sign picture"]})
+            out.append({"id": id, "on": "u:signs", "q": meaning(looks[0]), "a": says, "also": [*looks[1:], *(meaning(look) for look in looks[1:] if look.count(" ") == 1), f"{looks[0]} icon symbol sign picture"]})
     return out
 
 
