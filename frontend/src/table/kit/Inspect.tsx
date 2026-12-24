@@ -127,10 +127,11 @@ export function Inspect() {
   const own = game.terms ?? {}, spoken = game.spoken ?? own; // what the card has, and what its text speaks of
   const told = useMemo((): Told | null => {
     if (!about || !card || id === null) return null;
-    const said = mark || bare ? [] : (up ? undefined : at?.dataset.says?.split(' ')) ?? saysOf(game, card, up ? 'hand' : way), has = (about.terms ?? []).filter((t) => t in own);
-    const words = [mark?.name, about.text, about.now], worn = mark || !at ? [] : wornBy(at, [card.name, about.line, ...words, ...[...has, ...termsIn(words.join('\n'), spoken)].flatMap((t) => [t, own[t] ?? spoken[t]])]);
-    const text = [said.includes('text') ? null : about.text, about.now, ...worn].filter(Boolean).join('\n') || undefined, used = termsIn([...words, ...worn].join('\n'), spoken);
-    const first = [...new Set([...has, ...used])].filter((t) => !game.plain?.includes(t) || (pinned && !used.includes(t)) || (mark && !about.text)).filter((t) => !mark || !mark.text.includes(own[t] ?? spoken[t])); // one that stands in the text can be touched there
+    const said = mark || bare ? [] : (up ? undefined : at?.dataset.says?.split(' ')) ?? saysOf(game, card, up ? 'hand' : way), words = [mark?.name, about.text, about.now], of = (about.terms ?? []).filter((t) => t in own);
+    const worn = mark || !at ? { lines: [], terms: [] } : wornBy(at, [card.name, about.line, ...words, ...[...of, ...termsIn(words.join('\n'), spoken)].flatMap((t) => [t, own[t] ?? spoken[t]])], own), has = [...of, ...worn.terms];
+    const text = [said.includes('text') ? null : about.text, about.now, ...worn.lines].filter(Boolean).join('\n') || undefined, used = termsIn([...words, ...worn.lines].join('\n'), spoken);
+    // Of a sign its sentence is enough, and a word in it is explained when it is touched: the list knows nothing of the moment. One with no more than a name, or that is only such a word, means what the list says.
+    const first = mark ? used.filter((t) => !mark.text || t.toLowerCase() === mark.text.toLowerCase()) : [...new Set([...has, ...used])].filter((t) => !game.plain?.includes(t) || (pinned && !used.includes(t)));
     const say = pinned ? (term: string) => setAsked((was) => (was.includes(term) ? was : [...was, term])) : undefined;
     const wiki = game.wiki ? `/draft/${game.id}/wiki` : null;
     return {

@@ -79,9 +79,12 @@ export function blowOf(raw: Record<string, unknown>, board: MagicBoard, step?: S
 /** What is done, without what it costs, when it comes, and the words in brackets that only explain. */
 const done = (text: string) => text.replace(/\([^)]*\)/g, '').replace(/^([^\n.,]* — )?(When|Whenever|At)\b[^,\n]*,/gm, '').replace(/^[^\n:."]*: /gm, '');
 
+/** What comes to stay and is aimed at nobody does only this now, as it arrives; the rest of its words is for later turns. */
+const arrives = (text: string) => (text.match(/^(?:(?:When|As) [^\n,]*\benters\b[^\n,]*,(?! if\b)|I(?:, I+)* — )[^\n]*/gm) ?? []).join('\n');
+
 /** What it does where it is aimed, read from its words. */
 export function doesOf(item: Item, card: Card | undefined): Does | null {
-  const text = done(item.text || card?.text || '');
+  const all = item.text || card?.text || '', text = done(item.kind === 'spell' && !item.targets.length && /Creature|Artifact|Enchantment|Planeswalker/.test(card?.line ?? '') ? arrives(all) : all);
   if (/\bdamage\b|\bfights?\b|^\d+ and \d+$/i.test(text)) return 'burn';
   if (/counter target/i.test(text)) return 'stop';
   if (/exile.*return (it|that card|those cards|them)/is.test(text)) return 'back';

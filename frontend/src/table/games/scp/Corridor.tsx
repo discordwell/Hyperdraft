@@ -75,7 +75,7 @@ function Way({ move, door }: { move: Move; door: Card | undefined }) {
     switch (move.kind) {
       case 'break': return <><Sign is="crowbar" />Break it{by ? <><By card={by} />{move.why_not ? <span className="scp-price scp-price-hot">−{n}<Sign is="coin" /></span> : price(n)}</> : <span className="scp-price"><Sign is="crew" not /></span>}</>;
       case 'way': return <><Sign is="walk" />Walk past{by && <By card={by} />}{fee(move.label)}</>;
-      case 'take': return <><Sign is="walk" />Walk on<span className="scp-price scp-price-hot">{door?.door === 'shot' ? <>−{n}<Sign is="burn" />{dies && <em>you lose</em>}</> : <>+{n}<Sign is="heat" /></>}</span></>;
+      case 'take': return <><Sign is="walk" />Walk on<span className="scp-price scp-price-hot">{door?.door === 'shot' ? <>−{n}<Sign is="burn" />{dies && <em><Sign is="skull" /></em>}</> : <>+{n}<Sign is="heat" /></>}</span></>;
       case 'back': return <><Sign is="back" />Turn back</>;
       case 'open': return <><Sign is="ajar" />{board.run?.office ? 'Take one' : 'Open it'}</>;
       case 'close': return <><Sign is="close" />Close it{price(n)}</>;
@@ -83,7 +83,7 @@ function Way({ move, door }: { move: Move; door: Card | undefined }) {
       default: return move.label;
     }
   };
-  return <span className="scp-way" data-move={move.why_not === null ? move.id : undefined} data-say={sayWay(move, !!board.run?.office)}><MoveButton move={move} twice className="scp-tape">{face()}</MoveButton></span>;
+  return <span className="scp-way" data-move={move.why_not === null ? move.id : undefined} data-say={sayWay(move, !!board.run?.office, board.you.hand_size)}><MoveButton move={move} twice className="scp-tape">{face()}</MoveButton></span>;
 }
 const ORDER = ['break', 'way', 'take', 'open', 'close', 'leave', 'back'];
 
@@ -138,25 +138,25 @@ export function Corridor({ run, s, gone, hall }: { run: Run; s: Site; gone: bool
 
         {!last && known(door) && <p className="scp-said" data-look={run.door!}>{door.name}<span className="scp-card-n"><Uses of={door} /></span></p>}
         <div className="scp-ours scp-chalk">
-          <span className="scp-money" data-say={SAYS.money("The thieves'")}><Sign is="coin" /><Stat of={`${thieves}.money`} floats={false} label="The thieves' money" /><Lost of={board[thieves].money} coin />{run.purse > 0 && <small data-say={SAYS.purse}>+{run.purse}<Sign is="ladder" /></small>}</span>
-          <span className="scp-count" data-say={SAYS.thievesCards}><Sign is="card" /><Stat of={`${thieves}.hand_size`} floats={false} label="The thieves' cards" /><Lost of={board[thieves].hand_size} /></span>
+          <span className="scp-money" data-say={SAYS.money("The thieves'", board[thieves].money)}><Sign is="coin" /><Stat of={`${thieves}.money`} floats={false} label="The thieves' money" /><Lost of={board[thieves].money} coin />{run.purse > 0 && <small data-say={SAYS.purse(run.purse)}>+{run.purse}<Sign is="ladder" /></small>}</span>
+          <span className="scp-count" data-say={SAYS.thievesCards(board[thieves].hand_size)}><Sign is="card" /><Stat of={`${thieves}.hand_size`} floats={false} label="The thieves' cards" /><Lost of={board[thieves].hand_size} /></span>
         </div>
         <div className="scp-guards">
           <span className="scp-place">{placeName(placeNumber(run.place))}</span>
-          <span className="scp-money scp-cut" data-say={SAYS.money("The guards'")}><Sign is="coin" /><Stat of={`${guards}.money`} floats={false} label="The guards' money" /><Lost of={board[guards].money} coin /></span>
-          {!last && known(door) && <span className="scp-strength scp-cut" data-say={SAYS.strength}><Sign is={door.door!} /><Stat of={`${run.door}.strength`} floats={false} label="Its strength" /></span>}
+          <span className="scp-money scp-cut" data-say={SAYS.money("The guards'", board[guards].money)}><Sign is="coin" /><Stat of={`${guards}.money`} floats={false} label="The guards' money" /><Lost of={board[guards].money} coin /></span>
+          {!last && known(door) && <span className="scp-strength scp-cut" data-say={SAYS.strength(door.strength ?? 0)}><Sign is={door.door!} /><Stat of={`${run.door}.strength`} floats={false} label="Strength" /></span>}
           <span className="scp-ahead">
             {ahead.map((id) => {
               const d = board.cards[id];
-              return <span key={id} className="scp-ahead-door" data-look={known(d) ? id : undefined} data-shut={d?.shut ? '' : undefined}>{known(d) ? <><Sign is={d.door!} />{d.strength}</> : '?'}</span>;
+              return <span key={id} className="scp-ahead-door" data-look={id} data-small={known(d) ? undefined : 'no'} data-shut={d?.shut ? '' : undefined}>{known(d) ? <><Sign is={d.door!} />{d.strength}</> : '?'}</span>;
             })}
-            {!last && (run.office ? <span className="scp-ahead-cell"><Back side="guards" /></span>
-              : <span className="scp-ahead-cell" data-look={known(behind) ? cell!.card! : undefined}>{known(behind) ? <Painting art={behind.art} width={110} /> : <Cloth power={POWER[Math.min(5, heat)] + 0.1} folds={5} seed={2} small={60} />}</span>)}
-            {!run.office && <span className="scp-red scp-ahead-heat" data-say={SAYS.heat()}><Sign is="heat" /><Stat of={`${cell?.place && `cells.${placeNumber(run.place) - 1}`}.heat`} floats={false} label="Heat behind it" /></span>}
+            {!last && (run.office ? <span className="scp-ahead-cell" data-say={SAYS.office(board[guards].hand_size)}><Back side="guards" /></span>
+              : <span className="scp-ahead-cell" data-look={cell?.card ?? undefined} data-small={known(behind) ? undefined : ''}>{known(behind) ? <Painting art={behind.art} width={110} /> : <Cloth power={POWER[Math.min(5, heat)] + 0.1} folds={5} seed={2} small={60} />}</span>)}
+            {!run.office && <span className="scp-red scp-ahead-heat" data-say={SAYS.heat(heat, behind)}><Sign is="heat" /><Stat of={`${cell?.place && `cells.${placeNumber(run.place) - 1}`}.heat`} floats={false} label="Heat" /></span>}
             {!run.office && !!behind?.nights && <span className="scp-nights" data-say={SAYS.nights(behind.nights)}>{Array.from({ length: Math.min(behind.nights, 5) }, (_, i) => <Sign key={i} is="moon" />)}</span>}
           </span>
           {burns[1] + money[1] > 0 && !(known(behind) && behind.kind === 'monster') && (
-            <span className="scp-risk" data-say={SAYS.risk(span(burns), span(money), run.office)}><Sign is={run.office ? 'monster' : 'lie'} not={run.office} /><Takes lies={run.lies} most={run.lie_burns} hand={board[thieves].hand_size} mine={mine} /></span>
+            <span className="scp-risk" data-say={SAYS.risk(span(burns), span(money), run.office, run.lies_by, burns[1] > board[thieves].hand_size)}><Sign is={run.office ? 'monster' : 'lie'} not={run.office} /><Takes lies={run.lies} most={run.lie_burns} hand={board[thieves].hand_size} /></span>
           )}
           {last && !run.office && (mine || !known(behind)) && <Suspects unseen={board.unseen} lies={run.lies} heat={heat} mine={mine} />}
         </div>
