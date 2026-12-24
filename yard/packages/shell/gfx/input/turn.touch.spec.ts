@@ -1,5 +1,5 @@
 // One page gives way to the next in the browser itself (src/app/turn.ts; test/turn.test.ts holds its rules on stand-ins):
-// the page that goes is seen fading over the one that comes, and the one that comes takes a press meanwhile. A browser that
+// the page that goes is seen going over the one that comes, and the one that comes takes a press meanwhile. A browser that
 // draws a page as a picture lets no press through to it, and both engines did that to the page that comes as well at first
 // (2026-12-23), so a quick player's press would have been lost. The turn is slowed by the page's own sheet, as a game's may.
 
@@ -12,7 +12,7 @@ type Win = { __yard: ShellHooks };
 
 test.skip(process.env["YARD_GAME"] === undefined || process.env["YARD_GAME"] === "", "no game is served: the contract page has no pages to turn");
 
-test("the page that goes fades over the one that comes, which takes a press at once", async ({ page, browserName }) => {
+test("the page that goes is seen over the one that comes, which takes a press at once", async ({ page, browserName }) => {
   await page.goto("index.html?hooks=1");
   await page.waitForFunction(() => "__yard" in window);
   await page.evaluate(() => (window as unknown as Win).__yard.ready());
@@ -23,7 +23,9 @@ test("the page that goes fades over the one that comes, which takes a press at o
     page.evaluate(() => {
       const root = document.documentElement;
       const { turnFrom, turnTo } = root.dataset;
-      return { kind: document.body.getAttribute("data-page-kind"), turn: turnFrom === undefined ? null : `${turnFrom} > ${turnTo}`, seen: Number(getComputedStyle(root, "::view-transition-old(root)").opacity), idle: (window as unknown as Win).__yard.idle() };
+      // How far the page that goes has got on its way, whichever way that is: a fade, or what the game's sheet makes of it.
+      const goes = document.getAnimations().find((a) => (a.effect as KeyframeEffect).pseudoElement === "::view-transition-old(root)");
+      return { kind: document.body.getAttribute("data-page-kind"), turn: turnFrom === undefined ? null : `${turnFrom} > ${turnTo}`, gone: goes === undefined ? null : (goes.effect!.getComputedTiming().progress ?? 0), idle: (window as unknown as Win).__yard.idle() };
     });
   const press = async (what: string) => {
     const at = (await page.locator(what).first().boundingBox())!;
@@ -33,9 +35,9 @@ test("the page that goes fades over the one that comes, which takes a press at o
   const stands = () => page.evaluate(() => [document.body.getAttribute("data-page-kind"), document.body.getAttribute("data-page-over"), document.querySelector("[data-region=intro]")?.getAttribute("data-intro-screen") ?? null, document.querySelectorAll("[data-setting]").length].join());
   await press(FIRST_PRESS);
   await expect.poll(async () => (await now()).turn).toMatch(/^title > ./);
-  await expect.poll(async () => ((n) => n.kind !== "title" && n.seen < 0.9)(await now())).toBe(true);
+  await expect.poll(async () => ((n) => n.kind !== "title" && (n.gone ?? 0) > 0.05)(await now())).toBe(true);
   const half = await now();
-  expect(half.seen, "the page that goes is still seen").toBeGreaterThan(0);
+  expect(half.gone, "the page that goes is still seen").toBeLessThan(1);
   expect(half.idle, "a page that turns is not at rest").toBe(false);
   const came = await stands();
   // The way on from a new-run page, from the introduction a run opens with, or the settings on its first page.

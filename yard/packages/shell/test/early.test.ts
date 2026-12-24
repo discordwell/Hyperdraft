@@ -336,7 +336,9 @@ describe("the page it is written into", () => {
     const page = withEarlyTitle(html, t, (file) => (file === "/@fs/x/a.woff2" ? "./assets/a-1.woff2" : null));
     const head = page.slice(0, page.indexOf("</head>"));
     expect(head).toContain('<style id="yard-skin">:root{--a:1}</style>');
-    expect(head).toContain('<link rel="preload" as="font" type="font/woff2" crossorigin href="./assets/a-1.woff2">');
+    // Regression (2026-12-24): six fonts were asked for in the head, and shared the line with the title itself.
+    expect(head).not.toContain("<link");
+    expect(page).toMatch(/<script>stand\(\)<\/script><link rel="preload" as="font" type="font\/woff2" crossorigin href="\.\/assets\/a-1\.woff2">\s*<\/body><\/html>$/);
     expect(head).toContain('@font-face{font-family:"A Face";src:url("./assets/a-1.woff2") format("woff2");font-display:swap;font-weight:400}');
     expect(head).toContain('src:local("Near");font-display:swap;ascent-override:90%');
     expect(head).not.toContain("Lost");
@@ -351,6 +353,8 @@ describe("the page it is written into", () => {
 
   it("starts the app's script itself, fetched meanwhile", async () => {
     const page = withEarlyTitle(html.replace("</head>", '<script type="module" crossorigin src="./assets/index-1.js"></script>\n<link rel="modulepreload" crossorigin href="./assets/engine-1.js"></head>'), t, () => null);
+    const lettered = withEarlyTitle(html.replace("</head>", '<script type="module" crossorigin src="./assets/index-1.js"></script></head>'), t, (file) => (file === "/@fs/x/a.woff2" ? "./assets/a-1.woff2" : null));
+    expect([...lettered.matchAll(/<link rel="([a-z]+)"/g)].map((m) => m[1])).toEqual(["preload", "modulepreload"]);
     // After the title: nothing is asked for that would take the line from it.
     expect(page).toMatch(/<script>stand\(\)<\/script><link rel="modulepreload" crossorigin data-early-script href="\.\/assets\/index-1\.js"><link rel="modulepreload" crossorigin href="\.\/assets\/engine-1\.js">\s*<\/body><\/html>$/);
     expect(page.slice(0, page.indexOf("</head>"))).not.toContain("assets/");
