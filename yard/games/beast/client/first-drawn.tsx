@@ -13,7 +13,7 @@ export const DRAWN_FIRST = { title: "Drawn first", line: "Your next hand starts 
 export const FIRST_DRAWN_CSS = `[data-drawn-first] { display: none; } [data-region="${SORT.region}"] .row:not(:has([${SORT.placeAttr}])) > .col:nth-child(1 of :not(:has([${SORT.outAttr}]))):not(:only-child) [data-drawn-first] { display: block; }`;
 
 /** The sign on the card's upper edge: as tall as the room between the page's line above it and the card's name, on the smallest phone too. A finger has 8 px more round it. */
-const SIGN = { w: 30, h: 20, over: 11, round: 8 } as const;
+const SIGN = { w: 30, h: 20, over: 10, round: 8 } as const;
 
 export function DrawnFirst() {
   const tip = useTip(DRAWN_FIRST, { focusable: false });
