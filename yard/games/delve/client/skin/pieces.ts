@@ -450,8 +450,10 @@ export function looseOre(v: View, o: Spilt, to: number, bag: number) {
   }
 }
 
-/** A stone out of the top of a wall on the course at (`x`, `from`) to the one it hits at (`to`, `y`), in the air from `t0` to `t1`; what it leaves behind it is gone at `gone`. */
-export type Flung = { readonly x: number; readonly from: number; readonly to: number; readonly y: number; readonly t0: number; readonly t1: number; readonly gone: number };
+/** A stone out of the top of a wall on the course at (`x`, `from`) to the one it hits at (`to`, `y`), in the air from `t0` to `t1`; what it leaves behind it is gone at `gone`; and how `much` of the wall it is, of three. */
+export type Flung = { readonly x: number; readonly from: number; readonly to: number; readonly y: number; readonly t0: number; readonly t1: number; readonly gone: number; readonly much: 0 | 1 | 2 };
+/** For each of the three: how large the first stone is, how many more come with it, how many crumbs they break into, and how far those fly. */
+const THROWN = [{ size: 1, more: 0, crumbs: 9, far: 1 }, { size: 1.3, more: 2, crumbs: 16, far: 1.25 }, { size: 1.75, more: 5, crumbs: 30, far: 1.6 }] as const;
 /** What runs down before a boss, from `t` on: when each stone strikes, the last alone, and how long all of it is. `falls`: from the roof; else it is shaken up out of the meadow. */
 export type Trickle = Nears & { readonly t: number; /** How long a ms of it is here (Fast). */ readonly pace: number; readonly falls: boolean };
 /** They are gone so long (ms) after he has set out, and one falls, or hops, so long. */
@@ -475,18 +477,24 @@ export function trickle(v: View, o: Trickle, x: number, floor: number) {
 export function flungStone(v: View, o: Flung) {
   const cell = v.k*v.unit, foot = o.from+4*cell, up = Math.max(6*cell, (foot-o.y)*.2), of = (t: number) => clamp((t-o.t0)/(o.t1-o.t0));
   const at = (u: number): readonly [number, number] => [o.x+(o.to-o.x)*u, foot+(o.y-foot)*u-up*4*u*(1-u)];
-  const u = of(v.t), n = 12;
+  const u = of(v.t), n = 12, { size, more, crumbs, far } = THROWN[o.much];
   for (let i = 1; i < n; i++) {
     const passed = o.t0+(o.t1-o.t0)*i/n, old = (v.t-passed)/(o.gone-passed);
     if (old > 0 && old < 1) chip(v, i%3 === 0 ? I.slateLight : I.stone, [at(i/n)[0]+(chance(i, 4)-.5)*2*cell, at(i/n)[1]+(chance(i, 6)*3-1+old*4)*cell], 4-(i%2), 1-old*old);
   }
+  // The smaller ones round it, each a little behind, bounce off and fall as it breaks.
+  for (let i = 0; i < more; i++) {
+    const w = u-.05*(i+1), s = (v.t-o.t1)/(o.gone-o.t1), a = i/(more-1)-.5, b = chance(i, 23), is = { kind: "stone", size: .55+.4*chance(i, 21), ink: i%2 ? I.slateLight : I.stone } as const, turn = Math.floor(6*(w+s))*30+60*i, [x, y] = at(Math.min(1, w));
+    if (u < 1 && w > 0) put(v, thing(is, turn, v.k), [x+(b-.5)*12*cell, y+a*26*cell]);
+    else if (u >= 1 && s < 1) put(v, thing(is, turn, v.k), [o.to-(5+(a+.35)*44*s)*cell, o.y+(a*22+46*s*s-(14+18*b)*s)*cell], 1-s**4);
+  }
   if (u < 1) {
-    put(v, thing({ kind: "stone", size: 1 }, Math.floor(u*6)*30, v.k), at(u));
+    put(v, thing({ kind: "stone", size }, Math.floor(u*6)*30, v.k), at(u));
     return;
   }
-  for (let i = 0; i < 9; i++) {
+  for (let i = 0; i < crumbs; i++) {
     const s = (v.t-o.t1)/(o.gone-o.t1), a = chance(i, 2)-.5, b = chance(i, 8);
-    if (s < 1) chip(v, i%3 === 0 ? I.granite : i%3 === 1 ? I.stone : I.slateLight, [o.to+a*26*s*cell, o.y+(22*s*s-(6+b*12)*s)*cell], 2+Math.round(b*2), 1-s*s);
+    if (s < 1) chip(v, i%3 === 0 ? I.granite : i%3 === 1 ? I.stone : I.slateLight, [o.to+a*26*far*s*cell, o.y+(22*s*s-(6+b*12*far)*s)*cell], 2+Math.round(b*2*far), 1-s*s);
   }
 }
 

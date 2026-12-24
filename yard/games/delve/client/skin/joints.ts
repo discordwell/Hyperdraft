@@ -8,6 +8,8 @@ import type { Model } from "./voxels.ts";
 export type Stance = Going & {
   /** What its own rule has it do now, as its art says it (../foe-looks.ts), or "". */
   readonly doing: string;
+  /** How far her blows have worn it (0 to 2), for a boss that shows it (boss.ts `picture`). */
+  readonly worn: number;
   /** What a picture of it shows: it is struck, it lies, it winds up, it strikes. */
   readonly hit: boolean; readonly down: boolean; readonly lift: boolean; readonly strike: boolean;
 };

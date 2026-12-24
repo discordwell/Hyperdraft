@@ -173,6 +173,9 @@ export const GNAWS = "gnaws";
 /** The Thaw's own move as its turn starts: it draws breath and blows cold down over the course; and the cold on its way to one block, the beat's `n`. */
 export const FREEZES = "freezes";
 export const COLD_TO = "cold-to";
+/** The Gas Toad's gas goes off (2026-12-24): a block of it catches (the beat's `n`), a beat for each in the order they do; and what comes back of it to her lands. */
+export const GAS_CATCHES = "gas-catches";
+export const GAS_SCORCHES = "gas-scorches";
 /** A Standing Stone her hit has just moved goes round behind the others to the back of the ring, and they each come a place nearer. */
 export const ROUNDS = "rounds";
 /**
@@ -198,6 +201,9 @@ export const FIGHT_WON = "fight-won";
 export const NEXT_COMES = { after: 290, apart: 90, seen: 160 } as const;
 /** A stone of a wall of Wren's hits the beat's `who`: it flies out of the block `n`, where the wall stands, and lands as the hit does. */
 export const STONE_FROM = "stone-from";
+/** How hard that stone hits (`n`): more and larger ones fly as the blow grows, in three sizes (2026-12-24, as asked), each from where a number's own digits step up (numbers.tsx `TALL`). */
+export const STONE_HITS = "stone-hits";
+export const thrownFor = (amount: number): 0 | 1 | 2 => (amount >= 80 ? 2 : amount >= 30 ? 1 : 0);
 /**
  * A boss's own moves (2026-12-22, the coordinator, of The King: "make each of his five moves a thing of its own that is read
  * without words"; of the other two: "Each of their moves a thing of its own that reads without a word"). Each beat only
@@ -258,6 +264,9 @@ export const TOR_SNAPS = "tor-snaps";
 export const TOR_RISES = "tor-rises";
 /** Who comes so, by content id: named once it stands there (fight.tsx). */
 export const HEAVES_UP: ReadonlySet<string> = new Set(["delve_tor"]);
+/** The Badger, the Toad and the Geode come to their fight each by a way of its own (skin/boss-comes.ts, 2026-12-24, as asked): the turn goes on, and the plate is there, as they were when they walked in. */
+export const BOSS_COMES = "boss-comes";
+export const COMES_ITS_WAY: ReadonlySet<string> = new Set(["delve_badger", "delve_toad", "delve_geode"]);
 /** The three heaves, as shares of its rising: when each begins, and when its whole weight is on its feet. */
 export const HEAVES = { first: 0, second: .32, third: .58, stands: .88 } as const;
 /** The Mason drags the course to him, then he swings his maul up from the floor, thrusts his long bar past her walls, strikes and rings for the Watch, pokes and takes his stand, or brings the maul round and down. */

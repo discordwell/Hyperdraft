@@ -1803,7 +1803,7 @@ export function Fight(props: Props) {
           ))}
         </div>
       )}
-      {enc?.enemies.some((e) => e.enemy === HOUSED) === true && <OverCourse l={l} />}
+      {(gas !== null || enc?.enemies.some((e) => e.enemy === HOUSED) === true) && <OverCourse l={l} />}
       {(course?.foes ?? []).filter(liesOn).map((own) => <OverRow key={own.uid} uid={own.uid} l={l} />)}
       <Gifts l={l} />
       <OreFlies l={l} />

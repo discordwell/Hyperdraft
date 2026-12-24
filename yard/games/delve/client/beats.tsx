@@ -23,6 +23,7 @@ import { gameForRun } from "../../../packages/core/src/index.ts";
 import type { Beat, Block, Cue, CueTable, FigureId, Log, OwnMove, Swing, Weight } from "../../../packages/shell/src/game.ts";
 import { isBlock } from "../../../packages/shell/src/game.ts";
 import { GOLD, HOUSE, KING } from "../content/act3/index.ts";
+import { actorIn } from "../../../packages/shell/src/stage/whose-act.ts";
 import { STRIDE } from "../../../packages/shell/src/stage/director.ts";
 import { windowPause } from "../../../packages/shell/src/stage/weight.ts";
 import type { DelveSound } from "../audio/cues.ts";
@@ -38,7 +39,7 @@ import type { FoeSign } from "../mechanics/types.ts";
 import { COURSE, NOISE } from "../mechanics/types.ts";
 import { notchesBehind } from "../mechanics/course/foes/foe.ts";
 import { GEODE } from "../mechanics/course/foes/geode.ts";
-import { ADDER_COMES, SLIDES, JOB_DONE, NEARS, BOSS_FALLS, BREAKS_OFF, COLD_TO, COMES_UP, CRACKS_ON, DIGS_IN, DIGS_SEAM, TUNNELS, FELLED, FIGHT_WON, FREEZES, GEODE_FILLS, GEODE_OPENS, GEODE_SNAPS, GEODE_THROWS, GETS_UP, GNAWS, GOES_UNDER, HURLS, KING_CALLS, KING_CRASHES, KING_DARKENS, KING_HEAVES, KING_HELD, KING_SETS, KING_STRIKES, MASON_BREAKS, MASON_CALLS, MASON_HAULS, MASON_RINGS, MASON_SPEARS, MASON_STANDS, MASON_STEPS, ROLLS_INTO, ROUNDS, SPILLS, STONE_FROM, STOPPED, TAKES_TOLL, TOPPLES, TOR_GATHERS, TOR_HAILS, TOR_RAMS, TOR_SLAMS, TOR_SNAPS, WREN_FALLS, LAST_BLOW, NEXT_COMES, HEAVES_UP, TOR_RISES, CRACKS_OPEN, WOKEN_UP, gapesAfter, COMES, KING_COMES, KING_NOTCH, ROW_LANDS } from "./foe-looks.ts";
+import { COMES_ITS_WAY, JOB_DONE, NEARS, BOSS_COMES, BOSS_FALLS, BREAKS_OFF, COLD_TO, COMES_UP, CRACKS_ON, DIGS_IN, DIGS_SEAM, TUNNELS, FELLED, FIGHT_WON, FREEZES, GAS_CATCHES, GAS_SCORCHES, GEODE_FILLS, GEODE_OPENS, GEODE_SNAPS, GEODE_THROWS, GETS_UP, GNAWS, GOES_UNDER, HURLS, KING_CALLS, KING_CRASHES, KING_DARKENS, KING_HEAVES, KING_HELD, KING_SETS, KING_STRIKES, MASON_BREAKS, MASON_CALLS, MASON_HAULS, MASON_RINGS, MASON_SPEARS, MASON_STANDS, MASON_STEPS, ROLLS_INTO, ROUNDS, SPILLS, STONE_FROM, STONE_HITS, STOPPED, TAKES_TOLL, TOPPLES, TOR_GATHERS, TOR_HAILS, TOR_RAMS, TOR_SLAMS, TOR_SNAPS, WREN_FALLS, LAST_BLOW, HEAVES_UP, TOR_RISES, CRACKS_OPEN, WOKEN_UP, gapesAfter, COMES, KING_COMES, KING_NOTCH, ROW_LANDS, gasNow, ADDER_COMES, SLIDES, NEXT_COMES } from "./foe-looks.ts";
 import { GAITS, walksAs } from "./gaits.ts";
 import { heard, landsWith, placed, type Heard } from "./blow-sounds.ts";
 import { MADE, STONE_FLIES, heardBeats, noiseBeats, wokenBeats } from "./heard.ts";
@@ -54,7 +55,7 @@ import { cardOf, herBlows, lastActOf, playOf, stoppedBy, struckBy } from "./play
 import { atBunk } from "./bunk.tsx";
 import { swingBeats } from "./dig-times.ts";
 import { THROUGH } from "./skin/struck.ts";
-import { brokenAt } from "./skin/tor.ts";
+import { brokenAt } from "./skin/boss.ts";
 import { nightBeats } from "./nights.ts";
 import type { DelveEvent, GlyphName, Laid, Shape } from "./shape.tsx";
 import { HERO, HERO_OUT, ZONE, foeFigure, turnIn } from "./shape.tsx";
@@ -67,6 +68,7 @@ import { gainBeats, leftBeats, nightFalls } from "./taken.tsx";
 import { CUT, NIGHT_MORE } from "./first-night.ts";
 import { walkBeats } from "./walk.tsx";
 import { PAYS, goldLands, payOf, paySounds, paysAfter } from "./won.tsx";
+import { numbers } from "./numbers.tsx";
 import { gainedOf } from "./slice.tsx";
 
 type At = Parameters<CueTable<Shape>["beats"]>[1];
@@ -108,6 +110,8 @@ const HOLD = {
   up: 640,
   /** The Great Tor comes up out of the ground (2026-12-23). */
   rises: 1250,
+  /** A boss that comes in by a way of its own holds the turn as long as anybody who walks in (packages/shell/src/stage/timing.ts `arrive`). */
+  arrives: 350,
   /** A blow lands and takes nothing: as long as one that takes something (packages/shell/src/stage/timing.ts `hit`). */
   stopped: 240,
   /** A Fieldstone rolls down to its block, and is there (2026-12-22). */
@@ -313,13 +317,10 @@ function movedBeside(cue: EventCue, at: At): Laid | null {
   return goes[k] ?? null;
 }
 
-/** The k-th act of an enemy turn is the k-th foe of the row as the turn stands: the chassis runs them left to right. */
+/** Who acts in an `enemyAct` block: the foe whose act it is, whoever was called or felled since Work was pressed (packages/shell/src/stage/whose-act.ts). */
 function actorOf(act: Block<DelveEvent>, within: readonly Block<DelveEvent>[], at: At): number | null {
-  const turn = within.at(-1);
-  const acts = turn?.children.filter((c): c is Block<DelveEvent> => isBlock(c) && c.block === "enemyAct") ?? [];
-  const row = at.view.inner.encounter?.enemies ?? [];
-  const e = row[Math.max(0, acts.indexOf(act))] ?? row.at(-1);
-  return e === undefined ? null : e.uid;
+  const was = at.before?.inner.screen;
+  return actorIn(act, within.at(-1), { first: was?.view === "encounter" ? was.enemies : [], now: (at.view.inner.encounter?.enemies ?? []).map((e) => e.uid), log: at.log });
 }
 
 const HEAVIER: readonly Weight[] = ["small", "medium", "heavy", "boss"];
@@ -679,11 +680,12 @@ function turnsRing(cue: EventCue, foe: number, at: At): readonly Beat[] {
   return turns ? [{ beat: "own", move: ROUNDS, who: foeFigure(foe), ms: 0 }] : [];
 }
 
-/** A blow of hers breaks the Great Tor open, at two thirds and at one third of its health (skin/tor.ts): heard with the blow. */
+/** A blow of hers breaks one who is of stone, or wears it, at two thirds and at one third of its health (skin/boss.ts `brokenAt`): heard with the blow. */
+const STONY: ReadonlySet<string> = new Set([TOR, MASON, GEODE_ID]);
 function breaksOpen(e: Of<"hit">, at: At): readonly Beat[] {
   if (e.target.unit !== "enemy" || ("level" in at && at.level === "off")) return [];
   const uid = e.target.uid as unknown as number, now = at.view.inner.encounter?.enemies.find((x) => (x.uid as unknown as number) === uid), d = standing(uid, at);
-  if (d?.id !== TOR || now === undefined) return [];
+  if (d === undefined || !STONY.has(d.id) || now === undefined) return [];
   // What the blow takes is folded in after it.
   const most = asShown(uid, at)?.maxHp ?? d.hp, left = now.hp - Math.max(0, e.amount - e.absorbed - (e.taken ?? 0));
   return left > 0 && brokenAt(left / most) > brokenAt(now.hp / most) ? [{ beat: "sound", sound: "course.broke", rate: 1.1 }] : [];
@@ -728,6 +730,18 @@ function paysHealth(e: Of<"hp">, at: At): readonly Beat[] {
   if (!losesHealth(e) || !choseAt(at.before?.event, at.obs?.event)) return [];
   const dug = at.level === "off" ? null : dugBy(at.before?.event, at.obs?.event);
   return [{ beat: "sound", sound: "hit.wren", ...(dug === null ? {} : { after: COSTS[dug] }) }];
+}
+/**
+ * What a foe's mark waits for (2026-12-24, as asked: after the number, and only once he is back), ms at Normal: the number of the
+ * Guard it has just taken, which stands where the mark comes down till it fades, or its way home from her. The chevrons lay over a "+10",
+ * and on the bare floor while the King still stood at her. The replay waits for neither.
+ */
+const WAITS = { number: numbers.stands - 220, home: 340 } as const;
+function markWaits(e: Of<"status">, cue: EventCue, at: At): { readonly after?: number } {
+  if (e.unit.unit !== "enemy" || e.delta <= 0 || at.level === "off") return {};
+  const uid = e.unit.uid as unknown as number, said = before(cue), act = cue.within.find((b) => b.block === "enemyAct");
+  if (said.some((x) => x.e === "block" && x.delta > 0 && x.unit.unit === "enemy" && (x.unit.uid as unknown as number) === uid)) return { after: WAITS.number };
+  return act !== undefined && said.some(isHeroHit) && actorOf(act, cue.within.slice(0, cue.within.indexOf(act)), at) === uid ? { after: WAITS.home } : {};
 }
 const losesHealth = (e: DelveEvent): e is Of<"hp"> => e.e === "hp" && e.unit.unit === "player" && e.delta < 0;
 /** Whether the step of a cue loses the run. */
@@ -942,6 +956,26 @@ function goldBeats(sign: FoeSign, card: boolean, off: boolean): readonly Beat[] 
   return [sign.kind === "gilds" ? own(GOLD_GILDS, GOLD_MS.hangs / 2) : own(GOLD_PATCHED, GOLD_MS.hangs)];
 }
 
+/** Whether a sign is the Gas Toad's gas going off, by a card of hers or by itself. */
+const isBlast = (s: FoeSign | null): boolean => s?.kind === "sparks" || s?.kind === "blows";
+/**
+ * The gas goes off (2026-12-24, as asked: fire from the lit block to the sac): a beat for each block it lies over, the nearest
+ * to what lit it first. By itself it catches at the end that is hers. The fire has the hold every sign of a foe has (skin/gas-fire.ts).
+ */
+function gasCatches(sign: FoeSign, cue: EventCue, at: At): readonly Beat[] {
+  const toad = isBlast(sign) ? courseOf(at.before ?? null)?.foes.find((f) => f.uid === sign.foe) : undefined;
+  if (toad === undefined) return [];
+  const told = (at.log ?? []).flatMap(flat), done = told.slice(0, told.indexOf(cue.event)).flatMap((x) => (x.e === "mech" ? (signIn(x) ?? []) : []));
+  const gas = gasNow(toad, done), by = "card" in sign.on ? standsAt(sign.on.card, at) : undefined, from = gas.find((b) => b >= (by ?? 0)) ?? gas[0] ?? 0;
+  return gas.toSorted((a, b) => Math.abs(a - from) - Math.abs(b - from)).map((n) => ({ beat: "own", move: GAS_CATCHES, who: foeFigure(sign.foe), n, ms: 0 }));
+}
+/** What of the blast comes back to her lands with this hit. */
+function gasScorches(e: Of<"hit">, cue: EventCue, at: At): readonly Beat[] {
+  if (e.attack || e.target.unit !== "player" || at.level === "off") return [];
+  const said = before(cue).find((x) => isMech(x, COURSE, "sign")), sign = said?.e === "mech" ? signIn(said) : null;
+  return sign === null || !isBlast(sign) ? [] : [{ beat: "own", move: GAS_SCORCHES, who: foeFigure(sign.foe), ms: 0 }];
+}
+
 /** A foe's own rule at work (mechanics/types.ts `FoeSign`): a blow is struck as any foe's, its hits those that follow it. */
 function signBeats(e: Of<"mech">, cue: EventCue, at: At): readonly Beat[] {
   const sign = signIn(e);
@@ -967,7 +1001,7 @@ function signBeats(e: Of<"mech">, cue: EventCue, at: At): readonly Beat[] {
   if (MOVES.has(sign.kind)) {
     // Everything the one foe does so is seen at once, and the replay waits on the last of it.
     const after = list[i + 1], then = after === undefined || isBlock(after) || after.e !== "mech" ? null : signIn(after);
-    return then !== null && then.foe === sign.foe && MOVES.has(then.kind) ? [] : [{ beat: "hold", ms: HOLD.moves }];
+    return [...(off ? [] : gasCatches(sign, cue, at)), ...(then !== null && then.foe === sign.foe && MOVES.has(then.kind) ? [] : [{ beat: "hold", ms: HOLD.moves } as const])];
   }
   if (sign.kind === "sets") return off || !("block" in sign.on) ? [] : [{ beat: "own", move: KING_SETS, who: foeFigure(sign.foe), n: sign.on.block, ms: 0 }];
   if (sign.kind === "cracks") return [{ beat: "own", move: GOES_UNDER, who: foeFigure(sign.foe), ms: off ? 0 : HOLD.under }];
@@ -1028,7 +1062,7 @@ function mechBeats(e: Of<"mech">, cue: EventCue, at: At): readonly Beat[] {
       const { list, i } = placeOf(cue);
       const next = list.slice(i + 1).find((x) => !isBlock(x) && (isFire(x) || isFoeHit(x) || isMech(x, COURSE, "wallHits") || isMech(x, COURSE, "sign")));
       const met = next !== undefined && !isBlock(next) && (isFoeHit(next) || isMech(next, COURSE, "sign"));
-      return [{ beat: "own", move: STONE_FROM, who: foeFigure(foe as unknown as number), n: block, ms: HOLD.wallHits }, ...(met ? [] : takesNothing(foe as unknown as number, at))];
+      return [{ beat: "own", move: STONE_FROM, who: foeFigure(foe as unknown as number), n: block, ms: HOLD.wallHits }, ...(met && isFoeHit(next) ? [{ beat: "own", move: STONE_HITS, who: foeFigure(foe as unknown as number), n: next.amount + next.absorbed, ms: 0 } as const] : []), ...(met ? [] : takesNothing(foe as unknown as number, at))];
     }
     case "downed":
       return e.about?.block === undefined || ("level" in at && at.level === "off") ? [] : [{ beat: "own", move: JOB_DONE, who: HERO, n: e.about.block, ms: HOLD.downed }];
@@ -1133,12 +1167,12 @@ function eventBeats(cue: EventCue, at: At): readonly Beat[] {
     case "mech":
       return mechBeats(e, cue, at);
     case "hit":
-      if (!isFoeHit(e)) return [...(cameUp(before(cue)[0]) === "holds" ? [] : [hitBeat(e, rearOf(cue))]), ...wrenFalls(cue, at), ...goesOn(cue, at), ...thenSnaps(cue, at), ...treadsHome(cue, at), ...(e.target.unit === "enemy" ? goesDown(cue, e.target.uid as unknown as number, at) : [])];
+      if (!isFoeHit(e)) return [...(cameUp(before(cue)[0]) === "holds" ? [] : [hitBeat(e, rearOf(cue))]), ...gasScorches(e, cue, at), ...wrenFalls(cue, at), ...goesOn(cue, at), ...thenSnaps(cue, at), ...treadsHome(cue, at), ...(e.target.unit === "enemy" ? goesDown(cue, e.target.uid as unknown as number, at) : [])];
       return [...(e.amount === 0 ? takesNothing(e.target.uid as unknown as number, at) : [hitBeat(e, 0)]), ...turnsRing(cue, e.target.uid as unknown as number, at), ...breaksOpen(e, at), ...goesDown(cue, e.target.uid as unknown as number, at)];
     case "block":
       return e.delta > 0 ? [{ beat: "guard", who: whoOf(e.unit), amount: e.delta }] : [];
     case "status":
-      return [{ beat: "status", who: whoOf(e.unit), glyph: e.status, delta: e.delta }];
+      return [{ beat: "status", who: whoOf(e.unit), glyph: e.status, delta: e.delta, ...markWaits(e, cue, at) }];
     case "hp":
       return e.cause === "heal" && e.delta > 0 ? [{ beat: "heal", who: whoOf(e.unit), amount: e.delta }] : isBite(e) ? bitten(cue, at) : [...(e.cause === "damage" ? pastNotch(e, -e.delta, at) : []), ...wrenFalls(cue, at), ...paysHealth(e, at)];
     case "triggered":
@@ -1157,6 +1191,7 @@ function eventBeats(cue: EventCue, at: At): readonly Beat[] {
       // Who a Work's noise woke comes up out of his hollow; who waited walks in, as a turn starts.
       if (wokenHere(cue)) return wokenBeats(foeFigure(e.enemy));
       if (HEAVES_UP.has(e.def) && !("level" in at && at.level === "off")) return [{ beat: "own", move: TOR_RISES, who: foeFigure(e.enemy), ms: HOLD.rises }];
+      if (COMES_ITS_WAY.has(e.def) && !("level" in at && at.level === "off")) return [{ beat: "arrive", who: foeFigure(e.enemy), from: "right", by: { pose: BOSS_COMES, ms: HOLD.arrives } }, { beat: "own", move: BOSS_COMES, who: foeFigure(e.enemy), ms: 0 }];
       const calls = cue.within.some((x) => x.block === "enemyAct" && x.label === defById(MASON)?.name) && !("level" in at && at.level === "off");
       const mason = calls ? at.view.inner.encounter?.enemies.find((x) => standing(x.uid as unknown as number, at)?.id === MASON) : undefined;
       return [...(mason === undefined ? [] : [{ beat: "own", move: MASON_RINGS, who: foeFigure(mason.uid), ms: 0 } as const]), { beat: "arrive", who: foeFigure(e.enemy), from: "right", ...onPaws(e.def, e.enemy as unknown as number, at) }];

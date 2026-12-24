@@ -115,10 +115,12 @@ describe("the ring of Standing Stones as it turns", () => {
   });
 
   // Regression (2026-12-22, seen in the film): the plate of the one struck went behind the others' for a sixth of a second,
-  // and the number of its blow stayed over the Stone that had turned in at its place, unhurt.
-  it("passes the plate of the one struck under the others', and says where it has gone from its blow", () => {
+  // and the number of its blow stayed over the Stone that had turned in at its place, unhurt. (It goes with whom it is on, like
+  // every number: packages/shell/test/stage/number-goes.test.ts, by where theatre.tsx `drawnAt` has it.)
+  it("passes the plate of the one struck under the others', the whole way to the back of the ring", () => {
     const f = foeFight(RING, row, { lit: true, len: 4 });
     let passed = 0, went = 0;
+    const began = new Map<number, number>();
     played(lay(f), (stage) => {
       const { rigs } = stage.driver.director, off = stage.carried();
       const plates = f.foes.map((uid) => ({ x: rigs.get(foeFigure(uid))!.slot.final() + (off.get(foeFigure(uid))?.x ?? 0), under: off.get(foeFigure(uid))?.under ?? 0 }));
@@ -128,9 +130,12 @@ describe("the ring of Standing Stones as it turns", () => {
         passed++;
         expect(Math.abs(a.under - b.under)).toBeGreaterThan(0.9);
       }
-      const struck = [...off.values()].filter((c) => c.struck);
-      expect(struck.length).toBeLessThan(2);
-      for (const c of struck) went = Math.max(went, c.went);
+      expect([...off.values()].filter((c) => c.up > 0).length).toBeLessThan(2);
+      for (const [i, uid] of f.foes.entries()) {
+        const { x } = plates[i]!;
+        if ((off.get(foeFigure(uid))?.up ?? 0) === 0) began.set(uid, x);
+        else went = Math.max(went, Math.abs(x - began.get(uid)!));
+      }
     });
     expect(passed).toBeGreaterThan(5);
     expect(went).toBeGreaterThan(400);
