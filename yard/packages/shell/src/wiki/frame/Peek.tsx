@@ -93,6 +93,9 @@ export function Peek(props: { readonly of: PeekOf; readonly level: number; reado
   );
 }
 
+/** So many turns of a foe its short answer tells at the most. */
+const MOST_FEW = 4;
+
 const signNames = (signs: readonly { readonly sign: string }[]): string => signs.map((s) => s.sign).join(" ");
 
 /**
@@ -100,19 +103,29 @@ const signNames = (signs: readonly { readonly sign: string }[]): string => signs
  * first of the fight one is likeliest to meet it in. `now`: the first of them is this turn, and that turn is always what
  * stands over the foe (`over`), whatever its book says. Of two of a kind that go by two orders, and of a fight that can
  * open in several ways, it is the row whose turn is what stands there; where none is, what comes after it is not known.
+ * `any`: the moves it makes one of after those, as the luck falls, where there is room for them.
  */
-export function fewTurns(w: Wiki, f: FoeEntry, hard: boolean, fight: LitPage["fight"], over: readonly TurnSign[] | null): { readonly turns: readonly Turn[]; readonly now: boolean } {
+export function fewTurns(w: Wiki, f: FoeEntry, hard: boolean, fight: LitPage["fight"], over: readonly TurnSign[] | null): { readonly turns: readonly Turn[]; readonly now: boolean; readonly any: readonly Turn[] } {
   const here = fight === null ? undefined : w.fights.get(fight.id);
   const rowsIn = (rows: readonly FightRow[]): readonly FightRow[] => rows.filter((r) => r.foe === f.id);
+  const lucky = (turns: readonly Turn[], rows: readonly Parameters<typeof courseOf>[0][]): readonly Turn[] => {
+    const [one, other] = new Map(rows.map((r) => courseOf(r, hard).then?.moves ?? []).map((m) => [JSON.stringify(m), m])).values();
+    return turns.length < MOST_FEW && other === undefined ? (one ?? []) : [];
+  };
+  const its = here === undefined ? [] : openings(here).flatMap(rowsIn);
   if (here !== undefined && fight !== null) {
-    const ways = openings(here).flatMap(rowsIn).map((r) => courseOf(r, hard).turns.slice(Math.max(0, fight.turn - (r.from ?? 1))).slice(0, 4)).filter((t) => t.length > 0);
+    const ways = its.map((r) => courseOf(r, hard).turns.slice(Math.max(0, fight.turn - (r.from ?? 1))).slice(0, MOST_FEW)).filter((t) => t.length > 0);
     const fits = over === null ? ways : ways.filter((t) => signNames(t[0]!.signs) === signNames(over));
     const [one, other] = new Map(fits.map((t) => [JSON.stringify(t), t])).values();
-    if (one !== undefined && other === undefined) return { turns: over === null || over.length === 0 ? one : [{ ...one[0]!, signs: over }, ...one.slice(1)], now: true };
+    if (one !== undefined && other === undefined) return { turns: over === null || over.length === 0 ? one : [{ ...one[0]!, signs: over }, ...one.slice(1)], now: true, any: lucky(one, its) };
   }
-  if (over !== null && over.length > 0) return { turns: [{ signs: over }], now: true };
+  if (over !== null && over.length > 0) {
+    const stands = [{ signs: over }], past = fight !== null && its.every((r) => fight.turn - (r.from ?? 1) >= courseOf(r, hard).turns.length);
+    return { turns: stands, now: true, any: past ? lucky(stands, its) : [] };
+  }
   const row = (here === undefined ? undefined : rowsIn(here.rows)[0]) ?? rowsIn(w.fights.get(f.fights[0] ?? "")?.rows ?? [])[0] ?? f.alone;
-  return { turns: row === undefined ? [] : courseOf(row, hard).turns.slice(0, 4), now: false };
+  const turns = row === undefined ? [] : courseOf(row, hard).turns.slice(0, MOST_FEW);
+  return { turns, now: false, any: row === undefined ? [] : lucky(turns, [row]) };
 }
 const WHEN = ["Now", "Next", "Then", "Then"] as const;
 
@@ -175,7 +188,7 @@ function Told(props: { readonly x: AnyEntry; readonly thing: LitThing | null; re
     }
     case "e": {
       const over = thing?.who === undefined ? null : props.lit.over(thing.who);
-      const { turns, now } = fewTurns(w, x.it, hard, thing === null ? null : props.lit.fight, over);
+      const { turns, now, any } = fewTurns(w, x.it, hard, thing === null ? null : props.lit.fight, over);
       return (
         <>
           <h4>
@@ -192,6 +205,19 @@ function Told(props: { readonly x: AnyEntry; readonly thing: LitThing | null; re
                   </span>
                 </li>
               ))}
+              {any.length > 0 && (
+                <li>
+                  <em>{now ? WHEN[turns.length] : `${turns.length + 1}+`}</em>
+                  <span className="wk-signs">
+                    {any.map((t, i) => (
+                      <Fragment key={i}>
+                        {i > 0 && <i>or</i>}
+                        <TurnSigns turn={t} />
+                      </Fragment>
+                    ))}
+                  </span>
+                </li>
+              )}
             </ol>
           )}
           <p>

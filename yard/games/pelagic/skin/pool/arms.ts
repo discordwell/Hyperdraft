@@ -1,5 +1,6 @@
 // Octopuses, squid and the nautilus of the pool. Keys are the cards' keys with an underscore for a hyphen.
 import * as T from 'three'
+import { COATS } from '../cuttle.ts'
 import { p } from '../palette.ts'
 import type { Rig } from '../poses.ts'
 import { eye, type Joint, type Knot, type V, type XY } from '../sculpt.ts'
@@ -191,6 +192,64 @@ function humboldt({ body: j, moves }: Rig) {
     j.rotation.set(.24 + .06 * b, -.3 + .1 * a, -.3 + .05 * b + .24 * a + .1 * c + .75 * h - .6 * s)
     j.position.set(16 * a - 12 * c - 10 * h, 2 * b + 2 * a + 7 * h - 30 * s, 24)
     j.scale.set(1 + .08 * a - .1 * c, 1 - .05 * a + .08 * c, 1)
+  })
+}
+
+// ---- cuttlefish ------------------------------------------------------------------------------------------------------------
+
+const zebra = { coat: COATS.plain[0], stripe: COATS.plain[1], belly: mix(COATS.plain[0], p.foam, .55), hem: p.foam, warm: COATS.heat[0], burn: COATS.heat[1] }
+
+// It hovers on the hem round its body and never quite settles on a coat: as it strikes, all of it is another animal's.
+function cuttlefish({ body: j, moves }: Rig) {
+  const trunk = plump([[-58, 0, 0, 2, 2], [-49, 0, 0, 12, 8], [-32, 0, 0, 20.5, 13.5], [-12, 0, 0, 23, 15.5], [4, 0, 0, 20, 14.5], [12, 0, 0, 13, 12]], 18)
+  const wears = (skin: string, stripe: string, swell: number) => {
+    const coat = j.joint()
+    coat.tube(skin, trunk.map(([x, y, z, r, d]): Knot => [x, y, z, r * swell, d! * swell]), 1, skin === zebra.coat ? zebra.belly : undefined, 1)
+    // Each stripe a hoop that stands a little out of the skin, and none of them straight.
+    for (const [n, k] of [3, 6, 9, 12, 15].entries()) {
+      coat.tube(stripe, trunk.slice(k, k + 3).map(([x, y, z, r, d], i): Knot => [x + 2 * sin(n * 2.1 + i), y, z, r * swell * (i === 1 ? 1.025 : .97), d! * swell * (i === 1 ? 1.035 : .97)]), 0, undefined, 2)
+    }
+    coat.oval(skin, 17, 0, 0, 13 * swell, 14 * swell, 12.5 * swell, 0, 0, skin === zebra.coat ? zebra.belly : undefined)
+    return coat
+  }
+  wears(zebra.coat, zebra.stripe, 1)
+  const other = wears(zebra.warm, zebra.burn, 1.03)
+  // The hem runs the whole length of it on either side, in pieces that each swing a moment after the one before.
+  for (const s of [-1, 1]) for (let i = 0; i < 5; i++) {
+    const x = -50 + i * 13, r = [13, 20, 23, 22, 19][i]!, next = [20, 23, 22, 19, 14][i]!
+    const hem = j.joint(x, 0, 0)
+    hem.fin(zebra.hem, soft(hem, [[-3, s * (r - 6)], [-3, s * (r + 8)], [6, s * (max(r, next) + 11)], [16, s * (next + 8)], [16, s * (next - 6)]]), 0, 1.8)
+    moves.push(({ t, strike, coil, sink }) => { hem.rotation.x = s * (.1 + .36 * sin(t * 3.4 - i * 1.1) * (1 - .6 * strike) - .5 * coil - .6 * sink) })
+  }
+  // A ball with a W across it.
+  j.oval(p.pupil, 19, 3, 9.6, 8.6, 8.2, 4.4)
+  j.oval(p.foam, 19, 3, 10.8, 7.4, 7, 4.2, 0, 1)
+  j.tube(p.pupil, [[14, 4.6, 14.6, 1.1], [16.4, 1, 15.2, 1.3], [19, 4, 15.5, 1.3], [21.6, 1, 15.2, 1.3], [24, 4.6, 14.6, 1.1]], 0, undefined, 3)
+  for (let i = 0; i < 8; i++) {
+    const row = (i % 4 - 1.5) / 1.5, z = i < 4 ? 6 : -5, len = 1 + .1 * sin(i * 2.3)
+    const arm = limb(j, i % 2 ? zebra.coat : zebra.stripe, [[24, row * 7, z, 4.6], [35, row * 9.5 - 1, z * 1.1, 4.4], [47 * len, row * 9 - 5, z, 3.4], [56 * len, row * 7 - 11, z * .8, 2], [59 * len, row * 6 - 15, z * .7, .1]], zebra.belly)
+    moves.push(({ t, strike, coil, recoil, sink }) => {
+      arm.rotation.z = .07 * sin(t * 2.2 + i * 1.7) + row * (.42 * strike - .06 * coil) + .3 * strike - .5 * sink
+      arm.scale.x = 1 + .3 * strike - .2 * coil - .3 * recoil
+    })
+  }
+  for (const s of [-1, 1]) {
+    const root = j.joint(26, s * 2, 3), stalk = root.joint(), club = root.joint()
+    stalk.tube(zebra.belly, [[0, 0, 0, 2.2], [10, 0, 0, 1.9], [20, 0, 0, 2]])
+    club.tube(zebra.belly, plump([[-2, 0, 0, 2], [5, 0, 0, 4.6], [12, 0, 0, 3.6], [18, 0, 0, .1]], 6), 0, zebra.stripe, 1)
+    moves.push(({ strike }) => {
+      stalk.scale.x = .5 + 2.3 * strike
+      club.position.set(20 * (.5 + 2.3 * strike), 0, 0)
+      show(root, strike > .04)
+      root.rotation.z = s * .06
+    })
+  }
+  moves.push(({ t, breath: b, coil: c, strike: a, recoil: h, sink: s }) => {
+    const turned = max(a, h, smoothstep(sin(t * .9 + 4), .8, .95))
+    show(other, turned > .04, 1, lerp(.94, 1, turned), lerp(.94, 1, turned))
+    j.rotation.set(.34 + .05 * b, -.34 + .1 * a, -.08 + .05 * b + .2 * a + .5 * h - .7 * s)
+    j.position.set(4 + 13 * a - 10 * c - 10 * h, 3 * b + 2 * a + 5 * h - 28 * s, 24)
+    j.scale.set(1 + .06 * a - .08 * c, 1 + .05 * c, 1)
   })
 }
 
@@ -548,6 +607,7 @@ function strawberry({ body: j, moves }: Rig) {
 
 export const arms = {
   flapjack_octopus: { home: 'sparks', make: flapjack },
+  cuttlefish: { home: 'sparks', make: cuttlefish },
   humboldt_squid: { home: 'blue', make: humboldt },
   nautilus: { home: 'blue', make: nautilus },
   octopus_squid: { home: 'sparks', make: octopusSquid },

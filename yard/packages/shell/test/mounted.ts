@@ -69,7 +69,8 @@ class Knot {
   /** Of the selectors a page asks up the tree for: tags, and attributes with their values or without (`button, [data-x="1"]`). */
   closest(what: string): Knot | null { return this.matches(what) ? this : (this.parentNode?.closest(what) ?? null); }
   matches(what: string): boolean {
-    return what.split(",").some((one) => {
+    // What has the focus here has it by a key.
+    return what === ":focus-visible" || what.split(",").some((one) => {
       const [, tag, attr, value] = /^([a-z]*)(?:\[([\w-]+)(?:="([^"]*)")?\])?$/.exec(one.trim() || "-") ?? [];
       return tag !== undefined && (tag === "" || this.nodeName === tag.toUpperCase()) && (attr === undefined || (value === undefined ? this.attrs.has(attr) : this.attrs.get(attr) === value));
     });
@@ -134,6 +135,10 @@ export async function mounted(node: ReactNode) {
     click: (how: object = {}) => fire("click", under, null, { down: true, ...how }),
     /** A pointer goes down on the first element with this attribute, `how`: what the browser says of it. */
     press: (attr: string, value: string, how: object) => fire("pointerdown", body.all().find((k) => k.attrs.get(attr) === value) ?? null, null, how),
+    /** A key takes the focus to the first element with this attribute. */
+    focus: (attr: string, value: string) => fire("focusin", body.all().find((k) => k.attrs.get(attr) === value) ?? null, null),
+    /** It moves, over that element. */
+    moves: (attr: string, value: string, how: object) => fire("pointermove", body.all().find((k) => k.attrs.get(attr) === value) ?? null, null, how),
     /** It goes up again, over that element. */
     release: (attr: string, value: string, how: object) => fire("pointerup", body.all().find((k) => k.attrs.get(attr) === value) ?? null, null, how),
     /** A pointer moves on the first element with this attribute, `how`: what the browser says of it. */

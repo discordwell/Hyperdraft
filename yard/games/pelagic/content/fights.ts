@@ -64,6 +64,7 @@ export const FIGHT_SPECS: Readonly<Record<FightKey, FightSpec>> = {
   "boss-1": { name: "Broadbill", kin: {} },
   "boss-1b": { name: "Gloves", kin: { 2: "kin-silky", 3: "kin-silky", 5: "kin-silky" } },
   "boss-1c": { name: "Bull Sea Lion", kin: {} },
+  "boss-1d": { name: "Man o' War", kin: { 1: ["kin-mouth", "kin-tentacle", "kin-brood"] } },
   // ---- Act 2, the Sparks
   "a2-first-lamp": { name: "A Little Lamp", kin: { 1: "kin-light", 3: "kin-light" } },
   "a2-first-teeth": { name: "Teeth That Don't Fit", kin: {} },
@@ -79,13 +80,17 @@ export const FIGHT_SPECS: Readonly<Record<FightKey, FightSpec>> = {
   "a2-phronima": { name: "Somebody's Inside", kin: { 1: "kin-barrel" } },
   "boss-2": { name: "Auntie Glim", kin: { 1: "kin-drawn", 2: "kin-drawn", 3: "kin-drawn", 4: "kin-drawn", 5: "kin-drawn", 6: "kin-drawn" }, deeds: ["untouched"] },
   "boss-2b": { name: "Mother Holdfast", kin: {}, deeds: ["untouched"] },
+  "boss-2c": { name: "The Flasher", kin: {}, deeds: ["untouched"] },
+  "boss-2d": { name: "The Fire Body", kin: {}, deeds: ["untouched"] },
   // ---- Act 3, the Bottom
   "a3-first-slime": { name: "Hagfish", kin: { 1: "kin-hagfish", 2: "kin-hagfish" } },
   "a3-first-shells": { name: "Shell and Legs", kin: { 1: "kin-isopod", 3: "kin-isopod" } },
   "a3-first-frozen": { name: "Frozen Squid", kin: { 1: "kin-squid", 2: "kin-squid", 3: "kin-squid" } },
   "a3-rattails": { name: "They Can Smell It", kin: {}, food: 6 },
   "a3-lizardfish": { name: "Something in the Mud", kin: {} },
-  "a3-wavers": { name: "They're Not Waving", kin: { 1: ["kin-waver", "kin-waver"] }, every: "kin-waver" },
+  // One each turn, and none after the fifth: they came without end, and a hunt of eight turns or more was lost to them alone
+  // (the players' runs, 2026-12-24: 20 health a meeting, three of twenty runs ended there on turns 8, 9 and 10).
+  "a3-wavers": { name: "They're Not Waving", kin: { 1: ["kin-waver", "kin-waver"], 2: "kin-waver", 3: "kin-waver", 4: "kin-waver", 5: "kin-waver" } },
   "a3-carrier": { name: "It's Carrying Something", kin: { 1: "kin-sponge" } },
   "a3-unfed": { name: "The One That Hasn't Eaten", kin: {} },
   "a3-spider": { name: "Long Legs", kin: {} },

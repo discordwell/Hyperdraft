@@ -1,6 +1,6 @@
-// The first fight's lesson as the page draws it (lesson.ts says which step stands): one sentence on a passenger's ticket
+// The tutorial's lesson as the page draws it (lesson.ts says which step stands): one sentence on a passenger's ticket
 // beside the thing it speaks of, that thing lit. The ticket's stub holds six spots, a hole punched through each as its
-// step is done, and SKIP under them. It is slid in from the roll and taken away when punched, each heard as it is seen
+// step is done, and under them SKIP, which leaves the tutorial. It is slid in from the roll and taken away when punched, each heard as it is seen
 // (audio.ts). Nothing here takes the pointer but SKIP, and that not while a card is held; the ticket gives way to a card
 // held over what it covers. After a turn ended without what was asked, the ticket says what was missed, with AGAIN beside it
 // over the same light: the next card goes on.

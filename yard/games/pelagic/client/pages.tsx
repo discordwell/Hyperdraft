@@ -28,6 +28,7 @@ import { DEEP } from "./later.tsx";
 import { HerPlate } from "./plate.tsx";
 import { useMurmurs } from "./murmur.ts";
 import { useHuntReady } from "./ready.ts";
+import { Answer, herThen, useAnswer } from "./answer.tsx";
 import { Rest, Slept } from "./rest.tsx";
 import { leaves } from "./route.ts";
 import type { Shape } from "./shape.tsx";
@@ -61,6 +62,7 @@ function Run(props: Dressed) {
   const laid = useHuntReady(o, layer.map?.stops.some((s) => s.kind === "last" && open[s.id] !== undefined) === true);
   const Rehearsed = useLater(DEEP).it?.Rehearsed;
   useMurmurs(props.model.shell.replayKind === null ? "slope" : null);
+  const { now: answer, end } = useAnswer(props.model);
   if (o === null) return null;
   const body = bodyOf(props.dress, props.box);
   const { now, hp } = held(props.model, o);
@@ -69,11 +71,12 @@ function Run(props: Dressed) {
   return (
     <>
       {Rehearsed !== undefined && laid.length > 0 && <Rehearsed cards={laid} box={props.box} />}
-      <RunBar m={props.model} box={props.box} send={props.send} {...(layer.map === undefined ? {} : { her: null })} />
+      <RunBar m={props.model} box={props.box} send={props.send} {...(answer !== null ? { her: herThen(props.box, answer.took.piece) } : layer.map === undefined ? {} : { her: null })} />
       <div data-region="run" style={{ ...at(body), isolation: "isolate" }}>
         {layer.map !== undefined && <Slope key={o.run.act} map={layer.map} open={open} act={o.run.act} foot={o.foot} rect={page} inside={page} level={levelOf(props.model.shell.settings.motion)} lost={lostNow(props.model)} {...(props.box.form === "phone" ? {} : { plate: (at) => <HerPlate hp={hp} max={now.run.maxHp} at={{ x: at.x, y: at.y + 34 }} small /> })} />}
       </div>
       <Slept m={props.model} o={o} box={props.box} />
+      {answer !== null && <Answer m={props.model} o={o} box={props.box} now={answer} end={end} />}
     </>
   );
 }

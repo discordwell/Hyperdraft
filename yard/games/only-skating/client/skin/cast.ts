@@ -3,6 +3,7 @@ import { belowRig } from './below/index.ts';
 import { DIE, isBelow } from './below/names.ts';
 import { partyRig, isParty } from './parties.ts';
 import { receiver } from './receiver.ts';
+import { brother } from './brothers.ts';
 import { prizefighter } from './prizefighter.ts';
 import { heroGodsOf } from '../shape.tsx';
 import { changes } from './changes.ts';
@@ -30,7 +31,7 @@ import { TALL, TREADS, type Stance } from './tricks.ts';
  * On the Unbending a low bell rises out of a wall of close-set iron slabs.
  */
 export const aliases: Record<string, string> = {
-  holder: 'receiver', mentor: 'wheels', hero: 'scuff', player: 'scuff', grimshaw: 'levy',
+  holder: 'receiver', brother_right: 'brother', mentor: 'wheels', hero: 'scuff', player: 'scuff', grimshaw: 'levy',
   knight: 'unbending', knight_captain: 'unbending',
 };
 const dyes: Record<string, number> = { scuff: P.teal, wheels: P.sulphur, levy: P.drab, unbending: P.iron };
@@ -188,6 +189,7 @@ function buildCast(key: string, rank: number, step: Step, gods: readonly TrickMa
   if (blessings?.length) gods = blessings;
   if(name==='receiver') return receiver(key);
   if(name==='prizefighter') return prizefighter(key);
+  if(name==='brother') return brother(key, raw !== name);
   if (raw === 'pay_wagon') return wagonRig(step);
   if (raw === 'town_clock') return clockRig(tips);
   if (isBelow(name)) return belowRig(key, name, rank);

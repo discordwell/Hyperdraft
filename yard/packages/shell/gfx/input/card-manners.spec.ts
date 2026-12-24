@@ -18,10 +18,10 @@ test.beforeAll(async () => {
 test.use({ viewport: { width: 1440, height: 900 } });
 
 type Win = { Manners: typeof import("./manners-page.ts") };
-async function open(page: Page, fault: Fault | null, list: boolean): Promise<void> {
+async function open(page: Page, fault: Fault | null, list: boolean, picks = false): Promise<void> {
   await page.setContent("<!doctype html><title>A hand and a deck</title>");
   await page.addScriptTag({ content: `${code}\nwindow.Manners = Manners;` });
-  await page.evaluate(([fault, list]) => (window as unknown as Win).Manners.putUp(fault, list), [fault, list] as const);
+  await page.evaluate(([fault, list, picks]) => (window as unknown as Win).Manners.putUp(fault, list, picks), [fault, list, picks] as const);
 }
 const said = (found: readonly Manner[]): readonly string[] => [...new Set(found.map((m) => m.kind))];
 
@@ -51,6 +51,18 @@ test("where no such card can be played, a hand that begins anew at every save is
   expect(read.unread).toEqual(["a card drawn under the pointer: this hand lets go of its card as a save is opened, and no card that draws was found to play"]);
 });
 
+// Regression (2026-12-24, a game's lead): the slow way along began where the quick one had ended, so the last card was read first and "it goes back" to it.
+test("a hand that a busy machine passes cards over in is read again from its first card, and nothing is said of it", async ({ page }) => {
+  await open(page, "busy", false);
+  expect((await mannersOf(page, { counts: [10] })).found).toEqual([]);
+});
+
+// Regression (2026-12-24, the same): one card's large face was held against another's better version, which stands beside it and is larger.
+test("where a better version stands larger beside today's card, the place of the large one does not wander", async ({ page }) => {
+  await open(page, "grown", true);
+  expect((await mannersOf(page, { counts: [] })).found).toEqual([]);
+});
+
 // Regression (2026-12-24): of a game with rules of its own it was said that no hand could be laid, and then that nothing was wrong.
 test("a hand that cannot be laid is said not to have been looked at, and nothing is said to be well with it", async ({ page }) => {
   await open(page, "own", false);
@@ -65,6 +77,13 @@ for (const fault of ["covered", "wordless", "small", "flat", "wanders", "unmarke
     await open(page, fault, true);
     expect(said((await mannersOf(page, { counts: [] })).found)).toEqual([fault]);
   });
+
+test("a card whose press only picks it is known for one made better by the button beside the list", async ({ page }) => {
+  await open(page, null, true, true);
+  expect((await mannersOf(page, { counts: [] })).found).toEqual([]);
+  await open(page, "unmarked", true, true);
+  expect(said((await mannersOf(page, { counts: [] })).found)).toEqual(["unmarked"]);
+});
 
 test("what was found is said in a line for each kind, for whoever has a page open", async ({ page }) => {
   await open(page, "small", true);

@@ -102,6 +102,14 @@ describe("the Lake Eel on the page", () => {
     }
   });
 
+  // Regression (2026-12-24, seen at 844x390 and 667x331): the line of its blow ran through the "+1" of a Temper's, which could not be read.
+  it("leaves what one card lifts the next by above its line and its number on a phone", () => {
+    const page = render(laid([EEL], ["temper", "pick", "pick", "pick"]), "phone"), px = (style: string, of: string): number => Number(new RegExp(`(?:^|;)${of}:(-?[\\d.]+)px`).exec(style)![1]);
+    const line = /data-sign-range="stretch"[^>]*style="([^"]*)"/.exec(page)![1]!, gives = /style="([^"]*)"><span[^>]*><span data-gives=/.exec(page)![1]!, down = Number(/data-sign-range="stretch".*?translate\(-50%, ?([\d.]+)%\)/s.exec(page)![1]) / 100;
+    // The number is 20 px high, the "+1" 16, about its middle.
+    expect(px(gives, "top") + 8).toBeLessThanOrEqual(px(line, "top") + px(line, "height") - (1 - down) * 20);
+  });
+
   it("with nothing laid shows its Shock at 0, never a move that fizzles", () => {
     const s = laid([EEL], [null]);
     expect(head(s)).toEqual([["hit", 0], ["stretch", null]]);
@@ -607,10 +615,15 @@ describe("the King's walking house on the page", () => {
   });
 
   // As asked (2026-12-24): "If the two blocks are not marked, mark them with the same foot's shadow as an outline only, with its number".
-  it.each(["desk", "phone"] as const)("marks while it lies the two blocks its next step comes down on, as an outline with the number they are struck for then (%s)", (box) => {
-    const s = laid([{ key: "kinghouse", move: "Get Up" }], [], { len: 6, before: (es, c) => void Object.assign(Object.values(c.foes!)[0]!, { down: true, own: { past: 0, stepped: 1, first: es.enc.turn - 1 } }) });
-    const html = render(s, box), marks = [...html.matchAll(/data-foot="(\w+)" data-over="(\d)"[^>]*style="([^"]*)"/g)];
-    expect(marks.map((m) => [Number(m[2]) + 1, m[1], /dashed/.test(m[3]!), /gradient/.test(m[3]!)])).toEqual([[2, "next", true, false], [4, "next", true, false]]);
+  it.each(["desk", "phone"] as const)("marks while it lies the block it kicks in full, and the two blocks its next step comes down on as an outline with the number they are struck for then (%s)", (box) => {
+    const lies = (row: Row = []) => laid([{ key: "kinghouse", move: "Kick" }], row, { len: 6, before: (es, c) => void Object.assign(Object.values(c.foes!)[0]!, { down: true, next: 2, own: { past: 0, stepped: 1, first: es.enc.turn - 1 } }) });
+    const html = render(lies(), box), marks = [...html.matchAll(/data-foot="(\w+)" data-over="(\d)"[^>]*style="([^"]*)"/g)];
+    expect(marks.map((m) => [Number(m[2]) + 1, m[1], /dashed/.test(m[3]!), /gradient/.test(m[3]!)])).toEqual([[2, "next", true, false], [4, "next", true, false], [3, "falls", false, true]]);
     expect([...html.matchAll(/data-sign="foot-next" data-sign-n="(\d+)"/g)].map((m) => Number(m[1]))).toEqual([stepOf(true, 2), stepOf(true, 2)]);
+    const kick = (of: string) => [...of.matchAll(/data-sign="(kicks|trips)" data-sign-n="(\d+)"/g)].map((m) => [m[1], Number(m[2])]);
+    expect(kick(html)).toEqual([["kicks", stepOf(true, 1)]]);
+    // A wall there holds it, and nothing falls over for that.
+    const held = render(lies([null, null, { stands: { kind: "wall", health: 2 * stepOf(true, 1) } }]), box);
+    expect([kick(held), /data-foot="held" data-over="2"/.test(held), /data-sign="falls"/.test(held)]).toEqual([[["trips", stepOf(true, 1)]], true, false]);
   });
 });

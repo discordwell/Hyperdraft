@@ -1,8 +1,8 @@
-// The story's pictures painted whole (the coordinator, 2026-12-23): a page with a painting of its own shows that, and one
-// without is put together as before (art.tsx `panel`), so a painting is shown the day its file lands and nobody changes a
-// line for it. The file is `art-runs/yard-beast/final/gloss/whole.<key>.webp`, the page's key with its slash a dot
-// (`whole.scene.a3-end-gate.webp`), 1672 by 941; the painters' order names each (`art-runs/yard-beast/asks`). It is laid
-// in its frame as every page is, by what must stay in it (framing.ts `PAGE_KEPT`).
+// The story's pictures painted whole (the coordinator, 2026-12-23): a page with a painting of its own shows that, the day
+// its file lands, and nobody changes a line for it. The two with none yet are drawn (art.tsx `REDRAWN`). The file is
+// `art-runs/yard-beast/final/gloss/whole.<key>.webp`, the page's key with its slash a dot (`whole.scene.a3-end-gate.webp`),
+// 1672 by 941; the painters' order names each (`art-runs/yard-beast/asks`). It is laid in its frame as every page is, by
+// what must stay in it (framing.ts `PAGE_KEPT`).
 
 import type { Size } from "../../../packages/shell/src/game.ts";
 import { classWords, firstMark, warningWords } from "./skin/day_one.ts";

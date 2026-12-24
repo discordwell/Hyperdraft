@@ -95,7 +95,7 @@ export function shelfParts(fence: Pick<FenceDef, "cards" | "fixed" | "shopOnly">
 
 /**
  * New stock, rolled with rngKeys.fence(act, visit): 6 different cards (one at
- * half price), 3 relics, one removal. Card rarities follow a normal case's
+ * half price), 3 relics (one of them a common at `fence.cheapRelic`, where the game names a price), one removal. Card rarities follow a normal case's
  * offer odds (rule 123) without pity, or the odds `fence.odds` names; relics are
  * any non-boss relic not owned. The last `fence.shopOnly` cards are drawn from
  * the cards sold only here (content `shopOnly`; ask only-skating T3-coin-shop),
@@ -138,15 +138,18 @@ export function rollFenceStock(game: Game, run: RunState): FenceStock {
   const suits = mechRelicSuits(game, run);
   for (let j = 0; j < eco.fence.relics + economyValue(game, run, "fenceRelics"); j++) {
     const relicChoices = j < always && ownChoices.length > 0 ? ownChoices : anyRelic;
+    // The cheap one (content `Fence.cheapRelic`), while a common is left to sell.
+    const cheap = eco.fence.cheapRelic !== undefined && j === always ? anyRelic.filter((r) => relicDef(game.content, r).rarity === "common") : [];
+    const from = cheap.length > 0 ? cheap : relicChoices;
     // The first of the ordinary ones is drawn from those that suit what the run holds, where the game says which do.
-    const suited = suits !== null && relicChoices === anyRelic && !relics.some((r) => suits(r.relic)) ? relicChoices.filter(suits) : [];
+    const suited = suits !== null && relicChoices === anyRelic && !relics.some((r) => suits(r.relic)) ? from.filter(suits) : [];
     // Rule 129: an owned relic changes the stock only where it would have been drawn.
-    const relic = drawWeighted(run.seed, key, RELIC_ROLLS + j, suited.length > 0 ? suited : relicChoices, (r) => r, (r) => mechLikelier(game, run, r));
+    const relic = drawWeighted(run.seed, key, RELIC_ROLLS + j, suited.length > 0 ? suited : from, (r) => r, (r) => mechLikelier(game, run, r));
     if (relic === undefined) break;
     relicChoices.splice(relicChoices.indexOf(relic), 1);
     const rarity = relicDef(game.content, relic).rarity;
     if (rarity === "boss") throw new Error(`boss relic ${relic} in the Fence pool`);
-    relics.push({ relic, price: off(relicPrice(game, rarity)), sold: false });
+    relics.push({ relic, price: off(cheap.length > 0 ? eco.fence.cheapRelic! : relicPrice(game, rarity)), sold: false });
   }
   // Under the counter, a boss relic, after the others so the shelf's own rolls stand.
   const under = eco.fence.counter === undefined ? undefined : drawWeighted(run.seed, key, COUNTER_ROLL, relicPool(game, run, ["boss"]), (r) => r, (r) => mechLikelier(game, run, r));

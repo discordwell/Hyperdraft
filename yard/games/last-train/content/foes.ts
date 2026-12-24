@@ -56,14 +56,14 @@ export const HARD: Readonly<Record<FoeKey, Foe>> = FOE_ROWS;
  */
 const REGULAR = { hpBps: 8500, hitBps: { 1: 10000, 2: 9000, 3: 8500 }, boss: { 2: { hpBps: 8750, hitBps: 8500 }, 3: { hpBps: 7500, hitBps: 7000 } } } as const;
 
-/** What Regular takes of a foe's numbers: its act's shares, or a boss's for the bosses of Acts 2 and 3 and the models the Town builds. */
+/** What Regular takes of a foe's numbers: its act's shares, or a boss's for the bosses of Acts 2 and 3 and what the Town builds and throws. */
 type Share = { readonly hpBps: number; readonly hitBps: number };
-const shareOf = ({ act, role, data }: Foe): Share => (act !== 1 && (role === "boss" || data.role === "model") ? REGULAR.boss[act] : { hpBps: REGULAR.hpBps, hitBps: REGULAR.hitBps[act] });
+const shareOf = ({ act, role, data }: Foe): Share => (act !== 1 && (role === "boss" || data.role === "model" || data.role === "house") ? REGULAR.boss[act] : { hpBps: REGULAR.hpBps, hitBps: REGULAR.hitBps[act] });
 const regularHp = (hp: number, { hpBps }: Share): number => Math.round((hp * hpBps) / 10000);
 const regularHit = (n: number, { hitBps }: Share): number => Math.max(1, Math.min(n - 1, Math.round((n * hitBps) / 10000)));
 
 /** The words to the train whose number is one hit of the foe's. A number for each of something (`bill`, `pack`) stands as it is on both: the least off would halve it. */
-const HITS: readonly TrainEnemyEv[] = ["town", "kick", "call"];
+const HITS: readonly TrainEnemyEv[] = ["town", "kick", "call", "copies", "bet"];
 
 /** A move on Regular: each hit less; Block, Drag and Strength as they are. */
 const regularMove = (m: Move, share: Share): Move => ({ ...m, does: m.does.map((d): Does => ("hit" in d ? { ...d, hit: regularHit(d.hit, share) } : "train" in d && HITS.includes(d.train) ? { ...d, n: regularHit(d.n ?? 0, share) } : d)) });
@@ -73,12 +73,14 @@ const regularOther = <T extends { readonly hp: number }>(other: T, share: Share)
 
 /** A foe's train data on Regular. */
 function regularData(d: FoeData, share: Share): FoeData {
-  const { town, calls, then } = d;
+  const { town, calls, then, throws, bets } = d;
   return {
     ...d,
     ...(town === undefined ? {} : { town: { ...town, hp: regularHp(town.hp, share), step: regularHp(town.step, share), shell: regularHit(town.shell, share) } }),
     ...(calls === undefined ? {} : { calls: regularOther(calls, share) }),
     ...(then === undefined ? {} : { then: regularOther(then, share) }),
+    ...(bets === undefined ? {} : { bets: { ...bets, first: regularHit(bets.first, share) } }),
+    ...(throws === undefined ? {} : { throws: regularOther(throws, share) }),
   };
 }
 
@@ -119,12 +121,14 @@ export function startOf(key: FoeKey, nth: number): number {
 
 /** A foe's train data at both difficulties: Regular's, with Hard's numbers beside them (mechanics/train/data.ts `foeDataOf` picks). */
 function bothData(f: FoeData, hard: FoeData): FoeData {
-  const { town, calls, then } = f;
+  const { town, calls, then, throws, bets } = f;
   return {
     ...f,
     ...(town === undefined ? {} : { town: { ...town, hard: { hp: hard.town!.hp, step: hard.town!.step, shell: hard.town!.shell } } }),
     ...(calls === undefined ? {} : { calls: { ...calls, hard: hard.calls!.hp } }),
     ...(then === undefined ? {} : { then: { ...then, hard: hard.then!.hp } }),
+    ...(bets === undefined ? {} : { bets: { ...bets, hard: hard.bets!.first } }),
+    ...(throws === undefined ? {} : { throws: { ...throws, hard: hard.throws!.hp } }),
   };
 }
 

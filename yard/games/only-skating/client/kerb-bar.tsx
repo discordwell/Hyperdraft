@@ -1,5 +1,5 @@
 // What she has, on the kerb of every page between fights (kerb.tsx; docs/yard/only-skating/frame.md, section 1), left to
-// right: her health as the page's largest number with its plasters, her coin in nuts, what she owes the gods and what they
+// right: her health as the page's largest number with its plasters, her coin, what she owes the gods and what they
 // gave her, and her parts (`STANDS`). Each says itself when pointed at, and carries the same names on the page as in a
 // fight, by which what flies finds it (takings.tsx). The deck, the map, the wiki and the radio stand at the page's top
 // (corner.tsx); the act and its place are said by the map there.
@@ -59,7 +59,7 @@ function Said(props: { readonly tip: TipWords; readonly label: string; readonly 
 }
 
 /** Her coin, and after it what she owes and what she was given for it (`gods` false: they stand elsewhere). */
-export function Owns(props: ViewProps<Shape> & { readonly o: SkateObs; readonly s: Sizes; readonly gods?: boolean; /** Its number and its nuts have their feet on one line. */ readonly stands?: boolean; /** How much of the row what she owes may take. */ readonly wide?: number }) {
+export function Owns(props: ViewProps<Shape> & { readonly o: SkateObs; readonly s: Sizes; readonly gods?: boolean; /** Its number and its picture have their feet on one line. */ readonly stands?: boolean; /** How much of the row what she owes may take. */ readonly wide?: number }) {
   const { o, s } = props, m: Model = props.model, phone = props.box.form === "phone";
   // The coin as the replay has folded it, as the health is: a loot takes it on the blow.
   const gold = m.view?.gold ?? o.run.gold;
@@ -70,7 +70,7 @@ export function Owns(props: ViewProps<Shape> & { readonly o: SkateObs; readonly 
         purse={(waits) => (
           <span style={{ display: "contents" }} {...(waits ? { [ATTR.valueWaits]: "" } : {})}>
             <Said label={`Coin ${gold}`} gap={phone ? 3 : props.stands === true ? s.sign * 0.18 : 5} tip={{ title: `Coin ${gold}`, line: "Fights pay it. A shop takes it." }} style={{ marginLeft: s.gap * (phone ? 0.6 : 1.4), ...(props.stands === true ? { alignItems: "flex-end" } : {}) }}>
-              <KerbSign of="nuts" w={s.sign} h={s.sign} />
+              <KerbSign of="coins" w={s.sign} h={s.sign} />
               <span data-value-of={VALUE.gold} style={{ ...STENCIL, ...room(phone ? 2 : 3), ...(props.stands === true ? FOOT : {}), fontSize: s.n }}>{gold}</span>
             </Said>
           </span>
@@ -144,8 +144,8 @@ export function KerbRow(props: { readonly o: SkateObs; readonly style: CSSProper
  * the wiki and the radio stand at the page's top right (corner.tsx).
  */
 export const STANDS = {
-  desk: { foot: 20, hp: { x: 28, f: 80, gap: 14, to: 286, plaster: 56 }, nuts: { x: 367, sign: 38, f: 30 }, gods: 465, parts: { x: 868, px: 56, step: 64, clear: 14 } },
-  phone: { foot: 6, hp: { x: 10, f: 43, gap: 6, to: 140, plaster: 35 }, nuts: { x: 156, sign: 25, f: 24 }, gods: 216, parts: { x: 424, px: 24, step: 44, clear: 6 } },
+  desk: { foot: 20, hp: { x: 28, f: 80, gap: 14, to: 286, plaster: 56 }, coins: { x: 367, sign: 38, f: 30 }, gods: 465, parts: { x: 868, px: 56, step: 64, clear: 14 } },
+  phone: { foot: 6, hp: { x: 10, f: 43, gap: 6, to: 140, plaster: 35 }, coins: { x: 156, sign: 25, f: 24 }, gods: 216, parts: { x: 424, px: 24, step: 44, clear: 6 } },
 } as const;
 
 /** Its feet on that line. */
@@ -181,13 +181,13 @@ export function KerbBar(props: ViewProps<Shape>) {
   // Her parts stand where they do on every page, nearer her other things only where a narrow page has no room for them there.
   const n = o.run.relics.length, asks = at.parts.px * k + Math.max(0, n - 1) * at.parts.step * k;
   const from = Math.max(at.gods * k + owed + 2 * at.parts.clear * k, Math.min(at.parts.x * k, size.w - end - asks)), wide = Math.max(at.parts.px * k, size.w - end - from);
-  const s: Sizes = { edge: 0, gap: 0, hp: 0, plaster: 0, wide: 0, n: at.nuts.f * k, sign: at.nuts.sign * k, part: at.parts.px * k };
+  const s: Sizes = { edge: 0, gap: 0, hp: 0, plaster: 0, wide: 0, n: at.coins.f * k, sign: at.coins.sign * k, part: at.parts.px * k };
   return (
     <div data-region="kerb" style={{ position: "absolute", left: 0, top: size.h - h, width: size.w, height: h, zIndex: 1 }}>
       <KerbStone {...kerb} />
       <KerbRow o={o} style={{ left: 0, top: 0, width: size.w, height: h, alignItems: "flex-end", gap: at.parts.clear * k, padding: `0 ${size.w - (n === 0 ? size.w - end : from)}px ${at.foot * k}px ${at.gods * k}px` }}>
         <Health hp={m.view?.hp ?? o.run.hp} max={o.run.maxHp} healed={m.rest?.heal} k={k} />
-        <span style={{ ...stood(at.nuts.x * k, at.foot * k) }}><Owns {...props} o={o} s={s} gods={false} stands /></span>
+        <span style={{ ...stood(at.coins.x * k, at.foot * k) }}><Owns {...props} o={o} s={s} gods={false} stands /></span>
         <Owed o={o} s={s} h={42 * k} wide={from - at.gods * k} />
         <BehindItem o={o} />
         <span style={{ ...stood(from, at.foot * k) }}>

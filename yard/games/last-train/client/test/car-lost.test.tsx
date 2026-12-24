@@ -155,7 +155,7 @@ describe("a foe's hover", () => {
     };
     const each = "Timber: destroys your back carriage, unless you Highball this turn.";
     expect(tips("")).toEqual([each, `${each} Another foe takes carriage 2 first, so it takes none.`]);
-    const none = `${each} Nothing comes of it this turn.`;
+    const none = `${each}\nNothing comes of it this turn.`;
     expect(tips(":hb")).toEqual([none, none]);
   });
 });
@@ -278,7 +278,9 @@ describe("what a foe has of its own", () => {
     const { badgeOf } = await import("../table.tsx");
     const signs = new Map<string, string>();
     for (const [kind, d] of Object.entries(game.content.enemies)) {
-      const { at: _at, role: _role, town: _town, ...own } = (d.mech as Record<string, Record<string, unknown>>)[TRAIN]!;
+      // What the Company Town throws is on its bar, at half its health (ahead.test.tsx holds it there).
+      // What the Riverboat Queen bets stands over her as a count, beside what she hits for (queen.test.tsx).
+      const { at: _at, role: _role, town: _town, throws: _throws, bets: _bets, ...own } = (d.mech as Record<string, Record<string, unknown>>)[TRAIN]!;
       const badge = badgeOf(foeDataOf(game, enemyId(kind)));
       expect([kind, badge?.signs.length ?? 0, badge?.rules.length ?? 0]).toEqual([kind, Object.keys(own).length, Object.keys(own).length]);
       for (const s of badge?.signs ?? []) {
@@ -345,8 +347,8 @@ describe("a foe's word to the train", () => {
     }));
     expect([...drawn.values()].filter((d) => d.glyph === "act")).toEqual([]);
     expect([drawn.get("kick"), drawn.get("call")]).toEqual([{ glyph: "kick", n: null }, { glyph: "arrive", n: null }]);
-    // Those two deal the same thing: a hit for each of something.
-    const apart = [...drawn].filter(([w]) => w !== "bill" && w !== "pack").map(([, d]) => d.glyph);
+    // Those three deal the same thing: a hit, for each of something or for what the carriages dealt.
+    const apart = [...drawn].filter(([w]) => w !== "bill" && w !== "pack" && w !== "copies").map(([, d]) => d.glyph);
     expect(new Set(apart).size).toBe(apart.length);
   });
 });

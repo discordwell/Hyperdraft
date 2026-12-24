@@ -29,7 +29,7 @@ export function wikiTakes<G extends GameShape>(store: Store<G>, e: KeyPress & { 
   if (store.game.wiki?.frame === undefined || !isWikiKey(e.key) || e.repeat || e.ctrlKey || e.metaKey || e.altKey || e.defaultPrevented === true || typing(e.target)) return false;
   if (drags.get() !== null && drags.get()!.carried !== true) return false;
   e.preventDefault();
-  // Regression (Delve!, 2026-12-24): with the list of UNDO open the page under it is still, so nothing on it was lit and the wiki
+  // Regression (2026-12-24): with the list of UNDO open the page under it is still, so nothing on it was lit and the wiki
   // opened at how to play, and Escape shut the list under it first. The list goes before the page is read.
   if (store.getSnapshot().shell.way === true) flushSync(() => store.closeWay());
   openByKey(wiki, pointedAt(), e);

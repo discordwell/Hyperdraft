@@ -5,7 +5,7 @@
 // wiki data), numbered and grouped as the bible numbers them (data/rules.json).
 
 import type { ActNo, CardDef, CardSymbol, CaseDef, CaseTier, CastRef, EnemyDef, EnemyId, Game, RelicDef, TextCtx, WikiData } from "@yard/core";
-import { answerSays, caseSlots, cardLabel, cardTextAt, enemiesOfCase, enemyMaxHp, faceSymbols, hasEnergyPool, initialRun, insteadOf, mechCardHead, mechCardText, opsIn, relicText, seed, starterTier, tierMark, topTier, upgradeText, withVoice, wordsOf } from "@yard/core";
+import { answerSays, caseSlots, cardLabel, cardTextAt, enemiesOfCase, enemyMaxHp, faceSymbols, hasEnergyPool, initialRun, insteadOf, isOffered, mechCardHead, mechCardText, opsIn, relicText, seed, starterTier, tierMark, topTier, upgradeText, withVoice, wordsOf } from "@yard/core";
 import type { EnemyLook, GameArt, PersonPicture } from "./art.ts";
 import { foldsFrom, spoilerFoe } from "./ask.ts";
 import type { Behaviour, Called } from "./behaviour.ts";
@@ -314,14 +314,14 @@ function intentIcons(art: GameArt, terms: readonly Term[], enemies: readonly Ene
   return [...out.values()].sort((x, y) => FAMILY_ORDER.indexOf(x.family) - FAMILY_ORDER.indexOf(y.family));
 }
 
-/** The game without the foes its wiki says no fight sends (own.ts `foe`), and the cards nothing gives (`gone`). */
+/** The game without the foes its wiki says no fight sends (own.ts `foe`), and without the cards nothing gives: those that left it (core `Content.notOffered`) and those its wiki names (own.ts `gone`). Only a run begun before holds one. */
 function metGame(game: Game, own: WikiOwn): Game {
-  const { foe, gone } = own;
-  if (foe === undefined && gone === undefined) return game;
-  const { enemies, cards } = game.content;
-  return { ...game, content: { ...game.content,
-    ...(foe === undefined ? {} : { enemies: Object.fromEntries(Object.entries(enemies).filter(([id]) => foe(id) !== null)) }),
-    ...(gone === undefined ? {} : { cards: Object.fromEntries(Object.entries(cards).filter(([id]) => !gone.includes(id))) }),
+  const { content } = game, { foe } = own, gone = new Set<string>([...(content.notOffered ?? []), ...(own.gone ?? [])]);
+  if (foe === undefined && gone.size === 0) return game;
+  return { ...game, content: {
+    ...content,
+    ...(foe === undefined ? {} : { enemies: Object.fromEntries(Object.entries(content.enemies).filter(([id]) => foe(id) !== null)) }),
+    ...(gone.size === 0 ? {} : { cards: Object.fromEntries(Object.entries(content.cards).filter(([id]) => !gone.has(id))) }),
   } };
 }
 
@@ -340,8 +340,9 @@ export function buildModel(source: { readonly game: Game; readonly wiki: WikiDat
   const covers = new Map<number, string[]>();
   for (const e of examples) for (const n of e.teaches) covers.set(n, [...(covers.get(n) ?? []), e.id]);
   const tc = textCtx(game);
-  // A card a favor is thrown as is no card of a deck: people.html tells what each does.
-  const cards = Object.values(game.content.cards).filter((c) => c.type === "junk" || c.favor !== true).map((c) => cardFacts(game, art, terms, c, source.own.cardType));
+  // A card a favor is thrown as is no card of a deck: people.html tells what each does. One no run is offered is kept for the
+  // runs saved with it, and nobody can find it.
+  const cards = Object.values(game.content.cards).filter((c) => isOffered(game, c.id)).filter((c) => c.type === "junk" || c.favor !== true).map((c) => cardFacts(game, art, terms, c, source.own.cardType));
   const relics = Object.values(game.content.relics).map((r) => {
     const text = relicText(tc, r);
     return { def: r, slug: slugOf(r.id), text, terms: termsIn(terms, text), art: art.relic(r.id) };

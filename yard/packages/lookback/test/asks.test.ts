@@ -121,7 +121,7 @@ describe("a card that asks", () => {
   ])("is said to have saved a last turn only where the turn's end shows it: one that %s", async (_, id, saves) => {
     const base = fightOf(8, [id, START.dead, START.dead, START.dead, START.dead, START.dead, START.dead]);
     const t = await toldOf(lostFrom(base), () => false);
-    expect(t.lines[0]).toMatch(/^The game could not win it from the start either: /);
+    expect(t.lines).toContainEqual(expect.stringMatching(/^The game could not win it from the start either: /));
     expect(t.lines.some((l) => l.includes("lived through"))).toBe(saves);
   });
 

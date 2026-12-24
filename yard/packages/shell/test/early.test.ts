@@ -36,7 +36,7 @@ const NUMBER = /-?\d+(?:\.\d+)?(?:e-?\d+)?/g;
 const bare = (html: string): string => html.replace(/data:image\/(?:svg\+xml|webp)[^&"]*/g, "").replace(/animation-delay:-?[\d.]+m?s/g, "").replace(/\ue001\d+\ue002/g, "").replace(/<span[^>]*data-past-run=.*?<\/svg><\/span>/g, "");
 
 /** What would ask the network for something: an address that is neither a drawing's mark, nor written out in the page itself, nor a place in it. */
-const ASKS = /\bsrc="(?!data:)|url\((?!(?:&quot;|["'])?(?:\ue001|data:|#))|<link\b|@import/;
+const ASKS = /\bsrc="(?!data:)|url\((?!(?:&quot;|["'])?(?:\ue001|data:|#|%23))|<link\b|@import/;
 
 describe("the title before the script", () => {
   // Regression (2026-12-24): a title that brings its own letters written out in its rules was taken for one that asks for them.
@@ -133,6 +133,12 @@ describe("the title before the script", () => {
   });
 
   // Regression (2026-12-23): DELVE!'s blocks are a drawing in its page's own rules, whose quotes React leaves as they are, and its first title had no name.
+  // Regression (2026-12-24): what one part of an <img>'s own drawing names of another was blanked as a file's address is, and a title's round signs stood square until the script came.
+  it("leaves a drawing an <img> holds as it is, with what its parts name of one another", () => {
+    const img = `<img src="data:image/svg+xml;charset=utf-8,${encodeURIComponent('<svg><g clip-path="url(#in)" fill="url(#rim)"/></svg>')}"/>`;
+    expect(quietMarkup(img)).toEqual({ text: img, drawings: [] });
+  });
+
   it("keeps a drawing in the page's own rules", () => {
     const rules = (picture: string) => `h1{background:url("${picture}") 0 0/100% 100% no-repeat}`;
     const { text, drawings } = quietMarkup(renderToStaticMarkup(createElement("style", null, rules(`data:image/svg+xml,${encodeURIComponent("<svg/>")}`) + rules("/b.png"))));
