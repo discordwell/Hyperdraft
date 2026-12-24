@@ -595,8 +595,13 @@ function RoadSigns(props: { readonly map: MapFacts; readonly geo: ZineGeometry }
 
 /** Where Lord Alabaster's dome stands on an act's page, in stops: how wide, and how far its foot is over the road's end. Inside it (Act 3) and past it, nowhere. */
 const DOME: Readonly<Record<number, { readonly wide: number; readonly up: number }>> = { 1: { wide: 3.7, up: 1.15 }, 2: { wide: 6.6, up: 0.4 } };
-/** How tall he whose dome it is stands before it, in stops. */
-const AT_THE_DOME = 1.15;
+/** How large a boss may stand at the road's end, and how far below its middle his feet are, in the last stop's rings. */
+const BOSS_IN_RINGS = { tall: 1.5, broad: 1.45, foot: 0.46 } as const;
+/**
+ * Where he whose dome it is stands before it: so many stops tall, and off the last stop so many stops to the left and
+ * rings up, between the roads' last column and the head of whoever waits there.
+ */
+const AT_THE_DOME = { tall: 1.15, left: 1, up: 0.9 } as const;
 /** The dome's picture: its shape, its foot's share off the bottom, and the share of its width the dome fills. */
 const DOME_PICTURE = { wide: 1200 / 480, foot: 0.03, fills: 0.95 } as const;
 
@@ -612,13 +617,13 @@ function Dome(props: { readonly map: MapFacts; readonly geo: ZineGeometry; reado
   const wide = (geo.stop * size.wide) / DOME_PICTURE.fills, high = wide / DOME_PICTURE.wide;
   // As near the road's end as the page is wide enough for, a little of it past the edge where it is near.
   const left = Math.min(p.x - wide / 2, props.w - wide * 0.94);
-  const him = map.bosses?.[0], top = p.y - geo.stop * size.up - high * (1 - DOME_PICTURE.foot);
+  const him = map.bosses?.[0], top = p.y - geo.stop * size.up - high * (1 - DOME_PICTURE.foot), tall = geo.stop * AT_THE_DOME.tall;
   return (
     <>
       <div data-region="dome" aria-hidden="true" style={{ position: "absolute", left, top, width: Math.min(wide, props.w - left), height: high, overflow: "hidden", pointerEvents: "none", maskImage: "linear-gradient(#000 84%, transparent)" }}>
         <Art artKey="thing/dome" w={wide} h={high} fit="contain" />
       </div>
-      {him !== undefined && <AtTheDome kase={him.case} name={him.name} act={him.act} hard={props.hard} x={left} y={top + high} tall={geo.stop * AT_THE_DOME} />}
+      {him !== undefined && <AtTheDome kase={him.case} name={him.name} act={him.act} hard={props.hard} x={p.x - geo.stop * AT_THE_DOME.left} y={p.y - geo.sizeOf(last, false) * AT_THE_DOME.up} tall={tall} />}
     </>
   );
 }
@@ -639,9 +644,6 @@ function AtTheDome(props: { readonly kase: string; readonly name: string; readon
   );
 }
 
-/** How large a boss may stand at the road's end, in the last stop's rings. */
-const BOSS_IN_RINGS = { tall: 1.5, broad: 1.45 } as const;
-
 /**
  * Whoever this run was dealt at the end of the act's road, standing at the last stop in the place of a sign, and on his foot
  * the sign of what he does. The ring under him is the stop. A picture, never a control.
@@ -653,8 +655,8 @@ function AtTheEnd(props: { readonly map: MapFacts; readonly geo: ZineGeometry; r
   const p = geo.at(last.id), ring = geo.sizeOf(last, false), most = { tall: ring * BOSS_IN_RINGS.tall, broad: ring * BOSS_IN_RINGS.broad };
   const px = Math.max(16, Math.round(ring * 0.2));
   return (
-    <div data-region="at-the-end" aria-hidden="true" style={{ position: "absolute", left: Math.min(p.x, props.w - most.broad / 2 - 2), top: p.y + ring * 0.46, pointerEvents: "none" }}>
-      <StopFigure who={{ art: cutOut(who) }} most={most} />
+    <div data-region="at-the-end" aria-hidden="true" style={{ position: "absolute", left: p.x, top: p.y + ring * BOSS_IN_RINGS.foot, pointerEvents: "none" }}>
+      <StopFigure who={{ art: cutOut(who) }} most={most} edge={props.w - 2 - p.x} />
       <DoesTag kase={last.case!} hard={props.hard} px={px} y={2} />
     </div>
   );
