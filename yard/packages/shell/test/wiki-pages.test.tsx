@@ -70,6 +70,17 @@ describe("the wiki's pages", () => {
     expect([slow, last].map((s) => [s!.includes("wk-asked-for"), words(`<${s!.split("<h2")[0]!.replace(/<div $/, "")}`)])).toEqual([[true, "Slow It acts next turn."], [false, "Last"]]);
   });
 
+  // The card games' lead, 2026-12-24: "the table knows why this one cannot attack now, and the search can only give the rule".
+  it("answer a question with what the page has to say to it now, before the rule, and first of those asked", () => {
+    const ask = (id: string, q: string, a: string) => ({ id, on: "t:hit" as const, q, a }), e: Partial<Entries> = { words: [{ id: "hit", name: "Hit", short: "It hurts." }], asks: [ask("why-not", "Why does it not attack?", "It came in this turn."), ask("why-late", "Why does it attack late?", "It is slow.")] };
+    const of = (reasons?: LitPage["reasons"]) => {
+      const lit = { ...LIT, ...(reasons === undefined ? {} : { reasons }) }, found = resultsOf(wikiOf(e), "why does it attack", ALL_SEEN, new Set(), reasons)!;
+      return [found.order.map((r) => r.ask?.id), words(drawn(e, <Found found={found} chosen={0} lit={lit} line="" />).split("wk-hits")[0]!)];
+    };
+    expect(of()).toEqual([["why-not", "why-late"], expect.stringContaining("Why does it not attack? It came in this turn.")]);
+    expect(of([{ ask: "why-late", says: "The bear is tapped." }])).toEqual([["why-late", "why-not"], expect.stringContaining("Why does it attack late? Now The bear is tapped. It is slow.")]);
+  });
+
   it("keep a sign of what is still ahead until that is open", () => {
     const e: Partial<Entries> = { foes: [{ ...squid(2), waits: { act: 2 } }], signs: [{ sign: "ink", name: "Ink", line: "It hides.", to: "e:squid_2", looks: "a black cloud" }] };
     const at = (act: number) => resultsOf(wikiOf(e), "black cloud", { act, met: new Set() }, new Set())!.order.map((r) => r.to);
@@ -122,8 +133,16 @@ describe("what stands on the page now, as a list", () => {
     expect(cards).toEqual([{ id: "brace", tier: 0, n: 2 }, { id: "brace", tier: 1, n: 1 }]);
     expect([laid.map((r) => r.to), rest.map((r) => r.to)]).toEqual([["c:bite"], ["t:energy"]]);
     const html = drawn(entries, <NowPage lit={lit} />);
-    expect(words(html)).toBe("The Pack Turn 1 Wolf 7 / 20 Now 6 Next 7 Burn 3 It burns off next turn. Wolf ×2 20 / 20 Now 6 Next 7 Your hand 3 ×2 Brace Gain 8. In play Bite It bites as the turn ends. Everything else here Energy 3 Pays for cards.");
+    expect(words(html)).toBe("The Pack Turn 1 Wolf 7 / 20 Now 6 Next 7 Burn 3 It burns off next turn. Wolf ×2 20 / 20 Now 6 Next 7 Your hand 3 ×2 Brace Gain 8. In play Bite It bites as the turn ends. Also here Energy 3 Pays for cards.");
     for (const to of ["e:wolf", "c:brace", "c:bite", "t:burn", "t:energy"]) expect(html).toContain(`data-wk-to="${to}"`);
+  });
+
+  // The card games' lead, 2026-12-24: a head for each side of the table, and "what lies in a pile and is not drawn".
+  it("has what the page puts under heads of its own there, and with it what lies there undrawn", () => {
+    const there = [thing("c:bite", { under: "Yours", title: "Bite", says: "It bites." }), thing("c:bite", { under: "Yours", title: "Bite", says: "It bites." }), thing("t:energy", { under: "Theirs" }), thing("t:burn"), thing("c:brace")];
+    const piles = [{ name: "Your graveyard", things: [{ to: "c:brace", tier: 1 }, { to: "c:brace" }, { to: "c:brace" }, { to: "c:gone" }] }, { name: "Theirs", things: [{ to: "c:bite" }] }];
+    const html = drawn(entries, <NowPage lit={{ ...LIT, things: there, stands: () => there.map(() => null), piles, fight: { id: "none", turn: 2 } }} />);
+    expect(words(html)).toBe("On the page Turn 2 In play Brace Gain 5. Yours 2 Bite ×2 It bites. Theirs 2 Energy Pays for cards. Bite Gain 5. Also here Burn It takes 3 health each turn. Your graveyard 3 Brace+ Gain 8. Brace ×2 Gain 5.");
   });
 
   // Regression (2026-12-24, seen in a build): "You 6" stood over "Health 47 of 64", the number of his Block.
