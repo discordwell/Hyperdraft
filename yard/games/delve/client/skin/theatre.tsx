@@ -410,6 +410,10 @@ export function Theatre(props: StageProps) {
     }
     function draw() {
       end.drew();
+      // The page goes, and the browser is about to keep its picture (packages/shell/src/app/turn.ts): it is the last one drawn.
+      // Regression (the lesson filmed, 2026-12-24): a board that opened while the one before still played had Wren home and
+      // whoever she had felled gone in one frame, and that was the picture which faded.
+      if ("goesFrom" in document.documentElement.dataset) return;
       const p = latest.current, { w, h } = p.scene.rect;
       fitCanvas(el, w, h, p.scale, p.form);
       gpu.begin(w, h);
