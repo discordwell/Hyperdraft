@@ -168,8 +168,8 @@ export type FoeRole = "hangman" | "hook" | "town" | "model" | "house" | "devil" 
  *   it takes `step` more (foe-words/bursts.ts; Old Bessemer).
  *
  * `bets`: what the Riverboat Queen's word `bet` goes by, which says it, so it wears no badge: her first bet (`hard`: on
- * Hard), and how far above her last start she starts again once she has won one, more the higher she is. At half her health
- * she bets on Block instead of damage, for the rest of the fight (foe-words/bets.ts `changesGame`).
+ * Hard), and how far above her last start she starts again once she has won one, more the higher she is. At two thirds
+ * of her health she bets on Block instead of damage, for the rest of the fight (foe-words/bets.ts `changesGame`).
  */
 export type FoeData = {
   readonly at: Trouble;
@@ -227,7 +227,8 @@ export type FoeCar = "rear" | "front" | "third" | "middle" | "newest" | "hardest
  * - `cast`: casts a copy of each carriage that has none. `copies`: one hit of n, and for each copy half of what its carriage
  *   has dealt this turn (foe-words/copies.ts).
  * - `bet`: settles the bet that stands (`FoeData.bets`; n her first): dealt that much damage since her last move, or met by
- *   that much Block in her second game, she loses as much health and hits nobody; with less, she hits for it (foe-words/bets.ts).
+ *   that much Block in her second game, she loses as much health and hits nobody; with less, she hits for it. One made as the
+ *   turn ends she doesn't settle in it (foe-words/bets.ts).
  */
 export type TrainEnemyEv = "drag" | "pull" | "town" | "tip" | "cut" | "kick" | "bill" | "pack" | "crash" | "rob" | "call" | "halve" | "turn" | "ash" | "cast" | "copies" | "bet" | `${"board" | "hook" | "light" | "freeze"}:${FoeCar}`;
 
@@ -594,7 +595,7 @@ export type RoadRun = {
  *   then `cast` (card, flatcar, foe) for each. `gives` (card, flatcar, foe; n): what a copy adds to the foe's next hit.
  *   `melts` (card, flatcar): a copy goes with its carriage.
  * - `betMet`, `betMissed` (foe; n the bet): a foe's bet is settled, what it costs her or what she hits for told next.
- *   `newGame` (foe; n what she bets now): at half her health she calls off the bet that stood, and bets on Block.
+ *   `newGame` (foe; n what she bets now): at two thirds of her health she calls off the bet that stood, and bets on Block.
  * - `closeUp` (flatcar): the place of a boxcar that is gone leaves the train, and each one behind it moves up. Quiet.
  * Money taken and a foe called are core's own events (`gold`, `arrived`).
  */

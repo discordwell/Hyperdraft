@@ -20,6 +20,7 @@ import { BERTH, CINDER, FIGHTS, FIGHT_KEYS, foe } from "../../content/keys.ts";
 import { foeOrder } from "../../../../packages/wiki/src/behaviour.ts";
 import { ashTuning } from "../../mechanics/ash/tuning.ts";
 import { KINDS } from "../../mechanics/train/cards.ts";
+import { changesAt } from "../../mechanics/train/foe-words/bets.ts";
 import { trainTuning } from "../../mechanics/train/tuning.ts";
 import { terms } from "../../wiki/terms.ts";
 import type { AshState, TrainRun } from "../../mechanics/types.ts";
@@ -1278,23 +1279,33 @@ export const PROOFS: Proofs = {
       expect([hers(short).hp, short.run.hp]).toEqual([healthOf("riverboat_queen") - BET + 1, HP - BET]);
     },
   },
-  "queen-half": {
+  "queen-block": {
     says: "fact",
-    shows: "A Headbutt that takes her to half with her bet not met calls it off, and she bets on Block, a step above her first bet. As much Block as that when the turn ends costs her as much health and no hit lands. With 1 Block she hits for the bet less that 1.",
+    shows: "A Headbutt that takes her to two thirds with her bet not met calls it off, and she bets on Block, a step above her first bet. As much Block as that when the turn ends costs her as much health and no hit lands. With 1 Block she hits for the bet less that 1. Where a Highball takes her there, she does neither, whatever the Block, and the same bet is there the turn after.",
     run: () => {
-      const half = Math.floor(healthOf("riverboat_queen") / 2);
+      const there = changesAt(healthOf("riverboat_queen"));
       const start = edit(buildExampleState(game, fightOf("a1_queen", QUEEN, [...many("Head", "headbutt", 5), ...spare(25)])), (es, t) => {
         const her = es.enc.enemies[0]!;
-        her.hp = half + HEADBUTT;
+        her.hp = there + HEADBUTT;
         t.fight.notes[`betMark:${her.uid}`] = her.hp;
       }, game);
       const played = take(start, `play:${Object.values(start.run.deck)[0]!.uid}:e1`).state;
       const second = BET + QUEENS_STEP;
-      expect([hers(start), hers(played)]).toEqual([{ hp: half + HEADBUTT, on: "damage", bet: BET, count: 0 }, { hp: half, on: "block", bet: second, count: 0 }]);
+      expect([hers(start), hers(played)]).toEqual([{ hp: there + HEADBUTT, on: "damage", bet: BET, count: 0 }, { hp: there, on: "block", bet: second, count: 0 }]);
       const after = (block: number) => take(edit(played, (es) => void (es.enc.player.block = block), game), "endTurn:").state;
       const [met, less] = [after(second), after(1)];
-      expect([hers(met), met.run.hp]).toMatchObject([{ hp: half - second, on: "block", bet: 2 * second }, HP]);
-      expect([hers(less), less.run.hp]).toMatchObject([{ hp: half, on: "block", bet: second + QUEENS_STEP }, HP - (second - 1)]);
+      expect([hers(met), met.run.hp]).toMatchObject([{ hp: there - second, on: "block", bet: 2 * second }, HP]);
+      expect([hers(less), less.run.hp]).toMatchObject([{ hp: there, on: "block", bet: second + QUEENS_STEP }, HP - (second - 1)]);
+      // A Headbutt coupled and the Highball after it take her there, and it activates once more as the next turn starts.
+      const near = (block: number) => edit(start, (es, t) => {
+        const her = es.enc.enemies[0]!;
+        her.hp = t.fight.notes[`betMark:${her.uid}`] = there + 1;
+        es.enc.player.block = block;
+      }, game);
+      for (const block of [0, second]) {
+        const pulled = take(near(block), `endTurn:${Object.values(start.run.deck)[0]!.uid}@1:hb`).state;
+        expect([hers(pulled), pulled.run.hp]).toMatchObject([{ hp: there + 1 - 3 * BUTT, on: "block", bet: second }, HP]);
+      }
     },
   },
   "queen-next": {

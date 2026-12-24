@@ -113,7 +113,7 @@ export const TRAIT_SIGNS: Readonly<Record<FoeTrait, { readonly glyph: "in-the-wa
   herd: { glyph: "cows", title: "Don't hurt them" },
   calls: { glyph: "arrive", title: "Calls for help" },
   then: { glyph: "then", title: "Fights on" },
-  // On its bar at half, not among its badges (table.tsx `halfOf`).
+  // On its bar at half, not among its badges (table.tsx `barMarkOf`).
   throws: { glyph: "house", title: "Throws a house" },
   keeps: { glyph: "hook", title: "Keeps carriages" },
   bursts: { glyph: "bursts", title: "Bursts" },

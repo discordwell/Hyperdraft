@@ -87,7 +87,7 @@ export type FoeHit = { readonly struck: number | null; readonly amount: number; 
  * pass; the one that stands where it would have taken it off, with the damage that one took (`wears`); the money and the Heat it takes; whether it turns the train round. A foe that moves again in the turn has an act
  * for each move, and `move` is the one it shows only then, as it stands as it makes it; null for the move its plate shows.
  * `gained`: the Block the one its hook takes gained in the last pass, absent for none.
- * `bet`: the bet it settles, as it stood then. Absent for none.
+ * `bet`: the bet it settles, as it stood then, or the one it lets stand, made as this turn ends. Absent for none.
  * `loses`: the cards of the carriages destroyed in it, by its hits or by its move.
  * `bursts`: it bursts in place of its move, and the health it loses by it; absent for one that makes its move.
  * `casts`: the cards it casts a copy of. `gives`: what each copy adds to its hit, by the card it is of.
@@ -176,6 +176,8 @@ export type TurnAhead = {
   readonly arrives: readonly { readonly foe: number; readonly key: string; readonly came: number; readonly hp: number; readonly on: number | null }[];
   /** A carriage a foe stands on activates all the same then (language.ts `worksBoarded`). */
   readonly worksBoarded: boolean;
+  /** The bets that stand as the player next acts, each of a foe whose health is sure then: the pass her turn opens with can bring the Riverboat Queen to her new game. */
+  readonly bets: readonly Bet[];
   /** The carriages that burn up as this turn ends or as the next one does, or null when none does. */
   readonly fire: FireAhead | null;
 };
@@ -275,6 +277,7 @@ type Read = {
   readonly cows: readonly CowsClimb[];
   readonly arrives: readonly { readonly foe: number; readonly key: string; readonly came: number; readonly on: number | null }[];
   readonly worksBoarded: boolean;
+  readonly bets: readonly Bet[];
   readonly beforeActs: Moment;
   readonly beforeDraw: Moment;
   /** The next hand was drawn: the fight was not over by then. */
@@ -654,6 +657,8 @@ function readOn(game: Game, state: GameState, payload: string, draw: Draw, befor
       while (uid !== undefined && (hp.get(uid) ?? 0) <= 0) uid = row.shift();
       acted = uid ?? null;
       if (uid !== undefined) acts.push((act = { foe: uid, move: again ? intentNow(es, uid as EnemyUid) : null, hits: [], drag: 0, boards: null, takes: null, wears: null, loses: [], lights: null, builds: false, rests: null, robs: 0, lets: 0, turns: false, casts: [], gives: {}, grows: null }));
+      const waits = act === null ? undefined : betsOn(ctxOf(es, s)).find((b) => b.foe === act!.foe && b.waits);
+      if (waits !== undefined) act!.bet = waits;
       again = false;
     }
   };
@@ -692,6 +697,7 @@ function readOn(game: Game, state: GameState, payload: string, draw: Draw, befor
     cows,
     arrives: arrives.map((x) => ({ ...x, on: standsOn(s, x.foe) })),
     worksBoarded: holdsNow(ctxOf(es, s), "worksBoarded"),
+    bets: betsOn(ctxOf(es, s)),
     beforeActs: beforeActs ?? moment(),
     beforeDraw: beforeDraw ?? moment(),
     drew: beforeDraw !== null,
@@ -885,6 +891,7 @@ function aheadOf(game: Game, state: GameState, payload: string, before: Before):
     cows: r.cows,
     arrives: r.arrives.map((x) => ({ ...x, hp: r.hp.get(x.foe)! })),
     worksBoarded: r.worksBoarded,
+    bets: r.bets.filter((b) => foes[String(b.foe)]?.sure === true),
     // Where some draw wins the fight and some other does not, the fires are told off one that goes on.
     fire: fireOf(all.find((x) => x.later !== null) ?? r, same, health, (f) => (all.length === 1 || !all.some((x) => x.mixed || x.later?.mixed === true)) && alike(all, f)),
   };
@@ -1049,6 +1056,7 @@ function over(state: GameState, stood: readonly number[], hp: number): TurnAhead
     cows: [],
     arrives: [],
     worksBoarded: false,
+    bets: [],
     fire: null,
   };
 }
