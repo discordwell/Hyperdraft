@@ -48,6 +48,13 @@ export const crowds = (a: Lain, b: Lain, dx = 0, dy = 0): number => NUMBERS * co
   + (covers(a.hull, b.numbers, dx, dy) && UNDER * under(a.body, b.numbers, dx, dy)) + (covers(a.numbers, b.hull, dx, dy) && UNDER * under(b.body, a.numbers, -dx, -dy))
   + (covers(a.hull, b.hull, dx, dy) && HULLS * b.body.reduce((sum, part) => sum + (covers(a.hull, part, dx, dy) && under(a.body, part, dx, dy)), 0));
 
+/** How far above or below its flags the name of a depth stands, `x` from the edge: on no number, where there is a place beside them. */
+export function nameAt(y: number, x: number, m: Metrics, light: number, boats: Iterable<Lies>): number {
+  const w = m.phone ? 84 : 102, name: Box = { x: x + w / 2, y, w, h: 24 }, numbers = [...boats].map((b) => numbersOf(b, m, light)).map((o) => ({ ...o, x: Math.max(o.x, o.w / 2 + 4) }));
+  const lies = [0, 0.24, -0.24, 0.4, -0.4].map((by) => ({ by: by * m.pitch, on: numbers.reduce((n, o) => n + covers(name, o, 0, by * m.pitch), 0) }));
+  return lies.reduce((best, it) => (it.on < best.on ? it : best)).by;
+}
+
 /** Up or down by so many heights, aside by so many widths. */
 const SHIFTS = [0, -0.3, 0.3, -0.6, 0.6, -1.05, 1.05, -1.6, -2.1].flatMap((dy) => [0, -0.12, 0.12, -0.25, 0.25, -0.38, 0.38, -0.5, 0.5, -0.7, 0.7].map((dx): [number, number] => [dy, dx]));
 export interface Tags { b: Berth; at: { x: number; y: number }; w: number; h: number; tall: number; grip: number; /** Who is first to choose. */ rank: number }

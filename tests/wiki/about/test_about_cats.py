@@ -52,6 +52,8 @@ def test_what_beats_each_cat():
             answering = least(lambda n: fight(key, f"sneaky:{n}") == 1)
             assert re.search(rf"an? {answering} or more", said[c.name]) and ("worst one" in said[c.name]) == (answering > max(x.number for x in CATS.values())), c.name
             assert (key in won(key, "sneaky:12").at(0, "sunbeam")) == (c.breed == "fluffy"), c.name
+        loaf = c.number > 1 and (fight("shadowloaf", key) == 0 or c.breed != "scrappy" and fight(key, "shadowloaf") == 1)  # a Scrappy lead every small cat beats
+        assert loaf == ("The Shadow Loaf" in said[c.name]), c.name
     assert fight("sneaky:3", "sneaky:4", lies="sneaky:0@couch") == 0
 
 

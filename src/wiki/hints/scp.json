@@ -113,7 +113,7 @@
   },
   {
    "ask": "Which cell should I break into?",
-   "answer": "One with little heat, where a lie burns only one card. A hot cell with doors in front is often a monster: go there with enough cards and money. Try the office when its door is cheap: you may find a monster in their hand.",
+   "answer": "One with little heat, where a lie burns only one card, or 3 if it is [The Answer Box]. A hot cell with doors in front is often a monster: go there with enough cards and money. Try the office when its door is cheap: you may find a monster in their hand.",
    "also": [
     "where should i break in",
     "which cell is best",
@@ -184,7 +184,7 @@
   },
   {
    "ask": "How many cards should I keep?",
-   "answer": "As the thieves always more than the next lie would burn: one, and one more for each heat on it. Against the Night Shift and the Black Files end your turn with four.",
+   "answer": "As the thieves always more than the next lie would burn: one, and one more for each heat on it, and 2 more in case it is [The Answer Box]. Against the Night Shift and the Black Files end your turn with four.",
    "also": [
     "how many cards should i keep",
     "keep cards in hand",

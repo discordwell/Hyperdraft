@@ -95,6 +95,23 @@ describe('the first hand', () => {
     }
   });
 
+  it('waits for a board that is still being painted, but not for ever: what the game begins with has its whole time from then on', () => {
+    for (const paints of [600, 4000]) {
+      const { view, page, waits } = table({ opening: 1000 }), late = document.createElement('canvas');
+      late.setAttribute('data-arriving', '');
+      view.container.querySelector('.t-play')!.append(late);
+      view.rerender(page(false));
+      vi.advanceTimersByTime(paints);
+      if (paints < 4000) late.remove();
+      vi.advanceTimersByTime(950);
+      expect(waits()).toBe(true);
+      vi.advanceTimersByTime(130);
+      expect(waits()).toBe(false);
+      late.remove();
+      view.unmount();
+    }
+  });
+
   it('lies there in a match gone on with, and where its game deals it itself', () => {
     for (const { view, page, ways, deals, waits } of [table({ begins: false }), table({ itself: true })]) {
       expect(waits()).toBe(false);

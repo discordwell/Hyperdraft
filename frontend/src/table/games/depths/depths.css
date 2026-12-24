@@ -289,9 +289,16 @@
   .dp-door-boat > .dp-pic-hull { animation: dp-ride 5.6s ease-in-out infinite alternate; }
   .dp-door-boat > .dp-pic-hull[data-dark] { animation: dp-goes-by 26s linear infinite; animation-delay: -5s; }
 }
+/* From the door into the match (descent.ts), over whichever page lies under it. */
+.dp-descent { position: fixed; inset: 0; z-index: 200; overflow: clip; pointer-events: none; transition: opacity .32s ease-out; }
+.dp-descent[data-gone] { opacity: 0; }
+.dp-descent > canvas { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; transition: opacity .34s; }
+.dp-descent[data-down] > canvas { opacity: 1; }
+.dp-descent > img { transition: transform .8s cubic-bezier(.45, 0, .2, 1); }
+.dp-descent[data-now] > * { transition: none; }
 @keyframes dp-comes-up { from { opacity: 0; transform: translateY(44px) rotate(-3deg) scale(.92); } }
 @keyframes dp-ride { from { translate: 0 -6px; rotate: -.9deg; } to { translate: 0 7px; rotate: .8deg; } }
-@keyframes dp-goes-by { 0% { translate: 52% 4%; opacity: 0; } 8%, 92% { opacity: 1; } 100% { translate: -12% -2%; opacity: 0; } }
+@keyframes dp-goes-by { 0% { translate: 14% 3%; opacity: 0; } 8%, 92% { opacity: 1; } 100% { translate: -14% -2%; opacity: 0; } }
 .t-table[data-game=depths] .t-door-head h1 { font: 400 clamp(64px, 9vw, 132px)/.86 var(--dp-face); text-transform: uppercase; letter-spacing: .01em; color: #fff9e4; text-shadow: 0 3px 0 rgb(12 36 46 / .7), 0 0 40px rgb(8 34 44 / .55); }
 .t-table[data-game=depths] .t-door-head > p { font-weight: 600; color: #fff9e4; text-shadow: 0 1px 2px rgb(8 30 40 / .9), 0 0 16px rgb(8 30 40 / .8); }
 .t-table[data-game=depths] .t-door-head > .t-door-record { align-self: start; color: #fff9e4; text-shadow: 0 1px 2px rgb(8 30 40 / .9), 0 0 14px rgb(8 30 40 / .8); }
@@ -363,6 +370,7 @@
   .dp-way .dp-eye { height: 24px; }
   .dp-way .dp-plate { top: -24px; right: -16px; }
   .dp-hint { right: 10px; bottom: 208px; font-size: 18px; max-width: 200px; }
+  .t-table:has(.t-choice-one) .dp-hint { left: 16px; right: 16px; bottom: 295px; max-width: none; font-size: 16px; text-align: center; } /* over the discs, not under them */
   .dp[data-asks] .dp-hand .t-hand-card[data-held=tap] { transform: translate(var(--up-x), -12px) scale(1.12); } /* what it may go for lies behind it */
   .t-table[data-game=depths] .t-announce-card { display: block; left: auto; right: 8px; top: auto; bottom: 210px; width: 170px; } .t-table[data-game=depths] .t-announce-face { width: auto; } .t-table[data-game=depths] .t-announce-words { max-width: none; margin: 0 0 0 -60px; border-radius: 3px; }
   .dp-shot { width: 104px; height: 76px; margin: -38px 0 0 -60px; }
@@ -383,7 +391,7 @@
   .dp-hand.t-hand { left: 234px; right: 150px; height: 95px; bottom: 0; }
   .dp-face[data-size=hand] .dp-reach { bottom: 25cqw; } .dp-face[data-size=hand] .dp-face-name { padding-bottom: 32cqw; } /* the foot of a card lies below the window's edge there */
   .t-play[data-watching] .dp-hand { transform: translateY(34px); }
-  .dp-hint { bottom: 96px; }
+  .dp-hint { bottom: 96px; } .t-table:has(.t-choice-one) .dp-hint { display: none; }
   .dp[data-asks] .dp-hand .t-hand-card[data-held=tap] { transform: translate(var(--x), 4px); }
   .t-table[data-game=depths] .t-choice { bottom: 110px; }
   .t-table[data-game=depths] .t-announce-card { bottom: 96px; }
