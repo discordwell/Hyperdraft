@@ -76,6 +76,11 @@ export const LOSS = { rise: 40, up: 160, his: 240, stays: 420, goes: 120 } as co
 
 type LossItem = Extract<Item, { kind: "loss" }>;
 
+/** How far the number of a loss has shrunk away, 0 to 1, `t` ms after it began to rise for `rises`. A late frame still draws it after its end. */
+export function lossGoing(t: number, rises: number): number {
+  return Math.min(1, Math.max(0, (t - rises - LOSS.stays) / LOSS.goes));
+}
+
 /** What the number of a loss covers of the page, with its rim (FxLayer.tsx `Loss`), and its shield where it was stopped. */
 export function lossBox({ at, n, size, blocked }: Pick<LossItem, "at" | "n" | "size" | "blocked">): Rect {
   const edge = Math.max(5, size * 0.13);

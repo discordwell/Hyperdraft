@@ -328,6 +328,7 @@ export const goals: CaseGoals = {
       es.enc.outcome = "victory";
     }
   },
+  renew: () => {},
   describeStep: () => "step",
   describeGoal: () => "goal",
 };

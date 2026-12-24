@@ -155,6 +155,7 @@ The numbers are examples, on Hard. What a place pays is in words here and a pict
 | Old No | `signs` | 3: signs that stand | a landing that takes one down | **gets up** |  |
 | The Pay Wagon | `doors` | 3: men who still want their pay | her Block stops one of them | **plate** 40; **harder** +4, on every shot from her next turn |  |
 | The Town Clock | `hour` | 5: the hour its hand shows | never | none: what the hour costs stands over the clock, in LAND and on RIDE ON |  |
+| The Giant at the Gate | `hammers` | none: what each takes stands on the hammer itself, and on LAND and RIDE ON | never | **harder** +8, for the one that hits |  |
 
 ### Act 2
 
@@ -254,7 +255,7 @@ the park. Everything else that was a word, and what stands there now:
 | LAND on a thing (bells, pots, hole) | "each", "on the pots" | the thing and the number it takes |
 | Under a debt's Bailiff | "or" between its ways | a thin stroke |
 | By the wheel, once a turn | "First card −1", "First grind 0", on a phone "1st −1" | a card's back, or the kind's sign, with the energy's drop: −1, 0 |
-| Over RIDE ON | "Whistled: land the line" | tape over RIDE ON, the whistle on it; LAND stays lit |
+| Over RIDE ON | "Whistled: land the line" | tape over RIDE ON, the stop plate on it; LAND stays lit |
 | Over RIDE ON in the park | "Answer them first" | tape over RIDE ON; the four answers are lit |
 | Beside LAND, at Hold It | "Ride it once first." (said twice) | LAND struck through, with the ride's arrow and a 1 |
 | Over the crowd's wish | "next +0.25" | the wanted kind's sign and +0.25 |

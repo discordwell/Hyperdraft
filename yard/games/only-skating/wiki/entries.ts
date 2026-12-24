@@ -181,6 +181,7 @@ const RULES: Readonly<Record<string, string>> = {
   old_no: "He gets up again for as long as one of his signs stands. Each sign costs you health for one kind of trick.",
   pay_wagon: "You reach it only through its men. Stop a man with your Block and he tears a plate off it, but then its guns hit harder.",
   town_clock: "Each trick you play moves its hand one hour on, and after twelve comes one. As your turn ends it strikes: the later the hour, the more health you lose, and Block doesn't stop it.",
+  giant: "One hammer comes down if you land, the other if you ride on. The one that hits gets heavier and the other lighter. Block stops it.",
   cook: "You can't land on him while a pot hangs before him. Bring your line up to the pot's heat, and land on that: it tips over him.",
   prizefighter: "The more you have landed on him, or have waiting to land, the harder he hits. Block stops it.",
   provost: "He blows his Whistle, and you can't ride on next turn. That is the turn he fires his Pistol.",
@@ -216,13 +217,13 @@ const LOOKS: Readonly<Record<string, string>> = {
   attendant: SWEEPER, crater_attendant: SWEEPER, deep_attendant: SWEEPER, knight: "knight armour hammer bell", knight_captain: "knight armour cape hammer bell", oathless: "old man armour book sword paper",
   shrine_walker: "church house on legs", pay_wagon: "tank cannon tracks cage chest", many: "monk hood brown robe worms fingers", handful: "pink fingers hand spider", bedtime: "grandfather clock nightcap candle eye", inspector: "many eyes hard hat orange vest clipboard", quiet: "pink face green grey robe librarian", lost: "treasure chest arms legs eyes", old_no: "black sack heap eyes red no entry signs",
   no_spin: `${SIGN} arrow`, no_grind: `${SIGN} rail`, no_hands: `${SIGN} hand`, no_flip: `${SIGN} arrow`, brute: "orc ogre big crate armour bib", cook: "orc ogre big red apron cleaver pot lid", crawler: "grub worm maggot woodlouse teeth armour", swarm_mother: "big grub worm maggot woodlouse teeth armour", bought: "blue skater claws long fingers cap board", privateer: "pirate hat cutlass paper", huntsman: "green hood cloak rifle wheels belt",
-  mummer: "straw man scarecrow thatch roof planks", seer: "long white mask spear cape", critic: "top hat long nose red coat giant feather quill pen", framer: "skeleton cap black coat gold picture frame", lord: ALABASTER, lord_collection: ALABASTER, lord_deep: `${ALABASTER} pool cart`, velvet: "woman purple coat horns collar skateboard", receiver: "black shadow devil horns scythe", town_clock: "tower clock face iron man hat hammer", prizefighter: "huge old man boxer white moustache taped fists", rails_bailiff: BAILIFF, bailiff_spin: BAILIFF, bailiff_grind: BAILIFF, bailiff_hands: BAILIFF, bailiff_flip: BAILIFF,
+  mummer: "straw man scarecrow thatch roof planks", seer: "long white mask spear cape", critic: "top hat long nose red coat giant feather quill pen", framer: "skeleton cap black coat gold picture frame", lord: ALABASTER, lord_collection: ALABASTER, lord_deep: `${ALABASTER} pool cart`, velvet: "woman purple coat horns collar skateboard", receiver: "black shadow devil horns scythe", town_clock: "tower clock face iron man hat hammer", giant: "stone giant statue golem castle wall battlements two hammers gate", prizefighter: "huge old man boxer white moustache taped fists", rails_bailiff: BAILIFF, bailiff_spin: BAILIFF, bailiff_grind: BAILIFF, bailiff_hands: BAILIFF, bailiff_flip: BAILIFF,
 };
 /**
  * Whose blow is another with every trick she plays or every ride, and the Bailiffs, whose blow goes by the act and by what
  * she owes: a list of their turns would say a number that is not so.
  */
-const BY_WHAT_SHE_DOES: readonly string[] = ["town_clock", "prizefighter", "lord_deep", ...Object.values(BAILIFF_OF)];
+const BY_WHAT_SHE_DOES: readonly string[] = ["town_clock", "giant", "prizefighter", "lord_deep", ...Object.values(BAILIFF_OF)];
 const FOES: Readonly<Record<string, OwnFoe>> = Object.fromEntries(Object.keys(content.enemies).map((id): [string, OwnFoe] => [id, { ...(RULES[id] === undefined ? {} : { rule: RULES[id] }), ...(LOOKS[id] === undefined ? {} : { looks: LOOKS[id] }), ...(BY_WHAT_SHE_DOES.includes(id) ? { turns: false as const } : {}) }]));
 /** Lord Alabaster fights in three ways and has one name: each way by its own, as the map and the fight say it. */
 const WAYS: OwnEntries["beside"] = { ...Object.fromEntries((["lord", "lord_collection", "lord_deep"] as const).map((id) => [`e:${id}`, wayOf(Object.values(content.cases).find((c) => c.enemies.some((e) => e.enemy === id))!.id)!])), "e:velvet": content.cases[caseId("a4_park")]!.name };
