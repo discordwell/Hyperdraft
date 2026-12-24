@@ -15,6 +15,7 @@ import type { Wiki } from "./made.ts";
 import { cap, courseOf, entry, everywhere, healthWord, openings, picOf, wordsOfCard } from "./made.ts";
 import type { LitPage } from "./state.ts";
 import { useFrame } from "./state.ts";
+import { WayLines } from "./ways.tsx";
 
 /** A box in the frame's own px. */
 export type Near = { readonly x: number; readonly y: number; readonly w: number; readonly h: number };
@@ -304,12 +305,7 @@ function Told(props: { readonly x: AnyEntry; readonly thing: LitThing | null; re
       return (
         <>
           <h4>{x.it.name}</h4>
-          {x.it.text !== undefined && (
-            <p>
-              <Txt text={x.it.text} />
-            </p>
-          )}
-          {(x.it.ways ?? []).length > 0 && <p>{x.it.ways!.map((way) => way.name).join(" · ")}</p>}
+          <WayLines of={x.it} />
         </>
       );
     case "d":
