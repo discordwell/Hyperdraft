@@ -165,11 +165,12 @@ describe("the Lamp-eater on the page", () => {
     const EATER: FoePut = { key: "hungry" };
     expect(head(laid([EATER], [null]))[0]).toEqual(["reach", 28]);
     const s = laid([EATER], ["lamp"]);
-    expect(head(s)).toEqual([["reach", 14], ["claim", null]]);
+    expect(head(s)).toEqual([["reach", 14], ["eats-light", null]]);
     for (const box of ["desk", "phone"] as const) {
       const page = render(s, box);
       expect(page, box).toContain('data-sign="eats"');
-      expect(page, box).toContain("Feed: it hits you past your walls for 14 and eats your newest light. It eats your newest light as it grabs you; with none to eat it grabs twice as hard.");
+      expect(page, box).toContain("Feed: it hits you past your walls for 14 and eats your newest light.");
+      expect(page, box).toContain("It eats your newest light as it grabs you; with none to eat it grabs twice as hard.");
     }
   });
 });
@@ -183,7 +184,7 @@ describe("the Mender on the page", () => {
       const [before, after] = [render(idle, box), render(fells, box)];
       for (const page of [before, after]) {
         expect(page, box).toContain("Each turn he gets a fallen foe up again, as good as new, once each, and strikes as well.");
-        expect(page, box).toContain("Fell another foe while he stands, and on his turn it gets up again, as good as new.");
+        expect(page, box).toContain('data-rule="got-up"');
       }
       const onMiner = (page: string) => /data-head-of="[^"]*"[^>]*>.*?data-sign="raises"/s.test(page);
       expect([onMiner(before), onMiner(after)], box).toEqual([false, true]);

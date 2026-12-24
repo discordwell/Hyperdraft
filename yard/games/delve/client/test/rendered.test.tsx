@@ -1761,8 +1761,8 @@ describe("a foe just in", () => {
     expect(head).not.toContain('data-chip-glyph="hit"');
     expect(head).toContain(html(JUST_IN_LINE.slice(0, -1)));
     const line = page.split(`data-marks-of="${foeFigure(uid)}"`)[1]!.split("</div>")[0]!;
-    // An Eel's Shock is its rule's name too (rule-signs.ts).
-    expect(line.replace(/aria-label="[^"]*"(?=[^>]*data-rule)/g, "")).not.toContain(html(just.intent!.name));
+    expect(line).not.toContain("data-chip-glyph");
+    expect(line).not.toContain("Next turn");
     expect(tagsWith(page, { "data-figure-tip": foeFigure(uid) })[0]).toContain(html(`${JUST_IN_LINE.slice(0, -1)}, then uses ${just.intent!.name}.`));
     expect(head).not.toContain("Next turn, ");
     // A foe not just in still shows its move.
