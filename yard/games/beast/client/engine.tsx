@@ -16,7 +16,7 @@ import type { ActionKey, Engine, Log, Variant } from "../../../packages/shell/sr
 import { fallenIn } from "../art/fallen.ts";
 import { game } from "../content/index.ts";
 import { TROPHIES } from "../content/relics.ts";
-import { runRow, trophiesOf } from "../mechanics/cage/data.ts";
+import { runRow } from "../mechanics/cage/data.ts";
 import { oneHandOf } from "../mechanics/cage/one-hand.ts";
 import { famsFilled } from "../mechanics/cage/ops/index.ts";
 import { stepOf } from "../mechanics/cage/steps.ts";
@@ -236,7 +236,7 @@ function observed(state: BeastState, ahead = true): BeastObs {
   const block = blockOf(state);
   const dares = state.run.mech?.[DARE] as unknown as DareRun | undefined;
   const owed = (dares?.owed ?? []).slice();
-  const page: BeastObs = { ...o, turn: turnFrom(g, state, o, ahead), block, inCells: inCellsOf(state, o, block), wonLast: wonLastOf(state, o), owed, ...(dares?.ahead === undefined ? {} : { ahead: dares.ahead }), fallen: fallenOf(state), cellHeads: cellHeadsOf(state), ...(cageIn(state) === null ? {} : { hype: cageIn(state)!.hype }), ...((p) => (p === undefined ? {} : { paid: p }))(paidOf(state, o)), ...((b) => (b === undefined ? {} : { bonusTaken: b }))(bonusTakenOf(state, o)) };
+  const page: BeastObs = { ...o, turn: turnFrom(g, state, o, ahead), block, inCells: inCellsOf(state, o, block), wonLast: wonLastOf(state, o), owed, fallen: fallenOf(state), cellHeads: cellHeadsOf(state), ...(cageIn(state) === null ? {} : { hype: cageIn(state)!.hype }), ...((p) => (p === undefined ? {} : { paid: p }))(paidOf(state, o)), ...((b) => (b === undefined ? {} : { bonusTaken: b }))(bonusTakenOf(state, o)) };
   seen.set(page, state);
   return page;
 }

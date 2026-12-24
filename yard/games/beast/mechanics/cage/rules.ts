@@ -463,12 +463,12 @@ function noise(s: CageState, port: CagePort, printed: number, ctx: RuleCtx): num
     return 0;
   }
   const isBig = loud >= ctx.t.bigLoud;
-  const landed = loud * (1 + (isBig ? s.powers.amp : 0) + s.louder);
+  const landed = loud * (1 + (isBig ? s.powers.amp : 0) + (s.powers.ampFrom ?? []).filter((from) => loud >= from).length + s.louder);
   // Earplugs says so where it keeps the noise off a thing in the cage (T5 r9, looker-screen S5).
   if (ctx.r.earplugs && s.inCage.length > 0) port.emit("earplugs", landed);
   // 2026-12-22: the part of the noise that may panic a thing; the rest frightens it as far as its nerve (Lights Out's
-  // better face, Make Some Noise!'s extra). All of it is noise, and what hears it hears it.
-  const rough = acts("noisePanic") ? at.noisePanic({ s, ctx, card, landed, big: isBig }, landed) : landed;
+  // better face). All of it is noise, and what hears it hears it.
+  const rough = acts("noisePanic") ? at.noisePanic({ s, ctx, card, landed }, landed) : landed;
   const heard = landNoise(s, port, ctx, { landed, rough });
   if (s.foes !== undefined && card !== null && landed > (s.sound?.landed ?? 0)) s.sound = { card: card.uid, landed, rough };
   s.noise += loud;
@@ -687,10 +687,9 @@ export function burstNow(s: CageState, port: CagePort, ctx: RuleCtx): void {
   if (s.inCage.length > 0) burst(s, port, ctx);
 }
 
-/** A thing cuts n bars, by its move or by its own rule: the families' `cut` first (Steel Bars' weld), and never more than stand. Returns the bars it took. */
-function cutBars(s: CageState, ctx: RuleCtx, n: number): number {
-  const cuts = acts("cut") ? at.cut({ s, ctx }, Math.max(0, n)) : Math.max(0, n);
-  const took = Math.min(s.bars, Math.max(0, cuts));
+/** A thing cuts n bars, by its move or by its own rule, and never more than stand. Returns the bars it took. */
+function cutBars(s: CageState, n: number): number {
+  const took = Math.min(s.bars, Math.max(0, n));
   s.bars -= took;
   return took;
 }
@@ -858,7 +857,7 @@ export function kitOf(s: CageState, port: CagePort, ctx: RuleCtx): RuleKit {
     headsOf: (th) => headsOf(s, th, ctx),
     heads: () => headsRead(s, port, ctx),
     addBars: (n) => addBars(s, port, ctx, n),
-    cutBars: (n) => cutBars(s, ctx, n),
+    cutBars: (n) => cutBars(s, n),
     addHype: (n, ev, foe) => addHype(s, port, ctx, n, ev, foe),
     hype: () => hypeRead(s, ctx),
     spendHype: () => spendHype(s, port, ctx),
@@ -1037,7 +1036,8 @@ export function applyCardEv(s: CageState, port: CagePort, ev: CageCardEv, n: num
       return;
     case "amp":
       // B2: a count of the copies down this fight.
-      s.powers.amp += 1;
+      if (n > 0) (s.powers.ampFrom ??= []).push(n);
+      else s.powers.amp += 1;
       port.emit("power", 0);
       return;
     case "megaphone":

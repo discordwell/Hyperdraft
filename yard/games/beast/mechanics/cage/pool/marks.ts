@@ -56,10 +56,8 @@ export const MARKS_KINDS = {
   // cells A Hundred Days shut, one card's.
   tally_marks: { name: "Tally Marks", group: "cage", aimed: false, rarity: "uncommon", base: face(0, c("bars", 6), c("barsByCaught", 5)), upgraded: face(0, c("bars", 6), c("barsByCaughtAgain", 5)) },
   // Draft-2 392 (synthesis 9.12): a held door in the middle of a turn; P-build builds `holdNow` and its refusal.
-  // A3 r2 (content.fire-census on the game's drafter: no player played it in a whole run): its door in the middle of the
-  // turn now refills the hand, so a new cage can fill and shut again the same turn (a second door for the prize money's
-  // square, a dare, Turnstile), which the turn's own door alone never gives.
-  final_round: { name: "Final Round", group: "cage", aimed: false, rarity: "rare", base: face(1, c("holdNow"), c("draw", 2)), upgraded: face(1, c("holdNow", 1), c("draw", 2)) },
+  // 2026-12-24: it drew 2 cards at the door's own price; it is held at half of it, and its better face at a quarter.
+  final_round: { name: "Final Round", group: "cage", aimed: false, rarity: "rare", base: face(1, c("holdNow", 1)), upgraded: face(1, c("holdNow", 2)) },
   // ---- variety (synthesis 5.11; L28: something pays for variety) ----
   // Draft-2 438: two marks on the room, for the readers of variety; P-dread builds `creepLoose`.
   trick_or_treat: { name: "Trick or Treat", group: "variety", aimed: false, rarity: "rare", base: face(2, c("spookLoose"), c("creepLoose", 2)), upgraded: face(2, c("spookLoose", 2), c("creepLoose", 2)) },

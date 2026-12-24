@@ -89,7 +89,7 @@ const SCALES_SAID = {
   // the faces' chips write them, and each count in the short words its card has now.
   "your Hype": /\bfor each Hype\b|\bspend all your Hype\b|\bby your Hype\b|\bdouble your Hype\b|\bfor every \d+ Hype\b/i,
   "this turn's Loud": /\bfor each Loud this turn\b|(?:\bhalf|\btwice|\b1½ times|\bplus|¾ of|⅓ of|¼ of) this turn's Loud\b/i,
-  "loud cards of 3 or more": /\bLoud of 3 or more lands\b|\beach Loud of 3 or more\b/i,
+  "loud cards of 3 or more": /\bLoud of [23] or more lands\b|\beach Loud of 3 or more\b/i,
   "your bars": /\bdouble your bars\b|\btake (?:down )?(?:every bar|half your bars|(?:¼|¾|\d+%) of your bars)\b|\bfor every \d+ bars\b(?! short)|\bfor each bar up\b/i,
   // 2026-12-22: Double Dare counts by it, and Cage Match pays the smaller of two pushes.
   "the push in the cage": /\bthe push in the cage\b|\bas the cage pushes\b|⅓ the push\b|\bfor every \d+ the cage pushes\b|\bthe smaller push\b/i,

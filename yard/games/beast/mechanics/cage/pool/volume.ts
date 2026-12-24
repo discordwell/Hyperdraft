@@ -10,8 +10,8 @@ import { c, face, up } from "../kind.ts";
 
 export const VOLUME_KINDS = {
   // B2 (synthesis 3): a big card itself, so the turn it goes down is not a dead place, and a draw for its floor (draft-1
-  // 146). 2026-12-22: what its better face adds to every noise makes no panic, where it was one Loud more. Copies stack: `amp` is P-rules' (rules.ts).
-  make_noise: { name: "Make Some Noise!", group: "volume", route: "volume", role: "multiplier", aimed: false, usedUp: true, power: true, rarity: "rare", base: face(3, c("amp"), c("draw", 1)), upgraded: face(3, c("amp"), c("softNoise"), c("draw", 1)) },
+  // 146). 2026-12-24: its better face lands every Loud of 2 or more again. Copies stack: `amp` is P-rules' (rules.ts).
+  make_noise: { name: "Make Some Noise!", group: "volume", route: "volume", role: "multiplier", aimed: false, usedUp: true, power: true, rarity: "rare", base: face(3, c("amp"), c("draw", 1)), upgraded: face(3, c("amp", 2), c("draw", 1)) },
   // T5 r7 (LN354): quiet, so its Fright reaches only what is loose. At Loud 2 it panicked a cage the big cards had
   // filled, and the reading's players held it in hand on 35 of the 71 turns the big noise stood: a reader the cage could
   // not afford to play. A3 r1 (synthesis 9.6, draft-1 142): it stays in hand at the turn's end (core `pocket`), so it is
@@ -28,9 +28,8 @@ export const VOLUME_KINDS = {
   encore: { name: "Encore", group: "volume", route: "volume", role: "maker", aimed: false, rarity: "common", base: face(3, c("draw", 1)), upgraded: face(3, c("loudAsTop", 1), c("draw", 1)) },
   // The route's converter (draft-1 144; it takes draft-2's Feedback and the codex draft's Two at a Time): the panic a
   // loud turn put on the cage, its own cost, becomes Fright on what is loose, and the cage is calmed.
-  // 2026-12-21 (LN743): and a third of it bars, so it pays with nothing loose too. The least of the found calms' pay, for
-  // its Fright is paid by the same panic; its upgrade is that Fright's rate.
-  mosh_pit: { name: "Mosh Pit", group: "volume", route: "volume", role: "converter", aimed: false, rarity: "uncommon", base: face(0, c("scareLoose", 2), c("mosh", 100), c("barsByCalm", 33)), upgraded: face(0, c("scareLoose", 2), c("mosh", 150), c("barsByCalm", 33)) },
+  // Its upgrade is that Fright's rate.
+  mosh_pit: { name: "Mosh Pit", group: "volume", route: "volume", role: "converter", aimed: false, rarity: "uncommon", base: face(0, c("scareLoose", 4), c("mosh", 100)), upgraded: face(0, c("scareLoose", 4), c("mosh", 150)) },
   // The route's aimed reader (draft-2 340), for a boss: its floor is a scare, and the turn's Loud lands on one thing.
   // 2026-12-22: common, so the Volume starts on more than rares; and never past its thing's nerve, so the biggest noise ends
   // in a clean break.

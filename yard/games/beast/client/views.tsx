@@ -73,7 +73,6 @@ import { namesOf } from "./cage.tsx";
 import { CAPTION_LINES, captionsOf, speakerName } from "./dress.tsx";
 import { CHALK, PALETTE, useRead } from "./skin.tsx";
 import { DEEP_CELLS, floorOf } from "./skin/brush.ts";
-import { aheadLine } from "./cage.tsx";
 import { Fight, Held, MAP_LINE, PRIZE_LINE, RESTED_CHIP, RestedNote, fightKeys, healedWords } from "./fight.tsx";
 import { gameAt, ruthHeld, studyCount } from "./acts.ts";
 import { BagLine, bagMatters, deckSays } from "./bag.tsx";
@@ -178,7 +177,6 @@ function WideBar(props: Dressed & { readonly o: NonNullable<ReturnType<typeof pa
   const mine = useDeckNow(props.model, o);
   const hp = props.model.view?.hp ?? o.run.hp;
   const block = o.block ?? [];
-  const ahead = aheadNow(o);
   return (
     <Finder
       o={o}
@@ -195,7 +193,6 @@ function WideBar(props: Dressed & { readonly o: NonNullable<ReturnType<typeof pa
           <CellsItem block={block} valueOf={o.screen.view === "board" ? VALUE.cells : undefined} />
           <BehindItem o={o} />
           <OwedItem o={o} />
-          <AheadItem o={o} />
         </>
       }
       map={o.run.map === undefined ? null : { tip: { title: "The map", line: MAP_LINE }, here: route(props.model).view === "run", open: () => props.send({ kind: "drawer", open: "map" }) }}
@@ -230,15 +227,6 @@ export function owedNow(o: BeastObs): { readonly n: number; readonly line: strin
   const lost = owed.length === 1 ? "A dare was lost as the room cleared." : "Dares were lost as the room cleared.";
   if (!mat) return { n, line: `${lost} You take ${n} at the start of your next fight's first turn.` };
   return { n, line: n === 0 ? `${lost} The Stunt Mat takes it at the start of your next fight.` : `${lost} At the start of your next fight, the Stunt Mat takes the first, and you take ${n}.` };
-}
-
-/** The bars won dares put up as the next fight starts, in the bar between fights beside a forfeit owed (the cards round, 2026-12-22); none with no fight to come. */
-export const aheadNow = (o: BeastObs): number => (moreAhead(gameAt(o), o) ? (o.ahead ?? 0) : 0);
-
-export function AheadItem(props: { readonly o: BeastObs }) {
-  const n = aheadNow(props.o);
-  if (n === 0) return null;
-  return <BarItem glyph="bars" n={`+${n}`} valueOf={undefined} label={`${n} bars for your next fight`} tip={{ title: `${n} bars for your next fight`, line: aheadLine(n) }} />;
 }
 
 /** A page's body: in its window, its parts in a column. */

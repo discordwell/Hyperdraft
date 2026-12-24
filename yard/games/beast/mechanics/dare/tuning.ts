@@ -12,9 +12,7 @@ export type DareNumbers = DareTuning & {
   readonly budgetPrice: number;
   /** What a won dare on bars to spare pays (Double Dare; the cards round, 2026-12-22). */
   readonly tightPays: number;
-  /** The bars a won dare that says so puts up as the next fight starts (Last to Leave's better face; 2026-12-22). */
-  readonly aheadBars: number;
-  /** What a dare on a clean break pays (clean.ts), before its card's more for each head. */
+  /** What a dare on a clean break pays (clean.ts). */
   readonly cleanPays: number;
 };
 
@@ -25,7 +23,6 @@ export const DARE_TUNING: DareNumbers = {
   paysPerHead: 5,
   budgetPrice: 2,
   tightPays: 15,
-  aheadBars: 14,
   cleanPays: 10,
 };
 

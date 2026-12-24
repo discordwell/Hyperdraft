@@ -17,8 +17,8 @@ const crowd = { group: "crowd", route: "crowd" } as const;
 
 export const CROWD_KINDS = {
   // The whole room, brought in clean: its Fright stops at each thing's nerve, so nothing it runs in needs a calm. 2026-12-22;
-  // before, it frightened past the nerve and calmed the cage after. Its better face puts up bars for the crowd it runs in.
-  bump: { name: "Bump in the Night", ...crowd, role: "maker", aimed: false, rarity: "common", base: face(0, c("scareLoose", 5), c("stopAtNerve")), upgraded: face(0, c("scareLoose", 5), c("stopAtNerve"), c("barsByRun", 4)) },
+  // before, it frightened past the nerve and calmed the cage after.
+  bump: { name: "Bump in the Night", ...crowd, role: "maker", aimed: false, rarity: "common", base: face(0, c("scareLoose", 5), c("stopAtNerve")), upgraded: face(0, c("scareLoose", 8), c("stopAtNerve")) },
   // Special Guest's maker: one more head and never two, for prize money is the square of the heads (2026-12-22). Better, it
   // reads the guests he has made.
   plus_one: { name: "Plus One", ...crowd, role: "maker", aimed: true, rarity: "common", base: face(1, c("scare", 5), c("guest", 1)), upgraded: face(1, c("guest", 1), c("scare", 5), c("scareByGuests", 4)) },

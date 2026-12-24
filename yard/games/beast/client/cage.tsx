@@ -51,7 +51,7 @@ import type { CageCountId } from "../mechanics/cage/counts.ts";
 import { CAGE_TUNING } from "../mechanics/cage/tuning.ts";
 import { ENTER_TIP, MARKS, cageLine, harder, nextSaid, numberWord, storedSaid, wanedSaid } from "../mechanics/cage/words.ts";
 import { headWord } from "../mechanics/dare/index.ts";
-import { CLEAN_DOOR, cleanPaySaid } from "../mechanics/dare/clean.ts";
+import { CLEAN_DOOR } from "../mechanics/dare/clean.ts";
 import { CAGE } from "../mechanics/types.ts";
 import { SinksUnder } from "./behind.tsx";
 import { DiscFace } from "./dress.tsx";
@@ -497,7 +497,6 @@ export function corneredTip(out: number): TipWords {
 export function pickWords(pick: CardPick): TipWords {
   if (pick === "runTwo") return { title: `${RUN_NOW ?? "This card"} takes this one`, line: "Of the loose things at least halfway to breaking, it takes the two hardest to break, so this one runs into your cage now." };
   if (pick === "brawl") return { title: `${BRAWL ?? "This card"} takes this one`, line: "The two that push hardest in your cage fight: the weaker one's push comes off both, this turn." };
-  if (pick === "brawlOn") return { title: `${BRAWL ?? "This card"} takes this one`, line: "The two that push hardest in your cage fight, again and again, until only one still pushes this turn." };
   if (pick === "runNow") return { title: `${RUN_NOW ?? "This card"} takes this one`, line: "Of the loose things at least halfway to breaking, this one is the hardest to break, so it runs into your cage now." };
   if (pick === "soothe") return { title: `${SOOTHE ?? "This card"} takes this one`, line: "It pushes hardest in your cage, so this card calms it." };
   return { title: `${LOCK_ONE ?? "This card"} takes this one`, line: `It pushes hardest in your cage, so it is shut in a cell of its own, with ${CAGE_TUNING.hundred} days on its door, whatever the bars. The bars stay up.` };
@@ -509,7 +508,7 @@ export function picksBy(card: string | null, tier = 0): CardPick | null {
   if (def === undefined || def.type === "junk") return null;
   for (const op of (tier > 0 ? def.upgraded : def.base).effect) {
     if (op.op !== "mech" || op.id !== CAGE) continue;
-    if (op.ev === "lockOne" || op.ev === "brawl" || op.ev === "brawlOn") return op.ev;
+    if (op.ev === "lockOne" || op.ev === "brawl") return op.ev;
     if (op.ev === "soothe" || op.ev === "sootheRoom") return "soothe";
     if (op.ev === "runNow") return typeof op.n === "number" && op.n > 1 ? "runTwo" : "runNow";
   }
@@ -520,7 +519,7 @@ export function picksBy(card: string | null, tier = 0): CardPick | null {
 export function picksOn(cage: CageView, by: CardPick | null): readonly number[] {
   if (by === null) return [];
   const { runNow, runNext, lockOne, soothe } = cage.picks;
-  if (by === "brawl" || by === "brawlOn") return cage.picks[by] ?? [];
+  if (by === "brawl") return cage.picks.brawl ?? [];
   return (by === "lockOne" ? [lockOne] : by === "soothe" ? [soothe] : by === "runTwo" ? [runNow, runNext ?? null] : [runNow]).filter((u): u is number => u !== null);
 }
 
@@ -529,7 +528,7 @@ export function picksOn(cage: CageView, by: CardPick | null): readonly number[] 
  * in, so Conga Line's second go is counted before the play; or that Cage Match has nobody to set on whom. Null with neither.
  */
 export function playNow(cage: CageView | null, pick: CardPick | null, preview: PlayPreview | null): string | null {
-  if (cage !== null && (pick === "brawl" || pick === "brawlOn") && picksOn(cage, pick).length === 0) return cageLine("build:noBrawl", cage.things.filter((x) => x.inCage).length);
+  if (cage !== null && pick === "brawl" && picksOn(cage, pick).length === 0) return cageLine("build:noBrawl", cage.things.filter((x) => x.inCage).length);
   // The Night Guard shuts the door on them as the card is done, or they walk straight out of it (2026-12-23).
   const out = preview?.does.filter((s) => s.kind === "walksOut") ?? [];
   if (out.length > 0) return `The door is ${out[0]!.n} ${out[0]!.n === 1 ? "bar" : "bars"} short, so ${numberWord(out.length)} of them ${out.length === 1 ? "walks" : "walk"} straight out.`;
@@ -1523,10 +1522,10 @@ export function dareWords(d: DareView["open"][number], mat: DareView["mat"] = nu
   if (d.clean !== undefined) {
     if (d.now === "won") return { title: "Dare met", line: `Your door shut on a calm cage. It pays ${d.pays} ${MONEY} as the turn ends.` };
     if (d.now === "lost") return { title: "Dare lost", line: `The cage was not calm as the door shut, or it burst. A forfeit of ${d.forfeit} health lands at the start of your next turn.${matSaid(mat)}` };
-    return { title: `Dare: ${CLEAN_DOOR}`, line: `If it does, you get ${cleanPaySaid(d.pays, d.clean.perHead, MONEY)}. If it doesn't, you lose ${d.forfeit} health at the start of your next turn.${matSaid(mat)}` };
+    return { title: `Dare: ${CLEAN_DOOR}`, line: `If it does, you get ${d.pays} ${MONEY}. If it doesn't, you lose ${d.forfeit} health at the start of your next turn.${matSaid(mat)}` };
   }
   const spare = `with ${d.bet} or fewer to spare`;
-  const pays = `${d.pays} ${MONEY}${d.ahead === undefined ? "" : `, and ${d.ahead} bars next fight`}`;
+  const pays = `${d.pays} ${MONEY}`;
   if (d.now === "won") return { title: "Dare met", line: `Your door${d.tight === true ? `'s bars held ${spare}` : ` shut on ${headWord(d.bet)} or more`}. As the turn ends it pays ${pays}.` };
   if (d.now === "lost") return { title: "Dare lost", line: `Your door${d.tight === true ? `'s bars did not hold ${spare}` : ` shut on fewer than ${headWord(d.bet)}`}. A forfeit of ${d.forfeit} health lands at the start of your next turn.${matSaid(mat)}` };
   return { title: `Dare: the next door${d.tight === true ? `'s bars hold ${spare}` : ` shuts on ${headWord(d.bet)} or more`}`, line: `If ${d.tight === true ? "they do" : "it does"}, you get ${pays}. If ${d.tight === true ? "they don't" : "it doesn't"}, you lose ${d.forfeit} health at the start of your next turn.${matSaid(mat)}` };
@@ -1576,31 +1575,10 @@ function DareChip(props: { readonly i: number; readonly d: DareView["open"][numb
       <span data-value-of={VALUE.dareForfeit(props.i)}>{d.forfeit}</span>
       <Glyph name="prize" size={14} />
       <span data-value-of={VALUE.darePays(props.i)}>{d.pays}</span>
-      {d.ahead !== undefined && (
-        <>
-          <Glyph name="bars" size={14} />
-          <span data-dare-ahead="">{d.ahead}</span>
-        </>
-      )}
       {props.told && d.now !== "open" && <DareEnds now={d.now} pays={d.pays} />}
     </span>
   );
 }
-
-/** The bars won dares put up as the next fight starts, waiting by his plate as a forfeit due does (the cards round, 2026-12-22). */
-function AheadChip(props: { readonly n: number }) {
-  const line = aheadLine(props.n);
-  const tip = useTip({ title: "Bars for your next fight", line });
-  return (
-    <span {...tip} data-thing="t:dare" data-ahead={String(props.n)} role="img" aria-label={line} className="display" style={{ ...DARE_CHIP, border: `1.5px solid ${HIS}` }}>
-      <Glyph name="shut" size={14} />
-      <Glyph name="bars" size={14} />+{props.n}
-    </span>
-  );
-}
-
-/** What the bars a won dare left say, wherever they wait. */
-export const aheadLine = (n: number): string => `A dare you won puts up ${n} bars as your next fight starts.`;
 
 function ForfeitChip(props: { readonly n: number; readonly owed: boolean; readonly mat: DareView["mat"] }) {
   const line = props.owed ? `A dare lost as the last room cleared: a forfeit of ${props.n} health lands at this fight's first turn.` : `A forfeit of ${props.n} health lands at the start of your next turn.${matSaid(props.mat)}`;
@@ -1691,7 +1669,7 @@ export function ForfeitFlies(props: { readonly landed: readonly number[]; readon
 export function DareChips(props: DareChipsProps) {
   const arrived = useArrived(HERO);
   const v = props.dare;
-  if (v.open.length + v.due.length + props.owed.length === 0 && v.ahead === undefined) return null;
+  if (v.open.length + v.due.length + props.owed.length === 0) return null;
   const told = props.told ?? [];
   const open = judgedSoFar(v.open, told);
   // The forfeits land in the order they were booked: those due before, then those of the dares lost since (mechanics/dare `settle`).
@@ -1712,7 +1690,6 @@ export function DareChips(props: DareChipsProps) {
       {props.owed.map((n, i) => (
         <ForfeitChip key={`w${i}`} n={n} owed mat={v.mat} />
       ))}
-      {v.ahead !== undefined && <AheadChip n={v.ahead} />}
     </div>
   );
 }

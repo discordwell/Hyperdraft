@@ -12,8 +12,7 @@
 // module: ask A3-give-choice, part 2). `heard` is the pile as it will stand once the card being played is done, so no
 // card is heard twice. Its Fright lands before the run-in, so a thing it fills runs in with that card (promise 3).
 //
-// `drawByGiven n` (as many cards as the card gave away, and n more) and `loudByGiven n` (Loud n for each) are Down the Chute's
-// (2026-12-22): he chooses how many, and so how loud.
+// `drawByGiven n` (as many cards as the card gave away, and n more) is Down the Chute's (2026-12-22): he chooses how many.
 //
 // A give-away never takes a kept card where the cage does it (`useUpHand`, Empty the Warehouse; synthesis 9.7, LN153);
 // core's `exhaustFromHand` may until ask A3-give-choice (part 3) lands.
@@ -122,9 +121,6 @@ function apply(ev: PoolCardEv, w: WordAct): void {
     case "drawByGiven":
       kit.draw(givenBy(w) + n);
       return;
-    case "loudByGiven":
-      s.loudAs = Math.max(s.loudAs ?? 0, n * givenBy(w));
-      return;
     case "giveaway":
       stateOf(s).giveaway += n;
       port.emit("power", n);
@@ -225,10 +221,8 @@ function text(ev: PoolCardEv, k: number, q: (noun: (n: number) => string) => str
     case "blockByUsed":
       return `gain ${num} ${said?.block ?? "Block"} ${EACH}`;
     case "drawByGiven":
+      // In the sentence of the cards it is given (words.ts `clausesOf`).
       return k === 0 ? "draw as many" : `draw as many, +${num}`;
-    // The face's last sentence, its Loud's (words.ts `clausesOf`).
-    case "loudByGiven":
-      return `Loud ${num} for each`;
     // What stays in it (`KEPT_NAMES`) is said by the tip of "use up" (wiki/terms.ts; 2026-12-23, fewer words on a face).
     case "giveAll":
       return "use up your hand";
@@ -302,8 +296,6 @@ function worth(ev: PoolCardEv, n: number, k: CardFight): number {
     // A card for each he gives away, and his choice of how many: the worst of the hand for new ones.
     case "drawByGiven":
       return (GIVEN_SWAPPED * FIGHT.card * FOE_HP) / 2 + n * FIGHT.card * FOE_HP;
-    case "loudByGiven":
-      return GIVEN_SWAPPED * n * (FOE_HP * FIGHT.loose - BAR * k.caged);
     case "hypeByUsed":
       // Hype at what the best reader makes of it, where a deck holds one (value.ts `opWorth`'s `hype`).
       return n * USED_MET * FIGHT.perHype * FOE_HP * FIGHT.drawn * FIGHT.built;

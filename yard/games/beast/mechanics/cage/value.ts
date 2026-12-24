@@ -211,7 +211,8 @@ export function cageValue(es: EncSim, s: CageState, runWorth: number, rungs: num
   // A3 r1 (B2, B5; the fixer's F4): each copy down adds its worth: a Make Some Noise! another landing of every big card,
   // a Scaffolding past the first its bars at each door.
   const p = s.powers;
-  const amp = deckHolds(es, (o) => o.ev === "loud" && o.n >= ctx.t.bigLoud) ? p.amp : 0;
+  const lands = (from: number): boolean => deckHolds(es, (o) => o.ev === "loud" && o.n >= from);
+  const amp = (p.amp > 0 && lands(ctx.t.bigLoud) ? p.amp : 0) + (p.ampFrom ?? []).filter(lands).length;
   const wild = hypeRate(es, ctx, loose.length) > 0 ? p.wild : 0;
   const scaffold = p.scaffold > 0 ? POWER_WORTH.scaffold + BAR * doorBars(s) : 0;
   const powers = scaffold + (POWER_WORTH.echoAt25 * p.echo) / 25 + POWER_WORTH.wildEach * wild + POWER_WORTH.amp * amp;
