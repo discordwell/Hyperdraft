@@ -5,16 +5,17 @@
 
 import type { Game } from "@yard/core";
 import { moduleRules } from "./ask.ts";
-import type { Address, AnyEntry, Ask, Entries, EventEntry, PageEntry, Pic, Row, SignEntry, Step, WordEntry } from "./entries.ts";
+import type { Address, AnyEntry, Ask, Entries, EventEntry, PageEntry, Pic, Row, SignEntry, Step } from "./entries.ts";
 import { ENTRIES_V, coursesIn, signsIn } from "./entries.ts";
 import type { OwnEntries } from "./entries-own.ts";
 import type { Hints } from "./hints.ts";
-import { cardsOf, relicsOf } from "./made/cards.ts";
+import { cardsOf, groupsBy, relicsOf } from "./made/cards.ts";
 import { fightsOf, foeWaits, foesOf } from "./made/foes.ts";
 import { goesBy } from "./made/goes.ts";
 import type { Goal, Marker } from "./made/mark.ts";
 import { foeGoal, markerOf, nameGoal, wordGoal } from "./made/mark.ts";
 import { seenBy } from "./made/odds.ts";
+import { wordGroupsOf, wordsOf } from "./made/words.ts";
 import type { Told } from "./made/told.ts";
 import { toldBy } from "./made/told.ts";
 import type { Reader } from "./made/turns.ts";
@@ -82,18 +83,6 @@ function questionsOf({ game, terms, own, rules }: EntriesFrom, m: Marker): { rea
   return { asks: [...(own.questions ?? []).map((q) => ({ ...q, a: m.mark(q.a) })), ...asks], pages };
 }
 
-function wordsOf({ terms, own }: EntriesFrom, m: Marker): WordEntry[] {
-  const groups = new Map((own.wordGroups ?? []).flatMap((g) => g.words.map((w) => [w, g.id] as const)));
-  return terms.terms.map((t): WordEntry => {
-    const to = `t:${t.id}` as Address;
-    const [plain, sign, group] = [own.plain?.[t.id], own.wordSigns?.[t.id] ?? t.glyph, groups.get(t.id)];
-    const first = (own.first ?? []).indexOf(t.id) + 1;
-    const exact = t.page.filter((x) => x !== t.short);
-    return { id: t.id, name: t.name, ...(sign === undefined ? {} : { sign }), ...(plain === undefined ? {} : { plain }), short: m.mark(t.short, to), ...(exact.length === 0 ? {} : { exact: exact.map((x) => m.mark(x, to)) }), ...(group === undefined ? {} : { group }), ...(first === 0 ? {} : { first }) };
-  });
-}
-
-/** Every sign a foe shows or a word has, with what it is called and what it means, as the game's own list of signs has them. */
 /**
  * Every sign once: those the game lists itself, and every one its foes show that it does not. A sign that has a name and no
  * line of its own says what it says over a foe, where that is the same each time.
@@ -149,7 +138,9 @@ export function buildEntries(from: EntriesFrom): Entries {
   const seen = from.plan === undefined ? new Map<Address, readonly number[]>() : seenBy(from.plan);
 
   const fights = fightsOf(foeFrom);
-  const words = wordsOf(from, m);
+  const cards = cardsOf(game, own, m, wiki.own.cardType);
+  const wordGroups = wordGroupsOf(from);
+  const words = wordsOf(from, m, wordGroups, cards);
   const foes = foesOf(foeFrom, fights, m).map((f) => (told.helps[f.id] === undefined ? f : { ...f, hint: told.helps[f.id]! }));
   const { asks, pages } = questionsOf(from, m);
   const thing = <T extends { readonly id: string; readonly goes?: readonly Row[] }>(kind: "c" | "r", x: T): T => {
@@ -171,8 +162,8 @@ export function buildEntries(from: EntriesFrom): Entries {
     say: own.say ?? {},
     sections: own.sections ?? {},
     how: howOf(from, told, m),
-    cards: cardsOf(game, own, m, wiki.own.cardType).map((x) => known("c", thing("c", x))),
-    groups: own.groups ?? [],
+    cards: cards.map((x) => known("c", thing("c", x))),
+    groups: own.groups ?? groupsBy(cards),
     decks: own.decks ?? [],
     foes: foes.map((x) => known("e", x)),
     fights,
@@ -182,7 +173,7 @@ export function buildEntries(from: EntriesFrom): Entries {
     eventKinds: own.eventKinds ?? [],
     stops: (own.stops ?? []).map((s) => known("s", { ...s, ...(s.text === undefined ? {} : { text: s.text.map((x) => m.mark(x, `s:${s.id}`, 1)) }) })),
     words: words.map((x) => known("t", x)),
-    wordGroups: (own.wordGroups ?? []).map(({ id, name }) => ({ id, name })),
+    wordGroups: wordGroups.map(({ id, name }) => ({ id, name })),
     signs: signsOf(from, { fights, foes, words }),
     pages: pages.map((x) => known("u", x)),
     asks,

@@ -13,15 +13,21 @@ const sentence = (tip: string, move: string): string => {
   return `${said.charAt(0).toUpperCase()}${said.slice(1)}`;
 };
 
+const TIMES = ["", "", "twice", "three times", "four times", "five times", "six times", "seven times", "eight times", "nine times"];
+/** A blow in the wiki's words, one for every game: "Hits you for 6, twice." */
+export const hitsYou = (n: number, times: number, next = false): string => `Hits you for ${n}${times > 1 ? `, ${TIMES[times] ?? `${times} times`}` : ""}${next ? " next turn" : ""}.`;
+/** What a page says of a blow after its number: "17 damage, twice. Gains 4 Block." */
+const after = (tip: string): string => /[.] ([A-Z].*)$/.exec(tip)?.[1]?.replace(/^/, " ") ?? "";
+
 /** What a page says beside a chip's own: `null` leaves the sign out of the wiki's table. */
 export type More = Partial<Pick<Meant, "at" | "hurts" | "tone" | "say" | "n" | "times">>;
 
-/** The chips of one move. A hit (`hit`) takes the player's health, unless `more` says otherwise of it. */
+/** The chips of one move. A hit (`hit`) takes the player's health and says so in every game's one sentence, unless `more` says otherwise of it. */
 export function meantOf(chips: readonly SignChip[], move: string, more: (c: SignChip) => More | null = () => ({})): readonly Meant[] {
   return chips.flatMap((c): Meant[] => {
     const own = more(c);
     if (own === null) return [];
     const { glyph, n, times, tip } = c;
-    return [{ glyph, n, times, say: sentence(tip, move), ...(glyph === "hit" ? { hurts: "you", tone: "hurts" } : {}), ...own }];
+    return [{ glyph, n, times, say: sentence(tip, move), ...(glyph === "hit" ? { hurts: "you", tone: "hurts", ...(n === null ? {} : { say: `${hitsYou(n, times)}${after(tip)}` }) } : {}), ...own }];
   });
 }

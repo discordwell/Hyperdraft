@@ -3,7 +3,7 @@
 
 import type { CardDef, Game, RelicDef } from "@yard/core";
 import { cardLabel, cardTextAt, hasEnergyPool, mechCardHead, opsIn, relicText, statusTableOf, tierMark, topTier } from "@yard/core";
-import type { Address, CardEntry, RelicEntry, Side, Tier } from "../entries.ts";
+import type { Address, CardEntry, Group, RelicEntry, Side, Tier } from "../entries.ts";
 import type { OwnEntries } from "../entries-own.ts";
 import { typeNames } from "../model.ts";
 import { wikiVoice } from "../said.ts";
@@ -48,6 +48,10 @@ function doesBy(game: Game, def: CardDef): string[] {
   }))];
 }
 
+const groupOfKind = (kind: string): string => kind.toLowerCase().replace(/[^a-z0-9]+/g, "-");
+/** The cards by the word on their face, where nobody says what they are about. */
+export const groupsBy = (cards: readonly CardEntry[]): readonly Group[] => [...new Set(cards.map((c) => c.kind))].map((kind) => ({ id: groupOfKind(kind), name: kind, line: `Every card that says ${kind}.` }));
+
 export function cardsOf(game: Game, own: OwnEntries, m: Marker, typeOf?: (id: never) => string): CardEntry[] {
   const c = game.content;
   const tc = wikiVoice(game);
@@ -55,14 +59,15 @@ export function cardsOf(game: Game, own: OwnEntries, m: Marker, typeOf?: (id: ne
   const price = c.economy.cardPrice as Readonly<Record<string, number>> | undefined;
   return Object.values(c.cards).filter((d) => own.without?.[`c:${d.id}` as Address] === undefined).map((def): CardEntry => {
     const to = `c:${def.id}` as Address;
-    const group = own.groupOf?.(def.id);
+    const kind = typeOf?.(def.id as never) ?? names[def.type];
+    const group = own.groups === undefined ? groupOfKind(kind) : own.groupOf?.(def.id);
     const words = m.words(cardTextAt(tc, def, 0));
     const starts = c.starterDeck.filter((x) => x === def.id).length;
     const does = own.does?.(def.id) ?? doesBy(game, def);
     const goes = own.goes?.(to) ?? [];
     const cost = price?.[def.rarity];
     return {
-      id: def.id, name: def.name, kind: typeOf?.(def.id as never) ?? names[def.type], rarity: def.rarity, ...(group === undefined ? {} : { group }),
+      id: def.id, name: def.name, kind, rarity: def.rarity, ...(group === undefined ? {} : { group }),
       tiers: tiersOf(game, own, def, (s) => m.mark(s, to)),
       ...(does.length === 0 ? {} : { does }), ...(words.length === 0 ? {} : { words }), ...(goes.length === 0 ? {} : { goes }), ...(starts === 0 ? {} : { starts }), ...(cost === undefined || def.type === "junk" ? {} : { price: String(cost) }),
     };

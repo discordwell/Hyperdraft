@@ -1,11 +1,11 @@
 // The foes of a wiki and the fights they stand in: health on both difficulties, their rules, what they do turn by turn
 // (turns.ts), what they have their eye on, and what of them waits.
 
-import type { EnemyDef, Game } from "@yard/core";
+import type { CaseDef, EnemyDef, Game } from "@yard/core";
 import { opsIn } from "@yard/core";
 import { firstMet } from "../ask.ts";
-import { foeHealth, foeRules, movesOf } from "../behaviour.ts";
-import type { Address, FightEntry, FoeEntry, TurnSign, Waits } from "../entries.ts";
+import { foeHealth, foeRules, healthIn, healthMet, movesOf } from "../behaviour.ts";
+import type { Address, FightEntry, FightRow, FoeEntry, TurnSign, Waits } from "../entries.ts";
 import { signsIn } from "../entries.ts";
 import type { OwnEntries } from "../entries-own.ts";
 import type { WikiOwn } from "../own.ts";
@@ -21,11 +21,20 @@ const KIND = { normal: "plain", elite: "hard", boss: "boss" } as const;
 export function fightsOf({ game, own, read, ...held }: Pick<FoesFrom, "game" | "own" | "read" | "unsaid" | "comesBack">): FightEntry[] {
   const c = game.content;
   const opens = new Set<string>(c.acts.flatMap((a) => (a.act === 1 ? a.coldOpens : [])));
+  /** A foe's health in one fight, for one that has another in the next. */
+  const healthOf = (id: string, f: CaseDef): Pick<FightRow, "health"> => {
+    const def = c.enemies[id as keyof typeof c.enemies]!, [least, most] = healthMet(game, def, "regular");
+    if (least === most) return {};
+    const [regular, hard] = (["regular", "hard"] as const).map((d) => [...new Set(healthIn(game, def, d, f))].join(" to ")) as [string, string];
+    return { health: { regular, ...(hard === regular ? {} : { hard }) } };
+  };
+  const withHealth = (f: CaseDef, rows: readonly FightRow[]): FightRow[] => rows.map(({ foe, from, ...r }) => ({ foe, ...(from === undefined ? {} : { from }), ...healthOf(foe, f), ...r }));
   return Object.values(c.cases).map((f): FightEntry => {
+    const { rows, or } = fightRows(game, f.id, read);
     const where = own.where?.[f.id];
     const hidden = f.enemies.map((e) => foeWaits({ game, ...held }, c.enemies[e.enemy]!)).find((w) => w?.unsaid === true);
     return {
-      id: f.id, name: f.name, act: f.act, kind: opens.has(f.id) ? "first" : KIND[f.tier], ...(where === undefined ? {} : { where }), ...fightRows(game, f.id, read), ...(hidden !== undefined ? { waits: hidden } : f.act > 1 ? { waits: { act: f.act } } : {}),
+      id: f.id, name: f.name, act: f.act, kind: opens.has(f.id) ? "first" : KIND[f.tier], ...(where === undefined ? {} : { where }), rows: withHealth(f, rows), ...(or === undefined ? {} : { or: or.map((x) => withHealth(f, x)) }), ...(hidden !== undefined ? { waits: hidden } : f.act > 1 ? { waits: { act: f.act } } : {}),
     };
   });
 }

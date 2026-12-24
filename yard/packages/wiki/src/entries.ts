@@ -161,6 +161,8 @@ export type FightRow = {
   readonly foe: string;
   /** The turn it comes in, where it does not stand there from the first. */
   readonly from?: number;
+  /** Its health in this fight, where that goes by the fight (its page then says the least and the most). */
+  readonly health?: { readonly regular: string; readonly hard?: string };
   readonly regular: Course;
   /** Left out where Hard changes nothing. */
   readonly hard?: Course;
@@ -200,7 +202,7 @@ export type FoeEntry = Entry & {
   readonly told?: readonly Marked[];
   /** The fights it stands in, the likeliest first. A foe that stands in none has `alone`. */
   readonly fights: readonly string[];
-  readonly alone?: Omit<FightRow, "foe">;
+  readonly alone?: Omit<FightRow, "foe" | "health">;
   readonly words?: readonly string[];
 };
 
