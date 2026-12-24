@@ -59,7 +59,7 @@ describe("there and back", () => {
   test("And Again: a second slide of the same one counts 8 places more", () => {
     const once = act({ ...with1("again", [["sitter", 4, 90]]), shut: [true, true], tips: 2, hold: [9, 9] }, "lift:0=6");
     expect(wants(once)).toEqual({ sitter: 90 - 4 * 2 });
-    expect(wants(act(once, "lift:1=6"))).toEqual({ sitter: 82 - (8 + 8) * 2 });
+    expect(wants(act(once, "lift:1=6"))).toEqual({ sitter: 82 - (8 + 10) * 2 });
   });
   test("To and Fro: a tip the other way counts 8 places more, the first one and one the same way none", () => {
     const f = with1("rock", [["sitter", 4, 90]]);
@@ -86,7 +86,7 @@ describe("crates", () => {
     const hit = (f: Fight): number => 90 - wants(act({ ...f, hold: [9, 9] }, "lift:0=6"))["night"]!;
     const f = landing([5, 5], [["night", 4, 90], ["crate", 0]], ["longway", "longway"]);
     expect(hit(f)).toBe(10 + 4 * 2);
-    expect(hit(act(f, "play:c1"))).toBe(10 + 4 * 2 + 8);
+    expect(hit(act(f, "play:c1"))).toBe(10 + 4 * 2 + 11);
     expect(hit({ ...f, just: { ...f.just, crash: 14 } })).toBe(10 + 4 * 2 + 14);
   });
   test("Round Again: a crate that fell off is on the other end when the turn is over", () => {

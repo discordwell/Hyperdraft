@@ -100,11 +100,11 @@ ${it.pull === undefined ? "" : `@keyframes pid-pull { from { transform: translat
 }
 
 /** What his keys, or hers, are paid with this turn: black keys, lit as long as they are left. */
-function Breath({ e, left }: { readonly e: End; readonly left: number }) {
+function Breath({ e, left, at }: { readonly e: End; readonly left: number; readonly at: Rect | undefined }) {
   const tip = useTip({ title: e === 0 ? "His keys" : "Her keys", line: `The black keys on a key are what it costs. ${e === 0 ? "He" : "She"} can spend ${BREATH[e]} each turn. What is not spent is gone.` });
   return (
-    <div {...tip} data-breath={e} role="img" aria-label={`${left} of ${BREATH[e]} left for ${e === 0 ? "his" : "her"} keys`} style={{ position: "absolute", bottom: 136, [e === 0 ? "left" : "right"]: 24, display: "flex", gap: 7, padding: 8, background: INK.ivory, borderRadius: 10 }}>
-      {Array.from({ length: Math.max(left, BREATH[e]) }, (_, i) => <span key={i} style={{ width: 24, height: 58, borderRadius: "0 0 5px 5px", boxSizing: "border-box", background: i < left ? `linear-gradient(${INK.lacquer} 62%, ${HUE[e]} 62%)` : "transparent", border: i < left ? "none" : `2px solid ${INK.dust}` }} />)}
+    <div {...tip} data-breath={e} role="img" aria-label={`${left} of ${BREATH[e]} left for ${e === 0 ? "his" : "her"} keys`} style={{ position: "absolute", ...(at === undefined ? { bottom: 136, [e === 0 ? "left" : "right"]: 24, gap: 7, padding: 8 } : { left: at.x, top: at.y, width: at.w, height: at.h, gap: 4, padding: 4, boxSizing: "border-box", justifyContent: "center" }), display: "flex", background: INK.ivory, borderRadius: at === undefined ? 10 : 6 }}>
+      {Array.from({ length: Math.max(left, BREATH[e]) }, (_, i) => <span key={i} style={{ ...(at === undefined ? { width: 24, height: 58 } : { flex: "0 1 13px" }), borderRadius: "0 0 5px 5px", boxSizing: "border-box", background: i < left ? `linear-gradient(${INK.lacquer} 62%, ${HUE[e]} 62%)` : "transparent", border: i < left ? "none" : `2px solid ${INK.dust}` }} />)}
     </div>
   );
 }
@@ -195,7 +195,7 @@ export function FightPage(props: Props) {
       <Bar {...props} clear={on !== null} />
       <Board shown={shown} then={then} rect={board} picture={picture} glides={levelOf(m.shell.settings.motion) !== "off"} prefix={FIGHT} look={setLook} press={(k) => send({ kind: "act", key: key(k) })} {...(on === null ? {} : { phone: { fit: on.fit, page: on.page, bar: BAR_READS / on.fit.k, free: freeOfBar(w, m.obs?.artifacts.length ?? 0).map((x) => x / on.fit.k) as unknown as readonly [number, number], opens: setLaid } })} />
       <Bed top={top - 2 + (f.lesson && on === null ? 100 : 0)} phone={on !== null} />
-      {on === null && !f.lesson && ENDS.map((e) => <Breath key={e} e={e} left={(then?.fight ?? f).breath[e]} />)}
+      {!f.lesson && ENDS.map((e) => <Breath key={e} e={e} left={(then?.fight ?? f).breath[e]} at={on?.breath[e]} />)}
       {on !== null && laid !== null && now && <Rungs f={f} e={laid} size={{ w, h }} legal={m.legal} close={() => setLaid(null)} />}
       <div className="col" style={on !== null ? { position: "absolute", left: 0, top: 0, visibility: f.lesson ? "hidden" : undefined } : { position: "absolute", left: 24, bottom: 24, gap: 10, alignItems: "flex-start" }}>
         {pile("draw", f.draw.length, "Draw pile", "Keys still to draw.", "draw", on?.piles[0])}

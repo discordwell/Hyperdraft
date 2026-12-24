@@ -115,16 +115,16 @@ export const CARDS: Readonly<Record<string, Key>> = {
 
   andup: key("common", "rock", "his", 1, [{ v: "mount" }, { v: "more", n: 1 }], { cost: 0 }),
   overto: key("common", "rock", "his", 0, [{ v: "mirror" }, { v: "draw", n: 1 }], { does: [{ v: "mirror" }, { v: "draw", n: 2 }] }),
-  again: key("uncommon", "rock", "hers", 0, [{ v: "again", n: 8 }, { v: "draw", n: 1 }], { does: [{ v: "again", n: 14 }, { v: "draw", n: 1 }] }),
+  again: key("uncommon", "rock", "hers", 0, [{ v: "again", n: 10 }, { v: "draw", n: 1 }], { does: [{ v: "again", n: 16 }, { v: "draw", n: 1 }] }),
   rock: key("uncommon", "rock", "hers", 1, [{ v: "fro", n: 8 }], { does: [{ v: "fro", n: 12 }] }, once),
   seesaw: key("uncommon", "rock", "both", 2, [{ v: "mount" }, { v: "mirror" }, { v: "more", n: 1 }], { cost: 0 }),
   aswere: key("rare", "rock", "both", 2, [{ v: "rewind" }, { v: "more", n: 1 }, { v: "draw", n: 1 }], { cost: 0 }),
 
   upstairs: key("common", "crates", "hers", 1, [{ v: "choose" }, { v: "crate", e: "chosen", n: 2 }], { does: [{ v: "choose" }, { v: "crate", e: "chosen", n: 2 }, { v: "draw", n: 1 }] }),
-  through: key("common", "crates", "his", 1, [{ v: "choose" }, { v: "crate", e: "chosen", n: 1 }, { v: "smash", n: 14 }], { does: [{ v: "choose" }, { v: "crate", e: "chosen", n: 1 }, { v: "smash", n: 22 }] }),
+  through: key("common", "crates", "his", 1, [{ v: "choose" }, { v: "crate", e: "chosen", n: 1 }, { v: "smash", n: 18 }], { does: [{ v: "choose" }, { v: "crate", e: "chosen", n: 1 }, { v: "smash", n: 26 }] }),
   prop: key("uncommon", "crates", "his", 1, [{ v: "choose" }, { v: "prop", e: "chosen", n: 2 }], { does: [{ v: "choose" }, { v: "prop", e: "chosen", n: 3 }] }, once),
   counter: key("common", "crates", "hers", 1, [{ v: "choose" }, { v: "crate", e: "chosen", n: 1 }, { v: "higher", n: 2 }], { cost: 0 }),
-  longway: key("uncommon", "crates", "hers", 1, [{ v: "hit", n: 8 }], { does: [{ v: "hit", n: 12 }] }, once),
+  longway: key("uncommon", "crates", "hers", 1, [{ v: "hit", n: 11 }], { does: [{ v: "hit", n: 16 }] }, once),
   round: key("rare", "crates", "his", 1, [{ v: "round", n: 1 }, { v: "choose" }, { v: "crate", e: "chosen", n: 1 }], { does: [{ v: "round", n: 1 }, { v: "choose" }, { v: "crate", e: "chosen", n: 3 }] }, once),
 
   three: key("common", "music", "both", 2, [{ v: "sing" }, { v: "carry", e: 0, n: 2 }, { v: "carry", e: 1, n: 2 }], { does: [{ v: "sing" }, { v: "carry", e: 0, n: 3 }, { v: "carry", e: 1, n: 3 }, { v: "draw", n: 1 }] }),
@@ -146,10 +146,10 @@ export const CARDS: Readonly<Record<string, Key>> = {
   straps: key("uncommon", "one", "his", 1, [{ v: "straps", n: 1 }], { does: [{ v: "straps", n: 2 }] }, once),
 
   ease: key("common", "low", "his", 2, [{ v: "soft" }], { cost: 1 }),
-  myback: key("common", "low", "his", 0, [{ v: "crack", n: 1 }, { v: "spend", e: 0, n: 2 }, { v: "draw", n: 2 }], { does: [{ v: "crack", n: 1 }, { v: "spend", e: 0, n: 2 }, { v: "draw", n: 3 }] }),
+  myback: key("common", "low", "his", 0, [{ v: "crack", n: 1 }, { v: "spend", e: 0, n: 2 }, { v: "draw", n: 1 }], { does: [{ v: "crack", n: 1 }, { v: "spend", e: 0, n: 2 }, { v: "draw", n: 2 }] }),
   allgot: key("uncommon", "low", "both", 0, [{ v: "burst", n: 1 }, { v: "draw", n: 2 }], { does: [{ v: "burst", n: 1 }, { v: "draw", n: 3 }] }),
   worn: key("uncommon", "low", "his", 1, [{ v: "worn", n: 1 }], { cost: 0 }, once),
-  second: key("rare", "low", "his", 0, [{ v: "crack", n: 1 }, { v: "letgo", n: 4 }, { v: "draw", n: 1 }], { does: [{ v: "letgo", n: 4 }, { v: "draw", n: 1 }] }),
+  second: key("rare", "low", "his", 0, [{ v: "crack", n: 1 }, { v: "letgo", n: 3 }, { v: "draw", n: 1 }], { does: [{ v: "letgo", n: 3 }, { v: "draw", n: 1 }] }),
   stuck: { rarity: "curse", build: "curse", by: "both", cost: null, does: [], up: [] },
 };
 

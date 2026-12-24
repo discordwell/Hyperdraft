@@ -22,6 +22,8 @@ export type PhoneFight = {
   readonly rect: Rect; readonly page: Size;
   /** Where the piano's front begins, which has the hand; and the hand's row. */
   readonly bed: number; readonly row: Rect;
+  /** The black keys that are left to pay with, his over hers, in front of the hand. */
+  readonly breath: readonly [Rect, Rect];
   /** A key raised to be read: how large, and where its foot stands. */
   readonly raised: Size; readonly foot: number;
   readonly end: Rect; readonly undo: Rect; readonly piles: readonly [Rect, Rect];
@@ -31,7 +33,7 @@ export type PhoneFight = {
 const FOOT = 74, RUNG = 16, OVER = 326 + 8 * RUNG;
 /** So high stand a piano held at half height, whoever sits on it, and what he says. */
 const HIGH = 360;
-const EDGE = 8;
+const EDGE = 8, BREATH_W = 40;
 
 export function phoneFight({ w, h }: Size): PhoneFight {
   const t = (h - 300) / 130;
@@ -42,7 +44,8 @@ export function phoneFight({ w, h }: Size): PhoneFight {
   return {
     fit: { k, q: Math.max(1, reads / (24 * k)) },
     rect: { x: 16, y: floor / k + FOOT - OVER, w: w / k - 32, h: OVER }, page: { w: w / k, h: h / k },
-    bed, row: { x: EDGE, y: h - hand, w: w - 3 * EDGE - endW, h: hand },
+    bed, row: { x: 2 * EDGE + BREATH_W, y: h - hand, w: w - 4 * EDGE - BREATH_W - endW, h: hand },
+    breath: [0, 1].map((i) => ({ x: EDGE, y: bed + 8 + i * ((h - bed - 14 - 4) / 2 + 4), w: BREATH_W, h: (h - bed - 14 - 4) / 2 })) as unknown as readonly [Rect, Rect],
     raised: { w: Math.round(raised * 0.74), h: raised }, foot: bed - 4,
     end: { x: w - EDGE - endW, y: bed + 8, w: endW, h: h - bed - 14 },
     undo: { x: w - EDGE - 56, y: bed - TAP - 2, w: 56, h: TAP },
