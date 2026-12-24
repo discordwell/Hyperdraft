@@ -235,7 +235,7 @@ RULES: tuple[Row, ...] = (
     # ---- what a first evening asks of the rules
     ("#turn", "Can I do something in their turn?", "No. Your mobs that neither struck nor mined stand guard by themselves. All else belongs to your own turn, so decide in it who stays awake.", "can i play something in their turn", "react to their card", "answer their move", "defend in their turn", "can i react to what they do", "can i do anything while they play", "respond to their card", "can i interrupt them", "what can i do when its not my turn", "do i just watch during their turn", "is there anything to do on the opponents turn"),
     ("#turn", "How many cards do I draw each turn?", "One, as your turn begins. A [Chest] gives one more every turn. Whoever goes first draws none in the first turn.", "how many cards do i draw", "when do i draw", "one card a turn", "do i draw every turn", "how many cards per turn", "cards each turn", "do i get a new card every turn", "how often do i draw"),
-    ("#mobs", "Can a new mob strike at once?", "Not before your next turn. Only [Wolf Pack], [Alex's Scout] and [Cave Dweller] act in the turn they come. Any new mob guards its lane at once.", "can a new mob attack at once", "why cant my new mob strike", "mob i just played does nothing", "do mobs have to wait a turn", "can i strike with it right away", "i just played it can it strike", "does a fresh mob have to wait", "when can my new mob strike", "can it strike the turn i play it", "mob played this turn cannot strike", "can i attack with my mob the turn i play it"),
+    ("#mobs", "Can a new mob strike at once?", "Not before your next turn. Only [Wolf Pack], [Alex's Scout] and [Cave Dweller] act in the turn they come, and after [Blood Moon] every monster you play in that turn. Any new mob guards its lane at once.", "can a new mob attack at once", "why cant my new mob strike", "mob i just played does nothing", "do mobs have to wait a turn", "can i strike with it right away", "i just played it can it strike", "does a fresh mob have to wait", "when can my new mob strike", "can it strike the turn i play it", "mob played this turn cannot strike", "can i attack with my mob the turn i play it"),
     ("#strikes", "Do I have to strike?", "No. A mob that does nothing stands guard, and one that has struck does not.", "do my mobs have to attack", "must i attack every turn", "can i skip the attack", "can i keep a mob back", "must i strike", "can i skip attacking", "is it ok not to strike", "can i just stay back and not strike", "what if i dont strike", "forced to strike"),
     ("#turn", "Can I play cards after I strike?", "Yes. Cards, crafting, your own trip and your mobs come in any order you like, until you end the turn.", "play cards after attacking", "in which order do i do things", "strike first or play cards first", "is my turn over after a strike", "play more cards after the attack", "can i still do something after attacking", "after the strike can i go on", "does attacking end my turn", "is my turn over when i strike"),
     ("#turn", "Can I swap cards at the start?", "No. You play with the five you are dealt.", "which cards should i keep at the start", "bad starting hand", "new hand at the start", "mulligan", "put cards back at the start", "can i change my first hand", "my first hand is bad", "redraw at the start", "throw back cards at the beginning", "get new cards at the start", "trade in my opening hand", "good starting hand", "what to keep in the opening hand", "what do i mulligan", "which cards do i want first", "what is a good first hand", "which cards to throw back"),
@@ -315,7 +315,7 @@ WHEN = {
     "Beacon": "Before the second night, on a back square behind the forest or the cave. From then on your folk need no torch. Look out for [Herobrine] and [TNT Blast].",
     "Village Watchtower": "Build it in the column they come through, on the back square, where strikes reach it last. The one with your Bed is a good place.",
     "Iron Door": "On the front square of the column that matters, best the hills before your Bed. Nothing goes past it, however big.",
-    "Strip Mine": "Last in the turn, when your mobs have struck or nothing of theirs can reach you, and when a [Ender Dragon] or a sword becomes payable by it.",
+    "Strip Mine": "Last in the turn, when your mobs have struck or nothing of theirs can reach you, and when an [Ender Dragon] or a sword becomes payable by it.",
     "Find Diamonds": "Early, on the cave. From then on each trip there brings a diamond.",
     "Warden": "When they have three small mobs out and you have none, for yours take 2 as well. Down open hills he breaks a Bed in one strike.",
     "Ender Dragon": "When their walls hold you up, or to finish: few mobs can guard against what flies.",
@@ -421,7 +421,7 @@ ADVICE: tuple[Row, ...] = (
 
 def _twice(name: str) -> Row:
     said = "Yes, each does what it says." if name in SUM else "No. One does it, and the second adds nothing."
-    return (name, f"Do two {name} add up?", said, f"is a second {name} worth it", f"two {name}", f"{name} twice", f"do both {name} count", f"can i stack {name}")
+    return (name, f"Does a second {name} add to the first?", said, f"do two {name} add up", f"is a second {name} worth it", f"two {name}", f"{name} twice", f"do both {name} count", f"can i stack {name}")
 
 
 def _size(card: Card) -> Row:

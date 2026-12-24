@@ -111,6 +111,6 @@ def test_no_answer_is_asked_for_in_the_words_of_another_ones_question(game):
 
 @pytest.mark.parametrize("game", QUESTIONS["games"])
 def test_a_question_stands_once(game):
-    """Six games had "How do I win with the Mage?" and "How do I win with Mage?" one under the other, with two answers (2026-12-24)."""
+    """Four games had "How do I win with the Mage?" and "How do I win with Mage?" one under the other, with two answers (2026-12-24)."""
     often = Counter(re.sub(r"\bthe ", "", a["q"].lower()) for a in json.loads(entries_text(game))["asks"])
     assert [q for q, n in often.items() if n > 1] == []

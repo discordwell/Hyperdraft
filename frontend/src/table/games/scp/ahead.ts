@@ -4,7 +4,8 @@ import { useEffect } from 'react';
 import { pic, unpack } from '../../kit';
 import type { Step } from '../../types';
 import { bakedHall, bakedHouse } from './lamps';
-import { PEOPLE_FILES } from './Face';
+import { LARGE, PEOPLE_FILES, SMALL } from './Face';
+import decks from './decks.json';
 import { known, type Scp } from './types';
 
 const asked = new Set<string>();
@@ -44,6 +45,25 @@ export function useHouseAhead() {
     }, 350); // after what this page needs itself
     return () => clearTimeout(timer);
   }, []);
+}
+
+const wanted: [art: string, width: number][] = [], NEXT_TO = 3; // at once: what the match itself asks for goes by the same line
+let going = 0;
+function fetchNext() {
+  while (going < NEXT_TO && wanted.length) {
+    const next = wanted.sort((a, b) => a[1] - b[1]).shift()!;
+    going += 1;
+    void unpack(...next).then(() => { going -= 1; fetchNext(); });
+  }
+}
+/** Every painting of a deck, small ones first: a card that was drawn, lifted or played for the first time was a blank sheet for half a second (critic-14a, 2026-12-24). */
+export function deckAhead(id: string, widths: readonly number[] = [SMALL, LARGE]) {
+  for (const width of widths) {
+    if (asked.has(`${id} ${width}`)) continue;
+    asked.add(`${id} ${width}`);
+    for (const name of (decks as Record<string, string[]>)[id] ?? []) wanted.push([`scp/${name}.png`, width]);
+  }
+  fetchNext();
 }
 
 /** The doors that are known, the great paintings of what is about to be turned up, and what you may lay: no curtain opens on nothing. */

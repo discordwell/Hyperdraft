@@ -18,6 +18,11 @@ NEEDS = {
     "Reroute Power": "The robot may be exhausted, or new this turn.",
 }
 """What a program cannot do without, or may also be run on, where its words do not say it."""
+MOMENT = {
+    "Swarm Surge": "Run it after your attack, for it gives you a second one.", "Reroute Power": "Run it before your attack, so that the robot comes along. After it the robot can only block: there is one attack a turn.",
+    "Hammer-On": "Run it before your attack: the power holds for this turn only.", "Joybomb": "Run it before your attack: the power holds for this turn only.",
+}
+"""The programs that do less on one side of the attack. The others may come before it or after it."""
 OUTSIDE = ("Sacrificial Plating", "Reactive Shielding", "Bunker Cradle", "Soft-Cycle Ridge")
 """The parts that do something when they come off."""
 
@@ -50,7 +55,7 @@ def _use(card: Card) -> Row:
             words, room, where = "It takes no mount, so it fits on a robot that is full.", "", "It works at once."
         return (name, f"What does {name} do, and where does it go?", " ".join(filter(None, (words, room, where))), *also, f"why cant i weld {name}", f"{name} wont go on", f"how many mounts does {name} take", f"where do i put {name}")
     if card.kind == PROGRAM:
-        return (name, f"What does {name} do?" if advised else f"What does {name} do, and when can I run it?", " ".join(filter(None, (text, NEEDS.get(name), "Run it before your attack or after it."))), *also, f"why cant i run {name}", f"can i run {name} after my attack")
+        return (name, f"What does {name} do?" if advised else f"What does {name} do, and when can I run it?", " ".join(filter(None, (text, NEEDS.get(name), MOMENT.get(name, "Run it before your attack or after it.")))), *also, f"why cant i run {name}", f"can i run {name} after my attack")
     stays = "No card takes it away before that." if "water" in card.on else "It stays for the rest of the match, and no card takes it away."
     return (name, f"What does {name} do, and how long does it stay?", f"{text} {stays}", *also, f"how do i get rid of {name}", f"how long does {name} stay", f"can i destroy {name}")
 
@@ -364,7 +369,7 @@ def _when(name: str) -> Row:
 # What is one card's twice over: made for every card that has something to add up.
 def _twice(name: str) -> Row:
     said = "Yes, each does what it says." if name in SUM else "No. One does it, and the second adds nothing."
-    return (name, f"Do two {name} add up?", said, f"is a second {name} worth it", f"two {name}", f"{name} twice", f"do both {name} count", f"can i stack {name}")
+    return (name, f"Does a second {name} add to the first?", said, f"do two {name} add up", f"is a second {name} worth it", f"two {name}", f"{name} twice", f"do both {name} count", f"can i stack {name}")
 
 
 ADVICE: tuple[Row, ...] = (

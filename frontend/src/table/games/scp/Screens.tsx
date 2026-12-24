@@ -5,8 +5,8 @@ import type { Deck } from '../../types';
 import { Painting } from '../../kit';
 import { Life, Sign } from './marks';
 import { Cloth } from './Reveal';
-import { personOf } from './Face';
-import { paintingAhead, useHouseAhead } from './ahead';
+import { SMALL, personOf } from './Face';
+import { deckAhead, paintingAhead, useHouseAhead } from './ahead';
 import { closeFore, leaveFore, openFore, sewFore } from './fore';
 
 const art = (name: string) => `scp/${name}.png`;
@@ -50,6 +50,7 @@ export function DoorPicture({ going = false }: { going?: boolean }) {
     <div className="scp-front">
       <Painting art={art('core/the-concrete-saint')} width={1280} focus="50% 30%" />
       <i className="scp-front-l"><Cloth power={1.3} folds={6} seed={1} small={160} /></i><i className="scp-front-r"><Cloth power={1.1} folds={6} seed={4} small={160} /></i>
+      <i className="scp-front-top"><Cloth power={1.25} folds={15} seed={2} small={260} /></i>
     </div>
   );
 }
@@ -65,6 +66,11 @@ export function DeckPicture({ deck }: { deck: Deck }) {
   const own = useRef<HTMLDivElement>(null), was = useRef(deck.id), chosen = useRef('');
   if (was.current !== deck.id) chosen.current = deck.id;
   useEffect(() => { if (deck.art) paintingAhead(deck.art, 320); }, [deck.art]);
+  useEffect(() => { // whoever stays with it a moment will play it, or against it
+    if (!own.current?.closest('.t-seat-face')) return;
+    const timer = setTimeout(() => deckAhead(deck.id, [SMALL]), 1200);
+    return () => clearTimeout(timer);
+  }, [deck.id]);
   useEffect(() => {
     if (was.current === deck.id) return;
     was.current = deck.id;

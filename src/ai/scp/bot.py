@@ -89,13 +89,26 @@ def _adds_nothing(s: Site, c: int) -> bool:
         any(kind in x.breaks and x.power >= card.power for x in there) for kind in card.breaks)
 
 
+def _leads_nowhere(s: Site, place: int) -> bool:
+    """Whether a break-in there can only end at a closed door that nobody can pass, and turning back brings nothing either."""
+    w = s.clone()
+    w.do(("run", place))
+    if w.run is None or w.to_move() != (THIEVES, "door") or w.moves() != [("back",)]:
+        return False
+    w.do(("back",))
+    return w.money[THIEVES] <= s.money[THIEVES] and len(w.hand[THIEVES]) <= len(s.hand[THIEVES])
+
+
 def needless(s: Site, m: tuple) -> bool:
     """A move that spends something on what is known or empty, and so on nothing. Those of a match on Hard (2026-12-24): heat on a lie the
-    thieves had seen, The Burning Elevator on a door before an empty cell which the crew went through for nothing, and a second Chief Sato."""
+    thieves had seen, The Burning Elevator on a door before an empty cell which the crew went through for nothing, a second Chief Sato, and
+    a break-in that stood before the Front Desk with nobody to break it."""
     turn = s.to_move()
-    if turn is None or m[0] not in ("heat", "play", "pick"):
+    if turn is None or m[0] not in ("heat", "play", "pick", "run"):
         return False
     seat, kind = turn
+    if m[0] == "run":
+        return _leads_nowhere(s, m[1])
     if m[0] == "heat":
         return _heat_is_lost(s, m[1])
     if m[0] == "pick":  # whom the Embassy sends for

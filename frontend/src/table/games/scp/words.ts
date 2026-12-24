@@ -243,7 +243,8 @@ function opened(raw: Raw, step: Step<Scp>, board: Scp): Shown | null {
   const expected = known(laid) && (thieves === 'you' || !!laid.known); // they had looked at it before
   // The same Paperclip Colony filled the page three times (2026-12-24); cards that burn with it are to be read.
   const short = steal ? again && !burned.length && !pays : !!lie && (expected || !(burned.length || pays || brings.length));
-  const outcome: Outcome = steal ? 'stolen' : lie ? 'lie' : find('slips') ? 'slips' : find('stays') ? 'stays' : 'seen';
+  // A monster nobody has got away with stays, whatever kept it there: over one that had burned their last card stood "Not a monster" (2026-12-24).
+  const outcome: Outcome = steal ? 'stolen' : lie ? 'lie' : find('slips') ? 'slips' : step.board.cards[card].kind === 'monster' ? 'stays' : 'seen';
   return {
     kind: 'reveal', shows: card, outcome, sound: null, place: raw.place as string,
     lasts: hangs(!!short, burned.length, pays), ...(short && { glance: true }),

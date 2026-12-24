@@ -4,6 +4,7 @@
  * synth from what is in `audio/stuff.ts`; the crackle of the fire is that of the yard's Last Train.
  */
 import type { MagicBoard } from '../../magic';
+import { crack } from '../../magic/crack';
 import { hears } from '../../magic/hears';
 import type { Palette, Voice } from '../../audio';
 import { bell, creak, drone, embers, flame, knock, MODES, note, paper, struck, thud, wood } from '../../audio/stuff';
@@ -203,6 +204,7 @@ const voices: Record<string, Voice> = {
     s.burst({ at: 0, dur: 0.07, type: 'bandpass', freq: 1100, q: 0.6, attack: 0.001, peak: 1.2 });
     embers(s, 0.05, 0.5, 16, 0.6);
   }),
+  bolt: v(1100, -1, crack), // out of the sky over the hall
   slay: v(420, -3, (s) => { // shears, driven in
     struck(s, { at: 0, f: s.vary(1240, 0.03), ring: 0.16, peak: 0.55, modes: MODES.steel, dull: 0.8 });
     beam(s, 0, s.vary(104, 0.04), 1.1);

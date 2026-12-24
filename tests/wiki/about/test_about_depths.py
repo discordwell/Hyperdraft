@@ -68,7 +68,7 @@ def test_what_sinks_each_boat():
         card, by = CARDS[name], depths.sinks(name)
         at = min(PERISCOPE, card.floor)
         named = said[name].split(" sinks it from")[0]
-        assert ("No boat sinks it" in said[name]) == (not by) and all(n in named for n in by), name
+        assert ("no boat sinks it" in said[name]) == (not by) and all(n in named for n in by), name
         for shooter in by:
             depth = min(at, CARDS[shooter].floor)
             s = ready({shooter: depth}, {name: depth}, seen=[name])
@@ -77,18 +77,24 @@ def test_what_sinks_each_boat():
         for shooter in () if by else {b.name for f in FLEETS.values() for b, _ in f.list if b.kind == C.BOAT and b.name != name}:
             s = ready({shooter: SURFACE}, {name: SURFACE}, seen=[name])
             if Move("fire", shooter, (name,)) in C.moves(s):
+                assert s.reach(s.boats[shooter], SURFACE) < card.hull, (shooter, name)
+                s.boats[shooter].extra = card.hull - CARDS[shooter].power
                 fire(s, shooter, name)
-                assert 0 < hull(s, name) <= card.hull, (shooter, name)
+                assert name not in s.boats, "one that has grown for good is enough"
         other = "Triton" if name != "Triton" else "Black Demon"
-        s = ready({other: at}, {name: at}, seen=[name], quiet=False)
-        s.boats["f1"].loaded = False
-        fire(s, other, name)
+        for mine, its in ((m, i) for m in range(CARDS[other].top, CARDS[other].floor + 1) for i in range(card.top, card.floor + 1)):
+            s = ready({other: mine}, {name: its}, seen=[name], quiet=False)
+            s.boats["f1"].loaded = False
+            fire(s, other, name)
+            back, far = Move("guard", name, (other,)), 0 if "homing" in card.keys else abs(mine - its)
+            power = card.power + (C.RAID if "raider" in card.keys and its == SURFACE else 0) + (its if "pressure" in card.keys else 0)
+            assert "If it is loaded, it fires back" not in said[name] or ("from any depth" if "homing" in card.keys else "1 less for each depth between you") in said[name]
+            if back in C.moves(s):
+                play(s, back)
+                assert CARDS[other].hull - hull(s, other) == power - far and ("pressure" in card.keys or f" {power}" in said[name]), (name, mine, its)
+            else:
+                assert "If it is loaded, it fires back" not in said[name] or power <= far, (name, mine, its)
         back = Move("guard", name, (other,))
-        assert (back in C.moves(s)) == ("If it is loaded, it fires back" in said[name]), name
-        if back in C.moves(s):
-            play(s, back)
-            back_at = CARDS[other].hull - hull(s, other)
-            assert back_at > card.power if "pressure" in card.keys else back_at == card.power and f"back with {back_at}." in said[name], name
         s = ready({other: at}, {name: at}, seen=[name])
         assert back not in C.moves(fire(s, other, name)), name
         assert ("cannot leave the Surface" in said[name]) == (card.top == card.floor == SURFACE), name

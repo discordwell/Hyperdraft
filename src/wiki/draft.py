@@ -154,7 +154,7 @@ MANUAL = (
          "play creatures before or after attacking", "cast first or attack first"),
         ("What if I hold too many cards?", "At the end of your turn you throw cards away until you hold {HAND}.",
          "how many cards can i hold", "had to throw cards away", "hand limit"),
-        *magic_asks.LANDS,
+        *magic_asks.lands(),
     ), "test_a_turn_as_the_wiki_tells_it"),
     ("casting", "Casting and answering", (
         "Creatures, sorceries, artifacts and enchantments are cast on your own turn, before or after the attack. An instant can be cast at any time, "

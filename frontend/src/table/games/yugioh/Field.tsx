@@ -3,6 +3,7 @@ import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type 
 import { MoveButton, Place, Thing, useArrival, usePlay } from '../../kit';
 import { say } from '../../audio';
 import { still } from '../../kit/motion';
+import { COMES } from './element';
 import { dust, footOf, jolt } from './grit';
 import { hollow, laid, flat, type Block } from './layout';
 import { artWidth } from './paintings';
@@ -10,7 +11,7 @@ import { isHeld, pointsOut, worksThere } from './held';
 import { useLifted, useLifts, type Lifted } from './Rises';
 import { Sign } from './signs';
 import { Breaks, Chip, EndsSays, panOf, Passed, Stone, Strength, Top, Waits, boxStyle, toneOf, useCourt, useEnds, useSolid, useStopped } from './Slab';
-import { FALLS, airOf, comesOut, great, quakes, towers } from './towers';
+import { FALLS, airOf, comesOut, great, quakes, rank, towers } from './towers';
 import { stirOf, useWait } from './wait';
 import type { Step } from '../../types';
 import type { Card, DuelBoard, Side } from './types';
@@ -211,8 +212,10 @@ function useLanding(id: string, own: RefObject<HTMLElement>, card: Card | undefi
   const lands = (after = 0, theirs = false) => {
     const weight = heavy(card), block = own.current?.parentElement, foot = footOf(block);
     if (great(card) && stands && block) {
-      say('towers', { after: Math.max(0, after / 1000 - FALLS), pan: foot ? panOf(court, foot.x) : 0, theirs });
-      if (!still()) setTimeout(() => quakes(court, block, stands), after);
+      const pan = foot ? panOf(court, foot.x) : 0, voice = card?.attribute && COMES[card.attribute];
+      say('towers', { after: Math.max(0, after / 1000 - FALLS), gain: (rank(card) - 1) * 7, pan, theirs });
+      if (voice) say(voice, { after: after / 1000, pan, theirs });
+      if (!still()) setTimeout(() => quakes(court, block, stands, card!), after);
       return;
     }
     say(weight > 0.75 ? 'settles' : weight > 0.2 ? 'land' : 'lay', { after: after / 1000, gain: weight > 0.75 ? (weight - 1) * 8 : weight > 0.2 ? (weight - 0.6) * 9 : 0, pan: foot ? panOf(court, foot.x) : 0, theirs });
@@ -249,7 +252,7 @@ function useLanding(id: string, own: RefObject<HTMLElement>, card: Card | undefi
       hangs.current.forEach((a) => a.cancel());
       hangs.current = [];
       if (great(card)) {
-        towers(block, body, from, s, air);
+        towers(block, body, from, s, air, card!);
         now.current(air, theirs);
         return;
       }

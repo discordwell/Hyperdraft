@@ -1252,6 +1252,31 @@ describe('a match in the page', () => {
     await waitFor(() => expect(moves()).toEqual(['roar']));
   });
 
+  it('a button made anew under the press, with the same word, is pressed', async () => {
+    const { useState } = await import('react');
+    vi.mocked(loadGame).mockResolvedValue({ ...small, Board: function Anew() {
+      const [n, setN] = useState(0);
+      return <><Small /><div onPointerDown={() => setN(n + 1)}><MoveButton key={n} move={move('roar', { kind: 'power' })}>Roar</MoveButton></div></>;
+    } });
+    await sit();
+    point('pointerdown', screen.getByText('Roar'), 5, 5, 'touch');
+    const roar = screen.getByText('Roar');
+    point('pointerup', roar, 5, 5, 'touch');
+    fireEvent.click(roar, { detail: 1, clientX: 5, clientY: 5 });
+    await waitFor(() => expect(moves()).toEqual(['roar']));
+  });
+  it('a click that lands beside the button that was pressed, since that was made anew, is a click on it', async () => {
+    await sit();
+    const end = screen.getByRole('button', { name: 'End turn' }), bar = document.querySelector('.t-controls')!;
+    under(end);
+    point('pointerdown', bar, 5, 5);
+    fireEvent.click(bar, { detail: 1, clientX: 5, clientY: 5 });
+    expect(moves()).toEqual([]);
+    point('pointerdown', end, 5, 5);
+    fireEvent.click(bar, { detail: 1, clientX: 5, clientY: 5 });
+    await waitFor(() => expect(moves()).toEqual(['end']));
+  });
+
   // The draft on a phone, 24 December 2026: under the hand there is a free strip, and Mulldrifter, let go there to be put back, was cast.
   it.each([['on the table', 300, ['rock']], ['on the hand', 640, []], ['under the hand', 740, []]])('a card let go %s', async (_, y, made) => {
     first = page([step(0, board())], { moves: [MOVES[0], move('rock', { source: 'rock' }), MOVES[2]] });
@@ -2018,6 +2043,34 @@ describe('a match in the page', () => {
     tap(imp);
     expect(moves()).toEqual([]);
     tap(imp);
+    await waitFor(() => expect(moves()).toEqual(['bolt-imp']));
+  });
+
+  // Its Ember's target wanted two touches where a minion is drawn onto its own in one pull (a critic, 2026-12-24).
+  it('what asks for its target from the place where it was put is drawn on from there in one pull, and goes on asking when it hits nothing', async () => {
+    first = page([step(0, board({}, { units: ['imp', 'orc'] }))], { moves: ['imp', 'orc'].map((x) => move(`bolt-${x}`, { source: 'bolt', targets: [x], placement: 'kiln' })) });
+    first.steps[0].board.cards.orc = { name: 'Orc', health: 2 };
+    await sit();
+    const imp = screen.getByLabelText('Imp'), kiln = document.querySelector('[data-place=kiln]')!;
+    under(kiln);
+    point('pointerdown', screen.getByLabelText('Bolt'), 5, 400, 'touch');
+    for (const y of [360, 300]) point('pointermove', window, 5, y, 'touch');
+    point('pointerup', window, 5, 300, 'touch');
+    await waitFor(() => expect(imp.dataset.can).toBe('spot'));
+    const pull = (to: Element, type = 'touch') => {
+      under(kiln);
+      point('pointerdown', kiln, 300, 300, type);
+      point('pointermove', window, 300, 260, type);
+      under(to);
+      point('pointermove', window, 300, 100, type);
+    };
+    pull(document.querySelector('.t-board')!);
+    point('pointerup', window, 300, 100, 'touch');
+    expect(imp.dataset.can).toBe('spot');
+    pull(imp);
+    await waitFor(() => expect(imp.dataset.aimed).toBeDefined());
+    expect(moves()).toEqual([]);
+    point('pointerup', window, 300, 100, 'touch');
     await waitFor(() => expect(moves()).toEqual(['bolt-imp']));
   });
 

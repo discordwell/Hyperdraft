@@ -110,8 +110,8 @@ describe.each(['desk', 'phone'] as const)('at a %s', (at) => {
     };
     const middle = (r: DOMRect) => r.top + r.height / 2, name = (recorded.turns.ready.board.cards as unknown as Record<string, { name: string }>)[recorded.turns.ready.board.you.floor[0]].name;
     const along = (row: DOMRect[]): [number, number] => [Math.max(...row.filter((r) => Math.abs(r.bottom - row[0].bottom) < 40).map((r) => r.right)), middle(row[0])];
-    const swept = await stroke(name, at === 'desk' ? 4 : 2, along, (row, edge) => [along(row)[0], edge - 60]);
-    expect(swept.forward).toBe(at === 'desk' ? 3 : 1); // on a phone two stand side by side
+    const swept = await stroke(name, at === 'desk' ? 4 : 3, along, (row, edge) => [along(row)[0], edge - 60]);
+    expect(swept.forward).toBe(at === 'desk' ? 3 : 2); // on a phone the fourth stands behind them
     expect(new Set(swept.made).size).toBe(swept.made.length);
     expect(swept.asked.some((line) => line.split('\n').length === swept.made.length)).toBe(true); // what all of them do, asked of the rules
     expect((await stroke(name, 0, along, (row) => [row[0].left + row[0].width / 2, middle(row[0])])).made).toEqual([]); // let go where it was taken

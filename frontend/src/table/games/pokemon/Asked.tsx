@@ -142,6 +142,7 @@ export function Asked({ board }: { board: PokemonBoard }) {
   const kept = useRef<{ words: string; moves: Move[] } | null>(null), [answer, setAnswer] = useState<string | null>(null);
   const spread = ask?.where === 'deck' || ask?.where === 'discard';
   if (table.lookingBack || (between(board) && !table.yours && !spread)) return null; // answered with the press before it: nothing lies over what flies
+  if (table.coming && (!ask || ask.where === 'words')) return null; // answered, and what comes of it is shown now
   if (!ask) {
     const wait = board.foe_is_asked && board.whose_turn !== 'foe' && !table.over ? 'They choose' : board.second_attack && table.yours ? 'Attack once more' : null;
     return wait ? <div className="pk-asked"><strong>{wait}</strong></div> : null;
