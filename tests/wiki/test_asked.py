@@ -13,6 +13,7 @@ import json
 import re
 import shutil
 import subprocess
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 import pytest
@@ -46,16 +47,22 @@ def rightly(game: str) -> dict[str, set[str]]:
     return out
 
 
+def searched(entries: str, asks: list[str]) -> list[list[str]]:
+    """What the page's own search finds for each question, the best first."""
+    run = subprocess.run(["node", FRONT / "ask-wiki.mjs"], input=f'{{"entries":{entries},"asks":{json.dumps(asks)}}}\n',
+                         capture_output=True, text=True, timeout=120)
+    assert run.returncode == 0, run.stderr[-2000:]
+    return json.loads(run.stdout)
+
+
 @pytest.fixture(scope="module")
 def found() -> dict[str, dict[str, list[str]]]:
     """By the game and the question what is found, the best first."""
     if not shutil.which("node") or not (FRONT / "node_modules/esbuild").exists():
         pytest.skip("the client is not installed here")
     asks = {g: [*rightly(g), *(q for ways in EVERYWHERE.values() for q in ways)] for g in QUESTIONS["games"]}
-    sent = "".join(f'{{"entries":{entries_text(g)},"asks":{json.dumps(asks[g])}}}\n' for g in asks)
-    run = subprocess.run(["node", FRONT / "ask-wiki.mjs"], input=sent, capture_output=True, text=True, timeout=120)
-    assert run.returncode == 0, run.stderr[-2000:]
-    return {g: dict(zip(asks[g], json.loads(line))) for g, line in zip(asks, run.stdout.splitlines())}
+    with ThreadPoolExecutor(6) as games:  # a node for every game: they need a minute one after the other
+        return dict(zip(asks, games.map(lambda g: dict(zip(asks[g], searched(entries_text(g), asks[g]))), asks)))
 
 
 @pytest.mark.parametrize("game", ASKED)
@@ -84,3 +91,10 @@ def test_what_things_look_like_belongs_to_something_the_wiki_has(game):
     drawn = {any_number(key) for key in looks["signs"]}
     assert [s["sign"] for s in wiki["signs"] if not {any_number(s["sign"]), any_number(f"{s['sign']} {s['under']}")} & drawn] == [], "a sign of the table that nobody can ask for"
     assert [address for address, names in looks["called"].items() if not {*names} <= told] == [], "no such entry"
+
+
+def test_a_games_own_other_words_reach_the_search(found):
+    """The kit's reader once left them behind, and every game was searched with the roguelikes' words (2026-12-24)."""
+    wiki = json.loads(entries_text("finance"))
+    wiki["same"] = {**wiki.get("same", {}), "zorblax": "debt"}
+    assert "t:debt" in searched(json.dumps(wiki), ["zorblax"])[0]
