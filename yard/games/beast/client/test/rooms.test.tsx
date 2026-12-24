@@ -25,7 +25,7 @@ import { publicModel } from "../../../../packages/sim/src/index.ts";
 import { story } from "../../bible/story.ts";
 import { game } from "../../content/index.ts";
 import { queueOf } from "../../mechanics/cage/data.ts";
-import { CAPTION_LINES, speakerName } from "../dress.tsx";
+import { CAPTION_LINES, DRESS, speakerName } from "../dress.tsx";
 import { BOSSES_LATER, RUTH_HELD } from "../acts.ts";
 import client from "../index.tsx";
 import { foeId } from "../../content/act3/index.ts";
@@ -231,7 +231,7 @@ describe("the ending (screens.json 'Death and victory')", () => {
     { panel: "scene/a3-end", lines: [{ name: "the Beast", says: "Everybody, this is SCP-3125.", narrated: true }] },
     { panel: "scene/a3-end-2", lines: [{ name: "SCP-3125", says: "Stop looking at me." }, { name: "the Beast", says: "Congratulations! You're famous.", narrated: true }] },
   ];
-  const ending = viewsOf(null).ending;
+  const ending = viewsOf(DRESS).ending;
   const draw = (o: BeastObs, scene: number) => html2text(renderView(PAGES.get("card")!, ending, modelOf(o, { scene })));
 
   it("plays the last act's own pictures as the observation gives them, a page each, then the video's end card", () => {
@@ -248,6 +248,19 @@ describe("the ending (screens.json 'Death and victory')", () => {
     expect(first).toContain('data-control="ending-continue"');
     // The story's pictures come first: the next video waits on the end card.
     expect(first).not.toContain('data-control="again"');
+  });
+
+  // As asked (2026-12-24): the pictures of a won run have the foot of the films between the acts, its SKIP and its dots in the
+  // middle, and not his money, his deck and the way through the act under them; the end card has those.
+  it("stands the foot of the films between the acts under a won run's pictures, SKIP and all", () => {
+    const o = over("won", DAY_ONE, BLOCK), pages = endingPagesOf(o).length;
+    const has = (page: string): readonly boolean[] => ['data-control="scene-skip"', `data-control="${CONTROL.tapes}"`, 'data-dress="progress"', "Prize money"].map((x) => page.includes(x));
+    for (let n = 0; n < pages - 1; n++) {
+      const page = draw(o, n), foot = page.slice(page.indexOf('data-control="scene-skip"'));
+      expect(has(page), `picture ${n + 1}`).toEqual([true, false, false, false]);
+      expect(foot.indexOf("border-radius:5px")).toBeLessThan(foot.indexOf('data-control="ending-continue"'));
+    }
+    expect(has(draw(o, pages - 1)), "the end card").toEqual([false, true, true, true]);
   });
 
   // The ending is a page of its own, so screen.dress holds each line over its picture to CAPTION_WORDS;

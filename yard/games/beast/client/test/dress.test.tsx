@@ -27,6 +27,7 @@ import { ONE_HAND_SAYS } from "../../content/said.ts";
 import { game } from "../../content/index.ts";
 import { COVER_LINE, COVER_TIPS, Cover } from "../cover.tsx";
 import { BOSSES_LATER, atAct, gameAt, gameOf, packRun } from "../acts.ts";
+import { RouteLine } from "../finder.tsx";
 import { story } from "../../bible/story.ts";
 import { CARRIED, CHAPTER_NARROW, DRESS, DRESS_TIPS, DiscFace, FIGHT_LINES, CAPTION_LINES, IN_CELLS_FIELD, INKS, JOKE, LIKES, SubscribeJoke, WATCHING, beatsOf, likes, watching, captions, captionsOf, route, speakerName, givenBack, countsWait } from "../dress.tsx";
 import type { BeastObs, CageTold, Shape } from "../shape.tsx";
@@ -342,6 +343,17 @@ describe("the window and the Route", () => {
       expect(place, `act ${o.run.act}`).not.toBe("");
       expect(markup(DRESS.middle!(o)), `act ${o.run.act}`).toContain(`<span data-chapter-wide="">Act ${o.run.act}: ${place}</span>`);
     }
+  });
+
+  // Regression (his run filmed to its end, 2026-12-24): with every part full the first was taken for the one he is in, so on
+  // every page of a won run he stood at the end of Act 1.
+  it("has him in the act he is in, and at the end of the last once the run is won", async () => {
+    const store = titleStore(await clientWith([])) as unknown as Store<GameShape>;
+    const inPart = (parts: readonly number[]): readonly boolean[] =>
+      markup(<StoreContext.Provider value={store}><RouteLine word="Route" parts={parts} rect={{ x: 0, y: 0, w: 900, h: 4 }} /></StoreContext.Provider>).split("flex:1").slice(1).map((x) => x.includes("border-radius:50%"));
+    expect(inPart([0, 0, 0])).toEqual([true, false, false]);
+    expect(inPart([1, 0.5, 0])).toEqual([false, true, false]);
+    expect(inPart([1, 1, 1])).toEqual([false, false, true]);
   });
 });
 
