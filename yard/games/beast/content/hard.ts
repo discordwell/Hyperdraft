@@ -33,7 +33,7 @@ const HARD_BLOW = { 2: { room: 8, hard: 0, boss: 5 }, 3: { room: 10, hard: 3, bo
 const OWN_BLOW: Readonly<Record<string, number>> = {
   // Act 2's own (2026-12-24, with more of the wiki in its rooms): none in its first three rows, where a middling player's run ends or goes on.
   a2_nets: 0, a2_rats: 0, a2_typing: 0, a2_filing: 0, a2_meeting: 0, a2_overtime: 0, a2_lab: 0, a2_department: 0, a2_lunch: 2, a2_casual: 4,
-  a2_mid: 10, a2_white_room: 8, a2_quiet_room: 8, a2_late: 5, a2_desk: 6, a2_burned: 3, a2_lab_last: 14, a2_boss: 8,
+  a2_mid: 10, a2_white_room: 8, a2_quiet_room: 8, a2_late: 5, a2_desk: 6, a2_burned: 0, a2_lab_last: 14, a2_boss: 8,
   // Act 3's own, the same day: three of a kind in a room would each have the whole of it, and the crab and its door need none.
   a3_dogs: 3, a3_dock: 4, a3_fence: 8, a3_parts: 6, a3_floodlights: 5, a3_assembly: 0, a3_watchtower: 0, a3_gatehouse: 14,
   // Eight of them peck in one turn, each that much harder.
@@ -67,13 +67,13 @@ export const risenBlowOf = (way: GateWay): Pick<GateData, "blow"> => (RISEN_BLOW
 /**
  * How much more nerve a thing has on Hard, in hundredths, before core's tenth more for the big ones. 2026-12-23: the
  * strongest test player took all the nerve of an ordinary room of the Yard on the turn it stood there, so no blow of its
- * was ever met. None here is met in the rooms Act 2 starts with, or in One to One. SCP-076-2 is counted in
- * cards (mechanics/cage/foes/pole.ts), and stays as it is. So does the One from
- * the Vents, who took 52 health from the strongest with half again and a guard at its door. SCP-3199 halves three times, and
- * has 240 with core's tenth.
+ * was ever met. Of the things in the rooms Act 2 starts with only the brass cats have more, for a middling player's run ends
+ * or goes on there. SCP-076-2 is counted in cards (mechanics/cage/foes/pole.ts), and stays as it is. The One from the Vents
+ * has a quarter more: it took 52 health from the strongest with half again and a guard at its door. SCP-3199 halves three
+ * times, and has 240 with core's tenth.
  */
 const HARD_NERVE = {
-  2: { brass: 50, snake: 50, specimen: 50, masked: 50, quiet: 50, white: 50, director: 25, scp_1471: 25, scp_3199: 24 },
+  2: { brass: 50, snake: 50, third_chair: 40, copy: 40, vents: 25, specimen: 50, masked: 50, quiet: 50, white: 50, director: 25, scp_1471: 25, scp_3199: 24 },
   3: { corgi: 50, goat: 50, gator: 50, truck: 50, crab: 50, hands: 50, third_chair: 50, captain: 50, kennel_dog: 50, fence_walker: 50, big_moth: 50, storm_arm: 50, gate_guard: 50, extra_dog: 50, runner: 50, scp_079: 20, scp_035: 20, scp_682: 20, gate_one: 25, gate_two: 25, gate_chains: 25, gate_fire: 25 },
 } as const;
 
