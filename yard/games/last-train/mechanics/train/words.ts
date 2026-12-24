@@ -97,7 +97,7 @@ export function hardJunkWords(game: Game, t: TrainTuning = TRAIN_TUNING, lays: n
 const BOXCAR_WORDS = "It rides at the back from the start of the fight. It does nothing, and it takes a hit like any carriage. Once it's destroyed, it's gone for the fight.";
 
 /** A bottle's words: what drinking it gives, and what comes of it either way. */
-const bottleWords = (d: CardData, tier: number, t: TrainTuning, a: AshTuning): string => `${sideWords(d, "played", tierOf(tier), t, a)} Doctor Sulfur does this turn's act once more. Leave it, and he drinks it.`;
+const bottleWords = (d: CardData, tier: number, t: TrainTuning, a: AshTuning): string => `Play: ${sideWords(d, "played", tierOf(tier), t, a)} Doctor Sulfur does this turn's act once more. Leave it, and he drinks it.`;
 
 /** What a card's words in the hand read of the fight: what a Cinder deals played, or null where none can be, how many she has, and what playing this card and laying it cost now. */
 export type InHand = { readonly deals: number | null; readonly cinders: number; readonly costs: number; readonly lays: number };

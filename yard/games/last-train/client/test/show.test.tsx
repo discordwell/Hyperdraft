@@ -1,6 +1,6 @@
 // Doctor Sulfur on the page: he comes down the road in his wagon; his signs say what lands, with none, some and all of his
-// bottles drunk; a bottle flies out of his hand into hers; he bows for one she drinks, and throws his head back for those
-// she leaves; and the page stands through the turn that hands her a new one.
+// bottles drunk, and each bottle what it gives; one flies out of his hand into hers; he bows for one she drinks, and throws
+// his head back for those she leaves; and the page stands through the turn that hands her a new one.
 
 import { describe, expect, it } from "vitest";
 import type { CardUid, GameEvent } from "../../../../packages/core/src/index.ts";
@@ -16,6 +16,7 @@ import { idleOf, shownAhead } from "../ahead.tsx";
 import { comingOf } from "../arrival.ts";
 import { stage } from "../art.tsx";
 import { cues } from "../beats.tsx";
+import { givesOf } from "../gives.ts";
 import { client } from "../index.tsx";
 import type { LtState, Model, Shape } from "../shape.tsx";
 import { FIG, ZONE } from "../shape.tsx";
@@ -78,6 +79,12 @@ describe("Doctor Sulfur on the page", () => {
         expect(hit.n).toBeGreaterThanOrEqual(STRONG);
       }
     }
+  });
+
+  it("shows on each bottle in the hand what it gives, as an icon and its number", () => {
+    const s = onTurn(TURNS + 1);
+    const shown = encounter(modelOf(s)).hand.filter((h) => bottles(s).includes(h.uid)).map((h) => givesOf(h.text)[0].signs);
+    expect(shown).toEqual([[{ glyph: "energy", text: String(BOTTLES.horsepower.played[0][0].n) }], [{ glyph: "draw", text: String(BOTTLES.eye_opener.played[0][0].n) }]]);
   });
 
   it("hands a bottle over out of his own hand, bows for one she drinks, and drinks what she leaves", () => {
