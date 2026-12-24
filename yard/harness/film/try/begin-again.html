@@ -1,0 +1,27 @@
+<!doctype html><meta charset="utf-8"><title>Begin again</title>
+<!-- A red box leaves the left edge within 100 ms and is taken away after 520 ms. No picture taken later than 60 ms into its way may show it at the left edge. go(ms) starts it, with that much work in every frame. -->
+<body style="margin:0;background:#123"><canvas id="c" width="600" height="300"></canvas><div id="home"></div>
+<script>
+const x = c.getContext("2d"); let busy = 0;
+const spin = (t) => {
+  x.fillStyle = "#123"; x.fillRect(0, 0, 600, 300); x.fillStyle = "#246"; x.fillRect(200 + 90 * Math.sin(t / 200), 250, 30, 30);
+  const s = performance.now(); while (performance.now() - s < busy); requestAnimationFrame(spin);
+};
+requestAnimationFrame(spin);
+window.go = (ms) => {
+  busy = ms;
+  const one = () => {
+    const d = document.createElement("div"); d.style.cssText = "position:absolute;left:0;top:100px;width:60px;height:60px;background:#f00";
+    d.innerHTML = '<i style="position:absolute;inset:10px;background:#ff0"></i>'; home.append(d);
+    d.animate([
+      { translate: "0 0", scale: 1, filter: "brightness(1)" },
+      { translate: "500px 0", scale: 0.6, filter: "brightness(1.05)", offset: 0.2 },
+      { translate: "500px 0", scale: 0.6, filter: "brightness(1.05)", offset: 0.6 },
+      { translate: "520px 80px", scale: 0.2, filter: "brightness(1.2)" },
+    ], { duration: 500, fill: "both" }).finished.then(() => setTimeout(() => d.remove(), 20));
+    d.firstElementChild.animate([{ scale: 1 }, { scale: 1.4, offset: 0.35 }, { scale: 1 }], { duration: 170, delay: 150 });
+    window.born = performance.now();
+  };
+  one(); setInterval(one, 900);
+};
+</script>
