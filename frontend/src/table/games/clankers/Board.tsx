@@ -8,7 +8,7 @@ import type { Beat, Who } from '../../types';
 import { benchOf, hallOf } from './art';
 import { Bench } from './Bench';
 import { Clock, Crane, isLifted, liftsMs, Plate, useLoad } from './Crane';
-import { Chalk, Core, MachineAt, Programs, RobotAt, TheirStore, YardAt, coreAt, type Torn } from './Floor';
+import { BeforeHand, Chalk, Core, MachineAt, Programs, RobotAt, TheirStore, YardAt, coreAt, type Torn } from './Floor';
 import { isBlow, setsOut, styleOf, timesOf, type Blow, type Clock as Times } from './beat';
 import { WhoBlocks } from './does';
 import { foresee, NOTHING } from './foresee';
@@ -233,7 +233,7 @@ export function Board({ board: now, table }: BoardProps<Clankers>) {
       })}
     </>
   );
-  return (
+  return (<>
     <div ref={ref} className="clk" data-own-blow="" data-own-light="" data-phone={hall.phone ? '' : undefined} data-own-shown={load && table.coming?.source === load.id ? '' : undefined} data-phase={board.phase} data-active={board.active} data-lift={lifts ? '' : undefined}
       data-beat={happening ? '' : undefined} data-fight={board.attack ? '' : undefined} data-sets={sets ? '' : undefined} style={{ '--s': s, '--bench': `${hall.bench * s}px` } as CSSProperties}>
       <Place name="floor" className="clk-floor" data-hand={stays ? '' : undefined} style={{ height: (hall.bench + (hall.phone ? 24 : 40)) * s }}>
@@ -250,7 +250,8 @@ export function Board({ board: now, table }: BoardProps<Clankers>) {
       <Crane board={board} hall={hall} places={places} homes={homes} aside={!!words || !!order} load={load} />
       <Bench board={board} hall={hall} />
     </div>
-  );
+    {mine && play.carried && seen.shop.foe !== undefined && <BeforeHand n={board.foe.workshop} next={seen.shop.foe} open={seen.if.foe} at={cores.foe} hall={hall} />}
+  </>);
 }
 
 /** The board with the cards of a preview that stand on it as ghosts, for their sizes. */

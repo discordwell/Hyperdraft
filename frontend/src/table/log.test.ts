@@ -1,6 +1,6 @@
 /** The log says the sentence, and under it only what the sentence leaves out (a critic, 23 December 2026). */
 import { expect, it } from 'vitest';
-import { insideOf } from './Log';
+import { insideOf, toYou } from './Log';
 import type { GameModule } from './module';
 import type { Board, Page, Step } from './types';
 
@@ -31,4 +31,10 @@ it('names that the sentence has are no line of their own', () => {
 it('what a beat says of something that is no side is said as it is', () => {
   expect(under('ends the turn', {}, { says: 'Imp was destroyed', by: 'battle' })).toEqual(['Imp was destroyed']);
   expect(under('ends the turn', {}, { says: 'draws a card', by: 'foe' })).toEqual(['Storm draws a card']);
+});
+
+it('a line about you has every verb of yours turned, and no thing taken for one', () => {
+  expect(toYou('attacks the empty front with Emberkin and puts out a candle')).toBe('attack the empty front with Emberkin and put out a candle'); // "You attack … and puts out" (Kindling, 2026-12-24)
+  expect(toYou('plays Nest Ball and finds nothing')).toBe('play Nest Ball and find nothing');
+  expect(toYou('discards two minions and spells')).toBe('discard two minions and spells');
 });

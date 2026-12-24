@@ -48,6 +48,8 @@ export interface Card {
 export interface Took {
   why: 'attack' | 'rate' | 'due' | 'dry' | 'cards';
   n: number;
+  /** Which of them, and how much each: all of these take, or all of them give. */
+  cards?: { name: string; n: number }[];
 }
 
 /** A side's Capital and what its next bill does to it: the rules play that on, with everything that happens until then. */

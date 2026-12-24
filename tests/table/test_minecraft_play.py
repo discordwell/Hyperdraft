@@ -408,3 +408,16 @@ def test_whatever_stands_against_you_is_struck_or_says_truly_why_not():
                         n = C.LANES.index(lane[1])
                         assert at[f"base{n}"] == {None} and SEATS[foe] in (meets["walks"][n], meets["climbs"][n]), why
     assert len(said) >= 7, said
+
+
+@pytest.mark.parametrize("struck, health, zombie, child", [
+    ("Zombie Child", 1, 3, True), ("Zombie Child", 1, 1, False), ("Iron Golem", 7, 3, False)])
+def test_a_zombie_leaves_a_child_only_where_its_card_says_so(struck, health, zombie, child):
+    """The first ten minutes of a new player, 2026-12-24: a Zombie destroyed a mob and fell in the same blow, and no child came. The card had not said why."""
+    assert C.card("Zombie").text.startswith("When its strike destroys a mob and it survives, a Zombie Child")
+    bare = dict(hp=20, mats=[0] * 5, depth=[1] * 3, hand=[])
+    w = position(("raider", "builder"), 0, bare, bare, [(ME, "Zombie", "lane0", zombie, False), (FOE, struck, "lane0", health, False)], (False,) * 3)
+    mine, theirs = w.pieces.values()
+    C.apply(w, ("strike", mine.id, theirs.id))
+    assert (theirs.id not in w.pieces, mine.id in w.pieces) == ((True, zombie > 2) if struck == "Zombie Child" else (False, False))
+    assert [m.card.name for m in C.mobs(w, ME) if m is not mine] == (["Zombie Child"] if child else [])

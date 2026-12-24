@@ -12,7 +12,7 @@ import { useArrival } from '../../kit';
 import { fatesOf, type Dies } from '../../kit/compare';
 import type { Point } from '../../kit/drift';
 import { still } from '../../kit/motion';
-import { Aims, Asked, Buried, OUT, Undone, Uses, buriedIn, comesToNothing, drawn, lifeSays, marksSay, speedSays, throughSays, fit, has, signsOf, useLeaving, useStays, withSigns, type Card, type Combat, type MagicBoard } from '../../magic';
+import { Aims, Asked, Buried, OUT, Undone, Uses, buriedIn, awayIn, comesToNothing, drawn, lifeSays, marksSay, speedSays, throughSays, fit, has, signsOf, useLeaving, useStays, withSigns, type Card, type Combat, type MagicBoard } from '../../magic';
 import { InAir, clockOf, useFelt, useForetold } from '../../magic/clock';
 import { boundFor, goesOn, goingsOf, takesOver, useHeldUp, type Going } from '../../magic/held';
 import { Blow, type Hit } from './Blow';
@@ -86,7 +86,7 @@ function fallsOf(board: MagicBoard, then: MagicBoard | null, fight: Combat | nul
   if (fight?.result) for (const s of (fight as Combat & { strikes: { to: string; amount: number }[] }).strikes ?? []) at(s.to).hurt += s.amount;
   for (const [, to, n] of struck) at(to).hurt = Math.max(0, at(to).hurt - n);
   for (const id of [...(fight?.result?.dies ?? []), ...fallen]) at(id).dies = true;
-  if (then) for (const [id, fate] of fatesOf(board, then, dies)) if (fate.kind === 'dies') at(id).dies = true;
+  if (then) for (const [id, fate] of fatesOf(board, then, dies)) if (fate.kind === 'dies') Object.assign(at(id), { dies: true, away: awayIn(then, id, fate) });
   // A land that fights and is struck down is a land again; one that only lies down does that as the turn ends.
   if (then?.turn === board.turn) for (const id of laidDown(board, then!)) at(id).dies = true;
   return falls;
@@ -465,7 +465,7 @@ function Buttons({ phone }: { phone: boolean }) {
       <div className="ty-buttons">
         <div className="ty-beside">
           {moves.filter((m) => BESIDE.includes(m.kind) && m !== main).map((m) => <MoveButton key={m.id} move={m} className="ty-small">{WORDS[m.kind]}</MoveButton>)}
-          {here && <MoveButton move={here} className="ty-small ty-never">Not here again</MoveButton>}
+          {here && <MoveButton move={here} className="ty-small ty-never" says={`For the rest of this match you do not stop at this moment of ${board.active === 'you' ? 'your' : 'their'} turn, unless they do something. Set its flag on the cord to stop here again.`}>Not here again</MoveButton>}
           {phone ? hold && <button type="button" className={`t-button ty-small ty-hold ${wary ? 'ty-kept' : ''}`} aria-expanded={cord} aria-label="Where you stop" onClick={() => setCord(!cord)}><Flag /></button> : always}
         </div>
         <Controls />

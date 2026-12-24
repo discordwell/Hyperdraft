@@ -36,6 +36,15 @@ def test_a_card_answers_from_the_turn_after_it_was_set():
     assert s.at("their Luster Dragon") == "grave" and s.at("Sangan") == "field" and s.life == (8000, 8000)
 
 
+def test_the_end_of_their_turn_does_not_stop_for_a_card_that_could_only_hit_your_own():
+    """2026-12-24: "Their turn ends / Let it happen", for a Typhoon whose only target was the Snatch Steal of its own side."""
+    def asked(**more) -> tuple:
+        return Scene(theirs=["Sangan"], backs=["Mystical Space Typhoon"], up=["Snatch Steal"], first=1, **more).do("end").asked
+    assert asked() == (0, "main")
+    assert asked(their_backs=["Dark Hole"]) == (0, "respond")
+    assert Scene(backs=["Mystical Space Typhoon"], up=["Snatch Steal"]).can("play", "Mystical Space Typhoon", "Snatch Steal"), "in your own turn it goes"
+
+
 def test_an_answer_can_be_answered():
     s = Scene(mine=["Luster Dragon"], theirs=["Sangan"], backs=["Seven Tools of the Bandit"], their_backs=["Mirror Force"])
     s.do("attack", "Luster Dragon", "their Sangan").do("answer", "their Mirror Force")
@@ -91,7 +100,8 @@ def test_a_card_that_holds_a_monster_says_what_holds_now(scene, move):
     s = Scene(**scene).do(*move)
     board = GAME.board(DuelGame(s.d), "p1")
     card, = (board["cards"][b] for b in board["you"]["backs"] if b)
-    assert s.d.name[card["holds"]] in card["text"] and card["text"] != Y.CARDS[card["name"]].text and "{" not in card["text"]
+    assert s.d.name[card["holds"]] in card["says"] and "{" not in card["says"]
+    assert card["text"] == Y.CARDS[card["name"]].text  # by which it is known whether it has been read
     assert not card["answers"] and not card["tributes"]
 
 
@@ -346,10 +356,14 @@ def test_a_monster_lands_where_the_table_says():
         for verb, at in (("summon", up), ("set", down)):
             assert Scene(mine=row, hand=["Mataza the Zapper"]).do(verb, "Mataza the Zapper").d.field[0][at].card.name == "Mataza the Zapper"
         s = Scene(mine=["Sangan"], up=["The A. Forces"] * standing, hand=["The A. Forces"])
-        up, down = Y.next_places(s.d.back[0][:Y.SLOTS], True)
+        up, down = Y.next_places(s.d.back[0][:Y.SLOTS])
         assert Y.COLUMNS[up] < Y.COLUMNS[down] or standing == 4 and up == down
         new = s.d.hand[0][0]
         assert s.do("play" if standing % 2 else "set", new).d.back[0][up if standing % 2 else down].id == new
+    # The first card up from the hand comes to the middle: a monster to attack, and a spell to be played and not to lie face-down (2026-12-24).
+    assert Y.COLUMNS[Y.next_places([None] * Y.SLOTS)[0]] == 2
+    # Where a face-down card lies does not say what it is.
+    assert [Scene(hand=[name]).do("set", name).d.back[0].index(None) for name in ("Mirror Force", "Pot of Greed")] == [0, 0]
 
 
 @pytest.mark.parametrize("mine, theirs, up, most", [

@@ -30,7 +30,7 @@ A Jack who strikes with an empty bench leaves nobody in front.
 
 In matches where you never have a vast one you win two in five. If they still have five candles by your fifth turn, stop sending small ones into it and grow a vast one.
 
-Against The Fen King's Court every small one you lose is food for them. Eat your own ghosts there, even when a card would serve you better.
+Against The Fen King's Court every small one you lose is food for them. Feed your own ghosts there, even when a card would serve you better.
 
 ## Against The Old Orchard
 

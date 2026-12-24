@@ -1,0 +1,3 @@
+/* The first lesson: a slab of the court's own stone, hung from the strip. */
+.t-table[data-game=yugioh] .t-lesson > p { border-radius: 0; background: #e3d8c4 url(./grain.webp) 0 0 / 180px; background-blend-mode: soft-light; color: #1c2140; box-shadow: inset 0 0 0 1px #fffaf0, 0 6px 0 #b9ad9a, 0 14px 16px rgb(10 10 40 / .36); font: 400 24px/1.12 Nib, var(--t-font); }
+@media (max-width: 700px) { .t-table[data-game=yugioh] .t-lesson > p { padding: 15px 8px 5px 11px; font-size: 16px; line-height: 1.14; } }

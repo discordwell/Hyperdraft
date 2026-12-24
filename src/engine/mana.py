@@ -1379,31 +1379,35 @@ class ManaSystem:
         x_value: int = 0,
         *,
         for_card: Any = None,
+        taps: Optional[str] = None,
     ) -> bool:
         """
         Check if a player can pay a mana cost from the pool and untapped sources.
 
         ``for_card`` is the card being cast (or its CardDefinition); restricted
         mana, in the pool or from a source, only counts when its predicate
-        matches (``_may_spend``).
+        matches (``_may_spend``). ``taps`` is the permanent the rest of the
+        cost taps ("{2}, {T}: ..."): it makes none of the mana.
         """
         pool = self.get_pool(player_id)
         if pool.can_pay(cost, x_value, for_card=for_card):
             return True
-        return self._plan(player_id, pool, cost, x_value, for_card) is not None
+        return self._plan(player_id, pool, cost, x_value, for_card, taps) is not None
 
-    def _plan(self, player_id: str, pool: 'ManaPool', cost: ManaCost, x_value: int, for_card: Any) -> Optional[_Payment]:
-        """``_plan_payment`` from what may be tapped now. The creature that helps pay the cost makes no mana for it."""
-        helper = self.state.objects.get(cost.helper) if cost.helper else None
-        if helper is None:
+    def _plan(self, player_id: str, pool: 'ManaPool', cost: ManaCost, x_value: int, for_card: Any,
+              taps: Optional[str] = None) -> Optional[_Payment]:
+        """``_plan_payment`` from what may be tapped now. The creature that helps pay the cost makes no mana for it, nor
+        does the permanent the cost ``taps``."""
+        spent = self.state.objects.get(cost.helper or taps or "")
+        if spent is None:
             return self._plan_payment(player_id, pool, self.get_untapped_mana_sources(player_id), cost, x_value, for_card=for_card)
-        was = helper.state.tapped
+        was = spent.state.tapped
         with supposing():
-            helper.state.tapped = True
+            spent.state.tapped = True
             try:
                 return self._plan_payment(player_id, pool, self.get_untapped_mana_sources(player_id), cost, x_value, for_card=for_card)
             finally:
-                helper.state.tapped = was
+                spent.state.tapped = was
 
     def _plan_payment(
         self,
@@ -1628,6 +1632,7 @@ class ManaSystem:
         x_value: int = 0,
         *,
         for_card: Any = None,
+        taps: Optional[str] = None,
     ) -> bool:
         """
         Pay a mana cost: floating mana first, then untapped sources for the rest.
@@ -1642,13 +1647,14 @@ class ManaSystem:
 
         ``for_card`` is the card whose cost is being paid; restricted mana,
         in the pool or from a source, is only spent when its predicate matches.
+        ``taps`` is the permanent the rest of the cost taps, as in ``can_cast``.
         """
         pool = self.get_pool(player_id)
         if pool.can_pay(cost, x_value, for_card=for_card):
             self._tap_helper(player_id, cost)
             return pool.pay(cost, x_value, for_card=for_card)
 
-        plan = self._plan(player_id, pool, cost, x_value, for_card)
+        plan = self._plan(player_id, pool, cost, x_value, for_card, taps)
         if plan is None:
             return False
         self._tap_helper(player_id, cost)
