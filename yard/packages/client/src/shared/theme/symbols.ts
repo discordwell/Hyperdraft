@@ -537,9 +537,9 @@ export const SYMBOLS = {
   first: {
     family: "you",
     svg: `<path d="M4 3.6h16" ${S} stroke-width="2.8"/><path d="M12 21V10.4" ${S} stroke-width="3"/><path d="M12 6.4l5.4 5.8H6.6Z"/>`,
-    name: "Optional step first",
-    title: "Optional step first",
-    line: "Your symbols go here first this turn.",
+    name: "First",
+    title: "First",
+    line: "Your symbols go here first.",
     key: "O",
   },
   next: {

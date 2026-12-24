@@ -5,13 +5,14 @@
 // to the timeline's cues. No state library (SPEC §12).
 
 import type { Action, ActNo, CardUid, Difficulty, EncounterView, EnemyId, EventBlock, Game, GameState, IntentView, DealId, LogEntry, Observation, ScreenView, SentTo, StepKey, TuningName, View } from "@yard/core";
-import { dealNamed, defaultTuning, knownVariant, openBeatIndex, parseSpendPayload, playerEvents, playerView, statusTableOf, tuningOf } from "@yard/core";
+import { dealNamed, defaultTuning, knownVariant, parseSpendPayload, playerEvents, playerView, statusTableOf, tuningOf } from "@yard/core";
 import { toldDayOff, type JournalEntry } from "../session/journal.ts";
 import type { CaseReceipt } from "../session/receipt.ts";
 import type { NoteDay } from "../session/found.ts";
 import { unread } from "../session/found.ts";
 import type { Committed, Session, Stands } from "../session/session.ts";
 import { NO_LONGER_POSSIBLE, Session as SessionClass } from "../session/session.ts";
+import { firstKey } from "../session/first.ts";
 import type { ClientProfile } from "../session/profile.ts";
 import { ENEMY_PRESS, NEW_CLIENT_PROFILE } from "../session/profile.ts";
 import type { Past, RunEnd } from "../session/past.ts";
@@ -28,7 +29,7 @@ import { CASE_NAME_MS, READ_MS_PER_WORD, beatTimings, wordsIn } from "../timelin
 import { Timeline, type Replay } from "../timeline/timeline.ts";
 import type { PresentedStage } from "./stage.ts";
 import { stageAtReplay, stageOf, stageOnEvent, stageSettled } from "./stage.ts";
-import { castFigure } from "../assets/resolve.ts";
+import { castFigure, wearing } from "../assets/resolve.ts";
 import type { CityDistrict, Told } from "@yard/content-noir";
 import { INTRO_VERSION, noirStory } from "@yard/content-noir";
 import type { RunLogBox } from "../session/runlog.ts";
@@ -37,6 +38,7 @@ import type { NextRun } from "../../../../shell/src/app/newest.ts";
 import { onLook } from "./looks.ts";
 import type { Weight } from "../theme/weight.ts";
 import { weightOf } from "../theme/weight.ts";
+import { setText } from "../theme/text.ts";
 import { motionLevel, systemReduced } from "../../stage/level.ts";
 import { stageReach } from "../../stage/reach.ts";
 import { firstDeal } from "./opening.ts";
@@ -49,7 +51,7 @@ export type ScreenKind = "title" | "tellers" | "encounter" | "board" | "reward" 
 
 export type DrawerKind = "deck" | "relics" | "casebook" | "log" | "notebook" | "draw" | "discard" | "exhausted" | "window" | "map" | "help" | "settings" | "credits";
 
-export type Staging = { readonly spend: readonly CardUid[]; readonly optionalFirst: boolean; /** The step each card was put on, where more than one is open. */ readonly sent: SentTo };
+export type Staging = { readonly spend: readonly CardUid[]; /** The step each card was put on by hand. */ readonly sent: SentTo };
 
 /** END TURN's guards (SPEC §6.8): an end of turn that kills, and the first encounter's empty end of turn. */
 export type EndGuard = "kills" | "ask";
@@ -58,9 +60,11 @@ export type EndGuard = "kills" | "ask";
 /**
  * `enemy`: its kind, which the stage sizes its figure by once the newest observation no longer names it. `figure`: the
  * person a cast enemy is drawn as (art top-up 3: the Debtor as June Lacey or one of three yard men), fixed as it comes
- * in (resolve.ts `castFigure`), or null for its own kind's art.
+ * in (resolve.ts `castFigure`), or null for its own kind's art. `coat`: how many in this fight wore that picture before him,
+ * the beaten among them (stage/coats.ts). `floor`: how many lots of them had come into an emptied room before his
+ * (layout/encounter.ts `enemyCentres`).
  */
-export type KnownEnemy = { readonly title: string; readonly name: string; readonly cast: string | null; readonly maxHp: number; readonly enemy: string; readonly figure: string | null };
+export type KnownEnemy = { readonly title: string; readonly name: string; readonly cast: string | null; readonly maxHp: number; readonly enemy: string; readonly figure: string | null; readonly coat: number; readonly floor: number };
 
 
 /** A card's reference is its held explanation (shared/ui/TipLayer.tsx), which every card face opens. */
@@ -249,7 +253,7 @@ export const behindPictures = (s: Pick<Snapshot, "seam" | "cutscene" | "actCard"
 /** A day off a place offers. */
 export type DayOffAsk = "rest" | "study" | "fence";
 
-const NO_STAGING: Staging = { spend: [], optionalFirst: false, sent: {} };
+const NO_STAGING: Staging = { spend: [], sent: {} };
 
 /** The drawers that are a fight's piles: looking in one is `pile:<name>` in the run's record. */
 /** A fight's piles: a look at one is `pile:<kind>`; any other drawer, the deck's included, is `drawer:<kind>` (@yard/protocol's Look). */
@@ -465,6 +469,7 @@ export class Store {
       waits: () => this.presentedScreen === "encounter" && this.covered(),
     });
     this.timeline.speed = this.settings.speed;
+    setText(this.settings.text);
     this.timeline.subscribe((d) => this.onCue(d));
     this.timeline.onSettle(() => this.onSettle());
     this.deps.runlog?.setEnabled(this.settings.record);
@@ -616,37 +621,58 @@ export class Store {
     let fresh = false;
     for (const o of obs)
       if (o.screen.view === "encounter") {
-        const standing = o.screen.enemies.map((e) => e.uid);
         // In the order they came in (uids rise as enemies arrive), so the first of three yard men takes the first figure.
         for (const e of [...o.screen.enemies].sort((a, b) => a.uid - b.uid)) {
           const had = this.enemies.get(e.uid);
           if (had !== undefined && had.maxHp === e.maxHp) continue;
-          this.enemies.set(e.uid, { title: e.cast ?? e.name, name: e.name, cast: e.cast, maxHp: e.maxHp, enemy: e.enemy, figure: had?.figure ?? castFigure(e.enemy, e.cast, this.figuresOf(standing, e.uid)) });
+          const seen = had ?? this.seen(e.uid, e.enemy, e.cast, o.screen.enemies.map((x) => x.uid));
+          this.enemies.set(e.uid, { title: e.cast ?? e.name, name: e.name, cast: e.cast, maxHp: e.maxHp, enemy: e.enemy, figure: seen.figure, coat: seen.coat, floor: seen.floor });
           fresh = true;
         }
       }
     if (fresh) this.known = new Map(this.enemies);
   }
 
-  /** The figures the enemies `standing` are drawn as, `except` one of them. */
-  private figuresOf(standing: readonly number[], except: number): readonly string[] {
-    return standing.flatMap((u) => (u === except ? [] : (this.enemies.get(u)?.figure ?? [])));
+  /**
+   * What tells enemy `uid`, new here, from those before him in this fight: a figure none of them has, while his kind has one
+   * left, else the coat of the next to wear it. Regression (2026-12-24): of the beaten nothing was counted,
+   * and the next man was the same man.
+   */
+  private seen(uid: number, enemy: string, cast: string | null, standing: Iterable<number>): Pick<KnownEnemy, "figure" | "coat" | "floor"> {
+    const before = [...this.enemies].flatMap(([u, k]) => (u === uid ? [] : [k]));
+    const figures = (them: readonly KnownEnemy[]): readonly string[] => them.flatMap((k) => k.figure ?? []);
+    const there = new Set(standing);
+    // One with a name of his own who comes back is the same man.
+    const figure = castFigure(enemy, cast, figures(before)) ?? (cast === null ? null : castFigure(enemy, cast, figures([...this.enemies].flatMap(([u, k]) => (u !== uid && there.has(u) ? [k] : [])))));
+    return { figure, coat: wearing(before, figure ?? enemy), floor: Math.max(0, ...before.map((k) => k.floor)) };
   }
 
   /**
    * An enemy no screen shows: one that comes in during a spend that also closes the case (held symbols filling the next
    * beat as the Jungle's bull walks in). Its event says its kind, so it is named as the log names it ("Yard Bull 3"),
-   * never "Enemy 3" (game2-check, 2026-12-04).
+   * never "Enemy 3" (game2-check, 2026-12-04). Whoever comes into a room his mates before him have been cleared out of is
+   * of the next lot (`KnownEnemy.floor`).
    */
-  private learnArrivals(events: readonly LogEntry[], after: Observation): void {
+  private learnArrivals(events: readonly LogEntry[], before: Observation): void {
     let fresh = false;
-    const standing = after.screen.view === "encounter" ? after.screen.enemies.map((e) => e.uid) : [];
+    const standing = new Set<number>(before.screen.view === "encounter" ? [...before.screen.enemies, ...(before.screen.down ?? [])].map((e) => e.uid) : []);
+    let floor = Math.max(0, ...[...standing].map((uid) => this.enemies.get(uid)?.floor ?? 0));
+    let been = standing.size > 0;
     const walk = (list: readonly LogEntry[]) => {
       for (const x of list) {
         if ("block" in x) walk(x.children);
-        else if (x.e === "arrived" && !this.enemies.has(x.enemy)) {
+        else if (x.e === "encounterStarted") {
+          standing.clear();
+          floor = 0;
+          been = false;
+        } else if (x.e === "defeated" && x.up === undefined) standing.delete(x.enemy);
+        else if (x.e === "arrived") {
+          if (been && standing.size === 0) floor++;
+          standing.add(x.enemy);
+          been = true;
           const name = this.game.content.enemies[x.def]?.name ?? x.def;
-          this.enemies.set(x.enemy, { title: x.cast ?? name, name, cast: x.cast, maxHp: x.hp, enemy: x.def, figure: castFigure(x.def, x.cast, this.figuresOf(standing, x.enemy)) });
+          const known = this.enemies.get(x.enemy) ?? { title: x.cast ?? name, name, cast: x.cast, maxHp: x.hp, enemy: x.def, ...this.seen(x.enemy, x.def, x.cast, standing) };
+          this.enemies.set(x.enemy, { ...known, floor });
           fresh = true;
         }
       }
@@ -1338,7 +1364,7 @@ export class Store {
       this.known = new Map();
       this.learnEnemies(r.after);
     } else this.learnEnemies(r.before, r.after);
-    this.learnArrivals(r.replay.events, r.after);
+    this.learnArrivals(r.replay.events, r.before);
     this.before = r.before;
     this.shownObs = r.before;
     if (r.before.screen.view === "encounter") this.lastEncounterObs = r.before.screen;
@@ -1545,30 +1571,12 @@ export class Store {
   }
 
   endTurnKey(): string | null {
-    return this.session?.endTurnKey(this.staging.spend, this.staging.optionalFirst, this.staging.sent) ?? null;
-  }
-
-  /** Whether the optional step can go first: a legal end of turn with the staged set, an empty one too, takes it so (§6.7). */
-  optionalFirstOffered(): boolean {
-    return this.session?.endTurnKey(this.staging.spend, true) != null;
-  }
-
-  /** Whether the staged spend puts symbols on the case that the optional step would take, were it first (rule 42): its frame then lights. */
-  optionalFirstWanted(): boolean {
-    if (this.staging.optionalFirst || this.staging.spend.length === 0 || this.session === null) return false;
-    const onOptional = (first: boolean): number => this.session?.plan(this.staging.spend, first, this.staging.sent)?.landing.steps.filter((x) => x.optional).reduce((a, x) => a + x.adds, 0) ?? 0;
-    return onOptional(true) > onOptional(false);
-  }
-
-  /** Stages a card for the optional step: it goes first this turn. A card staged already only puts it first. */
-  stageOptional(uid: CardUid): void {
-    this.stage(uid);
-    if (this.staging.spend.includes(uid) && !this.staging.optionalFirst) this.toggleOptionalFirst();
+    return this.session?.endTurnKey(this.staging.spend, false, this.staging.sent) ?? null;
   }
 
   /**
-   * Puts a card in a spend slot, and on the step `to` if it was let go there: where two stand side by side its symbols go
-   * to that one. A card in a slot already only goes to the other step.
+   * Puts a card in a spend slot, and on the step `to` if it was let go there: its symbols go to that one before any other.
+   * A card in a slot already only goes to the other step.
    */
   stage(uid: CardUid, to: StepKey | null = null): void {
     const obs = this.session?.obs();
@@ -1597,7 +1605,6 @@ export class Store {
   unstage(uid: CardUid): void {
     const { [uid]: _, ...sent } = this.staging.sent;
     this.staging = { ...this.staging, spend: this.staging.spend.filter((u) => u !== uid), sent };
-    if (!this.optionalFirstOffered()) this.staging = { ...this.staging, optionalFirst: false };
     this.emit();
   }
 
@@ -1622,15 +1629,39 @@ export class Store {
     this.emit();
   }
 
-  toggleOptionalFirst(): void {
-    if (!this.optionalFirstOffered() && !this.staging.optionalFirst) return;
-    this.staging = { ...this.staging, optionalFirst: !this.staging.optionalFirst };
+  /**
+   * A press on a step: it goes first with everything that comes, and a press on the one that does takes the mark off
+   * (Session.putFirst). During a replay the press hurries that along, as every press does.
+   */
+  markFirst(key: StepKey): void {
+    if (this.interceptsInput()) return this.skip();
+    if (this.isInert()) return;
+    const screen = this.session?.obs().screen;
+    if (screen?.view === "encounter") this.putFirst(screen.first === key ? null : key);
+  }
+
+  /** The keyboard's way to the same: the next step that takes symbols is marked, and after the last none is. */
+  markNext(): void {
+    const screen = this.session?.obs().screen;
+    if (screen?.view !== "encounter" || this.interceptsInput()) return;
+    const steps = [...screen.beats.flatMap((b) => b.steps), ...(screen.optional === null ? [] : [screen.optional])].map((s) => s.key).filter((k) => this.session!.isLegal(firstKey(k)));
+    if (steps.length > 0) this.putFirst(steps[steps.indexOf(screen.first!) + 1] ?? null);
+  }
+
+  private putFirst(key: StepKey | null): void {
+    const s = this.session!;
+    if (this.timeline.busy()) this.timeline.finish();
+    if (!s.putFirst(key)) return;
+    this.before = this.shownObs = s.obs();
     this.emit();
   }
 
-  /** Sets the staging directly (the test hook `stage`). */
+  /** Sets the staging directly (the test hook `stage`), the optional step marked to go first or no step. */
   setStaging(spend: readonly CardUid[], optionalFirst = false): void {
-    this.staging = { spend: [...spend], optionalFirst, sent: {} };
+    const screen = this.session?.obs().screen;
+    const first = optionalFirst && screen?.view === "encounter" ? (screen.optional?.key ?? null) : null;
+    if (screen?.view === "encounter" && (screen.first ?? null) !== first) this.putFirst(first);
+    this.staging = { spend: [...spend], sent: {} };
     this.stagedTurn = this.session?.obs().screen.view === "encounter" ? (this.session.obs().screen as EncounterView).turn : -1;
     this.emit();
   }
@@ -1656,8 +1687,6 @@ export class Store {
       return;
     }
     const s = this.session!;
-    // Filled in the middle of a turn, it can go first no more.
-    if (enc.pending === null && this.staging.optionalFirst && s.endTurnKey([], true) === null) this.staging = { ...this.staging, optionalFirst: false };
     if (this.staging.spend.length === 0) return;
     const spendable = this.spendable();
     const why: string[] = [];
@@ -1666,7 +1695,6 @@ export class Store {
       if (gone !== null) why.push(gone);
       return gone === null;
     });
-    const { optionalFirst } = this.staging;
     // A card has to be chosen from the hand, and every card left in it is staged: they lie in the hand again to be chosen
     // from (a player's log, 2026-12-23: empty places, END TURN gray, and nothing to press).
     const waits = enc.pending !== null && enc.pending.choice !== "scryPlace" && !obs.legal.some((l) => l.action.t === "doneChoosing");
@@ -1675,20 +1703,18 @@ export class Store {
     spend = spend.filter((u) => !asked.includes(u));
     if (waits && enc.hand.length > 0 && enc.hand.every((h) => spend.includes(h.uid))) spend = spend.filter((u) => !enc.hand.some((h) => h.uid === u));
     if (enc.pending === null) {
-      while (spend.length > 0 && s.endTurnKey(spend, optionalFirst) === null) {
+      while (spend.length > 0 && s.endTurnKey(spend, false) === null) {
         const back = spend[spend.length - 1]!;
         spend = spend.slice(0, -1);
         why.push(`${nameIn(enc, back)} went back to your hand: a spend slot closed.`);
       }
     }
     if (why.length > 0) this.status = why.join(" ");
-    this.staging = { spend, optionalFirst, sent: enc.pending === null ? this.sentStill(enc, spend) : this.staging.sent };
+    this.staging = { spend, sent: enc.pending === null ? this.sentStill(spend) : this.staging.sent };
   }
 
-  /** Of the cards put on a step, those whose step is still one of several open: a step filled or passed over lets go of its cards, and with one step open there is nothing to say. */
-  private sentStill(enc: EncounterView, spend: readonly CardUid[]): SentTo {
-    const open = enc.beats[openBeatIndex(enc.beats)]?.steps.filter((x) => !x.filled && x.goals.some((g) => g.goal === "symbols")) ?? [];
-    if (open.length < 2) return {};
+  /** Of the cards put on a step, those whose step still takes symbols: a step filled or passed over lets go of its cards. */
+  private sentStill(spend: readonly CardUid[]): SentTo {
     return Object.fromEntries(spend.flatMap((u) => {
       const to = this.staging.sent[u];
       return to !== undefined && this.session!.endTurnKey([u], false, { [u]: to }) !== null ? [[u, to]] : [];
@@ -1701,6 +1727,7 @@ export class Store {
     if (this.selected !== null) {
       this.caseName = null;
       this.status = null;
+      this.timeline.comeOn();
     }
     this.emit();
   }
@@ -1710,11 +1737,13 @@ export class Store {
    * was up lies down. Regression (played by finger, 2026-12-23): a card opened and then dragged stood on the page twice.
    */
   carries(): void {
+    this.timeline.comeOn();
     if (this.status !== null) this.setStatus(null);
     if (this.selected !== null) this.select(null);
   }
 
   aim(uid: CardUid, stops = false): void {
+    this.timeline.comeOn();
     this.selected = uid;
     this.caseName = null;
     this.aiming = uid;
@@ -1794,8 +1823,13 @@ export class Store {
     if (back.uncounts !== null) writePast(this.deps.storage, (this.pastNow = withoutRun(storedPast(this.deps.storage) ?? this.pastNow, back.uncounts)));
     const obs = s.obs();
     const sameTurn = was.screen.view === "encounter" && obs.screen.view === "encounter" && was.screen.turn === obs.screen.turn && was.run.day === obs.run.day && was.run.act === obs.run.act;
-    if (sameTurn) this.timeline.reset(s.view());
-    else this.standsAgain(s, back.place);
+    if (sameTurn) {
+      this.timeline.back(s.view());
+      // Whoever had not come in yet is nobody again, and his number may be another's.
+      this.enemies = new Map(back.place?.known ?? this.enemies);
+      this.known = new Map(this.enemies);
+      this.learnEnemies(obs);
+    } else this.standsAgain(s, back.place);
     this.before = obs;
     this.shownObs = obs;
     this.intents = intentsOf(obs);
@@ -1890,6 +1924,7 @@ export class Store {
       if (!patch.record) this.session?.stopRecording();
     }
     this.timeline.speed = this.settings.speed;
+    setText(this.settings.text);
     writeSettings(this.deps.storage, this.settings);
     this.emit();
   }

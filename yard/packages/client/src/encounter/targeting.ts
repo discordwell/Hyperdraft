@@ -134,12 +134,15 @@ export function callsIn(session: Session | null, options: readonly PlayOption[])
   return men.size === 0 ? null : { comes: p.cleared, men: [...men.values()] };
 }
 
-/** How many symbols lie on each step a play puts any on, after it (a Fill, The Old One-Two's neighbour). */
+/** How many symbols lie on each step a play puts any on, after it (a Fill, The Old One-Two's neighbour), the optional one too; none where it depends on whom it is played on. */
 export function putOn(session: Session | null, options: readonly PlayOption[]): Map<StepKey, number> {
-  const out = new Map<StepKey, number>();
-  const only = options.length === 1 ? options[0]! : null;
-  for (const { e } of session === null || only === null ? [] : eventsOf(session.previewPlay(only.key)?.events ?? [])) if (e.e === "placed" && !e.optional) out.set(e.step, e.after);
-  return out;
+  const each = options.map((o) => {
+    const out = new Map<StepKey, number>();
+    for (const { e } of eventsOf(session?.previewPlay(o.key)?.events ?? [])) if (e.e === "placed") out.set(e.step, e.after);
+    return out;
+  });
+  const [one, ...rest] = each;
+  return one !== undefined && rest.every((x) => x.size === one.size && [...one].every(([k, n]) => x.get(k) === n)) ? one : new Map();
 }
 
 /** What each man a card can be pinned on would then be worth to the case (Pin It on Him), with what is on him already. */
