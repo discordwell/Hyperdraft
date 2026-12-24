@@ -25,11 +25,11 @@ export type Trophy = { readonly name: string; readonly rarity: RelicRarity; read
 
 /**
  * The second half of a pair that breaks the game (2026-12-23, the coordinator: such a pair stays as strong as it is, and
- * "the two halves are met in different acts"). Act 1 has the first halves: Name Tags, Double or Nothing, Whistle and The
- * Padded Cage, Incident Report, Gift Bag and Gaffer Tape. test/trophy-plain.test.ts keeps the pairs apart.
+ * "the two halves are met in different acts"). Act 1 has the first halves: Funhouse Mirror, Double or Nothing, Whistle and The
+ * Padded Cage, Broken Heater, Gift Bag and Duct Tape. test/trophy-plain.test.ts keeps the pairs apart.
  */
 const FROM_ACT_2: readonly ActNo[] = [2, 3];
-/** Everything Must Go is half of two: with Gaffer Tape, and with The Prize Wheel, itself met from Act 2 on. */
+/** Everything Must Go is half of two: with Duct Tape, and with The Prize Wheel, itself met from Act 2 on. */
 const IN_ACT_3: readonly ActNo[] = [3];
 
 export const TROPHIES: Readonly<Record<TrophyKey, Trophy>> = {
@@ -40,9 +40,9 @@ export const TROPHIES: Readonly<Record<TrophyKey, Trophy>> = {
   stunt_mat: { name: "Stunt Mat", rarity: "common" },
   boombox: { name: "Old Boombox", rarity: "common" },
   creepy_doll: { name: "Creepy Doll", rarity: "common" },
-  bedtime: { name: "Incident Report", rarity: "common" },
-  glow_stick: { name: "Glow Stick", rarity: "common" },
-  clicker: { name: "Clicker", rarity: "common" },
+  bedtime: { name: "Broken Heater", rarity: "common" },
+  glow_stick: { name: "Ice Pack", rarity: "common" },
+  clicker: { name: "Tally Counter", rarity: "common" },
   toolbox: { name: "Toolbox", rarity: "common" },
   hard_hat: { name: "Hard Hat", rarity: "common" },
   poker_chip: { name: "Poker Chip", rarity: "common" },
@@ -50,25 +50,25 @@ export const TROPHIES: Readonly<Record<TrophyKey, Trophy>> = {
   donation_box: { name: "Donation Box", rarity: "common" },
   snack_bag: { name: "Snack Bag", rarity: "common" },
   clipboard: { name: "Clipboard", rarity: "common" },
-  night_vision: { name: "Night-Vision Camera", rarity: "common" },
+  night_vision: { name: "Icicles", rarity: "common" },
   // ---- uncommon (19) ----
   indoor: { name: "Indoor Voice", rarity: "uncommon" },
   // Synthesis 6.2 (B8): it draws on every big card now, so it moves up from common.
   popper: { name: "Party Popper", rarity: "uncommon", acts: FROM_ACT_2 },
   padlock: { name: "The Old Padlock", rarity: "uncommon" },
-  spare_key: { name: "Spare Key", rarity: "uncommon" },
+  spare_key: { name: "Doorstop", rarity: "uncommon" },
   padded: { name: "The Padded Cage", rarity: "uncommon" },
   confetti: { name: "Confetti Cannon", rarity: "uncommon" },
   pleaser: { name: "Crowd Pleaser", rarity: "uncommon" },
   double: { name: "Double or Nothing", rarity: "uncommon" },
   whistle: { name: "Whistle", rarity: "uncommon" },
-  laugh_track: { name: "Laugh Track", rarity: "uncommon" },
+  laugh_track: { name: "Library Card", rarity: "uncommon" },
   catch_release: { name: "Catch and Release", rarity: "uncommon" },
   foam_finger: { name: "Foam Finger", rarity: "uncommon" },
   velvet_rope: { name: "Velvet Rope", rarity: "uncommon" },
-  name_tags: { name: "Name Tags", rarity: "uncommon" },
-  folding_chairs: { name: "Folding Chairs", rarity: "uncommon" },
-  gaffer: { name: "Gaffer Tape", rarity: "uncommon" },
+  name_tags: { name: "Funhouse Mirror", rarity: "uncommon" },
+  folding_chairs: { name: "Folding Fence", rarity: "uncommon" },
+  gaffer: { name: "Duct Tape", rarity: "uncommon" },
   tally_wall: { name: "The Tally Wall", rarity: "uncommon" },
   prop_box: { name: "Prop Box", rarity: "uncommon" },
   sticky_note: { name: "Sticky Note", rarity: "uncommon" },
@@ -93,7 +93,7 @@ export const TROPHIES: Readonly<Record<TrophyKey, Trophy>> = {
   seekers_lamp: { name: "The Seeker's Lamp", rarity: "boss" },
   clown_car: { name: "Clown Car", rarity: "boss" },
   commentary: { name: "Running Commentary", rarity: "boss" },
-  late_checkout: { name: "Late Checkout", rarity: "boss" },
+  late_checkout: { name: "Shoulder Pads", rarity: "boss" },
   prize_budget: { name: "Prize Budget", rarity: "boss" },
   found_footage: { name: "Found Footage", rarity: "boss" },
   clearance: { name: "Clearance Sale", rarity: "boss" },
@@ -108,7 +108,7 @@ export const TROPHIES: Readonly<Record<TrophyKey, Trophy>> = {
  */
 export const TROPHY_NUMBERS = {
   /**
-   * Clicker: the heads a card that counts heads in the cage counts more than there are, on an empty cage too. 2026-12-22 (the
+   * Tally Counter: the heads a card that counts heads in the cage counts more than there are, on an empty cage too. 2026-12-22 (the
    * trophies round): it gave 2 Block for each thing that ran in, the same small help to every deck, and saved a Crowd deck
    * no health at all (68 fights).
    */
@@ -122,7 +122,7 @@ export const TROPHY_NUMBERS = {
    */
   hard_hat: { block: 1, per: 10 },
   /**
-   * Night-Vision Camera: the bars a thing that runs in puts up for each Creeped Out on it. 2026-12-22 (the trophies round):
+   * Icicles: the bars a thing that runs in puts up for each Creeped Out on it. 2026-12-22 (the trophies round):
    * it showed the intents of things that hide, which most rooms have none of. A Creeped Out deck has Fright to spare and no
    * bars as its landing runs things in: the same stack as Fright on every aimed card saved it no health (160 fights), as
    * bars 4 a fight (120).
@@ -142,7 +142,7 @@ export const TROPHY_NUMBERS = {
   /** Whistle: bars each card of Loud 3 or more puts up as its noise lands. */
   whistle: { bars: 3 },
   /**
-   * Laugh Track: Hype for every `per` panic a calm takes off the cage. 2026-12-21 (LN743): every 1, was every 2, so the
+   * Library Card: Hype for every `per` panic a calm takes off the cage. 2026-12-21 (LN743): every 1, was every 2, so the
    * starter's Duck, which takes half as much off, gives what it gave, and a found calm gives twice that.
    */
   laugh_track: { hype: 1, per: 1 },
@@ -154,7 +154,7 @@ export const TROPHY_NUMBERS = {
    * Crowd's own to arrange).
    */
   foam_finger: { hype: 2 },
-  /** Folding Chairs (the fixer's F1, no cap): bars a door leaves standing for each head it shuts on. */
+  /** Folding Fence (the fixer's F1, no cap): bars a door leaves standing for each head it shuts on. */
   folding_chairs: { bars: 2 },
   /**
    * The Tally Wall: Block as each fight starts, `block` for every `every` things shut in this run, counted as Tally Marks
@@ -184,7 +184,7 @@ export const TROPHY_NUMBERS = {
   seekers_lamp: { fright: 3, push: 2 },
   /** Running Commentary: cards drawn for each turn's first aimed card; its price, that card's Loud more. */
   commentary: { draw: 1, loud: 2 },
-  /** Late Checkout: its price, the health more a held door costs; it gives Block equal to the health the hold cost. */
+  /** Shoulder Pads: its price, the health more a held door costs; it gives Block equal to the health the hold cost. */
   late_checkout: { price: 2 },
   /**
    * Feedback Loop (A3 r2, judge-bold B19): a turn's Loud, all of it, lands again as the next turn starts; its price, every
@@ -226,14 +226,14 @@ export type PlainUse = {
   readonly to?: "it" | "one";
 };
 
-/** Each a draft number. Night-Vision Camera's, The Padded Cage's, The Tally Wall's, Prop Box's, Studio Audience's, Velvet Rope's, Gaffer Tape's and the Chalk's stand with their own rule's. */
+/** Each a draft number. Icicles', The Padded Cage's, The Tally Wall's, Prop Box's, Studio Audience's, Velvet Rope's, Duct Tape's and the Chalk's stand with their own rule's. */
 export const PLAIN = {
   biscuit: { on: "fight", heal: 2 },
   ring_light: { on: "door", money: 1 },
   stunt_mat: { on: "fight", block: 5 },
   // 2026-12-24: it started the count of the big noise at 4 and gave 3 Fright, two things in two words.
   boombox: { on: "fight", loud: 4 },
-  // One more is Incident Report's own on it, so it stands at 2.
+  // One more is Broken Heater's own on it, so it stands at 2.
   bedtime: { on: "fight", creep: 1, to: "one" },
   glow_stick: { on: "aim", once: "fight", creep: 4, to: "it" },
   clicker: { on: "runIn", block: 2 },
@@ -244,7 +244,7 @@ export const PLAIN = {
   pleaser: { on: "fight", block: 2, each: "loose" },
   double: { on: "unhurt", money: 3 },
   whistle: { on: "card", once: "fight", bars: 3 },
-  // 2026-12-23, the same day: Laugh Track, Hard Hat, Mixed Bag and Donation Box, with the Chalk and Velvet Rope, still did
+  // 2026-12-23, the same day: Library Card, Hard Hat, Mixed Bag and Donation Box, with the Chalk and Velvet Rope, still did
   // something in under half the fights, and a player would call them duds. Each does it with cards every deck holds, or at once.
   laugh_track: { on: "quiet", once: "turn", fright: 2 },
   hard_hat: { on: "bars", block: 2 },
@@ -293,9 +293,9 @@ export const RELICS: readonly RelicDef[] = TROPHY_KEYS.map(relicDefOf);
 /**
  * The storeroom's ten (synthesis 6; LN125, LN364): the trophies the run's first choice draws `LOCKER_DRAWS` of (core
  * `FirstChoice.drawRelics`; A3 r2). 2026-12-23, the coordinator: here only what does something with the
- * cards he starts with, for a player whose three held Night-Vision Camera found it "does nothing at all with starting
+ * cards he starts with, for a player whose three held Icicles found it "does nothing at all with starting
  * cards" (test/nan-first.test.ts plays each of the ten with the starting deck). The same day: plain, useful things,
- * "none of them half of a pair". Name Tags and Folding Chairs, which make more of every other head, left it for the
+ * "none of them half of a pair". Funhouse Mirror and Folding Fence, which make more of every other head, left it for the
  * Biscuit Tin and the Stunt Mat.
  */
 export const LOCKER_TEN: readonly TrophyKey[] = ["creepy_doll", "toolbox", "snack_bag", "clipboard", "biscuit", "stunt_mat", "sticky_note", "padlock", "spare_key", "chalk"];

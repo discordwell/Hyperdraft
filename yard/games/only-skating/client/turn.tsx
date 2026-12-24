@@ -35,8 +35,8 @@ import { faceOf, viewOfFace } from "./table.tsx";
 
 /** What one end's step did. */
 type Read = {
-  /** By foe, in the order the step first touched its health: what it is down, whether it fell, and the health it got back up with. */
-  readonly foes: Map<number, { down: number; falls: boolean; goes: boolean; healed: number; up: number; twice: boolean }>;
+  /** By foe, in the order the step first touched him: what he is down, whether he fell, whether something besides a blow took him out of the fight, before their turn or (`late`) as hers starts again, and the health he got back up with. */
+  readonly foes: Map<number, { down: number; falls: boolean; goes: boolean; late: boolean; healed: number; up: number; twice: boolean }>;
   /** Her health and coin, as the step moved them (negative: taken). */
   hers: number;
   coin: number;
@@ -72,7 +72,7 @@ type Read = {
 };
 
 const foeAt = (r: Read, uid: number) => {
-  const at = r.foes.get(uid) ?? { down: 0, falls: false, goes: false, healed: 0, up: 0, twice: false };
+  const at = r.foes.get(uid) ?? { down: 0, falls: false, goes: false, late: false, healed: 0, up: 0, twice: false };
   r.foes.set(uid, at);
   return at;
 };
@@ -114,6 +114,7 @@ function readEvent(r: Read, e: GameEvent, askerOf: (by: EffectSource) => Asker):
         f.twice = f.up > 0;
         f.falls = true;
       } else if (!r.theirs) foeAt(r, e.enemy).goes = true;
+      else if (r.over) foeAt(r, e.enemy).late = true;
       return;
     case "hit":
       if (e.target.unit !== "player") return;
@@ -221,7 +222,11 @@ function priced(g: Game, state: GameState, l: LegalAction, name: string, mech: F
   const done = step(g, state, l.action);
   if (!done.ok) throw new Error(`turn.tsx: the engine refused ${l.key}, which it lists as legal`);
   const r = readStep(done.events, (by) => asker(g, state, by));
-  const took: Took[] = [...r.foes].flatMap(([uid, f]) => (f.down > 0 || f.healed > 0 ? [{ uid, hp: Math.max(0, f.down), falls: f.falls, ...(f.goes && !f.falls ? { goes: true as const } : {}), ...(f.healed > 0 ? { healed: f.healed } : {}), ...(f.up > 0 ? { up: f.up } : {}), ...(f.twice ? { twice: true as const } : {}) }] : []));
+  // Their turn as core's own plan of this end has it: who strikes, for how much, and whose move is hidden.
+  const plan = r.theirs ? endTurnPlan(g, state, l.action.payload) : null, hidden = planHides(plan);
+  // Whoever the place takes away is out of it with a health nothing touched; one who goes by what their turn did to her says so only where that is known.
+  const goes = (f: { readonly goes: boolean; readonly late: boolean; readonly falls: boolean }): boolean => !f.falls && (f.goes || (f.late && !hidden));
+  const took: Took[] = [...r.foes].flatMap(([uid, f]) => (f.down > 0 || f.healed > 0 || goes(f) ? [{ uid, hp: Math.max(0, f.down), falls: f.falls, ...(goes(f) ? { goes: true as const } : {}), ...(f.healed > 0 ? { healed: f.healed } : {}), ...(f.up > 0 ? { up: f.up } : {}), ...(f.twice ? { twice: true as const } : {}) }] : []));
   const known = { takes: Math.max(0, -r.hers), blocked: r.blocked, coin: Math.max(0, -r.coin), grip: r.grip, wipeOut: r.wipeOut, held: r.held, ...(r.price > 0 && r.price < -r.hers ? { price: r.price } : {}), ...(r.bail > 0 ? { bail: r.bail } : {}) };
   const line = mech?.line ?? null;
   const land = end.t === "land" ? (line?.lands.find((x) => x.foe === end.foe) ?? null) : null;
@@ -233,8 +238,6 @@ function priced(g: Game, state: GameState, l: LegalAction, name: string, mech: F
   const lets = did === undefined && !r.won ? land?.lets : undefined, own = lets === undefined ? null : rowOf(line?.spot.trick?.key ?? "");
   // A fight that something the landing set off has won asks nothing at the place (line/payload.ts `landOn`).
   const costs = r.won ? ((land ?? thing)?.costs ?? null) : null;
-  // Their turn as core's own plan of this end has it: who strikes, for how much, and whose move is hidden.
-  const plan = r.theirs ? endTurnPlan(g, state, l.action.payload) : null, hidden = planHides(plan);
   const block = state.screen.screen === "encounter" ? state.screen.enc.player.block : 0;
   // The skate's words are the pack's own name for it (the bible's `fight/redeem`): the line's view holds its payload alone.
   const words = end.t === "ride" ? (line?.ride.words ?? name) : end.t === "skate" ? name : ((land ?? thing)?.words.replace(costs === null ? "" : ` ${costs}`, "") ?? name);
@@ -386,4 +389,19 @@ export function upgradeFaces(face: CardFace): readonly CardFace[] | null {
   if (view === undefined) return null;
   const ups = upgradesOf(view).map((f, i) => faceOf(f, -1 - i));
   return ups.map((f, i) => fixedFrom(ups[i - 1] ?? face, f));
+}
+
+/** A card by its id as no fight prints it, for the wiki's pages (game.ts `WikiParts.cardFace`). Null for an id the pack lacks. */
+export function printedFace(id: string): CardFace | null {
+  const def = game.content.cards[id as keyof typeof game.content.cards];
+  if (def === undefined) return null;
+  const costAt = (tier: number): number | null => {
+    if (def.type === "junk") return null;
+    const side = tier > 0 ? def.upgraded : def.base;
+    return side.keywords.includes("unplayable") ? null : side.cost;
+  };
+  const at = (tier: number) => ({ cost: costAt(tier), text: cardTextAt({ game, combat: null }, def, tier) });
+  const from = at(0);
+  const upgrade = def.type === "junk" || topTier(game) === 0 ? null : { from, to: at(1) };
+  return faceOf({ card: def.id, name: def.name, type: def.type, rarity: def.rarity, ...from, symbols: [], upgraded: false, tier: 0, tierMark: tierMark(game, def, 0), upgrade }, 0);
 }

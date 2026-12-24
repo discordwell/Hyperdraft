@@ -298,7 +298,7 @@ function rightwardOnly(game: Game): Game {
 
 /**
  * The starter LN100's example was given on (T5 r2 to T5 r8, before LN109 made the starter plain hits and guards): its
- * Cairn and Read the Grain are the set-up cards the search must lay before the cards they lift. Dealt in this order with
+ * Cairn and Staircase are the set-up cards the search must lay before the cards they lift. Dealt in this order with
  * Hard's Rubble, as a new run dealt it, so each seed's first hand is the one LN100 names.
  */
 const LN100_DECK = ["pick", "pick", "mattock", "chisel", "swing", "grain", "cairn", "drive", "wall", "lamp"] as const;
@@ -333,13 +333,13 @@ describe("LN100: the strong player's first Work of a run on Hard, the search gro
     for (const s of [1000234, 1000360, 1000374]) expect(firstWork(LN100_PACK, s)[0], `seed ${s}`).toBe("cairn@0");
   });
 
-  // T4 r4 fixer (2026-12-11): the first Works of dev seeds where the two searches differ, Read the Grain's: it lifts
+  // T4 r4 fixer (2026-12-11): the first Works of dev seeds where the two searches differ, Staircase's: it lifts
   // the cards to its right, so alone it is worth nothing and the search as built pruned it. These are the first dev
   // seeds where it does, found again 2026-12-22, when its lift began to climb: none for the first card to its right, a
   // tier for the second, two for the third. The A3 r1 fixer (2026-12-12):
   // the example is of the search's growth order, so its pack leaves out the noise's price at the leaf. With it, since the
   // leaf prices the noise heard toward the mark that wakes (mechanics/noise `towardWaking`), a Lampstone takes block 1 on these
-  // seeds, the wolves shying from it: Read the Grain's lift of the Pick on the face digs one ore more, one noise more.
+  // seeds, the wolves shying from it: Staircase's lift of the Pick on the face digs one ore more, one noise more.
   const GRAIN_SEEDS = [1000003, 1000014, 1000033, 1000042];
   const GRAIN_PACK: Game = (() => {
     const { defining, risk } = LN100_PACK.rules.mechanics;
@@ -347,11 +347,11 @@ describe("LN100: the strong player's first Work of a run on Hard, the search gro
     return { ...LN100_PACK, rules: { ...LN100_PACK.rules, mechanics: { defining, risk: unpriced } } };
   })();
 
-  it("LN100: on dev seeds where the hand holds Read the Grain and a row to lift, the first Work lays it on block 1, before the cards it lifts", () => {
+  it("LN100: on dev seeds where the hand holds Staircase and a row to lift, the first Work lays it on block 1, before the cards it lifts", () => {
     for (const s of GRAIN_SEEDS) expect(firstWork(GRAIN_PACK, s), `seed ${s}`).toEqual(["grain@0", "cairn@1", "swing@2", "drive@3"]);
   });
 
-  it("break: the search as built, growing a row only to the right of its last card, caught by Read the Grain left in hand", () => {
+  it("break: the search as built, growing a row only to the right of its last card, caught by Staircase left in hand", () => {
     const asBuilt = rightwardOnly(GRAIN_PACK);
     for (const s of GRAIN_SEEDS) expect(firstWork(asBuilt, s), `seed ${s}`).not.toContain("grain@0");
   });

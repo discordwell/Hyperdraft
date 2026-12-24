@@ -170,6 +170,7 @@ export function freshLine(es: EncSim, s: LineState): void {
   delete s.gave;
   s.windUps = 0;
   s.ridden = 0;
+  delete s.laps;
   s.tookOnRide = false;
   s.closing = 0;
   s.held = 0;

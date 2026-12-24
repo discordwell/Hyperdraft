@@ -7,6 +7,7 @@ import { cardDef, deckCards, defOf, drawCards, emitMech, faceOf, loseForRun, pla
 import type { CageRun, CageState, Cell } from "../types.ts";
 import { CAGE } from "../types.ts";
 import { STARTER, kindId } from "./cards.ts";
+import { cardSaid } from "./named.ts";
 import { CRISP } from "./tuning.ts";
 
 const STARTERS: ReadonlySet<CardId> = new Set(STARTER.map(kindId));
@@ -84,7 +85,7 @@ export function porridgePlay(es: EncSim, s: CageState, uid: CardUid): void {
   if (goneOncePlayed(es.game, cardDef(es.game.content, card.card))) {
     if (card.lifetime === "encounter") return;
     loseForRun(es, uid);
-    const { name } = defOf(es.game, es.run, uid);
+    const name = cardSaid(es, uid);
     emitMech(es, CAGE, "gone", 1, () => `${name} is gone for good.`, { card: uid });
     s.better = (s.better ?? 0) + 1;
   } else if ((s.better ?? 0) > 0 && card.tier < topTier(es.game)) {

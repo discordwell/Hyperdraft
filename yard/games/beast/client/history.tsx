@@ -33,6 +33,7 @@ import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { useStill } from "../../../packages/shell/src/cinema/use-still.ts";
 import { useForm } from "../../../packages/shell/src/app/box.ts";
+import { wideDrawer } from "../../../packages/shell/src/ui/Drawer.tsx";
 import type { ThingClass, ThingData } from "../mechanics/types.ts";
 import { CAGE } from "../mechanics/types.ts";
 import { enemyOpText } from "../mechanics/cage/words.ts";
@@ -42,13 +43,16 @@ import { Count } from "./cage.tsx";
 import { engine } from "./engine.tsx";
 import { gameAt } from "./acts.ts";
 import { Sticker } from "./deals.tsx";
-import { MARKS, corridorOrder, corridorWidths, corridorsOf, mapGlyphs, planLast, planOf, sheetOf, sheetSvg, useBossPage } from "./grid.tsx";
+import { BossSlip, ChalkWay, MARKS, Ways, mapGlyphs, paperOf, planLast, planOf } from "./grid.tsx";
+import type { PlanGeometry } from "./plan-lies.ts";
+import { corridorsOf, deskPlanGeometry, rowsOf, sheetOf } from "./plan-lies.ts";
 import type { BeastObs, BeastState, BlockCell, GlyphName, History, KeptPlan, PastVideo, Shape } from "./shape.tsx";
 import { ART, CLASS_GLYPH, CONTROL, VIDEOS_KEPT } from "./shape.tsx";
-import { PALETTE } from "./skin.tsx";
+import { HOLDS, PALETTE } from "./skin.tsx";
 import { stills } from "./skin/site.tsx";
 import { useSaid } from "./phone/words.tsx";
 import { PhoneCaught, PhonePastPlan } from "./phone/history.tsx";
+import { PAST_PLAN_H, drawerBodyW, phonePlanGeometry } from "./phone/pages.tsx";
 import { TAP } from "./phone/rect.tsx";
 
 /** A device that has kept nothing yet. */
@@ -237,7 +241,7 @@ export function historyOf(ended: readonly Finished[]): History {
 
 // ---- the words ------------------------------------------------------------------------------------------------------------
 
-/** The setting a run was played on, as the new-run page names it. */
+/** The setting a run was played on, as the title names it. */
 const SETTING: Readonly<Record<PastVideo["difficulty"], string>> = { regular: "Regular", hard: "Hard" };
 const ENDED: Readonly<Record<PastVideo["result"], string>> = { won: "Won", lost: "Lost" };
 
@@ -257,9 +261,6 @@ const placeOf = (act: number): string => PLACES[act - 1] ?? `Act ${act}`;
 /** The inks of a past plan: the run page's own (grid.tsx), by the packet's names. */
 const INK = { print: PALETTE.print, corridor: PALETTE.printLight, shut: PALETTE.grey, chalk: PALETTE.chalk, sheet: PALETTE.sheet, pencil: PALETTE.grease, faded: PALETTE.steelDark } as const;
 
-/** The plan's corners as an SVG polyline's points. */
-const pointsOf = (pts: readonly (readonly [number, number])[]): string => pts.map(([x, y]) => `${x},${y}`).join(" ");
-
 /** Whether he shut the room's door behind him: every room he went through, but the one a lost video ends in. */
 export const doorShut = (s: MapStopFacts, plan: KeptPlan, result: PastVideo["result"], last: boolean): boolean => s.been === "taken" && !(result === "lost" && last && plan.map.at === s.id);
 
@@ -271,24 +272,23 @@ export function pastRoomLine(s: MapStopFacts, shut: boolean, endedHere: boolean)
   return [named, what, left].filter((x) => x !== "").join(" ");
 }
 
-function PastRoom(props: { readonly stop: MapStopFacts; readonly word: string; readonly glyph: GlyphName; readonly box: { readonly x: number; readonly y: number; readonly w: number; readonly h: number }; readonly shut: boolean; readonly endedHere: boolean; readonly markLeft: boolean }) {
+function PastRoom(props: { readonly stop: MapStopFacts; readonly word: string; readonly glyph: GlyphName; readonly box: { readonly x: number; readonly y: number; readonly w: number; readonly h: number }; readonly unit: number; readonly shut: boolean; readonly endedHere: boolean; readonly whole: boolean }) {
   const s = props.stop;
-  const b = props.box;
+  const b = props.box, u = props.unit;
   const tip = useTip({ title: props.word, line: pastRoomLine(s, props.shut, props.endedHere) });
   const taken = s.been === "taken";
-  const mark = Math.max(14, Math.round(b.h * 0.8));
-  const look: CSSProperties = { position: "absolute", left: b.x, top: b.y, width: b.w, height: b.h, display: "grid", placeItems: "center", boxSizing: "border-box", borderRadius: 2, background: taken ? INK.sheet : INK.shut, color: taken ? INK.pencil : INK.faded, border: `2px solid ${taken ? INK.print : INK.faded}` };
+  const mark = Math.max(14, Math.round(b.h * 0.38));
+  const look: CSSProperties = { position: "absolute", left: b.x, top: b.y, width: b.w, height: b.h, display: "grid", placeItems: "center", boxSizing: "border-box", borderRadius: 2, background: taken ? INK.sheet : INK.shut, color: taken ? INK.pencil : INK.faded, border: `${Math.round(2 * u)}px solid ${taken ? INK.print : INK.faded}` };
   return (
     <>
-      <div {...tip} role="img" aria-label={props.word} data-past-room={s.id} style={look}>
-        <Glyph name={props.glyph} size={Math.max(12, Math.round(b.h * 0.7))} title={props.word} />
+      <div {...(props.whole ? {} : tip)} role="img" aria-label={props.word} data-past-room={s.id} style={look}>
+        <Glyph name={props.glyph} size={Math.max(12, Math.round(Math.min(b.w, b.h) * 0.7))} title={props.word} />
       </div>
       {/* His chalk on the door: one tally on a room he went through and shut, as the run page marks it (grid.tsx). */}
-      {props.shut && <span aria-hidden="true" data-past-door={s.id} style={{ position: "absolute", left: b.x + b.w - 9, top: b.y + 2, width: 3, height: b.h - 4, borderRadius: 2, background: INK.chalk, transform: "rotate(12deg)", pointerEvents: "none" }} />}
-      {/* A hard room walked past: his chalk arrow up beside it, on the side toward the sheet's middle, as the run page
-          draws what it left (packet section 4; grid.tsx RoomMark). */}
+      {props.shut && <span aria-hidden="true" data-past-door={s.id} style={{ position: "absolute", left: b.x + b.w - 9 * u, top: b.y + 2 * u, width: 3 * u, height: b.h - 4 * u, borderRadius: 2, background: INK.chalk, transform: "rotate(12deg)", pointerEvents: "none" }} />}
+      {/* A hard room walked past: his chalk arrow on its corner, as the run page draws what it left (packet section 4; grid.tsx RoomMark). */}
       {s.left !== undefined && (
-        <span aria-hidden="true" data-past-left={s.id} style={{ position: "absolute", ...(props.markLeft ? { left: b.x - mark - 4 } : { left: b.x + b.w + 4 }), top: b.y + b.h / 2 - mark / 2, display: "inline-flex", pointerEvents: "none" }}>
+        <span aria-hidden="true" data-past-left={s.id} style={{ position: "absolute", left: b.x + b.w - mark * 0.6, top: b.y - mark * 0.4, display: "inline-flex", borderRadius: "50%", background: INK.sheet, boxShadow: `0 0 0 ${Math.round(u)}px ${INK.chalk}`, pointerEvents: "none" }}>
           <Glyph name={MARKS.left} size={mark} />
         </span>
       )}
@@ -297,58 +297,44 @@ function PastRoom(props: { readonly stop: MapStopFacts; readonly word: string; r
 }
 
 /**
- * One act's plan as he left it, at `w` by `h`: the sheet, its corridors, his chalk down every corridor he walked, a
+ * One act's plan as he left it, lying as the run's page has it: the sheet, its corridors, his chalk down every corridor he walked, a
  * tally on every door he shut, and his arrow by each hard room he walked past. A picture: nothing on it is pressed, and
  * nothing carries the run page's stop or path attributes.
  */
-export function PastPlan(props: { readonly plan: KeptPlan; readonly result: PastVideo["result"]; readonly last: boolean; readonly w: number; readonly h: number; readonly game?: Game }) {
-  const { map } = props.plan;
+export function PastPlan(props: { readonly plan: KeptPlan; readonly result: PastVideo["result"]; readonly last: boolean; readonly geometry: PlanGeometry; readonly game?: Game; /** One press reads all of it (a phone): nothing on it tells of itself. */ readonly whole?: boolean }) {
+  const { map, act } = props.plan;
   const g = props.game ?? gameAt(null);
-  const sheet = sheetOf(map, props.w, props.h);
-  const lines = corridorsOf(map, sheet);
-  const cw = corridorWidths(lines);
+  const sheet = sheetOf(map, props.geometry), lines = corridorsOf(map, sheet);
   const byId = new Map(map.stops.map((s) => [s.id, s] as const));
-  const taken = (id: string) => byId.get(id)?.been === "taken";
-  const glyphs = mapGlyphs(g, props.plan.act);
-  const p = sheet.paper;
-  // The boss's page stays pinned beside the last stop, as it hung on the wall (grid.tsx `bossPage`).
-  const lastRoom = sheet.rooms.get(map.stops.find((s) => s.kind === LAST_STOP)?.id ?? "");
-  const page = useBossPage(g, g.content.cases[props.plan.last as CaseId] ?? planLast(map, g, props.plan.act), lastRoom);
+  const walked = (a: string, b: string): boolean => byId.get(a)?.been === "taken" && byId.get(b)?.been === "taken";
+  const glyphs = mapGlyphs(g, act);
   return (
-    <div data-past-plan={props.plan.act} style={{ position: "relative", width: props.w, height: props.h, flex: "none" }}>
-      <img alt="" aria-hidden="true" draggable={false} {...(page === null ? {} : { "data-boss-page": page.title ?? "" })} src={`data:image/svg+xml;charset=utf-8,${encodeURIComponent(sheetSvg(sheet, page))}`} style={{ position: "absolute", left: p.x, top: p.y, width: p.w, height: p.h, display: "block" }} />
-      <svg width={props.w} height={props.h} viewBox={`0 0 ${props.w} ${props.h}`} aria-hidden="true" style={{ position: "absolute", left: 0, top: 0, pointerEvents: "none" }}>
-        {corridorOrder(map.paths, (a, b) => !taken(a) || !taken(b)).map(([a, b]) => {
-          const pts = lines.get(`${a}>${b}`);
-          if (pts === undefined) return null;
-          const walked = taken(a) && taken(b);
-          const at = pointsOf(pts);
-          return (
-            <g key={`${a}>${b}`}>
-              <polyline points={at} fill="none" stroke={INK.sheet} strokeWidth={cw.casing} strokeLinejoin="round" strokeLinecap="butt" />
-              <polyline points={at} fill="none" stroke={walked ? INK.print : INK.faded} strokeWidth={cw.print} strokeLinejoin="round" strokeLinecap="round" opacity={walked ? 1 : 0.35} />
-              <polyline points={at} fill="none" stroke={walked ? INK.corridor : INK.shut} strokeWidth={cw.tint} strokeLinejoin="round" strokeLinecap="round" />
-              {walked && <polyline data-past-walked={`${a}>${b}`} points={at} fill="none" stroke={INK.chalk} strokeWidth={Math.max(1.5, cw.chalk)} strokeLinejoin="round" strokeLinecap="round" />}
-            </g>
-          );
+    <div data-past-plan={act} style={paperOf(sheet)}>
+      <Ways past map={map} sheet={sheet} lines={lines} shut={(a, b) => !walked(a, b)}>
+        {map.paths.map(([a, b]) => {
+          const line = lines.get(`${a}>${b}`);
+          return line === undefined || !walked(a, b) ? null : <g key={`${a}>${b}`} data-past-walked={`${a}>${b}`}><ChalkWay line={line} unit={sheet.unit} /></g>;
         })}
-      </svg>
+      </Ways>
       {map.stops.map((s) => {
         const room = sheet.rooms.get(s.id);
         if (room === undefined) return null;
         const shut = doorShut(s, props.plan, props.result, props.last);
         const endedHere = props.last && props.result === "lost" && map.at === s.id;
-        return <PastRoom key={s.id} stop={s} word={map.kinds[s.kind] ?? s.kind} glyph={glyphs[s.kind] ?? "fight"} box={room.box} shut={shut} endedHere={endedHere} markLeft={room.cx > sheet.grid.x + sheet.grid.w / 2} />;
+        return <PastRoom key={s.id} stop={s} word={map.kinds[s.kind] ?? s.kind} glyph={glyphs[s.kind] ?? "fight"} box={room.box} unit={sheet.unit} shut={shut} endedHere={endedHere} whole={props.whole === true} />;
       })}
+      {/* The boss's page stays pinned over the last stop, as it hung on the wall. */}
+      <BossSlip map={map} sheet={sheet} g={g} kase={g.content.cases[props.plan.last as CaseId] ?? planLast(map, g, act)} whole={props.whole === true} />
     </div>
   );
 }
 
 // ---- the drawers ----------------------------------------------------------------------------------------------------------
 
-/** The drawers' column (the shell's Drawer, at most 384 wide with its padding), and what its title takes, in design px. */
+/** The Site's book's column, and a video's row in its list (the shell's Drawer, at most 384 wide with its padding), in design px. */
 const COLUMN = 320;
-const HEAD = 150;
+/** What stands over and under an opened video's plan: the drawer's title, the video's own line, its acts, and what it caught. */
+const VIDEO_HEAD = 260;
 
 /** A plain control of the drawers, its tooltip anchored on it. */
 function Press(props: { readonly words: { readonly title: string; readonly line: string }; readonly onClick: () => void; readonly control: string; readonly attrs?: Readonly<Record<string, string>>; readonly selected?: boolean; readonly label?: string; readonly style?: CSSProperties; readonly children: ReactNode }) {
@@ -360,7 +346,8 @@ function Press(props: { readonly words: { readonly title: string; readonly line:
   );
 }
 
-const CHIP: CSSProperties = { display: "inline-flex", alignItems: "center", height: 24, padding: "0 9px", borderRadius: 12, whiteSpace: "nowrap", background: "var(--chip)", color: "var(--on-chip)", border: "var(--stroke-hair) solid var(--chip-frame)", fontSize: "var(--fs-sm)" };
+/** What a video says of itself beside its number: read, so it has no frame. */
+const CHIP: CSSProperties = { display: "inline-flex", alignItems: "center", height: 24, whiteSpace: "nowrap", fontSize: "var(--fs-sm)" };
 
 /** A video's picture: the last of it, his cell with one mark on the wall on a win, his cell locked on a loss (screens.json "Death and victory"). */
 const lastPicture = (v: PastVideo): string => (v.result === "won" ? ART.endCard : ART.lost);
@@ -369,7 +356,7 @@ const lastPicture = (v: PastVideo): string => (v.result === "won" ? ART.endCard 
 function VideoRow(props: { readonly video: PastVideo; readonly at: number; readonly send: ViewProps<Shape>["send"] }) {
   const v = props.video;
   const deal = dealOf(v);
-  const row: CSSProperties = { display: "flex", alignItems: "center", gap: 10, width: COLUMN, padding: 6, boxSizing: "border-box", textAlign: "left", textTransform: "none", minHeight: 0 };
+  const row: CSSProperties = { display: "flex", alignItems: "center", gap: 10, width: COLUMN, padding: 6, boxSizing: "border-box", textAlign: "left", ...HOLDS, minHeight: 0 };
   return (
     <Press words={HISTORY_TIPS.video(v)} control={CONTROL.video} attrs={{ "data-video": String(v.n) }} onClick={() => props.send({ kind: "local", msg: { t: "video", n: props.at } })} style={row}>
       <span aria-hidden="true" style={{ position: "relative", width: 72, height: 44, flex: "none", borderRadius: 4, overflow: "hidden", border: "var(--stroke-hair) solid var(--paper)" }}>
@@ -389,7 +376,7 @@ function VideoRow(props: { readonly video: PastVideo; readonly at: number; reado
 export function Caught(props: { readonly video: PastVideo; readonly g: Game }) {
   const v = props.video;
   return (
-    <div className="row" data-past-caught={v.n} style={{ gap: 6, flexWrap: "wrap", alignItems: "center", width: COLUMN }}>
+    <div className="row" data-past-caught={v.n} style={{ gap: 6, flexWrap: "wrap", alignItems: "center" }}>
       {v.caged.flatMap((id) => {
         const e = enemyIn(props.g, id);
         return e === undefined ? [] : [<Thumb key={id} enemy={e} size={40} line="He shut it in on this video." />];
@@ -433,12 +420,26 @@ function VideoPage(props: { readonly video: PastVideo; readonly box: ViewProps<S
   const [shown, show] = useState(0);
   const at = Math.min(shown, v.plans.length - 1);
   const plan = v.plans[at] ?? null;
-  const h = Math.max(300, Math.min(Math.round(COLUMN / 0.82), props.box.size.h - HEAD - 150));
   const g = bookGame();
   // On a phone the act tabs are a finger wide, and the plan and what it shut in are each one tap (phone/history.tsx).
   const phone = useForm() === "phone";
+  const w = phone ? drawerBodyW(props.box.size) : wideDrawer(props.box.size).w;
+  const rows = plan === null ? 0 : rowsOf(plan.map);
+  const geometry = phone ? phonePlanGeometry(rows, { x: 0, y: 0, w, h: PAST_PLAN_H }) : deskPlanGeometry(rows, { w, h: props.box.size.h - VIDEO_HEAD }, { side: 4, top: 48 });
+  const of = plan === null ? null : { plan, result: v.result, last: at === v.plans.length - 1, geometry, game: g };
+  // A tab for each act's sheet, where the video reached more than one: a page of one plan offers no choice of it. On a
+  // phone they stand at the end of the video's own line, and the plan has the height of theirs.
+  const acts = v.plans.length > 1 && (
+    <div className="row" style={{ gap: 6, alignItems: "center", flexWrap: "nowrap", ...(phone ? { marginLeft: "auto" } : {}) }}>
+      {v.plans.map((p, i) => (
+        <Press key={p.act} words={HISTORY_TIPS.sheet(p.act, placeOf(p.act))} control={`sheet-${p.act}`} selected={i === at} label={`Act ${p.act}`} onClick={() => show(i)} style={{ minWidth: phone ? TAP : 40 }}>
+          {p.act}
+        </Press>
+      ))}
+    </div>
+  );
   return (
-    <div className="col" data-past-video={v.n} style={{ gap: 10, marginTop: 8, width: COLUMN }}>
+    <div className="col" data-past-video={v.n} style={{ gap: 10, marginTop: 8, width: w }}>
       <div className="row" style={{ gap: 8, alignItems: "center", flexWrap: "nowrap" }}>
         {/* Back to the list: an arrow, its words in its tooltip, so the header stands in the drawer's column on one line. */}
         <Press words={HISTORY_TIPS.list} control={CONTROL.video} attrs={{ "data-video": "list" }} label={HISTORY_TIPS.list.title} onClick={() => props.send({ kind: "local", msg: { t: "video", n: null } })} style={{ flex: "none", padding: "0 10px" }}>
@@ -450,18 +451,14 @@ function VideoPage(props: { readonly video: PastVideo; readonly box: ViewProps<S
         <span style={CHIP}>{ENDED[v.result]}</span>
         <span style={CHIP}>{SETTING[v.difficulty]}</span>
         {deal !== null && <DealTag deal={deal} size={30} named={false} />}
+        {phone && acts}
       </div>
-      {/* A tab for each act's sheet, where the video reached more than one: a page of one plan offers no choice of it. */}
-      {v.plans.length > 1 && (
-        <div className="row" style={{ gap: 6, alignItems: "center" }}>
-          {v.plans.map((p, i) => (
-            <Press key={p.act} words={HISTORY_TIPS.sheet(p.act, placeOf(p.act))} control={`sheet-${p.act}`} selected={i === at} label={`Act ${p.act}`} onClick={() => show(i)} style={{ minWidth: phone ? TAP : 40 }}>
-              {p.act}
-            </Press>
-          ))}
+      {!phone && acts}
+      {of !== null && (
+        <div style={{ position: "relative", height: geometry.paper.y + geometry.paper.h + 8, flex: "none" }}>
+          {phone ? <PhonePastPlan {...of} title={HISTORY_TIPS.sheet(of.plan.act, placeOf(of.plan.act)).title} /> : <PastPlan {...of} />}
         </div>
       )}
-      {plan !== null && (phone ? <PhonePastPlan plan={plan} result={v.result} last={at === v.plans.length - 1} w={COLUMN} h={h} game={bookGame()} title={HISTORY_TIPS.sheet(plan.act, placeOf(plan.act)).title} /> : <PastPlan plan={plan} result={v.result} last={at === v.plans.length - 1} w={COLUMN} h={h} game={bookGame()} />)}
       {phone ? <PhoneCaught video={v} g={g} /> : <Caught video={v} g={g} />}
     </div>
   );
@@ -478,7 +475,7 @@ export function Videos(props: ViewProps<Shape>) {
   const v = open === null ? undefined : videos[open];
   if (v !== undefined) return <VideoPage key={v.n} video={v} box={props.box} send={props.send} />;
   return (
-    <div className="col" data-past-videos={videos.length} style={{ gap: 8, marginTop: 8, width: COLUMN }}>
+    <div className="row" data-past-videos={videos.length} style={{ gap: 8, marginTop: 8, flexWrap: "wrap", alignItems: "flex-start" }}>
       {videos
         .map((x, i) => ({ x, i }))
         .reverse()

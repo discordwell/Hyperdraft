@@ -1,9 +1,10 @@
 // How the game is played: how a turn goes, what makes it hard, how a run goes. Each step has beside it what it speaks of,
 // drawn by the game itself and not photographed, so it is never out of date and every card on it leads to its page.
 
+import { Fragment } from "react";
 import type { Pic as PicKey, Step } from "../../../../../wiki/src/entries.ts";
-import { CARD_W, CardBox, Head, Pic, SmallAsks, To, Txt } from "../bits.tsx";
-import { headOf } from "../made.ts";
+import { CARD_W, CardBox, Head, Pic, SmallAsks, To, Txt, cls } from "../bits.tsx";
+import { headOf, once, untold } from "../made.ts";
 import { useFrame } from "../state.ts";
 
 /** How high the panel of a step is within its edges, and how large a thing stands in it that has it for itself. */
@@ -26,6 +27,9 @@ function Shown(props: { readonly pics: readonly PicKey[] }) {
   });
 }
 
+/** Where a page of the game's own is listed that says nothing else. */
+const REST = "The rest of it";
+
 const StepOf = (props: { readonly s: Step; readonly n: number | null }) => (
   <figure className="wk-step2">
     <div className="wk-ph">
@@ -42,13 +46,18 @@ const StepOf = (props: { readonly s: Step; readonly n: number | null }) => (
 );
 
 export function HowPage() {
-  const { w, form } = useFrame();
+  const { w, form, tutorial, reached } = useFrame();
   const { how, pages, game } = w.e;
   const sign = form === "phone" ? 44 : 62;
   return (
     <div className="wk-how">
       <Head name={how === null ? game.title : headOf(w, "how")}>
         <p>{how === null ? (game.hook ?? "") : (how.line ?? "Two minutes, and you can start.")}</p>
+        {tutorial !== undefined && (
+          <button type="button" className="wk-btn wk-tutor" data-wk-tutorial="" title={tutorial.line} onClick={tutorial.open}>
+            {tutorial.title}
+          </button>
+        )}
       </Head>
       {how !== null && (
         <>
@@ -87,29 +96,35 @@ export function HowPage() {
           )}
         </>
       )}
-      {pages.length > 0 && (
-        <>
-          <h2>The rest of it</h2>
-          <div className="wk-allw">
-            {pages.map((p) => (
-              <To key={p.id} to={`u:${p.id}`}>
-                {p.name}
-              </To>
-            ))}
-          </div>
-        </>
-      )}
+      {once(pages.map((p) => p.under ?? REST)).map((head) => {
+        const under = pages.filter((p) => (p.under ?? REST) === head && !untold(w.at.get(`u:${p.id}`), reached));
+        return under.length === 0 ? null : (
+          <Fragment key={head}>
+            <h2>{head}</h2>
+            <div className="wk-allw">
+              {under.map((p) => (
+                <To key={p.id} to={`u:${p.id}`}>
+                  {p.pic !== undefined && <Pic pic={p.pic} w={sign} h={sign} />}
+                  {p.name}
+                </To>
+              ))}
+            </div>
+          </Fragment>
+        );
+      })}
     </div>
   );
 }
 
 /** A page of the game's own. */
 export function OwnPage(props: { readonly id: string; readonly ask: string | null }) {
-  const { w } = useFrame();
+  const { w, form } = useFrame();
   const p = w.e.pages.find((x) => x.id === props.id);
   if (p === undefined) return null;
+  const high = form === "phone" ? 220 : 420;
   return (
-    <div className="wk-prose">
+    <div className={cls("wk-prose", p.pic !== undefined && "wk-pictured")}>
+      {p.pic !== undefined && <Pic pic={p.pic} w={high} h={high} />}
       <Head name={p.name} />
       {p.text.map((t, i) => (
         <p key={i} className={i === 0 ? "wk-big" : undefined}>

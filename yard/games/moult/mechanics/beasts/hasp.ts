@@ -279,7 +279,14 @@ export const HASP: Table<HaspRule> = {
     marks: (a, r) => (shows(a.e) === r.on || a.order(1) === r.on ? [{ id: "atFirst", name: "Hair trigger", says: `${shows(a.e) === r.on ? "The" : "Next turn the"} first card you play brings the arm down, once the card has done its work.` }] : []),
   },
   queues: {
-    words: { name: "They queue", says: () => "Kill one, and every smaller one gets into the next bigger suit, with full health. Moult, and only the smallest does." },
+    // n: how many right behind it have died this turn. By hand, 2026-12-24: eleven of thirteen came out no poorer. Killed from the back they had no answer.
+    words: { name: "They queue", says: () => "Kill one: smaller ones move up a suit, healed, and the next bigger one hits once more this turn. Moult: the smallest moves up." },
+    again: (a, _r, _move, times) => times + a.mine.n,
+    turn: (a) => void (a.mine.n = 0),
+    mourns(a, r, fallen) {
+      const fell = r.suits.indexOf(fallen.enemy), next = a.es.enc.enemies.reduce((x, e) => { const at = r.suits.indexOf(e.enemy); return at < fell ? Math.max(x, at) : x; }, -1);
+      if (r.at === next) a.mine.n += 1;
+    },
     fell(a, r) {
       for (const e of a.es.enc.enemies) if (r.suits.indexOf(e.enemy) > r.at) movesUp(a, r, e);
     },

@@ -342,7 +342,7 @@ const RING_R = 60;
 /** What the ring on a thing of the place is for: pointed at, it brings the place's sentence back as its sign does (spot-sign.tsx `SAYS_PLACE`). A card held over the stage goes to the stage. */
 function RingSays(props: { readonly trick: SpotTrickView; readonly at: Point; readonly r: number }) {
   const { trick, at: to, r } = props;
-  const tip = useTip({ title: rowOf(trick.key)?.name ?? "", line: trick.rule }, { focusable: false });
+  const tip = useTip({ title: rowOf(trick.key)?.name ?? "", line: trick.rule }, { focusable: false, page: "t:spot" });
   return <span {...tip} aria-hidden="true" data-says-place="" data-ring-says="" style={{ position: "absolute", left: to.x - r, top: to.y - r, width: r * 2, height: r * 2, borderRadius: "50%", zIndex: 0 }} />;
 }
 
@@ -351,7 +351,7 @@ const THING = { desk: { w: 204, h: 170 }, phone: { w: 152, h: 138 } } as const;
 /** On a phone the place's rule is said over the top of the stage: the button and the name of what it does stay under it. */
 const UNDER_THE_RULE = 88;
 /** And under who is next in, who stands there under the rule: that sign lay over LAND on the pots (2026-12-23). */
-const NEXT_IN = 27;
+const NEXT_IN = 38;
 /** And the button's middle stands this far over the kerb, which covers the foot of the stage. */
 const OVER_KERB = 24;
 

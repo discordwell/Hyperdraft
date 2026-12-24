@@ -1,10 +1,11 @@
-import { describe, expect, it } from "vitest";
-import { GROUND, INK, RUN, ramp, stageInk } from "../skin.tsx";
+import { describe, expect, it, vi } from "vitest";
+import { GROUND, INK, RUN, ramp, stageInk, type Lighting } from "../skin.tsx";
 import { courseStone, room, section } from "../skin/rooms.ts";
 import { rock } from "../skin/rock.ts";
 import { entrance, titleHero } from "../skin/world.ts";
 import { Sheet, partitions } from "../skin/batch.ts";
 import { figure, onGrid } from "../skin/cast.ts";
+import { picture } from "../skin/paint.ts";
 import { Model, Raster } from "../skin/voxels.ts";
 
 describe("textured cubes (LN471)", () => {
@@ -176,6 +177,26 @@ describe("textured cubes (LN471)", () => {
     // The ground is cut through at the foot of the page, and nothing is laid over the sky before the rock.
     const { w, h, pixels } = rock({ ...at, ground: "fell" }, false), row = (y: number) => pixels.slice(y*w, y*w+20).filter(Boolean).length;
     expect([0, 20, at.deep-1, at.deep, h-1].map(row)).toEqual([0, 0, 0, 20, 20]);
+  });
+
+  // Found 2026-12-24, before it was handed in: the rock of the won room has cells no painter gave an ink, and laying it on its
+  // canvas threw, which took the whole page away as the last foe fell.
+  it("is laid on its canvas cell for cell, open where it has no ink, and thins out at its foot", () => {
+    class Canvas {
+      data = new Uint8ClampedArray();
+      getContext() {
+        return { createImageData: (w: number, h: number) => ({ data: new Uint8ClampedArray(4 * w * h) }), putImageData: (image: { data: Uint8ClampedArray<ArrayBuffer> }) => void (this.data = image.data) };
+      }
+    }
+    vi.stubGlobal("OffscreenCanvas", Canvas);
+    const at = { w: 288, h: 173, from: 80, foot: 70, beds: [], way: { x: 240, y: 26, w: 30, h: 42 }, pit: null, lamp: { x: 40, y: 40 }, deep: 136, ground: "fell" } as const;
+    const lights: readonly Lighting[] = [0, "flash", "stone"];
+    for (const r of [rock(at, false), rock(at, true), onGrid("hero", "idle", 60), room("fell", 200, 80)]) for (const light of lights) for (const foot of [0, 9]) {
+      const { data } = picture(r, light, foot) as unknown as Canvas;
+      const ought = r.pixels.flatMap((ink, i) => (ink ? [1, 3, 5].map((k) => parseInt(stageInk(ink, light).slice(k, k + 2), 16)).concat((up => (up >= foot ? 255 : Math.round((255 * up) / foot)))(r.h - 1 - Math.floor(i / r.w))) : [0, 0, 0, 0]));
+      expect(Buffer.compare(Buffer.from(data), Buffer.from(ought)), `${r.w} by ${r.h} ${light} ${foot}`).toBe(0);
+    }
+    vi.unstubAllGlobals();
   });
 
   it("keeps the entrance lights beside Wren", () => {

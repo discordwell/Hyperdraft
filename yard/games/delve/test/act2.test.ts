@@ -79,12 +79,12 @@ describe("act two's foes", () => {
 describe("act two's fights", () => {
   const cases: readonly CaseDef[] = ACT_TWO.cases;
 
-  it("hold three cold opens, three middle fights, two harder fights and the Mason, each fight of the act", () => {
+  it("hold three cold opens, three middle fights, two harder fights and the act's three bosses, each fight of the act", () => {
     const tiers = (t: CaseDef["tier"]) => cases.filter((k) => k.tier === t).map((k) => k.name);
     expect(ACT_TWO.act.coldOpens).toHaveLength(3);
     expect(ACT_TWO.middles.map((id) => game.content.cases[id]!.name)).toEqual(["A Lamp on the Stair", "The Flooded Stair", "Shell and Climber"]);
     expect(tiers("elite")).toEqual(["The Thing in the Lake", "The Foreman"]);
-    expect(tiers("boss")).toEqual(["The Mason"]);
+    expect(tiers("boss")).toEqual(["The Mason", "Bad Air", "The Geode"]);
     expect(cases.every((k) => k.act === 2)).toBe(true);
     // Every lead of the act brings one of its fights.
     for (const l of ACT_TWO.leads) expect(cases.some((k) => l.target.kind === "case" && k.id === l.target.case)).toBe(true);

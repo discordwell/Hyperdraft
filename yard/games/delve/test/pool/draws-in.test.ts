@@ -29,7 +29,7 @@ const DECK: readonly (readonly [KindKey, number])[] = [
 type Stood = { readonly kind: KindKey; readonly at: number; readonly health: number };
 
 /**
- * What stood on the course on that run's turn 5: where (-1, beside it) and its health. Block 2 is free. Its Gate Hurdle is
+ * What stood on the course on that run's turn 5: where (-1, beside it) and its health. Block 2 is free. Its Swinging Gate is
  * a Rampart here: a hurdle strikes for its health when a card beside it hits, since 2026-12-22, and nothing stands still then.
  */
 const STOOD: readonly Stood[] = [

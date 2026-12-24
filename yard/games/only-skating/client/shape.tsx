@@ -441,7 +441,9 @@ export type Share = { readonly x: number; readonly y: number };
  * the Theatre's set (client/skin/world.ts) builds what she rides at `hero` and a perch under each of `perches`, at the
  * stage's aspect on every box, desk and phone, so no figure stands on air. The numbers are the composed screens' contacts.
  */
-export type SetLevels = { readonly hero: Share; readonly floor: number; readonly perches: readonly Share[] };
+/** `air`: how high one who hangs in the air over it has the wheels under her on a desk, where the perch itself leaves no room over her head. */
+export type Perch = Share & { readonly air?: number };
+export type SetLevels = { readonly hero: Share; readonly floor: number; readonly perches: readonly Perch[] };
 
 export const SET: Readonly<Record<FightPlace, SetLevels>> = { ...LEVELS, ...SPOTS };
 
