@@ -225,7 +225,10 @@ export function actsAt(m: Measure): Pt {
 export function ghostsAt(b: Pick<Board, "fish" | "ghosts">, spots: Spots, m: Measure): ReadonlyMap<number, Pt> {
   const six = new Map(placesOfSix(spots, b.fish));
   const stay = b.fish.filter((f) => f.dies !== "now" && !f.leaves).map((f) => f.id);
-  take(six, [...stay, ...b.ghosts.filter((g) => !g.goes).map((g) => g.id)], sixOf(spots).shut);
+  const come = b.ghosts.filter((g) => !g.goes).map((g) => g.id);
+  // The first to come has the place she gives it, whoever else dies of the card.
+  b.fish.filter((f) => f.dies === "now" && f.room && six.has(f.id)).slice(0, come.length).forEach((f, i) => six.set(come[i]!, six.get(f.id)!));
+  take(six, [...stay, ...come], sixOf(spots).shut);
   // With all six taken, one that joins in the hunt's turn has the place of one that is sunk by then.
   const freed = b.fish.filter((f) => f.dies !== null && six.has(f.id)).map((f) => six.get(f.id)!);
   const going = new Set(b.fish.filter((f) => f.dies === "now" && !f.room).flatMap((f) => placesOfSix(spots, b.fish).get(f.id) ?? []));
