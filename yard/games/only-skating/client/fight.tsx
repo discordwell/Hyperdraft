@@ -776,7 +776,7 @@ export const wholeLine = (line: Parameters<typeof spokenLines>[0]): Line_ | null
 export function endsOn(o: SkateObs, enc: EncounterView, would: Would | null, at: { readonly theirs: boolean; readonly line: { readonly over: string | null } | null; readonly ride: boolean; readonly thing: boolean; readonly foe: number | null; /** What a card held for one of them would do on each, and the place of the one it is over. */ readonly held?: { readonly each: ReadonlyMap<string, Would>; readonly on: string | null } }) {
   const turn = o.turn, trick = mechOf(o)?.line.spot.trick ?? null, lands = landings(turn), rides = turn?.sticker ?? null;
   const asked = at.theirs ? null : at.line !== null ? (landingAt(lands, at.line.over)?.key ?? null) : at.ride ? rides : at.thing ? (turn?.ends.find((e) => e.kind === "thing")?.key ?? null) : at.foe === null ? null : (lands.get(at.foe)?.key ?? null);
-  const her = { hp: o.run.hp, block: enc.block }, all = costsOf(turn, would, asked, her, costOf((trick?.sign.marks ?? []).filter(onSign)));
+  const her = { hp: o.run.hp, block: enc.block }, all = costsOf(turn, would, asked, her, trick?.sign.tags === undefined ? costOf((trick?.sign.marks ?? []).filter(onSign)) : "tags");
   // What stands over the Town Clock and on both ends stands no fourth time in the place's sign (somebody new, 2026-12-24).
   const priced = enc.enemies.some(takesHealth) ? { ...all, place: null } : all;
   const each = at.held?.each ?? new Map<string, Would>(), on = at.held?.on != null && each.has(at.held.on) ? at.held.on : null;

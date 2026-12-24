@@ -3,7 +3,7 @@
 
 import { KIND_WORD } from "../mechanics/line/say.ts";
 import { HALF, payOf } from "../mechanics/line/spot-verbs.ts";
-import type { SpotDoes, SpotFigure, SpotMark, SpotPay } from "../mechanics/types.ts";
+import type { SpotDoes, SpotFigure, SpotMark, SpotPay, SpotTag } from "../mechanics/types.ts";
 import type { GlyphName } from "./shape.tsx";
 
 /** The thing of a place as its glyph (client/skin/spot-things.ts), beside `GLYPHS` as the parties' faces are. */
@@ -76,9 +76,12 @@ export function payMark(p: SpotPay): { readonly glyphs: readonly GlyphName[]; re
 }
 
 /** One picture of a sign, with its number, and what it means. `pays`: it is one of those it pays. */
-export type SignRow = { readonly glyphs: readonly GlyphName[]; readonly n: string; readonly says: string; readonly pays: boolean };
-/** What each picture on a sign means, in the order it stands there: what the rule does, then what it pays. */
+export type SignRow = { readonly glyphs: readonly GlyphName[]; readonly n: string; readonly says: string; readonly pays: boolean; /** What it means as a sentence of its own, number and all. */ readonly whole?: string };
+/** A tag's kinds in words: "spins or grinds". */
+const tagKinds = (t: SpotTag): string => t.kinds.map((k) => KIND_WORD[k].many).join(" or ");
+/** What each picture on a sign means, in the order it stands there: its prices, what the rule does, then what it pays. */
 export const signRows = (figure: SpotFigure, pays: readonly SpotPay[]): readonly SignRow[] => [
+  ...(figure.tags ?? []).map((t) => ({ glyphs: [...t.kinds, markGlyph(t.mark)], n: t.mark.n ?? "", says: `${markSays(t.mark)}, for each: mostly ${tagKinds(t)}`, pays: false, whole: t.says })),
   ...figure.marks.map((m) => ({ glyphs: [markGlyph(m)], n: m.n === undefined || m.n === "0" ? "" : m.n, says: markSays(m), pays: false })),
   ...pays.map((p) => ({ glyphs: payMark(p).glyphs, n: "", says: `It pays ${payOf(p).short ?? payOf(p).words}`, pays: true })),
 ];
