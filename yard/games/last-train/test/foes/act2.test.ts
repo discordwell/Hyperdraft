@@ -35,7 +35,7 @@ describe("Act 2's foes", () => {
     tuba: { at: "aboard", hard: ["92", "board:rear, hit 8", "again", "hit 17, +1", "car:mine 13, +1"], regular: ["78", "board:rear, hit 7", "again", "hit 15, +1", "car:mine 12, +1"] },
     drum: { at: "aboard", hard: ["40", "board:front", "again", "every foe +3, with no press, block 5", "hit 9"], regular: ["34", "board:front", "again", "every foe +3, with no press, block 5", "hit 8"] },
     cold_front: { at: "alongside", hard: ["112", "halve, freeze:newest, hit 12, +1", "hit 18, +2", "block 8, hit 12, +1"], regular: ["95", "halve, freeze:newest, hit 11, +1", "hit 16, +2", "block 8, hit 11, +1"] },
-    model_two: { at: "alongside", hard: ["184", "block 10, hit 17, +2", "car:front+through 28, +1", "hit 20, +1"], regular: ["156", "block 10, hit 15, +2", "car:front+through 25, +1", "hit 18, +1"] },
+    model_two: { at: "alongside", hard: ["140", "block 10, hit 14, +3", "hit 24, +1", "car:front+through 26, +1"], regular: ["119", "block 10, hit 13, +3", "hit 22, +1", "car:front+through 23, +1"] },
     auditor: { at: "aboard", hard: ["158", "board:third, hit 15", "again", "bill 3, +1", "block 8, hit 18, +2", "bill 5, +1"], regular: ["134", "board:third, hit 14", "again", "bill 3, +1", "block 8, hit 16, +2", "bill 5, +1"] },
     turntable: { at: "ahead", hard: ["180", "hit 21, +1", "turn, hit 18, +1", "drag 2, hit 15, block 10"], regular: ["153", "hit 19, +1", "turn, hit 16, +1", "drag 2, hit 14, block 10"] },
     company_town: { at: "alongside", hard: ["560", "town 13"], regular: ["490", "town 11"] },
@@ -91,7 +91,7 @@ describe("what Act 2's foes say, they do", () => {
       ["a2_band", 0, 3, { whole: "17 on 5", short: "17 on 2", burning: "17 on 4", none: "17" }],
       ["a2_band", 1, 1, { whole: "climbs onto 1", short: "", burning: "climbs onto 2", none: "" }],
       ["a2_cold", 0, 1, { whole: "freezes 5, 3 Heat gone, 12", short: "freezes 2, 3 Heat gone, 12", burning: "freezes 4, 3 Heat gone, 12", none: "3 Heat gone, 12" }],
-      ["a2_second", 0, 2, { whole: "30 on 1, 2, 3", short: "30 on 2", burning: "30 on 2, 3, 4", none: "30" }],
+      ["a2_second", 0, 3, { whole: "30 on 1, 2, 3", short: "30 on 2", burning: "30 on 2, 3, 4", none: "30" }],
       ["a2_sums", 0, 1, { whole: "climbs onto 3, 15", short: "climbs onto 2, 15", burning: "climbs onto 4, 15", none: "15" }],
       ["a2_sums", 0, 2, { whole: "15", short: "3", burning: "9", none: "" }],
       ["a2_sums", 0, 4, { whole: "28", short: "8", burning: "18", none: "" }],
@@ -227,7 +227,7 @@ describe("each fight of Act 2 asks its own question, and a plan that answers it 
 
   it("Model Two: what stands at the front of your train as it rolls out? Braces, not Hammers", () => {
     const deck: CardKey[] = [...HIT, ...GUARD, "steam_hammer", "steam_hammer", "coal_shovel", "coal_shovel"];
-    const stand = (...lay: (readonly [CardKey, number])[]): Plan => (t) => ({ play: t % 3 === 2 ? [...GUARD, ...HIT] : HIT, lay, keep: 2 });
+    const stand = (...lay: (readonly [CardKey, number])[]): Plan => (t) => ({ play: t % 3 === 0 ? [...GUARD, ...HIT] : HIT, lay, keep: 2 });
     beats("a2_second", [deck, stand(["steam_hammer", 3], ["coal_shovel", 4], ["steam_hammer", 5], ["brace", 1], ["brace", 2], ["coal_shovel", 3])], [deck, stand(["steam_hammer", 1], ["coal_shovel", 2], ["steam_hammer", 3], ["brace", 4], ["brace", 5], ["coal_shovel", 1])]);
   });
 

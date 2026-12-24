@@ -47,12 +47,13 @@ import { berthWorth } from "./worth.ts";
 /** The train's acts in the chart's row scenes, by name (content/map.ts; core `RowScene.does`). */
 export const TRAIN_ACTS = { backCar: "back-car", buck: "buck" } as const;
 
-/** The commons Buck may hold out at the first switch, one from each row: what hits, what grows or goes off, what guards.
- *  Each does something by itself in a bare deck, laid or played, and none makes the first fight cost somebody new half as
- *  much again as the middle one (players/picks.ts). Mail Car and Hot Box were worse there than no card (2026-12-23), and so
- *  was Graze (2026-12-24): coupled it waits for the third card of a turn, which three energy hardly pays for, and Buck says
- *  to couple it on and see what it does. */
-export const BUCKS_CARDS: readonly (readonly CardKey[])[] = [["trip_hammer", "rivet_gun"], ["cowhand", "powder_car"], ["bull_bar", "cowcatcher"]];
+/** The commons Buck may hold out at the first switch, one from each row: what hits, what grows or goes off, what answers the
+ *  foes' next move. Each does something by itself in a bare deck, laid or played, and none makes the first fight cost somebody
+ *  new half as much again as the middle one (players/picks.ts). Mail Car and Hot Box were worse there than no card
+ *  (2026-12-23), and so was Graze (2026-12-24): coupled it waits for the third card of a turn, which three energy hardly pays
+ *  for, and Buck says to couple it on and see what it does. The Cowcatcher only blocks, so the first fight went on longer
+ *  with it than without a card (2026-12-24): each of these deals damage. */
+export const BUCKS_CARDS: readonly (readonly CardKey[])[] = [["trip_hammer", "rivet_gun"], ["cowhand", "powder_car"], ["bull_bar", "moving_violation"]];
 
 /** Where the Berth's card rides, as the run's state and the payloads name it: "berth_2" is carriage 2. */
 const ON = "berth_";

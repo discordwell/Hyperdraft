@@ -110,7 +110,7 @@ const DOES: Readonly<Record<FittingKey, () => void>> = {
     expect(beside("pressure_gauge", { cars: ["headbutt", "brace", "coal_shovel"], hand: ["ash_hopper", "ash_hopper"] }, (f) => [energy(f, plays(f, 1, plays(f, 0))), block(f, plays(f, 1, plays(f, 0)))]), "once a turn, whatever its passes").toEqual([[6, 4], [5, 4]]);
   },
   spark_arrestor: () => {
-    expect(beside("spark_arrestor", { cars: ["headbutt", "headbutt", "headbutt"] }, (f) => endsAsSaid(f.game, f.s, ":hb").said.cinders)).toEqual([2, 3]);
+    expect(beside("spark_arrestor", { cars: ["headbutt", "headbutt", "headbutt"] }, (f) => endsAsSaid(f.game, f.s, ":hb").said.cinders.n)).toEqual([2, 3]);
     expect(beside("spark_arrestor", { hand: ["salvage_crew", "salvage_crew"] }, (f) => foeHp(f, plays(f, 1, plays(f, 0)))), "the first card alone").toEqual([197, 200]);
   },
   asbestos_gloves: () => {

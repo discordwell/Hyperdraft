@@ -136,6 +136,9 @@ export type Pull = Exclude<Lever, "end">;
  */
 export type PullPrice = { readonly energy: number; readonly cinders: number; readonly why: string | null; readonly would: TurnAhead | null };
 
+/** What gives something for each energy left as the turn ends (Coal Scuttle, Chew the Cud): its name, and the sign of what it gives. A pull spends that energy. */
+export type PaidByEnergy = { readonly name: string; readonly glyph: "hit" | "guard" | "draw" };
+
 /** A fight as the screen reads it beside the pack's encounter view. */
 export type FightObs = {
   /** The train as the module shows it (the encounter view's `mech.train`). */
@@ -158,6 +161,8 @@ export type FightObs = {
   readonly pulls: Readonly<Record<Pull, PullPrice>>;
   /** What a pull makes, the cards laid coupled first: `passes` a Highball makes, how often a carriage `alight` activates in one, and the `turns` it burns on after this one. */
   readonly makes: { readonly passes: number; readonly alight: number; readonly turns: number };
+  /** What gives less where a pull leaves less energy, the cards laid coupled first; absent where nothing does, and with no energy left to spend. */
+  readonly paidByEnergy?: readonly PaidByEnergy[];
   /** Why the sight cannot be set on a foe now, by its uid; a foe not here can be reached. */
   readonly unreached: Readonly<Record<string, string>>;
   /** The foe the carriages' hits land on first now (aim.ts `aimOf`), or null. */
