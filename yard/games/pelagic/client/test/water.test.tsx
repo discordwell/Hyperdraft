@@ -34,7 +34,7 @@ import { COLOURS, signsAt } from "../board/ink/painter.ts";
 import { slotsAt, slotsBox } from "../board/ink/skin-arms.ts";
 import { Scene } from "../board/scene.ts";
 import { markAt, markSize, platesAt, ruleAt, stingCorners } from "../board/stings.ts";
-import { atTheTop, attackers, fishScale, fishSize, folds, ghostsAt, guardSpot, hangs, homes, hunterTag, kinSize, restOf, tires } from "../board/stand.ts";
+import { INKED, atTheTop, attackers, fishScale, fishSize, folds, ghostsAt, guardSpot, hangs, homes, hunterTag, inkedAt, kinSize, restOf, roomIn, tires } from "../board/stand.ts";
 import { engine } from "../engine.tsx";
 import { Fight, fightKeys } from "../fight.tsx";
 import client from "../index.tsx";
@@ -143,7 +143,8 @@ describe("a fish let go", () => {
       scene.settle();
       for (const f of b.fish) {
         const places: (readonly [OrderChoice, Pt])[] = [
-          [{ kind: "s" }, { x: u.zone.cx, y: u.zone.cy }],
+          // One that goes for a part of the hunter goes for that one still, where it is only moved about before them.
+          [f.order.kind === "s" && f.order.at !== undefined ? { kind: "s", at: f.order.at } : { kind: "s" }, { x: u.zone.cx, y: u.zone.cy }],
           [{ kind: "w" }, u.wait],
           [{ kind: "e" }, { x: u.food.x - 80, y: u.food.y }],
           [{ kind: "e" }, { x: u.food.x + 80, y: u.food.y }],
@@ -795,6 +796,19 @@ describe("where everyone stands", () => {
     const store = storeOf({ inner: w.state, draft: NO_DRAFT, spending: false });
     const grows = [boxOf(844, 390, "phone"), DESK].map((box) => (htmlOf(store.getSnapshot().model, store, box).match(/data-then="/g) ?? []).length);
     expect(grows).toEqual([0, w.kin.length]);
+  });
+
+  it("who strikes at Carmine in his ink stands before the cards that lie under it, on a desk and on a phone", () => {
+    // Regression (2026-12-24): the last two of six stood behind them.
+    const w = new Water({ hunt: "boss-3c", floor: ["grouper", "wreckfish", "krill", "moray", "rockfish", "goatfish"], deck: Array<string>(20).fill("krill") }).end();
+    const orders = w.s.followers.map((f) => ({ follower: f.id, kind: "s" as const }));
+    for (const [form, box] of [["desk", DESK], ["phone", boxOf(844, 390, "phone")]] as const) {
+      const { b, u } = at(modelOf({ inner: w.state, draft: { orders, spend: [] }, spending: false }), box);
+      const cards = inkedAt(b, u, 0).x - INKED[form].w / 2 / u.k;
+      const put = attackers(b.fish, new Map(), u, null, roomIn(b, u));
+      expect(put.size).toBe(6);
+      for (const f of b.fish) expect(put.get(f.id)!.x + (fishSize(f).w * fishScale(f) * put.get(f.id)!.s) / 2, `${f.name} on a ${form}`).toBeLessThan(cards);
+    }
   });
 });
 

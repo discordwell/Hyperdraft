@@ -19,6 +19,7 @@ import { game } from "../content/index.ts";
 import { ahead as runAhead } from "../mechanics/fall/ahead.ts";
 import { kinBlocks, strikesAhead, strikesOn } from "../mechanics/fall/block.ts";
 import { has, powerOf, theHunter, toughnessOf } from "../mechanics/fall/floor.ts";
+import { partsOf } from "../mechanics/fall/parts.ts";
 import type { FallView, FollowerView } from "../mechanics/fall/observe.ts";
 import { endOf as endRead, fallView } from "../mechanics/fall/observe.ts";
 import { fallCanPlay } from "../mechanics/fall/play.ts";
@@ -60,10 +61,10 @@ export const NO_DRAFT: FallPayload = { orders: [], spend: [] };
 export function orderOf(d: FallPayload, follower: number): OrderChoice {
   const o = d.orders.find((x) => x.follower === follower);
   if (o === undefined) return { kind: "w" };
-  return o.guards === undefined ? { kind: o.kind } : { kind: o.kind, guards: o.guards };
+  return { kind: o.kind, ...(o.at === undefined ? {} : { at: o.at }), ...(o.guards === undefined ? {} : { guards: o.guards }) };
 }
 
-export const sameOrder = (a: OrderChoice, b: OrderChoice): boolean => a.kind === b.kind && (a.guards ?? null) === (b.guards ?? null);
+export const sameOrder = (a: OrderChoice, b: OrderChoice): boolean => a.kind === b.kind && (a.guards ?? null) === (b.guards ?? null) && (a.at ?? null) === (b.at ?? null);
 
 /** The draft with one follower's order set: put before a strike, it stands behind the guards already there. */
 export function withOrder(d: FallPayload, follower: number, o: OrderChoice): FallPayload {
@@ -78,7 +79,7 @@ function settled(es: EncSim, d: FallPayload): FallPayload {
   const s = fallOf(es);
   if (s === null || !ownHeeds(es, s) || d.orders.every((o) => o.guards === undefined)) return d;
   const come = new Set(strikesOn(es, s, d.orders).map((x) => x.ref));
-  return { ...d, orders: d.orders.flatMap((o): readonly Order[] => (o.guards === undefined || come.has(o.guards) ? [o] : o.kind === "g" ? [] : [{ follower: o.follower, kind: o.kind }])) };
+  return { ...d, orders: d.orders.flatMap((o): readonly Order[] => (o.guards === undefined || come.has(o.guards) ? [o] : o.kind === "g" ? [] : [{ follower: o.follower, kind: o.kind, ...(o.at === undefined ? {} : { at: o.at }) }])) };
 }
 /** The draft as it stands once this follower has been given this order. */
 export const ordered = (inner: GameState, d: FallPayload, follower: number, o: OrderChoice): FallPayload => settled(quiet(inner), withOrder(d, follower, o));
@@ -91,7 +92,7 @@ export const ordered = (inner: GameState, d: FallPayload, follower: number, o: O
 export function putAt(t: Pick<TurnView, "draft" | "choices">, follower: number, place: OrderChoice): OrderChoice {
   const now = orderOf(t.draft, follower);
   const acts = (o: OrderChoice): boolean => o.kind === "s" || o.kind === "e";
-  const both: OrderChoice | null = place.kind === "g" && acts(now) ? { kind: now.kind, guards: place.guards! } : acts(place) && place.guards === undefined && now.guards !== undefined ? { kind: place.kind, guards: now.guards } : null;
+  const both: OrderChoice | null = place.kind === "g" && acts(now) ? { ...now, guards: place.guards! } : acts(place) && place.guards === undefined && now.guards !== undefined ? { ...place, guards: now.guards } : null;
   return both !== null && (t.choices[follower] ?? []).some((w) => w.key !== null && sameOrder(w.order, both)) ? both : place;
 }
 
@@ -126,16 +127,17 @@ export function spendOf(es: EncSim, d: FallPayload, open: boolean): TurnView["sp
 export const pressed = (now: NonNullable<TurnView["spend"]>, card: number): number[] => (now.marked.includes(card) ? now.marked.filter((c) => c !== card) : [...now.marked, card].slice(-now.extra));
 
 /**
- * What a follower may be ordered: strike, eat, guard each shown strike, wait; and beside a strike or
- * a meal, each strike it could still guard, for the one that can.
+ * What a follower may be ordered: strike, or strike this part of the hunter where it is several bodies, eat, guard each
+ * shown strike, wait; and beside a strike or a meal, each strike it could still guard, for the one that can.
  */
 function choicesFor(es: EncSim, d: FallPayload, f: Follower, refs: readonly StrikeRef[]): Way[] {
   const way = (order: OrderChoice): Way => {
     const why = problemIn(es, withOrder(d, f.id, order));
     return { order, key: why === null ? KEY.order(f.id, order) : null, why };
   };
-  const both = (["s", "e"] as const).flatMap((kind) => refs.map((guards) => way({ kind, guards }))).filter((w) => w.key !== null);
-  return [way({ kind: "s" }), way({ kind: "e" }), ...refs.map((guards) => way({ kind: "g", guards })), way({ kind: "w" }), ...both];
+  const parts = partsOf(es, fallOf(es)!).map((e): OrderChoice => ({ kind: "s", at: e.uid as number }));
+  const both = [{ kind: "s" }, ...parts, { kind: "e" }].flatMap((o) => refs.map((guards) => way({ ...(o as OrderChoice), guards }))).filter((w) => w.key !== null);
+  return [way({ kind: "s" }), ...parts.map(way), way({ kind: "e" }), ...refs.map((guards) => way({ kind: "g", guards })), way({ kind: "w" }), ...both];
 }
 
 const END_WORDS = { end: "End turn", done: "Done" } as const;
@@ -383,7 +385,7 @@ export function redraft(prev: FallPayload | null, inner: GameState): FallPayload
   if (prev === null) return NO_DRAFT;
   const es = quiet(inner);
   const takes = (orders: readonly Order[]): boolean => problemIn(es, { ...NO_DRAFT, orders }) === null;
-  const left = (o: Order): readonly Order[] => (takes([o]) ? [o] : o.guards !== undefined && o.kind !== "g" ? left({ follower: o.follower, kind: o.kind }) : []);
+  const left = (o: Order): readonly Order[] => (takes([o]) ? [o] : o.at !== undefined ? left({ follower: o.follower, kind: o.kind, ...(o.guards === undefined ? {} : { guards: o.guards }) }) : o.guards !== undefined && o.kind !== "g" ? left({ follower: o.follower, kind: o.kind }) : []);
   return settled(es, { ...NO_DRAFT, orders: inPlace(prev.orders.flatMap(left)) });
 }
 
@@ -521,7 +523,8 @@ export function afterOf(now: EncSim, run: EndRun, strikers: Readonly<Record<numb
     const away = run.told.some((t) => (t.ev === FALL_EV.away || t.ev === FALL_EV.air) && its(t));
     const hp = away ? Math.max(1, x.hp - sum((t) => foeOf(t.foe) === uid || its(t), FALL_EV.strike, FALL_EV.stung)) : (then.enc.enemies.find((y) => y.uid === x.uid)?.hp ?? 0);
     const rises = run.told.some((t) => t.ev === FALL_EV.second && its(t));
-    const dies = uid === hunter ? (won ? (run.hunt === null ? "end" : "hunt") : null) : (sinks(its)?.at ?? null);
+    // The last body of a hunter of several falls as the hunt is won, and nothing is told of it.
+    const dies = uid !== hunter && !(won && hp === 0) ? (sinks(its)?.at ?? null) : !won ? null : (sinks(its)?.at ?? (run.hunt === null ? "end" : "hunt"));
     foes[uid] = { loses: rises ? x.hp : Math.max(0, x.hp - hp), hp, dies, eats: sum(its, FALL_EV.huntEats) };
   }
 

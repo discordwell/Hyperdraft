@@ -10,6 +10,7 @@ import type { Board, Fish, Hunter, Kin, Lane, Ghost } from "./board.ts";
 import type { Measure, Pt, Way } from "./measure.ts";
 import { TOP, along, clamp, inZone, lerp, letter, plateH, plateWide, ruleLetter, lifeBox, lifeLeft, reachX, stagesAt, swimway } from "./measure.ts";
 import { slotsBox, slotsEnd } from "./ink/skin-arms.ts";
+import { hangsAt } from "./parts.ts";
 import { plateOf } from "./own.ts";
 import { placeOn, small } from "./saddle.ts";
 import type { Size } from "./size.ts";
@@ -72,9 +73,12 @@ export function homes(b: Pick<Board, "kin" | "hunter"> & Partial<Pick<Board, "co
   const at = new Map<number, Pt>();
   const { y, W } = m;
   for (const k of kin) if (carried(k)) at.set(k.uid, backOf(m));
-  const strikes = kin.filter((k) => k.does === "strike" || k.does === "hidden");
-  const eats = kin.filter((k) => k.does === "eat");
-  const rest = kin.filter((k) => !strikes.includes(k) && !eats.includes(k) && !carried(k)).sort((a, z) => Number(z.tapped) - Number(a.tapped));
+  // The bodies of a hunter that is several each have their place, whatever they do and whoever is down.
+  for (const k of kin) { const hangs = hangsAt(k, m); if (hangs !== null) at.set(k.uid, hangs); }
+  const free = kin.filter((k) => !at.has(k.uid));
+  const strikes = free.filter((k) => k.does === "strike" || k.does === "hidden");
+  const eats = free.filter((k) => k.does === "eat");
+  const rest = free.filter((k) => !strikes.includes(k) && !eats.includes(k)).sort((a, z) => Number(z.tapped) - Number(a.tapped));
   const n = strikes.length;
   const deep = n > 3;
   // Two that have grown tall stand as far apart as they are high, with the numbers of the upper one between them.
@@ -266,10 +270,10 @@ export const CROWD = 4;
 /** How much lower than the one before it each of a few stands, at the least, so that who strikes first is seen. */
 const LOWER = 44;
 
-/** What those that strike find in the water: the kin that holds each, how many places an ink has over her head, and where the numbers of the hunter's strikes begin. */
-export type Room = { readonly by: ReadonlyMap<number, Kin>; readonly arms: number; readonly end: number };
+/** What those that strike find in the water: the kin that holds each, how many places an ink has over her head, where the numbers of the hunter's strikes begin, and where the cards under his ink do. */
+export type Room = { readonly by: ReadonlyMap<number, Kin>; readonly arms: number; readonly end: number; readonly cards?: number };
 export const roomIn = (b: Pick<Board, "kin" | "maren" | "hunter" | "lanes">, m: Measure): Room =>
-  ({ by: holders(b), arms: b.maren.arms, end: throwsFrom(m, hunterSize(b)) - hunterTag(b, m) - (letter(m, 20, 13) * 1.2 + 6) / m.k });
+  ({ by: holders(b), arms: b.maren.arms, end: throwsFrom(m, hunterSize(b)) - hunterTag(b, m) - (letter(m, 20, 13) * 1.2 + 6) / m.k, cards: inkedFrom(b, m) });
 
 /** The kin that holds each fish, by the fish. */
 const holders = (b: Pick<Board, "kin">): ReadonlyMap<number, Kin> => new Map(b.kin.flatMap((k) => (k.holds === null ? [] : [[k.holds.fish, k] as const])));
@@ -295,11 +299,11 @@ export type Stand = Pt & { readonly s: number; readonly kin: Pt | null; readonly
  * knot of long lines, and nobody could say who held whom). Where so many are held that they do not fit, the ranks are
  * parted elsewhere, and then all are drawn smaller.
  */
-function ranks(list: readonly Fish[], m: Measure, { by, end }: Room): ReadonlyMap<number, Stand> {
+function ranks(list: readonly Fish[], m: Measure, { by, end, cards = Infinity }: Room): ReadonlyMap<number, Stand> {
   const px = letter(m, 20, 13);
   // Past the ink's places, and before the hunter; the lower rank before the numbers of his strikes too.
   const left = slotsEnd(m) + (m.phone ? 16 : 36);
-  const right = [m.hunter.x - 246, Math.min(m.hunter.x - 246, end)];
+  const right = [Math.min(m.hunter.x - 246, cards), Math.min(m.hunter.x - 246, end, cards)];
   const [near, far] = [m.phone ? 12 : 24, 62];
   const plate = (x: Fish | Kin): number => (plateWide(px, x.plate, x.then) + ("adds" in x && x.adds > 0 ? px * 2.4 : 0)) / m.k + 6;
   const wide = (f: Fish, s: number): number => Math.max(fishSize(f).w * fishScale(f) * s, plate(f));
@@ -409,7 +413,7 @@ export function stations(rows: readonly number[], m: Measure): readonly Pt[] {
  */
 export const TIRED = { low: 0.16, nose: 0.26 } as const;
 /** Whether a kin hangs tired in its own place: it cannot block. */
-export const tires = (k: Pick<Kin, "tapped" | "holds">): boolean => k.tapped && k.holds === null;
+export const tires = (k: Pick<Kin, "tapped" | "holds" | "part">): boolean => k.tapped && k.holds === null && !k.part;
 
 // ---- the hunter's own place -------------------------------------------------------------------------------------------------
 
@@ -443,6 +447,8 @@ export const falls = (k: { readonly art: string }): boolean => animal(k.art) ===
 export const levels = (h: Pick<Hunter, "art"> | null): boolean => h !== null && animal(h.art) === "broadbill";
 /** How far back he lies, and how much his sword dips toward Maren. */
 const LEVELLED = { back: 78, rot: -0.27 } as const;
+/** Those that lie further in than where a hunter's middle is: a long one, or one with others hanging under it, to be seen whole. */
+const IN_BY: Readonly<Record<string, number>> = { war_sail: 96, fire_body: 96, flasher: 24 };
 /** Where the point of his sword is as he lies there, and how it is turned. */
 export function swordAt(b: Pick<Board, "hunter">, m: Measure): Pt & { readonly rot: number } {
   const lair = den(b, m);
@@ -458,7 +464,7 @@ export function den(b: Pick<Board, "hunter">, m: Measure): Pt {
   if (trails(h)) return { x: m.hunter.x - AHEAD, y: m.hunter.y };
   if (levels(h)) return { x: m.hunter.x - LEVELLED.back, y: m.hunter.y + 20 };
   // Only its back is seen there, dark along the foot of the water.
-  return isUnder(h) ? { x: m.hunter.x, y: m.H - hunterSize(b).h * 0.62 } : m.hunter;
+  return isUnder(h) ? { x: m.hunter.x, y: m.H - hunterSize(b).h * 0.62 } : { x: m.hunter.x - (h === null ? 0 : (IN_BY[animal(h.art)] ?? 0)), y: m.hunter.y };
 }
 
 /** What the water still shows of one that has dived, its back along the foot of it: its middle, and how large that is. */
@@ -593,6 +599,20 @@ export type Rest = {
 };
 
 export const hunterSize = (b: Pick<Board, "hunter">): Size => (b.hunter === null ? { w: 300, h: 180 } : sizeOf(b.hunter.art, b.hunter.boss ? "boss" : "hunter"));
+
+/** A card under his ink, in px, and how far apart the two stand from middle to middle. */
+export const INKED = { desk: { w: 132, h: 184, apart: 144 }, phone: { w: 68, h: 80, apart: 73 } } as const;
+/**
+ * Where the `i`th card under his ink has its middle: out before him over the whale's side of the water, the next to be
+ * drawn nearest to her. Clear of the number of his first strike, which a phone has right under them.
+ */
+export function inkedAt(b: Pick<Board, "hunter">, m: Measure, i: number): Pt {
+  const [his, { h, apart }] = [hunterSize(b), INKED[m.phone ? "phone" : "desk"]];
+  const y = m.phone ? (cornerRoom(true).foot - 10 + h / 2) / m.k : m.hunter.y - his.h * 0.11;
+  return { x: m.hunter.x - his.w * 0.98 + ((i - 0.5) * apart) / m.k, y: y + 8 * i };
+}
+/** The side of the first of them that is nearest to her: nobody of hers stands past it to strike. */
+const inkedFrom = (b: Pick<Board, "hunter">, m: Measure): number => (b.hunter?.fate?.word === "inks" ? inkedAt(b, m, 0).x - INKED[m.phone ? "phone" : "desk"].w / 2 / m.k - 8 : Infinity);
 export const MAREN = (): Size => sizeOf("maren", "maren");
 
 export function restOf(b: Board, m: Measure, spots: Spots, held: number | null = null): Rest {

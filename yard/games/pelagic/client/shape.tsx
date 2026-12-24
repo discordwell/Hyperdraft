@@ -39,17 +39,17 @@ export type { Body, CardKind, Colour, EatView, FallPayload, FallView, StrikePart
 
 // ---- the client's own keys (engine.tsx reads them; every other key is the pack's) ------------------------------------
 
-/** An order a follower may be given in the draft: its kind and the shown strike it stands against, a guard's or, beside a strike or a meal, that of one that can still guard. */
-export type OrderChoice = { readonly kind: OrderKind; readonly guards?: StrikeRef };
+/** An order a follower may be given in the draft: its kind and the shown strike it stands against, a guard's or, beside a strike or a meal, that of one that can still guard. `at`: the part of the hunter it strikes, where the hunter is several bodies. */
+export type OrderChoice = { readonly kind: OrderKind; readonly guards?: StrikeRef; readonly at?: number };
 
-/** An order as every key, place and letter of the page names it: `s`, `w`, `g>h2`, `s>h`. */
-export const orderText = (o: OrderChoice): string => `${o.kind}${o.guards === undefined ? "" : `>${o.guards}`}`;
+/** An order as every key, place and letter of the page names it: `s`, `s@12`, `w`, `g>h2`, `s>h`. */
+export const orderText = (o: OrderChoice): string => `${o.kind}${o.at === undefined ? "" : `@${o.at}`}${o.guards === undefined ? "" : `>${o.guards}`}`;
 
 /** A strike's name read back: `h`, `h2`, a kin's uid. */
 export const strikeRef = (x: string): StrikeRef => (x.startsWith("h") ? (x as StrikeRef) : Number(x));
 
 export const KEY = {
-  /** Sets one follower's order in the draft: `order:3:s`, `order:3:w`, `order:5:g>h2`, `order:5:g>12`, `order:3:s>h`. */
+  /** Sets one follower's order in the draft: `order:3:s`, `order:3:s@12`, `order:3:w`, `order:5:g>h2`, `order:5:g>12`, `order:3:s>h`. */
   order: (follower: number, o: OrderChoice) => `order:${follower}:${orderText(o)}` as ActionKey,
   /** Opens the spend step (the hand above its limit as END TURN is pressed, 3.2 step 6), and backs out of it. */
   spendOpen: "spend:open" as ActionKey,
@@ -72,13 +72,13 @@ export function readKey(key: string): ClientKey | null {
   if (key === KEY.spendBack) return { t: "spendBack" };
   const spend = /^spend:([0-9]+)$/.exec(key);
   if (spend !== null) return { t: "spend", card: Number(spend[1]) };
-  const order = /^order:([0-9]+):([sgew])(?:>(h[0-9]*|[0-9]+))?$/.exec(key);
+  const order = /^order:([0-9]+):([sgew])(?:@([0-9]+))?(?:>(h[0-9]*|[0-9]+))?$/.exec(key);
   if (order === null) return null;
   const kind = order[2] as OrderKind;
-  const g = order[3];
-  // A guard names its strike; one that waits names none.
-  if (g === undefined ? kind === "g" : kind === "w") return null;
-  return { t: "order", follower: Number(order[1]), order: g === undefined ? { kind } : { kind, guards: strikeRef(g) } };
+  const [part, g] = [order[3], order[4]];
+  // A guard names its strike; one that waits names none; only one that strikes is sent at a part.
+  if ((g === undefined ? kind === "g" : kind === "w") || (part !== undefined && kind !== "s")) return null;
+  return { t: "order", follower: Number(order[1]), order: { kind, ...(part === undefined ? {} : { at: Number(part) }), ...(g === undefined ? {} : { guards: strikeRef(g) }) } };
 }
 
 /** The draft a payload string makes, or null when the module refuses its form (mechanics/types.ts `parsePayload`). */
@@ -406,8 +406,11 @@ export type Local = {
   readonly greeted?: string | null;
 };
 
-/** The cards a step brought back into the deck, and those with a bigger body in the fights to come, by uid. */
-export type Went = { readonly back: readonly number[]; readonly grew: readonly number[] };
+/**
+ * The cards a step brought back into the deck, and those with a bigger body in the fights to come, by uid. `act` and
+ * `least`: the act that asked them back and its least, for the page may still show the act before it.
+ */
+export type Went = { readonly back: readonly number[]; readonly grew: readonly number[]; readonly act: number; readonly least: number };
 
 /**
  * What a step showed that keeps it from undo: a card drawn, cards seen (a look at the pile), the pile shuffled, a move

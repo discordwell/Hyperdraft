@@ -13,6 +13,7 @@ import { foeOf, idOf } from "./data.ts";
 import { strikePower, struck } from "./block.ts";
 import { foeMark, foeRead, isKin, lastOf, leftOf, powerOf, smallest, stands, theHunter, topOf } from "./floor.ts";
 import { HUNTS, TURNED, blotted, foeCause, foeGrows, goesWithout, growsNow, huntLeaves, joinsHunt, keptAway, onHealth, rakes, ruleCause, showMarks, shownAction, takesForm, turnsHunt, writtenFor } from "./foes.ts";
+import { bodyOf, partsOf } from "./parts.ts";
 import { ENDED, makeRoom, oneThing, tell } from "./queue.ts";
 import { fallTuning } from "./tuning.ts";
 import { cheaper, eatsSmallest, frees, goesIn, heldAtFirst, letsGoFirst, sink, swimOut } from "./verbs/join.ts";
@@ -57,6 +58,8 @@ type Moments = {
   readonly reached: readonly [lost: number];
   /** It has fallen and risen again, and ate the `kin` that stood by it, `power` in all. */
   readonly rose: readonly [kin: number, power: number];
+  /** Its brood makes the strikes of its other bodies `n` harder. */
+  readonly broods: readonly [n: number];
   /** Every one of the hunt has had its turn: END TURN's forecast ends here. */
   readonly done: readonly [];
   /** The round is over. */
@@ -120,6 +123,8 @@ type Word<R> = {
   readonly bites?: true;
   /** Whom a kin's strike goes at as it comes: Maren, the hunter, both or neither. */
   readonly goesAt?: (at: At<R>) => { readonly her: boolean; readonly him: boolean };
+  /** How much harder every strike of the hunt is than it was written, by this rule. */
+  readonly harder?: (at: At<R>) => number;
   /** What sinks of its kin leaves no food: the hunter has it. */
   readonly eatsDead?: true;
   /** Whether it has room to swallow whole what it sinks next, and hold it. */
@@ -719,7 +724,41 @@ const WORDS: { readonly [W in OwnWord]: Word<Extract<OwnRule, { readonly word: W
       if (s.flags[ENDED] !== 1) givesBack(es, s);
     },
   },
+  parts: {
+    now: (at) => ((n) => (n === 0 ? null : `Each strike is ${n} harder by now.`))(harderNow(at)),
+    figure: ({ es, s }) => fallenOf(es, s),
+    // One that she fells makes the strikes of this turn's hunt harder.
+    heeds: ({ es }) => es.enc.turn > 1,
+    harder: (at) => harderNow(at),
+    form: ({ es, s }) => (bodyOf(es, s) === 0 ? DOWN_THERE : null),
+    forms: () => [DOWN_THERE],
+    // The others come as the fight opens, and all of them are one from then on.
+    starts: ({ es, s }) => void (s.flags[BODIES] ??= 1 + partsOf(es, s).length),
+    hurt: (at) => {
+      if (at.s.flags[OWN_FELL] !== undefined || bodyOf(at.es, at.s) > 0) return;
+      at.s.flags[OWN_FELL] = at.es.enc.turn;
+      oneFell(at, { e: at.e.uid });
+    },
+    kinSank: (at, who, was) => oneFell(at, who, was),
+    broods: (at, n) => {
+      const { es, s, e } = at;
+      s.flags[BROODED] = (s.flags[BROODED] ?? 0) + n + fallenOf(es, s);
+      tell(es, s, FALL_EV.broods, harderNow(at), { foe: { e: e.uid }, cause: ruleCause("own") });
+    },
+  },
 };
+/** The flags of a hunter of several bodies: how many they were, the turn its own fell, and how much harder the brood has made every strike. */
+const BODIES = "own.bodies";
+export const OWN_FELL = "own.fell";
+const BROODED = "own.brooded";
+/** The form of its turn once its own body is gone, and only the others do anything. */
+export const DOWN_THERE = "down";
+/** How many of its bodies have fallen. */
+export const fallenOf = (es: EncSim, s: FallState): number => Math.max(0, (s.flags[BODIES] ?? 0) - partsOf(es, s).length - (bodyOf(es, s) > 0 ? 1 : 0));
+const harderNow = ({ es, s, own }: At<Extract<OwnRule, { readonly word: "parts" }>>): number => own.each * fallenOf(es, s) + (s.flags[BROODED] ?? 0);
+function oneFell(at: At<Extract<OwnRule, { readonly word: "parts" }>>, who: Who, was?: Was): void {
+  if (at.e.hp > 0) tell(at.es, at.s, FALL_EV.partFell, harderNow(at), { who, foe: { e: at.e.uid }, cause: ruleCause("own"), ...(was === undefined ? {} : { was }) });
+}
 /** The flags that keep which cards of her draw pile lie under his ink this turn, by their place in it. */
 const UNDER = "turn.under";
 /** The cards of her draw pile under his ink, the next to be drawn first: those she has drawn or looked at since are out of it. */
@@ -939,6 +978,13 @@ export function ownKeeps(es: EncSim, s: FallState): boolean {
   const r = ownNow(es, s);
   return r?.word.keeps?.(r.at) ?? false;
 }
+/** How much harder every strike of the hunt is than it was written, by the hunter's own rule. */
+export function ownHarder(es: EncSim, s: FallState): number {
+  const r = ownNow(es, s);
+  return r?.word.harder?.(r.at) ?? 0;
+}
+/** Whether the hunter is several bodies, and each does its own (parts.ts). */
+export const ownParts = (es: EncSim, s: FallState): boolean => ownNow(es, s)?.at.own.word === "parts";
 /** Whether the hunter sleeps, and nothing has woken it yet. */
 export const ownAsleep = (es: EncSim, s: FallState): boolean => ownNow(es, s)?.at.own.word === "sleeps" && s.flags[WOKE] === undefined;
 /** Whether the hunter's strikes hang on her orders now. */

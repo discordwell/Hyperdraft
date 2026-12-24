@@ -265,7 +265,7 @@ export class Water {
   private cardOfPick(window: readonly number[]): string | undefined {
     return (this.es.run.deck[window[0] as never] as { readonly card: string } | undefined)?.card;
   }
-  /** Ends the turn: each follower by its key and what it does, "s", "e", or a guard's "g>h" (the hunter's strike) or "g>kin-squid-1". Those of one key take the orders in turn. */
+  /** Ends the turn: each follower by its key and what it does, "s", "e", "s@kin-mouth-1" (at a part of the hunter), or a guard's "g>h" (the hunter's strike) or "g>kin-squid-1". Those of one key take the orders in turn. */
   end(orders: readonly (readonly [string, string])[] = []): this {
     const used = new Set<number>();
     const text = orders
@@ -273,8 +273,9 @@ export class Water {
         const f = this.s.followers.find((x) => x.key === idOf(read(k).key) && !used.has(x.id));
         if (f === undefined) throw new Error(`no ${k} to give an order: ${this.floor.join(", ")}`);
         used.add(f.id);
-        const [kind, against] = o.split(">") as [OrderKind, string | undefined];
-        return `${f.id}:${kind}${against === undefined ? "" : `>${against.startsWith("kin") ? this.foe(against) : against}`}`;
+        const [does, against] = o.split(">") as [string, string | undefined];
+        const [kind, part] = does.split("@") as [OrderKind, string | undefined];
+        return `${f.id}:${kind}${part === undefined ? "" : `@${this.foe(part)}`}${against === undefined ? "" : `>${against.startsWith("kin") ? this.foe(against) : against}`}`;
       })
       .join(",");
     this.take({ t: "endTurn", payload: text });

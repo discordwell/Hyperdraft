@@ -13,6 +13,7 @@ import { falls } from "../after.tsx";
 import type { After, FollowerView } from "../shape.tsx";
 import { statusLine } from "../table.tsx";
 import type { Board, Fish, Kin, Lane } from "./board.ts";
+import { broodsBy } from "./board.ts";
 import { goesFor } from "./gloves.ts";
 import { marksOf } from "./pins.ts";
 import type { Own } from "./own.ts";
@@ -119,7 +120,17 @@ function strikesHer(k: Kin, b: Board, name: Names): string {
   return `strikes ${andList(guards.map((g) => name(g.follower)))} for ${n}${s!.lands!.reaches > 0 ? `, and ${s!.lands!.reaches} reaches you` : ""}`;
 }
 
+/** Of one that is a part of the hunter: what her strikes leave of it, then what it does. */
+function partSaid(k: Kin, b: Board, name: Names): string {
+  const x = afterOf(b)?.foes[k.uid];
+  const sinks = x?.dies === "end";
+  const touch = k.view.threads > 0 ? `, and whoever strikes it is Stung ${k.view.threads}` : "";
+  const first = sinks ? "Your strikes sink it, and the others strike harder." : (x?.loses ?? 0) > 0 ? `Your strikes take ${x!.loses} of its ${k.plate.toughness}${touch}.` : `Let a follower go over it to strike it${touch}.`;
+  return said(first, sinks ? null : k.does === "brood" ? `Then it makes every strike of the others ${broodsBy(b)} harder, for good.` : k.does === "strike" ? `Then it ${strikesHer(k, b, name)}.` : null);
+}
+
 export function kinSaid(k: Kin, b: Board, name: Names): string {
+  if (k.part) return partSaid(k, b, name);
   const a = afterOf(b);
   const x = a?.foes[k.uid];
   const known = a !== null && !falls(a);

@@ -48,6 +48,7 @@ const WHO: Readonly<Record<FightKey, string>> = {
   "boss-1": "A swordfish who hunts squid at the edge of the light every night. When he hits something hard enough, his sword breaks off in it.",
   "boss-1b": "A whitetip shark with long pale fins, slow and polite, who lets his pack do the biting.",
   "boss-1c": "A bull sea lion, as heavy as a small car and quicker than any fish. He would rather take a meal from somebody than catch one.",
+  "boss-1d": "Not one animal but four kinds of them, grown together: a sail that carries the rest, a mouth, a tentacle that stings and a brood. None of them can live alone.",
   "a2-first-lamp": "A small light bobbing in the dark, and a fish's open jaws under it.",
   "a2-first-teeth": "A thin fish whose teeth do not fit in its mouth.",
   "a2-first-cold": "Squid of Carmine's pack, cold and tired, who were told to keep going. They are hungry, and quicker than you.",
@@ -90,6 +91,9 @@ const KIN_WHO: Readonly<Record<Kin, string>> = {
   "kin-barrel": "An empty body as clear as glass, with a Pram Bug's young inside. She pushes it about like a pram.",
   "kin-waver": "A small crab that waves its arms to feed what grows on them. With every wave they are bigger.",
   "kin-sponge": "A live sponge. The crab holds it in front of whatever comes.",
+  "kin-mouth": "The part of the Man o' War that eats for all four.",
+  "kin-tentacle": "The part of the Man o' War that fishes. It can be longer than a ship, and stings whatever touches it.",
+  "kin-brood": "The part of the Man o' War that makes more of it.",
   "kin-silky": "One of the smooth grey sharks that follow Gloves everywhere.",
   "kin-gannet": "One bird of the flock. It drops in beak first, and is up and gone again in one breath.",
 };
@@ -311,6 +315,11 @@ function ownMore(own: OwnRule, first: Turn, tails: boolean, at: At): string[] {
       "He takes it as his turn begins, before he strikes: the one that costs most as it stands in your hand. Of two that cost the same he takes the one you have held longer. A card that costs nothing goes last, and so does a source. With an empty hand he takes nothing.",
       "What he drops costs nothing for as long as you hold it. If you bring him down to it in your own turn, the cards are in your hand at once. If your strikes do it as you end the turn, you have them on your next turn. The ones he still has when the fight ends are in your deck again after it.",
     ];
+  if (own.word === "parts")
+    return [
+      "Its health is that of all four together: its sail, its mouth, its tentacle and its brood. You choose which of them each of your strikes goes at. One you do not send at any of them goes at the sail, and once the sail is down at the one with least health. What a strike has over once its target is down is lost, unless it has Through.",
+      `What is on the page is what counts: how hard the others strike goes up by ${own.each} at once as one of them falls, in the turn you do it. Each does its own until it is down: the sail's strike goes through your guards, the mouth's is the hardest, the tentacle stings what it strikes and what strikes it, and the brood makes all the strikes harder every turn. None of them blocks, and their wounds do not close.`,
+    ];
   if (own.word === "smells") return ["The food is counted as its turn begins, when your followers have eaten. What your guards drop as they sink, and what they stir up, counts from the turn after."];
   if (own.word === "ribbons") return [`${cap(numberWord(own.from))} of its arms are down as the hunt begins, and nothing strikes on turn 1. After that it strikes once for each arm that is down, so an ink before all four are puts off every one still to come by a turn.`];
   if (own.word === "breath")
@@ -332,7 +341,7 @@ function ownMore(own: OwnRule, first: Turn, tails: boolean, at: At): string[] {
   if (own.word === "cuts") return ["All of them strike with all they have, and are cut as each is done. One that a kin blocks, or whose strike takes nothing off it, is not cut but is counted. It is a hit and no strike: no guard stops it, and Shell makes it smaller."];
   if (own.word === "jets") return [jetMore("it")];
   if (own.word === "inks") return [`The two lie open all through your turn. The first ${own.each} damage he takes in it clears the one you would draw first, and the next ${own.each} the other.`, "One you draw in your turn is safe, and so are both when you look at the top of your draw pile. A card that comes clear is the next you draw.", "A card he has taken lies in no pile, and it is in your deck again after the fight."];
-  if (own.word === "whale") return ["He comes after your animals have eaten and your Vents have burned. What they took this turn comes off his part, so three that eat leave him nothing.", "What sinks falls on the heap and is more for him, and he goes on eating it when the whale is gone."];
+  if (own.word === "whale") return [`He comes after your animals have eaten and your Vents have burned. What they took this turn comes off his part, so ${numberWord(Math.ceil(own.each / FALL_TUNING.eat))} that eat leave him nothing.`, "What sinks falls on the heap and is more for him, and he goes on eating it when the whale is gone."];
   if (own.word === "smallest") return [`${jetMore("he")} He is back for his own turn.`];
   if (own.word === "lamps") return [`Every card you ink with is a cloud, and an ink that happens twice makes two of each. Each lamp is ${light(own.each)} in its next turn and in no other.`, `It has no more than ${numberWord(own.most)} of them lit. What you ink with on the turn that wins costs nothing.`];
   if (own.word === "cannibal") return ["A Squid that sinks leaves no food, whoever sank it.", `Each it has eaten is ${light(own.each)} every turn from then on.`];
@@ -383,10 +392,10 @@ function roundLines(kin: Kin, act: 1 | 2 | 3): string[] {
   const [power] = k.bodies[act - 1]!;
   const moves = kinMoves(kin, act);
   const grows = moves.some((m) => typeof m === "object" && ("grow" in m || "wave" in m));
-  const does = moves.map((m) => (m === "strike" ? (grows ? "strikes for its power" : `strikes for ${power}`) : m === "wait" ? "waits, so it can block in your next turn" : "grow" in m ? `Grows ${m.grow}` : "wave" in m ? `strikes for its power, and then Grows ${m.wave}` : `eats up to ${m.eat} food`));
+  const does = moves.map((m) => (m === "strike" ? (grows ? "strikes for its power" : `strikes for ${power}`) : m === "wait" ? "waits, so it can block in your next turn" : "grow" in m ? `Grows ${m.grow}` : "wave" in m ? `strikes for its power, and then Grows ${m.wave}` : "brood" in m ? `makes every strike of the others ${m.brood} harder for good, and 1 more for each of the four that has fallen` : `eats up to ${m.eat} food`));
   const [first, ...more] = does;
   const always = more.every((x) => x === first);
-  const round = always && first!.startsWith("waits") ? "It waits every turn and never strikes, so it can block in each of yours." : always ? `It ${first} every turn. A strike tires it, so after its first strike it never blocks.` : `On the turn it comes it ${first}. ${more.map((x, i) => `On the ${i === 0 ? "next" : "one after"}, it ${x}.`).join(" ")} Then it begins again.`;
+  const round = always && first!.startsWith("waits") ? "It waits every turn and never strikes, so it can block in each of yours." : k.part === true ? `It ${first} every turn. It never blocks.` : always ? `It ${first} every turn. A strike tires it, so after its first strike it never blocks.` : `On the turn it comes it ${first}. ${more.map((x, i) => `On the ${i === 0 ? "next" : "one after"}, it ${x}.`).join(" ")} Then it begins again.`;
   return [
     round,
     ...(grows ? ["A kin that Grows N gets +N/+N."] : []),
@@ -466,7 +475,7 @@ export function kinRound(id: string): { readonly power: number; readonly toughne
     for (const act of [1, 2, 3] as const) {
       if (idOf(kinKey(kin, act)) !== id) continue;
       const [power, toughness] = KIN_SPECS[kin].bodies[act - 1]!;
-      const turns = kinMoves(kin, act).map((m): KinTurn => (m === "strike" ? { strikes: power, eats: 0, grows: 0 } : m === "wait" ? { strikes: null, eats: 0, grows: 0 } : "grow" in m ? { strikes: null, eats: 0, grows: m.grow } : "wave" in m ? { strikes: power, eats: 0, grows: m.wave } : { strikes: null, eats: m.eat, grows: 0 }));
+      const turns = kinMoves(kin, act).map((m): KinTurn => (m === "strike" ? { strikes: power, eats: 0, grows: 0 } : m === "wait" ? { strikes: null, eats: 0, grows: 0 } : "grow" in m ? { strikes: null, eats: 0, grows: m.grow } : "wave" in m ? { strikes: power, eats: 0, grows: m.wave } : "brood" in m ? { strikes: null, eats: 0, grows: 0 } : { strikes: null, eats: m.eat, grows: 0 }));
       return { power, toughness, turns };
     }
   return null;

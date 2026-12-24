@@ -408,6 +408,23 @@ const SECONDS: Readonly<Record<string, Second>> = {
       "a1-boss": { title: "The Bull Sea Lion", opening: shown("the Bull Sea Lion between the gang and the dark"), close: shown("the Bull Sea Lion going up for air with nothing in his jaws") },
     },
   },
+  "boss-1d": {
+    boss: "boss-1",
+    is: { name: "Man o' War", want: "whatever drifts into its strings", fear: "one of the four of it coming off" },
+    facts: {
+      "boss-1.tie": "Carmine told the Man o' War that the gang swims right under it.",
+      "boss-1.harm": "The Man o' War has stung Bosun's tail.",
+      "boss-1.way": "The Man o' War hangs its strings across the way down.",
+    },
+    scenes: {
+      "a1-mid": { opening: shown("dusk far above: a storm of small living lights rising past the gang; far above them, Carmine flashing red under a pink sail") },
+      "a1-late": {
+        opening: shown("above, the last thin blue with a pink sail on it; below, dark. Long blue strings hang from the sail right across the way down. Bosun's tail is stung"),
+        close: shown("the strings of the Man o' War drawing up for another pass"),
+      },
+      "a1-boss": { title: "The Man o' War", opening: shown("the Man o' War over the gang, its strings between them and the dark"), close: shown("the sail of the Man o' War lying flat on the water, nothing hanging from it") },
+    },
+  },
   "boss-2b": {
     boss: "boss-2",
     is: { name: "Mother Holdfast", want: "somebody to hold, and never to let go", fear: "empty arms" },
