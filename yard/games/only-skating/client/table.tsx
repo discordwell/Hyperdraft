@@ -392,6 +392,8 @@ export function apart(xs: readonly number[], d: number, most = Infinity, least =
 
 /** How far foes step after their healths, and, where more than four stand, how much of the narrower's room may come before the other by it. */
 const FOLLOWS = 0.7, BEFORE = 0.4;
+/** What the last of them keeps before the page's edge, px, so that what he carries is on the page as he sways. */
+const EDGE = 8;
 /** What two foes side by side keep between them, px, so that no whole pixel their feet and heights are rounded to puts one over the other. */
 const ROUNDED = 2;
 /**
@@ -525,6 +527,8 @@ export const layoutOf: LayoutOf = (box, foes, place = "holy-ground", kept = 0) =
   clearOfSigns(up, (now) => deskLaid(box, up, place, (low = new Set(now))), (f) => !bare.has(f.uid) && f.intent.y - ROW.high + 2 - (f.asks === true ? ROW.asks : 0) < under(f));
   return deskLaid(box, foes, place, low);
 };
+/** What the place's sign takes of the stage. */
+export const placeSignRect = (place: FightPlace, u: number): Rect => ({ x: 0, y: 0, w: signTo(place) * u, h: SIGN.foot * u });
 /** How far to the left what stands over a foe may reach: up to the place's sign, where it stands as high. */
 export const overFrom = (l: FightLayout, f: FightLayout["foes"][number], place: FightPlace): number => (f.intent.y - ROW.high * l.u < SIGN.foot * l.u ? signTo(place) * l.u : 0);
 
@@ -573,7 +577,7 @@ function deskLaid(box: DesignBox, foes: readonly LaidFoe[], place: FightPlace, l
   const theirs = theirsFrom(W, u, place), least = Math.min(COLUMN.tight * u, (to - theirs) / Math.max(1, foes.length));
   const mids = apart(rowX, least, to - least / 2, theirs + least / 2);
   const covers = foes.map(coversOf);
-  const feetX = stepped(rowX, rowX.map((x, i) => (placed.pins.some((p) => p.i === i) ? x : mids[i]!)), heights.map((h, i) => h * covers[i]!.left), heights.map((h, i) => h * covers[i]!.right), widths, W);
+  const feetX = stepped(rowX, rowX.map((x, i) => (placed.pins.some((p) => p.i === i) ? x : mids[i]!)), heights.map((h, i) => h * covers[i]!.left), heights.map((h, i) => h * covers[i]!.right), widths, W).map((x, i) => Math.min(x, W - EDGE - heights[i]! * covers[i]!.right));
   const bounds = mids.map((x, i) => ({ lo: i === 0 ? theirs : (mids[i - 1]! + x) / 2, hi: i === mids.length - 1 ? to : (x + mids[i + 1]!) / 2 }));
   const stoneY = kerb.y + kerb.iron;
   const heroDrawn = unit * k, stands = Math.round(LINES.stands * u);

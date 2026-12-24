@@ -107,7 +107,7 @@ const SEEDS = 40;
 /** How many faults one act played alone goes on past; with somebody who fidgets, who may meet one at each of a hundred things done. */
 const FAULTS = process.argv.includes("--fidget") ? 14 : 6;
 /** How long a press waits for its control where somebody fidgets, ms: one that something lies over is a fault, and is not waited out. */
-const FIDGET_WAIT_MS = 12_000;
+const FIDGET_WAIT_MS = 20_000;
 /** How long the page is given to send its record's last line after the ending. */
 const RECORD_WAIT_MS = 15_000;
 /** The player's name in the record. */

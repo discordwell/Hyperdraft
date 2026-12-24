@@ -173,6 +173,8 @@ type Beside = { readonly left: number; readonly right: number };
  */
 export function columnsOf(sides: readonly Beside[], least: number, { from, to, free }: { readonly from: number; readonly to: number; readonly free: number }, pins: ReadonlyMap<number, number> = new Map()): { readonly xs: readonly number[]; /** Whether every drawing has its room. */ readonly roomy: boolean } | null {
   const n = sides.length, xs: number[] = [];
+  // A page after the last fight may have nobody left to stand there.
+  if (n === 0) return { xs, roomy: true };
   /** From the edge or the one before (`i - 1`) to the middle of the `i`th: with room for the drawings, and at the least. */
   const step = (i: number): { readonly want: number; readonly least: number } =>
     i === 0 ? { want: Math.max(least / 2, free - from + sides[0]!.left), least: least / 2 } : i === n ? { want: Math.max(least / 2, sides[n - 1]!.right), least: least / 2 } : { want: Math.max(least, sides[i - 1]!.right + sides[i]!.left + PHONE.gap), least };

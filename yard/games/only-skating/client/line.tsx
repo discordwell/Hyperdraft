@@ -85,7 +85,7 @@ const LABEL_OF = "button, a[href], input, select, textarea, summary, label";
 /**
  * A thing on the page that has a meaning, as its term's anchor (shape.tsx `TERM`; LN496): its tooltip with the term's
  * page as its way on (`more`, a finger's popout), and a mouse's click opening that page in the game's wiki, but where it
- * stands in a control's label or the press lifted the line into a drag. With no such term (no terms given, a part drawn
+ * stands in a control's label, or the press lifted the line into a drag or went off it and came back. With no such term (no terms given, a part drawn
  * alone in a test) it is its tooltip alone. `words` is given the term's name and popout line, to open with.
  */
 export function useTermTip(term: string | null, words: (t: { readonly name: string; readonly short: string } | null) => TipWords): { readonly tip: TipProps; readonly attrs: Readonly<Record<string, unknown>> } {
@@ -107,6 +107,11 @@ export function useTermTip(term: string | null, words: (t: { readonly name: stri
       onPointerDown: (e: ReactPointerEvent<HTMLElement>) => {
         by.current = { type: e.pointerType, lift: lifts };
         tip.onPointerDown(e);
+      },
+      // Regression (2026-12-24): a line no landing takes lifts nothing, and one pulled at and put back opened the wiki over the fight.
+      onPointerLeave: (e: ReactPointerEvent<HTMLElement>) => {
+        by.current = { type: "", lift: lifts };
+        tip.onPointerLeave(e);
       },
       onClick: (e: ReactMouseEvent<HTMLElement>) => {
         if (by.current.type !== "mouse" || liftedAt > by.current.lift || e.currentTarget.parentElement?.closest(LABEL_OF) != null || e.currentTarget.closest(`[${TAKES_CLICKS}]`) !== null) return;
