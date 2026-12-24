@@ -561,7 +561,7 @@ export class Stage {
       if (s.played.key === "end") this.voice({ t: "ends", n: s.played.events.filter((e) => ["wound", "batter", "block", "blank", "lob"].includes(e.t)).length });
       if (!this.o.calm) this.picked(old, to, s.played.events, this.playing.ms === 0);
       this.view = clone(this.playing.ms > 0 ? old : s.see);
-      if (this.playing.ms === 0) { for (const g of gifts(s.played.events)) this.gives(g); for (const e of s.played.events) { this.voice(e); if (e.t === "putoff") this.putsOff(e); } this.playing = null; }
+      if (this.playing.ms === 0) { for (const g of gifts(s.played.events)) this.gives(g); for (const e of s.played.events) { this.voice(e); if (e.t === "putoff") this.putsOff(e); /* set down before a bay, it takes no time, and its hands answer at once */ if (e.t === "put" && e.id !== undefined && typeof e.rib === "number") this.gains(e.id, e.rib); } this.playing = null; }
     } else {
       // Taken back before its first picture, it never begins: nothing is waited for, and on a slow machine that was a dead fight of many seconds (2026-12-22).
       const undone = (s.played?.n ?? 0) < this.played || takes !== null;
