@@ -213,7 +213,7 @@ export function HandedContract(props: { readonly deal: Deal; readonly low: boole
   return (
     <Low.Provider value={props.low}>
       <style>{HANDED}</style>
-      <OneDeal deal={props.deal} send={props.send} style={{ position: "absolute", display: "grid", ...props.style, animation: "beast-handed 420ms cubic-bezier(.2,.8,.3,1) 450ms backwards" }} />
+      <OneDeal deal={props.deal} send={props.send} style={{ position: "absolute", ...(useLarger() ? { display: "grid" } : {}), ...props.style, animation: "beast-handed 420ms cubic-bezier(.2,.8,.3,1) 450ms backwards" }} />
     </Low.Provider>
   );
 }
