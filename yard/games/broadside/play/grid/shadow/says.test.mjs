@@ -10,6 +10,7 @@ import * as rules from './rules.mjs'
 import { bodies, future } from '../board/future.js'
 import { amount, boxOf, called, taken } from '../board/signs.js'
 import { answered, turnsOf } from '../board/back.js'
+import { word } from '../board/icons.js'
 const { refuses, see, start, step } = rules
 import { WORDS } from './words.mjs'
 
@@ -115,3 +116,6 @@ test('what hits her stern has its number at her stern, what hits her bow at her 
   assert.deepEqual(boxes(board([], { torps: [[1, 6, 0]] })), [['stern', { title: 'Stern', lines: ['Torpedo: 3'], stops: '' }]])
   assert.deepEqual(boxes(board([], { torps: [[12, 6, 2]] })).map(([place]) => place), ['bow'])
 })
+
+// "Load. A gun that has fired is loaded again" stood under nearly every box, whatever was said in it: that entry has no word to look for, and was found at the beginning of every text. (2026-12-24.)
+test('a box explains a word that stands in it, and nothing where none does', () => { assert.deepEqual([word('Nothing here.'), word('It comes to an open bay.')], [null, 'bay']) })
