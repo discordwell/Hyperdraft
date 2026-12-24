@@ -9,7 +9,7 @@ import type { State } from "../fight/types.ts";
 import { run } from "../content/index.ts";
 import { PARTS } from "../content/cards.ts";
 import { SAVES } from "../content/worths.ts";
-import { bestFurther, HABITS, worst } from "../players/captain.ts";
+import { bestFurther, HABITS, partWorth, worst } from "../players/captain.ts";
 import type { CardInDeck, Way } from "../rules/types.ts";
 import { board, K, press } from "./board.ts";
 
@@ -90,6 +90,17 @@ describe("the player who knows what every part saves", () => {
     const palms = (...ways: (Way | null)[]) => ({ ...run.newRun({ seed: 1, difficulty: "hard" }), deck: ways.map((way, i): CardInDeck => ({ uid: `p${i}`, id: "palm", level: way ? 1 : 0, way, from: "start" })) });
     expect(bestFurther(palms("own", null, null, null, null), HABITS)?.way).toBe("own");
     expect(bestFurther(palms("own", "own", null, null, null), HABITS)?.way).toBe("metal");
+  });
+  // 2026-12-24: it took a fourth and a fifth Parting Blow, of which the second already saves next to nothing, so every deck ended alike.
+  it("wants one Parting Blow or one Twin Lance, and after either of them another part sooner", () => {
+    const wants = (id: string, ...has: string[]): number =>
+      partWorth({ ...run.newRun({ seed: 1, difficulty: "hard" }), deck: has.map((x, i): CardInDeck => ({ uid: `u${i}`, id: x, level: 0, way: null, from: "won" })) }, { id, level: 0, way: null }, HABITS);
+    for (const one of ["sorryGun", "looseOne"]) for (const other of ["sorryGun", "looseOne"]) {
+      expect(wants(one)).toBeGreaterThan(wants("coldHands"));
+      expect(wants(one, other)).toBeLessThan(wants("coldHands", other));
+      expect(wants(one, other, "sorryGun")).toBeCloseTo(wants(one, other, "palm"));
+    }
+    expect(wants("goodRiddance", "goodRiddance")).toBeGreaterThan(wants("looseOne", "looseOne"));
   });
   it("has a number for every part that can be found, and none thinks less of a part grown further", () => {
     for (const { id } of Object.values(PARTS).filter((p) => p.rarity !== "burden")) {
