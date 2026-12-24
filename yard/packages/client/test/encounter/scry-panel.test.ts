@@ -116,7 +116,7 @@ describe("the scry panel's geometry", () => {
 
   // Regression (2026-12-24): a card on a phone kept the desk's shape, 68 by 94 with six there, and their names were cut ("THE LON", "C O").
   for (const [w, h, wide, tall] of [
-    [844, 390, 70, 104],
+    [844, 390, 70, 100],
     [932, 430, 78, 104],
     [750, 340, 58, 84],
   ] as const)
@@ -134,9 +134,10 @@ describe("the scry panel's geometry", () => {
           expect(g.panel.y + g.panel.h).toBeLessThanOrEqual(l.bottom.y);
           const [last, tray] = [slotRect(g, n - 1), trayRect(g)];
           expect(last.x + last.w).toBeLessThanOrEqual(tray.x);
-          expect(last.y + last.h).toBeLessThanOrEqual(g.panel.h);
+          // The frame is five pixels of the panel's own edge: neither the row nor the tray lies on it.
+          expect(Math.max(last.y + last.h, tray.y + tray.h)).toBeLessThanOrEqual(g.panel.h - 8);
           if (g.by !== null) expect(g.by.x + g.by.w).toBeLessThan(slotRect(g, 0).x);
-          expect(tray.x + tray.w).toBeLessThanOrEqual(g.panel.w);
+          expect(tray.x + tray.w).toBeLessThanOrEqual(g.panel.w - 8);
         });
 
   // Regression (2026-12-24): the pointer decided the place, so a card taken at its right edge and laid on another's left

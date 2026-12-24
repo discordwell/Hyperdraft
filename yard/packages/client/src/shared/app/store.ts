@@ -158,6 +158,8 @@ export type Snapshot = {
   readonly aiming: CardUid | null;
   /** While aiming, the enemy pointed at or moved to with Left and Right; null means the first target. */
   readonly aimAt: number | null;
+  /** The card being aimed is given to a man for what stops him, and not played: on a phone, where more than one would take it. */
+  readonly aimStops: boolean;
   readonly drawer: DrawerKind | null;
   /** The Fence's REMOVE A CARD dialog and the card picked in it (SPEC §7.4). */
   readonly removal: { readonly pick: CardUid | null } | null;
@@ -401,6 +403,7 @@ export class Store {
   private selected: CardUid | null = null;
   private aiming: CardUid | null = null;
   private aimAt: number | null = null;
+  private aimStops = false;
   private drawer: DrawerKind | null = null;
   /** Where the wall map was gone to from by its sign, which goes back there. */
   private mapFrom: Hub | null = null;
@@ -533,6 +536,7 @@ export class Store {
       selected: this.selected,
       aiming: this.aiming,
       aimAt: this.aiming === null ? null : this.aimAt,
+      aimStops: this.aiming !== null && this.aimStops,
       drawer: this.drawer,
       removal: this.removal,
       pickedUp: this.pickedUp,
@@ -1686,11 +1690,12 @@ export class Store {
     if (this.selected !== null) this.select(null);
   }
 
-  aim(uid: CardUid): void {
+  aim(uid: CardUid, stops = false): void {
     this.selected = uid;
     this.caseName = null;
     this.aiming = uid;
     this.aimAt = null;
+    this.aimStops = stops;
     this.emit();
   }
 

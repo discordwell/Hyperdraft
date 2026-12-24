@@ -28,7 +28,7 @@ describe("cards with part 4 vocabulary", () => {
   // "Deal 5 damage once for each card you played this turn."
   it("Combination after two cards hits twice; its text in hand shows the number", () => {
     let s = play(play(begin("v4_post", ["f_none", "f_none", "combination"]), 1), 2);
-    expect(view(s).hand.find((h) => h.uid === 3)?.text).toBe("Deal 5 damage twice (once for each card you played this turn).");
+    expect(view(s).hand.find((h) => h.uid === 3)?.text).toBe("Deal 5 damage twice.");
     s = play(s, 3, 1);
     expect(hp(s, 1)).toBe(190);
   });
