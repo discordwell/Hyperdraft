@@ -155,7 +155,8 @@ for (const { hand, w, h } of HANDS.filter((x) => o.hands.split(",").includes(x.h
           await load(page, told(rows, { act, seed }));
           await page.waitForSelector('[data-region="map"] [data-stop-state="open"]');
           const got = await page.evaluate(() => {
-            const on = (el: Element | null, x: number, y: number): boolean => { const r = el!.getBoundingClientRect(); return x >= r.x && x <= r.right && y >= r.y && y <= r.bottom; };
+            // A press is snapped to whole pixels: a pixel round a slip may be the slip's.
+            const on = (el: Element | null, x: number, y: number): boolean => { const r = el!.getBoundingClientRect(); return x > r.x - 1 && x < r.right + 1 && y > r.y - 1 && y < r.bottom + 1; };
             const takes = (x: number, y: number): Element | null => document.elementFromPoint(x, y)?.closest("[data-known]") ?? null;
             const lost: string[] = [];
             for (const stop of document.querySelectorAll('[data-region="map"] [data-stop]')) {
