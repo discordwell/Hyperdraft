@@ -73,6 +73,7 @@ def test_the_basket_counts_the_cats_that_come_and_no_other():
             assert (f"{comes}" in basket["name"]) == bool(comes)
             if h.round <= E.HALF:
                 said = comes
+            assert board["foe"]["stays"] == [] and board["you"]["stays"] == ([] if comes else sorted(h.cats[c].key for c in h.library[0])), "who stays, and not in which order"
             drew += sum(e["cats"] for e in h.events if e["kind"] == "draws" and e["side"] == 0)
             h.events = []
         assert drew == said == E.MORE and comes == 0 and re.fullmatch(r"These (three|two) stay in the basket\.|This one stays in the basket\.", basket["text"])
