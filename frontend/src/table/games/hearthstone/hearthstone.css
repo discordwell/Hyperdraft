@@ -506,6 +506,7 @@ body:has(.t-covered) .hs-down, .hs[data-arriving] .hs-down { animation-play-stat
 .t-table[data-game=hearthstone] .t-seat-deck > span:last-child { inset: auto 4% 3%; padding: 3px 2px 4px; background: rgb(43 38 48 / .86); border-radius: 3px; }
 @media (max-width: 700px) {
   .hs-screen { zoom: .56; }
+  .t-table[data-game=hearthstone] .t-seat-decks { margin-block: -24px; padding-block: 28px; } /* the light round the chosen one is not cut off where the row ends */
 }
 .hs[data-phone] .hs-piles[data-who=foe] .t-pile[data-low] .t-pile-count { right: auto; left: 0; }
 
