@@ -180,8 +180,15 @@ describe("the legal actions", () => {
 
   it("ask for no card on a turn that wins, and take its end; on any other the spend step comes first", () => {
     // Regression (Pelagic's screen, 2026-12-22): with YOU WIN on the page, END TURN answered SPEND 2 CARDS.
+    // The runs' own turns, and the same with the hunter at its last health, so that whoever strikes wins.
+    const last = (s: PgState): PgState => {
+      const inner = structuredClone(s.inner) as unknown as { screen: { enc: { enemies: { uid: number; hp: number }[] } } };
+      const hunter = theHunter(quiet(s.inner));
+      inner.screen.enc.enemies.find((e) => e.uid === hunter)!.hp = 1;
+      return { ...s, inner: inner as unknown as PgState["inner"] };
+    };
     const wins = { yes: 0, no: 0 };
-    for (const s of turns) {
+    for (const s of [...turns, ...turns.filter((t) => t.draft?.orders.some((x) => x.kind === "s") === true).map(last)]) {
       const over = overLimit(engine, s);
       const t = engine.observe(over).turn;
       if (t === null || t.spend === null || t.spend.open || t.end.why !== null) continue;
@@ -191,6 +198,12 @@ describe("the legal actions", () => {
       expect(engine.step(over, won ? KEY.spendOpen : KEY.endTurn(t.draft)).ok).toBe(false);
       const after = go(over, t.end.key).state;
       if (won) expect(engine.observe(after).screen.view).not.toBe("encounter");
+    }
+    console.log('DBG', JSON.stringify(wins));
+    let nn = 0;
+    for (const s of turns.filter((t) => t.draft?.orders.some((x) => x.kind === "s") === true).slice(0, 40)) {
+      const l = last(s), o = engine.observe(l), ov = overLimit(engine, l), t = engine.observe(ov).turn;
+      if (nn++ < 14) console.log('DBG', theHunter(quiet(s.inner)), JSON.stringify(o.turn?.outcome?.after?.foes), JSON.stringify(o.turn?.outcome?.after?.hp), '| over', t === null, JSON.stringify(t?.outcome?.after?.foes ?? null), t?.end.why, t?.spend === null, JSON.stringify(s.draft).slice(0, 120));
     }
     expect(wins.yes).toBeGreaterThan(0);
     expect(wins.no).toBeGreaterThan(20);
