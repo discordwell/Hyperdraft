@@ -29,8 +29,8 @@ const PLAYS_ON = 0.72;
 /** A card is looked at in so many of its moments, one of each. */
 const LOOKS_AT = 3;
 
-/** What a part takes of her, as it is read: health back is hers, a Grip and her next turn's energy are no health, and a shield is Block. */
-const SIGN: { readonly [K in PartWhy]?: number } = { mends: -1, grip: 0, block: 0, bares: 0, energy: 0 };
+/** What a part takes of her, as it is read: health back is hers, a Grip and her next turn's energy are no health, a shield is Block, and her line's points stand in for the health they spare. */
+const SIGN: { readonly [K in PartWhy]?: number } = { mends: -1, grip: 0, block: 0, bares: 0, energy: 0, line: 0 };
 /** What stands over a foe of what an end takes: beside a landing's number stands what riding makes of it. */
 const its = (b: Over, e: Pick<End, "kind">): Seen => (e.kind === "ride" ? (b.ride ?? b) : b);
 /** What the page's own numbers come to for one end, read as anybody reads them: all that shines is hers to lose, less her Block; what her Block holds whole lies pale, and then, as where nothing comes that Block stops, what shines is all of it. */
@@ -39,7 +39,8 @@ function byEye(c: Costs, e: Pick<End, "kind" | "bill" | "key">, block: number): 
   const own = e.kind === "ride" ? c.tail : (c.strips.get(e.key) ?? []);
   const shines = lit([...c.blows.values()].map((b) => its(b, e))).reduce((a, b) => a + n(b.n as number | null), 0) + lit(own).reduce((a, p) => a + (SIGN[p.part.why] ?? 1) * n(p.n as number), 0) + (e.kind === "ride" || c.place === null || c.place.pale ? 0 : n(c.place.n as number));
   const shield = lit(own).reduce((a, p) => a + (p.part.why === "block" ? 1 : p.part.why === "bares" ? -1 : 0) * n(p.n as number), block);
-  return heldByBlock(e.bill, block) || metByBlock(e.bill) === 0 ? shines : shines - Math.max(0, shield);
+  const spares = own.reduce((a, p) => a + (p.part.spares ?? 0), 0);
+  return heldByBlock(e.bill, block) || metByBlock(e.bill) === 0 ? shines : shines - spares - Math.max(0, shield);
 }
 /**
  * What is wrong at rest with a landing's sum: the blows of those it leaves standing, the place's price and its strip's,

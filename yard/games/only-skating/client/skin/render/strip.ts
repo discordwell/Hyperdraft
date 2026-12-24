@@ -32,7 +32,7 @@ const below = (foe: BelowId, n = 1): Strip => {
   };
 };
 export const STRIPS: Readonly<Record<string, Strip>> = {
-  high_five: five('high_five'), fist_bump: five('fist_bump'),
+  golden_five: five('golden_five'), fist_bump: five('fist_bump'),
   ...Object.fromEntries(BELOW_IDS.map((id) => [id, below(id, id === 'handful' ? 2 : 1)])),
 };
 
