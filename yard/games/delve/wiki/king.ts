@@ -22,7 +22,7 @@ function houseTurns(): OwnPart {
     lines: [
       `Turn 1, ${HOUSE_MOVES.nears}: it comes up to your blocks and strikes nobody.`,
       `From turn 2 on, ${HOUSE_MOVES.step}: ${does(move(HOUSE_MOVES.step))}, once with each foot, or ${HOUSE.step[1]} on Hard. From then on its steps get ${HOUSE.grows === 2 ? "twice" : `${HOUSE.grows} times`} as hard every turn, also while it lies.`,
-      `${HOUSE_MOVES.kicks}: one foot strikes as hard as a step of that turn. Then it gets up and heals ${HOUSE.patch[0]}, or ${HOUSE.patch[1]} on Hard. It does this only in the turn after a wall has held its foot.`,
+      `${HOUSE_MOVES.kicks}: ${does(move(HOUSE_MOVES.kicks))}, or ${HOUSE.step[1]} and ${HOUSE.patch[1]} on Hard. Its damage grows with the steps, so a kick is as hard as a step of that turn. It kicks only in the turn after a wall has held its foot, once and with one foot, and then gets up.`,
     ],
   };
 }
