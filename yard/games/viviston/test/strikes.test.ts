@@ -22,7 +22,8 @@ const shots = (group: string, act: number, difficulty: Difficulty): number[] => 
 
 test("the same ships strike harder in a later act, by the same share on both difficulties", () => {
   let held = 0;
-  for (const group of Object.keys(book.groups)) for (const difficulty of ["hard", "regular"] as const) {
+  // The Muster belongs to act 1 and hits for as many as are loose: how many that is does not grow with the act.
+  for (const group of Object.keys(book.groups).filter((g) => g !== "muster")) for (const difficulty of ["hard", "regular"] as const) {
     const first = shots(group, 1, difficulty);
     for (const act of [2, 3]) {
       const now = shots(group, act, difficulty), share = book.numbers.strikes[act - 1]! / book.numbers.strikes[0]!;

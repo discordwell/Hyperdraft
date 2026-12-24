@@ -100,8 +100,10 @@ test("when all that hangs there is ripe at once the ship is heard first, and the
 test("the ships that come back are heard with what each of them struck her with, as the wall comes and as each is let out; and with each that is broken a third of the wall goes", () => {
   const v = voice(), names = (e: Ev): unknown[] => { heard.length = 0; v.say(e); return heard.map(([name]) => name); };
   v.knows({ ...fight([foe("f1", "appeal"), foe("f2", "boom")]), comes: [{ kind: "turretA", in: 3, slot: 2 }, { kind: "picket", in: 6, slot: 3 }] } as Fight);
-  expect(names({ t: "pushes", id: "f1" })).toEqual(["cases", "hold", "again", "great"]);
-  expect(heard[0]?.[1]).toEqual([{ by: "saw", whose: "bitaxi" }, { by: "guillotine", whose: "court" }, { by: "ram", whose: "melk" }]);
+  expect(names({ t: "pushes", id: "f1" })).toEqual(["hold", "again", "great"]);
+  const niche = (at: number): unknown => { names({ t: "niche", id: "f1", at }); return heard[0]; };
+  expect([0, 1, 2].map(niche)).toEqual([["tried", { by: "saw", whose: "bitaxi" }], ["tried", { by: "guillotine", whose: "court" }], ["tried", { by: "ram", whose: "melk" }]]);
+  expect(names({ t: "lets", id: "f1" })).toEqual(["retried"]);
   expect(names({ t: "enter", id: "f5", kind: "turretA" })).toEqual(["retried"]);
   expect(names({ t: "break", id: "f2" })).toEqual(["third", "hull"]);
   expect(names({ t: "hurt", id: "f1", n: 1, by: "appeal" })).toEqual([]);
