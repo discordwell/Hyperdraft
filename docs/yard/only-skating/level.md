@@ -19,18 +19,20 @@ On Regular a newcomer reaches Act 2 on a first or second try.
 ## What stands
 
 **The rules come before the numbers.** Power doubles from act to act in a deck that works, so more health for everybody is
-nothing to a strong deck and the end of a middling one. These ask something of every deck, and in Act 3 more of a slow one:
+nothing to a strong deck and the end of a middling one. These ask something of every deck, and from Act 2 on more of a slow one:
 
 1. *Rooms, not health.* A landing reaches only those who stand there, so a fight is as long as its rooms. Every ordinary
    fight of Act 2 has two; of Act 3's fifteen, eleven have three and four have two (`WAVES2`, `WAVES3`). The Oathless are
    four, one behind the other.
 2. *Whoever steps in swings as he comes.* A landing clears a room, and whoever comes next sits their turn out, so without this
    a deck that clears a room a turn meets no blow at all. NEXT IN says the hit from the first turn, and her Block meets it.
-   In Act 3 it is only a tap (3 on Hard), since what asks something there is the next rule.
+   On Hard it is only a tap in Acts 2 and 3 (3 or 4), since what asks something there is the next rule.
    It is not done twice: where the place itself charges for a landing or for coming in, only the last one swings, or nobody.
    Nor is it done at the Field Kitchen and the Crater, the two dearest rooms of Act 2 without it.
-3. *In Act 3 whom she leaves standing hits hard.* In the ordinary fights a man's first move is light, and every one after it
+3. *Whom she leaves standing hits hard.* In the ordinary fights of Act 3 a man's first move is light, and every one after it
    3.3 times harder. Whoever comes later opens on a hard one: it is over his head as he steps in, and she has a turn to fell him (below).
+   In Act 2 the same on Hard, 2.4 times, and whoever comes later begins lightly too. Not in the Field Kitchen and the Crater,
+   whose own rules hold her there.
 4. *In Act 3 whoever steps in does his own trick too* (below).
 5. *Cards offered later come fixed*, half of them in Act 2 and all from Act 3 on, a rare never (`upgradedOfferByAct`,
    `content/index.ts`). So a card taken late is worth more than an Ollie she has had fixed.
@@ -44,7 +46,7 @@ nothing to a strong deck and the end of a middling one. These ask something of e
 
 | | Act 1 | Act 2 | Act 3 |
 |---|---|---|---|
-| ordinary | 1.4, 1.1 | 4, 1.7 | 6.2, 1.5, 5 from his second move on, and 0.45 as he steps in |
+| ordinary | 1.4, 1.1 | 4, 1.7, 4 from his second move on, and 0.68 as he steps in | 6.2, 1.5, 5 from his second move on, and 0.45 as he steps in |
 | hard | 1.68, 1.43 | 5, 1.9 | 4.8, 1.75 |
 | last | 1.68, 1.65 | 5, 1.6 | 9.5, 2.4 |
 
@@ -54,7 +56,8 @@ the Deep Pool are `DEEP`, his health, his own blow and what a piece hits for in 
 of 150 for the first, 70 more for each next one, 25 more for each turn over the fire), the Last Park's are `PARK_LEVEL`, the
 hard rooms' are in `spots-hard.ts`. All the Receiver does to her in one turn has a top, `turn`: 35 health on Hard while it is
 in Velvet and until its first turn out, then 10 more a turn up to 60 (26, 7 and 45 on Regular), her own Block not counted.
-Act 1's numbers have not moved. Its second last fight, the Town Clock, has 357 before the level, 600 on Hard, and strikes by `CLOCK`
+Act 1's numbers have not moved but for the Pay Wagon's guns, `GUN`: 10 every turn from turn 2 and 4 more for each plate that is off (2 and 1 on
+Regular), and its 470 health where it had 430 (280 on Regular, as before). Its second last fight, the Town Clock, has 357 before the level, 600 on Hard, and strikes by `CLOCK`
 (the hour from turn 2, through Block; half of it on Regular).
 
 *A debt's Bailiff* (`mechanics/debt/tuning.ts`) hits from her second turn on, for 2, 12, 13 and 14 in the four acts and a
@@ -88,7 +91,7 @@ the fights won:
 | Act 3 | 4.5, 4.3 | 4.9, 5.3 | Lord Alabaster 20.9, 5.2 |
 
 The Town Clock, fought on 24 December from twelve doors of the same player, takes 11.4 in 3.3 turns where the Pay Wagon takes
-3.9 in 2.8. With a person's habits Suet takes 22.9 and Lord Alabaster 20.4. The Last Park takes 39 from the strongest and from habits
+9.3 in 3.0 since it has its guns (3.9 in 2.8 before; the table is from before). With a person's habits Suet takes 22.9 and Lord Alabaster 20.4. The Last Park takes 39 from the strongest and from habits
 alike, in 6.8 turns for the strongest: 28 of it for the cards she has out as the Receiver stands up again, and 9 for its
 blows, which are shown a turn ahead.
 
@@ -132,7 +135,7 @@ She lands on nearly every turn, so the turns are landings too. Five of the runs 
 fight they made 3.8 of the 6.6 moves they showed, in the undercity 1.8 of 4.3, and on the streets after it 0.8 of 2.6, none
 at all in three fights of five. So the stranger is right about the streets, and not about the first fight or the undercity.
 
-## In Act 3 the choice of cards decides
+## In Act 3 a slow deck pays
 
 On 24 December 2026 twenty starts on Hard were each played with three decks: the first ten cards and nothing else won 7, cards
 taken at random 10, cards chosen with care 11. So what she took hardly mattered. The three came apart in Act 2 and nowhere after
@@ -140,7 +143,7 @@ it, and the ordinary fights of Act 3 showed why. They have three rooms, and no l
 cleared one cost any deck 1 to 2 health, for whoever stepped in. A turn that didn't cost 0.9. To be slow was free.
 
 Now it is the other way round. Whoever steps in only taps her (`STEPS_IN`, 1.3 of his first hit before, 0.3 now). A man's first
-move hits as it did, so nobody meets a blow on turn 1 that she couldn't see coming, and every move after it is at `later`, 5 where it
+move hits as it did, so her first turn is what it was, and every move after it is at `later`, 5 where it
 was 1.5: a Mummer's Slapstick 45 on Hard, an Attendant's Sweep 45, a Framer's Hang It Up 65. It stands over him for the turn she has to
 answer it. Whoever comes later opens on a hard one: he does nothing the turn he steps in, so she has hers to fell him, and if she
 does it costs her nothing. Regular has the same shape at its own half. A move that a room opens on stays light (the Framer's Frame It at
@@ -148,18 +151,38 @@ One for the Wall), and at Bad News the Long Mask opens on Foreseen, the first of
 men hit as they did (`even`), and the Oathless step in for 12 as before.
 
 The same twelve meetings for each deck: six runs' boards at the door of Act 3, two rooms each of four (The Attendants, First Night,
-One for the Wall, Next in Line). Health a fight, then turns. "Now" has the cards of Acts 2 and 3 fixed as they are offered:
+One for the Wall, Next in Line). Health a fight, then turns. The later counts have the cards of Acts 2 and 3 fixed as they are
+offered. The last column is the other eleven rooms, two meetings each:
 
-| | before | now | the middle fight of the twelve, before | now |
+| | before | hard later moves | and whoever comes later opens on one | the other eleven rooms, now |
 |---|---|---|---|---|
-| the first ten cards | 4.2, 5.0 | 12.5, 5.1 | 3 | 3.5 |
-| cards at random | 8.2, 3.6 | 5.2, 3.3 | 4.5 | 3 |
-| cards chosen | 3.8, 3.4 | 2.6, 3.2 | 2.5 | 1.5 |
+| the first ten cards | 4.2, 5.0 | 12.5, 5.1 | 16.6, 4.8 (one fell) | 15.3, 5.1 |
+| cards at random | 8.2, 3.6 | 5.2, 3.3 | 6.1, 3.3 | 4.2, 4.0 |
+| cards chosen | 3.8, 3.4 | 2.6, 3.2 | 2.6, 3.2 | 3.9, 3.2 |
 
-(That "now" is without the last of these, that whoever comes later opens on his hard move.)
+So a chosen deck pays no more than it did, and the first ten four times as much. Over all fifteen rooms the middle fight costs the first
+ten 10 and either of the others 3: chance and choice are still not told apart here. The dearest rooms
+for the first ten are First Night (70 and a fall), One for the Wall (51), Two Bidders (49) and The Play, Again (47).
 
-So a chosen deck pays a little less than it did. The first ten pay three times as much, but nearly all of that is two fights of twelve
-(48 and 69 health, turns 7 and 9), so it is the slow fight that has become dear and not each fight. Twelve fights can't tell more. The runs will.
+Two Bidders used to pay a card already Fixed. Every card offered in Act 3 is that now, so he bids a second card.
+
+### Act 2 in the same shape, on Hard
+
+Twelve rooms, two meetings a deck, from boards that runs brought to the end of Act 1. Health a fight, then turns:
+
+| | before | now | the worst single turn of the 24, before and now |
+|---|---|---|---|
+| the first ten cards | 15.7, 5.0 | 25.4, 4.9 (two fell) | 27, 42 |
+| cards at random | 10.6, 3.7 | 11.6, 3.8 | 23, 33 |
+| cards chosen | 12.0, 3.3 | 10.4, 3.1 | 19, 24 |
+
+A Greedygut's Bite is 40, the Bought's Lash Out 28, a Trooper's Bayonet 21, a Privateer's Fee 20. Two or three of those in one turn would
+end a middling deck that saw them come, so the men of a room take turns (`ORDERS2`): the first hard moves of a room are 50 health at
+the most, all of them together with nobody felled. Before that it was up to 69 at the Flyover. The act's first fight used to have its second Greedygut step
+in with his teeth in her, and that alone cost a chosen deck 20 more, so he takes hold of her first.
+
+Regular's Act 2 stays as it was, since a newcomer's small deck is just whom this meets. There whoever steps in still hits
+with the whole of his first hit, 5 for a Greedygut where it is 4 on Hard.
 
 ## In Act 3 whoever steps in does his own trick
 

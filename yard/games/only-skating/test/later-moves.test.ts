@@ -1,5 +1,6 @@
-// Act 3's plain fights (content/level.ts `later`): a man's first move hits as lightly as ever and the ones after it hard,
-// so that whom she leaves standing costs her. Whoever comes later opens on a hard one. In a hard fight and at the act's boss the same men hit alike with every move.
+// Acts 2 and 3's plain fights (content/level.ts `later`): a man's first move hits as lightly as ever and the ones after it hard,
+// so that whom she leaves standing costs her. Whoever comes later in Act 3 opens on a hard one. In a hard fight and at the act's
+// boss the same men hit alike with every move, and so they do in all of Act 2 on Regular.
 import { expect, it } from "vitest";
 import type { CaseDef, EnemySlot, GameState } from "../../../packages/core/src/index.ts";
 import { observe, opsIn } from "../../../packages/core/src/index.ts";
@@ -11,7 +12,8 @@ import { edit, endTurn, fightOf } from "./helpers/fight.ts";
 import { foes, hitsOn, lands, lined, viewOf } from "./helpers/proof.ts";
 
 const of = (key: string): CaseDef => game.content.cases[fight(key)]!;
-const plain = Object.keys(FIGHTS).filter((k) => FIGHTS[k]!.act === 3 && FIGHTS[k]!.tier === "normal");
+const plainOf = (act: 2 | 3) => Object.keys(FIGHTS).filter((k) => FIGHTS[k]!.act === act && FIGHTS[k]!.tier === "normal");
+const plain = plainOf(3);
 const slots = (c: CaseDef): readonly EnemySlot[] => [c.enemies, ...c.waves.map((w) => w.enemies)].flat();
 const moves = (x: EnemySlot) => game.content.enemies[x.enemy]!.pattern;
 const hard = (x: EnemySlot, name: string): number => {
@@ -35,7 +37,7 @@ it("has whoever stands there on her first turn open on a light move, and whoever
 
 it("says what he will hit for before he comes, and gives her a turn at him before he does", () => {
   const s = bare("a3-hook", "hard");
-  const n = Math.round(9 * LEVEL[3].plain.later!);
+  const n = Math.round(9 * LEVEL[3].plain.later!.hard!);
   expect(viewOf(s).nextHits).toBe(n);
   const met = lands(lined(s, 9000));
   expect(shown(met)).toEqual(["Sweep", n]);
@@ -50,22 +52,42 @@ const shown = (s: GameState): readonly [string, number] => {
   return [name, parts.find((p) => p.part === "hit")?.perHit ?? 0];
 };
 
-it.each([["hard", 1], ["regular", REGULAR.hit]] as const)("on %s, a Mummer she leaves standing shows what he will hit for, the light one first, and hits for that", (difficulty, share) => {
+it.each(["hard", "regular"] as const)("on %s, a Mummer she leaves standing shows what he will hit for, the light one first, and hits for that", (difficulty) => {
   const { hit, later } = LEVEL[3].plain;
+  const first = difficulty === "hard" ? hit : hit * REGULAR.hit;
   let s = bare("a3-first-play", difficulty);
-  for (const [name, n] of [["Your Cue", 7 * hit], ["Take a Bow", 0], ["Slapstick", 9 * later!]] as const) {
-    const says = Math.round(n * share);
+  for (const [name, n] of [["Your Cue", 7 * first], ["Take a Bow", 0], ["Slapstick", 9 * later![difficulty]!]] as const) {
+    const says = Math.round(n);
     expect(shown(s)).toEqual([name, says]);
     if (says > 0) expect(hitsOn(s)).toContain(says);
     s = endTurn(game, s, "ride").state;
   }
 });
 
-it("leaves the same men in Private View and before the lord hitting as they did with all their moves", () => {
-  for (const [key, name, was] of [["a3-private", "Slapstick", 14], ["a3-private", "Hang It Up", 20], ["a3-boss", "Rope It Off", 11], ["a3-boss", "Sweep", 14]] as const) {
+it("has nobody of Act 2's plain fights open on a hard one, and has them hard on Hard alone", () => {
+  for (const key of plainOf(2))
+    for (const x of slots(of(key))) {
+      expect(foeLineOf(game, x.enemy)?.later, `${key}: ${x.enemy}`).not.toContain(opens(x));
+      for (const a of moves(x).actions) expect(evenShare(game, fight(key), x.enemy, a.id, "regular")).toBe(1);
+    }
+  // A Greedygut's Bite, 10 as he is written.
+  const bite = (on: "regular" | "hard"): readonly [string, number] => shown(endTurn(game, fightOf(game, fight("a2-larder"), Array.from({ length: 12 }, () => "ollie"), { act: 2, difficulty: on, hp: 900 }), "ride").state);
+  expect([bite("hard"), bite("regular")]).toEqual([["Take a Bite", 10 * LEVEL[2].plain.later!.hard!], ["Take a Bite", Math.round(10 * LEVEL[2].plain.hit * REGULAR.hit)]]);
+});
+
+it.each(plainOf(2))("in one turn of %s on Hard hits her for no more than 50 at the first hard moves, though nobody has fallen", (key) => {
+  let s = endTurn(game, edit(game, fightOf(game, fight(key), Array.from({ length: 12 }, () => "ollie"), { act: 2, difficulty: "hard" }), (es) => void (es.run.hp = es.run.maxHp = 9000)), "ride").state;
+  // What closes in on whoever rides twice running is the ride's own.
+  const closing = viewOf(s).closing.next;
+  s = edit(game, s, (es) => void (es.enc.player.block = 0));
+  expect(hitsOn(s).reduce((a, b) => a + b, 0) - closing).toBeLessThanOrEqual(50);
+});
+
+it("leaves the same men in the hard fights, before a boss and where a place holds her hitting as they did with all their moves", () => {
+  for (const [key, name, was] of [["a3-private", "Slapstick", 14], ["a3-private", "Hang It Up", 20], ["a3-boss", "Rope It Off", 11], ["a3-boss", "Sweep", 14], ["a2-boss", "Take a Bite", 17], ["a2-pots", "Take a Bite", 17], ["a2-bowl", "Sweep", 17]] as const) {
     const x = slots(of(key)).find((e) => moves(e).actions.some((a) => a.name === name))!;
     const move = moves(x).actions.find((a) => a.name === name)!.id;
-    expect(Math.round(hard(x, name) * evenShare(game, fight(key), x.enemy, move)), `${key}: ${name}`).toBe(was);
+    expect(Math.round(hard(x, name) * evenShare(game, fight(key), x.enemy, move, "hard")), `${key}: ${name}`).toBe(was);
   }
-  for (const key of plain) for (const x of slots(of(key))) for (const a of moves(x).actions) expect(evenShare(game, fight(key), x.enemy, a.id)).toBe(1);
+  for (const key of plain) for (const x of slots(of(key))) for (const a of moves(x).actions) expect(evenShare(game, fight(key), x.enemy, a.id, "hard")).toBe(1);
 });

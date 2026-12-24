@@ -519,7 +519,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     {
       id: "make-a-card-better",
       q: "How do I make a card better?",
-      a: "Fix it at a Rest, in place of the healing. A Stash may offer to fix two, and three of a shop's cards are fixed already.",
+      a: "Fix it at a Rest, in place of the healing. A Stash may offer to fix two, and three of a shop's cards are fixed already. So are half the cards you're offered after a fight in Act 2, and from Act 3 on all but the rare ones.",
       also: ["How do I upgrade a card?", "How do I upgrade cards?", "How do I fix a card?", "How do I improve a card?", "Where do I upgrade cards?", "Where do I upgrade a card?", "Where do I fix a card?", "Where can I upgrade cards?", "Can I upgrade cards?", "Can I upgrade a card?", "Can I fix a card twice?"],
     },
   ],
