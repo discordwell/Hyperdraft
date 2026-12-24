@@ -133,8 +133,9 @@ export function wonStone({ room, unit }: WonPlaces): Stone {
   return { x: (on.x + w / 2) * unit, y: (on.y + 7) * unit, w: w * unit };
 }
 
-/** Who lies there: the last one she felled, or on a page come back to with no word of it, the last the fight names. */
+/** Who lies there: the last one she felled, or on a page come back to with no word of it, the last the fight names; null where the last of them left. */
 export function fellOn(m: Model): Fell | null {
+  if (m.fell === "nobody") return null;
   if (m.fell != null) return m.fell;
   const last = (m.shown ?? m.obs)?.won?.last ?? null;
   return last === null ? null : { enemy: last, i: 0, of: 1 };
