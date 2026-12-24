@@ -135,7 +135,7 @@ export const glyphs: GlyphSet & { readonly [N in GlyphName]: { readonly svg: str
   bursts: { svg: `${line("M8.2 5.2a8 8 0 1 0 7.6 0", 3)}${line("M8.2 5.2L6.5 1.5M15.8 5.2L17.5 1.5", 2.4)}${line("M12 8.5l-2.6 4h5.2l-2.6 4", 2)}`, title: "Bursts" },
   // The moon behind the Devil, as he has turned it: only its rim, half of it lit, and all of it.
   "moon-dark": { svg: `${ring(12, 12, 9, 1.8)}${dot(9, 9, 1.3)}${dot(14.6, 13.6, 1.7)}`, title: "Dark moon" },
-  "moon-half": { svg: `${ring(12, 12, 9, 1.8)}${fill("M12 3a9 9 0 0 1 0 18Z")}`, title: "Half moon" },
+  "moon-half": { svg: `${ring(12, 12, 9, 1.8)}${fill("M12 3a9 9 0 0 0 0 18Z")}`, title: "Half moon" },
   "moon-full": { svg: `<path d="M12 2.200a9.800 9.800 0 1 0 0 19.600 9.800 9.800 0 0 0 0-19.600ZM8.600 7a2 2 0 1 1 0 4 2 2 0 0 1 0-4ZM15 12.600a2.500 2.500 0 1 1 0 5 2.500 2.500 0 0 1 0-5Z" fill="currentColor" fill-rule="evenodd"/>`, title: "Full moon" },
   // Mends its models: a hammer.
   mends: { svg: `${fill("M5 3h9l4 3.5v2H5Z")}${line("M10 8v13.5", 3)}`, title: "Mends its models" },

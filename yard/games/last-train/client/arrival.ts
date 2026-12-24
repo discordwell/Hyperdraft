@@ -9,13 +9,14 @@ import { BEAT, FALLS_IN } from "../audio/roll.ts";
 import type { EncounterView } from "../../../packages/core/src/index.ts";
 import type { Settings } from "../../../packages/shell/src/game.ts";
 import { levelOf } from "../../../packages/shell/src/stage/level.ts";
+import { inMoon } from "./layout.tsx";
 import type { Model } from "./shape.tsx";
 import { ART } from "./shape.tsx";
 import { afloat, rigOf } from "./rail/ride.ts";
 import { BOSSES, HARD } from "./said.ts";
 
-/** What comes: a train on its own rails, a town on wheels, a rider, or a boat; and any foe of a hard fight. */
-export type Comer = "train" | "town" | "rides" | "boat" | "hard";
+/** What comes: a train on its own rails, a town on wheels, a rider, a boat, or the moon and he who walks into it (rail/lamp.ts); and any foe of a hard fight. */
+export type Comer = "train" | "town" | "rides" | "boat" | "rises" | "hard";
 
 /** Ms from the fight's page on. */
 export type Coming = {
@@ -97,7 +98,7 @@ export function comingOf(enc: Pick<EncounterView, "case" | "enemies">, settings:
   const boss = enc.enemies[0];
   if (!BOSSES.has(caseId) || boss === undefined) return null;
   const art = ART.foe(String(boss.enemy));
-  const how = afloat(art) ? "boat" : HOWS[rigOf(art) ?? "engine"];
+  const how = inMoon(String(boss.enemy)) ? "rises" : afloat(art) ? "boat" : HOWS[rigOf(art) ?? "engine"];
   if (levelOf(settings.motion) === "off") return { how, ...OFF };
   if (settings.speed === "instant") return { how, ...OFF };
   return { how, ...(again ? AGAIN : settings.speed === "normal" ? FULL : FAST) };

@@ -47,7 +47,10 @@ import { COAL, COAL_MS, fedFor, poursFor } from "./thrown.tsx";
 import { BOARDS, DRIVES_MS, DROPS_MS, HOOKED_MS, HOUSE_MS, RAMS_MS, SHOT_MS, TOWN_DROPS_MS, sizeOf, sizeTold, weightOf } from "./blow.ts";
 import { UP_AGAIN_MS } from "./arrival.ts";
 import { BOSSES } from "./said.ts";
+import { inMoon } from "./layout.tsx";
+import { LEAPS } from "./rail/leaps.ts";
 import { gaitOf } from "./rail/ride.ts";
+import { moonOf } from "./moonlight.ts";
 import { BLOCK, FIG, WIDE_STOP_MS, ZONE, atStation, cardKind, isHouse, isTakes, troubleOf } from "./shape.tsx";
 
 type At = Parameters<CueTable<Shape>["beats"]>[1];
@@ -423,11 +426,28 @@ const isBlow = (e: LtEvent): boolean => (isHit(e) ? e.target.unit === "player" :
  */
 function thrown(cue: "drives" | "throws", who: FigureId, events: readonly LtEvent[], i: number, held = false): Beat {
   const e = events[i];
+  return { beat: "scenery", cue: `${cue}:${isHit(e) ? sizeOf(e.amount) : 1}`, who, n: takenAt(events, i), ...(held ? { ms: DRIVES_MS } : {}) };
+}
+/** The flatcar whose carriage takes the blow told `i`-th, 0 for the engine. */
+function takenAt(events: readonly LtEvent[], i: number): number {
+  const e = events[i];
   const next = events.slice(i + 1);
   const more = next.findIndex(isBlow);
   const soak = next.slice(0, more < 0 ? next.length : more).find((x) => x.e === "soak");
-  const n = isHit(e) ? ((soak as Soak | undefined)?.flatcar ?? 0) : e !== undefined && isTrain(e) ? (flatcarOf(e) ?? 0) : 0;
-  return { beat: "scenery", cue: `${cue}:${isHit(e) ? sizeOf(e.amount) : 1}`, who, n, ...(held ? { ms: DRIVES_MS } : {}) };
+  return isHit(e) ? ((soak as Soak | undefined)?.flatcar ?? 0) : e !== undefined && isTrain(e) ? (flatcarOf(e) ?? 0) : 0;
+}
+
+/** How long the shadow the Devil throws from the moon is on its way to what it bites, by the moon's light: in the dark it only snaps. */
+const SHADE_MS = [500, 700, 700] as const;
+/** He pulls the cord, and the moon goes on to its next light: the page waits this long for it (rail/lamp.ts). */
+const CORD_MS = 400;
+/** The bell on his cord, and at full moon a cow is heard somewhere. */
+const cord = (light: number): readonly Beat[] => [heard("goes.bell", { rate: 0.62, gain: -8 }), ...(light === 2 ? [heard("cow.moo", { after: 220, rate: 0.9, gain: -5 })] : [])];
+/** One in the moon shows his next move, and the light goes on to it. A fight's first is there as he has come. */
+function moonTurns(e: Extract<GameEvent, { e: "intent" }>, within: readonly Block<LtEvent>[], at: At): readonly Beat[] {
+  const foe = e.actor === null || e.again === true || within.some((b) => b.block === "encounterStart") ? null : foeAt(e.actor as number, at);
+  const light = foe === null || foe.hp <= 0 ? null : moonOf(String(foe.enemy), e.action as string);
+  return light === null ? [] : [{ beat: "hold", ms: CORD_MS }, ...cord(light)];
 }
 
 /** A machine's next blow, on its way as the one before it has been seen. */
@@ -455,6 +475,9 @@ function actBeats(b: Block<LtEvent>, within: readonly Block<LtEvent>[], at: At):
   // Her train runs into the house: the blow is told by that (`houseBeats`).
   if (targets.length === 0 || isHouse(foe.enemy)) return [turn];
   const weight = foeWeight(foe.uid as number, at);
+  // The Devil in the moon stays there: it is a shadow that goes along the train to what he strikes (rail/lamp.ts).
+  const light = moonOf(String(foe.enemy), foe.intent?.action as string | undefined);
+  if (light !== null) return [turn, { beat: "attack", who, at: [...new Set(targets)], hits, swing: "shot", weight, stays: true, flies: SHADE_MS[light as 0 | 1 | 2], own: true }, { beat: "scenery", cue: `shade:${light}`, who, n: takenAt(events, events.findIndex(isBlow)) }];
   if (isMachine(foe)) {
     const first = events.findIndex(isBlow);
     const does = (es: readonly LtEvent[]): readonly Beat[] => es.flatMap((e) => eventBeats(e, at, [...within, b]));
@@ -859,10 +882,10 @@ const ofBoss = (at: At): boolean => at.before?.inner.screen.view === "encounter"
 /**
  * How a boss and what is his go, each by a way of his own (rail/falls.ts), and how long the replay waits for it: until he
  * lies there, and the land takes him while the page goes on. His crane goes with him, from the same moment; and the Devil
- * is thrown as his horse rears.
+ * is thrown as his horse rears. In the moon it is until that has gone up again behind her train.
  */
 const LIES_MS = 1200;
-const GOES_BY: Readonly<Record<string, number>> = { hangman: LIES_MS, company_town: LIES_MS, company_house: 450, bessemer: 1300, riverboat_queen: 1500, devil: 250, devil_aboard: 1500 } satisfies Partial<Record<FoeKey, number>>;
+const GOES_BY: Readonly<Record<string, number>> = { hangman: LIES_MS, company_town: LIES_MS, company_house: 450, bessemer: 1300, riverboat_queen: 1500, devil: 250, devil_aboard: 1500, devil_moon: LEAPS.up } satisfies Partial<Record<FoeKey, number>>;
 /** What is told after `e` in all of its step. */
 function toldAfter(e: LtEvent, within: readonly Block<LtEvent>[]): readonly LtEvent[] {
   const all = within[0] === undefined ? [] : flat(within[0]);
@@ -967,7 +990,7 @@ function eventBeats(e: LtEvent, at: At, within: readonly Block<LtEvent>[] = []):
   switch (e.e) {
     // The last boss, beaten: his horse rears, and the train and its next blow wait until he has said what he says.
     case "words":
-      return [{ beat: "pose", who: FIG.foe(e.enemy), pose: "hit" }, { beat: "hold", ms: 1200 + 260 * e.text.split(" ").length }];
+      return [{ beat: "pose", who: FIG.foe(e.enemy), pose: "hit" }, ...(inMoon(String(foeAt(e.enemy as number, at)?.enemy)) ? [{ beat: "scenery", cue: "hangs", who: FIG.foe(e.enemy) } as const] : []), { beat: "hold", ms: 1200 + 260 * e.text.split(" ").length }];
     case "soak":
       return toldWith(e, within.at(-1)) ? [] : soakBeats(e, within.at(-1), at);
     case "through":
@@ -997,6 +1020,8 @@ function eventBeats(e: LtEvent, at: At, within: readonly Block<LtEvent>[] = []):
       }
       return g.target.unit === "enemy" ? strikes(g, within, at) : [{ ...landed(g, fells(g, FIG.hero, within.at(-1))), ...intoHouse(e, within.at(-1)) }, ...comesAboard(e, within.at(-1), at)];
     }
+    case "intent":
+      return moonTurns(g, within, at);
     case "block":
       return g.delta > 0 ? [{ beat: "guard", who: whoOf(g.unit), amount: g.delta }] : [];
     case "status":

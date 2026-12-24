@@ -19,16 +19,18 @@ import type { Aspect, FoeSpot, LayoutInput, LtObs, LtView, Model, Spot, TrainLay
 import type { DrawnTrain } from "./road.tsx";
 import { BILL, NAILED, ridersOn, trainInFight, trainNow, trainWon } from "./road.tsx";
 import { ART, FIG, atStation, cardKind, pageObs } from "./shape.tsx";
+import type { Coming } from "./arrival.ts";
 import { comingIn } from "./arrival.ts";
 import { BOARDS } from "./blow.ts";
 import { BOSSES } from "./said.ts";
 import { encounterOf, foeRole, holdsFor, hookedBy, isUp, layoutInputOf, weightOf } from "./table.tsx";
-import { LEVER, RAIL, bareTrain, leverPlace, stepsTo, trainLayout, trainUnits } from "./layout.tsx";
+import { LEVER, MOON, RAIL, bareTrain, inMoon, leverPlace, stepsTo, trainLayout, trainUnits } from "./layout.tsx";
 import { STRIP } from "./strip.tsx";
 import { stripOf } from "./chart.tsx";
 import { isLow, nearEnd } from "./beds.ts";
 import { aboardOf } from "./rail/parts.ts";
 import type { HouseUp } from "./rail/house.ts";
+import type { LampUp } from "./rail/lamp.ts";
 import { startPage, startRail, startTrain } from "./start.tsx";
 import type { Night } from "./front.ts";
 import { BOARD_ART, INK_OF, goesOnWith, titleLayout } from "./front.ts";
@@ -135,6 +137,8 @@ export type Running = {
   readonly laid?: string;
   /** Where the house the Company Town threw will come down, while it is up (rail/house.ts `HouseUp`), in JSON; absent for none. */
   readonly house?: string;
+  /** The moon behind her train and who stands in it (rail/lamp.ts `LampUp`), in JSON; absent for none. */
+  readonly moon?: string;
 };
 
 /** The scene for a model at a box with the given pictures' aspects: null off a fight, and until the replay has folded the fight in. */
@@ -150,7 +154,7 @@ export function sceneOf(m: Pick<Model, "obs" | "shown" | "view"> & Partial<Pick<
   const lost = m.land !== undefined && m.land.fell === null;
   const hp = m.view.inner.hp;
   const hers: Pick<Running, "heat" | "over" | "low" | "out"> = lost ? { heat: 0, over: 1, out: 1 } : { heat: o.fight.train.heat, ...(hp <= 0 ? { out: 1 } : isLow(hp, o.inner.run.maxHp) ? { low: 1 } : {}) };
-  const scenery: Running = { page: "fight", act: actOf(o), rail: l.rail, engine: l.engine.box.w, flatcars: input.flatcars, ...hers, fight: o.inner.run.day, turn: m.view.inner.encounter.turn, aboard: JSON.stringify(aboardOf(m.view.cars, m.view.riding)), ...bearing(m.view, o, m.obs), ...(coming === null || coming.beside === 0 ? {} : { comes: coming.how }), ...houseUp(l, m.view) };
+  const scenery: Running = { page: "fight", act: actOf(o), rail: l.rail, engine: l.engine.box.w, flatcars: input.flatcars, ...hers, fight: o.inner.run.day, turn: m.view.inner.encounter.turn, aboard: JSON.stringify(aboardOf(m.view.cars, m.view.riding)), ...bearing(m.view, o, m.obs), ...(coming === null || coming.beside === 0 ? {} : { comes: coming.how }), ...houseUp(l, m.view), ...moonUp(l, input.foes, m.view, coming) };
   // A track laid higher than the painted place's own (layout.tsx `NEAR`) takes the place up with it.
   const raised = box.form === "phone" ? 0 : Math.round(RAIL * box.size.h) - l.rail;
   const { aboard, bills } = onBoard(trainInFight(o, Object.entries(m.view.cars).map(([f, card]) => ({ flatcar: Number(f), card: card ?? null }))), l);
@@ -161,6 +165,16 @@ export function sceneOf(m: Pick<Model, "obs" | "shown" | "view"> & Partial<Pick<
 function houseUp(l: TrainLayout, view: LtView): Pick<Running, "house"> {
   const f = l.foes.find((x) => isUp(view, x.uid));
   return f === undefined ? {} : { house: JSON.stringify({ who: f.id, x: f.feet.x, y: f.feet.y, h: f.height } satisfies HouseUp) };
+}
+
+/** The moon he stands in (`Running.moon`), or nothing: full while he is on his way into it, and then as the move he shows has it. */
+function moonUp(l: TrainLayout, foes: LayoutInput["foes"], view: LtView, coming: Coming | null): Pick<Running, "moon"> {
+  const by = foes.find((f) => inMoon(f.kind));
+  if (l.moon === undefined || by === undefined) return {};
+  const comes = coming === null || coming.beside === 0 ? null : coming.beside;
+  const { x, y, r } = l.moon;
+  const light = comes !== null ? 2 : (view.moon?.light ?? 2);
+  return { moon: JSON.stringify({ who: FIG.foe(by.uid), x, y, r, feet: y + MOON.feet * r, h: MOON.tall * r, light: light as LampUp["light"], ...(comes === null ? {} : { comes }) } satisfies LampUp) };
 }
 
 /** What the scenery reads of a fight's Block, its hooks, what is bet and what is laid (`Running`), each left out where there is none. */

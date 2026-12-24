@@ -24,7 +24,7 @@ import type { DesignBox, Point, Rect } from "../../../../packages/shell/src/game
 import type { Said } from "../../../../packages/shell/src/ui/Caption.tsx";
 import { CORNER_ROW } from "../../../../packages/shell/src/ui/Corner.tsx";
 import type { LeverPlace } from "../layout.tsx";
-import { CAR, COUPLING, DECK, DROP_UNDER, FLATCARS_MOST, LEVER, RIDER, crateRect, isRider, leverPress, leverRows, spread, stature, withComing, standsOn } from "../layout.tsx";
+import { CAR, CAR_MOST, COUPLING, DECK, DROP_UNDER, FLATCARS_MOST, LEVER, MOON, RIDER, crateRect, inMoon, isRider, leverPress, leverRows, moonOver, spread, stature, withComing, standsOn } from "../layout.tsx";
 import type { Aspect, CarSpot, FoePlace, FoeSpot, LayoutInput, Spot, TrainLayout } from "../shape.tsx";
 import { SIGHT } from "../ahead.tsx";
 import { PURSE_SIGN } from "../clopper.tsx";
@@ -89,8 +89,6 @@ const AHEAD_MOST = 0.36;
  * with what they mean to do beside them.
  */
 const CLEAR = { up: 4, least: 52 } as const;
-/** The tallest carriage's height, as a share of the engine's (the Powder Car's). */
-const CAR_MOST = 0.735;
 /** Foes alongside share the ground from this share of the width to the right edge (layout.tsx `ALONG_FROM`). */
 const ALONG_FROM = 0.42;
 const ALONG_SEEN = 0.8;
@@ -103,6 +101,13 @@ const COW = 0.31;
 const INTENT_OVER = INTENT.gap + INTENT.h + (TAP - INTENT.h) / 2;
 /** Daisy's least height on a phone: she is made out on her footplate however long the train (layout.tsx `HERO_LEAST`). */
 export const HERO_LEAST_PX = 30;
+
+/**
+ * The moon over the train on a phone (layout.tsx `MOON`): its middle, a share of the width; the least he stands in it,
+ * which the engine gives up its height for, down to `engine`. The track lies as low as the row of plates under it lets
+ * it, the train ends before the lever, and his plate stands beside the moon with what he means to do over it.
+ */
+const NIGHT = { x: 0.42, tall: 100, engine: 40 } as const;
 
 /** The painted backdrop: its size and its rail's row in it (art.tsx `RAIL_ROW`). */
 export const PLACE = { w: 1672, h: 941, rail: 0.39 } as const;
@@ -194,6 +199,7 @@ export function phoneLeverPlace(size: { readonly w: number; readonly h: number }
 export function phoneTrainLayout(box: Pick<DesignBox, "size">, input: LayoutInput, aspect: Aspect): PhoneTrainLayout {
   // Two as wide as the Hangman and the Hook Car on the lowest phone leave no room for two rows of chips: joined, they have it.
   const lowBox = ([false, true] as const).flatMap((joins) => LOW_WAYS.map((x) => ({ ...x, joins })));
+  if (input.foes.some((f) => inMoon(f.kind))) return arrange(box, input, aspect, { gaugeAt: "ground", beside: false, joins: false }).l;
   const ways: readonly Way[] = [...(phoneRows(box.size.w, box.size.h).clear ? COLUMNS : []), ...lowBox];
   let best: ReturnType<typeof arrange> | null = null;
   for (const which of ways) {
@@ -276,8 +282,14 @@ function arrange(box: Pick<DesignBox, "size">, input: LayoutInput, aspect: Aspec
   const column = way.column !== undefined;
   const [gaugeAt, beside] = way.column === undefined ? [way.gaugeAt, way.beside] : (["ground", false] as const);
   const { w: W, h: H } = box.size;
+  const night = input.foes.some((f) => inMoon(f.kind));
   const rows = phoneRows(W, H);
-  const { rail, tabH, bandY, groundFoot, alongPlateY, alongFeet } = rows;
+  const { tabH, bandY, groundFoot, alongPlateY, alongFeet } = rows;
+  const rail = night ? groundFoot - PLATE_H - PLATE_UNDER : rows.rail;
+  /** How high the carriages' chips stand over the rail with the engine `Eh` high. */
+  const chipsUp = (Eh: number): number => CAR_MOST * Eh + CHIP.gap + CHIP.h;
+  const engineMost = night ? Math.max(NIGHT.engine, Math.min(rows.engineMost, (rail - chipsUp(0) - BAR_H - MOON.top - NIGHT.tall) / CAR_MOST)) : rows.engineMost;
+  const moon = night ? moonOver(NIGHT.x * W, BAR_H + MOON.top, rail - chipsUp(engineMost) - MOON.top, MOON.r * H) : null;
   const bar: Rect = { x: 0, y: 0, w: W, h: BAR_H };
   const bandTop = groundFoot;
   const flatcars = Math.max(0, Math.min(FLATCARS_MOST, Math.floor(input.flatcars)));
@@ -299,11 +311,11 @@ function arrange(box: Pick<DesignBox, "size">, input: LayoutInput, aspect: Aspec
   const done: Rect = { x: leverAt.x, y: bandY, w: leverAt.w, h: tabH };
   const prompt: Rect = { x: leverAt.x, y: bandY - GAP - TAP, w: leverAt.w, h: TAP };
   const placeOf = (p: FoePlace): FoePlace => (p.at === "aboard" && (p.flatcar < 1 || p.flatcar > flatcars) ? { at: "alongside" } : p);
-  const foes = withComing(input.foes).map((f) => ({ ...f, place: placeOf(f.place), art: ART.foe(f.kind), h: foeH(f.kind) }));
+  const foes = withComing(input.foes).map((f) => ({ ...f, place: placeOf(f.place), art: ART.foe(f.kind), h: moon !== null && inMoon(f.kind) ? MOON.tall * moon.r : foeH(f.kind) }));
   const ahead = foes.filter((f) => f.place.at === "ahead");
   const past = column ? [] : ahead;
   /** The foes on the ground, left to right: those ahead first, then those alongside. */
-  const ground = [...(column ? ahead : []), ...foes.filter((f) => f.place.at === "alongside")];
+  const ground = [...(column ? ahead : []), ...foes.filter((f) => f.place.at === "alongside" && !inMoon(f.kind))];
 
   const rowY = rail + PLATE_UNDER;
   /** Where the row under the rail ends: on the shorter phones the lever's top reaches the row's foot. */
@@ -324,7 +336,7 @@ function arrange(box: Pick<DesignBox, "size">, input: LayoutInput, aspect: Aspec
     : ([0, 2, 1].map((i) => ({ x: pilesFrom + i * (PILE.w + PILE.gap), y: pileY, w: PILE.w, h: PILE.h })) as [Rect, Rect, Rect]);
   const pilesEnd = column ? gauge.x + gauge.w : piles[1].x + piles[1].w;
   /** Where the row under the rail begins: past the ash pan where that stands in it. */
-  const rowFrom = column && piles[2].y < rowY + PLATE_H + PLATE_GAP ? piles[2].x + piles[2].w + PLATE_GAP : SIDE;
+  const rowFrom = night ? pilesEnd + PLATE_GAP : column && piles[2].y < rowY + PLATE_H + PLATE_GAP ? piles[2].x + piles[2].w + PLATE_GAP : SIDE;
 
   // ---- the foes ahead on the rail past the cowcatcher, on a low phone: the room they take
   const units = 1 + (flatcars + 1) * (CAR + COUPLING);
@@ -346,8 +358,8 @@ function arrange(box: Pick<DesignBox, "size">, input: LayoutInput, aspect: Aspec
 
   // ---- the train: its largest size, then every vehicle shrunk by one share until the row fits
   const engineAspect = wide(ART.engine);
-  const most = rows.engineMost * engineAspect;
-  const room = W - SIDE - trainFrom;
+  const most = engineMost * engineAspect;
+  const room = (night ? leverAt.x - GAP : W - SIDE) - trainFrom;
   const El = Math.max(1, Math.min(most, room / units));
   const scale = El / most;
   const Eh = El / engineAspect;
@@ -478,6 +490,11 @@ function arrange(box: Pick<DesignBox, "size">, input: LayoutInput, aspect: Aspec
   const placed: Placed[] = foes.map((f): Placed => {
     const p = f.place;
     const w = f.h * wide(f.art);
+    if (moon !== null && inMoon(f.kind)) {
+      const feet = { x: moon.x, y: moon.y + MOON.feet * moon.r };
+      const plate: Rect = { x: moon.x + moon.r + GAP, y: moon.y - PLATE_ROW / 2 + TAP / 2, w: FOE_PLATE.column, h: PLATE_H };
+      return { id: FIG.foe(f.uid), art: f.art, feet, height: f.h, box: standing(feet, w, f.h), uid: f.uid, place: p, plate, row: true };
+    }
     if (p.at === "aboard") {
       const car = carSpots[p.flatcar - 1]!.spot;
       const feet = { x: inBox(car.feet.x, w), y: standsOn(car, f.h, BAR_H, rail) };
@@ -564,6 +581,7 @@ function arrange(box: Pick<DesignBox, "size">, input: LayoutInput, aspect: Aspec
   const unplacedNow = unplaced(intents);
   const foeSpots: FoeSpot[] = placed.map((f) => {
     const { row: _row, ...spot } = f;
+    if (moon !== null) return { ...spot, intent: { x: f.plate.x + f.plate.w / 2, y: f.plate.y - pad - 1 } };
     return { ...spot, intent: intents.get(f.uid) ?? at(f, f.feet.y - f.height - INTENT.gap) };
   });
   const gone = new Set(foes.flatMap((f) => (f.gone === true ? [f.uid] : [])));
@@ -579,6 +597,7 @@ function arrange(box: Pick<DesignBox, "size">, input: LayoutInput, aspect: Aspec
     caboose,
     hero: { id: FIG.hero, art: ART.hero, feet: heroFeet, height: heroH, box: heroBox, plate: heroPlate },
     foes: gone.size === 0 ? foeSpots : foeSpots.filter((f) => !gone.has(f.uid)),
+    ...(moon === null ? {} : { moon }),
     heat,
     drag: dragCount,
     hand: tabs,

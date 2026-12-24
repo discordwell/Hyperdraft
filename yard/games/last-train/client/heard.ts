@@ -118,6 +118,7 @@ export const FOES: Readonly<Record<string, Foe>> = {
   her_hook: { voice: "voice.crane", on: "iron", falls: "falls.machine", by: "by.hook", rate: 1.12 },
   devil: { ...RIDER, voice: "voice.devil" },
   devil_aboard: { voice: "voice.devil", on: "flesh", falls: "falls.devil", by: "by.whip" },
+  devil_moon: { voice: "voice.devil", on: "flesh", falls: "falls.devil", by: "by.whip" },
 };
 
 /** One with no row here yet: a boss by what it goes on (content/foes/rows.ts `stands`), any other a man. */
@@ -142,6 +143,8 @@ const GOES_BY: Readonly<Record<string, GoesBy>> = {
   riverboat_queen: { lies: "goes.bursts", parts: [["whistle.long", 0, { rate: 0.8, gain: -6, dip: 14 }], ["goes.bursts", 420, { rate: 1.1, dip: 18 }], ["goes.house", 640, { dip: 8 }], ["goes.ploughs", 880], ["falls.machine", 1150, { rate: 0.85, gain: -3 }]] },
   devil: { lies: "goes.horse", parts: [["goes.horse", 0, { alone: UP_AGAIN_MS + 250 }], ["goes.thrown", 480], ["goes.hat", UP_AGAIN_MS]] },
   devil_aboard: { lies: "goes.devil", parts: [["falls.devil", 0, { dip: 14 }], ["goes.devil", 700, { dip: 18 }], ["whistle.long", 1050, { gain: -5 }]] },
+  // He drops, and she whistles as she takes the moon; a cow is heard at the top of it, and each carriage as it is down again.
+  devil_moon: { lies: "goes.devil", parts: [["falls.devil", 0, { dip: 10, gain: -4 }], ["whistle.long", 520, { dip: 14 }], ["cow.moo", 1060, { rate: 0.9 }], ...[1150, 1290, 1430, 1570, 1710].map((after, i) => ["train.couple", after, { rate: 0.82 + 0.05 * i, gain: -2 }] as const), ["train.clatter", 1800]] },
 } satisfies Partial<Record<FoeKey, GoesBy>>;
 /** A boss with no fall of its own yet (rail/falls.ts `fallOf`). */
 const GOES_DOWN: GoesBy = { lies: "goes.bursts", parts: [["goes.screams", 200, { dip: 14 }], ["goes.ploughs", 500, { dip: 10 }], ["goes.bursts", 900, { dip: 18 }]] };

@@ -232,6 +232,8 @@ export type LtView = {
   readonly thrown: { readonly foe: number | null; readonly up: boolean; readonly met?: true } | null;
   /** The furnace that has burst in this fight: its pot is `cracked` from then on, and not yet while it is only about to go. */
   readonly burst: { readonly foe: number; readonly cracked: boolean } | null;
+  /** The foe with the moon behind it, and what a hit on it counts by the move it shows (moonlight.ts); null while it shows none. */
+  readonly moon: { readonly foe: number; readonly kind: string; readonly light: number | null } | null;
 };
 
 // ---- the views' own state ------------------------------------------------------------------------------------------
@@ -657,6 +659,8 @@ export type TrainLayout = {
   /** Daisy on the engine's open footplate, and her plate. */
   readonly hero: Spot & { readonly plate: Rect };
   readonly foes: readonly FoeSpot[];
+  /** The moon over the train, in a fight whose foe stands in it (layout.tsx `MOON`): its middle and its radius. */
+  readonly moon?: Point & { readonly r: number };
   /** The engine's Heat and the caboose's Drag, each a glyph and its number on its vehicle. */
   readonly heat: Rect;
   readonly drag: Rect;
