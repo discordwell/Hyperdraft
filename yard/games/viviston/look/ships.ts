@@ -205,8 +205,8 @@ export const isLevel = (kind: string): boolean => OWN[kind]?.level === true || O
 /** How heavy a loose piece of a ship of the Court is, 0 to 1; undefined: it has none. */
 export const heftIn = (kind: string, piece = 0): number | undefined => { const made = OWN[kind]?.made, it = made?.t === 'stone' ? made.pieces[piece] : undefined; return it === undefined ? undefined : heftOf(it); };
 /** How far one of the Court goes up, and to the left beside its number and its blow, in radii from its middle (`frame` in client/fight/hulls-types.ts). */
-export function frameOf(kind: string): { readonly top: number; readonly left: number; readonly over: number } | null {
-  const s = OWN[kind]; if (s?.made.t !== 'stone') return null; const k = s.long.far / s.w, { body, pieces } = s.made, all = [body, ...pieces.map((it) => it.cut)], left = (from: number): number => Math.max(0, ...all.filter(([, top]) => top < s.mid[1] - from / k).map(([x]) => (s.mid[0] - x) * k)); return { top: s.mid[1] * k, left: left(0.25), over: left(0.9) };
+export function frameOf(kind: string): { readonly top: number; readonly left: number; readonly over: number; readonly brow: number } | null {
+  const s = OWN[kind]; if (s?.made.t !== 'stone') return null; const k = s.long.far / s.w, { body, pieces } = s.made, all = [body, ...pieces.map((it) => it.cut)], left = (from: number): number => Math.max(0, ...all.filter(([, top]) => top < s.mid[1] - from / k).map(([x]) => (s.mid[0] - x) * k)); return { top: s.mid[1] * k, left: left(0.25), over: left(0.9), brow: (s.mid[1] - body[1]) * k };
 }
 export const isGreat = (kind: string): boolean => OWN[kind]?.great !== undefined;
 export const isPainted = (kind: string): boolean => kind in OWN || kind in SEVERAL;

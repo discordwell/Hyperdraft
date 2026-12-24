@@ -80,8 +80,8 @@ export type Hulls = {
   draw(hulls: readonly Hull[], now: number, calm: boolean): void;
   /** Its shield goes out in `after` seconds, because it is about to break. */
   falls?(id: string, after: number): void;
-  /** It breaks; the piece that is `wreck` in the next `draw` is one of its own. Null: nothing is left. Seconds until its hull tears, where it is, and those that a hand then takes to bring that piece down; `off`: where the middle of that piece is as it tears, from the middle of the ship; undefined: it is in pieces at once. */
-  breaks(id: string, wreck: string | null): { readonly tears: number; readonly hauls: number; readonly off: Spot } | undefined;
+  /** It breaks; the piece that is `wreck` in the next `draw` is one of its own. Null: nothing is left. Seconds until its hull tears, where it is, and those that a hand then takes to bring that piece down; `off`: where the middle of that piece is as it tears, from the middle of the ship; `comes`: so far down it has come by then in the hands on it, `since` it gave; undefined: it is in pieces at once. */
+  breaks(id: string, wreck: string | null): { readonly tears: number; readonly hauls: number; readonly off: Spot; readonly comes?: (since: number) => number } | undefined;
   /** It goes off, where it is in the last picture, and nothing of it is left. Whether that is seen: the board has a light of its own for it otherwise. */
   goesOff?(id: string): boolean;
   /** Something comes to its shield from there in `after` seconds, or rubs along it: hard, 0 to 1, and whose it is. Whether it has a shield that can show it. */
@@ -91,7 +91,7 @@ export type Hulls = {
   /** Of one of the Court: its body, which lies level, from the middle of the ship: from where to where it goes, how high its middle is, half as thick as it is, and its hollows for hands. Null: it has none, or has not been drawn (asked for so, 2026-12-24). */
   block?(id: string): { readonly left: number; readonly right: number; readonly y: number; readonly thick: number; readonly hollows: readonly Spot[] } | null;
   /** Of one of the Court, in radii from its middle: how far it goes up with what hangs over it; how far to the left beside its number and its blow, which are not to stand on stone; and `over`, beside its number alone, where what this turn leaves of it stands as well. Null: it is no such ship (asked for so, 2026-12-24). */
-  frame?(kind: string): { readonly top: number; readonly left: number; readonly over: number } | null;
+  frame?(kind: string): { readonly top: number; readonly left: number; readonly over: number; readonly brow: number } | null;
   /** Of one of the Court: how heavy a loose piece of a ship of this kind is, 0 to 1; undefined: it has none (look/stone.ts; asked for so, 2026-12-24). */
   heft?(kind: string, piece?: number): number | undefined;
   /** The pieces that came down since this was last asked, where the board says where they stand (`down`). */
@@ -116,7 +116,7 @@ export type Hulls = {
   before?(id: string, over: CanvasRenderingContext2D): void;
   /** Whether a ship of this kind is no more than a spar there; `along`: from its middle to its bow, in radii of the ship. */
   slim?(kind: string, along: number): boolean;
-  /** Whether a ship of this kind is one high wall of glass: a hand on it reaches up before that, and its arm lies before it as well (asked for so, 2026-12-24). */
+  /** Whether a ship of this kind is one high wall of glass, or a block with hollows for her hands: a hand on it reaches up before that, and its arm lies before it as well (asked for so, 2026-12-24). */
   tall?(kind: string): boolean;
   /** How a kind moves that is painted striking; null: its weapon is drawn by the board. */
   way?(kind: string): Way | null;

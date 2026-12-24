@@ -1004,6 +1004,7 @@ export class Stage {
   /** A hand with a part stands off the hull, so that the end of the part is on it: straight before the plates, and where her back is too near for that, from the side their lower face looks to (asked for so, 2026-12-23). */
   private worked(f: Foe, g: Grasp, size: number, { long, past }: { readonly long: number; readonly past: boolean }): Grasp {
     const { x, y } = /* one that lies level is met from below */ this.hulls?.block?.(f.id) != null ? { x: -1, y: 0 } : this.keel(f), side = x * y < 0 ? 1 : -1, square = Math.acos(Math.min(1, Math.abs(y) / (Math.hypot(x, y) || 1))), at = this.home.get(f.id) ?? this.p(f.id), room = (this.o.her.under(at.x + g.at.x)?.y ?? Infinity) - 34 * this.k - at.y - g.at.y;
+    /* what she holds in it reaches into the hollow, and her arm comes straight from below */ if (g.deep === true) { const low = Math.max(g.palm, Math.min(long * size, room)); return { ...g, palm: low, number: low }; }
     const plates = (turn: number): number => this.hulls?.plates?.(f.id, g.at, turn) ?? 0.5 * g.thick, way = (low: number): number => (side > 0 ? low : Math.PI - low), off = (turn: number): number => long * size + (past ? -plates(turn + Math.PI) : plates(turn));
     const turn = way(Math.min(square, Math.asin(Math.max(0.2, Math.min(1, room / off(way(square))))))), far = off(turn); return { ...g, palm: far, number: far, turn, thick: plates(turn), under: false };
   }
@@ -1073,7 +1074,7 @@ export class Stage {
       at.set(f.id, { x: p.x, y: p.y - Math.max(0, Math.min(short, p.y - this.bar - r - 29 * this.z)) });
     }
     // One with pieces that hang over it stands so low that all of them are seen (asked for so, 2026-12-24).
-    for (const f of off) { const p = at.get(f.id)!, frame = this.hulls?.frame?.(f.kind) ?? null; if (frame !== null) at.set(f.id, { x: p.x, y: Math.max(p.y, this.bar + frame.top * this.bulk(f)) }); }
+    for (const f of off) { const p = at.get(f.id)!, frame = this.hulls?.frame?.(f.kind) ?? null; if (frame !== null) at.set(f.id, { x: p.x, y: Math.max(p.y, this.bar + frame.top * this.bulk(f), /* and one whose block is higher than its ring has room over it for what is said there */ frame.brow > 1 ? this.bar + frame.brow * this.bulk(f) + 28 * this.z : 0) }); }
     // Far back is a little higher.
     for (const f of late) { const p = at.get(f.id) as Spot; at.set(f.id, { x: p.x, y: Math.max(this.bar + 0.62 * this.bulk(f), p.y - 0.3 * this.bulk(f)) }); }
     this.inWall(v, at, () => true); const slab = slabIn(v); if (slab !== undefined && !this.drags(slab.id)) { const q = this.slabs.lies(this.sky); at.set(slab.id, { x: q.x, y: q.y }); }
@@ -2192,7 +2193,7 @@ export class Stage {
   }
   /** The top of its ring, where its pull is written. */
   /** It lies on her flank before a rib, and her hands come down on it: what is written of it stands under it. */
-  private catchAt(f: Foe): Spot { if (this.great(f) && this.uncatchable(f)) { const m = this.mark(f); return { x: m.x, y: m.y + 63 * this.z }; } const p = this.phone ? this.nudged(f) : this.p(f.id); return { x: p.x, y: Math.max(this.bar + (this.phone ? 8 : 14 * this.z), p.y - this.radius(f.id) - 15 * this.z) }; }
+  private catchAt(f: Foe): Spot { if (this.great(f) && this.uncatchable(f)) { const m = this.mark(f); return { x: m.x, y: m.y + 63 * this.z }; } const p = this.phone ? this.nudged(f) : this.p(f.id); return { x: p.x, y: Math.max(this.bar + (this.phone ? 8 : 14 * this.z), p.y - this.radius(f.id) * /* not on its stone */ Math.max(1, this.hulls?.frame?.(f.kind)?.brow ?? 0) - 15 * this.z) }; }
   /** One of several hands on one wound: its number is not written, for the wound itself says what comes of them all (asked for so by the lead, 2026-12-22). */
   private shares(v: Fight, a: Hand): boolean { return a.on !== null && isWound(a.on) && this.hot !== a.id && this.grab?.id !== a.id && this.grab?.hand !== a.id && handsOn(v, a.on).length > 1; }
   /** It moves with the pointer: its number gives way to the others, and none of them to it. */
@@ -3316,7 +3317,7 @@ export class Stage {
     /* with the wall go its shutters, and the hands on them */ const all = (this.view as Fight).arms.filter((a) => a.on === id || (slab?.kind === HAS_GATES && foeOf(this.view as Fight, a.on)?.kind === GATE));
     const gone = gives?.tears ?? 0, /* it stands still first and makes that good afterwards (`halts`) */ wall = gone === 0 ? undefined : Math.round((1000 * (gone < 2.5 * HALT ? HALT + (gone - 0.1 * HALT) / 1.6 : gone)) / this.rate);
     if (into !== null) { const n = this.takesIn(this.view as Fight, [[into, p.x]]).get(into); if (n === undefined) this.racked.delete(into); else this.racked.set(into, n); }
-    /* on trial it hangs bent in all of them until it tears, and then in the one that has it (asked for so, 2026-12-24) */ if (this.trial) { const { tears, hauls, off } = gives ?? { tears: 0, hauls: HAULS, off: { x: 0, y: 0 } }; this.bringing.breaks(into ?? id, { x: p.x + off.x, y: p.y + off.y }, this.now, { tears, hauls }, by === null ? null : { id: by, at: this.p(by) }, new Map(all.flatMap((a) => (a.id === by ? [] : [[a.id, { ...this.p(a.id) }]])))); for (const a of all) { const q = this.pos.get(a.id); this.fists.set(a.id, this.now + tears + (a.id === by ? hauls + 0.05 : 0)); if (q !== undefined) q.shake = 1; } return wall; }
+    /* on trial it hangs bent in all of them until it tears, and then in the one that has it (asked for so, 2026-12-24) */ if (this.trial) { const { tears, hauls, off, comes } = gives ?? { tears: 0, hauls: HAULS, off: { x: 0, y: 0 } }; this.bringing.breaks(into ?? id, { x: p.x + off.x, y: p.y + off.y }, this.now, { tears, hauls, ...(comes === undefined ? {} : { comes }) }, by === null ? null : { id: by, at: this.p(by) }, new Map(all.flatMap((a) => (a.id === by ? [] : [[a.id, { ...this.p(a.id) }]])))); for (const a of all) { const q = this.pos.get(a.id); this.fists.set(a.id, this.now + tears + (a.id === by ? hauls + 0.05 : 0)); if (q !== undefined) q.shake = 1; } return wall; }
     for (const a of all) { const q = this.pos.get(a.id), at = this.p(a.id), long = Math.hypot(at.x - p.x, at.y - p.y) || 1; this.opens(a.id); if (q !== undefined) { q.vx += ((at.x - p.x) / long) * 620 * this.z; q.vy += ((at.y - p.y) / long) * 620 * this.z; } }
     return wall;
   }

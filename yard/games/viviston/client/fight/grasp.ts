@@ -16,6 +16,7 @@ export type Grasp = {
   /** Half as thick as the hull is there. */ readonly thick: number;
   readonly under: boolean;
   /** It is a spar there and no hull: her fingers close round it. */ readonly slim: boolean;
+  /** It lies in a hollow of a block. */ readonly deep?: true;
 };
 
 /** Half the breadth of a palm that would be `free` when it holds nothing. `bow`: from the middle of the ship to its bow. */
@@ -29,7 +30,7 @@ export function grasp(i: number, bow: Spot, size: number, px: number, spar: (alo
 
 /** The i-th of `n` hands on a block that lies level, from the left: each in a hollow of its own, as long as there is one for each, or side by side with their fingers on its front, and all from below. Null: it is too short for so many (asked for so, 2026-12-24). */
 export function onBlock(i: number, n: number, { left, right, y, thick, hollows }: { readonly left: number; readonly right: number; readonly y: number; readonly thick: number; readonly hollows: readonly Spot[] }, size: number, px: number): Grasp | null {
-  const own = { turn: Math.PI / 2, under: false, slim: false }, hollow = n > hollows.length ? undefined : hollows[/* one alone is in the middle */ n === 1 ? Math.floor(hollows.length / 2) : i]; if (hollow !== undefined) return { ...own, at: hollow, palm: 0.6 * size, number: 1.7 * size + 0.3 * px, thick: 0.2 * size };
+  const own = { turn: Math.PI / 2, under: false, slim: false }, hollow = n > hollows.length ? undefined : hollows[/* one alone is in the middle */ n === 1 ? Math.floor(hollows.length / 2) : i]; if (hollow !== undefined) return { ...own, deep: true, at: hollow, palm: 0.6 * size, number: 1.7 * size + 0.3 * px, thick: 0.2 * size };
   const step = (right - left) / n, palm = thick + 0.35 * size; return step < 2.4 * size ? null : { ...own, at: { x: left + step * (n === 1 ? /* its door is seen */ 0.36 : i + 0.5), y }, palm, number: Math.max(palm + 1.1 * size, thick + 0.62 * px), thick };
 }
 

@@ -1,7 +1,7 @@
 // A ship comes apart: the half of it that nobody keeps, the plates that were over the break, and for one that goes off the light of it and its tanks. Nothing falls out here and nothing slows down: all of it turns over and goes on until it is gone.
 import { clamp } from './art.ts';
 import { drifts, path, type P, slabs } from '../client/fight/stone.ts';
-import { folds } from './hauled.ts';
+import { folds, hauledTo } from './hauled.ts';
 import { amid, type Art, paintHalf, paintPlate, paintShip, QUIET, turnedBy } from './hull.ts';
 import { forPage, isBeaten, type Pane, type Ship, type Torn } from './ships.ts';
 import { HOUSE, isOfHouse, LOOSE, ofHouse, type OfHouse, type Piece, piece as loose, SHEET, splinter } from './splinter.ts';
@@ -18,8 +18,6 @@ export const AT_ONCE = { holds: 0, bent: 0, held: false, open: 0 } as const;
 export const BREAKS = 2.6;
 /** And of one that is of stone: it is heavy and goes slowly. */
 export const CRACKS = 3.6;
-/** So long a block hangs in one piece in the hands that haul it off, before it gives between them (asked for so, 2026-12-24). */
-export const PULLED = 0.5;
 type G = CanvasRenderingContext2D;
 const chance = (seed: number, i: number): number => { const v = Math.sin(seed * 913.7 + i * 12.9898) * 43758.5453; return v - Math.floor(v); };
 /** How far something is that was struck off: quick at first, and then on and on. */
@@ -106,7 +104,7 @@ function broken(art: Art, p: Parting, made: Stone, d: number): readonly Chunk[] 
 }
 /** Stone cracks clean through, its light is out, and its pieces part slowly (asked for so, 2026-12-24). */
 function cracks(g: G, art: Art, p: Parting, made: Stone, since: number, d: number): void {
-  const t = since - p.holds, pulls = p.holds === 0 ? 0 : clamp(since / p.holds) ** 2 * 22 * (p.k * p.s.w) / 420; if (t < 0) { g.setTransform(d, 0, 0, d, p.at.x * d, (p.at.y + pulls) * d); g.rotate(p.turn + 0.004 * Math.sin(since * 80)); g.scale(p.k, p.k); g.translate(-p.s.mid[0], -p.s.mid[1]); paintShip(g, art, p.s, { ...QUIET, lit: 1 - clamp(since / 0.2) }); return; }
+  const t = since - p.holds, pulls = p.holds === 0 ? 0 : hauledTo(since) * p.k * p.s.w; if (t < 0) { g.setTransform(d, 0, 0, d, p.at.x * d, (p.at.y + pulls) * d); g.rotate(p.turn); g.scale(p.k, p.k); g.translate(-p.s.mid[0], -p.s.mid[1]); paintShip(g, art, p.s, { ...QUIET, lit: 1 - clamp(since / 0.2) }); return; }
   const { s, k } = p, z = (k * s.w) / 420, all = chunks.get(p) ?? broken(art, p, made, d); chunks.set(p, all);
   for (const { im, bright, from, size, at, v, spin, slow } of all) {
     const far = drifts(t, slow), draws = (it: HTMLCanvasElement): void => g.drawImage(it, from[0] - at[0], from[1] - at[1], size[0], size[1]); g.setTransform(d, 0, 0, d, p.at.x * d, (p.at.y + pulls) * d); g.rotate(p.turn); g.translate(v[0] * far * z, v[1] * far * z); g.scale(k, k);

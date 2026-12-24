@@ -3,20 +3,20 @@
 import { comesDown, comesOver, HAULS, SAID } from "../../look/hauled.ts";
 import type { Spot } from "./arms-types.ts";
 
-type One = { from: Spot; /** Where its hand was on it as it set out, from its middle. */ readonly grip: Spot | null; /** When it sets out. */ since: number; takes: number; /** The hand that has it; null: nobody has it, and it drifts off as it tears. */ readonly by: string | null; /** The other hands that were on the ship, and where: they let go as it tears. */ hands: ReadonlyMap<string, Spot>; /** That it is about to land has been told. */ told: boolean };
+type One = { from: Spot; /** So far down it comes in the hands on it until it tears, so long after it gave. */ readonly comes: (now: number) => number; /** Where its hand was on it as it set out, from its middle. */ readonly grip: Spot | null; /** When it sets out. */ since: number; takes: number; /** The hand that has it; null: nobody has it, and it drifts off as it tears. */ readonly by: string | null; /** The other hands that were on the ship, and where: they let go as it tears. */ hands: ReadonlyMap<string, Spot>; /** That it is about to land has been told. */ told: boolean };
 
 export class Bringing {
   private readonly all = new Map<string, One>();
   /** `tears`: seconds until the hull does. */
-  breaks(id: string, from: Spot, now: number, { tears, hauls }: { readonly tears: number; readonly hauls: number }, by: { readonly id: string; readonly at: Spot } | null, hands: ReadonlyMap<string, Spot>): void { this.all.set(id, { from, grip: by === null ? null : { x: by.at.x - from.x, y: by.at.y - from.y }, since: now + tears, takes: hauls, by: by?.id ?? null, hands, told: false }); }
+  breaks(id: string, from: Spot, now: number, { tears, hauls, comes = () => 0 }: { readonly tears: number; readonly hauls: number; readonly comes?: (since: number) => number }, by: { readonly id: string; readonly at: Spot } | null, hands: ReadonlyMap<string, Spot>): void { this.all.set(id, { from, comes: (at) => comes(Math.min(at - now, tears)), grip: by === null ? null : { x: by.at.x - from.x, y: by.at.y - from.y }, since: now + tears, takes: hauls, by: by?.id ?? null, hands, told: false }); }
   /** From here it is brought somewhere else, `after` so many seconds; one that still hangs in its ship goes there from the start. */
-  turns(id: string, by: string, from: Spot, now: number, after: number): void { const one = this.all.get(id); if (one !== undefined && now < one.since) return; this.all.set(id, { from, grip: null, since: now + after, takes: HAULS, by, hands: new Map(), told: false }); }
+  turns(id: string, by: string, from: Spot, now: number, after: number): void { const one = this.all.get(id); if (one !== undefined && now < one.since) return; this.all.set(id, { from, comes: () => 0, grip: null, since: now + after, takes: HAULS, by, hands: new Map(), told: false }); }
   drops(id: string): void { this.all.delete(id); }
   has(id: string | null): boolean { return id !== null && this.all.has(id); }
   /** How much of its time has gone by, 0 to 1; 1 once it is there. */
   part(id: string, now: number): number { const one = this.all.get(id); return one === undefined ? 1 : Math.max(0, Math.min(1, (now - one.since) / one.takes)); }
   /** Where it is on its way to there. */
-  at(id: string, to: Spot, now: number): Spot { const one = this.all.get(id); if (one === undefined) return to; const u = this.part(id, now), { from } = one; return { x: from.x + (to.x - from.x) * comesOver(u), y: from.y + (to.y - from.y) * comesDown(u) }; }
+  at(id: string, to: Spot, now: number): Spot { const one = this.all.get(id); if (one === undefined) return to; const u = this.part(id, now), { x } = one.from, y = one.from.y + one.comes(now); return { x: x + (to.x - x) * comesOver(u), y: y + (to.y - y) * comesDown(u) }; }
   /** Where the hand that hauls it is, from its middle: first where it held the ship, and then round it to where it holds what it carries (`to`): it pulls it down from below and sets it in from above. */
   grip(id: string, to: Spot, now: number): Spot {
     const was = this.all.get(id)?.grip ?? null; if (was === null) return to;
@@ -25,7 +25,7 @@ export class Bringing {
   /** What a hand hauls. */
   of(hand: string): string | null { for (const [id, one] of this.all) if (one.by === hand) return id; return null; }
   /** The hands that are still on a hull that has not torn, and where. */
-  holding(now: number): readonly (readonly [hand: string, at: Spot])[] { return [...this.all.values()].flatMap((one) => (now < one.since ? [...one.hands] : [])); }
+  holding(now: number): readonly (readonly [hand: string, at: Spot])[] { return [...this.all.values()].flatMap((one) => (now < one.since ? [...one.hands].map(([hand, { x, y }]) => [hand, { x, y: y + one.comes(now) }] as const) : [])); }
   /** What has happened by now: which hands let go, what is about to land, and what lies there. `has`: whether that hand still has it; what nobody has any more is left to drift. */
   goesOn(now: number, has: (id: string, by: string) => boolean): { readonly opens: readonly string[]; readonly nears: readonly { readonly id: string; readonly in: number }[]; readonly lands: readonly string[] } {
     const opens: string[] = [], nears: { readonly id: string; readonly in: number }[] = [], lands: string[] = [];
