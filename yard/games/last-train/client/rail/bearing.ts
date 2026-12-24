@@ -16,8 +16,8 @@ import type { Track } from "./falls.ts";
 import { valueAt } from "./falls.ts";
 import type { Marks } from "./marks.ts";
 import { out, over, thud } from "./marks.ts";
-import { gaitOf, onBack } from "./ride.ts";
-import { DOGS, Steps, Stumbles, stumblerOf } from "./stumble.ts";
+import { DOGS, gaitOf, onBack, stumblerOf } from "./ride.ts";
+import { Steps, Stumbles } from "./stumble.ts";
 
 const DEG = Math.PI / 180;
 /** The spring up: so long before its drawing changes and so long after, so high, and so far over. */
