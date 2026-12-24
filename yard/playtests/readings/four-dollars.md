@@ -1,4 +1,4 @@
-# Harrow, 1931: the live build (a3d69da74), read by 07:02 UTC on 24 December 2026
+# Harrow, 1931: the live build (a3d69da74), read by 07:00 UTC on 24 December 2026
 
 - **A strong human should win between four and five runs in ten on Hard.** Our strongest test player won 9 of 20 on the rules of be386efbf. The rooms changed since were played one by one; no whole runs were counted on them.
 - **The deck decides the run.** The same player wins none of 20 with the starting deck alone, 2 with cards taken by chance, and 9 when it chooses.
