@@ -1507,7 +1507,8 @@ export function stillPointed(el: { matches(q: string): boolean; querySelector(q:
 export function watchPointed(win: Pick<EventTarget, "addEventListener" | "removeEventListener">, pointedNow: () => boolean, clear: () => void, later: (f: () => void) => () => void): () => void {
   let cancel = (): void => {};
   const read = (e: Event): void => {
-    if ((e as PointerEvent).pointerType === "mouse" && !moved(e as PointerEvent)) return;
+    const by = e as globalThis.PointerEvent;
+    if (by.pointerType === "mouse" && !moved(by)) return;
     cancel();
     cancel = later(() => {
       if (!pointedNow()) clear();
