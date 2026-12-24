@@ -95,6 +95,8 @@ const PAINTED: Readonly<Record<string, Omit<Handed, 'like'>>> = {
 export const partOf = (find: string): string | null => PICTURE[find] ?? null;
 /** The hand that has this find, and its picture; null: it has none of its own yet. */
 export function partIn(find: string): { readonly hand: Handed; readonly src: string } | null { const name = PICTURE[find] ?? '', hand = PAINTED[name]; return hand === undefined ? null : { hand: { ...hand, like: (LIKE.high * hand.knuckles) / LIKE.knuckles }, src: url(name.startsWith('arm-') ? name : `part-${name}`) }; }
+/** Every part that has a painted hand of its own. */
+export const inHands = (): readonly string[] => Object.keys(PICTURE).filter((id) => PAINTED[PICTURE[id]!] !== undefined);
 /** How far its picture goes out to both sides of the wrist (`beside.ts`). */
 export const outlineOf = (find: string): (typeof BESIDE)[string] | null => BESIDE[PICTURE[find] ?? ''] ?? null;
 /** Her hand with this very part, or that is this part, wherever one is shown, at a dock and in the wiki alike: a hand of her own that is not painted yet is a plain one. Null: it was taken and has no picture in a hand yet (asked for so, 2026-12-23). */
