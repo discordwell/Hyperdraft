@@ -345,17 +345,18 @@ function headEnd(l: BenchLay, head: Head): number {
 /**
  * Where her engine stands behind `n` kinds of her deck laid out so high that they would leave its funnel and its cab's roof
  * alone in sight, as they are on a phone and in two rows: past their head, as large as the room over the cards has the
- * whole of it, its wheels just behind them. `long`: her engine's length over its height. Null: one row on a desk, over
- * which she stands as ever.
- * Regression (the look at the stops, 2026-12-23): the funnel and the roof stood on the cards as if they were theirs, and on
- * a phone REMOVE A CARD lay across her engine and Daisy.
+ * whole of it, wheels and rail. `long`: her engine's length over its height. Null: one row on a desk, over which she
+ * stands as ever.
+ * Regressions (two looks, 2026-12-23): the funnel and the roof stood on the cards as if they were theirs, and on a phone
+ * REMOVE A CARD lay across her engine and Daisy; then the cards cut her whole train off at the wheels.
  */
 export function overCards(box: DesignBox, n: number, what: BenchFor, by: Beside, head: Head, long: number): OnRail | null {
   const l = benchLay(box, n, what, by);
   if (n === 0 || (!l.phone && l.rows === 1)) return null;
   const cards = l.rolls === null ? l.cards[0]!.y : l.rolls.r.y + l.cards[0]!.y;
-  const tall = (cards - l.top - (l.phone ? 4 : 10 * l.s)) / 0.9;
-  return { rail: cards + 0.1 * tall, x: headEnd(l, head) + (l.phone ? 12 : 30 * l.s), w: tall * long };
+  const rail = cards - (l.phone ? 3 : 10 * l.s);
+  const tall = rail - l.top - (l.phone ? 2 : 6 * l.s);
+  return { rail, x: headEnd(l, head) + (l.phone ? 12 : 30 * l.s), w: tall * long };
 }
 
 /** The rail's row inside the engine shed, and her engine on it: its front and its length. */

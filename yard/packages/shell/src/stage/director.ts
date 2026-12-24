@@ -1647,10 +1647,14 @@ export class Director {
     return middle < 0 ? middle : null;
   }
 
-  /** How far a figure goes before its blow, in px as drawn: its step out, and one on wheels up to its victim's line too. */
+  /**
+   * How far a figure goes before its blow, in px as drawn: its step out, and one on wheels, or that springs, up to its
+   * victim's line too. Regression (a player's look, 2026-12-24): a big man right under the one he struck sprang 300 px up
+   * in two frames, for his way out alone was none.
+   */
   private wayTo(a: Rig, v: Rig, pose: string): number {
     const out = this.approachOf(a, v, pose);
-    return swerves(a) ? Math.hypot(this.overIt(a, v, pose) ?? out, this.leapOf(a, v)) : out;
+    return swerves(a) || springs(a) ? Math.hypot(this.overIt(a, v, pose) ?? out, this.leapOf(a, v)) : out;
   }
 
   /** The pose a blow is reckoned in: a raise's chop where it has no contact pose, else the blow's. */
@@ -2286,6 +2290,10 @@ export class Director {
     // A walk back from the blow before never starts: this blow lands first.
     if (a.walk !== null && a.walk.t0 >= t) a.walk = null;
     const big = a.weight === "heavy" || a.weight === "boss";
+    // The ground is under its feet: one up in a leap throws no dust up from it.
+    const stamps = (size: number): void => {
+      if (a.leap.at(t) === 0 || swerves(a)) this.dust(a, t, size);
+    };
     // Contacts of several blows alternate high and low, and the lean with them.
     const alt = a.hits > 1 ? (a.hits % 2 === 0 ? -1.5 : 1.5) * DEG : 0;
     const kind = a.throws ?? "blow";
@@ -2329,19 +2337,19 @@ export class Director {
       a.tilt.set(t, this.lv(10 * DEG) + alt).to(recoilAt, 180, this.lv(2 * DEG), ease.out);
       a.lift.set(t, 10 * s).to(recoilAt, 180, 0, ease.out);
       a.squash.set(t, 0.08).to(recoilAt, 180, 0, ease.out);
-      if (big) this.dust(a, t, 0.8);
+      if (big) stamps(0.8);
     } else if (big) {
       // The slam: down onto the blow, dust at the front foot.
       a.tilt.set(t, this.lv(7 * DEG) + alt).to(recoilAt, 180, this.lv(2 * DEG), ease.out);
       a.lift.set(t, 6 * s).to(recoilAt, 180, 0, ease.out);
       a.squash.set(t, 0.1).to(recoilAt, 220, 0, ease.out);
-      this.dust(a, t, 1);
+      stamps(1);
     } else {
       a.tilt.set(t, this.lv(6 * DEG) + alt).to(recoilAt, 120, this.lv(1.5 * DEG), ease.out);
       a.lift.set(t, 0);
       // Stretched along the blow.
       a.squash.set(t, -0.06).to(recoilAt, 120, 0, ease.out);
-      if (kind === "bite") this.dust(a, t, 0.5);
+      if (kind === "bite") stamps(0.5);
     }
     // It lands in its victim as drawn on the number's frame, from a step out or from where it stood (BRIEF 5.4).
     if (a.leap.final() !== 0 && !more) {

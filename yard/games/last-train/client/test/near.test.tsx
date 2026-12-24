@@ -10,7 +10,7 @@ import type { Store } from "../../../../packages/shell/src/app/store.ts";
 import type { Form } from "../../../../packages/shell/src/layout/screens.ts";
 import { TAKE_OUT } from "../../../../packages/shell/src/ui/TakeOut.tsx";
 import { KEYS_AT, meantBefore } from "../keys.ts";
-import { leverAt, middleIn, overCards, PLATE, plateNeeds, shopLay } from "../near.ts";
+import { benchLay, leverAt, middleIn, overCards, PLATE, plateNeeds, shopLay } from "../near.ts";
 import { WHY_AT } from "../../../../packages/shell/src/ui/refused.ts";
 import { ATTR } from "../../../../packages/shell/src/page.ts";
 import { TAP_WHOLE } from "../../../../packages/shell/src/ui/Tip.tsx";
@@ -161,8 +161,10 @@ describe("her engine behind her deck laid out", () => {
           expect(at.w, where).toBeGreaterThan(40);
           expect(at.x, where).toBeGreaterThan(form === "phone" ? 150 : 300);
           expect(at.x + at.w, where).toBeLessThan(box.size.w);
-          // Its top is on the page.
+          // Its top is on the page, and it stands on its rail over the cards.
           expect(at.rail - at.w / LONG, where).toBeGreaterThanOrEqual(0);
+          const l = benchLay(box, n, what, by);
+          expect(at.rail, where).toBeLessThan(l.cards[0]!.y + (l.rolls?.r.y ?? 0));
         }
     }
     expect(overCards(boxAt({ w: 1728, h: 934 }, "desk"), 5, "shop", {}, { title: "REMOVE A CARD", price: true }, LONG)).toBeNull();
