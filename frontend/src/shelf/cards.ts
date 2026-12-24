@@ -32,11 +32,11 @@ const GAMES: readonly CardGame[] = [
     news: { said: 'The last page says why you lost', at: '2026-12-24T02:41:00Z' } },
   { id: 'mtg', name: 'Magic', line: 'You’re a wizard with twenty life. So are they. Get them to nothing first.',
     faces: ['mtg/art/Nova Hellkite', 'mtg/art/Sentinel of the Nameless City'],
-    news: { said: 'Point at any sign: it says what it means', at: '2026-12-24T00:34:18Z' } },
+    news: { said: '“Not here again” says what it does', at: '2026-12-24T03:21:38Z' } },
   { id: 'draft', name: 'Draft', line: 'Four of you open packs. Take two cards, pass the rest, build a deck and beat the other three.',
-    news: { said: 'A fight shows how it truly ends', at: '2026-12-24T02:33:50Z' } },
+    news: { said: 'One click on a creature crews', at: '2026-12-24T03:21:38Z' } },
   { id: 'yugioh', name: 'Yu-Gi-Oh!', line: 'You’re a duelist, and they’ve laid a card face down. Attack anyway, or say what it is and break it.',
-    news: { said: 'Draw a spell straight up to play it', at: '2026-12-24T02:27:14Z' } },
+    news: { said: 'A first lesson: five steps in a real match', at: '2026-12-24T03:00:04Z' } },
   { id: 'minecraft', name: 'Minecraft', line: 'You’ve got a base with a bed in it. Dig, build, and send your mobs at theirs. Monsters come at night.',
     news: { said: 'What you cannot strike says why', at: '2026-12-24T02:36:01Z' } },
   { id: 'cats', name: 'Cats', line: 'You’ve got a house full of cats, and everybody wants the couch. Win a round and both cats come home with you.',
@@ -50,7 +50,7 @@ const GAMES: readonly CardGame[] = [
   { id: 'clankers', name: 'Clankers', line: 'You build robots. Whatever gets knocked off one lands in the yard, and anybody can bolt it back on.',
     news: { said: 'A part says why it does not fit', at: '2026-12-24T02:21:28Z' } },
   { id: 'finance', name: 'Finance', line: 'You’re a trader living on borrowed money. Debt makes your people hit harder, and you pay for it every day.',
-    news: { said: 'On their cards, “you” means you', at: '2026-12-23T23:02:59Z' } },
+    news: { said: 'Attack: half the way is enough', at: '2026-12-24T03:11:26Z' } },
 ];
 
 /** What the frame all of them share has brought: said over every game whose own news is older. */

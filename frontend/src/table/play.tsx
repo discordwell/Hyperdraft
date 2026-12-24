@@ -11,7 +11,7 @@
  */
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { flushSync } from 'react-dom';
-import { Here, NOT_YET, POINTER, type Grip, type Look, type Note, type Play } from './here';
+import { Here, NEAR, NOT_YET, POINTER, type Grip, type Look, type Note, type Play } from './here';
 import type { GameModule } from './module';
 import { PRESS_MS, besideRead, dataset, lookOf, useReading } from './reading';
 import type { Board, Move } from './types';
@@ -36,8 +36,6 @@ const staysLit = (table: Table, made: Move | null): ReadonlySet<string> => {
   return new Set(page.moves.flatMap((m) => (m.source !== null && m.source !== made?.source && can(m) ? [m.source] : [])));
 };
 
-/** px a thing let go beside what it can be aimed at still finds it: a fingertip, or the gap between two units. */
-const NEAR = { finger: 34, mouse: 14 };
 const REST_MS = 60; // the pointer has come to rest: ask what the move would do
 const STILL = 22; // px apart two touches still are one place
 const SLACK = 7; // px a finger or mouse may wander in a tap
@@ -678,10 +676,12 @@ export function PlayProvider({ game, table, children, strip, over }: {
       // What is held is given to what is touched (a finger is shown first). Where nothing is held, the first only points it out.
       const shown = s.hold ? s.aim : s.mark, same = (one: Move[] = [], other: Move[] = []) => one.length === 1 && other.length === 1 && one[0] === other[0];
       const second = (s.hold && !touch) || shown === spot || (shown !== null && same(s.asked.spots.get(shown), s.asked.spots.get(spot)));
-      const marks = !s.hold && s.asked.spots.get(spot)!.every(marksOnly);
+      const meant = s.hold ? [] : s.asked.spots.get(spot)!;
+      const marks = !s.hold && meant.every(marksOnly);
+      const plain = meant.length === 1 && at > askedAt.current && s.board !== null && !!game.atOnce?.(meant[0], s.board, touch);
       const got = s.hold && spot !== TABLE ? answer(s.moves, s.hold, spot, nowhere)?.kind : undefined;
       const asks = got === 'ways' || (got === 'more' && el(spot)?.dataset.asks !== undefined); // nothing to show yet: which of them, or what target, is asked at once
-      if (marks || asks || (second && (s.hold || at - markedAt.current > TWICE_MS))) give(spot);
+      if (marks || plain || asks || (second && (s.hold || at - markedAt.current > TWICE_MS))) give(spot);
       else if (s.hold || at > askedAt.current) { // one on its way before the question was seen is no answer to it
         setAim(spot);
         shownAt.current = { spot, x, y };

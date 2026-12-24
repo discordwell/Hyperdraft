@@ -124,6 +124,22 @@ def test_the_strips_of_a_banner_name_the_debt_of_who_dies_and_what_cards_take():
     assert (_of(you, "attack"), _of(you, "due")) == (2, 3) and _lost(f, "done") == {"attack": 2, "due": 3}
 
 
+def test_the_strips_of_a_banner_name_the_cards_that_take():
+    """"Cards take 10." named none of them (a critic, 2026-12-24)."""
+    f = table(["Hyena", "Fox", "Hare"], ["Hedgehog", "Monopoly"], tape=[0, 0, 0, 0])
+    do(f, "send", "Fox")
+    do(f, "send", "Hare")
+    do(f, "fight")
+    do(f, "block", "Hedgehog", "Fox")
+    f.find(f.blocks[at(f, "Fox").id]).damage = CARDS["Hedgehog"].health - 1
+    said = table_game("finance").board(f, "p1")["attack"]["as_it_stands"]["you"]["fight_takes"]
+    lost = _lost(f, "done")
+    named = [part for part in said if part["why"] == "cards"]
+    assert lost.pop("Hyena") > 0 and set(lost) == {"attack"}
+    assert [[card["name"] for card in part["cards"]] for part in named] == [["Hyena"]]
+    assert all(part["n"] == sum(card["n"] for card in part["cards"]) for part in named)
+
+
 def test_a_flag_says_from_which_day_on_the_bills_have_taken_everything():
     """A bill was marked as the end only if it took everything by itself: with 10 Capital and bills of 6 and 6 no day was."""
     f = table([("Unicorn", 6)], tape=[1, 1, 0, 1], capital=(12, 30))
@@ -360,6 +376,60 @@ def test_a_preview_is_exact_and_not_sure_where_a_face_down_order_lies():
     assert result.ok and not sure and capital(look)[1] == 30 - CARDS["Fox"].attack
     do(f, "fight")
     assert hand(f) == ["Fox"] and capital(f)[1] == 30
+
+
+def test_the_word_for_going_on_says_who_blocks():
+    """The big button said "Let it come" with a blocker standing there (a critic, 2026-12-24)."""
+    f = table(["Fox", "Hare"], ["Hedgehog", "Night Owl"])
+    go_on = lambda: next(a.label for a in PORT.legal(f, PORT.decision(f)) if a.kind == "done")
+    do(f, "send", "Fox")
+    do(f, "send", "Hare")
+    do(f, "fight")
+    nobody = go_on()
+    do(f, "block", "Hedgehog", "Fox")
+    one = go_on()
+    do(f, "block", "Night Owl", "Hare")
+    assert "Hedgehog" not in nobody and "Hedgehog" in one and "Night Owl" not in one
+    assert "Hedgehog" in go_on() and "Night Owl" in go_on()
+    do(f, "unblock", "Night Owl")
+    do(f, "unblock", "Hedgehog")
+    assert go_on() == nobody
+
+
+def _why_not(f, name: str) -> str | None:
+    """What the page says of a card that cannot be played or used now."""
+    held = [cid for cid, card in f.seats[0].hand if card.name == name] + [p.id for p in f.seats[0].floor + f.seats[0].fixtures if p.card.name == name]
+    return next((why for m, why in C.legal(f, refused=True) if m[0] in ("play", "use") and m[1] in held and why), None)
+
+
+CROWD = ["Cockroach"] * C.FLOOR_MOST
+
+
+def test_a_card_with_nothing_to_aim_at_says_what_is_missing():
+    """Merger with one Trader said "Nothing to aim it at" (a critic, 2026-12-24). Every order and piece of gear, and all that is used,
+    on an empty floor, a full one, one without Debt and one where all of it is there."""
+    said = {}
+    for name in sorted({name for d in DECKS.values() for name in d}):
+        card = CARDS[name]
+        here = [name] if card.use is not None else []
+        for mine, theirs in (([], []), (["Fox"], []), ([], ["Fox"]), (["Fox"], ["Fox"]), (CROWD, ["Fox"]), (["Fox"], CROWD)):
+            f = table((mine + here)[-C.FLOOR_MOST:], theirs, hand=[] if here else [name])
+            for p in f.seats[0].floor + f.seats[0].fixtures:
+                p.new = False
+            if why := _why_not(f, name):
+                said.setdefault(name, set()).add(why)
+    assert len(said) > 20
+    assert not [name for name, words in said.items() if C.NO_AIM in words or "" in words]
+
+
+@pytest.mark.parametrize("name, mine, theirs, why", [
+    ("Merger", [], [], True), ("Merger", ["Fox"], [], True), ("Merger", ["Fox", "Hare"], [], False),
+    ("Foreclose", [("Fox", 2)], [("Fox", 2)], True), ("Foreclose", [], [("Unicorn", 3)], False),
+    ("Buyout", CROWD, ["Fox"], True), ("Buyout", ["Fox"], [], True), ("Buyout", ["Fox"], ["Fox"], False),
+    ("Margin Call", [("Fox", 1)], ["Fox"], True), ("Margin Call", ["Fox"], [("Fox", 1)], False),
+])
+def test_a_card_is_refused_only_while_something_is_missing(name, mine, theirs, why):
+    assert bool(_why_not(table(mine, theirs, hand=[name]), name)) == why
 
 
 def test_a_block_that_cannot_be_says_why_and_a_blocker_goes_straight_to_another_attacker():

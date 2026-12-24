@@ -163,7 +163,8 @@
 /* ---- the halves of the street */
 .fi .fi-half { position: absolute; border-radius: 18px; }
 .fi .fi-half::after { display: none; }
-.fi-half-word { position: absolute; left: 50%; z-index: 26; padding: calc(4 * var(--u)) calc(26 * var(--u)) calc(7 * var(--u)); border-radius: 99px; background: var(--ink-dark); color: var(--cream); font: 800 calc(26 * var(--u)) / 1.1 var(--t-display); pointer-events: none; transform: translateX(-50%); animation: t-in .15s; }
+.fi-half-word { position: absolute; left: 50%; z-index: 26; padding: calc(4 * var(--u)) calc(26 * var(--u)) calc(7 * var(--u)); border-radius: 99px; background: var(--ink-dark); color: var(--cream); font: 800 calc(26 * var(--u)) / 1.1 var(--t-display); pointer-events: none; transform: translateX(-50%); animation: t-in .15s; transition: scale .12s, background-color .12s, color .12s; }
+.fi-half-word[data-on] { background: var(--gold); color: var(--ink-dark); scale: 1.18; box-shadow: 0 0 calc(26 * var(--u)) rgb(255 226 120 / .8); } /* let go now, it is done */
 .fi-half::before { content: ''; position: absolute; inset: -12% 0; opacity: 0; background: radial-gradient(48% 50% at 50% 50%, rgb(255 238 180 / .55), transparent); transition: opacity .15s; pointer-events: none; }
 .fi-half[data-can=spot]::before { opacity: .5; }
 .fi-half[data-can=spot][data-aimed]::before { opacity: 1; }
@@ -179,7 +180,7 @@
 .fi .fi-trader { pointer-events: none; }
 .fi-hit { position: absolute; inset: 0; pointer-events: auto; }
 .fi-trader[data-held] > .fi-hit { top: calc(var(--h) * .5); }
-.fi-trader[data-ghost] > * { pointer-events: none !important; }
+.fi-trader[data-ghost] > *, .fi[data-pulls] .fi-trader[data-held] > * { pointer-events: none !important; }
 .fi .fi-trader::after { display: none; }
 /* Balloons may stand before each other, their numbers never: the bodies are laid at --z, every row above all of them. */
 .fi .fi-trader:is(:hover, [data-aimed], [data-held], [data-acting], [data-struck], :focus-visible) { z-index: 24; }

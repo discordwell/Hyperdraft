@@ -15,6 +15,7 @@ from typing import Any, Iterable, Optional
 
 from src.table.game import Setup, table_game
 from src.table.match import Match
+from tests.client import client_source
 
 GAMES = Path(__file__).resolve().parents[2] / "frontend" / "src" / "table" / "games"
 LETS = 2  # turns of yours in which you do other things than the step says, before the lesson ends itself (``lesson-steps.ts``)
@@ -22,7 +23,7 @@ ENDS = ("end_turn", "end", "pass", "done")
 
 
 def lesson_of(game: str) -> dict[str, Any]:
-    return json.loads((GAMES / game / "lesson.json").read_text())
+    return json.loads(client_source(f"games/{game}/lesson.json"))
 
 
 def taught() -> list[str]:

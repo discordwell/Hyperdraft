@@ -174,13 +174,15 @@ export interface MoveButtonProps {
    * a card, which a mouse too may click only to look at. */
   twice?: boolean | 'card';
   autoFocus?: boolean;
+  /** What pressing it does, explained as every sign is. */
+  says?: string;
 }
 
 const NEW_MS = 300; // the click that brought a button up, or the second half of a double click, is not meant for it:
 const NEAR = 24; // one so soon after it came, and no further from where the last press before it was
 
 /** A button for one move: resting on it previews it. Pressed and slid off, it does nothing. */
-export function MoveButton({ move, children, className = '', twice = false, autoFocus }: MoveButtonProps) {
+export function MoveButton({ move, children, className = '', twice = false, autoFocus, says }: MoveButtonProps) {
   const play = usePlay();
   const { rest, make, bind, aimed, pointer, pressedAt } = play;
   const touched = useRef(false);
@@ -213,6 +215,7 @@ export function MoveButton({ move, children, className = '', twice = false, auto
       type="button"
       ref={bind(`move:${move.id}`)}
       data-move={move.id}
+      data-say={says}
       className={`t-button ${className}`}
       autoFocus={autoFocus}
       aria-disabled={off || undefined}
@@ -296,7 +299,7 @@ export function Controls({ children, className = '' }: { children?: ReactNode; c
         : hold && !sent && !swaps ? <button type="button" className="t-button t-end" data-quiet="" onClick={drop}>Put back</button>
           : marked && !sent ? <button type="button" className="t-button t-end" onClick={() => make(marked)}>{(game.pickWord ?? labelOf)(marked, board)}</button>
           : end && count.current ? <button type="button" className="t-button t-end" onClick={() => !waits && !queued && makeAll(end)}>{game.gathers!.word(count.current)}</button>
-          : end ? <MoveButton move={end} className="t-end">{(game.endWord ?? endWordOf)(end, board)}</MoveButton>
+          : end ? <MoveButton move={end} className="t-end" says={game.endSays?.(end, board)}>{(game.endWord ?? endWordOf)(end, board)}</MoveButton>
             : table.watching && (
               <button type="button" className="t-button t-end" data-quiet="" data-next="" onClick={table.next}>{table.thinking ? 'Thinking' : 'Next'}</button>
             )}
