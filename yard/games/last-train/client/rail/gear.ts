@@ -416,6 +416,9 @@ export function makeGear(): Gear {
       if (cars !== null) cars.hit(who, at);
       else pendingHits.set(who, [...(pendingHits.get(who) ?? []), at]);
     },
+    hindWheel(who, faces) {
+      return cars?.hindWheel(who, faces) ?? null;
+    },
     destroy() {
       for (const texture of Object.values(sheet)) texture.destroy();
       horses?.destroy();

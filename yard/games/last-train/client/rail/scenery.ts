@@ -99,20 +99,19 @@ const CARD_PRESSES = 7;
 const TORN_PUSH = 12;
 
 /** Small iron scraps from one handcar wheel, thrown low along the rail when the car catches the man. */
-function handcarScraps(marks: Marks, at: number, where: () => Standing | null, faces: StageFigure["faces"], k: number): void {
+function handcarScraps(marks: Marks, at: number, wheel: () => { readonly x: number; readonly y: number } | null, k: number): void {
   const ms = 160;
   marks.add(at, at + ms, (pen: Pen, now: number) => {
-    const p = where();
+    const p = wheel();
     if (p === null) return;
     const u = Math.min(1, Math.max(0, (now - at) / ms));
-    const hind = faces === "left" ? 1 : -1;
-    const x = p.x + hind * 0.28 * p.w + 4 * k + 21 * k * u;
+    const x = p.x + 4 * k + 21 * k * u;
     const y = p.y + 1.5 * k + 2 * k * u;
     for (let i = 0; i < 3; i += 1) {
       const late = 0.08 * i;
       if (u < late) continue;
       const fade = 1 - (u - late) / (1 - late);
-      pen.at(x + i * 5 * k + 10 * k * u, y - i * 1.5 * k, 0.35 * hind + 0.5 * i).poly(scrap(i + Math.floor(at / 100), (2.1 + i * 0.5) * k * fade), DRAW.ironDeep, 0.8 * k);
+      pen.at(x + i * 5 * k + 10 * k * u, y - i * 1.5 * k, 0.35 + 0.5 * i).poly(scrap(i + Math.floor(at / 100), (2.1 + i * 0.5) * k * fade), DRAW.ironDeep, 0.8 * k);
     }
   });
 }
@@ -352,7 +351,7 @@ export const makeScenery: SceneryMaker = ({ art }): Scenery => {
             // Handcars use the journey clock for both the dip and the delayed clank. The scraps stay on the
             // stage clock because marks are drawn from the stage's frame time.
             gear.hit(b.who, travel.clock);
-            handcarScraps(marks, t + STUMBLE_MS.handcar, () => figure(b.who) ?? inPlace(b.who), f.faces, k);
+            handcarScraps(marks, t + STUMBLE_MS.handcar, () => gear.hindWheel(b.who, f.faces), k);
           }
         }
       }

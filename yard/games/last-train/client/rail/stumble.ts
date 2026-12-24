@@ -37,6 +37,11 @@ function softBound(value: number, bound: number): number {
   return (bound * q) / (1 + q ** 4) ** 0.25;
 }
 
+/** A signed soft limit. It approaches the limit without making a hard corner in a long train of hits. */
+function softTurn(value: number, positive: number, negative: number): number {
+  return value >= 0 ? softBound(value, positive) : -softBound(-value, negative);
+}
+
 /** One hit's motion. The distance and body values are at a height of 200 and are scaled at read time. */
 export type StumbleEvent = {
   readonly at: number;
@@ -78,7 +83,7 @@ function machineBody(u: number, h: number, back: number, depth: number, manner: 
     // The heavy casting sinks deeper and more slowly, then comes back without springing past its height.
     const tall = 1 - 0.035 * d * Math.exp(-u / 145);
     const turn = back * (-1.1 * Math.exp(-u / 125) + 0.95 * springAt(u, 1, 245)) * DEG * d;
-    return { dy: 0, turn, tall: Math.max(0.965, tall) };
+    return { dy: 0, turn, tall: Math.max(0.955, tall) };
   }
   const tall = 1 - 0.055 * d * Math.exp(-u / 52) + 0.016 * d * springAt(u, 1, 160);
   const turn = back * (-1.25 * Math.exp(-u / 90) + 1.55 * springAt(u, 1, 170) - 0.42 * delayedSpring(u, 190, 1, 210)) * DEG * d;
@@ -89,12 +94,13 @@ function machineBody(u: number, h: number, back: number, depth: number, manner: 
 function trolleyBody(u: number, h: number, back: number, depth: number, manner: 0 | 1 | 2): Body {
   if (manner === 1) {
     // Small backward check, then a clear pitch over his toes as the car is pulled away.
-    const turn = back * (3.1 * Math.exp(-u / 125) - 6.2 * springAt(u, 1, 175) + 1.4 * springAt(u, 1, 430)) * DEG * depth;
+    const turn = back * (4.2 * Math.exp(-u / 125) - 7.2 * springAt(u, 1, 175) + 1.4 * springAt(u, 1, 430)) * DEG * depth;
     return aboutGround({ dy: 0, turn, tall: 1 }, h, 0.22);
   }
   if (manner === 2) {
     const tall = 1 - 0.07 * depth * Math.exp(-u / 115);
-    const turn = back * (1.4 * Math.exp(-u / 100) - 0.7 * springAt(u, 1, 260)) * DEG * depth;
+    // Knees give, then the pole swings once through upright instead of leaving him stiff.
+    const turn = back * (6.1 * springAt(u, 1, 120) - 3.8 * delayedSpring(u, 150, 1, 180)) * DEG * depth;
     return aboutGround({ dy: 0, turn, tall: Math.max(0.93, tall) }, h, 0.2);
   }
   // Heels take the weight, and the long return never swings him over the other way.
@@ -105,7 +111,8 @@ function trolleyBody(u: number, h: number, back: number, depth: number, manner: 
 /** A horse answers through its hooves: rearing, ducking, or a short shy hop. */
 function horseBody(u: number, h: number, back: number, depth: number, manner: 0 | 1 | 2): Body {
   if (manner === 1) {
-    const turn = back * (-6.2 * springAt(u, 1, 125) + 1.3 * springAt(u, 1, 360)) * DEG * depth;
+    const d = clamp(depth, 0.95, 1);
+    const turn = back * (-9.3 * springAt(u, 1, 110) + 1.6 * delayedSpring(u, 110, 1, 240)) * DEG * d;
     return aboutGround({ dy: 0, turn, tall: 1 }, h, 0.27);
   }
   if (manner === 2) {
@@ -134,16 +141,17 @@ function runnerBody(u: number, h: number, back: number, depth: number, manner: 0
 
 /** A bird drops and rolls, is tossed up first, or rolls over the other wing. */
 function birdBody(u: number, h: number, back: number, depth: number, manner: 0 | 1 | 2): Body {
-  // A bird's drop is deliberately kept in the painted 24–34 px range at a 200 px height.
+  // A bird's drop stays within the requested 24–34 px range at a 200 px height.
   const d = clamp(depth, 0.95, 1);
   if (manner === 1) {
-    const dy = -0.05 * h * d * springAt(u, 1, 75) + 0.16 * h * d * springAt(u, 1, 220);
+    // The middle bird rises first. Its fall starts after the upward beat, so it is above its old row at 60 ms.
+    const dy = -0.08 * h * d * springAt(u, 1, 70) + 0.1 * h * d * delayedSpring(u, 100, 1, 220);
     const turn = back * (9.2 * springAt(u, 1, 90) - 8.6 * springAt(u, 1, 260)) * DEG * d;
     return { dy, turn, tall: 1 };
   }
   if (manner === 2) {
-    const dy = 0.16 * h * d * springAt(u, 1, 150);
-    const turn = -back * (8.8 * springAt(u, 1, 150) - 1.2 * springAt(u, 1, 360)) * DEG * d;
+    const dy = 0.17 * h * d * springAt(u, 1, 170) - 0.055 * h * d * springAt(u, 1, 800);
+    const turn = -back * (11 * springAt(u, 1, 165) - 1.5 * springAt(u, 1, 380)) * DEG * d;
     return { dy, turn, tall: 1 };
   }
   const dy = 0.17 * h * d * springAt(u, 1, 170) - 0.055 * h * d * springAt(u, 1, 800);
@@ -199,7 +207,13 @@ export function stumbleFor(events: readonly StumbleEvent[], t: number, baseStrid
     tall += body.tall - 1;
     if (isRunner(event.gait)) stride += strideShift(u, event.freeze);
   }
-  return { dx: softBound(raw, Math.min(MAX_BOUND, BOUND_SHARE * height)), dy, turn, tall: clamp(tall, 0.88, 1.04), stride };
+  const turnRelative = turn * back;
+  let turnBounded: number;
+  if (water) turnBounded = softTurn(turnRelative, 2.5 * DEG, 2.5 * DEG) * back;
+  else if (events[0]?.gait === "wheels") turnBounded = softTurn(turnRelative, 1.2 * DEG, 1.6 * DEG) * back;
+  else if (events[0]?.gait === "air") turnBounded = softTurn(turnRelative, 12 * DEG, 12 * DEG) * back;
+  else turnBounded = softTurn(turnRelative, 10 * DEG, 10 * DEG) * back;
+  return { dx: softBound(raw, Math.min(MAX_BOUND, BOUND_SHARE * height)), dy, turn: turnBounded, tall: clamp(tall, 0.88, 1.04), stride };
 }
 
 /** Stores only short-lived hits. A new turn does not make the first hit smaller than the last turn's first hit. */

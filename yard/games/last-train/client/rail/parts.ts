@@ -181,6 +181,8 @@ export type Gear = {
   dress(who: FigureId, at: { readonly art: string; readonly pose: string; readonly w: number; readonly h: number }, layer: Container, g: Going, turned?: boolean, man?: { readonly x: number; readonly y: number; readonly feet: number; readonly behind?: number }, loop?: Loop | null): boolean;
   /** A light hit schedules a handcar's spring and rail chips. */
   hit(who: FigureId, at: number): void;
+  /** The handcar wheel that answers a scratch, when its drawing is ready. */
+  hindWheel(who: FigureId, faces: "left" | "right"): { readonly x: number; readonly y: number } | null;
   /** Each frame, before the figures are dressed. */
   draw(g: Going): void;
   destroy(): void;

@@ -25,6 +25,7 @@ const EMPTY = { slows: 260, fades: 200 } as const;
 export type Parts = Readonly<Record<"plank" | "lamp" | "flange" | "silver", Texture>>;
 /** The man as he is drawn this frame: where his feet are, his boots' middle from there where he stands at rest (null in another pose), and their span; `behind`: how far the car has yet to roll to be under him, px. */
 export type Man = { readonly x: number; readonly y: number; readonly boots: number | null; readonly span: number; readonly behind?: number };
+export type WheelPlace = { readonly x: number; readonly y: number };
 
 class Handcar {
   readonly root = new Container();
@@ -89,6 +90,12 @@ class Handcar {
   /** The car's springs answer after the man's feet have rolled back. */
   hit(at: number): void {
     this.dipsAt.push(at + STUMBLE_MS.handcar);
+  }
+
+  /** The hind wheel's stage place. Scraps use this instead of guessing from the man's painted width. */
+  hindWheel(faces: "left" | "right"): WheelPlace {
+    const side = faces === "left" ? 1 : -1;
+    return { x: this.at.x + side * (this.long / 2 - DECK.in), y: this.at.y + TROLLEY_DECK };
   }
 
   /** Nobody stands on it. False once it is gone. */
@@ -156,6 +163,10 @@ export class Handcars {
     const car = this.cars.get(who);
     if (car !== undefined) car.hit(at);
     else this.pending.set(who, [...(this.pending.get(who) ?? []), at]);
+  }
+
+  hindWheel(who: FigureId, faces: "left" | "right"): WheelPlace | null {
+    return this.cars.get(who)?.hindWheel(faces) ?? null;
   }
 
   /** Each frame, before the figures are drawn: the ones nobody came back to go. */

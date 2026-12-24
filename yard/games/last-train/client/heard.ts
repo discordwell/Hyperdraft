@@ -265,12 +265,13 @@ function blows(cue: Told, at: At, beats: readonly Beat[], how: Omit<SoundAsk, "s
     if (b.light === true) {
       const enemy = foeOf(b.who, at)?.enemy ?? "";
       const gait = gaitOf(enemy);
-      // The hit's place in its cue gives nearby clanks different pitches without reading Daisy's health or randomness.
-      const hitIndex = hits.indexOf(b);
-      const offset = hashString(`${foeOf(b.who, at)?.hp ?? 0}`) % 3;
-      const varied = 0.92 + 0.02 * ((hitIndex + offset) % 3);
+      // Health counted in blow-sized steps picks a three-step sequence. After the same hit, that
+      // count changes by one, so neighbouring hits cannot repeat their rate.
+      const health = foeOf(b.who, at)?.hp ?? 0;
+      const step = Math.floor(health / Math.max(1, b.amount));
+      const varied = [0.92, 0.97, 1.03][((step % 3) + 3) % 3]!;
       if (gait === "trolley") out.push(ask("train.couple", { ...how, after: STUMBLE_MS.handcar, rate: varied, gain: gain - 8 }));
-      else if (gait === "wheels" && !afloat(enemy)) out.push(ask("train.springs", { ...how, after: STUMBLE_MS.machine, gain: gain - 8 }));
+      else if (gait === "wheels" && !afloat(enemy)) out.push(ask("train.springs", { ...how, after: STUMBLE_MS.machine, gain: gain - 2 }));
     }
   }
   return out;

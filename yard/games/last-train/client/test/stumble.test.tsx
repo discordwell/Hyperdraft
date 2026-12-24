@@ -45,6 +45,36 @@ describe("a scratch's visible stumble", () => {
     expect(film("vulture")[3]!.dy).toBeGreaterThan(20);
   });
 
+  it("keeps summed body turns inside each gait's soft bound", () => {
+    const limits: readonly [string, number, boolean][] = [
+      ["milk_train", 1.61, false],
+      ["gandy_dancer", 10.01, false],
+      ["outrider", 10.01, false],
+      ["heeler", 10.01, false],
+      ["vulture", 12.01, false],
+      ["riverboat_queen", 2.51, true],
+    ];
+    for (const [art, limit, water] of limits) {
+      const f = figure("e1", art);
+      const s = new Stumbles();
+      const gait = art === "riverboat_queen" || art === "milk_train" ? "wheels" : art === "gandy_dancer" ? "trolley" : art === "outrider" ? "hooves" : art === "heeler" ? "paws" : "air";
+      for (const at of [0, 220, 440]) s.hit(f.id, gait, 200, 0.59618, at, water);
+      for (let t = 0; t <= 1000; t += 30) {
+        const turn = s.at(f.id, t, 0, gait, 200, 1, water).turn * (180 / Math.PI);
+        expect(Math.abs(turn), `${art} at ${t}`).toBeLessThan(limit);
+      }
+    }
+  });
+
+  it("puts the tossed-up bird above its old row and makes the middle rider duck", () => {
+    const bird = new Stumbles();
+    bird.hit("bird", "air", 200, 0.601, 0);
+    expect(bird.at("bird", 60, 0, "air", 200, 1).dy).toBeLessThan(-12);
+    const rider = new Stumbles();
+    rider.hit("rider", "hooves", 200, 0.601, 0);
+    expect(rider.at("rider", 120, 0, "hooves", 200, 1).turn).toBeLessThan(-6 * Math.PI / 180);
+  });
+
   it("adds three hits at 0, 220 and 440 ms, with a soft ceiling", () => {
     const f = figure("e1", "heeler");
     const bearing = new Bearing();
@@ -136,7 +166,7 @@ describe("a scratch's visible stumble", () => {
 describe("the delayed spring sounds and handcar timing", () => {
   const cue = { t: "event", event: { e: "hit" }, within: [] } as never;
   const at = (enemy: string, hp = 80) => ({ view: null, before: { inner: { run: { hp }, screen: { view: "encounter", turn: 1, enemies: [{ uid: 1, enemy, hp }] } } }, obs: null }) as never;
-  const sounds = (enemy: string, hp = 80): readonly Extract<Beat, { readonly beat: "sound" }>[] => withSound(cue, at(enemy, hp), [light("e1")]).filter((b): b is Extract<Beat, { readonly beat: "sound" }> => b.beat === "sound");
+  const sounds = (enemy: string, hp = 80, amount = 4): readonly Extract<Beat, { readonly beat: "sound" }>[] => withSound(cue, at(enemy, hp), [{ ...light("e1"), amount, ...weightOf(amount) }]).filter((b): b is Extract<Beat, { readonly beat: "sound" }> => b.beat === "sound");
 
   it("clanks for a handcar at the same delayed time, not for a dog", () => {
     const clank = sounds("gandy_dancer").find((b) => b.sound === "train.couple");
@@ -147,11 +177,20 @@ describe("the delayed spring sounds and handcar timing", () => {
   it("uses the machine's softer delayed spring knock", () => {
     const knock = sounds("milk_train").find((b) => b.sound === "train.springs");
     expect(knock).toMatchObject({ after: STUMBLE_MS.machine });
-    expect(knock?.gain).toBeLessThanOrEqual(-8);
+    expect(knock?.gain).toBe(-2);
   });
 
   it("varies three nearby handcar clanks deterministically", () => {
     const rates = [80, 76, 72].map((hp) => sounds("gandy_dancer", hp).find((b) => b.sound === "train.couple")?.rate);
     expect(new Set(rates).size).toBeGreaterThan(1);
+    for (let health = 1; health <= 60; health += 1) {
+      for (let amount = 1; amount <= 5; amount += 1) {
+        const now = sounds("gandy_dancer", health, amount).find((b) => b.sound === "train.couple")?.rate;
+        const after = sounds("gandy_dancer", health - amount, amount).find((b) => b.sound === "train.couple")?.rate;
+        expect(now, `${health}/${amount}`).not.toBe(after);
+      }
+    }
+    const all = Array.from({ length: 60 }, (_, i) => sounds("gandy_dancer", i + 1).find((b) => b.sound === "train.couple")?.rate);
+    expect(new Set(all)).toEqual(new Set([0.92, 0.97, 1.03]));
   });
 });
