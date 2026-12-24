@@ -13,7 +13,10 @@ const { PI, sin, cos } = Math;
 const TAU = PI * 2;
 
 type Put = (thing: THREE.Object3D, x: number, y: number, z: number, high: number, turn?: number) => void;
-type Row = { readonly build: (p: Piece, put: Put) => void; readonly turn?: number; readonly nod?: number };
+type Build = (p: Piece, put: Put) => void;
+/** `small`: what is left of a group where it is drawn under `SMALL` px: the front one alone (as asked, 2026-12-24). */
+type Row = { readonly build: Build; readonly small?: Build; readonly turn?: number; readonly nod?: number };
+export const SMALL = 40;
 
 /** An outline cut out of a sheet so thick, its face to us. */
 const sheet = (thick: number, outline: readonly (readonly [number, number])[]): THREE.BufferGeometry => {
@@ -42,6 +45,11 @@ const loudSign = (p: Piece, color: number, x: number, y: number, z: number, wide
   p.box(color, x - wide * .82, y, z, wide * .5, wide * .66, 3);
   p.shape(color, sheet(3, [[-.7 * wide, .33 * wide], [-.7 * wide, -.33 * wide], [-.05 * wide, -.95 * wide], [-.05 * wide, .95 * wide]]), x, y, z - 1.5);
   for (const r of [.42, .86]) p.shape(color, new THREE.TorusGeometry(wide * r, wide * .1, 7, 16, 1.7).rotateZ(-.85), x + wide * .08, y, z);
+};
+/** One of the Site's enamelled plates. */
+const plate = (p: Piece, y: number, tilt: number, ground: number, high = 34): void => {
+  p.box(ink, 0, y, -1, 68, high, 4, tilt); p.box(ground, 0, y, .4, 63, high - 5, 4, tilt);
+  for (const side of sides) p.ball(steel, side * 27, y + side * 27 * tilt, 3, 1.8);
 };
 /** A question mark. */
 const asks = (p: Piece, color: number, x: number, y: number, z: number, high: number): void => {
@@ -80,12 +88,12 @@ export const SECTION_THINGS = {
     put(makeCast("enemy/beast_scp_173").root, -38, 0, -30, 104, .2);
     put(makeCast("enemy/beast_chair").root, 40, 0, -26, 88, -.35);
     put(makeCast("enemy/hall_moth").root, 0, 0, 20, 74, 0);
-  } },
+  }, small: (_, put) => put(makeCast("enemy/hall_moth").root, 0, 0, 0, 100, 0) },
   relics: { turn: -.34, nod: .14, build: (p, put) => {
     p.box(navy, 0, -5, 0, 124, 9, 44); p.box(steel, 0, -1, 21, 124, 3, 4);
     const cup = buildProp("cup"), popper = buildProp("popcorn"), teddy = buildProp("teddy");
     put(teddy, -42, 0, -8, 52, .3); put(popper, 43, 0, -8, 52, -.2); put(cup, 0, 0, 6, 86, .1);
-  } },
+  }, small: (_, put) => put(buildProp("cup"), 0, 0, 0, 100, .1) },
   // A room's door, standing open on what nobody knows yet.
   events: { turn: -.3, nod: .1, build: (p) => {
     for (const side of sides) p.box(navy, side * 36, 52, 0, 9, 110, 14);
@@ -98,9 +106,8 @@ export const SECTION_THINGS = {
   // The signs of his cards, on the Site's plates.
   words: { turn: -.3, nod: .1, build: (p) => {
     p.shape(steel, new THREE.CylinderGeometry(3.4, 3.4, 118, 14), 0, 52, -6); p.shape(slate, new THREE.CylinderGeometry(20, 24, 7, 28), 0, -6, -6);
-    const plate = (y: number, tilt: number, ground: number): void => { p.box(ink, 0, y, -1, 68, 34, 4, tilt); p.box(ground, 0, y, .4, 63, 29, 4, tilt); for (const side of sides) p.ball(steel, side * 27, y + side * 27 * tilt, 3, 1.8); };
-    plate(94, .05, white); burst(p, chalk, 0, 94, 2.6, 13.5, 9); plate(57, -.05, emerald); loudSign(p, white, 1, 57, 4, 11.5); plate(20, .03, white); barsSign(p, blue, 0, 20, 4, 10);
-  } },
+    plate(p, 94, .05, white); burst(p, chalk, 0, 94, 2.6, 13.5, 9); plate(p, 57, -.05, emerald); loudSign(p, white, 1, 57, 4, 11.5); plate(p, 20, .03, white); barsSign(p, blue, 0, 20, 4, 10);
+  }, small: (p) => { plate(p, 0, 0, white, 46); burst(p, chalk, 0, 0, 2.6, 21, 9); } },
   // A lamp of the hall, lit.
   hints: { turn: -.24, nod: .06, build: (p) => {
     p.shape(steel, new THREE.CylinderGeometry(13, 13, 17, 24), 0, 13, 0); for (const y of [7, 13, 19]) p.ring(slate, 0, y, 0, 13, 2, PI / 2); p.ball(ink, 0, 3, 0, 8, 5);
@@ -120,12 +127,12 @@ export const SECTION_THINGS = {
   } },
 } as const satisfies Readonly<Record<string, Row>>;
 
-/** The thing of a section as its picture shows it, or null for a section that has none. */
-export function buildSectionThing(section: string, material: THREE.Material): THREE.Group | null {
+/** The thing of a section as its picture shows it, or the front one of a group (`small`); null for a section that has none. */
+export function buildSectionThing(section: string, material: THREE.Material, small = false): THREE.Group | null {
   const row = (SECTION_THINGS as Readonly<Record<string, Row>>)[section];
   if (row === undefined) return null;
   const root = new THREE.Group(), p = new Piece();
-  row.build(p, (thing, x, y, z, high, turn = 0) => {
+  (small ? (row.small ?? row.build) : row.build)(p, (thing, x, y, z, high, turn = 0) => {
     if (thing instanceof Piece) thing.finish(material);
     const own = new THREE.Group();
     own.add(thing);
