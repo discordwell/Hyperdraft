@@ -30,12 +30,16 @@ const ownIsTold = ({ page, yours, busy, lookingBack, step, steps }: Table): bool
   return page?.turn === 'you' && !yours && !busy && !lookingBack && rest.some((s) => s.by === 'you') && rest.every((s) => s.by !== 'foe');
 };
 
+const usedOf = (moves: readonly Move[]): ReadonlySet<string> => new Set(moves.flatMap((m) => (m.source !== null && can(m) ? [m.source] : [])));
+
 /** What stays lit while your own move is on its way or is being shown: all that could be used before it and is not used by it. Dark
- * for those moments, the whole hand flickered at every move (magic, 2026-12-23). A click on it then has its turn afterwards. */
+ * for those moments, the whole hand flickered at every move (magic, 2026-12-23). A click on it then has its turn afterwards. The same while
+ * they answer it: each shot of a Drone put everything out (depths, 2026-12-24). */
 const staysLit = (table: Table, made: Move | null): ReadonlySet<string> => {
   const { page, busy, lookingBack } = table;
+  if (table.answers) return usedOf(table.open);
   if (page?.turn !== 'you' || lookingBack || (made && made.source === null) || !(made || busy || ownIsTold(table))) return NONE;
-  return new Set(page.moves.flatMap((m) => (m.source !== null && m.source !== made?.source && can(m) ? [m.source] : [])));
+  return usedOf(page.moves.filter((m) => m.source !== made?.source));
 };
 
 const REST_MS = 60; // the pointer has come to rest: ask what the move would do
@@ -118,6 +122,7 @@ export function PlayProvider({ game, table, children, strip, over }: {
   const [inHand, setInHand] = useState(true); // what is held comes from the hand
   const [gathered, setGathered] = useState<ReadonlySet<string>>(NONE); // the cards marked for `game.gathers`
   const [plan, setPlan] = useState<Plan>(NO_PLAN); // for `game.lays`
+  const usedAt = useRef<{ id: string | null; at: number }>({ id: null, at: 0 }); // what one click has used, and when
   const markedAt = useRef(0); // when it was, or what is held was taken up
   const shownAt = useRef<{ spot: Spot; x: number; y: number } | null>(null); // where a finger last aimed what is held
   const askedAt = useRef(0); // when the board that asks this came up
@@ -227,7 +232,7 @@ export function PlayProvider({ game, table, children, strip, over }: {
 
   const { act } = table;
   const make = useCallback((move: Move) => {
-    if (underWay.current || live.current.table.busy) {
+    if (underWay.current || live.current.table.busy || live.current.table.answers) {
       keep(move.id, 'move');
       return;
     }
@@ -564,6 +569,9 @@ export function PlayProvider({ game, table, children, strip, over }: {
     return to !== null && spots.has(to) ? to : null;
   }, [game]);
 
+  /** Letting go there does not answer yet (`GameModule.asksFirst`). */
+  const asksFirst = useCallback((leads: readonly Move[] | undefined) => !!game.asksFirst && !!leads?.length && leads.every((m) => game.asksFirst!(m, live.current.board)), [game]);
+
   /** The lit spot under a point; with `near`, the closest one within a fingertip. What is held and aimed at things finds
    * the nearest thing anyway: the gap between two units is no way to miss. */
   const spotAt = useCallback((x: number, y: number, near: boolean): Spot | null => {
@@ -597,8 +605,8 @@ export function PlayProvider({ game, table, children, strip, over }: {
     if (athome(x, y)) return null;
     if (near || (held && hasThings(q))) {
       let best: [number, Spot] | null = null;
-      for (const spot of q.spots.keys()) {
-        if (!near && !spot.startsWith('thing:')) continue;
+      for (const [spot, leads] of q.spots) {
+        if ((!near && !spot.startsWith('thing:')) || asksFirst(leads)) continue;
         const r = home?.get(spot) ?? el(spot)?.getBoundingClientRect();
         if (!r) continue;
         const far = Math.hypot(Math.max(r.left - x, 0, x - r.right), Math.max(r.top - y, 0, y - r.bottom));
@@ -607,7 +615,7 @@ export function PlayProvider({ game, table, children, strip, over }: {
       if (best) return best[1];
     }
     return q.spots.has(TABLE) ? TABLE : null;
-  }, [mount, onself, athome, ledBy]);
+  }, [mount, onself, athome, ledBy, asksFirst]);
 
   /** What lies under a point that the game says the held thing cannot go to now, and why. */
   const refusedUnder = useCallback((x: number, y: number): { spot: Spot; why: string } | null => {
@@ -631,7 +639,7 @@ export function PlayProvider({ game, table, children, strip, over }: {
     };
     if (s.table.lookingBack) return;
     if (s.table.watching) {
-      if (id !== null && s.table.coming?.by === 'you' && s.table.page!.moves.some((m) => can(m) && (m.source === id || (m.targets[0] === id && among(lastAsks.current.now, m))))) keep(id, 'thing', touch, at);
+      if (id !== null && (s.table.answers || s.table.coming?.by === 'you') && s.table.open.some((m) => can(m) && (m.source === id || (m.targets[0] === id && among(lastAsks.current.now, m))))) keep(id, 'thing', touch, at);
       s.table.next();
       return;
     }
@@ -639,13 +647,15 @@ export function PlayProvider({ game, table, children, strip, over }: {
       if (id !== null) keep(id, 'thing', touch, at);
       return;
     }
+    if (id !== null && id === usedAt.current.id && at - usedAt.current.at <= TWICE_MS) return; // the second of two quick ones
     if (gather(id)) return;
     if (laysOn(id)) {
       if (at > askedAt.current) lay(id); // one on its way before the question was seen is no answer to it
       return;
     }
     const twice = s.lone ?? s.again;
-    if (twice && id === s.hold?.source) { // raised to answer them, or to be used: again does it, but not the second of two quick ones
+    // Raised to answer them, or to be used: again does it, on itself or on what it is shown to bring, but not the second of two quick ones.
+    if (twice && (id === s.hold?.source || onGhost(x, y))) {
       if (at - markedAt.current > TWICE_MS) make(twice);
       return;
     }
@@ -708,8 +718,12 @@ export function PlayProvider({ game, table, children, strip, over }: {
       make(s.marked!);
       return;
     }
-    const pays = id === null ? null : tapOf(s.moves, id);
-    if (pays) make(pays);
+    const lone = id === null ? null : loneOf(s.moves, { source: id, picked: [] }, nowhere);
+    const uses = id === null ? null : tapOf(s.moves, id) ?? (lone && lone.placement === null && !s.hold && s.board !== null && game.atOnce?.(lone, s.board, touch) ? lone : null);
+    if (uses) {
+      usedAt.current = { id, at };
+      make(uses);
+    }
     else if (id !== null && id !== s.hold?.source && s.moves.some((m) => m.source === id && m.why_not === null)) take(id);
     else if (athome(x, y)) drop();
     else if (s.hold && hasThings(s.asked)) {
@@ -725,11 +739,11 @@ export function PlayProvider({ game, table, children, strip, over }: {
   }, [drop, give, make, pick, keep, gather, laysOn, lay, note, look, spotAt, onself, athome, refusedUnder, nowhere, sole, el, game]);
 
   // What was clicked early has its turn, one at a time.
-  const { yours } = table;
+  const { yours, answers } = table;
   const myTurn = table.page?.turn === 'you';
   useEffect(() => {
     if (!early.length) return;
-    if (!myTurn) setEarly([]);
+    if (!myTurn && !answers) setEarly([]);
     if (!yours || sent || hold) return;
     const [{ id, as, touch, at }, ...rest] = early;
     setEarly(rest);
@@ -739,7 +753,7 @@ export function PlayProvider({ game, table, children, strip, over }: {
       const it = el(thing(id));
       if (it) tap(it, pointer.current.x, pointer.current.y, touch, at, true);
     }
-  }, [early, myTurn, yours, sent, hold, moves, make, tap, el]);
+  }, [early, myTurn, answers, yours, sent, hold, moves, make, tap, el]);
 
   useEffect(() => {
     if (!mount) return;
@@ -897,6 +911,9 @@ export function PlayProvider({ game, table, children, strip, over }: {
         if (no) {
           drop();
           note(no.why, no.spot);
+        } else if (was?.hand && spot !== null && asksFirst(s.asked.spots.get(spot))) {
+          setBy('click');
+          note(BESIDE, POINTER);
         } else if (spot !== null) {
           letGoOn.current = s.hold.source && under && spot !== thing(under) ? { source: s.hold.source, on: under, n: s.table.step?.n ?? 0 } : null;
           give(spot);
@@ -1044,7 +1061,7 @@ export function PlayProvider({ game, table, children, strip, over }: {
     <Here.Provider value={value}>
       {strip}
       <div
-        className="t-play" ref={setMount} data-holding={hold ? '' : undefined} data-watching={table.watching ? '' : undefined}
+        className="t-play" ref={setMount} data-holding={hold ? '' : undefined} data-watching={table.watching && !table.answers ? '' : undefined}
         data-back={table.lookingBack ? '' : undefined}
       >
         <div className="t-board" ref={bind('zone:board')}>{children}</div>
@@ -1056,6 +1073,8 @@ export function PlayProvider({ game, table, children, strip, over }: {
 
 const inside = (r: DOMRect | undefined, x: number, y: number): boolean => !!r && x >= r.left && x <= r.right && y >= r.top && y <= r.bottom && r.width > 0;
 const within = (el: Element | null | undefined, x: number, y: number): boolean => inside(el?.getBoundingClientRect(), x, y);
+/** On something that only stands there as the move in hand would leave it. A finger that touched the soldier a power would call put the power away (2026-12-24). */
+const onGhost = (x: number, y: number): boolean => [...document.querySelectorAll('.t-board [data-ghost]')].some((e) => within(e, x, y));
 
 /** Which gap of a row a point is in: how many of its cards stand to the left. Ghosts do not count. */
 function gapAt(row: HTMLElement, x: number): number {

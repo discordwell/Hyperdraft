@@ -108,10 +108,23 @@ def _worth_a_stop(game: Any, step: str, own: bool, offers: list) -> bool:
         # A land that wakes now fights in nobody's way; and with no block there is nothing to turn but the damage of an
         # attacker of theirs.
         said = [text for text in (_text(game, la) for la in offers) if "this land becomes" not in text.lower()]
-        return bool(said) and (bool(combat.blockers) or own and any(map(_PUMP.search, said)))
+        return bool(said) and (bool(combat.blockers) or own and any(map(_PUMP.search, said))) and not (own and _won(game, combat))
     if step == "end":
         return any(not _THIS_TURN.search(_text(game, la)) for la in offers)
     return True
+
+
+def _won(game: Any, combat: Any) -> bool:
+    """Whether this attack, as it stands, takes the other side's last life: then nothing its attacker could add to it matters, and they were asked all
+    the same, with "Go on" and "Not here again" to choose from (2026-12-24). Whatever the other side still does puts it to them again."""
+    from src.ai.mtg.combat import resolve, snapshot_of
+
+    active, there = game.turn_manager.active_player, set(game.state.zones["battlefield"].objects)
+    gone = {b.blocking_attacker_id for b in combat.blockers if b.blocker_id not in there}    # still blocked, and by nobody: it strikes no one
+    attacks = tuple((a.attacker_id, a.defending_player_id) for a in combat.attackers if a.attacker_id in there - gone)
+    blocks = tuple((b.blocker_id, b.blocking_attacker_id) for b in combat.blockers if b.blocker_id in there)
+    lost = resolve(snapshot_of(game, active), attacks, blocks).lost
+    return bool(lost) and active not in lost
 
 
 def _text(game: Any, la: Any) -> str:

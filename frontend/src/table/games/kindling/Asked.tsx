@@ -11,12 +11,13 @@ import type { KinBoard } from './types';
 const WORDS: Record<string, string> = { open: 'Who begins in front?', promote: 'Who comes to the front?' };
 
 export function Asked({ board }: { board: KinBoard }) {
-  const { table, hold } = usePlay<KinBoard>();
+  const { table, hold, zone } = usePlay<KinBoard>();
   const plan = usePlan();
   if (board.deciding === 'take') return <Taking />;
+  // It gives way to whoever is held or pointed at, who is shown standing there.
   if (!table.yours || !board.deciding || !(board.deciding in WORDS)) return null;
   return (
-    <div className="kin-asks" data-of={board.deciding} data-holding={hold ? '' : undefined} style={at(plan, plan.asks)}>
+    <div className="kin-asks" data-of={board.deciding} data-holding={hold || zone('you.front').length ? '' : undefined} style={at(plan, plan.asks)}>
       <b>{WORDS[board.deciding]}{board.turn_of === 'foe' && board.attack_may_come && <small>They have not attacked yet</small>}</b>
     </div>
   );

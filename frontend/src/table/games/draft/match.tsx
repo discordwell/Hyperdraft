@@ -20,14 +20,15 @@ function Ground() {
   return <><PeopleDefs /><Cloth runner at={`${at}${board.combat?.stage ?? ''}${board.combat?.lanes.length ?? 0}`} /><div className="dc-wall" /></>;
 }
 
-/** The first time, how it is played and what is won stand across from the first hand. The tutorial has said what is won, over the deck. */
+/** The first time, how it is played and what is won stand across from the first hand. After the tutorial its own lines say so. */
 function Tells({ asked }: { asked: boolean }) {
   const { table } = usePlay(), [isNew] = useState(() => !introSeen('draft')), read = useRef(false);
   useEffect(() => {
     if (asked) read.current = true;
     else if (isNew && read.current) markIntro('draft');
   }, [asked, isNew]);
-  return isNew && asked ? <p className="mx-opens dc-tells"><span>{FIGHTS}</span>{table.page?.run && lessonAt('draft') !== table.page.run && <span>{EIGHTH}</span>}</p> : null;
+  const { run } = table.page ?? {};
+  return isNew && asked && (!run || lessonAt('draft') !== run) ? <p className="mx-opens dc-tells"><span>{FIGHTS}</span>{run && <span>{EIGHTH}</span>}</p> : null;
 }
 
 export const diningCar: Dress = {

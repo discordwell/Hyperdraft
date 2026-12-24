@@ -39,7 +39,8 @@ MANUAL = (
         ("Is it always good to win?", "No. Every cat you win at a bowl that is full makes your house sick.",
          "do i have to win every round"),
         ("What if the points are the same at the end?", "Nobody wins.",
-         "a draw", "same points at the end"),
+         "a draw", "same points at the end",
+         "same score after the last round who wins", "both have the same points"),
         ("How do I win a round?", "Drag a cat onto a place. The bigger number wins, and both cats lie down at that place in the winner’s house. When a Scrappy cat leads, the smaller"
          " number wins.",
          "how do i attack", "how do i beat their cat", "who wins the round", "who gets the cats", "how do i play a cat", "how to get their cats",
@@ -57,8 +58,10 @@ MANUAL = (
         ("Why can’t I choose the place?", "Whoever leads names it. When you answer, your cat goes to the place that is lit.",
          "why cant i choose where my cat goes", "why cant i play it there", "choose where the cat lies",
          "why cant i pick where the cats go"),
-        ("Who leads the next round?", "You and they in turn, unless a cat or the head of a house changes it. A yellow arrow in the middle says that you lead. With a hedge under it, they do.",
-         "why do they get to start this round", "how do i go first again", "who begins the round", "why is it their turn again", "why do they lead twice"),
+        ("Who leads the next round?", "You and they in turn, whoever won. Greg leads after each round he loses, and The Prima Donna leads again when she wins. A yellow arrow in the "
+         "middle says that you lead. With a hedge under it, they do.",
+         "why do they get to start this round", "how do i go first again", "who begins the round", "why is it their turn again", "why do they lead twice",
+         "who goes first each round", "who starts the round", "does the winner lead"),
         ("How many rounds are there?", "There are {ROUNDS}. After the last one, the house with more points wins.",
          "how many rounds", "how long is a match", "when is the match over"),
         ("Can my cats attack?", "No, and nobody is hurt here. Play a cat for a place, and they answer with one. The bigger number wins, and the winner takes both cats home.",
@@ -66,6 +69,10 @@ MANUAL = (
         ("How do I block?", "There is nothing to block: nobody attacks your house. To keep a place from them, win the round that is played for it. You need not win it if two "
          "more cats at their bowl make them sick.",
          "protect my cats", "defend my house"),
+        ("Why do the cats of my hand lie down?", "They would lose against the cat that leads now. Those that sit up would win. If all lie down, play the one you mind losing least: a Fluffy cat "
+         "comes home to you, and some do something good when they lose.",
+         "all my cats lie down and wont get up", "my cats turn their back", "some cats in my hand sit and others lie", "none of my cats can win",
+         "i can not win this round what now"),
     ), "test_a_round_as_the_wiki_tells_it"),
     ("places", "The three places", (
         "The couch gives no points. Each cat on it makes your cats {COUCH} better in every trick, when they lead and when they answer.",
@@ -83,9 +90,11 @@ MANUAL = (
          "won the sofa but my points stay the same", "the couch gave me nothing"),
         ("How do I make my cats stronger?", "Get cats onto your couch: each makes every cat you play {COUCH} better. Lead with Sleek cats, which are {SLEEK} better then.",
          "how do i make my cats numbers higher", "make my cats better", "higher numbers on my cats", "my cats are too weak"),
-        ("Why has my cat another number now?", "The couch, the breed and the cats in your house change it from round to round. Rest the mouse on the cat, or a finger, and it says what counts.",
+        ("Why has my cat another number now?", "The couch, the breed and the cats in your house change it from round to round. With The Yowling Stranger in your house all your cats are worse. "
+         "Rest the mouse on the cat, or a finger, and it says what counts.",
          "why is my cat weaker than last round", "the number on my cat changed", "my cat got weaker",
-         "my cat was 11 now its 14", "the number went up by itself"),
+         "my cat was 11 now its 14", "the number went up by itself",
+         "all my cats are worse", "why are all my cats weaker"),
     ), "test_the_places_as_the_wiki_tells_it"),
     ("bowl", "Too many at the bowl", (
         "With {MANY} cats at the bowl everybody there is sick. Then each of them costs {SICK} point and gives nothing: {FULL} points become {ILL}.",
@@ -94,11 +103,15 @@ MANUAL = (
         ("How do they get well?", "At once, when few enough are left at the bowl. Some cats can move others away."),
         ("Does it get worse with more?", "Yes, by {SICK} point for each cat."),
         ("Can I lead for my own full bowl?", "Yes, with a cat you expect to lose."),
-        ("Why are my cats sick?", "Too many eat at your bowl: more than {HOLDS}. As long as that is so, each costs you {SICK} point.",
+        ("Why are my cats sick?", "Too many eat at your bowl: more than {HOLDS}. Two Dinners in their house counts at yours too. As long as that is so, each costs you {SICK} point. "
+         "They are well again as soon as few enough eat there: move one, send one away, or let Doctor Naptime come home.",
          "why did i lose points at the bowl", "the bowl turned green", "bowl says minus", "minus points", "green cats",
-         "what happens with five cats at the bowl", "too many cats at the bowl"),
+         "what happens with five cats at the bowl", "too many cats at the bowl",
+         "why are my cats green and minus 5", "my bowl costs me points", "get my cats well again",
+         "five at my bowl but i see only four", "one more cat at my bowl"),
         ("How many cats can eat at a bowl?", "No more than {HOLDS}. The row of dots under it shows how many eat there. Some cats, and the head of one house, change how many it holds.",
-         "how many cats can eat", "can i make my bowl bigger", "bigger bowl", "how many fit at the bowl"),
+         "how many cats can eat", "can i make my bowl bigger", "bigger bowl", "how many fit at the bowl",
+         "little circles under the food bowl", "the dots under the bowl"),
     ), "test_too_many_at_the_bowl_as_the_wiki_tells_it"),
     ("breeds", "The four breeds", (
         "A Sleek cat is {SLEEK} better when it leads.",
@@ -109,8 +122,10 @@ MANUAL = (
         ("What does the breed do when the cat answers?", "Only Fluffy counts then. The other three matter when the cat leads."),
         ("Does my couch help my Scrappy cat when it leads?", "No, it is in the way: it makes the number bigger."),
         ("What if a Scrappy lead and the answer have the same number?", "The cat that led wins, as always."),
-        ("Can I tell who is under the blanket?", "Only that it is Sneaky. With Gary at the head of your house you see who it is.",
-         "cant see what cat they played its under a blanket", "what is the cat with the blanket", "cat under a blanket"),
+        ("Can I tell who is under the blanket?", "Only that it is Sneaky. The small faces beside it are the cats it may be. The bigger number wins as always, and after your answer you see who it "
+         "was. With Gary at the head of your house, or Gary Junior in it, you see who it is.",
+         "cant see what cat they played its under a blanket", "what is the cat with the blanket", "cat under a blanket",
+         "what is under the blanket", "who is under the blanket", "the small faces beside the blanket"),
         ("What are the four breeds?", "A small sign on each cat says it. Sleek is better when it leads. Fluffy comes home when it loses. When Scrappy leads, the smaller number wins. "
          "Sneaky leads under a blanket.",
          "what do the four colors of cats mean", "what kinds of cats are there", "the small sign on a cat", "what is a breed"),
@@ -124,13 +139,14 @@ MANUAL = (
         "Every cat can do one thing no other cat can. A cat works for the house it lies in, whoever played it, so it can pay to lose a bad one to them.",
         "First comes what a cat does when it wins or loses. Then the loser's cat lies down, then the winner's. Then comes what they do when they lie down.",
     ), (
-        ("Does the Brigadier stop everything the other cat does?", "He stops what it does in this trick. What it does later, by lying in a house, still works. So does its breed."),
         ("Where does a stolen cat lie down?", "At the same place, in your house."),
-        ("Where is a cat that has run off?", "Gone for this match. It counts for nobody. A power sent it away: the clock at the top of the table shows whose.",
+        ("Where is a cat that has run off?", "Gone for this match. It counts for nobody. Maximum Carnage drives everyone off the couch he lands on, and the cat that beats Knives runs off. The "
+         "clock at the top of the table shows whose power it was.",
          "all my cats ran off the couch", "the cats ran away",
          "they threw my cat out", "my cat was chased away", "my cat left the house",
          "threw my cat out on the grass",
-         "one of my cats just ran off the couch", "a cat walked off the couch"),
+         "one of my cats just ran off the couch", "a cat walked off the couch",
+         "i won and my cat is gone"),
         ("Must I use a power that asks me?", "Where it says “may”, no. The big button then says “Take nobody” or the like."),
         ("When does the power of my cat happen?", "The first sign under it says when: a rosette when it wins, a torn one when it loses, an arrow when it leads, a sleeping cat when it lies down. "
          "With a place, it works while it lies there.",
@@ -141,12 +157,20 @@ MANUAL = (
          "where did the points come from"),
         ("Why did the cats change houses?", "A power did it. Princess Mayhem the Fourth trades every cat at the place she wins, and The Cat Burglar takes one of theirs.",
          "all the cats in the sun swapped sides", "they took a cat out of my house", "my cats are in their house", "cats swapped"),
+        ("Does a cat use its power again when it is moved?", "No. What it does when it lies down it does once, when it comes home from a round. Moved, stolen or traded to another house, it only counts where "
+         "it lies now.",
+         "does a stolen cat use its power", "kevin was moved and did nothing", "traded cats and their powers"),
+        ("Does my cat work for them when they take it?", "Yes, for the house it lies in. What it does when it wins or loses, it did for you. What it does when it lies down, or by lying there, it does for "
+         "them. So a cat that harms its house is best lost to them.",
+         "they have my cat does its power still count for me", "does the power of a cat i won work for me", "whose cat is it now", "lose a bad cat to them",
+         "my cat is in their house"),
     ), "test_powers_as_the_wiki_tells_it"),
     ("hand", "Your hand", (
         "You start with {HAND} cats. After {HALF} rounds you get {MORE} more.",
         "A deck is {DECK} different cats, so {LEFT} of them stay in the basket, unless another cat brings them.",
     ), (
-        ("Can I keep a cat for later?", "Yes. You get one cat more than there are rounds, so one of them is never played. It counts for nothing."),
+        ("Can I keep a cat for later?", "Yes. You get one cat more than there are rounds, so one of them is never played. It counts for nothing.",
+         "do cats left in my hand count at the end", "the last cat in my hand", "one cat is left over"),
         ("What if a cat came back to my hand?", "Then you have one more to choose from."),
         ("Do I see their cats?", "Their hand sits behind the hedge. You see who it is only with Gary or Gary Junior in your house, or when a cat went back to their hand.",
          "why cant i see their cat", "see their hand"),
@@ -161,7 +185,6 @@ MANUAL = (
     ), (
         ("Does Karen count the couch twice for powers too?", "She makes each cat on it give {KAREN}. What a cat adds by its own words is not doubled."),
         ("With Sir Reginald Loafington, where does my cat lie when it loses?", "In your sunbeam, when that is what you fought for. The winner's cat lies in theirs."),
-        ("The Prima Donna wins against Greg. Who leads?", "She does."),
         ("What is the sign beside the cat on my shelf?", "The rule of the cat at the head of your house. It holds for the whole match.",
          "box with a big eye under my cat top right", "the cat on the shelf", "the box with signs", "the cat at the top"),
     ), "test_heads_as_the_wiki_tells_it"),

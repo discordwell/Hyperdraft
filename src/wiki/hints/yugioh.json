@@ -165,7 +165,18 @@
     "better to play all my spells at once or save some",
     "save my cards",
     "should i keep cards in my hand",
-    "use everything now"
+    "use everything now",
+    "should i lay all my traps"
+   ]
+  },
+  {
+   "ask": "Guess at a face-down card, or attack into it?",
+   "answer": "Guess when you are clearly more than half sure: it let a strong attack pass, so say \"neither\" or \"a summon\". A wrong guess costs 1500 life, so do not guess when you have little left. Otherwise attack first with a monster you can spare.",
+   "also": [
+    "guess the facedown card or just attack into it",
+    "should i guess or attack",
+    "is guessing worth it",
+    "when should i guess"
    ]
   }
  ]

@@ -1,14 +1,14 @@
 {
- "commit": "b79fe3558e9eee121a871baf9a9c59ee3bbcbabb",
+ "commit": "1be741fbcc9946dfbf50d58d27101beac741d06b",
  "art": "art-runs/yard-beast/final/gloss",
  "note": "Early access, still being tuned",
  "yes": {
   "said": "We really should keep the site updated to the latest stable build!",
   "at": "2026-12-20T18:10:00Z"
  },
- "moved": "2026-12-24T11:06:38Z",
+ "moved": "2026-12-24T12:01:54Z",
  "news": {
-  "said": "A whole new wiki: press W",
-  "at": "2026-12-24T11:06:38Z"
+  "said": "It tells you why you lost",
+  "at": "2026-12-24T12:01:54Z"
  }
 }
