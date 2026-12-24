@@ -15,6 +15,7 @@ import { blessingsOf } from "../mechanics/debt/blessings.ts";
 import { debtTuning } from "../mechanics/debt/tuning.ts";
 import { askWords } from "../mechanics/feats.ts";
 import { caseLineOf, cardLineOf, symbolsAt } from "../mechanics/line/data.ts";
+import { DEEP } from "../mechanics/line/deep-pool.ts";
 import { keepsBonus } from "../mechanics/line/spots.ts";
 import { lineTuning } from "../mechanics/line/tuning.ts";
 import { KIND_WORD, numberWord } from "../mechanics/line/words.ts";
@@ -167,6 +168,7 @@ const RULES: Readonly<Record<string, string>> = {
   mummer: "Your Cue hits twice as hard if you ride on.",
   framer: "Ride on while he shows Frame It, and your best trick counts only if you land on him.",
   lord: "Nobody can land on him until there are marks on his floor. Every trick you play makes one.",
+  lord_deep: `On step 2 of his pool his cart hits twice as hard, on step 3 three times. Fell him above step ${DEEP.bottom} and he gets back up.`,
   no_grind: "Each grind you play costs you health while this sign stands.",
   no_hands: "Each hand trick you play costs you health while this sign stands.",
   no_flip: "Each flip you play costs you health while this sign stands.",
@@ -176,13 +178,13 @@ const RULES: Readonly<Record<string, string>> = {
   bailiff_hands: "He comes for a debt you owe the Catch. If he hurts you it costs you a Grip, and he hits twice as hard every turn.",
   bailiff_flip: "He comes for a debt you owe the Kick. If he hurts you, your flips save nothing that turn, and he hits twice as hard every turn.",
 };
-const SKELETON = "skeleton spear black coat", BAILIFF = "devil demon horns hook whip", SOLDIER = "soldier helmet rifle bayonet coat", SIGN = "round red road sign";
+const SKELETON = "skeleton spear black coat", BAILIFF = "devil demon horns hook whip", SOLDIER = "soldier helmet rifle bayonet coat", SIGN = "round red road sign", LORD = "skeleton white gloves waistcoat";
 const LOOKS: Readonly<Record<string, string>> = {
   trooper: SOLDIER, front_trooper: SOLDIER, deep_trooper: `${SOLDIER} marching`, sergeant: "soldier officer moustache peaked cap pistol sword", provost: "policeman black coat peaked cap pistol whistle", marshal: "policeman cape black coat peaked cap pistol",
   sister: "nun white hood sword bell door shield", wright: "hood mechanic wrench censer robe", attendant: SKELETON, crater_attendant: SKELETON, deep_attendant: `${SKELETON} cap`, knight: "knight armour hammer bell helmet", knight_captain: "knight armour cape hammer bell helmet", oathless: "knight armour black sword purple",
   shrine_walker: "church house on legs organ pipes", pay_wagon: "tank cannon chest wagon tracks", unpaid: SOLDIER, many: "monk brown robe hands", handful: "pink fingers hand spider", bedtime: "grandfather clock nightcap candle legs", inspector: "eyes hard hat orange vest clipboard", quiet: "librarian grey robe pink face glasses", lost: "treasure chest arms legs", old_no: "green blob no entry sign eyes",
   no_spin: `${SIGN} arrow`, no_grind: `${SIGN} rail`, no_hands: `${SIGN} hand`, no_flip: `${SIGN} arrow`, brute: "orc ogre green big cleaver bib", cook: "orc ogre green big cleaver apron", crawler: "maggots grubs worms heap", swarm_mother: "big heap of maggots grubs worms", bought: "skater purple eyes long fingers blue cap", privateer: "pirate hat cutlass paper", huntsman: "hood green cloak rifle wheels",
-  mummer: "jester clown bells daggers", seer: "long white mask spear", critic: "top hat long nose giant pencil", framer: "skeleton gold picture frame", lord: "skeleton white gloves waistcoat", velvet: "woman black hair black coat skateboard", receiver: "black shadow devil horns axe", rails_bailiff: BAILIFF, bailiff_spin: BAILIFF, bailiff_grind: BAILIFF, bailiff_hands: BAILIFF, bailiff_flip: BAILIFF,
+  mummer: "jester clown bells daggers", seer: "long white mask spear", critic: "top hat long nose giant pencil", framer: "skeleton gold picture frame", lord: LORD, lord_deep: LORD, lord_collection: LORD, velvet: "woman black hair black coat skateboard", receiver: "black shadow devil horns axe", rails_bailiff: BAILIFF, bailiff_spin: BAILIFF, bailiff_grind: BAILIFF, bailiff_hands: BAILIFF, bailiff_flip: BAILIFF,
 };
 const FOES: Readonly<Record<string, OwnFoe>> = Object.fromEntries(Object.keys(content.enemies).map((id): [string, OwnFoe] => [id, { ...(RULES[id] === undefined ? {} : { rule: RULES[id] }), ...(LOOKS[id] === undefined ? {} : { looks: LOOKS[id] }) }]));
 
