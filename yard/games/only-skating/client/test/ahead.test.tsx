@@ -18,7 +18,7 @@ import { DOORS } from "../doors.ts";
 import client from "../index.tsx";
 import { rowOf, spotSays, spotSign } from "../../mechanics/line/spots.ts";
 import { signRows } from "../place-marks.ts";
-import { UNMET, layerOf, mapGlyphs, spotKindsOf, stopWords, trickOf, whoWaits, zineGeometry } from "../grid.tsx";
+import { UNMET, layerOf, mapGlyphs, spotKindsOf, stopWords, trickOf, whoWaits, zineGeometry, leadsOn } from "../grid.tsx";
 import { cornerSizes } from "../margins.ts";
 import { printOf } from "../paper-map.tsx";
 import { spotsAhead } from "../sets-ahead.ts";
@@ -342,7 +342,8 @@ describe("the run page's view of the act ahead", () => {
     expect(html).not.toContain('data-glyph="boss"');
   });
 
-  // The owner, 2026-12-24: who waits stands on the map from the first step, and in every act how Lord Alabaster fights.
+  // The owner, 2026-12-24: who waits stands on the map from the first step, and in every act how Lord Alabaster fights: he
+  // says it where he is pointed at. His sign beside him, "x2 x3 x4", told a stranger nothing in Act 1 (2026-12-24): it is on his own stop.
   it("ends each act's road on whoever this run was dealt, with what he does, and has Lord Alabaster before his dome on the way there", () => {
     for (const [key, open] of Object.entries(DOORS)) {
       const act = BOSSES[key]!.act;
@@ -354,7 +355,25 @@ describe("the run page's view of the act ahead", () => {
       expect(does?.includes(key), key).toBe(true);
       const dome = tagsWith(html, { "data-region": "at-the-dome" });
       expect(dome.map((t) => attr(t, "aria-label")), key).toEqual(act < 3 ? ["Lord Alabaster"] : []);
-      if (act < 3) expect(does?.length, key).toBe(2);
+      expect(does?.length, key).toBe(1);
+      if (act < 3) expect(attr(dome[0]!, "data-tip-line"), key).not.toBe("");
+    }
+  });
+
+  // A stranger (2026-12-24) went to a shrine for its coin and met three stops with no choice between them, two of them hard fights.
+  it("knows of every stop all the ways that lead on from it, to the end, and of one behind her none", () => {
+    for (const [key, open] of Object.entries(DOORS)) {
+      const map = mapOf(open(1));
+      for (const s of map.stops) {
+        const on = leadsOn(map, s.id);
+        if (s.been !== undefined && s.id !== map.at) { expect(on, `${key} ${s.id}`).toBeNull(); continue; }
+        // What can be come to in one stop, in two, and so on, by the roads alone.
+        let far = [s.id];
+        const all = new Set<string>();
+        while (far.length > 0) { far = [...new Set(map.paths.filter(([a]) => far.includes(a)).map(([, b]) => b))]; far.forEach((x) => all.add(x)); }
+        expect([...(on?.stops ?? [])].sort(), `${key} ${s.id}`).toEqual([...all].sort());
+        for (const r of on?.roads ?? []) expect(all.has(r.split(">")[1]!)).toBe(true);
+      }
     }
   });
 
@@ -379,14 +398,10 @@ describe("the run page's view of the act ahead", () => {
     }
   });
 
-  // Regression (2026-12-24, somebody fresh): the "0/3" on his sign said nothing under the pointer, and nobody knew of what.
-  it("says of Lord Alabaster before his dome what he asks of a deck first, on his number as on him", () => {
-    const first = { "a3-boss": "You can't land on him before 4 marks.", "a3-collection": "Your first trick of each kind drops 25 on you unless you Block it.", "a3-deep": "If he falls before step 3, he gets back up." };
+  it("says of Lord Alabaster before his dome what he asks of a deck first", () => {
+    const first = { "a3-boss": "You can't land on him before 4 marks.", "a3-collection": "Your first trick of each kind hits you for 25 unless you Block it.", "a3-deep": "If he falls before step 3, he gets back up." };
     for (const [key, asks] of Object.entries(first)) expect(spotSays(key, true)!.ahead.startsWith(`${asks} `), key).toBe(true);
-    const html = renderState(client, ways, [1728, 934]), at = html.indexOf('data-region="at-the-dome"');
-    const his = html.slice(at, html.indexOf('data-region="at-the-end"')), tag = tagsWith(his, {}).find((t) => t.includes("data-does="))!;
-    expect(tagsWith(html, { "data-region": "at-the-dome" })[0]).toContain("data-tip-line=");
-    expect(tag).toContain("pointer-events:auto");
+    expect(tagsWith(renderState(client, ways, [1728, 934]), { "data-region": "at-the-dome" })[0]).toContain("data-tip-line=");
   });
 
   it("names a glyph for every kind of stop the map holds", () => {

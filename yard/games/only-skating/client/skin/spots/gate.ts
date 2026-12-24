@@ -40,14 +40,16 @@ const set: SpotSet = {
     const flames: { readonly f: T.Group; readonly g: { on: number } }[] = [];
     for (const [t, a] of [[tower, 34], [right, -64]] as const) { rod(t, P.iron, [a, 126, 116], [a-6, 206, 150], 8, 7, 6); ring(t, P.iron, a-6, 212, 151, 16, 4, true); loft(t, P.iron, [[196, 8, 8], [214, 19, 19], [222, 19, 19]]); t.children[t.children.length-1]!.position.set(a-6, 0, 151); const f = k.part(t, a-6, 222, 151); for (const [d, h, w] of [[0, 62, 15], [-9, 38, 10], [10, 44, 10]] as const) mesh(f, fire, new T.ConeGeometry(w, h, 6), d, h/2-3, d); flames.push({ f, g: glow(t, 560, 560, [a-6, 246, 160], '1.,.46,.14', 's=.52*pow(max(0.,1.-length(q)),2.3);') }); }
     // Whoever stands up on the wagon stands before a light, or the night has him: with men before it that is a basket of
-    // fire beside it and what it throws up the wall, and where it stands alone what burns down the road, through the iron. Both
-    // the fire and what it throws are this side of the smoke, which has the colour out of anything behind it.
+    // fire beside it and what it throws up the wall, and where it stands alone what burns down the road, through the iron. What
+    // the basket gives is drawn after the pool of light behind the foes (world.ts `footlights`), which covers any fire behind it.
     const basket = k.pin(.975, .69, 2.4), burns = k.part(basket, 0, 118, 0);
     for (const [a, c] of [[-34, 18], [34, 18], [0, -34]] as const) rod(basket, P.iron, [a, 0, c], [a*.5, 96, c*.5], 4, 4, 5);
     loft(basket, P.deep, [[74, 15, 15], [82, 24, 24], [112, 30, 30], [114, 24, 24]]); for (const h of [84, 112]) ring(basket, P.iron, 0, h, 0, h === 84 ? 25 : 31, 4, true); for (let i = 0; i<7; i++) { const q = -1.5+i*.5; rod(basket, P.iron, [Math.sin(q)*25, 80, Math.cos(q)*25], [Math.sin(q)*33, 126, Math.cos(q)*33], 3, 3, 4); }
-    for (const [d, h, w] of [[0, 92, 21], [-15, 56, 14], [16, 64, 15], [-5, 70, 12]] as const) mesh(burns, fire, new T.ConeGeometry(w, h, 6), d, h/2-8, d*.6);
-    flames.push({ f: burns, g: glow(basket, 620, 620, [0, 150, 30], '1.,.46,.14', 's=.5*pow(max(0.,1.-length(q)),2.2);') });
-    const thrown = glow(k.pin(.895, .69, 2.32), 880, 800, [0, 350, 0], '1.,.44,.15', 'float n=texture2D(smog,q*.22+.4).r; s=.5*pow(max(0.,1.-length(vec2(q.x,q.y*.92))),1.35)*(.62+.6*n);');
+    for (const [d, h, w] of [[0, 108, 19], [-14, 54, 13], [15, 66, 13]] as const) mesh(burns, fire, new T.ConeGeometry(w, h, 6), d, h/2-8, d*.6);
+    const halo = glow(basket, 620, 620, [0, 150, 30], '1.,.46,.14', 's=.5*pow(max(0.,1.-length(q)),2.2);');
+    flames.push({ f: burns, g: halo });
+    const thrown = glow(k.pin(.895, .69, 2.4), 880, 800, [0, 350, 0], '1.,.44,.15', 'float n=texture2D(smog,q*.22+.4).r; s=.36*pow(max(0.,1.-length(vec2(q.x,q.y*.92))),1.35)*(.62+.6*n);');
+    for (const light of [halo, thrown]) light.mesh.renderOrder = 5;
     const down = glow(k.pin(.73, .69, -2.3), 1020, 900, [0, 400, 0], '1.,.45,.2', 'float n=texture2D(smog,q*.26+.7).r; s=.85*pow(max(0.,1.-length(vec2(q.x,q.y*.95))),1.3)*(.55+.8*n);');
     for (const [a, l] of [[-470, 250], [470, 210]] as const) chain(gate, P.iron, [a, RISE+300, 40], [a*.97, RISE+300-l, 44], 17);
 

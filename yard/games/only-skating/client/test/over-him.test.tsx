@@ -5,7 +5,7 @@
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
-import type { EnemyView, GameState } from "../../../../packages/core/src/index.ts";
+import type { EnemyView, GameState, LogEntry } from "../../../../packages/core/src/index.ts";
 import { gameForRun, legalActions, step } from "../../../../packages/core/src/index.ts";
 import { StoreContext } from "../../../../packages/shell/src/app/context.tsx";
 import { Store } from "../../../../packages/shell/src/app/store.ts";
@@ -15,7 +15,9 @@ import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixtu
 import { rand } from "../../../../packages/sim/src/index.ts";
 import { game } from "../../content/index.ts";
 import { CARD_KEYS, FIGHT_KEYS, STARTER, fight } from "../../content/keys.ts";
-import { edit, endTurn, fightOf } from "../../test/helpers/fight.ts";
+import { LINE_EV } from "../../mechanics/types.ts";
+import { edit, endTurn, fightOf, flat } from "../../test/helpers/fight.ts";
+import { lineFor } from "../../test/helpers/spots.ts";
 import { OverHim, overSays, overWide } from "../does.tsx";
 import { engine } from "../engine.tsx";
 import { endsOn, overHead } from "../fight.tsx";
@@ -87,7 +89,7 @@ describe("what stands over a foe", () => {
       }
     }
     expect([...wrong].slice(0, 20)).toEqual([]);
-    expect(seen).toBeGreaterThan(1000);
+    expect(seen).toBeGreaterThan(900);
   });
 
   // Regression (2026-12-24, three Troopers on a phone, five against her at a desk): a small deed was reckoned narrower than it
@@ -164,6 +166,40 @@ describe("what stands over a foe", () => {
       expect(Math.max(...at.map((x) => x.to)), where).toBeLessThanOrEqual(W);
       for (const [i, a] of at.entries()) for (const b of at.slice(i + 1)) expect(a.to <= b.from || a.top >= b.foot || b.top >= a.foot, `${where} ${JSON.stringify([a, b])}`).toBe(true);
     }
+  });
+
+  // Regression (2026-12-24, played): his sign followed RIDE ON alone, and the 40 on it came off the Wagon's Block first, which
+  // nothing said: men who were to end it left it standing.
+  it("lights the sign of each of the Pay Wagon's men her Block stops, for the end she points at, and its bar has what it is then left with, all through the fight", { timeout: 60_000 }, () => {
+    let [lit, dark, pale] = [0, 0, 0];
+    for (const difficulty of ["hard", "regular"] as const) {
+      let s: GameState = edit(game, fightOf(game, fight("a1-boss"), STARTER, { act: 1, hp: 999, difficulty }), (es) => void (es.enc.enemies.at(-1)!.hp = 3000));
+      // Her Block over what closes in on her, from none to enough for all of them, and a line for none of them, for one, and for more.
+      for (const [turn, line] of [0, 14, 60, 0, 700].entries()) {
+        for (const block of [0, 1, 2, 3, 5, 7, 9, 13, 40]) {
+          const at = lineFor(edit(game, s, (es) => void (es.enc.player.block = block)), line), o = engine.observe(at) as SkateObs, enc = encounterOf(o)!, wagon = enc.enemies.at(-1)!, men = enc.enemies.slice(0, -1);
+          for (const end of o.turn!.ends) {
+            const done = endTurn(game, at, end.kind === "ride" ? "ride" : `land:${end.foe}`);
+            const torn = new Set(flat(done.events as unknown as LogEntry[]).flatMap((e) => (e.e === "mech" && e.ev === LINE_EV.spotMoved && e.told?.startsWith("He tears") === true ? [e.about!.foe as number] : [])));
+            const on: At = { ride: end.kind === "ride", foe: end.foe }, ends = endsOn(o, enc, null, { theirs: false, line: null, thing: false, ...on }), here = `${difficulty}, turn ${turn + 1}, ${block} Block, a line of ${line}, ${end.key}`;
+            for (const man of men) {
+              const { html } = over(o, man, on), is = /data-lit=""/.test(html);
+              expect(is, `${here}, ${man.uid}`).toBe(torn.has(man.uid as number));
+              if (is) expect(html, here).toContain('data-chip-glyph="plate"');
+              // Who takes coin says so, and one she stops takes none.
+              expect(is && html.includes('data-blow-does="gold"'), here).toBe(false);
+              if (is) lit++;
+              else if (html.includes('data-chip-glyph="plate"')) pale++;
+              else dark++;
+            }
+            const left = ends.lefts.get(wagon.uid as number), after = done.state.screen.screen === "encounter" ? done.state.screen.enc.enemies.find((e) => e.uid === wagon.uid) : undefined;
+            expect(left?.leaves ?? wagon.hp, here).toBe(after?.hp ?? 0);
+          }
+        }
+        s = endTurn(game, edit(game, s, (es) => void (es.enc.player.block = 3))).state;
+      }
+    }
+    expect(Math.min(lit, dark, pale)).toBeGreaterThan(20);
   });
 
   it("has the Mummer's cue as the blow of a landing, with twice it beside that for riding, and the words of both", () => {

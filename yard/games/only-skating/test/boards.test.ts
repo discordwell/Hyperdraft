@@ -259,9 +259,9 @@ describe("Everything Must Go", () => {
     if (!r.ok) throw new Error(`refused: ${JSON.stringify(r.rejected)}`);
     return r.state;
   };
-  /** The run's first fight won at once, and what it paid. */
-  const won = (n: number): GameState => {
-    const s = structuredClone(start(n));
+  /** A run's first fight won at once, and what it paid: the first seed that deals a Kickflip to win it with. */
+  const won = (): GameState => {
+    const s = structuredClone(Array.from({ length: 40 }, (_, n) => start(n + 1)).find((x) => deck(x).includes("kickflip"))!);
     read(g, s).enc.enemies.splice(1);
     read(g, s).enc.enemies[0]!.hp = 1;
     const up = plantHand(g, s, ["kickflip"]);
@@ -279,7 +279,7 @@ describe("Everything Must Go", () => {
   });
 
   it("shows three of her own cards after a fight, keeps the one she takes and loses the others, and is never passed", () => {
-    let s = won(3);
+    let s = won();
     for (let i = 0; i < 5 && s.screen.screen === "reward" && s.screen.queue[0]?.choice !== "card"; i++) s = does(s, () => true);
     const was = deck(s);
     const choice = (observe(g, s).screen as unknown as { choice: { own?: true; options: readonly { card: string }[] } }).choice;

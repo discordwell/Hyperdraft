@@ -10,9 +10,9 @@
 // that lands the line in the middle of a turn does not start the lap over.
 
 import type { CardUid, Effect, EncSim, Op } from "../../../../packages/core/src/index.ts";
-import type { ActKey, Bar, BarRead, ByTier, CardLine, Clause, LineCard, LineState, LineTuning, LineView } from "../types.ts";
+import type { ActKey, Bar, BarRead, ByTier, CardLine, Clause, Do, LineCard, LineState, LineTuning, LineView } from "../types.ts";
 import { CARD_ACTS, KINDS, LINE, emptyBar } from "../types.ts";
-import { clausesOf } from "./effects.ts";
+import { COUNTS, clausesOf } from "./effects.ts";
 import { shareWord } from "./say.ts";
 import { lineTuning } from "./tuning.ts";
 
@@ -98,6 +98,22 @@ const TAKES: ReadonlySet<ActKey> = new Set(["clear", "shave"]);
 /** How much of an act a card does at this share of itself. */
 export const wornAct = (act: ActKey, n: number, share: number): number => (TAKES.has(act) && share > 0 ? n : worn(n, share));
 
+/** What a reader gives for each it counts, at this share: a whole number of points, or a part of what is said as a part ("half your Block"). */
+export const wornStep = (n: number, share: number): number => (n > 1 ? worn(n, share) : n * share);
+
+/**
+ * An act that counts something, at this share, so that its words have no half in them and say what it gives: a stale
+ * "5 Block for each grind" is 3 for each, and "a spin for each grind" is one for every two. What is said as a part of the
+ * whole ("half your Block") keeps its fraction.
+ */
+export function wornDo(d: Do, share: number, purse?: Clause["purse"]): Do {
+  if (d.per === undefined) return { ...d, n: wornAct(d.act, d.n, share) };
+  if (share === 1) return d;
+  if (d.n > 1) return { ...d, n: wornAct(d.act, d.n, share) };
+  const part = d.n < 1 || (d.every === undefined && (COUNTS[d.per].noun === true || (d.per === "spent" && purse === "block")));
+  return part || share === 0 ? { ...d, n: d.n * share } : { ...d, every: (d.every ?? 1) * Math.round(1 / share) };
+}
+
 /**
  * A card's own operations at this share: its Block, the cards it draws, its energy, what it sets for next turn and what it says to the line.
  * One with nothing left does nothing and asks for nothing: it only lies in the line. Its points and its clauses are the line's to count
@@ -118,10 +134,10 @@ const some = (op: Op, n: number): Op[] => (n > 0 ? [op] : []);
 
 // ---- what it says ----------------------------------------------------------------------------------------------------------
 
-/** A clause at this share, as it is said: an amount for each thing counted keeps its fraction, since the count is rounded and never the step. */
+/** A clause at this share, as it is said. */
 function wornClause(c: Clause, share: number): Clause[] {
   if (c.on === "held") return [c];
-  const does = c.do.map((d) => ({ ...d, n: d.per === undefined ? wornAct(d.act, d.n, share) : d.n * share })).filter((d) => d.n > 0);
+  const does = c.do.map((d) => wornDo(d, share, c.purse)).filter((d) => d.n > 0);
   return does.length === 0 ? [] : [{ ...c, do: does }];
 }
 export const wornFx = (fx: ByTier<readonly Clause[]>, share: number): ByTier<readonly Clause[]> => [fx[0].flatMap((c) => wornClause(c, share)), fx[1].flatMap((c) => wornClause(c, share))];
@@ -133,7 +149,7 @@ export function wornLine(d: CardLine, share: number): CardLine {
   return {
     ...d,
     symbols: each(d.symbols, (s) => wornBar({ ...emptyBar(), ...s }, share)),
-    ...(d.reader === undefined ? {} : { reader: { ...d.reader, per: each(d.reader.per, (n) => n * share) } }),
+    ...(d.reader === undefined ? {} : { reader: { ...d.reader, per: each(d.reader.per, (n) => wornStep(n, share)) } }),
     ...(d.fx === undefined ? {} : { fx: wornFx(d.fx, share) }),
   };
 }
@@ -150,8 +166,5 @@ const countsSaid = (share: number): string => `counts ${share === 0 ? "for nothi
 
 /** 2026-12-23, the owner's own words: "Done it already this turn."; and of a card she did before this turn, in a line that has lain over it, "Done it already this line." */
 export const AGAIN = { turn: "Done it already this turn.", line: "Done it already this line." } as const;
-/** What stands under the pointer over a card of her hand that is stale; the page shows its stamp and the share alone. */
+/** What stands under the pointer over a card of her hand that is stale; the page shows it by the card's own look and its smaller, paler number. */
 export const againLine = (share: number, when: keyof typeof AGAIN): string => `${AGAIN[when]} It ${countsSaid(share)}`;
-
-/** The mark's figure: "½", "¼", "0". */
-export const shareSign = (share: number): string => ({ 0.5: "\u00bd", 0.25: "\u00bc", 0.75: "\u00be" })[share] ?? (share === 0 ? "0" : `${Math.round(share * 100)}%`);
