@@ -70,6 +70,7 @@ import { BossName, bossName } from "./boss-name.tsx";
 import { ParkDark, darkOf } from "./park-dark.tsx";
 import { CrowdAsk, CrowdSign } from "./crowd.tsx";
 import { OwesMark, PartPops, popsAt } from "./pops.tsx";
+import { pointing, pointsAt, tillUp, useAnswered } from "./pointed.ts";
 import { type SmallCard, smallCard } from "./card-plus.tsx";
 import { Companion } from "./quits.tsx";
 import { TurnedUp } from "./trace.tsx";
@@ -190,7 +191,11 @@ export function OverStage(props: { readonly takes: ActionKey | null; readonly ac
     <div
       {...(takes === null ? {} : { [TAKES_CLICKS]: "" })}
       style={{ display: "contents" }}
-      onPointerOver={(e) => onAsk?.(takes !== null && !refused(e))}
+      onPointerOver={(e) => {
+        if (onAsk === undefined || !pointsAt(e)) return;
+        onAsk(takes !== null && !refused(e));
+        tillUp(e, () => onAsk(false));
+      }}
       onPointerLeave={() => onAsk?.(false)}
       onClick={(e) => {
         if (takes === null || e.detail === 0 || refused(e) || (e.target as Element).closest("button, [data-action-key]") !== null) return;
@@ -722,6 +727,7 @@ export function Fight(props: Props) {
   const trick = mechOf(o)?.line.spot.trick ?? null;
   const cooks = endsOnTheCook(o?.run.map);
   const handLies = useHandKeys();
+  useAnswered(enc?.turn ?? null, () => (setOverFoe(null), setAsksRide(false), setAsksThing(false)));
   if (o === null || enc === null) return null;
   const v = m.view;
   const presented = v?.encounter ?? null;
@@ -887,7 +893,7 @@ export function Fight(props: Props) {
         const presses = end !== undefined && legal.has(end.key) && !theirs && heldUid === null && !lineHeld ? end : null;
         const aimed = k === null ? plate : { ...plate, tip: `Click to play ${aimName} on ${name(uid)}. ${plate.tip ?? ""}`.trim() };
         return (
-          <div key={uid} onPointerEnter={() => setOverFoe(uid)} onPointerLeave={() => setOverFoe((x) => (x === uid ? null : x))} onFocus={() => setOverFoe(uid)} onBlur={() => setOverFoe((x) => (x === uid ? null : x))}>
+          <div key={uid} {...pointing(() => setOverFoe(uid), () => setOverFoe((x) => (x === uid ? null : x)))}>
             {/* Where a card or the line is dropped on this foe: its figure on the stage down to its plate. */}
             <div data-drop={DROP.foe(uid)} aria-hidden="true" style={{ ...at(dropRect), pointerEvents: "none" }} />
             {hammersOf(f, e.enemy as string).map((r) => <span key={r.x} data-tip-clear="" aria-hidden="true" style={{ ...at(r), pointerEvents: "none" }} />)}

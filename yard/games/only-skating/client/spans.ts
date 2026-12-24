@@ -15,7 +15,7 @@ export const SPANS: Readonly<Record<string, Span>> = {
   bought: { left: 0.431, right: 0.419 },
   brother: { left: 0.4, right: 0.4 },
   brute: { left: 0.523, right: 0.51, canvas: [1616, 1328] },
-  cook: { left: 0.449, right: 0.575, canvas: [2336, 1936] },
+  cook: { left: 0.455, right: 0.581, canvas: [2336, 1936] },
   crater_attendant: { left: 0.183, right: 0.207, canvas: [1680, 1728] },
   crawler: { left: 0.666, right: 0.916 },
   critic: { left: 0.336, right: 0.521 },
