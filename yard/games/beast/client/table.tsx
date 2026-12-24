@@ -2206,10 +2206,11 @@ export function enemyShown(e: EnemyView, v: Presented | null): EnemyView {
  * A thing's line as the replay has folded it: its Fright from the nerve it has left in the presented view, and its panic
  * only while it is at its nerve (Fright past its nerve is only ever on a thing at its nerve: a replay that has folded a
  * burst's calm shows none). Regression (round 1's looker-screen, 2026-12-12): in a burst the moth's plate held the calm's
- * nerve with the panic the burst had already taken, "7/8" with "+3", for 2.2 s.
+ * nerve with the panic the burst had already taken, "7/8" with "+3", for 2.2 s. Nor is it ever under none: SCP-3199 comes
+ * in on Hard with half of it in its egg (2026-12-24), and the replay tells of the whole of it first.
  */
 export function thingNow(x: CageThing, e: Pick<EnemyView, "hp"> | null): CageThing {
   if (e === null) return x;
   const panic = e.hp > 0 ? 0 : x.panic;
-  return { ...x, fright: x.nerve - e.hp + panic, panic };
+  return { ...x, fright: Math.max(0, x.nerve - e.hp) + panic, panic };
 }

@@ -347,6 +347,7 @@ export function dryPort(es: EncSim): { readonly port: CagePort; readonly touched
       touch(kinds.length > 0);
       return [];
     },
+    layEgg: () => touch(true),
     handToBox: () => touch(true),
     fromBox: (uids) => touch(uids.length > 0),
   };
@@ -364,6 +365,27 @@ export function nerveGone(es: EncSim, uid: number, n: number): void {
   if (e === undefined || gone <= 0) return;
   e.hp -= gone;
   es.log.emit({ e: "hp", unit: enemyUnit(uid), delta: -gone, after: e.hp, cause: "damage" });
+}
+
+/**
+ * A thing's egg stands at the end of the row (cage/foes/scp_3199.ts): half of all it has is in it, another of its kind,
+ * which takes its first move next turn. The nerve they have left between them stays what it was, but that nothing loose is
+ * ever at 0, so the last point of it is on both.
+ */
+function layEgg(es: EncSim, by: EnemyUid): void {
+  const s = es.enc.mech![CAGE] as unknown as CageState;
+  const e = es.enc.enemies.find((x) => x.uid === by)!;
+  const me = s.foes![by]!;
+  const half = e.maxHp / 2;
+  const left = Math.floor(e.hp / 2);
+  me.halved = (me.halved ?? 0) + 1;
+  s.written++;
+  const egg = addEnemy(es, e.enemy, { origin: arrivalOrigin(es, e.enemy), cast: null, ownStep: null, from: null, hp: half, left: Math.max(1, left) });
+  s.arrived[String(egg)] = es.enc.turn;
+  s.foes![egg] = { ask: me.ask, halved: me.halved, egg: true };
+  // Its own half goes as the egg stands there with it: the page shows both numbers in one moment.
+  nerveGone(es, by, left);
+  e.maxHp = half;
 }
 
 /**
@@ -514,6 +536,7 @@ export function cagePort(es: EncSim, card: CardUid | null): CagePort {
         return { uid: addEnemy(es, id, { origin: arrivalOrigin(es, id), cast: null, ownStep: null, from: null, was: last[i]! }), turn: es.enc.turn };
       });
     },
+    layEgg: (uid) => layEgg(es, asUid(uid)),
     handToBox: (box) => handToBox(es, box),
     fromBox: (uids, kept) => {
       const own = uids.length - kept;
