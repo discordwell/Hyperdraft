@@ -25,7 +25,7 @@ The hand (`lift.js`, `lift.css`, `hand.js`)
 
 What answers
 - What is drawn answers: a ray into the picture says whose body is under the pointer (`bodyUnder` in scene.js), and then the middles are asked. Any point of a lit space takes what is held; a foe drawn over it takes it first; on her hull the nearer of bay and space is meant.
-- While something is held no panel takes a press, and no label but a sign that names an order of the thing held (`data-gives`): that one is a handle of its order at every point of it, also where it stood when a ship was taken up (`onSign` in table.js). held.check.mjs has a net of points over all of it.
+- While something is held no panel takes a press, and no label but a sign that names an order of the thing held (`data-gives`): that one is a handle of its order at every point of it (`onSign` in table.js). Where one stood that has gone when a ship was taken up, the place under the pointer decides, for that is lit; but the sign of somebody small still means that one (it stood beside them, over whoever lies behind), and where the place takes nothing the sign that stood there is taken. held.check.mjs has a net of points over all of it.
 - A bay of hers that somebody holds shut is that one to whatever can go to him (`keeper`); to everything else it says "held shut".
 - Every point on her belongs to a bay, and the row before her bow to the tube in it.
 - A press is never swallowed: what cannot be says why, where it was pressed. On a phone a finger takes ships first.

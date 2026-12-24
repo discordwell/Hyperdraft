@@ -58,6 +58,13 @@ function judge(s) {
   for (const [id, q] of all) if (q.lights <= 0) { s.over = id === 'me' ? 'lost' : 'won'; say({ t: 'gone', id, at: [q.x, q.y], why: 'destroyed' }) }
   return !!s.over
 }
+/** Half of his hull is gone: that is the wall the board draws in it (words.mjs, lasts). */
+const halved = (q) => q.lights * 2 <= q.lightsMax
+/** None of his ships is out. Then he does not hold out until the clock calls him beaten: when a turn ends so, he breaks at that wall. Whoever holds the end of an act has no wall.
+ *  Not "none left": one that lay in his hand while guns filled all six bays kept him whole for seven turns (24 December 2026). */
+export const alone = (s) => !!RULES.breaks && !s.captain.stays && !captainOf(s).ships.some((p) => p.card !== 'claw')
+/** He breaks at the wall. What is left of his hull goes with it, and it is told like every loss. */
+function gives(s) { const q = captainOf(s); if (!alone(s) || !halved(q)) return false; say({ t: 'breaks', id: s.chair ? 'me' : 'him', dmg: q.lights }); q.lights = 0; return judge(s) }
 /** Whoever lies in wait has waited long enough: from that turn on, or as soon as she is that near, he is another (captains.mjs, `then`). */
 function springs(s) { const { from, near, temper } = s.captain.then; if (s.turn >= from || Math.max(Math.abs(s.x - s.him.x), Math.abs(s.y - s.him.y)) <= near) s.captain = { ...s.captain, temper, then: null } }
 /** Whoever stays has kept away long enough: from turn 12 on he comes at her, and every turn it matters more to him; from turn 16 on he makes one space more than she does, for of two that are as fast the one who runs is never met.
@@ -79,8 +86,9 @@ export function match(s, weigh) {
   theyGo(s); go(s); if (judge(s)) return s
   moved(s); both(s, bays); if (judge(s)) return s // out of a tube a torpedo hits at once when their bows touch
   come(s)
+  if (gives(s)) return s
   s.turn++; both(s, () => { s.aimed = s.aim; s.aim = 0; s.seal = 0; s.fire = 0; s.again = 0; s.rerun = 0; s.dash = 0; s.stuck = 0; s.rung = 0; s.worn = (s.worn ?? 0) + (s.took.plates ?? 0); s.took = {}; s.shut = s.shuts; s.shuts = s.shut.map((q) => (q === 'taken' ? q : null)); s.orders = s.crew; if (s.still) s.still--; if (s.grip && !--s.grip) them(s, () => { const p = s.ships.find((q) => q.card === 'claw'); if (p) lose(s, p, 'spent') }); else if (s.grip === CARDS.grapple.turns) them(s, () => rehang(s)) })
-  if (!s.captain.stays && (s.turn > RULES.lasts || Math.max(Math.abs(s.x - s.him.x), Math.abs(s.y - s.him.y)) > RULES.apart)) { const beaten = s.turn > RULES.lasts && s.him.lights * 2 <= s.him.lightsMax; s.over = beaten ? 'won' : 'away'; say({ t: 'away', beaten }) } // he breaks off, and with half his hull gone he is beaten
+  if (!s.captain.stays && (s.turn > RULES.lasts || Math.max(Math.abs(s.x - s.him.x), Math.abs(s.y - s.him.y)) > RULES.apart)) { const beaten = s.turn > RULES.lasts && halved(s.him); s.over = beaten ? 'won' : 'away'; say({ t: 'away', beaten }) } // he breaks off, and with half his hull gone he is beaten
   if (!s.over) rule(s).turns?.(s)
   if (s.captain.later && s.turn >= s.captain.later.from) grows(s) // whoever looks ahead sees it too
   if (s.over || weigh) return s
