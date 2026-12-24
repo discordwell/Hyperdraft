@@ -15,15 +15,23 @@ const LIES: Readonly<Record<string, Lies>> = {
 /** So much of its stone is seen, and how dark the darkest of it is: from far off hardly more than that there is a body to it, nearer by one knows what it is made of. */
 export const STONE: Readonly<Record<Exclude<Nearness, 'near'>, readonly [ink: string, least: string]>> = { far: ['#332a38', '#150f18'], middle: ['#574c5e', '#130d16'] };
 export type Before = Lies & { /** The address of its picture, the same it has at its stop. */ readonly src: string };
-/** Null: nobody knows yet who it is, or it lies at its own stop. */
-export function beforeOf(last: string | null, near: Nearness): Before | null {
-  const at = last === null || near === 'near' ? undefined : LIES[last], [src] = (last !== null && smallShip(GROUPS[last]?.foes[0] ?? '', 0, true, true)) || [];
+/** What it is from far off; null: nobody knows yet who it is. */
+export function shapeOf(last: string | null): Before | null {
+  const at = last === null ? undefined : LIES[last], [src] = (last !== null && smallShip(GROUPS[last]?.foes[0] ?? '', 0, true, true)) || [];
   return at === undefined || src === undefined ? null : { ...at, src };
 }
+/** Null, too, where it lies at its own stop. */
+export const beforeOf = (last: string | null, near: Nearness): Before | null => (near === 'near' ? null : shapeOf(last));
+/** On Hard a second one lies behind the first, over its stern and nearer to the lights: farther off, so smaller. `low`: so far down it goes, behind the other. In the last act the first lies at its own stop, and there it is counted from the light of that (asked for so, 2026-12-24). */
+const SECOND = { x: 75, w: 430, low: 382 } as const, PAST = { x: 165, w: 230, low: -46 } as const;
+export function secondRect(of: Before, at: CityHangs, stop: Spot | null): Rect | null {
+  const high = of.cut[3] / of.cut[2], k = at.w / 1000;
+  if (at.near !== 'near') return rectOf({ ...of, x: SECOND.x, w: SECOND.w, y: SECOND.low - SECOND.w * high }, at);
+  return stop === null ? null : { x: stop.x + PAST.x * k, y: stop.y + (PAST.low - (PAST.w * high) / 2) * k, w: (PAST.w * k) / 2, h: (PAST.w * high * k) / 2 };
+}
 /** That on the page. */
-export function beforeRect(last: string | null, { x, y, w, near }: CityHangs): Rect | null {
-  const at = beforeOf(last, near), k = w / 1000; if (at === null) return null;
-  const h = (at.w * at.cut[3]) / at.cut[2]; return { x: x - w / 2 + (at.x + at.w / 2) * k, y: y - (w * CITY) / 2 + (at.y + h / 2) * k, w: (at.w * k) / 2, h: (h * k) / 2 };
+export function rectOf(at: Before, { x, y, w }: CityHangs): Rect {
+  const k = w / 1000, h = (at.w * at.cut[3]) / at.cut[2]; return { x: x - w / 2 + (at.x + at.w / 2) * k, y: y - (w * CITY) / 2 + (at.y + h / 2) * k, w: (at.w * k) / 2, h: (h * k) / 2 };
 }
 /** Its one light on the page, in the shape of it that lies there. Out of it comes the stroke. */
 export const lightOf = ({ cut: [x, y, w, h], light }: Before, r: Rect): Spot => ({ x: r.x + (((light[0] - x) / w) * 2 - 1) * r.w, y: r.y + (((light[1] - y) / h) * 2 - 1) * r.h });
@@ -32,8 +40,8 @@ export function lightAtStop(last: string, at: Spot, wide: number, turned: number
   const its = LIES[last]; if (its === undefined) return at;
   const k = wide / its.size[0], x = (its.light[0] - its.size[0] / 2) * k, y = (its.light[1] - its.size[1] / 2) * k, a = (turned * Math.PI) / 180; return { x: at.x + x * Math.cos(a) - y * Math.sin(a), y: at.y + x * Math.sin(a) + y * Math.cos(a) };
 }
-/** Where the light lies that is struck: what it covers itself is struck behind its edge. */
-export function struckAt(q: number, { x, y, w, near }: CityHangs, by: Rect | null): Spot {
+/** Where the light lies that is struck: what they cover themselves is struck behind their edge. */
+export function struckAt(q: number, { x, y, w, near }: CityHangs, by: readonly Rect[]): Spot {
   const lamp = lampOf(near, q), k = w / 1000, at = { x: x - w / 2 + lamp.x * k, y: y - (w * CITY) / 2 + lamp.y * k };
-  return by !== null && Math.abs(at.x - by.x) < by.w && at.y > by.y - by.h ? { x: at.x, y: by.y - by.h } : at;
+  return { x: at.x, y: Math.min(at.y, ...by.filter((r) => Math.abs(at.x - r.x) < r.w && at.y > r.y - r.h).map((r) => r.y - r.h)) };
 }
