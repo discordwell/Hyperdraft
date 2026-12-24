@@ -451,6 +451,11 @@ export function startDrag(opts: {
   readonly onLost?: () => void;
   /** The card stays where it is and is aimed from there (`DragState.aims`). */
   readonly aims?: boolean;
+  /**
+   * The place is told by the card's own middle, as large as it was lifted, never by the spot it was taken at (the owner,
+   * 2026-12-24, brief 5.148): held by its foot, a card lay over the table and was let go over nothing.
+   */
+  readonly middle?: boolean;
   readonly store?: DragStore;
 }): void {
   const e = opts.event;
@@ -470,7 +475,12 @@ export function startDrag(opts: {
   const { measure, over: landsOn } = landing(opts.from, opts.away, opts.near);
   /** Whether a card of the hand is still where it was (`CLICK`). */
   const near = (p: { x: number; y: number }): boolean => opts.from === "hand" && Math.hypot(p.x - start.x, p.y - start.y) < CLICK.near;
-  const at = (p: { x: number; y: number }): ReturnType<typeof landsOn> => (opts.over === undefined ? landsOn(p) : { over: opts.over(p.x, p.y), on: null });
+  /** From the pointer to what tells the place. */
+  const [aside, down] = opts.middle === true ? [card.w / 2 - grab.x, card.h / 2 - grab.y] : [0, 0];
+  const at = (p: { x: number; y: number }): ReturnType<typeof landsOn> => {
+    const by = { x: p.x + aside, y: p.y + down };
+    return opts.over === undefined ? landsOn(by) : { over: opts.over(by.x, by.y), on: null };
+  };
   /** The head of the arrow a finger aims by stands over it. */
   const up = opts.aims === true && e.pointerType === "touch" ? FINGER_UP : 0;
   const head = (p: { x: number; y: number }) => ({ x: p.x, y: p.y - up });
