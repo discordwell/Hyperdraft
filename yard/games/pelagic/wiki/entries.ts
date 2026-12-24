@@ -12,6 +12,7 @@ import { cardOf, faceAt, idOf, wholeCost } from "../mechanics/fall/data.ts";
 import { fallTuning } from "../mechanics/fall/tuning.ts";
 import { fallCardText, numberWord } from "../mechanics/fall/words.ts";
 import type { Build } from "../mechanics/types.ts";
+import type { Mark } from "../skin/marks.ts";
 import { enemyParts, foe, kinRound, laterOf, ruleSaid, wayOf } from "./foes.ts";
 import { once } from "./once.ts";
 import { caseParts } from "./run.ts";
@@ -285,6 +286,16 @@ const SIGNS: readonly SignEntry[] = [
   { sign: "air", name: "Up for air", line: "It goes up to breathe, and you have won." },
 ];
 
+/** What each sign's drawing (skin/marks.ts) looks like to somebody who does not know its name, and never what it does. A new sign that has a word needs its line here. */
+const SIGN_LOOKS: Partial<Record<Mark, string>> = {
+  strike: "a white fin, two claws", through: "an arrow through a shield", beckon: "a curled tentacle", gape: "jaws with sharp pointed teeth", stung: "a hooked stinger, a drop", tail: "a shark's tail fin", swallow: "a fish in a circle", eat: "open mouth, pacman, two dots", frenzies: "an angry face with teeth",
+  guard: "a shield", act: "a lightning bolt", wait: "a closed, sleeping eye, eyelashes", new: "a smiley under three rays", tapped: "a ball over a bowl", rise: "a card with a fish", dazzled: "a sparkle, short sun rays", grown: "a fish inside a fish",
+  grow: "a thick arrow pointing up", dies: "an arrow pointing down, waves", air: "arrow pointing up, waves, bubbles", fall: "three dots, bubbles, a line", ink: "a cloud", life: "a battery, a short bar", crowd: "three small fish", biggest: "big fish beside small fish", catch: "one fish with an eye",
+  glow: "green pearl, circle with rings", drift: "purple pearl, circle with bubbles", heat: "yellow pearl, circle with volcano", generic: "a plain pearl, a circle", source: "a pot, bucket, ball above", stones: "a cut gem, a crystal",
+  round: "a spiral, a swirl", practise: "a card with a plus", keepsake: "a bottle with a label", gang: "three cards side by side", hidden: "a thick question mark",
+  "stop-fight": "two eyes", "stop-hard": "two eyes between curved lines", "stop-shop": "a shrimp with feelers", "stop-rest": "a tent, house or cave", "stop-treasure": "a pearl in a shell", "stop-unknown": "a question mark",
+};
+
 const ACT_PLACES = ["blue", "sparks", "bottom"] as const;
 const actOf = (id: string): number => Number(/_(\d)$/.exec(id)?.[1]);
 
@@ -360,4 +371,5 @@ export const entries: OwnEntries = {
     { id: "strike-first-turn", on: "t:new", q: "Why can't my animal strike?", a: "It came this turn, or it is tired. One that came this turn can guard you, and it can strike from your next turn on.", also: ["can't attack", "why can I only guard"] },
   ],
   signs: SIGNS,
+  signLooks: SIGN_LOOKS,
 };

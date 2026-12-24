@@ -326,16 +326,29 @@ function Said(props: { readonly l: FightLayout; readonly u: Measure; readonly b:
   );
 }
 
+/** What goes out so is no longer there for the pointer, nor for the wiki opened over it, which lit the empty places (packages/shell/src/wiki/lit-read.ts); UNDO alone is pressed to the last. */
+const gone = (...what: readonly string[]): string => `:is(${what.join(", ")}, ${what.map((x) => `${x} *`).join(", ")}):not([data-control="undo"], [data-control="undo"] *) { pointer-events: none !important; }`;
+
 /** As Maren falls every number, mark and card goes out, and the ground they stand in goes into the dark of the water: what is left is those in it. */
+const FALLS = [`[data-lost] > :not([data-region="band"], [data-region="run-bar"])`, `[data-lost] [data-region="water"]`];
 const LOST = `[data-lost] [data-shore] { opacity: 0; transition: opacity .7s ease-in-out .2s; }
-[data-lost] > :not([data-region="band"], [data-region="run-bar"]), [data-lost] [data-region="water"] { opacity: 0 !important; transition: opacity .38s ease-in .3s; }`;
+${FALLS.join(", ")} { opacity: 0 !important; transition: opacity .38s ease-in .3s; }
+${gone(...FALLS)}`;
 
 /**
  * As a hunt is won her hand goes down out of sight and every number and control goes out, while he falls: what stands then
  * is what stands on the page after it (reward.tsx), which follows with no picture of this one (turns.ts `cleared`). A phone's has her health in its bar.
  */
-const WON = `[data-won] > :not([data-region="band"], [data-region="run-bar"], [data-in-water]), [data-won] > [data-in-water] > :not([data-region="water"]), [data-won] [data-region="water"] > :not([data-plate-of="${FIG.hero}"]), [data-won="phone"] [data-region="water"] > *, [data-won] [data-region="piles"] { opacity: 0 !important; transition: opacity calc(.26s * var(--pace)) linear calc(.42s * var(--pace)) !important; }
-[data-won] > [data-hand] { translate: 0 var(--sinks); transition: translate calc(.38s * var(--pace)) cubic-bezier(.5, 0, .9, .6) calc(.3s * var(--pace)), opacity calc(.12s * var(--pace)) linear calc(.56s * var(--pace)) !important; }`;
+const WINS = [
+  `[data-won] > :not([data-region="band"], [data-region="run-bar"], [data-in-water])`,
+  `[data-won] > [data-in-water] > :not([data-region="water"])`,
+  `[data-won] [data-region="water"] > :not([data-plate-of="${FIG.hero}"])`,
+  `[data-won="phone"] [data-region="water"] > *`,
+  `[data-won] [data-region="piles"]`,
+];
+const WON = `${WINS.join(", ")} { opacity: 0 !important; transition: opacity calc(.26s * var(--pace)) linear calc(.42s * var(--pace)) !important; }
+[data-won] > [data-hand] { translate: 0 var(--sinks); transition: translate calc(.38s * var(--pace)) cubic-bezier(.5, 0, .9, .6) calc(.3s * var(--pace)), opacity calc(.12s * var(--pace)) linear calc(.56s * var(--pace)) !important; }
+${gone(...WINS)}`;
 
 /** While a boss is on its way in there is nothing to press yet, and none of it stands lit under the dark: it all comes up with him (board/water.tsx `LOOMS`). */
 const ROUND = ':not([data-region="band"], [data-region="run-bar"])';

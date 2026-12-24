@@ -272,7 +272,7 @@ export const LOY: Table<LoyRule> = {
   },
   // Hand players, 2026-12-24: five of five beat Loy on Hard with 51 to 72 health left. Every blow of Loy's met a miss, a limb or a cast. The first of a
   // move's hits asks for Shell, and no more than that one: whoever lives by misses gains none at all, and has the rest of the blow to live by.
-  knows: { words: { name: "Knows you", says: () => "Loy's first hit each turn cannot miss, and no limb or old shell takes it for you.", more: () => "Loy hits you with it out of an old shell too, if you have shut Loy in one. You can still feed Loy, turn the blow or put it off." } },
+  knows: { words: { name: "Knows you", says: () => "Loy's first hit each turn cannot miss, and no limb or old shell takes it for you.", more: () => "You can still shut Loy in a shell, feed Loy, turn the blow or put it off." } },
   // n: her attacks this turn; more: her other cards. A jar is none.
   follows: {
     words: {

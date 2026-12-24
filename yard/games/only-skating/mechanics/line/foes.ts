@@ -593,7 +593,7 @@ function letGo(es: EncSim, s: LineState): void {
 }
 
 /** How much harder a hit sworn to her debts is now (hit word `oath`). */
-export const oathsNow = (es: EncSim): number => OATH_PER * debtsOwed(es).length;
+const oathsNow = (es: EncSim): number => OATH_PER * debtsOwed(es).length;
 
 /** The Lantern Men's and the Oathless's size from the gods' state: each foe carrying the word wears its size. */
 function sizeFromGods(es: EncSim): void {

@@ -64,7 +64,7 @@ describe("her workbench", () => {
 
   it.each(SIZES)("keeps its things apart and on the bench: %s, %i by %i", (form, w, h) => {
     const b = benchOf({ w, h }, form === "phone"), { top } = b;
-    const things = { sound: b.sound, music: { x: b.music.x, y: b.music.foot - 14, w: b.music.pitch * 10, h: b.music.out - b.music.foot + 14 }, effects: { x: b.effects.x, y: b.effects.foot - 14, w: b.effects.pitch * 10, h: b.effects.out - b.effects.foot + 14 }, speed: b.speed, motion: b.motion, labels: b.labels, record: b.record, note: b.note };
+    const things = { sound: b.sound, music: { x: b.music.x, y: b.music.foot - 14, w: b.music.pitch * 10, h: b.music.out - b.music.foot + 14 }, effects: { x: b.effects.x, y: b.effects.foot - 14, w: b.effects.pitch * 10, h: b.effects.out - b.effects.foot + 14 }, speed: b.speed, motion: b.motion, text: b.text, labels: b.labels, record: b.record, note: b.note };
     const all = Object.entries(things);
     for (const [name, t] of all) {
       expect([name, t.x >= top.x && t.x + t.w <= top.x + top.w && t.y >= top.y && t.y + t.h <= top.y + top.h]).toEqual([name, true]);

@@ -24,7 +24,7 @@ function room(form: "desk" | "phone"): string {
 
 it.each(["desk", "phone"] as const)("has one lantern of each choice lit, and all of them on the page: %s", (form) => {
   const html = room(form), groups = html.split('role="radiogroup"').slice(1);
-  expect(groups).toHaveLength(4);
+  expect(groups).toHaveLength(5);
   for (const group of groups) expect(group.match(/aria-checked="true"/g)).toHaveLength(1);
   const wide = form === "desk" ? 1728 : 844 - 280;
   for (const group of groups) {

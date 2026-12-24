@@ -270,7 +270,7 @@ function addedTo(before: CourseOp, op: CourseOp, say: Say): string | null {
     if (op.op === "statusByNext" && op.stacks !== "dealt" && op.status === before.status) return `. Each hit of ${REACHED[op.at]} gives ${say.n(op.stacks)} more`;
     if (op.op === "hitStatus" && op.who === before.who && op.who === "front" && op.status === before.status && !op.clear) return op.per === 1 ? ". Hit for as many as the foe has" : null;
   }
-  // Crust of Bread (2026-12-22): the hit is for all the foes' last turn took, her walls' part too, so that a turn she sat out behind them pays.
+  // Crust of Bread (2026-12-22): the hit is for all last turn took, her walls' part too, so that a turn she sat out behind them pays.
   if (op.op === "hitPer" && op.count === "lost" && op.per === 1 && before.op === "mend") return op.who === "front" ? ". Hit for them" : `. Hit ${WHO_WORDS[op.who]} for them`;
   if (op.op === "sand" && before.op === "thaw") return `, and this block and empty ones give ${levels(say.n(op.n))}`;
   if (op.op === "status" && before.op === "statusPer" && op.who === before.who && op.status === before.status) return `, and ${say.n(op.stacks)} more`;
@@ -682,6 +682,8 @@ export function tell(ev: MechEvent, _words: Words): string | null {
       return n === 1 ? "A wall is thrown down." : `${n} walls are thrown down.`;
     case "cleared":
       return "A thing that stood is laid over and goes to the discard pile.";
+    case "downed":
+      return "A thing that stood is thrown down, and goes to the discard pile.";
     case "widened":
       return n === 1 ? "You gain a block." : `You gain ${n} blocks.`;
     case "shied":
@@ -865,6 +867,8 @@ export function tellAbout(ev: string, n: number, a: Named): string | null {
       return n === 1 ? `${card}${at} puts a light in a wall beside it, for as long as the wall stands.` : `${card}${at} puts a light in the ${n} walls beside it, for as long as they stand.`;
     case "cleared":
       return `${card}${at} is laid over and goes to the discard pile.`;
+    case "downed":
+      return `${card}${at} is thrown down and goes to the discard pile; its block is free.`;
     // Where it went (LN87, ask T4-beside): its block is free from the next Work.
     case "beside":
       return a.block === undefined ? `${card} leaves its block and stands beside the blocks.` : `${card} leaves block ${a.block + 1} and stands beside the blocks.`;
@@ -902,6 +906,9 @@ export function fireText(card: string, block: number, tier: number, times: numbe
 /** The line of what a card does after this Work (port.ts `acts`): the block, the card, and the tier it fired at where its numbers come from it. */
 export const actText = (card: string, block: number, tier: number, byTier: boolean): string =>
   `After this Work, ${block === FROM_HAND ? "from your hand" : block < 0 ? "beside the blocks" : `block ${block + 1}`}: ${card}${byTier ? `, at ${levelName(tier)}` : ""}.`;
+
+/** The line of a card that dug and does what it does elsewhere too, by a card in the hand (port.ts `acts`). */
+export const stillText = (card: string, block: number, by: string): string => `Block ${block + 1}: ${card} still hits, by ${by}.`;
 
 /**
  * The ladder, said once on the fight's screen: the word a fire's line ends on (T5 r4 looker-rules R6), and the cards in
@@ -975,7 +982,7 @@ export type CourseView = {
   readonly extra?: number;
   /** 2026-12-22: ore dug that went up in Burst the Vein's blast, paid no more. Absent: none. */
   readonly burnt?: number;
-  /** 2026-12-22 (Crust of Bread): the health the foes' last turn took from Wren, not yet mended. */
+  /** 2026-12-22 (Crust of Bread): the health Wren lost last turn, not yet mended. */
   readonly lost: number;
   /** The health it took from her walls. */
   readonly wallsLost: number;
@@ -984,6 +991,8 @@ export type CourseView = {
    * view's builder (course/index.ts, P-rules's) gives it; absent, the page says no count of it.
    */
   readonly beyond?: number;
+  /** 2026-12-24: how often her cards count the ore dug beyond its own once (`CourseState.again`, Mother Lode). Absent: never. */
+  readonly again?: number;
   /**
    * Hand cards that would dig the seam, by name, and the block each is laid on to reach the face (a 2-wide Mattock from
    * the block before it): none while the face is covered or frozen. A card digs at the tier it would fire at on the face,

@@ -82,7 +82,7 @@ export function allFrames(): readonly Frame[] {
 }
 
 /** Opens a save in the page as loadFrame does, from a frame's save a spec has edited. */
-export async function loadState(page: Page, save: GameState, opts: { readonly save?: boolean } = {}): Promise<void> {
+export async function loadState(page: Page, save: GameState, opts: { readonly save?: boolean; readonly taught?: readonly string[] } = {}): Promise<void> {
   await page.evaluate(([s, o]) => (window as unknown as { __yard: { loadSave(s: unknown, o: unknown): Promise<void> } }).__yard.loadSave(s, o), [save as unknown, opts] as const);
 }
 
