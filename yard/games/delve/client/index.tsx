@@ -21,6 +21,7 @@ import { facts, frames } from "./facts.tsx";
 import { gestures } from "./gestures.tsx";
 import { numbers } from "./numbers.tsx";
 import { glyphs } from "./glyphs.tsx";
+import { mapGlyphs } from "./grid.tsx";
 import type { Shape } from "./shape.tsx";
 import { GUARD_LINE } from "./shape.tsx";
 import { voxel } from "./skin.tsx";
@@ -78,7 +79,7 @@ export const words: GameWords = {
     Guard: GUARD_LINE,
     level: "Most cards' numbers grow with their level.",
     // A4 r2 integrator (2026-12-19, LN443, LN448; ask A3-keyword-words (2)): it said every Cairn lifts the cards to its
-    // right, and Waymark, Standing Stone, Guide Stone and Heaped Cairn count as a Cairn and lift nothing there. The card
+    // right, and Lamp Cairn, Standing Stone, Twin Cairn and Heaped Cairn count as a Cairn and lift nothing there. The card
     // named Cairn says its lift on its own face.
     Cairn: "A stack of stones that stays on its block. Some cards grow with the Cairns standing on the blocks. A card that says Cairn is one for them, and does only what its own words say. You find them among the rewards.",
     front: "The foe nearest you. Your hits strike it unless the card says otherwise.",
@@ -105,7 +106,7 @@ export const words: GameWords = {
     // only where it counts fewer than every edge.
     // A4 r2 integrator (2026-12-19, LN443, LN448; ask A3-keyword-words (1)): it said "a card that hits", and Drive Home,
     // Swing and a dozen more hit and are no tool.
-    tool: `A card that is a hand tool and hits, like a Pick, a Chisel or a Sledge. Temper and Anvil lift tools.${((bar) => (bar === null ? "" : ` ${bar}.`))(edgeBarWords(COURSE_TUNING, starterTier(game)))}`,
+    tool: `A card that is a hand tool and hits, like a Pick, a Chisel or a Sledgehammer. Temper and Anvil lift tools.${((bar) => (bar === null ? "" : ` ${bar}.`))(edgeBarWords(COURSE_TUNING, starterTier(game)))}`,
   },
 };
 
@@ -143,6 +144,7 @@ export default defineGame<Shape>({
   // every pose, at the title and again after every press (2026-12-23: a quarter of a second of the title standing still).
   nextPictures: () => [],
   glyphs,
+  stopGlyphs: () => mapGlyphs(),
   views,
   slice,
   cues,

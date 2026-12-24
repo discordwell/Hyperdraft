@@ -30,7 +30,7 @@ describe("a card's face", () => {
     expect(face("ineyes", { light: 3 })[0]).toBe("Hit 15");
   });
 
-  // Regression (2026-12-24): Through-Stone's face read as the Drystone Wall's does. The wiki's words said it is also a Cairn.
+  // Regression (2026-12-24): Cairn Wall's face read as the Drystone Wall's does. The wiki's words said it is also a Cairn.
   it("says what the card counts as wherever its words in the wiki do, and no two cards of the game say the same", () => {
     const cards = Object.values(game.content.cards).flatMap((c) => ((data) => (data === null ? [] : [{ c, data }]))(cardData(game, c.id)));
     for (const tier of [0, 1, 2, 3, 4]) {

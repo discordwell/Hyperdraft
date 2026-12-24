@@ -90,7 +90,7 @@ function TileGlyph(props: { readonly name: string; readonly size: number; readon
 
 /**
  * Beside a card's name, the level it fires at and the one it will, as its raised face says it, and the ore that takes.
- * Regression (a fresh player, 2026-12-23): of two Guide Stones, one at 2 and one at 3, a tile said only what each would be,
+ * Regression (a fresh player, 2026-12-23): of two Twin Cairns, one at 2 and one at 3, a tile said only what each would be,
  * so which was which took a hover. Every ore that may pay stands there, so the price does not change as more is dug; the one
  * it takes now stands out.
  */

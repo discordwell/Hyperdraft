@@ -52,7 +52,7 @@ function heldChip(p: PartView): { readonly glyph: string; readonly n: number | n
 }
 
 export const facts: FactsTable<Shape> = {
-  budgets: { title: 16, newRun: 16, run: 40, reward: 30, service: 40, rest: 20, ending: 30 },
+  budgets: { title: 16, run: 40, reward: 30, service: 40, rest: 20, ending: 30 },
   truth: (o) => {
     const t: Record<string, number> = { [valueField.hp(HERO)]: o.run.hp, [valueField.maxHp(HERO)]: o.run.maxHp, gold: o.run.gold, deck: o.run.deck.length };
     const behind = behindCount(game, o);
@@ -186,7 +186,7 @@ function atEncounter(variant: string | null, c: CaseDef): GameState | null {
 }
 
 /**
- * The frames: the title, its settings and the new-run page; then a seeded run played by the fixed policy, with the
+ * The frames: the title and its settings; then a seeded run played by the fixed policy, with the
  * first state of each page it meets (the fight, a card played, the deck, the reward, each row of the run layer, the
  * fight of two, of three, the ending), every off-duty cell of the run layer taken from its row (a rest, the Fence,
  * Study), and two fights changed to show what the pack never deals: statuses under the figures, a choice from the hand.
@@ -198,7 +198,6 @@ function scripted(variant: string | null = null): readonly FrameRecord[] {
   const out: FrameRecord[] = [
     { id: "title", tags: [], save: null },
     { id: "title-settings", tags: ["drawer:settings"], save: null },
-    { id: "new-run", tags: ["page:newRun"], save: null },
     // The credits page, for a game that credits what it takes (credits.ts).
     ...(CREDITS.length > 0 ? [{ id: "title-credits", tags: ["drawer:credits"], save: null }] : []),
   ];
@@ -322,7 +321,7 @@ function scripted(variant: string | null = null): readonly FrameRecord[] {
 export const frames: FrameSource<Shape> = {
   scripted,
   vocabulary: [],
-  // The shell opens a drawer (`drawer:<name>`) and the new-run page (`page:newRun`) itself; `rest:<n>` opens the rest
+  // The shell opens a drawer (`drawer:<name>`) itself; `rest:<n>` opens the rest
   // page a rest of n opens; `scene:<n>` goes on from n pictures of the scenes the run plays.
   place: (tags, send) => {
     const rest = tags.find((t) => t.startsWith("rest:"));

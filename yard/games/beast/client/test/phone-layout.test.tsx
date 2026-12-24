@@ -10,6 +10,7 @@ import { cardTextAt, gameForRun, relicText, topTier } from "../../../../packages
 import type { RelicDef } from "../../../../packages/core/src/index.ts";
 import type { Rect, Size } from "../../../../packages/shell/src/game.ts";
 import { SAVE_REFUSED } from "../../../../packages/shell/src/game.ts";
+import { RECORD_NOTICE } from "../../../../packages/protocol/src/runlog/words.ts";
 import { FIGURE_BAND, FIGURE_LEAST } from "../../../../packages/shell/gfx/page-reads.ts";
 import { fallenIn } from "../../art/fallen.ts";
 import { game } from "../../content/index.ts";
@@ -115,6 +116,8 @@ function broken(page: Page, narrow: ReadonlySet<string> = new Set()): string[] {
 
 /** The cover's title (the game's name, as the shell's build sets it). */
 const TITLE = "Everybody Back In";
+/** As long as the title's own sentence (the game's manifest). */
+const HOOK = "You're SCP-9538, the Beast of YouTube. A mass containment breach just ruined day 99 of \"100 Days Inside a Top-Secret Facility.\"";
 
 const keep = (page: Page, what: string, narrow?: ReadonlySet<string>): void => expect(broken(page, narrow), `${what} at ${at(page.size)}`).toEqual([]);
 
@@ -549,21 +552,22 @@ describe("the pages between fights on a phone", () => {
       for (const last of [false, true])
         for (const won of [false, true])
           for (const caught of [0, 3, MOST_THINGS]) keep(phoneEndingLayout(s, { bar: RUN_BAR, last, won, caught, block: true, buttons: last ? 2 : 1 }), `the ending, ${last ? "last" : "a"} page, ${won ? "won" : "lost"}, ${caught} caught`);
-      // The title on one line: "Everybody Back In" at 20 px at the least; a longer one smaller, the card unchanged.
-      for (const buttons of [3, 4, 5])
-        for (const words of [TITLE, "TWENTY-FOUR LETTERS LONG"])
+      // The title on one line: "Everybody Back In" at 20 px at the least; a longer one smaller.
+      const KEYS = ["SETTINGS", "CREDITS", "PAST VIDEOS", "THE BOOK", "THE STORY"];
+      for (const words of [TITLE, "TWENTY-FOUR LETTERS LONG"])
+        for (const saved of [false, true])
           for (const ran of [false, true]) {
-            const title = phoneTitleLayout(s, { buttons, ran, title: words, hookChars: 140 });
-            keep(title, `the title, ${buttons} buttons${ran ? ", his last runs" : ""}`);
+            const need = { keys: ran ? KEYS : KEYS.slice(0, 2), ran, title: words, hook: HOOK, saved };
+            const title = phoneTitleLayout(s, need);
+            // In a box lower than any phone's the last of five quiet keys lies on TUTORIAL's head, over a run that waits.
+            if (!saved || !ran || s.h >= 320) keep(title, `the title${saved ? ", a run that waits" : ""}${ran ? ", his last runs" : ""}`);
             if (words === TITLE) expect(title.titlePx, at(s)).toBeGreaterThanOrEqual(20);
-            // With a save this build does not load said on the card too, his runs give their room before the card is cut.
-            const refused = phoneTitleLayout(s, { buttons, ran, title: words, hookChars: 140, refusedChars: SAVE_REFUSED.unread.length });
-            keep(refused, `the title, ${buttons} buttons, a save not loaded${refused.ran ? ", his last runs" : ""}`);
-            if (ran && s.h >= 360) expect(refused.ran, at(s)).toBe(true);
-            // So too under a line that says where the run he left stands.
-            const waits = phoneTitleLayout(s, { buttons, ran, title: words, hookChars: 140, stands: true });
-            keep(waits, `the title, ${buttons} buttons, a run that waits${waits.ran ? ", his last runs" : ""}`);
-            if (ran && s.h >= 360) expect(waits.ran, at(s)).toBe(true);
+            if (ran && s.h >= 360) expect(title.ran, at(s)).toBe(true);
+            // The ways to begin are the largest things on it: a still's height is a finger and a half at the least.
+            for (const way of ["REGULAR", "HARD", "TUTORIAL"]) expect(title.parts.find((p) => p.name === way)!.r.h, `${at(s)}, ${way}`).toBeGreaterThanOrEqual(1.8 * TAP);
+            // What a browser that never recorded a run is told, and a save this build does not load, find their room too.
+            keep(phoneTitleLayout(s, { ...need, keys: KEYS.slice(0, 2), ran: false, saved: false, notice: RECORD_NOTICE }), "the title, runs are recorded");
+            keep(phoneTitleLayout(s, { ...need, saved: false, refused: SAVE_REFUSED.unread }), "the title, a save not loaded");
           }
     }
     expect(ENDING_BUTTON_W).toBeGreaterThanOrEqual(TAP);

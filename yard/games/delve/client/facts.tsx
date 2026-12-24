@@ -883,14 +883,14 @@ export function script(variant: string | null = null, runSeed = RUN_SEED): { rea
   moment("the longest faces, with Names on", () => push(FRAME.namesFaces, enter(fight(15), { variant, deck: kinds("drive", "temper", "fold", "sledge", "burst", "grain", "hone", "cairn") }), ["names:on"]));
 
   // Synthesis 9.1, turn by turn, on its own deck (the first hand the Drystone Wall, the Cairn, Drive Home, a Pick, the
-  // Mattock and Swing Through): the Cairn, the wall and Drive Home; then Swing Through and Drive Home, and the fight is
+  // Mattock and Once More): the Cairn, the wall and Drive Home; then Once More and Drive Home, and the fight is
   // won on turn 2 with nothing dug.
   moment("the worked example", () => {
     let s = layRow(enter(fight(1), { variant, deck: kinds("cairn", "wall", "drive", "pick", "mattock", "swing") }), "Cairn", "Drystone Wall", "Drive Home");
     push("example-1", s, ["example:9.1"]);
     s = press(s, KEY.work);
     push("example-2-start", s, ["example:9.1"]);
-    s = lay(lay(s, "Swing Through", 2), "Drive Home", 3);
+    s = lay(lay(s, "Once More", 2), "Drive Home", 3);
     push("example-2", s, ["example:9.1"]);
     s = press(s, KEY.work);
     if (s.inner.screen.screen !== "reward") throw new Missed("the example's second Work did not win the fight");
@@ -937,14 +937,14 @@ export function script(variant: string | null = null, runSeed = RUN_SEED): { rea
   // under rules since moved, so only the deck and the fight are the example's.)
   moment("the Great Tor", () => push("tor", enter(fight(7), { variant, deck: [...game.content.starterDeck, kindId("temper")] }), ["example:9.2"]));
 
-  // Two spikes at the Great Tor: Temper and Raise the Fold, on a deck of six so the first hand deals both (the first
+  // Two spikes at the Great Tor: Temper and Ring Wall, on a deck of six so the first hand deals both (the first
   // hand deals a counting spike first only where the deck holds what it counts; ask T5-frames-starter). The Fold is a
   // wall: the Tor knocks it flat, and at the next Work it stands again.
   moment("spikes", () => {
     let s = enter(fight(7), { variant, deck: kinds("temper", "fold", "pick", "pick", "mattock", "chisel") });
-    s = press(layRow(s, "Temper", "Raise the Fold"), KEY.work);
+    s = press(layRow(s, "Temper", "Ring Wall"), KEY.work);
     for (let i = 0; i < 6 && inFight(s) && courseOf(s)?.blocks.some((b) => b.stands?.flat === true) !== true; i++) s = press(s, KEY.work);
-    if (courseOf(s)?.blocks.some((b) => b.stands?.flat === true) !== true) throw new Missed("Raise the Fold never lay flat");
+    if (courseOf(s)?.blocks.some((b) => b.stands?.flat === true) !== true) throw new Missed("Ring Wall never lay flat");
     push("tor-flat", s);
     const w = pressed(s, KEY.work);
     if (!heard(w.log, "stood")) throw new Missed("the flat Fold did not stand again");
@@ -970,7 +970,7 @@ export function script(variant: string | null = null, runSeed = RUN_SEED): { rea
   // Pick on the face.
   moment("two Folds", () => {
     let s = enter(fight(17), { variant, deck: kinds("fold", "fold", "wall", "wall", "pick", "pick") });
-    s = press(layRow(s, "Drystone Wall", "Drystone Wall", "Raise the Fold", "Raise the Fold"), KEY.work);
+    s = press(layRow(s, "Drystone Wall", "Drystone Wall", "Ring Wall", "Ring Wall"), KEY.work);
     const stands = (courseOf(s)?.blocks ?? []).flatMap((b) => (b.stands === null || b.stands.flat || !b.stands.wall ? [] : [b.stands]));
     if (stands.filter((x) => x.spike).length !== 2) throw new Missed("two Folds do not stand after the first Work");
     if (stands.filter((x) => !x.spike).length < 2) throw new Missed("two drystone walls do not stand after the first Work");
@@ -1047,7 +1047,7 @@ export function script(variant: string | null = null, runSeed = RUN_SEED): { rea
     push("fight-deal-stats", s, [`drawer:${DRAWER.stats}`]);
     // The longest course a wager gives, Act 3's; and two cards on loan, one laid before a Pick, which gains a tier for good.
     push("fight-deal-long", enter(Object.values(game.content.cases).find((c) => c.act === 3)!, { variant: first.tuning, difficulty: "hard" }));
-    if (second !== undefined) push("fight-deal-lent", layRow(enter(fight(1), { variant: second.tuning, difficulty: "hard", deck: kinds("doubleshift", "guide", "pick", "pick", "brace") }), "Guide Stone", "Pick"));
+    if (second !== undefined) push("fight-deal-lent", layRow(enter(fight(1), { variant: second.tuning, difficulty: "hard", deck: kinds("doubleshift", "guide", "pick", "pick", "brace") }), "Twin Cairn", "Pick"));
     // The first wolf felled, on the block it fell to, with Topple laid after it.
     if (third !== undefined) {
       const wolves = enter(fight(1), { variant: third.tuning, difficulty: "hard", deck: kinds("mattock", "pick", "brace", "wall", "topple") });
