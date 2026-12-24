@@ -1,11 +1,10 @@
-# Harrow, 1931: the two reading rooms (48bc542153 and e38f57f22c), read by 10:13 UTC on 24 December 2026
+# Harrow, 1931: the two reading rooms (live since 10:27, 12ce956b54), read by 10:30 UTC on 24 December 2026
 
 - **A strong human should win between four and five runs in ten on Hard.** Our strongest test player won 9 of 20 on the rules of be386efbf. The rooms changed since were played one by one; no whole runs were counted on them.
 - **The deck decides the run.** The same player wins none of 20 with the starting deck alone, 2 with cards taken by chance, and 9 when it chooses.
 - **The Other Mr. Sloane is a boss, and a fair one now.** He plays your cards at you without your Grit, so a turn of his takes 31 health at the most, where one took 46. He can still kill with two such turns one after the other, and he shows both before they come. He stays uneven: some decks pay him nothing.
-- **The Croupier who raises the stake is a fair elite.** He takes 14 health, and beats only decks that come to him with 5 or less.
-- **Every Death in Harrow sorts the decks.** It takes 15 health on average: nothing from four of nine decks, 46 from one, and it beat one that came in with 49. Five Chairs takes 10 and has no bad turn any more.
-- **The Midnight Reading asks more than it did.** It takes 9 health where it took 4, and nine of twenty meetings cost nothing. It ended no run.
-- **The Reading Room has a first turn that is a choice.** The fire hits you for each card you keep but one, so most hands are played otherwise than before, and more of them fell the Lamplighter at once. It takes 7 health, ends no run and is free in 18 of 28. This one is not live yet.
-- **What to change first:** nothing in these rooms. The next question is what twenty whole runs cost now, since many rooms have changed since the last ones.
+- **Every Death in Harrow sorts the decks.** It takes 15 health on average: nothing from four of nine decks, 46 from one, and it beat one that came in with 49. Five Chairs takes 10 and the Croupier 14; neither has a bad turn any more.
+- **The Midnight Reading asks more than it did.** It takes 9 health where it took 4, and ten of twenty meetings cost nothing. It ended no run. That the Lamplighter hits for 33 now changes little for a strong deck, since any lips stop him.
+- **The Reading Room has a first turn that is a choice.** The fire hits you for each card you keep but one, so most hands are played otherwise than before, and more of them fell the Lamplighter at once. It takes 7 health, ends no run and is free in 18 of 28.
+- **What to change first:** nothing in these two rooms. Twenty whole runs on this build are being played now; the next page has them.
 - How: Hard only, by the strongest test player, which sees only what a player sees. Twenty whole runs with each of the three decks on be386efbf; then each changed room from the decks that came to it, 6 to 28 meetings each. The Midnight Reading was met by five decks, four deals each, and the Reading Room by fourteen decks, two deals each. Mr. Sloane as he is now was met nine times, three times each by the three decks he had hurt most. Health is what was lost less what keepsakes gave back.

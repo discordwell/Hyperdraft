@@ -58,7 +58,7 @@ function inAir(s: DelveState, uid: number, form: "desk" | "phone"): string {
   store.loadFixture(s);
   const b = form === "desk" ? boxFor({ w: 1440, h: 900 }) : boxFor({ w: 844, h: 390 }, "phone");
   if (!b.ok) throw new Error("no box");
-  drags.set({ uid, from: ZONE.hand, x: 400, y: 200, grab: { x: 40, y: 60 }, w: 96, h: 134, over: null, on: null, mid: { x: 408, y: 207 } });
+  drags.set({ uid, from: ZONE.hand, x: 408, y: 207, grab: { x: 48, y: 67 }, w: 96, h: 134, over: null, on: null });
   try {
     return renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(BoxContext.Provider, { value: b.box }, createElement(Page, { box: b.box }))));
   } finally {
@@ -99,7 +99,7 @@ it("lays a card one, two or three blocks wide by its own middle, taken at either
     const pointer = (type: string, x: number, y: number) => Object.assign(new Event(type), { pointerId: 1, isPrimary: true, pointerType: "mouse", button: 0, buttons: 1, clientX: x, clientY: y });
     const press = { x: card.x + by * card.w, y: 790 }, mid = block(first).x + card.w / 2;
     let laid: ReturnType<typeof letGo> = null;
-    startDrag({ uid: 7, from: ZONE.hand, event: pointer("pointerdown", press.x, press.y) as unknown as PointerEvent, card, blocked: () => false, middle: true, onDrop: (_, _on, held) => ((laid = letGo(turn, held)), "taken"), store });
+    startDrag({ uid: 7, from: ZONE.hand, event: pointer("pointerdown", press.x, press.y) as unknown as PointerEvent, card, blocked: () => false, onDrop: (_, _on, held) => ((laid = letGo(turn, held)), "taken"), store });
     // A little to either side of the blocks it is meant for.
     for (const side of [-30, 0, 30]) win.dispatchEvent(pointer("pointermove", press.x + mid + side - (card.x + card.w / 2), 380));
     win.dispatchEvent(pointer("pointerup", press.x + mid + 30 - (card.x + card.w / 2), 380));

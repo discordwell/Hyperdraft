@@ -32,6 +32,7 @@ import { launch } from "../packages/shell/gfx/browser.ts";
 import { perform, seenPoint, still } from "../packages/shell/gfx/drive.ts";
 import { LATER } from "../packages/shell/src/app/early.ts";
 import { MOTION_TAG } from "../packages/shell/src/page.ts";
+import { holding } from "../packages/shell/gfx/holding.ts";
 import { serve } from "../packages/shell/gfx/serve.ts";
 import { loadShellClient } from "../packages/shell/node/load.ts";
 import { firstDifference } from "./whole-record.ts";
@@ -325,6 +326,8 @@ async function play(browser: Browser, url: string, client: Client, seed: number,
             await page.mouse.move(...to.drag[0]);
             await page.mouse.down();
             await page.mouse.move(...to.drag[1], { steps: 12 });
+            const end = await holding(page, { x: to.drag[1][0], y: to.drag[1][1] });
+            await page.mouse.move(end.x, end.y, { steps: 2 });
             await page.mouse.up();
           }
           if (await settled()) return null;
