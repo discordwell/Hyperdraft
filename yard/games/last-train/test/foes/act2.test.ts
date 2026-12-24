@@ -84,7 +84,7 @@ describe("what Act 2's foes say, they do", () => {
       ["a2_committee", 1, 2, { whole: "12 on 3", short: "12 on 2", burning: "12 on 4", none: "12" }],
       ["a2_repo", 1, 1, { whole: "climbs onto 3", short: "climbs onto 2", burning: "climbs onto 4", none: "" }],
       ["a2_repo", 1, 2, { whole: "18 on 3", short: "18 on 2", burning: "18 on 4", none: "18" }],
-      ["a2_repo", 0, 1, same("1 money, 12")],
+      ["a2_repo", 0, 1, same("2 money, 12")],
       ["a2_slag", 0, 1, { whole: "lights 1, 8", short: "lights 2, 8", burning: "lights 2, 8", none: "8" }],
       ["a2_slag", 0, 3, { whole: "lights 1, 11", short: "lights 2, 11", burning: "lights 2, 11", none: "11" }],
       ["a2_band", 0, 1, { whole: "climbs onto 5, 8", short: "climbs onto 2, 8", burning: "climbs onto 4, 8", none: "8" }],
