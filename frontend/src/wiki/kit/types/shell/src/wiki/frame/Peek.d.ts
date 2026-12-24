@@ -19,7 +19,12 @@ export declare function besides(near: Near, size: Size, room: Size): {
     readonly x: number;
     readonly y: number;
 };
-export declare function useBeside(near: Near): import("react").RefObject<HTMLDivElement>;
+export declare function sheetAt(near: Near, high: number, room: Size): {
+    readonly y: number;
+    readonly most: number;
+    readonly hangs: boolean;
+};
+export declare function useBeside(near: Near, sheet?: boolean): import("react").RefObject<HTMLDivElement>;
 export declare function Said(props: {
     readonly text: string;
     readonly near: Near;

@@ -8,18 +8,18 @@ import type { CSSProperties } from "react";
 import { useState } from "react";
 import type { Course, FightEntry, FightRow, FoeEntry, Turn } from "../../../../../wiki/src/entries.ts";
 import { Copy, Door, Exact, Ground, HardSwitch, Head, Pic, Plain, SmallAsks, To, TurnSigns, Txt, WordList, cls, useShut } from "../bits.tsx";
-import { actName, actsOf, courseOf, entry, gangsOf, groundOf, headOf, neighbours, openings, pct } from "../made.ts";
+import { actName, actsOf, apartIn, courseOf, entry, gangsOf, groundOf, headOf, neighbours, openings, pct } from "../made.ts";
 import type { LitPage } from "../state.ts";
 import { reading, useFrame, useReading } from "../state.ts";
 import { Sign as FrameSign } from "../../signs.tsx";
 
 /** How large a foe stands in the list, by how much of a foe it is. */
-const TALL = { desk: { plain: 130, helper: 104, hard: 168, boss: 226 }, phone: { plain: 84, helper: 70, hard: 104, boss: 132 } } as const;
+const TALL = { desk: { plain: 130, helper: 104, hard: 168, boss: 226 }, phone: { plain: 84, helper: 70, hard: 104, boss: 132 }, tall: { plain: 92, helper: 76, hard: 112, boss: 150 } } as const;
 
 const BADGE: Readonly<Record<FightEntry["kind"], string | null>> = { first: null, plain: null, hard: "Hard fight", boss: "Boss" };
 
 export function FoesPage() {
-  const { w, form, reached, lost } = useFrame();
+  const { w, form, hard, reached, lost } = useFrame();
   const { opened } = useReading();
   const shut = useShut();
   return (
@@ -29,7 +29,8 @@ export function FoesPage() {
       </Head>
       {lost != null && lost.fight === null && <lost.Button />}
       {actsOf(w).map((act) => {
-        const ahead = act > reached.act && !opened.has(`act:${act}`);
+        const ahead = act > reached.act && !opened.has(`act:${act}`), gangs = gangsOf(w, act);
+        const apart = apartIn(w, gangs.flatMap((g) => g.foes.map(({ id }) => `e:${id}`)), hard);
         return (
           <section key={act} className="wk-act">
             <Ground pic={groundOf(w, act)} />
@@ -38,19 +39,21 @@ export function FoesPage() {
               {actName(w, act)}
             </h2>
             <div className="wk-gangs">
-              {gangsOf(w, act).map((g, i) => {
+              {gangs.map((g, i) => {
                 const badge = g.fight === null ? null : BADGE[g.fight.kind];
                 return (
                   <div key={g.fight?.id ?? i} className="wk-gang">
                     {g.foes.map(({ id, n }) => {
                       const f = entry(w, "e", id)!, hidden = shut(w.at.get(`e:${id}`));
                       const size = TALL[form][f.role];
+                      const beside = hidden === null ? apart.get(`e:${id}`) : undefined;
                       const drawn = (name: string) => (
                         <>
                           <Pic pic={`e:${id}`} w={size} h={size} alt={hidden === null ? f.name : ""} />
                           <b>
                             {name}
                             {n > 1 && <i> ×{n}</i>}
+                            {beside !== undefined && <i className="wk-apart">{beside}</i>}
                           </b>
                         </>
                       );
@@ -107,7 +110,7 @@ function Track(props: { readonly rows: readonly FightRow[]; readonly me: string 
   return (
     <>
       {n > 0 && (
-        <div className="wk-tr" style={{ "--w-turns": n } as CSSProperties}>
+        <div className="wk-tr" style={{ "--w-turns": n, "--w-lines": lines.length } as CSSProperties}>
           <div className="wk-tn">
             <span />
             {turns.map((t) => (
@@ -147,7 +150,7 @@ function Track(props: { readonly rows: readonly FightRow[]; readonly me: string 
                   {s.other > 0 && (
                     <i>
                       {s.takes > 0 && "+"}
-                      {s.other} {form === "phone" ? "" : (say.other ?? "")}
+                      {s.other} {form !== "desk" ? "" : (say.other ?? "")}
                     </i>
                   )}
                 </b>
@@ -216,7 +219,7 @@ export function Ahead(props: { readonly to: string; readonly why: "act" | "met";
 }
 
 /** How high the scene at the head of a foe's page is, how high the foe stands in it, and how many others there are, and how high they stand: its name and what it looks at stand clear of all of them. */
-const SCENE = { desk: { high: 340, foe: 300, other: 190, others: 3 }, phone: { high: 178, foe: 150, other: 88, others: 1 } } as const;
+const SCENE = { desk: { high: 340, foe: 300, other: 190, others: 3 }, phone: { high: 178, foe: 150, other: 88, others: 1 }, tall: { high: 280, foe: 176, other: 96, others: 1 } } as const;
 
 export function FoePage(props: { readonly id: string; readonly ask: string | null; readonly lit: LitPage }) {
   const { w, hard, form, lost } = useFrame();
@@ -237,7 +240,7 @@ export function FoePage(props: { readonly id: string; readonly ask: string | nul
   const beside = [...others, ...Array.from({ length: Math.max(0, twins - 1) }, () => f)].slice(0, at.others);
   const step = (id: string, on: boolean) => (
     <To to={`e:${id}`} className={cls("wk-step", on ? "wk-step-on" : "wk-step-back")} title={entry(w, "e", id)?.name ?? ""}>
-      <FrameSign name="on" size={form === "phone" ? 24 : 34} />
+      <FrameSign name="on" size={form !== "desk" ? 24 : 34} />
     </To>
   );
   return (
@@ -269,14 +272,15 @@ export function FoePage(props: { readonly id: string; readonly ask: string | nul
               <Copy />
             </p>
           </div>
-          <Eyes of={f} others={others} />
+          {form !== "tall" && <Eyes of={f} others={others} />}
         </div>
       </div>
+      {form === "tall" && <Eyes of={f} others={others} />}
       <div className="wk-rule">
         <p className="wk-big">
           <Plain text={f.rule} />
         </p>
-        {f.hint !== undefined && <Door text={f.hint} size={form === "phone" ? 40 : 60} />}
+        {f.hint !== undefined && <Door text={f.hint} size={form !== "desk" ? 40 : 60} />}
       </div>
       <section>
         <div className="wk-trh">

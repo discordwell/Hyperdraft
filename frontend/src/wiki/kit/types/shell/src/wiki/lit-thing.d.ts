@@ -12,6 +12,7 @@ export type LitThing = {
     };
     readonly zone?: string;
     readonly who?: string;
+    readonly meant?: true;
 };
 type Flat = {
     readonly x: number;
