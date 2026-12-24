@@ -10,7 +10,7 @@ import { fly, spray } from './bits';
 import { landsIn, pumped } from './blow';
 import { cheer } from './Blows';
 import type { Layout } from './layout';
-import type { FinanceBoard } from './types';
+import { list, type FinanceBoard } from './types';
 
 /** Where the people stand in the paintings, to the left and the right of the street, in px of the painting. */
 const PEOPLE = {
@@ -80,7 +80,7 @@ const COINS_MOST = 5;
 const POURED_MS = 1500; // from the last stroke of the hand to the answer to it
 /** Coins on their way: out of a purse for what is played, into it from the pump, from the sky as the day begins. Those the hand at the pump has shown already are not shown twice. */
 export function Coins() {
-  const { board, el, table: { lookingBack, step } } = usePlay<FinanceBoard>();
+  const { board, el, table: { lookingBack, step, beat } } = usePlay<FinanceBoard>();
   const own = useRef<HTMLDivElement>(null);
   const was = useRef<{ you: number; foe: number; n: number } | null>(null);
   const { cash } = board.you, theirs = board.foe.cash;
@@ -88,8 +88,13 @@ export function Coins() {
     const before = was.current;
     was.current = { you: cash, foe: theirs, n: step?.n ?? 0 };
     if (!before || lookingBack || (step?.n ?? 0) < before.n) return;
-    if (performance.now() - pumped.at > POURED_MS) coins(own.current, el('place:cash'), cash - before.you, false);
-    coins(own.current, own.current?.closest('.fi')?.querySelector<HTMLElement>('.fi-their-cash') ?? null, theirs - before.foe, true);
+    const purse = own.current?.closest('.fi')?.querySelector<HTMLElement>('.fi-their-cash') ?? null, earns = beat?.kind === 'cash' ? beat.by : null, much = Number(beat?.much) || 0; // somebody earns it: it comes from him
+    if (earns) list(beat?.doers).forEach((id, i) => {
+      say('coin', { after: 0.26 + i * 0.07, pan: earns === 'you' ? -0.7 : 0.5 });
+      strokeCoin(own.current, el(`thing:${id}`) ?? null, earns === 'you' ? el('place:cash') ?? null : purse, false, 100 + i * 70);
+    });
+    if (performance.now() - pumped.at > POURED_MS) coins(own.current, el('place:cash'), cash - before.you - (earns === 'you' ? much : 0), false);
+    coins(own.current, purse, theirs - before.foe - (earns === 'foe' ? much : 0), true);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [cash, theirs]);
   return <div ref={own} className="fi-coins" aria-hidden />;
@@ -116,8 +121,8 @@ function coins(box: HTMLElement | null, purse: HTMLElement | null, by: number, s
   purse.animate?.([{ scale: '1' }, { scale: by > 0 ? '1.14 1.08' : '.93' }, { scale: '1' }], { duration: 190, delay: by > 0 ? 250 : 0, iterations: by > 0 ? Math.min(2, n) : 1 });
 }
 
-/** One coin from the pump to the purse, for a stroke of it; or back. */
-export function strokeCoin(box: HTMLElement | null, pump: HTMLElement | null, purse: HTMLElement | null, back: boolean) {
+/** One coin from the pump to the purse, for a stroke of it; or back; or from who earns it, after `wait` ms. */
+export function strokeCoin(box: HTMLElement | null, pump: HTMLElement | null, purse: HTMLElement | null, back: boolean, wait = 0) {
   if (!box || !pump || !purse || still()) return;
   const [a, b] = (back ? [purse, pump] : [pump, purse]).map((e) => e.getBoundingClientRect()), base = box.getBoundingClientRect();
   const from = { x: a.left + a.width / 2 - base.left, y: a.top + a.height * 0.3 - base.top }, to = { x: b.left + b.width / 2 - base.left, y: b.top + b.height / 2 - base.top };
@@ -128,8 +133,8 @@ export function strokeCoin(box: HTMLElement | null, pump: HTMLElement | null, pu
   fly(box, it, [
     { translate: `${from.x}px ${from.y}px`, scale: '.5', opacity: 1, easing: 'cubic-bezier(.2,.7,.5,1)' }, { translate: `${(from.x + to.x) / 2}px ${Math.min(from.y, to.y) - px * 2.4}px`, scale: '.3 1.05', opacity: 1, offset: 0.5, easing: 'cubic-bezier(.6,0,.9,.5)' },
     { translate: `${to.x}px ${to.y}px`, scale: '1', opacity: 1 },
-  ], { duration: 260 });
-  purse.animate?.([{ scale: '1' }, { scale: '1.12' }, { scale: '1' }], { duration: 170, delay: back ? 0 : 230 });
+  ], { duration: wait ? 340 : 260, delay: wait });
+  purse.animate?.([{ scale: '1' }, { scale: '1.12' }, { scale: '1' }], { duration: 170, delay: back ? 0 : wait + (wait ? 310 : 230) });
 }
 
 /** The end: whoever is out drops the banner and lets go of every string; the one who is left has the paper in the air (`Sky`). */
