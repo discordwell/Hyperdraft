@@ -59,12 +59,14 @@ export const COPY_WORDS: Readonly<Record<Extract<FoeWord, "cast" | "copies">, Fo
     says: () => "casts a copy of each of your carriages. Next turn, each copy hits you for half the damage its carriage deals",
   },
   copies: {
-    hit: (ctx, { n }) => ({ n: n + give(ctx), now: true }),
+    // Its own number alone: each copy wears its share on the page (client/copied.tsx). Regression (three readers of the page,
+    // 2026-12-24): the sword said 18 with the copies' 2 and 1 in it, and two of them counted those on top of it.
+    hit: (_ctx, { n }) => ({ n, now: true }),
     does: (ctx, { n, by }) => {
       if (by === null) return;
       for (const c of copiesOf(ctx)) if (c.gives > 0) ctx.port.emit("gives", c.gives, { card: c.card, flatcar: c.flatcar, foe: by });
       ctx.port.foeHit(by, n + give(ctx), []);
     },
-    says: (n, _car, lands) => `hits you for ${n} plus its Strength, and half the damage your copied carriages deal this turn${lands === undefined ? "" : ` (${lands} now)`}`,
+    says: (n, _car, lands) => `hits you for ${lands ?? `${n} plus its Strength`}, and each copy for half the damage its carriage deals this turn`,
   },
 };

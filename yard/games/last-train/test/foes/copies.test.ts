@@ -4,11 +4,12 @@
 // the deal is held with the act's other bosses' (bessemer.test.ts).
 
 import { describe, expect, it } from "vitest";
-import type { Difficulty, GameState } from "../../../../packages/core/src/index.ts";
+import type { Difficulty, EnemyView, GameState } from "../../../../packages/core/src/index.ts";
 import { legalActions, observe } from "../../../../packages/core/src/index.ts";
 import { game } from "../../content/index.ts";
 import { card, fight } from "../../content/keys.ts";
 import type { CardKey } from "../../content/keys.ts";
+import type { TrainView } from "../../mechanics/train/view.ts";
 import { at } from "../../mechanics/types.ts";
 import { fightStart } from "../../players/record.ts";
 import { encOf, endsAsSaid, playsAsSaid } from "../helpers/ahead.ts";
@@ -34,10 +35,10 @@ function works(cars: readonly CardKey[], { hand = [], difficulty = "hard" }: Set
   }, game);
 }
 
-/** What its plate says it hits for, as the turn stands. */
-const plate = (s: GameState): number[] => {
-  const v = observe(game, s).screen;
-  return v.view !== "encounter" ? [] : (v.enemies[0]!.intent?.parts ?? []).flatMap((p) => (p.part === "hit" ? [p.perHit] : []));
+/** What the page shows of its hit as the turn stands: its own number on its plate, then what each copy adds, the share of the damage its carriage has dealt. */
+const shown = (s: GameState): readonly [number[], number[]] => {
+  const v = observe(game, s).screen as unknown as { enemies: readonly EnemyView[]; mech: { train: TrainView } };
+  return [(v.enemies[0]!.intent?.parts ?? []).flatMap((p) => (p.part === "hit" ? [p.perHit] : [])), v.mech.train.flatcars.flatMap((x) => (x.copied === undefined ? [] : [Math.floor(x.copied / 2)]))];
 };
 const end = (s: GameState, payload = "") => {
   const { said, state } = endsAsSaid(game, s, payload);
@@ -80,13 +81,14 @@ describe("the copies hit for half of what their carriages deal", () => {
     expect(hits(end(cast(["slag_shot", "double_shift"])))).toEqual([STRIKES + 1 + 8]);
   });
 
-  it("counts what a carriage has dealt already this turn, on its plate too, and no card played from the hand", () => {
+  it("counts what a carriage has dealt already this turn, under its copy too, and no card played from the hand", () => {
     const s = holding(cast(["slag_shot"], { hand: ["double_shift", "headbutt"] }), "double_shift", "headbutt");
     // The train has worked as the turn began.
-    expect(plate(s)).toEqual([STRIKES + 1 + 4]);
+    expect(shown(s)).toEqual([[STRIKES + 1], [4]]);
     const again = playsAsSaid(game, s, plays(s, "double_shift"));
-    expect(plate(again)).toEqual([STRIKES + 1 + 8]);
-    expect(plate(playsAsSaid(game, again, plays(again, "headbutt")))).toEqual([STRIKES + 1 + 8]);
+    expect(shown(again)).toEqual([[STRIKES + 1], [8]]);
+    const last = playsAsSaid(game, again, plays(again, "headbutt"));
+    expect([shown(last), hits(end(last))]).toEqual([[[STRIKES + 1], [8]], [STRIKES + 1 + 8]]);
   });
 });
 
@@ -109,9 +111,9 @@ describe("which carriages have one", () => {
     const s = holding(cast(["slag_shot", "slag_shot"], { hand: ["double_shift", "loose_coupling"] }), "double_shift", "loose_coupling");
     // The back carriage has worked twice, half of its 16 to come back, and then it is destroyed.
     const worked = playsAsSaid(game, s, plays(s, "double_shift"));
-    expect(plate(worked)).toEqual([STRIKES + 1 + 4 + 8]);
+    expect(shown(worked)).toEqual([[STRIKES + 1], [4, 8]]);
     const lost = playsAsSaid(game, worked, plays(worked, "loose_coupling"));
-    expect([plate(lost), copied(lost)]).toEqual([[STRIKES + 1 + 4], [1]]);
+    expect([shown(lost), copied(lost)]).toEqual([[[STRIKES + 1], [4]], [1]]);
     expect(hits(end(lost))).toEqual([STRIKES + 1 + 4]);
   });
 

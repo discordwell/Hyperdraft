@@ -536,17 +536,19 @@ export const isBet = (p: PartView): boolean => (p.part === "mech" ? p.ev === "be
 
 /**
  * A move's parts with each hit at the number it lands for in the turn shown, which the lever can change: every Cinder a
- * Highball drops is 1 Strength more for Old Bessemer, and what a Highball makes your carriages deal comes back from their
- * copies. A move that lands fewer hits than it has, or more, keeps its own.
+ * Highball drops is 1 Strength more for Old Bessemer. What copies of your carriages add to a hit stands on each of them
+ * (copied.tsx), and is no part of the foe's own number. A move that lands fewer hits than it has, or more, keeps its own.
  */
 export function asItLands(parts: readonly PartView[], act: FoeWork | null): readonly PartView[] {
   const hits = parts.reduce((n, p) => n + (p.part === "hit" ? p.hits : 0), 0);
   if (act === null || act.hits.length !== hits) return parts;
+  const copies = Object.values(act.gives).reduce((n, x) => n + x, 0);
   let i = 0;
   return parts.map((p) => {
     if (p.part !== "hit") return p;
     i += p.hits;
-    const perHit = act.hits[i - 1]?.amount ?? p.perHit;
+    const lands = act.hits[i - 1]?.amount;
+    const perHit = lands === undefined ? p.perHit : lands - copies;
     return { ...p, perHit, ...(p.text === undefined ? {} : { text: p.text.replace(NOW, ` (${perHit} now)`) }) };
   });
 }
