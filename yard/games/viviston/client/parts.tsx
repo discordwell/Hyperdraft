@@ -325,6 +325,8 @@ function Racks({ obs, has, will, small, wide }: { readonly obs: Observation; rea
   return (
     <span className="hf-racks" {...tip} data-value-of="racks">
       {racks.map((r, i) => {
+        // A cubicle that a part has is on her, with the part in it, and no box in this row: "it fills with dark and pink boxes", and nobody read them (asked for so, 2026-12-24). What stands here is what she carries and what still has room.
+        if (r.holds === "part" && i !== freed && i !== will?.goes) return null;
         const takes = next === i;
         const change = lost.has(i) ? "lost" : takes ? "take" : i === will?.goes ? "overboard" : i === freed ? "free" : r.holds === "container" && will?.goes === undefined && i >= to ? "goes" : r.holds === "nothing" && i >= has && i < to ? "comes" : undefined;
         return (
@@ -335,6 +337,8 @@ function Racks({ obs, has, will, small, wide }: { readonly obs: Observation; rea
       })}
       {Array.from({ length: Math.max(0, all - racks.length) }, (_, i) => <i key={`more${i}`} className="hf-rack" data-holds="nothing" data-change="more" style={wide === undefined ? undefined : { width: wide }} />)}
       <Turns now={has} then={will?.containers} />
+      {/* The room of those that parts have, behind the number: the day and the city beside it stay where they are, however many she has. */}
+      {racks.map((r, i) => (r.holds === "part" && i !== freed && i !== will?.goes ? <i key={`part${i}`} className="hf-rack" data-holds="part" style={{ visibility: "hidden", ...(wide === undefined ? {} : { width: wide }) }} /> : null))}
     </span>
   );
 }

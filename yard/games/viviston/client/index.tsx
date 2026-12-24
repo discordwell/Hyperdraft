@@ -12,6 +12,7 @@ import { FourSigns, openedBy } from "./corner.tsx";
 import { CSS } from "./css.ts";
 import type { Fought, Model, PageEvent, Shape } from "./engine.ts";
 import { FIGHT, engine } from "./engine.ts";
+import { speaksOf } from "./face.ts";
 import { Handbook } from "./handbook/over.tsx";
 import { HOLD_CSS } from "./hold-css.ts";
 import { afterHer } from "./her-layer.tsx";
@@ -84,6 +85,7 @@ const styled = (page: View<Shape>): View<Shape> => {
   return (props) => {
     if (import.meta.env.SSR) return <Of {...props} />;
     dress();
+    speaksOf(props.model.obs?.deck ?? null);
     cameBy(props.model.shell);
     useFinished(props.model.shell.jump);
     // A scene takes her canvas, and before the new look what is opened does so too: the page under them is not drawn meanwhile.
