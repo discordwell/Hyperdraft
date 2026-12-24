@@ -1252,6 +1252,31 @@ describe('a match in the page', () => {
     await waitFor(() => expect(moves()).toEqual(['roar']));
   });
 
+  it('a button made anew under the press, with the same word, is pressed', async () => {
+    const { useState } = await import('react');
+    vi.mocked(loadGame).mockResolvedValue({ ...small, Board: function Anew() {
+      const [n, setN] = useState(0);
+      return <><Small /><div onPointerDown={() => setN(n + 1)}><MoveButton key={n} move={move('roar', { kind: 'power' })}>Roar</MoveButton></div></>;
+    } });
+    await sit();
+    point('pointerdown', screen.getByText('Roar'), 5, 5, 'touch');
+    const roar = screen.getByText('Roar');
+    point('pointerup', roar, 5, 5, 'touch');
+    fireEvent.click(roar, { detail: 1, clientX: 5, clientY: 5 });
+    await waitFor(() => expect(moves()).toEqual(['roar']));
+  });
+  it('a click that lands beside the button that was pressed, since that was made anew, is a click on it', async () => {
+    await sit();
+    const end = screen.getByRole('button', { name: 'End turn' }), bar = document.querySelector('.t-controls')!;
+    under(end);
+    point('pointerdown', bar, 5, 5);
+    fireEvent.click(bar, { detail: 1, clientX: 5, clientY: 5 });
+    expect(moves()).toEqual([]);
+    point('pointerdown', end, 5, 5);
+    fireEvent.click(bar, { detail: 1, clientX: 5, clientY: 5 });
+    await waitFor(() => expect(moves()).toEqual(['end']));
+  });
+
   // The draft on a phone, 24 December 2026: under the hand there is a free strip, and Mulldrifter, let go there to be put back, was cast.
   it.each([['on the table', 300, ['rock']], ['on the hand', 640, []], ['under the hand', 740, []]])('a card let go %s', async (_, y, made) => {
     first = page([step(0, board())], { moves: [MOVES[0], move('rock', { source: 'rock' }), MOVES[2]] });
@@ -2021,6 +2046,34 @@ describe('a match in the page', () => {
     await waitFor(() => expect(moves()).toEqual(['bolt-imp']));
   });
 
+  // Its Ember's target wanted two touches where a minion is drawn onto its own in one pull (a critic, 2026-12-24).
+  it('what asks for its target from the place where it was put is drawn on from there in one pull, and goes on asking when it hits nothing', async () => {
+    first = page([step(0, board({}, { units: ['imp', 'orc'] }))], { moves: ['imp', 'orc'].map((x) => move(`bolt-${x}`, { source: 'bolt', targets: [x], placement: 'kiln' })) });
+    first.steps[0].board.cards.orc = { name: 'Orc', health: 2 };
+    await sit();
+    const imp = screen.getByLabelText('Imp'), kiln = document.querySelector('[data-place=kiln]')!;
+    under(kiln);
+    point('pointerdown', screen.getByLabelText('Bolt'), 5, 400, 'touch');
+    for (const y of [360, 300]) point('pointermove', window, 5, y, 'touch');
+    point('pointerup', window, 5, 300, 'touch');
+    await waitFor(() => expect(imp.dataset.can).toBe('spot'));
+    const pull = (to: Element, type = 'touch') => {
+      under(kiln);
+      point('pointerdown', kiln, 300, 300, type);
+      point('pointermove', window, 300, 260, type);
+      under(to);
+      point('pointermove', window, 300, 100, type);
+    };
+    pull(document.querySelector('.t-board')!);
+    point('pointerup', window, 300, 100, 'touch');
+    expect(imp.dataset.can).toBe('spot');
+    pull(imp);
+    await waitFor(() => expect(imp.dataset.aimed).toBeDefined());
+    expect(moves()).toEqual([]);
+    point('pointerup', window, 300, 100, 'touch');
+    await waitFor(() => expect(moves()).toEqual(['bolt-imp']));
+  });
+
   // The draft, 24 December 2026: an attacker that the block foreseen lifted by 44 px was gone from under the hand, and four blocks let go there were two.
   it.each([['is let go of', 'drag'], ['is clicked', 'click']])('what is aimed at keeps the place it had before what is foreseen moved it: %s', async (_, how) => {
     await sit();
@@ -2042,6 +2095,30 @@ describe('a match in the page', () => {
     if (how === 'click') point('pointerdown', floor, 50, 285);
     point('pointerup', how === 'click' ? floor : window, 50, 285);
     await waitFor(() => expect(moves()).toEqual(['bolt-imp']));
+  });
+
+  // Minecraft on a phone, 24 December 2026: a player set their own figure down where it had stood, to think, and struck whoever stood half on that ground.
+  it.each([['touch', 25, 0], ['touch', 6, 60], ['mouse', 12, 0]])('what is pulled and set down again where it stood does nothing, whoever stands half on it (%s, %i px)', async (type, off, wanders) => {
+    const strike = move('strike', { source: 'ox', targets: ['imp'] });
+    first = page([step(0, board({ you: { hand: ['bolt', 'rock'], units: ['ox'] }, cards: { bolt: { name: 'Bolt' }, rock: { name: 'Rock' }, imp: { name: 'Imp', health: 2 }, ox: { name: 'Ox' } } }))], { moves: [strike, MOVES[2]] });
+    await sit('Ox');
+    const ox = screen.getByLabelText('Ox'), imp = screen.getByLabelText('Imp');
+    ox.getBoundingClientRect = () => new DOMRect(100, 100, 60, 90);
+    document.elementFromPoint = () => imp; // it stands before the other, and hides its feet
+    point('pointerdown', ox, 130, 140, type);
+    point('pointermove', window, 130, 126, type);
+    point('pointermove', window, 130 + wanders, 100, type);
+    point('pointermove', window, 130, 140 + off, type);
+    expect(ox.dataset.held).toBe('drag');
+    expect(imp.dataset.aimed).toBeUndefined();
+    point('pointerup', window, 130, 140 + off, type);
+    expect(ox.dataset.held).toBeUndefined();
+    expect(moves()).toEqual([]);
+    point('pointerdown', ox, 130, 140, type); // and a pull on to it strikes, as ever
+    point('pointermove', window, 130, 160, type);
+    point('pointermove', window, 130, 175, type);
+    point('pointerup', window, 130, 175, type);
+    await waitFor(() => expect(moves()).toEqual(['strike']));
   });
 
   it('what a held thing cannot be aimed at says why, held over it and let go there', async () => {

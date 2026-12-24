@@ -89,6 +89,8 @@ function paintedBox(w: number, h: number): Box {
 
 /** Board and all: a phone on its side. Numbers are smaller there (minecraft.css, at 500 px of the whole window). */
 const LOW = 460;
+/** From the right edge, on a wide screen: the other player's heart, and beside it on the sky what they hold (.mc-foe in minecraft.css, small and lower). */
+const HELD = (w: number, h: number) => 124 + (h <= LOW ? 256 : w <= 1360 || h <= 760 ? 372 : 438);
 /** A window this narrow is seen from behind your own base. */
 export const isPhone = (w: number) => w < 700;
 /** A phone, held upright or on its side: cards are too small there for their names (minecraft.css asks the same of the window). */
@@ -131,11 +133,11 @@ export function placesOf(w: number, h: number): Places {
     floor: phone ? h - 192 : h,
     node: (who, lane) => (phone ? L.spot(lane, along(who, who === 'you' ? 7 : 6), lane === 1 ? 0.13 : 0.2) : L.spot(lane, along(who, 15), 0.24)),
     home: (who) => (phone ? L.spot(1, along(who, 4), 0.62) : L.spot(1, along(who, 2), 0.8)),
-    out: (who, lane, mines, mobs = 0) => (phone ? L.spot(lane, along(who, mobs ? 1 : mines ? 13 : 29), mobs ? 0.77 : mines ? 0.62 : 0.5) : L.spot(lane, along(who, mines ? 12 : [45, 45, 48, 49][mobs] ?? 51), 0.8)),
+    out: (who, lane, mines, mobs = 0) => (phone ? L.spot(lane, along(who, mobs ? 1 : 13), mobs ? 0.77 : 0.62) : L.spot(lane, along(who, 10), 0.8)),
     torch: (lane) => L.spot(lane, 0.5 - 4.5 / L.lane, 0.1),
     sun: (station) => {
       const k = (station % 4) / 3;
-      return phone ? { x: 24 + 74 * k, y: 26 - Math.sin(k * Math.PI) * 6, r: 13 } : { x: w * (0.36 + 0.28 * k), y: 54 - Math.sin(k * Math.PI) * 20, r: 30 };
+      return phone ? { x: 24 + 74 * k, y: 26 - Math.sin(k * Math.PI) * 6, r: 13 } : { x: w * 0.36 + (Math.min(w * 0.64, w - HELD(w, h) - 40) - w * 0.36) * k, y: 54 - Math.sin(k * Math.PI) * 20, r: 30 };
     },
     yaw: (who) => set.yaw[side(who)],
     squareBox: (who, q) => {

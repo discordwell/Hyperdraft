@@ -3,6 +3,7 @@
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
 import { usePlay } from '../kit';
 import { still } from '../kit/motion';
+import { atRest } from '../kit/Over';
 import type { Step } from '../types';
 import { has, type Card, type MagicBoard } from './shape';
 
@@ -55,7 +56,7 @@ export function Rises({ lands, children }: { lands: (card: Card | undefined) => 
     const { board: was, rise: before, stands } = last.current, runs = step && follows !== null && !lookingBack, stood = new Set(stand(was)), now = performance.now();
     const came = runs ? stand(board).filter((id) => !stood.has(id)) : [], until = runs ? Math.max(stands, ...came.map((id) => now + (still() ? 0 : lands(board.cards[id])))) : 0;
     const { ids, much } = runs ? risen(step, was, board) : { ids: [], much: 0 }, by = ids.length ? doer(step!.source, came, board) : null;
-    const xOf = (id: string) => { const r = el(`thing:${id}`)?.getBoundingClientRect(); return r?.width ? r.left + r.width / 2 : null; }, from = by === null ? 0 : xOf(by) ?? (came.includes(by) ? 1e5 /* it stands last, and is not drawn yet */ : 0), far = (id: string) => Math.abs((xOf(id) ?? 0) - from);
+    const xOf = (id: string) => { const it = el(`thing:${id}`), r = it && atRest(it, () => it.getBoundingClientRect()); return r?.width ? r.left + r.width / 2 : null; }, from = by === null ? 0 : xOf(by) ?? (came.includes(by) ? 1e5 /* it stands last, and is not drawn yet */ : 0), far = (id: string) => Math.abs((xOf(id) ?? 0) - from);
     const order = ids.map((id) => [id, far(id)] as const).sort((a, b) => a[1] - b[1]), at = reachedAt(ids.length, much), waits = still() ? null : Math.max(0, until - now);
     last.current = { board, stands: until, rise: order.length ? { key: (before?.key ?? 0) + 1, by, much, was, row: order.map(([id], i) => ({ id, late: waits === null ? 0 : waits + at[i] })) } : before && { ...before, row: [] } };
   }

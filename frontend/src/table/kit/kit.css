@@ -106,9 +106,14 @@
 .t-again { display: block; margin-top: 6px; padding: 5px 10px; border-radius: 8px; background: var(--t-accent); color: var(--t-accent-ink); font-size: 14px; max-width: calc(var(--t-card-w) * 1.1); }
 .t-again[data-yet] { background: none; box-shadow: inset 0 0 0 1.5px color-mix(in srgb, currentColor 55%, transparent); color: inherit; } /* it stands there from the first look, and the first click lights it */
 .t-again-word { padding: 2px 9px; border-radius: 8px; background: var(--t-accent); color: var(--t-accent-ink); }
-.t-choice-number { min-width: 1.4em; font: 800 22px/1 var(--t-display); text-align: center; }
 .t-choice[data-at] { padding: var(--rim, 8px); border-radius: 14px; max-width: min(560px, calc(100vw - 16px)); }
 .t-choice[data-at] .t-choice-one { min-height: 44px; }
+/* How much of one and the same: a flat strip of numbers. The word for the second touch stands on the rim of its number, and no number moves for it. */
+.t-choice-numbers { display: flex; align-items: center; gap: 8px; } .t-choice-rows > .t-choice-numbers { padding-top: 10px; } .t-choice-numbers > span { flex: 0 1 auto; max-width: 130px; font-weight: 700; text-align: center; text-wrap: balance; }
+.t-choice-numbers > div { flex: 1; display: flex; flex-wrap: wrap; justify-content: center; gap: 5px; } .t-choice[data-at]:has(> .t-choice-numbers) { max-width: min(760px, calc(100vw - 16px)); }
+.t-choice .t-choice-numbers .t-choice-one { position: relative; width: 44px; min-width: 0; min-height: 44px; padding: 0; } .t-choice-number { font: 800 22px/1 var(--t-display); text-align: center; }
+@media (max-height: 500px) { .t-choice .t-choice-numbers .t-choice-one { width: 36px; } .t-choice-numbers > div { gap: 4px; } }
+.t-choice-numbers .t-again-word { position: absolute; z-index: 1; left: 50%; bottom: calc(100% - 9px); padding: 1px 7px; translate: -50% 0; font-size: 12.5px; white-space: nowrap; } .t-choice-numbers .t-choice-one:has(.t-again-word) { z-index: 1; }
 @media (min-width: 701px) { .t-choice[data-at] .t-choice-close { display: none; } }
 .t-controls { display: flex; flex-direction: column; align-items: stretch; gap: 8px; pointer-events: none; } /* its box may lie over a pile */
 .t-controls > * { pointer-events: auto; }
@@ -197,6 +202,7 @@ button.t-term { cursor: help; text-decoration: underline dotted; text-underline-
   .t-controls .t-end { max-width: calc(100vw - 118px); white-space: normal; line-height: 1.1; } /* Undo stays beside the longest word */
   .t-controls { position: relative; z-index: 32; } /* a card lifted out of the hand does not cover them */
   .t-choice { bottom: 12px; }
+  .t-choice .t-choice-numbers .t-choice-one { width: 40px; } .t-choice-numbers > div { gap: 4px; }
   .t-choice.t-stuff > .t-choice-by { right: auto; left: 12px; top: auto; bottom: calc(100% - 16px); width: 88px; translate: none; }
   /* Under the strip, its words beside it: so low that whoever fights is still seen. */
   .t-announce-card { left: 50%; top: calc(var(--t-strip) + 8px); display: flex; align-items: center; gap: 10px; width: max-content; max-width: calc(100vw - 16px); translate: -50% 0; }

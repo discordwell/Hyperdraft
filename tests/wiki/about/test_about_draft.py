@@ -655,6 +655,14 @@ def test_equipment_and_the_copter():
     assert s.size("Ornithopter") == (0, 2) and s.has("Ornithopter", "flying")
 
 
+@plays("draft", "Can Walking Ballista still shoot when I kill it?")
+def test_a_dying_ballista_shoots():
+    s = when_they_cast("Lightning Bolt", "Doom Blade", "Walking Ballista", mine=["Walking Ballista+2"], colours="RB")
+    assert s.zone("Doom Blade") == "stack"
+    s.use("Walking Ballista", "them").use("Walking Ballista", "them")
+    assert s.life[1] == 18 and s.zone("Walking Ballista") == "grave"
+
+
 @plays("draft", "How much should I pay for X in Walking Ballista?", "How much should I pay for X in Hangarback Walker?", "When should I use the counters of Triskelion?")
 def test_creatures_made_of_counters():
     for name in ("Walking Ballista", "Hangarback Walker"):
@@ -713,6 +721,18 @@ def test_what_is_exiled_or_sent_back_has_not_died(name):
         assert not on_table(s, name, 1) and s.g.ask.seat == 0 and s.g.ask.kind == "main" and not s.names("hand", 1)[1:], (name, answer)
         assert [s.g.obj[i].card.name for i in s.g.bf if s.g.obj[i].ctl == 1 and s.g.obj[i].card.name != name] == [], "nothing is left behind"
         assert s.life[0] == (22 if answer == "Vraska's Contempt" else 20)
+
+
+@plays("draft", "How do I get rid of an enchantment or an artifact?")
+def test_what_takes_an_enchantment_or_an_artifact():
+    anthem, sword = "Glorious Anthem", "Vulshok Morningstar"
+    for answer, colours, at in (("Mortify", "WB", {anthem}), ("Putrefy", "BG", {sword}), ("Into the Roil", "UW", {anthem, sword})):
+        assert aims(Scene(hand=[answer], theirs=[anthem, sword], colours=colours), answer) == at
+    assert Scene(hand=["Into the Roil"], theirs=[anthem], colours="UW").cast("Into the Roil", anthem).zone(anthem) == "hand"
+    for name in (anthem, sword):
+        s = Scene(mine=["Thrashing Brontodon"], theirs=[name], colours="GW", lands=1).use("Thrashing Brontodon", name)
+        assert s.zone(name) == "grave" and s.zone("Thrashing Brontodon") == "grave"
+        assert chosen(Scene(hand=["Meteor Golem"], theirs=[name, BEAR], their_lands=1).cast("Meteor Golem"), name).zone(name) == "grave"
 
 
 @plays("draft", "Do the others take cards so that I do not get them?", "Can I see their deck before we play?")

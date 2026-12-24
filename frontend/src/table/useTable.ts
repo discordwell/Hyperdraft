@@ -205,6 +205,7 @@ export function useTable<B extends Board = Board>(id: string, pace = PACE_MS, ga
   const begun = next && beaten.step === next.n ? beaten.beat + 1 : 0; // of the beats of `next`
   const stopped = paused || waits || game === null;
   const came = useRef({ step: -1, at: 0 }); // when the step on the screen came there
+  const hidden = useRef(false); // the match has not been opened yet
   const atOnce = useRef(0); // how many followed in one frame
   const reads = useRef({ up: false, on: false, then: null as (() => void) | null }); // a card is held up; it is being read on; what waits for that
   const keep = useCallback((on: boolean) => {
@@ -216,7 +217,8 @@ export function useTable<B extends Board = Board>(id: string, pace = PACE_MS, ga
   }, []);
   // Before the page is painted: what our own move did follows its preview, and the board does not go back between the two.
   useLayoutEffect(() => {
-    if (came.current.step !== shown) came.current = { step: shown, at: Date.now() };
+    if (came.current.step !== shown || hidden.current) came.current = { step: shown, at: Date.now() }; // nobody looked at it behind the page before
+    hidden.current = waits && shown <= 0;
     if (!next || (stopped && current)) return; // the deal is always shown
     const { before, stands, beats } = told ?? { before: 0, stands: 0, beats: [] };
     const looked = Date.now() - came.current.at; // the board stood there while the next step was still being thought of
@@ -255,7 +257,7 @@ export function useTable<B extends Board = Board>(id: string, pace = PACE_MS, ga
       reads.current.then = null;
     };
     // Not on `steps`: one that arrives while another is shown must not hold it up.
-  }, [current, next, shown, told, begun, announced, stopped, pace, others, show]);
+  }, [current, next, shown, told, begun, announced, stopped, waits, pace, others, show]);
 
   const caughtUp = shown >= last;
   const yours = page?.turn === 'you' && caughtUp && back === null && !busy;

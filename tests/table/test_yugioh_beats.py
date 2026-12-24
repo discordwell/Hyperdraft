@@ -110,3 +110,17 @@ def test_what_still_lies_face_down_is_seen_when_the_match_is_over():
     end = GAME.at_end(game, SEATS[0])
     assert names(end) == ["Spirit Reaper", "Mirror Force"] and all(end["cards"][c]["down"] for c in lie)
     assert end["foe"]["hand"] == [] and names(GAME.board(game, SEATS[0])) == ["Face-down monster", "Face-down card"]
+
+
+def test_mobius_is_told_with_all_he_takes_before_they_go():
+    """They freeze and break on the page, and that goes by who took aim last (`causeOf` in beat.ts)."""
+    ice, two = "Mobius the Frost Monarch", ["their Pot of Greed", "their Trade-In"]
+    s = Scene(mine=["Sangan"], hand=[ice], their_backs=["Pot of Greed", "Trade-In", "Mirror Force"]).do("summon", ice, "Sangan")
+    while s.d.ask.about[0] != ice:
+        s.let()
+    s.pick(two[0])
+    before, s.d.log = deepcopy(s.d), []
+    s.pick(two[1])
+    beats = GAME.beats(SimpleNamespace(duel=before), SimpleNamespace(duel=s.d), None, SEATS[0])
+    assert beats[0] == {"what": "aim", "who": "you", "card": ice, "targets": two}
+    assert [b.get("card") for b in beats if b["what"] == "destroy"] == two

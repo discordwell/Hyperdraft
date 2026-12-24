@@ -195,9 +195,9 @@ function usedBefore<B extends Board>(steps: readonly Step<B>[], n: number, other
   return used;
 }
 
-/** How long what `steps[n]` brought, or what fell in it (`still`, as it was told), is at it before anything else begins. */
+/** How long what `steps[n]` brought, or what fell in it (`still`, as it was told), is at it before anything else begins. The first of them found nothing before it. */
 export const atIt = <B extends Board>(steps: readonly Step<B>[], n: number, game: Pick<GameModule<B>, 'leaves'>, still = 0): number => (
-  Math.max(still, n > 0 ? game.leaves?.(steps[n], steps[n - 1].board, steps[n + 1]) ?? 0 : 0));
+  Math.max(still, game.leaves?.(steps[n], (steps[n - 1] ?? steps[n]).board, steps[n + 1]) ?? 0));
 
 /** How `steps[n]` is told after the one before it. */
 export function tellingOf<B extends Board>(steps: readonly Step<B>[], n: number, game: Reader<B>, to: Listener): Telling<B> {

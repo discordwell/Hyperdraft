@@ -40,3 +40,10 @@ it.each(['mtg', 'draft'])('%s: a great creature stands, and a row has risen, bef
   expect(waits(board(elves), board({ ...elves, cub: creature(2) }))).toBeLessThan(400);
   expect(waits(board(elves), board(up(9)))).toBeGreaterThanOrEqual(reachedAt(3, 9)[2]);
 });
+
+// The critic, 2026-12-24: 0.3 s after Ada had brought back Keiga the next card lay over the dragon.
+it('the draft: who was brought back out of a graveyard stands before the next card comes, however small', async () => {
+  const { leaves } = (await loadGame('draft'))!, before = board({ ...elves, cub: creature(2) }), now = board({ ...elves, cub: creature(2) });
+  before.foe = { ...before.foe, creatures: ['a', 'b', 'c'], graveyard: ['cub'] };
+  expect(leaves!(step(now), before, step(now, { n: 3, kind: 'cast' })) * PACE_MS).toBeGreaterThanOrEqual(600);
+});

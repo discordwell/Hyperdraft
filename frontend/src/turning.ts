@@ -18,6 +18,7 @@ export function needs(address: RegExp, need: Need): void {
 
 const FETCH_MS = 6000; // a page that takes longer than this waits on its own, and says so
 const STAND_MS = 1500; // the page itself; its pictures get less
+const HUNG_MS = 4000; // behind something of the game's own: that opens on a page that stands, also on a slow machine
 const PICTURES_MS = 700;
 const NEWER_MS = 400;
 
@@ -49,10 +50,10 @@ let ready = new WeakMap<HTMLImageElement, string>(); // pictures of this turn th
 
 /** Until the page stands as it will be looked at: it is there, nothing of it says that it is still arriving (`data-arriving`), and
  * its pictures and letters are in place. Or until it has taken too long: nobody waits for a picture. `frozen`: nothing is drawn in
- * the meantime, so what a board draws by itself is not waited for yet. `most`: how long its pictures may take. */
-export async function stands(frozen = false, most = PICTURES_MS): Promise<void> {
+ * the meantime, so what a board draws by itself is not waited for yet. `most`: how long its pictures may take, `page`: the page itself. */
+export async function stands(frozen = false, most = PICTURES_MS, page = STAND_MS): Promise<void> {
   const began = performance.now();
-  while (document.querySelector(frozen ? ':is(.coming, .t-plain)[data-arriving]' : '[data-arriving]') && performance.now() - began < STAND_MS) await sleep(16);
+  while (document.querySelector(frozen ? ':is(.coming, .t-plain)[data-arriving]' : '[data-arriving]') && performance.now() - began < page) await sleep(16);
   const pictures: Promise<unknown>[] = [];
   for (const img of document.querySelectorAll('img')) {
     const src = img.currentSrc || img.src;
@@ -95,6 +96,13 @@ export const useCovered = (): boolean => useSyncExternalStore((look) => {
 const SAME = 'page-picture';
 const sameOn = (el: Element | null | undefined, name = SAME) => (el instanceof HTMLElement ? el : null)?.style.setProperty('view-transition-name', name);
 
+let hung: Promise<unknown> | null = null;
+/** A game has something of its own over the whole page (a curtain), and `shut` is when it covers it: until that is taken away (`null`) a page is
+ * turned behind it, without a picture of the one before. The board is `useCovered` until it stands; who hung it takes it away then. */
+export function turnsBehind(shut: Promise<unknown> | null): void {
+  hung = shut;
+}
+
 let last = 0;
 /** Goes to another page. Who goes elsewhere in the meantime goes there and not here. */
 export async function turnTo(to: string, go: () => void, from?: Element | null): Promise<void> {
@@ -107,9 +115,22 @@ export async function turnTo(to: string, go: () => void, from?: Element | null):
   if (old) return location.assign(to);
   turnedTo = new URL(to, location.href).pathname;
   restsUntilMoved();
-  if (calm() || document.visibilityState === 'hidden' || typeof document.startViewTransition !== 'function') return flushSync(go);
-  turns(true);
+  if (calm() || document.visibilityState === 'hidden' || (!hung && typeof document.startViewTransition !== 'function')) return flushSync(go);
   ready = new WeakMap();
+  if (hung) {
+    await hung;
+    if (mine !== last || location.pathname !== address) return;
+    turns(true);
+    try {
+      flushSync(go);
+      await stands(true);
+      await stands(false, PICTURES_MS / 2, HUNG_MS);
+    } finally {
+      if (mine === last) turns(false);
+    }
+    return;
+  }
+  turns(true);
   const picture = from?.closest('.shelf-box')?.querySelector('.shelf-picture'), named: Element[] = [];
   const opens = !!picture && seen(picture) && /^\/draft\/[^/]+$/.test(new URL(to, location.href).pathname);
   if (opens) sameOn(picture);

@@ -111,6 +111,40 @@ it.each(['mouse', 'touch'])('the pump and the coin taken up and brought to a Tra
   expect(stand.get('thing:calf')!.dataset.takes).toBeUndefined();
 });
 
+// The pump asks to be taken in the hand, and took one Debt however often it was pulled: eight journeys for a Unicorn (a critic, 2026-12-24).
+it.each([['mouse', '.fi-pump', 'borrow'], ['touch', '.fi-pump', 'borrow'], ['touch', '.fi-cash', 'repay']] as const)('laid on a Trader it takes, or pays, one Debt for each pull: %s %s', (pointerType, tool, kind) => {
+  const calf = new DOMRect(300, 200, 100, 120), stood = document.createElement('i'), moves = [1, 2, 3].map((x) => ({ ...borrow(x), id: `${kind}${x}`, kind }) as Move);
+  stood.getBoundingClientRect = () => calf;
+  const board = { phase: 'main', you: { cash: 3, library: 9, empty_draw_costs: 1, discard: [], floor: ['calf'] }, foe: { floor: [] }, cards: { calf: { side: 'you', credit: 3 } } };
+  const { container } = render(at({ board, table: { moves, yours: true, look: () => Promise.resolve({ ok: false }) }, hold: null, by: null, aim: null, look: () => {}, el: (key: string) => (key === 'thing:calf' ? stood : null), open: () => false } as unknown as Partial<Play>));
+  const it = container.querySelector<HTMLElement>(tool)!, up = pointerType === 'mouse' ? 0 : 34, says = () => it.querySelector('small')!.textContent;
+  const send = (type: string, x: number, y: number) => act(() => { fireEvent(it, new PointerEvent(type, { bubbles: true, clientX: x, clientY: y + up, button: 0, pointerType, pointerId: 1 })); });
+  const takeUp = () => { send('pointerdown', 20, 520); send('pointermove', 60, 500); };
+  const pulls = (...ys: number[]) => ys.forEach((y) => send('pointermove', 350, y));
+  takeUp();
+  pulls(400, 320, 290, 270); // on its way up to him nothing is pumped, but what one Debt does is seen
+  expect([shows(), says()]).toEqual([1, kind === 'borrow' ? 'Borrow' : 'Pay back']);
+  waits(200);
+  const lies = it.style.translate;
+  expect(says()).toMatch(/ 1$/);
+  waits(3000); // time alone makes no stroke
+  expect(says()).toMatch(/ 1$/);
+  expect(it.querySelector('em')).not.toBeNull(); // which way to pull
+  pulls(290);
+  expect([shows(), says()!.endsWith(' 2'), it.querySelector('em'), it.style.translate]).toEqual([2, true, null, lies]); // it stands there, and the handle goes with the hand
+  pulls(275, 295, 280, 300);
+  expect(shows()).toBe(3); // there are no more than three
+  send('pointerup', 350, 300);
+  expect(make.mock.calls).toEqual([[moves[2]]]);
+  takeUp();
+  pulls(300, 270);
+  waits(200);
+  pulls(290);
+  send('pointermove', 700, 500); // carried away from him it is none
+  send('pointerup', 700, 500);
+  expect(make).toHaveBeenCalledTimes(1);
+});
+
 it('a slip says that a touch pays it back, or why it does not; a place for one that a touch borrows', () => {
   const pay = { ...borrow(1), kind: 'repay' } as Move;
   expect(slipDoes(pay)).toBe('A Debt. Touch it to pay it back for 1 Cash.');

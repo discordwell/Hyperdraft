@@ -32,6 +32,13 @@ export const useDark = (fallen: boolean, told: boolean): boolean => useSince(fal
 /** The thieves have won: whether the box is shut by now, and whether they are off with it (the white lamp in the cell they emptied burns until the black has flickered over it). */
 export const useStolen = (won: boolean, told: boolean): { shut: boolean; off: boolean } => ({ shut: useSince(won, told ? 0 : STOLEN.shuts), off: useSince(won, told ? 0 : STOLEN.runs + 120) });
 
+/** What the lamp of each place lights: the place with its shaft, and a little of its neighbour's, where both are half dark. */
+export function lampOf({ house, phone }: Site, p: number): Rect {
+  const [x0, y0, x1, y1] = house.places[p], next = house.places[p + 1], last = house.places[p - 1], [W] = house.size;
+  if (phone) return [-60, last ? y0 - 14 : y0 - 6, W + 60, next ? y1 + 14 : y1 + 20];
+  return [last ? (last[2] + x0) / 2 - 34 : -240, y0 - 26, next ? (x1 + next[0]) / 2 + 34 : W + 240, house.shafts[p][3] + 2];
+}
+
 /** `kept`: the places behind whose curtain a monster still is, where the guards themselves look on; null for the thieves. */
 export function Fallen({ s, kept, told }: { s: Site; kept: readonly boolean[] | null; told: boolean }) {
   const own = useRef<HTMLDivElement>(null), { house, phone } = s, [W] = house.size;
@@ -47,17 +54,11 @@ export function Fallen({ s, kept, told }: { s: Site; kept: readonly boolean[] | 
     // Once.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
-  /** Each place with its shaft; a little over its neighbour's, where both are half dark. */
-  const over = (p: number): Rect => {
-    const [x0, y0, x1, y1] = house.places[p], next = house.places[p + 1], last = house.places[p - 1];
-    if (phone) return [-60, last ? y0 - 14 : y0 - 6, W + 60, next ? y1 + 14 : y1 + 20];
-    return [last ? (last[2] + x0) / 2 - 34 : -240, y0 - 26, next ? (x1 + next[0]) / 2 + 34 : W + 240, house.shafts[p][3] + 2];
-  };
   const door = (p: number): Rect => (phone ? [house.shafts[0][0] - 1, house.halls[p][3] - 9, house.shafts[0][2] + 1, house.halls[p][3] + 5] : [house.shafts[p][0] - 2, 562, house.shafts[p][2] + 2, 616]);
   return (
     <div ref={own} className="scp-fallen" aria-hidden>
       {house.places.map((r, p) => (kept?.[p] || (kept && !p) ? null
-        : <i key={p} className="scp-out" data-edge={kept ? undefined : p === 0 ? 'l' : p === 4 ? 'r' : undefined} style={{ ...box(kept ? r : over(p)), animationDelay: `${darkAt(nth(p))}ms` }} />))}
+        : <i key={p} className="scp-out" data-edge={kept ? undefined : p === 0 ? 'l' : p === 4 ? 'r' : undefined} style={{ ...box(kept ? r : lampOf(s, p)), animationDelay: `${darkAt(nth(p))}ms` }} />))}
       {house.places.map((r, p) => kept?.[p] && <span key={p} className="scp-kept" style={box(r)}><i style={{ animationDelay: `${doorAt(nth(p)) - OUT.down}ms` }} /></span>)}
       {house.places.map((_, p) => <span key={p} className="scp-shuts" style={{ ...box(door(p)), animationDelay: `${doorAt(nth(p)) - OUT.down}ms` } as CSSProperties} />)}
       {!kept && <i className="scp-alarm" style={box([-300, phone ? 482 : 612, W + 300, house.size[1] + 200])} />}

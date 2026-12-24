@@ -7,7 +7,7 @@ import { landsIn } from './blow';
 import { blowUp, Ending } from './Ending';
 import { Face } from './Face';
 import TERMS from './terms.json';
-import { BillScreen, BorrowScreen, Door, DeckBalloon } from './Screens';
+import { BillScreen, BorrowScreen, Door, DeckBalloon, Leads } from './Screens';
 import { Slip } from './signs';
 import { withSigns } from './Told';
 import { anchorSlug } from '../../../wiki/anchors';
@@ -46,6 +46,7 @@ export default defineGame<FinanceBoard>({
   Face,
   Picture: Door,
   DeckFace: DeckBalloon,
+  DeckStands: Leads,
   wiki: true,
   terms: TERMS,
   plain: ['Capital', 'Cash', 'Debt', 'Credit', 'Rate', 'Attack', 'Health', 'Spent'], // what the two pages before the first match are about, and what the table shows

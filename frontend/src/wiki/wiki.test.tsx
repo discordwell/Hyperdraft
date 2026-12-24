@@ -152,6 +152,7 @@ describe('over a match', () => {
   it.each([
     ['<b class="t-now">9</b><b class="t-now">8</b><p>Vulture</p>', 'Vulture 9 / 8'],
     ['<b>70</b>', '70'],
+    ['<p>Soldier</p><b class="t-now">2</b><i>/</i><b class="t-now">2</b><b class="t-now">1</b>', 'Soldier 2 / 2'], // with a counter on it
     ['<b>12</b><b>2</b>', ''], // a hull and its Sonar: "Flagship Fenris 122"
     ['<span data-pile="you.graveyard"><b>7</b></span>', ''],
   ])('says of a thing the numbers that say themselves what they are: %s', (html, worn) => { // 2026-12-24: "Vulture 98"

@@ -65,7 +65,7 @@ it('blow after blow of a crowd comes faster, the one that brings the workshop do
     if (b) now = { ...now, foe: { ...now.foe, workshop: b.set!['foe.workshop'] as number } };
     return b;
   });
-  expect(told.map((b) => b?.volley)).toEqual([0, 1, 2, 3, 4].map((nth) => ({ nth, of: 5, run: nth, next: ids.slice(nth + 1, 5), heavy: 4, kills: true })).concat(undefined as never));
+  expect(told.map((b) => b?.volley)).toEqual([0, 1, 2, 3, 4].map((nth) => ({ nth, of: 5, run: nth, next: ids.slice(nth + 1, 5).map((id) => [id]), heavy: 4, kills: true, many: undefined })).concat(undefined as never));
   const takes = told.slice(0, 5).map((b, i) => b!.lasts! * Math.max(0.5, 0.82 ** i));
   expect(takes[3]).toBeLessThan(takes[0] * 0.6);
   expect(takes[4]).toBeGreaterThan(takes[0] * 1.4);
@@ -102,7 +102,7 @@ it.each([[false, 2], [true, 2], [false, 9], [true, 9]])('each of a crowd is seen
     const out = new Map<string, number>(); // when each sets out, from the beginning of the first blow
     told.inside.forEach(({ beat: b }, i) => {
       for (const [id, sets] of setsOut(b as Beat & Blow, ms[i], pace / 1300)) {
-        const nth = told.inside.findIndex((other) => other.beat.source === id);
+        const nth = told.inside.findIndex((other) => other.beat.source === id || (other.beat as Blow).pack?.includes(id));
         expect(begins[i] + sets.wait + sets.lead).toBeCloseTo(begins[nth], 0); // it is there as its own beat begins, whichever beat reckons it
         expect(sets.takes).toBeCloseTo(ms[nth], 0);
         out.set(id, Math.min(out.get(id) ?? Infinity, begins[i] + sets.wait));
@@ -115,6 +115,28 @@ it.each([[false, 2], [true, 2], [false, 9], [true, 9]])('each of a crowd is seen
     expect(out.size).toBe(fight ? 7 : 8); // all but the first, the first after the fight, and the heaviest: of ten alike the last
   }
   expect(clockOf(1000).hits).toBeLessThan(400);
+});
+
+// An attack of fifteen took 7.9 s: the little ones struck one by one (the critic, 2026-12-24).
+it('of a long row the small ones strike together, more of them each time, and the hardest and the last blow stay one robot’s own', () => {
+  const told = (n: number, workshop: number, hard = -1) => {
+    const ids = Array.from({ length: n }, (_, i) => `r${i}`), cards = Object.fromEntries(ids.map((id) => [id, { name: id, power: 1, body: 1, parts: [] }]));
+    let now = { cards, you: { core: 'a', robots: ids, workshop: 9 }, foe: { core: 'b', robots: [], workshop }, yard: [] } as unknown as Clankers;
+    const step = { board: now, beats: ids.map((by, i) => ({ what: 'workshop', side: 'foe', amount: i === hard ? 6 : 1, by, cause: by })), source: null, by: 'you' } as unknown as Step<Clankers>, all: (Beat & Blow)[] = [];
+    for (const raw of step.beats as unknown as Record<string, unknown>[]) {
+      const b = beat(raw, now, step);
+      if (!b) continue;
+      all.push(b);
+      now = { ...now, foe: { ...now.foe, workshop: b.set!['foe.workshop'] as number } };
+    }
+    return { blows: all.map((b) => 1 + (b.pack?.length ?? 0)), takes: all.reduce((ms, b) => ms + volleyOf(b.volley!), 0), left: now.foe.workshop, all };
+  };
+  const fifteen = told(15, 40, 14);
+  expect(fifteen).toMatchObject({ blows: [1, 3, 4, 6, 1], left: 40 - 20 });
+  expect(fifteen.takes).toBeLessThan(3000);
+  expect(fifteen.all.map((b) => weighs(b.volley!))).toEqual([false, false, false, false, true]);
+  expect(told(6, 40).blows).toEqual([1, 1, 1, 1, 1, 1]); // a small crowd is seen one by one, as it was
+  expect(told(15, 9)).toMatchObject({ blows: [1, 1, 3, 3, 1], left: 0 }); // nobody strikes a workshop that is down
 });
 
 // Nine broke on the sprinkler in 2.9 s, and only then Joyful Walker struck nine times by itself, until 6.8 s (the critic, 2026-12-24).
