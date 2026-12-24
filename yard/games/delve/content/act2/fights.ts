@@ -166,7 +166,9 @@ export const FIGHTS_TWO: readonly ActTwoFight[] = [
   // loud), and holds a third more ore for that.
   // 2026-12-22 (the first turn): the Watch lowers his spear on turn one and strikes from turn two, as in A Lamp on the Stair, so
   // turn one asks about her noise alone. His Strike beside a Jab was 34 on Hard, half of what the room cost.
-  { key: "a2.horn", id: own("horn"), slot: "pool", foes: ["watch", "hornblower"], turnOne: { 0: { opensWith: [actionId("watch_4")] } }, sends: "crawler", gives: "song", seam: { metal: 2, ore: 8 } },
+  // On Hard the Watch strikes on turn one (2026-12-24, as asked: "a foe who hits first and hard once"), so she pays there for the
+  // noise or for the Miner. Nine recorded fights cost 3 health, and the Horn-blower fell in the second Work of most.
+  { key: "a2.horn", id: own("horn"), slot: "pool", foes: ["watch", "hornblower"], turnOne: { 0: { opensWith: [actionId("watch_4")], hardOpensWith: [actionId("watch_1")] } }, sends: "crawler", gives: "song", seam: { metal: 2, ore: 8 } },
   // In order: two climb out, then two more.
   // 2026-12-22 (the first turn): the first two are still climbing out on turn one, and Grab from turn two. Both Grabs at
   // once were 64 on Hard with nothing laid.

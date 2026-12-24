@@ -148,7 +148,7 @@ export const hints: Hints = {
     delve_toad: "Behind a good wall you can let the gas grow. Walls and Cairns are safe in it, so build there. Then lay Guard first, and the card that sets off the gas after it: no wall stops the blast.",
     // ---- Acts 2 and 3
     delve_household: "Lay Guard left of his pick. What raises your cards raises the pick too, so lay that right of it.",
-    delve_hornblower: "Make a noise in every Work. One ore is enough, and he calls nobody.",
+    delve_hornblower: "Make a noise in every Work. One ore is enough, and he calls nobody. In his own fight on Hard the Watch before him strikes on turn one, so lay Guard beside the dig.",
     // ---- Act 3
     delve_tender: "Fell him first, as he gets each fallen foe up again once. Or fell them all in one Work, and nobody gets up.",
     delve_tender2: "Fell him first, as he gets each fallen foe up again once. Or fell them all in one Work, and nobody gets up.",
