@@ -17,11 +17,11 @@ import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixtu
 import { FREE_CARDS } from "../../mechanics/cage/bag-words.ts";
 import { game } from "../../content/index.ts";
 import { kindId } from "../../mechanics/cage/cards.ts";
-import { bagCount, bagOf, bagStep, bagStepLong } from "../bag.tsx";
+import { bagCount, bagOf, bagStep } from "../bag.tsx";
 import client from "../index.tsx";
 import type { BeastState, Shape } from "../shape.tsx";
 import { VALUE } from "../shape.tsx";
-import { takeOutMeans } from "../views.tsx";
+import { OPEN_TAKE_OUT } from "../views.tsx";
 import { walker } from "./walker.ts";
 
 const bag = (cards: number) => ({ cards, free: 25, over: Math.max(0, cards - 25) });
@@ -76,10 +76,9 @@ const SAID = "The Doorman, your last fight, lets 25 cards in free. Each one over
 describe("the bag's figures", () => {
   it("counts the free cards while they last, then what the rest put on his hits", () => {
     expect([10, 25, 28].map((n) => bagCount(bag(n)))).toEqual(["10/25", "25/25", "28 +3"]);
-    expect([10, 24, 25, 28].map((n) => bagStep(bag(n), 1))).toEqual(["10 → 11 of 25 free", "24 → 25 of 25 free", "Doorman's hits +0 → +1", "Doorman's hits +3 → +4"]);
-    expect([22, 25, 26, 28].map((n) => bagStep(bag(n), -1))).toEqual(["22 → 21 of 25 free", "25 → 24 of 25 free", "Doorman's hits +1 → +0", "Doorman's hits +3 → +2"]);
-    expect([[18, 0], [24, 2], [28, 0], [28, 2]].map(([n, by]) => bagStep(bag(n!), by!))).toEqual(["18 of 25 free", "Doorman's hits +0 → +1", "Doorman's hits +3", "Doorman's hits +3 → +5"]);
-    expect(bagStepLong(bag(28), 1)).toBe("28 cards, 25 free. Doorman's hits +3 → +4");
+    expect([10, 24, 25, 28].map((n) => bagStep(bag(n), 1))).toEqual(["10/25 → 11/25", "24/25 → 25/25", "25/25 → 26 +1", "28 +3 → 29 +4"]);
+    expect([22, 25, 26, 28].map((n) => bagStep(bag(n), -1))).toEqual(["22/25 → 21/25", "25/25 → 24/25", "26 +1 → 25/25", "28 +3 → 27 +2"]);
+    expect([[24, 2], [28, 2]].map(([n, by]) => bagStep(bag(n!), by!))).toEqual(["24/25 → 26 +1", "28 +3 → 30 +5"]);
   });
 
   it("reads the one number the rule has", () => {
@@ -99,25 +98,21 @@ describe.each(["desk", "phone"] as const)("the bag on a %s", (size) => {
     }
   });
 
-  it("stands beside the cards won and the cards for sale, and in the deck's count", () => {
-    // Beside the cards won it says the step a card takes, once that makes his hits harder (the bar's count says the rest,
-    // and the page has no word it can be read without: end-screen.tsx); at the shop, how it stands, till a tray is pointed at.
-    for (const [s, under25, past25] of [[at.later!, null, "Doorman's hits +3 → +4"], [at.shop!, "22 of 25 free", "Doorman's hits +3"]] as const) {
-      const under = pageOf(deckOf(s, 22), size);
-      if (under25 === null) expect(under.text).not.toContain("of 25 free");
-      else expect(under.text).toContain(under25);
-      expect(under.markup).toContain(`data-value-of="${VALUE.deck}">22/25<`);
-      const past = pageOf(deckOf(s, 28), size);
-      expect(past.text).toContain(`28 cards, 25 free. ${past25}`);
-      expect(past.markup).toContain(`data-value-of="${VALUE.deck}">28 +3<`);
+  // Regression (the audit of the signs, 2026-12-23): the shop said "14 of 25 free" beside its name under the bar's own
+  // "14/25", and past the free ones a card's step was a sentence.
+  it("stands once, in the deck's count, and beside the cards won and picked as the same count before and after", () => {
+    const seen = (p: { readonly markup: string }) => [...p.markup.matchAll(/data-bag-line="" style="([^"]*)"[^>]*>(.*?)<\/span><\/span>/g)].filter((x) => !x[1]!.includes("visibility:hidden")).map((x) => x[2]!.replace(/<[^>]*>/g, ""));
+    for (const [n, count, won] of [[22, "22/25", []], [28, "28 +3", ["28 +3 → 29 +4"]]] as const) {
+      const reward = pageOf(deckOf(at.later!, n), size), shop = pageOf(deckOf(at.shop!, n), size);
+      for (const p of [reward, shop]) expect(p.markup).toContain(`data-value-of="${VALUE.deck}">${count}<`);
+      expect(seen(reward)).toEqual(won);
+      expect(seen(shop)).toEqual([]);
     }
   });
-});
 
-describe("the bag at the shop's take-out", () => {
-  it("says the same count going down with the card picked", () => {
-    const means = (n: number) => takeOutMeans(observe(game, deckOf(at.shop!, n))).replaceAll("\u2060", "");
-    expect(means(22)).toBe("It's gone for good. 22 → 21 of 25 free");
-    expect(means(28)).toBe("It's gone for good. 28 cards, 25 free. Doorman's hits +3 → +2");
+  it("goes down with the card picked at the shop's take-out", () => {
+    const out = (n: number) => pageOf(deckOf(at.shop!, n), size, (store) => store.send({ kind: "local", msg: OPEN_TAKE_OUT } as never)).text;
+    expect(out(22)).toContain("22/25 → 21/25");
+    expect(out(28)).toContain("28 +3 → 27 +2");
   });
 });
