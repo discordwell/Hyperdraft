@@ -95,7 +95,7 @@ const order = (...labels: string[]): string[] => labels;
 
 const handFive: ModuleExample = {
   id: "hand-five",
-  title: "He draws five, plays all five for nothing, and draws five again next turn; a card he has played cannot be played again that turn",
+  title: "You draw five, play all five for nothing, and draw five again next turn; a card you have played cannot be played again that turn",
   teaches: [],
   setup: room("guards", STARTER, { G1: 1, G2: 2 }, {
     shuffles: [order("Surprise1", "Bars1", "Duck1", "Surprise2", "Hello", "Surprise3", "Bars2", "Duck2", "Surprise4", "Bars3")],
@@ -121,7 +121,7 @@ const handFive: ModuleExample = {
 // The second shuffle is Give It Away's draw on the second turn: the first turn's five cards, in this order.
 const playedStaysOut: ModuleExample = {
   id: "played-stays-out",
-  title: "His draw pile runs out in the middle of a turn: Give It Away shuffles in only the cards of earlier turns, and the two he played this turn stay out",
+  title: "Your draw pile runs out in the middle of a turn: Give It Away shuffles in only the cards of earlier turns, and the two you played this turn stay out",
   teaches: [],
   setup: room("guards", [S(1), S(2), S(3), B(1), B(2), B(3), D(1), D(2), HELLO, card("Give", "give_away")], { G1: 1, G2: 2 }, {
     shuffles: [
@@ -151,7 +151,7 @@ const playedStaysOut: ModuleExample = {
 
 const keptAlone: ModuleExample = {
   id: "kept-alone",
-  title: "A deck of only the three kept cards, one of each, cages a Hall Moth: Hello, Everybody! frightens it, Put Up Bars holds it, and Duck guards him while it comes",
+  title: "A deck of only the three kept cards, one of each, cages a Hall Moth: Hello, Everybody! frightens it, Put Up Bars holds it, and Duck guards you while it comes",
   teaches: [],
   // The Tenant's one Hall Moth (nerve 8, push 4; content/act1). A4 r1 (the integrator, 2026-12-19): the probe's Padded
   // Cell held one Drain Hands, and the act's Padded Cell now holds the thing in the wall its story names.
@@ -215,7 +215,7 @@ const firstHandShuffle: ModuleExample = {
 
 const putBack: ModuleExample = {
   id: "put-back",
-  title: "Give It Away draws two, and he puts Hello, Everybody! back: it is the top of his draw pile, and the first card of his next hand",
+  title: "Give It Away draws two, and you put Hello, Everybody! back: it is the top of your draw pile, and the first card of your next hand",
   teaches: [],
   setup: room("guards", [card("Give", "give_away"), S(1), B(1), D(1), S(2), HELLO, S(3), B(2), D(2), B(3)], { G1: 1, G2: 2 }, {
     shuffles: [
@@ -467,7 +467,7 @@ const hundredEmpty: ModuleExample = {
 
 const lastOneIn: ModuleExample = {
   id: "last-one-in",
-  title: "Surprise! can go on any loose thing; Last One In cannot be played until a thing is at half its nerve, and then it takes the one of those with the most nerve: the guard, not the chairs",
+  title: "Surprise! can go on any loose thing; Last One In cannot be played until a thing has half the Fright it breaks at, and then it takes the one of those that breaks last: the guard, not the chairs",
   teaches: [],
   setup: room("chairs", [card("Last", "last_one"), LO(1), S(1), B(1), D(1), S(2), S(3), B(2), D(2), B(3)], { C1: 1, C2: 2, G: 3 }),
   script: [
@@ -586,7 +586,7 @@ const shyFaced: ModuleExample = {
 // 2026-12-22 (the cards round): a card that acts on its thing more than once is that many cards aimed at it.
 const hitsAimed: ModuleExample = {
   id: "hits-aimed",
-  title: "Peekaboo acts on SCP-096 three times, and each counts as a card aimed at it: Jittery answers the second and the third, and Got You Again counts all three",
+  title: "Peekaboo acts on SCP-096 three times, and each counts as a card aimed at it: the second and the third bring its more Fright when aimed at, and Got You Again counts all three",
   teaches: [],
   setup: room("room_096", [card("Peek", "peekaboo"), card("Again", "got_you"), D(1), B(1), B(2), S(1), D(2), B(3), S(2), HELLO], { Y: 1, G: 2, G2: 3 }),
   script: [
@@ -645,7 +645,7 @@ const bagChecked: ModuleExample = {
 
 const slipsOut: ModuleExample = {
   id: "slips-out",
-  title: "A Shutter Crawler slips out of a door with 9 bars to spare: it is loose at half its nerve with no panic and not Cornered, and makes its move with the others",
+  title: "A Shutter Crawler slips out of a door with 9 bars to spare: it is loose at half the Fright it breaks at, with no extra push and no harder hits, and makes its move with the others",
   teaches: [],
   setup: room("a3_dock", [card("Jump", "jump_scare"), S(1), B(1), B(2), B(3), S(2), S(3), S(4), HELLO, S(5)], { C1: 1, C2: 2, C3: 3 }, { act: 3 }),
   script: [
@@ -672,7 +672,7 @@ const FINDS: readonly DeckEntry[] = [card("FoundYou", "found_you"), card("Steel"
 
 const workedExample: ModuleExample = {
   id: "worked-example",
-  title: "The Grey Man, with the starter and four finds, under his field: the bars go up while the cage is empty, he runs in on turn 5, and Steel Bars and two Ducks bring his push under them, at 41 health of 70",
+  title: "The Grey Man, with the starter and four finds, under his field: the bars go up while the cage is empty, he runs in on turn 5, and Steel Bars and two Ducks bring his push under them",
   teaches: [],
   setup: room("boss", [...STARTER, ...FINDS], { K: 1 }, {
     shuffles: [

@@ -187,6 +187,13 @@ function hardBlowSaid(game: Game, id: string): string | null {
 /** The fights a thing is met in, the one it rises in when another falls among them. */
 const fightsOf = (game: Game, id: string): CaseDef[] => Object.values(game.content.cases).filter((c) => caseDataOf(game, c.id).gate?.risen === id || roomOf(game, c).includes(id));
 
+/** Whether no run meets it: every fight it is in is a Hard one that no stop of a map deals, kept for the worked examples (content/map.ts `KINDS.hard`). */
+function neverMet(game: Game, id: string): boolean {
+  const dealt = Object.values(game.content.map?.kinds ?? {}).flatMap(({ does }) => (does.does === "fight" ? (does.cases ?? []) : []));
+  const fights = fightsOf(game, id);
+  return fights.length > 0 && fights.every((c) => c.tier === "elite" && !dealt.includes(c.id));
+}
+
 /** A thing's own part: what it asks (cage/foes), how hard it pushes in the cage, its class, whether it hides, and its count. */
 export function enemyParts(game: Game, enemyId: string): OwnPart[] {
   const t = thingDataOf(game, enemyId);
@@ -199,7 +206,8 @@ export function enemyParts(game: Game, enemyId: string): OwnPart[] {
   }
   const harder = hardBlowSaid(game, enemyId);
   if (harder !== null) lines.push(harder);
-  if (t.counts !== undefined) lines.push(`It counts: after each of its moves its count rises by ${t.counts}, and each of its hits lands harder by its count.`);
+  if (neverMet(game, enemyId)) lines.push("No stop on any map holds it, so a run never meets it.");
+  if (t.counts !== undefined) lines.push(`Each of its moves, even one a prize takes, makes every hit after it ${t.counts} harder.`);
   return [{ title: "In the cage", lines }];
 }
 
@@ -284,7 +292,7 @@ export function runParts(game: Game): OwnPart[] {
   const first = game.content.firstChoice;
   const lie = first?.relics?.length ?? 0;
   const sure = (first?.sureRelics ?? []).map((id) => game.content.relics[id]!.name);
-  const always = sure.length === 0 ? "" : ` At least one of them is ${orList(sure)}, which help any deck.`;
+  const always = sure.length === 0 ? "" : ` At least one of them is ${orList(sure)}.`;
   const lockers = first === undefined || lie === 0 ? null : `After your first fight, three lockers of a low-security storeroom stand open, with ${first.drawRelics ?? lie} of ${lie} trophies in them, drawn at random.${always} Take one, or leave them.`;
   const starter = game.content.starterDeck;
   const counts = new Map<string, number>();
@@ -309,7 +317,7 @@ export function runParts(game: Game): OwnPart[] {
     {
       title: "The starter deck",
       lines: [
-        `You start with ${starter.length} cards: ${and(named)}.${junk === undefined ? "" : ` On Hard the deck also holds ${junk}.`}`,
+        `You start with ${starter.length} cards: ${and(named)}.`,
         `These are starter cards. No fight, Stores or Shop offers a starter card: they offer ${and(rarities)} cards. Read makes a starter card better as it does any other.`,
         "The Shop takes a starter card out of your deck as it does any other, but never the last Put Up Bars, Duck or Hello, Everybody!.",
       ],
