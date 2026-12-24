@@ -11,7 +11,8 @@
 // climbs. Then the first state of each case as a Grit deck and a scry deck
 // meet it: 4 Grit, the draw pile seen, 10 cards scried. The card under test is put in the hand with 3 energy, as a draw
 // could have put it: on the right, Paired if it shares a symbol with the card
-// to its left (rule 91).
+// to its left (rule 91). A Habit that does nothing by itself is told by what comes after it: put down in both forms, and
+// the case gone on with in both alike for three turns.
 
 import { describe, expect, it } from "vitest";
 import type { Action, CardDef, CardId, GameState } from "@yard/core";
@@ -129,6 +130,32 @@ function difference(card: CardId, states: readonly GameState[]): string | null {
   return null;
 }
 
+/** The next thing done with a Habit down: a man given a card, then a play, then the fullest spend. */
+function next(s: GameState): Action {
+  const all = legalActions(game, s).map((l) => l.action);
+  const full = (a: Action): number => (a.t === "endTurn" ? parseSpendPayload(a.payload)!.spend.length : -1);
+  return all.find((a) => a.t === "answer") ?? all.find((a) => a.t === "play") ?? all.reduce((best, a) => (full(a) > full(best) ? a : best));
+}
+
+/** Where a Habit's two forms part once it is down, or null: what he may do, or what comes of the same doing. */
+function after(card: CardId, states: readonly GameState[]): string | null {
+  for (const [i, s] of states.entries()) {
+    const down = legalActions(game, holding(s, card, false)).find((l) => l.action.t === "play" && l.action.card === UID)?.action;
+    if (down === undefined) continue;
+    let [a, b] = [go(holding(s, card, false), down), go(holding(s, card, true), down)];
+    const until = enc(s).turn + 3;
+    for (let n = 0; n < 60; n++) {
+      if (unmarked(a) !== unmarked(b)) return `state ${i}, ${n} on: what comes of it`;
+      if (a === null || b === null || a.screen.screen !== "encounter" || a.screen.enc.outcome !== null || a.screen.enc.turn > until) break;
+      const keys = (x: GameState) => legalActions(game, x).map((l) => l.key as string).sort().join("|");
+      if (keys(a) !== keys(b)) return `state ${i}, ${n} on: legal actions`;
+      const does = a.screen.enc.pending !== null ? answer(a) : next(a);
+      [a, b] = [go(a, does), go(b, does)];
+    }
+  }
+  return null;
+}
+
 describe("lint 13: every upgraded face behaves differently from its base in a state a real case reaches", () => {
   const states = reachedStates();
 
@@ -139,9 +166,8 @@ describe("lint 13: every upgraded face behaves differently from its base in a st
     expect(states.some((s) => enc(s).piles.window.length > 0)).toBe(true);
   });
 
-  // Case Board+ pays an energy more for a step that fills after it is down: two turns on, past what these states see.
-  it.each(playable.filter((c) => c.id !== "case_board").map((c) => [c.name, c.id] as const))("%s", (_name, id) => {
-    expect(difference(id, states), "no reachable state tells the upgrade from the base").not.toBeNull();
+  it.each(playable.map((c) => [c.name, c.id, c.type] as const))("%s", (_name, id, type) => {
+    const told = difference(id, states) ?? (type === "habit" ? after(id, states) : null);
+    expect(told, "no reachable state tells the upgrade from the base").not.toBeNull();
   });
-
 });

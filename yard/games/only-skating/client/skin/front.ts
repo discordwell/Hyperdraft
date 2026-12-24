@@ -31,7 +31,7 @@ export function huntsman(coat:Group, head:Group, gun:Group) {
 }
 
 export function privateer(coat:Group, head:Group, blade:Group, paper:Group, fit:number) {
-  dress(coat,'privateer',P.blue,'privateer');
+  dress(coat,'privateer',P.blue);
   loft(coat,P.bark,[[-4,12,11],[0,11,11],[4,10,10]],.81,.038);
   for(const s of both) {
     cord(coat,P.bronze,[[s*5,29,9],[s*11,25,10],[s*8,22,11],[s*11,21,11],[s*2,9,10]],.74,false);

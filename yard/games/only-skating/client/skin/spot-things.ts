@@ -4,6 +4,7 @@
 // paper while it waits and wakes in the colour the ring on the stage wakes in. Two inks are not the current colour, as
 // everywhere in the game: the red of a sign that forbids, and her own verdigris on her health.
 
+import { icons } from "./flat.ts";
 import { SIGN_RED } from "./palette.ts";
 
 const F = (d: string): string => `<path fill-rule="evenodd" d="${d}" fill="currentColor"/>`;
@@ -22,8 +23,6 @@ const pot = F("M-5-2.300h10v3.600a2.200 2.200 0 0 1-2.200 2.200h-5.600a2.200 2.2
 const star = F("M0-5.200l1.500 3.500 3.800.3-2.900 2.500.9 3.700L0 2.800l-3.300 2 .9-3.700-2.900-2.500 3.800-.3Z");
 const stone = F("M-1.700-1.700h3.400v3.400h-3.400Z");
 
-/** A fist, shut, with the tape round its wrist. */
-const fist = F("M-4.800-3.200a1.250 1.250 0 0 1 2.400-.700a1.250 1.250 0 0 1 2.400-.300a1.250 1.250 0 0 1 2.400.300a1.250 1.250 0 0 1 2.400.700V2a3 3 0 0 1-3 3h-3.600a3 3 0 0 1-3-3ZM-4.800.100h6.200v1.500h-6.200Z") + F("M-3.200 6.200h6.400v1.900h-6.400ZM-2.900 9.300h5.800v1.900h-5.800Z");
 
 /** Every thing by the name its place gives it. */
 export const THINGS = {
@@ -36,6 +35,8 @@ export const THINGS = {
   doors: P("M2.500 2.400h19", 2.200) + F("M3 4.200l6.400 2.400v14L3 23ZM4.800 8.200v4.600l2.800.7V9.200Z") + F("M21 4.200l-6.400 2.400v14L21 23ZM19.200 8.200v4.600l-2.800.7V9.200Z"),
   /** The Town Clock's dial, with its one hand. */
   hour: F("M12 1a11 11 0 1 0 0 22a11 11 0 1 0 0-22ZM12 3.200a8.800 8.800 0 1 1 0 17.600a8.800 8.800 0 1 1 0-17.600Z") + P("M12 4.800v1.400M12 17.800v1.400M4.800 12h1.400M17.800 12h1.400", 1.700) + D(12, 12, 2.300) + F("M10.660 11.330L13.340 12.670L16.100 7.150L17.440 7.820L16.800 3.900L13.150 5.670L14.440 6.320Z"),
+  /** The Giant's two hammers, each on its own side. */
+  hammers: F("M1 3h9v6.500H1ZM14 3h9v6.500h-9Z") + P("M5.500 9.500L8.200 21.500M18.500 9.500L15.800 21.500", 2.300),
   /** A stair seen from its foot. */
   steps: F("M9 3.600h6v2.800H9ZM7.300 8.100h9.400v2.800H7.300ZM5.600 12.600h12.800v2.800H5.600ZM3.900 17.100h16.200v3.200H3.900Z"),
   /** Three flights, each higher. */
@@ -94,8 +95,8 @@ export const THINGS = {
   eyes: F("M1.800 8.600Q6 4.600 10.600 10.400Q5 13 1.800 8.600ZM6.600 7.500a1.500 1.500 0 1 0 .1 3a1.500 1.500 0 1 0-.1-3ZM22.200 8.600Q18 4.600 13.400 10.400Q19 13 22.200 8.600ZM17.400 7.500a1.500 1.500 0 1 0 .1 3a1.500 1.500 0 1 0-.1-3Z") + F("M5.600 17.400q2.300-2 4.600.9q-2.900 1.300-4.600-.9ZM16.200 17.400q-2.300-2-4.600.9q2.900 1.300 4.600-.9Z"),
   /** The Cook's pot, on the boil. */
   pot: F("M2.500 9h19v2.400h-19ZM3.700 12.500h16.600a8.300 7.400 0 0 1-16.600 0Z") + P("M7.500 19.400L6 22.400M16.500 19.400l1.500 3", 2.100) + P("M8 6.600q-1.500-1.400 0-2.800t0-2.600M12.300 6.600q-1.500-1.400 0-2.800t0-2.600M16.600 6.600q-1.500-1.400 0-2.800t0-2.600", 1.600),
-  /** The Prizefighter's, up. */
-  fists: T(fist, 6.500, 8.400, -10, 1.100) + T(`<g transform="scale(-1 1)">${fist}</g>`, 17.500, 8.400, 10, 1.100),
+  /** One of the Prizefighter's two, up: he hits back. */
+  fists: T(F(icons["fist"]!), 12, 11.6, 0, 0.9),
   /** The Two Brothers' plank over its drum, one end down, and the two on it. */
   plank: P("M2.6 17.400L21.400 10.600", 2.400) + F("M8.600 15.900a3.900 3.900 0 0 1 6.800 0L16 22H8Z") + F("M1.900 14.900V9.700a2.500 2.500 0 0 1 5 0v3.400ZM17.100 9.400V5.900a2.500 2.500 0 0 1 5 0v1.700Z") + D(4.400, 4.800, 2) + D(19.600, 1.900, 1.700),
   // ---- Act 3 ----
@@ -126,7 +127,7 @@ export const THINGS = {
   bag: F("M7 6.5Q7 5 8.5 5H15.5Q17 5 17 6.5L19.5 8.5V21Q19.5 23 17.5 23H6.5Q4.5 23 4.5 21V8.5ZM7.2 9.5V11.6H16.8V9.5ZM8 14.5V20H16V14.5ZM.8 12.5H3.2V21H.8ZM20.8 12.5H23.2V21H20.8Z") + P("M9 5.5V3.4a1.8 1.8 0 0 1 1.8-1.8h2.4a1.8 1.8 0 0 1 1.8 1.8V5.5", 2.2),
   /** The wall of names, a number after each. */
   wall: F("M2 3h20v18.500H2ZM4.600 6v1.800h8.400V6ZM15.600 6v1.800h3.800V6ZM4.600 10v1.800h6.400V10ZM15.600 10v1.800h3.800V10ZM4.600 14v1.800h9.400V14ZM15.600 14v1.800h3.800V14ZM4.600 18v1.300h7.400V18Z"),
-  /** A great stone fist, on its way down: Grip is the one that points up, and has its number in the same fight. */
+  /** A great stone fist, on its way down. */
   hand: `<g transform="translate(11.4 12.8) rotate(215) scale(.78) translate(-12.7 -10.5)">${F("M4.2 5.4a2 2 0 0 1 4 0v4.8h-4ZM8.7 4.4a2 2 0 0 1 4 0v5.8h-4ZM13.2 4.4a2 2 0 0 1 4 0v5.8h-4ZM17.7 5.6a1.8 1.8 0 0 1 3.6 0v4.6h-3.6Z") + F("M4.2 11.2h17.1v2.6c0 2.7-1.4 4.4-3.8 5.1v7.6H8v-7.6c-2.4-.9-3.8-2.7-3.8-5.1ZM6.6 13v1.7h8V13Z")}</g>` + F("M.5 11.5l3.2 1.2-.8 2.2L0 13.8ZM11.8 20.5l1.2 3-2.3.5-.8-3.2ZM2.6 18.2l2.2 1.9-3 3.4-1.7-1.6Z"),
   /** A glass as high as a door, its cloth half off. */
   cloth: P("M5.500 3.500h13v16.500h-13Z", 2) + P("M3.500 22h4M16.500 22h4", 2.200) + F("M3.600 1h16.800v8.500q-2.100 3.200-4.200.3t-4.200 1-4.200-.8-4.200-.5Z") + P("M9.500 17.600l3.600-3.600", 1.500),
@@ -142,8 +143,8 @@ export type SpotThing = keyof typeof THINGS;
 
 // ---- what a rule does: the marks ----------------------------------------------------------------------------------------------
 
-/** One of the client's glyphs with the red ring struck across it, as a kind that is forbidden has (glyphs.tsx `NO`). */
-export const struck = (glyph: string): string => `<g transform="translate(12 12) scale(.66) translate(-12 -12)">${glyph}</g>` + O(12, 12, 10, 2.800, SIGN_RED) + P("M5 5l14 14", 2.800, SIGN_RED);
+/** One of the client's glyphs with the red ring struck across it, as a kind that is forbidden has (glyphs.tsx `NO`): the thing as large as the ring leaves it, for it is what tells one such sign from another. */
+export const struck = (glyph: string): string => `<g transform="translate(12 12) scale(.74) translate(-12 -12)">${glyph}</g>` + O(12, 12, 10.2, 2.4, SIGN_RED) + P("M5 5l14 14", 2.2, SIGN_RED);
 
 /** Only these marks are new; the rest are glyphs the client has (docs/yard/only-skating/signs.md, "The marks"). */
 export const MARKS = {

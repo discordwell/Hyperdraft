@@ -3,7 +3,7 @@
 
 import type { TellView, Tuning } from "@yard/core";
 import type { Snapshot } from "../../shared/app/store.ts";
-import { HUNCH_SHOWN, WINDOW_SHOWN, demoOwed, knows } from "./teaching.ts";
+import { HUNCH_SHOWN, WINDOW_SHOWN, demoOwed, knows, slipTells } from "./teaching.ts";
 
 export type Note = {
   readonly id: string;
@@ -15,8 +15,12 @@ export type Note = {
 };
 
 const onHub = (at: Snapshot["hub"]["at"]) => (s: Snapshot) => s.screen === "board" && s.hub.at === at && !s.resting;
-// A fight's notes wait for the first fight's showing (encounter/Demo.tsx), and then say what it showed.
-const inFight = (s: Snapshot) => s.screen === "encounter" && !s.busy && !demoOwed(s);
+// A fight's notes wait for the first fight's showing (encounter/Demo.tsx), and then say what it showed; and until what the
+// steps are for has been read on the odd rule's slip, where one lies out (encounter/Says.tsx).
+const inFight = (s: Snapshot) => s.screen === "encounter" && !s.busy && !demoOwed(s) && !slipTells(s);
+
+/** What the steps are for: the first thing a fight says. */
+export const STEP_LINE = "Fill the steps to close the case.";
 
 const afterShowing = (id: string) => (s: Snapshot) => inFight(s) && knows(s, id);
 /** Whoever the sign at the door says comes in next turn, or null. */
@@ -50,7 +54,7 @@ export const NOTES: readonly Note[] = [
   // At an open day off: the office's cot and lamp, or the map's SHOP. It looked for `data-action-key`, which no day off's
   // sign carries, so it never showed (the words build's lookers, 2026-12-09).
   { id: "day-off", line: "Instead of a case today, you can rest, study or shop.", on: (s) => onHub("map")(s) || onHub("office")(s), at: '[data-region="office"] button[data-ask-off]:not([data-closed]), [data-dayoff]:not([data-closed]) > button[data-ask-off]' },
-  { id: "step", line: "Fill the steps to close the case.", on: inFight, at: '[data-beat-state="open"] [data-step-key]' },
+  { id: "step", line: STEP_LINE, on: inFight, at: '[data-beat-state="open"] [data-step-key]' },
   { id: "spend", line: "Drag a card here to spend it instead of playing it.", on: inFight, at: '[data-region="clip"]' },
   // At the sign at the door, which has his face. Regression (2026-12-24, a first player on a phone): it pointed at the
   // sign's tail, which runs up to the edge of the picture, and so at the MAP over it.

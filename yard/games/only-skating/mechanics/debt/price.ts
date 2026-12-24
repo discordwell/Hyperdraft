@@ -2,7 +2,7 @@
 // she lands it, and what he hits for once he is hers. Nothing of a later act: its price is that act's to say, and the
 // wiki's (the lead, 2026-12-23: an offer says what is asked now and what the Bailiff does now). The offer draws it (client/offer.tsx) and the hub
 // says it (hub.ts), both from here, and here it is read off the rules themselves: `feats.ts` for the feat, `bailiff.ts` for
-// his size.
+// his size. At the pump room the gods may want health there and then in place of a debt (`healthFor`).
 
 import type { Game } from "../../../../packages/core/src/index.ts";
 import type { Way } from "../feats.ts";
@@ -10,9 +10,34 @@ import { KIND_WORD, askWords, waysToPay } from "../feats.ts";
 import type { DebtTuning, Kind, Seen } from "../types.ts";
 import { bailiffFor } from "./bailiff.ts";
 import { MANNER } from "./manner.ts";
+import { debtTuning } from "./tuning.ts";
 
 /** A debt's price in the act it is taken in. */
 export type DebtPrice = { readonly god: Kind; readonly act: number; readonly ways: readonly Way[]; readonly asks: string; readonly bailiff: { readonly hp: number; readonly hit: number; readonly most: number } };
+
+/** The act whose one Rest is the pump room, with the last fight after it (2.10, LN614). */
+export const PUMP_ACT = 4;
+
+/** What a blessing costs: a debt, or health there and then. */
+export type GiftPrice = DebtPrice | { readonly hp: number };
+
+/**
+ * The health the gods take for a blessing there and then, or null where she owes for it; `held`, those she holds.
+ * Regression (2026-12-24, a person's whole evening): at the pump room a debt is a Bailiff of 600 in the last fight, with
+ * no fight after it to be rid of him in: "it cannot tempt anybody". So there they want health, which is worth less with
+ * one fight left and is not the same to two people who stand there. Whoever can still hold all of a run's blessings owes
+ * for these as for any other, since all of them, free and clear, are what the secret ending is for (LN614).
+ */
+export function healthFor(t: DebtTuning, act: number, held: readonly { readonly act: number }[]): number | null {
+  const left = t.perAct - held.filter((b) => b.act === act).length;
+  return act >= PUMP_ACT && held.length + left < t.perRun ? t.atOnce.hp : null;
+}
+
+/** What a blessing of `god` costs in `act`, for a skater who holds `held` and whose feats the gods have `seen`. */
+export function giftPrice(game: Game, god: Kind, act: number, held: readonly { readonly act: number }[], seen: readonly Seen[]): GiftPrice {
+  const hp = healthFor(debtTuning(game), act, held);
+  return hp === null ? debtPrice(game, god, act, held.length, seen) : { hp };
+}
 
 /** The price of one more debt to `god` in `act`, for a skater holding `held` blessings whose feats the gods have `seen`. */
 export function debtPrice(game: Game, god: Kind, act: number, held: number, seen: readonly Seen[]): DebtPrice {
@@ -25,7 +50,12 @@ export const moreEach = (t: DebtTuning): string => (t.bailiff.perBlessing === 1 
 /** What his Bailiff does that his numbers do not show: how his hit grows, and his manner (the Carver's is the size of his hit). */
 export const hisWords = ({ god, bailiff }: Pick<DebtPrice, "god" | "bailiff">): string => (god === "spin" ? `His hit is half as hard again as another god's, and doubles every turn, up to ${bailiff.most}.` : `His hit doubles every turn, up to ${bailiff.most}. ${MANNER[god]}`);
 
-/** The price as words: what pays it, who comes until then and in what manner. */
+/** That a blessing paid in health is paid. */
+export const PAID_NOW = "No Bailiff comes for it.";
+/** What a blessing costs, as words. */
+export const giftWords = (p: GiftPrice): string => ("hp" in p ? `${p.hp} health, now. ${PAID_NOW}` : priceWords(p));
+
+/** A debt's price as words: what pays it, who comes until then and in what manner. */
 export function priceWords(p: DebtPrice): string {
   return `${p.asks} Until then his Bailiff is in every fight: ${p.bailiff.hp} health, a hit of ${p.bailiff.hit}. ${hisWords(p)}`;
 }

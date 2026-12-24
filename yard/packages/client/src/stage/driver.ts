@@ -27,6 +27,8 @@ export class StageDriver {
   /** A cue from the timeline. A snap (a skip to the end, or Instant) shows the end state with no motion. */
   onCue(d: Delivered): void {
     if (d.snap) {
+      const e = d.cue.t === "event" ? d.cue.event : null;
+      if (e?.e === "defeated" && e.how === "killed" && e.up === undefined) this.director.lies(e.enemy);
       this.director.snap();
       return;
     }

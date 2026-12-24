@@ -29,7 +29,6 @@ import { untilTakenAway } from "../../../shell/src/ui/taken-away.ts";
 import { Sym } from "../shared/ui/Sym.tsx";
 import type { TipWords } from "../shared/ui/Tip.tsx";
 import { tips, useTip } from "../shared/ui/Tip.tsx";
-import { Fact } from "../run/parts.tsx";
 import { useTapPad } from "../shared/ui/TapPad.tsx";
 import type { Rect } from "../shared/layout/screens.ts";
 import { AIR, CARRIED, SETTLE_MS } from "./carry.ts";
@@ -52,7 +51,7 @@ type Held = {
   readonly home: boolean;
 };
 
-/** What the choice asks, under the pointer. */
+/** What the choice asks, under the pointer on its name: the numbers on the cards say the order themselves, and the two arrows that stood here mean a move that changes everywhere else. */
 const ORDER = { page: "t:scry", title: "The top of your draw pile", line: "Drag to order: 1 is drawn next." };
 
 /** Whether the `n` cards the scry `of` turned up are still being turned over; each is heard as it turns. */
@@ -312,18 +311,18 @@ function gapMarker(g: ScryGeometry, gap: number, kept: number) {
 function Head(props: { readonly p: ScryPending; readonly a: Arrangement; readonly g: ScryGeometry; readonly glyph: number; readonly phone: boolean; readonly onReset: () => void }) {
   const { p, a, g, glyph } = props;
   const same = unchanged(a, p);
+  const title = useTip(ORDER);
   const reset = useTip({ page: "t:scry", title: "As shown", line: "Puts every card back in the order it was shown." });
   // The head's presses fill its line: 36 on the desk, a tap on a phone (`scryGeometry`'s head).
   const press = g.head - 8;
   return (
     <div style={{ position: "absolute", left: g.pad, top: g.pad, width: g.panel.w - 2 * g.pad - 6, height: g.head - 8, display: "flex", alignItems: "center", gap: 12 }}>
       <div data-choice-prompt="scryPlace" data-words="prompt" style={{ display: "flex", alignItems: "center", gap: 12, minWidth: 0, flex: 1 }}>
-        <span className="display spot" data-choice-title="true" style={{ fontSize: "var(--fs-xl)", lineHeight: 1 }}>
+        <span {...title} className="display spot" data-choice-title="true" data-choice-line="true" role="note" aria-label={`Scry. ${ORDER.title}. ${ORDER.line}`} style={{ fontSize: "var(--fs-xl)", lineHeight: 1 }}>
           SCRY
         </span>
         {p.window.length > 0 && <Count sym="window" n={p.window.length} tip={{ page: "t:window", title: `${p.window.length} already on top`, line: "An earlier scry put them on top of your draw pile. Move or discard them too." }} data="placed" />}
         {p.revealed.length > 0 && <Count sym="deck" n={p.revealed.length} spot tip={{ page: "t:scry", title: `${p.revealed.length} new`, line: "This scry turned them up from your draw pile." }} data="new" />}
-        <Fact sym="swap" tone="paper" size={24} data={{ "choice-line": "true" }} tip={ORDER} />
         <span className="keycap" aria-hidden="true" style={{ position: "static" }}>
           ← →
         </span>
