@@ -10,14 +10,14 @@
 // Wheels' card after a ride; a wipe-out's energy and Afterglow's after a ride. "After a ride" is read as the closing-in
 // count above 0 at the turn's draw: only a landing sets it back, and a fight opens at 0 (promise 7).
 
-import type { Amount, AmountNow, CardFace, CardOpTextAt, CardUid, Effect, EncSim, EnemyUid, PlayedTo } from "../../../../packages/core/src/index.ts";
-import { addBlock, defOf, emitMech, faceOf, loseForRun, pushEffect, removable, toHandOrDiscard } from "../../../../packages/core/src/index.ts";
+import type { Amount, AmountNow, CardFace, CardOpTextAt, CardUid, Effect, EncSim, EnemyUid, EventLog, PlayedTo } from "../../../../packages/core/src/index.ts";
+import { SCREEN_SEED, addBlock, cloneState, defOf, emitMech, encSim, faceOf, loseForRun, playCard, pushEffect, redrawPiles, removable, toHandOrDiscard } from "../../../../packages/core/src/index.ts";
 import { bailiffsCalled, blessingsCounted, blessingWorks } from "../state.ts";
 import type { ActKey, CardLine, Clause, Kind, LineCard, LineState, LineView, Reader } from "../types.ts";
 import { CARD_ACTS, KINDS, LINE, LINE_EV, barSize, emptyBar } from "../types.ts";
 import { NO_SKIN, ONE_A_TURN, PONY_TIMES, RIDE_FIRST, SKIN_COSTS, countsTimes, gotBetter, isPony, isSkin, mustRide, saysNo, skinned, trickDone } from "./boards.ts";
 import type { At } from "./effects.ts";
-import { ACTS, COUNTS, LAP, PURSES, atNow, clausesOf, costHeard, countSaid, fire, firePlay, fxNow, heldNow, loseHealth, perSaid, playedBack, priceNow, standing, stood } from "./effects.ts";
+import { ACTS, COUNTS, LAP, PURSES, atNow, clausesOf, comesHidden, costHeard, countSaid, fire, firePlay, fxNow, heldNow, loseHealth, perSaid, playedBack, priceNow, standing, stood } from "./effects.ts";
 import { landMidTurn } from "./payload.ts";
 import { blessingSize, symbolBlock, holds, kindHere, printOf, putOnBar, seconds, symbolsHere } from "./bar.ts";
 import { isChip } from "./chipper.ts";
@@ -354,8 +354,27 @@ export function lineAfterDraw(es: EncSim, s: LineState): void {
   es.log.emit({ e: "energy", delta, after: es.enc.player.energy });
 }
 
+/** What a card's own clause comes to when it is played now: it is played on a copy, for what energy she has (the place may ask what is left of it), and says it itself. */
+function playedFor(es: EncSim, card: CardUid): number {
+  let n: number | null = null;
+  const state = cloneState(es.state);
+  redrawPiles(state, SCREEN_SEED);
+  const log: EventLog = { enabled: true, emit: (e) => void (e.e === "mech" && e.by === LINE && e.ev === LINE_EV.fired && e.about?.card === card && (n ??= e.n)), open() {}, close() {}, take: () => [] };
+  const copy = encSim({ game: es.game, state, log });
+  // Whatever she is being asked just now waits, and the card that asks it.
+  copy.enc.pending = copy.enc.piles.resolving = null;
+  playCard(copy, card, null);
+  return n ?? 0;
+}
+
 /** What a card in hand counts to now ("(15 now)", after its count's words; core `amountNow`): its reader's pay, else its first counted clause's; null for a card that counts nothing. */
 export function readerNow(es: EncSim, s: LineState, card: CardUid): AmountNow | null {
+  // Regression (2026-12-24, the wiki's answers played again): Duck! and Come At Me said "4 now" of Long Masks who hid their move, and 74 came; and at Lord
+  // Alabaster's Collection Come At Me said 12 and gave 22, since its own flip changes what the place does.
+  for (const c of clausesOf(es, card)) {
+    const d = c.on === "play" ? c.do.find((x) => x.per === "coming") : undefined;
+    if (d !== undefined) return { n: comesHidden(es) ? null : playedFor(es, card), after: perSaid(d, c.purse) };
+  }
   const at = dataOf(es, card);
   const share = es.run.deck[card] === undefined ? 1 : shareNext(es, s, card);
   if (at?.d.reader !== undefined) return { n: worn(readerPays(es, s, card, at.d.reader, at.tier), share), after: countSaid(at.d.reader.count) };

@@ -2,9 +2,11 @@
 // blow with the whole sum in it. One reckoning (`playbackOf`), from the landing's own steps (mechanics/line/landing.ts
 // `tallyOf`), times her moves (beats.tsx) and the count (sum.tsx), so the two never part.
 
-import type { GameEvent, Observation } from "../../../packages/core/src/index.ts";
+import type { Game, GameEvent, Observation } from "../../../packages/core/src/index.ts";
 import type { Block, MotionLevel } from "../../../packages/shell/src/game.ts";
 import { isBlock } from "../../../packages/shell/src/game.ts";
+import { part } from "../content/keys.ts";
+import { lineTuning } from "../mechanics/line/tuning.ts";
 import { type CardLanding, type Landing, LINE, LINE_EV, type TallyStep } from "../mechanics/types.ts";
 import { PACE } from "./pace.ts";
 import { mechOf } from "./shape.tsx";
@@ -28,6 +30,16 @@ export function landingAt(list: readonly Entry[], i: number): { readonly landed:
   if (from < 0) return null;
   const next = list.findIndex((x, j) => j > from && isLanded(x));
   return { landed: list[from] as Of<"mech">, from, entries: list.slice(from, next < 0 ? undefined : next) };
+}
+
+/** How many times over what goes on past one of them counts for the next (Kicker), with these parts on her board. */
+export const carries = (g: Game, parts: readonly string[]): number => (parts.includes(part("kicker")) ? lineTuning(g).parts.kicker : 1);
+/** What of a landing is still there for the next of them: each before him took what felled him, and what goes on past one counts so many `times`. */
+export const reachesNext = (deals: number, before: readonly { readonly amount: number }[], times: number): number => before.reduce((left, x) => (left - x.amount) * times, deals);
+/** What a blow says on whoever it hits: what gets past his Block, of all that `reaches` him where that is more than he has to lose; the whole of the hit where nothing gets past. */
+export function blowSays(e: Pick<Of<"hit">, "amount" | "absorbed" | "taken">, reaches: number | null): number {
+  const through = e.amount - (e.taken ?? 0) - e.absorbed;
+  return through > 0 ? Math.max(through, (reaches ?? 0) - e.absorbed) : e.amount;
 }
 
 /** The foe a landing's hits reach first, the one it was landed on; null for one that hits nobody. */

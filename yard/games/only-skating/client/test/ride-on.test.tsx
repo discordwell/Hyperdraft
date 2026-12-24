@@ -125,6 +125,19 @@ describe("whoever something besides the blow takes away", () => {
   });
 });
 
+it("says which debt goes where Kick Out lands the line as they hit, as LAND does of its own, and nothing with none going", () => {
+  // Regression (2026-12-24, the wiki's answers played again): the ride paid the debt, and RIDE ON said nothing of it.
+  const owes = (r: DebtRun): DebtRun => ({ ...r, owed: [{ id: 1, god: "hands", blessing: null, act: 1, from: "stash" }], nextId: 2 });
+  const up = (...keys: string[]): GameState => keys.reduce((s, k) => play(game, s, inHand(game, s, k)[0]!).state, plantHand(game, unhurt(fightOf(game, fight("a1-first-boots"), [...STARTER, ...keys], { debt: owes })), keys, 9));
+  const says = (s: GameState): readonly string[] => turnOf(s)!.ends.map((e) => (e.kind === "ride" ? rideLine(e, () => "Trooper", s.run.hp) : landLine(e, () => "Trooper", 90, s.run.hp)));
+  const pays = up("kick_out", "hang_on"), short = up("kick_out", "nose_grab"), owed = (s: GameState): number => debtIn(game, s).owed.length;
+  expect([owed(pays), owed(endTurn(pays))]).toEqual([1, 0]);
+  expect(says(pays).length).toBeGreaterThan(1);
+  for (const line of says(pays)) expect(line).toMatch(/^[^.]*, and the Catch lets one go\. You /);
+  expect(owed(endTurn(short))).toBe(1);
+  for (const line of says(short)) expect(line).not.toContain("lets one go");
+});
+
 /** A trick in the line. */
 const TRICKED = { cards: [{ uid: 1, key: "kickflip", tier: 0, points: 5, plain: false, put: { spin: 0, grind: 0, hands: 0, flip: 1 } }], trickPoints: 5, bar: { spin: 0, grind: 0, hands: 0, flip: 1 } };
 
