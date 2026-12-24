@@ -37,7 +37,7 @@ const COLOUR_MARK = 18, APART = 2;
  * follower's numbers, from `most` down to `least`. In two rows it pushed the name down and the picture was a slit on the dearest
  * cards (a third measuring, 2026-12-24). `digit`, `or`: how wide its number's digits and the word before its other price stand.
  */
-const ROW = { from: 136, most: 21, least: 14, digit: 10, or: 20, gap: 3 } as const;
+const ROW = { from: 104, most: 21, least: 14, digit: 10, or: 20, gap: 3 } as const;
 /** The size of the pearls of a price in one row on a card `w` px wide; null where the card has no room for such a row. */
 function rowMark(w: number, head: CardHead, colours: number): number | null {
   if (w < ROW.from) return null;
