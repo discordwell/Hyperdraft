@@ -92,7 +92,7 @@ import { endsOnTheCook } from "../stop-figure.tsx";
 import { FightEnds } from "../last.tsx";
 import { usePaceVars } from "../pace.ts";
 import type { HandCard } from "../table.tsx";
-import { IN_PLAY_H, encounterOf, faceOf, foePlate, heroPlate, inPlayRect, laidFoes, layoutFor, placeOf, overFallen, presentedHand, risesAgain, standing, whoHeIs } from "../table.tsx";
+import { IN_PLAY_H, encounterOf, faceOf, foePlate, heroPlate, hitsBackFor, inPlayRect, laidFoes, layoutFor, placeOf, overFallen, presentedHand, risesAgain, standing, whoHeIs } from "../table.tsx";
 import { LETTER } from "../closer.tsx";
 import { CutPlus, faceTitle } from "../card-plus.tsx";
 import { cornerSizes } from "../margins.ts";
@@ -481,9 +481,11 @@ export function PhoneFight(props: Props) {
         const uid = e.uid as number;
         const f = l.foes.find((x) => x.uid === uid);
         if (f === undefined) return null;
-        const plate = foePlate(e, enc, v, mech, o.gods, o.seized, true, costs.blows.get(uid), lefts.get(uid) ?? null);
         const owed = debtOn(mech, uid);
         const end = lands.get(uid);
+        // Nothing of hers held or up: a tap anywhere on him lands on him, as one on the strip does.
+        const presses = end !== undefined && legal.has(end.key) && !theirs && heldUid === null && peeked === null && !lineHeld ? end : null;
+        const plate = foePlate(e, enc, v, mech, o.gods, o.seized, true, costs.blows.get(uid), lefts.get(uid) ?? null, hitsBackFor(o.turn, uid, presses));
         const dropRect = foeDropRect(f);
         const k = aimKeys.find((x) => x.target === uid)?.key ?? null;
         const taking = mark(DROP.foe(uid));
@@ -493,8 +495,6 @@ export function PhoneFight(props: Props) {
         // A card that is up lies over all of the page. What it would lie over of his column goes up onto its head, his health and the landing on him as they stand one over the other.
         const half = says ? (landWide(look) * l.u) / 2 : 0, from = Math.min(f.plate.x, strip.x - half), to = Math.max(f.plate.x + f.plate.w, strip.x + half + (says ? landOut(look) * l.u : 0));
         const hop = onItsHead(peek, { x: from, w: to - from, foot: says ? strip.y + landHigh(look) * l.u : f.plate.y + f.plate.h });
-        // Nothing of hers held or up: a tap anywhere on him lands on him, as one on the strip does.
-        const presses = end !== undefined && legal.has(end.key) && !theirs && heldUid === null && peeked === null && !lineHeld ? end : null;
         const aimed = k === null ? plate : { ...plate, tip: `Tap to play ${aimName} on ${name(uid)}. ${plate.tip ?? ""}`.trim() };
         return (
           <div key={uid} {...pointing(() => setOverFoe(uid), () => setOverFoe((x) => (x === uid ? null : x)))}>

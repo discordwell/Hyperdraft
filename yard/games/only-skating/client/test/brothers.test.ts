@@ -16,7 +16,8 @@ import { upOf } from "../plank.ts";
 import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
 import { chalkedAt } from "../chalked.ts";
 import { liveThings } from "../spot-board.tsx";
-import { foesLaid, intentOf, layoutFor } from "../table.tsx";
+import { landLine } from "../bill-words.ts";
+import { foePlate, foesLaid, hitsBackFor, intentOf, layoutFor } from "../table.tsx";
 
 const at = (left: number, right: number): GameState =>
   edit(game, fightOf(game, fight("a2-plank"), Array.from({ length: 10 }, () => "brace"), { difficulty: "hard" }), (es) => void [left, right].forEach((hp, i) => (es.enc.enemies[i]!.hp = hp)));
@@ -135,6 +136,22 @@ describe("the Two Brothers' plank", () => {
             if (end?.kind === "land" && end.wins !== true) expect(hits.map(({ o }) => `${o!.n}`), `${name}, ${asked}`).toEqual([end.trick!.mark!.n]);
           }
         }
+  });
+
+  // Regression (2026-12-24, somebody new, five fights): under LAND stood "Next: Swing 12", and 18 or 21 came from the other one.
+  it("says on LAND, and on whoever a press lands on, whose blow comes back and how hard it is", () => {
+    const s = edit(game, at(900, 900), (es) => {
+      const line = es.enc.mech!["line"] as unknown as ReturnType<typeof lineIn>;
+      line.cards.push({ uid: es.enc.piles.hand[0]!.uid as number, key: "brace", tier: 0, points: 300, plain: true, put: { spin: 0, grind: 0, hands: 0, flip: 0 } });
+      line.plainPoints = 300;
+    });
+    const o = engine.observe(s), enc = encOf(s), left = enc.enemies[0]!, uid = left.uid as number, end = o.turn!.ends.find((e) => e.kind === "land" && e.foe === uid)!, n = PLANK.level[1] + Math.floor(300 / PLANK.each[1]);
+    const says = (hp: number): string => landLine(end, () => "The Left Brother", 900, hp);
+    expect(says(60)).toBe(`The Left Brother stands at 600. You end your turn, his brother hits you for ${n}, and you take ${n}.`);
+    expect(says(10)).toBe(`The Left Brother stands at 600. You end your turn, his brother hits you for ${n}, and that takes all you have left: you go down, and the run is over.`);
+    const tip = (presses: typeof end | null): string => foePlate(left, enc, null, null, o.gods, [], false, undefined, null, hitsBackFor(o.turn, uid, presses)).tip!;
+    expect(tip(end)).toBe(`Health 900 of 1200. Land on him and his brother hits you for ${n}.`);
+    expect(tip(null)).toContain("Next: ");
   });
 
   it("draws two men, not one man twice, and both by one name when they are down", () => {
