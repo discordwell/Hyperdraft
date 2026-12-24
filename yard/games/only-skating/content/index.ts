@@ -91,8 +91,9 @@ const economy: Economy = {
   cardPrice: { common: 50, uncommon: 75, rare: 150 },
   // A part is dear: she finds about eight a run, and a run saves for the one its deck wants.
   relicPrice: { common: 200, uncommon: 300, rare: 400 },
-  // 75, and 25 more each time (2.11).
-  removal: { base: 75, step: 25 },
+  // The first costs little, so that one bad card can go in each run's first shop; the second is what a rare card costs, and
+  // the third more than a part, so that a deck is not bought down to its best six.
+  removal: { base: 75, step: 75 },
   deck: "changes",
   // LN538 (2026-12-19): the cart holds more than a fight's three, and other things: ten cards at a hard fight's odds, five
   // a fight could offer, three that Wheels has fixed already and two sold only here (`SHOP_ONLY`), one of the ten at half

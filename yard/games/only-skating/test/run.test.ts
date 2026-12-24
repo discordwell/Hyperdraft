@@ -220,7 +220,7 @@ describe("the shop (LN538, LN539)", () => {
     }
   });
 
-  it("and its removal costs 25 more each time", () => {
+  it("and its removal costs as much again more each time", () => {
     const { base, step: more } = game.content.economy.removal;
     const run = initialRun(game, { seed: seed(DEV[0]!), difficulty: "regular" });
     run.removals = 2;

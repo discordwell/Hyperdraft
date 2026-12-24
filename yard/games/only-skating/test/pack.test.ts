@@ -118,7 +118,7 @@ describe("the probe pack", () => {
     expect([e.cardPrice, e.relicPrice, e.removal]).toEqual([
       { common: 50, uncommon: 75, rare: 150 },
       { common: 200, uncommon: 300, rare: 400 },
-      { base: 75, step: 25 },
+      { base: 75, step: 75 },
     ]);
     expect([e.restHeal, e.studyUpgrades, e.healAfterCase]).toEqual([3000, 1, { regular: 0, hard: 0 }]);
   });
