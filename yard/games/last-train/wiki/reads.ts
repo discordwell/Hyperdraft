@@ -299,6 +299,7 @@ const FOE_TERMS: Readonly<Record<FoeWord, Says>> = {
   kick: makes(T.loose),
   call: NONE,
   halve: reads(T.heat),
+  ash: makes(T.cinder),
 };
 
 function saysOf(a: Act): Says {
@@ -327,7 +328,7 @@ function fittingRoles(def: RelicDef): RoleOf[] {
 function foeRoles(def: EnemyDef): RoleOf[] {
   const words = def.pattern.actions.flatMap((a) => a.effect).flatMap((o) => (o.op === "mech" && o.id === TRAIN ? [foeWordOf(o.ev)?.word ?? []].flat() : []));
   const data = def.mech?.[TRAIN] as unknown as FoeData | undefined;
-  return rolesIn(joined([...words.map((w) => FOE_TERMS[w]), data?.inWay === true ? makes(T.inWay) : NONE, data?.smoke === true ? makes(T.smoke) : NONE]));
+  return rolesIn(joined([...words.map((w) => FOE_TERMS[w]), data?.inWay === true ? makes(T.inWay) : NONE, data?.smoke === true ? makes(T.smoke) : NONE, data?.bursts !== undefined ? reads(T.ashPan) : NONE]));
 }
 
 /** The pack read for its terms: its cards' acts, its fittings' rules, its foes' words; core's own Block op (a foe's) makes Block. */

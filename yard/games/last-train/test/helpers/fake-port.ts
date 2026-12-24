@@ -256,6 +256,7 @@ export function fakePort(f: FakeFight): TrainPort {
       f.pan -= 1;
       return cinders(1)[0]!;
     },
+    emptyPan: () => void (f.pan = 0),
     strength: (foe, n) => {
       const x = f.foes.find((y) => y.uid === foe);
       if (x !== undefined) x.strength += n;

@@ -402,6 +402,7 @@ export const terms: GameTerms = {
         "The pan tips when your next hand needs a shuffle.",
         "What burns, counts or discards Cinders takes those in your hand first, then those in your ash pan.",
         `With ${card("slingshot")} or ${fit("asbestos_gloves")} you can throw one out of your ash pan at a foe, for free.`,
+        `${foe("bessemer")} has 1 Strength for each Cinder in it.`,
         "It is empty when the fight ends.",
       ],
       rules: ["ash.throw", "ash.shuffle", "ash.hand", "ash.gone"],
@@ -1082,6 +1083,7 @@ export const terms: GameTerms = {
     "e:brand_inspector": ["inspector", "the inspector"],
     "e:hangman": ["hangman"],
     "e:company_town": ["the town"],
+    "e:bessemer": ["bessemer", "furnace"],
     "e:town_model": ["model t", "t-bone", "t bone"],
   },
 };

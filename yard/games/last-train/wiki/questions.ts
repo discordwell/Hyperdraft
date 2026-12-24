@@ -42,6 +42,9 @@ export const STARTS_WITH = ((): string => {
 /** The foes met before the last act that put Drag on your train. */
 const DRAGS = listed(Object.values(FOES).filter((f) => f.act < 3 && f.cycle.some((m) => m.does.some((d) => "train" in d && d.train === "drag"))).map((f) => `the ${f.name.replace(/^The /, "")}`));
 const TOWN = FOES.company_town.data.town!;
+const BURSTS = FOES.bessemer.data.bursts!;
+/** The Cinders it drops into the ash pan itself. */
+const ASH = FOES.bessemer.cycle.flatMap((m) => m.does).flatMap((d) => ("train" in d && d.train === "ash" ? [d.n ?? 0] : []))[0]!;
 /** An act's stops on the map, its boss the last. */
 const STOPS = game.content.map!.rows + 1;
 const JUNK = game.content.cards[game.content.hardJunk]!.name;
@@ -191,7 +194,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     { id: "cinder-block", q: "Does Block stop a Cinder's burn?", a: "No. It costs you health, however much Block you have.", also: ["can I block Cinder damage", "does Block protect me from Cinders"] },
     { id: "cinder-laid", q: "Does a Cinder I laid still burn me?", a: "No. On a carriage it does nothing and doesn't burn you. If that carriage is destroyed, the Cinder goes to your discard pile and can burn you once you draw it again.", also: ["is a Cinder on the train safe", "what happens when I couple a Cinder"] },
     { id: "cinder-draw", q: "Do Cinders use up my draw?", a: `Yes, one for one: a Cinder you draw is one of your ${draws} cards. The ones in your ash pan take no place until you shuffle.`, also: ["do I draw fewer cards because of Cinders", "do Cinders replace my cards", "why did I draw Cinders"] },
-    { id: "cinder-why", q: "Why did I get a Cinder?", a: `A Cinder comes from a Highball or Wide open, or from one of your cards: ${listed(cardsThat("throw"), "or")}. The card says whether it goes in your ash pan or in your hand. Those in your ash pan come back when you shuffle.`, also: ["where do Cinders come from", "why did I get a Cinder when I didn't do anything", "what gives me Cinders"] },
+    { id: "cinder-why", q: "Why did I get a Cinder?", a: `A Cinder comes from a Highball or Wide open, or from one of your cards: ${listed(cardsThat("throw"), "or")}. The card says whether it goes in your ash pan or in your hand. ${foe("bessemer")} drops some in your ash pan too. Those in your ash pan come back when you shuffle.`, also: ["where do Cinders come from", "why did I get a Cinder when I didn't do anything", "what gives me Cinders"] },
     { id: "cinder-gone", q: "Do Cinders stay in my deck?", a: "No. They are gone when the fight ends.", also: ["do I keep Cinders after the fight", "are Cinders permanent"] },
     { id: "cinder-burned", q: "Do I lose health when a card burns a Cinder?", a: "No. Only a Cinder still in your hand as your turn ends costs you health.", also: ["does Ash Hopper hurt me", "does burning a Cinder cost health"] },
     { id: "cinder-hopper", q: `Does a coupled ${card("ash_hopper")} burn my Cinders before they cost me health?`, a: "Yes. Each time it activates it burns every Cinder you have, in your hand and in your ash pan: as it couples, in the pass and in a Highball.", also: ["does Ash Hopper work as a carriage", "can a carriage burn my Cinders for me", "does Ash Hopper save me from Cinders"] },
@@ -275,7 +278,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
   ],
   "t:grit": [
     { id: "strength-fist", q: "What does the fist on a foe mean?", a: "The fist is Strength. By a foe's health, +1 means each of its hits does 1 more. In its next move, the fist is Strength the foe is about to gain.", also: ["what does the fist mean", "what is the +1 on enemies", "what does the fist with a number mean", "what does the fist +1 on enemies mean", "an enemy has a fist icon with 3", "what is the fist icon"] },
-    { id: "strength-lose", q: "Can a foe lose its Strength?", a: `Some of it. A foe that gained Strength when a carriage was taken off your train, like ${theFoe("hangman")}, loses it when the foe holding that carriage falls. Any other Strength stays for the whole fight.`, also: ["how do I remove Strength", "can I make a foe weaker", "does Strength wear off"] },
+    { id: "strength-lose", q: "Can a foe lose its Strength?", a: `Some of it. A foe that gained Strength when a carriage was taken off your train, like ${theFoe("hangman")}, loses it when the foe holding that carriage falls. ${foe("bessemer")} has some for the Cinders in your ash pan, and loses it as they leave. Any other Strength stays for the whole fight.`, also: ["how do I remove Strength", "can I make a foe weaker", "does Strength wear off"] },
   ],
   "t:exposed": [
     { id: "flag-long", q: "How long does Flagged for 2 turns last?", a: "This turn and the next. Your carriages' hits as you end that next turn still count.", also: ["how long does Flagged last", "when does Flagged wear off", "is Flagged for 1 turn only this turn"] },
@@ -294,6 +297,11 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
   ],
   "e:company_town": [
     { id: "town-crane", q: `What does the crane on ${theFoe("company_town")} mean?`, a: `The crane means ${theFoe("company_town")} builds a model this turn, and its number is the health the model gets, taken out of the Town's own. It builds none while ${numberWord(t.townModels)} stand, or with too little health left for the next.`, also: ["what does the Town do with the crane", "what is the crane over the Town"] },
+  ],
+  "e:bessemer": [
+    { id: "furnace-pan", q: `Why does ${foe("bessemer")} hit so hard?`, a: `It has 1 Strength for each Cinder in your ash pan, and your Highball drops more in. It drops ${ASH} in itself on its first turn and every third turn after. Like most foes it also gains Strength with each move.`, also: ["how does Old Bessemer get stronger", "what do Cinders do for Old Bessemer", "why is Old Bessemer getting stronger", "should I Highball against Old Bessemer"] },
+    { id: "furnace-cool", q: `How do I make ${foe("bessemer")} weaker?`, a: `Get the Cinders out of your ash pan. Burn them with a card, like ${card("clinkers_rake")}. They also leave the pan when your discard pile is shuffled into your draw pile.`, also: ["how do I beat Old Bessemer", "how do I cool Old Bessemer down", "what works against Old Bessemer"] },
+    { id: "furnace-burst", q: `When does ${foe("bessemer")} burst?`, a: `When its turn comes and there are ${BURSTS.at} Cinders or more in your ash pan. It loses ${BURSTS.per} health for each of them and doesn't attack that turn. The next time it takes ${BURSTS.at + BURSTS.step}, and ${BURSTS.step} more each time after that.`, also: ["what does the broken ring on Old Bessemer mean", "what does the number on Old Bessemer mean", "how do I make Old Bessemer burst", "should I fill my ash pan"] },
   ],
   "e:vulture": [
     { id: "vulture-bag", q: `Which carriage does a ${foe("vulture")} take?`, a: `The one that gained the most Block in your last pass, or your back carriage if none did. It hits hardest the turn after, so let it take a card you can spare. You get the card back when that ${foe("vulture")} falls.`, also: ["what do the birds take", "how do I keep my Block carriage from the Vulture", "why did the Vulture take my Cowcatcher"] },

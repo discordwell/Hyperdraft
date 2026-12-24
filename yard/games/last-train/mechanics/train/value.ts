@@ -277,6 +277,7 @@ function dryPort(real: TrainPort, leaf: Leaf, foes: FoeView[], hp: Map<number, F
       at.pan -= 1;
       return PAN_CINDER;
     },
+    emptyPan: () => void (at.pan = 0),
     strength: none,
     rattle: none,
     flag: (uid, n) => {
