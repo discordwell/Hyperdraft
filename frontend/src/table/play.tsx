@@ -17,6 +17,7 @@ import { PRESS_MS, besideRead, dataset, lookOf, useReading } from './reading';
 import type { Board, Move } from './types';
 import type { Table } from './useTable';
 import { agreed, changeAt, diesByDefault, fatesOf, zoneOf } from './kit/compare';
+import { isAside } from './aside';
 import { against, ahead, type Asked, type Promised } from './kit/foreseen';
 import { landingOf, type Drawn } from './kit/motion';
 import { signOn, toldAt } from './kit/signs';
@@ -930,6 +931,7 @@ export function PlayProvider({ game, table, children, strip, over }: {
 
     const key = (e: KeyboardEvent) => {
       const s = live.current;
+      if (isAside()) return;
       if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) return;
       if (e.repeat && (e.key === 'Enter' || e.key === ' ')) { // a key held down is one act, on a button too
         if (e.key === 'Enter') e.preventDefault();

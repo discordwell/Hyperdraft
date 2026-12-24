@@ -2,7 +2,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, Navigate } from 'react-router-dom';
 import { useTurning } from '../../../../turning';
-import { DRAFT, doorOf, playOf } from '../../../../routes';
+import { doorOf, playOf } from '../../../../routes';
+import { useWikiHere, useWikiSoon } from '../../../../wiki/here';
 import { CallBack, Connect, drafterWords, quietWords, Said } from '../../../Guest';
 import { codeOf, endLesson, lessonAt } from '../../../memory';
 import { BookSign } from '../../../kit/icons';
@@ -32,7 +33,8 @@ const LOOK_MS = 2000;
 const stepsOf = (run: Run): number => run.picks.made + (run.phase === 'pick' ? 0 : run.matches.length);
 
 export function RunPage({ id, onIntro }: { id: string; onIntro: () => void }) {
-  const go = useTurning();
+  const go = useTurning(), wiki = useWikiHere();
+  useWikiSoon();
   const [run, setRun] = useState(() => handed(id));
   const first = useRef(run);
   const [coming, setComing] = useState<Run | null>(null);
@@ -108,8 +110,8 @@ export function RunPage({ id, onIntro }: { id: string; onIntro: () => void }) {
         <span className="t-strip-said" role={wrong ? 'alert' : undefined}>{wrong ?? (quiet ? quietWords(guest!.name!, !!code) : null)}</span>
         {code && <button type="button" className="t-button t-main" onClick={() => setCalling(true)}>Call it back</button>}
         {wrong && !run && <button type="button" className="t-button" onClick={look}>Try again</button>}
-        <Link className="t-button dr-wiki" to={`${DRAFT}/draft/wiki`} target="_blank">Wiki</Link>
-        <button type="button" className="t-icon" aria-label="How it plays" title="How it plays" onClick={onIntro}><BookSign /></button>
+        <button type="button" className="t-button dr-wiki" onClick={onIntro}>How it plays</button>
+        <button type="button" className="t-icon" aria-label="Wiki" title="Wiki" data-opens="wiki" onPointerEnter={wiki.ready} onClick={() => wiki.open()}><BookSign /></button>
       </header>
       {run === null ? <span className="t-waiting dr-waiting" data-arriving="" aria-label="Loading" />
         : run.phase === 'pick' ? <Pick run={run} does={does} show={show} coming={coming} onSkip={onSkip} />
