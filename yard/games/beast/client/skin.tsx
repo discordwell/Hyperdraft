@@ -61,7 +61,8 @@ export const gloss: Skin = {
     ink: PALETTE.ink,
     paper: PALETTE.paper,
     onPaper: PALETTE.ink,
-    ground: PALETTE.deep,
+    // What lies round his pictures and under his lists is his camera's dark too.
+    ground: PALETTE.glass,
     line: PALETTE.steel,
     shadow: PALETTE.ink,
     // His chalk is where he is and what he has picked (the here ring, a lifted card, a hovered control).
