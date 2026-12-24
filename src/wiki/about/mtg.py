@@ -11,6 +11,7 @@ from src.ai.mtg import registry
 from src.cards import ALL_CARDS
 from src.table.games.mtg import DECKS
 from src.wiki.about import Row, listed
+from src.wiki.magic_asks import played_when, price
 
 OUTLAWS = ("Assassin", "Mercenary", "Pirate", "Rogue", "Warlock")
 _COLOUR = {"W": "white", "U": "blue", "B": "black", "R": "red", "G": "green"}
@@ -57,8 +58,44 @@ _COUNTERS = {
 def _counter(name: str) -> Row:
     what, more = _COUNTERS[name]
     cost = " What counts is the printed cost: Quantum Riddler counts 5, also when it is cast for 2 with warp." if "mana value" in ALL_CARDS[name].text else ""
-    return (name, f"What can {name} counter?", f"{what}{cost} {more}", f"when should I use {name}", f"{name} on a creature", f"{name} and warp",
-            f"why cant i cast {name}")
+    return (name, f"What can {name} counter?", f"{what}{cost} It can be cast only while such a spell of theirs waits to happen. {more}", f"when should I use {name}", f"{name} on a creature", f"{name} and warp",
+            f"why cant i cast {name}", f"{name} wont play", f"what does {name} cost")
+
+
+#: What must be there before a spell can be cast: it aims at something. None but these aim as they are cast.
+NEEDS = {
+    "Sear": "a creature or planeswalker to aim it at", "Bitter Triumph": "a creature or planeswalker to aim it at", "The End": "a creature or planeswalker to aim it at",
+    "Requiting Hex": "a creature that costs 2 or less", "Shoot the Sheriff": "a creature that is no outlaw", "Maelstrom Pulse": "something on the table that is no land",
+    "Combustion Technique": "a creature to aim it at", "Firebending Lesson": "a creature to aim it at", "Get Lost": "a creature, enchantment or planeswalker to aim it at",
+}
+#: Whose cost is more, or less, than what is printed in the corner.
+_COSTS = {
+    "Bitter Triumph": "You also throw away a card or pay 3 life for it.", "The End": "With 5 life or less it costs you 2 less.", "Sapling Nursery": "It costs 1 less for each Forest you have.",
+    "Insatiable Avarice": "On top of that you pay for each of its two lines you choose, and one you must: 2 more for the first, two black for the second.",
+    "Three Steps Ahead": "On top of that you pay for each of its three lines you choose, and one you must.",
+}
+
+
+def spells() -> list[str]:
+    return [n for n in _ALL if ALL_CARDS[n].mana_cost and n not in _COUNTERS]
+
+
+def quick(name: str) -> bool:
+    return any(t.name == "INSTANT" for t in ALL_CARDS[name].characteristics.types) or re.search(r"^Flash\b", ALL_CARDS[name].text or "", re.M) is not None
+
+
+def _play(name: str) -> Row:
+    text = ALL_CARDS[name].text or ""
+    warp, half = re.search(r"^Warp ((?:\{.+?\})+)", text, re.M), re.search(r"Adventure — (.+?) ((?:\{.+?\})+)", text)
+    more = [_COSTS[name]] if name in _COSTS else []
+    if warp:
+        more.append(f"With warp it costs only {price(warp[1])}, and leaves at the end of the turn.")
+    when = "Cast it at any time, in their turn too." if name == "Three Steps Ahead" else played_when(quick(name), "a spell" if re.match(r"Counter target", text) else "")
+    if name in NEEDS:
+        when += f" There must be {NEEDS[name]}."
+    if half:
+        when += f" Its other half, {half[1]}, costs {price(half[2])}, and can be cast at any time."
+    return (name, f"Why can’t I play {name}?", " ".join([f"It costs {price(ALL_CARDS[name].mana_cost)}.", *more, when]), f"{name} wont play", f"cant cast {name}", f"what does {name} cost", f"what mana for {name}", f"dragging {name} does nothing")
 
 
 def verge(name: str) -> tuple[str, str, tuple[str, str]]:
@@ -94,7 +131,7 @@ def outlaws() -> list[str]:
 
 def about() -> list[Row]:
     return [
-        *(_burn(n) for n in _BURNS), *(_counter(n) for n in _COUNTERS), *(_verge(n) for n in _ALL if n.endswith(" Verge")),
+        *(_play(n) for n in spells()), *(_burn(n) for n in _BURNS), *(_counter(n) for n in _COUNTERS), *(_verge(n) for n in _ALL if n.endswith(" Verge")),
         *(_paid(n) for n in _ALL if "you may pay 2 life" in (ALL_CARDS[n].text or "") and _subtypes(n)),
         *(_early(n) for n in _ALL if "unless you control two or fewer other lands" in (ALL_CARDS[n].text or "")),
 

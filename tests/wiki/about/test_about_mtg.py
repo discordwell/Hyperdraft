@@ -83,6 +83,53 @@ def pick(match, *wants: str) -> None:
 
 # ------------------------------------------------------------------------------------------------ made out of the cards
 
+def pays(cost: str, short: int = 0, wrong: bool = False) -> list[str]:
+    """Lands that pay for it to the last mana, or for all but ``short``; or as many, and none of a colour it asks for."""
+    signs, basics = re.findall(r"\{(.+?)\}", cost), dict(zip("WUBRG", ("Plains", "Island", "Swamp", "Mountain", "Forest")))
+    asked = [s[0] for s in signs if s in "WUBRG" or "/" in s]
+    other = next(c for c in "WUBRG" if c not in cost)
+    return [basics[c] for c in ([other] * len(asked) if wrong else asked) + [other] * sum(int(s) for s in signs if s.isdigit())][short:]
+
+
+@plays("mtg", *(f"Why can’t I play {n}?" for n in said.spells()))
+@pytest.mark.parametrize("name", said.spells())
+def test_what_a_card_costs_and_when_it_can_be_cast(name):
+    answers = "waits to happen" in said._play(name)[2]
+    cost = ALL_CARDS[name].mana_cost + {"Insatiable Avarice": "{2}", "Three Steps Ahead": "{2}"}.get(name, "")
+    short_of = lambda lands, **how: table({"board": lands, "hand": [name], **how}, {"board": ["Gene Pollinator"]})
+    cast = f"Cast {name}"
+    if answers:
+        assert not may(short_of(pays(cost)), cast), "nothing waits"
+        return
+    lands = ["Forest"] * 4 if name == "Sapling Nursery" else pays(cost)
+    assert may(short_of(lands), cast)
+    warp = re.search(r"^Warp (.*?)(?: \(|$)", ALL_CARDS[name].text or "", re.M)
+    if warp:
+        assert not may(short_of(pays(warp[1], short=1)), cast) and may(short_of(pays(warp[1])), cast)
+    else:
+        assert not may(short_of(lands[1:]), cast), "one mana less"
+        assert not may(short_of(pays(cost, wrong=True)), cast) or name == "Ugin, Eye of the Storms", "without its colours"
+    if name in said.NEEDS:
+        assert not may(table({"board": lands, "hand": [name]}, {}), cast), "nothing to aim it at"
+    match = table({"board": lands, "hand": [name]}, {"board": ["Gene Pollinator"]}, active="foe")
+    assert (match.board()["active"] == "foe" and may(match, cast)) == said.quick(name)
+
+
+def test_whose_cost_is_not_what_is_printed():
+    exact = lambda name, cost, **how: may(table({"board": pays(cost), "hand": [name], **how}, {"board": ["Gene Pollinator"]}), f"Cast {name}")
+    assert exact("The End", "{B}{B}", life=5) and not exact("The End", "{B}{B}", life=6)
+    match = table({"board": pays("{1}{B}"), "hand": ["Bitter Triumph"]}, {"board": ["Gene Pollinator"]})
+    go(match, "Cast Bitter Triumph", "Pollinator")
+    choose(match)
+    assert life(match)[0] == 17
+    for more, may_be in (("{1}", False), ("{2}", True), ("{B}{B}", True)):
+        assert exact("Insatiable Avarice", "{B}" + more) == may_be
+    for more, may_be in (("", False), ("{1}", False), ("{2}", True)):
+        assert exact("Three Steps Ahead", "{U}" + more) == may_be
+    match = table({"board": pays("{3}{U}"), "hand": [REGENT]}, {}, active="foe")
+    assert may(match, "Coil and Catch")
+
+
 @plays("mtg", *(f"Can I aim {n} at the player?" for n in said._BURNS))
 @pytest.mark.parametrize("name", said._BURNS)
 def test_whom_a_burn_spell_may_hit(name):
