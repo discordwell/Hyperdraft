@@ -260,11 +260,11 @@ export const BLOWS = {
   },
   /** From a board in the air, the other hand in a pocket all the while: her palm drawn back to her shoulder, and the whole of her turned in behind it, flat against whoever it is. */
   pushes: {
-    drawn: { hips: { ahead: -0.05, down: 0, faces: 72 }, trunk: { bent: -10, turned: -18 }, head: { faces: 40, down: -4 }, front: foot(0), back: foot(0), hand: hand(-168, 0.5), holds: 0, other: hand(-90, 0.9), rides: { ahead: -0.02, up: 0.005, tips: 7 } },
+    drawn: { hips: { ahead: -0.05, down: 0, faces: 62 }, trunk: { bent: -10, turned: -14 }, head: { faces: 54, down: -2 }, front: foot(0), back: foot(0), hand: hand(-168, 0.5), holds: 0, other: hand(-90, 0.9), rides: { ahead: -0.02, up: 0.005, tips: 7 } },
     lands: { hips: { ahead: 0.1, down: 0.02, faces: 26 }, trunk: { bent: 27, turned: 26 }, head: { faces: 24, down: -8 }, front: foot(0), back: foot(0), hand: hand(-30, 0.99), holds: 0, other: hand(-90, 0.9), rides: { ahead: 0.05, up: 0.01, tips: -9 } },
     hangs: { hips: { ahead: 0.02 }, trunk: { bent: 4, turned: 5 }, hand: { out: 0.02 } },
     ends: "hands", at: 0.66, face: "cold",
-    waits: { pose: { hips: { ahead: -0.03, down: 0.005, faces: 66 }, trunk: { bent: -9, turned: -16 }, head: { faces: 36, down: 0 }, front: foot(0), back: foot(0), hand: hand(-158, 0.56), holds: 0, other: hand(-90, 0.9), rides: { ahead: 0, up: 0.004, tips: 6 }, grips: { hand: 0.2, other: 0 } }, open: 0, face: "cold" },
+    waits: { pose: { hips: { ahead: -0.03, down: 0.005, faces: 58 }, trunk: { bent: -9, turned: -10 }, head: { faces: 52, down: 4 }, front: foot(0), back: foot(0), hand: hand(-158, 0.56), holds: 0, other: hand(-90, 0.9), rides: { ahead: 0, up: 0.004, tips: 6 }, grips: { hand: 0.2, other: 0 } }, open: 0, face: "cold" },
   },
   /** The same hand held out, open, palm up, and what is wanted of whoever it is lies in it. */
   proffers: {
