@@ -272,7 +272,7 @@ Files: `end.tsx`, `stood.ts` (who stands where), `last.tsx` (the light).
 Sound: `run.lost` runs on from the fight.
 Why: it must show her.
 
-**13. The won page (0.2), built 24 December.** She rolls in where the fight was won, stops, and holds her board up over her, as large as the page has room for. Files: `end.tsx`, `stood.ts`, `skin/theatre.tsx` (`glad`). Why: it is what she wanted.
+**13. The won page (0.2), built 24 December.** She rolls in where the fight was won, stops, and holds her board up over her, as large as the page has room for. Files: `end.tsx`, `stood.ts`, `skin/tricks.ts` (`glad`). Why: it is what she wanted.
 
 **14. The intro's pictures (1).** Each comes 4 % closer over 6000 while it stands. A press goes on at once. Files: `intro.ts`, `ways.ts`; if the shell's intro cannot do it, `app/Intro.tsx`. Why: they are good and stand like slides.
 
