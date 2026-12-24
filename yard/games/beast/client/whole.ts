@@ -20,7 +20,7 @@ export const wholesIn = (finals: Readonly<Record<string, string>>): Wholes =>
 /** His cell on day one, which is no page of its own: the last page has it in the middle of his block (back_in.tsx). */
 export const DAY_ONE = "panel/day_one";
 /** A page with no painting of its own that is another's with something drawn on it: day one is the morning with one stroke on the wall. */
-const DRAWN_ON: Readonly<Record<string, { readonly page: string; readonly drawn: () => string } | undefined>> = {
+export const DRAWN_ON: Readonly<Record<string, { readonly page: string; readonly drawn: () => string } | undefined>> = {
   [DAY_ONE]: { page: "scene/a3-end-morning", drawn: firstMark },
   "scene/a1-close-939": { page: "scene/a1-close", drawn: scp939ShutIn },
 };
