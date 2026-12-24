@@ -77,6 +77,9 @@ export const road: MapRules = {
     first: ["fight"],
     beforeLast: ["cove", "shop", "dark", "ambush"],
     lastFork: "cove",
+    // After an act's first fight a cove is in reach, from every way (2026-12-24): the second room of Act 2 ended 45 of the 85
+    // beginners who came to it, with 33 health and no way to more.
+    forks: [{ row: 1, kind: "cove", acts: [2, 3, 4] }],
     from: { hard: 3, cove: 4, shop: 3, wreck: 3, dark: 1, ambush: 1 },
     notTwice: ["hard", "cove", "shop", "wreck", "ambush"],
   },
