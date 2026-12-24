@@ -16,7 +16,11 @@ import { encOf, endsAsSaid, playsAsSaid } from "../helpers/ahead.ts";
 import { edit } from "../helpers/train-fixture.ts";
 
 const { hp: HP, cycle, data } = HARD.medicine_show;
-const { rounds, turns: TURNS } = data.bottles!;
+const BY_TURN = data.bottles!;
+/** The bottles of a turn, the last named from then on. */
+const handed = (turn: number): string[] => BY_TURN[Math.min(BY_TURN.length, turn) - 1]!.map((k) => bottle(k as keyof typeof BOTTLES));
+/** The first turn with one of each, and the first that is a hit again after it. */
+const [BOTH, AGAIN] = [BY_TURN.findIndex((b) => b.length === BOTTLE_KEYS.length) + 1, cycle.length + 1];
 const does = cycle.flatMap((m) => m.does);
 const hits = does.flatMap((d) => ("hit" in d ? [d] : []));
 const said = (ev: string): number => does.flatMap((d) => ("train" in d && d.train === ev ? [d.n!] : []))[0]!;
@@ -64,17 +68,17 @@ const on = (n: number, set: Set = {}, drinks = 0): GameState => {
 };
 
 describe("the bottles he hands out", () => {
-  it("are in the hand from the first turn on, more of them each round of his show, beside the cards drawn", () => {
+  it("are in the hand from the first turn on, more of them as his show goes on, beside the cards drawn", () => {
     let s = show();
-    for (let turn = 1; turn <= rounds.length * TURNS + 2; turn++) {
-      expect([turn, bottlesIn(s)]).toEqual([turn, rounds[Math.min(rounds.length - 1, Math.floor((turn - 1) / TURNS))]!.map((k) => bottle(k as keyof typeof BOTTLES))]);
+    for (let turn = 1; turn <= BY_TURN.length + 2; turn++) {
+      expect([turn, bottlesIn(s)]).toEqual([turn, handed(turn)]);
       expect(handOf(s)).toHaveLength(5 + bottlesIn(s).length);
       s = end(s).state;
     }
   });
 
   it("cost nothing, count as cards played, and give what they say", () => {
-    const s = on(TURNS + 1);
+    const s = on(BOTH);
     const [energy, hand] = [encOf(s)!.player.energy, handOf(s).length];
     const one = drink(s);
     expect(encOf(one)!.player.energy).toBe(energy + BOTTLES.horsepower.played[0][0].n);
@@ -94,7 +98,7 @@ describe("the bottles he hands out", () => {
     let x = show({ deck: all(6, "brace") });
     for (let turn = 1; turn < 6; turn++) {
       expect(everywhere(x)).toEqual(encOf(x)!.piles.hand.map((h) => h.uid).filter((u) => everywhere(x).includes(u)));
-      expect(bottlesIn(x)).toHaveLength(turn <= TURNS ? 1 : 2);
+      expect(bottlesIn(x)).toHaveLength(handed(turn).length);
       x = end(turn % 2 === 0 ? drink(x) : x).state;
     }
   });
@@ -108,7 +112,7 @@ describe("a bottle drunk", () => {
     const { state, hits: landed } = end(s);
     expect([landed, strength(state), state.run.hp]).toEqual([[STRONG, STRONG], 0, 900 - 2 * STRONG]);
     // It is over with that act: the next stands once.
-    expect(view(state)).toMatchObject({ times: 1, left: 1 });
+    expect(view(state)).toMatchObject({ times: 1, left: handed(2).length });
   });
 
   it("is three more hits from the Juggler, and as much Block again from the Cure", () => {
@@ -119,7 +123,7 @@ describe("a bottle drunk", () => {
   });
 
   it("is one encore for each: two bottles make three of it", () => {
-    const s = drink(on(TURNS + 1, {}, 1), 2);
+    const s = drink(on(AGAIN, {}, 9), 2);
     expect(view(s).times).toBe(3);
     expect(end(s).hits).toEqual([STRONG, STRONG, STRONG]);
   });
@@ -135,30 +139,32 @@ describe("a bottle left", () => {
   });
 
   it("is each one not drunk: two left are twice the Strength, and with one drunk the other", () => {
-    const s = on(TURNS + 1, {}, 1);
+    const s = on(BOTH, {}, 9);
     expect([strength(s), strength(end(s).state), strength(end(drink(s)).state)]).toEqual([0, 2 * EACH, EACH]);
   });
 
   it("is his though the hand had no room for it", () => {
-    const full = edit(show(), (es) => {
+    // Her hand is full, and a Baggage Car riding keeps it: turn 2's draw takes the place of turn 1's bottle, and his two have none.
+    const full = edit(show({ deck: ["baggage_car", ...all(19, "brace")] }), (es, t) => {
       const { hand, window, unseen } = es.enc.piles;
-      const more = [...window, ...unseen].slice(0, 10 - hand.length);
-      Object.assign(es.enc.piles, { hand: [...hand, ...more.map((uid) => ({ ...hand[0]!, uid }))], window: window.filter((u) => !more.includes(u)), unseen: unseen.filter((u) => !more.includes(u)) });
+      const lies = [...hand.map((h) => h.uid), ...window, ...unseen];
+      const keeps = lies.find((uid) => es.run.deck[uid]!.card === card("baggage_car"))!;
+      const holds = [...lies.filter((uid) => uid !== keeps && !everywhere(es.state).includes(uid)).slice(0, 9), ...everywhere(es.state)];
+      Object.assign(es.enc.piles, { hand: holds.map((uid) => ({ ...hand[0]!, uid })), window: window.filter((u) => u !== keeps && !holds.includes(u)), unseen: unseen.filter((u) => u !== keeps && !holds.includes(u)) });
+      t.cars[at(1)] = keeps;
+      t.order.push(keeps);
     }, game);
     expect(handOf(full)).toHaveLength(10);
-    // Kept, the ten leave no room as the next turn starts.
-    const kept = edit(full, (es, t) => void (t.lasting = [{ key: "+0", by: 0, rule: { do: "while", what: "keepHand" }, till: "fight" }]), game);
-    const next = end(kept).state;
-    const had = bottlesIn(next).length;
-    expect(strength(end(next).state) - strength(next)).toBe(EACH);
-    expect(had).toBeLessThanOrEqual(1);
+    const next = end(full).state;
+    expect([handOf(next).length, bottlesIn(next).length]).toEqual([10, 0]);
+    expect(strength(end(next).state) - strength(next)).toBe(handed(2).length * EACH);
   });
 });
 
 describe("what his plate says is what lands", () => {
   it("at every notch of the lever, on each act, with none, some and all of the bottles drunk", () => {
     const deck = [...all(8, "headbutt"), ...all(8, "brace")];
-    for (let turn = 1; turn <= TURNS * 2; turn++) {
+    for (let turn = 1; turn <= 2 * cycle.length; turn++) {
       // Three carriages of the draw pile's stand, and there is energy for Wide open.
       const s = edit(on(turn, { deck }, 1), (es, t) => {
         const { window, unseen } = es.enc.piles;
@@ -180,6 +186,13 @@ describe("his trick", () => {
       const { state, hits: landed } = end(s);
       expect(landed.length > 1 || strength(state) > 0).toBe(true);
     }
+  });
+
+  // Regression (counted, 2026-12-24): one bottle a turn to turn 3, and that the Horsepower, was drunk 93 times of 96 by a player
+  // who tried both, and 17 of 48 fights were over before a second came.
+  it("is a choice of both bottles by turn 2, so that a fight over in three has met it", () => {
+    expect(BOTH).toBeLessThanOrEqual(2);
+    expect(new Set(handed(BOTH)).size).toBe(BOTTLE_KEYS.length);
   });
 });
 

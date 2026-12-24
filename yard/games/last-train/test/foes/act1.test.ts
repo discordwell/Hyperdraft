@@ -39,7 +39,7 @@ describe("Act 1's foes", () => {
     hangman: { at: "alongside", hard: ["92", "hit 9, +1", "block 8, hit 8, +1", "hit 14, +1"], regular: ["78", "hit 8, +1", "block 8, hit 7, +1", "hit 13, +1"] },
     hook_car: { at: "alongside", hard: ["32", "hook:rear", "hit 6"], regular: ["27", "hook:rear", "hit 5"] },
     riverboat_queen: { at: "alongside", hard: ["210", "bet 10"], regular: ["179", "bet 9"] },
-    medicine_show: { at: "alongside", hard: ["180", "hit 12, drinks 1", "hit 3x3, drinks 1", "cure 16, drinks 1"], regular: ["153", "hit 11, drinks 1", "hit 2x3, drinks 1", "cure 16, drinks 1"] },
+    medicine_show: { at: "alongside", hard: ["200", "hit 9, drinks 1", "hit 2x3, drinks 1", "cure 16, drinks 1"], regular: ["170", "hit 8, drinks 1", "hit 1x3, drinks 1", "cure 16, drinks 1"] },
   });
 
   it("starts the two dogs a move apart; one Rustler climbs on at once, and the other hits first and climbs on a turn later", () => {
@@ -196,7 +196,7 @@ const ASKS: readonly Asks[] = [
   },
   {
     fight: "a1_show", asks: "What you drink he does again, and what you leave makes him stronger: which bottles do you drink?", deck: MIXED,
-    answers: { lays: ["trip_hammer@1", "trip_hammer@2", "headbutt@3"], aTurn: 1, plays: HITS, drinks: (_foes, turn) => turn === 1 },
+    answers: { lays: ["trip_hammer@1", "trip_hammer@2", "headbutt@3"], aTurn: 1, plays: HITS, drinks: (_foes, turn) => turn <= 6 },
     not: { lays: ["trip_hammer@1", "trip_hammer@2", "headbutt@3"], aTurn: 1, plays: HITS, drinks: () => true },
   },
 ];

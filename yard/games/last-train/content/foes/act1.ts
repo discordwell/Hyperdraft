@@ -126,10 +126,14 @@ export const ACT1_FOES = {
   },
   // His show is three acts, over and over, and a bottle drunk is this turn's act once more (mechanics/train/foe-words/bottles.ts):
   // so what a bottle costs is another thing each turn. One left is Strength of his for good, which his three small hits have
-  // three times.
+  // three times. The first is an Eye-Opener, since a card more is not always worth a second hit of his: a good player drank it
+  // on 22 of 40 trains, where the Horsepower that came first before was drunk on every one. From turn 2 there are two, so a
+  // fight over in three turns has met the choice as well (14 of 40 are). On those trains he costs 15 health in 4.4 turns
+  // (2026-12-24), and 29 where she drinks on the Miracle Cure and on no other turn: no one rule answers him. More health of
+  // his is dearer and hardly longer: at 230 the first twenty lost 21 in 4.5 turns, for 13 in 4.0.
   medicine_show: {
-    name: "Doctor Sulfur", role: "boss", hp: 180, stands: { tall: 1.5, on: "road" },
-    data: { at: "alongside", bottles: { rounds: [["horsepower"], ["horsepower", "eye_opener"], ["horsepower", "eye_opener", "horsepower"]], turns: 3 } },
-    cycle: [move("The Strong Man", "club", [hit(12), word("drinks", 1)]), move("The Juggler", "bottle", [hit(3, 3), word("drinks", 1)]), move("The Miracle Cure", null, [word("cure", 16), word("drinks", 1)])],
+    name: "Doctor Sulfur", role: "boss", hp: 200, stands: { tall: 1.5, on: "road" },
+    data: { at: "alongside", bottles: [["eye_opener"], ["horsepower", "eye_opener"], ["horsepower", "eye_opener"], ["horsepower", "eye_opener", "horsepower"]] },
+    cycle: [move("The Strong Man", "club", [hit(9), word("drinks", 1)]), move("The Juggler", "bottle", [hit(2, 3), word("drinks", 1)]), move("The Miracle Cure", null, [word("cure", 16), word("drinks", 1)])],
   },
 } as const satisfies FoeRows;
