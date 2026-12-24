@@ -3405,7 +3405,7 @@ export class Stage {
     const carries = this.trial && this.grab !== null && (foeOf(this.view as Fight, this.grab.id) ?? thingOf(this.view as Fight, this.grab.id)) !== undefined; if (carries && !over) this.opensBays(t, all);
     const loose = carries ? this.freesAt(all) : NOWHERE;
     // The bays that the words of a hand speak of, while it is pointed at, whether anything stands there or not (asked for so, 2026-12-24).
-    if (this.trial && !carries && !over && focus !== null && up !== undefined && focus === up.id) for (const rib of this.o.rules.bays?.(this.view as Fight, focus) ?? []) this.frames(t, rib, "spoken");
+    if (this.trial && !carries && !over && focus !== null && up !== undefined && focus === up.id) for (const rib of this.o.rules.bays?.(this.view as Fight, focus) ?? []) { this.frames(t, rib, "spoken"); if (this.before(this.asIs, rib) === null) this.framed.add(rib); }
     // Pointed at, what a hand has shows the open bays that are hit: a wreck stayed in the hand beside one, and nothing said that it could stand there (asked for so, 2026-12-24).
     const shows = this.trial && this.grab === null && all.some((m) => m.verb === "put"); if (shows && !over) this.opensBays(t, all.filter((m) => m.verb === "put" && m.to !== null && struck.has(+m.to.slice(1)) && this.before(this.asIs, +m.to.slice(1)) === null));
     // The rib that is struck is the brightest, also beside the one under the hand (asked for so, 2026-12-23).
@@ -3475,8 +3475,8 @@ export class Stage {
     }
   }
   private frames(t: CanvasRenderingContext2D, rib: number, how: "open" | "struck" | "gives" | "into" | "spoken", hit = false): void {
-    const z = this.z, { x, y, wide, high } = this.bayAt(rib), [fill, line, width] = { open: [TAKES.fill, TAKES.line, 1.5], struck: [TAKES.bright, TAKES.edge, 2.4], gives: [hit ? TAKES.bright : GAINS.fill, GAINS.line, 2.8], into: [TAKES.bright, "#ffffff", 3], spoken: [GAINS.quiet, GAINS.edge, 1.5] }[how] as [string, string, number];
-    t.save(); t.beginPath(); t.roundRect(x - wide / 2, y - high / 2, wide, high, 4 * z); t.fillStyle = fill; t.fill(); t.lineWidth = width * z; t.strokeStyle = line; t.stroke(); t.restore();
+    const z = this.z, { x, y, wide, high } = this.bayAt(rib), [fill, line, width] = { open: [TAKES.fill, TAKES.line, 1.5], struck: [TAKES.bright, TAKES.edge, 2.4], gives: [hit ? TAKES.bright : GAINS.fill, GAINS.line, 3.6], into: [TAKES.bright, "#ffffff", 3], spoken: [GAINS.quiet, GAINS.edge, 2] }[how] as [string, string, number];
+    t.save(); t.beginPath(); t.roundRect(x - wide / 2, y - high / 2, wide, high, 4 * z); t.fillStyle = fill; t.fill(); if (how === "gives") { t.shadowColor = GAINS.line; t.shadowBlur = 16 * z; } t.lineWidth = width * z; t.strokeStyle = line; t.stroke(); t.restore();
   }
   /** What may be had at each bay for what is carried, by the bay. */
   private seatsOf(puts: readonly Move[]): ReadonlyMap<number, Seating> { return new Map((puts[0] === undefined ? [] : (this.o.rules.seats?.(this.asIs, puts[0].who) ?? [])).map((q) => [q.rib, q])); }

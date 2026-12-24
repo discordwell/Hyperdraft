@@ -25,6 +25,11 @@ export const EXACT_PARTS: Readonly<Record<string, Exact>> = {
     metal: "Once when it takes hold, and again when the turn ends.",
   },
   // Grown, common.
+  breastbone: {
+    as: "Whatever it holds, a container too, and whichever hands are on that ship. Half of its pull, rounded up. Two of them halve it once. A ship that no grip can catch keeps its pull. Taken away from that bay, a ship has its whole pull again at once, and comes loose if the grip on it is less.",
+    own: "Each of them by itself.",
+    metal: "By the pull before it was halved. On whatever this hand holds, and for as long as a ship stands there.",
+  },
   thickSkin: {
     as: "What is shown at that bay at that moment, drawn there by a Lure Magnet or not, and the missiles on their way to it. A ship that is caught adds nothing. Where nothing is aimed it cannot grab, and a bay with a wound can be unguarded too. The plate stands at that bay, in this hand, and can be moved and thrown like a container. Let go of, it drifts.",
     own: "As large as the wound was at its largest. The plate stays in this hand, and stands at that bay if the bay is unguarded.",
@@ -101,6 +106,11 @@ export const EXACT_PARTS: Readonly<Record<string, Exact>> = {
     own: "For the rest of the fight, until a Lure Magnet holds something else.",
     metal: "Once for each blow, before it lands. A ship that breaks by it does not strike that blow.",
   },
+  cargoVise: {
+    as: "What stands there or is held there at that moment. What drifts adds nothing, nor does a missile that still flies. At each squeeze, also one in the middle of a turn. It is no grip: it doesn't help to catch. Nothing of it is used up.",
+    own: "In front of any bay but the ship's own.",
+    metal: "By the pull it has at that moment. A ship that no grip can catch adds nothing.",
+  },
   dogLead: {
     as: "You choose the bay, as with a caught ship. If it is not caught, it still does what it showed. Its own blow at that bay goes past it, whole, and reaches you. The blows of the others land on it. The last ship loses to its own shutters what they strike for, not twice that.",
     own: "If something else stands at one of those bays, that is struck.",
@@ -176,6 +186,11 @@ export const EXACT_PARTS: Readonly<Record<string, Exact>> = {
     as: "This is what it does instead of a squeeze, so whatever makes it squeeze makes it strike. The wreck does not get smaller.",
     own: "Once for each wreck, only when the turn ends.",
     metal: "A container, a plate or a missile. At 0 it breaks.",
+  },
+  inTow: {
+    as: "In Tow has to hold, but not that ship: on something else it takes its own place. The places are free at once, and new hands come at the next draw. As the turn ends your hands tire first. If the ship isn't caught after that it comes loose, and they all take their places again.",
+    own: "One for each such hand, however many ships are caught there.",
+    metal: "On a ship in front of either of the two bays.",
   },
   hatStand: {
     as: "For as long as this one holds it.",
