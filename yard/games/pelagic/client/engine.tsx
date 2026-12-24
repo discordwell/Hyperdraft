@@ -33,14 +33,14 @@ import { fallOf, fallRunOf } from "../mechanics/state.ts";
 import { isRefused, parseAct, parseHow } from "../mechanics/how.ts";
 import type { FallPayload, Order, StrikeRef, Thing } from "../mechanics/types.ts";
 import { COLOUR_WORD, FALL } from "../mechanics/types.ts";
-import { asEarlier } from "./earlier.ts";
+import { asEarlier, endAsEarlier } from "./earlier.ts";
 import type { ClientKey, Kept, OrderChoice, PgAction, PgObs, PgState, Shape, TurnView } from "./shape.tsx";
 import { KEY, draftOf, mechOf, moveKey, readKey } from "./shape.tsx";
 import { cameBy, lookedOn, sameStep, toldBy } from "./told.ts";
 import { TRIAL } from "./trying.ts";
 import { findsNone, turnedBy } from "./turned.ts";
 import type { TurnKeys } from "./turn.tsx";
-import { NO_DRAFT, drafting, gangOf, goesByName, handUids, lightKey, onTurn, orderOf, ordered, outcomeOf, planned, played, pressed, quiet, redraft, sameFight, sameOrder, spendOf, turnKeys, turnKeysOf, turnOf, unreadBy, winsOf } from "./turn.tsx";
+import { NO_DRAFT, drafting, endDraft, gangOf, goesByName, handUids, lightKey, onTurn, orderOf, ordered, outcomeOf, planned, played, pressed, quiet, redraft, sameFight, sameOrder, spendOf, turnKeys, turnKeysOf, turnOf, unreadBy, winsOf } from "./turn.tsx";
 
 const STATUSES = statusTableOf(game);
 const VARIANTS: readonly Variant[] = variantsOf(game).map((v) => ({ name: v.name, title: v.title, isDefault: v.isDefault }));
@@ -202,7 +202,7 @@ function litBy(before: GameState, after: GameState): readonly EventBlock[] {
 
 /** END TURN's key as the page offers it: on a turn that wins, the end of it, with the hand over its limit too (turn.tsx `endOf`). Only that case asks for the forecast. */
 function endNow(s: PgState, t: TurnKeys): ActionKey {
-  return t.end.key === KEY.spendOpen && winsOf(outcomeOf(s.inner, t.draft), theHunter(quiet(s.inner))) ? KEY.endTurn(t.draft) : t.end.key;
+  return t.end.key === KEY.spendOpen && winsOf(outcomeOf(s.inner, t.draft), theHunter(quiet(s.inner))) ? KEY.endTurn(endDraft(t)) : t.end.key;
 }
 
 /**
@@ -217,6 +217,8 @@ function stepOf(s: PgState, key: ActionKey): Stepped<Shape> | { readonly ok: fal
       if (t.end.why !== null) return { ok: false, reason: t.end.why };
       return k !== null ? { ok: true, state: clientStep(s, t.draft, k), action: clientAction(k), log: draftLog(key) } : packStep(s, { t: "endTurn", payload: key.slice(END.length) }, key);
     }
+    const earlier = key === KEY.endTurn(t.draft) && t.end.why === null ? endAsEarlier(key.slice(END.length), t.lights.lit.length) : null;
+    if (earlier !== null) return packStep(s, { t: "endTurn", payload: earlier }, key);
     if (k !== null) {
       const hand = s.inner.screen.screen === "encounter" ? s.inner.screen.enc.piles.hand.map((h) => h.uid as number) : [];
       return turnKeys(t, hand).includes(key) ? { ok: true, state: clientStep(s, t.draft, k), action: clientAction(k), log: draftLog(key) } : { ok: false, reason: REFUSED };
