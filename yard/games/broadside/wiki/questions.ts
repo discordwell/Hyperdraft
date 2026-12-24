@@ -97,7 +97,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
   ],
   "u:signs": [
     { id: "times-two", q: "What does the ×2 on my ship do?", a: "For one order that ship works twice this turn. The next turn it rests and does nothing.", also: ["how do I make a ship attack twice", "why is my ship resting", "does ×2 cost an order"] },
-    { id: "pale-ship", q: "What is the pale ship beside a ship?", a: `That same ship, where it will lie when this turn ends. Who has none stays where it is. She has one too, ${word(RULES.ahead)} spaces ahead, and a ${card("torpedo")} you lay now starts from there.`, also: ["what do the see-through ships mean", "where will the enemy be next turn", "I aimed my torpedo at a ship and it had moved"] },
+    { id: "pale-ship", q: "What is the pale ship beside a ship?", a: `That same ship, where it will lie when this turn ends. Who has none stays where it is. A ship that is only an outline comes one turn later. She has one too, ${word(RULES.ahead)} spaces ahead, and a ${card("torpedo")} you lay now starts from there.`, also: ["what do the see-through ships mean", "what is the empty outline of a ship", "where will the enemy be next turn", "I aimed my torpedo at a ship and it had moved"] },
     { id: "end-second", q: "What is the second number on End turn?", a: "What the turn after can take from her hull. The lower number is on its way already, the higher one is the most a captain can do then. You have this turn and the next to do something about it.", also: ["it says she is lost next turn, can I still stop it", "what does 0–5 mean", "what can he do next turn"] },
   ],
 

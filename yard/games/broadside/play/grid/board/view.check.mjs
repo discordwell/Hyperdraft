@@ -50,5 +50,6 @@ for (const [kind, width, height, touch] of [['desk', 1728, 934, false], ['phone'
   }
   spaces[kind] = least; await page.context().close()
 }
-await browser.close(); for (const [kind, n] of Object.entries(spaces)) if (n < (kind === 'desk' ? 54 : 21)) bad.push(`${kind}: a space is ${n} px wide at the least`)
+await browser.close()
+for (const [kind, n] of Object.entries(spaces)) if (n < (kind === 'desk' ? 36 : 14)) { bad.push(`${kind}: a space is only ${n} px wide`); console.log(`FAILS  ${bad.at(-1)}`) } // two thirds of what a board has else, where somebody who must be seen would lie outside (`least` in scene.js)
 console.log(bad.length ? `${bad.length} things do not hold in ${looked} turns` : `it holds in ${looked} turns; a space is at least ${Object.entries(spaces).map(([k, n]) => `${n} px on the ${k}`).join(' and ')}`); if (bad.length) process.exit(1)

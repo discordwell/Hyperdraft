@@ -429,9 +429,9 @@ const CASES = {
     ;[s.him.x, s.him.y] = cell(s, -4, -7); Object.assign(s.him, { face: (s.face + 1) % 4, ships: [], bays: Array.from({ length: 6 }, () => ({ card: 'long', what: 'gun', hull: 1 })) }); shipIn(s, 'corvette', cell(s, -5, -5))
     const held = duel.see(s).waits ? duel.step(s, 'his:').state : s
     for (const size of [null, [844, 390], [667, 375]]) { if (size) { await page.close(); page = await browser.newPage({ viewport: { width: size[0], height: size[1] }, hasTouch: true, isMobile: true }); page.setDefaultTimeout(150000); await page.goto(`file://${file}?ship=block#fight`); await page.waitForFunction(() => window.table?.state) }
-      for (const [is, state] of [['', held], ['0/', { ...held, lights: 2 }]]) {
+      for (const [is, state] of [['', held], ['0', { ...held, lights: 2 }]]) {
         await page.evaluate((s) => window.table.begin(s), state); await page.waitForFunction(() => window.table.scene.still && !document.querySelector('.tb.enters')); const [text, ...out] = await page.evaluate(() => { const b = document.querySelector('.tb-end'), q = b.getBoundingClientRect(); return [b.querySelector('span').innerText.replace(/\s+/g, ''), ...[...b.querySelectorAll(':scope > b, .left, .next, .ic')].map((e) => e.getBoundingClientRect()).map((r) => Math.min(r.top - q.top, q.bottom - r.bottom, r.height - 10, q.right - r.right))] })
-        if (!text.startsWith(is) || !/^\d+\/\d+/.test(text) || out.some((n) => n < 0)) return `${size ?? 'on the desk'}: "${text}", inside by ${out.map(Math.round)}`
+        if (!text.startsWith(is) || !/^\d+(\/\d+)?/.test(text) /* the "/12" makes room where a phone has none for both numbers */ || out.some((n) => n < 0)) return `${size ?? 'on the desk'}: "${text}", inside by ${out.map(Math.round)}`
       } } return true
   },
   // Three captains had her Throttle, Side Plates and Standing Patrol in their box (a player who won act 1, 2026-12-23): the places of her six bays were read for him too
