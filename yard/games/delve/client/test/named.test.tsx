@@ -146,6 +146,6 @@ describe("a card named by its name shows itself", () => {
 
   // Regression (every sign held by a finger, 2026-12-23): a finger held at a name gets the wager's own words, so they show the card.
   it("shows a wager's cards under the words a finger's hold on it opens", () => {
-    for (const deal of Object.values(DEALS)) expect((DEALS_DRESS.shows!(deal as never)?.key ?? "").split(",").flatMap((k) => (k === "" ? [] : [k.split(":")[0]!])).sort(), deal.name).toEqual(named(deal.face));
+    for (const deal of Object.values(DEALS)) expect(String(DEALS_DRESS.shows!(deal as never)?.key ?? "").split(",").flatMap((k) => (k === "" ? [] : [k.split(":")[0]!])).sort(), deal.name).toEqual(named(deal.face));
   });
 });

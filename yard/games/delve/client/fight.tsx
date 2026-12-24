@@ -557,7 +557,7 @@ function FoldedSigns(props: { readonly figure: FigureId; readonly folded: readon
  * 2026-12-23): the plate lies over the column and the signs on it take no press, so a finger held at her lights, at a foe's
  * "3 more" or at what the row leaves of it was told the health alone.
  */
-const signsOn = (rows: readonly Listed[]) => ({ extra: listedWords({ title: "", line: "" }, rows).extra, attrs: listsAttrs(rows) });
+const plateLists = (rows: readonly Listed[]) => ({ extra: listedWords({ title: "", line: "" }, rows).extra, attrs: listsAttrs(rows) });
 
 /**
  * The signs under a foe's feet, in its plate under its health: those that change something this turn, a count of the
@@ -1555,7 +1555,7 @@ export function Fight(props: Props) {
       {course?.behind !== undefined && <HoleTip stage={l.stage} hero={hero} says={course.behind.says} />}
       {/* Wren's plate, her Guard, and her health as her next turn starts with the row as laid (ADDENDUM-13 item 1). */}
       {/* A4 r2 (2026-12-18, LN444): the lights lit, the one count of light, on Wren's plate at the page's left. */}
-      <Plate plate={moving(phone !== null ? { ...wren, statuses: [] } : wren, phone !== null ? PHONE.u : 1)} name="Wren" rect={hero.plate} clear {...(phone !== null ? { u: PHONE.u, ...signsOn(heroRows), style: { ...plateStyle, ...shieldRoom(wren.block, PHONE.u) } } : { style: plateStyle })} />
+      <Plate plate={moving(phone !== null ? { ...wren, statuses: [] } : wren, phone !== null ? PHONE.u : 1)} name="Wren" rect={hero.plate} clear {...(phone !== null ? { u: PHONE.u, ...plateLists(heroRows), style: { ...plateStyle, ...shieldRoom(wren.block, PHONE.u) } } : { style: plateStyle })} />
       {phone !== null && <WrenLine chips={wren.statuses} plate={hero.plate} />}
       {heroNext !== null && <NextTag hero={heroNext.hero} hp={hp} dark={dark} won={heroNext.won} r={hero.plate} />}
       {foes.map((e, i) => {
@@ -1587,7 +1587,7 @@ export function Fight(props: Props) {
         const own = course?.foes.find((x) => x.uid === uid);
         const cut = cutOf(own, plate.maxHp, waits?.low!.hp);
         const u = plateScale(f.plate.w, plate.maxHp, plate.maxHp, phone === null ? READ : 0);
-        const drawn = <Plate plate={{ ...moving(plate, u), statuses: [], ...((next?.bite ?? 0) > 0 && next !== null ? { soon: { hp: next.hp, loses: next.bite! } } : {}), ...cut }} name={called} rect={f.plate} clear u={u} {...(phone === null ? {} : signsOn(rows))} style={phone === null ? plateStyle : { ...plateStyle, ...shieldRoom(plate.block, u) }} />;
+        const drawn = <Plate plate={{ ...moving(plate, u), statuses: [], ...((next?.bite ?? 0) > 0 && next !== null ? { soon: { hp: next.hp, loses: next.bite! } } : {}), ...cut }} name={called} rect={f.plate} clear u={u} {...(phone === null ? {} : plateLists(rows))} style={phone === null ? plateStyle : { ...plateStyle, ...shieldRoom(plate.block, u) }} />;
         return (
           <FoeParts key={uid} figure={fig} plate={f.plate}>
             {phone !== null ? (
