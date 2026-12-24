@@ -40,9 +40,9 @@ export function refillMana(es: EncSim, s: FallState): void {
   s.lays = es.enc.turn <= 1 ? each.first + s.lays : each.later;
 }
 
-/** Unspent mana is gone, but for what her followers hold for her. */
+/** Unspent mana is gone, but for what her followers and a keepsake hold for her. */
 export function loseMana(es: EncSim, s: FallState): void {
-  const held = Math.min(manaNow(s), floorSum(es, s, "hold"));
+  const held = Math.min(manaNow(s), floorSum(es, s, "hold") + keepsakeStatic(es, s, "hold"));
   if (held > 0) s.flags[WAITS] = held;
   s.flags[SHUT] = 1;
   s.mana = { glow: 0, drift: 0, heat: 0, any: 0 };
@@ -78,6 +78,14 @@ export const lostTo = (s: FallState, blind: readonly Colour[]): number =>
 /** The flags of a fight that a follower and a trick have been cast: the first of each may cost less. */
 export const CAST = { follower: "cast a follower", trick: "cast a trick" } as const;
 
+const CAST_OF = "turn.cast.";
+/** The colours she has cast no card of yet this turn. */
+export const uncast = (s: FallState): readonly Colour[] => COLOURS.filter((c) => s.flags[`${CAST_OF}${c}`] === undefined);
+/** She has cast this card, for a keepsake that counts the first of each colour in a turn. */
+export function castColours(es: EncSim, s: FallState, colours: readonly Colour[]): void {
+  if (keepsakeStatic(es, s, "colour_less") > 0) for (const c of colours) s.flags[`${CAST_OF}${c}`] = 1;
+}
+
 /** How much less a card costs for each time it rose: the word's own, and what The Night Rise adds to it. */
 export const eachRise = (es: EncSim, s: FallState): number => fallTuning(es.game).rise + (s.kept.length > 0 ? keptStatic(es, s, "risesoff") : 0);
 /** What was taken off this card for a time, as far as it holds this turn, and for each time it rose. */
@@ -104,6 +112,7 @@ function off(es: EncSim, s: FallState, uid: number): number {
     n += Math.max(0, Number(own(c)));
   }
   n += offNow(es, s, uid);
+  if (card.data.kind !== "source") n += keepsakeStatic(es, s, "colour_less") * uncast(s).filter((c) => card.data.colours.includes(c)).length;
   if (card.data.kind === "follower") {
     if (s.flags[CAST.follower] === undefined) n += keepsakeStatic(es, s, "first_less");
   } else if (card.data.kind === "trick") {

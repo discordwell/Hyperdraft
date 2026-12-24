@@ -751,7 +751,7 @@ const WORDS: { readonly [W in OwnWord]: Word<Extract<OwnRule, { readonly word: W
   // Nothing of hers is lost and nobody is hurt: it is mana that she may have now or next turn. So one spends as much on one
   // colour as on another, or all on one and next turn all on the other.
   blinds: {
-    later: (own, at) => `At ${at(own.at)} health her second lamp opens, and she takes two colors at a time. Then she frenzies.`,
+    later: (own, at) => `At ${at(own.at)} health her second lamp opens, and she takes two colours at a time. Then she frenzies.`,
     now: ({ es, s }) => ((cs) => (cs.length === 0 ? null : `You are blind to ${andList(cs)} this turn: no mana from ${cs.length === 1 ? "it" : "them"}.`))(COLOURS.filter((c) => blindTo(es, s, c)).map((c) => COLOUR_WORD[c])),
     // What each of her lamps burns in: the colour she takes as things stand, 1 to 3 in their order and 0 for none, the second lamp's times 4.
     figure: ({ es, s }) => blindNext(es, s).reduce((n, c, i) => n + (COLOURS.indexOf(c) + 1) * 4 ** i, 0),

@@ -195,6 +195,6 @@ describe("an act's two bosses", () => {
 
   it("each leaves its own two keepsakes", () => {
     const left = (key: string): readonly string[] => Object.values(game.content.relics).flatMap((r) => (r.place?.at === "case" && r.place.cases.includes(fightId(key)) ? [r.name] : []));
-    expect(["boss-1", "boss-1b", "boss-1c", "boss-1d", "boss-2", "boss-2b"].map(left)).toEqual([["Bill Chip", "Torn Sail"], ["Silky's Tooth", "White Glove"], ["Long Whisker", "Stolen Catch"], ["Blue String", "Pink Sail"], ["Scrap of Glim's Light", "Glim's Rod"], ["Rolled-Up Arm", "Yellow Bell"]]);
+    expect(["boss-1", "boss-1b", "boss-1c", "boss-1d", "boss-2", "boss-2b", "boss-2c"].map(left)).toEqual([["Bill Chip", "Torn Sail"], ["Silky's Tooth", "White Glove"], ["Long Whisker", "Stolen Catch"], ["Blue String", "Pink Sail"], ["Scrap of Glim's Light", "Glim's Rod"], ["Rolled-Up Arm", "Yellow Bell"], ["Black Eyelid", "Lemon Lamp"]]);
   });
 });

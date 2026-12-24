@@ -234,7 +234,7 @@ const TURNS: Readonly<Partial<Record<OwnWord, string>>> = {
   whale: "From the turn after he has eaten the last of the whale he frenzies, whatever turn it is, and no more kin come",
   inks: "From the turn after your draw pile has run out he frenzies, whatever turn it is, and no more kin come",
   steals: "From the turn after he is down to that he takes no more cards and frenzies, whatever turn it is",
-  blinds: "From the turn after she is down to that she takes two colors at a time and frenzies, whatever turn it is",
+  blinds: "From the turn after she is down to that she takes two colours at a time and frenzies, whatever turn it is",
   smallest: "From the turn after he falls and rises he has no frenzy, and no more kin come",
 };
 /** The turns that come once a boss's own rule has turned its hunt, from the first of them on, with what its strikes have grown by then. */
@@ -324,8 +324,8 @@ function ownMore(own: OwnRule, first: Turn, tails: boolean, at: At): string[] {
     ];
   if (own.word === "blinds")
     return [
-      "All that a card costs you counts for the color on the card, whichever mana you pay it with. A card of two colors counts for both, and one of no color for none. If you spend as much on one color as on another, she takes neither.",
-      "No source of that color gives you mana through your next turn, not one you lay in it either, and no mana stone of it. A source of two colors gives the other one. Once her second lamp is open she takes the two colors you spend most on, even when they are equal.",
+      "All that a card costs you counts for the colour on the card, whichever mana you pay it with. A card of two colours counts for both, and one of no colour for none. If you spend as much on one colour as on another, she takes neither.",
+      "No source of that colour gives you mana through your next turn, not one you lay in it either, and no mana stone of it. A source of two colours gives the other one. Once her second lamp is open she takes the two colours you spend most on, even when they are equal.",
     ];
   if (own.word === "smells") return ["The food is counted as its turn begins, when your followers have eaten. What your guards drop as they sink, and what they stir up, counts from the turn after."];
   if (own.word === "ribbons") return [`${cap(numberWord(own.from))} of its arms are down as the hunt begins, and nothing strikes on turn 1. After that it strikes once for each arm that is down, so an ink before all four are puts off every one still to come by a turn.`];

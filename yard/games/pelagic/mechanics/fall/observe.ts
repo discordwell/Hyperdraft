@@ -23,7 +23,7 @@ import type { OwnView } from "./own.ts";
 import { countWhat, floorNow, lampsNow, mealGives, ownBack, ownBrings, ownFeeds, ownShown, swordOf, underInk } from "./own.ts";
 import { handLimit } from "./hand.ts";
 import type { NextFree } from "./mana.ts";
-import { CAST, blindNext, costFree, costNow, eachRise, laysEach, laysNow, manaNow, nextFree, spentOn } from "./mana.ts";
+import { CAST, blindNext, costFree, costNow, eachRise, laysEach, laysNow, manaNow, nextFree, spentOn, uncast } from "./mana.ts";
 import { BLIND, blindTo } from "./verbs/ground.ts";
 import { fallEndTurn, strikeName } from "./payload.ts";
 import { TWIN, cloudsOf, fallActs, fallPlays, inkTakes, riseProblem, youngAsked } from "./play.ts";
@@ -630,6 +630,7 @@ const FIRSTS: Readonly<Record<string, (s: FallState) => boolean>> = {
   first_thrice: (s) => s.flags[CAST.follower] !== undefined,
   firsttrick_free: (s) => s.flags[CAST.trick] !== undefined,
   trick_less: (s) => s.ledger.turn.tricks > 0,
+  colour_less: (s) => uncast(s).length === 0,
   twin: (s) => s.flags[TWIN] !== undefined,
   firststriker: (s) => s.flags[FIRST] === LANDED,
   sails: (s) => Object.keys(s.flags).some((k) => k.startsWith(SAILS)),
@@ -939,7 +940,7 @@ function hunterLines(v: FallView): string[] {
   if (v.loot.length > 0) out.push(`He has ${andList(v.loot.map((x) => x.name))} of your hand.`);
   if (h.second !== null) out.push(`When it falls it rises again, at ${h.second.health} health and ${h.second.each} for each small one still standing.`);
   if (v.inked.length > 0) out.push(`Gone under his ink: ${andList(v.inked.map((c) => c.name))}.`);
-  if (v.blind !== null) out.push(`Spent this turn: ${andList(COLOURS.map((c) => `${v.blind!.spent[c]} on ${COLOUR_WORD[c]}`))}, so ${v.blind.next.length === 0 ? "every color gives you mana next turn" : `${andList(v.blind.next.map((c) => COLOUR_WORD[c]))} ${v.blind.next.length === 1 ? "gives" : "give"} you none next turn`}.`);
+  if (v.blind !== null) out.push(`Spent this turn: ${andList(COLOURS.map((c) => `${v.blind!.spent[c]} on ${COLOUR_WORD[c]}`))}, so ${v.blind.next.length === 0 ? "every colour gives you mana next turn" : `${andList(v.blind.next.map((c) => COLOUR_WORD[c]))} ${v.blind.next.length === 1 ? "gives" : "give"} you none next turn`}.`);
   if (v.covered.length > 0) out.push(`Under his ink, the next to be drawn first: ${andList(v.covered.map((c) => c.name))}.`);
   if (h.dark) out.push("It is dark: its numbers do not show until your floor glows.");
   const first = v.arrivals.find((x) => x.every);

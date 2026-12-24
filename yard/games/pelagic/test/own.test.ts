@@ -998,9 +998,9 @@ describe("The Flasher", () => {
     return w.s.mana;
   };
 
-  it("takes the color she spent most mana on, by the whole cost of the cards of it, and says which before the turn ends", () => {
+  it("takes the colour she spent most mana on, by the whole cost of the cards of it, and says which before the turn ends", () => {
     const w = deep().cast("krill").cast("grouper").cast("nip", { at: "hunter" });
-    // The Bosun's cost is 2, one of it Drift; the Nip is of no color.
+    // The Bosun's cost is 2, one of it Drift; the Nip is of no colour.
     expect(blind(w)).toEqual({ spent: { glow: 1, drift: 2, heat: 0 }, now: [], next: ["drift"] });
     const heard = saidAs(w, () => expect(next(w)).toEqual({ glow: 3, drift: 0, heat: 0, any: 0 }));
     expect(heard).toContain("The Flasher blinds you to Drift: two of your sources give no mana next turn.");
@@ -1009,7 +1009,7 @@ describe("The Flasher", () => {
     expect(next(w)).toEqual({ glow: 3, drift: 2, heat: 0, any: 0 });
   });
 
-  it("takes neither of two colors she spent as much on, none where she spent nothing on a color, and a card of two counts for both", () => {
+  it("takes neither of two colours she spent as much on, none where she spent nothing on a colour, and a card of two counts for both", () => {
     const even = deep().cast("krill").cast("sea-cucumber");
     expect([blind(even).next, next(even)]).toEqual([[], { glow: 3, drift: 2, heat: 0, any: 0 }]);
     expect(blind(deep().cast("nip", { at: "hunter" })).next).toEqual([]);
@@ -1017,7 +1017,7 @@ describe("The Flasher", () => {
     expect(blind(deep().cast("salp").cast("krill"))).toMatchObject({ spent: { glow: 3, drift: 2 }, next: ["glow"] });
   });
 
-  it("a source of two colors gives the other one, and one laid in the dark gives nothing", () => {
+  it("a source of two colours gives the other one, and one laid in the dark gives nothing", () => {
     const w = deep({ sources: ["dim-water", "source-glow"], hand: ["krill", "source-glow"] }).cast("krill");
     expect(next(w)).toEqual({ glow: 0, drift: 1, heat: 0, any: 0 });
     expect(fallView(w.es, w.s).sources.map((x) => x.rested)).toEqual([false, true]);
@@ -1025,7 +1025,7 @@ describe("The Flasher", () => {
     expect([w.s.mana.glow, fallView(w.es, w.s).sources.at(-1)!.rested]).toEqual([0, true]);
   });
 
-  it("at her mark a second lamp opens, and from the next turn she takes two colors, even ones too", () => {
+  it("at her mark a second lamp opens, and from the next turn she takes two colours, even ones too", () => {
     const w = deep({ floor: ["sperm-whale"], hand: ["krill", "sea-cucumber", "krill", "sea-cucumber"] });
     (w.es.enc.enemies[0]! as { hp: number }).hp = Number(/^At (\d+) health/.exec(own(w).later!)![1]) + 1;
     const heard = saidAs(w, () => w.cast("krill").cast("sea-cucumber").end([["sperm-whale", "s"]]));

@@ -55,7 +55,7 @@ function shortRule(own: Own): string {
     case "whale": return own.turned ? "Nothing is left of the whale" : "He eats of the whale each turn, and strikes harder for good";
     case "blood": return own.turned ? "He cannot stop bleeding" : "His pack bites whoever bled";
     case "steals": return own.turned ? "He takes no more" : "He takes your most expensive card";
-    case "blinds": return own.turned ? "She takes the two colors you spend most on" : "The color you spend most on gives no mana next turn";
+    case "blinds": return own.turned ? "She takes the two colours you spend most on" : "The colour you spend most on gives no mana next turn";
     case "clasp": return own.turned ? "She squeezes, and no guard stops it" : "A strike that reaches you holds on";
     default: return own.says;
   }
@@ -70,7 +70,7 @@ export const plateOf = (own: Own): Pick<Own, "says" | "later"> => ({ says: short
 export function rowOf(own: Own): string {
   // Its first half alone says nothing.
   if (own.word === "parts") return "When one falls, others strike harder";
-  if (own.word === "blinds") return own.turned ? "She takes your two top colors" : "Your most spent color goes dark";
+  if (own.word === "blinds") return own.turned ? "She takes your two top colours" : "Your most spent colour goes dark";
   const { says } = plateOf(own);
   return (says.length <= 36 ? says : says.split(/[.,;]/)[0]!).replace(/\.$/, "");
 }
