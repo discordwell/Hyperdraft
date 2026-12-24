@@ -283,7 +283,7 @@ export const PART_ROWS: Readonly<Record<PartKey, PartRow>> = {
   },
   provosts_whistle: {
     suits: (c) => rides(c.card),
-    says: () => "When a line rides on a second time, every foe loses its turn.",
+    says: () => "When a line rides on a second time, every foe loses its turn, and nobody closes in.",
     did: () => "They lose their turn",
     // Their turn, and the closing in with it, on a ride of a line that has ridden before: the first costs what it costs.
     worth: (w) => w.rides * w.ridden * w.hits,

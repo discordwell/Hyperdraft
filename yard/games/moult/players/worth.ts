@@ -19,15 +19,15 @@ export type Rates = { d: number; h: number; b: number; e: number };
 const USUAL: Readonly<Record<string, number>> = {
   holds: 35, room: 14, shedNow: 8, shedLast: 15, shedMost: 22, shedFight: 45, dropped: 13, droppedFives: 2.4, droppedHalfAgain: 20, stretch: 1.3, stretchFar: 2.2, knocked: 9, knockedAll: 13, halfWorn: 7,
   moultsNow: 0.5, moults: 2.5, moulted: 0.4, limbsLost: 1, limbsLeft: 3, limbsFight: 5, already: 0.5, cast: 14, castTens: 1.2, castHalf: 7, standing: 11, anyCast: 0.8, soft: 0.35, shelled: 0.65,
-  slips: 0.3, grips: 0.7, coming: 13, hitsComing: 2, aimCracked: 0.4, aimNext: 6, numb: 0.5, came: 10, block: 14, blow: 11, blows: 13, playedThisTurn: 2, energy: 1.2, inHand: 3, exhausted: 2, turn: 3, enemies: 1.6,
+  slips: 0.3, grips: 0.7, coming: 13, hitsComing: 2, aimCracked: 0.4, aimNext: 6, numb: 0.5, came: 10, mightBack: 4, fits: 1, winded: 0, block: 14, blow: 11, blows: 13, playedThisTurn: 2, energy: 1.2, inHand: 3, exhausted: 2, turn: 3, enemies: 1.6,
 };
 /** Of a turn, how often a lasting card's answer comes. */
 const OFTEN: Readonly<Record<string, number>> = {
-  moulted: 0.6, limb: 0.35, regrown: 0.35, missed: 0.4, hurt: 0.8, broken: 0.5, shrugged: 1.2, gone: 0.8, castBroken: 0.2, toppled: 0.2, ate: 0.2, shell: 1.4, over: 0.4, dusk: 0.9, turnStart: 1, turnEnd: 1, enemyDefeated: 0.25,
+  moulted: 0.6, limb: 0.35, regrown: 0.35, missed: 0.4, hurt: 0.8, broken: 0.5, shrugged: 1.2, gone: 0.8, castBroken: 0.2, toppled: 0.2, ate: 0.2, shell: 1.4, over: 0.4, comes: 0.35, dusk: 0.9, turnStart: 1, turnEnd: 1, enemyDefeated: 0.25,
 };
 /** What a rule of hers that holds is worth a turn, in energy; -: it costs her. */
 const RULES: Readonly<Record<string, number>> = {
-  moults: 0.7, freeMoult: 0.6, strained: -0.2, rate: 1.2, keeps: 0.6, holds: 0.1, noShell: 0, riveted: 0, dear: 0, barely: 0, unhealed: -0.1, worse: 0.1, often: 0.3, firstFree: 0.5, per: 0.5, softCheap: 0.8, softHurt: -0.6, softFree: 0.4, nest: 0.5, nestKnocked: 0.4, milk: 0.3, oil: 0.5, spare: 0.3, wedge: 0.1, stout: 0.3, unsmelt: 0.5, sets: 0.25,
+  moults: 0.7, freeMoult: 0.6, strained: -0.2, rate: 1.2, keeps: 0.6, holds: 0.1, noShell: 0, riveted: 0, dear: 0, barely: 0, unhealed: -0.1, worse: 0.1, often: 0.3, firstFree: 0.5, per: 0.5, softCheap: 0.8, softHurt: -0.6, softFree: 0.4, nest: 0.5, nestKnocked: 0.4, milk: 0.3, oil: 0.5, spare: 0.3, wedge: 0.1, stout: 0.3, unsmelt: 0.5, sets: 0.25, handless: 0.45, unwinds: 0.25, holed: 0.7,
 };
 
 type N = { readonly n: number; readonly m: number };
@@ -104,6 +104,13 @@ function add(r: Rates, effect: Effect, times: number): void {
           case "limb": r.e -= 0.35 * n * times; break;
           case "regrow": r.e += 0.35 * n * times; break;
           case "prop": r.b += 0.7 * n * times; break;
+          case "gets": r.e += 1.4 * n * times; break;
+          case "props": r.b += 0.7 * n * times; break;
+          case "mightBack": r.b += 14 * times; break;
+          case "bothMoves": break;
+          case "bothMovesAll": r.e += 0.2 * times; break;
+          case "missedMe": r.e += (n === 3 ? 2.2 : 1.4) * times; break;
+          case "wind": r.e += (n === 10 ? 2 : 1.1) * times; break;
           case "react": case "most": break;
           default: r.e += 0.35 * times;
         }
@@ -315,7 +322,7 @@ export function lookAhead(es: EncSim, stays = false): Ahead {
   foes.sort((a, b) => b.t / b.hp - a.t / a.hp);
 
   // A limb lost and a card glued are each a card not drawn, until she climbs out: soon with Shell on, later without.
-  const drawn = Math.max(0, 5 - Math.max(0, s.lost - s.spared) - (mine?.glued.length ?? 0)), thins = PACE[drawn]!, lasts = p.block >= TUNING.per ? 1.5 : 3;
+  const drawn = Math.max(0, 5 - (holdsRule(es, "handless") ? 0 : Math.max(0, s.lost - s.spared)) - (mine?.glued.length ?? 0)), thins = PACE[drawn]!, lasts = p.block >= TUNING.per ? 1.5 : 3;
   /** The fight from here with this much Might and Shell, `late` turns spent on it first, her hand as thin as it is or whole again. */
   const from = (might: number, shell: number, late: number, pace: number): Ahead => {
     let deals = Math.max(3, r.d + might * r.h);

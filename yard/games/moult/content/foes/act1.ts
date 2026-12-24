@@ -152,7 +152,7 @@ export const fights1: CaseDef[] = [
   fight(1, "a1_bitten", "Snail-hunter and Ked", "normal", "snail_hunter@squeaks", "ked"),
   late(fight(1, "a1_diggers", "Sexton and Ked", "normal", "sexton", "ked"), DEEP, { comes: ["bombardier@refills"], soon: 1 }),
   // One wide blow does for the two, and the Sexton buries what falls. (Nobody ever paid for the three alone: 100 of 100.)
-  late(fight(1, "a1_seam", "Squire and Pismires", "normal", "pismire", "pismire", "squire@watches"), DEEP, { comes: ["sexton"], soon: 1 }),
+  late(fight(1, "a1_seam", "Squire and Pismires", "normal", "pismire", "pismire", "squire@watches"), DEEP, { comes: ["sexton"], soon: 1, after: 3 }),
   // The Corpse-carrier wears their dead on its back.
   late(or(fight(1, "a1_heap", "Bombardier and Corpse-carrier", "normal", "bombardier@refills", "corpse_carrier"), "bombardier", "corpse_carrier@sticks"), DEEP, { comes: ["pismire", "pismire", "pismire"], soon: 2 }),
   // One big moult does for the pair. These two come for her while she is Soft from it.
