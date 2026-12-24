@@ -11,6 +11,7 @@
 import { hasCome, laidInPage, toCome } from "../art/coming.ts";
 import { preloadArt } from "../art/resolve.ts";
 import type { Needs } from "../game.ts";
+import type { Part } from "../ui/press-fill.ts";
 import { notBegun } from "../ui/seen-first.ts";
 import { PICTURES_MS, takes } from "./early.ts";
 
@@ -27,7 +28,7 @@ const CALM = 2;
 /** How often what the page's sheets lay in it is read, ms: a part of the script that comes meanwhile brings more of it. */
 const READS_MS = 500;
 
-/** Among what a page lacks: all of it. It says so (`[data-loading-page="bare"]`) where its part of the script is not here and it has nothing to stand there with meanwhile: it is waited for beyond its time. */
+/** Among what a page lacks: all of it. It says so (`[data-loading-page="bare"]`) where its part of the script is not here and it has nothing to stand there with meanwhile: it is waited for however long that takes, and has its time from then on, for no picture of it could be asked for sooner. */
 export const BARE = "the page";
 
 /** What a page that is drawn still lacks: the files it shows that are on their way, by name, and whether this machine is still making something for it. */
@@ -42,7 +43,9 @@ export type Looks = {
   readonly now: () => number;
   /** Calls back with the next picture the page draws. */
   readonly next: (then: () => void) => void;
-  /** Whether a picture takes long enough on this line to be missed. On any other a page waits for its files and for nothing else: a stage draws itself in as it always has. */
+  /** How long so many KB take on this line, ms. */
+  readonly takes: (kb: number) => number;
+  /** Whether a picture takes long enough on it to be missed. On any other a page waits for its files and for nothing else: a stage draws itself in as it always has. */
   readonly slow: () => boolean;
   /** How long what this machine makes may still take once the last file is here, ms. */
   readonly makes: () => number;
@@ -55,6 +58,7 @@ export type Looks = {
 export const LOOKS: Looks = {
   now: () => performance.now(),
   next: (then) => void requestAnimationFrame(then),
+  takes,
   slow: () => takes(PICTURE_KB) > PICTURES_MS,
   makes: () => MADE_MS + takes(UNTOLD_KB),
   lacks: lacking,
@@ -94,21 +98,23 @@ export function lacking(store: Staged, slow: boolean): () => Lacks {
 }
 
 /**
- * Resolves once the page just drawn is whole, at `until` at the latest, but for one that has nothing to show yet (`BARE`); null where it is whole already. `told` hears at every
- * look what is missing. What this machine makes has `makes` after the last file: the files are what the line is slow at.
+ * Resolves once the page just drawn is whole, at `until` at the latest, or `LONGEST_MS` after it had nothing to show (`BARE`);
+ * null where it is whole already. `told` hears at every look what is missing. What this machine makes has `makes` after the
+ * last file: the files are what the line is slow at.
  */
 export function untilWhole(lacks: () => Lacks, at: { readonly until: () => number; readonly told?: (l: Lacks) => void } & Pick<Looks, "now" | "next" | "makes">): Promise<void> | null {
   const first = lacks();
   if (first.files.length === 0 && !first.made) return null;
   const makes = at.makes();
   return new Promise((whole) => {
-    let [calm, files, since] = [0, "", at.now()];
+    let [calm, files, since, bare] = [0, "", at.now(), -Infinity];
     const look = (l: Lacks): void => {
       const now = at.now(), names = l.files.join(" ");
       if (names !== files) [files, since] = [names, now];
+      if (l.files.includes(BARE)) bare = now;
       calm = l.files.length === 0 && (!l.made || now - since >= makes) ? calm + 1 : 0;
       at.told?.(l);
-      if (calm >= CALM || (now >= at.until() && !l.files.includes(BARE))) return whole();
+      if (calm >= CALM || now >= Math.max(at.until(), bare + LONGEST_MS)) return whole();
       at.next(() => look(lacks()));
     };
     look(first);
@@ -122,14 +128,27 @@ export function untilWhole(lacks: () => Lacks, at: { readonly until: () => numbe
  */
 const AT_ONCE = 8;
 
+/** What has to be here before a page is drawn: resolved once it all is, or will not come, and how far each part of it has come (ui/press-fill.ts). */
+export type Needed = { readonly here: Promise<unknown>; readonly parts: readonly Part[] };
+
+/** Something on its way that tells of itself only that it is here. `kb`: what such a thing weighs. */
+export function needed(here: Promise<unknown>, kb = PICTURE_KB, now: () => number = LOOKS.now): Needed {
+  const part: Part = { kb, at: null }, on = (): void => void (part.at = now());
+  return { here: here.then(on, on), parts: [part] };
+}
+
 /** Fetches what a page needs and is not here, in its order, `AT_ONCE` at a time; null where all of it is here. */
-export function fetchNeeded(needs: Needs): Promise<unknown> | null {
-  if (needs === null || needs instanceof Promise) return needs;
-  const own = needs.filter((n) => n instanceof Promise);
-  const urls = needs.filter((n): n is string => typeof n === "string" && !hasCome(n));
-  if (own.length === 0 && urls.length === 0) return null;
+export function fetchNeeded(needs: Needs, now: () => number = LOOKS.now): Needed | null {
+  const all = needs instanceof Promise ? [needs] : (needs ?? []);
+  const own = all.filter((n) => n instanceof Promise).map((n) => needed(n, PICTURE_KB, now));
+  const files = all.filter((n) => typeof n === "string").filter((url) => !hasCome(url)).map((url): { readonly url: string; readonly part: Part } => ({ url, part: { kb: PICTURE_KB, at: null } }));
+  if (own.length === 0 && files.length === 0) return null;
+  const left = files.values();
   const lane = async (): Promise<void> => {
-    for (let url = urls.shift(); url !== undefined; url = urls.shift()) await preloadArt([url]);
+    for (const { url, part } of left) {
+      await preloadArt([url]);
+      part.at = now();
+    }
   };
-  return Promise.allSettled([...own, ...Array.from({ length: AT_ONCE }, lane)]);
+  return { here: Promise.all([...own.map((n) => n.here), ...Array.from({ length: AT_ONCE }, lane)]), parts: [...files.map((f) => f.part), ...own.flatMap((n) => n.parts)] };
 }

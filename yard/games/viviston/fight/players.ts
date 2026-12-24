@@ -55,6 +55,9 @@ export const WORTH = {
   idle: 6,
 } as const;
 
+/** What else somebody plays for, in points of blood: a count of what staying in a won fight is worth sets it (players/stay.ts). */
+export const GOAL: { of: ((s: State) => number) | null } = { of: null };
+
 /** How good this is for her, in points of blood, best asked of a turn that has ended (`forecast`). */
 export function value(k: Known, s: State, w: { readonly [K in keyof typeof WORTH]: number } = WORTH): number {
   if (s.over === "lost") return -300 - s.foes.reduce((n, f) => n + f.hull, 0) + s.turn;
@@ -73,6 +76,7 @@ export function value(k: Known, s: State, w: { readonly [K in keyof typeof WORTH
     v += one * often * share + (won ? 0 : x.n * 0.1 * share);
   }
   for (const u of s.earned) if (typeof u["n"] === "number") v += u.v === "containers" ? w.crate * u["n"] : u.v === "pay" ? -w.crate * u["n"] : u.v === "days" ? 0 - w.light * Math.abs(u["n"]) : 0;
+  if (GOAL.of !== null) v += GOAL.of(s);
   if (won) return v + w.won;
   for (const a of s.arms) if (a.stuck !== null) v -= w.stuck;
   // A hand that is out keeps its place, so nobody comes there: that is the loss, once for each turn it is out. The next is lost by not being free.

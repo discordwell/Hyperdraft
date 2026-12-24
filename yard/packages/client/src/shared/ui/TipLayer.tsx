@@ -204,6 +204,9 @@ const termsOnce = (text: string): readonly CompiledTerm[] => [...new Set(termsIn
 const faceAt = (anchor: HTMLElement): HTMLElement | null => (typeof anchor.querySelector !== "function" ? null : anchor.matches(FACE) ? anchor : anchor.querySelector<HTMLElement>(FACE));
 const FACE = ".enc-card, .face";
 
+/** The line over the card another leaves in your deck, in px. */
+const LEAVES = 20;
+
 /** How long a word's meaning stands before him to be counted as read. */
 const READ_MS = 1000;
 
@@ -217,7 +220,9 @@ const READ_MS = 1000;
  */
 function CardPart(props: { readonly face: CardFaceView; readonly marks: readonly string[]; readonly only: readonly string[] | null | undefined; readonly held: boolean; readonly anchor: HTMLElement; readonly phone: boolean; readonly room: number; readonly line: ReactNode; readonly wiki: ReactNode }) {
   const store = useContext(StoreContext);
-  const { now, up } = upgradeOf(props.face);
+  const { now, up: better } = upgradeOf(props.face);
+  // A card whose better self says and gives the same is shown once.
+  const up = better !== null && better.text === now.text && better.cost === now.cost && better.symbols.join() === now.symbols.join() ? null : better;
   const { w, h } = skin.card.wide;
   const drawn = faceAt(props.anchor);
   const seen = drawn !== null && drawn.hasAttribute("data-upgraded") === props.face.upgraded;
@@ -270,16 +275,19 @@ function CardPart(props: { readonly face: CardFaceView; readonly marks: readonly
         {leaves}
       </>
     );
-  const face = (f: CardFaceView, was?: CardFaceView) => (
-    <div style={{ position: "relative", width: Math.round(w * k), height: Math.round(h * k), flex: "none" }}>
-      <div style={{ position: "absolute", left: 0, top: 0, transform: `scale(${k})`, transformOrigin: "0 0" }}>
-        <Card face={f} was={was} act={act} w={w} h={h} tips tip={false} textFloor={props.phone ? PHONE.rules / k : undefined} scale={k} />
+  const face = (f: CardFaceView, was?: CardFaceView, at = k) => (
+    <div style={{ position: "relative", width: Math.round(w * at), height: Math.round(h * at), flex: "none" }}>
+      <div style={{ position: "absolute", left: 0, top: 0, transform: `scale(${at})`, transformOrigin: "0 0" }}>
+        <Card face={f} was={was} act={act} w={w} h={h} tips tip={false} textFloor={props.phone ? PHONE.rules / at : undefined} scale={at} />
       </div>
     </div>
   );
+  // The price of the one that has no better self stands where that would, beside it. Regression (a first player on a phone,
+  // 2026-12-24): Sign It stood beside Sign It+, word for word the same, and the paper it leaves was under the window's edge.
+  const price = up === null && left.length === 1 ? left[0]! : null;
   return (
     <div data-explain-card={props.face.card} style={{ display: "flex", gap: 12, alignItems: "flex-start", marginTop: 4 }}>
-      {(up !== null || !seen) && (
+      {(up !== null || !seen || price !== null) && (
         <div data-upgrades={up === null ? undefined : ""} data-upgrade-faces="" style={{ display: "flex", gap: 10, alignItems: "center", flex: "none" }}>
           {!seen && face(now)}
           {up !== null && (
@@ -287,17 +295,23 @@ function CardPart(props: { readonly face: CardFaceView; readonly marks: readonly
               {face(up, now)}
             </div>
           )}
+          {price !== null && (
+            <div data-leaves="" data-leaves-card={price.card}>
+              <div style={{ fontSize: "var(--fs-sm)", lineHeight: `${LEAVES}px`, height: LEAVES }}>It leaves this in your deck:</div>
+              {face(price, undefined, k - LEAVES / h)}
+            </div>
+          )}
         </div>
       )}
       <div style={{ width: COLUMN * useTextFactor(), minWidth: 0 }}>
         {props.line}
-        {up === null && (
+        {better === null && (
           <div data-upgrades-none="" style={{ fontSize: "var(--fs-sm)", fontStyle: "italic", marginTop: 4 }}>
             {props.face.upgraded ? "Already upgraded." : "It has no upgrade."}
           </div>
         )}
         {means}
-        {leaves}
+        {price === null && leaves}
         {props.wiki}
       </div>
     </div>
@@ -374,8 +388,9 @@ function Explanation(props: { readonly open: Open; readonly place: At | null; re
     </div>
   );
   // At the foot of what is shown, however far the words over it run: on a phone a card's five words ran it out of sight.
+  // `bottom: 0` is where it lies by itself: any more lifts it, and the paper round it, onto the words' plates over it.
   const wiki = page !== null && (
-    <button type="button" data-tip-wiki={page} onClick={() => tips.wiki(page)} style={{ display: "block", width: "100%", minHeight: tap, marginTop: 8, position: "sticky", bottom: 4, boxShadow: "0 0 0 5px var(--paper)" }}>
+    <button type="button" data-tip-wiki={page} onClick={() => tips.wiki(page)} style={{ display: "block", width: "100%", minHeight: tap, marginTop: 10, position: "sticky", bottom: 0, boxShadow: "0 0 0 5px var(--paper)" }}>
       WIKI
     </button>
   );
@@ -524,10 +539,12 @@ export function TipLayer(props: { readonly height: number }) {
           by(placeUnderBars(rel(root.el.getBoundingClientRect()), all(host, BARS), sized, room));
           continue;
         }
-        const offers = root.words.card !== undefined && root.pinned ? null : root.el.closest?.("[data-region=options]");
-        const one = offers == null ? undefined : [...offers.children].find((c) => c.contains(root.el));
-        if (offers != null && one !== undefined) {
-          by(placeByOffers(rel(one.getBoundingClientRect()), [...offers.children].filter((c) => c !== one).map((c) => rel(c.getBoundingClientRect())), sized, room));
+        // Cards to choose from, and those a scry lays out.
+        const offers = root.words.card !== undefined && root.pinned ? null : root.el.closest?.("[data-region=options], [data-region=scry-panel]");
+        const offered = offers == null ? [] : offers.matches("[data-region=options]") ? [...offers.children] : [...offers.querySelectorAll("[data-scry-card], [data-scry-by]")];
+        const one = offered.find((c) => c.contains(root.el));
+        if (one !== undefined) {
+          by(placeByOffers(rel(one.getBoundingClientRect()), offered.filter((c) => c !== one).map((c) => rel(c.getBoundingClientRect())), sized, room));
           continue;
         }
         if (held != null && inRow !== null) {

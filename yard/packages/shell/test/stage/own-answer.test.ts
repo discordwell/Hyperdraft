@@ -77,6 +77,16 @@ describe("a figure that answers a blow with its own body", () => {
     expect(ready(3300)).toBe("claw");
   });
 
+  // Regression (2026-12-24): Velvet, held up at 1 health, stood as if nothing held her from her next blow to the fight's end.
+  it("stands so through its own blow and after it where it has no other way to stand", () => {
+    const d = new Director({ ...tableEnv(fixtureTable({ looks: { duelist: { hit: "own", defeat: "stays" } } })), gait: () => ({ stride: 90, jolt: 4 }), strikes: () => true });
+    const hangs = (t: number) => d.place(scene([{ id: "e0", x: 700, weight: "small", ready: "held", staysReady: true }]), t);
+    hangs(0);
+    d.beat({ beat: "attack", who: E(0), at: ["hero" as FigureId], hits: 1, swing: "blow", weight: "medium" }, 1000, 400, []);
+    hangs(1600);
+    expect([900, 1100, 1600, 3000].map((t) => d.toldOf(d.rigs.get(E(0))!, t)?.ready)).toEqual(["held", "held", "held", "held"]);
+  });
+
   it("is told of the way it is on, and that it has just come to the end of it", () => {
     const d = stage("own");
     const at = (x: number, t: number) => d.place(scene([{ id: "e0", x, weight: "small" }]), t);

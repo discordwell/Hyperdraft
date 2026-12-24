@@ -17,6 +17,9 @@ export function runStatics<K extends StaticModKind>(game: Game, run: Pick<RunSta
 /** Whether something you carry keeps everybody who is still to come out of the fight, but the one it is about (`isAbout`). */
 export const nobodyComes = (game: Game, run: Pick<RunState, "relics">): boolean => run.relics.length > 0 && runStatics(game, run, "arrivals").some((s) => s.first === "never");
 
+/** How many turns later the first wave with a turn of its own comes, by what you carry. */
+export const laterFirst = (game: Game, run: Pick<RunState, "relics">): number => runStatics(game, run, "arrivals").reduce((n, s) => n + (s.first === "never" ? 0 : s.first.later), 0);
+
 /** Whether a Defeat step names him. He comes whatever keeps others out: the case could not be closed without him. */
 export const isAbout = (def: CaseDef, enemy: EnemyId): boolean => caseSteps(def).some((s) => s.goals.some((g) => g.goal === "defeat" && g.enemy === enemy));
 

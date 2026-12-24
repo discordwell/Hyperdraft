@@ -16,7 +16,7 @@ type Post = { readonly hull?: number; readonly pull?: number; readonly shots?: r
 const board = ({ rank = "fight", act = 1, foes, ...o }: Omit<Board, "foes"> & { readonly foes: readonly Post[]; readonly rank?: Rank; readonly act?: number }): State => {
   const s = laid({ ...o, foes: foes.map(({ shots = [], ...f }) => ({ ...f, acts: shots.map((x) => ({ t: "shot", ...x })) })) });
   const uid = <A extends { readonly id: string }>(a: A) => ({ ...a, uid: `u${a.id.slice(1)}` });
-  return { ...s, rank, act, arms: s.arms.map(uid), deck: s.deck.map(uid) };
+  return { ...s, rank, act, arms: s.arms.map(uid), deck: s.deck.map(uid), gone: s.gone.map(uid) };
 };
 const hull = (s: State, id: string): number | undefined => s.foes.find((f) => f.id === id)?.hull;
 const arm = (s: State, id: string) => s.arms.find((a) => a.id === id);
@@ -362,12 +362,26 @@ describe("Wisdom Tooth", () => {
     expect(won("", {}).earned).toEqual([]);
     expect(won("", { rank: "boss", act: 3 }).earned).toEqual([]);
   });
-  it("does not when it holds nothing", () => {
-    expect(press(board({ hand: ["wisdomTooth", "palm"], foes: [{ hull: 3 }], rank: "hard" }), "grab:a1:f1", "end").earned).toEqual([]);
+  it("does so wherever it lies: it had to hold, and the deck was gone through for it (asked for so, 2026-12-24)", () => {
+    const at = (o: Partial<Parameters<typeof board>[0]>, ...keys: string[]): unknown => press(board({ hand: ["palm"], foes: [{ hull: 3 }], rank: "hard", ...o }), ...keys, "end").earned.map((u) => u.v);
+    expect(at({ hand: ["palm", "wisdomTooth"] }, "grab:a0:f1")).toEqual(["lose", "parts"]);
+    expect(at({ deck: ["wisdomTooth"] }, "grab:a0:f1")).toEqual(["lose", "parts"]);
+    expect(at({ gone: ["wisdomTooth"] }, "grab:a0:f1")).toEqual(["lose", "parts"]);
+    expect(at({ hand: ["giveAHand", "wisdomTooth"], foes: [{ hull: 8 }] }, "throw:a1:f1")).toEqual(["lose", "parts"]);
+    expect(at({ hand: ["palm", "wisdomTooth", "wisdomTooth"] }, "grab:a0:f1")).toEqual(["lose", "parts", "lose", "parts"]);
   });
-  it("Early: after any fight of seven turns", () => {
-    expect(won("+own", { turn: 6 }).earned).toEqual([]);
-    expect(won("+own", { turn: 7 }).earned).toEqual(out);
+  it("a Mimic Bud that is its copy for this fight stays a Mimic Bud", () => {
+    const s = press(board({ hand: ["growingPains", "wisdomTooth", "palm"], foes: [{ hull: 3 }], rank: "hard", crates: 1 }), "grab:a1:c0", "grab:a0:a1", "grab:a2:f1", "end");
+    expect(s.earned.filter((u) => u.v === "lose")).toEqual([{ v: "lose", id: "wisdomTooth", uid: "u1" }]);
+  });
+  it("Early: after any fight that is won, but for the last of a run", () => {
+    expect(won("+own", { turn: 1 }).earned).toEqual(out);
+    expect(won("+own", { rank: "hard" }).earned).toEqual(out);
+    expect(won("+own", { rank: "boss", act: 3 }).earned).toEqual([]);
+  });
+  it("Nested: never", () => {
+    expect(won("+metal", { rank: "hard" }).earned).toEqual([]);
+    expect(won("+both", {}).earned).toEqual(out);
   });
   it("Impacted: three more grip for each rare part she has, wherever it lies", () => {
     const s = press(board({ hand: ["wisdomTooth+metal:1"], deck: ["lap", "palm", "churchOrgan"], foes: [{}] }), "grab:a0:f1", "end");

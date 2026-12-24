@@ -72,7 +72,7 @@ export const EXACT_PARTS: Readonly<Record<string, Exact>> = {
   },
   hug: {
     as: "For the rest of the fight, and never under 1. Its grip catches like that of any hand. If the ship is caught only by what is lost as the turn ends, it still acts on that turn. On anything but a ship it is a plain hand.",
-    own: "The pull can now fall to 0. From then on that ship is caught for good, whether a hand is on it or not. With no hand on it, it stands in front of nothing, and its wreck is in nobody's hand.",
+    own: "The pull can now fall to 0. The ship breaks in that moment, before the ships act, however much hull it has left, and its wreck is in the strongest hand on it. A ship that has no hull stays caught for the rest of the fight instead.",
     metal: "Every blow of that ship is smaller by all the pull this hand has taken from it, for the rest of the fight.",
   },
   holdStill: {
@@ -243,7 +243,7 @@ export const EXACT_PARTS: Readonly<Record<string, Exact>> = {
     metal: "Its whole number on each ship, whichever hand throws it.",
   },
   tinOpener: {
-    as: "Once, when it takes hold. The piece is a wreck of that ship, with its own number, and pays like any wreck. If it breaks the ship, the ship's real wreck is in this hand and there is no second one. On anything else it is a plain hand.",
+    as: "Once, when it takes hold. The piece is a wreck of that ship, with its own number. It pays if that ship had lost no hull in this fight before; one that has mended since was hurt all the same. If it breaks the ship, the ship's real wreck is in this hand and there is no second one. On anything else it is a plain hand.",
     own: "What the ship loses and what the piece weighs, both. A ship that cannot be caught has no pull: it loses no more than without this.",
     metal: "One throw, by any hand, at any time in this fight. The ship is hurt twice as much. What is thrown loses no more than it would. Taken hold of again, the ship has a hole again.",
   },
@@ -319,9 +319,9 @@ export const EXACT_PARTS: Readonly<Record<string, Exact>> = {
     metal: "Before it acts. The gift is then gone.",
   },
   wisdomTooth: {
-    as: "It must be holding something as the fight ends. You choose one of the rare parts you are shown. It takes the same cubicle.",
-    own: "In that turn or later.",
-    metal: "All you have in this fight, wherever they lie.",
+    as: "Wherever it lies as that fight is won: in play, in the deck, among the spent, or thrown away. You choose one of the rare parts you are shown. It takes the same cubicle.",
+    own: "The next one you win, for then it is replaced.",
+    metal: "All you have in this fight, wherever they lie. It is never replaced.",
   },
   churchOrgan: {
     as: "Its own throw first, then the containers one after another. If that ship breaks, the others go at the one with the least hull, and all come back too, each with the number it had. If it does not break, all that fly are gone. When the last ship breaks, the rest stay in your bays.",

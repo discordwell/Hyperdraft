@@ -198,6 +198,8 @@ export const PICKS = {
   /* it said "Grow" there, as for a new part (one word for one act: decided by the lead, 2026-12-24) */ better: pick("Make better", (name) => `Make ${name} better`), way: pick("Choose", (name) => `Choose ${name}`),
   home: pick("Leave here", (name) => `Leave ${name} here`), send: pick("Send out", (name) => `Send ${name} out`), use: pick("Use up", (name) => `Use ${name} up`), loose: pick("Cut loose", (name) => `Cut ${name} loose`), eat: "Eat", strip: "Strip",
 } as const;
+/** What a press has done, on the very place that was pressed, as long as that takes no other (`move/did.ts`). "Taken", "Hired" and "Grown" in these very words (asked for so, 2026-12-24). */
+export const DID = { taken: "Taken", hired: "Hired", grown: "Grown", eaten: "Eaten", stripped: "Stripped", aboard: "Aboard", better: "Made better", left: "Left here", sent: "Sent out", used: "Used up", loose: "Cut loose", done: "Done" } as const;
 export const PARTS = { grow: "What do you grow?", signal: "Take one", none: "None of them" } as const;
 export const FURTHER = {
   title: "Which part gets better?", ways: "Which way?", own: "Your own way", metal: "The metal's way",
@@ -269,7 +271,7 @@ export const FIGHT = { end: { title: "End the turn", line: "Then the ships do wh
   take: { title: "Take what you hold", line: "What your hands hold comes along. The rest is lost." },
   /** Under a button that says what comes next, where nothing she holds pays. */
   none: "Nothing is left to take.",
-  in: { title: "Go in", line: "The last ship is broken." }, lost: { title: "This kills you", line: "Too little blood is left for the end of this turn. Hold a wound, or stop a blow." } } as const;
+  in: { title: "Go in", line: "The last ship is broken." }, /** On the button of a turn that wins: what still bleeds comes first (reported 2026-12-24). */ bleeds: (n: number): string => `Your wounds bleed ${n} first.`, lost: { title: "This kills you", line: "Too little blood is left for the end of this turn. Hold a wound, or stop a blow." } } as const;
 export const SAID = {
   blood: (n: number): string => (n > 0 ? `${n} blood back` : `${-n} blood lost`),
   behind: (n: number): string => `${boxes(n)} found no cubicle and ${n === 1 ? "was" : "were"} left behind.`,

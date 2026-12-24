@@ -129,6 +129,8 @@ export type Foe = {
   turns: number;
   /** Hull it has lost this turn. */
   lost: number;
+  /** It has lost some since the fight began, though it may have mended since. */
+  hurt?: true;
   /** Ends of turns, one after another, on which it lost none. */
   whole: number;
   /** Things it has taken. They drift when it is caught or broken; those with `gift` 1 only when it is broken. `ticks` 1: when it next acts it loses the thing's number, and the thing is gone. */
@@ -214,6 +216,8 @@ export type State = {
   lets?: number;
   /** Hands to go among the spent as the turn ends. */
   later: readonly Card[];
+  /** Hands of hers that were thrown away for the rest of the fight. */
+  flown?: readonly Card[];
   /** Ships of this fight that are still to come. `in`: with the how manieth turn from now; `slot`: the place kept for it, or, from `RULES.row` on, where it waits behind the row. Left out: a fight from a build where all were there at once. */
   comes?: readonly Coming[];
   /** What each kind of ship has cost her in this fight, in blood: its blows, what its wounds bled, its burns. A fight saved before 24 December 2026 has none. */
@@ -453,6 +457,8 @@ export type Hooks<N = Numbers, W = Hand, S = Card> = {
   fightStart?(c: C, a: S, n: N): void;
   /** The fight is won. For a part: it is in her hand now. */
   fightEnd?(c: C, a: W, n: N): void;
+  /** The fight is won. For a part: `card` is its card, wherever that lies, thrown away or not. */
+  won?(c: C, card: S, n: N): void;
   /** It lies in the deck or among the spent (`where`) as this happens. true: it answered, and no other does. */
   lying?(c: C, card: Card, n: N, m: Stir, where: "deck" | "gone"): boolean | void;
 
@@ -570,6 +576,8 @@ export type PartOf<N> = {
   /** Absent: it cannot grow further. */
   readonly own?: PartWay<N>;
   readonly metal?: PartWay<N>;
+  /** All its words once it has grown both ways, where the words of the two ways one after the other make no sense. */
+  readonly both?: string;
   readonly now?: Showing<N>;
   /** The only parts whose hands its rule is about. Where it is offered it says which of them are hers, and that it gives nothing with her hands if none is: "takes no place" was read as said of the part itself, and it was bought for nothing (asked for so, 2026-12-24). */
   readonly about?: readonly string[];

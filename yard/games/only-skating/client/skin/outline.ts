@@ -34,7 +34,7 @@ export function outlineOf(key: string, waits: Pick<Cast, 'stale' | 'comes'>, pos
   if (outline === null) throw new Error(`${name} has a body and no outline: run art/spans/outlines.test.ts`);
   if (posed !== null) return { ...carried(posed, outline), ...waits };
   const root = new Group().add(outline), way = wayOf(name), stands: Cast['animate'] = () => {};
-  const { strikes: _, ...on } = way === null ? { animate: stands } : goes(way, root, stands);
+  const { strikes: _, ...on } = way === null ? { animate: stands } : goes(way, name, root, stands);
   const cast: Cast = { root, trails: false, ...on, ...waits };
   return name.includes('bailiff') ? { ...cast, ...leaving(cast, root) } : cast;
 }

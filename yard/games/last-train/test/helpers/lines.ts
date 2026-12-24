@@ -2,11 +2,11 @@
 // stands as a turn ends. Two lines with the same cards on the same draws show what a fight asks: the one that answers it
 // ends with more of Daisy's health than the one that does not (test/foes/).
 
-import type { Action, GameState } from "../../../../packages/core/src/index.ts";
+import type { Action, CardId, GameState } from "../../../../packages/core/src/index.ts";
 import { step } from "../../../../packages/core/src/index.ts";
 import { game } from "../../content/index.ts";
 import type { CardKey, FightKey } from "../../content/keys.ts";
-import { CARDS, card, fight } from "../../content/keys.ts";
+import { BOTTLE_KEYS, CARDS, bottle, card, fight } from "../../content/keys.ts";
 import { layPayload } from "../../mechanics/train/lays.ts";
 import { TRAIN_TUNING } from "../../mechanics/train/tuning.ts";
 import type { Lever } from "../../mechanics/types.ts";
@@ -17,6 +17,8 @@ import { encOf } from "./ahead.ts";
 /** The foes standing as a line reads them, in board order. */
 export type Standing = { readonly uid: number; readonly kind: string; readonly hp: number; readonly shows: string };
 export type Line = {
+  /** Whether she drinks the bottles in her hand this turn (Doctor Sulfur's), before anything else; she drinks none where it does not say. */
+  readonly drinks?: (foes: readonly Standing[], turn: number) => boolean;
   /** What is laid, and on which carriage: "brace@3". Tried in this order as a turn starts, a rule as often as it can be. */
   readonly lays: readonly `${CardKey}@${number}`[];
   /** Lays made in a turn at the most; as many as the energy pays for where it does not say. */
@@ -43,12 +45,14 @@ export function plays(key: FightKey, deck: readonly CardKey[], line: Line, seed:
     if (r.ok) s = r.state;
     return r.ok;
   };
-  const inHand = (k: CardKey): number | undefined => encOf(s)?.piles.hand.find((h) => s.run.deck[h.uid]!.card === card(k))?.uid;
+  const held = (id: CardId): number | undefined => encOf(s)?.piles.hand.find((h) => s.run.deck[h.uid]!.card === id)?.uid;
+  const inHand = (k: CardKey): number | undefined => held(card(k));
   const foes = (): Standing[] => encOf(s)!.enemies.filter((e) => e.hp > 0).map((e) => ({ uid: e.uid, kind: e.enemy, hp: e.hp, shows: game.content.enemies[e.enemy]!.pattern.actions.find((a) => a.id === e.intent!.action)!.name }));
   for (let turn = 1; turn <= 25; turn++) {
     const notch = line.lever?.(turn, Object.keys(trainOf(s)!.cars).length) ?? "end";
     /** Whether a card leaves the energy for the notch. */
     const spare = (k: CardKey): boolean => notch === "end" || encOf(s)!.player.energy - CARDS[k].cost[0] >= PULL[notch];
+    if (line.drinks?.(foes(), turn) === true) for (const k of BOTTLE_KEYS) for (let uid = held(bottle(k)); uid !== undefined && tries({ t: "play", card: uid as never, target: null }); uid = held(bottle(k)));
     let laid = 0;
     for (const rule of line.lays) {
       const [k, f] = rule.split("@") as [CardKey, string];

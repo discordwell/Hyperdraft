@@ -127,7 +127,6 @@ export function bedsFor(w: Where): Beds {
   if (w.shop === true || w.screen === "fence") return { music: "drunken-saloon", ambience: "bar", rain: false };
   switch (w.screen) {
     case "title":
-    case "tellers":
     case "over":
       return { music: "once-in-a-while", ambience: "air.street", rain };
     case "board":

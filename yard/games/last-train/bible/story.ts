@@ -83,6 +83,8 @@ const cast: Bible["cast"] = [
   { id: "boss-1", name: "the Hangman", role: "boss", gone: "a1-close", want: "never once to go back empty", fear: "an empty hook", voice: ["I'll just take the train, one carriage at a time."] },
   // A gambling boat, and the other one who may wait at the end of the first act.
   { id: "boss-1b", name: "the Riverboat Queen", role: "boss", want: "one more hand", fear: "somebody who can count", voice: ["Double or nothing, sugar."] },
+  // A quack with a wagon show, and another who may wait there.
+  { id: "boss-1c", name: "Doctor Sulfur", role: "boss", want: "a crowd", fear: "his own medicine", voice: ["On the house, folks! What you leave, I drink."] },
   // The Company Town speaks for itself, through loudspeakers on poles all over the works.
   { id: "boss-2", name: "the Company Town", role: "boss", gone: "a2-close", want: "output", fear: "stopping", voice: ["Every model is an improvement on the last."] },
   // A furnace on wheels, and the other one who may wait at the end of the Steerworks.
@@ -121,6 +123,7 @@ const facts: Bible["facts"] = [
   { id: "world.guard", says: "The line runs up and out over the Devil's cattle guard." },
   { id: "boss-1.tie", says: "The Hangman Express is the Devil's, and he sends it after her.", tie: { from: "boss-1", to: "villain", how: "serves" } },
   { id: "boss-1b.tie", says: "The Riverboat Queen is the Devil's own gambling boat, and he sends her after the train.", tie: { from: "boss-1b", to: "villain", how: "serves" } },
+  { id: "boss-1c.tie", says: "Doctor Sulfur's medicine show is on the Devil's payroll, and he sends it after the train.", tie: { from: "boss-1c", to: "villain", how: "serves" } },
   { id: "boss-1.harm", says: "The Hangman Express took the back carriage with Buck in it.", harm: { by: "boss-1", to: "ox" } },
   { id: "boss-2.tie", says: "The Company Town is the Devil's works, and he sets it on her.", tie: { from: "boss-2", to: "villain", how: "serves" } },
   { id: "boss-2b.tie", says: "Old Bessemer is the Devil's own furnace, and he sets it on her.", tie: { from: "boss-2b", to: "villain", how: "serves" } },
@@ -130,7 +133,7 @@ const facts: Bible["facts"] = [
   { id: "turn.mask", says: "In the last act the Devil drops the cattleman: no joke, no offer and no \"ma'am\". He rides beside the train without a word, as tall as the engine, until he comes for the cab." },
   { id: "world.rim", says: "At the rim the cows who walked all the way up stand at the cattle guard, and not one will step on it." },
   { id: "villain.herd", says: "He wants the herd aboard back as well as the engine." },
-  { id: "end.guard", says: "The train rolls out over the cattle guard, and the Devil's horse will not cross it." },
+  { id: "end.guard", says: "The train rolls out over the cattle guard, and the Devil can't cross it, on his horse or on foot." },
 ];
 
 // ---- 7.1 Act 1, the Low Country -------------------------------------------------------------------------------------
@@ -179,13 +182,14 @@ const act1: Scene[] = [
   // The first offer. It plays as the train reaches the junction, whichever stop it takes there.
   {
     key: "a1-mid", act: 1, day: 6, slot: "midpoint", title: "The Devil Rides Up", fight: false,
-    meets: meet(["boss-1", "villain"], ["boss-1b", "villain"]), states: ["boss-1.tie", "boss-1b.tie"],
+    meets: meet(["boss-1", "villain"], ["boss-1b", "villain"], ["boss-1c", "villain"]), states: ["boss-1.tie", "boss-1b.tie", "boss-1c.tie"],
     opening: shown("he rides up beside the engine on the black horse, in no hurry"),
     lines: [
       say("villain", "Pull in at the next pen, ma'am, and I'll give you the best one I've got."),
       say("player", "No."),
       say("villain", "Then I'll send my Hangman Express.", { boss: "a1-boss" }),
       say("villain", "Then I'll send the Riverboat Queen.", { boss: "a1-boat" }),
+      say("villain", "Then I'll send Doctor Sulfur.", { boss: "a1-show" }),
     ],
     close: shown("he touches his hat and drops back"),
   },
@@ -214,6 +218,13 @@ const act1: Scene[] = [
     opening: say("boss-1b", "Double or nothing, sugar."),
     lines: [say("boss-1b", "I'm broke.")],
     close: shown("the paddle boat aground on the bank, her lamps going out"),
+  },
+  // He hands out free bottles, and his first line says what becomes of one that is left.
+  {
+    key: "a1-show", act: 1, day: 12, slot: "boss", group: "boss-1", title: "Doctor Sulfur's Medicine Show", fight: true,
+    names: { people: ["boss-1c"] },
+    opening: say("boss-1c", "On the house, folks! What you leave, I drink."),
+    close: say("stoker", "He fell off the wagon."),
   },
   // 8.2: the closing.
   {
@@ -398,9 +409,23 @@ const act3: Scene[] = [
   // has (client/said.ts), and one as he falls: her name, for the first time, and what he has wanted all along. (A
   // player's look, 2026-12-21: "He said nothing that I saw... no defeat, no last word.")
   {
-    key: "a3-boss", act: 3, day: 12, slot: "boss", title: "The Devil Himself", fight: true,
+    key: "a3-boss", act: 3, day: 12, slot: "boss", group: "boss-3", title: "The Devil Himself", fight: true,
     opening: say("villain", "End of the line, nine hundred and four.", { when: "as he comes alongside, his hand out for the cab" }),
     lines: [say("villain", "Daisy. Stop the train.", { when: "as he goes off the front of the train, thrown from the carriage he stood on" })],
+    close: shown("the rim ahead"),
+  },
+  // The same man at his dinner, on the track beside hers. He says the same two things.
+  {
+    key: "a3-table", act: 3, day: 12, slot: "boss", group: "boss-3", title: "The Devil on the Midnight Special", fight: true,
+    opening: say("villain", "End of the line, nine hundred and four.", { when: "as his table stops beside her, over an empty plate" }),
+    lines: [say("villain", "Daisy. Stop the train.", { when: "as his own train leaves without him and he falls back past the caboose" })],
+    close: shown("the rim ahead"),
+  },
+  // The same man in the moon over her train, putting it out and lighting it by its cord. He says the same two things.
+  {
+    key: "a3-night", act: 3, day: 12, slot: "boss", group: "boss-3", title: "The Devil in the Moon", fight: true,
+    opening: say("villain", "End of the line, nine hundred and four.", { when: "as he stands in the full moon, before he puts it out" }),
+    lines: [say("villain", "Daisy. Stop the train.", { when: "as he hangs from its cord before her engine, one hand held out flat" })],
     close: shown("the rim ahead"),
   },
   // 8.4: five pictures, no fight. The owner's line is paid back clause by clause, and a phrase of his first message is the Devil's
@@ -452,11 +477,14 @@ export const story: Bible = {
     bosses: [
       { act: 1, boss: "boss-1", scene: "a1-boss", why: ["boss-1.tie", "boss-1.harm"] },
       { act: 1, boss: "boss-1b", scene: "a1-boat", why: ["boss-1b.tie"] },
+      { act: 1, boss: "boss-1c", scene: "a1-show", why: ["boss-1c.tie"] },
       { act: 2, boss: "boss-2", scene: "a2-boss", why: ["boss-2.tie"] },
       { act: 2, boss: "boss-2b", scene: "a2-furnace", why: ["boss-2b.tie"] },
       { act: 2, boss: "boss-2c", scene: "a2-copies", why: ["boss-2c.tie"] },
       // The last boss is the villain himself (LN220).
       { act: 3, boss: "villain", scene: "a3-boss", why: ["villain.bought", "villain.herd"] },
+      { act: 3, boss: "villain", scene: "a3-table", why: [] },
+      { act: 3, boss: "villain", scene: "a3-night", why: [] },
     ],
     must: ["hook.died", "hook.stole", "hook.road", "villain.bought", "world.guard", "world.rim", "turn.mask", "end.guard"],
     // 7.4: one turn, of tone. The courteous cattleman of two acts stops joking, and what rides beside her is the

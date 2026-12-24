@@ -11,8 +11,8 @@ import type { GameState } from "../../../../packages/core/src/index.ts";
 import type { ShellClient } from "../../../../packages/shell/node/load.ts";
 import { loadClientWith } from "../../../../packages/shell/node/load.ts";
 
-/** A picture and the number on it, or null for one with no number. */
-export type Sign = { readonly glyph: string; readonly n: number | null };
+/** A picture and the number on it, or null for one with no number; `struck` where a line goes through it, for it will not come. */
+export type Sign = { readonly glyph: string; readonly n: number | null; readonly struck?: true };
 export type Signs = {
   /** The line of the tooltip a thing on the page opens, by the tooltip's title; null where nothing on it has that title. */
   readonly says: (title: string) => string | null;
@@ -24,7 +24,7 @@ export type Signs = {
   readonly struck: (flatcar: number) => readonly Sign[];
   /** The pictures by a foe's health. */
   readonly beside: (foe: number) => readonly Sign[];
-  /** The number after a foe's health, what the turn leaves it, null where none is drawn; and whether a skull is drawn for it, on its body or last in its row. */
+  /** The number after a foe's health, what the turn leaves it, null where none is drawn; and whether a skull is drawn on its body. */
   readonly left: (foe: number) => { readonly n: number; readonly skull: boolean } | null;
 };
 
@@ -42,7 +42,7 @@ export const clientEngine = async (): Promise<ShellClient["engine"]> => (await l
 /** A run left after some presses and opened again (client/test/page-at.tsx `closedAndOpened`). */
 export const closedAndOpened = async (...of: Parameters<PageAt["closedAndOpened"]>): Promise<ReturnType<PageAt["closedAndOpened"]>> => (await loaded()).other.closedAndOpened(...of);
 
-const chipsIn = (markup: string): readonly Sign[] => [...markup.matchAll(/<[a-z][^>]*data-chip-glyph[^>]*>/g)].map(([tag]) => ({ glyph: attr(tag, "data-chip-glyph")!, n: attr(tag, "data-chip-n") === undefined ? null : Number(attr(tag, "data-chip-n")) }));
+const chipsIn = (markup: string): readonly Sign[] => [...markup.matchAll(/<[a-z][^>]*data-chip-glyph[^>]*>/g)].map(([tag]) => ({ glyph: attr(tag, "data-chip-glyph")!, n: attr(tag, "data-chip-n") === undefined ? null : Number(attr(tag, "data-chip-n")), ...(attr(tag, "data-chip-misses") === undefined ? {} : { struck: true as const }) }));
 const attr = (tag: string, name: string): string | undefined => new RegExp(` ${name}="([^"]*)"`).exec(tag)?.[1];
 
 /** The page at a wide window with this fight on it. */
@@ -75,7 +75,7 @@ export async function signsOf(state: GameState): Promise<Signs> {
     beside: (foe) => tags.filter((x) => attr(x, "data-status-of") === figure(foe)).map((tag) => ({ glyph: attr(tag, "data-status")!, n: Number(/\d+/.exec(attr(tag, "aria-label") ?? "")?.[0] ?? Number.NaN) })),
     left: (foe) => {
       const tag = tags.find((x) => attr(x, "data-after-of") === figure(foe));
-      return tag === undefined ? null : { n: Number(attr(tag, "data-after")), skull: / data-falls="|data-chip-glyph="then-falls"/.test(over(foe)) };
+      return tag === undefined ? null : { n: Number(attr(tag, "data-after")), skull: / data-falls="/.test(over(foe)) };
     },
   };
 }

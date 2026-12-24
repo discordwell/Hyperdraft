@@ -115,7 +115,7 @@ in `content/parts/grown-common.ts`, `grown.ts` and, for four of them, `taken-rar
 - **Is:** a broad forearm, padded on the inner side to fit across a row of engines.
 - **Moves:** the forearm is laid across a ship's engines. The hull is not touched, and turn by turn the flames get shorter, for good.
 - **Outline:** a wide forearm lying level, short flames under it.
-- **Own, Full Stall:** the pad grows into the engines and stays in them, and when the last flame is out the arm can go.
+- **Own, Full Stall:** the pad grows into the engines, and when the last flame is out the ship breaks round it.
 - **Metal, Smothered Blows:** a slate band goes on from the wrist round the ship's weapon, whose stroke gets shorter too.
 
 ### Numbing Palm (`holdStill`)
@@ -325,7 +325,7 @@ in `content/parts/grown-common.ts`, `grown.ts` and, for four of them, `taken-rar
 - **Is:** a closed tall fold of smooth skin with a hand folded in it, nearly done, whose shape shows through. The arm that carries it is weak.
 - **Moves:** it holds until a great ship is beaten. The skin parts from top to bottom, the weak arm falls away, and a finished one unfolds.
 - **Outline:** a tall oval fold, the shape of a hand in it.
-- **Own, Early Bud:** the skin is thinner and the hand in it larger, and a long fight is enough.
+- **Own, Early Bud:** the skin is thinner and the hand in it larger, and the next fight is enough.
 - **Metal, Nested Bud:** a slate stem with a small bud for each rare hand she has feeds this one.
 
 ### Locking Tendon (`neverLetGo`, rare)

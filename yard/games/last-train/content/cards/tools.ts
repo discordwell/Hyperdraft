@@ -25,8 +25,28 @@ export const TOOLS_CARDS = {
     ],
     own: { coupled: "Deal {hit#2} damage; {hit} to a Flagged foe." },
   },
+  // Both sides do again what has been done: a foe its turn, a carriage your card. A carriage does each Play line on where your
+  // train aims, and never another Déjà Moo's.
+  deja_moo: {
+    name: "Déjà Moo", rarity: "uncommon", cost: [1, 1], paint: "azure",
+    played: [
+      [{ do: "block", n: 5 }, { do: "again", n: 1 }],
+      [{ do: "block", n: 5 }, { do: "again", n: 2 }],
+    ],
+    coupled: [
+      [{ do: "playLine", who: "played" }],
+      [{ do: "playLine", who: "played", n: 2 }],
+    ],
+    // 24 December 2026: the words of the order for the card, and what it leaves out: "the last card you played" was untrue
+    // when that was a Déjà Moo.
+    own: {
+      played: ["Gain {block} Block. What a foe does this turn, it does again next turn.", "Gain {block} Block. What a foe does this turn, it does again for the next {again|word} turns."],
+      coupled: ["Each turn it does the Play line of the last card you played other than Déjà Moo.", "Each turn it does the Play lines of the last {playLine|word} cards you played other than Déjà Moo."],
+    },
+  },
+  // Déjà Moo has its place in the offers since 24 December 2026.
   rattle_the_rails: {
-    name: "Rattle the Rails", rarity: "common", cost: [1, 1], paint: "bone",
+    name: "Rattle the Rails", rarity: "special", cost: [1, 1], paint: "bone",
     played: [
       [{ do: "block", n: 5 }, { do: "rattle", n: 1 }],
       [{ do: "block", n: 8 }, { do: "rattle", n: 2 }],
@@ -83,8 +103,22 @@ export const TOOLS_CARDS = {
       [{ do: "if", when: { count: "full" }, then: [{ do: "hit", n: 13 }], else: [{ do: "hit", n: 7 }] }],
     ],
   },
+  // Laid, it does both halves of its card in one turn: the Play line first, before it stands (lays.ts `doesBothLines`).
+  milk_it: {
+    name: "Milk It", rarity: "common", cost: [0, 0], paint: "jade",
+    played: [
+      [{ do: "while", what: "bothLines", n: 1, till: "turnEnd", uses: 1 }],
+      [{ do: "while", what: "bothLines", n: 1, till: "turnEnd", uses: 2 }],
+    ],
+    coupled: [
+      [{ do: "while", what: "bothLines", n: 1 }],
+      [{ do: "while", what: "bothLines", n: 1 }],
+    ],
+    lays: [null, 0],
+  },
+  // Milk It has its place in the offers since 24 December 2026.
   axle_grease: {
-    name: "Axle Grease", rarity: "common", cost: [0, 0], paint: "bone",
+    name: "Axle Grease", rarity: "special", cost: [0, 0], paint: "bone",
     played: [
       [{ do: "while", what: "freeLays", till: "turnEnd", uses: 2 }],
       [{ do: "while", what: "freeLays", till: "turnEnd", uses: 3 }],
@@ -163,8 +197,9 @@ export const TOOLS_CARDS = {
       [{ do: "while", what: "tuned", who: "others" }],
     ],
   },
+  // Dead Ringers has its place in the offers since 24 December 2026.
   copycow: {
-    name: "Copycow", rarity: "uncommon", cost: [1, 1], paint: "jade",
+    name: "Copycow", rarity: "special", cost: [1, 1], paint: "jade",
     played: [
       [{ do: "copy", who: "front", n: 1 }],
       [{ do: "copy", who: "front", n: 2 }],
@@ -185,8 +220,9 @@ export const TOOLS_CARDS = {
       [{ do: "on", hears: "turnStart", then: [{ do: "couple", from: "draw", n: 2 }] }],
     ],
   },
+  // All Change! has its place in the offers since 24 December 2026.
   loading_dock: {
-    name: "Loading Dock", rarity: "rare", cost: [1, 1], paint: "bone",
+    name: "Loading Dock", rarity: "special", cost: [1, 1], paint: "bone",
     played: [
       [{ do: "couple", from: "hand", n: "all", times: 2 }],
       [{ do: "couple", from: "hand", n: "all", times: 2 }],
@@ -195,6 +231,29 @@ export const TOOLS_CARDS = {
       [{ do: "while", what: "laidTimes", n: 3 }],
       [{ do: "while", what: "laidTimes", n: 4 }],
     ],
+  },
+  all_change: {
+    name: "All Change!", rarity: "rare", cost: [1, 1], paint: "bone",
+    played: [
+      [{ do: "change" }],
+      [{ do: "change", less: 1 }],
+    ],
+    coupled: [
+      [{ do: "while", what: "swingLay", less: 1 }],
+      [{ do: "while", what: "swingLay", less: "all" }],
+    ],
+  },
+  carry_on: {
+    name: "Carry On", rarity: "rare", cost: [1, 1], paint: "bone",
+    played: [
+      [{ do: "activate", who: { first: 1 } }, { do: "carry", who: { first: 1 } }],
+      [{ do: "activate", who: { first: 2 } }, { do: "carry", who: { first: 2 } }],
+    ],
+    coupled: [
+      [{ do: "while", what: "carriesOn", who: "ahead" }],
+      [{ do: "while", what: "carriesOn", who: "allAhead" }],
+    ],
+    own: { played: ["Your front carriage activates, and starts the next fight coupled.", "Your two front carriages activate, and start the next fight coupled."] },
   },
   golden_calf: {
     name: "Golden Calf", rarity: "rare", cost: [1, 1], paint: "pink",
@@ -207,8 +266,9 @@ export const TOOLS_CARDS = {
       [{ do: "hit", n: 1, per: "scrip", every: 3 }],
     ],
   },
+  // Out of the offers since 24 December 2026: Dine and Dash gives cards and energy for health too, and has a Couple side of its own.
   high_steaks: {
-    name: "High Steaks", rarity: "rare", cost: [0, 0], paint: "jade",
+    name: "High Steaks", rarity: "special", cost: [0, 0], paint: "jade",
     played: [
       [{ do: "loseHealth", n: 3 }, { do: "draw", n: 3 }, { do: "energy", n: 1 }],
       [{ do: "loseHealth", n: 3 }, { do: "draw", n: 5 }, { do: "energy", n: 1 }],
@@ -216,6 +276,36 @@ export const TOOLS_CARDS = {
     coupled: [
       [{ do: "loseHealth", n: 1 }, { do: "energy", n: 1 }, { do: "draw", n: 1 }],
       [{ do: "loseHealth", n: 1 }, { do: "energy", n: 1 }, { do: "draw", n: 2 }],
+    ],
+  },
+  // You wear a foe down, and take it on in the turn it lifts its biggest blow.
+  youre_hired: {
+    name: "You're Hired", rarity: "rare", cost: [2, 2], paint: "azure",
+    played: [
+      [{ do: "hit", n: 15, fells: [{ do: "hire" }] }],
+      [{ do: "hit", n: 22, fells: [{ do: "hire" }] }],
+    ],
+    coupled: [
+      [{ do: "hit", n: 6 }, { do: "on", hears: "felled", then: [{ do: "hire" }] }],
+      [{ do: "hit", n: 9 }, { do: "on", hears: "felled", then: [{ do: "hire" }] }],
+    ],
+    // 24 December 2026: the words of the order for the card. Coupled it hits as well: when it only waited for a foe to
+    // fall, the game's own players coupled it in 5 fights of 108, for in most fights few fall and the last ends it.
+    own: {
+      played: "Deal {hit} damage. If that fells a foe about to hit, it joins your train and deals that blow each time it activates.",
+      coupled: "Deal {hit} damage. Every foe that falls about to hit joins your train.",
+    },
+  },
+  // The foe that You're Hired takes on: made in a fight, for that fight, and in no offer.
+  hired_hand: {
+    name: "Hired Hand", rarity: "special", cost: [1, 0], paint: "azure",
+    played: [
+      [{ do: "hit", n: 0, equal: { of: "blow", bps: 10000 } }],
+      [{ do: "hit", n: 0, equal: { of: "blow", bps: 10000 } }],
+    ],
+    coupled: [
+      [{ do: "hit", n: 0, equal: { of: "blow", bps: 10000 } }],
+      [{ do: "hit", n: 0, equal: { of: "blow", bps: 10000 } }],
     ],
   },
 } satisfies CardRows;

@@ -155,8 +155,9 @@ export const DINING_CARDS = {
       [{ do: "while", what: "keepHand" }],
     ],
   },
+  // You're Hired has its place in the offers since 24 December 2026.
   gravy_train: {
-    name: "Gravy Train", rarity: "rare", cost: [1, 1], paint: "jade",
+    name: "Gravy Train", rarity: "special", cost: [1, 1], paint: "jade",
     played: [
       [{ do: "energy", n: 2 }],
       [{ do: "energy", n: 3 }],
@@ -166,8 +167,9 @@ export const DINING_CARDS = {
       [{ do: "on", hears: "shuffled", then: [{ do: "energy", n: 3 }] }],
     ],
   },
+  // Look, No Hooves has its place in the offers since 24 December 2026.
   round_trip: {
-    name: "Round Trip", rarity: "rare", cost: [1, 1], paint: "bone",
+    name: "Round Trip", rarity: "special", cost: [1, 1], paint: "bone",
     played: [
       [{ do: "shuffle" }, { do: "draw", n: 4 }],
       [{ do: "shuffle" }, { do: "draw", n: 6 }],

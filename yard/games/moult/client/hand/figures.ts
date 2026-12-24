@@ -22,7 +22,7 @@ export function signOf(op: Op): string | null {
     case "draw": return "draw";
     case "applyStatus": return op.status in glyphs ? op.status : null;
     // What Loy gives for her Shell is energy, and the foe's rule gives it (mechanics/beasts/loy.ts `offers`).
-    case "mech": return BLOWS.has(op.ev) ? "hit" : op.ev === "gives" ? "energy" : op.ev in glyphs ? op.ev : null;
+    case "mech": return BLOWS.has(op.ev) ? "hit" : op.ev === "gives" ? "energy" : op.ev === "drag" || op.ev === "dragAll" ? "stand" : op.ev in glyphs ? op.ev : null;
     default: return null;
   }
 }
@@ -38,6 +38,8 @@ function numberOf(sign: string, words: string): string | undefined {
     const blow = blowSaid(words);
     return blow === null ? undefined : blow.times > 1 ? `${blow.times}×${blow.n}` : String(blow.n);
   }
+  // What stands up in front of her may be more shells than one.
+  if (sign === "stand") { const all = [...words.matchAll(/\bshell[^.(]*\((\d+)\)/gi)]; return all.length === 0 ? undefined : String(all.reduce((n, [, shell]) => n + Number(shell), 0)); }
   if (sign === "draw" && /\bdraw a card(?:\.| and)/i.test(words)) return "1";
   return SAID[sign]?.map((r) => r.exec(words)?.[1]).find((n) => n !== undefined);
 }
