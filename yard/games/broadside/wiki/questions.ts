@@ -272,7 +272,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     { id: "boarder-gun", q: "Can I shoot a Boarder with the gun in the bay it is holding?", a: "No. It hits that bay before your guns go off, and the gun in it is lost. Your guns can hit it in the turn in which it comes, if you have ordered Fire.", also: ["does a gun still fire when its bay is held shut", "can a loaded gun hit the ship right in front of it"] },
   ],
   "e:half": [
-    { id: "hold-the-back", q: "Can I hold his back half so that it doesn't ram me?", a: `Yes. While a ${card("frigate")} or a ${card("grapple")} holds it, it does not run, and then it needs ${word(RUNS)} turns again to come. Once his front is gone, only a ${card("grapple")} holds it.`, also: ["does a Grapple stop the half that rams", "can a Frigate stop his back half", "how do I stop the back of The Halves"] },
+    { id: "hold-the-back", q: "Can I hold his back half so that it doesn't ram me?", a: `Yes. While a ${card("frigate")} or a ${card("grapple")} holds it, it does not run, and then it needs ${word(RUNS)} turns again to come. A ${card("grapple")} holds it from the next turn on: laid in the turn in which it runs, it comes too late. Once his front is gone, only a ${card("grapple")} holds it.`, also: ["does a Grapple stop the half that rams", "can a Frigate stop his back half", "how do I stop the back of The Halves"] },
   ],
 
   // ---- who holds the end of an act ---------------------------------------------------------------------------------------
