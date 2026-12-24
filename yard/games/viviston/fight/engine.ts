@@ -1294,7 +1294,7 @@ export class Fight implements C {
         if (y) this.vanish(y);
       }
     });
-    if (back && x) this.ev.push({ t: "back", id, arm: back.id });
+    if (back && x) this.ev.push({ t: "back", id, arm: back.id, /* so many ships it flies over once more */ n: new Set(way.map((w) => w.to)).size < way.length ? 1 : way.length });
     if (was && spentAt !== null) this.broken(hs, { id, kind: was.kind, of: was.of, n: 0, rib: was.rib, by: spentAt, wreck: null, pull: 0, most: 0, hands: hs.length });
     done({ to: at, did, left, hit: way.map((w) => w.to) });
   }

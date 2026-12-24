@@ -1071,12 +1071,15 @@ export class Stage {
   /** `kept`: whoever it is thrown at has a net out and keeps it. */
   /** `comes`: it comes back to the hand that threw it. */
   flings(id: string, to: string, takes: number, harm: number, kept = false, comes = false): void {
-    this.passes.set(id, [...(this.flights.has(id) ? (this.passes.get(id) ?? []) : []), { to, at: { x: this.p(to).x, y: this.p(to).y } }]);
+    const first = !this.flights.onward(id, this.now); this.passes.set(id, [...(first ? [] : (this.passes.get(id) ?? [])), { to, at: { x: this.p(to).x, y: this.p(to).y } }]);
     const v = this.view as Fight, by = kept ? foeOf(v, to) : undefined, net = by === undefined || !this.painted(by.kind) ? null : (): Spot => { const p = this.p(to), b = this.bow(by); return { x: p.x + b.x, y: p.y + b.y }; }, { x, y } = this.p(id), from = { x, y }; this.poised = null; if (x < -900 || this.p(to).x < -900) return;
     const grips = new Map(handsOn(v, id).map((a) => { const q = this.p(a.id); return [a.id, { x: q.x - from.x, y: q.y - from.y }] as const; })), side = this.p(to).x < from.x ? -1 : 1;
     if (id[0] === "a") this.fists.set(id, this.now + takes + 0.45);
+    if (first) for (const a of handsOn(v, id)) { const q = this.p(a.id); if (comes) this.catches.set(a.id, { x: q.x, y: q.y }); else this.catches.delete(a.id); }
     this.flights.add(id, to, from, grips, this.now, Math.max(0.05, takes), side * (id[0] === "f" ? 0.6 : 2.2), harm, net, comes); this.enters(to, from, null, Math.max(0, takes - 0.08));
   }
+  /** Where a hand stands and waits for what comes back to it: where it was as it threw. */
+  private readonly catches = new Map<string, Spot>();
   /** Whom each throw has hit so far, and where that ship lay. */
   private readonly passes = new Map<string, readonly { readonly to: string; readonly at: Spot }[]>();
   /** Of the playing turn: it flies back into the hand that threw it, the way it came, where the ships are or were, and nothing of it fades (asked for so, 2026-12-24). One that hit them all again has only the way from the last to the hand. */
@@ -1617,8 +1620,8 @@ export class Stage {
     this.pushes(v, at); this.ducks(v, at); this.pulls(v, at);
     if (this.entry !== null) this.approaches(v, at, this.entry);
     const out: (readonly [id: string, x: number])[] = [], away = this.holdsOff(dt);
-    for (const [id, to] of at) {
-      const q = this.pos.get(id), on = handOf(v, id)?.on ?? null, thrown = this.flights.at(id) ?? (on === null ? null : this.flights.grip(id, on, this.now));
+    for (const [id, lies] of at) {
+      const q = this.pos.get(id), on = handOf(v, id)?.on ?? null, to = (on !== null && this.flights.has(on) ? this.catches.get(id) : undefined) ?? lies, thrown = this.flights.at(id) ?? (on === null ? null : this.flights.grip(id, on, this.now));
       const lands_ = q === undefined ? null : this.landed(id); if (q !== undefined && lands_ !== null) { const { from } = this.landing.get(id)!; Object.assign(q, { x: from.x + (to.x - from.x) * lands_.way, y: from.y + (to.y - from.y) * lands_.way, vx: 0, vy: 0, seen: this.now }); continue; }
       const sent = this.dive(id) ?? this.volley(id, to); if (q !== undefined && sent !== null) { Object.assign(q, sent, { vx: 0, vy: 0, seen: this.now }); continue; }
       // Whoever throws is still swinging when it lets go.

@@ -2560,3 +2560,17 @@ test("eight ships of The Muster at once lie in two lines, and nothing that is re
     }
   } finally { painted = rests = false; }
 });
+
+// The flight back is what makes a Long Lance understood (asked for so, 2026-12-24).
+test("what a Long Lance throws flies through the ships and back over them into its hand, which waits where it threw", async () => {
+  const stage = up(1440, 800, false, false), seen = stage as unknown as { p(id: string): Spot }, held = step(K, board({ hand: ["longNose"], crates: 1, foes: ["picket", "picket", "picket"] }), "grab:a0:c0").state, done = step(K, held, "throw:c0:f1"), at = (s: State): Fight => s as unknown as Fight;
+  const page = (s: State, more: Partial<Shown>): Shown => ({ see: at(s), next: at(s), played: null, clock: () => null, legal: new Set(keys(K, s, true)), ...more });
+  let clock = 1000; stage.show(page(held, {})); await opens(stage); for (let i = 0; i < 150; i++) frame?.((clock += 16));
+  const spot = (id: string): Spot => { const { x, y } = seen.p(id); return { x, y }; }, hand = spot("a0"), from = spot("c0"), ships = ["f1", "f2", "f3"].map(spot), way: Spot[] = [], waits: Spot[] = [];
+  const since = clock; stage.show(page(held, { next: at(done.state), played: { n: 1, key: "throw:c0:f1", events: done.events as readonly Ev[] }, clock: () => clock - since, legal: new Set() }));
+  for (let i = 0; i < 180; i++) { frame?.((clock += 16)); way.push(spot("c0")); waits.push(spot("a0")); }
+  const near = (p: Spot, q: Spot): boolean => Math.hypot(p.x - q.x, p.y - q.y) < 60, over = way.flatMap((p) => { const i = ships.findIndex((q) => near(p, q)); return i < 0 ? [] : [`f${i + 1}`]; }).filter((id, i, all) => id !== all[i - 1]), last = way.findLastIndex((p) => near(p, ships[2]!));
+  expect(over).toEqual(["f1", "f2", "f3", "f2", "f1"]);
+  expect([near(way.at(-1)!, from), waits.slice(last).every((p) => near(p, hand))]).toEqual([true, true]);
+  stage.dispose();
+});

@@ -9,6 +9,8 @@ const BACK = 0.44, HUNG = 0.53, LETS = 0.75;
 export const letsAt = LETS;
 /** Seconds it stands in what it hit. */
 const STANDS = 0.07;
+/** Seconds after that in which it still flies on to the next, and is not drawn back again. */
+const ONWARD = 0.2;
 /** What takes so many seconds or more is drawn back all the way: a light thing goes sooner, and from less far. */
 const FAR = 0.45;
 
@@ -29,7 +31,11 @@ export class Flights {
   /** What comes back to the hand that threw it: over these places one after the other, at one speed, and it ends at the last. */
   private readonly backs = new Map<string, { readonly since: number; readonly takes: number; readonly from: Spot; readonly over: () => readonly Spot[]; readonly spin: number; at: Spot; v: Spot }>();
   returns(id: string, from: Spot, over: () => readonly Spot[], now: number, takes: number, spin: number): void { this.all.delete(id); this.backs.set(id, { since: now, takes, from, over, spin, at: from, v: { x: 0, y: 0 } }); }
-  add(id: string, to: string, from: Spot, grips: ReadonlyMap<string, Spot>, now: number, takes: number, spin: number, harm: number, net: (() => Spot) | null = null, comes = false): void { this.backs.delete(id); this.all.set(id, { id, to, since: now, takes, from, grips, on: this.all.has(id), harm, spin, net, comes, at: from, v: { x: 0, y: 0 }, hit: false }); }
+  add(id: string, to: string, from: Spot, grips: ReadonlyMap<string, Spot>, now: number, takes: number, spin: number, harm: number, net: (() => Spot) | null = null, comes = false): void { this.backs.delete(id); this.all.set(id, { id, to, since: now, takes, from, grips, on: this.onward(id, now), harm, spin, net, comes, at: from, v: { x: 0, y: 0 }, hit: false }); }
+  /** When each last came off what it hit. */
+  private readonly hits = new Map<string, number>();
+  /** Whether it is flying on from what it has just hit, for the next hit is told a moment after the last. */
+  onward(id: string, now: number): boolean { return this.all.has(id) || now - (this.hits.get(id) ?? -Infinity) < ONWARD; }
   has(id: string): boolean { return this.all.has(id) || this.backs.has(id); }
   /**
    * Everything that is on its way, one picture on: what hits now, and what comes off again. `hits`: how far from the middle of what it is thrown at it is
@@ -47,7 +53,7 @@ export class Flights {
     }
     for (const f of this.all.values()) {
       const t = (now - f.since) / f.takes, p = f.net?.() ?? place(f.to), dx = f.from.x - p.x, dy = f.from.y - p.y, long = Math.hypot(dx, dy) || 1, one = { id: f.id, to: f.to, harm: f.harm, way: { x: -dx / long, y: -dy / long }, kept: f.net !== null };
-      if (now - f.since > f.takes + STANDS) { this.all.delete(f.id); off.push(one); continue; }
+      if (now - f.since > f.takes + STANDS) { this.all.delete(f.id); this.hits.set(f.id, now); off.push(one); continue; }
       const near = f.net !== null ? 0 : hits(f.id, f.to), end = { x: p.x + (dx / long) * near, y: p.y + (dy / long) * near }, back = f.on ? 0 : up(0, BACK, t) * far * Math.min(1, f.takes / FAR), hangs = { x: f.from.x + (dx / long) * back, y: f.from.y + (dy / long) * back };
       const on = still ? Number(t >= 1) : clamp(f.on ? t : flown(t)), at = { x: hangs.x + (end.x - hangs.x) * on, y: hangs.y + (end.y - hangs.y) * on };
       f.v = { x: (at.x - f.at.x) / dt, y: (at.y - f.at.y) / dt }; f.at = at;
@@ -64,5 +70,5 @@ export class Flights {
   lean(id: string, now: number): number { const b = this.backs.get(id); if (b !== undefined) return b.spin * (1 - clamp((now - b.since) / b.takes)); const f = this.all.get(id); if (f === undefined) return 0; const t = (now - f.since) / f.takes, from = f.on ? 0 : LETS; return f.spin * ((f.on ? 0 : -0.16 * up(0, BACK, t) + 0.16 * up(HUNG, LETS, t)) + clamp((t - from) / (1 - from))); }
   /** Those that are on their way. */
   ids(): readonly string[] { return [...this.all.keys(), ...this.backs.keys()]; }
-  clear(): void { this.all.clear(); this.backs.clear(); }
+  clear(): void { this.all.clear(); this.backs.clear(); this.hits.clear(); }
 }
