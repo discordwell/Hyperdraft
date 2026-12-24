@@ -547,13 +547,13 @@ He is the last fight of every run, and fought in one way only: whoever came a th
 
 ### Carmine at the whale (`boss-3b`)
 
-**Each turn he eats of the whale and strikes harder for the rest of the fight. What your animals eat of it, he does not get.** 30 food lie in the fall as it opens, and he reaches for 6 a turn: every 2 he gets are 1 on each of his strikes.
+**Each turn he eats of the whale and strikes harder for the rest of the fight. What your animals eat of it, he does not get.** 30 food lie in the fall as it opens, and he reaches for 8 a turn: every 2 he gets are 1 on each of his strikes.
 
-- **What it asks.** Who eats and who strikes. An eater takes 2, so each of hers that eats is 1 off all his strikes from now on, and three leave him nothing that turn. But what hers eat is gone as well, and with the last of it he frenzies: her meals and his are one clock.
+- **What it asks.** Who eats and who strikes. An eater takes 2, so each of hers that eats is 1 off all his strikes from now on, and four leave him nothing that turn. But what hers eat is gone as well, and with the last of it he frenzies: her meals and his are one clock.
 - **Who shines.** Decks that eat, and Vent, which burns the food from under him. Hard for tricks and ink, whose floor is too small to eat.
-- **What is seen.** Six of his arms reach down to the heap and hold what he will take this turn, with what it gives him written on them; an eater she sends takes hers out of his arms, and the number and all his strikes fall. The heap grows small. He reddens with each meal.
+- **What is seen.** All eight of his arms reach down to the heap and hold what he will take this turn, with what it gives him written on them; an eater she sends takes hers out of his arms, and the number and all his strikes fall. The heap grows small. He reddens with each meal.
 - **Left out.** That finishing the whale wins: Maren needs it for her eggs. A second body as in his first way: the frenzy is the turn of this one, and it comes by the whale and not by his health.
-- **In the tries.** Reaching for 3, with strikes as in his first way, he cost the strongest nothing: two eaters are on every floor by Act 3. Three are not.
+- **In the tries.** Reaching for 3, with strikes as in his first way, he cost the strongest nothing: two eaters are on every floor by Act 3. Reaching for 6 he had something to eat in one hunt of four, for 8 in more than one of three, and at the same cost.
 
 ### Carmine inks (`boss-3c`)
 
@@ -582,10 +582,10 @@ Each asks a deck something no other fight asks. The rules in full are in `rules.
 
 *"When one of the four falls, the others strike 3 harder."*
 
-- **What it asks.** In what order? There are four healths in place of one, and each that falls makes the rest worse. So the first to go is the one she can least live with, and the last the one she can stop best. The brood does nothing to her today and is why every later turn is worse. The mouth is the hardest strike and the most health. The sting is thin, and stings who bites it.
+- **What it asks.** In what order? There are four healths in place of one, and each that falls makes the rest worse. So the first to go is the one she can least live with, and the last the one she can stop best. The brood does nothing to her today and is why every later turn is worse. The mouth is the hardest strike and the most health, and any guard stops it. The sting is thin, and stings who bites it.
 - **What she can do every turn.** Let each striker go over the one it is to hurt. What is over is lost, so one great striker wastes half its blow on the brood, and five small ones come out even.
 - **The great turn.** Two of them in one turn: the others get harder once in the hunt's turn and not twice.
-- **What it does besides.** Nothing. No turn that turns it, no more kin.
+- **What it does besides.** The sail strikes light and often, twice and from turn 4 three times. No turn that turns it, no more kin.
 
 ### The Flasher (`boss-2c`, Act 2)
 

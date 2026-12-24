@@ -7,7 +7,7 @@ import type { GlyphName } from "../shape.tsx";
 import { FIG } from "../shape.tsx";
 import type { Board, Fish } from "./board.ts";
 import type { Measure, Pt, Way } from "./measure.ts";
-import { along, clamp, lerp, letter, lifeBox, plateH, plateWide, smooth } from "./measure.ts";
+import { along, clamp, lerp, letter, lifeBox, plateH, plateWide, smooth, stagesAt } from "./measure.ts";
 import type { Rest } from "./stand.ts";
 import { placeOn, small } from "./saddle.ts";
 import type { Tip } from "./cast.ts";
@@ -71,8 +71,11 @@ function pins(b: Board, m: Measure, body: (id: FigureId) => Body | null, seat: (
     const c = body(b.hunter.fig);
     if (c !== null) out.set(`fig:${b.hunter.fig}`, { x: c.x, y: c.y, fade: c.fade });
     // Of several bodies its own has its numbers on it, as each of the others has.
-    // On a phone that is where its turns are counted, and it stands before its life instead.
-    if (c !== null && b.hunter.body !== null) out.set(`plate:${b.hunter.fig}`, m.phone ? { x: m.hunterBar.x - (lifeBox(m, { moves: true, doubt: false, marks: 0 }).w / 2 + 30) / m.k, y: m.hunterBar.y, fade: c.fade } : { x: c.x + c.w * 0.44, y: c.y + c.h * 0.36, fade: c.fade });
+    // On a phone that is where its turns are counted, and it stands over them.
+    if (c !== null && b.hunter.body !== null) {
+      const turns = stagesAt(m);
+      out.set(`plate:${b.hunter.fig}`, m.phone ? { x: (turns.r - 52) / m.k, y: (turns.t - 12) / m.k, fade: c.fade } : { x: c.x + c.w * 0.44, y: c.y + c.h * 0.36, fade: c.fade });
+    }
     // On the lower wall of its belly, and over what is written of its life however full that hangs.
     if (c !== null && b.hunter.own?.count?.what === "toughness") {
       const q = belly(c);

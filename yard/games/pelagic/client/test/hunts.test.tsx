@@ -362,9 +362,9 @@ describe("a hunter's own rule on the page", () => {
   });
 
   it("what Carmine is shown to take of the whale is gone the turn after and in his strikes for good; what hers eat first he has not", () => {
-    for (const [floor, his] of [[["grouper^9"], 4], [["grouper^9", "rockfish^9", "goatfish^9"], 0]] as const)
-      for (const { was, now } of turns({ hunt: "boss-3b", floor, food: 24, health: 200 }, 3, all, { kind: "e" }, 400)) {
-        expect([was.hunter!.fate, was.hunter!.ate, now!.food.now]).toEqual([{ word: "whale", wants: 6 }, his, was.food.after]);
+    for (const [floor, his] of [[["grouper^9"], 6], [["grouper^9", "rockfish^9", "goatfish^9", "moray^9"], 0]] as const)
+      for (const { was, now } of turns({ hunt: "boss-3b", floor, food: 40, health: 200 }, 3, all, { kind: "e" }, 400)) {
+        expect([was.hunter!.fate, was.hunter!.ate, now!.food.now]).toEqual([{ word: "whale", wants: 8 }, his, was.food.after]);
         expect([was.hunter!.eats!.gives, now!.hunter!.grown.now - was.hunter!.grown.now]).toEqual([his / 2, his / 2]);
       }
   });
@@ -385,6 +385,14 @@ describe("a hunter's own rule on the page", () => {
       }
     }
     expect([...cleared].sort()).toEqual([0, 1, 2]);
+  });
+
+  it("while she is still asked for her stones no card of hers is seen to come clear of Carmine's ink", () => {
+    // Regression (2026-12-24): with no plan yet both stood there clear, and the ink fell over them once she had chosen.
+    const water = new Water({ hunt: "boss-3c", deck: DEEP }).end();
+    water.s.stones = { n: 1, colours: null };
+    const { fate } = boardIn({ inner: water.state, draft: NO_DRAFT, spending: false })!.hunter!;
+    expect(fate).toMatchObject({ word: "inks", lie: [{ lacks: 30, under: 1 }, { lacks: 60, under: 1 }] });
   });
 
   it("Carmine rises with the health his second bar said, his pack in him and none of it left", () => {
