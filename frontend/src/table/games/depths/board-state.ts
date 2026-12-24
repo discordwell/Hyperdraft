@@ -27,6 +27,18 @@ export interface Aim {
   guards: Record<string, Answer | null>;
 }
 
+export interface Next {
+  /** Damage to the other side's Flagship; `most`: as much where a dark shape may be a boat or a mine. */
+  hits?: number;
+  most?: number;
+  /** Power it gains. */
+  power?: number;
+  /** Boats it launches. */
+  boats?: number;
+  /** Damage of a mine to a boat at its depth. */
+  mine?: number;
+}
+
 export interface Card {
   name: string;
   kind: 'boat' | 'order' | 'standing' | 'mine' | 'dark';
@@ -68,6 +80,8 @@ export interface Card {
   they_know_it?: boolean;
   /** A boat of the other side that comes to its depth is found. */
   finds_visitors?: boolean;
+  /** What it will do by itself when its side's turn begins or ends next, if nothing changes until then. */
+  next?: Next;
   [key: string]: unknown;
 }
 

@@ -4,6 +4,7 @@
  */
 import { useEffect, useLayoutEffect, useRef, useState, type MouseEvent, type ReactNode } from 'react';
 import { usePlay } from '../here';
+import { useSeasoned } from '../seasoned';
 import type { Move, Step } from '../types';
 import { TABLE, endMoveOf, outOfReach, thing, type Spot } from './acting';
 import { useOpens } from './opens';
@@ -56,6 +57,11 @@ export function Choice({ moves, title, children, onClose, at }: ChoiceProps) {
   const cardOf = (m: Move) => (m.source !== null && moves.some((o) => o.source !== m.source) ? m.source : m.targets[m.targets.length - 1]);
   const differ = (of: (m: Move) => unknown) => moves.length > 1 && new Set(moves.map(of)).size === moves.length;
   const faces = differ(cardOf) && moves.every((m) => card(cardOf(m) ?? '') !== undefined);
+  /** "Take" of "Take Hot Tip": the card says the rest itself. Of two cards to take, somebody clicked one and then the other, and had taken none (2026-12-24). */
+  const verbOf = (m: Move) => {
+    const name = faces ? card(cardOf(m) ?? '')?.name : undefined;
+    return name && m.label.endsWith(` ${name}`) ? /^[A-Z][a-z]+( [a-z]+)?$/.exec(m.label.slice(0, -name.length - 1))?.[0] : undefined;
+  };
   const numbers = differ((m) => m.x) && moves.every((m) => m.x !== null);
   const face = (m: Move): ReactNode => {
     if (faces) {
@@ -74,7 +80,7 @@ export function Choice({ moves, title, children, onClose, at }: ChoiceProps) {
   const row = ([shared, some]: [string, Move[]]) => (
     <div key={shared} className="t-choice-row" role={shared ? 'group' : undefined} aria-label={shared || undefined}>
       {shared && <div className="t-choice-shared">{shared}</div>}
-      {some.map((m) => <MoveButton key={m.id} move={m} twice={game.atOnce?.(m, board, true) ? false : faces ? 'card' : true} autoFocus={m === moves[0]} className="t-choice-one">{(children ?? face)(m)}</MoveButton>)}
+      {some.map((m) => <MoveButton key={m.id} move={m} twice={game.atOnce?.(m, board, true) ? false : faces ? 'card' : true} verb={verbOf(m)} autoFocus={m === moves[0]} className="t-choice-one">{(children ?? face)(m)}</MoveButton>)}
     </div>
   );
   const since = useRef(performance.now()), touched = useRef(false);
@@ -103,14 +109,14 @@ export function Choice({ moves, title, children, onClose, at }: ChoiceProps) {
 export function AskedChoice() {
   const { game, table, board, ways, beside, hold, aim, drop, stands } = usePlay();
   const { moves, yours, step, steps } = table;
-  const [lost, setLost] = useState<Move[]>([]);
+  const [lost, setLost] = useState<Move[]>([]), seasoned = useSeasoned(game.id);
   // A board may draw itself in stages (its paintings first): a move is lost only if it still has nothing after a moment, and
   // no longer than that.
   useEffect(() => {
     setLost((was) => (was.length ? [] : was));
     if (!yours) return;
     const end = (game.endMove ?? endMoveOf)(moves);
-    const others = moves.filter((m) => m !== end);
+    const others = moves.filter((m) => m !== end && (seasoned || !game.seasoned?.kinds.includes(m.kind)));
     const look = () => {
       const now = outOfReach(others, stands);
       setLost((was) => (was.length === now.length && was.every((m, i) => m === now[i]) ? was : now));
@@ -118,7 +124,7 @@ export function AskedChoice() {
     };
     let timer = setTimeout(look, outOfReach(others, stands).length ? 500 : 0);
     return () => clearTimeout(timer);
-  }, [moves, yours, step, game, stands]);
+  }, [moves, yours, step, game, stands, seasoned]);
   const asks = ways ?? beside;
   if (asks) {
     const at = aim && aim !== TABLE ? aim : hold?.source ? thing(hold.source) : undefined;

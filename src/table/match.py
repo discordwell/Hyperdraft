@@ -94,7 +94,7 @@ class Match:
         self.id, self.setup, self.rules = match_id, setup, rules
         self.ids = Counter()
         self.moves: list[str] = []  # every move taken and not undone, by either side
-        self.log: list[str] = []  # what to do to have every step again: the moves, "undo", "fault:..." and "concede:<seat>"
+        self.log: list[str] = []  # what to do to have every step again: the moves, "undo", "still:" (the cards may be others now), "fault:..." and "concede:<seat>"
         self.faults: list[dict[str, str]] = []
         self.broke = False  # it ended because the game itself could not go on
         self._published = 0
@@ -190,7 +190,7 @@ class Match:
             return now, {
                 "log": list(self.log), "moves": list(self.moves), "ids": now.ids, "moved": self._moved, "mover": now.mover,
                 "barred": [[list(moves), move] for moves, move in self._barred], "faults": list(self.faults),
-                "over": now.ended is not None, "ended": now.ended and asdict(now.ended), "broke": self.broke,
+                "over": now.ended is not None, "ended": now.ended and asdict(now.ended), "broke": self.broke, "lies": lies(now),
                 "steps": {who: len(steps) for who, steps in now.seen.items()}, **self.rules.position(now.game)}
 
     # ---------------------------------------------------------------- looking
@@ -485,7 +485,7 @@ class Match:
         sees: in some games a card's id says which card it is."""
         hidden = {move.source, *move.targets} - {None, *board["cards"]}
         if hidden and who != seat:
-            hidden &= {*self.rules.board(before, seat)["cards"], *self.rules.board(self._game, seat)["cards"]}
+            hidden &= {*self.rules.board(before, seat)["cards"], *self.rules.board(self._game, seat)["cards"], *self.rules.buried(before)}
             hidden -= set(self.rules.board(before, who)["cards"])
         else:
             hidden = set()
@@ -638,6 +638,8 @@ class Match:
                 match.log.append(entry)
                 match._add(None, "fault", rest)
                 match._publish()
+            elif what == "still":
+                match.replayed_unseen()
             elif what == "concede":
                 match.concede(match.seats[int(rest or setup.you or 0)])
             else:
@@ -689,6 +691,7 @@ class Match:
         """Its moves were made again and nobody wrote down what they led to then: it says that the cards may be others now."""
         with self._hand_on:
             if self._ended is None:
+                self.log.append("still:")
                 self._add(None, "still", UPDATED)
                 self._publish()
 
@@ -711,6 +714,13 @@ class Match:
 def mark(written: dict[str, Any]) -> str:
     """Where a match stands, in a few letters, for a file that no longer holds its position."""
     return hashlib.sha256(json.dumps([written[k] for k in PLACE], sort_keys=True).encode()).hexdigest()
+
+
+def lies(now: Standing) -> str:
+    """Which cards lie where on the boards that were seen last, whose move it is and whether it is over, in a few letters. It
+    outlives most changes to the rules, which ``mark`` does not: a number on a card, a field a class has gained."""
+    boards = {who: _lying(steps[-1].board) for who, steps in now.seen.items() if steps}
+    return hashlib.sha256(json.dumps([now.mover, now.ended is not None, boards], sort_keys=True).encode()).hexdigest()
 
 
 def _lying(board: dict[str, Any]) -> dict[str, list[str]]:

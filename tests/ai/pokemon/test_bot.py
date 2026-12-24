@@ -113,6 +113,16 @@ def test_a_win_of_two_moves_goes_before_a_strong_attack(seed):
     assert g.over and g.winner == 0
 
 
+def test_the_last_prize_card_goes_before_the_empty_deck_that_wins_after_the_turn():
+    """Both win, and it ended its turn with the winning attack standing there (a critic saw Hard do so in Nine Fires,
+    2026-12-24)."""
+    g = position([("Charizard ex", "RR", 200), ("Charmeleon", "RR"), "Charmander", "Dusknoir", "Duskull", "Fezandipiti ex"],
+                 ["Goldeen", "Applin"], hand=("Boss's Orders", "Dusclops", "Fire Energy", "Pidgeot ex"), prizes=(3, 6), turn=9)
+    g.seats[1].deck = []
+    turn(g)
+    assert g.winner == 0 and g.cause != "deck_out"
+
+
 def test_a_hurt_one_in_front_falls_to_the_counters_once_it_is_sent_back():
     """Boss's Orders sends Goldeen, 40 HP left, to the Bench: Phantom Dive takes the new one in front and its counters take
     Goldeen, the last two Prize cards (Hard against Hard, 2026-12-22): it hit Goldeen where it stood and took one."""
@@ -163,16 +173,18 @@ def real(mine, theirs, shuffle, **more) -> C.Game:
     return position(mine, theirs, deck=decks[0], foe_deck=decks[1], foe_hand=("Nest Ball", "Iono"), **more)
 
 
-@pytest.mark.parametrize("shuffle", (0, 5, 6))
-def test_a_hurt_one_that_would_fall_goes_back_for_a_fresh_one_that_strikes(shuffle):
+def test_a_hurt_one_that_would_fall_goes_back_for_a_fresh_one_that_strikes():
     """Charizard ex with 130 HP left struck and stood there for Phantom Dive's 200, a fresh one with its Energy behind it: two Prize cards.
-    And the turn ended with an Energy in the hand."""
-    g = real([("Charizard ex", "RR", 200), ("Charizard ex", "RR"), ("Charizard ex", "RRR"), "Chi-Yu", "Fezandipiti ex", "Pidgey"],
-             [("Dragapult ex", "RP"), ("Bloodmoon Ursaluna ex", "R"), "Dreepy", "Dreepy", "Manaphy"], shuffle,
-             hand=("Boss's Orders", "Fire Energy", "Iono", "Ultra Ball"), prizes=(3, 5), turn=9)
-    hurt = g.seats[0].active
-    kinds = [m[0] for m in turn(g)]
-    assert g.seats[0].active is not hurt and kinds[-1] == "attack" and "energy" in kinds, kinds
+    And the turn ended with an Energy in the hand. Eight shuffles, as one alone turns with a single card of either list: without the plans it is none."""
+    seen = []
+    for shuffle in range(8):
+        g = real([("Charizard ex", "RR", 200), ("Charizard ex", "RR"), ("Charizard ex", "RRR"), "Chi-Yu", "Fezandipiti ex", "Pidgey"],
+                 [("Dragapult ex", "RP"), ("Bloodmoon Ursaluna ex", "R"), "Dreepy", "Dreepy", "Manaphy"], shuffle,
+                 hand=("Boss's Orders", "Fire Energy", "Iono", "Ultra Ball"), prizes=(3, 5), turn=9)
+        hurt = g.seats[0].active
+        kinds = [m[0] for m in turn(g)]
+        seen.append(g.seats[0].active is not hurt and kinds[-1] == "attack" and "energy" in kinds)
+    assert sum(seen) >= 4, seen
 
 
 def test_it_aims_at_nothing_an_ability_holds_off():

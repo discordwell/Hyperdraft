@@ -5,6 +5,8 @@ export declare const FRAME_SIGNS: {
     plus: import("react/jsx-runtime").JSX.Element;
     x: import("react/jsx-runtime").JSX.Element;
     on: import("react/jsx-runtime").JSX.Element;
+    list: import("react/jsx-runtime").JSX.Element;
+    back: import("react/jsx-runtime").JSX.Element;
 };
 export type FrameSign = keyof typeof FRAME_SIGNS;
 export declare const Sign: (props: {

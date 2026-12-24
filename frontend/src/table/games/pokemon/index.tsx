@@ -383,7 +383,7 @@ export default defineGame<PokemonBoard>({
   goesOn: (step, last) => (step.by === 'foe' && last.by === 'foe' && /^(pick|part|stop)$/.test(step.kind) && /^(play|ability|stadium|pick|part)$/.test(last.kind) ? true : undefined),
   // An evolution is seen to its end; who comes to the front has come there; and Energy lies on its Pokémon before that one attacks with it.
   leaves: (step, before, next) => Math.max(growsFor(before, step.board, step, !next || next.kind === 'turn'), /^(retreat|promote)$/.test(step.kind) ? DOWN_MS : 0, next?.kind === 'attack' && energyCame(before, step.board).length ? BEAD_MS + 90 : 0) / COMMON_MS,
-  turnName: (board) => (board.turn ? `Turn ${board.turn}` : 'Setting up'),
+  turnName: (board) => (board.turn ? `Turn ${Math.ceil(board.turn / 2)}` : 'Setting up'), // the rules count both sides' turns: "Turn 4" stood over my second (critic-11b, 2026-12-24)
   whose: (board) => (board.turn ? board.whose_turn : null),
   banner: (board) => (board.turn ? 'Your turn' : null),
   endMove: (moves: Move[]) => moves.find((m) => m.kind === 'end') ?? moves.find((m) => m.kind === 'stop'),
@@ -395,6 +395,8 @@ export default defineGame<PokemonBoard>({
   atOnce: (move, { ask }, touch) => !touch && ask?.final?.includes(move.id.split('|')[1]) === false,
   lays,
   pickWord,
+  // Cards that are spread out have their own buttons (Asked.tsx). Who is benched as the match begins is no question.
+  yesWord: (move, board) => (board.phase === 'setup' || ['deck', 'discard'].includes(board.ask?.where ?? '') ? undefined : pickWord(move, board)),
   cause: (over) => {
     if (over.cause === 'prizes') return over.won ? 'You took your last Prize card' : 'They took their last Prize card';
     if (over.cause === 'no_pokemon') return over.won ? 'They have no Pokémon left' : 'You have no Pokémon left';

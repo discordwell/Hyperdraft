@@ -1,6 +1,7 @@
 /** The curtain torn aside: what lay behind it across the whole screen, its name, and what came of it. */
 import { useEffect, useLayoutEffect, useRef, type CSSProperties } from 'react';
 import { Painting, usePlay } from '../../kit';
+import { thing } from '../../kit/acting';
 import { still } from '../../kit/motion';
 import { say } from '../../audio';
 import { Face, focusOf } from './Face';
@@ -10,6 +11,7 @@ import { Sign, type SignName } from './marks';
 import { Pouch } from './Pouch';
 import { doorway, lootAt, onBoard, type Site } from './plan';
 import { CURTAIN, part, shake } from './tempo';
+import { Torn } from './Torn';
 import { known, placeNumber, sideOf, type Scp } from './types';
 import type { Shown } from './words';
 
@@ -37,6 +39,10 @@ const HEAD: Record<Shown['outcome'], { word: string; sign: SignName; not?: true;
   seen: { word: 'Not a monster', sign: 'monster', not: true, good: null },
 };
 const SEAM = ['12 3', '30 -8', '52 6', '71 -4', '88 7'];
+/** What holds the two halves together, a moment longer than the cloth. */
+export const Threads = () => (
+  <svg className="scp-threads" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden>{SEAM.map((at, i) => { const [y, d] = at.split(' ').map(Number); return <path key={at} d={`M${49 - Math.abs(d) / 3} ${y}L${51 + Math.abs(d) / 3} ${y + d / 3}`} style={{ '--i': i } as CSSProperties} />; })}</svg>
+);
 
 export function greatPower(heat: number): number {
   return Math.max(0.5, POWER[Math.min(5, heat)]);
@@ -44,15 +50,15 @@ export function greatPower(heat: number): number {
 
 /** `s` and `inside`: the curtain hangs in the doorway of the corridor, or else in its cell; from there it comes up. */
 export function Reveal({ shown, gone, s, inside }: { shown: Shown; gone: boolean; s: Site; inside: boolean }) {
-  const { board, table } = usePlay<Scp>(), own = useRef<HTMLDivElement>(null);
+  const play = usePlay<Scp>(), { board, table } = play, own = useRef<HTMLDivElement>(null);
   const after = (table.coming?.board ?? table.step?.board ?? board) as Scp;
   const find = (id: string) => after.cards[id] ?? board.cards[id];
   const place = placeNumber(shown.place), thieves = sideOf(board, 'thieves');
   const card = find(shown.shows!), heat = useRef(board.cells[place - 1]?.heat ?? board.run?.heat ?? 1).current;
-  const k = useRef(part(table.beatMs * (shown.holds ?? 1), 'reveal')).current;
+  const burns = shown.burned.length > 0, mineBurn = burns && thieves === 'you', k = useRef(part(table.beatMs * (shown.holds ?? 1), burns ? 'burning' : 'reveal')).current;
   const from = useRef(onBoard(s, inside ? doorway(s) : s.house.places[place])).current;
   const whose = shown.outcome === 'stolen' ? thieves : sideOf(board, 'guards'), before = useRef(board[whose].score).current, { score, target } = after[whose];
-  const head = HEAD[shown.outcome], points = shown.outcome === 'stolen' || shown.outcome === 'locked', last = points && score >= target, burns = shown.burned.length > 0;
+  const head = HEAD[shown.outcome], points = shown.outcome === 'stolen' || shown.outcome === 'locked', last = points && score >= target;
   const wayOf = (good: 'guards' | 'thieves') => (sideOf(board, good) === 'you' ? 'good' : 'bad'), mine = head.good === null ? undefined : wayOf(head.good);
 
   useEffect(() => {
@@ -73,18 +79,19 @@ export function Reveal({ shown, gone, s, inside }: { shown: Shown; gone: boolean
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  useLayoutEffect(() => { // what is won goes where it is kept, and is seen to
-    const el = own.current;
-    if (!gone || !points || !el?.animate || still()) return;
-    const i = Math.max(0, before);
-    const to = onBoard(s, shown.outcome === 'stolen' ? lootAt(s, Math.min(8, i)) : s.house.vault[Math.min(i, s.house.vault.length - 1)]);
+  useLayoutEffect(() => { // what is won goes where it is kept, and is seen to; and what slips away, back to the guards' hand
+    const el = own.current, slips = shown.outcome === 'slips';
+    if (!gone || !(points || slips) || !el?.animate || still()) return;
+    const i = Math.max(0, before), at = el.getBoundingClientRect(), lies = slips ? play.el(thing(shown.shows!))?.getBoundingClientRect() : undefined;
+    if (slips && !lies?.width) return;
+    const to = lies ? { x: lies.x - at.x, y: lies.y - at.y, w: lies.width, h: lies.height } : onBoard(s, shown.outcome === 'stolen' ? lootAt(s, Math.min(8, i)) : s.house.vault[Math.min(i, s.house.vault.length - 1)]);
     const size = Math.max(to.w / s.w, to.h / s.h), dx = to.x + to.w / 2 - (s.w * size) / 2, dy = to.y + to.h / 2 - (s.h * size) / 2;
     const cut = (part: number, all: number) => `${Math.max(0, (1 - part / all) * 50)}%`;
     el.animate([
       { transform: 'none', clipPath: 'inset(0% 0%)', opacity: 1 },
       { transform: `translate(${dx}px, ${dy}px) scale(${size})`, clipPath: `inset(${cut(to.h, s.h * size)} ${cut(to.w, s.w * size)})`, opacity: 1, offset: 0.94 },
       { transform: `translate(${dx}px, ${dy}px) scale(${size})`, clipPath: `inset(${cut(to.h, s.h * size)} ${cut(to.w, s.w * size)})`, opacity: 0 },
-    ], { duration: 340, delay: shown.outcome === 'locked' ? 110 : 0, easing: 'cubic-bezier(.5, 0, .2, 1)', fill: 'both' });
+    ], { duration: slips ? 460 : 340, delay: shown.outcome === 'locked' ? 110 : 0, easing: 'cubic-bezier(.5, 0, .2, 1)', fill: 'both' });
     say('kept', { after: shown.outcome === 'locked' ? 0.4 : 0.3 });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [gone]);
@@ -103,7 +110,7 @@ export function Reveal({ shown, gone, s, inside }: { shown: Shown; gone: boolean
       <div className="scp-reveal-shade" />
       <div className="scp-reveal-flash" />
       {(['l', 'r'] as const).map((side) => <div key={side} className={`scp-tear scp-tear-${side}`}><Cloth power={greatPower(heat)} folds={GREAT.folds} seed={place + 1} small={GREAT.small} /></div>)}
-      <svg className="scp-threads" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden>{SEAM.map((at, i) => { const [y, d] = at.split(' ').map(Number); return <path key={at} d={`M${49 - Math.abs(d) / 3} ${y}L${51 + Math.abs(d) / 3} ${y + d / 3}`} style={{ '--i': i } as CSSProperties} />; })}</svg>
+      <Threads />
       {shown.outcome === 'locked' && <><div className="scp-bar scp-bar-t" /><div className="scp-bar scp-bar-b" /></>}
       {shown.pays > 0 && <Pouch had={shown.had} pays={shown.pays} spills={CURTAIN.spills * k} k={k} s={s} />}
       <div className="scp-reveal-words">
@@ -129,7 +136,8 @@ export function Reveal({ shown, gone, s, inside }: { shown: Shown; gone: boolean
           ))}
         </div>
       </div>
-      {burns && (
+      {mineBurn && <Torn hand={shown.hand} burned={shown.burned} s={s} k={k} find={find} />}
+      {burns && !mineBurn && (
         <div className="scp-ashes">
           {shown.burned.map((id, i) => <span key={id} style={{ '--i': i } as CSSProperties}><Face id={id} card={find(id)} size="unit" /><Fire /></span>)}
         </div>

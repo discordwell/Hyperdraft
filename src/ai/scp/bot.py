@@ -18,7 +18,7 @@ from src.ai.core.port import Action, Decision
 from src.ai.scp import quick, value
 from src.ai.scp.port import SEATS, redeal
 from src.ai.scp.win import staying, winning
-from src.engine.scp_core import GUARDS, THIEVES, Site
+from src.engine.scp_core import CREW, GUARDS, MONSTER, OFFICE, THIEVES, Site
 
 
 @dataclass(frozen=True)
@@ -30,7 +30,6 @@ class Budget:
     care: float = 0.0  # what guards who do not look on to the thieves' answer add for a door before every card they have laid
     whole: float = 0.0  # the share of the thieves' choices that are played out to the end of their turn, whatever ``ahead`` says
     spend: float = 0.0  # what thieves take off for every card they hold beyond ``ROOM``
-    trust: float = 0.0  # how much readier thieves are to take a laid card for a monster than the quick player (log odds)
     store: float = 0.0  # how far the thieves it plays out go for the office as they go for a cell: 0 is never, and turning back at its door
 
 
@@ -38,19 +37,20 @@ class Budget:
 # no door in it: ``care`` is what they know of it without looking. Looking one turn on instead makes them as good as Hard.
 #
 # Regular thieves who only ever looked to the end of a break-in had no use for their cards and none for a curtain: they threw
-# six cards a match away, came in every other round and opened a lie and a half. ``whole``, ``spend`` and ``trust`` make them
-# come (seven rounds in ten, close on three lies); the few tries leave them their mistakes. All choices whole made them too strong.
+# six cards a match away, came in every other round and opened a lie and a half. ``whole`` and ``spend`` make them come (seven
+# rounds in ten, more than two lies); the few tries leave them their mistakes. All choices whole made them too strong.
 #
 # In what Hard played out nobody ever went into the office: the quick thieves who came out best against the quick guards take nothing
 # there. So it did not see the hole one came through six turns running, put its doors before cells whose lies were known, and turned back
 # at the Front Desk itself (2026-12-24). ``store`` lets it expect what it met.
 HARD = Budget(4000, (4, 4), sure=3000, store=1.0)
 LEVELS = {  # for the guards and for the thieves
-    "regular": (Budget(120, (0, -1), 1.0, care=.25), Budget(40, (0, -1), 1.0, whole=.5, spend=.02, trust=.3)),
+    "regular": (Budget(120, (0, -1), 1.0, care=.2), Budget(40, (0, -1), 1.0, whole=.65, spend=.04)),
     "hard": (HARD, HARD),
 }
 MOST_STEPS = 220
 FEWEST = 240  # tries over all moves and rounds before the clock may stop it (0.2 s): with one of each it went by luck
+DEAR = 4  # what it costs to break a door that is worth taking away though nothing lies behind it yet: the next monster will
 ROOM = 5  # cards in the thieves' hand; one more is the most they may keep, and they draw one as their turn begins
 
 
@@ -69,9 +69,51 @@ def same(s: Site, m: tuple) -> tuple:
     return (m[0], m[1] if m[0] == "use" else card.key, *rest)
 
 
+def _heat_is_lost(s: Site, p: int) -> bool:
+    """Whether heat put on cell ``p`` can do nothing: the thieves have seen that it holds a lie, and the guards have nothing in sight that
+    takes the heat to another card, or makes money of it, or counts the cells that have some."""
+    cell = s.cells[p]
+    if cell.card not in s.seen or s.cards[cell.card].kind == MONSTER:
+        return False
+    hand, table, laid = ({s.cards[c].key for c in cards} for cards in (s.hand[GUARDS], s.table[GUARDS], [s.cells[q].card for q in s.laid()]))
+    return not (hand & {"archivist", "rotation", "relocation"} or "archivist" in table or not cell.heat and "moon" in hand | laid)
+
+
+def _adds_nothing(s: Site, c: int) -> bool:
+    """Whether the crew can do all that ``c`` can: another of the same name is there, or everything it breaks is broken by one as strong.
+    Whoever does more than break doors is only measured against its own name."""
+    card, there = s.cards[c], [s.cards[x] for x in s.table[THIEVES]]
+    if card.key == "king":  # he goes with the first shot he takes, and the next one stands there
+        return False
+    return any(x.key == card.key for x in there) or bool(card.breaks) and not card.on and all(
+        any(kind in x.breaks and x.power >= card.power for x in there) for kind in card.breaks)
+
+
+def needless(s: Site, m: tuple) -> bool:
+    """A move that spends something on what is known or empty, and so on nothing. Those of a match on Hard (2026-12-24): heat on a lie the
+    thieves had seen, The Burning Elevator on a door before an empty cell which the crew went through for nothing, and a second Chief Sato."""
+    turn = s.to_move()
+    if turn is None or m[0] not in ("heat", "play", "pick"):
+        return False
+    seat, kind = turn
+    if m[0] == "heat":
+        return _heat_is_lost(s, m[1])
+    if m[0] == "pick":  # whom the Embassy sends for
+        return kind == "find" and seat == THIEVES and s.cards[m[1]].kind == CREW and _adds_nothing(s, m[1])
+    card = s.cards[m[1]]
+    if card.key == "drill":
+        return _heat_is_lost(s, m[2])
+    if card.key == "fire":
+        place, n = m[2]
+        door = s.cells[place].doors[n]
+        ways = [s.toll(door, x, place) for x in s.breakers(door)]
+        return place != OFFICE and s.cells[place].card < 0 and (s.hidden_from(THIEVES, door) or bool(ways) and min(ways) < DEAR)
+    return card.kind == CREW and _adds_nothing(s, m[1])
+
+
 def choices(s: Site) -> list[tuple]:
-    """The moves worth telling apart. A door before an empty cell counts once for all cells that look alike, and no
-    turn ends with actions left: money is always there to take."""
+    """The moves worth telling apart. A door before an empty cell counts once for all cells that look alike, no
+    turn ends with actions left, for money is always there to take, and nothing is spent on nothing (``needless``)."""
     out, seen = [], set()
     blank = {}
     for p in range(1, len(s.cells)):
@@ -88,7 +130,7 @@ def choices(s: Site) -> list[tuple]:
         if key not in seen:
             seen.add(key)
             out.append(m)
-    return out
+    return [m for m in out if not needless(s, m)] or out
 
 
 def behind_doors(s: Site) -> float:
@@ -182,12 +224,7 @@ class Bot:
             left = staying(s, seat, left, sure)
             if self.clock:
                 budget = replace(budget, seconds=budget.seconds - (self.clock() - began))
-        known = None
-        thief = {**quick.THIEF, "store": budget.store, "b0": quick.THIEF["b0"] + budget.trust}
-        if seat == THIEVES and budget.trust:
-            pooled = quick.pool(s)
-            known = {p: quick.belief(s, p, thief, pooled) for p in s.laid()}
-        return think(s, seat, self.rng, budget, self.clock, known, thief=thief, among=left)[0]
+        return think(s, seat, self.rng, budget, self.clock, thief={**quick.THIEF, "store": budget.store}, among=left)[0]
 
     def decide(self, game: Any, decision: Decision, port: Any) -> Action:
         s: Site = game.site

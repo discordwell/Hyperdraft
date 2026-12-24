@@ -45,12 +45,12 @@ export function Bit({ of, className = '' }: { of: Stuff; className?: string }) {
   return <img className={`mc-bit ${className}`} {...drawn(picture(`stuff ${of}`))} alt={of} draggable={false} />;
 }
 
-/** "2 wood" as two logs. */
-export function Bits({ of, lack }: { of: Mats; lack?: Mats }) {
+/** "2 wood" as two logs. `lack`: the last so many of them are not there. `sought`: these are what somebody looks for. */
+export function Bits({ of, lack, sought }: { of: Mats; lack?: Mats; sought?: readonly Stuff[] }) {
   return (
     <span className="mc-bits">
       {STUFFS.flatMap((s) => Array.from({ length: of[s] ?? 0 }, (_, i) => (
-        <Bit key={`${s}${i}`} of={s} className={lack && i >= (of[s] ?? 0) - (lack[s] ?? 0) ? 'mc-lack' : ''} />
+        <Bit key={`${s}${i}`} of={s} className={lack && i >= (of[s] ?? 0) - (lack[s] ?? 0) ? 'mc-lack' : sought?.includes(s) ? 'mc-sought' : ''} />
       )))}
     </span>
   );

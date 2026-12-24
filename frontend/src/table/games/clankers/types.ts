@@ -61,6 +61,8 @@ export interface Card {
   /** Of a program that has been run, while somebody can run it once more: what that costs, and how large what it does is by now, where that grows. */
   cost_again?: number;
   number_now?: number;
+  /** Of a machine that runs dry: how many attacks it still lasts. */
+  water?: number;
   [key: string]: unknown;
 }
 
@@ -115,6 +117,8 @@ export interface Attack {
   by: Who;
   lanes: Lane[];
   workshop_after: number;
+  /** How many attacks more the machines last that hit those on their way, by their ids; at 0 one is empty, and goes. */
+  water_after?: Record<string, number>;
   /** And once what stands ready on the attacking side has fired at the end of the turn. */
   workshop_at_the_end_of_the_turn: number;
   ends_the_match: boolean;

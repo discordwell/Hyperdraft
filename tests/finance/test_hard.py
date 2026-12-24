@@ -37,6 +37,15 @@ def test_hard_takes_the_win_on_the_table():
     assert all([_turn(f.copy(), seed).winner == 0 for seed in range(8)])
 
 
+def test_hard_wins_with_the_blow_it_has_and_not_by_the_empty_library_after_it():
+    """Both win, and it ended its turn with the blow standing there (a critic saw Hard do so in Nine Fires, 2026-12-24)."""
+    f = table(["Hummingbird"], [("Stag", 6), ("Dove", 1), ("Golden Calf", 1), "Too Big to Fail"], ["Bluff", "Cheetah"], 4,
+              capital=(14, 4), tape=[3, 1, 0, 1])
+    at(f, "Stag").spent = at(f, "Dove").spent = True
+    f.seats[1].library = []
+    assert win.winning(f, 0, 8000)[-1][-1] == ("fight",)
+
+
 def test_hard_stays_home_where_the_blow_that_kills_it_is_in_sight():
     """Their Elephant tramples for 12 and Hard has 9 Capital: whoever it sends cannot stand in the way. It sent the Vulture."""
     f = table(["Vulture", "Zombie Company", "Estate Sale", "Estate Sale"], ["Landlord", "Landlord", "Elephant", "Trust Fund", "Monopoly"],
@@ -68,3 +77,17 @@ def test_hard_with_no_time_plays_its_turn_to_the_end(seed, mine, theirs):
         assert C.apply(f, move) is None
         made += 1
     assert made > 2
+
+
+def test_hard_remembers_what_a_face_down_order_did_not_wake_to():
+    """They let an attack come and nothing sprang, so what lies there waits for no attack: Hard went on fearing Riptide from it."""
+    f = table(["Charging Bull", "Hare"], ["Dove"], cash=0, hidden=["Tripwire"], their_library=["Riptide", "Poison Pill", "Piranhas"] * 3)
+    mind, move = Mind(0, HARD, random.Random(3)), None
+    while move != ("fight",):
+        move = mind.move(f)
+        assert C.apply(f, move) is None
+    if C.to_move(f) == 1:
+        answer_block(f)
+    mind.move(f)
+    waits = {mind._world(f).seats[1].hidden[0].card.springs for _ in range(40)}
+    assert waits == {"comes", "borrow"}

@@ -5,6 +5,7 @@ from copy import deepcopy
 from types import SimpleNamespace
 
 from src.ai.yugioh.port import SEATS, DuelGame
+from src.cards.yugioh.core_decks import CARDS
 from src.table.games.yugioh import GAME
 from tests.yugioh_scene import Scene
 
@@ -73,3 +74,28 @@ def test_a_card_that_says_what_it_holds_keeps_its_printed_words():
     s.do("play", "Premature Burial", "Luster Dragon")
     card = GAME.board(DuelGame(s.d), SEATS[0])["cards"]["Premature Burial"]
     assert card["text"] == printed and "Luster Dragon" in card["says"]
+
+
+def test_a_monster_says_which_cards_raise_it():
+    """The A. Forces came, four Warriors went from 1500 to 2300, and only numbers changed (2026-12-24): the page shows it going from this card."""
+    s = Scene(mine=["Elemental HERO Wildheart", "Exiled Force", "D.D. Warrior Lady/set"], theirs=["Luster Dragon"], hand=["The A. Forces"], their_hand=["Mystical Space Typhoon"])
+
+    def by() -> dict:
+        cards = GAME.board(DuelGame(s.d), SEATS[0])["cards"]
+        return {name: cards[name].get("raised_by") for name in ("Elemental HERO Wildheart", "Exiled Force", "D.D. Warrior Lady", "their Luster Dragon")}
+
+    assert not any(by().values())
+    s.do("play", "The A. Forces")
+    assert by() == {"Elemental HERO Wildheart": ["The A. Forces"], "Exiled Force": ["The A. Forces"], "D.D. Warrior Lady": [], "their Luster Dragon": []}
+    s.do("end").do("play", "their Mystical Space Typhoon", "The A. Forces")
+    assert not any(by().values())
+
+
+def test_a_face_down_monster_says_what_it_strikes_for_once_it_is_up():
+    """The button to turn D.D. Warrior Lady up said 1500, and beside The A. Forces she came to 2100 (2026-12-24)."""
+    lady = "D.D. Warrior Lady"
+    s = Scene(mine=[f"{lady}/set", "Elemental HERO Wildheart"], up=["The A. Forces"], theirs=["Luster Dragon/set"])
+    before = GAME.board(DuelGame(s.d), SEATS[0])["cards"]
+    assert "turned_up" not in before["their Luster Dragon"]
+    s.do("flip", lady)
+    assert before[lady]["turned_up"] == GAME.board(DuelGame(s.d), SEATS[0])["cards"][lady]["atk"] > CARDS[lady].atk

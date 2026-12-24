@@ -7,12 +7,13 @@
 import { Fragment, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import type { Move, Who } from '../../types';
 import type { BoardProps } from '../../module';
+import { useSeasoned } from '../../seasoned';
 import { Controls, Hand, MoveButton, Painting, Pile, Place, Skull, Thing, usePlay, type Play } from '../../kit';
 import { useArrival } from '../../kit';
 import { fatesOf, type Dies } from '../../kit/compare';
 import type { Point } from '../../kit/drift';
 import { still } from '../../kit/motion';
-import { Aims, Asked, Buried, Loose, OUT, Undone, Uses, buriedIn, awayIn, comesToNothing, drawn, lifeSays, marksSay, speedSays, throughSays, fit, has, signsOf, useLeaving, useStays, withSigns, type Card, type Combat, type MagicBoard, useLoose } from '../../magic';
+import { Aims, Asked, Buried, Known, Loose, Under, Undone, Uses, buriedIn, awayIn, comesToNothing, drawn, lifeSays, marksSay, speedSays, throughSays, fit, has, knownBy, outOfIt, signsOf, useLeaving, useStays, withSigns, type Card, type Combat, type MagicBoard, useLoose } from '../../magic';
 import { InAir, clockOf, useAir, useFelt, useForetold } from '../../magic/clock';
 import { boundFor, goesOn, goingsOf, takesOver, useHeldUp, type Going } from '../../magic/held';
 import { Blow, type Hit } from './Blow';
@@ -310,12 +311,12 @@ function Life({ who, l, name, after, fight, unsure = false }: { who: Who; l: Lay
 
 function Piles({ who, l }: { who: Who; l: Layout }) {
   const { board } = usePlay<MagicBoard>();
-  const whose = who === 'you' ? 'Your' : 'Their', { y, w } = l.piles[who], low = board[who].library <= 6;
+  const whose = who === 'you' ? 'Your' : 'Their', { y, w } = l.piles[who], low = board[who].library <= 6, { exile, exile_face_down: down = 0 } = board[who];
   return (
     <div className="ty-piles" data-who={who} style={{ top: u(y), '--w': u(w) } as CSSProperties}>
-      <Pile of={`${who}.library`} label={`${whose} library`} className={`ty-library ${low ? 'ty-low' : ''}`}><Back /></Pile>
+      <Pile of={`${who}.library`} label={knownBy(board, who, `${whose} library`)} className={`ty-library ${low ? 'ty-low' : ''}`}><Back /><Known who={who} /></Pile>
       <Pile of={`${who}.graveyard`} label={`${whose} graveyard`} says={buriedIn(who)} className="ty-grave" />
-      {board[who].exile.length > 0 && <Pile of={`${who}.exile`} label={`${whose} exiled cards`} says={OUT} className="ty-exile" />}
+      {exile.length + down > 0 && <Pile of={`${who}.exile`} label={`${whose} exiled cards`} says={outOfIt(down)} down={down} className="ty-exile">{exile.length ? undefined : <Back />}</Pile>}
     </div>
   );
 }
@@ -346,6 +347,7 @@ function Shields({ who, l }: { who: Who; l: Layout }) {
         // Those of a kind lie under the first, each to be touched there: a move of one the board does not show is asked for in words.
         return [...k.ids].reverse().map((id) => (
           <Thing key={id} id={id} ghost={k.ghost} className="ty-shield" data-tapped={c?.tapped ? '' : undefined} style={{ width: u(size), height: u(size), transform: `translate(${u(at.x)}, ${u(at.y)})` }}>
+            <Under of={id} />
             {c?.art && <Painting art={drawn(c.art)} width={160} />}
             {id === k.id && (k.ids.length > 1 ? <span className="ty-count" data-say={`${k.ids.length} of the same.`}>×{k.ids.length}</span> : !!marks && <span className="ty-marks" data-say={marksSay(c!)}>{marks}</span>)}
             <Chosen id={id} />
@@ -457,7 +459,7 @@ const WORDS: Record<string, string> = { send_all: 'All attack', combat: 'To comb
 /** The open hand stops after your own spells. On a phone the button with the flag opens the cord, where the flags are set, and the hand is there; at a desk the cord is always there. */
 function Buttons({ phone }: { phone: boolean }) {
   const { table, game, board } = usePlay<MagicBoard>(), [cord, setCord] = useState(false);
-  const { moves } = table, main = game.endMove?.(moves), hold = moves.find((m: Move) => m.kind === 'hold'), wary = !!board.stops?.hold;
+  const { moves } = table, main = game.endMove?.(moves), wary = !!board.stops?.hold, more = useSeasoned(game.id) || wary, hold = more ? moves.find((m: Move) => m.kind === 'hold') : undefined;
   // Asked at a step that a flag stops at, with nothing on its way and no block to make: the flag comes down here.
   const here = !board.stack.length && !wary && board.ask?.kind !== 'block' && board.stops?.[board.active].includes(board.step) ? moves.find((m) => m.kind === 'stop' && m.placement === `${board.active}:${board.step}`) : undefined;
   // The critic, 2026-12-23, on what it says: "Off: what you cast happens at once if they do not answer. On: you may answer your own spell first."
@@ -468,7 +470,7 @@ function Buttons({ phone }: { phone: boolean }) {
       <div className="ty-turn" data-open={cord && hold ? '' : undefined}>{phone && <p>Where you stop <b>in your turn</b> <b data-foe="">in theirs</b></p>}<Cord />{phone && always}</div>
       <div className="ty-buttons">
         <div className="ty-beside">
-          {moves.filter((m) => BESIDE.includes(m.kind) && m !== main).map((m) => <MoveButton key={m.id} move={m} className="ty-small">{WORDS[m.kind]}</MoveButton>)}
+          {moves.filter((m) => BESIDE.includes(m.kind) && m !== main && (more || m.kind !== 'combat')).map((m) => <MoveButton key={m.id} move={m} className="ty-small">{WORDS[m.kind]}</MoveButton>)}
           {here && <MoveButton move={here} className="ty-small ty-never" says={`For the rest of this match you do not stop at this moment of ${board.active === 'you' ? 'your' : 'their'} turn, unless they do something. Set its flag on the cord to stop here again.`}>Not here again</MoveButton>}
           {phone ? hold && <button type="button" className={`t-button ty-small ty-hold ${wary ? 'ty-kept' : ''}`} aria-expanded={cord} aria-label="Where you stop" onClick={() => setCord(!cord)}><Flag /></button> : always}
         </div>

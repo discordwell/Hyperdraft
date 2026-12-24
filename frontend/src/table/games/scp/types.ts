@@ -11,6 +11,8 @@ export type Card = {
   kind: 'monster' | 'door' | 'post' | 'order' | 'trap' | 'crew' | 'gear' | 'job' | 'boss';
   side: SideName;
   text: string;
+  /** The same on a card of the other side, for whoever reads it from here: who is meant is named. */
+  across?: string;
   art: string;
   /** Of a door: what closing it takes now, whatever is printed on it. */
   cost: number;
@@ -80,6 +82,7 @@ export interface Lie {
   name?: string;
   art?: string;
   text?: string;
+  across?: string;
   left: number;
   burns: number;
   money: number;
@@ -98,6 +101,8 @@ export interface Run {
   lie_burns: number;
   lies?: Lie[];
   lies_by?: LieBy[];
+  /** The guards are asked whether they close the door: who breaks it for the least once it is closed, and for how much. Nobody: both null. */
+  closed?: { by: string | null; for: number | null } | null;
 }
 
 /** The guards' cards the thieves have not seen, wherever they lie: how many, and the monsters among them. In a preview it may be unsure. */
@@ -109,6 +114,7 @@ export interface Suspect {
   name: string;
   art: string;
   text?: string;
+  across?: string;
   need: number;
   worth: number;
   left: number;
@@ -155,5 +161,6 @@ export function moveAt(moves: readonly Move[], under: Element | null): Move | nu
   const own = under?.closest<HTMLElement>('[data-move]')?.dataset.move;
   if (own) return moves.find((m) => m.id === own && m.why_not === null) ?? null;
   const place = under?.closest<HTMLElement>('[data-place]')?.dataset.place?.replace(/^door\//, 'cell/');
-  return place ? moves.find((m) => m.source === null && m.placement === place && m.why_not === null && !m.targets.length) ?? null : null;
+  const there = place ? moves.filter((m) => m.source === null && m.placement?.replace(/^heat\//, 'cell/') === place && m.why_not === null && !m.targets.length) : [];
+  return there.find((m) => m.kind === 'heat') ?? there[0] ?? null; // a lamp is heat, also where the lock is ready
 }

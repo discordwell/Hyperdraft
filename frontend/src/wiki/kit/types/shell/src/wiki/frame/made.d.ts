@@ -1,4 +1,4 @@
-import type { Address, AnyEntry, Ask, CardEntry, Course, Entries, FightEntry, FightRow, FoeEntry, Group, Kind, Pic, Reached, RelicEntry, SectionId, StopEntry, WordEntry } from "../../../../wiki/src/entries.ts";
+import type { Address, AnyEntry, Ask, CardEntry, Course, Entries, FightEntry, FightRow, FoeEntry, Group, HintAt, Kind, Pic, Reached, RelicEntry, SectionId, StopEntry, WordEntry } from "../../../../wiki/src/entries.ts";
 import type { Index } from "../../../../wiki/src/find.ts";
 type OfKind<K extends Kind> = Extract<AnyEntry, {
     readonly kind: K;
@@ -7,10 +7,12 @@ export type Wiki = {
     readonly e: Entries;
     readonly at: ReadonlyMap<string, AnyEntry>;
     readonly paths: ReadonlyMap<string, Address>;
+    readonly stopTells: ReadonlyMap<string, Address>;
     readonly fights: ReadonlyMap<string, FightEntry>;
     readonly groups: ReadonlyMap<string, Group>;
     readonly asksOn: ReadonlyMap<string, readonly Ask[]>;
     readonly asks: ReadonlyMap<string, Ask>;
+    readonly hints: ReadonlyMap<string, HintAt>;
     readonly sections: readonly SectionId[];
     index(): Index;
     speaking(word: string): {
@@ -24,6 +26,8 @@ export declare const headOf: (w: Wiki, s: SectionId) => string;
 export declare const tabOf: (w: Wiki, s: SectionId) => string;
 export type Place = {
     readonly on: "table";
+} | {
+    readonly on: "now";
 } | {
     readonly on: "entry";
     readonly to: Address;
@@ -43,6 +47,8 @@ export type Place = {
 } | {
     readonly on: "nothing";
 };
+export declare function nowAt<P extends string | null>(w: Wiki, page: P): P | string;
+export declare const NOW = "/now";
 export declare const sideOf: (cards: readonly string[]) => string;
 export declare function placeFrom(w: Wiki, asked: string | null): Place;
 export declare function addressOf(w: Wiki, asked: string | null): string;
@@ -76,6 +82,8 @@ export declare const shutBy: (x: {
     };
 } | null | undefined, at: Reached, opened: ReadonlySet<string>, key: string) => "act" | "met" | null;
 export declare const untold: (x: AnyEntry | undefined, at: Reached) => boolean;
+export declare function lineOf(x: AnyEntry): string;
+export declare function apartIn(w: Wiki, tos: readonly string[], hard: boolean): ReadonlyMap<string, string>;
 export declare const cap: (s: string) => string;
 export declare const leadsOf: (w: Wiki, text: string) => readonly string[];
 export declare const wordsOfCard: (w: Wiki, ids: readonly string[] | undefined) => readonly WordEntry[];

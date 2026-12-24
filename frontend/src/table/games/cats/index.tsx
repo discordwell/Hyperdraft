@@ -88,6 +88,7 @@ export default defineGame<CatsBoard>({
   reads: () => false, // what a cat does stands under it in signs
   endWord: (move) => move.label, // "Take nobody"
   pickWord,
+  yesWord: (move, board) => (move.kind === 'choose' ? pickWord(move, board) : undefined),
   turnName: (board) => `Round ${board.turn} of ${board.rounds}`,
   banner: () => null,
   leaves: ({ kind }) => (kind === 'lead' ? 0.5 : 0), // the cat that is led sits, and there is a breath, however soon they know who comes to meet it

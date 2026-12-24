@@ -7,7 +7,7 @@ import random
 import re
 from pathlib import Path
 
-from test_cat_house import PLACE, Table, fight
+from test_cat_house import CATS_TABLE, PLACE, Table, fight
 
 from src.ai.cat_house.port import PORT, covered
 from src.cards.cats.house import CATS, DECKS, HEADS
@@ -26,6 +26,9 @@ def test_a_round_as_the_wiki_tells_it():
     t = Table("sneaky:3", "sneaky:9 sneaky:1")
     E.play(t.h, 4 * t.cat("sneaky:3", 0) + PLACE["bowl"])
     assert E.PASS not in E.legal(t.h) and len(E.legal(t.h)) == 2
+    low = Table("sleek:3", "sneaky:9 sneaky:1")
+    E.play(low.h, 4 * low.cat("sleek:3", 0) + PLACE["bowl"])
+    assert sorted(m["wins"] for m in CATS_TABLE._marks(low.h, 1).values()) == [False, True]  # who would lose lies down (Stage.tsx)
     end = Table("sneaky:3", "sneaky:2", round=E.ROUNDS).trick("sneaky:3", "couch", "sneaky:2").h
     assert end.phase == E.OVER and PORT.outcome(end).winner is None  # nobody has a point
 
@@ -79,6 +82,8 @@ def test_powers_as_the_wiki_tells_it():
     assert t.at(0, "bowl") == {"knives"} and len(t.h.gone) == 1 and t.scores == (E.BOWL_POINTS, 0)
     asks = Table("duchess sneaky:0", "sneaky:1 sneaky:2").trick("duchess", "couch", "sneaky:1").h
     assert E.PASS in E.legal(asks)
+    stolen = Table("burglar sneaky:0", "sneaky:1 sneaky:0", lies="sneaky:4@couch", their_lies="carnage@couch").trick("burglar", "bowl", "sneaky:1").choose("carnage")
+    assert stolen.at(0, "couch") == {"sneaky:4", "carnage"}  # he does not clear the couch again
 
 
 def test_your_hand_as_the_wiki_tells_it():

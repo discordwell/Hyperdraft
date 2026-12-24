@@ -26,8 +26,10 @@ export const NOTHING_LIT: LitPage = { things: [], stands: () => [], at: { x: 0, 
 /** What was sifted, sorted or held in one game's wiki says nothing in another's. */
 let readIn = '';
 
-export function Book({ game, entries, trail, walk, lit, room }: {
+export function Book({ game, entries, trail, walk, lit, room, tutorial }: {
   game: GameModule; entries: Entries; trail: readonly Step[]; walk: Pick<Walk, 'on' | 'back' | 'out'>; lit: LitPage; room: Room;
+  /** Begins the game's tutorial; not over a match, which it would leave. */
+  tutorial?: () => void;
 }) {
   useState(() => {
     if (readIn !== game.id) reading.forget();
@@ -44,12 +46,14 @@ export function Book({ game, entries, trail, walk, lit, room }: {
     onTypes: () => () => {},
     looking: () => false,
   }), [w]);
+  const learns = useMemo(() => tutorial && { title: 'Tutorial', line: 'A match that shows you your first turns', open: tutorial }, [tutorial]);
   const box = useMemo(() => ({ w: room.w, h: room.h }), [room.w, room.h]);
   return (
     <div className="gw">
       <WikiRoot
         w={w} draw={draw} css={dress} stack={stack} lit={lit} hard={false} reached={ALL_SEEN} form={room.form} box={box}
         home={`${location.origin}${DRAFT}/${game.id}/wiki`} nav={nav} types={room.form === 'desk'} shuts answers={false}
+        tutorial={learns}
       />
     </div>
   );

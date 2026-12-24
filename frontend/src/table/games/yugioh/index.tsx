@@ -35,7 +35,7 @@ function modeName(move: Move, board: DuelBoard) {
   if (stands) return <span className="yg-guess"><Sign name={stands === 'atk' ? 'blade' : 'shield'} /><b>{stands === 'atk' ? 'In attack' : 'In defence'}</b></span>;
   const card = move.source ? board.cards[move.source] : undefined;
   if (move.kind === 'flip' && card) {
-    return <span className="yg-guess yg-turns-up"><b><Sign name="blade" />{card.printed?.[0] ?? card.atk} Turn it up</b>{card.sub === 'flip' && <small>{card.text?.replace(/^Flip: ./, (c) => c.slice(-1).toUpperCase())}</small>}</span>;
+    return <span className="yg-guess yg-turns-up"><b><Sign name="blade" />{card.turned_up ?? card.atk} Turn it up</b>{card.sub === 'flip' && <small>{card.text?.replace(/^Flip: ./, (c) => c.slice(-1).toUpperCase())}</small>}</span>;
   }
   const own = move.label.split(': ');
   return own.length > 1 ? own[own.length - 1].replace(/^./, (c) => c.toUpperCase()) : undefined;
@@ -192,7 +192,7 @@ export default defineGame<DuelBoard>({
   Ending,
   emptyDeck: 'Whoever must draw from an empty deck loses.',
   turnName: (board) => (board.active === 'you' ? `Your turn ${board.own_turn}` : `Their turn ${board.own_turn}`),
-  yourMove: (board) => (board.active === 'you' ? '' : 'Your answer'), // `turnName` says it, right beside this
+  yourMove: (board) => (board.asks ? undefined : board.active === 'you' ? '' : 'Your answer'), // `turnName` says it, right beside this
   banner: (board) => (board.active === 'you' ? 'Your turn' : null),
   endWord: (move) => (move.kind === 'pass' ? 'Let it happen' : move.kind === 'end' ? 'End turn' : move.label),
   endMove: (moves) => moves.find((m) => m.kind === 'end' || m.kind === 'pass'),

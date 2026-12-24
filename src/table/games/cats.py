@@ -31,7 +31,7 @@ class Cats(TableGame):
         return [Deck(d.name, d.name, d.line, art=f"cat:{d.head.key}") for d in DECKS.values()]
 
     def first_match(self) -> tuple[str, str]:
-        return "Couch Empire", "Greg's Diary"
+        return "Couch Empire", "Snack Rush"  # Greg lets whoever loses begin again: not what one meets first (25 of 40 first matches won, 23 against him; 2026-12-24)
 
     def printed(self) -> dict[str, Any]:
         return {**E._CATS, **{f"head of the house: {key}": head for key, head in E._HEADS.items()}}
@@ -145,7 +145,9 @@ class Cats(TableGame):
         return out
 
     def board(self, game: E.House, seat: str) -> dict[str, Any]:
-        return self._drawn(game, seat, bet=not hasattr(game, "one_of_many"))
+        out = self._drawn(game, seat, bet=not hasattr(game, "one_of_many"))
+        out["you"] |= _taught(out, game, SEATS.index(seat))
+        return out
 
     def _drawn(self, h: E.House, seat: str, bet: bool = False) -> dict[str, Any]:
         """The board. ``bets`` are the dear part: they are left out inside a move and in the many deals of a preview,
@@ -451,6 +453,27 @@ def _bets(h: E.House, me: int) -> dict[str, Any]:
     if h.phase == E.ANSWER:
         return {cat_id(c): bets.bet(h, me, c) for c in h.hand[me] if covered(h, me) or bets.asks(h, me, c)}
     return {}
+
+
+def _taught(board: dict[str, Any], h: E.House, me: int) -> dict[str, Any]:
+    """What the tutorial asks of this hand. While you lead: the biggest ``plain`` cat, and how many more cats the bowl
+    takes. While you answer: the cats that win this trick for certain (``both``: after which the two lie in your house, neither fluffy nor sent off), and whether none can."""
+    you, cards, marks = board["you"], board["cards"], board["marks"]
+    if board["phase"] == "lead" and board["leader"] == "you":
+        plain = [c for c in you["hand"] if cards[c]["breed"] not in (E.SCRAPPY, E.SNEAKY)]
+        return {"plain": max(plain, key=lambda c: marks[c]["couch"], default=None), "bowl_takes": max(0, you["holds"] - you["counts"]["bowl"])}
+    if board["phase"] != "answer" or board["leader"] == "you":
+        return {}
+    won = {}
+    for c in you["hand"]:
+        rivals = board["bets"].get(c, {}).get("rivals") if board["trick"]["covered"] else [(None, None, marks[c]["wins"])]
+        won[c] = {wins for *_, wins in rivals or [(None, None, None)]}
+    takes, both = [c for c in won if won[c] == {True}], []
+    if not board["trick"]["covered"]:
+        for cat in (cat for cat in h.hand[me] if cat_id(cat) in takes):
+            E.play(after := h.copy(), 4 * cat)
+            both += [cat_id(cat)] * ({cat, h.trick.lead} <= {c for c, _ in E.cats_at(after, me)})
+    return {"takes": takes, "both": both, "loses": all(w == {False} for w in won.values())}
 
 
 def _told(board: dict[str, Any]) -> Iterator[str]:
