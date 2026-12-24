@@ -200,8 +200,8 @@ export const stage: StageTable = {
     return painted.length > 0 ? painted : posesOf(id);
   },
   // A hit flashes one frame of bone; a beaten foe prints out of register and is gone.
-  // A boss comes to a stop that is felt.
-  looks: (key) => ({ hit: "flash", defeat: "split", ...(heroGodsOf(key) === null ? {} : { blocks: "stands" as const }), ...(BOSSES.has(key) ? { enters: "brakes" as const } : {}) }),
+  // A boss comes to a stop that is felt; she comes on her board.
+  looks: (key) => ({ hit: "flash", defeat: "split", ...(heroGodsOf(key) === null ? {} : { blocks: "stands" as const, enters: "glides" as const }), ...(BOSSES.has(key) ? { enters: "brakes" as const } : {}) }),
   // Every backdrop is its picture: a place's vigil final, or its stand-in drawn.
   backdrop: (key) => ({ picture: key }),
   pool: "rings",
