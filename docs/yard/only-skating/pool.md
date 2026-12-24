@@ -441,7 +441,7 @@ Two more are there to be found. **The blood deck** is Seeing Stars, Primo, Break
 
 **Done again** (`line/stale.ts`)
 
-- The very same card again in one line counts half, then a quarter, then for nothing: its points, its symbols, its Block, the cards it draws, the energy it gives and what its words give. Halves round up, so one symbol is laid twice and one card is drawn twice. What it takes off the bar stays whole until the card counts for nothing: then it takes nothing.
+- The very same card again in one line counts half, then a quarter, then for nothing: its points, its symbols, its Block and what its words give. Halves round up, so one symbol is laid twice. The cards it draws and what it only moves about stay whole. The energy it gives and what it takes off the bar stay whole too, until the card counts for nothing: then it does neither.
 - It goes by the card and not by its name: a first deck has five Ollies, and each is a trick of its own. So the picture says which one is used: its edge is worn, tape holds its corner and it is scraped, more at a quarter and most at nothing (`client/scuffed.tsx`). Pointed at, it lights where it lies in the line. The page shows a stamp and the share; the reason is under the pointer (`againLine`).
 - What happens again counts as its play did and uses nothing up. For Double Take, Fingerflip, Encore, Ghost Ride and Stunt Double that is the trick before, or the last one, at what that one counted for.
 - For Twin Tail, One-Trick Pony and Déjà Vu it is the card she played, all it does: under Twin Tail a Double Take is there twice, and does the trick before it twice. One that counts for nothing happens for nothing twice.
@@ -450,7 +450,7 @@ Two more are there to be found. **The blood deck** is Seeing Stars, Primo, Break
 - A trick past its last step is no trick: it counts for no golden hand, no third trick and nothing that counts tricks.
 - Only Primo is never stale. Its price grows by a health each time, over a landing in the middle of the turn too (Hair Trigger lands every third trick), so it ends by itself. A card like it needs a price no loop gives back; energy and cards are none, and neither is what Bail Money forgives, so she pays what her own cards ask with it too, and it pays once a turn: Whiplash Claim turns health into coin, and coin into more health than she paid.
 - A card that becomes another in the middle of a turn (the Stamp of Approval) is as used as the card it was. A new one each landing kept a deck that lands itself fresh for ever.
-- So no turn goes on for ever: each card has only so many cards and so much energy in it, and a deck of a few cards goes round about twice before its draws run out. Somebody who wants to go on lands, or rides and is hit for it. `pnpm sim:loops --game only-skating` looks for a turn that goes on and still adds, with every card, Style and part.
+- So a few cheap cards that draw each other can still go round, and add nothing past the fourth lap. `pnpm sim:loops --game only-skating` looks for a turn that goes on and still adds, with every card, Style and part.
 
 **What stays**
 

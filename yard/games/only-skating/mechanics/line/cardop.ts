@@ -133,8 +133,8 @@ export function doAgain(es: EncSim, s: LineState, uid: CardUid, share: number, n
   join(es, s, uid, pointsAt(at.d, at.tier), share, now);
   const rest = wornOps(face.effect, share).filter((op) => !(op.op === "mech" && op.id === LINE && op.ev === "trick")).flatMap((op) => {
     if (now) return [op];
-    if (op.op === "draw" && typeof op.n === "number") return (s.next.draw += op.n), [];
-    if (op.op === "gainEnergy" && typeof op.n === "number") return (s.next.energy += op.n), [];
+    if (op.op === "draw" && typeof op.n === "number") return (s.next.draw += worn(op.n, share)), [];
+    if (op.op === "gainEnergy" && typeof op.n === "number") return (s.next.energy += worn(op.n, share)), [];
     // What waits for her to pick a card waits for nothing in their turn.
     if (op.op === "scry" || op.op === "exhaustFromHand") return [];
     return op.op === "mech" && op.id === LINE && op.ev === "fx" ? [{ ...op, ev: "fxNext" }] : [op];
