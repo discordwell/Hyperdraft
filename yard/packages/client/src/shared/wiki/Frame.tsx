@@ -109,12 +109,16 @@ function cardOn(el: Element): { readonly face: { readonly upgraded: boolean; rea
  * and nothing there led to the rule. So does the name under somebody who only looks on: unread, it was written on her once more.
  */
 function hitThrough<T>(root: HTMLElement, read: () => T): T {
-  const through = [...root.querySelectorAll<HTMLElement>('[data-region="says"][data-out], [data-name-under][data-thing]')].map((el) => ({ el, own: el.style.pointerEvents }));
-  for (const { el } of through) el.style.pointerEvents = "auto";
+  const through = [...root.querySelectorAll<HTMLElement>('[data-region="says"][data-out], [data-name-under][data-thing]')].map((el) => ({ el, hits: el.style.pointerEvents, over: el.style.zIndex }));
+  for (const { el } of through) {
+    el.style.pointerEvents = "auto";
+    // Whoever looks on takes the pointer over his own name.
+    if (el.hasAttribute("data-name-under")) el.style.zIndex = "2";
+  }
   try {
     return read();
   } finally {
-    for (const { el, own } of through) el.style.pointerEvents = own;
+    for (const { el, hits, over } of through) Object.assign(el.style, { pointerEvents: hits, zIndex: over });
   }
 }
 
