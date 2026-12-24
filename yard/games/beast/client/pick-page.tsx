@@ -69,11 +69,14 @@ const InHype = (props: { readonly n: number; readonly size: number }) => (
   </span>
 );
 
-/** What is asked, and beside it the Hype he has where the cards cost some. */
+/**
+ * What is asked, and beside it the Hype he has where the cards cost some. On a phone it stands beside the second key, and
+ * takes no more of the page's height than that with a pale card's reason under it: the list lost a row as one was read.
+ */
 function Heading(props: { readonly title: string; readonly hype: number | null }) {
   const phone = useForm() === "phone";
   return (
-    <h2 className="display" style={{ margin: 0, fontSize: phone ? "var(--fs-lg)" : "var(--fs-xl)", lineHeight: 1.1, display: "inline-flex", alignItems: "center", gap: phone ? 12 : 18 }}>
+    <h2 className="display" style={{ margin: phone ? "-4px 0" : 0, fontSize: phone ? "var(--fs-lg)" : "var(--fs-xl)", lineHeight: 1.1, display: "inline-flex", alignItems: "center", gap: phone ? 12 : 18 }}>
       {props.title}
       {props.hype !== null && <HypeLeft n={props.hype} size={phone ? 20 : 28} />}
     </h2>

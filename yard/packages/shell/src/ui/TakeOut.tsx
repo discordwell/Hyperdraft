@@ -135,10 +135,10 @@ const once = (e: MouseEvent) => {
 };
 
 /** Over the deck: what is asked, and one line under it. `narrow`: over a phone's lines beside two large cards. */
-function Ask(props: { readonly words: TakeOutWords; readonly sign?: ReactNode; readonly line: ReactNode; readonly narrow?: boolean; /** Beside a phone's way back, with no more of the page's height than that. */ readonly snug?: boolean }) {
+function Ask(props: { readonly words: TakeOutWords; readonly sign?: ReactNode; readonly line: ReactNode; readonly narrow?: boolean }) {
   const phone = useForm() === "phone";
   return (
-    <div className="col" data-take-out-ask="" style={{ flex: phone ? "1 1 0" : "none", minWidth: 0, gap: phone ? 0 : 6, alignItems: phone ? "flex-start" : "center", ...(props.snug === true ? { marginBlock: -4 } : {}) }}>
+    <div className="col" data-take-out-ask="" style={{ flex: phone ? "1 1 0" : "none", minWidth: 0, gap: phone ? 0 : 6, alignItems: phone ? "flex-start" : "center" }}>
       {props.sign ?? (
         <h2 className="display" style={{ margin: 0, fontSize: !phone ? "var(--fs-xl)" : props.narrow === true ? "var(--fs-md)" : "var(--fs-lg)", lineHeight: 1.1 }}>
           {props.words.ask}
@@ -252,7 +252,7 @@ function GamesDeck(props: TakeOutProps & { readonly list: TakeOutList }) {
   const comes = going?.says?.gone ?? "";
   const why = large !== null && large.key === null ? (large.why ?? "It stays in your deck.") : null;
   const line = phone && why !== null ? why : phone && comes !== "" ? comes : props.words.stays !== undefined && props.cards.some((c) => c.key === null) ? props.words.stays : (props.words.under ?? null);
-  const ask = <Ask words={props.words} sign={props.signs?.ask} line={line} snug={phone} />, back = <Back back={props.back} onBack={props.onBack} />;
+  const ask = <Ask words={props.words} sign={props.signs?.ask} line={line} />, back = <Back back={props.back} onBack={props.onBack} />;
   return (
     <Over top={props.top} ask={props.words.ask} outside={twice && picked !== null ? putBack : props.onBack}>
       <div className="col" style={{ flex: phone ? "1 1 0" : "0 1 auto", minWidth: 0, minHeight: 0, gap: phone ? 0 : at.gap, alignItems: "center", justifyContent: phone ? "flex-start" : "center" }}>
