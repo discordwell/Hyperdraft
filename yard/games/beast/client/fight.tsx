@@ -194,11 +194,9 @@ export function costSays(h: HandCard, plays: readonly { readonly key: ActionKey 
 export function playSays(h: HandCard, plays: readonly { readonly key: ActionKey }[], enc: { readonly unused?: readonly string[] }, turn: CageTurn | null): Says | null {
   if (plays.length === 0) return null;
   // Regression (2026-12-22): SCP-738 hands his first card of the turn back, and the card was said to leave the
-  // hand all the same. Where only some of a card's plays come back, it says what the others do.
-  const back = (key: ActionKey): boolean => {
-    const wish = wishOf(turn?.previews[key]?.does ?? [], h.uid);
-    return wish !== null && "back" in wish;
-  };
+  // hand all the same. So was Got Your Nose!, back in his hand once its thing had run in (2026-12-24): what brings a card
+  // back is the step's to say, whoever does it. Where only some of a card's plays come back, it says what the others do.
+  const back = (key: ActionKey): boolean => turn?.previews[key]?.back === true;
   const gone = plays.filter((p) => !back(p.key));
   return costSays(h, plays, enc) ?? { what: gone.length === 0 ? "stays" : "leaves", of: `card:${h.uid}`, n: null, on: (gone.length === 0 ? plays : gone).map((p) => p.key) };
 }
