@@ -123,6 +123,16 @@ describe("the pictures that come next", () => {
     expect(at(nextPictures(chartWith(["fight"])), panel("a1_points"))).toBeGreaterThan(at(nextPictures(chartWith(["fight"])), art.picture("card/ram")));
   });
 
+  // Regression (a first visit measured, 2026-12-24): the first fight asked for ten panels of stories, 1.4 MB, ahead of the land it rides through.
+  it("in a fight: all it is drawn with before the stories of the stops after it", () => {
+    const chart = chartWith(["unknown", "water"]);
+    const list = nextPictures({ ...chart, inner: { ...chart.inner, screen: { view: "encounter", enemies: [{ enemy: "heeler" }], hand: [] } } } as unknown as LtObs);
+    const land = ["land/1-near", "land/1-floor", "gear/running"].map((part) => list.findIndex((u) => u?.includes(part) === true));
+    expect(Math.min(...land)).toBeGreaterThanOrEqual(0);
+    const fight = [...land, ...[figureUrl(ART.foe("heeler"), "attack"), figureUrl(ART.hero, "attack"), art.picture("card/ram")].map((u) => at(list, u))];
+    expect(Math.max(...fight)).toBeLessThan(Math.min(...["a1_points", "a1_form"].map((p) => at(list, panel(p)))));
+  });
+
   it("fetches for an Unknown stop all that may stand there, so nothing it asks for says which, and the one alone where the chart names it", () => {
     const near = (o: LtObs): readonly string[] => FINAL_NAMES.filter((n) => /^panel\.a1_(?!mid|late|close)/.test(n) && at(nextPictures(o), finalUrl(n)) < at(nextPictures(o), art.picture("card/ram"))).map((n) => n.slice("panel.".length));
     const hidden = near(chartWith(["unknown"]));

@@ -5,8 +5,9 @@
 // then what each stop open from where she stands opens on, and what the story puts on the way there (arrive.ts), asked for
 // as soon as it can be reached; the land behind the train; the cards of the deck, each with its car; the rest of the act's
 // stops and its story; the cards and fittings a win or the shop may offer; the act's other foes, its boss last; and at the
-// end every other picture of the game. In a fight its own foes and the deck come before the stops after it, and with them
-// whoever waits at the end of the act's line, who stands on the chart she may call up over any page.
+// end every other picture of the game. In a fight all it is drawn with comes before the stops after it (their story is 1.4 MB, and
+// had the line before the land the train rides through: a first visit measured, 2026-12-24): its foes, the train, the deck, the land, and whoever
+// waits at the end of the act's line, who stands on the chart she may call up over any page.
 
 import { filesOf } from "../../../packages/shell/src/art/resolve.ts";
 import { story } from "../bible/story.ts";
@@ -97,7 +98,7 @@ export function nextPictures(o: LtObs | null): readonly Picture[] {
     ...(tells(run !== undefined) ? Object.values(JAW).map(art.picture) : []),
     ...now,
     ...lineOf(act),
-    ...(met === null ? [] : [...met.flatMap(andNext).flatMap(foePoses), ...move, ...ours, ...filesOf(art, waitingAt(act, o?.bosses).art)]),
+    ...(met === null ? [] : [...met.flatMap(andNext).flatMap(foePoses), ...move, ...ours, ...landOf(act), ...filesOf(art, waitingAt(act, o?.bosses).art)]),
     ...(way === null ? first.map((foe) => figureUrl(ART.foe(foe), "idle")) : way.near),
     ...landOf(act),
     ...move,
