@@ -43,8 +43,8 @@
 .scp .t-stat { gap: .1em; }
 .scp .t-stat[data-change] .t-now { order: 0; font-size: .56em; opacity: .4; }
 .scp .t-stat .t-then { position: static; translate: none; order: 1; min-width: 0; padding: 0; border-radius: 0; background: none; box-shadow: none; font-weight: inherit; line-height: 1; color: var(--hot); animation: none; }
-.scp .scp-chalk .t-then, .scp-near .t-then { color: var(--tape); }
-.scp-near[data-side=guards] .t-then { color: #fff0a0; }
+.scp :is(.scp-chalk, .scp-near) .t-stat .t-then { color: var(--tape); } /* red is heat: the money one would get stood there in red */
+.scp .scp-near[data-side=guards] .t-stat .t-then { color: #fff0a0; }
 .scp-red .t-then { color: #ff1f45; }
 .scp .t-stat:has(> .t-then[data-went]) > .t-now { display: none; } /* it has come true, and is not said twice */
 /* What chance decides is no forecast: such a move says what it risks (`Stake`), not a row of question marks. */
@@ -296,8 +296,8 @@
 .scp[data-phone] .scp-offers-by > b { font-size: calc(13.5 * var(--u)); text-wrap: balance; }
 .scp-water { position: absolute; left: calc(-900 * var(--u)); width: calc(3600 * var(--u)); height: calc(3 * var(--u)); margin-top: calc(-1.5 * var(--u)); background: linear-gradient(90deg, rgb(150 215 215 / .3), rgb(190 235 235 / .6) 45%, rgb(150 215 215 / .3)); pointer-events: none; }
 .scp-hand .t-hand-card:not([data-can]) { filter: brightness(.7); }
-.scp-hand .t-hand-card[data-can=no]:not([data-raised], [data-held]) .scp-card-in { background: #aaa79e; color: #1b1a14; } /* the card is dim, its price is not: that is what is missing */
-.scp-hand .t-hand-card[data-can=no]:not([data-raised], [data-held]) .scp-card-art { filter: brightness(.92); }
+.scp-hand .t-hand-card:is([data-can=no], :has([data-short])):not([data-raised], [data-held], [data-can=spot]) .scp-card-in { background: #aaa79e; color: #1b1a14; } /* the card is dim, its price is not: that is what is missing */
+.scp-hand .t-hand-card:is([data-can=no], :has([data-short])):not([data-raised], [data-held], [data-can=spot]) .scp-card-art { filter: brightness(.92); }
 .scp-hand .t-hand-card:is([data-raised], [data-held]) { filter: none; }
 .scp .t-bare, .scp .scp-bare { display: inline-flex; align-items: center; justify-content: center; gap: .2em; min-height: 0; padding: 0; border: 0; border-radius: 6px; background: none; box-shadow: none; color: inherit; font: inherit; letter-spacing: inherit; }
 .scp-purse { display: grid; place-items: center; border-radius: 8px; }
@@ -993,6 +993,8 @@ body:has(.t-covered) .scp-wakes i, body:has(.scp-fore[data-shut]) .scp-wakes i {
 .scp-story-one > b span { display: inline-flex; align-items: center; color: var(--t-ink-2); }
 .scp-story button { min-height: 32px; padding: 0; border: 0; background: none; color: inherit; font: 12.5px/1.2 var(--t-font); text-decoration: underline; text-underline-offset: 2px; cursor: pointer; }
 @keyframes scp-turned { from { opacity: 0; transform: perspective(400px) rotateY(88deg); } to { opacity: 1; transform: none; } }
+.scp-hand .t-hand-card > .scp-fated { position: absolute; z-index: 2; left: 50%; top: 33%; width: auto; height: auto; translate: -50% -50%; display: inline-flex; align-items: center; gap: .1em; padding: .22em .4em .14em; border-radius: calc(5 * var(--u)); background: #26241c; color: #ffe873; font: 700 calc(var(--t-card-w) * .27) / 1 var(--t-display); pointer-events: none; }
+.scp-hand .t-hand-card > .scp-fated:is([data-is=burn], [data-is=gone]) { color: #ffb09a; font-size: calc(var(--t-card-w) * .34); }
 .scp-hand .t-hand-card > .scp-playit { position: absolute; z-index: 2; left: 50%; top: 38%; width: auto; height: auto; translate: -50% -100%; rotate: -2deg; } /* over its own picture: over the card lies a cell */
 .scp .scp-playit .scp-tape { font-size: calc(13 * var(--u)); min-height: calc(30 * var(--u)); }
 .scp-vault-n { display: flex; align-items: center; justify-content: flex-end; gap: .22em; font-size: calc(17 * var(--u)); }
