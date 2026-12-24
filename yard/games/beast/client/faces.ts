@@ -8,7 +8,7 @@ import bold from "./fonts/beast-plain-bold.woff2";
 import plain from "./fonts/beast-plain.woff2";
 import { LINE } from "./fonts/widths.ts";
 import type { Cut } from "./letters.ts";
-import { TRACK, meanOf } from "./letters.ts";
+import { LOUD, TRACK, meanOf } from "./letters.ts";
 
 /** `fontDisplay` is for the page that stands before the script, which writes it into its rule (packages/shell/node/early.ts). */
 type How = { readonly weight: string; readonly display: FontDisplay; readonly fontDisplay: FontDisplay };
@@ -26,7 +26,7 @@ const FILES: readonly (readonly [family: string, url: string, how: How])[] = [
 ];
 
 export const FACES = {
-  display: '"Beast Loud", "Beast Loud Stand-in", sans-serif',
+  display: LOUD,
   body: '"Beast Plain", "Beast Plain Stand-in", sans-serif',
   mono: '"Beast Plain", "Beast Plain Stand-in", sans-serif',
   // Said by itself: a card in the hand lies in a button, whose letters are the loud ones.

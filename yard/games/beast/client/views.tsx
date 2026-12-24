@@ -973,7 +973,7 @@ export const HALF_PRICE = "Half price";
  * How far the slip stands over its tray's top edge, clear of the names under it and of the cards' rarity tags beside it. Regression (seen on the pages,
  * 2026-12-22): it stood 10 px over a card, and hid the first line of a name of two lines ("CUT TO" of Cut to Black).
  */
-const HALF_OVER = 18;
+const HALF_OVER = 25;
 
 export function HalfMark() {
   return (

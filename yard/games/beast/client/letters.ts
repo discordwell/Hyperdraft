@@ -6,6 +6,9 @@ import { WIDTHS } from "./fonts/widths.ts";
 /** The loud face (names, numbers, buttons: always in capitals), the plain one, and the plain one's bold (faces.ts). */
 export type Cut = keyof typeof WIDTHS;
 
+/** The loud face as a page and a painted sign name it (faces.ts). */
+export const LOUD = '"Beast Loud", "Beast Loud Stand-in", sans-serif';
+
 /** How much further apart than its own files set them the loud face's letters stand, in ems (skin.tsx `sheet`). */
 export const TRACK = 0.02;
 

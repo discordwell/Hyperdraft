@@ -17,7 +17,7 @@ const PAD = { desk: 10, phone: 4 } as const;
 /** The most a thing is drawn: something he can carry off, however wide its locker. */
 const THING_MOST = 300;
 const NAMES = [20, 19, 18, 17, 16, 15, 14, 13, 12, 11] as const;
-const WORDS = [16, 15, 14, 13, 12] as const;
+const WORDS = [20, 19, 18, 17, 16, 15, 14, 13, 12] as const;
 
 export function inLocker(t: Tagged, { w, h }: Size, form: LockerForm): InLocker {
   const pad = PAD[form];

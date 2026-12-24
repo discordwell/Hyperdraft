@@ -59,7 +59,7 @@ function linesAt(w: number, px: number): number {
 /** The picture the wordiest card of the game keeps on a face `w` by `h` with its words at `px`, in px; under 0, its words do not stand on it. */
 export const leastPicture = (w: number, h: number, px: number): number => h - edgesOf(w).over - linesAt(w, px) * px * LEAD;
 
-const SIZES = Array.from({ length: 15 }, (_, i) => 19 - i / 2);
+const SIZES = Array.from({ length: 27 }, (_, i) => 25 - i / 2);
 /** What of a face's height the wordiest card's picture keeps: in a hand of `FULL` places and more, and on any other face, whose words stand a step or two larger. */
 const KEEPS = { full: 0.25, few: 0.19 } as const, FULL = 7;
 /** What a card's words are read at, at the least, and on a face narrower than this: a phone's, and a hand's in a window up to 1440 wide. */

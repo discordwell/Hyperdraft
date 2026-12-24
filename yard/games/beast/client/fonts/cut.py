@@ -12,7 +12,7 @@ What is ours in them: their size (a capital of the loud one is 0.78 of it, a sma
 smaller than in the device's face they took the place of); a line's height, its capitals in its middle; the room between two words, half as
 wide again in the loud one and a fifth in the plain (as asked, 2026-12-24); in the loud one the
 figures, wider than its letters by the room in their middles alone, their strokes as they were, all ten of one width, so a
-number is read at a glance, does not jump as it counts, and a nought is no O; its plus, minus and cross, as large as a figure;
+number is read at a glance, does not jump as it counts, and a nought is no O; its plus, minus, equals and cross, as large as a figure;
 and in all of them ≡ ✕ ● ✻ ⌘, which neither family has. Again only when a sign is wanted that signs.txt has not
 (client/test/letters.test.ts names it):
 
@@ -120,7 +120,7 @@ def arc(x, y, r, start, end, n=14):
 
 
 def drawn(font, thick, sums):
-    """The signs neither family has, `thick` the strokes, and with `sums` plus, minus and the cross as large as a figure."""
+    """The signs neither family has, `thick` the strokes, and with `sums` plus, minus, equals and the cross as large as a figure."""
     cap = box(font, "H")[3]
     mid, t, side = cap / 2, thick, round(cap * 0.09)
 
@@ -137,7 +137,9 @@ def drawn(font, thick, sums):
         a = cap * 0.56
         sign("+", lambda p: (bar(p, 0, mid, a, t), bar(p, 0, mid, a, t, math.pi / 2)))
         sign("−", lambda p: bar(p, 0, mid, a, t))
-        sign("×", lambda p: (bar(p, 0, mid, a, t, math.pi / 4), bar(p, 0, mid, a, t, -math.pi / 4)))
+        sign("=", lambda p: [bar(p, 0, mid + k * cap * 0.16, a, t * 0.85) for k in (-1, 1)])
+        # On its corners a cross looks smaller than a plus of the same strokes.
+        sign("×", lambda p: [bar(p, 0, mid, a * 1.2, t, turn) for turn in (math.pi / 4, -math.pi / 4)])
     sign("✕", lambda p: (bar(p, 0, mid, cap * 1.12, t, math.pi / 4), bar(p, 0, mid, cap * 1.12, t, -math.pi / 4)))
     sign("≡", lambda p: [bar(p, 0, mid + k * cap * 0.36, cap * 0.92, t) for k in (-1, 0, 1)])
     sign("●", lambda p: poly(p, arc(0, mid, cap * 0.36, 0, math.tau, 28)[:-1]))
@@ -156,7 +158,7 @@ def drawn(font, thick, sums):
 
 def cut(source, file, family, weight, by, size, thick, spaces, figures=None):
     """`source` cut to the signs into `file`, a `by` of it `size` high. Returns how wide each sign stands, and what a line has over and under its letters' foot, in thousandths of its size."""
-    font = TTFont(source)
+    font = TTFont(source, recalcTimestamp=False)
     if figures is not None:
         wider(font, figures)
     drawn(font, thick * box(font, "H")[3], figures is not None)
