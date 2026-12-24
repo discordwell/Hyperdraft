@@ -39,7 +39,7 @@ import type { CloseUp } from "./closer.tsx";
 import { LookAt } from "./closer.tsx";
 import { GODS_INK, GODS_SAY_INK, godName } from "./gods.ts";
 import type { Gods, Kind, OfferProps } from "./shape.tsx";
-import { ART, TERM, VALUE, godGlyph, kindGlyph, readHub } from "./shape.tsx";
+import { TERM, VALUE, giftArt, godGlyph, kindGlyph, readHub } from "./shape.tsx";
 import { dont } from "./standins.tsx";
 
 /** The deal in two lines, beside the gods' words until she has taken her first. */
@@ -204,9 +204,6 @@ function PriceLines(props: { readonly price: DebtPrice; readonly deck: OfferProp
 
 /** Who says the offer: the story's name for the dark gods, with its capital. */
 const GODS_NAME = ((n: string) => `${n.charAt(0).toUpperCase()}${n.slice(1)}`)(story.cast.find((c) => c.id === "sellers")?.name ?? "the dark gods");
-
-/** A gift's own picture, held out in long hands from the dark (skin/giftshots.ts). */
-export const giftArt = (id: BlessingId): string => ART.part(`gift_${id}`);
 
 /** The side of a blessing's picture in a row with its price drawn beside it, in a narrower row, and in a column (a phone's page). */
 const GIFT_PX = { drawn: 104, row: 84, col: 46 } as const;
