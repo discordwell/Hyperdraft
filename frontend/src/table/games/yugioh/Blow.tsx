@@ -5,13 +5,13 @@ import { usePlay } from '../../kit';
 import { fromNow, still } from '../../kit/motion';
 import { flat } from './layout';
 import { lifeAt, reach, useBack, useBlock, useFight } from './Field';
-import { Sign } from './signs';
+import { BOLTS_APART, Bolts } from './Bolts';
 import { panOf, toneOf, useCourt } from './Slab';
-import { castOf, comesAfter } from './cast';
+import { castOf, comesAfter, strikesAfter } from './cast';
 import { chips, dust, glare, jolt, whirl } from './grit';
 import { STONE } from './stone';
 import { clockOf, hardness, poise, strike } from './strike';
-import { weatherOf, type Weather } from './weather';
+import { clears, weatherOf, type Weather } from './weather';
 import type { Card, DuelBoard, Side } from './types';
 
 export type BlowKind = 'slash' | 'claws' | 'breath' | 'star' | 'bolt' | 'shot' | 'ram' | 'wave' | 'gust' | 'bite';
@@ -72,7 +72,7 @@ const onTime = (drawn: SVGSVGElement | null) => drawn?.getAnimations?.({ subtree
 export function Blow() {
   const court = useCourt(), { board, table, el, aimed, sent } = usePlay<DuelBoard>(), fight = useFight(), blockOf = useBlock(), back = useBack(), [now, setNow] = useState<Struck | null>(null);
   const beat = table.beat as unknown as { what?: string; card?: string; attack?: number; to_attacker?: number; to_target?: number; lasts?: number; last?: boolean; rams?: boolean } | null;
-  const key = beat?.what === 'clash' ? `${table.coming?.n}.${table.beats.length}` : null, ends = useRef<() => void>();
+  const key = beat?.what === 'clash' ? `${table.coming?.n}.${table.beats.length}` : null, ends = useRef<{ undo: () => void; goOn: () => void }>();
   // It has been sent to strike and has not struck: it waits before its target for whoever may still answer.
   const struck = useRef(false), attacks = fight && (!aimed || sent) ? fight.a : null;
   if (!fight) struck.current = false;
@@ -93,17 +93,15 @@ export function Blow() {
       return much ? [{ x, y, much: Math.min(1, much / 2400) }] : [];
     };
     if (!still()) setNow({ key, kind, light, x: target[0], y: target[1], u, up, d: Math.max(40, Math.abs(at[1] - target[1]) / u), meets, hard, meet: Math.abs(meet.y - target[1]) / u });
-    ends.current?.();
-    const undo = strike({
-      kind, way: up, whole, hard, from: body(fight.a), to: body(fight.t), falls: { from: a, to: t }, at: meet, light, pan: panOf(court, meet.x), life: to ? undefined : face, takes: [...(to ? life(other, beat!.to_target) : []), ...life(side, beat!.to_attacker)],
+    ends.current?.undo();
+    const { undo, goOn } = strike({
+      kind, way: up, whole, hard, from: body(fight.a), to: body(fight.t), falls: { from: a, to: t }, at: meet, light, pan: panOf(court, meet.x), life: to ? undefined : face, ends: !to && !!beat!.last, takes: [...(to ? life(other, beat!.to_target) : []), ...life(side, beat!.to_attacker)],
       colours: { from: STONE[toneOf(undefined, side)], to: to ? STONE[toneOf(undefined, other)] : COURT[other] },
     }), gone = setTimeout(() => setNow(null), whole + 160);
-    ends.current = () => {
-      undo();
-      clearTimeout(gone);
-    };
+    ends.current = { goOn, undo: () => { undo(); clearTimeout(gone); } };
   }, [key]); // eslint-disable-line react-hooks/exhaustive-deps
-  useEffect(() => () => ends.current?.(), []);
+  useEffect(() => { if (table.over) ends.current?.goOn(); }, [table.over]);
+  useEffect(() => () => ends.current?.undo(), []);
   if (!now) return null;
   return (
     <svg key={now.key} ref={onTime} className="yg-blow" data-kind={now.kind} aria-hidden style={{ '--light': now.light, '--meets': `${now.meets}ms` } as CSSProperties}>
@@ -119,6 +117,8 @@ export function Blow() {
 // ------------------------------------------------------------------------------------------------ the great cards
 
 const LASTS = 900, HOLE = 1200;
+/** Before one that clears the table strikes, the light goes, and comes back after it: ms. */
+const DARKENS = 250, LIGHTS = 460;
 /** The three swords: how long each falls, how long after the one before it (as `swords` is heard), and for how long they stand. */
 const FALLS = 170, APART = 90, STAND = 1200;
 const SWORD = 'M0 0C-5 -18 -13 -34 -13 -62L-17 -198H17L13 -62C13 -34 5 -18 0 0Z';
@@ -153,30 +153,50 @@ const stands = (ms: number) => Math.min(STAND, 520 + ms * 1.7);
 /** What a great card does to the court while it works; it stays a moment longer than the beat that brings it. */
 export function Sky() {
   const court = useCourt(), { board, table, el } = usePlay<DuelBoard>(), beat = table.beat as { what?: string; card?: string; who?: Side } | null;
-  const [now, setNow] = useState<{ kind: Weather; key: string; by: Side; ms: number; spots: { x: number; y: number }[] } | null>(null);
+  const [now, setNow] = useState<{ kind: Weather; key: string; by: Side; ms: number; shown: number; waits: number; spots: { x: number; y: number }[] } | null>(null);
   /** Where the three points go into the floor: before the monsters they hold. */
   const swordsAt = (side: Side) => [-1, 0, 1].map((i) => ({ x: court.W / 2 + i * court.W * (court.phone ? 0.31 : 0.2), y: court.project(0, 0, court.monster(side, 0, [], 'atk', 0).z)[1] + 104 * court.s }));
   const water = court.project(0, 0, -14)[1], middle = { x: court.W / 2, y: water };
+  const night = useRef<HTMLElement>(null), dark = beat?.what === 'works' && beat.card && clears(board.cards[beat.card]?.name) ? `${table.coming?.n}.${table.beats.length}` : null;
+  useLayoutEffect(() => {
+    const over = night.current;
+    if (!dark || !over || still() || typeof over.animate !== 'function') return;
+    const cast = castOf(board, table), kind = weatherOf(board.cards[beat!.card!]?.name), strikes = cast ? strikesAfter(cast) : comesAfter(kind ?? 'quake', false, table.beatMs) || DARKENS;
+    const lit = strikes + (kind === 'bolts' ? BOLTS_APART * (cast?.on.length ?? 1) + 200 : 130), all = lit + LIGHTS; // bolts are seen against the dark, to the last of them
+    fromNow(over.animate([{ opacity: 0, easing: 'ease-out' }, { opacity: 1, offset: Math.min(DARKENS, strikes) / all }, { opacity: 1, offset: lit / all, easing: 'ease-in' }, { opacity: 0 }], { duration: all }));
+  }, [dark]); // eslint-disable-line react-hooks/exhaustive-deps
   const own = useRef<HTMLDivElement>(null), kind = beat?.what === 'works' && beat.card ? weatherOf(board.cards[beat.card]?.name) : null, key = kind ? `${table.coming?.n}.${table.beats.length}` : null;
   useEffect(() => {
     if (!kind || !key) return;
     const by = beat!.who ?? 'you', other: Side = by === 'you' ? 'foe' : 'you', base = own.current?.getBoundingClientRect();
     const aimed = board.chain.find((l) => l.card === beat!.card)?.targets ?? [], one = kind === 'quake' || (kind === 'hole' && board.cards[beat!.card!]?.kind === 'trap'), cast = castOf(board, table), hit = one && !aimed.length ? cast?.on ?? board.moment?.cards ?? [] : aimed;
-    const ids = hit.length ? hit : kind === 'bolts' || kind === 'swords' ? board[other].monsters.filter((id): id is string => id !== null) : [];
+    const ids = hit.length ? hit : kind === 'bolts' ? cast?.on ?? [] : kind === 'swords' ? board[other].monsters.filter((id): id is string => id !== null) : [];
     const spots = ids.flatMap((id) => {
       const at = el(`thing:${id}`), r = (at?.querySelector('.yg-body') ?? at)?.getBoundingClientRect(); // an attacker stands before its target
       return r && base ? [{ x: r.left + r.width / 2 - base.left, y: r.top + r.height / 2 - base.top }] : [];
     });
-    const goes = (table.beatMs * BURSTS) / 1000, pan = panOf(court, spots[0]?.x ?? middle.x), theirs = by === 'foe', after = still() ? 0 : comesAfter(kind, !!cast, table.beatMs);
+    const goes = (table.beatMs * BURSTS) / 1000, pan = panOf(court, spots[0]?.x ?? middle.x), theirs = by === 'foe', after = still() ? 0 : comesAfter(kind, !!cast, table.beatMs) || (dark ? DARKENS : 0);
     if (kind === 'quake') say('quake', { after: goes, pan, theirs });
     else if (kind !== 'ring') say(kind, { after: after / 1000, theirs });
+    const early = kind === 'bolts', draws = () => setNow({ kind, key, by, spots, ms: table.beatMs, shown: cast?.shown ?? 0, waits: early ? after : 0 });
+    if (early) draws(); // so much light is drawn beforehand, and is there when it strikes
     const breaks = () => {
-      setNow({ kind, key, by, spots, ms: table.beatMs });
+      if (!early) draws();
       if (kind === 'mirror') {
         const way = by === 'you' ? -1 : 1;
         glare(middle, court.W, court.H * 0.5, way, LASTS * 0.8);
         for (const x of [0.2, 0.5, 0.8]) chips(court.W * x, middle.y, [0, way], 0.5, ['#fffdf2', '#dff4ff', '#ffdc76', '#a9dcff']);
       }
+      if (kind === 'mirror') jolt([0, by === 'you' ? -1 : 1], 9);
+      if (kind === 'bolts') spots.forEach((at, i) => {
+        const falls = i * BOLTS_APART;
+        jolt([0, 1], i ? 7 : 13, falls);
+        dust({ ...at, w: 190 * court.s, h: 90 * court.s }, 0.5, falls);
+        chips(at.x, at.y, [0, 1], 0.5, ['#fffdf2', '#ffdc76', '#6f5f52', '#a98bff'], falls);
+      });
+      if (kind === 'flood') jolt([0, 1], 10, 380); // as the two walls of it meet
+      if (kind === 'hole' && !spots.length) jolt([0, 1], 10, HOLE + (cast?.shown ?? 0) - 160); // it shuts
+      if (kind === 'storm' && !spots.length) [0, 170, 340].forEach((after, i) => jolt([i % 2 ? -1 : 1, 0], 6, after));
       if (kind === 'storm') for (const at of spots.length ? spots : [middle]) whirl(at, spots.length ? 230 * court.s : court.W * 0.52, (spots.length ? 260 : 520) * court.s, Math.min(LASTS, table.beatMs * 1.7), spots.length ? 34 : 70);
     };
     const waits = after ? setTimeout(breaks, after) : undefined; // the card that does it is on its way (cast.ts)
@@ -197,19 +217,21 @@ export function Sky() {
   }, [key]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
     if (!now) return;
-    const end = setTimeout(() => setNow(null), now.kind === 'hole' ? HOLE : now.kind === 'swords' ? stands(now.ms) : LASTS);
+    const end = setTimeout(() => setNow(null), now.kind === 'hole' ? HOLE + now.shown : now.kind === 'swords' ? stands(now.ms) : now.waits + LASTS);
     return () => clearTimeout(end);
   }, [now]);
   const spots = now?.spots.length ? now.spots : [middle];
   return (
     <div ref={own} className="yg-sky" aria-hidden>
+      <i ref={night} className="yg-dark" />
       {now && (
-        <div key={now.key} className="yg-weather" data-kind={now.kind} data-by={now.by} style={{ '--water': `${water}px`, '--beat': `${now.ms}ms`, '--stands': `${stands(now.ms)}ms` } as CSSProperties}>
+        <div key={now.key} className="yg-weather" data-kind={now.kind} data-by={now.by} style={{ '--water': `${water}px`, '--beat': `${now.ms}ms`, '--shown': `${now.shown}ms`, '--waits': `${now.waits}ms`, '--stands': `${stands(now.ms)}ms` } as CSSProperties}>
           {now.kind === 'mirror' && mirror}
           {now.kind === 'flood' && <><i /><i /></>}
-          {(now.kind === 'swords' ? swordsAt(now.by === 'you' ? 'foe' : 'you') : ['mirror', 'flood'].includes(now.kind) ? [] : spots).map((p, i) => (
+          {now.kind === 'bolts' && <><b className="yg-lit-up" /><Bolts spots={spots} s={court.s} /></>}
+          {(now.kind === 'swords' ? swordsAt(now.by === 'you' ? 'foe' : 'you') : ['mirror', 'flood', 'bolts'].includes(now.kind) ? [] : spots).map((p, i) => (
             <span key={i} style={{ left: p.x, top: p.y, animationDelay: `${i * 0.06}s`, '--at': `${i * APART}ms` } as CSSProperties} data-wide={spots[0] === middle ? '' : undefined}>
-              {now.kind === 'swords' ? sword : now.kind === 'bolts' ? <Sign name="charge" /> : now.kind === 'quake' ? <svg viewBox="-130 -130 260 260"><defs><radialGradient id="yg-heat"><stop offset="0" stopColor="#fffdf2" /><stop offset=".34" stopColor="#ffe08a" /><stop offset=".62" stopColor="#ff7a1f" stopOpacity=".7" /><stop offset="1" stopColor="#ff5a1f" stopOpacity="0" /></radialGradient></defs><circle r="112" fill="url(#yg-heat)" /><path d={FLASH} /></svg>
+              {now.kind === 'swords' ? sword : now.kind === 'quake' ? <svg viewBox="-130 -130 260 260"><defs><radialGradient id="yg-heat"><stop offset="0" stopColor="#fffdf2" /><stop offset=".34" stopColor="#ffe08a" /><stop offset=".62" stopColor="#ff7a1f" stopOpacity=".7" /><stop offset="1" stopColor="#ff5a1f" stopOpacity="0" /></radialGradient></defs><circle r="112" fill="url(#yg-heat)" /><path d={FLASH} /></svg>
                 : now.kind === 'ring' ? <svg viewBox="-130 -130 260 260"><g className="yg-iron"><circle r="86" /><circle r="93" /><circle r="86" />{Array.from({ length: 8 }, (_, k) => <path key={k} transform={`rotate(${k * 45})`} d="M-13 -106H13L17 -92 11 -66H-11L-17 -92Z" />)}</g><g className="yg-bang"><circle r="112" fill="url(#yg-bang)" /><path d={FLASH} /></g><defs><radialGradient id="yg-bang"><stop offset="0" stopColor="#fffdf2" /><stop offset=".4" stopColor="#ffc24a" /><stop offset=".7" stopColor="#ff5a1f" stopOpacity=".7" /><stop offset="1" stopColor="#ff5a1f" stopOpacity="0" /></radialGradient></defs></svg> : null}
             </span>
           ))}

@@ -17,14 +17,14 @@ SAID = [(re.compile(a), b) for a, b in [
     (r"\bThey (?=cost|gain|arrive|all happen)", "These "), (r"\ban enemy minion\b", "one of their minions"), (r"\beach enemy minion\b", "each of their minions"),
     (r"\ball enemy minions\b", "all their minions"), (r"\ban enemy\b", "their hero or one of their minions"), (r"\ball other enemies\b", "all the others"),
     (r"\ball enemies\b", "their hero and all their minions"), (r"\bat random enemies\b", "aimed at random at their hero and their minions"),
-    (r"\bthe enemy's\b", "their"), (r"\bthe enemy hero\b", "their hero"), (r"\bthe enemy plays\b", "they play"),
+    (r"\bthe enemy's\b", "their"), (r"\bthe enemy hero\b", "their hero"), (r"\bthe enemy plays\b", "they play"), (r"\bthe enemy attacks or plays\b", "they attack or play"),
     (r"\bDim (\d)", r"Dim \1 of your stones"), (r"\bmelt a stone\. Gain", "melt one of your stones. Gain"), (r"\beach stone Dimmed\b", "each of your stones Dimmed"),
     (r"\b[Gg]ain (?=\+|Rush)", "this gains "),  # the minion, and not who plays it
 ]]
 #: "They" and "them" that are things on both sides of the table.
 THINGS = re.compile(r"\bFreeze them|\bDim them all|\bmake them strong|\bwhat they damage|\bgive their mana|\bone of them")
 ONE_OF = re.compile(r"(?<=[Cc]hoose one: )[^.]*")
-DO = ("burn|call|change|choose|copy|deal|destroy|dim|draw|equip|fill|freeze|gain|give|grow|hide|light|lose|make|melt|pay|play|restore|return|set|spend|"
+DO = ("attack|burn|call|change|choose|copy|deal|destroy|dim|draw|equip|fill|freeze|gain|give|grow|hide|light|lose|make|melt|pay|play|restore|return|set|spend|"
       "summon|take|turn")
 TOLD = re.compile(rf"(^|[.:,] |\b[Tt]hen )(?:({DO})\b)", re.I)  # where a sentence tells whoever plays the card to do something
 
@@ -87,7 +87,7 @@ def test_you_is_whoever_reads_a_card_and_only_what_is_theirs_is_turned():
     assert mine["Old Fox"] == "Beast. Their other Beasts have +1 Attack."
     assert mine["Stone Breaker"] == "When played: They melt a stone in your hearth."
     assert mine["Arrow"] == "They deal 2 damage to your hero."
-    assert mine["Inuo the Houndmaster"] == "They hide traps in their fire and let the pack run at your throat."
+    assert mine["Inuo the Houndmaster"] == "They burn traps, which go off when you attack or play a minion. They attack with beasts every turn."
     assert mine["Ember Blade"] == "When played: +1 Attack for each stone they have melted this match."
     assert mine["Last Rites"] == "They destroy a minion. Ember: They may deal 2 damage to a minion."
     assert theirs["Old Fox"] == "Beast. Your other Beasts have +1 Attack." and theirs["Ambush"] == printed(CARDS["ambush"])["text"]

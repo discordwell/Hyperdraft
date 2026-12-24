@@ -4,6 +4,7 @@
  * (The owner, 2026-12-23: on the page an icon and its number, no sentence beside it; pointing at it explains it.)
  */
 import { Fragment, type ReactNode } from 'react';
+import { toReader } from '../../kit/sides';
 import DOES from './does.json';
 import SAID from './said.json';
 import { Crate, Digits, Hours, Lock, Papers, Sign, SMALL_HEX, SMALL_SAW, wideOf } from './signs';
@@ -143,9 +144,25 @@ export function Does({ card, ready = card.ready }: { card: Card; ready?: boolean
   return does && <Plate {...does} rotor={!!card.drone} idle={idles(card, ready)} />;
 }
 
+/** A program that can be run once more, by its name: what it does, and how much of it now. */
+const again = (card: Card): { sign: Doing; n?: string } | null => {
+  const [sign, n] = (DOES.again as Readonly<Record<string, string>>)[card.name]?.split(' ') ?? [];
+  return sign ? { sign: sign as Doing, n: card.number_now !== undefined ? String(card.number_now) : n } : null;
+};
+export function DoesAgain({ card }: { card: Card }): ReactNode {
+  const does = again(card);
+  return does && <Plate {...does} />;
+}
+/** The same in words, for who points at it on the wall. */
+export function againOf(card: Card): string | undefined {
+  const does = again(card);
+  return card.cost_again === undefined ? undefined : `[dial ${card.cost_again}] What running it again costs now${does ? `, [${does.sign}${does.n ? ` ${does.n}` : ''}] and what it does` : ''}.`;
+}
+
 /** A card's words, with its sign before the sentence that says what it means. What all drones do is one line under what only this one does, behind
  * the sign of a drone, and is known after the first of them: `announced`, of one that comes, leaves it out. */
-export function signed({ name, text, drone }: Card): { text: string; announced?: string } {
+export function signed({ drone, ...card }: Card): { text: string; announced?: string } {
+  const { name } = card, text = toReader(card) ?? ''; // on a robot of theirs "you" is who reads it
   const mark = table[name] ? `[${table[name]}] ` : '', at = drone ? text.indexOf('Drone:') : -1;
   if (at < 0) return { text: mark + text };
   const own = text.slice(0, at).trim() && mark + text.slice(0, at).trim(), all = `[rotor] ${text.slice(at)}`;
@@ -171,7 +188,7 @@ const BARE: Readonly<Record<string, (n: string) => ReactNode>> = {
 };
 /** `GameModule.signs`: a mark in a text, "[cuts] " or "[grows +2] ", drawn. The word after it stays on its line. */
 export const drawn = (text: string): ReactNode => {
-  const [first, ...rest] = text.split(/\[(\w+(?: [^\]]+)?)\] /);
+  const [first, ...rest] = text.split(/\[(\w+(?: [^\]]+)?)\](?: |$)/);
   if (!rest.length) return text;
   return <>{first}{rest.flatMap((mark, i) => {
     if (i % 2) return [];

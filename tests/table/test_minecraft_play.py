@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import random
+import re
 
 import pytest
 
@@ -10,8 +11,9 @@ from src.ai.minecraft.port import PORT, SEATS
 from src.cards.minecraft.world import DECKS
 from src.engine import minecraft_core as C
 from src.table.game import Setup
-from src.table.games.minecraft import GAME
+from src.table.games.minecraft import GAME, words_across
 from src.table.match import Match
+from tests.table.two_readings import faults
 
 ME, FOE = 0, 1
 
@@ -146,14 +148,19 @@ def test_a_monster_kept_out_by_a_torch_names_the_torch_until_it_is_struck_out():
     mine, theirs = dict(hp=20, mats=[1, 0, 0, 0, 0], depth=[1] * 3, hand=hand), dict(hp=20, mats=[0] * 5, depth=[1] * 3, hand=[])
     w = position(("compleated", "builder"), 0, mine, theirs, [], (False, False, True))
     no = refusal(w, "Carnophage")
-    assert no.targets == ("torch2",) and "strike the torch out" in no.disabled_reason
+    assert no.targets == ("torch2",)
+    assert no.disabled_reason == "Monsters come only into the dark, and a torch lights the cave. Strike it out first."
     assert ("hit", C.CAVE, "torch") in C.legal(w)
     C.apply(w, ("hit", C.CAVE, "torch"))
     assert [a for a in C.legal(w) if a[0] == "play"], "in the dark it comes"
 
     guarded = position(("compleated", "builder"), 0, mine, theirs, [(FOE, "Snow Golem", "lane2", 5, False)], (False, False, True))
     no = refusal(guarded, "Carnophage")
-    assert no.targets == ("torch2",) and "guard" in no.disabled_reason
+    assert no.targets == ("torch2",)
+    assert no.disabled_reason == "Monsters come only into the dark, and a torch lights the cave. Destroy its guard, Snow Golem, then strike it out."
+    assert ("hit", C.CAVE, "torch") not in C.legal(guarded)
+    C.destroy(guarded, next(iter(guarded.pieces.values())))
+    assert ("hit", C.CAVE, "torch") in C.legal(guarded)
 
     poor = position(("compleated", "builder"), 0, {**mine, "mats": [0] * 5}, theirs, [], (False, False, True))
     assert refusal(poor, "Carnophage").targets == (), "it is not the light that keeps it"
@@ -276,7 +283,7 @@ def test_the_heart_says_whether_they_wake_at_0(inside):
     bare = dict(hp=20, mats=[0] * 5, depth=[1] * 3, hand=[])
     w = position(("horrors", "builder"), 4, bare, {**bare, "hp": 1}, [(FOE, "Bed", "sq7", 6, False)] + ([(ME, inside, "foe5", 2, False)] if inside else []), (False,) * 3)
     awake = seen_by_me(w)["foe"]["kept_awake_by"]
-    assert (awake and w.pieces[awake].card.name) == (inside if inside == "Sleep-Stealer" else None)
+    assert (awake and w.pieces[w.grid[FOE][awake]].card.name) == (inside if inside == "Sleep-Stealer" else None)
     w.seats[FOE].hp = 0
     C._settle(w)
     assert (w.over == ME) == bool(awake) and (w.seats[FOE].hp == C.HEALTH) == (not awake)
@@ -328,3 +335,89 @@ def test_what_can_be_crafted_shows_what_is_then_crafted(beside):
     assert shown["sword"]["says"] == sword["says"] == f"Your strike deals {after['you']['strike']}."
     paid = {m: n - after["you"]["materials"][m] for m, n in before["you"]["materials"].items()}
     assert paid == {m: sum(before["you"]["crafts"][r].get(m, 0) for r in ("wall", "sword")) for m in paid}
+
+
+def test_a_card_of_theirs_speaks_to_whoever_reads_it():
+    """A stranger reads "you" as himself: on their cards, wherever those lie, you is the reader, and no word means him that calls him somebody else."""
+    crooked = {n: a for n, d in C.CARDS.items() if (a := words_across(d) or d.text) and re.search(r"\b(other player|other base|enemy|the player)\b|\blit for you", a)}
+    assert crooked == {}
+    by_hand = ("Beacon", "Explore Map", "Strip Mine", "Find Diamonds")
+    plain = [d for n, d in C.CARDS.items() if d.text and n not in by_hand and not re.search(r"other (player|base)|the player|enemy", d.text)]
+    assert len(plain) > 30 and [wrong for d in plain for wrong in faults(d.text, words_across(d))] == []
+
+    bare = dict(hp=20, mats=[0] * 5, depth=[1] * 3, hand=["Chest"])
+    w = position(("builder", "builder"), 4, bare, {**bare, "gear": ["Diamond Sword"]}, [(ME, "Bed", "sq7", 6, False), (FOE, "Bed", "sq7", 6, False), (ME, "Chest", "sq0", 4, False), (FOE, "Chest", "sq0", 4, False),
+                                                        (FOE, "Enchanting Table", "sq1", 4, False), (FOE, "Wither", "lane1", 6, False)], (False,) * 3)
+    board = seen_by_me(w)
+    said = {side: {c["name"]: c.get("across", c["says"]) for c in board["cards"].values() if c.get("side") == side} for side in ("you", "foe")}
+    assert (said["you"]["Chest"], said["foe"]["Chest"]) == ("When your turn begins, you draw a card.", "When their turn begins, they draw a card.")
+    assert said["foe"]["Wither"] == "As it comes, you take 1 for each other monster they have."
+    assert said["you"]["Bed"] == "" and said["foe"]["Bed"].startswith("When they would fall, they wake here")
+    worn = board["cards"][board["foe"]["gear"]["weapon"]]
+    assert worn["across"].startswith(f"Their strike deals {board['foe']['strike']}.") and "across" not in board["cards"][board["you"]["hand"][0]]
+
+
+def played_through(seeds, most: int = 160):
+    """Positions of matches played at random, each at a decision to be made."""
+    for seed in seeds:
+        rng = random.Random(seed)
+        game = port.MinecraftGame(C.new_world(tuple(DECKS[d] for d in rng.sample(list(DECKS), 2)), seed))
+        for _ in range(most):
+            if game.world.over is not None:
+                break
+            moves = PORT.legal(game, PORT.decision(game))
+            yield game, moves
+            able = [a for a in moves if not a.disabled_reason]
+            PORT.apply(game, rng.choice([a for a in able if a.kind != "end_turn"] or able) if rng.random() < .9 else able[-1])
+
+
+def test_whatever_stands_against_you_is_struck_or_says_truly_why_not():
+    """The first ten minutes of a new player, 2026-12-24: red corners lay under a player out of reach, and a click there moved the mob."""
+    said = set()
+    for game, moves in played_through(range(24)):
+        w = game.world
+        if w.ask:
+            continue
+        me, foe, named = w.me, 1 - w.me, lambda x: w.pieces[x].card.name if x in w.pieces else ""  # noqa: E731
+        meets = {how: [SEATS[foe] if q is None else w.grid[foe][q] for q in at] for how, at in GAME.board(game, SEATS[me])["you"]["meets"].items()}
+        sources = [m for m in C.mobs(w, me) if C.targets_of(w, m)] + ([None] if not w.seats[me].acted else [])
+        for m in sources:
+            own = [a for a in moves if a.kind in ("strike", "hit") and a.source == (m.id if m else SEATS[me])]
+            at = {}
+            for a in own:
+                at.setdefault(a.placement or a.targets[0], set()).add(a.disabled_reason)
+            theirs = {f"base{n}" for n in range(3)} | {f"torch{n}" for n in range(3) if w.torch[n]} | {SEATS[foe]} | {p.id for p in C.mobs(w, foe)}
+            if m and m.lane is None:
+                theirs |= {p for p in w.grid[foe] if p and w.pieces[p].owner == foe}
+            assert theirs <= set(at) and all(len(whys) == 1 for whys in at.values()), "each of them is one or the other"
+            for a in own:
+                after = w.copy()
+                after.log = []
+                if not a.disabled_reason and a.placement and a.placement.startswith("base"):
+                    C.apply(after, next(x for x in C.legal(w, every=True) if port.act_id(x) == a.id))
+                    hit = next((e for e in after.log if e["is"] in ("hurt", "die", "player")), {})  # none of them: their armor took it
+                    climbs = m is not None and "climbs" in m.card.keys
+                    assert meets["climbs" if climbs else "walks"][int(a.placement[-1])] == hit.get("id", SEATS[foe])
+                elif why := a.disabled_reason:
+                    said.add(re.sub(r"^.* (?=guards?|stands in)|(forest|hills|cave)", "", why))
+                    if name := re.match(r"(.+) guards", why):
+                        assert any(not b.disabled_reason and b.targets and named(b.targets[0]) == name[1] for b in own), why
+                    if name := re.match(r"Their (.+) stands in the way", why):
+                        assert name[1] in {named(meets[how][int(b.placement[-1])]) for how in meets for b in own if not b.disabled_reason and b.placement}, why
+                    if lane := re.match(r"Strike their open base down the (\w+)", why):
+                        n = C.LANES.index(lane[1])
+                        assert at[f"base{n}"] == {None} and SEATS[foe] in (meets["walks"][n], meets["climbs"][n]), why
+    assert len(said) >= 7, said
+
+
+@pytest.mark.parametrize("struck, health, zombie, child", [
+    ("Zombie Child", 1, 3, True), ("Zombie Child", 1, 1, False), ("Iron Golem", 7, 3, False)])
+def test_a_zombie_leaves_a_child_only_where_its_card_says_so(struck, health, zombie, child):
+    """The first ten minutes of a new player, 2026-12-24: a Zombie destroyed a mob and fell in the same blow, and no child came. The card had not said why."""
+    assert C.card("Zombie").text.startswith("When its strike destroys a mob and it survives, a Zombie Child")
+    bare = dict(hp=20, mats=[0] * 5, depth=[1] * 3, hand=[])
+    w = position(("raider", "builder"), 0, bare, bare, [(ME, "Zombie", "lane0", zombie, False), (FOE, struck, "lane0", health, False)], (False,) * 3)
+    mine, theirs = w.pieces.values()
+    C.apply(w, ("strike", mine.id, theirs.id))
+    assert (theirs.id not in w.pieces, mine.id in w.pieces) == ((True, zombie > 2) if struck == "Zombie Child" else (False, False))
+    assert [m.card.name for m in C.mobs(w, ME) if m is not mine] == (["Zombie Child"] if child else [])

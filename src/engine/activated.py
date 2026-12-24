@@ -576,7 +576,7 @@ def can_pay_activation(
     # Mana
     if ability.mana_cost and mana_system is not None:
         cost_to_pay = effective_mana_cost if effective_mana_cost is not None else ability.mana_cost
-        if not mana_system.can_cast(player_id, cost_to_pay, x_value):
+        if not mana_system.can_cast(player_id, cost_to_pay, x_value, taps=obj.id if ability.requires_tap else None):
             return False
     # Counter removal
     if ability.counter_removal:
@@ -663,7 +663,7 @@ def pay_activation_cost(
     # Mana
     if ability.mana_cost and mana_system is not None and not ability.mana_cost.is_free():
         cost_to_pay = effective_mana_cost if effective_mana_cost is not None else ability.mana_cost
-        mana_system.pay_cost(player_id, cost_to_pay, x_value)
+        mana_system.pay_cost(player_id, cost_to_pay, x_value, taps=obj.id if ability.requires_tap else None, of=obj.id)
 
     # Tap
     if ability.requires_tap:

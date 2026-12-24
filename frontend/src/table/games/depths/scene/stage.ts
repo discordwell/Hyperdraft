@@ -3,7 +3,7 @@
  * happened (`fire`, `run`, `guard`, `sink`, `ping`, ...); the springs in here own every movement, and what the frame has
  * laid over a boat (its numbers, what can be touched) is carried along (`follow`).
  */
-import { DEPTH_NAMES, type Card } from '../board';
+import { DEPTH_NAMES, type Card } from '../board-state';
 import type { Who } from '../../../types';
 import { Blasts, HELD_S, bubble, readyBlasts } from './blast';
 import { Shoal } from './shoal';
@@ -18,6 +18,8 @@ import { bend, calm, glide, line, run, type Way } from './way';
 const there = (ms: number, most = 0.9) => clamp(ms / 1000, 0.24, most);
 /** A boat that fires leans back for so long first, and its tube opens. */
 const WINDS_UP = 0.13;
+/** A ship that throws barrels heels over for so long first. */
+const HEELS = 0.11;
 /** The last of the way belongs to the one that is struck. */
 const LAST_S = 0.2;
 /** What leaves the tube when everything is decided already goes off with this. */
@@ -138,7 +140,7 @@ export interface Blow {
 }
 /** Something is heard, now or `after` seconds; `pan` -1 at the left edge, 1 at the right. */
 /** What the water lets be heard by itself, on the picture where it happens (`sound.ts` has them all). */
-export type Heard = 'tube' | 'launch' | 'rush' | 'seeks' | 'runs' | 'closes' | 'barrels' | 'pressure' | 'graze' | 'hit' | 'slam' | 'hurt' | 'blocked' | 'mend' | 'sinks' | 'wreck' | 'ping' | 'echo' | 'takes' | 'play' | 'hushes' | 'pulls';
+export type Heard = 'tube' | 'launch' | 'rush' | 'seeks' | 'runs' | 'closes' | 'throws' | 'barrels' | 'pressure' | 'graze' | 'hit' | 'slam' | 'hurt' | 'blocked' | 'mend' | 'sinks' | 'wreck' | 'ping' | 'echo' | 'takes' | 'play' | 'hushes' | 'pulls';
 /** So much has just been taken from a boat (below 0), or mended on it, by the blow that lands in this picture. */
 export type Tells = (id: string, by: number) => void;
 export type Say = (voice: Heard, how: { gain?: number; pan?: number; after?: number }) => void;
@@ -195,8 +197,20 @@ interface Torpedo {
   /** Where the boat that has thrown itself in the way takes it, and which way the torpedo went when it did. */
   met?: XY;
   bends?: number;
+  /** Thrown from a ship's deck: where it falls into the water, before it sinks to `b`. */
+  into?: XY;
+  /** The ship that throws, until it has. */
+  thrower?: string;
 }
 const flying = (o: Pick<Torpedo, 'from' | 'to' | 'a' | 'b' | 'c'> & Partial<Torpedo>): Torpedo => ({ way: OFF, glides: null, calm: 0.42, from0: OFF, t: 0, dur: 0.46, p: { ...o.a, an: 0 }, left: 9, size: 1, delay: 0, stirs: [], seeks: { n: 0, in: 0.3 }, ...o });
+/** A barrel is in the air for so much of its time, and sinks for the rest. */
+const ALOFT = 0.54;
+/** Over the sea in a high arc, and then down through the water. */
+function lobbed({ a, b, into, t }: Torpedo & { into: XY }, top: number): XY & { an: number } {
+  if (t < ALOFT) return curve(a, into, { x: mix(a.x, into.x, 0.5), y: Math.max(top, Math.min(a.y, into.y) - 0.34 * Math.abs(into.x - a.x)) }, t / ALOFT);
+  const q = Math.min(1, (t - ALOFT) / (1 - ALOFT));
+  return curve(into, b, { x: into.x, y: mix(into.y, b.y, 0.5) }, q * (0.6 + 0.4 * q));
+}
 /** It runs at somebody, and is in the water. */
 const runsAt = (o: Torpedo) => o.as !== 'barrel' && o.as !== 'star' && o.delay <= 0 && o.left > 0;
 const lastOf = (o: Torpedo) => o.glides === null && o.dur * (1 - o.t) < LAST_S;
@@ -598,11 +612,11 @@ export class Stage {
     this.say('tube', { pan: this.pan(this.bow(id)!.x) });
   }
 
-  /** It leaves the tube and is on its way before it is known who takes it. */
-  fire(from: string, to: string, stirs: readonly string[] = []): void {
+  /** It leaves the tube and is on its way before it is known who takes it. `follows`: nobody will, it is one of many. */
+  fire(from: string, to: string, stirs: readonly string[] = [], follows = false): void {
     const s = this.bodies.get(from);
     const t = this.bodies.get(to);
-    if (!s || !t) return;
+    if (!s || !t || this.torpedoes.some((o) => o.glides !== null && o.from === from && o.to === to)) return; // it has left already
     const a = this.bow(from)!;
     const b = this.nose(to, a)!;
     const has = (key: string) => !!s.card.keys?.includes(key);
@@ -610,7 +624,7 @@ export class Stage {
     this.opens(from);
     this.torpedoes = this.torpedoes.filter((o) => o.glides === null);
     const o = flying({
-      from, to, a, b, c: this.course0(s, a, b), glides: 0, way: { at: 0, speed: 0.42 }, p: { ...a, an: s.who === 'you' ? 0 : Math.PI }, weaves: has('Homing'), stirs, seeks: { n: 0, in: SEEKS[s.who === 'you' ? 'they' : 'you'].every },
+      from, to, a, b, c: this.course0(s, a, b), glides: 0, way: { at: 0, speed: 0.42 }, p: { ...a, an: s.who === 'you' ? 0 : Math.PI }, weaves: has('Homing'), stirs, seeks: { n: follows ? Infinity : 0, in: SEEKS[s.who === 'you' ? 'they' : 'you'].every },
       size: clamp(0.74 + 0.07 * (s.card.power ?? 3), 0.74, 1.3), delay: this.still ? 0 : Math.max(0.001, WINDS_UP - (s.opens ?? 0)), ...(thrown ? { as: s.hull } : {}),
     });
     this.torpedoes.push(o);
@@ -678,7 +692,9 @@ export class Stage {
     const flag = this.bow(who === 'you' ? 'f0' : 'f1') && [...this.bodies.values()].find((b) => b.who === who && b.card.flagship);
     const base = out[0] ?? (flag ? { id: flag.id, ...(how === 'heavy' ? this.bow(flag.id)! : this.centre(flag)) } : { id: '', x: who === 'you' ? 0 : m.W, y: first.y });
     const course = (a: XY, b: XY, bend: number): XY => ({ x: mix(a.x, b.x, 0.5), y: mix(a.y, b.y, 0.5) + bend });
-    if (how === 'charges') {
+    if (how === 'charges' && out[0]) {
+      for (const spot of spots) this.throws(out[0].id, spot, there(ms), blowOf(spot.id));
+    } else if (how === 'charges') {
       for (const spot of spots) {
         for (let i = 0; i < 4; i++) { // the last of them is the one that does it
           const x = spot.x + [-1.5, 1.4, -0.7, 0.1][i] * (m.phone ? 18 : 38);
@@ -709,6 +725,33 @@ export class Stage {
       if (!mine) this.say(thrown ? 'rush' : 'launch', { pan: this.pan(base.x), gain: 2 }); // she has been heard since she pulled
       if (thrown) this.bodies.delete(thrown.id);
     }
+  }
+
+  /** A ship throws her barrels: she heels, they go over the sea, fall in above the boat they are meant for, and sink to it. */
+  private throws(ship: string, prey: XY & { id: string }, has: number, blow: Blow): void {
+    const b = this.bodies.get(ship)!, { m } = this.view!, z = m.phone ? 0.5 : 1, side = b.who === 'you' ? 1 : -1;
+    const deck = { x: b.x - side * b.long * 0.18, y: Math.min(b.y, m.water) - this.high(b) * 0.2 };
+    if (this.still) this.say('throws', { pan: this.pan(deck.x) });
+    else b.reel = -0.13;
+    for (let i = 0; i < 3; i++) { // the last of them is the one that does it
+      const x = prey.x + [-1.3, 1.2, 0.1][i] * 38 * z, last = i === 2, delay = (this.still ? 0 : HEELS) + i * 0.045;
+      this.torpedoes.push(flying({
+        from: '', to: last ? prey.id : '', a: deck, b: { x: x + (i % 2 ? 8 : -8) * z, y: prey.y - 6 + (i % 2) * 14 }, c: deck, into: { x: x - side * 26 * z, y: Math.min(m.water, prey.y) },
+        dur: Math.max(0.2, has - delay), delay, as: 'barrel', blow: last ? blow : { n: 1, sinks: false }, thrower: i ? undefined : ship,
+      }));
+    }
+  }
+
+  /** They are off: she is pushed down into the water, and her deck smokes. */
+  private kicks(id: string, deck: XY): void {
+    const b = this.bodies.get(id), { m } = this.view!, z = m.phone ? 0.5 : 1;
+    this.say('throws', { pan: this.pan(deck.x) });
+    if (!b || this.still) return;
+    b.reel = 0.2;
+    b.vy += 190 * z;
+    b.vx -= (b.who === 'you' ? 1 : -1) * 120 * z;
+    for (let i = 0; i < 34; i++) this.specks.push({ x: deck.x + (Math.random() - 0.5) * 34 * z, y: deck.y, vx: (b.who === 'you' ? 1 : -1) * Math.random() * 210 * z, vy: (-70 - Math.random() * 230) * z, s: (1.6 + Math.random() * 5) * z, l: 0.3 + Math.random() * 0.6, m: 0.9, c: i % 3 ? '#e9e4d2' : '#ffd890', hot: i % 3 === 0 });
+    this.splash(b.x, m.water, 0.35);
   }
 
   /** A mine has felt somebody: she pulls at her chain, and it breaks. */
@@ -1132,6 +1175,7 @@ export class Stage {
     for (const o of this.torpedoes) {
       if (o.delay > 0) {
         o.delay -= dt;
+        if (o.delay <= 0 && o.thrower) this.kicks(o.thrower, o.a);
         const s = o.glides !== null ? this.bodies.get(o.from) : undefined;
         if (!s || o.delay > 0) continue;
         const tube = this.bow(o.from)!;
@@ -1156,7 +1200,12 @@ export class Stage {
         if (b) o.b = { x: mix(o.b.x, b.x, 0.3), y: mix(o.b.y, b.y, 0.3) };
         if (o.bends !== undefined) o.c = bend(o.a, o.b, o.bends);
       }
-      o.p = curve(o.a, o.b, o.c, o.way.at);
+      const { into } = o, was = o.p.y;
+      o.p = into ? lobbed({ ...o, into }, 58) : curve(o.a, o.b, o.c, o.way.at);
+      if (into && was < into.y && o.p.y >= into.y && o.t >= ALOFT) {
+        this.splash(into.x, into.y, 0.3);
+        if (o.blow?.n && o.to) this.say('barrels', { pan: this.pan(into.x), gain: -2 });
+      }
       if (runsAt(o)) this.bubbles(o, dt, m);
       if (o.weaves) { // it searches from side to side, and less the nearer it comes
         const near = 1 - Math.min(1, o.way.at);

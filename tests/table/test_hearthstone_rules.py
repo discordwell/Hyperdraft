@@ -40,7 +40,9 @@ def test_the_hearth_as_the_wiki_tells_it():
     g.do(END), g.do(END)
     assert g.cost(me, s.hearth[0].card) == was - CARDS["old_river"].mellow and s.mana == FIRE + 2
     s.mana -= 1  # some of it is spent
+    ahead = g.mana_next(me)
     g.do(Move("take", old))
+    assert g.mana_next(me) == ahead - 1, "and 1 mana less from then on (`signsOf`)"
     assert s.mana == FIRE + 1, "nothing is lost of what the hearth still gives"
     assert g.cost(me, next(c for c in s.hand if c.id == old)) == was - CARDS["old_river"].mellow
     for _ in range(12):
@@ -279,7 +281,7 @@ def test_the_signs_as_the_wiki_tells_it():
     """Every sign the table draws stands in the chapter, and nothing else (`signs.test.tsx` holds that `manual.tsx` has them all); and
     the numbers of a sign are those of the rules."""
     told = " ".join(next(s for s in wiki.build().manual if s.id == "signs").paragraphs)
-    drawn = re.findall(r"^  (\w+): (?:gem|on|jewel|pane|stone|light)\(", client_source("games/hearthstone/manual.tsx"), re.M)
+    drawn = re.findall(r"^  (\w+): (?:gem|on|takes|jewel|pane|stone|light)\(", client_source("games/hearthstone/manual.tsx"), re.M)
     assert sorted(re.findall(r"\{(\w+)", told)) == sorted([*drawn, *["mana"] * 3, *["attack"] * 2])
     assert not {name.capitalize() for name in drawn} & {g.term + end for g in wiki.build().glossary for end in ("", "s", "es")}, "it would be marked as a word"
     # What a spell that counts comes to, and the number that is not the printed one.

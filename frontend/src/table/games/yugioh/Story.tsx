@@ -1,9 +1,11 @@
-/** The match in one picture, on its last page: both lives from turn to turn, and the blows that took the most. */
+/** The match in one picture, on its last page: both lives from turn to turn, and the blows that took the most, life or monsters. */
 import { useState, type MouseEvent } from 'react';
 import { standing } from '../../Log';
+import { Skull } from '../../kit/icons';
 import type { Step } from '../../types';
+import { taken, type Happened } from './beat';
 import { Face } from './Face';
-import { SIDES, type Card, type DuelBoard, type Side } from './types';
+import { other, SIDES, type Card, type DuelBoard, type Side } from './types';
 
 const W = 400, H = 132, HEAD = 12, SHOWN = 3;
 
@@ -18,7 +20,9 @@ interface Point {
 interface Blow {
   at: Point;
   who: Side;
+  /** Of the life; or what the monsters could strike with that one spell or trap took from the field, `fell` of them. */
   much: number;
+  fell?: number;
   card: string | null;
 }
 
@@ -32,14 +36,25 @@ export function historyOf(steps: readonly Step<DuelBoard>[]): { points: Point[];
     return { n: s.n, x: (at / turns.length) * W, life: { you: s.board.you.life, foe: s.board.foe.life }, turn: turnOf(s.board) };
   });
   const blows = own.flatMap((s, i) => {
-    const before = steps[s.n - 1]?.board;
-    return s.beats.flatMap((raw): Blow[] => {
-      const b = raw as unknown as { what: string; who?: Side; n?: number; card?: string | null };
-      // A turn that ends in this step has its name from the board before it.
-      return b.what === 'hurt' && b.who && b.n ? [{ at: { ...points[i], turn: turnOf(before ?? s.board) }, who: b.who, much: b.n, card: b.card ?? null }] : [];
+    const before = steps[s.n - 1]?.board ?? s.board, all = s.beats as unknown as Happened[];
+    // A turn that ends in this step has its name from the board before it.
+    const at = { ...points[i], turn: turnOf(before) };
+    return all.flatMap((b, n): Blow[] => {
+      if (b.what === 'hurt' && b.who && b.n) return [{ at, who: b.who, much: b.n, card: b.card ?? null }];
+      if (b.what !== 'works' || !b.who || !b.card) return [];
+      const who = other(b.who), gone = taken(all, n, before, ['destroy', 'banish']).filter((id) => before[who].monsters.includes(id));
+      const much = gone.reduce((sum, id) => sum + (before.cards[id]?.atk ?? s.board.cards[id]?.atk ?? 0), 0);
+      return gone.length ? [{ at, who, much, fell: gone.length, card: b.card }] : [];
     });
   });
   return { points, blows };
+}
+
+/** The greatest of what one side took, in the order they fell; what took life is always among them. */
+export function greatest(blows: readonly Blow[], who: Side): Blow[] {
+  const own = blows.filter((b) => b.who === who).sort((a, b) => b.much - a.much);
+  const life = own.find((b) => !b.fell), first = own.filter((b) => b !== life).slice(0, life ? SHOWN - 1 : SHOWN);
+  return [...(life ? [life] : []), ...first].sort((a, b) => a.at.n - b.at.n);
 }
 
 export function Story({ steps, onRound }: { steps: readonly Step<DuelBoard>[]; onRound: (n: number) => void }) {
@@ -48,7 +63,7 @@ export function Story({ steps, onRound }: { steps: readonly Step<DuelBoard>[]; o
   if (!last || points.length < 2) return null;
   const lost: Side = last.you.life <= last.foe.life ? 'you' : 'foe', most = Math.max(8000, ...points.flatMap((p) => [p.life.you, p.life.foe]));
   const y = (life: number) => HEAD + (1 - life / most) * (H - HEAD - 4);
-  const big = blows.filter((b) => b.who === lost).sort((a, b) => b.much - a.much).slice(0, SHOWN).sort((a, b) => a.at.n - b.at.n);
+  const big = greatest(blows, lost);
   const cardOf = (id: string | null): Card | undefined => (id ? [last, ...steps.map((s) => s.board)].map((b) => b?.cards[id]).find((c) => c && !c.hidden) : undefined);
   const line = (side: Side) => points.reduce((d, p, i) => `${d}${i ? `H${p.x.toFixed(1)}` : `M0 ${y(p.life[side]).toFixed(1)}H${p.x.toFixed(1)}`}V${y(p.life[side]).toFixed(1)}`, '');
   const nearest = (e: MouseEvent) => {
@@ -73,9 +88,9 @@ export function Story({ steps, onRound }: { steps: readonly Step<DuelBoard>[]; o
         {big.map((b, i) => {
           const card = cardOf(b.card);
           return (
-            <button key={i} type="button" onClick={() => onRound(b.at.n)} onPointerEnter={() => setNear(b.at)} onPointerLeave={() => setNear(null)} title={`Look back at this: ${card?.name ?? 'a wrong guess'}`}>
+            <button key={i} type="button" onClick={() => onRound(b.at.n)} onPointerEnter={() => setNear(b.at)} onPointerLeave={() => setNear(null)} title={`Look back at this: ${card?.name ?? 'a wrong guess'}${b.fell ? ` took ${b.fell === 1 ? 'a monster' : `${b.fell} monsters`}` : ''}`}>
               {card && b.card && <span className="yg-story-face" data-look={b.card}><Face id={b.card} card={card} size="tiny" /></span>}
-              <b>-{b.much}</b>
+              {b.fell ? <b className="yg-story-fell"><Skull />{b.fell}</b> : <b>-{b.much}</b>}
               <small>{b.at.turn}</small>
             </button>
           );

@@ -20,6 +20,7 @@ import { Felt, Life, Piles, Theirs } from './Sides';
 import { Place3 } from './Slab';
 import { Stirs } from './Stirs';
 import { thrown } from './thrown';
+import { isHeld } from './held';
 import { great } from './towers';
 import { Turns, Water } from './Turns';
 import noon from './court.webp';
@@ -37,11 +38,11 @@ function Scene({ board, court }: { board: DuelBoard; court: Court }) {
   const turned = !!board.chain.length && table.beats.some((b) => (b as { what?: string }).what === 'answer') ? board.chain[board.chain.length - 1].by : undefined;
   const carries = !!hold?.source && board.you.monsters.includes(hold.source);
   const lands = !!hold?.source && ['you.monsters', 'you.backs'].some((path) => zone(path).some((c) => c.ghost && c.id === hold.source));
-  const picks = (!!hold && !sent) || board.asks?.asked === 'you', words = board.asks?.asked === 'you' && !sent && inWords(table.moves).length > 1, over = table.over, sun = board.active === 'you' ? 'noon' : 'dusk', falls = table.beat as { what?: string; card?: string } | null;
+  const picks = (!!hold && !sent) || board.asks?.asked === 'you', words = board.asks?.asked === 'you' && !sent && inWords(table.moves).length > 1, over = table.over, done = !table.lookingBack && (!!over || !board.you.life || !board.foe.life), sun = board.active === 'you' ? 'noon' : 'dusk', falls = table.beat as { what?: string; card?: string } | null;
   return (
     <div
       className="yg-court" data-own-blow="" data-own-light="" data-own-spent={board.chain.length || (falls?.what === 'land' && great(board.cards[falls.card ?? ''])) ? '' : undefined} data-sun={sun} data-asked={asked ? '' : undefined} data-words={words ? '' : undefined} data-carry={carries ? '' : undefined} data-picks={picks ? '' : undefined} data-lays={!sent && hold?.source && board.you.hand.includes(hold.source) ? '' : undefined} data-lands={lands ? '' : undefined} data-reads={asked && looking && !looking.pinned && answers.includes(looking.id) ? '' : undefined} data-fight={fight ? '' : undefined}
-      data-turned={turned} data-over={over ? '' : undefined} data-chain={board.chain.length ? '' : undefined}
+      data-turned={turned} data-over={over ? '' : undefined} data-done={done ? '' : undefined} data-chain={board.chain.length ? '' : undefined}
     >
       <img className="yg-floor" decoding="sync" src={FLOORS[court.floor.name]} alt="" draggable={false} style={{ left: court.floor.left, top: court.floor.top, width: court.floor.width, height: court.floor.height }} />
       <Water />
@@ -105,7 +106,7 @@ class Sinks extends Component<{ asked: boolean }> {
 /** A card you play goes from where you let it go to where it lies while it works; one that lay on the court has not left its hollow. */
 function Thrown() {
   const { board, table, sent, hold, landed, el } = usePlay<DuelBoard>(), from = useRef<DOMRect | null>(null);
-  const id = table.coming?.by !== 'you' ? undefined : table.shows?.id ?? board.chain.filter((l) => l.by === 'you').pop()?.card;
+  const id = table.coming?.by !== 'you' ? undefined : [table.shows?.id ?? board.chain.filter((l) => l.by === 'you').pop()?.card].find((c) => c && isHeld(board.cards[c], 'you', board));
   useLayoutEffect(() => {
     if (!sent) return;
     const held = document.querySelector('.t-held:not([hidden]) .t-held-card')?.getBoundingClientRect();
@@ -134,12 +135,13 @@ function HandCard({ id }: { id: string }) {
   return <span className="yg-held" data-able={able ? '' : undefined}><Face id={id} card={card(id)} size="hand" /></span>;
 }
 
-/** Whether what the frame would hold up is no news: a card you put down yourself, which lies where you let it go, and the back of a
- *  card of theirs, which goes straight to its place (`Passing`). */
-export function isDull({ shows, coming, page }: Pick<Shown<DuelBoard>, 'shows' | 'coming' | 'page'>): boolean {
+/** Whether what the frame would hold up is no news: a card you put down or play yourself, which lies where you let it go (`isHeld`), and the
+ *  back of a card of theirs, which goes straight to its place (`Passing`). */
+export function isDull({ shows, coming, page, board }: Pick<Shown<DuelBoard>, 'shows' | 'coming' | 'page' | 'board'>): boolean {
   if (!shows || !coming) return false;
-  if (coming.by === 'you' && !page?.watch && ['set', 'summon'].includes(coming.kind)) return true;
-  return !!(coming.board.cards[shows.id] as { hidden?: true } | undefined)?.hidden;
+  const card = coming.board.cards[shows.id] ?? board?.cards[shows.id];
+  if (coming.by === 'you' && !page?.watch && shows.id === coming.source && !isHeld(card, 'you', board ?? coming.board)) return true;
+  return !!card?.hidden;
 }
 
 export function Table({ board }: BoardProps<DuelBoard>) {

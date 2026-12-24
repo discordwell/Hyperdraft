@@ -5,10 +5,11 @@ import { signsOf } from './Face';
 import { Gem, type GemKind } from './Gem';
 import { SIGNS, withSigns } from './manual';
 import { JEWELS, PATHS, effects, type Sign } from './signs';
-import type { Card, Hearthstone, Side } from './types';
+import type { Card, Hearthstone, Side, Way } from './types';
 import { dealing } from './Units';
+import { WayPane } from './Way';
 
-describe('the sword at a hero', () => {
+describe('the red number at the life of a hero', () => {
   const names: Record<string, string> = { arrow: 'Arrow', dark: 'Out of the Dark' }, name = (id: string) => names[id];
   it('says of what its number is made, and what the skull means', () => {
     const side = { threat: 11, threat_by_power: 2, threat_from_their_hearth: 4, threat_from_their_hearth_by: 'dark' } as Side;
@@ -45,7 +46,8 @@ describe('a sign', () => {
     expect(signsOf(card({ kind: 'weapon', health: 2 }), '1', board)).toBe('Breaks after 2 more blows.');
     expect(signsOf(card({ kind: 'weapon', health: 1 }), '9', board)).toBe('Breaks after 1 blow.');
     expect(signsOf(card({ why: 'Costs 2 more than printed.' }), '3', board)).toBe('Costs 2 more than printed.');
-    expect(signsOf(card({}), '2', board)).toBe('Taken back it costs 3.');
+    expect(signsOf(card({}), '2', board)).toBe('Taken back it costs 3, and you have 1 mana less from then on.');
+    expect(signsOf(card({ trap: 'a minion attacks' }), '4', board)).toBe('It lies face down still. Taken back, it leaves them 1 mana less from then on.');
     expect(signsOf(card({}), '3', board)).toBeUndefined();
   });
   it('stands in the wiki, whichever the table can draw', () => {
@@ -55,5 +57,19 @@ describe('a sign', () => {
     expect(Object.keys(gems).filter((kind) => !all.includes(`data-gem="${kind}"`))).toEqual([]);
     expect([...Object.keys(JEWELS), 'bell', 'dies'].filter((jewel) => !all.includes(`data-jewel="${jewel}"`))).toEqual([]);
     expect(drawn(withSigns('Costs {mana:3}mana, {up:+2/+2}more.')).textContent).toBe('Costs mana, +2/+2more.');
+  });
+});
+
+describe('"Choose one"', () => {
+  const pane = (way: object) => render(<WayPane way={{ kind: 'minion', name: 'Shape Walker', art: '', attack: 4, printed_attack: 4, printed_health: 4, ...way } as Way} />).container.querySelector<HTMLElement>('.hs-way')!;
+  it('holds up each form with its numbers and its sign, and says it under the pointer', () => {
+    const quick = pane({ health: 4, keywords: ['Charge'], text: '4/4 with Charge' }), wall = pane({ health: 7, keywords: ['Taunt'], text: '4/7 with Taunt' });
+    expect([quick, wall].map((e) => [!!e.querySelector('[data-jewel=Charge]'), !!e.querySelector('.hs-iron')])).toEqual([[true, false], [false, true]]);
+    expect(quick.dataset.say).toBe('Shape Walker: 4/4 with Charge');
+    expect(wall.getAttribute('aria-label')).toBe('Shape Walker, 4/7, 4/7 with Taunt');
+  });
+  it('holds up a spell with what it does each way', () => {
+    const signs = (text: string) => pane({ kind: 'spell', name: 'Thorn or Seed', text }).querySelector('.hs-plate')!.textContent;
+    expect([signs('Deal 3 damage to a minion'), signs('Deal 1 damage to a minion and draw a card')]).toEqual(['3', '11']);
   });
 });

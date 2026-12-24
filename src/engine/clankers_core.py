@@ -76,6 +76,7 @@ class Card:
     on: dict[str, Callable] = field(default_factory=dict)
     acts: tuple["Act", ...] = ()
     needs: Optional[Callable] = None  # a program: (state, seat) -> its targets, a list of ids; None when it has none
+    lacks: str = ""  # why it cannot be run while there are none
 
     def __post_init__(self) -> None:
         faults.spare(self, self.name, power=0, aura=0, price=0, prices=0, their_prices=0, dodges=False, needs=(),
@@ -244,7 +245,7 @@ class Seat:
 
 class State:
     __slots__ = ("seats", "names", "yard", "turn", "active", "phase", "sent", "blocks", "fought", "asks", "off", "winner",
-                 "cause", "next_id", "log", "seen", "paid")
+                 "cause", "next_id", "log", "seen", "paid", "dealt")
 
     def __init__(self) -> None:
         self.seats: list[Seat] = []
@@ -262,11 +263,13 @@ class State:
         self.log: Optional[list[dict]] = []  # what this move did, in order; None in a bot's copies
         self.seen = [0, 0]  # how many cards each seat has turned up
         self.paid: Optional[tuple[str, int]] = None  # the card the last move played, and the compute it took
+        self.dealt: dict[tuple[int, str, str], int] = {}  # (whose workshop, a card or "overtime", its robot or "") -> what it took off; a bot's copies do not go on with it
 
     def __getstate__(self):
         return {k: getattr(self, k) for k in self.__slots__}
 
     def __setstate__(self, values):
+        self.dealt = {}  # a match kept before 24 December 2026 has not counted it
         for k, v in values.items():
             setattr(self, k, v)
 
@@ -280,7 +283,7 @@ def clone(s: State) -> State:
     c.turn, c.active, c.phase = s.turn, s.active, s.phase
     c.sent, c.blocks, c.fought = s.sent[:], dict(s.blocks), s.fought
     c.asks, c.off = s.asks[:], []
-    c.winner, c.cause, c.next_id, c.log, c.seen, c.paid = s.winner, s.cause, s.next_id, None, s.seen[:], s.paid
+    c.winner, c.cause, c.next_id, c.log, c.seen, c.paid, c.dealt = s.winner, s.cause, s.next_id, None, s.seen[:], s.paid, s.dealt
     return c
 
 
@@ -471,7 +474,8 @@ def fire(s: State, i: int, moment: str, **more: Any) -> None:
     ``wins`` (the robot it fought broke and it stands). To the card itself: ``build``, ``weld``, ``set up``,
     ``comes_off``, ``run``. Read, not told: ``power``, ``aura``, ``price``, ``prices``, ``their_prices``, ``mounts``,
     ``shuts``, ``dodges``, ``always_blocks``, ``cuts``, ``ignores_first``, ``takes_parts``, ``keeps_parts``, ``melts``,
-    ``doubles``, ``twice``, ``cap``, ``guards``."""
+    ``doubles``, ``twice``, ``cap``, ``guards``, ``number`` (so many programs run this turn, itself with them -> how large
+    what this one does is)."""
     for c, r, p in sources(s, i):
         fn = c.on.get(moment)
         if fn:
@@ -594,8 +598,19 @@ def hurt(s: State, i: int, n: int, cause: str, by: Optional[str] = None) -> None
     if n > 0:
         if 0 < s.seats[i].life <= n:
             s.cause = cause
+        if s.log is not None and s.seats[i].life > 0:
+            key = i, cause, by or ""
+            s.dealt = {**s.dealt, key: s.dealt.get(key, 0) + min(n, s.seats[i].life)}
         s.seats[i].life -= n
         note(s, "workshop", seat=SEATS[i], amount=n, by=by, cause=cause)
+
+
+def did_most(s: State) -> Optional[tuple[str, str, int]]:
+    """Who took most off the workshop that came down: a card's name or "overtime", its robot ("" when it was none), and how much.
+    Of two that did as much, the one that brought it down."""
+    did = [(n, name == s.cause, name, by) for (i, name, by), n in s.dealt.items() if s.winner == 1 - i]
+    n, _, name, by = max(did, default=(0, False, "", ""))
+    return (name, by, n) if n else None
 
 
 def repair(s: State, r: Robot, n: int = 99) -> int:
@@ -615,6 +630,15 @@ def take_off(s: State, i: int, r: Robot, p: Piece) -> Piece:
     r.parts.remove(p)
     note(s, "off", robot=r.id, part=p.id)
     return fresh(p)
+
+
+def _answer(s: State, i: int, moment: str, gone: Piece | Robot) -> None:
+    """Tell a seat what is gone. What a workshop loses to that says so in the log (``answers``): the page shows it with the break."""
+    at = len(s.log or ())
+    fire(s, i, moment, gone=gone)
+    for event in (s.log or ())[at:]:
+        if event["what"] == "workshop":
+            event["answers"] = gone.id
 
 
 def settle(s: State) -> None:
@@ -647,9 +671,9 @@ def settle(s: State) -> None:
                 to_yard(s, p)
             if p.id != r.id:
                 for j in (0, 1):
-                    fire(s, j, "part_off", gone=p)
+                    _answer(s, j, "part_off", p)
         for i, r in broken:
-            fire(s, i, "ally_breaks", gone=r)
+            _answer(s, i, "ally_breaks", r)
     down = [i for i in (0, 1) if s.seats[i].life <= 0]
     if down and s.phase != "over":
         s.phase, s.asks = "over", []
@@ -1023,7 +1047,7 @@ def refused(s: State) -> list[tuple[Move, str]]:
         return out
 
     def dear(n: int) -> Optional[str]:
-        return f"Costs {n}, you have {seat.compute}" if n > seat.compute else None
+        return _dear(seat, n)
 
     for x, c in in_hand(s, i):
         if c.kind == CHASSIS or c.drone or c.kind == MACHINE:
@@ -1038,7 +1062,7 @@ def refused(s: State) -> list[tuple[Move, str]]:
             elif not cheap:
                 out.append((("weld", x), dear(min(price(s, i, c, r) for _, r in on))))
         elif c.kind == PROGRAM:
-            why = dear(price(s, i, c)) or (None if c.needs is None or c.needs(s, i) else "Nothing to run it on")
+            why = dear(price(s, i, c)) or (None if c.needs is None or c.needs(s, i) else c.lacks)
             if why:
                 out.append((("run", x), why))
     for p in s.yard:
@@ -1058,7 +1082,36 @@ def refused(s: State) -> list[tuple[Move, str]]:
             out.append((("send", r.id), why))
     if s.sent:
         out.append((("end",), "Attack first, or call them back"))
+    return out + _refused_on(s, i)
+
+
+def _refused_on(s: State, i: int) -> list[tuple[Move, str]]:
+    """The robots that a part which can be taken up cannot go on, and why: held over one, it fell back without a word
+    (a critic, 2026-12-24)."""
+    seat, up = s.seats[i], {m[1] for m in moves(s) if len(m) > 1}
+    parts = [("weld", x, c) for x, c in in_hand(s, i) if c.kind in PARTS] + [("yard", p.id, p.card) for p in s.yard]
+    out: list[tuple[Move, str]] = []
+    for kind, x, c in parts:
+        if x in up:
+            on = s.seats[1 - i if c.on.get("shuts") else i].floor
+            out += [((kind, x, r.id), why) for r in on
+                    if (why := _no_room(r, c) or _dear(seat, price(s, i, c, r, yard=kind == "yard")))]
+    out += [(("climb", d.id, r.id), why) for d in seat.floor if d.card.kind != CHASSIS and d.ready and not d.used and d.id in up
+            for r in seat.floor if r is not d and (why := _no_room(r, d.card))]
     return out
+
+
+def _no_room(r: Robot, c: Card) -> Optional[str]:
+    if r.card.kind != CHASSIS:
+        return "Nothing can be welded on a drone"
+    free = free_mounts(r)
+    if free >= c.size:
+        return None
+    return f"It takes {c.size} mounts, and {free} is free" if free > 0 else "No mount free"
+
+
+def _dear(seat: Seat, n: int) -> Optional[str]:
+    return f"Costs {n}, you have {seat.compute}" if n > seat.compute else None
 
 
 def do(s: State, m: Move) -> None:

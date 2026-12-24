@@ -397,7 +397,7 @@ def holds(st: State, side: int, b: Optional[Being], when: str) -> bool:
 def force(st: State, side: int, b: Being, a: Attack, on: Optional[Being] = None) -> int:
     """What one blow of this attack takes from ``on`` (the enemy in front if none is named)."""
     on = on or st.sides[1 - side].front
-    n = _mirrored(st, side) if a.hit == MIRROR else amount(st, side, b, a.hit)
+    n = mirrored(st, side) if a.hit == MIRROR else amount(st, side, b, a.hit)
     for d in a.does:
         if d.op == "harder" and holds(st, side, b, d.when):
             if d.n == ALL and on is not None:
@@ -417,7 +417,28 @@ def force(st: State, side: int, b: Being, a: Attack, on: Optional[Being] = None)
     return max(n, 0)
 
 
-def _mirrored(st: State, side: int) -> int:
+def blows(st: State, side: int, b: Being, a: Attack) -> tuple[int, ...]:
+    """What each blow of this attack takes from the enemy in front, one after the other: its sting and what ``b`` drinks come between them."""
+    foe = st.sides[1 - side].front
+    if a.times == 1 or foe is None:
+        return (force(st, side, b, a),) * a.times
+    out: tuple[int, ...] = ()
+    b, on = b.copy(), foe.copy()
+    for _ in range(a.times):
+        dealt = force(st, side, b, a, on)
+        out += (dealt,)
+        on.hurt += dealt
+        b.hurt = max(0, b.hurt - (own(st, b, "drink") if dealt else 0)) + own(st, on, "sting")
+    return out
+
+
+def strikes(st: State, side: int, a: Attack) -> bool:
+    """Whether this attack of the front would do anything but take the turn, and lights of its own: a candle, a wound, or what else it says."""
+    b, foe = st.sides[side].front, st.sides[1 - side].front
+    return foe is None or any(blows(st, side, b, a)) or any(d.op != "harder" and (d.op, d.who) != ("unlight", "self") for d in a.does)
+
+
+def mirrored(st: State, side: int) -> int:
     """The hardest any of theirs could hit, whatever lights it holds, wherever it stands."""
     return max((amount(st, 1 - side, b, a.hit) * a.times for b in st.sides[1 - side].beings() for a in b.form.attacks if a.hit != MIRROR),
                default=0)
@@ -476,6 +497,15 @@ def why_not_grow(st: State, b: Being, form: Card) -> str:
     if b.grew == st.turn:
         return "It has grown this turn"
     return "" if fits(b.lights, form.needs) else "It does not hold these lights"
+
+
+def grown(st: State, side: int, b: Being, form: Card) -> tuple[State, Being]:
+    """This creature as it would stand there had it just become ``form``, holding what lights it lacks for that now; and the position then, a copy."""
+    then = st.copy()
+    x = next(y for y in then.sides[side].beings() if y.id == b.id)
+    x.lights += tuple(LIGHTS[0] if light == ANY else light for light in lacking(x.lights, form.needs))
+    _grow(then, side, x, form)
+    return then, x
 
 
 # ── Whose move, and which ────────────────────────────────────────────────────
@@ -638,6 +668,16 @@ def playable(st: State, side: int, card: Card) -> bool:
         if d.who == "front" and me.front is None:
             return False
     return True
+
+
+def speaks_of(st: State, side: int, card: Card) -> list[str]:
+    """Which of its own creatures a charm that aims at nobody would do something to now."""
+    if card.kind != CHARM or card.aim or not card.does or not playable(st, side, card):
+        return []
+    me, out = st.sides[side], []
+    for d in card.does:
+        out += [x for x in me.beings() if x is me.front or x.lights] if d.op == "gather" else _whom(st, side, None, d.who, ())
+    return [b.id for b in me.beings() if any(b is x for x in out)]
 
 
 def _plays(st: State, side: int, id: str, card: Card) -> list[Move]:

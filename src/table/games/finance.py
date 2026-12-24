@@ -36,7 +36,14 @@ def _printed(card: Card, mine: bool = True) -> dict[str, Any]:
 
 
 def _parts(takes: dict[str, int]) -> list[dict[str, Any]]:
-    return [{"why": why, "n": n} for why, n in takes.items()]
+    """What takes a side's Capital, for the board: first what does by the rules, then the cards that take some and those that give
+    some, each by its name."""
+    parts: list[dict[str, Any]] = [{"why": why, "n": n} for why, n in takes.items() if why in C.TAKERS]
+    for gives in (False, True):
+        cards = [{"name": name, "n": n} for name, n in takes.items() if name not in C.TAKERS and (n < 0) == gives]
+        if cards:
+            parts.append({"why": "cards", "n": sum(card["n"] for card in cards), "cards": cards})
+    return parts
 
 
 class Finance(TableGame):
@@ -81,12 +88,13 @@ class Finance(TableGame):
         return {"swap": "Keeps a card after all" if move[-1] in game.sent else "Swaps a card", "pick": "Takes a card"}.get(move[0]) or label(game, seat, move, names(game, seat, heard=True))
 
     def beats(self, before: Floor, after: Floor, action: Action, seat: str) -> list[dict[str, Any]]:
-        """What happened inside the move, in order; ``id`` is a card of the board before or after, ``seat`` "you" or "foe".
+        """What happened inside the move, in order; ``id`` is a card of the board before or after, ``seat`` "you" or "foe",
+        ``by`` the card on the floor that does it by its text.
 
         ``turn`` (turn, day, rate), ``draw`` and ``burn`` (a full hand drops the card), ``play`` (card, aims), ``lay`` (face
         down), ``come`` (a Trader takes the floor), ``wear`` (gear), ``use``, ``cash`` (n), ``debt`` (n, less than 0 when it
         goes), ``bill`` (rate: it is about to be paid), ``capital`` (n, why: attack, rate, due, dry, gain or the card's name, by), ``grow`` for good and ``now`` for
-        this turn (attack, health), ``mark`` (n it holds), ``link`` (a bet, to), ``rate`` and ``tape`` (the Rate changes),
+        this turn (attack, health), ``lends`` (what a card that comes changes in others by standing there), ``mark`` (n it holds), ``link`` (a bet, to), ``rate`` and ``tape`` (the Rate changes),
         ``attack`` (ids), ``clash`` (attacker, blocker, there and back: the damage), ``hurt`` (n, by), ``spring`` (a face-down
         order: card, at), ``dead`` (ids: they go at once; then each in turn with all it sets off), ``insured``, ``take`` (changes sides), ``leave`` (to: discard, hand; debt that fell due; into: the Trader it became one with)."""
         me = SEATS.index(seat)

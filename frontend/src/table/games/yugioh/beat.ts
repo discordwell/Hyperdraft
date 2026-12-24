@@ -1,13 +1,16 @@
 /** What each thing that happens inside a move changes on the board there and then (`beats` in `src/table/games/yugioh.py`). */
 import type { Beat, Step } from '../../types';
+import { isHeld, isThere } from './held';
 import { great } from './towers';
 import { weatherOf } from './weather';
 import { SIDES, other, type Card, type DuelBoard, type Side } from './types';
 
-interface Happened {
+export interface Happened {
   what: string;
   who?: Side;
   card?: string | null;
+  /** Those that lay face-down and are seen now, before they go: as they are printed. */
+  cards?: Record<string, Partial<Card>>;
   target?: string | null;
   targets?: string[];
   stands?: 'atk' | 'def' | 'set';
@@ -34,7 +37,9 @@ const LAST = 1.65;
 /** While they make up their minds about your attack: long enough for the first of a turn to be waited for, whether they can answer or not (wait.ts). */
 const HANGS = 1.35, HANGS_AGAIN = 1;
 /** One that runs into a life itself is told until the two meet, and the life goes down there and then (`clockOf`). */
-const RAMS = 0.4, RAMS_LAST = 0.64, AFTER_LAST = 1.5;
+const RAMS = 0.4, RAMS_LAST = 0.64;
+/** The last of a life is gone: a third of a second in which nothing moves, and then the court breaks (Ruin.tsx). */
+const AFTER_LAST = 0.65;
 
 /** One swallows another (maw.ts): it is torn loose, drawn into the eye, and gone; what is pointed at is seen in that again, so the line to it is short. */
 const SWALLOWS = 1.35, POINTED = 0.75;
@@ -46,6 +51,13 @@ const MADE = 0.65;
 
 /** A card that takes something goes there itself first (cast.ts). */
 const CASTS = 1.2, CASTS_PLAIN = 0.9;
+
+/** What lay face-down turns over before it breaks: 0.4 s, whoever's it is and whoever tells it (`BEAT` in pace.ts has more for what falls on you). */
+const BARED = { you: 0.73, foe: 1 };
+/** What you play lies where you put it: so long until it works there, and a little longer for one that has to turn up first or is aimed at something. */
+const LIES = 0.3, LIES_AIMED = 0.5;
+/** What a card costs is thrown away before it strikes. */
+const PRICE = 0.25;
 
 const GOES = ['destroy', 'banish', 'tribute', 'bounce'];
 /** What the log says of it: none of these is gone but for good, and where it lies now can be opened. */
@@ -98,13 +110,16 @@ function risen(id: string, board: DuelBoard): Partial<Beat> {
   return { says: `${board.cards[id]?.name ?? 'A card'} comes back ${from.zone === 'grave' ? `from ${from.s === 'you' ? 'your' : 'their'} graveyard` : 'though it was banished'}` };
 }
 
+/** Whose pace it has when what was struck face-down turns over: yours if you did it, or if it falls on you. */
+const baredTo = (b: Happened, { you }: DuelBoard, { by }: Step<DuelBoard>): Side => (by === 'you' || Object.keys(b.cards ?? {}).some((id) => you.monsters.includes(id) || you.backs.includes(id)) ? 'you' : 'foe');
+
 /** What the card that begins to work here takes, up to where something else begins. */
-function taken(all: readonly Happened[], at: number, board: DuelBoard): string[] {
+export function taken(all: readonly Happened[], at: number, board: DuelBoard, ways: readonly string[] = TAKES): string[] {
   const out: string[] = [], id = all[at].card;
   for (const b of all.slice(at + 1)) {
     if (['works', 'play', 'answer', 'use', 'attack', 'clash', 'turn_begins'].includes(b.what)) break;
     const on = b.what === 'swallow' ? b.target : b.card;
-    if (TAKES.includes(b.what) && on && on !== id && !out.includes(on) && SIDES.some((s) => board[s].monsters.includes(on) || board[s].backs.includes(on))) out.push(on);
+    if (ways.includes(b.what) && on && on !== id && !out.includes(on) && SIDES.some((s) => board[s].monsters.includes(on) || board[s].backs.includes(on))) out.push(on);
   }
   return out;
 }
@@ -125,13 +140,14 @@ function comes(id: string, side: Side, row: 'monsters' | 'backs', now: Partial<C
  *  you have just chosen it. */
 const isShown = (b: Happened, step: Step<DuelBoard>): boolean => b.who === 'foe' && !!b.from && b.card !== step.source;
 
+const FALLS = ['bare', 'destroy'];
 /** What happens in the order it is seen: who falls in a fight breaks under the blow, and then the life goes down. */
 export function inSight(all: readonly Happened[]): readonly Happened[] {
   const out = [...all];
   all.forEach((b, i) => {
-    if (b.what !== 'clash' || all[i + 1]?.what !== 'hurt' || all[i + 2]?.what !== 'destroy') return;
+    if (b.what !== 'clash' || all[i + 1]?.what !== 'hurt' || !FALLS.includes(all[i + 2]?.what)) return;
     let end = i + 2;
-    while (all[end]?.what === 'destroy') end++;
+    while (FALLS.includes(all[end]?.what)) end++;
     out.splice(i + 1, end - i - 1, ...all.slice(i + 2, end), all[i + 1]);
   });
   return out;
@@ -162,7 +178,8 @@ export function beat(sent: Record<string, unknown>, board: DuelBoard, step: Step
     const names = there.map((c) => (after.cards[c]?.name && !after.cards[c].hidden ? after.cards[c] : board.cards[c])?.name ?? 'A card');
     const { set, ...more } = b.what === 'bounce' ? back(sent, board, after) : { set: gone(ids, board, after), says: `${listed(names)} ${names.length > 1 ? 'are' : 'is'} ${FATE[b.what]}` };
     const m = board.moment, fought = there.some((c) => m?.cards?.includes(c) || m?.target === c); // nobody goes on at one that is gone
-    return there.length ? show({ ...set, ...(fought ? { moment: null } : {}) }, { ...more, ...(b.what === 'destroy' && all[at - 1]?.what === 'clash' ? { lasts: BREAKS } : {}) }) : null;
+    const before = all[all[at - 1]?.what === 'bare' ? at - 2 : at - 1];
+    return there.length ? show({ ...set, ...(fought ? { moment: null } : {}) }, { ...more, ...(b.what === 'destroy' && before?.what === 'clash' ? { lasts: BREAKS } : {}) }) : null;
   }
   // The very card that was held up goes to its place; and of your own moves the last thing waits for nothing: it falls while you go on.
   const up = all[at - 1]?.what === 'comes' && isShown(all[at - 1], step), held: Partial<Beat> = id === step.source || up ? { down: true } : {};
@@ -174,14 +191,30 @@ export function beat(sent: Record<string, unknown>, board: DuelBoard, step: Step
     case 'lay': return free ? null : show(comes(id!, who, 'backs', { up: false, down: true, live: false }, board, after), held);
     case 'play': case 'answer': {
       const card = after.cards[id!] ?? board.cards[id!], up = id === step.source && b.what === 'play';
+      if (who === 'you' && !isHeld(card, who, board)) {
+        const hand = board.you.hand.includes(id!), aimed = !!b.targets?.length, slot = board.you.next?.backs[0] ?? board.you.backs.indexOf(null);
+        const lies: Changes = !hand || card.kind === 'monster' ? {} : { 'you.hand': board.you.hand.filter((c) => c !== id), ...(card.sub === 'field' ? { 'you.field': id } : { 'you.backs': put(board.you.backs, slot, id!) }) };
+        return show({ ...lies, chain: [...board.chain.filter((l) => l.card !== id), { card: id!, by: who, targets: b.targets ?? [], undone: false }], [`cards.${id}`]: { ...card, up: true, hidden: undefined, down: false } },
+          { down: true, source: aimed ? id : undefined, targets: aimed ? b.targets : undefined, lasts: hand && !aimed ? LIES : LIES_AIMED });
+      }
       return show({
         chain: [...board.chain.filter((l) => l.card !== id), { card: id!, by: who, targets: b.targets ?? [], undone: false }], [`cards.${id}`]: { ...card, up: true, hidden: undefined, down: false },
       }, { targets: b.targets?.length ? b.targets : undefined, source: b.targets?.length ? id : undefined, shows: up ? undefined : id!, ...(up && step.by === 'foe' && !b.targets?.length ? { lasts: WORKS } : {}) });
     }
     case 'use': case 'aim': return show({}, { source: id, targets: b.targets?.filter((t) => t !== id), ...(all[at + 1]?.what === 'swallow' ? { lasts: POINTED } : {}) });
     case 'works': {
-      const weather = weatherOf((after.cards[id!] ?? board.cards[id!])?.name), on = board.chain.some((l) => l.card === id) ? taken(all, at, board) : [];
-      return on.length ? show({}, { hits: { on }, lasts: weather ? CASTS : CASTS_PLAIN }) : weather ? show() : null;
+      const weather = weatherOf((after.cards[id!] ?? board.cards[id!])?.name), on = isThere(board, id!) ? taken(all, at, board) : [], lasts = weather ? CASTS : CASTS_PLAIN;
+      const next = all[at + 1], shown = next?.what === 'bare' ? BARED[baredTo(next, board, step)] / lasts : 0;
+      return on.length ? show({}, { hits: { on, shown }, lasts }) : weather ? show() : null;
+    }
+    case 'bare': {
+      const seen = Object.entries(b.cards ?? {});
+      return show(Object.fromEntries(seen.map(([c, face]) => [`cards.${c}`, { ...board.cards[c], ...face, hidden: undefined, down: undefined, ...(face.kind === 'monster' ? { stands: 'def' } : { up: true }) }])), { on: seen.map(([c]) => c), lasts: BARED[baredTo(b, board, step)], says: null });
+    }
+    case 'discard': {
+      const paid = all.slice(at).some((o) => o.what === 'works');
+      if (!paid || !after[who].grave.includes(id!)) return null;
+      return show({ ...(who === 'you' ? { 'you.hand': board.you.hand.filter((c) => c !== id) } : {}), [`${who}.hand_size`]: board[who].hand_size - 1, [`${who}.grave`]: [...board[who].grave, id], [`cards.${id}`]: after.cards[id!] }, { lasts: PRICE, says: null });
     }
     case 'nothing': return show({}, { source: id, words: 'Nothing happens' });
     case 'negate': return show({ chain: board.chain.map((l) => (l.card === id ? { ...l, undone: true } : l)) });
@@ -193,7 +226,7 @@ export function beat(sent: Record<string, unknown>, board: DuelBoard, step: Step
       // You have aimed it yourself: it strikes at once. The one that falls does so as the blow meets it.
       const last = b.what === 'clash' && all.slice(at).some((o) => o.what === 'hurt' && board[o.who ?? 'you'].life <= o.n!);
       const rams = b.what === 'clash' && !b.target && next === 'hurt';
-      const lasts = rams ? (last ? RAMS_LAST : RAMS) : b.what === 'attack' ? (step.by === 'you' && (next === 'clash' || next === 'up') ? OWN : asked && board.phase === 'main' ? HANGS : HANGS_AGAIN) : (next === 'destroy' ? STRIKES : 1) * (last ? LAST : 1);
+      const lasts = rams ? (last ? RAMS_LAST : RAMS) : b.what === 'attack' ? (step.by === 'you' && (next === 'clash' || next === 'up') ? OWN : asked && board.phase === 'main' ? HANGS : HANGS_AGAIN) : (FALLS.includes(next) ? STRIKES : 1) * (last ? LAST : 1);
       return show({
         chain: [],
         moment: {
@@ -203,10 +236,10 @@ export function beat(sent: Record<string, unknown>, board: DuelBoard, step: Step
         },
       }, { lasts, ...(last ? { last } : {}), ...(rams ? { rams } : {}) });
     }
-    // The blow is over as it is felt: who dealt it goes home.
+    // The blow is over as it is felt: who dealt it goes home, but not before the match is over that ends with it.
     case 'hurt': case 'pay': {
       const struck = b.what === 'hurt' && all[at - 1]?.what === 'clash', left = Math.max(0, board[who].life - b.n!);
-      return show({ [`${who}.life`]: left, ...(struck ? { moment: null } : {}) }, struck && !left && !all[at - 1].target ? { lasts: AFTER_LAST } : {});
+      return show({ [`${who}.life`]: left, ...(struck && left ? { moment: null } : {}) }, left ? {} : { lasts: AFTER_LAST });
     }
     case 'heal': return show({ [`${who}.life`]: board[who].life + b.n! });
     case 'turn': return id! in board.cards ? show({ [`${id}.stands`]: b.stands }) : null;

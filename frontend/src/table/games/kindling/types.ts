@@ -19,6 +19,8 @@ export interface Attack {
   text: string;
   lights_short?: number;
   fells?: boolean;
+  /** Of a creature in play, or of a form it may become: its number in words, and what it is made of. */
+  says?: string;
 }
 
 export interface Become {
@@ -26,6 +28,11 @@ export interface Become {
   name: string;
   short_of: Need[];
   ready: boolean;
+  /** What it would have left, and how its best attack would strike, had it just become this. */
+  health?: number;
+  attack?: Attack;
+  /** Which card tells of it, where that is not `form`: one of theirs is read from the other side. */
+  look?: string;
 }
 
 export interface Haunt {
@@ -39,6 +46,8 @@ export interface Card {
   kind: 'creature' | 'charm' | 'place' | 'ghost';
   art: string;
   text: string;
+  /** Its words for who reads them across the table (`kit/sides.ts`): on one of theirs, where they differ. */
+  across?: string;
   /** What it leaves with whoever is fed it. */
   gives?: Light[];
   size?: Size;
@@ -49,6 +58,8 @@ export interface Card {
   haunt?: Haunt;
   grows_into?: string[];
   needs?: Need[];
+  /** Of a charm in the hand that aims at nobody: which of your creatures it does something to now. */
+  acts_on?: string[];
   /** In play only, from here on. */
   full_health?: number;
   lights?: Light[];
@@ -56,14 +67,17 @@ export interface Card {
   can_become?: Become[];
   candles_if_it_falls?: number;
   ghost?: { gives: Light[]; haunt: string };
+  /** Powers that can be used now. */
   powers_left?: number;
   asleep?: boolean;
   held?: boolean;
+  /** Told by a beat and never by the server: somebody has it in his jaws, and its stand is empty until the next thing is told. */
+  swallowed?: boolean;
   burns?: number;
   guard?: number;
   damage_up?: number;
-  /** What each round mark at it means now. */
-  marks?: Partial<Record<Mark, string>>;
+  /** What each round mark at it means now, and what it may still use. */
+  marks?: Partial<Record<Mark | 'power', string>>;
   came_this_turn?: boolean;
   grew_this_turn?: boolean;
   [key: string]: unknown;
@@ -80,6 +94,8 @@ export interface Side {
   hand?: string[];
   cards_to_feed?: number;
   can_step_back?: boolean;
+  /** Of your own, in your turn: a creature of the hand has room on the table. The lesson asks. */
+  can_lay?: boolean;
   lights_to_step_back?: number;
   lights_waiting?: Light[];
   [key: string]: unknown;

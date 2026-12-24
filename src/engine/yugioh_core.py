@@ -608,17 +608,14 @@ def _unstand(d: Duel, cid: str) -> None:
 COLUMNS = (2, 1, 3, 0, 4)  # where each place of a row lies on the table, from the left: the first card stands in the middle
 
 
-def next_places(row: list, down_first: bool = False) -> tuple[int, int]:
-    """Where the next card from the hand comes to lie: face-up, and face-down, which is always further to the right. One of
-    them has the best place there is: the monster that stands up, or with ``down_first`` the card that is laid down. The same
-    place twice when only one is left, (-1, -1) when there is none."""
+def next_places(row: list) -> tuple[int, int]:
+    """Where the next card from the hand comes to lie: face-up, at the best place there is, and face-down, always further to the
+    right. The same place twice when only one is left, (-1, -1) when there is none."""
     free = [i for i in range(len(row)) if row[i] is None]
-    way = -1 if down_first else 1
     for i in free:
-        beside = [j for j in free if (COLUMNS[j] - COLUMNS[i]) * way > 0]
+        beside = [j for j in free if COLUMNS[j] > COLUMNS[i]]
         if beside:
-            near = min(beside, key=lambda j: abs(COLUMNS[j] - COLUMNS[i]))
-            return (near, i) if down_first else (i, near)
+            return i, min(beside, key=lambda j: COLUMNS[j])
     return (free[0], free[0]) if free else (-1, -1)
 
 
@@ -777,7 +774,8 @@ def spend(d: Duel, seat: int, cid: str) -> None:
 
 
 def bounce(d: Duel, cid: str, *, on_deck: bool = False) -> None:
-    """A card on the field goes back to its owner's hand, or on top of the deck."""
+    """A card on the field goes back to its owner's hand, or on top of the deck: there both sides see it, whichever way it lay."""
+    seat = d.side(cid)
     what = leave(d, cid)
     if what is None:
         return
@@ -792,7 +790,9 @@ def bounce(d: Duel, cid: str, *, on_deck: bool = False) -> None:
         d.deck[owner].append(cid)
     else:
         d.hand[owner].append(cid)
-    if not down:
+    if down and on_deck:
+        reveal(d, seat, cid)
+    if not down or on_deck:
         d.known |= {cid}
     d.say("bounce", owner, cid, "deck" if on_deck else "hand")
 
@@ -930,11 +930,18 @@ def moment(d: Duel, kind: str, actor: int, cids: tuple[str, ...], target: str) -
         return
     seat = 1 - actor
     found = answers(d, seat)
+    if kind == "end" and _own_only(d, seat, found):
+        found = []  # nobody is stopped for that; on a turn of its own it can still do it
     if found or _asked_for_show(d, seat, _size(d, kind, cids)):
         later(d, "moment", kind, actor, cids, target)
         d.ask = Ask(seat, "respond", found + [PASS], d.moment)
     else:
         d.moment = None
+
+
+def _own_only(d: Duel, seat: int, found: list[Move]) -> bool:
+    """Whether all that ``seat`` could do is to hit cards of its own."""
+    return all(picks and all(d.side(p) == seat for p in picks) for _, _, picks in found)
 
 
 def _size(d: Duel, kind: str, cids: tuple[str, ...]) -> tuple[str, int]:
@@ -1057,7 +1064,7 @@ def _begin(d: Duel, seat: int, cid: str, picks: tuple, how: str) -> None:
                     destroy(d, [old.id])
                 row[FIELD_SPELL] = b
             else:
-                row[next_places(row[:SLOTS], True)[0]] = b
+                row[next_places(row[:SLOTS])[0]] = b
         b.up, b.seen = True, ()
         if card.sub not in STAYS:
             d.spent.append(cid)
@@ -1434,7 +1441,7 @@ def _summon(d: Duel, seat: int, cid: str, picks: tuple) -> None:
 def lay(d: Duel, seat: int, cid: str) -> None:
     """A spell or trap goes face-down on the field."""
     row = d.back[seat]
-    row[next_places(row[:SLOTS], True)[1]] = Back(cid, CARDS[d.name[cid]], d.owner[cid], False, d.turn)
+    row[next_places(row[:SLOTS])[1]] = Back(cid, CARDS[d.name[cid]], d.owner[cid], False, d.turn)
     d.say("lay", seat, cid)
 
 

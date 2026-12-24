@@ -5,16 +5,27 @@ import { withSigns } from './mana';
 import { TERMS } from './signs';
 import { heavyOf } from '../kit/carry';
 import { still } from '../kit/motion';
+import { heldSays } from './says';
 import { has, type MagicBoard } from './shape';
 import { clockOf } from './clock';
 import { blowOf } from './strikes';
+import { dies, fallen, fightSaid, goneOf } from './tells';
 
 const first = (moves: Move[], kind: string) => moves.find((m) => m.kind === kind);
 
-/** Done with choosing, go on with what is laid out, let things happen, or end the turn. */
-const endMove = (moves: Move[]): Move | undefined => first(moves, 'keep') ?? first(moves, 'done') ?? first(moves, 'attack') ?? first(moves, 'block') ?? first(moves, 'pass') ?? first(moves, 'end');
+/** Of a "you may" that only gives ("Draw a card?"), the yes and the no. What has to be paid for ("Pay 3?") is asked in words. */
+export function giftOf(moves: readonly Move[]): { yes: Move; no: Move } | null {
+  const yes = moves.find((m) => m.id === '["pick",true]'), no = moves.find((m) => m.id === '["pick",false]');
+  return yes && no && !/(^|: )pay /i.test(yes.label) ? { yes, no } : null;
+}
+
+/** Done with choosing, take what is given, go on with what is laid out, let things happen, or end the turn. */
+const endMove = (moves: Move[]): Move | undefined => first(moves, 'keep') ?? giftOf(moves)?.yes ?? first(moves, 'done') ?? first(moves, 'attack') ?? first(moves, 'block') ?? first(moves, 'pass') ?? first(moves, 'end');
+
+const cap = (words: string): string => words[0].toUpperCase() + words.slice(1);
 
 function endWord(move: Move): string {
+  if (move.kind === 'choose') return cap(move.label.split(': ').pop()!.split(' ')[0]); // "Ninja of the Deep Hours: draw a card"
   if (move.kind === 'done') return /^Done/.test(move.label) || move.why_not ? 'Done' : move.label;
   if (move.kind === 'attack') return move.attackers.length ? `Attack with ${move.attackers.length}` : 'No attack';
   if (move.kind === 'block') return move.blocks.length ? 'Block' : 'No blocks';
@@ -27,16 +38,22 @@ const NO_NEWS = ['pass', 'mark', 'stop', 'hold', 'send', 'home', 'send_all', 'gu
 const VERBS: [RegExp, string][] = [
   [/^Cast /, 'casts '], [/^Play /, 'plays '], [/^Attack with /, 'attacks with '], [/^Attack: /, 'attacks with '], [/^Keep this hand/, 'keeps the hand'],
   [/^(Mulligan: |Draw a new hand).*/, 'takes a new hand'], [/^No blocks/, 'does not block'], [/^No attack/, 'does not attack'], [/^End turn/, 'ends the turn'],
-  [/^Flash back /, 'casts from the graveyard '], [/^(Your|Their) turn$/, 'begins a turn'], [/^(.+): Pay (.+)$/i, 'pays $2 for $1'], [/^(.+): Discard (.+)$/i, 'discards $2 for $1'], [/^(.+): Don't (pay|discard)$/, 'does not $2 for $1'], [/^(.+): Tapped$/, 'lays $1 tapped'], [/^Choose /, 'chooses '], [/^Use /, 'uses '],
+  [/^Flash back /, 'casts from the graveyard '], [/^(.+): Pay (.+)$/i, 'pays $2 for $1'], [/^(.+): Discard (.+)$/i, 'discards $2 for $1'], [/^(.+): Don't (pay|discard)$/, 'does not $2 for $1'], [/^(.+): Tapped$/, 'lays $1 tapped'], [/^Choose /, 'chooses '], [/^Use /, 'uses '],
   [/^Keep /, 'keeps '], [/^Put /, 'puts '], [/^Take /, 'takes '], [/^Tap /, 'taps '], [/^Exile /, 'exiles '], [/^Return /, 'returns '], [/^Discard /, 'discards '],
 ];
 
 /** A step from its verb on. The server's words are the reader's ("Cast Doom Blade → their Goblin"); where the other side
  * does it, "their Goblin" is the doer's own. */
-export function tell(step: Pick<Step<MagicBoard>, 'label' | 'by' | 'kind'>): string {
-  if (NO_NEWS.includes(step.kind) || (step.kind === 'resolve' && /'s ability happens$/.test(step.label))) return '';
-  const foe = step.by === 'foe';
-  const said = (step.kind === 'act' ? `Use ${step.label.split(': ')[0]}${/ → .*$/.exec(step.label)?.[0] ?? ''}` : step.label).replace(/ → (.*)$/, (_, at: string) => ` on ${foe ? at.replace(/\btheir\b/g, 'their own').replace(/\bthem\b/g, 'themselves') : at.replace(/\byou\b/g, 'yourself')}`);
+export function tell(step: Pick<Step<MagicBoard>, 'label' | 'by' | 'kind'> & Partial<Step<MagicBoard>>, before?: MagicBoard): string {
+  if (NO_NEWS.includes(step.kind)) return '';
+  if (step.kind === 'damage') return `· ${fightSaid(step)}`;
+  // Who dies of it, or goes into exile, unless its own words say that, or it was given up for what it does.
+  const gone = before && step.board ? fallen(before, step.board).filter((id) => id !== step.source && !step.label.includes(`${before.cards[id].name} exiled`)) : [];
+  const nothing = step.kind === 'resolve' && /'s ability happens$/.test(step.label);
+  if (nothing && !gone.length) return '';
+  const foe = step.by === 'foe', label = gone.length ? step.label.replace(/ happens$/, '') : step.label;
+  const what = (step.kind === 'act' ? `Use ${label.split(': ')[0]}${/ → .*$/.exec(label)?.[0] ?? ''}` : label).replace(/ → (.*)$/, (_, at: string) => ` on ${foe ? at.replace(/\btheir\b/g, 'their own').replace(/\bthem\b/g, 'themselves') : at.replace(/\byou\b/g, 'yourself')}`);
+  const said = gone.length ? `${what}${step.kind === 'turn' ? '. ' : step.kind === 'resolve' && !what.includes(': ') ? ': ' : ', '}${goneOf(gone, before!, step.board!)}` : what;
   const verb = VERBS.find(([from]) => from.test(said));
   return verb ? said.replace(verb[0], verb[1]) : `· ${said}`;
 }
@@ -63,14 +80,15 @@ export function outOf(id: string, step: Pick<Step<MagicBoard>, 'source'>, before
   return id in before.cards || now[by].hand_size < before[by].hand_size ? null : `zone:${by}.library`;
 }
 
-export const magic: Pick<GameModule<MagicBoard>, 'terms' | 'signs' | 'says' | 'about' | 'beat' | 'tell' | 'turnName' | 'yourMove' | 'banner' | 'endMove' | 'endWord' | 'pickWord' | 'asking' | 'modeName' | 'modeGroup' | 'dies' | 'saysGone' | 'cause' | 'ends' | 'lands' | 'goesOn' | 'heavy'> = {
+export const magic: Pick<GameModule<MagicBoard>, 'terms' | 'signs' | 'says' | 'about' | 'beat' | 'tell' | 'turnName' | 'yourMove' | 'banner' | 'endMove' | 'endWord' | 'endSays' | 'pickWord' | 'atOnce' | 'asking' | 'modeName' | 'modeGroup' | 'dies' | 'saysGone' | 'cause' | 'ends' | 'lands' | 'goesOn' | 'heavy'> = {
   terms: TERMS,
   signs: withSigns,
   says: (card, where) => (where === 'table' || card.token ? [] : ['name', 'line', 'text']), // held up it is the printed card, wide enough to be read
   about: (card) => {
-    const text = card.text.replace(/ ?\([^)]*\)/g, ''), now = card.warped ? `Cast for its warp cost ${card.warped}: it leaves at end of turn.` : undefined;
+    const text = card.text.replace(/ ?\([^)]*\)/g, ''), leaves = card.warped ? 'It leaves when this turn ends, and may be cast again later from exile.' : undefined;
+    const tapped = card.tapped && !card.keywords?.includes('stays tapped') ? 'Tapped: it has been used, and stands up again when its side’s next turn begins.' : undefined;
     const land = has(card, 'Land');
-    return { text, now, announced: land && text.split('\n').every((line) => ONLY_MANA.test(line)) ? null : now && `${text}\n${now}`, line: card.line, glance: !text && land, terms: Object.keys(TERMS).filter((t) => card.keywords?.includes(t.toLowerCase())) };
+    return { text, now: [leaves, tapped, heldSays(card)].filter(Boolean).join('\n') || undefined, announced: land && text.split('\n').every((line) => ONLY_MANA.test(line)) ? null : leaves && `${text}\n${leaves}`, line: card.line, glance: !text && land, terms: Object.keys(TERMS).filter((t) => card.keywords?.includes(t.toLowerCase())) };
   },
   beat: blowOf,
   lands: (of, has) => (of.kind === 'blow' ? clockOf(has, of as Beat).lands : null),
@@ -86,13 +104,17 @@ export const magic: Pick<GameModule<MagicBoard>, 'terms' | 'signs' | 'says' | 'a
     if (kind === 'mulligan') return 'Keep this hand?';
     if (!begun(board)) return 'What goes to the bottom?'; // of a hand drawn anew
     if (kind === 'block') return 'They attack';
-    if (kind === 'respond' && next?.by === 'foe') return `Theirs: ${next.name}. Your answer?`;
+    if (kind === 'respond' && next?.by === 'foe') return `Theirs: ${next.name}${next.kind === 'spell' && next.x !== null ? `, X = ${next.x}` : ''}. Your answer?`;
     return (board.active === 'foe' && MOMENTS[board.step]) || 'Your turn';
   },
   banner: (board) => (board.ask?.kind === 'block' ? 'They attack' : board.active === 'foe' || !begun(board) ? null : 'Your turn'),
   endMove,
   endWord,
+  endSays: (move, { combat }) => (move.kind === 'choose' ? `${move.label}.` : endWord(move) === 'Go on' ? `You do nothing now, and the ${combat ? 'fight' : 'turn'} goes on.` : undefined),
   pickWord: (move) => ({ cast: 'Cast it', act: 'Use it', guard: 'Block' }[move.kind] ?? 'This one'),
+  // One target on the table, or who crews: Undo takes it back, unless a card is turned up or it is their turn. A finger sees first what comes of it, and only who crews needs no look.
+  atOnce: (move, { active, ask, you, foe }, touch) => active === 'you' && !move.chance && ask?.most === 1 && (!touch || /^Crew\b/.test(ask.prompt))
+    && [you, foe].some((s) => [s.id, ...s.creatures, ...s.others, ...s.lands].includes(move.targets[0])),
   asking: (board, on) => ([board.you.creatures, board.you.others, board.you.lands].flat().includes(on) ? null : board.ask?.source ?? null), // your own ground is where it goes: whoever stands there is not meant
   modeName: (move, board) => {
     const card = board.cards[move.source ?? ''], mode = move.modes.map((m) => card?.modes?.[m]).filter(Boolean).join(' ') || undefined;
@@ -101,6 +123,6 @@ export const magic: Pick<GameModule<MagicBoard>, 'terms' | 'signs' | 'says' | 'a
   },
   modeGroup: (move) => (move.x !== null && move.label.includes('tapping a creature') ? 'Tapping a creature' : undefined),
   cause: ({ won, cause }, _last, _page, whose) => (won === null ? 'Both fell at once' : `${whose(won ? 'foe' : 'you')} ${LOST[cause] ?? cause}`),
-  dies: (from, to, card) => /creatures|others|lanes/.test(from) && (to === null ? !!card.token : /graveyard|exile/.test(to)), // any other that is nowhere went back to a hand
-  saysGone: (step, name) => / exiled\b/.test(step.label) && step.label.includes(name), // "their Badgermole Cub exiled"
+  dies,
+  saysGone: () => true, // `tell` says who dies, and of a blow `blowOf`
 };

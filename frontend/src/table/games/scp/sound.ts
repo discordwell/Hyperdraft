@@ -6,7 +6,7 @@
 import type { Cue, Moment, Palette, Voice } from '../../audio';
 import { MODES, bubble, chain, creak, drone, embers, flame, glass, knock, paper, scrape, slap, splash, struck, thud } from '../../audio/stuff';
 import type { Synth } from '../../audio/synth';
-import { outOf, sentOf } from './sent';
+import { outOf, sentOf } from './sent-ways';
 import { known, sideOf, type Scp } from './types';
 
 const v = (ms: number, level: number, draw: (s: Synth) => void, variants: 1 | 2 | 3 = 3): Voice => ({ ms, level, variants, draw });
@@ -312,6 +312,12 @@ const voices: Record<string, Voice> = {
     struck(s, { at: 0, f: 300, ring: 0.2, peak: 0.6, modes: MODES.casting, dull: 1.3 });
   }, 2),
   ashes: v(1100, -6, (s) => cards(s, 0, 0.9), 2),
+  spill: v(900, -3, (s) => s.hall(0.5, 1800, -13, () => { // the seam of a full purse, and all that was in it on the floor
+    s.burst({ at: 0, dur: 0.1, type: 'bandpass', freq: 1500, to: 3600, q: 0.8, attack: 0.01, peak: 1 });
+    thud(s, 0.03, 118, 0.2, 0.8);
+    s.grains({ at: 0.05, span: 0.5, count: 26, dur: [0.004, 0.012], freq: [2300, 5200], q: 3, db: [-14, -4], accel: 1.2 });
+    for (let i = 0; i < 9; i++) struck(s, { at: 0.14 + i * 0.055 + s.between(0, 0.03), f: s.between(1700, 2900), ring: 0.2, peak: 0.6 - i * 0.04, modes: MODES.steel, dull: 1 });
+  }), 2),
 };
 
 const rooms = {

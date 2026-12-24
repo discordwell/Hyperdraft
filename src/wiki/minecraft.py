@@ -34,6 +34,7 @@ def constants() -> dict[str, object]:
         "SQUARES": _WORDS[C.SQUARES], "DAYS": _WORDS[C.DAYS], "NIGHTS": _WORDS[C.NIGHTS], "FIST": C.fist(bare, 0),
         "TORCH": _amounts(C.RECIPES["torch"]), "WALL": _amounts(C.RECIPES["wall"]), "SWORD": _amounts(C.RECIPES["sword"]),
         "SWORD_HITS": C.card("Iron Sword").atk, "WALL_HEALTH": C.card("Wall").hp, "BED_HEALTH": C.card("Bed").hp,
+        "SLEEPLESS": next(d.name for d in C.CARDS.values() if "dreads" in d.keys),
         "MORE": re.sub(r"(\d+) ", r"\1 more ", _amounts(tuple(b - a for a, b in zip(*C.START)))), "DECK": len(DECKS["builder"]),
         "COPIES": _WORDS[max(names.count(n) for names in DECKS.values() for n in names)],
     }
@@ -49,7 +50,13 @@ def mined() -> dict[str, str]:
     return {name: where(kind) for kind, name in enumerate(C.MATERIALS)}
 
 
-# id, heading, paragraphs, questions, the test that plays it
+def signs() -> dict[str, list[str]]:
+    """The signs that stand on a card, which the wiki shows over its sentence (`words.json`). What a Bed is, stands on none."""
+    can = {d.name: [name for key, (name, _) in KEYWORDS.items() if key in d.keys and key != "bed"] for d in _served()}
+    return {name: keys for name, keys in can.items() if keys}
+
+
+# id, heading, paragraphs, questions, the test that plays it. `{{blade}}` is a sign: `signs.tsx` of the table draws it
 MANUAL = (
     ("you", "You", (
         "Once a turn you pick yourself up and put yourself down on one thing. On the ground of a lane, you mine it. On something in a lane, "
@@ -142,6 +149,23 @@ MANUAL = (
     ), (
         ("How many cards can I hold?", "{HAND_LIMIT}. With a full hand you draw none, and the card stays in your deck."),
     ), "test_a_turn_as_the_wiki_tells_it"),
+    ("signs", "The signs", (
+        "On the table stand signs and numbers. Point at one, or rest a finger on it, to read what it says there.",
+        "Under a mob, or what is built: {{blade}}its attack, {{heart}}its health, {{hurt}}darker once it has lost some. In the sword's place {{nap}}it is tired, "
+        "{{ice}}it is frozen. {{gold}}With a gold edge it can act now. While you aim, {{red}}red is what you can strike, {{blue}}blue is what of yours you can choose.",
+        "At the top of a card stands what it costs, at its side what it can do: {{pick}}Worker, it can mine. {{bolt}}Quick, it acts in the turn it comes. "
+        "{{bow}}Ranged, nothing hits it back. {{feather}}Flies, past those who do not. {{arrow}}Reach, it guards against what flies. {{hook}}Climbs, over blocks. "
+        "{{tunnel}}Digs, through blocks. {{drip}}Oil, it leaves some on a player. {{flame}}Burns, at daybreak in the light. {{lantern}}Glows, at night.",
+        "By each player: {{life}}their health, {{crack}}with a crack once no Bed wakes them, {{drop}}so much oil. {{fan}}The cards in a hand, {{pile}}left in a deck, "
+        "{{grave}}in a graveyard. The sword under a player is what their own strike deals.",
+        "What you own: {{wood}}wood, {{stone}}stone, {{iron}}iron, {{redstone}}redstone, {{diamond}}diamond. Over the forest, the hills and the cave lies what they give. "
+        "{{grey}}Grey there, it is mined this turn. Grey in a price, you lack it.",
+        "In the sky: {{moon}}so many turns until night, {{sun}}until day, {{fog}}until the fog lifts. Your turns and theirs count.",
+        "On the ground: {{eyes}}a dark, empty square of yours at night, where monsters can come. {{corners}}This player can be struck past all walls.",
+        "Before you let go: {{then}}what a number will be, {{skull}}it will be destroyed, {{back}}it goes back to a hand, {{home}}what you bring home.",
+    ), (
+        ("Why is the heart cracked while the Bed still stands?", "A {SLEEPLESS} is inside that base. While it is there, the Bed wakes nobody."),
+    ), "test_the_signs_as_the_wiki_tells_it"),
 )
 
 _PROOF = {id: proof for id, _, _, _, proof in MANUAL}

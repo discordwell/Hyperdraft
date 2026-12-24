@@ -362,11 +362,24 @@ def test_the_keywords_do_what_they_say():
     assert w.seats[ME].grave == ["h0", golem.id]
 
 
+def test_the_signs_as_the_wiki_tells_it():
+    """Every sign the table can draw is told: `signs.tsx` draws them all (World.test.tsx holds it to that), the wiki names each once."""
+    says = " ".join(next(s for s in wiki.build().manual if s.id == "signs").paragraphs)
+    told, drawn = re.findall(r"\{(\w+)\}", says), re.findall(r"^  (\w+): \(\) =>", client_source("games/minecraft/signs.tsx"), re.M)
+    assert sorted(told) == sorted(drawn) and set(C.MATERIALS) <= set(told)
+    can = {name for key, (name, _) in KEYWORDS.items() if key != "bed"}
+    assert can == set(re.findall(r"\{\w+\}(\w+)", says)) & can == {k for keys in wiki.signs().values() for k in keys}, "each keyword beside its sign"
+    w = world()
+    assert C.sleepless(w, ME) is None
+    stand(w, FOE, "Sleep-Stealer", "foe4")
+    assert C.sleepless(w, ME) is not None
+
+
 def test_the_wiki_shows_every_card_and_says_what_the_board_says():
     page = wiki.build()
     assert proof_faults(page) == []
     root = Path(__file__).parents[2] / "frontend"
     words = json.loads(client_source("games/minecraft/words.json"))
-    assert words == {"keywords": dict(KEYWORDS.values()), "spoken": {**SPOKEN, **{term: says for term, says, _ in wiki.WORDS}}, "mined": wiki.mined(), "decks": {name: list(dict.fromkeys(cards)) for name, cards in DECKS.items()}}
+    assert words == {"keywords": dict(KEYWORDS.values()), "spoken": {**SPOKEN, **{term: says for term, says, _ in wiki.WORDS}}, "mined": wiki.mined(), "signs": wiki.signs(), "decks": {name: list(dict.fromkeys(cards)) for name, cards in DECKS.items()}}
     for art in [c.art for c in page.cards] + [d.art for d in page.decks]:
         assert (root / "public" / art.lstrip("/")).is_file(), art

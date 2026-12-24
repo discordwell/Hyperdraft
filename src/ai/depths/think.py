@@ -53,6 +53,13 @@ def value(sea: Sea, me: int) -> float:
 
 
 # ------------------------------------------------------------------ looking
+def weighed(sea: Sea) -> list[Move]:
+    """What a turn may go on with: one move of each kind, and none that takes the Flagship up once its torpedo is spent. It cannot guard
+    then nor fire, higher up it is only seen the sooner, and before its next shot it can still rise."""
+    flag = sea.flagship(sea.active)
+    return different(sea, [m for m in moves(sea) if flag.loaded or m.kind != "rise" or m.source != flag.id])
+
+
 def answered(sea: Sea) -> Sea:
     """The position once the other side has answered the shot under way as well as it can see to."""
     while sea.shot is not None and sea.winner is None:
@@ -185,6 +192,8 @@ class Thinker:
             return [[move] for move in self.answers(sea, late)[:n]]
         root = self.world(sea)
         kept = sorted(self._beam(root, late), key=lambda e: -e[0])
+        if late():
+            kept.insert(0, self._finished(kept[0]))
         ends = kept[:self.effort.ends]
         if n == 1 and ends[0][2].winner == self.seat:  # in this deal: who asks for more lines weighs it against them
             return [ends[0][1]]
@@ -274,7 +283,7 @@ class Thinker:
             for _, line, sea in front:
                 if late():
                     break
-                for move in different(sea, moves(sea)):
+                for move in weighed(sea):
                     if move.kind == "end":
                         continue
                     after = sea.copy()
@@ -291,12 +300,21 @@ class Thinker:
             front = [g for g in grown[:self.effort.beam] if g[2].winner is None]
         return kept
 
+    def _finished(self, cut: tuple[float, list[Move], Sea]) -> tuple[float, list[Move], Sea]:
+        """The best line of a beam that ran out of time, gone on with as the quick player would: no turn ends because the clock did."""
+        _, line, at = cut
+        while at.winner is None and len(line) < LONGEST and (move := quick_move(at)).kind != "end":
+            at = at.copy()
+            do(at, move)
+            at, line = answered(at), line + [move]
+        return value(at, self.seat) - FUSS * len(line), line, at
+
     def _rolled(self, root: Sea) -> tuple[list[Move], Sea]:
         """A turn that begins with a few shots, or moves, as they come and goes on like the quick player's. A volley is a poorer place
         at each of its shots until the card is played that loads the boats again: no beam keeps it to its end."""
         at, line, first = root.copy(), [], self.rng.randint(1, 5)
         while at.winner is None and len(line) < LONGEST:
-            listed = [m for m in different(at, moves(at)) if m.kind != "end"]
+            listed = [m for m in weighed(at) if m.kind != "end"]
             if listed and len(line) < first and self.rng.random() < 0.8:
                 move = self.rng.choice([m for m in listed if m.kind == "fire"] or listed)
             else:
@@ -333,7 +351,7 @@ class Thinker:
 def quick_move(sea: Sea) -> Move:
     """The best next move by the look of the position right after it."""
     me = to_move(sea)
-    listed = different(sea, moves(sea)) if sea.shot is None else moves(sea)
+    listed = weighed(sea) if sea.shot is None else moves(sea)
     now, best = value(sea, me) + EAGER, None
     for move in listed:
         if move.kind == "end":

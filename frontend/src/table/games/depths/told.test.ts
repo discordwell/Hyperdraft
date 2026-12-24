@@ -2,13 +2,13 @@
 import { expect, it, vi } from 'vitest';
 import { heardIn } from '../../heard';
 import { played } from '../../beats';
-import { follow } from '../../lesson';
+import { follow } from '../../lesson-steps';
 import { tellingOf } from '../../pace';
 import recorded from '../../recorded/depths.json';
 import type { Board as AnyBoard, Move, Step } from '../../types';
 import game from '.';
 import { beat, tell, type DepthsBeat } from './beats';
-import type { DepthsBoard } from './board';
+import type { DepthsBoard } from './board-state';
 import sound from './sound';
 
 vi.mock('./scene/stage', () => ({}));
@@ -70,6 +70,13 @@ it('does not wait before a shape in the dark, where there is nothing to read', (
   expect(told(45).stands).toBeGreaterThan(0.8); // an order of theirs is read
 });
 
+it('tells a card of theirs to whoever reads it, when it is played and where it lies', () => {
+  const { board } = steps[45], id = board.foe.standing[0] ?? board.foe.wreck[0], card = board.cards[id];
+  const about = (across?: string) => game.about!({ ...card, text: 'Your boats go dark.', across }, id, board);
+  expect([about('Their boats go dark.').announced, about('Their boats go dark.').text!.split('\n')[0]]).toEqual(['Their boats go dark.', 'Their boats go dark.']);
+  expect(about().announced).toBe('Your boats go dark.'); // one of yours comes as it is printed
+});
+
 it('says what a guard takes and gives in a line', () => {
   const said = (label: string) => tell({ kind: 'guard', label } as Step<DepthsBoard>);
   expect(said('Your Ace guards: it takes 3 damage (3 → 0, sinks) and fires back for 2 damage (25 → 23)')).toBe('guards with Ace: it takes 3 and sinks and fires back for 2');
@@ -79,8 +86,8 @@ it('says what a guard takes and gives in a line', () => {
 it('tells somebody who is fired at what to do, at whatever step the first lesson stands', () => {
   const move = (kind: string): Move => ({ id: kind, label: kind, kind, source: null, targets: [], modes: [], placement: null, x: null, why_not: null, chance: false, attackers: [], blocks: [] });
   const told = (...kinds: string[]) => follow(game.lesson!, [steps[0] as unknown as Step], kinds.map(move)).say;
-  expect(told('look', 'end')).toMatch(/look at it/);
-  expect(told('guard', 'let')).toMatch(/let a loaded boat take it/);
+  expect(told('look', 'end')).toMatch(/Sonar to see it/);
+  expect(told('guard', 'let')).toMatch(/let a loaded boat take the hit/);
   expect(told('let')).toMatch(/let it hit/);
 });
 
@@ -162,4 +169,43 @@ it('sends the boats of one order down nearly together', () => {
   const [, one, two, three, last] = beats.map((part) => part * 1.3); // seconds, at the common pace
   for (const wait of [one, two, three]) expect(wait).toBeLessThan(0.15);
   expect(last).toBeGreaterThan(0.3); // she is on her way before anything comes of it
+});
+
+const toldTo = (all: Step<DepthsBoard>[], n: number) => tellingOf(all as unknown as Step[], n, game, { others: (step) => step?.by === 'foe', read: () => true, waited: 0, still: 0 });
+
+// On 2026-12-24 three Drones took four and a half seconds, before every first click against Carrier.
+it('lets one Drone follow on the other, and counts the hull down one by one', () => {
+  const { board } = steps[0], me = board.you.flagship, ids = ['d1', 'd2', 'd3'];
+  const after = (n: number, damage = 1): DepthsBoard => ({ ...board, foe: { ...board.foe, shots: n, boats: [board.foe.flagship, ...ids] }, cards: { ...board.cards, [me]: { ...board.cards[me], damage: n * damage, left: 25 - n * damage },
+    ...Object.fromEntries(ids.map((id, i) => [id, { name: 'Drone', kind: 'boat', keys: ['Quick', 'Homing', 'Aircraft'], depth: 0, power: damage, hull: 1, left: 1, damage: 0, seen: true, known: true, loaded: i >= n }])) } }) as DepthsBoard;
+  const fires = (n: number, damage = 1): Step<DepthsBoard> => ({ n, by: 'foe', kind: 'fire', label: '', source: ids[n - 1], targets: [me], placement: null, undoes: null, board: after(n, damage), beats: [{ kind: 'fire', source: ids[n - 1], target: me }, { kind: 'run', source: ids[n - 1], target: me }, { kind: 'hurt', target: me, n: damage }] as unknown as Step['beats'] });
+  for (const damage of [1, 4]) {
+    const all = [{ ...steps[0], n: 0, board: after(0) }, ...ids.map((_, i) => fires(i + 1, damage))];
+    const [one, two, three] = [1, 2, 3].map((n) => toldTo(all, n));
+    const seconds = ({ before, stands, beats }: typeof one) => (before + stands + beats.reduce((sum, b) => sum + b, 0)) * 1.3;
+    expect(seconds(one)).toBeGreaterThan(1);
+    for (const next of [two, three]) {
+      expect(next.before + next.stands).toBe(0);
+      expect(seconds(next)).toBeGreaterThan(0.4);
+      expect(seconds(next)).toBeLessThan(0.6);
+    }
+    expect([one, two, three].map((t) => (t.inside[t.inside.length - 1].board as unknown as DepthsBoard).cards[me].left)).toEqual([1, 2, 3].map((n) => 25 - n * damage));
+  }
+});
+
+// On 2026-12-24 a dive done twice read "-6" and then "-3" once more, and nobody saw which ship had thrown the barrels.
+it('tells each blow of a card with its own number, and the second close on the first', () => {
+  const { board } = steps[0], me = board.you.flagship, foe = board.foe.flagship;
+  const struck = (card: string, to: string, by: string[]) => {
+    const beats = by.flatMap((source) => [{ kind: 'strike', card, sources: [source], targets: [to] }, { kind: 'hurt', target: to, n: 2 }]);
+    const before = { ...board, foe: { ...board.foe, boats: [foe, 's1', 's2'] }, cards: { ...board.cards, [to]: { ...board.cards[to], damage: 0, left: 25 } } } as DepthsBoard;
+    const step = { n: 1, by: to === me ? 'foe' : 'you', kind: 'look', label: '', source: null, targets: [], placement: null, undoes: null, beats, board: { ...before, cards: { ...before.cards, [to]: { ...before.cards[to], damage: 2 * by.length, left: 25 - 2 * by.length } } } } as unknown as Step<DepthsBoard>;
+    return { inside: beats.map((raw) => beat(raw as never, before, step)!), seconds: toldTo([{ ...steps[0], n: 0, board: before }, step], 1).beats.map((b) => b * 1.3) };
+  };
+  for (const { inside, seconds } of [struck('Hunter-Killer', me, ['s1', 's2']), struck('Black Demon', foe, [me, me])]) {
+    expect(inside.map((b) => b.blows?.[b.to!]?.n ?? b.n)).toEqual([2, 2, 2, 2]);
+    expect(seconds[1] + seconds[2]).toBeGreaterThan(0.5); // the first number has been read
+    expect(seconds[1] + seconds[2]).toBeLessThan(0.75);
+  }
+  expect(struck('Hunter-Killer', me, ['s1', 's2']).inside.map((b) => b.from)).toEqual(['s1', undefined, 's2', undefined]);
 });

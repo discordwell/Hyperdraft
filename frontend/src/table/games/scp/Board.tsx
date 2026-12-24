@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type RefObject } from 'react';
 import { say } from '../../audio';
 import type { BoardProps } from '../../module';
-import { MoveButton, usePlay } from '../../kit';
+import { MoveButton, newView, usePlay } from '../../kit';
 import { usePaintings } from './ahead';
 import { useArrived } from './Climb';
 import { BACK_MS, travel, wayIn } from './camera';
@@ -17,7 +17,7 @@ import { site, type Site } from './plan';
 import { Reveal, Spread, greatPower } from './Reveal';
 import { Sends, useSent } from './Sent';
 import { Burns, useSpent } from './Spent';
-import { emptied } from './sent';
+import { emptied } from './sent-ways';
 import { HallLight } from './Stretch';
 import { known, placeNumber, placesOf, sideOf, type Run, type Scp, type SideName } from './types';
 import { CURTAIN, wayUp } from './tempo';
@@ -176,6 +176,12 @@ export function Table({ board, table }: BoardProps<Scp>) {
   const onFlame = useCallback((at: { x: number; y: number } | null) => setFlame(at), []);
   const inside = scene.shown !== null && !scene.gone, [hall, setHall] = useState<Glow | null>(null);
   useCamera(own, s, run, inside, table.lookingBack);
+  const view = inside && run ? `${run.place} ${run.at} ${run.door === null}` : 'house', stood = useRef(view);
+  useLayoutEffect(() => { // the house, or one door of the corridor
+    if (stood.current === view) return;
+    stood.current = view;
+    newView(own.current);
+  }, [view]);
   return (
     <div ref={own} className="scp" style={{ '--way': `${Math.round(wayUp(table.pace))}ms` } as CSSProperties} data-own-light="" data-won={won ?? undefined} data-phone={s.phone ? '' : undefined} data-side={board.you.side} data-inside={inside ? '' : undefined} data-over={gone ? '' : undefined} data-spent={spent ? (spent.burns ? 'burns' : 'goes') : undefined} data-carrying={flame ? '' : undefined} data-asked={board.question?.who === 'you' ? '' : undefined}>
       <Filters />

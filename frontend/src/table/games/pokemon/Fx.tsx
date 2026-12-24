@@ -21,6 +21,7 @@ export const weight = (n: number) => Math.min(1, n / 260);
 /** When what is Knocked Out meets the ground (`pk-fall`, and `fall` in sound.ts). */
 export const FELL_MS = 420;
 const READ = 2600; // cards off the top of your deck, none of which you could take: nothing else shows what they were
+const WARD_MS = 1100; // the shield of the one that lets nothing through
 const FOUND = 1900; // nothing was found: the same, in a few words
 
 /** Cards laid out in the middle, where the one that is held up stands too. What they take and throw away goes by beside it. */
@@ -42,7 +43,7 @@ export function Fx() {
     const timer = setTimeout(() => {
       timers.current.delete(timer);
       setOn((was) => was.filter((x) => x.key !== key));
-    }, wins(seen) ? ms + ENDS_MS + 900 : Math.max(seen.kind === 'look' ? READ : seen.kind === 'nothing' ? FOUND : LASTS, ms * END));
+    }, decides(seen) ? ms + ENDS_MS + 900 : Math.max(seen.kind === 'look' ? READ : seen.kind === 'nothing' ? FOUND : LASTS, ms * END));
     timers.current.add(timer);
   }, [coming, beat, beats.length]);
   const last = useRef(step);
@@ -69,7 +70,8 @@ export function Fx() {
   return <div className="pk-fx" aria-hidden>{on.map((x) => <Happening key={x.key} beat={x.beat} ms={x.ms} />)}</div>;
 }
 
-const wins = (b: PkBeat) => !!b.last && b.seat === 'you';
+/** The match goes with this Prize card. With less motion theirs is one like any other. */
+const decides = (b: PkBeat) => !!b.last && (b.seat === 'you' || !still());
 
 function Happening({ beat, ms }: { beat: PkBeat; ms: number }): ReactNode {
   switch (beat.kind) {
@@ -82,7 +84,7 @@ function Happening({ beat, ms }: { beat: PkBeat; ms: number }): ReactNode {
     case 'status': return <Said on={beat.on} words={named(beat.status)} way="status" status={named(beat.status)} />;
     case 'shrug': case 'well': return <Said on={beat.on} words={`Not ${named(beat.status).toLowerCase()}`} way="heal" />;
     case 'ko': return <Fall beat={beat} />;
-    case 'prize': return wins(beat) ? <Last beat={beat} ms={ms} /> : <Fly from={`pk:prizes:${beat.seat}`} to={`pk:hand:${beat.seat}`} beat={beat} big />;
+    case 'prize': return decides(beat) ? <Last beat={beat} ms={ms} /> : <Fly from={`pk:prizes:${beat.seat}`} to={`pk:hand:${beat.seat}`} beat={beat} big />;
     case 'draw': case 'find': case 'recover': case 'discard': return <Passes beat={beat} ms={ms} />;
     case 'look': case 'mulligan': return <Shown beat={beat} />;
     case 'nothing': return <Nothing beat={beat} />;
@@ -235,7 +237,7 @@ function Blow({ beat }: { beat: PkBeat }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
   if (!spot) return null;
-  if (!n) return <Guarded at={spot} type={beat.type ?? 'Colorless'} side={from && from.x > spot.x ? 1 : -1} />;
+  if (!n) return <>{beat.held && <Ward by={beat.held} on={beat.on!} />}<Guarded at={spot} type={beat.type ?? 'Colorless'} side={from && from.x > spot.x ? 1 : -1} /></>;
   const yours = !!beat.on && (beat.on === board.you.active || board.you.bench.includes(beat.on));
   return (
     <>
@@ -253,6 +255,35 @@ function Guarded({ at, type, side }: { at: { x: number; y: number; w: number; h:
       <u className="pk-wave" /><u className="pk-wave" style={{ animationDelay: '.09s' }} />
       {Array.from({ length: 7 }, (_, i) => <i key={i} style={{ '--dx': side * (0.75 + ((i * 37) % 10) / 14), '--dy': (i - 3) * 0.22, '--s': 0.55 + ((i * 53) % 10) / 20, '--r': `${(i * 71) % 180}deg` } as CSSProperties}><Glyph type={type} /></i>)}
       <b>0</b>
+    </div>
+  );
+}
+
+const SHIELD = 'M50 4C62 13 77 17 92 17V50C92 77 74 95 50 106C26 95 8 77 8 50V17C23 17 38 13 50 4Z';
+/** The Pokémon that let nothing through comes forward with a great shield before it. Where it stands before others, its veil spreads from it over all of them. */
+function Ward({ by, on }: { by: string; on: string }) {
+  const { el, card } = usePlay<PokemonBoard>(), own = `pk${useId().replace(/\W/g, '')}`;
+  const at = useSpot(`thing:${by}`), colour = COLOURS[card(by)?.type ?? 'Colorless'];
+  const [veil, setVeil] = useState<CSSProperties | null>(null);
+  useLayoutEffect(() => {
+    const it = el(`thing:${by}`), r = it?.getBoundingClientRect();
+    if (!it || !r?.width) return;
+    if (!still() && typeof it.animate === 'function') it.animate([{ scale: 1 }, { scale: 1.16, offset: 0.16 }, { scale: 1.16, offset: 0.72 }, { scale: 1 }], { duration: WARD_MS, easing: 'ease-out' });
+    if (by === on) return;
+    const all = [...it.closest('.pk-bench')?.querySelectorAll('.pk-mon:not([aria-hidden=true])') ?? []].map((e) => e.getBoundingClientRect()), EDGE = r.width * 0.12;
+    const left = Math.min(...all.map((q) => q.left)) - EDGE, top = Math.min(...all.map((q) => q.top)) - EDGE;
+    setVeil({ left, top, width: Math.max(...all.map((q) => q.right)) + EDGE - left, height: Math.max(...all.map((q) => q.bottom)) + EDGE - top, '--x': `${mid(r).x - left}px`, '--y': `${mid(r).y - top}px` } as CSSProperties);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  if (!at) return null;
+  return (
+    <div className="pk-ward" style={{ '--ward': colour, '--lasts': `${WARD_MS}ms` } as CSSProperties}>
+      {veil && <i className="pk-veil" style={veil} />}
+      <svg viewBox="0 0 100 110" style={{ left: at.x, top: at.y, width: Math.max(at.w * (at.w > 200 ? 0.5 : 1), 56) }}>
+        <defs><linearGradient id={own} x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="#fff" stopOpacity=".95" /><stop offset=".48" stopColor={colour} stopOpacity=".85" /><stop offset="1" stopColor={colour} /></linearGradient></defs>
+        <path d={SHIELD} fill={`url(#${own})`} stroke="#fff" strokeWidth="6" strokeLinejoin="round" />
+        <path d="M50 17C60 23 70 26 81 27V50C81 70 68 85 50 94Z" fill="#fff" opacity=".3" />
+      </svg>
     </div>
   );
 }
@@ -359,7 +390,10 @@ export const Cheer = ({ after = 0 }: { after?: number }) => (
   </div>
 );
 
-/** Your last Prize card wins the match: it comes up large over the court, turns over there, and stands in the light until the page of the end has come. */
+/**
+ * The last Prize card decides the match: it comes up large over the court and stands there until the page of the end has come. Yours turns over, and the
+ * light is on it; theirs keeps its back to you, and the light goes with it.
+ */
 function Last({ beat, ms }: { beat: PkBeat; ms: number }) {
   const { el } = usePlay();
   const card = useRef<HTMLDivElement>(null);
@@ -368,9 +402,9 @@ function Last({ beat, ms }: { beat: PkBeat; ms: number }) {
     const timer = setTimeout(() => setGoes(true), ms + ENDS_MS + 40);
     return () => clearTimeout(timer);
   }, [ms]);
-  const arts = beat.arts ?? [], art = arts[arts.length - 1], others = Math.max(0, (beat.n ?? 1) - 1);
+  const who = beat.seat!, mine = who === 'you', arts = beat.arts ?? [], art = arts[arts.length - 1], others = Math.max(0, (beat.n ?? 1) - 1);
   useLayoutEffect(() => {
-    const lay = el('pk:prizes:you')?.firstElementChild?.getBoundingClientRect(), box = card.current, r = box?.parentElement?.getBoundingClientRect();
+    const lay = el(`pk:prizes:${who}`)?.firstElementChild?.getBoundingClientRect(), box = card.current, r = box?.parentElement?.getBoundingClientRect();
     if (!lay?.width || !box || !r) return;
     const a = mid(lay);
     box.style.setProperty('--dx', `${a.x - r.left}px`);
@@ -380,10 +414,10 @@ function Last({ beat, ms }: { beat: PkBeat; ms: number }) {
   }, []);
   return (
     <>
-      {others > 0 && <Fly from="pk:prizes:you" to="pk:hand:you" beat={{ ...beat, n: others, arts: arts.slice(0, others) }} />}
-      <div className="pk-last" data-goes={goes ? '' : undefined}>
-        {!still() && <><i className="pk-last-dim" /><i className="pk-last-rays" /><Cheer after={TURNED_MS} /></>}
-        <div className="pk-last-at"><div ref={card} className="pk-last-card"><Back />{art ? <Seen art={art} /> : <Back />}<u /></div></div>
+      {others > 0 && <Fly from={`pk:prizes:${who}`} to={`pk:hand:${who}`} beat={{ ...beat, n: others, arts: arts.slice(0, others) }} />}
+      <div className="pk-last" data-who={who} data-goes={goes ? '' : undefined}>
+        {!still() && <><i className="pk-last-dim" />{mine ? <><i className="pk-last-rays" /><Cheer after={TURNED_MS} /></> : <i className="pk-last-night" />}</>}
+        <div className="pk-last-at"><div ref={card} className="pk-last-card"><Back />{art ? <Seen art={art} /> : <Back />}{mine && <u />}</div></div>
       </div>
     </>
   );

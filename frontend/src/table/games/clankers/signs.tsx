@@ -83,6 +83,7 @@ const PAINTS = `<defs>
 <radialGradient id="clk-blade" cx="-.3" cy="-.4" r="1.3" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#ee6a41"/><stop offset=".5" stop-color="#cf3f1f"/><stop offset="1" stop-color="#9d2710"/></radialGradient>
 <radialGradient id="clk-blade-off" cx="-.3" cy="-.4" r="1.3" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#a39a8d"/><stop offset=".5" stop-color="#857b70"/><stop offset="1" stop-color="#5f574f"/></radialGradient>
 <linearGradient id="clk-nut" x1="-.5" y1="-1" x2=".5" y2="1" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#5f97bf"/><stop offset=".5" stop-color="#2b6491"/><stop offset="1" stop-color="#173c5c"/></linearGradient>
+<linearGradient id="clk-nut-off" x1="-.5" y1="-1" x2=".5" y2="1" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#a39a8d"/><stop offset=".5" stop-color="#7d746a"/><stop offset="1" stop-color="#554e47"/></linearGradient>
 <linearGradient id="clk-brass" x1="-1" y1="-1" x2="1" y2="1" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#f3d48a"/><stop offset=".5" stop-color="#b98a2e"/><stop offset="1" stop-color="#6f4c12"/></linearGradient>
 <radialGradient id="clk-glass" cx="-.2" cy="-.3" r="1.2" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#fffaf0"/><stop offset="1" stop-color="#efe3c6"/></radialGradient>
 <radialGradient id="clk-glass-off" cx="-.2" cy="-.3" r="1.2" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#d3cdbd"/><stop offset="1" stop-color="#b7b1a2"/></radialGradient>
@@ -103,7 +104,7 @@ const VIEW = '-1.2 -1.2 2.4 2.4';
 const tall = (n: Number_, one: number, more: number) => (String(n).length > 1 ? more : one);
 
 /** One sign, plain. A blade turns under its number; a nut that is `gone` is cracked in two. */
-function Plain({ kind, n, off = false, gone = false }: { kind: SignKind; n: Number_; off?: boolean; gone?: boolean }) {
+function Plain({ kind, n, off = false, gone = false, ink = off ? '#77736a' : '#20292c' }: { kind: SignKind; n: Number_; off?: boolean; gone?: boolean; /** Of a dial's number. */ ink?: string }) {
   if (kind === 'blade') {
     return (
       <>
@@ -118,12 +119,13 @@ function Plain({ kind, n, off = false, gone = false }: { kind: SignKind; n: Numb
     );
   }
   if (kind === 'nut') {
+    const paint = `url(#clk-nut${off ? '-off' : ''})`, rim = off ? '#322d29' : '#0f2536';
     if (gone) {
       return (
         <svg viewBox={VIEW}>
           {[-1, 1].map((side) => (
             <g key={side} transform={`translate(${side * 0.2} ${side * 0.08}) rotate(${side < 0 ? -10 : 12})`}>
-              <path d={side < 0 ? 'M-1.12 0-.56-.97H-.02L.14-.5-.14-.1.1.35-.04.97H-.56Z' : 'M1.12 0 .56-.97H.02L.18-.5-.1-.1.14.35 0 .97H.56Z'} fill="url(#clk-nut)" stroke="#0f2536" strokeWidth=".06" />
+              <path d={side < 0 ? 'M-1.12 0-.56-.97H-.02L.14-.5-.14-.1.1.35-.04.97H-.56Z' : 'M1.12 0 .56-.97H.02L.18-.5-.1-.1.14.35 0 .97H.56Z'} fill={paint} stroke={rim} strokeWidth=".06" />
               <path d={side < 0 ? 'M-.02-.97.14-.5-.14-.1.1.35-.04.97' : 'M.02-.97.18-.5-.1-.1.14.35 0 .97'} fill="none" stroke="#ffd9b0" strokeWidth=".08" />
             </g>
           ))}
@@ -132,7 +134,7 @@ function Plain({ kind, n, off = false, gone = false }: { kind: SignKind; n: Numb
     }
     return (
       <svg viewBox={VIEW}>
-        <path d={HEX} fill="url(#clk-nut)" stroke="#0f2536" strokeWidth=".07" />
+        <path d={HEX} fill={paint} stroke={rim} strokeWidth=".07" />
         <path d={HEX_IN} fill="none" stroke="rgba(214,236,250,.5)" strokeWidth=".05" strokeDasharray="2.7 9" strokeDashoffset="-2.7" />
         <Digits n={n} high={tall(n, 1.12, 0.98)} ink={CREAM} />
       </svg>
@@ -143,7 +145,7 @@ function Plain({ kind, n, off = false, gone = false }: { kind: SignKind; n: Numb
       <circle r="1.08" fill="url(#clk-brass)" stroke="#3e2a0a" strokeWidth=".04" />
       <circle r=".88" fill={`url(#clk-glass${off ? '-off' : ''})`} />
       <path d={TICKS} stroke="rgba(50,44,34,.55)" strokeWidth=".06" />
-      <Digits n={n} high={tall(n, 1.04, 0.9)} ink={off ? '#77736a' : '#20292c'} />
+      <Digits n={n} high={tall(n, 1.04, 0.9)} ink={ink} />
     </svg>
   );
 }
@@ -158,6 +160,8 @@ export interface SignProps {
   gone?: boolean;
   /** That has come this moment: it goes into the number. */
   went?: boolean;
+  /** That waits for the next turn, and is none of what the move at hand does: it is grey, as whoever must wait is, and its ring broken. */
+  later?: boolean;
   off?: boolean;
   /** Turns: a robot that can go. */
   turns?: boolean;
@@ -172,9 +176,10 @@ export interface SignProps {
   children?: ReactNode;
 }
 
+const CHALK = <path d="M1.253 0.530A1.36 1.36 0 1 1 1.261 -0.508M-0.859 1.180A1.46 1.46 0 1 1 0.999 1.064M-0.617 -1.411A1.54 1.54 0 1 1 -0.224 1.524" />;
 const written = (v: unknown): Number_ => (isUnsure(v) ? '?' : typeof v === 'number' || typeof v === 'string' ? v : '?');
 
-export function Sign({ kind, n, next, gone = false, went = false, off, turns, side = 1, size, className = '', style, label, children }: SignProps) {
+export function Sign({ kind, n, next, gone = false, went = false, later = false, off, turns, side = 1, size, className = '', style, label, children }: SignProps) {
   const changes = next !== undefined && (gone || isUnsure(next) || next !== n);
   return (
     <span
@@ -184,9 +189,10 @@ export function Sign({ kind, n, next, gone = false, went = false, off, turns, si
       <span className="clk-front"><Plain kind={kind} n={written(n)} off={off} gone={gone && !changes} /></span>
       {changes && (
         <span className="clk-will t-then" data-side={side} data-gone={gone ? '' : undefined} data-went={went ? '' : undefined}>
-          <Plain kind={kind} n={written(next)} gone={gone} />
+          <Plain kind={kind} n={written(next)} gone={gone} off={later} />
           <svg className="clk-ring" viewBox="-1.8 -1.8 3.6 3.6">
-            <path d="M1.253 0.530A1.36 1.36 0 1 1 1.261 -0.508M-0.859 1.180A1.46 1.46 0 1 1 0.999 1.064M-0.617 -1.411A1.54 1.54 0 1 1 -0.224 1.524" />
+            {later ? <circle r="1.46" pathLength="22" strokeDasharray="1.1 .9" />
+              : CHALK}
           </svg>
         </span>
       )}
@@ -195,6 +201,19 @@ export function Sign({ kind, n, next, gone = false, went = false, off, turns, si
   );
 }
 
+/** What a card costs. What it will cost once the move at hand is made (`then`) stands in its place, in chalk: beside it there is another card. */
+export function Price({ n, then, off }: { n: number; then?: unknown; off?: boolean }) {
+  const other = typeof then === 'number' && then !== n ? then : null;
+  return (
+    <span className="clk-sign clk-price" data-kind="dial" data-then={other ?? undefined}>
+      <span className="clk-front"><Plain kind="dial" n={other ?? n} off={other === null && off} ink={other === null ? undefined : other < n ? '#1f6b48' : '#b3300f'} /></span>
+      {other !== null && <svg className="clk-ring" viewBox="-1.8 -1.8 3.6 3.6">{CHALK}</svg>}
+    </span>
+  );
+}
+
+/** What a sign on the wall or the bench is called, with its number, and what is told of it: the number too, for a digit is drawn here and no letter. */
+export const says = (name: string, means: string) => ({ 'aria-label': name, 'data-say': `${name}. ${means}` });
 /** Turns until overtime, and then what one takes: an alarm clock. The same dial without its bells is compute. */
 export const Hours = ({ n }: { n: Number_ }) => (
   <span className="clk-hours">

@@ -70,6 +70,7 @@ class Card:
     floor: int = CRUSH
     keys: frozenset[str] = frozenset()
     text: str = ""
+    across: str = ""  # how the other side reads it, where the rule makes it crooked (`src/table/sides.py`)
     aim: str = ""
     on: Mapping[str, Callable[..., None]] = field(default_factory=dict)
     aura: Optional[Callable[["Sea", "Boat", "Boat"], int]] = None
@@ -352,13 +353,13 @@ class Sea:
         if (s.torpedoes, s.sonar) != was:
             self.tell("charge", side=side, torpedoes=s.torpedoes - was[0], sonar=s.sonar - was[1])
 
-    def hurt(self, boat: Boat, n: int, cause: str = "", shot: bool = False) -> None:
+    def hurt(self, boat: Boat, n: int, cause: str = "", shot: bool = False, out_of: Optional[Boat] = None) -> None:
         """``cause`` is the card that did it, for the words at the end of a match; a shot names its boat, and is told of
-        by the torpedo already."""
+        by the torpedo already. ``out_of``: the boat that the blow comes out of, where it is one boat's."""
         if n <= 0 or boat.id not in self.boats:
             return
         boat.damage += n
-        self.tell("hurt", target=boat.id, n=n, **({} if shot else {"by": cause}))
+        self.tell("hurt", target=boat.id, n=n, **({} if shot else {"by": cause, "out_of": out_of and out_of.id}))
         if boat.left <= 0:
             self.sink(boat, cause)
 
@@ -543,7 +544,7 @@ class Sea:
             self.happen("hit flagship", shooter)
         if hit.id not in self.boats:
             if over > 0 and shooter.has("ram"):
-                self.hurt(self.flagship(hit.side), over, shooter.card.name)
+                self.hurt(self.flagship(hit.side), over, shooter.card.name, out_of=hit)
             if shooter.id in self.boats:
                 self.happen("kill", shooter)
         if shooter.has("spent") and shooter.id in self.boats:

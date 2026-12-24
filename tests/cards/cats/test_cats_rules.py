@@ -47,7 +47,7 @@ def test_too_many_at_the_bowl_as_the_wiki_tells_it():
     assert E.sick(full.h, 1) and full.scores[1] == E.SICK_POINTS * (E.BOWL_HOLDS + 2)
     five = Table("sneaky:1", "sneaky:2", lies=FULL + " sneaky:8@bowl")
     assert five.scores[0] == wiki.constants()["ILL"]
-    five.h.leave(five.h.lie[0][E.BOWL][0], 0, E.BOWL)
+    five.h.leave(five.h.lie[0][E.BOWL][0], 0, E.BOWL, sent_by=five.h.lie[0][E.BOWL][1])
     assert not E.sick(five.h, 0) and five.scores[0] == wiki.constants()["FULL"]
     mine = Table("sneaky:1", "sneaky:9", lies=FULL).trick("sneaky:1", "bowl", "sneaky:9")
     assert not E.sick(mine.h, 0)
@@ -106,12 +106,16 @@ def test_heads_as_the_wiki_tells_it():
 
 
 def test_the_signs_as_the_wiki_tells_it():
-    """Every sign on a card is one the page can paint and the wiki explains."""
+    """Every sign the page can draw, on a card or on the table, is told in the wiki, and it tells of no other."""
     names = lambda says: set(re.findall(r"\{(\w+)", says))
-    used = set().union(*(names(says) for says in (*(c.power.says for c in CATS.values()), *(t for h in HEADS.values() for t in (h.says, h.theirs)))))
-    told = set().union(*map(names, next(s for s in wiki.build().manual if s.id == "signs").paragraphs))
-    painted = set(re.findall(r"^  (\w+): \(g", (SCREEN / "paint/marks.ts").read_text(encoding="utf-8"), re.M))
-    assert used == told and used <= painted
+    used = set().union(*(names(says) for of in (*(c.power for c in CATS.values()), *HEADS.values()) for says in (of.says, of.theirs)))
+    book = wiki.build()
+    told = set().union(*map(names, next(s for s in book.manual if s.id == "signs").paragraphs))
+    drawn = lambda file, sign: set(re.findall(sign, (SCREEN / file).read_text(encoding="utf-8"), re.M))
+    painted, on_table = drawn("paint/marks.ts", r"^  (\w+): \(g"), drawn("AsOnTable.tsx", r"\b(\w+): (?:\(n?\) =>|patch\()")
+    assert used <= painted and len(on_table) > 10
+    assert told == painted | on_table
+    assert not told & {entry.term.lower() for entry in book.glossary}, "the wiki marks a word of the rules before it draws the sign"
     assert all(c.power.says.startswith("{") and "{" not in c.power.text for c in CATS.values())
 
 

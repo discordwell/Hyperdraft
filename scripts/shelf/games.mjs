@@ -17,15 +17,17 @@ export const RECIPES = {
   delve: { pick: 'tor-flat' },
   mothlight: { pick: 'encounter-moth_1_reef' },
   'last-train': { pick: 'fight-three-places' },
-  pelagic: { pick: 'compose-fight-blue' },
-  'only-skating': { pick: 'encounter-a1_statue', hide: '[data-region=spot-board]' },
+  pelagic: { pick: 'fight-full' },
+  moult: { pick: 'fight-played' },
+  'only-skating': { pick: 'encounter-a1_statue', hide: '[data-region=spot-board]', whole: true },
+  'put-it-down': { seed: 5, start: ['NEW RUN', 'START'], play: [/^Somebody/, /^Her end to 3/] }, // the piano tipped, and two of them down on the stairs
   viviston: { hide: '.hff-note', start: 'Regular', play: [/ and /, /^Palm: take hold of (?!Container)/, /^Great Arm: take hold of (?!Container|Palm|Snatcher)/] }, // two hands on two ships
   hearthstone: { seed: 42, pick: 'turn6-played', crop: [0, 0, 0.6], unready: '.hs-glass:not([data-ready])' },
   mtg: { seed: 3, turns: [3], pick: 'turn3', crop: [0.2, 0, 0.62], decks: { deck: 'sc32_2026_02_03_1st_mono_green_landfall_netdeck', foe_deck: 'golgari_midrange_netdeck' }, play: ['land', 'cast'], lay: { cuts: 'frontend/src/table/games/mtg/outlines.json' }, hide: '.ty-hand, .ty-banner, .ty-buttons, .ty-turn' },
   cats: { pick: 'turn8', crop: [0.47, 0.4, 0.5] },
   pokemon: { seed: 12, decks: { deck: 'Miraidon', foe_deck: 'Charizard' }, turns: [4], pick: 'turn4', crop: [0.18, 0.015, 0.64], lay: {}, hide: '.pk-tool, .pk-sign, .pk-foot > *', dress: '.pk-foot { background: linear-gradient(transparent var(--turns), #25304fe6 var(--ends)); }' },
   draft: { pick: 'door', hide: '.dr-door-words, .t-door-head, .t-door-more', crop: [0, 0.03, 0.62] }, // its cards are Wizards' paintings; the carriage and the packs are ours
-  finance: { pick: 'turn4', crop: [0.17, 0.13, 0.66], decks: { deck: 'The Deep End', foe_deck: 'Bull Run' } },
+  finance: { seed: 8, turns: [6], pick: 'turn6-played', crop: [0.13, 0.1, 0.77], decks: { deck: 'The Deep End', foe_deck: 'Bull Run' } },
   kindling: { seed: 5, decks: { deck: 'tent', foe_deck: 'orchard' }, pick: 'turn4-played', crop: [0.15, 0, 0.7] },
   clankers: { seed: 7, decks: { deck: 'ethos', foe_deck: 'forge' }, pick: 'turn5', crop: [0.32, 0.17, 0.55] },
   scp: { seed: 5, pick: 'back1', crop: [0, 0.1, 0.72], decks: { deck: 'graves', foe_deck: 'nightshift' }, turns: [2, 3, 4], blows: /^(run|break|open|take)$/, at: 'back', unready: '.scp-light:not([data-lit])' },

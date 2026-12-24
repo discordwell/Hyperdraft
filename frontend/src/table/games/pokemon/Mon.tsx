@@ -1,9 +1,10 @@
 /** A Pokémon in play: its card, standing up, with what is on it as it is now. The Active's attacks are pressed, or pulled at the other side, on the card itself. */
 import { createPortal } from 'react-dom';
-import { useEffect, useRef, useState, type CSSProperties, type HTMLAttributes, type PointerEvent as ReactPointerEvent, type ReactNode, type SyntheticEvent } from 'react';
+import { useEffect, useMemo, useRef, useState, type CSSProperties, type HTMLAttributes, type PointerEvent as ReactPointerEvent, type ReactNode, type SyntheticEvent } from 'react';
 import { Arrow, Painting, Thing, useArrival, usePlay } from '../../kit';
-import type { Play } from '../../here';
 import type { Move, Who } from '../../types';
+import { stoodWith } from './beat';
+import { useChosen } from './chosen';
 import { Evolving, useEvolves } from './Evolve';
 import { Ground } from './Ground';
 import { LaidOn, useLaid } from './lay';
@@ -131,7 +132,7 @@ export const ready = (a: Strike | undefined): boolean => !!a?.paid && !a.cannot;
 /** Where a press on a box of the card began. */
 interface Press { x: number; y: number; touch: boolean }
 const PULLED = 8; // px a finger or mouse may wander in a press
-const AGAIN_MS = 350; // a double click is one press
+export const AGAIN_MS = 350; // a double click is one press
 const SHORT_MS = 400; // held longer, it is read
 const far = (f: Press, e: { clientX: number; clientY: number }) => Math.hypot(e.clientX - f.x, e.clientY - f.y) >= PULLED;
 /** The frame goes on with a press as if it had begun on the Pokémon `mon` itself: these are what it then hears. */
@@ -141,6 +142,14 @@ function onPokemon(mon: HTMLElement | null, f: Press, e: { pointerId: number; po
   say('pointerdown', f.x, f.y);
   if (how === 'pull') say('pointermove', e.clientX, e.clientY);
   else say('pointerup', f.x, f.y);
+}
+
+/** Taken up as by a press on it, whatever stands for it elsewhere was pressed. */
+export function takeUp(mon: HTMLElement | null, touch: boolean) {
+  const r = mon?.getBoundingClientRect();
+  if (!r) return;
+  const x = r.left + r.width / 2, y = r.top + r.height / 2;
+  onPokemon(mon, { x, y, touch }, { pointerId: 1, pointerType: touch ? 'touch' : 'mouse', clientX: x, clientY: y }, 'tap');
 }
 
 /**
@@ -177,7 +186,7 @@ function StrikeFace({ a, was }: { a: Strike; was?: Strike }) {
     <>
       <span className="pk-cost">{a.cost.map((t, i) => <Bead key={i} type={t} empty={empty[i]} />)}</span>
       <span className="pk-strike-name" data-long={/\S{11}/.test(a.name) && n ? '' : undefined}>{a.name}</span>
-      <span className="pk-force" data-new={old !== n ? '' : undefined} data-twice={a.attacks_twice && n ? '' : undefined}>
+      <span className="pk-force" data-new={old !== n ? '' : undefined} data-twice={a.attacks_twice && n ? '' : undefined} data-long={String(n).length > 3 ? '' : undefined}>
         {upTo && <small>up to</small>}{n === 0 && !a.nothing ? '' : a.attacks_twice && n ? `${n}+${n}` : n}
         {a.weakness && !!n && <WeakSign />}
         {!!a.counters && <Counters n={a.counters} />}
@@ -195,16 +204,14 @@ function StrikeFace({ a, was }: { a: Strike; was?: Strike }) {
  */
 function StrikePlate({ move, a, was, target, by, says }: { move: Move; a: Strike; was?: Strike; target: string | null; by: string; says: string }) {
   const play = usePlay<PokemonBoard>();
-  const { rest, make, bind, aimed, el, note } = play;
+  const { rest, make, bind, aimed, el, note } = play, { chosen, at: since, choose } = useChosen(), mine = chosen === move;
   const own = useRef<HTMLDivElement | null>(null);
-  const [set, setSet] = useState(0); // when it was aimed by a click: it stays so when the pointer leaves
   const [pulled, setPulled] = useState<{ x: number; y: number; over: boolean } | null>(null);
   const from = useRef<Press | null>(null);
   const off = move.why_not !== null;
   const last = useRef(move);
   last.current = move;
   useEffect(() => () => rest(null, last.current), [rest]);
-  useEffect(() => { if (aimed !== move) setSet(0); }, [aimed, move]);
   const at = (key: string, e: ReactPointerEvent, near: number) => {
     const r = el(key)?.getBoundingClientRect();
     return !!r && e.clientX > r.left - near && e.clientX < r.right + near && e.clientY > r.top - near && e.clientY < r.bottom + near;
@@ -225,8 +232,8 @@ function StrikePlate({ move, a, was, target, by, says }: { move: Move; a: Strike
       className="pk-strike" data-own-touch="" data-move={move.id} data-say={says} role="button" tabIndex={0} aria-disabled={off || undefined} aria-label={a.name}
       data-aimed={aimed === move ? '' : undefined} data-pulled={pulled ? '' : undefined} data-over={pulled?.over ? '' : undefined}
       style={pulled ? { transform: `translate(${pulled.x}px, ${pulled.y}px)` } : undefined}
-      onPointerEnter={(e) => e.pointerType === 'mouse' && !off && aimed?.kind !== 'ability' && rest(move)}
-      onPointerLeave={(e) => e.pointerType === 'mouse' && !from.current && !set && rest(null, move)}
+      onPointerEnter={(e) => e.pointerType === 'mouse' && !off && !chosen && rest(move)}
+      onPointerLeave={(e) => e.pointerType === 'mouse' && !from.current && !mine && rest(null, move)}
       onPointerDown={(e) => {
         if (e.button !== 0) return;
         e.stopPropagation();
@@ -253,17 +260,14 @@ function StrikePlate({ move, a, was, target, by, says }: { move: Move; a: Strike
           // A finger on an attack that cannot be made means the Pokémon: it is taken up, and shows where it can go.
           if (f.touch && play.table.moves.some((m) => m.source === by && m.why_not === null && m.kind !== 'attack')) onPokemon(el(`thing:${by}`), f, e, 'tap');
           refuse();
-        } else if (set) {
-          if (performance.now() - set > AGAIN_MS) make(move);
-        } else {
+        } else if (!mine) {
           note(null);
-          rest(move);
-          setSet(performance.now());
-        }
+          choose(move);
+        } else if (performance.now() - since > AGAIN_MS) make(move);
       }}
       onPointerCancel={() => { from.current = null; setPulled(null); rest(null); }}
       onFocus={(e) => e.target.matches(':focus-visible') && !off && rest(move)}
-      onBlur={() => rest(null, move)}
+      onBlur={() => !mine && rest(null, move)}
       onKeyDown={(e) => {
         if (e.key !== 'Enter' && e.key !== ' ') return;
         e.preventDefault();
@@ -273,17 +277,18 @@ function StrikePlate({ move, a, was, target, by, says }: { move: Move; a: Strike
       }}
     >
       <StrikeFace a={a} was={was} />
-      {set > 0 && aimed === move && target && createPortal(<Arrow from={by} to={target} />, own.current!.closest('.pk')!)}
+      {mine && target && createPortal(<Arrow from={by} to={target} />, own.current!.closest('.pk')!)}
     </div>
   );
 }
 
 function Strikes({ id, card, whose }: { id: string; card: Card; whose: Who }) {
-  const { preview, table, board, hold, bind } = usePlay<PokemonBoard>(), told = useTold(id), meant = useRef<Move | null>(null);
+  const { preview, table, board, hold, aimed, bind } = usePlay<PokemonBoard>(), told = useTold(id), meant = useRef<Move | null>(null);
   if (hold) meant.current = preview?.move ?? null; // and once that is let go, until it has come
   const then = preview && preview.move === meant.current ? (preview.board as PokemonBoard).cards[id] : undefined;
   const later = then?.place === 'active' && Array.isArray(then.attacks) ? then : null;
-  const shown = later ?? card, at = whose === 'you' ? board.foe.active : board.you.active, against = at ? board.cards[at] : undefined;
+  const over = !!table.over && !table.lookingBack, stood = useMemo(() => (over ? stoodWith(table.steps, id) : undefined), [over, table.steps, id]);
+  const shown = later ?? (stood ? { ...card, attacks: stood } : card), at = whose === 'you' ? board.foe.active : board.you.active, against = at ? board.cards[at] : undefined;
   return (
     <>
       <Ground card={card}><Scan card={card} width={FRONT} /></Ground>
@@ -294,7 +299,7 @@ function Strikes({ id, card, whose }: { id: string; card: Card; whose: Who }) {
           const was = later ? card.attacks?.find((o) => o.name === a.name) : undefined;
           const lit = !!later && ready(a) && !ready(was);
           const says = strikeSays(a, shown, against, whose);
-          return move && (!later || !hold) ? <StrikePlate key={a.name} move={move} a={a} was={was} target={board.foe.active} by={id} says={says} />
+          return move && (!later || !hold || aimed === move) ? <StrikePlate key={a.name} move={move} a={a} was={was} target={board.foe.active} by={id} says={says} />
             : <div key={a.name} className="pk-strike" data-off={ready(a) ? undefined : ''} data-lit={lit ? '' : undefined} {...told(a.name, says)}><StrikeFace a={a} was={was} /></div>;
         })}
       </div></div>
@@ -302,39 +307,22 @@ function Strikes({ id, card, whose }: { id: string; card: Card; whose: Who }) {
   );
 }
 
-/** The Active's Ability that is pointed out and not used yet: the big button uses it, and so does a second touch on its box. */
-export function abilityAimed({ aimed, hold, sent }: Pick<Play, 'aimed' | 'hold' | 'sent'>): Move | null {
-  return aimed?.kind === 'ability' && !aimed.targets.length && !hold && !sent ? aimed : null;
-}
-
 /**
  * The box of an Ability that goes nowhere (or cannot be used now), on the Active's card. A press points it out: what it would do
  * shows, and the big button uses it, or a second press here. It is never used by a pull: that pulls the Pokémon.
  */
 function AbilityPlate({ move, by, label, says, children, ...state }: { move: Move; by: string; label: string; says: string; children: ReactNode; className: string }) {
-  const { rest, make, bind, aimed, el, note, table: { moves } } = usePlay<PokemonBoard>();
+  const { rest, make, bind, el, note, table: { moves } } = usePlay<PokemonBoard>(), { chosen, at: since, choose } = useChosen();
   const own = useRef<HTMLDivElement | null>(null);
   const from = useRef<Press | null>(null);
-  const [set, setSet] = useState(0);
-  const off = move.why_not !== null, pointed = aimed === move;
+  const off = move.why_not !== null, pointed = chosen === move;
   const last = useRef(move);
   last.current = move;
   useEffect(() => () => rest(null, last.current), [rest]);
-  useEffect(() => {
-    if (!pointed) return;
-    const away = (e: Event) => (e instanceof KeyboardEvent ? e.key === 'Escape' : !own.current?.contains(e.target as Node) && !(e.target as Element).closest?.('.pk-use')) && rest(null, move);
-    window.addEventListener('pointerdown', away, true);
-    window.addEventListener('keydown', away, true);
-    return () => {
-      window.removeEventListener('pointerdown', away, true);
-      window.removeEventListener('keydown', away, true);
-    };
-  }, [pointed, move, rest]);
   const refuse = () => note(move.why_not!, `move:${move.id}`);
   const point = () => {
     note(null); // why the one beside it cannot be used
-    rest(move);
-    setSet(performance.now());
+    choose(move);
   };
   return (
     <div
@@ -362,7 +350,7 @@ function AbilityPlate({ move, by, label, says, children, ...state }: { move: Mov
           if (f.touch && moves.some((m) => m.source === by && m.why_not === null)) onPokemon(el(`thing:${by}`), f, e, 'tap');
           refuse();
         } else if (!pointed) point();
-        else if (performance.now() - set > AGAIN_MS) make(move);
+        else if (performance.now() - since > AGAIN_MS) make(move);
       }}
       onPointerCancel={() => { from.current = null; }}
       onKeyDown={(e) => {
@@ -410,7 +398,7 @@ function AbilityAims({ id, by, label, says, children, ...state }: { id: string; 
 
 /** Its Ability under the red tag its card has: the Active's in its place on the card, a Benched Pokémon's when there is something to say. */
 function AbilityTag({ id, card, active }: { id: string; card: Card; active: boolean }) {
-  const { table, hold, bind } = usePlay<PokemonBoard>(), told = useTold(id);
+  const { table, hold, bind, again } = usePlay<PokemonBoard>(), told = useTold(id);
   const source = active ? `${id}:ability` : id;
   const own = table.moves.filter((m) => m.kind === 'ability' && m.source === source);
   const move = own.find((m) => !m.why_not) ?? own[0];
@@ -420,6 +408,7 @@ function AbilityTag({ id, card, active }: { id: string; card: Card; active: bool
   const state = {
     className: active ? 'pk-power' : 'pk-ability',
     'data-off': card.ability_silenced || move?.why_not || card.ability_used ? '' : undefined, 'data-doing': doing ? '' : undefined,
+    ...(again?.source === id && { 'data-aimed': '' }),
   };
   if (active && move && (!hold || hold.source === source || hold.source === id)) {
     return move.targets.length && !move.why_not ? <AbilityAims id={source} by={id} label={label} says={says} {...state}>{name}</AbilityAims>

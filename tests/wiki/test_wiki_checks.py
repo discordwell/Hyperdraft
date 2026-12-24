@@ -383,7 +383,9 @@ def _client(loader) -> TestClient:
 def test_the_route_serves_a_game_wiki_module_built_at_request_time():
     response = _client(wiki_routes.ModuleLoader(FIXTURE_WIKIS)).get("/api/wiki/scp")
     assert response.status_code == 200
-    assert schema.WikiPayload.model_validate(response.json()) == FIX.build()
+    wiki = schema.WikiPayload.model_validate(response.json())
+    assert wiki.hints is not None  # the route adds the hints, and each deck's id at the table
+    assert wiki.model_copy(update={"hints": None, "decks": [d.model_copy(update={"id": None}) for d in wiki.decks]}) == FIX.build()
 
 
 def test_the_route_answers_404_with_the_reason_for_a_game_with_no_wiki_module():

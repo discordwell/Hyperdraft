@@ -1,6 +1,6 @@
 /** The whole table. The two rows of creatures, the shadows one of them throws on the wall, the candles, the ghosts, and what lies by your hand. */
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
-import { Controls, Hand, Pile, Place, usePlay } from '../../kit';
+import { Hand, Pile, Place, usePlay } from '../../kit';
 import { say } from '../../audio';
 import { fromNow, still } from '../../kit/motion';
 import type { BoardProps } from '../../module';
@@ -10,12 +10,14 @@ import { burning, quickness, sideOf } from './beat';
 import { Chooses } from './Chooses';
 import { Fx } from './Fx';
 import { Ghosts } from './Ghosts';
+import { useLets } from './Halves';
 import { keepsTheWall } from './keeps';
 import { Kin, type Points } from './Kin';
-import { PlanHere, at, u, underLights, usePlan, usePlanOfWindow } from './layout';
+import { PlanHere, at, u, usePlan, usePlanOfWindow } from './layout';
 import { Candles, PlaceOnWall, Room } from './Room';
-import { Bell, Candle, Flame, Match, Spool, Wisp } from './signs';
+import { Candle, Flame, Match, Wisp } from './signs';
 import { Back, Slip } from './Slip';
+import { StrikeSays, Tools } from './Tools';
 import { BENCH, SIDES, known, type KinBoard } from './types';
 import { Wall } from './Wall';
 import { figuresOf, warm, warmPhotos } from './warm';
@@ -26,7 +28,7 @@ export function KinTable({ board }: BoardProps<KinBoard>) {
   const [dawns] = useState(() => steps.length < 2); // the candles are lit as the match begins
   const ended = lookingBack ? null : over;
   const won = ended ? (ended.won === null ? undefined : ended.won ? 'you' : 'foe') : undefined;
-  const room = useRef<HTMLDivElement>(null);
+  const room = useRef<HTMLDivElement>(null), lets = useLets();
   // One unit of the plan, also for what the frame draws over the board: the held card, a creature as it falls.
   useLayoutEffect(() => {
     const el = room.current;
@@ -57,7 +59,7 @@ export function KinTable({ board }: BoardProps<KinBoard>) {
   return (
     <PlanHere.Provider value={plan}>
       <div ref={room} className="kin" data-own-blow="" data-own-spent="" data-own-light="" data-wide={plan.wide ? '' : undefined} data-whose={board.whose} data-turn={board.turn_of ?? board.whose} data-dawns={dawns ? '' : undefined} data-won={won} data-over={ended ? '' : undefined} data-asks={board.deciding ?? undefined}
-        data-aims={aimed?.kind} data-does={coming ? `${coming.by} ${coming.kind}` : undefined} data-beats={beats.length ? '' : undefined} data-held-up={coming?.by === 'you' && !page?.watch ? 'never' : beats.some((b) => b.comes || b.kind === 'place' || (b.burnsOn && !still())) ? 'left' : beats.some((b) => /^(fall|candles)$/.test(b.kind)) ? 'spent' : undefined}><On board={board} /></div>
+        data-lets={lets} data-aims={aimed?.kind} data-does={coming ? `${coming.by} ${coming.kind}` : undefined} data-beats={beats.length ? '' : undefined} data-held-up={coming?.by === 'you' && !page?.watch ? 'never' : beats.some((b) => b.comes || b.kind === 'place' || (b.burnsOn && !still())) ? 'left' : beats.some((b) => /^(fall|candles)$/.test(b.kind)) ? 'spent' : undefined}><On board={board} /></div>
     </PlanHere.Provider>
   );
 }
@@ -107,7 +109,6 @@ function usePointed(board: KinBoard): [string | null, Points] {
 }
 
 function On({ board }: { board: KinBoard }) {
-  const plan = usePlan();
   const [pointed, point] = usePointed(board);
   const shown = useShown(board, pointed);
   return (
@@ -123,8 +124,9 @@ function On({ board }: { board: KinBoard }) {
       <Piles who="you" />
       {SIDES.map((who) => <Matches key={who} who={who} board={board} />)}
       <Hand className="kin-hand" fan={9} />
-      <div className="kin-tools" style={{ top: underLights(plan) }}><Controls /><i className="kin-tool-pictures" aria-hidden><Spool /><span className="kin-rings" title="The bell ends your turn, once you have answered what you are asked."><Bell /></span></i></div>
+      <Tools />
       <Asked board={board} />
+      <StrikeSays />
       <Fx />
       <Chooses />
     </>
@@ -180,7 +182,7 @@ function Pins({ board }: { board: KinBoard }) {
   const then = known((preview?.board as KinBoard | undefined)?.foe.hand_size) ?? n;
   const step = Math.min(plan.wide ? 50 : 19, (plan.wide ? 300 : 96) / Math.max(1, n));
   return (
-    <div className="kin-pins" data-their-hand="" ref={bind('kin:hand:foe')} style={at(plan, plan.half.foe.hand)} title={`They hold ${n} cards`} aria-label={`They hold ${n} cards`}>
+    <div className="kin-pins" data-their-hand="" ref={bind('kin:hand:foe')} style={at(plan, plan.half.foe.hand)} title={`They hold ${n} card${n === 1 ? '' : 's'}.`} aria-label={`Their hand: ${n}`}>
       {Array.from({ length: n }, (_, i) => <span key={i} data-goes={i >= then ? '' : undefined} style={{ left: u((i - (n - 1) / 2) * step), rotate: `${[-3, 2, -1.5, 3.5, -2.5, 1][i % 6]}deg` }}><Back /></span>)}
     </div>
   );
@@ -212,7 +214,7 @@ function Piles({ who }: { who: Who }) {
   return (
     <div className="kin-piles" data-who={who}>
       <Pile of={`${who}.deck`} label={`${whose} deck`} className="kin-deck"><span className="kin-stack"><Back /><Back /><Back /></span></Pile>
-      <Pile of={`${who}.used`} label={`${whose} used cards`} className={`kin-used ${top ? '' : 'kin-none'}`}>{top && <Slip id={top.id} card={board.cards[top.id]} size="tiny" />}</Pile>
+      <Pile of={`${who}.used`} label={`${whose} used cards`} says={`What ${who === 'you' ? 'you' : 'they'} have fed or played lies here.`} className={`kin-used ${top ? '' : 'kin-none'}`}>{top && <Slip id={top.id} card={board.cards[top.id]} size="tiny" />}</Pile>
     </div>
   );
 }
@@ -239,9 +241,10 @@ function Matches({ who, board }: { who: Who; board: KinBoard }) {
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [n]);
-  const [says, may] = who === 'you' ? ['Cards you may still feed', 'You may'] : ['Cards they may still feed', 'They may'];
+  const [name, whom] = who === 'you' ? ['Your matches', 'You'] : ['Their matches', 'They'];
+  const says = n ? `${whom} may feed ${n} more card${n === 1 ? '' : 's'} this turn.` : `A match lies here for each card ${whom.toLowerCase()} may still feed${board[who].cards_to_feed === undefined ? '' : ' this turn'}.`;
   return (
-    <div className="kin-matches" data-who={who} ref={bind(lie)} title={n ? `${may} feed ${n === 1 ? 'one more card' : `${n} more cards`} this turn` : undefined} aria-label={`${says}: ${n}`}>
+    <div className="kin-matches" data-who={who} ref={bind(lie)} data-say={says} aria-label={`${name}: ${n}`}>
       {Array.from({ length: most }, (_, i) => <span key={i} data-goes={i >= then ? '' : undefined} data-comes={i >= n ? '' : undefined} style={{ '--i': i } as CSSProperties}><Match /></span>)}
     </div>
   );
