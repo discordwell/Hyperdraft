@@ -66,8 +66,6 @@ def weigh(d: Duel, seat: int, rng: random.Random, mind: Mind, out_of_time: Optio
     """The moves of this decision, best first. ``last``: each as the last one of the turn. Otherwise the quick player goes on
     after it, and what that would spoil speaks for ending the turn at once, with a weak monster left in attack."""
     listed = worth_trying(d, seat, Y.moves(d))
-    if last and not d.mons(seat) and any([lays_one(d, m) for m in listed]):
-        listed.remove(END)  # lead, 2026-12-24 (polish-14): with an empty field and a monster in the hand one is laid
     if len(listed) == 1:
         return listed
     if mind.unwary and d.ask.kind == "respond":
@@ -141,11 +139,6 @@ def shown(d: Duel, cid: str) -> bool:
     """A card laid down this turn stays down: whoever wanted to play it could have done so from the hand."""
     b = d.spell(cid)
     return b is not None and b.born == d.turn
-
-
-def lays_one(d: Duel, move: Move) -> bool:
-    """A monster laid face-down, and none given up for it."""
-    return move[0] == "set" and not move[2] and d.card(move[1]).kind == Y.MONSTER
 
 
 def idle(d: Duel, move: Move) -> bool:
