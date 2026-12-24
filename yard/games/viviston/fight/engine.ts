@@ -1332,7 +1332,7 @@ export class Fight implements C {
   }
   private made(kind: ThingKind, n: number, of: string | null, how?: Put): Thing {
     const x = this.make(kind, Math.max(1, Math.floor(n)), of, how);
-    this.ev.push({ t: "make", id: x.id, kind, n: x.n, in: how?.in?.id ?? null, rib: x.rib });
+    this.ev.push({ t: "make", id: x.id, kind, n: x.n, /* a piece of whom: it may be gone again before the page looks for it */ ...(of !== null ? { of } : {}), in: how?.in?.id ?? null, rib: x.rib });
     this.adrifts(x);
     return x;
   }
