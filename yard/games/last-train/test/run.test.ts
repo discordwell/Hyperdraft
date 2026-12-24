@@ -4,7 +4,6 @@
 import { describe, expect, it } from "vitest";
 import type { CardKey } from "../content/keys.ts";
 import { playCard } from "../mechanics/train/acts.ts";
-import { enemyOpApply } from "../mechanics/train/foes.ts";
 import { happens } from "../mechanics/train/hear.ts";
 import { carAt, freshTurn, leave, newChain, runTrain, sitsOut } from "../mechanics/train/run.ts";
 import type { TrainCtx, TrainState, TrainTuning, Trouble } from "../mechanics/types.ts";
@@ -542,8 +541,8 @@ describe("what a pass remembers of a carriage goes with it when a Coupling Rod s
     expect(ctx.s.heat - before).toBe(4);
   });
 
-  it("regression: the Devil pulls off the carriage that dealt the most, wherever a swap left it", () => {
-    const { ctx, f } = train([
+  it("regression: what each dealt in the pass is its own, wherever a swap left it", () => {
+    const { ctx } = train([
       [1, "rivet_gun"],
       [2, "coupling_rod"],
       [3, "headbutt"],
@@ -551,8 +550,6 @@ describe("what a pass remembers of a carriage goes with it when a Coupling Rod s
     runTrain(ctx, "run");
     // The Rivet Gun dealt 3 on each flatcar; the Headbutt dealt its 2 on the front one, which then read 5.
     expect([ctx.s.cars, ctx.s.lastRun]).toEqual([{ 1: 3, 2: 2, 3: 1 }, { 1: 6, 3: 2 }]);
-    enemyOpApply(ctx, "pull", 0, 100);
-    expect(f.discard).toEqual([1]);
   });
 
   it("regression: a Dining Car is paid once for the third card, moved or not", () => {

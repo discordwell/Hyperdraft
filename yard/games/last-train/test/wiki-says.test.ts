@@ -61,7 +61,7 @@ const CLAIMS: Readonly<Record<string, () => void>> = {
     expect([on("gandy_dancer", "drag"), on("gandy_dancer", "grit", "every foe"), numbers("gandy_dancer", "grit")]).toEqual([[1, 4, 7], [3, 6], ["1"]]);
     expect(takes("gandy_dancer")[1]!).toBeGreaterThan(takes("gandy_dancer")[0]!);
   },
-  bronc_rider: () => expect(on("bronc_rider", "car-hit", "hit hardest")).toEqual([2, 4, 6, 8]),
+  bronc_rider: () => expect(on("bronc_rider", "car-hit", "hits hardest")).toEqual([2, 4, 6, 8]),
   brand_inspector: () => expect([on("brand_inspector", "board", "front"), on("brand_inspector", "car-hit", "stands on")]).toEqual([[1, 4, 7], [3, 6]]),
   ramrod: () => {
     expect([on("ramrod", "car-hit", "front"), on("ramrod", "car-hit", "back"), on("ramrod", "arrive")]).toEqual([[2, 5, 8], [2, 5, 8], [3]]);
@@ -131,7 +131,7 @@ const CLAIMS: Readonly<Record<string, () => void>> = {
     expect(greatest("tie_burner")).toEqual([2, 5, 8]);
   },
   coyote: () => {
-    expect([on("coyote", "board", "back"), on("coyote", "board", "hit hardest")]).toEqual([[1], [2, 4, 6, 8]]);
+    expect([on("coyote", "board", "back"), on("coyote", "board", "hits hardest")]).toEqual([[1], [2, 4, 6, 8]]);
     expect(ACT3_FOES.coyote.data.mad).toBeGreaterThan(0);
   },
   hound: () => {

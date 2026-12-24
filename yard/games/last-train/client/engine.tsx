@@ -26,8 +26,10 @@ import {
   cloneState,
   foldEvents,
   gameForRun,
+  intentNow,
   legalAction,
   mechActProblem,
+  movesToCome,
   newRun,
   bossCase,
   observe,
@@ -56,6 +58,7 @@ import { carriedWords } from "../mechanics/road/terms.ts";
 import { standsOnTrain } from "../mechanics/road/train.ts";
 import { aimOf, aimPayload, aimedAt } from "../mechanics/train/aim.ts";
 import { flungAt } from "../mechanics/train/fling.ts";
+import { showsOn, showsOver } from "../mechanics/train/foe-words/bottles.ts";
 import { betsOn } from "../mechanics/train/foe-words/bets.ts";
 import { burstIn } from "../mechanics/train/foe-words/bursts.ts";
 import { asNow } from "../mechanics/train/foe-words/table.ts";
@@ -316,6 +319,14 @@ function fightOf(g: Game, s: LtState, o: Observation, legal: readonly Legal<Shap
   const stays = rides === null ? [] : ridesNext(es, then.s, rides);
   const ahead = (lever: Lever) => (legal.some((l) => l.key === endKey(lever)) ? turnAhead(g, s.inner, payloadOf({ lays: [], lever })) : null);
   const [highball, wide] = [ahead("highball"), ahead("wide")];
+  const struck = o.screen.enemies.flatMap((e) => (e.intent?.nothing === "falls" ? [[String(e.uid), intentNow(es, e.uid)!] as const] : []));
+  // One that moves twice a turn makes the next of them this turn too, and that one stands over its head already.
+  const later = showsOn(ctx).length === 0 ? es : quiet(g, cloneState(s.inner));
+  if (later !== es) showsOver(ctxOf(later, trainIn(later)!));
+  const coming = o.screen.enemies.flatMap((e) => {
+    const moves = movesToCome(later, e.uid, asNow(ctx, String(e.enemy), e.uid as number)?.twice === true ? 1 : 0, ts.again?.[String(e.uid)] ?? 0);
+    return moves === null ? [] : [[String(e.uid), moves] as const];
+  });
   const fight: FightObs = {
     train,
     ash: (o.screen.mech?.[ASH] ?? null) as unknown as AshView | null,
@@ -331,10 +342,12 @@ function fightOf(g: Game, s: LtState, o: Observation, legal: readonly Legal<Shap
     unreached: Object.fromEntries(sights(g, s.inner).flatMap((x) => (x.why === null ? [] : [[String(x.foe), sentence(x.why)]]))),
     aim: aimOf(ctx),
     foes: Object.fromEntries(o.screen.enemies.map((e) => [String(e.enemy), asNow(ctx, String(e.enemy), e.uid as number)])),
+    coming: Object.fromEntries(coming),
     ...(decoy === null ? {} : { decoy }),
     ...(third === null || third === 3 ? {} : { third }),
     ...(took.length === 0 ? {} : { took }),
     ...(train.seesTwo ? { after: movesAfter(g, s.inner) } : {}),
+    ...(struck.length === 0 ? {} : { struck: Object.fromEntries(struck) }),
   };
   // A turn played out keeps the page on this fight till it has, while the next turn's cards are dealt and can be picked up:
   // one of those is not in this hand, and nothing is said of it played here. Regression (played on a phone, 2026-12-24):

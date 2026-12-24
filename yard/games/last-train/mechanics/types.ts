@@ -214,9 +214,9 @@ export type CaseData = { readonly trouble: Trouble; readonly bringsBackCar?: tru
 /**
  * A carriage as a foe's word names it, read on the train as its turn began (foes.ts `flatcarNamed`):
  * - `rear`, `front`, `third` (the third loaded one from the front, or your last if there are fewer), `middle` (the middle
- *   loaded one, the one nearer the front of two), `newest` (the one coupled last), `hardest` (the one that dealt the most
- *   in the last pass, the front one if none did), `blocker` (the one that gained the most Block in it, the back one if
- *   none did), `mine` (the one the foe stands on), `beside` (the one on the last of your places beside it, nobody if that is empty);
+ *   loaded one, the one nearer the front of two), `newest` (the one the player coupled last), `hardest` (the one whose hits
+ *   come to the most the next time it works, the front one if none hits: works-now.ts `hitsFirst`), `blocker` (the one that
+ *   gained the most Block in the last pass, the back one if none did), `mine` (the one the foe stands on), `beside` (the one on the last of your places beside it, nobody if that is empty);
  * - `blue`, `white`, `yellow`: the first of that paint, and nobody if there is none.
  * A hit on a carriage nobody has lands on Daisy.
  */
@@ -345,6 +345,8 @@ export type EndStep = "laid" | "lever" | "end" | "hand";
  *   tells the hit.
  * - `hitFoes`: the foes something hit this turn (the smoke lifts, 3.9). `reached`: the health each foe's hits have taken
  *   from Daisy since the turn began, by the foe (`rob` asks whether any of its hit got to her).
+ * - `hits`: the damage each carriage hits for as this turn's end was begun, by its card, or null before it: whom "the
+ *   carriage that hits hardest" means. Absent in a fight saved before it was kept.
  * - `lineup`: the coupled cards as the foes' turn began, front to back (set as the whistle ends), or null before it. A
  *   foe's word that names a car by its place (a hit on the rear, front or third car, the hook, the Devil's reach, a
  *   fire) reads the car so named here, so it lands on the car its intent named, wherever that car stands by then: a
@@ -369,6 +371,7 @@ export type TurnTally = {
   highballed: number;
   hitFoes: number[];
   reached: Record<string, number>;
+  hits?: Readonly<Record<string, number>> | null;
   lineup: number[] | null;
   newest: number | null;
   aimed: boolean;
@@ -406,6 +409,7 @@ export type Landing = { readonly struck: Lay | null; none: number; readonly took
  *   on it, for one that `holds` so much in all.
  * - `notes`: a number a foe's own word keeps, by a name of its own. `worked`: how often each card's carriage has activated.
  * - `blockLeft`: the Block she still had (`n`) as a turn started (`turn`), before it went; absent until she has some.
+ * - `heat`: something in it makes Heat or uses it, or has (train/heat-here.ts); absent until something does.
  */
 export type FightTally = {
   count: Counted;
@@ -421,6 +425,7 @@ export type FightTally = {
   notes: Record<string, number>;
   worked: Record<string, number>;
   blockLeft?: { readonly turn: number; readonly n: number };
+  heat?: true;
 };
 
 /**
@@ -469,7 +474,7 @@ export type Hired = { readonly key: string; readonly foe: number; readonly blow:
  * - `thrown`: the foe that was thrown (`FoeData.throws`), the turn it was thrown in, and whether it has come down (`down`):
  *   until then nothing reaches it. Absent until one is, once a fight.
  * - `boss`: the Town or the Hangman's engine, noted while it stands, so the word that its helpers leave can name it (absent in a fight with neither).
- * - `lastRun`: the damage each car dealt in the last whole run, by card uid as text (the Devil's Reach reads the most).
+ * - `lastRun`: the damage each car dealt in the last whole run, by card uid as text: what its words say it last dealt.
  *   `lastBlock`: the Block each gained in it (a Vulture's hook reads the most); absent before the fight's first, and in a
  *   fight saved before it was kept, until its next.
  * - `lined`: the cards whose carriage has done its Play line since it last coupled; absent for none.
@@ -536,6 +541,7 @@ export type TrainState = {
  * - `cows`: the cows that ride with her for good: in the cab as each fight starts.
  * - `done`: what happens once a run and has happened, by the key of what did it (a `lastStand`).
  * - `road`: what the stops between the fights keep of the run (`RoadRun`); absent until one does.
+ * - `heat`: a fight of it had something that makes Heat or uses it (train/heat-here.ts); absent until one does.
  * - `byFive`: its money is counted in the small sums of 24 December 2026. A run saved before that has none, and what it
  *   holds is divided once as it is opened (client/carried.ts).
  */
@@ -552,6 +558,7 @@ export type TrainRun = {
   readonly cows?: number;
   readonly done?: readonly string[];
   readonly road?: RoadRun;
+  readonly heat?: true;
   readonly byFive: true;
 };
 
@@ -769,6 +776,8 @@ export type TrainPort = {
   readonly names: (foe: number) => readonly number[];
   /** The place in its order, from 0, of the move a foe shows; null for one that shows none, or one it makes only once. */
   readonly shown: (foe: number) => number | null;
+  /** The damage each carriage hits for the next time it works, if the turn is ended so, by its card (works-now.ts); of a carriage that is not in it, and with no foe standing who goes by it, none. */
+  readonly hits: (w: Whistle) => Readonly<Record<string, number>>;
   readonly hand: () => readonly HandCard[];
   /** How many more cards the hand can hold. */
   readonly room: () => number;
@@ -883,8 +892,9 @@ export type TrainCtx = {
  * What a reading is told of a fight's copy as cards and carriages do what they do: each act as it comes to be done, and the
  * doing of it (`does`, which the reader calls), one inside another where an act sets another off; and each hit that lands
  * on a foe, by the act then under way. `line`: a carriage's card is about to do its Play line, once over, or another card's (`by`, its own).
+ * `burnUp`: a carriage burns up, and what every foe is hit for by it.
  */
-export type Sees = { readonly act: (act: Act, d: Doing, does: () => void) => void; readonly hit?: (foe: number) => void; readonly line?: (card: number, flatcar: number, by?: number) => void; readonly hire?: (h: Hires) => void };
+export type Sees = { readonly act: (act: Act, d: Doing, does: () => void) => void; readonly hit?: (foe: number) => void; readonly line?: (card: number, flatcar: number, by?: number) => void; readonly burnUp?: (card: number, n: number) => void; readonly hire?: (h: Hires) => void };
 
 /** Held to plain JSON at compile time: a state type that is not fails here. */
 export type IsJson<T extends Json> = T;

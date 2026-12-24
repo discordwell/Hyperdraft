@@ -20,6 +20,7 @@ import { doesNow } from "./plays-now.ts";
 import { carsAimed, ctxOf, trainIn } from "./port.ts";
 import { leave, newChain } from "./run.ts";
 import { dataOfCard } from "./side.ts";
+import { coupledInOrder } from "./who.ts";
 
 /**
  * A carriage's Play line as it would be done: where the carriage stands, its card, how many times over, what it gives (as
@@ -88,11 +89,10 @@ function linesIn(ctx: TrainCtx, when: LineNow["when"], run: () => void): readonl
 }
 
 /** The laid cards coupled, with nothing of theirs done: the train the foes' turn finds. */
-function coupledUp({ s }: TrainCtx): void {
-  for (const l of s.laid) {
-    s.cars[at(l.flatcar)] = l.card;
-    s.order.push(l.card);
-  }
+function coupledUp(ctx: TrainCtx): void {
+  const { s } = ctx;
+  s.order = coupledInOrder(ctx);
+  for (const l of s.laid) s.cars[at(l.flatcar)] = l.card;
   s.laid = [];
 }
 

@@ -10,7 +10,7 @@
 
 import { expect } from "vitest";
 import type { CardUid, Difficulty, ExampleSetup, GameState, Json, StopKind } from "../../../../packages/core/src/index.ts";
-import { LAST_STOP, UNKNOWN_STOP, buildExampleState, cloneState, createLog, deckCards, initialRun, legalAction, legalActions, makeMap, newRun, observe, seed, standOnStop } from "../../../../packages/core/src/index.ts";
+import { LAST_STOP, UNKNOWN_STOP, buildExampleState, cloneState, createLog, deckCards, encSim, initialRun, legalAction, legalActions, makeMap, movesToCome, newRun, observe, seed, standOnStop, step } from "../../../../packages/core/src/index.ts";
 import { BOTTLES } from "../../content/bottles.ts";
 import { ROOMS } from "../../content/fights.ts";
 import { FITTINGS } from "../../content/fittings.ts";
@@ -107,7 +107,7 @@ const berthOn = (uid: number, order?: readonly string[]): Partial<ExampleSetup> 
 
 /** The Drovers' intent, hidden in the smoke. */
 const hidden = { check: "intent", actor: "Drovers", is: "none" } as const;
-/** A foe's first `turns` moves as the line on it gives them (`foeOrder`): "It opens with A. After that its moves go in order: B, then C, then round again.", and where one of two starts further on, a sentence more. */
+/** A foe's first `turns` moves as its page gives them (`foeOrder`): "It opens with A. After that its moves go in order: B, then C, then round again.", and where one of two starts further on, a sentence more. */
 function orderOf(line: string, turns: number): string[] {
   const names = (x: string | undefined): string[] => (x === undefined ? [] : x.split(", then "));
   const opener = names(/^It opens with (.+?)\. After that /.exec(line)?.[1]);
@@ -115,12 +115,19 @@ function orderOf(line: string, turns: number): string[] {
   return Array.from({ length: turns }, (_, i) => opener[i] ?? round[(i - opener.length) % round.length]!);
 }
 
-/** Seven turns of a fight: every foe's moves come in the order its hover's line gives (behaviour.ts `foeOrder`), one of two starting where it starts (content/foes.ts `startOf`). */
+/** Seven turns of a fight: every foe's moves come in the order its page gives (behaviour.ts `foeOrder`), one of two starting where it starts (content/foes.ts `startOf`), and in the order a pointer on it shows as the fight starts (core's `movesToCome`). */
 function keepsItsOrder(room: FightKey): void {
   const kinds = ROOMS[room];
   let s = buildExampleState(game, fightOf(room, Object.fromEntries(kinds.map((k, i) => [`${k}${i}`, i + 1])), spare(15)));
   s = { ...s, run: { ...s.run, hp: 999, maxHp: 999 } };
   const seen = kinds.map((): string[] => []);
+  // One that makes two moves a turn (`twice`) has the first of them on show as the turn starts.
+  const movesOf = (k: (typeof kinds)[number]): number => (FOES[k].data.twice === true ? 2 : 1);
+  const es = encSim({ game, state: s, log: createLog(false) });
+  const shown = kinds.map((k, i): readonly string[] => {
+    const { once, round } = movesToCome(es, es.enc.enemies[i]!.uid, movesOf(k) - 1)!;
+    return [...once, ...Array.from({ length: 14 }, () => round).flat()].map((m) => m.name).filter((_, n) => n % movesOf(k) === 0).slice(0, 6);
+  });
   for (let turn = 0; turn < 7; turn++) {
     const { screen } = observe(game, s);
     if (screen.view !== "encounter") throw new Error(`${room} ended on turn ${turn}`);
@@ -129,10 +136,10 @@ function keepsItsOrder(room: FightKey): void {
   }
   kinds.forEach((k, i) => {
     const from = startOf(k, kinds.slice(0, i).filter((x) => x === k).length);
-    // One that makes two moves a turn (`twice`) has the first of them on show as the turn starts.
-    const moves = FOES[k].data.twice === true ? 2 : 1;
+    const moves = movesOf(k);
     const order = orderOf(foeOrder(game, game.content.enemies[foe(k)]!), 7 * moves + from).slice(from);
     expect(order.filter((_, n) => n % moves === 0), `${room}: ${k}`).toEqual(seen[i]);
+    expect(shown[i], `${room}: ${k}, pointed at`).toEqual(seen[i]!.slice(1));
   });
 }
 
@@ -508,15 +515,18 @@ export const PROOFS: Proofs = {
   },
   "turn-left": {
     says: "fact",
-    shows: `With a Headbutt coupled the Drovers' second number is ${BUTT} below their health, which is what they have after the next pass. With ${BUTT} health left they are under the skull, and the pass wins the fight.`,
+    shows: `With a Headbutt coupled the Drovers' second number is ${BUTT} below their health, which is what they have after the next pass. With ${BUTT} health left they are under the skull with their move as it stands, and it lands before the pass wins the fight. With the Headbutt only just laid the train fells them as the turn ends: the same skull, their whole move struck out, and nothing lands.`,
     run: async () => {
+      const standing = (s: GameState, hp: number): GameState => {
+        if (s.screen.screen !== "encounter") throw new Error("the Headbutt won the fight");
+        const { enc } = s.screen;
+        return { ...s, screen: { ...s.screen, enc: { ...enc, enemies: enc.enemies.map((e) => ({ ...e, hp })) } } };
+      };
       const fought = (hp: number): GameState => {
         const s = buildExampleState(game, fightOf("a3_drovers", DROVE, [c("Head", "headbutt"), ...spare(9)]));
         if (s.screen.screen !== "encounter") throw new Error("the Drovers' fight has no fight");
         const { state: laid } = take(s, `endTurn:${s.screen.enc.piles.hand[0]!.uid}@1,${s.screen.enc.piles.hand[1]!.uid}@2`);
-        if (laid.screen.screen !== "encounter") throw new Error("the Headbutt won the fight");
-        const { enc } = laid.screen;
-        return { ...laid, screen: { ...laid.screen, enc: { ...enc, enemies: enc.enemies.map((e) => ({ ...e, hp })) } } };
+        return standing(laid, hp);
       };
       const ended = (s: GameState): GameState => take(s, "endTurn:").state;
       const well = fought(50);
@@ -524,8 +534,21 @@ export const PROOFS: Proofs = {
       const next = ended(well);
       expect(next.screen.screen === "encounter" && next.screen.enc.enemies[0]!.hp).toBe(50 - BUTT);
       const low = fought(BUTT);
-      expect((await signsOf(low)).left(1)).toEqual({ n: 0, skull: true });
-      expect(ended(low).screen.screen).not.toBe("encounter");
+      const under = await signsOf(low);
+      expect(under.left(1)).toEqual({ n: 0, skull: true });
+      expect(under.next(1).filter((x) => x.struck)).toEqual([]);
+      const won = ended(low);
+      expect([won.screen.screen === "encounter", won.run.hp < low.run.hp]).toEqual([false, true]);
+      // Laid and not coupled yet, it hits as the turn ends, before they act.
+      const dealt = standing(buildExampleState(game, fightOf("a3_drovers", DROVE, [c("Head", "headbutt"), ...spare(9)])), BUTT);
+      const laid = step(game, dealt, { t: "mech", id: TRAIN, payload: "lay:1@1" });
+      if (!laid.ok) throw new Error(laid.rejected.reason);
+      const first = laid.state, gone = await signsOf(first);
+      expect(gone.left(1)).toEqual({ n: 0, skull: true });
+      expect(gone.next(1).length).toBeGreaterThan(0);
+      expect(gone.next(1).filter((x) => !x.struck)).toEqual([]);
+      const freed = ended(first);
+      expect([freed.screen.screen === "encounter", freed.run.hp < first.run.hp]).toEqual([false, false]);
     },
   },
   "turn-last-foe": {
@@ -945,7 +968,7 @@ export const PROOFS: Proofs = {
   },
   "intent-order": {
     says: "fact",
-    shows: "Every fight of the first two acts for seven turns: each foe's moves come in the order the line of its hover and its page gives.",
+    shows: "Every fight of the first two acts for seven turns: each foe's moves come in the order its page gives, and in the order a pointer on it shows as the fight starts.",
     run: () => FIGHT_KEYS.filter((k) => FIGHTS[k].act < 3).forEach(keepsItsOrder),
   },
   "intent-arrow": {
@@ -1876,7 +1899,7 @@ export const PROOFS: Proofs = {
   },
   "boss-last": {
     says: "fact",
-    shows: "The last boss's moves come for seven turns in the order the line of its hover gives.",
+    shows: "The last boss's moves come for seven turns in the order its page gives, and a pointer on him shows.",
     run: () => FIGHT_KEYS.filter((k) => FIGHTS[k].act === 3 && FIGHTS[k].tier === "boss").forEach(keepsItsOrder),
   },
   "fight-win": {

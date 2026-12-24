@@ -87,13 +87,14 @@ export function movedOff<C extends Pick<IntentChip, "glyph" | "n" | "times">>(ch
  * carriage somebody stands on, which hangs under the rail; the signs stand on that then, one over the other; a press on
  * one is its own, and beside it the card's, whose carriage takes a press for it too. Regression (a picture at 844 by 390, 2026-12-23): at the carriage's foot stands what the one aboard
  * means to do, where the sky over him is too low for it, and the blow's sign lay over it.
+ * `beside`: the carriage's own number stands on the left half of its foot (ahead.tsx `CarriageWork`), so these take the right.
  */
-export function StruckSigns(props: { readonly signs: readonly Struck[]; readonly car: Rect; readonly card: Rect | null; readonly u: number }) {
-  const { signs, car, card, u } = props;
+export function StruckSigns(props: { readonly signs: readonly Struck[]; readonly car: Rect; readonly card: Rect | null; readonly u: number; readonly beside: boolean }) {
+  const { signs, car, card, u, beside } = props;
   if (signs.length === 0) return null;
   const stands: CSSProperties =
     card === null
-      ? { left: car.x + car.w / 2, top: car.y + car.h, transform: "translate(-50%, -100%)", gap: 4 * u }
+      ? { left: car.x + car.w / 2 + (beside ? 2 : 0), top: car.y + car.h, transform: `translate(${beside ? 0 : -50}%, -100%)`, gap: 4 * u }
       : { left: card.x, top: card.y, width: card.w, height: card.h, flexDirection: "column", alignItems: "flex-end", justifyContent: "flex-end", pointerEvents: "none" };
   return (
     <span data-struck={signs[0]!.flatcar} data-tip-clear="" style={{ position: "absolute", zIndex: "var(--z-live)", display: "flex", ...stands }}>
