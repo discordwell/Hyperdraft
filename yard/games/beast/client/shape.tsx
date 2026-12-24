@@ -125,6 +125,8 @@ export type EndOffer = {
   readonly sinks?: { readonly card: number; readonly name: string };
   /** The dares this end judges: each won one's pay, each lost one's forfeit (next turn's start), each owed at the next fight. */
   readonly dare: { readonly won: readonly number[]; readonly lost: readonly number[]; readonly owed: readonly number[] };
+  /** In a room one hand long, which this end ends: whether it only walks on (mechanics/cage/one-hand.ts `walksOn`), and the signs whose prize he then takes home. */
+  readonly oneHand?: { readonly walks: boolean; readonly pays: NonNullable<CageView["oneHand"]>["rungs"] };
 };
 
 /** Its nerve is gone and something keeps it out of the cage, so it has its hand up. */
@@ -229,7 +231,8 @@ export type PlayPreview = {
   readonly kept: readonly number[];
   /**
    * The ends as each would be once the card lies there: of a card that takes a dare those that would then lose it, and of one
-   * that changes what the door does every one (lights.ts `Lights.door`, 2026-12-24). Absent for any other card.
+   * that changes what the door does every one (lights.ts `Lights.door`, 2026-12-24); in a room one hand long every one, of any
+   * card. Absent for any other card.
    */
   readonly ends?: readonly EndOffer[];
   /** `CageTurn.tramples` after the play, and `CageView.stampede`. */
@@ -843,7 +846,7 @@ export const GLYPHS = [
   // his block between fights: a cell, its days (his chalk tally: days held, packet "What the mechanic may rely on")
   "cell", "days",
   // the plan's grease-pencil marks (packet section 4) by map kind, and a hard room walked past (his chalk arrow)
-  "fight", "hard", "unknown", "stores", "rest", "page", "shop", "boss", "left", "waits",
+  "fight", "hard", "unknown", "lids", "stores", "rest", "page", "shop", "boss", "left", "waits",
   // G2: a card's raised face (the deck's toggle, a raised face shown anywhere); the cover's past videos and the Site's
   // book; Act 3's last stop, the front gate, where what he walked past waits
   "raised", "lowered", "videos", "book", "gate",

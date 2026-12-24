@@ -47,7 +47,7 @@ function beforeHim(): GameState {
   for (const s of way.slice(0, -1)) {
     map.at = s.id;
     map.taken.push(s.id);
-    if (g.content.map!.kinds[s.kind]?.dealt === "entered" && s.case === null) map.dealt = { ...map.dealt, [s.id]: dealOnEntry(g, run, map, s)! };
+    if (g.content.map!.kinds[s.kind]?.dealt !== undefined && s.case === null) map.dealt = { ...map.dealt, [s.id]: dealOnEntry(g, run, map, s)! };
     for (const o of map.stops) if (o.row === s.row && o.id !== s.id) map.passed.push(o.id);
   }
   run.day = way.at(-1)!.row + 1;

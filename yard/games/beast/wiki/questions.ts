@@ -650,7 +650,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     {
       id: "asleep-left",
       q: "What if I do nothing in the room where they're all asleep?",
-      a: "End your turn without playing a card, and the room is over. Nothing hits you, and you win nothing.",
+      a: "Press WALK ON, and the room is over. It costs nothing, and you win nothing. With things in your cage already the button says SHUT THE DOOR, and that costs nothing either while nobody is awake.",
       also: ["Can I just leave the sleeping ones?", "Do I lose anything if I walk past them?", "Can I skip a question mark room?"],
     },
     {

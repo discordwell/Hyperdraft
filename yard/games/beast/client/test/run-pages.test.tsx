@@ -10,6 +10,7 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import type { Game, GameState, Observation } from "../../../../packages/core/src/index.ts";
+import { ASLEEP_SAYS } from "../../mechanics/cage/hard-rooms.ts";
 import { LAST_STOP, NEW_PROFILE, UNKNOWN_STOP, gameForRun, goldBounds, legalAction, newRun, observe, rewardCards, seed, step } from "../../../../packages/core/src/index.ts";
 import type { Rect, ActionKey, DesignBox, GameShape, Input, Legal, ShellState } from "../../../../packages/shell/src/game.ts";
 import { CAPTION_WORDS, WAY_BACK } from "../../../../packages/shell/src/page.ts";
@@ -395,6 +396,8 @@ describe("the run on the Site's plan", () => {
     // Regression (a fresh player on Hard, 2026-12-22, shots 0120 and 0137): a plain fight said "a card" alone, and its cells pay too.
     for (const s of ahead("fight")) expect(s.says).toBe("win a card on top of what your cage pays");
     for (const s of ahead(UNKNOWN_STOP)) expect(s.says).toBe(unknownSays());
+    for (const s of ahead("odd-fight")) expect(s.says).toBe("win a card on top of what your cage pays");
+    for (const s of ahead("odd-asleep")) expect(s.says).toBe(ASLEEP_SAYS);
     // A Rest room's heal and Ruth's cards are the core's own numbers (its words: "heal 21 at most, or make 1 card
     // better"), each said once, with "or" between.
     const core = new Map(o.run.map!.stops.map((s) => [s.id, s.says] as const));
@@ -519,7 +522,7 @@ describe("the run on the Site's plan", () => {
   });
 
   it("says what an Unknown room may hold, from the act's own Unknown rooms", () => {
-    expect(unknownSays()).toMatch(/^one hand to win something with, or a fight with (one|two|three)( or (two|three|four))? things? in it; you find out which when you get there$/);
+    expect(unknownSays()).toMatch(/^one hand to win something with, or a fight with (one|two|three)( or (two|three|four))? things? in it\. From the room before it you see which it is$/);
   });
 });
 

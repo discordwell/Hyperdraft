@@ -17,7 +17,7 @@ import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
 import { arrivedStyle, useAlong } from "../../../packages/shell/src/ui/presence.ts";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import type { TipWords } from "../../../packages/shell/src/ui/Tip.tsx";
-import { numberWord, oneMoreCosts, rungPays } from "../mechanics/cage/words.ts";
+import { numberWord, oneMoreCosts, rungPays, takesHome } from "../mechanics/cage/words.ts";
 import { SPARE, widthOf } from "./letters.ts";
 import { RowName } from "./plus.tsx";
 import { nameIn } from "./reads.ts";
@@ -161,6 +161,20 @@ function Pays(props: { readonly r: Rung; readonly size: number }) {
 }
 
 const inkOf = (now: "lit" | "held" | "off"): CSSProperties => ({ borderRadius: 4, border: now === "held" ? `1.5px dashed ${PALETTE.ink}` : "1.5px solid transparent", ...(now === "lit" ? { background: PALETTE.pink } : {}) });
+
+/**
+ * A prize he takes home as the turn ends, by its sign on the cage's tag, under the button that ends it (as asked, 2026-12-24).
+ * `inControl`: in a phone's button, whose own hold says it.
+ */
+export function HomeSign(props: { readonly r: Rung; readonly size: number; readonly inControl?: true }) {
+  const { r, size } = props;
+  const tip = useTip({ title: "You take home", line: rungTip(r, null).line }, { focusable: false });
+  return (
+    <span {...(props.inControl === true ? {} : { ...tip, role: "img", "aria-label": `You take home ${takesHome(r)}` })} data-home={r.pays} className="display" style={{ display: "inline-flex", alignItems: "center", gap: 2, padding: "1px 4px", borderRadius: 4, background: PALETTE.pink, color: PALETTE.ink, fontSize: size, lineHeight: 1, whiteSpace: "nowrap" }}>
+      <Pays r={r} size={size} />
+    </span>
+  );
+}
 
 /** One head as the tag counts it: a small figure. As asked, 2026-12-23: a row of dots under a prize was not read as anybody. */
 const Head = (props: { readonly h: number }) => (

@@ -71,7 +71,7 @@ import { CardArrow } from "./arrow.tsx";
 import { DareNoWin, noWinOf } from "./dare-no-win.tsx";
 import { behindCount, behindHisDoors, behindTip, lastCaseOf, moreAhead } from "./behind.ts";
 import { lensGrown, look } from "./art.tsx";
-import { CageCounts, CagePairs, CagePlate, Count, DareChips, ForfeitFlies, DoorWay, Ends, daresLost, endShown, leftBy, NextUp, ThingLine, STAMPS, aimSays, asksOf, breakPreview, endKeyStale, endKeyTaken, freeNow, nothingLeft, picksOn, shutInSays, signMarks, WARN, barsMore } from "./cage.tsx";
+import { CageCounts, CagePairs, CagePlate, Count, DareChips, ForfeitFlies, DoorWay, Ends, endsThen, endShown, leftBy, NextUp, ThingLine, STAMPS, aimSays, asksOf, breakPreview, endKeyStale, endKeyTaken, freeNow, nothingLeft, picksOn, shutInSays, signMarks, WARN, barsMore } from "./cage.tsx";
 import { OfferFan } from "./offer.tsx";
 import type { Door, HisCell, Inside } from "./door.tsx";
 import { CageBars, CellGoes, CellLeft, Slammed, useCounted } from "./door.tsx";
@@ -2206,7 +2206,7 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
   const landed = forfeitLanded(o, dare, v?.turn ?? enc.turn);
   const offers = !dealt || shownTurn === null || choice !== null || m.told?.gate === "leaves" ? [] : endsNow(shownTurn, m.legal);
   // As the prices stand under the keys, with the card in the air where one is.
-  const thenEnds = daresLost(heldPlays);
+  const thenEnds = endsThen(heldPlays, offers);
   const left = priceWaits ? undefined : leftBy(endShown(offers.map((o) => thenEnds.find((x) => x.payload === o.payload) ?? o), hp, onEnd), hp);
   const heroModel: PlateModel = { ...heroPlate(o, enc, v, hp), ...(left === undefined ? {} : { after: left }) };
   const owed = owedStill(o, v?.turn ?? enc.turn);

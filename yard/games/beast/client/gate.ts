@@ -84,7 +84,7 @@ export function beforeGate(n: number, d: GateDeck, at: LastFight = "queue"): Gam
   for (const s of rooms.slice(0, -1)) {
     map.at = s.id;
     map.taken.push(s.id);
-    if (g.content.map!.kinds[s.kind]?.dealt === "entered" && s.case === null) map.dealt = { ...map.dealt, [s.id]: dealOnEntry(g, run, map, s)! };
+    if (g.content.map!.kinds[s.kind]?.dealt !== undefined && s.case === null) map.dealt = { ...map.dealt, [s.id]: dealOnEntry(g, run, map, s)! };
     // It is behind him: a run whose first won fight this were would find its first lockers (LOW SECURITY) after the boss's.
     const room = s.case ?? map.dealt?.[s.id];
     if (room != null && g.content.cases[room] !== undefined) run.closed.push(room);

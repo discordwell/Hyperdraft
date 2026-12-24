@@ -61,6 +61,7 @@ import { FIELD_BLOCK, LOST_THERE, waitsBehind } from "./room-words.ts";
 import type { StepView } from "./steps.ts";
 import type { GateView } from "./gate.ts";
 import type { AtDoor, OneHandView, OneMore, RungView } from "./one-hand.ts";
+import { walksOn } from "./one-hand.ts";
 import type { HoldRefused } from "./rules.ts";
 import { NOBODY_TO_SHUT, barsLeftBy, barsLeftStanding, brokenOpen, cagePush, countsAlone, frightOf, halvedBy, holdPrice, holdRefused, inCage, keepsSpare, loose, panicIn, pickCalm, pickLock, pickRunners, pullAs, pullOf, pushOf, pairOf, pairsIn, short, shutsOn, slipping, spareShare, spookedOn, wornOut, kitOf, caged, headsOf } from "./rules.ts";
 import type { CagePays } from "./pays.ts";
@@ -1282,8 +1283,12 @@ export function panicNow(es: EncSim): number {
   return stateOf(es) === null ? 0 : panicIn(stateOf(atTheDoor(es))!);
 }
 
-/** The control's words for a payload, given the door's forecast (or none, off a fight): LN17, LN24, it says what it does. */
-export function doorName(payload: DoorPayload | string, f: DoorForecast | null): string {
+/**
+ * The control's words for a payload, given the door's forecast (or none, off a fight): LN17, LN24, it says what it does.
+ * `walks`: in a room one hand long, whether ending the turn only walks on (one-hand.ts `walksOn`; as asked, 2026-12-24).
+ */
+export function doorName(payload: DoorPayload | string, f: DoorForecast | null, walks: boolean | null = null): string {
+  if (payload !== "hold" && f !== null && walks !== null && f.press !== "open") return walks ? "Walk on" : `Shut the door${f.press === "none" ? "" : f.press === "shut" ? ` on ${f.heads === 0 ? "nobody" : numberWord(f.heads)}` : `: ${burstsName(f)}`}`;
   if (payload === "hold") return `End turn: hold the door${f?.foot === true ? ", foot out" : ""}${f === null || f.hold === null ? "" : ` (take ${f.hold})`}`;
   if (f === null || f.press === "none") return "End turn";
   if (f.press === "shut") return `End turn: shut the door on ${f.heads === 0 ? "nobody" : numberWord(f.heads)}`;
@@ -1291,16 +1296,23 @@ export function doorName(payload: DoorPayload | string, f: DoorForecast | null):
   if (f.press === "open") return "End turn: the door stays open";
   if (f.press === "holds") return `End turn: the bars hold (${f.takes} ${f.takes === 1 ? "breaks" : "break"})`;
   if (f.stays !== undefined && f.heads === 0) return `End turn: the bars give (it hits for ${f.stays.hits})`;
-  return `End turn: the cage bursts (${f.heads} ${f.heads === 1 ? "gets" : "get"} out)`;
+  return `End turn: ${burstsName(f)}`;
+}
+const burstsName = (f: DoorForecast): string => `the cage bursts (${f.heads} ${f.heads === 1 ? "gets" : "get"} out)`;
+
+/** `walksOn` with the cage as this turn's end will judge it. */
+export function walksNow(es: EncSim): boolean | null {
+  const s = stateOf(es);
+  return s === null ? null : walksOn(es, s, stateOf(atTheDoor(es))!.inCage);
 }
 
 /**
  * The end-turn control's words for a payload in the fight under way (`endTurn.name`; LN17, LN24: it says what it does):
  * "End turn: shut the door on two", "End turn: hold the door (take 4)", "End turn: the cage bursts (2 get out)", and
- * plain "End turn" for an empty cage.
+ * plain "End turn" for an empty cage; in a room one hand long "Walk on", "Shut the door", "Shut the door on two".
  */
 export function payloadName(payload: DoorPayload | string, fight?: EncSim): string {
-  return doorName(payload, fight === undefined ? null : endForecast(fight));
+  return fight === undefined ? doorName(payload, null) : doorName(payload, endForecast(fight), walksNow(fight));
 }
 
 const NO_NOISE = ", and its noise would frighten nothing";
@@ -1314,6 +1326,8 @@ export const REFUSED = {
       "keeps-nobody": "Holding the door would keep nobody in.",
       "no-held-door": "The door cannot be held in this fight.",
     })[why],
+  /** "Walk on" typed where ending the turn would do more (one-hand.ts `walksOn`). */
+  walk: (): string => "You can't walk on now: somebody is awake, or something is in the cage.",
   unknown: (payload: string): string => `"${payload}" does not end the turn: press, or hold the door.`,
   /** A press typed as what it does (`shut`, `burst`) where press would do `does`: what the end of the turn does now. */
   press: (typed: "shut" | "burst", does: DoorForecast["press"]): string =>
@@ -1949,6 +1963,10 @@ function oneHandLines(v: OneHandView, name: (uid: number) => string): string[] {
     ...v.more.flatMap((x) => (x.wins.length === 0 ? [] : [`  With ${name(x.uid)} in the cage too: ${nameList(x.wins.map((i) => rungPays(v.rungs[i]!)))}. ${oneMoreLine(x)}`])),
   ];
 }
+
+/** The same pay in a few words, for the end of the turn that wins it (as asked, 2026-12-24). */
+export const takesHome = (r: Pick<RungView, "pays" | "n" | "trophies" | "card">): string =>
+  r.pays === "money" ? rungPays(r) : r.pays === "page" ? "a card made better" : r.pays === "off" ? "a card out of your deck" : r.pays === "trophy" ? "a trophy" : r.card === undefined || r.card === null ? "a second one of your last card" : rungPays(r);
 
 /** What the step asks and what it pays, or where it stands now: what is said after its name. */
 export function stepSays(v: Omit<StepView, "name">): string {

@@ -207,6 +207,8 @@ export const glyphs: Readonly<Record<GlyphName, { readonly svg: string; readonly
   fight: { svg: grease(CROSS.a) + grease(CROSS.b), title: "Fight" },
   hard: { svg: grease(CROSS.a, 2.2) + grease(CROSS.b, 2.2) + `<path d="M12.6 2.4c5.4.2 9.2 4 9 9.4-.2 5.4-4.6 9.4-10 9.4-5.2 0-9-4-9-9.2 0-5.4 4.2-9.4 9.6-9.6" fill="none" stroke="${PALETTE.greaseRed}" stroke-width="2.2" stroke-linecap="round"/>`, title: "Hard fight" },
   unknown: { svg: grease(QUESTION, 2.8) + dot(12.4, 18, 1.7), title: "Unknown" },
+  // An Unknown one hand long, seen from the room before it (as asked, 2026-12-24): a sleeper's lids, and no letter Z.
+  lids: { svg: grease("M2.2 9.6c1.5 4.6 7 4.6 8.5 0M13.3 9.6c1.5 4.6 7 4.6 8.5 0", 2.4) + grease("M3.3 13.1l-1.4 2.4M6.4 14.2v3M9.6 13.1l1.4 2.4M14.4 13.1l-1.4 2.4M17.6 14.2v3M20.7 13.1l1.4 2.4", 1.7), title: "Everything asleep" },
   stores: { svg: grease("M3.4 3.8h17.2v16.4H3.4ZM9.1 3.8v16.4M14.9 3.8v16.4", 2) + grease("M5.4 8h1.8M11.1 8h1.8M16.8 8h1.8", 1.8), title: "Lockers" },
   rest: { svg: grease("M4 8.4h16M4 15.8h16M4 4.6v15.2M20 4.6v15.2", 2.2) + grease("M5.8 7.6V6h3.2M5.8 15V13.4h3.2", 1.6), title: "Rest" },
   page: { svg: grease("M3 6.2c3-1.2 6-1.2 9 1 3-2.2 6-2.2 9-1v12c-3-1.2-6-1.2-9 1-3-2.2-6-2.2-9-1ZM12 7.2v12", 2), title: "Read" },

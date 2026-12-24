@@ -22,8 +22,7 @@ import { CAPTION_WORDS } from "../../../../packages/shell/src/page.ts";
 import type { KeyValueStore } from "../../../../packages/shell/src/session/save.ts";
 import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
 import { SIZE_GRID } from "../../../../harness/targets.ts";
-import { ONE_HAND, PIECES, pieceCaseId, sceneOf } from "../../content/fights.ts";
-import { ONE_HAND_SAYS } from "../../content/said.ts";
+import { PIECES, pieceCaseId, sceneOf } from "../../content/fights.ts";
 import { game } from "../../content/index.ts";
 import { COVER_LINE, COVER_TIPS, Cover } from "../cover.tsx";
 import { BOSSES_LATER, atAct, gameAt, gameOf, packRun } from "../acts.ts";
@@ -190,13 +189,12 @@ describe("the lines said over a fight", () => {
     for (const said of FIGHT_LINES.values()) expect(said[0]!.by).not.toMatch(/^[a-z]+(-\d+)?$|^player$/);
   });
   // 2026-12-23, the coordinator, on the owner's "There are a lot of words and they just mean nothing": a fight says nothing;
-  // a boss says his one line as he comes in, and a room one hand long says its rule.
-  it("say nothing over a fight, of any act, but a boss's one line and a one-hand room's rule on its first turn", () => {
+  // a boss says his one line as he comes in. A room one hand long said its rule until its button did (as asked, 2026-12-24).
+  it("say nothing over a fight, of any act, but a boss's one line on its first turn", () => {
     const o = opening();
     const over = (key: string, turn: number) => captions(at(inRoom(o, key), turn));
-    const hand = new Set<string>(ONE_HAND.flat());
     for (const p of PIECES.filter((x) => x.kind !== "boss")) {
-      expect([p.key, over(p.key, 1)]).toEqual([p.key, hand.has(pieceCaseId(p)) ? [{ by: "The Beast", text: ONE_HAND_SAYS }] : []]);
+      expect([p.key, over(p.key, 1)]).toEqual([p.key, []]);
       expect([p.key, over(p.key, 2)]).toEqual([p.key, []]);
     }
     expect(over("boss", 1)).toEqual([{ by: "The Grey Man", text: "Don't mind me." }]);

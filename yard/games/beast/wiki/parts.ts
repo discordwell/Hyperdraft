@@ -255,7 +255,7 @@ export function mapStops(game: Game): OwnStop[] {
     const line =
       d.does === "fight"
         ? k.hidden === true
-          ? `It shows as ${k.word} until you reach it${mostOneHand(game) ? `. ${ONE_HAND_ROOMS}` : ", and holds a fight."}`
+          ? `It shows as ${k.word} until you are in the room before it${mostOneHand(game) ? `. ${ONE_HAND_ROOMS}` : ", and holds a fight."}`
           : d.tier === "elite"
             ? "It holds a Hard fight. If you take any other stop on its row, its thing goes on ahead to the front gate at the end of Act 3, and comes in there in a run where the last boss opens his door to it."
             : "It holds a fight."
@@ -333,7 +333,7 @@ export function runParts(game: Game): OwnPart[] {
       title: "The map",
       lines: [
         "Each act is a map of rows. You choose one stop a row, along the paths between them, and you see every stop's kind before you choose it. The act's boss stands at the end, where every path meets.",
-        `A Fight or Hard fight stop holds a fight. ${mostOneHand(game) ? "Most Unknown stops are one hand long, and the rest are fights, never two in a row" : "Every Unknown stop holds a fight too"}.`,
+        `A Fight or Hard fight stop holds a fight. ${mostOneHand(game) ? "Most Unknown stops are one hand long, and the rest are fights, never two in a row. From the room before one you see which it is" : "Every Unknown stop holds a fight too"}.`,
         ...(storeSays === null ? [] : [storeSays]),
         `A Rest stop gives one of two: rest, and heal ${pct(eco.restHeal)} of your full health, rounded down; or Read, and make as many as ${eco.studyUpgrades} of your cards better.`,
         ...plannedStops(game),

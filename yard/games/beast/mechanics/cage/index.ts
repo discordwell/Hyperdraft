@@ -57,7 +57,7 @@ import { closeOneHand, endOneHand, oneHandView, oneHandWorth, openOneHand, playe
 import { cageOffer } from "./pays.ts";
 import { CAGE_TUNING, cageTuning } from "./tuning.ts";
 import { cageCardWorth, cageRelicWorth, cageValue, cellPay } from "./value.ts";
-import { CAGE_RULES, CAGE_TROPHY_KEYS, ENTER_REFUSED, REFUSED, cageCardText, cageNarrate, cageObserve, cageOpText, cageRulesAt, cageTell, cageTrophyText, endForecast, enemyOpText, gateEndName, payloadName } from "./words.ts";
+import { CAGE_RULES, CAGE_TROPHY_KEYS, ENTER_REFUSED, REFUSED, cageCardText, cageNarrate, cageObserve, cageOpText, cageRulesAt, cageTell, cageTrophyText, endForecast, enemyOpText, gateEndName, payloadName, walksNow } from "./words.ts";
 
 /** The cage's fight state, as the contract hands it over. */
 export const cageOf = (s: Json): CageState => s as unknown as CageState;
@@ -242,6 +242,8 @@ const payloadOf = (payload: string): DoorPayload => (payload === "hold" ? "hold"
  * a burst and a hold, so it names both (T5 r7, looker-screen S1: it played the burst; round 4's S29).
  */
 const BARE = "end";
+/** "Walk on" typed, a room one hand long's own name for its end while nobody there is awake (one-hand.ts `walksOn`; 2026-12-24). */
+const WALK = "walk";
 
 /**
  * Why a press typed as what it does is refused now, or null where press does it (promise 10): `shut` while the bars hold
@@ -250,7 +252,8 @@ const BARE = "end";
  */
 function pressRefusal(es: EncSim, payload: "shut" | "burst"): string | null {
   const does = endForecast(es)?.press ?? "none";
-  return does === payload ? null : REFUSED.press(payload, does);
+  // In a room one hand long the control says "Shut the door" once somebody is awake, with nobody in the cage too.
+  return does === payload || (payload === "shut" && does === "none" && walksNow(es) === false) ? null : REFUSED.press(payload, does);
 }
 
 /** Whether the door can be held as the turn ends, the cage as the door will judge it (foes/forecast.ts). */
@@ -722,6 +725,7 @@ export const cage: Mechanic = {
         return s !== null && menuOf(es).includes("hold") ? REFUSED.bare(endForecast(es)!) : null;
       }
       if (payload === "shut" || payload === "burst") return pressRefusal(es, payload);
+      if (payload === WALK) return walksNow(es) === true ? null : REFUSED.walk();
       if (payload === GATE_ENTER) return atDoor(es, stateIn(es)) ? null : ENTER_REFUSED;
       if (payload !== "hold") return REFUSED.unknown(payload);
       return menuOf(es).includes("hold") ? null : holdRefusal(es);
@@ -737,8 +741,10 @@ export const cage: Mechanic = {
       // A4 r3: the open door of SCP-3125's room (gate.ts): go in, or walk away (a press).
       if (/^(enter|go in)\b/.test(w)) return GATE_ENTER;
       if (/^walk away\b/.test(w)) return "press";
+      if (/^walk on\b/.test(w)) return WALK;
       if (w === "") return BARE;
       if (/^press\b/.test(w)) return "press";
+      if (/^shut the door: the cage bursts\b/.test(w)) return "burst";
       if (/^(shut|the door shuts)\b/.test(w)) return "shut";
       if (/^the (bars (hold|give)|door stays open)\b/.test(w)) return "press";
       if (/^(the cage bursts|let it burst|burst)\b/.test(w)) return "burst";

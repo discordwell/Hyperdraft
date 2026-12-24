@@ -134,6 +134,7 @@ export function offerOf(game: Game, state: GameState, o: Observation, l: LegalAc
     // Whoever is not in the cage as this end is pressed.
     ...((does === "open" || tramples !== undefined) && cage.things.every((x) => x.inCage || inside.includes(x.uid)) ? { still: true as const } : {}),
     dare,
+    ...(cage.oneHand === undefined ? {} : { oneHand: { walks: cage.oneHand.walks && does === "none", pays: cage.oneHand.rungs.filter((r) => r.now === "got" || (r.now === "held" && does === "shut")) } }),
   };
 }
 
@@ -179,10 +180,11 @@ function faceIn(game: Game, state: GameState, card: number): CardFace | null {
 /**
  * The ends as a card would leave them, once it lies there (`PlayPreview.ends`): those that lose the dare it takes, whose
  * cost stood under END TURN only when the card was down and could not be taken back (a first-time player lost 7 health so,
- * 2026-12-24); and every end of one that changes what the door does.
+ * 2026-12-24); every end of one that changes what the door does; and in a room one hand long every end of every card, since
+ * the button there says what the turn's end is (cage.tsx `endWords`).
  */
 function endsAfter(game: Game, state: GameState, card: number, r: { readonly state: GameState; readonly events: readonly (GameEvent | EventBlock)[] }): Pick<PlayPreview, "ends"> {
-  const face = faceIn(game, state, card), turnsDoor = face !== null && lightsOf(face).door !== null;
+  const face = faceIn(game, state, card), turnsDoor = (face !== null && lightsOf(face).door !== null) || cageStateOf(state)?.oneHand !== undefined;
   if (!turnsDoor && face?.effect.some((op) => op.op === "mech" && op.id === DARE) !== true) return {};
   const after = chosen(game, r).state, o = observe(game, after);
   const cage = o.screen.view === "encounter" ? (o.screen.mech?.[CAGE] as unknown as CageView | undefined) : undefined;

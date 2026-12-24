@@ -27,9 +27,10 @@ export const PLAN: MapRules = {
     fight: { does: { does: "fight", tier: "normal" }, word: "Fight", weight: 10, dealt: "entered" },
     // Each act's three Hard rooms, dealt as the plan is made: walked past, each sets its flag.
     hard: { does: { does: "fight", tier: "elite", cases: KINDS.hard }, word: "Hard fight", weight: 16 },
-    // The Unknown rooms: a question mark until he reaches one. Its id is not the core's `unknown`, the kind a hidden stop
+    // The Unknown rooms: a question mark until he stands in the room before it, and from there on what it is (as asked,
+    // 2026-12-24: "from next door one sees what an Unknown is"). Its id is not the core's `unknown`, the kind a hidden stop
     // shows as (UNKNOWN_STOP), so a stop he has stood on is never read as one still hidden.
-    odd: { does: { does: "fight", tier: "normal", cases: KINDS.odd }, word: "Unknown", weight: 5, hidden: true, dealt: "entered" },
+    odd: { does: { does: "fight", tier: "normal", cases: KINDS.odd }, word: "Unknown", weight: 5, hidden: true, dealt: "beside" },
     // A store room: a choice of two trophies, one taken or both left, and no fight. T5 r8, looker-first-timer F6: one
     // trophy at no cost was a choice no player leaves (LN319); two ask which fits the deck.
     stores: { does: { does: "prize", relics: 2 }, word: "Lockers", weight: 2 },

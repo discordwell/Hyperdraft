@@ -102,10 +102,10 @@ export const events: readonly EventEntry[] = [...storeroom(), ...KINDS.odd.map(u
 export const eventKinds: readonly EventKind[] = [
   { id: "storeroom", name: "After your first fight", line: "Take one trophy, or none.", pic: "glyph:trophy" },
   {
-    id: "one-hand", name: "Unknown rooms, one hand long", stop: "unknown", pic: "glyph:unknown",
-    line: "Everything outside your cage is asleep. A card that frightens a thing wakes it, and noise doesn't. You get every prize you reach, and no other prize money or cards but what a dare wins.",
+    id: "one-hand", name: "Unknown rooms, one hand long", stop: "unknown", pic: "glyph:lids",
+    line: "The map shows shut eyes from the room before. Everything outside your cage is asleep, and walking on costs nothing. A card that frightens a thing wakes it, and noise doesn't. You get every prize you reach, and no other prize money or cards but what a dare wins.",
   },
-  { id: "fight", name: "Unknown rooms with a fight", stop: "unknown", pic: "glyph:fight", line: "They pay as any fight does. Two of them never come in a row." },
+  { id: "fight", name: "Unknown rooms with a fight", stop: "unknown", pic: "glyph:fight", line: "The map shows a fight's cross from the room before. They pay as any fight does. Two of them never come in a row." },
 ];
 
 // ---- the stops -------------------------------------------------------------------------------------------------------

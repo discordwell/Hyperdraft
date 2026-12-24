@@ -59,7 +59,7 @@ import { LAMP, LAMPS_CSS, chalked, darkOver, lightIn } from "./lights-up.tsx";
 import { Walked, useWalks, type Way } from "./plan-walk.tsx";
 import { LOUD_FS, SPARE, widthOf } from "./letters.ts";
 import { HOLDS, PALETTE, useRead } from "./skin.tsx";
-import { isHardRoom, whoWaits } from "../mechanics/cage/hard-rooms.ts";
+import { ASLEEP_SAYS, isAsleepRoom, isHardRoom, whoWaits } from "../mechanics/cage/hard-rooms.ts";
 import { pictureOr } from "./skin/outline.ts";
 import { stills } from "./skin/site.tsx";
 import type { Listed } from "./phone/parts.tsx";
@@ -107,13 +107,28 @@ function markOf(d: StopKindDef): GlyphName {
 export const GATE_ACT = 3;
 
 /**
+ * What an Unknown is drawn as from the room before it on (content/map.ts `odd`; as asked, 2026-12-24): a room one hand
+ * long wears shut eyes, since everything outside his cage sleeps in every one of them, and a fight the fight's cross.
+ */
+const OPENED = { asleep: "odd-asleep", fight: "odd-fight" } as const;
+/** The word for a room that wears shut eyes. */
+export const ASLEEP_WORD = "Asleep";
+
+/** The run's map with each Unknown he has seen into under the kind it is drawn as. */
+export function opened<M extends { readonly stops: readonly { readonly kind: string; readonly case?: string }[]; readonly kinds: Readonly<Record<string, string>> }>(map: M, g: Game = game): M {
+  const kinds = g.content.map?.kinds ?? {};
+  const as = (s: M["stops"][number]): string => (s.case === undefined || kinds[s.kind]?.dealt !== "beside" ? s.kind : isAsleepRoom(g, s.case) ? OPENED.asleep : OPENED.fight);
+  return { ...map, stops: map.stops.map((s) => ({ ...s, kind: as(s) })), kinds: { ...map.kinds, [OPENED.asleep]: ASLEEP_WORD, [OPENED.fight]: kinds["fight"]?.word ?? "Fight" } };
+}
+
+/**
  * Each kind of the plan drawn by its mark (packet section 4): the spine's rooms (the cold open, the middle room, the last
  * guard post) are fights, named on the plan; the stair is the boss, and in the gate's act (`act`) the front gate; a stop
  * hidden on purpose is the question mark.
  */
 export function mapGlyphs(g: Game = game, act?: number): Readonly<Record<string, GlyphName>> {
   const kinds = g.content.map?.kinds ?? {};
-  return { ...Object.fromEntries(Object.entries(kinds).map(([k, d]) => [k, markOf(d)] as const)), [LAST_STOP]: act === GATE_ACT ? "gate" : "boss", [UNKNOWN_STOP]: "unknown" };
+  return { ...Object.fromEntries(Object.entries(kinds).map(([k, d]) => [k, markOf(d)] as const)), [OPENED.asleep]: "lids", [OPENED.fight]: "fight", [LAST_STOP]: act === GATE_ACT ? "gate" : "boss", [UNKNOWN_STOP]: "unknown" };
 }
 
 /** A map's stops open now, each by the legal action that goes there. */
@@ -159,7 +174,7 @@ function headsOf(g: Game, d: StopKindDef, but: readonly CaseId[] = []): { readon
   return heads.length === 0 ? null : { least: Math.min(...heads), most: Math.max(...heads) };
 }
 
-/** What an Unknown room may hold, said before it is reached (M9): one hand for a prize, where the plan has such rooms, or a fight and how many things are in it; and when he finds out. */
+/** What an Unknown room may hold, said before it is reached (M9): one hand for a prize, where the plan has such rooms, or a fight and how many things are in it; and where he sees which. */
 export function unknownSays(g: Game = game): string {
   const hidden = Object.values(g.content.map?.kinds ?? {}).filter((d) => d.hidden === true);
   const oneHand = Object.values(g.content.map?.some ?? {}).flatMap((x) => x.rooms.flat());
@@ -167,11 +182,11 @@ export function unknownSays(g: Game = game): string {
     const h = headsOf(g, d, oneHand);
     return h === null ? [] : [h];
   });
-  if (sizes.length === 0 || sizes.length < hidden.length) return "you find out what's in it when you get there";
+  if (sizes.length === 0 || sizes.length < hidden.length) return "from the room before it you see what it is";
   const least = Math.min(...sizes.map((s) => s.least));
   const most = Math.max(...sizes.map((s) => s.most));
   const many = least === most ? word(least) : `${word(least)} or ${word(most)}`;
-  return `${oneHand.length === 0 ? "" : "one hand to win something with, or "}a fight with ${many} ${most === 1 ? "thing" : "things"} in it; you find out which when you get there`;
+  return `${oneHand.length === 0 ? "" : "one hand to win something with, or "}a fight with ${many} ${most === 1 ? "thing" : "things"} in it. From the room before it you see which it is`;
 }
 
 /**
@@ -182,6 +197,8 @@ export function unknownSays(g: Game = game): string {
 export function stopSays(o: Observation, s: PlanStop, g: Game = gameAt(o)): string {
   if (s.been !== undefined) return "";
   if (s.kind === UNKNOWN_STOP) return unknownSays(g);
+  if (s.kind === OPENED.asleep) return ASLEEP_SAYS;
+  if (s.kind === OPENED.fight) return `win ${wonWords(s.pays)}`;
   if (s.kind === LAST_STOP) {
     const last = g.content.acts.every((a) => a.act <= o.run.act);
     return last ? "the last fight; win it and the run is won" : wonWords(s.pays) === "" ? "the last fight of the act" : `the last fight of the act; win ${wonWords(s.pays)}`;
@@ -243,8 +260,8 @@ export const planLast = (map: MapFacts, g: Game, act: number): CaseDef | undefin
 
 /** The run's map as the plan draws it: every stop's words in the game's own, and what the route left behind marked (behind.ts). */
 export function planOf(o: Observation, g: Game = gameAt(o)): MapFacts | null {
-  const map = o.run.map;
-  if (map === undefined) return null;
+  if (o.run.map === undefined) return null;
+  const map = opened(o.run.map, g);
   const said: MapFacts = { ...map, stops: map.stops.map((s) => ({ ...s, says: stopSays(o, s, g) })) };
   const plan = mapWithBehind(g, said, o);
   PLAN_READ.set(plan, { g, last: lastCaseOf(g, o) });
