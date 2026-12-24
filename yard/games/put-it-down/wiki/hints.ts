@@ -42,7 +42,7 @@ export const hints: Hints = {
     keeper: "While he hangs from an end, pull the other one down: that pulls him onto the lid, and he slides with the rest.",
     sailor: `Pull 3 or ${CLINGS} rungs and no more: where it is steeper he holds on by his rope. Or let somebody run into him.`,
     night: "A slide takes nothing off him while he sleeps. Send others and crates into him: he loses as much as they do. The last one here he wakes, and slides like anybody from a slope of 4 on.",
-    cage: "Take a few rungs every turn, and whoever stays on the lid costs you nothing. Before a deep stop have her end empty: throw them off his end first, or give her a key that carries.",
+    cage: "Let the small stops go by and throw them off his end meanwhile: one rung makes the piano as much heavier as five do. Keep for a deep stop what has it level again, and take it twice.",
     lift: "Whoever falls off her end lights as many squares as he weighs. Each of her rungs says how full it would be: look for the one that is just enough, and throw off his end first whoever is too many.",
   },
 };

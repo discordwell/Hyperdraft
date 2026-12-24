@@ -21,7 +21,8 @@ test("whoever stands right behind the boy, who jumps the first throw, is said to
 
 test("the throw that fills the cage hangs as the hand pulls it, as every other does", () => {
   const f = landing([7, 7], [["sitter", 3, 100]]);
-  f.cage = { lit: CAGE.squares - 1, n: 1, out: 0 };
+  f.cage = { lit: CAGE.squares - 1, n: 0, out: 0 };
+  f.turn = 2;
   expect(tried(f, "lift:1=4").fight.h).toEqual([7, 4]);
 });
 

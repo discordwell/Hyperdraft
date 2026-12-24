@@ -2,17 +2,18 @@
 
 import { describe, expect, test } from "vitest";
 import { book, game } from "../content/index.ts";
-import { type Fight, isThing, people, plan, stopAt } from "../fight/beam.ts";
+import { type Fight, OWN, TIRE, heavierBy, isThing, loadOf, own, people, plan, stopAt } from "../fight/beam.ts";
 import { door } from "../fight/door.ts";
-import { CAGE, GROUPS, MOST, RISES } from "../fight/foes.ts";
+import { CAGE, GROUPS, HEAVIER, MOST, RISES } from "../fight/foes.ts";
 import { crew } from "../players/run.ts";
 import { engine } from "../client/engine.ts";
 import { type One, act, landing, wants } from "./landing.ts";
 
-/** A landing with the cage under her end, so many squares lit. */
-function caged(who: readonly One[], lit = 0, keys: readonly string[] = [], n = 0): Fight {
+/** A landing with the cage under her end, so many squares lit, in the turn in which it hangs at that stop, and her end taken up so often before. */
+function caged(who: readonly One[], lit = 0, keys: readonly string[] = [], stop = 0, n = 0): Fight {
   const f = landing([7, 7], who, keys);
   f.cage = { lit, n, out: 0 };
+  f.turn = stop + 1;
   plan(f);
   return f;
 }
@@ -22,30 +23,65 @@ const NIGHT: One = ["night", 4, 400];
 
 describe("her end and the cage", () => {
   test("she can be pulled down as far as the cage hangs and no further, and he as far as ever", () => {
-    for (let n = 0; n < CAGE.stops.length; n++) {
-      const f = caged([NIGHT], 0, [], n);
-      expect(depths(f, 1)).toEqual(Array.from({ length: CAGE.stops[n]! }, (_, i) => i + 1));
+    for (let stop = 0; stop < CAGE.stops.length; stop++) {
+      const f = caged([NIGHT], 0, [], stop);
+      expect(depths(f, 1)).toEqual(Array.from({ length: CAGE.stops[stop]! }, (_, i) => i + 1));
       expect(depths(f, 0)).toEqual([1, 2, 3, 4, 5, 6]);
     }
   });
-  test("as the turn ends the lift takes her end up: it costs her nothing, each rung lights a square, and the cage hangs elsewhere", () => {
+  test("as the turn ends the lift takes her end up: she carries nothing for the rungs, and each lights a square", () => {
+    // The sleeper has come down to her: he and the piano are as much as she can hold, and what breaks is what the piano is heavier by.
     const f = act(caged([NIGHT], 0, [], 1), "lift:1=3"), g = act(f, "end");
-    expect([g.cage!.lit, g.h, g.reach, stopAt(g.cage!)]).toEqual([4, [7, 7], f.reach, CAGE.stops[2]]);
+    expect([g.cage!.lit, g.h, g.reach]).toEqual([4, [7, 7], [f.reach[0], f.reach[1] - HEAVIER.hard]]);
     // His end asks a strength for each rung as ever, and lights nothing.
     const his = act(act({ ...caged([NIGHT]), arms: [0, 9] }, "lift:0=4"), "end");
     expect([his.cage!.lit, his.reach[0]]).toEqual([0, 8 - 2 - 3]);
   });
-  test("where it took nothing up it hangs where it hung", () => expect(stopAt(act(strong(caged([NIGHT])), "end").cage!)).toBe(CAGE.stops[0]));
-  test("a key that has it level again has the lift take her up too, and the next throw finds the cage at its next stop", () => {
-    const f = act(act(caged([["sitter", 4, 400], ["boy", 2, 400]], 0, ["geton"]), "lift:1=5"), "play:c1");
-    expect([f.cage!.lit, f.tips, depths(f, 1).at(-1)]).toEqual([2, 1, CAGE.stops[1]]);
+  test("every turn it hangs elsewhere, whether it took her up or not, and as the page said it would", () => {
+    let f = caged([NIGHT]);
+    for (let turn = 1; turn <= CAGE.stops.length + 1; turn++) {
+      expect(stopAt(f)).toBe(CAGE.stops[(turn - 1) % CAGE.stops.length]);
+      const next = stopAt(f, 1);
+      f = act(strong(f), "end");
+      expect([f.turn, f.cage!.n, stopAt(f)]).toEqual([turn + 1, 0, next]);
+    }
+  });
+  test("a key that has it level again has the lift take her up too, and in the same turn she finds the cage where it was", () => {
+    const f = act(act(caged([["sitter", 4, 400], ["boy", 2, 400]], 0, ["geton"], 1), "lift:1=3"), "play:c1");
+    expect([f.cage!.lit, f.cage!.n, f.tips, depths(f, 1).at(-1)]).toEqual([4, 1, 1, 4]);
     const g = act(strong(act(f, "lift:1=3")), "end");
-    expect(g.cage!.lit).toBe(6);
+    expect([g.cage!.lit, g.cage!.n]).toEqual([8, 2]);
   });
   test("what the page says beforehand is what comes: as many squares, and as many rungs", () => {
     const f = act(caged([["sitter", 4, 400], ["widow", 6, 400]], 3, [], 1), "lift:1=3"), said = door.forecast(f), g = act(f, "end");
     expect([said.cage!.lit, said.reach]).toEqual([7, g.reach]);
     expect([g.cage!.lit, door.health(g)]).toEqual([7, { you: g.reach[0] + g.reach[1], youMax: 16, foes: CAGE.squares - 7, foesMax: CAGE.squares }]);
+  });
+});
+
+describe("the piano is heavier each time it was picked up again", () => {
+  const regular = (f: Fight): Fight => ({ ...f, rules: { ...f.rules, foeHits: 0.75 } });
+  const level = (f: Fight): Fight => act({ ...f, hand: ["c1"] }, "play:c1");
+  test("at both ends, two on Hard and one on Regular, and after one rung as after five", () => {
+    expect(HEAVIER).toEqual({ hard: 2, regular: 1 });
+    for (const [floors, more] of [[(f: Fight) => f, HEAVIER.hard], [regular, HEAVIER.regular]] as const)
+      for (const to of [6, 4, 2]) {
+        const f = floors(caged([], 0, ["geton"], 4)), g = level(act(f, `lift:1=${to}`));
+        expect([to, heavierBy(f), g.cage!.lit, loadOf(g)]).toEqual([to, more, 7 - to, loadOf(f).map((n) => n + more)]);
+      }
+  });
+  test("for as long as the fight lasts, each time again, beside what tired arms make of it", () => {
+    let f = caged([NIGHT], 0, [], 0, 3);
+    for (; f.turn <= TIRE; f = act(strong(f), "end")) expect(own(f)).toBe(OWN + 3 * HEAVIER.hard);
+    expect(own(f)).toBe(OWN + 1 + 3 * HEAVIER.hard);
+  });
+  test("not by his end, nor by a turn in which the lift took nothing up", () => {
+    const f = caged([NIGHT], 0, ["geton"], 1), his = level(act(f, "lift:0=4")), none = act(strong(f), "end");
+    expect([own(his), own(none), his.cage, none.cage!.n]).toEqual([OWN, OWN, f.cage, 0]);
+  });
+  test("whoever lets the stop of 1 go by is up in the same turn as whoever takes it, and has picked it up once less", () => {
+    const small = CAGE.stops.indexOf(1), first = CAGE.stops.slice(0, small + 2) as readonly number[], all = first.reduce((n, x) => n + x, 0) + CAGE.stops[small + 2]!;
+    expect([all - 1 >= CAGE.squares, all - CAGE.stops[small + 2]! < CAGE.squares]).toEqual([true, true]);
   });
 });
 

@@ -95,19 +95,25 @@ the middle seat 18, music 53, one deep pull 55, and rungs to spend all of them, 
 **The other way of the lift: Mind the Step.** A run meets one of the two, which one is dealt with the house. Here the cage has stopped under her end, so and so many rungs down, and the next one of them
 stands in it. One sees how far down it hangs, how far down it will hang next, who gets out next and when, and eighteen squares.
 Her end goes down as far as the cage and no further. When the piano is level again, by END TURN or by a key, it was the lift that took her end up: she carries nothing for it, and every rung
-lights a square. Then the cage goes on to its next stop: 2, 4, 3, 1, 5, 4, and round again. With eighteen lit the piano goes in, whoever still sits on it. Every second turn (on Regular every third) one more gets out and
+lights a square. But it was picked up once more, and whatever is picked up again is heavier: from then on the piano weighs two more at each end (on Regular one), for as long as the fight lasts, and after one rung as after
+five. Every turn the cage stops elsewhere, whether it was used or not: 2, 4, 3, 1, 5, 4, and round again. With eighteen lit the piano goes in, whoever still sits on it. Every turn (on Regular every second) one more gets out and
 stands beside her end for a turn before he gets on, five on the lid at most, and at once when nobody is left on it.
 
 | What is so | Why |
 |---|---|
 | It is the rungs that win, and not who goes home | Everywhere else her end down is a price. Here it is the way, and the people are what makes it dear: whoever she has thrown to stands at the end that has to come up |
-| The cage says how far down her end goes | One deep pull is not the answer of every turn. At a stop of 1 one pulls his end instead, and gets her end empty for the stop of 5 |
-| It moves on only when it has taken her up | A good stop can be waited for, and a second pull in a turn (Get On Then, Seesaw) meets another height, so there and back wins squares |
+| Each time it has taken her end up the piano is heavier, for good | While a ride cost nothing her end went down to the last rung of every stop, and that was the whole fight. A strength of his for each rung was walked round by going slower, for strength is back in the next turn, and what stays is not. A ride of one costs what a ride of five costs: so which stops, and how few |
+| The cage says how far down her end goes, now and next | One deep pull is not the answer of every turn. At a stop of 1 one pulls his end instead, sends them home there, and has hers empty for the stop of 5 |
+| It stops elsewhere every turn, and waits for nobody | So a small stop can be let go by, and it costs no turn: 2, 4, 3, 5 and 4 are the eighteen. A second pull in a turn (Get On Then, Seesaw, As We Were) finds the stop it had, and a deep one is worth it twice |
 | One more gets out by the turns, and not by the squares | Taking two rungs a turn and waiting was free otherwise |
-| They want it twice what they want on a floor | At the numbers of a floor they were gone by the second turn, and nobody was left to mind |
+| They want it three and a half times what is written on them | At the numbers of the first floors they were gone by the second turn, and nobody was left to mind |
 
-What each way of a deck has to do there: there and back lights squares twice in a turn; crates at his end roll through all who sit towards hers; music takes from everybody while one waits for a deep stop; rungs to spend throws once
-more. Counted from the doors of 80 runs with the keys one picks and 80 with keys by chance (Hard): nobody who thinks a turn through lost at it, and it is over in 3.9 turns with the keys one picks and 4.7 with keys by chance.
+What each way of a deck has to do there: there and back takes the stops of 4 and 5 twice in a turn and lets the others go by; crates at his end roll through all who sit towards hers, and one set under an end carries what a ride
+has made it heavier by; music takes from everybody while the small stops go by; a deep pull of his end sends them off there meanwhile; the middle seat keeps them off her end; rungs to spend throw once more, and that is one more ride.
+Heaviest are the last turns: with three rides behind it the piano alone is more than she can hold, and whoever is not up in a turn or two loses there.
+
+Counted from the doors of whole runs (12-24): on Hard who thinks a turn through wins 54 of a hundred, 73 of those who come with twelve rungs, and it costs 7.7 rungs in six turns; by there and back 62, by crates 53, by music
+43 (seven of them). Who never asks what a ride costs wins 21 of a hundred. On Regular a newcomer, who sees what the page shows, wins 83 and loses 3.5 rungs. Before the piano grew heavier there it was 95 on Hard, for 1.8.
 
 **The ways to win** are kinds of keys: there and back (the same people over the whole lid twice in a turn), crates (what rolls goes through all of them), music (they sit
 together and somebody plays), the middle seat (the lid opens under whoever has it, and every key strikes him), one deep pull (the price of it is taken away), rungs to spend. A key that asks for nothing and makes the deep pull free wins alone, so there is none.

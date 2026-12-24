@@ -10,7 +10,7 @@ import { NAIL, OutOfOrder, figureOf, painted, whole } from "../client/art.tsx";
 import { IDLE, cabinAt, doorAt } from "../client/moving.ts";
 import { INK } from "../client/skin.tsx";
 import { type Fit, TAP } from "../client/phone.ts";
-import { type Cage, type Ev, type Fight, type Lift, START, comesOut, lit, people, risesOf, signOf, stopAt } from "./beam.ts";
+import { type Ev, type Fight, type Lift, START, comesOut, heavierBy, lit, people, risesOf, signOf, stopAt } from "./beam.ts";
 import { CAGE, KINDS, TRIPS, everySo } from "./foes.ts";
 import { setsDown } from "./times.ts";
 import { CABIN, type Lay, LEGS, cabinIn, cabinOf, hisIn, isStuck } from "./moves.ts";
@@ -33,7 +33,7 @@ const ROOF = 34;
 /** What the lift says of itself, wherever one points at it: at its sign, and into its cabin (a stranger found nothing there for twenty seconds, 12-24). `shows`: with the held act done. */
 const useLiftTip = (f: Fight, shows: Fight) => ((more) => useTip({ title: "The lift", line: `Whoever falls off her end stands in it, and each weight lights a square. With all ${signOf(shows)} lit it goes down with them. ${more === 1 ? "1 more trip" : `${more} trips`}, and it is won: nothing else wins here. ${everySo(risesOf(f))} one more gets out of it.` }, { page: "e:lift" }))(TRIPS.length - (shows.lift?.gone ?? 0));
 /** The same of the cage. */
-const useCageTip = (f: Fight) => ((left, now) => useTip({ title: KINDS["cage"]!.name, line: `Pull her end down as far as it hangs, ${now} ${now === 1 ? "rung" : "rungs"} at most. The lift takes it up again, which costs her nothing, and each rung lights a square. ${left} more, and the piano goes in: nothing else wins here. ${everySo(risesOf(f))} one more gets out.` }, { page: "e:cage" }))(CAGE.squares - (f.cage?.lit ?? 0), f.cage === undefined ? 0 : stopAt(f.cage));
+const useCageTip = (f: Fight) => ((left, now) => useTip({ title: KINDS["cage"]!.name, line: `Pull her end down as far as it hangs, ${now} ${now === 1 ? "rung" : "rungs"} at most. The lift takes it up again, which costs her nothing, and each rung lights a square. But each time the piano weighs ${heavierBy(f)} more at each end, for the rest of the fight. ${left} more squares, and it goes in: nothing else wins here. ${everySo(risesOf(f))} one more gets out.` }, { page: "e:cage" }))(CAGE.squares - (f.cage?.lit ?? 0), f.cage === undefined ? 0 : stopAt(f));
 /** The cabin's whole front as a place to point at, behind whoever stands in it: the sign has the same to say. */
 const Front = ({ l, tip }: { readonly l: Lay; readonly tip: ReturnType<typeof useTip> }) => ((c) => <div {...tip} data-lift-front="" style={{ position: "absolute", left: c.x, top: l.floor - CABIN.h, width: c.w, height: CABIN.h, pointerEvents: "auto" }} />)(cabinIn(l));
 
@@ -155,13 +155,13 @@ export function Doors({ l, f, now, end, was, ev, fit, under = 0 }: { readonly un
 
 const MOVES = "transform .55s cubic-bezier(.5, 0, .3, 1)";
 /** How high over the landing the cage's floor is: where the piano's feet come to when her end is pulled down to it. With the last square lit there is no step any more. */
-const floorAt = (l: Lay, cage: Cage): number => (cage.lit >= CAGE.squares ? 0 : (START - stopAt(cage)) * l.u);
+const floorAt = (l: Lay, f: Fight): number => (f.cage!.lit >= CAGE.squares ? 0 : (START - stopAt(f)) * l.u);
 /** How thick the plate is. */
 const PLATE = 15;
 
 /** Behind the people. `still`: the tower alone. */
 export function Hung({ l, f, under = 0, still = false, glides = false }: { readonly l: Lay; readonly f: Fight; readonly under?: number; readonly still?: boolean; readonly glides?: boolean }) {
-  const cage = f.cage!, { x, w } = cabinIn(l), wide = w + 2 * FRAME, up = floorAt(l, cage), go = { transform: `translateY(${-up}px)`, transition: glides ? MOVES : undefined } as const;
+  const cage = f.cage!, { x, w } = cabinIn(l), wide = w + 2 * FRAME, up = floorAt(l, f), go = { transform: `translateY(${-up}px)`, transition: glides ? MOVES : undefined } as const;
   const next = comesOut(f)!, who = figureOf(next.id, "stands"), from = l.x[1] - (1 - LEGS[2]) * (l.x[1] - l.x[0]) - 52, long = x + 26 - from, tip = useCageTip(f);
   return (
     <>
@@ -178,7 +178,7 @@ export function Hung({ l, f, under = 0, still = false, glides = false }: { reado
       </div>
       {!still && <Front l={l} tip={tip} />}
       {!still && (
-        <svg aria-hidden="true" data-hoisted={up} data-step={stopAt(cage)} width={long} height={PLATE} style={{ position: "absolute", left: from, top: l.floor, overflow: "visible", pointerEvents: "none", ...go }}>
+        <svg aria-hidden="true" data-hoisted={up} data-step={stopAt(f)} width={long} height={PLATE} style={{ position: "absolute", left: from, top: l.floor, overflow: "visible", pointerEvents: "none", ...go }}>
           <defs><pattern id="pid-step" width="22" height="22" patternUnits="userSpaceOnUse" patternTransform="rotate(38)"><rect width="22" height="22" fill={INK.ochre} /><rect width="11" height="22" fill={INK.lacquer} /></pattern></defs>
           {/* What holds it: two arms from under the cabin. */}
           <path d={`M${long - 8} ${PLATE + 46}L${long - 116} ${PLATE - 3}M${long + 4} ${PLATE + 22}L${long - 60} ${PLATE - 3}`} stroke={INK.lacquer} strokeWidth={9} strokeLinecap="round" opacity={up < 40 ? 0 : 1} />
@@ -205,7 +205,7 @@ const Next = ({ id, turns, size }: { readonly id: string; readonly turns: number
 
 /** Its frame and the sign: how far down it stops now and next, who gets out, and the squares. Those that would light as the turn ends are pale. */
 export function StepSign({ l, f, end, fit, under = 0 }: { readonly under?: number; readonly l: Lay; readonly f: Fight; readonly end: Fight; readonly fit: Fit }) {
-  const cage = f.cage!, { w } = cabinIn(l), now = stopAt(cage), then = stopAt(cage, 1), all = CAGE.squares, on = Math.min(all, cage.lit), soon = Math.min(all, end.cage!.lit), next = comesOut(f)!;
+  const cage = f.cage!, { w } = cabinIn(l), now = stopAt(f), then = stopAt(f, 1), all = CAGE.squares, on = Math.min(all, cage.lit), soon = Math.min(all, end.cage!.lit), next = comesOut(f)!;
   const row = Math.ceil(all / Math.ceil(all / 12)), size = Math.min(15, Math.floor((w - 24) / row) - 4), left = all - on;
   const tip = useCageTip(f);
   /** As the fight begins its squares light up one after the other, as those of the other way do. */
@@ -218,7 +218,7 @@ export function StepSign({ l, f, end, fit, under = 0 }: { readonly under?: numbe
         <div style={{ position: "absolute", left: FRAME, top: l.floor - CABIN.h - CABIN.sign, width: w, height: CABIN.h + CABIN.sign }}>
           <Gates w={w} shut={0} />
           <div aria-hidden="true" style={{ position: "absolute", left: 0, bottom: 0, width: w, height: CABIN.h + CABIN.sign + ROOF, background: `${part("lift.front")} center / 100% 100%` }} />
-          <div {...tip} data-cage={`${on}/${all}`} data-soon={soon} data-tip-clear="" role="img" aria-label={`The cage hangs ${now} rungs down, and ${then} once it has taken her end up. ${on} of ${all} squares lit, ${soon} when the turn ends.`} style={{ position: "absolute", left: 0, top: 0, width: w, height: CABIN.sign, boxSizing: "border-box", color: INK.ivory, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 5, pointerEvents: "auto" }}>
+          <div {...tip} data-cage={`${on}/${all}`} data-soon={soon} data-tip-clear="" role="img" aria-label={`The cage hangs ${now} rungs down, and ${then} next turn. ${on} of ${all} squares lit, ${soon} when the turn ends.`} style={{ position: "absolute", left: 0, top: 0, width: w, height: CABIN.sign, boxSizing: "border-box", color: INK.ivory, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 5, pointerEvents: "auto" }}>
             <span className="display" style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: w < 235 ? 8 : 14, height: 28, fontSize: w < 235 ? 17 : 19, lineHeight: 1 }}>
               <span style={{ display: "inline-flex", alignItems: "center", gap: 3, padding: "1px 8px 1px 4px", borderRadius: 5, background: INK.lamp, color: INK.lacquer, fontSize: 25 }}><Glyph name="down" size={22} />{now}</span>
               <span style={{ display: "inline-flex", alignItems: "center", gap: 3 }}><Glyph name="next" size={18} /><Glyph name="down" size={16} />{then}</span>

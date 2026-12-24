@@ -366,7 +366,7 @@ export const PROOFS: Proofs = {
     });
     const caged = (lit: number): Fight => down({ ...on([["night", 4, 900]]), cage: { lit, n: 0, out: 0 } }, 1, 1);
     expect([door.over(caged(CAGE.squares - 2)), door.over(caged(CAGE.squares - 1))]).toEqual([null, "won"]);
-    expect(answer("lift-not-beaten")).toMatch(/3 times, with a weight of exactly 8 in it, on Regular 5\. .* 24 rungs in all\.$/);
+    expect(answer("lift-not-beaten")).toMatch(/3 times, with a weight of exactly 8 in it, on Regular 5\. .* 18 rungs in all\.$/);
   }),
 
   // ---- the house ------------------------------------------------------------------------------------------------------

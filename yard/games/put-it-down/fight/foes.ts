@@ -89,12 +89,19 @@ export const TRIPS: readonly Trip[] = [
  */
 export const TAKES = { hard: 8, regular: 5 } as const;
 /**
- * Mind the Step, the lift's other way: its brake has failed, and the cage hangs under her end, so many rungs down (`stops`, one after the other and then again
+ * Mind the Step, the lift's other way: its brake has failed, and the cage hangs under her end, so many rungs down (`stops`, another one every turn and then again
  * from the first). Her end goes down no further, and is taken up again by the lift, a square for each rung; with `squares` of them it is won. `then`: who is still in it, and gets out one after the other.
  * `want`: how many times what is written on them they want it, as `wants` in door.ts says it of the floors, and so do those of Full Up: at the numbers of the first floor a deck
  * of the twelfth sent home whoever was too many, and stood on an empty lid until the right ones came (12-24).
+ * 2, 4, 3, 5 and 4 are the eighteen: whoever lets the stop of 1 go by is up in the same turn, and has picked it up once less.
  */
-export const CAGE = { stops: [2, 4, 3, 1, 5, 4], squares: 24, then: ["aunt", "widow", "sitter", "boy", "widow"], want: 3.5 } as const;
+export const CAGE = { stops: [2, 4, 3, 1, 5, 4], squares: 18, then: ["aunt", "widow", "sitter", "boy", "widow"], want: 3.5 } as const;
+/**
+ * Whatever is picked up again is heavier: so much more the piano weighs at each end each time the lift has taken her end up, for as long as the fight lasts, on Hard and on Regular.
+ * While a ride cost nothing her end went down to the last rung of every stop: one rung of 16 on Hard, and nobody lost who came with 12. A strength of his for each rung was walked
+ * round by going slower, for strength comes back every turn. By count (12-24, Hard, 91 fights, one turn thought through): who never asks what a ride costs wins 21 of 100, who does 54.
+ */
+export const HEAVIER = { hard: 2, regular: 1 } as const;
 /** After so many turns each time one more gets out of the cage: on Hard, and on Regular. By the other way of the lift it is every turn. With one every second turn, two trips of 8 and 18 squares both ways cost a thinking player half a rung in two turns, and a stranger said the end fell flat (12-24; ~ 1.6 and 2.7 rungs in four to five turns now). */
 export const RISES = { hard: 1, regular: 2 } as const;
 /** And that in words. */
