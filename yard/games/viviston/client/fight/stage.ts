@@ -263,6 +263,8 @@ const ON_NUMBER = 18;
 const LONGEST = 2.5;
 /** Seconds the board stands still as a ship breaks. */
 const HALT = 0.09;
+/** How far a cubicle is open over the middle of the container in it, in heights of that. */
+const UP = 1;
 /** What comes back out of a broken ship: seconds until it sets out, in which all of it leaves, and each drop is on its way. */
 /** Seconds a hand that was thrown needs from the ship back into her. */
 const HOMES = 0.85;
@@ -646,8 +648,8 @@ export class Stage {
     const free = (p: Spot): number => Math.min(130 * this.z, ...taken.map((q) => 0.8 * Math.hypot(p.x - q.x, p.y - q.y)), ...arms.map(([a, b]) => off(p, a, b)), ...grips.map((q) => 0.8 * Math.hypot(p.x - q.x, p.y - q.y)));
     // It keeps its place while the turn lasts, unless another hand has it: it walked off when some other hand acted, and the next drag took hold of nothing (2026-12-22).
     const by = handsOn(v, id).map((a) => a.id).join(" ");
-    if (had !== undefined && (this.grab !== null || (had.turn === v.turn && had.by === by))) return all[had.at] as Spot;
-    /* what has just broken comes down over the cubicle that was lit for it (asked for so, 2026-12-24) */ const lit = had === undefined && this.bringing.has(id) ? this.takesIn(v, [[id, this.p(id).x]]).get(id) : undefined;
+    if (had !== undefined && (this.grab !== null || (had.by === by && (had.turn === v.turn || /* what came down as the last turn ended lies where it landed (asked for so, 2026-12-24) */ (had.turn === v.turn - 1 && this.racked.has(id)))))) return all[had.at] as Spot;
+    /* what has just broken comes down over the cubicle that was lit for it (asked for so, 2026-12-24) */ const lit = had === undefined ? this.racked.get(id) : undefined;
     let best = had?.at ?? (lit === undefined || all.length !== RIBS ? 0 : bayAt(lit));
     all.forEach((p, i) => { if (free(p) > free(all[best] as Spot) + 34 * this.z) best = i; });
     this.berthed.set(id, { at: best, by, turn: v.turn });
@@ -1183,6 +1185,7 @@ export class Stage {
     };
     /* a hand that goes empty stays on the hull until that tears */ for (const [hand, p] of this.bringing.holding(this.now)) if (handOf(v, hand)?.on === null && !this.towed(hand)) at.set(hand, p);
     for (const a of seen.arms) tip(a, 0);
+    /* it stands in her: the hand lets go of it and rises, so that it is seen */ if (this.going?.into != null) for (const a of v.arms) { const p = a.on === null || this.bringing.has(a.on) || !this.going.into.has(a.on) ? undefined : at.get(a.on); if (p !== undefined) at.set(a.id, { x: p.x + 20 * this.z, y: p.y - 150 * this.z }); }
     for (const a of v.arms) { const id = this.bringing.of(a.id), p = id === null ? undefined : at.get(id), to = at.get(a.id); if (id !== null && a.on === id && p !== undefined && to !== undefined && !this.towed(a.id)) { const q = this.bringing.grip(id, { x: to.x - p.x, y: to.y - p.y }, this.now); at.set(a.id, { x: p.x + q.x, y: p.y + q.y }); } }
     for (const f of v.foes) { const a = has(f), p = a === undefined ? undefined : at.get(a.id); if (p !== undefined) cling(f, p); }
     v.arms.forEach((a, i) => { const p = at.get(`slot${a.id}`); if (p !== undefined) at.set(`place${(a as { at?: number }).at ?? i}`, p); });
@@ -1995,7 +1998,7 @@ export class Stage {
     if (this.playing !== null) this.fx = this.fx.filter((e) => e.k !== "say" || e.stays === true);
     if (s.see.over === null) this.host.style.opacity = "";
     this.shaken?.cancel(); this.o.her.tell({ struck: null });
-    /* cut short: everything stands where it belongs */ if (undone || (this.playing !== null && this.clocked !== null && this.clocked < this.playing.ms - Math.max(200, 2000 * this.passed))) this.bringing.clear();
+    /* cut short: everything stands where it belongs */ if (undone || (this.playing !== null && this.clocked !== null && this.clocked < this.playing.ms - 1000 * Math.max(0.05, 2 * this.passed))) this.bringing.clear();
     this.playing = null; this.sets.clear(); this.going = null; this.idle = null; this.view = clone(s.see); if (undone) { this.finale = null; this.past.clear(); } this.flights.clear(); this.poised = null; this.locked.clear();
   }
   /** Another moment of this fight is looked at on the way back, or the fight itself again: it stands there whole, no act is played or heard for it, and no hand of hers goes from the one to the other (asked for so, 2026-12-24). */
@@ -3235,17 +3238,19 @@ export class Stage {
     if (set) this.add({ k: "bits", x: p.x, y: p.y, n: 26, color: "#c9c3b4", from: this.now, life: 1.1, seed: this.now * 7 + p.x });
     /* with the wall go its shutters, and the hands on them */ const all = (this.view as Fight).arms.filter((a) => a.on === id || (slab?.kind === HAS_GATES && foeOf(this.view as Fight, a.on)?.kind === GATE));
     const gone = gives?.tears ?? 0, /* it stands still first and makes that good afterwards (`halts`) */ wall = gone === 0 ? undefined : Math.round((1000 * (gone < 2.5 * HALT ? HALT + (gone - 0.1 * HALT) / 1.6 : gone)) / this.rate);
-    /* on trial it hangs bent in all of them until it tears, and then in the one that has it (asked for so, 2026-12-24) */ if (this.trial) { const { tears, hauls, off } = gives ?? { tears: 0, hauls: HAULS, off: { x: 0, y: 0 } }; this.bringing.breaks(into ?? id, { x: p.x + off.x, y: p.y + off.y }, this.now, { tears, hauls }, by === null ? null : { id: by, at: this.p(by) }, new Map(all.flatMap((a) => (a.id === by ? [] : [[a.id, { ...this.p(a.id) }]])))); for (const a of all) { const q = this.pos.get(a.id); this.fists.set(a.id, this.now + tears + (a.id === by ? hauls + 0.25 : 0)); if (q !== undefined) q.shake = 1; } return wall; }
+    if (into !== null) { const n = this.takesIn(this.view as Fight, [[into, p.x]]).get(into); if (n === undefined) this.racked.delete(into); else this.racked.set(into, n); }
+    /* on trial it hangs bent in all of them until it tears, and then in the one that has it (asked for so, 2026-12-24) */ if (this.trial) { const { tears, hauls, off } = gives ?? { tears: 0, hauls: HAULS, off: { x: 0, y: 0 } }; this.bringing.breaks(into ?? id, { x: p.x + off.x, y: p.y + off.y }, this.now, { tears, hauls }, by === null ? null : { id: by, at: this.p(by) }, new Map(all.flatMap((a) => (a.id === by ? [] : [[a.id, { ...this.p(a.id) }]])))); for (const a of all) { const q = this.pos.get(a.id); this.fists.set(a.id, this.now + tears + (a.id === by ? hauls + 0.05 : 0)); if (q !== undefined) q.shake = 1; } return wall; }
     for (const a of all) { const q = this.pos.get(a.id), at = this.p(a.id), long = Math.hypot(at.x - p.x, at.y - p.y) || 1; this.opens(a.id); if (q !== undefined) { q.vx += ((at.x - p.x) / long) * 620 * this.z; q.vy += ((at.y - p.y) / long) * 620 * this.z; } }
     return wall;
   }
-  private readonly bringing = new Bringing();
+  private readonly bringing = new Bringing(); /** The cubicle that each wreck was promised as its ship broke. */ private readonly racked = new Map<string, number>();
   /** The middle of a cubicle, and how large it is. */
   private rackAt(n: number | undefined): (Spot & { readonly wide: number; readonly high: number }) | undefined { const p = n === undefined ? null : this.o.her.place(`cubicle:${n}`); return p?.wide === undefined || p.high === undefined ? undefined : { x: p.x, y: p.y, wide: p.wide, high: p.high }; }
-  /** The cubicle that takes what is left of each of these ships, when it comes in through her back from there: the nearest that is free, and one of the upper row before any below it. None: it stays in the hand (asked for so, 2026-12-24). */
+  /** The cubicle that takes what is left of each of these ships, when it comes in through her back from there: the nearest that is free, and one of the upper row before any below it. None: it stays in the hand (asked for so, 2026-12-24). It keeps the one it had as its ship broke; what other hands hold already comes before it. */
   private takesIn(v: Fight, all: readonly (readonly [id: string, x: number])[]): ReadonlyMap<string, number> {
     const free = new Set(this.o.rules.free?.(v) ?? []), to = new Map<string, number>(), far = (n: number, x: number): number => Math.abs((this.rackAt(n)?.x ?? Infinity) - x) + (n % IN_BAY < IN_BAY / 2 ? 0 : 2 * this.w);
-    for (const [id, x] of all) { const n = [...free].filter((q) => this.rackAt(q) !== undefined).toSorted((a, b) => far(a, x) - far(b, x))[0]; if (n !== undefined) { free.delete(n); to.set(id, n); } }
+    const held = v.things.flatMap((q) => (q.kind === "wreck" && q.home === null && this.racked.has(q.id) && handsOn(v, q.id).length > 0 ? [q.id] : [])); for (const id of held) { const n = this.racked.get(id)!; if (free.delete(n)) to.set(id, n); }
+    for (const [id, x] of all) if (!to.has(id)) { const n = [...free].filter((q) => this.rackAt(q) !== undefined).toSorted((a, b) => far(a, x) - far(b, x))[0]; if (n !== undefined) { free.delete(n); to.set(id, n); } }
     return to;
   }
   /** The fight is won: what is left of ships goes from her hands into her, one a little after another, all of it in `room` seconds. */
@@ -3352,7 +3357,7 @@ export class Stage {
     /* out of the glass of a fruit it comes small */ { const k = 0.3 + 0.7 * this.fruits.unfolds(q.id, this.now); if (k < 1) g.scale(k, k); }
     // The turn a last foe would break: what is in her hands is hers, and shines; what is not says how long it stays.
     const won = end?.over === "won", hers = (won && held || home > 0) && (q.kind === "wreck" || q.kind === "crate");
-    if (hers && spot === null) { const r = 96 * z, c = g.createRadialGradient(0, 0, 0, 0, 0, r); c.addColorStop(0, "rgba(255,210,122,.85)"); c.addColorStop(0.5, "rgba(255,190,92,.35)"); c.addColorStop(1, "rgba(255,190,92,0)"); g.fillStyle = c; g.beginPath(); g.arc(0, 0, r, 0, 7); g.fill(); }
+    /* one that the fight stowed in another cubicle turns gold there as the others do, and has no cloud of light over her (asked for so, 2026-12-24) */ const other = this.trial && stowed && !own && where !== null ? this.o.her.place(where) : null; if (hers && spot === null && other === null) { const r = 96 * z, c = g.createRadialGradient(0, 0, 0, 0, 0, r); c.addColorStop(0, "rgba(255,210,122,.85)"); c.addColorStop(0.5, "rgba(255,190,92,.35)"); c.addColorStop(1, "rgba(255,190,92,0)"); g.fillStyle = c; g.beginPath(); g.arc(0, 0, r, 0, 7); g.fill(); }
     if (stowed && (own || this.unmoored())) { /* she carries it herself, or will in a moment */ }
     else if (q.kind === "crate" && stowed && !this.trial) box(g, this.paint(q.id), 50 * this.k);
     else if (q.kind === "crate") {
@@ -3366,6 +3371,7 @@ export class Stage {
     else if (q.kind === "plate") plate(g, 50 * z);
     else if (this.hulls === null || q.kind !== "wreck") wreck(g, q.of ?? "pike", 54 * z);
     g.restore();
+    if (hers && other !== null && home > 0) gold(g, other, light, this.o.calm);
     if (!stowed && this.going !== null && !this.going.ids.has(q.id) && this.fruits.fell(q.id, z, this.now) !== null) write(t, q.n, p.x + j.x, p.y + j.y, 34 * z, "#ffb3a5");
     // At home, too, it says what it is worth now, unless it is a whole container: a dented one was thrown for less than was thought (asked for so, 2026-12-24).
     if (stowed && this.going === null && this.trial && (q.kind !== "crate" || q.n !== this.o.rules.crates.n)) { const lies = (where === null ? null : this.o.her.place(where)) ?? p; t.save(); t.globalAlpha = Math.max(0.5, alpha) * this.plainly(q.id); write(t, q.n, lies.x, lies.y, Math.max(this.phone ? 13 : 17, 22 * z)); t.restore(); }
@@ -3674,10 +3680,10 @@ export class Stage {
   }
   private lightsRack(t: CanvasRenderingContext2D, n: number, q: Pick<Thing, "id" | "kind" | "of"> | undefined, hot: boolean, held: Spot): void {
     const p = this.rackAt(n), z = this.z; if (p === undefined) return;
-    const edge = 3 * z; t.save(); t.beginPath(); t.roundRect(p.x - p.wide / 2 - edge, p.y - p.high / 2 - edge, p.wide + 2 * edge, p.high + 2 * edge, 4 * z); t.fillStyle = hot ? TAKES.bright : TAKES.fill; t.fill();
+    const edge = 3 * z, /* a wreck stands higher in it than a container */ top = q?.kind === "wreck" ? UP * p.high : p.high / 2; t.save(); t.beginPath(); t.roundRect(p.x - p.wide / 2 - edge, p.y - top - edge, p.wide + 2 * edge, top + p.high / 2 + 2 * edge, 4 * z); t.fillStyle = hot ? TAKES.bright : TAKES.fill; t.fill();
     /* asked for now, so that it is here when it is set down */ if (q?.kind === "wreck" && this.hulls !== null) piece(q.of ?? "picket", q.id, 2);
     /* pale, and gone where the thing itself is held before it */ const off = Math.min(1, Math.hypot(held.x - p.x, held.y - p.y) / p.wide);
-    if (hot && q !== undefined && off > 0.1) { t.save(); t.globalAlpha = 0.55 * off; t.translate(p.x, p.y); this.stores(t, q, p.wide, p.high); t.restore(); }
+    if (hot && q !== undefined && off > 0.1) { t.save(); t.globalAlpha = (q.kind === "wreck" ? 0.8 : 0.55) * off; t.translate(p.x, p.y); this.stores(t, q, p.wide, p.high, 1); t.restore(); }
     t.lineWidth = (hot ? 3 : 1.5) * z; t.strokeStyle = hot ? "#ffffff" : TAKES.line; t.stroke(); t.restore();
   }
   /** A container that a hand is about to take out of her stands already, pale, where it will be then (asked for so, 2026-12-23). */
@@ -3686,11 +3692,11 @@ export class Stage {
     const p = this.frontOf(rib), { wide, high } = this.blocks, { key, paint } = this.boxed(q.id, wide, high); t.save(); t.translate(p.x, p.y); t.globalAlpha = 0.5; this.bends.draw(t, q.id, key, wide, high, paint, this.now, this.o.calm, this.crushed(q.id));
     t.globalAlpha = 0.8; t.lineWidth = 2 * this.z; t.strokeStyle = C.chalk; t.strokeRect(-wide / 2, -high / 2, wide, high); t.restore();
   }
-  /** What stands in a cubicle, about its middle: a container as it is, and of a wreck its broken end, the rest behind the wall, and darker than a container (asked for so, 2026-12-23). */
-  private stores(g: CanvasRenderingContext2D, q: Pick<Thing, "id" | "kind" | "of">, wide: number, high: number): void {
+  /** What stands in a cubicle, about its middle: a container as it is, and of a wreck its broken end, up as it was let down, the rest behind the wall, and darker than a container (asked for so, 2026-12-23). `light`: how bright that is. */
+  private stores(g: CanvasRenderingContext2D, q: Pick<Thing, "id" | "kind" | "of">, wide: number, high: number, light = 0.74): void {
     if (q.kind === "crate") { const { key, paint } = this.boxed(q.id, wide, high); this.bends.draw(g, q.id, key, wide, high, paint, this.now, this.o.calm, this.crushed(q.id)); return; }
-    const im = this.hulls === null ? null : piece(q.of ?? "picket", q.id, 2); g.save(); g.beginPath(); g.rect(-wide / 2, -high / 2, wide, high); g.clip(); g.fillStyle = "#0b060c"; g.fillRect(-wide / 2, -high / 2, wide, high);
-    if (im !== null) { const k = (2.7 * wide) / im.naturalWidth; g.filter = "brightness(.62) saturate(.8)"; g.drawImage(im, -1.55 * wide, -0.5 * im.naturalHeight * k, im.naturalWidth * k, im.naturalHeight * k); g.filter = "none"; }
+    const im = this.hulls === null ? null : piece(q.of ?? "picket", q.id, 2); g.save(); g.beginPath(); g.rect(-wide / 2, -UP * high, wide, (UP + 0.5) * high); g.clip(); g.fillStyle = "#0b060c"; g.fillRect(-wide / 2, -UP * high, wide, (UP + 0.5) * high);
+    if (im !== null) { const k = (2.3 * wide) / im.naturalWidth; g.filter = `brightness(${light}) saturate(${0.5 + 0.5 * light})`; g.translate(-0.36 * wide, 0.34 * wide); g.rotate(-0.86); g.drawImage(im, -0.5 * im.naturalWidth * k, -0.5 * im.naturalHeight * k, im.naturalWidth * k, im.naturalHeight * k); g.filter = "none"; }
     g.restore();
   }
   /** Where the names of what can be done stand, half as wide and half as high as they are: what is brought to a name is brought to its place. */
