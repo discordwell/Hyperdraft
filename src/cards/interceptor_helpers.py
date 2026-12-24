@@ -9875,6 +9875,7 @@ def becomes_creature(
             filter=filt,
             handler=hand,
             duration=duration,
+            laid_on=target_id,
         )
         setattr(ic, '_becomes_creature_tag', tag_id)
         setattr(ic, '_becomes_creature_by', by)
@@ -10227,6 +10228,7 @@ def _install_grant_creature_type(
         filter=_filter,
         handler=_handler,
         duration=duration,
+        laid_on=target_id,
     )
     setattr(interceptor, "_grant_creature_type_tag", tag_id)
     state.interceptors[interceptor.id] = interceptor
@@ -10694,6 +10696,7 @@ def becomes_copy_of(
             filter=filt,
             handler=hand,
             duration=duration,
+            laid_on=target_id,
         )
         setattr(ic, '_becomes_copy_tag', tag_id)
         setattr(ic, '_becomes_copy_target', target_id)
@@ -11124,6 +11127,7 @@ def grant_death_trigger(
         filter=_filter,
         handler=_handler,
         duration=duration,
+        laid_on=target_id,
     )
     _mark_triggered_ability(interceptor, _grant_death_eff, description="Granted death trigger")
     interceptor.timestamp = state.next_timestamp()
@@ -11230,6 +11234,7 @@ def grant_triggered_ability(
         filter=_filter,
         handler=_handler,
         duration=duration,
+        laid_on=target_id,
     )
     _mark_triggered_ability(interceptor, _granted_eff, description="Granted triggered ability")
     interceptor.timestamp = state.next_timestamp()
