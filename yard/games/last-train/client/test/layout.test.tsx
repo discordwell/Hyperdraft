@@ -458,7 +458,8 @@ function struckInputs(): readonly { readonly name: string; readonly input: Layou
     input: { flatcars: 3, cars, foes: c.enemies.map((e, i) => ({ uid: i + 1, kind: String(e.enemy), place: place(String(e.enemy)) })) },
   }));
   const places: readonly FoePlace[] = [{ at: "ahead" }, { at: "alongside" }, { at: "aboard", flatcar: 2 }];
-  const alone = Object.keys(game.content.enemies).flatMap((kind) => places.map((p) => ({ name: `${kind} ${p.at}`, input: { flatcars: 3, cars, foes: [{ uid: 1, kind, place: p }] } })));
+  // The house the Company Town throws stands nowhere but before the train.
+  const alone = Object.keys(game.content.enemies).flatMap((kind) => places.filter((p) => kind !== "company_house" || p.at === "ahead").map((p) => ({ name: `${kind} ${p.at}`, input: { flatcars: 3, cars, foes: [{ uid: 1, kind, place: p }] } })));
   return [...cases, ...alone];
 }
 
@@ -600,6 +601,35 @@ describe("a foe felled this fight", () => {
 // Regression (a player's look, 2026-12-22): the Town's second model came on from the left through the first, and stood with
 // its back to Daisy.
 describe("the Town's models on the line ahead", () => {
+  it("leave the house the Town throws the place of the one that makes room for it", async () => {
+    const { fallenBy } = await import("../slice.tsx");
+    const foes = [{ uid: 1, enemy: "company_town" }, { uid: 2, enemy: "town_model" }, { uid: 3, enemy: "town_model" }];
+    const enc = { inner: { screen: { view: "encounter", case: { id: "a2_town" }, enemies: foes } } } as unknown as Parameters<typeof fallenBy>[0];
+    const thrown = [{ e: "arrived", enemy: 4, def: "company_house", hp: 44 }, { e: "mech", by: "train", ev: "makeWay", n: 0, about: { foe: 2 } }, { e: "defeated", enemy: 2, how: "fled" }];
+    expect(fallenBy(enc, enc, thrown as never, [])).toEqual([{ uid: 2, kind: "town_model", by: 4 }]);
+  });
+
+  it("stay where they stand as the house comes down, which lies under the cowcatcher unless one of them is there", () => {
+    const town = { uid: 1, kind: "company_town", place: { at: "alongside" } as FoePlace };
+    const on = (uid: number, kind = "town_model", gone = false) => ({ uid, kind, place: { at: "ahead" } as FoePlace, ...(gone ? { gone: true as const } : {}) });
+    const house = on(9, "company_house");
+    for (const { name, box } of boxes) {
+      const at = (...foes: Parameters<typeof trainLayout>[1]["foes"]) => {
+        const l = trainLayout(box, { flatcars: 3, cars: {}, foes: [town, ...foes] }, aspectOf);
+        return { cab: l.engine.feet.x, x: (uid: number) => l.foes.find((f) => f.uid === uid)!.feet.x };
+      };
+      const alone = at(house);
+      expect(alone.x(9), `${name}: alone`).toBeLessThan(alone.cab);
+      const one = at(on(2), house);
+      expect(one.x(9), `${name}: before the first model`).toBeLessThan(one.x(2));
+      expect(Math.abs(one.x(2) - at(on(2)).x(2)), `${name}: the first model stays`).toBeLessThan(1);
+      // The first has fallen, and the second stands in the place at the left.
+      const second = at(house, on(3));
+      expect(second.x(9), `${name}: behind the second model`).toBeGreaterThan(second.x(3));
+      expect(Math.abs(second.x(3) - at(on(2, "town_model", true), on(3)).x(3)), `${name}: the second model stays`).toBeLessThan(1);
+    }
+  });
+
   it("stand the first built furthest in, the next to its left, each facing Daisy", async () => {
     const { facesOf } = await import("../scene.tsx");
     const town = { uid: 1, kind: "company_town", place: { at: "alongside" } as FoePlace };

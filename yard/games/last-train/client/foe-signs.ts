@@ -51,6 +51,7 @@ const SIGNS: Readonly<Record<FoeWord, FoeSign>> = {
   turn: { glyph: "turn", number: false },
   bill: { glyph: "hit", number: true },
   pack: { glyph: "hit", number: true },
+  crash: { glyph: "hit", number: true },
   rob: { glyph: "rob", number: true },
   halve: { glyph: "halve", number: false },
   ash: { glyph: "ash", number: true },
@@ -91,7 +92,7 @@ export const moveSigns = (content: Content, foe: EnemyDef, hard = false): readon
   }));
 
 /** The badge of each thing a foe has of its own, on its plate for as long as it stands: its sign and its name. Its rule is the row's (foe-words/rows.ts `FoeTraitRow`). */
-export const TRAIT_SIGNS: Readonly<Record<FoeTrait, { readonly glyph: "in-the-way" | "unread" | "air" | "pricks" | "twice" | "mends" | "mad" | "cows" | "arrive" | "then" | "hook" | "bursts"; readonly title: string }>> = {
+export const TRAIT_SIGNS: Readonly<Record<FoeTrait, { readonly glyph: "in-the-way" | "unread" | "air" | "pricks" | "twice" | "mends" | "mad" | "cows" | "arrive" | "then" | "house" | "hook" | "bursts"; readonly title: string }>> = {
   inWay: { glyph: "in-the-way", title: "In the way" },
   smoke: { glyph: "unread", title: "In the smoke" },
   air: { glyph: "air", title: "In the air" },
@@ -102,6 +103,8 @@ export const TRAIT_SIGNS: Readonly<Record<FoeTrait, { readonly glyph: "in-the-wa
   herd: { glyph: "cows", title: "Don't hurt them" },
   calls: { glyph: "arrive", title: "Calls for help" },
   then: { glyph: "then", title: "Fights on" },
+  // On its bar at half, not among its badges (table.tsx `halfOf`).
+  throws: { glyph: "house", title: "Throws a house" },
   keeps: { glyph: "hook", title: "Keeps carriages" },
   bursts: { glyph: "bursts", title: "Bursts" },
 };

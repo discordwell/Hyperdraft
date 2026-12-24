@@ -153,6 +153,11 @@ const FOES: OwnEntries["foes"] = {
     rule: "It builds models out of its own health until two stand. And every turn, building or not, it hits you and your back carriage.",
     looks: "town factory houses hamster wheel bus boss act 2",
   },
+  company_house: {
+    rule: "The Company Town throws it onto the line ahead. When your turn ends, your train runs into it.",
+    hint: "It hits with whatever you leave standing.",
+    looks: "building roof chimneys thrown wreck",
+  },
   town_model: {
     rule: "It stands in your train's way and hits 2 harder every turn it lives, and later more.",
     looks: "carriage cart buggy bone car",

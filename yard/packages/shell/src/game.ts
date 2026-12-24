@@ -1666,6 +1666,11 @@ export type PlateModel = {
   readonly soon?: { readonly hp: number; readonly loses: number };
   /** The health in each part its bar is cut into, counted from none (delve's Lake Serpent and its coils). Absent: one bar, uncut. */
   readonly part?: number;
+  /**
+   * A place on its bar where something happens once its health is down to it (the Company Town's half): a line across the
+   * bar there, and the game's own sign (`drawn`) standing on the line. Absent: none.
+   */
+  readonly notch?: { readonly hp: number; readonly drawn: ReactNode };
 };
 
 // ---------------------------------------------------------------------------

@@ -240,6 +240,57 @@ describe("the turn the page shows", () => {
     expect(left(edited(laid, 2))).toEqual([["0", "then"]]);
   });
 
+  it("marks half the Town's health on its bar with the house it throws there, lit by a turn that takes it so far, and says the house still comes where the turn fells it", () => {
+    const town = (s: LtState, hp: number): LtState => ({ ...s, inner: edit(s.inner as GameState, (es) => void (es.enc.enemies[0]!.hp = hp), game) });
+    const fresh = start("a2_town", ["headbutt", "headbutt", "headbutt", "headbutt", "headbutt"]);
+    const laid = press(fresh, keysOf(fresh).find((k) => k.startsWith("lay:") && k.endsWith("@1"))!);
+    const { maxHp } = (laid.inner as GameState & { readonly screen: { readonly enc: { readonly enemies: readonly { readonly maxHp: number }[] } } }).screen.enc.enemies[0]!;
+    const { throws } = foeDataOf(game, "company_town" as never, "hard")!;
+    const marked = (s: LtState) => {
+      const els = page(storeOf(s));
+      const of = (attr: string): string[] => els.flatMap((e) => e.attrs[attr] ?? []);
+      return { at: of("data-hp-notch"), house: of("data-half-mark"), comes: els.flatMap((e) => (e.attrs["data-becomes"] === undefined ? [] : [e.attrs["aria-label"]])) };
+    };
+    const half = String(Math.floor(maxHp / 2));
+    expect(marked(laid)).toEqual({ at: [half], house: [""], comes: [] });
+    expect(marked(town(laid, maxHp / 2 + 1))).toEqual({ at: [half], house: ["lit"], comes: [] });
+    expect(marked(town(laid, 2))).toEqual({ at: [half], house: ["lit"], comes: [`With ${throws!.hp} health. When your next turn ends you run into it, and it hits you for the health it has left.`] });
+  });
+
+  it("says of the house on the line what her train runs into, the health it will have left, and never that she fells it by that", () => {
+    let s = start("a2_town", ["headbutt", "headbutt", "headbutt", "headbutt", "headbutt", "headbutt", "headbutt"]);
+    s = { ...s, inner: edit(s.inner as GameState, (es) => void (es.enc.enemies[0]!.hp = 270), game) };
+    const { throws } = foeDataOf(game, "company_town" as never, "hard")!;
+    const said = () => {
+      const o = client.engine.observe(s);
+      if (o.inner.screen.view !== "encounter") throw new Error("no fight");
+      const e = o.inner.screen.enemies.find((x) => String(x.enemy) === "company_house")!;
+      const { tip, after } = enemyPlate(e, null, false, [], o.fight!.end);
+      const els = page(storeOf(s));
+      return { tip, after: after?.hp, skulls: els.filter((x) => ["falls", "then-falls"].includes(x.attrs["data-chip-glyph"] ?? "") || x.attrs["data-falls"] !== undefined).length };
+    };
+    s = press(s, keysOf(s).find((k) => k.startsWith("play:"))!);
+    expect(said()).toEqual({ tip: `Health ${throws!.hp} of ${throws!.hp}, and ${throws!.hp} after this turn.\nWhen your next turn ends you run into it, and it hits you for the health it has left.`, after: undefined, skulls: 0 });
+    s = press(s, "endTurn:");
+    expect(said()).toEqual({ tip: `Health ${throws!.hp} of ${throws!.hp}.\nWhen this turn ends you run into it, and it hits you for the health it has left.`, after: undefined, skulls: 0 });
+    // A card laid hits it as the turn ends, before the train is there.
+    s = press(s, keysOf(s).find((k) => k.startsWith("lay:") && k.endsWith("@1"))!);
+    const { tip, after, skulls } = said();
+    expect([after! < throws!.hp, skulls]).toEqual([true, 0]);
+    // Regression (a fight played whole): with Highball under the pointer its plate said 2 and the sign over it 42, the number of a plain end.
+    const { fight, inner } = client.engine.observe(s);
+    if (inner.screen.view !== "encounter") throw new Error("no fight");
+    const e = inner.screen.enemies.find((x) => String(x.enemy) === "company_house")!;
+    const [end, highball] = [fight!.end, fight!.highball].map((turn) => {
+      const plate = enemyPlate(e, null, false, [], turn);
+      const [sign] = plate.intent!.chips;
+      expect(sign).toMatchObject({ n: plate.after!.hp, tip: `House Call: hits you for the ${plate.after!.hp} health it has left, and is gone.` });
+      return sign!.n!;
+    });
+    expect(highball!).toBeLessThan(end!);
+    expect(tip).toBe(`Health ${throws!.hp} of ${throws!.hp}, and ${after} as this turn ends.\nWhen this turn ends you run into it, and it hits you for the health it has left.`);
+  });
+
   // Regression (the same look): he said he destroys the carriage that hit hardest, a Cowlossus, and it stood for twelve turns.
   it("a foe that would destroy a carriage that stands shows the damage that one takes of it, and says so", () => {
     let s = start("a3_devil", ["cowlossus", "headbutt", "headbutt", "headbutt", "headbutt", "brace"], 5, []);

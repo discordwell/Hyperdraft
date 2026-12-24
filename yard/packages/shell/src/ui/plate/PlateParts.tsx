@@ -33,13 +33,13 @@ export const valueField = {
  * `after`: the health the turn leaves (PlateModel.after): what it takes is drawn hatched on the bar itself, so the bar
  * shows both what the figure has and what it will have.
  */
-export function HpBar(props: { readonly hp: number; readonly max: number; readonly owner: string; readonly height: number; readonly label: string; readonly after?: number | undefined; readonly soon?: PlateModel["soon"]; readonly part?: number; /** In a hung plate's row, as short as the row leaves it, or (true) a line along the plate's foot, under its numbers (`rowFit`). */ readonly low?: boolean }) {
+export function HpBar(props: { readonly hp: number; readonly max: number; readonly owner: string; readonly height: number; readonly label: string; readonly after?: number | undefined; readonly soon?: PlateModel["soon"]; readonly part?: number; readonly notch?: PlateModel["notch"]; /** In a hung plate's row, as short as the row leaves it, or (true) a line along the plate's foot, under its numbers (`rowFit`). */ readonly low?: boolean }) {
   const max = Math.max(1, props.max);
   const hp = Math.max(0, Math.min(props.hp, max));
   const left = props.after === undefined ? hp : Math.max(0, Math.min(props.after, hp));
   const cuts = props.part === undefined ? [] : Array.from({ length: Math.ceil(max / props.part) - 1 }, (_, i) => (i + 1) * props.part!);
   return (
-    <span role="img" aria-label={props.label} data-hp-bar={props.owner} style={{ flex: 1, height: props.height, border: "1.5px solid var(--plate-frame)", borderRadius: 3, background: "var(--hp-trough)", position: "relative", display: "block", minWidth: props.low === undefined ? 36 : 0, overflow: "hidden", ...(props.low === true ? { flex: "none", border: "none" } : {}) }}>
+    <span role="img" aria-label={props.label} data-hp-bar={props.owner} style={{ flex: 1, height: props.height, border: "1.5px solid var(--plate-frame)", borderRadius: 3, background: "var(--hp-trough)", position: "relative", display: "block", minWidth: props.low === undefined ? 36 : 0, /* A mark's sign stands over the bar. */ overflow: props.notch === undefined ? "hidden" : "visible", ...(props.low === true ? { flex: "none", border: "none" } : {}) }}>
       <Fill share={hp / max} sure={left / max} ink={`var(--hp-${props.owner})`} ends />
       {left < hp && <span data-hp-lost={hp - left} style={{ position: "absolute", left: `${(100 * left) / max}%`, top: 0, bottom: 0, width: `${(100 * (hp - left)) / max}%`, opacity: 0.6, background: `repeating-linear-gradient(-55deg, var(--hp-${props.owner}) 0 3px, transparent 3px 6px)` }} />}
       {props.soon !== undefined && (
@@ -48,6 +48,11 @@ export function HpBar(props: { readonly hp: number; readonly max: number; readon
       {cuts.map((at) => (
         <span key={at} data-hp-cut={at} style={{ position: "absolute", left: `${(100 * at) / max}%`, top: 0, bottom: 0, width: 2, marginLeft: -1, background: "var(--plate-frame)" }} />
       ))}
+      {props.notch !== undefined && (
+        <span data-hp-notch={props.notch.hp} style={{ position: "absolute", left: `${(100 * props.notch.hp) / max}%`, top: -2, bottom: -2, width: 2, marginLeft: -1, background: "var(--on-plate)" }}>
+          <span style={{ position: "absolute", left: "50%", bottom: "100%", transform: "translateX(-50%)", display: "block" }}>{props.notch.drawn}</span>
+        </span>
+      )}
     </span>
   );
 }
