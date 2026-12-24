@@ -6,7 +6,7 @@ import type { Page } from "@playwright/test";
 import { expect, test } from "@playwright/test";
 import { build } from "vite";
 import type { Manner } from "../card-manners.ts";
-import { cardManners, mannersOf } from "../card-manners.ts";
+import { allWell, cardManners, mannersOf } from "../card-manners.ts";
 import type { Fault } from "./manners-page.ts";
 
 let code = "";
@@ -38,11 +38,26 @@ for (const [fault, count] of [["covered", 9], ["cut", 12], ["flat", 5], ["uneven
     expect(said((await mannersOf(page, { counts: [count] })).found)).toContain(fault);
   });
 
-test("a hand that lets go of its card at every save it opens is not said to jump, but not to have been looked at", async ({ page }) => {
+test("a hand that begins anew at every save is judged by a card that draws, played as the game plays it", async ({ page }) => {
   await open(page, "anew", false);
   const read = await mannersOf(page, { counts: [5] });
+  expect([read.found, read.unread]).toEqual([[], []]);
+});
+
+test("where no such card can be played, a hand that begins anew at every save is said not to have been looked at", async ({ page }) => {
+  await open(page, "unplayed", false);
+  const read = await mannersOf(page, { counts: [5] });
   expect(said(read.found)).not.toContain("jumps");
-  expect(read.unread).toEqual(["a card drawn under the pointer: this hand begins anew at every save"]);
+  expect(read.unread).toEqual(["a card drawn under the pointer: this hand lets go of its card as a save is opened, and no card that draws was found to play"]);
+});
+
+// Regression (2026-12-24): of a game with rules of its own it was said that no hand could be laid, and then that nothing was wrong.
+test("a hand that cannot be laid is said not to have been looked at, and nothing is said to be well with it", async ({ page }) => {
+  await open(page, "own", false);
+  const read = await mannersOf(page, { counts: [5, 9] }), why = "its hand: no saved page of it is a fight that holds cards in the way this command knows";
+  expect(read).toEqual({ hands: [], lists: [], found: [], unread: [why] });
+  expect(allWell(read)).toBeNull();
+  expect(await cardManners(page, { counts: [5, 9] })).toEqual([`not looked at: ${why}`]);
 });
 
 for (const fault of ["covered", "wordless", "small", "flat", "wanders", "unmarked", "twice"] as const)

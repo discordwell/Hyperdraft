@@ -69,7 +69,7 @@ export function LastRuns(props: { readonly named?: boolean; readonly most?: numb
   return (
     <div role="group" aria-label="Your last runs, the newest first" data-region="last-runs" style={{ display: "flex", flexWrap: "nowrap", alignItems: "center", ...props.style }}>
       {props.named === true && (
-        <span className="small" style={{ marginRight: 6, whiteSpace: "nowrap" }}>
+        <span style={{ marginRight: 6, whiteSpace: "nowrap", fontSize: "max(var(--fs-xs), .8em)" }}>
           Last runs
         </span>
       )}

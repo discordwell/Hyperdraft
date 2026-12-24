@@ -1,5 +1,5 @@
 // The lesson on the page (client/lesson.ts; packages/shell/src/app/Boards.tsx): each step played through the store as a
-// player plays it, on to the run it opened over. Run from yard/:
+// player plays it, on to the title it was pressed on. Run from yard/:
 //   node_modules/.bin/vitest run --config games/delve/client/vitest.config.ts test/lesson.test.tsx
 
 import { describe, expect, it } from "vitest";
@@ -49,9 +49,9 @@ describe("Delve's lesson", () => {
     });
   });
 
-  it("goes board by board as each is solved, and into the run it opened over", () => {
+  it("goes board by board as each is solved, and back to the title it was pressed on", () => {
     const store = fresh();
-    store.newRun("hard");
+    expect(store.openTutorial()).toBe(true);
     const seen: number[] = [];
     for (const step of LESSON_STEPS) {
       const { shell } = store.getSnapshot();
@@ -60,10 +60,11 @@ describe("Delve's lesson", () => {
       work(store, LESSON_ROWS[step]);
     }
     expect(seen).toEqual([0, 1, 2, 3, 4, 5]);
-    const { shell, obs } = store.getSnapshot();
-    expect(shell.boards).toBeNull();
-    expect(shell.mode).toBe("run");
-    expect(obs!.inner.run.deck.length).toBeGreaterThan(3);
+    expect(store.getSnapshot().shell.boards).toBeNull();
+    expect(store.getSnapshot().shell.screen).toBe("title");
+    store.newRun("hard");
+    expect(store.getSnapshot().shell.mode).toBe("run");
+    expect(store.obs()!.inner.run.deck.length).toBeGreaterThan(3);
     // What it taught, the first fight does not say again.
     expect((store.getSnapshot().model as { readonly hintsDone?: readonly string[] }).hintsDone).toEqual(["lay", "work", "dig"]);
   });

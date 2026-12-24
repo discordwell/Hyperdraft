@@ -245,7 +245,12 @@ const fireCourse: WorkFn = (c, row, port, r, up = 0) => {
    * whatever the row (T5 r3, the spikes' acts in order).
    */
   const strike = (card: number, foes: readonly FoeRef[], amount: (foe: FoeRef) => number, opts: StrikeOpts = {}): void => {
-    const how = foes.length > 1 ? { ...opts, sweeps: true } : opts;
+    const how = foes.length > 1 ? { ...opts, sweeps: true } : opts, b = opts.block ?? -1;
+    // Nobody is in reach of it, for the foes left are under the ground: stopped as any other hit, and the page strikes it through.
+    if (foes.length === 0 && r.noHits !== true && lineFrom("front", b, b < 0 ? b : b + (slots[b]?.width ?? 1) - 1).length === 0) {
+      const under = port.foes()[0], own = under === undefined ? 0 : amount(under);
+      if (own > 0) port.stopped?.(card, under!, own + lifted(card, under!, opts));
+    }
     for (const f of foes) {
       strikeOne(card, f, amount, how);
       if (port.over()) return;
@@ -765,6 +770,8 @@ const fireCourse: WorkFn = (c, row, port, r, up = 0) => {
   /** A block as the foes that wait at one read it. */
   const atBlock = (b: number, s: Slot | null): AtBlock => ({ block: b, card: s?.uid ?? null, width: s?.width ?? 1, laid: s?.laid === true, gain: gain[b]!, edge: edgeTiers(b) + (c.edgeUp ?? 0), times: firesAt(b, s) });
   for (let b = 0; b < len; b++) {
+    if (b > 0) port.foesAsk?.passed(b - 1);
+    if (port.over()) return unfired(b);
     port.foesAsk?.before(atBlock(b, slots[b] ?? null));
     if (port.over()) return unfired(b);
     // A foe who covered a block has fallen in the Work, or one has stepped onto one.
@@ -813,6 +820,7 @@ const fireCourse: WorkFn = (c, row, port, r, up = 0) => {
     // 2026-12-22 (Keld's Heirloom): dug on the face or not, it comes back to the hand next turn.
     if (s.laid && s.data.comesBack === true) later.push({ at: b, card: s.uid, tier: w.firedAt[b]!, times: 1, act: () => port.returnNext(s.uid) });
   }
+  if (!port.over()) port.foesAsk?.passed(len - 1);
   if (port.over()) return;
   // "After this Work" (2026-12-22): the whole row has fired, the card on the face last. A card fired from here may add its own.
   for (const l of later) {
@@ -824,7 +832,7 @@ const fireCourse: WorkFn = (c, row, port, r, up = 0) => {
   for (const more of w.again) {
     port.emit("again", c.built.length);
     // The foes that wait at a block have struck in the Work itself.
-    work(c, [], port.foesAsk === undefined ? port : { ...port, foesAsk: { ...port.foesAsk, starts: () => undefined, before: () => undefined, fired: () => undefined, stilled: () => undefined } }, r, more);
+    work(c, [], port.foesAsk === undefined ? port : { ...port, foesAsk: { ...port.foesAsk, starts: () => undefined, before: () => undefined, fired: () => undefined, passed: () => undefined, stilled: () => undefined } }, r, more);
     if (port.over()) return;
   }
 

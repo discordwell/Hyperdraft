@@ -4,7 +4,7 @@
 // back as the fight closes; a second one is a card of the fight's own (core `CardLifetime` "encounter"), and one that is
 // gone is used up.
 
-import type { CardDef, CardFace, CardUid, EncSim, Op, RunState } from "../../../../packages/core/src/index.ts";
+import type { CardDef, CardFace, CardUid, EncSim, Json, Op, RunState } from "../../../../packages/core/src/index.ts";
 import { cardOf, createCard, gainPlace, toDiscard, toExhausted, topTier } from "../../../../packages/core/src/index.ts";
 import type { CageRun, MadeCard, Remade } from "../types.ts";
 import { CAGE } from "../types.ts";
@@ -44,7 +44,11 @@ export function remake(es: EncSim, uid: CardUid, to: Remade, n: number): boolean
   const block = blockOf(es.run);
   if (card === undefined || block === undefined) return false;
   const { gone: _gone, ...was } = block.made?.[uid] ?? {};
-  const now = (id: CardUid, made: MadeCard): void => void (block.made = { ...block.made, [id]: made });
+  // Given to the run anew: copies of a state share what its modules keep in the run (core clone.ts).
+  const now = (id: CardUid, made: MadeCard): void => {
+    const kept = blockOf(es.run)!;
+    es.run.mech = { ...es.run.mech, [CAGE]: { ...kept, made: { ...kept.made, [id]: made } } as unknown as Json };
+  };
   if (to === "gone") {
     if (!es.enc.piles.exhausted.includes(uid)) toExhausted(es, uid);
     now(uid, { ...was, gone: true });

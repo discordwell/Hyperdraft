@@ -8,7 +8,7 @@
 // a count, and its sum in the cage is.
 //
 // Each count reads what the screen shows (words.ts `cageView`): a thing's Fright with its panic in it, as the bar runs
-// past its nerve; Hype and the big noise only where the screen draws them. Each `set` changes the state as a card
+// past its nerve; Hype and the turn's Loud only where the screen draws them. Each `set` changes the state as a card
 // or a rule would, so the state stays one the rules can reach: a thing under its nerve is not in the cage, a thing with
 // panic is at its nerve, and Cornered's stacks are sized from the times it got out. The push in the cage is the things'
 // own push, which nothing moves, and their panic: `set` moves it through the panic alone, and no lower than their own.
@@ -20,7 +20,7 @@ import type { CountDef, EncSim, EnemyState, EnemyUid, Json } from "../../../../p
 import { andList } from "../../../../packages/core/src/index.ts";
 import type { CageState } from "../types.ts";
 import { key } from "../types.ts";
-import { NOISE_CARRIERS, TROPHIES } from "../../content/relics.ts";
+import { LOUD_AGAIN, TROPHIES } from "../../content/relics.ts";
 import { CORNERED } from "../../content/keys.ts";
 import { answersTo, makersOf } from "../../content/statuses.ts";
 import { KINDS } from "./cards.ts";
@@ -134,7 +134,7 @@ export function cageCounts(): readonly CountDef[] {
         for (const e of named(es, foe)) setFright(stateOf(s), e, n);
       },
       // A3 r1 (synthesis 9.1, judge-true-text): Creeped Out's tick lands Fright with his first card each turn too.
-      says: "My scares and my noise raise it, and Creeped Out adds to it with my first card each turn. When it reaches what the thing breaks at, the thing runs into my cage, and the door shuts it in at the end of my turn.",
+      says: "My scares and my noise raise it, and Chills add to it with my first card each turn. When it reaches what the thing breaks at, the thing runs into my cage, and the door shuts it in at the end of my turn.",
       // A burst lets it out at half its nerve (the turn); a calm takes the panic out of it, or half (a card). Taken away, what is in
       // the cage is under its nerve and out of it, and the door does not shut on it.
       claims: { raisedBy: ["card"], loweredBy: ["card", "turn"], does: [{ move: "out", when: "turn-end" }] },
@@ -181,7 +181,7 @@ export function cageCounts(): readonly CountDef[] {
       on: "fight",
       read: (_es, s) => stateOf(s).bars,
       set: (_es, s, n) => void (stateOf(s).bars = whole(n)),
-      says: "Bar cards put them up. If they cover the push, the door shuts on everything in my cage for free; short, I pay health for each bar missing or the cage bursts. A cell takes them all.",
+      says: "If they cover the push as my turn ends, the door shuts on everything in my cage. If not, each bar missing costs me health, or the cage bursts.",
       // Lowered by Rattle the Bars and a door in the middle of a turn (cards), and by the turn's end (a
       // door, a burst) and a guard's cut. Taken away, a cage they held bursts, and what was in it stays in the fight and
       // hits him; a door he holds costs more.
@@ -200,14 +200,14 @@ export function cageCounts(): readonly CountDef[] {
       read: (es, s) => shown(es, stateOf(s)).hype ?? 0,
       set: (_es, s, n) => void (stateOf(s).hype = whole(n)),
       // A3 r2 (TT-9): Turn It Up draws with it, and Teleprompter, a trophy, reads it.
-      says: "Hype cards raise it. It never falls by itself. The cards and trophies that name it turn it into Fright, bars, Block or cards.",
+      says: "It stays from turn to turn. The cards and trophies that name it turn it into Fright, bars, Block or cards.",
       // Spent only by The Big Reveal and Cool Down. Taken away, The Unboxing, The Big Reveal and Megaphone frighten less.
       claims: { raisedBy: ["card"], loweredBy: ["card"], does: [{ move: "hurts", when: "card" }] },
       mechanic: "the show",
     },
     {
       id: "cornered",
-      name: "Cornered",
+      name: "harder hits",
       on: "foe",
       read: (es, s) => {
         const c = stateOf(s);
@@ -217,24 +217,23 @@ export function cageCounts(): readonly CountDef[] {
         for (const e of named(es, foe)) setCornered(es, stateOf(s), e, n);
       },
       // A card lowers it while a card of the pack answers Cornered (content/statuses.ts `ANSWERS`): read from the pack.
-      says: `It got out of my cage. It hits half again as hard for each time, until I cage it${uncornered ? " or a card takes it off" : ""}.`,
+      says: `It got out of my cage. It hits half again as hard for each time, until a door shuts on it${uncornered ? " or a card takes that off" : ""}.`,
       // Raised by a burst at the turn's end, and gone with the thing into a cell. Taken away, its hits land softer.
       claims: { raisedBy: ["turn"], loweredBy: uncornered ? ["card"] : [], does: [{ move: "costs", when: "foes" }] },
       mechanic: "the cage",
     },
     {
       id: "noise",
-      name: "big noise",
+      name: "Loud this turn",
       on: "fight",
       // Shown only while a card in his hand reads it and can use it now (2.9; words.ts `cageView`, T5 r6 and r7): 0 while
       // not shown.
       read: (es, s) => shown(es, stateOf(s)).noise ?? 0,
       set: (_es, s, n) => void (stateOf(s).noise = whole(n)),
       // TT-0.4 (A3 r1): the cards that read it are named by what they say, not listed here.
-      // A3 r2 referee (G4): the trophies that carry it are named from the pack (`NOISE_CARRIERS`), as a mark's makers are,
-      // so the sentence stays true under Feedback Loop, which carries all of it.
-      says: `The Loud of my big cards this turn, the ones of 3 or more, added up. The cards that name it read it. It is gone when the turn ends, but for what ${andList(NOISE_CARRIERS.map((k) => TROPHIES[k].name))} ${NOISE_CARRIERS.length === 1 ? "carries" : "carry"} over.`,
-      // Raised by a card of Loud 3 or more, and as a turn starts by Echo Chamber's carry (A3 r1 fixer: the reading met it,
+      // A3 r2 referee (G4): the trophies that make a Loud of their own are named from the pack, as a mark's makers are.
+      says: `The Loud numbers of the cards I played this turn, added up, for the cards that count it. What ${andList((["boombox", ...LOUD_AGAIN] as const).map((k) => TROPHIES[k].name))} land as a turn starts is in it too, and it is gone when the turn ends.`,
+      // Raised by a loud card, and as a turn starts by Echo Chamber (A3 r1 fixer: the reading met it,
       // content.counts-explained); gone as the next turn starts. Taken away, Air Horn frightens less.
       claims: { raisedBy: ["card", "turn"], loweredBy: ["turn"], does: [{ move: "hurts", when: "card" }] },
       mechanic: "the cage",

@@ -26,11 +26,11 @@ export const CAGE_TUNING: CageTuning = {
   firstHandBlock: true,
   // 3.1, 3.2 and 8.4's trophies, at their draft numbers.
   tin: 3,
-  // A3 r1 (synthesis 3, B14): The Bullhorn at the boss tier lifts every card of Loud 3 or more as printed by 2, no first.
-  bullhorn: 2,
-  // A3 r1 (the fixer's F1): 3 Fright for each head past the first a door shuts on. 2026-12-23: 2 for each head, since most
-  // doors shut on one thing and gave none.
-  chalk: 2,
+  // 2026-12-24: every Loud, by 1. It lifted the cards printed Loud 3 or more by 2, and the aimed cards after one by 1.
+  bullhorn: 1,
+  // 2026-12-24: 3 on every loose thing, with a fight's first card and the first after each door. It was 2 for each thing the
+  // door shut in, and 2 at the start.
+  chalk: 3,
   // A3 r1 (synthesis 6.1): Ring Light's Hype a door, 1 to 2 (d1 404).
   ringLight: 2,
   // A3 r2 (content.fire-census on the game's drafter: no whole run took it, priced at 0.3 dares a fight, the lowest
@@ -44,13 +44,12 @@ export const CAGE_TUNING: CageTuning = {
 };
 
 /**
- * The pool's rule numbers that `CageTuning` (types.ts, the contract's) has no key for yet, at the synthesis's draft
- * numbers (A3 r1): the integrator moves each under `CageTuning`, so the pack states it under `tuning.mech.cage`.
+ * The pool's rule number that `CageTuning` (types.ts, the contract's) has no key for yet, at the synthesis's draft
+ * number (A3 r1): the integrator moves it under `CageTuning`, so the pack states it under `tuning.mech.cage`.
  * - `scaffoldBars`: each Scaffolding down past the first puts up this many bars at a door that keeps its surplus (B5).
- * - `bullhornAimed`: under The Bullhorn, a card aimed after a big card this turn is this much Louder (B14).
  */
-export type CagePoolTuning = { readonly scaffoldBars: number; readonly bullhornAimed: number };
-export const CAGE_POOL: CagePoolTuning = { scaffoldBars: 4, bullhornAimed: 1 };
+export type CagePoolTuning = { readonly scaffoldBars: number };
+export const CAGE_POOL: CagePoolTuning = { scaffoldBars: 4 };
 
 /** Shush Storage (deals.ts; its face says both): a card this loud wakes the ones asleep in the cage for the turn, and each of them then pushes this much. */
 export const STORAGE = { loud: 2, push: 3 } as const;

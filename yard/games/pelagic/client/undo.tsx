@@ -7,12 +7,14 @@
 // press (engine.tsx `undoSpan`), back to the turn's start;
 // a step that drew or showed a card stays, and while nothing is left to take back the control says why in one short
 // line on its face ("CAN'T UNDO / card drawn"), its tooltip the whole of it. Ctrl+Z, or Cmd+Z on a Mac, does the same (the shell's keys).
+// That is Hard's. On Regular a press goes back over draws and turns as well (the owner, 2026-12-24), and the tooltip says where to.
 
 import type { CSSProperties } from "react";
 import { useSnap, useStore } from "../../../packages/shell/src/app/context.tsx";
 import type { Rect } from "../../../packages/shell/src/game.ts";
 import { at } from "../../../packages/shell/src/ui/place.ts";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
+import { undoLine } from "../../../packages/shell/src/ui/UndoButton.tsx";
 import { undoKey } from "../../../packages/shell/src/app/machine.ts";
 import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
 import { VERB } from "./engine.tsx";
@@ -28,7 +30,7 @@ export const KEPT_WORDS: Readonly<Record<Exclude<Kept, "turn">, { readonly short
   look: { short: "cards seen", line: "Your last step showed you cards from your deck, so it stays." },
   shuffle: { short: "deck shuffled", line: "Your last step shuffled your deck, so it stays." },
   intent: { short: "move shown", line: "Your last step showed a move of the hunt's you could not see before, so it stays." },
-  arrive: { short: "kin came in", line: "One of the hunter's kin came in with your last step, so it stays." },
+  arrive: { short: "a small one came", line: "A small one of the hunter's came in with your last step, so it stays." },
   step: { short: "it stays", line: "Your last step can't be taken back." },
 };
 
@@ -87,7 +89,7 @@ export function UndoControl(props: { readonly rect: Rect; readonly phone: boolea
   const kept = depth === 0 && props.kept !== null && props.kept !== "turn" ? props.kept : null;
   // A tap is UNDO's own, on or off, and a hold reads it. Regression (the undo check, 2026-12-21): on a phone one press
   // too many opened its card, and that card took the next touch, a card's drag or END TURN.
-  const tip = useTip({ title: "Undo", line: given !== null ? `Takes ${given} back out of her arms.` : undoWords(depth, key, name, kept), key: undoKey() }, { acts: true });
+  const tip = useTip({ title: "Undo", line: given !== null ? `Takes ${given} back out of her arms.` : snap.shell.free === true ? undoLine(store.undoLeads(), store.nothingToUndo()) : undoWords(depth, key, name, kept), key: undoKey() }, { acts: true });
   const { phone } = props;
   const nothing = depth === 0 && kept === null;
   const style: CSSProperties = {

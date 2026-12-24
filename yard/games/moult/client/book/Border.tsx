@@ -10,10 +10,11 @@ import { MANNER } from "./manner.ts";
 import { BORDER } from "./on.ts";
 
 /** From the outside in: how thick, and in what. The last line lies over the picture's edge. */
-const LINES = [["ink", 1.6], ["gold", 3.2], ["ink", 1.2], ["bar", 13.2], ["ink", 1.2], ["gold", 3.6], ["ink", 2]] as const;
+export const LINES = [["ink", 1.6], ["gold", 3.2], ["ink", 1.2], ["bar", 13.2], ["ink", 1.2], ["gold", 3.6], ["ink", 2]] as const;
 /** The middle of each of the two fillets. */
 const GILT = LINES.flatMap(([line, px], i) => (line === "gold" ? [LINES.slice(0, i).reduce((n, l) => n + l[1], 0) + px / 2] : []));
-const MID = 12.6, APART = 33;
+export const MID = 12.6;
+const APART = 33;
 /** The painted leaf in each corner, on a square of gold a little wider than the bar: an ivy leaf, its tip to the corner. */
 const LEAF = "M0 12.6C-1 9 -2.4 7.6 -5 8.6C-8.4 9.6 -11.6 7 -11.4 3.6C-9 3.4 -8.2 1.8 -9 -0.6C-9.8 -3.4 -7.6 -6 -4.8 -5.4C-4.2 -8.2 -2.4 -10.6 0 -12.4C2.4 -10.6 4.2 -8.2 4.8 -5.4C7.6 -6 9.8 -3.4 9 -0.6C8.2 1.8 9 3.4 11.4 3.6C11.6 7 8.4 9.6 5 8.6C2.4 7.6 1 9 0 12.6Z";
 const VEINS = "M0 12V-7M0 7.4C-2.6 6 -5 5.4 -7.8 5.6M0 7.4C2.6 6 5 5.4 7.8 5.6M0 2.6C-1.8 .6 -3.4 -.6 -5.4 -1.4M0 2.6C1.8 .6 3.4 -.6 5.4 -1.4";
@@ -34,7 +35,7 @@ export const TRIMS: Readonly<Record<FieldOf, Trim>> = {
   dark: { bar: "#33262b", gold: "#b08d4a", shine: ["#d9bd7c", "#86682f"], stop: BONE, mark: three, corner: { d: SHELL, fill: BONE, fine: RIBS, line: INK.iron } },
 };
 /** Where its stops stand along a side: as near `APART` as makes them even. */
-const along = (long: number): readonly number[] => { const n = Math.max(1, Math.round((long - 2 * MID) / APART)); return Array.from({ length: n + 1 }, (_, i) => MID + ((long - 2 * MID) * i) / n); };
+export const along = (long: number): readonly number[] => { const n = Math.max(1, Math.round((long - 2 * MID) / APART)); return Array.from({ length: n + 1 }, (_, i) => MID + ((long - 2 * MID) * i) / n); };
 /** It as an SVG has it, `w` by `h`; `gold`: what its fillets are painted in; `corners`: whether it is large enough for them. */
 function drawn(of: FieldOf, w: number, h: number, gold: string, corners: boolean): string {
   const trim = TRIMS[of], paint = { ink: INK.iron, gold, bar: trim.bar }, out: string[] = [];
@@ -49,7 +50,7 @@ function drawn(of: FieldOf, w: number, h: number, gold: string, corners: boolean
 /** A small one with four stops to a side, and what of it is a corner: the rest is one stop, which a browser lays along any side as `along` does. */
 const SMALL = 157, CORNER = 65;
 /** It on a page nothing has measured, the title that stands before the script (packages/shell/src/app/early.ts): one drawing for every size a window has. */
-const unmeasured = (of: FieldOf, k: number): string =>
+export const unmeasured = (of: FieldOf, k: number): string =>
   `url("${svgUrl(`<svg xmlns="http://www.w3.org/2000/svg" width="${SMALL + 2 * OUT}" height="${SMALL + 2 * OUT}"><g transform="translate(${OUT} ${OUT})">${drawn(of, SMALL, SMALL, TRIMS[of].gold, k > 0.8)}</g></svg>`)}") ${CORNER} / ${CORNER * k}px / ${OUT * k}px round`;
 
 /** `k`: how large it is painted; 1 round the miniature of a whole page. `of`: the field it is round. */

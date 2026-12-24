@@ -6,11 +6,11 @@
 import type { CSSProperties, ReactElement } from "react";
 import { createElement as h } from "react";
 
-/** The page's colours: the ground, the words on it, and the line's moving part. */
-export type WaitingInks = { readonly ground: string; readonly paper: string; readonly hot: string };
+/** The page's colours: the ground, the words on it, and the line's moving part; and `letters`, the family its words are in, absent the device's. */
+export type WaitingInks = { readonly ground: string; readonly paper: string; readonly hot: string; readonly letters?: string };
 
 /** The skin's own, once the page has it. */
-export const SKIN_INKS: WaitingInks = { ground: "var(--ground)", paper: "var(--paper)", hot: "var(--hot)" };
+export const SKIN_INKS: WaitingInks = { ground: "var(--ground)", paper: "var(--paper)", hot: "var(--hot)", letters: "var(--font-display)" };
 
 const MOVES = "@keyframes yard-waiting{to{transform:translateX(150%)}}@media (prefers-reduced-motion:reduce){[data-loading] i{animation-duration:6s!important}}";
 const LINE: CSSProperties = { display: "block", width: "min(240px,60vw)", height: 4, borderRadius: 2, overflow: "hidden", background: "color-mix(in srgb,currentColor 25%,transparent)" };
@@ -24,7 +24,7 @@ export function Moving(props: { readonly hot: string }): ReactElement {
 /** `says`: words under the line, for a page the player pressed his way to. */
 export function Waiting(props: { readonly title: string; readonly inks: WaitingInks; readonly at: "fixed" | "absolute"; readonly says?: string }): ReactElement {
   const { inks } = props;
-  const page: CSSProperties = { position: props.at, inset: 0, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 24, padding: 24, background: inks.ground, color: inks.paper, font: "700 clamp(28px,5vw,60px)/1.1 system-ui,sans-serif", textAlign: "center" };
+  const page: CSSProperties = { position: props.at, inset: 0, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 24, padding: 24, background: inks.ground, color: inks.paper, font: `700 clamp(28px,5vw,60px)/1.1 ${inks.letters ?? "system-ui,sans-serif"}`, fontSynthesis: "none", textAlign: "center" };
   return h(
     "div",
     { "data-loading-page": "", role: "status", "aria-label": `${props.title} is loading`, style: page },

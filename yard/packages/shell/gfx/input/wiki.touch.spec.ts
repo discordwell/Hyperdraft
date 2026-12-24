@@ -8,9 +8,9 @@
 
 import type { Page } from "@playwright/test";
 import { expect, test } from "@playwright/test";
-import { waysIn } from "./begin.ts";
 import type { Point, Win } from "./finger.ts";
-import { ACT_MS, centre, fightWhere, finger, handOfTabs, hold, moveOn, opened, openTip, pressable, revision, tap } from "./finger.ts";
+import { begin } from "../drive.ts";
+import { ACT_MS, centre, fightWhere, finger, handOfTabs, hold, moveOn, opened, openTip, revision, tap } from "./finger.ts";
 
 test.skip(process.env["YARD_GAME"] === undefined || process.env["YARD_GAME"] === "", "no game is served: the contract page has no fight");
 // A 3D game drawn by the processor alone takes a minute over a page a real card draws at once.
@@ -199,12 +199,7 @@ test.describe("a phone held landscape at 844 by 390, during the foe's turn", () 
 
 test("a term in the run's introduction, in no card and no control, opens its own popout by a tap, whose Wiki control opens its page", async ({ page, browserName }) => {
   await opened(page);
-  const ways = await waysIn(page);
-  test.skip(ways.length === 0, "the game draws its own title");
-  for (const way of ways) {
-    await pressable(page);
-    await page.tap(way);
-  }
+  await begin(page, { press: (at) => page.locator(at).first().tap() });
   const term = await page
     .waitForSelector("[data-region=intro] [data-term]", { timeout: 5_000 })
     .then(() => page.evaluate(() => {
