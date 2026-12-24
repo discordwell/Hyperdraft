@@ -74,10 +74,16 @@ function partsOf(id: string, FOES: Readonly<Record<FoeKey, Foe>>): OwnPart[] {
   if (foe === undefined) return [];
   const d = foe.data;
   const lines = [
-    `It ${STANDS[d.at]}.`,
+    // The Riverboat Queen is a she, and nobody says "it" of her.
+    `${d.bets === undefined ? "It" : foe.name} ${STANDS[d.at]}.`,
     ...(d.at === "aboard" ? ["The carriage it stands on sits out every pass and every Highball until you beat it."] : []),
     ...foeTraitsTell(d, (k) => one(FOES[k as FoeKey].name)),
   ];
+  if (d.bets !== undefined) {
+    lines.push(`Each turn she names a number, ${d.bets.first} to begin with. It is how much damage she bets you can't deal her before she moves.`);
+    lines.push("Deal her that much, and she loses that much more health, doesn't hit you, and names double the number next turn.");
+    lines.push(`Deal her less, and she hits you once for the number. Then she starts again, ${d.bets.step} above where she last started, and by more each time late in a long fight.`);
+  }
   if (d.town !== undefined) {
     const model = FOES[d.town.model as FoeKey].name;
     lines.push(`Each turn it builds ${one(model)} while it has the health for it, until ${numberWord(t.townModels)} stand. The first has ${d.town.hp} health, and each after it has ${d.town.step} more.${d.throws === undefined ? "" : " It builds none while the house it throws is on its way or on the line."}`);

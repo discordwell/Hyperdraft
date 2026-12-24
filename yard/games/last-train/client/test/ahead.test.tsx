@@ -29,6 +29,7 @@ import { client } from "../index.tsx";
 import { FLATCARS_MOST, groundTaken, meets, trainLayout } from "../layout.tsx";
 import { ART, DROP } from "../shape.tsx";
 import type { FoePlace, LtState, Shape } from "../shape.tsx";
+import { openingOf } from "../said.ts";
 import { highballLine, wideLine } from "../words.tsx";
 import { enemyPlate, heroPlate, layoutOfModel } from "../table.tsx";
 import { elements as treeOf } from "./elements.ts";
@@ -249,6 +250,9 @@ describe("the turn the page shows", () => {
     const marked = (s: LtState) => {
       const els = page(storeOf(s));
       const of = (attr: string): string[] => els.flatMap((e) => e.attrs[attr] ?? []);
+      // Regression (a player's look, 2026-12-24): the house stood there without its number, and the pointer on the lever
+      // had no way to know what the turn would bring.
+      expect(of("data-half-n")).toEqual([String(throws!.hp)]);
       return { at: of("data-hp-notch"), house: of("data-half-mark"), comes: els.flatMap((e) => (e.attrs["data-becomes"] === undefined ? [] : [e.attrs["aria-label"]])) };
     };
     const half = String(Math.floor(maxHp / 2));
@@ -257,9 +261,10 @@ describe("the turn the page shows", () => {
     expect(marked(town(laid, 2))).toEqual({ at: [half], house: ["lit"], comes: [`With ${throws!.hp} health. When your next turn ends you run into it, and it hits you for the health it has left.`] });
   });
 
-  it("says of the house on the line what her train runs into, the health it will have left, and never that she fells it by that", () => {
+  it("says of the house on the line what her train runs into, the health it will have left, and that it is gone then", () => {
     let s = start("a2_town", ["headbutt", "headbutt", "headbutt", "headbutt", "headbutt", "headbutt", "headbutt"]);
-    s = { ...s, inner: edit(s.inner as GameState, (es) => void (es.enc.enemies[0]!.hp = 270), game) };
+    // She has the health to go on after it: where she falls by it, it stands.
+    s = { ...s, inner: edit(s.inner as GameState, (es) => void ((es.enc.enemies[0]!.hp = 270), (es.run.hp = es.run.maxHp = 200)), game) };
     const { throws } = foeDataOf(game, "company_town" as never, "hard")!;
     const said = () => {
       const o = client.engine.observe(s);
@@ -267,16 +272,16 @@ describe("the turn the page shows", () => {
       const e = o.inner.screen.enemies.find((x) => String(x.enemy) === "company_house")!;
       const { tip, after } = enemyPlate(e, null, false, [], o.fight!.end);
       const els = page(storeOf(s));
-      return { tip, after: after?.hp, skulls: els.filter((x) => ["falls", "then-falls"].includes(x.attrs["data-chip-glyph"] ?? "") || x.attrs["data-falls"] !== undefined).length };
+      return { tip, after: after?.hp, skulls: els.flatMap((x) => (["falls", "then-falls"].includes(x.attrs["data-chip-glyph"] ?? "") ? [x.attrs["data-chip-glyph"]] : x.attrs["data-falls"] === undefined ? [] : ["felled"])) };
     };
     s = press(s, keysOf(s).find((k) => k.startsWith("play:"))!);
-    expect(said()).toEqual({ tip: `Health ${throws!.hp} of ${throws!.hp}, and ${throws!.hp} after this turn.\nWhen your next turn ends you run into it, and it hits you for the health it has left.`, after: undefined, skulls: 0 });
+    expect(said()).toEqual({ tip: `Health ${throws!.hp} of ${throws!.hp}, and ${throws!.hp} after this turn.\nWhen your next turn ends you run into it, and it hits you for the health it has left.`, after: undefined, skulls: [] });
     s = press(s, "endTurn:");
-    expect(said()).toEqual({ tip: `Health ${throws!.hp} of ${throws!.hp}.\nWhen this turn ends you run into it, and it hits you for the health it has left.`, after: undefined, skulls: 0 });
+    expect(said()).toEqual({ tip: `Health ${throws!.hp} of ${throws!.hp}.\nWhen this turn ends you run into it, and it hits you for the health it has left.`, after: undefined, skulls: ["then-falls"] });
     // A card laid hits it as the turn ends, before the train is there.
     s = press(s, keysOf(s).find((k) => k.startsWith("lay:") && k.endsWith("@1"))!);
     const { tip, after, skulls } = said();
-    expect([after! < throws!.hp, skulls]).toEqual([true, 0]);
+    expect([after! < throws!.hp, skulls]).toEqual([true, ["then-falls"]]);
     // Regression (a fight played whole): with Highball under the pointer its plate said 2 and the sign over it 42, the number of a plain end.
     const { fight, inner } = client.engine.observe(s);
     if (inner.screen.view !== "encounter") throw new Error("no fight");
@@ -289,6 +294,27 @@ describe("the turn the page shows", () => {
     });
     expect(highball!).toBeLessThan(end!);
     expect(tip).toBe(`Health ${throws!.hp} of ${throws!.hp}, and ${after} as this turn ends.\nWhen this turn ends you run into it, and it hits you for the health it has left.`);
+  });
+
+  // Regression (a player's look, 2026-12-24): with the Town down, ending the turn won the fight by the run into its house,
+  // and neither the lever nor the page said so.
+  it("says that ending the turn wins the fight, where only the house is left and she lives through it", () => {
+    let s = start("a2_town", ["headbutt", "headbutt", "headbutt", "headbutt", "headbutt", "headbutt", "headbutt"]);
+    s = { ...s, inner: edit(s.inner as GameState, (es) => void (es.enc.enemies[0]!.hp = 3), game) };
+    s = press(press(s, keysOf(s).find((k) => k.startsWith("play:"))!), "endTurn:");
+    const says = (x: LtState): string => page(storeOf(x)).find((e) => e.attrs["data-tip"] === "End turn")!.attrs["data-tip-line"]!;
+    expect(says(s)).toMatch(/^A foe falls after it acts\. That wins the fight\./);
+    expect(says({ ...s, inner: edit(s.inner as GameState, (es) => void (es.run.hp = 5), game) })).not.toContain("wins the fight");
+    expect(client.engine.observe(press(s, "endTurn:")).inner.screen.view).toBe("reward");
+  });
+
+  // Regression (a player's look, 2026-12-24): its line stood where the house was to come down, and jumped 330 px aside at the throw.
+  it("the Company Town has said its opening line once it throws, and says it again where the throw is taken back", () => {
+    const fresh = start("a2_town", ["headbutt", "headbutt", "headbutt", "headbutt", "headbutt"]);
+    const near = { ...fresh, inner: edit(fresh.inner as GameState, (es) => void (es.enc.enemies[0]!.hp = 270), game) };
+    const line = openingOf(fightId("a2_town") as string)[0]!.text;
+    const said = (s: LtState): boolean => drawn(storeOf(s)).includes(line);
+    expect([said(near), said(press(near, keysOf(near).find((k) => k.startsWith("play:"))!))]).toEqual([true, false]);
   });
 
   // Regression (the same look): he said he destroys the carriage that hit hardest, a Cowlossus, and it stood for twelve turns.

@@ -12,7 +12,7 @@ import { game } from "../content/index.ts";
 import { startState } from "../content/starts.ts";
 import { panOf, takeCinder } from "../mechanics/ash/pan.ts";
 import type { TurnAhead } from "../mechanics/train/forecast.ts";
-import { addsTo, aimAhead, playAhead, turnAhead } from "../mechanics/train/forecast.ts";
+import { aimAhead, givenBy, playAhead, turnAhead } from "../mechanics/train/forecast.ts";
 import { parsePayload } from "../mechanics/train/payload.ts";
 import { TRAIN } from "../mechanics/types.ts";
 import { fightStart, trainOf } from "../players/record.ts";
@@ -129,21 +129,19 @@ describe("what the page says an end of the turn will do", () => {
           expect(JSON.stringify(s)).toBe(kept);
           const d = done(game, s, payload);
           if (hold(where, a, d)) sure++;
-          // What a pull adds to the turn only ended, on a few of them.
+          // What a pull gives in all, on a few of them.
           if (n < 4 && promised === null) {
-            const plain = done(game, s, "");
             for (const lever of [":hb", ":wo"]) {
               const pull = turnAhead(game, s, lever);
               if (pull === null) continue;
-              const adds = addsTo(turnAhead(game, s, "")!, pull);
+              const gives = givenBy(pull);
               const p = done(game, s, lever);
-              for (const [k, by] of [["damage", p.damage - plain.damage], ["block", p.by.block - plain.by.block]] as const) {
-                if (adds[k].sure) expect(`${where}: ${lever} adds ${by} ${k}`).toBe(`${where}: ${lever} adds ${adds[k].n} ${k}`);
-                // An unknown card on the train may do in the end only ended what the pull would have added.
-                else if (pull.fromPile.length === 0) expect(by, `${where}: ${lever} adds ${k}, at least`).toBeGreaterThanOrEqual(adds[k].n);
+              for (const [k, by] of [["damage", p.damage], ["block", Math.max(0, p.by.block - encOf(s)!.player.block)]] as const) {
+                if (gives[k].sure) expect(`${where}: ${lever} gives ${by} ${k}`).toBe(`${where}: ${lever} gives ${gives[k].n} ${k}`);
+                else expect(by, `${where}: ${lever} gives ${k}, at least`).toBeGreaterThanOrEqual(gives[k].n);
               }
               pulls++;
-              if (adds.damage.sure) told++;
+              if (gives.damage.sure) told++;
             }
           }
           burned += holdFire(game, where, a, d);

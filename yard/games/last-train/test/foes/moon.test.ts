@@ -54,7 +54,7 @@ const him = (s: GameState) => encOf(s)!.enemies[0]!;
 const hits = (t: ReturnType<typeof end>): number[] => t.act?.hits.map((h) => h.amount) ?? [];
 /** What he has of his own as the page shows it now. */
 const own = (s: GameState): FoeData => {
-  const es = encSim({ state: cloneState(s), log: createLog(), game });
+  const es = encSim({ state: cloneState(s), log: createLog(false), game });
   return asNow(ctxOf(es, trainOf(es)!), "devil_moon", him(s).uid as number)!;
 };
 /** What a hit on him counts by, as his sign says it. */

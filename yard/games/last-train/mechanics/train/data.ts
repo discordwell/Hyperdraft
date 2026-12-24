@@ -97,6 +97,7 @@ const FOE: Readonly<Record<Exclude<keyof FoeData, "at">, readonly [(x: unknown) 
   mends: [(x) => x === true, "true"],
   twice: [(x) => x === true, "true"],
   moon: [(x) => isObj(x) && Array.isArray(x["counts"]) && x["counts"].length > 0 && x["counts"].every(whole), "how many times a hit counts at each of its moves"],
+  bets: [(x) => isObj(x) && some(x["first"]) && some(x["step"]) && optional(x, "hard", some), "a first bet and a step of 1 or more"],
   bursts: [(x) => isObj(x) && some(x["at"]) && some(x["step"]) && some(x["per"]), "how many Cinders, how many more each time, and the health each costs it, all 1 or more"],
 };
 
@@ -130,6 +131,7 @@ function read(enemy: EnemyDef): Foes {
       ...(regular.town?.hard === undefined ? {} : { town: { ...regular.town, ...regular.town.hard } }),
       ...(regular.calls === undefined ? {} : { calls: onHard(regular.calls) }),
       ...(regular.then === undefined ? {} : { then: onHard(regular.then) }),
+      ...(regular.bets === undefined ? {} : { bets: { ...regular.bets, first: regular.bets.hard ?? regular.bets.first } }),
       ...(regular.throws === undefined ? {} : { throws: onHard(regular.throws) }),
     };
     foes.set(enemy, (data = { regular, hard }));

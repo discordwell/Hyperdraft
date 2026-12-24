@@ -256,6 +256,11 @@ const ASKS: readonly Asks[] = [
     answers: { ...WHOLE, lever: pulls((t) => t % 2 === 0) },
     not: { lays: ["coal_shovel@1", "steam_hammer@2"], plays: HITS, lever: pulls((t) => t % 2 === 0) },
   },
+  {
+    fight: "a3_devil_moon", asks: "Hits count twice at full moon and nothing in the dark, and what you keep is yours next turn: have you a Highball for the full moon?", deck: GUNS, tier: 1,
+    answers: { ...WHOLE, lever: pulls((t) => t % 3 === 0) },
+    not: { ...WHOLE, lever: pulls((t) => t % 3 === 1) },
+  },
 ];
 
 describe("what each fight of Act 3 asks", () => {
