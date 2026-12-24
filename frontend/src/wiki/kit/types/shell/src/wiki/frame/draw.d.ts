@@ -30,4 +30,5 @@ export type Draw = {
         readonly card: string;
     }>;
     readonly bare?: readonly string[];
+    readonly right?: Readonly<Record<"desk" | "phone", number>>;
 };
