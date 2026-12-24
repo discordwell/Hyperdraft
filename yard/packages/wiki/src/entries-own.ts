@@ -35,6 +35,8 @@ export type OwnEntries = {
   readonly plain?: Readonly<Record<string, string>>;
   /** What a word is called on its page, by its id, where its term's name has a number's place in it ("Stung N") or is another word's too. */
   readonly called?: Readonly<Record<string, string>>;
+  /** Of those, the ones everybody knows once a fight or two is over (entries.ts `WordEntry.known`). */
+  readonly known?: readonly string[];
   /** By a word's id, the thing whose picture says best what it means: a card, a foe, a relic, an event or a stop. One that still waits is not shown with a word that does not. */
   readonly shows?: Readonly<Record<string, Address>>;
   /** The words that are needed first, in their order. */
