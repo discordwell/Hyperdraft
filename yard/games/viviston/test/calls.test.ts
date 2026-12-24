@@ -9,7 +9,7 @@ import { rowsOf } from "../client/fit.ts";
 import { signalWords } from "../client/say.ts";
 import { COMES_BACK } from "../content/words.ts";
 import { CALLS } from "../look/calls/index.ts";
-import { fitted, HEAD, onThem } from "../look/calls/call.ts";
+import { fitted, onThem } from "../look/calls/call.ts";
 import { FOOT, footAt } from "../look/calls/foot.ts";
 import { BODY } from "../look/body/sperm.ts";
 import { lies } from "../look/flank.ts";
@@ -49,11 +49,11 @@ function whoOf(id: string, box: DesignBox): readonly Rect[] {
   });
 }
 
-/** The words at the head of the page. */
-function headOf(id: string, box: DesignBox): Rect {
-  const form = box.form === "phone" ? "phone" : "desk", lay = CALLS[id]![form], { k } = fitted(box, lay), wide = lay.words ?? { desk: 540, phone: 330 }[form], [h1, px, line] = ({ desk: [60, 21, 1.34], phone: [26, 12.5, 1.24] } as const)[form];
-  const x = lay.who !== undefined && "to" in lay.who ? k * lay.who.to + HEAD[form][2] : HEAD[form][0], y = (form === "phone" ? 40 : 54) + HEAD[form][1], rows = signalWords(id).says.map((text) => rowsOf(text, wide, px)), high = h1 + rows.reduce((n, one) => n + Math.ceil(one), 0) * px * line;
-  return { what: `${id}: the head`, x: box.offset.x + x * box.scale, y: box.offset.y + y * box.scale, right: box.offset.x + (x + k * wide * /* a line that is not broken ends where its last letter does */ Math.min(1, (0.44 * px * Math.max(...signalWords(id).says.map((text) => text.length))) / wide)) * box.scale, foot: box.offset.y + (y + k * high) * box.scale };
+/** Its name and what is said of it, from the upper left corner of the page or from the edge of a painting. A third line of it lay under the first answer on a phone (2026-12-24). */
+function headOf(id: string, box: DesignBox): readonly Rect[] {
+  const phone = box.form === "phone", lay = CALLS[id]![phone ? "phone" : "desk"], { k } = fitted(box, lay), wide = lay.words ?? (phone ? 330 : 540), [name, says, line, gap] = phone ? [22, 12.5, 1.24, 3] : [46, 21, 1.34, 12], left = lay.who !== undefined && "to" in lay.who ? k * lay.who.to + (phone ? 14 : 40) : phone ? 14 : 54, top = phone ? 44 : 80;
+  const high = name * 1.04 + gap + signalWords(id).says.reduce((n, text) => n + rowsOf(text, wide, says), 0) * says * line;
+  return [{ what: `${id}: what is said`, x: box.offset.x + left * box.scale, y: box.offset.y + top * box.scale, right: box.offset.x + (left + k * wide) * box.scale, foot: box.offset.y + (top + k * high) * box.scale }];
 }
 
 /** The openings of her lower cubicles. */
@@ -63,10 +63,10 @@ function cubiclesOf(id: string, box: DesignBox): readonly Rect[] {
 }
 
 describe("a signal played by hand", () => {
-  // Three answers and what has come share the room over her back. Regression (2026-12-24): on a phone the last line of "Stuck Together" lay under its first answer.
+  // Three answers and what has come share the room over her back.
   for (const [w, h] of WINDOWS) test(`says nothing over other words or over who has come, ${w} by ${h}`, () => {
     const got = boxOf({ w, h }, ["desk", "phone"], undefined, true); if (!got.ok) throw new Error(got.reason);
-    const out = Object.keys(CALLS).flatMap((id) => { const words = placesOf(id, got.box).filter((r) => r.what.endsWith("its words")), all = [...words, headOf(id, got.box), ...whoOf(id, got.box)]; return words.flatMap((a, i) => all.slice(i + 1).filter((b) => a.x < b.right - 1 && b.x < a.right - 1 && a.y < b.foot - 1 && b.y < a.foot - 1).map((b) => `${a.what} / ${b.what}`)); });
+    const out = Object.keys(CALLS).flatMap((id) => { const words = placesOf(id, got.box).filter((r) => r.what.endsWith("its words")), all = [...words, ...whoOf(id, got.box), ...headOf(id, got.box)]; return words.flatMap((a, i) => all.slice(i + 1).filter((b) => a.x < b.right - 1 && b.x < a.right - 1 && a.y < b.foot - 1 && b.y < a.foot - 1).map((b) => `${a.what} / ${b.what}`)); });
     expect(out).toEqual([]);
   });
   // Regression (2026-12-24): "None of these" stood in the middle of every page, over her lower cubicles.

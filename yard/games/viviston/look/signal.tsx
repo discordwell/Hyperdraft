@@ -3,6 +3,7 @@ import type { CSSProperties, RefObject } from 'react';
 import { useEffect, useRef, useState } from 'react';
 import { Backs } from '../client/back.tsx';
 import { Does, Grip } from '../client/card.tsx';
+import { nextOf } from '../rules/cubicles.ts';
 import type { Observation } from '../rules/observe.ts';
 import { faceOf, named } from '../client/face.ts';
 import { boxPart } from '../client/her.ts';
@@ -23,11 +24,12 @@ import { Named } from '../client/picked.tsx';
 import { SIGNAL } from '../client/words.ts';
 import { url } from './art.ts';
 import { Calling, type Taken } from './calling.ts';
-import { type Fitted, fitted, HEAD, LAID, type Somebody } from './calls/call.ts';
+import { type Fitted, fitted, LAID, type Somebody } from './calls/call.ts';
 import { footAt } from './calls/foot.ts';
 import { CALLS } from './calls/index.ts';
 import { whale } from './index.ts';
 import { shotOf } from './people.ts';
+import { pieceOf } from './piece.ts';
 import { Painting } from './somebody.tsx';
 
 type Open = { readonly page: { readonly id: string; readonly choices: readonly { readonly id: string; readonly open: boolean }[] }; readonly obs: Observation };
@@ -38,13 +40,13 @@ const idOf = (b: HTMLButtonElement): string => b.dataset['control']!.replace('ch
 function useCalling(root: RefObject<HTMLElement | null>, { box }: Props, open: Open | null, scene: Fitted | null) {
   const host = useRef<HTMLDivElement>(null), calling = useRef<Calling | null>(null), [out, setOut] = useState<readonly number[]>([]), { el } = usePoint();
   const id = open?.page.id ?? '', call = CALLS[id], obs = open?.obs ?? null, racks = obs?.racks.all ?? 0, last = (obs?.containers ?? 0) - 1, when = `${obs?.act} ${obs?.day} ${id}`, lay = call?.[isPhone(box) ? 'phone' : 'desk'];
-  const paint = (i: number): string => `box-${paintNumber(boxPaint(i, racks))}`, about = { id: boxPart(Math.max(0, last)), picture: paint(Math.max(0, last)) };
+  const paint = (i: number): string => `box-${paintNumber(boxPaint(i, racks))}`, about = { box: { id: boxPart(Math.max(0, last)), picture: paint(Math.max(0, last)) }, piece: pieceOf(obs?.deck ?? []), rack: `cubicle:${nextOf(racks, racks - 1) ?? 0}` };
   useEffect(() => {
     if (host.current === null || call === undefined) return; const told = toldAt(id); let waits: ReturnType<typeof setTimeout>[] = [];
-    const mine = (calling.current = new Calling(host.current, whale.arms, call, about.picture, { calm: calm(), pace, told: wasTold(when), begins: () => { if (told !== null) waits = says([...cues(told), ...(call.hears ?? [])], when); }, paint, there: (answer) => sound.there(`${id}.${answer}` as Parameters<typeof sound.there>[0]), out: (boxes) => setOut((was) => (was.join() === boxes.join() ? was : boxes)) }));
+    const mine = (calling.current = new Calling(host.current, whale.arms, call, about, { calm: calm(), pace, told: wasTold(when), begins: () => { if (told !== null) waits = says([...cues(told), ...(call.hears ?? [])], when); }, paint, there: (answer) => sound.there(`${id}.${answer}` as Parameters<typeof sound.there>[0]), out: (boxes) => setOut((was) => (was.join() === boxes.join() ? was : boxes)) }));
     return () => { waits.forEach(clearTimeout); mine.dispose(); calling.current = null; };
   }, [when]);
-  useEffect(() => { if (lay !== undefined && scene !== null) calling.current?.lies(obs?.arms.length ?? 0, scene.box, scene.inside, lay, about); }, [when, obs?.arms.length, box, about.id]);
+  useEffect(() => { if (lay !== undefined && scene !== null) calling.current?.lies(obs?.arms.length ?? 0, scene.box, scene.inside, lay, about); }, [when, obs?.arms.length, box, about.box.id, about.rack]);
   const pointed = el?.querySelector<HTMLButtonElement>('.lk-answer') ?? null; useEffect(() => calling.current?.points(pointed === null || pointed.disabled ? null : idOf(pointed)), [pointed]);
 
   useEffect(() => {
@@ -89,6 +91,8 @@ function useCalling(root: RefObject<HTMLElement | null>, { box }: Props, open: O
   return { layer, out };
 }
 
+/** Where the words begin, from the page's left, from under its bar, and from the edge of a painting. */
+const HEAD = { desk: [54, 26, 40], phone: [14, 4, 14] } as const;
 /** Who has come, behind her hands (`Somebody`). `foot`: how high the page is under its bar. */
 function Comes({ who, scene: { x, y, k }, rest, foot, phone }: { readonly who: Somebody; readonly scene: Fitted; readonly rest: number; readonly foot: number; readonly phone: boolean }) {
   if ('cut' in who) { const [left, top, high] = who.at; return <img className="lk-call-who" src={url(who.cut)} alt="" draggable={false} decoding="sync" data-cut={who.whole === undefined ? 'fades' : 'whole'} style={{ left: x + k * left, top: y - rest + k * top, height: k * high, ...(who.turned === undefined ? {} : { transform: 'scaleX(-1)' }) }} />; }

@@ -99,6 +99,15 @@ export const NEW_TALES = {
     says: ["It was the one that blows up.", "Whatever you had pulled out went with it."],
     choices: [{ id: "let", label: "Let go", must: true, price: [{ v: "hurt", n: 10 }], gain: [] }],
   },
+  dummy: {
+    acts: [1, 2],
+    picture: "You, as large as you are and quite flat on one side, turning slowly with nobody in it.",
+    says: ["Viviston has set a dummy of you adrift, all hide and gas, for the siege to strike at.", "It is cold, so nobody has fallen for it."],
+    choices: [
+      { id: "warm", label: "Pump it full of your warm blood", price: [{ v: "hurt", n: 9 }], gain: [{ v: "next", how: "unseen" }, { v: "next", how: "unseen" }] },
+      { id: "graft", label: "Graft its hide on to yours", price: [{ v: "days", n: 1 }], gain: [{ v: "bloodMax", n: 8 }] },
+    ],
+  },
   // The Cordon.
   nest: {
     acts: [2],

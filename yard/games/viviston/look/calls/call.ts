@@ -25,7 +25,11 @@ export type Room = {
   readonly of: (part: string) => (Spot & { readonly r: number }) | null;
   /** The container it is about, where it is about one: its place behind her ribs, and its picture. */
   readonly box: { readonly id: string; readonly picture: string };
+  /** The picture of the piece of a ship that she would give back, where there is one: the last she took. */ readonly piece: string;
+  /** The place of the cubicle that she would lose. */ readonly rack: string;
 };
+/** What of hers a scene is about. */
+export type About = Pick<Room, 'box' | 'piece' | 'rack'>;
 /** Where a thing hangs from a hand, the middle of its upper edge. */
 export type Web = Spot & { readonly turn: number };
 /** A hand that does something: the one whose arm grows out of her nearest to `near`. `lies` is how it would lie folded. */
@@ -55,7 +59,7 @@ export const onThem = (who: Extract<Somebody, { cut: string }>, [x, y]: P): read
 /** `mid`: the middle of what has come; `side`: of another thing; `unit`: pixels of the page for one of it; `her`: where she lies, if not as at a dock; `words`: how wide the words at the upper left are. */
 export type Lay = { readonly mid: readonly [number, number]; readonly side?: readonly [number, number]; readonly unit: number; readonly who?: Somebody; /** Who has come with them, cut free too. */ readonly too?: Extract<Somebody, { cut: string }>; readonly her?: (box: DesignBox) => Stand; readonly words?: number; readonly answers: Readonly<Record<string, Stands>> };
 export type Call = {
-  readonly pictures: (box: string) => readonly string[];
+  readonly pictures: (box: string, piece: string) => readonly string[];
   /** What is heard besides what is told of it. */ readonly hears?: readonly Cue[];
   /** A wound of hers: which rib, and how wide it is open. */ readonly wound?: readonly [rib: number, open: number];
   /** A container of hers is out of its rack for it. */ readonly box?: true;
@@ -68,8 +72,6 @@ export const standing = (box: DesignBox): Stand => { const at = lies(box); retur
 
 /** The page a scene is laid for. */
 export const LAID: Readonly<Record<'desk' | 'phone', DesignBox['size']>> = { desk: { w: 1664, h: 899 }, phone: { w: 844, h: 390 } };
-/** Where the words of a page begin, from its left, from under its bar, and from the edge of a painting. */
-export const HEAD = { desk: [54, 26, 40], phone: [14, 4, 14] } as const;
 /** Where the scene lies on the page there is, all of it as one picture and whole, whatever the shape of the window: `k` times as large as it is laid, its upper left corner at `x`, `y`; `box`: the page it is laid for, as it lies in the window; `stand`: where she lies on the page. (Laid in a page's own pixels, answers stood beyond the edge of every window but one shape, 2026-12-23.) */
 export type Fitted = { readonly k: number; readonly x: number; readonly y: number; readonly box: DesignBox; readonly inside: Stand; readonly stand: Stand };
 export function fitted(box: DesignBox, { her = standing, who }: Pick<Lay, 'her' | 'who'>): Fitted {

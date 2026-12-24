@@ -141,7 +141,7 @@ const recovers = (c: C, a: Hand | Card, what: Broken): boolean => {
 };
 export const doorstop = part({
   id: "doorstop", name: "Station Keeper", family: "taken", rarity: "common", looks: "plate", grip: 3, places: 1, n: { back: 0, dry: 0 },
-  text: "A container, wreck or missile it lets go of stays in front of that bay, and still pays. Once a turn this hand can then act again.",
+  text: "A container, wreck or missile it lets go of stays in front of that bay, with no hand on it. Once a turn this hand can then act again.",
   job: "armour that needs no hand, and a hand that is free again",
   on: {
     letGo: (c, a, n, l) => {
@@ -188,7 +188,7 @@ export const frontDoor = part({
   },
   own: { name: "Thicker Plate", grip: 4, n: { blows: 2 }, text: "The second blow, too." },
   metal: {
-    name: "Shared Load", grip: 4, text: "Or the next throw of any other hand.",
+    name: "Shared Load", grip: 4, text: "Instead: the first blow each turn on what it holds harms nothing. Your next throw is harder by that blow, whichever hand throws.",
     on: { weightOther: (_c, a, _n, w) => w + rammed(a), otherThrew: (c, a) => c.memo(a, "ram", 0) },
   },
 });
@@ -412,7 +412,7 @@ export const jackInTheBox = part({
 export const bigLoudOne = part({
   id: "bigLoudOne", name: "Casting Rod", family: "taken", rarity: "uncommon", looks: "battery", grip: 3, places: 1, n: {},
   // It counts by the throws of the turn (asked for so, 2026-12-24): alone it is one container, late.
-  text: "Can throw what it grabs at once. It lands as the turn ends, larger by the number of every other throw of this turn.",
+  text: "Can throw what it grabs at once. It lands as the turn ends. Whatever else you throw this turn adds its number to it.",
   job: "one blow out of all that is thrown in a turn",
   on: {
     again: (c, _a, _n, id) => c.thing(id) !== undefined,
@@ -625,7 +625,7 @@ export const oneWithButtons = part({
   job: "a second end of turn in the middle of this one",
   on: { grab: (c, a) => pressAll(c, a) },
   own: {
-    name: "Stand Ready", grip: 4, text: "A hand left with nothing to hold by the first squeeze may act again.",
+    name: "Stand Ready", grip: 4, text: "A hand whose ship breaks in the first squeeze can act again.",
     on: {
       grab: (c, a) => {
         const held = others(c, a);

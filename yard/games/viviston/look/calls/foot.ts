@@ -7,6 +7,8 @@ import type { Fitted, Lay, Somebody } from './call.ts';
 export const FOOT = { desk: { w: 206, h: 46, up: 20, right: 34, undo: 214 }, phone: { w: 158, h: 38, up: 5, right: 14, undo: 92 } } as const;
 /** So much is free on each side of it. */
 const CLEAR = 4;
+/** About so high the words of an answer are, in the pixels of the page the scene is laid for. */
+const WORDS = { desk: 130, phone: 74 } as const;
 /** As wide as somebody cut free is, in dots of a picture 1000 high, where nothing is said of it. */
 const BROAD = 763;
 type Span = readonly [from: number, to: number];
@@ -26,7 +28,8 @@ function takes(who: Somebody, { x, y, k }: Fitted, over: number, wide: number): 
 export function footAt(box: DesignBox, lay: Lay, scene: Fitted): number {
   const { size: { w, h } } = box, { w: wide, h: high, up, right, undo } = FOOT[box.form ?? 'desk'], over = h - up - high - CLEAR, { x, y, k } = scene, { who, too } = lay;
   const things = Object.values(lay.answers).flatMap(({ thing }): Span[] => { if (thing === undefined) return []; const [l, t, tw, th, deg] = thing, a = Math.abs(Math.cos((deg * Math.PI) / 180)), b = Math.abs(Math.sin((deg * Math.PI) / 180)), half = (tw * a + th * b) / 2; return y + k * (t + th / 2 + (tw * b + th * a) / 2) > over ? [[x + k * (l + tw / 2 - half), x + k * (l + tw / 2 + half)]] : []; });
-  const taken = [belly(scene, over), ...[who, too].map((one) => (one === undefined ? null : takes(one, scene, over, w))), ...things].filter((one) => one !== null);
+  const words = Object.values(lay.answers).flatMap(({ at: [l, t, aw] }): Span[] => (y + k * (t + WORDS[box.form ?? 'desk']) > over ? [[x + k * l, x + k * (l + aw)]] : []));
+  const taken = [belly(scene, over), ...[who, too].map((one) => (one === undefined ? null : takes(one, scene, over, w))), ...things, ...words].filter((one) => one !== null);
   const [from, to] = who === undefined || ('cut' in who && who.whole === undefined) ? [0, w] : 'to' in who ? [k * who.to, w] : [0, x + k * ('from' in who ? who.from : who.at[0])], middle = (from + to) / 2;
   // Where none of the three is free, the free place nearest to the middle.
   const half = wide / 2 + CLEAR, free = (at: number): boolean => at - half >= 0 && at + half <= w && taken.every(([a, b]) => at + half <= a || at - half >= b), beside = taken.flatMap(([a, b]) => [a - half, b + half]).toSorted((a, b) => Math.abs(a - middle) - Math.abs(b - middle));
