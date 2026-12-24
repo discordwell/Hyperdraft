@@ -279,7 +279,8 @@ export const sound = {
   /** A piece of what has joined her is set into her strip: said as its foot touches her; it is in 0.4 s later, and her hide has closed round it at 1. */
   sits: (how?: How): void => say("piece.sits", how),
   /** The third piece is in: a machine comes into the bay beside it and begins to run. Said as it begins to come; it has its place at 0.42 s, and runs at 1.4 (asked for so, 2026-12-23). */
-  bay: (whose: Make, how: How = {}): void => say(bayOf(whose), { dip: 6, ...how }),
+  /* the music stays down until it has set itself down, 1.4 s in: it had come back by then, and the two together went over full scale (measured 2026-12-24) */
+  bay: (whose: Make, how: How = {}): void => { say(bayOf(whose), how); if (settings().effects > 0) hand?.sink(6, how.after, 1500); },
   /** A craft pushes off from the station, so many ms from now. */
   undocks: (after: number): void => say("undocks", { after: Math.max(0, after - AT.push * 1000) }),
   /** She throws. */

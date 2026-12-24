@@ -1,11 +1,11 @@
 // The game as the shell takes it: its rules, its look, its pages, and which page the run is on.
 
 import "./keys.ts";
-import type { Rest } from "./behind.ts";
+import type { Fights, Rest } from "./behind.ts";
 import { useSyncExternalStore } from "react";
-import { BEHIND, bookComes, rest, restComes, useRest } from "./behind.ts";
+import { FIGHTS, bookComes, fights, fightsCome, rest, restComes, useFights, useRest } from "./behind.ts";
 import type { DesignBox, GlyphSet, Rect, View } from "../../../packages/shell/src/game.ts";
-import { awaited } from "../../../packages/shell/src/art/coming.ts";
+import { awaited, quiet } from "../../../packages/shell/src/art/coming.ts";
 import { defineGame, namespaceOf } from "../../../packages/shell/src/game.ts";
 import { fetchAhead } from "./art.ts";
 import { ChartPage } from "./chart.tsx";
@@ -80,11 +80,12 @@ function dress(): void {
   // The chart's first bars wait for nobody: they are made off the page, and Hard may be pressed at once (asked for so, 2026-12-23). The title's own come right after them, for whoever presses anywhere else first (reported 2026-12-24).
   void begin(["chart.1.opens", "title"]);
   // Her hands come first of what waits for her.
-  afterHer(() => setTimeout(() => { if (!wanted) fetchAhead(); void restComes().then(settled).then(bookComes).then(({ readAhead }) => spare(readAhead())); }, 1500));
+  afterHer(() => setTimeout(() => { if (!wanted) fetchAhead(); void fightsCome().then(() => quiet()).then(restComes).then(settled).then(bookComes).then(({ readAhead }) => spare(readAhead())); }, 1500));
 }
 /** A page out of what comes behind the title. It is not gone to before that is here (`needs.ts`). */
 const useLesson = (): boolean => useSyncExternalStore(hear, learns, learns);
-const late = (page: (from: Rest) => View<Shape>): View<Shape> => (props) => { const from = useRest(), Of = from === null ? null : page(from); return Of === null ? null : <Of {...props} />; };
+const behind = <T,>(use: () => T | null) => (page: (from: T) => View<Shape>): View<Shape> => (props) => { const from = use(), Of = from === null ? null : page(from); return Of === null ? null : <Of {...props} />; };
+const inFight = behind<Fights>(useFights), late = behind<Rest>(useRest);
 const styled = (page: View<Shape>): View<Shape> => {
   const Of = fitted(page);
   return (props) => {
@@ -98,7 +99,7 @@ const styled = (page: View<Shape>): View<Shape> => {
     return <>{lies ? <Lesson {...props} /> : !((props.model.local?.meeting === true || (!wanted && opened !== null)) && props.model.obs !== null) && <Of {...props} />}<Handbook run={props.model.obs} over={opened} />{from !== null && <from.Soon {...props} />}</>;
   };
 };
-const Lesson = fitted(late((from) => from.LessonPage)), Overlay = fitted(late((from) => from.Over));
+const Lesson = fitted(inFight((from) => from.LessonPage)), Overlay = fitted(late((from) => from.Over));
 /** All of her, and the chart, as they lie open over a page. */
 const HerOpen = fitted(late((from) => from.HerOpen)), ChartOpen = fitted(late((from) => from.ChartOpen));
 const Corner: View<Shape> = (props) => (useLesson() ? null : <span style={{ display: "block", zoom: isPhone(props.box) ? 1 : Math.min(1, props.box.size.w / NARROWEST) }}><FourSigns phone={isPhone(props.box)} /></span>);
@@ -148,7 +149,7 @@ export default defineGame<Shape>({
       // She sails while the days go by, and one press ends that (asked for so, 2026-12-24).
       if (cue.event.e === "sailed") return [{ beat: "hold", press: "over", ms: sails(cue.event.days) + staysFor(at.before ?? null, at.obs, cue.event.days) }, ...heard(cue.event, at.before ?? null, at.obs)];
       if (cue.event.e !== "fought") { const all = heard(cue.event, at.before ?? null, at.obs); for (const b of all) if (b.beat === "sound" && b.sound === "day") dims(b.after); return all; }
-      const was = at.before?.page, ms = rest()?.board.ms(cue.event, was !== undefined && "at" in was && was.at === "fight" ? was.fight : null) ?? 0;
+      const was = at.before?.page, ms = fights()?.board.ms(cue.event, was !== undefined && "at" in was && was.at === "fight" ? was.fight : null) ?? 0;
       return ms > 0 ? [{ beat: "hold", ms }] : [];
     },
   },
@@ -162,11 +163,11 @@ export default defineGame<Shape>({
   // What the run may come to next, nearest first: on the title the run that goes on with Continue, for a stranger the first chart (asked for so, 2026-12-24).
   nextPictures: (obs) => (wanted ? (rest()?.comesNext(obs ?? goesOnWith()) ?? FIRST_CHART) : []),
   views: {
-    part: BEHIND,
+    part: FIGHTS,
     title: styled(Title),
     newRun: styled(Title),
     run: styled(ChartPage),
-    fight: styled(late((from) => from.FightPage)),
+    fight: styled(inFight((from) => from.FightPage)),
     reward: styled(late((from) => from.Reward)),
     rest: null,
     services: Object.fromEntries((["aboard", "further", "home", "room", "port", "quiet", "graveyard", "signal", "seam"] as const).map((name) => [name, styled(late((from) => from.SERVICES[name]))])),
@@ -179,7 +180,7 @@ export default defineGame<Shape>({
     layer: () => ({ passed: [], open: [] }),
     over: (model) => (model.local.meeting ? { name: "scene", view: Overlay } : model.local.pair === null ? null : { name: "pair", view: Overlay }),
     stage: () => null,
-    waits: () => rest()?.stageNow()?.awaits === true,
+    waits: () => fights()?.stageNow()?.awaits === true,
     keys(e, model, send) {
       if (e.ctrlKey || e.metaKey || e.altKey) return false;
       const key = e.key.toLowerCase();

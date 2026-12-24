@@ -2684,11 +2684,11 @@ test("what is left of a ship is seen in the hand that has it from the moment it 
 });
 
 /** A turn that breaks a ship, on a page with her open bays: every cubicle where it is, and all that she and the sound are told. */
-async function breaking(before: State, key: string): Promise<{ readonly stage: Stage; readonly wreck: string; readonly told: { readonly dips: number[]; readonly down: number[] }; readonly at: (n: number) => Spot; readonly p: (id: string) => Spot; readonly home: (id: string) => Spot; /** Draws until so many ms of the turn. */ readonly until: (ms: number) => void; readonly done: () => void; readonly broke: () => boolean }> {
+async function breaking(before: State, key: string): Promise<{ readonly stage: Stage; readonly wreck: string; readonly told: { readonly dips: number[]; readonly down: number[]; /** For each container that turns gold: how many pieces had landed by then. */ readonly gold: number[] }; readonly at: (n: number) => Spot; readonly p: (id: string) => Spot; readonly home: (id: string) => Spot; /** Draws until so many ms of the turn. */ readonly until: (ms: number) => void; readonly done: () => void; readonly broke: () => boolean }> {
   rests = whole = stacks = true; const { bays } = FLANK; cargo = new Map(Array.from({ length: 20 }, (_, n) => [`cubicle:${n}`, standsAt(bays!, n)] as const));
-  const see = (q: State): Fight => q as unknown as Fight, after = step(K, before, key), events = after.events as readonly Ev[], stage = up(1728, 934, false, false), told = { dips: [] as number[], down: [] as number[] };
+  const see = (q: State): Fight => q as unknown as Fight, after = step(K, before, key), events = after.events as readonly Ev[], stage = up(1728, 934, false, false), told = { dips: [] as number[], down: [] as number[], gold: [] as number[] };
   const seen = stage as unknown as { p(id: string): Spot; home: ReadonlyMap<string, Spot>; o: { say: (e: Ev) => void; her: { tell: (what: { readonly dips?: number }) => void } } };
-  seen.o.say = (e) => { if (e.t === "down") told.down.push((e as { readonly in?: number }).in ?? -1); }; seen.o.her.tell = (what) => { if (what.dips !== undefined) told.dips.push(what.dips); };
+  seen.o.say = (e) => { if (e.t === "down") told.down.push((e as { readonly in?: number }).in ?? -1); if (e.t === "gold") told.gold.push(told.dips.length); }; seen.o.her.tell = (what) => { if (what.dips !== undefined) told.dips.push(what.dips); };
   stage.show({ see: see(before), next: see(before), played: null, clock: () => null, legal: new Set(keys(K, before, true)) }); await opens(stage);
   let now = 1000, t = 0; for (let i = 0; i < 120; i++) frame?.((now += 16)); const wreck = events.find((e) => e.t === "break")?.wreck as string;
   stage.show({ see: see(before), next: see(after.state), played: { n: 1, key, events }, clock: () => t, legal: new Set() });
@@ -2756,12 +2756,23 @@ test("a hand that closes, a hull that gives, a container and a wreck that are se
 test("as the fight is won what is left of the last ship goes into the nearest free cubicle of her upper row, and where none is free it stays in the hand", async () => {
   for (const crates of [3, 20]) {
     const s = board({ hand: ["palm:3", "palm"], on: { a0: "f1" }, foes: [{ kind: "picket", hull: 3 }], crates, turn: 2 }), it = await breaking(s, "end"), free = Array.from({ length: 20 }, (_, n) => n).filter((n) => !s.things.some((q) => q.rack === n)); let ms = 0;
-    while (!it.broke()) it.until((ms += 16)); const { x } = it.p(it.wreck); it.until(ms + 1250);
+    while (!it.broke()) it.until((ms += 16)); const { x } = it.p(it.wreck), end = ms + 1250, on = (): Spot => { const h = it.p("a0"), w = it.p(it.wreck); return { x: h.x - w.x, y: h.y - w.y }; };
+    // As the fight was won its hand sprang to another place on it (2026-12-24).
+    for (let was = on(); ms < end; was = on()) { it.until((ms += 16)); expect(far(on(), was), `its hand on it, ${end - ms} ms before the end`).toBeLessThan(24); }
     const near = free.filter((n) => n % 4 < 2).toSorted((a, b) => Math.abs(it.at(a).x - x) - Math.abs(it.at(b).x - x))[0], lies = it.p(it.wreck);
     if (near !== undefined) expect(far(lies, it.at(near)), "in its cubicle").toBeLessThan(6);
     else { expect(Array.from({ length: 20 }, (_, n) => far(lies, it.at(n))).every((d) => d > 40), "in none").toBe(true); expect(far(it.p("a0"), lies)).toBeLessThan(170); }
-    expect(it.told.dips.length).toBe(1); it.stage.dispose();
+    // Her containers turned gold while it came down, and the eye went there (2026-12-24).
+    expect(it.told.dips.length).toBe(1); expect(it.told.gold.length, "all of them, and in the same time").toBe(crates); expect(Math.min(...it.told.gold), "none before it lies there").toBe(1); it.stage.dispose();
   }
+});
+
+// The wall was no ship any more, and at once her arms were behind it: her hands had none for the three seconds in which it fell (2026-12-24).
+test("while a great wall still falls every hand that has something has all of its arm before it", async () => {
+  const it = await breaking(board({ hand: ["palm:3", "greatArm:7"], on: { a0: "f1", a1: "f1" }, foes: [{ kind: "everythingInItsPlace", hull: 8 }], turn: 2 }), "end"); (it.stage as unknown as { o: { longer: () => () => number } }).o.longer = () => () => 3000; let ms = 0;
+  while (!it.broke()) it.until((ms += 16)); const broke = ms; let held = 0;
+  for (; ms < broke + 2500; it.until((ms += 16))) for (const r of reached) if (r.on !== null) { held++; expect((r.on as { readonly tall?: boolean }).tall, `${r.id} after ${ms - broke} ms`).toBe(true); }
+  expect(held).toBeGreaterThan(100); expect(it.told.down.length).toBe(1); it.stage.dispose();
 });
 
 test("before the hand is let go a cubicle is lit for what is left of a ship that breaks by it, and none where nobody would have it", async () => {
@@ -3301,6 +3312,12 @@ test("as she dies the feet of her arms go dark with her hands", async () => {
   const stage = up(1728, 934, false, false), feet = { style: {} as Record<string, string> }; await lies(stage, board({ hand: ["palm"], foes: ["picket"] }));
   (stage as unknown as { arms: { feet: () => unknown } }).arms.feet = () => feet; expect(feet.style["opacity"]).toBe(undefined);
   stage.dies(); expect(feet.style["opacity"]).toBe("0"); expect(feet.style["filter"]).toContain("brightness"); stage.dispose();
+});
+// As a fight was won the board went out and they did not: a hand was gone, and its arm still stood there (2026-12-24).
+test("as a fight ends the feet of her arms go out with the board", async () => {
+  const it = await breaking(board({ hand: ["palm:3"], on: { a0: "f1" }, foes: [{ kind: "picket", hull: 3 }], turn: 2 }), "end"), feet = { style: {} as Record<string, string> }, of = it.stage as unknown as { arms: { feet: () => unknown }; host: { style: { opacity: string } } }; of.arms.feet = () => feet;
+  const seen: number[] = []; for (let ms = 0; ms < 6000 && seen.at(-1) !== 0; ms += 16) { it.until(ms); if (of.host.style.opacity) { expect(feet.style["opacity"]).toBe(of.host.style.opacity); seen.push(Number(of.host.style.opacity)); } }
+  expect(seen.some((n) => n > 0.2 && n < 0.8), "it goes softly").toBe(true); it.stage.dispose();
 });
 
 // On a phone the third block from the right was gone, and the hand there reached up to the one over it: it lay under what this turn makes of the hull, its number after the dots of the blow (2026-12-24).

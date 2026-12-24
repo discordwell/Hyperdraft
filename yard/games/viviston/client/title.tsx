@@ -22,7 +22,7 @@ import type { Difficulty } from "../rules/types.ts";
 import { First } from "./first/first.tsx";
 import { pictured } from "./first/stands.ts";
 import { AtWork, Stars, useLeaves } from "./at-work.tsx";
-import { useRest, withRest } from "./behind.ts";
+import { useFights, withFights } from "./behind.ts";
 import type { DesignBox, Envelope } from "../../../packages/shell/src/game.ts";
 import type { Stand } from "./her-layer.tsx";
 import { Her, within } from "./her-layer.tsx";
@@ -71,7 +71,7 @@ function leadsBack({ state, undo }: Envelope<Shape>): boolean {
 }
 
 export function Title({ box, model, send }: Props) {
-  const store = useStore(), from = useRest();
+  const store = useStore(), from = useFights();
   const { save } = model.shell;
   const { sure } = model.local;
   const phone = isPhone(box);
@@ -141,7 +141,7 @@ export function Title({ box, model, send }: Props) {
             const { title, gives, line } = TITLE_WORDS.sure, asked = goesOn && sure === d;
             return <Way key={d} words={asked ? { title: title[d], line } : TITLE_WORDS.begin[d]} control={`new-${d}`} steel={steel(d === "hard" ? "red" : "blue")} lit={lit === `new-${d}`} taken={taken === `new-${d}`} sure={asked} small={asked ? <small>{gives(which)}</small> : undefined} row={asked ? 0 : rowOf(model.profile, d).now} onClick={(e) => press(d, e)} />;
           })}
-          <Way words={TITLE_WORDS.tutorial} control="tutorial" steel={steel("green")} lit={lit === "tutorial"} taken={taken === "tutorial"} onClick={(e) => goes("tutorial", e.currentTarget, lessonComes, () => withRest(begin))} />
+          <Way words={TITLE_WORDS.tutorial} control="tutorial" steel={steel("green")} lit={lit === "tutorial"} taken={taken === "tutorial"} onClick={(e) => goes("tutorial", e.currentTarget, lessonComes, () => withFights(begin))} />
           {lost !== null && <Lost act={lost.act} day={lost.day} onClick={(e) => go(e.currentTarget, () => { send({ kind: "continue" }); send({ kind: "undo" }); })} />}
         </div>
         {save.kind === "stale" && kept === null && <SaveRefused save={save} />}

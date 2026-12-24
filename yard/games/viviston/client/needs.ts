@@ -9,19 +9,23 @@ import { handNames } from "../look/plain-hands.ts";
 import { seen, soften } from "../look/softly.ts";
 import { wanted } from "../look/wanted.ts";
 import type { Observation } from "../rules/observe.ts";
-import { rest, restComes } from "./behind.ts";
+import { fights, fightsCome, rest, restComes } from "./behind.ts";
 import type { Shape } from "./engine.ts";
 import { routeOf } from "./route.ts";
 import { lettersCome, lettersWanted } from "./theme.ts";
 
 /** The pages that the first script draws, by the shell's names. */
 const FIRST: ReadonlySet<string> = new Set(["title", "newRun", "run"]);
+/** The script that this page is drawn with, as long as it is not here. */
+const script = (page: string): (() => Promise<unknown>) | null => (FIRST.has(page) ? null : page === "fight" ? (fights() === null ? fightsCome : null) : rest() === null ? restComes : null);
 
 /** The one list: for a page, by the shell's name of it, the most important first. `obs` null: of a run that is yet to begin. */
 export function needsOf(page: string, obs: Observation | null): readonly Need[] {
   if (page === "title" || page === "newRun") return [];
-  const from = rest(), pictures = !wanted ? [] : obs === null ? FIRST_CHART : (from?.needsAt ?? needsFirst)(obs);
-  return [...(FIRST.has(page) || from !== null ? [] : [restComes()]), ...lettersWanted(), ...pictures];
+  const its = script(page), pictures = !wanted ? [] : obs === null ? FIRST_CHART : (rest()?.needsAt ?? needsFirst)(obs);
+  // Before the last of an act a scene may lie over the fight, and that is one of the other pages.
+  const meets = page === "fight" && obs !== null && "at" in obs.page && obs.page.at === "fight" && obs.page.rank === "boss" && rest() === null;
+  return [...(its === null ? [] : [its()]), ...(meets ? [restComes()] : []), ...lettersWanted(), ...pictures];
 }
 /** So long after the press the page before stays for pictures, ms (asked for so, 2026-12-24). */
 const LONGEST = 5000;
@@ -38,13 +42,13 @@ if (typeof document !== "undefined" && document.querySelector(".hf-start") !== n
 /** Whether one was. It is done as the title first stands there, and nothing on the button says so any more then. */
 const EARLY = typeof document !== "undefined" && document.querySelector(".hf-start[data-kept-press]") !== null;
 
-/** The run that Continue goes on with, as the title has it. The second script and the small copies for its page are asked for as the title stands there, then the page's own pictures, and behind them the large ones of the title itself (asked for so, 2026-12-24). */
+/** The run that Continue goes on with, as the title has it. The script and the small copies for its page are asked for as the title stands there, then the page's own pictures, and behind them the large ones of the title itself (asked for so, 2026-12-24). */
 let kept: Observation | null = null, told = false;
 export const goesOnWith = (): Observation | null => kept;
 export function willGoOn(obs: Observation | null): void {
   if (told && kept === obs) return; told = true; kept = obs; if (obs === null) { if (!EARLY) { void small(FIGHTS); void lettersCome(); clear(); } return; }
   const page = pageName(routeOf(obs)), all = (): readonly Need[] => needsOf(page, obs);
-  void Promise.all([small(all()), restComes()]).then(() => small(all())).then(() => large(all())).then(clear);
+  void Promise.all([small(all()), script(page)?.()]).then(() => small(all())).then(() => large(all())).then(clear);
 }
 
 // How long the page before stays is the shell's own to say as soon as it takes the list itself: then `needsOf` is what is left of all this.
@@ -58,15 +62,15 @@ const isMet = (need: Need): boolean => (typeof need === "string" ? seen(need) !=
 /** The page comes up now, with what there is of it. */
 const comesUp = (all: readonly Need[]): void => { void small(FIGHTS); soften(inOrder(all.filter((n) => typeof n === "string"))); clear(); };
 /** `by`: when it was pressed. Null: all of it is here. Else settles when it is, or when it was waited for long enough: then the small copies stand for what is wanting. */
-function comes(all: () => readonly Need[], script: boolean, by: number, most = LONGEST): Promise<unknown> | null {
+function comes(all: () => readonly Need[], script: (() => Promise<unknown>) | null, by: number, most = LONGEST): Promise<unknown> | null {
   const now = all(); for (const n of now) if (typeof n !== "string") n.then(() => settled.add(n), () => settled.add(n));
   if (now.every(isMet)) { clear(); return null; }
   const long = Math.max(0, Math.min(most, by + LONGEST - performance.now())), least = small(now), sharp = long === 0 ? null : large(now), late = after(long);
   return (async () => {
-    // Behind the second script there may be more that it needs.
-    if (!script) await restComes();
-    const its = script ? now : all(), whole = Promise.all([late, least, script ? null : small(its)]);
-    await Promise.race([whole, after(LONGEST), ...(sharp === null ? [] : [Promise.all([sharp, script ? null : large(its)])])]);
+    // Behind its script there may be more that it needs.
+    if (script !== null) await script();
+    const its = script === null ? now : all(), whole = Promise.all([late, least, script === null ? null : small(its)]);
+    await Promise.race([whole, after(LONGEST), ...(sharp === null ? [] : [Promise.all([sharp, script === null ? null : large(its)])])]);
     comesUp(its);
   })();
 }
@@ -76,11 +80,11 @@ const hasWaited = (page: string): void => { waited = { page, at: performance.now
 /** She puts her cranes away between the two at the most, ms. */
 const SOON = 3000;
 /** For the page that a press on the title brings: she stands there as she did for so long, and the button is lit. Of a run that is yet to begin what every first chart shows; then that chart is there with her, and what else is on it stands there softly. */
-export function awaits(obs: Observation | null): Promise<unknown> | null { const page = pageName(routeOf(obs)); pressed = ofPress(); const it = comes(() => needsOf(page, obs), FIRST.has(page), pressed, obs === null ? LONGEST / 2 : LONGEST); if (it === null) { hasWaited(page); return null; } return it.then(() => hasWaited(page)); }
+export function awaits(obs: Observation | null): Promise<unknown> | null { const page = pageName(routeOf(obs)); pressed = ofPress(); const it = comes(() => needsOf(page, obs), script(page), pressed, obs === null ? LONGEST / 2 : LONGEST); if (it === null) { hasWaited(page); return null; } return it.then(() => hasWaited(page)); }
 /** For the tutorial, whose board is under no run. */
-export const lessonComes = (): Promise<unknown> | null => { void small(FIGHTS); return comes(() => [...lettersWanted(), ...(rest()?.lessonNeeds() ?? [restComes()])], rest() !== null, ofPress()); };
+export const lessonComes = (): Promise<unknown> | null => { void small(FIGHTS); return comes(() => [...lettersWanted(), ...(fights()?.lessonNeeds() ?? [fightsCome()])], script("fight"), ofPress()); };
 export const needs: NonNullable<GameClient<Shape>["needs"]> = (page, obs) => {
   const all = (): readonly Need[] => needsOf(page, obs), by = pressed ?? ofPress(); pressed = null;
   if (waited?.page === page && performance.now() - waited.at < SOON) { waited = null; comesUp(all()); return null; }
-  return comes(all, FIRST.has(page), by)?.then(() => hasWaited(page)) ?? null;
+  return comes(all, script(page), by)?.then(() => hasWaited(page)) ?? null;
 };
