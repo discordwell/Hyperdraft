@@ -92,7 +92,7 @@
  "book/foe/stag/land": {"by": 1.05},
  "book/foe/hornet/carries": {"foot": [0.62, 0.999]},
  "book/foe/trapjaw/sting": {"by": 1.05},
- "book/foe/dor/rest": {"foot": [0.4, 0.985]},
+ "book/foe/dor/rest": {"foot": [0.4, 0.992]}, "book/foe/forty-legs/runs": {"foot": [0.45, 0.999]},
  "book/foe/pismire/bite": {"by": 1.07},
  "book/foe/snail-hunter/reach": {"by": 1.5},
  "book/foe/hornet/sting": {"by": 1.1, "foot": [0.66, 0.999]},

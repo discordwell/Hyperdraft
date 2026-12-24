@@ -31,6 +31,9 @@ const PLATE_EATEN = drop("green", 28, 26, 0.68) + drop("green", 66, 26, 0.68) + 
 const WHOLE = m("blue", 48, 5, 74, 14, 89, 48, 74, 82, 48, 92, 22, 82, 7, 48, 22, 14) + l(48, 6, 48, 90);
 const TAIL = (paint: Paint): string => w(paint, 11, 58, 68, 78, 52, 82, 30, 72, 9) + m(paint, 36, 91, 36, 91, 42, 70, 58, 58, 78, 62, 90, 76, 91, 91, 91, 91);
 
+/** A piece of leaf, cut clean to its size: what she names, and what she has named. */
+const LEAF = sign(m("green", 48, 4, 74, 18, 86, 46, 76, 76, 48, 92, 20, 76, 10, 46, 22, 18), z("ochre", 7, 48, 14, 48, 84), z("ochre", 5, 48, 40, 60, 34, 70, 24), z("ochre", 5, 48, 40, 36, 34, 26, 24), z("ochre", 5, 48, 62, 62, 56, 74, 46), z("ochre", 5, 48, 62, 34, 56, 22, 46));
+
 /** The quiet moves (glyphs.tsx `MOVES`). */
 const MOVES: Readonly<Record<string, string>> = {
   // The hit's own jaws thrown wide, and no colour on them yet.
@@ -42,6 +45,7 @@ const MOVES: Readonly<Record<string, string>> = {
   spent: sign(both(m("slate", 44, 90, 44, 90, 18, 80, 6, 58, 7, 34, 20, 14, 44, 5, 44, 5, 44, 5)), z("ink", 8, 48, 6, 40, 20, 56, 32, 40, 46, 56, 60, 40, 74, 48, 90)),
   // One, and one behind it.
   body: sign(at(26, -2, 1, 0, egg(38, "slate")), egg(30)),
+  names: LEAF,
   // One ring, and what grows on it.
   regrows: sign(L(8, 48, 36, 36, 20, 48, 5), L(8, 48, 60, 36, 76, 48, 91), m("umber", 26, 48, 32, 32, 54, 30, 68, 48, 54, 66, 32, 64), z("green", 11, 66, 18, 90, 18), z("green", 11, 78, 6, 78, 30)),
   // The ball, and which way it goes.
@@ -82,6 +86,7 @@ const RULES: Readonly<Record<string, string>> = {
   bodies: sign(...[[48, 24], [26, 68], [70, 68]].map(([x, y]) => at(x!, y!, 1, 0, m("umber", 0, -20, 16, -12, 20, 4, 12, 18, 0, 21, -12, 18, -20, 4, -16, -12) + l(0, -18, 0, 20) + l(-16, -7, 0, -10, 16, -7)))),
   // A pot on the boil.
   heats: sign(L(8, 26, 38, 20, 28, 30, 18, 24, 6), L(8, 48, 38, 42, 28, 54, 18, 48, 6), L(8, 70, 38, 64, 28, 76, 18, 70, 6), m("red", 7, 48, 7, 48, 89, 48, 89, 48, 82, 74, 62, 90, 34, 90, 14, 74)),
+  measures: LEAF,
   // Four rings of a long body from above, and the legs of each.
   pairs: sign(...[17, 38, 59, 80].map((x) => L(7, x, 40, x - 7, 24, x - 1, 7) + L(7, x, 56, x - 7, 72, x - 1, 89)), ...[80, 59, 38, 17].map((x) => m("umber", x - 12, 48, x - 9, 35, x + 4, 33, x + 12, 48, x + 4, 63, x - 9, 61))),
   // A great ball with straw in it.
@@ -234,6 +239,8 @@ const STATES: Readonly<Record<string, string>> = {
   knees: sign(w("umber", 16, 40, 62, 68, 64, 72, 90), w("umber", 16, 40, 62, 36, 84, 10, 87), w("green", 26, 40, 34, 40, 64), w("bone", 11, 46, 42, 68, 38, 78, 26), head(40, 16, 13)),
   toCast: sign(at(19, 2, 0.8, 0, both(husk())), at(27, 72, 0.7, 0, nudge("umber"))),
   toNext: sign(at(-8, -3, 1.06, 0, egg(68)), at(27, 72, 0.7, 0, nudge("umber"))),
+  // So many shells one behind the other.
+  shellsLeft: sign(at(-16, 12, 0.8, 0, egg(40)), at(46, 12, 0.8, 0, egg(40)), egg(48, "bone")),
   // A shell, and the line no blow gets under.
   strikesFirst: sign(egg(48, "bone"), m("umber", 28, 62, 28, 62, 48, 60, 68, 62, 68, 62, 62, 76, 48, 87, 34, 76), L(9, 8, 62, 88, 62)),
   // Parted down the middle.

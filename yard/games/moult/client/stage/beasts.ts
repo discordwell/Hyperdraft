@@ -168,22 +168,22 @@ export const BEASTS: Readonly<Record<string, Beast>> = {
   },
   // Hind legs to the ground and its forehead to the ball: it leans, and what it leans on goes. It is never quick.
   dor: {
-    ...PLAIN, breath: [4300, 0.014], heavy: 0.3, hurt: { x: -0.03, rear: 0.04, shake: 0.006 }, falls: { ...over, ms: 1500, lands: 0.6, force: 1, how: "sinks" },
+    ...PLAIN, breath: [4300, 0.014], heavy: 0.3, hurt: { x: -0.03, rear: 0.04, shake: 0.006 }, falls: { ...over, pose: "dead", ms: 1500, lands: 0.6, force: 1, how: "sinks" },
     moves: {
-      rolls: quiet({ wind: 460, stay: 240, poses: ["rest", "rest"], draw: { x: 0.05, rear: 0.1, sy: 0.97 }, hit: { x: -0.1, lean: 0.12, rear: -0.08 } }),
-      butts: rush({ wind: 340, wait: 90, go: 210, stop: 140, stay: 90, back: 520, step: 1.05, draw: { x: -0.08, sy: 0.93, rear: 0.08 }, hit: { lean: 0.12, rear: -0.1 }, poses: ["rest", "rest"], mark: "butt", at: 0.45, force: 0.8 }),
-      over: rush({ wind: 480, wait: 120, go: 300, stop: 200, stay: 160, back: 620, step: 1, draw: { x: 0.06, rear: 0.14, sy: 0.95 }, hit: { lean: 0.16, rear: -0.12 }, poses: ["rest", "rest"], mark: "press", at: 0.6, force: 1 }),
-      butts_over: rush({ wind: 380, wait: 100, go: 240, stop: 160, stay: 120, back: 620, step: 1.05, draw: { x: -0.08, sy: 0.93, rear: 0.1 }, hit: { lean: 0.15, rear: -0.12 }, poses: ["rest", "rest"], mark: "press", at: 0.55, force: 1 }),
+      rolls: quiet({ wind: 460, stay: 240, poses: ["rest", "rolls"], draw: { x: 0.05, rear: 0.1, sy: 0.97 }, hit: { x: -0.1, lean: 0.12, rear: -0.08 } }),
+      butts: rush({ wind: 340, wait: 90, go: 210, stop: 140, stay: 90, back: 520, step: 1.05, draw: { x: -0.08, sy: 0.93, rear: 0.08 }, hit: { lean: 0.12, rear: -0.1 }, poses: ["rest", "shove"], mark: "butt", at: 0.45, force: 0.8 }),
+      over: rush({ wind: 480, wait: 120, go: 300, stop: 200, stay: 160, back: 620, step: 1, draw: { x: 0.06, rear: 0.14, sy: 0.95 }, hit: { lean: 0.16, rear: -0.12 }, poses: ["rest", "shove"], mark: "press", at: 0.6, force: 1 }),
+      butts_over: rush({ wind: 380, wait: 100, go: 240, stop: 160, stay: 120, back: 620, step: 1.05, draw: { x: -0.08, sy: 0.93, rear: 0.1 }, hit: { lean: 0.15, rear: -0.12 }, poses: ["rest", "shove"], mark: "press", at: 0.55, force: 1 }),
     },
   },
   // It runs over her and she is under it for as long as it has legs; hit, all of it ripples, and it is where it was.
   forty_legs: {
-    ...PLAIN, breath: [1700, 0.01], heavy: 0.7, hurt: { x: -0.05, bend: -0.1, shake: 0.02 }, falls: { ...crumple, ms: 1500, to: { sy: 0.5, sx: 1.08, bend: 0.2 }, lands: 0.6, force: 0.8, how: "sinks" },
+    ...PLAIN, breath: [1700, 0.01], heavy: 0.7, hurt: { x: -0.05, bend: -0.1, shake: 0.02 }, falls: { ...crumple, pose: "dead", ms: 1500, to: { sy: 0.5, sx: 1.08, bend: 0.2 }, lands: 0.6, force: 0.8, how: "sinks" },
     moves: {
-      runs: rush({ wind: 260, wait: 60, go: 200, stop: 60, stay: 60, back: 520, step: 1.15, draw: { x: -0.12, rear: 0.12, sy: 0.96 }, hit: { x: 0.1, lean: 0.16, sy: 0.92 }, poses: ["rest", "rest"], mark: "rake", at: 0.35, force: 0.4 }),
-      turns: rush({ wind: 320, wait: 40, go: 200, stop: 60, stay: 60, back: 520, step: 1.15, draw: { x: -0.16, rear: -0.08, sy: 0.94 }, hit: { x: 0.12, lean: 0.12, sy: 0.92 }, poses: ["rest", "rest"], mark: "rake", at: 0.5, force: 0.42 }),
+      runs: rush({ wind: 260, wait: 60, go: 200, stop: 60, stay: 60, back: 520, step: 1.15, draw: { x: -0.12, rear: 0.12, sy: 0.96 }, hit: { x: 0.1, lean: 0.16, sy: 0.92 }, poses: ["rest", "runs"], mark: "rake", at: 0.35, force: 0.4 }),
+      turns: rush({ wind: 320, wait: 40, go: 200, stop: 60, stay: 60, back: 520, step: 1.15, draw: { x: -0.16, rear: -0.08, sy: 0.94 }, hit: { x: 0.12, lean: 0.12, sy: 0.92 }, poses: ["rest", "runs"], mark: "rake", at: 0.5, force: 0.42 }),
       sheds: quiet({ wind: 520, stay: 260, poses: ["rest", "rest"], draw: { sy: 0.9, shake: 0.012 }, hit: { sy: 1.03, rear: 0.08 } }),
-      lunge: rush({ wind: 80, wait: 0, go: 150, stop: 50, back: 420, step: 1.1, hit: { lean: 0.16, x: 0.06 }, poses: ["rest", "rest"], mark: "rake", force: 0.35 }),
+      lunge: rush({ wind: 80, wait: 0, go: 150, stop: 50, back: 420, step: 1.1, hit: { lean: 0.16, x: 0.06 }, poses: ["rest", "runs"], mark: "rake", force: 0.35 }),
     },
   },
   // Swings in sideways, works at a joint with its head, and backs off carrying something; hit, it drops a yard and climbs again.

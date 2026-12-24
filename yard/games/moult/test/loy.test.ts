@@ -235,7 +235,7 @@ describe("a shell he gets into", () => {
   };
   const beaten = (state: GameState): GameState => { Object.assign(enc(state).player, { energy: 9 }); enc(state).player.statuses.grit = 900; enc(state).enemies[0]!.block = 0; return act(state, "play"); };
   // Robber and Hornet each went to one card before he had had a turn in them, and he cost a good deck 3 health (2026-12-23, five starts by hand).
-  it.each(["number_nine", "robber", "victualler", "stag", "wallfish", "hornet"])("does not break until he has had a turn in it, and that is one turn: %s", (id) => {
+  it.each(["number_nine", "robber", "victualler", "stag", "wallfish", "hornet", "dor", "forty_legs", "upholsterer"])("does not break until he has had a turn in it, and that is one turn: %s", (id) => {
     let state = into(`loy_${id}`);
     const { maxHp } = enc(state).enemies[0]!, health = state.run.hp;
     expect(signsOn(state)["keeps"]).toMatchObject({ n: Math.ceil(maxHp / 4), says: `That is ${Math.ceil(maxHp / 4)}, until Loy has had a turn in it.` });

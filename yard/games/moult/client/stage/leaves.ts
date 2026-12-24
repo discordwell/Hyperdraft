@@ -4,6 +4,7 @@ import type { Pic } from "./pictures.ts";
 
 /** The bestiary's figures, by the names the painted ones have (pictures.ts). */
 export const LEAVES: Readonly<Record<string, Pic>> = {
+  "cast/dor-ball": { url: new URL("../pictures/book/cast/dor-ball.webp", import.meta.url).href, w: 800, h: 794, foot: [0.495, 0.999], tall: 0.923 },
   "cast/fallen": { url: new URL("../pictures/book/cast/fallen.webp", import.meta.url).href, w: 1019, h: 658, foot: [0.5, 0.985], tall: 0.74 },
   "cast/front": { url: new URL("../pictures/book/cast/front.webp", import.meta.url).href, w: 782, h: 792, foot: [0.5, 0.999], tall: 0.921, order: new URL("../pictures/book/cast/front.order.webp", import.meta.url).href, pen: new URL("../pictures/book/cast/front.pen.webp", import.meta.url).href },
   "cast/stand": { url: new URL("../pictures/book/cast/stand.webp", import.meta.url).href, w: 712, h: 866, foot: [0.42, 0.985], tall: 0.921 },
@@ -30,7 +31,10 @@ export const LEAVES: Readonly<Record<string, Pic>> = {
   "foe/death-watch/rest": { url: new URL("../pictures/book/foe/death-watch/rest.webp", import.meta.url).href, w: 1478, h: 916, foot: [0.356, 0.999], tall: 1, arm: [{ url: new URL("../pictures/book/foe/death-watch/rest.beetle.webp", import.meta.url).href, pin: [0.535, 0.349], tip: [0.101, 0.764], share: 1 }, { url: new URL("../pictures/book/foe/death-watch/rest.beam.webp", import.meta.url).href, pin: [0.677, 0.328], share: 0 }] },
   "foe/doorhead/open": { url: new URL("../pictures/book/foe/doorhead/open.webp", import.meta.url).href, w: 1267, h: 933, foot: [0.6, 0.999], tall: 0.98 },
   "foe/doorhead/rest": { url: new URL("../pictures/book/foe/doorhead/rest.webp", import.meta.url).href, w: 1080, h: 968, foot: [0.5, 0.999], tall: 1 },
-  "foe/dor/rest": { url: new URL("../pictures/book/foe/dor/rest.webp", import.meta.url).href, w: 1230, h: 860, foot: [0.4, 0.985], tall: 1 },
+  "foe/dor/dead": { url: new URL("../pictures/book/foe/dor/dead.webp", import.meta.url).href, w: 1113, h: 841, foot: [0.57, 0.999], tall: 0.978 },
+  "foe/dor/rest": { url: new URL("../pictures/book/foe/dor/rest.webp", import.meta.url).href, w: 1230, h: 860, foot: [0.4, 0.992], tall: 1 },
+  "foe/dor/rolls": { url: new URL("../pictures/book/foe/dor/rolls.webp", import.meta.url).href, w: 1629, h: 669, foot: [0.679, 0.999], tall: 0.778 },
+  "foe/dor/shove": { url: new URL("../pictures/book/foe/dor/shove.webp", import.meta.url).href, w: 1240, h: 781, foot: [0.5, 0.999], tall: 0.909 },
   "foe/dowager-1/rest": { url: new URL("../pictures/book/foe/dowager-1/rest.webp", import.meta.url).href, w: 527, h: 1032, foot: [0.499, 0.999], tall: 0.55 },
   "foe/dowager-empty-1/rest": { url: new URL("../pictures/book/foe/dowager-empty-1/rest.webp", import.meta.url).href, w: 527, h: 1032, foot: [0.499, 0.999], tall: 0.55 },
   "foe/dowager-2/rest": { url: new URL("../pictures/book/foe/dowager-2/rest.webp", import.meta.url).href, w: 955, h: 1176, foot: [0.491, 0.999], tall: 1 },
@@ -40,6 +44,9 @@ export const LEAVES: Readonly<Record<string, Pic>> = {
   "foe/earwig-young/rest": { url: new URL("../pictures/book/foe/earwig-young/rest.webp", import.meta.url).href, w: 669, h: 215, foot: [0.494, 0.999], tall: 1 },
   "foe/earwig/bare": { url: new URL("../pictures/book/foe/earwig/bare.webp", import.meta.url).href, w: 1172, h: 783, foot: [0.503, 0.999], tall: 0.911 },
   "foe/earwig/rest": { url: new URL("../pictures/book/foe/earwig/rest.webp", import.meta.url).href, w: 1279, h: 860, foot: [0.458, 0.999], tall: 1 },
+  "foe/forty-legs/few": { url: new URL("../pictures/book/foe/forty-legs/few.webp", import.meta.url).href, w: 1238, h: 875, foot: [0.515, 0.999], tall: 1.018 },
+  "foe/forty-legs/rest": { url: new URL("../pictures/book/foe/forty-legs/rest.webp", import.meta.url).href, w: 1276, h: 860, foot: [0.58, 0.999], tall: 1 },
+  "foe/forty-legs/runs": { url: new URL("../pictures/book/foe/forty-legs/runs.webp", import.meta.url).href, w: 1291, h: 601, foot: [0.45, 0.999], tall: 0.698 },
   "foe/grub/rest": { url: new URL("../pictures/book/foe/grub/rest.webp", import.meta.url).href, w: 427, h: 301, foot: [0.669, 0.999], tall: 1 },
   "foe/headsman/rest": { url: new URL("../pictures/book/foe/headsman/rest.webp", import.meta.url).href, w: 1060, h: 988, foot: [0.563, 0.999], tall: 1 },
   "foe/hornet/carries": { url: new URL("../pictures/book/foe/hornet/carries.webp", import.meta.url).href, w: 1374, h: 1056, foot: [0.62, 0.999], tall: 1.089 },
