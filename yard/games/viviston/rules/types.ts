@@ -136,7 +136,7 @@ export type Group = {
   readonly foes: readonly string[];
   /** These are not there as the fight begins: each comes in with its turn (asked for so, 2026-12-23: not all of them at once, in about every third fight). */
   readonly arrives?: readonly Arrives[];
-  /** So many ships come back in it: those that have cost her the most blood in this run, the worst last. Where fewer have, these (asked for so, 2026-12-23). */
+  /** So many ships come back in it: those that have cost her the most blood in this run, the worst last. Where fewer have, these (asked for so, 2026-12-23). On Hard every one with a name that she has broken, and so many at the least (`comesBack`; asked for so, 2026-12-24). */
   readonly back?: readonly string[];
 };
 /** A ship that comes back, and the blood it has cost her. */
@@ -316,7 +316,7 @@ export type Place =
   /** `wounds`: what she died with, bow to stern; none where she arrived. */
   | { readonly at: "end"; readonly won: boolean; readonly wounds: readonly number[] };
 
-/** One line of what happened to her, for the last pages, the voices and the tables; the rules never read it. */
+/** One line of what happened to her, for the last pages, the voices and the tables; the rules read only which ships she has broken (`comesBack`). */
 export type Line = { readonly act: number; readonly day: number } & (
   | { readonly what: "joined"; readonly id: string; readonly from: string }
   | { readonly what: "furthered"; readonly id: string; readonly way: Way }
@@ -369,6 +369,8 @@ export type RunState = {
   readonly dice: Dice;
   /** The group that lies before the city at the end of the last act, known from the first day (asked for so, 2026-12-24). A run saved before that has none, and its last act draws one as it begins. */
   readonly last?: string;
+  /** On Hard another of them lies behind it, and comes as soon as that one is broken: nothing is mended between the two (asked for so, 2026-12-24). A run saved before that has none, and ends with the first. */
+  readonly second?: string;
   /** From 1. */
   act: number;
   /** From 1: the day it is. */

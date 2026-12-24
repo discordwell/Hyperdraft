@@ -39,3 +39,13 @@ it("whatever takes hull off it makes the blow smaller at once, and for each twel
   expect(over(hit)).toBe(fifth(hit)); expect(over(hit)).toBeLessThan(fifth(was));
   expect(hit.things.filter((x) => x.kind === "wreck" && x.of === "sentence")).toHaveLength(1);
 });
+
+it("comes apart in seven pieces on Hard, no more than one in a turn: what is over is lost, and the next turn takes the next", () => {
+  const strong = (s: State): State => ({ ...s, arms: s.arms.map((a) => ({ ...a, on: "f1", grip: 999 })) }), left = [480, 400, 320, 240];
+  expect(end(strong(meet())).over).toBe("won");
+  let s = meet({ hard: true });
+  for (const hull of left) { s = end(strong(s)); expect(s.foes[0]!.hull).toBe(hull); }
+  // Less than a piece leaves the rest of it for the next turn, and no more.
+  s = end({ ...strong(s), arms: s.arms.map((a) => ({ ...a, on: "f1", grip: 30 })) }); expect(s.foes[0]!.hull).toBe(210);
+  s = end(strong(s)); expect(s.foes[0]!.hull).toBe(160);
+});

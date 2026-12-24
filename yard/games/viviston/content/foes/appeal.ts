@@ -1,6 +1,7 @@
 // Appeal, the other ship at the end of the last act: every case is heard again (asked for so, 2026-12-23). The three ships that
 // cost her the most blood in this run stand in it, the worst one last (rules/reckon.ts, `comesBack`), and it lets them out one after
-// the other. It strikes nobody and nothing of ours hurts it: its hull is how many of them there still are.
+// the other. It strikes nobody and nothing of ours hurts it: its hull is how many of them there still are. On Hard every ship with a name that she
+// broke in this run is among them (asked for so, 2026-12-24): so from the first map on, which of them does she want to meet again?
 
 import { type Act, type C, foe, type FoeKind, repays, type SeenFoe } from "../../fight/types.ts";
 
@@ -17,10 +18,12 @@ const out = (c: C): readonly SeenFoe[] => c.s.foes.filter(again);
 /** How many of them there still are, let out or not. */
 const left = (c: C): number => (c.s.comes ?? []).length + out(c).length;
 
+const AGAIN = "They hit {harder} harder. Each one you break gives back half the blood it took. Unless Appeal is caught, none of them can be.";
 /** What hurt you before, and can you hold one ship while you break another? */
 export const appeal = foe({
   act: 3, hull: 3, tally: true, counted: true, lets: true, pull: 16, wreck: 20, parts: [], n: { ships: 3, harder: 8, weighs: 20 }, meek: true,
-  text: "Caught or not, it lets out the {ships:word} ships that hurt you most in this run, a new one each turn. They hit {harder} harder. Each one you break gives back half the blood it took. Unless Appeal is caught, none of them can be.",
+  text: `Caught or not, it lets out the {ships:word} ships that hurt you most in this run, a new one each turn. ${AGAIN}`,
+  hard: { text: `Caught or not, it lets out every ship with a name that you broke in this run, a new one each turn. If they are fewer than {ships:word}, the ones that hurt you most come too. ${AGAIN}` },
   // Held, it let nobody out: with a hand on it that never tires and the ships before the next one broken, the fight stood still for good (asked for so, 2026-12-24).
   plan: (_f, _turn, _roll, _n, c): readonly Act[] => ((c.s.comes ?? []).length > 0 ? [{ t: "sends", always: true }] : []),
   does: { sends: { text: "Lets the next one out.", run: (c) => { for (const x of c.s.comes ?? []) c.comesIn(x.slot, x.in - 1); } } },

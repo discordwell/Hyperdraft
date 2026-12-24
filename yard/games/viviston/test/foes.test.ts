@@ -6,7 +6,7 @@ import { KINDS } from "../content/foes.ts";
 import type { Json } from "../rules/types.ts";
 import type { State } from "../fight/types.ts";
 import { tell, textOf } from "../fight/words.ts";
-import { can, forecast, keys, step } from "../fight/engine.ts";
+import { can, Fight, forecast, keys, step } from "../fight/engine.ts";
 import { ask, board, end, events, K, press } from "./board.ts";
 
 type Seen = { readonly t: string; readonly id?: string; readonly by?: string; readonly act?: string };
@@ -304,4 +304,22 @@ it("the Eclipse puts out a light on its turn though it is caught, and none when 
   expect([on(83).lights, on(20).lights]).toEqual([19, 20]);
   // It is named with it, for its disc shuts in that moment: nothing said whose doing it was, and the disc stayed where it was (2026-12-24).
   expect((events(held(83), "end") as readonly Seen[]).filter((e) => e.t === "dark").map((e) => e.by)).toEqual(["f1"]);
+});
+
+it("on Hard a shutter that a hand holds pulls twice as hard with each turn it is held, and as at first again after a turn without one", () => {
+  const meet = (o: { readonly hard?: true }): State => board({ hand: ["palm:99", "palm:1"], foes: ["everythingInItsPlace", "station", "station"], blood: 9999, on: { a0: "f2", a1: "f3" }, ...o });
+  let s = meet({ hard: true });
+  const pulls = (x: State): number[] => ["f2", "f3"].map((id) => new Fight(K, x).pullOf(x.foes.find((f) => f.id === id)!)), [one = 0] = pulls(s), stays = (x: State): State => ({ ...x, foes: x.foes.map((f) => ({ ...f, hull: f.max })), arms: x.arms.map((a) => (a.id === "a0" ? { ...a, on: "f2", grip: 1 } : a.id === "a1" ? { ...a, on: "f3", grip: 1 } : a)) });
+  expect(pulls(stays(end(stays(meet({})))))).toEqual([one, one]);
+  s = stays(s); expect(pulls(s)).toEqual([one, one]);
+  // A hand too weak to catch it holds it shut as well, and it pulls harder for that one too.
+  s = stays(end(s)); expect(pulls(s)).toEqual([2 * one, 2 * one]);
+  s = stays(end(s)); expect(pulls(s)).toEqual([4 * one, 4 * one]);
+  s = end({ ...s, arms: s.arms.map((a) => (a.id === "a0" ? { ...a, on: null } : a)) }); expect(pulls(s)).toEqual([one, 8 * one]);
+});
+it("on Hard Absolute breaks a fifth at a time, one in a turn at the most", () => {
+  const strong = (x: State): State => ({ ...x, arms: x.arms.map((a) => ({ ...a, on: "f1", grip: 999 })) });
+  let s = board({ hand: ["palm:1"], foes: ["everythingInItsPlace", "station"], blood: 9999, hard: true }); const seen: number[] = [];
+  for (let i = 0; i < 9 && s.over === null; i++) { s = end(strong(s)); seen.push(s.foes.find((f) => f.kind === "everythingInItsPlace")?.hull ?? 0); }
+  expect([seen, s.over]).toEqual([[204, 153, 102, 51, 0], "won"]);
 });
