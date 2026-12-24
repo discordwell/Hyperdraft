@@ -1170,6 +1170,8 @@ function lineBeats(e: Mech, cue: EventCue, at: At): readonly Beat[] {
       return [stamp(HERO, "closing"), hold(HOLD.closing, at.level)];
     case LINE_EV.spotDone:
       return [{ beat: "sound", ...TRICK }, ...thrownBy(e, cue, at), ...trickHold(e, cue, at)];
+    case LINE_EV.spotLost:
+      return [{ beat: "sound", sound: "mark.sanded", rate: 1.15, gain: -6 }];
     case LINE_EV.spotMoved:
       return movedBeats(e, cue, at);
     case LINE_EV.held:
