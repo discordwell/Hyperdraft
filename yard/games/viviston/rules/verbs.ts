@@ -8,7 +8,6 @@ import type { Arm, Came, Card, CardInDeck, Face, Family, Person, Rarity, Rules, 
 /** What a verb may look at when it is weighed, or asked whether it can be done. */
 export type Look = {
   readonly act: number;
-  readonly acts: number;
   readonly blood: number;
   readonly bloodMax: number;
   readonly containers: number;
@@ -19,6 +18,8 @@ export type Look = {
   readonly dark: number;
   /** What she can still be told of: there is one ahead, and she does not know. */
   readonly knowable: readonly string[];
+  /** Whether somebody who is promised now can still come back. */
+  comes(id: string): boolean;
   readonly deck: readonly CardInDeck[];
   readonly people: readonly string[];
   readonly arms: readonly string[];

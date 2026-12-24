@@ -59,7 +59,7 @@ function armsIn(host: HTMLElement): Arms {
   void theArms().then(async (m) => { it = await m.armsOn(behind, front); if (gone) return it.dispose(); if (size !== null) it.size(...size); /* a page that stands still asks only once */ if (last !== null) it.draw(...last); front.dataset['arms'] = 'there'; }, (e: unknown) => console.warn('her arms did not come', e));
   return {
     draw(arms, now, calm, over) { last = [arms, now, calm, over]; atWork.arms = arms; it?.draw(arms, now, calm); if (over !== undefined && over.length > 0) cover(); shields?.draw(over ?? [], now, calm); },
-    there: () => it !== null, web: (id) => it?.web?.(id) ?? null, heel: (id) => it?.heel?.(id) ?? null, plus: (id, far) => it?.plus?.(id, far) ?? null, ends: (id) => it?.ends?.(id) ?? null, spans: (...asks) => it?.spans?.(...asks) ?? null, feet: () => it?.feet?.() ?? null,
+    there: () => it !== null, web: (id) => it?.web?.(id) ?? null, heel: (id) => it?.heel?.(id) ?? null, plus: (id, far) => it?.plus?.(id, far) ?? null, ends: (id) => it?.ends?.(id) ?? null, off: (id, at) => it?.off?.(id, at) ?? null, spans: (...asks) => it?.spans?.(...asks) ?? null, feet: () => it?.feet?.() ?? null,
     size(...all) { size = all; it?.size(...all); shields?.size(...all); },
     dispose() { gone = true; if (atWork.arms === last?.[0]) atWork.arms = []; behind.remove(); front.remove(); it?.dispose(); shields?.dispose(); },
   };

@@ -11,7 +11,7 @@ import { die, newDice, pick, some, whole } from "./dice.ts";
 import { type FightAct, type FightResult, TAKE_BACK } from "./fight-door.ts";
 import { dealNo, homeNo, type Observation, observe, quietNo, thingNo } from "./observe.ts";
 import { asked, choiceNo, daysCost, daysMore, eatOf, fedBy, freeRacks, furtherable, grafted, healOf, homeFor, joinedParts, meetingOf, pickable, relitAt, rulesOf, untold } from "./reckon.ts";
-import { comeBack } from "./returns.ts";
+import { comeBack, promised } from "./returns.ts";
 import { gripOf, type Hands, lastTaken, strongest } from "./run-verbs.ts";
 import { anySignal, isShown, layGraveyard, layLifeboat, layPort, layWhole, layWrecks, mayRefuse, prisoner, show, shownAt, somebodies, somebody } from "./stock.ts";
 import type { Act, Ask, Asker, Came, CardInDeck, CardOffer, Deal, Did, Difficulty, Known, Line, Moment, Place, Rank, Refused, RunEvent, RunState, Signal, Stepped, Stop, Tally, Thing, Unasked, Use, Way, Wreck } from "./types.ts";
@@ -852,8 +852,7 @@ class Work {
   /** Somebody is to come back. */
   promise(id: string): void {
     const { s, book } = this;
-    if (s.shown.signals.includes(id) || [...s.promises, ...s.returns].some((p) => p.id === id)) return;
-    s.promises.push({ id, act: s.act });
+    if (!promised(book, s, id)) return;
     // Whoever is to come by it is met nowhere else before.
     const brings = book.signals[id]?.choices.flatMap((c) => c.gain.filter((g) => g.v === "gain").map((g) => String(g["id"]))) ?? [];
     s.shown.people = [...new Set([...s.shown.people, ...brings])];

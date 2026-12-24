@@ -8,7 +8,7 @@ import { createReplayer } from "../../../packages/shell/src/stage/timeline.ts";
 import { ManualClock } from "../../../packages/shell/test/fixture/replayer.ts";
 import type { Fought, Model, Shape } from "../client/engine.ts";
 import { FIGHT, engine, fightKeys } from "../client/engine.ts";
-import type { Reach, Spot } from "../client/fight/arms-types.ts";
+import type { Arms, Reach, Spot } from "../client/fight/arms-types.ts";
 import { C } from "../client/fight/ink.ts";
 import { beside } from "../client/fight/marks.ts";
 import { rules } from "../client/fight/rules.ts";
@@ -20,6 +20,7 @@ import { mouthOf } from "../look/ships.ts";
 import type { Goes, Living, Shown, Stage } from "../client/fight/stage.ts";
 import { runAt } from "../client/lesson/table.ts";
 import { skins } from "../client/theme.ts";
+import { PARTS } from "../content/cards.ts";
 import { KINDS } from "../content/foes.ts";
 import { does } from "../client/fight/foretell.ts";
 import { Givers } from "../client/fight/given.ts";
@@ -120,14 +121,16 @@ const lying = (w: number, h: number): { readonly place: (id: string) => Mark | n
 };
 /** Where the wrist of a hand on a ship is drawn, if that is not where the hand is. */
 let heel: ((id: string) => Spot | null) | null = null;
+/** How far a place is from a hand as it is drawn, from its arm and from its palm; without it none is drawn. */
+let off: NonNullable<Arms["off"]> | null = null;
 let rests = false, stacks = false, glows: Readonly<Record<string, number>> = {};
 // One test that failed with the new look on left it on for the next ten, and they failed for it (2026-12-23).
-afterEach(() => { rests = stacks = whole = backed = painted = coming = false; astray = 0; glows = {}; heel = null; cargo = new Map(); hush(false); });
+afterEach(() => { rests = stacks = whole = backed = painted = coming = false; astray = 0; glows = {}; heel = off = null; cargo = new Map(); hush(false); });
 function up(w = 1728, h = 934, phone = false, calm = true): Stage {
   const k = w / 1728, lay = lying(w, h);
   const stage = new Made({ dataset: {}, style: {}, append: () => undefined, replaceChildren: () => undefined, querySelector: () => null, querySelectorAll: () => [] } as unknown as HTMLElement, {
     rules, calm, say: () => undefined, act: (key: string) => void done.push(key), note: (what: { readonly text: string } | null) => { noted = what?.text ?? null; return true; }, tell: (what: ({ readonly told: { readonly title: string } } & NonNullable<typeof asks>) | null) => { card = what?.told.title ?? null; asks = what; }, city: null, living: (now: Living, goes: Goes) => { if (lit.at(-1) !== now.lights) lit.push(now.lights); bar = { now, goes }; },
-    her: { place: (id: string) => (cargo.get(id) ?? (painted || rests ? lay.place(id) : id.startsWith("rib:") ? { x: (1100 - 140 * +id.slice(4) + astray) * k, y: 0.58 * h, r: 40 * k } : null)), coming: () => coming, under: (x: number) => (painted || rests ? { ...lay.under(x), nx: 0, ny: -1, tone: 0 } : backed ? { x, y: 0.53 * h, nx: 0, ny: -1, tone: 0 } : null), canvas: () => null, grasps: whole, get stacks() { return stacks; }, arms: (host: HTMLElement) => (whole ? { ...makeArms(host, () => null), ...(heel === null ? {} : { heel, along: (id: string, far: number) => { const q = heel?.(id); return q == null ? null : { x: q.x - 0.4 * far, y: q.y + 0.9 * far }; } }), draw: (arms: readonly Reach[]) => { reached = arms; } } : makeArms(host, () => null)), get rests() { return rests; }, tell: (what: { readonly lights?: typeof glows }) => { glows = what.lights ?? glows; }, boxes: () => [...cargo.keys()].filter((id) => id.startsWith("box:")), paint: (id: string) => (cargo.has(id) ? `paint of ${id}` : null), lifted: () => undefined },
+    her: { place: (id: string) => (cargo.get(id) ?? (painted || rests ? lay.place(id) : id.startsWith("rib:") ? { x: (1100 - 140 * +id.slice(4) + astray) * k, y: 0.58 * h, r: 40 * k } : null)), coming: () => coming, under: (x: number) => (painted || rests ? { ...lay.under(x), nx: 0, ny: -1, tone: 0 } : backed ? { x, y: 0.53 * h, nx: 0, ny: -1, tone: 0 } : null), canvas: () => null, grasps: whole, get stacks() { return stacks; }, arms: (host: HTMLElement) => (whole ? { ...makeArms(host, () => null), off: (id: string, at: Spot) => off?.(id, at) ?? null, ...(off === null ? {} : { ends: (id: string) => { const r = reached.find((q) => q.id === id); return r === undefined ? null : { foot: r.root, elbow: r.root, hand: r.palm }; } }), ...(heel === null ? {} : { heel, along: (id: string, far: number) => { const q = heel?.(id); return q == null ? null : { x: q.x - 0.4 * far, y: q.y + 0.9 * far }; } }), draw: (arms: readonly Reach[]) => { reached = arms; } } : makeArms(host, () => null)), get rests() { return rests; }, tell: (what: { readonly lights?: typeof glows }) => { glows = what.lights ?? glows; }, boxes: () => [...cargo.keys()].filter((id) => id.startsWith("box:")), paint: (id: string) => (cargo.has(id) ? `paint of ${id}` : null), lifted: () => undefined },
   } as unknown as ConstructorParameters<typeof Stage>[1]);
   stage.size(w, h, phone ? 34 : painted || rests ? 54 * k : 54, phone);
   return stage;
@@ -1135,6 +1138,65 @@ test("while her hands still change places after a turn, or one comes home, a pre
     expect([...wrong], `${key} at ${w}`).toEqual([]);
     stage.dispose();
   }
+});
+
+// "I pulled at a hand; nothing moved, I had the ship under it. At the wrist it came." And: "I wanted one to let go, and found no way." (a stranger, 2026-12-24)
+/** The hands as they were told to be drawn last: each as wide as its palm from the fingers to the wrist, and its arm from there to where it leaves her. */
+const shape: NonNullable<Arms["off"]> = (id, at) => {
+  const r = reached.find((q) => q.id === id); if (r === undefined) return null;
+  const { tip, wrist } = ends(r), far = (a: Spot, b: Spot): number => { const x = b.x - a.x, y = b.y - a.y, t = Math.max(0, Math.min(1, ((at.x - a.x) * x + (at.y - a.y) * y) / (x * x + y * y || 1))); return Math.hypot(at.x - a.x - t * x, at.y - a.y - t * y); };
+  return { hand: Math.max(0, far(tip, wrist) - 0.9 * r.size), arm: Math.max(0, far(wrist, r.root) - 0.3 * r.size), palm: Math.hypot(at.x - r.palm.x, at.y - r.palm.y) };
+};
+/** Its fingers point to what it holds. */
+function ends(r: Reach): { readonly tip: Spot; readonly wrist: Spot } { const long = Math.hypot(r.palm.x - r.root.x, r.palm.y - r.root.y) || 1, x = (r.palm.x - r.root.x) / long, y = (r.palm.y - r.root.y) / long; return { tip: { x: r.palm.x + 1.7 * r.size * x, y: r.palm.y + 1.7 * r.size * y }, wrist: { x: r.palm.x - 1.4 * r.size * x, y: r.palm.y - 1.4 * r.size * y } }; }
+type Pulls = { p(id: string): Spot; legalFor(id: string): readonly Move[]; radius(id: string): number; under(at: Spot): string | null; readonly grab: { readonly by: string; readonly id: string } | null; readonly outlook: { readonly key: string | null } | null };
+
+test("a press at the fingers, the middle, the wrist or the arm of a hand on a ship takes that hand, whatever hand it is, and the ship only where no hand is", async () => {
+  rests = whole = true; off = shape; let kinds = 0;
+  for (const [w, h, phone] of [[1728, 934, false], [844, 390, true]] as const) for (const card of ["palm", ...Object.keys(PARTS)]) {
+    let s: State; try { s = board({ hand: [card, "palm:3"], deck: ["palm"], foes: [{ kind: "picket", acts: [] }, { kind: "cutter", acts: [] }], crates: 4, on: { a0: "f1", a1: "f1" }, turn: 3 }); } catch { continue; }
+    if (s.arms.some((a) => a.on !== "f1")) continue;
+    const stage = up(w, h, phone), seam = stage as unknown as Pulls; stage.finger = phone; await lies(stage, s);
+    for (const r of reached.filter((q) => q.on?.is === "ship")) {
+      const { tip, wrist } = ends(r), arm = { x: (wrist.x + r.root.x) / 2, y: (wrist.y + r.root.y) / 2 };
+      for (const [what, at] of [["fingers", tip], ["middle", r.palm], ["wrist", wrist], ["arm", arm]] as const) {
+        // Another one may lie on it there, and then that one is as near.
+        const least = Math.min(...reached.filter((q) => q.id !== r.id && q.on !== null).map((q) => { const d = shape(q.id, at)!; return what === "arm" ? d.arm : d.hand; })); if (least <= 0) continue;
+        expect(seam.under(at), `${card} at ${w}: the ${what} of ${r.id}`).toBe(r.id);
+        /* some never let go */ if (seam.legalFor(r.id).length === 0) continue;
+        stage.down(at); expect(seam.grab?.by, `${card} at ${w}: pulled at the ${what} of ${r.id}`).toBe(r.id); expect(seam.grab?.id).toBe(r.id); stage.cancel();
+      }
+    }
+    const { x, y } = seam.p("f1"), bare = Array.from({ length: 24 }, (_, i) => ({ x: x + 0.9 * seam.radius("f1") * Math.cos((i * Math.PI) / 12), y: y + 0.9 * seam.radius("f1") * Math.sin((i * Math.PI) / 12) })).filter((q) => reached.every((r) => r.on === null || Math.min(shape(r.id, q)!.hand, shape(r.id, q)!.arm) > 40 * (w / 1728)));
+    expect(bare.length, `${card} at ${w}: there is nowhere to take the ship`).toBeGreaterThan(0); for (const q of bare) expect(seam.under(q), `${card} at ${w}`).toBe("f1");
+    kinds++; stage.dispose();
+  }
+  expect(kinds).toBeGreaterThan(80);
+});
+
+test("a hand pulled off its ship lets go in the empty dark; near the ship it holds on, and one that was put there this turn is free again", async () => {
+  rests = whole = true; off = shape;
+  for (const [w, h, phone] of [[1728, 934, false], [844, 390, true]] as const) for (const caught of [false, true]) {
+    const s = board({ hand: ["palm:3", "palm:4"], deck: ["palm"], foes: [{ kind: "picket", acts: [], ...(caught ? { caught } : {}) }], crates: 4, on: { a0: "f1" }, turn: 3 }), stage = up(w, h, phone), seam = stage as unknown as Pulls; stage.finger = phone; await lies(stage, s);
+    const from = seam.p("a0"), ship = seam.p("f1"), out = seam.radius("f1"), pull = (to: Spot): string | undefined => { const had = done.length; stage.down(from); stage.move({ x: (from.x + to.x) / 2, y: (from.y + to.y) / 2 }); stage.move(to); frame?.(9000); stage.up(to); return done.slice(had)[0]; };
+    for (const [x, y] of [[-1, 0], [1, 0]] as const) expect(pull({ x: ship.x + x * (out + 110 * (w / 1728)), y: ship.y + y * out }), `${w}, caught ${caught}`).toBe("drop:a0");
+    expect(pull({ x: ship.x, y: ship.y - 0.8 * out }), "still inside its ring").toBeUndefined();
+    stage.dispose();
+  }
+});
+
+test("where no free hand can do anything the hands that hold loosen, all of them and in the same way; else only the one under the pointer does", async () => {
+  rests = whole = true; off = shape;
+  const loosens = async (o: Parameters<typeof board>[0], at: ((s: Pulls) => Spot) | null, change: (s: State) => void = () => undefined): Promise<ReadonlySet<string>> => {
+    const s = board(o), stage = up(1728, 934, false, false), out = new Set<string>(); change(s); await lies(stage, s); let now = 20000; const draws = (n: number): void => { for (let i = 0; i < n; i++) { frame?.((now += 16)); for (const r of reached) if (r.loose === true) out.add(r.id); } };
+    draws(60); out.clear(); if (at !== null) stage.move(at(stage as unknown as Pulls)); draws(500); stage.dispose(); return out;
+  };
+  const all = { hand: ["palm:5", "palm:5", "palm:5"], foes: [{ kind: "picket", hull: 90, pull: 30, acts: [] }, { kind: "cutter", hull: 90, pull: 30, acts: [] }], crates: 4, on: { a0: "f1", a1: "f1", a2: "f2" }, turn: 3 } as const;
+  expect([...(await loosens(all, null))].sort()).toEqual(["a0", "a1", "a2"]);
+  const free = { ...all, hand: [...all.hand, "palm:4"] }; expect([...(await loosens(free, null))]).toEqual([]);
+  expect([...(await loosens(free, (q) => q.p("a2")))]).toEqual(["a2"]);
+  // Those that were put there this turn have had their say.
+  expect([...(await loosens(all, null, (s) => { for (const a of s.arms) a.acted = true; }))]).toEqual([]);
 });
 
 test("a finger that taps an icon takes nothing up, and one that pulls from there takes up what lies under it", async () => {
@@ -2413,18 +2475,19 @@ test("the middle of the Capstan's chain is halfway from the hook to the mouth of
 
 // "Having a lot of text becomes annoying when you've played the game a bit" (asked for so, 2026-12-23): on the board stand icons and numbers, and pointing explains.
 test("in the new look no sentence stands on the board, and every icon says what it is when it is pointed at", async () => {
-  const first = Object.keys(KINDS).filter((k) => KINDS[k]!.act === 1 || k === "clerk"), others = Object.keys(KINDS).filter((k) => !first.includes(k) && !["everythingInItsPlace", "station", "cable"].includes(k));
+  // Only the first act was asked, and seven ships of the other two had a sentence beside them, the Cable a line over it and each shutter its name (2026-12-24).
+  const alone = Object.keys(KINDS).map((k) => (k === "bumboat" || k === "tagalong" ? [k, "picket"] : k === "properDistance" ? [k, "cable"] : [k]));
   const words: string[] = [], dumb: string[] = [], said = new Set<string>(); let clock = 5000, seen!: { p(id: string): Spot; z: number; hulls: unknown; icons: readonly (Spot & { readonly w: number; readonly h: number; readonly id: string; readonly says: string })[] };
   heel = (id) => { const q = seen.p(id); return { x: q.x - 24 * seen.z, y: q.y + 62 * seen.z }; };
   rests = painted = whole = true;
   try {
-    for (const kinds of [...first.map((k) => (k === "bumboat" || k === "tagalong" ? [k, "picket"] : [k])), ...others.map((k) => [k])]) {
-      const one = first.includes(kinds[0]!); let s = board({ hand: ["palm", "greatArm", "sling"], deck: ["palm", "palm", "palm", "palm"], gone: ["palm"], foes: kinds, on: { a0: "c1", a1: "f1" }, crates: 4, turn: 1, things: [{ kind: "wreck", n: 5, of: "picket" }] });
-      for (let turn = 1; turn <= (one ? 4 : 1) && s.over === null; turn++, s = step(K, s, "end").state) {
-        if (one) for (const f of s.foes) { const { words: left } = rules.signs(s as unknown as Fight, f as unknown as Fight["foes"][number], rules.ends(s as unknown as Fight)); if (left !== null) words.push(`${f.kind}, turn ${turn}, has no icon for: ${left}`); }
+    for (const kinds of alone) {
+      let s = board({ hand: ["palm", "greatArm", "sling"], deck: ["palm", "palm", "palm", "palm"], gone: ["palm"], foes: kinds, on: { a0: "c1", a1: "f1" }, crates: 4, turn: 1, things: [{ kind: "wreck", n: 5, of: "picket" }] });
+      for (let turn = 1; turn <= 4 && s.over === null; turn++, s = step(K, s, "end").state) {
+        for (const f of s.foes) { const { words: left } = rules.signs(s as unknown as Fight, f as unknown as Fight["foes"][number], rules.ends(s as unknown as Fight)); if (left !== null) words.push(`${f.kind}, turn ${turn}, has no icon for: ${left}`); }
         const stage = up(); seen = stage as unknown as typeof seen; seen.hulls = { draw: () => undefined, way: () => null, gun: () => null, breaks: () => undefined, size: () => undefined, dispose: () => undefined, great: (kind: string) => kind === "usualChannels" };
         await lies(stage, s);
-        for (const q of written) if (one && /[a-z]{2}/i.test(q.s) && !(turn === 1 && q.s === "The Harrow")) words.push(`${kinds.join()}, turn ${turn}: "${q.s}"`);
+        for (const q of written) if (/[a-z]{2}/i.test(q.s) && !(turn === 1 && q.s === "The Harrow")) words.push(`${kinds.join()}, turn ${turn}: "${q.s}"`);
         for (const q of [...seen.icons]) {
           stage.move({ x: q.x + q.w / 2, y: q.y + q.h / 2 }); frame?.((clock += 200)); const told = (asks as unknown as { readonly told: { readonly words: string } } | null)?.told.words ?? ""; said.add(q.says);
           if (told === "" || !seen.icons.some((i) => i.says === told)) dumb.push(`${kinds.join()}, turn ${turn}: "${q.says}" is answered with "${told}"`);
@@ -2434,8 +2497,33 @@ test("in the new look no sentence stands on the board, and every icon says what 
     }
   } finally { rests = painted = whole = false; heel = null; }
   expect(words).toEqual([]); expect(dumb).toEqual([]);
-  expect(said.size).toBeGreaterThan(20);
+  expect(said.size).toBeGreaterThan(40);
 }, 120_000);
+
+test("in the new look every act of every ship has an icon, and its number is what then comes of it", () => {
+  const does_ = (kind: string, act: Act): State => board({ hand: ["palm", "palm"], foes: [{ kind, acts: [act] }, "picket"], crates: 3, on: { a0: "c1" } }), asks_ = (s: State): ReturnType<typeof rules.signs> => rules.signs(s as unknown as Fight, s.foes[0] as unknown as Fight["foes"][number], rules.ends(s as unknown as Fight));
+  // Whatever a ship does by itself, also what it comes to only once, and what the fight knows for all of them.
+  const own = Object.entries(KINDS).flatMap(([kind, k]) => Object.entries(k.does ?? {}).flatMap(([t, d]) => (d.text === "" || t === "graze" || t === "haul" || t === "sends" ? [] : [[`${kind}: ${t}`, does_(kind, { t, n: 2, always: true })] as const])));
+  const all = ([{ t: "call", of: "picket" }, { t: "seize", id: "c0" }, { t: "stick", id: "a1" }, { t: "cut", id: "a0", n: 1 }, { t: "lift" }, { t: "mend", n: 1 }, { t: "light" }, { t: "leave" }] as Act[]).map((a) => [a.t, does_("picket", a)] as const);
+  for (const [what, s] of [...own, ...all]) { const { icons, words } = asks_(s); expect(words, what).toBeNull(); expect(icons.length, what).toBeGreaterThan(0); for (const q of icons) expect(ICONS[q.icon], what).toBeDefined(); }
+  expect(own.length).toBeGreaterThan(15);
+  const at = (s: State, icon: string): unknown => { const q = asks_(s).icons.find((x) => x.icon === icon); return q === undefined ? null : [q.n, q.dots]; }, strikes = (s: State): number => s.foes[0]!.acts.filter((a) => a.t === "shot").length;
+  // So many acts are free, and with the first after them there is one blow more.
+  let s = step(K, board({ hand: ["palm", "palm", "palm", "palm"], foes: ["thankYouForWaiting"], crates: 6 }), "end").state; const free: unknown[] = [];
+  for (const id of ["a0", "a1", "a2"]) { free.push([at(s, "answers"), strikes(s)]); s = step(K, s, keys(K, s).find((k) => k.startsWith(`grab:${id}:c`))!).state; }
+  expect([...free, [at(s, "answers"), strikes(s)]]).toEqual([[[2, undefined], 1], [[1, undefined], 1], [[0, undefined], 1], [[0, undefined], 2]]);
+  // So many hands go to sleep, and so many let go.
+  for (const [kind, icon] of [["lightsOutAtNine", "sleeps"], ["wipeYourFeet", "drops"]] as const) for (const on of [{}, { a0: "f1" }, { a0: "f1", a1: "f1" }] as Readonly<Record<string, string>>[]) {
+    let q = board({ hand: ["palm:9", "palm:9"], foes: [kind], crates: 3, on }); q = step(K, q, "end").state; const n = Object.keys(on).length;
+    expect(at(q, icon), `${kind}, ${n} hands hold`).toEqual([n, undefined]); expect(rules.ends(q as unknown as Fight).events.filter((e) => e.t === "letgo" && e.why === "made").length, `${kind}, ${n} let go`).toBe(n);
+  }
+  // Each of the three that Edict forbids, and the one that is the same as out of reach has the icon of that.
+  let e = board({ hand: ["palm"], foes: ["weDontDoThatHere"] }); const forbids: unknown[] = []; for (let turn = 1; turn <= 3; turn++, e = step(K, e, "end").state) forbids.push(asks_(e).icons.map((q) => [q.icon, q.dots]));
+  expect(forbids).toEqual([[["noThrow", undefined]], [["far", 1]], [["noSqueeze", undefined]]]);
+  // The shutter that opens next says so.
+  let w = board({ hand: ["palm"], foes: ["everythingInItsPlace"], blood: 70 }); for (let turn = 0; turn < 5; turn++) w = step(K, w, "end").state;
+  for (const f of w.foes) if (f.kind === "station") expect(rules.signs(w as unknown as Fight, f as unknown as Fight["foes"][number], rules.ends(w as unknown as Fight)).icons.map((q) => [q.icon, q.dots])).toEqual(f.acts.some((a) => a.t === "load") ? [["block", 1]] : []);
+});
 
 // "Having the numbered ring is sufficient for how much grip does it take to catch" (asked for so, 2026-12-23).
 test("in the new look the ring with its number says what catches a ship, it fills as hands take hold, and closes in the colour of what is hers", async () => {
