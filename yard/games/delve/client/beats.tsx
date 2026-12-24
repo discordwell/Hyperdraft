@@ -729,7 +729,7 @@ function paysHealth(e: Of<"hp">, at: At): readonly Beat[] {
  * Guard it has just taken, which stands where the mark comes down till it fades, or its way home from her. The chevrons lay over a "+10",
  * and on the bare floor while the King still stood at her. The replay waits for neither.
  */
-const WAITS = { number: numbers.stands - 300, home: 340 } as const;
+const WAITS = { number: numbers.stands - 220, home: 340 } as const;
 function markWaits(e: Of<"status">, cue: EventCue, at: At): { readonly after?: number } {
   if (e.unit.unit !== "enemy" || e.delta <= 0 || at.level === "off") return {};
   const uid = e.unit.uid as unknown as number, said = before(cue), act = cue.within.find((b) => b.block === "enemyAct");
