@@ -24,7 +24,8 @@ function Drawn(props: Props) {
   const art = useStore().game.art;
   const size = { w: props.w, h: props.h };
   const r = resolveArt(art, props.artKey, size);
-  useHeld(r.status === "drawn" ? standInWaits(art, props.artKey, size) : []);
+  const waits = r.status === "drawn" ? standInWaits(art, props.artKey, size) : [];
+  useHeld(waits);
   const middle = art.middle?.(props.artKey) ?? null;
   const at = props.style?.objectPosition ?? (middle === null ? undefined : middle.map((share) => `${share * 100}%`).join(" "));
   const c = useComing(r.url, () => standInUrl(art, props.artKey, size), { across: props.w, fit: props.fit ?? "cover", ...(typeof at === "string" ? { at } : {}) });
@@ -37,6 +38,8 @@ function Drawn(props: Props) {
       data-art={props.artKey}
       data-art-status={r.status}
       data-art-coming={c.mark}
+      // The files a drawing is still drawn without: the `<img>` itself is whole, and its frame is not.
+      data-art-waits={waits.length === 0 ? undefined : waits.length}
       decoding={c.decoding}
       onLoad={c.onLoad}
       onError={c.onError}
