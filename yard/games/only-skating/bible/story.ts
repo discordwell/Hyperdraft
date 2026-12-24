@@ -479,7 +479,7 @@ const act4: Scene[] = [
     names: { people: ["villain"] },
     lines: [
       // T7 r5 (LN631, finding 5): "eight of them" read as eight gods, and the game has four. Blessing is the screen's word.
-      say("player", "Look what eight blessings did to me.", { when: "the first picture: the four signs in the park's corners go out, one after another, and Velvet's shadow on the white concrete shrinks to her own size; Scuff rolls up under Velvet and holds out her arms, the cut, the crust and the long fingers, on a board with no crack in it" }),
+      say("player", "Look what eight blessings did to me.", { when: "the first picture: the four signs in the park's corners go out, one after another, and Velvet's shadow on the white concrete shrinks to her own size; Scuff rolls up under Velvet and holds out her arms, the cracks, the crust and the long fingers, on a board with no crack in it" }),
       say("villain", "I can't land.", { hint: { cover: null } }),
       say("player", "So don't land."),
       say("sellers", "fine. keep her."),
@@ -659,7 +659,8 @@ export type God = {
 // LN624 (2026-12-19): the owner's pairing of kinds and domains, kept; the four he named stay out of the game (LN266,
 // LN274). No god has a colour, a number, a star or a mark on a body: the research keeps those for the theme's four.
 export const gods = {
-  spin: { name: "the Carver", is: "the god of slaughter, who likes things cut", shape: "a long, thin shape with too many edges, like knives hung on a rack", change: "a thin cut along her forearm that never closes and never bleeds, with dark light in it", bought: { by: "boss-1", what: "the Pay Wagon's cannon" } },
+  // Cracks and no cut: a cut lengthwise on an arm reads as somebody who has hurt herself (the owner's side, 24 December 2026, ADDENDUM-424).
+  spin: { name: "the Carver", is: "the god of slaughter, who likes things cut", shape: "a long, thin shape with too many edges, like knives hung on a rack", change: "fine forking cracks over one hand and up the arm to the shoulder, as in old glaze, with dark light in them", bought: { by: "boss-1", what: "the Pay Wagon's cannon" } },
   grind: { name: "the Scab", is: "the god of rot, who outlasts everything", shape: "a heavy, slow shape crusted like old plaster, that never moves", change: "a grey crust over one elbow and one knee, as hard as plate", bought: { by: "boss-3", what: "the heave in the Deep End's floor" } },
   flip: { name: "the Kick", is: "the god of excess, who never has enough", shape: "a shape that never keeps still, all bright eyes", change: "her eyes catch the dark light, and she cannot keep her feet still", bought: { by: "boss-2", what: "the glowing cleaver" } },
   hands: { name: "the Catch", is: "the god of schemes, who deals", shape: "many long hands reaching out of the dark, each holding something out", change: "her fingers grow a joint too long, and her grip will not let go", bought: { by: "villain", what: "never to fall, long ago; it keeps the Receiver in her" } },

@@ -1003,13 +1003,13 @@ describe("the look as the referee of T6 r5 read it: the Last Park's bare concret
     }
   });
 
-  measured("shows each blessing's change on her at the size she stands in a fight at 1024 x 768, the cut and the eyes in the gods' light (LN577; story 3.3; T6 r5 referee, finding 2)", async () => {
+  measured("shows each blessing's change on her at the size she stands in a fight at 1024 x 768, the cracks and the eyes in the gods' light (LN577; story 3.3; T6 r5 referee, finding 2)", async () => {
     // The story asks each change "small and clear" in every picture (3.3), LN577 that the bargain read as more sinister
     // in what it does to her, and LN526 (5) that every figure reads at the smallest size. The proof stands her as a
     // composed fight does at 1024 x 768 on the two grounds she is seen against (render/sizes.ts CHANGES_AT_FIGHT) and
     // compares each blessed figure with the unblessed one on its row, pixel by pixel (CIE76 in the art check's Lab).
     // A pixel of hers moves when it differs by 20 or more. At the referee's reading the crust moved 59 to 62 pixels and
-    // read (as pads), and the cut moved 45 and was "a faint line": each change must move 60. The cut and the eyes are
+    // read (as pads), and what was then a cut moved 45 and was "a faint line": each change must move 60. The cracks and the eyes are
     // the gods' dark light and must show it, 30 pixels of strong violet; the crust carries it in its cracks, 10, so it
     // is theirs and not a pad; the fingers, a joint too long, must change her outline by 30 pixels past it.
     const { CHANGES_AT_FIGHT: at } = (await import("../skin/render/sizes.ts")) as {
