@@ -78,6 +78,7 @@ const FOES: Readonly<Record<string, Foe>> = {
   stag: { on: "on.dome", size: 0.72, voice: "stag.voice", hit: "charge", hits: { throws: "stag.throws", lands: "she.falls" }, moves: { under: "stag.under" }, falls: "falls.boss" },
   wallfish: { on: "on.chalk", size: 0.8, voice: "snail.voice", hit: "slater.leans", hits: { rasps: "snail.rasps", dart: "snail.dart", rolls: "slater.leans" }, moves: { draws: "snail.draws" }, says: { shuts: "snail.shuts", opens: "snail.draws" }, falls: "falls.boss" },
   hornet: { on: "on.dome", size: 0.95, voice: "hornet.voice", hit: "bite", hits: { sting: "hornet.stings" }, moves: { circles: "hornet.circles", carries: "hornet.circles" }, says: { takesLimb: "limb.pinch" }, falls: "falls.boss" },
+  dor: { on: "on.dome", size: 0.78, voice: "dor.voice", hit: "charge", hits: { over: "slater.leans" }, moves: { rolls: "slater.leans" }, says: { ballOnIt: "slater.leans" }, falls: "falls.boss" },
 
   // ---- Hasp ----
   victuallers_man: { on: "on.cloth", size: 1, voice: "man.voice", comes: "man.walks", hit: "man.cuts", hits: { opens: "mallet" }, moves: { sharpens: "man.sharpens" }, says: { stops: "man.voice" }, falls: "down.man" },

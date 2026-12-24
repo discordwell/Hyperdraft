@@ -18,7 +18,7 @@ import { SAME, inPit, numbered, pitOf } from "./told.ts";
 
 /** The ground a fight is on, by the fight; else its act's own. What of it is painted is the leaf's to know (book/pictures.ts). */
 const GROUNDS: Readonly<Record<string, string>> = {
-  a1_antlion: "sand-pit", a1_stag: "fallen-oak", a1_hornet: "hollow-beech", a1_wallfish: "chalk-hole",
+  a1_antlion: "sand-pit", a1_stag: "fallen-oak", a1_hornet: "hollow-beech", a1_wallfish: "chalk-hole", a1_dor: "fallen-oak",
   a2_men: "hasp-street", a2_beetles: "hasp-street", a2_drill: "hasp-street", a2_door: "hasp-street", a2_locks: "hasp-street",
   a2_cellar: "hasp-kitchen", a2_tank: "hasp-kitchen", a2_thumb: "hasp-kitchen", a2_victualler: "hasp-kitchen",
   a2_nine: "hasp-front", a2_robber: "hasp-front",

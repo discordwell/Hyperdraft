@@ -51,6 +51,7 @@ const PACKS = {
 /** Each boss by the name the address has for him: his fight, and the pack she comes with. A new one is a line here. */
 const BOSSES: Readonly<Record<string, readonly [fight: string, pack: keyof typeof PACKS]>> = {
   stag: ["a1_stag", "wood_1"], wallfish: ["a1_wallfish", "wood_2"], hornet: ["a1_hornet", "wood_1"],
+  dor: ["a1_dor", "wood_2"],
   "number-nine": ["a2_nine", "hasp_1"], robber: ["a2_robber", "hasp_2"], victualler: ["a2_victualler", "hasp_1"],
   "loy-shells": ["a3_loy", "king_1"], "loy-you": ["a3_loy_you", "king_2"],
 };

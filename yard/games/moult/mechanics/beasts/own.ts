@@ -15,6 +15,9 @@ export const STAYS_DRAWN = "The blow it was winding up still comes.";
  *  cast of hers takes it; it comes beside what the foe is really doing, which is no attack: it can still smell her. */
 export const PAST = "past", FALL = "fall", BANG = "bang", OVER = "over", ASIDE = "aside";
 
+/** The part of a move that is the ball getting to her (wood.ts `ball`). */
+export const BALL = "ball";
+
 /** What is kept of one beast. Each rule says at its entry what the last five are to it. */
 export type Own = {
   /** Times it has made each of its moves: what it grows by. */
