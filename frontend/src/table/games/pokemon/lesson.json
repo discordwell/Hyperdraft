@@ -5,7 +5,7 @@
     { "say": "Choose Miraidon ex to fight first, and it stands in front.", "do": { "kind": "pick", "card": "Miraidon ex", "at": "active" }, "or": [{ "kind": "pick", "at": "active" }] },
     { "say": "Give it an Energy card, which you may do once each turn.", "do": { "kind": "energy", "at": "you.active" }, "or": [{ "kind": "energy" }],
       "else": [
-        { "say": "Put your other Pokémon on your Bench, where they wait for their turn.", "do": { "kind": "pick", "at": "bench" } },
+        { "say": "Your other Pokémon wait on the Bench, so put them there.", "do": { "kind": "pick", "at": "bench" } },
         { "say": "Press Ready, and the match begins.", "do": { "kind": "stop" } }
       ] },
     { "say": "Touch its red Ability, which puts two more Pokémon on your Bench.", "do": { "kind": "ability" } },
@@ -13,7 +13,7 @@
       "else": [{ "say": "Take two, and they come straight to your Bench.", "do": { "kind": ["pick", "part"] } }] },
     { "say": "It has all the Energy it needs, so drag its attack onto their Pokémon.", "do": { "kind": "attack" },
       "else": [{ "say": "One Energy more, and its attack is paid for.", "do": { "kind": "energy", "at": "you.active" } }] },
-    { "say": "Each Pokémon you Knock Out gives you a Prize card, and six of them win.", "do": {} }
+    { "say": "Each Knock Out gives you a Prize card, and six of them win.", "do": {} }
   ],
   "else": [{ "say": "Choose one of the cards that are lit.", "do": { "kind": ["pick", "part", "stop", "promote"] } }]
 }
