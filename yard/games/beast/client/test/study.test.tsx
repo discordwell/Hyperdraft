@@ -152,7 +152,7 @@ describe("what is new on a card Ruth would make better", () => {
       expect(news.length > 0 || /data-loud="[^"]*"[^>]*data-new=""/.test(is), `${s.card.name} says nothing new`).toBe(true);
       expect(marked(was), s.card.name).toEqual([]);
       // The noise is said by the mark over the picture, once (2026-12-23).
-      const said = (f: BeastFace): string => readsAt(f, LIST.large.least, 261)!.text;
+      const said = (f: BeastFace): string => readsAt(f, LIST.large.least, 261)!.text!;
       expect(text(was), s.card.name).toContain(said(now!));
       expect(text(is), s.card.name).toContain(said(then));
       if (now!.loud !== null && now!.loud > 0) expect(was, s.card.name).toContain(`data-loud="${now!.loud}"`);

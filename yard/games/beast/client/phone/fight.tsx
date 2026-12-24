@@ -441,6 +441,8 @@ export const TAB_LINE = 1.06;
 export const TAB_PAD = 1, TAB_TOP = 3;
 /** What a tab's border and padding take of its width. */
 export const TAB_IN = 2 * (TAB_PAD + 2);
+/** What of its width a tab has for its name, which may stand half a px into the padding at each side: so the starter's ten cards stand at once on the shortest phone. */
+export const tabNameRoom = (w: number): number => w - TAB_IN + 1;
 /** Between two tabs. */
 export const TAB_GAP = 4;
 /** The row of a tab's marks at its foot, 11 px high. */
@@ -450,8 +452,8 @@ const TAB_WIDE = 140;
 export const TAB_SAYS_W = 84;
 
 /** The size of all names of a row of tabs `w` px wide, and a card's own on its tab. */
-export const tabNamePx = (w: number): number => Math.max(TAB_NAME.least, nameSize(w - TAB_IN, TAB_NAME.most));
-export const tabName = (name: string, w: number): NameSet => nameIn(name, w - TAB_IN, tabNamePx(w));
+export const tabNamePx = (w: number): number => Math.max(TAB_NAME.least, nameSize(tabNameRoom(w), TAB_NAME.most));
+export const tabName = (name: string, w: number): NameSet => nameIn(name, tabNameRoom(w), tabNamePx(w));
 
 /** The hand's tabs: where each card's tab stands in the hand's rect (relative to it), and whether they reach past it. */
 export type HandTabs = { readonly slots: readonly Rect[]; readonly scrolls: boolean; readonly span: number };

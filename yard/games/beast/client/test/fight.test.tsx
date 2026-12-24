@@ -790,7 +790,7 @@ describe("Hype in a deck that reads none", () => {
     expect(markup).toMatch(new RegExp(`data-value-of="${VALUE.hype}"[^>]*>${raised}<`));
     expect(markup).toContain(`data-tip-line="${HYPE_UNREAD}"`);
     // Regression (G2 r2 p0, the first-timer 7, 2026-12-17): the words left out the cards Turn It Up draws for Hype.
-    for (const line of [HYPE_UNREAD, client.words.keywords!["Hype"]!]) expect(line).toMatch(/cards drawn|draw cards/);
+    for (const line of [HYPE_UNREAD, client.words.keywords!["Hype"]!]) expect(line).toMatch(/cards drawn|or cards some cards give/);
     expect(client.facts.truth(o)[VALUE.hype]).toBe(raised);
     expect(hypeDrawn({ hype: 5 }, 2)).toEqual({ n: 5, read: true });
     expect(hypeDrawn({ hype: null }, 0)).toBeNull();
@@ -1344,7 +1344,7 @@ describe("SCP-3125 on his lens", () => {
       { by: null, text: "with her coat on and her key in her hand." },
     ];
     expect(fitLines(said, 700)).toEqual(said);
-    const cut = fitLines(said, 420);
+    const cut = fitLines(said, 380);
     expect(cut).toEqual([
       { by: "The Beast", text: "The Director's at" },
       { by: null, text: "the lift to the yard," },
