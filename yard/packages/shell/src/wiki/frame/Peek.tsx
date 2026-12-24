@@ -207,7 +207,7 @@ function Told(props: { readonly x: AnyEntry; readonly thing: LitThing | null; re
               ))}
               {any.length > 0 && (
                 <li>
-                  <em>{now ? WHEN[turns.length] : turns.length + 1}</em>
+                  <em>{now ? WHEN[turns.length] : `${turns.length + 1}+`}</em>
                   <span className="wk-signs">
                     {any.map((t, i) => (
                       <Fragment key={i}>
