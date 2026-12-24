@@ -568,7 +568,7 @@ export type Rig = {
   /** When a Block threw its last blow off, or null. */
   thrown: number | null;
   /** When it is there to stand over one its blow has ended, or null. */
-  over: number | null;
+  standsOver: number | null;
   /** How long it stands where it struck for its next attack, ms at the most (game.ts Beat "attack" `holds`). */
   holds: number | null;
   /** When it is in its place again after its last blow, ms from it, where its attack says (game.ts Beat "attack" `home`). */
@@ -743,7 +743,7 @@ function newRig(who: FigureId, side: 1 | -1, kind: FigureKind): Rig {
     using: null,
     pulls: false,
     thrown: null,
-    over: null,
+    standsOver: null,
     holds: null,
     back: null,
     born: Number.NaN,
@@ -1698,7 +1698,7 @@ export class Director {
     r.using = b.with ?? null;
     r.pulls = b.pulls === true;
     r.thrown = null;
-    r.over = null;
+    r.standsOver = null;
     r.back = b.home ?? null;
     if (!there) r.approach = 0;
     r.swept = false;
@@ -2083,7 +2083,7 @@ export class Director {
     const from = r.lunge.at(t), lies = v.slot.final() - v.side * v.knock.final();
     const to = (lies + v.side * STANDS_OVER.far * r.height - r.slot.final()) * r.side, way = walkMs(to - from, this.width), ms = Math.min(way, until - t);
     r.lunge.to(t, 0, from);
-    r.over = Math.max(t, t + ms - LOOKS_DOWN);
+    r.standsOver = Math.max(t, t + ms - LOOKS_DOWN);
     if (to <= from || ms <= 0) return;
     const steps = Math.max(2, Math.round(ms / this.strideMs(r)));
     r.approach = to;
@@ -2432,7 +2432,7 @@ export class Director {
   /** What a figure that answers with its own body is told at `t`, or null. */
   toldOf(r: Rig, t: number): Told | null {
     const does = this.ofItsBody(r, t), saw = this.sawBy(r, t), mood = r.mood !== null && this.answers(r) ? r.mood : null;
-    const over = r.over === null || t <= r.over ? null : ease.inOut(Math.min(1, (t - r.over) / LOOKS_DOWN));
+    const over = r.standsOver === null || t <= r.standsOver ? null : ease.inOut(Math.min(1, (t - r.standsOver) / LOOKS_DOWN));
     const body = r.ready === null && saw === null && mood === null && r.shows === null && over === null ? does : { ...does, ...(r.ready === null ? {} : { ready: r.ready }), ...(saw === null ? {} : { saw }), ...(mood === null ? {} : { mood }), ...(r.shows === null ? {} : { shows: r.shows }), ...(over === null ? {} : { over }) };
     if (this.reduced || !this.answers(r)) return body === null ? null : { struck: null, walked: null, ...body };
     const { struck: s, walked: w } = r;
@@ -3830,7 +3830,7 @@ export class Director {
       r.approach = 0;
       r.throws = null;
       r.targets = [];
-      r.over = null;
+      r.standsOver = null;
       r.strikes = 0;
       r.swept = false;
       r.chain = { by: null, n: 0, until: Number.NEGATIVE_INFINITY };
