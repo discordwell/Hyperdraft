@@ -243,12 +243,12 @@ function dented(): THREE.BufferGeometry {
   g.computeVertexNormals();
   return g;
 }
-/** Light one sees in the air before its lamps: two long cones, soft at their edges, that fade. */
+/** Light one sees in the air before its lamps: two long cones, soft at their edges, that fade. How much of it there is stands in its alpha: the stage's canvas lies over the page, and light that says it is all there is black on it (filmed 2026-12-24). */
 function beams(on: Piece): { readonly group: THREE.Group; readonly much: { value: number } } {
   const group = new THREE.Group(), much = { value: .2 }, material = new THREE.ShaderMaterial({
     uniforms: { much }, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide,
     vertexShader: 'varying vec3 vLooks; varying float vAlong; void main() { vLooks = normalMatrix * normal; vAlong = uv.y; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }',
-    fragmentShader: 'uniform float much; varying vec3 vLooks; varying float vAlong; void main() { float soft = pow(abs(normalize(vLooks).z), 2.2); gl_FragColor = vec4(vec3(1., .86, .62) * soft * pow(vAlong, 2.) * much, 1.); }',
+    fragmentShader: 'uniform float much; varying vec3 vLooks; varying float vAlong; void main() { float soft = pow(abs(normalize(vLooks).z), 2.2); gl_FragColor = vec4(1., .86, .62, soft * pow(vAlong, 2.) * much); }',
   });
   for (const s of sides) {
     const m = new THREE.Mesh(new THREE.CylinderGeometry(7, 24, 64, 26, 1, true).translate(0, -32, 0).rotateZ(-PI / 2 + .05), material);

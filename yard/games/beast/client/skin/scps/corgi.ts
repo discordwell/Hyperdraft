@@ -134,7 +134,7 @@ const STANDS = legged(trunk(REST.hip, REST.loin, REST.withers, REST.nape), { aN:
 /** Down on its haunches, about to jump. */
 const CROUCHES = legged(trunk([30, 22, 0], [12, 29, 0], [-10, 38, 0], [-20, 51, 0]), { aN: [-27, 0, 14], aF: [-24, 0, -13], hN: [16, 0, 17], hF: [18, 0, -17] });
 /** Up, both front feet at him. */
-const JUMPS = legged(trunk([22, 34, 0], [9, 50, 0], [-9, 68, 0], [-18, 81, 0]), { aN: [-54, 66, 10, -.5], aF: [-49, 76, -11, -.5], hN: [14, 0, 14], hF: [26, 0, -13] });
+const JUMPS = legged(trunk([24, 31, 0], [9, 43, 0], [-11, 56, 0], [-22, 67, 0]), { aN: [-57, 50, 10, -.5], aF: [-52, 60, -11, -.5], hN: [15, 0, 14], hF: [28, 0, -13] });
 /** Front down, rear up. */
 const BOWS = legged(trunk([31, 42, 0], [13, 35, 0], [-10, 21, 0], [-22, 27, 0]), { aN: [-45, 0, 15], aF: [-43, 0, -15], hN: [27, 0, 14], hF: [35, 0, -14] });
 /** Sat, straight up, very proud. */
@@ -164,7 +164,7 @@ function harness(on: Piece, cloth: THREE.Material): void {
   for (const s of sides) {
     strap(on, band, Array.from({ length: 9 }, (_, k): Point => out(mix(-7, 17, k / 8), s * 1.45, 1.9)), 3.4, .9, [5, 32, 0]);
     // Before its breast.
-    strap(on, band, Array.from({ length: 12 }, (_, k): Point => { const a = k / 11 * PI / 2; return skinned([mix(-7, -20, smooth(k, 0, 7)), 32.4, 0], [-sin(a), 0, s * cos(a)], 1.2); }), 4, .9, [-14, 32, 0]);
+    strap(on, band, Array.from({ length: 12 }, (_, k): Point => { const a = k / 11 * PI / 2; return skinned([mix(-7, -20, smooth(k, 0, 7)), 32.4, 0], [-sin(a), 0, s * cos(a)], .7); }), 4, .9, [-14, 32, 0]);
     for (const [x, a] of [[-7, 1.45], [17, 1.45], [-7, .62], [17, .62]] as const) { const p = out(x, s * a, 2.8), g = new THREE.TorusGeometry(2.4, .5, 6, 4).rotateZ(PI / 4); on.shape(iron, g.rotateY(s * a * .9), p[0], p[1], p[2]); on.shape(iron, block(.7, 4, .7, .15), p[0], p[1], p[2]); }
     on.cord(iron, .55, out(5, s * 1.45, 2.4), out(6, s * 1.5, 4.6), out(8, s * 1.52, 4.8), out(9, s * 1.45, 2.4));
   }
