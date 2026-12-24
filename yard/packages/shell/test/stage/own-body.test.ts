@@ -76,6 +76,29 @@ describe("a body that goes and falls by itself", () => {
     }
   });
 
+  it("has hold of one that answers where its attack says it pulls: brought to it, let go, and in its place again no later than one that is thrown", () => {
+    const [thrown, pulled] = [false, true].map((pulls) => {
+      const d = new Director({ ...tableEnv(), ...BODY, strikes: () => true, answers: () => true });
+      d.place(scene(CAST), 0);
+      for (let t = 0; t <= 800; t += 16) d.present(t);
+      const lands = 1200, foe = d.rigs.get("foe")!, hero = d.rigs.get("hero")!;
+      d.beat({ beat: "attack", who: "foe", at: ["hero"], hits: 1, swing: "blow", weight: "medium", ...(pulls ? { pulls: true } : {}) }, 800, lands - 800, []);
+      d.beat({ beat: "hit", who: "hero", amount: 6, blocked: false, by: "medium" }, lands, 296, []);
+      const all = Array.from({ length: 80 }, (_, i) => lands + 8 * i).map((t) => ({ t: t - lands, by: hero.knock.at(t), foe: foe.lunge.at(t), told: d.toldOf(hero, t)?.struck ?? null }));
+      return { all, home: all.findLast((a) => Math.abs(a.by) > 0.5)!.t };
+    }) as [{ all: { t: number; by: number; foe: number; told: Told["struck"] }[]; home: number }, { all: { t: number; by: number; foe: number; told: Told["struck"] }[]; home: number }];
+    const most = (of: typeof pulled, sign: 1 | -1): number => Math.max(...of.all.map((a) => sign * a.by));
+    expect(most(thrown, 1)).toBeGreaterThan(10);
+    expect(most(pulled, 1)).toBeLessThan(1);
+    expect(most(pulled, -1)).toBeGreaterThan(10);
+    expect(pulled.all[1]!.told).toMatchObject({ pulled: true });
+    expect(thrown.all[1]!.told).not.toHaveProperty("pulled");
+    // It goes back with whom it has, so that neither goes through the other.
+    const at = pulled.all.find((a) => a.by === -most(pulled, -1))!;
+    expect(pulled.all[0]!.foe - at.foe).toBeGreaterThan(0.6 * most(pulled, -1));
+    expect(pulled.home).toBeLessThanOrEqual(thrown.home);
+  });
+
   it("is told how long it has been falling, and is gone from the stage no later than any other", () => {
     const gone = [{}, BODY].map((env) => {
       const m = mount(CAST, { env, prune: true });
