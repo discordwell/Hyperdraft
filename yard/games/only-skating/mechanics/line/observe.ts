@@ -178,11 +178,12 @@ export function landPrice(now: EncSim, line: LineState, aim: number): LandPrice 
   const { settled } = settlementNow(es, s);
   const words: string[] = [`${sumWords(landing)}.`];
   if (landing.fells.length > 0) words.push(`Fells ${andList(landing.fells.map((uid) => named(es, uid)))}.`);
-  words.push(...fallenWords(es, s, landing));
+  const go = goWith(es, s, landing);
+  words.push(...fallenWords(es, s, landing, go));
   if (landing.trick !== undefined) words.push(landing.trick.says);
   const target = es.enc.enemies.find((e) => (e.uid as number) === foe);
   // One that deals nothing lands on nobody, and leaves her as she is.
-  const brings = target !== undefined && landing.deals > 0 && heldUp(es)?.uid === target.uid, go = goWith(es, s, landing);
+  const brings = target !== undefined && landing.deals > 0 && heldUp(es)?.uid === target.uid;
   if (brings) words.push("What's in her comes out.");
   else if (target !== undefined && !landing.fells.includes(foe) && !go.has(foe)) words.push(...stillStands(es, s, target, landing, landing.endsFight ? null : (run().stands.get(foe) ?? null)));
   if (landing.heldLands > 0) words.push(`The ${landing.heldLands} hanging lands on you.`);
@@ -239,7 +240,7 @@ export function thingPrice(now: EncSim, line: LineState): ThingPrice | null {
   const { settled } = settlementNow(es, s);
   const words: string[] = [`${sumWords(landing)}.`];
   if (landing.fells.length > 0) words.push(`Fells ${andList(landing.fells.map((uid) => named(es, uid)))}.`);
-  words.push(...fallenWords(es, s, landing, on.all !== undefined));
+  words.push(...fallenWords(es, s, landing, goWith(es, s, landing), on.all !== undefined));
   if (landing.trick !== undefined) words.push(landing.trick.says);
   const costs = landCosts(es, s, landing);
   if (costs !== null) words.push(costs.says);
@@ -263,11 +264,11 @@ function fixesNow(es: EncSim, s: LineState): { readonly of: readonly number[]; r
   return of.length === 0 ? null : { of, says: `${says.join(", and ")}.` };
 }
 
-/** Of the foes a landing fells, those with a second part: who gets back up, and what comes back at her; or that he is kept down. */
-function fallenWords(es: EncSim, s: LineState, landing: Landing, tipped = false): string[] {
+/** Of the foes a landing fells, those with a second part: who gets back up, and what comes back at her; or that he is kept down. Not of one whose debt she lets go with it: he leaves (`go`). */
+function fallenWords(es: EncSim, s: LineState, landing: Landing, go: ReadonlySet<number>, tipped = false): string[] {
   return es.enc.enemies.flatMap((e) => {
     const at = landing.fells.indexOf(e.uid);
-    if (at < 0 || getsUpWith(es, s, e) === 0) return [];
+    if (at < 0 || go.has(e.uid) || getsUpWith(es, s, e) === 0) return [];
     const name = capitalize(foeName(es, e));
     if (!landing.up.includes(e.uid)) return [`${name} stays down.`];
     // With what he has as she comes to him: Old No's signs may have fallen just before, and he is up again by Encore's rule and not by theirs.

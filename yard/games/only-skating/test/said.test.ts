@@ -47,6 +47,11 @@ describe("a landing says where a man stands only if he is still there", () => {
     expect(landsOn(s, his)).toContain("lets one go");
     expect(landsOn(s, his)).not.toContain("stands at");
     expect(stands(endTurn(game, s, `land:${his}`).state, his)).toBe(false);
+    // Nor, felled by it under Encore, that he gets back up: he is up, and leaves.
+    const encore = gameForRun(game, { tuning: "deal-encore" }), weak = edit(encore, s, (es) => void (es.enc.enemies.find((e) => (e.uid as number) === his)!.hp = 1));
+    const l = viewOf(weak, encore).lands.find((x) => x.foe === his)!;
+    expect([l.landing.fells.includes(his), /Bailiff (?:gets back up|stays down)/.test(l.words)]).toEqual([true, false]);
+    expect(stands(endTurn(encore, weak, `land:${his}`).state, his)).toBe(false);
   });
 
   it("nor of one whose debt goes with whoever the place sends off", () => {
