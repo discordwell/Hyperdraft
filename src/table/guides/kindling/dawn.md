@@ -2,7 +2,7 @@
 
 Change who stands in front every turn. Helmbeak strikes harder in the turn he arrives, Gryphon Rider and Twinblade hurt the enemy just by arriving, Downy heals everybody. Hit, step back, hit with another: their blows land on whoever is freshest.
 
-Two Helmbeaks taking turns carry the match, and you can win it without a vast one. Twinblade is the best end of it: three on arrival, six more with both blades, and the claws of what she has eaten count twice.
+Two Helmbeaks taking turns carry the match, and you can win it without a vast one. Twinblade is the best end of it: three on arrival, six more with both blades, and the claws of the ghosts she was fed count twice.
 
 ## What to keep
 

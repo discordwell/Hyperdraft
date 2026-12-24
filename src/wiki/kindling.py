@@ -86,8 +86,8 @@ MANUAL = (
         "It gives as many lights as the creature was large: {SMALL}, {GROWN} or {VAST}. And it leaves its haunt, a small power that stays for good.",
         "Whoever lost the creature draws a card.",
     ), (
-        ("Does eating a ghost count as feeding?", "Yes. It is that turn's feeding."),
-        ("How long does a ghost stay?", "Until somebody eats it."),
+        ("Does a ghost count as the card I may feed in a turn?", "Yes."),
+        ("How long does a ghost stay?", "Until somebody feeds it to a creature."),
         ("Can one creature carry several haunts?", "Yes, and the same one twice counts twice."),
         ("What happens to the haunts when it falls?", "They are gone. Its ghost leaves only its own."),
     ), "test_ghosts_as_the_wiki_tells_it"),
@@ -124,7 +124,7 @@ MANUAL = (
         "{{paw {BLOW}}}The damage its attack does now. {{dots {BLOW}}}A dot for each light the attack asks for, gold for those the creature has. {{paw ?}}The attack counts something that is not known yet.",
         "{{hand}}It has a power you can still use this turn. {{zz}}It is asleep. {{web}}It is held. {{fire {BURN}}}It burns: this much at the end of its turn, and one less each turn after that. "
         "{{shield {GUARD}}}Attacks do this much less to it until its next turn. {{arrow {RAGE}}}Its attacks do this much more this turn.",
-        "The haunts, on a ghost and at the creature that has eaten it. {HAUNTS}",
+        "The haunts, on a ghost and at the creature it was fed to. {HAUNTS}",
         "{{candle}}A candle that burns, {{candle out}}and one that is out. {{candle goes −{ONE}}}Nobody stands in front: an attack puts out a candle. "
         "{{match}}A card you may still feed this turn. {{pile {DECK}}}How many cards lie in a pile. {{bell}}Ends your turn. {{spool}}Takes back what you did last.",
     ), (), "test_the_signs_as_the_wiki_tells_it"),
@@ -144,7 +144,7 @@ GLOSSARY = (
     ("Bench", "Where the others wait. There is room for {BENCH}.", "bench"),
     ("Step back", "The one in front and one on the bench change places, once a turn.", "bench"),
     ("Ghost", "What is left of a creature that fell. Either side may feed it to one of its own.", "ghosts"),
-    ("Haunt", "What a ghost leaves for good with the creature that eats it.", "ghosts"),
+    ("Haunt", "What a ghost leaves for good with the creature it is fed to.", "ghosts"),
     ("Charm", "A card that does what it says once.", "charms"),
     ("Place", "Lies on the table for both sides, until another is laid.", "charms"),
     ("Asleep", "It cannot attack, step back or use a power on its next turn, unless it grows.", "asleep"),

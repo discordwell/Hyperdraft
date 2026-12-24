@@ -7,6 +7,7 @@ import re
 import pytest
 
 from src.table.game import LEVELS
+from src.table.match import Match
 from tests.table import lesson_play
 
 HELP = "The lesson no longer holds. Look for another deal with `python -m tests.table.lesson_play {game}` and put its seed in lesson.json: {why}"
@@ -31,6 +32,23 @@ def test_a_lesson_is_four_to_six_short_sentences(game):
     told = [t for step in lesson["steps"] for t in (step, *step.get("else", []))] + lesson.get("else", [])
     said = [lesson["later"], *(t["say"] for t in told)]
     assert [s for s in said if len(s.split()) > 16 or len(re.findall(r"[.!?:;]", s)) != 1] == []
+
+
+@pytest.mark.parametrize("level", LEVELS)
+def test_minecraft_never_ends_a_turn_in_which_a_monster_can_still_come(level, monkeypatch):
+    """The first ten minutes of a new player, 2026-12-24: "end your turn" was said while the Zombie could still be laid."""
+    said, act = [], Match.act
+
+    def watched(match, move, *more):
+        open_moves = {m.id: m for m in match.legal() if not m.disabled_reason}
+        if open_moves[move].kind == "end_turn":
+            laid = [m.label for m in open_moves.values() if m.kind == "play" and m.placement == "lane2" and match.board()["cards"][m.source]["kind"] == "monster"]
+            assert not laid or "Save wood for tonight" in said[-1], (said[-1], laid)
+        return act(match, move, *more)
+
+    monkeypatch.setattr(Match, "act", watched)
+    lesson_play.play("minecraft", level, None, said.append)
+    assert any("end this one" in s for s in said)
 
 
 def test_pokemon_says_what_is_so_to_one_who_plays_something_else():
