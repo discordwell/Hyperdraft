@@ -5,7 +5,7 @@
 
 import type { CSSProperties } from "react";
 import { useEffect, useRef, useState } from "react";
-import { useSnap } from "../../../packages/shell/src/app/context.tsx";
+import { useSnap, useStore } from "../../../packages/shell/src/app/context.tsx";
 import type { Point, Rect } from "../../../packages/shell/src/game.ts";
 import { levelOf } from "../../../packages/shell/src/stage/level.ts";
 import { designRect } from "../../../packages/shell/src/ui/drag.ts";
@@ -86,13 +86,13 @@ const SEEN_ELSEWHERE: ReadonlySet<SpotPay["pays"]> = new Set<SpotPay["pays"]>(["
  * the pointer; on the page that is there for one of them, that one alone. What she has now or has coming flies from here to where it
  * goes (takings.tsx).
  */
-export function PlacePays(props: { readonly paid: PlacePaid; readonly large?: boolean; readonly phone?: boolean }) {
+export function PlacePays(props: { readonly paid: PlacePaid; readonly large?: boolean; /** It has little room across: the pays stand under the name where they do not fit beside it. */ readonly narrow?: boolean; readonly phone?: boolean }) {
   const { paid } = props;
   const px = props.phone === true ? 16 : props.large === true ? 26 : 20;
   const here = paid.pays.filter((_, i) => paid.here === null || paid.here === i);
   const tip = useTip({ title: paid.place, line: `Its trick paid ${here.map((p) => payOf(p).words).join(" and ")}.` }, { focusable: false });
   return (
-    <span {...tip} data-place-pays="" className="display" style={{ ...PAY_STAMP, display: "inline-flex", alignItems: "center", gap: props.phone === true ? 8 : 12, fontSize: px, whiteSpace: "nowrap", flexShrink: 0 }}>
+    <span {...tip} data-place-pays="" className="display" style={{ ...PAY_STAMP, display: "inline-flex", alignItems: "center", gap: props.phone === true ? 8 : 12, fontSize: px, whiteSpace: "nowrap", flexShrink: 0, ...(props.narrow === true ? { flexWrap: "wrap", justifyContent: "center", rowGap: 4, boxSizing: "border-box", maxWidth: "100%", borderRadius: 12, whiteSpace: "normal" } : {}) }}>
       <span style={{ opacity: 0.7 }}>{paid.place}</span>
       {paid.pays.map((p, i) => {
         if (paid.here !== null && paid.here !== i) return null;
@@ -212,6 +212,12 @@ export function SpotMoves(props: { readonly trick: SpotTrickView; readonly turn:
   useEffect(() => {
     if (down !== null && !asked.has(LOOSE)) run(LOOSE, 0.9);
   }, [down]);
+  // Regression (2026-12-24): with motion off the stage draws only a new scene, and pointing at an end of the turn makes none: the
+  // Giant held up the hammer of the end she had pointed at before.
+  const still = levelOf(useSnap().shell.settings.motion) === "off", store = useStore();
+  useEffect(() => {
+    if (still) store.stageApi?.draw();
+  }, [still, things, turn, places, mark, when, down]);
   if (paid === null) return null;
   const tower = paid.thing === "bell" ? foes.find((f) => f.uid === paid.foe) : undefined;
   if (tower !== undefined) return <Struck paid={paid} from={dialOf(tower)} to={{ x: props.l.hero.feet.x, y: props.l.hero.feet.y - props.l.hero.height * 0.55 }} size={stage.h * 0.1} />;

@@ -152,6 +152,15 @@ describe("the fight's layout on a phone", () => {
         }
   });
 
+  // Regression (2026-12-24): the lesson's captain, first in his row, stood last on a phone, so what was left of the landing on him ran on to a man at the other end.
+  it("stands whoever is after the lead in the row past him on the stage: the lesson's captain, at every size", () => {
+    const foes = ["knight_captain", "trooper", "trooper"].map((enemy, i) => ({ uid: i + 1, enemy }));
+    for (const [w, h] of SIZES) {
+      const xs = phoneLayoutOf(phoneBox(w, h), foes, "holy-ground").foes.map((f) => [f.uid, f.feet.x] as const).sort((a, b) => a[1] - b[1]);
+      expect(xs.map(([uid]) => uid), `${w}x${h}`).toEqual(foes.map((f) => f.uid));
+    }
+  });
+
   // Regression (2026-12-24): the right one stood before the left one on a phone, and their plank was a splinter between them.
   it("stands the Two Brothers left and right with their plank between them, as large as others stand, at every size", () => {
     for (const [w, h] of SIZES)

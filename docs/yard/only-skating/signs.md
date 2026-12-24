@@ -209,7 +209,7 @@ on the map and under the pointer, and not on the sign in a fight.
 | The Oathless | `hand` | 3: tricks until the next fist | in the colour of a loss when it is one | **health** −4, all the fists there are, counted |  |
 | Private View | `cloth` | the kind her bar has most of, and by how many; none while two are level | in the colour of a loss while this line would clear the room | what clearing it costs with the bar as it is: **health** −16, **coin** 50 or **short** 2 |  |
 | Lord Alabaster, The Clean Floor | `marks` | 2/4: marks on his floor, of those it wants before she can land on him; from then on only how many | it has them | **hits them** 160, 80 a mark, as the turn ends; **health** −2, 1 a mark, 2 on the last floor |  |
-| Lord Alabaster, The Deep End | `deep` | ×2: what the step she is on counts, for her landing and his blow alike | on every step under the first | (**hits them** harder, **you** harder), **costs you health** −4, what a landing's sand takes past her Block, from turn 2; RIDE ON has the next step's ×3 and its own sand |  |
+| Lord Alabaster, The Deep End | `deep` | ×2: what the step she is on counts, for her landing and his blow alike | on every step under the first | (**hits them** harder, **you** harder) and nothing else. While a turn plays it turns with the wall and the lamp. What a landing's sand takes past her Block, 4 from turn 2, stands on LAND after his hit; RIDE ON has the next step's ×3 and its own sand |  |
 | Lord Alabaster, The Collection | `hung` | (4: pieces of the park still over the pool) | never | (**harder** +25, a piece that falls, while one hangs): it stands on each of them; **points** ×2, those of a kind whose piece is down, from the first that is |  |
 
 ### The Last Park

@@ -88,6 +88,8 @@ export type SpotRow = {
    * opens with.
    */
   readonly sign: (hard: boolean, at: SpotAt | null) => SpotFigure;
+  /** The number on it while a turn plays, by how far along its thing is then (`at`), where that is the thing's own: it turns as the thing does. */
+  readonly signAt?: (far: number) => string;
   readonly pays: readonly SpotPay[];
   /** What it would pay her as the fight stands, where that hangs on what she owes: the board's; `pays` is the map's, where nobody knows yet. */
   readonly paysNow?: (at: SpotAt) => readonly SpotPay[];
@@ -101,6 +103,8 @@ export type SpotRow = {
   /** Everything it says is what those who stand here do, and each of them says it of himself: no sign hangs over them. */
   readonly foes?: true;
   readonly boss?: FoeKey;
+  /** Every ride makes its boss's blow another than a landing's is: the one over him is what he hits for if she rides, on every turn, and all that a landing costs her stands on LAND, his blow and the place's price. */
+  readonly wholeOnLand?: true;
   /** A hard fight's: the spot keeps its bonus by kind beside it. */
   readonly hard?: true;
   /** The last fight's: the same, and its boss is on nobody's board yet as it begins, so no row's `boss` can name it. */
@@ -126,6 +130,8 @@ export type SpotRow = {
   readonly opens?: (at: SpotAt) => void;
   /** What it gives is a trick their turn has just done for her. */
   readonly turnStarts?: (at: SpotAt) => SpotDid | null | void;
+  /** Who does nothing on a turn that the place's own sentence says he does nothing on: his sign says that sentence, for he has lost no turn. */
+  readonly stills?: readonly FoeKey[];
   readonly ended?: (at: SpotAt, end: SpotEnd) => void;
   /** What it answers is done then: `does` said it on the button, as `later`. */
   readonly turnEnds?: (at: SpotAt) => SpotDid | null | void;

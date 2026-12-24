@@ -555,9 +555,9 @@ first step and what of it gets past Block, the step from which he stays down, an
 - **Some of the sand gets past her Block:** 4 health a step. Nobody goes down there for nothing.
 - **On turn 1 he tips it only if she rides on.** Nothing falls on her there that she didn't choose, and riding at once is
   still worth something: it is one of the two steps.
-- **What she sees as she plays:** ×2 on the sign and on the wall, his blow as it stands over him, already with the step it
-  will come from, on his plate what he gets back up with, LAND with the landing multiplied, whether he stays down and one
-  step's blow, RIDE ON with ×3 and the blow of that step.
+- **What she sees as she plays:** ×2 on the sign and on the wall, which turn together, over him what he hits for if she
+  rides, on every turn, on his plate what he gets back up with, LAND with the landing multiplied, whether he stays down and
+  its price with the hit and the sand it is made of, RIDE ON with ×3 and the price of that step.
 - **Why he does it:** he owns the pool. Whoever wants to go deeper in it does so under his sand.
 - **It asks a small deck** to put two or three small lines together before it lands them once.
 - **It asks a big deck** when to go down: two turns for its Block, its Grip and a move that costs him his turn. No landing
