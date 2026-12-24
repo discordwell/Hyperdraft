@@ -132,7 +132,12 @@ const HIS = 0.45;
  */
 export function nameAt(m: EncounterModel, e: Extra, size: number): NameAt {
   const { feet, height } = m.layout.augie;
-  if (Math.abs(feet.x - e.feet.x) < height * HIS) return { position: "absolute", top: Math.max(m.layout.caseBand.y + m.layout.caseBand.h + 4, e.box.y - size * 1.1 - 8), zIndex: 1, left: Math.max(4, e.feet.x), transform: "translateX(-50%)" };
+  if (Math.abs(feet.x - e.feet.x) < height * HIS) {
+    const top = Math.max(m.layout.caseBand.y + m.layout.caseBand.h + 4, e.box.y - size * 1.1 - 8);
+    // On a small phone that is as high as the first man's signs, and it ends before them.
+    const first = m.layout.phone === true ? Math.min(...m.layout.chips.filter((c) => c.foot > top).map((c) => c.x)) - 4 - (e.name.length * size * 0.42 + 12) / 2 : Infinity;
+    return { position: "absolute", top, zIndex: 1, left: Math.min(Math.max(4, e.feet.x), first), transform: "translateX(-50%)" };
+  }
   const col = m.layout.leftColumn;
   const phone = m.layout.phone === true;
   const halfOf = (x: Extra): number => (x.name.length * size) / 4 + 6;
