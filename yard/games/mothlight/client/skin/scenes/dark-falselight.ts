@@ -168,7 +168,7 @@ export const falselight = (): Scene => ({
   over: "#4d78ad", under: "#0f1b2c", dim: 0.75, bounce: 0.3,
   skies: { cloud: [0.42, 0.84], at: [-3.9, 3.8] }, sea: false, bare: true, air: [6, 64],
   lamp: { power: 2.2 },
-  fire: { at: [FIRE[0], FIRE[1] + 0.3, FIRE[2] + 0.12], color: "#ff9c46", power: 2.6, burns: (did) => (1 - 0.985 * did("take", 330, 620)) * (1 + 0.3 * did("dry", 200, 700)) },
+  fire: { at: [FIRE[0], FIRE[1] + 0.3, FIRE[2] + 0.12], color: "#ff9c46", power: 2.6, burns: ({ did }) => (1 - 0.985 * did("take", 330, 620)) * (1 + 0.3 * did("dry", 200, 700)) },
   pip: { at: [0.72, ROCK.high + 0.03, -8.7], tall: 1.28, as: "lifts", look: [42, 10] },
   marks: { gives: [-0.15, 0.05, 1.9], from: CAMP, flame: FIRE },
   answers: {

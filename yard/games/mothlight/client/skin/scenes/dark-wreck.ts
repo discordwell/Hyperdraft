@@ -230,7 +230,7 @@ export const wreck = (): Scene => ({
   over: "#5f8ccc", under: "#101a2c", dim: 0.85, bounce: 0.5,
   bare: true,
   lamp: { power: 2.6, spill: [3.2, 0.42] },
-  fire: { at: SHINES, color: "#ffb252", power: 1.15, burns: (did) => 1 - 0.72 * did("gold", 380, 760) - 0.28 * max(did("first", 380, 700), did("second", 380, 700)) },
+  fire: { at: SHINES, color: "#ffb252", power: 1.15, burns: ({ did }) => 1 - 0.72 * did("gold", 380, 760) - 0.28 * max(did("first", 380, 700), did("second", 380, 700)) },
   pip: { at: [-0.5, 0.34, 2.02], tall: 0.8, as: SEES, look: [36, 8] },
   marks: { gives: [-1.3, 0.0, 2.6], from: GOLD },
   answers: Object.fromEntries((["first", "second", "gold"] as const).map((id) => [id, [

@@ -234,7 +234,7 @@ export const window = (): Scene => ({
   moon: { at: [1.42, 1.72, 0.29], way: [0.5, 0.6, -0.55], shine: 1 },
   over: "#5a86c8", under: "#0f1a2d", dim: 0.6, bounce: 0.5,
   skies: { cloud: [0.5, 0.9], swell: 0.04, shine: 0.8 },
-  fire: { at: placed(SHINES), power: 2.1, burns: (did) => (1 - did("candle", 420, 620)) * (1 - 0.94 * did("sleep", 560, 900)) },
+  fire: { at: placed(SHINES), power: 2.1, burns: ({ did }) => (1 - did("candle", 420, 620)) * (1 - 0.94 * did("sleep", 560, 900)) },
   lamp: { spill: [2.6, 0.5] },
   pip: { at: [0.68, TOP, 0.56], tall: 0.8, as: "lifts", look: [46, 14], flip: true },
   marks: { gives: [0.95, 0, 1.5], from: at(0.05, SILL + 0.3, 0.1), flame: placed(CANDLE) },

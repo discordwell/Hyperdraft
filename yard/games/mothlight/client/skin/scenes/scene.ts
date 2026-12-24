@@ -32,15 +32,19 @@ export type Scene = {
   readonly skies?: Partial<Skies>;
   /** The act's own shore, with its beacon, stands far off in it. */
   readonly shore?: true;
+  /** The beacons lit before this one are not seen from there. */
+  readonly afar?: false;
   /** There is no sea in it. */
   readonly sea?: false;
+  /** How still the sea lies: 0 as over a fight, 1 like a glass, with the moon and the stars in it. */
+  readonly still?: (now: Pick<Now, "did" | "since">) => number;
   /** Where its fog begins, and where nothing is seen through it. */
   readonly air?: readonly [near: number, far: number];
   readonly pip: Stand;
   /** How strong his lantern is; and how far over the water and how bright its light is there. */
   readonly lamp?: { readonly power?: number; readonly spill?: readonly [reach: number, power: number] };
   /** What it is lit by, where that is not his lantern, which is then a small light beside it. */
-  readonly fire?: { readonly at: V3; readonly color?: string; readonly power?: number; /** How bright it burns once an answer is given, 1 as it did: it is taken, or fed. */ burns?(did: Now["did"]): number };
+  readonly fire?: { readonly at: V3; readonly color?: string; readonly power?: number; /** How bright it burns once an answer is given: 1 as it did, 0 out. */ readonly burns?: (now: Pick<Now, "did" | "since">) => number };
   /** No glow, no specks and no moths about the main light: it is seen so close that its own pieces make its air. */
   readonly bare?: true;
   /** Where an answer's drawing goes to and comes from: `road/spots.ts` has what each is. */
@@ -131,8 +135,8 @@ export function makeScene(scene: Scene, act: number, maps: Maps): Elsewhere {
       return m;
     },
   };
-  let made = 0;
-  const pieces: ((it: Making) => void | boolean)[] = [...scene.pieces, () => pip.grow(), () => { near.add(pip.root); if (scene.bare !== true) near.add(halo(light), motes(light, 70, [2.2, 1.3, 1.2]), moths(light, 3)); }];
+  let made = 0, lies = scene.still === undefined ? 0 : 1;
+  const pieces: ((it: Making) => void | boolean)[] = [...scene.pieces, () => pip.grow(), () => { (scene.still === undefined ? near : far).add(pip.root); if (scene.bare !== true) near.add(halo(light, 1, 0), motes(light, 70, [2.2, 1.3, 1.2]), moths(light, 3)); }];
   /** The eye draws in as he comes, and rides a little. */
   const eyeOf = (half: number, time: number, comes: number): Eye => {
     const view = { ...scene.eye, ...(half > 5 ? scene.low : half < 4.3 ? scene.tight : undefined) }, [x, y, z] = view.at, back = 1 + 0.09 * (1 - ramp(comes, 0, 1));
@@ -140,10 +144,11 @@ export function makeScene(scene: Scene, act: number, maps: Maps): Elsewhere {
   };
 
   return {
-    skies, root, ...(scene.shore === undefined ? {} : { shore: scene.shore }), ...(scene.sea === undefined ? {} : { sea: scene.sea }), ...(scene.air === undefined ? {} : { air: scene.air }),
+    skies, root, ...(scene.shore === undefined ? {} : { shore: scene.shore }), ...(scene.sea === undefined ? {} : { sea: scene.sea }), ...(scene.afar === undefined ? {} : { lamps: [] }), ...(scene.air === undefined ? {} : { air: scene.air }),
     grow() { if (pieces[made]?.(making) !== true) made = Math.min(pieces.length, made + 1); return made < pieces.length; },
     rests() { unshade(main); },
     leave() { unshade(main); for (const l of [main, small]) l?.dispose(); },
+    still: () => lies,
     eye: (f) => eyeOf(f.half, f.time, f.doing?.comes ?? 1),
     hosts: {
       water: 0, near, marks: () => marks, rings: () => rings,
@@ -153,14 +158,13 @@ export function makeScene(scene: Scene, act: number, maps: Maps): Elsewhere {
     set(f) {
       const { time, doing, guest } = f, deed = doing.deed ?? null, ms = deed?.ms ?? -1, lit = 1 - f.dark;
       // Its light goes with him to the next page.
-      const flicker = 1 + 0.035 * sin(time * 11.3) + 0.03 * sin(time * 17.9 + 1) + 0.02 * sin(time * 5.1), own = lampAfter(deed?.done, ms, deed !== null && takes?.[deed.done.answer] !== undefined) * lit * flicker * (guest?.shown ?? 1);
+      const since = (answer: string) => (deed?.done.answer === answer ? ms : -1), did = (answer: string, a: number, b: number) => (since(answer) < 0 ? 0 : ramp(ms, a, b));
+      const flicker = 1 + 0.035 * sin(time * 11.3) + 0.03 * sin(time * 17.9 + 1) + 0.02 * sin(time * 5.1), own = lampAfter(deed?.done, ms, deed !== null && takes?.[deed.done.answer] !== undefined) * lit * flicker * (guest?.shown ?? 1), burn = scene.fire === undefined ? own : lit * flicker * (scene.fire.burns?.({ did, since }) ?? 1);
       light.clock.value = time;
       pip.set({ time, guest, eye: eyeOf(f.half, time, doing.comes), comes: doing.comes, burn: 0.62 * own, deed: deed === null ? null : { answer: deed.done.answer, ms } });
       pip.lamp.getWorldPosition(held);
       // The root lies on the water, which a mirror turns over.
       held.y -= f.ground;
-      const since = (answer: string) => (deed?.done.answer === answer ? ms : -1), did: Now["did"] = (answer, a, b) => (since(answer) < 0 ? 0 : ramp(ms, a, b));
-      const burn = scene.fire === undefined ? own : lit * flicker * (scene.fire.burns?.(did) ?? 1);
       if (scene.fire === undefined) flame.copy(held);
       light.lamp.value.copy(flame).setY(flame.y + f.ground);
       light.power.value = burn;
@@ -172,6 +176,7 @@ export function makeScene(scene: Scene, act: number, maps: Maps): Elsewhere {
       rings.length = 0;
       for (const p of deed?.done.parts ?? []) if (p.gives && p.kind !== "burn" && p.kind !== "light" && ms > p.at && ms < p.at + RING_MS) { const u = (ms - p.at) / RING_MS; rings.push({ x: gives[0], z: gives[2], r: 1.3 * Math.sqrt(u), power: (1 - u) ** 1.5 }); }
       const now: Now = { ...f, burn, flame, pip: pip.spot.at, rings, since, did };
+      if (scene.still !== undefined) lies = scene.still(now);
       for (const move of frames) move(now);
     },
   };

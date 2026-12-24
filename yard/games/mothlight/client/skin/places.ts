@@ -30,10 +30,8 @@ export type Within = {
   readonly time: number; readonly half: number; readonly ground: number; readonly eye: THREE.Vector3;
   /** The two lights that carry far enough to show its walls: Pip's lantern, and the strongest of the rest. */
   readonly lights: readonly { readonly x: number; readonly y: number; readonly z: number; readonly power: number; readonly reach: number; readonly color: THREE.Color }[];
-  /** 0 to 1: every light but the last put out. */
-  readonly dark: number;
-  /** How much of the moon is covered. */
-  readonly cover: number;
+  /** 0 to 1: every light but the last put out; and how much of the moon is covered. */
+  readonly dark: number; readonly cover: number;
   readonly doing: Doing; readonly guest: Guest | null;
 };
 
@@ -78,6 +76,8 @@ export type Elsewhere = {
   readonly shore?: true;
   /** It has no water of the sea's. */
   readonly sea?: false;
+  /** How still that lies in it now: 0 as its `skies` say, 1 like a glass, with the moon and the stars in it. */
+  still?(): number;
   /** Puts its next piece together, for a place that is much to build at once; false: it is whole. */
   grow?(): boolean;
   /** Nobody is in it now: what it can have again at once is let go. */

@@ -17,6 +17,12 @@ import { moths } from "./dark-moths.ts";
 import { oil } from "./dark-oil.ts";
 import { rope } from "./dark-rope.ts";
 // Midnight Sound
+import { keeper } from "./keeper.ts";
+import { names } from "./names.ts";
+import { shark } from "./shark.ts";
+import { slack } from "./slack.ts";
+import { voice } from "./voice.ts";
+import { wake } from "./wake.ts";
 // A wreck, in any act
 import { wreck } from "./dark-wreck.ts";
 
@@ -33,6 +39,7 @@ export const DARKS: Readonly<Record<string, (act: number) => Scene>> = {
   rope,
 
   // Midnight Sound
+  shark, keeper, slack, voice, wake, names,
 
   // A wreck, in any act
   wreck,

@@ -85,7 +85,7 @@ export const fire = (): Scene => ({
   moon: { way: [-0.5, 0.62, -0.6], color: "#a9cfea", shine: 1.5 },
   over: "#31507f", under: "#1a1016", dim: 0.4, bounce: 0.35,
   skies: { stars: 0 }, sea: false,
-  fire: { at: [FIRE[0], 0.2, FIRE[2] - 0.42], color: "#ffa354", power: 2.9, burns: (did) => BURNS * (1 + 0.9 * did("feed", 500, 640) * (1 - 0.6 * did("feed", 900, 2200)) - 0.1 * did("coals", 400, 800)) }, bare: true,
+  fire: { at: [FIRE[0], 0.2, FIRE[2] - 0.42], color: "#ffa354", power: 2.9, burns: ({ did }) => BURNS * (1 + 0.9 * did("feed", 500, 640) * (1 - 0.6 * did("feed", 900, 2200)) - 0.1 * did("coals", 400, 800)) }, bare: true,
   pip: { at: [-0.06, 0, 0.02], tall: 1.62, as: WARMS, look: [6, 8] },
   marks: { gives: [0.02, 0.34, 0.95], burns: [0.02, 0.36, 0.95], from: [0.02, 0.4, 0.95] },
   answers: {
