@@ -55,6 +55,8 @@ const GOALS = ["racks", "ribs", "mouth"] as const satisfies readonly Goal[];
 /** Where on her it would be let go of: over her racks, the very cubicle (asked for so, 2026-12-24). */
 type Aim = Goal | `racks:${number}`;
 const goalOf = (a: Aim): Goal => (a === "ribs" || a === "mouth" ? a : "racks"), cubicleOfAim = (a: Aim | null): number | null => (a?.startsWith("racks:") === true ? Number(a.slice(6)) : null);
+/** Her places on this page: a container goes into any free cubicle, in her foremost bay as well (asked for so, 2026-12-24). */
+const onHere = (): ReturnType<typeof onHer> => { const on = onHer(); return on === null ? null : { ...on, racks: on.ribs }; };
 const DOES = { ribs: "graft", mouth: "eat", racks: "strip" } as const satisfies Record<Goal, string>;
 
 export function HeldPage(props: Props) {
@@ -90,14 +92,14 @@ function Held(props: Props & { readonly page: AskOf<"wrecks">; readonly obs: Non
   const { carried, at, root, thing, place, page: pressed, back } = useCarry<Aim>({
     busy: model.shell.busy,
     over: (id, p) => {
-      const t = up.find((q) => q.id === id), goals = onHer(); if (t === undefined || goals === null) return null;
+      const t = up.find((q) => q.id === id), goals = onHere(); if (t === undefined || goals === null) return null;
       // What is lit comes first, and then all of her round it.
       const lit = can("racks", t) ? takes.find((n) => within(takesAt(n), p, 4 * k)) : undefined; if (lit !== undefined) return `racks:${lit}`;
       const goal = (["mouth", "ribs", "racks"] as const).find((g) => can(g, t) && meets(goals[g], p)) ?? null; if (goal !== "racks") return goal;
       const near = nearestOf(takes, takesAt, p); return near === null ? goal : `racks:${near}`;
     },
     lifts: (id) => { const { x, y } = (up.find((q) => q.id === id) ?? up[0] as HandSpot).thing; return { x: x * k + box.offset.x, y: (y + (phone ? 6 : 16)) * k + box.offset.y }; },
-    held: (to, id) => { const goal = goalOf(to), t = up.find((q) => q.id === id), n = goal === "ribs" && !page.graft.overboard ? next : goal === "racks" && t !== undefined ? comesTo(t, null)[0] : undefined; return (n === undefined ? null : takesAt(n)) ?? onHer()?.[goal] ?? null; },
+    held: (to, id) => { const goal = goalOf(to), t = up.find((q) => q.id === id), n = goal === "ribs" && !page.graft.overboard ? next : goal === "racks" && t !== undefined ? comesTo(t, null)[0] : undefined; return (n === undefined ? null : takesAt(n)) ?? onHere()?.[goal] ?? null; },
     put: (id, goal) => { const t = up.find((q) => q.id === id); if (t !== undefined) puts(t, goal); },
   });
   const now = up.find((t) => t.id === carried?.id) ?? null, looked = now ?? up.find((t) => t.id === near) ?? null, goal = now === null ? (looked === null ? null : aims) : carried?.goal == null ? null : goalOf(carried.goal), into = now === null ? null : cubicleOfAim(carried?.goal ?? null);
@@ -238,5 +240,5 @@ function Goals({ looked, lifted, goal, can, box, says, full, eats, children }: {
     void ship.tell({ ...(mouth === 0 && eats() ? {} : { gapes: mouth }), lamps: [] });
   }, [mouth]);
   useEffect(() => () => { clearTimeout(shuts.current); void her()?.tell({ lamps: [] }); setTimeout(() => { void her()?.tell({ gapes: 0 }); }, eats() ? SHUTS * pace() : 0); }, []);
-  return <Places all={GOALS} where={onHer} box={box} lifted={lifted} goal={goal} shows={(g) => on(g) > 0} none={(g) => g === "racks" && full && looked !== null && looked.card === null} says={says}>{children}</Places>;
+  return <Places all={GOALS} where={onHere} box={box} lifted={lifted} goal={goal} shows={(g) => on(g) > 0} none={(g) => g === "racks" && full && looked !== null && looked.card === null} says={says}>{children}</Places>;
 }

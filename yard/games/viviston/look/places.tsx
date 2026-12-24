@@ -21,7 +21,7 @@ export function onHer(): On | null {
       const [l, r, t, f] = [Math.min(...rooms.map((q) => q.x - q.wide / 2)), Math.max(...rooms.map((q) => q.x + q.wide / 2)), Math.min(...rooms.map((q) => q.y - q.high / 2)), Math.max(...rooms.map((q) => q.y + q.high / 2))];
       return { x: stern.x + ((l + r) / 2 - a.x) * k, y: stern.y + ((t + f) / 2 - a.y) * k, w: (r - l) * k, h: (f - t) * k };
     }, at = (from: number, to: number): Sized => all(bays.at.slice(from, to).flatMap((q) => q.storeys));
-    return { ribs: at(0, 5), racks: at(0, 5), /* a body without a hatch takes it in at her lower foremost bay */ mouth: all([hatch ?? bays.at[0]!.storeys[0]]), side: at(0, 5), berth: all([bays.at[2]!.storeys[0]]) };
+    return { ribs: at(0, 5), racks: at(1, 5), /* a body without a hatch takes it in at her lower foremost bay */ mouth: all([hatch ?? bays.at[0]!.storeys[0]]), side: at(0, 5), berth: all([bays.at[2]!.storeys[0]]) };
   }
   const at = (along: number, up: number, w: number, h: number): Sized => ({ x: stern.x + x * along, y: stern.y + y * along - up * long, w: w * long, h: h * long }), side = at(0.53, 0.1, 0.9, 0.27);
   return { ribs: at(0.79, 0.1, 0.42, 0.27), racks: at(0.27, 0.1, 0.42, 0.27), mouth: at(1.41, 0.06, 0.34, 0.24), side, berth: side };
