@@ -19,20 +19,19 @@ export function hurts(lost: number): { readonly force: number; readonly jolt: nu
 
 /** What Velvet does once she is stopped at 1: nothing of her own. She hangs there, and what has hold of her reaches out of her. */
 export const HELD = "held";
-/** Moves whose name says more of how they are done than their `how` does: two of one foe with the same thing that are not the same blow (content/act3.ts: the Oathless Knight, the Picture Framer), what Lord Alabaster has over her on his rod, and those who take hold of her. */
-const NAMED: Readonly<Record<string, string>> = { "Great Swing": "great", Backswing: "back", Shakedown: "shake", "Grab at the Wheels": "grab", "Warm Embrace": "grab", "Straighten It": "straighten", "Hang It Up": "nail", "Frame It": "frames", "Tip a Cart In": "carts", "Please Don't Touch": "pieces", "Reach Out of Her": HELD };
+/** Moves whose name says more of how they are done than their `how` does: two of one foe with the same thing that are not the same blow (content/act3.ts: the Oathless Knight, the Picture Framer), what Lord Alabaster has over her on his rod, the Pay Wagon's gun, which goes off as its men come, and those who take hold of her. */
+const NAMED: Readonly<Record<string, string>> = { "Great Swing": "great", Backswing: "back", Shakedown: "shake", "Grab at the Wheels": "grab", "Warm Embrace": "grab", "Straighten It": "straighten", "Hang It Up": "nail", "Frame It": "frames", "Tip a Cart In": "carts", "Please Don't Touch": "pieces", "Reach Out of Her": HELD, Cannon: "fires" };
 /** What has hold of her as it lands, and pulls her to whoever has it (the shell's game.ts Beat "attack" `pulls`): a hand, a wrench, a hook. */
 export const pullsHer = (using: string | undefined): boolean => using === "grab" || using === "hook" || shakesHer(using);
-/** Who has her by the strap shakes her on it, and what he takes jumps out of her as he does it the second time, so long after it lands, ms at Normal. */
+/** Who has her by the strap shakes her on it, and what he takes jumps out of her from the first of it on. */
 export const shakesHer = (using: string | undefined): boolean => using === "shake";
-export const JUMPS_OUT = 190;
 /**
  * What a foe's act is made with, in the words a body's blows go by (bodies.ts `STRIKES`): what else it does to her, or the
  * way its hits are done; and one that hits nobody by what it does in place of that.
  */
 export function withOf(act: ActionDef): string | undefined {
   for (const e of act.effect) {
-    if (e.op === "summon") return "order";
+    if (e.op === "summon") return NAMED[act.name] ?? "order";
     if (e.op === "mech" && e.ev === "whistle") return "whistle";
     if (e.op === "mech" && (e.ev === "grab" || e.ev === "seize")) return "grab";
     if (e.op === "mech" && (e.ev === "polish" || e.ev === "rope")) return e.ev;

@@ -40,7 +40,7 @@ import { BoardSign, noLanding } from "../board-sign.tsx";
 import type { Over, Seen } from "../costs.ts";
 import { OverHim, overSays, overWide, rowsApart } from "../does.tsx";
 import { Pile, Undo, Wheel } from "../grip.tsx";
-import { Asked, LandComes, LandMark, NoLanding, SkateMark, besides, landLook, landRoom, nearest } from "../land.tsx";
+import { Asked, LandComes, LandMark, NoLanding, SkateMark, besides, landLook, landOut, landRoom, landWide, nearest, shortOf } from "../land.tsx";
 import { Board, RideOn } from "../tail.tsx";
 import { u, unit, unitOf } from "../unit.ts";
 import { BossName, bossName } from "../boss-name.tsx";
@@ -48,14 +48,17 @@ import { ParkDark, darkOf } from "../park-dark.tsx";
 import { CrowdAsk, CrowdSign } from "../crowd.tsx";
 import { cardSeen, goesRound, choiceWords, endsOn, nothingDone, overHead, FEED_LINE, OWN_LAYER, OnceOff, OverStage, StageTake, choiceSays, costSays, freePlay, laidChips, landedOn, noted, plannedCost, playAt, playsOf, cardGoes, cardMeets, lineGoes, styleOf, saidLines, boardLine, openingLines, getsNext, rideLeaves, wholeLine } from "../fight.tsx";
 import { OwesMark, PartPops, popsAt } from "../pops.tsx";
+import { GOES_UP, ON_HEAD, hopped, onItsHead } from "../on-head.ts";
+import { pointing, useAnswered } from "../pointed.ts";
 import { Companion } from "../quits.tsx";
 import { TurnedUp } from "../trace.tsx";
+import { CarriedCard } from "../carried.tsx";
 import { LiftFlight } from "../lifted.tsx";
 import { SignAnswers, goesOut } from "../answers.tsx";
 import { LetOff, saidThen } from "../let-off.tsx";
 import { ThrownCards } from "../thrown.tsx";
 import { PayFlight, PaysHere, SpotMoves, SpotThing, WayUp, guardOf, liveThings, thingAt, wakes, wouldDo } from "../spot-board.tsx";
-import { PlaceSign, saidOn, signEnd, signFoot } from "../spot-sign.tsx";
+import { PlaceSign, besideSign, saidOn, signEnd, signFoot } from "../spot-sign.tsx";
 import { FallenWords, FoePlate, walksOff } from "../fallen.tsx";
 import { FightKerb } from "../kerb-fight.tsx";
 import { kerbFalls } from "../kerb.tsx";
@@ -63,8 +66,9 @@ import { BlowMarks, FourLit, LandingCount, WillHit, chestIn } from "../sum.tsx";
 import { asksFirst, landingAt, landings, offSign, skateEnd } from "../line.tsx";
 import { Foretold, WOULD_FRAMES, wouldPace } from "../num.tsx";
 import { costWith, endThen, landsWith, useOnEach, useOnHer, useWould } from "../would.ts";
-import { BESIDE_HIM, Body, FigureAnchor, figureRect, herOf, holdsPart, overIron, stampOf, stamped } from "../fight.tsx";
-import { Hung, hungFoot } from "../hung.tsx";
+import { BESIDE_HIM, Body, FigureAnchor, figureRect, handNote, herOf, holdsPart, overIron, stampOf, stamped } from "../fight.tsx";
+import { hammersOf } from "../hammers.ts";
+import { Hung, hangsHere, hungFoot, looseEnd } from "../hung.tsx";
 import { SCUFFED, Scuffed } from "../scuffed.tsx";
 import { HandStamp } from "../line.tsx";
 import { Asks, Owes, debtOn } from "../asks.tsx";
@@ -79,7 +83,7 @@ import { endsOnTheCook } from "../stop-figure.tsx";
 import { FightEnds } from "../last.tsx";
 import { usePaceVars } from "../pace.ts";
 import type { HandCard } from "../table.tsx";
-import { encounterOf, faceOf, foePlate, heroPlate, inPlayRect, laidFoes, layoutFor, placeOf, overFallen, presentedHand, risesAgain, standing, whoHeIs } from "../table.tsx";
+import { IN_PLAY_H, encounterOf, faceOf, foePlate, heroPlate, inPlayRect, laidFoes, layoutFor, placeOf, overFallen, presentedHand, risesAgain, standing, whoHeIs } from "../table.tsx";
 import { LETTER } from "../closer.tsx";
 import { CutPlus, faceTitle } from "../card-plus.tsx";
 import { cornerSizes } from "../margins.ts";
@@ -250,7 +254,8 @@ export const TAP_LINE = { play: "Tap it, then tap the stage. Or drag it up there
 /** One card of the phone's hand: the control its plays ask for, its face inside it. */
 function HandControl(props: { readonly card: HandCard; readonly note: string | undefined; readonly plays: readonly { readonly key: ActionKey; readonly target: number | null }[]; readonly feeds: boolean; readonly chosen: ActionKey | null; readonly choosing: boolean; readonly aimed: boolean; readonly onPick: () => void; readonly style: CSSProperties; readonly children: ReactNode }) {
   const h = props.card;
-  const fan = { "data-fan": "hand" };
+  // A tap on one goes through any words that are open, and lifts it: that can be taken back. One she chooses for good does not.
+  const fan: Readonly<Record<string, string>> = props.choosing ? { "data-fan": "hand" } : { "data-fan": "hand", "data-tip-through": "" };
   const free = props.plays.find((p) => p.target === null) ?? null;
   const never = h.type === "junk";
   const how = props.choosing ? TAP_LINE.pick : free !== null ? (props.aimed ? TAP_LINE.up : TAP_LINE.play) : props.plays.length > 0 ? (props.aimed ? TAP_LINE.aimed : TAP_LINE.aim) : props.feeds ? FEED_LINE : never ? TAP_LINE.never : TAP_LINE.not;
@@ -345,6 +350,7 @@ export function PhoneFight(props: Props) {
   const l = phoneLayoutFor(m, box);
   const trick = mechOf(o)?.line.spot.trick ?? null;
   const cooks = endsOnTheCook(o?.run.map);
+  useAnswered(enc?.turn ?? null, () => (setOverFoe(null), setAsksRide(false), setAsksThing(false)));
   if (o === null || enc === null || l === null) return null;
   const v = m.view;
   const presented = v?.encounter ?? null;
@@ -371,7 +377,9 @@ export function PhoneFight(props: Props) {
   const looks = held.hand.find((h) => (h.uid as number) === looksAt) ?? null;
   const { asked, costs, lefts, lost, stops, thing } = endsOn(o, enc, would, { theirs, line: lineHeld ? { over } : null, ride: asksRide, thing: asksThing, foe: dragged !== null || aim !== null ? null : overFoe, ...(over !== null && onEach.has(over) ? {} : { each: onEach }) });
   const pointed = asked === null ? undefined : o.turn?.ends.find((e) => e.key === asked);
-  const look = landLook(Math.min(...l.foes.map((f) => f.plate.w)) / l.u, true, besides([...lands.values()], costs), nearest(l.foes) / l.u, landRoom(l, box.size.w));
+  // Where the words of what lies under the iron stand that is weighed against the foes: LAND's, RIDE ON's and a held card's.
+  const herSide = { [TIP_STANDS]: `foot ${overIron(l)} ${10 * l.u} ${400 * l.u}` };
+  const look = landLook(Math.min(...l.foes.map((f) => f.plate.w)) / l.u, true, besides([...lands.values()], costs), nearest(l.foes) / l.u, landRoom(l, box.size.w), shortOf([...lands.values()], costs));
   // What each will do, over his head: nobody's over another's.
   const { does, rows } = overRows(l, foes.map((e) => ({ uid: e.uid as number, intent: overHead(e, enc, { costs, lost }), over: costs.blows.get(e.uid as number), stops: stops.has(e.uid as number) })), box.size.w);
   const asksOver = (uid: number): CSSProperties | null => asksAt({ x: rows.get(uid)!, y: does.get(uid)!.foot }, box.size.w);
@@ -391,8 +399,8 @@ export function PhoneFight(props: Props) {
     const msg = tapPick(playsOf(m.legal, uid), aim, uid, feedOf(m.legal, uid) !== null);
     if (msg !== null) send({ kind: "local", msg });
   };
-  /** Lifts a card of the hand: a mouse's press once it moves, a finger's out of the row by its top. */
-  const lift = (uid: number, event: Lifts) => {
+  /** Lifts a card of the hand: a mouse's press once it moves, a finger's out of the row by its top, at that move (`now`). */
+  const lift = (uid: number, event: Lifts, now?: PointerEvent) => {
     const el = handCard(uid);
     if (el === null || choice !== null || (playsOf(m.legal, uid).length === 0 && feedOf(m.legal, uid) === null)) return;
     startDrag({
@@ -400,6 +408,7 @@ export function PhoneFight(props: Props) {
       from: ZONE.hand,
       event,
       card: liftedFrom(el, event),
+      ...(now === undefined ? {} : { now }),
       blocked,
       takes: (target) => cardMeets(playsOf(m.legal, uid), target),
       onDrop: (card, target) => {
@@ -428,10 +437,15 @@ export function PhoneFight(props: Props) {
   const lies = on.lay(held.hand.map((x) => x.uid), l.hand.w, { ...phoneRow(card, peekW), middle: l.stage.w / 2 - l.hand.x }, aim, dragged !== null);
   const peeked = held.hand[lies.at] ?? null;
   const gets = getsNext(o, held.hand, heldUid, peeked?.uid ?? null, m.shell.replayKind === "own");
+  /** Where the card that is up stands. */
+  const peek: Rect | null = peeked === null ? null : { x: l.hand.x + lies.way!.x, y: l.hand.y + card.h - peekH, w: peekW, h: peekH };
+  // A press on it is no landing, where LAND lies over it (as on a desk: hand-moves.tsx `stands`).
+  const under = (x: number): boolean => peek !== null && Math.abs(x - (peek.x + peekW / 2)) < peekW / 2 + (landWide(look) / 2 + landOut(look)) * l.u;
   const peekStamp = peeked === null ? null : stampOf(peeked, mech, holdsPart(o, "locals_only"));
   const speaks = m.said != null || (m.greeted !== true && opening.length > 0);
   // Two Styles lay over the heat of Suet's pot and the button on it: where nobody is to come and nothing is said, they hang over it.
   const overPot = trick !== null && thingAt(l, trick.key).own && !speaks && skate === null && mech !== null && mech.line.next.length === 0;
+  const styles = hangsHere(trick) ? besideSign(mech!.line, costs.place, box, IN_PLAY_H) : inPlayRect(l, box, overPot);
   const herPlate = heroPlate(o, enc, v, mech), lineThen = would?.then.line ?? rides;
   const falls = kerbFalls(l.kerb, box);
   const counted = { landed: m.landed ?? null, obs: o, at: { x: l.hero.feet.x + l.hero.height * 0.46, y: l.hero.feet.y - l.hero.height * 0.66 }, on: (uid: number) => chestIn(l, uid), wide: box.size.w, unit: PHONE_UNIT };
@@ -467,23 +481,25 @@ export function PhoneFight(props: Props) {
         const k = aimKeys.find((x) => x.target === uid)?.key ?? null;
         const taking = mark(DROP.foe(uid));
         const then = end === undefined ? undefined : endThen(would, end.key), strip = { x: Math.round(f.plate.x + f.plate.w / 2), y: landTop(l) };
+        const hop = onItsHead(peek, { x: f.plate.x, w: f.plate.w, foot: f.plate.y + f.plate.h });
         const comes = landsWith(would, `endTurn:land:${uid}`), none = mech === null ? null : noLanding(mech.line, uid);
-        // Nothing of hers held: a tap anywhere on him lands on him, as one on the strip does.
-        const presses = end !== undefined && legal.has(end.key) && !theirs && heldUid === null && !lineHeld ? end : null;
+        // Nothing of hers held or up: a tap anywhere on him lands on him, as one on the strip does.
+        const presses = end !== undefined && legal.has(end.key) && !theirs && heldUid === null && peeked === null && !lineHeld ? end : null;
         const aimed = k === null ? plate : { ...plate, tip: `Tap to play ${aimName} on ${name(uid)}. ${plate.tip ?? ""}`.trim() };
         return (
-          <div key={uid} onPointerEnter={() => setOverFoe(uid)} onPointerLeave={() => setOverFoe((x) => (x === uid ? null : x))} onFocus={() => setOverFoe(uid)} onBlur={() => setOverFoe((x) => (x === uid ? null : x))}>
+          <div key={uid} {...pointing(() => setOverFoe(uid), () => setOverFoe((x) => (x === uid ? null : x)))}>
             <div data-drop={DROP.foe(uid)} aria-hidden="true" style={{ ...at(dropRect), pointerEvents: "none" }} />
+            {hammersOf(f, e.enemy as string).map((r) => <span key={r.x} data-tip-clear="" aria-hidden="true" style={{ ...at(r), pointerEvents: "none" }} />)}
             {k === null && presses === null && <FigureAnchor name={whoHeIs(e, cooks)} line={plate.tip ?? ""} page={plate.page} rect={figureRect(f.feet, f.height, l.kerb.y)} figure={plate.figure} />}
             {k !== null && <AimAt card={aimName} foe={name(uid)} actionKey={k} rect={dropRect} body={figureRect(f.feet, f.height, l.kerb.y)} />}
             {presses !== null && <LandAt actionKey={presses.key} name={whoHeIs(e, cooks)} line={plate.tip ?? ""} rect={{ ...dropRect, h: strip.y - dropRect.y }} body={figureRect(f.feet, f.height, l.kerb.y)} />}
             {taking !== null && <TakesRing place={DROP.foe(uid)} at={f.feet} wide={AIM_RING} takes={taking} phone />}
             {/* What he meant to do is over on the frame that fells him, or pays him. */}
             {plate.hp > 0 && !walksOff(m.said, uid) && <FoeIntent figure={plate.figure} uid={uid} intent={does.get(uid)!.intent} over={costs.blows.get(uid)} stops={stops.has(uid)} out={goesOut(m.draws, uid)} name={whoHeIs(e, cooks)} at={{ x: rows.get(uid)!, y: does.get(uid)!.foot }} k={l.u} h={does.get(uid)!.h} deed={does.get(uid)!.deed} traits={e.traits} owes={mech !== null && <OwesMark line={mech.line} foe={uid} relics={o.run.relics} phone under={owed !== null && over?.top !== undefined} />} asks={owed !== null && over !== null && <Asks debt={owed} then={would?.then.debts[String(owed.id)] ?? null} px={14} style={over} />} />}
-            <div style={{ ["--iron" as string]: `${l.kerb.iron}px`, ...at(f.plate) }}>
+            <div {...{ [ON_HEAD]: hop }} style={{ ["--iron" as string]: `${l.kerb.iron}px`, ...at(f.plate), translate: hopped(hop), transition: GOES_UP, ...(hop === 0 ? {} : { zIndex: "var(--z-live)" }) }}>
               <FoePlate leaves={walksOff(m.said, uid)} fallen={m.fallen ?? null} rising={risesAgain(mech, uid)} left={lefts.get(uid) ?? null} plate={aimed} name={whoHeIs(e, cooks)} k={l.u} wide={f.plate.w} high={f.plate.h} before={roomBefore(l, f)} aimed={k !== null} clear actionKey={k ?? presses?.key ?? null} style={{ ...OWN_LAYER, ...(taking !== null ? takesPlate(taking) : {}) }} />
             </div>
-            {end !== undefined && legal.has(end.key) && !theirs && <LandMark end={end} aimed={k !== null} taken={takes !== null} points={asked === end.key || (lineHeld && over === DROP.foe(uid))} then={then === undefined ? undefined : then.then} at={strip} look={look} name={name} his={e.hp} hp={m.obs?.run.hp ?? null} block={enc.block} price={costs.prices.get(end.key)!} parts={costs.strips.get(end.key) ?? []} thing={thing} />}
+            {end !== undefined && legal.has(end.key) && !theirs && <span {...herSide} style={{ display: "contents" }}><LandMark end={end} aimed={k !== null} taken={takes !== null || under(strip.x)} points={asked === end.key || (lineHeld && over === DROP.foe(uid))} then={then === undefined ? undefined : then.then} at={strip} look={look} name={name} his={e.hp} hp={m.obs?.run.hp ?? null} block={enc.block} price={costs.prices.get(end.key)!} parts={costs.strips.get(end.key) ?? []} thing={thing} /></span>}
             {end === undefined && (comes !== null ? <LandComes then={comes} at={strip} look={look} uid={uid} price={costs.prices.get(`endTurn:land:${uid}`)!} /> : none !== null && plate.hp > 0 && !theirs && <NoLanding why={none} at={strip} look={look} taken={takes !== null} />)}
             {skate !== null && skate.foe === uid && legal.has(skate.key) && !theirs && <SkateMark end={skate} h={SKATE_H} style={{ position: "absolute", left: skateAt(l).x, top: skateAt(l, hangsTo).y, minHeight: PHONE.tap, zIndex: "var(--z-live)" }} />}
           </div>
@@ -491,11 +507,11 @@ export function PhoneFight(props: Props) {
       })}
       {takes !== null && <StageTake card={aimName} actionKey={takes} rect={l.stage} touch says={teaches(o, enc.turn, mech?.line ?? null)} />}
       <OverStage takes={takes} act={act}>
-      {mech !== null && <Line phone line={mech.line} lies={l.line} k={l.u} then={lineThen} gets={gets} same={looksAt} on={landedOn(o.turn, asked)} cards={laidChips(mech.line, o, m.wiped ?? [], dealt ? lineThen : null, dealt && !theirs && (asksRide || goesRound(o, looksAt)))} turn={o.turn} dealt={dealt} land={act} blocked={blocked} takes={onHer} />}
+      {mech !== null && <Line phone line={mech.line} lies={l.line} k={l.u} up={peek} then={lineThen} gets={gets} same={looksAt} on={landedOn(o.turn, asked)} cards={laidChips(mech.line, o, m.wiped ?? [], dealt ? lineThen : null, dealt && !theirs && (asksRide || goesRound(o, looksAt)))} turn={o.turn} dealt={dealt} land={act} blocked={blocked} takes={onHer} />}
       {mech !== null && <Owes debt={mech.debt} then={would?.then.debts ?? null} px={13} bare={(uid) => rows.has(uid) && asksOver(uid) === null} at={{ left: besideHer(l, box).x, bottom: box.size.h - l.kerb.y + 3 }} />}
       {mech !== null && <PlaceSign key={trick?.key ?? "none"} line={mech.line} place={wayOf(String(enc.case.id)) ?? enc.case.name} lit={trick !== null && wouldDo(o.turn, trick)} then={would?.then.spot} price={costs.place} paid={m.paid ?? null} box={box} l={l} fresh={fresh} card={(uid) => cardSeen(o, uid)} />}
       <div data-goes="all-out" style={{ display: "contents" }}>
-      {trick !== null && <SpotMoves trick={trick} turn={enc.turn} lit={m.shell.replayKind !== "other" && wakes(o.turn, trick, would?.then.spot)} next={mechOf(m.obs)?.line.spot.trick ?? null} paid={m.paid ?? null} landed={m.landed ?? null} guard={guardOf(trick.key, enc.enemies, v?.encounter?.enemies)} live={liveThings(trick, enc.enemies, v?.encounter?.enemies)} l={l} />}
+      {trick !== null && <SpotMoves trick={trick} turn={enc.turn} lit={m.shell.replayKind !== "other" && wakes(o.turn, trick, would?.then.spot)} next={mechOf(m.obs)?.line.spot.trick ?? null} paid={m.paid ?? null} landed={m.landed ?? null} guard={guardOf(trick.key, enc.enemies, v?.encounter?.enemies)} live={liveThings(trick, enc.enemies, v?.encounter?.enemies, asked)} l={l} />}
       {trick !== null && trick.state === "open" && <SpotThing line={mech!.line} paid={m.paid ?? null} turn={o.turn} then={would === null ? undefined : { spot: would.then.spot, end: endThen(would, END.thing)?.then }} l={l} legal={legal} name={name} hp={m.obs?.run.hp ?? null} block={enc.block} price={costs.prices.get(END.thing)} parts={costs.strips.get(END.thing) ?? []} onAsk={setAsksThing} live={!theirs} taken={takes !== null} takes={mark(DROP.thing)} phone />}
       {trick !== null && <Hung trick={trick} then={would?.then.spot} stage={l.stage} paid={m.paid ?? null} named={(m.comes ?? null) !== null} hard={o.run.difficulty === "hard"} phone />}
       <div style={aside ? { ...ASIDE, opacity: 0 } : ASIDE}>
@@ -505,7 +521,7 @@ export function PhoneFight(props: Props) {
       {/* Under what her parts do and what is said, which stand over it. */}
       {chipper !== null && dealt && <Chipper view={chipper} layout={l} pops={m.pops ?? []} takes={heldUid === null ? null : feedOf(m.legal, heldUid)} mark={mark(DROP.chipper)} picked={dragged === null && aim !== null ? aimName : null} over={over === DROP.chipper} meal={mealOf(held.hand, heldUid)} touch />}
       </div>
-      <PartPops pops={m.pops ?? []} relics={o.run.relics} at={popsAt(l.hero, true)} phone />
+      <PartPops pops={m.pops ?? []} relics={o.run.relics} at={popsAt(l.hero, true, looseEnd(trick, l.stage))} phone />
       <BossName comes={m.comes ?? null} name={bossName(o)} wide={box.size.w} y={l.stage.y + l.stage.h * 0.34} size={48} />
       <FourLit {...counted} />
       <LandingCount {...counted} />
@@ -515,12 +531,13 @@ export function PhoneFight(props: Props) {
       {!lineHeld && pointed !== undefined && <WillHit layout={l} wide={box.size.w} unit={PHONE_UNIT} end={pointed} />}
       <PayFlight paid={m.paid ?? null} phone />
       <LiftFlight lifted={m.lifted ?? null} at={(uid) => chestIn(l, uid)} phone />
+      <CarriedCard taken={m.taken ?? null} layout={l} />
       <SignAnswers draws={m.draws ?? null} />
       <ThrownCards flung={m.flung ?? null} deck={o.run.deck} l={l} phone />
       <FallenWords fallen={m.fallen ?? null} at={overFallen(l, m.fallen ?? null)} size={20} wide={box.size.w} />
       <div data-goes="all-out" style={{ display: "contents" }}>
-      {(held.inPlay.length > 0 || styleHeld !== null) && <InPlay faces={held.inPlay} fired={m.fired ?? null} phone zone={ZONE.inPlay} style={at(inPlayRect(l, box, overPot))} {...styleLies(styleHeld, onHer, true)} />}
-      {held.inPlay.length > 0 && <CutPlus on={`${held.inPlay.map(faceTitle).join()} ${inPlayRect(l, box, overPot).w}`} />}
+      {(held.inPlay.length > 0 || styleHeld !== null) && <InPlay faces={held.inPlay} fired={m.fired ?? null} phone zone={ZONE.inPlay} style={{ ...at(styles), ...(hangsHere(trick) ? { justifyContent: "flex-end" } : {}) }} {...styleLies(styleHeld, onHer, true)} />}
+      {held.inPlay.length > 0 && <CutPlus on={`${held.inPlay.map(faceTitle).join()} ${styles.w}`} />}
       {/* The gods' moment while a step replays, else the fight's own line until her first action (T7 r6, first-timer 2). */}
       <LetOff said={m.said} on="phone" stage={l.stage} wide={box.size.w} top={0.3} />
       {speaks && (
@@ -548,7 +565,7 @@ export function PhoneFight(props: Props) {
         <div
           data-zone={ZONE.hand}
           // A held card's words stand on the stage at her side, over neither the hand nor the foes (the owner's sheet, 2026-12-24).
-          {...{ [TIP_STANDS]: `foot ${overIron(l)} ${10 * l.u} ${400 * l.u}` }}
+          {...herSide}
           ref={on.zone.ref}
           onPointerDownCapture={(e) => {
             pressed.current = on.finger(e);
@@ -582,7 +599,7 @@ export function PhoneFight(props: Props) {
             return (
               <div key={h.uid} {...{ [HAND_PLACE]: h.uid }} {...(stamp?.barred === true ? { "data-roped": "" } : {})} style={{ position: "absolute", left: p.x + (lies.way?.by[i] ?? 0), top: 0, width: p.w, height: card.h, zIndex: i + 1 }}>
                 <div style={{ position: "absolute", inset: 0, ...(air === h.uid ? { opacity: 0 } : {}) }}>
-                  <HandControl card={h} note={stamp?.line} plays={plays} feeds={feeds} chosen={chosen} choosing={choice !== null} aimed={aim === h.uid} onPick={() => pick(h.uid)} style={style}>
+                  <HandControl card={h} note={handNote(h, mech, stamp)} plays={plays} feeds={feeds} chosen={chosen} choosing={choice !== null} aimed={aim === h.uid} onPick={() => pick(h.uid)} style={style}>
                     <SlimFace counts={mech?.line.worn[String(h.uid)]} face={drawn} w={p.w} h={card.h} zone={ZONE.hand} playable={choice === null ? h.playable : chosen !== null} selected={aim === h.uid} inSight={p.inSight} says={choice !== null ? choiceSays(h.uid, chosen) : full === null ? costSays(drawn, plays) : null} />
                     {stamp !== null && <HandStamp stamp={stamp} brief left={2} top={2} />}
                   </HandControl>
@@ -592,12 +609,12 @@ export function PhoneFight(props: Props) {
           })}
         </div>
       </div>
-      <Asked onAsk={setAsksRide}>
+      <span {...herSide} style={{ display: "contents" }}><Asked onAsk={setAsksRide}>
         <RideOn form="phone" turn={m.obs?.turn ?? null} name={name} price={m.obs?.turn?.sticker == null ? undefined : costs.prices.get(m.obs.turn.sticker)} parts={costs.tail} thing={thing} block={enc.block} open={(mech?.line.cards.length ?? 0) > 0} lead={mech?.line.lead ?? null} offSign={offSign(mech?.line ?? null, false)} choosing={choice === null ? null : { says: choiceWords(choice), left: choice.remaining, done }} asked={asksFirst(mech?.line ?? null)} over={m.obs?.screen.view !== "encounter"} playing={theirs || (enc.pending !== null && choice === null)} hp={m.obs?.run.hp ?? null} />
-      </Asked>
+      </Asked></span>
       {/* The card up or under the finger, whole, over the plates its top reaches: it is what is being read. */}
-      {peeked !== null && (
-        <div data-peek="" data-goes="" data-peek-of={peeked.uid} aria-hidden="true" style={{ position: "absolute", left: l.hand.x + lies.way!.x, top: l.hand.y + card.h - peekH, width: peekW, height: peekH, zIndex: "calc(var(--z-live) + 2)", pointerEvents: "none", filter: "drop-shadow(0 6px 10px var(--shadow))", ...LETTER }}>
+      {peeked !== null && peek !== null && (
+        <div data-peek="" data-goes="" data-peek-of={peeked.uid} aria-hidden="true" style={{ ...at(peek), zIndex: "calc(var(--z-live) + 2)", pointerEvents: "none", filter: "drop-shadow(0 6px 10px var(--shadow))", ...LETTER }}>
           <Scuffed counts={mech?.line.worn[String(peeked.uid)]} uid={peeked.uid}>
             <Card face={stamped(faceOf(peeked, -1), peekStamp)} w={peekW} h={peekH} zone="peek" playable={peeked.playable} kindWord={false} />
           </Scuffed>

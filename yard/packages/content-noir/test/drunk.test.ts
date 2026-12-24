@@ -170,6 +170,42 @@ describe("rule 167: a miss", () => {
   });
 });
 
+describe("Drunk and Disorderly: a miss hits the whole room", () => {
+  const drunkRoom = (deck: string[], miss: number[], up = false, relics: string[] = []) => {
+    const s = end(G, rolls(withDrunk(begin([...DUCKS, "drunk_and_disorderly", ...deck], relics, "d_two"), 3), [NONE, ...miss], five(NONE)));
+    return play(G, up ? edit(s, (c) => void (c.run.deck[6 as never]!.tier = 1)) : s, 6);
+  };
+  const card = (s: GameState, uid: number) => { const v = observe(G, s).screen; return v.view === "encounter" ? v.hand.find((h) => h.uid === uid)! : null!; };
+  const lost = (s: GameState) => enc(s).enemies.map((e) => 200 - e.hp);
+
+  it("the card marked to miss says what it does to everybody, and does it", () => {
+    const s = drunkRoom(["jab", "jab", "duck", "duck"], [0]);
+    expect([card(s, 7).miss, card(s, 7).text, card(s, 8).miss, card(s, 8).text]).toEqual(["sweeps", "Deal 6 damage to all enemies.", null, "Deal 6 damage."]);
+    expect(lost(play(G, s, 7, 1))).toEqual([6, 6]);
+    expect(lost(play(G, s, 8, 1))).toEqual([6, 0]);
+  });
+
+  it("upgraded it hits them twice, each of a card's hits; what it lays on its target stays on its target", () => {
+    const s = drunkRoom(["flurry", "cheap_shot", "duck", "duck"], [0, 0], true);
+    const [one, three] = [card(s, 8).text, card(s, 7).text];
+    expect([three, one]).toEqual(["Deal 3 damage to all enemies 8 times.", "Deal 6 damage to all enemies twice. Apply 3 Bleeding."]);
+    expect(lost(play(G, s, 7, 1))).toEqual([24, 24]);
+    const cheap = play(G, s, 8, 2);
+    expect([lost(cheap), enc(cheap).enemies.map((e) => e.statuses.bleeding ?? 0)]).toEqual([[12, 12], [0, 3]]);
+  });
+
+  it("it is still a miss for whatever waits for one, and a second copy adds nothing", () => {
+    const s = drunkRoom(["jab", "drunk_and_disorderly", "duck", "duck"], [0], false, ["bootleggers_truck"]);
+    expect(lost(play(G, play(G, s, 8), 7, 1))).toEqual(lost(play(G, s, 7, 1)));
+    expect(Math.min(...lost(play(G, s, 7, 1)))).toBeGreaterThan(6);
+  });
+
+  it("with Iron Liver nothing misses, so it changes nothing", () => {
+    const s = drunkRoom(["jab", "duck", "duck", "duck"], [0], false, ["iron_liver"]);
+    expect([card(s, 7).miss, lost(play(G, s, 7, 1))]).toEqual(["paid", [6, 0]]);
+  });
+});
+
 describe("rule 168: dead symbols", () => {
   const deadAt = (deck: string[], deadRolls: number[]) => end(G, rolls(withDrunk(begin([...DUCKS, ...deck]), 4), five(NONE), deadRolls));
 

@@ -24,6 +24,7 @@ import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { game } from "../content/index.ts";
 import { looksLike } from "../content/keys.ts";
 import { Coins, kerbH } from "./kerb.tsx";
+import { cutOut } from "./art.tsx";
 import { Shelves, cartOf } from "./cart.tsx";
 import { KerbBar } from "./kerb-bar.tsx";
 import { MapOver, mapRoom } from "./map-over.tsx";
@@ -39,17 +40,18 @@ import { BARE, LookAt, WithCloser } from "./closer.tsx";
 import { ZineMap, lastDoor, layerOf, readsOf, stopsOpen } from "./grid.tsx";
 import { GODS_SLIP, OFFER_HIGH, Offer, blessingCloser, deckTricks, WalkOn, offerParts } from "./offer.tsx";
 import type { Beaten, Kind, Model, PagesBetween, PlacePaid, Shape, SkateObs } from "./shape.tsx";
-import { ZONE, offerOf, pageObs, plateNow, readHub } from "./shape.tsx";
+import { DROP, ZONE, offerOf, pageObs, plateNow, readHub } from "./shape.tsx";
 import type { ShelfCard, ShopRead, Size } from "./shop.tsx";
 import type { Owned } from "./her-board.tsx";
-import { BOARD_HIGH, HerBoard } from "./her-board.tsx";
+import { BOARD_HIGH, HerBoard, freePlace } from "./her-board.tsx";
 import { Costs, OnTailCosts, PartsForSale, Price, ShopWithDeck, Sold, TakeOutTile, shelfName, shopOf } from "./shop.tsx";
 import { scenePictureKey } from "./slice.tsx";
 import { fitsOf } from "./fit.tsx";
 import { QuitsHead, quitterOf } from "./quits.tsx";
 import type { Raised } from "./raise.tsx";
-import { Raise, TakeIt, useRaised } from "./raise.tsx";
-import { DropIn, RestPlace, restThings } from "./rest.tsx";
+import { OfferedInAir, Raise, TakeIt, useOfferedInAir, useRaised } from "./raise.tsx";
+import { TakesSlot } from "./takes.tsx";
+import { DropIn, RestPlace, restThings, useKept } from "./rest.tsx";
 import { BOLTED, Bolted } from "./bolted.tsx";
 import { PERSON_CANVAS, FirstParts } from "./sellers.tsx";
 import { fixedFrom } from "./signs.tsx";
@@ -142,12 +144,12 @@ function ActionWay(props: { readonly l: Legal<Shape>; /** It lies on the tail; e
 }
 
 /** What each way on does, said on its tooltip. */
-const WAY_LINE: Readonly<Record<string, string>> = { skipCard: "Take none of these cards.", leaveRelic: "Take none of them.", leaveFence: "Leave the shop and go on.", finishStudy: "You're done here." };
+const WAY_LINE: Readonly<Record<string, string>> = { skipCard: "Take none of these cards.", leaveRelic: "Take none of them.", leaveFence: "Leave the shop and go on.", finishStudy: "Leave your deck as it is." };
 /** Said on a way on beside the gods' offer: it stays open (core: moving on turns it down). */
 export const OFFER_STAYS = "The dark gods' offer stays open until you move on.";
 
-/** A way on's plain word: Skip, Leave, Done; any other by the engine's name for it. */
-const WORD: Readonly<Record<string, string>> = { skipCard: "Skip", leaveRelic: "Leave", leaveFence: "Leave", finishStudy: "Done" };
+/** A way on's plain word: Skip, Leave; any other by the engine's name for it. Work on her deck is done with its last card, so whoever goes on from it before skips it: "Done" over one card to double said neither yes nor no (played by thumb, 2026-12-24). */
+export const WORD: Readonly<Record<string, string>> = { skipCard: "Skip", leaveRelic: "Leave", leaveFence: "Leave", finishStudy: "Skip" };
 
 type OfferedCard = { readonly face: CardFaceView; readonly key: ActionKey | null; readonly uid: number };
 
@@ -187,12 +189,12 @@ function MapDrawer(props: Props) {
 function RestStop(props: Props) {
   const m = props.model;
   const o = pageObs(m);
+  const band = o === null ? undefined : bandOf(o, props.box), under = useKept(band === undefined ? 0 : band + PAD);
   if (o === null) return null;
-  const band = bandOf(o, props.box);
   const { w, h } = props.box.size;
   return (
     <>
-      <RestPlace things={restThings(o, m.legal)} pump={atPump(o)} room={{ w, h }} foot={kerbH(props.box)} health={{ hp: o.run.hp, max: o.run.maxHp }} {...(band === undefined ? {} : { band: band + PAD })}>
+      <RestPlace things={restThings(o, m.legal)} pump={atPump(o)} room={{ w, h }} foot={kerbH(props.box)} health={{ hp: o.run.hp, max: o.run.maxHp }} band={under} sells={band !== undefined}>
         <TurnedUp o={o} w={w} h={h - kerbH(props.box)} side="left" foot={band ?? 0} />
         <div style={{ position: "absolute", left: marginOf(w, false), top: 12 }}>
           <PartNote part="all_nighter" relics={o.run.relics} />
@@ -241,6 +243,8 @@ const APART = 18;
  * All of it 12 px lower than on the sheet, under the signs that stand at the page's corner now.
  */
 const HANGS = { w: 301, h: 428, step: 466, least: 24, feet: 498, bolts: 64, edge: 40, lean: [-0.5, 0.35, 0.6], line: { words: 79, strip: 38 }, board: { w: 1263, top: 542, least: 520 }, lower: 64 } as const;
+/** The cards a fight pays are none of hers yet: they are numbered from here, in the order they hang. */
+export const OFFERED = 1000;
 /** Between two cards this far apart stands the coin the fight paid; closer, over them. */
 const COIN_ROOM = 130;
 
@@ -253,7 +257,7 @@ function Reward(props: Props) {
   const choice = o?.screen.view === "reward" ? o.screen.choice : null;
   const relics = choice === null ? [] : relicsOffered(choice);
   const fit = o === null || relics.length === 0 ? null : fitsOf(o);
-  const raised = useRaised();
+  const raised = useRaised(), air = useOfferedInAir();
   // The run's first parts are given under the rail (sellers.tsx).
   if (o?.screen.view === "reward" && o.screen.opening === true && relics.length > 0)
     return (
@@ -289,7 +293,8 @@ function Reward(props: Props) {
     const n = choice.options.length, widest = Math.min(HANGS.w * k, (w - 2 * HANGS.edge * k - (n - 1) * HANGS.least * k) / n);
     const step = Math.min(HANGS.step * k, (w - 2 * HANGS.edge * k - widest) / Math.max(1, n - 1)), first = (w - (n - 1) * step) / 2;
     const beside = plain && n > 1 && step - widest >= COIN_ROOM * k, over = (m.won != null && !beside) || offerNotes(run, choice) > 0;
-    const up = choice.options.findIndex((f) => take(f.card) === raised.up && raised.up !== null);
+    // On her board lies the one she has chosen, or the one dragged there.
+    const up = air === null ? choice.options.findIndex((f) => take(f.card) === raised.up && raised.up !== null) : air.over ? air.uid - OFFERED : -1;
     // Under a boss's name they hang lower, and her board, smaller, under them.
     const lower = m.beaten == null ? 0 : HANGS.lower * k, low = HANGS.board.top * k + lower;
     const wide = lower === 0 ? boardW : Math.min(boardW, Math.floor((h - kerbH(props.box) - low - APART / 2) / BOARD_HIGH)), left = wide === boardW ? boardX : Math.min((w - wide) / 2, w - tailW(props.box) - wide);
@@ -301,7 +306,7 @@ function Reward(props: Props) {
             <OfferNotes run={run} choice={choice} />
           </div>
         )}
-        <Hung cards={choice.options.map((f, i) => ({ face: f, key: take(f.card), uid: 1000 + i }))} raised={raised} all={choice.all === true} says={choice.own === true ? "You keep one. The others go." : choice.all === true ? "All of them go into your deck." : "One of them goes into your deck."} at={(i) => first + i * step} size={{ w: widest, h: Math.min(HANGS.h * k, (widest * HANGS.h) / HANGS.w) }} feet={HANGS.feet * k + lower} over={over ? body.y : null} />
+        <Hung cards={choice.options.map((f, i) => ({ face: f, key: take(f.card), uid: OFFERED + i }))} raised={raised} all={choice.all === true} says={choice.own === true ? "You keep one. The others go." : choice.all === true ? "All of them go into your deck." : "One of them goes into your deck."} at={(i) => first + i * step} size={{ w: widest, h: Math.min(HANGS.h * k, (widest * HANGS.h) / HANGS.w) }} feet={HANGS.feet * k + lower} over={over ? body.y : null} />
         {beside && won({ left: first + step / 2, top: 150 * k, translate: "-50% 0" })}
         <div style={{ position: "absolute", left, top: low + (lower === 0 ? ((HANGS.board.w * k - boardW) * BOARD_HIGH) / 2 : 0), filter: `drop-shadow(0 ${10 * k}px ${12 * k}px #000a)` }}>
           <WallBoard deck={run.deck as unknown as readonly Owned[]} wide={wide} next laid={up < 0 ? null : choice.options[up]!} />
@@ -342,16 +347,18 @@ function Hung(props: { readonly cards: readonly OfferedCard[]; readonly raised: 
   return (
     <div ref={row} data-zone={ZONE.reward} data-glide="">
       {props.cards.map((c, i) => (
-        <Raise key={c.uid} k={c.key} raised={raised} all={props.all} name={cardLabel(c.face)} line={props.says} at={{ position: "absolute", left: props.at(i) - wide / 2, top, width: wide, height: high }}>
+        <Raise key={c.uid} k={c.key} raised={raised} all={props.all} name={cardLabel(c.face)} line={props.says} onto={{ uid: c.uid }} at={{ position: "absolute", left: props.at(i) - wide / 2, top, width: wide, height: high }}>
           <PageCard face={faceOf(c.face, c.uid)} size={{ w: wide, h: high }} zone={ZONE.reward} even={{ lean: HANGS.lean[i % HANGS.lean.length]!, line: HANGS.line }} />
         </Raise>
       ))}
+      <OfferedInAir faceOf={(uid) => { const c = props.cards.find((x) => x.uid === uid); return c === undefined ? null : faceOf(c.face, uid); }} own={{ w: wide, h: high }} draw={(face) => <PageCard face={face} size={{ w: wide, h: high }} zone={ZONE.reward} even={{ lean: 0, line: HANGS.line }} />} />
     </div>
   );
 }
 
-/** Her board under what is offered. While a sticker over it is pointed at, the dashed place on its tail has that sticker's cut, and the one she has chosen lies there (`laid`). */
+/** Her board under what is offered. While a sticker over it is pointed at, the dashed place on its tail has that sticker's cut, and the one she has chosen lies there (`laid`). A card dragged to it is taken there, and as long as one is in the air the place is marked. */
 export function WallBoard(props: { readonly deck: readonly Owned[]; readonly wide: number; readonly next: boolean; readonly laid?: CardFaceView | null }) {
+  const air = useOfferedInAir(), phone = useForm() === "phone";
   const [cut, setCut] = useState<readonly Kind[]>([]), here = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const page = here.current?.closest<HTMLElement>('[data-region="reward"]');
@@ -365,29 +372,32 @@ export function WallBoard(props: { readonly deck: readonly Owned[]; readonly wid
     return () => (page.removeEventListener("pointerover", point), page.removeEventListener("focusin", point));
   }, [props.next]);
   return (
-    <div ref={here} style={{ flex: "none" }}>
+    <div ref={here} style={{ position: "relative", flex: "none" }}>
       <HerBoard deck={props.deck} wide={props.wide} next={props.next ? (props.laid == null ? cut : { ...props.laid, uid: 0 }) : null} />
+      {props.next && <div data-drop={DROP.board} aria-hidden="true" style={{ ...freePlace(props.wide), pointerEvents: "none" }} />}
+      {props.next && air !== null && <TakesSlot place={DROP.board} takes={{ over: air.over, strong: false }} phone={phone} style={freePlace(props.wide)} />}
     </div>
   );
 }
 const NO_CUT: readonly Kind[] = [];
 
-/** How large a beaten boss lies beside its name. */
-const FELLED = { desk: 240, phone: 84 } as const;
+/** How large a beaten boss lies beside its name: on a phone, as high as the page's signs it is said beside. */
+const FELLED = { desk: 240, phone: 64 } as const;
 /** One painted as he lies (`felled.<foe>`, fetched with the rest of a run's pictures): how high, as a share of that, over the edges of his room. */
 const PAINTED = 0.62;
-/** One painted with all that is round it hangs on the wall as a print: larger, so high as a share of that, and so much of itself up from the row its name is in, clear of what is offered under it. A phone's page begins under its four signs and cuts off what is higher. */
+/** One painted with all that is round it hangs on the wall as a print: larger, so high as a share of that, and so much of itself up from the row its name is in, clear of what is offered under it. */
 const PRINTS: ReadonlySet<string> = new Set(["town_clock"]);
-const PRINT = { desk: { tall: 0.84, up: 0.13 }, phone: { tall: 0.86, up: 0 } } as const;
+const PRINT = { desk: { tall: 0.84, up: 0.13 }, phone: { tall: 0.62, up: 0 } } as const;
 
 /**
  * A beaten boss as he lies. A picture, never a control. One with no painting of it is the figure's standing pose, tipped
  * over, which the fight has already brought: the pose for a blow is a second large file that a slow line may still be
- * fetching here.
+ * fetching here. Whoever has no standing pose either is knocked off his feet as he is cut out for the map.
  */
 function Felled(props: { readonly enemy: string; readonly phone: boolean }) {
   // By the figure he is, whichever way he fought.
-  const who = looksLike(props.enemy), px = props.phone ? FELLED.phone : FELLED.desk, painted = useStore().game.art.picture(`felled/${who}`);
+  const who = looksLike(props.enemy), px = props.phone ? FELLED.phone : FELLED.desk, { picture } = useStore().game.art, painted = picture(`felled/${who}`);
+  const standing = `char/${who}/idle`, stands = picture(standing);
   if (painted !== null && PRINTS.has(who)) {
     const print = props.phone ? PRINT.phone : PRINT.desk, tall = Math.round(px * print.tall), over = (tall - px * 0.44) / 2, up = tall * print.up;
     return (
@@ -402,10 +412,11 @@ function Felled(props: { readonly enemy: string; readonly phone: boolean }) {
         <img src={painted} alt="" draggable={false} style={{ height: px * PAINTED, width: "auto", maxWidth: "none", margin: `${-px * (PAINTED - 0.44) / 2}px 0` }} />
       </span>
     );
+  const lies = stands === null ? { art: cutOut(who), w: Math.round(px * 0.9), h: Math.round(px * 0.6), turn: 172 } : { art: standing, w: Math.round(px * PERSON_CANVAS.aspect), h: px, turn: 82 };
   return (
     <span aria-hidden="true" data-felled={props.enemy} style={{ display: "block", position: "relative", flex: "none", width: px * 0.62, height: px * 0.44, overflow: "visible" }}>
-      <span style={{ position: "absolute", left: "50%", top: "50%", width: px * PERSON_CANVAS.aspect, height: px, transform: "translate(-50%, -50%) rotate(82deg)" }}>
-        <Art artKey={`char/${who}/idle`} w={Math.round(px * PERSON_CANVAS.aspect)} h={px} fit="contain" />
+      <span style={{ position: "absolute", left: "50%", top: "50%", width: lies.w, height: lies.h, transform: `translate(-50%, -50%) rotate(${lies.turn}deg)` }}>
+        <Art artKey={lies.art} w={lies.w} h={lies.h} fit="contain" />
       </span>
     </span>
   );
@@ -571,7 +582,6 @@ export function fixCloser(m: Model, name: string): CloseUp | null {
     key: fixKey(m, now.uid),
     show: { cards: was === undefined ? [it.face] : [was, it.face] },
     stays: was === undefined ? "stands" : "turns",
-    free: does !== "remove" && o.screen.costs === undefined,
     take: { word: WORK[does].take, ...(o.screen.costs === undefined ? {} : { costs: <OnTailCosts n={o.screen.costs} /> }) },
   };
 }

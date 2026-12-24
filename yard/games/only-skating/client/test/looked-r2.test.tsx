@@ -202,9 +202,9 @@ describe("a card's glyph", () => {
 describe("the words of the line and the turn", () => {
   // LN501: riding on keeps every trick; the page said a hit past her Block lost the line.
   it("say a ride keeps the line, and Grip saves her from a wipe-out", () => {
-    expect(termsOf(game)["ride"]).toContain("you keep every trick");
+    expect(termsOf(game)["ride"]).toContain("keeps your line");
     expect(termsOf(game)["ride"]).not.toMatch(/\bbail|loses? (it|the line)/);
-    expect(termsOf(game)["Grip"]).toContain("wipe out");
+    expect(termsOf(game)["Grip"]).toContain("wipe-out");
   });
 
   // Rules 5: at 1400 ms the owner's line stood about 1.5 s, 54 letters, too short to read.
@@ -436,11 +436,13 @@ describe("the replay of their turn", () => {
 
   // The owner's sheet, 2026-12-24: "NEXT: the heads of the next foes."
   it("shows one head for each who steps in, and the splash of what they take as they come", () => {
-    const s = fightOf(game, fight("a2-first-swarm"), STARTER, { seed: SEED, act: 2 } as never), line = mechOf(engine.observe(s))!.line, html = wrap(storeOf(s), createElement(NextIn, { line, at: {}, room: 448 }));
+    const s = fightOf(game, fight("a2-first-swarm"), STARTER, { seed: SEED, act: 2 } as never), line = mechOf(engine.observe(s))!.line, html = wrap(storeOf(s), createElement(NextIn, { line, at: {}, room: 476 }));
     const all = [line.next, ...line.nextThen].flat().reduce((n, x) => n + x.n, 0);
     expect(all).toBeGreaterThan(line.next[0]!.n);
     expect(html.match(/data-mug="/g)).toHaveLength(all);
     expect(html).toContain(`data-next-hits="${line.nextSwing}"`);
+    // Regression (2026-12-24): those who come later were smaller, and the strip had four things of three sizes.
+    expect(new Set([...html.matchAll(/data-mug="[^"]*" style="[^"]*?width:([^;]+);height:([^;]+);/g)].map((x) => `${x[1]} ${x[2]}`)).size).toBe(1);
   });
 
   // Regression (2026-12-23, seen on the live page at 1024 by 768): a Bailiff had walked in at the right, and who is next in lay

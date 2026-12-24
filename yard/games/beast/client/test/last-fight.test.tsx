@@ -3,7 +3,7 @@
 
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import type { GameEvent } from "../../../../packages/core/src/index.ts";
 import type { Delivered, GameShape, StageFigure } from "../../../../packages/shell/src/game.ts";
 import { StoreContext } from "../../../../packages/shell/src/app/context.tsx";
@@ -11,9 +11,12 @@ import { Store } from "../../../../packages/shell/src/app/store.ts";
 import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
 import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
 import { GATE_DECKS } from "../../content/gate-decks.ts";
+import { RISEN } from "../../content/act3/index.ts";
 import { UNLOCKED_SAYS } from "../../content/act3/script.ts";
 import { sceneOf } from "../../content/fights.ts";
 import { game } from "../../content/index.ts";
+import type { GateWay } from "../../mechanics/types.ts";
+import { GATE_WAYS } from "../../mechanics/types.ts";
 import { edit, putIn } from "../../test/helpers/cage-fixture.ts";
 import { soundOf } from "../../audio/cues.ts";
 import { DRESS } from "../dress.tsx";
@@ -27,6 +30,7 @@ import { stanced } from "../skin/foe-acts.ts";
 import { fieldOf } from "../skin/field.tsx";
 import { ROOM_DOOR_ART } from "../skin/names.ts";
 import { toldAfter } from "../slice.tsx";
+import type { CagedScene } from "../skin/theatre.tsx";
 import { fightLayout, sceneWith } from "../table.tsx";
 
 const SIZES = [{ w: 1728, h: 934 }, { w: 1024, h: 768 }, { w: 844, h: 390 }];
@@ -64,7 +68,7 @@ function told(step: ReturnType<typeof press>, size: { readonly w: number; readon
   let tells: Model["told"] = null;
   const model = (o: Pick<Model, "shown" | "view" | "told">): Model => ({ obs, legal: [], aim: null, rest: null, scene: 0, shell, ...o });
   const look = (m: Model) => ({
-    ...sceneWith(DRESS)(m, b.box)!,
+    ...(sceneWith(DRESS)(m, b.box) as CagedScene),
     page: renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(Fight, { model: m, send: () => {}, box: b.box, dress: DRESS }))),
   });
   // Each event of going in a while after the one before it; a card's a while after the door is gone (client/beats.tsx holds them so).
@@ -182,6 +186,50 @@ describe("the Doorman lets himself out", () => {
       cage(page);
       const then = at.settled();
       expect(then.page, name).toContain(OUT);
+    }
+  });
+});
+
+// 2026-12-24, as asked: the door that shuts him in for good is the loudest and the stillest of all, and he goes with what he
+// fought by. It fell like any other: no dark, nothing held, and SCP-2317's locks were gone with it from one picture to the next.
+describe("the Doorman shut in for good", () => {
+  /** The same turn, the way he fights this time, and one of the queue's loose. */
+  const ends = (way: GateWay) => {
+    const his = RISEN[way] as string, one = press(caught(press(beforeGate(11, GATE_DECKS[0]!, way) as BeastState, "travel:").to), "endTurn:press").to;
+    const two = way === "queue" ? press(one, "endTurn:press").to : one;
+    const step = press(edit(two, (es, c) => { for (const x of es.enc.enemies) if ((x.enemy as string) === his) { putIn(es, c, x.uid); es.run.hp = es.run.maxHp; } c.bars = 200; }, game) as BeastState, "endTurn:press");
+    return { step, him: (two.screen as unknown as { enc: { enemies: readonly { uid: number; enemy: string }[] } }).enc.enemies.find((x) => x.enemy === his)!.uid };
+  };
+  it.each(GATE_WAYS)("leaves the room dark and him in the cage the door shut on, until the door of SCP-3125's room is there or somebody runs: %s", (way) => {
+    const { step, him } = ends(way), is = (uid: number) => (x: GameEvent) => x.e === "defeated" && (x.enemy as unknown as number) === uid;
+    const ran = step.events.find((x) => x.e === "defeated" && (x as { how?: string }).how === "fled" && x.enemy as unknown as number !== him && way === "queue") as unknown as { readonly enemy: number } | undefined;
+    expect(ran !== undefined, "somebody of the queue is loose").toBe(way === "queue");
+    for (const size of SIZES) {
+      const at = told(step, size), name = `${way}, ${size.w} by ${size.h}`;
+      const slam = at.after(is(him)), cage = at.laid().cage;
+      expect(slam, name).toMatchObject({ lights: "low", quiet: { alive: [] } });
+      expect(slam.figures.find((f) => f.id === thingFigure(him)), name).toMatchObject({ kind: "down" });
+      expect(at.laid().things.find((t) => t.uid === him), name).toMatchObject({ stand: "cage" });
+      expect(slam.page, `${name}: nobody has won yet`).not.toContain("the fight is won");
+      const over = at.after(ran === undefined ? arrives("beast_a3_door") : is(ran.enemy));
+      expect([over.lights, over.quiet], name).toEqual([undefined, undefined]);
+      expect(at.laid().things.find((t) => t.uid === him), `${name}: carried off`).toMatchObject({ stand: "shut" });
+      expect(at.laid().stood, `${name}: from where it stood`).toEqual(cage);
+      // The seven locks are open in the stillness, and go with his cell. Regression (filmed, 2026-12-24): once he was in his
+      // cell SCP-2317's chains stood up over the empty cage again, the next lock pink, until the turn was over.
+      expect(slam.page.split('data-lock="off"').length - 1, name).toBe(way === "chains" ? 7 : 0);
+      for (const page of [over.page, at.settled().page]) expect(page, name).not.toMatch(/data-chains=|data-lock=|data-open-locks/);
+      expect([slam, over].map((p) => p.page.includes("data-cell-counts=")), `${name}: what he pays is counted once the stillness is over`).toEqual([false, true]);
+      for (const page of [slam.page, over.page, at.settled().page]) expect(page.includes('data-region="furnace" data-shut="true"'), name).toBe(way === "fire");
+      expect(at.settled().lights, name).toBeUndefined();
+    }
+    // On the 3D stage what he fought by is a figure of its own, and goes down in that stillness and not after it.
+    vi.stubGlobal("location", { search: "" });
+    vi.stubGlobal("WebGL2RenderingContext", class {});
+    try {
+      expect(told(step, SIZES[0]!).after(is(him)).quiet, way).toEqual({ alive: [], end: { queue: [], chains: ["huge", "huge:hand"], fire: ["burning"] }[way] });
+    } finally {
+      vi.unstubAllGlobals();
     }
   });
 });

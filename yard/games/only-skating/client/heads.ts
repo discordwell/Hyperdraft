@@ -22,6 +22,8 @@ export const HEADS: Readonly<Partial<Record<string, HeadBox>>> = {
   oathless: { x: 134, y: 0, side: 140 },
   cook: { x: 144, y: 48, side: 154 },
   prizefighter: { x: 28, y: 0, side: 118 },
+  // Inside his frame, with the nails he has in his mouth.
+  framer: { x: 88, y: 38, side: 116 },
   // Of the two of them the left one, with his hat.
   brother: { x: 37, y: 34, side: 66 },
   // All of his ruff, his rod and his train to either side of it.
@@ -34,7 +36,7 @@ export const HEADS: Readonly<Partial<Record<string, HeadBox>>> = {
   // Those drawn in code (2026-12-24): the head where there is one, else what looks at her.
   bedtime: { x: 91, y: 12, side: 220 },
   bought: { x: 90, y: 0, side: 118 },
-  framer: { x: 231, y: 0, side: 123 },
+  giant: { x: 140, y: 40, side: 140 },
   huntsman: { x: 124, y: 2, side: 132 },
   inspector: { x: 78, y: 0, side: 183 },
   knight: { x: 196, y: 0, side: 123 },
@@ -44,7 +46,8 @@ export const HEADS: Readonly<Partial<Record<string, HeadBox>>> = {
   marshal: { x: 95, y: 0, side: 132 },
   provost: { x: 102, y: 2, side: 132 },
   old_no: { x: 95, y: 26, side: 257 },
-  pay_wagon: { x: 0, y: 0, side: 300 },
+  // His who stands on it, with the arm he has up.
+  pay_wagon: { x: 176, y: 0, side: 140 },
   privateer: { x: 110, y: 6, side: 146 },
   quiet: { x: 76, y: 4, side: 183 },
   receiver: { x: 230, y: 4, side: 140 },

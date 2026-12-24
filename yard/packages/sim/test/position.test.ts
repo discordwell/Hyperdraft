@@ -1,9 +1,10 @@
 // A line laid down by hand (src/position.ts) in a game that lays its cards as the turn ends.
 
 import { expect, it } from "vitest";
-import type { GameState } from "@yard/core";
+import type { Game, GameState } from "@yard/core";
 import { caseId, cloneState, createLog, newRun, observe, seed, startEncounter, step } from "@yard/core";
 import type { Bot } from "../src/bots.ts";
+import { cardName } from "../src/kit-record.ts";
 import { ByLine, stateOf } from "../src/position.ts";
 import { noir } from "@yard/content-noir";
 import { fixture } from "./contract/fixture.ts";
@@ -53,4 +54,17 @@ it("a fight set up by hand on a later day has the health that day gives", () => 
   expect(healthBps[1]).toBeGreaterThan(healthBps[0]);
   expect(last.every((hp, i) => hp > first[i]!)).toBe(true);
   expect(people(days[1], {})).toEqual(last);
+});
+
+// Regression (2026-12-24): a deck of the game whose starter stands at tier 1, named as a run's row names it, was laid with
+// every improved card at tier 1, so its fights were played with weaker cards than the runs had.
+it("a deck set up by the names of a run's row holds the cards the run held, tier by tier", async () => {
+  const { game } = (await import("../../../games/delve/content/index.ts")) as { game: Game };
+  const start = game.content.tuning.starterTier!, card = game.content.starterDeck[0]!, ups = [0, 1, 2, 3];
+  const names = ups.map((up) => cardName(game, { card, tier: start + up }));
+  const boss = Object.values(game.content.cases).find((c) => c.tier === "boss")!.id;
+  const state = stateOf(game, { id: "row", case: boss, deck: names }, 5, "hard");
+  const laid = Object.values(state.run.deck).filter((c) => c.card === card);
+  expect(laid.map((c) => c.tier)).toEqual(ups.map((up) => start + up));
+  expect(laid.map((c) => cardName(game, c))).toEqual(names);
 });
