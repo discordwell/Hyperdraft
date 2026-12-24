@@ -3,7 +3,8 @@
 
 import { book, tongue } from "../content/index.ts";
 import { looks, saves } from "../content/worths.ts";
-import { asked, daysCost, eatOf, freeRacks, furtherable, grafted, healOf, homeFor, joinedParts, liftOf, lookOf, rulesOf } from "../rules/reckon.ts";
+import { asked, daysCost, eatOf, freeRacks, furtherable, grafted, healOf, homeFor, joinedParts, liftOf, lookOf, pickable, rulesOf } from "../rules/reckon.ts";
+import { strongest } from "../rules/run-verbs.ts";
 import type { Act, CardInDeck, CardOffer, RunState, Way } from "../rules/types.ts";
 
 /**
@@ -60,11 +61,11 @@ const bestPart = (s: RunState, cards: readonly CardOffer[], h: Habits): { card: 
 /** Whether somebody aboard gives a second one of each part that grows further. */
 const twins = (s: RunState): boolean => s.people.some((p) => book.people[p.id]?.run?.when?.some((w) => w.on === "furthered" && w.does.some((u) => u.v === "twin")));
 /** The part that gains most by growing further, and which way. A second one that comes of it is a part like any other: a good one is a gift, a poor one is in the way. */
-export function bestFurther(s: RunState, h: Habits): { uid: string; way: Way; worth: number } | null {
+export function bestFurther(s: RunState, h: Habits, among: readonly CardInDeck[] = furtherable(book, s)): { uid: string; way: Way; worth: number } | null {
   const again = twins(s);
   // A Paired Palm for every two she has: one more finds no other for it.
   const palms = s.deck.filter((c) => c.id === "palm"), full = palms.filter(isPaired).length >= Math.floor(palms.length / 2);
-  return furtherable(book, s).flatMap((c) => (["own", "metal"] as const).filter((way) => way !== c.way && !(full && c.id === "palm" && way === "own")).map((way) => ({ uid: c.uid, way, worth: having(s, { ...c, way }, h) - having(s, c, h) + (again ? partWorth(s, { id: c.id, level: c.level, way: c.way }, h) : 0) }))).sort((a, b) => b.worth - a.worth)[0] ?? null;
+  return among.flatMap((c) => (["own", "metal"] as const).filter((way) => way !== c.way && !(full && c.id === "palm" && way === "own")).map((way) => ({ uid: c.uid, way, worth: having(s, { ...c, way }, h) - having(s, c, h) + (again ? partWorth(s, { id: c.id, level: c.level, way: c.way }, h) : 0) }))).sort((a, b) => b.worth - a.worth)[0] ?? null;
 }
 /** What a Suture is missed more than its number says, and a plain Palm when a Paired one needs it for its pair. */
 const MISSED = { seam: 0.5, palm: 1 } as const;
@@ -111,11 +112,12 @@ export function choose(s: RunState, legal: readonly Act[], h: Habits): string {
       }
       case "room": return leastMissed(s, h).key;
       case "further": {
-        const best = bestFurther(s, h);
+        const best = bestFurther(s, h, pickable(book, s, ask));
         if (!best) return "back";
-        return ask.uid === best.uid ? `way:${best.way}` : `pick:${best.uid}`;
+        return ask.uid === best.uid && ask.fuses !== true ? `way:${best.way}` : `pick:${best.uid}`;
       }
-      case "home": return `home:${worst(s, h).uid}`;
+      // Where the grip of the hand that goes is what is paid for, the strongest goes, and else the one she can do without.
+      case "home": return `home:${(ask.then.some((u) => u.v === "wins") ? strongest(s.deck, tongue) as CardInDeck : worst({ deck: s.deck.filter((c) => c.uid !== ask.into) }, h)).uid}`;
     }
   }
   const { place } = s;
@@ -161,7 +163,7 @@ export function choose(s: RunState, legal: readonly Act[], h: Habits): string {
     case "signal": {
       const at = lookOf(book, s);
       const best = (book.signals[place.id]?.choices ?? []).map((c) => ({ key: `choose:${c.id}`, worth: tongue.worth([...c.price, ...c.gain], at) })).filter((c) => has(legal, c.key)).sort((a, b) => b.worth - a.worth)[0];
-      return best && best.worth > 0 ? best.key : "leave";
+      return best && (best.worth > 0 || !has(legal, "leave")) ? best.key : "leave";
     }
     case "seam": return "on";
     default: throw new Error(`no choice to make at "${place.at}"`);

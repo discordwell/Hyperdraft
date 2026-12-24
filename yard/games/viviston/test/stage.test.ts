@@ -243,9 +243,10 @@ test("a ship that fires twice, nobody knows where, has two marks at two places",
 });
 
 test("nothing that is read lies on anything else that is read, however many shots come at once and whatever is held there", async () => {
-  let many = 0;
-  for (const [w, h, phone] of [[1728, 934, false], [844, 390, true]] as const) for (let seed = 1; seed <= 9; seed++) {
-    const stage = up(w, h, phone), seen = stage as unknown as { incoming: ReadonlyMap<string, Spot>; p(id: string): Spot };
+  // On the page as it is played these two are icons, and only `?her=old` still writes them: they are not weighed against each other. On a phone this weighed words that no phone writes any more, so it is a desk only (2026-12-24).
+  const w = 1728, h = 934; let many = 0; const found = (): string[] => clashes().filter((c) => !/^"only a throw gets there" and "gone (?:in \d+ turns|this turn)"/.test(c));
+  for (let seed = 1; seed <= 9; seed++) {
+    const stage = up(w, h), seen = stage as unknown as { incoming: ReadonlyMap<string, Spot>; p(id: string): Spot };
     const foes = [["monitor", "duellist", "cutter"], ["hospital", "oyster", "bailiff"], ["ram", "lighter", "monitor"], ["blockship", "duellist", "monitor"]][seed % 4]!;
     const shots = (i: number): Act[] => [0, 1].map((n) => ({ t: "shot", n: 4 + 4 * i + n, rib: (seed + i * (1 + (seed % 3)) + n * (seed % 4)) % 5 }) as Act);
     let s = board({ people: seed % 2 === 0 ? ["sunny"] : [], hand: ["palm:6", "palm:6", "greatArm", "sling:5", "seam:5", "palm:9"], deck: ["palm", "sling", "palm", "seam", "palm", "palm", "palm", "palm"], crates: 8, foes: foes.map((kind, i) => ({ kind, acts: shots(i), ...(i === seed % 3 ? { caught: true as const } : {}) })), wounds: { [seed % 5]: 6, [(seed + (seed % 2 === 0 ? 1 : 2)) % 5]: 4 }, blood: 70, seed, places: seed % 2 === 0 ? ["davit", "plain", "shyOne", "plain", "crane"] : ["plain", "plain", "plain", "nightWatch", "plain"] });
@@ -256,13 +257,13 @@ test("nothing that is read lies on anything else that is read, however many shot
       if (act === 0) await opens(stage);
       for (let i = 0; i < 4; i++) frame?.((clock += 400));
       if (seen.incoming.size > 2) many++;
-      expect(clashes(), `${w}x${h}, fight ${seed}, act ${act}`).toEqual([]);
+      expect(found(), `${w}x${h}, fight ${seed}, act ${act}`).toEqual([]);
       // The same while something is brought to where it can go.
       const pulls = keys(K, s).flatMap((key) => moveOf(key) ?? []).filter((m) => m.to !== null), pull = pulls[roll(Math.max(1, pulls.length))], from = pull === undefined ? null : seen.p(pull.who), to = pull === undefined ? null : stage.spot(pull);
       if (from !== null && to !== null) {
         stage.down(from); stage.move({ x: (from.x + to.x) / 2, y: (from.y + to.y) / 2 }); stage.move(to);
         for (let i = 0; i < 4; i++) frame?.((clock += 400));
-        expect(clashes(), `${w}x${h}, fight ${seed}, act ${act}, ${pull?.key} dragged`).toEqual([]);
+        expect(found(), `${w}x${h}, fight ${seed}, act ${act}, ${pull?.key} dragged`).toEqual([]);
         stage.cancel();
       }
       const can = keys(K, s), key = roll(9) === 0 ? "end" : can[roll(can.length)]!;
@@ -2578,7 +2579,7 @@ test("in the new look what drifts, comes loose or is not paid for says it by an 
 
 // What it takes to catch a ship was 12 pixels high at 1280 x 692, a large ship's name lay on a hand's, and a yellow note on "can't be caught" (2026-12-23).
 test("on a desk no word of a fight has letters under 14 pixels, nor under 16 in a window 934 high; none lies on another, and no note on any", async () => {
-  const kinds = Object.keys(KINDS).filter((k) => !["everythingInItsPlace", "station", "cable", "sentence", "glasshouse"].includes(k) && !k.startsWith("turret")), some = ["palm", "greatArm", "sling", "seam", "palm+own", "greatArm+metal", "sling"], note = [{ w: 250, h: 80 }, { w: 196, h: 104 }, { w: 174, h: 126 }] as const;
+  const kinds = Object.keys(KINDS).filter((k) => !["everythingInItsPlace", "station", "cable", "sentence", "glasshouse", "lightsOutAtNine"].includes(k) && !k.startsWith("turret")), some = ["palm", "greatArm", "sling", "seam", "palm+own", "greatArm+metal", "sling"], note = [{ w: 250, h: 80 }, { w: 196, h: 104 }, { w: 174, h: 126 }] as const;
   const rows = kinds.flatMap((_, i) => (i % 3 === 0 ? [{ foes: kinds.slice(i, i + (i % 2 === 0 ? 3 : 4)), hands: 5 + ((i / 3) % 3), stuck: null as number | null, on: {} as Readonly<Record<string, string>> }] : []));
   const wrong = new Set<string>(); let clock = 1000, notes = 0, asked = 0;
   let seen!: { p(id: string): Spot; radius(id: string): number; z: number; hulls: unknown };
@@ -2595,12 +2596,15 @@ test("on a desk no word of a fight has letters under 14 pixels, nor under 16 in 
       { foes: ["monitor", "picket", "cutter"], hands: 6, stuck: null, on: { a0: "f1", a1: "f1", a2: "f1", a3: "f1", a4: "f1", a5: "f1" } }, { foes: ["usualChannels", "cutter", "cutter"], hands: 7, stuck: null, on: {} }, { foes: ["usualChannels", "cutter"], hands: 7, stuck: null, on: { a0: "f1", a1: "f1", a2: "f1" } },
       // Resting hands that step aside for three that reach, each by another way: "Ram Head" and "Hauling Hook" ran into one another.
       ...["f1", "f2", "f3"].map((id) => ({ foes: ["picket", "picket", "picket"], hands: 7, stuck: null, cards: ["pinkie", "seam", "palm", "coatHooks", "bootScraper", "coldHands", "coatHooks"], on: { a0: "w3", a1: id, a2: id, a5: id } })),
+      // Lights Out At Nine is always alone, too: its line lay on the blow of a ship that never comes with it.
+      { foes: ["lightsOutAtNine"], hands: 7, stuck: null, on: {} }, { foes: ["lightsOutAtNine"], hands: 7, stuck: null, on: { a0: "f1", a1: "f1" } },
       // The Glasshouse is always alone as well: the number on its pane, those beside it, and three hands on it.
       { foes: ["glasshouse"], hands: 7, stuck: null, on: {} }, { foes: ["glasshouse"], hands: 7, stuck: null, on: { a0: "f1", a1: "f1", a2: "f1" } }] as readonly { readonly foes: readonly string[]; readonly hands: number; readonly stuck: number | null; readonly on: Readonly<Record<string, string>>; readonly cards?: readonly string[] }[]) {
       const s = board({ hand: cards.slice(0, hands), deck: ["palm", "palm", "palm"], gone: ["palm"], foes, on, crates: 4, turn: 8, lights: 13, wounds: { 2: 4, ...(cards === some ? {} : { 3: 6 }) }, things: [{ kind: "wreck", n: 5, of: "picket" }] }), stage = up(w, h); seen = stage as unknown as typeof seen;
       if (stuck !== null) s.arms[stuck]!.stuck = "f4";
       seen.hulls = { draw: () => undefined, way: () => null, gun: () => null, breaks: () => undefined, size: () => undefined, dispose: () => undefined, great: (kind: string) => kind === "usualChannels" };
       { const { under } = lying(w, h), along = (x: number): boolean => x > 0.2 * w && x < 0.8 * w; herBack.at = (x) => (along(x) ? under(x).y : null); herBack.belly = (x) => (along(x) ? under(x).y + 0.12 * w : null); }
+      /* As for somebody who has used the keys: each hand shows its own (the key 2 lay on the 3 of a hand that was dragged by it, 2026-12-24). */ stage.pick(99);
       await lies(stage, s);
       const looks = (when: string): void => { const where = `${w}, ${foes.join()}${stuck === null ? "" : `, on hand ${stuck}`}, ${when}`; for (const q of written) if (q.px < least - 0.01) wrong.add(`${where}: "${q.s}" is ${q.px.toFixed(1)} high`); for (const c of clashes()) wrong.add(`${where}: ${c}`); written.forEach((a, i) => { for (const b of written.slice(0, i)) if (Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x) > 1 && Math.min(a.y + a.h, b.y + b.h) - Math.max(a.y, b.y) > 4) wrong.add(`${where}: "${b.s}" touches "${a.s}" at ${Math.round(a.x)},${Math.round(a.y)}`); }); };
       looks("at rest");
@@ -2681,7 +2685,10 @@ test("eight ships of The Muster at once lie in two lines, and nothing that is re
       stage.show({ see: s as unknown as Fight, next: s as unknown as Fight, played: null, clock: () => null, legal: new Set(keys(K, s, true)) }); await opens(stage); for (let i = 0; i < 200; i++) frame?.((clock += 16));
       const at = s.foes.map((f) => seen.p(f.id)); if (!phone) expect(Math.min(...at.filter((_, i) => i % 2 === 1).map((p) => p.y)) - Math.max(...at.filter((_, i) => i % 2 === 0).map((p) => p.y))).toBeGreaterThan(40);
       expect(at.every((p) => p.x > 40 && p.x < 0.8 * w)).toBe(true);
-      expect(clashes(), `${w}x${h}`).toEqual([]); stage.dispose();
+      expect(clashes(), `${w}x${h}`).toEqual([]);
+      // The sign of what an upper one strikes for lay on the grip number of the next below it (2026-12-24).
+      const { icons } = stage as unknown as { icons: readonly { id: string; x: number; y: number; w: number; h: number }[] }, own = icons.filter((q) => s.foes.some((f) => f.id === q.id)); expect(own.length).toBe(16);
+      expect(own.flatMap((a, i) => own.slice(0, i).filter((b) => Math.min(a.x + a.w, b.x + b.w) > Math.max(a.x, b.x) && Math.min(a.y + a.h, b.y + b.h) > Math.max(a.y, b.y)).map((b) => `${a.id} on ${b.id}`)), `${w}x${h}`).toEqual([]); stage.dispose();
     }
   } finally { painted = rests = false; }
 });

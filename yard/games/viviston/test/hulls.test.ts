@@ -3,7 +3,7 @@ import type { Hull } from "../client/fight/hulls-types.ts";
 import { stand, Strikes } from "../client/fight/strikes.ts";
 import { fitsIn, slidOver, turnedBy } from "../look/hull.ts";
 import { SLAPS } from "../look/moves.ts";
-import { shipOf } from "../look/ships.ts";
+import { hangsAt, shipOf } from "../look/ships.ts";
 import { createHulls, inOrder } from "../ship-painted/hulls.ts";
 
 test("the last ship stays behind its windows while a hand is held over it", () => {
@@ -54,4 +54,11 @@ test("the comb of the Lyrebird lies over the bays it slaps, whatever its size, a
     const [tip] = turnedBy([x, y], d.lean), root = home.x + d.x + tip + (made.neck - made.tip) * k, end = root - (made.neck - made.tip) * k * slidOver(made, (2 * APART) / k);
     expect([root > first.x, root < first.x + 0.7 * APART, end < first.x - 2 * APART, end > first.x - 2.7 * APART]).toEqual([true, true, true, true]);
   }
+});
+
+test("the twelve of The Muster hang on one another three long and four high, each sort in one column, and none lies on another", () => {
+  const all = Array.from({ length: 12 }, (_, n) => ({ long: shipOf("muster", n)!.long.far, at: hangsAt("muster", n), sort: shipOf("muster", n)!.made }));
+  expect(new Set(all.map((q) => `${q.at}`)).size).toBe(12);
+  for (const q of all) expect(new Set(all.filter((o) => o.sort === q.sort).map((o) => o.at[0])).size).toBe(1);
+  for (const [i, a] of all.entries()) for (const b of all.slice(i + 1)) expect(Math.abs(a.at[0] - b.at[0]) > 0.9 * Math.max(a.long, b.long) || Math.abs(a.at[1] - b.at[1]) > 0.7).toBe(true);
 });

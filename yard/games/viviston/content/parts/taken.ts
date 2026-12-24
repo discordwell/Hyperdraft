@@ -439,7 +439,7 @@ export const bigLoudOne = part({
 /** Whom a Long Lance hits next on the way out; undefined: nobody is left to the right, or it is on its way back. */
 const onward = (c: C, id: string, done: readonly string[]): string | undefined => (c.thing(id) && new Set(done).size === done.length ? behind(c, done.at(-1) ?? null)?.id : undefined);
 export const longNose = part({
-  id: "longNose", name: "Long Lance", family: "taken", rarity: "uncommon", looks: "horn", grip: 2, places: 1, n: {},
+  id: "longNose", name: "Long Lance", family: "taken", rarity: "uncommon", looks: "horn", grip: 2, places: 1, n: { takes: 0 },
   // The throw goes through the whole row and costs nothing, so that throwing pays; one place, for two weighed more than the throw; and a grip of 2, for the throw alone is worth more than a Palm (asked for so, 2026-12-24).
   text: "Can throw what it grabs at once, through every ship to the right. It comes back whole to this hand.",
   job: "one throw through the whole row",
@@ -454,7 +454,8 @@ export const longNose = part({
     // With nobody left to the right it goes from the last one it hit back to the first.
     on: { fliesOn: (c, _a, _n, id, done) => { const row = [...new Set(done)]; return onward(c, id, done) ?? (c.thing(id) ? row.toReversed()[done.length - row.length] : undefined) ?? null; } },
   },
-  metal: { name: "Gathers Wrecks", grip: 3, text: "The throw takes each wreck along, and grows by its number.", on: { gathers: () => true } },
+  // Twice: with the number once it added next to nothing to the plain one, and Comes Round was taken each time (asked for so, 2026-12-24).
+  metal: { name: "Gathers Wrecks", grip: 3, n: { takes: 2 }, text: "The throw takes each wreck along, and grows by {takes:times} its number.", on: { gathers: (_c, _a, n) => n.takes } },
 });
 
 /** This shoots at the weakest foe, and stays. */

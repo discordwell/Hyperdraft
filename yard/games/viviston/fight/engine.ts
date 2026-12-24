@@ -1246,10 +1246,10 @@ export class Fight implements C {
       const f = this.foe(here);
       const has = (f?.hull ?? s.wounds[ribOf(here)]?.n ?? 0) - way.reduce((sum, w) => sum + (w.to === here ? w.m : 0), 0);
       const m = Math.max(0, Math.min(left, has));
-      const took = f !== undefined && m >= has && m > 0 && hs.some((a) => this.defs(a).some((d) => d.on.gathers?.(this, a, d.n, id, f)));
+      const takes = f !== undefined && m >= has && m > 0 ? Math.max(0, ...hs.flatMap((a) => this.defs(a).map((d) => d.on.gathers?.(this, a, d.n, id, f) ?? 0))) : 0, took = takes > 0;
       way.push({ to: here, m, whole: left, took, up });
       did += m;
-      const more = took ? this.kind(f as Foe).wreck : 0, rest = left - m + more, on = rest > 0 || pierces ? ask<string>("fliesOn", way.map((w) => w.to))[0]?.r : undefined;
+      const more = took ? takes * this.kind(f as Foe).wreck : 0, rest = left - m + more, on = rest > 0 || pierces ? ask<string>("fliesOn", way.map((w) => w.to))[0]?.r : undefined;
       next = on !== undefined && this.foe(on) !== undefined ? on : null;
       up = pierces && next !== null ? more : 0;
       left = pierces && next !== null ? left + up : rest;

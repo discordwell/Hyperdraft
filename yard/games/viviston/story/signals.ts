@@ -13,22 +13,38 @@
 // comes aboard by `person` is drawn from all who are still to be met, so nothing here may describe them. The reasons: story/REASONS.md.
 
 import type { TakenId } from "./names.ts"
+import type { ShipId } from "./ships.ts"
+import { NEW_TALES } from "./signals-2.ts"
 import type { PersonId } from "./people.ts"
 
 export type Use =
   | { readonly v: "containers" | "pay" | "heal" | "hurt" | "bloodMax" | "racks" | "days" | "lights"; readonly n: number }
   | { readonly v: "card"; readonly id: TakenId }
-  | { readonly v: "parts"; readonly family: "taken" | "grown" | null; readonly rarity: "common" | "uncommon" | "rare" | null }
-  | { readonly v: "further" | "home" | "person" }
+  | { readonly v: "parts"; readonly family: "taken" | "grown" | null; readonly rarity: "common" | "uncommon" | "rare" | null; readonly n?: number }
+  | { readonly v: "home" | "fuse" | "giveBack" | "off" }
+  | { readonly v: "further"; /** The part she took off a wreck last. */ readonly taken?: true }
+  | { readonly v: "person"; /** So many ask, and one may come; one, if nothing is said. */ readonly n?: number }
+  | { readonly v: "away"; readonly days: number; readonly whose: "strongest" | "chosen" }
+  /** Beside `away`: what that hand brings when it is back, one of these; or at once so much for its grip. */
+  | { readonly v: "brings"; readonly gives: readonly (readonly Use[])[] }
+  | { readonly v: "wins"; readonly per: number }
+  | { readonly v: "wreck"; readonly foes: readonly ShipId[] }
+  /** The event goes on at one of these pages (`inside`). A risk comes first, one time in `of`, and then nothing else of the choice comes. */
+  | { readonly v: "leads"; readonly to: readonly string[] }
+  | { readonly v: "risk"; readonly to: string; readonly of: number }
   | { readonly v: "gain"; readonly id: PersonId }
   | { readonly v: "fight"; readonly rank: "fight" | "hard" }
   | { readonly v: "next"; readonly how: "seen" | "tired" | "wounded" | "unseen" | "rested" }
   | { readonly v: "know"; readonly what: "lifeboat" | "ports" | "graveyard" | "weak" }
   | { readonly v: "promise"; readonly id: string }
 
-export type Choice = { readonly id: string; readonly label: string; readonly price: readonly Use[]; readonly gain: readonly Use[] }
+export type Choice = { readonly id: string; readonly label: string; readonly price: readonly Use[]; readonly gain: readonly Use[]; /** It has happened, and nothing here can be passed by. */ readonly must?: true }
 export type Signal = {
   readonly acts?: readonly number[]
+  /** A page of the event of that name: only a choice there leads to it. */
+  readonly inside?: string
+  /** Comes only to somebody who has one: a part off a wreck, a person aboard. */
+  readonly needs?: "taken" | "person"
   /** Comes only because it was promised there. */
   readonly after?: string
   /** Or because somebody has gone home, anywhere: the first to go in a run is always Wilf. */
@@ -279,6 +295,7 @@ export const SIGNALS = {
       { id: "tea", label: "Have her teach you for a day", price: [{ v: "days", n: 1 }], gain: [{ v: "further" }] },
     ],
   },
+  ...NEW_TALES,
 } as const satisfies Record<string, Signal>
 
 export type SignalId = keyof typeof SIGNALS

@@ -1,6 +1,8 @@
 // Who stands together. Each group is two or three questions that pull against each other; the line above it says how.
 
+import type { FoeKind } from "../fight/types.ts";
 import type { Group } from "../rules/types.ts";
+import * as ALL from "./foes/index.ts";
 
 const fight = (act: number, ...foes: readonly string[]): Group => ({ act, rank: "fight", foes });
 /** One that may stand where she comes first (rules/chart.ts, `gentle`). In act 1 they are the four that cost the dullest players least. */
@@ -11,7 +13,7 @@ const boss = (act: number, ...foes: readonly string[]): Group => ({ act, rank: "
 /** The ship at this place of the group comes on this turn, and is seen from the start as an outline (asked for so, 2026-12-23). */
 const later = (group: Group, foe: number, turn: number): Group => ({ ...group, arrives: [{ foe, turn }] });
 
-export const GROUPS: Readonly<Record<string, Group>> = {
+const DEALT: Readonly<Record<string, Group>> = {
   // Three plain corvettes, for the trial of the new look alone (asked for so, 2026-12-23): of no act, so no chart draws it.
   lookThree: fight(0, "picket", "picket", "picket"),
   // One fires while the other loads: the same hand can't sleep on either.
@@ -119,3 +121,7 @@ export const GROUPS: Readonly<Record<string, Group>> = {
   // Seven turns that nobody disturbs, and one blow (asked for so, 2026-12-24).
   sentence: boss(3, "sentence"),
 };
+
+/** Which ship of a group asks for something stands on the ship (`FoeKind.asks`): the chart deals the groups out by it (rules/chart.ts, `ASKED`). */
+const KIND = ALL as unknown as Readonly<Record<string, Partial<FoeKind>>>;
+export const GROUPS: Readonly<Record<string, Group>> = Object.fromEntries(Object.entries(DEALT).map(([id, g]) => { const asks = g.foes.find((f) => KIND[f]?.asks !== undefined); return [id, asks === undefined ? g : { ...g, asks }]; }));
