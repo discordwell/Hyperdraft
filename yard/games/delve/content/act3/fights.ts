@@ -72,7 +72,9 @@ export const ACT3_FIGHTS: readonly Act3Fight[] = [
   // A Miner in front of a Mender, who gets him up again (2026-12-22, the foes' design: a Mender alone asks nothing).
   // 2026-12-22: the Mender sits turn one out. His Hammer came on turn two with the pick under her thickest wall, and no row
   // met both: 15 of the 35 health the room took on Hard went there, and 5 of 18 fights were lost.
-  { n: 16, slot: "cold-open", kind: "normal", name: "A Mender at the Wall", scene: "a3.open.mender", foes: ["household", "tender"], turnOne: { 1: "waits" } },
+  // Nobody comes in on Hard (2026-12-24): a second Miner made it the dearest room of the act, 37 health in seven whole runs
+  // and two of them ended, where an ordinary room is asked for at about 18. With nobody it took 20 over eleven doors, not 27.
+  { n: 16, slot: "cold-open", kind: "normal", name: "A Mender at the Wall", scene: "a3.open.mender", foes: ["household", "tender"], turnOne: { 1: "waits" }, hard: [] },
   // Two Lamp-eaters together, both past every wall, so one light does not quiet both (2026-12-22, the foes' critic: in
   // order, one light a turn bought the whole fight and nobody lost any health in it). Together they strike half as hard
   // (mechanics/course/foes/hungry.ts).
@@ -134,9 +136,10 @@ export const ACT3_FIGHTS: readonly Act3Fight[] = [
   { n: 19, slot: "pool", kind: "elite", name: "The Shield-bearer", scene: "a3.bearer", foes: ["bearer", "tender2"], gives: "warmth" },
   // The boss: his rank of Hall Miners in front of him.
   { n: 20, slot: "boss", kind: "boss", name: "The King", scene: "a3.boss", foes: [...Array.from({ length: KING.rankAtStart }, () => "hallminer" as const), "stowe"] },
-  // The two other ways he comes (ways.ts; 2026-12-24). In his walking house he stands alone (mechanics/course/foes/kinghouse.ts).
+  // The two other ways he comes (ways.ts; 2026-12-24), each with nobody in front of him as the fight begins. The noise wakes
+  // a Hall Miner there as in every fight of his, and he steps in front. In his walking house (mechanics/course/foes/kinghouse.ts):
   { n: 308, slot: "boss", kind: "boss", name: "The King in His House", scene: "a3.boss", foes: ["kinghouse"] },
-  // In gold he stands alone (mechanics/course/foes/kinggold.ts).
+  // In gold (mechanics/course/foes/kinggold.ts):
   { n: 309, slot: "boss", kind: "boss", name: "The King in Gold", scene: "a3.boss", foes: ["kinggold"] },
 ];
 
@@ -161,7 +164,7 @@ function caseOf(f: Act3Fight): CaseDef {
   const id = act3FightId(f.n);
   // The sack's stolen light shows every foe in the King's fight (kit.ts `KIT_FLAGS`; the course's `litWhen`).
   const course: CourseCaseData = { place: "hall", ...(f.kind === "boss" ? { litWhen: KIT.colour } : {}), ...(f.seam === undefined ? {} : { seam: f.seam }) };
-  // Where he calls nobody himself, the horn keeps back who the noise would wake (kit.ts `KIT_DOES`: "no more miners join his fight").
+  // Where he calls nobody himself, the horn keeps back who the noise would wake (kit.ts `KIT_DOES`: "No noise wakes a miner").
   const noise: NoiseCaseData = { sends: act3FoeId(f.kind === "boss" ? HALL_SENDS.king : HALL_SENDS.plain), ...(f.kind === "boss" && !f.foes.includes("stowe") ? { unless: KIT.song } : {}) };
   // Who else comes on Hard (content/second.ts).
   const joins = f.hard ?? (f.kind === "elite" ? [HALL_SENDS.plain] : f.kind === "normal" && f.by === undefined ? [f.foes[0]!] : []);

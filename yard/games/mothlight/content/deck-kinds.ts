@@ -15,15 +15,15 @@ const KINDS: readonly Kind[] = [
   // Energy held back, the lights it keeps, and Flame: what gives either, and what hits many times with it.
   { id: "wick", name: "the Wick", own: glowCards, also: ["cupped", "keeper", "anchor", "mirror", "feed", "kiln", "cinders", "letters", "salt", "spines", "sting", "sluice", "tonight", "swoop", "stream", "updraft", "echo", "round"] },
   // Block that hits back: whatever makes a lot of it at once.
-  { id: "wall", name: "the Wall", own: guardCards, also: ["trim", "cover", "moult", "boat", "drift", "shells", "mooring", "still", "foam", "third", "sandbar"] },
+  { id: "wall", name: "the Wall", own: guardCards, also: ["trim", "leftlight", "moult", "boat", "drift", "shells", "mooring", "still", "foam", "third", "sandbar"] },
   // Cards burned, and what counts them.
-  { id: "ash", name: "the Ash", own: ashCards, also: ["wisp", "everlamp", "soundings", "low", "openjar", "dance", "swarm", "chorus"] },
+  { id: "ash", name: "the Ash", own: ashCards, also: ["wisp", "everlamp", "soundings", "openjar", "dance", "swarm", "chorus"] },
   // Bleeding and the other marks.
   { id: "brine", name: "the Brine", own: brineCards, also: ["rocksalt", "sandflies", "current", "keelhaul"] },
   // What is set for next turn, and what counts it.
   { id: "tide", name: "the Tide", own: tideCards, also: ["vigil", "raft", "twins", "chorus", "elmo"] },
   // Many plays in a turn: what is free, what draws, and what counts plays.
-  { id: "wings", name: "the Wings", own: wingCards, also: ["wisp", "match", "ends", "spray", "kindling", "tinder", "ashmoths", "boats", "barb", "sparkle", "red", "low", "comet"] },
+  { id: "wings", name: "the Wings", own: wingCards, also: ["wisp", "match", "ends", "spray", "kindling", "tinder", "ashmoths", "boats", "barb", "sparkle", "red", "comet"] },
 ];
 
 export const DECK_KINDS: readonly DeckKind[] = KINDS.map(({ id, name, own, also }) => ({ id, name, cards: [...own.map((c) => c.id), ...also.map(cardKey)] }));

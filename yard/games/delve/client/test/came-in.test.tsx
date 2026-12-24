@@ -7,7 +7,7 @@
 // `checkCleared`, from `settle` after each hit). The fires after that blow strike the wave. The wave is written in the
 // case and comes in by no roll, so the preview's own turn end already dealt those hits (forecast.ts `preview`); the page
 // read only the foes standing before the Work (turn.tsx `outcomeOf`), so the foes that came in were nowhere on it.
-// Held here on that case: the Moss Run's two crawlers worn down, Sledge fells both, the two crawlers of its wave come
+// Held here on that case: the Moss Run's two crawlers worn down, Sledgehammer fells both, the two crawlers of its wave come
 // in, and Hail of Stones strikes each of them twice.
 
 import { createElement } from "react";
@@ -46,7 +46,7 @@ function render(state: DelveState): string {
   return renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(Page, { box: b.box })));
 }
 
-/** The Moss Run (two crawlers, then two more when the room is cleared), its first two worn to 3 health, Sledge and Hail of Stones laid. */
+/** The Moss Run (two crawlers, then two more when the room is cleared), its first two worn to 3 health, Sledgehammer and Hail of Stones laid. */
 function theCase(difficulty: Difficulty = "regular"): { readonly s: DelveState; readonly payload: string; readonly hail: number } {
   const deck = ["sledge", "hail", "pick", "brace", "brace"].map((k) => ({ card: kindId(k as never) as never, upgraded: true, tier: 1 }));
   const inner = encounterState(game, { caseId: "delve_a2_moss" as CaseId, difficulty, soured: false, deck, relics: [] as RelicId[], flags: [], hp: 90 }, 77);
@@ -63,7 +63,7 @@ describe("a foe that comes in partway through the Work (ADDENDUM 10 item 4)", ()
   it("the preview holds the wave a cleared room brings, as the fight deals it: Hail of Stones strikes each twice", () => {
     const { s, payload, hail } = theCase();
     const turn = engine.observe(s).turn!;
-    expect(turn.after.foes.every((f) => f.down), "Sledge fells the room").toBe(true);
+    expect(turn.after.foes.every((f) => f.down), "Sledgehammer fells the room").toBe(true);
     // The fight itself: the wave comes in as the room is cleared, and Hail of Stones strikes each of its foes twice.
     const r = step(game, s.inner, { t: "endTurn", payload });
     if (!r.ok) throw new Error("the step refuses the row");

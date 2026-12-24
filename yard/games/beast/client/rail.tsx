@@ -3,9 +3,11 @@
 import type { CSSProperties, ReactNode, RefObject } from "react";
 import { useEffect, useLayoutEffect, useRef } from "react";
 import { useSnap, useStore } from "../../../packages/shell/src/app/context.tsx";
+import { useInputKind } from "../../../packages/shell/src/app/input.ts";
 import type { Clock, Send } from "../../../packages/shell/src/game.ts";
 import { ATTR } from "../../../packages/shell/src/page.ts";
 import { speedFactor } from "../../../packages/shell/src/stage/timing.ts";
+import { TAKES_CLICKS } from "../../../packages/shell/src/ui/Tip.tsx";
 import { run, useMoves } from "./door.tsx";
 import { DESK, LETS_GO, SWING, onKnock, swingAt, tiltOf } from "./hang.ts";
 import type { Shape } from "./shape.tsx";
@@ -152,6 +154,10 @@ export function FightPage(props: { readonly over: Over | null; readonly send: Se
   const store = useStore();
   const moves = useMoves(), { speed } = useSnap().shell.settings;
   const page = useRef<HTMLDivElement>(null);
+  // A mouse's click on what only explains itself opens no page over a fight (as asked, 2026-12-24: one on a bear in the cage
+  // did). Pointing explains it, a right click holds that open, and the wiki has its sign and its key. A finger's tap is how
+  // it points, and opens no page.
+  const clicks = useInputKind() === "touch" ? {} : { [TAKES_CLICKS]: "" };
   useLayoutEffect(() => {
     if (over !== "fell") return;
     const ends = (): void => void send({ kind: "local", msg: { t: "tape", at: "first" } });
@@ -174,7 +180,7 @@ export function FightPage(props: { readonly over: Over | null; readonly send: Se
     if ((e.target as Element).closest('[data-region="run-bar"]') === null) send({ kind: "skip" });
   };
   return (
-    <div ref={page} style={{ display: "contents" }} onClick={over === "won" ? hurries : undefined}>
+    <div ref={page} {...clicks} style={{ display: "contents" }} onClick={over === "won" ? hurries : undefined}>
       {props.children}
     </div>
   );

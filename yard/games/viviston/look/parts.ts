@@ -122,13 +122,25 @@ const PAINTED: Readonly<Record<string, Omit<Handed, 'like'>>> = {
   'arm-startle-reflex': { w: 453, h: 596, knuckles: 135, wrist: { x: 217, y: 553 }, half: 37, heel: 400, pinch: { x: 225, y: 217 }, works: { x: 225, y: 217, way: -0.00 }, edge: 'below', angle: 0 },
   'arm-phantom-limb': { w: 308, h: 590, knuckles: 150, wrist: { x: 118, y: 548 }, half: 36, heel: 380, pinch: { x: 157, y: 206 }, works: { x: 157, y: 206, way: -0.01 }, edge: 'below', angle: 0 },
   'arm-settling-copy': { w: 245, h: 533, knuckles: 145, wrist: { x: 96, y: 491 }, half: 43, heel: 340, pinch: { x: 87, y: 238 }, works: { x: 87, y: 238, way: -0.01 }, edge: 'below', angle: 0 },
+  'arm-breastbone': { w: 478, h: 569, knuckles: 145, wrist: { x: 211, y: 527 }, half: 49, heel: 410, pinch: { x: 232, y: 223 }, works: { x: 232, y: 199, way: -0.01 }, edge: 'below', angle: 0 },
+  'arm-false-rib': { w: 445, h: 600, knuckles: 150, wrist: { x: 217, y: 558 }, half: 58, heel: 440, pinch: { x: 254, y: 177 }, works: { x: 254, y: 177, way: -0.00 }, edge: 'below', angle: 0 },
+  'arm-gullet': { w: 528, h: 582, knuckles: 150, wrist: { x: 250, y: 566 }, half: 54, heel: 515, pinch: { x: 260, y: 145 }, works: { x: 260, y: 145, way: 0.01 }, edge: 'below', angle: 0 },
+  'burning-glass': { w: 892, h: 584, knuckles: 160, wrist: { x: 367, y: 542 }, half: 60, heel: 470, pinch: { x: 354, y: 143 }, works: { x: 767, y: 307, way: 1.96 }, edge: 'below', angle: 0.398 },
+  'cargo-vise': { w: 602, h: 356, knuckles: 165, wrist: { x: 256, y: 314 }, half: 68, heel: 256, pinch: { x: 257, y: 145 }, works: { x: 257, y: 145, way: 0.00 }, edge: 'below', angle: 0 },
+  'convoy-line': { w: 511, h: 568, knuckles: 160, wrist: { x: 388, y: 526 }, half: 52, heel: 432, pinch: { x: 237, y: 195 }, works: { x: 327, y: 269, way: -0.86 }, edge: 'left', angle: 2.136 },
+  'in-tow': { w: 593, h: 903, knuckles: 135, wrist: { x: 513, y: 861 }, half: 57, heel: 808, pinch: { x: 238, y: 476 }, works: { x: 420, y: 529, way: -1.61 }, edge: 'right', angle: -1.535 },
+  'pile-up': { w: 603, h: 470, knuckles: 160, wrist: { x: 349, y: 428 }, half: 74, heel: 366, pinch: { x: 297, y: 119 }, works: { x: 297, y: 119, way: 0.00 }, edge: 'below', angle: 0 },
 };
 /** The name of its picture, painted or not. */
 export const partOf = (find: string): string | null => { const soon = SOON[find]; return soon === undefined ? (PICTURE[find] ?? null) : PAINTED[soon[0]] === undefined ? soon[1] : soon[0]; };
 /** Its own picture is still to come: the one of another part stands there. */
 export const standsIn = (find: string): boolean => SOON[find] !== undefined && partOf(find) !== SOON[find][0];
+/** The name of the picture it has in a fight. There a hand is empty and small: one whose own picture holds a caught ship, and that is not painted empty yet (`fight-`, `grip-`), is there still by the one that stood in for it (asked for so, 2026-12-24). */
+export function inFight(find: string): string | null { const name = partOf(find), soon = SOON[find]; return name === null || soon === undefined || has(name.startsWith('arm-') ? name.replace('arm-', 'fight-') : `grip-${name}`) ? name : soon[1]; }
+/** The hand on this picture. */
+export function handOf(name: string): Handed | null { const hand = PAINTED[name]; return hand === undefined ? null : { ...hand, like: (LIKE.high * hand.knuckles) / LIKE.knuckles }; }
 /** The hand that has this find, and its picture; null: it has none of its own yet. */
-export function partIn(find: string): { readonly hand: Handed; readonly src: string } | null { const name = partOf(find) ?? '', hand = PAINTED[name]; return hand === undefined ? null : { hand: { ...hand, like: (LIKE.high * hand.knuckles) / LIKE.knuckles }, src: url(name.startsWith('arm-') ? name : `part-${name}`) }; }
+export function partIn(find: string): { readonly hand: Handed; readonly src: string } | null { const name = partOf(find) ?? '', hand = handOf(name); return hand === null ? null : { hand, src: url(name.startsWith('arm-') ? name : `part-${name}`) }; }
 /** Every part that has a painted hand of its own. */
 export const inHands = (): readonly string[] => [...Object.keys(PICTURE), ...Object.keys(SOON)].filter((id) => PAINTED[partOf(id)!] !== undefined);
 /** How far its picture goes out to both sides of the wrist (`beside.ts`). */

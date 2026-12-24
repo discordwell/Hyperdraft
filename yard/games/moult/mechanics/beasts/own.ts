@@ -28,8 +28,8 @@ export type Own = {
   at: EnemyUid | null;
   /** It is in the middle of its move; the turn it last made one in, which may be hers (Get It Over With). */
   moving?: true; moved?: number;
-  /** Its next hit is one that finds her (loy.ts `knows`). */
-  sure?: true;
+  /** The first hit of its move has come, the one that finds her (loy.ts `knows`). What a move comes to is read ahead without anybody being about to act, so it is the first that is kept and not that there is one to come. */
+  found?: boolean;
   /** What no hit takes it below this turn, for one whose health goes by steps. */
   stop?: number;
 };
@@ -242,7 +242,7 @@ export const quarterOf = (e: Pick<EnemyState, "maxHp">): number => Math.ceil(e.m
 /** That quarter as a mark: what no hit takes it below. */
 export const notBelow = (a: At, says: string): FoeTrait => ({ id: "keeps", name: "Not below", n: quarterOf(a.e), says });
 /** She has a limb to spare. */
-export const spare = (a: Pick<At, "s">): boolean => a.s.lost < TUNING.limbs - 1;
+export const spare = (a: Pick<At, "s">): boolean => a.s.lost < TUNING.limbs + a.s.grown - 1;
 export const soft = (es: EncSim): boolean => es.enc.player.block === 0;
 /** The move it shows; null for one that will make none. */
 export const shows = (e: EnemyState): string | null => (e.intent === null || e.intent.hesitate ? null : (e.intent.action as string));

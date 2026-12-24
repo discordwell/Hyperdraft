@@ -6,7 +6,7 @@
 //
 // The road: Temper lifts the edges to its right by the edges there. A4 r2 (2026-12-18; LN445, LN449, LN450, LN451,
 // LN456): no card marks an edge for longer than the player can see. 2026-12-22 (the cards round): what stands round Temper
-// makes the count (Draw the Edge makes an edge of any card, Sledge counts as two), climbs over a fight (Hone, Keld's Mark,
+// makes the count (Draw the Edge makes an edge of any card, Sledgehammer counts as two), climbs over a fight (Hone, Keld's Mark,
 // Keld's Heirloom) or runs through a line of foes (Hatchet, Crowbar).
 
 import type { Kind } from "../../mechanics/course/kinds.ts";
@@ -16,9 +16,9 @@ const s = (m: number, plus = 0) => ({ m, plus });
 
 export const EDGE_KINDS = {
   // 2026-12-22: it takes three blocks, so it counts as two of the edges they could have held.
-  sledge: { name: "Sledge", width: 3, type: "attack", rarity: "uncommon", course: { kind: "edge", arch: "edge", edgesAs: 2, ops: [{ op: "hit", who: "every", size: s(3) }] } },
+  sledge: { name: "Sledgehammer", width: 3, type: "attack", rarity: "uncommon", course: { kind: "edge", arch: "edge", edgesAs: 2, ops: [{ op: "hit", who: "every", size: s(3) }] } },
   // 2026-12-22: the next card climbs by itself for the fight, a tier after each fire, so it wants a card that stands or
-  // fires twice. It gave one tier for the fight, which Shim gives twice of at once.
+  // fires twice. It gave one tier for the fight, which Step Up gives twice of at once.
   hone: { name: "Hone", width: 1, type: "skill", rarity: "common", course: { kind: "move", arch: "edge", ops: [{ op: "tierKeep", at: "next", n: 1 }, LIFT_NEXT] } },
   // T3 round 5 (LN71): it counts the edges laid in a Work and grows by nothing. A3 r1 (B1; LN138, LN147, LN167 R1): it
   // keeps its block for the fight, its price beside a Cairn's, and lifts the edges to its right; what it lifts in the
@@ -36,11 +36,11 @@ export const EDGE_KINDS = {
   // gave (14 fights of Acts 2 and 3: 28 hits with it as it was, 19 so, 18 without it).
   mark: { name: "Keld's Mark", width: 1, type: "skill", rarity: "rare", course: { kind: "stands", arch: "edge", beside: true, ops: [{ op: "edgesKeep", at: "right", n: [1, 1, 2, 2, 3] }], onBuild: [{ op: "noise", n: [2, 2, 2, 1, 0] }] } },
   // 2026-12-22: the converter: Drive Home, Hail of Stones or a Mattock under whatever counts edges, for one Work, so nothing
-  // lasts that the row does not show (LN456). It doubled an edge, as Swing Through doubles any card.
+  // lasts that the row does not show (LN456). It doubled an edge, as Once More doubles any card.
   drawedge: { name: "Sharpen", width: 1, type: "skill", rarity: "common", course: { kind: "move", arch: "edge", ops: [{ op: "asEdge", at: "next", n: [1, 1, 2, 3, 4] }] } },
   // The smith's bridge to the quarry: a hit, and the front foe Undermined for a turn (a status that counts turns, so its
   // stack stays flat; the referee's finding 1). Digs as a Pick does.
-  adze: { name: "Adze", width: 1, type: "attack", rarity: "common", course: { kind: "edge", arch: "edge", digs: 1, ops: [{ op: "hit", who: "front", size: s(1) }, { op: "status", who: "front", status: "undermined", stacks: s(0, 1) }] } },
+  adze: { name: "Undercut", width: 1, type: "attack", rarity: "common", course: { kind: "edge", arch: "edge", digs: 1, ops: [{ op: "hit", who: "front", size: s(1) }, { op: "status", who: "front", status: "undermined", stacks: s(0, 1) }] } },
   // Twice a Pick's hit, on the farthest foe, and again for each foe it fells (2026-12-22).
   hatchet: { name: "Hatchet", width: 1, type: "attack", rarity: "common", course: { kind: "edge", arch: "edge", ops: [{ op: "hit", who: "farthest", size: s(2), refires: true }] } },
   // Two hits, each lifted by Rise.

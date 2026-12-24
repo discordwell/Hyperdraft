@@ -122,11 +122,11 @@ describe("a raised card that changes the cards after it lifts the next one more,
     expect(press(["cairn", "cairn", "brace", "brace"]).tiers).toEqual([[1], [2], [3], [3]]);
     expect(press(["cairn", "swing", "brace", "brace"]).tiers).toEqual([[1], [2], [2, 2], [2]]);
     expect(press(["shim", "shim", "brace", "brace"]).tiers).toEqual([[1], [3], [3], [1]]);
-    // A bluesilver Shim gives 3, whatever lifted it.
+    // A bluesilver Step Up gives 3, whatever lifted it.
     expect(press(["cairn", ["shim", 2], "brace", "brace"]).tiers).toEqual([[1], [3], [5], [2]]);
   });
 
-  it("nor does a count: a stone Waymark and a Moonstone lifted by a Cairn count as they do at stone; what adds to every dig counts at the tier it fired at (2026-12-22), and what grows with M grows", () => {
+  it("nor does a count: a stone Lamp Cairn and a Moonstone lifted by a Cairn count as they do at stone; what adds to every dig counts at the tier it fired at (2026-12-22), and what grows with M grows", () => {
     expect(press(["cairn", "waymark", "drive"]).hurt).toBe(press(["cairn", "waymark", "brace", "drive"]).hurt);
     expect(press(["cairn", "moonstone"]).lights).toBe(2);
     /** What the Cart finds beside each ore the Pick digs. */
@@ -143,7 +143,7 @@ describe("what a raise adds to the cards that lift nothing, in the pack's fight 
   const alone = (key: KindKey) => (t: number): Entry[] => [[key, t]];
   const WALL: readonly Stand[] = [["wall", 3, { health: 10 }]];
 
-  it("Waymark counts as more Cairns and more lights", () => {
+  it("Lamp Cairn counts as more Cairns and more lights", () => {
     // Drive Home's hits: 1 + c(c + 1) / 2 for the c Cairns standing.
     expect(by((t) => [["waymark", t], "drive"], (b) => b.hurt / M(1))).toEqual([2, 2, 4, 4, 7, 11]);
     expect(by(alone("waymark"), (b) => b.lights)).toEqual([1, 1, 1, 2, 2, 3]);
@@ -157,7 +157,7 @@ describe("what a raise adds to the cards that lift nothing, in the pack's fight 
     expect(by(alone("lamp"), (b) => b.lights)).toEqual([1, 1, 1, 1, 1, 1]);
   });
 
-  it("Pen Them In and Find the Grain: every foe", () => {
+  it("Pen Them In and Undermine: every foe", () => {
     for (const i of [0, 1]) {
       expect(by(alone("penin"), (b) => b.foe("blinded", i), WALL)).toEqual([1, 1, 2, 3, 4, 5]);
       expect(by(alone("findgrain"), (b) => b.foe("undermined", i))).toEqual([1, 1, 2, 3, 4, 5]);
@@ -178,7 +178,7 @@ describe("what a raise adds to the cards that lift nothing, in the pack's fight 
     expect(TIERS.map((t) => press([["longshift", t]], WALL).fired("wall"))).toEqual([[1, 1], [1, 1], [1, 1], [1, 2], [1, 2], [1, 3]]);
   });
 
-  it("Set a Prop, Keld's Commission and Hold the Split give Guard M more, Rob the Walls hits for M more, and Topple for M more and its wall once more a tier it gives", () => {
+  it("Set a Prop, Keld's Favour and Crumbling Blows give Guard M more, Rob the Walls hits for M more, and Topple for M more and its wall once more a tier it gives", () => {
     const m = TIERS.map(M);
     expect(by(alone("prop"), (b) => b.guard)).toEqual(m);
     expect(by(alone("commission"), (b) => b.guard)).toEqual(m);
