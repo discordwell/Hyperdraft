@@ -20,7 +20,7 @@ from typing import Any, Callable, Iterator, Optional
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path[:0] = [str(ROOT), str(ROOT / "scripts" / "cube")]
-SOMETHING = ("cast", "act", "land", "mana", "activate", "crew")
+NOTHING = ("pass", "attack", "block", "choose", "pick", "keep", "mulligan")     # what leaves a fight to itself
 
 
 class Shown:
@@ -77,7 +77,7 @@ def draft(seed: int, bot: str) -> Iterator[tuple[Shown, Callable[[], tuple]]]:
     while g.over is None and g.turn < 60:
         seat, kind = g.ask.seat, g.ask.kind
         move = quick.move(g, dice) if players is None else players[seat].move(g)
-        if move[0] in SOMETHING or move[0] == "pick" and isinstance(move[1], tuple) and move[1][0] == "cast":
+        if move[0] not in NOTHING or move[0] == "pick" and isinstance(move[1], tuple) and move[1][0] == "cast":
             waiting = []
         if kind == "attack" and move[1]:
             waiting = [shown("attack", seat, [(i, SEATS[1 - seat]) for i in move[1]])]
@@ -129,7 +129,7 @@ def mtg(seed: int, bot: str) -> Iterator[tuple[Shown, tuple]]:
     try:
         while (d := P.PORT.decision(game)) is not None and game.state.turn_number < 40:
             a = bots[d.seat].decide(game, d, P.PORT)
-            if a.kind in SOMETHING:
+            if a.kind not in NOTHING:
                 waiting.clear()
             pairs = P._paired(a.id) if d.kind in ("attack", "block") else []
             if d.kind == "attack" and pairs:

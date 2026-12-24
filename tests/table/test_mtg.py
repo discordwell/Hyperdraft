@@ -165,6 +165,19 @@ def test_a_land_that_comes_back_when_it_dies_is_shown_to_die():
     assert fight["lanes"][0]["dies"]
 
 
+def test_what_is_shown_of_a_fight_is_what_comes():
+    """Each attack nobody blocked and each block of some matches, as it was shown and as it went. In 280 a land that was a
+    creature dies and comes back, and the two life its owner never paid were shown gone (2026-12-24)."""
+    from scripts.table.foretold import mtg
+    fights, wrong = 0, []
+    for seed in (*range(1, 13), 280):
+        for shown, came in mtg(seed, "random"):
+            if shown.view != "attack that was blocked":    # shown as it ends if nobody blocks, and said so
+                fights += 1
+                wrong += [(seed, shown.view, said)] if (said := shown.against(*came)) else []
+    assert fights > 50 and wrong == []
+
+
 def test_combat_damage_tells_each_attackers_blows_and_what_strikes_back():
     match = table({"board": ["Sentinel of the Nameless City", "Llanowar Elves"]}, {"board": ["Demon Wall"]})
     do(match, "Attack with everything")

@@ -614,7 +614,9 @@ def _window_step(game: Any) -> None:
         _answer(game, choice, _their_choice(game, choice))
         return
     if choice is not None and (script or ps.is_ai_player(choice.player)) and ps.game is not None:
-        pick = ps._auto_choice_fallback(choice)     # refused, it would be asked again until the window's cap
+        # In a combat played out a land that died and comes back is left tapped: life is paid for one only to use it at once.
+        pick = [False] if script and choice.choice_type == "shockland" else ps._auto_choice_fallback(choice)
+        # What is refused would be asked again until the window's cap.
         _answer(game, choice, pick if choice.validate_selection(pick)[0] else _their_choice(game, choice))
         return
     if choice is not None:
