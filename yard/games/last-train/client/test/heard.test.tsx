@@ -225,8 +225,12 @@ describe("a blow", () => {
     expect(voices.size).toBeGreaterThan(new Set([...voices].map((v) => v.split(" ")[0])).size + 1);
   });
 
-  it("is struck with what the card is: her brow, a hammer, shot, fire, steam", () => {
-    expect(["headbutt", "steam_hammer", "buckshot", "kerosene", "scalding_jet"].map(strikesWith)).toEqual(["by.brow", "by.hammer", "by.shot", "by.fire", "by.steam"]);
+  it("is struck with what the card is: her brow, a hammer, shot, fire, steam, wood, a pie", () => {
+    expect(["headbutt", "steam_hammer", "buckshot", "kerosene", "scalding_jet", "full_freight", "cow_pie"].map((kind) => strikesWith(kind))).toEqual(["by.brow", "by.hammer", "by.shot", "by.fire", "by.steam", "by.crate", "by.splat"]);
+  });
+
+  it("is struck with one thing from the hand and another off its carriage, where they are two: a rope, and an iron fist", () => {
+    expect([strikesWith("cowhand", true), strikesWith("cowhand")]).toEqual(["by.whip", "by.club"]);
   });
 });
 

@@ -145,6 +145,8 @@ export type Running = {
   readonly field?: string;
   /** The kinds of the cards laid, whose carriages come as the turn ends: their pictures are fetched before; absent for none. */
   readonly laid?: string;
+  /** The kinds of the cards of her deck: what they throw at a foe is fetched before one is played (flung.ts); absent out of a fight. */
+  readonly deck?: string;
   /** Where the house the Company Town threw will come down, while it is up (rail/house.ts `HouseUp`), in JSON; absent for none. */
   readonly house?: string;
   /** The moon behind her train and who stands in it (rail/lamp.ts `LampUp`), in JSON; absent for none. */
@@ -204,8 +206,8 @@ function moonUp(l: TrainLayout, foes: LayoutInput["foes"], view: LtView, coming:
   return { moon: JSON.stringify({ who: FIG.foe(by.uid), x, y, r, feet: y + MOON.feet * r, h: MOON.tall * r, light: light as LampUp["light"], ...(comes === null ? {} : { comes }) } satisfies LampUp) };
 }
 
-/** What the scenery reads of a fight's Block, its hooks, what is bet and what is laid (`Running`), each left out where there is none. */
-function bearing(view: LtView, o: LtObs, busy: boolean): Pick<Running, "block" | "hooked" | "laid" | "pot"> {
+/** What the scenery reads of a fight's Block, its hooks, what is bet, what her deck can throw and what is laid (`Running`), each left out where there is none. */
+function bearing(view: LtView, o: LtObs, busy: boolean): Pick<Running, "block" | "hooked" | "laid" | "deck" | "pot"> {
   const block = view.inner.encounter?.block ?? 0;
   const foes = o.inner.screen.view === "encounter" ? o.inner.screen.enemies : [];
   const kindOf = (name: string): string | undefined => o.inner.run.deck.find((c) => cardLabel(c) === name)?.card as string | undefined;
@@ -217,7 +219,7 @@ function bearing(view: LtView, o: LtObs, busy: boolean): Pick<Running, "block" |
   );
   const pots = Object.fromEntries(view.bets.map(({ foe, ...bet }) => [FIG.foe(foe), { ...bet, ...(busy ? { told: true } : {}) }]));
   const laid = view.lays.flatMap((l) => (cardKind(o.inner, l.card) === null ? [] : [ART.car(cardKind(o.inner, l.card)!)]));
-  return { ...(block > 0 ? { block } : {}), ...(Object.keys(hooked).length > 0 ? { hooked: JSON.stringify(hooked) } : {}), ...(laid.length > 0 ? { laid: laid.join(" ") } : {}), ...(Object.keys(pots).length > 0 ? { pot: JSON.stringify(pots) } : {}) };
+  return { deck: [...new Set(o.inner.run.deck.map((c) => String(c.card)))].join(" "), ...(block > 0 ? { block } : {}), ...(Object.keys(hooked).length > 0 ? { hooked: JSON.stringify(hooked) } : {}), ...(laid.length > 0 ? { laid: laid.join(" ") } : {}), ...(Object.keys(pots).length > 0 ? { pot: JSON.stringify(pots) } : {}) };
 }
 
 const actOf = (o: LtObs): number => Math.max(1, Math.min(3, o.inner.run.act));

@@ -290,10 +290,14 @@ function runs(stride: Stride, sheet: Texture, group: Container, salt: number): R
 /** The sheet one runs by: the one with his rope apart, where that is among the pictures. */
 export const strideName = (id: string): string => (fileOf(`stride-${id}-rope`) !== undefined ? `${id}-rope` : id);
 
-/** A sheet's picture, once it is in: one the line refused is asked for again, and until it comes the painted figures stand alone. `later`: a page does not wait for it, so it comes in its turn (next.ts). */
+/** A sheet's picture, once it is in; until it comes the painted figures stand alone. */
 function sheetOf(name: string, then: (source: ImageSource) => void, later = false): () => void {
   const url = fileOf(name);
-  if (url === undefined) return () => {};
+  return url === undefined ? () => {} : pictureOf(url, then, later);
+}
+
+/** A picture, once it is in: one the line refused is asked for again. `later`: a page does not wait for it, so it comes in its turn (next.ts). What it gives back lets it go. */
+export function pictureOf(url: string, then: (source: ImageSource) => void, later = false): () => void {
   let source: ImageSource | null = null;
   let stop = (): void => {};
   const get = (): void => {

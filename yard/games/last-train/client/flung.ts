@@ -1,0 +1,110 @@
+// What comes at a foe when a card strikes him, by the card: the thing its painting shows, how it goes for him and how it
+// leaves him again, and what is heard as it strikes. The stage draws it (rail/flies.ts) and the ear hears it (heard.ts) out
+// of the one row. Nothing here may bring the stage in: it is read before the stage is there.
+
+import type { STRIKES } from "../audio/blows.ts";
+
+/** A name in audio/blows.ts. */
+export type Strike = keyof typeof STRIKES;
+
+/**
+ * How it goes for him. `butts`: front first, faster and faster. `drops`: from over him, straight down. `swings`: round a
+ * point of its own. `slams`: a leaf on its hinge, flat into him. `flies`: thrown, turning over as it goes. `bites`: two jaws,
+ * open, that shut on him. `presses`: laid flat on him and leant on. `darts`: a handful, points first. `loops`: a noose on
+ * its rope. `passes`: right through him.
+ */
+export type Way = "butts" | "drops" | "swings" | "slams" | "flies" | "bites" | "presses" | "darts" | "loops" | "passes";
+/** And how it leaves him: `back` the way it came; `bounces` off him with the land; `rolls` over him and on; `breaks` in pieces; `spreads` over him and runs down. */
+export type Goes = "back" | "bounces" | "rolls" | "breaks" | "spreads";
+
+export interface Flung {
+  /** Its picture, a row of rail/fly-cuts.ts; a noose is drawn. */
+  readonly thing: string;
+  readonly way: Way;
+  readonly goes: Goes;
+  readonly by: Strike;
+  /** So many of it in one blow. */
+  readonly n?: number;
+}
+
+const f = (thing: string, way: Way, goes: Goes, by: Strike, n?: number): Flung => ({ thing, way, goes, by, ...(n === undefined ? {} : { n }) });
+
+/** By card: what its blows throw, one after another and round again, as it is played and as its carriage strikes; one list where they are the same. */
+export const FLUNG: Readonly<Record<string, { readonly played: readonly Flung[]; readonly coupled: readonly Flung[] } | readonly Flung[]>> = {
+  headbutt: { played: [f("daisy", "butts", "back", "by.brow")], coupled: [f("ram_head", "butts", "back", "by.brow")] },
+  barbed_wire: [f("barb", "loops", "back", "by.whip")],
+  branding_iron: [f("branding_iron", "presses", "back", "by.steam")],
+  buffalo_gun: [f("buffalo", "butts", "bounces", "by.shot")],
+  buffalo_wings: [f("feather", "darts", "bounces", "by.whip", 5)],
+  bull_bar: [f("gates", "butts", "back", "by.brow")],
+  cattle_prod: [f("prod", "butts", "back", "by.whip")],
+  chuck_wagon: [f("pot", "flies", "bounces", "by.iron")],
+  clinkers_rake: [f("rake", "swings", "back", "by.club")],
+  cow_chips: [f("chip", "darts", "bounces", "by.club", 3)],
+  cow_pie: [f("pie", "butts", "spreads", "by.splat")],
+  cow_tipping: [f("cow_ball", "drops", "rolls", "by.brow")],
+  cowhand: { played: [f("rope", "loops", "back", "by.whip")], coupled: [f("fist", "butts", "back", "by.club")] },
+  cowlossus: [f("stone_head", "drops", "breaks", "by.brow")],
+  crankshaft: { played: [f("spikes", "butts", "back", "by.hammer")], coupled: [f("boot", "swings", "back", "by.hammer")] },
+  flywheel: [f("flywheel", "drops", "rolls", "by.hammer")],
+  friction: [f("grindstone", "presses", "back", "by.iron")],
+  full_freight: [f("crate", "drops", "breaks", "by.crate"), f("barrel", "flies", "bounces", "by.crate")],
+  get_off_my_train: { played: [f("hind_legs", "butts", "back", "by.brow")], coupled: [f("iron_legs", "butts", "back", "by.brow")] },
+  ghost_car: [f("ghost", "passes", "bounces", "by.whip")],
+  golden_calf: [f("calf", "drops", "breaks", "by.club")],
+  hired_hand: [f("shovel", "swings", "back", "by.iron")],
+  hot_hooves: [f("foreleg", "drops", "back", "by.stamp")],
+  kindling: [f("log", "flies", "breaks", "by.crate")],
+  kitchen_car: [f("pan", "swings", "back", "by.iron")],
+  mad_cow: [f("mad_barrel", "butts", "back", "by.brow")],
+  meltdown: [f("bomb", "flies", "spreads", "by.shot")],
+  milk_run: [f("can", "butts", "bounces", "by.iron")],
+  moving_violation: [f("door", "slams", "back", "by.stamp")],
+  nobody_left_behind: [f("lifebuoy", "flies", "bounces", "by.club")],
+  on_the_fly: [f("sack", "flies", "bounces", "by.club")],
+  powder_car: [f("powder", "flies", "breaks", "by.shot")],
+  ram: [f("front_plate", "presses", "back", "by.brow")],
+  ratchet: { played: [f("saw", "drops", "rolls", "by.hammer")], coupled: [f("teeth", "bites", "back", "by.jaws")] },
+  rivet_gun: [f("rivet", "darts", "bounces", "by.shot", 4)],
+  round_up: [f("rope", "loops", "back", "by.whip")],
+  scrap_heap: [f("axle", "flies", "bounces", "by.hammer")],
+  slag_shot: [f("slag", "drops", "breaks", "by.shot")],
+  stampede: [f("hoof_a", "drops", "back", "by.stamp"), f("hoof_b", "drops", "back", "by.stamp")],
+  steam_hammer: [f("steam_hammer", "drops", "back", "by.hammer")],
+  ticket_punch: [f("punch", "bites", "back", "by.jaws")],
+  train_robbery: [f("safe", "drops", "breaks", "by.hammer")],
+  trip_hammer: [f("trip_hammer", "swings", "back", "by.hammer")],
+  udder_destruction: [f("bucket", "flies", "bounces", "by.iron"), f("stool", "flies", "bounces", "by.crate")],
+  well_done: [f("flame", "butts", "spreads", "by.fire")],
+  wrecking_crane: [f("ball", "swings", "back", "by.hook")],
+  youre_hired: [f("shovel", "swings", "back", "by.iron")],
+};
+const ROWS = FLUNG as Readonly<Record<string, (typeof FLUNG)[string] | undefined>>;
+
+const isBoth = (r: (typeof FLUNG)[string]): r is readonly Flung[] => Array.isArray(r);
+
+/** What the `nth` blow of a card throws, counted from 0; null for one that throws steam, embers or shot (blow.ts `shotOf`), and for none at all. */
+export function flungOf(kind: string | null, played: boolean, nth = 0): Flung | null {
+  const row = ROWS[kind ?? ""];
+  if (row === undefined) return null;
+  const list = isBoth(row) ? row : played ? row.played : row.coupled;
+  return list[nth % list.length] ?? null;
+}
+
+/** The pictures a thing is made of, by their names in rail/fly-cuts.ts: a jaw above and one below, what falls out of a safe, the barbs of a wire. */
+const PARTS: Readonly<Record<string, readonly string[]>> = {
+  rope: [],
+  teeth: ["teeth_down", "teeth_up"],
+  punch: ["punch_down", "punch_up"],
+  safe: ["safe", "safe_open", "hat", "note"],
+  calf: ["calf", "coin"],
+  sack: ["sack", "note"],
+};
+export const partsOf = (thing: string): readonly string[] => PARTS[thing] ?? [thing];
+
+/** Every picture a card can throw, from the hand or as a carriage. */
+export function thrownBy(kind: string): readonly string[] {
+  const row = ROWS[kind];
+  if (row === undefined) return [];
+  return [...new Set((isBoth(row) ? row : [...row.played, ...row.coupled]).flatMap((x) => partsOf(x.thing)))];
+}

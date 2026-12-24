@@ -21,7 +21,8 @@ import { BUCKS_CARDS } from "../mechanics/train/runstate.ts";
 import type { Bosses } from "./chart.tsx";
 import { bossFight, waitingAt } from "./chart.tsx";
 import { ALL_LAND, landOf, lineOf, mayStand, opensOn, ridesIn, scenePicture, stopOpens } from "./arrive.ts";
-import { FINAL_NAMES, art, figureUrl, finalUrl, stage } from "./art.tsx";
+import { FINAL_NAMES, art, figureUrl, finalUrl, flyUrl, stage } from "./art.tsx";
+import { thrownBy } from "./flung.ts";
 import { INTRO } from "./intro.ts";
 import { seamPictures } from "./pages.tsx";
 import type { LtObs } from "./shape.tsx";
@@ -94,6 +95,7 @@ export function nextPictures(o: LtObs | null): readonly Picture[] {
   const now = o === null ? [] : [...seamPictures(o).flatMap((_, n) => opensOn(o, n)), ...held(o).map(card), ...opensOn(o, seamPictures(o).length)];
   const met = (o === null ? null : encounterOf(o))?.enemies.map((e) => String(e.enemy)) ?? null;
   const ours = [...deck.map(card), ...deck.flatMap(car)];
+  const thrown = deck.flatMap(thrownBy).map(flyUrl);
   const move = [ART.hero, ART.engine, ART.empty, ART.caboose].flatMap(poses);
   const fights = (way === null || way.foes.length === 0 ? first : way.foes).flatMap(foePoses);
   return [
@@ -102,7 +104,7 @@ export function nextPictures(o: LtObs | null): readonly Picture[] {
     ...(tells(run !== undefined) ? Object.values(JAW).map(art.picture) : []),
     ...now,
     ...lineOf(act),
-    ...(met === null ? [] : [...met.flatMap(andNext).flatMap(foePoses), ...move, ...ours, ...landOf(act), ...filesOf(art, waitingAt(act, o?.bosses).art)]),
+    ...(met === null ? [] : [...met.flatMap(andNext).flatMap(foePoses), ...move, ...ours, ...thrown, ...landOf(act), ...filesOf(art, waitingAt(act, o?.bosses).art)]),
     ...(way === null ? first.map((foe) => figureUrl(ART.foe(foe), "idle")) : way.near),
     ...landOf(act),
     ...move,
