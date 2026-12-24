@@ -54,7 +54,7 @@ export function ActionButton(props: {
   // hosted page its model's answer (wiki/Panel.tsx; the YARD kit's design 2.5).
   const terms = store.game.words.terms !== undefined;
   const reason = props.reason;
-  const why = useTip({ title: whyTitle, line: whyTitle === reason ? "" : (reason ?? ""), ...(terms && reason !== undefined ? { more: { label: "Why?", go: () => openWhy(reason, whyTitle === reason ? null : whyTitle) } } : {}) });
+  const why = useTip({ title: whyTitle, line: whyLine(whyTitle, own?.["data-tip-line"] ?? "", reason ?? ""), ...(terms && reason !== undefined ? { more: { label: "Why?", go: () => openWhy(reason, whyTitle === reason ? null : whyTitle) } } : {}) });
   const tip = !legal && props.reason !== undefined && own !== undefined ? byPointer(own, why) : own;
   return (
     <button
@@ -82,6 +82,13 @@ export function ActionButton(props: {
     </button>
   );
 }
+
+/**
+ * What a finger reads under the `title` of a control that takes no press now: the `reason`; or the control's `own` line,
+ * where that gives the reason itself and says what the control does besides. Regression (by finger, 2026-12-24): a train's
+ * HIGHBALL held before it could be called said why not, and nowhere what it does, which a mouse reads with it. Pure.
+ */
+export const whyLine = (title: string, own: string, reason: string): string => (title === reason ? "" : own.includes(reason) ? own : reason);
 
 /** A control that sends nothing to the engine (open a drawer, pick a card up). */
 export function UiButton(props: { readonly children: ReactNode; readonly onClick: (e: MouseEvent) => void; readonly disabled?: boolean; readonly selected?: boolean; readonly label?: string; readonly control?: string; readonly tip?: TipProps | undefined; readonly style?: CSSProperties; readonly attrs?: Readonly<Record<string, string>> | undefined }) {

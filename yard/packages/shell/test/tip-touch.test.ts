@@ -10,7 +10,7 @@ import type { TipProps } from "../src/ui/Tip.tsx";
 import type { ReactNode } from "react";
 import { createElement } from "react";
 import { LONG_TOUCH_MS, TAKES_CLICKS, TIP_PRESS_MS, TIP_SLOP, TAP_WHOLE, TipLayer, Tips, actsOf, byPointer, tips as pageTips } from "../src/ui/Tip.tsx";
-import { ActionButton } from "../src/ui/Button.tsx";
+import { ActionButton, whyLine } from "../src/ui/Button.tsx";
 import { swallowAgain } from "../src/ui/click.ts";
 import { BarItem, RulesButton, SettingsButton } from "../src/ui/RunBar.tsx";
 import { render, tagsWith, testStore } from "./helpers.ts";
@@ -508,6 +508,14 @@ describe("a disabled control's reason", () => {
       onPointerCancel: () => log.push(`${who} cancel`),
       onClickCapture: () => log.push(`${who} click`),
     }) as unknown as TipProps;
+
+  // Regression (by finger, 2026-12-24): a fight's control held before it could be used gave its reason alone, and what it does
+  // was a mouse's to read.
+  it("is the reason with what the control does, where the control's own line gives both", () => {
+    expect(whyLine("Pull: 1 energy", "No car is loaded. Your train runs once more.", "No car is loaded.")).toBe("No car is loaded. Your train runs once more.");
+    expect(whyLine("Buy", "Buy it.", "12 short.")).toBe("12 short.");
+    expect(whyLine("12 short.", "", "12 short.")).toBe("");
+  });
 
   it("is the words a finger opens on a disabled control, while the mouse reads its words as before (Button.tsx)", () => {
     const log: string[] = [];
