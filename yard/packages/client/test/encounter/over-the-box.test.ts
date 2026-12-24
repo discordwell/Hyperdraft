@@ -92,6 +92,15 @@ describe("a card in the air over the box of a man who makes his move all the sam
   });
 });
 
+// Regression (played on Hard, 2026-12-24): at Dutch Albrecht's Funeral a sign said "Comes for You 4x3" and the chip in it "3×4".
+it("says the hits of a move he may make instead as its chip has them, how many first", async () => {
+  await assets();
+  const markup = render(on(end(noir, firstTurnState(noir, "dutch_albrechts_funeral", { hard: true, day: 14 }))));
+  const said = [...markup.matchAll(/data-second-of="\d+"[^>]*aria-label="([^"]*)"/g)].map((m) => m[1]!);
+  expect(said.join("\n")).toMatch(/Comes for You 3×\d/);
+  expect(said.join("\n")).not.toMatch(/\d+x\d+/);
+});
+
 describe("who comes in next", () => {
   const two = { upTo: null, arrivals: [{ count: 1 }, { count: 1 }] } as unknown as Parameters<typeof comeNext>[0];
   it("is said as many as the sign has", () => {
