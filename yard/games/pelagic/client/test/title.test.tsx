@@ -4,7 +4,8 @@
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
-import type { GameShape } from "../../../../packages/shell/src/game.ts";
+import { quietMarkup } from "../../../../packages/shell/node/early.ts";
+import type { GameShape, ViewProps } from "../../../../packages/shell/src/game.ts";
 import { StoreContext } from "../../../../packages/shell/src/app/context.tsx";
 import { Store } from "../../../../packages/shell/src/app/store.ts";
 import { ManualClock } from "../../../../packages/shell/src/stage/clock.ts";
@@ -13,6 +14,7 @@ import { beginOn } from "../../../../packages/shell/src/app/starts.ts";
 import { Front } from "../front.tsx";
 import client from "../index.tsx";
 import type { Shape } from "../shape.tsx";
+import { Title } from "../title.tsx";
 
 /** A browser and what it keeps, opened on the title as often as asked. */
 function browser(): () => Store<GameShape> {
@@ -28,6 +30,15 @@ function title(store: Store<GameShape>): { readonly controls: readonly string[];
 }
 
 describe("the title", () => {
+  it.each([["desk", 1728, 934], ["phone", 844, 390]] as const)("has Maren on it before the script, on a %s", (form, w, h) => {
+    // Regression (a stranger, 2026-12-24): half the first page was empty water till the script and what draws her were here.
+    const box = { form, size: { w, h }, scale: 1, offset: { x: 0, y: 0 } } as unknown as ViewProps<Shape>["box"];
+    const html = renderToStaticMarkup(createElement(StoreContext.Provider, { value: browser()() }, createElement(Title, { box } as ViewProps<Shape>)));
+    const { text, drawings } = quietMarkup(html);
+    const hers = /<div data-her-still=""[^>]*url\(&quot;\ue001(\d+)\ue002&quot;\)/.exec(text);
+    expect(drawings[Number(hers?.[1])]).toMatch(/^data:image\/webp;base64,/);
+  });
+
   it.each(["regular", "hard"] as const)("has the tutorial lit for one who never played, and %s begins with no lesson over it", (difficulty) => {
     const store = browser()();
     expect(title(store)).toEqual({ controls: ["new-regular", "new-hard", "lesson", "settings", "rules"], lit: ["lesson"] });

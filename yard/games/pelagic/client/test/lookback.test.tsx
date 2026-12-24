@@ -131,11 +131,12 @@ it("a practised card has the one name in both lines, the name the page writes", 
 
 // Regression (a run looked back on in a browser, 2026-12-24): Whisk opens a look at two cards. "Had you played Whisk+, you
 // would have lived through that turn" was said with the look still open and the hunter's strike to come, and SHOW ME stopped there.
-it("a card that opens a look has saved nobody until the turn is over, and SHOW ME plays that turn to its end", async () => {
+it("a turn with a card that opens a look is gone through to its end, where it is judged and where SHOW ME plays it", async () => {
   const base = made("a1-shark", 12, { ...DECK, cards: Array.from({ length: 12 }, () => "goatfish") }), keys: ActionKey[] = [];
   let s = base;
   const does = (key: ActionKey) => ([s] = [step(s, key), keys.push(key)]);
   // One source, in the first turn, and Whisk always kept in the hand.
+  const cardIn = (key: string): string => key.split(/[|>]/)[0]!;
   const plays = (on: PgState, card: string) => engine.legal(engine.observe(on)).filter((l) => l.key.startsWith("play:") && engine.name(engine.observe(on), l.key).startsWith(`Play ${card}`));
   while (!isLost(s)) {
     const source = plays(s, "Glow Source")[0];
@@ -147,15 +148,16 @@ it("a card that opens a look has saved nobody until the turn is over, and SHOW M
     }
   }
   const fight = kept(base, keys), turns = turnsOf(rules, rules.page!.from(fight))!, last = turns.at(-1)!.parts[0]!;
-  const looks = everyChange(rules, last, 0).filter((c) => c.kind === "more" && c.about.length === 1 && lines(rules, words).ways(1, { change: c, stood: last.taken.at(-1)!.on, comes: null, goesOn: false })[0].says.includes("Whisk"));
+  const whisk = (at: number): ReadonlySet<string> => new Set(plays(engine.pack!.enter!(startOf(turns.at(at)!).inner), "Whisk").map((l) => cardIn(l.key)));
+  const looks = everyChange(rules, last, 0).filter((c) => c.kind === "more" && c.keys.some((k) => whisk(-1).has(cardIn(k))));
   expect(looks.length).toBeGreaterThan(0);
-  expect(looks.map((c) => lookAt(rules, last, c.keys, 2).lives)).toEqual(looks.map(() => 0));
+  for (const { keys } of looks) expect(answer(rules, turns, { t: "look", turn: turns.length - 1, part: 0, keys, shuffles: 2 })).toMatchObject({ goesOn: true });
 
   // How the plays come out is given: the second turn wins with Whisk in it, and nothing after it does.
-  const whisks = new Set(plays(engine.pack!.enter!(startOf(turns[1]!).inner), "Whisk").map((l) => l.key.split(/[|>]/)[0]!)), all: Told[] = [];
+  const whisks = whisk(1), all: Told[] = [];
   await lookBack(rules, rules.page!.from(fight), words, { now: () => 0, tell: (t) => all.push(t), ask: async (_doing, _of, jobs) => jobs.map((job) => {
     if (job.t === "look") return answer(rules, turns, job);
-    const won = job.turn < 1 || (job.turn === 1 && (job.keys.length === 0 || job.keys.some((k) => whisks.has(k.split(/[|>]/)[0]!))));
+    const won = job.turn < 1 || (job.turn === 1 && (job.keys.length === 0 || job.keys.some((k) => whisks.has(cardIn(k)))));
     return { won, hp: won ? 5 : 0, turns: 1 };
   }) });
   const { lines: said, show } = all.at(-1)!;

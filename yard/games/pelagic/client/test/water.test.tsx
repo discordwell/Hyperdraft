@@ -308,6 +308,23 @@ describe("a fish held where it may not act", () => {
     live.leave();
   });
 
+  it("goes home from clear water, whatever place it passed last", () => {
+    // Regression (by finger, 2026-12-24): led over the food and on into clear water, it ate as it was let go there.
+    const s = turns.find((q) => mechOf(engine.observe(q))!.fall.followers.some((f) => f.ready && f.eats))!;
+    const { b: real, u } = at(modelOf(s), boxOf(844, 390, "phone"));
+    const b: Board = { ...real, food: { ...real.food, now: 4 } };
+    live.show(b, u, () => true, (_, place) => place);
+    live.scene!.settle();
+    const f = b.fish.find((x) => !x.fresh && x.view.eats && x.order.kind !== "e")!;
+    live.take(f.id, null, { touch: true, stuck: false });
+    live.carry({ x: u.food.x - 80, y: u.food.y });
+    expect(live.held()).toEqual({ t: "fish", follower: f.id, order: { kind: "e" } });
+    live.carry({ x: u.W - 60, y: u.food.y - 60 });
+    expect(live.held()).toEqual({ t: "fish", follower: f.id, order: f.order });
+    expect(live.drop()?.order).toEqual(f.order);
+    live.leave();
+  });
+
   it("says it of each place it is led over, a new one's Rise in the hand too", async () => {
     // Regression (a stranger, 2026-12-23): "I dragged a Moray that joined THIS turn down to my hand: she stays, no message." Over the seabed on her way it was refused already.
     const { b: real, u } = at(modelOf(turns.find((q) => mechOf(engine.observe(q))!.fall.followers.some((f) => f.isNew && !f.ready))!));
