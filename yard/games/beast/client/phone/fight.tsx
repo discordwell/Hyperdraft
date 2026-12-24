@@ -479,7 +479,7 @@ export const READ_FACE_LEAST = 136;
 /** A raised face's most: the desk's reward card (views.tsx `CARD`). */
 export const READ_FACE_MOST = { w: 152, h: 212 } as const;
 export const SHEET_PAD = 5;
-/** The sheet's own action (TAKE, BUY, MAKE BETTER): its words at 14 px in the display face, over what the card does to the bag at 12 (bag.tsx `bagStep`). */
+/** The sheet's own action (TAKE, BUY, MAKE BETTER): its words at 14 px in the display face. */
 export const ACT_W = 180;
 /** The least width of what a sheet says beside its cards in a fight (`sheetNote`). */
 const NOTE_W = 96;

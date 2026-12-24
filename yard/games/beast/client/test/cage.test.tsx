@@ -30,6 +30,7 @@ import { famOf } from "../../mechanics/cage/ops/index.ts";
 import { CAGE, DARE } from "../../mechanics/types.ts";
 import type { CageState, TrophyKey } from "../../mechanics/types.ts";
 import { PresenceContext } from "../../../../packages/shell/src/ui/presence.ts";
+import { T, terms } from "../../wiki/terms.ts";
 import { CLASS_NAME, CageCounts, CagePlate, COUNT_SAYS, DareChips, END_TURN_WORDS, Ends, ThingLine, burstClause, endClaims, endLine, heldOffLine, judgedSoFar, pushOfLine, statusesShown, thingPick } from "../cage.tsx";
 import { toldAfter } from "../slice.tsx";
 import { betOf, cardNumbers } from "../table.tsx";
@@ -630,13 +631,15 @@ describe("what the cage's parts must show (each held here, as nothing else held 
     const out = turn(burst).cage.things.find((x) => x.out > 0)!;
     const share = out.fright / out.nerve;
     const said = share === 0.5 ? "half" : share === 0.25 ? "a quarter" : `${Math.round(share * 100)}% of`;
-    expect(burstClause(1)).toContain(`out at ${said} the Fright it breaks at`);
+    // The word says it, and an end only that it bursts and who gets out (2026-12-23).
+    expect(terms.terms.find((x) => x.id === T.burst)!.page.join(" ")).toContain(`out at ${said} the Fright it breaks at`);
+    expect(burstClause(1)).toBe("the cage bursts, and it gets out");
     // One that gets out with less each time (the Doorman, 2026-12-22), alone and beside another.
-    expect(burstClause(1, "a quarter short of breaking")).toContain("it gets out a quarter short of breaking, and hits half again as hard until a door shuts on it");
-    expect(burstClause(2, "The Doorman a quarter short of breaking")).toContain("both get out at half the Fright they break at, The Doorman a quarter short of breaking, and hit half again as hard until a door shuts on them");
+    expect(burstClause(1, "a quarter short of breaking")).toBe("the cage bursts, and it gets out a quarter short of breaking");
+    expect(burstClause(2, "The Doorman a quarter short of breaking")).toBe("the cage bursts, and both get out, The Doorman a quarter short of breaking");
     const press = turn(short).ends.find((o) => o.payload === "press")!;
     expect(press.does).toBe("burst");
-    expect(endLine(press)).toContain(`${said} the Fright`);
+    expect(endLine(press)).toMatch(/^The cage bursts, and (?:it gets|both get|all \w+ get) out\. /);
   });
 
   // Regression (A4 r3, the integrator, 2026-12-21; LN704, LN717, LN719): a burst said "every bar is gone", and the moth's

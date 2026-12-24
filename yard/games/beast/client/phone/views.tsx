@@ -26,7 +26,7 @@ import { behindCount } from "../behind.ts";
 import type { Dress } from "../dress.tsx";
 import { CHANNEL_LINE, placeOf, route as dressRoute } from "../dress.tsx";
 import { raisedOf } from "../raised.tsx";
-import { MAP_LINE, PILE_TIPS, PRIZE_LINE, pileTip, RESTED_CHIP } from "../fight.tsx";
+import { MAP_LINE, PILE_TIPS, PRIZE_LINE, pileTip, RestedNote } from "../fight.tsx";
 import { PhoneFinder } from "../finder.tsx";
 import { Machine, machineInside } from "../machine.tsx";
 import { RestRoom } from "../rest-room.tsx";
@@ -310,10 +310,7 @@ export function PhoneRun(props: Dressed) {
       </div>
       <SitePlan map={map} open={open} geometry={l.geometry} act={o.run.act} choosing={choice.things.length > 0} walks={walksTo(props.model)} />
       {heal !== null && (
-        <span role="img" aria-label={`Healed ${heal}`} className="display" style={{ ...box(rectOf(l, "rested")!), ...RESTED_CHIP, boxSizing: "border-box", padding: 0, flexDirection: "column", justifyContent: "center", gap: 2, fontSize: 20, lineHeight: 1, zIndex: 2 }}>
-          <Glyph name="rest" size={26} />
-          <span>+{heal}</span>
-        </span>
+        <RestedNote heal={m.rest} style={{ ...box(rectOf(l, "rested")!), boxSizing: "border-box", padding: 0, flexDirection: "column", justifyContent: "center", gap: 2, fontSize: 20, lineHeight: 1, zIndex: 2 }} />
       )}
       {choice.plain.length > 0 && <div style={{ position: "absolute", left: l.plan.x, top: l.plan.y, zIndex: 2 }}><Plain legal={choice.plain} /></div>}
       <HowHeComes o={o} at={placeOnPlan(map, l.geometry, gameAt(o))} />

@@ -18,8 +18,9 @@ import { NO_HISTORY, historyAfter, plansAfter, readHistory, readPlans, withScene
 import { playing, seamAt, seamOf, unseen } from "./seam.ts";
 import { scriptTurn } from "./script-shots.ts";
 import { LEAVES } from "./skin/acts.ts";
+import type { RoomAct } from "./skin/room-acts.ts";
 import { outIn, signIn } from "../mechanics/cage/foes/forecast.ts";
-import { HERO, isMade } from "./shape.tsx";
+import { HERO, ZONE, isMade } from "./shape.tsx";
 import type { BeastEvent, BeastObs, CageTold, DareTold, Healed, Local, LostRoom, PastVideo, Shape, WasCut, WonRoom } from "./shape.tsx";
 
 const NONE: Local = { aim: null, rest: null, scene: 0, told: null };
@@ -54,8 +55,10 @@ const JUDGED: Readonly<Record<string, DareTold["now"] | undefined>> = { won: "wo
  */
 export function toldAfter(told: CageTold | null, d: Pick<Delivered<BeastEvent>, "cue"> & Partial<Pick<Delivered<BeastEvent>, "beats" | "at">>): CageTold | null {
   for (const b of d.beats ?? []) if (b.beat === "arrive" && b.by?.pose === "allAlong") return { ...(told ?? { ran: [], burst: false }), lamps: "out", lampsAt: d.at ?? 0 };
+  for (const b of d.beats ?? []) if (b.beat === "card" && b.to === ZONE.palm) return { ...(told ?? { ran: [], burst: false }), palm: b.uid, palmAt: d.at ?? 0 };
   for (const b of d.beats ?? []) if (b.beat === "sound" && b.sound.startsWith("tape.")) return { ...(told ?? { ran: [], burst: false }), quiet: "tape", quietAt: d.at ?? 0 };
-  for (const b of d.beats ?? []) if (b.beat === "attack" && b.at.includes(HERO)) return { ...(told ?? { ran: [], burst: false }), strikes: b.who };
+  const poses = (name: RoomAct): boolean => d.beats?.some((b) => b.beat === "pose" && b.pose === name) === true;
+  for (const b of d.beats ?? []) if (b.beat === "attack" && b.at.includes(HERO)) return { ...(told ?? { ran: [], burst: false }), strikes: b.who, ...(poses("laysHand") ? { lays: true as const } : {}), ...(poses("wipesClean") ? { wipes: true as const } : {}) };
   for (const b of d.beats ?? []) if (b.beat === "pose" && b.pose === LEAVES) return { ...(told ?? { ran: [], burst: false }), gate: "leaves" };
   // The replay waits as a fight ends only for how it is won (beats.tsx `wonBeats`).
   if (d.cue.t === "block" && d.cue.edge === "start" && d.cue.block.block === "encounterEnd" && d.beats?.some((b) => b.beat === "hold") === true) return { ...(told ?? { ran: [], burst: false }), won: true };
@@ -71,6 +74,16 @@ export function toldAfter(told: CageTold | null, d: Pick<Delivered<BeastEvent>, 
   if (told !== null && next !== undefined && (d.at ?? 0) > (told.gateAt ?? 0)) return toldAfter({ ...told, gate: next, gateAt: d.at ?? 0 }, d);
   if (told?.lamps !== undefined && (d.at ?? 0) > (told.lampsAt ?? 0)) {
     const { lamps, lampsAt, ...was } = told;
+    return toldAfter(was, d);
+  }
+  if (told?.wipes !== undefined && e.e === "turnStarted") {
+    const { wipes, ...was } = told;
+    return toldAfter(was, d);
+  }
+  // The field's own word is the wipe, and what shows nothing of its own is told in the same moment: the card is gone with the first after that.
+  if (told?.palm !== undefined && e.e === "mech" && e.by === CAGE && e.ev === "field") return { ...told, palmAt: d.at ?? 0 };
+  if (told?.palm !== undefined && (d.at ?? 0) > (told.palmAt ?? 0)) {
+    const { palm, palmAt, ...was } = told;
     return toldAfter(was, d);
   }
   if (told?.quiet !== undefined && (d.at ?? 0) > (told.quietAt ?? 0)) {
