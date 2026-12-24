@@ -21,7 +21,7 @@ describe("the Sound Man", () => {
     expect([0, 1, 2].map((i) => fright(f, i))).toEqual([4, 4, 9]);
     const turn = asShown(f);
     expect(turn.signs).toEqual([0, 1].map((i) => ({ foe: f.things[i], kind: "types", on: { card: f.hand[1] }, n: 3 })));
-    expect(turn.said[0]).toMatch(/^Sound Man \d types Encore, and its noise lands again: Loud 3\.$/);
+    expect(turn.said[0]).toMatch(/^Sound Man \d plays Encore back, and its noise lands again: Loud 3\.$/);
     expect([0, 1, 2].map((i) => fright(turn.after, i))).toEqual([10, 10, 15]);
   });
 

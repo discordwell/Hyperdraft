@@ -159,7 +159,7 @@ describe("D-9341's day", () => {
     const f = foeFight([{ key: "white", fright: 11 }], ["surprise"], { bars: 20 });
     const g = playIn(f, 0, 0);
     expect(frightLine(lineOf(g, 0))).toContain("More Fright now is lost.");
-    expect(page(f)).toContain("It breaks at 12 Fright. Fright past that is lost.");
+    expect(page(f)).toContain("He breaks at 12 Fright. Fright past that is lost.");
     expect(page(foeFight(["clerk"], ["surprise"]))).toContain("At 12 Fright he breaks and runs into your cage. Each point past that adds one to his push.");
   });
 });
@@ -1092,52 +1092,23 @@ describe("the Extra Dog on the stage", () => {
   });
 });
 
-describe("SCP-966 in the air", () => {
-  /** Whether each heap is drawn off the floor. */
-  const up = (f: FoeFight): readonly boolean[] => {
+describe("SCP-966 in the picture", () => {
+  /** Whether each of them is drawn as the camera loses it (skin/numbers1.ts). */
+  const gone = (f: FoeFight): readonly boolean[] => {
     const store = storeOf(f);
     const b = boxFor({ w: 1728, h: 934 });
     if (!b.ok) throw new Error("no box");
     const figures = sceneOf(store.getSnapshot().model, b.box)!.figures;
-    return f.things.map((uid) => unstanced(figures.find((x) => x.id === thingFigure(uid))!.art)[0].endsWith("_up"));
+    return f.things.map((uid) => figures.find((x) => x.id === thingFigure(uid))!.art.split("+").includes("unseen"));
   };
-  const f = foeFight(["shoes", "shoes", "monitor"], ["encore", "encore", ["surprise", 1]], { bars: 3 });
-
-  it("are off the floor at rest while his next card misses them, each heap on its own beat", () => {
-    expect([f, playIn(f, 0), playIn(playIn(f, 0), 1)].map(up)).toEqual([[false, true, false], [true, false, false], [false, true, false]]);
-    expect([0, 1, 2].map((i) => lineOf(f, i).foe?.misses === true)).toEqual(up(f));
+  const f = foeFight(["shoes", "shoes", "monitor"], ["duck", "duck", "duck"]);
+  it("is out of it while his next card misses it, each on its own beat", () => {
+    expect([f, playIn(f, 0), playIn(playIn(f, 0), 1)].map(gone)).toEqual([[false, true, false], [true, false, false], [false, true, false]]);
+    expect([0, 1, 2].map((i) => lineOf(f, i).foe?.misses === true)).toEqual(gone(f));
   });
-
-  it("say that the card held misses them, over the heap, at a desk and on a phone, and it does", () => {
-    const missed = (g: FoeFight, held: number | null, w?: number, h?: number) => drawn(page(g, held, w, h), "data-misses").map((x) => ({ ...x, v: g.things.indexOf(Number(x.v)) }));
-    expect(missed(f, null)).toEqual([]);
-    for (const [w, h] of [[1728, 934], [844, 390]] as const) {
-      expect(missed(f, 0, w, h), `${w}`).toEqual([{ v: 1, then: true }]);
-      expect(missed(playIn(f, 0), 1, w, h), `${w}`).toEqual([{ v: 0, then: true }]);
-    }
-    const g = playIn(f, 0);
-    expect(lineOf(g, 1).fright).toBe(lineOf(f, 1).fright);
-    expect(lineOf(g, 0).fright).toBeGreaterThan(lineOf(f, 0).fright);
-  });
-
-  it("leap off the floor and hang there, drawn up at once on a stage held still", () => {
-    const air = CAST_AIR["enemy/beast_shoes"]!;
-    // How far its foot is off the floor, which is what the stage is told its shadow leaves too.
-    const rise = (key: string, ...times: number[]) => {
-      const { root, animate } = makeCast(key);
-      const at = root.children[0]!.position.y;
-      return times.map((t) => {
-        const told = (animate(t, 0, 0) ?? [0, 0])[1];
-        expect(root.children[0]!.position.y - at).toBeCloseTo(told, 6);
-        return told;
-      });
-    };
-    expect(rise("enemy/beast_shoes", 0, 5)).toEqual([0, 0]);
-    expect(rise("enemy/beast_shoes_up", 0)).toEqual([air]);
-    const [first, half, hung] = rise("enemy/beast_shoes_up", 5, 5.05, 6);
-    expect(first).toBe(0);
-    expect(half).toBeGreaterThan(0.1);
-    expect(Math.abs(hung! - air)).toBeLessThan(0.05);
+  it("is drawn by a line in seven then, and whole while a card finds it", () => {
+    const share = (key: string): number => { const { root, animate } = makeCast(key); for (const t of [5, 5.4, 6]) animate(t, 0, 0); return root.userData["gone"] as number; };
+    expect([share("enemy/beast_shoes"), share("enemy/beast_shoes+unseen")].map((x) => x > 0.7)).toEqual([false, true]);
   });
 });
 

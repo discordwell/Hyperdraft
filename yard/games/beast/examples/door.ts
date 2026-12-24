@@ -448,7 +448,7 @@ export const DOOR_EXAMPLES: readonly ModuleExample[] = [
       {
         expect: [
           door({ heads: 1, short: 0, press: "shut", hold: null, holdOff: null, takes: 12 }),
-          { check: "intent", actor: "S1", is: "Nip 3 (does nothing now)" },
+          { check: "intent", actor: "S1", is: "Hose Down 3 (does nothing now)" },
           { check: "incoming", is: 9 },
           { check: "refused", payload: "shut", is: null },
           { check: "refused", payload: "burst", is: "The cage would not burst: the bars hold, so ending the turn shuts the door." },
@@ -498,7 +498,7 @@ export const DOOR_EXAMPLES: readonly ModuleExample[] = [
       {
         expect: [
           door({ heads: 1, short: 3, press: "burst", hold: 6, holdOff: null, takes: 0 }),
-          { check: "intent", actor: "S1", is: "Nip 4" },
+          { check: "intent", actor: "S1", is: "Hose Down 4" },
           { check: "incoming", is: 13, afterBlock: 0 },
           { check: "refused", payload: "burst", is: null },
           { check: "refused", payload: "shut", is: "The door would not shut: the bars are short, so pressing on lets the cage burst." },

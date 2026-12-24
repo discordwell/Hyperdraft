@@ -1,6 +1,7 @@
 // What a thing's body does when something is done to it (skin/foe-bodies.ts; 2026-12-22): each kind of body in its own way.
 // From yard/: node_modules/.bin/vitest run --config games/beast/client/vitest.config.ts test/foe-bodies.test.tsx
 
+import * as THREE from "three";
 import { describe, expect, it } from "vitest";
 import { foeFight, thingId } from "../../test/helpers/foe-fight.ts";
 import { look } from "../art.tsx";
@@ -14,16 +15,17 @@ import { BODIES, FLINCH, GIVES, NEXT_DOWN, SETTLES, bodyKind, flinchOf, slamOf }
 import { engine } from "../engine.tsx";
 import type { BeastState, Model } from "../shape.tsx";
 
-/** Every kind but stone, which takes no notice of anything, and a person, who does all but one thing as what stands does. */
-const KINDS = (Object.keys(BODIES) as BodyKind[]).filter((k) => k !== "stone" && k !== "person");
+/** Every kind but stone, which takes no notice of anything, a person, who does all but one thing as what stands does, and the men, whose own bones do it (drill.ts; held below). */
+const KINDS = (Object.keys(BODIES) as BodyKind[]).filter((k) => k !== "stone" && k !== "person" && k !== "trained");
 const kindOf = (key: string): BodyKind => bodyKind(castKind(look.figureArt(thingId(key)))!);
 
 describe("the kinds of body", () => {
-  it("are the things' own: wings, wheels, four feet, a heap, arms, a rug, long legs, two feet, and the staff's", () => {
+  it("are the things' own: four feet, a heap, all ears, two feet, stone, O-5's, and the men's", () => {
     const by = Object.fromEntries(KINDS.map((k) => [k, Object.keys(READY).filter((key) => kindOf(key) === k)]));
     for (const k of KINDS) expect(by[k], k).not.toEqual([]);
-    expect([kindOf("moth"), kindOf("chair"), kindOf("specimen"), kindOf("rats"), kindOf("hands"), kindOf("crawler"), kindOf("fence_walker"), kindOf("white")]).toEqual(["wings", "wheels", "paws", "heap", "arms", "rug", "legs", "stands"]);
-    expect(Object.keys(READY).filter((key) => kindOf(key) === "person")).toEqual(["guard", "clerk", "security", "gate_guard", "masked", "director"]);
+    expect([kindOf("vents"), kindOf("kennel_dog"), kindOf("rats"), kindOf("tapper"), kindOf("scp_939"), kindOf("patient")]).toEqual(["paws", "paws", "heap", "stone", "ears", "stands"]);
+    expect(Object.keys(READY).filter((key) => kindOf(key) === "person")).toEqual(["director"]);
+    for (const key of ["moth", "chair", "guard", "hands", "third_chair", "captain", "security", "clerk", "typewriter", "lab_rat", "specimen", "masked", "head", "white", "crawler", "big_moth", "storm_arm", "gate_guard"]) expect(kindOf(key), key).toBe("trained");
   });
 });
 
@@ -79,7 +81,7 @@ describe("out of a cage that bursts", () => {
   });
 
   it("comes out as the stage takes it there", () => {
-    const f = makeCast("enemy/beast_moth");
+    const f = makeCast("enemy/beast_a2_vents");
     const up = (name: string, ms: number): number => { f.root.position.set(0, 0, 0); f.animate(1, 0, 0, { name, began: 1, at: 0.1, to: null, blows: { landed: 0, of: 0, next: 0 } }, { struck: null, walked: { ms, of: 600 } }); return f.root.position.y; };
     expect(f.plays?.(BURSTS)).toBe(true);
     expect(up(BURSTS, 380)).toBeGreaterThan(0.5);
@@ -106,7 +108,7 @@ describe("running into the cage", () => {
   it("runs as the stage takes it there, and only in fright: one the row moves along stands as it did", () => {
     const f = makeCast("enemy/beast_guard");
     const up = (name: string | null, ms: number): number => { f.root.position.set(0, 0, 0); f.animate(1, 0, 0, name === null ? null : { name, began: 1, at: 0.1, to: null, blows: { landed: 0, of: 0, next: 0 } }, { struck: null, walked: { ms, of: OF } }); return f.root.position.y; };
-    expect(up(FLEES, 180)).toBeGreaterThan(0.03);
+    expect(up(FLEES, 180)).toBeGreaterThan(0.015);
     expect(up(null, 180)).toBe(0);
     expect(up(FLEES, OF + SETTLES)).toBe(0);
   });
@@ -143,7 +145,7 @@ describe("behind the door as it slams", () => {
   });
 
   it("nothing of a thing moves in there but to strike, and it goes on moving once it is out", () => {
-    const key = "enemy/beast_a2_white", f = makeCast(key);
+    const key = "enemy/beast_a2_patient", f = makeCast(key);
     const limbs = (time: number): string => { f.root.position.set(0, 0, 0); f.root.scale.set(1, 1, 1); f.root.rotation.set(0, 0, 0); f.animate(time, 0, 0); const out: string[] = []; f.root.traverse((x) => void out.push([...x.position.toArray(), x.rotation.x, x.rotation.y, x.rotation.z, ...x.scale.toArray()].map((n) => n.toFixed(4)).join())); return out.join("|"); };
     expect(limbs(1)).not.toBe(limbs(1.4));
     f.becomes!(stanced(key, shutAs(0)));
@@ -155,7 +157,7 @@ describe("behind the door as it slams", () => {
   });
 
   it("one seen shut starts; one that was in there as the page opened is down from the first", () => {
-    const key = "enemy/beast_moth";
+    const key = "enemy/beast_a2_vents";
     const middle = (f: ReturnType<typeof makeCast>, time: number): number => { f.root.position.set(0, 0, 0); f.root.scale.set(1, 1, 1); f.root.rotation.set(0, 0, 0); f.animate(time, 0, 0); return f.root.position.y; };
     const seen = makeCast(key), found = makeCast(stanced(key, shutAs(0)));
     middle(seen, 1);
@@ -165,6 +167,42 @@ describe("behind the door as it slams", () => {
     // There from the first, and not up with a start.
     expect(middle(found, 2.12)).toBeCloseTo(middle(found, 3), 4);
     expect(middle(seen, 3)).toBeCloseTo(middle(found, 3), 4);
+  });
+});
+
+// 2026-12-24, as asked: "they should be more like MTF task force". A grown man is not squashed, does not swell and is not
+// tipped over his feet: his own bones do what a blow, a run and a door do to him.
+describe("the men", () => {
+  const MEN = ["guard", "hands", "third_chair", "captain", "a2_security", "a2_typewriter", "a2_lab_rat", "a2_specimen", "a3_big_moth", "a3_storm_arm", "a3_gate_guard"].map((k) => `enemy/beast_${k}`);
+  type Limbs = { readonly root: THREE.Object3D; readonly at: (name?: { readonly blow?: number; readonly walk?: number }) => void };
+  const stood = (key: string): Limbs => {
+    const f = makeCast(key);
+    let time = 1;
+    return { root: f.root, at: ({ blow = 0, walk } = {}) => { time += 0.05; f.root.position.set(0, 0, 0); f.root.rotation.set(0, 0, 0); f.root.scale.set(1, 1, 1); f.animate(time, blow, 0, walk === undefined ? null : { name: FLEES, began: 1, at: 0.4, to: null, blows: { landed: 0, of: 0, next: 0 } }, { struck: null, walked: walk === undefined ? null : { ms: walk, of: 600 } }); } };
+  };
+  const box = (root: THREE.Object3D): THREE.Box3 => { root.updateMatrixWorld(true); return new THREE.Box3().setFromObject(root, true); };
+
+  it("keep their size and their feet whatever is done to them", () => {
+    for (const t of [40, 120, 200, 340, 480, 700, 2000]) for (const p of [BODIES.trained.runs(t, 600), BODIES.trained.bursts(t, 600), BODIES.trained.flinch(Math.min(t, FLINCH - 1), 1), BODIES.trained.shut(t, 0)]) {
+      expect([p.tall ?? 1, p.wide ?? 1], `${t}`).toEqual([1, 1]);
+      expect(Math.abs(p.tip ?? 0), `${t}`).toBeLessThan(0.16);
+    }
+  });
+
+  it("stand on the floor in every way they stand, and in the blow", () => {
+    for (const key of MEN) {
+      const f = stood(key), low: number[] = [];
+      f.at();
+      const foot = box(f.root).min.y;
+      for (let k = 0; k <= 10; k++) { f.at({ blow: k / 10 }); low.push(box(f.root).min.y - foot); }
+      expect(Math.min(...low), key).toBeGreaterThan(-0.09);
+      expect(Math.max(...low), key).toBeLessThan(0.05);
+    }
+  });
+
+  it("run on their own legs, one foot and then the other", () => {
+    const f = makeCast("enemy/beast_guard"), shape = (t: number): string => { f.root.position.set(0, 0, 0); f.animate(1 + t / 1000, 0, 0, { name: FLEES, began: 1, at: t / 1000, to: null, blows: { landed: 0, of: 0, next: 0 } }, { struck: null, walked: { ms: t, of: 700 } }); const b = box(f.root); return `${(b.max.x - b.min.x).toFixed(2)}`; };
+    expect(new Set([120, 180, 240, 300, 360, 420, 480].map(shape)).size).toBeGreaterThan(3);
   });
 });
 

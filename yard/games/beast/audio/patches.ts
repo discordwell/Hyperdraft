@@ -393,19 +393,6 @@ export const DRAWN: { readonly [K in BeastSound]: Patch } = {
     s.burst({ at: 0, dur: 0.3, type: "bandpass", freq: 260, to: 1700, q: 1.8, attack: 0.004 });
     growl(s, 0.02, 0.32, 170, 0.6);
   }),
-  // Wings: five beats, faster and faster, each a push of air with dry paper in it.
-  "comes.wings": fx(420, -3, (s) => {
-    for (const [i, at] of [0, 0.1, 0.19, 0.27, 0.34].entries()) {
-      s.burst({ at, dur: 0.07, type: "lowpass", freq: 520 + 60 * i, to: 210, q: 1.1, attack: 0.012, peak: 0.6 + 0.1 * i });
-      s.burst({ at: at + 0.012, dur: 0.03, type: "bandpass", freq: s.vary(3600, 0.1), q: 1.2, attack: 0.002, peak: 0.22 + 0.05 * i });
-    }
-  }),
-  // Castors: a rattle that runs up, the loose wheel clicking in it, and a squeak as it turns in.
-  "comes.wheels": fx(440, -4.5, (s) => {
-    s.burst({ at: 0, dur: 0.4, type: "bandpass", freq: 240, to: 520, q: 2, attack: 0.01, peak: 0.6 });
-    for (let i = 0; i < 9; i++) steel(s, i * 0.042, s.vary(1150 + 40 * i, 0.06), 0.03, 0.3 + 0.03 * i);
-    s.tone({ type: "triangle", freq: 1900, to: 2550, at: 0.3, dur: 0.1, attack: 0.01, peak: 0.35 });
-  }),
   // Claws on tiles: eight quick ticks, two and two, a scratch behind each pair, and its breath.
   "comes.paws": fx(420, -3, (s) => {
     for (let i = 0; i < 8; i++) s.burst({ at: i * 0.043 + (i % 2) * 0.012, dur: 0.01, type: "highpass", freq: s.vary(2900, 0.12), attack: 0.0004, peak: 0.55 + 0.04 * i });
@@ -416,26 +403,6 @@ export const DRAWN: { readonly [K in BeastSound]: Patch } = {
   "comes.heap": fx(460, -6, (s) => {
     for (let i = 0; i < 14; i++) s.burst({ at: i * 0.028 * s.vary(1, 0.2), dur: 0.018, type: "bandpass", freq: s.vary(3300, 0.25), q: 1.4, attack: 0.0008, peak: 0.35 + 0.03 * i });
     for (const [at, f] of [[0.07, 3500], [0.21, 4200], [0.33, 3800]] as const) s.tone({ type: "triangle", freq: s.vary(f, 0.05), to: f * 1.25, at, dur: 0.05, attack: 0.004, peak: 0.3 });
-  }),
-  // Wet palms: hand over hand out of the drain, three slaps.
-  "comes.arms": fx(430, -6, (s) => {
-    for (const [i, at] of [0, 0.15, 0.28].entries()) {
-      s.burst({ at, dur: 0.05, type: "bandpass", freq: s.vary(560 + 60 * i, 0.06), to: 260, q: 0.9, attack: 0.001, peak: 0.7 + 0.12 * i });
-      s.tone({ type: "sine", freq: 190, to: 400, at: at + 0.04, dur: 0.07, attack: 0.01, peak: 0.22 });
-    }
-  }),
-  // A body dragged flat over the floor: one long swish of cloth, and the flop at its end.
-  "comes.rug": fx(460, -7, (s) => {
-    s.burst({ at: 0, dur: 0.36, type: "bandpass", freq: 700, to: 2100, q: 0.7, attack: 0.16, peak: 0.7 });
-    s.grains({ at: 0.02, span: 0.32, count: 26, dur: [0.004, 0.012], freq: [700, 1800], q: 2, db: [-22, -12] });
-    thump(s, 0.36, 130, 0.08, 0.7);
-  }),
-  // Two great strides on dry old legs: a creak and a step, and again, higher.
-  "comes.legs": fx(480, -5.5, (s) => {
-    for (const [at, f] of [[0, 300], [0.23, 380]] as const) {
-      for (let i = 0; i < 6; i++) s.modal(at + i * 0.022, [{ f: s.vary(f + i * 34, 0.02), decay: 0.03, amp: 0.4 }, { f: (f + i * 34) * 2.4, decay: 0.02, amp: 0.25 }]);
-      thump(s, at + 0.16, 105, 0.07, 0.8);
-    }
   }),
   // Stone over stone: it is not seen to move, and this is all there is of it.
   "comes.stone": fx(580, -3, (s) => {
@@ -1308,7 +1275,7 @@ export const DRAWN: { readonly [K in BeastSound]: Patch } = {
  * again when a sound here is drawn anew.
  */
 const THROWS: { readonly [K in BeastSound]?: number } = {
-  "card.play": 2, "card.shuffle": 1, "card.back": 6, "card.spent": 21, "rot.comes": 2, "thing.lunge": 5, "comes.paws": 2, "comes.heap": 6, "comes.arms": 17, "bars.shiver": 2, "chain.falls": 2, "follows.step": 1, "follows.strikes": 2, "hype.up": 17, "lands.rug": 1, "lands.person": 2,
+  "card.play": 2, "card.shuffle": 1, "card.back": 6, "card.spent": 21, "rot.comes": 2, "thing.lunge": 5, "comes.paws": 2, "comes.heap": 6, "bars.shiver": 2, "chain.falls": 2, "follows.step": 1, "follows.strikes": 2, "hype.up": 17, "lands.person": 2,
   "hit.blocked": 6, "block.breaks": 2, "plan.walks": 2, "plan.lands": 1, "tape.winds": 1,
 };
 

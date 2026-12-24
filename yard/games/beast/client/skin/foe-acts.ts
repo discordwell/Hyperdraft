@@ -428,7 +428,7 @@ export const shutAs = (k: number): Stance => SHUT[Math.min(Math.max(0, k), SHUT.
 /** The keys there is room for on the Doorman's ring as it is drawn, in the order they go on. */
 export const RING = [1, 2, 3, 4, 5, 6, 7] as const;
 /** Whether a stance is a number drawn on a body, a key, a card in a memory, an eye shut, an arm in a wall, a door let open or a place in a line, and no way to stand. */
-export const isKey = (so: Stance): boolean => so === "unseen" || so === "has_card" || so === "spent_gas" || so === "has_line" || so === "in_wall" || so === "let_in" || so === "closed" || so === "folded" || so === "empty" || /^(key|lit|mem|eye|behind|net|loud|pose|arm|sting)_\d$/.test(so);
+export const isKey = (so: Stance): boolean => so === "counts_two" || so === "shoulders" || so === "back_turned" || so === "winds_up" || so === "unseen" || so === "has_card" || so === "spent_gas" || so === "has_line" || so === "in_wall" || so === "let_in" || so === "closed" || so === "folded" || so === "empty" || /^(key|lit|mem|eye|behind|net|loud|pose|arm|sting)_\d$/.test(so);
 /** The keys on his ring now, and those he has turned, as the words of his art key; none for a thing with no ring. */
 export const keysOn = (ring: { readonly hung: number; readonly turned: number } | undefined): readonly Stance[] =>
   ring === undefined ? [] : RING.flatMap((n) => [...(n <= ring.hung ? [`key_${n}` as const] : []), ...(n <= ring.turned ? [`lit_${n}` as const] : [])]);
@@ -472,7 +472,6 @@ export const DOORMAN_READY: Readonly<Record<string, Stance>> = {
  * of body. By the move's name where two of its blows start from different places.
  */
 export const READY: Readonly<Record<string, Stance | Readonly<Record<string, Stance>>>> = {
-  mtf: "braced",
   moth: "braced",
   chair: "braced",
   guard: "braced",
@@ -490,11 +489,12 @@ export const READY: Readonly<Record<string, Stance | Readonly<Record<string, Sta
   big_moth: "braced",
   storm_arm: "braced",
   gate_guard: "braced",
-  extra_dog: "crouches",
+  extra_dog: "braced",
   pole: "braced",
   runner: "looms",
   rats: "heaps",
   third_chair: "braced",
+  tapper: "braced",
   gold: "braced",
   twin: "braced",
   old_wing: "cocks",
@@ -537,17 +537,10 @@ export function standing(ways: readonly Way[], blow: number, body: BodyKind = "s
   return { ...out, attack: out.attack + blow };
 }
 /** A thing's art key as it stands, and back: the figure alone, and every way it stands. */
-export const stanced = (key: string, ...stances: readonly (Stance | `to${number}` | null)[]): string => [key, ...stances.filter((x) => x !== null)].join("+");
+export const stanced = (key: string, ...stances: readonly (Stance | null)[]): string => [key, ...stances.filter((x) => x !== null)].join("+");
 export const unstanced = (key: string): readonly [key: string, stances: readonly Stance[]] => {
   const [bare, ...stances] = key.split("+") as [string, ...string[]];
   return [bare, stances.filter((x): x is Stance => Object.hasOwn(STANCES, x))];
-};
-
-/** How far off whom it holds has its foot, in its own heights, as its key says it beside its stances (table.tsx `reaches`), and back; null for one that holds nobody. */
-export const holdsAt = (far: number): `to${number}` => `to${Math.round(100 * Math.max(0.4, far))}`;
-export const heldAt = (key: string): number | null => {
-  const to = /\+to(\d+)/.exec(key)?.[1];
-  return to === undefined ? null : Number(to) / 100;
 };
 
 const isAct = (name: string): name is SignKind => Object.hasOwn(FOE_ACTS, name);

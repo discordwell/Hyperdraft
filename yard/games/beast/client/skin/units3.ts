@@ -3,7 +3,7 @@ import type { Build, Kit, Piece, Point } from './kit.ts';
 import { sides } from './kit.ts';
 import { ease } from './foe-pose.ts';
 import { KNEELS, drill, like } from './drill.ts';
-import { block, cloth, dome, flat, folds, hanging, hard, letters, lit, loft, man, plate, rod, strap, type Hold, type Man, type Pose, type Ring } from './man.ts';
+import { block, cloth, dome, folds, hanging, hard, letters, lit, loft, man, plate, rod, strap, type Hold, type Pose, type Ring, shown } from './man.ts';
 import { EASY, FOX, carrier, fist, goggles, helmet, hood, legs, open, shirt, type Look } from './mtf.ts';
 import { fox } from './units1.ts';
 
@@ -117,7 +117,7 @@ const grinder: Build = kit => {
     mask.rotation.x = -.16 * (1 - max(cuts, ready, min(1, fright + hit), down));
     apron.rotation.x = -.12 * sin(time * 1.1) * .3 - .5 * runs;
     sparks.forEach((s, k) => {
-      s.visible = cuts > .3;
+      if (!shown(s, cuts > .3)) return;
       const u = (time * (2.2 + k % 5 * .22) + k * .137) % 1, a = -.5 + (k % 7) * .13 + .1 * sin(k * 5), far = 6 + 46 * u;
       way.set(sin(k * 2.4) * .28, sin(a) + .55 - 1.5 * u, -cos(a)).normalize();
       s.position.set(way.x * far, -11 + far * (sin(a) + .55) - 26 * u * u, 20 - far * cos(a));
@@ -227,34 +227,39 @@ const hammer: Build = kit => {
   drill(kit, him, {
     easy: STANDS_BY, calm: .5,
     ready: like(UP, { hips: [0, 47, -4], pelvis: [0, -.45, 0], chest: [-.04, -.35, 0], head: [.05, .7, 0], feet: [[-13, -8, 0, -.8, 0], [13, 6, 0, .1, 0]], tool: [-3, 17, 9, -2.75, .2, .2], elbows: [[-1, -.2, 0], [1, -.4, .3]] }),
-    blow: like(STANDS_BY, { hips: [0, 43, 8], pelvis: [.15, .1, 0], chest: [.55, .1, 0], head: [-.3, -.1, 0], feet: [[-13, 14, 0, -.1, 0], [13, -10, 0, .4, .4]], tool: [0, 10, 25, -1.15, 0, 0] }),
+    blow: like(STANDS_BY, { hips: [0, 43, 8], pelvis: [.15, .1, 0], chest: [.55, .1, 0], head: [-.3, -.1, 0], feet: [[-13, 14, 0, -.1, 0], [13, -10, 0, .4, .4]], tool: [0, 17, 25, -1.32, 0, 0] }),
     hit: like(STANDS_BY, { hips: [0, 48, -5], chest: [-.1, .05, -.03], head: [.12, 0, .04], feet: [[-13, -6, 0, -.4, 0], [13, 5, 3, .4, -.15]], tool: [2, 7, 22, 0, 0, .12] }),
     runs: like(UP, { chest: [.2, 0, 0], head: [-.16, 0, 0] }),
     // The same bar, once a second.
     caged: t => swung((t % 1.05) / 1.05),
-    grips, before: 'braced', sleeps: { tool: [0, 4, 15, 0, 0, 1.62], elbows: [[-1, -.8, 0], [1, -.8, 0]] },
+    grips, before: 'braced', sleeps: { tool: [27, -7, 24, -.32, 0, -1.57], free: [1, 1], hands: [[-7, 2, 20, .5, -.3, .8, .2, -1, 0], [8, 1, 20, -.5, -.3, .8, -.2, -1, 0]], elbows: [[-1, -.5, 0], [1, -.5, 0]] },
     own: (p, now) => { const up = kit.wears('shoulders', now.time) * (now.ready > 0 || now.attack > 0 || now.down > 0 || now.hit > 0 ? 0 : 1); return up > 0 && now.runs < .02 ? { ...p, tool: p.tool.map((v, k) => v + (UP.tool[k]! - v) * up) as unknown as Pose['tool'], elbows: UP.elbows } : now.runs > .02 && now.attack > 0 ? { ...p, tool: swung(.76).tool } : p; },
   }, ({ fright, time }) => { visor.rotation.x = .02 * sin(time) - .5 * (1 - min(1, fright * 2 + 1)); });
 };
 
 // ---- the Foxhounds ------------------------------------------------------------------------------------------------------
 
-/** Two bones of a leg from a hip to a paw. */
-function hound(kit: Kit): void {
+/** What sort of dog: a Foxhound in its vest; or SCP-023, who has none, a shaggy black one with fires for eyes, sitting (`sits`) or up. */
+export type Hound = { readonly wild?: true; readonly sits?: boolean };
+/** A dog on four feet: two bones to a leg, from a hip to a paw. */
+export function hound(kit: Kit, { wild, sits: seated }: Hound = {}): void {
   kit.turn(1.08);
-  const { body, joint } = kit, coat_ = cloth(0x4b4f58, .06), black = cloth(0x2c2f36, .04), tan = cloth(0x9a7450, .05), vest = FOX.gear, web = cloth(0x20252d), claw = hard(0x1a1c20, .3);
+  const { body, joint } = kit, coat_ = wild ? cloth(0x24232a, .05) : cloth(0x4b4f58, .06), black = wild ? cloth(0x17161b, .03) : cloth(0x2c2f36, .04), tan = wild ? cloth(0x2d2a31, .05) : cloth(0x9a7450, .05), vest = FOX.gear, web = cloth(0x20252d), claw = hard(0x1a1c20, .3);
   const stage = joint(body), trunk = joint(stage, 0, 33, 0), chest = joint(trunk, 0, 0, 13), neck = joint(chest, 0, 5, 8), head = joint(neck, 0, 8.4, 7), tail = joint(trunk, 0, 4, -17);
   // Along his length: +z is ahead.
   const along = (rings: readonly Ring[], round = 26, seed = 1, deep = .5): THREE.BufferGeometry => loft(rings, { round, steps: 4, fold: folds(seed, deep, [.5, .6, .6]) }).rotateX(BACK);
   trunk.shape(coat_, along([[-19, 3, 4, -1], [-15, 6.6, 7.6, -1.4], [-6, 6.4, 7, .2], [4, 7.4, 8.6, 1.4], [13, 7.8, 10, 1.6], [20, 6.4, 8.6, .4], [24, 3.6, 5, -1.4]]), 0, 0, 0);
   trunk.shape(black, along([[-17, 4.6, 3.4, -4.6], [-6, 5, 3.4, -4.4], [8, 6, 4, -4.4], [18, 5, 4, -4.6]], 20, 3), 0, 0, 0);
+  if (!wild) {
   // The vest: plates down both sides, a handle on the back, the fox, and a small lamp.
-  trunk.shape(vest, along([[-7, 7.4, 8.2, .4, 2.4], [-5, 8.2, 9.2, .6, 2.4], [13, 9, 11, 1.6, 2.4], [15, 8, 10, 1.6, 2.4]], 28, 5, .12), 0, 0, 0);
-  for (const z of [-2, 5, 12]) trunk.shape(web, along([[z - .9, 9.1, 11, 1.2, 2.4], [z + .9, 9.2, 11.1, 1.3, 2.4]], 28, 5, 0), 0, 0, 0);
-  trunk.cord(web, .9, [0, 9.8, -1], [0, 13, 1], [0, 13, 7], [0, 9.8, 9]); for (const side of sides) { trunk.shape(vest, block(2, 6.4, 7, .6), side * 9, -1, 8.6); trunk.shape(vest, block(2, 5.4, 5, .6), side * 8.6, -.6, .4); }
-  fox(trunk, [10, .4, 8.6], 3.6, BACK);
-  const lampy = joint(trunk, 6, 9, 13); lampy.shape(hard(0x1b1e23, .3), new THREE.CylinderGeometry(1.4, 1.4, 3.4, 14).rotateX(BACK), 0, 0, 0); lampy.shape(lit(0x9dffbe, 1.2), new THREE.SphereGeometry(1.2, 14, 8), 0, 0, 1.7);
-  neck.shape(coat_, loft([[-8, 5.8, 7.6, -2.4], [0, 5.6, 6.8, .2], [6, 4.8, 5.6, 3.6], [11, 4, 4.6, 6]], { round: 24, steps: 4, fold: folds(9, .5, [.5, .6, 1]) }), 0, 0, 0); neck.shape(web, loft([[1, 5.9, 7, .8], [3.4, 5.6, 6.6, 2.2]], { round: 24, steps: 1 }), 0, 0, 0);
+    trunk.shape(vest, along([[-7, 7.4, 8.2, .4, 2.4], [-5, 8.2, 9.2, .6, 2.4], [13, 9, 11, 1.6, 2.4], [15, 8, 10, 1.6, 2.4]], 28, 5, .12), 0, 0, 0);
+    for (const z of [-2, 5, 12]) trunk.shape(web, along([[z - .9, 9.1, 11, 1.2, 2.4], [z + .9, 9.2, 11.1, 1.3, 2.4]], 28, 5, 0), 0, 0, 0);
+    trunk.cord(web, .9, [0, 9.8, -1], [0, 13, 1], [0, 13, 7], [0, 9.8, 9]); for (const side of sides) { trunk.shape(vest, block(2, 6.4, 7, .6), side * 9, -1, 8.6); trunk.shape(vest, block(2, 5.4, 5, .6), side * 8.6, -.6, .4); }
+    fox(trunk, [10, .4, 8.6], 3.6, BACK);
+    const lampy = joint(trunk, 6, 9, 13); lampy.shape(hard(0x1b1e23, .3), new THREE.CylinderGeometry(1.4, 1.4, 3.4, 14).rotateX(BACK), 0, 0, 0); lampy.shape(lit(0x9dffbe, 1.2), new THREE.SphereGeometry(1.2, 14, 8), 0, 0, 1.7);
+  }
+  neck.shape(coat_, loft([[-8, 5.8, 7.6, -2.4], [0, 5.6, 6.8, .2], [6, 4.8, 5.6, 3.6], [11, 4, 4.6, 6]], { round: 24, steps: 4, fold: folds(9, .5, [.5, .6, 1]) }), 0, 0, 0); if (!wild) neck.shape(web, loft([[1, 5.9, 7, .8], [3.4, 5.6, 6.6, 2.2]], { round: 24, steps: 1 }), 0, 0, 0);
+  if (wild) shag(trunk, neck, head, coat_, black);
   // The skull, the long jaws, and the ears.
   head.shape(coat_, along([[-5, 3, 3, .4], [-1, 4.6, 4.6, .2], [4, 4.2, 4, .4], [8, 2.9, 2.6, 1.1], [14, 2.3, 1.9, 1.4], [16.4, 1.6, 1.3, 1.4], [17, .6, .6, 1.2]], 24, 7, .2), 0, 0, 0);
   head.shape(black, along([[2, 3, 2, -1.8], [8, 2.2, 1.4, -.4], [15, 1.9, 1.2, .2]], 18, 2, .1), 0, 0, 0); head.ball(claw, 0, .2, 16.6, 1.3, 1, 1);
@@ -263,10 +268,13 @@ function hound(kit: Kit): void {
   for (const side of sides) for (let k = 0; k < 5; k++) { const big = k === 0 ? 2.6 : 1.3; head.shape(tooth, new THREE.ConeGeometry(.46, big, 7).rotateX(PI), side * (1.5 + .12 * k), -2.2 - big * .1, 15 - k * 2.1); jaw.shape(tooth, new THREE.ConeGeometry(.42, big * .9, 7), side * (1.2 + .16 * k), 1.6, 10.4 - k * 2); }
   // The steel muzzle, off one side of it, by a strap.
   const muzzle = joint(neck, 3.6, 3, 8.6), wire = hard(0xaeb9c2, .6, .1);
+  muzzle.visible = !wild;
   for (const z of [0, 3.4, 6.6]) muzzle.shape(wire, new THREE.TorusGeometry(3.4 - z * .16, .32, 6, 20), 0, -8 - z, 0); for (let k = 0; k < 6; k++) muzzle.cord(wire, .28, [3.4 * cos(k), -8, 3.4 * sin(k)].map((v, i) => (i === 1 ? -7.4 : v)) as unknown as Point, [2.9 * cos(k), -12, 2.9 * sin(k)], [1.6 * cos(k), -15.4, 1.6 * sin(k)]);
   muzzle.cord(web, .5, [0, 0, 0], [1, -4, 1], [0, -7.6, 0]);
   const ears = sides.map(side => { const ear = joint(head, side * 3.2, 3.6, -.6); ear.shape(black, plate([[-1.9, 0], [-1.5, 4.4], [0, 8.4], [1.5, 4.4], [1.9, 0]], 1.1, .3), 0, 0, 0); ear.shape(tan, plate([[-1.1, .6], [0, 6], [1.1, .6]], .6, .1), 0, 0, .5); return ear; });
   const eyes = joint(head), shut = joint(head); for (const side of sides) { eyes.ball(lit(0xffc85a, .9), side * 2.9, 1.9, 4.6, .85, .8, .8); eyes.ball(claw, side * 3.3, 1.9, 5, .42, .5, .5); shut.ball(black, side * 2.9, 1.8, 4.6, .95, .5, .8); } kit.lids(eyes, shut); kit.face(head);
+  // Where its eyes were they burn: two fires in their sockets, and the smoke off them.
+  const fires = wild ? sides.map(side => { const f = joint(eyes, side * 3.2, 2, 5); f.shape(lit(0xffd27a, 1.4), new THREE.SphereGeometry(1.5, 14, 10), 0, 0, 0); f.shape(lit(0xff7a1e, 1.2), new THREE.ConeGeometry(1.3, 7, 9).translate(0, 3.4, 0).rotateX(-.8), 0, .4, -.4); f.shape(cloth(0x4a3a3c, .1), new THREE.ConeGeometry(.9, 15, 7).translate(0, 7, 0).rotateX(-1), 0, 1, -1.4); return f; }) : [];
   tail.cord(coat_, 1.9, [0, 1, 3], [0, -1, -4], [0, -7, -12], [0, -14, -16], [0, -19, -17]); tail.cord(black, 2.2, [0, -9, -13], [0, -14.4, -16], [0, -21, -17], [0, -25, -16]);
   // Four legs of two bones and a paw each, from a hip to where the paw stands.
   type Leg = { readonly upper: Piece; readonly lower: Piece; readonly paw: Piece; readonly hip: Point; readonly bend: number; readonly one: number; readonly two: number };
@@ -280,7 +288,7 @@ function hound(kit: Kit): void {
   const sway = new THREE.Quaternion(), e = new THREE.Euler(), from = new THREE.Vector3(), to = new THREE.Vector3(), way = new THREE.Vector3(), pole = new THREE.Vector3(), mid = new THREE.Vector3(), x = new THREE.Vector3(), y = new THREE.Vector3(), zed = new THREE.Vector3(), m = new THREE.Matrix4();
   const bone = (part: Piece, at: THREE.Vector3, d: THREE.Vector3, ahead: THREE.Vector3): void => { y.copy(d).negate(); zed.copy(ahead).addScaledVector(d, -ahead.dot(d)).normalize(); x.crossVectors(y, zed); part.position.copy(at); part.quaternion.setFromRotationMatrix(m.makeBasis(x, y, zed)); };
   kit.move((time, attack, hit) => {
-    const { flees, down, eyes: wide, across } = kit.mood, ready = kit.stands('braced', time), sits = kit.wears('listens', time), runs = min(1, abs(flees)), barks = max(0, attack), fright = min(1, max(0, wide - 1) / .5);
+    const { flees, down, eyes: wide, across } = kit.mood, ready = kit.stands('braced', time), sits = seated ? 1 - max(0, attack) : seated === false ? 0 : kit.wears('listens', time), runs = min(1, abs(flees)), barks = max(0, attack), fright = min(1, max(0, wide - 1) / .5);
     sway.setFromEuler(e.set(0, body.rotation.y + (flees < 0 ? 1.45 - body.rotation.y : flees > 0 ? -1.45 - body.rotation.y : 0) * runs, 0)); stage.quaternion.copy(body.quaternion).invert().multiply(sway);
     const low = 7 * ready + 9 * down + 4 * fright * (1 - runs) + 6 * hit, beat = time * 17, pull = down * max(0, sin(time * 3.2)), rear = 15 * sits;
     trunk.position.set(0, 34.8 - low + .4 * sin(time * 2.2) - .5 * rear + 5 * runs * sin(beat), 3 * barks - 2.4 * pull);
@@ -293,6 +301,7 @@ function hound(kit: Kit): void {
     muzzle.rotation.set(.2 * sin(time * 2.3) + .5 * runs, 0, .15 * sin(time * 1.9) + .4 * barks);
     ears.forEach((ear, k) => ear.rotation.set(-.2 - 1.1 * max(fright, runs, down * .6) - .3 * ready, (k === 0 ? 1 : -1) * (.2 + .5 * max(0, sin(time * 1.3 + k * 2)) * (1 - runs)), (k === 0 ? .18 : -.18)));
     tail.rotation.set(-.5 + .4 * ready + 1.5 * max(fright, runs) * .6 + .5 * sits, .3 * sin(time * 3) * (1 - ready) * (1 - fright), 0);
+    fires.forEach((f, k) => f.scale.setScalar((1 + .14 * sin(time * 13 + k * 2)) * (1 + .7 * hit) * (1 - .5 * fright)));
     trunk.updateMatrix();
     legs_.forEach((leg, k) => {
       const front = k < 2, side = k % 2 === 0 ? -1 : 1, gallops = beat + (front ? 0 : 2.3) + (side > 0 ? .5 : 0), swing = sin(gallops), lifts = max(0, cos(gallops));
@@ -310,7 +319,13 @@ function hound(kit: Kit): void {
     });
   });
 }
+/** Long hair in locks over a dog: down its back and its flanks, a ruff, a brow. */
+function shag(trunk: Piece, neck: Piece, head: Piece, one: number, two: number): void {
+  const lock = (p: Piece, at: Point, to: Point, wide: number, c: number): void => { const a = new THREE.Vector3(...at), b = new THREE.Vector3(...to), way = b.clone().sub(a), l = way.length(), g = new THREE.ConeGeometry(wide, l, 6).translate(0, l / 2, 0).scale(1, 1, .55); g.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), way.normalize())); p.shape(c, g, ...at); };
+  for (let k = 0; k < 90; k++) { const z = -17 + (k * 7.3 % 38), a = (k * 2.399) % (2 * PI), w = 6.6 + 2 * sin((z + 17) / 38 * PI), h = 8 + 2.4 * sin((z + 17) / 38 * PI), x = w * cos(a), y = h * sin(a); lock(trunk, [x * .8, y * .8, z], [x * 1.25, y * (y > 0 ? 1.1 : 1.35) - 4, z - 7 - k % 4], 1.7 + k % 3 * .3, k % 3 ? one : two); }
+  for (let k = 0; k < 44; k++) { const a = (k * 2.399) % (2 * PI), y = -6 + (k * 3.1 % 15); lock(neck, [5 * cos(a), y, 5.4 * sin(a) + y * .35], [9 * cos(a), y - 6, 9 * sin(a) + y * .35 - 2], 1.8, k % 3 ? one : two); }
+  for (let k = 0; k < 14; k++) { const a = (k / 13 - .5) * 2.4; lock(head, [3.6 * sin(a), 3.4, 1 - abs(a)], [6 * sin(a), 5.4 - abs(a) * 2, -6], 1.3, k % 2 ? one : two); }
+}
 const coatWhite = (): number => hard(0xf3ecd8, .1, .16);
 
-export const UNITS_THREE: Readonly<Record<string, Build>> = { a3_crawler: moleRat, a3_big_moth: grinder, a3_storm_arm: medic, a3_gate_guard: hammer, kennel_dog: hound, a3_kennel_dog: hound };
-void flat; void (null as unknown as Man);
+export const UNITS_THREE: Readonly<Record<string, Build>> = { a3_crawler: moleRat, a3_big_moth: grinder, a3_storm_arm: medic, a3_gate_guard: hammer, kennel_dog: kit => hound(kit), a3_kennel_dog: kit => hound(kit) };

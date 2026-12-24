@@ -21,7 +21,7 @@ describe("the Forget-Me-Not", () => {
     expect([[0, 1, 2].map((i) => fright(g, i)), g.signs]).toEqual([[12, 5, 8], []]);
     const turn = asShown(g);
     expect(turn.signs).toEqual([0, 1].map((i) => ({ foe: f.things[i], kind: "forgets", on: { thing: f.things[i] }, n: [12, 5][i] })));
-    expect(turn.said[0]).toMatch(/^Forget-Me-Not \d forgets: the 12 Fright on it is gone\.$/);
+    expect(turn.said[0]).toMatch(/^Forget-Me-Not \d takes his shot and forgets: the 12 Fright on him is gone\.$/);
     expect([0, 1, 2].map((i) => fright(turn.after, i))).toEqual([0, 0, 8]);
   });
 

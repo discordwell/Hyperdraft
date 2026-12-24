@@ -4,11 +4,11 @@ import { sides } from './kit.ts';
 import { KNEELS, drill, like } from './drill.ts';
 import { crop, face, SKINS } from './face.ts';
 import { block, cloth, dome, flat, folds, hard, letters, lit, loft, man, plate, rod, strap, type Hold, type Man, type Pose } from './man.ts';
-import { AIMED, EASY, FOX, THROWN, carrier, fist, fourEyes, goggles, helmet, holster, hood, legs, open, shirt, type Look } from './mtf.ts';
+import { EASY, FOX, carrier, fist, fourEyes, goggles, helmet, holster, hood, legs, open, shirt, type Look } from './mtf.ts';
 
 // Who comes for him in the cell block (2026-12-24): the Site's own guards with their catch poles, and Mobile Task Force
 // Epsilon-11, Nine-Tailed Fox, the first soldiers he meets: a shield, a ram, and their captain.
-const { sin, cos, abs, max, min, PI } = Math;
+const { sin, cos, max, PI } = Math;
 const BACK = PI / 2;
 
 /** The white fox with nine tails, on a round patch: its middle at a point, turned by `turn` about its height. */
@@ -70,7 +70,7 @@ const security: Build = kit => {
     runs: like(POLED, { chest: [.12, 0, 0], tool: [1, -22, 11, .16, .05, .06], elbows: [[-1, -.6, -.5], [1, -.2, -.6]] }),
     // The pole out between two bars: he feels for the catch with the hook.
     caged: t => like(POLED, { ...KNEELS, chest: [.2, .15, 0], head: [.04, 0, .1], tool: [2 + 1.6 * sin(t * 1.9), 17 + 2 * sin(t * 2.7), 16, .3, .1, .66 - PI + .08 * sin(t * 1.9)] }),
-    grips, before: 'braced',
+    grips, before: 'braced', sleeps: { tool: [-1, 14, 14, 0, 0, -.8] },
     own: (p, now) => (now.runs > .02 && kit.mood.flees === 0 && now.attack > 0 ? like(hooks, { feet: p.feet, hips: p.hips }) : p),
   }, ({ time, attack, hit, runs }) => { net.scale.set(1, 1, 1 + .5 * max(0, attack) - .3 * hit); net.rotation.set(.18 * sin(time * 1.4) + (kit.mood.flees > 0 ? -1.3 * runs : 0), .1 * sin(time * 1.1), 0); });
 };
@@ -211,4 +211,3 @@ const captain: Build = kit => {
 };
 
 export const UNITS_ONE: Readonly<Record<string, Build>> = { guard: security, office_guard: security, hands: shield, drain_hands: shield, third_chair: breacher, captain };
-void AIMED; void THROWN;

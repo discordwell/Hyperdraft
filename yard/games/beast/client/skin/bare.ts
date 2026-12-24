@@ -5,7 +5,7 @@ import { loft, type Fold, type Man } from './man.ts';
 
 // Somebody with nothing on, on the bones of man.ts (2026-12-24): for the numbers that are, or were, people. How much muscle
 // he has and how starved he is say most of who he is.
-const { sin, cos, abs, max, min, exp, PI } = Math;
+const { sin, cos, abs, max, exp, PI } = Math;
 const bump = (x: number, wide: number): number => exp(-((x / wide) ** 2));
 
 /** `muscle` and `lean`, 0 to 1: how much he has on his bones, and how much of them is to be seen. */
@@ -51,4 +51,3 @@ export function claws(hand: Piece, side: number, skin: number, claw: number, lon
   }
   hand.cord(skin, thick, [-side * 1.6, -2.4, .3], [-side * (2.6 + .16 * long), -.4 + .12 * long, .8], [-side * (2.8 + .2 * long), .3 * long, 1.2]);
 }
-void min;

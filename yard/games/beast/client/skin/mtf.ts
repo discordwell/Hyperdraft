@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import type { Build, Kit, Piece, Point } from './kit.ts';
+import type { Kit, Piece, Point } from './kit.ts';
 import { sides } from './kit.ts';
 import { KNEELS, drill, like } from './drill.ts';
 import { block, cloth, dome, flat, folds, hard, lit, loft, man, plate, rod, strap, type Grip, type Man, type Pose, type Ring } from './man.ts';
@@ -8,7 +8,7 @@ import { block, cloth, dome, flat, folds, hard, lit, loft, man, plate, rod, stra
 // task force"). One trained man on the bones of man.ts, in cloth that folds and plates that do not, and each unit a way to
 // dress and arm him: its own outline, its own one large thing and one lit mark, for dark men in a dark room are told apart
 // by those alone.
-const { sin, cos, abs, max, min, PI } = Math;
+const { sin, cos, abs, max, PI } = Math;
 const BACK = PI / 2;
 
 /** What a soldier's kit is made of. */
@@ -196,24 +196,6 @@ export const EASY: Pose = {
   knees: [[-.35, 0, 1], [.25, 0, 1]],
 };
 
-/** A rifle, for the man every other is dressed from. Its grip is at 0, its mouth ahead. */
-function rifle(tool: Piece, look: Look): { readonly grips: readonly [Grip, Grip] } {
-  const steel = hard(0x202329, .3), body = look.gear;
-  tool.shape(steel, block(2.4, 4, 13, .5), 0, 3.6, 2.6);
-  tool.shape(body, block(2.9, 3.4, 14, .7), 0, 4, 15.6);
-  for (let k = 0; k < 5; k++) for (const side of sides) tool.shape(steel, block(.3, 1.1, 1.6, .1), side * 1.5, 4, 10.4 + k * 2.5);
-  rod(tool, steel, [0, 4, 22], [0, 4, 27], .7);
-  rod(tool, steel, [0, 4, 26], [0, 4, 36], 1.25);
-  tool.shape(steel, block(1.7, 6, 2.8, .4), 0, -1, -.6, 0);
-  tool.shape(steel, block(1.7, 9, 3.4, .4).rotateX(-.22), 0, -1.6, 7);
-  tool.shape(steel, block(1.6, 2, 9, .4), 0, 4.2, -7);
-  tool.shape(body, block(2.2, 6.4, 5, .6), 0, 2.6, -11.6);
-  tool.shape(steel, block(2, 1, 20, .3), 0, 6, 8);
-  tool.shape(steel, block(2.6, 3.2, 5.4, .6), 0, 7.8, 3);
-  tool.shape(lit(0x7dffb0), block(1.4, 1.6, .3, .1), 0, 7.9, 5.8);
-  return { grips: [[0, -1.2, -.6, 0, 0, 1, 1, 0, 0], [.4, 3, 12.6, .1, .94, .34, -1, 0, 0]] };
-}
-
 /** The rifle at his shoulder: his left foot ahead, his weight on it, his cheek on the stock. */
 export const AIMED: Pose = like(EASY, {
   hips: [0, 47, 2.6], pelvis: [.05, -.42, 0], chest: [.16, -.16, .02], head: [.02, .5, -.16],
@@ -224,20 +206,3 @@ export const THROWN: Pose = like(EASY, {
   hips: [-2, 48, -5], pelvis: [-.1, -.35, .04], chest: [-.24, -.2, -.08], head: [.2, .3, .1],
   feet: [[-10, -14, 0, -.6, 0], [8, 7, 1, .1, -.12]], tool: [-3, 14, 15, -.5, .2, .3], elbows: [[-1, -.2, -.3], [1, -.1, 0]],
 });
-
-/** One of Nine-Tailed Fox with a rifle: the one good man. */
-export const trooper: Build = kit => {
-  const him = man(kit, .8), look = FOX;
-  legs(him, look); shirt(him, look); carrier(him, look); holster(him, look);
-  hood(him.head, look.hood); helmet(him.head, look); fourEyes(kit, him.head, 0x6bff9a);
-  kit.face(him.head);
-  const { grips } = rifle(him.tool, look);
-  sides.forEach((side, k) => fist(him.hands[k]!, side, look.glove, look.gear));
-  drill(kit, him, {
-    easy: EASY, ready: AIMED, blow: like(AIMED, { chest: [.06, -.2, .02], tool: [-4.2, 20.2, 14.6, -.14, .56, 0] }), hit: THROWN,
-    runs: like(EASY, { chest: [.16, .1, 0], head: [-.1, -.1, 0], tool: [-2, 13, 13, .2, 1, .1] }),
-    caged: t => like(EASY, { ...KNEELS, chest: [.1 + .05 * max(0, sin(t * 5)), .1, 0], head: [.05, .1, 0], tool: [0, 14 + 1.5 * max(0, sin(t * 5)), 17, .1, .3, 1.2] }),
-    grips, before: 'braced',
-  });
-};
-export const MTF_FIGURES: Readonly<Record<string, Build>> = { mtf: trooper };

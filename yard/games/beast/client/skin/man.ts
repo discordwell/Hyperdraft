@@ -200,6 +200,13 @@ export function strap(piece: Piece, color: number, line: readonly Point[], wide:
   piece.shape(color, g, 0, 0, 0);
 }
 
+/** Shows a piece, or takes it out of the picture: gone, it is a point at its joint, so nothing measures him with it. Returns whether it is there. */
+export function shown(piece: Piece, is: boolean): boolean {
+  piece.visible = is;
+  if (!is) { piece.scale.setScalar(1e-4); piece.position.set(0, 0, 0); }
+  return is;
+}
+
 /** Letters and figures cut as a stencil is, five wide and seven high, for what is written across somebody. */
 const GLYPHS: Readonly<Record<string, string>> = {
   '0': '01110 10001 10011 10101 11001 10001 01110', '1': '00100 01100 00100 00100 00100 00100 01110', '2': '01110 10001 00001 00110 01000 10000 11111', '3': '11110 00001 00001 01110 00001 00001 11110',
@@ -227,8 +234,11 @@ export function letters(piece: Piece, color: number, says: string, [x, y, z]: Po
 
 // ---- bones -------------------------------------------------------------------------------------------------------------
 
+/** A joint's place, never changed. */
+type Joint = readonly [number, number, number];
+export type Bones = { readonly hip: Joint; readonly thigh: number; readonly shin: number; readonly ankle: number; readonly waist: number; readonly shoulder: Joint; readonly arm: number; readonly fore: number; readonly wrist: number; readonly neck: number };
 /** His measures, in hundredths of his height: where a joint is on the part it hangs from, and how long each bone is. */
-export const BONES = { hip: [5.4, -1.2, 0], thigh: 24, shin: 22.4, ankle: 5.2, waist: 7, shoulder: [11.7, 18.9, -.4], arm: 16.4, fore: 13.8, wrist: 4.6, neck: 26.6 } as const;
+export const BONES: Bones = { hip: [5.4, -1.2, 0], thigh: 24, shin: 22.4, ankle: 5.2, waist: 7, shoulder: [11.7, 18.9, -.4], arm: 16.4, fore: 13.8, wrist: 4.6, neck: 26.6 };
 
 /** Where a foot stands: across, ahead and off the floor, how far it is turned out from straight ahead, and tipped with its heel up. */
 export type Foot = readonly [across: number, ahead: number, up: number, turned: number, tipped: number];
@@ -289,7 +299,7 @@ export type Man = {
 
 const pair = <T>(make: (side: -1 | 1, k: 0 | 1) => T): [T, T] => [make(-1, 0), make(1, 1)];
 
-export function man(kit: Kit, turn: number, bones = BONES): Man {
+export function man(kit: Kit, turn: number, bones: Bones = BONES): Man {
   const { body, joint } = kit;
   kit.turn(turn);
   const stage = joint(body), pelvis = joint(stage), chest = joint(pelvis, 0, bones.waist, 0), head = joint(chest, 0, bones.neck, 0), tool = joint(chest);

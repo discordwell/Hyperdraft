@@ -24,7 +24,7 @@ describe("SCP-966", () => {
     const one = playIn(f, 0, 1);
     expect([fright(one), one.signs, up(one)]).toEqual([[1, 6], [], [true, false]]);
     const two = playIn(one, 1, 0);
-    expect([fright(two), two.signs, two.said]).toEqual([[1, 7], [misses(f, 0)], ["Your card misses SCP-966, up out of its reach."]]);
+    expect([fright(two), two.signs, two.said]).toEqual([[1, 7], [misses(f, 0)], ["Your card misses SCP-966."]]);
     expect(fright(playIn(two, 2, 0))).toEqual([7, 8]);
   });
 
@@ -109,7 +109,7 @@ describe("SCP-966", () => {
   });
 
   it("says its rule, and that his next card misses it, on its hover", () => {
-    expect(lineOf(foeFight(["shoes"]), 0).foe?.says).toBe("The heap leaps as you play: every second card finds it in the air and misses.");
+    expect(lineOf(foeFight(["shoes"]), 0).foe?.says).toBe("Only your camera sees it, and not all the time: every second card misses it.");
     expect(press(foeFight(["shoes"])).signs).toEqual([]);
   });
 });

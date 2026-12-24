@@ -22,7 +22,7 @@ describe("Law's Left Hand", () => {
     expect([cuts(g), g.s.run.hp]).toEqual([[], f.s.run.hp]);
     const end = asShown(g);
     expect(cuts(end)).toEqual([cut(f, n, 0, 2)]);
-    expect(end.said).toContain(`Law's Left Hand cuts you for ${2 * n}: 2 cards are left in your hand.`);
+    expect(end.said).toContain(`Law's Left Hand shoots you for ${2 * n}: 2 cards are left in your hand.`);
     expect(hits(end)[0]).toBe(2 * n);
   });
 

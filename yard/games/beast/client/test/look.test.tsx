@@ -296,7 +296,10 @@ describe("the figures", () => {
   it("sizes each thing beside the Beast as the style stood it, and a stand-in by its kind", () => {
     expect(figureScale("hero")).toBe(1);
     expect(figureScale(look.figureArt("beast_counting"))).toBeGreaterThan(0.9);
-    expect(figureScale(look.figureArt("beast_moth"))).toBeLessThan(0.7);
+    // A grown man, and the smallest of them on his belly (2026-12-24).
+    expect(figureScale(look.figureArt("beast_moth"))).toBeGreaterThan(0.8);
+    expect(figureScale(look.figureArt("beast_moth"))).toBeLessThan(1);
+    expect(figureScale(look.figureArt("beast_a3_crawler"))).toBeLessThan(0.5);
     for (const id of THINGS) expect(figureScale(look.figureArt(id)), id).toBeGreaterThan(0.3);
   });
 
@@ -410,10 +413,10 @@ describe("the drawings made in code", () => {
       expect(things.length).toBe(CROWD.length);
       for (const x of things) expect(Math.abs(x - 0.83)).toBeLessThan(0.12);
     }
-    // Regression (ask A1-nine-crowd, G2 2026-12-17): Cell Nine's words say "rats and grey hands have moved in", and its
-    // picture drew the tally marks, Ruth and him alone. The rats stand on its floor in their drawing (not painted), the
-    // hands painted past them, both right of Ruth and turned toward her and him.
-    expect(story.scenes.find((x) => x.key === "a1-late")!.opening!.text).toMatch(/rats and grey hands/);
+    // Regression (ask A1-nine-crowd, G2 2026-12-17): Cell Nine's words said who had moved in, and its picture drew the tally
+    // marks, Ruth and him alone. What is in there stands on its floor in its drawing (not painted), a soldier with a shield
+    // painted past it, both right of Ruth and turned toward her and him.
+    expect(story.scenes.find((x) => x.key === "a1-late")!.opening!.text).toMatch(/soldiers with shields/);
     for (const [w, h] of [[640, 400], [1280, 560]] as const) {
       const drawn = art.standIn("scene/a1-late")({ w, h });
       expect([...drawn.matchAll(/data-crowd="([a-z_]+)"/g)].map((m) => m[1]).sort()).toEqual(NINE_CROWD.map((c) => c.id).sort());
@@ -594,7 +597,7 @@ describe("what the later acts name with no picture of their own (G2), on the nea
     expect(ROLE_ART["boss-2"]).not.toBe(look.figureArt("beast_guard"));
     expect(standInFamily(DIRECTOR)).toBe("director");
     expect(stage.poses(DIRECTOR)).toEqual(["idle", "attack", "hit", "defeat"]);
-    expect(figureScale(DIRECTOR)).toBeGreaterThan(figureScale(look.figureArt("beast_guard")));
+    expect(figureScale(DIRECTOR)).toBeGreaterThan(figureScale(look.figureArt("beast_moth")));
     expect(art.standIn(DIRECTOR)(STAND_IN_BOX)).not.toContain(PALETTE.pink);
     expect(ROLE_ART["boss-3"]).toBe(SMUDGE);
     // Neither stands up in the 3D cast as the stand-in, the cast's fallback for a key it does not know.

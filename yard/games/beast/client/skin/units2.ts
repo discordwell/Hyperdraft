@@ -1,16 +1,16 @@
 import * as THREE from 'three';
-import type { Build, Kit, Piece, Point } from './kit.ts';
+import type { Build, Piece, Point } from './kit.ts';
 import { sides } from './kit.ts';
-import { KNEELS, drill, like } from './drill.ts';
+import { drill, like } from './drill.ts';
 import { crop, face, glasses, SKINS } from './face.ts';
-import { block, cloth, dome, flat, folds, hard, lit, loft, man, plate, rod, strap, type Hold, type Man, type Pose } from './man.ts';
-import { AIMED, EASY, FOX, THROWN, carrier, fist, helmet, hood, legs, open, shirt, type Look } from './mtf.ts';
+import { block, cloth, dome, hard, lit, loft, man, plate, rod, shown, strap, type Hold, type Pose } from './man.ts';
+import { AIMED, EASY, FOX, carrier, fist, helmet, hood, legs, open, shirt, type Look } from './mtf.ts';
 import { skirt } from './staff.ts';
 
 // Who comes for him in the offices (2026-12-24): the O5 Council's Red Right Hand, the Ethics Committee's Left Hand, and
 // the units that are sent for one thing each: Savage Beasts for a noise, Forget Me Nots for what is better forgotten, and
 // Maz Hatters for what must not be breathed.
-const { sin, cos, abs, max, min, PI } = Math;
+const { sin, cos, max, min, PI } = Math;
 const BACK = PI / 2;
 
 // ---- Alpha-1, Red Right Hand --------------------------------------------------------------------------------------------
@@ -130,8 +130,8 @@ const leftHand: Build = kit => {
   }, ({ time, attack, fright, runs }) => {
     speaks(max(.001, .4 * fright), time); swings();
     const on = max(kit.stands('snaps', time), kit.wears('snaps', time) * min(1, max(0, attack)));
-    beam.visible = on > .02 && runs < .1; beam.scale.set(1, 1, max(.001, 2.6 * on));
-    flash.visible = attack > .6 && sin(time * 90) > -.3; flash.rotation.z = time * 40;
+    beam.visible = on > .02 && runs < .1; beam.scale.set(1, 1, beam.visible ? 2.6 * on : 1e-4);
+    flash.visible = attack > .6 && sin(time * 90) > -.3; flash.scale.setScalar(flash.visible ? 1 : 1e-4); flash.rotation.z = time * 40;
   });
 };
 
@@ -179,7 +179,7 @@ const soundMan: Build = kit => {
     const loud = max(kit.wears('loud_1', time), 2 * kit.wears('loud_2', time), 3 * kit.wears('loud_3', time), 4 * kit.wears('loud_4', time), 5 * kit.wears('loud_5', time), 5 * max(0, attack), 4 * down, 3 * runs);
     rings.forEach((ring, k) => { ring.visible = loud > k + .4; ring.scale.setScalar(1 + .015 * sin(time * 30 + k) * min(1, loud)); });
     const out = max(max(0, attack), down * max(0, sin(time * 5.2)));
-    waves.forEach((wave, k) => { const u = (time * 1.6 + k / 3) % 1; wave.visible = out > .15; wave.position.z = 3 + 30 * u; wave.scale.set(1 + .35 * u, 1 + .35 * u, max(.05, 1 - u)); });
+    waves.forEach((wave, k) => { const u = (time * 1.6 + k / 3) % 1; if (!shown(wave, out > .15)) return; wave.position.z = 3 + 30 * u; wave.scale.set(1 + .35 * u, 1 + .35 * u, max(.05, 1 - u)); });
   });
 };
 
@@ -295,4 +295,3 @@ export function flame(piece: Piece, at: Point, size: number, turn = 0): void {
 }
 
 export const UNITS_TWO: Readonly<Record<string, Build>> = { a2_security: redHand, a2_clerk: leftHand, a2_typewriter: soundMan, a2_lab_rat: forgetMeNot, a2_specimen: hatter };
-void abs; void flat; void folds; void KNEELS; void THROWN; void (null as unknown as Man | Kit);

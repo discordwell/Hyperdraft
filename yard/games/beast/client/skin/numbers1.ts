@@ -1,13 +1,12 @@
 import * as THREE from 'three';
-import type { Build, Kit, Piece, Point } from './kit.ts';
+import type { Build, Piece, Point } from './kit.ts';
 import { sides } from './kit.ts';
-import { bare, claws, foot } from './bare.ts';
+import { bare, claws } from './bare.ts';
 import { drill, like } from './drill.ts';
 import { crop, face, SKINS } from './face.ts';
-import { block, cloth, folds, hard, lit, loft, man, plate, rod, strap, type Hold, type Pose } from './man.ts';
+import { block, cloth, folds, hard, lit, loft, man, plate, type Pose } from './man.ts';
 import { coat } from './kit.ts';
-import { EASY, legs, open, shirt, type Look } from './mtf.ts';
-import { ease } from './foe-pose.ts';
+import { EASY, legs, shirt, type Look } from './mtf.ts';
 
 // Act 1's numbers (2026-12-24): what is loose in the cell block besides the men who are after it. Each has the rule of the
 // thing whose place it took, and one large part of it that shows the rule.
@@ -282,4 +281,3 @@ const clicks: Build = kit => {
 };
 
 export const NUMBERS_ONE: Readonly<Record<string, Build>> = { shoes: sleepKiller, tapper: statue, rat_swarm: flesh, gold: deal, twin: behindDoor, old_wing: clicks };
-void strap; void open; void ease; void foot; void (null as unknown as Hold | Kit); void rod;

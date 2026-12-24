@@ -34,10 +34,10 @@ const base = { difficulty: "regular", hp: 70, gold: 0, relics: [], flags: [], pi
 
 /** Four Maz Hatters (Act 2's lab), which run in one at a time: a door on two leaves two loose. (Three D-Class until 2026-12-22, when all of them came to fly in behind the first.) */
 const LAB = { ...base, act: 2, case: pieceCaseId({ key: "a2_lab" }), enemies: { S1: 1, S2: 2, S3: 3, S4: 4 } } as const;
-/** Three D-Class, which fly in together, so a door on what is in the cage takes them all. */
+/** Three D-Class, who run in together, so a door on what is in the cage takes them all. */
 const MOTHS = { ...base, case: fightId("moths"), enemies: { M1: 1, M2: 2, M3: 3 } } as const;
-/** Fox Shield and the D-Class they hold (*The Mirror*): the hands running in bring the moth, and a door on both clears the room. */
-const MIRROR = { ...base, case: pieceCaseId({ key: "mirror" }), enemies: { H: 1, M: 2 } } as const;
+/** A D-Class and Site Security (*The Room With No Door*): the guard running in brings the prisoner, and a door on both clears the room. (The Mirror's shield and prisoner until 2026-12-24.) */
+const TWO_THERE = { ...base, case: pieceCaseId({ key: "fire_door" }), enemies: { M: 1, H: 2 } } as const;
 /** One D-Class (*The Tenant*): a door on it clears the room. */
 const TENANT = { ...base, case: pieceCaseId({ key: "tenant" }), enemies: { M: 1 } } as const;
 /** Act 1's boss: the Grey Man. */
@@ -343,7 +343,7 @@ const DARE_CLEARS_MET: ModuleExample = {
   id: "dare-clears-met",
   title: "The door that clears the room on two wins a dare on two: paid 10, and nothing owed",
   teaches: [],
-  setup: { ...MIRROR, deck: TWO_OF_THREE, shuffles: [["LtL", "Jump", "Found", "Duck", "Bars"]] },
+  setup: { ...TWO_THERE, deck: TWO_OF_THREE, shuffles: [["LtL", "Jump", "Found", "Duck", "Bars"]] },
   script: [
     { act: { do: "play", card: "LtL", target: null } },
     { act: { do: "play", card: "Jump", target: "H" } },
@@ -411,7 +411,7 @@ const DARE_SLAM_CLEARS: ModuleExample = {
   title: "Slam the Door clears the room on two in the middle of a turn: it wins a dare on two and loses one on three, owed at 10",
   teaches: [],
   setup: {
-    ...MIRROR,
+    ...TWO_THERE,
     deck: [card("LtL", "last_to_leave"), card("Bet", "bet_i_can"), card("Selfie", "selfie"), card("Slam", "slam"), card("Bars", "put_up_bars")],
     shuffles: [["LtL", "Bet", "Selfie", "Slam", "Bars"]],
   },

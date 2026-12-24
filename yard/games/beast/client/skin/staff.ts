@@ -1,15 +1,15 @@
 import * as THREE from 'three';
-import type { Build, Kit, Piece, Point } from './kit.ts';
+import type { Build, Kit, Piece } from './kit.ts';
 import { coat, sides } from './kit.ts';
 import { KNEELS, drill, like } from './drill.ts';
 import { crop, face, glasses, SKINS, type Looks } from './face.ts';
-import { block, cloth, folds, hanging, hard, letters, lit, loft, man, plate, rod, strap, type Hold, type Man, type Pose, type Ring } from './man.ts';
+import { block, cloth, folds, hanging, hard, letters, lit, loft, man, plate, rod, shown, strap, type Hold, type Man, type Pose, type Ring } from './man.ts';
 import { EASY, legs, open, shirt, type Look } from './mtf.ts';
 import { prisonerOf } from './prisoners.ts';
 
 // Whoever else is at the Site when the Mobile Task Forces come in (2026-12-24): prisoners in orange, a young doctor with
 // his files, and Dr. Gears. They stand on the same bones as the soldiers (man.ts), in what they wear to work.
-const { sin, cos, abs, max, min, PI } = Math;
+const { sin, cos, max, min, PI } = Math;
 
 /** Cloth that hangs from his hips and goes with his legs: one half on each thigh, from `rings` below his belt. */
 export function skirt(kit: Kit, him: Man, color: number, rings: readonly Ring[], gap: number, vent = .06): () => void {
@@ -170,7 +170,8 @@ const researcher: Build = kit => {
     top.rotation.set(-.25 * max(0, sin(time * .6)) ** 8, 0, 0);
     const flung = max(hit, attack > 0 ? attack : 0, runs) * (1 - down);
     for (const { p, k } of loose) {
-      p.visible = flung > .04;
+      if (!shown(p, flung > .04)) continue;
+      p.scale.setScalar(1);
       const far = flung * (1 + .2 * k), t = time * 9 + k * 2;
       p.position.set(-6 + k * 4 + (attack > 0 ? 0 : 14 * far * (k % 2 ? 1 : .4)), 62 + 20 * far + 5 * sin(t * .5) - k * 3, 15 + (attack > 0 ? 26 : 6) * far);
       p.rotation.set(t * .7, t * .5 + k, k);
@@ -234,4 +235,3 @@ const gears: Build = kit => {
 export const STAFF_FIGURES: Readonly<Record<string, Build>> = { chair: researcher, office_chair: researcher, a2_head: gears };
 /** A D-class, by the key he stands as: three of them are three different men. */
 export const prisonerBuild = (key: string): Build => kit => prisoner(kit, prisonerOf(key));
-void abs;

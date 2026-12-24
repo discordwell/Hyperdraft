@@ -18,7 +18,7 @@ describe("the Hammer Down", () => {
       const shut = playIn(foeFight(row, ["put_up_bars"], { bars: 20 }), 0);
       expect(barsOf(shut)).toBe(20);
       expect(shut.signs).toEqual([{ foe: shut.things[1], kind: "noBars", on: { bars: barsOf(put) }, n: barsOf(put) }]);
-      expect(shut.said).toEqual([`Hammer Down lets no more bars go up, so the ${barsOf(put)} of your card don't.`]);
+      expect(shut.said).toEqual([`Hammer Down knocks down the ${barsOf(put)} bars of your card.`]);
     }
   });
 
@@ -38,7 +38,7 @@ describe("the Hammer Down", () => {
     expect(barsOf(asShown(steel).after)).toBe(6);
   });
 
-  it("Baton hits 9 and Bring It Down 13, and he cuts no bars", () => {
+  it("Shoulder Charge hits 9 and Bring It Down 13, and he cuts no bars", () => {
     const one = asShown(foeFight(["gate_guard"], [], { bars: 20 }));
     const two = asShown(one.after);
     expect([one.lost, two.lost, cageIn(two.after.s, two.after.game).bars]).toEqual([9, 13, 20]);

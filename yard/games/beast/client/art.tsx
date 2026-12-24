@@ -608,12 +608,11 @@ const FIGURE_LOOK: Readonly<Record<string, FigureLook>> = {
   ...actThings({
     beast_captain: [0.955, PALETTE.steelDark, PALETTE.night, PALETTE.creamLight],
     beast_third_chair: [0.96, PALETTE.green, PALETTE.hedge, PALETTE.cream],
-    beast_shoes: [0.28, PALETTE.door, PALETTE.cream, PALETTE.teal],
-    beast_shoes_up: [0.28, PALETTE.door, PALETTE.cream, PALETTE.teal],
-    beast_tapper: [0.7, PALETTE.wall, PALETTE.wallDark, PALETTE.cream],
-    beast_gold: [0.45, PALETTE.cream, PALETTE.steel, PALETTE.lemon],
-    beast_twin: [0.95, PALETTE.steel, PALETTE.door, PALETTE.paper],
-    beast_old_wing: [0.95, PALETTE.grey, PALETTE.sage, PALETTE.teal],
+    beast_shoes: [0.8, PALETTE.door, PALETTE.cream, PALETTE.teal],
+    beast_tapper: [0.86, PALETTE.wall, PALETTE.wallDark, PALETTE.cream],
+    beast_gold: [0.93, PALETTE.cream, PALETTE.steel, PALETTE.lemon],
+    beast_twin: [1.05, PALETTE.steel, PALETTE.door, PALETTE.paper],
+    beast_old_wing: [1.22, PALETTE.grey, PALETTE.sage, PALETTE.teal],
     beast_a2_security: [1.03, PALETTE.night, PALETTE.doorDark, PALETTE.steel],
     beast_a2_clerk: [0.7, PALETTE.steel, PALETTE.steelDark, PALETTE.teal],
     beast_a2_typewriter: [0.91, PALETTE.green, PALETTE.hedge, PALETTE.cream],
@@ -621,9 +620,9 @@ const FIGURE_LOOK: Readonly<Record<string, FigureLook>> = {
     beast_a2_specimen: [0.98, PALETTE.tileLight, PALETTE.tile, PALETTE.nightLight],
     beast_a2_masked: [0.98, PALETTE.steel, PALETTE.sage, PALETTE.pool],
     beast_a2_head: [0.98, PALETTE.grey, PALETTE.night, PALETTE.green],
-    beast_a2_vents: [0.9, PALETTE.tile, PALETTE.teal, PALETTE.nightLight],
-    beast_a2_white: [0.85, PALETTE.paper, PALETTE.steel, PALETTE.nightLight],
-    beast_a2_quiet: [0.6, PALETTE.lilac, PALETTE.steel, PALETTE.teal],
+    beast_a2_vents: [0.95, PALETTE.tile, PALETTE.teal, PALETTE.nightLight],
+    beast_a2_white: [0.5, PALETTE.paper, PALETTE.steel, PALETTE.nightLight],
+    beast_a2_quiet: [1.12, PALETTE.lilac, PALETTE.steel, PALETTE.teal],
     beast_a2_copier: [0.7, PALETTE.cream, PALETTE.door, PALETTE.pool],
     beast_a2_copy: [0.95, PALETTE.grey, PALETTE.steelDark, PALETTE.paper],
     beast_a2_choir: [1.0, PALETTE.creamLight, PALETTE.lilac, PALETTE.nightLight],
@@ -631,16 +630,16 @@ const FIGURE_LOOK: Readonly<Record<string, FigureLook>> = {
     beast_a3_crawler: [0.4, PALETTE.cream, PALETTE.grey, PALETTE.steelDark],
     beast_a3_big_moth: [0.95, PALETTE.floorLight, PALETTE.teal, PALETTE.pool],
     beast_a3_storm_arm: [0.91, PALETTE.grey, PALETTE.door, PALETTE.tile],
-    beast_a3_gate_guard: [1.19, PALETTE.hedge, PALETTE.door, PALETTE.steel],
-    beast_a3_extra_dog: [0.6, PALETTE.floorLight, PALETTE.steel, PALETTE.pool],
-    beast_a3_extra_dog_up: [0.6, PALETTE.floorLight, PALETTE.steel, PALETTE.pool],
-    beast_a3_pole: [1.1, PALETTE.grey, PALETTE.steel, PALETTE.tile],
+    beast_a3_gate_guard: [1.15, PALETTE.hedge, PALETTE.door, PALETTE.steel],
+    beast_a3_extra_dog: [0.74, PALETTE.floorLight, PALETTE.steel, PALETTE.pool],
+    beast_a3_extra_dog_up: [0.74, PALETTE.floorLight, PALETTE.steel, PALETTE.pool],
+    beast_a3_pole: [1.0, PALETTE.grey, PALETTE.steel, PALETTE.tile],
     beast_a3_van: [0.7, PALETTE.creamLight, PALETTE.door, PALETTE.pool],
     beast_a3_tall: [1.2, PALETTE.grey, PALETTE.floor, PALETTE.nightLight],
     beast_a3_fog: [0.7, PALETTE.paper, PALETTE.grey, PALETTE.floorLight],
     // The figure pass (2026-12-21): the bosses, the famous SCPs and SCP-3125's things, which stood at one size (0.7) before.
     beast_grey: [1.0, PALETTE.grey, PALETTE.steelDark, PALETTE.paper],
-    beast_scp_173: [0.72, PALETTE.wall, PALETTE.wallDark, PALETTE.green],
+    beast_scp_173: [1.12, PALETTE.wall, PALETTE.wallDark, PALETTE.green],
     beast_scp_096: [0.92, PALETTE.paper, PALETTE.steel, PALETTE.ink],
     beast_scp_1048: [0.5, PALETTE.cream, PALETTE.wallDark, PALETTE.ink],
     beast_bear: [0.34, PALETTE.cream, PALETTE.wall, PALETTE.ink],
@@ -967,7 +966,7 @@ function smudgeAt(id: string, x: number, foot: number, tall: number, grown = 1):
 
 /**
  * The things crowding round the shut locker on the end of the night shift's row (story a1-mid: "things are crowding
- * round it"): a moth either side of it and the drain's hands past it, painted, each turned to the locker, stood a little
+ * round it"): a D-class either side of it and a Fox Shield past it, painted, each turned to the locker, stood a little
  * back. Where the lockers stand is `roomProps`' (the row ends at 0.855 of the width). Regression (the looker-screen and
  * the first-timer, T7 r7, 2026-12-12): the picture held the lockers and him alone.
  */
@@ -979,10 +978,10 @@ export const CROWD: readonly CrowdThing[] = [
 ];
 
 /**
- * Who has moved into Cell Nine (story a1-late: "Whatever counted in here has gone, and rats and grey hands have moved
- * in"): the rats on its floor and the drain's hands past them, both turned toward Ruth and him at its door. The rats are
- * not painted, so their drawing in code stands for them. Regression (ask A1-nine-crowd, G2 2026-12-17): the scene's
- * words named rats and hands and its picture drew the tally marks, Ruth and him alone.
+ * Who has moved into Cell Nine (story a1-late): SCP-610 on its floor and a soldier with a shield before it, both turned
+ * toward Ruth and him at its door. SCP-610 is not painted, so its drawing in code stands for it. Regression (ask
+ * A1-nine-crowd, G2 2026-12-17): the scene's words named who was in there and its picture drew the tally marks, Ruth and
+ * him alone.
  */
 export const NINE_CROWD: readonly CrowdThing[] = [
   { id: "beast_rats", x: 0.8, left: true },
@@ -1804,9 +1803,9 @@ export const STYLE_ART: Readonly<Record<string, string>> = { a3_kennel_dog: "ken
 
 /** The Doorman, the style's three Act 3 figures and Act 1's first people take their heights from here and not from their old paintings, the Doorman's door included. */
 const STYLE_HEIGHT: Readonly<Record<string, number>> = {
-  [PORTER]: 1.09, "enemy/kennel_dog": 0.58, "enemy/fence_walker": 1.05, "enemy/runner": 0.74,
+  [PORTER]: 1.09, "enemy/kennel_dog": 0.55, "enemy/fence_walker": 1.28, "enemy/runner": 1.3,
   // Act 1's people (2026-12-24): a man's height beside his, with what he carries over his head: a pole, or a shield.
-  "enemy/beast_moth": 0.85, "enemy/beast_chair": 0.88, "enemy/beast_guard": 1.09, "enemy/beast_hands": 0.89,
+  "enemy/beast_moth": 0.85, "enemy/beast_chair": 0.88, "enemy/beast_guard": 1.09, "enemy/beast_hands": 0.89, "enemy/beast_rats": 0.62,
 };
 
 export const look: Look = {

@@ -294,7 +294,7 @@ const PROOFS: Readonly<Record<string, Proof>> = {
     plays: [
       {
         setup: LAB([card("Hello", "hello"), card("Surprise", "surprise"), card("Bars", "put_up_bars"), ...some(12, "Quiet", "wait_for_it")]),
-        script: [play("Hello"), play("Surprise", "S1"), play("Bars"), now(...thing(0, { inCage: true }), hp(70), intent("S2", "Nip 3")), end(), now(hp(70 - 9), board("S2", "S3", "S4"), intent("S2", "Scrub, Scrub 2x2")), end(), now(hp(61 - 12))],
+        script: [play("Hello"), play("Surprise", "S1"), play("Bars"), now(...thing(0, { inCage: true }), hp(70), intent("S2", "Hose Down 3")), end(), now(hp(70 - 9), board("S2", "S3", "S4"), intent("S2", "Scrub, Scrub 2x2")), end(), now(hp(61 - 12))],
       },
       {
         setup: LAB([card("Hello", "hello"), card("Surprise", "surprise"), card("Viral", "go_viral"), card("Bars", "put_up_bars"), ...some(6, "Quiet", "wait_for_it")]),

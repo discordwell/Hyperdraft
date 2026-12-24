@@ -71,10 +71,11 @@ const sentences = (lines: readonly string[]): readonly string[] => [...new Set(l
 describe("who a thing is", () => {
   it("is taken from its own words", () => {
     const who = (w: Who) => THINGS.filter((d) => whoOf(d) === w).map((d) => d.name).sort();
-    expect(who("he")).toEqual(["Law's Left Hand", "Hammer Down", "Fire Eater", "Site Security", "Red Right Hand", "SCP-049", "SCP-106", "The Doorman", "The Doorman Unlocked", "The Doorman and the Fire", "The Doorman at the Chains", "The Grey Man"]);
+    expect(who("he")).toEqual(["Angle Grinder", "D-9341", "D-Class", "Dr. Gears", "Field Medic", "Fire Eater", "Forget-Me-Not", "Fox Breacher", "Fox Captain", "Fox Shield", "Hammer Down", "Law's Left Hand", "Maz Hatter", "Mole Rat", "Red Right Hand", "Researcher", "SCP-049", "SCP-076-2", "SCP-106", "SCP-738", "Site Security", "Sound Man", "The Doorman", "The Doorman Unlocked", "The Doorman and the Fire", "The Doorman at the Chains", "The Grey Man"]);
     expect(who("she")).toEqual(["O-5"]);
     expect(whoIs("Site Security 2")).toBe("he");
-    expect(whoIs("D-Class 2")).toBe("it");
+    expect(whoIs("D-Class 2")).toBe("he");
+    expect(whoIs("SCP-966 2")).toBe("it");
   });
 
   // Regression (a first-time player, 2026-12-22): the Site Security's hover said "he cuts 3 of your bars", then "at 14 it
@@ -97,6 +98,6 @@ describe("who a thing is", () => {
     expect(asWho("Site Security", "It pushes harder for it. In your cage it pushes on the bars with 8.")).toBe("He pushes harder for it. In your cage he pushes on the bars with 8.");
     expect(asWho("The Grey Man", "Wipe It Clean: it hits you for 14.")).toBe("Wipe It Clean: he hits you for 14.");
     expect(asWho("Site Security", "Your scares raise it. When it reaches what the thing breaks at, the door shuts it in.")).toBe("Your scares raise it. When it reaches what the thing breaks at, the door shuts him in.");
-    expect(asWho("D-Class 1", "It loses its next move.")).toBe("It loses its next move.");
+    expect(asWho("SCP-966 1", "It loses its next move.")).toBe("It loses its next move.");
   });
 });

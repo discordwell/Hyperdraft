@@ -38,7 +38,7 @@ export const SOUNDS = [
   // His scare, and what it does to a thing
   "beast.leaps", "beast.honk", "fright.land", "fright.panic", "thing.runs", "thing.flees", "thing.calms", "thing.found", "thing.prized", "thing.winds", "thing.lunge",
   // It comes for him, by the kind of body it has (`COMES_SOUND`)
-  "comes.wings", "comes.wheels", "comes.paws", "comes.heap", "comes.arms", "comes.rug", "comes.legs", "comes.stone", "comes.person",
+  "comes.paws", "comes.heap", "comes.stone", "comes.person",
   // It walks into the room, and its blow lands on him, by the same (kinds.ts)
   ...KIND_ENTERS, ...KIND_LANDS,
   "status.cornered", "status.star", "status.counted", "status.other",
@@ -332,11 +332,11 @@ export function struck(sound: "hit.beast" | "fright.land", force: number): reado
 
 /**
  * What a thing is heard as when it comes for him, by its kind of body (client/skin/foe-bodies.ts): with his eyes shut he
- * knows who it is (asked for so, 2026-12-23: "wings beat, wheels rattle, claws scratch, soles squeak"). One that only
+ * knows who it is (asked for so, 2026-12-23: "claws scratch, soles squeak"). One that only
  * stands on two feet growls (`thing.lunge`).
  */
 export const COMES_SOUND: Readonly<Record<string, BeastSound>> = {
-  wings: "comes.wings", wheels: "comes.wheels", paws: "comes.paws", heap: "comes.heap", arms: "comes.arms", rug: "comes.rug", legs: "comes.legs", stone: "comes.stone", person: "comes.person",
+  paws: "comes.paws", heap: "comes.heap", stone: "comes.stone", person: "comes.person", trained: "comes.person",
 };
 
 /** The dare's own events (mechanics/dare `DareEvent`): a lost dare is the trombone, whether its forfeit is now or owed. */

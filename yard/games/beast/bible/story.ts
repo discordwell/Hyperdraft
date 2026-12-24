@@ -329,7 +329,7 @@ const act1: Scene[] = [
     host("There's a teddy bear out of the toy cupboard, SCP-1048, and it's building more bears. One's already done."),
     host("Every bear is shut in, and the big one still wants a hug."),
     { lines: [host("Can I have one?"), say("keeper", "No.")] }),
-  fight("a1-gym", 1, 8, "The Gym", host("There's a guard in the gym having a rest from his push-ups. There are two more things in here with him, and only my camera can see them."), host("They're all shut in. He's still doing push-ups, and he still can't see who's counting."),
+  fight("a1-gym", 1, 8, "The Gym", host("There's a guard in the gym having a rest from his push-ups. There are two more things in here with him, and only my camera can see them."), host("They're all shut in. He's still doing push-ups, and he still can't see who's in there with him."),
     { lines: [host("What number are you on?")], optional: { name: "Count them with him", pays: [{ kind: "card" }] } }),
 ];
 
@@ -437,7 +437,7 @@ const act2: Scene[] = [
   find("a2-filing", 2, 2, "The Filing Room", host("There are two men with rifles in with the files, and neither of them will tell me what he's about to do."), host("They're both shut in, and I've filed the rifles under R."),
     { names: { objects: ["obj.hook"] }, lines: [host("Alphabetical. I love it.")], optional: { name: "Shut every drawer", pays: [{ kind: "gold" }] } }),
   find("a2-canteen", 2, 2, "The Canteen", host("Somebody in a yellow suit is having a bad dream in the lunch queue. A man with a rifle, one with a bottle and one who's been here for years are asleep behind him. I get one hand, and then the door shuts."), host("Whoever's still asleep can have the pudding.")),
-  find("a2-lift", 2, 2, "The Goods Lift", host("The goods lift says it's out of order, but it still goes up if enough of them push. Three men who can't agree on why they're here are asleep in front of its doors. One go."), host("I've put the sign back. It says Out of Order.")),
+  find("a2-lift", 2, 2, "The Goods Lift", host("The goods lift says it's out of order, but it still goes up if enough of them push. A man with a bottle on his back, one in black and one in white are asleep in front of its doors. One go."), host("I've put the sign back. It says Out of Order.")),
   find("a2-copies", 2, 2, "Two of Everything", host("Somebody's left the photocopier on, and there's a copy of me asleep next to it. Whatever I do last in here, I get two of. A man with a loudspeaker and one in a yellow suit were ahead of me in the queue."), host("It's out of paper.")),
   fight("a2-meeting", 2, 2, "The Meeting", host("There's a meeting in here that's been going since the doors opened, and Dr. Gears says we'll take one thing at a time."), host("The meeting's over."),
     { lines: [host("Any other business? No? Great!")], optional: { name: "Take the minutes", pays: [{ kind: "tip" }] } }),

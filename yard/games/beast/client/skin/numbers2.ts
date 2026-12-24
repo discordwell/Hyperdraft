@@ -1,11 +1,11 @@
 import * as THREE from 'three';
-import type { Build, Kit, Piece, Point } from './kit.ts';
+import type { Build, Piece, Point } from './kit.ts';
 import { coat, sides } from './kit.ts';
 import { bare, chestFold, claws, foot } from './bare.ts';
-import { KNEELS, drill, like } from './drill.ts';
-import { face, SKINS } from './face.ts';
-import { ease } from './foe-pose.ts';
-import { block, cloth, folds, hard, letters, lit, loft, man, plate, rod, strap, type Hold, type Pose, type Ring } from './man.ts';
+import { drill, like } from './drill.ts';
+import { face } from './face.ts';
+
+import { block, cloth, folds, hard, letters, lit, loft, man, plate, rod, shown, strap, type Hold, type Pose, type Ring } from './man.ts';
 import { EASY, boot, fist, legs, open, shirt, type Look } from './mtf.ts';
 import { skirt } from './staff.ts';
 import { flame } from './units2.ts';
@@ -15,7 +15,7 @@ import { Soft } from './soft.ts';
 // The numbers of the offices and the yard (2026-12-24), and the two men who are half on their way to being one: a Fire
 // Eater, who has not been out of his mask for years, and D-9341. Each has the rule of the thing whose place it took, and
 // one large part of it that shows the rule.
-const { sin, cos, abs, max, min, PI, sign, floor } = Math;
+const { sin, cos, abs, max, min, PI, sign } = Math;
 const BACK = PI / 2;
 
 // ---- Epsilon-9, Fire Eaters ---------------------------------------------------------------------------------------------
@@ -65,7 +65,7 @@ const fireEater: Build = kit => {
     caged: t => { const k = max(0, sin(t * 2.7)); return like(LANCED, { hips: [0, 47, 4], pelvis: [.08, .1, 0], chest: [.26 + .1 * k, .1, 0], head: [.04, 0, 0], free: [1, 1], hands: [[-8, 14 + 5 * k, 22, -.1, .4, 1, .9, 0, .2], [5, 15 + 3 * k, 21, -.3, .4, 1, -.6, -.3, .2]], tool: [16, -40, -12, 1.5, .4, 0] }); },
     grips, before: 'braced',
   }, ({ time, attack, hit, fright, down, runs }) => {
-    swings(); hems(); crowbar.visible = down > .5;
+    swings(); hems(); crowbar.visible = down > .5; tool.visible = down <= .5;
     needle.rotation.z = kit.wears('spent_gas', time) > .5 ? 1.15 : -.9 + .04 * sin(time * 9);
     const out = kit.wears('spent_gas', time) > .5 || down > .5 ? 0 : 1, big = out * (.5 + 1.1 * max(kit.stands('braced', time), attack, 0)) * (1 - .8 * max(hit, fright)); tongue.visible = big > .02; tongue.scale.set(big, big, max(.01, big * (1 + .12 * sin(time * 31)))); void runs;
     const m = new THREE.Vector3(0, 1.4, 8.4).applyEuler(head.rotation).add(head.position); curve.points[0]!.copy(m); curve.points[1]!.copy(m).add(way.set(1 + 4 * hit, -7, 5)); curve.points[2]!.set(9 + 2 * sin(time * 1.4), 16, 14); curve.points[3]!.set(11, 5, 7);
@@ -166,7 +166,7 @@ const taker: Build = kit => {
   // Strands from the back of its head and along its spine.
   const hair = kit.joint(stage), soft = new Soft(hair), strands = Array.from({ length: 16 }, () => soft.limb(EDGE, 12, 5)), root = new THREE.Vector3();
   // What it closes round: the rings of your last noise, smaller and smaller, into its palms.
-  const waves = [0, 1, 2, 3].map(() => { const w = kit.joint(stage); w.shape(lit(0xffd59a, .8), new THREE.TorusGeometry(10, .3, 6, 44).scale(.5, 1, 1), 0, 0, 0); return w; });
+  const waves = [0, 1, 2, 3].map(() => { const w = kit.joint(stage); w.shape(lit(0xc99a5a, .5), new THREE.TorusGeometry(10, .24, 6, 44), 0, 0, 0); return w; });
   drill(kit, him, {
     easy: BENDS, calm: .35,
     ready: like(BENDS, { hips: [6, 56, -12], pelvis: [.24, 0, 0], chest: [.5, 0, 0], head: [.1, .1, 0], hands: [[-28, 30, 24, -.2, .7, .7, .4, 0, 1], [26, 30, 24, .2, .7, .7, -.4, 0, 1]] }),
@@ -179,7 +179,7 @@ const taker: Build = kit => {
   }, ({ time, attack, hit, runs, down }) => {
     strands.forEach((n, k) => { const u = k / 15, side = (k % 3 - 1) * .5; root.copy(him.at(k < 6 ? 'head' : 'chest', k < 6 ? [side * 5, 11 - k * .8, -3.4] : [side * 6, 27 - (k - 6) * 2.6, -4])); const beads = Array.from({ length: 5 }, (_, j): Bead => { const v = j / 4, w = .52 * (1 - .8 * v) + .06; return [root.x + v * (24 + 12 * u + 14 * runs) * (1 - .7 * hit) + 3 * sin(time * .9 + k + v * 3), root.y + v * (12 - 26 * u) - 18 * v * v * u + 3.4 * sin(time * .7 + k * 1.3 + v * 4), root.z - v * (20 + 8 * sin(k)) * (1 - .7 * hit), w, w]; }); soft.lay(n, beads); });
     const eats = max(0, attack), l = him.at('chest', [-1, 12, 52]);
-    waves.forEach((w, k) => { const v = 1 - ((time * .55 + k / 4) % 1); w.visible = eats < .3 && runs < .1 && hit < .1; w.position.set(l.x - 40 * v * v, l.y + 4 * v, l.z + 14 * v); w.scale.setScalar(max(.05, 2.6 * v * v)); w.rotation.y = -.5; void down; });
+    waves.forEach((w, k) => { const v = 1 - ((time * .55 + k / 4) % 1); if (!shown(w, time > 0 && eats < .3 && runs < .1 && hit < .1)) return; w.position.set(l.x - 40 * v * v, l.y + 4 * v, l.z + 14 * v); w.scale.setScalar(max(.05, 2.6 * v * v)); w.rotation.y = -.5; void down; });
   });
 };
 
@@ -249,7 +249,7 @@ const able: Build = kit => {
   const grips: readonly [Hold, null] = [[0, 0, -.6, .3, .5, .4, .8, 0, -.4], null];
   drill(kit, him, {
     easy: BORED, calm: .8,
-    ready: like(BORED, { hips: [0, 47, -4], pelvis: [.05, -.5, 0], chest: [.06, -.4, 0], head: [0, .8, 0], feet: [[-9, -11, 0, -.8, 0], [8, 10, 0, .1, 0]], tool: [-11, 27, 1, -1.2, 2.4, 0], elbows: [[-1, .3, -.3], [1, -.3, .3]], hands: [BORED.hands[0], [10, 17, 20, -.2, .4, 1, -.5, 0, 1]] }),
+    ready: like(BORED, { hips: [0, 47, -4], pelvis: [.05, -.5, 0], chest: [.06, -.4, 0], head: [0, .8, 0], feet: [[-9, -11, 0, -.8, 0], [8, 10, 0, .1, 0]], tool: [-13, 20, 0, -.28, 2.5, 0], elbows: [[-1, .3, -.3], [1, -.3, .3]], hands: [BORED.hands[0], [10, 17, 20, -.2, .4, 1, -.5, 0, 1]] }),
     blow: like(BORED, { hips: [0, 45, 9], pelvis: [.12, .2, 0], chest: [.4, .3, 0], head: [-.2, -.4, 0], feet: [[-8, -13, 0, -.3, .6], [8, 15, 0, .1, 0]], tool: [-4, 12, 25, .45, -.4, 0], elbows: [[-1, -.2, -.2], [1, -.1, -.8]] }),
     // Tilts his head and waits for more.
     hit: like(BORED, { hips: [2, 50.2, -2], head: [-.05, .3, .42], chest: [-.05, .05, -.05] }),
@@ -259,5 +259,4 @@ const able: Build = kit => {
     grips, before: 'braced', sleeps: { tool: [-3, 13, 13, -1.05, .2, 0], hands: [BORED.hands[0], [3, 11, 16, -.6, .5, .4, -.4, 0, -1]] },
   }, ({ time, fright }) => speaks(max(.001, .5 * fright), time));
 };
-void ease; void floor; void KNEELS; void SKINS; void (null as unknown as Kit);
 export const NUMBERS_TWO: Readonly<Record<string, Build>> = { a2_masked: fireEater, a2_white: lastDay, a2_vents: heart, a2_quiet: taker, fence_walker: staff, a3_fence_walker: staff, a3_pole: able };

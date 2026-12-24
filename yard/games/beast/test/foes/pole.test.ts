@@ -84,7 +84,7 @@ describe("SCP-076-2", () => {
   it("asks that and no more: its hover says so, four full cards run it in, five on Hard, and his draws cost nothing (2026-12-22)", () => {
     for (const [hard, cards] of [[false, 4], [true, 5]] as const) {
       let f: FoeFight = foeFight(["pole", "monitor"], [...Array.from({ length: 5 }, () => "jump_scare" as const), "head_count", "head_count"], { hard });
-      expect(lineOf(f, 0).foe?.says).toBe(`One card frightens it by ${hard ? 5 : 6} at most, however hard it hits.`);
+      expect(lineOf(f, 0).foe?.says).toBe(`One card frightens him by ${hard ? 5 : 6} at most, however hard it hits.`);
       f = playIn(playIn(f, 5), 6);
       expect([lineOf(f, 0).marks, viewOf(f).push]).toEqual([[], 0]);
       for (let i = 0; i < cards - 1; i++) f = playIn(f, i, 0);

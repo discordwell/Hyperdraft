@@ -55,7 +55,7 @@ import { SIDE_DOOR_HALF, atSideDoor, doorNeeds, sideDoor } from "./side-door.ts"
 import { BURNING, ROOM_DOOR_ART, SIDE_DOOR } from "./skin/names.ts";
 import { type Fire457, eaten } from "./skin/fire-now.ts";
 import { IN_THE_DOOR, ROOM_DOOR } from "./room-door.ts";
-import { DOORMAN_READY, eyesShut, halvedWeight, holdsAt, inLine, inWall, keysOn, memoryOn, readyFor, shutAs, stanced } from "./skin/foe-acts.ts";
+import { DOORMAN_READY, eyesShut, halvedWeight, inLine, inWall, keysOn, memoryOn, readyFor, shutAs, stanced } from "./skin/foe-acts.ts";
 import { CAST_LIES } from "./skin/reach.ts";
 import type { Stance } from "./skin/foe-acts.ts";
 import { lastDoor, wonAct } from "./last-door.ts";
@@ -804,7 +804,7 @@ export function layoutFrom(i: LayoutInput, closed = 0): FightLayout {
     const near = uid === i.atDoor && k === 0 ? s.height * DOOR_STEP : 0;
     const waits = i.sideDoor?.has(uid) === true ? atSideDoor(s, limit, size(uid).reach) : null;
     if (waits !== null) {
-      doors.push(sideDoor(waits));
+      doors.push(sideDoor(waits, waits.feet.y - win.y));
       homes.push(boxOf(waits, Math.max(size(uid).reach, SIDE_DOOR_HALF)));
     }
     const stood: Stand = waits !== null && i.sideDoor?.get(uid) === "waits" ? waits : { ...s, feet: { ...s.feet, x: s.feet.x - near }, intent: { ...s.intent, x: s.intent.x - near } };
@@ -1152,13 +1152,6 @@ export function sceneWith(dress: Dress | null): SceneOf {
       const finds = now(uid)?.foe?.finds;
       return finds === undefined ? [] : eyesShut(finds - Number(held !== null));
     };
-    // How far off that one's foot is, in the Hands' own heights as the stage draws them (skin/theatre.tsx `roomOf`).
-    const reaches = (uid: number, enemy: string, feet: Point, height: number): `to${number}` | null => {
-      const next = keyOf(enemy) === "hands" ? heldBy(uid) : null, s = next === null ? undefined : l.stands.get(thingFigure(next));
-      if (next === null || s === undefined) return null;
-      const half = figureReach(look.figureArt(enemyOf.get(thingFigure(next)) ?? "")) * s.height;
-      return holdsAt((local(s.feet).x - half * 0.2 - feet.x) / (height * 0.92));
-    };
     // How a thing stands for as long as its rule or its next move holds it so (skin/foe-acts.ts `STANCES`; 2026-12-22).
     const stanceOf = (uid: number, enemy: string): Stance | null => {
       const x = now(uid);
@@ -1232,6 +1225,25 @@ export function sceneWith(dress: Dress | null): SceneOf {
       const x = now(uid), signs = (held ?? turn)?.signs ?? [], ends = turn?.signs ?? [];
       if (x === null) return [];
       switch (keyOf(enemy)) {
+        case "shoes":
+          return x.foe?.misses === true ? ["unseen"] : [];
+        // Another pose each turn, and nobody sees it move.
+        case "tapper": {
+          const n = (enc.turn - 1 + uid) % 4;
+          return n === 0 ? [] : [`pose_${n as 1 | 2 | 3}`];
+        }
+        case "rats": {
+          const n = Math.min(6, Math.round((x.pushed?.find((p) => p.by === null)?.n ?? 0) / SWELL));
+          return ([1, 2, 3, 4, 5, 6] as const).filter((k) => k <= n).map((k) => `arm_${k}` as const);
+        }
+        case "gold":
+          return x.inCage ? [] : ["has_card"];
+        case "vents": {
+          const n = Math.min(4, enc.turn);
+          return n < 2 ? [] : [`sting_${n as 2 | 3 | 4}`];
+        }
+        case "white":
+          return dueOf(x) === null ? [] : ["back_turned"];
         case "security":
           return ([1, 2, 3, 4] as const).filter((n) => n <= (x.foe?.holds?.length ?? 0)).map((n) => `net_${n}` as const);
         case "typewriter": {
@@ -1304,7 +1316,7 @@ export function sceneWith(dress: Dress | null): SceneOf {
         else figures.push(prop);
       } else if (loose.has(t.figure)) {
         const up = (t.stand === "loose" && gotUp(t.uid, enemy)) || inAir(t.uid, enemy);
-        const art = stanced(up ? `${look.figureArt(enemy)}_up` : look.figureArt(enemy), stanceOf(t.uid, enemy), reaches(t.uid, enemy, local(s.feet), s.height), readyOf(t.uid, enemy, t.stand), ...keysOn(now(t.uid)?.ring), ...memoryOn(now(t.uid)?.foe?.memory), ...inWall(now(t.uid)?.foe?.behind), ...eyesOf(t.uid), ...wearsOf(t.uid, enemy), ...inLine(t.nth ?? 0), ...(unfolding(m) && enemy === BOSSES_LATER.enemies.scp3125 ? ["folded" as const] : []));
+        const art = stanced(up ? `${look.figureArt(enemy)}_up` : look.figureArt(enemy), stanceOf(t.uid, enemy), readyOf(t.uid, enemy, t.stand), ...keysOn(now(t.uid)?.ring), ...memoryOn(now(t.uid)?.foe?.memory), ...inWall(now(t.uid)?.foe?.behind), ...eyesOf(t.uid), ...wearsOf(t.uid, enemy), ...inLine(t.nth ?? 0), ...(unfolding(m) && enemy === BOSSES_LATER.enemies.scp3125 ? ["folded" as const] : []));
         const was = dark.get(t.uid);
         const feet = t.stand === "loose" ? onItsFeet(local(s.feet), enemy, s.height) : local(s.feet);
         // The room is set up round it in the light, so it does not walk in.

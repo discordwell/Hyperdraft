@@ -25,5 +25,8 @@ export function atSideDoor(home: Stand, edge: number, reach = 0): Stand {
   return { ...home, feet: { x: home.feet.x + x, y: home.feet.y + y }, intent: { x: home.intent.x + x, y: home.intent.y + y } };
 }
 
-/** The door round whoever waits there. */
-export const sideDoor = (waits: Stand): Stand => ({ ...waits, id: `door:${waits.id}`, height: waits.height * DOOR.tall });
+/**
+ * The door round whoever waits there, no taller than the picture is over its foot (`most`). Regression (2026-12-24): a
+ * Hammer Down is as tall as the row allows anybody, and the lintel of his door was cut off by the picture's top.
+ */
+export const sideDoor = (waits: Stand, most: number): Stand => ({ ...waits, id: `door:${waits.id}`, height: Math.min(waits.height * DOOR.tall, most) });

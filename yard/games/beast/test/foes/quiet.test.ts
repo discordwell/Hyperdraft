@@ -18,7 +18,7 @@ describe("●●|●●●●●|●●|●", () => {
     expect(landed).toBeGreaterThan(0);
     expect(frights(g)).toEqual([0, 0, 12 + landed]);
     expect(g.signs).toEqual([{ foe: f.things[0], kind: "eatsOutside", on: { thing: f.things[0] }, n: landed }]);
-    expect(g.said).toEqual(["●●|●●●●●|●●|● eats the noise, so nothing loose hears it."]);
+    expect(g.said).toEqual(["●●|●●●●●|●●|● takes the noise, so nothing loose hears it."]);
   });
 
   it("in the cage, nothing in there hears it, and everything loose does", () => {
