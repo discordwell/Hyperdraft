@@ -76,6 +76,19 @@ describe("whoever ends the fight", () => {
   });
 });
 
+// Regression (filmed in one game, 2026-12-23): she came down off him and rolled out as high as she had set out from, with
+// the ground he lay on far under her.
+describe("whoever ends the fight on one who stands on lower ground", () => {
+  it("comes down to that ground as it goes on past him, and stays there", () => {
+    const m = mount([{ ...CAST[0]!, y: 680 }], { motion: "full", prune: false });
+    m.play([{ block: "act", label: "hero", children: [{ e: "strike", who: "hero", at: ["e1"], hits: 1, swing: "blow", past: true }, { e: "fell", who: "e1", amount: 12 }] }, { e: "count", ms: 100 }]);
+    m.settle();
+    const hit = m.cues.find((c) => c.d.beats.some((b) => b.beat === "hit"))!.t, ground = (who: string, t: number) => m.look(who, t)!.ground;
+    expect(ground("e1", hit - 1) - ground("hero", hit - 1)).toBeCloseTo(90, 0);
+    expect(ground("hero", hit + 1200)).toBeCloseTo(ground("e1", hit - 1), 0);
+  });
+});
+
 /** The last blow of a fight, struck at the last in the row, on a stage whose picture travels, down to `foot` of its height, or stands: read as it runs. */
 function ends(travels: { readonly foot: number; readonly after: number } | null) {
   const m = mount([CAST[0]!, { ...CAST[1]!, x: 1330 }], { motion: "full", prune: false });

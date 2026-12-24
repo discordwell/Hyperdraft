@@ -1,6 +1,6 @@
 // The pictures the player meets next, nearest first (the shell's `GameClient.nextPictures`: fetched behind the page, one
 // at a time, so a story picture is there as its scene opens on a line of 60 to 90 KB a second; 2026-12-22): before a run
-// the introduction's; the kerb every page stands on; the cards of the deck; who stands on the act's map; the act's scenes in the order the map plays
+// the introduction's; the kerb every page stands on; the cards of the deck; the foes' heads; who stands on the act's map; the act's scenes in the order the map plays
 // them, with the plate its pages stand on; the cards a win or the shop may offer; each later act's scenes; and at the end
 // every other picture a page draws. A figure's poses beside its idle are the flat stage's alone (`?nowebgl`), so they are
 // never fetched ahead.
@@ -9,7 +9,7 @@ import type { ShellState } from "../../../packages/shell/src/game.ts";
 import type { Condition } from "../../../packages/core/src/index.ts";
 import { LAST_STOP } from "../../../packages/core/src/index.ts";
 import { game } from "../content/index.ts";
-import { CUT_OUTS, FINAL_NAMES, art, cutOut } from "./art.tsx";
+import { CUT_OUTS, FINAL_NAMES, art, cutOut, headOf } from "./art.tsx";
 import { INTRO } from "./intro.ts";
 import { KERB_PIECES } from "./kerb.tsx";
 import type { SkateObs } from "./shape.tsx";
@@ -78,6 +78,9 @@ const cardsOf = (o: SkateObs | null): readonly Picture[] => [...new Set(o === nu
 /** The pictures of these cards, each once. */
 export const picturesOf = (cards: readonly { readonly card: string }[]): readonly string[] => [...new Set(cards.map((c) => card(String(c.card))))].filter((url): url is string => url !== null);
 
+/** The heads of these foes, by which a fight says who comes next and whom a ride hurts (stop-figure.tsx `FoeSign`), each once. */
+export const headsOf = (foes: readonly string[]): readonly string[] => [...new Set(foes.map((f) => art.picture(headOf(f))))].filter((url): url is string => url !== null);
+
 /** What an act's map is drawn with: its plate, the dome, and whoever may stand on it. */
 const pageOf = (act: number, o: SkateObs | null): readonly Picture[] => [art.picture(ART.plate(act)), art.picture("thing/dome"), ...mapOf(act, o)];
 
@@ -99,6 +102,7 @@ export function nextPictures(o: SkateObs | null): readonly Picture[] {
     ...storyLeft(o === null),
     ...kerb(),
     ...cardsOf(o),
+    ...CUT_OUTS.filter((n) => n.startsWith("sign/")).map(final),
     ...pageOf(act, o),
     ...storyOf(act, boss),
     ...OFFERED.flatMap((r) => cards.filter((c) => c.rarity === r).map((c) => card(String(c.id)))),

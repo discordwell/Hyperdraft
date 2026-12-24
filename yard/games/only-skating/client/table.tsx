@@ -663,13 +663,15 @@ export const sceneOf: SceneOf = (m, box) => {
   const l = layoutFor(box, enc);
   const local = (p: { readonly x: number; readonly y: number }) => ({ x: p.x - l.stage.x, y: p.y - l.stage.y });
   const lifts = (art: string) => (LIFTS[art] === undefined ? {} : { lifts: LIFTS[art] });
-  const hero: StageFigure = { id: FIG.hero, art: heroArt(godsHeld(o.gods)), faces: "right", feet: local(l.hero.feet), height: l.hero.height, weight: "small", kind: "fighter", dark: false, ...lifts(ART.hero) };
+  // As her plate has her health by now; and she stands as one who has that little left (skin/theatre.tsx), and goes up in a trick as far as there is `room` for her.
+  const mood = { low: (m.view?.hp ?? o.run.hp) * 4 < o.run.maxHp ? 1 : 0 };
+  const hero: StageFigure = { id: FIG.hero, mood: { ...mood, room: (l.hero.feet.y - l.stage.y) / l.hero.height }, art: heroArt(godsHeld(o.gods)), faces: "right", feet: local(l.hero.feet), height: l.hero.height, weight: "small", kind: "fighter", dark: false, ...lifts(ART.hero) };
   return {
     rect: l.stage,
     // The place's plate: the key the 2D stage draws and the Theatre's world is chosen by (shape.tsx `PLATE`).
     backdrop: PLATE[placeIn(enc, o.run.act)],
     // Under a quarter of her health the light behind her goes down to her board (skin/world.ts).
-    mood: { low: o.run.hp * 4 < o.run.maxHp ? 1 : 0 },
+    mood,
     figures: [
       hero,
       ...foes.map((e): StageFigure => {
@@ -1050,6 +1052,8 @@ function chipOf(p: PartView, i: IntentView, traits = "", spare = 0): IntentChip 
   switch (p.part) {
     case "hit": {
       const flags = p.flags ?? [];
+      // A place that holds his hit back for a turn sizes it at none (Lord Alabaster under his collection).
+      if (p.hits === 0) return { glyph: "spares", n: null, times: 1, tip: said("doesn't hit you this turn") };
       return { glyph: hitGlyphOf(flags), n: p.perHit, times: p.hits, tip: traits === "" ? said(hitLine(p)) : `${said(hitLine(p))} ${traits}` };
     }
     case "block":
