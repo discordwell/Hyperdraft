@@ -21,7 +21,7 @@ import type { Colour } from "../mechanics/types.ts";
 import { COLOURS, COLOUR_WORD } from "../mechanics/types.ts";
 import type { Board, Fish } from "./board/board.ts";
 import { playingOf } from "./board/board.ts";
-import { Barred, fainter } from "./board/crossed.tsx";
+import { Barred } from "./board/crossed.tsx";
 import { live, sentence } from "./board/live.ts";
 import type { Measure } from "./board/measure.ts";
 import { lifeTop, measureOf } from "./board/measure.ts";
@@ -34,6 +34,7 @@ import { packOf } from "./gestures.tsx";
 import { inkPlaces } from "./ink.tsx";
 import { called, meant } from "./meant.ts";
 import type { Plays } from "./play.ts";
+import { lesson } from "./ends.ts";
 import { armsOut, colourAt, eitherWay, giveInk, inkOf, keyNow, namesOf, offers, playsOf, takesPlace } from "./play.ts";
 import { laysLine } from "./pool.tsx";
 import type { FightLayout, Model, Now, PgObs, Shape, TurnView } from "./shape.tsx";
@@ -293,7 +294,7 @@ function Often(props: { readonly n: number; readonly works: boolean }) {
   const size = useForm() === "phone" ? 13 : 19;
   return (
     <span data-happens={props.n} data-idle={props.works ? undefined : ""} role="img" aria-label={props.works ? `Happens ${props.n} times` : "Happens again for nothing"} className="display" style={{ position: "absolute", right: "5%", top: "16%", padding: `${Math.round(size * 0.16)}px ${Math.round(size * 0.42)}px`, borderRadius: 99, background: "var(--ink)", color: "var(--game-glow)", border: "2px solid var(--line)", fontSize: size, fontWeight: 800, lineHeight: 1, pointerEvents: "none" }}>
-      <Barred on={!props.works} tilt={42}><span style={{ ...fainter(!props.works), gap: 3 }}><span>×</span><span>{props.n}</span></span></Barred>
+      <Barred on={!props.works} tilt={42}><span style={{ display: "inline-flex", gap: 3, opacity: props.works ? 1 : 0.8 }}><span>×</span><span>{props.n}</span></span></Barred>
     </span>
   );
 }
@@ -423,9 +424,9 @@ export function phonePeek(l: Pick<FightLayout, "stage" | "hand">): { readonly w:
   return { w: Math.round(h * 0.71), h };
 }
 
-/** Where it stands, by whom its card may go to: they wait for the next tap. Over her fish at the left; for a card that names one of hers or an empty place, rides one, or takes the place of one, over the hunt; for one that may do both, between the two. */
-export function phonePeekX(l: Pick<FightLayout, "stage">, w: number, view: Pick<HandView, "aims" | "aboard" | "full" | "places"> | null): number {
-  if (view === null || view.aims.followers.length + view.aims.places.length + view.aboard.length + view.full.length + view.places.length === 0) return PHONE_LINE_W + 4;
+/** Where it stands, by whom its card may go to: they wait for the next tap. Over her fish at the left; for a follower, which stands in an empty place, and a card that names one of hers or such a place, over the hunt; for one that may do both, between the two. */
+export function phonePeekX(l: Pick<FightLayout, "stage">, w: number, view: Pick<HandView, "kind" | "aims" | "aboard" | "full" | "places"> | null): number {
+  if (view === null || ((view.kind !== "follower" || lesson.on) && view.aims.followers.length + view.aims.places.length + view.aboard.length + view.full.length + view.places.length === 0)) return PHONE_LINE_W + 4;
   return Math.round(l.stage.x + (l.stage.w - w) * (view.aims.foes.length > 0 ? 0.4 : 1)) - 4;
 }
 

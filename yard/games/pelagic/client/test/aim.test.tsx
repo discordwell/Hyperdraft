@@ -71,7 +71,7 @@ function given(s: PgState, uid: number, now: HandNow | null): { readonly card: H
 function put(s: PgState, uid: number, drop: string, by: "drag" | "up", marked: readonly string[] = []): Then & { readonly shown: string | null } {
   const { card, shown } = given(s, uid, { uid, by, over: drop, key: null, marked });
   const f = fallView(engine, s);
-  const names = new Set([DROP.stage, DROP.pool, DROP.way("whole"), DROP.way("young"), ...namesOf(viewIn(s, uid)), ...f.followers.map((x) => DROP.follower(x.id)), ...f.sources.map((x) => DROP.source(x.card))]);
+  const names = new Set([DROP.stage, DROP.pool, DROP.way("whole"), DROP.way("young"), DROP.done, DROP.rule, DROP.hollow(6), ...namesOf(viewIn(s, uid)), ...f.followers.map((x) => DROP.follower(x.id)), ...f.sources.map((x) => DROP.source(x.card))]);
   const shut = new Set(viewIn(s, uid).full.map(DROP.follower));
   const spots = spotsOf(card, [...names].map((name) => ({ name, says: name, rect: { x: 0, y: 0, w: 1, h: 1 }, ...(shut.has(name) ? { shut: "Full" } : {}) })), marked);
   const then = by === "drag" ? dropCard(card, spots, drop === DROP.stage || spots.some((x) => x.id === drop) ? drop : null, { up: false, marked }) : pressSpot(card, spots.find((x) => x.id === drop)!, marked);
@@ -159,6 +159,56 @@ describe("a follower that names one as it joins", () => {
     }
     const { s, uid } = holding(start, "nip");
     expect(drawnHeld(s, uid)).not.toContain('data-control="wait-back"');
+  });
+});
+
+describe("a card that takes several things", () => {
+  it("goes with those it has at the place that says it is done, as on the open water, and has no such place before it can go", () => {
+    const { s, uid } = holding(start, "no_vacancy");
+    const [one, two] = viewIn(s, uid).aims.places.map(DROP.hollow) as [string, string];
+    const at = (marked: readonly string[]) => playsOf(viewIn(s, uid), () => true, marked).at.get(DROP.done);
+    expect(at([])).toBeUndefined();
+    const key = playKey(uid, [one, two]);
+    for (const last of [DROP.done, DROP.stage]) for (const by of ["drag", "up"] as const) expect(played(s, uid, [one, two, last], by), `${last} by ${by}`).toEqual({ key, shown: key });
+  });
+});
+
+describe("one that may come whole or young", () => {
+  it("let go on an empty place is up with that place told, and comes as she then says", () => {
+    const { s, uid } = holding(start, "wreckfish");
+    const place = DROP.hollow(6);
+    const then = put(s, uid, place, "drag");
+    expect(then).toEqual({ t: "up", marked: [place], shown: null });
+    expect(played(s, uid, [place, DROP.way("whole")], "drag").key).toBe(`play:${uid}`);
+    expect(played(s, uid, [place, DROP.way("young")], "drag").key).toBe(`play:${uid}>young`);
+  });
+});
+
+describe("a trick that happens more than once", () => {
+  // Played, 2026-12-24: Same Again, then No Vacancy: one mana for a second time that found the place shut, and nothing had said so.
+  it("says how often on the card, and is struck through where only the first time does anything, held and played", () => {
+    const w = new Water({ hunt: "a1-shark", floor: ["wreckfish"], hand: ["same-again", "no-vacancy", "nip", "krill"] });
+    w.s.mana = { glow: 3, drift: 3, heat: 3, any: 3 };
+    const often = (s: PgState, held: boolean): Record<string, string> => {
+      const o = engine.observe(s);
+      const fall = fallView(engine, s);
+      const row = o.screen.view === "encounter" ? o.screen.hand.map((x) => ({ ...x, uid: x.uid as number })) : [];
+      const viewOf = (uid: number) => fall.hand.find((x) => x.card === uid) ?? null;
+      const view = held ? viewOf(row.find((x) => (x.card as string) === "same_again")!.uid)! : null;
+      const key = view === null ? null : playKey(view.card);
+      const card = view === null ? null : { now: { uid: view.card, by: "drag", over: DROP.stage, key, marked: [] } as HandNow, view, plays: playsOf(view, () => true), key };
+      const after = key === null ? null : ahead(o.turn!, { t: "key", key })!.now;
+      return Object.fromEntries(cardsOf({ terms: null, row, viewOf, fall, t: o.turn!, given: 0, held: card, after, legal: engine.legal(o), answer: null }).flatMap((c, i) => {
+        const said = /data-happens="(\d+)"( data-idle)?/.exec(renderToStaticMarkup(createElement("i", null, c.over?.({} as never))));
+        return said === null ? [] : [[row[i]!.card as string, `${said[1]}${said[2] === undefined ? "" : " for nothing"}`]];
+      }));
+    };
+    const s: PgState = { inner: w.state, draft: NO_DRAFT, spending: false };
+    expect(often(s, false)).toEqual({});
+    expect(often(s, true)).toEqual({ no_vacancy: "2 for nothing", nip: "2" });
+    const r = engine.step(s, playKey(fallView(engine, s).hand.find((x) => x.name === "Same Again")!.card));
+    if (!r.ok) throw new Error(r.reason);
+    expect(often(r.state, false)).toEqual({ no_vacancy: "2 for nothing", nip: "2" });
   });
 });
 
@@ -313,7 +363,7 @@ describe("the hand beside a card that is held", () => {
     const at = key(of.uid) as ActionKey;
     const after = ahead(o.turn!, { t: "key", key: at })!.now;
     const cards = cardsOf({ terms: null, row: hand, viewOf, fall, t: o.turn!, given: 0, held: { now, view, plays: playsOf(view, () => true), key: at }, after, legal: engine.legal(o), answer: null });
-    return Object.fromEntries(cards.flatMap((c, i) => (c.uid === of.uid ? [] : [[hand[i]!.card as string, { mana: wholeCost(headOfFace(c.face)!.cost!), dark: c.over?.({} as never) != null }]])));
+    return Object.fromEntries(cards.flatMap((c, i) => (c.uid === of.uid ? [] : [[hand[i]!.card as string, { mana: wholeCost(headOfFace(c.face)!.cost!), dark: renderToStaticMarkup(createElement("i", null, c.over?.({} as never))).includes("data-shade") }]])));
   };
 
   it("wears the price and the light it will have once that one is played", () => {
