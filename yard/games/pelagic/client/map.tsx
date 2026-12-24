@@ -138,6 +138,8 @@ const DRESS = `
 [data-lives-how="next"] { scale: 1.14; }
 [data-lives-how="taken"] { opacity: .74; }
 [data-lives-how="passed"] { opacity: .3; }
+/* The wiki lights them with the others: at rest's paleness each was an empty square in the dark. */
+:root:has(.wk-table) [data-lives-how="passed"] { opacity: .85; }
 [data-lives][data-pointed] { scale: 1.2; z-index: 2; }
 [data-lives-how="next"][data-pointed] { scale: 1.34; }
 ${LOOKS.map((k) => `:has(> [data-sea-key] [data-kind="${k}"]:hover) [data-lives-kind="${k}"]:not([data-lives-how="passed"], [data-lives-how="taken"])`).join(", ")} { scale: 1.3; z-index: 2; }

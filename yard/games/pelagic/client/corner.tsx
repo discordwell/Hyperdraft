@@ -5,12 +5,14 @@
 // a sign has opened lies over the page the sign is a cross.
 
 import type { CSSProperties, ReactNode } from "react";
+import { useSyncExternalStore } from "react";
 import { useSnap, useStore } from "../../../packages/shell/src/app/context.tsx";
 import type { DesignBox, Rect, Send, ViewProps } from "../../../packages/shell/src/game.ts";
 import { DeckButton, MapButton } from "../../../packages/shell/src/ui/Corner.tsx";
-import { RULES_TIP, SettingsButton } from "../../../packages/shell/src/ui/RunBar.tsx";
+import { SettingsButton, WIKI_TIP } from "../../../packages/shell/src/ui/RunBar.tsx";
 import { levelOf } from "../../../packages/shell/src/stage/level.ts";
-import { openWiki } from "../../../packages/shell/src/wiki/store.ts";
+import { WIKI_KEY } from "../../../packages/shell/src/wiki/glance.ts";
+import { openWiki, wiki } from "../../../packages/shell/src/wiki/store.ts";
 import { bubbleArt, cardsArt, mapArt, seahorseArt, snailArt } from "../skin/line.ts";
 import { GANG_DRAWER, MAP_DRAWER } from "./drawers.ts";
 import { cornerRoom } from "./frame.ts";
@@ -35,8 +37,8 @@ const SAY = {
   shut: { title: "Close", line: "Back to the page you were on." },
 } as const;
 
-/** What stands on a sign that would shut what it has opened. */
-const Cross = (props: { readonly size: number }) => <span aria-hidden="true" data-cross="" className="display" style={{ position: "absolute", inset: 0, display: "grid", placeItems: "center", fontSize: props.size, lineHeight: 1 }}>✕</span>;
+/** What stands on a sign that would shut what it has opened. `onPaper`: over the wiki, whose paper is as pale as a bubble. */
+const Cross = (props: { readonly size: number; readonly onPaper?: true }) => <span aria-hidden="true" data-cross="" className="display" style={{ position: "absolute", inset: 0, display: "grid", placeItems: "center", fontSize: props.size, lineHeight: 1, ...(props.onPaper === true ? { color: "var(--ink)", textShadow: "0 0 2px var(--paper), 0 0 2px var(--paper), 0 0 4px var(--paper)" } : {}) }}>✕</span>;
 
 export function RunCorner({ box, model, send }: ViewProps<Shape>) {
   const store = useStore(), { shell } = useSnap();
@@ -71,19 +73,21 @@ export function RunCorner({ box, model, send }: ViewProps<Shape>) {
   );
 }
 
-/** The seahorse, who opens RULES. It has stirred for the word `asks` (stirs.ts): it is lit, says that word where it is pointed at, and opens RULES there. */
+/** The seahorse, who opens the wiki and shuts it. It has stirred for the word `asks` (stirs.ts): it is lit, says that word where it is pointed at, and opens the wiki there. */
 function Seahorse(props: { readonly asks: string | null; readonly send: Send<Shape>; readonly each: number; readonly at: CSSProperties; readonly children: ReactNode }) {
   const { asks, send, each } = props;
   const { terms } = useStore().game.words;
+  const open = useSyncExternalStore(wiki.subscribe, wiki.isOpen, () => false);
   if (terms === undefined) return null;
   const word = asks === null ? undefined : terms.terms.find((t) => t.id === asks);
-  const open = (): void => {
+  const press = (): void => {
+    if (open) return wiki.close();
     openWiki(word === undefined ? null : THING.term(word.id));
     if (word !== undefined) send({ kind: "local", msg: { t: "heard" } });
   };
   return (
-    <Pressed w={each} {...(word === undefined ? {} : { stirs: word.id })} bubble={[each, 0]} control="rules" label="Rules" tip={word === undefined ? RULES_TIP : { title: word.name, line: saidOf(word) }} at={props.at} onClick={open}>
-      {props.children}
+    <Pressed w={each} {...(word === undefined ? {} : { stirs: word.id })} bubble={[each, 0]} control="rules" label={WIKI_TIP.title} tip={open ? SAY.shut : word === undefined ? { ...WIKI_TIP, key: WIKI_KEY } : { title: word.name, line: saidOf(word) }} at={props.at} onClick={press}>
+      {open ? <Cross size={each / 2} onPaper /> : props.children}
     </Pressed>
   );
 }

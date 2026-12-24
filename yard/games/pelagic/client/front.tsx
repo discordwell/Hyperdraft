@@ -19,7 +19,7 @@ import { SETTINGS_DRAWER } from "../../../packages/shell/src/app/store.ts";
 import { levelOf } from "../../../packages/shell/src/stage/level.ts";
 import { TipButton } from "../../../packages/shell/src/ui/Button.tsx";
 import { StreakLine } from "../../../packages/shell/src/ui/Past.tsx";
-import { RULES_TIP, SETTINGS_TIP } from "../../../packages/shell/src/ui/RunBar.tsx";
+import { SETTINGS_TIP, WIKI_TIP } from "../../../packages/shell/src/ui/RunBar.tsx";
 import { SaveRefused } from "../../../packages/shell/src/ui/SaveRefused.tsx";
 import { openWiki } from "../../../packages/shell/src/wiki/store.ts";
 import { NAME_BOX } from "../skin/name.ts";
@@ -77,7 +77,7 @@ export const DRESS = `
 [data-region="record-notice"] { max-width: 460px; }
 /* Before the script a press on any of them is kept and made as it comes: none of them is dim. */
 [data-early] [data-front] button { opacity: 1; cursor: pointer; }
-/* It is in RULES, where one who looks for it finds it. On the title nobody knew what it was (a stranger, 2026-12-23). */
+/* It is in the wiki, where one who looks for it finds it. On the title nobody knew what it was (a stranger, 2026-12-23). */
 [data-region="page-rules"] :is([data-control="plan"], [data-control="story"]) { display: none; }
 @keyframes pg-way-blinks { 0%, 95.8% { opacity: 0; } 96.4%, 98.8% { opacity: 1; } 99.4%, 100% { opacity: 0; } }
 @keyframes pg-way-hangs { from { translate: -2% 1%; } to { translate: 2% -2%; } }
@@ -151,8 +151,8 @@ export function Front(props: { readonly phone: boolean; readonly size: { readonl
       <TipButton words={SETTINGS_TIP} data-control="settings" onClick={() => store.send({ kind: "drawer", open: SETTINGS_DRAWER })}>
         SETTINGS
       </TipButton>
-      <TipButton words={RULES_TIP} data-control="rules" onClick={() => openWiki()}>
-        RULES
+      <TipButton words={WIKI_TIP} data-control="rules" onClick={() => openWiki()}>
+        WIKI
       </TipButton>
     </div>
   );
