@@ -35,7 +35,7 @@ import { differentStatuses, statusesOf } from "./statuses.ts";
 import { effectiveSymbols } from "./triggers.ts";
 import { opsIn, progressSteps, stepsFilled, windowsLit } from "../query.ts";
 import { caseDef, defOf, enemyDef, faceOf, touchable } from "./lookup.ts";
-import { runCondition } from "../run/flags.ts";
+import { dealtBoss } from "../run/flags.ts";
 import { kitHolds } from "../run/kit.ts";
 import { mechCount, runTurnBegun } from "../mechanic.ts";
 
@@ -302,7 +302,7 @@ export function evalCondition(es: EncSim, cond: Condition, ctx: EffectCtx): bool
     case "piece":
       return kitHolds(es.run.kit, cond.kind) === cond.held;
     case "boss":
-      return runCondition(es.run, cond);
+      return dealtBoss(es.game, es.run, cond.case) === cond.is;
   }
 }
 

@@ -109,9 +109,9 @@ export const beasts1: EnemyDef[] = [
   beast("wallfish", "The Wallfish", {
     hp: 285, role: "boss",
     moves: [move("rasps", "Rasps", "bite", strikes(14)), move("draws", "Draws back the dart", null, winds()), move("dart", "Dart", "knife", strikes(31)), move("rolls", "Rolls over you", "club", strikes(18))],
-    put: [move("shut", "Behind its door", null, does("shut", 14)), move("out", "Comes out", null, does("out", 0))],
+    put: [move("shut", "Shoots darts", "knife", strikes(8, 3)), move("out", "Comes out", null, does("out", 0))],
     lunge: move("lunge", "Rears and drops", "club", strikes(20)),
-    rules: [{ is: "rasps", on: "rasps" }, { is: "lid", shell: 55, heals: 14, then: "dart" }], grows: { rasps: 5, dart: 5, rolls: 5, lunge: 4 }, blind: ["shut", "out"],
+    rules: [{ is: "rasps", on: "rasps" }, { is: "lid", shell: 55, then: "rolls" }], grows: { rasps: 5, dart: 5, rolls: 5, lunge: 4 }, blind: ["shut", "out"],
   }),
   beast("hornet", "The Hornet", {
     hp: 250, role: "boss",
@@ -144,6 +144,10 @@ const DEEP = 7;
 export const fights1: CaseDef[] = [
   fight(1, "a1_watchman", "Lousy Watchman", "normal", "watchman"),
   fight(1, "a1_trapjaw", "Trap-jaw", "normal", "trapjaw"),
+  // The second stop on Hard, as often as those two. What gets past her Shell; what is dug in where one falls; and one who waits for her to moult beside one who runs when she does.
+  fight(1, "a1_bitten", "Snail-hunter and Ked", "normal", "snail_hunter@squeaks", "ked"),
+  fight(1, "a1_diggers", "Sexton and Ked", "normal", "sexton", "ked"),
+  fight(1, "a1_seam", "Squire and Pismires", "normal", "pismire", "pismire", "squire@watches"),
   // The Corpse-carrier wears their dead on its back.
   late(or(fight(1, "a1_heap", "Bombardier and Corpse-carrier", "normal", "bombardier@refills", "corpse_carrier"), "bombardier", "corpse_carrier@sticks"), DEEP, { comes: ["pismire", "pismire", "pismire"] }),
   // One big moult does for the pair. These two come for her while she is Soft from it.

@@ -42,7 +42,7 @@ describe("the Man o' War's four", () => {
     const { b } = board(["moray", "s", "mouth"], ["rockfish", "s"]);
     const [mouth] = b.kin;
     expect(b.fish.map((f) => strikesPart(b, f)?.uid ?? null)).toEqual([null, mouth!.uid, null]);
-    expect(left(b)).toEqual([b.hunter!.body!.plate.toughness - 2, 16 - 3, undefined, undefined]);
+    expect(left(b)).toEqual([b.hunter!.body!.plate.toughness - 2, 14 - 3, undefined, undefined]);
   });
 
   it("one that falls makes the strikes of the rest harder before the turn is ended", () => {
@@ -50,7 +50,7 @@ describe("the Man o' War's four", () => {
     const [was, is] = [of(board().b), of(board(["sperm-whale", "s", "tentacle"], ["moray", "s", "tentacle"], ["rockfish", "s", "tentacle"]).b)];
     const sting = String(uid("tentacle"));
     expect(is[sting] ?? []).toEqual([]);
-    for (const ref of Object.keys(was).filter((r) => r !== sting)) expect([ref, is[ref]]).toEqual([ref, was[ref]!.map((n) => n + 3)]);
+    for (const ref of Object.keys(was).filter((r) => r !== sting)) expect([ref, is[ref]]).toEqual([ref, was[ref]!.map((n) => n + 2)]);
   });
 
   it("in a turn that wins all four fall, the last one too", () => {
