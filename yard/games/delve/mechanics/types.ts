@@ -683,6 +683,8 @@ export type FoeSign = {
     | "sets"
     /** A hit on the piece of it over this block leaves the piece `n` health; 0, the piece falls. */
     | "piece"
+    /** The Badger digs in and falls asleep; is up by himself; or this card of hers, or her noise, wakes him, and each blow of his gains `n` for good. */
+    | "beds" | "up" | "wakes"
     /** As he falls he goes over onto the foe behind him. */
     | "topples"
     /**
@@ -747,6 +749,8 @@ export type FoeState = {
   lamp?: true;
   /** Its weapon is still up this turn: nothing laid on its block `at` draws a blow. */
   up?: true;
+  /** It is dug in and asleep: what it heals each turn, the turns until it is up by itself, and what it strikes for if this Work wakes it. */
+  asleep?: { readonly heals: number; readonly turns: number; readonly woken: number };
   /** It has fallen over, and gets up in its next turn. */
   down?: true;
   /** What it alone reads, never shown. */

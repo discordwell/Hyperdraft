@@ -1,6 +1,6 @@
 // One coarse lattice per model. Poses move joints by whole cells, preserving
 // the skin of every part. All foes face left. Reflect Wren in model space.
-import { LIES } from "../foe-looks.ts";
+import { LIES, SLEEPS } from "../foe-looks.ts";
 import { INK as I } from "../skin.tsx";
 import { Model, cached } from "./voxels.ts";
 import { adder } from "./adder.ts";
@@ -9,6 +9,7 @@ import { FOE_BLOWS, STILL, type Blow, type BlowName } from "./foes.ts";
 import { gilded } from "./gilded.ts";
 import { ROSE } from "./places/rose.ts";
 import { tool, type Tool } from "./tools.ts";
+import { asleep, badger } from "./badger.ts";
 import { HOUSE_POSES, ruin, walker } from "./walker.ts";
 import { HANGS, NAPE, braid, face } from "./wren.ts";
 
@@ -23,6 +24,7 @@ const cast: Record<string, Person | Creature> = {
   dam: animal("beast", I.furDeep, I.ash),
   gnawer: animal("beast", I.ash, I.furPale),
   bear: animal("bear", I.furDeep, I.furPale),
+  badger: animal("bear", I.slate, I.rime),
   thaw: animal("thaw", I.jade, I.ice),
   stone: animal("stone", I.slate, I.moss),
   pebble: animal("stone", I.stone, I.mantle),
@@ -70,7 +72,7 @@ export function inksOf(key: string): readonly string[] {
 
 const poses = ["idle", "attack", "contact", "hit", "recover", "defeat"] as const;
 const unarmed = poses.filter(p => p !== "contact");
-export const posesOf = (key: string) => ["person", "house"].includes(look(key).family) || ["tor", "adder", "serpent", "thaw", "shell", "hungry"].includes(nameOf(key)) ? poses : unarmed;
+export const posesOf = (key: string) => ["person", "house"].includes(look(key).family) || ["tor", "adder", "badger", "serpent", "thaw", "shell", "hungry"].includes(nameOf(key)) ? poses : unarmed;
 
 const FAMILY_BLOWS: Readonly<Record<Family, readonly [BlowName, BlowName]>> = {
   person: ["chop", "stand"], stone: ["slam", "stand"], beast: ["bite", "howl"], bear: ["maul", "roar"], thaw: ["gore", "roar"],
@@ -109,6 +111,8 @@ const DOING: Readonly<Record<string, Partial<Blow>>> = {
 };
 /** How long his teeth have grown on it, in cells over his own. */
 const fedOf = (s: { readonly doing: string }): number => Number(/^fed(\d)$/.exec(s.doing)?.[1] ?? 0);
+/** How often the Badger has been woken. */
+const wokenOf = (s: { readonly doing: string }): number => Number(/^woken-(\d)$/.exec(s.doing)?.[1] ?? 0);
 /** The most that can be seen of it. */
 export const MOST_FED = 6;
 
@@ -788,6 +792,7 @@ export function standIn(m: Model, key: string, pose: string, blow?: Blow) {
   // One who lies there for the Mender is flat on his back, his feet to her.
   if (lies) return m.joint(-19,1,0, () => about(m, 13,0, 86, () => miner(m, id, p as Person, { ...s, reach: 0, rise: 0, arm: -34 }, true)));
   if (s.doing === "under") return heap(m, id === "delver2");
+  if (s.doing === SLEEPS) return asleep(m, about);
   // On the stage it walks by itself (king-house.ts); these are its pictures anywhere else, where there is no WebGL too.
   if (p.family === "house") return pose === "defeat" ? ruin(m) : walker(m, HOUSE_POSES[pose]);
   if (id === "kinggold") {
@@ -796,7 +801,8 @@ export function standIn(m: Model, key: string, pose: string, blow?: Blow) {
     return m.joint(0,s.up,0, () => gilded(m, pose === "defeat" ? { ...s, low: 7, nod: -20 } : s, on === undefined ? pose === "defeat" ? 0 : undefined : Number(on), { bare: bare !== undefined }));
   }
   about(m, 7,9, s.spin, () => m.joint(0,s.up,0, () => {
-  if (p.family === "person") miner(m, id, p, s, pose === "empty" || (id !== "stowe" && s.doing.startsWith("laden")) || s.doing === "horn");
+  if (id === "badger") badger(m, s, wokenOf(s), about);
+  else if (p.family === "person") miner(m, id, p, s, pose === "empty" || (id !== "stowe" && s.doing.startsWith("laden")) || s.doing === "horn");
   else if (p.family === "stone") crag(m, id, p, s);
   else if (id === "adder") adder(m, s);
   else if (p.family === "serpent" || p.family === "crawler" || p.family === "shell") lake(m, id, p, s);

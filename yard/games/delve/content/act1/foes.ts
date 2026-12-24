@@ -34,6 +34,8 @@
 //   orchard, at the burrow's end, and in Marl's tunnel as it caves in.
 // - The Adder (2026-12-24, course/foes/adder.ts): a boss of the act, as long as her row of blocks. A card strikes the piece
 //   over its own block, and it bites once for each piece left. In the hole in the mountain.
+// - The Badger (2026-12-24, course/foes/badger.ts): a boss of the act. At each notch of his health he digs in, sleeps and
+//   heals, and what wakes him makes him hit harder. In his sett.
 // - Root Gnawer: a small beast of the dark that chews roots and timber props. It brings down what has stood longest on the
 //   course, and with nothing there it bites (2026-12-22, course/foes/gnawer.ts). Once the dark has drawn in it does both.
 //   In Marl's old diggings, and where the mule is cornered.
@@ -84,6 +86,11 @@ const FACE_IN = move("Face In", null, guard(6), rise(1));
 
 /** What each bite of The Adder is without its Rise; it bites once for each piece it has left (course/foes/adder.ts), four on the meadow's blocks. */
 export const BITE = 3;
+/**
+ * The Badger's rule in numbers (course/foes/badger.ts): the parts his health bar is cut in, a notch between each two; what
+ * he heals each turn asleep, and for how many turns; and what each blow of his gains whenever her Work wakes him.
+ */
+export const BADGER = { parts: 4, heals: 10, sleeps: 3, angrier: 4 } as const;
 
 const FOES = {
   stone: { name: "Risen Stone", role: "regular", hp: 40, night: true, cycle: [move("Crush", "earth", hit(16)), move("Grind", "earth", hit(11)), move("Settle", null, guard(6), rise(2))], odds: [9, 6, 5] },
@@ -102,6 +109,8 @@ const FOES = {
   delver: { name: "Great Digger", role: "regular", hp: 28, night: false, cycle: [move("Heave", "fist", hit(15)), move("Break Ground", "earth", hit(8, 1, "reach"))], asides: [move("Heave", "fist", hit(15))] },
   // Her first turn sets up and her second lands. Each bite is 2 harder than the turn before, so it is no foe to wait with.
   adder: { name: "The Adder", role: "boss", hp: 80, night: true, first: [move("Rear Up", null, rise(2))], cycle: [move("Bite", "bite", hit(BITE, 4), rise(2))] },
+  // He has one blow, so the number on him asleep is the same from turn to turn.
+  badger: { name: "The Badger", role: "boss", hp: 124, night: true, cycle: [move("Claw", "bite", hit(18))], asides: [move("Dig In", null, { op: "mech", id: COURSE, ev: "beds", n: 1 }), move("Sleep", null, { op: "mend", amount: BADGER.heals, target: { sel: "self" } })] },
   gnawer: { name: "Root Gnawer", role: "regular", hp: 16, night: true, cycle: [move("Gnaw", "bite", hit(7))], asides: [move("Bring Down", null, FELLS), move("Bring Down and Bite", "bite", FELLS, hit(7))] },
 } as const satisfies Record<string, Foe>;
 

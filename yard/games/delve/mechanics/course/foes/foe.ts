@@ -43,6 +43,8 @@ export type FoeCtx = {
   readonly first: () => number | null;
   /** What a blow of `amount` at Wren is with its statuses in it, before her Guard; without an amount, all the hits of the move it shows. */
   readonly lands: (amount?: number) => number;
+  /** What another move of its own would land for, all its hits together, with `more` on each. */
+  readonly wouldLand: (move: string, more: number) => number;
   /** What a hit of hers of `amount` comes to on it, with her keepsakes, her Rise and its statuses in it, its Guard still to meet. */
   readonly meets: (amount: number) => number;
   /** Its Rise now. */

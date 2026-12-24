@@ -14,6 +14,8 @@ export type Thing = { readonly x: number; readonly y: number; readonly w: number
 
 const inkOf = (r: Raster, x: number, y: number): string => (x < 0 || y < 0 || x >= r.w || y >= r.h ? "" : r.pixels[y*r.w+x]!);
 const steps = (...inks: readonly string[]): ReadonlySet<string> => new Set(inks.flatMap(ramp));
+/** An ink in a thing's box as it was before the place's light fell on it. */
+const bareInk = (box: ByBox, ink: string): string => box.under?.[ink] ?? ink;
 
 /** A picture over the cells of `at`: `ink` for each, "" where it leaves what is there. */
 function over(at: Omit<Thing, "at">, ink: (x: number, y: number) => string): Raster {
@@ -48,7 +50,7 @@ function glow(world: Raster, box: ByBox, reach: number, burning: ReadonlySet<str
   const shown = kept((by: number) => over(at, (x, y) => {
     const ink = inkOf(world, x, y);
     if (ink === "") return "";
-    if (burning.has(ink)) return own ? tone(ink, by*2) : "";
+    if (burning.has(bareInk(box, ink))) return own ? tone(ink, by*2) : "";
     // It falls on things and not on the open sky, and its edge is broken up, so that no ring is seen.
     const far = Math.hypot((x+.5-mx)/rx, (y+.5-my)/ry)+(noise(x >> 1, y >> 1, seed)%40)/100;
     const open = [[1, 0], [-1, 0], [0, 1], [0, -1]].every(([a, b]) => inkOf(world, x+a!, y+b!) === ink);
@@ -60,7 +62,7 @@ function glow(world: Raster, box: ByBox, reach: number, burning: ReadonlySet<str
 /** The lamp behind a window, seen from outside: only its panes, and seldom. */
 function pane(world: Raster, box: ByBox, seed: number): Thing {
   const at = { x: box.x-1, y: box.y-1, w: box.w+2, h: box.h+2 }, lit = steps(I.lamp);
-  const dim = kept((_: "dim") => over(at, (x, y) => { const ink = inkOf(world, x, y); return lit.has(ink) ? tone(ink, -2) : ""; }));
+  const dim = kept((_: "dim") => over(at, (x, y) => { const ink = inkOf(world, x, y); return lit.has(bareInk(box, ink)) ? tone(ink, -2) : ""; }));
   return { ...at, at: (step) => noise(Math.floor((step+seed%997)/5), seed, 7)%6 === 0 ? dim("dim") : null };
 }
 
@@ -71,7 +73,7 @@ function flames(world: Raster, box: ByBox, seed: number): Thing {
   const at = { x: box.x-1, y: box.y-4, w: box.w+2, h: box.h+5 }, hot = steps(I.amber, I.flame);
   /** The highest cell that burns in each column. */
   const tops = new Map<number, number>();
-  for (let x = box.x; x < box.x+box.w; x++) for (let y = box.y; y < box.y+box.h; y++) if (hot.has(inkOf(world, x, y))) {
+  for (let x = box.x; x < box.x+box.w; x++) for (let y = box.y; y < box.y+box.h; y++) if (hot.has(bareInk(box, inkOf(world, x, y)))) {
     tops.set(x, y);
     break;
   }
@@ -83,7 +85,7 @@ function flames(world: Raster, box: ByBox, seed: number): Thing {
     if (y < top-by) return inkOf(world, x, top-1);
     // Inside, the white of it runs up.
     const ink = inkOf(world, x, y);
-    return hot.has(ink) && noise(x >> 1, y-k*2, seed)%7 === 0 ? tone(ink, 2) : "";
+    return hot.has(bareInk(box, ink)) && noise(x >> 1, y-k*2, seed)%7 === 0 ? tone(ink, 2) : "";
   }));
   return { ...at, at: (step) => shape(noise(step >> 1, seed, 9)%SHAPES) };
 }
@@ -501,7 +503,7 @@ type Make = (world: Raster, box: ByBox, seed: number) => Thing | null;
 const LIT = steps(I.lamp), HOT = steps(I.amber, I.flame);
 /** A lamp or a fire that is painted out is none. */
 const where = (inks: ReadonlySet<string>, make: Make): Make => (world, o, seed) => {
-  for (let y = o.y; y < o.y+o.h; y++) for (let x = o.x; x < o.x+o.w; x++) if (inks.has(inkOf(world, x, y))) return make(world, o, seed);
+  for (let y = o.y; y < o.y+o.h; y++) for (let x = o.x; x < o.x+o.w; x++) if (inks.has(bareInk(o, inkOf(world, x, y)))) return make(world, o, seed);
   return null;
 };
 /** What each thing is made of: the light it throws, which lies under all that stands in it, and itself. */

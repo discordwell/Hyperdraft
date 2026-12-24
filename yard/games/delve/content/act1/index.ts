@@ -115,6 +115,7 @@ export const IDS = {
   ice: probe(6),
   tor: probe(7),
   adder: kase("a1_boss_adder"),
+  badger: kase("a1_boss_badger"),
   walking: kase("a1_open_rocks"),
   floor: kase("a1_open_floor"),
   rock: kase("a1_rock"),
@@ -190,6 +191,7 @@ const FIGHTS: readonly Fight[] = [
   // The bosses, one a run (content/bosses.ts).
   { id: IDS.tor, scene: "a1.boss", role: "boss", foes: [kept("tor")] },
   { id: IDS.adder, scene: "a1.boss.adder", role: "boss", undrawn: true, foes: [own("adder")] },
+  { id: IDS.badger, scene: "a1.boss.badger", role: "boss", undrawn: true, foes: [own("badger")] },
 ];
 
 // ---- the names -------------------------------------------------------------------------------------------------
