@@ -1562,13 +1562,15 @@ function Meant(props: { readonly then: readonly NextMove[]; readonly later: bool
       {props.later && <Later u={props.u} />}
     </>
   );
+  // Over the lit places too: a tall foe's next moves stand at the height of the carriages, and a place's frame ran through the numbers.
+  const layer = then.length > 0 ? "calc(var(--z-flight) + 1)" : null;
   const own = worded && props.words !== null ? { w: Math.max(props.later ? LATER_W : 0, then.length === 0 ? 0 : thenWide(then)), h: (props.later ? WORDS_H : 0) + (then.length === 0 ? 0 : WORDS_H) } : null;
   const place = own === null ? null : props.words!(own.w, own.h);
   return (
     <>
       {/* Over a sign's press, which on a phone reaches past the sign itself and onto these. */}
-      {own !== null && <div style={{ position: "absolute", left: place!.x, top: place!.y, width: own.w, zIndex: "calc(var(--z-live) + 1)", ...column }}>{words}</div>}
-      <div style={{ position: "absolute", left: point.x, top: point.y, transform: "translate(-50%, -100%)", zIndex: "var(--z-live)", ...(worded ? column : {}) }}>
+      {own !== null && <div style={{ position: "absolute", left: place!.x, top: place!.y, width: own.w, zIndex: layer ?? "calc(var(--z-live) + 1)", ...column }}>{words}</div>}
+      <div style={{ position: "absolute", left: point.x, top: point.y, transform: "translate(-50%, -100%)", zIndex: layer ?? "var(--z-live)", ...(worded ? column : {}) }}>
         {own === null && words}
         <IntentRow figure={props.figure} intent={intent} u={props.u} {...(point.w === undefined ? {} : { joined: tip })} {...(props.later ? { style: { opacity: 0.6 } } : {})} />
       </div>
