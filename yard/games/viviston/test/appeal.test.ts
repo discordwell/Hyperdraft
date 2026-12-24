@@ -68,6 +68,19 @@ it("whichever hand is on it, it breaks with the last of the three and not before
   expect(wrong).toEqual([]);
 });
 
+// A Graft Bed grown to Early Graft made a hand of it, for its number is less than its pull, and the two that waited never came: the fight had no end (2026-12-24).
+it("gone on the first turn, the two that wait come by themselves, one a turn, and the fight can be won", () => {
+  let s = meet({ seenAndNotHeard: 34, picket: 14, cutter: 21 }); s = { ...s, foes: s.foes.filter((f) => f.kind !== "appeal") };
+  s = end(s); expect(kinds(s)).toEqual(["picket", "cutter"]); s = end(s); expect(kinds(s)).toEqual(["picket", "cutter", "seenAndNotHeard"]);
+  for (let i = 0; i < 9 && s.over === null; i++) s = end(holds({ ...s, blood: 20 }, ...s.foes.map((f) => f.id)));
+  expect(s.over).toBe("won");
+});
+it("an Early Graft leaves it alone, whose number is no hull", () => {
+  let s = meet({ seenAndNotHeard: 34, picket: 14, cutter: 21 }); const picket = named(s, "picket").id;
+  s = holds(s, "f1", picket); s = end({ ...s, arms: s.arms.map((a, i) => (i === 0 ? { ...a, card: "welcomeAboard", way: "metal" } : a)) });
+  expect(kinds(s)).toEqual(["appeal", "cutter"]);
+});
+
 it("a run saved before it was remembered what a ship cost finds three of those she has beaten there", () => {
   const { saves } = JSON.parse(readFileSync(new URL("./fixtures/saves-493ad4aca.json", import.meta.url), "utf8")) as { saves: Record<string, RunState> }, old = saves["3 port"]!;
   expect(old.cost).toBeUndefined();

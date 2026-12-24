@@ -1,8 +1,9 @@
 // What she tears off them: the taken commons and uncommons. The words and the exact rules: C1 and C2 of the pool.
 
-import { NEVER, part, squeezed } from "../../fight/types.ts";
+import { NEVER, part } from "../../fight/types.ts";
 import type { Act, Broken, C, Card, Hand, Hit, SeenFoe } from "../../fight/types.ts";
 import type { Way } from "../../rules/types.ts";
+import { meets, passes } from "./blows.ts";
 
 /** Whether a hand has these words, its own or learned. */
 const has = (a: Hand | Card, card: string, way?: Way): boolean =>
@@ -71,8 +72,6 @@ export const readingLamp = part({
   },
 });
 
-/** A shot of the very foe that stands there: it goes past it, and has hit nothing. */
-const passes = (h: Readonly<Hit>): boolean => h.by === h.id;
 /** The last ship before one of its own shutters. */
 const itsOwn = (c: C, h: Readonly<Hit>): boolean => c.foe(h.id)?.kind === "everythingInItsPlace" && c.foe(h.by)?.kind === "station";
 export const dogLead = part({
@@ -83,7 +82,7 @@ export const dogLead = part({
     stands: (c, _a, _n, id) => c.foe(id) !== undefined,
     // A lone ship under a Lamp does not sink itself (the lead, 2026-12-22).
     stop: (c, _a, n, h) => {
-      if (passes(h)) { h.loss = 0; h.through = h.n; }
+      if (passes(c, h)) { h.loss = 0; h.through = h.n; }
       // Twice as much from its own shutters, and the deck she sets out with beat the last ship with this one hand, every time (2026-12-23).
       else if (c.foe(h.id) && h.loss > 0 && !itsOwn(c, h)) h.loss *= n.x;
     },
@@ -95,7 +94,7 @@ export const dogLead = part({
   metal: {
     name: "Tightening Line", text: "+{more} grip each time that ship is hurt, but not by a squeeze.",
     // What the hands on it squeeze out of it is not a hit.
-    on: { hurtHeld: (c, a, n, f, _x, by) => { if (!squeezed(c, f, by)) c.grip(a, n.more); } },
+    on: { hurtHeld: (c, a, n) => { if (!c.squeezing) c.grip(a, n.more); } },
   },
 });
 
@@ -177,19 +176,18 @@ export const frontDoor = part({
   on: {
     stop: (c, a, n, h) => {
       const had = a.memo["plated"] === c.s.turn ? Number(a.memo["stopped"] ?? 0) : 0;
-      if (passes(h) || (h.loss === 0 && h.through === 0) || had >= n.blows) return;
-      h.loss = h.through = 0;
+      if (passes(c, h) || had >= n.blows || !meets(h, "frontDoor")) return;
       c.memo(a, "plated", c.s.turn);
       c.memo(a, "stopped", had + 1);
       c.memo(a, "ram", rammed(a) + h.n);
     },
-    weight: (_c, a, _n, w) => w + rammed(a),
+    adds: (_c, a) => rammed(a),
     threw: (c, a) => c.memo(a, "ram", 0),
   },
   own: { name: "Thicker Plate", grip: 4, n: { blows: 2 }, text: "The second blow, too." },
   metal: {
     name: "Shared Load", grip: 4, text: "Instead: the first blow each turn on what it holds harms nothing. Your next throw is harder by that blow, whichever hand throws.",
-    on: { weightOther: (_c, a, _n, w) => w + rammed(a), otherThrew: (c, a) => c.memo(a, "ram", 0) },
+    on: { addsOther: (_c, a) => rammed(a), otherThrew: (c, a) => c.memo(a, "ram", 0) },
   },
 });
 
@@ -417,11 +415,12 @@ export const bigLoudOne = part({
   job: "one blow out of all that is thrown in a turn",
   on: {
     again: (c, _a, _n, id) => c.thing(id) !== undefined,
-    hurls: (c, a, _n, id, to, own) => {
+    hurls: (c, a, _n, id, to) => {
       const x = c.thing(id);
       if (!x || !c.foe(to)) return false;
       c.words(x, a);
-      c.grow(x, (c.s.now.flung ?? 0) - own, a.id);
+      // All that was thrown this turn, itself with all that makes its throw harder.
+      c.grow(x, (c.s.now.flung ?? 0) - x.n, a.id);
       c.loft(x, to);
       return true;
     },
@@ -655,7 +654,7 @@ export const dinnerGong = part({
   on: {
     // A shot at a rib tells both what it hit and what it hurt: it is one shot.
     stop: (c, a) => c.memo(a, "struck", 1),
-    hitOnHeld: (c, a, _n, h) => { c.memo(a, "struck", 0); if (!passes(h)) rings(c, a, (b) => onFoe(c, b)); },
+    hitOnHeld: (c, a, _n, h) => { c.memo(a, "struck", 0); if (!passes(c, h)) rings(c, a, (b) => onFoe(c, b)); },
     hurtHeld: (c, a, _n, _f, _x, by) => { if (a.memo["struck"] !== 1 && shotAt(c, by)) rings(c, a, (b) => onFoe(c, b)); },
   },
   own: {
@@ -664,7 +663,7 @@ export const dinnerGong = part({
       // What goes through opens its wound first: then the hands on wounds squeeze.
       hitOnHeld: (c, a, _n, h) => {
         c.memo(a, "struck", 0);
-        if (passes(h)) return;
+        if (passes(c, h)) return;
         rings(c, a, (b) => onFoe(c, b) || (h.through <= 0 && onWound(c, b)));
         c.memo(a, "rung", h.through > 0 ? h.rib + 1 : 0);
       },
@@ -680,7 +679,7 @@ export const dinnerGong = part({
     on: {
       stop: (c, a, _n, h) => {
         c.memo(a, "struck", 1);
-        if (c.foe(h.by) && !passes(h)) c.memo(a, `hush ${h.by}`, c.s.turn);
+        if (c.foe(h.by) && !passes(c, h)) c.memo(a, `hush ${h.by}`, c.s.turn);
       },
       foeActs: (c, a, _n, _act, f) => a.memo[`hush ${f.id}`] !== c.s.turn,
     },

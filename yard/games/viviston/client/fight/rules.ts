@@ -9,9 +9,9 @@ import { PEOPLE } from "../../content/people.ts";
 import { shortOf } from "../../content/shorts.ts";
 import type { Asked, Door } from "../../fight/door.ts";
 import { Fight as Engine, RULES, can, copy, forecast, guess, keys as legal, racksIn, step } from "../../fight/engine.ts";
-import { type Arm, type Card, type Did, GUARDED, NEVER, repays, type State } from "../../fight/types.ts";
+import { type Arm, type Card, type Did, GUARDED, NEVER, repays, type State, type Thing as EngineThing } from "../../fight/types.ts";
 import { doerOf } from "../../fight/without.ts";
-import { getsIn } from "../../fight/words.ts";
+import { getsIn, inWords } from "../../fight/words.ts";
 import type { Since } from "../../rules/fight-door.ts";
 import { fill } from "../../rules/fill.ts";
 import { plusOf } from "../../rules/plus.ts";
@@ -19,7 +19,7 @@ import { does, foretell } from "./foretell.ts";
 import type { Icon } from "../../look/icons.ts";
 import { OWED } from "./ink.ts";
 import type { Act, Ev, Fight, Foe, Hand, Move, Next, Reach, Refusal, Rules, Sign, Tried } from "./seam.ts";
-import { foeOf, handOf, isWound, moveOf, outFor, stowedIn, thingOf } from "./seam.ts";
+import { foeOf, handOf, isWound, moveOf, open, outFor, stowedIn, thingOf } from "./seam.ts";
 import { nextTurn } from "./laid.ts";
 import { lateSlot } from "./late.ts";
 
@@ -58,14 +58,13 @@ const TOLD: Readonly<Record<string, (f: Fight, foe: Foe, a: Act, end: Tried) => 
   },
   noHolding: () => ({ dots: 1 }),
 };
-/** One act of a foe in the words of the fight, whatever holds the foe. `arms`: her hands count: whom they break this turn is not there when somebody is called. */
-const OURS: Readonly<Record<string, string>> = { crate: "container", wreck: "wreck", shell: "slug" };
 /** What it takes and what it leaves with is ours: "Takes Container." is how a machine talks (2026-12-22; both lines were asked for so by the lead). */
 function spoils(s: State, x: Foe, a: Act): string | null {
-  if (a.t === "seize") { const it = s.things.find((q) => q.id === a.id); return it === undefined ? null : `Takes your ${OURS[it.kind] ?? "container"}.`; }
+  if (a.t === "seize") { const it = s.things.find((q) => q.id === a.id); return it === undefined ? null : `Takes your ${inWords(door.known, it)}.`; }
   const has = a.t === "leave" ? (s.foes.find((q) => q.id === x.id)?.has ?? []) : [];
-  return has.length === 0 ? null : has.length > 1 ? "Leaves with all it took." : `Leaves with your ${OURS[has[0]!.kind] ?? "container"}.`;
+  return has.length === 0 ? null : has.length > 1 ? "Leaves with all it took." : `Leaves with your ${inWords(door.known, has[0]!)}.`;
 }
+/** One act of a foe in the words of the fight, whatever holds the foe. `arms`: her hands count: whom they break this turn is not there when somebody is called. */
 const actOf = (f: Fight, x: Foe, a: Act, arms = false): string => spoils(state(f), x, a) ?? door.ask({ ...state(f), ...(arms ? {} : { arms: [] }), foes: state(f).foes.map((q) => (q.id === x.id ? { ...q, acts: [a], still: 0, kept: 0, thin: null } : q)) } as unknown as State).tell(x.id).now ?? "";
 
 /** A part as it has grown. */
@@ -233,7 +232,10 @@ const putsOff = (kind: string): string | null => { const k = KINDS[kind], late =
 const putOffBy = (f: Fight): string => f.foes.flatMap((x) => putsOff(x.kind) ?? []).join(" ");
 /** What can still be done with a container or a wreck, now, by what the fight allows (asked for so, 2026-12-24). */
 const canBe = (f: Fight, id: string): string => {
-  const all = may(f), of = (verb: string): boolean => all.some((key) => key.startsWith(`${verb}:${id}:`));
+  const all = may(f), of = (verb: string): boolean => all.some((key) => key.startsWith(`${verb}:${id}:`)), n = thingOf(f, id)?.n ?? 0, hit = open(f, rules);
+  // Of one that a hand has already: where it can stand, and what it takes there (asked for so, 2026-12-24).
+  const stands = !of("put") ? "" : hit === null || !all.includes(`put:${id}:${hit.rib}`) ? "It can stand in front of a bay." : `In front of the bay that is hit it takes ${n >= hit.n ? "all" : n} of the ${hit.n}.`;
+  if (stands !== "") return [stands, of("throw") ? `It can be thrown${of("stow") ? ", or stowed in a free cubicle" : ""}.` : of("stow") ? "It can be stowed in a free cubicle." : ""].filter((q) => q !== "").join(" ");
   return of("throw") ? `It can be thrown${of("stow") ? ", or stowed in a free cubicle" : ""}.` : of("stow") ? "It can be stowed in a free cubicle." : all.some((key) => key.startsWith("grab:") && key.endsWith(`:${id}`)) ? "A hand can take it." : "";
 };
 /** What a hand that waits will do with this, or has it for (asked for so, 2026-12-24). */
@@ -310,6 +312,7 @@ export const rules: Rules = {
     return id === undefined ? "" : tongue.name(id);
   },
   who: (kind) => tongue.name(kind),
+  noun: (x) => inWords(door.known, x as EngineThing),
   notice(f, foe, end) {
     let texts = noticed.get(foe);
     if (texts === undefined) noticed.set(foe, (texts = new Map()));

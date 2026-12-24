@@ -169,6 +169,15 @@ test("the ships of a new fight wait until the doors over her back have begun to 
   }
 });
 
+// "Drag the hand onto the ship" stood there for three seconds with no hand and no other ship (2026-12-24).
+test("a fight says that its hands and its ships are here only once she is, and they are in their places", async () => {
+  const s = board({ hand: ["palm"], foes: ["picket"], turn: 1 }), stage = up(1728, 934, false, false), seen = stage as unknown as { p(id: string): Spot; home: ReadonlyMap<string, Spot> }, see = s as unknown as Fight; let clock = 0, early = 0;
+  expect(stage.here, "nothing is shown yet").toBe(false); coming = true; stage.show({ see, next: see, played: null, clock: () => null, legal: new Set(keys(K, s, true)) }); await opens(stage);
+  for (let i = 0; i < 60; i++) frame?.((clock += 16)); expect(stage.here, "she herself is still coming").toBe(false); coming = false;
+  for (let i = 0; i < 1000 && !stage.here; i++) { frame?.((clock += 16)); const { x, y } = seen.p("f1"), to = seen.home.get("f1")!; if (stage.here && Math.hypot(x - to.x, y - to.y) > 60) early++; }
+  expect([stage.here, early]).toEqual([true, 0]); stage.dispose();
+});
+
 // Pressed while her doors still stood open, "End the turn" let blows fall on them from ships that were not there yet (2026-12-23).
 test("what is pressed in a new fight waits until her doors are shut and the ships are in their places, and in one that goes on it waits for nothing", async () => {
   for (const turn of [1, 2]) {
@@ -1214,6 +1223,7 @@ test("a caught ship goes to the bay its middle is over, wherever it is taken hol
     for (const at of holds) for (let rib = 0; rib < 5; rib++) {
       const say = `${w}, ${what} taken at ${Math.round(at.x)},${Math.round(at.y)} for bay ${rib}`, p = { ...seam.p(id) }, from = { x: p.x + at.x, y: p.y + at.y }, to = seam.frontOf(rib); if (from.y < 40 * k || from.x < 0) continue;
       /* its hook and its tail too, outside its ring (by both of them nothing happened, 2026-12-24) */ expect(seam.under(from), say).toBe(id);
+      /* pointed at it shows them already: a wreck stayed in the hand beside a bay that was hit (asked for so, 2026-12-24) */ if (!phone) { stage.move(from); draws(2); expect([...seam.framed].sort(), `${say}, pointed at`).toEqual([1, 3]); }
       const had = done.length; stage.down(from); draws(1); expect([...seam.framed].sort(), say).toEqual([0, 1, 2, 3, 4]);
       for (const [hit, n] of [[1, "7"], [3, "9"]] as const) { const f = seam.frontOf(hit); expect(written.some((q) => q.s === n && Math.abs(q.x + q.w / 2 - f.x) < 60 * k && Math.abs(q.y + q.h / 2 - row.y) < 8 * k), `${say}: ${n} is in its frame`).toBe(true); }
       // Its middle a third of a bay beside the middle of that one, and a little over the row.
@@ -1257,12 +1267,30 @@ test("a hand that stowed lies over its bay while it has had its act, and from th
     let s = board({ hand: ["palm:4", "palm:3", "palm:3"], deck: Array.from({ length: 9 }, () => "palm"), foes: ["picket"], crates: 4, turn: 2, things: [{ kind: "crate", n: 8, in: "a0" }] }), what = keys(K, s).find((q) => q.startsWith("stow:"))!; const id = s.arms[0]!.on!, bay = Number(what.split(":")[2]);
     cargo = new Map([[`cubicle:${bay}`, { x: standsAt(bays!, bay).x * k, y: standsAt(bays!, bay).y * k }]]);
     const tell = (it: string): string => { const { words: says, now = "" } = rules.tell(s as unknown as Fight, it)!; return `${says} ${now}`.trim(); }, a0 = (): { readonly grip: number } => s.arms.find((a) => a.id === "a0")!, place = (): Spot => seen.home.get("a0")!;
-    await lies(stage, s); expect(tell(id), "what is held").toBe("It can be thrown, or stowed in a free cubicle.");
+    await lies(stage, s); expect(tell(id), "what is held").toContain("It can be thrown, or stowed in a free cubicle.");
     s = step(K, s, what).state; await lies(stage, s); const lay = place(); expect(seen.overBay(a0())?.palm, "it lies there").toMatchObject({ x: lay.x, y: lay.y }); expect(tell("a0")).toBe("It has had its act. It stays, and can act again next turn."); expect(tell(id), "another hand may take it").toBe("A hand can take it.");
     s = step(K, s, "end").state; await lies(stage, s); const row = s.arms.map((a) => seen.home.get(a.id)!), hangs = place(); expect(keys(K, s, true).some((q) => q.startsWith("grab:a0:")), "it can act").toBe(true);
     expect(seen.overBay(a0()), `${w}`).toBe(null); expect(row.every((p) => Math.abs(p.y - hangs.y) < 60 * k), `${w}: in one row, ${row.map((p) => Math.round(p.y))}`).toBe(true); expect(hangs.y, `${w}: under her`).toBeGreaterThan(lay.y + 100 * k);
     expect(stage.under(seen.p("a0")), `${w}`).toBe("a0"); expect(tell("a0")).toBe("It can act again. It stayed after stowing, so no new hand came for it."); stage.dispose();
   } } finally { herBack.at = herBack.belly = () => null; }
+});
+
+// On a phone the 3 of a hand lay on the 18 of the blow, at 13 of 52 kinds of ship with three hands on them (found on the page, 2026-12-24): the blow was not among what a grip keeps clear of.
+test("on a phone the grip of no hand on a ship lies on what that ship strikes with, and it keeps its place while the ship rocks", async () => {
+  const wrong: string[] = []; let blows = 0; rests = painted = whole = true;
+  try {
+    for (const kind of Object.keys(KINDS)) {
+      const s = board({ hand: ["palm:3", "palm:4", "palm:2"], deck: ["palm"], foes: [kind], crates: 4, turn: 3, on: { a0: "f1", a1: "f1", a2: "f1" } }), stage = up(844, 390, true), seen = stage as unknown as { p(id: string): Spot; onWrist(a: object): Spot | null; arms: { along?: (id: string, far: number) => Spot }; icons: readonly { readonly id: string; readonly icon?: string; readonly x: number; readonly y: number; readonly w: number; readonly h: number }[]; incoming: ReadonlyMap<string, Spot> };
+      // As the painted arms have it: beside the wrist, and from there down to her.
+      heel = (id) => { const q = seen.p(id); return { x: q.x + 15, y: q.y + sway }; }; seen.arms.along = (id, far) => { const q = seen.p(id); return { x: q.x - 0.2 * far, y: q.y + 8 + far + sway }; }; let sway = 0;
+      await lies(stage, s); for (let i = 5; i < 9; i++) frame?.(i * 16);
+      const at = s.arms.map((a) => seen.onWrist(a)!), signs = [...seen.incoming].filter(([id]) => /^xf1\.[a-z]+$/.test(id)); blows += signs.length;
+      for (const [id, q] of signs) for (const [i, g] of at.entries()) if (Math.abs(g.x - q.x) < 14 && Math.abs(g.y - q.y) < 10) wrong.push(`${kind}: the grip of a${i} at ${Math.round(g.x)},${Math.round(g.y)} on ${id} at ${Math.round(q.x)},${Math.round(q.y)}`);
+      let was = at; for (let i = 9; i < 40; i++) { const had = sway; sway = 4 * Math.sin(i / 3); frame?.(i * 16); const now = s.arms.map((a) => seen.onWrist(a)!); now.forEach((q, n) => { if (Math.hypot(q.x - was[n]!.x, q.y - sway - was[n]!.y + had) > 8) wrong.push(`${kind}: the grip of a${n} hops from ${Math.round(was[n]!.x)},${Math.round(was[n]!.y)} to ${Math.round(q.x)},${Math.round(q.y)}`); }); was = now; }
+      stage.dispose();
+    }
+  } finally { rests = painted = whole = false; heel = null; }
+  expect(blows).toBeGreaterThan(20); expect(wrong).toEqual([]);
 });
 
 // "I pointed at nine places: the same sign, or nothing" (a stranger at the first boss, 2026-12-24), and a throw that came late was nowhere spoken of.
@@ -2899,6 +2927,30 @@ test("on a desk no word of a fight has letters under 14 pixels, nor under 16 in 
   expect([...wrong]).toEqual([]);
   // And nearly always there is a place for it.
   expect(notes / asked).toBeGreaterThan(0.95);
+});
+
+// At 844 by 390 and at 1180 by 820 no line found room at all, because none may stand in her column and the narrowest was 174 wide (2026-12-24).
+test("in a small window what is said in a fight finds room as well, on no word, no hand, no ship and not on her", async () => {
+  const wrong = new Set<string>(); let notes = 0, asked = 0, seen!: { p(id: string): Spot; radius(id: string): number; z: number };
+  heel = (id) => { const q = seen.p(id); return { x: q.x - 24 * seen.z, y: q.y + 62 * seen.z }; }; rests = painted = whole = true;
+  try {
+    for (const [w, h, phone] of [[844, 390, true], [1024, 768, false], [1180, 820, false]] as const) for (const [foes, hands, on] of [[["picket"], 3, {}], [["picket", "picket"], 5, { a0: "f1" }], [["picket", "cutter", "monitor"], 5, {}], [["greaser", "picket"], 4, { a1: "w2" }]] as readonly (readonly [readonly string[], number, Readonly<Record<string, string>>])[]) {
+      const s = board({ hand: ["palm", "greatArm", "palm", "sling", "palm"].slice(0, hands), foes, on, crates: 6, turn: 2, wounds: { 2: 4 } }), stage = phone ? up(w, h, true) : up(w, h); seen = stage as unknown as typeof seen;
+      const { under } = lying(w, h), along = (x: number): boolean => x > 0.2 * w && x < 0.8 * w; herBack.at = (x) => (along(x) ? under(x).y : null); herBack.belly = (x) => (along(x) ? under(x).y + 0.12 * w : null); await lies(stage, s);
+      // As many lines as sixty letters need in each width, as they are written there.
+      const note = [250, 196, 174, 150, 128, 112].map((wide) => (phone ? { w: wide, h: 11 + 17 * Math.ceil((60 * 7.2) / (wide - 22)) } : { w: wide, h: 15 + 22 * Math.ceil((60 * 9.2) / (wide - 30)) }));
+      const palms = s.arms.map((a) => ({ ...seen.p(a.id), r: stage.palm(a.id) })), ships = s.foes.map((f) => ({ ...seen.p(f.id), r: 0.5 * seen.radius(f.id) }));
+      for (const about of [...s.foes.map((f) => f.id), ...s.arms.map((a) => a.id), "w0", "w2"]) {
+        asked++; const n = stage.notes({ ...seen.p(about), r: 0 }, note, null); if (n === null) continue; notes++; const size = note[n.nth]!, on = `${w}, ${foes.join()}: a line about ${about} lies`;
+        for (const q of written) if (Math.min(n.x + size.w, q.x + q.w) - Math.max(n.x, q.x) > 1 && Math.min(n.y + size.h, q.y + q.h) - Math.max(n.y, q.y) > 1) wrong.add(`${on} on "${q.s}"`);
+        for (const [what, all] of [["a hand", palms], ["a ship", ships]] as const) if (all.some((q) => Math.hypot(Math.max(n.x - q.x, 0, q.x - n.x - size.w), Math.max(n.y - q.y, 0, q.y - n.y - size.h)) < q.r)) wrong.add(`${on} on ${what}`);
+        if (n.x < 0.8 * w && n.x + size.w > 0.2 * w) { const back = under(Math.max(0.2 * w, n.x)).y; if (n.y < back + 0.1 * w && n.y + size.h > back + 0.02 * w) wrong.add(`${on} on her`); }
+        if (n.x < 0 || n.y < 0 || n.x + size.w > w || n.y + size.h > h) wrong.add(`${on} beyond the page`);
+      }
+      stage.dispose();
+    }
+  } finally { rests = painted = whole = false; heel = null; herBack.at = herBack.belly = () => null; }
+  expect([...wrong]).toEqual([]); expect(notes / asked).toBeGreaterThan(0.9);
 });
 
 // They stood over her raised hands, with what was done to them, until the next page (2026-12-23).

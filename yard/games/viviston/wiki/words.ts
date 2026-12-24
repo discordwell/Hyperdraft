@@ -1,6 +1,7 @@
 // What the wiki says that the game does not: its headings, and the sentences around the game's numbers. It speaks to the player, "you", and a question asks as "I" (decided by the lead, 2026-12-24). No number is
 // written here; each comes in from the data the rules read.
 
+import { UNDOES } from "../client/words.ts";
 import type { Book } from "../rules/book.ts";
 
 const s = (n: number, one: string, more = `${one}s`): string => `${n} ${n === 1 ? one : more}`;
@@ -47,6 +48,7 @@ export const BOOK = {
   page: "Open its page",
   signs: "The signs on this page", whole: "The whole wiki", take: "Take",
   tutorial: "Tutorial",
+  asked: "Questions",
 } as const;
 
 export const PARTS_SAY = {
@@ -153,6 +155,8 @@ export const STOPS_SAY = {
 } as const;
 
 /** What a choice at a signal does beyond its price and its gain. */
+/** Where a container goes that a hand takes out of its cubicle, said on the page of the container and on that of the grab (asked for so, 2026-12-24). */
+export const OUT = "Taken out of its cubicle, it stands in front of that bay. If nothing comes there, it goes to the unguarded bay that is struck hardest.";
 /** The number a whole way is planned for: said wherever a light or the last fight stands (the lead, 2026-12-22). */
 export const CITY = {
   lights: 12, containers: 7, turn: (relights: number): number => CITY.lights + CITY.containers * relights,
@@ -184,10 +188,10 @@ export const ODDS_SAY = {
   grown: "Parts grown there", less: "One less", more: "One more", earlier: "Earlier", later: "Later", out: "Take it out", whole: "The whole way",
   relit: (n: number): string => `Each container still aboard lights ${count(n)} again as you come to the last stop. They are left out here.`,
   hardFirst: "A prison ship never stands beside the way in: another stop comes before it.",
-  days: "Days", left: "Lights left", harder: "Their blows", drawing: "Drawing charts",
-  range, plus: (lo: number, hi: number): string => (hi === 0 ? "as they are" : `${lo === hi ? `${lo}` : `${lo} to ${hi}`} harder`),
+  days: "Days", left: "Lights left", harder: "Each ship's first blow", drawing: "Drawing charts",
+  range, plus: (lo: number, hi: number): string => (hi === 0 ? "as it is" : `${lo === hi ? `${lo}` : `${lo} to ${hi}`} larger`),
   city: "Lights when the last fight begins, before the containers light theirs", still: "Still lit",
-  mark: (lights: number, harder: number): string => `${lights}: ${harder} harder`,
+  mark: (lights: number, harder: number): string => `${lights}: +${harder}`, adds: (n: number): string => `+${n}: each ship's first blow of a turn is ${n} larger`,
   made: (n: number): string => `Days are those of the quickest way found through these stops, in any order, on ${n} charts of each act, with a day for the first thing done in each drift. The slowest and the quickest tenth are left out.`,
   extra: (x: number, act: string): string => `On ${percent(x)} of the charts of ${inline(act)} one more stop lies in the way and has to be made too.`,
   dark: (cost: number, relights: number): string => `${CITY.say(relights)} At 0 lights no light burns the last ship, and each day costs ${cost} blood.`,
@@ -223,10 +227,12 @@ type N = {
   readonly eat: readonly number[]; readonly strip: number; readonly heal: number; readonly feed: { readonly blood: number; readonly containers: number; readonly days: number; readonly upTo: number }; readonly mend: number; readonly dark: number; readonly softer: number;
   /** What every blow of theirs is multiplied by, act by act, and every hull. */
   readonly strikes: readonly number[]; readonly hulls: readonly number[];
-  /** At so many lights or fewer, every shot of theirs hits so much harder. */
+  /** At so many lights or fewer, the first blow of each of them in a turn is so much harder. */
   readonly siege: readonly { readonly lights: number; readonly harder: number }[];
   readonly shows: { readonly fight: number; readonly hard: number; readonly boss: number }; readonly weight: readonly [number, number, number]; readonly furthered: readonly number[]; readonly acts: readonly string[];
   readonly relights: number; readonly lifeboat: number; readonly grown: number; readonly crate: number; readonly arms: number; readonly armKinds: number; readonly noPerson: number; readonly home: number; /** How many parts she sets out with, and which: "Palm ×4, ...". */ readonly starters: number; readonly outset: string;
+  /** The great one that is many ships, in the middle of a sentence. */
+  readonly many: string;
 };
 export type Rule = { readonly id: string; readonly group: "her" | "after" | "sea" | "run"; readonly name: string; readonly forms: readonly string[]; readonly short: string; readonly more: readonly string[]; readonly mark: string; /** Its sign on a page in two to six words (`signs.ts`). */ readonly brief?: string };
 export const GROUPS_SAY = { her: "You", after: "After a fight", sea: "On the chart", run: "The run" } as const;
@@ -234,7 +240,7 @@ export const GROUPS_SAY = { her: "You", after: "After a fight", sea: "On the cha
 export const RULES = (n: N): readonly Rule[] => [
   { id: "blood", group: "her", mark: "blood", name: "Blood", brief: "Your blood; at 0 you die", forms: ["blood"], short: "Your health. At 0 the run is over.", more: [`You set out with ${n.start.blood}, which is also the most you can have until something raises it.`, "Outside a fight nothing takes the last of it."] },
   { id: "rack", group: "her", mark: "rack", name: "Cubicle", forms: ["cubicles?", "racks?"], short: "Room in your side for one container, or for one part that joined you after you set out.", more: [`You have ${n.start.racks}.`, "When a part joins and no cubicle is empty, you choose what is cut loose for it: a container, or a part that joined you before."] },
-  { id: "container", group: "her", mark: "box", name: "Container", brief: "Containers aboard, to throw or pay", forms: ["containers?"], short: "Feedstock: what bodies are grown from and fed on. You pay with it at docks, throw it in fights, and deliver what is left.", more: [`You set out with ${n.start.containers}.`, `In a fight each has the number ${n.crate}: what it stops when it is struck, and what it does when it is thrown.`, "Taken out of its cubicle, it stands in front of that bay. If nothing comes there, it goes to the unguarded bay that is struck hardest.", "One that finds no empty cubicle is lost.", CITY.say(n.relights)] },
+  { id: "container", group: "her", mark: "box", name: "Container", brief: "Containers aboard, to throw or pay", forms: ["containers?"], short: "Feedstock: what bodies are grown from and fed on. You pay with it at docks, throw it in fights, and deliver what is left.", more: [`You set out with ${n.start.containers}.`, `In a fight each has the number ${n.crate}: what it stops when it is struck, and what it does when it is thrown.`, OUT, "One that finds no empty cubicle is lost.", CITY.say(n.relights)] },
   { id: "part", group: "her", mark: "her", name: "Part", forms: ["parts?"], short: "One of your hands in a fight, and a piece of your body.", more: [`You set out with ${n.starters}: ${n.outset}. Those take no cubicle; every later one takes one.`, "Some are cut out of ships, some you grow yourself.", "Every later one leaves a piece of itself on the strip along your middle, from your tail forward."] },
   { id: "arm", group: "her", mark: "hand", name: "Arm", forms: ["arms?"], short: "Room for one of your hands in a fight. You have as many hands out at once as you have arms.", more: [`You set out with ${n.start.arms}. At the way out of each act but the last you choose one more, of ${n.armKinds} kinds. Those do something for the hand that is in them.`, "A kind you passed over does not come back.", "In a wreck field they are what you carry with."] },
   { id: "further", group: "her", mark: "own", name: "Make better", forms: ["[Mm]a(?:kes?|de) (?:(?:a|one) (?:part|hand) )?better", "gets? better"], short: "A part gets better for good, once, in one of two ways. You see both before you choose.", more: ["In the drift it takes days, with a surgeon at a dock it takes containers.", `Parts can be found that far along already, away from the docks: ${n.acts.flatMap((a, i) => ((n.furthered[i] ?? 0) > 0 ? [`${percent(n.furthered[i] as number)} of them in ${a.replace(/^The/, "the")}`] : [])).join(", ")}.`] },
@@ -244,15 +250,15 @@ export const RULES = (n: N): readonly Rule[] => [
   { id: "strip", group: "after", mark: "box", name: "Strip", forms: ["strips?", "stripp(?:ed|ing)"], short: `Turn a wreck into ${s(n.strip, "container")}.`, more: ["It needs an empty cubicle."] },
   { id: "rarity", group: "after", mark: "grain", name: "Common, uncommon, rare", forms: ["common", "uncommon", "rare"], short: "How often a part is shown, against the others in the same list.", more: [`For every ${n.weight[0]} times a common part comes up, an uncommon one comes up ${n.weight[1]} times and a rare one ${n.weight[2]}.`] },
   { id: "light", group: "sea", mark: "lamp", name: "Light", brief: "Lights left, one fewer each day", forms: ["lights?", "lit"], short: "A part of Viviston, the city you deliver to, that still has power. One goes out each day.", more: [`${n.start.lights} are lit when you set out.`, CITY.say(n.relights), `More than ${n.start.lights} are never lit.`, `When none is left, none burns the last ship, and each day costs ${n.dark} blood.`] },
-  { id: "siege", group: "sea", mark: "lamp", name: "Harder blows", brief: "First blow of each ship harder", forms: ["siege"], short: `The fewer lights are left, the larger the first blow of each ship in a turn is: ${list(n.siege.map((x) => `${x.harder} more at ${x.lights}`))}.`, more: ["It is so for every ship, in every act, for the rest of the run.", ...n.strikes.flatMap((x, i) => { const hull = (n.hulls[i] ?? 1) - 1; return x === 1 && hull === 0 ? [] : [`However many lights are left, in ${inside(n.acts[i] ?? "")} ${grows({ harder: x - 1, hull }, "every blow is", "every hull is")} than in ${inside(n.acts[0] ?? "")}.`]; }), "What goes off is larger by it too. A burn does not."] },
+  { id: "siege", group: "sea", mark: "lamp", name: "Harder blows", brief: "First blow of each ship harder", forms: ["siege"], short: `The fewer lights are left, the larger the first blow of each ship in a turn is: ${list(n.siege.map((x) => `${x.harder} more at ${x.lights}`))}.`, more: [`It is so in every act, for the rest of the run, but not for ${n.many}: each of its ships strikes for as many as are loose.`, ...n.strikes.flatMap((x, i) => { const hull = (n.hulls[i] ?? 1) - 1; return x === 1 && hull === 0 ? [] : [`However many lights are left, in ${inside(n.acts[i] ?? "")} ${grows({ harder: x - 1, hull }, "every blow is", "every hull is")} than in ${inside(n.acts[0] ?? "")}.`]; }), "A ship that goes off hurts as much more. A burn stays as it is."] },
   { id: "day", group: "sea", mark: "day", name: "Day", brief: "Days since you set out", forms: ["days?"], short: "What falling from stop to stop and lying still cost. Each one puts out a light.", more: ["A lane takes 1 to 3 of them. The marks on it say how many."] },
   { id: "open-water", group: "sea", mark: "gate", name: "Open space", forms: ["open space"], short: "A stop you have made. Nothing is left there, and you pass it freely.", more: ["A stop you have not made cannot be passed by: getting there means making it."] },
   { id: "aboard", group: "sea", mark: "face", name: "Somebody aboard", forms: ["aboard"], short: "A person who works for you for the rest of the run. They take no cubicle.", more: ["A prison ship frees one, an escape pod has some to choose from, a dock has one who wants to come aboard.", "You can say no to whoever a prison ship or a signal brings. What the signal cost stays paid."] },
   { id: "home", group: "sea", mark: "home", name: "Leave a part", forms: ["[Ll]eaves? (?:a|one) part", "left (?:a|no|one) part", "part you left"], short: "One part stays behind for good.", more: [`Once at each dock. The first in a run costs nothing, the second ${s(n.home, "container")}, the third ${2 * n.home}, and so on.`, "One that you leave at a signal costs nothing there, and the next at a dock costs more for it.", "If it joined after you set out, its cubicle is empty again."] },
   { id: "away", group: "sea", mark: "day", name: "A hand away", forms: ["is away"], short: "A hand you have sent out is not with you, neither in a fight nor among your parts, until the day it is back.", more: ["It comes back by itself, as it was.", "Its cubicle is free while it is away. If none is free when it is back, something is cut loose for it, and you say what.", "You can send one out only while you have more parts than hands come in one turn.", "The bar says for how many days it is away. What the chart says of a fight is reckoned without it, or with it, if it is back by then."] },
-  { id: "difficulty", group: "run", mark: "hard", name: "Hard and Regular", forms: [], short: `On Regular every ship strikes for ${Math.round(n.softer * 100)}% less.`, more: ["Everything else is the same."] },
+  { id: "difficulty", group: "run", mark: "hard", name: "Hard and Regular", forms: [], short: `On Regular every ship strikes for ${Math.round(n.softer * 100)}% less.`, more: [`On Regular you can ${UNDOES.replace(/^U/, "u").replace(/\.$/, "")}. On Hard Undo stops at the last time you saw something new.`, "Everything else is the same."] },
   { id: "between", group: "run", mark: "go", name: "Between two acts", forms: [], short: `${share(n.mend).replace(/^./, (c) => c.toUpperCase())} of the blood you are missing comes back.`, more: ["The next act has a chart of its own, and what was left behind is out of reach."] },
-  { id: "undo", group: "run", mark: "undo", name: "Undo", forms: ["undo"], short: "Takes back the last thing you did, as many times as you like.", more: ["It stops at the last time you saw something new: a roll, a stop, a draw."] },
+  { id: "undo", group: "run", mark: "undo", name: "Undo", forms: ["undo"], short: "Takes back the last thing you did, as many times as you like.", more: [`On Regular you can ${UNDOES.replace(/^U/, "u").replace(/\.$/, "")}, over ends of turns, whole fights, stops and a lost run. While no boss is beaten yet, that is the start of the run.`, "On Hard it stops at the last time you saw something new: a new stop, new hands, the end of a turn."] },
 ];
 export const BEGINS = {
   group: "How the next fight begins", twice: "If you have it twice, the second is for the fight after that.", price: (n: number): string => (n === 1 ? "A choice at a signal costs this." : "Some choices at a signal cost this."), gain: (n: number): string => (n === 1 ? "A choice at a signal gives this." : "Some choices at a signal give this."), found: (what: readonly string[]): string => `${list(what, "or")} in a wreck field gives this.`,
@@ -283,33 +289,10 @@ export const HANDS_BY = (c: number, u: number, r: number): string => `A common p
 
 /** How many kinds of arm the way out shows (`ARMS` in rules/run.ts). */
 export const ARMS_SHOWN = 3;
-/** Which hand an arm from a boss has in it: an answer below, and on the pages of the arms that do something for that hand. */
+/** Which hand an arm from a boss has in it: an answer in questions.ts, and on the pages of the arms that do something for that hand. */
 export const WHICH_HAND = "Hands that come fill the arms you set out with first. Then you can choose: an empty hand that has not acted moves into it for nothing, and changes places with the one there, if that is empty and has not acted either.";
 
 /** The words on a press that shows what would give something away. */
 export const PRESS = { show: (what: string): string => `Show ${what}`, hide: (what: string): string => `Hide ${what}` } as const;
-
-/** What a player argues about, by the rule it stands with. test/wiki.test.ts plays each answer. */
-export const QUESTIONS = {
-  arm: [{ id: "which-hand", q: "Which hand is in an arm I chose at a way out? Can I say?", a: WHICH_HAND, also: ["seat move swap special davit boss"] }],
-  blood: [{ id: "die-outside", q: "Can I die outside a fight?", a: "No. Whatever happens there, 1 blood is left.", also: ["event kill dark lights"] }, { id: "over-full", q: "Can I heal past my most?", a: "No. What is left over is lost.", also: ["overheal max"] }],
-  rack: [{ id: "no-room", q: "A part joins and no cubicle is empty. What happens?", a: "You choose what is cut loose for it: a container, or a part that joined you before.", also: ["full cubicles replace swap"] }, { id: "all-parts", q: "What if every cubicle holds a part?", a: "Then one of them is cut loose for the new one, and you choose which. The parts you set out with cannot go.", also: ["full cubicles no containers"] }, { id: "starter-frees", q: "Does a part I set out with leave an empty cubicle when I leave it at a dock?", a: "No. It never had one.", also: ["remove starter"] }],
-  container: [{ id: "lost-box", q: "I take on more containers than I have room for. Do they wait?", a: "No. What finds no empty cubicle is lost.", also: ["overflow"] }],
-  wreck: [{ id: "one-fate", q: "Can I cut a part out of a wreck and eat the rest?", a: "No. One thing for each wreck.", also: ["both graft eat strip"] }],
-  further: [{ id: "twice", q: "Can a part be made better twice?", a: "No. Once, one way, unless somebody aboard says otherwise. Then it has both upgrades at once: all that both say, the higher grip and the smaller space.", also: ["upgrade again"] }],
-  "open-water": [{ id: "sail-past", q: "Can I pass a stop without making it?", a: "No. The way there stops at the first one you have not made.", also: ["skip a stop"] }, { id: "come-back", q: "Can I come back to a dock or to the drift?", a: "No. Once you leave, it is open space.", also: ["return shop"] }],
-  day: [{ id: "look-free", q: "Does looking into the drift cost a day?", a: "Only what you do there does. You can leave again at once.", also: ["rest cost"] }, { id: "more-each", q: "Does the second thing in the same drift cost more?", a: "Yes. 1 day, then 2, then 3.", also: ["heal twice"] }],
-  light: [{ id: "city-fires", q: "How hard does the city burn it in the last fight?", a: "For 1 with each light, at the end of every turn. It burns the last ship itself, whatever else is there. If nothing hurts that one, it burns the ship with the most hull.", also: ["damage city guns fire per turn"] }, { id: "dark-days", q: "What happens when the last light is out?", a: "You go on, and each day costs blood instead.", also: ["zero lights"] }, { id: "lit-again", q: "Are the containers gone that light the lights again?", a: "No. They stay aboard, and can still be thrown in the last fight.", also: ["containers last stop relight"] }],
-  grab: [{ id: "changes", q: "A hand holds something I no longer need held. Can it take something else in the same turn?", a: "Yes, if it has not acted yet: bring it straight there. If you let go first, it is limp.", also: ["move switch swap change release full"] }],
-  squeeze: [{ id: "breaks-first", q: "A ship breaks as the turn ends. Does it still strike?", a: "No. The hands work before the ships act.", also: ["dies before it shoots order"] }],
-  caught: [{ id: "last-grip", q: "A hand with 1 grip left is what catches a ship. Does the ship act this turn?", a: "No. Hands lose grip after the ships have acted.", also: ["tire order last turn"] }, { id: "squeeze-only", q: "A hand squeezes for more than its grip, or more than once a turn. Does it catch better for it?", a: "No. It catches with the number that stands on the hand, and only once. A card that makes a hand catch better says \"grip\" and not only \"squeeze\".", also: ["multiply times damage catch slow crush spur"] }],
-  wound: [{ id: "held-wound", q: "Does a wound bleed while a hand is on it?", a: "Yes, by what the hand has left of it.", also: ["bleed held closed"] }],
-  shot: [{ id: "too-small", q: "What stands at the bay is smaller than the blow. What then?", a: "It breaks, and the rest of the blow goes on into you.", also: ["overkill block pierce spill"] }],
-  throw: [{ id: "lives-through", q: "I throw a ship and it lives. Do I still hold it?", a: "No. It is free, and does what it showed.", also: ["thrown ship survives"] }, { id: "others-on-it", q: "Two hands hold the same container and one throws it. And the other?", a: "It has let go too, and is limp.", also: ["both hands throw"] }],
-  bleed: [{ id: "both-out", q: "The last ship breaks and my blood runs out as the same turn ends. Have I won?", a: "Yes. You have 1 blood left.", also: ["draw tie die win"] }],
-  scrape: [{ id: "caught-scrapes", q: "Does a caught ship still burn me?", a: "Yes, one of the few that burn at all. Its line says \"caught or not\", and it goes on until that ship breaks. A fruit that is picked burns no more.", also: ["graze blood held or not"] }],
-  pays: [{ id: "late-wreck", q: "The last ship breaks in my turn and its wreck drifts. Is it lost?", a: "Not until you end the turn. A hand that still has its act can take it.", also: ["loot last wreck"] }],
-  aboard: [{ id: "ask-twice", q: "I leave somebody in an escape pod. Can I meet them later?", a: "No. Nobody asks twice.", also: ["see again person refuse"] }, { id: "say-no", q: "Do I have to take whoever I free?", a: "No. You can say no to anybody, and it costs nothing more.", also: ["refuse person nobody prisoner"] }],
-} as const satisfies Readonly<Record<string, readonly { readonly id: string; readonly q: string; readonly a: string; readonly also: readonly string[] }[]>>;
 
 export const words = { s, list, range, share };

@@ -14,7 +14,7 @@ import type { DesignBox, Send, ViewProps } from "../../../packages/shell/src/gam
 import { ActionButton, UiButton } from "../../../packages/shell/src/ui/Button.tsx";
 import type { TipProps } from "../../../packages/shell/src/ui/Tip.tsx";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
-import { useOwnUndo } from "../../../packages/shell/src/ui/UndoButton.tsx";
+import { useOwnUndo, useWayBack } from "../../../packages/shell/src/ui/UndoButton.tsx";
 import { crewRow, cubicleWide, harderCard, lightsCard } from "./bar.ts";
 import { Does, Grip, Hide, InWreck, PartCard } from "./card.tsx";
 import { FourSigns } from "./corner.tsx";
@@ -154,15 +154,26 @@ export const Head = ({ children, under: line }: { readonly children: ReactNode; 
 
 export function Undo() {
   const store = useStore();
-  const depth = useSnap().shell.undoDepth;
+  const { undoDepth: depth, aheadDepth = 0, way } = useSnap().shell;
+  // Gone back to where the way begins there is still the way forward again.
+  const on = depth > 0 || aheadDepth > 0;
   // That there is nothing to undo, and why, is said when one points at it; the button itself is dull then (asked for so, 2026-12-23).
   // What one press takes back (asked for so, 2026-12-24), for it can go back over a page or a fight.
   const last = store.undoName();
-  const tip = useTip({ ...UNDO.can, line: depth === 0 ? `${UNDO[store.nothingToUndo()]}.` : last === null || last === "" ? UNDO.can.line : UNDO.names(last), key: "Ctrl+Z" });
+  const tip = useTip({ ...UNDO.can, line: depth === 0 ? `${UNDO[store.nothingToUndo()]}.` : last === null || last === "" ? UNDO.can.line : UNDO.names(last), key: "Ctrl+Z", ...(on ? { opens: UNDO.hold } : {}) });
   useOwnUndo();
+  // Held, right-clicked or pressed on its small arrow it opens the way back, a short press takes back one step (asked for so, 2026-12-24).
+  const { opened, open, ...hold } = useWayBack(on);
+  const both = on ? { ...hold, onPointerLeave: (e: PointerEvent<HTMLButtonElement>) => { hold.onPointerLeave?.(e); tip.onPointerLeave(e); }, onPointerMove: (e: PointerEvent<HTMLButtonElement>) => { hold.onPointerMove?.(e); if (e.pointerType === "mouse") tip.onPointerMove(e); } } : {};
+  const press = (e: MouseEvent<HTMLButtonElement>): void => {
+    if (opened()) return;
+    point.leave();
+    if (depth === 0 || (e.target as Element).closest("[data-way-arrow]") !== null) open(e.currentTarget); else store.send({ kind: "undo" });
+  };
   return (
-    <button type="button" className="hf-undo" {...tip} data-control="undo" disabled={depth === 0} onClick={() => { point.leave(); store.send({ kind: "undo" }); }}>
+    <button type="button" className="hf-undo" {...tip} {...both} data-control="undo" disabled={!on} aria-haspopup={on ? "menu" : undefined} aria-expanded={on ? way === true : undefined} onClick={press}>
       <Mark name="undo" size={18} /><b>{UNDO.word}</b>
+      {on && <i data-way-arrow=""><svg width={11} height={8} viewBox="0 0 11 8" aria-hidden="true"><path d="M0 0H11L5.5 8Z" fill="currentColor" /></svg></i>}
     </button>
   );
 }
@@ -338,7 +349,7 @@ function Lights({ purse, obs, will, small, shown }: { readonly purse: Purse; rea
       {/* Asked for so by the owner, 2026-12-24: here stands the picture of the city itself, small, with its number, and no row of lights: each light has a place of its own in it. */}
       <CityPicture w={small ? 58 : 84} shown={shown} of={obs.lightsMax} drawn={obs.city} lit={purse.lights} to={to} />
       <Turns now={purse.lights} then={will?.lights} />
-      {(now > 0 || then > 0) && <span className="hf-harder" {...why} data-turns={then > now}>{/* every blow, of both kinds */}<Icon id="edge" size={small ? 15 : 20} /><Icon id="block" size={small ? 15 : 20} /><b>+{then}</b></span>}
+      {(now > 0 || then > 0) && <span className="hf-harder" {...why} data-turns={then > now}>{/* a ship's first blow of a turn, of either kind */}<Icon id="edge" size={small ? 15 : 20} /><Icon id="block" size={small ? 15 : 20} /><b>+{then}</b></span>}
     </span>
   );
 }

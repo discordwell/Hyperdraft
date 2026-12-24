@@ -10,12 +10,18 @@ const [A, B] = ["var(--sign)", "var(--signShade)"];
 const DISC = "var(--disc, var(--game-chalk))", RIM = "var(--rim, #84557c)";
 const FOUGHT_IN = { "--sign": "var(--red, var(--game-hurt))", "--signShade": "var(--redShade, #7d1f2b)" } as CSSProperties;
 const ELSE_IN = { "--sign": "var(--slate, #525f7d)", "--signShade": "var(--slateShade, #38415a)" } as CSSProperties;
+/** Those with no painting, as text, for the lines of the way back too (`way.ts`), which take no element: in a square of 48. */
+export const SIGN_PATHS: Partial<Readonly<Record<StopKind, string>>> = {
+  gate: '<path d="M8 5H14V43H8ZM34 5H40V43H34Z" fill="var(--sign)" /><path d="M12 5H14V43H12ZM38 5H40V43H38Z" fill="var(--signShade)" />',
+  boss: '<path d="M3 3H8.5V45H3ZM39.5 3H45V45H39.5Z" fill="var(--sign)" /><path d="M24 6L20.6 19L11 33L19.4 31L21 38L24 34.6Z" fill="var(--sign)" /><path d="M24 6L27.4 19L37 33L28.6 31L27 38L24 34.6Z" fill="var(--signShade)" />',
+};
+const Drawn = ({ of }: { readonly of: StopKind }) => <g dangerouslySetInnerHTML={{ __html: SIGN_PATHS[of] ?? "" }} />;
 /** In a square of 48. The light comes from the left: what is turned from it is the darker plane. */
 const SIGNS: Readonly<Record<StopKind, ReactNode>> = {
-  gate: <><path d="M8 5H14V43H8ZM34 5H40V43H34Z" fill={A} /><path d="M12 5H14V43H12ZM38 5H40V43H38Z" fill={B} /></>,
+  gate: <Drawn of="gate" />,
   fight: <><path d="M24 2L19 19L4 37L17 34L20 43L24 38Z" fill={A} /><path d="M24 2L29 19L44 37L31 34L28 43L24 38Z" fill={B} /></>,
   hard: <><path d="M17 41V33L20 29H28L31 33V41ZM20 17L24 14L28 17V23L24 26L20 23Z" fill={B} /><path d="M5 5H43V43H5ZM10 10V38H38V10Z" fill={A} fillRule="evenodd" /><path d="M14 8H17V40H14ZM22.5 8H25.5V40H22.5ZM31 8H34V40H31Z" fill={A} /></>,
-  boss: <><path d="M3 3H8.5V45H3ZM39.5 3H45V45H39.5Z" fill={A} /><path d="M24 6L20.6 19L11 33L19.4 31L21 38L24 34.6Z" fill={A} /><path d="M24 6L27.4 19L37 33L28.6 31L27 38L24 34.6Z" fill={B} /></>,
+  boss: <Drawn of="boss" />,
   port: <><path d="M22.2 1H25.8V9H40V20H36.4V12.6H11.6V20H8V9H22.2Z" fill={B} /><path d="M2 20H46V44H2Z" fill={A} /><path d="M7 24H8.8V40H7ZM13.4 24H15.2V40H13.4ZM19.8 24H21.6V40H19.8ZM26.2 24H28V40H26.2ZM32.6 24H34.4V40H32.6ZM39 24H40.8V40H39Z" fill={DISC} /></>,
   quiet: <><path d="M28 5A19 19 0 1 0 43 31A16 16 0 0 1 28 5Z" fill={A} /><path d="M43 31A19 19 0 0 1 12 38.4A21 21 0 0 0 43 31Z" fill={B} /><path d="M37 7L39.2 11.8L44 14L39.2 16.2L37 21L34.8 16.2L30 14L34.8 11.8Z" fill={A} /></>,
   lifeboat: <>{[2, 17.5, 33].map((x) => <g key={x} transform={`translate(${x} 0)`}><path d="M0 11Q0 4 6.5 4T13 11V37Q13 44 6.5 44T0 37Z" fill={A} /><path d="M6.5 4Q13 4 13 11V37Q13 44 6.5 44Z" fill={B} /><path d="M6.5 11A3.6 3.6 0 1 0 6.5 18.2A3.6 3.6 0 1 0 6.5 11Z" fill={DISC} /></g>)}</>,
