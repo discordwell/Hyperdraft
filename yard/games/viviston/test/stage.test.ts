@@ -2343,6 +2343,19 @@ test("in the new look the missiles a ship is about to let go are one sign at it,
   const { list } = beats(step(K, s, "end").events as readonly Ev[]), goes = list.filter(({ e }) => e.t === "lob").map(({ at }) => at); expect(goes).toHaveLength(3); expect(goes[1]! - goes[0]!).toBeGreaterThan(60); expect(goes[2]! - goes[0]!).toBeLessThan(260);
 });
 
+// It sank a little where it hung, burst up there, and its number stood on her roof a moment later (asked for so, 2026-12-23).
+test("a missile that lands goes down into its bay, faster and faster, and bursts there with its blow; several land one close after another", async () => {
+  rests = painted = whole = true; const ribs = [0, 2, 4], s = board({ hand: ["palm"], foes: [{ kind: "greaser", hull: 90, acts: [] }], things: ribs.map(() => ({ kind: "shell" as const, n: 7 })), blood: 60, turn: 2 }), see = s as unknown as Fight; s.things.forEach((q, i) => { Object.assign(q, { land: ribs[i], left: null, by: "f1", memo: { blunt: 1 } }); });
+  const stage = up(1440, 800, false, false), its = stage as unknown as { p(id: string): Spot; view: Fight }; await lies(stage, s); const done = step(K, s, "end"), next = done.state as unknown as Fight, ids = s.things.map((q) => q.id), from = ids.map((id) => ({ ...its.p(id) })), way = new Map<string, Spot[]>(), gone: number[] = [];
+  let clock = 0, t = 9000; stage.show({ see, next, played: { n: 1, key: "end", events: done.events as readonly Ev[] }, clock: () => clock, legal: new Set() });
+  for (; clock < 1500 && gone.length < 3; clock += 16) { frame?.((t += 16)); ids.forEach((id, i) => { if (its.view.things.some((q) => q.id === id)) way.set(id, [...(way.get(id) ?? []), { ...its.p(id) }]); else gone[i] ??= clock; }); }
+  ids.forEach((id, i) => {
+    const all = way.get(id)!, end = all.at(-1)!, roof = stage.dents(ribs[i]!), far = (a: Spot, b: Spot): number => Math.hypot(a.x - b.x, a.y - b.y), whole = far(from[i]!, roof), steps = all.map((p, k) => (k === 0 ? 0 : far(p, all[k - 1]!))), last = steps.slice(-8);
+    expect(far(end, roof), "it is there when it bursts").toBeLessThan(0.2 * whole); expect(last.at(-1)!, "faster and faster").toBeGreaterThan(1.5 * last[0]!);
+  });
+  expect(gone[2]! - gone[0]!).toBeLessThan(300); stage.dispose();
+});
+
 // "One swing along her side that lands in each bay in turn, not one swing for the first. Strewn: each its own" (asked for so, 2026-12-23).
 test("blows on bays side by side are one swing along her, that lands in each of them in turn; strewn ones are each its own", () => {
   const told = (ribs: readonly number[]): readonly Ev[] => ribs.map((rib) => ({ t: "wound", by: "f1", rib, n: 5 })), of = (ribs: readonly number[]): readonly (readonly [number, boolean])[] => { const { events, sweeps } = gathered(told(ribs)); return events.map((e) => [e.rib as number, sweeps.has(e)]); };
