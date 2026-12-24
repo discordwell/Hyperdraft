@@ -13,6 +13,7 @@ import type { Does } from "./skin/light.ts";
 import { AHEAD, AT, DEED, DOES, PACE, PLACES, WARMED, doneSaid, moodBehind, moodOf } from "./skin/light.ts";
 import { healthOf, tellsOf } from "./skin/tells.ts";
 import { ScenePanel } from "../../../packages/shell/src/ui/Frame.tsx";
+import { undoStands } from "../../../packages/shell/src/ui/UndoButton.tsx";
 import { foesAhead, placesAhead } from "./ahead.ts";
 import { BETWEEN } from "./art.tsx";
 import type { Model, MothObs, Shape } from "./engine.tsx";
@@ -69,7 +70,7 @@ function Corner({ box, model }: Props) {
   const o = pageObs(model);
   if (o === null) return null;
   const cards = o.screen.view === "encounter" ? o.owned.length : model.view?.deck?.length ?? o.owned.length;
-  return <Quay box={box} cards={cards} map={o.run.map === undefined ? null : onChart(model) ? "here" : "away"} back={o.screen.view !== "encounter" && model.shell.undoDepth > 0} />;
+  return <Quay box={box} cards={cards} map={o.run.map === undefined ? null : onChart(model) ? "here" : "away"} back={o.screen.view !== "encounter" && undoStands(model)} />;
 }
 
 const windowOf = (props: Dressed): Rect | null => (props.dress === null ? null : props.dress.frame.window(props.box));
