@@ -20,6 +20,7 @@ import { StageCanvas } from "../stage/StageCanvas.tsx";
 import { motionLevel } from "../stage/level.ts";
 import { stageFit } from "../stage/fit.ts";
 import { EncounterTeach, TEACH_CSS } from "../run/teach/Teach.tsx";
+import { keepsHim } from "./answer.ts";
 import { BossComes } from "./BossComes.tsx";
 import { CaseBand } from "./CaseBand.tsx";
 import { ChoiceBanner } from "./ChoiceBanner.tsx";
@@ -55,7 +56,7 @@ import { Tune } from "./Tune.tsx";
 import { SpendClip } from "./SpendClip.tsx";
 import { Standers } from "./Standers.tsx";
 import { ENCOUNTER_CSS } from "./styles.ts";
-import { aimOf, clearTags, clearsAll, hpCuts, playAfter, sentOff, shownPlays, statusGhosts } from "./targeting.ts";
+import { aimOf, betteredNext, clearTags, clearsAll, hpCuts, playAfter, sentOff, shownPlays, statusGhosts } from "./targeting.ts";
 import { WayChips, fallsNow, sceneIntent } from "./WayChips.tsx";
 import { comingMoves } from "./IntentChips.tsx";
 import { comingRewrites } from "./band.ts";
@@ -101,7 +102,14 @@ export function EncounterScreen(props: { readonly frame: Frame }) {
   const then = now === null || held === null || !settled ? null : thenOf(store, now, held);
   const shown: ScreenPlan | null = plan === null || then === null ? plan : asLetGo(plan, then);
   const laid = told === null || store.game.content.cases[told.enc.case.id]?.faceUp !== "his" ? {} : { laid: shown === null ? stillLaid(currentModel(store), told) : laidBy(shown.plan) };
-  const m = now === null ? null : { ...now, ...laid, ...(shown === null ? {} : { enc: hookAsEnds(now.enc, shown.plan) }) };
+  // The card whose play the screen previews: the one being dragged, else the selected one.
+  const previewUid = dragging?.uid ?? snap.selected;
+  const options = now !== null && previewUid !== null && settled ? now.playsOf(previewUid) : [];
+  const aim = aimOf(snap.aiming, snap.aimAt, options, now?.pv.enemies ?? []);
+  // Regression (2026-12-03, VERIFY-client defect 9): every plate showed its cut and none looked focused.
+  const shownOptions = shownPlays(options, held, aim.focus, snap.aiming !== null);
+  const better = settled ? betteredNext(session, shownOptions, shown?.plan ?? null) : null;
+  const m = now === null ? null : { ...now, ...laid, ...(better === null ? {} : { betters: better }), ...(shown === null ? {} : { enc: hookAsEnds(now.enc, shown.plan) }) };
   if (m !== null) {
     fx.setScene(m.enc, m.faceOf, m.augieHand, m.layout.card, m.layout.backdrop, reducedMotion);
     rememberModel(store, m);
@@ -127,26 +135,23 @@ export function EncounterScreen(props: { readonly frame: Frame }) {
     tips.hush(snap.busy ? HUSHED : null);
     return () => tips.hush(null);
   }, [snap.busy]);
-  // The card whose play the screen previews: the one being dragged, else the selected one.
-  const previewUid = dragging?.uid ?? snap.selected;
-  const options = m !== null && previewUid !== null && settled ? m.playsOf(previewUid) : [];
-  const aim = aimOf(snap.aiming, snap.aimAt, options, m?.pv.enemies ?? []);
-  // Regression (2026-12-03, VERIFY-client defect 9): every plate showed its cut and none looked focused.
-  const shownOptions = shownPlays(options, held, aim.focus, snap.aiming !== null);
   const cuts = hpCuts(settled ? session : null, shownOptions);
   const off = sentOff(settled ? session : null, shownOptions);
   // Regression (2026-12-03, VERIFY-client defect 14): the play preview drew the HP cut but no ghost status chip.
   const ghosts = statusGhosts(settled ? session : null, shownOptions);
   const clears = clearTags(settled ? session : null, shownOptions, m?.pv.enemies ?? []);
+  const all = clearsAll(settled ? session : null, shownOptions, m?.pv.enemies ?? []);
+  const brings = [...clears.values(), ...(all === null ? [] : [all])];
+  const comesNow = brings.find((c) => c.wave !== undefined)?.wave?.i ?? null;
   const playKey = shownOptions.length === 1 ? shownOptions[0]!.key : null;
   const after = settled ? playAfter(session, playKey) : null;
   const roomIntent = m === null ? null : roomIntentOf(snap, m.enc);
   const scene: StageScene | null = useMemo(
-    () => (m === null ? null : sceneOf({ layout: m.layout, presented: m.pv, lying: m.lying, enc: m.enc, act: m.act, content: store.game.content, reducedMotion, kindOf: m.kindOf, drawnAs: m.drawnAs, pose: m.augie.pose, faces: m.augie.faces, step: m.augie.step, stage: snap.stage, roomIntent, intents: snap.intents })),
-    [m?.act, m?.enc.case.id, m?.layout, m?.pv.enemies, m?.augie.pose, m?.augie.step, snap.stage, reducedMotion, roomIntent, snap.intents],
+    () => (m === null ? null : sceneOf({ layout: m.layout, presented: m.pv, lying: m.lying, enc: m.enc, act: m.act, content: store.game.content, reducedMotion, kindOf: m.kindOf, drawnAs: m.drawnAs, pose: m.augie.pose, faces: m.augie.faces, step: m.augie.step, stage: snap.stage, roomIntent, intents: snap.intents, comesNow })),
+    [m?.act, m?.enc.case.id, m?.layout, m?.pv.enemies, m?.augie.pose, m?.augie.step, snap.stage, reducedMotion, roomIntent, snap.intents, comesNow],
   );
   if (m === null || scene === null) return null;
-  const falls = fallsNow(m, snap, shown, clears, clearsAll(settled ? session : null, shownOptions, m.pv.enemies));
+  const falls = fallsNow(m, snap, shown, clears, all);
   // Over the box that stops him his own move is struck out as it is, not gone (IntentChips.tsx).
   const moves = stopsHim(held?.zone) ? plan : shown;
   return (
@@ -157,7 +162,7 @@ export function EncounterScreen(props: { readonly frame: Frame }) {
       <div data-region="stage" aria-hidden="true" style={at(m.layout.stage, { pointerEvents: "none" })} />
       {/* On a phone they stand over the strip's chips and their tap pads, which reach up into them. */}
       <HisInFight u={m.layout.u} purse={m.enc.paysGold === true || (m.enc.mech?.["case"] as CaseView | undefined)?.sale?.pays === "gold" || ending === "won" || fx.closed() !== null} {...(m.layout.phone === true ? { style: { zIndex: "var(--z-preview)" } } : {})} />
-      <CaseBand m={m} preview={shown?.plan ?? null} reduced={reducedMotion} rewrites={comingRewrites(m, [{ intent: sceneIntent(m, shown, snap.intents), by: null, later: false }, ...comingMoves(m, moves, snap.intents, held !== null && stopsHim(held.zone) ? { uid: held.target!, later: held.zone === "ahead" } : null)], snap.stage !== null ? snap.stage.tell : m.enc.scene.tell)} />
+      <CaseBand m={m} preview={shown?.plan ?? null} reduced={reducedMotion} rewrites={comingRewrites(m, [{ intent: sceneIntent(m, shown, snap.intents), by: null, later: false }, ...comingMoves(m, moves, snap.intents, held !== null && stopsHim(held.zone) && keepsHim(m, held.target!, held.zone === "ahead") ? { uid: held.target!, later: held.zone === "ahead" } : null)], snap.stage !== null ? snap.stage.tell : m.enc.scene.tell)} />
       <Leaves by="left">
         <InPlayRail m={m} />
         <Favors m={m} />
@@ -175,7 +180,7 @@ export function EncounterScreen(props: { readonly frame: Frame }) {
       {settled && dragging === null && <RoomTake m={m} />}
       <Enemies m={m} aim={aim} held={shownOptions.some((o) => o.target !== null)} cut={cuts} off={off} ghostChips={ghosts} clears={clears} plan={moves} reduced={reducedMotion} />
       {/* After the enemies, so the page reads and Tab reaches them in the order they act: the room, the wave, who a spend brings. */}
-      <WayChips m={m} plan={shown} falls={falls} reduced={reducedMotion} />
+      <WayChips m={m} plan={shown} falls={falls} held={brings} reduced={reducedMotion} />
       </Leaves>
       <PlayerPlate m={m} heart={ended === null ? null : heartOf(shown?.plan ?? ended, m.enc, m.enemyName)} after={after} reduced={reducedMotion} />
       <LineBubble m={m} />

@@ -56,6 +56,24 @@ describe("the tutorial", () => {
       expect(tagsWith(render(s), { "data-first": "" }).map((t) => /data-control="([^"]+)"/.exec(t)![1])).toEqual(["regular"]);
     }
   });
+
+  // Regression (a first half hour, 2026-12-24): the page loaded again in the lesson had forgotten it, and the title offered
+  // a new run as if the lesson had been taken.
+  it("goes on where he stood when the page is loaded again in it, and from the start once he has left it", () => {
+    const first = page();
+    pressTitle(first.store, "tutorial");
+    first.solve();
+    next(first.store);
+    expect(first.now()!.at).toBe(1);
+    const second = page(first.storage);
+    expect(tagsWith(render(second.store), { "data-first": "" }).map((t) => /data-control="([^"]+)"/.exec(t)![1])).toEqual(["tutorial"]);
+    pressTitle(second.store, "tutorial");
+    expect(second.now()).toMatchObject({ at: 1, right: null });
+    leave(second.store);
+    const third = page(first.storage);
+    pressTitle(third.store, "tutorial");
+    expect(third.now()!.at).toBe(0);
+  });
 });
 
 describe("a position", () => {

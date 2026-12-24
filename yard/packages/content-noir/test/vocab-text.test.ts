@@ -442,8 +442,8 @@ describe("the interface's own words say \"mark\" only in two names and Ida's not
   };
   // A literal's words without its markup (a tag's attributes, an SVG's paths) or its code; a style sheet is no words at all.
   const words = (text: string): string => (/\{[^{}]*;[^{}]*\}/.test(spoken(text)) ? "" : spoken(text).replace(/<[^>]*>/g, " "));
-  // The development checks and fixtures speak to a builder, not a player.
-  const forPlayers = (path: string): boolean => !/packages\/client\/src\/shared\/hooks\/|packages\/wiki\/src\/checks\.ts/.test(path);
+  // The development checks and fixtures speak to a builder, not a player; brought.ts lists cards by their ids ("mark" is one).
+  const forPlayers = (path: string): boolean => !/packages\/client\/src\/(shared\/hooks\/|run\/brought\.ts)|packages\/wiki\/src\/checks\.ts/.test(path);
 
   function strings(v: unknown, path: string, out: { path: string; text: string }[] = [], seen = new Set<unknown>()): { path: string; text: string }[] {
     if (typeof v === "string") out.push({ path, text: v });

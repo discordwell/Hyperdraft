@@ -2,7 +2,7 @@
 
 import type { Action } from "../actions.ts";
 import type { CardDef } from "../content.ts";
-import type { Game, Sim } from "../rules.ts";
+import type { EncSim, Game, Sim } from "../rules.ts";
 import type { CardInstance, GameState, RunState } from "../state.ts";
 import type { CardUid } from "../ids.ts";
 import type { DeckWork } from "../ops.ts";
@@ -15,6 +15,7 @@ import { leavePiece, piecesToLeave } from "./kit.ts";
 import { gainGold, healRun, nextChoice } from "./rewards.ts";
 import { removable } from "./fence.ts";
 import { economyValue } from "./economy.ts";
+import { jobDef } from "./jobs.ts";
 
 /** Rule 109: an off-duty action is used, on this day (ruling 22's afterLead reads it). */
 export function spendOffDuty(run: RunState): void {
@@ -182,11 +183,19 @@ export function raiseTier(sim: Sim, uid: CardUid): void {
   }
 }
 
-/** Makes one card of the deck better for good, where it still can be. */
-export function practise(sim: Sim, uid: CardUid): void {
-  const card = sim.state.run.deck[uid];
-  if (card === undefined || card.lifetime !== "run" || card.tier >= topTier(sim.game) || !practisable(cardDef(sim.game.content, card.card))) return;
-  raiseTier(sim, uid);
+/** Whether this card can still be made better for good: one of the deck's own, not at its top, and not of one form. */
+export function canPractise(game: Game, run: RunState, uid: CardUid): boolean {
+  const card = run.deck[uid];
+  return card !== undefined && card.lifetime === "run" && card.tier < topTier(game) && practisable(cardDef(game.content, card.card));
+}
+
+/** Whether the case makes the card that closes it better (content `JobDef.closer`). */
+export const closerCounts = (es: EncSim): boolean => es.enc.job !== undefined && jobDef(es.game, es.enc.job.id).closer === true;
+
+/** The card a case that closes as it stands makes better for good: the last one played or spent, where its kind of lead does so and it still can be. */
+export function betteredByClose(es: EncSim): CardUid | null {
+  const { closer } = es.enc;
+  return closer !== undefined && closerCounts(es) && canPractise(es.game, es.run, closer) ? closer : null;
 }
 
 /** The highest tier an upgrade reaches (Tuning.topTier): 1 unless the game says otherwise. */

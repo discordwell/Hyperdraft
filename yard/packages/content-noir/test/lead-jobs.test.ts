@@ -2,7 +2,7 @@
 
 import { describe, expect, it } from "vitest";
 import type { GameState, JobId } from "@yard/core";
-import { SCHEMA, caseId, contentHash, createLog, initialRun, leadId, legalActions, newRun, nobodyCalls, observe, progressSteps, seed, startEncounter, step } from "@yard/core";
+import { SCHEMA, cardUid, caseId, contentHash, createLog, endTurnPlan, initialRun, leadId, legalActions, newRun, nobodyCalls, observe, progressSteps, publicSample, seed, spendAction, spendPayload, startEncounter, step } from "@yard/core";
 import { CASH_UP_FRONT, ERRAND, EVIDENCE, LESSON, NEIGHBOR, OLD_FILE, QUIET_JOB, RUSH_JOB, noir } from "../src/index.ts";
 import { packs } from "../src/acts.ts";
 import { act, edit, enc, end, setHand } from "./verify/helpers.ts";
@@ -160,6 +160,30 @@ describe("the kinds of lead", () => {
     expect([shown(today).job?.more, shown(later).job?.more]).toEqual([0, 1]);
     const f = follow(later);
     expect(closed(f).run.gold - f.run.gold).toBe(40);
+  });
+
+  // Regression (2026-12-24, a first player's day in Tar Street: "won, no word of the card that got better"): of the cards
+  // that closed it together, the one with the highest number in the deck was made better, not the one put in last.
+  it("A Lesson makes the card better that was put in last, and the turn's plan says which before it ends", () => {
+    const ready = edit(setHand(follow(board(LESSON)), [1, 2]), (c) => {
+      for (const st of progressSteps(enc(c).progress)) for (const g of st.def.goals) if (g.goal === "symbols") st.placed = g.count - 1;
+    });
+    for (const [put, last] of [[[1, 2], 2], [[2, 1], 1]] as const) {
+      const cards = put.map((n) => cardUid(n));
+      const payload = spendPayload(cards, false, {}, true);
+      expect(endTurnPlan(noir, publicSample(noir, ready), payload)!.betters, `${put}`).toBe(last);
+      const after = act(noir, ready, spendAction(cards, false, {}, true)).state;
+      expect([1, 2].map((n) => after.run.deck[n as never]!.tier - ready.run.deck[n as never]!.tier), `${put}`).toEqual([1, 2].map((n) => (n === last ? 1 : 0)));
+    }
+  });
+
+  it("A Lesson passes over a card that has no better", () => {
+    const ready = edit(setHand(follow(board(LESSON)), [1, 2]), (c) => {
+      c.run.deck[2 as never] = { ...c.run.deck[2 as never]!, tier: 1 };
+      for (const st of progressSteps(enc(c).progress)) for (const g of st.def.goals) if (g.goal === "symbols") st.placed = g.count - 1;
+    });
+    const after = act(noir, ready, spendAction([cardUid(1), cardUid(2)], false, {}, true)).state;
+    expect([1, 2].map((n) => after.run.deck[n as never]!.tier)).toEqual([1, 1]);
   });
 
   it("A Lesson upgrades the card that closes the case for good", () => {

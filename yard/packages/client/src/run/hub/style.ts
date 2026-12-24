@@ -170,13 +170,16 @@ export const HUB_CSS = `
 .pin[data-last-day="true"] .pin-tag::after { content: ""; position: absolute; right: 0; top: 0; width: 11px; height: 11px; background: linear-gradient(to bottom left, transparent 50%, color-mix(in srgb, var(--on-paper) 30%, var(--paper)) 50%); box-shadow: -1px 1px 1px color-mix(in srgb, var(--ink) 50%, transparent); }
 .building { position: absolute; transform: translate(-50%, -50%); display: flex; flex-direction: column; align-items: center; gap: 2px; }
 .building .sign { display: flex; align-items: center; gap: 4px; background: var(--ink); color: var(--paper); border: 3px solid var(--spot); padding: 3px 8px; font-family: var(--font-display); letter-spacing: 0.08em; text-transform: uppercase; font-size: var(--fs-xs); white-space: nowrap; cursor: pointer; }
+/* A press beside the sign is a press on it, not on the district under it. Regression (a first half hour, 2026-12-24): SHOP on the map led to a street with SHOP on it. */
+.building .sign { position: relative; }
+.building .sign::after { content: ""; position: absolute; inset: -14px -18px; }
 .building .sign:hover, .building .sign:focus-visible { border-color: var(--spot); outline: none; }
 .building .sign:disabled { opacity: 0.55; cursor: default; }
 .building[data-dark="true"] .sign { filter: brightness(0.5); }
 .day-line-map { position: absolute; display: flex; gap: 12px; align-items: center; background: color-mix(in srgb, var(--ink) 78%, transparent); padding: 4px 10px; font-family: var(--font-type); font-size: var(--fs-sm); }
 .days-off .fact[data-loses-one] { background: var(--paper); padding: 1px 6px; }
 .ahead-face { position: absolute; display: flex; gap: 8px; align-items: center; }
-.ahead-name { background: color-mix(in srgb, var(--ink) 82%, transparent); padding: 3px 8px; font-family: var(--font-display); font-size: var(--fs-sm); letter-spacing: 0.06em; text-transform: uppercase; width: max-content; box-sizing: border-box; line-height: 1.2; text-align: right; }
+.ahead-name { display: flex; align-items: center; gap: 6px; background: color-mix(in srgb, var(--ink) 82%, transparent); padding: 3px 8px; font-family: var(--font-display); font-size: var(--fs-sm); letter-spacing: 0.06em; text-transform: uppercase; width: max-content; box-sizing: border-box; line-height: 1.2; text-align: right; }
 [data-form="phone"] .ahead-name { font-size: 11px; padding: 2px 5px; }
 .day-strip { position: absolute; display: grid; grid-template-columns: repeat(12, 1fr); gap: 3px; background: color-mix(in srgb, var(--ink) 85%, transparent); padding: 6px; border: 2px solid var(--paper); }
 .day-strip span { height: 22px; border: 1px solid var(--paper); display: flex; align-items: center; justify-content: center; font-family: var(--font-display); font-size: 14.5px; }

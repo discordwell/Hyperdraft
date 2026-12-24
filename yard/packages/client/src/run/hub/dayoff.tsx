@@ -21,30 +21,7 @@ import { Sym } from "../../shared/ui/Sym.tsx";
 import { OFF_DUTY_PAGE, OFF_DUTY_SYM } from "../Calendar.tsx";
 import type { DayOffKind } from "./places.ts";
 import { dayOffPlace } from "./places.ts";
-
-/**
- * The padlock's reasons (BUILD-WORDS W4; the words table's `new:office:padlock-no-lead` and `new:office:padlock-yesterday`),
- * by the core's words for each (core observe.ts offDutyNotText), which the text game prints with its rule. A reason the
- * core words another way shows as the core gives it, with its stop.
- */
-export const PADLOCK_WHY: Readonly<Record<string, string>> = {
-  // The words build's cold look (2026-12-09): on day 2, just back from the cold open's case, "once you've followed a lead
-  // this act" read as if he had not; the cold open is no lead. A player (2026-12-23) read "Follow a lead first" as "and then
-  // today": a day off is a day of its own.
-  "No day off until you have followed a lead after the cold open": "Go out on a lead first. A day off takes a whole day of its own.",
-  "No day off two days running": "You can't take a day off two days running.",
-};
-
-/**
- * Why no day off may be taken today, from the observation: its own reason where it gives one, else none left, else the
- * lead that must be followed. Each a sentence with its stop (the core's has none: the text game cites the rule after it).
- */
-export function offDutyWhyNot(board: BoardView): string {
-  if (board.offDutyNot !== null) return PADLOCK_WHY[board.offDutyNot] ?? `${board.offDutyNot}.`;
-  if (board.mustFollow !== null) return "A lead must be followed today.";
-  if (board.offDutyUsable === 0) return "No days off are left in this act.";
-  return "Not today.";
-}
+import { offDutyWhyNot } from "./day-off-why.ts";
 
 /**
  * What Rest heals and how many cards Study upgrades, for each board drawn, each as the engine gives it with the relics

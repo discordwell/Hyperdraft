@@ -24,7 +24,7 @@ import { cloneState } from "./clone.ts";
 import { createLog } from "./log.ts";
 import { defOf, encSim } from "./lookup.ts";
 import { answersTo, earlyAnswersTo, giveAnswer } from "./answer.ts";
-import { actInTurn, cannotPlay, canPlayCard, faceNow, finishEncounter, needsTarget, playCard, settle, targetsOf } from "./encounter.ts";
+import { actInTurn, cannotPlay, canPlayCard, faceNow, finishEncounter, needsTarget, playCard, playsAlone, settle, targetsOf } from "./encounter.ts";
 import { endTurn } from "./turn.ts";
 import type { HubAt } from "../mechanic.ts";
 import { applySetting, hubAtOf, mechActName, mechActProblem, mechActs, mechPlayProblem, mechPlayWays, payloadsOf, settingOffers } from "../mechanic.ts";
@@ -171,7 +171,7 @@ function playsOf(es: EncSim): Action[] {
       return;
     }
     const face = faceNow(es, uid);
-    if (face !== null && needsTarget(face)) {
+    if (face !== null && needsTarget(face) && !playsAlone(es, face)) {
       for (const target of targetsOf(es, uid, face)) out.push({ t: "play", card: uid, target });
     } else {
       out.push({ t: "play", card: uid, target: null });

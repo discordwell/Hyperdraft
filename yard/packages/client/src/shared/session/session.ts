@@ -805,9 +805,15 @@ export class Session {
     return this.cached(`play|${key}`, () => previewAction(this.game, this.state, legal.action));
   }
 
+  /** Whether the order the cards lie in the slots counts: the case makes the last of them better (core `closerCounts`). */
+  private asPut(): boolean {
+    const s = this.observation.screen;
+    return s.view === "encounter" && s.job !== undefined;
+  }
+
   /** The legal end of turn that spends exactly `spend`, the cards of `sent` on the steps they were put on, or null. */
   endTurnKey(spend: readonly CardUid[], optionalFirst: boolean, sent: SentTo = {}): ActionKey | null {
-    const key = actionKey(spendAction(spend, optionalFirst, sent));
+    const key = actionKey(spendAction(spend, optionalFirst, sent, this.asPut()));
     return this.isLegal(key) ? key : null;
   }
 
@@ -818,7 +824,7 @@ export class Session {
    * spend it is the observation's own plan, there with a choice pending too.
    */
   plan(spend: readonly CardUid[], optionalFirst: boolean, sent: SentTo = {}): EndTurnPlan | null {
-    const payload = spendPayload(spend, optionalFirst, sent);
+    const payload = spendPayload(spend, optionalFirst, sent, this.asPut());
     return this.cached(`plan|endTurn:${payload}`, () => endTurnPlan(this.game, this.state, payload));
   }
 

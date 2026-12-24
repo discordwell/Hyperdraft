@@ -9,7 +9,7 @@ import { dragOf } from "../../src/encounter/drag.ts";
 import { encounterModel } from "../../src/encounter/model.ts";
 import type { Zone } from "../../src/encounter/places.ts";
 import { arriving, figuresFor, waysAt } from "../../src/encounter/ways.ts";
-import { NOTES, comeNext } from "../../src/run/hub/Margin.tsx";
+import { NOTES, comeNext } from "../../src/run/hub/notes.ts";
 import type { Store } from "../../src/shared/app/store.ts";
 import { firstTurnState } from "../../src/shared/hooks/fixtures.ts";
 import { NEW_CLIENT_PROFILE } from "../../src/shared/session/profile.ts";
@@ -73,6 +73,23 @@ describe("a card in the air that is aimed at a man and whose symbol stops him", 
       expect(markup).not.toContain('aria-label="Stopped.');
     });
   }
+});
+
+// Regression (played on Hard, 2026-12-24): the glass in Stumpy Regan's hand keeps him from nothing, and the page struck out his swing.
+describe("a card in the air over the box of a man who makes his move all the same", () => {
+  it("leaves his move whole, and strikes the doorman's beside him, whom it does stop", async () => {
+    await assets();
+    const store = on(end(noir, firstTurnState(noir, "mrs_abernathy_goes_in", { hard: true, day: 2, cards: Array<string>(12).fill("duck") })));
+    const over = (who: string): string => {
+      const { uid } = enc(store).enemies.find((e) => e.name === who)!;
+      dragOf(store).set({ uid: enc(store).hand[0]!.uid, from: "hand", x: 900, y: 300, took: HAND, home: HAND, zone: "answer", target: uid });
+      return render(store);
+    };
+    const regan = over("Stumpy Regan");
+    expect(regan).not.toContain('aria-label="Stopped.');
+    expect(chipsOf(regan, enc(store).enemies.find((e) => e.name === "Stumpy Regan")!.uid)).toContain('aria-label="Swings Wide');
+    expect(over("The Doorman")).toContain('aria-label="Stopped. The Doorman does nothing this turn."');
+  });
 });
 
 describe("who comes in next", () => {
