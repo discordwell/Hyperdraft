@@ -200,12 +200,14 @@ export function PhoneHand(props: { readonly l: PhoneFightLayout; readonly hand: 
   return (
     <>
     {up !== undefined && <PickedCard l={props.l} item={up} foes={props.foes} />}
-    <div data-zone={ZONE.hand} style={{ ...at({ ...props.l.hand, y: props.l.hand.y - CHIPS_OVER, h: props.l.hand.h + CHIPS_OVER }), paddingTop: CHIPS_OVER, boxSizing: "border-box", pointerEvents: "none", ...(tabs.scrolls ? { overflowX: "auto", overflowY: "hidden" } : {}), zIndex: "var(--z-live)" }}>
-      <div style={{ position: "relative", width: tabs.scrolls ? tabs.span : "100%", height: "100%" }}>
-        {props.hand.map((h, i) => (
-          <Tab key={h.uid} onPress={(e) => setPressed({ uid: h.uid, x: e.clientX, y: e.clientY })} onHold={() => props.onHold(h.uid)} item={h} r={tabs.slots[i]!} px={tabs.px} lh={tabs.lh} first={tabs.first} pad={tabs.pad} aimed={props.aim === h.uid || h.firing} says={props.says(h.uid)} pan={tabs.scrolls} onDown={props.onDown?.(h.uid)} onPick={() => props.onPick(h.uid)} />
-        ))}
-      </div>
+    {/* Each tab stands in the hand itself, with nothing round them all: the shell takes the outermost box that holds one card
+        alone for that card's place (ui/hand/moves.ts `placesOf`). Regression (the way into Act 2 filmed on a phone,
+        2026-12-24): with one card in the hand that was the whole row, and it came up three times its size as the next was dealt. */}
+    <div data-zone={ZONE.hand} style={{ ...at({ ...props.l.hand, y: props.l.hand.y - CHIPS_OVER, h: props.l.hand.h + CHIPS_OVER }), pointerEvents: "none", ...(tabs.scrolls ? { overflowX: "auto", overflowY: "hidden" } : {}), zIndex: "var(--z-live)" }}>
+      {props.hand.map((h, i) => {
+        const r = tabs.slots[i]!;
+        return <Tab key={h.uid} onPress={(e) => setPressed({ uid: h.uid, x: e.clientX, y: e.clientY })} onHold={() => props.onHold(h.uid)} item={h} r={{ ...r, y: r.y + CHIPS_OVER }} px={tabs.px} lh={tabs.lh} first={tabs.first} pad={tabs.pad} aimed={props.aim === h.uid || h.firing} says={props.says(h.uid)} pan={tabs.scrolls} onDown={props.onDown?.(h.uid)} onPick={() => props.onPick(h.uid)} />;
+      })}
     </div>
     </>
   );
