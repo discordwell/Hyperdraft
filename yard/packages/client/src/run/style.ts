@@ -452,6 +452,8 @@ button.study-card:hover:not(:disabled) { outline: var(--stroke) solid var(--spot
 .remove-grid { flex: 1; min-height: 0; overflow-y: auto; display: grid; grid-template-columns: repeat(auto-fill, calc(var(--card-w) * var(--face-k) + 6px)); gap: 12px 8px; align-content: start; justify-content: space-evenly; padding: 8px 2px 12px; }
 .dialog .beside { padding: 0 0 0 16px; }
 .study-grid { flex: 1; min-height: 0; overflow-y: auto; display: grid; grid-template-columns: repeat(auto-fill, calc(var(--card-w) * var(--face-k) + 12px)); gap: 14px 8px; padding: 16px 12px; align-content: start; justify-content: space-evenly; }
+/* Four to a row on a phone: a deck of thirty is chosen from by looking, and three left a third of the row empty (played, 2026-12-24). */
+[data-form="phone"] .study-grid { grid-template-columns: repeat(auto-fill, calc(var(--card-w) * var(--face-k) + 6px)); gap: 10px 4px; padding: 8px 4px 12px; }
 .over-grid { position: absolute; inset: 0; display: grid; grid-template-columns: 440px 1fr; gap: 28px; padding: 24px 28px; }
 @media (max-width: 1279px) {
   .reward-grid { grid-template-columns: 1fr; grid-template-rows: auto 1fr auto; padding: 12px; gap: 12px; }
