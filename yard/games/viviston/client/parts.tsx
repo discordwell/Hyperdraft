@@ -18,7 +18,7 @@ import { crewRow, cubicleWide, harderCard, lightsCard } from "./bar.ts";
 import { Does, Grip, Hide, InWreck, PartCard } from "./card.tsx";
 import { FourSigns } from "./corner.tsx";
 import type { Purse, Shape } from "./engine.ts";
-import { nameOf } from "./engine.ts";
+import { cardName, nameOf } from "./engine.ts";
 import { faceOf, lineOf, linesOf, waysOf } from "./face.ts";
 import type { PartFace } from "./face.ts";
 import { gape } from "./fight/play.ts";
@@ -340,6 +340,13 @@ function Day({ now, then, costs, small }: { readonly now: number; readonly then:
   return <span className="hf-day" {...useTip(BAR.day(now, costs))} data-value-of="day"><Icon id="day" size={small ? 14 : 19} /><Turns now={now} then={then} up="bad" /></span>;
 }
 
+/** Her hands that are away: for how many days still, and how many it would be after what is pointed at. In a fight the day stands, and so do they. */
+function Away({ out, day, then, small }: { readonly out: Observation["out"]; readonly day: number; readonly then: number | undefined; readonly small: boolean }) {
+  const all = [...out].sort((a, b) => a.back - b.back), left = (at: number): number => Math.max(0, (all[0]?.back ?? at) - at);
+  const tip = useTip({ title: all.map(({ card, back, brings }) => BAR.away(cardName(card), back, brings)).map((w) => w.title).join(". "), line: all.map(({ card, back, brings }) => BAR.away(cardName(card), back, brings).line).join(" ") });
+  return all.length === 0 ? null : <span className="hf-day hf-away" {...tip} data-value-of="away"><Icon id="away" size={small ? 15 : 21} />{all.length > 1 && <small>{all.length}×</small>}<Turns now={left(day)} then={then === undefined ? undefined : left(then)} up="bad" /></span>;
+}
+
 const PersonMark = ({ held, size, step }: { readonly held: Held; readonly size: number; /** From one face to the next: they lie over each other before they cover anything. */ readonly step: number }) => {
   const tip = useTip({ title: nameOf(held.id), line: lineOf(held.id) });
   const count = Object.values(held.counts)[0];
@@ -395,6 +402,7 @@ function Bar({ box, model, obs, goes, last = false }: Props & { readonly obs: Ob
       {!last && <><Blood purse={purse} will={will} />
       <Racks obs={obs} has={purse.containers} will={will} small={phone} wide={cubicleWide(obs.racks.all, phone, box.size.w)} />
       <Day now={purse.day} then={will?.day} costs={purse.lights > 0 ? null : obs.dark} small={phone} />
+      <Away out={obs.out} day={purse.day} then={will?.day} small={phone} />
       <Lights purse={purse} obs={obs} will={will} small={phone} shown={box.scale} />
       <Crew people={obs.people} phone={phone} spare={(tight ? 96 : 50) + (harderAt(purse.lights) > 0 ? 0 : 74)} steady={will === null || Object.keys(will).length === 0} /></>}
       {/* The place of the four signs in the corner, which lie over every page of the run but the last (`corner.tsx`). */}

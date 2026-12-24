@@ -164,11 +164,12 @@ export const FOLLOWS_SAY = {
   aboard: "Comes aboard only through a signal. Press to read.",
   fuller: (n: number): string => `The room for ${n} more comes full.`, awaits: "If this act has none left, it holds for the next act.",
   fewer: "What then has no cubicle is cut loose, and you choose what. If your parts alone need more cubicles than are left, it cannot be chosen.",
-  anybody: (n: number): string => `One of ${n} people, but nobody you have met.`, outOf: (n: number): string => `The three are out of ${n}, each as likely as any other. You can take none.`,
+  anybody: (n: number): string => `One of ${n} people, but nobody you have met.`, outOf: (n: number): string => `The three are out of ${n}, each as likely as any other. You can take none.`, oneOf: (n: number): string => `It is one of ${n}, each as likely as any other. You can say no.`,
+  spare: "It cannot be chosen while you have no more parts than hands come in one turn.",
   fight: "It is with ships of this act, those you have not met first, and pays like any other.",
   shut: (act: string): string => `In ${inside(act)} it cannot be chosen, for no act comes after.`, nothing: (act: string): string => `In ${inside(act)} nothing follows.`,
   from: (name: string, orHome: boolean): string => `It follows from a choice at ${name}${orHome ? ", or when you leave a part behind for the first time in a run" : ""}.`,
-  when: (ifFirst: boolean): string => (ifFirst ? "In its turn among the signals from the next act on, if you have left no part behind before in this run" : "At the first signal of the next act"),
+  when: ({ ifFirst, at }: { readonly ifFirst: boolean; readonly at?: { readonly of: number | null } }): string => (at !== undefined ? (at.of === null ? "At once, if it goes well" : `At once, 1 time in ${at.of}`) : ifFirst ? "In its turn among the signals from the next act on, if you have left no part behind before in this run" : "At the first signal of the next act"),
   /** What a search says of a word that stands behind a signal's press. The lead's words, 2026-12-22. */
   found: (name: string): string => `In a signal: ${name}`, says: (typed: string): string => `It says "${typed}". Press to read.`,
 } as const;

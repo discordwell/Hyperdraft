@@ -142,7 +142,7 @@ export type ComesBack = { readonly kind: string; readonly blood: number };
 /** `foe`: its place among the foes of the group. `turn`: the turn it is there for the first time. */
 export type Arrives = { readonly foe: number; readonly turn: number };
 
-export type Choice<U extends Use = Use> = { readonly id: string; readonly price: readonly U[]; readonly gain: readonly U[] };
+export type Choice<U extends Use = Use> = { readonly id: string; readonly price: readonly U[]; readonly gain: readonly U[]; /** What has happened, and is no offer: where one stands nothing can be passed by, and it can always be pressed. */ readonly must?: true };
 
 /** How a fight begins, because of what was done at a stop. The first three are prices, the others gains. All tell in the next fight, but `weak` waits for the act's boss. */
 export type Begin = "seen" | "tired" | "wounded" | "unseen" | "rested" | "weak";
@@ -154,10 +154,17 @@ export type Begin = "seen" | "tired" | "wounded" | "unseen" | "rested" | "weak";
  */
 export type Known = "lifeboat" | "ports" | "graveyard" | "weak";
 
+/** What an event may ask for before it comes. */
+export type Needs = "taken" | "person";
+
 /** A signal: a short story with a choice. */
 export type Signal<U extends Use = Use> = {
   /** The acts it comes in; absent, all. */
   readonly acts?: readonly number[];
+  /** A page of the event with that id, reached by a choice there (`leads`, `risk`) and never by itself. */
+  readonly inside?: string;
+  /** It comes only to a ship that has one: a part off a wreck, somebody aboard. */
+  readonly needs?: Needs;
   /** It comes for a promise made at another signal and never by itself. */
   readonly after?: string;
   /** Or because somebody went home, the first time anybody does. */
@@ -220,6 +227,9 @@ export type Held = { readonly id: string; readonly counts: Record<string, number
 /** A part on offer. */
 export type CardOffer = { readonly id: string; readonly level: 0 | 1; readonly way: Way | null };
 
+/** A part that is away: neither in the deck nor in a cubicle until `back`, the day it joins her again. `gives`: it brings one of these then, and nobody knows which. */
+export type Out = { readonly card: CardInDeck; readonly back: number; gives: readonly (readonly Use[])[] };
+
 /** What was done with a wreck. */
 export type Fate = "graft" | "eat" | "strip";
 
@@ -261,11 +271,11 @@ export type Ask =
    * A part joins her and no rack is empty: what goes overboard for it? `over:container`, or `over:<uid>` of a part that joined
    * her before. `card` is null when no part waits: a rack itself has gone, and something goes with it.
    */
-  | { readonly ask: "room"; readonly card: CardOffer | null; readonly from: string }
+  | { readonly ask: "room"; readonly card: CardOffer | null; readonly from: string; /** The part is one of hers, back from where it was. */ readonly back?: CardInDeck }
   /** Which part goes further: `pick:<uid>`, then `way:own` or `way:metal`. `back` while `back` is true: nothing is paid before the way is chosen. */
-  | { readonly ask: "further"; uid: string | null; readonly back: boolean; readonly pays: { readonly days: number; readonly deal: number | null }; /** What comes once it is answered: a signal's gain, when this is its price. */ readonly then: readonly Use[] }
+  | { readonly ask: "further"; uid: string | null; readonly back: boolean; readonly pays: { readonly days: number; readonly deal: number | null }; /** What comes once it is answered: a signal's gain, when this is its price. */ readonly then: readonly Use[]; /** Only this part. */ readonly only?: string; /** It gets better in both ways at once, and then another is used up for it. */ readonly fuses?: true }
   /** Who goes home: `home:<uid>`, `back` while `back` is true. It is `back` at a dock, where it is paid for once it is said who. */
-  | { readonly ask: "home"; readonly back: boolean; readonly then: readonly Use[] };
+  | { readonly ask: "home"; readonly back: boolean; readonly then: readonly Use[]; /** It is away for so many days, and not gone. */ readonly days?: number; /** It is used up for this part, by its uid. */ readonly into?: string };
 
 /** Where she is. */
 export type Place =
@@ -304,6 +314,8 @@ export type Line = { readonly act: number; readonly day: number } & (
   | { readonly what: "aboard"; readonly id: string; readonly from: Asker }
   /** Asked to come aboard, and somebody else came, or nobody. */
   | { readonly what: "refused"; readonly id: string }
+  /** Was aboard, and has gone. */
+  | { readonly what: "off"; readonly id: string }
   | { readonly what: "arm"; readonly id: string }
   | { readonly what: "won"; readonly id: string; readonly rank: Rank }
   | { readonly what: "lost"; readonly id: string; readonly rank: Rank }
@@ -364,6 +376,8 @@ export type RunState = {
   racks: number;
   containers: number;
   deck: CardInDeck[];
+  /** Parts that are away for some days. A run saved before 2026-12-24 has none. */
+  out?: Out[];
   people: Held[];
   /** Kinds, one for each hand: the `plain` ones she set out with first. */
   arms: string[];
@@ -442,8 +456,8 @@ export type RunEvent =
   | { readonly e: "racks"; readonly n: number }
   /** At the last stop: so many lights came on again for the containers aboard. */
   | { readonly e: "relit"; readonly n: number }
-  | { readonly e: "part"; readonly what: "joined" | "home" | "overboard" | "furthered"; readonly uid: string; readonly id: string; readonly level: 0 | 1; readonly way: Way | null; readonly both?: true }
-  | { readonly e: "person"; readonly what: "aboard" | "refused"; readonly id: string }
+  | { readonly e: "part"; readonly what: "joined" | "home" | "overboard" | "furthered" | "out" | "back"; readonly uid: string; readonly id: string; readonly level: 0 | 1; readonly way: Way | null; readonly both?: true }
+  | { readonly e: "person"; readonly what: "aboard" | "refused" | "off"; readonly id: string }
   | { readonly e: "arm"; readonly kind: string }
   /** Somebody aboard did something. */
   | { readonly e: "spoke"; readonly id: string; readonly on: string }
@@ -466,6 +480,8 @@ export type Came = {
   readonly people: number;
   /** The next fight begins otherwise than it would have. The same thing twice counts once. */
   readonly begins: number;
+  /** The part or the person it is about, by id, where only this press says who. */
+  readonly who?: string;
 };
 export type Did = { readonly use: Use; readonly came: Came };
 

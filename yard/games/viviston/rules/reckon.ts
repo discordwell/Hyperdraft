@@ -4,7 +4,8 @@
 import type { Book } from "./book.ts";
 import { cargoIn } from "./cubicles.ts";
 import type { Meeting } from "./fight-door.ts";
-import type { Arrives, CardInDeck, Choice, ComesBack, Deal, Difficulty, Group, Known, Rank, Rules, RunState, Stop, StopKind, Thing } from "./types.ts";
+import { lastTaken } from "./run-verbs.ts";
+import type { Arrives, CardInDeck, Choice, ComesBack, Deal, Difficulty, Group, Known, Rank, Rules, RunState, Signal, Stop, StopKind, Thing, Use } from "./types.ts";
 import type { Look } from "./verbs.ts";
 
 export const lookOf = (book: Book, s: RunState): Look => ({
@@ -60,11 +61,13 @@ export function comesBack(book: Book, s: RunState, { back = [] }: Group): readon
 }
 export const backIn = (book: Book, s: RunState, g: Group | undefined): { readonly back?: readonly ComesBack[] } => (g?.back === undefined ? {} : { back: comesBack(book, s, g) });
 const arrivesIn = ({ arrives }: Group): { readonly arrives?: readonly Arrives[] } => (arrives === undefined ? {} : { arrives });
-/** What she comes to a fight with: it begins from this, and what it will about cost is reckoned from this before she goes. `then`: her blood and the lights by the time she is there. */
-export function meetingOf(book: Book, s: RunState, rank: Rank, group: string, then: { readonly blood: number; readonly lights: number } = s): Meeting {
+/** The parts she has with her by a day: those in her deck, and those that are back by then. */
+export const deckBy = (s: RunState, day: number): readonly CardInDeck[] => { const back = (s.out ?? []).filter((o) => o.back <= day).map((o) => o.card); return back.length === 0 ? s.deck : [...s.deck, ...back]; };
+/** What she comes to a fight with: it begins from this, and what it will about cost is reckoned from this before she goes. `then`: her blood, the lights and the day by the time she is there. */
+export function meetingOf(book: Book, s: RunState, rank: Rank, group: string, then: { readonly blood: number; readonly lights: number; readonly day: number } = s): Meeting {
   return {
     act: s.act, rank, group, foes: (book.groups[group] as Group).foes, ...arrivesIn(book.groups[group] as Group), ...backIn(book, s, book.groups[group] as Group),
-    deck: s.deck, people: s.people, arms: s.arms, blood: then.blood, bloodMax: s.bloodMax, containers: s.containers, cubicles: cargoIn(s.racks, grafted(s), s.containers), lights: then.lights, city: rank === "boss" && s.act === book.numbers.acts ? then.lights : 0,
+    deck: deckBy(s, then.day), people: s.people, arms: s.arms, blood: then.blood, bloodMax: s.bloodMax, containers: s.containers, cubicles: cargoIn(s.racks, grafted(s), s.containers), lights: then.lights, city: rank === "boss" && s.act === book.numbers.acts ? then.lights : 0,
     rules: rulesOf(book, s), begins: s.begins.filter((b) => b !== "weak" || rank === "boss"), carry: s.carry,
   };
 }
@@ -84,10 +87,16 @@ export function fedBy(book: Book, s: RunState): number {
   return n > cost ? n : 0;
 }
 
+/** What a choice may cost if it goes wrong: what stands on the page it risks. */
+const risked = (book: Book, c: Choice): readonly Use[] => c.price.flatMap((u) => (u.v !== "risk" ? [] : (book.signals[String(u["to"])]?.choices ?? []).flatMap((x) => (x.must === true ? x.price : []))));
+/** Whether an event asks for something that she has. */
+export const comesTo = (book: Book, s: RunState, { needs }: Signal): boolean => needs === undefined || (needs === "person" ? s.people.length > 0 : lastTaken(s.deck, book.tongue) !== undefined);
+
 /** Why a signal's choice cannot be made now: its price cannot be paid, or it would gain nothing. */
 export function choiceNo(book: Book, s: RunState, c: Choice): "price" | "nothing" | null {
+  if (c.must === true) return null;
   const at = lookOf(book, s);
-  if (!book.tongue.can([...c.price, ...c.gain], at)) return "price";
+  if (!book.tongue.can([...c.price, ...risked(book, c), ...c.gain], at)) return "price";
   // What waits for a fight or for somebody going home may find a rack that is not free yet.
   const waits = c.price.some((u) => u.v === "home" || u.v === "fight" || u.v === "further");
   return !waits && book.tongue.idle(c.gain, at) ? "nothing" : null;
@@ -105,6 +114,8 @@ export function furtherable(book: Book, s: RunState): readonly CardInDeck[] {
   const again = s.place.at === "quiet" && more > 0 && Math.max(0, s.place.done + 1 + more - s.lights) * book.numbers.dark < s.blood;
   return s.deck.filter((c) => book.tongue.more(c.id) && (c.level === 0 || (again && !c.both)));
 }
+/** Those that may be picked where she is asked which one grows further. */
+export const pickable = (book: Book, s: RunState, ask: { readonly only?: string; readonly fuses?: true }): readonly CardInDeck[] => furtherable(book, s).filter((c) => (ask.only === undefined || c.uid === ask.only) && (ask.fuses !== true || c.level === 0));
 const otherWay = (book: Book, s: RunState): number => (s.place.at === "quiet" ? rulesOf(book, s).bothWays : 0);
 /** Days that growing this part takes beyond what the next thing in quiet water does. */
 export const daysMore = (book: Book, s: RunState, c: CardInDeck | undefined): number => (c?.level === 1 ? otherWay(book, s) : 0);

@@ -5,7 +5,7 @@ import type { Book } from "./book.ts";
 import { journeys } from "./chart.ts";
 import type { Meeting, Since } from "./fight-door.ts";
 import { rollAt } from "./dice.ts";
-import { asked, backIn, choiceNo, daysCost, daysMore, eatOf, fedBy, furtherable, freeRacks, grafted, healOf, homeFor, joinedParts, liftOf, meetingOf, relitAt, rulesOf } from "./reckon.ts";
+import { asked, backIn, choiceNo, daysCost, daysMore, eatOf, fedBy, furtherable, freeRacks, grafted, healOf, homeFor, joinedParts, liftOf, meetingOf, pickable, relitAt, rulesOf } from "./reckon.ts";
 import { harderAt, nextAt, type Tightening } from "./siege.ts";
 import { prisoner } from "./stock.ts";
 import type { Act, Ask, Begin, Came, CardInDeck, CardOffer, ComesBack, Deal, Difficulty, Fate, Goods, Held, Passed, Prisoner, Rank, Refused, Rules, RunState, Stepped, Stop, Tally, Thing, Use, Way } from "./types.ts";
@@ -115,9 +115,9 @@ export type Page =
   /** What goes overboard for `card`: `over:container`, where `container` says she has one, or `over:<uid>` for each of `cards`. */
   | (Extract<Ask, { ask: "room" }> & { readonly container: boolean; readonly cards: readonly string[] })
   /** `cards`: the parts that can be picked, uids. With `uid` set, the page shows its two ways: `way:own`, `way:metal`. */
-  | { readonly ask: "further"; readonly uid: string | null; readonly cards: readonly string[]; readonly back: boolean; readonly days: number; readonly price: number }
+  | { readonly ask: "further"; readonly uid: string | null; readonly cards: readonly string[]; readonly back: boolean; readonly days: number; readonly price: number; /** It gets better in both ways, and another is used up for it next. */ readonly fuses?: true }
   /** `frees`: a rack comes free, since it joined her after the start. `gives`: what was promised for it, as it will come out if this one goes; "" when nothing was. */
-  | { readonly ask: "home"; readonly back: boolean; /** Containers it costs. */ readonly price: number; readonly cards: readonly { readonly uid: string; readonly frees: boolean; readonly gives: string }[] }
+  | { readonly ask: "home"; readonly back: boolean; /** It is away for so many days, and not gone. */ readonly days?: number; /** It is used up for this part. */ readonly into?: string; /** Containers it costs. */ readonly price: number; readonly cards: readonly { readonly uid: string; readonly frees: boolean; readonly gives: string }[] }
   /** `feed`: what eating a container here would give and leave; null when it would give nothing. */
   | { readonly at: "chart"; readonly feed: { readonly n: number; readonly containers: number; readonly days: number; readonly after: { readonly lights: number; readonly blood: number; readonly harder: number } } | null }
   | { readonly at: "fight"; readonly rank: Rank; readonly group: string; readonly fight: unknown; /** Her acts that can still be taken back, each by itself. */ readonly since?: Since<unknown> }
@@ -159,6 +159,8 @@ export type Observation = {
   readonly racks: { readonly all: number; readonly parts: number; readonly containers: number; readonly free: number };
   readonly containers: number;
   readonly deck: readonly CardInDeck[];
+  /** Parts that are away, the day each is back and what it brings then, in words; "" when nothing. */
+  readonly out: readonly { readonly card: CardInDeck; readonly back: number; readonly brings: string }[];
   readonly people: readonly Held[];
   /** Kinds, one for each hand. */
   readonly arms: readonly string[];
@@ -191,7 +193,7 @@ export function observe(book: Book, s: RunState, legal: readonly Act[], press: P
   return {
     difficulty: s.difficulty, act: s.act, acts: book.numbers.acts, day: s.day, lights: s.lights, lightsMax: book.numbers.start.lights, city: Math.floor(rollAt(s.dice.seed, LIGHTS_ROLL) * 2 ** 32), dark: book.numbers.dark, siege: { harder: harderAt(s.lights), next: nextAt(s.lights) },
     blood: s.blood, bloodMax: s.bloodMax, racks: { all: s.racks, parts, containers: s.containers, free: freeRacks(s) }, containers: s.containers,
-    deck: s.deck, people: s.people, arms: s.arms, rules: rulesOf(book, s), begins: s.begins, chosen: s.chosen, story: s.story, legal, tally: s.tally,
+    deck: s.deck, out: (s.out ?? []).map(({ card, back, gives }) => ({ card, back, brings: gives.length === 0 ? "" : book.tongue.words([{ v: "brings", gives }]) })), people: s.people, arms: s.arms, rules: rulesOf(book, s), begins: s.begins, chosen: s.chosen, story: s.story, legal, tally: s.tally,
     chart: { stops: seenStops(book, s), at: s.at, trail: s.been }, road: s.road ?? [],
     page: pageOf(book, s, press),
   };
@@ -239,7 +241,7 @@ function seenStops(book: Book, s: RunState): SeenStop[] {
       after: then,
       foes: foesOf(book, x.group), ...(x.group === null ? {} : backIn(book, s, book.groups[x.group])),
       pays: rank === null || last ? null : { shows: book.numbers.shows[rank] + rules.shown, eat: eatOf(book, s), strip: rules.strip, feasts: rules.feasts > 0, person: x.group === null ? null : prisoner(book, s, rank, x.group), arm: rank === "boss" },
-      meets: open && rank !== null && x.group !== null ? meetingOf(book, s, rank, x.group, then) : null,
+      meets: open && rank !== null && x.group !== null ? meetingOf(book, s, rank, x.group, { ...then, day: s.day + (j?.days ?? 0) }) : null,
       told: toldOf(s, rules, x),
     };
   });
@@ -262,8 +264,9 @@ function comes(book: Book, press: Press, r: Stepped | Refused, uses: readonly Us
   const now = uses.map((u) => r.did.find((d) => d.use === u)?.came);
   if (!now.includes(undefined)) return words(uses, now);
   if (r.state.asks[0]?.ask === "home") {
-    const { deck } = r.state;
-    const ends = [deck.find((c) => c.from === "start"), deck.find((c) => c.from !== "start")].flatMap((c) => (c ? [gives(book, press, r.state, c.uid, uses.length)] : []));
+    // One of each kind: what it gives can hang on its grip, and on whether a cubicle comes free.
+    const kinds = new Map(r.state.deck.map((c) => [`${c.id} ${c.way} ${c.both} ${c.from === "start"}`, c.uid]));
+    const ends = [...kinds.values()].map((uid) => gives(book, press, r.state, uid, uses.length));
     if (ends.every((x) => x !== null && x === ends[0])) return ends[0] ?? "";
   }
   return words(uses, now.map((c) => c ?? "then"));
@@ -296,11 +299,12 @@ function pageOf(book: Book, s: RunState, press: Press): Page {
       case "room":
         return { ...ask, container: s.containers > 0, cards: joinedParts(s).map((c) => c.uid) };
       case "further":
-        return { ask: "further", uid: ask.uid, cards: furtherable(book, s).map((c) => c.uid), back: ask.back, days: ask.pays.days + daysMore(book, s, s.deck.find((c) => c.uid === ask.uid)), price: priceOf(s, rules, ask.pays.deal) };
+        return { ask: "further", uid: ask.uid, cards: pickable(book, s, ask).map((c) => c.uid), back: ask.back, ...(ask.fuses === true ? { fuses: true as const } : {}), days: ask.pays.days + daysMore(book, s, s.deck.find((c) => c.uid === ask.uid)), price: priceOf(s, rules, ask.pays.deal) };
       case "home":
         return {
           ask: "home", back: ask.back, price: ask.back ? homeFor(book, s) : 0,
-          cards: s.deck.map((c) => ({ uid: c.uid, frees: c.from !== "start", gives: (ask.then.length > 0 ? gives(book, press, s, c.uid, ask.then.length) : null) ?? "" })),
+          ...(ask.days === undefined ? {} : { days: ask.days }), ...(ask.into === undefined ? {} : { into: ask.into }),
+          cards: s.deck.filter((c) => c.uid !== ask.into).map((c) => ({ uid: c.uid, frees: c.from !== "start", gives: (ask.then.length > 0 ? gives(book, press, s, c.uid, ask.then.length) : null) ?? "" })),
         };
     }
   }

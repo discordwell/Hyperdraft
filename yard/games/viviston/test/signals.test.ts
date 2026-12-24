@@ -7,6 +7,7 @@ import { fill } from "../rules/fill.ts";
 import type { Page } from "../rules/observe.ts";
 import { grafted } from "../rules/reckon.ts";
 import type { RunState, Use } from "../rules/types.ts";
+import { NEW_TALES } from "../story/signals-2.ts";
 import { begin, press, quick, wander } from "./quick.ts";
 
 const pageOf = (s: RunState): Page => quick.observe(s).page;
@@ -62,7 +63,8 @@ function toSignalOrNot(s: RunState): string {
 const nextAct = (s: RunState): RunState => press({ ...s, place: { at: "seam" }, asks: [] }, "on");
 
 describe("signals", () => {
-  for (const [id, signal] of Object.entries(book.signals)) for (const choice of signal.choices) {
+  // The new ones are pressed in `tales.test.ts`.
+  for (const [id, signal] of Object.entries(book.signals)) if (!(id in NEW_TALES)) for (const choice of signal.choices) {
     test(`${id}, ${choice.id}`, () => {
       const s = meets(opens(actOf(id)), id);
       const page = pageOf(s);

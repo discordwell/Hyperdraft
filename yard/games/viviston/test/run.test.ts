@@ -554,7 +554,8 @@ describe("what an offer says before the press is what comes of it", () => {
     let pressed = 0;
     for (const [free, missing, dark] of STANDS) {
       for (const signal of Object.keys(book.signals)) {
-        const s: RunState = { ...stand(at, free, missing, dark), place: { at: "signal", id: signal } };
+        // What a risk may cost is asked for before it is taken: the page it leads to is only met with that.
+        const there = stand(at, free, missing, dark), s: RunState = { ...there, blood: book.signals[signal]?.inside === undefined ? there.blood : Math.max(30, there.blood), place: { at: "signal", id: signal } };
         const page = pageOf(s);
         if (!("at" in page) || page.at !== "signal") return expect.fail("no signal");
         for (const c of page.choices.filter((x) => x.open)) {
@@ -576,7 +577,8 @@ describe("what an offer says before the press is what comes of it", () => {
           for (const x of home.cards) {
             const then = came(state, `home:${x.uid}`);
             expect(promised(x.gives), `${what} -> ${x.gives}`).toEqual({ ...then.got, over: 0 });
-            if (!/as far as/.test(c.gain)) expect(x.gives, what).toBe(c.gain);
+            // What hangs on which one goes is only said at each of them.
+            if (!/as far as|of its grip/.test(c.gain)) expect(x.gives, what).toBe(c.gain);
           }
         }
       }

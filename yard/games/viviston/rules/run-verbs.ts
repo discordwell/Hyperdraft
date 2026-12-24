@@ -1,8 +1,8 @@
 // The verbs of the run: what a signal, a person, a thing or a card may do to her blood, her racks, her days and her
 // parts. A fight gives them the same hands, so a card may say them too.
 
-import type { Begin, Came, Family, Known, Shown, Way } from "./types.ts";
-import { type Look, verb } from "./verbs.ts";
+import type { Begin, Came, CardInDeck, Family, Known, Shown, Use, Way } from "./types.ts";
+import { type Look, type Tongue, verb } from "./verbs.ts";
 
 /** What a run verb acts with. */
 export type Hands = {
@@ -20,16 +20,30 @@ export type Hands = {
   card(id: string, level: 0 | 1, way: Way | null): void;
   /** Takes every part with this id out of the deck, or that one alone. */
   lose(id: string, uid?: string): void;
-  /** Asks which part grows further. */
-  further(): void;
+  /** Asks which part grows further. `taken`: the one she took off a wreck last, and no other. */
+  further(taken: boolean): void;
+  /** One part gets better in both ways, and another, which she says after it, is used up for it. */
+  fuse(): void;
   /** The part that has just grown further has a twin, as it was before. */
   twin(): void;
   /** Asks who goes home. */
   home(): void;
+  /** Her strongest hand, or one she chooses, is away for so many days, and then it is back by itself. */
+  away(days: number, whose: Whose): void;
+  /** What the hand that went last brings when it is back: one of these. */
+  brings(gives: readonly (readonly Use[])[]): void;
+  /** A container for every `per` of the grip of the hand that went last. */
+  wins(per: number): void;
+  /** The part she took off a wreck last leaves her. */
+  giveBack(): void;
+  /** Whole wrecks of these ships: each shows every part that it may carry. */
+  wreck(foes: readonly string[]): void;
   /** Shows parts, one to take or none; of one family and one rarity, or any. */
-  parts(family: Exclude<Family, "start"> | null, rarity: Shown | null): void;
-  /** Somebody this run has not met asks to come aboard. */
-  person(): void;
+  parts(family: Exclude<Family, "start"> | null, rarity: Shown | null, n: number): void;
+  /** So many this run has not met ask to come aboard, and one may. */
+  person(n: number): void;
+  /** Whoever has been aboard longest gets off. */
+  off(): void;
   /** One person, by their id, does. */
   gain(id: string): void;
   fight(rank: "fight" | "hard"): void;
@@ -37,7 +51,12 @@ export type Hands = {
   know(what: Known): void;
   /** That signal comes first in the next act. */
   promise(id: string): void;
+  /** The event goes on at one of these pages, each as likely as the others. */
+  leads(to: readonly string[]): void;
+  /** One time in `of` it goes on at that page, and what this choice gives beside it does not come. */
+  risk(to: string, of: number): void;
 };
+export type Whose = "strongest" | "chosen";
 
 /** How each verb is said: as it is written, or, with `came`, as it will come out on this press. `then`: that hangs on a later one. */
 export type RunWords = {
@@ -51,11 +70,22 @@ export type RunWords = {
   lights(n: number, came?: Came | "then"): string;
   card(name: string, way: Way | null, came?: Came | "then"): string;
   lose(name: string): string;
-  further(): string;
+  further(taken: boolean, name: string | null): string;
+  fuse(): string;
   twin(): string;
   home(): string;
-  parts(family: Exclude<Family, "start"> | null, rarity: Shown | null): string;
-  person(came?: Came | "then"): string;
+  /** `name`: which hand it is, where it is known. */
+  away(days: number, whose: Whose, name: string | null): string;
+  /** What each of these is, in words. */
+  brings(gives: readonly string[]): string;
+  wins(per: number, came?: Came | "then"): string;
+  giveBack(name: string | null): string;
+  wreck(names: readonly string[]): string;
+  leads(to: readonly string[]): string;
+  risk(to: string, of: number): string;
+  parts(family: Exclude<Family, "start"> | null, rarity: Shown | null, n: number): string;
+  person(n: number, came?: Came | "then"): string;
+  off(name: string | null): string;
   gain(name: string): string;
   fight(rank: "fight" | "hard"): string;
   next(how: Begin, came?: Came | "then"): string;
@@ -79,9 +109,27 @@ const PERSON = 40;
 const PARTS: Readonly<Record<Shown, number>> = { common: 8, uncommon: 16, rare: 32 };
 const FURTHER = 18;
 const HOME = 18;
+/** A day without her strongest hand: a fight falls on about every third. */
+const AWAY = 2.5;
+/** Every part of a wreck to choose from, and otherwise a meal. */
+const WRECK = 18;
+const FUSE = 38;
+/** What the parts she took last are worth beyond a place in the deck. */
+const TAKEN = 6;
 const BEGIN: Readonly<Record<Begin, number>> = { seen: -8, tired: -7, wounded: -5, unseen: 10, rested: 10, weak: 12 };
 const KNOW: Readonly<Record<Known, number>> = { lifeboat: 12, ports: 8, graveyard: 5, weak: 12 };
 const PROMISE = 30;
+const LEADS = 16;
+
+/** The part she took off a wreck last, of those she still has. */
+export const lastTaken = (deck: readonly CardInDeck[], t: Pick<Tongue<never>, "card">): CardInDeck | undefined => deck.findLast((c) => t.card(c.id, null).family === "taken");
+/** How strong a hand is, as it has grown. */
+export const gripOf = (c: CardInDeck, t: Pick<Tongue<never>, "card">): number => t.card(c.id, c.both ? "both" : c.way).grip;
+/** The hand with the most grip; of two alike the one she has had longer. */
+export const strongest = (deck: readonly CardInDeck[], t: Pick<Tongue<never>, "card">): CardInDeck | undefined => deck.reduce<CardInDeck | undefined>((best, c) => (best === undefined || gripOf(c, t) > gripOf(best, t) ? c : best), undefined);
+/** She has more hands than come in one turn, so that one can be spared (asked for so by the lead, 2026-12-24). */
+const spare = (at: Look): boolean => at.deck.length > at.arms.length;
+const nameOf = (t: { name(id: string): string }, came: Came | "then" | undefined): string | null => (came === undefined || came === "then" || came.who === undefined ? null : t.name(came.who));
 
 const missing = (at: Look): number => at.bloodMax - at.blood;
 /** A point of blood is dearer the fewer are left. */
@@ -110,11 +158,27 @@ export const runVerbs = (say: RunWords) => ({
     worth: (p, at, t) => t.cardWorth(p.id, p.way ?? null) * (4 - at.act) / 3,
   }),
   lose: verb<{ readonly id: string; readonly uid?: string }, Hands>({ run: (c, p) => c.lose(p.id, p.uid), can: (at, p) => at.deck.some((c) => c.id === p.id), words: (p, t) => say.lose(t.name(p.id)), worth: (p, at, t) => -t.cardWorth(p.id, null) * (4 - at.act) / 3 }),
-  further: verb<None, Hands>({ run: (c) => c.further(), can: (at, _p, t) => at.deck.some((c) => c.level === 0 && t.more(c.id)), idle: (at, _p, t) => !at.deck.some((c) => c.level === 0 && t.more(c.id)), words: () => say.further(), worth: () => FURTHER }),
+  further: verb<{ readonly taken?: true }, Hands>({
+    run: (c, p) => c.further(p.taken === true),
+    can: (at, p, t) => at.deck.some((c) => c.level === 0 && t.more(c.id) && (p.taken !== true || c === lastTaken(at.deck, t))),
+    idle: (at, p, t) => !at.deck.some((c) => c.level === 0 && t.more(c.id) && (p.taken !== true || c === lastTaken(at.deck, t))),
+    words: (p, t, came) => say.further(p.taken === true, nameOf(t, came)), worth: () => FURTHER,
+  }),
+  fuse: verb<None, Hands>({ run: (c) => c.fuse(), can: (at, _p, t) => spare(at) && at.deck.some((c) => c.level === 0 && t.more(c.id)), words: () => say.fuse(), worth: () => FUSE }),
+  away: verb<{ readonly days: number; readonly whose: Whose }, Hands>({ run: (c, p) => c.away(p.days, p.whose), can: spare, words: (p, t, came) => say.away(p.days, p.whose, nameOf(t, came)), worth: (p) => -p.days * AWAY }),
+  brings: verb<{ readonly gives: readonly (readonly Use[])[] }, Hands>({ run: (c, p) => c.brings(p.gives), words: (p, t) => say.brings(p.gives.map((uses) => t.words(uses))), worth: (p, at, t) => p.gives.reduce((sum, uses) => sum + t.worth(uses, at), 0) / p.gives.length }),
+  wins: verb<{ readonly per: number }, Hands>({ run: (c, p) => c.wins(p.per), words: (p, _t, came) => say.wins(p.per, came), worth: (p, at, t) => { const best = strongest(at.deck, t); return best === undefined ? 0 : Math.floor(gripOf(best, t) / p.per) * CONTAINER; } }),
+  giveBack: verb<None, Hands>({ run: (c) => c.giveBack(), can: (at, _p, t) => spare(at) && lastTaken(at.deck, t) !== undefined, words: (_p, t, came) => say.giveBack(nameOf(t, came)), worth: () => -TAKEN }),
+  wreck: verb<{ readonly foes: readonly string[] }, Hands>({ run: (c, p) => c.wreck(p.foes), words: (p, t) => say.wreck(p.foes.map((id) => t.name(id))), worth: (p) => p.foes.length * WRECK }),
+  off: verb<None, Hands>({ run: (c) => c.off(), can: (at) => at.people.length > 0, words: (_p, t, came) => say.off(nameOf(t, came)), worth: (_p, at, t) => (-t.personWorth(at.people[0] as string) * (4 - at.act)) / 3 }),
+  // What waits on those pages is weighed by whoever stands there.
+  leads: verb<{ readonly to: readonly string[] }, Hands>({ run: (c, p) => c.leads(p.to), words: (p) => say.leads(p.to), worth: () => LEADS }),
+  risk: verb<{ readonly to: string; readonly of: number }, Hands>({ run: (c, p) => c.risk(p.to, p.of), words: (p) => say.risk(p.to, p.of), worth: (p) => -LEADS / p.of }),
   twin: verb<None, Hands>({ run: (c) => c.twin(), words: () => say.twin(), worth: () => 10 }),
   home: verb<None, Hands>({ run: (c) => c.home(), can: (at) => at.deck.length > 1, words: () => say.home(), worth: () => HOME }),
-  parts: verb<{ readonly family: Exclude<Family, "start"> | null; readonly rarity: Shown | null }, Hands>({ run: (c, p) => c.parts(p.family, p.rarity), words: (p) => say.parts(p.family, p.rarity), worth: (p) => PARTS[p.rarity ?? "common"] }),
-  person: verb<None, Hands>({ run: (c) => c.person(), words: (_p, _t, came) => say.person(came), worth: (_p, at) => (PERSON * (4 - at.act)) / 3 }),
+  // `n`: how many to choose from; three, if nothing is said. Whoever may choose among three finds somebody better.
+  parts: verb<{ readonly family: Exclude<Family, "start"> | null; readonly rarity: Shown | null; readonly n?: number }, Hands>({ run: (c, p) => c.parts(p.family, p.rarity, p.n ?? 3), words: (p) => say.parts(p.family, p.rarity, p.n ?? 3), worth: (p) => PARTS[p.rarity ?? "common"] }),
+  person: verb<{ readonly n?: number }, Hands>({ run: (c, p) => c.person(p.n ?? 1), words: (p, _t, came) => say.person(p.n ?? 1, came), worth: (p, at) => ((PERSON * (4 - at.act)) / 3) * ((p.n ?? 1) > 1 ? 1.4 : 1) }),
   gain: verb<{ readonly id: string }, Hands>({ run: (c, p) => c.gain(p.id), can: (at, p) => !at.people.includes(p.id), words: (p, t) => say.gain(t.name(p.id)), worth: (p, at, t) => t.personWorth(p.id) * (4 - at.act) / 3 }),
   // Worth what such a fight pays, less what it costs her.
   fight: verb<{ readonly rank: "fight" | "hard" }, Hands>({ run: (c, p) => c.fight(p.rank), words: (p) => say.fight(p.rank), worth: (p, at) => (p.rank === "hard" ? 50 : 18) - (p.rank === "hard" ? 24 : 10) * dear(at) ** 2 }),
