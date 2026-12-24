@@ -587,13 +587,14 @@ describe("a press with a card in the air belongs to the thing it is on, or the n
   };
   const DESK = boxAt(1728, 934);
 
-  it("on the Site Security's middle it is on him, though his pole lies over it", () => {
+  it("on the Site Security it is on him, where the line from his hook to the door lies over him as well", () => {
     const { t, uid, card, own } = fight("guard", DESK);
     const held = t.draw();
-    const pole = `[data-his-door="${uid}"]`;
-    expect(holds(boxOf(held, pole), mid(own)), "his pole's box lies over his middle").toBe(true);
-    expect(pathTo(held, pole)!.at(-1), "a pointer goes through it to him").toContain("pointer-events:none");
-    press(held, pole, MOUSE, mid(own));
+    const line = `[data-his-door="${uid}"]`, at = boxOf(held, line);
+    const spot = { x: (Math.max(own.x, at.x) + Math.min(own.x + own.w, at.x + at.w)) / 2, y: (Math.max(own.y, at.y) + Math.min(own.y + own.h, at.y + at.h)) / 2 };
+    expect([holds(at, spot), holds(own, spot)], "the line's box lies over a part of him").toEqual([true, true]);
+    expect(pathTo(held, line)!.at(-1), "a pointer goes through it to him").toContain("pointer-events:none");
+    press(held, line, MOUSE, spot);
     expect(t.acts()).toEqual([playOn(card, uid)]);
   });
 

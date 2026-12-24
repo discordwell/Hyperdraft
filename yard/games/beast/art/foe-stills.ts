@@ -16,6 +16,27 @@ const SKIN = join(import.meta.dirname, "../client/skin");
 const HIGH = 640, MOST = 34_000;
 /** How wide one of the fallen is taken, pixels. */
 const LAID = 720;
+/** The wiki shows the art run's finals: of those of them no final is painted of, it has this picture without the room round him. */
+const WIKI = join(import.meta.dirname, "../../../../art-runs/yard-beast/final/gloss/wiki"), UNPAINTED = ["chair", "third_chair", "captain", "a2_security"];
+/** How much of nothing is left round him there, pixels. */
+const ROUND = 14;
+
+/** A picture cut to who is in it (in the page). */
+async function cutOut({ url, round }: { readonly url: string; readonly round: number }): Promise<string> {
+  const from = new Image();
+  from.src = url;
+  await from.decode();
+  const all = new OffscreenCanvas(from.width, from.height).getContext("2d")!;
+  all.drawImage(from, 0, 0);
+  const { data } = all.getImageData(0, 0, from.width, from.height), xs: number[] = [], ys: number[] = [];
+  for (let k = 3; k < data.length; k += 4) if (data[k]! > 10) { const at = (k - 3) / 4; xs.push(at % from.width); ys.push(Math.floor(at / from.width)); }
+  const least = (of: readonly number[]): number => of.reduce((a, b) => Math.min(a, b)), most = (of: readonly number[]): number => of.reduce((a, b) => Math.max(a, b));
+  const x = Math.max(0, least(xs) - round), y = Math.max(0, least(ys) - round), sheet = document.createElement("canvas");
+  sheet.width = Math.min(from.width, most(xs) + 1 + round) - x;
+  sheet.height = Math.min(from.height, most(ys) + 1 + round) - y;
+  sheet.getContext("2d")!.drawImage(from, -x, -y);
+  return sheet.toDataURL("image/webp", 0.84);
+}
 
 const { values, positionals } = parseArgs({ options: { at: { type: "string", default: "http://localhost:5173" } }, allowPositionals: true });
 const browser = await launch();
@@ -32,6 +53,7 @@ try {
       if (picture.length > MOST && quality > 0.4) continue;
       writeFileSync(join(SKIN, `figures/foes/${name}.webp`), picture);
       console.log(`${name}.webp: ${HIGH} high, ${Math.round(picture.length / 1000)} KB at quality ${quality.toFixed(2)}`);
+      if (UNPAINTED.includes(name)) writeFileSync(join(WIKI, `char.beast_${name}.idle.webp`), Buffer.from((await page.evaluate(cutOut, { url, round: ROUND })).split(",")[1]!, "base64"));
       break;
     }
   }

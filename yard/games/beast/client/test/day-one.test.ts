@@ -62,7 +62,7 @@ describe("the line in him", () => {
     for (const first of [[BLOW, 1], [BARS, 0]] as const) for (const cut of [0.1, 0.25, 0.4, 0.5, 0.6, 0.75, 0.9]) {
       for (const [then, of, to] of [[BLOW, 1, -1], [BARS, 0, 1]] as const) {
         const s = stage();
-        s.plays(...first, cut);
+        s.plays(first[0], first[1], cut);
         expect(s.plays(then, of, 0.5).at, `${then} after ${first[0]} cut at ${cut}`).toBe(to);
       }
     }
