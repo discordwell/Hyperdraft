@@ -2,7 +2,7 @@
 // by now (cinema/scene.tsx `Cast.stale`) has it drawn again, once.
 // Regression (Only Skating, 2026-12-24): with motion off he stood there in his outline until something else happened.
 
-import { Group, Texture } from "three";
+import { Group, Texture, Vector3 } from "three";
 import { createElement } from "react";
 import { beforeEach, expect, it, vi } from "vitest";
 import type { Beat, Cue, StageProps } from "../../src/game.ts";
@@ -91,4 +91,27 @@ it("lets one it falls quiet around in a move of its own come home from it, and t
   // A model's own way home from a move is about a quarter of a second.
   expect(stood.time - landed).toBeGreaterThan(0.3);
   expect(stood.time - landed).toBeLessThan(0.6);
+});
+
+// Regression (filmed in one game, 2026-12-24): the page after a fight had two of them elsewhere, and they stood there from one
+// picture to the next, a tenth of a second after it had turned: a cut in the dark, on a stage that draws no dark.
+it("has whoever stands elsewhere on the next page of a stage that goes on from page to page walk there", async () => {
+  const clock = new ManualClock(), root = new Group();
+  let cueNow: ((cue: Cue<never>) => void) | null = null;
+  const style = {
+    makeWorld: () => ({ root: new Group(), animate() {} }),
+    makeCast: (key: string) => ({ root: key === "blob" ? root : new Group(), animate() {} }),
+    rim: 0, key: 0, accent: 0,
+  } satisfies Cinema;
+  const at = (x: number) => scene([{ id: "e1", art: "blob", x }]), props = { ...ON, table: { ...ON.table, pages: ["fight", "ending"] }, scene: at(1000), clock, replay: { ...replay, subscribe: (on: typeof cueNow) => ((cueNow = on), () => {}) }, motion: () => "lively" };
+  const stage = makeStage(style), { after, draw } = await mounted(createElement(stage, props as unknown as StageProps));
+  await after(() => run(clock, 3000));
+  const cut: Beat = { beat: "cut" }, across: number[] = [], where = (): number => root.getWorldPosition(new Vector3()).x;
+  across.push(where());
+  await after(() => cueNow!({ t: 0, at: 0, dur: 0, beats: [cut], replay: 1, snap: false, d: { beats: [cut], at: 0, dur: 0 } } as never));
+  await after(() => draw(createElement(stage, { ...props, scene: at(600) } as unknown as StageProps)));
+  for (let i = 0; i < 40; i++) await after(() => run(clock, 40)), across.push(where());
+  const way = across[0]! - across.at(-1)!;
+  expect(way).toBeGreaterThan(1);
+  expect(Math.max(...across.slice(1).map((x, i) => across[i]! - x))).toBeLessThan(0.4 * way);
 });

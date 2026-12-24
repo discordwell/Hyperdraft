@@ -79,6 +79,10 @@ export function makeStage(style:Cinema) {
       renamed:(was,who)=>scene.rename(was,who)});
     const director = driver.director;
     director.enters = true;
+    // As on the painted stage (stage/app.ts): one that stands on more pages than the fight goes on from one to the next.
+    // Regression (filmed, 2026-12-24): no dark is drawn here, and yet whoever stands elsewhere on the next page was set down
+    // there a moment after it had turned, for all to see.
+    director.dips = (table.pages ?? []).length === 0;
     director.there = alive.current;
     driver.stands = latest.current.stands?.() === true;
     let scene:ReturnType<typeof world>, on:Easel;

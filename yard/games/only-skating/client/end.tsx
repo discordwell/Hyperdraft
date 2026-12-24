@@ -52,7 +52,7 @@ const BRASS = "var(--game-brass, var(--hot))";
 /** "The Receiver" inside a sentence. */
 const inside = (name: string): string => name.replace(/^The /, "the ");
 
-/** What the page's words are laid out by: where they stand, in shares of the page across, and how large its title is, px of a page 1728 by 934 and of a phone's 390 high. `beside`: over her, where she lies by one who stayed across the place. */
+/** What the page's words are laid out by: where they stand, in shares of the page across, and how large its title is, px of a page 1728 by 934 and of a phone's 390 high. `beside`: over her, where she lies across the place from him. */
 const WORDS: Readonly<Record<Ending | "beside", { readonly from: number; readonly to: number; readonly title: readonly [desk: number, phone: number] }>> = {
   lost: { from: 0.6, to: 0.975, title: [168, 74] },
   beside: { from: 0.025, to: 0.5, title: [150, 62] },
@@ -111,7 +111,7 @@ function Ground(props: { readonly at: Laid; readonly as: Ending; readonly box: D
 /** How many pictures the way of the dark is told in: between two of them it goes evenly. */
 const STEPS = 12;
 
-/** The dark of the fight's last picture (last.tsx), with its light on both of them: it goes along with the picture as that comes nearer, once, where the page has come out of the fight just now. */
+/** The dark of the fight's last picture (last.tsx), with its light on both of them: it goes along with the picture as that comes nearer, once, where the page has come out of the fight just now, and with him where he is still on his way to her. */
 function Dark(props: { readonly at: Laid; readonly box: DesignBox; readonly now: boolean }) {
   const { her: at, him, part, last } = props.at, { w, h } = props.box.size, store = useStore(), pace = store.clock.frozen() ? 0 : paceOf(useSnap().shell.settings);
   const canvas = useRef<HTMLCanvasElement>(null), alone = useRef<HTMLCanvasElement>(null), k = w / part.w, [now] = useState(props.now), comes = now && last !== null && pace > 0;
@@ -119,8 +119,17 @@ function Dark(props: { readonly at: Laid; readonly box: DesignBox; readonly now:
   const her = on(at), his = him === null ? null : { who: FIG.foe(him.uid), ...on(him) }, dawns = comes && last.him === null && his !== null;
   // Half a page more on every side, and beyond that it is as dark as it gets.
   useLayoutEffect(() => {
-    paintDark(canvas.current, lightOf({ her, him: his }, Number.POSITIVE_INFINITY), -w / 2, -h / 2);
+    // How far he is off his place on this page, px of it.
+    let off = Number.NaN;
+    const goesWithHim = (): void => {
+      const now = comes && his !== null ? (store.stageApi?.drawnAt?.(his.who)?.strays ?? 0) * k : 0;
+      if (Math.abs(now - off) < 0.5) return;
+      off = now;
+      paintDark(canvas.current, lightOf({ her, him: his && { ...his, feet: { x: his.feet.x + off, y: his.feet.y } } }, Number.POSITIVE_INFINITY), -w / 2, -h / 2);
+    };
+    goesWithHim();
     paintDark(alone.current, lightOf({ her, him: null }, Number.POSITIVE_INFINITY), -w / 2, -h / 2);
+    return comes ? store.stageApi?.drawn?.(goesWithHim) : undefined;
   });
   let way = "";
   if (comes) {
