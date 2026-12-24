@@ -119,6 +119,25 @@ it("cards keep their places for the thumb that has played one, and a press as th
     await wait(100);
     await act(async () => void (picks = thumb()));
     expect(picks).toBe(at(moved[1] + 10));
+    await tells("pointerup", {});
+
+    // On a page slow to draw they are seen to close up later than they do, and the thumb goes by what it sees.
+    vi.stubGlobal("requestAnimationFrame", (f: FrameRequestCallback) => setTimeout(() => f(performance.now()), SETS_OUT_MS));
+    const stood = seen();
+    stood.delete(5);
+    await press(stood.get(6)! + 10);
+    await tells("pointerup", {});
+    await act(async () => plays([1, 2, 4, 6, 7]));
+    await wait(KEPT_MS);
+    const gone = [...stood].find(([uid, x]) => ![uid, undefined].includes(at(x + 10)))!;
+    const late = () => on.finger({ type: "pointerdown", clientX: gone[1] + 10, timeStamp: performance.now(), target: new Place(at(gone[1] + 10)) } as unknown as PointerEvent);
+    await wait(2 * SETS_OUT_MS + 100);
+    await act(async () => void (picks = late()));
+    expect(picks).toBe(gone[0]);
+    await tells("pointerup", {});
+    await wait(SETS_OUT_MS);
+    await act(async () => void (picks = late()));
+    expect(picks).toBe(at(gone[1] + 10));
   } finally {
     vi.useRealTimers();
   }

@@ -63,15 +63,24 @@ export function useHandOn() {
   const pressed = useRef(false);
   /** Whether a finger was the last on the hand, and is on it now. */
   const finger = useRef({ last: false, down: false });
-  /** The row as it was seen before its cards last moved, and when they did. */
-  const before = useRef<{ readonly row: HandRow; readonly at: number } | null>(null);
+  /** The row as it was seen before its cards last moved, and when they were seen to. */
+  const before = useRef<{ readonly row: HandRow; at: number } | null>(null);
   /** The row whose cards close up soon, and what does it. */
   const closes = useRef<{ readonly row: HandRow; readonly timer: ReturnType<typeof setTimeout> } | null>(null);
 
   /** The row as it is seen now, those gone aside where they stand. */
   const seenRow = (row: HandRow, cards = row.uids): HandRow => rowLeft(row, cards, shown.current?.row.uids.join() === row.uids.join() ? shown.current.way?.by : []);
-  /** The cards of a finger's row are about to move. */
-  const moves = (row: HandRow): void => void (before.current = { row: seenRow(row), at: performance.now() });
+  /**
+   * The cards of a finger's row are about to move. Until that is drawn whoever looks sees them where they were.
+   * Regression (2026-12-24, a machine that fidgets): on a page slow to draw the thumb had set out for a card after the row
+   * had closed up and before that was seen, and its neighbour was played, or thrown away.
+   */
+  const moves = (row: HandRow): void => {
+    const was = { row: seenRow(row), at: performance.now() }, drawn = (): void => void (was.at = performance.now());
+    before.current = was;
+    // The first frame draws it, and by the second it stands on the screen.
+    globalThis.requestAnimationFrame?.(() => (drawn(), requestAnimationFrame(drawn)));
+  };
 
   /** The row of these cards: as it lay while they are the same, else laid anew, the one the pointer rests on where it is. */
   const layOut = (cards: readonly number[], room: number, rules: HandRules): HandRow => {
