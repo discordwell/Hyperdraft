@@ -30,6 +30,7 @@ import { skins } from "./skin.tsx";
 import { slice } from "./slice.tsx";
 import { pileOf, seeBetter } from "./pages/deck.tsx";
 import { installArrows } from "./pages/arrows.ts";
+import { installTabKeys } from "./pages/tabkeys.ts";
 import { Upright } from "./pages/figures.tsx";
 import { withFeats } from "./pages/feats.ts";
 import { turn } from "./pages/leaf.ts";
@@ -40,6 +41,7 @@ import { SHELL_SAYS, faceOf } from "./table.tsx";
 
 installLook();
 installArrows();
+installTabKeys();
 
 const env = import.meta.env as Readonly<Record<string, string | undefined>>;
 /** The game the build is of; a test outside a build reads the template's own name. */
