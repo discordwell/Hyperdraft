@@ -718,15 +718,15 @@ export function headOf(m: Model, key: string, blow: Partial<Blow> = {}) {
   });
 }
 
-/** The earth one went down through. A Great Digger's mattock stands in it where he let it go; the Badger has his claws and leaves nothing. */
-function heap(m: Model, id: string) {
+/** The earth one went down through. A Great Digger's mattock stands in it where he let it go (`bare`: he still has it); the Badger has his claws and leaves nothing. */
+function heap(m: Model, id: string, bare: boolean) {
   const b = m.add.bind(m);
   b(I.peat, -8,0,-3, 30,4,12, "rock", 1);
   b(I.furDeep, -4,4,-1, 21,4,9, "rock");
   b(I.peat, 1,8,1, 11,3,6, "rock", 2);
   b(I.granite, -11,0,-5, 5,3,5, "rock", 2);
   b(I.granite, 18,3,-3, 5,3,5, "rock", 1);
-  if (id !== "badger") about(m, 8,8, -14, () => m.joint(8,13,3, () => leftBehind(m, id === "delver2")));
+  if (id !== "badger" && !bare) about(m, 8,8, -14, () => m.joint(8,13,3, () => leftBehind(m, id === "delver2")));
 }
 
 /** A man at his end, in a picture: his knees give, and what he holds sinks to the ground. */
@@ -742,7 +742,7 @@ export function standIn(m: Model, key: string, pose: string, blow?: Blow) {
     if (man !== undefined) man(m, flat, true);
     else miner(m, id, p as Person, flat, true);
   }));
-  if (s.doing === "under") return heap(m, id);
+  if (s.doing === "under") return heap(m, id, pose === "empty");
   if (s.doing === SLEEPS) return asleep(m, about);
   if (id === "geode" && (pose === "defeat" || pose === "felled")) return halves(m, about);
   // On the stage it walks by itself (king-house.ts); these are its pictures anywhere else, where there is no WebGL too.

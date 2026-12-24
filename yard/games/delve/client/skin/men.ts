@@ -24,7 +24,8 @@ const BITES = 4;
  */
 function poised(s: Stance, { arm, lean, long, haft: tool, from: [x, y] }: Raised, hip: number) {
   const down = within(-s.tilt/10), blow = Math.max(down, within(Math.abs(s.wrist)/150)), lies = within((s.spin-20)/50);
-  let a = Math.max(s.arm, arm)*(1-down)+s.arm*down;
+  const hangs = Math.max(down, within(-s.arm/40));
+  let a = Math.max(s.arm, arm)*(1-hangs)+s.arm*hangs;
   const angle = (lean*(1-blow)+(s.arm+s.wrist)*blow)*(1-lies)-6*lies, wrist = angle-a;
   if (s.spin === 0) {
     const turn = Math.PI/180, tilt = s.tilt*turn;
@@ -417,8 +418,8 @@ function hallMiner(m: Model, s: Stance, empty: boolean) {
   });
 }
 
-/** The picks of the King's Miner's fan: how far each leans, how far back it stands, and how long it is. */
-const FAN = [[52,13,27],[-46,13,29],[4,12,33]] as const;
+/** The picks of the King's Miner's fan, the one next to his hand first: how far each leans, how far back it stands, and how long it is. */
+const FAN = [[-44,13,25],[46,13,24],[2,12,27]] as const;
 /**
  * The King's Miner: a little house on legs, and behind it the fan of picks he lays on her blocks. While the one from his
  * hand lies there the hand is empty (`laid`); as he strikes he takes the next out of the fan, over his shoulder, and it is

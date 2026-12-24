@@ -857,7 +857,8 @@ export class FightStage {
       if (dug !== null) {
         const own = inGround(rig.art) ? plain(rig.art) : rig.art, home = this.foes.off(rig.who, now);
         const box = this.blow(onto, own, size(dug.man), "idle", blow, x, y-rise, unit, light, s.alpha, s.ground, turned, null, edge);
-        if (dug.heap > 0) this.blow(stamp, `${plain(rig.art)}+under`, size(1-dug.heap), "idle", null, rig.slot.final(), y-home.y, unit, light, s.alpha, s.ground-home.y);
+        // The mattock that stands in the heap is the one in his hands until he is gone (2026-12-24: there were two of it).
+        if (dug.heap > 0) this.blow(stamp, `${plain(rig.art)}+under`, size(1-dug.heap), dug.man < .9 ? "empty" : "idle", null, rig.slot.final(), y-home.y, unit, light, s.alpha, s.ground-home.y);
         return { id: rig.who, pose, x, y, skew: 0, rotation: 0, rise, flash: s.flash, alpha: s.alpha, box };
       }
       const stands = blow === null && s.legs === null && rig.art === plain(rig.art);
