@@ -1374,7 +1374,7 @@ export const PROOFS: Proofs = {
   "copies-new": {
     says: "fact",
     shows: "A Headbutt coupled on turn 2 has no copy as turn 3 starts, and has one as turn 4 does.",
-    plays: [{ setup: fightOf("a2_copies", WORKS, [c("Slag", "slag_shot"), ...spare(4), c("Head", "headbutt"), ...spare(24, 5)]), script: [end("{Slag}@1"), end("{Head}@2"), now(seen("flatcars.0.copied", SLAG), seen("flatcars.1.copied", null)), end(), now(seen("flatcars.1.copied", actOf("headbutt", "coupled", "hit").n))] }],
+    plays: [{ setup: fightOf("a2_copies", WORKS, [c("Slag", "slag_shot"), ...spare(4), c("Head", "headbutt"), ...spare(24, 5)]), script: [end("{Slag}@1"), end("{Head}@2"), now(seen("flatcars.0.copied", SLAG), seen("flatcars.1.copied", null)), end(), now(seen("flatcars.1.copied", BUTT))] }],
   },
   "vulture-bag": {
     says: "fact",

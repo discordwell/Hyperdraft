@@ -128,7 +128,7 @@ describe("a Play line as it is done", () => {
     expect(told(shown)).toEqual(["line on 4", "line on 4", "line on 4", "loose"]);
   });
 
-  it("strikes from its carriage, as what sets it off then does: the Powder Car blows up last", () => {
+  it("strikes from its carriage, and so does what its loss sets off: the Powder Car blows up there too", () => {
     const { shown, before, after } = step(START, `play:${cardOf(START, "go_down_swinging")}`);
     const { cues: laid } = layoutReplay<Shape>(engine.present(START), { shown, panels: [] }, { engine, cues, obs: after, before, timing: { level: "light", reach: () => 0 } }, "normal");
     const shots = laid.flatMap((c, i) => c.beats.flatMap((b) => (b.beat === "attack" ? [{ i, who: b.who }] : [])));
