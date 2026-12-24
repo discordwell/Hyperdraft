@@ -208,6 +208,7 @@
 .t-door-head h1 { font-size: clamp(44px, 7vw, 92px); line-height: .95; }
 .t-door-head p { margin-top: 10px; font-size: clamp(16px, 1.5vw, 21px); max-width: 44ch; }
 .t-door-head small { display: block; margin-top: 6px; font-size: 13px; color: var(--t-ink-2); }
+.t-credit { justify-self: end; margin-top: -10px; font-size: 13px; line-height: 1.35; text-align: right; color: var(--t-ink); }
 .t-door-seats { align-self: center; display: grid; grid-template-columns: 1fr auto 1fr; align-items: start; gap: 28px; }
 .t-door-v { align-self: start; margin-top: calc(var(--face) * .62); font: 700 34px var(--t-display); opacity: .5; }
 .t-seat { display: grid; gap: 16px; min-width: 0; }
@@ -230,7 +231,7 @@
 .t-door-head > .t-door-record { grid-area: 1 / 2 / span 3; display: grid; justify-items: end; gap: 10px; font-size: 17px; }
 .t-door-record:empty { display: none; }
 /* A low window: Play stays in sight while the decks scroll under it. */
-@media (max-height: 880px) and (min-width: 701px) { .t-door-foot { position: sticky; bottom: 0; z-index: 5; margin: 0 -48px; padding: 12px 48px; background: var(--t-ground); } .t-door { padding-bottom: 0; } }
+@media (max-height: 880px) and (min-width: 701px) { .t-door-foot { position: sticky; bottom: 0; z-index: 5; margin: 0 -48px; padding: 12px 48px; background: var(--t-ground); } .t-door { padding-bottom: 0; } .t-credit { margin: 0; padding-bottom: 14px; } }
 .t-continue { margin-right: auto; min-height: 52px; }
 .t-continue span { font-weight: 450; }
 .t-door-ai { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 16px; margin-right: 12px; }
@@ -277,8 +278,18 @@
   .t-lesson-steps i[data-is=now] { box-shadow: inset 0 0 0 2px var(--t-panel-ink); }
   .t-lesson > .t-button { grid-column: 2; min-height: 48px; padding: 0 13px; }
   .t-door-foot { gap: 10px; } .t-ways { flex: 1 0 100%; gap: 8px; } .t-ways > .t-button { min-width: max-content; min-height: 52px; padding-inline: 14px; } .t-ways > .t-start { flex: 1 1 0; font-size: 22px; }
+  .t-credit { margin: 0; padding: 0 0 14px; text-align: left; }
   .t-door-ai { flex: 1 0 100%; order: 1; justify-content: space-between; margin: 0; } .t-door-ai > .t-button { min-height: 44px; }
   .t-continue { flex: 1 0 100%; }
+}
+@media (max-width: 380px) { .t-ways > .t-button.t-button { padding-inline: 8px; } .t-door-ai { column-gap: 8px; } .t-watch { gap: 6px; font-size: 14px; } } /* three wide words on the narrowest phone */
+@media (max-height: 500px) and (min-width: 701px) { /* a phone on its side: the ways to begin take one line, and the decks are seen over it */
+  .t-door { --face: 92px; gap: 10px; padding-top: 10px; }
+  .t-door-head h1 { font-size: 36px; } .t-door-head p { margin-top: 4px; font-size: 15px; max-width: none; }
+  .t-door-seats { align-self: start; gap: 20px; }
+  .t-door-foot { flex-wrap: nowrap; padding-block: 8px; }
+  .t-door-ai { flex: 1 1 auto; flex-wrap: nowrap; gap: 10px; margin: 0; } .t-door-ai > .t-button { min-height: 44px; padding-inline: 12px; } .t-watch { font-size: 14px; }
+  .t-ways > .t-button.t-button { min-width: max-content; min-height: 48px; padding-inline: 16px; } .t-ways > .t-start { font-size: 21px; }
 }
 
 @keyframes t-in { from { opacity: 0; } }
@@ -303,7 +314,11 @@
 .t-guest-wait i { width: 10px; height: 10px; border-radius: 50%; background: currentColor; animation: t-guest-wait 1.4s ease-in-out infinite; }
 .t-guest > .t-button { align-self: flex-start; }
 .t-watch { display: flex; align-items: center; gap: 8px; min-height: 44px; font-size: 15px; cursor: pointer; }
-.t-watch input { width: 20px; height: 20px; accent-color: var(--t-accent); }
+.t-watch input { appearance: none; display: grid; place-content: center; flex: none; box-sizing: border-box; width: 24px; height: 24px; margin: 0; border: 2px solid color-mix(in srgb, currentColor 62%, transparent); border-radius: 6px; background: color-mix(in srgb, currentColor 10%, transparent); color: inherit; cursor: pointer; } /* in the hand of each door, and not the browser's own */
+.t-watch input::before { content: ''; width: 12px; height: 6px; border: solid currentColor; border-width: 0 0 3px 3px; translate: 0 -2px; rotate: -45deg; scale: 0; transition: scale .12s cubic-bezier(.3, 1.6, .5, 1); }
+.t-watch:hover input { border-color: currentColor; }
+.t-watch input:checked { border-color: var(--t-accent); background: var(--t-accent); color: var(--t-accent-ink); }
+.t-watch input:checked::before { scale: 1; }
 .t-said { position: absolute; z-index: 49; top: calc(var(--t-strip) + 10px); left: 12px; max-width: min(340px, 60%); padding: 10px 14px; border: 0; border-radius: 4px 16px 16px; background: var(--t-panel); color: var(--t-panel-ink); box-shadow: 0 6px 24px rgb(0 0 0 / .3); font: inherit; font-size: 15px; text-align: left; overflow-wrap: anywhere; cursor: pointer; animation: t-rise .2s cubic-bezier(.2, .8, .25, 1); }
 .t-said[data-side=you] { top: auto; bottom: 30%; }
 @keyframes t-guest-wait { 50% { opacity: .2; } }

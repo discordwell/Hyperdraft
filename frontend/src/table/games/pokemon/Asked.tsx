@@ -4,7 +4,7 @@ import { MoveButton, Thing, usePlay } from '../../kit';
 import { yesOf } from '../../kit/acting';
 import type { Move } from '../../types';
 import { between } from './gives';
-import { Tray } from './lay';
+import { Chosen, Tray } from './lay';
 import { Bead, Counters } from './signs';
 import { Scan } from './Mon';
 import type { Card, PokemonBoard, Question } from './types';
@@ -15,16 +15,19 @@ const GROUPS: [string, (c: Card) => boolean][] = [
   ['Energy', (c) => c.kind === 'Energy'],
 ];
 
-function Spread({ ask, stop: may }: { ask: Question; stop?: Move }) {
-  const { board, table, card, marked: now, sent, make, el } = usePlay<PokemonBoard>();
+function Spread(is: { ask: Question; stop?: Move }) {
+  const { board, table, card, marked: now, sent, make, el, laid: all, laying, makeLaid } = usePlay<PokemonBoard>();
   const own = useRef<HTMLDivElement>(null);
-  const kept = useRef({ marked: now, stop: may });
-  if (!sent) kept.current = { marked: now, stop: may };
-  const { marked, stop } = kept.current; // your choice stands until it is answered
+  const kept = useRef({ ...is, marked: now, laid: all });
+  if (!sent && !laying?.going) kept.current = { ...is, marked: now, laid: all };
+  const { ask, stop, marked, laid } = kept.current; // your choice stands until it is answered
+  const of = ask.lay?.of, has = (id: string) => laid.has(id) || ask.picked.includes(id);
   const yes = marked || sent ? undefined : yesOf(table.moves, table.ask, stop); // only one of them can be taken
   const chosen = (id: string) => sent && !!marked && (marked.source === id || marked.targets.includes(id));
   const [aside, setAside] = useState(false);
-  const ids = useMemo(() => [...new Set([...ask.picked, ...ask.options, ...ask.looked_at])], [ask]);
+  const ids = useMemo(() => [...new Set([...ask.picked, ...ask.options.flatMap((o) => ask.lay?.of?.[o] ?? [o]), ...ask.looked_at])], [ask]);
+  /** Of cards alike in the pile, as many lie side by side as can be taken, and the last of them stands for the rest. */
+  const heap = (id: string) => (ask.looked_at.length ? 1 : (card(id)!.copies_here ?? 1) - Object.values(of ?? {}).reduce((n, alike) => (!alike.includes(id) ? n : alike[alike.length - 1] === id ? alike.length - 1 : Infinity), 0));
   useEffect(() => setAside(false), [ask.source, ask.where]);
   useLayoutEffect(() => { // out of the pile they lie in, and back into it (Lands.tsx, closes)
     const pile = el(`zone:you.${ask.where}`)?.getBoundingClientRect(), r = own.current?.getBoundingClientRect();
@@ -40,23 +43,25 @@ function Spread({ ask, stop: may }: { ask: Question; stop?: Move }) {
   const by = Object.keys(board.cards).find((id) => board.cards[id].name === ask.source); // it is told by its name
   const from = ask.where === 'discard' ? 'Your discard pile' : ask.looked_at.length ? 'The top of your deck' : 'Your deck';
   return (
-    <div ref={own} className="pk-spread t-stuff t-large" data-aside={aside ? '' : undefined} data-marked={marked ? '' : undefined} data-more={more && !aside ? '' : undefined} data-n={size(ids.length)} style={{ '--n': ids.length } as CSSProperties}>
+    <div ref={own} className="pk-spread t-stuff t-large" data-aside={aside ? '' : undefined} data-marked={marked || laid.size ? '' : undefined} data-lays={of ? '' : undefined} data-more={more && !aside ? '' : undefined} data-n={size(ids.length)} style={{ '--n': ids.length } as CSSProperties}>
       <div className="pk-spread-head">
         {by && <span className="pk-spread-by" data-look={by}><Scan card={board.cards[by]} width={150} /></span>}
-        <span><small>{from}</small><strong>{ask.words}</strong></span>
+        <span><small>{from}</small><strong>{askedFor(ask)}</strong></span>
         <button type="button" className="t-button" onClick={() => setAside(!aside)}>{aside ? 'Show the cards' : 'See the table'}</button>
-        {stop && (sent ? <button type="button" className="t-button" disabled>{ask.may_stop}</button> : <MoveButton move={stop}>{ask.may_stop}</MoveButton>)}
-        {yes && <MoveButton move={yes} className="t-main pk-yes">{pickWord(yes, board)}</MoveButton>}
-        {marked && marked !== stop && <button type="button" className="t-button t-main" disabled={sent} onClick={() => make(marked)}>{pickWord(marked, board)}</button>}
+        {of && laying && (laid.size > 0 || laying.ready) && <button type="button" className={`t-button ${laid.size ? 't-main' : ''}`} aria-disabled={!laying.ready || laying.going || undefined} onClick={makeLaid}>{laying.word}</button>}
+        {stop && !of && (sent ? <button type="button" className="t-button" disabled>{ask.may_stop}</button> : <MoveButton move={stop}>{ask.may_stop}</MoveButton>)}
+        {yes && <MoveButton move={yes} className="t-main pk-yes">{pickWord(yes)}</MoveButton>}
+        {marked && marked !== stop && <button type="button" className="t-button t-main" disabled={sent} onClick={() => make(marked)}>{pickWord(marked)}</button>}
       </div>
       {!aside && (
         <div ref={cards} className="pk-spread-cards" onScroll={below}>
           {groups.map(([name, g]) => (
             <div key={name} className="pk-spread-group">
               {g.map((id) => (
-                <Thing key={id} id={id} className="pk-spread-card" data-small="" data-chosen={chosen(id) ? '' : undefined} data-picked={ask.picked.includes(id) ? '' : undefined} data-no={ask.options.includes(id) || ask.picked.includes(id) ? undefined : ''}>
+                <Thing key={id} id={id} className="pk-spread-card" data-small="" data-chosen={chosen(id) || has(id) ? '' : undefined} data-no={ask.options.includes(id) || has(id) || laying?.as?.has(id) ? undefined : ''}>
                   <Scan card={card(id)!} width={200} />
-                  {(card(id)!.copies_here ?? 1) > 1 && <b className="pk-heap">×{card(id)!.copies_here}</b>}
+                  {heap(id) > 1 && <b className="pk-heap">×{heap(id)}</b>}
+                  {has(id) && <Chosen />}
                 </Thing>
               ))}
             </div>
@@ -67,6 +72,15 @@ function Spread({ ask, stop: may }: { ask: Question; stop?: Move }) {
       {more && !aside && <i className="pk-spread-more" aria-hidden />}
     </div>
   );
+}
+
+/** What is asked, as one question: the rules count the answers. */
+const askedFor = ({ words, lay }: Question) => (lay?.of ? words.replace(/ \(\d+ of \d+\)$/, '') : words);
+
+/** What the attack that asks does with all that is chosen for it. */
+function ComesTo({ words, harm }: { words: string; harm: number[] }) {
+  const n = harm[Math.min(usePlay<PokemonBoard>().laid.size, harm.length - 1)];
+  return <span className="pk-comes-to" role="img" aria-label={`${n} damage`} data-own-touch="" data-say={`${words.replace(/\d+(?= damage now)/, String(n))}.`}><Counters n={n} /></span>;
 }
 
 /** On a wide page the cards of a spread are as much smaller as it takes for every kind to be seen at once. A phone slides them. */
@@ -82,16 +96,14 @@ const size = (n: number) => (n < 7 ? 'few' : n < 9 ? 'row' : n < 11 ? 'some' : n
 /** The answer is lit, on the board, in the pile or in the hand: the button need not say where it stands, nor what is printed on a card that lies there. */
 const WORDS: [RegExp, string][] = [
   [/^\w+ Energy to (.*?)(?: \((?:Active|Bench \d)\))?$/, 'To $1'], // the question says which
-  [/^Discard .*: (\d+) more$/, 'Discard it: +$1'],
   [/^Put .+ on the Bench$/, 'Bench it'],
   [/^(Take|Shuffle) back .+$/, '$1 it back'],
   [/^Take from .+$/, 'Take them'], // the counters stand on whom they come from
   [/^(Take|Discard|Attach|Move) (?!from |to |it ).+$/, '$1 it'],
 ];
-export const pickWord = ({ label, kind }: Move, { ask }: PokemonBoard) => {
-  const known = WORDS.find(([is]) => is.test(label)), before = kind === 'pick' ? ask?.picked.length ?? 0 : 0;
-  const word = known ? label.replace(...known) : label.replace(/ \((Active|Bench \d)\)/g, '');
-  return before ? word.replace(/\bit\b/, `${before + 1}`) : word; // the last of several ends the whole choice: "Discard 2"
+export const pickWord = ({ label }: Move) => {
+  const known = WORDS.find(([is]) => is.test(label));
+  return known ? label.replace(...known) : label.replace(/ \((Active|Bench \d)\)/g, '');
 };
 
 /** "Use Arm Press": what the big button says while an attack or an Ability of the Active is chosen. */
@@ -128,14 +140,16 @@ export function Asked({ board }: { board: PokemonBoard }) {
   useWayFor(box);
   const { ask } = board;
   const kept = useRef<{ words: string; moves: Move[] } | null>(null), [answer, setAnswer] = useState<string | null>(null);
-  if (table.lookingBack || (between(board) && !table.yours)) return null; // answered with the press before it: nothing lies over what flies
+  const spread = ask?.where === 'deck' || ask?.where === 'discard';
+  if (table.lookingBack || (between(board) && !table.yours && !spread)) return null; // answered with the press before it: nothing lies over what flies
+  if (table.coming && (!ask || ask.where === 'words')) return null; // answered, and what comes of it is shown now
   if (!ask) {
     const wait = board.foe_is_asked && board.whose_turn !== 'foe' && !table.over ? 'They choose' : board.second_attack && table.yours ? 'Attack once more' : null;
     return wait ? <div className="pk-asked"><strong>{wait}</strong></div> : null;
   }
   const { moves } = table;
   const stop = moves.find((m) => m.kind === 'stop');
-  if (ask.where === 'deck' || ask.where === 'discard') return <Spread ask={ask} stop={stop} />;
+  if (spread) return <Spread ask={ask} stop={stop} />;
   if (ask.where === 'words' && moves.length) kept.current = { words: ask.words, moves };
   const answered = !moves.length && kept.current?.words === ask.words; // it stands as it was, your answer lit in it, until it is gone
   const words = ask.where === 'words' ? (answered ? kept.current!.moves : moves).filter((m) => m.kind !== 'stop') : [];
@@ -148,9 +162,9 @@ export function Asked({ board }: { board: PokemonBoard }) {
         {ask.looked_at.map((id) => <span key={id} data-look={id} data-no={board.cards[id].kind === 'Energy' ? undefined : ''}><Scan card={board.cards[id]} width={150} /></span>)}
       </div>
     )}
-    {ask.lay ? <Tray board={board} /> : <div ref={box} className="pk-asked" data-asks="" data-big={ask.where === 'words' ? '' : undefined} data-place={ask.where === 'words' ? undefined : !board.you.active ? 'active' : board.phase === 'setup' ? 'bench' : undefined}
+    {ask.lay && !ask.lay.of ? <Tray board={board} /> : <div ref={box} className="pk-asked" data-asks="" data-big={ask.where === 'words' ? '' : undefined} data-place={ask.where === 'words' ? undefined : !board.you.active ? 'active' : board.phase === 'setup' ? 'bench' : undefined}
       onClickCapture={(e) => setAnswer((e.target as Element).closest<HTMLElement>('[data-move]')?.dataset.move ?? null)}>
-      {typeof ask.comes_to === 'number' ? <span className="pk-comes-to" role="img" aria-label={ask.words} data-own-touch="" data-say={`${ask.words}.`}><Counters n={ask.comes_to} /></span> : <strong>{ask.words}</strong>}
+      {ask.lay?.harm ? <ComesTo words={ask.words} harm={ask.lay.harm} /> : <strong>{askedFor(ask)}</strong>}
       {words.map((m) => (answered ? <button key={m.id} type="button" className="t-button t-main" disabled data-answer={m.id === answer ? '' : undefined}>{said(m)}</button> : <MoveButton key={m.id} move={m} className="t-main">{said(m)}</MoveButton>))}
       {stop && !!words.length && <MoveButton move={stop} className="pk-stop">{ask.may_stop}</MoveButton>}
     </div>}

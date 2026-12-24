@@ -130,6 +130,14 @@
 .pk-bead-thing .pk-bead { --size: calc(34 * var(--u)); box-shadow: 0 0 0 calc(3 * var(--u)) #fff, 0 0 0 calc(6 * var(--u)) var(--t-can); }
 .pk-bead-thing[data-aimed] .pk-bead, span.pk-bead-thing:hover .pk-bead { scale: 1.2; box-shadow: 0 0 0 calc(3 * var(--u)) #fff, 0 0 0 calc(7 * var(--u)) var(--t-aim); }
 .pk-bead-thing::after { display: none; }
+/* How much an attack does is asked: its Energy is what one touches, larger, and each has its own place. */
+.pk-beads[data-asked] { z-index: 7; flex-wrap: wrap; gap: calc(9 * var(--u)); bottom: calc(-16 * var(--u)); }
+.pk-beads[data-asked] > :not(:first-child) { margin-left: 0; }
+.pk-beads[data-asked] .pk-bead-thing { transition: translate .14s cubic-bezier(.3, 1.6, .5, 1); }
+.pk-beads[data-asked] .pk-bead-thing::before { content: ''; position: absolute; inset: calc(-8 * var(--u)) calc(-5 * var(--u)); }
+.pk-beads[data-asked] .pk-bead-thing[data-laid] { translate: 0 -30%; }
+.pk-active .pk-beads[data-asked] .pk-bead-thing[data-laid] { translate: 0 -8%; } /* what the attack does is read above it */
+.pk-bead-thing[data-laid] .pk-bead { box-shadow: 0 0 0 calc(3 * var(--u)) #fff, 0 0 0 calc(7 * var(--u)) var(--t-accent); }
 .pk-bead-waits { width: calc(20 * var(--u)); height: calc(20 * var(--u)); border: calc(3 * var(--u)) dashed #fff; border-radius: 50%; background: rgb(27 43 69 / .35); box-shadow: 0 1px 4px rgb(10 20 40 / .4); animation: pk-pulse 1s ease-in-out infinite alternate; }
 .pk-active .pk-bead-waits { width: calc(32 * var(--u)); height: calc(32 * var(--u)); }
 [data-holding] .pk-bead-waits { border-color: var(--t-can); }
@@ -181,6 +189,7 @@
 .pk-power[role=button] { touch-action: none; outline-offset: 2px; }
 .pk-power[role=button][data-aimed] { box-shadow: 0 0 0 calc(4 * var(--u)) var(--t-aim), 0 4px 16px rgb(10 20 40 / .5); }
 .pk-use ~ .t-end { display: none; } /* it stands in its place */
+.pk-end .t-controls .t-end[data-lays] { font-size: calc(18 * var(--u)); white-space: nowrap; }
 .pk-power[data-doing] { box-shadow: 0 0 0 calc(4 * var(--u)) var(--t-aim); }
 .pk-strike { position: relative; display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; align-content: center; gap: calc(2 * var(--u)) calc(11 * var(--u)); min-height: calc(82 * var(--u)); padding: calc(4 * var(--u)) calc(13 * var(--u)) calc(5 * var(--u)) calc(10 * var(--u)); border-radius: calc(12 * var(--u)); background: #fff; box-shadow: 0 1px 4px rgb(10 20 40 / .28); outline-offset: 2px; }
 .pk-cost { display: flex; flex-wrap: wrap; gap: calc(5 * var(--u)) calc(5 * var(--u)); max-width: calc(84 * var(--u)); padding: 0 calc(2 * var(--u)); }
@@ -188,7 +197,7 @@
 .pk-strike-name[data-long] { font-size: calc(19 * var(--u)); }
 .pk-force { display: flex; align-items: baseline; gap: calc(4 * var(--u)); font-weight: 900; font-size: calc(49 * var(--u)); line-height: 1; font-variant-numeric: tabular-nums; letter-spacing: -.02em; }
 .pk-force[data-twice] { font-size: calc(35 * var(--u)); }
-.pk-force[data-long] { font-size: calc(37 * var(--u)); } /* "180+" beside "Darkness" */
+.pk-force[data-long=""] { font-size: calc(37 * var(--u)); } /* "180+" beside "Darkness" */
 .pk-force small { position: absolute; left: 0; bottom: 88%; font-size: calc(14 * var(--u)); font-weight: 600; letter-spacing: 0; white-space: nowrap; }
 .pk-force { position: relative; }
 .pk-weak { flex: none; align-self: start; width: .46em; height: .46em; margin: 0 -.12em 0 -.02em; fill: var(--type); stroke: #fff; stroke-width: 1.8; paint-order: stroke fill; overflow: visible; }
@@ -373,7 +382,7 @@
 .pk-spread[data-n=all] { --card: 118; }
 /* The pile is not the table: no card there is said to go, and the one you point out is taken by the button beside your words. */
 .pk-spread .t-fate { display: none; }
-.pk-spread[data-marked] .pk-spread-card:not([data-aimed], [data-picked], [data-chosen]) { opacity: .5; }
+.pk-spread[data-marked]:not([data-lays]) .pk-spread-card:not([data-aimed], [data-chosen]) { opacity: .5; }
 .pk[data-asked=deck] .pk-end .t-end, .pk[data-asked=discard] .pk-end .t-end { visibility: hidden; }
 .pk-spread[data-aside] { top: calc(60 * var(--u)); }
 .pk-spread-head { display: flex; align-items: center; gap: calc(14 * var(--u)); padding: calc(14 * var(--u)) calc(18 * var(--u)) calc(8 * var(--u)) calc(26 * var(--u)); }
@@ -394,9 +403,14 @@
 .pk-spread-card:is([data-aimed], [data-chosen]) { scale: 1.09; z-index: 3; }
 .pk-spread-card:is([data-aimed], [data-chosen])::after { box-shadow: 0 0 0 calc(3 * var(--u)) #fff, 0 0 0 calc(8 * var(--u)) var(--t-accent), 0 8px 26px rgb(20 35 60 / .5); }
 .pk-spread-card[data-no] { opacity: .42; filter: saturate(.4); }
-:is(.pk-hand, .pk-spread) [data-picked] { opacity: .55; }
-:is(.pk-hand, .pk-spread) [data-picked]::after { content: '✓'; position: absolute; display: grid; place-items: center; inset: 0; opacity: 1; box-shadow: none; color: #fff; font: 900 calc(90 * var(--u))/1 var(--t-font); -webkit-text-stroke: .16em var(--t-good); paint-order: stroke fill; }
+/* One of several that is chosen stands up and bears its mark, from the first on. */
+.pk-hand [data-picked]:not([data-raised]) { translate: 0 -8%; } /* no higher: the question lies over the hand */
+.pk :is(.pk-hand, .pk-spread) .t-chosen { left: 5%; right: auto; top: 4%; } /* where the next card does not cover it */
+.pk .t-chosen { font-size: calc(30 * var(--u)); }
+.pk :is(.pk-active, .pk-benched) .t-chosen { top: 12%; right: 0; }
+.pk .pk-bead-thing > .t-chosen { right: -34%; top: -46%; font-size: calc(17 * var(--u)); }
 .pk[data-asked=hand] .t-hand-card[data-can=spot]::after { box-shadow: 0 0 0 3px #fff, 0 0 0 6px var(--t-can); opacity: 1; }
+.pk .pk-hand .t-hand-card[data-picked]::after { box-shadow: 0 0 0 3px #fff, 0 0 0 7px var(--t-accent); opacity: 1; }
 
 /* ---- what arrives (Lands.tsx) */
 .pk-lands { position: fixed; inset: 0; z-index: 41; pointer-events: none; } @media (max-width: 700px) { .t-table:has(.t-announce-card) .pk-lands { z-index: 49; } } /* as `.t-moving` there: a card taken back passes in front of the words of the one that takes it */
@@ -416,9 +430,9 @@
 .pk-coin { position: relative; width: 132px; height: 132px; transform-style: preserve-3d; animation: pk-coin-tails .62s cubic-bezier(.3, .6, .4, 1) both; }
 .pk-coin[data-heads] { animation-name: pk-coin-heads; }
 /* the toss at the beginning: into the middle, and to the side it has fallen for (Toss.tsx) */
-.pk-toss { display: grid; position: absolute; left: 50%; top: calc(575 * var(--u)); z-index: 30; translate: -50% -50%; pointer-events: none; animation: pk-toss 1.36s both; }
-.pk-toss .pk-coin { width: calc(190 * var(--u)); height: calc(190 * var(--u)); animation-duration: .8s; }
-.pk-toss > i { position: absolute; left: 8%; right: 8%; bottom: -9%; height: 20%; border-radius: 50%; background: radial-gradient(closest-side, rgb(16 34 40 / .42), transparent); animation: pk-toss-shade .8s both; }
+.pk-toss { display: grid; position: absolute; left: 50%; top: calc(575 * var(--u)); z-index: 30; translate: -50% -50%; pointer-events: none; animation: pk-toss .9s both; }
+.pk-toss .pk-coin { width: calc(190 * var(--u)); height: calc(190 * var(--u)); animation-duration: .56s; }
+.pk-toss > i { position: absolute; left: 8%; right: 8%; bottom: -9%; height: 20%; border-radius: 50%; background: radial-gradient(closest-side, rgb(16 34 40 / .42), transparent); animation: pk-toss-shade .56s both; }
 .pk[data-toss] .pk-asked { visibility: hidden; animation: none; }
 .pk-coin-side { position: absolute; inset: 0; backface-visibility: hidden; filter: drop-shadow(0 6px 10px rgb(20 35 60 / .4)); }
 .pk-coin-side[data-side=tails] { transform: rotateX(180deg); }
@@ -456,6 +470,12 @@
 .pk-shown > div > * { width: 190px; min-width: 0; flex: 0 1 190px; box-shadow: 0 12px 30px rgb(20 35 60 / .5); }
 .pk-shown small { padding: 4px 18px; border-radius: 20px; background: var(--edge); color: #fff; font-size: 18px; font-weight: 700; }
 .pk-shown[data-kind=look] { animation-duration: 2.55s; } /* nothing else shows what they were: time to read them (Fx.tsx) */
+/* A first hand without a Basic is shown by whoever had it, where the new one comes: mine at the foot, theirs at the head. */
+.pk-shown[data-kind=mulligan] { --way: 1; --shown: calc(168 * var(--u)); top: auto; bottom: calc(18 * var(--u)); translate: -50% 0; animation-name: pk-shown-hand; animation-duration: .95s; }
+.pk-shown[data-kind=mulligan][data-told] { animation: none; opacity: 0; transition: opacity .16s; } /* the new hand comes to lie there */
+.pk-shown[data-seat=foe] { --way: -1; top: calc(56px + 8 * var(--u)); bottom: auto; }
+.pk-shown[data-seat=foe] > small { order: 1; }
+.pk-shown[data-kind=mulligan] > div > * { flex: none; width: var(--shown); }
 .pk-shown[data-kind=nothing] { width: max-content; animation-duration: 1.85s; }
 .pk-shown[data-kind=nothing] > div { align-items: center; padding: 14px 24px 14px 16px; border-radius: 18px; background: rgb(246 250 251 / .97); color: var(--edge); box-shadow: 0 12px 30px rgb(20 35 60 / .5); }
 .pk-shown[data-kind=nothing] > div > * { flex: none; width: auto; box-shadow: none; }
@@ -494,9 +514,7 @@
 
 /* ---- the frame, in this game's clothes */
 /* A card that has not come yet is a card already: pale stock with its frame. */
-[data-game=pokemon] :is(.t-seat-face, .t-seat-deck) { background: linear-gradient(rgb(255 255 255 / .55), rgb(255 255 255 / .25)), linear-gradient(160deg, #dbe9f4, #a9c8dd); }
-[data-game=pokemon] .t-seat-face { box-shadow: inset 0 0 0 7px #f5f8f6, 0 10px 30px rgb(20 35 60 / .28); }
-[data-game=pokemon] .t-seat-face > img { position: relative; }
+[data-game=pokemon] .t-seat-deck { background: linear-gradient(rgb(255 255 255 / .55), rgb(255 255 255 / .25)), linear-gradient(160deg, #dbe9f4, #a9c8dd); }
 @media (min-width: 701px) { [data-game=pokemon] .t-announce-card { left: auto; right: 1.6vw; top: calc(var(--t-strip) + 12px); } } /* over their Prizes and their Bench, beside the two in front */
 [data-game=pokemon] .t-back { aspect-ratio: 63 / 88; background: center / 100% 100% url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 63 88%22%3E%3Crect width=%2263%22 height=%2288%22 rx=%223.2%22 fill=%22%231c3f86%22/%3E%3Crect x=%223.5%22 y=%223.5%22 width=%2256%22 height=%2281%22 rx=%222%22 fill=%22%232d62b8%22/%3E%3Cpath d=%22M3.5 60C18 50 18 34 31.5 30S52 12 59.5 8v32C48 46 45 60 31.5 64S12 78 3.5 82Z%22 fill=%22%234c86d9%22 opacity=%22.7%22/%3E%3Cpath d=%22M16.5 44a15 15 0 0 1 30 0Z%22 fill=%22%23e23c2f%22/%3E%3Cpath d=%22M16.5 44a15 15 0 0 0 30 0Z%22 fill=%22%23f7f5ee%22/%3E%3Cpath d=%22M16.5 44h30%22 stroke=%22%2317274a%22 stroke-width=%223%22/%3E%3Ccircle cx=%2231.5%22 cy=%2244%22 r=%2215%22 fill=%22none%22 stroke=%22%2317274a%22 stroke-width=%222.2%22/%3E%3Ccircle cx=%2231.5%22 cy=%2244%22 r=%224.6%22 fill=%22%23f7f5ee%22 stroke=%22%2317274a%22 stroke-width=%222.2%22/%3E%3C/svg%3E"); }
 [data-game=pokemon] .t-back .t-face-in { visibility: hidden; }
@@ -569,7 +587,10 @@
   .pk-ability { left: -4%; right: auto; top: 6%; width: calc(23 * var(--p)); min-height: 0; height: calc(23 * var(--p)); padding: 0; border-radius: 50%; box-shadow: 0 0 0 2px #fff, 0 2px 5px rgb(0 0 0 / .4); }
   .pk-ability b { font-size: 0; }
   .pk-ability b::after { content: '✦'; font-size: calc(14 * var(--p)); }
-  .pk-beads .pk-bead { --size: calc(17 * var(--p)); }
+  .pk-beads .pk-bead { --size: calc(17 * var(--p)); } .pk-beads[data-asked] { gap: calc(6 * var(--p)) calc(5 * var(--p)); } .pk-benched .pk-beads[data-asked] .pk-bead { --size: calc(21 * var(--p)); }
+  .pk .pk-bead-thing > .t-chosen { font-size: calc(12 * var(--p)); }
+  .pk-hand [data-picked]:not([data-raised]) { translate: none; } /* the buttons lie over it: its mark and its edge say it */
+  .pk .pk-hand .t-chosen { left: 7%; top: 13%; font-size: calc(22 * var(--p)); }
   .pk-bead-waits { width: calc(14 * var(--p)); height: calc(14 * var(--p)); border-width: 2px; }
   .pk-active .pk-bead-waits { width: calc(21 * var(--p)); height: calc(21 * var(--p)); }
 
@@ -592,7 +613,7 @@
   .pk-their-hand b { min-width: calc(20 * var(--p)); font-size: calc(13 * var(--p)); bottom: calc(-8 * var(--p)); }
   .pk-sign { left: calc(8 * var(--p)); top: calc(6 * var(--p)); width: calc(58 * var(--p)); translate: none; box-shadow: 0 0 0 2px #fff, 0 2px 6px rgb(20 35 60 / .4); border-radius: calc(5 * var(--p)); }
   .pk-sign .t-painting { height: calc(24 * var(--p)); }
-  .pk-sign span { padding: 0 2px 1px; font-size: calc(9 * var(--p)); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .pk-sign span { padding: 0 1px 2px; font-size: calc(9.5 * var(--p)); line-height: 1; text-wrap: balance; }
 
   .pk-hand { left: 0; width: 100%; bottom: calc(4 * var(--p)); }
   .pk-end { left: calc(10 * var(--p)); right: calc(10 * var(--p)); bottom: calc(129 * var(--p)); width: auto; display: flex; align-items: center; justify-content: space-between; gap: calc(10 * var(--p)); }
@@ -604,10 +625,12 @@
   .pk-end .t-controls { flex: 1; justify-content: flex-end; }
   .pk-end .t-controls .t-button { min-height: calc(42 * var(--p)); font-size: calc(14 * var(--p)); border-radius: calc(13 * var(--p)); }
   .pk-end .t-controls .t-end { flex: none; width: calc(118 * var(--p)); padding: 0 calc(6 * var(--p)); font-size: calc(17 * var(--p)); line-height: 1.05; white-space: normal; text-wrap: balance; } /* as wide whatever it says: Undo beside it stays where it is */
+  .pk-end .t-controls .t-end[data-lays] { font-size: calc(15 * var(--p)); }
   .pk-end .t-undo { width: calc(78 * var(--p)); }
+  .pk-end .t-controls:has(.t-yes) { gap: calc(6 * var(--p)); } .pk-end .t-controls:has(.t-yes) .t-button { width: calc(62 * var(--p)); padding: 0 calc(3 * var(--p)); font-size: calc(12.5 * var(--p)); } .pk-end .t-controls:has(.t-yes) .t-end { width: calc(74 * var(--p)); font-size: calc(15 * var(--p)); } /* three of them: the last hung over the edge of the window (2026-12-24) */
 
   .pk-asked, .pk-asked[data-big] { top: auto; min-height: calc(38 * var(--p)); bottom: calc(175 * var(--p)); max-width: calc(100vw - 16px); font-size: calc(16 * var(--p)); padding: calc(6 * var(--p)) calc(8 * var(--p)) calc(6 * var(--p)) calc(16 * var(--p)); border-radius: calc(24 * var(--p)); white-space: normal; width: max-content; line-height: 1.15; }
-  .pk-asked:has(> .pk-comes-to) { padding: calc(4 * var(--p)); } .pk-comes-to .pk-counter { --size: calc(48 * var(--p)); }
+  .pk-asked:has(> .pk-comes-to) { left: calc(50% + 48 * var(--p)); padding: calc(4 * var(--p)); } .pk-comes-to .pk-counter { --size: calc(48 * var(--p)); }
   .pk-asked .t-button, .pk-asked[data-big] .t-button { min-height: calc(42 * var(--p)); font-size: calc(15 * var(--p)); padding: 0 calc(14 * var(--p)); flex: none; }
   .pk-asked[data-place=bench] { translate: -50% 0; }
   .pk-asked[data-place=active] { left: calc(50% - 95 * var(--p)); top: calc(324 * var(--p)); bottom: auto; max-width: calc(152 * var(--p)); padding: calc(10 * var(--p)) calc(12 * var(--p)); border-radius: calc(14 * var(--p)); font-size: calc(15 * var(--p)); }
@@ -650,6 +673,8 @@
   .pk-flying > div { width: 110px; }
   .pk-passes > div { width: calc(56 * var(--p)); }
   .pk-shown > div { gap: 6px; }
+  .pk-shown[data-kind=mulligan] { --shown: calc(98 * var(--p)); bottom: calc(26 * var(--p)); } .pk-shown[data-seat=foe] { top: calc(52px + 4 * var(--p)); bottom: auto; }
+  .pk-shown[data-kind=mulligan] > div { gap: 0; } .pk-shown[data-kind=mulligan] > div > * + * { margin-left: calc(-51 * var(--p)); }
   .pk-shown > div > * { flex-basis: 108px; }
   .pk-shown small { font-size: 15px; }
   .pk-shown[data-kind=look] { width: 92vw; }
@@ -694,7 +719,7 @@
 @keyframes pk-last-floats { to { transform: translateY(-9px); } }
 @keyframes pk-last-goes { from { transform: none; opacity: 1; } to { transform: translateY(34vh) scale(.4); opacity: 0; } }
 @keyframes pk-ow { 0% { opacity: 0; } 18% { opacity: 1; } 100% { opacity: 0; } }
-@keyframes pk-toss { 0%, 72% { transform: none; opacity: 1; animation-timing-function: cubic-bezier(.5, 0, .7, .4); } 94% { opacity: 1; } 100% { transform: translateX(calc(var(--to) * 330 * var(--u))) scale(.62); opacity: 0; } }
+@keyframes pk-toss { 0%, 70% { transform: none; opacity: 1; animation-timing-function: cubic-bezier(.5, 0, .7, .4); } 94% { opacity: 1; } 100% { transform: translateX(calc(var(--to) * 330 * var(--u))) scale(.62); opacity: 0; } }
 @keyframes pk-toss-shade { 0% { opacity: 0; transform: scale(.4); } 55% { opacity: .35; transform: translateY(70%) scale(.6); } 100% { opacity: 1; transform: none; } }
 @keyframes pk-coin-heads { from { transform: translateY(120px) rotateX(-1440deg) scale(.5); } 55% { transform: translateY(-70px) rotateX(-500deg) scale(1.15); } to { transform: rotateX(0); } }
 @keyframes pk-coin-tails { from { transform: translateY(120px) rotateX(-1260deg) scale(.5); } 55% { transform: translateY(-70px) rotateX(-320deg) scale(1.15); } to { transform: rotateX(180deg); } }
@@ -710,6 +735,7 @@
 @keyframes pk-star { 0% { transform: scale(.1) rotate(0); opacity: 1; } 45% { transform: scale(1) rotate(14deg); opacity: 1; } 100% { transform: scale(1.08) rotate(20deg); opacity: 0; } }
 @keyframes pk-spark { 0% { transform: translate(-50%, -50%) scale(.3); opacity: 0; } 15% { opacity: 1; } 100% { transform: translate(calc(-50% + var(--dx) * var(--w)), calc(-50% + var(--dy) * var(--w))) rotate(var(--r)) scale(.9); opacity: 0; } }
 @keyframes pk-number { 0% { opacity: 0; transform: scale(.3); } 22% { opacity: 1; transform: scale(1.25); } 36%, 72% { opacity: 1; transform: none; } 100% { opacity: 0; transform: translateY(-34px); } }
+@keyframes pk-shown-hand { 0% { opacity: 0; transform: translateY(calc(var(--way) * 46%)) scale(.8); } 15%, 76% { opacity: 1; transform: none; } 100% { opacity: 0; transform: translateY(calc(var(--way) * 34%)) scale(.84); } }
 @keyframes pk-shown { 0% { opacity: 0; transform: translateY(-60px) scale(.6); } 18%, 78% { opacity: 1; transform: none; } 100% { opacity: 0; transform: translateY(-30px) scale(.8); } }
 
 /* In the wiki a card is shown whole: what it prints is what it does. */

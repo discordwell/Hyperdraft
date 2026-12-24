@@ -252,10 +252,10 @@ def _hail(g: Game, me: int, pick: Optional[str], thrown: int, floor: int) -> Non
     if not options:
         g.hit(me, 60 * thrown)
         return
-    now, then = (g.dealt(me, g.seats[me].active, foe(g, me).active, 60 * (thrown + n)) for n in (0, 1))
-    g.ask(me, "energy", f"Hail Blade does {now} damage now, and {then - now} more for each Water Energy you discard", options, _hailed, thrown, floor,
+    now, then, most = (g.dealt(me, g.seats[me].active, foe(g, me).active, 60 * n) for n in (thrown, thrown + 1, thrown + hail_most(g, me, mons[0]) // 60))
+    g.ask(me, "energy", f"Hail Blade does {now} damage now. Each Water Energy you discard adds {then - now}", options, _hailed, thrown, floor,
           where="energy", stop=f"Strike for {now}", label=f"Discard {{}}: {then - now} more",
-          floor=sum(1 for e in waters[:floor] if e is not None), source="Hail Blade", comes_to=now)
+          floor=sum(1 for e in waters[:floor] if e is not None), source="Hail Blade", comes_to=(now, most))
 
 
 def _hailed(g: Game, me: int, pick: Optional[str], thrown: int, floor: int) -> None:
@@ -626,7 +626,7 @@ for _name, _damage in (("Dusclops", 50), ("Dusknoir", 130)):  # one name, two si
 ability("Flip the Script", use=lambda g, me, mid, t: g.draw(me, 3), can=fell_last_turn, shared=True, chance=True)
 ability("Shivery Chill", use=shivery_chill, chance=True, can=lambda g, me, m: (
     needs_deck(g, me) if m is g.seats[me].active else "Only while it is Active"))
-ability("Super Cold", once=False, aims=lambda g, me, m: ids(g.seats[me].mons()),
+ability("Super Cold", once=False, takes=lambda g, me: _water_in_hand(g, me), aims=lambda g, me, m: ids(g.seats[me].mons()),
         can=lambda g, me, m: None if _water_in_hand(g, me) else "No Water Energy in your hand",
         use=lambda g, me, mid, target: g.attach(me, _water_in_hand(g, me), g.seats[me].hand, g.mon(target)))
 ability("Concealed Cards", use=concealed_cards, chance=True, can=lambda g, me, m: (

@@ -86,7 +86,12 @@
     "where should i mine",
     "which lane do i mine",
     "where do i go first",
-    "wood or stone first"
+    "wood or stone first",
+    "do i need iron in every deck",
+    "what do i need first",
+    "which lane should i mine first",
+    "what is the best material",
+    "which material is the most important"
    ]
   },
   {
@@ -95,7 +100,9 @@
    "also": [
     "dig or attack this turn",
     "mine or attack",
-    "when should i attack myself"
+    "when should i attack myself",
+    "is it better to mine or to strike",
+    "should i attack or gather"
    ]
   },
   {
@@ -107,7 +114,8 @@
     "where should i place torches",
     "where should i put my torches",
     "best place to put a torch",
-    "where do i put a torch"
+    "where do i put a torch",
+    "which lane is the most important to light"
    ]
   },
   {
@@ -128,7 +136,9 @@
     "keep my bed safe",
     "they attack my bed",
     "save my bed",
-    "guard the bed"
+    "guard the bed",
+    "how do i defend my bed",
+    "how do i save my bed"
    ]
   },
   {
@@ -149,7 +159,13 @@
     "easiest deck",
     "which deck should i start with",
     "best deck for a beginner",
-    "which deck is best"
+    "which deck is best",
+    "good deck for new players",
+    "i am new which deck",
+    "simple deck to learn",
+    "which deck do i take first",
+    "recommended deck for first time",
+    "which deck should i take"
    ]
   },
   {

@@ -8,11 +8,13 @@ from pathlib import Path
 
 import pytest
 
+from src.ai.scp.port import SEATS, Game
 from src.cards.scp.site import CREWS, FRONT, SITES
 from src.engine import scp_core as C
 from src.engine.scp_core import ALARM, CREW, DOOR, GEAR, GUARDS, JOB, MONSTER, ORDER, SHOT, THIEVES, TRAP, WALL
+from src.table.games.scp import GAME
 from src.wiki import about
-from src.wiki.about.scp import BREAKERS, FIRST, PAST, RULES, SERVED, price
+from src.wiki.about.scp import BREAKERS, FIRST, PAST, RULES, SERVED, TWICE, price
 from tests.ai.scp.test_rules import pass_turn, site
 from tests.wiki.about.played import PLAYED, asked_out_of_turn, plays
 
@@ -872,5 +874,129 @@ def test_a_new_crew_member():
     assert at.points == 1 or at.s.to_move() == (THIEVES, "last")
 
 
+def test_a_second_of_the_same_card_on_the_table():
+    """What `TWICE` says, one of it against two."""
+    said = {key: SAID[C.BOOK[key].name, f"Do two of {C.BOOK[key].name} add up?"] for key in TWICE}
+    assert set(TWICE) == {c.key for c in SERVED if c.kind in (GEAR, C.POST)}
+    lie = {n: {key: At("answerbox 1", hand=FIVE, crew=f"{key} " * n * (key != "theatre"), posts=f"{key} " * n * (key == "theatre"), money=3 if key == "benefactor" else 0).run(1) for key in ("redstring", "safehouse", "chapel", "benefactor", "theatre")} for n in (1, 2)}
+    got = lambda key, what: tuple(what(lie[n][key]) for n in (1, 2))
+    assert got("redstring", At.cards) == (3, 5) and got("safehouse", At.cards) == (2, 3) and got("benefactor", At.cards) == (2, 2)
+    assert got("chapel", lambda a: a.s.money[THIEVES]) == (4, 8) and got("theatre", lambda a: a.cards(GUARDS)) == (2, 4)
+    back = {n: {key: At("answerbox 1 zero+", hand=FIVE, crew="sato" + f" {key}" * n * (key == "motorcade"), posts=f"{key} " * n * (key != "motorcade"), money=0, their_money=0).run(1, ("back",)) for key in ("auditor", "janitor", "motorcade")} for n in (1, 2)}
+    assert [back[n]["auditor"].s.money[GUARDS] for n in (1, 2)] == [1, 2] and [back[n]["motorcade"].s.money[THIEVES] for n in (1, 2)] == [3, 3]
+    assert (back[2]["janitor"].s.money[GUARDS], back[2]["janitor"].cards(GUARDS)) == (4, 2)
+    at = At("moon 1", "saint 1", posts="budget budget", their_money=0).end()
+    assert at.s.money[GUARDS] == 4
+    at = At(theirs="mold", posts="ward ward", stolen="colony", guards=True).do(("lay", "mold", 1))
+    assert at.heat(1) == 2
+    at = At(theirs="mold knife", posts="intake intake", guards=True).do(("lay", "mold", 1), ("lay", "knife", 2))
+    assert at.s.acts == 2
+    for key, side, of_ in (("archivist", dict(posts="archivist archivist", theirs="mold knife", guards=True), 2), ("briefcase", dict(crew="briefcase briefcase", hand="cross cross"), 2)):
+        at = At("saint 5", **side)
+        for _ in range(of_):
+            at.s.do(next(m for m in at.s.moves() if m[0] == "use"))
+        assert not any(m[0] == "use" for m in at.s.moves()) and at.s.acts == (1 if key == "archivist" else 3) and (key == "archivist" or at.s.money[THIEVES] == 26)
+    at = At("colony 0 zero+ zero+", crew="van van sato", money=0).run(1, ("break", "sato"))
+    assert at.s.money[THIEVES] == 0 and "4 money" in said["van"]
+    assert sum(bool(re.match("No", x)) for x in said.values()) == 4
+
+
+@plays("scp", "Can I heat a door?", "Are my doors open until the thieves come?", "Why do the guards not close their doors?", "Does a shot burn my cards before I open the cell?", "Can the thieves break in in their first turn?",
+       "Can I see how much money they have?")
+def test_doors_as_they_stand():
+    at = At("zero 1 siren", theirs="siren mold", guards=True)
+    assert {m for m in at.s.moves() if m[0] == "heat"} == {("heat", 1)}
+    at = At("answerbox 0 guillotine", hand=FIVE).run(1)
+    assert at.s.to_move() == (GUARDS, "close") and set(at.s.moves()) == {("close",), ("leave",)}
+    at.do(("close",), ("take",))
+    assert at.cards() == 2 and at.s.to_move() == (THIEVES, "last")
+    assert at.do(("open",)).lost
+    s = site()
+    cell = next(m for m in s.moves() if m[0] == "lay")
+    s.do(cell)
+    pass_turn(s)
+    assert {("run", 0), ("run", cell[2])} <= set(s.moves())
+    board = GAME.board(Game(s), "thieves")
+    assert board["foe"]["money"] == s.money[GUARDS] and board["foe"]["hand_size"] == len(s.hand[GUARDS]) and not board["foe"]["hand"]
+
+
+@plays("scp", "Can I lock up two monsters in one turn?", "Do monsters in my hand count?", "How many monsters do I need to win?")
+def test_what_monsters_count():
+    at = At("colony 3", "mold 3", theirs="knife", guards=True, old=2)
+    assert at.s.score[GUARDS] == 0
+    at.do(("lock", 1), ("lock", 2))
+    assert at.s.acts == 1 and at.s.score[GUARDS] == C.BOOK["colony"].worth + C.BOOK["mold"].worth
+    worth = Counter(c.worth for c in SERVED if c.kind == MONSTER)
+    assert worth.most_common(1)[0][0] == 2 and set(worth) == {1, 2, 3, 4} and [*C.TARGET] == [6, 9]
+
+
+@plays("scp", "Do The Hostile Benefactor and The Crowded Safehouse work together?", "What if Captain Ferro Kane breaks The Recursive Hallway?", "Does The Auditor pay when they turn back?", "Can The Last Shepherd take itself back?",
+       "What if there is no crew left in my deck for The Anomalous Embassy?")
+def test_two_cards_of_the_thieves():
+    at = At("answerbox 1", hand=FIVE, crew="safehouse benefactor", money=5).run(1)
+    assert at.cards() == 4 and at.s.money[THIEVES] == 1, "4 cards, less 1, less 2 for 4 money"
+    at = At("colony 0 hallway+", hand=FIVE, crew="kane sato").run(1, ("break", "sato"))
+    assert at.where("hallway") == "gone"
+    for place in (0, 1):
+        at = At("answerbox 1 zero+", hand=FIVE, crew="sato", posts="auditor", their_money=0).run(place, ("back",))
+        assert at.s.money[GUARDS] == 1
+    at = At("zero 1", hand="shepherd cross", gone="bell").do(("play", "shepherd"))
+    assert all(at.id("shepherd") not in m[1] for m in at.s.moves() if isinstance(m[1], tuple))
+    assert not At("zero 1", hand="shepherd").can("play", "shepherd")
+    at = At("zero 1", hand="embassy cross")
+    assert at.can("play", "embassy")
+    at.s.deck[THIEVES] = at.make("bell bell", False)
+    assert not at.can("play", "embassy")
+
+
 def test_every_rule_is_played():
     assert {ask for _, ask, *_ in RULES} == PLAYED["scp"]
+
+
+@plays("scp", "What is the difference between a wall, a shot and an alarm?", "When can I turn back?", "Does a closed door work every time?", "Do I get my money back when a door is wrecked?")
+def test_the_three_kinds_of_doors():
+    wall = At("zero 0 lattice+", hand=FIVE).run(1)
+    assert wall.can("back") and not wall.can("take")
+    shot = At("zero 0 desk+", hand=FIVE).run(1, "take")
+    assert shot.cards() == 4 and shot.can("back") and shot.can("open")
+    alarm = At(f"zero 0 {KEY['The Low Alarm']}+", hand=FIVE).run(1, "take")
+    assert alarm.cards() == 5 and alarm.s.cells[1].heat == 1
+    alarm.do("back").run(1, "take")
+    assert alarm.s.cells[1].heat == 2 and alarm.s.money[GUARDS] == 20 and alarm.s.acts == 1
+    assert [c.name for c in SERVED if "opens again" in c.text] == ["The Black Vault"]
+    wrecked = At("zero 0 lattice+", hand=FIVE, crew="sato").run(1, ("break", "sato"))
+    assert not wrecked.s.cells[1].doors and wrecked.s.money[GUARDS] == 20
+
+
+@plays("scp", "How do I see how hot a card is?", "Can I see what was burned?", "How many cells are there?", "Is there a limit for crew, gear and posts?")
+def test_what_lies_open_and_how_much_there_is_room_for():
+    at = At("zero 3", hand=FIVE, crew="kane sato sato sato sato sato sato sato", posts="vela", gone="sato")
+    for seat in SEATS:
+        shown = GAME.board(Game(at.s), seat)
+        assert "'heat': 3" in repr(shown) and "Chief Sato" in repr(shown)
+    assert (C.CELLS, C.DOORS_EACH) == (4, 3)
+    many = At(hand="sato", crew="sato " * 9)
+    assert many.can("play", many.ids["sato"][-1])
+
+
+@plays("scp", "How much heat does a monster need?", "Is a monster worth the same to both sides?")
+def test_what_a_monster_needs_and_is_worth():
+    needs = {worth: {c.need for c in SERVED if c.kind == MONSTER and c.worth == worth} for worth in (1, 2, 3, 4)}
+    assert needs == {1: {1, 2}, 2: {3}, 3: {4, 5}, 4: {5}}
+    assert [c.name for c in SERVED if c.kind == MONSTER and "its new owner" in c.text] == ["The Paperclip Colony"]
+    for side in (GUARDS, THIEVES):
+        for c in SERVED:
+            if c.kind == MONSTER:
+                at = At()
+                at.s.score_up(side, at.make(c.key)[0])
+                assert at.s.score[side] == c.worth, c.name
+
+
+@plays("scp", "How do I stop the guards from locking up a monster?", "How do I steal a monster?")
+def test_a_monster_goes_to_whoever_is_first():
+    at = At(f"{KEY['Red Room Static']} 3", hand=f"{FIVE} {KEY['The Cold Trail']}")
+    assert any(m[0] == "play" and m[1] == at.id(KEY["The Cold Trail"]) for m in at.s.moves())
+    at.run(1)
+    assert at.points == 2
+    guards = At(f"{KEY['Red Room Static']} 3", guards=True, old=1)
+    assert guards.can("lock", 1)

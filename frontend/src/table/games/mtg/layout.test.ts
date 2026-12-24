@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { abreast, amid, layout, line, outside, rows, under, type Body } from './layout';
 
-const l = layout(1728, 894), wide = l.wide!, body = (id: string, w = 190, h = 190): Body => ({ ids: [id], w, h, tag: 90, bare: 78 });
+const l = layout(1728, 894), wide = l.wide!, body = (id: string, w = 190, h = 190, might = 4): Body => ({ ids: [id], w, h, tag: 90, bare: 78, might });
 const besides = (n: number, banners: { x: number; w: number }[]) => {
   const last = banners[banners.length - 1];
   return outside(Array.from({ length: n }, (_, i) => body(`c${i}`)), l.row.you, wide, banners[0].x - banners[0].w / 2, last.x + last.w / 2, l.aside.you.k * 1.15);
@@ -9,7 +9,7 @@ const besides = (n: number, banners: { x: number; w: number }[]) => {
 
 // On 2026-12-23 a match of twenty turns on a phone showed eight creatures and more as a row of numbers with nobody over them: what is written had made them small.
 describe('many creatures on a phone', () => {
-  const p = layout(390, 800), many = (n: number, tag: number): Body[] => Array.from({ length: n }, (_, i) => ({ ids: [`c${i}`], w: 190, h: 190, tag, bare: 44 }));
+  const p = layout(390, 800), many = (n: number, tag: number): Body[] => Array.from({ length: n }, (_, i) => ({ ids: [`c${i}`], w: 190, h: 190, tag, bare: 44, might: 4 }));
   it('are as large as their pictures have room, however much is written under them', () => {
     const k = (tag: number) => line(many(8, tag), p.aside.you, 10, 0).k;
     expect(k(94)).toBeCloseTo(k(10), 1);
@@ -36,6 +36,15 @@ describe('a fight at a desk is no smaller than the peace before it', () => {
     for (const [, { x, k }] of besides(3, banners)!) expect(Math.abs(x - l.W / 2) - (190 * k) / 2).toBeGreaterThan(250);
     expect(besides(7, abreast(l, [250, 250, 250]))).toBeNull();
   });
+  it('of two ranks the strong stand in front and larger, and each behind looks out between two of them', () => {
+    // Reported 2026-12-24 (the critic): Marang River Regent, 6/7, was drawn half as large as the Badgermole Cub before it.
+    const row = l.row.foe, all = [body('elf', 200, 170, 2), body('regent', 300, 240, 13), body('land', 190, 190, 1), body('riddler', 260, 230, 10), body('cub', 210, 190, 4), body('cub2', 210, 190, 4), body('land2', 190, 190, 3), body('elf2', 200, 170, 2)];
+    const at = new Map(rows(all, row, 0)), front = [...at].filter(([, s]) => s.y === row.y).map(([id]) => id);
+    expect(front).toEqual(['regent', 'riddler', 'cub', 'cub2']);
+    expect(at.get('regent')!.k * 240).toBeGreaterThan(at.get('elf')!.k * 170 * 1.4);
+    for (const [id, s] of at) if (!front.includes(id)) expect(Math.min(...front.map((f) => Math.abs(at.get(f)!.x - s.x)))).toBeGreaterThan(40);
+  });
+
   it('twelve who stay behind a fight can all be read, and stand clear of the buttons', () => {
     const spots = rows(Array.from({ length: 12 }, (_, i) => body(`c${i}`)), l.aside.you, 0).map(([, s]) => s.x);
     for (const [i, x] of spots.slice(1).entries()) expect(x - spots[i]).toBeGreaterThanOrEqual(90);

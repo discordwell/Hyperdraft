@@ -4,6 +4,7 @@ import { Thing, usePlay } from '../../kit';
 import { makesWay } from '../../kit/read';
 import type { Card, PokemonBoard } from './types';
 import { handCame } from './arrive';
+import { Chosen } from './lay';
 import { Scan } from './Mon';
 import { Back } from './signs';
 
@@ -13,7 +14,7 @@ const STAGES = { Basic: 0, 'Stage 1': 1, 'Stage 2': 2 };
 interface Heap { id: string; n: number; ghost: boolean; picked: boolean; card: Card | undefined }
 
 export function PokemonHand() {
-  const { zone, card, raised, hold, bind, board, looking, pointer, preview, table: { moves, step: last } } = usePlay<PokemonBoard>();
+  const { zone, card, raised, hold, bind, board, looking, pointer, preview, laid, table: { moves, step: last } } = usePlay<PokemonBoard>();
   const box = useRef<HTMLDivElement>(null);
   const [size, setSize] = useState({ width: 0, card: 0, read: 0 });
   useLayoutEffect(() => {
@@ -37,7 +38,7 @@ export function PokemonHand() {
   const heaps = useMemo(() => {
     const by = new Map<string, Heap>();
     const named = new Set(moves.flatMap((m) => (m.source === null ? m.targets : [m.source, ...m.targets]))); // of cards alike, a move names one
-    const chosen = new Set(board.ask?.picked);
+    const chosen = new Set([...board.ask?.picked ?? [], ...laid.keys()]);
     for (const s of shown) {
       const c = card(s.id);
       const picked = chosen.has(s.id);
@@ -57,7 +58,7 @@ export function PokemonHand() {
     }
     const rank = (h: Heap) => (h.card ? ORDER[h.card.kind] * 10 + (h.card.stage ? STAGES[h.card.stage] : 0) : 99);
     return [...by.values()].sort((a, b) => rank(a) - rank(b));
-  }, [shown, card, moves, board.ask, preview]);
+  }, [shown, card, moves, board.ask, preview, laid]);
 
   const n = heaps.length;
   const step = n > 1 ? Math.min(size.card + 8, (size.width - size.card - 12) / (n - 1)) : 0;
@@ -78,6 +79,7 @@ export function PokemonHand() {
           >
             {h.card ? <Scan card={h.card} width={170} /> : <Back />}
             {h.n > 1 && <b className="pk-heap">×{h.n}</b>}
+            {h.picked && <Chosen />}
           </Thing>
         );
       })}

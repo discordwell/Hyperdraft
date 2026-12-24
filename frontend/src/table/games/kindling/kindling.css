@@ -36,9 +36,9 @@
 .kin-num > b { position: absolute; inset: 0; display: grid; place-items: center; color: #fbf1d9; font: 400 calc(var(--s) * .54)/1 var(--t-display); letter-spacing: -.03em; font-variant-numeric: lining-nums; }
 .kin-heart > b { padding-bottom: 9%; }
 .kin-paw > b { padding-top: 36%; font-size: calc(var(--s) * .45); }
-/* On the table a number is read, however small the phone. */
-.kin-being .kin-num > b { font-size: max(calc(var(--s) * .54), 12px); }
-.kin-being .kin-paw > b { font-size: max(calc(var(--s) * .45), 12px); }
+/* On the table and in the hand a number is read, however small the phone. */
+:is(.kin-being, .kin-slip) .kin-num > b { font-size: max(calc(var(--s) * .54), 12px); }
+:is(.kin-being, .kin-slip) .kin-paw > b { font-size: max(calc(var(--s) * .45), 12px); }
 .kin-being .kin-will:not([data-last]) { font-size: max(calc(var(--s) * .4), 12px); }
 .kin-being .kin-state b { font-size: max(calc(var(--s) * .5), 12px); }
 .kin-paw[data-short] > svg, .kin-paw[data-short] > b { opacity: .5; }
@@ -144,6 +144,7 @@
 .kin-ring[data-behind] { opacity: 0; transition: opacity .3s; } /* nobody stands in it: whoever is that large stands behind the table */
 .t-place.kin-bench, .t-place.kin-front { position: absolute; pointer-events: none; }
 .kin-bench { transform: translate(-50%, -72%); border-radius: calc(20 * var(--u)); }
+.kin-over-bench { position: absolute; inset: calc(-150 * var(--u)) 0 100%; } /* the candles behind it: between those who sit there a creature has little room to be laid */
 .kin-front { transform: translate(-50%, -88%); border-radius: 50%; z-index: 8; }
 .kin .t-place[data-struck]::after { display: none; } /* what comes to a place is seen coming */
 .kin-bench[data-can=spot], .kin-front[data-can=spot] { pointer-events: auto; }
@@ -206,8 +207,12 @@
 .kin-mouth > .kin-part { left: 0; bottom: 0; width: 100%; height: calc((var(--up) + var(--down)) * var(--u)); translate: none; }
 .kin-verb { z-index: 5; padding: .1em .7em .2em; border-radius: 3px; background: #fbf3df; color: #2b2f4a; opacity: .8; font: 400 calc(18 * var(--u))/1.2 var(--t-display); box-shadow: 0 3px 8px #2a224055; white-space: nowrap; }
 .kin-verb[data-shut] { opacity: .45; }
+button.kin-verb { position: relative; border: 0; cursor: pointer; pointer-events: auto; animation: kin-comes .12s both; }
+button.kin-verb::before { content: ''; position: absolute; inset: -12px -14px; } /* a finger's room */
+button.kin-verb:disabled, .kin-cast:disabled { pointer-events: none; }
+.kin-cast { position: absolute; z-index: 4; padding: 0; border: 0; background: none; transform: translate(-50%, -100%); pointer-events: auto; }
 /* Letting go does it, or, on a shadow that was clicked once, clicking again. */
-.kin-verb[data-on], .kin-form:has(.t-again) + .kin-wants .kin-verb { opacity: 1; background: #a8363c; color: #fff6e2; scale: 1.12; }
+.kin-verb[data-on], button.kin-verb:hover, .kin-form:has(.t-again) + .kin-wants .kin-verb { opacity: 1; background: #a8363c; color: #fff6e2; scale: 1.12; }
 .kin-at[data-then] { animation: kin-beat .9s infinite; z-index: 3; }
 /* what it will be, beside what it is, until that has come */
 .kin-will { position: absolute; left: 74%; bottom: 62%; min-width: 1.15em; padding: .06em .22em .1em; border-radius: .34em; background: #fbf1d9; color: #a92a3b; text-align: center; font: 400 calc(var(--s) * .4)/1 var(--t-display); font-variant-numeric: lining-nums; box-shadow: 0 2px 5px #221c3280; }
@@ -223,7 +228,7 @@
 .kin .t-thing[data-acting] { scale: none; }
 
 /* ---- paper */
-.kin-slip { position: relative; display: block; width: 100%; aspect-ratio: 1 / 1.34; container-type: size; border-radius: 3px; background: linear-gradient(168deg, #fdf6e4, #f3e5c6 70%, #e6d2b0); box-shadow: 0 1px 0 #fffdf2 inset, 0 5px 12px #2a22403d, 0 1px 3px #2a224066; color: #2b2f4a; --b: 24cqw; --s: 27cqw; }
+.kin-slip { position: relative; display: block; width: 100%; aspect-ratio: 1 / 1.34; container-type: size; border-radius: 3px; background: linear-gradient(168deg, #fdf6e4, #f3e5c6 70%, #e6d2b0); box-shadow: 0 1px 0 #fffdf2 inset, 0 5px 12px #2a22403d, 0 1px 3px #2a224066; color: #2b2f4a; --b: 24cqw; --s: max(27cqw, 23px); }
 .kin-photo { position: absolute; left: 5.5%; right: 5.5%; top: 4.2%; height: 77%; overflow: hidden; box-shadow: 0 0 0 1px #5b3a2a33; background: radial-gradient(#51616a, #26313c); } /* not yet developed, for the moment before it has come */
 .kin-photo .t-painting { object-position: 50% 28%; }
 /* One above the other at the left: that is what a full hand still shows of each card. */
@@ -260,6 +265,7 @@
   content: 'Play'; position: absolute; z-index: 5; inset: auto auto 100% 50%; translate: -50% 24%; width: auto; padding: .1em .7em .2em; border-radius: 3px; background: #a8363c; color: #fff6e2;
   font: 400 calc(var(--word, 20) * var(--u) / var(--drawn, 1.12))/1.2 var(--t-display); box-shadow: 0 3px 8px #2a224055; white-space: nowrap; }
 .t-table[data-game=kindling]:has(.kin[data-lets=feed]) :is(.t-held:not([data-falls]) .t-held-card, .kin-hand .t-hand-card[data-held=tap])::before { content: 'Feed'; }
+.t-table[data-game=kindling]:has(.kin[data-lets=lay]) :is(.t-held:not([data-falls]) .t-held-card, .kin-hand .t-hand-card[data-held=tap])::before { content: 'Lay'; }
 .t-table[data-game=kindling] .t-held[data-aimed] { --drawn: .52; }
 .kin-hand .t-hand-card[data-held=tap] { --drawn: 1.28; }
 /* Who is carried is cut paper and no card: under it lies the shadow of its feet, and a ghost has none. */
@@ -284,8 +290,8 @@
 .kin-stack > * { position: absolute; inset: 0; }
 .kin-stack > :nth-child(2) { rotate: -1.4deg; translate: 1px -3px; }
 .kin-stack > :nth-child(3) { rotate: 1.2deg; translate: 2px -6px; }
-.kin-piles .t-pile-count { background: #fbf1d9; color: #2b2f4a; font: 400 calc(18 * var(--u))/1.3 var(--t-display); min-width: calc(28 * var(--u)); }
-.kin-piles[data-who=foe] .t-pile-count { font-size: calc(14 * var(--u)); min-width: calc(22 * var(--u)); padding: 0 4px; }
+.kin-piles .t-pile-count { background: #fbf1d9; color: #2b2f4a; font: 400 max(calc(18 * var(--u)), 12px)/1.3 var(--t-display); min-width: calc(28 * var(--u)); }
+.kin-piles[data-who=foe] .t-pile-count { font-size: max(calc(14 * var(--u)), 12px); min-width: calc(22 * var(--u)); padding: 0 4px; }
 .kin-matches { position: absolute; left: calc(246 * var(--u)); bottom: calc(52 * var(--u)); width: calc(128 * var(--u)); height: calc(60 * var(--u)); }
 .kin-matches > span { position: absolute; left: calc(var(--i) * 5 * var(--u)); top: calc(var(--i) * 17 * var(--u)); width: 100%; rotate: calc(-13deg + var(--i) * 7deg); filter: drop-shadow(0 3px 2px #2a224066); transition: opacity .3s; }
 .kin-matches[data-who=foe] { left: 69%; top: 78.6%; bottom: auto; width: calc(104 * var(--u)); height: calc(48 * var(--u)); scale: -1 1; }
@@ -508,7 +514,7 @@
   .kin-piles[data-who=foe] { right: calc(6 * var(--u)); top: calc(100 * var(--u)); gap: calc(6 * var(--u)); z-index: 2; } /* over the wings of a vast one, or it can neither be seen nor touched */
   .kin-piles .t-pile { width: calc(30 * var(--u)); height: calc(40 * var(--u)); }
   .kin-piles[data-who=foe] .t-pile { width: calc(20 * var(--u)); height: calc(27 * var(--u)); }
-  .kin-piles .t-pile-count, .kin-piles[data-who=foe] .t-pile-count { font-size: calc(12 * var(--u)); min-width: calc(18 * var(--u)); padding: 0 3px; }
+  .kin-piles .t-pile-count, .kin-piles[data-who=foe] .t-pile-count { font-size: max(calc(12 * var(--u)), 12px); min-width: calc(18 * var(--u)); padding: 0 3px; }
   /* What is taken up stays clear of the bell and the spool above it. */
   .kin .t-hand-card:is([data-raised], [data-held=tap]) { transform: translate(var(--up-x), 0) scale(1.14); transform-origin: 50% 100%; }
   .kin-matches { left: calc(82 * var(--u)); bottom: calc(130 * var(--u)); width: calc(68 * var(--u)); height: calc(34 * var(--u)); }
@@ -537,7 +543,7 @@
   .kin-wants > small { font-size: 12px; }
   /* What a number of the bench will be stands over it, for beside it is the next; and what a mark counts stands beside that mark. */
   .kin-spot:not([data-front]) .kin-will { left: 0; right: 0; bottom: 84%; width: fit-content; margin-inline: auto; }
-  .kin-spot:not([data-front]) .kin-state b { right: -75%; bottom: -20%; min-width: 1.25em; padding: 0 .15em; line-height: 1.2; }
+  .kin-spot .kin-state b { right: -75%; bottom: -20%; min-width: 1.25em; padding: 0 .15em; line-height: 1.2; } /* beside its sign: over the paw a bare 3 stood, and nothing said of what (2026-12-24) */
 }
 
 /* ---- the last page: both rows of candles as they were left, the ghosts over those they took along, and who put out the most */

@@ -4,6 +4,7 @@
 
 writes ``<folder>/<game>-<seed>.json``: the page the server sends, with every step and its board. ``--last`` keeps the last step alone, and of
 all the matches one that was won and one that was lost: ``frontend/src/table/recorded/last/<game>.json`` is made so, for ``Last.test.tsx``.
+``--middle`` keeps the page of a match half played, at a turn of the first seat's with its moves (``recorded/middle/<game>.json``, for ``lies.test.tsx``).
 """
 from __future__ import annotations
 
@@ -29,27 +30,28 @@ def pair(game: str, seed: int) -> tuple[str, str]:
     return pick.choice(mine), pick.choice(theirs)
 
 
-def played(game: str, seed: int) -> dict | None:
-    """One match on Regular, both sides by the bot. None: it did not end."""
+def played(game: str, seed: int, until: int = LONGEST, asked: bool = False) -> dict | None:
+    """One match on Regular, both sides by the bot. None: it did not end. ``asked``: it is left at the first turn of its own of the first seat after ``until`` moves."""
     setup = Setup(game=game, decks=pair(game, seed), you=0, level="regular", seed=seed)
     match, watched = Match(f"{game}-{seed}", setup), Match("twin", dataclasses.replace(setup, you=None))
     match.bots[match.seats[0]] = watched.bots[watched.seats[0]]
-    for _ in range(LONGEST):
-        if match.ended is not None or not match.foe_step():
+    for n in range(LONGEST):
+        ask = match.ask() if match.ended is None and match.now.mover == match.you else None
+        if match.ended is not None or (asked and n >= until and ask == "main") or not match.foe_step():
             break
     over = match.ended
-    if over is None:
+    if (over is None) != asked:
         return None
     return {
         "id": match.id, "game": game, "level": "regular", "decks": _decks_of(match), "run": None, "last": len(match.steps) - 1,
-        "steps": [dataclasses.asdict(s) for s in match.steps], "turn": None, "watch": False, "moving": None, "guest": None, "ask": None,
+        "steps": [dataclasses.asdict(s) for s in match.steps], "turn": "you" if asked else None, "watch": False, "moving": "you" if asked else None, "guest": None, "ask": "main" if asked else None,
         "moves": [_move(a) for a in match.now.moves], "undo": {"can": False, "why": None},
-        "over": {"won": None if over.winner is None else over.winner == match.you, "cause": over.cause, "turns": over.turns, "broke": match.broke}}
+        "over": over and {"won": None if over.winner is None else over.winner == match.you, "cause": over.cause, "turns": over.turns, "broke": match.broke}}
 
 
 def main() -> None:
-    last = "--last" in sys.argv
-    game, matches, folder, *first = [a for a in sys.argv[1:] if a != "--last"]
+    last, middle = "--last" in sys.argv, "--middle" in sys.argv
+    game, matches, folder, *first = [a for a in sys.argv[1:] if not a.startswith("--")]
     kept: dict[str, dict] = {}
     Path(folder).mkdir(parents=True, exist_ok=True)
     for seed in range(int(first[0]) if first else 1, 10**6):
@@ -58,6 +60,13 @@ def main() -> None:
         page = played(game, seed)
         if page is None:
             print(f"{game} {seed}: no end", flush=True)
+            continue
+        if middle:
+            half = played(game, seed, len(page["steps"]) // 2, asked=True)
+            if half is None:
+                continue
+            kept[str(seed)] = half
+            Path(folder, f"{game}.json").write_text(json.dumps({**half, "last": 0, "steps": [{**half["steps"][-1], "n": 0}]}, separators=(",", ":"), sort_keys=True) + "\n")
             continue
         print(f"{game} {seed}: won {page['over']['won']}, {page['over']['cause']}, {len(page['steps'])} steps, broke {page['over']['broke']}", flush=True)
         if not last:

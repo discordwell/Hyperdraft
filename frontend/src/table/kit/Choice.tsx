@@ -9,6 +9,7 @@ import type { Move, Step } from '../types';
 import { TABLE, endMoveOf, outOfReach, thing, type Spot } from './acting';
 import { Tick } from './icons';
 import { useOpens } from './opens';
+import { atRest } from './Over';
 import { MoveButton } from './things';
 
 export interface ChoiceProps {
@@ -34,13 +35,13 @@ const askerOf = (steps: readonly Step[], now: number, moves: readonly Move[]) =>
 };
 
 export function Choice({ moves, title, children, onClose, at }: ChoiceProps) {
-  const { game, board, card, el, landed, table, laid, laying, lay, makeLaid } = usePlay();
+  const { game, board, card, el, landed, table, laid, laying, lay, makeLaid, rest, pointer } = usePlay();
   const own = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
     const box = own.current;
     const by = at === undefined ? null : el(at);
     if (!box || !by || window.innerWidth < 700) return;
-    const r = by.getBoundingClientRect();
+    const r = atRest(by, () => by.getBoundingClientRect(), true); // a card that was let go of over the table is still on its way back into the hand (Magic, 2026-12-24: its X stood 450 px over it)
     const { offsetWidth: w, offsetHeight: h } = box;
     // Over a card of the hand, which stands up out of it; under anything else, where it hides nothing that can be aimed at.
     const under = r.bottom + 10;
@@ -88,9 +89,15 @@ export function Choice({ moves, title, children, onClose, at }: ChoiceProps) {
           {(children ?? face)(m)}
           {laid.has(m.targets[0]) && <span className="t-chosen"><Tick /></span>}
         </button>
-      ) : <MoveButton key={m.id} move={m} twice={game.atOnce?.(m, board, true) ? false : faces ? 'card' : true} verb={verbOf(m)} autoFocus={m === moves[0]} className="t-choice-one">{(children ?? face)(m)}</MoveButton>))}
+      ) : <MoveButton key={m.id} move={m} twice={game.atOnce?.(m, board, true) ? false : faces ? 'card' : m.chance && m !== only} verb={verbOf(m)} autoFocus={m === moves[0]} className="t-choice-one">{(children ?? face)(m)}</MoveButton>))}
     </div>
   );
+  /** The only way there is: the finger that brought it up has asked already, so that what it does is shown at once and the first touch does it. */
+  const only = !faces && !several && moves.length === 1 && moves[0].why_not === null ? moves[0] : null, meant = useRef(only);
+  meant.current = only;
+  useEffect(() => {
+    if (meant.current && pointer.current.touch) rest(meant.current);
+  }, [only?.id, rest, pointer]);
   const since = useRef(performance.now()), touched = useRef(false);
   /** The one that is taken comes to the hand from here: it lies on the table already, and nothing is drawn; nor does it go away with the rest. */
   const taken = (e: MouseEvent) => {

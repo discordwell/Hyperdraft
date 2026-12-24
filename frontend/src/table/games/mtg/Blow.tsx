@@ -6,13 +6,14 @@ import { still } from '../../kit/motion';
 import type { MagicBoard } from '../../magic';
 import { AWAY, exiledOf, goesAway, takesIn } from '../../magic/away';
 import { Bits, burst, wool, type Bit } from '../../magic/bits';
+import { BOLT, bolt, glowOf, isLightning, shakes, springs } from '../../magic/bolt';
 import { clockOf, isLast } from '../../magic/clock';
 import { flares, gives, jolts, stepsBack, weigh } from '../../magic/felt';
 import type { Hit } from '../../magic/strikes';
 import type { Who } from '../../types';
 import { doesOf, motion, strikeOf, type Mark } from './blows';
 import { INK } from './cloth/dye';
-import { STANDS, useComings, walks } from './comings';
+import { STANDS, useClimbs, useComings, walks } from './comings';
 import { blaze, rip } from './fire';
 import { SPELL, PULL, cuts, flings, goesHome, pulls, sewn } from './flights';
 import { runsHome, useReturns } from './returns';
@@ -88,6 +89,7 @@ export function Blow({ stands }: { stands: { id: string; spot: { x: number; y: n
     bits.current = sheet.current && new Bits(sheet.current);
   }, []);
   useComings(own, bits);
+  useClimbs(own, bits);
   useReturns();
 
   const box = (id: string) => {
@@ -189,21 +191,24 @@ export function Blow({ stands }: { stands: { id: string; spot: { x: number; y: n
       return;
     }
     if (!falls.length) return;
-    const burn = does === 'burn', hard = burn || does === 'kill' || does === 'counter' || takes.length > 0;
+    const burn = does === 'burn', spell = top.kind === 'spell' && top.card ? card(top.card) : undefined, lit = burn && isLightning(spell), ends = burn && (board.you.life <= 0 || board.foe.life <= 0), hard = burn || does === 'kill' || does === 'counter' || takes.length > 0;
     // One that burns one and sends another home (Jeskai Revelation): who goes home is not burnt.
     const lies = new Set((['you', 'foe'] as const).flatMap((who) => [...board[who].graveyard, ...board[who].exile])), sent = (t: string) => burn && (board.you.hand.includes(t) || (step.by === 'you' && !stand.has(t) && !lies.has(t) && board.foe.hand_size > was.theirs));
     // Who is only exiled is not cut either: it goes in one piece (`goesAway`).
     const hit = falls.filter(({ t }) => !sent(t)), breaks = burn || hit.some(({ t }) => !left.has(t)), first = hit[0] ?? falls[0], quick = hard ? lands : waits; // what helps, and what goes home, needs no blow
-    if (from && hard) flown.current = { card: from, to: { x: first.x + home.left, y: first.y + home.top }, pile, cut: does === 'counter' ? was.cards.get(first.t) ?? null : null, at: now };
+    if (from && hard && !lit /* the card stays, the lightning comes out of it */) flown.current = { card: from, to: { x: first.x + home.left, y: first.y + home.top }, pile, cut: does === 'counter' ? was.cards.get(first.t) ?? null : null, at: now };
     if (hard) say('swing', { after: Math.max(0, wind - 20) / 1000 });
-    if (breaks || still() || !left.has(first.t)) say(burn ? 'burn' : does === 'grow' ? 'grow' : does === 'back' || !breaks ? 'pull' : does === 'kill' || takes.length ? 'slay' : 'snip', { pan: pan(first.x), after: Math.max(0, quick - (does === 'counter' ? 80 : 0)) / 1000, gain: burn ? Math.min(3, much * 0.6 - 1.5) : 0 });
+    if (breaks || still() || !left.has(first.t)) say(lit ? 'bolt' : burn ? 'burn' : does === 'grow' ? 'grow' : does === 'back' || !breaks ? 'pull' : does === 'kill' || takes.length ? 'slay' : 'snip', { pan: pan(first.x), after: Math.max(0, quick - (lit ? BOLT.finds : does === 'counter' ? 80 : 0)) / 1000, gain: lit ? 0 : burn ? Math.min(3, much * 0.6 - 1.5) : 0 });
     there.current = { at: now + (hard ? felt : waits + 60), from: null };
+    if (ends) say('breaks', { after: felt / 1000, pan: pan(first.x) });
     const marks = falls.filter(({ t }) => burn || !left.has(t)).map(({ t, x, y, w, h, life }) => ({ w, h, life, mark: sent(t) ? 'pull' as const : mark!, x, y, dx: comes && burn ? comes.x - x : 0, dy: comes && burn ? comes.y - y : 0, n: burn && card(t) && !sent(t) ? Number(n) || null : null, size: burn && !sent(t) ? 1 + Math.min(0.5, much * 0.08) : 1.1, late: sent(t) ? 0 : quick, flew: comes && burn ? lands - wind : 0 }));
     draw(marks);
     if (still()) return;
     // The thread it draws across the cloth, in its own colours: one sees who did it.
     if (comes && !burn) bits.current?.add(falls.map((one, i) => { let own: Bit | null = null; const lasts = Math.max(140, quick - waits), leaves = () => { const at = (waits && box(top.card!)) || comes; return sewn(at.x, at.y, { dx: one.x - at.x, dy: one.y - at.y, high: 40 + i * 22 }, lasts, coloursOf(el(`thing:${top.card}`)?.querySelector<HTMLCanvasElement>('.ty-on'))[0] ?? '#dcb25c', 6); }; return { after: waits, lives: lasts + 160, draw: (c, t, left) => (own ??= leaves()).draw(c, t, left) }; }));
-    if (burn) for (const one of marks) if (one.mark !== 'pull') burns(one, one.h * (0.94 + Math.min(0.3, much * 0.04)), one.w * 0.42, one.life && home.width < 700 ? 330 : undefined /* there it stands before the number */);
+    const flash = lit ? was.places.get(top.id) : undefined;
+    if (flash) bits.current?.add(bolt({ from: springs({ x: flash.x, y: flash.y - flash.h * 0.2 /* out of its painting */ }, first, top.by, home), to: hit, lands, much, last: ends, glow: glowOf(spell), ink: INK }));
+    else if (burn) for (const one of marks) if (one.mark !== 'pull') burns(one, one.h * (0.94 + Math.min(0.3, much * 0.04)), one.w * 0.42, one.life && home.width < 700 ? 330 : undefined /* there it stands before the number */);
     for (const { t, x, y } of hit) {
       const struck = el(`thing:${t}`), body = struck?.querySelector<HTMLElement>('.ty-lift, .ty-pole'), at = comes ?? was.places.get(top.id), blown = at && Math.hypot(x - at.x, y - at.y) > 90 ? { dx: x - at.x, dy: y - at.y } : { dx: 0.2, dy: 1 };
       if (does === 'grow') {
@@ -213,10 +218,11 @@ export function Blow({ stands }: { stands: { id: string; spot: { x: number; y: n
       }
       if (hard) {
         flares(body, lands, felt, 1.9);
-        gives(body, blown.dx, blown.dy, burn ? much : 3, { after: felt, grow: Number(struck?.style.getPropertyValue('--k')) || 1 });
-        if (breaks && (much >= 3 || does === 'kill')) jolts(all, blown.dx, blown.dy, burn ? much : 3, felt);
+        if (flash) shakes(body, lands);
+        else gives(body, blown.dx, blown.dy, burn ? much : 3, { after: felt, grow: Number(struck?.style.getPropertyValue('--k')) || 1 });
+        if (breaks && (much >= 3 || ends || does === 'kill')) jolts(all, blown.dx, blown.dy, ends ? 12 : burn ? much : 3, felt);
       }
-      bits.current?.add(burst(wool, { x, y, ...(hard && blown), n: burn ? 6 + much * 3 : 14, speed: 300 + much * 50, colours: burn ? ['#e8655f', '#f0c35c', '#f3e8cc'] : ['#f3e8cc', '#dcb25c', breaks ? '#b0232f' : '#fff6dc'], after: hard ? felt - 15 : waits + 60 }));
+      bits.current?.add(burst(wool, { x, y, ...(hard && blown), n: burn ? 6 + much * 3 : 14, speed: 300 + much * 50, colours: lit ? [glowOf(spell), '#f3e8cc'] : burn ? ['#e8655f', '#f0c35c', '#f3e8cc'] : ['#f3e8cc', '#dcb25c', breaks ? '#b0232f' : '#fff6dc'], after: hard ? felt - 15 : waits + 60 }));
     }
     // One step, once.
     // eslint-disable-next-line react-hooks/exhaustive-deps

@@ -33,7 +33,8 @@ export interface Places {
   home(who: Who): P3;
   /**
    * Where a player stands who mines a lane, or strikes down it, with so many mobs of theirs there. On a wide screen at the front of them, no
-   * nearer the middle than they must, for the other may stand there too; seen from behind at the outer edge, where nobody's face is.
+   * nearer the middle than they must, for the other may stand there too; seen from behind at the outer edge, where nobody's face is, and
+   * so far below their numbers that a finger takes the one it is meant for.
    */
   out(who: Who, lane: number, mines: boolean, mobs?: number): P3;
   torch(lane: number): P3;
@@ -130,7 +131,7 @@ export function placesOf(w: number, h: number): Places {
     floor: phone ? h - 192 : h,
     node: (who, lane) => (phone ? L.spot(lane, along(who, who === 'you' ? 7 : 6), lane === 1 ? 0.13 : 0.2) : L.spot(lane, along(who, 15), 0.24)),
     home: (who) => (phone ? L.spot(1, along(who, 4), 0.62) : L.spot(1, along(who, 2), 0.8)),
-    out: (who, lane, mines, mobs = 0) => (phone ? L.spot(lane, along(who, mobs ? 6 : mines ? 13 : 29), mobs ? 0.79 : mines ? 0.62 : 0.5) : L.spot(lane, along(who, mines ? 12 : [45, 45, 48, 49][mobs] ?? 51), 0.8)),
+    out: (who, lane, mines, mobs = 0) => (phone ? L.spot(lane, along(who, mobs ? 1 : mines ? 13 : 29), mobs ? 0.77 : mines ? 0.62 : 0.5) : L.spot(lane, along(who, mines ? 12 : [45, 45, 48, 49][mobs] ?? 51), 0.8)),
     torch: (lane) => L.spot(lane, 0.5 - 4.5 / L.lane, 0.1),
     sun: (station) => {
       const k = (station % 4) / 3;

@@ -12,8 +12,9 @@ import { across, grownFor, grownSpot, roomAround, sizeOf, type Hall, type Meets,
 import { bolted, partsOf } from './Machine';
 import { after, burst, dust, flash, glow, grit, muzzle, onward, ram, reachOf, salvo, shards, shot, weld, type At, type Paint } from './paints';
 import { picture } from './pictures';
-import { cheers, drops, fires, isShot, nowOf, settles } from './strike';
+import { SLAMS, cheers, drops, fires, isShot, nowOf, rears, settles } from './strike';
 import { bulkOf, isDead, isPart, shopOf, type Clankers, type Robot } from './types';
+import { wholeOf, type Whole } from './whole';
 
 export interface CoreSpot { you: At; foe: At }
 
@@ -70,8 +71,46 @@ export function Smash({ board, hall, places, cores, struck, met }: { board: Clan
     canvas.current?.parentElement?.querySelector('.clk-hand')?.animate?.([{ transform: 'none' }, { transform: `translateY(${far}px)`, offset: 0.16 }, { transform: `translateY(${-far * 0.7}px)`, offset: 0.45 }, { transform: `translateY(${far * 0.2}px)`, offset: 0.75 }, { transform: 'none' }], { duration: 300, delay, easing: 'ease-out', composite: 'add' });
   };
 
+  /** The hall goes dark in the colour of a deck, and one engine roars: its AI comes forward in its box, and who rears up stands before the dark. Returns ms until they come down. */
+  const lit = useRef<Animation | null>(null);
+  const dims = () => {
+    const old = lit.current, light = canvas.current?.parentElement?.querySelector<HTMLElement>('.clk-light');
+    lit.current = null;
+    if (!old || !light) return;
+    const from = getComputedStyle(light).opacity;
+    old.cancel();
+    light.animate([{ opacity: from }, { opacity: 0 }], { duration: 380, easing: 'ease-in' });
+  };
+  const whole = ({ by, force, rears: all }: Whole, on: Clankers) => {
+    const el = canvas.current?.parentElement, light = el?.querySelector<HTMLElement>('.clk-light'), core = cores[by], way = by === 'you' ? -1 : 1, u = (hall.phone ? 0.5 : 1) * hall.s, theirs = by === 'foe', calm = still(), down = REARS * SLAMS;
+    say('roar', { gain: (force - 1) * 6, pitch: force < 1 ? 3 : 0, pan: pan(core.x), theirs });
+    if (light) {
+      light.dataset.shop = shopOf(on.cards[on[by].core]?.name);
+      light.style.setProperty('--x', `${(core.x / hall.w) * 100}%`);
+      lit.current?.cancel();
+      const full = force * (calm ? 0.4 : 1), ms = down + 380;
+      lit.current = all.length ? null : light.animate?.([{ opacity: 0 }, { opacity: full }], { duration: 130, fill: 'forwards', easing: 'ease-out' }) ?? null; // until it is over (`dims`)
+      if (all.length) light.animate?.([{ opacity: 0, easing: 'ease-out' }, { opacity: full, offset: 130 / ms }, { opacity: full, offset: down / ms, easing: 'ease-in' }, { opacity: 0 }], { duration: ms });
+    }
+    if (calm) return;
+    el?.querySelector(`.clk-core[data-side=${by}] .clk-ai`)?.animate?.(rears(way, u * 0.7, 0.3, force).map((frame) => ({ ...frame, zIndex: 906 })), { duration: REARS });
+    [...all].sort((a, b) => (places.get(a)?.y ?? 0) - (places.get(b)?.y ?? 0)).forEach((id, i) => {
+      const fig = el?.querySelector(`.clk-robot[data-thing="${CSS.escape(id)}"]:not([data-ghost]) .clk-fig`), at = places.get(id), one = board.cards[id] as Robot;
+      fig?.animate?.(rears(way, u, bulkOf(one), force).map((frame) => ({ ...frame, zIndex: 910 + i })), { duration: REARS });
+      if (at) begin(after(s_(down), dust({ x: at.x, y: at.y }, sizeOf(one, at).w * 1.2, 0.5 + 0.5 * bulkOf(one))));
+    });
+    if (!all.length) return;
+    const weight = Math.min(20, 7 + 1.5 * all.length) * force;
+    say('slam', { after: s_(down), gain: weight / 2 - 9, pitch: -3, pan: pan(hall.w * (by === 'you' ? 0.75 : 0.25)), theirs });
+    begin(after(s_(down), grit(by === 'you' ? hall.mid : 0, by === 'you' ? hall.w : hall.mid, hall.girder, hall.bench - 20, Math.min(1, weight / 18), all.length * 97)));
+    shake(weight, 0, down);
+  };
+
   useLayoutEffect(() => {
     if (!beat) return;
+    // One that falls upon robots begins with the first of them; the one that wakes its own, once it has run.
+    const falls_ = table.beats.indexOf(beat) <= 0 && table.coming ? wholeOf(table.coming, before.current.board) : null;
+    if (falls_ && !falls_.rears.length) whole(falls_, before.current.board);
     const b = beat as Beat & Blow, { board: was, places: stood } = before.current, u = hall.phone ? 0.46 : 1, theirs = (table.coming ?? step)?.by === 'foe';
     const clock = struck?.clock ?? timesOf({ ...b, source: null, thrown: undefined }, was, table.beatMs), s = (ms: number) => ms / 1000, holds = s(clock.gives - clock.hits);
     const hear = (voice: string, ms: number, x: number, gain = 0, pitch = 0) => say(voice, { after: s(ms), gain, pitch, pan: pan(x), theirs });
@@ -203,6 +242,14 @@ export function Smash({ board, hall, places, cores, struck, met }: { board: Clan
       const x = goals.reduce((sum, goal) => sum + goal.x, 0) / many;
       hear(weight || (hit > 2 && hit < 9) ? 'hit' : hit <= 2 ? 'graze' : 'slam', clock.hits, x, wave ? Math.min(2, 1.5 * Math.log2(many)) : 0, wave && !weight ? row : 0);
       breaks(b.broken, hit);
+    } else if (b.kind === 'off' && wave && at) { // every part off every robot: one stroke for all of them
+      b.targets!.forEach((id, i) => {
+        const where = point(id), its = spotOf(id);
+        if (where) later(clock.hits, burst(where, { size: (its?.h ?? 200) * 0.62, hard: 1, way: 0, paint: paintOf(sideOf(was, id)), floor: (its?.y ?? where.y + 90) + 6, holds, seed: seed + i }));
+      });
+      shake(8 + 2 * goals.length, 0, clock.gives);
+      later(clock.hits, flash(hall.w, hall.h, 0.4, holds));
+      hear('slam', clock.hits, hall.mid, 1, -3);
     } else if (/^(off|break)$/.test(b.kind) && at) {
       goals.forEach((goal, i) => later(0, burst(goal, { size: (to?.h ?? 200) * 0.36, hard: 0.5, way: 0, paint: paintOf(hurt), floor: (to?.y ?? at.y + 90) + 6, holds, seed: seed + i })));
       hear('graze', 0, at.x, wave ? Math.min(3, 1.5 * Math.log2(goals.length)) : 0);
@@ -266,6 +313,7 @@ export function Smash({ board, hall, places, cores, struck, met }: { board: Clan
     const next = shown.current !== undefined && n === shown.current + 1, { board: was } = before.current;
     shown.current = n;
     down(); // one that has not touched down yet does so before the next comes
+    dims();
     if (!next || !step || step.undoes !== null) return;
     const id = step.targets[0], spot = id ? places.get(id) : undefined, robot = id ? (board.cards[id] as Robot | undefined) : undefined, theirs = step.by === 'foe';
     const waits = (one: string, latest: number, then: () => void) => {
@@ -283,6 +331,8 @@ export function Smash({ board, hall, places, cores, struck, met }: { board: Clan
     } else if (/^(run|act|pick)$/.test(step.kind)) {
       // What a program did to robots besides hitting them (the beats have shown that) is seen on each of them, one after another: stronger, awake again, or put to sleep.
       let nth = 0, freed = false;
+      const all = wholeOf(step, was), up = new Set(all?.rears);
+      if (up.size) whole(all!, board);
       for (const one of [...was.you.robots, ...was.foe.robots]) { // a part unbolted, on its way to another robot or into a hand
         const at = before.current.places.get(one), now = board.cards[one] as Robot | undefined;
         if (!at || !now?.parts || !(was.cards[one] as Robot).parts.some((p) => !now.parts.includes(p) && !board.yard.includes(p))) continue;
@@ -296,6 +346,7 @@ export function Smash({ board, hall, places, cores, struck, met }: { board: Clan
         const outer = now.parts[now.parts.length - 1], moved = now.parts.length === old.parts.length && outer !== old.parts[old.parts.length - 1]; // welded on anew, farther out
         const got = now.parts.find((p) => !old.parts.includes(p)) ?? (moved ? outer : undefined), stronger = now.power > old.power, sleeps = (old.ready && !now.ready) || (!!now.stays_exhausted_next_turn && !old.stays_exhausted_next_turn);
         if (!got && !stronger && !sleeps && !(now.ready && !old.ready)) continue;
+        if (up.has(one) && !got && !sleeps) continue; // it rears up with the others
         const wait = (got ? (freed ? 0.24 : moved ? 0.13 : 0.2) : 0.09) + 0.08 * nth++, { w, h } = sizeOf(now, at), middle = { x: at.x, y: at.y - at.h / 2 };
         const hammered = got ?? step.targets.find((t) => now.parts.includes(t)), mount = hammered && bolted(now, partsOf(board, now), w, h, sideOf(board, one) === 'you' ? -1 : 1).find((p) => p.id === hammered);
         if (!sleeps && !got) begin(after(wait, glow(middle, at.h * 0.7)));
@@ -370,6 +421,9 @@ const fallsOf = (n: number): number[] => wavesOf(n, n > 6 ? 4 : 3, n > 3 ? 1.5 :
 const waveOf = (i: number, n: number): number => fallsOf(n).findIndex((end) => i < end);
 /** Ms until the last of `n` lies. */
 export const allDown = (n: number): number => (n ? 120 + APART * (fallsOf(n).length - 1) + 18 + DROPS : 0);
+/** Ms in which all of a side rear up and come down again. */
+const REARS = 760;
+const s_ = (ms: number): number => ms / 1000;
 /** Seconds one falls that a card has built. */
 const FALLS = 0.2;
 /** Ms after which what nobody saw touch down has done so: a robot on the floor, and a part, which hangs at its mount already, on the robot. */

@@ -92,6 +92,19 @@ it('the head over a round is that of the cat its line tells of', () => { // 2026
   expect([...container.querySelectorAll('.cats-story-cat')].map((head) => head.getAttribute('data-look'))).toEqual(['b', 'a']);
 });
 
+// 2026-12-24: Princess Mayhem traded a couch of three away in round 2 and Mittens ran off in round 6, and the page that said who had won showed neither.
+it('a round in which cats changed houses or ran off has the head of the one that did it, on its side, though nobody got points', () => {
+  const quiet = (beats: object[]) => line('mayhem', 'mittens', 'couch', 'foe', {}, {}, {}, beats);
+  expect(quiet(sends('mayhem', 'sends', 'you', 'couch', 'couch', four, 'foe'))).toBe('Princess Mayhem won, and traded the cats on both couches. .');
+  expect(quiet([{ kind: 'leaves', cat: 'mittens', side: 'you' }])).toBe('Princess Mayhem beat Mittens, who went away. .');
+  expect(quiet([])).toBe('Princess Mayhem beat Mittens for the couch. .');
+  const board = (turn: number) => ({ turn, rounds: 3, you: house({}), foe: house({}), trick: { by: 'foe' }, cards: { a: card('mayhem'), b: card('mittens') } });
+  const beats = [[], sends('a', 'sends', 'you', 'couch', 'couch', four, 'foe'), [{ kind: 'leaves', cat: 'b', side: 'you' }], []];
+  const steps = beats.map((more, n) => ({ n, undoes: null, board: board(n + 1), beats: n ? [{ kind: 'fight', winner: 'foe', lead: 'a', answer: 'b', place: 'couch' }, ...more] : [] })) as unknown as Step<CatsBoard>[];
+  const { container } = render(<Story steps={steps} onRound={() => {}} />);
+  expect([...container.querySelectorAll<HTMLElement>('.cats-story-rounds button')].map((b) => [b.dataset.did, b.querySelector('.cats-story-cat')!.getAttribute('data-look')])).toEqual([['foe', 'a'], ['you', 'b'], [undefined, 'a']]);
+});
+
 it('says beside who won what brought half of it or more', () => {
   expect(line('phantom', 'landlord', 'bowl', 'foe', {}, { foe: house({ bowl: ['phantom', 'landlord'], more: 7 }) }, { cats: { landlord: -6 }, won: 4 })).toBe('The Phantom beat The Landlord, who gets them a point for each cat on your couch. 13 points their way.');
 });

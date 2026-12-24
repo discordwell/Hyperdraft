@@ -335,7 +335,7 @@ def test_hail_blade_says_at_each_energy_what_it_would_do_now():
         g = position([("Chien-Pao ex", "WW"), ("Baxcalibur", "WW")], [foe, "Pidgey"])
         attack(g, "Hail Blade")
         for thrown in range(3):
-            assert g.asked.comes_to == each * thrown and f"{each * thrown} damage" in g.asked.prompt and g.asked.stop == f"Strike for {each * thrown}"
+            assert g.asked.comes_to == (each * thrown, each * 4) and f"{each * thrown} damage" in g.asked.prompt and g.asked.stop == f"Strike for {each * thrown}"
             assert g.asked.label == f"Discard {{}}: {each} more"
             pick(g, lambda g, o: True)
 

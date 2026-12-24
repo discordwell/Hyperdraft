@@ -47,8 +47,8 @@ MANUAL = (
         "You also win when the other side has no Pokémon left in play, and when it has no card to draw as its turn begins.",
     ), (
         ("What if both sides win at the same moment?", "Whoever wins in more ways at once wins: the last Prize card taken and nobody left "
-         "on the other side beats the last Prize card alone. If that is equal too, nobody wins.", "both win at once", "who wins when both take the last prize", "sudden death"),
-        ("Do I choose which Prize card I take?", "No. They lie face down, and none is better than another until you see it.", "pick a prize card", "can i look at my prize cards"),
+         "on the other side beats the last Prize card alone. If that is equal too, nobody wins.", "both win at once", "who wins when both take the last prize", "sudden death", "what happens if both have no pokemon"),
+        ("Do I choose which Prize card I take?", "No. They lie face down, and none is better than another until you see it.", "pick a prize card", "can i look at my prize cards", "which prize card should i take"),
         ("What are the Prize cards?", "The blue cards at the top: {PRIZES} of your own, face down. For each Pokémon you Knock Out you take one into your hand, for a Pokémon ex "
          "{EX_PRIZES}. Whoever takes the last one wins.",
          "what are the prize cards", "row of blue cards at the top with a number", "the blue cards", "how do i get a prize card", "how do i get prize cards", "how do i take a prize card"),
@@ -58,7 +58,7 @@ MANUAL = (
         ("Why did I lose while Prize cards were left?", "You had no Pokémon left in play, or no card to draw when your turn began. Both lose the match at once.",
          "i lost but they still had prizes left", "why did i lose", "the match was over at once"),
         ("What happens when my deck is empty?", "If you have no card to draw as your turn begins, you lose the match.",
-         "what happens when my deck is empty", "no cards left in my deck", "run out of cards"),
+         "what happens when my deck is empty", "no cards left in my deck", "run out of cards", "i have no more cards to draw", "deck ran out", "no cards left to draw do i lose", "my deck is empty", "what if i run out of cards to draw", "do i lose if my library is empty", "deck is at 0", "why do i lose when my deck is empty"),
     ), "test_the_game_ends_by_prizes_by_an_empty_table_and_by_an_empty_deck"),
     ("beginning", "Before the first turn", (
         "The winner of a coin flip says who goes first. Each side draws {HAND} cards and puts a Basic Pokémon in front, and as many "
@@ -67,7 +67,7 @@ MANUAL = (
         ("What if there is no Basic Pokémon in my hand?", "The hand is shown, shuffled into the deck and dealt again. For each time "
          "that only you had to, the other side draws one more card.", "no basic at the start", "hand without a pokemon", "why did they get an extra card at the start", "mulligan"),
         ("What does going first cost?", "On the very first turn there is no attack and no Supporter.",
-         "go first or second", "why do they go first", "is it good to go first", "attack in the first turn", "why cant i attack in the first turn"),
+         "go first or second", "why do they go first", "is it good to go first", "attack in the first turn", "why cant i attack in the first turn", "why cant i attack on turn one"),
     ), "test_the_first_turns"),
     ("turn", "A turn", (
         "Draw a card. Then do as much as your cards allow, in any order: put Basic Pokémon on the Bench, evolve, use Abilities, play "
@@ -77,16 +77,16 @@ MANUAL = (
         ("Can I attach two Energy cards in one turn?", "Only one from your hand by yourself. What a card or an Ability attaches does not count, such as Electric Generator or Infernal Reign of Charizard ex.",
          "can i give 2 energy in one turn", "how many energy per turn", "attach more than one energy", "does energy from a card count as the one for the turn"),
         ("How many cards may I hold?", "As many as you like.",
-         "hand limit", "how many cards can i hold"),
+         "hand limit", "how many cards can i hold", "hand size", "maximum hand size", "too many cards in my hand", "my hand is full", "what if my hand is full", "do i have to throw cards away at the end of the turn", "is there a maximum number of cards in hand"),
         ("How do I put a Pokémon on the Bench?", "Drag a Basic Pokémon from your hand onto it, as many a turn as there is room for. The Bench holds {BENCH}.",
          "how do i get more pokemon on the bench", "how do i play a pokemon", "bench is full what now", "how many pokemon can i have",
-         "how many fit on the bench"),
+         "how many fit on the bench", "can i play two pokemon in one turn", "how many pokemon can i play in a turn", "how many basics can i put down in a turn"),
         ("Why did my turn end?", "You attacked. An attack always ends the turn, so do everything else first.",
-         "why did my turn end after attacking", "my turn was over after the attack", "can i attack twice", "why did my turn just end", "why is it their turn now", "my turn ended by itself", "can i play cards after i attack", "is my turn over after an attack"),
+         "why did my turn end after attacking", "my turn was over after the attack", "can i attack twice", "why did my turn just end", "why is it their turn now", "my turn ended by itself", "can i play cards after i attack", "is my turn over after an attack", "play more cards after the attack", "can i still do something after attacking", "after the attack can i go on", "does attacking end my turn", "is my turn over when i attack"),
         ("How do I draw more cards?", "You draw one when your turn begins. More come from Supporters and Abilities that say so.",
-         "how do i draw more cards", "no cards left in hand", "my hand is empty", "get more cards"),
+         "how do i draw more cards", "no cards left in hand", "my hand is empty", "get more cards", "i have no cards left in my hand", "how do i get cards"),
         ("Why did all my cards change?", "A card such as Iono was played: both sides put their hand under their deck and draw as many cards as they have Prize cards left.",
-         "all my cards got swapped", "i have different cards now", "where did my hand go", "they changed my hand"),
+         "all my cards got swapped", "i have different cards now", "where did my hand go", "they changed my hand", "all my cards got swapped for new ones", "they shuffled my hand away", "my hand is different now", "why did they shuffle my hand", "why is my hand gone", "they shuffled my hand", "where are my cards"),
     ), "test_what_a_turn_allows_once"),
     ("energy", "Energy", (
         "An attack needs the Energy that is printed beside it to lie on the Pokémon. It is not used up: it stays there turn after turn, "
@@ -100,18 +100,18 @@ MANUAL = (
         ("Why can’t I attack?", "The Pokémon in front lacks Energy for it: the dashed circles show what is missing, and a coloured sign needs its own kind. Or it is Asleep or "
          "Paralyzed. Whoever goes first cannot attack in the first turn.",
          "why cant i attack", "my attack is dark", "have 2 energy but it still says needs lightning", "not enough energy", "my pokemon cannot attack",
-         "my attack is grey"),
+         "my attack is grey", "it wont let me attack", "my pokemon wont attack", "the pokemon is grey", "attack button does nothing", "nobody of mine can attack", "my pokemon just stands there", "pokemon cannot attack this turn"),
         ("How do I give Energy?", "Drag an Energy card from your hand onto a Pokémon, once each turn. It stays there and pays for its attacks every turn.",
-         "how do i put energy on", "how do i use energy", "attach energy", "what is energy for"),
+         "how do i put energy on", "how do i use energy", "attach energy", "what is energy for", "how do i use an energy card", "how do i attach energy"),
         ("Why can’t I give a second Energy card?", "One from your hand is all you may attach in a turn. Some cards and Abilities attach more.",
          "cant put a second energy on", "how many energy can i play", "how do i get more energy faster", "more energy",
-         "wont let me put another energy on"),
+         "wont let me put another energy on", "not enough energy", "i never have enough energy", "need more energy", "where does energy come from", "why do i have so little energy", "out of energy", "how to get energy faster", "too little energy"),
         ("Does an attack use up the Energy?", "No, unless the attack says so. It stays on the Pokémon.",
          "do my attacks use up energy", "is energy gone after an attack", "energy used up"),
         ("Where did my Energy go?", "Retreating is paid with it. When a Pokémon is Knocked Out, everything on it goes to the discard pile too.",
          "my energy disappeared when i switched", "energy gone after my pokemon died", "my energy is gone"),
         ("What are the round signs under a Pokémon?", "The Energy it holds. It pays for the attacks and stays there.",
-         "round thing with a water drop under my pokemon", "the balls under my pokemon", "the circles under a pokemon", "what do the colors mean", "which color is which energy"),
+         "round thing with a water drop under my pokemon", "the balls under my pokemon", "the circles under a pokemon", "what do the colors mean", "which color is which energy", "what does the color of the card mean", "why are cards different colors", "why is this card blue", "color of the frame", "what do the different borders mean", "how do i see what energy i have", "how many energy does my pokemon have"),
     ), "test_an_attack_needs_its_energy_and_keeps_it"),
     ("evolving", "Evolving", (
         "A {STAGE_1} card goes on top of the Pokémon it names, and a {STAGE_2} on top of that {STAGE_1}. The Pokémon keeps its Energy, its "
@@ -124,7 +124,7 @@ MANUAL = (
          "how do i evolve", "how does evolving work", "make my pokemon evolve",
          "how do you evolve", "put the bigger one on top"),
         ("When can I evolve?", "From your second turn on, and only a Pokémon that was in play before this turn. Each evolves once a turn at most.",
-         "when can i evolve", "why cant i evolve", "wont let me evolve", "cannot evolve yet", "why cant i evolve him i have the card"),
+         "when can i evolve", "why cant i evolve", "wont let me evolve", "cannot evolve yet", "why cant i evolve him i have the card", "why cant i evolve my pokemon", "my pokemon wont evolve", "evolve button does nothing", "can i use rare candy on turn one", "how long must i wait to evolve", "why cant i evolve this turn", "why cant i put charmeleon on charmander"),
     ), "test_a_pokemon_does_not_evolve_on_the_turn_it_came_or_twice"),
     ("damage", "Damage and Knock Outs", (
         "Damage stays on a Pokémon until something heals it. When it has no Hit Points left it is Knocked Out: it goes to the discard pile "
@@ -137,17 +137,17 @@ MANUAL = (
          "protects from attack damage do not change it.", "what is a damage counter", "put damage counters", "counters or damage"),
         ("Can one attack Knock Out several Pokémon?", "Yes, and you take the Prize cards for all of them.", "knock out two at once", "two knock outs in one attack", "take two prizes at once"),
         ("What happens when my Pokémon is Knocked Out?", "It goes to the discard pile with everything on it, they take a Prize card, and you choose who comes to the front from your Bench.",
-         "what happens when my pokemon is knocked out", "my pokemon died", "why did my pokemon die", "where did my pokemon go"),
+         "what happens when my pokemon is knocked out", "my pokemon died", "why did my pokemon die", "where did my pokemon go", "my pokemon is gone", "what killed my pokemon", "my pokemon disappeared", "why was my pokemon destroyed", "what happened to my pokemon", "they knocked out my pokemon do i lose", "one of my pokemon died", "is my pokemon gone for good", "is it bad when my active gets knocked out", "what do i lose when a pokemon is knocked out", "what happens to the cards on it", "does bravery charm stay after knock out"),
         ("Why did it do double damage?", "The Pokémon in front is weak to that type. It then takes {TIMES} the damage.",
          "why did my attack do double damage", "why did it do so much damage", "double damage",
          "the attack says 40 but it did 80"),
         ("Why did my attack do nothing?", "Something protects that Pokémon: an Ability, such as Mimikyu’s against a Pokémon ex, or a card. Point at the number of the attack, and it says why.",
-         "my attack did 0 damage", "no damage", "why did my attack do no damage", "why did it do less damage"),
+         "my attack did 0 damage", "no damage", "why did my attack do no damage", "why did it do less damage", "why did my pokemon not get damage", "why is there no damage", "my attack did no damage", "no damage at all", "why does it take no damage"),
         ("How do I heal a Pokémon?", "Only with cards and Abilities that say so. Or retreat it to the Bench, where most attacks do not reach it.",
-         "how do i heal", "heal my pokemon", "get hit points back", "does it heal by itself"),
+         "how do i heal", "heal my pokemon", "get hit points back", "does it heal by itself", "can i heal", "i am low on hit points what can i do", "restore hit points", "get my hit points up again", "is there any healing", "how to recover hit points", "can i heal my charizard", "how do i get hit points back", "which card heals"),
         ("What is the bar over a Pokémon?", "Its Hit Points, the health that is left. It turns from green to red. At nothing the Pokémon is Knocked Out.",
          "green bar over the pokemon", "the green bar", "what are hit points", "what is hp", "how much health does it have", "the number over a pokemon",
-         "the damage numbers on my pokemon", "how many hit points do i have", "how much life does my pokemon have"),
+         "the damage numbers on my pokemon", "how many hit points do i have", "how much life does my pokemon have", "where do i see its health", "how much life does it have left", "how much hp does it have"),
     ), "test_weakness_doubles_the_active_and_never_the_bench"),
     ("retreating", "Changing who stands in front", (
         "Once a turn you may retreat: discard as much Energy from your Active Pokémon as its Retreat Cost says, and send in another from the "
@@ -174,7 +174,7 @@ MANUAL = (
         ("Can it have several at once?", "Asleep, Confused and Paralyzed push each other out: the newest stays. Poison and burns come on top.", "asleep and poisoned together", "two conditions at once", "burned and poisoned"),
         ("Can a Pokémon be Knocked Out between turns?", "Yes, and the other side takes its Prize cards as always.", "can poison knock out", "dies of poison", "knocked out by burn"),
         ("How do I wake my Pokémon?", "A coin is flipped between turns, and heads wakes it. Sending it to the Bench with a card or evolving it wakes it at once.",
-         "how do i wake up my pokemon", "my pokemon sleeps", "asleep what now", "how do i cure my pokemon", "get rid of poison"),
+         "how do i wake up my pokemon", "my pokemon sleeps", "asleep what now", "how do i cure my pokemon", "get rid of poison", "what if my active is asleep", "my pokemon is asleep what now", "how long does it sleep", "does it wake up by itself"),
     ), "test_conditions_between_turns"),
     ("trainers", "Items, Supporters, Tools and Stadiums", (
         "Items: as many a turn as you like. Supporters: one a turn. A Tool goes on one of your Pokémon and stays there; each can hold one. "
@@ -184,14 +184,14 @@ MANUAL = (
         ("What is a Technical Machine?", "A Tool that gives its Pokémon one more attack. It is discarded at the end of the turn.", "technical machine tool", "what does a tm do"),
         ("What is the difference between an Item and a Supporter?", "You may play as many Items a turn as you like, but only one Supporter. Nobody plays a Supporter on the very first turn.",
          "whats the difference between item and supporter", "why can i only play one of the people cards", "how many supporters can i play",
-         "the cards with people", "what is a supporter"),
+         "the cards with people", "what is a supporter", "item or supporter", "what is an item card"),
         ("Why can’t I play this card?", "You have played your Supporter or your Stadium for this turn, or your Bench is full, or the card finds nothing to do. Rest the mouse on it, or a "
          "finger, and it says why. The cards you can play now have a gold edge.",
-         "why cant i play this card", "my card does not work", "cant play my card", "card goes back to my hand"),
+         "why cant i play this card", "my card does not work", "cant play my card", "card goes back to my hand", "card is grey", "it wont let me play this", "my card is not lit up", "nothing happens when i click the card", "cant use this card", "the card is dark", "clicking the card does nothing", "why is my card greyed out", "card cannot be played"),
         ("What is the card between us?", "A Stadium. What it says holds for both of you, until another is played.",
          "what is the card with a place on it in the middle", "the card in the middle", "what is a stadium"),
         ("How do I use an Ability?", "Press the red label on the Pokémon. Most work once a turn or under a condition. Some always work and are never pressed.",
-         "red ability button does nothing", "what is an ability", "how do i use an ability", "the red button on my pokemon"),
+         "red ability button does nothing", "what is an ability", "how do i use an ability", "the red button on my pokemon", "what is the ability button", "what is the red box with a name on a card", "which button is the ability"),
         ("How do I find a certain Pokémon?", "Play an Item that searches your deck, such as Ultra Ball or Nest Ball.",
          "how to find a certain pokemon in my deck", "search my deck", "find a card"),
     ), "test_what_a_turn_allows_once"),

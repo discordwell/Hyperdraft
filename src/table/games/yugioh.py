@@ -18,6 +18,7 @@ from src.engine.yugioh_strike import strike
 from src.table import telling
 from src.table.game import Dealt, Deck, Setup, TableGame
 from src.table.games._ladder import deal_from
+from src.table.keep import names_of
 
 
 LINES = 8  # looked at for one glance
@@ -72,7 +73,7 @@ def _seen_from(d: Duel, me: int) -> tuple[Any, ...]:
                 return called(v) if v in d.name else v
             on = tuple(sorted(str(called(b.id)) for s in (0, 1) for b in d.backs(s) if b.on == v))
             marks = tuple(sorted((k[0], n) for k, n in d.flags.items() if k[1] == v))
-            state = [n for n in x.__slots__ if n not in ("id", "card", "on")]
+            state = [n for n in names_of(type(x)) if n not in ("id", "card", "on")]
             return (d.side(v), called(v), on, called(x.on) if isinstance(x, Y.Back) and x.on in stand else "", marks, *(getattr(x, n) for n in state))
         return tuple([what(x) for x in v]) if isinstance(v, (list, tuple)) else v
 
@@ -113,6 +114,20 @@ def _all_one(d: Duel) -> Optional[Y.Move]:
         return one if all(ends(d, m) == same for m in others) else None
     except OverflowError:
         return None
+
+
+def _goes_no_further(d: Duel) -> Optional[Y.Move]:
+    """A card may destroy up to so many, and only cards of whoever is asked are left: it stops there (the owner's critic, 2026-12-24)."""
+    ask = d.ask
+    if d.over is not None or ask is None or ask.kind != "choice" or ask.about[1] not in ("destroy", "hero"):
+        return None
+    none = next((m for m in ask.moves if not m[2]), None)
+    return none if none is not None and Y._own_only(d, ask.seat, [m for m in ask.moves if m[2]]) else None
+
+
+def _by_itself(d: Duel) -> Optional[Y.Move]:
+    """The answer to what a card asks that nobody has to give."""
+    return _goes_no_further(d) or _all_one(d)
 
 
 # What is left of a monster that another holds in its place: none of its own words work any more.
@@ -172,8 +187,8 @@ class Yugioh(TableGame):
         return result, sure
 
     def forced(self, game: Any, decision: Decision, moves: list[Action]) -> Optional[Action]:
-        """What a card asks for and the same comes of every answer: both of two that must go, one of two alike. The rules ask all the same."""
-        one = _all_one(game.duel)
+        """What a card asks for and nobody has to say: both of two that must go, one of two alike, more of one's own. The rules ask all the same."""
+        one = _by_itself(game.duel)
         return None if one is None else next(m for m in moves if m.id == move_id(one))
 
     def shows(self, before: Any, after: Any, seat: str, action: Action) -> bool:
@@ -192,15 +207,17 @@ class Yugioh(TableGame):
         return self._spelled(game, seat, found, seed)
 
     def _spelled(self, game: Any, seat: str, lines: Sequence[guide.Line], seed: int) -> list[tuple[Action, ...]]:
-        """The lines as the moves of a person, in a deal of what is hidden."""
+        """The lines as the moves of a person, in a deal of what is hidden: without the answers that the table gives by itself."""
         me, out = SEATS.index(seat), []
         for line in lines:
             world, said = fork_for_seat(game, seat, PORT, random.Random(seed)), []
             for move in line:
                 action = next((a for a in HAND.legal(world, HAND.decision(world)) if a.id == move_id(move)), None) if world.duel.over is None else None
+                nobodys = action is not None and _by_itself(world.duel) is not None
                 if action is None or not HAND.apply(world, action).ok:
                     break
-                said.append(action)
+                if not nobodys:
+                    said.append(action)
                 guide.waved(world.duel, me, random.Random(seed))
             if said:
                 out.append(tuple(said))
@@ -208,7 +225,7 @@ class Yugioh(TableGame):
 
     def try_line(self, game: Any, seat: str, line: Sequence[Action], seed: int) -> float:
         """On the core, some turns on and then by the judge; where the other side lets a move happen the line goes on."""
-        return guide.fares(game.duel, SEATS.index(seat), tuple([_move_of(a.id) for a in line]), seed)
+        return guide.fares(game.duel, SEATS.index(seat), tuple([_move_of(a.id) for a in line]), seed, given=_by_itself)
 
     def play_out(self, game: Any, seat: str, seed: int) -> float:
         """``game``, a dealt copy, played on some turns at once by both sides: how good ``seat``'s chance is then."""
@@ -453,7 +470,7 @@ class Yugioh(TableGame):
     @staticmethod
     def _asks(d: Duel, me: int, face: Any) -> Optional[dict[str, Any]]:
         """A card that wants something picked: which card, for what, and where the choices lie."""
-        if d.over is not None or d.ask is None or d.ask.kind != "choice" or _all_one(d) is not None:
+        if d.over is not None or d.ask is None or d.ask.kind != "choice" or _by_itself(d) is not None:
             return None
         cid, what = d.ask.about[:2]
         if d.ask.seat != me:
@@ -461,7 +478,8 @@ class Yugioh(TableGame):
         for _, _, picks in d.ask.moves:
             if picks and picks[0] in d.deck[me]:
                 face(picks[0])
-        return {"asked": "you", "card": cid or None, "what": what, "may": any(not m[2] for m in d.ask.moves)}
+        chosen = [a for a in d.ask.about[3] if isinstance(a, str) and a != cid and d.side(a) >= 0]
+        return {"asked": "you", "card": cid or None, "what": what, "may": any(not m[2] for m in d.ask.moves), "chosen": chosen}
 
     @staticmethod
     def _unseen(d: Duel, foe: int) -> list[dict[str, Any]]:
@@ -665,7 +683,7 @@ _BEATS: dict[str, Any] = {
     "play": lambda seat, cid, picks: {"seat": seat, "card": cid, "targets": list(picks)},
     "answer": lambda seat, cid, picks: {"seat": seat, "card": cid, "targets": list(picks)},
     "use": lambda seat, cid, picks: {"seat": seat, "card": cid, "targets": list(picks)},
-    "aim": lambda seat, cid, pick: {"seat": seat, "card": cid, "targets": [pick]},
+    "aim": lambda seat, cid, *picks: {"seat": seat, "card": cid, "targets": list(picks)},
     "works": lambda seat, cid: {"seat": seat, "card": cid},
     "nothing": lambda seat, cid: {"seat": seat, "card": cid},
     "negate": lambda seat, cid: {"seat": seat, "card": cid},

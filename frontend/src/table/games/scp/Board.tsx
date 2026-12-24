@@ -1,3 +1,4 @@
+import { useCovered } from '../../../turning';
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type RefObject } from 'react';
 import { say } from '../../audio';
 import type { BoardProps } from '../../module';
@@ -9,12 +10,14 @@ import { Corridor } from './Corridor';
 import { warmGreat } from './curtain';
 import { Face } from './Face';
 import { DARK_MS, Fallen, Robbed, goneAt, robbedOf } from './Fallen';
+import { openFore } from './fore';
 import type { Glow } from './glow';
 import { House, HouseLight, useLooked, wonBy } from './House';
 import { Filters, Mark, Sign } from './marks';
 import { Near } from './Near';
 import { site, unit, type Site } from './plan';
 import { Peek } from './Peek';
+import { Rests, Wakes } from './Rests';
 import { Reveal, Spread, greatPower } from './Reveal';
 import { Sends, useSent } from './Sent';
 import { Burns, useSpent } from './Spent';
@@ -43,15 +46,18 @@ function useSite(): [React.RefObject<HTMLDivElement>, Site] {
   return [own, s];
 }
 
+const stands = (board: Scp, id: string) => placesOf(board).some((c) => c.card === id || c.doors.includes(id)) || [board.you, board.foe].some((side) => side.hand.includes(id) || side.table.includes(id));
+
 /** What a card asks of you, when the cards to choose from are on the board: the card, and what it does in its signs. */
 function Asks() {
   const { board, table } = usePlay<Scp>(), q = board.question;
   if (q?.who === 'you' && table.yours) {
+    if (q.cards.length && !q.cards.some((id) => stands(board, id))) return null; // the panel holds them out, with the card itself: The Archive Sprint showed itself three times (2026-12-24)
     const card = board.cards[q.card], answers = q.kind === 'press' ? table.moves : []; // both stand here, side by side; the cell shows too
     return (
       <div className="scp-asks t-stuff" data-look={q.card} data-small="">
         <span><Face id={q.card} card={card} size="tiny" /></span>
-        {answers.length > 0 ? <div className="scp-answers">{answers.map((m) => <span key={m.id} className="scp-way" data-own-touch="" data-say={sayAnswer(m)}><MoveButton move={m} twice className="scp-tape">{m.placement ? <><Sign is="eye" />Show it</> : <>Pay<span className="scp-price">−{/\d+/.exec(m.label)?.[0]}<Sign is="coin" /></span></>}</MoveButton></span>)}</div>
+        {answers.length > 0 ? <div className="scp-answers">{answers.map((m) => <span key={m.id} className="scp-way" data-own-touch="" data-say={sayAnswer(m)}><MoveButton move={m} className="scp-tape">{m.placement ? <><Sign is="eye" />Show it</> : <>Pay<span className="scp-price">−{/\d+/.exec(m.label)?.[0]}<Sign is="coin" /></span></>}</MoveButton></span>)}</div>
           : known(card) && <span className="scp-card-n"><Uses of={card} /></span>}
       </div>
     );
@@ -182,6 +188,10 @@ export function Table({ board, table }: BoardProps<Scp>) {
     const top = own.current?.closest<HTMLElement>('.t-table');
     for (const [name, value] of [['--u', `${s.u}px`], ['--t-card-w', `${(s.phone ? 84 : 154) * s.u}px`]]) top?.style.setProperty(name, value);
   }, [own, s]);
+  const covered = useCovered();
+  useEffect(() => { // the page has turned behind it
+    if (!covered) openFore();
+  }, [covered, table.page?.id]);
   const settled = useSettled(), spent = useSpent(own, s, table);
   useLandings(own, board);
   useHired(own, board, table);
@@ -205,11 +215,13 @@ export function Table({ board, table }: BoardProps<Scp>) {
         <HouseLight s={s} seen={seen} flame={flame ?? pyre} on={!inside} looked={looked} told={told} />
         <div className="scp-house" style={{ left: s.x, top: s.y }}>
           <House s={s} seen={seen} flight={flight} lit={flame !== null} looked={looked} over={gone !== null} />
+          <Rests s={s} />
           <Near s={s} onFlame={onFlame} away={inside} over={won !== null} />
           <Sends s={s} flight={flight} />
+          <Wakes s={s} />
           {spent?.burns && <Burns key={spent.id} s={s} spent={spent} />}
           {won === 'guards' && <Fallen s={s} told={told} kept={guards ? placesOf(board).map(({ card }) => card !== null && board.cards[card]?.kind === 'monster') : null} />}
-          {won === 'thieves' && <Robbed s={s} place={robbed} guards={guards} />}
+          {won === 'thieves' && <Robbed s={s} place={robbed} guards={guards} shown={placesOf(board).map(({ card }, p) => !guards && (p ? card !== null && known(board.cards[card]) : board.foe.hand.length > 0))} />}
         </div>
       </div>
       {(settled || board.run) && <HallLight run={run} s={s} seen={run !== null} on={inside} glow={hall} ready={setHall} />}

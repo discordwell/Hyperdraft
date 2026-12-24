@@ -18,9 +18,9 @@ const Box = () => (
 
 /** An action, to be carried to where it is spent. */
 function Tokens({ s, row, onFlame }: { s: Site; row: Row; onFlame: (at: { x: number; y: number } | null) => void }) {
-  const play = usePlay<Scp>(), { board, table } = play, { actions, actions_each: each, side } = board.you, thieves = side === 'thieves';
+  const play = usePlay<Scp>(), { board, table } = play, { actions, actions_each: each, actions_next: next = 0, side } = board.you, thieves = side === 'thieves';
   const free = table.yours && !board.run && !board.question && table.moves.some((m) => m.kind === 'gain' || m.kind === 'draw');
-  const what = `Actions left: ${actions}. ${thieves ? 'Carry a match to a cell to break in, to your money, or to your deck.' : 'Carry a lamp to a curtain to heat what is behind it, to your money, or to your deck.'}`;
+  const what = next ? SAYS.actionsNext('Your', next) : `Actions left: ${actions}. ${thieves ? 'Carry a match to a cell to break in, to your money, or to your deck.' : 'Carry a lamp to a curtain to heat what is behind it, to your money, or to your deck.'}`;
   const [hint, setHint] = useState(false), [gone, setGone] = useState<LetGo | null>(null);
   const { at, take } = useCarry((under) => moveAt(table.moves, under), () => {
     setHint(true);
@@ -38,7 +38,7 @@ function Tokens({ s, row, onFlame }: { s: Site; row: Row; onFlame: (at: { x: num
   const flame = at && root ? { x: (at.x - root.left - s.x) / s.u, y: (at.y - root.top - s.y) / s.u - (s.phone ? 26 : 46) } : null;
   const fx = flame?.x, fy = flame?.y;
   useEffect(() => onFlame(fx === undefined || !thieves ? null : { x: fx, y: fy! }), [fx, fy, onFlame, thieves]);
-  const then = play.preview?.change('you.actions')?.to, left = actions - (at ? 1 : 0), most = Math.max(actions, each);
+  const then = play.preview?.change('you.actions')?.to, left = actions - (at ? 1 : 0), most = Math.max(actions, each, next);
   const [x0, y0, x1, y1] = row.tokens, small = x1 - x0 < 100, cols = most > 4 ? 3 : 2, rows = Math.ceil(most / cols); // the lamps fit their box, however many
   const lamp = Math.min(small ? 18 : 38, (x1 - x0) / cols - (small ? 3 : 8), (y1 - y0) / rows - (small ? 3 : 8)), own = { '--u': `${s.u}px` } as CSSProperties;
   const spent = (i: number) => (!at && typeof then === 'number' && i >= then && i < left ? '' : undefined); // what the move you hold would cost
@@ -46,11 +46,11 @@ function Tokens({ s, row, onFlame }: { s: Site; row: Row; onFlame: (at: { x: num
     <>
       <div
         ref={play.bind('zone:tokens')} className="scp-tokens" data-own-touch="" data-side={side} data-free={free ? '' : undefined} data-hint={hint ? '' : undefined}
-        style={{ ...box(row.tokens), '--cols': cols, '--lamp': unit(lamp) } as CSSProperties} onPointerDown={free ? take : undefined} role="img" data-say={what} aria-label={`Actions left: ${actions}`}
+        style={{ ...box(row.tokens), '--cols': cols, '--lamp': unit(lamp) } as CSSProperties} onPointerDown={free ? take : undefined} role="img" data-say={what} aria-label={next ? what : `Actions left: ${actions}`}
       >
         {Array.from({ length: most }, (_, i) => (thieves
-          ? <span key={i} className="scp-token" data-spent={spent(i)} style={{ '--i': i, '--n': most } as CSSProperties}><Match burnt={i >= left} /></span>
-          : <span key={i} className="scp-token scp-lamp" data-spent={spent(i)} data-on={i < left ? '' : undefined} style={{ '--i': i, '--n': most } as CSSProperties} />))}
+          ? <span key={i} className="scp-token" data-spent={spent(i)} data-waits={i < next ? '' : undefined} style={{ '--i': i, '--n': most } as CSSProperties}><Match burnt={i >= Math.max(left, next)} /></span>
+          : <span key={i} className="scp-token scp-lamp" data-spent={spent(i)} data-on={i < left ? '' : undefined} data-waits={i < next ? '' : undefined} style={{ '--i': i, '--n': most } as CSSProperties} />))}
         {thieves && <Box />}
       </div>
       {at && root && <div style={own}><Carried thieves={thieves} at={{ x: at.x - root.left - s.x - row.x, y: at.y - root.top - s.y - row.y }} over={!!play.aimed} /></div>}
