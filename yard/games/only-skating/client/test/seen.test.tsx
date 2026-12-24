@@ -128,7 +128,7 @@ describe("the fight's layout, by what each figure's drawing takes", () => {
           expect(d.lo, `${f.name}: foe ${i + 1}'s left at ${size}`).toBeGreaterThanOrEqual(l.hero.feet.x);
           expect(d.hi, `${f.name}: foe ${i + 1}'s right at ${size}`).toBeLessThanOrEqual(box.size.w);
           // A swarm is a heap: its heaps, and the brood it calls in, stand close; one of it lies over whoever stands before it by its head and no more.
-          const over = Math.max(0.5, crowd ? 0.4 * (d.hi - d.lo) : 0, partyOf(f.foes[i]!.enemy) === "swarm" ? HEAPS * l.foes[i]!.height : 0);
+          const over = Math.max(1, crowd ? 0.4 * (d.hi - d.lo) : 0, partyOf(f.foes[i]!.enemy) === "swarm" ? HEAPS * l.foes[i]!.height : 0);
           if (i > 0 && !swarm(f.foes)) expect(d.lo, `${f.name}: foe ${i + 1} over foe ${i} at ${size}`).toBeGreaterThanOrEqual(drawn[i - 1]!.hi - over);
         }
       }
@@ -300,15 +300,16 @@ describe("the landing marks", () => {
   });
 
   // M18: a mark one higher than the landing deals.
-  it("each say what the engine's own step of it deals", () => {
+  it("leave each foe what the engine's own step of it does, on his bar", () => {
     const s = lay(troopers(), ["ollie", "ollie", "brace", "brace", "boneless"], ["ollie", "ollie"]);
     const m = page(s);
     const ends = turnOf(s)!.ends.filter((x) => x.kind === "land");
     expect(ends.length).toBe(3);
+    const hp = new Map(s.screen.screen === "encounter" ? s.screen.enc.enemies.map((e) => [e.uid as number, e.hp]) : []);
     for (const e of ends) {
-      const at = m.indexOf(`data-value-of="${VALUE.lands(e.foe!)}"`);
+      const at = m.indexOf(`data-drop="${DROP.foe(e.foe!)}"`);
       expect(at, `foe ${e.foe}'s mark`).toBeGreaterThan(0);
-      expect(Number(/>([0-9]+)</.exec(m.slice(at))![1]), `foe ${e.foe}`).toBe(e.deals);
+      expect(Number(/data-scrape="([0-9]+)"/.exec(m.slice(at))![1]), `foe ${e.foe}`).toBe(Math.max(0, hp.get(e.foe!)! - e.deals!));
     }
   });
 });

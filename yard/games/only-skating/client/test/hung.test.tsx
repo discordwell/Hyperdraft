@@ -67,7 +67,8 @@ describe.each([[[1728, 934]], [[844, 390]]] as const)("Lord Alabaster's collecti
   });
   it("says before a card is played what it makes of his hit, then has the piece over her, then in the pool with a ×2", async () => {
     const s = dealt("hard"), n = pieceHits(true), kick = uidOf(s, "kickflip");
-    expect(await page(s, size, "kickflip")).toContain(`data-would-hit="${n}"`);
+    expect(await page(s, size)).not.toContain(`data-blow="${n}"`);
+    expect(await page(s, size, "kickflip")).toContain(`data-blow="${n}"`);
     const played = does(s, `play:${kick}`), on = await page(played, size);
     expect(pieces(on)).toMatchObject({ flip: `loose ${n}`, spin: `up ${n}` });
     expect(pieces(await page(does(played, "endTurn:ride"), size))).toMatchObject({ flip: `down ×${COLLECTION.counts}`, spin: `up ${n}` });

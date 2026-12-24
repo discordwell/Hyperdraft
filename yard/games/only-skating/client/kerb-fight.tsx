@@ -18,19 +18,23 @@ import { ActPlace, blessingsByGod, placeNow, useBarStands } from "./bar.tsx";
 import { BehindItem } from "./grid.tsx";
 import { KerbRow, Owed, Owns, PartsRow, ROW, kerbSizes, owedW, room, type Sizes } from "./kerb-bar.tsx";
 import { KerbStone, Plasters, STENCIL } from "./kerb.tsx";
+import type { Left } from "./costs.ts";
+import { Scrape } from "./land.tsx";
 import { written } from "./line.tsx";
 import { marginOf } from "./margins.ts";
 import { type Aside, type N, Num, wayInk } from "./num.tsx";
 import { KERB, LINE_PRESS } from "./phone/table.ts";
 import type { FightLayout, Shape, SkateObs } from "./shape.tsx";
 import { FIG } from "./shape.tsx";
+import { unitOf } from "./unit.ts";
+import { COLUMN } from "./table.tsx";
 
 /** What her row asks at its full size, in design px: with each blessing's god over none, and with a debt's count. */
 const ROW_ASKS = { row: 420, god: 48, debt: 66 } as const;
 /** The least share of it her row is drawn at with what she owes in it. */
 const ROW_LEAST = 0.7;
-/** The stone's height those sizes are for. */
-const STONE = 96;
+/** The part of the stone's height those sizes are for, down to where all of it stands, on a page `FULL` high. */
+const STONE = 96, FULL = 900;
 
 /** On a phone: the room her Block's shield keeps after the plasters. */
 const SHIELD = 28;
@@ -91,16 +95,16 @@ function HerPlate(props: { readonly plate: PlateModel; readonly then: N | undefi
 /** The kerb of a fight: what stands on it but the line, what the crowd and her board say, and the foes. */
 export function FightKerb(props: ViewProps<Shape> & { readonly o: SkateObs; readonly l: FightLayout; readonly plate: PlateModel; readonly hpThen: N | undefined; readonly name: string; /** What is said on the iron after the line. */ readonly signs: ReactNode; readonly said: number }) {
   useBarStands();
-  const { o, l, plate } = props, W = props.box.size.w, m = props.model, { iron, stone, y } = l.kerb;
-  const phone = useForm() === "phone", of = hersIn(l.hero.plate.w - (phone ? 0 : 14), stone, o.gods, phone, marginOf(W, phone)), { s, form } = of;
+  const { o, l, plate } = props, W = props.box.size.w, m = props.model, { iron, y } = l.kerb;
+  const phone = useForm() === "phone", stone = phone ? PHONE.tap : Math.round((STONE * l.u) / unitOf({ form: "desk", size: { w: W, h: FULL } })), of = hersIn(l.hero.plate.w - (phone ? 0 : 14), stone, o.gods, phone, marginOf(W, phone)), { s, form } = of;
   const after = l.line.x + l.line.w + (phone ? 4 : 14), wide = W - after - s.edge - props.said;
   const named = l.line.x > 100;
   // Her parts lie closer over each other where what she owes stands on the iron before them.
   const owes = form === "row" ? 0 : owedW(o.gods, wide) + (phone ? 0 : 10);
   const from = s.edge + 0.84 * s.hp + s.gap, row = phone ? { left: from + s.wide + SHIELD + 2 * s.gap, top: 0, height: stone } : { left: from + s.wide, top: 0.03 * stone, height: 0.62 * stone };
   return (
-    <div data-region="kerb" style={{ position: "absolute", left: 0, top: y, width: W, height: iron + stone }}>
-      <KerbStone iron={iron} stone={stone} joint={l.hero.plate.w} />
+    <div data-region="kerb" style={{ position: "absolute", left: 0, top: y, width: W, height: iron + l.kerb.stone }}>
+      <KerbStone iron={iron} stone={l.kerb.stone} fight={{ joints: l.kerb.joints, u: l.u }} />
       <div data-goes="all-out" style={{ display: "contents" }}>
       {named && <ActPlace act={o.run.act} place={placeNow(o)} style={{ position: "absolute", left: s.edge, top: 0, height: iron, justifyContent: "center" }} />}
       <div style={{ position: "absolute", left: after, width: W - after - s.edge, top: 0, height: iron, display: "flex", alignItems: "center", gap: phone ? 0 : 10 }}>
@@ -123,35 +127,38 @@ export function FightKerb(props: ViewProps<Shape> & { readonly o: SkateObs; read
   );
 }
 
-/**
- * How large a foe's health is sprayed on the stone, in px: 46 on a page of 1728, and 36 where a crowd's columns are
- * narrow (`low`: a landing's sign of three rows, which begins higher; line.tsx `landRect`).
- */
-export const foeFigures = (high: number, wide: number, phone: boolean, low = false): number => (phone ? (wide < 100 ? 24 : 32) : (low ? 31.5 : 40) * (high / STONE));
+/** How large a foe's health is sprayed on the stone, in px: 46 on the page as drawn, and 36 where a crowd's columns are narrow. */
+export const foeFigures = (k: number, wide: number, phone: boolean): number => (phone ? (wide < 100 * k ? 22 : 25) : isTight(wide, k) ? 36 : 46) * k;
+/** Whether a foe's column is one of a crowd's (table.tsx `COLUMN`). */
+export const isTight = (wide: number, k: number): boolean => wide < ((COLUMN.w + COLUMN.tight) / 2) * k;
 
-/** A foe's bar beside that number on a desk: how high and at most how wide it is, the gap before it, his shield over its left end, and how far down the stone the two stand, in the px of a stone `STONE` high. */
-const BAR = { high: 26, low: 23, most: 143, gap: 7, shield: 35, feet: 41.5, feetLow: 35 } as const;
+/** A foe's bar beside that number: how high and at most how wide it is, the gap before it, his shield over its left end, in the drawn page's px. */
+const BAR = { desk: { high: 30, most: 164, gap: 9, shield: 38, says: 23 }, phone: { high: 17, most: 96, gap: 7, shield: 26, says: 15 } } as const;
+/** How wide a figure of that number is, of its size. */
+const FIGURE = 0.4;
 
 /**
  * A foe's health on the stone under him (sheet.ts), his column centred under his feet: its number as hers is sprayed there,
- * and beside it the red bar, on one foot over the landing's sign (line.tsx `landRect`). What is stuck to him stands over the
- * bar and his Block's shield over its left end, and neither takes anything of it. On a phone the sign comes where the bar is.
+ * and beside it the red bar, on one foot over the landing's strip (land.tsx). What is stuck to him stands over the bar and
+ * his Block's shield over its left end, and neither takes anything of it. What the end of the turn she looks at would leave
+ * him is on his bar (`left`). `k`: a px of the page as drawn. On a phone the strip comes where the bar is.
  */
-export function StonePlate(props: ComponentProps<typeof Plate> & { readonly high: number; /** Its part of the stone, where `rect` does not say. */ readonly wide?: number; /** One of this fight's signs has three rows: every foe's health stands as high as his whose has. */ readonly low?: boolean; /** What the landing pointed at leaves him, where it runs on to him. */ readonly then?: number | undefined }) {
-  const { high, wide: across, low, then, ...rest } = props, p = rest.plate, wide = rest.rect?.w ?? across ?? 200, phone = useForm() === "phone";
-  const px = foeFigures(high, wide, phone, low), beside = besideHealth(p);
-  const u = rest.u ?? Math.min(1.05 * (high / STONE), Math.max(MARK.least, (wide - String(p.hp).length * 0.4 * px - 12) / Math.max(1, beside)));
+export function StonePlate(props: ComponentProps<typeof Plate> & { readonly k: number; /** How wide his part of the stone is and how high down to where it all has its foot, where `rect` does not say. */ readonly wide?: number; readonly high?: number; readonly left?: Left | null | undefined; /** A card held can be played on him. */ readonly aimed?: boolean }) {
+  const { k, wide: across, high: tallest, left, aimed, ...rest } = props, p = rest.plate, wide = rest.rect?.w ?? across ?? 200, high = rest.rect?.h ?? tallest ?? 0, phone = useForm() === "phone", b = BAR[phone ? "phone" : "desk"];
+  const px = foeFigures(k, wide, phone), figures = String(p.hp).length * FIGURE * px;
+  const bar = Math.floor(Math.max(0, Math.min(b.most * k, wide - figures - (b.gap + 6) * k))), tall = Math.round(b.high * k);
+  const u = rest.u ?? (phone ? Math.min(PHONE.u, 1) : Math.min(1.05 * k, Math.max(MARK.least * k, (wide - figures) / Math.max(1, besideHealth(p)))));
   const drawn = (
-    <span data-hp="" style={{ ...STENCIL, fontSize: px, flex: "none", ...(then === undefined ? {} : { maskImage: "none" }) }}>
-      <Num now={String(p.hp)} would={written(then)} by={HP_THEN.by} ink={wayInk(p.hp, then, "more")} size={HP_THEN.size * px} attrs={{ "data-value-of": valueField.hp(p.figure) }} />
-    </span>
+    <>
+      <span data-hp="" style={{ ...STENCIL, fontSize: px, flex: "none" }}>
+        <span data-value-of={valueField.hp(p.figure)}>{p.hp}</span>
+      </span>
+      {left != null && p.hp > 0 && <Scrape of={left} wide={bar} high={tall} f={b.says * k} />}
+    </>
   );
-  const by = high / STONE, bar = Math.min(BAR.most * by, wide - String(p.hp).length * 0.4 * px - (BAR.gap + 8) * by);
-  const at = phone ? { "--foe-bar": "17px" } : { "--foe-bar": `${Math.round((low ? BAR.low : BAR.high) * by)}px`, "--foe-wide": `${Math.round(bar)}px`, "--foe-gap": `${BAR.gap * by}px`, "--foe-feet": `${Math.round((low ? BAR.feetLow : BAR.feet) * by)}px`, "--foe-shield": (BAR.shield * by) / (30 * u) };
-  // On a phone, with Block and no room beside the number for its shield too: the shield stands with the bar (sheet.ts `TIGHT`).
-  const tight = phone && p.block > 0 && wide - String(p.hp).length * 0.4 * px < MARK.shield * u;
+  const at = { "--foe-bar": `${tall}px`, "--foe-wide": `${bar}px`, "--foe-gap": `${b.gap * k}px`, "--foe-feet": `${high}px`, "--foe-shield": (b.shield * k) / (30 * u) };
   return (
-    <span {...(tight ? { "data-tight": "" } : {})} style={{ display: "contents", ...(at as CSSProperties) }}>
+    <span {...(aimed === true ? { "data-aimed": "" } : {})} style={{ display: "contents", ...(at as CSSProperties) }}>
       <Plate {...rest} u={u} emptyRow={false} plate={p.instead === undefined ? { ...p, instead: { drawn, said: `health ${p.hp} of ${p.maxHp}`, bar: true } } : p} />
     </span>
   );
