@@ -206,7 +206,7 @@ describe("a card that takes a foe, on a copy of the pack where Carve does", () =
 // The Wood Chipper takes a card of the hand for good, so no click alone may feed it: the first picks the card up and lights
 // the machine, and only the machine's own control, or a drop on it, spends the card.
 describe("a card fed to the Wood Chipper", () => {
-  const withChipper = (): GameState => lay(fightOf(game, fightKey("a1-first-boots"), STARTER, { parts: ["wood_chipper"] }), ["ollie", "brace"], []);
+  const withChipper = (): GameState => lay(fightOf(game, fightKey("a1-first-boots"), [...STARTER, "kickflip"], { parts: ["wood_chipper"] }), ["kickflip", "brace"], []);
   const pageOf = (s: GameState, held: number | null): string => {
     const store = new Store<Shape>({ randomSeed: () => 1, strict: true, game: client, clock: new ManualClock(), storage: null, replayer: fakeReplayer });
     store.setSettings({ speed: "instant" });
@@ -220,7 +220,7 @@ describe("a card fed to the Wood Chipper", () => {
 
   it("is picked up first, and only then has the machine a control that eats it", () => {
     const s = withChipper();
-    const uid = handUid(s, "ollie");
+    const uid = handUid(s, "kickflip");
     const legal = client.engine.legal(client.engine.observe(s));
     const feed = feedOf(legal, uid)!;
     expect(clickOnCard({ touch: false, spine: false, aimed: false, feeds: true, plays: [] })).toEqual({ t: "pick" });

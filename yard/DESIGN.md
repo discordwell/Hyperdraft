@@ -556,7 +556,7 @@ the engine and its tests changed to match (marked **Ruled**).
   the case's first slot of its type.
 - **Rules 67, 68 and arrivals.** A multi-target, multi-hit operation fixes its
   targets when it starts.
-- **Theory (rule 2).** Wilds, and books under Little Black Book, count as no symbol.
+- **Hit Him with Everything (rule 2).** Wilds, and books under Little Black Book, count as no symbol.
 - **Rules 39 and 138, 140.** The last step's own on-fill effect still runs (it
   happens "the moment the step fills"); then the encounter ends, so no "when
   any step fills" reaction runs after the last step.
@@ -746,7 +746,7 @@ Tier 0 check).
   until encounter v2 deleted it with Heat (2026-12-04); `sim/test/stalemate.test.ts`
   holds the open seeds. Encounter v2's waves (A2) end the Night Shift one: the
   deck kills the rats and passes the case by fighting (rule 181). Free draw cards in a thin deck (Pick the Lock,
-  Night Owl, a Paired Inside Man) can also loop without end, which with
+  Night Owl, a Paired Lie Low) can also loop without end, which with
   Combination is unbounded damage.
 
 ### 5.4 Readings taken for the maintainer's rulings (2026-12-03)
@@ -984,7 +984,7 @@ the bill of 2026-12-03. Run notes: `notes/game2-drink.notes.md`.
   comes from a copy of its play and reads "Miss." in place of each damage
   part.
 - **Dead symbols.** `effectiveSymbols` reads a dead hand card as no symbols,
-  so the spend sets leave it out, pairs read none, Hunch and Theory count no
+  so the spend sets leave it out, pairs read none, Hunch and Hit Him with Everything count no
   kind from it. A Both card carries its mark out of the hand in
   `turnState.bothDead`, and spends nothing (or 1 wild under Rosa's Tab).
 - **Rule 172's second turn.** The forecast reads the next turn's Drunk on its

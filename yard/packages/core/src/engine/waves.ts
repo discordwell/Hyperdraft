@@ -11,12 +11,12 @@
 // LAST_WAVE_AGAIN times (rule 182). A cleared room brings only the first wave
 // still to come, so a kill never drags a later wave's own turn forward.
 
-import type { EnemyOrigin } from "../ids.ts";
+import type { EnemyId, EnemyOrigin } from "../ids.ts";
 import type { CaseDef, EnemySlot } from "../content.ts";
-import type { Effect } from "../ops.ts";
+import type { Effect, Op } from "../ops.ts";
 import type { EncounterWay, WaveWhy } from "../events.ts";
 import type { EncSim } from "../rules.ts";
-import type { EncounterState, WaveState } from "../state.ts";
+import type { EffectSource, EncounterState, WaveState } from "../state.ts";
 import { rngKeys } from "../rng-keys.ts";
 import { rollIndex } from "../rng.ts";
 import { enemyDef } from "./lookup.ts";
@@ -27,7 +27,7 @@ import { changeStacks } from "./statuses.ts";
 import { mulBps } from "../math.ts";
 import type { Bps } from "../math.ts";
 import { addEnemy, castName, opensWithOf } from "./encounter.ts";
-import { openBeatIndex, progressSteps, slotComes } from "../query.ts";
+import { openBeatIndex, opsIn, progressSteps, slotComes, stepAt } from "../query.ts";
 import { waveMark } from "../stage.ts";
 import { runEffect } from "./interpreter.ts";
 import { LAST_WAVE_AGAIN, definingTurnEnds, runCleared } from "../mechanic.ts";
@@ -122,6 +122,25 @@ export function grownHealth(base: number, bps: Bps, times: number): number {
   return Math.max(1, hp);
 }
 
+/**
+ * On Hard, with nobody left standing who would ever hit you, the next wave comes sooner where it says so (content
+ * `WaveDef.ifQuiet`): with your next turn, and its tell shows from the moment the last of them is down. One that falls
+ * while they act leaves you the turn after to see who comes.
+ */
+function comeIfQuiet(es: EncSim): void {
+  const { enc } = es;
+  const next = enc.waves.findIndex((w) => w.came === 0);
+  const w = enc.waves[next];
+  if (w === undefined || es.run.difficulty !== "hard" || caseHere(es).waves[next]?.ifQuiet !== true) return;
+  const hits = (enemy: EnemyId): boolean => enemyDef(es.game.content, enemy).pattern.actions.some((a) => opsIn(a.effect).some((op) => op.op === "attack"));
+  if (enc.enemies.some((e) => hits(e.enemy))) return;
+  const soon = enc.turn + (enc.phase === "player" ? 1 : 2);
+  if (typeof w.due === "number" && w.due <= soon) return;
+  w.due = soon;
+  oneWaveATurn(enc.waves);
+  fixTold(es, enc.turn);
+}
+
 /** The waves a call brings in now (ops.ts CallOp): the first still to come, or the first `waves` of them that bring somebody. */
 export function calledWaves(es: EncSim, waves?: number): number[] {
   const coming = es.enc.waves.flatMap((w, i) => (w.came === 0 ? [i] : []));
@@ -160,6 +179,7 @@ export function checkCleared(es: EncSim): void {
   // Lint 19: a case with no enemies has no waves and no room to clear; its Scene is the pressure. Nor is there one where
   // nobody is here yet and what you carry keeps out all who were to come (run/worn.ts `nobodyComes`).
   if ((def.enemies.length === 0 && enc.waves.length === 0) || def.shut === true) return;
+  if (enc.outcome === null) comeIfQuiet(es);
   for (;;) {
     if (enc.outcome !== null || enc.enemies.length > 0) return;
     const next = enc.waves.findIndex((w) => w.came === 0);
@@ -209,6 +229,16 @@ export function onInAt(es: EncSim, i: number, slots: Iterable<number> = waveSlot
   const his = [...slots].map((s) => def.enemies[s]?.hardOnIn).find((x) => x !== undefined);
   const own = def.hardOnIn ?? def.onIn;
   return his === undefined ? own : [...(own ?? []), ...his];
+}
+
+/**
+ * What whoever is called in now does as he comes, as the page says it beforehand. A step that calls them as it fills has
+ * nothing taken off it any more. Regression (2026-12-24, the Civic Improvement Ball on Hard): it said they take 1 off the
+ * very step that had just filled, and nothing came off.
+ */
+export function calledDo(es: EncSim, waves: number | undefined, by: EffectSource): readonly Op[] {
+  const full = (o: Op): boolean => by.src === "step" && o.op === "rewriteStep" && o.step.step === "open" && stepAt(es.enc, o.step, null) === by.step;
+  return calledWaves(es, waves).flatMap((i) => onInAt(es, i) ?? []).filter((o) => !full(o));
 }
 
 /**

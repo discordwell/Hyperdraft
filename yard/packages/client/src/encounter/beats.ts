@@ -6,7 +6,7 @@
 import type { StepKey, StepView } from "@yard/core";
 import { openBeatIndex } from "@yard/core";
 
-type Beats<S> = readonly { readonly steps: readonly S[] }[];
+type Beats<S> = readonly { readonly steps: readonly S[]; /** It opens as a turn starts and has yet to (core BeatView). */ readonly nextTurn?: true }[];
 
 /** Every step, beat after beat, left to right. */
 export function stepsOf<S>(beats: Beats<S>): S[] {
@@ -16,7 +16,7 @@ export function stepsOf<S>(beats: Beats<S>): S[] {
 /** The keys of the steps that take progress now. */
 export function openKeys(beats: Beats<{ readonly key: StepKey; readonly filled: boolean }>): ReadonlySet<StepKey> {
   const open = beats[openBeatIndex(beats)];
-  return new Set(open === undefined ? [] : open.steps.filter((s) => !s.filled).map((s) => s.key));
+  return new Set(open === undefined || open.nextTurn === true ? [] : open.steps.filter((s) => !s.filled).map((s) => s.key));
 }
 
 /** The observation's steps that take progress now. */

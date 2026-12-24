@@ -6,7 +6,7 @@
 import type { ActionId, CardUid, EncSim, EnemyState, Json, StepKey } from "@yard/core";
 import { costPoints, emitMech, enemyByUid, faceOf, openSteps } from "@yard/core";
 import { rewriteStep } from "../../progress.ts";
-import { keep, roomOf } from "../rule.ts";
+import { keep, roomOf, saysLeft } from "../rule.ts";
 import type { RoomRule } from "../rule.ts";
 
 /** The lot, the move that bids on it, how many bids they have between them, and what each does with none left. */
@@ -64,12 +64,9 @@ export const lotRule: RoomRule = {
   observe: (es, s) => {
     if (lot(es) === undefined) return null;
     const { left } = floorOf(es, s);
-    return { wild: true, ...(left === 0 ? { short: "Nobody else is bidding", sign: { off: true } } : { left: { n: left, of: dataOf(es).bids } }) };
+    return { wild: true, ...(left === 0 ? { short: "Nobody else is bidding", sign: { off: true } } : { left: { n: left, of: dataOf(es).bids, says: `They have ${left === 1 ? "1 bid" : `${left} bids`} left between them` } }) };
   },
-  narrate: (now) => {
-    const n = (now as { readonly left?: { readonly n: number } } | null)?.left?.n;
-    return n === undefined ? [] : [`They have ${n === 1 ? "1 bid" : `${n} bids`} left between them.`];
-  },
+  narrate: saysLeft,
   tries: (es, s, pool) => {
     bid(es, s);
     const up = lot(es);

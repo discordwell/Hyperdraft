@@ -53,6 +53,9 @@ export function outcomeOf(obs: object | null, key: string | null): Outcome | nul
   return mine.get(key)!;
 }
 
+/** What a play at this foe does to it, before it is held over any: nothing, where another takes the blow for it. */
+export const aloneOn = (play: Outcome | null, uid: number): Taken | undefined => play?.foes[uid] ?? (play !== null && Object.keys(play.foes).length > 0 ? { lost: 0, falls: false, block: null, gets: [] } : undefined);
+
 /** What these plays all give and cost you alike; null where they differ. */
 export const sameFor = (all: readonly (Outcome | null)[]): Pick<Outcome, "you" | "gets"> | null => {
   const [one] = all;
@@ -132,14 +135,14 @@ const SAID = { w: 120, h: 33 } as const;
  * What a play would do to one, over its plate: the health it takes, the Block it would leave there, and what it gives (to
  * Pip with a plus). While the arrow of an aimed card is on that one it stands beside the arrow's point.
  */
-export function Loss({ at, over = 0, arrow = null, lost, falls = false, block = null, gets = [] }: { readonly at: Placed; /** What stands on its plate already. */ readonly over?: number; /** How wide the page is, while the arrow is on this one. */ readonly arrow?: number | null } & Partial<Taken>) {
+export function Loss({ at, over = 0, arrow = null, carried = false, lost, falls = false, block = null, gets = [] }: { readonly at: Placed; /** What stands on its plate already. */ readonly over?: number; /** How wide the page is, while the arrow is on this one. */ readonly arrow?: number | null; /** A card is carried over the page: what it would do is said over it, not under it. */ readonly carried?: boolean } & Partial<Taken>) {
   const ref = useRef<HTMLSpanElement>(null);
   useBesideArrow(ref, arrow !== null, { size: SAID, wide: arrow ?? 0 });
   const words = [...(lost == null ? [] : [`−${lost}`]), ...(falls ? ["falls"] : [])].join(" ");
   const left = block !== null && (block > 0 || lost === 0) && !falls ? block : null;
   if (words === "" && left === null && gets.length === 0) return null;
   return (
-    <span ref={ref} data-outcome={at.id} aria-hidden="true" className="display" style={{ position: "absolute", left: at.plate.x + at.plate.w / 2, top: at.plate.y - 6 - over - SAID.h / 2, transform: "translate(-50%, -50%)", zIndex: "var(--z-live)", pointerEvents: "none", padding: "2px 10px", borderRadius: 8, fontSize: 26, lineHeight: 1.1, whiteSpace: "nowrap", color: "var(--on-chip)", background: "var(--chip)", border: "2px solid var(--focus)", display: "flex", alignItems: "center", gap: 10 }}>
+    <span ref={ref} data-outcome={at.id} aria-hidden="true" className="display" style={{ position: "absolute", left: at.plate.x + at.plate.w / 2, top: at.plate.y - 6 - over - SAID.h / 2, transform: "translate(-50%, -50%)", zIndex: carried ? "calc(var(--z-flight) + 1)" : "var(--z-live)", pointerEvents: "none", padding: "2px 10px", borderRadius: 8, fontSize: 26, lineHeight: 1.1, whiteSpace: "nowrap", color: "var(--on-chip)", background: "var(--chip)", border: "2px solid var(--focus)", display: "flex", alignItems: "center", gap: 10 }}>
       {words !== "" && <span>{words}</span>}
       {left !== null && <span data-block-left="" style={{ display: "flex", alignItems: "center", gap: 3 }}><Glyph name="guard" size={22} />{left}</span>}
       {gets.map(({ glyph, n }) => <span key={glyph} data-gets={glyph} style={{ display: "flex", alignItems: "center", gap: 3 }}><Glyph name={glyph} size={22} />{at.id === HERO ? `+${n}` : n}</span>)}

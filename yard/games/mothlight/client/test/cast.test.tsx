@@ -4,7 +4,10 @@
 import { readFileSync, statSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { game } from "../../content/index.ts";
+import { entries } from "../../wiki/entries.ts";
+import { events } from "../../wiki/events.ts";
 import { COVES } from "../asleep.ts";
+import client from "../index.tsx";
 import CAST from "../pictures/cast.json";
 import { endsOf, lostTo } from "../road/ending.tsx";
 import { pictureOf } from "../road/place.tsx";
@@ -72,6 +75,16 @@ describe("who stands in the paintings", () => {
       expect(endsOf(["nobody", foe], act, false).map((p) => p.key)).toContain(page.key);
     }
     expect(endsOf([], 3, true).map((p) => p.key)).toContain(pictureOf("won", 3).key);
+  });
+
+  it("shows every foe on its page in the wiki as it stands in the sea", () => {
+    const { stills, key } = client.wiki!.foes!;
+    expect(Object.keys(game.content.enemies).filter((foe) => stills.of(key(foe)) === "none")).toEqual([]);
+  });
+
+  it("shows every event in the wiki as the place it is met in, and every act's foes before its own sea", () => {
+    const pictures = [...events.map((v) => v.pic!), ...entries.say!.acts!.map((a) => a.ground!)];
+    expect(pictures.filter((key) => !/\.webp/.test(client.art.picture(key) ?? ""))).toEqual([]);
   });
 
   it("lays over a figure only what is painted after it", () => {

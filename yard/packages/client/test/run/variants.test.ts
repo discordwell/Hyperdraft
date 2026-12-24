@@ -1,11 +1,11 @@
 // Variants in the browser (BUILD.md V1; owner 2026-12-06, BRIEF 5.11: "let me play both the loose and the extra loose
-// ones"): the new-run screen offers the game's variants, the default first, and the address preselects one; a run plays
+// ones"): a new run is played under the one the page's address names, else the game's default; a run plays
 // its variant through a reload; the page's title and the run bar name a variant other than the default and the title the
 // build's commit; a save names its variant and a page of another variant refuses it with a sentence, never a crash;
 // "Play again" keeps the variant; a run's record names it and replays to the same final state.
 //
 // The first game has one tuning since 2026-12-08 (BRIEF 5.19, the owner: "we shouldn't have two selectors"), so its
-// new-run screen offers none and its run bar marks none; the mechanism, which the harness's other games use, is held
+// title offers none and its run bar marks none; the mechanism, which the harness's other games use, is held
 // here on a test game: noir's content with a test tuning beside it.
 
 import { createElement } from "react";
@@ -49,44 +49,23 @@ function playSome(s: Session, n: number): void {
   }
 }
 
-describe("the new-run screen's variant", () => {
-  it("lists the game's variants, the default first, the address's chosen, and starts the run under the choice", async () => {
-    await assets();
-    const { store } = pageStore(null, "step");
-    store.openNewRun();
-    expect(store.getSnapshot().variant).toBe("step");
-    const markup = render(store);
-    const options = tagsWith(markup, { role: "radio" });
-    expect(options.map((t) => /data-variant="([^"]+)"/.exec(t)?.[1])).toEqual(["base", "step"]);
-    expect(tagsWith(markup, { "data-variant": "step", "aria-checked": "true" })).toHaveLength(1);
-    expect(markup).toContain(">STEP<");
-    store.newRun("hard", { seed: 3 });
-    const run = store.getSnapshot().obs!.run;
-    expect(run.tuning).toEqual({ name: "step", title: "Step", isDefault: false });
-    expect(store.game).toBe(xl);
-  });
-
-  it("ignores a name the game does not have, and chooses the default", () => {
-    const { store } = pageStore(null, "tight");
-    store.openNewRun();
-    expect(store.getSnapshot().variant).toBe("base");
-    store.chooseVariant("tight");
-    expect(store.getSnapshot().variant).toBe("base");
-    store.chooseVariant("step");
-    expect(store.getSnapshot().variant).toBe("step");
+describe("the variant a new run starts under", () => {
+  it("is the address's, and the default where it names none the game has", () => {
+    for (const [named, plays] of [["step", "step"], ["tight", "base"], [null, "base"]] as const) {
+      const { store } = pageStore(null, named);
+      expect(store.getSnapshot().variant).toBe(plays);
+      store.startRun("hard");
+      expect(store.getSnapshot().obs!.run.tuning?.name).toBe(plays);
+      expect(store.game === xl).toBe(plays === "step");
+    }
   });
 
   it("moves the address with a run of another variant than it names, and Play again keeps the run's variant", () => {
     const moved: string[] = [];
     const { store } = pageStore(memoryStore(), "base", moved);
-    store.openNewRun();
-    store.chooseVariant("step");
-    store.newRun("regular", { seed: 5 });
+    store.newRun("regular", { seed: 5, tuning: "step" });
     expect(moved).toEqual(["step"]);
-    const tuning = store.getSnapshot().obs!.run.tuning!;
-    // Over's AGAIN passes the run's own variant (run/Over.tsx), whatever the screen chose since.
-    store.chooseVariant("base");
-    store.newRun("regular", { seed: 6, tuning: tuning.name });
+    store.again();
     expect(store.getSnapshot().obs!.run.tuning?.name).toBe("step");
   });
 });
@@ -169,9 +148,6 @@ describe("a save names its variant", () => {
     expect(title).toContain("You have a run saved in Step.");
     expect(tagsWith(title, { "data-control": "open-variant" })[0]).toContain('href="?variant=step"');
     expect(tagsWith(title, { "data-control": "continue" })).toHaveLength(0);
-    // The new-run screen says a new run replaces it.
-    store.openNewRun();
-    expect(render(store)).toContain("A new run throws away the one you&#x27;re on");
   });
 
   it("is refused as another build's when its name and its state disagree or name a variant the build lacks", () => {
@@ -222,13 +198,12 @@ describe("a card's rarity", () => {
 
 describe("the first game's one tuning", () => {
   // The owner, 2026-12-08 (BRIEF 5.19): "we shouldn't have two selectors for 'sort of more powerful' and 'even more
-  // powerful'": the new-run screen offers Regular and Hard alone, and the run bar marks no variant.
-  it("offers no variant on the new-run screen and marks none on the run bar, whatever the address names", async () => {
+  // powerful'": the title offers Regular and Hard alone, and the run bar marks no variant.
+  it("offers no variant on the title and marks none on the run bar, whatever the address names", async () => {
     await assets();
     const clock = new ManualClock();
     const store = new Store({ game: noir, clock, storage: null, strict: true, randomSeed: () => 7, variant: "extra-loose", onVariant: () => {} });
     store.setSettings({ speed: "instant" });
-    store.openNewRun();
     expect(store.getSnapshot().variant).toBe("as-told");
     const markup = render(store);
     expect(tagsWith(markup, { role: "radio" })).toHaveLength(0);

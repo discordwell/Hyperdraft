@@ -1308,6 +1308,17 @@ export function placeLevel(anchor: Box, tip: { readonly w: number; readonly h: n
 }
 
 /**
+ * Where the words of a term or a number on a card stand so that nothing of the card is covered (`Skin.tips.cardWord`):
+ * beside it, on the side towards the page's middle where that has the room, their foot at `foot` (over the names of the
+ * cards beside it) where they are no taller than that; null where neither side has the room.
+ */
+export function placeOff(card: Box, tip: { readonly w: number; readonly h: number }, room: { readonly w: number; readonly h: number }, foot: number): { readonly x: number; readonly y: number } | null {
+  const [left, right] = [card.x - GAP - tip.w, card.x + card.w + GAP];
+  const x = (card.x + card.w / 2 > room.w / 2 ? [left, right] : [right, left]).find((at) => at >= GAP && at + tip.w <= room.w - GAP);
+  return x === undefined ? null : { x, y: Math.max(GAP, Math.min(room.h - tip.h - GAP, foot - tip.h)) };
+}
+
+/**
  * The attribute of a part of the page a tooltip would rather not cover (`placeSparing`). Parts that carry one name in it
  * weigh alike (`data-tip-spare="stop"`: the stops of a map); one with no name stands alone.
  */
@@ -1367,6 +1378,21 @@ function hidingLeast(anchor: Box, tip: { readonly w: number; readonly h: number 
       if (best === null || cost < best.cost) best = { x, y, cost };
     }
   return best === null ? null : { x: best.x, y: best.y };
+}
+
+/** The attribute of each of a few things weighed against each other whose words stand on the thing itself and not on the next of them (`placeOn`). */
+export const TIP_ON = "data-tip-on";
+
+/**
+ * Where the tooltip of one that says `TIP_ON` stands: on it, moved aside by the least that leaves the others in sight, and
+ * where it is wider than the room between them, as much over the one as over the other. Regression (played by thumb at 844 by
+ * 390, 2026-12-24): what a held card would be upgraded lay over the whole of the next card, so no two could be compared.
+ */
+export function placeOn(anchor: Box, tip: { readonly w: number; readonly h: number }, room: { readonly w: number; readonly h: number }, others: readonly Box[]): { readonly x: number; readonly y: number } {
+  const held = (x: number, lo: number, hi: number): number => (lo > hi ? (lo + hi) / 2 : Math.max(lo, Math.min(hi, x))), mid = anchor.x + anchor.w / 2;
+  const level = others.filter((o) => o.y < anchor.y + anchor.h && anchor.y < o.y + o.h);
+  const from = Math.max(GAP, ...level.filter((o) => o.x + o.w / 2 < mid).map((o) => o.x + o.w)), to = Math.min(room.w - GAP, ...level.filter((o) => o.x + o.w / 2 > mid).map((o) => o.x));
+  return { x: held(held(mid - tip.w / 2, from, to - tip.w), GAP, room.w - tip.w - GAP), y: held(anchor.y + anchor.h / 2 - tip.h / 2, GAP, room.h - tip.h - GAP) };
 }
 
 /** The attribute of an anchor whose tooltip stands over it, clear of every part kept clear, or waits (`placeOver`). */
@@ -1627,7 +1653,7 @@ const HEAD: CSSProperties = { display: "flex", alignItems: "flex-start", gap: 6 
  */
 const FINGER_HEAD: CSSProperties = { ...HEAD, flexWrap: "wrap", position: "sticky", top: -PAD.y, zIndex: 1, margin: `-${PAD.y}px -${PAD.x}px 0`, padding: `${PAD.y}px ${PAD.x}px 0`, background: "inherit" };
 /** Its title breaks between words only: as wide as its longest, and then all the room its controls leave. */
-const FINGER_TITLE: CSSProperties = { width: "min-content", flex: "1 0 auto", maxWidth: "100%", paddingTop: 6 };
+const FINGER_TITLE: CSSProperties = { flex: "1 0 min-content", maxWidth: "100%", paddingTop: 6 };
 
 /** A width for words, `px` at a sentence of `SENTENCE`: it grows with the letters of the game's tips, so a line holds as many words. */
 const asWide = (px: number): string => `calc(var(--fs-sm) * ${px} / ${SENTENCE})`;
@@ -1961,7 +1987,11 @@ export function TipLayer() {
         const over = !root.pinned && root.el.closest(`[${TIP_OVER}]`) !== null;
         const picture = phone || root.words.beside === undefined ? null : el.querySelector("[data-tip-beside]");
         const level = picture === null ? null : placeLevel(anchor, size, room, (picture.getBoundingClientRect().top - el.getBoundingClientRect().top) / scale);
-        const p = level ?? (over ? placeOver(anchor, size, room, clear) : placeSparing(anchor, size, room, clear, spare(), beside));
+        const read = store?.skin.tips?.cardWord === "beside" ? (root.el.parentElement?.closest("[data-card]") ?? null) : null;
+        const off = read === null ? null : placeOff(rel(read.getBoundingClientRect()), size, room, rel((read.querySelector("[data-card-name]") ?? root.el).getBoundingClientRect()).y - GAP);
+        const weighed = root.el.matches("[data-term]") ? null : root.el.closest(`[${TIP_ON}]`);
+        const onIt = weighed === null ? null : placeOn(rel(weighed.getBoundingClientRect()), size, room, [...seen.querySelectorAll(`[${TIP_ON}]`)].filter((x) => x !== weighed).map((x) => rel(x.getBoundingClientRect())));
+        const p = level ?? off ?? onIt ?? (over ? placeOver(anchor, size, room, clear) : placeSparing(anchor, size, room, clear, spare(), beside));
         if (p === null) break;
         out.push({ id: o.id, ...p, box: { ...p, ...size } });
         continue;
@@ -2008,7 +2038,7 @@ export function TipLayer() {
           box={(el) => void (boxes.current[i] = el)}
           phone={phone}
           input={input}
-          teach={terms !== null && mayTeach(o.el) && findTerms(terms, o.words.line).length > 0 && !hasHeld(store)}
+          teach={store?.skin.tips?.sayHold !== false && terms !== null && mayTeach(o.el) && findTerms(terms, o.words.line).length > 0 && !hasHeld(store)}
           back={phone && (o.depth ?? 1) > 1}
           closes={i === 0 && (phone || o.by === "touch" || input === "touch" || o.by === "mouse" || o.by === "keys")}
         />

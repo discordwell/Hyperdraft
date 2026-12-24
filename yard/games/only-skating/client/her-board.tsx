@@ -5,10 +5,11 @@
 import type { CSSProperties } from "react";
 import type { CardFaceView } from "../../../packages/core/src/index.ts";
 import { Art } from "../../../packages/shell/src/ui/Art.tsx";
+import { PicturePlus } from "./card-plus.tsx";
 import type { Kind } from "./shape.tsx";
 import { KINDS } from "./shape.tsx";
 import { pinnedOf } from "./signs.tsx";
-import { askew, cutKinds, cutLine, cutPath } from "./stickers.ts";
+import { askew, cutCorner, cutKinds, cutLine, cutPath } from "./stickers.ts";
 import { faceOf } from "./table.tsx";
 
 export type Owned = CardFaceView & { readonly uid: number };
@@ -40,8 +41,8 @@ function places(n: number): readonly Place[] {
   });
 }
 
-/** `next`: the kinds of the sticker pointed at, whose cut the dashed place takes (none of them: a square one). `null`: nothing is offered, and the last card she took lies there. */
-export function HerBoard(props: { readonly deck: readonly Owned[]; readonly wide: number; readonly next: readonly Kind[] | null; readonly style?: CSSProperties }) {
+/** `next`: the kinds of the sticker pointed at, whose cut the dashed place takes (none of them: a square one), or the card she has chosen, which lies there before it is hers. `null`: nothing is offered, and the last card she took lies there. */
+export function HerBoard(props: { readonly deck: readonly Owned[]; readonly wide: number; readonly next: readonly Kind[] | Owned | null; readonly style?: CSSProperties }) {
   const { deck, wide, next } = props, high = Math.round(wide * BOARD_HIGH), px = (n: number) => Math.round(n * wide * 10) / 10;
   // What she started with fills the board between the trucks; the tail is for what she took.
   const taken = next === null && deck.length > 10 ? deck.reduce((a, b) => (b.uid > a.uid ? b : a)) : null;
@@ -55,7 +56,8 @@ export function HerBoard(props: { readonly deck: readonly Owned[]; readonly wide
         <Stuck key={c.uid} card={c} kinds={kinds} w={px(ON.w)} h={px(ON.h)} style={lies(at[i]!, c.uid)} />
       ))}
       {taken !== null && <Stuck card={taken} kinds={kindsOf(taken)} w={px(tail.w)} h={px(tail.h)} style={lies(tail, taken.uid)} />}
-      {next !== null && (
+      {next !== null && "card" in next && <Stuck key={next.card} card={next} kinds={kindsOf(next)} w={px(ON.w)} h={px(ON.h)} style={{ ...lies({ x: tail.x + (tail.w - ON.w) / 2, y: -ON.h / 2, w: ON.w, h: ON.h }, 3), animation: "skate-sticks var(--grab) ease-out" }} attrs={{ "data-next-sticker": "" }} />}
+      {next !== null && !("card" in next) && (
         <svg data-next-sticker="" width={px(tail.w)} height={px(tail.h)} style={{ ...lies(tail, 3), overflow: "visible" }}>
           <path d={cutLine(next, px(tail.w), px(tail.h))} fill="none" stroke="var(--game-ink)" strokeWidth={Math.max(1.5, wide / 380)} strokeDasharray={`${wide / 170} ${wide / 240}`} strokeLinejoin="round" />
         </svg>
@@ -65,14 +67,15 @@ export function HerBoard(props: { readonly deck: readonly Owned[]; readonly wide
 }
 
 /** A small sticker: the card's picture in its cut, with its rarity's edge. */
-function Stuck(props: { readonly card: Owned; readonly kinds: readonly Kind[]; readonly w: number; readonly h: number; readonly style: CSSProperties }) {
-  const { w, h } = props, face = faceOf(props.card), cut = cutPath(props.kinds), edge = Math.max(1, w * 0.018);
+function Stuck(props: { readonly card: Owned; readonly kinds: readonly Kind[]; readonly w: number; readonly h: number; readonly style: CSSProperties; readonly attrs?: object }) {
+  const { w, h, kinds } = props, face = faceOf(props.card), cut = cutPath(kinds), edge = Math.max(1, w * 0.018);
   const layer = (inset: string, background: string): CSSProperties => ({ position: "absolute", inset, background, clipPath: cut });
   return (
-    <span data-stuck={props.card.card} style={{ ...props.style, containerType: "inline-size" }}>
+    <span data-stuck={props.card.card} {...props.attrs} style={{ ...props.style, containerType: "inline-size" }}>
       <span style={{ ...layer("0", "var(--game-ink)"), translate: `0 ${edge * 1.4}px`, opacity: 0.55 }} />
       <span style={layer("0", face.rarity === "uncommon" || face.rarity === "rare" ? `var(--rarity-${face.rarity})` : "var(--game-bone)")} />
       <span style={layer(`${edge}px`, "var(--game-ink)")}>{face.art !== null && <Art artKey={face.art} w={Math.round(w)} h={Math.round(h)} fit="cover" style={{ width: "100%", height: "100%", objectPosition: "50% 40%" }} />}</span>
+      {face.upgraded && <PicturePlus h={h} style={{ top: kinds.length === 0 ? 0 : cutCorner(kinds) * w }} />}
     </span>
   );
 }
