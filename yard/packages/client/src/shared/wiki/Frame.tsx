@@ -34,14 +34,14 @@ import { usePace } from "../app/pace.ts";
 import { FIGHT, PICTURES } from "../app/parts.ts";
 import { useFrameNow } from "../layout/phone.ts";
 import { isReal } from "../assets/resolve.ts";
-import { signsOf } from "../ui/Corner.tsx";
+import { TAB_SIGNS, signsOf } from "../ui/Corner.tsx";
 import { WIKI_DRESS } from "../theme/wiki-dress.ts";
 import type { SymbolName } from "../theme/symbols.ts";
 import { SYMBOLS } from "../theme/symbols.ts";
 import { Art } from "../ui/Art.tsx";
 import { Card } from "../ui/card/Card.tsx";
 import { upgradeOf } from "../ui/card/words.ts";
-import { Sym } from "../ui/Sym.tsx";
+import { Drawing, Sym, TRAIT_GLYPH } from "../ui/Sym.tsx";
 import { pageOfThing } from "./keys.ts";
 import { printedCard } from "./pages.ts";
 import type { WikiState } from "./store.ts";
@@ -71,7 +71,14 @@ function CardOf(props: CardLook) {
   return face === undefined ? null : <Card face={face} act={act} w={props.w} h={Math.round(props.w * TALL)} textFloor={READ_PX} tip={false} />;
 }
 
-const SignIn = (props: SignLook) => (props.name in SYMBOLS ? <Sym name={props.name as SymbolName} size={props.size} /> : null);
+/** A sign of the page's table, one a foe's trait wears, or one of the four in the page's corner. */
+function SignIn(props: SignLook) {
+  const { name, size } = props;
+  if (name in SYMBOLS) return <Sym name={name as SymbolName} size={size} />;
+  const trait = TRAIT_GLYPH[name], tab = TAB_SIGNS[name];
+  if (trait !== undefined) return <Drawing svg={trait} size={size} name={name} />;
+  return tab === undefined ? null : <span style={{ display: "inline-grid", width: size, height: size, alignItems: "center" }}>{tab()}</span>;
+}
 
 /** A person stands on the floor of their box, by the painting that is theirs alone where there is one; a card, a thing of his or a place by its own picture. */
 function PicOf(props: PicLook) {

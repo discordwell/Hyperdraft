@@ -84,6 +84,20 @@ const MenuSign = () => (
   </svg>
 );
 
+/** Each of them as the wiki shows it, by its name there (games/four-dollars/wiki/entries.ts). */
+export const TAB_SIGNS: Readonly<Record<string, () => ReactNode>> = {
+  "tab-deck": DeckSign,
+  "tab-map": MapSign,
+  "tab-rules": () => (
+    <svg viewBox="0 0 24 24" aria-hidden="true">
+      <text x={12} y={20} textAnchor="middle" fontSize={23} fontWeight={700} fill="currentColor">
+        ?
+      </text>
+    </svg>
+  ),
+  "tab-settings": MenuSign,
+};
+
 /**
  * `over`: where it lies while the wiki is open, null while it is shut. It is live over the wiki too: the wiki's sign shuts
  * it, and another sign shuts it and opens what it opens, for what stands under the wiki is the page as it was.

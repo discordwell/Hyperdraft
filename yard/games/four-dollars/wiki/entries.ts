@@ -10,6 +10,7 @@ import { cardTextAt, enemiesOfCase, faceSymbols } from "../../../packages/core/s
 import type { EventEntry, SignEntry, StopEntry, Way } from "../../../packages/wiki/src/entries.ts";
 import type { OwnEntries, OwnFoe } from "../../../packages/wiki/src/entries-own.ts";
 import { noirOwn } from "../../../packages/wiki/src/noir/own.ts";
+import { LOOKS, SIGN_LOOKS } from "./looks.ts";
 import { DEAD_FROM, HARD_BETWEEN, MISS_FROM, REST, eco, pays, tune } from "./numbers.ts";
 
 const { content } = noir;
@@ -532,6 +533,8 @@ const stops: readonly StopEntry[] = [
 /** Every sign that is a blow says the same: the drawing only shows with what. */
 const BLOWS = ["fist", "knife", "club", "hook", "bite", "bottle", "gun", "flame", "reach", "hatchet"] as const;
 const BLOW_NAMES: Readonly<Record<(typeof BLOWS)[number], string>> = { fist: "Punch", knife: "Blade", club: "Club", hook: "Hook", bite: "Bite", bottle: "Bottle", gun: "Shot", flame: "Fire", reach: "Reach", hatchet: "Hatchet" };
+/** Signs that stand elsewhere than over a foe, under a head of their own. */
+const under = (head: string, all: readonly SignEntry[]): SignEntry[] => all.map((s) => ({ ...s, under: head }));
 const signs: readonly SignEntry[] = [
   ...BLOWS.map((sign): SignEntry => ({ sign, name: BLOW_NAMES[sign], line: "It hits you for that much. With a small number behind it, that many times.", to: "t:attack" })),
   { sign: "shield", name: "Block", line: "It gains that much Block. Your hits have to go through it first." },
@@ -550,6 +553,43 @@ const signs: readonly SignEntry[] = [
   { sign: "advance", name: "Advance", line: "It fills more of the red track beside the case.", to: "t:rival" },
   { sign: "rewrite", name: "Rewrite", line: "It changes what a step asks for, or takes symbols off it.", to: "t:rewrite" },
   { sign: "gift", name: "A card", line: "It puts a card into your hand." },
+  { sign: "again", name: "They come back", line: "Each time you clear the room, they come in again.", to: "t:wave" },
+  { sign: "gets_up", name: "Gets up", line: "Beat him, and he gets up again. It says how often, and with how much health." },
+  { sign: "water", name: "Cold water", line: "The room itself hits you for that much. Block stops it." },
+  { sign: "earth", name: "Falling rock", line: "The room itself hits you for that much. Block stops it." },
+  { sign: "tag", name: "A tag", line: "The bailiff's. A relic with a tag on it is off for this fight.", to: "t:relic" },
+  { sign: "hidden", name: "Hidden", line: "Your Smoked Glasses hide what he will do.", to: "r:smoked_glasses" },
+  ...under("On a card", [
+    { sign: "sweep", name: "Hits everybody", line: "This Attack would miss, so it hits every enemy instead.", to: "t:miss" },
+    { sign: "refused", name: "No more drinks", line: `At ${tune.drunkCap} Drunk you can't play a Drink card.`, to: "t:drink" },
+  ]),
+  ...under("On the case", [
+    { sign: "tick", name: "Done", line: "This step is filled.", to: "t:step" },
+    { sign: "pipOn", name: "Filled", line: "A symbol the step has already.", to: "t:step" },
+    { sign: "pipGhost", name: "About to fill", line: "The cards you spend put a symbol here when you end your turn.", to: "t:step" },
+    { sign: "plus", name: "Together", line: "These steps are open at once. Do them in any order.", to: "t:beat" },
+    { sign: "or", name: "Either way", line: "You can fill this step one way or the other.", to: "t:step" },
+    { sign: "next", name: "Next turn", line: "It happens as your next turn starts." },
+    { sign: "swap", name: "Changes a move", line: "One of their moves turns into another when this fills.", to: "t:on-fill" },
+    { sign: "stove", name: "Into the stove", line: "The card on top of your draw pile is burned." },
+    { sign: "wheel", name: "The wheel", line: "Everybody in the car is hurt, you too." },
+  ]),
+  ...under("Between cases", [
+    { sign: "hat", name: "People", line: "How many of them there are." },
+    { sign: "owed", name: "Owes you one", line: "Somebody does you a favor in a fight, once, whenever you ask on your turn.", to: "t:favor" },
+    { sign: "clue", name: "Clue", line: "What you find out stands in your casebook.", to: "t:flag" },
+    { sign: "maxHp", name: "Max health", line: "You can have that much more health from now on.", to: "t:hp" },
+    { sign: "copy", name: "A second copy", line: "One more of a card you have, just like it.", to: "t:deck" },
+    { sign: "closed", name: "Closed today", line: "You can't go there today.", to: "t:off-duty" },
+    { sign: "dayOff", name: "Days off left", line: "Resting, studying and shopping take a whole day each.", to: "t:off-duty" },
+    { sign: "log", name: "Pages to come", line: "How many more pages you choose a card from." },
+  ]),
+  ...under("In the corner of the page", [
+    { sign: "tab-deck", name: "Your deck", line: "Every card you own.", to: "t:deck" },
+    { sign: "tab-map", name: "The map", line: "The city, and the leads that are open. You can look at it at any time.", to: "t:lead" },
+    { sign: "tab-rules", name: "The wiki", line: "What you are reading." },
+    { sign: "tab-settings", name: "The menu", line: "Sound, speed, how large the words are, and the way out." },
+  ]),
 ];
 
 /** The cards a run can offer: a special one is only ever given. */
@@ -572,8 +612,10 @@ const IN_CASES: Readonly<Record<string, readonly string[]>> = Object.values(cont
 }, {});
 
 export const entries: OwnEntries = {
-  // A blow's sign is named after what it draws.
-  signLooks: Object.fromEntries(BLOWS.map((sign) => [sign, sign])),
+  signLooks: SIGN_LOOKS,
+  looks: LOOKS,
+  // The corner's four and the one a foe's trait wears are drawn by the client's frame (shared/wiki/Frame.tsx), not by its table of signs.
+  drawn: ["glyph:gets_up", "glyph:tab-deck", "glyph:tab-map", "glyph:tab-rules", "glyph:tab-settings"],
   say: {
     relic: ["relic", "relics"], upgraded: "Upgraded", money: "dollars",
     acts: content.acts.map((a) => ({ name: a.name, ground: `bg/act/${a.act}` })),
