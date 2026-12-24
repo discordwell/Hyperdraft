@@ -182,7 +182,9 @@ function EnemyPlate(props: PlatesProps & { readonly uid: number; readonly i: num
   const off = props.off.has(uid);
   // Whoever you keep shows what this turn's end leaves him, as you do: your Block on him raises it.
   const kept = known !== null && store.game.content.enemies[known.enemy as EnemyId]?.healthShows === true;
-  const ends = kept && !off && cut === undefined ? props.plan?.plan.foes[uid as EnemyUid]?.hp : undefined;
+  // So does whoever is hurt as it ends, by a step you fill or by the room. Regression (a first half hour, 2026-12-24): with the wheel about to
+  // fill, your own bar showed the 18 it would cost you and nobody else's did, and what it does to one who is Exposed was a guess.
+  const ends = off || cut !== undefined ? undefined : kept ? props.plan?.plan.foes[uid as EnemyUid]?.hp : props.plan?.plan.struck?.[uid as EnemyUid];
   const to = cut ?? (ends !== undefined && ends < e.hp ? ends : undefined);
   const after = off ? ", flees after this card" : to === undefined ? "" : `, ${to} ${cut === undefined ? "as this turn ends" : "after this card"}`;
   const no = aim !== undefined ? props.aim.order.indexOf(uid) + 1 : null;

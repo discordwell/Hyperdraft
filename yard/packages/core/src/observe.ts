@@ -68,7 +68,8 @@ import { callerAct, callerNow, giftWords, promisesOf, wayWords } from "./run/cal
 import { atDoor, doorAct } from "./run/door.ts";
 import { caseHere, jobDef, jobSays, morePeople } from "./run/jobs.ts";
 import type { LeadCold, LeadInfo, LeadPay } from "./run/leads.ts";
-import { bossCase, mustFollow, offDutyBar, offDutyLosers, offDutyUsable } from "./run/days.ts";
+import { casesOfLead } from "./run/deal.ts";
+import { bossCase, bossHint, mustFollow, oneHint, offDutyBar, offDutyLosers, offDutyUsable } from "./run/days.ts";
 import { endingPanels, passPay, wayPaid, waysNow } from "./run/rewards.ts";
 import { asTraded, keptNames } from "./run/fence.ts";
 import type { MapView } from "./run/map.ts";
@@ -764,8 +765,12 @@ export type AheadView = {
   readonly people: { readonly boss: AheadPerson; readonly midpoint: AheadPerson | null };
 };
 
-/** Somebody the act holds in store: the case, the title it goes by, the one it is about, and the day it comes to the board (a midpoint) or is fought (the boss). */
-export type AheadPerson = { readonly case: CaseId; readonly title: string; readonly who: { readonly enemy: EnemyId; readonly name: string } | null; readonly day: number };
+/**
+ * Somebody the act holds in store: the case, the title it goes by, the one it is about, the day it comes to the board (a
+ * midpoint) or is fought (the boss), and the symbol his case asks for most, as a lead's hint has it (rule 113): null
+ * where it names none, and while the run may still change it (run/days.ts `bossHint`).
+ */
+export type AheadPerson = { readonly case: CaseId; readonly title: string; readonly who: { readonly enemy: EnemyId; readonly name: string } | null; readonly day: number; readonly hint: Sym | null };
 
 /**
  * A day to come whose fight the rules fix: `late`, the act's late case on the day before the boss (rule 107); `midpoint`,
@@ -793,8 +798,8 @@ export function aheadView(game: Game, run: RunState): AheadView {
   return {
     day: run.day, lastDay, days: days.filter((d) => d.day >= run.day).sort((a, b) => a.day - b.day),
     people: {
-      boss: { case: boss, title: caseDef(game.content, boss).name, who: whoItIsAbout(game, boss), day: lastDay },
-      midpoint: caseIsPlayable(game, run, midCase) ? { case: midCase, title: mid.title, who: whoItIsAbout(game, midCase), day: MIDPOINT_DAY } : null,
+      boss: { case: boss, title: caseDef(game.content, boss).name, who: whoItIsAbout(game, boss), day: lastDay, hint: bossHint(game, run) },
+      midpoint: caseIsPlayable(game, run, midCase) ? { case: midCase, title: mid.title, who: whoItIsAbout(game, midCase), day: MIDPOINT_DAY, hint: oneHint(game, casesOfLead(game, mid.id)) } : null,
     },
   };
 }

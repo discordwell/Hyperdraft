@@ -615,13 +615,27 @@ END TURN sends the legal `endTurn` whose spend equals the staged set in ascendin
 
 ### 6.9 Undo
 
+The owner, 2026-12-24: "I would like undo to be *much* more generous in regular mode, basically all the way up to the last act boss! It should also let you undo shopping decisions and choices when you haven't moved on yet".
+
+On REGULAR:
+
+- Every step goes back, to where the act's last boss fell or the run began: draws, the foes' turns, whole cases, days, and the case the run was lost in. Rolls are keyed by what they decide (rule 129), so whoever goes back and does the same gets the same.
+- A lost run that is gone back into has not ended: its count, the profile's death and the record's end go with it, and what was sent of the record stands, the next line saying to where he went back (`back`). Lost again, it counts once.
+- UNDO held, or right-clicked, lists the way back: a line a turn of the case he stands in, a line a case, reward and morning before it, and under them why it ends there. A press on a line goes there; what he went back over stays on the list, to go forward by again, until he does something else.
+- The save keeps nothing more for it. A run opened again is done over from its seed and its journal's keys between the page's frames (`Session.recall`), and where it does not come out at the run as saved, the way back begins at the reload.
+
+On HARD, and in the tutorial:
+
 - In a case a step is undoable when its action is `play`, `chooseCard` or `doneChoosing`, and its events hold no `cardMoved` out of `unseen`, no move into `revealed`, no `shuffled`, no `intent`, no `arrived`, no `turnStarted`, no `encounterEnded` and no `runEnded`.
 - The client keeps the state before each undoable step. The stack clears at the first step that is not undoable, so in a case undo never crosses a draw, a scry, a shuffle, a new intent, an arrival or the end of a turn.
-- Between two cases every choice can be taken back until he goes out to the next case, from the map too: what he bought, took, passed, had taken out or made better, a day off, an answer to a caller, with its money and health. The last goes first, and all that one press did goes at once. A step stands only if chance showed something by it that nobody could know: it is run again with all that is hidden drawn anew, and what then comes out otherwise was unknown (`session/undo.ts`). What the new day brings does not count. On HARD a day off is a new stop too, and what was chosen on the day before it stands.
+- Between two cases every choice can be taken back until he goes out to the next case, from the map too: what he bought, took, passed, had taken out or made better, a day off, an answer to a caller, with its money and health. The last goes first, and all that one press did goes at once. A step stands only if chance showed something by it that nobody could know: it is run again with all that is hidden drawn anew, and what then comes out otherwise was unknown (`session/undo.ts`). What the new day brings does not count. A day off is a new stop too, and what was chosen on the day before it stands.
+
+On both:
+
 - UNDO stands left of END TURN, and at that same place on every page between two cases while there is something to take back; its tooltip names it ("Takes back: Kickflip bought"). Z, Ctrl+Z or Command+Z does the same.
 - An undo restores the state, the observation and the journal, rewrites the save, and snaps the drawing back. It plays nothing in reverse. A page between two cases stands as it stood when he chose, still: what it plays as it opens is not played, heard or paid a second time.
 
-Rolls are keyed by what they decide (rule 129), so undoing and replaying a play gives the same result. An undoable step showed only what its preview showed, so undo takes back a misclick and nothing more.
+Rolls are keyed by what they decide (rule 129), so undoing and replaying a play gives the same result. On HARD an undoable step showed only what its preview showed, so undo takes back a misclick and nothing more.
 
 ### 6.10 Input during a replay
 
@@ -1539,7 +1553,7 @@ S7 `encounter-stalling` and S8 `encounter-long-fight` went with Stalling (encoun
 - **Who acts.** For every `enemyAct` block in 50 recorded runs, the derived actor's name equals the block's label, and when the block's first enemy event is a Block removal or Bleeding, its uid equals the derived uid.
 - **Previews show nothing hidden.** Across sampled states, no kept preview event is a `cardMoved` out of `unseen` or into `revealed`, a `shuffled`, an `intent` or an `arrived`. A spend preview's case events (`spent`, `hunch`, `floor`, `placed`, `symbolsLost`, `stepFilled`, `rewritten`, `meter`) equal the real step's whenever no reveal precedes them.
 - **Draw order never reaches the page.** After shuffles in a recorded run, the DOM's order of unseen cards is sorted by name and holds no `shuffled.order`.
-- **Undo never crosses a reveal.** A property test applies random legal actions with random undos and checks that no undone step held a reveal, and that undo then the same action gives an identical state.
+- **On HARD undo never crosses a reveal.** A property test applies random legal actions with random undos and checks that no undone step held a reveal, and that undo then the same action gives an identical state.
 - **The guided cellar survives a stray.** Leaving the script at each of its actions, then playing 3 turns of random legal actions, never throws.
 - **An enemy turn fits its budget.** Every enemy turn in 50 recorded runs takes at most 3,000 ms at Normal on the timeline's clock.
 - **No literal colours outside the theme**, by lint.

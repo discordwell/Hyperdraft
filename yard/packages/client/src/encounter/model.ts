@@ -78,6 +78,8 @@ export type EncounterModel = {
   /** What of it serves the open step: the cards that stand up, and the symbols it takes. */
   readonly serves: Serves;
   readonly playsOf: (uid: number) => readonly PlayOption[];
+  /** The card the case makes better for good if the next press closes it (`betteredNext`). Absent for none. */
+  readonly betters?: CardUid;
   /** Whose move comes to nothing as the turn stands, a staged spend counted (`idleOf`): there is nothing of theirs to stop. Absent while a replay runs. */
   readonly idle?: ReadonlySet<number>;
   /** The cards of yours somebody plays at you if the turn ends as it stands, a staged spend counted, in a case that lays just those out (core content CaseDef.faceUp "his"); while a replay runs, those of them still there. Absent in any other. */
@@ -182,7 +184,7 @@ export function encounterModel(snap: Snapshot, frame: Frame, content: Content, a
   const row = rowOf(pv);
   const serves = servesOf(enc, pv.beats, hand.map((h) => h.uid), faceOf);
   const says = (enc.mech?.["case"] as CaseView | undefined)?.says?.line;
-  const near = ((enc.mech?.["case"] as CaseView | undefined)?.now as { readonly near?: number } | undefined)?.near;
+  const { near, tune } = ((enc.mech?.["case"] as CaseView | undefined)?.now ?? {}) as { readonly near?: number; readonly tune?: string };
   const whole = encounterLayout(frame, {
     ...figureCounts(content, enc.case.id, row.map((e) => drawnAs(e.uid))),
     hand: hand.length,
@@ -196,6 +198,7 @@ export function encounterModel(snap: Snapshot, frame: Frame, content: Content, a
     kit: obs.run.kit !== undefined,
     pays: payLines(enc),
     ...(says === undefined || enc.turn > 1 ? {} : { says: says.length }),
+    ...(tune === undefined ? {} : { tune: true as const }),
     owed: live ? (enc.rack?.length ?? 0) : 0,
     inPlay: pv.habits.length,
     by: (snap.stage ?? enc.stage).people.map((p) => p.at),

@@ -16,7 +16,7 @@ import { ahead } from "../assets/ahead.ts";
 import { useReady } from "../assets/ready.ts";
 import { rewardPictures } from "./fetch-ahead.ts";
 import { knowsCase, onLearnt, timesLearnt } from "../assets/resolve.ts";
-import { undoes } from "./keys.ts";
+import { pageKey } from "./page-keys.ts";
 import { paced, pageHeld, setPace } from "./pace.ts";
 import { speedFactor } from "../timeline/durations.ts";
 import { motionLevel } from "../../stage/level.ts";
@@ -30,13 +30,13 @@ import { plainLine } from "../ui/flags.ts";
 import { LiveRegion } from "../ui/LiveRegion.tsx";
 import { No } from "../ui/No.tsx";
 import { LampUp } from "../ui/LampUp.tsx";
-import { Corner, signOf, signsOf } from "../ui/Corner.tsx";
-import { Undo, undoThere } from "../ui/Undo.tsx";
+import { Corner } from "../ui/Corner.tsx";
+import { Undo } from "../ui/Undo.tsx";
+import { WayBack } from "../ui/WayBack.tsx";
 import { TipLayer } from "../ui/TipLayer.tsx";
 import { ComingFight } from "../../stage/SoftPlace.tsx";
 import { Front } from "../../run/Title.tsx";
 import { LeaveTutorial } from "../../run/teach/Leave.tsx";
-import { leave } from "../../run/teach/course.ts";
 import { BUILD_COMMIT, pageTitle, variantShown } from "../../run/variant.ts";
 import { skin } from "../theme/skin.ts";
 import { wantPages } from "../wiki/pages.ts";
@@ -61,8 +61,6 @@ function systemReduced(): boolean {
   reducedBySystem ??= globalThis.matchMedia?.("(prefers-reduced-motion: reduce)").matches === true;
   return reducedBySystem;
 }
-
-const DRAWER_KEYS: Readonly<Record<string, "draw" | "discard" | "deck" | "casebook" | "log">> = { d: "draw", x: "discard", k: "deck", c: "casebook", l: "log" };
 
 /** The screen the timeline presents, in the design box. Exported so tests can render it to markup. */
 export function Screen(props: { readonly frame: Frame }) {
@@ -150,7 +148,6 @@ export function App() {
   const fit = useFrame();
   if (fit.ok) lastFrame.set(store, fit.frame);
   const { frame: framed, ask } = framing(fit, lastFrame.get(store) ?? null);
-  // Keys go nowhere while the window asks: the page under the ask is out of sight.
   const asking = useRef(false);
   asking.current = ask !== null;
   const swallowClick = useRef(false);
@@ -222,85 +219,9 @@ export function App() {
   }, [snap.screen, snap.obs?.run.act]);
 
   useEffect(() => {
+    // Keys go nowhere while the window asks: the page under the ask is out of sight.
     const onKey = (e: KeyboardEvent) => {
-      // The wiki open over the page has the keys (wiki/Panel.tsx).
-      if (asking.current || wiki.isOpen()) return;
-      if (e.repeat || e.altKey || ((e.ctrlKey || e.metaKey) && !undoes(e))) return;
-      if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) return;
-      const s = store.getSnapshot();
-      // The corner's signs, whatever page he is on and whatever plays on it.
-      const sign = signOf(e.key, s.screen);
-      if (sign !== undefined && signsOf(s, false).includes(sign)) {
-        if (sign === "map") store.toggleMap();
-        else store.openDrawer(sign);
-        e.preventDefault();
-        return;
-      }
-      // What lies open over the page goes before anything on it.
-      if (s.drawer !== null && e.key === "Escape") {
-        store.openDrawer(null);
-        e.preventDefault();
-        return;
-      }
-      // The run's opening (office-and-city.md §1.2): a key moves to the next beat, Esc goes to the case card.
-      if (s.prologue !== null && s.drawer === null) {
-        store.advancePrologue(e.key === "Escape");
-        e.preventDefault();
-        return;
-      }
-      // A cutscene (rule 186, the notebook's): any key goes on, Esc ends it. The seam's heal and act card: any key goes on.
-      if (s.cutscene !== null && s.drawer === null) {
-        store.advanceCutscene(e.key === "Escape");
-        e.preventDefault();
-        return;
-      }
-      if (s.seam !== null && s.drawer === null && (s.seam.phase === "heal" || s.seam.phase === "act")) {
-        store.advanceSeam();
-        e.preventDefault();
-        return;
-      }
-      // Z on every page between two cases, while a page is still telling what he takes back too; a fight has its own (encounter/keys.ts).
-      if (e.key.toLowerCase() === "z" && s.drawer === null && undoThere(s)) {
-        store.undo();
-        e.preventDefault();
-        return;
-      }
-      if (s.screen === "board" && s.drawer === null && !s.busy && BETWEEN.got()?.hubKey(e, store, s) === true) {
-        e.preventDefault();
-        return;
-      }
-      if (e.key === " ") {
-        if (s.busy) {
-          store.skip();
-          e.preventDefault();
-        }
-        return;
-      }
-      if (e.key === "Escape") {
-        // A scry's picked card is put down first (ScryPanel.tsx); the choice itself is never skipped.
-        const pending = s.obs?.screen.view === "encounter" ? s.obs.screen.pending : null;
-        if (pending?.choice === "scryPlace" && FIGHT.got()?.arrangerOf(store).unpick(pending) === true) return;
-        // The tutorial is left as it is opened, by one press, where nothing of it is open.
-        if (!store.cancel() && s.mode === "guided") leave(store);
-        return;
-      }
-      // §6.10: during a replay the player did not start, keys only skip.
-      if (store.interceptsInput()) return;
-      if (e.key === "?") {
-        store.openDrawer("help");
-        return;
-      }
-      if (s.drawer !== null) return;
-      const drawer = DRAWER_KEYS[e.key.toLowerCase()];
-      if (s.screen === "encounter" && FIGHT.got()?.encounterKey(e, store, s) === true) {
-        e.preventDefault();
-        return;
-      }
-      if (drawer !== undefined && s.obs !== null && s.screen !== "title") {
-        store.openDrawer(drawer);
-        return;
-      }
-      if (BETWEEN.got()?.runKey(e, store, s) === true) e.preventDefault();
+      if (!asking.current) pageKey(e, store);
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
@@ -354,7 +275,7 @@ export function App() {
       if (e.pointerType === "mouse" && e.button === 2) return;
       // A finger's popout's own controls (its close mark, its way on) are the popout's, not a skip.
       // Nor are the game's wiki, the corner's signs, what they open over the page, and UNDO, which takes back what is being told.
-      if (e.target instanceof Element && e.target.closest("[data-tip-open], [data-region=wiki], [data-region=corner], [data-drawer], [data-drawer-outside], .undo-press") !== null) return;
+      if (e.target instanceof Element && e.target.closest("[data-tip-open], [data-region=wiki], [data-region=corner], [data-drawer], [data-beside], [data-region=way-back], .undo-press") !== null) return;
       e.preventDefault();
       // A mouse, and a pointer that names no kind (a script's event), skip at once, as before the touch rules.
       if (kindOfPointer(e.pointerType) !== "touch") {
@@ -411,6 +332,7 @@ export function App() {
       {run !== null && <run.Beats beat={beatOf(snap.seam, snap.cutscene)} next={() => (snap.cutscene !== null ? store.advanceCutscene() : store.advanceSeam())} />}
       <Corner />
       {snap.screen !== "encounter" && <Undo frame={f} />}
+      {snap.wayOpen && <WayBack frame={f} />}
       {run !== null && <run.Drawers kind={snap.drawer} />}
       {run !== null && <run.Margin />}
       {run !== null && snap.screen !== "encounter" && <run.Flights />}

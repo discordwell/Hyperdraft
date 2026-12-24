@@ -25,10 +25,11 @@ export function useHardTip(): TipWords {
   return { page: "t:hard", title: "Hard", line: hardDoes(store.pageGame.content), large: true, width: 400 };
 }
 
-/** HARD or REGULAR, begun straight from here. `of`: what of it one has not had yet. */
-export function Begins(props: { readonly difficulty: Difficulty; readonly first?: boolean; readonly of?: ReactNode }) {
+/** HARD or REGULAR, begun straight from here. `of`: what of it one has not had yet, which `means` explains under the pointer. */
+export function Begins(props: { readonly difficulty: Difficulty; readonly first?: boolean; readonly of?: ReactNode; readonly means?: string }) {
   const store = useStore();
-  const hard = useHardTip();
+  const does = useHardTip();
+  const hard = props.means === undefined ? does : { ...does, line: `${props.means}\n${does.line}` };
   return (
     <Row control={props.difficulty} on="again" first={props.first === true} {...(props.difficulty === "hard" ? { tip: hard } : {})} press={() => store.next(props.difficulty)}>
       {props.difficulty.toUpperCase()}

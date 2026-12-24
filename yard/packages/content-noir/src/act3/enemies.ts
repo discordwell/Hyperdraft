@@ -4,7 +4,7 @@
 // League's servants carry light; the house's things are shadow with one lit window. "Grows" is the maintainer's ruling
 // 17: "an ordinary enemy left alive gets worse with time".
 
-import type { ActionDef, EnemyDef, PatternDef } from "@yard/core";
+import type { ActionDef, EnemyDef, EnemyId, PatternDef } from "@yard/core";
 import { enemyId, stepKey } from "@yard/core";
 import { CHALKED_PALM } from "../cards/junk.ts";
 import { LETTER_BURNED, LETTER_FOUND } from "../act1/flags.ts";
@@ -70,6 +70,13 @@ const strikes = action("strikes", "Strikes", [attack(11), apply("grit", 2, self)
 const stands = action("stands", "Just Stands There", []);
 const showYouOut = action("show_you_out", "Show You Out", [attack(17), apply("grit", 1, self)], "club");
 
+/** An Usher, by the name a room of his own gives him. */
+export const usherOf = (id: EnemyId): EnemyDef => ({
+  id, name: "Usher", acts: [3], role: "bruiser", hp: 46, getsUp: GETS_UP,
+  pattern: cycle([showYouOut, action("hush", "Hush", [attack(21)], "club")], [showYouOut]),
+  triggers: [],
+});
+
 export const act3Enemies: readonly EnemyDef[] = [
   // Grows: each lights the case's lamps, and each chalks your palm once.
   { id: LAMPLIGHTER, name: "Lamplighter", acts: [3], role: "hitter", hp: 41, getsUp: GETS_UP, pattern: also(cycle([brassPole, chalkYourPalm], [lightALamp, brassPole]), HOLDS_THE_LAMP), triggers: [] },
@@ -82,11 +89,7 @@ export const act3Enemies: readonly EnemyDef[] = [
   },
   // Grows: 1 Grit a swing. He swings first, so a case that opens with him hits on turn 1; Hush is always his second action,
   // and the hardest he hits.
-  {
-    id: USHER, name: "Usher", acts: [3], role: "bruiser", hp: 46, getsUp: GETS_UP,
-    pattern: cycle([showYouOut, action("hush", "Hush", [attack(21)], "club")], [showYouOut]),
-    triggers: [],
-  },
+  usherOf(USHER),
   // Grows: every enemy +1 Grit every other turn (act3-staged.md section 2.1: 40 HP, Hymnal 9; the committed sample was 34 and 6).
   { id: CHORISTER, name: "Chorister", acts: [3], role: "support", hp: 48, getsUp: GETS_UP, pattern: cycle([HOLD_THE_NOTE], [HYMNAL, HOLD_THE_NOTE]), triggers: [] },
   // Grows: nothing. He waits, and the people around him grow. He leaves when named (the Man in the Rain's step).
