@@ -49,18 +49,57 @@ const RunCorner = ({ model }: Props) => <Corner deck={{ n: model.obs.run.deck.le
 A drawer hangs under the corner on a desk; on a phone its title stands in the corner's row. So a `wide` one passes the corner's
 height: `wideDrawer(box, under)`. Whole ones: `RunCorner` and `MapDrawer` in `harness/scaffold/client/views.tsx`.
 
+## Every list of cards
+
+The deck, a pile, a card to upgrade, copy, sell or take out: the same manners in every game (the owner, 2026-12-23). All cards are
+read at once, without pointing: words whole, 15 px or more, equal cards once with their count. The list may scroll; it may not
+shrink. Pointing at one shows it large in a fixed place beside the list, never over the others. At an upgrade today's card and
+tomorrow's stand there side by side, with what changes marked. The look is the game's own.
+
+`<CardsBeside>` (`src/ui/CardsBeside.tsx`) is that list and its place in one:
+
+```tsx
+<CardsBeside zone="deck" cards={deck.map((c) => ({ face: faceOf(c) }))} />
+<CardsBeside
+  zone="study"
+  cards={deck.map((c) => ({ face: faceOf(c), becomes: faceOf(better(c)), takes: keyOf(c) }))}
+  act={{ word: "UPGRADE", title: "Upgrade" }}
+  over={<h1>Upgrade a card</h1>}
+  under={<Leave />}
+/>
+```
+
+- **It takes the room it is given**: what is left of a column, or a whole drawer. Name the drawer in `views.wide`, and give it a
+  width on a phone by `views.drawerRoom`, for `wide` is a desk's alone.
+- Give it each card by itself: equal ones are put together (`onceEach`), by all that is seen of them or by `copy`. The list shows
+  the card as it is today; `becomes` is what it would be.
+- With `act`, a press on a card, a tap or Enter picks it and spends nothing. It stays large while the pointer crosses others, and
+  the button beside the list does the deed. `takes: null` with a `why` is a card it can't be done to: dim, still read. Without
+  `act` a press holds a card large.
+- The arrows go from card to card and what has the keys stands large. Enter picks and hands the keys to the button; Escape puts
+  the card back. A page whose Escape is its way back says `onBack`.
+- On a phone each card is a line with its words whole (`<CardLine>`), and the large card stands beside the lines.
+- The gesture is `pickThen(uid, key)`: the card pressed, then the button, with the `uid` of the first of equal cards and the key
+  of that one. Whole ones: `Study`, `Pile` and `Deck` in `harness/scaffold/client/views.tsx`.
+- `draw` puts the game's own card in place of the shell's, `sizes` other sizes in place of `LISTED`. A game that draws the
+  page itself takes the parts: `listLay` and `<CardList>` (`src/ui/CardList.tsx`), `besideLay`, `against` (`src/ui/Tip.tsx`).
+
+`pnpm yard hand --game <id>` opens every list a game has, points along it, and says what is covered, cut, too small or unmarked.
+
 ## A card taken out of the deck
 
 `<TakeOut>` (`src/ui/TakeOut.tsx`). The page keeps one `useState`; a button named `TAKE_OUT.open` opens it. The deck shows only
-after that press, the first press on a card only picks it, one button takes it, and Back, Escape or a press outside pays
-nothing. The shortest whole one is `ShopWithDeck` in `games/only-skating/client/shop.tsx`.
+after that press, as the list above, the first press on a card only picks it, one button takes it, and Back, Escape or a press
+outside pays nothing. A whole one is `Fence` in `harness/scaffold/client/views.tsx`.
 
 - `key: null` leaves a card in: it stands dim, and `why` says why.
-- `copy` puts cards alike in one pile. `wide` gives the picked card a phone's whole column, for cards that say much.
-- `draw` puts the game's own card in place of the shell's.
+- `becomes` is for a deck opened to change a card and not to take it out: `PickPage` in `harness/ground/client/pages.tsx`.
+- `copy` says what equal cards share, where that is not all that is seen of them.
+- `draw` puts the game's own card in place of the shell's, `list` the game's own list in place of the shell's.
 - Before a pick, the place the picked card will take and the button with its price already stand there, grey, so nothing moves
   when one is picked.
-- The gesture names both presses, or a bot stops there: `via: [TAKE_OUT.open, TAKE_OUT.pick(uid)]`, each as `[data-control="…"]`.
+- The gesture names both presses, or a bot stops there: `via: [TAKE_OUT.open, TAKE_OUT.pick(uid)]`, each as `[data-control="…"]`,
+  with the `uid` of the first of equal cards.
 
 ## Cards that stay in play
 
