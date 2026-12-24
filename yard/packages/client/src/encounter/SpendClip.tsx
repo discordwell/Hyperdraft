@@ -230,7 +230,7 @@ function SlotCard(props: { readonly m: EncounterModel; readonly uid: CardUid; re
       <ClipFace face={face} symbols={face.symbols} struck={props.struck} dead={face.struck} act={m.act} w={r.w} h={r.h} />
       {m.betters === uid && (
         <span className="plus-stamp enc-better-stamp" data-better-stamp={uid} aria-hidden="true">
-          <Sym name="upgrade" size={Math.max(14, 20 * m.layout.u)} />
+          <Sym name="upgrade" size={Math.max(11, 17 * m.layout.u)} />
         </span>
       )}
     </button>
