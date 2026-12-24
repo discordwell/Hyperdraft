@@ -79,7 +79,7 @@ function drawn(markup: string, name: SymbolName, piece: string): void {
 /** The lens, the first of the four in it. */
 const FOUR = "M5.4 .8a4.7 4.7 0 1 0 0 9.4";
 /** The flower that hangs its head. */
-const WILTED = "M3.4 5.8c2.2.1 3.4 1.6 3.4 3.6";
+const WILTED = "M3.4 5.2C5.5 5.3 6.9 6.9 6.9 9";
 const SNOWFLAKE = "M12 1.6v20.8M9 3.4l3 3 3-3";
 
 // ---- a fight or a map on the page --------------------------------------------------------------------------------------------

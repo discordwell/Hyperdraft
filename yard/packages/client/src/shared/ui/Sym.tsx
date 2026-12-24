@@ -297,7 +297,7 @@ export const TRAIT_GLYPH: Readonly<Record<string, string>> = {
     '<path d="M15.4 1.6h7v21.2h-7Z"/><circle cx="8.6" cy="13.2" r="5.4"/><path d="M12.4 6 11 2M8 5.6 5.2 2.2M3.8 8 1.2 5.8" stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2"/><path d="M1.2 22.8c.6-2 2-3 4-3.2l6.6.2c1.2.6 2 1.6 2.2 3Z"/><circle cx="19.9" cy="12.4" r="1.2" fill="var(--cut)"/>',
   // The load that hangs over a man's head, with air under it: it has not fallen yet.
   under_the_hook:
-    '<path fill-rule="evenodd" d="M12 .6a2.8 2.8 0 0 1 2.7 3.6h2.5l2 8H4.8l2-8h2.5A2.8 2.8 0 0 1 12 .6Zm0 1.7a1.1 1.1 0 1 0 0 2.2 1.1 1.1 0 0 0 0-2.2Z"/><circle cx="12" cy="16.6" r="2.7"/><path d="M4.8 24c0-3 2-4 4.4-4h5.6c2.4 0 4.4 1 4.4 4Z"/>',
+    '<path fill-rule="evenodd" d="M12 0.2a3 3 0 0 1 2.8 4h2.2l1.8 6.8H5.2L7 4.2h2.2A3 3 0 0 1 12 0.2Zm0 1.6a1.4 1.4 0 1 0 0 2.8 1.4 1.4 0 0 0 0-2.8Z"/><circle cx="12" cy="16.4" r="2.5"/><path d="M5.6 24c0-3 1.6-3.8 3.8-3.8h5.2c2.2 0 3.8.8 3.8 3.8Z"/>',
   // A man in the door of a house.
   nells_man:
     '<path fill-rule="evenodd" d="M12 .8 23 9.6h-2.4V23H3.4V9.6H1ZM7 10.4V23h10V10.4Z"/><circle cx="12" cy="13.6" r="2.2"/><path d="M8.8 23v-2.4c0-2.5 1.2-3.9 3.2-3.9s3.2 1.4 3.2 3.9V23Z"/>',
