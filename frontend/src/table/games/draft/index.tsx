@@ -5,6 +5,7 @@ import { blinks } from '../../magic/strikes';
 import { DoorTop, Picture } from './door';
 import { Ending } from './Ending';
 import { intro } from './intro';
+import lesson from './lesson.json';
 import { uses, withSigns } from './manual';
 import { diningCar } from './match';
 import { learn, runOf } from './run/api';
@@ -42,6 +43,7 @@ export default defineGame<MagicBoard>({
   DoorTop,
   Run: RunPage,
   learn,
+  lesson, // over the first match of the draft that the tutorial was
   after: (page) => (page.run ? { to: runOf(page.run), word: 'Back to the table' } : null),
   wiki: true,
   signs: withSigns,

@@ -102,7 +102,10 @@ function Framed({ table, game, pace, setPace }: { table: Table; game: GameModule
   const go = useTurning();
   const page = table.page!;
   const [panel, setPanel] = useState<Panel>(null);
-  const [lesson, setLesson] = useState(() => (game.lesson && !page.watch && lessonAt(game.id) === page.id ? game.lesson : null));
+  const [lesson, setLesson] = useState(() => {
+    const at = lessonAt(game.id);
+    return game.lesson && !page.watch && at && (at === page.id || at === page.run) ? game.lesson : null; // `run`: the draft that was the tutorial
+  });
   const [opens] = useState(() => !!lesson && table.steps.filter((s) => s.by === 'you').length <= (lesson.before?.length ?? 0)); // a lesson's first moves are made before the board is seen
   const [ended, setEnded] = useState<'no' | 'told' | 'aside' | 'again'>('no');
   const { busy, failed, open } = useOpening();
