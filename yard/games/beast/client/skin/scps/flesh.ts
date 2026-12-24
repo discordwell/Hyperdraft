@@ -7,7 +7,7 @@ import { join } from '../../../../../packages/shell/src/cinema/shared.ts';
 // them is laid once for all of its kind (`sculpt`), with the shade in its creases, the bones each place hangs on and the way its hair
 // lies there. Its poses are points in the room (`Bones`): a bone goes from one of them to another, so whatever stands, runs or falls
 // is a list of places, and one way of standing goes over into another by them. On the skin there is wet, fur, or locks of long hair.
-const { sin, cos, PI, abs, min, max, hypot, floor, sqrt, exp, sign } = Math;
+const { sin, cos, PI, abs, min, max, hypot, floor, sqrt, exp } = Math;
 
 export type V3 = readonly [x: number, y: number, z: number];
 export type Rgb = readonly [red: number, green: number, blue: number];
@@ -277,18 +277,6 @@ export const moved = <N extends string>(a: Stand<N>, by: Partial<Record<N, V3>>)
 export const shifted = <N extends string>(a: Stand<N>, [x, y, z]: V3, names: readonly N[] = Object.keys(a) as N[]): Stand<N> => {
   const out: Record<N, V3> = { ...a };
   for (const n of names) { const p = a[n]; out[n] = [p[0] + x, p[1] + y, p[2] + z]; }
-  return out;
-};
-/** Points turned about one of them, in the plane of the picture. */
-export const swung = <N extends string>(a: Stand<N>, about: V3, by: number, names: readonly N[]): Stand<N> => {
-  const out: Record<N, V3> = { ...a }, c = cos(by), s = sin(by);
-  for (const n of names) { const p = a[n], x = p[0] - about[0], y = p[1] - about[1]; out[n] = [about[0] + x * c - y * s, about[1] + x * s + y * c, p[2]]; }
-  return out;
-};
-/** And about a line that stands up through one of them. */
-export const spun = <N extends string>(a: Stand<N>, about: V3, by: number, names: readonly N[] = Object.keys(a) as N[]): Stand<N> => {
-  const out: Record<N, V3> = { ...a }, c = cos(by), s = sin(by);
-  for (const n of names) { const p = a[n], x = p[0] - about[0], z = p[2] - about[2]; out[n] = [about[0] + x * c + z * s, p[1], about[2] - x * s + z * c]; }
   return out;
 };
 /** Where the joint between two bones is, `one` and `two` long, from `a` to `b`, pushed out toward `out`. */
@@ -681,7 +669,3 @@ export class Spring {
 }
 /** A knock that dies away: 1 at 0, there and back `beats` times a second. */
 export const rings = (t: number, beats: number, dies: number): number => (t < 0 ? 0 : exp(-t * dies) * cos(t * beats * 2 * PI));
-export const signed = (x: number, p: number): number => sign(x) * abs(x) ** p;
-/** A geometry several of a kind have. */
-export const shared = (name: string, make: () => THREE.BufferGeometry): THREE.BufferGeometry => { let g = SHAPED.get(name); if (g === undefined) SHAPED.set(name, (g = make())); return g; };
-export { join };

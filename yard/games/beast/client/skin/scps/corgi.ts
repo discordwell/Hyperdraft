@@ -152,7 +152,7 @@ const gallops = (beat: number): Stand<P> => {
 };
 
 // ---- what it wears and carries -----------------------------------------------------------------------------------------
-const nose_ = coat(0x14100f, .3, .02, .8), iris = coat(0x3d2110, .35, .05), pupil = coat(0x0b0706, .45, .01), glint = coat(0xffffff, 0, .95), rim = coat(0x130d0a, .1, .01), tongue = coat(0xc25c66, .3, .06, .5), groove = coat(0x9c4450, .1, .04), ivory = coat(0xe6dabd, .2, .08), nail = coat(0x8f7e63, .35, .03, .8);
+const iris = coat(0x3d2110, .35, .05), pupil = coat(0x0b0706, .45, .01), glint = coat(0xffffff, 0, .95), rim = coat(0x130d0a, .1, .01), tongue = coat(0xc25c66, .3, .06, .5), groove = coat(0x9c4450, .1, .04), ivory = coat(0xe6dabd, .2, .08), nail = coat(0x8f7e63, .35, .03, .8);
 const band = coat(0x3f3c2d, -.75, .03, -.2), stitch = coat(0x9a916f, -.6, .04), iron = coat(0x8d9296, .72, .02, .3);
 const barkOf = [coat(0x5c5140, -.7, .02), coat(0x6d6450, -.7, .02), coat(0x4a5130, -.7, .02)] as const, cone = coat(0x3a2517, -.4, .02);
 const LEAVES = [0x7f9a35, 0x97a83c, 0x5f7d2c, 0xb0ad45].map(c => coat(c, .06, .07, .2));
