@@ -160,10 +160,10 @@ describe("a thing with a meaning opens its page on a click (LN496)", () => {
 
 describe("a card held that takes no foe (LN503, LN508)", () => {
   afterEach(() => drags.set(null));
-  const places = (html: string) => tagsWith(html, "data-card-zone").filter((t) => t.includes('data-card-zone="line"'));
   it("lights her and opens its place on the line while it is dragged", () => {
     const s = lay(fightOf(game, fightKey("a1-first-boots"), STARTER), ["ollie", "ollie", "brace", "brace", "boneless"], []);
     const uid = handUid(s, "ollie");
+    const places = (html: string) => tagsWith(html, "data-card-zone").filter((t) => t.includes('data-card-zone="line"') && t.includes(`data-card-uid="${uid}"`));
     expect(playsOf(client.engine.legal(client.engine.observe(s)), uid)[0]!.target).toBeNull();
     expect(fightOn(s, desk())).not.toContain("data-drop-lit");
     expect(fightOn(s, desk())).toContain('data-her-light="false"');

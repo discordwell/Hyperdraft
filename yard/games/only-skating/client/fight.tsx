@@ -51,8 +51,8 @@ import type { Lifts } from "./hand-on.ts";
 import { HAND_PLACE, liftedFrom, useHandOn } from "./hand-on.ts";
 import { SCUFFED } from "./scuffed.tsx";
 import type { Gets, LineChip } from "./kerb-line.tsx";
-import { CarriedLine, Line } from "./kerb-line.tsx";
-import { Carried, HerLight, inTheAir, lineInTheAir, stands, teaches } from "./hand-moves.tsx";
+import { Line, LineHeld } from "./kerb-line.tsx";
+import { Carried, HerLight, inTheAir, stands, teaches } from "./hand-moves.tsx";
 import { laidW } from "./hand-row.ts";
 export { RAISED } from "./hand-moves.tsx";
 import { handCard, useHandKeys } from "./hand-keys.ts";
@@ -83,7 +83,7 @@ import { FallenWords, FoePlate, walksOff } from "./fallen.tsx";
 import { FightKerb } from "./kerb-fight.tsx";
 import { kerbFalls } from "./kerb.tsx";
 import { BlowMarks, FourLit, LandingCount, chestIn } from "./sum.tsx";
-import { KIND_NAME, LINE_UID, NextIn, asksFirst, landingAt, landings, lineFace, nextAt, offSign, outOf, skateEnd, speaksOfGrip } from "./line.tsx";
+import { KIND_NAME, NextIn, asksFirst, landingAt, landings, nextAt, offSign, outOf, skateEnd, speaksOfGrip } from "./line.tsx";
 import type { Stamp } from "./line.tsx";
 import { HandStamp, NOTHING } from "./line.tsx";
 import type { HeldTo } from "./takes.tsx";
@@ -657,7 +657,7 @@ export function Fight(props: Props) {
   const dragged = useSyncExternalStore(drags.subscribe, draggedFromHand, draggedFromHand);
   const lineHeld = useSyncExternalStore(drags.subscribe, draggingLine, draggingLine);
   const over = useSyncExternalStore(drags.subscribe, dragOver, dragOver);
-  const air = useSyncExternalStore(drags.subscribe, inTheAir, inTheAir), lineAway = useSyncExternalStore(drags.subscribe, lineInTheAir, lineInTheAir);
+  const air = useSyncExternalStore(drags.subscribe, inTheAir, inTheAir);
   const [overFoe, setOverFoe] = useState<number | null>(null);
   /** She points at riding on, or at landing on the place's thing. */
   const [asksRide, setAsksRide] = useState(false), [asksThing, setAsksThing] = useState(false);
@@ -860,7 +860,7 @@ export function Fight(props: Props) {
       })}
       {takes !== null && <Asked onAsk={setAsksStage}><StageTake card={aimName} actionKey={takes} rect={l.stage} touch={false} says={teach} /></Asked>}
       <OverStage takes={takes} act={act}>
-      {mech !== null && <Line line={mech.line} lies={l.line} k={l.u} then={lineThen} gets={gets} same={looksAt} on={landedOn(o.turn, asked)} cards={laidChips(mech.line, o, m.wiped ?? [], dealt ? lineThen : null)} turn={o.turn} dealt={dealt} land={act} blocked={blocked} takes={onHer} away={lineAway} />}
+      {mech !== null && <Line line={mech.line} lies={l.line} k={l.u} then={lineThen} gets={gets} same={looksAt} on={landedOn(o.turn, asked)} cards={laidChips(mech.line, o, m.wiped ?? [], dealt ? lineThen : null)} turn={o.turn} dealt={dealt} land={act} blocked={blocked} takes={onHer} />}
       {mech !== null && <Owes debt={mech.debt} then={would?.then.debts ?? null} px={17} at={{ left: l.hero.feet.x + l.hero.height * 0.5, bottom: box.size.h - l.kerb.y + 6 * l.u }} />}
       {mech !== null && <PlaceSign key={trick?.key ?? "none"} line={mech.line} place={wayOf(String(enc.case.id)) ?? enc.case.name} lit={trick !== null && wouldDo(o.turn, trick)} then={would?.then.spot} price={costs.place} paid={m.paid ?? null} box={box} l={l} fresh={fresh} card={(uid) => cardSeen(o, uid)} />}
       <div data-goes="all-out" style={{ display: "contents" }}>
@@ -994,19 +994,19 @@ export function Fight(props: Props) {
       <Asked onAsk={setAsksRide}>
         <RideOn form="desk" turn={m.obs?.turn ?? null} name={name} price={m.obs?.turn?.sticker == null ? undefined : costs.prices.get(m.obs.turn.sticker)} parts={costs.tail} thing={thing} block={enc.block} open={(mech?.line.cards.length ?? 0) > 0} lead={mech?.line.lead ?? null} offSign={offSign(mech?.line ?? null, false)} choosing={choice === null ? null : { says: choiceWords(choice), left: choice.remaining, done }} asked={asksFirst(mech?.line ?? null)} over={m.obs?.screen.view !== "encounter"} playing={theirs || (enc.pending !== null && choice === null)} hp={m.obs?.run.hp ?? null} />
       </Asked>
+      {mech !== null && <LineHeld line={mech.line} cards={() => laidChips(mech.line, o, [], null)} l={l} wide={box.size.w} strong={over !== null && mark(over)?.strong === true} />}
       <DragLayer
         faceOf={(uid) => {
-          if (uid === LINE_UID) return mech === null ? null : lineFace(mech.line);
           const h = held.hand.find((x) => x.uid === uid);
           return h === undefined ? null : shows(h).drawn;
         }}
         draw={(face, w, h) => {
-          const p = face.uid === LINE_UID ? undefined : lies.row.spots[0];
+          const p = lies.row.spots[0];
           const own = p === undefined ? { w, h } : { w: laidW(p), h: SLOT_MOST.h };
           return (
             <Carried w={w} h={h} own={own}>
-              {p === undefined ? mech !== null && <CarriedLine line={mech.line} cards={laidChips(mech.line, o, [], null)} on={landedOn(o.turn, asked)} k={l.u} strong={over !== null && mark(over)?.strong === true} /> : <HandFace face={face} w={own.w} h={own.h} kindWord={false} upright counts={mech?.line.worn[String(inTheAir())]} />}
-              {p !== undefined && dragged !== null && would !== null && <CarriedSays now={would.now} then={would.then} strong={onHer?.strong === true} phone={false} />}
+              <HandFace face={face} w={own.w} h={own.h} kindWord={false} upright counts={mech?.line.worn[String(inTheAir())]} />
+              {dragged !== null && would !== null && <CarriedSays now={would.now} then={would.then} strong={onHer?.strong === true} phone={false} />}
             </Carried>
           );
         }}

@@ -345,13 +345,18 @@ export function costWith(w: Would | null, uid: number): number | null {
   return typeof then === "number" && then !== now ? then : null;
 }
 
+/** What this end would come to once the card is played, whether it is there now or not; null where there is none then, or nothing of it can be known. */
+export function endWith(w: Would, key: string): EndNumbers | null {
+  const then = w.then.ends[key];
+  return then === undefined || then === UNSURE ? null : then;
+}
+
 /**
  * What a landing on this foe would come to once the card is played, where the line is empty and none stands under his health
  * yet; null where there is none then either, or nothing of it can be known.
  */
 export function landsWith(w: Would | null, key: string): EndNumbers | null {
-  const then = w === null || w.now.ends[key] !== undefined ? undefined : w.then.ends[key];
-  return then === undefined || then === UNSURE ? null : then;
+  return w === null || w.now.ends[key] !== undefined ? null : endWith(w, key);
 }
 
 /** The end of this key with the card played: undefined where nothing is looked at, null where the card takes it away. */

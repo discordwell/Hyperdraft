@@ -30,8 +30,8 @@ const SPRING = { duration: 160, easing: "cubic-bezier(.2, .9, .3, 1.15)" } as co
 const OWN_LAYER = { willChange: "transform" } as const;
 
 /** The way home of a card nothing took, from the middle of where it was let go to the middle of its place, at its place's size (theme/css.ts `yard-home`). */
-const homeward = (from: DragBack, to: Rect): CSSProperties =>
-  ({ "--home-x": `${to.x + to.w / 2 - from.x - from.w / 2}px`, "--home-y": `${to.y + to.h / 2 - from.y - from.h / 2}px`, "--home-size": to.w / from.w, "--home-begins": from.begins }) as CSSProperties;
+export const homeward = (from: Omit<DragBack, "id">, to: Rect): CSSProperties =>
+  ({ animation: `yard-home ${from.ms}ms cubic-bezier(.3, .1, .2, 1) both`, "--home-x": `${to.x + to.w / 2 - from.x - from.w / 2}px`, "--home-y": `${to.y + to.h / 2 - from.y - from.h / 2}px`, "--home-size": to.w / from.w, "--home-begins": from.begins }) as CSSProperties;
 
 /**
  * `sizeAt`: the size a held card takes over a place that is not its own size (a board's slot smaller than a hand card),
@@ -76,7 +76,7 @@ export function DragLayer(props: { readonly faceOf: (uid: number) => CardFace | 
         </div>
       )}
       {back !== null && back.home !== null && backFace !== null && (
-        <div key={back.id} data-drag-back={back.uid} aria-hidden="true" style={{ position: "absolute", left: back.x, top: back.y, zIndex: "var(--z-flight)", pointerEvents: "none", animation: `yard-home ${back.ms}ms cubic-bezier(.3, .1, .2, 1) both`, ...homeward(back, back.home) }}>
+        <div key={back.id} data-drag-back={back.uid} aria-hidden="true" style={{ position: "absolute", left: back.x, top: back.y, zIndex: "var(--z-flight)", pointerEvents: "none", ...homeward(back, back.home) }}>
           {draw(backFace, back.w, back.h)}
         </div>
       )}

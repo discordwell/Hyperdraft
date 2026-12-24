@@ -57,8 +57,12 @@ export const TOP = { edge: 8, foot: 48 } as const;
 const HER_TALLEST = 1.12;
 /** A foe's part of the stone, PLATE_W wide or as wide as its chips ask, inside its own part of the width. */
 const PLATE_W = 170;
-/** And the least of it one of a crowd has where they have the room: three figures of health and a shield beside them, and a price of three figures on LAND. */
-const PLATE_HOLDS = 70;
+/**
+ * The least of it each has where all of them have the room: LAND in letters with a price of three figures (land.tsx
+ * `landWide`). Regression (2026-12-24, the first lesson by thumb): of two who stood near each other the strips had LAND's
+ * sign alone, which she had not been told yet.
+ */
+const PLATE_HOLDS = 102;
 /** What a foe will do, over his head (../does.tsx), in px of the page as drawn: his splash's height and a deed's, the same where a crowd stands, and how far they reach to a side. */
 export const OVER_HEAD = { splash: 43, deed: 28, crowd: 27, gap: 3, half: 44 } as const;
 /** How far a foe's head reaches to a side, as a share of his height: an intent beside it ends there. */
@@ -322,7 +326,7 @@ function laidOut(box: DesignBox, foes: readonly LaidFoe[], place: FightPlace, pe
   const stoneY = kerb.y + kerb.iron;
   // A foe's plate stands under its feet, inside its own part of the width between its neighbours' feet.
   const order = [...placed].sort((a, b) => a.x - b.x);
-  const apart = foes.length >= CROWDED ? 3 : PHONE.gap;
+  const apart = foes.length > 3 ? 3 : PHONE.gap;
   // Each one's intent stands on his head, over what stands at his feet; every second one of a crowd's a row under the lower
   // of its neighbours'.
   const heads = new Map(foes.map((f) => [f.uid, f.head ?? 1]));

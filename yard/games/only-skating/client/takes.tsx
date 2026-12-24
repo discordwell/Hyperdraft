@@ -94,12 +94,10 @@ export function CarriedSays(props: { readonly now: Numbers; readonly then: Numbe
 
 /** How far over a finger what it carries hangs, so that it is seen. */
 const OVER_FINGER = 16;
-/** Something large taken up as something small (her line, whose strips lie together as they are carried): held at the same share of it, or over the finger. */
-export function takenAs(large: Rect, by: Lifts, size: { readonly w: number; readonly h: number }): Rect {
+/** Something large taken up as something small (her line, whose strips lie together as they are carried): its middle at the mouse, or over the finger. */
+export function takenAs(by: Lifts, { w, h }: { readonly w: number; readonly h: number }): Rect {
   const p = designPoint(by.clientX, by.clientY);
-  if (by.pointerType !== "mouse") return { ...size, x: p.x - size.w / 2, y: p.y - size.h - OVER_FINGER };
-  const share = (n: number, from: number, long: number): number => (long <= 0 ? 0.5 : Math.min(1, Math.max(0, (n - from) / long)));
-  return { ...size, x: p.x - share(p.x, large.x, large.w) * size.w, y: p.y - share(p.y, large.y, large.h) * size.h };
+  return { x: p.x - w / 2, y: p.y - (by.pointerType === "mouse" ? h / 2 : h + OVER_FINGER), w, h };
 }
 
 /** Lies in its place already, and is not there yet. */

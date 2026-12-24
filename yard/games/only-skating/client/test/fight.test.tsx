@@ -45,7 +45,7 @@ import { KIND_FOR, LINE_UID, SKATE_WITH_HER } from "../line.tsx";
 import { blessingsOf } from "../../mechanics/debt/blessings.ts";
 import { debtTuning } from "../../mechanics/debt/tuning.ts";
 import { stands } from "../hand-moves.tsx";
-import { SCUFF_SHARE, TAIL, intentOf, layoutOf, placeIn, saidRect, scaleOf } from "../table.tsx";
+import { SCUFF_SHARE, TAIL, encounterOf, intentOf, layoutFor, layoutOf, placeIn, saidRect, scaleOf } from "../table.tsx";
 import { perchOf } from "../phone/table.ts";
 import { handBoxes, lookedAtBox } from "./hand-boxes.ts";
 import { turnOf } from "../turn.tsx";
@@ -580,6 +580,30 @@ describe("a landing mark", () => {
     } finally {
       drags.set(null);
     }
+  });
+
+  // Regression (2026-12-24, somebody who had read every sign for an evening): dragged, the line was a white lens 640 px wide with half the word LINE in it, across the legs of whom she aimed at, and showed no sum.
+  it.each([[1728, 934], [1440, 800], [844, 390]] as const)("lies in the air as its tricks and its total: over one of them on the iron under his feet, at %i by %i", (w, h) => {
+    const s = troopersWithALine(), enc = encounterOf(engine.observe(s))!, fits = boxFor({ w, h }, h < 500 ? "phone" : "desk"), l = layoutFor(fits.ok ? fits.box : boxes[0]!.box, enc), foe = enc.enemies.at(-1)!, his = l.foes.find((f) => f.uid === foe.uid)!.plate;
+    const held = (x: number, y: number, over: string | null) => {
+      drags.set({ uid: LINE_UID, from: ZONE.line, x, y, grab: { x: 100, y: 20 }, w: 200, h: 40, over });
+      try {
+        const m = page(s, [w, h]), at = m.slice(m.indexOf("data-drag-ghost=")), n = (r: RegExp): number => Number(r.exec(at)![1]);
+        return { m, total: tagsWith(m, "data-held-total")[0]!.value, x: n(/translate:(-?[\d.]+)px 0/), y: n(/translate:0 (-?[\d.]+)px/), w: n(/;width:([\d.]+)px/), h: n(/;height:([\d.]+)px/) };
+      } finally {
+        drags.set(null);
+      }
+    };
+    const on = held(his.x + 10, l.foes[0]!.feet.y - 60, `e${foe.uid}`);
+    expect(on.total).toBe(String(turnOf(s)!.ends.find((e) => e.foe === foe.uid)!.deals));
+    expect(on.y).toBeGreaterThanOrEqual(l.kerb.y);
+    expect(on.y + on.h).toBeLessThanOrEqual(l.kerb.y + l.kerb.iron);
+    if (his.x + his.w / 2 + on.w / 2 < w - 4) expect(on.x + on.w / 2).toBeCloseTo(his.x + his.w / 2, 0);
+    expect(on.w).toBeLessThan(w * 0.25);
+    // Over her side of the street its middle is at the pointer.
+    const off = held(w * 0.25, h * 0.3, null);
+    expect([off.x + off.w / 2, off.y + off.h / 2]).toEqual([expect.closeTo(w * 0.25, 0), expect.closeTo(h * 0.3, 0)]);
+    expect(page(s, [w, h])).not.toContain("data-held-total");
   });
 
   // LN509 (2026-12-19): a line that lands four tricks of one kind is an Ultimate, a named thing with its own star, which stands before the line's total (the owner's sheet, 2026-12-24).
