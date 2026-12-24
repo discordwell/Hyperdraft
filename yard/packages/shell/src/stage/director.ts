@@ -1276,10 +1276,10 @@ export class Director {
     return r === undefined || this.ground === null ? 0 : r.slot.at(t) + r.side * r.lunge.at(t) - r.slot.final();
   }
 
-  /** How far a blow has it thrown off where its feet stood, px to the right: where it lies by, when that blow ended it. */
-  thrown(who: FigureId, t: number): number {
+  /** How far the blow that has struck it throws it off where its feet stood, px to the right, all of the way as soon as it sets out: where it lies by, when that blow ended it. */
+  thrown(who: FigureId): number {
     const r = this.rigs.get(who);
-    return r === undefined ? 0 : -r.side * r.knock.at(t);
+    return r === undefined ? 0 : -r.side * r.knock.final();
   }
 
   /** The rig at `t`, carried by the figure it rides on (StageFigure.rides): every move its carrier makes from its place moves it too. */

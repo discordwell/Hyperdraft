@@ -276,7 +276,7 @@ export function makeStage(style:Cinema) {
       end.ask();
     });
     update.current();
-    latest.current.onApi({ready:async () => { await Promise.all(scene.coming()); draw(); },probe:()=>{ end.settle(); return facts; },draw,travelled:()=>travelled,drawnAt:(who)=>{ const f = facts.figures.find((x)=>x.id===who); return f?.box ? {x:f.x,y:f.y,w:f.box.w,strays:director.strays(who,driver.time.now()),thrown:director.thrown(who,driver.time.now())} : null; }});
+    latest.current.onApi({ready:async () => { await Promise.all(scene.coming()); draw(); },probe:()=>{ end.settle(); return facts; },draw,travelled:()=>travelled,drawnAt:(who)=>{ const f = facts.figures.find((x)=>x.id===who); return f?.box ? {x:f.x,y:f.y,w:f.box.w,strays:director.strays(who,driver.time.now()),thrown:director.thrown(who)} : null; }});
     clock.loop(() => {
       if (!active) return false;
       if (graphics.gone()) { fail(true); return false; }
