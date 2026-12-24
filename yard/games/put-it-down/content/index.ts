@@ -45,9 +45,7 @@ export const book: Book<Mine> = {
   },
   gold: { start: MORNING, won: { fight: [0, 0], hard: [0, 0], boss: [0, 0] } },
   own: () => ({ late: false, floor: 0 }),
-  won(w, { rank, result }) {
-    // One of two, as on a landing: a single one was handed over, and was often of no use to the deck (a stranger, 12-24: "no use at all to my deck, no choice").
-    if (rank === "hard") w.offerArtifact("find");
+  won(w, { result }) {
     w.spend("events", Math.min(w.s.gold, result.turns * TURN_MINUTES));
     w.s.own.late = w.s.gold === 0;
     // The cake slid off.
@@ -67,7 +65,7 @@ export const book: Book<Mine> = {
     price: { card: { common: 20, uncommon: 30, rare: 45 }, artifact: 50, vary: 0.1, sale: 0.5 },
     shelf: { common: 2, uncommon: 2, rare: 1, artifacts: 1, build: { n: 1, odds: { common: 1, uncommon: 1 } } }, removal: { price: 20, more: 10 },
   },
-  artifacts: ARTIFACTS, prizes: { find: 2, instead: [{ v: "gold", n: 30 }] },
+  artifacts: ARTIFACTS, prizes: { find: 1, hard: true, instead: [{ v: "gold", n: 30 }] },
   // Nobody home. What is done there takes its minutes and can be done as often as the morning lasts: only going on leaves.
   rest: [{ id: "down", does: [{ v: "pay", n: 20 }, { v: "heal", n: 3 }] }, { id: "tune", does: [{ v: "pay", n: 30 }, { v: "upgrade", n: 1 }] }, { id: "cake", does: [{ v: "upgrade", n: 3 }] }],
   places: {

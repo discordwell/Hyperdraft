@@ -214,8 +214,7 @@ export const engine: Engine<Shape> = {
   starts,
   variantOf: () => null,
   newRun: ({ seed, difficulty }) => run.newRun({ seed, difficulty }),
-  // A hard floor gives a thing for the lid by the game's own rule (content/index.ts `won`), and the map says so as it does of what the run pays.
-  observe: (s) => ((o) => ({ ...o, chart: { ...o.chart, stops: o.chart.stops.map((x) => (x.kind === "hard" && x.pays !== null ? { ...x, pays: { ...x.pays, artifact: true } } : x)) } }))(run.observe(s)),
+  observe: (s) => run.observe(s),
   legal: (o) => o.legal.map((action): Legal<Shape> => ({ key: action.key as ActionKey, action })),
   step(s, key) {
     const action = run.legal(s).find((a) => a.key === key);
