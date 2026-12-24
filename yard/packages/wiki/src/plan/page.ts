@@ -137,7 +137,9 @@ const lower = (s: string): string => s.slice(0, 1).toLowerCase() + s.slice(1);
 const plural = (s: string): string => (/(?:s|x|ch|sh)$/.test(s) ? `${s}es` : `${s}s`);
 
 function crewList(plan: RunPlan, act: Act, frame: PlanFrame, rich: (s: string) => string): string {
-  const rows = plan.stops.flatMap((s) => {
+  // Whom one plans for first: the bosses, then the hard fights, then the rest as they come (asked for on 2026-12-24).
+  const order = (["boss", "hard"] as const).flatMap((as) => plan.stops.filter((s) => s.as === as));
+  const rows = [...new Set([...order, ...plan.stops])].flatMap((s) => {
     const who = act.who?.[s.id] ?? [];
     return who.length === 0 ? [] : [`<dt>${mark(s)}${esc(s.name)}</dt><dd>${whoList(plan, who, frame, rich)}</dd>`];
   });
@@ -324,7 +326,7 @@ function listView(plan: RunPlan, kind: Kind, frame: PlanFrame, rich: (s: string)
     const cells = o === undefined ? `<p class="pl-from">${esc(t.from ?? W.own.none)}</p>` : `<div class="pl-chance">${sale ? `<p>${W.sale}. ${W.seen}:</p>` : ""}<div class="pl-ends">${o.ends.map((c, i) => `<span><small>${esc(endWord(plan, i))}</small><b data-end="${i}">${esc(said(c))}</b></span>`).join("")}</div></div>`;
     const picture = art(t), odds = oddsOf(t);
     return `<li class="pl-row" id="${esc(t.id)}" data-id="${esc(t.id)}"${sale ? " data-sale" : ""}${odds === undefined ? "" : ` data-odds="${odds}"`} data-name="${esc(t.name)}" data-rarity="${esc(t.rarity ?? "")}" data-rank="${rank(t)}" data-find="${esc(`${t.name} ${t.forms.map((f) => f.text).join(" ")} ${t.rarity ?? ""}`.toLowerCase())}">
-<div class="pl-name">${picture === "" ? "" : `<span class="pl-pic">${picture}</span>`}<span><b>${href === null ? esc(t.name) : `<a href="${esc(href)}">${esc(t.name)}</a>`}</b>${t.rarity === undefined || t.rarity === "" ? "" : `<small>${esc(cap(t.rarity))}</small>`}</span></div>
+<div class="pl-name">${picture === "" ? "" : `<span class="pl-pic">${picture}</span>`}<span><b>${href === null ? esc(t.name) : `<a href="${esc(href)}">${esc(t.name)}</a>`}</b>${t.rarity === undefined || t.rarity === "" ? "" : `<small>${esc(cap(t.rarity))}</small>`}${o === undefined || t.hidden === true ? "" : `<button type="button" class="pl-press pl-take" data-pick="${esc(t.id)}" aria-pressed="false">${W.pick}</button>`}</span></div>
 <div class="pl-forms${wide < most ? " pl-levels" : ""}" style="--f:${wide}">${forms}${wide < most && t.forms.length > 1 ? `<span class="pl-step pl-higher">${esc(steps[1] ?? "")}</span>` : ""}</div>
 ${cells}${o === undefined ? "" : `<div class="pl-more">${sources(plan, o.from)}${t.from === undefined ? "" : `<p>${esc(t.from)}</p>`}</div>`}</li>`;
   };
@@ -399,6 +401,7 @@ ${sprite(plan)}
 <div class="pl-pick"><p><b class="pl-picked">${esc(pick?.name ?? "")}</b> <small class="pl-only"${its?.sold === true ? "" : " hidden"}>${W.sale}</small></p><div class="pl-key"><button type="button" class="pl-press" data-count="free" aria-pressed="true">${W.free}</button><button type="button" class="pl-press" data-count="seen" aria-pressed="false">${W.seen}</button>${taken}</div><label><span class="vh">Another</span><input class="pl-type" list="pl-names" placeholder="Pick a ${esc(lists.map((k) => k.one).join(" or a "))}"></label><datalist id="pl-names">${names.map((t) => `<option value="${esc(t.name)}"></option>`).join("")}</datalist></div>
 <div class="pl-bars">${its === undefined ? "" : stripHtml(plan, usualRoute(plan), its.along, its.sold ? "seen" : "free")}</div>
 </section>
+<div class="pl-picks" hidden><span>${W.end}</span><span class="pl-chips"></span></div>
 </div>
 ${first.map(part).join("\n")}
 <div class="pl-tip" role="tooltip" hidden></div>

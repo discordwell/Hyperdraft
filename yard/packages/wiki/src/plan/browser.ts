@@ -9,12 +9,12 @@ import { alike, standsAt } from "./odds.ts";
 import type { RunPlan } from "./plan.ts";
 import { beside, serve } from "./reckon.ts";
 import type { Job } from "./reckon.ts";
-import { barSays, firstPick, got, passedSays, shortOf, stripHtml } from "./strip.ts";
+import { barSays, esc, firstPick, got, much, passedSays, shortOf, stripHtml } from "./strip.ts";
 import type { Share, Usual } from "./strip.ts";
 
 type Way = string[][];
-/** `aim`: the deck he had open, by name. `pick`: what a page before 2026-12-24 kept, though he had picked nothing. */
-type Kept = { way?: Way; picks?: string[]; aim?: string; pick?: string; seen?: boolean };
+/** `aim`: the deck he had open, by name; `picked`: the things he picked beside it. */
+type Kept = { way?: Way; picked?: string[]; aim?: string; seen?: boolean };
 
 function start(root: HTMLElement, script: string): void {
   const written = root.querySelector("#pl-data")!.textContent!;
@@ -33,7 +33,7 @@ function start(root: HTMLElement, script: string): void {
   })();
   const keep = (): void => {
     try {
-      localStorage.setItem(KEY, JSON.stringify({ way, picks, aim: aims[aim]?.name, seen }));
+      localStorage.setItem(KEY, JSON.stringify({ way, picked, aim: aims[aim]?.name, seen }));
     } catch {
       // A browser that keeps nothing starts from the usual way each time.
     }
@@ -52,13 +52,15 @@ function start(root: HTMLElement, script: string): void {
   let seen = kept.seen === true;
   const offered = plan.things.filter((t) => t.hidden !== true && group(t.id) !== undefined);
   const onOffer = (ids: readonly string[]): string[] => ids.filter((id) => offered.some((t) => t.id === id));
-  // What the strip counts: the things of the deck he has open, or the one he picked. It starts on what he picked last, else
-  // where the build left it, which is on nothing where there are decks to go for.
+  // What he goes for: a deck, any things beside it, or both. The strip counts them all; with nothing picked it stays where
+  // the build left it, on one thing, or on none where there are decks to go for.
   const aims = plan.aims ?? [];
   const aimed = new Set(aims.flatMap((a) => a.things));
   let aim = aims.findIndex((a) => a.name === kept.aim);
-  let picks = onOffer(aims[aim]?.things ?? (kept.aim === undefined ? kept.picks : undefined) ?? []);
-  if (aims.length === 0 && picks.length === 0) picks = onOffer([kept.pick ?? "", firstPick(plan, (id) => group(id) !== undefined)?.id ?? ""]).slice(0, 1);
+  let picked = onOffer(kept.picked ?? []);
+  const first = aims.length > 0 ? [] : onOffer([firstPick(plan, (id) => group(id) !== undefined)?.id ?? ""]);
+  const goesFor = (): readonly string[] => ((ids) => (ids.length > 0 ? ids : first))([...new Set([...onOffer(aims[aim]?.things ?? []), ...picked])]);
+  let counted = goesFor();
 
   // Things no draw tells apart have one chance, worked out once for each way.
   function groups(): Map<string, readonly string[]> {
@@ -96,7 +98,7 @@ function start(root: HTMLElement, script: string): void {
   function wanting(): readonly Job[] {
     const form = openList(), found = form === null ? [] : foundIn(form);
     const ids = found.map((r) => r.dataset["id"]!);
-    const each = [...(strip === null ? [] : picks), ...ids.filter((id) => aimed.has(id)), ...ids].flatMap((id) => group(id)?.slice(0, 1) ?? []);
+    const each = [...(strip === null ? [] : counted), ...ids.filter((id) => aimed.has(id)), ...ids].flatMap((id) => group(id)?.slice(0, 1) ?? []);
     return [...[...new Set(each)].map((id) => [id]), ...(ids.length < 2 ? [] : [ids])].filter((of) => !worked.has(together(of))).map((of) => ({ of, way }));
   }
 
@@ -106,28 +108,40 @@ function start(root: HTMLElement, script: string): void {
   const tip = one(".pl-tip")!;
   /** A thing's row in its list; a deck shows another of it, which has no address. */
   const rowOf = (id: string): HTMLElement | null => root.querySelector<HTMLElement>(`.pl-row[id][data-id="${CSS.escape(id)}"]`);
+  /** A name the page keeps shut stands in its row alone. */
+  const nameOf = (id: string): string => plan.things.find((t) => t.id === id)!.name || rowOf(id)!.dataset["name"]!;
   /** One that is only sold is never his to take, so its number is how often he sees it, and the strip says so. */
   const sold = (id: string): boolean => plan.usual.sold.includes(group(id)?.[0] ?? "");
-  /** The shares of what he picked, of several their mean; none till each of them is worked out. */
-  function shares(): readonly Share[] | undefined {
-    const each = picks.map(points);
+  /** The shares of some things, of several their mean; none till each of them is worked out. */
+  function shares(of: readonly string[] = counted): readonly Share[] | undefined {
+    const each = of.map(points);
     const mean = (at: number, by: keyof Share): number => each.reduce((n, p) => n + p![at]![by], 0) / each.length;
     return each.length === 0 || each.some((p) => p === undefined) ? undefined : each[0]!.map((_, i) => ({ free: mean(i, "free"), seen: mean(i, "seen") }));
   }
   function paintStrip(): void {
-    const p = shares(), [first = ""] = picks;
-    if (strip === null || (picks.length > 0 && p === undefined)) return;
+    const p = shares(), n = counted.length, several = (aim >= 0 ? 1 : 0) + picked.length > 1;
+    if (strip === null || (n > 0 && p === undefined)) return;
     delete strip.dataset["old"];
-    root.dataset["picked"] = String(picks.length);
-    // A name the page keeps shut stands in its row alone.
-    const name = aim >= 0 ? shortOf(aims[aim]!.name) : first === "" ? "" : plan.things.find((t) => t.id === first)!.name || rowOf(first)!.dataset["name"]!;
+    root.dataset["picked"] = String(n);
+    const name = several ? `${n} picked` : aim >= 0 ? shortOf(aims[aim]!.name) : n === 0 ? "" : nameOf(counted[0]!);
     one(".pl-picked")!.textContent = name;
     // On a phone it stands in the field he picks another by, for the two take a line each (look.ts).
     if (type !== null) type.placeholder = name !== "" && matchMedia("(max-width: 640px), (max-height: 480px)").matches ? name : asks;
-    const ware = picks.length === 1 && sold(first);
+    const ware = n === 1 && sold(counted[0]!);
     one(".pl-only")!.hidden = !ware;
     markRow();
-    strip.innerHTML = p === undefined ? "" : stripHtml(plan, way, p, seen || ware ? "seen" : "free", picks.length);
+    strip.innerHTML = p === undefined ? "" : stripHtml(plan, way, p, seen || ware ? "seen" : "free", n);
+    paintPicked(several);
+  }
+  /** At the top what he has picked, where that is more than one: each with its chance by the end of the run, and a press that drops it. */
+  function paintPicked(several: boolean): void {
+    one(".pl-picks")!.hidden = !several;
+    const chip = (to: string, name: string, of: readonly string[]): string => {
+      const end = of.length === 0 ? "" : much(shares(of)!.at(-1)![seen || (of.length === 1 && sold(of[0]!)) ? "seen" : "free"], of.length);
+      return `<span class="pl-chip"><a href="#${esc(encodeURIComponent(to))}">${esc(name)}</a> <b>${esc(end)}</b><button type="button" data-drop="${esc(to)}" aria-label="Drop ${esc(name)}">×</button></span>`;
+    };
+    const deck = aims[aim];
+    one(".pl-chips")!.innerHTML = several ? [...(deck === undefined ? [] : [chip("aims", shortOf(deck.name), onOffer(deck.things))]), ...picked.map((id) => chip(id, nameOf(id), [id]))].join("") : "";
   }
   /** Puts what he picked on the strip, or says that what stands there is of the one before till it is worked out. */
   function paintPick(): void {
@@ -137,13 +151,13 @@ function start(root: HTMLElement, script: string): void {
   }
   function markRow(): void {
     root.querySelectorAll(".pl-row[aria-current]").forEach((r) => r.removeAttribute("aria-current"));
-    for (const id of picks) rowOf(id)?.setAttribute("aria-current", "true");
+    for (const id of counted) rowOf(id)?.setAttribute("aria-current", "true");
   }
   function point(e: Event): void {
     const bar = (e.target as Element).closest<HTMLElement>("li");
     const p = shares();
     if (bar === null || p === undefined || strip!.dataset["old"] !== undefined) return;
-    tip.replaceChildren(...barSays(plan, way, p, Number(bar.dataset["act"]), Number(bar.dataset["stop"]), picks.length).map((line) => Object.assign(document.createElement("span"), { textContent: line })));
+    tip.replaceChildren(...barSays(plan, way, p, Number(bar.dataset["act"]), Number(bar.dataset["stop"]), counted.length).map((line) => Object.assign(document.createElement("span"), { textContent: line })));
     tip.hidden = false;
     const r = bar.getBoundingClientRect();
     const wide = tip.offsetWidth;
@@ -201,7 +215,8 @@ function start(root: HTMLElement, script: string): void {
     table.querySelectorAll("[data-met=any] td").forEach((td, i) => (td.textContent = said(met[i]!.any)));
   }
 
-  // The decks: the one he has open with its things, each a second of its row in the lists.
+  // The decks: the one he has open with its things, each a second of its row in the lists. And in every row whether he has
+  // picked it.
   function paintAims(): void {
     one(".pl-aims")?.toggleAttribute("data-open", aim >= 0);
     all("[data-aim]").forEach((b) => b.setAttribute("aria-pressed", String(Number(b.dataset["aim"]) === aim)));
@@ -213,18 +228,23 @@ function start(root: HTMLElement, script: string): void {
       for (const r of rows) for (const its of ["id", "aria-current", "data-open", "hidden"]) r.removeAttribute(its);
       list.append(...rows);
     }
+    all("[data-pick]").forEach((b) => b.setAttribute("aria-pressed", String(picked.includes(b.dataset["pick"]!))));
   }
-  /** Opens a deck, and the strip counts its things; pressed again it shuts, and nothing is picked. */
-  function goFor(at: number): void {
-    aim = at === aim ? -1 : at;
-    picks = onOffer(aims[aim]?.things ?? []);
+  /** Has the strip count what he goes for now. */
+  function count(): void {
+    counted = goesFor();
     keep();
     paintAims();
     paintPick();
     paintLists();
+  }
+  /** Opens a deck; pressed again it shuts. */
+  function goFor(at: number): void {
+    aim = at === aim ? -1 : at;
+    count();
     // Pressed far down among the decks, it opens at its head.
     const box = one(".pl-aims")!;
-    if (box.getBoundingClientRect().top < headEnd()) bring(box);
+    if (root.dataset["on"] === "aims" && box.getBoundingClientRect().top < headEnd()) bring(box);
   }
 
   // The map: the way's stops ringed, and how many of each kind it passes.
@@ -271,36 +291,35 @@ function start(root: HTMLElement, script: string): void {
     }
     const tab = at.closest<HTMLButtonElement>("[data-tab]");
     if (tab !== null) return show(tab.dataset["tab"]!);
-    const count = at.closest<HTMLButtonElement>("[data-count]");
-    if (count !== null) {
-      seen = count.dataset["count"] === "seen";
+    const by = at.closest<HTMLButtonElement>("[data-count]");
+    if (by !== null) {
+      seen = by.dataset["count"] === "seen";
       return paint();
     }
+    const take = at.closest<HTMLElement>("[data-pick]")?.dataset["pick"] ?? at.closest<HTMLElement>("[data-drop]")?.dataset["drop"];
+    if (take === "aims") return goFor(aim);
+    if (take !== undefined) return pick(take, !picked.includes(take));
     const deck = at.closest<HTMLElement>("[data-aim]");
     if (deck !== null) return goFor(Number(deck.dataset["aim"]));
     if (at.closest("a, input, select, summary") !== null || getSelection()?.isCollapsed === false) return;
     const row = at.closest<HTMLElement>(".pl-row[data-id]"), tile = at.closest<HTMLElement>(".pl-aim");
-    if (row !== null && tile !== null) row.toggleAttribute("data-open");
-    else if (row !== null) choose(row.dataset["id"]!);
+    if (row !== null) openRow(row, row.dataset["open"] === undefined);
     else if (tile !== null && aim < 0) goFor(all(".pl-aim").indexOf(tile));
   });
 
-  /**
-   * Puts a thing on the strip and opens its row; pressed again, the row shuts and the strip keeps it. One no stop offers has
-   * no chance to show, and leaves the strip as it was. Regression (2026-12-23): its name stood over the chances of the
-   * thing before it.
-   */
-  function choose(id: string): void {
-    const row = rowOf(id);
-    const shut = row?.dataset["open"] === undefined;
-    if (group(id) !== undefined) {
-      [aim, picks] = [-1, [id]];
-      keep();
-      paintAims();
-      paintPick();
-    }
+  /** Opens a row, or shuts it; one is open at a time. */
+  function openRow(row: HTMLElement, on: boolean): void {
     all<HTMLElement>(".pl-row[data-open]").forEach((r) => r.removeAttribute("data-open"));
-    if (row !== null && shut) row.dataset["open"] = "";
+    row.toggleAttribute("data-open", on);
+  }
+  /**
+   * Picks a thing, or drops it. One no stop offers has no chance to show, and leaves the strip as it was. Regression
+   * (2026-12-23): its name stood over the chances of the thing before it.
+   */
+  function pick(id: string, on: boolean): void {
+    if (group(id) === undefined || picked.includes(id) === on) return;
+    picked = on ? [...picked, id] : picked.filter((p) => p !== id);
+    count();
   }
   function show(id: string): void {
     all<HTMLButtonElement>("[data-tab]").forEach((t) => t.setAttribute("aria-selected", String(t.dataset["tab"] === id)));
@@ -360,7 +379,7 @@ function start(root: HTMLElement, script: string): void {
     const id = asked === "" ? undefined : plan.things.find((t) => t.name.toLowerCase() === asked)?.id;
     if (id === undefined) return;
     type.value = "";
-    choose(id);
+    pick(id, true);
   });
 
   function paint(): void {
@@ -383,9 +402,10 @@ function start(root: HTMLElement, script: string): void {
     if (part !== null) bring(part);
     const row = rowOf(asked);
     if (thing === undefined || (row === null && !offered.includes(thing))) return;
-    row?.removeAttribute("data-open");
-    choose(asked);
-    if (row !== null) bring(row);
+    pick(asked, true);
+    if (row === null) return;
+    openRow(row, true);
+    bring(row);
   }
   /**
    * Scrolls to a part of the page and stays on it while the rows round it take their heights, which they have only once they

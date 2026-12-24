@@ -102,6 +102,17 @@ export const PLAN_CSS = `
 .pl-tabs button:hover { border-bottom-color: var(--pl-line); }
 .pl-strip { display: grid; grid-template-columns: 270px 1fr; gap: 18px; padding: 8px 0 6px; }
 .pl-pick .pl-picked { font: 26px/1.1 var(--pl-head); }
+/* All he has picked, where that is more than one thing. */
+.pl-picks { display: flex; gap: 6px 10px; align-items: center; padding: 0 0 6px; font: 14px/1.3 var(--pl-num); }
+.pl-picks[hidden], .pl:not([data-live]) .pl-take { display: none; }
+.pl-picks > span:first-child { color: var(--pl-soft); white-space: nowrap; }
+.pl-chips { display: flex; flex-wrap: wrap; gap: 6px; min-width: 0; }
+.pl-chip { display: inline-flex; align-items: center; gap: 7px; padding-left: 9px; white-space: nowrap; border: 1px solid var(--pl-line); border-radius: var(--pl-round); }
+.pl-chip a { text-decoration: none; }
+.pl-chip a:hover { text-decoration: underline; }
+.pl-chip button { background: none; border: 0; padding: 0; min-width: 28px; min-height: 28px; cursor: pointer; color: var(--pl-soft); }
+.pl-chip button:hover { color: var(--pl-ink); }
+.pl-name .pl-take { margin: 4px 0 0 10px; }
 .pl-only { font: 13px/1.3 var(--pl-num); color: var(--pl-soft); white-space: nowrap; }
 .pl-key { display: flex; gap: 6px; margin: 0 0 6px; }
 .pl-press { background: transparent; border: 1px solid var(--pl-line); border-radius: var(--pl-round); padding: 3px 9px; min-height: 30px; font: 14px/1.3 var(--pl-num) !important; cursor: pointer; }
@@ -296,6 +307,7 @@ export const PLAN_CSS = `
   .pl .pl-bar-head, .pl-only, .pl-tip, .pl .pl-sum, .pl .pl-paid, .pl-grid, .pl-gh, .pl-n, .pl-rh, .pl-crew, .pl-gr[data-of] .pl-rh,
   .pl-who dl, .pl .pl-crowd, .pl-crowd b, .pl-how, .pl .pl-small, .pl-find, .pl-met th, .pl-met td, .pl-met thead th, .pl-name small,
   .pl-step, .pl-figs, .pl .pl-built h3, .pl .pl-chance p, .pl-ends small, .pl .pl-from, .pl-src, .pl-src caption, .pl-src thead th, .pl .pl-taken { font-size: 16px; }
+  .pl-picks { font-size: 16px; }
   .pl-bar-head b, .pl-met td { font-size: 18px; }
   .pl-gr { grid-template-columns: minmax(118px, 1.2fr) repeat(var(--n), minmax(0, 34px)) repeat(var(--k), 52px); }
 }
@@ -365,6 +377,7 @@ main.wide:has(> .pl), body:has(.pl) :is(.masthead-inner, .sitenav) { max-width: 
   .pl .pl-key .pl-press { padding-inline: 8px; white-space: nowrap; }
   .pl .pl-key summary { padding-inline: 13px; }
   .pl-aims > .pl-row-of span { display: none; }
+  .pl-chips { flex-wrap: nowrap; overflow-x: auto; }
   /* The map first, then what is said of all of it. */
   .pl-view[data-view=way]:not([hidden]) { display: flex; flex-direction: column; }
   .pl-ways { display: contents; }
@@ -385,6 +398,7 @@ main.wide:has(> .pl), body:has(.pl) :is(.masthead-inner, .sitenav) { max-width: 
   .pl-press { padding-inline: 12px; }
   .pl summary { padding-block: 13px; }
   .pl .pl-why summary { min-height: 48px; }
+  .pl-chip button { min-width: 44px; min-height: 44px; }
   .pl-cell { min-height: 38px; }
 }
 `;

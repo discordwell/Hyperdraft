@@ -41,7 +41,7 @@ export function firstPick(plan: Pick<RunPlan, "things">, offered: (id: string) =
 export const shortOf = (name: string): string => name.split(/[:,]/)[0]!;
 
 /** How much of what he picked: the chance of one thing, or how many of `n`, of whose chances `p` is the mean. */
-const much = (p: number, n: number): string => (n === 1 ? said(p) : `${onAverage(p * n)} of ${n}`);
+export const much = (p: number, n: number): string => (n === 1 ? said(p) : `${onAverage(p * n)} of ${n}`);
 
 type Chart = Pick<RunPlan, "acts" | "stops">;
 /** The stops of a way, how many of each kind: "Fight 8 · Shop 3". */

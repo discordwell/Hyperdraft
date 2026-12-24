@@ -22,7 +22,9 @@ export const PLAN_WORDS = {
   /** On the "?" that opens those two. */
   counts: "What the chances count",
   who: { names: "Who may stand there", foes: (health: string) => `Who may stand there, and their ${health}` },
+  /** Before the chances of all he has picked, and on the press that picks a thing in its row. */
   end: "By the end",
+  pick: "Pick",
   by: (act: string) => `By the end of ${act}`,
   how: { choose: "You choose", given: "At random", buy: "For sale", trade: "For a card of yours" },
   /** Over what a stop gives beside the one it is like: nothing of that one's again. */

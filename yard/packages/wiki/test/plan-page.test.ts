@@ -171,6 +171,16 @@ describe("the page a run is planned from", () => {
     expect(opens([1])).toContain("Comes upgraded.");
   });
 
+  it("says first who the bosses are and who stands at a hard fight, in the fold of all who may stand there", () => {
+    const [act] = plan.acts, one = (name: string) => [{ name, chance: 1 }];
+    const page = planPage({ ...plan, stops: [...plan.stops, { id: "end", name: "Boss", as: "boss" }], acts: [{ ...act!, who: { fight: one("Rats"), hard: one("The Cook"), event: one("A raft"), end: one("The King") } }] });
+    expect([...page.matchAll(/<dt><svg[^>]*>.*?<\/svg>([^<]*)<\/dt>/g)].map((m) => m[1])).toEqual(["Boss", "Hard fight", "Fight", "Unknown"]);
+  });
+
+  it("has a press in each row that picks the thing, but for one no stop offers and one the page keeps shut", () => {
+    expect([...html.matchAll(/data-pick="([^"]*)"/g)].map((m) => m[1])).toEqual(["c:heave", "c:push", "r:bell"]);
+  });
+
   it("says where the hard fights stand", () => expect(words(html)).toContain("2 hard fights between stops 2 and 3."));
 
   it("says beside a way what its stops pay in all, each act's own, and what it cannot say of them", () => {
@@ -487,7 +497,7 @@ describe("the page's letters and corners", () => {
   it("rounds its presses as far as the game says, and what holds lines or pictures no farther than looks well", () => {
     expect(planPage(plan, { look: { round: "999px" } })).toContain("--pl-round:999px");
     const rounded = [...PLAN_CSS.matchAll(/\n(\.pl-[^{]*)\{[^}]*border-radius: ([^;]*var\(--pl-round\)[^;]*);/g)].map((m) => [m[1]!.trim(), m[2]!]);
-    expect(rounded.filter(([, r]) => r === "var(--pl-round)").map(([of]) => of)).toEqual([".pl-press", ".pl-type", ".pl-find input, .pl-find select"]);
+    expect(rounded.filter(([, r]) => r === "var(--pl-round)").map(([of]) => of)).toEqual([".pl-chip", ".pl-press", ".pl-type", ".pl-find input, .pl-find select"]);
     expect(rounded.length).toBeGreaterThan(6);
   });
 });
