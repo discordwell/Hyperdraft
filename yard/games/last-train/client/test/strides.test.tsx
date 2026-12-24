@@ -1,6 +1,9 @@
 import { describe, expect, it } from "vitest";
 import { PASSES, STRIDE_MS, bentAt, drawingAt, strideOf, swingAt } from "../rail/strides.ts";
 import ROWS from "../rail/strides.json" with { type: "json" };
+import STANDS from "../rail/stands.json" with { type: "json" };
+import { figureUrl } from "../art.tsx";
+import { ridesIn } from "../arrive.ts";
 import { SIZES } from "../sizes.tsx";
 
 describe("a run in four painted drawings", () => {
@@ -25,5 +28,16 @@ describe("a run in four painted drawings", () => {
       const { w, h } = SIZES[`char.${id.replace("-rope", "")}.idle`]!;
       expect(strideOf(id)!.of).toEqual([w, h]);
     }
+  });
+
+  it("carries each of the three Outriders in his own colours, and all three alike over their feet", () => {
+    const three = ["outrider", "outrider_white", "outrider_yellow"] as const;
+    for (const pose of ["idle", "attack", "hit"]) expect(new Set(three.map((id) => figureUrl(`enemy/${id}`, pose))).size, pose).toBe(3);
+    expect(new Set(three.flatMap((id) => ridesIn(`enemy/${id}`))).size).toBe(3);
+    const lies = (id: (typeof three)[number]): readonly number[] => {
+      const { cuts, hand } = strideOf(`${id}-rope`)!;
+      return [...cuts.map((c) => c[5]), hand![0]].map((x) => x - STANDS.feet[id].idle);
+    };
+    for (const id of three) lies(id).forEach((x, i) => expect(Math.abs(x - lies("outrider")[i]!), `${id}, ${i}`).toBeLessThan(6));
   });
 });
