@@ -53,7 +53,7 @@ function sail({ body, moves }: Rig) {
     j.detail = true
     j.userData['flat'] = -30
     const lean = lerp(.26, -.5, u), way = (k: number, wide: number, deep: number): Knot => [h * k * sin(lean) * (1 + .25 * k), h * k * cos(lean), 0, wide, deep]
-    j.tube(i % 2 ? ROSE : '#d9529a', plump([way(-.1, 11, 5), way(.3, 13, 5), way(.7, 14.4, 4), way(.9, 13, 3.4), way(1.02, 7, 2.4), way(1.07, .3, .3)], 12), 0, i % 2 ? PINK : LILAC, 1)
+    j.tube(i % 2 ? ROSE : '#d9529a', plump([way(-.32, 8, 5), way(-.05, 11, 5), way(.3, 13, 5), way(.7, 14.4, 4), way(.9, 13, 3.4), way(1.02, 7, 2.4), way(1.07, .3, .3)], 12), 0, i % 2 ? PINK : LILAC, 1)
     j.tube(PINK, plump([way(.12, .4, .3), way(.45, 1.7, 1), way(.9, .4, .3)], 6).map(([x, y, , w, d]): Knot => [x, y, 4.6, w, d ?? w]), 1, undefined, 1)
     return { j, u }
   })

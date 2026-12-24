@@ -6,7 +6,7 @@ import { GOLD, WHISKER } from './pool/sea_lion.ts'
 import { placement, portrait, profile, type Held } from './profile.ts'
 import { at, band, blob, type At } from './scenes/kit.ts'
 import { gradient, oval, path } from './sea.ts'
-import { stand } from './unknowns/kit.ts'
+import { define, stand, use } from './unknowns/kit.ts'
 
 // Who waits at the foot of a slope, on its map (slope.ts), by the key of the fight there (content/keys.ts `FIGHTS`):
 // a shape without a face in Act 1 and Act 3, and in the Sparks, where nobody is known before she is met, a light and no more
@@ -111,14 +111,17 @@ const tunnel: Who = (act, { x, y, k }) => {
 
 /** The same Carmine at the foot of Act 3 each time, and with him how he will fight: his small ones before his arms; his arms full of whale; his black cloud, and in it what it has covered. */
 const carmine = shape('carmine')
-const herds: Who = (act, at) => [
-  ...([[-176,-86,132,18],[-236,2,150,-4],[-166,90,126,-20]] as const).map(([u,v,w,angle],i) => {
-    const X = at.x+u*at.k, Y = at.y+v*at.k, z = w*at.k, r = .7*z
-    // Of them an eye is seen: they look back.
-    return moves(`${portrait('pack_squid',act,X,Y,z,90*at.k,true,angle,p.ink)}<g transform="rotate(${angle} ${X} ${Y})">${oval(X-.12*z,Y,.058*z,.058*z,p.foam)}${oval(X-.106*z,Y,.03*z,.032*z,p.ink)}</g>`,[X-r,Y-r,2*r,2*r],hangs((8+3*i)*at.k,(5+2*i)*at.k,1500+300*i,500*i,4,[X,Y]))
-  }),
-  ...carmine(act,{ ...at, x: at.x+52*at.k }),
-]
+const herds: Who = (act, at) => {
+  // Of a small one an eye is seen: it looks back.
+  const small = define('small-one',portrait('pack_squid',act,0,0,132,90,true,0,p.ink)+oval(-16,0,8,8,p.foam)+oval(-14,0,4,4,p.ink))
+  return [
+    ...([[-176,-86,1,18],[-236,2,1.14,-4],[-166,90,.95,-20]] as const).map(([u,v,big,angle],i) => {
+      const X = at.x+u*at.k, Y = at.y+v*at.k, r = 92*big*at.k
+      return moves(small+use('small-one',X,Y,big*at.k,angle),[X-r,Y-r,2*r,2*r],hangs((8+3*i)*at.k,(5+2*i)*at.k,1500+300*i,500*i,4,[X,Y]))
+    }),
+    ...carmine(act,{ ...at, x: at.x+52*at.k }),
+  ]
+}
 const feasts: Who = (act, at) => {
   const { x, y, k } = at
   const meat = (u: number, v: number, size: number, turn: number, i: number) => {
