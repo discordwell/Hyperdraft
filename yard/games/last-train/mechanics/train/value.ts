@@ -37,6 +37,7 @@
 //   are there as the next one starts.
 // - The Play lines a train has the cards laid do (Milk It), at one more of the hand's plays a turn while a flatcar is free:
 //   the runs lay one card a turn.
+// - The carriages a train has activate as they are moved (Moove Over), the best of them each turn, where they stand.
 // - A Flagged foe takes the game's more of every hit while the Flag lasts.
 // - Block at the share of the foes' hits the train's Block meets (`blockShare`: the next turn's against the shown hits
 //   and a later turn's against their hits on average, alike), of the price the leaf charges for what the runs leave of
@@ -71,7 +72,7 @@ import { aimOf, foesThere } from "./aim.ts";
 import { happens, listens } from "./hear.ts";
 import { noteBlockLeft } from "./hits.ts";
 import { holding } from "./holds.ts";
-import { laysCost, openFlatcars } from "./lays.ts";
+import { laysCost, moveCarriage, openFlatcars, wouldActivate } from "./lays.ts";
 import { emptyPlaces } from "./places.ts";
 import { ctxOf, trainIn } from "./port.ts";
 import { newChain } from "./run.ts";
@@ -370,21 +371,36 @@ function passOf(c: Copy, leaf: Leaf, k: number): { readonly turn: Ran; readonly 
   at.ran.block = 0;
   const back = promised.filter((uid) => s.turn.returned?.includes(uid) === true);
   handDrawn(ctx, [], { n: leaf.hand.draw + ctx.port.draw(s.next.draw).n, cinders: at.hand.length });
+  movesFirst(ctx);
   return { turn: { ...at.ran }, back };
+}
+
+const coupledActs = (ctx: TrainCtx, uid: number): readonly Act[] => {
+  const { key, tier } = ctx.port.card(uid);
+  return ctx.data(key)?.coupled[tier > 0 ? 1 : 0] ?? [];
+};
+
+/** The carriages a turn moves for what they do by it (language.ts `moves`), the best first; each is left where it stands. */
+function movesFirst(ctx: TrainCtx): void {
+  // What it does as it activates: a rule it holds, or what it answers to, does nothing then.
+  const does = (uid: number): number => actsWorth(coupledActs(ctx, uid).filter((a) => a.do !== "while" && a.do !== "on"));
+  for (;;) {
+    const [best] = Object.entries(ctx.s.cars).filter(([, card]) => wouldActivate(ctx, card)).sort(([, a], [, b]) => does(b) - does(a));
+    if (best === undefined) return;
+    const did = ctx.s.turn.movers?.length ?? 0;
+    moveCarriage(ctx, { card: best[1], flatcar: Number(best[0]) });
+    if ((ctx.s.turn.movers?.length ?? 0) === did) return;
+  }
 }
 
 /** The cards that came back and cost nothing to lay, laid again: every one with a Knuckle Coupler, the best carriage of them with a Flying Switch; each in the order they stood in. */
 function laysForNothing(c: Copy, back: readonly number[]): readonly Lay[] {
   const { ctx } = c;
   if (back.length === 0) return [];
-  const worth = (uid: number): number => {
-    const { key, tier } = ctx.port.card(uid);
-    return actsWorth(ctx.data(key)?.coupled[tier > 0 ? 1 : 0] ?? []);
-  };
   const open = openFlatcars(ctx).filter((f) => ctx.s.cars[at(f)] === undefined);
   const laid = (uids: readonly number[]): Lay[] => back.filter((uid) => uids.includes(uid)).map((card, i) => ({ card, flatcar: open[i]! }));
   let lays: readonly Lay[] = [];
-  for (const uid of [...back].sort((a, b) => worth(b) - worth(a))) {
+  for (const uid of [...back].sort((a, b) => actsWorth(coupledActs(ctx, b)) - actsWorth(coupledActs(ctx, a)))) {
     const more = laid([...lays.map((l) => l.card), uid]);
     if (more.length <= open.length && laysCost(ctx, more) === 0) lays = more;
   }

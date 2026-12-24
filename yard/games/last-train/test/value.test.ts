@@ -304,6 +304,12 @@ describe("the train's value on a fake fight: each part priced by the train's own
     expect([dealt(1), dealt(2), dealt(4)]).toEqual([0, STARTER_HAND.dmg, 3 * STARTER_HAND.dmg]);
   });
 
+  // Regression (2026-12-24): no player ever coupled Moove Over; the turns ahead were read without the carriage it has activate.
+  it("the best carriage a train moves in a turn activates once more", () => {
+    const dealt = (cars: readonly CardKey[]): number => playRuns(trainOn(cars, { hp: 100 }).ctx, leafWith()).runs[1]!.dmg;
+    expect([dealt(["brace", "headbutt"]), dealt(["brace", "headbutt", "moove_over"])]).toEqual([2, 4]);
+  });
+
   it("a card the hand plays is heard by the train: a Kitchen Car's 4 for each", () => {
     expect(playRuns(trainOn(["kitchen_car"], { hp: 100 }).ctx, leafWith()).runs[0]!.dmg).toBe(4 * NO_HAND.plays);
   });
