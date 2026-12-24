@@ -2,6 +2,7 @@
 // middle (phone/table.ts `columnsOf`), at every size of phone, in every fight, however many are owed and come with it.
 // Regression (2026-12-24, the Last Park with five of them, somebody new, by thumb): the figures stood 70 px apart and what
 // was theirs 83, so that signs hung over the next man, and one covered the head of the last boss.
+import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import type { GameState } from "../../../../packages/core/src/index.ts";
 import { gameForRun, legalActions, step } from "../../../../packages/core/src/index.ts";
@@ -12,6 +13,7 @@ import { FIGHT_KEYS, STARTER, fight } from "../../content/keys.ts";
 import { fightOf } from "../../test/helpers/fight.ts";
 import { engine } from "../engine.tsx";
 import { endsOn, overHead } from "../fight.tsx";
+import { Scrape } from "../land.tsx";
 import { overRows } from "../phone/fight.tsx";
 import type { FightLayout, SkateObs } from "../shape.tsx";
 import { DRAWN_SHARE, FEET_DROP, FORMS_LAID } from "../shape.tsx";
@@ -69,5 +71,16 @@ describe("a foe's column on a phone", () => {
     }
     expect([...wrong].slice(0, 20)).toEqual([]);
     expect(crowds).toBeGreaterThan(100);
+  });
+
+  // Regression (2026-12-24, the same fight at 750 by 340): what a landing would leave a Bailiff ran past the end of his bar and over the next one's health.
+  it("has what a landing leaves him on his own bar, however short that is", () => {
+    const f = 12, over: string[] = [];
+    for (let wide = 43; wide <= 96; wide++) for (const max of [60, 200, 400]) for (let leaves = 1; leaves < max; leaves++) {
+      const m = renderToStaticMarkup(<Scrape of={{ hp: max, max, leaves, falls: false, nth: 0, signs: [], up: null, would: false }} wide={wide} high={13} f={f} />), left = /;left:(-?[\d.]+)px;background/.exec(m);
+      const ends = left === null ? 0 : Number(left[1]) + 6 + String(leaves).length * f * 0.52;
+      if (ends > wide + 0.5) over.push(`${leaves} of ${max} on ${wide}: ends at ${ends}`);
+    }
+    expect(over.slice(0, 5)).toEqual([]);
   });
 });
