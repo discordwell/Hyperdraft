@@ -146,7 +146,7 @@ function Hers(props: { readonly o: Observation; readonly f: Frame; readonly figh
   const { o, f, fight } = props, waits = fight ? 0 : marksOf(moreOf(o).owed).length;
   // What somebody has taken off her hangs on him (stage/Worn.tsx), until he falls.
   const won = useSyncExternalStore(alone.subscribe, alone.get, alone.get), relics = fight && !won ? o.run.relics.filter((r) => r.off !== true) : o.run.relics;
-  const cells = roomIn(f, fight), all = relics.length + (f.phone ? waits : 0) <= cells, last = relics[relics.length - 1];
+  const cells = roomIn(f, fight, waits > 0 && relics.length > 0), all = relics.length + (f.phone ? waits : 0) <= cells, last = relics[relics.length - 1];
   // Where they do not fit two by two on a desk they stand three by three.
   const small = !f.phone && relics.length + 2 * waits > cells;
   // On a phone with much waiting for her it stands closer, over the one badge of her relics; what there is no room for is in the drawer that opens (kept.tsx). Her relics lay under the way back (2026-12-24).
@@ -166,11 +166,11 @@ function Hers(props: { readonly o: Observation; readonly f: Frame; readonly figh
     </>
   );
 }
-/** What a badge takes of a phone's margin, and where they begin there, under her jars; from there to the way back they have the room. */
-const CELL = 45, UNDER_JARS = 175;
+/** What a badge takes of a phone's margin, where they begin there, under her jars, and how much farther her relics stand from what waits than from each other; from there to the way back they have the room. */
+const CELL = 45, UNDER_JARS = 175, BETWEEN = 4;
 const freeOn = (f: Frame): number => f.tabs.undo.top - UNDER_JARS + 1;
 /** How many of them there is room for: on a phone's page one under the other, in its fight two beside her purse. */
-const roomIn = (f: Frame, fight: boolean): number => (f.phone ? (fight ? 2 : Math.floor(freeOn(f) / CELL)) : 2 * Math.floor((f.leaf.h / f.k - 330) / 53));
+const roomIn = (f: Frame, fight: boolean, both: boolean): number => (f.phone ? (fight ? 2 : Math.floor((freeOn(f) - (both ? BETWEEN : 0)) / CELL)) : 2 * Math.floor((f.leaf.h / f.k - 330) / 53));
 
 function Badge(props: { readonly art: string; readonly name: string; readonly says: string; readonly page: string; readonly n: string | undefined; readonly nth: number }) {
   const tip = useTipOn({ title: props.name, line: props.says }, props.says, { page: props.page });
