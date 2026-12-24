@@ -66,6 +66,12 @@ const HOLE = { up: 0.3, back: 0.9, big: 0.5, runs: 1.3, down: 0.6 } as const;
 const SWOLLEN = (s: number): number => smooth(s / 0.75) * (1 - 0.5 * smooth((s - 0.8) / 0.2)), PACKED = 0.82;
 /** How long it goes on calling once it is home, s. */
 const CALLS_ON = 0.4;
+/**
+ * How much of the light behind it is on it as it stands. Its plates stand open like shutters to that side as it rears, throws itself
+ * at her or bunches up, and the lamps there throw no shadow: all in between them would be as bright rose as that lamp is, so then it is left
+ * the least of it, as one that lies is (`LYING_LIT`).
+ */
+const STANDING_LIT = 0.6;
 /** As long as it lies there, ms. */
 const LIES_MS = 1e4;
 
@@ -343,7 +349,7 @@ export function crawler(figure: Figure, as: Stands, { n, own, size: built, front
         does = { ...does, way: way ?? runs, throws, rears: Math.max(rears, 0.62 * climbs), calls, gapes: gapes + GAPES.call * calls + 24 * climbs, worries, rises: (swing?.rises ?? 0) / (tall * size), hurt: swing || steps ? 0 : smooth(clamp(hit)) * mix(0.55, 1.35, (told?.struck?.big ?? 0.5) ** 1.2) };
       }
       pose(does);
-      behind.value = mix(1, LYING_LIT, clamp(does.rolls));
+      behind.value = mix(STANDING_LIT, LYING_LIT, smooth(3 * Math.max(does.rolls, does.throws, does.rears, does.calls, does.hurt)));
       lies = felled ? smooth(does.rolls * 1.4) * -toward * 0.45 : 0;
       draw(!does.down || does.rolls < 0.04 ? null : does.rolls < 0.6 ? points : plates);
       hangs?.(time, root.localToWorld(under.set(0, as.ground, 0)).y);
