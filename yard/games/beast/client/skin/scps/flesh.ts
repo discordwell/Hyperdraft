@@ -105,7 +105,7 @@ export function sculpt(name: string, make: () => Sculpt): THREE.BufferGeometry {
   const B = 4, blocks = [0, 1, 2].map(k => Math.ceil((high[k]! - low[k]!) / cell / B)) as [number, number, number], [nx, ny, nz] = blocks.map(b => b * B + 1) as [number, number, number];
   const field = new Float32Array(nx * ny * nz).fill(NaN), half = B * cell * .87, most = max(...lumps.map(l => l.soft));
   const near: (readonly Lump[] | undefined)[] = [], put = (i: number, j: number, k: number): number => (k * ny + j) * nx + i;
-  const out = (list: readonly Lump[], x: number, y: number, z: number): number => { const d = whole(list, x, y, z); return relief === undefined || abs(d) > cell * 6 ? d : d - relief(x, y, z); };
+  const out = (list: readonly Lump[], x: number, y: number, z: number): number => { const d = whole(list, x, y, z); return relief === undefined || abs(d) > cell * 2.6 ? d : d - relief(x, y, z); };
   for (let c = 0; c < blocks[2]; c++) for (let b = 0; b < blocks[1]; b++) for (let a = 0; a < blocks[0]; a++) {
     const x = low[0]! + (a + .5) * B * cell, y = low[1]! + (b + .5) * B * cell, z = low[2]! + (c + .5) * B * cell, d = whole(lumps, x, y, z);
     if (abs(d) > half * 1.35 + cell) continue;
@@ -487,7 +487,7 @@ export function locks(name: string, geometry: THREE.BufferGeometry, make: () => 
         const nx = up.x * .7 + d.x * .5 + across.x * side * .5, ny = up.y * .7 + d.y * .5 + across.y * side * .5, nz = up.z * .7 + d.z * .5 + across.z * side * .5, nl = hypot(nx, ny, nz) || 1;
         normal.push(nx / nl, ny / nl, nz / nl);
         const lit = .5 + .62 * t;
-        color.push(tint[0] * lit, tint[1] * lit, tint[2] * lit); coat.push(-.55, .03, .2);
+        color.push(tint[0] * lit, tint[1] * lit, tint[2] * lit); coat.push(-.55, .03, -.35);
         lock.push(side * .5 + .5, t, own * 37 + k % 7, l);
         out.push(d.x, d.y, d.z);
         for (let i = 0; i < 4; i++) { skin.push(si.getComponent(q, i)); weight.push(sw.getComponent(q, i)); }
