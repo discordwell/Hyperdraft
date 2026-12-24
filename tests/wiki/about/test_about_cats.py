@@ -1,6 +1,7 @@
 """What `src/wiki/about/cats.py` says of the cats and the heads, played in the house."""
 from __future__ import annotations
 
+import random
 import re
 import sys
 from pathlib import Path
@@ -12,6 +13,7 @@ sys.path.insert(0, str(Path(__file__).parents[2] / "cards/cats"))
 from played import plays, unplayed  # noqa: E402
 from test_cat_house import PLACE, Table, fight  # noqa: E402
 
+from src.ai.cat_house.bot import one_trick_ahead  # noqa: E402
 from src.cards.cats.house import CATS, DECKS, HEADS  # noqa: E402
 from src.engine import cat_house as E  # noqa: E402
 from src.wiki import about  # noqa: E402
@@ -324,6 +326,23 @@ def test_who_beats_knives_is_gone():
     t = won("knives", "sneaky:9", "bowl")
     assert t.at(1, "bowl") == {"knives"} and [t.h.cats[c].key for c in t.h.gone] == ["sneaky:9"]
     assert won("knives", "brigadier", "bowl").at(1, "bowl") == {"knives", "brigadier"}
+
+
+@plays("cats", "When should I play Two Dinners?")
+def test_two_dinners_makes_their_bowl_sick():
+    full = won("dinners", "sneaky:1", "bowl", lies=bowl(2), their_lies=bowl(4))
+    assert E.sick(full.h, 1) and not E.sick(full.h, 0)
+    for lead, answer, side in (("dinners", "sneaky:1", 0), ("sneaky:12", "dinners", 0)):  # whoever has him
+        t = won(lead, answer, "bowl")
+        assert "dinners" in t.at(side, "bowl") and t.scores[1] == E.BOWL_POINTS
+
+
+@plays("cats", "Does the computer waste a big cat on my small one?")
+def test_the_computer_answers_with_the_smallest_cat_that_wins():
+    for place in PLACE:
+        t = Table("sneaky:1 sneaky:0", "sneaky:12 sneaky:3 sneaky:0")
+        E.play(t.h, 4 * t.cat("sneaky:1", 0) + PLACE[place])
+        assert t.h.cats[one_trick_ahead(t.h, 1, random.Random(1)) >> 2].number == 3
 
 
 @plays("cats", "Why does Two Dinners eat at my bowl too?")

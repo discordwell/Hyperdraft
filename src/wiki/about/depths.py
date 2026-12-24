@@ -165,6 +165,8 @@ def about() -> list[Row]:
          "drone swarm only gave me 2", "why cant i play drone swarm", "drone swarm with fleet carrier"),
         ("Drone Swarm", "Drone Swarm now, or save for Hunter-Killer?", "Drone Swarm if you see a boat worth three shots now, because Drones fire at once. Hunter-Killer comes later but goes on working: 2 damage for each boat you find from then on.",
          "drone swarm or save for hunter killer", "what should i buy with 3 torpedoes", "save up for the bigger boat"),
+        ("Fleet Admiral", "Fleet Admiral or Hunter-Killer first?", "Hunter-Killer in the first three rounds: as long as the light only reaches the Surface, the Admiral adds nothing. Later the Admiral, if you have Drones there.",
+         "fleet admiral first", "hunter-killer or fleet admiral", "when should i launch fleet admiral", "is fleet admiral good at the start"),
         ("Fleet Admiral", "How strong do my Drones get with Fleet Admiral?", "They have 1 more power for each depth the light has sunk: 5 power once it reaches Crush. Two Fleet Admirals add up, and Fleet Carrier adds 1 more. Recon Drones count as Drones, Patrol Bomber does not.",
          "fleet admiral and dawn sortie", "do two fleet admirals stack", "fleet admiral recon drone", "fleet carrier and fleet admiral"),
         ("Flagship Aurora", "When does Flagship Aurora give a Torpedo?", "Each time a Drone of yours is lost: shot down, or sunk by Ditching Run. Recon Drones count too, other aircraft do not.",

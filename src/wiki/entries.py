@@ -43,14 +43,19 @@ _SIGN = re.compile(r"(\{[^{}]*\}|\[[^\[\]]*\])")  # `{coin}`, and in Clankers `[
 _SIGNS = re.compile(rf"((?:{_SIGN.pattern[1:-1]})(?:\s?(?:{_SIGN.pattern[1:-1]}))*)")
 _ENDS = re.compile(r"[.!?](?=\s+[\"“A-Z0-9\[])")
 _NO_END = re.compile(r"\b(?:Mr|Mrs|Ms|Dr|St|No)$")
+_PLAIN_WORDS = frozenset(("nobody", "arrow"))
+"""Cards called by a word that sentences need for themselves: linked as "grows into Nobody", and not as "nobody attacks"."""
 Mark = Callable[..., str]
 FIRST = 8  # so many of a glossary's words are needed first: it begins with them
 
 
+def _unaccented(name: str) -> str:
+    return unicodedata.normalize("NFKD", name).encode("ascii", "ignore").decode()
+
+
 def slug(name: str) -> str:
     """The id in an address: the letters without their accents, `pokemon-ex`. A name of signs alone (`Δ`) keeps its rest."""
-    plain = unicodedata.normalize("NFKD", name).encode("ascii", "ignore").decode()
-    return re.sub(r"[^a-z0-9]+", "-", plain.lower().replace("'", "")).strip("-")
+    return re.sub(r"[^a-z0-9]+", "-", _unaccented(name).lower().replace("'", "")).strip("-")
 
 
 def first_sentence(line: str) -> tuple[str, str]:
@@ -77,7 +82,8 @@ def _marker(wiki: WikiPayload) -> Mark:
 
         def link(m: re.Match[str]) -> str:
             to = exact[m[1]] if m[1] else loose[m[2].lower()]
-            if not to or to in said:
+            plain_word = m[0].lower() in _PLAIN_WORDS and (m[0][0].islower() or not m.string[:m.start()].rstrip()[-1:].isalpha())
+            if not to or to in said or plain_word:
                 return m[0]
             said.add(to)
             return f"[[{to}|{m[0]}]]"
@@ -325,6 +331,23 @@ def _own_first(asks: list[dict]) -> list[dict]:
     return [{**a, "also": [w for w in a["also"] if _plain(w) == _plain(a["q"]) or _plain(w) not in own]} if "also" in a else a for a in asks]
 
 
+_ANY = re.compile(r"<([^<>]+)>")
+
+
+def _any(asks: list[dict], wiki: WikiPayload) -> list[dict]:
+    """`<trader>` in a way of asking is the name of any card whose type line has that word, `<small|grown>` either of two, `<card>` of all.
+
+    "My calf wont block" led to three rows about Bull Calf that do not speak of blocking, because a name is the rarest word of a line, and never to
+    "Why can't my Trader block?" (2026-12-24). A word that the general questions themselves use is left out: it says of no card that it is meant."""
+    general = {w for a in asks if a["on"].startswith("u:") for w in _plain(a["q"]).split()}
+
+    def names(kind: str) -> str:
+        cards = [c for c in wiki.cards if kind == "card" or re.search(kind, c.face.type_line, re.I)]
+        return " ".join(dict.fromkeys(w for c in cards for w in _plain(_unaccented(c.face.name)).split() if len(w) > 2 and w not in general))
+
+    return [{**a, "also": [_ANY.sub(lambda m: names(m[1]), w) for w in a["also"]]} if "also" in a else a for a in asks]
+
+
 def _with_line(asks: list[dict], decks: list[dict]) -> list[dict]:
     """How a deck wins stands once, on the page of the deck: in the words of whoever wrote it at length, and else in its own line."""
     long = {re.sub(r"\bthe ", "", _plain(a["q"])): a for a in asks}
@@ -351,7 +374,7 @@ def entries(wiki: WikiPayload) -> dict:
               **({"first": i + 1} if i < FIRST else {}), **({"sign": sign} if (sign := signs.get(slug(g.term))) else {}),
               **({"shows": to(card)} if (card := shows.get(slug(g.term))) else {})} for i, g in enumerate(wiki.glossary)]
     listed = _signs_in_words(wiki.game, [sign for s in wiki.manual if s.id == "signs" for sign in _signs(s.paragraphs)], words)
-    asks = _own_first([*_with_line(_asks(wiki, pages, {c.face.name: to(c.face.name) for c in wiki.cards}, mark), _with(wiki, mark)), *_against(wiki, mark), *_looks(wiki.game, listed, words)])
+    asks = _any(_own_first([*_with_line(_asks(wiki, pages, {c.face.name: to(c.face.name) for c in wiki.cards}, mark), _with(wiki, mark)), *_against(wiki, mark), *_looks(wiki.game, listed, words)]), wiki)
     out = {
         "v": 1,
         "game": {"id": wiki.game, "title": wiki.title},

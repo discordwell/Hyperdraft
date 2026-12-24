@@ -6,7 +6,7 @@ import re
 
 import pytest
 
-from src.server.routes.wiki import WIKI_GAMES, get_entries, get_wiki, get_loader
+from src.server.routes.wiki import WIKI_GAMES, entries_text, get_entries, get_wiki, get_loader
 from src.wiki import entries, hints
 
 NO_WORDS = re.compile(r"<[a-z]+ [^<>]*(?:'| at 0x)[^<>]*>|\{[A-Z_]{3,}\}")  # an object's own name, or a number nobody filled in
@@ -63,6 +63,14 @@ def test_a_word_in_a_decks_name_or_in_a_sign_is_no_link():
     assert couch.startswith("In Couch Empire each cat on your [[t:couch|couch]] makes")
     robot = next(p for p in json.loads(get_entries("clankers").body)["pages"] if p["id"] == "signs")["text"][1]
     assert "[slot weapon]" in robot and "[[t:mounts|mounts]]" in robot
+
+
+def test_a_card_called_by_an_everyday_word_is_no_link_where_the_word_is_meant():
+    """"[Nobody] attacks in the first turn of the match" led to a creature of Kindling (2026-12-24)."""
+    linked = lambda game: set(re.findall(r"\[\[c:[^|]*\|([a-z][^\]]*)\]\]", entries_text(game)))
+    assert not linked("kindling") | linked("hearthstone")
+    assert linked("minecraft") == {"torch", "torches", "wall", "walls"}, "those are the things themselves"
+    assert "Nobody]] attacks" not in entries_text("kindling") and "[[t:grow|Grows]] into [[c:nobody|Nobody]]" in entries_text("kindling")
 
 
 def test_the_chapter_of_signs_is_a_list_of_signs():
