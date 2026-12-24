@@ -55,7 +55,8 @@ test("the four signs stand at the top right of every page of a run, in one order
     const at = await page.evaluate((corner) => {
       const app = document.querySelector('[data-region="app"]')!.getBoundingClientRect(), el = document.querySelector(corner);
       if (el === null) return null;
-      const signs = [...el.querySelectorAll<HTMLElement>("[data-control]")].filter((e) => e.checkVisibility()).map((e) => ({ name: e.dataset["control"]!, r: e.getBoundingClientRect() })).sort((a, b) => a.r.left - b.r.left);
+      // UNDO stands with them where the game's page has none, at their free end, so that none of the four moves (ui/Corner.tsx).
+      const signs = [...el.querySelectorAll<HTMLElement>('[data-control]:not([data-control="undo"])')].filter((e) => e.checkVisibility()).map((e) => ({ name: e.dataset["control"]!, r: e.getBoundingClientRect() })).sort((a, b) => a.r.left - b.r.left);
       const hit = (r: DOMRect) => document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2)?.closest(corner) != null;
       return { names: signs.map((s) => s.name), from: Math.round(app.right - signs.at(-1)!.r.right), top: Math.round(signs.at(-1)!.r.top - app.top), under: signs.filter((s) => !hit(s.r)).map((s) => s.name) };
     }, CORNER);
