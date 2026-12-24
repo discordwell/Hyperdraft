@@ -11,7 +11,7 @@ import { Figure } from "./stays.tsx";
 
 export const WAY_WORDS = {
   /** Where a friend of a way comes. */
-  atTheLast: "at the whale",
+  atTheLast: "against Carmine",
   /** One of hers as a way's price, and one of three as what it gives. */
   oneLess: { follower: "−1 follower", trick: "−1 trick" },
   oneMore: { follower: "+1 follower", trick: "+1 trick" },

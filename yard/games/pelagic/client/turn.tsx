@@ -18,7 +18,7 @@ import type { ActionKey } from "../../../packages/shell/src/game.ts";
 import { game } from "../content/index.ts";
 import { ahead as runAhead, hardAhead } from "../mechanics/fall/ahead.ts";
 import { kinBlocks, refsOn, strikesAhead, strikesOn, wholeStrikes } from "../mechanics/fall/block.ts";
-import { has, powerOf, theHunter, toughnessOf } from "../mechanics/fall/floor.ts";
+import { foeRead, has, powerOf, theHunter, toughnessOf } from "../mechanics/fall/floor.ts";
 import { partsOf } from "../mechanics/fall/parts.ts";
 import type { FallView, FollowerView } from "../mechanics/fall/observe.ts";
 import { endOf as endRead, fallView } from "../mechanics/fall/observe.ts";
@@ -441,7 +441,7 @@ export const unreadBy = (inner: GameState): readonly EnemyUid[] => {
 function healthOf(after: GameState): number {
   if (quiet(after).enc.outcome !== "victory") return Math.max(0, after.run.hp);
   const closed = quiet(cloneState(after));
-  wonGrowth(closed, fallOf(closed)!, fallRunOf(closed.run));
+  wonGrowth(closed, fallOf(closed)!, fallRunOf(closed.run).grown);
   return closed.run.hp;
 }
 
@@ -531,16 +531,27 @@ function seenBefore(piles: EncSim["enc"]["piles"], draws: number): (card: number
  * the module still takes stays, and a follower left with none waits; one that strikes or eats and can guard no more, or whose
  * strike to guard is gone, does the one alone. A Dazzle she has put on a strike stays there while the module takes it and that strike hits at all. Nothing
  * is given up: the spend step names that.
+ *
+ * A Dazzle comes down where it saves her the most as her guards stand, and there it stays till she moves it: her orders do not. Regression (a
+ * stranger, 2026-12-24): the half jumped from the strike of 11 to that of 9 as Mirrorbelly was put before it, and she would have died.
  */
 export function redraft(prev: FallPayload | null, inner: GameState): FallPayload | null {
   if (!drafting(inner)) return null;
-  if (prev === null) return NO_DRAFT;
   const es = quiet(inner);
+  if (prev === null) return withLights(es, NO_DRAFT);
   const takes = (orders: readonly Order[]): boolean => problemIn(es, { ...NO_DRAFT, orders }) === null;
   const left = (o: Order): readonly Order[] => (takes([o]) ? [o] : o.at !== undefined ? left({ follower: o.follower, kind: o.kind, ...(o.guards === undefined ? {} : { guards: o.guards }) }) : o.guards !== undefined && o.kind !== "g" ? left({ follower: o.follower, kind: o.kind }) : []);
   const fs = fallOf(es), misses = new Set(fs === null ? [] : wholeStrikes(es, fs).flatMap((x) => (x.hidden !== true && x.amount === 0 ? [x.ref] : [])));
   const light = (prev.light ?? []).filter((ref) => !misses.has(ref)).reduce<readonly StrikeRef[]>((on, ref) => (problemIn(es, { ...NO_DRAFT, light: [...on, ref] }) === null ? [...on, ref] : on), []);
-  return settled(es, { ...NO_DRAFT, orders: inPlace(prev.orders.flatMap(left)), ...(light.length === 0 ? {} : { light }) });
+  return withLights(es, settled(es, { ...NO_DRAFT, orders: inPlace(prev.orders.flatMap(left)), ...(light.length === 0 ? {} : { light }) }));
+}
+
+/** The draft with each Dazzle on the hunter said to lie where it lies now. */
+function withLights(es: EncSim, d: FallPayload): FallPayload {
+  const fs = fallOf(es), hunter = theHunter(es);
+  if (fs === null || hunter === null || foeRead(fs, hunter).dazzled === 0) return d;
+  const { lit } = lightsOf(strikesOn(es, fs, d.orders, d.light), d.light ?? []);
+  return lit.length === 0 ? d : { ...d, light: lit };
 }
 
 // ---- what END TURN does ----------------------------------------------------------------------------------------------
@@ -710,7 +721,7 @@ export function afterOf(now: EncSim, run: EndRun, strikers: Readonly<Record<numb
     const was = hunt.get(ref) ?? { ref, foe: (foeOf(t.foe) ?? foeOf(t.who))!, lands: n, reaches: 0, bites: null, guards: [], answers: [] };
     hunt.set(ref, t.ev === FALL_EV.bitten ? { ...was, bites: fishOf(t.who) } : t.ev === FALL_EV.guard ? { ...was, guards: [...was.guards, { follower: fishOf(t.who)!, takes: t.n }] } : t.ev === FALL_EV.reaches ? { ...was, reaches: was.reaches + t.n } : was);
   }
-  return { followers, foes, hp: healthOf(run.after), fall: s.fall, deeds: fightDeeds(then).map((d) => deedDone(s, d)), hunt: [...hunt.values()] };
+  return { followers, foes, hp: healthOf(run.after), fall: s.fall, deeds: fightDeeds(then).map((d) => deedDone(then, s, d)), hunt: [...hunt.values()] };
 }
 
 /** The page between fights (the board, a reward, the shop): every setting the observation lists with its `now`. Null in a fight. */

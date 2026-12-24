@@ -383,7 +383,7 @@ function rise(es: EncSim, s: Fight, apart = false): void {
     const e = comeIn(es, id, undefined, apart ? ids.slice(0, i).filter((x) => x === id).length : 0);
     if (e === null) continue;
     darken(es, e, apart ? ids.length : 1);
-    const brace = washedIn(es) || heldBack(es, s) ? 0 : braceOf(es, id);
+    const brace = heldBack(es, s) ? 0 : braceOf(es, id);
     if (brace > 0) addBlock(es, { unit: "enemy", uid: e.uid }, brace);
     if (!yourTurn(es) || !atOnce(es)) continue;
     e.justIn = false;
@@ -392,8 +392,6 @@ function rise(es: EncSim, s: Fight, apart = false): void {
   }
 }
 /** "No foe moves this turn", said Dead Calm, and who came in for the last to fall struck for 24 (2026-12-24). */
-/** A Bow Wave felled who stood there before you had a hand: nobody could hold back, so who comes next comes bare. */
-const washedIn = (es: EncSim): boolean => (es.enc.mech?.[WICK] as { readonly breaking?: true } | undefined)?.breaking === true;
 const calmed = (es: EncSim): boolean => (es.enc.mech?.[WICK] as { readonly hold?: boolean } | undefined)?.hold === true;
 const losesMove = (e: EnemyState): void => { if (e.intent !== null) e.intent = { ...e.intent, hesitate: true }; };
 /**
