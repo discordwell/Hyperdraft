@@ -42,7 +42,7 @@ MANUAL = (
         ("What do I start with?", "You have {START_CARDS} cards and {START_MONEY} money. The guards go first.",
          "who starts", "who goes first", "how much money do i start with"),
         ("What if my deck is empty?", "What you have thrown away is shuffled into a new deck. Nobody loses for that.",
-         "my trash went back into the deck", "run out of cards in the deck"),
+         "my trash went back into the deck", "run out of cards in the deck", "do i get decked", "my deck is nearly empty", "no cards left in the deck"),
         ("How do I win as the thieves?", "Steal monsters worth {THIEVES_WIN} points. You also win if the guards have not won when round {ROUNDS} is over.",
          "how do i win as a thief", "how do the thieves win", "thieves goal", "the nine boxes with an open lock", "0/9 with a lock and the empty boxes"),
         ("How do I win as the guards?", "Lock up monsters worth {GUARDS_WIN} points. You also win when the thieves must burn a card and have none.",
@@ -51,7 +51,7 @@ MANUAL = (
          "their {THIEVES_WIN}, or round {ROUNDS} was over.",
          "why did i lose i still had money", "i have no cards left did i lose", "the match ended suddenly", "burned out"),
         ("What happens after the last round?", "When round {ROUNDS} is over and the guards have not won, the thieves win.",
-         "round 1 of 30 what happens at 30", "what happens if the rounds run out", "how many rounds are there", "when does the match end", "round limit"),
+         "round 1 of 30 what happens at 30", "what happens if the rounds run out", "how many rounds are there", "when does the match end", "round limit", "who wins at round 30", "is there a time limit"),
         ("How does a turn go?", "Draw a card, and then spend your actions: {GUARDS_ACT} as the guards, {THIEVES_ACT} as the thieves. The guards lay cards in cells, put doors "
          "before them, and heat a monster until they can lock it up. The thieves break in. Both can play a card, draw one, or gain {GAIN} money."),
     ), "test_how_a_match_is_won"),
@@ -82,7 +82,7 @@ MANUAL = (
         ("How do I lock up a monster?", "Put as much heat on it as it needs. From your next turn on one action locks it up, and you have its points.",
          "lock up my monster", "score a monster", "how do i use the lock", "get points as the guards"),
         ("Why can't I lock it up?", "It needs its heat first, and it cannot be locked up in the turn it was laid.",
-         "why cant i lock up my monster", "lock up does not work"),
+         "why cant i lock up my monster", "lock up does not work", "my monster has enough heat but i cant lock it up", "it is hot enough and wont lock"),
         ("How do I put heat on a card?", "One action puts {ONE} heat on a laid card. An alarm the thieves walk through and some cards add more.",
          "make a cell hotter", "add heat", "heat a monster", "raise the fire number"),
         ("Why can't I play this card?", "Monsters and traps are laid face down in an empty cell, and a door goes before a cell or the office. Or you do not have the money. The cards you "
@@ -144,7 +144,7 @@ MANUAL = (
         ("Why did my door not close?", "You did not pay for it, or you had too little money when the thieves stood before it.",
          "door stayed open", "why did the door not close", "they walked through my door", "close a door", "how do i close a door"),
         ("What does it cost to close a door?", "The price at the door, once. After that it stays closed.",
-         "how much does it cost to close a door", "price of a door"),
+         "how much does it cost to close a door", "price of a door", "do doors cost money every time", "do i pay for a door every turn"),
         ("How do I attack?", "As the thieves you break in: drag a match onto a cell with a card in it, or onto the office. That is one action. The guards never attack.",
          "how do i break in", "how do i steal", "start a break in", "get into a cell"),
         ("How do I block?", "As the guards you stop thieves with doors. Drag a door before a cell. When they stand before it, you may pay its price, and it closes. The thieves"
@@ -162,7 +162,7 @@ MANUAL = (
         ("What guards the office?", "{FRONT}, a wall with strength {FRONT_STRENGTH}. It is always closed. The guards can put more doors before it."),
         ("Why did I lose cards?", "You opened a lie, or walked on through a shot. Those cards are burned: taken from your hand at random.",
          "why did my cards burn", "opened the curtain and lost my cards", "my cards are gone", "i lost two cards", "where did my cards go",
-         "i broke in and it was a lie and my cards are gone"),
+         "i broke in and it was a lie and my cards are gone", "why did i burn cards"),
         ("Why did I get nothing in the office?", "You see one card of the guards' hand there, at random, and steal it only if it is a monster.",
          "got into the office and got nothing", "office was empty", "nothing happened in the office",
          "broke into the office and got nothing", "i opened the office and nothing came"),
@@ -212,6 +212,13 @@ GLOSSARY = (
     ("Wrecked", "Gone for good.", "break-in"),
     ("Power", "What a member of the crew takes off a door's strength. The rest is paid in money.", "break-in"),
     ("Office", "The guards' hand. Whoever gets in sees one card of it, at random.", "behind"),
+    ("Post", "A card the guards play from their hand. It stays and helps every turn.", "guards"),
+    ("Order", "A card the guards play once. It happens, and is thrown away.", "guards"),
+    ("Trap", "A lie that does more than burn a card. The guards lay it in a cell and never play it.", "guards"),
+    ("Crew", "The thieves' people, played from the hand for their price. They stay and break doors.", "thieves"),
+    ("Gear", "A card the thieves play from their hand. It stays and helps every turn.", "thieves"),
+    ("Job", "A card the thieves play once. It happens, and is thrown away.", "thieves"),
+    ("Leader", "The one who leads your side. They are there from the start, and what they do holds for the whole match.", "game"),
     ("Night", "One turn of the guards that a laid card has waited.", "guards"),
 )
 
