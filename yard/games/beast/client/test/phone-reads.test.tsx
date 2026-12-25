@@ -239,7 +239,7 @@ describe("a finger's size on the run bar, the videos and the ending", () => {
     const b = block[0]!;
     expect(attr(b, "data-tip")).toBeTruthy();
     // It is the picture itself (2026-12-23): it keeps to the picture at whatever share of the window that takes.
-    const at = [markup.indexOf('data-region="scene-picture"'), markup.indexOf(b), markup.indexOf("data-scene-lines")];
+    const at = [markup.indexOf('data-region="scene-picture"'), markup.indexOf(b), markup.indexOf('data-scene-lines=""')];
     expect(at).toEqual([...at].sort((x, y) => x - y));
     expect(at[0]).toBeGreaterThan(0);
     expect(attr(b, "style")).toMatch(/position:absolute;inset:0/);
