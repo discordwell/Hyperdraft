@@ -145,7 +145,7 @@ The most-met first. Each can be built without asking. Paths are inside `yard/pac
 - **Bread over the Wall.** He may go at three loaves, and all six are a favor. That is the case's own question. It is asked once, and the loaves fill his hand until they are over.
 - **The Dead Cart.** $10 for each of the dead, and 15 to 30 health a turn.
 - **A Truck Off Pier Nine, Act 1.** $3 for each symbol no step takes. The water takes 10 to 23 health a turn. In the last turn he lays the misfits first, and that is the room's own game: $24 in all.
-- **Optional steps.** Once each, and named on the page. The strongest player waited a turn for one twice in 419 won fights.
+- **Optional steps.** Once each, and named on the page. The strongest player waited a turn for one twice in 419 won fights. Lot Thirty-One, The Reading Room and The Jungle under the Viaduct can end with one still open, and in 4 of 17 such cases it was worth a turn more. It stays: the room asks it once, from the start, and it is over when it is filled.
 - **Down Number Nine, Visiting Hours, Ma Mulcahy's on Hard and Captain Royce's drawer** have new rules (`room-turns.md`), and nothing in them pays for waiting.
 
 ## Tried or weighed, and left
