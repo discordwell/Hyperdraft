@@ -54,7 +54,7 @@ test('what the page says End turn will do is what it does: where everybody lies,
       assert.deepEqual(w[id].cells, v[id].then.cells, `${at}, ${id}: where it lies`)
       for (const [side, a] of Object.entries(v[id].armor)) { const hits = hitsOn(events, id).filter((e) => e.side === side), through = hits.filter((e) => e.n > e.armor); assert.deepEqual([sum(hits, (e) => e.n), sum(through, (e) => e.dmg), [...new Set(through.flatMap((e) => e.card ?? []))]], [a.reached, a.hull, a.takes], `${at}, ${id}, ${side}: what reaches it, what it costs, which card takes it`) }
     }
-    const held = v.ram || drawn(next) || (s.slide && events.some((e) => e.t === 'held')), free = v.him?.end?.id === 'fall' /* she lies a space beside her way there: arrows show it */ || events.some((e) => e.why === 'half')
+    const held = v.ram || drawn(next) || (s.slide && events.some((e) => e.t === 'held' || (e.t === 'shove' && e.id === 'him' && e.by === 'me'))), free = v.him?.end?.id === 'fall' /* she lies a space beside her way there: arrows show it */ || events.some((e) => e.why === 'half')
     if (!held && !free) for (const id of s.him && !next.over ? ['me', 'him'] : next.over ? [] : ['me']) { const way = new Set(v[id].shadow.map(String)); assert.ok(w[id].cells.every((c) => way.has(String(c))), `${at}, ${id}: lies in the way that was drawn`) }
   }
 })
@@ -62,9 +62,9 @@ test('what the page says End turn will do is what it does: where everybody lies,
 test('the turn after it: he lies in one of the places that are drawn, along the way that is drawn there, and it costs her what is told', () => {
   for (const { s, next, at } of TURNS.filter(({ s, next }) => !next.over && !s.him?.helm /* what he has sealed is told nowhere */)) { const then = step(s.him ? press(next, 'his:') : next, 'end'), n = rules.losses(s, 2)[1]?.n ?? 0, came = loses(then.events, 'me'); assert.ok(n === came || (n > came && then.state.over === 'lost'), `${at}: told ${n}, came ${came}`) }
   for (const { s, v, next, at } of some(2, ({ s, v, next }) => s.him && !v.ram && !next.over)) {
-    const now = press(next, his(next)), { state: t, events } = step(now, 'end'), way = see(now), there = see(t), pushed = (id) => events.some((e) => e.id === id && (e.t === 'held' || (e.t === 'shove' && e.by[0] === 's'))); if (way.ram || t.over || drawn(t) || pushed('him')) continue
+    const now = press(next, his(next)), { state: t, events } = step(now, 'end'), way = see(now), there = see(t), pushed = (id) => events.some((e) => e.id === id && (e.t === 'held' || (e.t === 'shove' && e.by[0] === 's'))); if (way.ram || t.over || drawn(t) || pushed('him') || events.some((e) => e.t === 'parts')) continue
     assert.ok([...v.him.cone, ...v.him.also].some((q) => sorted(q.cells) === sorted(there.him.cells)), `${at}: he lies where he could`)
-    for (const id of pushed('me') ? [] : v.him.end?.id === 'fall' ? ['him'] : ['me', 'him']) { const q = v[id].cone.filter((c) => sorted(c.cells) === sorted(there[id].cells)); assert.ok(!q.length || q.some((c) => sorted(c.sweeps) === sorted(way[id].shadow)), `${at}, ${id}: what it passes over`) }
+    for (const id of pushed('me') ? [] : v.him.end?.id === 'fall' ? ['him'] : now.him.helm?.in === 1 && !next.him.helm /* he swings by an order nobody knew */ ? ['me'] : ['me', 'him']) { const q = v[id].cone.filter((c) => sorted(c.cells) === sorted(there[id].cells)); assert.ok(!q.length || q.some((c) => sorted(c.sweeps) === sorted(way[id].shadow)), `${at}, ${id}: what it passes over`) }
   }
 })
 

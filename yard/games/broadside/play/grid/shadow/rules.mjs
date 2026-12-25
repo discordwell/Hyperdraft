@@ -287,7 +287,7 @@ const again = (s, id, a) => { const n = ({ events }) => events.filter((e) => e.t
 const worksOf = (a, p) => a.events.flatMap((e, i) => {
   if (e.t !== 'work' || e.id !== sid(p)) return []
   if (e.how === 'shove') return [{ ...e, n: a.events.filter((o) => o.t === 'shove' && o.id === e.to && o.by === e.id).length }]
-  if (e.how === 'board') return [{ ...e, of: CARDS[p.card].boards }]
+  if (e.how === 'board') { const of = CARDS[p.card].boards, on = e.n >= of && a.events.slice(i + 1).find((o) => o.t === 'hit' && o.by === e.id); return [{ ...e, of, ...(on && on.to === e.to && { lands: on.n } /* the bay a Boarding Pod+ takes blows up, and what else could come to that side was added up without it (25 December 2026) */) }] }
   if (e.how !== 'hit' && e.how !== 'clear') return [e]
   const on = a.events.slice(i + 1).find((o) => o.by === e.id && (o.t === 'hit' || o.how === 'guard') || o.t === 'work' && o.id === e.id), lands = on?.t === 'hit' ? (on.to === e.to ? (on.side || on.took !== undefined ? on.n : on.dmg) : 0) : e.how === 'clear' ? e.n /* a torpedo has no hull to lose */ : 0
   return [{ ...e, lands, ...(e.how === 'hit' && on?.by !== e.id && { n: 0 }) }]
@@ -498,8 +498,6 @@ export function worth(from) {
 const dist = (a, b) => Math.abs(a[0] - b[0]) + Math.abs(a[1] - b[1])
 /** The same turn if she had hull enough to come through it: whom she comes down on is true even when she is lost first. */
 export const afloat = (s) => ({ ...s, lights: 99, lightsMax: 199, ...(s.him && { him: { ...s.him } }) })
-/** The same turn if none of her ships were out: do they keep a gun from firing? */
-export const cleared = (s) => ({ ...s, ships: [] })
 /** What this END and the ones after it do to her as things stand, summed for each side: [{ sides: [{ side, n, by: [kind], out: [card], bays: [the bays that are hit] }], n, lost }]. She is taken to come through each, so that a turn that sinks her does not hide the next.
  *  (A fresh player, 2026-12-22: "The turn after: nothing" stood there, that turn brought two hits of 4, and she was lost.) */
 export function losses(from, far = 3) {
@@ -529,7 +527,7 @@ export function brings(s) {
   const v = see(s), now = v.him.armor, sides = { port: [0, 1, 2], starboard: [3, 4, 5], bow: ['bow'], stern: ['stern'] }, free = s.ships.filter((p) => !p.sent).map((p) => ({ id: sid(p), card: p.card, at: partOf(s.him, p.x, p.y), to: v.ships.find((q) => q.id === sid(p)).him }))
   const fired = !s.fire && canFire(s) ? see(step(s, 'fire').state).him.armor : null, most = (a, b) => b.n - a.n || !!a.ends - !!b.ends
   return Object.fromEntries(Object.entries(sides).map(([side, where]) => {
-    const can = free.filter((p) => !where.includes(p.at)).flatMap(({ id, card, to }) => to.filter((at) => where.includes(at)).map((at) => { const { key, work, ends } = does(s, `send:${id}:him:${at}`); return { id, card, n: work.reduce((n, w) => n + (w.how === 'hit' && w.to === 'him' ? w.lands : 0), 0), key, ends } }).sort(most).slice(0, 1)), n = fired ? fired[side].reached - now[side].reached : 0; if (n > 0) can.push({ id: 'fire', card: 'gun', n })
+    const can = free.filter((p) => !where.includes(p.at)).flatMap(({ id, card, to }) => to.filter((at) => where.includes(at)).map((at) => { const { key, work, ends } = does(s, `send:${id}:him:${at}`); return { id, card, n: work.reduce((n, w) => n + (w.to === 'him' ? w.lands ?? 0 : 0), 0), key, ends } }).sort(most).slice(0, 1)), n = fired ? fired[side].reached - now[side].reached : 0; if (n > 0) can.push({ id: 'fire', card: 'gun', n })
     const all = can.reduce((q, c) => q + c.n, now[side].reached); return [side, { armor: now[side].armor, now: now[side].reached, can, all, through: Math.max(0, all - now[side].armor) }]
   }))
 }
