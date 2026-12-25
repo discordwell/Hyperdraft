@@ -132,6 +132,10 @@ export function splitRow(whole: EncounterLayout, row: ReturnType<typeof rowOf>):
   return { layout: { ...whole, enemySlots: standing(enemySlots), enemyFeet: standing(enemyFeet), enemyHeights: standing(enemyHeights), enemyDrawn: standing(enemyDrawn), heads: standing(heads), enemyPlates: standing(enemyPlates), chips: standing(chips) }, lying };
 }
 
+/** How many places for spent cards are drawn: as many as the limit has, and where it can be passed (core `pastLimit`) one more than are taken, while the hand has a card for it. */
+export const slotsShown = (enc: Pick<EncounterView, "spendLimit" | "pastLimit" | "hand">, staged: number): number =>
+  Math.max(enc.spendLimit, staged + (enc.pastLimit === true && staged >= enc.spendLimit && staged < enc.hand.length ? 1 : 0));
+
 /**
  * `away`: cards the effects layer is carrying out of the clip during a spend replay. `content` sizes the figures. `placing`:
  * the step Augie is putting symbols on now.
@@ -196,7 +200,7 @@ export function encounterModel(snap: Snapshot, frame: Frame, content: Content, a
     hand: hand.length,
     stands: hand.map((h) => serves.up.has(h.uid)),
     kept: obs.run.relics.length + (witnessOf(obs.run.tuning?.name) === null ? 0 : 1),
-    spendSlots: Math.max(enc.spendLimit, snap.staging.spend.length),
+    spendSlots: slotsShown(enc, snap.staging.spend.length),
     augie: augie.at,
     pose: augie.pose,
     rowK,

@@ -367,6 +367,8 @@ export type EnemyState = {
   falls?: number;
   /** The move it shows next is stopped already, a turn before it (engine/answer.ts): it Hesitates then, and this is gone. */
   nextStopped?: true;
+  /** He made his move before the enemy turn, for a card you spent past your limit (content `DealRules` oneGoesFirst), so he has none in it; rule 53 clears it with the move he shows next. */
+  went?: true;
   /** What it is worth to the case the next time it falls or you make it flee (Pin It on Him), in wilds; absent for nothing. */
   pinned?: number;
 };
