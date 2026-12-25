@@ -2,6 +2,7 @@
 import { Aims, Asked, Buried, Uses, magicTable, useLeaving, useStays } from './board';
 import { plain } from './dress';
 
+export { useRefuses } from './lay';
 export { magicTable, Aims, Asked, Buried, Uses, useLeaving, useStays };
 export { plain, type Dress } from './dress';
 /** The board undressed. */

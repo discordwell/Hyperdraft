@@ -1,14 +1,14 @@
 {
- "commit": "e136ca8a307b716b087c1a7d115a8c0419cd20e0",
+ "commit": "cfa9d2dd2d9f5b0ee5ea797510c4854c911f6af1",
  "art": "art-runs/yard-noir/final/B-frozen-pool",
  "note": "Early access, still being tuned",
  "yes": {
   "said": "I'd like you to try doubling the number of cards!",
   "at": "2026-12-21T11:04:12Z"
  },
- "moved": "2026-12-24T22:28:44Z",
+ "moved": "2026-12-24T23:28:32Z",
  "news": {
-  "said": "Taps on an iPhone count once",
-  "at": "2026-12-24T22:28:44Z"
+  "said": "The last coffee pots are gone",
+  "at": "2026-12-24T23:28:32Z"
  }
 }

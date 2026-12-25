@@ -55,6 +55,7 @@ export default defineGame<Hearthstone>({
   Face,
   Picture: DoorWindow,
   paints: doorAhead,
+  rehearses: true,
   DeckFace: DeckWindow,
   terms: TERMS,
   signs: withSigns,

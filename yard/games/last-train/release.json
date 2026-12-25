@@ -1,14 +1,14 @@
 {
- "commit": "7b13629d9d99d215196fe2297a230a79150f75c9",
+ "commit": "76101fd0d542d570189e471f89f0dcac0e28b453",
  "art": "art-runs/yard-last-train/final/night-line",
  "note": "Early access, still being tuned",
  "yes": {
   "said": "We really should keep the site updated to the latest stable build!",
   "at": "2026-12-20T18:02:55Z"
  },
- "moved": "2026-12-24T22:57:08Z",
+ "moved": "2026-12-24T23:33:07Z",
  "news": {
-  "said": "The Band strikes first on Hard",
-  "at": "2026-12-24T22:57:08Z"
+  "said": "72 carriages painted anew",
+  "at": "2026-12-24T23:33:07Z"
  }
 }

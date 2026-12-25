@@ -11,6 +11,7 @@
   "{T}": ["", "the round arrow", "the bent arrow", "the curved arrow on a card", "the arrow in a grey circle"],
   "{open}": ["This land has mana for you.", "the shining land", "the land with an open window", "the lit window of a land"],
   "{closed}": ["This land has given its mana. It has some again when your next turn begins.", "the dark land", "the closed window of a land", "my land went dark"],
+  "{fetches}": ["This land gives no mana. You give it up, and take another land out of your library.", "the land with an arrow", "the arrow in a flower", "the flower with an arrow", "a land without a mana sign"],
   "{cheaper:1}": ["", "the moon with a number on a card"],
   "{either:2}": ["What its other half costs. You pay one or the other.", "the or with a number", "the word or on a card"],
   "{flag:20}": ["That player's life. At nothing they have lost.", "the flag with a number", "the white flag", "the number in the flag", "the 20"],
