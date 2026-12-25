@@ -7,6 +7,7 @@ import type { ReactNode } from "react";
 import { useLayoutEffect, useRef, useState } from "react";
 import { Art } from "../../../packages/shell/src/ui/Art.tsx";
 import { useStill } from "../../../packages/shell/src/cinema/use-still.ts";
+import { idleMoment } from "./skin/queue.ts";
 import { livesOn, trophies } from "./skin/site.tsx";
 import type { Living } from "./skin/trophies.ts";
 import type { Paint } from "./trophy-lives.ts";
@@ -16,6 +17,9 @@ import { lifeOf, useLife } from "./trophy-lives.ts";
 const SIGN = 0.72;
 /** How much larger than its picture the canvas is that one moves on, for what leaves the picture as it works. */
 const AROUND = 1.6;
+
+/** The longest it waits for an idle moment to be built in, in ms. */
+const SOON = 1500;
 
 /** Regression (seen on the page, 2026-12-24): a trophy that waited was an empty black window beside cards that wore their signs. */
 export function TrophyPicture(props: { readonly relic: string; readonly side: number; /** How often it has worked, for one that lives. */ readonly works?: number }) {
@@ -43,11 +47,19 @@ function Lives(props: { readonly relic: string; readonly side: number; readonly 
     on.style.visibility = drawn ? "" : "hidden";
     under.style.visibility = drawn ? "hidden" : "";
   };
-  useLife(relic, paint, props.works + met, true);
-  useLayoutEffect(() => () => {
-    living.current?.over();
-    living.current = null;
-  }, [relic]);
+  const lives = useLife(relic, paint, props.works + met, true);
+  useLayoutEffect(() => {
+    let here = lives;
+    // It is built, and drawn once, in an idle moment, and not on the frame it first moves in.
+    if (lives) void idleMoment(SOON).then(() => {
+      if (here && canvas.current !== null) (living.current ??= livesOn(relic, canvas.current, AROUND))?.at(0, 0);
+    });
+    return () => {
+      here = false;
+      living.current?.over();
+      living.current = null;
+    };
+  }, [relic, lives]);
   const px = Math.min(1024, Math.round(side * AROUND * Math.min(2, typeof devicePixelRatio === "number" ? devicePixelRatio : 1))), out = (side * (AROUND - 1)) / 2;
   return (
     <span data-lives={relic} onPointerEnter={(e) => e.pointerType === "mouse" && meet((n) => n + 1)} style={{ position: "relative", display: "block", width: side, height: side }}>

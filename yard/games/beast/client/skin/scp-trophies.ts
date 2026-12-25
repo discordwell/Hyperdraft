@@ -76,12 +76,13 @@ const pods: Trophy = [(p, its) => {
   its.move((rest, work) => {
     made.forEach(({ all, wheel, eye, x, y, size, lean }, k) => {
       // They set off together, cannot stop, and come back; the second is a little behind.
-      const t = work === 0 ? 0 : max(0, min(1, work * 1.12 - k * .1)), goes = -30 * ease(t, .04, .36) - 7 * swell(t, .3, .46, .6) + 30 * ease(t, .56, .96), looks = trip(rest, .06, .2, .34, .46) - trip(rest, .5, .64, .8, .94);
-      all.position.set(x + goes, y + 2.6 * abs(sin(goes * .5)) * (t > 0 ? 1 : 0), all.position.z);
+      const t = work === 0 ? 0 : max(0, min(1, work * 1.12 - k * .1)), goes = -30 * ease(t, .04, .36) - 7 * swell(t, .3, .46, .6) + 30 * ease(t, .56, .96), rocks = trip(rest, .04, .22, .3, .5) - trip(rest, .46, .66, .74, .96), rolls = goes + 6 * rocks;
+      // By themselves they rock on their wheels, and their eyes stay on whoever looks at them.
+      all.position.set(x + rolls, y + 2.6 * abs(sin(goes * .5)) * (t > 0 ? 1 : 0), all.position.z);
       all.scale.setScalar(size);
-      all.rotation.z = lean + .2 * swell(t, .02, .14, .3) - .34 * swell(t, .3, .43, .58) - .16 * swell(t, .58, .72, .9) + .2 * settles(t, .88, 1, 1) + .05 * looks;
-      wheel.rotation.z = -goes / 10.6;
-      eye.rotation.set(-.1, .14 - .42 * looks + (k === 0 ? 0 : -.06), 0);
+      all.rotation.z = lean + .2 * swell(t, .02, .14, .3) - .34 * swell(t, .3, .43, .58) - .16 * swell(t, .58, .72, .9) + .2 * settles(t, .88, 1, 1) - .12 * rocks;
+      wheel.rotation.z = -rolls / 10.6;
+      eye.rotation.set(-.1, k === 0 ? .14 : .08, 0);
     });
   });
 }, -.16, .14];
@@ -94,6 +95,8 @@ const josie: Trophy = [(p, its) => {
   const ribs = (): THREE.BufferGeometry => lathed([0, -33], [10, -31], [17.4, -24], [20.8, -12], [20.6, 0], [18.4, 11], [16, 19]).rotateZ(-PI / 2);
   all.shape(tabby, ribs(), 6, 2, 0);
   all.shape(nothing, new THREE.CylinderGeometry(15.6, 15.6, 1.6, 48).rotateZ(PI / 2), 24.6, 2, 0);
+  // Her coat ends there all round, or on a dark ground nobody sees where she does.
+  all.shape(bib, new THREE.TorusGeometry(16, 1.2, 8, 48).rotateY(PI / 2), 24.4, 2, 0);
   for (const [x, r, arc] of [[19.4, 17, .96], [12, 19.4, .84], [4, 20.9, .94], [-4, 21.2, .8], [-12, 20.1, .76]] as const) all.shape(stripe, new THREE.TorusGeometry(r - 1.5, 2, 8, 40, PI * arc).rotateZ((PI - PI * arc) / 2).rotateY(PI / 2), x, 2, 0);
   all.ball(bib, -21, -3, 5, 9, 14, 12); all.ball(tabby, -20, 13, 1, 13, 13, 12.4);
   for (const s of sides) {
