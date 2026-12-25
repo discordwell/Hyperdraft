@@ -1,0 +1,22 @@
+.......................................................................  [100%]
+============================= slowest 15 durations =============================
+9.87s call     tests/test_old_games.py::test_two_computers_play_an_old_game_to_its_end_with_the_cards_of_its_decks[minecraft]
+7.29s call     tests/test_magic_mana.py::test_no_payment_takes_a_second_spell_that_another_would_leave
+5.97s call     tests/test_old_games.py::test_two_computers_play_the_old_magic_to_its_end
+4.93s call     tests/test_names_exist.py::test_every_name_the_code_uses_exists
+2.62s call     tests/test_old_games.py::test_two_computers_play_an_old_game_to_its_end_with_the_cards_of_its_decks[depths]
+1.78s call     tests/test_old_games.py::test_two_computers_play_an_old_game_to_its_end_with_the_cards_of_its_decks[hearthstone]
+1.43s call     tests/test_old_games.py::test_two_computers_play_an_old_game_to_its_end_with_the_cards_of_its_decks[yugioh]
+1.35s call     tests/test_old_games.py::test_two_computers_play_an_old_game_to_its_end_with_the_cards_of_its_decks[pokemon]
+1.34s call     tests/test_old_games.py::test_two_computers_play_an_old_game_to_its_end_with_the_cards_of_its_decks[finance]
+0.72s call     tests/test_old_games.py::test_two_computers_play_an_old_game_to_its_end_with_the_cards_of_its_decks[clankers]
+0.70s call     tests/test_names_exist.py::test_every_event_a_card_names_exists
+0.64s call     tests/test_old_addresses.py::test_the_deck_builder_finds_cards_and_keeps_a_deck_for_each_game
+0.59s call     tests/test_old_games.py::test_two_computers_play_an_old_game_to_its_end_with_the_cards_of_its_decks[cats]
+0.58s call     tests/test_old_games.py::test_two_computers_play_an_old_game_to_its_end_with_the_cards_of_its_decks[scp]
+0.41s call     tests/test_magic_rules.py::test_whatever_a_page_sends_a_creature_blocks_one_attacker_and_only_one_it_can_reach
+71 passed in 53.40s
+
+real	1m19.483s
+user	0m1.385s
+sys	0m2.071s

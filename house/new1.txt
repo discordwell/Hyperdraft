@@ -1,0 +1,4 @@
+cannot delete non-empty directory: tests/finance
+cannot delete non-empty directory: tests/ai/cats
+cannot delete non-empty directory: tests/cards/cats
+..........

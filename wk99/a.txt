@@ -1,0 +1,23 @@
+mtg desk HEAD: On the page
+
+The first hand
+  PAY: 
+  leads /pages/casting?ask=pay
+  AT ?ask=  http://127.0.0.1:8141/play/e86e05555b344d80#/pages/casting?ask=pay
+  back back 10,10,104,82 hole 10,10,104,56 page 10,10,104,56.2
+yugioh desk HEAD: On the page
+
+Their turn 1
+  PAY: Now
+It is their turn.
+  leads /pages/monsters?ask=pay
+  AT ?ask= Now
+It is their turn. http://127.0.0.1:8141/play/b301820643dd4aff#/pages/monsters?ask=pay
+  back back 10,10,104,82 hole 10,10,104,56 page 10,10,104,56.2
+scp desk HEAD: On the page
+
+Round 1 of 30
+  PAY: 
+  leads /pages/guards?ask=pay
+  AT ?ask=  http://127.0.0.1:8141/play/7440411697cc4f49#/pages/guards?ask=pay
+  back back 10,10,104,82 hole 10,10,104,56 page 10,10,104,56.2

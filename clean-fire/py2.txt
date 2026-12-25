@@ -1,0 +1,20 @@
+........................................................................ [ 38%]
+........................................................................ [ 76%]
+............................................                             [100%]
+============================= slowest 15 durations =============================
+4.76s call     tests/table/test_kindling_promises.py::test_every_move_offered_can_be_made_and_every_card_gets_played
+4.21s call     tests/table/test_hearthstone_bots.py::test_no_turn_ends_open_to_a_win_in_plain_sight
+4.04s call     tests/table/test_pokemon_promises.py::test_no_question_is_asked_whose_every_answer_is_the_same
+2.84s call     tests/ai/pokemon/test_bot.py::test_a_position_out_of_a_match_is_played_well[no_two_prize_cards_are_laid_on_the_bench]
+1.97s call     tests/table/test_kindling_promises.py::test_the_numbers_on_a_creature_are_what_happens
+1.64s call     tests/table/test_kindling_bots.py::test_hard_gives_nothing_away
+1.63s call     tests/table/test_kindling_promises.py::test_a_question_with_one_answer_is_not_asked
+1.42s call     tests/ai/pokemon/test_bot.py::test_a_position_out_of_a_match_is_played_well[a_hurt_one_goes_back]
+1.33s call     tests/table/test_hearthstone_promises.py::test_every_move_of_every_deck_can_be_made_and_is_told_apart
+0.98s call     tests/table/test_pokemon_promises.py::test_every_question_that_takes_cards_shows_them_and_takes_them
+0.67s call     tests/table/test_pokemon_promises.py::test_a_match_can_be_opened_again
+0.63s call     tests/table/test_pokemon_promises.py::test_who_is_seen_to_fall_at_a_question_is_knocked_out_whatever_is_answered
+0.62s call     tests/table/test_hearthstone_promises.py::test_nothing_that_stands_there_deals_more_than_the_sword_says
+0.61s call     tests/table/test_kindling_promises.py::test_a_seat_is_shown_nothing_hidden
+0.51s call     tests/table/test_pokemon_promises.py::test_an_ability_that_only_finds_something_costs_nothing
+188 passed in 35.05s

@@ -1,0 +1,3 @@
+cd ~/wt/clean-steel
+$LEAD/bin/far -w 1 -b /tmp/clean-steel/out python -m pytest -q -n 5 --junitxml=/tmp/clean-steel/out/before.xml tests/clankers tests/cards/depths tests/table/test_depths.py tests/table/test_depths_wiki.py tests/table/test_depths_two_readings.py tests/wiki/about/test_about_clankers.py tests/wiki/about/test_about_depths.py > /tmp/clean-steel/before.txt 2>&1
+$LEAD/bin/far -w 1 -b /tmp/clean-steel/out bash -c 'cd frontend && npx vitest run --maxWorkers=4 --minWorkers=1 --reporter=json --outputFile=/tmp/clean-steel/out/before-page.json src/table/games/clankers src/table/games/depths' > /tmp/clean-steel/before-page.txt 2>&1

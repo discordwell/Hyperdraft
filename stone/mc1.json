@@ -1,0 +1,10 @@
+[
+ {"name":"danger check off (falls False)","file":"src/ai/minecraft/bot.py","old":"            if falls(w, seat, level.dies, kills):","new":"            if False:","tests":["tests/table/test_minecraft_bots.py"]},
+ {"name":"their win looked for 300 moves only","file":"src/ai/minecraft/bot.py","old":"    line = winning(sight, max(nodes, SURE) if far(sight, 1 - seat) <= 0 else nodes) if nodes else None","new":"    line = winning(sight, 300) if nodes else None","tests":["tests/table/test_minecraft_bots.py"]},
+ {"name":"no search for a win","file":"src/ai/minecraft/bot.py","old":"    if level.wins and (line := winning(seen(world, seat), level.wins)):","new":"    if False:","tests":["tests/table/test_minecraft_bots.py"]},
+ {"name":"line stops where the time is up","file":"src/ai/minecraft/bot.py","old":"                width = narrow\n                grown += beam[n:]  # nothing was tried after these yet\n                break","new":"                return sorted(done, key=lambda t: -t[0])","tests":["tests/table/test_minecraft_bots.py"]},
+ {"name":"a card that destroys has no worth in hand","file":"src/ai/minecraft/bot.py","old":"HELD = {\"Lost Soul\": 0.7, \"Putrefy\": 3.0, \"Drag to the Dark\": 3.0}","new":"HELD = {}","tests":["tests/table/test_minecraft_bots.py"]},
+ {"name":"a card that destroys is kept for ever","file":"src/ai/minecraft/bot.py","old":"\"Putrefy\": 3.0","new":"\"Putrefy\": 30.0","tests":["tests/table/test_minecraft_bots.py"]},
+ {"name":"creeper waits","file":"src/ai/minecraft/bot.py","old":"        if m.owner == seat and m.lane is None and \"bursts\" in m.card.keys","new":"        if False and m.owner == seat","tests":["tests/table/test_minecraft_bots.py"]},
+ {"name":"a guest's help widens though the time is up","file":"src/ai/minecraft/bot.py","old":"        while not found or wide <= WIDEST and clock() + 3 * took < until:","new":"        while not found or wide <= WIDEST:","tests":["tests/table/test_minecraft_bots.py"]}
+]

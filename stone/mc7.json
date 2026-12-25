@@ -1,0 +1,14 @@
+[
+ {"name":"23 golem back to hand told as destroyed","file":"src/ai/minecraft/port.py","old":"back to hand","new":"0","tests":["tests/table/test_minecraft_promises.py"]},
+ {"name":"22 oil through armor","file":"src/engine/minecraft_core.py","old":"        oil(w, 1 - m.owner, through)","new":"        oil(w, 1 - m.owner, n)","tests":["tests/table/test_minecraft_rules.py"]},
+ {"name":"22 events aimed at the hidden","file":"src/engine/minecraft_core.py","old":"    return m.owner != seat and (\"scorns\" in m.card.keys or hidden(w, m))","new":"    return m.owner != seat and \"scorns\" in m.card.keys","tests":["tests/table/test_minecraft_cards.py"]},
+ {"name":"22 sword's line forgets the table","file":"src/engine/minecraft_core.py","old":"    return weapon.atk + (forged(w, seat) if weapon.token else 0) + enchanted(w, seat)","new":"    return weapon.atk + enchanted(w, seat)","tests":["tests/table/test_minecraft_cards.py"]},
+ {"name":"24 sheoldred not named","file":"src/engine/minecraft_core.py","old":"    if by:\n        note(w, \"reaches\", id=by.id, seat=seat)\n    s.hp -= n","new":"    s.hp -= n","tests":["tests/table/test_minecraft_promises.py"]},
+ {"name":"24 rob not named","file":"src/engine/minecraft_core.py","old":"    note(w, \"rob\", by=thief.id,","new":"    note(w, \"rob\",","tests":["tests/table/test_minecraft_promises.py"]},
+ {"name":"24 zombie child though it fell","file":"src/engine/minecraft_core.py","old":"m.card.slew and m.id in w.pieces:","new":"m.card.slew:","tests":["tests/table/test_minecraft_cards.py"]},
+ {"name":"22 no morning burn","file":"src/engine/minecraft_core.py","old":"            elif \"burns\" in m.card.keys:","new":"            elif False:","tests":["tests/table/test_minecraft_rules.py"]},
+ {"name":"torch square not lit beside","file":"src/engine/minecraft_core.py","old":"    for q in (sq, *BESIDE[sq]):","new":"    for q in (sq,):","tests":["tests/table/test_minecraft_rules.py"]},
+ {"name":"bed keeps gear","file":"src/engine/minecraft_core.py","old":"            for slot in range(len(SLOTS)):\n                _drop(w, seat, slot)\n","new":"","tests":["tests/table/test_minecraft_rules.py"]},
+ {"name":"24 oil takes one inside","file":"src/cards/minecraft/world.py","old":"An enemy mob in a lane with","new":"A mob with","tests":["tests/table/test_minecraft_promises.py"]},
+ {"name":"copy shares mats","file":"src/engine/minecraft_core.py","old":"        s.mats, s.hand, s.grave = self.mats[:], self.hand[:], self.grave[:]","new":"        s.mats, s.hand, s.grave = self.mats, self.hand[:], self.grave[:]","tests":["tests/table/test_minecraft_rules.py"]}
+]

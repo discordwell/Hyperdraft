@@ -1,0 +1,7 @@
+scp desk HEAD: On the page
+
+Round 1 of 30
+  PAY: 
+  leads /pages/guards?ask=pay
+  AT ?ask=  http://127.0.0.1:8141/play/e7732645e8884fac#/pages/guards?ask=pay
+  back back 10,10,104,82 hole 10,10,104,56 page 10,10,104,56.2

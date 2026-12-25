@@ -1,0 +1,493 @@
+........................................................................ [ 38%]
+........................................................................ [ 76%]
+............................................                             [100%]
+188 passed in 43.22s
+43.70 user 0.26 sys 44.00 wall
+
+ RUN  v2.1.9 ~/wt/clean-fire/frontend
+
+Browserslist: browsers data (caniuse-lite) is 11 months old. Please run:
+  npx update-browserslist-db@latest
+  Why you should do it regularly: https://github.com/browserslist/update-db#readme
+stderr | src/table/games/pokemon/promises.test.tsx > with a mouse, the Active pulled by its .pk-power b attacks at theirs, retreats to the Bench, and does nothing let go on itself
+⚠️ React Router Future Flag Warning: React Router will begin wrapping state updates in `React.startTransition` in v7. You can use the `v7_startTransition` future flag to opt-in early. For more information, see https://reactrouter.com/v6/upgrading/future#v7_starttransition.
+⚠️ React Router Future Flag Warning: Relative route resolution within Splat routes is changing in v7. You can use the `v7_relativeSplatPath` future flag to opt-in early. For more information, see https://reactrouter.com/v6/upgrading/future#v7_relativesplatpath.
+
+stderr | src/table/games/pokemon/promises.test.tsx > of two attacks on whom they are to hit, the second touch on one of them makes it
+Warning: An update to Match inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://reactjs.org/link/wrap-tests-with-act
+    at Match (~/wt/clean-fire/frontend/src/table/Match.tsx:77:18)
+    at MatchPage (~/wt/clean-fire/frontend/src/table/Match.tsx:70:50)
+    at RenderedRoute (~/Hyperdraft/frontend/node_modules/react-router/dist/umd/react-router.development.js:539:7)
+    at Routes (~/Hyperdraft/frontend/node_modules/react-router/dist/umd/react-router.development.js:1273:7)
+    at Router (~/Hyperdraft/frontend/node_modules/react-router/dist/umd/react-router.development.js:1207:17)
+    at MemoryRouter (~/Hyperdraft/frontend/node_modules/react-router/dist/umd/react-router.development.js:1101:7)
+Warning: An update to Match inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://reactjs.org/link/wrap-tests-with-act
+    at Match (~/wt/clean-fire/frontend/src/table/Match.tsx:77:18)
+    at MatchPage (~/wt/clean-fire/frontend/src/table/Match.tsx:70:50)
+    at RenderedRoute (~/Hyperdraft/frontend/node_modules/react-router/dist/umd/react-router.development.js:539:7)
+    at Routes (~/Hyperdraft/frontend/node_modules/react-router/dist/umd/react-router.development.js:1273:7)
+    at Router (~/Hyperdraft/frontend/node_modules/react-router/dist/umd/react-router.development.js:1207:17)
+    at MemoryRouter (~/Hyperdraft/frontend/node_modules/react-router/dist/umd/react-router.development.js:1101:7)
+Warning: An update to Match inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://reactjs.org/link/wrap-tests-with-act
+    at Match (~/wt/clean-fire/frontend/src/table/Match.tsx:77:18)
+    at MatchPage (~/wt/clean-fire/frontend/src/table/Match.tsx:70:50)
+    at RenderedRoute (~/Hyperdraft/frontend/node_modules/react-router/dist/umd/react-router.development.js:539:7)
+    at Routes (~/Hyperdraft/frontend/node_modules/react-router/dist/umd/react-router.development.js:1273:7)
+    at Router (~/Hyperdraft/frontend/node_modules/react-router/dist/umd/react-router.development.js:1207:17)
+    at MemoryRouter (~/Hyperdraft/frontend/node_modules/react-router/dist/umd/react-router.development.js:1101:7)
+Warning: An update to Match inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://reactjs.org/link/wrap-tests-with-act
+    at Match (~/wt/clean-fire/frontend/src/table/Match.tsx:77:18)
+    at MatchPage (~/wt/clean-fire/frontend/src/table/Match.tsx:70:50)
+    at RenderedRoute (~/Hyperdraft/frontend/node_modules/react-router/dist/umd/react-router.development.js:539:7)
+    at Routes (~/Hyperdraft/frontend/node_modules/react-router/dist/umd/react-router.development.js:1273:7)
+    at Router (~/Hyperdraft/frontend/node_modules/react-router/dist/umd/react-router.development.js:1207:17)
+    at MemoryRouter (~/Hyperdraft/frontend/node_modules/react-router/dist/umd/react-router.development.js:1101:7)
+Warning: An update to Match inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://reactjs.org/link/wrap-tests-with-act
+    at Match (~/wt/clean-fire/frontend/src/table/Match.tsx:77:18)
+    at MatchPage (~/wt/clean-fire/frontend/src/table/Match.tsx:70:50)
+    at RenderedRoute (~/Hyperdraft/frontend/node_modules/react-router/dist/umd/react-router.development.js:539:7)
+    at Routes (~/Hyperdraft/frontend/node_modules/react-router/dist/umd/react-router.development.js:1273:7)
+    at Router (~/Hyperdraft/frontend/node_modules/react-router/dist/umd/react-router.development.js:1207:17)
+    at MemoryRouter (~/Hyperdraft/frontend/node_modules/react-router/dist/umd/react-router.development.js:1101:7)
+
+stderr | src/table/games/pokemon/promises.test.tsx > of two attacks on whom they are to hit, the second touch on one of them makes it
+Warning: An update to PlayProvider inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://reactjs.org/link/wrap-tests-with-act
+    at PlayProvider (~/wt/clean-fire/frontend/src/table/play.tsx:69:25)
+    at Framed (~/wt/clean-fire/frontend/src/table/Match.tsx:164:26)
+    at div
+    at WithWiki (~/wt/clean-fire/frontend/src/wiki/here.tsx:24:21)
+    at Whole (~/wt/clean-fire/frontend/src/table/LoadGame.tsx:108:1)
+    at Dressed (~/wt/clean-fire/frontend/src/table/LoadGame.tsx:49:20)
+    at Match (~/wt/clean-fire/frontend/src/table/Match.tsx:77:18)
+    at MatchPage (~/wt/clean-fire/frontend/src/table/Match.tsx:70:50)
+    at RenderedRoute (~/Hyperdraft/frontend/node_modules/react-router/dist/umd/react-router.development.js:539:7)
+    at Routes (~/Hyperdraft/frontend/node_modules/react-router/dist/umd/react-router.development.js:1273:7)
+    at Router (~/Hyperdraft/frontend/node_modules/react-router/dist/umd/react-router.development.js:1207:17)
+    at MemoryRouter (~/Hyperdraft/frontend/node_modules/react-router/dist/umd/react-router.development.js:1101:7)
+
+stderr | src/table/games/pokemon/promises.test.tsx > an attack that was pressed is made by the big button, and the second press of a double click does not end the turn (mouse)
+Warning: An update to PlayProvider inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://reactjs.org/link/wrap-tests-with-act
+    at PlayProvider (~/wt/clean-fire/frontend/src/table/play.tsx:69:25)
+    at Framed (~/wt/clean-fire/frontend/src/table/Match.tsx:164:26)
+    at div
+    at WithWiki (~/wt/clean-fire/frontend/src/wiki/here.tsx:24:21)
+    at Whole (~/wt/clean-fire/frontend/src/table/LoadGame.tsx:108:1)
+    at Dressed (~/wt/clean-fire/frontend/src/table/LoadGame.tsx:49:20)
+    at Match (~/wt/clean-fire/frontend/src/table/Match.tsx:77:18)
+    at MatchPage (~/wt/clean-fire/frontend/src/table/Match.tsx:70:50)
+    at RenderedRoute (~/Hyperdraft/frontend/node_modules/react-router/dist/umd/react-router.development.js:539:7)
+    at Routes (~/Hyperdraft/frontend/node_modules/react-router/dist/umd/react-router.development.js:1273:7)
+    at Router (~/Hyperdraft/frontend/node_modules/react-router/dist/umd/react-router.development.js:1207:17)
+    at MemoryRouter (~/Hyperdraft/frontend/node_modules/react-router/dist/umd/react-router.development.js:1101:7)
+Warning: An update to AskedChoice inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://reactjs.org/link/wrap-tests-with-act
+    at AskedChoice (~/wt/clean-fire/frontend/src/table/kit/Choice.tsx:213:103)
+    at div
+    at PlayProvider (~/wt/clean-fire/frontend/src/table/play.tsx:69:25)
+    at Framed (~/wt/clean-fire/frontend/src/table/Match.tsx:164:26)
+    at div
+    at WithWiki (~/wt/clean-fire/frontend/src/wiki/here.tsx:24:21)
+    at Whole (~/wt/clean-fire/frontend/src/table/LoadGame.tsx:108:1)
+    at Dressed (~/wt/clean-fire/frontend/src/table/LoadGame.tsx:49:20)
+    at Match (~/wt/clean-fire/frontend/src/table/Match.tsx:77:18)
+    at MatchPage (~/wt/clean-fire/frontend/src/table/Match.tsx:70:50)
+    at RenderedRoute (~/Hyperdraft/frontend/node_modules/react-router/dist/umd/react-router.development.js:539:7)
+    at Routes (~/Hyperdraft/frontend/node_modules/react-router/dist/umd/react-router.development.js:1273:7)
+    at Router (~/Hyperdraft/frontend/node_modules/react-router/dist/umd/react-router.development.js:1207:17)
+    at MemoryRouter (~/Hyperdraft/frontend/node_modules/react-router/dist/umd/react-router.development.js:1101:7)
+Warning: An update to Match inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://reactjs.org/link/wrap-tests-with-act
+    at Match (~/wt/clean-fire/frontend/src/table/Match.tsx:77:18)
+    at MatchPage (~/wt/clean-fire/frontend/src/table/Match.tsx:70:50)
+    at RenderedRoute (~/Hyperdraft/frontend/node_modules/react-router/dist/umd/react-router.development.js:539:7)
+    at Routes (~/Hyperdraft/frontend/node_modules/react-router/dist/umd/react-router.development.js:1273:7)
+    at Router (~/Hyperdraft/frontend/node_modules/react-router/dist/umd/react-router.development.js:1207:17)
+    at MemoryRouter (~/Hyperdraft/frontend/node_modules/react-router/dist/umd/react-router.development.js:1101:7)
+Warning: An update to MoveButton inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://reactjs.org/link/wrap-tests-with-act
+    at MoveButton (~/wt/clean-fire/frontend/src/table/kit/things.tsx:195:23)
+    at div
+    at Controls (~/wt/clean-fire/frontend/src/table/kit/things.tsx:292:21)
+    at div
+    at Foot (~/wt/clean-fire/frontend/src/table/games/pokemon/index.tsx:408:17)
+    at div
+    at Choice (~/wt/clean-fire/frontend/src/table/games/pokemon/chosen.tsx:13:19)
+    at Table (~/wt/clean-fire/frontend/src/table/games/pokemon/index.tsx:455:18)
+    at Taught (~/wt/clean-fire/frontend/src/table/Lesson.tsx:110:19)
+    at div
+    at div
+    at PlayProvider (~/wt/clean-fire/frontend/src/table/play.tsx:69:25)
+    at Framed (~/wt/clean-fire/frontend/src/table/Match.tsx:164:26)
+    at div
+    at WithWiki (~/wt/clean-fire/frontend/src/wiki/here.tsx:24:21)
+    at Whole (~/wt/clean-fire/frontend/src/table/LoadGame.tsx:108:1)
+    at Dressed (~/wt/clean-fire/frontend/src/table/LoadGame.tsx:49:20)
+    at Match (~/wt/clean-fire/frontend/src/table/Match.tsx:77:18)
+    at MatchPage (~/wt/clean-fire/frontend/src/table/Match.tsx:70:50)
+    at RenderedRoute (~/Hyperdraft/frontend/node_modules/react-router/dist/umd/react-router.development.js:539:7)
+    at Routes (~/Hyperdraft/frontend/node_modules/react-router/dist/umd/react-router.development.js:1273:7)
+    at Router (~/Hyperdraft/frontend/node_modules/react-router/dist/umd/react-router.development.js:1207:17)
+    at MemoryRouter (~/Hyperdraft/frontend/node_modules/react-router/dist/umd/react-router.development.js:1101:7)
+Warning: An update to AskedChoice inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://reactjs.org/link/wrap-tests-with-act
+    at AskedChoice (~/wt/clean-fire/frontend/src/table/kit/Choice.tsx:213:103)
+    at div
+    at PlayProvider (~/wt/clean-fire/frontend/src/table/play.tsx:69:25)
+    at Framed (~/wt/clean-fire/frontend/src/table/Match.tsx:164:26)
+    at div
+    at WithWiki (~/wt/clean-fire/frontend/src/wiki/here.tsx:24:21)
+    at Whole (~/wt/clean-fire/frontend/src/table/LoadGame.tsx:108:1)
+    at Dressed (~/wt/clean-fire/frontend/src/table/LoadGame.tsx:49:20)
+    at Match (~/wt/clean-fire/frontend/src/table/Match.tsx:77:18)
+    at MatchPage (~/wt/clean-fire/frontend/src/table/Match.tsx:70:50)
+    at RenderedRoute (~/Hyperdraft/frontend/node_modules/react-router/dist/umd/react-router.development.js:539:7)
+    at Routes (~/Hyperdraft/frontend/node_modules/react-router/dist/umd/react-router.development.js:1273:7)
+    at Router (~/Hyperdraft/frontend/node_modules/react-router/dist/umd/react-router.development.js:1207:17)
+    at MemoryRouter (~/Hyperdraft/frontend/node_modules/react-router/dist/umd/react-router.development.js:1101:7)
+
+stderr | src/table/games/pokemon/promises.test.tsx > an attack that was pressed is made by the big button, and the second press of a double click does not end the turn (touch)
+Warning: An update to PlayProvider inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://reactjs.org/link/wrap-tests-with-act
+    at PlayProvider (~/wt/clean-fire/frontend/src/table/play.tsx:69:25)
+    at Framed (~/wt/clean-fire/frontend/src/table/Match.tsx:164:26)
+    at div
+    at WithWiki (~/wt/clean-fire/frontend/src/wiki/here.tsx:24:21)
+    at Whole (~/wt/clean-fire/frontend/src/table/LoadGame.tsx:108:1)
+    at Dressed (~/wt/clean-fire/frontend/src/table/LoadGame.tsx:49:20)
+    at Match (~/wt/clean-fire/frontend/src/table/Match.tsx:77:18)
+    at MatchPage (~/wt/clean-fire/frontend/src/table/Match.tsx:70:50)
+    at RenderedRoute (~/Hyperdraft/frontend/node_modules/react-router/dist/umd/react-router.development.js:539:7)
+    at Routes (~/Hyperdraft/frontend/node_modules/react-router/dist/umd/react-router.development.js:1273:7)
+    at Router (~/Hyperdraft/frontend/node_modules/react-router/dist/umd/react-router.development.js:1207:17)
+    at MemoryRouter (~/Hyperdraft/frontend/node_modules/react-router/dist/umd/react-router.development.js:1101:7)
+Warning: An update to AskedChoice inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://reactjs.org/link/wrap-tests-with-act
+    at AskedChoice (~/wt/clean-fire/frontend/src/table/kit/Choice.tsx:213:103)
+    at div
+    at PlayProvider (~/wt/clean-fire/frontend/src/table/play.tsx:69:25)
+    at Framed (~/wt/clean-fire/frontend/src/table/Match.tsx:164:26)
+    at div
+    at WithWiki (~/wt/clean-fire/frontend/src/wiki/here.tsx:24:21)
+    at Whole (~/wt/clean-fire/frontend/src/table/LoadGame.tsx:108:1)
+    at Dressed (~/wt/clean-fire/frontend/src/table/LoadGame.tsx:49:20)
+    at Match (~/wt/clean-fire/frontend/src/table/Match.tsx:77:18)
+    at MatchPage (~/wt/clean-fire/frontend/src/table/Match.tsx:70:50)
+    at RenderedRoute (~/Hyperdraft/frontend/node_modules/react-router/dist/umd/react-router.development.js:539:7)
+    at Routes (~/Hyperdraft/frontend/node_modules/react-router/dist/umd/react-router.development.js:1273:7)
+    at Router (~/Hyperdraft/frontend/node_modules/react-router/dist/umd/react-router.development.js:1207:17)
+    at MemoryRouter (~/Hyperdraft/frontend/node_modules/react-router/dist/umd/react-router.development.js:1101:7)
+Warning: An update to Match inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://reactjs.org/link/wrap-tests-with-act
+    at Match (~/wt/clean-fire/frontend/src/table/Match.tsx:77:18)
+    at MatchPage (~/wt/clean-fire/frontend/src/table/Match.tsx:70:50)
+    at RenderedRoute (~/Hyperdraft/frontend/node_modules/react-router/dist/umd/react-router.development.js:539:7)
+    at Routes (~/Hyperdraft/frontend/node_modules/react-router/dist/umd/react-router.development.js:1273:7)
+    at Router (~/Hyperdraft/frontend/node_modules/react-router/dist/umd/react-router.development.js:1207:17)
+    at MemoryRouter (~/Hyperdraft/frontend/node_modules/react-router/dist/umd/react-router.development.js:1101:7)
+Warning: An update to MoveButton inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://reactjs.org/link/wrap-tests-with-act
+    at MoveButton (~/wt/clean-fire/frontend/src/table/kit/things.tsx:195:23)
+    at div
+    at Controls (~/wt/clean-fire/frontend/src/table/kit/things.tsx:292:21)
+    at div
+    at Foot (~/wt/clean-fire/frontend/src/table/games/pokemon/index.tsx:408:17)
+    at div
+    at Choice (~/wt/clean-fire/frontend/src/table/games/pokemon/chosen.tsx:13:19)
+    at Table (~/wt/clean-fire/frontend/src/table/games/pokemon/index.tsx:455:18)
+    at Taught (~/wt/clean-fire/frontend/src/table/Lesson.tsx:110:19)
+    at div
+    at div
+    at PlayProvider (~/wt/clean-fire/frontend/src/table/play.tsx:69:25)
+    at Framed (~/wt/clean-fire/frontend/src/table/Match.tsx:164:26)
+    at div
+    at WithWiki (~/wt/clean-fire/frontend/src/wiki/here.tsx:24:21)
+    at Whole (~/wt/clean-fire/frontend/src/table/LoadGame.tsx:108:1)
+    at Dressed (~/wt/clean-fire/frontend/src/table/LoadGame.tsx:49:20)
+    at Match (~/wt/clean-fire/frontend/src/table/Match.tsx:77:18)
+    at MatchPage (~/wt/clean-fire/frontend/src/table/Match.tsx:70:50)
+    at RenderedRoute (~/Hyperdraft/frontend/node_modules/react-router/dist/umd/react-router.development.js:539:7)
+    at Routes (~/Hyperdraft/frontend/node_modules/react-router/dist/umd/react-router.development.js:1273:7)
+    at Router (~/Hyperdraft/frontend/node_modules/react-router/dist/umd/react-router.development.js:1207:17)
+    at MemoryRouter (~/Hyperdraft/frontend/node_modules/react-router/dist/umd/react-router.development.js:1101:7)
+Warning: An update to AskedChoice inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://reactjs.org/link/wrap-tests-with-act
+    at AskedChoice (~/wt/clean-fire/frontend/src/table/kit/Choice.tsx:213:103)
+    at div
+    at PlayProvider (~/wt/clean-fire/frontend/src/table/play.tsx:69:25)
+    at Framed (~/wt/clean-fire/frontend/src/table/Match.tsx:164:26)
+    at div
+    at WithWiki (~/wt/clean-fire/frontend/src/wiki/here.tsx:24:21)
+    at Whole (~/wt/clean-fire/frontend/src/table/LoadGame.tsx:108:1)
+    at Dressed (~/wt/clean-fire/frontend/src/table/LoadGame.tsx:49:20)
+    at Match (~/wt/clean-fire/frontend/src/table/Match.tsx:77:18)
+    at MatchPage (~/wt/clean-fire/frontend/src/table/Match.tsx:70:50)
+    at RenderedRoute (~/Hyperdraft/frontend/node_modules/react-router/dist/umd/react-router.development.js:539:7)
+    at Routes (~/Hyperdraft/frontend/node_modules/react-router/dist/umd/react-router.development.js:1273:7)
+    at Router (~/Hyperdraft/frontend/node_modules/react-router/dist/umd/react-router.development.js:1207:17)
+    at MemoryRouter (~/Hyperdraft/frontend/node_modules/react-router/dist/umd/react-router.development.js:1101:7)
+
+stderr | src/table/games/pokemon/promises.test.tsx > with a mouse, an Ability is chosen by one press and used by a second one, and a double click is one (c0)
+Warning: An update to PlayProvider inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://reactjs.org/link/wrap-tests-with-act
+    at PlayProvider (~/wt/clean-fire/frontend/src/table/play.tsx:69:25)
+    at Framed (~/wt/clean-fire/frontend/src/table/Match.tsx:164:26)
+    at div
+    at WithWiki (~/wt/clean-fire/frontend/src/wiki/here.tsx:24:21)
+    at Whole (~/wt/clean-fire/frontend/src/table/LoadGame.tsx:108:1)
+    at Dressed (~/wt/clean-fire/frontend/src/table/LoadGame.tsx:49:20)
+    at Match (~/wt/clean-fire/frontend/src/table/Match.tsx:77:18)
+    at MatchPage (~/wt/clean-fire/frontend/src/table/Match.tsx:70:50)
+    at RenderedRoute (~/Hyperdraft/frontend/node_modules/react-router/dist/umd/react-router.development.js:539:7)
+    at Routes (~/Hyperdraft/frontend/node_modules/react-router/dist/umd/react-router.development.js:1273:7)
+    at Router (~/Hyperdraft/frontend/node_modules/react-router/dist/umd/react-router.development.js:1207:17)
+    at MemoryRouter (~/Hyperdraft/frontend/node_modules/react-router/dist/umd/react-router.development.js:1101:7)
+
+stderr | src/table/games/pokemon/promises.test.tsx > with a touch, an Ability is chosen by one press and used by a second one, and a double click is one (c0)
+Warning: An update to PlayProvider inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://reactjs.org/link/wrap-tests-with-act
+    at PlayProvider (~/wt/clean-fire/frontend/src/table/play.tsx:69:25)
+    at Framed (~/wt/clean-fire/frontend/src/table/Match.tsx:164:26)
+    at div
+    at WithWiki (~/wt/clean-fire/frontend/src/wiki/here.tsx:24:21)
+    at Whole (~/wt/clean-fire/frontend/src/table/LoadGame.tsx:108:1)
+    at Dressed (~/wt/clean-fire/frontend/src/table/LoadGame.tsx:49:20)
+    at Match (~/wt/clean-fire/frontend/src/table/Match.tsx:77:18)
+    at MatchPage (~/wt/clean-fire/frontend/src/table/Match.tsx:70:50)
+    at RenderedRoute (~/Hyperdraft/frontend/node_modules/react-router/dist/umd/react-router.development.js:539:7)
+    at Routes (~/Hyperdraft/frontend/node_modules/react-router/dist/umd/react-router.development.js:1273:7)
+    at Router (~/Hyperdraft/frontend/node_modules/react-router/dist/umd/react-router.development.js:1207:17)
+    at MemoryRouter (~/Hyperdraft/frontend/node_modules/react-router/dist/umd/react-router.development.js:1101:7)
+
+stderr | src/table/games/pokemon/promises.test.tsx > with a mouse, an Ability is chosen by one press and used by a second one, and a double click is one (c4)
+Warning: An update to PlayProvider inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://reactjs.org/link/wrap-tests-with-act
+    at PlayProvider (~/wt/clean-fire/frontend/src/table/play.tsx:69:25)
+    at Framed (~/wt/clean-fire/frontend/src/table/Match.tsx:164:26)
+    at div
+    at WithWiki (~/wt/clean-fire/frontend/src/wiki/here.tsx:24:21)
+    at Whole (~/wt/clean-fire/frontend/src/table/LoadGame.tsx:108:1)
+    at Dressed (~/wt/clean-fire/frontend/src/table/LoadGame.tsx:49:20)
+    at Match (~/wt/clean-fire/frontend/src/table/Match.tsx:77:18)
+    at MatchPage (~/wt/clean-fire/frontend/src/table/Match.tsx:70:50)
+    at RenderedRoute (~/Hyperdraft/frontend/node_modules/react-router/dist/umd/react-router.development.js:539:7)
+    at Routes (~/Hyperdraft/frontend/node_modules/react-router/dist/umd/react-router.development.js:1273:7)
+    at Router (~/Hyperdraft/frontend/node_modules/react-router/dist/umd/react-router.development.js:1207:17)
+    at MemoryRouter (~/Hyperdraft/frontend/node_modules/react-router/dist/umd/react-router.development.js:1101:7)
+
+stderr | src/table/games/pokemon/promises.test.tsx > with a touch, an Ability is chosen by one press and used by a second one, and a double click is one (c4)
+Warning: An update to PlayProvider inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://reactjs.org/link/wrap-tests-with-act
+    at PlayProvider (~/wt/clean-fire/frontend/src/table/play.tsx:69:25)
+    at Framed (~/wt/clean-fire/frontend/src/table/Match.tsx:164:26)
+    at div
+    at WithWiki (~/wt/clean-fire/frontend/src/wiki/here.tsx:24:21)
+    at Whole (~/wt/clean-fire/frontend/src/table/LoadGame.tsx:108:1)
+    at Dressed (~/wt/clean-fire/frontend/src/table/LoadGame.tsx:49:20)
+    at Match (~/wt/clean-fire/frontend/src/table/Match.tsx:77:18)
+    at MatchPage (~/wt/clean-fire/frontend/src/table/Match.tsx:70:50)
+    at RenderedRoute (~/Hyperdraft/frontend/node_modules/react-router/dist/umd/react-router.development.js:539:7)
+    at Routes (~/Hyperdraft/frontend/node_modules/react-router/dist/umd/react-router.development.js:1273:7)
+    at Router (~/Hyperdraft/frontend/node_modules/react-router/dist/umd/react-router.development.js:1207:17)
+    at MemoryRouter (~/Hyperdraft/frontend/node_modules/react-router/dist/umd/react-router.development.js:1101:7)
+
+ ✓ src/table/games/pokemon/promises.test.tsx (24 tests) 7983ms
+   ✓ with a mouse, the Active pulled by its .pk-power b attacks at theirs, retreats to the Bench, and does nothing let go on itself 1032ms
+   ✓ with a touch, the Active pulled by its .pk-power attacks at theirs, retreats to the Bench, and does nothing let go on itself 764ms
+   ✓ with a touch, the Active pulled by its .pk-scan attacks at theirs, retreats to the Bench, and does nothing let go on itself 634ms
+   ✓ with a mouse, the Active pulled by its .pk-strike attacks at theirs, retreats to the Bench, and does nothing let go on itself 591ms
+   ✓ an attack that was pressed is made by the big button, and the second press of a double click does not end the turn (mouse) 413ms
+   ✓ an attack that was pressed is made by the big button, and the second press of a double click does not end the turn (touch) 372ms
+   ✓ with a mouse, an Ability is chosen by one press and used by a second one, and a double click is one (c4) 327ms
+   ✓ the sign for retreating takes up the Active, and who is pressed on the Bench comes in (mouse) 303ms
+   ✓ two cards that are asked for are marked and counted, a second press takes one back, and the button gives both (mouse) 301ms
+stderr | src/table/games/kindling/promises.test.tsx > the same drop is never two different acts, and the word at it says what it does
+⚠️ React Router Future Flag Warning: React Router will begin wrapping state updates in `React.startTransition` in v7. You can use the `v7_startTransition` future flag to opt-in early. For more information, see https://reactrouter.com/v6/upgrading/future#v7_starttransition.
+⚠️ React Router Future Flag Warning: Relative route resolution within Splat routes is changing in v7. You can use the `v7_relativeSplatPath` future flag to opt-in early. For more information, see https://reactrouter.com/v6/upgrading/future#v7_relativesplatpath.
+
+ ✓ src/table/games/kindling/promises.test.tsx (14 tests) 9003ms
+   ✓ the same drop is never two different acts, and the word at it says what it does 4396ms
+   ✓ bellows, tapped, aimed at .kin-spot:has([data-thing=y00]) .kin-mouth .kin-part: a finger on the word does it, and one on the card puts it back 396ms
+   ✓ a shadow whose cups are full is stepped into by a second press on it, or by its creature (mouse, the creature first: false) 391ms
+   ✓ a shadow whose cups are full is stepped into by a second press on it, or by its creature (touch, the creature first: false) 359ms
+   ✓ whoever can grow is seen without a pointer, in front and on the bench, yours and theirs 524ms
+stderr | src/table/games/hearthstone/promises.test.tsx > one click of a mouse uses the power, which was shown before, and the second of two quick ones asks for nothing
+⚠️ React Router Future Flag Warning: React Router will begin wrapping state updates in `React.startTransition` in v7. You can use the `v7_startTransition` future flag to opt-in early. For more information, see https://reactrouter.com/v6/upgrading/future#v7_starttransition.
+⚠️ React Router Future Flag Warning: Relative route resolution within Splat routes is changing in v7. You can use the `v7_relativeSplatPath` future flag to opt-in early. For more information, see https://reactrouter.com/v6/upgrading/future#v7_relativesplatpath.
+
+ ✓ src/table/games/hearthstone/promises.test.tsx (10 tests) 2394ms
+   ✓ one click of a mouse uses the power, which was shown before, and the second of two quick ones asks for nothing 540ms
+   ✓ what the next turn could take stands at both heroes, and at none once the match is over 1493ms
+
+ Test Files  3 passed (3)
+      Tests  48 passed (48)
+   Start at  02:37:39
+   Duration  27.29s (transform 5.06s, setup 347ms, collect 5.15s, tests 19.38s, environment 900ms, prepare 263ms)
+
+26.25 user 2.28 sys 28.30 wall

@@ -1,0 +1,353 @@
+== kit/acting.test.ts 116
+10:describe('what a hand may do with the legal moves', () => {
+11:  it('lets a card that asks nothing go anywhere on the board', () => {
+17:  it('asks a move\'s place first and then its targets, in their order', () => {
+25:  it('keeps the order of two targets, and may stop after one where the card says "up to two"', () => {
+34:  it('takes up a card that can only be aimed one way for that at once', () => {
+42:  it('asks which way when a target can be hit in several', () => {
+47:  it('takes the open board for the one place there is, and never for one of two', () => {
+53:  it('never takes the open board for the one target there is', () => {
+57:  it('plays a card let go on the open board, and never puts it in the one place it could be burned instead', () => {
+64:  it('asks which of its uses is meant: beside what it can be aimed at, with those that cannot be made now', () => {
+73:  it('never spends a thing by a second click on it: what it can do to itself is a button', () => { // Mogg Fanatic, clicked twice, shot itself
+85:  it('lights places and targets at once when the choice starts from nothing', () => {
+91:  it('says why a thing cannot be used only when nothing it has can be', () => {
+98:  it('taps a land by a click only when that is all it can do', () => {
+105:  it('finds every move the board gives no way to', () => {
+109:    // SCP's Rewritten Report puts a stolen monster into a cell: the cell stands and the monster does not, and twelve buttons lay over the hand all turn (2026-12-23).
+113:    // "Attack first" stands on the end: the big button is the attack.
+== kit/Banner.test.tsx 14
+5:/** Where the middle of the words is, down the window: the middle of the box that holds them, which begins at its top. */
+8:it('"Your turn" lies on the line between the halves, not over the creatures whose turn it is', () => {
+== kit/canvas.test.tsx 87
+1:/** On 2026-12-22 Minecraft's world went out in the middle of a match and never came back: the browser had taken the canvas's drawing away.
+2: *  On 2026-12-24 it said at the start of a match on a phone that the browser had WebGL 2 switched off, and never asked it again: Chrome gives
+3: *  a page none for two minutes after its drawing process has died twice. */
+31:/** A board with a painter, which has a drawing or is refused one. */
+46:it('a canvas whose drawing the browser takes away is replaced, and painted again, however often', () => {
+58:it('is asked again when it gives nothing, says so only after a while, and stands as soon as it gives again', () => {
+71:it('is not asked while nobody sees the page, and at once when somebody does', () => {
+81:it('says at once that a browser without it never will', () => {
+== kit/carry.test.ts 87
+1:/** How a held card hangs on the pointer, and how things come down. */
+12:it('a held card is behind the pointer, soon there, and hardly swings over', () => {
+21:it('it hangs the same on a slow machine and a quick one, and a page that slept does not fling it', () => {
+28:it('it leans the way it is pulled, never so far that it cannot be read, and hangs straight at rest', () => {
+35:it('a big thing is heavier, by whatever its game counts it by', () => {
+45:it('what goes down begins where it was let go, ends where it stands, and touches down on the way', () => {
+50:    expect(frames.some((f) => typeof f.offset === 'number' && Math.abs(f.offset * ms - lands) < 1 && f.scale === '1')).toBe(true);
+58:it('what a board puts in place by transform keeps to its way as it comes down', () => {
+62:    return [x + (wide - 1) * off.x, y + (tall - 1) * off.y];
+72:it('a drawn card shows its back until it stands on edge, and its face from there on', () => {
+81:it('a hand makes room to both sides of the card that is up, less the further away', () => {
+== kit/Choice.test.tsx 126
+1:/** Cards are held out to choose from: whoever asks is seen, either where it stands on the board or beside them. */
+23:it('a card that was played and is gone lies beside what it holds out', () => {
+27:it('it still does when the first of two answers was given', () => {
+31:it('what was done after it and taken back asks nothing', () => {
+35:it('one that stands on the board is not drawn a second time', () => {
+39:it('nothing is said to ask where nobody knows who does', () => {
+45:// Finance on a phone: a tap on the pump opened "1, 2, Put back" under the finger, and the click of that same tap pressed "Put back" (2026-12-23).
+46:it('the tap that opened it presses nothing in it; the next one does', () => {
+57:it('a word that a finger touches does what it says; a card, and what is left to chance, is looked at first', () => {
+75:// "Choose two" of five cards: a click on one, a click on another, "End turn", and nothing had been taken. What the second click does came up only after the first (2026-12-24).
+76:it('says under every card from the first look on what is done with it, and lights it on the one that was clicked', () => {
+89:/** The strip of a card in the hand; `lies`: where the card is seen, asked again each time. Gives back what draws it anew with a new list of the same moves. */
+99:// Magic, 2026-12-24 (the critic): Nature's Rhythm was let go of over the table, and its X = 0 to 5 stood 450 px over it on their creatures: measured on the card's way back.
+100:it('stands over the card it is of, where that will lie, while it is still on its way back into the hand', () => {
+106:// Yu-Gi-Oh!, 2026-12-25 (the critic): Poison of the Old Man let go on PLAY; as the pointer came to "-800" the strip went up by 89 px, and the press fell beside it, three times of three.
+107:it('stands still from when it has opened until it is answered, whatever its card does meanwhile', () => {
+111:  it.again();
+115:// Magic, 2026-12-24 (the critic): thirteen buttons "X = 0" to "X = 12" took half of a phone and lay on their creatures' numbers.
+116:it('how much of one and the same is a strip of numbers under one word; what a game has a word of its own for keeps it', () => {
+== kit/clear.test.ts 74
+7:// On a phone the card the other side played lay over the creature it hit (2026-12-22).
+8:describe('a card held up over the board', () => {
+11:  it('stays where the board puts it when it hides nothing it is aimed at', () => {
+15:  it.each([['their creature', box(160, 210, 80, 100)], ['yours', box(20, 325, 80, 100)], ['their hero', box(10, 50, 100, 95)], ['your stones', box(140, 440, 240, 95)]])('stands clear of %s', (_, at) => {
+22:  // What they laid on one at their back was held up over the two that fight (critic-4, 2026-12-23).
+23:  it('and does not come to lie over the others, where there is room beside them', () => {
+30:// On a phone the line to whom their card is aimed at ran through the sentence that was being read (critic-6a, Nine Fires, 2026-12-23).
+31:describe('the line out of a card held up', () => {
+37:    return Array.from({ length: Math.floor(far) }, (_, i) => box(from.x + ((to.x - from.x) * (i + 1)) / far, from.y + ((to.y - from.y) * (i + 1)) / far, 0.1, 0.1)).some((at) => covered(at, parts) > 0);
+40:  it.each([['your hero', box(8, 690, 106, 150)], ['your stone', box(192, 440, 45, 47)], ['yours, hardly lower than the words end', box(21, 325, 81, 105)]])('goes from the foot of its words to %s', (_, at) => {
+48:  it.each([['beside its face', box(21, 90, 81, 105), 230], ['beside its words', box(21, 240, 81, 105), 230], ['at its other side', box(380, 90, 40, 40), 368]])('and from the side to one %s', (_, at, x) => {
+55:// Taken up on a phone, the first card of the hand lay over one's own life, over what it is paid with, or over the button that puts it back (2026-12-23).
+56:describe('a card taken up out of the hand', () => {
+59:  it('stands as the board has it where it covers nothing its move needs', () => {
+63:  it.each([['your life', [box(2, 600, 100, 72)]], ['a row of what it is paid with', [box(4, 657, 382, 42)]], ['your life and the buttons', [box(2, 600, 60, 72), box(140, 660, 240, 46)]]])('stands clear of %s, no smaller than it lay there, and in the window'
+71:  it('steps aside before it gets small', () => {
+== kit/compare.test.ts 78
+9:describe('what changes between two boards', () => {
+17:  it('reads a value by its path: a side\'s, a card\'s, a list as its length', () => {
+26:  it('says by how much a number changed, and "?" where something hidden decides it', () => {
+32:  it('knows a death from a card played, a move and an arrival', () => {
+40:  it('calls a card that may be gone "perhaps", never dead', () => {
+46:  it('finds a card that stands alone or deep in the board', () => {
+52:  it('shows newcomers as ghosts where they would stand, and keeps what would leave', () => {
+58:  it('shows an unknown card to come as one nobody knows', () => {
+63:  it('shows of two ways to make a move only what both come to', () => {
+71:it('knows a hand that is dealt before the first turn from cards that are drawn', () => {
+== kit/drift.test.ts 52
+8:describe('the way of a card while it is read', () => {
+11:  it('leads toward what it is for, as far as it goes in that time', () => {
+19:  it('begins further back where it stands close to it already', () => {
+26:  it('goes past what lies in its way, and never over what it is about or over your hand', () => {
+36:  it('stands where there is no room at all', () => {
+41:it('goes on as fast as it was going, and never from a halt', () => {
+43:  expect((y / x) * (400 / 0.3)).toBeCloseTo(0.17 * 236, -1);
+46:// Find Diamonds went toward the lane it digs while one read it, and then turned round and flew to the pile (Minecraft, 2026-12-23).
+47:it('ends in what a card was on its way to, and on its pile only if that was where it went', () => {
+== kit/face.test.ts 10
+4:it('asks for a painting at the width it is drawn, also when the rules sent its whole address', () => {
+6:  // The class chooser fetched nine portraits of 640 pixels for tiles of 98 (2026-12-22).
+== kit/face.test.tsx 15
+5:it('a card that was read large is no blank sheet when it lies on the table smaller: it is the same picture', () => {
+== kit/fate.test.tsx 22
+1:/** What a move would make of a thing is marked on it, and the arrow that says "it comes back" only where it does. */
+19:// SCP's Broken Auction sells a card of the hand: a large arrow that says "back" stood on it (2026-12-24).
+20:it('says of what stands on the table that it goes back, and never of a card that leaves the hand', () => {
+== kit/flies.test.ts 81
+24:/** The critic, 2026-12-23: an 8 and then a 4 struck, and "-13" stood there; it had added up all that hit in the turn (Nine Fires, Clankers, the draft). */
+25:it('every blow says its own number, and pushes up the one before it as it lands', () => {
+36:it('only hits of one step that nobody could tell apart count up as one', () => {
+48:/** "-3" off the foe's flag stood across "Combat damage: they take 3" on a phone (critic-6b, Magic, 2026-12-23). */
+49:it('rises only as far as there is room under what is written at the top', () => {
+68:/** "+2" on the "+2" of the number beside it, for a tenth of a second (Cats on a phone, 2026-12-24). */
+69:it('does not lie on what flies off the number beside it', () => {
+== kit/foreseen.test.tsx 63
+14:/** 2026-12-23, the draft: three blows of 1, 5 and 2; the tag "3" hung beside the die through all of them, under each of the numbers. */
+15:it('the forecast goes as the first blow lands and does not come back for the others; the life goes down with each of them', () => {
+38:/** 2026-12-24, SCP: 3 of 4 paid, and the purse stood at 3. Between the picture and what React does after it lay more than the whole count. */
+39:it.each([0, 100])('a number that counts ends at what it is, however long a picture takes (%i ms late)', (late) => {
+59:    act(() => void vi.advanceTimersByTime(2 * late + 500));
+== kit/goal.test.ts 25
+15:// Kindling calls its pile `used`: a card thrown at somebody went up toward that while one read it, and then came down (2026-12-23).
+16:it('a card held up goes toward whom it is aimed at or about, not to its pile, whatever the game calls that', () => {
+== kit/Hand.test.tsx 35
+8:/** 2026-12-23: a card let go was held up over the board, and its place in the hand opened again until it had done its work. */
+14:/** 2026-12-25: the hand wrote `--step`, and so did Minecraft's sheet: on a phone its hand of eight lay in strips of 33 pixels and no longer slid. */
+15:it('writes nothing on itself that a game could have a name for', () => {
+22:it('stays closed behind a card that is held up over the board', () => {
+== kit/Held.test.tsx 28
+20:it('a card that is put back goes home from the pointer', () => {
+24:// Finance, found in a film of 23 December 2026: Whale stood at its place at once instead of flying there, for the way home was laid over the way down.
+25:it('one that was played does not, while what it does is still being told', () => {
+== kit/motion.test.tsx 348
+14:/** The critic, 2026-12-23, of seven games: the cards of the first hand lay there in the first picture, and were heard being dealt half a second later. */
+15:describe('the first hand', () => {
+37:          <div className="t-play"><i ref={place('zone:board', 0)} /><i ref={place('zone:you.deck', 900)} />{hand.map((id, i) => <i key={id} ref={place(`thing:${id}`, 100 * i)} />)}</div>
+55:  it('waits in the deck until the board is seen, then comes a card at a time, each heard as it lies down', () => {
+67:    said.forEach(({ after }, i) => expect(ends[i] - after * 1000).toBeCloseTo(50));
+72:  it('is in nobody’s way: whoever takes a card up has it, and the match goes on', () => {
+82:  it('comes after what its game begins with, or as soon as somebody presses', () => {
+98:  it('waits for a board that is still being painted, but not for ever: what the game begins with has its whole time from then on', () => {
+115:  it('lies there in a match gone on with, and where its game deals it itself', () => {
+126:  it('is waited for where its game deals it itself and says how long that takes, unless somebody has seen enough', () => {
+140:  it('another one asked for before the first turn is dealt as the first was', () => {
+148:/** Yu-Gi-Oh! 2026-12-23: a monster its beat had laid down was thrown out of the card held up once more when the move ended. */
+149:it('lays a card down once: out of the card held up when it comes, and not again when its move ends', () => {
+171:/** The draft, 2026-12-24: a card left on top of the library lay there face up, and turned over when it was drawn as if nobody had known it. */
+172:it('a card that lay face up on its deck comes from there as it lay, and shows no back', () => {
+188:          {(s.board.you as unknown as { hand: string[] }).hand.map((id, i) => <i key={id} ref={place(`thing:${id}`, 100 * i)} />)}<Motion />
+204:/** The critic, 2026-12-23, of ten games: a card of theirs was read for two seconds, and then it was gone and what it did came from somewhere else. */
+205:it('a card that was held up goes on to what it is for when nothing comes out of it, unless its game shows that itself', () => {
+233:it('a blow is one moment: who is struck is knocked away, tells it, and dies of it when it lands, and not before', () => {
+261:// It showed once more in the hand when its telling ended, and flew to the used pile from there (2026-12-23, Finance).
+262:it('what was held up and is used up goes to its pile out of the card held up', () => {
+283:// The one of three that was taken flew to the hand from the deck, face down (2026-12-23, SCP).
+284:it('what is taken out of a choice comes to the hand from where it lay there', () => {
+304:  view.container.querySelectorAll<HTMLElement>('.t-choice [data-look]').forEach((card, i) => { card.getBoundingClientRect = at(300 + 200 * i); });
+311:// A large card came up to 0.15 s after the sound and the number of its own blow: the browser counts from when it first draws it (2026-12-23, Nine Fires, Yu-Gi-Oh!).
+312:it('a movement begins when it is called, and not when it is first drawn', () => {
+316:  // and the picture drawn at 3990 shows how it begins: Minecraft's world, on its way back from close up, stood wide for that one (2026-12-24)
+323:/** The critic, 2026-12-23: a creature out of a graveyard and what it made were simply there. */
+324:it('what nobody played flies out of where its game says it was, and goes on when the next step moves its place', () => {
+== kit/Over.test.tsx 47
+8:// Finance on a phone, found in a film of 23 December 2026: Forced Sale was held up over the very Whale it destroys. Its words are hidden there, and a
+9:// hidden box says it lies at 0, 0.
+10:it('a card held up moves off what it is about, though its words are hidden', () => {
+23:// Pokémon at a desk, in a film of 23 December 2026: Bravery Charm, for one at their back, was held up over their Active for a second and a half.
+24:it('puts its words beside it where only they lie over what it is about, and stays where their cards stand', () => {
+38:// Magic on a phone, in a film of 23 December 2026: No More Lies left the creature it was aimed at, and lay over the hand and the big button.
+39:it('and never moves over your hand', () => {
+== kit/Pile.test.tsx 30
+1:/** A pile whose number is asked about answered with its topmost card, in every game (a critic, 23 December 2026). */
+16:it.each([
+27:it('an empty one says it as a whole', () => {
+== kit/read.test.ts 101
+6:/** What is seen of each card of a hand while one is up, from where to where: each lies over the one to its left, and the one that is up over all. */
+8:  const step = n > 1 ? Math.min(card * 0.93, (box - card) / (n - 1)) : 0, { at, middle } = makesWay({ n, up, wide, card, box, step });
+9:  const lies = at.map((_, i) => (i - (n - 1) / 2) * step), from = middle - wide / 2, to = middle + wide / 2;
+15:  return { bits, at, lies, step, inside: at.every((x) => Math.abs(x) + card / 2 <= Math.max(box / 2, (n * card) / 2) + 1) };
+18:describe('a hand with one of its cards up', () => {
+19:  // One went to a card one saw beside it, another came up on the way and was laid (the Archivist instead of the Answer Box, SCP, 2026-12-24).
+21:    it(`${n} cards on ${box} px, read ${wide} px wide: what is seen of another lies at its own place, and none leaves the hand`, () => {
+32:  it('stands over its own place, where the mouse is, and in the middle of it where there is room', () => {
+41:describe('the card that is meant by the place the mouse is over', () => {
+43:  it('is the same wherever the mouse came from', () => {
+46:  it('is found under the one that is up, which lies over it', () => {
+59:describe('what is told of a thing on the table', () => {
+60:  it('stands inside the window, beside the thing and never over it, wherever that is', () => {
+67:  it('goes to the side where it covers nothing else', () => {
+71:  it('steps along the thing where a question lies at its side', () => {
+77:  it('leaves room beside a finger, and never under it', () => {
+83:      expect(covered(phone, rooms)).toBeGreaterThan(0.7 * phone.width * phone.height);
+88:it('what is told of one card among several covers none of those it is compared with', () => {
+89:  const cards = Array.from({ length: 10 }, (_, i) => ({ left: 90 + (i % 5) * 250, top: i < 5 ? 100 : 460, width: 230, height: 320 }));
+96:it('the only card of an open pile is told wholly in the window, beside it where there is no room above or below', () => {
+== kit/Sheet.test.tsx 44
+1:/** What a person meets at an open pile: it is there at once, and Escape, the cross and a click beside it send it away at once, whatever still moves. */
+== kit/shown.test.ts 100
+11:it('a card held up comes from where it was let go, else from where it lies, else with its back up from the hand that plays it', () => {
+33:/** Every movement the page is asked for, as it stands. */
+57:it('shows its back only on the way, and none where nothing may move', () => {
+75:// Every card held up to be read stood still for 0.4 to 1.4 s in six games (critic-4, 2026-12-23).
+76:it('is on its way from the moment it comes until it is taken down, and stands only for who reads on', () => {
+94:// Thousand-Eyes Restrict was held up with the attack of what it had not swallowed yet (critic-4, 2026-12-23).
+95:it('holds a card up as it is where it is used, and one that is played or turned up as it is known then', () => {
+== kit/signs.test.ts 67
+11:/** 2026-12-24: a sign of three sentences was held under a finger, and its card told them twice. */
+12:it('a sign that has been told in several sentences is not told again among what its card wears', () => {
+17:describe('what is told of a sign', () => {
+18:  it.each([
+36:  it.each([
+44:  it('a card says of the signs it wears what its words do not say yet: a sentence each, short ones in one line, and the words that the game explains', () => {
+50:  // "It costs 2 stone / stone", "It let this pass. It does not answer this." (critics, 2026-12-23)
+51:  it.each([
+61:// The house of SCP lies hidden under its corridor (2026-12-24).
+62:it('keeps out of the way of what is drawn, and not of what is hidden', () => {
+== kit/strike.test.ts 56
+1:/** One blow, one moment: what is seen of it, what is heard and what dies of it are timed by the same numbers. */
+13:it('a blow keeps its parts at any pace, one after another, and a quick one is over sooner', () => {
+24:it('it goes back before it goes forth, faster and faster, and stands at the end where it stood', () => {
+32:it('who is struck is knocked along the blow, further by a hard one, and comes back', () => {
+35:  expect(by(1)[1]).toBeGreaterThan(by(0.2)[1] * 2);
+39:it('the one that strikes gets there: the two touch, near or far, beside or above each other', () => {
+48:it('the hit is heard when the blow lands, and the fall after it; a game that draws its own says when', () => {
+== kit/tray.test.ts 47
+7:/** Where piles lie on the boards: at the right edge, at the left, over the hand, in their half of a phone. */
+14:describe('an open pile', () => {
+28:  it('shows all of its cards at once as long as they can be read', () => {
+31:      expect(columns * width + (columns - 1) * how.gap).toBeLessThanOrEqual(how.room.width);
+32:      expect(rows * width * how.tall + (rows - 1) * how.gap).toBeLessThanOrEqual(how.room.height + 1);
+36:  it('is low where that costs little, and even', () => {
+42:  it('scrolls in itself when there are too many, and its cards stay large enough', () => {
+45:    expect(many.columns * many.width + (many.columns - 1) * how.gap).toBeLessThanOrEqual(how.room.width);
+== kit/Turns.test.tsx 59
+24:describe('whose turn it is', () => {
+25:  it('is what the board says, or the module where the board has other words for it', () => {
+32:  it('lights one edge, keeps theirs lit while you answer in it, and none once it is over', () => {
+41:  it('without a word from the board, is lit for who has to act, and stays so while a move is on its way', () => {
+50:  it('goes over the table at the change, and not when the match opens, when somebody looks back, or on a board that does it itself', () => {
+== pace.test.ts 246
+1:/**
+2: * How long the other side's turns are, worked out from matches that were played: on Hard, by the bot, against cards nobody
+3: * has read before. Until 2026-12-22 every step waited as long as every other, and a turn took 15 seconds and up to 40.
+12:/** A step as it was sent, with what it changed on the board in place of the whole board. */
+31:/** The steps told one after another, the last of which is to be looked at. */
+38:/** What is told between two moves of the person, in seconds; with the shortest time anything had that fell on them. */
+46:      turns.push(waited * PACE_MS / 1000);
+55:    if (fallsOn(steps[n - 1].board, steps[n].board, [], module.dies) === Falls.OnYou) blow = Math.min(blow, all * PACE_MS / 1000);
+60:it('Pokémon: one Ability of theirs used again and again is one breath, also from the Active', async () => { // six Psychic Embraces, 0.7 s each (critic-14a, 2026-12-24)
+62:  const embrace = (n: number): Partial<Step> => ({ by: 'foe', kind: 'ability', source: `${by}:ability`, targets: [by], board: { ...board, cards: { ...board.cards, [by]: { ...was, hp_left: was.hp_left - 20 * n } } } as unknown as Board,
+63:    beats: [{ kind: 'strike', by, name: 'Psychic Embrace', at: [by], n: 0, type: 'Psychic' }, { kind: 'counters', on: by, n: 20, left: was.hp_left - 20 * n }] as unknown as Step['beats'] });
+64:  const told = inTurn(stepsOf([embrace(0), ...[1, 2, 3, 4, 5, 6].map(embrace)]), game as Reader).slice(1).map((t) => (t.before + t.stands + t.beats.reduce((sum, b) => sum + b, 0)) * PACE_MS);
+69:describe('the length of the other side\'s turn', () => {
+70:  it.each(['hearthstone', 'depths', 'yugioh'])('%s: most take a few seconds, none is endless, and what falls on you is seen', async (game) => {
+81:  it('what their last deed brought has come to rest before your turn is called, though steps nobody sees lie between', () => {
+89:  it('what their last deed took from you is seen before your turn is called', () => {
+97:    expect(told(3).before * PACE_MS).toBeGreaterThan(300);
+101:  describe('what has fallen is down before anything else begins', () => {
+106:    ]), game, to)[2].before * (to.pace ?? PACE_MS);
+108:    it('their next blow waits for it, and less when all goes faster', () => {
+110:      expect(struck({}, {}, { pace: 650 })).toBeLessThan(struck({}) * 0.75);
+112:    it('also where the blow lands late in its step', () => {
+115:    it('but not when it has long been down, while other beats went by', () => {
+123:    it('and what comes with a moment of its own is waited for as long as its game says', () => {
+127:    it('your own move waits for nothing', () => {
+132:  it('a card nobody has read stands as long as its words take, also where they are left out beside its printed face', () => {
+137:    expect(stands(false)).toBeGreaterThan(2 * stands(true));
+140:  it('no card of theirs holds the table up for long: a new one however wordy a second and a half, one you know less than half of one', () => {
+144:    expect(told[1].stands * PACE_MS).toBeGreaterThan(1200);
+145:    expect(told[1].stands * PACE_MS).toBeLessThanOrEqual(1500);
+146:    expect(told[2].stands * PACE_MS).toBeLessThanOrEqual(400);
+149:  it('and one they play for the third time in a match is up about half as long as for the second', () => {
+154:    expect(third).toBeLessThan(second * 0.65);
+158:  describe('small steps that belong together are one movement', () => {
+164:    it('what their card asks of them goes on with it at once, and it is read for less long because that says what it does', () => {
+169:      expect(all(throws) + all(more)).toBeLessThan((all(apart[2]) + all(apart[3])) * 0.7);
+172:    it('however late in their turn it is, the card they take is there long enough to be known', () => {
+175:      expect(told.beats[0] * PACE_MS).toBeGreaterThan(300);
+178:    it('what you answer to theirs happens as you have said it, where a game says that it goes on with it', () => {
+185:    it('the same thing used again in one turn goes by faster each time and is not held up again; in the next turn it is', () => {
+190:      expect(all(told[3])).toBeLessThan(all(told[1]) * 0.8);
+191:      expect(all(told[5])).toBeLessThan(all(told[3]) * 0.8);
+193:    it('a card they play for the third time in the match is held up half as long, whatever turn it is', () => { // the third Nest Ball stood as long as the first (critic-14a, 2026-12-24)
+197:      expect(told[5].stands).toBeLessThan(told[1].stands * 0.6);
+199:    it('but what falls on you has its time however often it comes', () => {
+202:      expect(all(told[3]) * PACE_MS).toBeGreaterThan(400);
+204:    it('and what they have pointed at once is not pointed at again by the ability that was chosen for: it is done', () => {
+210:    it('a spell of theirs that was read happens at once, also to you, and the reading is as long as it was; a word of yours between the two gives it its time again', () => {
+220:    it('your own blow waits until what an ability of yours took just before it is seen to go, and nothing else of yours waits', () => {
+228:    it('and what a game says needs no card held up is only seen going where it goes', () => {
+235:  it('a card that only burned is shown for what its fire does, and is still new when it is played', () => {
+243:    expect(told(1).stands).toBeLessThan(told(2).stands * 0.8);
+== Sounds.test.tsx 155
+1:/** What the hand and the match let be heard, as the page tells it. */
+35:it('a card under the pointer, taken up, over a place, let go; and it does not come home once it is played', () => {
+47:it('a held card is heard over a place where it stops, not over each that it passes, nor right before it is let go', () => {
+64:it('put back it goes home, and where it may not go it is refused', () => {
+71:it('a match begins when nothing lies over it any more, and one gone on with does not begin again', () => {
+81:it('the first hand is heard as a whole where its game deals it, once where nothing moves, and not while the hand is empty', () => {
+94:it('a hand that is dealt in a step is not heard as one card drawn as well', () => {
+102:it('a lesson whose first move was made for the person begins as a match does', () => {
+107:it('a game says what a move sounds like: something else, more, or nothing', () => {
+118:it('the end is heard as its page comes, after what falls with the last blow', () => {
+130:it('what touches the table is heard, but not as paper on wood in a game that has a sound of its own for a card', () => {
+143:it('what a game lets be heard itself as a thing touches the table takes the place of what the frame has for it', () => {
+== heard.test.ts 70
+1:/** Which voice belongs to what has happened. */
+16:it('a move begins with the sound of what it is', () => {
+28:it('the numbers say the rest: a hit, a blow stopped, a guard put up, a fall, a card drawn', () => {
+41:it('a blow is as heavy as what it takes of a whole life, and one on the person is another thing', () => {
+49:it('a small thing\'s life is weighed against things, not against three candles', () => {
+55:it('their turn is heard to begin, whatever ended yours', () => {
+59:it('one blow is one hit, though a beat for the clash and one for the hurt both show it', () => {
+65:it('a beat may name its own sound, or none', () => {
+== audio/audio.test.ts 316
+1:/** When something may be heard, what is, and how loud. The drawing itself is measured in a browser (`frontend/hear.mjs`). */
+6:/** An audio context as far as this needs one: every node takes everything, and what is started is written down. */
+78:/** Until so many more takes and rooms are drawn, and laid. */
+83:/** Every take of the frame's voices, those left out that a game's own stand for. */
+88:/** Every page that is opened listens to the one window there is: the one before it goes. */
+109:  it.enter(own, rooms);
+114:it('nothing is drawn or heard before the first press', async () => {
+124:it('off means that nothing is drawn, and it is remembered', async () => {
+137:it('the same voice twice at once is one, theirs is softer, and later is heard later', async () => {
+139:  it.play({ voice: 'hit' });
+140:  it.play({ voice: 'hit' });
+141:  it.play({ voice: 'hit', after: 0.3 }, true);
+147:it('a voice of the game takes the place of the frame\'s, and one blow of its own is heard in every weight', async () => {
+151:    it.play({ voice: name });
+159:it('what is not there in time is not heard late', async () => {
+165:  it.enter(null, []);
+166:  it.play({ voice: 'press' });
+171:  it.settleOwed();
+175:  it.play({ voice: 'hit' });
+179:  it.settleOwed();
+183:it('what is asked for before its turn to be drawn has come is drawn at once, and heard at its moment', async () => {
+190:  it.enter(palette({ weld: voice(-6) }), []);
+193:  it.play({ voice: 'weld', after: 0.3 });
+203:it('a room goes on until the next one is there, and one that stays is not begun again', async () => {
+208:  it.enter(own, ['hall', 'storm']);
+211:  it.enter(own, ['storm']);
+213:  it.enter(null, []);
+217:it('a sharp first moment does not hold the body of a blow down', async () => {
+222:      for (let i = 0; i < data.length; i++) data[i] = 0.12 * Math.sin((2 * Math.PI * 300 * i) / 48_000) * Math.exp(-i / 4800) + (i > 20 && i < 60 ? 0.22 : 0);
+235:it('loudness is what the standard says: a tone of 997 Hz at full scale is -3 LUFS', async () => {
+237:    const tone = Float32Array.from({ length: rate * 2 }, (_, i) => Math.sin((2 * Math.PI * 997 * i) / rate));
+245:it('what waits for its thing is heard as that one touches the table, once, or when it lies there by itself', async () => {
+261:it('a blow that lands later is counted from when its picture begins to move, and that is late on a slow page', async () => {
+284:it('a step of the tutorial is heard after what its card sounds like, and never under it', async () => {
+309:it('the noise of a place does not come round before the place does', async () => {

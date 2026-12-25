@@ -1,0 +1,1 @@
+[{"name": "24: Putrefy worth nothing in hand", "edits": [["src/ai/minecraft/bot.py", "HELD = {\"Lost Soul\": 0.7, \"Putrefy\": 3.0, \"Drag to the Dark\": 3.0}", "HELD = {\"Lost Soul\": 0.7}"]], "tests": ["tests/table/test_minecraft_bots.py::test_hard_keeps_a_card_that_destroys_for_something_worth_it"]}]

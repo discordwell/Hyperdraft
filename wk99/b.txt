@@ -1,0 +1,11 @@
+kindling phone HEAD: On the page
+
+Turn 1
+  PAY: 
+  leads /pages/charms?ask=pay
+  AT ?ask=  http://127.0.0.1:8141/play/b95d9aa824e94564#/pages/charms?ask=pay
+  back back 8,785,32,52 hole 8,785,24,52 page 8,785,24,51.9
+  PAY: 
+  leads /pages/trainers?ask=pay
+  AT ?ask=  http://127.0.0.1:8141/play/e15042e184384461#/pages/trainers?ask=pay
+  back back 8,785,32,52 hole 8,785,24,52 page 8,785,24,51.9
