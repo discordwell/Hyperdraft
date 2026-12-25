@@ -16,6 +16,7 @@ import type { Rect } from "../shared/layout/screens.ts";
 import { overlaps } from "../shared/layout/screens.ts";
 import { standAt } from "../shared/layout/stand.ts";
 import { stepsOf } from "./beats.ts";
+import type { Chip } from "./chips.ts";
 import { intentChips, tellChips } from "./chips.ts";
 import { chipBox } from "./LineBubble.tsx";
 import type { EncounterModel, Extra } from "./model.ts";
@@ -63,8 +64,11 @@ export const doorAheadW = (door: number, chips: number): number => door + behind
 
 /** A door's row behind the one whose fall opens it: a glyph and a face. */
 export const doorFallW = DOOR_W + CHIP_W + CHIP_GAP;
-/** The door with NOW on it, and what each blow at them takes. */
-export const doorCallW = (chips: number): number => DOOR_W + CHIP_W + (chips - 1) * (CHIP_W + CHIP_GAP);
+/** The door with NOW on it before any face, and a count before the word, at u = 1. */
+const NOW_W = 106, COUNT_W = 24;
+/** The door with NOW on it, and what each blow at them takes. Reckoned a chip too wide, it found no room beside the Runner on a phone, and its −12 lay under his row. */
+export const doorCallW = (chips: readonly Chip[]): number =>
+  NOW_W + (chips[0]?.n === "NOW" ? 0 : COUNT_W) + chips.reduce((w, c) => w + c.faces.length * FACE_W, 0) + (chips.length - 1) * (CHIP_W + CHIP_GAP);
 
 /** A row to place: what it is about (its spot), where its foot stands before anything under it raises it, its width. */
 export type WaySpec = {

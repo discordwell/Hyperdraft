@@ -162,7 +162,7 @@ export function WayChips(props: { readonly m: EncounterModel; readonly plan: Scr
   if (called !== null) {
     const waiting = m.extras.filter((e) => e.kind === "waiting" && e.wave === called.comes.wave?.i);
     const chips = calledChips(called);
-    rows.push({ key: "called", spec: standSpec(m, waiting, called.comes.wave?.from ?? null, Math.max(...called.men.map((a) => enemyShare(store.game.content, a.enemy))), doorCallW(chips.length)), chips, row: { "aria-label": chips.map((c) => c.tip.title).join(". "), "data-called": called.men.map((x) => `${x.enemy}:${x.hp}>${x.left}`).join(" "), "data-door-brings": whoComes(called.comes.comes) } });
+    rows.push({ key: "called", spec: standSpec(m, waiting, called.comes.wave?.from ?? null, Math.max(...called.men.map((a) => enemyShare(store.game.content, a.enemy))), doorCallW(chips)), chips, row: { "aria-label": chips.map((c) => c.tip.title).join(". "), "data-called": called.men.map((x) => `${x.enemy}:${x.hp}>${x.left}`).join(" "), "data-door-brings": whoComes(called.comes.comes) } });
   }
 
   const falls = called === null ? props.falls : null;
