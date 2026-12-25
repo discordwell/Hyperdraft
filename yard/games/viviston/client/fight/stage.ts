@@ -3324,7 +3324,7 @@ export class Stage {
     if (how.only) { const all = more.map((q) => (q === how.loosens && q.icon === undefined ? { ...q, icon: "loose" as const, n: undefined, size: 1, dots: 1 } : q)); if (all.length > 0) { this.saidOf.add(f.id); this.puts(t, f, all, this.overIt(f, "said")); } else this.saidOf.delete(f.id); return; }
     // It begins where what the turn leaves of the ship ends, whether that stands there now or not.
     const apart = (this.drags(f.id) ? [] : (this.besides_.get(f.id) ?? [])).filter((q) => q.apart === true), all = [...(is === null ? [] : [is]), ...more.filter((q) => !(apart as readonly unknown[]).includes(q))]; if (all.length + apart.length === 0) return;
-    const least = this.leftOf(f) === null || /* there it stands under the number */ this.besideFile(f) !== null ? -Infinity : m.x + ((f.hull > 99 ? 126 : 106) + 8) * this.small(f) * z, px = this.iconPx(), wide = broad(t, all, px), left = never && this.great(f) ? at.x - wide / 2 : Math.max(at.x - wide / 2, least), boxes = this.puts(t, f, all, { x: left, y: at.y }, "left", px);
+    const least = this.leftOf(f) === null || /* there it stands under the number */ this.besideFile(f) !== null ? -Infinity : m.x + ((f.hull > 99 ? 126 : 106) + 8) * this.small(f) * z, px = this.iconPx(), wide = broad(t, all, px), left = this.besideNumbers(f, how.as, never && this.great(f) ? at.x - wide / 2 : Math.max(at.x - wide / 2, least), at.y, wide, px), boxes = this.puts(t, f, all, { x: left, y: at.y }, "left", px);
     // Where the number stands lower than the top of the ring, that is to the right of its line.
     if (apart.length > 0) { const p = this.p(f.id), r = this.radius(f.id), up = p.y - at.y, line = Math.abs(up) < r ? p.x + Math.sqrt(r * r - up * up) : -Infinity; this.puts(t, f, apart, { x: Math.max(all.length === 0 ? left : left + wide + 0.9 * px, line + 0.6 * px), y: at.y }, "left", px); }
     // Pulled along itself it says nothing of it. Kept all the same, as a place that was none, that stopped the board for good: a caught ship was taken up that is free next turn (2026-12-24).
@@ -3340,11 +3340,23 @@ export class Stage {
   }
   /** Where the name of a great ship stood last, beside its ring. */
   private readonly titled = new Map<string, Plate>(); /** The ships beside whose hull stands what it comes to. */ private readonly falling = new Set<string>();
+  /** The room that a ship's number takes, with what this turn leaves of it. */
+  private numberBox(f: Foe, end: Fight | null): Stands {
+    const { x, y } = this.mark(f), k = this.small(f) * this.z, { is, beyond } = this.stake(f), left = end === null ? is : Math.max(0, (foeOf(end, f.id)?.hull ?? 0) - beyond);
+    return { x: x - 24 * k, y: y - 20 * k, w: (left === is ? 24 : this.after(f)) + 24 * k + (left === is ? 24 * k : 54 * k), h: 40 * k };
+  }
+  /** Where the signs on the top of a ring begin: at `x`, or beside the number of another ship that stands there, for two ships that Appeal lets out can stand so close (asked for so, 2026-12-25). */
+  private besideNumbers(f: Foe, end: Fight, x: number, y: number, wide: number, px: number): number {
+    const v = this.view as Fight, gap = 1.1 * px, there = v.foes.filter((q) => !this.felled.has(q.id) && !this.drags(q.id)).map((q) => ({ own: q === f, ...this.numberBox(q, end) })).filter((q) => Math.abs(q.y + q.h / 2 - y) < q.h / 2 + 0.5 * px);
+    const hits = (at: number, own: boolean): boolean => there.some((q) => (own || !q.own) && at < q.x + q.w && at + wide > q.x);
+    if (!hits(x, false)) return x;
+    const free = there.flatMap((q) => [q.x - gap - wide, q.x + q.w + gap]).filter((at) => at > gap && at + wide < this.w - gap && !hits(at, true));
+    return free.length === 0 ? x : free.reduce((a, b) => (Math.abs(b - x) < Math.abs(a - x) ? b : a));
+  }
   /** The ring of a ship is open where words stand: as it shut it ran through the name of the ship and through its signs (asked for so, 2026-12-23). */
   private openRing(t: CanvasRenderingContext2D, f: Foe, end: Fight | null): void {
-    const { x, y } = this.mark(f), k = this.small(f) * this.z, { is, beyond } = this.stake(f), left = end === null ? is : Math.max(0, (foeOf(end, f.id)?.hull ?? 0) - beyond), off = 5 * this.z, name = this.titled.get(f.id);
-    const hull = { x: x - 24 * k, y: y - 20 * k, w: (left === is ? 24 : this.after(f)) + 24 * k + (left === is ? 24 * k : 54 * k), h: 40 * k };
-    /* between two signs side by side, or its hull and a sign, no crumb of it is left */ const own = [hull, ...this.iconsWere.filter((i) => i.id === f.id)].map((i, _n, all) => ({ ...i, w: Math.max(i.w, ...all.filter((q) => Math.abs(q.y + q.h / 2 - i.y - i.h / 2) < i.h / 2 && q.x > i.x && q.x - i.x - i.w < 40 * this.z).map((q) => q.x - i.x)) }));
+    const off = 5 * this.z, name = this.titled.get(f.id), hull = this.numberBox(f, end);
+    /* between two signs side by side, or its hull and a sign, no crumb of it is left */ const own = [hull, ...this.iconsWere.filter((i) => i.id === f.id), /* nor beside the number of another ship that stands on this ring (asked for so, 2026-12-25) */ ...(this.view?.foes ?? []).filter((q) => q !== f && !this.felled.has(q.id) && !this.drags(q.id)).map((q) => this.numberBox(q, end))].map((i, _n, all) => ({ ...i, w: Math.max(i.w, ...all.filter((q) => Math.abs(q.y + q.h / 2 - i.y - i.h / 2) < i.h / 2 && q.x > i.x && q.x - i.x - i.w < 40 * this.z).map((q) => q.x - i.x)) }));
     for (const q of [...this.signs.values(), ...own, ...(name === undefined ? [] : [name])]) { t.beginPath(); t.rect(0, 0, this.w, this.h); t.rect(q.x - off, q.y - off, q.w + 2 * off, q.h + 2 * off); t.clip("evenodd"); }
   }
   /** Its picture has not come yet: no ring, number or name stands round nothing. One that keeps us waiting is drawn plainly. */
