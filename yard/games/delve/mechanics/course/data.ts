@@ -89,7 +89,7 @@ function parseOp(v: Json, where: string, out: string[]): void {
 }
 
 /** A card's `mech.course` parsed, with every way it breaks the rules. */
-export function parseCardData(v: Json | undefined, where = "mech.course"): { readonly data: CourseCardData | null; readonly problems: readonly string[] } {
+function parseCardData(v: Json | undefined, where = "mech.course"): { readonly data: CourseCardData | null; readonly problems: readonly string[] } {
   const out: string[] = [];
   if (!isObj(v)) return { data: null, problems: [`${where} is missing: a card the course lays says what it is on the course`] };
   strays(v, ["kind", "arch", "feeds", "beside", "digs", "usedUp", "ops", "wall", "spike", ...POOL_CARD_FIELDS], where, out);

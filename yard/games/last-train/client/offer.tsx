@@ -28,7 +28,7 @@ import { landLay } from "./land.tsx";
 import { NearCar, RISES, WARE, placed } from "./near.tsx";
 import { Offered, needsOf } from "./needs.tsx";
 import type { FittingLay, OfferLay } from "./offer.ts";
-import { PLATE_LINE, offerLay, offerUnder } from "./offer.ts";
+import { PLATE_LINE, namePx, offerLay, offerUnder } from "./offer.ts";
 import { TAP } from "./phone/rect.tsx";
 import { closingOf } from "./said.ts";
 import type { Model, Shape, Won } from "./shape.tsx";
@@ -77,7 +77,7 @@ export function Offer(props: Props) {
           <div {...his}>
             <NearCar r={L.car} />
           </div>
-          {L.side !== null ? <OnItsSide at={L.side} phone={L.phone}>{won === null ? <span>{foundAt(o)}</span> : <Paid won={won} o={o} px={L.side.px} phone={L.phone} />}</OnItsSide> : won !== null && <PaidUnseen won={won} />}
+          {L.side !== null ? <OnItsSide at={L.side} px={won === null ? namePx(foundAt(o), L.side) : L.side.px}>{won === null ? <span style={{ whiteSpace: "normal" }}>{foundAt(o)}</span> : <Paid won={won} o={o} px={L.side.px} phone={L.phone} />}</OnItsSide> : won !== null && <PaidUnseen won={won} />}
           <div {...his} data-zone={ZONE.reward} data-at-once="">
             {cards.map((face, i) => (
               <Ticket key={`${face.card}-${i}`} face={face} needs={needs(face)} uid={1000 + i} actionKey={keyOf(face.card)} r={L.tickets[i]!} phone={L.phone} />
@@ -170,8 +170,8 @@ function Fitting(props: { readonly found: Found; readonly count: TrainCount | un
 // ---- what was paid -----------------------------------------------------------------------------------------------------
 
 /** What is lettered on his car's side: straight on its boards, in cut letters. */
-const OnItsSide = (props: { readonly at: NonNullable<OfferLay["side"]>; readonly phone: boolean; readonly children: ReactNode }) => (
-  <CutTitle as="span" px={props.at.px} own={false} style={{ position: "absolute", left: props.at.x, top: props.at.y, ...(props.at.from === "middle" ? { translate: "-50% 0" } : {}), display: "flex", alignItems: "center", gap: props.at.px * 0.5, whiteSpace: "nowrap", lineHeight: 1 }}>
+const OnItsSide = (props: { readonly at: NonNullable<OfferLay["side"]>; readonly px: number; readonly children: ReactNode }) => (
+  <CutTitle as="span" px={props.px} own={false} style={{ position: "absolute", left: props.at.x, top: props.at.y, maxWidth: props.at.w, ...(props.at.from === "middle" ? { translate: "-50% 0", justifyContent: "center", textAlign: "center" } : {}), display: "flex", flexWrap: "wrap", alignItems: "center", columnGap: props.px * 0.5, whiteSpace: "nowrap", lineHeight: 1 }}>
     {props.children}
   </CutTitle>
 );

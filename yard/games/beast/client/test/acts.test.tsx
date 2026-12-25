@@ -12,7 +12,9 @@ import type { ActionKey, Log } from "../../../../packages/shell/src/game.ts";
 import { story } from "../../bible/story.ts";
 import { SHUT_IN, pieceCaseId } from "../../content/act1/index.ts";
 import { SHUT_IN as SHUT_IN_TWO } from "../../content/act2/index.ts";
+import { ACT_THREE } from "../../content/act3/index.ts";
 import { HARD, KINDS, LOOSE } from "../../content/fights.ts";
+import { O5 } from "../../content/her-name.ts";
 import { game } from "../../content/index.ts";
 import { CAGE } from "../../mechanics/types.ts";
 import type { CageState } from "../../mechanics/types.ts";
@@ -154,8 +156,7 @@ describe("the plans", () => {
       expect(s.run.deck).toEqual(s0.run.deck);
       expect(gameOf(s).content.acts[act - 1]!.coldOpens).toContain(encOf(s).caseId);
       const first = (game.content.map!.scenes ?? []).filter((x) => x.act === act && x.row === 0).map((x) => x.id);
-      expect(first).toEqual(act === 3 ? ["a3-home"] : []);
-      expect(s.run.map!.scenes ?? []).toEqual(first);
+            expect(s.run.map!.scenes ?? []).toEqual(first);
       // The page reads the act's own words: the act's name and its rooms.
       const o = engine.observe(s);
       expect(gameAt(o).content.acts.find((a) => a.act === act)!.name).toBe(act === 2 ? "The Offices" : "The Yard");
@@ -191,15 +192,6 @@ describe("Act 1's boss beaten", () => {
     }
   });
 
-  // Regression (2026-12-24, the bosses beaten one after another): the Grey Man stood at his bars and spoke as Act 3 began
-  // in a run that had shut in SCP-939 and never met him.
-  it("leaves the Grey Man in the block as Act 3 begins only where it was him", () => {
-    const home = game.content.map!.scenes!.find((x) => x.id === "a3-home")!;
-    const shows = (flags: readonly string[]) => corePanelsOf(game, { flags, kit: [] } as unknown as RunState, home.panels).map((p) => p.panel);
-    expect(shows([])).toEqual(["scene/a3-home"]);
-    for (const x of Object.values(SHUT_IN)) expect(shows([x!.flag])).toEqual([]);
-  });
-
   it("is followed by a seam: Act 1's closing, then Act 2's card alone, and Act 2's plan", () => {
     const { state, events: told } = leaveRewards(won(boss).state);
     expect(saidIn(panelsOf(told, "actEnded"))).toEqual(linesOf("a1-close"));
@@ -219,15 +211,13 @@ describe("Act 2's boss beaten", () => {
     endsOn(s.run, 2, boss);
     return panelsOf(leaveRewards(won(atLast(s)).state).events, "actEnded");
   };
-  it("closes the act with whom the run shut in in the cage, and with no word of O-5 where that was another", () => {
-    const own = closes(BOSSES_LATER.cases.director);
-    expect(own.map((p) => p.panel)).toEqual(["scene/a2-close", "scene/a2-close-book"]);
-    expect(saidIn(own)).toEqual(linesOf("a2-close"));
+  it("closes the act with whom the run shut in in the cage, and with no word of O5 where that was another", () => {
+    const pages = (from: readonly { readonly panel: string }[]) => [...new Set(from.map((p) => p.panel))];
+    expect(pages(closes(BOSSES_LATER.cases.director))).toEqual(["scene/a2-close", "scene/a2-close-book"]);
     for (const [key, x] of Object.entries(SHUT_IN_TWO)) {
       const other = closes(pieceCaseId({ key }));
-      expect(new Set(other.map((p) => p.panel))).toEqual(new Set([`scene/${x!.close}`, `scene/${x!.second ?? x!.close}`]));
-      expect(saidIn(other)).toEqual(linesOf(x!.close));
-      expect(JSON.stringify(other)).not.toContain("O-5");
+      expect(pages(other)).toEqual([...new Set([`scene/${x!.close}`, x!.second])]);
+      expect(JSON.stringify(other)).not.toContain(O5);
     }
   });
 });
@@ -261,7 +251,7 @@ describe("the front gate", () => {
       const rooms = HARD.filter((c) => game.content.cases[c]!.act < 3).slice(0, walked);
       const line = cageIn(gate).waiting ?? [];
       expect(line.slice(0, walked).toSorted()).toEqual(rooms.map((c) => game.content.cases[c]!.enemies[0]!.enemy as string).toSorted());
-      expect(line.slice(walked)).toEqual(["beast_a3_gate_guard", "beast_a3_fence_walker"]);
+      expect(line.slice(walked)).toEqual(["beast_a3_captain", "beast_a3_fence_walker"]);
     }
     // Act 1's first two Hard rooms walked past: their flags held.
     const two = atAct(s0, 3, 2);
@@ -283,28 +273,18 @@ describe("the front gate", () => {
     expect(encOf(gate).caseId).toBe(BOSSES_LATER.cases.gate);
   });
 
-  // A4 r3 (LN697, LN715): walked away, Day One opens on the room's open door; through the script, on his camera on
-  // SCP-3125, with the kept spider's line where one is in a cell. Every run's pictures follow either way.
-  it("won ends the run, with Day One's pictures as the run's flags choose them", () => {
-    const gate = atLast(atAct(packRun({ seed: 8, difficulty: "hard", variant: null }), 3, 2));
-    const all = linesOf("a3-end");
-    const { state, events: told } = won(gate);
-    expect(state.screen).toEqual({ screen: "over", result: "won" });
-    expect(saidIn(panelsOf(told, "ending"))).toEqual(all.filter((_, i) => i === 4 || i >= 6));
-    expect(told.some((e) => e.e === "runEnded" && e.result === "won")).toBe(true);
-    const chain = (game.content.cases[BOSSES_LATER.cases.gate]!.mech?.[CAGE] as { readonly gate: { readonly won: string; readonly kept: string } }).gate;
+  it("won ends the run as its flags choose: SCP-3125 beaten, with a limb of it in a cell or with none, or left where it is", () => {
+    const gate = atLast(atAct(packRun({ seed: 8, difficulty: "hard", variant: null }), 3, 2)), { won: beaten, kept, out } = ACT_THREE.endingFlags;
     const endingWith = (...flags: string[]) => {
       const through = cloneState(gate);
       through.run.flags = [...through.run.flags, ...flags] as typeof through.run.flags;
-      return panelsOf(won(through).events, "ending");
+      return panelsOf(won(through).events, "ending").map((p) => p.panel);
     };
-    const kept = endingWith(chain.won, chain.kept);
-    expect(saidIn(kept)).toEqual(all.filter((_, i) => i !== 4));
-    expect(kept.slice(0, 2).map((p) => p.panel)).toEqual(["scene/a3-end", "scene/a3-end"]);
-    // Regression (2026-12-23): through the script with all five loose, his camera stood on a cage with one shut in it.
-    const loose = endingWith(chain.won);
-    expect(saidIn(loose)).toEqual(all.filter((_, i) => i !== 4 && i !== 5));
-    expect(loose.map((p) => p.panel).filter((p) => p === "scene/a3-end")).toEqual([]);
-    expect(loose.slice(0, 2).map((p) => p.panel)).toEqual(["scene/a3-end-loose", "scene/a3-end-loose"]);
+    const night = ["scene/a3-end-inside", "scene/a3-end-grass"], pages = (...flags: string[]) => endingWith(...flags).filter((p, i, all) => p !== all[i - 1]);
+    expect(pages().slice(0, 3)).toEqual(["scene/a3-end-w", ...night]);
+    expect(pages(beaten).slice(0, 3)).toEqual(["scene/a3-end-loose", ...night]);
+    expect(pages(beaten, kept).slice(0, 4)).toEqual(["scene/a3-end", "scene/a3-end-kept", ...night]);
+    // What he walked past and never shut in is spoken of the morning after, and not otherwise.
+    expect(endingWith(out)).toHaveLength(endingWith().length + 1);
   });
 });

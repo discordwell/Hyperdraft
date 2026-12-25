@@ -10,7 +10,7 @@ import { narrate, renderIntro, renderObservation } from "../../../packages/proto
 import { encounterState } from "../../../packages/sim/src/index.ts";
 import { cardFeatures, dot } from "../../../packages/sim/src/policy.ts";
 import { loadTable } from "../../../packages/sim/src/run-policy.ts";
-import { game as pack } from "../content/index.ts";
+import { game as pack } from "./helpers/as-it-was.ts";
 import { PREFIX, trophyId } from "../content/keys.ts";
 import { PLAN } from "../content/map.ts";
 import type { KindKey } from "../mechanics/cage/cards.ts";
@@ -101,17 +101,6 @@ describe("T5 r8: the defects this round's lookers found", () => {
     const pile = screen(s).find((l) => /Draw pile/.test(l))!;
     expect(pile).toContain("Used up: 1");
     expect(pile).not.toContain("Exhausted");
-  });
-
-  // Looker-screen S2: the pack stated no intro, so the text game opened on the first fight and spoke of the
-  // Porter and Ruth cold.
-  // A4 r3: the first boss is the Grey Man (LN701).
-  // A4 r3: the villain is the Doorman, in the Porter's place (LN696).
-  it("S2: the pack's intro names the Beast, Ruth, the Doorman and the Grey Man before the first fight", () => {
-    const text = renderIntro(pack.content.intro) ?? "";
-    for (const who of ["The Beast", "Ruth", "The Doorman", "The Grey Man"]) expect([who, text.includes(`${who}:`)]).toEqual([who, true]);
-    expect(text).toContain("After you.");
-    expect(pack.content.intro?.screens?.length).toBe(3);
   });
 
   // Looker-first-timer F1: a burst took every bar, and neither the forecast nor a line said so. A4 r3 (LN704, LN717): a

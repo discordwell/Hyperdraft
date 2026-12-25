@@ -13,6 +13,8 @@ import { Card, useCardPicture } from "./pictured.tsx";
 import { PlaceBehind } from "./room-behind.tsx";
 import { PALETTE } from "./skin/palette.ts";
 import { trophies } from "./skin/site.tsx";
+import { lifeOf } from "./trophy-lives.ts";
+import { TrophyPicture } from "./trophy-picture.tsx";
 
 const PLATE = `linear-gradient(${PALETTE.enamelLight}, ${PALETTE.enamel} 55%, ${PALETTE.enamelDark})`;
 /** A plate's ink line and its steel rim. */
@@ -82,11 +84,13 @@ function OfCard(props: Look) {
 
 /** Under this height the thing of a section that is a group shows its front one alone (as asked, 2026-12-24). */
 const SMALL = 40;
+/** From this height on a trophy that lives moves: on its own page, and not on a shelf of sixty. */
+const LARGE = 120;
 
 function Pic(props: Look) {
   const { pic, w, h, otherwise } = props;
   if (pic.startsWith("c:")) return <OfCard {...props} />;
-  if (pic.startsWith("r:")) return <Drawn from={trophies} name={pic.slice(2)} otherwise={otherwise} />;
+  if (pic.startsWith("r:")) return h >= LARGE && lifeOf(pic.slice(2)) !== null ? <TrophyPicture relic={pic.slice(2)} side={h} /> : <Drawn from={trophies} name={pic.slice(2)} otherwise={otherwise} />;
   if (pic.startsWith("section/")) return <Drawn from={trophies} name={h < SMALL ? `${pic}/small` : pic} otherwise={otherwise} />;
   return pic.startsWith("bg/") ? <PlaceBehind place={pic} w={w} h={h} /> : otherwise;
 }

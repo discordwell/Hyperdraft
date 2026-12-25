@@ -1664,16 +1664,17 @@ export class Director {
       r.slot.place(x);
       return;
     }
-    const door = out === undefined ? undefined : this.rigs.get(out.of);
-    if (out !== undefined && door !== undefined) {
+    const far = out !== undefined && "at" in out ? out : undefined;
+    const door = out === undefined || "at" in out ? undefined : this.rigs.get(out.of);
+    if (out !== undefined && !("at" in out) && door !== undefined) {
       if ("laid" in out) this.comeLaid(r, x, t, door);
       else this.stepOut(r, x, t, door, out);
       return;
     }
-    const start = from === "left" ? -this.bleed.left - r.height * 0.6 : this.width + this.bleed.right + r.height * 0.6;
+    const start = far !== undefined ? far.at[0] * this.width : from === "left" ? -this.bleed.left - r.height * 0.6 : this.width + this.bleed.right + r.height * 0.6;
     // On legs of its own it takes two strides at the least, each as long as they are.
     const gait = this.env.gait?.(r.who) ?? null;
-    const ms = Math.max(beat.walk, walkMs(x - start, this.width), gait === null || r.looks.enters !== undefined ? 0 : 2 * Math.min(gait.stride, LONG_STRIDE));
+    const ms = Math.max(far === undefined ? beat.walk : beat.walkMax, walkMs(x - start, this.width), gait === null || r.looks.enters !== undefined ? 0 : 2 * Math.min(gait.stride, LONG_STRIDE));
     if (r.looks.enters === "slides") {
       // On from the edge with no step, slowing as it comes to its place (a car coupled on).
       r.slot.place(start);
@@ -1685,8 +1686,16 @@ export class Director {
     }
     const glides = r.looks.enters === "glides";
     const steps = Math.max(gait === null ? 1 : 2, Math.round(ms / this.strideMs(r)));
+    const walks = glides ? ease.soft : strides(steps), seen = t;
+    if (far !== undefined) {
+      // Out of the dark in there; it stands in the way a moment, and is larger and lower on the picture with each step nearer.
+      t += DOORWAY.out;
+      r.alpha.set(seen, 0).to(seen, DOORWAY.out, 1, ease.out);
+      r.whole.set(seen, far.looks).to(t, ms, 1, walks);
+      r.dy.set(seen, far.at[1] * this.height - r.feetY).to(t, ms, 0, walks);
+    }
     r.slot.place(start);
-    r.slot.to(t, ms, x, glides ? ease.soft : strides(steps));
+    r.slot.to(t, ms, x, walks);
     if (glides) r.walked = { t0: t, of: ms };
     // The walk's lean by class: a small figure scurries, a man leans into the walk, a heavy figure lands each step with
     // a squash, a boss with dust.
@@ -1703,8 +1712,8 @@ export class Director {
     r.squash.set(t + ms, 0.04).to(t + ms, 220, 0, ease.out);
     this.dust(r, t + ms, r.weight === "small" ? 0.5 : 0.8);
     // Out of the dark and into the light, or as much of it as there is on its place.
-    r.value.set(t, VALUE.waiting).to(t, beat.brighten, r.bright, ease.inOut);
-    r.pool.set(t, 0).to(t + ms - 60, beat.lightOn, this.light === r.who ? 1 : POOL_REST, ease.out);
+    r.value.set(seen, VALUE.waiting).to(t, beat.brighten, r.bright, ease.inOut);
+    r.pool.set(seen, 0).to(t + ms - 60, beat.lightOn, this.light === r.who ? 1 : POOL_REST, ease.out);
   }
 
   /**

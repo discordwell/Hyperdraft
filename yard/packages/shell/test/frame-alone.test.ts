@@ -43,6 +43,7 @@ describe("the wiki's frame by itself", () => {
       "shell/src/layout/screens.ts",
       "shell/src/page.ts",
       "shell/src/theme/text.ts",
+      "shell/src/ui/struck-out.tsx",
       "shell/src/wiki/ask-site.ts",
       "shell/src/wiki/lit-thing.ts",
       "shell/src/wiki/places.ts",

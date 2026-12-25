@@ -5,8 +5,8 @@
 
 /** How long the cell stands shut on him where the door caught him, before its door is thrown open. */
 export const STANDS_SHUT = 950;
-/** When his key is heard in there, from the slam: into the lock, and turned; the bars tremble with each. */
-export const KEYS_AT = [430, 680] as const;
+/** When he is heard to knock on its lock in there, twice, from the slam; the bars tremble with each. Every door opens for him (2026-12-25, a ruling: no keys). */
+export const KNOCKS_AT = [430, 680] as const;
 /** Its whole front is thrown open. */
 export const SWINGS = 240;
 /** He stands in it as he was, and says his line; at the end of it he begins to swell. */

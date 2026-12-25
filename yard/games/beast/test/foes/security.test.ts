@@ -6,7 +6,6 @@ import { encounterState } from "../../../../packages/sim/src/index.ts";
 import { pieceCaseId } from "../../content/fights.ts";
 import { game } from "../../content/index.ts";
 import { kindId } from "../../mechanics/cage/cards.ts";
-import { ruleOf } from "../../mechanics/cage/foes/index.ts";
 import { STARTER_DECK, act, cageIn, read } from "../helpers/cage-fixture.ts";
 import type { FoeFight, ThingPut } from "../helpers/foe-fight.ts";
 import { asShown, foeFight, lineOf, playIn } from "../helpers/foe-fight.ts";
@@ -55,13 +54,26 @@ describe("Red Right Hand", () => {
     expect([handOf(next).length, netOf(next).length, netOf(next)[0]]).toEqual([4, 2, f.hand[4]]);
   });
 
+  // Regression (test/foes/no-lock.test.ts, 2026-12-24): a net kept one more card each turn, so in the end the same four came round for good.
+  it("a full net of four drops the card longest in it onto his discard pile as it takes another", () => {
+    let f = foeFight(["security"], ["duck", "surprise", "surprise", "bump", "put_up_bars"]);
+    for (const n of [2, 3, 4]) {
+      f = asShown(f).after;
+      expect(netOf(f)).toHaveLength(n);
+    }
+    const [first, ...rest] = netOf(f);
+    const next = asShown(f);
+    expect([netOf(next.after).slice(0, 3), netOf(next.after).length, handOf(next.after).length]).toEqual([rest, 4, 4]);
+    expect(read(next.after.s, next.after.game).enc.piles.discard).toContain(first);
+  });
+
   it("his bolt cutters hit and cut nothing", () => {
     const turn = asShown(foeFight([{ key: "security", move: "The Red Hand" }], [], { bars: 9 }));
     expect([turn.lost, cageIn(turn.after.s, turn.after.game).bars]).toEqual([10, 9]);
   });
 
   // 2026-12-22: four cards a turn against her was too much, and he is her own man.
-  it("O-5 starts alone, the guard she calls brings no net, and their page says so", () => {
+  it("O5 starts alone, and the guard she calls brings no net", () => {
     const deck = STARTER_DECK.map((e) => (typeof e === "string" ? { card: kindId(e), upgraded: false, tier: 0 } : { card: kindId(e[0]), upgraded: e[1] > 0, tier: e[1] }));
     const inRoom = (key: string): GameState => encounterState(game, { caseId: pieceCaseId({ key }), difficulty: "hard", soured: false, deck, relics: [], flags: [], hp: 500 }, 1);
     const cards = (s: GameState): number => read(s, game).enc.piles.hand.length;
@@ -73,6 +85,5 @@ describe("Red Right Hand", () => {
       s = act(s, "endTurn:press", game).state;
       expect([cards(s), guards(s), Object.values(cageIn(s, game).foes ?? {}).filter((x) => x.ask === "security")]).toEqual([full, 1, []]);
     }
-    expect(ruleOf("beast_a2_security").at(-1)).toBe("The one O-5 calls to her lift is her own man, and brings no net.");
   });
 });

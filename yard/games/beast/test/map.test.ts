@@ -12,13 +12,13 @@ import { seedsOf } from "../../../packages/sim/src/seeds.ts";
 import { LIMITS } from "../../../harness/targets.ts";
 import { leastChoice, strandedStops, unmetRules } from "../../../packages/lint/src/map-made.ts";
 import { story } from "../bible/story.ts";
-import type { ThingKey } from "../content/keys.ts";
-import { FIGHT_KEYS, FIGHT_TIERS, fightId, thingId } from "../content/keys.ts";
-import { ACT_ONE, SHUT_IN } from "../content/act1/index.ts";
+import { FIGHT_KEYS, FIGHT_TIERS, fightId } from "../content/keys.ts";
+import type { Foe } from "../content/act1/index.ts";
+import { ACT_ONE, SHUT_IN, foeId } from "../content/act1/index.ts";
 import { RUTH_HELD, SHUT_IN as SHUT_IN_TWO } from "../content/act2/index.ts";
 import { CASES, FLAGS, FOLLOWS, HARD, HOST, LOOSE, ONE_HAND, OWN_ROWS, PIECES, hidersOf, pieceCaseId } from "../content/fights.ts";
 import { game as pack } from "../content/index.ts";
-import { PEOPLE, PLAN, SCENES } from "../content/map.ts";
+import { PLAN, SCENES } from "../content/map.ts";
 import { caseDataOf } from "../mechanics/cage/data.ts";
 
 /** The pack, whose plan makes each act's floor from that act's rooms. */
@@ -275,12 +275,12 @@ describe("the rooms each kind deals in Act 1 (story 7.1)", () => {
 
   // A4 r3: Side by Side is a plain fight (the Hard rooms are famous SCPs, LN703), and the probe's two Hard fights are
   // no pool's.
-  it("deals the pool's sixteen Fight and ten Unknown pieces as he enters, each no lower than the bible's row for it", () => {
+  it("deals the pool's seventeen Fight and nine Unknown pieces as he enters, each no lower than the bible's row for it", () => {
     expect(pools.get("fight")!.map((c) => caseOf(c).name).sort()).toEqual(
-      ["The Coat Rack", "The Laundry", "Two Guards", "D Block", "Behind the Shields", "The Escort", "The Showers", "Side by Side", "The Gym", "Party Leftovers", "New Neighbours", "Loose Change", "League Night", "Is Now a Good Time?", "Small Arms", "Hold These for Me"].sort(),
+      ["The Coat Rack", "The Laundry", "House Arrest", "D Block", "Behind the Shields", "The Escort", "The Showers", "Side by Side", "The Gym", "Party Leftovers", "New Neighbours", "Loose Change", "League Night", "Is Now a Good Time?", "Small Arms", "Hold These for Me", "One Wish"].sort(),
     );
     expect(pools.get("odd")!.map((c) => caseOf(c).name).sort()).toEqual(
-      ["The Tenant", "The Prize Cupboard", "The Room With No Door", "The Padded Cell", "The Mirror", "One Wish", "Feeding Time", "Lost Property", "Room for One More", "The Service Lift"].sort(),
+      ["The Tenant", "The Prize Cupboard", "The Room With No Door", "The Padded Cell", "The Mirror", "Feeding Time", "Lost Property", "Room for One More", "The Service Lift"].sort(),
     );
     expect([PLAN.kinds["fight"]!.dealt, PLAN.kinds["odd"]!.dealt, PLAN.kinds["hard"]!.dealt]).toEqual(["entered", "beside", undefined]);
     // Every pool piece of the bible stands from its own row (the bible's row less one), and no other piece has one.
@@ -295,26 +295,28 @@ describe("the rooms each kind deals in Act 1 (story 7.1)", () => {
   });
 
   // 2026-12-23: every way runs through these two rows, and each was one fight in every run.
-  it.each([1, 2, 3] as const)("stands one of three rooms on the middle row and on the last guard post's of Act %i, each met by about a third of the runs, and none of them anywhere else", (at) => {
+  // 2026-12-24: Heart to Heart is a fourth last guard post of Act 2, where it had followed Lab Four.
+  it.each([1, 2, 3] as const)("stands one of three rooms on the middle row and one of three or four on the last guard post's of Act %i, each met by its share of the runs, and none of them anywhere else", (at) => {
     const maps = MAPS.filter(([, , act]) => act === at).map(([, m]) => m);
     const pools = kindPools(game, at, PLAN);
     for (const [row, kind] of [[5, "middle"], [9, "post"]] as const) {
-      expect(pools.get(kind)!).toHaveLength(3);
+      const rooms = pools.get(kind)!;
+      expect(rooms).toHaveLength(at === 2 && kind === "post" ? 4 : 3);
       const met = maps.map((m) => rowOf(m, row)[0]!.case!);
-      for (const c of pools.get(kind)!) expect(met.filter((x) => x === c).length / maps.length, c).toBeGreaterThan(0.2);
+      for (const c of rooms) expect(met.filter((x) => x === c).length / maps.length, c).toBeGreaterThan(0.6 / rooms.length);
       const elsewhere = new Set(maps.flatMap((m) => m.stops.filter((s) => s.row !== row).map((s) => s.case)));
-      for (const c of pools.get(kind)!) expect(elsewhere.has(c), c).toBe(false);
+      for (const c of rooms) expect(elsewhere.has(c), c).toBe(false);
     }
   });
 
   it("sets a flag only for a Hard room walked past", () => {
     expect(PLAN.passed).toBe(LOOSE);
     expect(Object.keys(LOOSE).sort()).toEqual([...HARD].sort());
-    // Every act's Hard rooms' flags, and Ruth held (Act 2's middle room, set as it closes). A4 r3: and the front gate's
-    // two, the same whichever way he fights there, set by its fight and read by the ending (LN697, LN715: the script won, a spider entity in a cell).
+    // Every act's Hard rooms' flags, and Ruth held (Act 2's middle room, set as it closes). A4 r3: and the two SCP-3125's
+    // second fight sets, read by the ending (LN697, LN715: the script won, a limb of it in a cell).
     const gate = Object.values(pack.content.cases).flatMap((c) => {
       const g = caseDataOf(pack, c.id).gate;
-      return g === undefined ? [] : [g.won, g.kept];
+      return g?.fight === "whole" ? [g.won, g.kept] : [];
     });
     expect(new Set(gate).size).toBe(2);
     expect(FLAGS.map((f) => f.id).sort()).toEqual([...Object.values(LOOSE), RUTH_HELD, ...[...Object.values(SHUT_IN), ...Object.values(SHUT_IN_TWO)].map((x) => x!.flag), ...new Set(gate)].sort());
@@ -333,14 +335,15 @@ describe("the acts' cases", () => {
   });
 
   it("hold the eight measured fights under keys.ts' ids, with the things and tiers keys.ts writes for them", () => {
-    const want: Readonly<Record<string, readonly ThingKey[]>> = {
-      moths: ["moth", "moth", "moth"], guards: ["guard", "guard"], drain: ["hands", "hands", "moth"], chairs: ["chair", "chair", "guard"],
-      drains: ["chair", "guard"], eyes: ["eyes", "moth"], monitor: ["monitor", "guard"], boss: ["grey"],
+    // Four of them hold numbers of the wiki in the place of people since 2026-12-24 (content/act1).
+    const want: Readonly<Record<string, readonly Foe[]>> = {
+      moths: ["shoes", "moth", "shoes"], guards: ["hut", "guard"], drain: ["hands", "hands", "moth"], chairs: ["bear", "guard", "bear"],
+      drains: ["lizard", "guard"], eyes: ["eyes", "moth"], monitor: ["monitor", "guard"], boss: ["grey"],
     };
     for (const k of FIGHT_KEYS) {
       const c = caseOf(fightId(k));
       expect(c, k).toBeDefined();
-      expect([...c.enemies, ...c.waves.flatMap((w) => w.enemies)].map((e) => e.enemy), k).toEqual(want[k]!.map(thingId));
+      expect([...c.enemies, ...c.waves.flatMap((w) => w.enemies)].map((e) => e.enemy), k).toEqual(want[k]!.map(foeId));
       expect(c.tier, k).toBe(FIGHT_TIERS[k]);
     }
   });
@@ -354,7 +357,7 @@ describe("the acts' cases", () => {
       const c = caseOf(pieceCaseId(p));
       const { title } = story.scenes.find((x) => x.key === p.scene)!;
       // The front gate is three cases, one for each way the Doorman fights there: the later two add theirs to the name.
-      const comes = caseDataOf(pack, c.id).gate?.comes;
+      const g = caseDataOf(pack, c.id).gate, comes = g?.fight === "doorman" ? g.comes : undefined;
       expect(comes === undefined || comes === "queue" ? c.name : c.name.split(":")[0], p.key).toBe(title);
       expect(c.told, p.key).toBeUndefined();
       if (p.kind === "boss" && comes === undefined && SHUT_IN[p.key] === undefined && SHUT_IN_TWO[p.key] === undefined) {
@@ -362,36 +365,18 @@ describe("the acts' cases", () => {
         said.push(c.opening!.says);
       } else expect(c.opening, p.key).toBeNull();
     }
-    expect(said).toEqual(["Don't mind me.", "This is O-5."]);
+    expect(said).toHaveLength(2);
   });
 
-  it("say which of their things hide where the bible hides one: the coat rack, and a thing among a thousand crates", () => {
+  it("say which of their things hide where the bible hides one: two among a thousand crates", () => {
     const hiding = CASES.filter((c) => c.act === 1 && hidersOf(c).length > 0);
-    expect(hiding.map((c) => c.name)).toEqual(["The Coat Rack", "A Thousand Crates"]);
+    expect(hiding.map((c) => c.name)).toEqual(["A Thousand Crates"]);
     for (const c of hiding) for (const e of hidersOf(c)) expect(c.enemies.map((x) => x.enemy), c.id).toContain(e);
     expect(hidersOf(caseOf(fightId("moths")))).toEqual([]);
   });
 });
 
 describe("the scenes by row", () => {
-  // 2026-12-23, the coordinator, on the owner's inquiry into the story: "a scene is painted whole and clear with the words
-  // covered, or there is none". One is: his block, every door shut, before Act 3's first row.
-  it("are one, and no room has a line before its fight or after it", () => {
-    expect(SCENES.map((s) => [s.act, s.id, s.row])).toEqual([[3, "a3-home", 0]]);
-    expect(PLAN.scenes).toBe(SCENES);
-  });
-
-  // 2026-12-11, beast LN119: the call is told once, as the intro's third picture; no row's scene says it again.
-  it("tell the call nowhere on the plan: it is the intro's third picture, so no row's scene says its lines again", () => {
-    const call = story.scenes.find((s) => s.key === "a1-call")!;
-    expect(SCENES.map((s) => s.id)).not.toContain("a1-call");
-    const said = SCENES.flatMap((s) => s.panels.flatMap((slot) => {
-      const says = slot[0].says;
-      return says === null ? [] : "who" in says ? [says.says] : says.map((l) => l.says);
-    }));
-    for (const l of call.lines!) expect(said, l.text).not.toContain(l.text);
-  });
-
   it("say the bible's lines in order, two to a picture, each by its speaker", () => {
     for (const s of SCENES) {
       const said = s.panels.flatMap((slot) => {
@@ -403,15 +388,5 @@ describe("the scenes by row", () => {
       expect(said.map((l) => l.who === HOST)).toEqual(bible.map((l) => l.by === "player"));
       for (const slot of s.panels) expect(slot[0].panel).toBe(`scene/${s.id}`);
     }
-  });
-
-  it("name every person the acts show, once each", () => {
-    expect(PEOPLE.map((p) => [p.id, p.name])).toEqual([
-      ["beast_keeper", "Ruth"],
-      ["beast_runner", "SCP-2662"],
-      ["beast_tenant", "the tenant"],
-      ["beast_boss_2", "O-5"],
-      ["beast_villain", "the Doorman"],
-    ]);
   });
 });

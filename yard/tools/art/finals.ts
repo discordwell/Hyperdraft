@@ -388,7 +388,7 @@ function python<T>(cmd: "measure" | "render", jobs: readonly unknown[], work: st
   if (jobs.length === 0) return [];
   const file = join(work, `${cmd}.json`);
   writeFileSync(file, JSON.stringify(jobs));
-  const r = spawnSync("python3", [PY, cmd, file, "-j", String(j)], { encoding: "utf8", stdio: ["ignore", "pipe", "inherit"], maxBuffer: 64 << 20 });
+  const r = spawnSync(process.env["YARD_PYTHON"] ?? "python3", [PY, cmd, file, "-j", String(j)], { encoding: "utf8", stdio: ["ignore", "pipe", "inherit"], maxBuffer: 64 << 20 });
   if (r.status !== 0) throw new Error(`finals.py ${cmd} failed (exit ${r.status ?? r.signal})`);
   const lines = r.stdout.split("\n").filter((l) => l.trim() !== "");
   if (lines.length !== jobs.length) throw new Error(`finals.py ${cmd}: ${lines.length} results for ${jobs.length} jobs`);

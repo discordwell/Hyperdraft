@@ -821,6 +821,8 @@ export type Replay<G extends GameShape> = {
   readonly before?: ObsOf<G> | null;
   /** Its first cue comes this long after its start (ms at Normal), on a stage that stands already: no cut of it is made (a run whose first fight waited under the lesson). */
   readonly after?: number;
+  /** How many times as fast as others it goes by, until a cue sets a pace of its own. Absent: 1. */
+  readonly rate?: number;
   /** The page stays on what it shows (a lesson's last board, won or lost there): the replay ends before the event this says the fight is over by, and where a cut would turn the page. */
   readonly stays?: (event: EventOf<G>) => boolean;
 };
@@ -928,8 +930,8 @@ export type Weight = "small" | "medium" | "heavy" | "boss";
 /** How an attack is made. */
 export type Swing = "blow" | "shot" | "throw" | "bite" | "sweep" | "raise";
 
-/** A way open on the body of `of`, whom one steps out of: `ahead` of its middle toward the way it faces and `up` from its feet, each a share of its height, and `fits`, the share of its height that stands in the opening. `laid`: an egg, which comes out of it on the floor and at its own size, its plate and its signs with it. */
-export type WayOut = { readonly of: FigureId; readonly ahead: number; readonly up: number; readonly fits: number } | { readonly of: FigureId; readonly laid: true };
+/** A way open on the body of `of`, whom one steps out of: `ahead` of its middle toward the way it faces and `up` from its feet, each a share of its height, and `fits`, the share of its height that stands in the opening. `laid`: an egg, which comes out of it on the floor and at its own size, its plate and its signs with it. `at`: a way open in the place itself, where its floor is, in shares of the stage from its left and its top, and how large one `looks` who stands so far off, a share of its size. */
+export type WayOut = { readonly of: FigureId; readonly ahead: number; readonly up: number; readonly fits: number } | { readonly of: FigureId; readonly laid: true } | { readonly at: readonly [across: number, down: number]; readonly looks: number };
 /**
  * A move of the figure's own by which it comes into the picture or goes out of it (cinema/scene.tsx `Cast.plays`), in place
  * of a walk to or from the edge: it runs for `ms` from its own place, aimed `at` another, and is drawn from its first
@@ -2023,6 +2025,11 @@ export type Intro = {
    * (`IntroDrawn`). A press anywhere, the keys and the focus go on as ever. Absent: the shell's page.
    */
   readonly draw?: (drawn: IntroDrawn) => ReactNode;
+  /**
+   * How the page under an introduction that covers it is painted while he reads (app/Under.tsx). Absent: in strips from its
+   * foot up, which suits a page of wide rows. `left`: in upright strips from its left edge, which suits cards side by side.
+   */
+  readonly paintedFrom?: "left";
 } & (
   | {
       /** The page's words, a short paragraph each. */
@@ -2526,6 +2533,11 @@ export type GameClient<G extends GameShape> = {
    */
   readonly runSaid?: (obs: ObsOf<G>, end: Committed<G> | null) => RunSaid;
   /**
+   * What the game calls by another name now, by the name it had: a browser and a kept run remember in words what beat a run
+   * and which fights were in it, and say it as it is called today.
+   */
+  readonly renamed?: Readonly<Record<string, string>>;
+  /**
    * Where a run stands, in a few words ("Act 1, stop 3, 41 health"), for the title to say under CONTINUE: the shell's own
    * title, and a game's by `GoingOn.at` (app/going-on.ts). Absent: the place of `runSaid`, else its act and stop, and his
    * health.
@@ -2763,15 +2775,18 @@ export type CoachedEnd = { readonly says: string; readonly ms: number; readonly 
 /**
  * One step of a lesson: one thing to do, one sentence (`says`, at most eight words), and what it points at (`at`),
  * as a guide's step has them. It is read with the page at rest. `begins`: the position it opens on where the
- * one he comes with does not serve (`serves`); the first step has one. `done`: whether he has done it. `missed`: whether
- * it can no longer be done from here; the page then goes back to where the step began. `from`: the observation it began
- * on. `puzzle`: what it points at is shown only after `LESSON_TRIES` wrong tries.
+ * one he comes with does not serve (`serves`); the first step has one. `comes`: how the first one's is come to, as a run's
+ * first fight is (`Engine.begins`): its foes come in and its cards are dealt before a word is said (as asked, 2026-12-25).
+ * `done`: whether he has done it. `missed`: whether it can no longer be done from here; the page then goes back to where
+ * the step began. `from`: the observation it began on. `puzzle`: what it points at is shown only after `LESSON_TRIES`
+ * wrong tries.
  */
 export type CoachedStep<G extends GameShape = GameShape> = {
   readonly id: string;
   says(seen: TutorialSeen<G>): string;
   readonly at: string | ((seen: TutorialSeen<G>) => string);
   readonly begins?: () => StateOf<G>;
+  readonly comes?: () => ReturnType<NonNullable<Engine<G>["begins"]>>;
   serves?(seen: TutorialSeen<G>): boolean;
   done(seen: TutorialSeen<G>, from: ObsOf<G>): boolean;
   missed(seen: TutorialSeen<G>, from: ObsOf<G>): boolean;

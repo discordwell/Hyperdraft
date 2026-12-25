@@ -49,10 +49,10 @@ ${plate(".sa-title button")}
 .sa-title .sa-wide .sa-face{grid-template-columns:auto 1fr;align-items:baseline;column-gap:clamp(12px,1.4vw,26px)}
 .sa-title .sa-wide b{font-size:clamp(28px,3vw,54px)}
 .sa-title .sa-wide small{font-size:clamp(16px,1.35vw,24px)}
-/* Asked a second time, for it takes the saved run: his red, which is on this page only what costs her something. */
+/* Asked a second time, for it takes the saved run: red, which here as in a fight is only what costs something. */
 .sa-title .sa-sure,.sa-title [data-asking] .sa-face:not(.sa-sure){visibility:hidden}
 .sa-title [data-asking] .sa-sure{visibility:visible}
-.sa-title .sa-go [data-asking],.sa-title .sa-go [data-asking]:hover:not(:disabled){--plate:${INK.himToo};--lit:${INK.himEdge};--seam:${INK.himEdge};color:#fff}
+.sa-title .sa-go [data-asking],.sa-title .sa-go [data-asking]:hover:not(:disabled){--plate:color-mix(in srgb,${INK.harm} 52%,${INK.space});--lit:${INK.harm};--seam:${INK.harm};color:#fff}
 /* The signs: his ship from above and where he looks, and a hand on a card. */
 .sa-sign .his{fill:${INK.foe}}.sa-sign .his2{fill:${INK.himToo}}.sa-sign .pit{fill:${INK.himDark}}
 .sa-sign .then{fill:${INK.foe};fill-opacity:.4;stroke:${INK.foeMark};stroke-width:1.5}

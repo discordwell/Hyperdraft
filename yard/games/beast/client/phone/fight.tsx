@@ -188,11 +188,11 @@ export function phoneFightLayout(i: LayoutInput): PhoneFightLayout {
   const cageTo = cageFrom + cageW;
 
   // The things' homes across the rest, to the ends' column; a crowd where a home would be narrower than a line's least.
-  const { from, to, row, spots, cell, ceiling, door: roomDoor, furnace } = lastRoom(i, cageTo + GAP, endsX - GAP, capBottom, ground, heroH, CROWD_SHARE, TAP);
+  const { from, to, row, spots, cell, ceiling, furnace, gapAt } = lastRoom(i, cageTo + GAP, endsX - GAP, capBottom, ground, heroH, CROWD_SHARE, TAP);
   const n = row.length;
   const crowded = n > 0 && (to - from + LINE_GAP) / n < CROWD_SHARE;
   const upperTop = plateTop - PLATE_H - ROW_GAP;
-  // A spider's push and growing damage stack above its narrow plate.
+  // A limb's push and growing damage stack above its narrow plate.
   const script = rowRoom(i).last === "script";
   const chipRoom = script ? 20 : 0;
   const front = crowded ? upperTop - UNDER_FEET : ground - chipRoom;
@@ -228,7 +228,7 @@ export function phoneFightLayout(i: LayoutInput): PhoneFightLayout {
     return { x: Math.round(from + j * (w + LINE_GAP)), y: upper ? upperTop : plateTop, w: Math.floor(w), h: PLATE_H };
   };
 
-  const stands = new Map<FigureId, Stand>([[HERO, heroStand], ...(roomDoor === null ? [] : [[roomDoor.id, roomDoor] as const])]);
+  const stands = new Map<FigureId, Stand>([[HERO, heroStand]]);
   const lines = new Map<number, Rect>();
   const intents = new Map<number, Rect>();
   const homes: Rect[] = [];
@@ -394,6 +394,7 @@ export function phoneFightLayout(i: LayoutInput): PhoneFightLayout {
     bandTop: crowded ? upperTop : plateTop,
     ground,
     ...(furnace === null ? {} : { furnace }),
+    ...(gapAt === undefined ? {} : { gapAt }),
     hero: { figure: HERO, box: boxOf(heroStand, 0.32) },
     heroPlate,
     cage,

@@ -62,7 +62,7 @@ export type ActTwoFight = {
   readonly by?: number;
   /** On Hard the second wave stands in the room from the start, and this is what it does first, by his place among them (as `turnOne`; core `WaveDef.hardFromTheStart`). On Regular it comes in as `by` and the cleared room say. */
   readonly hardAtOnce?: TurnOne;
-  /** What foes of the first wave do on the foes' first turn, by their place in `foes` (2026-12-22, the first turn: "Unavoidable damage on the first turn feels bad"; test/first-turn.test.ts). */
+  /** What foes of the first wave do on the foes' first turn, by their place in `foes` (2026-12-22, the first turn: "Unavoidable damage on the first turn feels bad"). */
   readonly turnOne?: TurnOne;
   /** What the noise wakes here. */
   readonly sends: "eel" | "crawler";

@@ -45,7 +45,7 @@ export const holesIn = (course: Pick<CourseView, "foes">): ReadonlySet<number> =
 const FLOOR = { desk: .8, phone: .93 };
 
 /** The strip at a cell's top where the chips of what stands there are, in two rows where the block is narrow (course.tsx `Built`). */
-export const CHIPS_H = 46;
+const CHIPS_H = 46;
 /**
  * Where a Crawler's feet hang, down from the top of its cell, for one `h` high: over a card's picture, or over a wall's
  * stones under its chips (`stands`). So it is on no figure of the block's, nor on the marks above the cell. Regression (a
@@ -269,7 +269,7 @@ export function WallStruck(props: { readonly how: WallHow | undefined; readonly 
 }
 
 /** The blocks a Shield-bearer's shield is over, from where the turn found it to where he has set it; null while he has it down, and for any other foe. */
-export function shieldAt(f: CourseView["foes"][number], signs: readonly FoeSign[]): { readonly from: number; readonly to: number } | null {
+function shieldAt(f: CourseView["foes"][number], signs: readonly FoeSign[]): { readonly from: number; readonly to: number } | null {
   if (f.ask !== "bearer") return null;
   const did = signs.findLast((s) => s.foe === f.uid && (s.kind === "turns" || s.kind === "lowers")), on = did?.on;
   if (did?.kind === "lowers") return null;

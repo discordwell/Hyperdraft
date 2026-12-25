@@ -38,12 +38,17 @@ test("every control of the title stands whole in the window, and its words in it
       for (const el of document.querySelectorAll('[data-region="app"] button, [data-region="streak"], [data-region="last-runs"]')) {
         const r = el.getBoundingClientRect();
         if (r.width < 2 || r.height < 2 || getComputedStyle(el).visibility === "hidden") continue;
-        const words = document.createRange();
-        words.selectNodeContents(el);
-        const w = words.getBoundingClientRect(), name = `${el.getAttribute("data-control") ?? el.getAttribute("data-region")} "${el.textContent}"`;
+        const name = `${el.getAttribute("data-control") ?? el.getAttribute("data-region")} "${el.textContent}"`;
         if (!inside(r, glass)) out.push(`${name} stands at ${box(r)}`);
-        // A face's own box stands over its letters, by as much as a third of them.
-        else if (w.width > 0 && !inside(w, r, 4, parseFloat(getComputedStyle(el).fontSize) / 3)) out.push(`${name}: its words at ${box(w)}, it at ${box(r)}`);
+        // Its letters alone: what is drawn behind them may stand out over its edges.
+        for (const each = document.createTreeWalker(el, NodeFilter.SHOW_TEXT); each.nextNode() !== null; ) {
+          const letters = document.createRange();
+          letters.selectNodeContents(each.currentNode);
+          const w = letters.getBoundingClientRect();
+          if (!each.currentNode.parentElement!.checkVisibility({ opacityProperty: true, visibilityProperty: true })) continue;
+          // A face's own box stands over its letters, by as much as a third of them.
+          if (w.width > 0 && !inside(w, r, 4, parseFloat(getComputedStyle(each.currentNode.parentElement!).fontSize) / 3)) out.push(`${name}: its words at ${box(w)}, it at ${box(r)}`);
+        }
       }
       return out;
     });

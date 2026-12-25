@@ -67,6 +67,8 @@ function wall(pen: Pen): void {
   pile(b);
   b.rect(x - 74, -10, 8, 60, "#20120e"); b.form(b.across(-110, 110, "#3c7a70", "#8cc8b4", "#28524c"), "M-118 40C-104 -6 -46 -20 0 -20C46 -20 104 -6 118 40Z", x - 70, 56, 1, ["#20120e", 8]); b.oval(x - 70, 98, 106, 10, light);
   b.rect(-1920, 650, 3840, 58, b.shade(650, FLOOR, `${deep}00`, `${deep}70`));
+  // The machine's own light: it is still on.
+  b.glow(MACHINE.x + 54, MACHINE.foot - 218, 40, 40, "#ff4c3880");
 }
 
 export const night_shift: Room = {
@@ -83,10 +85,9 @@ export const night_shift: Room = {
     return color * (.9+.18*grit) * (1. - .6*smoothstep(-.6,2.,pos.y));
   }`,
   moves: [
-    // It fills one cup more, by the drop; and what is in the cup is hot.
+    // It fills one cup more, by the drop; what is in the cup is hot.
     { w: 8, h: 14, at: [MACHINE.x, MACHINE.foot - 138], hold: [4, 0], color: "#5c2814", does: spell({ every: 17, from: 0.2, to: 8.6 }, drip({ falls: 32, every: 2.8 })) },
-    { w: 80, h: 80, at: [MACHINE.x + 54, MACHINE.foot - 218], color: "#ff4c38", lit: true, does: shines({ seen: 0.5, by: 0.2, every: 3.4 }) },
-    ...[0, 1, 2].map((k): Part => ({ w: 40, h: 50, at: [MACHINE.x, MACHINE.foot - 110], color: "#ffe8cc", does: shown({ every: 17, from: 8.6, to: 17 }, steam({ up: 230, sways: 14, every: 5, late: k / 3, seen: 0.2, grows: 2.5 })) })),
+    ...[0, 1].map((k): Part => ({ w: 40, h: 50, at: [MACHINE.x, MACHINE.foot - 110], color: "#ffe8cc", does: shown({ every: 17, from: 8.6, to: 17 }, steam({ up: 230, sways: 14, every: 5, late: k / 2, seen: 0.2, grows: 2.5 })) })),
     { w: 800, h: 620, at: [PILE.x - 60, 370], color: signal, lit: true, does: shines({ seen: 0.11, by: 0.01, every: 4.9, dips: 17 }) },
   ],
 };

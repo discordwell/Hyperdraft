@@ -2,7 +2,7 @@
 // unit, 2026-12-17). Regressions named by the example units: the text game's end-of-turn line said what a hold costs in
 // health and not that its cell takes every bar (examples-door, forecast-hold), and the dare's line said a forfeit lost
 // in the middle of the turn lands next turn where the held door would clear the room and leave it owed at the next
-// fight (examples-dare). Played on the pack's Two Guards (2026-12-22: The Mirror's moth now follows the first thing in): a dare of two, a door of one in the middle of the turn that
+// fight (examples-dare). Played on two Site Security (test/helpers/as-it-was.ts): a dare of two, a door of one in the middle of the turn that
 // loses it, and the last thing run into a cage its bars are short of. A3 r1: the dare is Double Dare, which puts up no
 // bars (Last to Leave's 14 bars, the pool's number, held the cage).
 
@@ -10,13 +10,16 @@ import { describe, expect, it } from "vitest";
 import type { DeckEntry, ExampleSetup, GameState, Json } from "../../../packages/core/src/index.ts";
 import { buildExampleState, cloneState, createLog, encSim, observeMech, step, wordsOf } from "../../../packages/core/src/index.ts";
 import { labelsOf } from "../../../packages/core/src/examples/checks.ts";
-import { game } from "../content/index.ts";
+import { game as pack } from "../content/index.ts";
 import { fightId } from "../content/keys.ts";
 import type { KindKey } from "../mechanics/cage/cards.ts";
 import { kindId } from "../mechanics/cage/cards.ts";
 import type { CageState, DareState } from "../mechanics/types.ts";
 import { CAGE, DARE } from "../mechanics/types.ts";
 import { dareTuning } from "../mechanics/dare/tuning.ts";
+import { asItWas } from "./helpers/as-it-was.ts";
+
+const game = asItWas(pack, ["guards"]);
 
 const card = (label: string, k: KindKey): DeckEntry => ({ label, card: kindId(k), upgraded: false });
 /** A lost dare's forfeit with none open beside it: the dare's tuning (P-dares' numbers). */
