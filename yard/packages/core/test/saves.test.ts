@@ -9,17 +9,18 @@ import { changed, first, keys, press, withModule } from "./play.ts";
 const g = withModule({ ...onMap, anyBuild: true } as Game, { init: (): Json => ({ heat: 2, soot: 0 }), hitBonus: (_es, s) => (s as { heat: number }).heat });
 const ID = g.rules.mechanics.defining.id;
 const fight = first(g, (s) => s.screen.screen === "encounter");
-const earlier = (change: (s: GameState) => void): GameState => changed({ ...fight, contentHash: "an-earlier-build" }, change);
+const EARLIER = "an-earlier-build", SAME = contentHash(g.content);
+const earlier = (change: (s: GameState) => void, hash = EARLIER): GameState => changed({ ...fight, contentHash: hash }, change);
 const kept = (s: GameState): unknown => (s.screen.screen === "encounter" ? s.screen.enc.mech?.[ID] : null);
 
 describe("a run of an earlier build", () => {
-  // 2026-12-23: a missing number throws nothing, so the save went on and a foe dealt "NaN damage".
-  it.each([["with a card to play", false], ["with nothing left to play this turn", true]])("goes on %s, with a number for what its fight lacks and its own for what it had", (_, spent) => {
+  // 2026-12-23: a missing number throws nothing, so the save went on and a foe dealt "NaN damage". 2026-12-25: one of the same content was not looked at.
+  it.each([["with a card to play", false, EARLIER], ["with nothing left to play this turn", true, EARLIER], ["with the content as it was", false, SAME]])("goes on %s, with a number for what its fight lacks and its own for what it had", (_, spent, hash) => {
     const old = earlier(({ screen }) => {
       if (screen.screen !== "encounter") throw new Error("no fight");
       screen.enc.mech![ID] = { soot: 5 };
       if (spent) screen.enc.piles.hand = [];
-    });
+    }, hash);
     let s = continueRetired(g, old)!;
     expect(kept(s)).toEqual({ heat: 2, soot: 5 });
     for (let i = 0; i < 40 && s.screen.screen !== "over"; i++) s = press(g, s, keys(g, s)[0]!).s;
@@ -28,7 +29,7 @@ describe("a run of an earlier build", () => {
 
   // 2026-12-25: a fight had kept the last card played, and did no more. UNDO plays a run's last steps again as it is opened
   // and is gone where they do not end in the saved state. Of 37 runs saved in a fight of the Beast 33 lost some or all of it.
-  it.each([["other content", "an-earlier-build"], ["the same content", contentHash(g.content)]])("of %s goes back the way it came: the steps played again lead to where it stood", (_, hash) => {
+  it.each([["other content", EARLIER], ["the same content", SAME]])("of %s goes back the way it came: the steps played again lead to where it stood", (_, hash) => {
     const saved = (s: GameState, last: number): GameState => continueRetired(g, changed({ ...s, contentHash: hash }, ({ screen }) => void (screen.screen === "encounter" && Object.assign(screen.enc, { closer: last, lastPlayed: last }))))!;
     const key = keys(g, fight).find((k) => k.startsWith("play"))!, after = press(g, fight, key).s;
     expect(after.screen.screen).toBe("encounter");
