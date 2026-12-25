@@ -58,7 +58,8 @@ const act3 = {
     storm: { foes: [[0, B, 6, -5], [0, B, 6, 5], [0, B, -5, -5], [0, B, -5, 5], [1, K, 10, 4], [3, B, 6, 6], [3, B, 6, -6]], mass: [6, -6], // both at once: a Boarder at four bays, and the Breaker comes behind them
       hard: { foes: [shell(0, K, 8, 4), shell(0, K, 8, -5), ...[7, 4, 1].flatMap((ahead) => [[2, B, ahead, -2], [2, B, ahead, 2]])] } }, // what is out before the Boarders hold the bays is all there is when the Breakers open, one on each side
   }, {
-    vice: { foes: [[0, K, 10, 4], [2, K, 10, 4]], mass: [6, -6] }, // a second Breaker comes behind the first: round the mass she swings at once and is away from both
+    vice: { foes: [[0, K, 10, 4], [2, K, 10, 4]], mass: [6, -6], // a second Breaker comes behind the first: round the mass she swings at once and is away from both
+      hard: { foes: [shell(0, K, 6, 6), shell(0, K, 6, -7), shell(3, K, 9, 4), shell(3, K, 9, -5)], mass: [9, 0] } }, // one on each side strikes in the same turn, twice, and the mass shuts the way ahead: one can be broken, and she turns from the other
   }, {
     curtain: { foes: [[0, R, 9, -8], [1, R, 9, 7], [2, S, 9, 5]], mass: [8, 1] }, // her way ahead is shut and two lines are told across it: which way round?
   }],
