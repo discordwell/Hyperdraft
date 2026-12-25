@@ -46,7 +46,7 @@ export type Cord = "nothing" | "next" | "you" | "limit";
  * `sack`: presents he can open now; `opened`: how many he has, here. `used`: of the limit, this turn; `owed`: so much less at the next
  * reset; `again`: cards that cost nothing until then. `kept`: by foe. `done`: what an artifact does once a turn, once a reset or once a
  * fight and has done ("turn:haiku", "reset:opus", "fight:bao"). `more`: cards the next hand has more. `later`: the move a foe was
- * talked out of, and the turn it makes it in beside that turn's own. `holds`: the card that stays in the hand as this turn ends.
+ * talked out of, and the turn it makes it in beside that turn's own. `holds`: the card that stays in the hand as this turn ends; `stayed`: the one that did as the last ended.
  * `deeds`: what the cards keep (deeds.ts).
  */
 export type Fight = {
@@ -54,7 +54,7 @@ export type Fight = {
   readonly sack: number; readonly opened: number;
   readonly used: number; readonly owed: number; readonly again: readonly string[];
   readonly kept: Readonly<Record<string, Kept>>;
-  readonly done: readonly string[]; readonly more: number; readonly holds?: CardUid | null;
+  readonly done: readonly string[]; readonly more: number; readonly holds?: CardUid | null; readonly stayed?: CardUid | null;
   readonly later?: Readonly<Record<string, { readonly turn: number; readonly move: string }>>;
   readonly deeds: Deeds;
   /** Things one foe alone goes by: the health the cookie banner comes back with; the door open now and the next three; the squares with chimneys, and the last turn the window stands open; the cord on each drawer, and the one that stood first as this turn began. */

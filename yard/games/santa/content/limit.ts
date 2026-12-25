@@ -42,7 +42,7 @@ function whole(es: EncSim, by: "clock" | "present"): void {
 /** The clock goes on by a turn; the first turn of a fight is a full one. */
 function tick(es: EncSim): void {
   const { left } = now(es), fresh = es.enc.turn === 1 || left === 1;
-  set(es, { kept: {}, holds: null, fresh, left: fresh ? things.windowOf(es) + green.shifted(es) : left - 1 });
+  set(es, { kept: {}, stayed: now(es).holds ?? null, holds: null, fresh, left: fresh ? things.windowOf(es) + green.shifted(es) : left - 1 });
   things.forget(es, "turn");
   if (es.enc.turn === 1) { things.opens(es); krampus.opens(es); }
   if (fresh) whole(es, "clock");
@@ -107,7 +107,7 @@ export const own: Mechanic<Fight, Night> = {
   ...deeds.cardRules,
   canPlay: (es, _, card, face) => (minutesOf(face) >= es.run.hp ? "You have not that many minutes left." : (red.refused(es, card) ?? deeds.refused(es, card, face))),
   costs: (es, _, card, face) => deeds.costs(es, card, face),
-  costLess: (es, _, card, face) => deeds.less(es, card, face, things.less(es, face, deeds.costs(es, card, face))),
+  costLess: (es, _, card, face) => deeds.less(es, card, face, things.less(es, card, face, deeds.costs(es, card, face))),
   playing: (es, _, card, cost, effect) => { const free = deeds.paidFor(es, card); krampus.paid(es, card); return things.plays(es, card, cost, effect, free); },
   hitBonus: (es, _, __, by) => things.harder(es, by),
   beforeBlock: (es, _, hit) => things.softer(es, hit),

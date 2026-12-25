@@ -40,18 +40,18 @@ export function opens(es: EncSim): void {
   }
 }
 
-/** How much less of the limit a card uses than `cost`: all of it on the suitcase's first turns, and with Haiku in front the first 1 of a turn. */
-export const less = (es: EncSim, face: CardFace, cost: number): number => (es.enc.turn === 1 && suitcase(es) > 1 || face.cost === 1 && can(es, "turn:haiku") ? cost : 0);
+/** How much less of the limit a card uses than `cost`: all of it on the suitcase's first turns, and with Haiku in front the first 1 of a turn; 1 of a card Fable kept. */
+export const less = (es: EncSim, card: CardUid, face: CardFace, cost: number): number => (es.enc.turn === 1 && suitcase(es) > 1 || face.cost === 1 && can(es, "turn:haiku") ? cost : now(es).stayed === card ? Math.min(1, cost) : 0);
 
 /** A card is paid for, `cost` of it: what it does then. */
 export function plays(es: EncSim, card: CardUid, cost: number, effect: Effect, free: boolean): Effect {
-  if (!free && cost === 0 && printed(es, card) === 1 && can(es, "turn:haiku")) did(es, "turn:haiku");
+  if (!free && cost === 0 && printed(es, card) === 1 && can(es, "turn:haiku")) { did(es, "turn:haiku"); return [...effect, { op: "draw", n: 1 }]; }
   if (cost < 3 || effect.length === 0 || !can(es, "reset:opus")) return effect;
   did(es, "reset:opus");
   return [...effect, ...effect];
 }
-/** Sonnet wastes nothing: what a reset finds left. A fight's first finds nothing, it is the start. */
-export const savedFrom = (es: EncSim, by: "clock" | "present"): number => (has(es.run, "sonnet") && (by === "present" || es.enc.turn > 1) ? es.enc.player.energy : 0);
+/** Sonnet wastes nothing: what a reset finds left, and 2. A fight's first finds nothing, it is the start. */
+export const savedFrom = (es: EncSim, by: "clock" | "present"): number => (has(es.run, "sonnet") && (by === "present" || es.enc.turn > 1) && es.enc.player.energy > 0 ? es.enc.player.energy + 2 : 0);
 
 /** Fable: the card that stays, chosen by a click in the turn (`hold:<card>`), and the same click lets it go. */
 export const hold = {
