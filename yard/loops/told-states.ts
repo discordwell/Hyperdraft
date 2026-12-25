@@ -3,14 +3,20 @@
 // a boss, a status, a question a relic asks), and the few that together have the most are kept. Nobody names them by hand,
 // so a page a game was given yesterday is among them today, and what no run came to is said.
 
+import { createHash } from "node:crypto";
 import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
-import { dirname, join } from "node:path";
-import type { GameState } from "../packages/core/src/index.ts";
+import { basename, dirname, join } from "node:path";
+import { type Manifest, clientOf, packUrl } from "../packages/core/node/manifest.ts";
+import type { Game, GameState } from "../packages/core/src/index.ts";
 import { caseDef } from "../packages/core/src/index.ts";
+import { loadShellClient } from "../packages/shell/node/load.ts";
 import type { Heads } from "./heads.ts";
-import { coreIn } from "./heads.ts";
+import { coreIn, headsOf } from "./heads.ts";
 import { walkSteps } from "./moments.ts";
+import { nowBuilt } from "./now-built.ts";
 import type { E, S } from "./own-player.ts";
+import { coreEngine } from "./told-app.ts";
+import { CACHE } from "./touch-state.ts";
 
 /** A state of a run, with how one comes to it. `healed`: its hero was given health on the way, as no run gives it. */
 export type Stand = { readonly name: string; readonly seed: number; readonly after: number; readonly healed: boolean; readonly state: S; readonly has: readonly string[] };
@@ -105,7 +111,7 @@ const RUNS = 120;
 /** Runs that bring nothing new, one after another, before no more are played. */
 const NOTHING_NEW = 25;
 
-export function chooseStands(e: E, heads: Heads, content: unknown, most: number): Stands {
+function chooseStands(e: E, heads: Heads, content: unknown, most: number): Stands {
   type Seen = Omit<Stand, "state"> & { readonly state: S; readonly worth: number };
   const all: Seen[] = [];
   const known = new Map<string, number>();
@@ -158,13 +164,56 @@ export function chooseStands(e: E, heads: Heads, content: unknown, most: number)
   return { stands, runs, won, missing: [...new Set([...wanted, ...known.keys()])].filter((p) => (worth.get(p) ?? worthOf(p)) >= 5 && !had.has(p)).sort() };
 }
 
-/** The states chosen for a build, kept beside the loops' other records by the build's hash; the few last builds' stay. */
-export function keptStands(file: string, choose: () => Stands): Stands {
-  if (existsSync(file)) return JSON.parse(readFileSync(file, "utf8")) as Stands;
+/** An act of core's own, in every game that has it: a way on the map, a night's rest. */
+const CORE_ACT = /^may [a-z]\w*$/i;
+const MORE_MS = 40_000;
+
+/**
+ * A state for each act of core's that none of those chosen has. Regression (2026-12-25): fifty states of a game with
+ * many fights and stops had not one where a way on the map is chosen, and neither its page nor its text was read there.
+ */
+function chooseMore(e: E, heads: Heads, content: unknown, chosen: Stands): readonly Stand[] {
+  const wanted = new Set(chosen.missing.filter((p) => CORE_ACT.test(p)));
+  const out: Stand[] = [];
+  const until = performance.now() + MORE_MS;
+  for (let seed = 1; wanted.size > 0 && performance.now() < until; seed++) {
+    const chance = seed % 2 === 0;
+    for (const x of walkSteps(e, heads, content, chance ? 10_000 + seed : seed, { heal: chance, chance })) {
+      const obs = e.observe(x.state), acts = actsOf(obs), news = acts.filter((p) => wanted.has(p));
+      if (news.length > 0) out.push({ name: x.name, seed: chance ? 10_000 + seed : seed, after: x.after, healed: chance, state: x.state, has: acts });
+      for (const p of news) wanted.delete(p);
+      if (wanted.size === 0 || performance.now() > until) break;
+    }
+  }
+  return out;
+}
+
+/** A game as it is built now, with the states kept for that build. `app`: its page is one of its own, and no page of the shell's. */
+export type AtHand = Stands & { readonly dist: string; readonly build: string; /** Its folder of what was read of it. */ readonly kept: string; readonly pack: Game; readonly app: boolean; readonly e: E };
+
+export async function atHand(m: Manifest, most: number, say: (s: string) => void): Promise<AtHand> {
+  const dist = await nowBuilt(m, "told");
+  const build = createHash("sha256").update(readFileSync(join(dist, "index.html"))).update(existsSync(join(dist, "save-format.json")) ? readFileSync(join(dist, "save-format.json")) : "").digest("hex").slice(0, 12);
+  const kept = join(CACHE, m.id, "told");
+  mkdirSync(kept, { recursive: true });
+  const pack = ((await import(packUrl(m))) as Readonly<Record<string, unknown>>)[m.pack.export] as Game;
+  const app = clientOf(m)?.kind === "app";
+  const e = app ? coreEngine(pack) : ((await loadShellClient(m)).engine as unknown as E);
+  const heads = await headsOf(m, e);
+  const at = keptIn(join(kept, `states-${build}-${most}.json`), () => (say("playing runs to choose the states from"), chooseStands(e, heads, pack.content, most)));
+  // They come after the others, whose places what was read of them is kept by.
+  const more = keptIn(join(kept, `more-${build}-${most}.json`), () => chooseMore(e, heads, pack.content, at));
+  const had = new Set(more.flatMap((s) => s.has));
+  return { ...at, stands: [...at.stands, ...more], missing: at.missing.filter((p) => !had.has(p)), dist, build, kept, pack, app, e };
+}
+
+/** What was chosen for a build, kept beside the loops' other records by the build's hash; the few last builds' stay. */
+function keptIn<T>(file: string, choose: () => T): T {
+  if (existsSync(file)) return JSON.parse(readFileSync(file, "utf8")) as T;
   const got = choose();
-  const dir = dirname(file);
+  const dir = dirname(file), kind = `${basename(file).split("-")[0]!}-`;
   mkdirSync(dir, { recursive: true });
-  for (const f of readdirSync(dir).filter((f) => f.startsWith("states-")).sort().slice(0, -4)) rmSync(join(dir, f));
+  for (const f of readdirSync(dir).filter((f) => f.startsWith(kind)).sort().slice(0, -4)) rmSync(join(dir, f));
   writeFileSync(file, JSON.stringify(got));
   return got;
 }

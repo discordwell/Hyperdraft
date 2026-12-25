@@ -16,25 +16,21 @@
 // Exits 1 where part of the page could not be read, and 0 otherwise, whatever it found.
 
 import { createHash } from "node:crypto";
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { join, relative } from "node:path";
 import { parseArgs } from "node:util";
 import { launch } from "../packages/client/gfx/browser.ts";
-import { clientOf, packUrl, readManifest } from "../packages/core/node/manifest.ts";
-import type { Game } from "../packages/core/src/index.ts";
+import { readManifest } from "../packages/core/node/manifest.ts";
 import { wordsOf } from "../packages/core/src/index.ts";
-import { loadShellClient } from "../packages/shell/node/load.ts";
 import { serve } from "../packages/shell/gfx/serve.ts";
-import { coreIn, headsOf } from "./heads.ts";
-import { nowBuilt } from "./now-built.ts";
-import type { E } from "./own-player.ts";
+import { coreIn } from "./heads.ts";
 import { reportOf } from "./told-report.ts";
 import type { StateRead } from "./told-report.ts";
-import { appHooks, coreEngine } from "./told-app.ts";
+import { appHooks } from "./told-app.ts";
 import { Seen, readPage, toldPage } from "./told-page.ts";
-import { type Stands, chooseStands, keptStands } from "./told-states.ts";
+import { atHand } from "./told-states.ts";
 import { Interface, OwnInterface, triedLines } from "./told-text.ts";
-import { CACHE, openPage } from "./touch-state.ts";
+import { openPage } from "./touch-state.ts";
 
 const { values: v } = parseArgs({ options: { game: { type: "string" }, out: { type: "string" }, states: { type: "string", default: "50" }, text: { type: "string" }, again: { type: "boolean", default: false }, plant: { type: "string" }, pages: { type: "string", default: "2" }, told: { type: "string" }, every: { type: "string" } } });
 if (v.game === undefined) throw new Error("usage: node loops/told.ts --game ID [--out FILE] [--states N] [--text TREE] [--again] [--plant FILE]");
@@ -43,20 +39,8 @@ const say = (s: string): void => console.error(`told: ${s}`);
 const t0 = performance.now();
 const since = (): string => `${Math.round((performance.now() - t0) / 1000)} s`;
 
-const dist = await nowBuilt(m, "told");
-const build = createHash("sha256").update(readFileSync(join(dist, "index.html"))).update(existsSync(join(dist, "save-format.json")) ? readFileSync(join(dist, "save-format.json")) : "").digest("hex").slice(0, 12);
-const kept = join(CACHE, m.id, "told");
-mkdirSync(kept, { recursive: true });
-
-const pack = ((await import(packUrl(m))) as Readonly<Record<string, unknown>>)[m.pack.export] as Game;
-/** The first game's page is no page of the shell's. */
-const app = clientOf(m)?.kind === "app";
-const e = app ? coreEngine(pack) : ((await loadShellClient(m)).engine as unknown as E);
 const most = Number(v.states);
-const { stands, runs, won, missing }: Stands = await (async () => {
-  const heads = await headsOf(m, e);
-  return keptStands(join(kept, `states-${build}-${most}.json`), () => (say("playing runs to choose the states from"), chooseStands(e, heads, pack.content, most)));
-})();
+const { dist, build, kept, pack, app, e, stands, runs, won, missing } = await atHand(m, most, say);
 say(`${stands.length} states out of ${runs} runs (${since()})`);
 
 // The text first: it takes seconds, and a game whose session does not start says so before a browser is opened.

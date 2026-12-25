@@ -33,8 +33,13 @@ const ALL: Pairs = {
     { says: /\bscry\b|^each by its name and number$|^front first$|^separated by commas$|^"Jab "$/, by: null, why: "how the interface is answered" },
     { says: /^it needs a target$|^finish the \w+ first$|does nothing now: /, by: null, why: "why an act is not open, and a move that will not be: the page shows neither press nor move" },
     { says: /^[A-Z]\w+ ends by itself after the last one$|^"go back and choose again"/, by: null, why: "how the interface goes on" },
-    { says: /^(?:The run is (?:won|lost)\.|sold|or pay to remove one|or make 1 card better)$/, by: null, why: "a word of the text for what the page draws" },
+    { says: /^(?:The run is (?:won|lost)\.|sold|or pay to remove one|or make 1 card better\.?)$/, by: null, why: "a word of the text for what the page draws" },
     { says: /\bsession (?:forecast|try)\b|^To lay several cards|^counted from 1|^Ahead$/, by: null, why: "how the interface is asked" },
+    { says: /^day \d+$/, by: null, why: "a day is a stop, and the map shows where one is" },
+    { says: /^[A-Z][\w' -]*? \d+[a-z]$|^\d+[a-z]$/, by: null, why: "a place of the map by its number" },
+    { says: /^(?:enemy )?intents? (?:is |are )?hidden$|^and what the hidden intents bring$/, by: null, why: "the page says over the foe that its next move is hidden" },
+    { says: /^[A-Z][\w' ]+: Get [^:]+\.$/, by: null, why: "the thing one gets, by its name and its picture at the answer" },
+    { says: /^[A-Z]\w+ 0$/, by: null, why: "a count that stands at 0 is not drawn" },
     { says: /^Clear the room and the fight is won\.$|^beat the \d+ standing to win the fight\.$/, by: null, why: "the page shows who stands, and that is all there is to win" },
   ],
 };
@@ -185,7 +190,12 @@ const GAMES: Readonly<Record<string, Pairs>> = {
       { says: /^.+ \(burn .+\)$/, by: /\(burn a card\)/, why: "one line for each card there; the text has one line and the cards' numbers" },
       { says: /^Not in the order you draw them\.$/, by: /\(\d+ unseen\)/, why: "the draw pile hides its order" },
     ],
-    text: [],
+    text: [
+      { says: /^and a better prize: a relic\.$/, by: null, why: "the map says of each hard fight what it brings: \"3 to 4 buttons, a relic and a card\"" },
+      { says: /^It buys your lantern's light\.$/, by: null, why: "an offer of the shop's own" },
+      { says: /^and the card counts what went\.$/, by: null, why: "the card says \"for each\"" },
+      { says: /^Choose a lantern for the crossing\.$/, by: null, why: "the heading over three lanterns" },
+    ],
   },
   moult: {
     page: [

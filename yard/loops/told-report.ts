@@ -383,7 +383,14 @@ export function reportOf(o: { readonly id: string; readonly title: string; reado
   };
   const wordsAt = new Map<number, ReadonlySet<string>>();
   const anywhereWords = (i: number): ReadonlySet<string> => wordsAt.get(i) ?? (wordsAt.set(i, new Set(anywhere[i]!.parts.flat().map((t) => t.t))), wordsAt.get(i)!);
-  const wide = new Map<string, boolean>();
+  const wide = new Map<string, Answer>();
+  /** Whether each number of a foe's move is drawn: the page has a sign for each part of it, and no sentence of the whole. */
+  const drawsMove = (part: string, i: number): boolean => {
+    const its = tokensOf(part).filter((t) => t.n).map((t) => t.t);
+    return its.length > 0 && its.every((n) => pages[i]!.some((u) => u.parts.some((q) => q.some((t) => t.n && t.t === n))));
+  };
+  /** What the drawers said that were opened, their numbers out: each is opened in a few states only, and there it has the numbers of that state. */
+  const drawers = [...new Set(o.reads.flatMap((r) => r.page.parts.flatMap((p) => [...p.said.flatMap((s) => s.runs), ...p.boxes.flatMap((b) => b.text.split("\n"))]).map((l) => masked(l))))].filter((l) => l !== "").join("\n");
   o.reads.forEach((r, i) => {
     for (const u of texts[i]!) {
       // The map is drawn, and its lines are places and the ways between them.
@@ -395,12 +402,13 @@ export function reportOf(o: { readonly id: string; readonly title: string; reado
         // What somebody says is cut in two by its own full stops, and stands on the page whole.
         if (key === "" || /[\u201c\u201d]/.test(part) || toldSo(plain(part), "", pairs.text)) continue;
         const fact: Fact = { text: part, when: "any", of: null, under: u.line.split(":")[0]! };
-        const here = lookFor(fact, pages[i]!, weight, same);
-        if (here.told || (wide.get(part) ?? (wide.set(part, lookFor(fact, anywhere, weight, same).told), wide.get(part)!))) {
+        const all = wide.get(part) ?? lookFor(fact, anywhere, weight, same);
+        wide.set(part, all);
+        if (all.told || (key.split(" ").length >= 3 && drawers.includes(key)) || lookFor(fact, pages[i]!, weight, same).told || (/^intends /.test(part) && drawsMove(part, i))) {
           elsewhere.add(key);
           continue;
         }
-        const g = back.get(key) ?? { text: part, line: u.line, near: here.near, states: new Set() };
+        const g = back.get(key) ?? { text: part, line: u.line, near: all.near, states: new Set() };
         back.set(key, (g.states.add(i), g));
       }
     }

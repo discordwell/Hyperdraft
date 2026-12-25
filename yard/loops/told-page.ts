@@ -40,7 +40,7 @@ type ToldPage = {
   plain(): readonly Opener[];
   wiki(): string | null;
 };
-type T = Window & { __told: ToldPage; __touch: TouchPage };
+export type T = Window & { __told: ToldPage; __touch: TouchPage };
 
 /** Runs in the page before its own code: it stands alone and names nothing of this file. */
 export function toldPage(): void {
@@ -152,8 +152,9 @@ export function toldPage(): void {
   (window as unknown as T).__told = page;
 }
 
+/** Whether it is the frame's and no part of the game. */
 const frame = (s: { readonly stands: Stands }): boolean => /^(?:corner|undo|drawer-settings|wiki|lesson|announce)$/.test(s.stands.region ?? "");
-const call = <R>(page: Page, f: (t: ToldPage) => R): Promise<Awaited<R>> => page.evaluate(`(${f.toString()})(window.__told)`) as Promise<Awaited<R>>;
+export const call = <R>(page: Page, f: (t: ToldPage) => R): Promise<Awaited<R>> => page.evaluate(`(${f.toString()})(window.__told)`) as Promise<Awaited<R>>;
 const callWith = <R, A>(page: Page, f: (t: ToldPage, a: A) => R, a: A): Promise<Awaited<R>> => page.evaluate(`(${f.toString()})(window.__told, ${JSON.stringify(a)})`) as Promise<Awaited<R>>;
 const touch = <R, A>(page: Page, f: (t: TouchPage, a: A) => R, a: A): Promise<Awaited<R>> => page.evaluate(`(${f.toString()})(window.__touch, ${JSON.stringify(a)})`) as Promise<Awaited<R>>;
 
@@ -163,7 +164,8 @@ export class Seen {
   readonly parts = new Map<string, number>();
   readonly wiki = new Set<string>();
   readonly cards = new Map<string, number>();
-  readonly pointed = new Set<string>();
+  /** What was pointed at, by the region it stands in and its name, with how often. */
+  readonly pointed = new Map<string, number>();
   /** `before`: the states of the game that an earlier run has read. */
   constructor(before: readonly PageRead[] = []) {
     for (const r of before) {
@@ -171,9 +173,15 @@ export class Seen {
       for (const w of r.wiki) this.wiki.add(w.id);
       for (const c of new Set(r.foretold.map((f) => f.card))) this.cards.set(c, (this.cards.get(c) ?? 0) + 1);
       for (const b of [...r.boxes, ...r.parts.flatMap((p) => p.boxes)]) if (b.how === "in a box") this.words.add(b.on);
-      for (const b of r.boxes) if (b.how === "pointed at") this.pointed.add(`/${b.title.replace(/\d+/g, "#")}`);
-      for (const p of r.parts) for (const b of p.boxes) if (b.how === "pointed at") this.pointed.add(`${p.id}/${b.title.replace(/\d+/g, "#")}`);
+      for (const b of r.boxes) if (b.how === "pointed at") this.pointAt("", b.title);
+      for (const p of r.parts) for (const b of p.boxes) if (b.how === "pointed at") this.pointAt(p.id, b.title);
     }
+  }
+  /** Whether it was pointed at often enough, counting this time: every card of a list raises a part of its own, with all the others beside it. */
+  pointAt(part: string, name: string): boolean {
+    const key = `${part.split("/")[0]}/${name.replace(/\d+/g, "#")}`, n = this.pointed.get(key) ?? 0;
+    this.pointed.set(key, n + 1);
+    return n >= POINT_TIMES;
   }
 }
 
@@ -265,9 +273,8 @@ async function boxesOn(page: Page, seen: Seen): Promise<{ readonly boxes: readon
   return { boxes, shut: closed };
 }
 
-const said = async (page: Page): Promise<readonly Said[]> => (await touch(page, (t) => t.said(), null)).filter((s) => !frame(s));
+export const said = async (page: Page): Promise<readonly Said[]> => (await touch(page, (t) => t.said(), null)).filter((s) => !frame(s));
 
-/** Reads the page opened on `save`. `foeOf`: the figure's place on the page by its name there. */
 /**
  * What comes up slowly is up: a page of the road fades in for seconds, or stands behind a plain sheet of colour till its
  * pictures are there. Last Train's stops were read without their answers for it (2026-12-25).
@@ -314,6 +321,8 @@ async function pastPictures(page: Page): Promise<readonly Said[]> {
 
 /** The most controls pointed at on one page. */
 const POINTED = 40;
+/** How often one is pointed at in a region: an answer is another in each state, and why a card stays is not told by the first list it lies in. */
+const POINT_TIMES = 3;
 
 /** What a page draws anew while one of its controls or cards is pointed at that has no explanation of its own: why a card stays, what an answer costs. */
 async function pointedAt(page: Page, seen: Seen, part: string): Promise<readonly Box[]> {
@@ -322,8 +331,7 @@ async function pointedAt(page: Page, seen: Seen, part: string): Promise<readonly
   await page.waitForTimeout(120);
   const texts = async (): Promise<readonly Said[]> => (await said(page)).filter((s) => s.what !== "place");
   const was = new Set((await texts()).flatMap((s) => [s.text, ...s.runs]));
-  for (const p of (await call(page, (t) => t.plain())).filter((x) => !seen.pointed.has(`${part}/${x.id}`)).slice(0, POINTED)) {
-    seen.pointed.add(`${part}/${p.id}`);
+  for (const p of (await call(page, (t) => t.plain())).filter((x) => !seen.pointAt(part, x.name)).slice(0, POINTED)) {
     await page.mouse.move(p.at.x - 3, p.at.y);
     await page.mouse.move(p.at.x, p.at.y);
     await page.waitForTimeout(260);
@@ -334,14 +342,20 @@ async function pointedAt(page: Page, seen: Seen, part: string): Promise<readonly
   return out;
 }
 
-export async function readPage(page: Page, save: unknown, seen: Seen): Promise<PageRead> {
+/** Opens a state, and waits till all of it stands: a story's pictures are turned over, and what they say comes back. */
+export async function openOn(page: Page, save: unknown): Promise<readonly Said[]> {
   await page.mouse.move(2, 400);
   await loadSave(page, save);
   // The title goes away meanwhile, and a sum counts up to what it is.
   await page.waitForTimeout(GONE_MS);
   await still(page);
   await up(page);
-  const pictures = await pastPictures(page);
+  return pastPictures(page);
+}
+
+/** Reads the page opened on `save`. */
+export async function readPage(page: Page, save: unknown, seen: Seen): Promise<PageRead> {
+  const pictures = await openOn(page, save);
   const now = await touch(page, (t) => t.now(), null);
   const drawn = await said(page);
   const was = await touch(page, (t) => t.words(), null);
