@@ -64,8 +64,14 @@ export const LAYS = { on: 460, hit: 720, off: 1180, ends: 1420 } as const;
  * him struck, before the light is back"): from `hand` it comes, it lies on the Beast's face from `on`, and it is `gone` in the dark.
  */
 export const WIPES = { out: 620, sunk: 980, hand: 230, on: 470, hit: 620, off: 800, gone: 1000, home: 1040, back: 460, up: 420 } as const;
-/** How far short of whom he lays his palm on he stands, and how much higher than on the floor, in his heights. */
-const PALM_ON = { short: 0.56, up: 0 } as const;
+/**
+ * How far short of whom he lays his palm on he stands, how much higher than on the floor, and how far his hand goes after the
+ * face it has hit, in his heights. Regression (filmed on the Beast's new body, 2026-12-25): that is thrown off further than
+ * the drawn one's was, and the hand stayed in the air where it had been.
+ */
+const PALM_ON = { short: 0.56, up: 0, after: 0.2 } as const;
+/** How far that is on its way `ms` into Wipe It Clean, 0 to 1: it stays there until the light goes, and the light goes after his face with it (his-lights.tsx). */
+export const wipesOff = (ms: number): number => ease(ms, WIPES.hit - 60, WIPES.hit + 50) * (1 - ease(ms, WIPES.off, WIPES.gone));
 
 /** One steps out of its cell and hops back into the cage (Group Photo), in ms at Normal: when it is off the floor, when it lands, and how long after it the next one goes. */
 export const STEPS_BACK = { off: 90, lands: 430, next: 120 } as const;
@@ -107,7 +113,7 @@ export const ROOM_ACTS = {
     ms: WIPES.home + 60, aim: "him",
     at: (t, to): FoePose => {
       if (t < 200 || t >= WIPES.home) return {};
-      const on = palmOn(to), press = 0.05 * swell(t, WIPES.hit - 80, WIPES.hit, WIPES.off);
+      const on = palmOn(to), press = PALM_ON.after * wipesOff(t);
       return { ...on, attack: 0.3 + 0.7 * ease(t, WIPES.hand, WIPES.on), across: (on.across ?? 0) + Math.sign(on.across ?? 0) * press };
     },
   },
