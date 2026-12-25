@@ -8,7 +8,7 @@
 // step's replay; iris.tsx where no step leads there). It waits `MOST_MS` at most, so a line that is down shuts nobody
 // out of a stop: then the page comes as it is, and what lands later fades in (staged.tsx).
 
-import { LAST_STOP } from "../../../packages/core/src/index.ts";
+import { LAST_STOP, caseSlots } from "../../../packages/core/src/index.ts";
 import { again } from "../../../packages/shell/src/art/again.ts";
 import { askFor, hasCome, hasLanded } from "../../../packages/shell/src/art/coming.ts";
 import { filesOf } from "../../../packages/shell/src/art/resolve.ts";
@@ -87,7 +87,7 @@ export function mayStand(act: number, stop: Pick<MapStop, "kind" | "marks">, bos
   const opens = (game.content.acts[act - 1]?.coldOpens ?? []).map(String);
   const may = Object.values(game.content.cases).filter((c) => c.act === act && c.tier === (TIER[stop.kind] ?? "normal") && (stop.kind !== "open" || opens.includes(String(c.id))));
   const marked = may.filter((c) => String(c.marks ?? []) === String(stop.marks ?? []));
-  return [...new Set((marked.length > 0 ? marked : may).flatMap((c) => c.enemies.map((e) => String(e.enemy))))];
+  return [...new Set((marked.length > 0 ? marked : may).flatMap((c) => caseSlots(c).map((e) => String(e.enemy))))];
 }
 
 /**

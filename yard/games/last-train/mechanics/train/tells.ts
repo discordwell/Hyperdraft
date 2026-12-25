@@ -51,6 +51,7 @@ const carriages = (n: number): string => (n === 1 ? "1 carriage" : `${n} carriag
  * - `lampOut`: the Devil in the moon puts the light out at half his health.
  * - `quick`: a foe makes its move before a Highball, its hits the chassis's lines after. `parting`: before it falls.
  *   `singsOn`: a hit that would fell it doesn't, for it sings. `sung`: its song puts it back at so much health (`n`).
+ *   `leaps`: a foe has fallen and the next of its kind takes its place, with so many (`n`) still behind.
  * - `betMet`, `betMissed`: a foe's bet (`n`) is settled; what it costs either side is the chassis's next line. `newGame`: at
  *   two thirds of her health she bets on Block instead (`n` what she bets).
  * - `handsOut`, `encore`, `swigs`: a bottle comes to the hand, is drunk by the player (`n` how many times he does his act
@@ -61,6 +62,8 @@ const carriages = (n: number): string => (n === 1 ? "1 carriage" : `${n} carriag
  * - `firing` (a carriage starting to activate), `aim` (the sight moved), `gather` (cows on their way to one place), `fling`
  *   (a Cinder out of the ash pan on its way to a foe) and `closeUp` (the place of a boxcar that is gone leaves the train) are
  *   the screen's marks and say no line.
+ * - `reply` and `replied` (a carriage answers something, from the one to the other), and `works` and `worked` (what is bolted
+ *   on does), are the screen's marks too.
  *
  * `card`: the name of the card the event is about, where the port gives it (port.ts `emit`). Core's `tell`, which sees
  * no card, says the line without it.
@@ -115,6 +118,10 @@ export const TRAIN_TELLS: Readonly<Record<string, (ev: MechEvent, words: Words, 
   hire: (ev) => `It joins your train${flatcarOf(ev) === null ? ", in your hand" : ` on carriage ${flatcarOf(ev)}`}: ${ev.n} damage each time it activates.`,
   noHand: () => "You draw no hand this turn.",
   lined: () => "",
+  reply: () => "",
+  replied: () => "",
+  works: () => "",
+  worked: () => "",
   moved: (ev, _w, card) => `${card ?? "A carriage"} moves from carriage ${ev.n} to ${flatcarOf(ev) === null ? "another place" : `carriage ${flatcarOf(ev)}`}.`,
   lift: (_ev, _w, card) => `${card ?? "A card"} comes back to your hand.`,
   out: (ev, _w, card) => `The fire on ${named(ev, card) ? `${card}, carriage ${flatcarOf(ev)},` : flatcarOf(ev) === null ? "a carriage" : `carriage ${flatcarOf(ev)}`} goes out.`,
@@ -155,6 +162,7 @@ export const TRAIN_TELLS: Readonly<Record<string, (ev: MechEvent, words: Words, 
   parting: () => "It moves before it falls.",
   singsOn: () => "It can't fall while it sings.",
   sung: (ev) => `Its song brings it back to ${ev.n} health.`,
+  leaps: (ev) => `The next one leaps into its place. ${ev.n === 0 ? "No more wait" : ev.n === 1 ? "1 more waits" : `${ev.n} more wait`} behind.`,
   lampOut: () => "He pulls the cord, and the moon goes dark. Nothing more can hurt him this turn.",
   betMet: (ev) => `You met her bet of ${ev.n}.`,
   betMissed: (ev) => `You didn't meet her bet of ${ev.n}.`,

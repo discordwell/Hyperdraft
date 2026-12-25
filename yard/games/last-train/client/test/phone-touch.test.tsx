@@ -16,7 +16,7 @@ import { DROP, pageObs } from "../shape.tsx";
 import { carDrop, stageDrop } from "../held.ts";
 import type { Then } from "../../../../packages/shell/src/ui/hand/plays.ts";
 import { aimedOver, dropCard, spotUnder, spotsOf } from "../../../../packages/shell/src/ui/hand/plays.ts";
-import { drags, heldAt, middleOf } from "../../../../packages/shell/src/ui/drag.ts";
+import { drags, heldAt, middleOf, reachOf } from "../../../../packages/shell/src/ui/drag.ts";
 import { aspectOf } from "../art.tsx";
 import { needsFoe } from "../fight.tsx";
 import { handSpots } from "../layout.tsx";
@@ -173,10 +173,12 @@ describe("a card slid up before the train by a finger", () => {
     }
   });
 
-  it("lies on a carriage that takes it while its middle or the finger is on that, and is played over one that is full", () => {
+  // Regressions (a player's look by finger, 2026-12-25): a Brace flicked up onto the field, or held on the foe, was coupled on the
+  // empty carriage over it; and one let go with the finger on a full carriage was played.
+  it("lies on a carriage that takes it while its middle or the finger is on that, goes home from a full one the finger is on, and is played from the field", () => {
     let [free, full] = [0, 0];
-    for (const id of FIGHTS) {
-      const { model, box } = drawnAt(id, PHONES[1]!, "phone");
+    for (const [id, size] of FIGHTS.flatMap((f) => PHONES.map((s) => [f, s] as const))) {
+      const { model, box } = drawnAt(id, size, "phone");
       const l = layoutOfModel(model, box, aspectOf);
       if (l === null) continue;
       const on = new Map(flatcarCards(model).flatMap((f) => { const card = f.coupled ?? f.marked; return card === null ? [] : [[f.flatcar, card.name] as const]; }));
@@ -189,14 +191,47 @@ describe("a card slid up before the train by a finger", () => {
           const takes = lays.some((x) => x.flatcar === c.flatcar), x = c.drop.x + c.drop.w / 2;
           if (l.foes.some((f) => f.box.x < x && x < f.box.x + f.box.w)) continue;
           /** Where the card is with the finger at this height (drag.ts `startDrag`). */
-          const over = (y: number): string | null => spotUnder(spots, l.hand, table, x, middleOf(heldAt({ x, y, grab: { x: 0, y: y - tabGhost({ x, y }).y }, w: 88, h: 128 })).y, y, 44);
-          for (const y of [c.chip.y, c.chip.y + c.chip.h, c.drop.y + c.drop.h + 20]) expect(over(y), `${id}, card ${uid}, carriage ${c.flatcar}, the finger at ${y}`).toBe(takes ? DROP.flatcar(c.flatcar) : DROP.stage);
+          const over = (y: number): string | null => {
+            const card = tabGhost({ x, y });
+            return spotUnder(spots, l.hand, table, x, middleOf(heldAt({ x, y, grab: { x: 0, y: y - card.y }, w: card.w, h: card.h })).y, y, reachOf(card), { x, y });
+          };
+          const foot = c.drop.y + c.drop.h, says = `${id}, ${size.w}, card ${uid}, carriage ${c.flatcar}`;
+          for (const y of [c.chip.y, c.chip.y + c.chip.h]) {
+            const spot = spots.find((s) => s.id === over(y));
+            expect([spot?.name, spot?.does.t], `${says}, the finger at ${y}`).toEqual([DROP.flatcar(c.flatcar), takes ? "play" : "shut"]);
+          }
+          // Under the moon the train stands low, and the field under it is no more than the row of plates.
+          if (l.hand.y - foot >= tabGhost({ x, y: 0 }).h) expect(over((foot + l.hand.y) / 2), `${says}, the finger half way down the field`).toBe(DROP.stage);
           if (takes) free++;
           else full++;
         }
       }
     }
     expect(Math.min(free, full)).toBeGreaterThan(0);
+  });
+});
+
+// Regression (a player's look by finger, 2026-12-25): with a Headbutt picked up by a tap WIDE OPEN stood dark, as it does when it
+// can't be paid, and a tap on it ended the turn.
+describe("the lever with a card in the hand picked up", () => {
+  it("stands to a finger as it does without one: a tap on it pulls it as the turn stands", () => {
+    const notches = (markup: string) => tagsWith(markup, { "data-notch": null });
+    let dims = 0;
+    for (const id of FIGHTS)
+      for (const kind of ["touch", "mouse"] as const) {
+        const { store, model } = drawnAt(id, PHONES[1]!, "phone", kind);
+        const picked = (card: number | null) => {
+          store.send({ kind: "local", msg: card === null ? { t: "drop" } : { t: "aim", card } });
+          return notches(redraw(store, PHONES[1]!).markup);
+        };
+        const free = picked(null);
+        for (const { uid } of presentedHand(model)?.hand ?? []) {
+          const now = picked(uid as unknown as number);
+          if (kind === "touch") expect(now, `${id}, card ${uid}`).toEqual(free);
+          else if (now.join() !== free.join()) dims++;
+        }
+      }
+    expect(dims, "cards that dim a notch while a mouse is on them").toBeGreaterThan(0);
   });
 });
 

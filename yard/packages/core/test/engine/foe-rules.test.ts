@@ -9,6 +9,7 @@ import { runEnemyTurn } from "../../src/engine/enemy-turn.ts";
 import { pushEffect } from "../../src/engine/interpreter.ts";
 import { addEnemy, arrivalOrigin, defeatEnemies, raiseFallen } from "../../src/engine/encounter.ts";
 import { hesitate, resume, showAgain, showMove } from "../../src/ops/changeIntent.ts";
+import { intentNow } from "../../src/plan.ts";
 import { actionText } from "../../src/text/render.ts";
 import { coreOps } from "../../src/ops/index.ts";
 import { actionDef, showIntents } from "../../src/engine/intents.ts";
@@ -53,6 +54,16 @@ describe("a module's rules for its foes", () => {
     const hits = labels(capture(es, () => runEnemyTurn(es))).filter((l) => l.startsWith("hit:"));
     expect(hits).toEqual(["hit:player:4", "hit:player:4"]);
     expect(asked).toBe(1);
+  });
+
+  // Regression (2026-12-24): delve's Stone Hound bites in the player's turn. Blinded by a card after it had bitten for 16,
+  // it said 10 over its head.
+  it("says of a blow that has landed already what it landed for, whatever statuses its foe has by then", () => {
+    const es = fight({ attack: () => ({ amount: 16, times: 2, landed: true }) });
+    const foe = es.enc.enemies[0]!;
+    Object.assign(foe.statuses, { shaken: 1, grit: 5 });
+    const shown = intentNow(es, foe.uid)!;
+    expect([shown.text, shown.parts]).toEqual([`${shown.name} 16x2`, [expect.objectContaining({ part: "hit", hits: 2, perHit: 16 })]]);
   });
 
   it("puts words of its own on an attack, which the hit carries as the move shown does", () => {

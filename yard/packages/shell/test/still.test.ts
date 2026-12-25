@@ -124,3 +124,19 @@ it("has the page write them out itself where no worker can", async () => {
   await settle();
   expect([all.of("moth"), all.of("rat")]).toEqual([{ url: "data:by-the-page" }, { url: "data:by-the-page" }]);
 });
+
+it("a figure that waits for its body has its picture taken once that is here, the others before it", async () => {
+  beside();
+  const { Group } = await import("three"), { makeStills } = await import("../src/cinema/still.ts");
+  let come = (): void => {}, made = 0;
+  const comes = new Promise<void>((done) => { come = done; });
+  const all = makeStills({ makeCast: (key: string) => { if (key === "guard") made++; return { root: new Group(), animate() {}, ...(key === "guard" ? { comes } : {}) }; }, makeWorld: () => ({ root: new Group(), animate() {} }), rim: 0, key: 0, accent: 0 });
+  all.ask("guard", () => {});
+  all.ask("moth", () => {});
+  await settle();
+  expect([all.of("guard"), all.of("moth")]).toEqual(["waiting", { url: "data:moth" }]);
+  come();
+  await settle();
+  expect(all.of("guard")).toEqual({ url: "data:guard" });
+  expect(made).toBe(2);
+});

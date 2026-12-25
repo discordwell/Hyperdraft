@@ -273,7 +273,10 @@ function partOf(at: PartsAt, said: Op): PartView | null {
       const hits = Math.max(0, evalAmount(es, op.times, ctx));
       const base = evalAmount(es, op.amount, ctx);
       const flags = op.op === "attack" && op.flags !== undefined && op.flags.length > 0 ? { flags: [...op.flags] } : {};
-      const lands = (n: number) => landing(at, op.op === "attack" ? foeDeals(es, ctx.source, n) : n, hits, actor, isAttack(ctx.source, op.op), op.op === "attack" && op.counting === true);
+      const lands = (n: number) =>
+        op.op === "attack" && op.landed === true
+          ? { part: "hit" as const, how: at.how, hits, perHit: n, byThen: [] }
+          : landing(at, op.op === "attack" ? foeDeals(es, ctx.source, n) : n, hits, actor, isAttack(ctx.source, op.op), op.op === "attack" && op.counting === true);
       const guess = at.after === true && typeof op.amount !== "number" && op.amount.per > 0 && ANEW.has(op.amount.of.count) ? op.amount : null;
       return { ...lands(base), ...flags, ...(guess === null ? {} : { more: { least: lands(guess.base).perHit, each: `${guess.per} for each ${eachPhrase({ game: es.game, combat: null }, guess.of)}` } }) };
     }

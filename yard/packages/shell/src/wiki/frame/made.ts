@@ -294,6 +294,13 @@ export function apartIn(w: Wiki, tos: readonly string[], hard: boolean): Readonl
 // ---- odds and ends ---------------------------------------------------------------------------------------------------
 
 export const cap = (s: string): string => s.charAt(0).toUpperCase() + s.slice(1);
+/**
+ * What a way of an event asks, where a line says it beside what the way gives: a bare price ("50 gold", "a card") after the
+ * word that tells it from a gain, which is as bare (a game's lead, 2026-12-24: "30 gold" was what one choice costs and what
+ * the next one gives); one that says itself what it is ("Lose 5 health.", "If you kept the key") as it stands.
+ */
+export const costs = (asks: string): string => (BARE_PRICE.test(bare(asks)) ? `Costs ${asks.replace(/^[A-Z][a-z]*/, (first) => first.toLowerCase())}` : cap(asks));
+const BARE_PRICE = /^(?:\d|(?:an?|the|your|all|one|half|every|each|any|some)\b).*[^.!?]$/is;
 /** The names of what a text leads to, for what cannot hold a link. */
 export const leadsOf = (w: Wiki, text: string): readonly string[] => linksOf(text).map((to) => w.at.get(to)?.it.name ?? "").filter((n) => n !== "");
 export const wordsOfCard = (w: Wiki, ids: readonly string[] | undefined): readonly WordEntry[] => (ids ?? []).flatMap((id) => entry(w, "t", id) ?? []);

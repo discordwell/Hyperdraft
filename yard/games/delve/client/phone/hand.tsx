@@ -14,6 +14,7 @@ import type { TipExtra, TipWords } from "../../../../packages/shell/src/ui/Tip.t
 import { TIP_PRESS_MS, TIP_SLOP, tips, useTip } from "../../../../packages/shell/src/ui/Tip.tsx";
 import { Words } from "../../../../packages/shell/src/ui/Words.tsx";
 import { at } from "../../../../packages/shell/src/ui/place.ts";
+import { useFlying } from "../../../../packages/shell/src/ui/card/Card.tsx";
 import { titleOf } from "../../../../packages/shell/src/ui/card/name.ts";
 import { CardOf } from "../../../../packages/shell/src/ui/card/page.tsx";
 import { arrivedStyle, useArrived } from "../../../../packages/shell/src/ui/presence.ts";
@@ -69,7 +70,7 @@ function Tab(props: { readonly onPress: (e: PointerEvent<HTMLDivElement>) => voi
   const unheld = useRef(() => {});
   useEffect(() => () => unheld.current(), []);
   const { item, r } = props;
-  const moves = useMoves();
+  const moves = useMoves(), flying = useFlying(item.uid);
   // One that works from the hand is lit, though no block takes it.
   const pale = !item.can && item.order === null;
   // What it does first, under its name.
@@ -93,6 +94,8 @@ function Tab(props: { readonly onPress: (e: PointerEvent<HTMLDivElement>) => voi
     pointerEvents: "auto",
     ...cardFrame(item.tier),
     ...(item.more === true && moves ? { animation: MORE_COMES } : {}),
+    // Its place is empty till it has flown there.
+    ...(flying ? { visibility: "hidden" } : {}),
   };
   return (
     <div
@@ -105,6 +108,7 @@ function Tab(props: { readonly onPress: (e: PointerEvent<HTMLDivElement>) => voi
       data-card-uid={item.uid}
       data-card-zone={ZONE.hand}
       data-tab=""
+      data-flying={flying ? "" : undefined}
       data-pale={pale ? "" : undefined}
       data-tier={item.faced.face.tier}
       // With words open, a press on it closes them and is its own press too. Regression (a fight by finger, 2026-12-23): once
@@ -200,12 +204,14 @@ export function PhoneHand(props: { readonly l: PhoneFightLayout; readonly hand: 
   return (
     <>
     {up !== undefined && <PickedCard l={props.l} item={up} foes={props.foes} />}
-    <div data-zone={ZONE.hand} style={{ ...at({ ...props.l.hand, y: props.l.hand.y - CHIPS_OVER, h: props.l.hand.h + CHIPS_OVER }), paddingTop: CHIPS_OVER, boxSizing: "border-box", pointerEvents: "none", ...(tabs.scrolls ? { overflowX: "auto", overflowY: "hidden" } : {}), zIndex: "var(--z-live)" }}>
-      <div style={{ position: "relative", width: tabs.scrolls ? tabs.span : "100%", height: "100%" }}>
-        {props.hand.map((h, i) => (
-          <Tab key={h.uid} onPress={(e) => setPressed({ uid: h.uid, x: e.clientX, y: e.clientY })} onHold={() => props.onHold(h.uid)} item={h} r={tabs.slots[i]!} px={tabs.px} lh={tabs.lh} first={tabs.first} pad={tabs.pad} aimed={props.aim === h.uid || h.firing} says={props.says(h.uid)} pan={tabs.scrolls} onDown={props.onDown?.(h.uid)} onPick={() => props.onPick(h.uid)} />
-        ))}
-      </div>
+    {/* Each tab stands in the hand itself, with nothing round them all: the shell takes the outermost box that holds one card
+        alone for that card's place (ui/hand/moves.ts `placesOf`). Regression (the way into Act 2 filmed on a phone,
+        2026-12-24): with one card in the hand that was the whole row, and it came up three times its size as the next was dealt. */}
+    <div data-zone={ZONE.hand} style={{ ...at({ ...props.l.hand, y: props.l.hand.y - CHIPS_OVER, h: props.l.hand.h + CHIPS_OVER }), pointerEvents: "none", ...(tabs.scrolls ? { overflowX: "auto", overflowY: "hidden" } : {}), zIndex: "var(--z-live)" }}>
+      {props.hand.map((h, i) => {
+        const r = tabs.slots[i]!;
+        return <Tab key={h.uid} onPress={(e) => setPressed({ uid: h.uid, x: e.clientX, y: e.clientY })} onHold={() => props.onHold(h.uid)} item={h} r={{ ...r, y: r.y + CHIPS_OVER }} px={tabs.px} lh={tabs.lh} first={tabs.first} pad={tabs.pad} aimed={props.aim === h.uid || h.firing} says={props.says(h.uid)} pan={tabs.scrolls} onDown={props.onDown?.(h.uid)} onPick={() => props.onPick(h.uid)} />;
+      })}
     </div>
     </>
   );

@@ -279,8 +279,8 @@ function ChoicePrompt(props: { readonly choice: { readonly choice: string; reado
 }
 
 /** The fittings the run holds, in the run bar: each a small picture that says its name and what it does when pointed at. */
-export function Held(props: { readonly o: Observation }) {
-  return <FittingsHeld things={props.o.run.relics.map((r) => ({ picture: `relic/${r.relic}`, name: r.name, text: r.text }))} />;
+export function Held(props: { readonly o: Observation; /** Those that have answered in this step (shape.tsx `Local`). */ readonly rung?: Readonly<Record<string, string>> | undefined; readonly still: boolean }) {
+  return <FittingsHeld still={props.still} lit={Object.fromEntries(Object.entries(props.rung ?? {}).map(([key, told]) => [`relic/${key}`, told]))} things={props.o.run.relics.map((r) => ({ picture: `relic/${r.relic}`, name: r.name, text: r.text }))} />;
 }
 
 /**
@@ -707,11 +707,13 @@ const BECOMES_H = 22;
 /**
  * Under the mark of a foe that falls with another still to come: the carriage that one climbs aboard, and its health. Regression
  * (a look at the Devil, 2026-12-23): felled with one carriage coupled he came to stand on that one, and nothing had said so.
+ * Under the skull of one of a pack: the next, which leaps into its place, and what the turn leaves that one.
  * `works`: that carriage activates under it all the same. `clear`: the foe's badge, which it steps right of where it would
  * lie under it, on a phone's low figure.
  */
 function Becomes(props: { readonly comes: TurnAhead["arrives"][number]; readonly works: boolean; readonly rect: Rect; readonly clear: Rect | null }) {
   const { comes, rect, clear } = props;
+  if (comes.inPlaceOf !== undefined) return <UnderFalls name={nameOf(comes.key)} says={`The next one leaps in here with ${comes.came} health${comes.sure && comes.hp < comes.came ? `, and has ${comes.hp} left after this turn` : ""}.`} first="behind" signs={[["health", comes.sure ? String(comes.hp) : "?"]]} rect={rect} clear={clear} mark={{ "data-next": comes.hp }} />;
   const says = isHouse(comes.key) ? `With ${comes.came} health. ${houseCalls(true)}` : `It climbs aboard ${comes.on === null ? "your train" : `carriage ${comes.on}, which ${props.works ? "still activates" : "then sits out"}`}, with ${comes.came} health. It makes its first move at the end of your next turn.`;
   return <UnderFalls name={nameOf(comes.key)} says={says} first="then" signs={[...(comes.on === null ? [] : [["board", String(comes.on)] as const]), ["health", String(comes.came)]]} rect={rect} clear={clear} mark={{ "data-becomes": comes.on ?? 0 }} />;
 }
@@ -1002,7 +1004,11 @@ export function Fight(props: Props) {
   const newest = onNewestTurn(m);
   /** What letting go of the card pointed at, held or raised by a finger would do: over its place that one thing, else what it does played, and laid. */
   const pointed = dragged ?? (putBack ? null : handShows) ?? aim;
-  const lets = !newest || choice !== null ? [] : heldKey !== null ? [heldKey] : pointed === null ? [] : [playsOf(m.legal, pointed)[0], laysOf(m.legal, pointed)[0]].flatMap((x) => x?.key ?? []);
+  // One a finger's tap has picked up is held by nobody, and the next tap may be the lever's: that pulls what can be paid as the
+  // turn stands, and lays the card back. So the lever stands as it is. Regression (a player's look by finger, 2026-12-25): with a
+  // Headbutt picked up WIDE OPEN stood dark, as if it could not be paid, and a tap on it ended the turn.
+  const tapped = kind === "touch" && dragged === null && aim !== null && pointed === aim;
+  const lets = !newest || choice !== null || tapped ? [] : heldKey !== null ? [heldKey] : pointed === null ? [] : [playsOf(m.legal, pointed)[0], laysOf(m.legal, pointed)[0]].flatMap((x) => x?.key ?? []);
   const ahead = aheadObs(m)?.fight ?? null;
   // A foe the card held fells itself falls by no notch.
   const facing = enc.enemies.map((e) => ({ uid: e.uid as unknown as number, kind: String(e.enemy) })).filter(({ uid }) => { const by = now?.foes[String(uid)]; return by === undefined || !by.sure || by.n > 0; });
@@ -1294,7 +1300,7 @@ export function Fight(props: Props) {
             {/* A line said on the bar takes the room of both, for as long as there is nothing to undo. */}
             {phone !== null && turn !== null && !onBar && <Details on={details} onToggle={() => send({ kind: "local", msg: { t: "details", on: !details } })} style={{ minHeight: PHONE.tap, padding: "0 8px", fontSize: asText(13), flex: "none" }} />}
             {phone !== null && !(onBar && undos === 0) && <UndoButton style={{ minWidth: PHONE.tap, minHeight: PHONE.tap, fontSize: asText(12) }} />}
-            {idleSaid?.alone !== true && <Held o={o.inner} />}
+            {idleSaid?.alone !== true && <Held o={o.inner} rung={m.rung} still={levelOf(m.shell.settings.motion) === "off"} />}
           </>
         }
         variant={run.tuning?.name ?? null}

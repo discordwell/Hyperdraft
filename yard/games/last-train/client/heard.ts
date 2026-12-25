@@ -3,7 +3,7 @@
 // reads the beats and never a time of its own, so a sound is where its picture is, whatever the beats come to be.
 
 import type { GameEvent } from "../../../packages/core/src/index.ts";
-import type { Beat, CueTable, FigureId, SoundAsk } from "../../../packages/shell/src/game.ts";
+import type { Beat, Block, CueTable, FigureId, SoundAsk } from "../../../packages/shell/src/game.ts";
 import { isBlock } from "../../../packages/shell/src/game.ts";
 import { hashString } from "../../../packages/shell/src/audio/synth.ts";
 import { BLOWS, LANDS } from "../audio/blows.ts";
@@ -24,10 +24,10 @@ import { UP_AGAIN_MS } from "./arrival.ts";
 import type { Shot, Size } from "./blow.ts";
 import { LAYS_MS, PLATE_SITS_MS, POPS_MS, TEARS_MS, shotOf, sizeOf, sizeTold } from "./blow.ts";
 import { GAIN_MS } from "./gains.tsx";
-import { COAL } from "./thrown.tsx";
+import { COAL, isThrownSign } from "./thrown.tsx";
 import type { Stumbler } from "./rail/ride.ts";
 import { flungOf } from "./flung.ts";
-import { gaitOf, stumblerOf } from "./rail/ride.ts";
+import { CLANKS_MS, gaitOf, stumblerOf } from "./rail/ride.ts";
 import type { LtEvent, Shape } from "./shape.tsx";
 import { FIG } from "./shape.tsx";
 import { BOSSES } from "./said.ts";
@@ -181,10 +181,10 @@ export function strikesWith(kind: string | null, played = false): Strike {
 const ENEMIES = game.content.enemies as Readonly<Record<string, { readonly role: string; readonly pattern?: { readonly actions: readonly { readonly id: string; readonly how?: string }[] } } | undefined>>;
 
 /** The foe a figure is, as the step saw it. */
-function foeOf(who: FigureId, at: At): { readonly enemy: string; readonly action: string | null } | null {
+function foeOf(who: FigureId, at: At): { readonly enemy: string; readonly action: string | null; readonly hp: number } | null {
   for (const o of [at.before?.inner, at.obs?.inner]) {
     const e = o?.screen.view === "encounter" ? o.screen.enemies.find((x) => FIG.foe(x.uid as number) === who) : undefined;
-    if (e !== undefined) return { enemy: e.enemy, action: e.intent?.action ?? null };
+    if (e !== undefined) return { enemy: e.enemy, action: e.intent?.action ?? null, hp: e.hp };
   }
   return null;
 }
@@ -245,7 +245,8 @@ const GIVES: Readonly<Record<Stumbler, { readonly sound: Give; readonly after: n
   dog: { sound: "gives.claws", after: 45 },
   runner: { sound: "gives.boots", after: 55 },
   rider: { sound: "gives.hooves", after: 60 },
-  man: { sound: "gives.handcar", after: 70 },
+  man: { sound: "gives.handcar", after: CLANKS_MS },
+  post: { sound: "gives.handcar", after: CLANKS_MS },
   machine: { sound: "gives.springs", after: 55 },
   boat: { sound: "gives.hull", after: 60 },
   flier: { sound: "gives.wings", after: 40 },
@@ -253,18 +254,49 @@ const GIVES: Readonly<Record<Stumbler, { readonly sound: Give; readonly after: n
 /** `under`: how much quieter it is asked for than it is made, dB; `most`: how many kinds are heard for one cue. */
 const GIVEN = { under: -3, most: 2 } as const;
 
+/** What each comes down on after his own blow at her, heard as his picture lands (rail/bearing.ts): lower and fuller than when it only gives. */
+const COMES_DOWN: Partial<Readonly<Record<Stumbler, { readonly sound: Give; readonly rate: number; readonly gain: number }>>> = {
+  dog: { sound: "gives.paws", rate: 1, gain: -2 },
+  runner: { sound: "gives.boots", rate: 0.9, gain: 0 },
+  man: { sound: "gives.handcar", rate: 0.84, gain: 0 },
+  post: { sound: "gives.handcar", rate: 0.74, gain: 0 },
+};
+
+/** The foe of that kind comes down beside her again: what is heard as his picture lands, or null where he never left the ground. */
+export function comesDownOn(foe: string): SoundAsk | null {
+  const how = COMES_DOWN[stumblerOf(`enemy/${foe}`) ?? "flier"];
+  return how === undefined ? null : { sound: how.sound, rate: how.rate * (foeHeard(foe).rate ?? 1), gain: how.gain };
+}
+/** The handcar of `who`, one of `n` on the line, goes over a joint of the rail: each has its own height, and more of them are no louder. */
+export const jointOn = (who: FigureId, n: number): SoundAsk => ({ sound: "gives.joint" satisfies Give, rate: JOINTS[hashString(who) % JOINTS.length]!, gain: -10 * Math.log10(Math.max(1, n)) });
+/** A foe grown stronger is seen to draw himself up, from now on: the first in a fight, or one after him. */
+export const strongHeard = (again: boolean): SoundAsk => ({ sound: "mark.strong" satisfies Sound, after: GAIN_MS.leaves, real: true, ...(again ? { gain: SAID_AGAIN } : {}) });
+
+const JOINTS = [0.9, 1.06, 0.98, 1.14] as const;
+
+/** One handcar gives no two times running at the same height. */
+const CLANKS = [0.92, 0.97, 1.03] as const;
+/** Which of them this is: how many blows like the step's first on him he had left as it began, and how many of the step's have landed on him since. */
+function clankOf(cue: Told, b: Extract<Beat, { readonly beat: "hit" }>, hp: number): number {
+  if (cue.t === "panel") return 1;
+  const inside = (x: readonly (LtEvent | Block<LtEvent>)[]): readonly LtEvent[] => x.flatMap((e) => (isBlock(e) ? inside(e.children) : [e]));
+  const his = inside(cue.within[0]?.children ?? []).flatMap((e) => (e.e === "hit" && e.target.unit === "enemy" && FIG.foe(e.target.uid as number) === b.who ? [e as Extract<GameEvent, { e: "hit" }>] : []));
+  const now = cue.t === "event" ? Math.max(0, his.indexOf(cue.event as Extract<GameEvent, { e: "hit" }>)) : 0;
+  return CLANKS[(Math.floor(hp / (his[0]?.amount ?? b.amount)) + now) % CLANKS.length]!;
+}
+
 /** What gives under those a cue scratches, one of a kind: the first time the train goes by, and not again on its later turns, which are heard quieter. */
-function given(at: At, hits: readonly (Extract<Beat, { readonly beat: "hit" }>)[], how: Omit<SoundAsk, "sound">): readonly SoundBeat[] {
+function given(cue: Told, at: At, hits: readonly (Extract<Beat, { readonly beat: "hit" }>)[], how: Omit<SoundAsk, "sound">): readonly SoundBeat[] {
   if (at.level === "off" || (how.gain ?? 0) < 0) return [];
   const sounds = new Map<Sound, SoundBeat>();
   for (const b of hits) {
     if (b.light !== true || b.blocked || !isFoe(b.who)) continue;
-    const enemy = foeOf(b.who, at)?.enemy ?? "";
+    const { enemy = "", hp = 0 } = foeOf(b.who, at) ?? {};
     const aboard = Object.values(at.view.boarders).some((uid) => FIG.foe(uid) === b.who);
     const kind = stumblerOf(`enemy/${enemy}`, aboard);
     if (kind === null) continue;
     const { sound, after } = GIVES[aboard ? "runner" : kind];
-    if (!sounds.has(sound)) sounds.set(sound, ask(sound, { rate: foeHeard(enemy).rate ?? 1, gain: GIVEN.under, after }));
+    if (!sounds.has(sound)) sounds.set(sound, ask(sound, { rate: (foeHeard(enemy).rate ?? 1) * (sound === "gives.handcar" ? clankOf(cue, b, hp) : 1), gain: GIVEN.under, after }));
   }
   return [...sounds.values()].slice(0, GIVEN.most);
 }
@@ -289,7 +321,7 @@ function blows(cue: Told, at: At, beats: readonly Beat[], how: Omit<SoundAsk, "s
     heard.add(on);
     out.push(ask(`${on}.${sizeTold(b)}`, { ...how, gain: gain - 3 * i, ...(held ? { after: TEARS_MS + 22 * i, real: true } : i > 0 ? { after: 22 * i } : {}), ...(b.who === FIG.hero && isLast(cue) ? HER_LAST : {}) }));
   }
-  out.push(...given(at, hits, how));
+  out.push(...given(cue, at, hits, how));
   return out;
 }
 
@@ -325,6 +357,8 @@ function foeActs(who: FigureId, at: At, hits: boolean): readonly Beat[] {
   return [{ beat: "hold", ms: SPEAKS_MS }, ask(it.voice, { lands: SPEAKS_MS * rate, rate, gain: 2.5 + own.gain, dip: 3 }), ...strike];
 }
 
+/** How much quieter what is said every turn is from the second time on, dB. */
+const SAID_AGAIN = -6;
 /** What is laid on a figure, by its glyph; anything else is harm. */
 const MARK: Readonly<Record<string, Sound>> = { heat: "mark.heat", drag: "mark.drag", [COAL.falls]: "ash.cinder", [COAL.pours]: "ash.cinder", [STRENGTH]: "mark.strong" };
 
@@ -357,7 +391,7 @@ function settled(cue: Told, at: At, beats: readonly Beat[]): readonly Beat[] {
   const scratch = mostOf(cue) === 0;
   return beats.map((b) => {
     if (b.beat !== "sound") return b;
-    if (b.sound === ("mark.strong" satisfies Sound)) return known(STRENGTH, at) ? { ...b, gain: (b.gain ?? 0) - 6 } : b;
+    if (b.sound === ("mark.strong" satisfies Sound)) return known(STRENGTH, at) ? { ...b, gain: (b.gain ?? 0) + SAID_AGAIN } : b;
     if (!wanders(b.sound)) return b;
     const w = wanderOf(cue, at);
     // A voice begins as long before its blow at any pitch; a blow lands at its front.
@@ -406,9 +440,11 @@ export function withSound(cue: Told, at: At, beats: readonly Beat[]): readonly B
     if (b.beat === "guard") out.push(ask(`plates.${b.amount >= 13 ? 2 : b.amount >= 6 ? 1 : 0}`, isFoe(b.who) ? { rate: 0.84, gain: -5 } : at.level === "off" ? {} : { after: PLATE_SITS_MS, real: true }));
     // Between fights the page says itself when her health is heard: as it gets to the bar.
     if (b.beat === "heal" && !out.some((x) => x.beat === "sound" && x.sound === "mark.heals")) out.push(ask("mark.heals"));
-    // One taken out of the ash pan is heard where it gets to, and one thrown away as a card is.
+    // One taken out of the ash pan is heard where it gets to, as a fitting's sign is, and one thrown away as a card is.
     if (b.beat === "status" && b.glyph === COAL.tossed) out.push(ask("card.slide"));
-    else if (b.beat === "status" && b.delta > 0 && b.glyph !== COAL.out && b.glyph !== COAL.fed) out.push(ask(MARK[b.glyph] ?? "mark.harm", b.glyph === STRENGTH ? { after: GAIN_MS.leaves } : {}));
+    // A foe's is heard as he is seen to draw himself up, which is when he is home from his blow (rail/bearing.ts).
+    else if (b.beat === "status" && b.glyph === STRENGTH && isFoe(b.who) && at.level !== "off") continue;
+    else if (b.beat === "status" && b.delta > 0 && b.glyph !== COAL.out && b.glyph !== COAL.fed && !isThrownSign(b.glyph)) out.push(ask(MARK[b.glyph] ?? "mark.harm", b.glyph === STRENGTH ? { after: GAIN_MS.leaves } : {}));
     if (b.beat === "defeat") {
       const it = kindOf(b.who, at);
       const goes = b.by === undefined ? undefined : (GOES_BY[foeOf(b.who, at)?.enemy ?? ""] ?? GOES_DOWN);

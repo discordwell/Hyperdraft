@@ -937,6 +937,9 @@ function Then(props: { readonly text: string }) {
   );
 }
 
+/** A sign's name with its number, where that says something beside it: a furnace's Cinders, how many. What a song brings back is in its rule. */
+const signSaid = ({ glyph, title, n }: Badge["signs"][number]): string => (n === null || glyph === "sings" ? title : glyph === "bursts" ? `${title} at ${n} Cinders` : typeof n === "string" ? `${title} ${n}` : `${title}: ${n}`);
+
 /**
  * What a foe has of its own (it stands in the way, it pricks): their signs, their rules behind a hover. On the left end of
  * its plate's edge; on a low phone (`over`: the point its intent stands over), where that edge has room for its intent and the
@@ -947,7 +950,7 @@ function Then(props: { readonly text: string }) {
 export function FoeBadge(props: { readonly plate: Rect; readonly badge: Badge; readonly press: number; readonly page: string | null; readonly over?: Point; readonly tail?: "left" | "right"; readonly worded?: boolean }) {
   const { signs, rules } = props.badge;
   const { plate, press, over } = props;
-  const said = signs.map((s) => `${s.title}${s.n === null ? "" : typeof s.n === "string" ? ` ${s.n}` : s.glyph === "beside" ? `: ${s.n}` : ` at ${s.n} Cinders`}`).join(", ");
+  const said = signs.map(signSaid).join(", ");
   const tip = useTip({ title: said, line: rules.join("\n") }, { focusable: false, ...(props.page === null ? {} : { page: props.page }) });
   const w = badgeWide(signs, useTextPx());
   const room = Math.max(press, w);

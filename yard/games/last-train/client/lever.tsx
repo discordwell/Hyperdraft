@@ -22,7 +22,8 @@
 //   presses on and on where he ended the turn hurries, and leaves nothing.
 //
 // - A card of the hand pointed at or held that would leave too little energy for a notch dims it as if it were played
-//   already, its price with it, and no strap comes (ahead.tsx `shutBy`). It asks nothing, and nothing waits for it.
+//   already, its price with it, and no strap comes (ahead.tsx `shutBy`). It asks nothing, and nothing waits for it. One a
+//   finger's tap picked up dims none: no hand is on it, and a tap on the notch pulls it (fight.tsx `lets`).
 //
 // What a notch says without being pointed at: what its pull gives in all, never less than nothing, in the signs a card in the
 // hand has for the same (ahead.tsx `givesInAll`); what it costs; on its rim, who falls by it, in the mark that stands on the foe
@@ -467,10 +468,10 @@ function Burns(props: { readonly notch: Notch; readonly n: number }) {
 
 /** Where the middle of a notch's marks stands on its rim, in degrees: Highball's clear of UNDO, whose corner is at 42. */
 const FELLS_AT = { end: 25, highball: 53, wide: 76 } as const;
-/** Who falls by a pull, stamped on the notch's rim: the mark that stands on the foe himself, one for each, and its own for one who fights on; where they are more than there is room for, one of a kind and how many. */
+/** Who falls by a pull, stamped on the notch's rim: the mark that stands on the foe himself, one for each, and its own for one who fights on and for one with the next in its place; where they are more than there is room for, one of a kind and how many. */
 function Fells(props: { readonly notch: Notch; readonly fells: readonly Fell[]; readonly poor: boolean; readonly phone: boolean }) {
   const { notch, phone } = props;
-  const fells = props.fells.map((how) => (how === "then" ? "then" : "falls"));
+  const fells = props.fells.map((how) => (how === "then" ? "then" : how === "next" ? "behind" : "falls"));
   const half = phone ? 15 : 11.5;
   // On a phone nothing of it reaches past the lever's press room.
   const r = phone ? LEVER.press - half : RIM[notch] + 6 - half;

@@ -165,6 +165,10 @@ export const glyphs: GlyphSet & { readonly [N in GlyphName]: { readonly svg: str
   parting: { svg: `${line("M3.2 19.5C1.2 15 1.4 8.5 5.8 8.5S10.4 15 8.4 19.5", 2.6)}<g transform="translate(9.6 6.4) scale(.6)">${SKULL}</g>`, title: "Moves before it falls" },
   // Never falls while it sings: two notes of a tune, tied.
   sings: { svg: `${line("M8.700 18V6L19.500 3.200v12", 2.6)}${line("M8.700 7.300l10.800-2.800", 3.6)}${dot(5.800, 18.300, 3.4)}${dot(16.600, 15.500, 3.4)}`, title: "Never falls while it sings" },
+  // More of its kind wait behind it: a hound's paw.
+  behind: { svg: `${fill("M12 11.2c3.200 0 6.400 3.300 6.400 6.500 0 2-1.400 3.400-3.200 3.400-1.200 0-2-.600-3.200-.600s-2 .600-3.200 .600c-1.800 0-3.200-1.400-3.200-3.400 0-3.200 3.200-6.500 6.400-6.500Z")}${dot(4.300, 11, 2.3)}${dot(8.900, 5.600, 2.6)}${dot(15.100, 5.600, 2.6)}${dot(19.700, 11, 2.3)}`, title: "More wait behind" },
+  // Its Strength gets past Block: a shield split down the middle, and an arrow through the split.
+  past: { svg: `${fill("M10 2.8L3 5.500V12c0 4.600 3 8 7 9.300ZM14 2.800l7 2.700V12c0 4.600-3 8-7 9.300Z")}`, title: "Strength gets past Block" },
   // Goes mad: a jaw, its teeth out.
   mad: { svg: `${line("M2.5 6c6 2.5 13 2.5 19 0M4 18.5c5-2 11-2 16 0", 2)}${fill("M4 7.5l2.8 6 2.6-5 2.6 6.5 2.6-6.5 2.6 5 2.8-6c-5 1.7-11 1.7-16 0Z")}`, title: "Goes mad" },
   // Fights on: a second heart behind the first.

@@ -91,7 +91,7 @@ export const givesLine = (gives: readonly { readonly glyph: string; readonly n: 
 
 /** The signs on a notch for who falls by it, in words, and that the fight is won with them (`wins`). */
 export const fellsLine = (fells: readonly Fell[], wins = false): string =>
-  ([["before", "before it acts", "before they act"], ["after", "after it acts", "after they act"], ["then", "and fights on", "and fight on"]] as const)
+  ([["before", "before it acts", "before they act"], ["after", "after it acts", "after they act"], ["then", "and fights on", "and fight on"], ["next", "and another takes its place", "and others take their places"]] as const)
     .flatMap(([how, one, all]) => {
       const n = fells.filter((x) => x === how).length;
       return n === 0 ? [] : [n === 1 ? ` A foe falls ${one}.` : ` ${n} foes fall ${all}.`];

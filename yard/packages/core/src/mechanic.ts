@@ -84,8 +84,10 @@ export type WordHit = { readonly n: number; readonly now: boolean; readonly says
 /**
  * A foe's attack as a module sizes it (`FoeRules.attack`); `flags`, where given, are its words in place of the move's.
  * `counting`: its hits are counted up as the player plays, so the intent says what each would be while there are none yet.
+ * `landed`: the foe has struck already this turn, before its move's place in it, and `amount` is what each hit came to, its
+ * statuses in it: the intent says that number, whatever has befallen the foe since.
  */
-export type SizedAttack = { readonly amount: number; readonly times: number; readonly flags?: readonly string[]; readonly counting?: true };
+export type SizedAttack = { readonly amount: number; readonly times: number; readonly flags?: readonly string[]; readonly counting?: true; readonly landed?: true };
 
 /** A trait a rule puts on a foe for as long as it says so (`FoeRules.traits`). */
 /** `n`: its number, drawn beside its mark (steps off, cards come back). */
@@ -160,11 +162,13 @@ export type LandedOnYou = IncomingHit & { readonly absorbed?: number; readonly l
 
 /**
  * What a module's step before Block lets through: `pass` of the hit goes on (0 to its amount); `block: false` sends it past
- * Block. `to`: the whole hit lands on that foe and never on the hero, so no step after it is asked and no `afterHit` hears it.
+ * Block. `to`: the hit lands on that foe and never on the hero, as hard as `pass` says (more than it was, where a game says so), so
+ * no step after it is asked and no `afterHit` hears it.
  * `amount`, where the step made the hit itself another (a strike halved): the log says that one, and at 0 there was none.
  * `gold`: the run's money the step took for the part it kept from you (Harrow's Dips on the Trolley).
+ * `stops`: the most of it Block stops, where some of it gets past any Block; Block that meets none of it is kept.
  */
-export type HitAnswer = { readonly pass: number; readonly block: boolean; readonly to?: EnemyUid; readonly amount?: number; readonly gold?: number };
+export type HitAnswer = { readonly pass: number; readonly block: boolean; readonly stops?: number; readonly to?: EnemyUid; readonly amount?: number; readonly gold?: number };
 
 /** A status put on a figure (`Mechanic.hooks.statusApplied`): `n` is what came, after any cap. */
 export type StatusPut = { readonly unit: UnitRef; readonly status: StatusId; readonly n: number; readonly by: EffectSource };
@@ -1820,17 +1824,19 @@ export function runBeforeBlock(es: EncSim, hit: IncomingHit): HitAnswer {
   let block = true;
   let { amount } = hit;
   let gold = 0;
+  let stops = Infinity;
   for (const m of modulesOf(es.game)) {
     const step = m.beforeBlock;
     if (step === undefined || pass <= 0) continue;
     const a = ask(es, m, "beforeBlock", step, { ...hit, amount: pass });
-    if (a.to !== undefined) return { pass: Math.max(0, Math.min(pass, a.pass)), block, to: a.to };
+    if (a.to !== undefined) return { pass: Math.max(0, a.pass), block, to: a.to };
     pass = Math.max(0, Math.min(pass, a.pass));
     block &&= a.block;
     amount = a.amount ?? amount;
     gold += a.gold ?? 0;
+    stops = Math.min(stops, a.stops ?? Infinity);
   }
-  return { pass, block, amount, ...(gold === 0 ? {} : { gold }) };
+  return { pass, block, amount, ...(gold === 0 ? {} : { gold }), ...(stops === Infinity ? {} : { stops }) };
 }
 
 /** After a hit on the player that `runBeforeBlock` met: each module's `afterHit`, defining then risk. What the defining one says in public there is heard by the risk module at once, but for a hit inside something it hears already. */

@@ -1,6 +1,7 @@
 // What a scratch does to the one it lands on, heard (client/rail/stumble.ts shows it): it comes a moment after the blow
 // and lies well under it, for two hundred of them land a run. What it says is what he stands on: a handcar's wheels, a
-// machine's springs, a horse's feet, a dog's claws, a runner's boots, wings, a hull.
+// machine's springs, a horse's feet, a dog's claws, a runner's boots, wings, a hull. The same is heard under one who comes
+// down on it again after his own blow (client/heard.ts `comesDownOn`).
 
 import type { Patch } from "../../../packages/shell/src/audio/patches.ts";
 import { fx } from "../../../packages/shell/src/audio/patches.ts";
@@ -22,6 +23,15 @@ export const GIVES = {
       struck(s, { at, f: s.vary(418, 0.06), peak: 0.7 * k, ring: 0.1, dull: 0.9 });
       iron(s, at, [1370, 2050, 2980], 0.2, 0.17 * k);
       push(s, at, 170, 96, 0.06, 0.5 * k);
+    }
+  }),
+  // A handcar rolls over a joint of its rail, a man standing on it: its fore wheels touch it, and its hind ones, far off and small.
+  "gives.joint": fx(220, -9, (s) => {
+    const hind = s.between(0.088, 0.1);
+    for (const [at, k] of [[0, 1], [hind, 0.7]] as const) {
+      knock(s, at, 1650, 0.45 * k, 0.008);
+      struck(s, { at, f: s.vary(465, 0.03), peak: 0.6 * k, ring: 0.07, dull: 0.9 });
+      push(s, at, 170, 100, 0.045, 0.35 * k);
     }
   }),
   // A machine goes down on its springs: they creak as they give, and again as they let it up.
@@ -52,6 +62,14 @@ export const GIVES = {
       push(s, at, 230, 130, 0.035, 0.45);
       s.burst({ at, dur: 0.016, type: "bandpass", freq: s.vary(1900, 0.12), q: 1.2, attack: 0.001, peak: 0.8 });
     }
+  }),
+  // A dog comes down off her on its forefeet: one, the other, its hind ones after them, and the stones go.
+  "gives.paws": fx(300, -5, (s) => {
+    for (const [at, k] of [[0, 1], [s.between(0.022, 0.034), 0.8], [s.between(0.1, 0.125), 0.6]] as const) {
+      push(s, at, 185, 84, 0.06, 0.8 * k);
+      s.burst({ at, dur: 0.03, type: "lowpass", freq: 1100, to: 420, q: 0.8, attack: 0.001, peak: 0.7 * k });
+    }
+    scuff(s, 0.015, 0.1, 0.45, 5);
   }),
   // A man on foot: a boot drags, and the other comes down hard.
   "gives.boots": fx(300, -5, (s) => {

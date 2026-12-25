@@ -141,7 +141,8 @@ describe("the dark draws in on a fight that stands still (rule noise.draws-in)",
     let s = chipped();
     for (let t = 1; t <= 6; t++) s = work(s, "", HELD);
     // The Mender sits the first turn out, and his Cracks with him.
-    expect(fightOf(s).enemies.slice(0, 2).map((e) => e.maxHp - e.hp), "each wears down").toEqual([24, 20]);
+    // By who they are: the Gate sends whoever strikes it to the back, and on Hard one more has come in (2026-12-24).
+    expect([300, 500].map((whole) => fightOf(s).enemies.filter((e) => e.maxHp === whole).map((e) => e.maxHp - e.hp)), "each wears down").toEqual([[24], [20]]);
     expect(s.run.hp, "nothing has reached her: only the dark can fell her").toBe(70);
     for (let t = 7; t <= 25 && s.screen.screen === "encounter"; t++) s = work(s, "", HELD);
     expect(s.screen.screen === "encounter" ? "still fighting" : s.run.lastEncounter?.result).toBe("loss");
@@ -166,10 +167,14 @@ describe("the dark draws in on a fight that stands still (rule noise.draws-in)",
 
   it("a foe another called in does not count while the fight's own stand: felling each Watch the Foreman calls is no way to wait", () => {
     let s = board("delve_a2_foreman", 9, ["shaken", 0], [{ kind: "wall", at: 1, health: 90_000 }, { kind: "hurdle", at: 3, health: 90_000 }]);
+    // More than what goes past her walls takes of her in six turns: the Gate Blinds nobody since 2026-12-24.
+    Object.assign(s.run, { hp: 400, maxHp: 400 });
     // On Hard one more of the fight's own comes in as turn two starts; only the Watch is called.
     const watch = foeIdTwo("watch");
     let felled = 0;
     for (let t = 1; t <= 6; t++) {
+      // On Hard what he strikes off his number goes past her walls (2026-12-24): she is whole again each turn, and outlives the six.
+      s.run.hp = s.run.maxHp = 900;
       s = cloneState(work(s, ""));
       const enc = fightOf(s);
       felled += enc.enemies.filter((e) => e.enemy === watch).length;

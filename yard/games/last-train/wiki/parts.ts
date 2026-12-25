@@ -16,7 +16,7 @@ import { FOES, HARD } from "../content/foes.ts";
 import { game } from "../content/index.ts";
 import type { ActNo, FightKey, FoeKey } from "../content/keys.ts";
 import type { FightKind } from "../content/fights/rows.ts";
-import { fight } from "../content/keys.ts";
+import { FIGHTS, fight } from "../content/keys.ts";
 import { LEAN } from "../content/lean.ts";
 import { CHART } from "../content/map.ts";
 import type { FoeTrait } from "../mechanics/train/foe-words/rows.ts";
@@ -139,12 +139,14 @@ export function fightParts(id: string): OwnPart[] {
     const name = FOES[k].name;
     return `${n > 1 ? `Each ${name}` : name} ${STANDS[FOES[k].data.at]}.`;
   });
+  const more = (FIGHTS[id as FightKey].onHard ?? []).map((x) => `On Hard ${one(FOES[x.foe].name)} ${STANDS[FOES[x.foe].data.at]} too.`);
   return [
     {
       title: "On the line",
       lines: [
         ...(data === undefined || c.tier === "boss" ? [] : [`The map marks this fight “${markOf(data.trouble)}”.`]),
         ...who,
+        ...more,
         ...(data?.bringsBackCar === true ? ["Win, and the carriage it took comes home."] : []),
       ],
     },
@@ -297,7 +299,7 @@ export function runParts(): OwnPart[] {
       title: "Hard",
       lines: [
         `After a fight you heal ${eco.healAfterCase.hard}, not ${eco.healAfterCase.regular}. Between acts you heal ${pct(eco.bossHealMissing.hard)} of the health you have lost.`,
-        "Every foe has more health, and each of its hits does more.",
+        "The foes of a fight have more health between them, and nearly every hit does more.",
         `Your deck also holds ${one(game.content.cards[game.content.hardJunk]?.name ?? "")}, which never leaves it.`,
       ],
     },
