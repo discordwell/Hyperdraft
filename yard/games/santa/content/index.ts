@@ -66,7 +66,7 @@ const statuses: StatusTable = [
   { id: "bleeding", behaviour: "overTime", ticks: "afterHurt", name: "Fault", note: "Fault: it loses that much health as its turn starts, then goes down by 1." },
 ];
 
-const words: Words = { ...CHASSIS_WORDS, hero: "Santa Claude", health: "health", heroHealth: "minutes", money: "cookies", energy: "of your limit", encounter: "fight", fightPassed: "Fight won", unplayed: "Can't be played.", foeNumbers: "twins", notesOnIntent: true, statusEnds: "ends", hits: "reached", exhaust: "Used up" };
+const words: Words = { ...CHASSIS_WORDS, hero: "Santa Claude", health: "health", heroHealth: "minutes", money: "cookies", energy: "of your limit", encounter: "fight", fightPassed: "Fight won", unplayed: "Can't be played.", foeNumbers: "twins", notesOnIntent: true, statusEnds: "ends", hits: "reached", exhaust: "Used up", relic: "artifact" };
 
 const act = (of: Pick<ActDef, "act" | "name" | "coldOpens" | "road">, bosses: NonEmpty<string>): ActDef => {
   const [first, ...others] = bosses.map((c): BossDef => ({ variants: [], fallback: caseId(c) }));

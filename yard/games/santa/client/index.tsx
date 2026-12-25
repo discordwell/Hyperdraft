@@ -7,6 +7,7 @@
 
 import type { GameClient } from "../../../packages/shell/src/game.ts";
 import { defineGame, namespaceOf } from "../../../packages/shell/src/game.ts";
+import { later } from "../../../packages/shell/src/app/later.ts";
 import { art, stage } from "./art.tsx";
 import { audio } from "./audio.ts";
 import type { Dress } from "./dress.tsx";
@@ -25,6 +26,8 @@ import { tuningAfter } from "../content/levels.ts";
 import { pickThen } from "../../../packages/shell/src/ui/CardsBeside.tsx";
 import { TAKE_OUT } from "../../../packages/shell/src/ui/TakeOut.tsx";
 import { INTRO } from "./intro.ts";
+import { coached } from "./lesson.ts";
+import { meantBy } from "./meant.ts";
 import { heardIn } from "./music/heard.ts";
 import { numbers } from "./numbers.tsx";
 import { skins } from "./skin.tsx";
@@ -66,6 +69,7 @@ const client: Omit<GameClient<Shape>, "views" | "frame"> = {
     credits: CREDITS,
     // What Hard does, from the pack's economy (hard.ts), said by the title's button.
     hard: hardLine(game.content.economy),
+    starts: { hard: "Harder fights, less healing." },
   },
   engine,
   // The page is as wide as the window (his is 1728 by 934): no plain band at its sides.
@@ -74,13 +78,9 @@ const client: Omit<GameClient<Shape>, "views" | "frame"> = {
   startsUnder: (past) => tuningAfter(nightsWon(past)),
   forms: ["desk", "phone"],
   upgradesOf,
-  wiki: { cardFace },
-  // The Tutorial of the title: the shell lays one fight, the same for everybody, and these words beside it. They hold for
-  // any game of cards; a game teaches its own rule in their place, or by a lesson (docs/yard/shell/starts.md).
-  tutorial: [
-    { id: "play", says: () => "Drag a card onto a foe, or up onto the stage.", at: '[data-zone="hand"]', done: (s) => s.step?.action.t === "play" },
-    { id: "end", says: () => "Out of cards to play? Press END TURN.", at: '[data-control="end-turn"]', done: (s) => s.step?.action.t === "endTurn" },
-  ],
+  wiki: { cardFace, meant: meantBy, frame: later(async () => (await import("./skin-wiki.tsx")).DRESS) },
+  coached,
+  goesOn: (o) => `Act ${o.run.act}, ${o.run.hp} minutes`,
   sort: { face: (c) => faceOf(c as never) },
   skin: skins,
   art,
