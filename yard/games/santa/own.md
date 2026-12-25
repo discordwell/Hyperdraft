@@ -31,7 +31,7 @@ off, and what comes home in the same turn counts together.
 | How an artifact comes | out of the drawer after a hard fight; from the people who got a reset; one of four reindeer at the start and after each boss |
 | The rule no other game has, and the number it keeps | the limit: 10 for three turns |
 | What a hard fight has that nothing else does | the drawer, and somebody behind it whose name is on the map |
-| What makes a card better | a rest under the right clock, and people |
+| What makes a card better | a while at work in an office, and people |
 | What you can lose, and what is lost for good | the night, in minutes; a present that was opened |
-| How you get it back | a time border: one step, and it is an hour earlier |
+| How you get it back | a rest in an office with nobody in it |
 | What the road lets you choose | whose houses you go to: what each would give is on the map from the first step |
