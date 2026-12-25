@@ -17,3 +17,5 @@ player stumbles over it. One line each, the most-met first.
 - The wiki's planner for a run does not know that the first card offer shows only what the first fight has shown.
 - On a phone the Town Clock goes a little past the right edge for half a second as the page of a lost run opens: it is back in its
   place before the picture has drawn back far enough to hold both.
+- On a slow line Wheels and the parts on the shelf come into the shop last, seven seconds after its cards: small copies of them.
+- A part taken has flown off before the map comes, and on a slow line the empty wall stands there for five seconds.

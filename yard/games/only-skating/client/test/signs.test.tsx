@@ -105,7 +105,7 @@ describe("the picture of a card in the hand", () => {
   it("cuts no head that is at the top of its picture, and none at the foot of one she is upside down in", () => {
     const top = (k: string): number => client.art.middle!(`card/${k}`)![1] * (1 - 0.84);
     for (const k of ["easy_come", "push", "nosebone", "blur"]) expect(top(k), k).toBeLessThan(0.04);
-    for (const k of ["backspin", "where_am_i"]) expect(1 - 0.84 - top(k), k).toBeLessThan(0.04);
+    for (const k of ["handplant", "where_am_i"]) expect(1 - 0.84 - top(k), k).toBeLessThan(0.04);
   });
   // The middle of a picture is said once (middles.ts), and every place that shows a card asks it there.
   it("lies by the card's own middle, and on one half under the next by the middle of what is in sight", () => {
