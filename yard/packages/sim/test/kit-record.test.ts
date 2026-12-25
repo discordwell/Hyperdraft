@@ -1,5 +1,5 @@
-// 2026-12-24: the turn a fight last cost health in, by which a lead is told how many of its turns were quiet
-// (src/kit-record.ts), was the fight's last turn whatever happened in it.
+// The promise that a number told to a lead is true: how many of a fight's turns were quiet (2026-12-24) is read off the turn
+// the fight last cost health in (src/kit-record.ts), and that is held here against the run's own states.
 
 import { expect, it } from "vitest";
 import type { Action } from "@yard/core";

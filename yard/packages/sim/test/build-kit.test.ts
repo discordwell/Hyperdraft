@@ -356,5 +356,6 @@ describe("a list of cards to take or to leave", () => {
     const drawn = await cardsOf("--skill greedy", { draft: "random:0.5" }, [2000003, 2000010, 2000011]);
     expect(drawn.map((cards) => cards[0]!.took)).not.toContain(null);
     expect(new Set(drawn.flatMap((cards) => cards.slice(1).map((c) => c.took !== null)))).toEqual(new Set([true, false]));
+    // Another salt is another roll.
   });
 });

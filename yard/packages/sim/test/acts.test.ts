@@ -1,14 +1,13 @@
 // Whose doing each act of a turn was (src/acts.ts, src/acts-read.ts): the numbers `--acts` tells a lead of a thing, from
-// fights of two small games. All four mistakes were in numbers already told, 2026-12-23.
+// fights of two small games. All four mistakes were put right on 2026-12-23.
 
 import { describe, expect, it } from "vitest";
-import type { EncSim, EnemyUid, Game, GameState, Mechanic, Op, Sim } from "@yard/core";
-import { cardId, caseId, cloneState, createLog, dealHit, drawCards, emitMech, enemyId, legalActions, newRun, observe, relicId, seed, startEncounter, step } from "@yard/core";
+import type { Game, GameState, Mechanic, Op, Sim } from "@yard/core";
+import { cardId, caseId, cloneState, createLog, drawCards, emitMech, enemyId, legalActions, newRun, observe, relicId, seed, startEncounter, step } from "@yard/core";
 import { give } from "../src/acts-read.ts";
 import type { Did, TurnRow } from "../src/acts.ts";
 import { ActsRecord } from "../src/acts.ts";
 import { THINGS, actsGame } from "./acts-game.ts";
-import { cairn, fixture } from "./contract/fixture.ts";
 
 /** Up to four turns of a fight with a deck of nothing but `cards`: `play` is played each turn (in the first alone where `once`), then the turn ends. */
 function fight(game: Game, o: { readonly cards: readonly string[]; readonly relics?: readonly string[]; readonly play?: string; readonly once?: boolean; readonly at?: string }): readonly TurnRow[] {
@@ -54,16 +53,12 @@ describe("whose doing an act is", () => {
     expect(first!.by!["card:a_plank"]?.cards).toBeUndefined();
   });
 
-  // c0178dc844: a rule that hurts the player was told as an act that went on by itself for them.
+  // c0178dc844: harm that came to the player was told as an act that went on by itself for them.
   it("harm that comes to the player is no act of theirs", () => {
-    const src = { src: "module", id: "cairn", attack: false } as never;
-    const rule = (es: EncSim, foe: { readonly unit: "enemy"; readonly uid: EnemyUid }): void => void dealHit(es, src, foe, { unit: "player" }, 1, true);
-    const bell = (es: EncSim, foe: { readonly unit: "enemy"; readonly uid: EnemyUid }): void => (emitMech(es, "cairn", "bell", 1, undefined, { relic: relicId("hand_bell"), foe: foe.uid }), void dealHit(es, src, { unit: "player" }, foe, 1, true));
-    const self = (does: typeof rule): number => {
-      const defining: Mechanic = { ...cairn, hooks: { ...cairn.hooks, turnEnd: (es: EncSim) => does(es, { unit: "enemy", uid: es.enc.enemies[0]!.uid }) } };
-      return fight({ ...fixture, rules: { ...fixture.rules, mechanics: { ...fixture.rules.mechanics, defining } } }, { cards: ["scaffold_strike"], at: "scaffold_first" })[0]!.self;
-    };
-    expect([self(rule), self(bell)]).toEqual([0, 1]);
+    const game = actsGame({ rules: true });
+    const cup = (sel: "player" | "allEnemies"): Game => ({ ...game, content: { ...game.content, relics: { ...game.content.relics, [relicId("a_cup")]: { ...game.content.relics[relicId("a_cup")]!, passives: { triggers: [{ on: "turnStart", when: null, effect: [{ op: "damage", amount: 1, times: 1, target: { sel } }] }], statics: [] } } } } });
+    const itself = (sel: "player" | "allEnemies"): boolean => fight(cup(sel), { cards: Array<string>(10).fill("a_plank"), relics: ["a_cup"] }).some((r) => r.self > 0);
+    expect([itself("player"), itself("allEnemies")]).toEqual([false, true]);
   });
 
   // 22b5d3a199: a foe on the floor was not denied the turn it got up in.
