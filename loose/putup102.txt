@@ -1,0 +1,7 @@
+landed 52c00ee1128e1ca477310001b63ebe77f1d43043
+on-cards-main
+goes into main without a join by hand
+kindling {'id': '500ca82d36504ee9', 'made': 4, 'slowest_s': 0.5, 'last': 20, 'turn': 'you', 'over': None, 'http': None, 
+707
+put up 05:09
+waits for: another page
