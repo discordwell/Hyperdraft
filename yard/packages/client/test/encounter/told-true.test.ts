@@ -62,7 +62,7 @@ describe("a swing that is coming as the case closes", () => {
       if (!r.ok) throw new Error("the turn does not end");
       const took = hits(r.events);
       expect([plan.closes, r.state.screen.screen]).toEqual([true, "reward"]);
-      return { says: closeCosts(plan, heartOf(plan, enc(open(s)), () => ""))?.loss ?? "nobody swings", took };
+      return { says: closeCosts(plan, heartOf(plan, enc(open(s)), () => "", s.run.hp))?.loss ?? "nobody swings", took };
     };
     const hard = pressed("hard");
     expect(hard.took).toBeGreaterThan(0);

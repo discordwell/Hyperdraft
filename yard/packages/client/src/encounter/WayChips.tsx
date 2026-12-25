@@ -31,6 +31,7 @@
 // due (the coal chute blocked brings 3 where nothing spent brings 2).
 
 import type { ArrivalView, EncounterView, IfClearedView, IntentView, PlanActor, StopView, TellView } from "@yard/core";
+import type { CaseView, RuleSign } from "@yard/mechanics";
 import type { HTMLAttributes } from "react";
 import { useEffect, useLayoutEffect, useState } from "react";
 import { useSnap, useStore } from "../shared/app/context.tsx";
@@ -73,14 +74,15 @@ const tellOf = (snap: Snapshot, enc: EncounterView): TellView | null => (snap.st
  * Who comes in as soon as nobody is left standing, from the moment one blow can do it: the last one stands alone, or the
  * card being played names nobody and fells everybody (`all`). Null where nobody comes, where that wave's tell stands at
  * the door already, where a staged spend says better what is to come, and while the blow in her hand says it on the bar
- * of the one it fells (`clears`, EnemyPlate's ClearTag).
+ * of the one it fells (`clears`, EnemyPlate's ClearTag). That tag has the faces alone: where they do something as they
+ * come in (the Ball's empty a circle of yours), the row stays, for that is what one weighs with the card held out.
  */
 export function fallsNow(m: EncounterModel, snap: Snapshot, plan: ScreenPlan | null, clears: ReadonlyMap<number, IfClearedView>, all: IfClearedView | null): IfClearedView | null {
   const { enemies } = m.pv;
   // The end of the turn fells the last of them too, where the room itself hurts them.
   const none = plan !== null && enemies.length > 0 && enemies.every((e) => (plan.plan.foes[e.uid]?.hp ?? 0) <= 0);
   const then = all ?? (enemies.length === 1 || none ? m.enc.ifCleared : null);
-  if (then === null || clears.size > 0 || then.comes.length === 0 || (then.wave !== undefined && then.wave.i === tellOf(snap, m.enc)?.wave)) return null;
+  if (then === null || (clears.size > 0 && (then.onIn ?? []).length === 0) || then.comes.length === 0 || (then.wave !== undefined && then.wave.i === tellOf(snap, m.enc)?.wave)) return null;
   return plan !== null && plan.staged && (plan.plan.closes || plan.plan.actors.some((a) => a.arrival !== null)) ? null : then;
 }
 
@@ -97,7 +99,8 @@ export function sceneMove(m: EncounterModel, plan: ScreenPlan | null, intents: R
 
 /**
  * The Scene's chips, each tooltip with the Scene's pattern under its words (Pattern.tsx; the owner's late notes,
- * 2026-12-06, item 10: the room showed only its move now), and what pressing its row does: open its panel.
+ * 2026-12-06, item 10: the room showed only its move now), and what pressing its row does: open its panel. A room that
+ * does nothing more once its rule is done (the Funhouse, when you have changed places) has none.
  */
 export function useSceneChips(m: EncounterModel, intent: IntentView | null): { readonly chips: Chip[]; readonly press: () => void } {
   const store = useStore();
@@ -106,7 +109,8 @@ export function useSceneChips(m: EncounterModel, intent: IntentView | null): { r
   const hp = snap.view?.hp ?? snap.obs?.run.hp;
   const ctx = { actor: null, you: m.pv.statuses, meter: m.enc.meter, steps, ...(hp === undefined ? {} : { hp }) };
   const extra = patternTip(store.currentSession()?.pattern({ of: "scene" }) ?? null, intent?.action ?? null, Math.min(1, m.layout.u) * 0.8, ctx);
-  const chips = intent === null ? [] : intentChips(intent, ctx).map((c) => ({ ...c, tip: { ...c.tip, extra } }));
+  const done = intent?.parts.length === 0 && ((m.enc.mech?.["case"] as CaseView | undefined)?.now as { readonly sign?: Partial<RuleSign> } | null | undefined)?.sign?.off === true;
+  const chips = intent === null || done ? [] : intentChips(intent, ctx).map((c) => ({ ...c, tip: { ...c.tip, extra } }));
   return { chips, press: () => store.inspect({ kind: "scene" }) };
 }
 
@@ -177,8 +181,8 @@ export function WayChips(props: { readonly m: EncounterModel; readonly plan: Scr
   const falls = called === null ? props.falls : null;
   if (falls !== null) {
     const waiting = m.extras.filter((e) => e.kind === "waiting" && e.wave === falls.wave?.i);
-    const chips = fallChips(falls, m.pv.enemies.length === 1 ? m.drawnAs(m.pv.enemies[0]!.uid) : null);
-    rows.push({ key: "falls", spec: standSpec(m, waiting, falls.wave?.from ?? null, Math.max(...falls.comes.map((a) => enemyShare(store.game.content, a.enemy))), doorFallW), chips, row: { "aria-label": chips[0]!.tip.title, "data-falls": falls.text, "data-door-brings": whoComes(falls.comes) } });
+    const chips = fallChips(falls, m.pv.enemies.length === 1 ? m.drawnAs(m.pv.enemies[0]!.uid) : null, { actor: null, you: m.pv.statuses, meter: enc.meter, steps: stepsOf(enc.beats) });
+    rows.push({ key: "falls", spec: standSpec(m, waiting, falls.wave?.from ?? null, Math.max(...falls.comes.map((a) => enemyShare(store.game.content, a.enemy))), doorFallW(chips.length)), chips, row: { "aria-label": chips[0]!.tip.title, "data-falls": falls.text, "data-door-brings": whoComes(falls.comes) } });
   }
 
   if (plan !== null) {

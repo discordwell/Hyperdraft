@@ -102,11 +102,11 @@ export const DISTRICT_COLOURS: Readonly<Record<string, { readonly words: string;
 };
 
 /** The map's own closing: a map to read at a glance before it is a painting (§3, §10.1: flat simple masses, no lettering). */
-export const MAP_CLOSING =
+const MAP_CLOSING =
   "A map first and a painting second: each district one large, flat, simple mass of its own colour family, its streets and roofs laid in with broad strokes, so the eye tells the districts apart at a glance and small round markers laid over any part of it read clearly. No figure larger than a thumbnail, no border, frame, cartouche, compass rose, legend, labels or lettering of any kind.";
 
 /** The office's, the shops', the library's and the window views' closing: a room to look at for a while, cleared as a plate is. */
-export const ROOM_CLOSING =
+const ROOM_CLOSING =
   "The picture has one light source and one focal thing, and the eye goes there first. Large, quiet areas of clear colour, simple and broadly painted, with the room's things each in its own colour; no steam, no mist, no glare and no small clutter beyond the things named.";
 
 /** An arrival prop's frame; its closing is the packet's object closing. */

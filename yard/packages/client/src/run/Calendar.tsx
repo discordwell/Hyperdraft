@@ -14,6 +14,7 @@ import { useTip } from "../shared/ui/Tip.tsx";
 import type { DayDone, OffDutyKind } from "./account.ts";
 import { OFF_DUTY_LABEL, daysDone } from "./account.ts";
 import { CasePicture, leadCases } from "./LeadCard.tsx";
+import { aheadSentence } from "./rule-ahead.ts";
 import { EnemyFace } from "../shared/ui/Face.tsx";
 import { Fact } from "./parts.tsx";
 
@@ -111,7 +112,7 @@ export function Calendar(props: { readonly board: BoardView; readonly content: C
               </span>
             )}
             {boss && !past && leads.length === 0 && <BossDay boss={props.board.ahead?.people.boss} act={run.act} today={today} />}
-            {lateDay && !past && leads.length === 0 && <span className="cal-tags"><Thumb content={props.content} caseId={late} act={run.act} title={lateName} line="" data={{ what: "late-case" }} /></span>}
+            {lateDay && !past && leads.length === 0 && <span className="cal-tags"><Thumb content={props.content} caseId={late} act={run.act} title={lateName} line={aheadSentence(props.content, late, run.difficulty).trim()} data={{ what: "late-case" }} /></span>}
           </div>
         );
       })}

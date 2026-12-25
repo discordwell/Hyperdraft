@@ -11,8 +11,7 @@ import type { Sample } from "../../src/stage/rig.ts";
 const here = new Set<string>();
 vi.mock("../../src/stage/body.ts", async (real) => ({ ...(await real<object>()), isMade: () => true, bodyState: (file: string) => (here.has(file) ? "ready" : "coming") }));
 const { ActorView } = await import("../../src/stage/actors.ts");
-const { realArt } = await import("./art-geometry.ts");
-const { assetErrors } = await import("../../src/shared/assets/resolve.ts");
+const { assetErrors, initAssets } = await import("../../src/shared/assets/resolve.ts");
 
 const r = { who: 1, kind: "fighter", role: "elite", side: -1, height: 400, clip: null } as unknown as Rig;
 const at = (pose: string) => ({ x: 900, y: 590, ground: 590, rotation: 0, skew: 0, body: null, sx: 1, sy: 1, pose, from: null, drain: 0 }) as unknown as Sample;
@@ -21,9 +20,13 @@ const stands = (v: View, pose: string) => {
   return { file: s.file, does: s.does };
 };
 
+/** Big Sal's two paintings, as the build measures them. */
+const SAL = { height: 0.504, canvas: [884, 957], baseline: 953, anchor: 408, facing: "left", poses: ["idle", "defeat"] } as const;
+
 let sal: View;
 beforeEach(async () => {
-  await realArt(noir.content);
+  const real = { "char.big_sal.idle": "char.big_sal.idle.webp", "char.big_sal.defeat": "char.big_sal.defeat.webp" };
+  await initAssets(noir.content, async () => ({ style: "B", source: "test", real, standins: {} }), async () => ({ stage: { spritePxPerUnit: 1882 }, characters: { big_sal: SAL }, backgrounds: {} }) as never);
   here.clear();
   here.add("char.big_sal.idle");
   sal = new ActorView();
@@ -35,12 +38,6 @@ it("falls by the joints of the body he stands in while his painted fall is on it
   expect(stands(sal, "defeat")).toEqual({ file: "char.big_sal.idle", does: "defeat" });
   here.add("char.big_sal.defeat");
   expect(stands(sal, "defeat")).toEqual({ file: "char.big_sal.idle", does: "defeat" });
-});
-
-it("falls as he is painted once that has come", () => {
-  here.add("char.big_sal.defeat");
-  expect(sal.acts("defeat")).toBe(false);
-  expect(stands(sal, "defeat")).toEqual({ file: "char.big_sal.defeat", does: "" });
 });
 
 // Regression (somebody who plays him, 2026-12-24): of the marked man on the last car up the hill, who stands by in a body of

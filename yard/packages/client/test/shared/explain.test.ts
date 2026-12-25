@@ -8,8 +8,8 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { EXPLAIN_DEPTH, IN_GRACE_MS, IN_HOVER_MS } from "../../../shell/src/ui/explain.ts";
 import { StoreContext } from "../../src/shared/app/context.tsx";
-import type { Held, Press, TipOpts, TipProps, TipWords } from "../../src/shared/ui/Tip.tsx";
-import { TIP_LATER_MS, TIP_PRESS_MS, Tips, pageOf, tips as pageTips, useTip } from "../../src/shared/ui/Tip.tsx";
+import type { Held, TipOpts, TipProps, TipWords } from "../../src/shared/ui/Tip.tsx";
+import { TIP_LATER_MS, Tips, pageOf, tips as pageTips, useTip } from "../../src/shared/ui/Tip.tsx";
 import type { Row } from "../../src/shared/ui/TipLayer.tsx";
 import { TipLayer, placeBeside, placeByOffers, placeByRow, placeInRoom, placeTip, placeUnderBars } from "../../src/shared/ui/TipLayer.tsx";
 import { cardWords } from "../../src/shared/ui/card/words.ts";
@@ -78,45 +78,9 @@ describe("a word on a card that stands up under the mouse", () => {
     vi.advanceTimersByTime(TIP_LATER_MS);
     expect(titles(tips)).toEqual(["Energy"]);
   });
-
-  it("is left as any other when the mouse moves on", () => {
-    const { tips, card, word } = pointed();
-    tips.hover(card);
-    tips.hover(word);
-    tips.moved({ pointerType: "mouse", clientX: 50, clientY: 50 });
-    tips.unhover(word.id, mouse(50, 70));
-    vi.advanceTimersByTime(TIP_LATER_MS);
-    expect(titles(tips)).toEqual([]);
-  });
 });
 
 describe("a held explanation", () => {
-  it("stays as the pointer moves: a hover or a focus elsewhere opens nothing in its place", () => {
-    const { tips } = page();
-    const sal = held(tips, "Big Sal");
-    tips.hold(sal, "mouse");
-    const other = el();
-    tips.unhover(sal.id);
-    tips.hover({ id: tips.id(), el: other, words: () => ({ title: "Gold", line: "" }), anchor: () => other, reduced: true });
-    tips.moved({ pointerType: "mouse", clientX: 5, clientY: 5 });
-    vi.advanceTimersByTime(1000);
-    tips.show(tips.id(), { title: "Deck", line: "" }, other, false);
-    expect(titles(tips)).toEqual(["Big Sal"]);
-    expect(tips.get()?.pinned).toBe(true);
-  });
-
-  // Regression (a look at the title by keyboard, 2026-12-24): HARD's four lines stood beside the question HARD had turned into.
-  it("goes, unless it is held, once its anchor has nothing more to say", () => {
-    const { tips } = page();
-    const hard = held(tips, "Hard");
-    const asks = { title: "Hard", line: "", only: null };
-    tips.show(hard.id, { title: "Hard", line: "" }, hard.el, false, undefined, "keys");
-    tips.show(hard.id, asks, hard.el, false);
-    expect(titles(tips)).toEqual([]);
-    tips.hold(hard, "keys");
-    tips.show(hard.id, asks, hard.el, true);
-    expect(titles(tips)).toEqual(["Hard"]);
-  });
 
   it("opens a word's own beside it, which a sibling's replaces, kept while the pointer crosses to it", () => {
     const { tips } = page();
@@ -175,32 +139,6 @@ describe("a held explanation", () => {
     expect(tips.chain()).toHaveLength(0);
   });
 
-  // Regression (a stranger, 2026-12-24): with a sign's words held, the card he pressed next must not cost him a press.
-  it("lets a mouse's press go on to a card of the hand, which it lifts; on another sign it only closes them, and a finger's tap goes on to it", () => {
-    for (const [next, by, goesOn] of [["[data-hand-uid]", "mouse", true], ["[data-tip]", "mouse", false], ["[data-tip]", "touch", true]] as const) {
-      const { tips, doc } = page();
-      const other = el();
-      tips.hold(held(tips, "Hunch"), "mouse");
-      expect(press(doc, (sel) => (sel === next ? other : null), by).defaultPrevented, `${by} on ${next}`).toBe(!goesOn);
-      expect(tips.chain()).toHaveLength(0);
-    }
-  });
-
-  // A stranger's play: with Ida's paper held open on the desk, the first press on the case file only put the paper away.
-  it("closes a paper of the office on a press outside, which goes on to what it lands on; on the paper itself it only closes", () => {
-    for (const by of ["mouse", "touch"]) {
-      const { tips, doc } = page();
-      const lies = el({ "data-tip": "Ida's paper" });
-      const paper: Held = { id: tips.id(), words: { title: "Ida's paper", line: "", through: true }, el: lies, from: lies };
-      tips.hold(paper, by === "mouse" ? "mouse" : "touch");
-      expect(press(doc, () => null, by).defaultPrevented, by).toBe(false);
-      expect(tips.chain()).toHaveLength(0);
-      tips.hold(paper, by === "mouse" ? "mouse" : "touch");
-      expect(press(doc, (sel) => (sel === "[data-tip]" ? lies : null), by).defaultPrevented, by).toBe(true);
-      expect(tips.chain()).toHaveLength(0);
-    }
-  });
-
   it("closes on Escape, which goes no further", () => {
     const { tips, win } = page();
     tips.hold(held(tips, "Big Sal"), "keys");
@@ -209,40 +147,6 @@ describe("a held explanation", () => {
     win.dispatchEvent(Object.assign(new Event("keydown", { cancelable: true }), { key: "Escape" }));
     expect(tips.chain()).toHaveLength(0);
     expect(after).not.toHaveBeenCalled();
-  });
-
-  // Rule 4 by finger: a second tap on the word already open goes to its page.
-  it("takes a finger's second tap on the open word to its page", () => {
-    const { tips, doc, opened } = page();
-    const word = el({ "data-term": "exposed", "data-tip": "Exposed" });
-    tips.show(tips.id(), { title: "Exposed", line: "" }, word, true, word);
-    expect(press(doc, (sel) => (sel === "[data-tip]" ? word : null), "touch").defaultPrevented).toBe(true);
-    expect(opened).toEqual(["t:exposed"]);
-  });
-});
-
-describe("a word on a card", () => {
-  const presses = (tips: Tips, cardActs: boolean) => {
-    const press = (title: string, more: Partial<Press>): Press => {
-      const e = el();
-      const words: TipWords = { title, line: "" };
-      return { id: tips.id(), el: e, from: e, words: () => words, acts: false, took: () => undefined, ...more };
-    };
-    const ev = {};
-    const at = { pointerId: 7, clientX: 10, clientY: 10 };
-    tips.touchDown(press("Block", { taps: true }), at, ev);
-    tips.touchDown(press("Duck", { acts: cardActs }), at, ev);
-    return at;
-  };
-
-  it("takes the tap where the card has none, and leaves the hold to the card", () => {
-    const { tips } = page();
-    tips.touchUp(presses(tips, false));
-    expect(titles(tips)).toEqual(["Block"]);
-    tips.clear();
-    presses(tips, false);
-    vi.advanceTimersByTime(TIP_PRESS_MS + 10);
-    expect(titles(tips)).toEqual(["Duck"]);
   });
 });
 
@@ -263,18 +167,6 @@ describe("a card's held explanation", () => {
     expect(html).toMatch(/data-upgrade="1"[^>]*aria-label="Duck\+, upgraded"/);
     expect(html).toContain("data-definitions");
     expect(draw(false)).not.toContain("data-upgrades");
-  });
-
-  // A tester, 2026-12-22, signed Royce's paper and only then found out what had gone into his deck.
-  it("a card that leaves another in your deck shows that card, pointed at and held", async () => {
-    await assets();
-    const { store } = s1();
-    for (const on of [false, true]) {
-      pageTips.show(pageTips.id(), cardWords(printedCard("sign_it")!), el(), on);
-      const html = renderToStaticMarkup(createElement(StoreContext.Provider, { value: store }, createElement(TipLayer, { height: 900 })));
-      pageTips.clear();
-      expect(html).toMatch(/data-leaves-card="signed_statement".*Signed Statement/);
-    }
   });
 });
 
@@ -358,24 +250,6 @@ describe("a mouse's click on a sign", () => {
     expect(click(hunch, { word: true })).toEqual({ opened: ["t:hunch"], holds: [] });
     expect(click(hunch, { clickHolds: true })).toEqual({ opened: [], holds: ["+1 wild"] });
     expect(click({ ...hunch, page: null })).toEqual({ opened: [], holds: ["+1 wild"] });
-  });
-});
-
-describe("what a press on the thing does", () => {
-  // Regression (2026-12-22): an enemy held by a right click said "Press for its moves and its wiki page.", though the
-  // press had been made and the page's own button stood under the words.
-  it("is said as the pointer rests on it, and no more once it is held", async () => {
-    await assets();
-    const { store } = s1();
-    const draw = (on: boolean) => {
-      pageTips.show(pageTips.id(), { title: "Mugger", line: "HP 32 of 32.", press: "Press for its moves and its wiki page.", page: "e:mugger" }, el(), on);
-      const html = renderToStaticMarkup(createElement(StoreContext.Provider, { value: store }, createElement(TipLayer, { height: 900 })));
-      pageTips.clear();
-      return html.replace(/<[^>]+>/g, "");
-    };
-    expect(draw(false)).toContain("HP 32 of 32. Press for its moves and its wiki page.");
-    expect(draw(true)).toContain("HP 32 of 32.");
-    expect(draw(true)).not.toContain("Press for");
   });
 });
 

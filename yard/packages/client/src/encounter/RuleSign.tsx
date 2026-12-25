@@ -84,9 +84,9 @@ function Things(props: { readonly m: EncounterModel; readonly size: number }) {
   const dead = (viewOf(m)?.now as Now | null | undefined)?.dead ?? [];
   const pot = potNow(m);
   const n = countOf(m);
-  // What the count comes to with the cards on the clip, where the rule tells it.
+  // What the count comes to if the turn ends as it stands, where the rule tells it: at The Pot he sees which blow to stop before he lays a card.
   const store = useStore(), { staging, busy } = useSnap();
-  const then = busy || staging.spend.length === 0 ? undefined : store.currentSession()?.plan(staging.spend, false, staging.sent)?.comesTo;
+  const then = busy ? undefined : store.currentSession()?.plan(staging.spend, false, staging.sent)?.comesTo;
   return (
     <>
       <span className="enc-sign-pic">

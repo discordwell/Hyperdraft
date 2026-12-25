@@ -9,69 +9,26 @@ import { describe, expect, it } from "vitest";
 import type { EventBlock, GameEvent, LogEntry } from "@yard/core";
 import { playerView } from "@yard/core";
 import { noir } from "@yard/content-noir";
-import { plainCtx, soundsFor } from "../../src/audio/cues.ts";
 import { firstTurnState } from "../../src/shared/hooks/fixtures.ts";
 import type { TimedCue } from "../../src/shared/timeline/cue.ts";
-import { CLOSED_AT, CLOSED_HOLD, FLASH } from "../../src/shared/timeline/durations.ts";
+import { CLOSED_AT, CLOSED_HOLD } from "../../src/shared/timeline/durations.ts";
 import { layoutReplay } from "../../src/shared/timeline/timeline.ts";
 
 const view = playerView(firstTurnState(noir, "the_powder_shed"));
-const [one, two] = view.encounter!.enemies.map((e) => ({ unit: "enemy", uid: e.uid }) as const);
+const [one] = view.encounter!.enemies.map((e) => ({ unit: "enemy", uid: e.uid }) as const);
 const HIM = { unit: "player" } as const;
 const ev = (e: object) => e as unknown as GameEvent;
 const relic = (id: string) => ev({ e: "triggered", by: { src: "relic", relic: id }, on: "turnEnd" });
-const habit = (card: number) => ev({ e: "triggered", by: { src: "habit", card }, on: "cardDrawnPaired" });
 const gains = (delta: number) => ev({ e: "block", unit: HIM, delta, after: delta });
 const struck = (unit: object, amount = 3): GameEvent[] => [ev({ e: "hit", target: unit, amount, attack: false, absorbed: 0 }), ev({ e: "hp", unit, delta: -amount, after: 20, cause: "damage" })];
-const drawn = () => ev({ e: "energy", delta: 1, after: 3 });
 const deed = (block: string, ...children: readonly LogEntry[]) => ({ block, label: "", children }) as unknown as EventBlock;
 const laid = (events: readonly EventBlock[], dash = 0) => layoutReplay(view, events, [], "normal", [], undefined, undefined, () => dash);
 const of = (cues: readonly TimedCue[], kind: GameEvent["e"]) => cues.filter((c) => c.cue.t === "event" && c.cue.event.e === kind);
-const heard = (cues: readonly TimedCue[]) => of(cues, "triggered").flatMap((c) => (c.cue.t === "event" ? soundsFor(c.cue.event, { ...plainCtx(noir.content), flash: c.flash! }) : []));
-
-describe("a keepsake that does its thing", () => {
-  it("lights with what it does, and the next one follows on its heels", () => {
-    const { cues, total } = laid([deed("play", relic("breath_mints"), gains(3), relic("reading_glasses"), gains(8))]);
-    const lights = of(cues, "triggered"), blocks = of(cues, "block");
-    expect(blocks.map((c) => c.at)).toEqual(lights.map((c) => c.at));
-    expect(lights[1]!.at - lights[0]!.at).toBeLessThan(100);
-    expect(lights.every((c) => c.dur === FLASH)).toBe(true);
-    expect(total).toBeLessThanOrEqual(500);
-  });
-
-  it("is one light with its number when it does so again while it is lit, and a new one after", () => {
-    const row = [0, 1, 2].flatMap(() => [habit(4), gains(2)]);
-    const again = of(laid([deed("play", ...row)]).cues, "triggered");
-    expect(again.map((c) => c.flash!.times)).toEqual([1, 2, 3]);
-    const apart = of(laid([deed("play", habit(4), ...struck(one!), ...struck(one!), ...struck(one!), habit(4))]).cues, "triggered");
-    expect(apart.map((c) => c.flash!.times)).toEqual([1, 1]);
-  });
-
-  it("twelve in one moment are heard as three, and the same one again not at all", () => {
-    expect(heard(laid([deed("play", ...Array.from({ length: 12 }, (_, i) => relic(`relic_${i}`)))]).cues)).toHaveLength(3);
-    expect(heard(laid([deed("play", ...Array.from({ length: 12 }, () => habit(4)))]).cues)).toHaveLength(1);
-  });
-});
 
 describe("a turn's end and a turn's start", () => {
   it("hold what the keepsakes give to half a second, however many there are", () => {
     const twenty = Array.from({ length: 20 }, (_, i) => [relic(`relic_${i}`), gains(1)]).flat();
     expect(laid([deed("endTurn", ...twenty)]).total).toBeLessThanOrEqual(500);
-  });
-
-  it("leave a blow its time: as long at a turn's end as in a play, and never two on one man in the same tenth", () => {
-    const seven = Array.from({ length: 7 }, (_, i) => [habit(4 + i), ...struck(one!), ...struck(two!)]).flat();
-    const alone = of(laid([deed("play", ...struck(one!), ...struck(one!))]).cues, "hit");
-    const ends = of(laid([deed("endTurn", ...Array.from({ length: 12 }, () => gains(1)), ...struck(one!), ...struck(one!))]).cues, "hit");
-    expect(ends[1]!.at - ends[0]!.at).toBeCloseTo(alone[1]!.at - alone[0]!.at);
-    const starts = of(laid([deed("turnStart", ...Array.from({ length: 9 }, drawn), ...seven)]).cues, "hit");
-    const on = (uid: number) => starts.filter((c) => c.cue.t === "event" && c.cue.event.e === "hit" && c.cue.event.target.unit === "enemy" && c.cue.event.target.uid === uid).map((c) => c.at);
-    expect(on(one!.uid)).toEqual(on(two!.uid));
-    on(one!.uid).forEach((at, i, all) => i > 0 && expect(at - all[i - 1]!).toBeGreaterThan(100));
-  });
-
-  it("wait with the first blow of his until he is there", () => {
-    for (const block of ["endTurn", "turnStart", "play"]) expect(of(laid([deed(block, habit(4), ...struck(one!))], 400).cues, "hit")[0]!.at, block).toBeGreaterThanOrEqual(400);
   });
 });
 

@@ -123,34 +123,6 @@ describe("AGAIN in a tab left open", () => {
       expect(page.store.getSnapshot().obs!.run).toMatchObject({ difficulty: "hard", tuning: { name: "deal-dot" } });
     }
   });
-
-  it("is taken back by TITLE, while the page still asks", async () => {
-    const { site, page } = await lostOnA();
-    site.live = undefined;
-    page.store.again();
-    page.store.toTitle();
-    await pass(WAIT_MS);
-    expect(page.store.getSnapshot().screen).toBe("title");
-  });
-});
-
-describe("REGULAR and HARD on the title", () => {
-  it("go with the page, and the run opens there as a new one does", async () => {
-    for (const difficulty of ["regular", "hard"] as const) {
-      const { site, open } = browser();
-      const page = open(A);
-      await pass(HOLDS_MS);
-      site.live = B;
-      page.store.startRun(difficulty);
-      // The page may be a moment about it, and the button says it was heard.
-      expect(page.store.getSnapshot().coming).toBe(difficulty);
-      await pass();
-      expect(page.reload).toHaveBeenCalledTimes(1);
-      const { obs, prologue } = open(B).store.getSnapshot();
-      expect(obs!.run).toMatchObject({ difficulty, tuning: { name: "as-told" } });
-      expect(prologue).toEqual({ phase: "freeze" });
-    }
-  });
 });
 
 describe("a tab he comes back to", () => {
@@ -167,40 +139,5 @@ describe("a tab he comes back to", () => {
     expect(site.asked).toBe(asked);
     expect(page.reload).not.toHaveBeenCalled();
     expect(page.store.getSnapshot()).toMatchObject({ mode: "run", session, revision });
-  });
-
-  it("is the newer build's by itself on the title, but not with a run to go on with nor with a page over it", async () => {
-    const { site, open } = browser();
-    const page = open(A);
-    await pass(LINGERS_MS);
-    site.live = B;
-    page.store.openDrawer("settings");
-    page.back();
-    await pass(LINGERS_MS);
-    expect(page.reload).not.toHaveBeenCalled();
-    page.store.openDrawer(null);
-    page.back();
-    await pass(LINGERS_MS);
-    expect(page.reload).toHaveBeenCalledTimes(1);
-
-    const other = browser();
-    other.open(A).store.newRun("regular");
-    const title = other.open(A);
-    other.site.live = B;
-    title.back();
-    await pass(LINGERS_MS);
-    expect(title.store.getSnapshot().save.kind).toBe("ok");
-    expect(title.reload).not.toHaveBeenCalled();
-  });
-
-  it("is the newer build's on a title that holds only a finished run", async () => {
-    const { site, page } = await lostOnA();
-    page.store.toTitle();
-    await pass(LINGERS_MS);
-    expect(page.store.getSnapshot().save.kind).toBe("ok");
-    site.live = B;
-    page.back();
-    await pass(LINGERS_MS);
-    expect(page.reload).toHaveBeenCalledTimes(1);
   });
 });

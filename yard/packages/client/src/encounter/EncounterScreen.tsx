@@ -227,7 +227,7 @@ export function EncounterScreen(props: { readonly frame: Frame }) {
       <WayChips m={m} plan={shown} falls={falls} held={brings} called={called} reduced={reducedMotion} />
       </Leaves>
       <Along uids={m.pv.enemies.map((e) => e.uid)} lying={m.lying.map((d) => d.uid)} reduced={reducedMotion} />
-      <PlayerPlate m={m} heart={ended === null ? null : heartOf(swung?.plan ?? ended, m.enc, m.enemyName)} after={after} reduced={reducedMotion} />
+      <PlayerPlate m={m} heart={ended === null ? null : heartOf(swung?.plan ?? ended, m.enc, m.enemyName, m.obs.run.hp)} after={after} reduced={reducedMotion} />
       <LineBubble m={m} speaks={speaks} lit={lit} quiet={first.length > 0 && m.layout.phone === true} />
       <Leaves by="top">
         <Tune m={m} reduced={reducedMotion} />

@@ -72,7 +72,7 @@ export type SoundCtx = {
   /** The card being played, or null. */
   readonly card: CardId | null;
   /** How this enemy is about to strike, or just has; its kind. */
-  readonly how: (uid: number | "scene") => HowDone | null;
+  readonly how: (uid: number | "scene") => Doer | null;
   readonly kind: (uid: number) => string | null;
   /** Of a blow: whom it fells, and where it stands in its row. */
   readonly blow?: Blow;

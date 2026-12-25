@@ -33,7 +33,7 @@ export const FISTS: ReadonlySet<string> = new Set([
 ]);
 
 export const cardBlow = (card: string | null): Doer => (card === null ? "fist" : (CARD_BLOWS[card] ?? "fist"));
-export const foeBlow = (how: HowDone | null): Doer => how ?? "fist";
+export const foeBlow = (how: Doer | null): Doer => how ?? "fist";
 
 export const heftOf = (n: number): Heft => (n < 8 ? 1 : n < 16 ? 2 : 3);
 

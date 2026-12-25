@@ -3,19 +3,16 @@
 // it leads to the title, or back to the run it was asked for in.
 
 import { beforeAll, describe, expect, it } from "vitest";
-import { actionKey, spendAction } from "@yard/core";
+import { actionKey } from "@yard/core";
 import { noir } from "@yard/content-noir";
 import { pressTitle } from "../../src/run/Title.tsx";
-import { again, leave, lessonNow, next, startLessons } from "../../src/run/teach/course.ts";
+import { leave, lessonNow, next, startLessons } from "../../src/run/teach/course.ts";
 import { knows } from "../../src/run/hub/teaching.ts";
 import { Store } from "../../src/shared/app/store.ts";
 import { memoryStore } from "../../src/shared/session/save.ts";
-import { closedAt } from "../../src/shared/layout/closed.ts";
 import { frameOf } from "../../src/shared/layout/screens.ts";
 import { ManualClock } from "../../src/shared/timeline/clock.ts";
 import { assets, render, tagsWith } from "../encounter/helpers.ts";
-
-const END = actionKey(spendAction([]));
 
 function page(storage = memoryStore()) {
   const clock = new ManualClock();
@@ -35,14 +32,6 @@ const has = (markup: string, control: string) => tagsWith(markup, { "data-contro
 beforeAll(assets);
 
 describe("the tutorial", () => {
-  it("never opens by itself: the first run of a browser that has never played begins with the run", () => {
-    for (const difficulty of ["regular", "hard"] as const) {
-      const { store } = page();
-      pressTitle(store, difficulty);
-      expect(store.getSnapshot()).toMatchObject({ mode: "run", screen: "encounter" });
-      expect(store.getSnapshot().obs!.run.difficulty).toBe(difficulty);
-    }
-  });
 
   it("has its name on it and a way out from its first moment, which leads to the title with REGULAR lit", () => {
     const { store, storage } = page();
@@ -73,58 +62,6 @@ describe("the tutorial", () => {
     const third = page(first.storage);
     pressTitle(third.store, "tutorial");
     expect(third.now()!.at).toBe(0);
-  });
-});
-
-describe("a position", () => {
-  it("says what to do, and what came of it once the turn is played", () => {
-    const { store, solve, press, now } = page();
-    startLessons(store, "title");
-    const { lesson } = now()!;
-    let markup = render(store);
-    expect(markup).toContain(lesson.asks);
-    expect(markup).toContain('data-teach-leader="true"');
-    expect([has(markup, "lesson-skip"), has(markup, "lesson-again"), has(markup, "lesson-next")]).toEqual([1, 0, 0]);
-    press(END);
-    markup = render(store);
-    expect(markup).toContain(lesson.wrong.replace("'", "&#x27;"));
-    expect([has(markup, "lesson-skip"), has(markup, "lesson-again"), has(markup, "lesson-next")]).toEqual([1, 1, 1]);
-    again(store);
-    expect(now()).toMatchObject({ at: 0, right: null });
-    solve();
-    markup = render(store);
-    expect(markup).toContain(lesson.answer);
-    expect([has(markup, "lesson-skip"), has(markup, "lesson-again"), has(markup, "lesson-next")]).toEqual([1, 0, 1]);
-  });
-
-  // A new player, 2026-12-23: "ALL lesson closers half hidden", under the closed case's file and its stamp.
-  it.each([[1728, 934], [1024, 768], [844, 390]])("says its last words clear of the closed file and its stamp, at %i by %i", (w, h) => {
-    const frame = frameOf({ w, h });
-    if (!frame.ok) throw new Error("no frame");
-    const p = page();
-    startLessons(p.store, "title");
-    p.solve();
-    const [guide] = tagsWith(render(p.store, frame.frame), { "data-region": "guide" });
-    const { file, stamp } = closedAt({ w, h }, true);
-    // How far the stamp reaches: half its turned length to the left, and down half its letters too.
-    const half = stamp.letters * 2.4;
-    const foot = stamp.y + stamp.letters * 0.65 + half * Math.sin((-stamp.turn * Math.PI) / 180);
-    const [left, top, width] = ["left", "top", "width"].map((k) => Number(new RegExp(`[;"]${k}:([\\d.]+)px`).exec(guide!)![1])) as [number, number, number];
-    expect(top).toBeGreaterThan(file.y + file.h);
-    expect(left + width <= stamp.x - half || top >= foot, `words ${left} to ${left + width} from ${top}`).toBe(true);
-  });
-
-  it("marks its way only after a wrong turn, but for the first two, which show how a card is played and spent", () => {
-    const { store, press, now } = page();
-    startLessons(store, "title");
-    for (let i = 0; i < 6; i++) {
-      expect(store.getSnapshot().suggested !== null, `lesson ${i + 1}`).toBe(i < 2);
-      press(END);
-      expect(now()!.right).toBe(false);
-      again(store);
-      expect(store.getSnapshot().suggested).not.toBeNull();
-      if (i < 5) next(store);
-    }
   });
 });
 

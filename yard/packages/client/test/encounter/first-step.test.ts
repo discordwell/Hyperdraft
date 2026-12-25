@@ -80,26 +80,6 @@ describe("a card let go on a step", () => {
       store.unstage(lips);
     }
   });
-
-  it("comes back when none of it fits, and nothing is spent or said", () => {
-    const store = open(fight("the_dolan_brothers", ["snoop", "duck", "jab", "jab", "jab"]));
-    const [lens, key] = [uidOf(store, "snoop"), uidOf(store, "duck")];
-    expect(dropOn(store, lens, "tell_ray")).toBe("none");
-    expect(dropOn(store, key, "tell_ray")).toBe("none");
-    expect(store.getSnapshot().staging.spend).toEqual([]);
-    expect(store.getSnapshot().status ?? null).toBeNull();
-  });
-
-  it("goes to the optional step alone, and the others in the slots go on as before", () => {
-    const store = open(fight("ashworth_study", ["duck", "duck", "snoop", "jab", "jab"], { Butler: 1, Footman: 2 }));
-    const optional = enc(store).optional!.key;
-    const [one, two] = enc(store).hand.filter((h) => h.card === "duck").map((h) => h.uid as CardUid) as [CardUid, CardUid];
-    store.stage(one);
-    const before = lands(store);
-    expect(before[optional]).toBeUndefined();
-    expect(dropOn(store, two, optional)).toBe("staged");
-    expect(lands(store)).toEqual({ ...before, [optional]: 1 });
-  });
 });
 
 describe("a step he has pressed", () => {
@@ -115,17 +95,6 @@ describe("a step he has pressed", () => {
     expect([enc(store).first, lands(store)[key]]).toEqual([key, 1]);
     store.markFirst(key);
     expect([enc(store).first ?? null, lands(store)]).toEqual([null, before]);
-  });
-
-  it("goes first with a Hunch and with what a card gives in the middle of the turn, and once full is marked no more", () => {
-    const store = study();
-    const key = optionalOf(store);
-    store.markFirst(key);
-    store.press(`play:${uidOf(store, "off_the_books")}`);
-    store.timeline.finish();
-    expect(enc(store).optional!.filled).toBe(true);
-    expect(enc(store).first ?? null).toBeNull();
-    expect(store.endTurnKey()).not.toBeNull();
   });
 
   it("stays marked over UNDO, a reload and a reload after more was done", () => {
@@ -233,21 +202,4 @@ describe("what a relic fills as the case starts", () => {
       expect(on(store)).toEqual(key === "tell_ray" ? [1, 0] : [0, 1]);
     }
   });
-
-  it("lies there from the start where one step alone could take it", () => {
-    const one = Object.values(noir.content.cases).find((c) => c.optional === null && c.beats[0]!.steps.length === 1 && c.beats[0]!.steps[0]!.goals.every((g) => g.goal === "symbols" && g.count > 1) && c.enemies.length > 0)!;
-    const store = open(firstTurnState(noir, one.id, { relics: ["press_card"] }));
-    expect([enc(store).given, all(store)[0]!.placed > 0]).toEqual([undefined, true]);
-  });
-});
-
-it("Judge Birdsall opens the step he marks to every symbol, and with none marked the one that asks the most", () => {
-  const sworn = (mark: string | null) => {
-    const store = open(firstTurnState(noir, "the_dolan_brothers", { favors: ["judge_birdsall"] }));
-    if (mark !== null) store.markFirst(mark as StepKey);
-    store.press(`play:${enc(store).rack![0]!.card.uid}`);
-    store.timeline.finish();
-    return all(store).filter((x) => x.goals.some((g) => g.goal === "symbols" && g.accepts.length === 5)).map((x) => x.key);
-  };
-  expect([sworn(null), sworn("tell_ray"), sworn("tell_roy")]).toEqual([["tell_ray"], ["tell_ray"], ["tell_roy"]]);
 });

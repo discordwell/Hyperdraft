@@ -10,7 +10,7 @@
 // the sentence cannot say two things.
 
 import type { EncounterView, EnemyId, IfClearedView, IntentView, PartView, StatusId, Statuses, StepView, Sym, TellView } from "@yard/core";
-import { EVERYTHING, HESITATE, STATUSES, SYMBOLS, orList } from "@yard/core";
+import { EVERYTHING, HESITATE, STATUSES, SYMBOLS, capitalize, empties, orList } from "@yard/core";
 import type { ChipFamily } from "../shared/ui/Sym.tsx";
 import type { TipWords } from "../shared/ui/Tip.tsx";
 import type { SymbolName } from "../shared/theme/symbols.ts";
@@ -105,6 +105,7 @@ const turned = (p: Extract<PartView, { readonly part: "rewrite" }>, step: StepVi
   const takes = (gs: readonly { readonly goal: string; readonly accepts?: readonly string[] }[] | undefined): string => JSON.stringify(gs?.flatMap((g) => g.accepts ?? []));
   return step !== undefined && takes(p.goals) !== takes(step.goals);
 };
+
 
 /** A signed count: "+1", "−2". */
 export const signed = (n: number): string => (n > 0 ? `+${n}` : `−${-n}`);
@@ -300,9 +301,15 @@ export function intentChips(i: IntentView, ctx: IntentContext): Chip[] {
           break;
         }
         const names = and(p.arrivals.filter((a) => a.count > 0).map((a) => a.said));
+        const faces = [...new Set(p.arrivals.map((a) => a.enemy))];
+        if (p.part === "arrives" && p.himself === true) {
+          const he = words("rises", { names });
+          out.push({ ...plain("board", null, { title: `${i.name} · ${he.title}`, line: he.line }), faces });
+          break;
+        }
         // Regression (a player's first run, 2026-12-24): one rat put down made one that comes in two, and nothing said why.
         const most = p.arrivals.flatMap((a) => (a.most === undefined ? [] : [` Only ${a.most} of them can be here at once, so one you beat makes room for another.`])).join("");
-        out.push({ ...plain("board", howMany(count), { title: `${i.name} · ${names} ${count === 1 ? "comes" : "come"} in`, line: `${words("arrive", { names }).line}${most}` }), faces: [...new Set(p.arrivals.map((a) => a.enemy))] });
+        out.push({ ...plain("board", howMany(count), { title: `${i.name} · ${names} ${count === 1 ? "comes" : "come"} in`, line: `${words("arrive", { names }).line}${most}` }), faces });
         break;
       }
       case "cuff":
@@ -370,12 +377,13 @@ export function intentChips(i: IntentView, ctx: IntentContext): Chip[] {
         const said = rewriteLine(p, step?.name ?? p.name, (_e, cast) => cast ?? "this one");
         // Two who each make it longer by 1 say 1 each; the step's own tile has the sum.
         const own = p.grows ?? d;
-        // Symbols taken off it, and the step as it was; or the step turned round, which its own symbols say.
-        const on = `"${step?.name ?? p.name}"`;
-        const off = p.upTo === undefined ? null : p.upTo >= EVERYTHING ? `Everything on ${on} comes off.` : `${p.upTo} ${p.upTo === 1 ? "comes" : "come"} off ${on}.`;
+        // What is laid on it goes, and the step asks what it did: never the pencil and never a signed number, which are what
+        // it asks. Regression (a player at the Ball, 2026-12-25): "takes 1 off" the step was read as one symbol less to pay.
+        const gone = p.upTo === undefined ? null : p.upTo < EVERYTHING ? p.upTo : p.back! > 0 ? p.back! : "all";
+        const off = gone === null ? null : `${capitalize(empties(p.upTo!, `"${step?.name ?? p.name}"`))}.`;
         const line = [...(off === null ? [] : [off]), ...(off !== null && own === 0 && !turned(p, step) ? [] : [said + counts])].join(" ");
         // Yellow is for what he does for you: a step that asks more, or loses what stands on it, is against you.
-        const chip = plain((own ?? 0) > 0 || p.upTo !== undefined ? "harm" : "case", p.upTo !== undefined ? (p.upTo < EVERYTHING ? signed(-p.upTo) : p.back! > 0 ? signed(-p.back!) : "all") : own === null || own === 0 ? null : signed(own), { title: `${i.name} · Rewrite`, line });
+        const chip = plain((own ?? 0) > 0 || gone !== null ? "harm" : "case", gone !== null ? `${gone}` : own === null || own === 0 ? null : signed(own), { title: `${i.name} · ${gone !== null ? "Empties circles" : "Rewrite"}`, line });
         out.push(turned(p, step) && to?.goal === "symbols" ? { ...chip, takes: to.accepts } : chip);
         break;
       }
@@ -465,9 +473,14 @@ export function tellChip(tell: TellView, comes: TellComes = "turn"): Chip {
  * drawn, so the Rewrite wears its pencil and its "+1".
  */
 export function tellChips(tell: TellView, ctx: IntentContext, comes: TellComes = "turn"): Chip[] {
-  if (tell.onIn.length === 0) return [tellChip(tell, comes)];
-  const asTheyCome: IntentView = { action: "on_in" as IntentView["action"], name: "As they come in", text: tell.text, hesitate: false, nothing: null, parts: tell.onIn };
-  return [tellChip(tell, comes), ...intentChips(asTheyCome, { ...ctx, actor: null })];
+  return [tellChip(tell, comes), ...onInChips(tell, ctx)];
+}
+
+/** What a wave does as it first comes in, each part as an intent's. */
+function onInChips(wave: { readonly text: string; readonly onIn?: readonly PartView[] }, ctx: IntentContext): Chip[] {
+  if (wave.onIn === undefined || wave.onIn.length === 0) return [];
+  const asTheyCome: IntentView = { action: "on_in" as IntentView["action"], name: "As they come in", text: wave.text, hesitate: false, nothing: null, parts: wave.onIn };
+  return intentChips(asTheyCome, { ...ctx, actor: null });
 }
 
 /**
@@ -502,11 +515,11 @@ export function calledChips(c: CalledIn): Chip[] {
   return [door, ...hits.values()];
 }
 
-/** At the door, once one blow can clear the room: whom to beat (none: a card that fells everybody), and who comes in as he falls. */
-export function fallChips(c: IfClearedView, last: string | null): Chip[] {
+/** At the door, once one blow can clear the room: whom to beat (none: a card that fells everybody), who comes in as he falls, and what they do as they come. */
+export function fallChips(c: IfClearedView, last: string | null, ctx: IntentContext): Chip[] {
   const tip: TipWords = { title: `${c.text.slice(0, 1).toUpperCase()}${c.text.slice(1)}`, line: c.then === "again" ? "They come back each time nobody is left standing." : "They come in as soon as nobody is left standing.", page: "t:wave" };
   const who: Chip = { family: "none", sym: "fist", times: null, n: null, byThen: null, nothing: false, riders: [], faces: last === null ? [] : [last], tip, hit: null };
-  return [who, { ...aimChip(c), tip }];
+  return [who, { ...aimChip(c), tip }, ...onInChips(c, ctx)];
 }
 
 /** Over whoever you have pinned it on (Pin It on Him): what he is worth to the case, by the card held out where `now`. */

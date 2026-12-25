@@ -21,7 +21,7 @@ export const dunphys: Fight = {
   case: {
     id: CASE, name: "The Back Room at Dunphy's", act: 1, tier: "normal", street: false,
     grows: GROWS,
-    mech: says(["End a turn with cards left in your hand that cost his number or more, and you clean him out. His number drops by 1 every turn.", `It starts at ${NUMBERS[0]} and stops at ${NUMBERS.at(-1)}.`], "Your unused cards are your hand", { pic: "hand" }, {
+    mech: says(["End a turn with cards left in your hand that together cost his number or more, and you clean him out. His number drops by 1 every turn.", `It starts at ${NUMBERS[0]} and stops at ${NUMBERS.at(-1)}.`], "Your unused cards are your hand", { pic: "hand" }, {
       rule: { id: "his_number", who: SILK, step: TABLE, to: rewritten("Open his cash drawer", [symbols(5, "lens", "key")]), numbers: NUMBERS },
     }),
     place: { plate: "bg/case/the_back_room_at_dunphys", mirror: false, ways: [] },

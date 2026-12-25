@@ -214,7 +214,8 @@ export function evalCount(es: EncSim, c: Count, ctx: EffectCtx): number {
     case "enemies":
       return enc.enemies.length;
     case "beaten":
-      return c.only === "down" ? enc.defeated.filter((d) => d.left !== true).length + (enc.down ?? []).length : enc.defeated.length;
+      if (c.only === undefined) return enc.defeated.length;
+      return enc.defeated.filter((d) => d.left !== true || (c.only === "everDown" && d.fell === true)).length + (enc.down ?? []).length + (c.only === "everDown" ? enc.enemies.filter((e) => e.falls !== undefined).length : 0);
     case "litWindows":
       return windowsLit(caseDef(es.game.content, enc.caseId), enc.progress).filter((lit) => lit).length;
     case "topCost": {
@@ -287,7 +288,8 @@ export function evalCondition(es: EncSim, cond: Condition, ctx: EffectCtx): bool
     case "targetAtMost":
       return es.enc.enemies.some((e) => e.uid === ctx.target && e.hp <= evalAmount(es, cond.health, ctx));
     case "targetHurt":
-      return es.enc.enemies.some((e) => e.uid === ctx.target && e.hp * 2 <= e.maxHp);
+      // One your card has just put down has none left, and what it still does to him goes to the next (ops/damage.ts `reaimed`).
+      return ctx.target !== null && es.enc.enemies.every((e) => e.uid !== ctx.target || e.hp * 2 <= e.maxHp);
     case "targetAboutToAttack":
       return es.enc.enemies.some((e) => e.uid === ctx.target && aboutToAttack(es, e) === cond.is);
     case "subjectHas": {

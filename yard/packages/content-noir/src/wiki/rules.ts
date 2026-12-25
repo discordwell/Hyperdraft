@@ -61,7 +61,7 @@ export const playerRules: Readonly<Record<number, string>> = {
   31: "Only the steps of the open beat can take progress.",
   32: "A symbol step asks for a number of symbols and lists the ones it accepts, such as \"2 of lens or book\".",
   33: "When a beat's last step fills, the rest of your symbols, and any held, go to the next beat.",
-  34: "Progress on a step stays until the case ends, unless something takes it off.",
+  34: "Progress on a step stays until the case ends, unless something empties it.",
   35: "A Defeat step or way fills when its beat is open and the one enemy it names has been defeated, before or after the beat opened.",
   37: "A step with two ways, such as \"Defeat the Ragpicker, or 3 of lips or book\", fills when either is complete. One way is always symbols.",
   38: "**Fill N** puts N wilds on the case at once, placed like spent symbols. A Fill as your turn ends and before your symbols are placed (rule 21) adds its wilds to them. One as the case starts, where more than one step could take it, waits for the first card you play or for that.",
@@ -108,7 +108,7 @@ export const playerRules: Readonly<Record<number, string>> = {
   188: "**Traits:** an enemy may carry a trait, such as *Amphibious* or *Diving Dress*, drawn where statuses sit. Its tooltip says what it means, and an effect that spares its bearers names them.",
 
   // Damage and statuses
-  64: "An attack is damage from an Attack card or from an enemy's attack intent. Damage from Skills, Habits, relics and the Scene is not an attack.",
+  64: "An attack is damage from an Attack card or from an enemy's attack intent. Damage from Skills, Habits, relics and the Scene is not an attack, nor a hit where a case speaks of one.",
   65: "Each hit of an attack starts from its number: add the attacker's Grit, multiply by 1.5 if the target is Exposed, multiply by 2/3 if the attacker is Shaken, round down, then the target's Block absorbs what it can.",
   66: "Damage that is not an attack is changed by no status, and Block absorbs it.",
   67: "Damage that hits several times works out each hit separately. Damage aimed at several enemies hits each of them, left to right, before its next hit.",
@@ -174,7 +174,7 @@ export const playerRules: Readonly<Record<number, string>> = {
   105: "A lead or case that reads a flag or the kit shows the change on the lead before you choose it, or, for a cold open or a boss, when the case starts.",
   // The kit (story v2 BUILD R4, rules 187 to 191 there; Her Mark stage 4, wave c, 2026-12-10): the next free numbers as
   // they landed, after the traits (188), in the plan's order; Act 1's two chalk steps named by their cases as the game
-  // shows them (the steps' own names say "mark", which the interface's words keep for the title: vocab-text.test.ts).
+  // shows them (the steps' own names say "mark", which the interface's words keep for the title).
   189: "**The kit:** in the last act you keep a kit of ritual pieces: the book, and at most three pieces of the other kinds (bell, candle, chant and chalk), each named for where it came from. A piece leaves the kit only by rule 191.",
   190: "Act 1's optional step in The Jungle Under the Viaduct or in Chalk on the Water Tower puts the chalk in the kit as the last act starts; the midpoint gives the book; and a case that shows a find gives its piece as it closes if the kit lacks that kind and holds fewer than three pieces besides the book, and otherwise pays $15.",
   191: "A hard case's piece replaces the piece of its kind. If the kit holds three pieces of other kinds besides the book, you choose which of the four stays behind; leaving the new one pays $15.",
