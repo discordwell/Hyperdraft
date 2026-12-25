@@ -41,7 +41,7 @@ function Thing(props: { readonly of: EventCost | EventGain; readonly gets: boole
   const face = cardFace(cardId("card" in of ? of.card : of.curse));
   if (face === null) return null;
   // On a phone a card is its name and its words: two whole ones do not go under each other.
-  return phone ? <span style={{ ...words, maxWidth: 200, textAlign: "left" }}><b>{face.title}</b><span data-words="rules" style={{ display: "block", fontSize: "var(--fs-sm)" }}>{saidText(wordsOf(face), glyphs)}</span></span> : <Card face={face} w={112} h={156} zone="event" tips kindWord={false} />;
+  return phone ? <span style={{ ...words, maxWidth: 200, textAlign: "left" }}><b>{face.title}</b><span data-words="rules" style={{ display: "block", fontSize: "var(--fs-sm)" }}>{saidText(wordsOf(face), glyphs)}</span></span> : <Card face={face} w={128} h={178} zone="event" tips kindWord={false} />;
 }
 
 function Choice(props: { readonly choice: EventChoice; readonly actionKey: string | null; readonly phone: boolean }) {

@@ -259,7 +259,7 @@ export function Roofs(props: RoofsProps) {
   // Each stands before the house he is at, under its window, where he covers the least of what is looked at.
   const spot = (a: At, w0: number, h0: number, offs: readonly (readonly [number, number])[]): { readonly x: number; readonly y: number } => offs.map(([dx, dy], i) => { const x = Math.min(w - w0 / 2 - 4, Math.max(w0 / 2 + 4, a.x + dx * a.s)), y = a.y + dy * a.s; return { x, y, bad: tells.reduce((n, t) => n + shared(t, { x: x - w0 / 2, y: y - h0, w: w0, h: h0 }), 0) + i }; }).reduce((a, b) => (b.bad < a.bad ? b : a));
   const sl = (hereAt === null ? 0.72 : 0.5 * DEEP[hereAt.row]) * l.s, long = sleighLong(pulls.length) * sl, tallest = 60 * sl;
-  const slAt = hereAt === null ? { x: w * 0.075, y: h * 0.17 + 62 * sl * Math.max(0.6, ...pulls.map(pullerSize)) } : ((p) => ({ x: p.x - long / 2 + 57 * sl, y: p.y }))(spot(hereAt, long, tallest, [[0, 16], [14, 16], [-14, 16], [28, 18], [-28, 18], [44, 20], [-44, 20]]));
+  const slAt = hereAt === null ? { x: w * 0.075, y: h * (props.phone ? 0.2 : 0.17) + 62 * sl * Math.max(0.6, ...pulls.map(pullerSize)) } : ((p) => ({ x: Math.max(74 * sl, p.x - long / 2 + 57 * sl), y: p.y }))(spot(hereAt, long, tallest, [[0, 16], [14, 16], [-14, 16], [28, 18], [-28, 18], [44, 20], [-44, 20]]));
   const high = 92 * (his === undefined ? l.s : l.at(his.id).s), kAt = his === undefined ? { x: Math.max(14, w * 0.014), y: l.ground(3)(0) + 26 * l.s } : ((c) => spot(l.at(his.id), high * 0.33, high, [[-c.w / 2 - 12, 8], [c.w / 2 + 12, 8], [-c.w / 2 - 20, 14], [c.w / 2 + 20, 14]]))(houseOf(his.id));
   const until = (s: MapStopFacts): number => { const me = l.at(s.id); return Math.min(...map.stops.map((o) => { const at = l.at(o.id), f = frameOf(o.id, placeOf(o.kind)); return at.row > me.row && Math.abs(at.x - me.x) < (f.wide / 2 + 18) * at.s ? at.y - f.tall * at.s : Infinity; })); };
   const paths = map.paths.map(([a, b]) => {
@@ -285,8 +285,8 @@ export function Roofs(props: RoofsProps) {
       <Snow size={size} n={Math.round((w * h) / 15000)} falls={props.moves} />
       <Sheet size={size}>
         <Hill size={size} row={0} y={l.ground(0)} />
-        {/* The last house of the round, far over the hill: its window never goes out. */}
-        <g transform={`translate(${n1(w * 0.968)} ${n1(l.ground(0)(w) + 4)}) scale(${n1(l.s * 62) / 100})`}><House seed="the last house" cut={{ shape: 0, w: 84, wall: 50, roof: 48, chimney: -1 }} row={0} light="lit" /></g>
+        {/* The last house of the round, far over the hill: its window never goes out. In the last act he stands before it. */}
+        {props.act < 4 && <g transform={`translate(${n1(w * 0.968)} ${n1(l.ground(0)(w) + 4)}) scale(${n1(l.s * 62) / 100})`}><House seed="the last house" cut={{ shape: 0, w: 84, wall: 50, roof: 48, chimney: -1 }} row={0} light="lit" /></g>}
         {firs.filter((f) => f.row === 0).map((f) => <Fir key={f.k} x={f.x} y={l.ground(0)(f.x) + 16 * u} s={f.s} row={0} seed={`a${f.k}`} />)}
         <Hill size={size} row={1} y={l.ground(1)} />
         {firs.filter((f) => f.row === 1).map((f) => <Fir key={f.k} x={f.x} y={l.ground(1)(f.x) + 30 * u} s={f.s} row={1} seed={`b${f.k}`} />)}
