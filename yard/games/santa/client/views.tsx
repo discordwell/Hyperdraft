@@ -160,7 +160,7 @@ function Reward(props: Dressed) {
   const keep = (relic: string) => legal.find((l) => l.action.t === "takeRelic" && l.action.relic === relic)?.key ?? null;
   const choice = o?.screen.view === "reward" ? o.screen.choice : null;
   const relics = choice === null ? [] : relicsOffered(choice);
-  if (isStable(relics)) return <><StablePage {...placeAt(props)} moves={moves(levelOf(props.model.shell.settings.motion))} of={relics.map((r) => ({ id: r.relic, name: r.name, text: r.text, key: keep(r.relic) }))} none={legal.find((l) => l.action.t === "leaveRelic")?.key ?? null} again={nightOf(o).pulls !== null} /><Bar {...props} /></>;
+  if (isStable(relics)) return <><StablePage {...placeAt(props)} moves={moves(levelOf(props.model.shell.settings.motion))} of={relics.map((r) => ({ id: r.relic, name: r.name, text: r.text, key: keep(r.relic) }))} none={legal.find((l) => l.action.t === "leaveRelic")?.key ?? null} again={nightOf(o).pulls.length > 0} /><Bar {...props} /></>;
   const now = sleeperOf(props.model), here = o?.run.map?.at ?? null, lit = now === null, after = here === null ? null : nightOf(o).at(here);
   const at = now ?? (after === null ? null : { who: after, sack: 0 }), skip = legal.find((l) => l.action.t === "skipCard" || l.action.t === "leaveRelic")?.key ?? null;
   if (at !== null && choice !== null && (choice.choice === "card" || relics.length > 0))
@@ -175,7 +175,7 @@ function Reward(props: Dressed) {
     <>
       <TablePage {...placeAt(props)} region="reward">
         <div className="col" style={{ alignItems: "center", gap: props.box.form === "phone" ? 8 : 24 }}>
-          <Heading>{choice?.choice === "card" ? "Take a card" : "Take one"}</Heading>
+          <Heading>{choice?.choice === "card" ? "Take a card" : relics.length === 1 ? "You found this" : "Take one"}</Heading>
           {choice?.choice === "card" && <Offered w={props.box.form === "phone" ? 134 : 200} cards={choice.options.map((f, i) => ({ face: f, key: take(f.card), uid: 1000 + i }))} />}
           {relics.length > 0 && (
             <div data-region="options" className="row" style={{ gap: 18, alignItems: "stretch", justifyContent: "center", flexWrap: "nowrap" }}>
