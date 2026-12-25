@@ -25,7 +25,7 @@ const wins = (s: State): State => (s.over !== null ? s : press(s, `grab:a0:${s.f
 /** The same, once the other hand has grabbed the ship too, if it can. */
 const both = (s: State): State => { const key = `grab:a1:${s.foes[0]?.id}`; return wins(s.over === null && allowed(s, key) ? press(s, key) : s); };
 
-it("no hand keeps more past the fight for two turns more in it, wherever it lies and whatever it holds", () => {
+it("no hand keeps more past the fight for two turns more in it, nor for a container not thrown, wherever it lies and whatever it holds", () => {
   const more: string[] = [];
   for (const hand of every) for (const rank of ["fight", "hard"] as const) {
     const lies: Readonly<Record<string, State>> = {
@@ -40,6 +40,9 @@ it("no hand keeps more past the fight for two turns more in it, wherever it lies
         const it = beyond(kept(win(stayed)), kept(win(s)));
         if (it.length > 0) more.push(`${hand} on a ${rank} ship, ${how}${what}: ${it.join(", ")}`);
       }
+      // A container that she throws in the turn in which the last ship breaks comes back to her, once: nobody waits a turn to win without it.
+      const back = allowed(s, "throw:c0:f1") ? resultOf(K, wins(press(s, "throw:c0:f1"))).containers : 1;
+      if (back !== 1) more.push(`${hand} on a ${rank} ship, ${how}: thrown, ${back} come back`);
     }
   }
   expect(more).toEqual([]);
