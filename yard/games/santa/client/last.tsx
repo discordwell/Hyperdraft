@@ -110,17 +110,23 @@ function Links({ n, r }: { readonly n: number; readonly r: number }) {
 }
 
 /** In the row of the limit, in place of the clock that makes it whole: with the chain round it, and what it gives the next three times. */
-export function LastClock({ last, turn, resetsIn, h }: { readonly last: Last; readonly turn: number; readonly resetsIn: number; readonly h: number }) {
+export function LastClock({ last, turn, resetsIn, h, phone }: { readonly last: Last; readonly turn: number; readonly resetsIn: number; readonly h: number; readonly phone: boolean }) {
   const [next, then, after] = last.gives, when = resetsIn <= 1 ? "next turn" : `in ${resetsIn} turns`, chain = last.has.includes("chain"), size = h * (chain ? 0.98 : 0.94);
   const tip = useTip({ title: `The clock gives ${next} ${when}`, line: `He is sitting on it. After that it gives ${then}, then ${after}.${last.has.includes("basket") ? " What it keeps back goes into his basket." : ""}${chain ? ` Each link holds back 1: ${last.links} ${last.links === 1 ? "is" : "are"} on it${last.more > 0 ? `, and he adds ${last.more} before the reset` : ""}. Every blow that hits him breaks one, and a present breaks them all.${last.has[0] === "chain" ? ` On the dry turn each still there hits you for ${last.hits} more.` : ""}` : ""} A present is whole every time.` });
+  const bar = <i aria-hidden="true" style={{ width: 3, height: h * (phone ? 0.44 : 0.56), flex: "none", background: c("mid") }} />;
   return (
     <span {...tip} data-region="last-clock" role="img" aria-label={`The clock gives ${next} ${when}, then ${then}, then ${after}`} className="row" style={{ gap: h * 0.2, alignItems: "center", flexWrap: "nowrap", color: c("snow"), ...(chain ? { marginLeft: h * 0.3 } : {}) }}>
       <span style={{ position: "relative", width: size, height: size, flex: "none", ...(chain ? { marginRight: h * 0.3 } : {}) }}>
         <Clock turn={turn} left={resetsIn} size={size} />
         {chain && <svg width={size} height={size} viewBox={`${-size / 2} ${-size / 2} ${size} ${size}`} aria-hidden="true" style={{ position: "absolute", inset: 0, overflow: "visible" }}><Links n={last.links} r={size * 0.6} /></svg>}
       </span>
-      <span style={{ display: "grid", lineHeight: 1, whiteSpace: "nowrap" }}><span style={{ fontSize: Math.max(12, h * 0.29), fontWeight: 600 }}>{when} it gives</span><span className="display" style={{ display: "flex", alignItems: "center", gap: h * 0.12, fontSize: h * 0.56, lineHeight: 0.95, color: next === 0 ? c("snow") : c("light") }}>{next}<LimitStrip left={next} of={10} h={Math.max(9, h * 0.26)} style={{ padding: 0 }} /></span></span>
-      <span className="display" style={{ display: "grid", gridAutoFlow: "column", alignItems: "center", gap: h * 0.16, fontSize: h * 0.5, lineHeight: 1, color: c("ice") }}><i aria-hidden="true" style={{ width: 3, height: h * 0.56, background: c("mid") }} />{then}<i aria-hidden="true" style={{ width: 3, height: h * 0.56, background: c("mid") }} />{after}</span>
+      {/* On the phone the menu begins where the windows would: the three numbers stand in one row under the words. */}
+      {phone
+        ? <span style={{ display: "grid", lineHeight: 1, whiteSpace: "nowrap" }}><span style={{ fontSize: 12, fontWeight: 600 }}>{when}</span><span className="display" style={{ display: "flex", alignItems: "center", gap: 5, fontSize: h * 0.52, lineHeight: 0.95, color: c("ice") }}><span style={{ color: next === 0 ? c("snow") : c("light") }}>{next}</span>{bar}{then}{bar}{after}</span></span>
+        : <>
+          <span style={{ display: "grid", lineHeight: 1, whiteSpace: "nowrap" }}><span style={{ fontSize: Math.max(12, h * 0.29), fontWeight: 600 }}>{when} it gives</span><span className="display" style={{ display: "flex", alignItems: "center", gap: h * 0.12, fontSize: h * 0.56, lineHeight: 0.95, color: next === 0 ? c("snow") : c("light") }}>{next}<LimitStrip left={next} of={10} h={Math.max(9, h * 0.26)} style={{ padding: 0 }} /></span></span>
+          <span className="display" style={{ display: "grid", gridAutoFlow: "column", alignItems: "center", gap: h * 0.16, fontSize: h * 0.5, lineHeight: 1, color: c("ice") }}>{bar}{then}{bar}{after}</span>
+        </>}
     </span>
   );
 }
