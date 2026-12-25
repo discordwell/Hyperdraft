@@ -35,6 +35,19 @@ describe("a figure's shadow on the stage drawn without WebGL", () => {
   });
 });
 
+describe("one that lies on the stage drawn without WebGL", () => {
+  // Regression (the look at the won fight, 2026-12-24): what struck it was left out with all of the drawing above a line.
+  it("is drawn without the outline of what struck it, on the side it is painted on", () => {
+    const hole = (drawnFacing: "left" | "right", faces: "left" | "right"): string => {
+      const fallen: StageScene = { ...scene, figures: [{ ...scene.figures[0]!, faces, kind: "down", lies: { turn: 0, foot: 0.5, from: -0.5, to: 0.5, cut: [0.1, 0, 0.4, 0, 0.4, 0.3] } }] };
+      const m = renderToStaticMarkup(createElement(StageFallback, { scene: fallen, table: base, art: { ...art, drawnFacing: () => drawnFacing }, tokens: tinySkin.tokens.stage }));
+      return /clip-path:polygon\(evenodd, (?:-?\d+% -?\d+%, ){5}(\S+ \S+),/.exec(m)?.[1] ?? m;
+    };
+    expect([hole("left", "left"), hole("left", "right")]).toEqual(["10.00% 0.00%", "10.00% 0.00%"]);
+    expect([hole("right", "left"), hole("right", "right")]).toEqual(["90.00% 0.00%", "90.00% 0.00%"]);
+  });
+});
+
 describe("a figure's size on the stage drawn without WebGL", () => {
   const f = { feet: { x: 500, y: 300 }, height: 40 };
 

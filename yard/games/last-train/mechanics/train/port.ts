@@ -46,6 +46,7 @@ import {
   loseBlock,
   loseHp,
   moveAfter,
+  movesNow,
   realHp,
   showsNext,
   shuffleIn,
@@ -55,6 +56,7 @@ import {
   toExhausted,
   toHandOrDiscard,
   wordsOf,
+  wouldFell,
 } from "../../../../packages/core/src/index.ts";
 import type { Act, Bolted, By, Drew, FoeView, HandCard, Hears, StandingName, TrainCtx, TrainPort, TrainState, Word } from "../types.ts";
 import { TRAIN, at, carsNamed, flatActs, hearsOf } from "../types.ts";
@@ -93,21 +95,24 @@ let readingBlow = false;
 /** Set while `foes` reads whether an intent is hidden: the module's `intentHidden` may read the port again. */
 let readingIntents = false;
 
-/** The flatcars an enemy's shown intent names now; none while it is hidden or hesitates. `foes`: the board. */
-function namesOf(es: EncSim, e: EnemyState, ctx: TrainCtx, foes: readonly FoeView[]): number[] {
-  if (e.intent === null || e.intent.hesitate) return [];
+/** The flatcars an enemy's shown intent names now; null for one that goes for no carriage, and while it is hidden or hesitates. `foes`: the board. */
+function namesOf(es: EncSim, e: EnemyState, ctx: TrainCtx, foes: readonly FoeView[]): number[] | null {
+  if (e.intent === null || e.intent.hesitate) return null;
   if (!readingIntents) {
     readingIntents = true;
     try {
-      if (intentHidden(es, e.uid)) return [];
+      if (intentHidden(es, e.uid)) return null;
     } finally {
       readingIntents = false;
     }
   }
   const action = actionDef(enemyDef(es.game.content, e.enemy).pattern, e.intent.action);
   const out = new Set<number>();
+  let asks = false;
   const add = (f: number | null | undefined): void => {
-    if (f !== null && f !== undefined) out.add(f);
+    if (f === undefined) return;
+    asks = true;
+    if (f !== null) out.add(f);
   };
   const walk = (effect: typeof action.effect): void => {
     for (const op of effect) {
@@ -123,7 +128,7 @@ function namesOf(es: EncSim, e: EnemyState, ctx: TrainCtx, foes: readonly FoeVie
     }
   };
   walk(action.effect);
-  return [...out].sort((a, b) => a - b);
+  return asks ? [...out].sort((a, b) => a - b) : null;
 }
 
 /** The board's foes. */
@@ -134,7 +139,7 @@ function foesOn(es: EncSim): FoeView[] {
     if (e.hp <= 0) continue;
     const d = foeDataOf(es.game, e.enemy);
     const flagged = status !== null && ((e.statuses as StatusStacks)[status] ?? 0) > 0;
-    views.push({ uid: e.uid, key: e.enemy, hp: e.hp, maxHp: e.maxHp, at: d?.at ?? "alongside", role: d?.role ?? null, inWay: d?.inWay === true, flagged, ...(d?.flees === true ? { flees: true as const } : {}) });
+    views.push({ uid: e.uid, key: e.enemy, hp: e.hp, maxHp: e.maxHp, at: d?.at ?? "alongside", role: d?.role ?? null, inWay: d?.inWay === true, flagged, ...(d?.flees === true ? { flees: true as const } : {}), ...(e.justIn || e.moved === true ? { moved: true as const } : {}) });
   }
   return views;
 }
@@ -142,14 +147,17 @@ function foesOn(es: EncSim): FoeView[] {
 /** The flatcars the foes' shown intents name (types.ts `carsNamed`) on a train `s`: the fight's own, or one with the laid cards coupled on. */
 export function carsAimed(es: EncSim, s: TrainState): number[] {
   const { port } = ctxOf(es, s);
-  return carsNamed({ foes: port.foes, names: (foe) => namesBy(es, s, foe) });
+  return carsNamed({ foes: port.foes, names: (foe) => namesBy(es, s, foe) ?? [] });
 }
 
-/** The flatcars one foe's shown intent names on a train `s`: none while it is hidden, for a card that counted them would tell it, and the forecast (forecast.ts), which leaves it out, could not say what that card gives. */
-function namesBy(es: EncSim, s: TrainState, foe: number): number[] {
+/** The flatcars one foe's shown intent names on a train `s`, null for one that goes for no carriage; null while it is hidden too, for a card that counted them would tell it, and the forecast (forecast.ts), which leaves it out, could not say what that card gives. */
+function namesBy(es: EncSim, s: TrainState, foe: number): number[] | null {
   const e = enemyByUid(es, foe as EnemyUid);
-  return e === null || e.hp <= 0 || intentHidden(es, e.uid) ? [] : namesOf(es, e, asItFinds(es, { s, port: portOf(es), ...tablesOf(es) }, foe), foesOn(es));
+  return e === null || e.hp <= 0 || intentHidden(es, e.uid) ? null : namesOf(es, e, asItFinds(es, { s, port: portOf(es), ...tablesOf(es) }, foe), foesOn(es));
 }
+
+/** Whether a foe that stands means to go for a carriage and finds none on a train `s` as it is: a saw, where nobody has Highballed. */
+export const findsNone = (es: EncSim, s: TrainState, foe: number): boolean => namesBy(es, s, foe)?.length === 0;
 
 /** The train as a foe finds it when it moves: each before it that climbs on this turn stands on its carriage by then. Regression: of two that climbed on together both wore the brackets of one carriage, and the second took another. */
 function asItFinds(es: EncSim, ctx: TrainCtx, foe: number): TrainCtx {
@@ -253,7 +261,7 @@ export function portOf(es: EncSim): TrainPort {
     foes: () => foesOn(es),
     names: (foe) => {
       const s = trainIn(es);
-      return s === null ? [] : namesBy(es, s, foe);
+      return s === null ? [] : (namesBy(es, s, foe) ?? []);
     },
     shown: (foe) => placeOf(foe, enemyByUid(es, foe as EnemyUid)?.intent?.action),
     next: (foe) => placeOf(foe, moveAfter(es, foe as EnemyUid, { again: trainIn(es)?.again?.[String(foe)] ?? 0 }) ?? undefined),
@@ -375,6 +383,9 @@ export function portOf(es: EncSim): TrainPort {
       return intent === null || intent.hesitate ? null : intent.action;
     },
     showsNext: (foe, moves, turns) => showsNext(es, foe as EnemyUid, moves as readonly ActionId[], turns),
+    movesNow: (foe) => movesNow(es, foe as EnemyUid),
+    fells: (foe, n, by, attack, most) => wouldFell(es, sourceOf(by, attack), foe as EnemyUid, n, attack, most),
+    bares: (foe) => void loseBlock(es, enemy(foe), Infinity),
     addFoe: (key, hp) => {
       const id = enemyId(key);
       return addEnemy(es, id, { origin: arrivalOrigin(es, id), cast: null, ownStep: null, from: null, hp });

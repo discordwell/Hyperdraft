@@ -102,6 +102,15 @@ describe("the moon behind him", () => {
     }
   });
 
+  // Regression (a stranger's look, 2026-12-24): the run that fells him after a dark turn was seen to hit him in the dark for
+  // three seconds, beside a sign that said ×0: whoever is down as the step ends was given no next light.
+  it("comes on after a dark turn for the run that fells him too", () => {
+    const { laid } = played(night(3, ["headbutt", "headbutt", "headbutt"], 4), "endTurn:");
+    const struck = laid.filter((c) => c.beats.some((b) => b.beat === "hit" && b.who === HIM));
+    expect(struck.map((c) => c.light)).toEqual(struck.map(() => 1));
+    expect(struck.length).toBeGreaterThan(0);
+  });
+
   it("is what the shadow he throws is by, and that goes to what he bites: the back carriage in the dark, and then the engine", () => {
     const shades = [0, 1, 2].map((n) => sceneries(played(night(n), "endTurn:").laid, (c) => c.startsWith("shade:")).map((b) => [b.cue, b.n]));
     expect(shades).toEqual([[["shade:0:1", 2]], [["shade:1:1", 0]], [["shade:2:1", 0]]]);
@@ -163,6 +172,21 @@ describe("at half his health", () => {
       const said = enemyPlate(plate(m), null, false, [], shownAhead(m, { on: "lever", notch, turn: 3 }, null));
       expect([said.after?.hp ?? said.hp, plate(modelOf(step(s, key).state)).hp], notch).toEqual([left, left]);
     }
+  });
+});
+
+describe("the moon that comes, on his sign", () => {
+  // Regression (a stranger's look, 2026-12-24): beside a plate that said he would be at half his health, his sign promised
+  // the full moon, and dark it was.
+  it("is the one the turn as it is laid out brings: dark where that takes him to half his health, by the lever or by the pass after it", () => {
+    const NEXT = ["dark, and nothing can hurt him", "half full", "full, and he takes double"];
+    for (const [over, light] of [[1, 0], [3, 0], [100, 2]] as const)
+      for (const [notch, key] of [["end", "endTurn:"], ["highball", "endTurn::hb"]] as const) {
+        const s = night(1, ["headbutt", "brace"], 800 + over), m = modelOf(s);
+        const said = badgeOf(m.obs!.fight!.foes["devil_moon"], false, shownAhead(m, { on: "lever", notch, turn: 2 }, null))!.rules.join("\n");
+        expect(said, `${over} over half, ${notch}`).toContain(`Next turn it is ${NEXT[light]}.`);
+        expect(lampOf(modelOf(step(s, key).state)).light, `${over} over half, ${notch}`).toBe(light);
+      }
   });
 });
 
