@@ -70,6 +70,8 @@ import type { Dress } from "./dress.tsx";
 import type { Arrival, BeastObs, CageThing, CageTold, CageTurn, CageView, CardPick, Fallen, FoeSign, GlyphName, Layout, LayoutOf, LostBy, Model, SceneOf, ThingAfter, ThingStand, PlayPreview } from "./shape.tsx";
 import { ART, HERO, SCENE_FIGURE, dueOf, handUp, thingFigure } from "./shape.tsx";
 import { fallenColumn, fallenFigures, fallenLaid } from "./fallen.tsx";
+import { levelOf } from "../../../packages/shell/src/stage/level.ts";
+import { opensShot } from "./last-opens.ts";
 import { CAGE_BODY, HAND_ON, HUDDLE, backFirst, cageLeast, cagedLines, halfIn, barsRound, cellReach, closesUp, gapStand, inRanks, lastRoom, rowRoom, sharesOf } from "./shares.ts";
 import type { PhoneFightLayout } from "./phone/fight.tsx";
 import { INTENT_H as PHONE_INTENT_H, GAP as PHONE_GAP, heldFace, phoneFightLayout } from "./phone/fight.tsx";
@@ -958,7 +960,7 @@ export function layoutFrom(i: LayoutInput, closed = 0): FightLayout {
     bandTop,
     ground,
     ...(furnace === null ? {} : { furnace }),
-    ...(gapAt === undefined ? {} : { gapAt }),
+    ...(gapAt === undefined ? {} : { gapAt: overItsEye(stage) }),
     hero: { figure: HERO, box: boxOf(hero, 0.32) },
     heroPlate,
     cage,
@@ -1457,6 +1459,9 @@ export function sceneWith(dress: Dress | null): SceneOf {
   };
 }
 
+/** Where the sign of SCP-3125's field stands: over the eye that is in the dark behind the gap (skin/whole-now.ts `BEHIND_THE_GAP`). */
+export const overItsEye = (stage: Rect): Point => ({ x: stage.x + stage.w / 2, y: stage.y + stage.h * 0.165 });
+
 /** One the card held would let in, dark where it will stand: a figure of its own, so that whoever then comes walks in from the side everybody comes in from. */
 export const expectedFigure = (uid: number): FigureId => `expected:${thingFigure(uid)}`;
 
@@ -1465,8 +1470,11 @@ const PIZZA = { before: 0.42, tall: 0.42 };
 const pizzaBoxAt = (s: Stand, uid: number, local: (p: Point) => Point): StageFigure => ({ id: `pizza:${uid}`, art: PIZZA_BOX, faces: "left", feet: ((p) => ({ x: p.x - PIZZA.before * s.height, y: p.y + 1 }))(local(s.feet)), height: PIZZA.tall * s.height, weight: "small", kind: "bystander", dark: false });
 
 /** The cut the fight's stage stands in, while a scene of the last room's script is told (script-shots.ts), or null. */
-export function fightCut(m: Model, l: Pick<FightLayout, "stage" | "stands">): Cut | null {
+export function fightCut(m: Model, l: Pick<FightLayout, "stage" | "stands" | "gapAt" | "window">): Cut | null {
   if (!ownStage()) return null;
+  // SCP-3125's second fight opens: the camera goes to its field's sign and then to him (last-opens.ts).
+  const opens = m.told?.opens;
+  if (opens !== undefined && levelOf(m.shell.settings.motion) !== "off") return { shot: opensShot(opens.on, l, "phone" in l ? 0.7 : 1, [...l.stands.keys()]), line: null };
   const at = placesOf(m).find((x) => x.enemy === AT_LAPTOP);
   return cutOf(m, l.stage, l.stands.get(HERO), at === undefined ? undefined : l.stands.get(thingFigure(at.uid)));
 }

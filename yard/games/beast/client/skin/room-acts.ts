@@ -1,8 +1,6 @@
 // What the figures of SCP-3125's room do as they come and go (2026-12-23), and who steps out of a cell back into the cage
 // (Group Photo, 2026-12-24), each a move of the figure's own (foe-acts.ts
-// `FoeAct`) in place of a walk to or from the room's edge: the star tears open down the wall, each spider comes out through
-// it legs first and lands at the end of the line, and the star closes behind the last. No three here: the beats read the
-// lengths too.
+// `FoeAct`) in place of a walk to or from the room's edge. No three here: the beats read the lengths too.
 
 import type { Aimed, FoeAct } from "./foe-acts.ts";
 import { ease, type FoePose, leap, swell, trip } from "./foe-pose.ts";
@@ -12,10 +10,7 @@ const { sin, max, min } = Math;
 /** How long SCP-3125 takes to unfold (asked for so, 2026-12-23: only when it is out do its plate, its sign and the hand come), in ms at Normal. */
 export const UNFOLDS = 900;
 
-/** When the crack has run down the wall and is torn open, in ms at Normal: the sound's own rip is there too (audio/patches.ts "star.tears"). */
-const RIPS = 460;
-/** When a spider is through, lets go of the star's edge and jumps, and when it lands ("spider.comes"). */
-const JUMPS = 360;
+/** When a limb of it that comes down has its fingers on the floor, in ms at Normal ("limb.comes"). */
 export const LANDS = 780;
 
 /** Ruth runs in with the laptop: when she is at her stool and hops on, sits, has put it down, and has the lid open ("ruth.runs"). */
@@ -123,43 +118,8 @@ export const ROOM_ACTS = {
   unfolds: { ms: UNFOLDS, aim: "none", at: (t): FoePose => ({ comes: t }) },
   // Ruth runs in from the room's edge with the laptop in her arms, hops on the stool, puts it down and opens it. Her desk stands still.
   runsIn: { ms: 1340, aim: "none", at: (t): FoePose => ({ comes: t }) },
-  // A crack runs down the wall from the top, shivers, and is torn wide.
-  tearsOpen: {
-    ms: 1100, aim: "none",
-    at: (t): FoePose => {
-      const crack = ease(t, 0, 300), rip = ease(t, RIPS, RIPS + 130);
-      const tall = max(0.01, crack * (1 + 0.12 * swell(t, RIPS, RIPS + 120, 760)));
-      return { tall, up: 1 - max(crack, 0.01), wide: 0.08 + 0.06 * Math.abs(sin(t / 17)) * (1 - rip) + 0.92 * rip + 0.34 * swell(t, RIPS, RIPS + 160, 760) - 0.09 * swell(t, 640, 800, 1060), across: 0.014 * sin(t / 11) * crack * (1 - ease(t, 620, 900)), tip: 0.05 * sin(t / 70) * swell(t, RIPS, 620, 1000) };
-    },
-  },
-  // It is pushed wide as something comes through.
-  yields: { ms: 700, aim: "none", at: (t): FoePose => ({ wide: 1 + 0.42 * swell(t, 0, 240, 700), tall: 1 + 0.07 * swell(t, 40, 260, 640), across: 0.01 * sin(t / 14) * swell(t, 0, 200, 520) }) },
-  // It is drawn shut to a line, and the line runs up the wall and is gone.
-  closesUp: {
-    ms: 760, aim: "none",
-    at: (t): FoePose => {
-      const shut = ease(t, 90, 340), gone = ease(t, 430, 720);
-      return { wide: 1 + 0.16 * swell(t, 0, 80, 200) - 0.95 * shut, tall: max(0.01, 1 - gone), up: 1 - max(0.01, 1 - gone), across: 0.012 * sin(t / 9) * swell(t, 280, 380, 520) };
-    },
-  },
-  // Its front legs are through first, then all of it hangs in the star, small; it jumps, and lands on its feet in its place.
-  comesOut: {
-    ms: 1040, aim: "on",
-    at: (t, to): FoePose => {
-      const from = to === null ? { x: 0, y: 0.7 } : { x: to.across, y: to.up + 0.36 * to.tall };
-      const out = ease(t, 0, JUMPS), jump = ease(t, JUMPS, LANDS);
-      const size = 0.1 + 0.34 * out + 0.56 * jump;
-      const lands = swell(t, LANDS - 10, LANDS + 60, 1040);
-      return {
-        across: from.x * (1 - jump),
-        up: from.y * (1 - jump) + leap(t, JUMPS, LANDS, 0.32),
-        tall: size * (1 - 0.3 * lands) * (1 + 0.14 * swell(t, JUMPS, 520, LANDS)),
-        wide: size * (0.55 + 0.45 * ease(t, 120, JUMPS + 120)) * (1 + 0.2 * lands),
-        comes: t,
-        tip: 0.32 * swell(t, JUMPS - 60, 500, LANDS),
-      };
-    },
-  },
+  // A limb comes down out of the dark over the gap where it will stand, its fingers shut, opens them, and is on the floor with all five at once (big/limb.ts).
+  comesDown: { ms: 1040, aim: "none", at: (t): FoePose => ({ comes: t }) },
   // On the script's last turn it loses its outline and falls apart where it hangs: its bones let go of one another, its black body drifts off, and nothing lands (big/spider.ts).
   goesOut: { ms: 760, aim: "none", at: (t): FoePose => ({ own: ease(t, 0, 700), up: 0.075 + 0.05 * ease(t, 0, 760), tall: 1 + 0.1 * swell(t, 0, 120, 420), wide: 1 - 0.08 * swell(t, 0, 90, 260) }) },
 } as const satisfies Readonly<Record<string, FoeAct>>;

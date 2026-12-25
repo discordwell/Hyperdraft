@@ -84,7 +84,7 @@ export function bedAt(o: BeastObs, m?: Pick<Model, "seam" | "scene" | "after" | 
 }
 
 /** Each of `Heard`'s, and how it sounds: a price counted, and a rod come down in its place, higher than the one before. */
-const HEARD: Readonly<Record<Heard["what"], BeastSound>> = { lands: "cage.rattle", shivers: "bars.shiver", counts: "price.counts", goes: "bars.taken", sits: "cell.sits", marks: "lens.lands", chalks: "day.chalk", lamps: "turn.lights", horn: "beast.honk", knocks: "lens.knock", rod: "bars.rod", betters: "card.better", winds: "tape.winds", halts: "tape.halts", ...AFTER_SOUND, ...SCRIPT_SOUND };
+const HEARD: Readonly<Record<Heard["what"], BeastSound>> = { lands: "cage.rattle", shivers: "bars.shiver", counts: "price.counts", goes: "bars.taken", sits: "cell.sits", marks: "lens.lands", chalks: "day.chalk", lamps: "turn.lights", horn: "beast.honk", knocks: "lens.knock", rod: "bars.rod", betters: "card.better", winds: "tape.winds", halts: "tape.halts", gives: "place.gives", ...AFTER_SOUND, ...SCRIPT_SOUND };
 
 /** The close is over and the script's last turn has begun, in a room with a spider still loose in it (2026-12-23: they thin, heard). */
 const theyThin = (m: Model): boolean => {
@@ -106,12 +106,14 @@ function stepHeard(from: Model, to: Model): readonly (SoundAsk & { readonly soun
 /** What the page itself makes heard: `Heard`'s, and the card held as it comes over what it can be played on. */
 function modelSound(from: Model, to: Model): (SoundAsk & { readonly sound: BeastSound }) | null {
   const heard = to.heard ?? null;
+  // The room of SCP-3125 is gone for so long, and every sound of it with it (gives-way.tsx).
+  if (heard?.what === "gives" && heard.n !== from.heard?.n) return { sound: "place.gives", dip: 60, dipFor: heard.step ?? 300 };
   if (heard !== null && heard.n !== from.heard?.n) return { sound: HEARD[heard.what], ...(heard.step === undefined ? {} : { rate: 2 ** (Math.min(12, 2 * heard.step) / 12) }) };
   // A page of cards to pick from is laid over the fight, and left with nothing taken the card is back in its place.
   const [was, now] = [listAsked(from.obs), listAsked(to.obs)];
   if (was === null && now !== null) return { sound: "card.draw", rate: 0.85 };
   if (was?.unplayed === true && now === null && to.obs?.screen.view === "encounter" && to.obs.screen.hand.some((c) => c.uid === was.by?.uid)) return { sound: "card.back" };
-  if (theyThin(to) && !theyThin(from)) return { sound: "spider.gone", rate: 0.7, gain: -5 };
+  if (theyThin(to) && !theyThin(from)) return { sound: "limb.gone", rate: 0.7, gain: -5 };
   return from.obs === to.obs && to.over != null && to.over !== from.over ? { sound: "card.over" } : null;
 }
 /** A card the pointer comes to ticks higher and softer than one held as it comes over a thing. */

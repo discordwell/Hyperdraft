@@ -45,7 +45,7 @@ import { look } from "../art.tsx";
 import { listAsked } from "../card-now.ts";
 import { Card, SignUntil, useCardPicture } from "../pictured.tsx";
 import { STRUCK, idleNow, mayBeMore, MoreSigns, StampsOver, asksOf, usePlateSigns, CagePairs, CagePlate, CageCounts, Count, DareChips, ForfeitFlies, EndGives, LandsOn, doorsTip, COSTS_NOTHING, END_TURN_WORDS, endWords, hitOnly, walksFree, CostsNothing, HOLD_WORDS, useEndGate, endLine, pricedEnd, EndCostWords, IN_THE_AIR, endsAir, EndsAsSaid, gateLit, gateUp, EXACT, heldOffLine, frightLine, playNow, pushOfLine, CLASS_NAME, FreeCards, FREE_TIP, NextUp, freeNow, nothingLeft, EndFace, signMarks, barsMore, Brink, takesHalf, useEndPointed, WARN, doorsOther } from "../cage.tsx";
-import { LastSigns } from "../last-signs.tsx";
+import { LastOpens, LastSigns } from "../last-signs.tsx";
 import { downTo, faceAcross, liesIn } from "../skin/pictures.ts";
 import { CHALK, HOLDS, PALETTE, READ, useLarger, withoutLoud } from "../skin.tsx";
 import { widthOf } from "../letters.ts";
@@ -109,6 +109,7 @@ import { landsAt, plateUnder, roomOf, thingAt } from "../aim.ts";
 import { CardArrow } from "../arrow.tsx";
 import { behindCount } from "../behind.ts";
 import { gameAt } from "../acts.ts";
+import { GivesWay } from "../gives-way.tsx";
 import { HisLights } from "../his-lights.tsx";
 import { Films } from "../filming.tsx";
 import { Lamps } from "../lamps.tsx";
@@ -408,7 +409,7 @@ export function PhoneFight(props: { readonly bits: PhoneFightBits }) {
     <div
       data-region="fight"
       data-form-phone=""
-      style={{ position: "absolute", inset: 0, userSelect: "none", WebkitUserSelect: "none", ...litBy(backdrop), ...inCut(cut) }}
+      style={{ position: "absolute", inset: 0, userSelect: "none", WebkitUserSelect: "none", ...litBy(backdrop), ...(m.told?.opens === undefined ? inCut(cut) : {}) }}
       onPointerDownCapture={() => void (heldOpen.current = false)}
       // A card picked is put back by a tap on whatever it can't go to (as asked, 2026-12-23); what is a control does its own.
       // A tap beside a thing the card can go to, or on its figure where a crowd's column is its line alone, is on that thing.
@@ -480,6 +481,7 @@ export function PhoneFight(props: { readonly bits: PhoneFightBits }) {
       {b.theatre && <InFront stage={l.stage} lamps={hisLamps(m)} />}
       {chained !== null && <ThrownLock x={chained} cage={l.cage} bow={cageBow(b.tight, b.burst)} theatre={b.theatre} stands={l.stands} />}
       <HisLights m={m} l={l} />
+      <GivesWay m={m} l={l} />
       {/* Under every number of the page. */}
       {aiming !== null && aimsFrom.current !== null && b.preview?.back === true && <WayHome cage={l.cage} card={aimsFrom.current} stage={l.stage} u={0.6} />}
       {aiming !== null && aimsFrom.current !== null && <CardArrow uid={aiming} card={aimsFrom.current} goes={(over) => ringOf(goesFrom(m.legal, aiming, over, false))} small />}
@@ -566,6 +568,7 @@ export function PhoneFight(props: { readonly bits: PhoneFightBits }) {
       )}
       {b.dealt && b.machines.map((t) => <Machine key={`machine-${t.x.uid}`} t={t} dial={t.dial ?? null} ends={b.shownTurn?.signs ?? []} small={b.small} made={m.told?.made?.foe === t.x.uid ? m.told.made : undefined} pile={{ x: l.window.x, y: l.window.y + l.window.h, w: 40, h: 10 }} still={levelOf(m.shell.settings.motion) === "off"} stage={l.stage} u={0.62} />)}
       {b.choice === null && <PhoneCaptions r={l.phone.caption} said={b.said} />}
+      {m.told?.opens !== undefined && <LastOpens which={m.told.opens.on} l={l} u={0.7} />}
       <ScriptOver m={m} cut={cut} {...scriptRoom({ m, l, things: b.things, enemyOf: b.enemyOf, g: b.played, dares: b.dealt && b.dare !== null && b.dare.open.length + b.dare.due.length + o.owed.length > 0 ? daresR : null })} />
       <GateSays m={m} l={l} px={14} w={230} />
       <Lamps m={m} l={l} />

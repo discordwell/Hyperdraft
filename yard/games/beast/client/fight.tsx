@@ -134,9 +134,11 @@ import { ChipNumber } from "./phone/marks.tsx";
 import { pointedAt } from "./engine.tsx";
 import { useSaid } from "./phone/words.tsx";
 import { comesInDark } from "./all-along.ts";
+import { GivesWay } from "./gives-way.tsx";
 import { HisLights } from "./his-lights.tsx";
 import { Films } from "./filming.tsx";
-import { LastSigns, lastSignsAt } from "./last-signs.tsx";
+import { lastSignsAt } from "./last-opens.ts";
+import { LastOpens, LastSigns, roomGoes } from "./last-signs.tsx";
 import { Lamps } from "./lamps.tsx";
 import { Palm } from "./palm.tsx";
 import { TheFurnace } from "./furnace.tsx";
@@ -2414,7 +2416,7 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
       {dress?.foot !== undefined && <div aria-hidden="true" style={{ position: "absolute", left: l.stage.x, top: l.stage.y + l.stage.h, width: l.stage.w, height: 0, pointerEvents: "none" }}>{dress.foot(l.stage.w)}</div>}
       <FloorOn backdrop={backdrop} stage={l.stage} window={l.window} radius={dress?.frame.radius ?? 0} />
       <Shade ground={floorOf(backdrop).far} w={l.size.w} words={HEAD} gap />
-      <div data-room="" data-at-once="" {...(aim === null ? {} : { [TAKES_CLICKS]: "" })} style={{ display: "contents", ...inCut(cut) }} onClick={(e) => {
+      <div data-room="" data-at-once="" {...(aim === null ? {} : { [TAKES_CLICKS]: "" })} {...(levelOf(m.shell.settings.motion) === "off" ? {} : roomGoes(m.told?.opens?.on))} style={{ display: "contents", ...(m.told?.opens === undefined ? inCut(cut) : {}) }} onClick={(e) => {
         if (freeAim === null || !roomClick(e.target)) return;
         e.preventDefault();
         act(freeAim.key);
@@ -2492,6 +2494,7 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
       {theatre && <InFront stage={l.stage} lamps={hisLamps(m)} />}
       {chained !== null && <ThrownLock x={chained} cage={l.cage} bow={cageBow(tight, burst)} theatre={theatre} stands={l.stands} />}
       <HisLights m={m} l={l} />
+      <GivesWay m={m} l={l} />
       {/* Under every number of the page. */}
       {upRect !== null && pointing !== null && preview?.back === true && <WayHome cage={l.cage} card={upRect} stage={l.stage} u={1} />}
       {upRect !== null && pointing !== null && <CardArrow uid={pointing} card={upRect} goes={(over) => ringOf(goesFrom(m.legal, pointing, over, carries !== null))} rests={aiming === null ? aimedOver : null} small={false} />}
@@ -2570,6 +2573,7 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
         <div key={i} data-tip-clear="" data-line-clear="" aria-hidden="true" style={{ ...at(r), pointerEvents: "none" }} />
       ))}
       {said.length > 0 && <Captions {...captionsAt(l, [hero, ...l.things.flatMap((t) => (t.stand === "shut" ? [] : [l.stands.get(t.figure)!]))], said)} />}
+      {m.told?.opens !== undefined && <LastOpens which={m.told.opens.on} l={l} u={1} />}
       <ScriptOver m={m} cut={cut} {...scriptRoom({ m, l, things, enemyOf, g: played, dares: dareChips === 0 ? null : daresAt(l, heroModel.statuses.length, dareChips) })} />
       <GateSays m={m} l={l} px={20} w={420} />
       <Lamps m={m} l={l} />

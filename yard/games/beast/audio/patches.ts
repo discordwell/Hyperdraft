@@ -1221,46 +1221,95 @@ export const DRAWN: { readonly [K in BeastSound]: Patch } = {
     rumble(s, 0.3, 1.2, 55, 45, 0.7);
     stab(s, 0.3, 330, 1.1, 0.3);
   }, 1),
-  // The star tears open in SCP-3125's room, in time with its picture (client/skin/room-acts.ts `tearsOpen`): a crack runs
-  // down the wall, ticking, and at 0.46 s it is ripped wide, cloth and glass at once, over a low blow.
-  "star.tears": fx(1150, -1, (s) => {
-    s.grains({ at: 0, span: 0.4, count: 30, dur: [0.002, 0.007], freq: [2200, 5200], q: 4, db: [-20, -8], accel: 1.8 });
-    scrape(s, 0.44, 0.24, 700, 4200, 0.9);
-    s.burst({ at: 0.46, dur: 0.34, type: "bandpass", freq: 3000, to: 420, q: 0.9, attack: 0.002, peak: 0.8 });
-    thump(s, 0.47, 92, 0.3, 0.9);
-    stab(s, 0.5, 415, 0.55, 0.22);
-  }, 1),
-  // It is drawn shut and runs up the wall: the breath goes in, a snap, and one thin high tick.
-  "star.shuts": fx(820, -4, (s) => {
-    s.burst({ at: 0, dur: 0.33, type: "bandpass", freq: 500, to: 3600, q: 1.3, attack: 0.28, peak: 0.6 });
-    s.burst({ at: 0.34, dur: 0.02, type: "highpass", freq: 2600, attack: 0.0004, peak: 0.9 });
-    thump(s, 0.34, 170, 0.08, 0.6);
-    s.modal(0.66, [{ f: s.vary(3100, 0.02), decay: 0.12, amp: 0.35 }]);
-  }, 1),
-  // A spider comes through it (`comesOut`): two hard feet on the edge, a rush of air as it jumps, and all five down together.
-  "spider.comes": fx(1000, -3, (s) => {
-    for (const at of [0.04, 0.17]) s.modal(at, [{ f: s.vary(1500, 0.08), decay: 0.05, amp: 0.6 }, { f: s.vary(2900, 0.08), decay: 0.03, amp: 0.4 }]);
-    s.burst({ at: 0.36, dur: 0.36, type: "bandpass", freq: 700, to: 1900, q: 1.6, attack: 0.16, peak: 0.35 });
-    for (let i = 0; i < 5; i++) s.modal(0.77 + i * 0.016, [{ f: s.vary(1100, 0.12), decay: 0.06, amp: 0.55 }, { f: s.vary(2350, 0.1), decay: 0.03, amp: 0.35 }]);
-    thump(s, 0.78, 130, 0.12, 0.8);
+  // A limb of SCP-3125 comes down out of the dark (client/skin/room-acts.ts `comesDown`, on the floor at 0.78 s): somewhere far up
+  // something as big as a house shifts, a joint turns over, air is pushed ahead of it, and five hard ends are on the floor one
+  // just after another, over a blow the floor gives.
+  "limb.comes": fx(1500, 1, (s) => {
+    rumble(s, 0, 0.8, 62, 34, 0.55);
+    strands(s, 0.06, 0.56, 16, 34, 210, 0.5);
+    s.modal(0.3, [{ f: s.vary(340, 0.05), decay: 0.16, amp: 0.7 }, { f: s.vary(905, 0.05), decay: 0.07, amp: 0.5 }, { f: s.vary(2300, 0.05), decay: 0.03, amp: 0.3 }]);
+    s.burst({ at: 0.28, dur: 0.5, type: "bandpass", freq: 260, to: 1250, q: 0.9, attack: 0.36, peak: 0.5 });
+    for (let i = 0; i < 5; i++) s.modal(0.765 + i * s.vary(0.021, 0.3), [{ f: s.vary(760, 0.16), decay: 0.07, amp: 0.8 }, { f: s.vary(1720, 0.14), decay: 0.035, amp: 0.55 }, { f: s.vary(3900, 0.1), decay: 0.012, amp: 0.4 }]);
+    thump(s, 0.785, 74, 0.42, 1.1);
+    s.tone({ type: "sine", freq: 46, to: 30, at: 0.79, dur: 0.62, peak: 0.6, attack: 0.004 });
   }),
-  // Ruth runs in to her desk (`runsIn`): her steps come nearer, a hop, the stool takes her, the laptop is put down and its lid goes up.
-  "ruth.runs": fx(1380, -4, (s) => {
-    // The door she comes in by, off the stage.
-    s.modal(0, [{ f: s.vary(430, 0.05), decay: 0.07, amp: 0.7 }, { f: s.vary(1180, 0.05), decay: 0.04, amp: 0.5 }]);
-    s.burst({ at: 0.03, dur: 0.2, type: "bandpass", freq: 520, to: 820, q: 6, attack: 0.05, peak: 0.16 });
-    for (let i = 0; i < 6; i++) s.footfall(0.02 + i * 0.118, 0.3 + i * 0.14, s.vary(1500, 0.12));
-    thump(s, 0.8, 150, 0.12, 0.8);
-    s.modal(0.82, [{ f: s.vary(520, 0.05), decay: 0.09, amp: 0.25 }]);
-    s.modal(0.9, [{ f: s.vary(380, 0.05), decay: 0.06, amp: 0.7 }, { f: s.vary(1250, 0.05), decay: 0.04, amp: 0.4 }]);
-    s.burst({ at: 0.98, dur: 0.26, type: "bandpass", freq: 900, to: 1500, q: 5, attack: 0.08, peak: 0.12 });
-    s.modal(1.26, [{ f: s.vary(2300, 0.05), decay: 0.03, amp: 0.45 }]);
+  // One of them strikes him from up there: the arm is thrown out, long and heavy, and a hand like a fork-lift's fork closes on him.
+  "limb.strikes": fx(900, 1, (s) => {
+    s.burst({ at: 0, dur: 0.36, type: "bandpass", freq: 190, to: 1500, q: 1.1, attack: 0.3, peak: 0.6 });
+    strands(s, 0.02, 0.3, 30, 60, 260, 0.45);
+    thump(s, 0.36, 88, 0.36, 1.2);
+    for (let i = 0; i < 5; i++) s.modal(0.352 + i * 0.012, [{ f: s.vary(980, 0.16), decay: 0.05, amp: 0.7 }, { f: s.vary(2500, 0.14), decay: 0.02, amp: 0.5 }]);
+    s.tone({ type: "sine", freq: 52, to: 31, at: 0.36, dur: 0.46, peak: 0.55, attack: 0.003 });
   }),
-  // One of them lets go and is not there (`goesOut`): a flutter that thins out upward, and nothing where it ends.
-  "spider.gone": fx(420, -8, (s) => {
-    s.grains({ at: 0, span: 0.3, count: 16, dur: [0.004, 0.012], freq: [900, 3400], q: 3, db: [-16, -6], accel: 0.6 });
-    s.tone({ type: "sine", freq: s.vary(720, 0.03), to: 1500, at: 0, dur: 0.34, attack: 0.004, peak: 0.4 });
+  // At the end one of them lets go and is drawn up out of the room: a flutter that thins out upward, and nothing where it ends.
+  "limb.gone": fx(520, -7, (s) => {
+    s.grains({ at: 0, span: 0.36, count: 20, dur: [0.004, 0.012], freq: [700, 3400], q: 3, db: [-16, -6], accel: 0.6 });
+    s.tone({ type: "sine", freq: s.vary(380, 0.03), to: 1300, at: 0, dur: 0.42, attack: 0.004, peak: 0.4 });
+    s.burst({ at: 0, dur: 0.4, type: "bandpass", freq: 300, to: 1900, q: 1.4, attack: 0.05, peak: 0.4 });
   }, 2),
+  // The room gives way (client/gives-way.tsx): all there was to hear is sucked out of it in a twentieth of a second. What is left is
+  // what one hears with nothing there: the blood, one beat of something enormous, and a ringing that is one's own.
+  "place.gives": fx(900, -3, (s) => {
+    s.burst({ at: 0, dur: 0.05, type: "bandpass", freq: 3200, to: 240, q: 0.8, attack: 0.001, peak: 0.55 });
+    s.tone({ type: "sine", freq: 41, to: 33, at: 0.03, dur: 0.6, peak: 1, attack: 0.03 });
+    s.tone({ type: "triangle", freq: 82, to: 62, at: 0.05, dur: 0.3, peak: 0.4, attack: 0.02 });
+    for (const [f, peak] of [[5870, 0.05], [5903, 0.05], [7400, 0.02]] as const) s.tone({ type: "sine", freq: f, at: 0.02, dur: 0.8, peak, attack: 0.05 });
+    for (const [i, f] of [138.6, 146.8, 155.6, 164.8, 174.6].entries()) s.tone({ type: "sine", freq: f * 2, to: f * 1.94, at: 0.03 + i * 0.004, dur: 0.42, peak: 0.075, attack: 0.05 });
+  }),
+  // The number beside its field's sign shivers, and turns from 1 to 2 (client/last-opens.ts): a dry rattle that runs tight, nothing for a
+  // moment, and then a blow one has in the stomach, with something that tears across it and two hard counts: one, two.
+  "field.shivers": fx(360, -9, (s) => {
+    s.grains({ at: 0, span: 0.33, count: 30, dur: [0.003, 0.008], freq: [1500, 3900], q: 5, db: [-18, -5], accel: 2.2 });
+    s.tone({ type: "triangle", freq: 196, to: 262, at: 0, dur: 0.33, peak: 0.25, attack: 0.26 });
+  }, 1),
+  "field.turns": fx(1700, 4, (s) => {
+    s.tone({ type: "sine", freq: 98, to: 29, at: 0, dur: 1.3, peak: 1.1, attack: 0.002 });
+    s.tone({ type: "triangle", freq: 196, to: 58, at: 0, dur: 0.6, peak: 0.6, attack: 0.002 });
+    thump(s, 0, 66, 0.5, 1.2);
+    s.burst({ at: 0, dur: 0.3, type: "bandpass", freq: 4200, to: 380, q: 0.8, attack: 0.001, peak: 0.75 });
+    scrape(s, 0.02, 0.2, 2600, 700, 0.5);
+    for (const at of [0.0, 0.17]) s.modal(at, [{ f: 415, decay: 0.34, amp: 0.6 }, { f: 1108, decay: 0.2, amp: 0.45 }, { f: 2590, decay: 0.1, amp: 0.3 }]);
+    for (const f of [110, 116.5, 164.8]) s.tone({ type: "sawtooth", freq: f, to: f * 0.985, at: 0.05, dur: 1.5, peak: 0.09, attack: 0.02 });
+  }, 1),
+  // Beast Mode (client/last-opens.ts): his own answer to that. A chest as wide as a car fills, a growl comes up out of it, and
+  // breaks open into three horns a step apart, the last of them held, with his crowd under it.
+  "beast.mode": fx(1500, 2, (s) => {
+    growl(s, 0, 0.62, 170, 0.8);
+    rumble(s, 0, 0.6, 58, 96, 0.8);
+    thump(s, 0.02, 82, 0.3, 1);
+    for (const [i, f] of [220, 277.2, 329.6].entries()) for (const by of [1, 1.004, 0.5]) s.tone({ type: "sawtooth", freq: f * by, at: 0.1 + i * 0.085, dur: i === 2 ? 1.05 : 0.2, peak: by === 0.5 ? 0.16 : 0.2, attack: 0.012 });
+    s.tone({ type: "triangle", freq: 440, at: 0.28, dur: 1.1, peak: 0.3, attack: 0.01 });
+    s.burst({ at: 0.27, dur: 0.8, type: "highpass", freq: 5200, attack: 0.004, peak: 0.24 });
+    claps(s, 0.4, 0.7, 26, 0.35);
+  }, 1),
+  // Ruth comes in from the side (client/skin/room-acts.ts `RUTH`): a wheel is spun, the hatch lets go and swings, she steps over its
+  // edge onto the plates, six steps, and stops.
+  "ruth.comes": fx(2400, -5, (s) => {
+    s.burst({ at: 0, dur: 0.3, type: "bandpass", freq: 620, to: 980, q: 9, attack: 0.05, peak: 0.24 });
+    steel(s, 0.3, 150, 0.7, 0.9);
+    s.burst({ at: 0.3, dur: 0.36, type: "highpass", freq: 2400, attack: 0.01, peak: 0.2 });
+    s.burst({ at: 0.36, dur: 0.5, type: "bandpass", freq: 210, to: 330, q: 8, attack: 0.1, peak: 0.3 });
+    for (let i = 0; i < 6; i++) s.footfall(0.78 + i * 0.235, 0.62, s.vary(1500, 0.12));
+  }, 1),
+  // And sits down: her stool's castors, the stool under her, and a sleeve over the keys to have the dust off them.
+  "ruth.sits": fx(900, -6, (s) => {
+    for (let i = 0; i < 3; i++) s.footfall(i * 0.13, 0.5, s.vary(1500, 0.12));
+    s.burst({ at: 0.34, dur: 0.2, type: "bandpass", freq: 700, to: 1300, q: 5, attack: 0.05, peak: 0.2 });
+    thump(s, 0.5, 140, 0.14, 0.8);
+    s.burst({ at: 0.68, dur: 0.18, type: "bandpass", freq: 2600, q: 0.8, attack: 0.05, peak: 0.12 });
+  }, 1),
+  // The little window goes exactly into the corner of the sleeping screen: two notes so small that one is not sure.
+  "screen.corner": fx(420, -14, (s) => {
+    for (const [i, f] of [1318.5, 1975.5].entries()) s.tone({ type: "triangle", freq: f, at: i * 0.09, dur: 0.24, peak: 0.5, attack: 0.002 });
+  }, 1),
+  // The old monitor wakes: its relay, the coil's bong as the tube clears itself, and a whine that goes up until one does not hear it.
+  "screen.wakes": fx(1300, -5, (s) => {
+    s.burst({ at: 0, dur: 0.012, type: "bandpass", freq: 2100, q: 2, attack: 0.0005, peak: 0.9 });
+    const o = s.osc("sawtooth", 100, 0.02, 0.8);
+    s.chain(o, s.filter("lowpass", 520, 2, { to: 130, at: 0.02, until: 0.7 }), s.env(0.02, 0.004, 0.75, 0.9));
+    s.modal(0.02, [{ f: 187, decay: 0.5, amp: 0.7 }, { f: 412, decay: 0.24, amp: 0.4 }]);
+    s.tone({ type: "sine", freq: 3000, to: 13500, at: 0.1, dur: 1.1, peak: 0.05, attack: 0.1 });
+  }, 1),
   // A fight starts: the camera's two record beeps, and its motor.
   "fight.start": fx(560, -4, (s) => {
     beep(s, 0, 1760, 0.08);

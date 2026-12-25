@@ -1,0 +1,35 @@
+// Where the whole of SCP-3125 hangs, and whether its own place is there now instead of the room (../gives-way.tsx says so,
+// every frame): for its limbs to hang from (big/limb.ts), the wall to give way before (containment.ts), and everybody but him
+// to be gone (theatre.tsx). One stage is drawn at a time. No three here.
+//
+// “It also isn't necessarily spiders; in the lore the whole of 3125 is kinda like a giant spider you're perceiving its limbs.
+// So you're fighting parts of a giant spider the whole time.” (2026-12-25)
+
+/** How far round each of its five corners is, from straight up and to the right. */
+export const FIFTH = (2 * Math.PI) / 5;
+/** Its eye in the stage's own measure (five high, the stage's middle 0), and how far from it its arms begin. */
+export type Whole = { readonly x: number; readonly y: number; readonly r: number };
+/** High in the dark behind the gap, where no lamp shows it. */
+export const BEHIND_THE_GAP: Whole = { x: 0, y: 1.3, r: 1.2 };
+/** In its own place: far off, near, and at the glass. It comes nearer as the fight goes on. */
+export const NEARER: readonly Whole[] = [{ x: 0, y: 1.15, r: 1.21 }, { x: 0, y: 0.85, r: 2.7 }, { x: 0, y: 0.75, r: 3.8 }];
+
+/** How much of its own place is there, 0 the room to 1 all of it; how near it is (`NEARER`); how long this time of it has lasted, in ms; and which time it is. `lit`: whether what is behind the gap can be made out at all. */
+export type There = { readonly level: number; readonly near: 0 | 1 | 2; readonly ms: number; readonly nth: number };
+const ROOM: There = { level: 0, near: 0, ms: 0, nth: 0 };
+let there: There = ROOM;
+export const thereIs = (now: There | null): void => { there = now ?? ROOM; };
+export const thereNow = (): There => there;
+
+/** What the fight's page says of the room: whether he sees the whole of it by now (the second fight), and where his head is, in the stage's own measure. */
+export type Room3125 = { readonly seen: boolean; readonly him: { readonly x: number; readonly y: number; readonly h: number } };
+let room: Room3125 = { seen: false, him: { x: -4.6, y: 0.4, h: 2.6 } };
+export const roomIs = (now: Room3125): void => { room = now; };
+export const roomNow = (): Room3125 => room;
+
+const cornerOf = ({ x, y, r }: Whole, k: number): readonly [x: number, y: number] => [x + Math.sin(k * FIFTH) * r, y + Math.cos(k * FIFTH) * r];
+/** The corner each limb hangs from, in the order they come, from the left of the room to its right, so that no arm crosses another. */
+const CORNER = [3, 4, 0, 1, 2] as const;
+export const hangsFrom = (who: number): readonly [x: number, y: number] => cornerOf(there.level > 0.5 ? NEARER[there.near]! : BEHIND_THE_GAP, CORNER[who % CORNER.length]!);
+/** Where the arm of the first fight's hand goes out of the picture: past its top, through the open ceiling. */
+export const OUT_OF_SIGHT: readonly [x: number, y: number] = [0.15, 3.9];

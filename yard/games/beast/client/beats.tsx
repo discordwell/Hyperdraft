@@ -73,6 +73,7 @@ import { ACT_LEAD, ACT_MS, CHASE, CHASE_MS, DOOR, DOOR_WINS, FALLS, FALLS_AFTER,
 import type { MotionName } from "./skin/motions.ts";
 import { LANDS_HARD } from "./skin/thud.ts";
 import { DESK } from "./hang.ts";
+import { OPENS, OPENS_STILL, type Opens } from "./last-opens.ts";
 
 type At = Parameters<CueTable<Shape>["beats"]>[1];
 
@@ -191,15 +192,16 @@ const firstGull = (e: Of<"arrived">, at: At): number | null => (e.def !== actTwo
 
 /** The Doorman's first form as the step opens, which his second is once his cell is open. */
 const firstForm = (at: At): number | null => (enemiesIn(at.before).find((e) => e.enemy === BOSSES_LATER.enemies.doorman)?.uid as number | undefined) ?? null;
-/** The star in SCP-3125's room, open before a cue: every limb of it comes out of that. */
-const starOf = (at: At) => enemiesIn(at.before).find((e) => e.enemy === BOSSES_LATER.enemies.portal);
+/** The gap in the wall of SCP-3125's room, as the fight has it, before a cue: every limb of it comes down through that. */
+const gapOf = (at: At) => enemiesIn(at.before).find((e) => e.enemy === BOSSES_LATER.enemies.portal);
 
 /**
- * How a figure of SCP-3125's room comes in (2026-12-23; skin/room-acts.ts): the star tears open where it stands, and a
- * limb comes out through it, which gives as it does. Null for everybody else.
+ * How a figure of SCP-3125's room comes in (skin/room-acts.ts): a limb comes down out of the dark over the gap (2026-12-25).
+ * Null for everybody else.
  */
 function roomComes(who: FigureId, def: string, at: At): readonly Beat[] | null {
-  if (def === BOSSES_LATER.enemies.portal) return [{ beat: "arrive", who, from: "right", by: roomMove("tearsOpen") }];
+  // What they come through is the gap in the wall, which is there already.
+  if (def === BOSSES_LATER.enemies.portal) return [];
   // Her first line waits until she has opened the laptop.
   if (def === BOSSES_LATER.enemies.terminal) return [{ beat: "arrive", who, from: "right", by: roomMove("runsIn") }];
   // SCP-3125 is in its room as he comes in, and unfolds there.
@@ -216,14 +218,16 @@ function roomComes(who: FigureId, def: string, at: At): readonly Beat[] | null {
       hold(ends, at),
     ];
   }
-  const star = def === BOSSES_LATER.enemies.spider ? starOf(at) : undefined;
-  if (star === undefined) return null;
-  const from = thingFigure(star.uid as number);
-  return [
-    ...(at.level === "off" ? [] : [{ beat: "pose", who: from, pose: "yields", ms: ROOM_ACTS.yields.ms, quick: true } as const]),
-    { beat: "arrive", who, from: "right", by: roomMove("comesOut", { at: [from] }) },
-  ];
+  return def === BOSSES_LATER.enemies.spider ? [{ beat: "arrive", who, from: "right", by: roomMove("comesDown") }] : null;
 }
+
+/** The second fight's opening, a part of it at a time: held at every level, for its signs are new; with nothing moving they only stand there. */
+const opensBeats = (which: Exclude<Opens, "back">, at: At): readonly Beat[] => [
+  ...(at.level === "off" ? [{ beat: "sound", sound: OPENS_HEARD[which][1] } as const] : OPENS_AT[which].map((after, i) => ({ beat: "sound", sound: OPENS_HEARD[which][i]!, after }) as const)),
+  { beat: "hold", ms: at.level === "off" ? OPENS_STILL : OPENS[which].ms, press: "over" },
+];
+/** What is heard of it, and when, in ms at Normal: the 1 shivers, and turns; and his sign lights up. */
+const OPENS_HEARD = { field: ["field.shivers", "field.turns"], beast: ["beast.mode", "beast.mode"] } as const, OPENS_AT = { field: [OPENS.field.turns - 330, OPENS.field.turns], beast: [OPENS.beast.lights] } as const;
 
 /** On the script's last turn, from one of them to the next, and with none left, him and Ruth alone in the room before the page turns, in ms at Normal. */
 export const GOING = { first: 260, next: 360, quiet: 1500 } as const;
@@ -236,7 +240,7 @@ function fallsApart(uid: number, cue: EventCue, at: At): readonly Beat[] {
   const going = placeOf(cue).list.flatMap((e) => (e.e === "defeated" && standing(e.enemy as number, at)?.def?.id === BOSSES_LATER.enemies.spider ? [e.enemy as number] : []));
   const nth = Math.max(0, going.indexOf(uid)), last = nth === going.length - 1;
   return [
-    { beat: "sound", sound: "spider.gone", rate: 1 + 0.09 * nth },
+    { beat: "sound", sound: "limb.gone", rate: 1 + 0.09 * nth },
     { beat: "defeat", who: thingFigure(uid), how: "flee", weight: "medium", by: roomMove("goesOut", { waits: last ? ROOM_ACTS.goesOut.ms : GOING.next }) },
   ];
 }
@@ -1101,11 +1105,11 @@ const CAGE_BEATS: { readonly [K in CageEvent]: (e: Mech, cue: EventCue, at: At) 
   },
   script: (e, cue, at) => scriptBeats(e.n, saidBefore(cue, "script"), at.level === "off"),
   derealized: (_e, _cue, at) => [hold(GOING.first, at)],
-  // SCP-3125's second fight (2026-12-25; mechanics/cage/gate.ts, beast-mode.ts): its field takes more, and he has Beast Mode,
-  // each a moment for the sign that says it (last-signs.tsx); the cards drawn in place of those taken fly by themselves; and
-  // one that got out of a burst wears the mark of a move lost.
-  fieldUp: (_e, _cue, at) => [hold(HOLD.power, at)],
-  beastMode: (_e, _cue, at) => [hold(HOLD.power, at)],
+  // SCP-3125's second fight (2026-12-25; mechanics/cage/gate.ts, beast-mode.ts): its field takes more, and he has Beast Mode:
+  // the camera goes to each as the fight opens (last-opens.ts), and a press goes on from it; the cards drawn in place of those
+  // taken fly by themselves; and one that got out of a burst wears the mark of a move lost.
+  fieldUp: (_e, _cue, at) => opensBeats("field", at),
+  beastMode: (_e, _cue, at) => opensBeats("beast", at),
   fieldGone: () => [],
   replaced: () => [],
   stunned: (e, _cue, at) => {
@@ -1587,7 +1591,8 @@ function eventBeats(cue: EventCue, at: At): readonly Beat[] {
     case "defeated": {
       const cell = cellOf(cue);
       if (cell !== null) return cell.first ? cellBeats(cell.caught, at, cell.locked, noneLater(cue, (x) => x.e === "defeated" && x.caged === true && !cell.caught.includes(x.enemy as number)) ? lastFor(at) : null) : [];
-      if (e.enemy === starOf(at)?.uid) return [{ beat: "sound", sound: "star.shuts" }, { beat: "defeat", who: thingFigure(e.enemy as number), how: "flee", weight: "medium", by: roomMove("closesUp") }];
+      // Nothing more comes through the gap: nobody sees that (the numbers on the page say it).
+      if (e.enemy === gapOf(at)?.uid) return [];
       if (e.how === "fled" && standing(e.enemy as number, at)?.def?.id === BOSSES_LATER.enemies.spider) return fallsApart(e.enemy as number, cue, at);
       // Ruth sits there until the page turns, with every limb gone or in its cell: she and her desk slid off to the right before the ending.
       if (standing(e.enemy as number, at)?.def?.id === BOSSES_LATER.enemies.terminal) return [hold(GOING.quiet, at)];
