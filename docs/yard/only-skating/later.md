@@ -15,3 +15,5 @@ player stumbles over it. One line each, the most-met first.
   Most are being painted anew one by one.
 - Without 3D the last pages are weak (she stands small, a fist over her face).
 - The wiki's planner for a run does not know that the first card offer shows only what the first fight has shown.
+- On a slow line Wheels and the parts on the shelf come into the shop last, seven seconds after its cards: small copies of them.
+- A part taken has flown off before the map comes, and on a slow line the empty wall stands there for five seconds.
