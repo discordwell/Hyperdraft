@@ -5,7 +5,7 @@ import { join } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { Mind, Reading } from '../../../packages/sim/src/genre.ts'
 
-const RARE = { plain: 1, seldom: 1.3, old: 1.7 }, STARTER = 0.35, BETTER = 0.5, PART = { small: 1.2, great: 1.8 }, FITS = 0.8
+const RARE = { plain: 1, seldom: 1.3, old: 1.7 }, STARTER = 0.6, BETTER = 0.5, PART = { small: 1.2, great: 1.8 }, FITS = 0.8
 /** An ordinary card, a hull more and a steel more against each other, all in ordinary cards. Under half of her hull each section counts twice. */
 const HULL = 0.8, STEEL = 0.06
 /** What a stop takes of a hull of twelve and what it brings, as somebody guesses who has not been there. */

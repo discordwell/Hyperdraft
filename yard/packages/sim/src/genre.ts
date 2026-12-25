@@ -141,8 +141,8 @@ export type Whole = { readonly plan: string; readonly belong: number; readonly t
 const MINDED = 3;
 /** Another thing has to promise this much more before the deck in mind changes. */
 const LOYAL = 1.5;
-/** What a card is worth that does not belong, as a share of how it looks, once there is a deck in mind. It hardly matters: with 0.25 and with 0.85 this player came as far in 200 first runs of Hold Fast (2026-12-25). */
-const ASTRAY = 0.85;
+/** What a card is worth that does not belong, as a share of how it looks, once there is a deck in mind. At 0.5, 0.85 and 1 this player came as far in 200 first runs of Hold Fast; at 0.5 it passes about as many offers as people do (2026-12-25). */
+const ASTRAY = 0.5;
 
 /** What a hand of such games holds, and the turn by which the two halves of a deck should have met in one. */
 const HAND = 5, MET_BY = 3;
@@ -239,9 +239,8 @@ export class Mind {
   }
   /**
    * What the average card of a deck does when it is drawn. A card more is drawn in place of one of these, so the better the
-   * deck, the fewer are worth a place. This matters: in 200 first runs of Hold Fast on
-   * Hard this player won 6.8 fights a run with a fixed price for a place and 7.7 with this one, on the same starts
-   * (2026-12-25).
+   * deck, the fewer are worth a place. This matters: in 200 first runs of Hold Fast on Hard this player won 6.8 fights a
+   * run with a fixed price for a place and 7.7 with this one, on the same starts (2026-12-25).
    */
   private average(deck: readonly Face[]): number {
     const had = this.averages.get(deck);
