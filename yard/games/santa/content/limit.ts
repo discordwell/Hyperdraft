@@ -10,7 +10,7 @@ import { deskApply, deskMenu } from "./desk.ts";
 import { EVENTS } from "./events.ts";
 import { livesAt } from "./houses.ts";
 import * as krampus from "./krampus.ts";
-import { beforeReset, blow, clicks, dealt, dropLetters, fell, foes, letters, turnEnds, turnStarts, words } from "./ways.ts";
+import { PUTS, beforeReset, blow, clicks, dealt, dropLetters, fell, foes, letters, turnEnds, turnStarts, words } from "./ways.ts";
 import { HAND, LIMIT, SACK, WINDOW, nightOf, now, set, turnNow, type Fight, type Night } from "./night.ts";
 import { WORTH } from "./relics.ts";
 import * as things from "./things.ts";
@@ -108,7 +108,7 @@ export const own: Mechanic<Fight, Night> = {
     apply: (es, s, ev, n, at) => { if (ev === "owe") set(es, { owed: s.owed + n }); if (ev === "again") set(es, { again: [...s.again, cardOf(es, at.card)] }); if (ev === "later") later(es, at.target); },
     text: (ev, n) => (ev === "owe" ? `The next reset gives ${typeof n === "number" ? n : 0} less` : ev === "again" ? "Costs nothing again until the limit resets" : ev === "later" ? "Next turn one of them does this turn's move as well" : "Only when your limit is used up"),
   },
-  enemyOp: words, foes, afterFoeHit: blow, foeFell: (es, _, foe) => fell(es, foe),
+  enemyOp: words, foes, foePuts: (_, enemy) => PUTS[enemy] ?? null, afterFoeHit: blow, foeFell: (es, _, foe) => fell(es, foe),
   acts: {
     menu: things.hold.menu,
     // Which card stays is no play: whoever thinks a turn through has nothing to weigh in it until the turn is over.

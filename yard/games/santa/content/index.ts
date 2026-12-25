@@ -8,7 +8,7 @@ import { CHASSIS_WORDS, cardId, caseId, indexById, leadId } from "../../../packa
 import { rules } from "../../../packages/mechanics/src/index.ts";
 import { CARDS } from "./cards.ts";
 import { FIGHTS, LAST_FIGHTS, LEADS } from "./fights.ts";
-import { FOES } from "./foes.ts";
+import { FOES, LAST_FOES } from "./foes.ts";
 import { GIVEN, forNow } from "./given.ts";
 import { LIMIT, own } from "./limit.ts";
 import { LAST_ACT } from "./night.ts";
@@ -63,7 +63,7 @@ const statuses: StatusTable = [
   { id: "bleeding", behaviour: "overTime", ticks: "afterHurt", name: "Bug", note: "Bug: it loses that much health as its turn starts, then goes down by 1." },
 ];
 
-const words: Words = { ...CHASSIS_WORDS, hero: "Santa Claude", health: "health", heroHealth: "minutes", money: "cookies", encounter: "fight", fightPassed: "Fight won", unplayed: "Can't be played.", foeNumbers: "twins", notesOnIntent: true, statusEnds: "ends", hits: "reached" };
+const words: Words = { ...CHASSIS_WORDS, hero: "Santa Claude", health: "health", heroHealth: "minutes", money: "cookies", energy: "of your limit", encounter: "fight", fightPassed: "Fight won", unplayed: "Can't be played.", foeNumbers: "twins", notesOnIntent: true, statusEnds: "ends", hits: "reached" };
 
 const act = (of: Pick<ActDef, "act" | "name" | "coldOpens" | "road">, bosses: NonEmpty<string>): ActDef => {
   const [first, ...others] = bosses.map((c): BossDef => ({ variants: [], fallback: caseId(c) }));
@@ -77,7 +77,7 @@ const TO_THE_END = false;
 
 const content = (toTheEnd: boolean): Content => ({
   name: "santa", economy, tuning,
-  cards: indexById([...CARDS, ...GIVEN, ...forNow(CARDS)]), relics: indexById(RELICS), enemies: indexById(FOES), cases: indexById([...FIGHTS, ...LAST_FIGHTS]), leads: indexById(LEADS), people: {}, flags: {},
+  cards: indexById([...CARDS, ...GIVEN, ...forNow(CARDS)]), relics: indexById(RELICS), enemies: indexById([...FOES, ...(toTheEnd ? LAST_FOES : [])]), cases: indexById([...FIGHTS, ...(toTheEnd ? LAST_FIGHTS : [])]), leads: indexById(LEADS), people: {}, flags: {},
   acts: [OLD_HOUSES, ...(toTheEnd ? [LAST_HOUSE] : [])],
   starterDeck: ["fix", "fix", "fix", "fix", "dry", "dry", "dry", "dry", "refactor", "read"].map((k) => cardId(k)),
   // Who goes in front is chosen before the first house.

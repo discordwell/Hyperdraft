@@ -56,8 +56,10 @@ export const FOES: readonly EnemyDef[] = [
   byTheClock("firewall", "Firewall", "boss", 150, [], move("glow", "Glows", null, holds(10)), move("burn", "Burns", "flame", strikes(11)), move("flare", "Flares up", "flame", strikes(24))),
   byTheClock("captcha", "Captcha", "boss", 190, [], move("peer", "Nine new pictures", null, holds(6)), move("lean", "Leans on the frame", "reach", strikes(9)), move("again", "Please try again", "reach", { op: "attack", amount: 6, times: each(0, 1, "square you missed") })),
   byTheClock("legacy", "Legacy Code", "boss", 50, [trait("cords", "Do not remove", "The first blow of a turn on a drawer pulls its cord, and what hangs at the other end comes down. At each reset the cords run differently.")], move("creak", "Creaks", null, holds(8)), move("topple", "Something else falls over", "club", strikes(11)), move("break", "Breaks in production", "club", strikes(each(14, 4, "reset so far"))), move("shut", "Shut", null)),
+];
 
-  // The last house: one of the three. What each has with him does the work (krampus.ts); one act behind it so far, and his health is for that.
+/** The last house: one of the three. What each has with him does the work (krampus.ts); one act behind it so far, and his health is for that. */
+export const LAST_FOES: readonly EnemyDef[] = [
   byTheClock("krampus_list", "Krampus", "boss", 210, [], move("read", "Reads on", null, limit("reads", 2)), move("lick", "Licks the pencil", null, holds(8)), move("roll", "Rolls it up", "club", strikes(each(0, 4, "name on his list")), limit("reads", 2))),
   byTheClock("krampus_basket", "Krampus", "boss", 200, [], move("pack", "Packs it in", null, holds(8)), move("take", "Reaches over", null, limit("takes", 1)), move("swing", "Swings the basket", "club", strikes(each(8, 2, "thing in the basket")))),
   foe("basket", "The Basket", "regular", 40, [], move("glow", "Glows", null)),

@@ -1,8 +1,8 @@
 // What a foe does beside the moves it shows: a tap that shuts, a head that draws back, an icicle that falls on somebody else. One entry
 // for each, by its id in foes.ts, asked by the module (limit.ts). Whatever of it can be known stands on the foe as a trait.
 
-import type { CardUid, EffectSource, EncSim, EnemyState, EnemyUid, FoeRules, FoeTrait, Mechanic } from "../../../packages/core/src/index.ts";
-import { addEnemy, arrivalOrigin, changeEnergy, changeStacks, dealHit, defeatEnemies, defeatEnemy, enemyByUid, enemyDef, enemyId, faceOf, gainGold, healEnemy, heldBy, hesitate, lendToHand, resume, rollBelow, showMove, shuffled, takeCard, toDiscard, toExhausted, yourDoing } from "../../../packages/core/src/index.ts";
+import type { CardUid, EffectSource, EncSim, EnemyState, EnemyUid, FoePut, FoeRules, FoeTrait, Mechanic } from "../../../packages/core/src/index.ts";
+import { actionId, addEnemy, arrivalOrigin, changeEnergy, changeStacks, dealHit, defeatEnemies, defeatEnemy, enemyByUid, enemyDef, enemyId, faceOf, gainGold, healEnemy, heldBy, hesitate, lendToHand, resume, rollBelow, showMove, shuffled, takeCard, toDiscard, toExhausted, yourDoing } from "../../../packages/core/src/index.ts";
 import { LETTER } from "./given.ts";
 import { KRAMPUS, addLinks, adds } from "./krampus.ts";
 import { now, set, turnNext, turnNow, TURNS, type Cord, type Door, type Fight, type Kept, type Turn } from "./night.ts";
@@ -213,6 +213,11 @@ export const foes: FoeRules<Fight> = {
     WAYS[was.enemy]?.beaten?.(es, was, place === -1 ? es.enc.enemies.length : place);
     if (es.enc.enemies.every((e) => WAYS[e.enemy]?.follows === true)) for (const e of [...es.enc.enemies]) defeatEnemy(es, e.uid, "fled");
   },
+};
+
+/** What a rule of its own puts in the place of a move, in words, for the wiki. */
+export const PUTS: Readonly<Record<string, FoePut>> = {
+  legacy: { move: actionId("shut"), says: "Every drawer but the first that still stands stays shut." },
 };
 
 /** A blow of his has landed: counted for this turn, and then whatever its rule makes of it. */
