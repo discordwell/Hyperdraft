@@ -13,7 +13,7 @@ const named = (r: CensusResult, itself?: boolean): string[] => r.found.filter((f
 
 // The promise of the census: it finds what was planted, says which play themselves, and names nothing else.
 it("a census of pairs finds the four planted and nothing else", { timeout: 180_000 }, async () => {
-  const game = pairsGame({ rules: true });
+  const game = pairsGame();
   const usual = usualRuns(game, makeBot(game, parseFlags(["--bot", "greedy"]).spec), 1);
   const play: Play = async (_, units) => units.map((u) => u.jobs.map((j) => playFight(game, usual, j, u.pair)));
   const r = await census({ things: thingsOf(game, []), cases: casesOf(game), usual, health: {}, salt: 0, sizes: { shuffles: 1, usual: 0.8, more: 20, second: 12, again: 16, third: 8, fourth: 8 } }, play);
