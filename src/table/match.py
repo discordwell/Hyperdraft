@@ -507,7 +507,7 @@ class Match:
             hidden -= set(self.rules.board(before, who)["cards"])
         else:
             hidden = set()
-        return None if move.source in hidden else move.source, tuple(t for t in move.targets if t not in hidden)
+        return move.source, tuple(move.targets)
 
     def _show(self, who: str, seat: str, move: Action, before: Any, quiet: bool, alone: bool = False) -> None:
         """The steps ``who`` reads of a move of ``seat``: the move, then what happened inside it. ``alone``: it was the only one there was."""
