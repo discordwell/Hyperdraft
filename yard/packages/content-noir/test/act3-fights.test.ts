@@ -6,6 +6,7 @@ import { buildExampleState, cardId, caseId, endTurnPlan, legalAction, legalActio
 import { LEAGUE_KNOWS, PAY_BOOK, STRAND_DOWN, TENANTS_OUT } from "../src/act3/flags.ts";
 import { LT_STRAND, MRS_SABO } from "../src/favors.ts";
 import { noir } from "../src/index.ts";
+import { blow } from "./verify/helpers.ts";
 
 const face = (amount: number, target: "allEnemies" | "chosen") => ({ cost: 0, keywords: [], effect: [{ op: "damage", amount, times: 1, target: { sel: target } }] });
 const card = (id: string, symbols: string[], f: ReturnType<typeof face>) => ({ id: cardId(id), name: id, rarity: "common", archetype: "neutral", type: "attack", symbols, base: f, upgraded: f }) as unknown as CardDef;
@@ -139,7 +140,7 @@ describe("Strand at My Door", () => {
     s = act(s, "endTurn:");
     expect(s.run.lastEncounter).toMatchObject({ result: "victory", way: "unpaid" });
     // The two guests on the stairs swing before he takes you in, and the case's own day goes too.
-    expect(s.run.hp).toBe(hp - 2 * 12 + 20);
+    expect(s.run.hp).toBe(hp - 2 * blow("guest_on_the_stairs", "reaches_past_him") + 20);
     expect(s.run.day).toBe(day + 2);
   });
 
