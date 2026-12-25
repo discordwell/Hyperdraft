@@ -16,8 +16,8 @@ const ROOM: Readonly<Record<string, string>> = {
   mat: "hall", hall: "hall", attic: "loft", web: "workshop", eaves: "loft", yard: "porch", kennel: "porch", boiler: "cellar", fireplace: "gable", window: "gable", legacy: "gable",
   mailbox: "veranda", slats: "stilts", bins: "stilts", veranda: "veranda", stilts: "stilts", boathouse: "boathouse", drawer: "galley", steps: "veranda", galley: "galley", river: "boathouse", backdoor: "galley", school: "school", lounge: "lounge", patio: "patio",
   fir: "lounge", roof: "patio", snow: "lounge", mooring: "boathouse", toys: "school", cloud: "market", lights: "market", queen: "market",
-  corridor: "corridor", socket: "office", racks: "servers", shutter: "corridor", boardroom: "boardroom", jacket: "office", cuckoo: "office", lobby: "lobby", copyshop: "corridor", minutes: "boardroom", office: "office", training: "boardroom", reception: "lobby",
-  sill: "boardroom", lift: "corridor", foyer: "lobby", gate: "lobby", wrapping: "lobby", debt: "atrium", bottleneck: "atrium", consensus: "atrium",
+  corridor: "corridor", socket: "office", racks: "servers", shutter: "corridor", boardroom: "boardroom", jacket: "office", cuckoo: "control", lobby: "lobby", copyshop: "corridor", minutes: "boardroom", office: "office", training: "boardroom", reception: "lobby",
+  sill: "control", lift: "deck", foyer: "lobby", gate: "deck", wrapping: "lobby", debt: "atrium", bottleneck: "atrium", consensus: "atrium",
 };
 /**
  * `stands`: the row of a painted room that everybody stands on, as a share of its height, in front of all that stands at its wall. `pane`: the
@@ -38,14 +38,14 @@ const PAINTED: Readonly<Record<string, PaintedRoom>> = {
   veranda: { stands: 0.85, pane: [[0, 174], [1330, 174], [1330, 522], [0, 522]], glass: true },
   lobby: { stands: 0.86, pane: [[111, 202], [1498, 202], [1498, 617], [111, 617]], glass: true },
   corridor: { stands: 0.87, pane: [[330, 0], [1672, 0], [1672, 265], [330, 265]], glass: true }, boardroom: { stands: 0.85, pane: [[260, 208], [1410, 208], [1410, 540], [260, 540]], glass: true },
+  atrium: { stands: 0.89, pane: [[400, 198], [1304, 198], [1304, 770], [400, 770]], glass: true }, control: { stands: 0.85 },
+  deck: { stands: 0.86, pane: [[400, 376], [712, 376], [712, 640], [786, 640], [786, 376], [1421, 376], [1421, 640], [400, 640]], glass: true },
   office: { stands: 0.86, pane: [[190, 235], [1566, 235], [1566, 440], [190, 440]], glass: true }, servers: { stands: 0.86, pane: [[0, 40], [270, 170], [270, 560], [0, 640]], glass: true },
   loft: { stands: 0.755, pane: [[258, 101], [344, 138], [213, 327], [190, 324], [150, 312], [110, 300], [74, 291]] },
 };
 
-/** The room that stands in for one that is not painted yet: one of the same house. */
-const LENT: Readonly<Record<string, string>> = { atrium: "lobby" };
 /** The room a fight is in, by its backdrop. */
-const roomOf = (backdrop: string): string => { const own = ROOM[backdrop.replace("bg/", "")] ?? "living"; return PICTURES[`room.${own}`] === undefined ? LENT[own] ?? "living" : own; };
+const roomOf = (backdrop: string): string => ROOM[backdrop.replace("bg/", "")] ?? "living";
 
 /** Everything behind the figures. `rect`: the stage; `feet`: the row they stand on; `apron`: where the room ends and the black under the hand begins. */
 export function RoomBehind(props: { readonly backdrop: string; readonly rect: Rect; readonly feet: number; readonly apron: number; readonly night: Night; readonly u: number }) {

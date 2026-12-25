@@ -24,9 +24,7 @@ const SIZE: Readonly<Record<string, { readonly tall: number; readonly hangs?: tr
 
 /** Whose picture stands for a foe: three icicles are one picture in three sizes, the snowman lying down is the snowman, two heads are one goose. */
 const SAME: Readonly<Record<string, string>> = { timeout_small: "timeout", timeout_big: "timeout", body: "zombie", merge2: "merge", recursion_mid: "recursion", recursion_small: "recursion", recursion_last: "recursion", lights_green: "lights", lights_white: "lights", krampus_list: "list", krampus_chain: "chain", krampus_basket: "basket" };
-/** It is the first one he beat, patched: the cuckoo clock, until it is painted so. */
-const UNTIL: Readonly<Record<string, string>> = { regression: "flaky" };
-export const pictureOf = (enemy: string): string => SAME[enemy] ?? (PICTURES[`${enemy}.rest`] === undefined ? UNTIL[enemy] : undefined) ?? enemy;
+export const pictureOf = (enemy: string): string => SAME[enemy] ?? enemy;
 
 /** How a foe looks for as long as it is so, by what it carries (content/green.ts, red.ts): the state its picture is painted in, `<id>.<state>`; null as it looks at first. */
 const LOOKS: Readonly<Record<string, (n: (trait: string) => number | undefined) => string | null>> = {
