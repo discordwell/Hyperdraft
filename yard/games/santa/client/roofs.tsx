@@ -16,7 +16,7 @@ import { HOMES, krampusTold, sackTold, stopTold } from "../content/stops.ts";
 import type { Box, Lot } from "./board.ts";
 import { boardOf, boxOf, windowIn } from "./board.ts";
 import type { Light, Row, Size } from "./ink.tsx";
-import { Ink, Page, Pane, Piece, Sleigh, Snow, sleighLong } from "./ink.tsx";
+import { Ink, Page, Pane, Piece, Sheet, Sleigh, Snow, sleighLong } from "./ink.tsx";
 import { PICTURES } from "./painted.ts";
 import type { Night, Place } from "./people.ts";
 import { placeOf } from "./people.ts";
@@ -52,7 +52,8 @@ function Snowman({ area, u }: { readonly area: Area; readonly u: number }) {
 /** Planted at the left of the door. The instruction goes on the cloth above the roof. */
 function Flag({ at, open, u }: { readonly at: Lot; readonly open: boolean; readonly u: number }) {
   const room = (at.pole ?? Infinity) / u, tall = Math.min(room + 2, Math.max(72, boxOf(at).h / u + 30));
-  return <g transform={`scale(${u / at.s}) translate(-46 4)`}>
+  const pane = windowIn(at), left = pane ? Math.min(-46, (pane.x - at.piece.w / 2) * at.s / u - 4) : -46;
+  return <g transform={`scale(${u / at.s}) translate(${left} 4)`}>
     <path d={`M0 0V${-tall}`} stroke="var(--k)" strokeWidth="5" strokeLinecap="round" />
     <path d={`M-1 -3V${-tall}`} stroke="var(--sheet)" strokeWidth="1.4" />
     <g transform={`translate(0 ${-tall}) scale(1 ${tall < 76 ? .8 : 1})`} pointerEvents="all">
@@ -91,7 +92,7 @@ function Stop(p: StopProps) {
         {place !== "boss" && home && win !== null && <Pane {...win} light={light} row={at.row} who={who?.id ?? null} line={4} goes={p.goes} shut={shut} />}
         {p.after !== null && <g transform={`translate(${n1(piece.w / 2)} ${piece.foot + 4}) scale(2.2)`}><Prints row={at.row} /></g>}
         <g transform={`translate(${piece.w / 2} ${piece.foot})`}>
-          {s.kind === "hard" && <Snowman area={p.area} u={p.u / at.s} />}
+          {s.kind === "hard" && <Snowman area={p.area} u={Math.max(p.u, box.w / 104) / at.s} />}
           {p.planned && <Flag at={at} open={open} u={p.u} />}
         </g>
       </svg>
@@ -155,14 +156,14 @@ function usePointed(): readonly [string | null, { readonly onPointerOver: (e: Po
 export type RoofsProps = { readonly map: MapFacts; readonly open: Readonly<Record<string, ActionKey>>; readonly size: Size; readonly act: number; readonly night: Night; readonly phone: boolean; readonly moves: boolean; /** Looked at from another page: nothing goes out as it comes. */ readonly still?: boolean; /** What the way into this act has given back of his health. */ readonly back?: number | null; readonly children?: ReactNode };
 
 export function Roofs(props: RoofsProps) {
-  const { map, open, size, night } = props, { w, h } = size, bar = props.still === true ? 0 : props.phone ? 48 : 36, l = useMemo(() => boardOf(map, props.act, { w, h }, bar), [map, props.act, w, h, bar]), { u, curb } = l, [course, toggle] = useCourse(map);
+  const { map, open, size, night } = props, { w, h } = size, bar = props.still === true ? 0 : props.phone ? 48 : 36, l = useMemo(() => boardOf(map, props.act, { w, h }, bar), [map, props.act, w, h, bar]), { u } = l, [course, toggle] = useCourse(map);
   const byId = new Map(map.stops.map((s) => [s.id, s])), next = new Set<string>(map.next?.length ? map.next : (map.after ?? Object.keys(open))), hereAt = map.at === null ? null : l.at(map.at), hereRow = map.at === null ? -1 : (byId.get(map.at)?.row ?? 0);
   const lived = (s: MapStopFacts) => HOMES.includes(placeOf(s.kind)), litOf = (s: MapStopFacts): boolean => { const d = night.at(s.id); return d !== null && s.been === "taken" && night.got(d.id); };
   // One house behind him: Krampus has been in all he was in before that one, and comes to it as the page does.
   const visited = map.stops.filter((s) => lived(s) && s.been === "taken" && s.id !== map.at).sort((a, b) => (a.row ?? 0) - (b.row ?? 0)), his = visited.at(-1), comes = his !== undefined && his.row === hereRow - 1;
   const afterOf = (s: MapStopFacts): StopProps["after"] => (s === his ? "comes" : visited.includes(s) ? "was" : null);
   const pulls = night.pulls, sl = (hereAt === null ? 0.59 : Math.min(0.40, 115 / sleighLong(pulls.length))) * u;
-  const slAt = hereAt === null ? { x: w * 0.052, y: bar + 79 * u } : { x: Math.max(60 * sl, hereAt.x - (sleighLong(pulls.length) / 2 - 48) * sl), y: hereAt.y + curb + 20 * u };
+  const slAt = hereAt === null ? { x: w * 0.052, y: bar + 79 * u } : { x: Math.max(60 * sl, hereAt.streetX - (sleighLong(pulls.length) / 2 - 48) * sl), y: hereAt.streetY + 20 * u };
   const high = 78 * u, kAt = his === undefined ? l.behind : { x: l.at(his.id).x - 47 * u, y: l.at(his.id).y + 7 * u };
   const can = reach([...next], map.paths);
   const paths = l.streets.map((p): Road => {
@@ -188,14 +189,32 @@ export function Roofs(props: RoofsProps) {
       <Ground board={l} size={size} bar={bar} />
       <Streets board={l} size={size} paths={paths} on={on} there={there} plan={plan} />
       <Snow size={size} n={Math.round((w * h) / 26000)} falls={props.moves} />
-      {l.things.map((t, i) => { const b = boxOf(t), house = t.piece.kind === "low" || t.piece.kind === "tall"; return <span key={i} aria-hidden="true" style={{ position: "absolute", left: b.x, top: b.y, width: b.w, height: b.h, zIndex: zOf(t.y, false), pointerEvents: "none" }}><Shadow at={t} /><img src={t.piece.dark} alt="" draggable={false} style={{ position: "absolute", inset: 0, width: "100%", height: "100%", filter: house ? "brightness(.48) contrast(.85) saturate(.45)" : "brightness(.86)", opacity: house ? .78 : .88, transform: t.flip ? "scaleX(-1)" : undefined }} /></span>; })}
+      <Sheet size={size} style={{ overflow: "hidden" }}>
+        <defs>
+          {/* Solid blue walls, with the lighter snow on the roofs kept distinct. */}
+          <filter id="i-blue-night" colorInterpolationFilters="sRGB">
+            <feColorMatrix values="0 .14 .35 0 0  0 .22 .42 0 .01  0 .14 .57 0 .06  0 0 0 1 0" />
+          </filter>
+        </defs>
+        {l.edge.map((t, i) => {
+          const b = boxOf(t);
+          return <image key={i} href={t.piece.dark} x={b.x} y={b.y} width={b.w} height={b.h} filter={l.area === "village" ? "brightness(.69)" : "url(#i-blue-night)"} transform={t.flip ? `translate(${2 * t.x} 0) scale(-1 1)` : undefined} />;
+        })}
+      </Sheet>
+      {l.things.map((t, i) => {
+        const b = boxOf(t), house = t.piece.kind === "tall" || t.piece.kind === "low";
+        return <span key={i} aria-hidden="true" style={{ position: "absolute", left: b.x, top: b.y, width: b.w, height: b.h, zIndex: zOf(t.y, false), pointerEvents: "none" }}>
+          <Shadow at={t} />
+          <img src={t.piece.dark} alt="" draggable={false} style={{ position: "absolute", inset: 0, width: "100%", height: "100%", filter: house ? "url(#i-blue-night)" : "brightness(.83)", transform: t.flip ? "scaleX(-1)" : undefined }} />
+        </span>;
+      })}
       <div {...points} style={{ display: "contents" }}>{map.stops.map((s) => { const who = lived(s) ? night.at(s.id) : null, lot = l.at(s.id); return <Stop u={u} area={l.area} key={s.id} stop={s} map={map} at={lot} z={zOf(lot.y, upOf(s))} actionKey={open[s.id]} place={placeOf(s.kind)} who={who} lit={litOf(s)} goes={props.still !== true && props.moves && who !== null && !litOf(s) && (s === his ? comes : s.row === hereRow && s.been === "passed")} planned={marks.includes(s.id)} plot={can.has(s.id) ? mark : null} only={onlyOf(s)} after={afterOf(s)} />; })}</div>
       {/* The name lies on the bank below the street. */}
       {map.stops.map((s) => {
         const who = lived(s) ? night.at(s.id) : null, lit = litOf(s), lot = l.at(s.id);
         if (who === null || !(on === null ? lit || next.has(s.id) : on.has(s.id))) return null;
-        const top = lot.y + curb + (s.id === map.at ? 24 : 17) * u;
-        return <span key={s.id} className="i-name" data-lit={lit ? "" : undefined} style={{ left: lot.x, top }}><span>{who.name}</span></span>;
+        const top = lot.streetY + (s.id === map.at ? 20 : 17) * u;
+        return <span key={s.id} className="i-name" data-lit={lit ? "" : undefined} style={{ left: lot.streetX, top }}><span>{who.name}</span></span>;
       })}
       {/* In the last act he is in the house already: his shape is in its window. */}
       {props.act < 4 && <Follows {...kAt} z={his === undefined ? 169 : 59} high={high} night={night} />}
