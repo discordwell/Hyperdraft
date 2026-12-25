@@ -46,13 +46,13 @@ void main(){
   }
   // Gone before the sheet ends.
   halo=pow(max(0.,1.-halo/2.4),2.);
-  float e=max(.03,fwidth(heat));
-  float body=smoothstep(0.,e,heat);
-  vec3 c=mix(vec3(.83,.20,.07),vec3(.98,.50,.13),smoothstep(.16,.16+e,heat));
-  c=mix(c,vec3(1.,.80,.22),smoothstep(.38,.38+e,heat));
-  c=mix(c,vec3(1.,.96,.72),smoothstep(.64,.64+e,heat));
-  // The body covers what is behind it, and its light is added round it.
-  gl_FragColor=vec4(c*body+vec3(.95,.36,.08)*halo*.34*(1.-body),body);
+  // The same fire as burns behind him (big/scp_457.ts): threads of gold in it, its edge soft, and no line round it.
+  float threads=1.-abs(2.*lick(vec2(at.x*1.6+time*7.+seed,at.y*3.2+.6*sin(at.x*2.4+time*8.))*fine)-1.);
+  float body=smoothstep(0.,.20,heat), hot=clamp(heat*1.15+.75*pow(threads,4.)-.30,0.,1.);
+  vec3 c=mix(mix(vec3(.75,.045,.002),vec3(1.7,.34,.012),smoothstep(0.,.42,hot)),vec3(2.2,1.45,.55),smoothstep(.48,1.,hot));
+  // Its middle covers what is behind it, and its light is added round it.
+  gl_FragColor=vec4(c*body+vec3(.90,.16,.012)*halo*.42*(1.-body),body*(.35+.6*smoothstep(.1,.6,heat)));
+  #include <colorspace_fragment>
 }`;
 
 /** Where a fire on its way is with `u` of it gone, 0 to 1: a low arc, quicker toward its end. */
