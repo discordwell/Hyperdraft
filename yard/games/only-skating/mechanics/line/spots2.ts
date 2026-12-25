@@ -17,7 +17,7 @@ import { landingUntold } from "./landing.ts";
 import { grabber } from "./ride.ts";
 import { KIND_WORD, numberWord } from "./say.ts";
 import type { SpotAt, SpotEnd, SpotRow } from "./spot-verbs.ts";
-import { HALF, NOBODY, OVER, SPARES, bad, costs, figure, goes, holdsMark, isHard, justIn, kindOf, leavesDown, lost, mark, moved, onlyCome, paysDebts, placeCostsHer, placeHits, placeHitsHer, strikes, theirs, tricksOf, waits, walkOff } from "./spot-verbs.ts";
+import { HALF, NOBODY, OVER, SPARES, bad, costs, figure, goes, holdsMark, isHard, justIn, kindOf, leavesDown, lost, mark, moved, noTrick, onlyCome, paysDebts, placeCostsHer, placeHits, placeHitsHer, strikes, theirs, tricksOf, waits, walkOff } from "./spot-verbs.ts";
 
 /** The Flyover's gap: from one lip to the other, by what a line lands for. */
 const GAP = { hard: [90, 120], regular: [60, 80] } as const;
@@ -33,7 +33,11 @@ const across = ({ es, now }: SpotAt, uid: number): boolean => now.on.includes(ui
 /** The lamps over the gap: the last lights as she is over. */
 const LAMPS = 7;
 
-/** The longest run of tricks in the line, plain cards aside, each worth more than the one before it. */
+/**
+ * How many tricks running at the end of the line, plain cards aside, are each worth more than the one before; and the longest
+ * such run in it, once that is all four. Regression (2026-12-25): with 5, 8 and then 3 on the line the sign still said 2/4,
+ * and three more were wanted.
+ */
 export function rising(s: LineState): number {
   let [run, best, last] = [0, 0, 0];
   for (const c of tricksOf(s)) {
@@ -41,7 +45,7 @@ export function rising(s: LineState): number {
     last = c.points;
     best = Math.max(best, run);
   }
-  return best;
+  return best >= FLOATER ? best : run;
 }
 const FLOATER = 4;
 
@@ -308,6 +312,10 @@ export const SPOTS2: Readonly<Record<string, SpotRow>> = {
     name: "Four up",
     thing: "floater",
     sign: (_, at) => figure(`${at === null ? 0 : Math.min(rising(at.s), FLOATER)}/${FLOATER}`, [NOBODY]),
+    skips: (at, card) => {
+      const last = tricksOf(at.s).at(-1);
+      return noTrick(at, card) ?? (last === undefined || card.points > last.points || rising(at.s) >= FLOATER ? null : `It's worth ${card.points}, no more than your last trick's ${last.points}: the count starts again.`);
+    },
     alone: true,
     pays: [{ pays: "coin", n: 25 }],
     does: ({ s }, end) => (end.t === "land" && rising(s) >= FLOATER ? { n: rising(s), says: "Four up, and you reach him: nobody else comes." } : null),
@@ -423,7 +431,12 @@ export const SPOTS2: Readonly<Record<string, SpotRow>> = {
     more: "Two tricks or more; plain cards don't count. A shelf comes down on the one you land on, with 20 coin on it for you.",
     name: "Down it comes",
     thing: "shelves",
-    sign: (_, at) => figure(SHELVES.length - (at?.now.on.length ?? 0), [SPARES]),
+    // The tricks on the line, of the two it takes; it stays short, in red, while they are not all of one kind.
+    sign: (_, at) => {
+      const n = at === null ? 0 : tricksOf(at.s).length, mixed = n > 1 && oneKind(at!.s) === null;
+      return figure(`${mixed ? 1 : Math.min(n, 2)}/2`, [SPARES], { bad: mixed });
+    },
+    skips: noTrick,
     pays: [{ pays: "coin", n: 20 }],
     again: true,
     does: ({ s, now }, end) => {

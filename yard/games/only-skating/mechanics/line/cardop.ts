@@ -29,7 +29,7 @@ import { hushedNow, trickAgainst, trickTooMany } from "./habits.ts";
 import { partDid } from "./parts.ts";
 import { lapEnds, lapRides } from "./ride.ts";
 import { KIND_WORD } from "./say.ts";
-import { spotDrawn, spotJoined, spotMinds, spotNumbers, spotPlayed, spotStops } from "./spots.ts";
+import { spotDrawn, spotJoined, spotMinds, spotNumbers, spotPlayed, spotSkips, spotStops } from "./spots.ts";
 import { playCounts, shareNext, shareNow, worn, wornBar, wornOps, wornStep } from "./stale.ts";
 import { lineTuning } from "./tuning.ts";
 import { numberWord, trickOpWords } from "./words.ts";
@@ -69,6 +69,34 @@ function forNothing(es: EncSim, s: LineState, d: CardLine, tier: number): { read
   return { stale: (kind !== null && kind === staleKind(es, s)) || hushedNow(es, s), no: barSize(symbolsHere(es, s, d, tier)) > 0 && saysNo(s, kind) };
 }
 
+/** The points a card joins the line with, `n` its own, before it is asked whether it lies there for nothing: what her parts and its own cuts add to them, at this share of itself, and what a reader reads now. */
+function pointsLaid(es: EncSim, s: LineState, uid: CardUid, n: number, share: number, { d, tier }: { readonly d: CardLine; readonly tier: number }): { readonly points: number; readonly read: number; readonly nose: number; readonly cracked: number; readonly heavy: number; readonly local: number } {
+  const t = lineTuning(es.game), trick = barSize(wornBar(printOf(es, s, d, tier), share)) > 0, isTrick = barSize(symbolsHere(es, s, d, tier)) > 0, kind = kindHere(es, s, d, tier);
+  const { nose, cracked } = trick ? partsBring(es, s, uid) : { nose: 0, cracked: 0 };
+  const heavy = trick && holds(es, "heavy_wheels") ? heavyPoints(t, d.key, tier) : 0;
+  const local = isTrick && kind !== null && kind === s.spot.kinds[0] && holds(es, "locals_only") ? t.parts.localsPoints : 0;
+  // What the Notched Deck has cut into it, or The Same Ten put on it, is its own by now.
+  const own = Math.max(0, n) + nose + cracked + heavy + local + (s.notches[uid] ?? 0) + (s.honed?.[uid] ?? 0);
+  return { points: worn(own * countsTimes(es.game, isTrick), share), read: d.reader === undefined || d.reader.pays === "block" ? 0 : readerPays(es, s, uid, d.reader, tier, share), nose, cracked, heavy, local };
+}
+
+/**
+ * The cards of her hand that would be none of the tricks this place counts, laid now, by uid, and why, in a sentence: a plain
+ * one, one done so often that no symbol of it is left, or one that is worth too little for it. The place's own row says which
+ * (`spot-verbs.ts` `skips`). Regression (somebody new to it, 2026-12-24): "While both stand, land four tricks, each worth
+ * more", and an Ollie laid among them was counted for one.
+ */
+export function handSkipped(es: EncSim, s: LineState): LineView["skipped"] {
+  return Object.fromEntries(es.enc.piles.hand.flatMap(({ uid }) => {
+    const at = dataOf(es, uid);
+    if (at === null) return [];
+    const share = shareNext(es, s, uid), put = wornBar(printOf(es, s, at.d, at.tier), share), { points, read } = pointsLaid(es, s, uid, pointsAt(at.d, at.tier), share, at), { stale, no } = forNothing(es, s, at.d, at.tier);
+    const plain = barSize(symbolsHere(es, s, at.d, at.tier)) === 0;
+    const why = spotSkips(es, s, { uid: uid as number, key: at.d.key, tier: at.tier, points: no || (stale && barSize(put) > 0) ? 0 : points + read, plain, put, nth: s.tricksThisTurn + 1 });
+    return why === null ? [] : [[String(uid), why]];
+  }));
+}
+
 /** Every third trick of a turn is heard. */
 export const THIRD = 3;
 /** How far a turn with so many tricks is to the next one that a card or a Style waits for; null where it waits for none, or for no more this turn. */
@@ -96,19 +124,9 @@ function join(es: EncSim, s: LineState, uid: CardUid, n: number, share: number, 
   const isTrick = barSize(symbolsHere(es, s, d, tier)) > 0;
   const none = forNothing(es, s, d, tier), { no } = none;
   const stale = trick && none.stale;
-  let points = Math.max(0, n);
-  const { nose, cracked } = trick ? partsBring(es, s, uid) : { nose: 0, cracked: 0 };
-  const heavy = trick && holds(es, "heavy_wheels") ? heavyPoints(t, d.key, tier) : 0;
-  const local = isTrick && kind !== null && kind === s.spot.kinds[0] && holds(es, "locals_only") ? t.parts.localsPoints : 0;
-  // What the Notched Deck has cut into it, or The Same Ten put on it, is its own by now.
-  points += nose + cracked + heavy + local + (s.notches[uid] ?? 0) + (s.honed?.[uid] ?? 0);
-  let read = 0;
-  if (d.reader !== undefined) {
-    const pays = readerPays(es, s, uid, d.reader, tier, share);
-    if (d.reader.pays === "block") addBlock(es, PLAYER, pays);
-    else read = pays;
-  }
-  points = worn(points * countsTimes(es.game, isTrick), share);
+  const laid = pointsLaid(es, s, uid, n, share, at), { nose, cracked, heavy, local } = laid;
+  let { points, read } = laid;
+  if (d.reader?.pays === "block") addBlock(es, PLAYER, readerPays(es, s, uid, d.reader, tier, share));
   if (stale || no) points = read = 0;
   if (isTrick) s.trickPoints += points + read;
   else {
