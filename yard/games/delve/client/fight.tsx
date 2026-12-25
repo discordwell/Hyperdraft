@@ -70,8 +70,8 @@ import { STEP, heardAt, isLow } from "./skin/hurt.ts";
 import { widthOf } from "./plays.ts";
 import { nearDeath, stageTime } from "./skin/quiet.ts";
 import { BlockSaysNo } from "./refused.tsx";
-import type { CourseTurn, DelveObs, GlyphName, HitPart, Keys, Model, NoiseView, Opening, Outcome, Place, Shape } from "./shape.tsx";
-import { CONTROL, HERO, KEY, VALUE, ZONE, foeFigure } from "./shape.tsx";
+import type { CourseTurn, DelveObs, GlyphName, HitPart, Keys, Model, NoiseView, Opening, Outcome, Place, Shape, Splits } from "./shape.tsx";
+import { CONTROL, HERO, KEY, VALUE, ZONE, cracksTake, foeFigure } from "./shape.tsx";
 import { bedrockOf, groundOf, type Ground, type Hour } from "./plan.ts";
 import type { Asks, Came, FightLayout, Held, LineItem, Mark, Placed, Waiting } from "./table.tsx";
 import { HOLDS_CARDS, HeldCards } from "./foe-things.tsx";
@@ -133,7 +133,7 @@ const LOST_INTENT = { chips: [{ glyph: "lost", n: null, times: 1, tip: LOST_LINE
  * "After this Work" read as the turn's end, while Work's own words say the foes act in it). Wren's is `NextTag`.
  */
 function AfterTag(props: { readonly figure: FigureId; readonly after: After; /** All of it, for its words, where `after` is what the plate has room for. */ readonly whole?: After; readonly u?: number; readonly won: boolean; readonly justIn?: boolean; /** On its plate on a phone, whose ground it stands on: ink alone. */ readonly bare?: boolean }) {
-  const { hp, block, down, lost, hit, back, sent, bones = [], awaits, guarded = 0, bite = 0, comes = 0, flees, drops } = props.after, leaves = flees !== undefined || drops !== undefined;
+  const { hp, block, down, lost, hit, back, sent, bones = [], awaits, guarded = 0, comes = 0, flees, drops } = props.after, leaves = flees !== undefined || drops !== undefined, cracks = cracksTake(props.after);
   const arrived = useArrived(props.figure);
   const line = afterLine(props.whole ?? props.after, props.won, props.justIn === true);
   const tip = useTip({ title: AFTER_TITLE, line });
@@ -157,12 +157,12 @@ function AfterTag(props: { readonly figure: FigureId; readonly after: After; /**
           <span data-value-of={VALUE.afterBlock(props.figure)}>{block}</span>
         </>
       )}
-      {/* 2026-12-22: Cracks are damage that waits, so the tag says what they take before the foe moves. A phone's leaves it
-          to the bar and the column (`phoneAfter`). */}
-      {bite > 0 && !down && (
+      {/* 2026-12-22: Cracks are damage that waits, so the tag says what they take before the foe moves, and with Splitting Wedges
+          as her next turn starts too. A phone's leaves it to the bar and the column (`phoneAfter`). */}
+      {cracks > 0 && !down && (
         <span data-after-bite={props.figure} style={{ display: "inline-flex", alignItems: "center", gap: 2 * u }}>
           <Glyph name="cracks" size={Math.max(12, 16 * u)} />
-          <span>{`−${bite}`}</span>
+          <span>{`−${cracks}`}</span>
         </span>
       )}
       {lost && !down && (
@@ -369,6 +369,15 @@ function leavesLine({ flees, drops, comes = 0 }: Pick<After, "flees" | "drops" |
 /** A move's hits in words: "hits you for 9", "hits you 2 times for 6". */
 export const hitWords = (hit: readonly HitPart[]): string => hit.map((h) => (h.times > 1 ? `hits you ${h.times} times for ${h.n}` : `hits you for ${h.n}`)).join(", then ");
 
+/** What a foe's Cracks take, in words: as its turn starts, and with Splitting Wedges (2026-12-25) as her next turn does. */
+function cracksSay(a: Pick<After, "hp" | "bite" | "splits">): string {
+  const { bite = 0, splits } = a;
+  if (bite >= a.hp) return `the last ${bite} as its turn starts, so it falls before it moves.`;
+  if (splits === undefined) return `${bite} more (−${bite}) as its turn starts, before it moves.`;
+  const then = splits.last ? `the last ${splits.n} as your next turn starts, so it falls then.` : `${bite > 0 ? splits.n : `${splits.n} more (−${splits.n})`} as your next turn starts.`;
+  return bite === 0 ? then : `${bite} more as its turn starts, before it moves, and ${then.slice(0, -1)} (−${cracksTake(a)} in all).`;
+}
+
 /**
  * A foe's after tag's words: what the row leaves of it. A row that ends the fight says so, and never that the foes act
  * after it (T7 r4 fixer, 2026-12-09, looker-rules 5). A row that fells the last foe standing while a wave waits for the
@@ -379,7 +388,7 @@ export const hitWords = (hit: readonly HitPart[]): string => hit.map((h) => (h.t
 function afterLine(a: After, won = false, justIn = false): string {
   // Guard is said as what it will be, never "left" of Guard the figure did not have (T7 r7 fixer, 2026-12-10,
   // looker-first-timer F4: "68 health and 6 Guard left." with no Guard before).
-  const bites = won || a.bite === undefined || a.bite === 0 ? "" : a.bite >= a.hp ? ` Its Cracks take the last ${a.bite} as its turn starts, so it falls before it moves.` : ` Its Cracks take ${a.bite} more (−${a.bite}) as its turn starts, before it moves.`;
+  const bites = won || cracksTake(a) === 0 ? "" : ` Its Cracks take ${cracksSay(a)}`;
   const left = `${a.hp} health left${a.block > 0 ? `, and ${a.block} Guard` : ""}.${bites}`;
   const leaves = leavesLine(a, won);
   if (leaves !== null) return leaves;
@@ -413,7 +422,7 @@ export const afterListed = (a: After, won: boolean, justIn = false): Listed => (
 const clearsRoom = (after: Pick<Outcome, "won" | "foes"> | null): boolean => after !== null && !after.won && after.foes.length > 0 && after.foes.every((f) => f.down);
 
 /** What the row as laid leaves of a foe, when that differs from what it has now: its move's hits when the row changes them. */
-export type After = { readonly hp: number; readonly block: number; readonly down: boolean; readonly lost: boolean; readonly hit: readonly HitPart[] | null; readonly back: readonly number[]; readonly sent?: true; readonly gap?: true; readonly carts?: readonly number[]; readonly bones?: readonly number[]; readonly awaits?: { readonly name: string; readonly n: number } | undefined; readonly guarded?: number; readonly bite?: number; readonly comes?: number; readonly flees?: true | "bone"; readonly drops?: number };
+export type After = { readonly hp: number; readonly block: number; readonly down: boolean; readonly lost: boolean; readonly hit: readonly HitPart[] | null; readonly back: readonly number[]; readonly sent?: true; readonly gap?: true; readonly carts?: readonly number[]; readonly bones?: readonly number[]; readonly awaits?: { readonly name: string; readonly n: number } | undefined; readonly guarded?: number; readonly bite?: number; readonly splits?: Splits | undefined; readonly comes?: number; readonly flees?: true | "bone"; readonly drops?: number };
 
 /**
  * What the Work as laid leaves of each foe, by its uid, the last to fall carrying how many of a waiting wave come in as
@@ -441,7 +450,7 @@ export const heroFalls = (a: Pick<Outcome, "hero" | "won">): number | undefined 
 
 /** The digits an after tag draws past its arrow: health, what its Cracks take and their glyph, what a Bounce Back hits it back for and its glyph, what Wren's Guard hits it for and its glyph, Guard and its glyph, a lost move's glyph, each changed hit, its times and its glyph. */
 export const afterDigits = (a: After): number =>
-  (a.drops !== undefined ? 7 + digitsOf(a.drops) : a.flees === "bone" ? 6 : a.flees === true ? 5 : digitsOf(a.hp)) + (!a.down && (a.bite ?? 0) > 0 ? 3 + digitsOf(a.bite!) : 0) + (a.back.length > 0 && !a.down ? 3 + digitsOf(sum(a.back)) : 0) + ((a.bones?.length ?? 0) > 0 && a.back.length > a.bones!.length && !a.down ? 3 : 0) + (a.awaits !== undefined && !a.down ? 3 + digitsOf(a.awaits.n) : 0) + ((a.guarded ?? 0) > 0 && !a.down ? 3 + digitsOf(a.guarded!) : 0) + (a.block > 0 ? 2 + digitsOf(a.block) : 0) + (a.lost && !a.down ? 2 : 0) + ((a.comes ?? 0) > 0 ? 2 + digitsOf(a.comes!) : 0) + (a.hit !== null && !a.lost ? a.hit.reduce((n, h) => n + 2 + digitsOf(h.n) + (h.times > 1 ? 1 + digitsOf(h.times) : 0), 0) : 0);
+  (a.drops !== undefined ? 7 + digitsOf(a.drops) : a.flees === "bone" ? 6 : a.flees === true ? 5 : digitsOf(a.hp)) + (!a.down && cracksTake(a) > 0 ? 3 + digitsOf(cracksTake(a)) : 0) + (a.back.length > 0 && !a.down ? 3 + digitsOf(sum(a.back)) : 0) + ((a.bones?.length ?? 0) > 0 && a.back.length > a.bones!.length && !a.down ? 3 : 0) + (a.awaits !== undefined && !a.down ? 3 + digitsOf(a.awaits.n) : 0) + ((a.guarded ?? 0) > 0 && !a.down ? 3 + digitsOf(a.guarded!) : 0) + (a.block > 0 ? 2 + digitsOf(a.block) : 0) + (a.lost && !a.down ? 2 : 0) + ((a.comes ?? 0) > 0 ? 2 + digitsOf(a.comes!) : 0) + (a.hit !== null && !a.lost ? a.hit.reduce((n, h) => n + 2 + digitsOf(h.n) + (h.times > 1 ? 1 + digitsOf(h.times) : 0), 0) : 0);
 
 /**
  * The ink of words drawn on a place's stage (a glyph's name under an intent, when Names is on). The print's Salt and
@@ -556,8 +565,9 @@ function foeLineItems(held: Omit<HeldLine, "u">, names: boolean, named: (glyph: 
 
 /** What hits it in the foes' turn and after, left out of a tag with no room for it. */
 const NO_BLOWS = { back: [], bones: [], awaits: undefined, guarded: 0 } as const;
+const NO_CRACKS = { bite: 0, splits: undefined } as const;
 /** What the row laid leaves of a foe as a phone's plate says it. What comes in the foes' turn is in the bar and the column. */
-const phoneAfter = (a: After): After => ({ ...a, bite: 0, ...NO_BLOWS });
+const phoneAfter = (a: After): After => ({ ...a, ...NO_CRACKS, ...NO_BLOWS });
 
 /**
  * A foe's line as its plate holds it: the one sign of his rule, whatever room there is, and after it what he carries now, as many as
@@ -574,12 +584,12 @@ function foeLineHeld(signs: readonly LineSign[], after: After | null, line: Pick
   };
   let held = drawn(signs.filter(isNow), after !== null && phone ? phoneAfter(after) : after);
   // Its Cracks first where what the row leaves of it says them too ("−12").
-  for (const glyph of [...((held.after?.bite ?? 0) > 0 ? ["cracks"] : []), ...FOLDS, ...(phone ? ["sign"] : [])]) {
+  for (const glyph of [...(cracksTake(held.after ?? {}) > 0 ? ["cracks"] : []), ...FOLDS, ...(phone ? ["sign"] : [])]) {
     if (held.u >= least) break;
     if (held.shown.some((x) => isOf(x, glyph))) held = drawn(held.shown.filter((x) => !isOf(x, glyph)), held.after);
   }
   // On the narrowest plates what is left of its blow goes to its words too, and so on, before its health is drawn smaller.
-  for (const less of [{ hit: null }, NO_BLOWS, { bite: 0 }, { block: 0 }]) if (held.u < least && held.after !== null) held = drawn(held.shown, { ...held.after, ...less });
+  for (const less of [{ hit: null }, NO_BLOWS, NO_CRACKS, { block: 0 }]) if (held.u < least && held.after !== null) held = drawn(held.shown, { ...held.after, ...less });
   // Its health goes down to a phone's least text beside his rule's sign, and under that it is his column's and his bar's.
   return phone && held.u < HEAD_U_LEAST && held.after !== null && held.shown.some(isRule) ? drawn(held.shown, null) : held;
 }
@@ -587,14 +597,14 @@ function foeLineHeld(signs: readonly LineSign[], after: After | null, line: Pick
 type FoeNext = Outcome["foes"][number] & Pick<After, "comes">;
 /**
  * What the Work as laid would leave of a foe, where that is news on its plate, and whether it changes more of it than its
- * Cracks take. Those are on its line already, so they are told here only where the Work adds to them or they fell it
+ * Cracks take. Those are on its line already, so they are told here only where the Work adds to them or they fell it, then or as her next turn starts
  * (2026-12-23: "→ 310" under a foe of 310 said that nothing happens, four times in one row).
  */
 function leftOf(next: FoeNext | null, plate: PlateModel, guard: number): { readonly changed: boolean; readonly foeAfter: FoeNext | null } {
   if (next === null) return { changed: false, foeAfter: null };
   const changed = next.hp !== plate.hp || next.block !== guard || next.lost || next.hit !== null || next.back.length > 0 || next.awaits !== undefined || (next.guarded ?? 0) > 0;
   const cracks = plate.statuses.find((x) => x.glyph === "cracks")?.n ?? 0, bite = next.bite ?? 0;
-  return { changed, foeAfter: changed || (bite > 0 && (bite !== cracks || bite >= next.hp)) ? next : null };
+  return { changed, foeAfter: changed || (bite > 0 && (bite !== cracks || bite >= next.hp)) || next.splits?.last === true ? next : null };
 }
 
 /**
@@ -1761,7 +1771,7 @@ export function Fight(props: Props) {
         const grows = own?.ask === "geode" ? growsOf(m, o, e, plate.hp) : null;
         // On a phone no larger than hers: a lone foe's row was, and its foot stood under the sign of its rule (2026-12-24).
         const u = Math.min(phone === null ? 1 : PHONE.u, plateScale(f.plate.w, plate.maxHp, plate.maxHp, phone === null ? READ : 0));
-        const drawn = <Plate plate={{ ...moving(plate, u), statuses: [], ...((next?.bite ?? 0) > 0 && next !== null ? { soon: { hp: next.hp, loses: next.bite! } } : {}), ...cut }} name={called} rect={f.plate} clear tall u={u} {...(phone === null ? {} : plateLists(rows))} style={phone === null ? plateStyle : { ...plateStyle, ...shieldRoom(plate.block, u) }} />;
+        const drawn = <Plate plate={{ ...moving(plate, u), statuses: [], ...(next !== null && cracksTake(next) > 0 ? { soon: { hp: next.hp, loses: cracksTake(next) } } : {}), ...cut }} name={called} rect={f.plate} clear tall u={u} {...(phone === null ? {} : plateLists(rows))} style={phone === null ? plateStyle : { ...plateStyle, ...shieldRoom(plate.block, u) }} />;
         return (
           <FoeParts key={uid} figure={fig} plate={f.plate}>
             {/* Up on another's back his body has a place of its own under a finger, over that one's column (2026-12-24, as asked: "pointing at him and at the Shell are two different things, by finger too"). */}

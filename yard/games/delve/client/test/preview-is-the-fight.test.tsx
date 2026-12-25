@@ -24,7 +24,7 @@ import { engine } from "../engine.tsx";
 import { darkActing } from "../fight.tsx";
 import { dealsInCards, foundNow } from "../found.tsx";
 import type { DelveObs, DelveState, Laid } from "../shape.tsx";
-import { HERO, KEY, VALUE, foeFigure } from "../shape.tsx";
+import { HERO, KEY, VALUE, cracksTake, foeFigure } from "../shape.tsx";
 import { waitingOf } from "../table.tsx";
 import { turnOf, waits } from "../turn.tsx";
 import { rowOf as laidWhole, obsOf, played } from "./deep-run.ts";
@@ -178,26 +178,29 @@ describe("each laid card's face", () => {
 
 describe("in every fight on Hard", () => {
   // 2026-12-20: her tag read 70 and the turn ended at 69. 2026-12-22 to 12-24: a foe's tag without his Cracks,
-  // without who comes in, without what a wall hits him back for.
+  // without who comes in, without what a wall hits him back for. 2026-12-25: nor what his Cracks take by Splitting Wedges.
   it("each foe is as his tag said, she is as hers said where no dark acts, and whoever comes in stood on the page before", () => {
-    const wrong: string[] = [], reach = { rows: 0, pastGuard: 0, dark: 0, bitten: 0, came: 0, felled: 0 };
+    const wrong: string[] = [], reach = { rows: 0, pastGuard: 0, dark: 0, bitten: 0, split: 0, splitLast: 0, came: 0, felled: 0 };
     /** The foes' turn after her Work, to where her next one starts. */
     const foesTurnOf = (x: Told): readonly GameEvent[] => x.then.slice(0, ((i) => (i < 0 ? x.then.length : i))(x.then.findIndex((e) => e.e === "turnStarted")));
-    /** Her health in the same turn with every hidden move lost: all she can see. */
-    const seenOnly = (x: Told): number | null => {
-      if (x.s.screen.screen !== "encounter") return null;
+    /** The same turn with every hidden move lost: all she can see. */
+    const seenOnly = (x: Told): Told => {
+      if (x.s.screen.screen !== "encounter") return x;
       const hidden = new Set((x.o.inner.screen as EncounterView).enemies.flatMap((e) => (e.intentHidden === true ? [e.uid] : [])));
       const s = { ...x.s, screen: { ...x.s.screen, enc: { ...x.s.screen.enc, enemies: x.s.screen.enc.enemies.map((e) => (hidden.has(e.uid) && e.intent !== null ? { ...e, intent: { ...e.intent, hesitate: true } } : e)) } } };
-      return health(told(x.where, s, x.o.inner, payloadOf(x.row)).end);
+      return told(x.where, s, x.o.inner, payloadOf(x.row));
     };
     /** Her health as her next turn starts; null where the turn ends the fight won. */
     const health = (s: GameState): number | null => (s.screen.screen === "over" ? 0 : s.screen.screen !== "encounter" || s.screen.enc.outcome !== null ? null : s.run.hp);
-    CASES.forEach((c, i) => {
-      const deck = Array.from({ length: 9 }, (_, n) => ({ k: n === 0 ? ("pick" as const) : POOL[(i * 9 + n * 5) % POOL.length]!, tier: 1 + ((i + n) % 3) })), relic = RELICS[(i * 3) % RELICS.length]!;
+    /** Foes with so little left that their Cracks fell some of them, with Splitting Wedges held. */
+    const few = (s: GameState): GameState => (s.screen.screen !== "encounter" ? s : { ...s, screen: { ...s.screen, enc: { ...s.screen.enc, enemies: s.screen.enc.enemies.map((e, k) => ({ ...e, hp: Math.min(e.hp, 3 + 30 * (k % 2)) })) } } });
+    const held = CASES.map((_, i) => RELICS[(i * 3) % RELICS.length]!), wedges = keepsakeId("splitting");
+    [...CASES.map((c, i) => ({ c, i, relic: held[i]! })), ...CASES.flatMap((c, i) => (i % 4 === 0 ? [{ c, i, relic: wedges }] : []))].forEach(({ c, i, relic }) => {
+      const deck = Array.from({ length: 9 }, (_, n) => ({ k: n === 0 ? ("pick" as const) : POOL[(i * 9 + n * 5) % POOL.length]!, tier: 1 + ((i + n) % 3) })), s0 = fight(c.id, deck, [relic], 300 + i);
       let drawn = false;
-      for (const x of walk(`${c.id} ${relic}`, fight(c.id, deck, [relic], 300 + i), { turns: c.tier === "boss" ? 3 : 2, none: true })) {
+      for (const x of walk(`${c.id} ${relic}`, relic === wedges ? few(s0) : s0, { turns: c.tier === "boss" ? 3 : 2, none: true })) {
         reach.rows++;
-        const { after } = x.turn, foes = (x.o.inner.screen as EncounterView).enemies;
+        const { after } = x.turn, foes = (x.o.inner.screen as EncounterView).enemies, sees = darkActing(foes, after) > 0 ? seenOnly(x) : x;
         // Each foe's health as the Work leaves him, and what his Cracks take before he moves.
         const hp = (uid: number, of: readonly GameEvent[], by?: string): number => of.reduce((n, e) => n + (e.e === "hp" && e.unit.unit === "enemy" && (e.unit.uid as unknown as number) === uid && (by === undefined || e.cause === by) ? e.delta : 0), 0);
         for (const f of after.foes) {
@@ -206,6 +209,10 @@ describe("in every fight on Hard", () => {
           const bite = -hp(f.uid, foesTurnOf(x), "bleeding");
           if (!f.down && (f.bite ?? 0) !== bite) wrong.push(`${x.where}: foe ${f.uid}'s Cracks are said to take ${f.bite} and take ${bite}`);
           if (bite > 0) reach.bitten++;
+          const next = sees.then.slice(foesTurnOf(sees).length), split = -hp(f.uid, next, "bleeding"), falls = split > 0 && next.some((e) => e.e === "defeated" && (e.enemy as unknown as number) === f.uid);
+          if (!f.down && ((f.splits?.n ?? 0) !== split || (f.splits?.last ?? false) !== falls)) wrong.push(`${x.where}: foe ${f.uid}'s Cracks are said to take ${JSON.stringify(f.splits)} as her next turn starts and take ${split}${falls ? ", the last" : ""}`);
+          if (split > 0) reach.split++;
+          if (falls) reach.splitLast++;
           if (f.down) reach.felled++;
         }
         // Whoever comes in during the Work was told: he stood on the page as one who waits, or it said whom the noise wakes next.
@@ -222,7 +229,7 @@ describe("in every fight on Hard", () => {
           const h = after.hero;
           if (darkActing(foes, after) > 0) {
             reach.dark++;
-            const seen = seenOnly(x);
+            const seen = health(sees.end);
             if (h.next < real || (seen !== null && h.next !== seen)) wrong.push(`${x.where}: her tag calls ${h.next} certain, what she can see leaves ${seen}, all of it ${real}`);
           } else {
             if (h.block > 0 && h.struck > 0) reach.pastGuard++;
@@ -236,6 +243,11 @@ describe("in every fight on Hard", () => {
         if (after.hero.next !== x.s.run.hp) expect(valuesOf(page, VALUE.afterHp(HERO)), `${x.where}: her tag`).toContain(`${after.hero.next}`);
         expect(page.includes(`data-after-dark="${HERO}"`), `${x.where}: the dark's sign`).toBe(darkActing(foes, after) > 0);
         for (const f of after.foes) if (!f.down && f.hp !== foes.find((e) => (e.uid as unknown as number) === f.uid)!.hp) expect(valuesOf(page, VALUE.afterHp(foeFigure(f.uid))), `${x.where}: foe ${f.uid}`).toContain(`${f.hp}`);
+        // His bar is hatched for all his Cracks will have taken as her next turn starts.
+        for (const f of after.foes) if (!f.down && cracksTake(f) > 0) {
+          const from = new RegExp(`data-plate-of="${foeFigure(f.uid)}".*?data-hp-soon="[^>]*?left:([\\d.]+)%`).exec(page)?.[1], { maxHp } = foes.find((e) => (e.uid as unknown as number) === f.uid)!;
+          expect(from === undefined ? null : Math.round((Number(from) * maxHp) / 100), `${x.where}: foe ${f.uid}'s bar`).toBe(Math.max(0, f.hp - cracksTake(f)));
+        }
       }
     });
     expect(wrong.slice(0, 12), `${wrong.length} wrong of ${reach.rows}`).toEqual([]);

@@ -14,7 +14,7 @@
 import type { CardUid, EncSim, EventBlock, EventLog, Game, GameEvent, GameState, PayloadFire } from "../../../../packages/core/src/index.ts";
 import { cloneState, createLog, encSim, forecastTurn, runTurnEnd } from "../../../../packages/core/src/index.ts";
 import { courseOf, dataFn, rowView, workRules } from "./data.ts";
-import { startReads, withHeld } from "./keepsakes.ts";
+import { atPoint, startReads, withHeld } from "./keepsakes.ts";
 import { lightsLit } from "./ops/counts.ts";
 import { gapsOf } from "./ops/marks.ts";
 import { rollOf } from "./ops/roll.ts";
@@ -332,6 +332,8 @@ export type FoesTurn = {
   readonly guard: number;
   /** The health each foe's Cracks take as its turn starts, with those a foe before it left it (Fault Line). */
   readonly bites: readonly { readonly foe: number; readonly n: number }[];
+  /** And what they take again as Wren's next turn starts (Splitting Wedges, 2026-12-25); `last`: he falls by it. */
+  readonly splits: readonly { readonly foe: number; readonly n: number; readonly last: boolean }[];
   /** What the foes' own rules do to her things in their turn, in order (2026-12-22, course/foes). */
   readonly signs: readonly FoeSign[];
   /** Each foe a Swinging Gate sends to the end of the line, by the gate's uid (2026-12-24). */
@@ -350,10 +352,10 @@ export type FoesTurn = {
 export function foesTurn(game: Game, state: GameState, payload: string, after: GameState): FoesTurn {
   const hits: { foe: number; amount: number; by: "wall" | "guard" | "gas" | "gap" | "cart" | "bone"; from?: number }[] = [], rolls: { uid: number; works: number; hits: number }[] = [];
   const left = encSim({ game, state: after, log: createLog(false) });
-  const { signs, hear } = signsHeard(), bites: { foe: number; n: number }[] = [], sent: { by: number; foe: number }[] = [];
+  const { signs, hear } = signsHeard(), bites: { foe: number; n: number }[] = [], splits: { foe: number; n: number; last: boolean }[] = [], sent: { by: number; foe: number }[] = [];
   // While a block she burnt is a gap no hit comes to a wall, so what hits a foe there is that (Burn That Bridge).
   let by: "wall" | "guard" | "gap" = gapsOf(courseOf(left)).length > 0 ? "gap" : "wall";
-  if (left.enc.outcome !== null) return { hits, walls: [], guard: 0, bites, signs, sent, rolls, past: new Map() };
+  if (left.enc.outcome !== null) return { hits, walls: [], guard: 0, bites, splits, signs, sent, rolls, past: new Map() };
   const walls = new Map(courseOf(left).built.map((b) => [b.uid as number, { uid: b.uid as number, health: b.health, back: 0 }]));
   const struck = new Set<number>();
   let guard = left.enc.player.block;
@@ -377,7 +379,10 @@ export function foesTurn(game: Game, state: GameState, payload: string, after: G
         if (cart) run!.add(foe);
         if (foe === burst) burst = null;
       }
-      if (e.e === "hp" && e.unit.unit === "enemy" && e.cause === "bleeding") bites.push({ foe: e.unit.uid as number, n: -e.delta });
+      if (e.e === "hp" && e.unit.unit === "enemy" && e.cause === "bleeding") {
+        if (by === "guard") splits.push({ foe: e.unit.uid as number, n: -e.delta, last: e.after <= 0 });
+        else bites.push({ foe: e.unit.uid as number, n: -e.delta });
+      }
       if (e.e === "block" && e.unit.unit === "player") guard = e.after;
       if (e.e === "mech" && e.by === COURSE && e.ev === "sentBack" && e.about?.card !== undefined && e.about.foe !== undefined) sent.push({ by: e.about.card, foe: e.about.foe });
       if (e.e === "mech" && e.by === COURSE && e.ev === "turnsOn") turned = e.about!.foe!;
@@ -398,10 +403,14 @@ export function foesTurn(game: Game, state: GameState, payload: string, after: G
         const off = rollsOffIn(c, uid, es.enc.turn + 1, r, startReads(es, c));
         if (off !== null) rolls.push({ uid, ...off });
       }
+      // Her turn is on from here: a foe's rule may read it (the Geode is shut in it).
+      es.enc.turn += 1;
+      es.enc.phase = "player";
       strikeFromBehind(es, c);
+      if (es.enc.outcome === null) atPoint("turnStart", { es, c, n: 0 });
     },
   });
-  return { hits, walls: [...struck].map((uid) => walls.get(uid)!), guard: guardKept(courseOf(left), dataFn(game), guard), bites, signs, sent, rolls, past: new Map(bySource.flatMap((x) => (x.actor === null ? [] : [[x.actor as number, x.pastBlock] as const]))) };
+  return { hits, walls: [...struck].map((uid) => walls.get(uid)!), guard: guardKept(courseOf(left), dataFn(game), guard), bites, splits, signs, sent, rolls, past: new Map(bySource.flatMap((x) => (x.actor === null ? [] : [[x.actor as number, x.pastBlock] as const]))) };
 }
 
 /**
