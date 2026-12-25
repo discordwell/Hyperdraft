@@ -420,7 +420,7 @@ function YourTurn({ table, game, opens, covered }: { table: Table; game: GameMod
       called = true;
       const known = calls.current[say] ?? 0;
       calls.current[say] = known + 1;
-      setCall({ words: say, brief: known >= KNOWN }); // each a call of its own: the same words twice are said twice
+      if (say) setCall({ words: say, brief: known >= KNOWN }); // each a call of its own: the same words twice are said twice
       if (table.step?.n && !first.current) hear('turn'); // the first of all begins with the match
       first.current = false;
     }, Math.max(table.rests(), Math.min(LIES_MS, table.pace * 0.3, comesDown())));

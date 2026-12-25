@@ -57,9 +57,9 @@ it('a program on the wall says what running it again costs and what it does now,
   expect([clankers.atOnce!(pick, at, false), clankers.atOnce!(pick, at, true), clankers.atOnce!({ ...pick, chance: true }, at, false), clankers.atOnce!({ ...pick, kind: 'keep' }, at, false)]).toEqual([true, false, true, false]);
 });
 
-it('nobody calls out that they attack once all have been sent: the sign says it from the first one on', () => {
+it('your turn is heard and not written over the yard, and nobody calls out that they attack: the sign says both', () => {
   expect(clankers.banner!({ phase: 'blocks' } as Clankers)).toBeNull();
-  expect(clankers.banner!({ phase: 'building' } as Clankers)).toBe('Your turn');
+  expect(clankers.banner!({ phase: 'building' } as Clankers)).toBe('');
 });
 
 // "BULWARK-9 brought Their workshop down", where both played the same deck.
