@@ -760,8 +760,8 @@ export type PayWay = { readonly when: readonly Condition[]; readonly says: strin
   readonly mark?: WayMark };
 
 /**
- * A way of ending a case that a thing and a number say whole: by turn 4 is the clock and at most 4, a boat at 4 or less
- * the boat and at most 4. `pic` is named as on the sign of a case's odd rule. A way that they do not say has none, and is
+ * A way of ending a case that a thing and a number say whole: by turn 4 is the clock and at most 4, three loaves over
+ * the loaf and just 3. `pic` is named as on the sign of a case's odd rule. A way that they do not say has none, and is
  * named in words.
  */
 export type WayMark = { readonly pic: string } & ({ readonly atMost: number } | { readonly atLeast: number } | { readonly just: number });

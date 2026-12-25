@@ -828,7 +828,7 @@ The last ferry out of the Cut · plate `district/cut`, the dock going away behin
 - **Says:** "From turn 2 the river hits you for what the boat weighs. Every card you exhaust is 2 less."
 - **Who:** Captain Peg Toomey at the wheel. The boat weighs 24, by END TURN and over the river. Two Bootleggers (24) sit on a crate that weighs 4 and hurt nobody till you hit them; it goes over when both are down. **Over the Side** comes back to your hand every turn (0: exhaust up to 2 cards).
 - **Asks:** *Hold her straight*, key or boot 5. *Talk the families aft*, lips or book 3: 3 less. Beating the two on the crate does not get you across.
-- **Pays:** 10 to 16 gold, and a card out of your deck for good. At 4 or less, Captain Toomey owes you one.
+- **Pays:** 10 to 16 gold, and a card out of your deck for good.
 - **Rewards:** Exhaust. The only place in Harrow where a Hangover is worth something, though it still comes home with you.
 - **Best:** throw two of your worst every turn. **Wrong:** keep everything, and block 20 a turn.
 - **Cost** 9 played carefully, 10 blind · its own pay · Built (rule `weight`)
@@ -1560,7 +1560,7 @@ What you did for people, what you can prove, and what you let him have. All thre
 | Sparrow Quinn | The Man on the Flagpole | Scry 8, then draw 2 | lens |
 | Mrs. Abernathy | Mrs. Abernathy Goes In | 12 to everybody, 24 if you are Drunk 1 or more | book |
 | Jimmy Zelenko | The Old Man's Last Box | Fills 3 on any step | key |
-| Captain Toomey | Too Heavy | Gets you out. The fight ends and pays nothing. Not at a boss | key |
+| Captain Toomey | Lot Thirty-One, Dot's files | Gets you out. The fight ends and pays nothing. Not at a boss | key |
 | Local 12 | Bread over the Wall | 20 Block, and 20 more at the start of your next turn | boot |
 | Emil Ostrow | Glass Plates | Flash powder: nobody acts this turn | lens |
 | Judge Birdsall | The Judge's Private Bottle | A step takes any symbol for the rest of the fight: the one you put first, else the one that asks the most | book |

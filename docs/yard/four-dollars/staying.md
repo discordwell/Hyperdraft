@@ -122,6 +122,8 @@ The most-met first. Each can be built without asking. Paths are inside `yard/pac
 
 ### 4. Too Heavy
 
+**Built** 2026-12-25.
+
 **Now.** It pays $10 to $16 and a card out of the deck. With the boat at 4 or less, Captain Toomey owes him one.
 
 **Then.** The same without the favor. The room's sentence stays as it is.
