@@ -11,8 +11,8 @@ import { LastRoof, LightRuns } from "./lastroof.tsx";
 import { hisPose } from "./stand.ts";
 import { setStage, useNight } from "./told.ts";
 import { PICTURES } from "./painted.ts";
-import { Dark, type Lamp, RoomBehind } from "./room.tsx";
-import { wholeAt } from "./stand.ts";
+import { Dark, type Lamp, litIn, RoomBehind } from "./room.tsx";
+import { WHOLES, wholeAt } from "./stand.ts";
 
 const PART = /^enemy\/([a-z_]+)~(\d)$/;
 /** How large the lamp on his forehead is, in his own height. */
@@ -33,7 +33,7 @@ function withWholes(figures: readonly StageFigure[], feet: number): Whole {
     if (p === null) continue;
     const id = `whole-${p[1]}`;
     of.set(f.id, id);
-    if (!things.has(id)) things.set(id, { ...f, id, art: `enemy/${p[1]}`, width: undefined as never, ...wholeAt(p[1]!, Number(p[2]), f, feet) });
+    if (!things.has(id)) things.set(id, { ...f, id, art: `enemy/${p[1]}${WHOLES[p[1]!]?.looks === undefined ? "" : `+${WHOLES[p[1]!]!.looks}`}`, width: undefined as never, ...wholeAt(p[1]!, Number(p[2]), f, feet) });
   }
   return { figures: [...figures, ...things.values()], of };
 }
@@ -86,7 +86,7 @@ function Room(props: StageProps) {
     <>
       <div style={{ position: "absolute", left: rect.x, top: rect.y, width: rect.w, height: rect.h, background: "var(--ink)", overflow: "hidden" }}>{isLastRoom(scene.backdrop) ? <LastRoof rect={rect} feet={feet} apron={apron} u={u} /> : <RoomBehind backdrop={scene.backdrop} rect={rect} feet={feet} apron={apron} night={night} u={u} />}</div>
       <StandardStage {...props} onApi={told} replay={inner} table={drawn} scene={{ ...scene, bandTop: null, figures: whole.figures }} />
-      <div style={{ position: "absolute", left: rect.x, top: rect.y, width: rect.w, height: apron }}><Dark w={rect.w} h={apron} lamp={lamp} moves={moves} left={night.left} of={10} out={LAMP * tall} still={props.frozen} {...(isLastRoom(scene.backdrop) ? { lit: "rgb(58, 52, 38)" } : {})} />{isLastRoom(scene.backdrop) && <LightRuns replay={replay} rect={rect} lamp={rests} u={u} />}{opens !== null && <Opening key={opens.seq} x={night.held.x - rect.x} y={night.held.y - rect.y} w={night.held.w} ms={opens.ms} hands={{ x: x0 + HANDS.x * tall, y: feet - HANDS.y * tall }} />}</div>
+      <div style={{ position: "absolute", left: rect.x, top: rect.y, width: rect.w, height: apron }}><Dark w={rect.w} h={apron} lamp={lamp} moves={moves} left={night.left} of={10} out={LAMP * tall} still={props.frozen} lit={isLastRoom(scene.backdrop) ? "rgb(58, 52, 38)" : litIn(scene.backdrop)} />{isLastRoom(scene.backdrop) && <LightRuns replay={replay} rect={rect} lamp={rests} u={u} />}{opens !== null && <Opening key={opens.seq} x={night.held.x - rect.x} y={night.held.y - rect.y} w={night.held.w} ms={opens.ms} hands={{ x: x0 + HANDS.x * tall, y: feet - HANDS.y * tall }} />}</div>
     </>
   );
 }

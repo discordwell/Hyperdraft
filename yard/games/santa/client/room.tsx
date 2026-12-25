@@ -4,6 +4,7 @@
 
 import { useLayoutEffect, useMemo, useRef } from "react";
 import type { Rect } from "../../../packages/shell/src/game.ts";
+import { ActRoom, actOf } from "./acts.tsx";
 import { Asleep } from "./asleep.tsx";
 import { LimitStrip } from "./light.tsx";
 import { INK } from "./skin.tsx";
@@ -56,21 +57,24 @@ ${roofs(8, wx - 20, ww * 0.14, wy + wh * 0.82, wh * 0.17, 2)}${roofs(6, wx - 50,
 <path d="M0 ${floor - 18}H${w}V${floor}H0Z" fill="${INK.ink}"/><rect y="${floor}" width="${w}" height="${h - floor}" fill="${INK.room}"/><g stroke="${INK.ink}" stroke-width="3" fill="none">${boards.map((y, i) => `<path d="M0 ${y}H${w}M${(w * ((i * 0.37 + 0.13) % 1)).toFixed(0)} ${y}V${i === 0 ? floor : boards[i - 1]}M${(w * ((i * 0.37 + 0.66) % 1)).toFixed(0)} ${y}V${i === 0 ? floor : boards[i - 1]}"/>`).join("")}</g></svg>`;
 }
 
+/** The room a fight is in, by its backdrop. */
+export const roomOf = (backdrop: string): string => ROOM[backdrop.replace("bg/", "")] ?? "living";
+
 /** Everything behind the figures. `rect`: the stage; `feet`: the row they stand on; `apron`: where the room ends and the black under the hand begins. */
 export function RoomBehind(props: { readonly backdrop: string; readonly rect: Rect; readonly feet: number; readonly apron: number; readonly night: Night; readonly u: number }) {
-  const { rect, feet, apron, night } = props, w = rect.w, own = ROOM[props.backdrop.replace("bg/", "")] ?? "living";
-  // A room with no picture yet is the living room, but not one that is out of doors.
-  const room = PICTURES[`room.${own}`] === undefined && own !== "porch" ? "living" : own, painted = PICTURES[`room.${room}`];
+  const { rect, feet, apron, night } = props, w = rect.w, own = roomOf(props.backdrop);
+  // A room with no picture yet is the living room, but not one that is out of doors; one of a later act is that act's own.
+  const act = actOf(own), room = PICTURES[`room.${own}`] === undefined && own !== "porch" && act === 1 ? "living" : own, painted = PICTURES[`room.${room}`];
   const { stands, pane, glass } = PAINTED[room] ?? { stands: 0.74 };
-  const drawn = useMemo(() => (painted === undefined ? drawnRoom(w / props.u, apron / props.u, Math.round(feet / props.u - 46)) : ""), [painted, w, apron, feet, props.u]);
+  const drawn = useMemo(() => (painted === undefined && act === 1 ? drawnRoom(w / props.u, apron / props.u, Math.round(feet / props.u - 46)) : ""), [painted, act, w, apron, feet, props.u]);
   // As wide as the stage, or as much wider as fills it from its foot row down to the apron and up to the top.
   const high = painted === undefined ? 0 : Math.max((w * painted.h) / painted.w, (apron - feet) / (1 - stands), feet / stands), wide = painted === undefined ? 0 : (high * painted.w) / painted.h;
   const who = night.sleeper === null ? undefined : PICTURES[`asleep.${night.sleeper}`];
   const s = sleeperAt(rect.w, feet, props.u);
   return (
     <div style={{ position: "absolute", left: 0, top: 0, right: 0, height: apron, overflow: "hidden", background: INK.night }}>
-      {painted !== undefined ? <img src={painted.url} alt="" style={{ position: "absolute", left: (w - wide) / 2, top: feet - high * stands, width: wide, height: high, maxWidth: "none" }} /> : <div style={{ width: w / props.u, height: apron / props.u, transform: `scale(${props.u})`, transformOrigin: "0 0" }} dangerouslySetInnerHTML={{ __html: drawn }} />}
-      {painted === undefined ? <Sky night={night.night} u={props.u} /> : pane !== undefined && <Pane night={night.night} pane={pane} glass={glass === true} of={painted} at={{ x: (w - wide) / 2, y: feet - high * stands, w: wide, h: high }} />}
+      {painted !== undefined ? <img src={painted.url} alt="" style={{ position: "absolute", left: (w - wide) / 2, top: feet - high * stands, width: wide, height: high, maxWidth: "none" }} /> : act !== 1 ? <ActRoom act={act} room={own} w={Math.round(w / props.u)} h={Math.round(apron / props.u)} floor={Math.round(feet / props.u - 46)} u={props.u} up={upOf(night.night)} /> : <div style={{ width: w / props.u, height: apron / props.u, transform: `scale(${props.u})`, transformOrigin: "0 0" }} dangerouslySetInnerHTML={{ __html: drawn }} />}
+      {painted === undefined ? act === 1 && <Sky night={night.night} u={props.u} /> : pane !== undefined && <Pane night={night.night} pane={pane} glass={glass === true} of={painted} at={{ x: (w - wide) / 2, y: feet - high * stands, w: wide, h: high }} />}
       {night.sleeper !== null && (who === undefined ? <div style={{ position: "absolute", left: s.x, top: s.y }}><Asleep who={night.sleeper} u={props.u} /></div> : <Painted of={who} at={s} />)}
     </div>
   );
@@ -126,6 +130,10 @@ function Sky({ night, u }: { readonly night: number; readonly u: number }) {
 
 /** What the lamp's light does to all it falls on: it makes it that much brighter, its red and green more than its blue, and leaves black black. Laid over it as a pale yellow it lay there like gauze (the lead, 2026-12-25). */
 const LIT = "rgb(122, 100, 38)";
+/** A green or a red room is brighter already in the one colour it is: with as much light it would be a lamp itself. */
+const LIT_IN = { 1: LIT, 2: "rgb(74, 62, 34)", 3: "rgb(52, 46, 40)" } as const;
+/** The same for the room a fight is in. */
+export const litIn = (backdrop: string): string => { const own = roomOf(backdrop); return LIT_IN[PICTURES[`room.${own}`] === undefined ? actOf(own) : 1]; };
 const CONE = { ms: 260, steps: 4 } as const;
 
 /** Where the lamp on his forehead is now, in the px of what lies over everybody, and whether it burns in the picture he is drawn in. */

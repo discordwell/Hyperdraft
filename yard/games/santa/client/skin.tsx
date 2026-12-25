@@ -28,6 +28,12 @@ export const INK = {
   light: "#ffd62e",
   lightDark: "#d9a800",
   lightPale: "#ffe88c",
+  // The second and the third act in the same three steps as the blue of the first, and the pale edge of what stands in them (cutouts.ts, acts.ts).
+  greenNight: "#0a1d18",
+  leaf: "#9fd0ae",
+  redNight: "#260810",
+  redRoom: "#4f121a",
+  blush: "#f2968a",
 } as const;
 
 const CUT = "Sofia Cut", WORDS = "Sofia Words";
