@@ -22,3 +22,4 @@ Small things that are known and wait. Nothing here is begun because there is roo
 **Rules**
 - Twin Lance does nothing while it holds the Capstan's chain.
 - The wiki's odds of finding a part reckon with Regular's ships, also for Hard.
+- With Change of Hands in play, where a hand can move on to is tried with the hands that would come next, so the list can tell one of them before it is there (3 of 10,463 boards, found 2026-12-25).
