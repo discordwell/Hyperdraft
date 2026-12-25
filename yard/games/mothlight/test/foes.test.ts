@@ -1213,6 +1213,19 @@ describe("a second wave", () => {
     }
   });
 
+  // A newcomer on Hard met the last boss's three shapes unwarned; a sentence on the page told them, till the sign got its number (2026-12-25).
+  it("says by its sign how many are still to come, and that many come", () => {
+    const signed = (s: GameState): number => ((page(s).mech as { foes: FoesView }).foes.foes[foes(s)[0]!.uid] ?? []).find((m) => m.id === "next" || m.id === "returns")?.n ?? 0;
+    for (const [room, n] of [["2_deep", 1], ["2_choirs", 4], ["2_organ", 4], ["3_beacon", 2], ["3_light", 2], ["3_whale", 4]] as const) {
+      const s = down(fight(room, ["flash", ...FILL]));
+      expect(signed(s), room).toBe(n);
+      const met = new Set(foesOf(s).map((e) => e.uid)), after = play(s, "play:1:e1");
+      const came = foesOf(after).filter((e) => !met.has(e.uid)).length;
+      expect(came, room).toBeGreaterThan(0);
+      expect(signed(after), room).toBe(n - came);
+    }
+  });
+
   // One, two or three cards a turn, always the number that left the Organist at Rest, held a fight still for fifty turns (2026-12-23).
   it("strikes with every move of a foe whose move your cards choose", () => {
     const chosen = Object.values(built.content.enemies).filter((e) => (e.mech?.["foes"] as readonly { is: string }[] | undefined)?.some((t) => t.is === "dial"));
