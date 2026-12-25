@@ -3,7 +3,7 @@
 
 import type { CaseDef, EncSim, EnemyDef, FoePut, Op } from "../../../packages/core/src/index.ts";
 import { actionId, addBlock, dealHit, dearestFirst, defeatEnemy, enemyId, giveBack, healEnemy, heldBy, hesitate, lendToHand, loseHp, rollBelow, showMove, takeCard } from "../../../packages/core/src/index.ts";
-import { BY, YOU, aside, cardsPlayed, comesIn, each, foesOf, here, holdBack, holds, inAct, keep, keptOf, move, ruled, strikes, trait, type Way, type Word } from "./foe.ts";
+import { BY, NOTHING, YOU, aside, cardsPlayed, comesIn, each, foesOf, here, holdBack, holds, inAct, keep, keptOf, move, ruled, strikes, trait, type Way, type Word } from "./foe.ts";
 import { LETTER, PARCEL } from "./given.ts";
 import { now, set, turnNow, type Fight } from "./night.ts";
 import { limit } from "./words.ts";
@@ -38,7 +38,7 @@ export const FOES: readonly EnemyDef[] = [
   foe("recursion_small", "Recursion, Smaller Still", "regular", 22, [], move("gulp", "Snaps", "bite", strikes(3, 3))),
   foe("recursion_last", "Recursion, the Last", "regular", 8, [], move("gulp", "Snaps", "bite", strikes(2, 4))),
   foe("rollback", "Rollback", "regular", 110, [], move("roll", "Rolls over you", "club", strikes(8))),
-  foe("fork", "Fork", "regular", 10, [trait("fork", "Each one becomes two", `Once they have all pricked, each that is left becomes two. The drawer holds ${FORKS}.`)], move("prick", "Pricks", "knife", strikes(3))),
+  foe("fork", "Fork", "regular", 10, [trait("fork", "Each one becomes two", `Once they have all pricked, each that is left becomes two. The drawer holds ${FORKS}.`)], move("prick", "Pricks", "knife", strikes(3), limit("splits", 2))),
   byTheClock("stairs", "Off by One", "regular", 140, [], move("slip", "Not where you think", "club", strikes(9)), move("stumble", "One less than you think", "club", strikes(11)), move("fall", "One more than you think", "club", strikes(16))),
 
   foe("loop", "Infinite Loop", "elite", 215, [], move("round", "Comes round", "club", strikes(4, each(0, 1, "carriage")), limit("couples", 1))),
@@ -106,7 +106,7 @@ export const WAYS: Readonly<Record<string, Way>> = {
   garbage: {
     // Out of the hand before the rest of it is thrown away.
     ends: (es) => { for (const e of here(es, "garbage")) { const card = dearestFirst(es).find((c) => es.run.deck[c]?.card !== LETTER); if (card !== undefined && e.intent?.hesitate === false) takeCard(es, card, e.uid); } },
-    traits: (es, foe) => [{ id: "bin", name: "In the bin", says: "As your turn ends it takes the dearest card you did not play. Beaten, it gives them all back.", n: heldBy(es, foe.uid).length }],
+    traits: (es, foe) => { const in_ = heldBy(es, foe.uid); return [{ id: "bin", name: "In the bin", says: `${in_.length === 0 ? "" : `${in_.map((uid) => es.game.content.cards[es.run.deck[uid]!.card]!.name).join(", ")}. `}As your turn ends it takes the dearest card you did not play. Beaten, it gives them all back.`, n: in_.length }]; },
   },
   deadlock: {
     hit: (es) => { if (locked(es)) letGo(es); },
@@ -193,6 +193,8 @@ const cardIn = (payload: string) => Number(payload.split(":")[1]) as never;
 const coming = (es: EncSim, n: number): number => n + Math.max(0, now(es).resets - 1);
 export const WORDS: Readonly<Record<string, Word>> = {
   passes: { does: (es, n) => loseHp(es, YOU, n, BY), says: (n) => `${n} minutes of your night go by` },
+  // Each does so once they have all pricked (`fork.after`): the word is only for its sign.
+  splits: { does: () => undefined, now: (es, n, by) => (here(es, "fork").findIndex((e) => e.uid === by) < FORKS - here(es, "fork").length ? n : 0), says: (n) => (n === 0 ? NOTHING : "becomes two") },
   couples: { does: (es, n) => set(es, { carriages: (now(es).carriages ?? 2) + n }), says: () => "one more carriage is coupled on" },
   // What goes up has gone as his turn ended; what comes down does so once everybody is done.
   lifts: { does: () => undefined, says: () => "takes the dearest card you leave, if none went up this turn" },

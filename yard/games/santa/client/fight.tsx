@@ -8,7 +8,7 @@
 
 import type { CSSProperties, ReactNode } from "react";
 import { useEffect, useLayoutEffect, useState } from "react";
-import type { EncounterView, Observation } from "../../../packages/core/src/index.ts";
+import type { EncounterView, EnemyView, Observation } from "../../../packages/core/src/index.ts";
 import type { ActionKey, Legal, PlateModel, Rect, ViewProps } from "../../../packages/shell/src/game.ts";
 import type { Says } from "../../../packages/shell/src/page.ts";
 import { ActionButton, UiButton } from "../../../packages/shell/src/ui/Button.tsx";
@@ -175,7 +175,7 @@ function Table(props: Props & { readonly dress?: Dress | null; readonly o: Obser
   const l = layoutOf(box, enemies, framedOf(dress, box, o));
   const caption = dress?.caption?.(m) ?? null;
   const placed = (id: string) => l.figures.find((f) => f.id === id)!;
-  // Eight forks in a row have no room for the turns after this one: the sign of the next would lie over them, but at the end of the row there is some. One with nothing over it takes no room. The parts of one thing are at different heights, but two crabs are not.
+  // Eight forks in a row have no room for the turns after this one: the sign of the next would lie over them, but at the end of the row there is some. A fork does the same every turn, and what it does is long enough. One with nothing over it takes no room. The parts of one thing are at different heights, but two crabs are not.
   const speaks = (e: { readonly uid: number }): boolean => ((o as Tried).ahead ?? []).some((t) => (intentOf(t.foes[e.uid] ?? null, false)?.chips.length ?? 0) > 0);
   const cramped = (f: Placed): boolean => enemies.some((e) => ((g) => g !== f && Math.abs(g.intent.x - f.intent.x) < (g.intent.x > f.intent.x ? 126 : 108) * l.signs && Math.abs(g.intent.y - f.intent.y) < (f.whole === undefined ? 26 : 12) * l.signs)(placed(enemyId(e.uid))) && speaks(e));
   const end = endTurnKey(m.legal);
@@ -207,6 +207,9 @@ function Table(props: Props & { readonly dress?: Dress | null; readonly o: Obser
   const heldUid = inHand === undefined ? m.aim : inHand;
   const heldWays = heldUid === null ? [] : waysOf(m.legal, heldUid);
   const tries = (o as Tried).tries, deeds = rule?.deeds, lit = useHandNow((n) => n?.key ?? null);
+  const onNow = lit !== null && heldWays.some((w) => w.key === lit);
+  /** What becomes of one that is beaten: an icicle comes down on somebody. */
+  const falls = (e: EnemyView, then: Readonly<Record<number, number>> | undefined): string => { const under = then === undefined || !e.enemy.startsWith("timeout") ? undefined : enemies.find((x) => !x.enemy.startsWith("timeout") && (then[x.uid] ?? x.hp) < x.hp); return under === undefined ? "Falls" : `Falls on ${under.name}: ${under.hp - then![under.uid]!}`; };
   const plates = platesOf(choice === null ? m.legal : [], o.playNames ?? {}, { x: l.window.x + l.window.w / 2, y: hero.feet.y - (phone ? 72 : 160), w: l.window.w - 2 * (phone ? 8 : 40), phone }), waysUp = plates.filter((p) => p.uid === heldUid);
   // The presented turn runs on before the page's own observation does (a turn's end is played while the page still stands in it).
   const turn = v?.turn ?? enc.turn, counted = countOf(o, "resets") ?? 3, resetsIn = turn <= enc.turn ? counted : ((((counted - 1 - (turn - enc.turn)) % 3) + 3) % 3) + 1;
@@ -221,7 +224,7 @@ function Table(props: Props & { readonly dress?: Dress | null; readonly o: Obser
   const sleeper = (o as Tried).lives?.[o.run.map?.at ?? ""] ?? null;
   useLayoutEffect(() => setNight({ left: left ?? 10, night: hp / o.run.maxHp, sleeper, held: l.held }));
   useLayoutEffect(() => setTall(new Map(l.figures.map((f) => [f.id, f.height]))));
-  const laterOf = (uid: number): readonly Later[] => ((o as Tried).ahead ?? []).slice(1).map((t, i) => { const does = t.foes[uid] ?? null; return { when: i === 0 ? "Next turn" : `In ${i + 1} turns`, intent: intentOf(does, false), says: does === null ? "Nothing you would see." : `${does.parts.length === 0 ? "Does nothing" : moveSaid(does)}.` }; });
+  const laterOf = (uid: number): readonly Later[] => ((o as Tried).ahead ?? []).slice(1).map((t, i) => { const does = t.foes[uid] ?? null; return { when: i === 0 ? "Next turn" : `In ${i + 1} turns`, intent: does?.nothing === "falls" ? null : intentOf(does, false), says: does?.nothing === "falls" ? "Beaten before it comes to that." : does === null ? (uid in t.foes ? "Does nothing." : "It is gone by then.") : `${does.parts.length === 0 ? "Does nothing" : moveSaid(does)}.` }; });
   // Whoever is away stands beside the hand: it gives up that much of its row where its cards would lie there.
   const away = (o as Tried).away ?? [], gives0 = !phone && away.length > 0 && cards.length > 5 ? BESIDE.from + BESIDE.w + 10 - (l.hand.x - l.window.x) : 0, row = { ...l.hand, x: l.hand.x + gives0, w: l.hand.w - gives0 };
   return (
@@ -245,7 +248,7 @@ function Table(props: Props & { readonly dress?: Dress | null; readonly o: Obser
       {sleeper !== null && <FigureTip name={DEVELOPERS.find((d) => d.id === sleeper)?.name ?? ""} line="Asleep, with the limit at nothing." page={`u:${sleeper}`} rect={((r) => ({ ...r, x: r.x + l.stage.x, y: r.y + l.stage.y }))(sleeperAt(l.stage.w, hero.feet.y - l.stage.y, hero.height / 340))} />}
       {enemies.map((e) => {
         const f = placed(enemyId(e.uid));
-        const plate = enemyPlate(e, v, enc.intentsHidden, (o as Tried).counts), only = enc.intentsHidden || cramped(f);
+        const plate = enemyPlate(e, v, enc.intentsHidden, (o as Tried).counts), only = enc.intentsHidden || e.enemy === "fork" || cramped(f);
         return (
           <div key={e.uid}>
             <FigureTip name={e.name} line={plate.tip ?? ""} page={`e:${e.enemy}`} rect={foeRect(f)} />
@@ -263,9 +266,11 @@ function Table(props: Props & { readonly dress?: Dress | null; readonly o: Obser
             {e.enemy === "watchdog" && gives.feed && <span style={{ position: "absolute", left: phone ? Math.min(f.left + f.width * 0.86, l.window.w - 72) : f.feet.x, top: f.feet.y - (phone ? 24 : 30), transform: "translate(-50%, -50%)", zIndex: "var(--z-live)" }}><UiButton control="feed" selected={asks === "feed"} onClick={() => setAsked(asks === "feed" ? null : "feed")} style={{ whiteSpace: "nowrap" }}>{asks === "feed" ? "KEEP THEM" : "GIVE IT A CARD"}</UiButton></span>}
             {e.enemy === "cloud" && gives.up && <span style={{ position: "absolute", left: phone ? Math.min(f.left + f.width * 0.86, l.window.w - 72) : f.feet.x, top: f.feet.y - (phone ? 24 : 30), transform: "translate(-50%, -50%)", zIndex: "var(--z-live)" }}><UiButton control="up" selected={asks === "up"} onClick={() => setAsked(asks === "up" ? null : "up")} style={{ whiteSpace: "nowrap" }}>{asks === "up" ? "KEEP THEM" : "SEND A CARD UP"}</UiButton></span>}
             {heldWays.map((w) => {
+              // Over the foe the card is on, what it does to everybody; else what it would do to each it can be put on.
+              if (onNow && w.key !== lit) return null;
               const after = tries?.[w.key as string]?.[e.uid], shut = e.enemy === "firewall" && after === e.hp && held.hand.find((h) => h.uid === heldUid)?.type === "attack";
-              if (shut) return <PlaySays key={w.key as string} says="Its door is shut" x={f.feet.x} y={f.plate.y - 44} />;
-              return after === undefined || after === e.hp || (w.at !== TABLE && w.at !== enemyId(e.uid)) ? null : <PlaySays key={w.key as string} says={after <= 0 ? "Falls" : <>{plate.hp} &rarr; {after}</>} x={f.feet.x} y={f.plate.y - 44} />;
+              if (shut) return <PlaySays key={w.key as string} says="Its door is shut" x={f.feet.x} y={f.plate.y - l.name - 34} />;
+              return after === undefined || after === e.hp || (!onNow && w.at !== TABLE && w.at !== enemyId(e.uid)) ? null : <PlaySays key={w.key as string} says={after <= 0 ? falls(e, tries?.[w.key as string]) : <>{plate.hp} &rarr; {after}</>} x={f.feet.x} y={f.plate.y - l.name - 34} />;
             })}
           </div>
         );
