@@ -79,7 +79,7 @@ describe("a run with a deal", () => {
     const { store } = testStore({ game: dealt, storage });
     store.send({ kind: "newRun", difficulty: "hard", variant: "deal-loud-bell", again: true });
     expect(store.deal()?.id).toBe("loud-bell");
-    expect(store.withoutDeal()).toBe(testStore().store.withoutDeal());
+    expect(store.withoutDeal("hard")).toBe(testStore().store.withoutDeal("hard"));
     const again = testStore({ game: dealt, storage }).store;
     expect(again.getSnapshot().shell.save).toEqual({ kind: "ok", variant: "deal-loud-bell", at: "In fight 1" });
     expect(again.continueRun()).toBe(true);

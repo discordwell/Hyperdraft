@@ -50,7 +50,7 @@ const CORDS: Readonly<Record<Cord, { readonly says: string; readonly pull: (es: 
 /** Never without one that does him no harm. */
 const strung = (n: number): readonly Cord[] => (n > 3 ? ["nothing", "next", "you", "limit"] : ["nothing", "you", "limit"].slice(0, n) as Cord[]);
 
-const wants = (es: EncSim, dog: EnemyState): number => Math.max(0, Math.min(3, now(es).resets) - (keptOf(es, dog.uid).fed ?? 0));
+const wants = (es: EncSim, dog: EnemyState): number => Math.max(0, Math.min(3, now(es).resets + 1) - (keptOf(es, dog.uid).fed ?? 0));
 
 /** The head of the goose that lost more this turn draws back; both alike, or neither, and both do what they show. */
 function headHit(es: EncSim): void {

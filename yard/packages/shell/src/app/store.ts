@@ -1405,13 +1405,13 @@ export class Store<G extends GameShape> {
   }
 
   /** The tuning a run with no deal plays: the new-run page's choice. */
-  withoutDeal(): string | null {
-    return this.grown() ?? this.oldChoice();
+  withoutDeal(difficulty: Difficulty): string | null {
+    return this.grown(difficulty) ?? this.oldChoice();
   }
 
   /** What the game says a run plays by the runs before it (game.ts `startsUnder`); null where it does not say, or the page names one. */
-  private grown(): string | null {
-    return this.pageVariant === null ? this.knownVariant(this.game.startsUnder?.(this.past)) : null;
+  private grown(difficulty: Difficulty): string | null {
+    return this.pageVariant === null ? this.knownVariant(this.game.startsUnder?.(this.past, difficulty)) : null;
   }
 
   private oldChoice(): string | null {
@@ -1563,7 +1563,7 @@ export class Store<G extends GameShape> {
     const { engine, ns } = this.game, seed = readSeed(this.deps.storage, ns) ?? this.seedNext ?? this.deps.randomSeed() >>> 0;
     this.seedNext = seed;
     writeSeed(this.deps.storage, ns, seed);
-    return seenIn(engine, engine.newRun({ seed, difficulty, variant: this.withoutDeal() }, this.profileNow()));
+    return seenIn(engine, engine.newRun({ seed, difficulty, variant: this.withoutDeal(difficulty) }, this.profileNow()));
   }
 
   /** The seed for a run that begins now: the one drawn for it, which no later run has. */
@@ -1583,7 +1583,7 @@ export class Store<G extends GameShape> {
     const mode = opts.mode ?? "run";
     this.passing = false;
     this.lift();
-    const asked = this.knownVariant(opts.variant), variant = (this.dealNamed(asked) === null && mode === "run" ? this.grown() : null) ?? asked ?? this.variantChoice;
+    const asked = this.knownVariant(opts.variant), variant = (this.dealNamed(asked) === null && mode === "run" ? this.grown(difficulty) : null) ?? asked ?? this.variantChoice;
     const gone = mode === "run" ? this.leaving() : null;
     const profile = gone?.left(this.profileNow()) ?? this.profileNow();
     if (gone?.counts === true) this.remember({ won: false, difficulty: gone.difficulty, where: this.said(gone.obs, null).where, by: null, left: true });

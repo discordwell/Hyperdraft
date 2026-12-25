@@ -53,24 +53,24 @@ const put = (es: EncSim, r: Partial<Red>): void => set(es, { red: { ...red(es), 
 const key = (es: EncSim, what: string, turn: number): never => `santa/${what}/${es.enc.key}/${turn}` as never;
 
 export const FOES: readonly EnemyDef[] = [
-  byTheClock("race", "Race Condition", "regular", 95, [], move("bump", "Runs into you", "club", strikes(8)), move("ram", "Rams you", "club", strikes(9)), move("crash", "Gets the socket", "club", strikes(12))),
-  foe("printer", "Printer", "regular", 180, [], move("print", "Prints it", "club", strikes(each(7, 1, "damage your last card did")), limit("prints", 0))),
-  foe("turnstile", "Rate Limit", "regular", 60, [], move("push", "Pushes back", "club", strikes(5))),
-  byTheClock("balancer", "Load Balancer", "regular", 125, [trait("shared", "One rail", "What one of them loses, all three lose. They fall together.")], move("hum", "Hums", "fist", strikes(4)), move("heat", "Runs hot", "flame", strikes(5)), move("surge", "Surges", "flame", strikes(8))),
-  ruled(foe("update", "Update", "regular", 185, [], move("roll", "Comes down a bit", "club", strikes(9)), move("crash", "Is down", "club", strikes(18), limit("skips", 0)), move("lie", "Lies in the way", "club", strikes(8)))),
-  foe("meeting", "Meeting", "regular", 36, [], move("talk", "One more thing", "fist", strikes(4))),
-  byTheClock("pointer", "Null Pointer", "regular", 135, [], move("wave", "Waves a sleeve", "fist", strikes(9)), move("slap", "Slaps", "fist", strikes(12)), move("grip", "Grips you", "fist", strikes(15))),
-  foe("regression", "Regression", "regular", 185, [], move("pass", "Passes", null, holds(12)), move("fail", "Fails", "bite", strikes(24))),
+  byTheClock("race", "Race Condition", "regular", 130, [], move("bump", "Runs into you", "club", strikes(8)), move("ram", "Rams you", "club", strikes(9)), move("crash", "Gets the socket", "club", strikes(12))),
+  foe("printer", "Printer", "regular", 205, [], move("print", "Prints it", "club", strikes(each(7, 1, "damage your last card did")), limit("prints", 0))),
+  foe("turnstile", "Rate Limit", "regular", 69, [], move("push", "Pushes back", "club", strikes(5))),
+  byTheClock("balancer", "Load Balancer", "regular", 145, [trait("shared", "One rail", "What one of them loses, all three lose. They fall together.")], move("hum", "Hums", "fist", strikes(4)), move("heat", "Runs hot", "flame", strikes(5)), move("surge", "Surges", "flame", strikes(8))),
+  ruled(foe("update", "Update", "regular", 215, [], move("roll", "Comes down a bit", "club", strikes(9)), move("crash", "Is down", "club", strikes(18), limit("skips", 0)), move("lie", "Lies in the way", "club", strikes(8)))),
+  foe("meeting", "Meeting", "regular", 41, [], move("talk", "One more thing", "fist", strikes(4))),
+  byTheClock("pointer", "Null Pointer", "regular", 190, [], move("wave", "Waves a sleeve", "fist", strikes(9)), move("slap", "Slaps", "fist", strikes(12)), move("grip", "Grips you", "fist", strikes(15))),
+  foe("regression", "Regression", "regular", 215, [], move("pass", "Passes", null, holds(12)), move("fail", "Fails", "bite", strikes(24))),
 
-  foe("pager", "Pager", "elite", 110, [], move("ring", "Rings", null, limit("fetches", 1))),
-  ruled(foe("deadline", "Deadline", "elite", 245, [], move("comes", "Comes down a floor", "club", strikes(7)), move("lands", "Is here", "club", strikes(45)))),
-  byTheClock("mock", "Mock", "elite", 210, [], move("shove", "Pushes them in front", "earth", strikes(7), summon("parcel", 2, 6)), move("rustle", "Pushes more in front", "earth", strikes(9), summon("parcel", 2, 6)), move("topple", "Falls on you", "earth", strikes(each(8, 4, "parcel left")), limit("flattens", 0))),
+  foe("pager", "Pager", "elite", 125, [], move("ring", "Rings", null, limit("fetches", 1))),
+  ruled(foe("deadline", "Deadline", "elite", 260, [], move("comes", "Comes down a floor", "club", strikes(7)), move("lands", "Is here", "club", strikes(45)))),
+  byTheClock("mock", "Mock", "elite", 205, [], move("shove", "Pushes them in front", "earth", strikes(6), summon("parcel", 2, 6)), move("rustle", "Pushes more in front", "earth", strikes(7), summon("parcel", 2, 6)), move("topple", "Falls on you", "earth", strikes(each(8, 3, "parcel left")), limit("flattens", 0))),
   foe("parcel", "Empty Parcel", "elite", 1, [trait("empty", "There is nothing in it", "It stops one blow, however hard.")], move("stand", "Stands in front", null)),
 
-  byTheClock("debt", "Technical Debt", "boss", 400, [], move("fee", "Takes a fee", "fist", strikes(10)), move("charge", "Takes a charge", "fist", strikes(13)), move("collect", "Collects", "fist", strikes(14, each(1, 1, "loan you took")))),
-  byTheClock("bottleneck", "Bottleneck", "boss", 320, [], move("drop", "The barrier drops", "club", strikes(7), limit("queues", 2)), move("drop2", "The barrier drops", "club", strikes(9), limit("queues", 2)), move("open", "The barrier stays up", "club", strikes(7), limit("queues", 2))),
-  ruled(foe("car", "In the Lane", "boss", 15, [], move("through", "Gets through", "club", strikes(7), limit("gone", 0)), move("waits", "Waits", null))),
-  ruled(aside(byTheClock("consensus", "Consensus", "boss", 105, [], move("nod", "It is agreed", "club", strikes(13)), move("motion", "It is agreed", "club", strikes(17)), move("decree", "It is agreed", "club", strikes(31))), move("votes", "Votes", null), move("silent", "Has no vote", null))),
+  byTheClock("debt", "Technical Debt", "boss", 400, [], move("fee", "Takes a fee", "fist", strikes(8)), move("charge", "Takes a charge", "fist", strikes(11)), move("collect", "Collects", "fist", strikes(12, each(1, 1, "loan you took")))),
+  byTheClock("bottleneck", "Bottleneck", "boss", 320, [], move("drop", "The barrier drops", "club", strikes(5), limit("queues", 2)), move("drop2", "The barrier drops", "club", strikes(7), limit("queues", 2)), move("open", "The barrier stays up", "club", strikes(5), limit("queues", 2))),
+  ruled(foe("car", "In the Lane", "boss", 15, [], move("through", "Gets through", "club", strikes(5), limit("gone", 0)), move("waits", "Waits", null))),
+  ruled(aside(byTheClock("consensus", "Consensus", "boss", 120, [], move("nod", "It is agreed", "club", strikes(13)), move("motion", "It is agreed", "club", strikes(17)), move("decree", "It is agreed", "club", strikes(27))), move("votes", "Votes", null), move("silent", "Has no vote", null))),
 ];
 
 // ---- the two robots ----
@@ -317,11 +317,11 @@ export const FIGHTS: readonly CaseDef[] = [
   // A turn without a card sends the chairs away, and gives the printer nothing to print.
   fight("minutes", "The Long Table", "normal", "meeting", "meeting", "meeting", ["printer", 100]),
   // To come out at nothing takes many cards, and the robot is there after a few.
-  fight("office", "The Open Office", "normal", ["pointer", 90], ["race", 65]),
+  fight("office", "The Open Office", "normal", ["pointer", 80], ["race", 50]),
   // The turn without a hand is a turn without a card.
   fight("training", "The Training Room", "normal", "meeting", "meeting", "meeting", ["update", 110]),
   // Few cards, and one of them does nothing.
-  fight("reception", "The Reception", "normal", ["turnstile", 55], ["regression", 120]),
+  fight("reception", "The Reception", "normal", ["turnstile", 50], ["regression", 105]),
 
   fight("sill", "The Night Desk", "elite", "meeting", "meeting", "pager"),
   fight("lift", "The Goods Lift", "elite", "deadline"),
