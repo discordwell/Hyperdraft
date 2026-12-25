@@ -375,7 +375,7 @@ function StepsOut(props: { readonly who: string; readonly faint: boolean; readon
   const [w, h] = [118 * u, 128 * u];
   const at = { x: cage.x + cage.w - 6 * u, y: cage.y + cage.h - h, w, h };
   const ink = faint ? PALETTE.pink : INK;
-  const tip = { title: "It steps back out", line: `The door shuts, and ${who} steps out of the other doorway. Shut both of them in at once and they stay.` };
+  const tip = { title: "It steps back out", line: `The door shuts, and ${who} steps out of the other doorway. Shut somebody else in with it, or leave it for last, and it stays.` };
   return (
     <Said tip={tip} attrs={{ "data-steps-out": who, ...(faint ? { "data-preview": "" } : {}) }} at={at}>
       <svg width={w} height={h} viewBox="0 0 118 128" aria-hidden="true" style={{ position: "absolute", inset: 0, overflow: "visible", opacity: faint ? 0.85 : 1 }}>
@@ -388,16 +388,16 @@ function StepsOut(props: { readonly who: string; readonly faint: boolean; readon
 }
 
 /**
- * The other doorway, for as long as only one of the Same Thing is in the cage, or would be with the card held: where the
+ * The other doorway, for as long as SCP-303 is alone in the cage with others loose, or would be with the card held: where the
  * door would shut, the signs say who steps out of it, and with too few bars it stands there all the same (2026-12-23).
  */
 export function OtherDoorway(props: { readonly things: readonly Signed[]; /** Who steps out as the turn ends, by uid, and whether only the card held makes it so. */ readonly out: { readonly foe: number; readonly faint: boolean } | null; /** The door at the turn's end, the card held played or not. */ readonly door: DoorForecast | null; readonly held: boolean; readonly cage: Rect; readonly u: number }) {
-  const both = props.things.filter((t) => t.x.foe?.ask === "twin" && t.x.worn !== true);
+  const its = props.things.filter((t) => t.x.foe?.ask === "twin" && t.x.worn !== true);
   const alone = (then: boolean): Signed | null => {
-    const inside = (t: Signed): boolean => (then ? t.after?.inCage : undefined) ?? t.x.inCage;
-    return both.some((t) => !inside(t)) ? (both.find(inside) ?? null) : null;
+    const inside = props.things.filter((t) => (then ? t.after?.inCage : undefined) ?? t.x.inCage);
+    return inside.length === 1 && props.things.length > 1 ? (its.find((t) => t === inside[0]) ?? null) : null;
   };
-  const one = props.out === null ? (props.door?.press === "burst" ? alone(props.held) : null) : (both.find((t) => t.x.uid === props.out!.foe) ?? null);
+  const one = props.out === null ? (props.door?.press === "burst" ? alone(props.held) : null) : (its.find((t) => t.x.uid === props.out!.foe) ?? null);
   return one === null ? null : <StepsOut who={one.x.name} faint={props.out?.faint ?? alone(false) === null} cage={props.cage} u={props.u} />;
 }
 

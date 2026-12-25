@@ -214,7 +214,7 @@ export const wikiData: PackWikiData = {
               title: "A Hard fight you pass waits for you",
               // W1 r2, looker-first-timer surprise 1: going past is taking another stop on its row, whether or not a path
               // led to it (core run/map.ts `travel`).
-              text: `If you take any other stop on a Hard fight's row of the map, whether or not your path led to it, its thing goes on ahead to the front gate at the end of Act 3. ${letIn(game)}`,
+              text: `If you take any other stop on a Hard fight's row of the map, whether or not your path led to it, its thing gets out. You may meet it in a Fight further on, and if you don't, it waits at the front gate at the end of Act 3. ${letIn(game)}`,
               // The map's own, which no module's rule states (content/map.ts `PLAN.passed`).
               rules: [],
             },

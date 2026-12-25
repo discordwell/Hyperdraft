@@ -1109,6 +1109,26 @@ export const ROOMS: Readonly<Record<string, string>> = {
   beast_a2_casual: "typing",
   beast_a3_parts: "lamp_post",
   beast_a3_assembly: "gatehouse",
+  // 2026-12-25: more Fights, and those with who got out, in rooms that were built for others.
+  beast_a2_cash: "night_shift",
+  beast_a2_birthday: "meeting",
+  beast_a2_waiting: "ward",
+  beast_out_173: "cupboard",
+  beast_out_096: "corner_balloons",
+  beast_out_1048: "bench",
+  beast_a2_out_173: "filing",
+  beast_a2_out_914: "post_room",
+  beast_a2_out_049: "ward",
+  beast_a2_out_106: "rot",
+  beast_a3_marquee: "long_legs",
+  beast_a3_cash: "scanner",
+  beast_a3_raining: "storm_drains",
+  beast_a3_out_173: "lamp_post",
+  beast_a3_out_914: "last_van",
+  beast_a3_out_049: "kennels",
+  beast_a3_out_079: "levers",
+  beast_a3_out_035: "curtain",
+  beast_a3_out_682: "tank",
 };
 
 /**

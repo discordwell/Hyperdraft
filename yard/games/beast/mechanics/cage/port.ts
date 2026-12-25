@@ -17,7 +17,7 @@ import { handToBox, inHandAnew, outOfBox, usedUp } from "./box.ts";
 import { firstBlockIsQuiet, drawsNothing } from "./deals.ts";
 import { remake } from "./made.ts";
 import { cardSaid } from "./named.ts";
-import { cageOps, caseDataOf, hidersIn, runRow, thingDataOf } from "./data.ts";
+import { cageOps, caseDataOf, hidersIn, runRow, sizeIn, thingDataOf } from "./data.ts";
 import { cageTuning, corneredBy } from "./tuning.ts";
 import { ringAhead } from "./ring.ts";
 import { SIGN, signText } from "./foes/words.ts";
@@ -78,7 +78,7 @@ function blowOf(es: EncSim, e: EnemyState, action: ActionDef | undefined, more =
     const as = { amount: op.amount, times: typeof op.times === "number" ? op.times : 1, flags: op.flags ?? [] };
     const { amount, times } = sizedNow(es, e, as);
     // What Hard adds is in the size already where it is on this turn, and on turn one is not yet.
-    const then = hardBlowOn(es, e.enemy, as, ahead) - hardBlowOn(es, e.enemy, as);
+    const then = harderOn(es, e.enemy, as, ahead) - harderOn(es, e.enemy, as);
     sum += computeHit(amount + more + then, e.statuses, es.enc.player.statuses, true, hitFactors(es.game.content.tuning), statusTableOf(es.game)) * times;
   }
   return sum;
@@ -96,7 +96,7 @@ export function woundNow(es: EncSim, uid: EnemyUid, turns: 1 | 2, n: number): nu
   const d = thingDataOf(es.game, e.enemy);
   const keys = d?.ring === undefined ? 0 : ringAhead(d.ring, (es.enc.mech?.[CAGE] as unknown as CageState | undefined)?.gate, turns);
   const counts = (d?.counts ?? 0) * turns + keys;
-  return comesTo(es, e, turns, counts) || n + gotOut(es, e, n) + stacksOf(e, COUNTED) + stacksOf(e, BAG) + counts + hardBlowOn(es, e.enemy, { amount: n, times: 1, flags: [] }, turns);
+  return comesTo(es, e, turns, counts) || n + gotOut(es, e, n) + stacksOf(e, COUNTED) + stacksOf(e, BAG) + counts + harderOn(es, e.enemy, { amount: n, times: 1, flags: [] }, turns);
 }
 
 /**
@@ -142,16 +142,26 @@ export function hardBlowIn(game: Game, c: Pick<CaseDef, "id" | "enemies">, enemy
   return Math.ceil(blow / times);
 }
 
-/** The same of a thing in this fight, `ahead` turns from now; an attack that hits for nothing stays nothing. */
-export function hardBlowOn(es: EncSim, enemy: string, as: FoeAttack, ahead = 0): number {
-  if (es.run.difficulty !== "hard" || as.amount <= 0 || as.times <= 0) return 0;
-  return hardBlowIn(es.game, caseDef(es.game.content, es.enc.caseId), enemy, as.times, es.enc.turn + ahead);
+/** How much harder each hit of a thing's lands in this fight, `ahead` turns from now, than its kind's: for its size in the room, and for Hard. An attack that hits for nothing stays nothing, and any other hits for 1 at least. */
+export function harderOn(es: EncSim, enemy: string, as: FoeAttack, ahead = 0): number {
+  if (as.amount <= 0 || as.times <= 0) return 0;
+  const size = sizeIn(es.game, es.enc.caseId, enemy);
+  const hard = es.run.difficulty !== "hard" || size?.asIs === true ? 0 : hardBlowIn(es.game, caseDef(es.game.content, es.enc.caseId), enemy, as.times, es.enc.turn + ahead);
+  return Math.max(1 - as.amount, Math.ceil((size?.blow ?? 0) / as.times) + hard);
 }
 
-/** A thing's own push in this fight: its data's, and what Hard adds. */
-function pushOn(es: EncSim, push: number): number {
+/** A thing's own push in this fight: its kind's, or its size's in the room, and what Hard adds. */
+function pushOn(es: EncSim, enemy: string, its: number): number {
+  const size = sizeIn(es.game, es.enc.caseId, enemy), push = size?.push ?? its;
   const own = Math.round((push * cageTuning(es.game).pushBps) / 10000);
-  return es.run.difficulty === "hard" ? own + hardPushIn(es.game, caseDef(es.game.content, es.enc.caseId), push) : own;
+  return es.run.difficulty === "hard" && size?.asIs !== true ? own + hardPushIn(es.game, caseDef(es.game.content, es.enc.caseId), push) : own;
+}
+
+/** The nerve of a thing that comes into this fight, where its size in the room says another than its kind's: for core's `addEnemy`. */
+export function nerveOn(es: EncSim, enemy: string): { readonly hp?: number } {
+  const size = sizeIn(es.game, es.enc.caseId, enemy);
+  const hp = es.run.difficulty === "hard" ? (size?.hard ?? size?.nerve) : size?.nerve;
+  return hp === undefined ? {} : { hp };
 }
 
 /** What a thing's first move hits for as the next turn starts, before anything but Hard adds to it. */
@@ -161,7 +171,7 @@ function firstBlow(es: EncSim, { enemy, opensWith }: Pick<EnemySlot, "enemy" | "
   const hits = (pattern.actions.find((a) => a.id === first)?.effect ?? []).flatMap((op) => {
     if (op.op !== "attack" || typeof op.amount !== "number") return [];
     const as = { amount: op.amount, times: typeof op.times === "number" ? op.times : 1, flags: op.flags ?? [] };
-    return [(as.amount + hardBlowOn(es, enemy, as, 1)) * as.times];
+    return [(as.amount + harderOn(es, enemy, as, 1)) * as.times];
   });
   return hits.reduce((n, x) => n + x, 0);
 }
@@ -183,7 +193,7 @@ export function viewOf(es: EncSim, e: EnemyState, hiders: ReadonlySet<string> = 
     enemy: e.enemy,
     nerve: e.maxHp,
     left: e.hp,
-    push: pushOn(es, d.push) / 2 ** (foeNow(es, e.uid)?.halved ?? 0),
+    push: pushOn(es, e.enemy, d.push) / 2 ** (foeNow(es, e.uid)?.halved ?? 0),
     cls: d.cls,
     hides: hiders.has(e.enemy),
     counts: d.counts ?? 0,
@@ -485,7 +495,7 @@ export function cagePort(es: EncSim, card: CardUid | null): CagePort {
     },
     lands: (uid, amount) => {
       const e = find(uid);
-      return e === undefined ? 0 : computeHit(amount + hardBlowOn(es, e.enemy, { amount, times: 1, flags: [] }), e.statuses, es.enc.player.statuses, true, hitFactors(es.game.content.tuning), statusTableOf(es.game));
+      return e === undefined ? 0 : computeHit(amount + harderOn(es, e.enemy, { amount, times: 1, flags: [] }), e.statuses, es.enc.player.statuses, true, hitFactors(es.game.content.tuning), statusTableOf(es.game));
     },
     // ---- the pool's verbs (A3 r1 contract; types.ts `CagePort`) ----
     card: () => cardInfo(es, card),
@@ -553,7 +563,7 @@ export function cagePort(es: EncSim, card: CardUid | null): CagePort {
     bring: (kind) => {
       const id = enemyId(kind), s = cage()!;
       s.written++;
-      const uid = addEnemy(es, id, { origin: arrivalOrigin(es, id), cast: null, ownStep: null, from: null });
+      const uid = addEnemy(es, id, { origin: arrivalOrigin(es, id), cast: null, ownStep: null, from: null, ...nerveOn(es, id) });
       s.arrived[key(uid)] = es.enc.turn;
       return uid;
     },
@@ -570,7 +580,7 @@ export function cagePort(es: EncSim, card: CardUid | null): CagePort {
       const last = es.enc.defeated.flatMap((d) => d.caged ?? []).slice(-kinds.length);
       return kinds.map((kind, i) => {
         const id = enemyId(kind);
-        return { uid: addEnemy(es, id, { origin: arrivalOrigin(es, id), cast: null, ownStep: null, from: null, was: last[i]! }), turn: es.enc.turn };
+        return { uid: addEnemy(es, id, { origin: arrivalOrigin(es, id), cast: null, ownStep: null, from: null, was: last[i]!, ...nerveOn(es, id) }), turn: es.enc.turn };
       });
     },
     layEgg: (uid) => layEgg(es, asUid(uid)),

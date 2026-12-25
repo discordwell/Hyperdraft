@@ -157,9 +157,17 @@ export type GateState = { stage: GateStage; since: number; hits?: true; behind?:
  * `oneHand` (2026-12-22): the room is one hand long and pays by rungs (cage/one-hand.ts).
  * `blow` (2026-12-23): how much harder each move that hits him hits in it on Hard from turn two on, shared out over its hits.
  * `push` (2026-12-24): how much harder each thing in it pushes the bars on Hard, where that is not what its act adds.
- * `slips` (2026-12-23): the enemy ids that slip a door in it (cage/foes/moth.ts, scp_1048.ts): in the Yard on Hard alone.
+ * `slips` (2026-12-23): the enemy ids that slip a door in it (cage/foes/scp_1048.ts): where it stands in a room that isn't its own.
+ * `sizes` (2026-12-25): who in it is not as big as its kind, by enemy id.
  */
-export type CaseData = { readonly oneHand?: OneHand; readonly plain?: readonly string[]; readonly slips?: readonly string[]; readonly blow?: number; readonly push?: number; readonly hides?: readonly string[]; readonly calls?: readonly string[]; readonly again?: true; readonly queue?: true; readonly waited?: number; readonly step?: CageStep; readonly gate?: GateData };
+export type CaseData = { readonly oneHand?: OneHand; readonly plain?: readonly string[]; readonly slips?: readonly string[]; readonly blow?: number; readonly push?: number; readonly sizes?: Readonly<Record<string, RoomSize>>; readonly hides?: readonly string[]; readonly calls?: readonly string[]; readonly again?: true; readonly queue?: true; readonly waited?: number; readonly step?: CageStep; readonly gate?: GateData };
+
+/**
+ * How big a thing is in a room where it is not its kind's size (content/sizes.ts): its nerve, and Hard's in place of it; its
+ * push; and how much harder each move of its hits, shared out over its hits, or softer where it is below 0. `asIs`: Hard
+ * makes it push and hit no harder there. What it leaves out is its kind's.
+ */
+export type RoomSize = { readonly nerve?: number; readonly hard?: number; readonly push?: number; readonly blow?: number; readonly asIs?: true };
 
 /** What a rung of a one-hand room pays: prize money, Ruth reading a page (a card made better), a card out of the deck, one of so many trophies, shown as he walks in, or a second one of the last card he played there. */
 export type RungPay = { readonly pays: "money"; readonly n: number } | { readonly pays: "page" } | { readonly pays: "off" } | { readonly pays: "trophy"; readonly of: number } | { readonly pays: "copy" };

@@ -9,13 +9,16 @@ import { caseSlots, orList } from "../../../packages/core/src/index.ts";
 import type { OwnPart, OwnStop } from "../../../packages/wiki/src/own.ts";
 import { pageRules } from "../content/act3/things.ts";
 import { WAYS } from "../content/act3/ways.ts";
-import { caseDataOf, hidersIn, thingDataOf } from "../mechanics/cage/data.ts";
+import { caseDataOf, hidersIn, sizeIn, thingDataOf } from "../mechanics/cage/data.ts";
 import { aboutOf, asksNothingIn, onHardOf, ruleOf, staysIn } from "../mechanics/cage/foes/index.ts";
 import { paysWords, stepOf } from "../mechanics/cage/steps.ts";
 import { numberWord, rungPays } from "../mechanics/cage/words.ts";
 import type { OneHand, Rung } from "../mechanics/types.ts";
 import { CAGE } from "../mechanics/types.ts";
 import { hardBlowIn, hardPushIn } from "../mechanics/cage/port.ts";
+import { cageTuning } from "../mechanics/cage/tuning.ts";
+import { canonOf } from "../content/canon.ts";
+import { sizesBy } from "../content/sizes.ts";
 import { nickOf, unitOf } from "../content/units.ts";
 import { bossHeals, hardMore, hardNerve, share } from "./pack.ts";
 
@@ -161,7 +164,7 @@ export function caseParts(game: Game, caseId: string): OwnPart[] {
   if (data.queue === true) {
     const last = (data.calls ?? []).map((id) => aName(enemyOf(game, id)?.name ?? id));
     room.push(
-      `Every Hard fight you went past this run, in any act, sends its first thing here. It comes at its own act's size. They wait there in line, and are ${inLine(game)}.`,
+      `Every Hard fight you went past this run, in any act, sends its first thing here, unless you have met it since. It comes at its own act's size. They wait there in line, and are ${inLine(game)}.`,
       ...(last.length === 0 ? [] : [`Behind them in the line ${last.length === 1 ? "stands" : "stand"} ${and(last)}, and nothing has frightened them yet.`]),
     );
   }
@@ -179,7 +182,7 @@ function hidesIn(game: Game, id: string): string[] {
 
 /** What it pushes with on Hard, where that is more, and in which acts where it is met in others too. */
 function hardPushSaid(game: Game, id: string, push: number): string {
-  const met = Object.values(game.content.cases).filter((c) => roomOf(game, c).includes(id));
+  const met = Object.values(game.content.cases).filter((c) => roomOf(game, c).includes(id) && sizeIn(game, c.id, id) === null);
   const harder = met.filter((c) => hardPushIn(game, c, push) > 0);
   const by = new Map(harder.map((c) => [c.act, push + hardPushIn(game, c, push)]));
   if (by.size === 0) return "";
@@ -194,13 +197,24 @@ function hardPushSaid(game: Game, id: string, push: number): string {
  * Fright to break changes", and each of his moves hits 3 harder there.
  */
 function hardBlowSaid(game: Game, id: string): string | null {
-  const blows = fightsOf(game, id).filter((c) => caseDataOf(game, c.id).oneHand === undefined).map((c) => ({ act: c.act, n: hardBlowIn(game, c, id, 1, 2) }));
+  const blows = fightsOf(game, id).filter((c) => caseDataOf(game, c.id).oneHand === undefined && sizeIn(game, c.id, id)?.asIs !== true).map((c) => ({ act: c.act, n: hardBlowIn(game, c, id, 1, 2) }));
   const most = Math.max(0, ...blows.map((b) => b.n));
   if (most === 0) return null;
   const acts = [...new Set(blows.filter((b) => b.n > 0).map((b) => b.act))];
   const there = blows.filter((b) => acts.includes(b.act));
   const where = there.length === blows.length ? "" : ` in ${acts.length === 1 ? "Act" : "Acts"} ${and(acts.map(String))}`;
   return `On Hard, each of its moves that hits you hits ${there.every((b) => b.n === most) ? "" : "up to "}${most} harder${where} from turn two on, shared out over its hits.`;
+}
+
+/** How big it is in the ordinary fights of an act where that is not what its page says else (content/sizes.ts), a sentence for each act. */
+function sizesSaid(game: Game, id: string): readonly string[] {
+  const its = enemyOf(game, id)!.hp, pushes = thingDataOf(game, id)!.push;
+  return sizesBy(id).flatMap(([act, { nerve = its, hard = nerve, push = pushes, blow = 0, asIs }]) => {
+    if (asIs === true) return [];
+    const more = push === 0 ? 0 : (cageTuning(game).hardPush[act - 1] ?? 0);
+    const onHard = hard === nerve && more === 0 ? "" : ` (${hard} and ${push + more} on Hard)`;
+    return [`In a Fight of Act ${act} it breaks at ${nerve} and pushes with ${push}${onHard}${blow === 0 ? "" : `, and each of its moves hits ${Math.abs(blow)} ${blow > 0 ? "harder" : "softer"}`}.`];
+  });
 }
 
 /** The fights a thing is met in, the one it rises in when another falls among them. */
@@ -218,6 +232,10 @@ export function enemyParts(game: Game, enemyId: string): OwnPart[] {
   const t = thingDataOf(game, enemyId);
   if (t === null) return [];
   const lines = [...ruleOf(enemyId), ...pageRules(enemyId), `${staysIn(enemyId) ? "" : `In the cage it pushes the bars with ${t.push}.${hardPushSaid(game, enemyId, t.push)} `}Its class is ${cap(t.cls)}.`];
+  lines.push(...sizesSaid(game, enemyId));
+  // 2026-12-25, the owner: this is all that says so ("without shoving it in the player's face").
+  const canon = canonOf(enemyId);
+  if (canon !== null) lines.push(canon.several ? "There are several of it." : "There is only one of it.");
   const unit = unitOf(enemyId);
   if (unit !== null) lines.push(`Mobile Task Force ${unit.number}, ${unit.name}.`);
   if (t.hides === true) lines.push("It hides: its intent shows once a card is aimed at it.");
@@ -260,7 +278,7 @@ export function mapStops(game: Game): OwnStop[] {
         ? k.hidden === true
           ? `It shows as ${k.word} until you reach it${mostOneHand(game) ? `. ${ONE_HAND_ROOMS}` : ", and holds a fight."}`
           : d.tier === "elite"
-            ? "It holds a Hard fight. If you take any other stop on its row, its thing goes on ahead to the front gate at the end of Act 3, and comes in there in a run where the last boss opens his door to it."
+            ? "It holds a Hard fight. If you take any other stop on its row, its thing gets out. You may meet it in a Fight further on, and if you don't, it waits at the front gate at the end of Act 3, and comes in there in a run where the last boss opens his door to it."
             : "It holds a fight."
         : d.does === "prize"
           ? `It holds no fight: it offers a choice of ${d.relics ?? 0} trophies, and you take one or leave both.`
@@ -336,6 +354,7 @@ export function runParts(game: Game): OwnPart[] {
       title: "The map",
       lines: [
         "Each act is a map of rows. You choose one stop a row, along the paths between them, and you see every stop's kind before you choose it. The act's boss stands at the end, where every path meets.",
+        ...(game.content.map?.meetsOnce === undefined ? [] : ["You meet each SCP once in a run, as a thing or as a trophy, unless there are several of it."]),
         `A Fight or Hard fight stop holds a fight. ${mostOneHand(game) ? "Most Unknown stops are one hand long, and the rest are fights, never two in a row" : "Every Unknown stop holds a fight too"}.`,
         ...(storeSays === null ? [] : [storeSays]),
         `A Rest stop gives one of two: rest, and heal ${pct(eco.restHeal)} of your full health, rounded down; or Read, and make as many as ${eco.studyUpgrades} of your cards better.`,

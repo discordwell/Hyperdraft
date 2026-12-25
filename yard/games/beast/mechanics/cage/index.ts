@@ -44,7 +44,7 @@ import { BEHIND, behindSays } from "./foes/scp_1471.ts";
 import { EACH_LOUD, EACH_LOUD_SAYS } from "./foes/scp_939.ts";
 import { pointOf } from "./point.ts";
 import { plainPays } from "./plain.ts";
-import { cagePort, cardInfo, dryPort, hardBlowOn, moveIdOf, moveNamed, nerveGone, quietBlock, woundNow } from "./port.ts";
+import { cagePort, cardInfo, dryPort, harderOn, moveIdOf, moveNamed, nerveGone, nerveOn, quietBlock, woundNow } from "./port.ts";
 import { applyCardEv, breakBars, canHold, cardMisses, emptyCage, endOfTurn, burstNow, frightenShort, holdRefused, shutByItsDoor, keptOut, kitOf, lastIn, pickLock, pickRunners, shareFloor, swapOf, turnStartRules, find, walkPrice, wholeOf } from "./rules.ts";
 import { fieldAfterCard } from "./field.ts";
 import { standsAt } from "./hard-rooms.ts";
@@ -291,7 +291,7 @@ function call(es: EncSim, s: CageState, n: number): void {
   if (data.again === true) s.written++;
   if (!s.called.includes(n)) s.called.push(n);
   const id = enemyId(enemy);
-  const uid = addEnemy(es, id, { origin: arrivalOrigin(es, id), cast: null, ownStep: null, from: null });
+  const uid = addEnemy(es, id, { origin: arrivalOrigin(es, id), cast: null, ownStep: null, from: null, ...nerveOn(es, id) });
   s.arrived[key(uid)] = es.enc.turn;
   cagePort(es, null).emit("arrived", 1, uid);
 }
@@ -420,7 +420,7 @@ const FOE_RULES: FoeRules = {
     const who = es.enc.enemies.find((e) => e.uid === foe);
     const sized = { ...as, ...own };
     // Hits that are still counted say what each would be, so they are as hard with none yet as with one.
-    const more = who === undefined ? 0 : hardBlowOn(es, who.enemy, own?.counting === true ? { ...sized, times: Math.max(1, sized.times) } : sized);
+    const more = who === undefined ? 0 : harderOn(es, who.enemy, own?.counting === true ? { ...sized, times: Math.max(1, sized.times) } : sized);
     return more === 0 ? own : { ...own, amount: (own ?? as).amount + more, times: (own ?? as).times };
   },
   acts: (es, s, foe) => {

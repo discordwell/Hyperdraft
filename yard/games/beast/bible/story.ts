@@ -214,7 +214,7 @@ const act1: Scene[] = [
   // `cell_nine`; ask T7-cell-nine-line). Its walls are his old guards' tally of the times they forgot him (A4 r3, LN701),
   // so the drawing's tally marks stand.
   post("a1-late", 1, "Cell Nine", host("Cell Nine's open, and every wall is covered in tally marks, one for each time somebody forgot him. A house has moved in, and something red has moved in with it."), host("Everything in Cell Nine is shut in, and it's gone very quiet out there.")),
-  post("a1-third-chair", 1, "Knock, Knock", host("Somebody's knocking at both ends of this block, and it's the same somebody."), host("They're all shut in, and one of them's still knocking.")),
+  post("a1-third-chair", 1, "Knock, Knock", host("Somebody's knocking at both ends of this block, and it's the same somebody. The guard won't open either door."), host("They're all shut in, and one of them's still knocking.")),
   post("a1-years", 1, "Click, Click", host("Something at the back of the old wing is clicking. It's as tall as the ceiling, and it's turning its neck one bone at a time. Somebody behind it is crying."), host("It's folded itself up in its cell, and it's stopped clicking."),
     { meets: meet(["dread-3", "player"]),
       lines: [say("dread-3", "I have waited in the dark for ten thousand years."), host("Then a hundred days will fly by!")],
@@ -319,7 +319,11 @@ const act1: Scene[] = [
   fight("a1-three-prisoners", 1, 2, "Three Prisoners", host("There are three prisoners on my block, and as soon as one of them runs, they all run."), host("All three of them are shut in, sitting down with their hands on their heads.")),
   fight("a1-two-guards", 1, 2, "Two Guards", host("Two guards have come round the corner with nets, and they want me back in my cell."), host("Both guards are shut in, and one of them wants his net back.")),
   // A4 r3: a plain fight now; the Hard rooms are famous SCPs (LN703).
-  fight("a1-pair", 1, 7, "Side by Side", host("Two cells next to each other, both open, and the same thing's standing outside both of them."), host("They're both shut in, and they seem happier.")),
+  fight("a1-pair", 1, 7, "Side by Side", host("Two cells next to each other, both open, and the same thing's standing outside both of them. It's holding a little bear's paw at each."), host("They're all shut in, and they seem happier.")),
+  // Who got out of a Hard room he walked past (2026-12-25, BRIEF 5.161). A Fight like any other: nobody says that it was seen before.
+  fight("a1-out-173", 1, 5, "Eyes Front", host("SCP-173 is standing next to the snack machine, and two lizards have got the back off it."), host("They're all shut in, and I've turned it to face the wall.")),
+  fight("a1-out-096", 1, 8, "The Surprise Party", host("SCP-096 is sitting in the corner with its face in its hands, and somebody's tied balloons to the chairs."), host("They're all shut in. I don't think it likes parties.")),
+  fight("a1-out-1048", 1, 8, "Show and Tell", host("SCP-1048's got hold of a sewing box, and there's a stuffed gorilla holding very still for it."), host("They're all shut in, and I've kept the scissors.")),
   // The Hard rooms (A4 r3, the act-one author, 2026-12-21; LN703, the owner: "The elites really should be famous/popular
   // SCPs! Why am I fighting some rando when I could be fighting SCP-173 or 682!"; LN729, "one elite before the midpoint
   // choke / then 2 after"). Three well-known entries of the SCP Wiki, credited in `strings`, each with what it is known
@@ -446,17 +450,31 @@ const act2: Scene[] = [
   fight("a2-lunch", 2, 2, "Lunch Break", host("A gull's got into the staff canteen and it's had everybody's sandwiches, and something very big and pink is reading it the rules."), host("The gull's in a cell, with every gull that came out of it.")),
   find("a2-filing", 2, 2, "The Filing Room", host("There's a doctor in with the files writing everything down, and as soon as he's written it, it's gone again."), host("They're both shut in, and every file in here's gone white."),
     { names: { objects: ["obj.hook"] }, lines: [host("Alphabetical. I love it.")], optional: { name: "Shut every drawer", pays: [{ kind: "gold" }] } }),
-  find("a2-canteen", 2, 2, "The Canteen", host("There's a queue for lunch, and everybody in it's asleep: a brass cat, a gull, a very small robot, and something at the back that thinks I can't see it. I get one hand, and then the door shuts."), host("Whoever's still asleep can have the pudding.")),
-  find("a2-lift", 2, 2, "The Goods Lift", host("The goods lift says it's out of order, but it still goes up if enough of them push. A small robot, a big stain and something that's read every word of the notice are asleep in front of its doors. One go."), host("I've put the sign back. It says Out of Order.")),
-  find("a2-copies", 2, 2, "Two of Everything", host("Somebody's left the photocopier on, and there's a copy of me asleep next to it. Whatever I do last in here, I get two of. A brass cat and a gull were ahead of me in the queue."), host("It's out of paper.")),
+  find("a2-canteen", 2, 2, "The Canteen", host("There's a queue for lunch, and everybody in it's asleep: a brass cat, a lizard, a stuffed gorilla, and something at the back that thinks I can't see it. I get one hand, and then the door shuts."), host("Whoever's still asleep can have the pudding.")),
+  find("a2-lift", 2, 2, "The Goods Lift", host("The goods lift says it's out of order, but it still goes up if enough of them push. A house on two legs, a stuffed gorilla and somebody's coat stand with claws are asleep in front of its doors. One go."), host("I've put the sign back. It says Out of Order.")),
+  find("a2-copies", 2, 2, "Two of Everything", host("Somebody's left the photocopier on, and there's a copy of me asleep next to it. Whatever I do last in here, I get two of. A brass cat and a lizard were ahead of me in the queue."), host("It's out of paper.")),
   fight("a2-meeting", 2, 3, "The Meeting", host("There's a meeting in here that's been going since the doors opened. The doctor's taking the minutes, and he hasn't put down what's standing behind him."), host("The meeting's over."),
     { lines: [host("Any other business? No? Great!")], optional: { name: "Take the minutes", pays: [{ kind: "tip" }] } }),
   fight("a2-overtime", 2, 3, "Overtime", host("There's a doctor working late in here. He's writing down the name of a very small robot, and he's on his eleventh."), host("They're all shut in, and the doctor's asked me how to spell the last one."),
     { optional: { name: "Give every one of them a prize", pays: [{ kind: "card" }] } }),
   fight("a2-casual", 2, 3, "Casual Friday", host("There are two men in suits in here, and neither of them can take his eyes off the hawk. On my camera they're a lot shorter than that, and they've got tails."), host("They're all shut in, and one of the suits is asleep on the radiator.")),
+  // 2026-12-25: six more, for a run meets each SCP once now, but for those of whom there are several (content/canon.ts).
+  fight("a2-cash", 2, 2, "Petty Cash", host("They've put a doctor in charge of the petty cash. He's writing down everything the two lizards eat."), host("They're all shut in, and we're four pounds up.")),
+  fight("a2-birthday", 2, 2, "Somebody's Birthday", host("There are balloons on the chairs and two brass cats under the banner, and nobody's touched the cake."), host("They're all shut in, and I've blown the candles out.")),
+  fight("a2-front-desk", 2, 2, "Front Desk", host("There's a copy of me on reception with its hands up. Whoever's holding it up comes to about my ankle."), host("They're all shut in, and I've signed myself out.")),
+  fight("a2-waiting", 2, 3, "The Waiting Room", host("Two patients are waiting to be seen again, and there's somebody between them that only my camera can see."), host("They've all been seen, and they're all shut in.")),
+  fight("a2-hot-desk", 2, 3, "Hot Desk", host("A house on two legs has sat down at somebody's desk, and what's behind it thinks I can't see it."), host("They're both shut in, and there's still an egg on the chair.")),
+  fight("a2-sign-in", 2, 3, "Sign In, Please", host("A man in black with a net is signing two stuffed gorillas in at the side door, and they've both got a bucket."), host("They're all shut in, and he's got glitter on him for life.")),
+  // Who got out (2026-12-25), as Act 1's.
+  fight("a2-out-173", 2, 2, "Stocktaking", host("SCP-173 is standing in the stationery cupboard, and two men in suits are counting it."), host("They're all shut in. There's one of it, for the record.")),
+  fight("a2-out-096", 2, 2, "Exit Interview", host("Two doctors have sat SCP-096 down at a desk, and they're asking it what it'd change about working here."), host("They're all shut in, and nobody's looked up from the form.")),
+  fight("a2-out-1048", 2, 2, "Arts and Crafts", host("SCP-1048's found the stationery, and a stuffed gorilla's passing it the glue."), host("They're all shut in, and I'm stuck to the table.")),
+  fight("a2-out-914", 2, 5, "Returns", host("Somebody's wheeled SCP-914 up to the returns desk, and what's behind it thinks I can't see it."), host("They're all shut in, and I never kept the receipt.")),
+  fight("a2-out-049", 2, 8, "Sick Leave", host("SCP-049's seeing the staff one at a time, and there's a man in a suit at the front of the queue with a tail."), host("They're all shut in, and the rest of the queue's feeling much better.")),
+  fight("a2-out-106", 2, 8, "Rising Damp", host("The wall's gone black from the floor up, and a man in black with a net is watching SCP-106 step out of it."), host("They're both shut in, and I'd get somebody to look at that wall.")),
   fight("a2-lab", 2, 3, "Lab Four", host("There are four brass cats in Lab Four, and they weren't in here a minute ago."), host("They're all shut in, and I haven't seen one of them move."),
     { optional: { name: "Give each of them a nicer cell than the lab did", pays: [{ kind: "card" }] } }),
-  find("a2-post", 2, 3, "The Post Room", host("A gull's gone to sleep on the parcels, and so have two more who came to collect theirs. One of them's behind a very small box. I get one hand, and then the door shuts."), host("Everything else can go back to whoever sent it.")),
+  find("a2-post", 2, 3, "The Post Room", host("A lizard's gone to sleep on the parcels, and so have the rest who came to collect theirs. Some of them came in a very small car. I get one hand, and then the door shuts."), host("Everything else can go back to whoever sent it.")),
   // LN198, the lead-up, for the runs that pass its door: the division that visits the room by the gatehouse every
   // six weeks (the wiki's entry). One desk is left. The cover is an out-of-the-way office on a floor of them.
   find("a2-department", 2, 4, "No Such Department",
@@ -603,12 +621,27 @@ const act3: Scene[] = [
     { optional: { name: "Close the gap", pays: [{ kind: "card" }] } }),
   fight("a3-parts", 3, 2, "Spare Parts", host("Something's been at the helicopter on the pad. There's half of it left, and the other half's flying round the lamp with an eye in it."), host("They're all shut in, and I've got some screws left over.")),
   find("a3-bowls", 3, 2, "Four Bowls", host("There's a dog as big as a van asleep behind the kennels, and three more things that came for its dinner. I get one hand, and then the door shuts."), host("I've left the bowls where they were.")),
-  find("a3-kept", 3, 2, "Left at the Gate", host("Two things are asleep on what the gate took off people, and there's a truck parked across the rest of it with its radio on low. I get one hand, and then the door shuts."), host("They can have the rest back when they ask nicely.")),
+  find("a3-kept", 3, 2, "Left at the Gate", host("Two things are asleep on what the gate took off people, and there's a statue with a goat's skull standing over the rest of it, snoring. I get one hand, and then the door shuts."), host("They can have the rest back when they ask nicely.")),
   fight("a3-floodlights", 3, 3, "The Floodlights", host("They've put the floodlights on to look for me, and two of them aren't floodlights. They're idling."), host("They're all shut in, and I've got the keys to the truck."),
     { optional: { name: "Leave one light on for them", pays: [{ kind: "heal" }] } }),
   fight("a3-assembly", 3, 3, "Some Assembly Required", host("Somebody's put a statue up in the motor pool, and it's just looked at my cage."), host("They're all shut in, and nobody's touched the bars since.")),
   fight("a3-kennels", 3, 3, "The Kennels", host("There's a soldier in the kennels with a battering ram, and two dogs the size of vans who'd like him to throw it."), host("I've counted them all back in, and I've kept the ram."),
     { optional: { name: "Read the kennel chart", pays: [{ kind: "tip" }] } }),
+  // 2026-12-25: four more, of whom there are several.
+  fight("a3-parking", 3, 2, "Visitor Parking", host("A house on two legs has parked across two spaces, and there's a statue with a goat's skull standing in the third."), host("They're all shut in, and I've left a ticket on the house.")),
+  fight("a3-marquee", 3, 2, "The Marquee", host("They've put a tent up on the grass for somebody's leaving do. There are balloons on it, and a dog the size of a van's got the rope."), host("They're all shut in, and nobody's leaving.")),
+  fight("a3-cash", 3, 3, "The Cash Machine", host("There's a cash machine in the wall by the gate. Two lizards have got the front off, and something's flying away with the screws."), host("They're all shut in, and it's still asking me if I want a receipt.")),
+  fight("a3-raining", 3, 3, "It's Been Raining", host("There's a puddle by the fence with two alligators in it, and a pig's crying it deeper."), host("They're all shut in, and I've put a sign up about the floor.")),
+  // Who got out (2026-12-25), as Act 1's.
+  fight("a3-out-173", 3, 2, "Not Where I Left It", host("SCP-173 is standing on the helicopter pad, and there are bits of helicopter flying round it."), host("They're all shut in, and I've drawn round its feet.")),
+  fight("a3-out-096", 3, 2, "No Photographs", host("A soldier with a shield is standing in front of SCP-096, and he's been told not to turn round."), host("They're both shut in, and he still hasn't turned round.")),
+  fight("a3-out-1048", 3, 2, "Jumble Sale", host("SCP-1048's got a table out on the grass, and it's selling bears. A house on two legs has come to look."), host("They're all shut in, and I've bought the lot.")),
+  fight("a3-out-914", 3, 2, "Part Exchange", host("SCP-914's standing in the car park, and a dog as big as a van keeps bringing it things."), host("They're all shut in, and the dog's got my other glove.")),
+  fight("a3-out-049", 3, 2, "House Call", host("SCP-049's come out to the kennels to see about a dog, and the dog's very pleased to see him."), host("They're all shut in. There was nothing wrong with the dog.")),
+  fight("a3-out-106", 3, 2, "Underpass Closed", host("SCP-106's coming up through the road, and a statue with a goat's skull is having a look at my bars."), host("They're both shut in, and I wouldn't drive over that bit.")),
+  fight("a3-out-079", 3, 5, "Low Battery", host("Somebody's left SCP-079 on a trolley in the yard, and a house has moved in on either side of it."), host("They're all shut in, and I've got the plug.")),
+  fight("a3-out-035", 3, 8, "Dress Rehearsal", host("SCP-035's asking two guards which of them would like to try it on."), host("They're all shut in, and it didn't suit either of them.")),
+  fight("a3-out-682", 3, 8, "Walkies", host("SCP-682's out on the grass, and two dogs the size of vans think it's here to play."), host("They're all shut in, and I'm not throwing that stick again.")),
   // 2026-12-22: from the third row, where Left at the Gate was: a kind of room he has not met comes first, and on the second
   // row that made the van Act 3's first Unknown room in half the runs.
   find("a3-more", 3, 3, "The Last Van", host("There's a cage on the back of the last van. Somebody's shut a soldier in it with a dog and a door, and there's nobody driving. Another door and an alligator have fallen asleep waiting for it to leave. One hand, and then I'm shutting the back."), host("That van's not going anywhere.")),

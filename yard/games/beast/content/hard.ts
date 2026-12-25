@@ -10,7 +10,7 @@
 // Moth and SCP-1048 among them, who slip a door there and nowhere else (mechanics/cage/foes): they act more, and hit
 // harder, and most have more nerve.
 
-import type { CaseDef, EnemyDef, EnemyId, NonEmpty, WaveDef, Way } from "../../../packages/core/src/index.ts";
+import type { CaseDef, EnemyDef, EnemyId, EnemySlot, NonEmpty, WaveDef, Way } from "../../../packages/core/src/index.ts";
 import { wayId } from "../../../packages/core/src/index.ts";
 import type { CaseData, GateData, GateWay } from "../mechanics/types.ts";
 
@@ -108,8 +108,8 @@ export function atTheDoor<K extends string>(p: Room<K>, guard: K, nerve: (key: K
 }
 
 /** A room's waves on Hard alone, one thing a turn from `COMES_ON` in the order named, and the way they come in by; none for a room with nobody at its door. */
-export function hardWaveOf(who: readonly EnemyId[]): { readonly ways: readonly Way[]; readonly waves: Pick<CaseDef, "hardWaves"> } {
-  const [first, ...rest] = who.map((enemy, i): WaveDef => ({ enemies: [{ enemy, cast: null, ownStep: null }], turn: COMES_ON + i, via: AT_THE_DOOR.id }));
+export function hardWaveOf(who: readonly EnemyId[], sized: (enemy: EnemyId) => Pick<EnemySlot, "hp" | "hardHp"> = () => ({})): { readonly ways: readonly Way[]; readonly waves: Pick<CaseDef, "hardWaves"> } {
+  const [first, ...rest] = who.map((enemy, i): WaveDef => ({ enemies: [{ enemy, cast: null, ownStep: null, ...sized(enemy) }], turn: COMES_ON + i, via: AT_THE_DOOR.id }));
   if (first === undefined) return { ways: [], waves: {} };
   return { ways: [AT_THE_DOOR], waves: { hardWaves: [first, ...rest] } };
 }
