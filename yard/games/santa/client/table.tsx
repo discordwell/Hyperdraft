@@ -174,6 +174,9 @@ export const countChips = (counts: readonly Count[], foe: number): StatusChip[] 
 const markChips = (e: EnemyView): StatusChip[] => (e.traits ?? []).flatMap((t) => { const m = markOf(t); return m === null ? [] : [{ glyph: m.glyph, n: m.n ?? 1, title: t.name, tip: t.says, ...(m.n === null ? { shown: "none" as const } : {}) }]; });
 const alwaysOf = (e: EnemyView): string => (e.traits ?? []).filter((t) => markOf(t) === null).map((t) => ` ${t.name}: ${t.says}`).join("");
 
+/** A foe's move in words. The engine writes a bare hit as the sign shows it ("Fails 13", "Snaps 4x5"). */
+export const moveSaid = (i: IntentView): string => (i.parts.length === 0 ? "nothing" : i.text.replace(/ (\d+)(?:x(\d+))?$/, (_, n: string, times?: string) => (times === undefined ? `: ${n} damage` : `: ${times} hits of ${n}`)));
+
 /** A status's name for a tooltip. */
 const statusName = (id: string): string => (game.statuses ?? []).find((d) => d.id === id)?.name ?? id;
 
@@ -238,7 +241,7 @@ export function heroPlate(o: Observation, enc: EncounterView, v: Presented | nul
 export function enemyPlate(e: EnemyView, v: Presented | null, hidden: boolean, counts: readonly Count[] = []): PlateModel {
   const p = v?.enemies.find((x) => x.uid === e.uid);
   const hp = p?.hp ?? e.hp;
-  const next = e.intent === null ? "" : hidden ? " Its next move is hidden." : ` Next: ${e.intent.text}.`;
+  const next = e.intent === null ? "" : hidden ? " Its next move is hidden." : ` Next, ${moveSaid(e.intent)}.`;
   return { figure: enemyId(e.uid), page: `e:${e.enemy}`, hp, maxHp: e.maxHp, block: p?.block ?? e.block, owner: "enemy", statuses: [...statusChips(p?.statuses ?? e.statuses), ...markChips(e), ...countChips(counts, e.uid)], intent: intentOf(e.intent, hidden), tip: `Health ${hp} of ${e.maxHp}.${next}${alwaysOf(e)}` };
 }
 

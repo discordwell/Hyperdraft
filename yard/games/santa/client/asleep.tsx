@@ -23,7 +23,7 @@ export function Asleep({ who, u }: { readonly who: string; readonly u: number })
         <path d="M183 97C186 99 189 99 192 97M184 107H190" fill="none" strokeWidth="2.500" /><path d="M126 98C146 92 170 102 204 105C212 106 212 113 204 113H132Z" fill={wool} /><path d="M200 105C210 104 218 107 216 113H202Z" fill={skin} strokeWidth="3" />
         <path d="M250 112V100H262V112" fill={INK.ink} /><path d="M210 44L294 34V102L210 98Z" fill={INK.ink} strokeWidth="5" /><path d="M216 50L288 41V95L216 92Z" fill={INK.night} stroke={INK.mid} strokeWidth="2" />
       </svg>
-      <span style={{ position: "absolute", left: 217 * u, top: 63 * u, transform: "skewY(-4deg)" }}><LimitStrip left={0} h={Math.max(5, 7 * u)} /></span>
+      {u > 0.4 && <span style={{ position: "absolute", left: 217 * u, top: 63 * u, transform: "skewY(-4deg)" }}><LimitStrip left={0} h={Math.max(5, 7 * u)} /></span>}
     </div>
   );
 }

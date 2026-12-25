@@ -18,7 +18,6 @@ import { useHandNow } from "../../../packages/shell/src/ui/hand/now.ts";
 import type { HandCard, Way } from "../../../packages/shell/src/ui/hand/plays.ts";
 import { TABLE } from "../../../packages/shell/src/ui/hand/plays.ts";
 import { TurnEnds } from "../../../packages/shell/src/ui/hand/TurnEnds.tsx";
-import { tooDear } from "../../../packages/shell/src/ui/hand/words.ts";
 import { InPlay } from "../../../packages/shell/src/ui/InPlay.tsx";
 import { at } from "../../../packages/shell/src/ui/place.ts";
 import { Plate } from "../../../packages/shell/src/ui/plate/Plate.tsx";
@@ -44,7 +43,7 @@ import { NIGHT } from "./skin.tsx";
 import type { Placed } from "./stand.ts";
 import type { Layout } from "./table.tsx";
 import { BehindItem } from "./grid.tsx";
-import { BAR_H, HERO, encounterOf, enemyId, enemyPlate, faceOf, heroPlate, intentOf, layoutOf, presentedHand } from "./table.tsx";
+import { BAR_H, HERO, encounterOf, enemyId, enemyPlate, faceOf, heroPlate, intentOf, layoutOf, moveSaid, presentedHand } from "./table.tsx";
 
 type Props = ViewProps<Shape>;
 
@@ -54,6 +53,9 @@ export const waysOf = (legal: readonly Legal<Shape>[], uid: number): readonly Wa
 
 /** Where a card played at a foe goes: its figure down to its plate. */
 const foeRect = (f: Placed): Rect => { const x = Math.min(f.plate.x, f.left), y = Math.min(f.intent.y, f.plate.y); return { x, y, w: Math.max(f.plate.x + f.plate.w, f.left + f.width) - x, h: Math.max(f.plate.y + f.plate.h, f.feet.y) - y }; };
+
+/** Why a card does not go: it uses more than is left, and more comes only with a reset. */
+const tooDear = (cost: number | null, left: number): string | undefined => (cost !== null && left < cost ? `It uses ${cost}, and you have ${left <= 0 ? "nothing" : left} left until the reset.` : undefined);
 
 /**
  * What a hand card's cost mark says its play takes (page.ts `Says`): its cost, of the energy the page counts, on each of
@@ -214,7 +216,7 @@ function Table(props: Props & { readonly dress?: Dress | null; readonly o: Obser
   const sleeper = (o as Tried).lives?.[o.run.map?.at ?? ""] ?? null;
   useLayoutEffect(() => setNight({ left: left ?? 10, night: hp / o.run.maxHp, sleeper, held: l.held }));
   useLayoutEffect(() => setTall(new Map(l.figures.map((f) => [f.id, f.height]))));
-  const laterOf = (uid: number): readonly Later[] => ((o as Tried).ahead ?? []).slice(1).map((t, i) => { const does = t.foes[uid] ?? null; return { when: i === 0 ? "Next turn" : `In ${i + 1} turns`, intent: intentOf(does, false), says: does === null ? "Nothing you would see." : `${does.text}.` }; });
+  const laterOf = (uid: number): readonly Later[] => ((o as Tried).ahead ?? []).slice(1).map((t, i) => { const does = t.foes[uid] ?? null; return { when: i === 0 ? "Next turn" : `In ${i + 1} turns`, intent: intentOf(does, false), says: does === null ? "Nothing you would see." : `${does.parts.length === 0 ? "Does nothing" : moveSaid(does)}.` }; });
   return (
     <div data-region="fight" style={{ position: "absolute", inset: 0 }}>
       <RunBar

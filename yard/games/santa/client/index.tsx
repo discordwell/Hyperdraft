@@ -66,6 +66,7 @@ const client: Omit<GameClient<Shape>, "views" | "frame"> = {
     credits: CREDITS,
     // What Hard does, from the pack's economy (hard.ts), said by the title's button.
     hard: hardLine(game.content.economy),
+    starts: { hard: "Harder fights, less healing." },
   },
   engine,
   // The page is as wide as the window (his is 1728 by 934): no plain band at its sides.
@@ -74,6 +75,7 @@ const client: Omit<GameClient<Shape>, "views" | "frame"> = {
   upgradesOf,
   wiki: { cardFace, meant: meantBy, frame: later(async () => (await import("./skin-wiki.tsx")).DRESS) },
   coached,
+  goesOn: (o) => `Act ${o.run.act}, ${o.run.hp} minutes`,
   sort: { face: (c) => faceOf(c as never) },
   skin: skins,
   art,
