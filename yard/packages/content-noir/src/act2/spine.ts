@@ -72,8 +72,8 @@ const A_MAN = 2;
  * when the cage goes up is home, and asks 1 of it, so whoever you put down is one you leave there.
  *
  * Story v2 C4, as Her Mark 5's tuning left it: below the third level, one of the deep shift and an honest Miner, who can
- * be talked up the ladder; a Pale Crawler out of the old workings at the left on turn 3; two more of the deep shift
- * last. Nell waits at the cage at the left. The close has no words: its picture carries it, with Walt beside Nell when
+ * be talked up the ladder; a Pale Crawler out of the old workings at the left on turn 3; another of them last, and a
+ * company man. Nell waits at the cage at the left. The close has no words: its picture carries it, with Walt beside Nell when
  * he came up.
  */
 export const downNumberNine: CaseDef = {
@@ -92,8 +92,10 @@ export const downNumberNine: CaseDef = {
   waves: [
     wave([slot(PALE_CRAWLER_ACT2), later(RANG_MIDPOINT, TORPEDO)], 3, undefined, { via: OLD_WORKINGS }),
     // The last wave: every wave comes in when the room is cleared (rule 176), and an ordinary case's last wave is due on
-    // turn 4 or 5 (lint 14).
-    wave([slot(DEEP_SHIFT), slot(DEEP_SHIFT)], LAST_WAVE_TURN.normal),
+    // turn 4 or 5 (lint 14). Neither of them is one of Nell's, so the cage asks nothing for them and nobody waits for them
+    // to ride up (the owner, 2026-12-24, ADDENDUM-487: nothing gets better by staying). About the two men of the deep
+    // shift they stand for, in health and blows.
+    wave([slot(PALE_CRAWLER_ACT2), slot(TORPEDO)], LAST_WAVE_TURN.normal, undefined, { via: OLD_WORKINGS }),
   ],
   scene: { name: "The Shaft", pattern: null },
   beats: [

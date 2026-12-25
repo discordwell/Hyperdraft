@@ -43,6 +43,17 @@ const rooms: readonly Room[] = [
   { case: "ring_the_bell", then: (s) => play(noir, edit(setHand(s, [10]), (c) => { enc(c).player.statuses.grit = 40; }), 10, enc(s).enemies[0]!.uid) },
   // A boat light enough had somebody owe him one: every turn he stayed he threw two cards more over the side.
   { case: "too_heavy", as: (s) => { const { piles } = enc(s); piles.exhausted.push(...piles.unseen.splice(-6)); }, stays: throwsTwo },
+  // The last wave's two were men who rode up with him, 2 more max health each. All who come out of the dark have come, and only the cage is left.
+  {
+    case: "down_number_nine",
+    as: (s) => {
+      const steps = progressSteps(enc(s).progress), cage = steps.at(-1)!;
+      for (const st of steps) if (st !== cage && st !== enc(s).progress.optional) st.filled = true;
+      enc(s).mech["case"] = { out: 3, up: 0 };
+      enc(s).turn = 2;
+      cage.placed = 0;
+    },
+  },
   // A Quiet Job with a man put down pays nothing. It paid the whole fee once he had got up again (found in play, 25 December 2026).
   {
     case: "the_paddy_wagon_act3",
