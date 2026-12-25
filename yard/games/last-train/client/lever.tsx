@@ -22,7 +22,8 @@
 //   presses on and on where he ended the turn hurries, and leaves nothing.
 //
 // - A card of the hand pointed at or held that would leave too little energy for a notch dims it as if it were played
-//   already, its price with it, and no strap comes (ahead.tsx `shutBy`). It asks nothing, and nothing waits for it.
+//   already, its price with it, and no strap comes (ahead.tsx `shutBy`). It asks nothing, and nothing waits for it. One a
+//   finger's tap picked up dims none: no hand is on it, and a tap on the notch pulls it (fight.tsx `lets`).
 //
 // What a notch says without being pointed at: what its pull gives in all, never less than nothing, in the signs a card in the
 // hand has for the same (ahead.tsx `givesInAll`); what it costs; on its rim, who falls by it, in the mark that stands on the foe
