@@ -43,6 +43,13 @@ describe("whoever is sent", () => {
     expect(observe(game, s).legal.some((l) => l.action.t === "chooseCard" && l.action.card === held(s, "check"))).toBe(true);
     expect(ahead(game, s)).toHaveLength(3);
   });
+
+  // Regression (an agent's random fights, 25 December 2026): with a card that has no face sent away the page could not be drawn.
+  it("is never a card that cannot be played", () => {
+    const s = play(into("clock", fill(5, "fan", "warning", "check")), "fan"), may = observe(game, s).legal.flatMap((l) => (l.action.t === "chooseCard" ? [l.action.card as number] : []));
+    expect(may).toContain(held(s, "check"));
+    expect(may).not.toContain(held(s, "warning"));
+  });
 });
 
 describe("a card at cost 0 until the reset", () => {

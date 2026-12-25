@@ -182,7 +182,9 @@ function waysAt(es: EncSim, uid: CardUid, face: CardFace): readonly PlayWay[] {
 export const WHOLE = 12;
 const partsOf = (es: EncSim, uid: CardUid): readonly { readonly how: string; readonly whole: boolean }[] => { const more = WHOLE - (its(es).parts[uid] ?? 0); return Array.from({ length: Math.min(more, es.enc.player.energy) }, (_, i) => i + 1).reverse().map((n) => ({ how: String(n), whole: n === more })); };
 const memoable = (es: EncSim, uid: CardUid): boolean => { const face = faceOf(es.game, es.run, uid); return face !== null && face.cost > 0 && !inParts(face) && !face.keywords.includes("unplayable"); };
-const stashable = (es: EncSim, uid: CardUid): boolean => !inParts(faceOf(es.game, es.run, uid));
+/** Junk has no face: nobody puts it aside or sends it anywhere, for there is nothing it could do when it is back. */
+const faced = (es: EncSim, uid: CardUid): boolean => faceOf(es.game, es.run, uid) !== null;
+const stashable = (es: EncSim, uid: CardUid): boolean => faced(es, uid) && !inParts(faceOf(es.game, es.run, uid));
 const picked = (es: EncSim, uid: CardUid): boolean => { const face = faceOf(es.game, es.run, uid); return face !== null && face.cost <= 2 && !takesAll(face) && defOf(es.game, es.run, uid).type === "attack"; };
 const handOf = (es: EncSim, but: CardUid | null, takes: (uid: CardUid) => boolean = () => true): readonly CardUid[] => es.enc.piles.hand.map((h) => h.uid).filter((uid) => uid !== but && takes(uid));
 export function refused(es: EncSim, uid: CardUid, face: CardFace): string | null {
@@ -308,7 +310,7 @@ const DOES: Readonly<Partial<Record<LimitWord, (es: EncSim, n: number, at: At) =
     if (fixed !== undefined) { put(es, { fixed: without(its(es).fixed, card) }); return pushEffect(es, [blow(fixed)], by(es, card, target), null); }
     if (target !== null) put(es, { builds: [...its(es).builds, { card, n: n * now(es).left, foe: target }] });
   },
-  fan: (es, n, { card, target }) => { put(es, { for: target }); beginModuleChoice(es, { id: BY, ev: "fan" }, n, false, handOf(es, card, (c) => !says(es, c, "fan"))); },
+  fan: (es, n, { card, target }) => { put(es, { for: target }); beginModuleChoice(es, { id: BY, ev: "fan" }, n, false, handOf(es, card, (c) => faced(es, c) && !says(es, c, "fan"))); },
   playsHome: (es, _, { card }) => playsAtHome(es, card),
   refund: (es) => {
     const back = its(es).back, last = back.at(-1);
