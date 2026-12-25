@@ -282,7 +282,9 @@ export function badHandWhy(l: EndTurnPlan["landing"], cards: number): string {
  */
 export function receiptRows(plan: EndTurnPlan, enc: EncounterView, staged: readonly number[], spends: readonly { readonly name: string; readonly symbols: readonly string[] }[], enemyName: (uid: number) => string): (readonly [string, string])[] {
   const l = plan.landing;
-  const placed = l.steps.length === 0 ? "nothing goes on the case" : l.steps.map((p) => `${stepName(enc, p.step)}: ${p.adds}${l.filled.some((f) => f.step === p.step) ? ", fills" : ""}`).join("; ");
+  // A step nothing is spent on may fill all the same: by its other way, as the third pot at Dunphy's.
+  const others = l.filled.filter((f) => !l.steps.some((p) => p.step === f.step)).map((f) => `${stepName(enc, f.step)}: fills`);
+  const placed = [...l.steps.map((p) => `${stepName(enc, p.step)}: ${p.adds}${l.filled.some((f) => f.step === p.step) ? ", fills" : ""}`), ...others].join("; ") || "nothing goes on the case";
   const rows: (readonly [string, string])[] = [
     ["SPEND", spends.length === 0 ? "nothing" : spends.map((c) => `${c.name} (${c.symbols.join(", ")})`).join("; ")],
     ["CASE", plan.closesThen === true ? `${placed}. The case closes before you play again.` : !plan.closes ? placed : lastBlows(plan) ? `${placed}. On Hard these still land, and then the case closes.` : `${placed}. The case closes, and nothing acts after it.`],
