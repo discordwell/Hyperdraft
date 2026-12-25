@@ -139,8 +139,8 @@ The trolley barn · a room of its own, `case/fingers_farrow`
 
 *He lifts the dearest card you leave lying about.*
 
-- **Says:** "He shook your hand, and has your dearest card. Each turn he takes another, and each makes him hit 2 harder."
-- **Who:** Ned Farrow, "Fingers", 82. T1 he shakes your hand, and the dearest card of your first hand is gone before you play one; he takes another as each of your turns ends. From T2 he hits for 5 twice, 2 more a hit for each card he holds; the card he will take is marked in your hand, and his number already counts it. T4 his nephew, a Pickpocket. Junk is beneath him.
+- **Says:** "He shook your hand, and has your dearest card. Each turn he takes another and then hits, 2 harder for each."
+- **Who:** Ned Farrow, "Fingers", 82. T1 he shakes your hand, and the dearest card of your first hand is gone before you play one; he takes another as each of your turns ends. From T2 he hits for 5 twice, 2 more a hit for each card he holds; the card he will take is marked in your hand, and his number already counts it. T1 says what is sure of T2's, with a plus: the card he takes as T2 ends is not in it. T4 his nephew, a Pickpocket. Junk is beneath him.
 - **Asks:** *Which car he sleeps in*, boot or key 3. Then *Turn out his pockets*, lens or key 4: every card he holds comes to your hand, free, and stays there until you use it, and he has 2 Exposed. Beat him.
 - **Pays:** an elite's prize. His pockets turned out, one of the five cards offered is already upgraded: it was somebody else's. Knock him down first and there is none.
 - **Breaks:** leaving the big card for later.

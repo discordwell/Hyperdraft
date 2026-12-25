@@ -77,7 +77,7 @@ export type PartView =
   /** `text`: a hit that a word to a game's module deals (Mechanic.enemyOp `hit`), as the module words it; absent for an attack. */
   /** `counting`: its hits are counted up as the player plays (mechanic.ts SizedAttack), so with none yet `perHit` is what each would be. */
   /**
-   * `more`: a hit of the turn after that counts what your next turn makes anew, the cards you hold then or your Block:
+   * `more`: a hit of the turn after that counts what your next turn makes anew or adds to, the cards you hold then or your Block:
    * `perHit` is worked out with today's, so what stands is the `least` it can be, and what is added to it, in words.
    * Regression (a reader, 2026-12-24): Major Farrell's grey number said 14 and he hit for 29 when the turn came.
    */
@@ -157,6 +157,9 @@ export type PartsAt = {
 
 /** What your turn makes anew: the cards in your hand, what is on top of your deck, your energy, your Block and what you have played. */
 const ANEW: ReadonlySet<Count["count"]> = new Set<Count["count"]>(["held", "inHand", "pairedInHand", "topCost", "energy", "block", "playedThisTurn"]);
+
+/** What your turn may only add to: the cards of yours he has by then, which are one more only if you leave him one. Regression (a player at Fingers Farrow's, 2026-12-25): a card he had yet to take was in the number, and he hit for less. */
+const MORE: ReadonlySet<Count["count"]> = new Set<Count["count"]>(["taken"]);
 
 /** The parts of `effect` as they would come out at `at`, a move's each from the state the parts before it leave (rule 68). */
 export function partsOf(at: PartsAt, effect: Effect): PartView[] {
@@ -278,8 +281,10 @@ function partOf(at: PartsAt, said: Op): PartView | null {
         op.op === "attack" && op.landed === true
           ? { part: "hit" as const, how: at.how, hits, perHit: n, byThen: [] }
           : landing(at, op.op === "attack" ? foeDeals(es, ctx.source, n) : n, hits, actor, isAttack(ctx.source, op.op), op.op === "attack" && op.counting === true);
-      const guess = at.after === true && typeof op.amount !== "number" && op.amount.per > 0 && ANEW.has(op.amount.of.count) ? op.amount : null;
-      return { ...lands(base), ...flags, ...(guess === null ? {} : { more: { least: lands(guess.base).perHit, each: `${guess.per} for each ${eachPhrase({ game: es.game, combat: null }, guess.of)}` } }) };
+      const by = at.after === true && typeof op.amount !== "number" && op.amount.per > 0 ? op.amount : null;
+      const adds = by !== null && MORE.has(by.of.count);
+      const more = by === null || (!adds && !ANEW.has(by.of.count)) ? {} : { more: { least: lands(adds ? base : by.base).perHit, each: `${by.per} for each ${adds ? "more " : ""}${eachPhrase({ game: es.game, combat: null }, by.of)}` } };
+      return { ...lands(base), ...flags, ...more };
     }
     case "gainBlock": {
       const amount = selectEnemies(es, op.target, ctx).length === 0 ? 0 : Math.max(0, op.amount);
