@@ -664,7 +664,8 @@ function storyComes(s: EarlyStory, form: () => Form | null, lent: Omit<StoryLent
     ask,
     drop,
     coming: (soon) => {
-      if (goes) return null;
+      // Until he has pressed for it he may as well go to the tutorial, or past it, and what every way needs is not held up for it.
+      if (goes || press === null) return null;
       // Once the page he has pressed for is put there, the pictures of the one after it are asked for: seen on that line 2026-12-25, 300 KB of the
       // script's went out a moment before them, and the last page of a story came five seconds after his press.
       const now = performance.now(), on = left().filter(({ since }) => now - since < STORY_MS), next = stands?.placing() ?? null, until = soon && next === null ? lands - way : Infinity;
@@ -990,10 +991,12 @@ export function startScript(root: HTMLElement): void {
     return STORY ? last : undefined;
   };
   /**
-   * On a slow line, while somebody new may read the story: what he looks at next comes first, its file and a page's pictures, and
-   * the script's files wait for it, those that are not asked for yet. So few are asked for at a time, and never fewer than two
-   * where there are more: while one answer is on its way the other file comes, and the line is no more empty than with all at
-   * once. Once he goes on to the run or to the tutorial they are all asked for. Resolved as the last of the script's own is.
+   * On a slow line, where somebody new may read the story: the script's files are asked for a few at a time, and never fewer than
+   * two where there are more: while one answer is on its way the other file comes, and the line is no more empty than with all
+   * at once. Until he has pressed for the story its file and its first page's pictures come beside them; then what he looks at
+   * next of it comes first, and those not asked for yet wait. Once he goes on to the run or to the tutorial they are all asked
+   * for. (2026-12-25: with all of that first page before them the tutorial came 1 to 2.4 s later than without a story, and a run
+   * he skipped it for up to 8 s.) Resolved as the last of the script's own is.
    */
   const askBehind = (comes: StoryComes): Promise<void> => {
     for (const { it } of all) it.remove();
@@ -1041,13 +1044,16 @@ export function startScript(root: HTMLElement): void {
   if (first && !slow) {
     const pressed = new Promise((on) => ["pointerdown", "keydown"].forEach((kind) => addEventListener(kind, on, { once: true })));
     const late = new Promise((on) => setTimeout(on, FILES_MS));
-    asked = Promise.race([pictures?.settled(), pressed, late]).then(STORY ? () => (story?.ask(), ask()) : ask);
+    asked = Promise.race([pictures?.settled(), pressed, late]).then(() => {
+      void ask();
+      if (STORY) story?.ask();
+    });
   } else {
     void Promise.all(parts.map(({ here }) => here)).then(() => pictures?.ask());
     if (STORY) {
-      story?.ask();
       behind = story;
       asked = ask();
+      story?.ask();
     } else void ask();
   }
   const seen = new Promise<void>((on) => {
