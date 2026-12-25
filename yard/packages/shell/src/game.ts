@@ -1550,6 +1550,8 @@ export type CardFace = {
    * its explanation says this (2026-12-23, as asked: held, a card told all but its number). Absent: `first` and `text`.
    */
   readonly said?: string;
+  /** The sentences of `text` that would come to nothing, were it played now: they stand where they are, faint. A number the game set into one is no part of it here. */
+  readonly idle?: readonly string[];
   /** What `first` says comes to nothing now (a foe keeps the hit): its number stands where it was, struck through. */
   readonly stopped?: true;
   /** Its type word, for the frame's shape and its tooltip. */
@@ -1600,8 +1602,8 @@ export type CardFace = {
   readonly pinned?: string;
 };
 
-/** One icon with its number, an icon alone, or a number or sign alone. */
-export type CardMark = { readonly glyph?: string; readonly text?: string };
+/** One icon with its number, an icon alone, or a number or sign alone; `faint` where it would come to nothing now. */
+export type CardMark = { readonly glyph?: string; readonly text?: string; readonly faint?: true };
 
 /** A part of a card's words (`CardSlots.sides`): "Play", ": ", "Deal 6 damage." */
 export type CardSide = { readonly name: string; readonly mark: string; readonly text: string };
@@ -1674,9 +1676,11 @@ export type CardSlots = {
    * wide, in the hand too"). Absent: the shell's own steps. `text`: its words as they break there, where that is not as
    * they are, or without what the mark over its picture says (`over`): a face whose picture has no room for the mark says
    * all its words. A phone keeps to its own sizes, and takes `text` where the game draws such a mark. `whole`: its name's
-   * letters get smaller than that before a word of it is broken.
+   * letters get smaller than that before a word of it is broken. `larger`: how many times the normal size the player has the
+   * text. The shell makes the words larger by that where the picture gives them the room, but on a face whose one size the
+   * game says (`FaceReads.one`): there it is for the game to say a larger one.
    */
-  readonly reads?: (face: CardFace, w: number, h: number) => FaceReads | null;
+  readonly reads?: (face: CardFace, w: number, h: number, larger: number) => FaceReads | null;
   /** The mark a card wears for a term of the game's, by the term's id: drawn in the term's own tip, so its word and its mark are known as one. Null for a term with none. */
   readonly term?: (id: string) => ReactNode;
   /** What is pinned on a card (`CardFace.pinned`), placed by itself over a face `h` high, or over as much of a narrow one as is in sight. */
@@ -1737,6 +1741,8 @@ export type IntentChip = {
   readonly idle?: true;
   /** It will not come: it is gray, and a line goes through it. */
   readonly misses?: true;
+  /** Its number is what a card looked at would make of it, and not so yet. */
+  readonly would?: true;
 };
 
 export type Intent = {
@@ -1752,10 +1758,9 @@ export type Intent = {
  * or off (its glyph alone) and "adds" for a hit's bonus ("+4"; asks beast T5-status-count, T7-shaken-count); absent,
  * its count. `title`: the chip's own name, where its glyph's name is not what the count is (delve's lights lit, drawn
  * by the Lampstone's lamp: ADDENDUM 10 item 5, 2026-12-19); absent, the glyph's name. `page`: the wiki page of a state that
- * is no term (a foe's own rule: the foe's `e:<id>`); absent, the term its name or its glyph is. `line`: a few words that
- * stand in the chip in its count's place on a desk, for a rule that decides the fight (a newcomer's run, 2026-12-24).
+ * is no term (a foe's own rule: the foe's `e:<id>`); absent, the term its name or its glyph is.
  */
-export type StatusChip = { readonly glyph: string; readonly n: number; readonly tip: string; readonly shown?: "none" | "adds"; readonly title?: string; readonly page?: string; readonly line?: string };
+export type StatusChip = { readonly glyph: string; readonly n: number; readonly tip: string; readonly shown?: "none" | "adds"; readonly title?: string; readonly page?: string };
 
 /** The plate under a figure: its health bar, Block and statuses, and its intent above it. */
 export type PlateModel = {

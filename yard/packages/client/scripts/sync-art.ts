@@ -32,6 +32,7 @@ import type { ArtStatus } from "../src/shared/assets/catalog.ts";
 import { FACE_NAME, SMALL_NAME } from "../src/shared/assets/carried.ts";
 import { skin } from "../src/shared/theme/skin.ts";
 import { writeArrived } from "./arrived.ts";
+import { writeHeld } from "./held.ts";
 import type { Named, Paintings } from "./paintings.ts";
 import { artCache, paintingsByContent, plainFiles, plainName, pointerOf, readPaintings, sha } from "./paintings.ts";
 import type { Picture } from "./pictures.ts";
@@ -70,6 +71,7 @@ const listText = (p: Paintings): string => `{\n "folder": ${JSON.stringify(p.fol
 
 // Who is painted and who has a body is on disk before the catalog, which says who wears whose, is loaded.
 const finals = finalsDir();
+const wroteHeld = writeHeld(finals);
 const wroteArrived = await writeArrived(finals);
 const { buildCatalog, catalogSource, parseManifest } = await import("../src/shared/assets/catalog.ts");
 const { HEADS } = await import("../src/shared/assets/heads.ts");
@@ -163,5 +165,5 @@ const status: ArtStatus = { style, source: got === null ? null : finals === null
 writeFileSync(join(out, "status.json"), `${JSON.stringify(status, null, 1)}\n`);
 const counts = { real: Object.keys(real).filter((f) => ![SMALL_NAME, FACE_NAME].some((n) => f.endsWith(`.${n}`))).length, standin: rows.filter((r) => real[r.file] === undefined && r.standin !== null && standins[r.standin] !== undefined).length };
 console.log(
-  `art ${style}: ${rows.length} keys, ${counts.real} real from ${status.source ?? "nowhere"}${manifestOk ? " with its manifest" : ", no manifest"}, ${counts.standin} on stand-ins, ${rows.length - counts.real - counts.standin} drawn${wroteGen ? "; catalog.gen.ts updated" : ""}${wroteArrived ? "; arrived.gen.ts updated" : ""}${pictures}`,
+  `art ${style}: ${rows.length} keys, ${counts.real} real from ${status.source ?? "nowhere"}${manifestOk ? " with its manifest" : ", no manifest"}, ${counts.standin} on stand-ins, ${rows.length - counts.real - counts.standin} drawn${wroteGen ? "; catalog.gen.ts updated" : ""}${wroteArrived ? "; arrived.gen.ts updated" : ""}${wroteHeld ? "; held.gen.ts updated" : ""}${pictures}`,
 );

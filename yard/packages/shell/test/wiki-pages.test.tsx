@@ -3,14 +3,14 @@
 import type { ReactNode } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
-import type { CardEntry, Entries, FoeEntry } from "../../wiki/src/entries.ts";
+import type { CardEntry, Entries, FoeEntry, Reached } from "../../wiki/src/entries.ts";
 import { ALL_SEEN, noEntries } from "../../wiki/src/entries.ts";
 import type { Draw } from "../src/wiki/frame/draw.ts";
 import { Found, resultsOf } from "../src/wiki/frame/Found.tsx";
 import { Short } from "../src/wiki/frame/Peek.tsx";
 import { cap, madeOf, placeFrom } from "../src/wiki/frame/made.ts";
 import { EventPage, EventsPage } from "../src/wiki/frame/pages/events.tsx";
-import { FoesPage } from "../src/wiki/frame/pages/foes.tsx";
+import { FoePage, FoesPage } from "../src/wiki/frame/pages/foes.tsx";
 import { HintsPage } from "../src/wiki/frame/pages/hints.tsx";
 import { HowPage } from "../src/wiki/frame/pages/how.tsx";
 import { NowPage, gathered, wornBy } from "../src/wiki/frame/pages/now.tsx";
@@ -22,9 +22,9 @@ import type { LitThing } from "../src/wiki/lit-thing.ts";
 const draw: Draw = { Card: ({ id }) => <i data-card={id} />, shape: 0.7, tiers: () => 1, Pic: ({ pic }) => <i data-pic={pic} />, Sign: ({ name }) => <i data-sign={name} /> };
 const LIT: LitPage = { things: [], stands: () => [], at: { x: 0, y: 0, k: 1 }, fight: null, over: () => null };
 const wikiOf = (e: Partial<Entries>) => madeOf({ ...noEntries({ id: "tiny", title: "Tiny" }), ...e });
-const drawn = (e: Partial<Entries>, page: ReactNode): string => {
+const drawn = (e: Partial<Entries>, page: ReactNode, reached: Reached = ALL_SEEN): string => {
   const w = wikiOf(e), box = { w: 1440, h: 900 };
-  return renderToStaticMarkup(<FrameContext.Provider value={{ w, draw, place: placeFrom(w, null), page: null, go: () => {}, close: () => {}, form: "desk", box, leaf: box.w, hard: false, reached: ALL_SEEN, home: "" }}>{page}</FrameContext.Provider>);
+  return renderToStaticMarkup(<FrameContext.Provider value={{ w, draw, place: placeFrom(w, null), page: null, go: () => {}, close: () => {}, form: "desk", box, leaf: box.w, hard: false, reached, home: "" }}>{page}</FrameContext.Provider>);
 };
 const words = (html: string): string => html.replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").trim();
 const squid = (act: number): FoeEntry => ({ id: `squid_${act}`, name: "Squid", act, role: "plain", health: { regular: "20" }, rule: `It strikes in water ${act}.`, fights: [] });
@@ -47,6 +47,17 @@ describe("the wiki's pages", () => {
   it("tell two of one name apart among all the foes by more than the act they stand under", () => {
     const foes = [squid(2), { ...squid(2), id: "old_squid", health: { regular: "90" } }, squid(3)];
     expect(words(drawn({ foes }, <FoesPage />))).toContain("Squid 20 health Squid 90 health Act 3 Squid");
+  });
+
+  // Harrow, 2026-12-24: whoever steps in as the second of a kind may be another person, and the page drew the first three times over.
+  it("say of each of a kind in a fight which of them it is, for the game to draw", () => {
+    const turns = { turns: [{ signs: [] }] }, row = (foe: string, from: number) => ({ foe, from, regular: turns });
+    const e: Partial<Entries> = { foes: [{ ...squid(1), fights: ["reef"] }, { ...squid(2), fights: ["reef"] }], fights: [{ id: "reef", name: "The Reef", act: 1, kind: "plain", rows: [row("squid_1", 1), row("squid_2", 1), row("squid_1", 2), row("squid_1", 4)] }] };
+    const w = wikiOf(e), box = { w: 1440, h: 900 }, whose: Draw = { ...draw, Pic: ({ pic, nth }) => <i data-who={`${pic} ${nth ?? "-"}`} /> };
+    const html = renderToStaticMarkup(<FrameContext.Provider value={{ w, draw: whose, place: placeFrom(w, null), page: null, go: () => {}, close: () => {}, form: "desk", box, leaf: box.w, hard: false, reached: ALL_SEEN, home: "" }}><FoePage id="squid_1" ask={null} lit={LIT} /></FrameContext.Provider>);
+    const who = [...html.matchAll(/data-who="e:(squid_\d [^"]*)"/g)].map((m) => m[1]);
+    // At the head he, then the others and the next two of his kind; in the table his rows first.
+    expect(who).toEqual(["squid_1 -", "squid_2 0", "squid_1 1", "squid_1 2", "squid_1 0", "squid_1 1", "squid_1 2", "squid_2 0"]);
   });
 
   // Pelagic's lead, 2026-12-24: "the wiki's frame has no place for an event's ways".
@@ -113,6 +124,15 @@ describe("the wiki's pages", () => {
   it("list the signs under the game's own head for them", () => {
     const e: Partial<Entries> = { say: { over: "Over a thing" }, signs: [{ sign: "hit", name: "Hit", line: "It hits you." }] };
     expect(words(drawn(e, <WordsPage />))).toContain("Over a thing Hit");
+  });
+
+  // Regression (Only Skating's lead, 2026-12-24): the page of the words named the signs of what is still ahead, which no list and no search tells of.
+  it("name no sign of what still waits, on the page of the words as in the search, and name it once that is reached", () => {
+    const e: Partial<Entries> = { words: [{ id: "late", name: "Late", short: "Later.", waits: { unsaid: true, act: 3 } }], foes: [{ ...squid(2), waits: { act: 2 } }], signs: [{ sign: "clock", name: "Clock", line: "It comes late.", to: "t:late" }, { sign: "ink", name: "Ink", line: "It blinds you.", to: "e:squid_2" }, { sign: "hit", name: "Hit", line: "It hits you." }] };
+    const listed = (act: number) => [...drawn(e, <WordsPage />, { act, met: new Set() }).matchAll(/data-wk-say="([^"]*)"/g)].map((m) => m[1]);
+    const found = (act: number) => ["clock", "ink", "hit"].filter((line) => (resultsOf(wikiOf(e), line, { act, met: new Set() }, new Set())?.order ?? []).some((r) => r.to.startsWith("/words?sign=")));
+    expect([1, 2, 3].map(listed)).toEqual([["It hits you."], ["It blinds you.", "It hits you."], ["It comes late.", "It blinds you.", "It hits you."]]);
+    expect([1, 2, 3].map(found)).toEqual([["hit"], ["ink", "hit"], ["clock", "ink", "hit"]]);
   });
 
   it("light the hint that was found, among the others", () => {

@@ -57,6 +57,10 @@ describe("a cast enemy's figure", () => {
     // School, Haller a Mugger at the Anchor).
     expect(castFigure("pickpocket", "Stanley Kowalczyk", new Set())).toBe("debtor_stanley");
     expect(castFigure("mugger", "Fritz Haller", new Set())).toBe("debtor_haller");
+    // Coyle's stoker, a Bootlegger by his numbers, stands at the furnace with his hands empty and no crate of bottles in them.
+    expect(castFigure("bootlegger", "the stoker", new Set())).toBeNull();
+    await art([...ALL, "striker"]);
+    expect(castFigure("bootlegger", "the stoker", new Set())).toBe("striker");
     // A figure whose idle is not on disk is never drawn: the Debtor's own art instead.
     await art(["debtor_yard_man_2"]);
     expect(castFigure("debtor", "a yard man", new Set())).toBe("debtor_yard_man_2");
