@@ -13,7 +13,7 @@ export const PAID = "You get it when you win the fight.";
 export const amount = (p: Pay): string => (p.least === p.most ? String(p.least) : `${p.least} to ${p.most}`);
 
 /** Those a card of his lets in (FREE PIZZA!): as asked, 2026-12-24, they bring no prize money, and the pay says so. */
-export const UNPAID = `Whoever comes for the pizza brings no ${MONEY}.`;
+const UNPAID = `Whoever comes for the pizza brings no ${MONEY}.`;
 /** The same of one of them. */
 export const UNPAID_ONE = `It came for the pizza, and brings no ${MONEY}.`;
 

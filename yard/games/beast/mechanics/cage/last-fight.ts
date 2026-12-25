@@ -105,10 +105,10 @@ export function behindTip(n: number, ahead: boolean, names: readonly string[] = 
 // ---- what a way walks past ---------------------------------------------------------------------------------------------
 
 /** What a Hard room open now says on its own door. */
-export const WALK_PAST = `Walk past it, and it ${CLIMBS}.`;
+const WALK_PAST = `Walk past it, and it ${CLIMBS}.`;
 
 /** What choosing a way that walks past `n` such rooms says before it is taken, after what it holds. `after`: the room is such a one itself, so its own `WALK_PAST` is in these words too. */
-export function walksPastLine(n: number, word: string, after = false): string {
+function walksPastLine(n: number, word: string, after = false): string {
   if (after) return `Going here walks past ${n === 1 ? "another" : `${n} others`}: what is in a room walked past ${CLIMBS}.`;
   const what = n === 1 ? `a ${word.toLowerCase()}` : `${n} ${word.toLowerCase()}s`;
   return `Going here walks past ${what}: what is in ${n === 1 ? "it" : "them"} ${CLIMBS}.`;

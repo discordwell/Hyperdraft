@@ -107,7 +107,7 @@ export type TurnEnd = {
  * under The Perfect Lock; none for a burst, which leaves none). Regression (T7 r10 p1, looker-first-timer 2,
  * 2026-12-15): with The Old Padlock, END TURN said "The cell takes every bar" where the door left 8 of 12 standing.
  */
-export function barsAfterEnd(game: Game, state: GameState, payload: DoorPayload): number {
+function barsAfterEnd(game: Game, state: GameState, payload: DoorPayload): number {
   const copy = cloneState(state);
   runTurnEnd(encSim({ game, state: copy, log: createLog(false) }), payload);
   return cageStateOf(copy)?.bars ?? 0;
