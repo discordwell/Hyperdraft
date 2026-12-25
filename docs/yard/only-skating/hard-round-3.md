@@ -354,3 +354,18 @@ to give there as in the park (8 more a fight, but people chip at the last man un
 
 The second is written on top of the first and shares six files with it, so they land one after the other. Once both are in,
 the count.
+
+## Counted
+
+2026-12-25, b34f8f3f6c, by the players' test players on Hard.
+
+| | Wins, of 40 | Aim, of 100 | Lost in Act 1, 2, 3 and in the Last Park |
+| --- | --- | --- | --- |
+| The strongest | 8 (of 39) | 20 to 30 | 0, 9, 7, 15 |
+| With a person's habits | 7 | 10 to 20 | 2, 8, 15, 8 |
+
+Both stand where they were wanted, so no number is turned. The Last Park ended 15 of the 23 strong runs that reached it and 8 of the 15 others. Of twenty starts played by habit before the round as well, 11 were won then and 5 now. By habit a plain fight takes 3, 9 and 13 health in Acts 1, 2 and 3, a hard one 12, 5 and 10, a boss 7, 10 and 22, and a run comes into Act 3 with 55 of 68 where it was 64 of 67.
+
+The Receiver's price is a choice: asked 37 times with more than one to choose from, the player with habits took the first of the list 15 times, and then tricks 4 times, the fixed one 3, the hit 3, the share 3.
+
+First runs by a player who knows such games are still being counted.
