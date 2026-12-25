@@ -88,9 +88,9 @@ function PinJob(props: { readonly lead: LeadView; readonly job: JobView }) {
 }
 
 /** The pin's small tag: the hint, its last day, the hot tip, the pay, what going cold does (§3.3), as symbols, each with its words under the pointer. */
-function PinTag(props: { readonly lead: LeadView; readonly day: number; readonly act: number; readonly who: string | null }) {
+function PinTag(props: { readonly lead: LeadView; /** Which of its two routes this pin is, where it has two. */ readonly route: Pin["route"]; readonly day: number; readonly act: number; readonly who: string | null }) {
   const l = props.lead;
-  const pay = l.pays[0];
+  const pay = l.routePays?.[props.route ?? 0]?.[0] ?? l.pays[0];
   // A walk-in is a case like any other and says nothing, here as on its card.
   const job = l.job === undefined || l.job.id === WALK_IN ? null : l.job;
   return (
@@ -159,7 +159,7 @@ function PinButton(props: { readonly pin: Pin; readonly at: { readonly x: number
           <Fact sym="sour" tone="spot" size={16} focusable={false} tip={{ title: "Soured", line: SOURED }} />
         </span>
       )}
-      <PinTag lead={l} day={props.day} act={props.act} who={props.who} />
+      <PinTag lead={l} route={p.route} day={props.day} act={props.act} who={props.who} />
     </button>
   );
 }

@@ -5,10 +5,8 @@ import { crc32, deflateSync, inflateSync } from "node:zlib";
 /** RGBA, 8 bits a channel, straight (not premultiplied) alpha. */
 export type Image = { readonly w: number; readonly h: number; readonly px: Uint8ClampedArray };
 
-export function blank(w: number, h: number, rgba: readonly [number, number, number, number] = [0, 0, 0, 0]): Image {
-  const px = new Uint8ClampedArray(w * h * 4);
-  for (let i = 0; i < w * h; i++) px.set(rgba, i * 4);
-  return { w, h, px };
+export function blank(w: number, h: number): Image {
+  return { w, h, px: new Uint8ClampedArray(w * h * 4) };
 }
 
 function chunk(type: string, data: Uint8Array): Buffer {

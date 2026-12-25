@@ -15,14 +15,7 @@ import { fileName, saveFile } from "./file.ts";
 import type { Keeping } from "./shelf.ts";
 import { textOfRun } from "./shelf.ts";
 import { tellKept } from "./telling.ts";
-
-export const KEEP_WORDS = {
-  keep: { title: "Keep this run", line: "It stays in this browser, with its map, its fights and its deck, until you delete it." },
-  open: { title: "Look at this run", line: "You kept it. Its mark in your last runs opens it too." },
-  file: { title: "Save as a file", line: "The whole run, as a file on your device." },
-  full: "There is no room left for this run in this browser. Save it as a file, or delete one you kept.",
-  shut: "This browser does not let the game store anything. Save the run as a file.",
-} as const;
+import { KEEP_WORDS } from "./words.ts";
 
 /** What the button says before it is pressed and after, where a game gives no words of its own for it. */
 const LABELS = { keep: "KEEP THIS RUN", open: "LOOK AT THIS RUN" } as const;

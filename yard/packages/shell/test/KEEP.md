@@ -9,11 +9,13 @@ drawing, sound, saves, art and the build have their own list beside their tests.
 - Two quick clicks on a card play nothing; the second press never meets the page the first one opened (Delve's trader took a card out for good, 2026-12-22): hand-carry, click-guard
 - A press meant for one control never lands on the one that came up in its place (DONE became END TURN: 22 health, 2026-12-22): settle
 - ... but a control he brought up himself takes his press at once (TAKE, START, CONTINUE went nowhere, 2026-12-22 to 24): settle, press-ahead
+- ... however late it comes (the trophies' first press was lost for 0.6 s, 2026-12-23): settle
 - One press takes one step, at Instant too (a double click on END TURN ended two turns, 2026-12-24): steps-once
 - Enter on a button the mouse pressed does not press it again (RIDE ON a second time: 13 health, 2026-12-23): keys
 - Space, which skips an animation, plays no card (three games, 2026-12-23): keys, gfx/hand-press
 - A thing is bought or taken out by its button alone, not by the press that looks at it (2026-12-23): taken, take-out, gfx/lists
 - The deck a card leaves opens at a press and can be backed out of (LN539): take-out, gfx/behind
+- The price of taking a card out stands there before one is picked, and a card to be changed beside what it becomes (2026-12-22): take-out
 - END TURN by finger with a card held first says what is true, then ends the turn (the run was lost, 2026-12-23): turn-ends
 - A saved run is given up by two presses in the button's own place, never by a held key or a double click (owner, 2026-12-24): starts
 
@@ -36,12 +38,12 @@ drawing, sound, saves, art and the build have their own list beside their tests.
 
 ## The hand
 - The raised card covers none of the others, all show alike, and one goes along card by card (owner, 2026-12-23): hand-row, hand-raise, hand-over
+- A card that flies home is seen once (2026-12-23): hand-over
 - The card under the pointer stays there while cards are drawn and played (owner, 2026-12-23: "Beast was particularly susceptible"): hand-row, use-row, gfx/hand
 - Fifteen cards: each in sight, read and played by pointer, keys and finger (T3-hand-fan): hand, gfx/hand
 - In a game that keeps places, a card gone leaves its place empty (a stranger, 2026-12-24): hand-places
 - A card put back by a key keeps the focus, and is not read for ever (Last Train, Pelagic, 2026-12-24): hand-back
 - A game's own hand is played by the same keys: hand-keys
-- A card that is up lies under nothing that ends the turn (2026-12-24): gfx/hand-raised
 
 ## By finger (DESIGN 1.1)
 - The page neither pans, zooms nor selects under a finger, and a list still scrolls: touch-page, gfx/drag.touch
@@ -52,8 +54,12 @@ drawing, sound, saves, art and the build have their own list beside their tests.
 - A held finger reads the cards it passes, on a busy page too (2026-12-23): finger-read, tip-touch
 - A tap closes open words and presses nothing under them (END TURN, 2026-12-19): tip-touch, gfx/tip.touch
 - A hold reads and never presses, whoever sends the click (2026-12-20, 24): tip-touch
+- ... a card that lies in a slot too, which its hold took back unread (2026-12-24): tip-touch
+- A tap on a word of a card in an opened deck picks the card (the Beast's shop, 2026-12-22): tip-touch
+- UNDO's hold opens its list though other words are open, and LAND's look ends with its words (2026-12-24): tip-touch
 - A tap on a busy page is still a tap (2026-12-20, 23): tip-touch, click-guard
 - A tap in the foe's turn ends the replay and goes on to its control, never ends the next turn (three games, 2026-12-19 to 23): replay-tap, gfx/replay-tap
+- END TURN pressed twice does not run the foes' turn past him unseen (2026-12-23): replay-tap
 
 ## Words
 - A thing inside another opens its own words and gives them back (T7-tip-nested); no words open under a still mouse (T7-tip-on-open), over a replay (T7-tip-press), or stay when their thing has gone (T7-tip-orphan): tip
@@ -75,6 +81,7 @@ drawing, sound, saves, art and the build have their own list beside their tests.
 - A card and a plate say what the engine says, by the page's contract: parts, controls, gfx/contract
 - A card drawn as it would become marks what is new (LN528): card-was
 - A list shows every card at once, equal ones once, and the large one beside it (as asked, 2026-12-23): cards-beside, take-out
+- A card of two places is as wide as two (2026-12-24): take-out
 - Cost, name and picture where cards cover each other (owner, 2026-12-23): card-brief
 - One size of words for a game that asks it (as asked, 2026-12-24): card-one
 - A face is measured once at each size (each card played stood still, 2026-12-23): card-once
@@ -93,18 +100,22 @@ drawing, sound, saves, art and the build have their own list beside their tests.
 
 ## Runs, pages and layers
 - Regular, Hard and the Tutorial are one press from every title (owner, 2026-12-24), in his words (asked, 2026-12-24): starts, tutorial, gfx/guide, gfx/title-fits
-- A run begins on the newest build (the owner's evening, 2026-12-23): newest
+- A run begins on the newest build (the owner's evening, 2026-12-23): newest, gfx/newest
+- ... and one build is one build, whichever place its files come from: newest
 - The run shown on the last page is the one that begins; the next is one press away (2026-12-22): next-run, again
 - Wins in a row (owner, 2026-12-22): past, past-parts
 - A won run's ending is reached again (G2-won-reload): won-reload
 - The Tutorial leaves the saved run as it was: tutorial, coached, boards, gfx/guide
+- The lesson's box stands beside what the foe is about to do (a phone, 2026-12-23): boards
 - A lesson never waits behind a page for good (2026-12-24): lesson
 - An introduction of pictures goes on by mouse, key and finger, and by itself once only (5.24): intro, intro-phone, gfx/intro
 - No key and no press reaches the game under a layer (T7-intro-keys: 70 to 54 health; G2-drawer-inert): keys, escape, inert, intro
 - The map can be pulled up over any page, the offered cards in sight beside it (owner, 2026-12-24): corner, offered, gfx/corner
+- The sign of what is open says so and leads out of it, and no UNDO hangs over it (three reports, 2026-12-24): corner
 - Every path and stop of the map is seen ahead (5.27), and leads to the wiki: run-map
 - A deal is played for its run alone, and is that deal again after a reload (Only Skating, 2026-12-23): deals
 - A look at the draw pile is answered, by tap and by drag, and never locks the fight (2026-12-20, 24): sort, sort-tap, sort-away
+- ... and stands on the page with all of its cards, from nine on too (2026-12-24): sort-tap
 - What waits for a phone or a larger window is drawn over the page, which stays (2026-12-19), and never tells a phone on its side to turn (2026-12-20): ask-over
 - A list ends on a whole row, and its arrow never sends the page round (blank pages, 2026-12-21, 23): scroll-more, gfx/rows
 - A page whose drawing threw says so and goes on in the run (a stranger, 2026-12-24): stopped, gfx/stopped
@@ -115,9 +126,22 @@ drawing, sound, saves, art and the build have their own list beside their tests.
 - The whole screen is left by one Escape; a volume is set where it is let go: screen, settings, gfx/settings
 - The question a game has answered gets its author's answer (2026-12-22): questions
 
+## A slow line (the owner's, 60 to 90 KB a second)
+- What comes next is fetched nearest first, a few at a time, and never while the page waits for its own; a line that dropped goes on where it was (2026-12-22 to 24): art-ahead
+- The story's pictures come before all else, and none is fetched twice (2026-12-24): art-ahead
+- A picture on its way shows its drawing or its small copy, never an empty box, and is there in the first frame once it is here (2026-12-22, 23): art-coming
+- A drawing's own pictures are files beside the script, and one that did not come is asked for again (2026-12-22, 23): art-held
+- The wiki and the stage come behind the title and the story, and whoever gets there first is told so (2026-12-22 to 24): later
+- The home screen's icon waits for the page's own files (2026-12-24): home-screen
+
+## Round the page
+- An icon stands inside the circle a launcher cuts (2026-12-20); a game's own picture is its icon, and the letter stands where there is none; a link shows name, line and picture: home-screen
+- The dev server serves the page again once a game that threw is mended (2026-12-23): home-screen
+
 ## Only a browser shows it
+- A press still down as the page changes does nothing to the page that comes (2026-12-23): stands-still, drag, touch-page
 - A whole run played from the title by the page's own controls, on a desk and by a finger alone (LN472): gfx/phone-play, and `yard playable`
-- Nothing pops in at a fight's start (5.13, 5.16), nor while the window is resized (5.13): gfx/start, gfx/resize
+- Nothing pops in at a fight's start (5.13, 5.16), nor while the window is resized (5.13): gfx/start, and the resize sweep of `pnpm gfx:input` (loops/resize.ts)
 - Every page uses the width of his window (owner, 2026-12-22): gfx/wide
 - A page opened again answers (ADDENDUM-560); it starts before the build's file answers (2026-12-09): gfx/again, gfx/build-file
 - A game's files come from a second place, and from its own where that fails: gfx/elsewhere

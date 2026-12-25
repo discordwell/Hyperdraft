@@ -27,6 +27,7 @@ import { faceBox, speakerHead } from "./LineBubble.tsx";
 import { TUNE_TALL, tuneBox, tuneEnd } from "./Tune.tsx";
 import { PaysList } from "./PaysList.tsx";
 import { RuleSign, SignHead, ruleWords, signWords } from "./RuleSign.tsx";
+import { TellerHead, tellerWords } from "./telling.tsx";
 import { habitsAt, payRect, rowsAt, waysAt } from "./ways.ts";
 import { fileDrawn } from "./WayChips.tsx";
 import { lastSwingers } from "./plan.ts";
@@ -87,14 +88,14 @@ export const slipRect = (m: EncounterModel, at: Slip, words: string): Rect => ({
 
 /**
  * Everything of ours that would lie on the slip, whatever the room and however many are in it: his health, what the band plays, every man's own row of chips and his bar, the Habits in play, what the case
- * pays and the buttons, and `names`, those told at somebody's feet. Who comes in and what the room does (`ways`) are asked
+ * pays and the buttons, and `names`, those told at somebody's feet; `file`: the case's file as it is drawn. Who comes in and what the room does (`ways`) are asked
  * apart: they may stand on the slip's blank head. One law for every room.
  */
-export function oursAt(m: EncounterModel, names: readonly Rect[] = []): Rect[] {
+export function oursAt(m: EncounterModel, names: readonly Rect[] = [], file?: Rect): Rect[] {
   const { layout: l } = m;
   const phone = l.phone === true, pay = payRect(m), tune = phone ? tuneEnd(m) : 0;
   return [
-    ...rowsAt(m),
+    ...rowsAt(m, file),
     ...(l.health === undefined ? [] : [l.health]),
     ...(tune === 0 ? [] : [{ x: l.backdrop.x, y: l.stage.y, w: tune, h: TUNE_TALL }]),
     ...(l.favorsHead === null ? [] : [l.favorsHead]),
@@ -128,7 +129,7 @@ function liesAt(m: EncounterModel, ways: readonly Rect[], words: string, size: n
     ...faceUpAt(m).map((c) => c.rect),
   ];
   // The signs are drawn over the slip, on its words, so they cost it more than a head, over which it stays whole.
-  const own = oursAt(m, names);
+  const own = oursAt(m, names, { x: band.x, y: band.y, ...file });
   const signs = [...own, ...ways];
   const covers = (l: Lies): { readonly all: number; readonly signs: number; readonly faces: number } => {
     const [x, y] = [band.x + l.x, band.y + l.y];
@@ -178,8 +179,11 @@ function liesAt(m: EncounterModel, ways: readonly Rect[], words: string, size: n
 /** How long the slip takes to go back under the file, as styles.ts .enc-says has it. */
 const BACK = 107;
 
-/** Said once more as the last other step fills: from here on the step that asks to beat him takes any symbol (laid.ts). A card let go on the man himself is played on him. One row on a phone, or it lies on the detective's hat. */
-export const onHimNow = (worth: number): string => `Any symbol on his step now costs him ${worth}.`;
+/** How long the photograph at the top right swells as what is different in this run goes back. */
+const TELLER_SWELLS = 420;
+
+/** Said once more as the last other step fills: from here on the step that asks to beat somebody takes any symbol (laid.ts), his or hers. A card let go on them is played on them. One row on a phone, or it lies on the detective's hat. */
+export const onHimNow = (worth: number): string => `Any symbol goes here now: ${worth} health each.`;
 
 /** That line from the moment his step opens before the player's eyes, until `fold`. */
 function useOpens(m: EncounterModel): { readonly line: string | null; readonly fold: () => void } {
@@ -191,27 +195,43 @@ function useOpens(m: EncounterModel): { readonly line: string | null; readonly f
   return { line: seen.line, fold: () => setSeen((x) => ({ ...x, line: null })) };
 }
 
+/** Whose words lie on the slip: the case's odd rule, what is different in a run somebody else tells, or that any symbol now goes on the man himself. */
+type Words = "rule" | "telling" | "opens";
+
 /**
  * Whether the slip lies out from under the file: from the first card he is dealt until his first press of anything once the
  * fight waits for him, or for one who comes back to a turn already begun, not at all. No clock takes it away. It comes out
  * once more with a line of its own as any symbol begins to go on the man himself (`useOpens`).
+ *
+ * In the first fight of a run somebody else tells, what is different their way lies on it first (telling.tsx); that press
+ * sends it back, and the case's own rule, if it has one, comes out in its place until the next.
  */
-function useSlip(m: EncounterModel): { readonly line: string; /** It is the rule's own, and no other line. */ readonly rule: boolean; /** A first player is told on it what the steps are for. */ readonly tells: boolean; readonly out: boolean; readonly there: boolean; readonly waits: boolean } | null {
+function useSlip(m: EncounterModel): { readonly line: string; readonly words: Words; /** A first player is told on it what the steps are for. */ readonly tells: boolean; readonly out: boolean; readonly there: boolean; readonly waits: boolean; /** It goes back under the file to come out with the case's own rule. */ readonly turns: boolean } | null {
   const opens = useOpens(m);
   const store = useStore();
   const snap = useSnap();
-  const said = { line: opens.line ?? saysOf(m)?.line ?? null, rule: opens.line === null, tells: opens.line === null && slipTells(snap) };
   const first = m.enc.turn <= 1;
+  // How far one's telling is, by whose it is: the screen stands on when another run takes this one's place.
+  const teller = m.telling?.id ?? null;
+  const [heard, setHeard] = useState<{ readonly of: string | null; readonly at: "owed" | "turns" | "told" }>({ of: teller, at: "owed" });
+  const telling = heard.of === teller ? heard.at : "owed";
+  const setTelling = (at: typeof telling) => setHeard({ of: teller, at });
+  if (!first && telling !== "owed") setTelling("owed");
+  const rule = saysOf(m)?.line ?? null;
+  const his = first && telling !== "told" ? m.telling : null;
+  const words: Words = opens.line !== null ? "opens" : his !== null ? "telling" : "rule";
+  const said = { line: opens.line ?? his?.line ?? rule, words, tells: words === "rule" && slipTells(snap) };
   const [dealt, setDealt] = useState(() => m.hand.length > 0);
   if (first && !dealt && m.hand.length > 0) setDealt(true);
   // The case his press folded it in, until its first turn is over.
   const [folded, setFolded] = useState<string | null>(null);
   if (!first && folded !== null) setFolded(null);
-  const out = (opens.line !== null && m.live && !snap.busy) || (first && dealt && folded !== m.enc.case.id && !snap.turnBegun && snap.staging.spend.length === 0);
+  const untouched = !snap.turnBegun && snap.staging.spend.length === 0;
+  const out = (words === "opens" && m.live && !snap.busy) || (first && dealt && said.line !== null && (words === "telling" ? telling === "owed" && untouched : folded !== m.enc.case.id && (telling === "told" || untouched)));
   // What it says as it goes back is what it said out there.
   const spoke = useRef(said);
   if (out) spoke.current = said;
-  const { line, rule, tells } = out ? said : spoke.current;
+  const lies = out ? said : spoke.current;
   // The press that ends the first fight's showing (Demo.tsx) folds nothing: what the slip says is read after it.
   const showing = useRef(false);
   showing.current = demoOwed(snap);
@@ -224,9 +244,10 @@ function useSlip(m: EncounterModel): { readonly line: string; /** It is the rule
       // A look at his deck or the map is no press on the fight: the slip lies as it lay when he comes back.
       if (ofTheCorner(e) || overThePage(e.target)) return;
       if (("key" in e ? e.repeat || NO_PRESS.has(e.key) : e.button !== 0) || showing.current) return;
-      if (tells) store.markTaught("step");
+      if (said.tells) store.markTaught("step");
       opens.fold();
-      if (first) setFolded(m.enc.case.id);
+      if (words === "telling") setTelling("turns");
+      else if (first) setFolded(m.enc.case.id);
     };
     window.addEventListener("pointerdown", press, { capture: true });
     window.addEventListener("keydown", press, { capture: true });
@@ -234,7 +255,7 @@ function useSlip(m: EncounterModel): { readonly line: string; /** It is the rule
       window.removeEventListener("pointerdown", press, { capture: true });
       window.removeEventListener("keydown", press, { capture: true });
     };
-  }, [out, tells, seen, m.enc.case.id]);
+  }, [out, words, said.tells, seen, m.enc.case.id]);
   // Gone back, it is no longer there.
   const waits = first && !dealt;
   const [back, setBack] = useState(!out && !waits);
@@ -243,7 +264,14 @@ function useSlip(m: EncounterModel): { readonly line: string; /** It is the rule
     const timer = setTimeout(() => setBack(true), paced(BACK));
     return () => clearTimeout(timer);
   }, [out, waits]);
-  return line === null ? null : { line, rule, tells, out, there: !waits && (out || !back), waits };
+  useEffect(() => {
+    if (telling !== "turns") return;
+    // Where it can be read again.
+    if (paced(1) > 0) document.querySelector(".fight-kept .leaf-photo")?.animate([{ scale: "1" }, { scale: "1.4", offset: 0.4 }, { scale: "1" }], { duration: paced(TELLER_SWELLS), easing: "ease-in-out" });
+    const timer = setTimeout(() => setTelling("told"), paced(BACK));
+    return () => clearTimeout(timer);
+  }, [telling]);
+  return lies.line === null ? null : { ...lies, line: lies.line, out, there: !waits && (out || !back), waits, turns: telling === "turns" && rule !== null };
 }
 
 /** What is drawn of the file (WayChips.tsx `fileDrawn`), its corner at `at`, wherever it is on its way there. */
@@ -279,7 +307,8 @@ export function UnderFile(props: { readonly m: EncounterModel; /** Whether tabs 
   const top = (tabs ? PAYS.tabs * fit : 1.6 * PAYS.bare) * u;
   // Once out it stays where it lies, whoever moves, and goes back from there.
   const kept = useRef<{ readonly key: string; readonly out: boolean; readonly at: Slip } | null>(null);
-  const says = slip === null ? "" : `${slip.tells ? `${STEP_LINE}\n` : ""}${slip.rule ? ruleWords(viewOf(m), slip.line) : slip.line}`;
+  const lines = slip === null ? "" : slip.words === "rule" ? ruleWords(viewOf(m), slip.line) : slip.words === "telling" ? tellerWords(slip.line) : slip.line;
+  const says = `${slip?.tells === true ? `${STEP_LINE}\n` : ""}${lines}`;
   const key = [slip?.line, slip?.tells, JSON.stringify(drawn?.file), drawn?.w, drawn?.h, u, sizes[0], m.layout.backdrop.w].join();
   const was = kept.current?.out === true;
   const store = useStore();
@@ -292,7 +321,7 @@ export function UnderFile(props: { readonly m: EncounterModel; /** Whether tabs 
   }
   const at = slip?.there === true ? (kept.current?.at ?? null) : null;
   const down = slip?.out === true && drawn !== null && at?.beside === false ? drawn.slip / fit : 0;
-  const words = slip === null || slip.out || slip.waits ? null : signWords(m);
+  const words = slip === null || slip.out || slip.waits || slip.turns ? null : signWords(m);
   const pic = Math.max(SIGN.pic * u, SIGN.least);
   // At the file's end where the strip has the room for it, else under the end.
   const wide = drawn === null || drawn.sign === 0 ? SIGN.wide * u : drawn.sign;
@@ -303,10 +332,11 @@ export function UnderFile(props: { readonly m: EncounterModel; /** Whether tabs 
   return (
     <>
       {slip !== null && at !== null && (
-        <div ref={el} data-region="says" data-thing={pageOfCase(m.enc.case.id)} className="enc-slip" data-beside={at.beside ? "true" : undefined} data-out={slip.out ? "true" : undefined} style={{ left: at.x / fit, top: at.beside ? 0 : "100%", width: at.w, fontSize: at.size, ...(fit < 1 ? { transform: `scale(${1 / fit})` } : {}) }}>
+        <div ref={el} data-region="says" data-words={slip.words} data-thing={pageOfCase(m.enc.case.id)} className="enc-slip" data-beside={at.beside ? "true" : undefined} data-out={slip.out ? "true" : undefined} style={{ left: at.x / fit, top: at.beside ? 0 : "100%", width: at.w, fontSize: at.size, ...(fit < 1 ? { transform: `scale(${1 / fit})` } : {}) }}>
           <span role="note" className="enc-says" style={at.beside ? undefined : { paddingTop: at.top }}>
             {slip.tells && <span className="enc-says-first">{STEP_LINE}</span>}
-            {slip.rule && <SignHead m={m} size={at.size} />}
+            {slip.words === "rule" && <SignHead m={m} size={at.size} />}
+            {slip.words === "telling" && m.telling !== null && <TellerHead telling={m.telling} act={m.act} size={at.size} />}
             {slip.line}
           </span>
         </div>

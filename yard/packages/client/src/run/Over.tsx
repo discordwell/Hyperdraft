@@ -27,6 +27,7 @@ import type { EndSize, OnPage } from "./end/EndPage.tsx";
 import { EndPage, EndPeople, useEndSize } from "./end/EndPage.tsx";
 import { Again, Begins, ToTitle } from "./end/WayOn.tsx";
 import { glad, standsBy } from "./end/who.ts";
+import { KeepRun } from "./kept/KeepRun.tsx";
 import { shade } from "./front.ts";
 import { caseOfDay, lastCase } from "./last-case.ts";
 import { EndCount } from "./Streak.tsx";
@@ -161,6 +162,7 @@ function Won(props: { readonly run: RunView }) {
         )}
         <div className="end-less">
           <ToTitle />
+          <KeepRun />
         </div>
       </nav>
       <div className="end-had" data-region="account" style={{ width: size.w - LEFT }}>

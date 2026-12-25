@@ -236,12 +236,6 @@ export function sampleRead(readings: SampleRead["readings"], runs: number, what:
   return { readings, runs, moved: worst === undefined || moved, verdict };
 }
 
-/** The making a result carries, read at the boundary: null for a result made before changed-only measures. */
-export function makingOf(result: unknown): Making | null {
-  const m = (typeof result === "object" && result !== null ? (result as { readonly making?: unknown }).making : undefined) as Making | undefined;
-  return m !== undefined && m !== null && m.version === 1 && Array.isArray(m.made) && Array.isArray(m.stood) ? m : null;
-}
-
 /** A result whose readings rest on the whole content, as the next making reads it: its stamps, its print and its time. */
 export type WholeWas = { readonly contentHash: string; readonly engineHash: string; readonly playerHash: string; readonly print?: ContentPrint; readonly at?: string } | null;
 

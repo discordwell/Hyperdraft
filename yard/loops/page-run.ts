@@ -404,10 +404,11 @@ async function play(browser: Browser, dist: string, client: Client, seed: number
       // here pressed, `his:<orders>`, and what the rules answer for him may be another (PONDEROUS, 2026-12-24).
       const rec = await page.evaluate((k) => ((JSON.parse(localStorage.getItem(k) ?? "null") as { readonly rec?: unknown } | null)?.rec ?? null) as Kept | null, storageKey(client.ns, KEY.save));
       const run = rec === null ? null : keptRun(client, rec);
-      if (run !== null && from(run.final as S) === null) {
+      const last = run?.steps.at(-1);
+      if (run !== null && last !== undefined && from(run.final as S) === null) {
         s = run.final as S;
         gone = run.result === "won" || run.result === "lost" ? run.result : null;
-        byItself.add(run.steps.at(-1)!.entry.key.split(":")[0]!);
+        byItself.add(last.entry.key.split(":")[0]!);
         return null;
       }
       return `${d.path}: ${JSON.stringify(d.page)?.slice(0, 60)} in the page, ${JSON.stringify(d.engine)?.slice(0, 60)} by the rules`;

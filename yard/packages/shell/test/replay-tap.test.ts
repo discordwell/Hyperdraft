@@ -34,8 +34,16 @@ describe("a mouse's press during a replay the player did not start", () => {
 
 // Regression (the shell's own check of a card game, 2026-12-23): END TURN took no press for 0.4 s after the foes' turn, so
 // that one more click to hurry it would not end the next, and a first press as the turn came back was lost.
-describe("a press once a replay the player did not start is over", () => {
+describe("END TURN pressed twice", () => {
   const end = { x: 1500, y: 870 };
+
+  // Regression (a game's lead, 2026-12-23): pressed twice in a quarter of a second it ran the whole of the foes' turn past him, unseen.
+  it("hurries nothing by the second press while the turn has only begun, and does once he has seen it play or presses elsewhere", () => {
+    const presses = new Presses();
+    presses.again({ ...end, at: 1000 }, false);
+    expect(presses.again({ x: 1503, y: 868, at: 1250 }, true)).toBe(true);
+    expect([presses.again({ ...end, at: 1600 }, true), presses.again({ x: 900, y: 400, at: 1100 }, true)]).toEqual([false, false]);
+  });
 
   it("does nothing in the place of one that hurried it, within half a second of that", () => {
     const presses = new Presses();

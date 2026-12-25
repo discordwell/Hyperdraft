@@ -13,9 +13,6 @@ const FIGHT_CAP = 40_000;
 /** A fight played out (its cut, when it did not end, is `FightOut.cut`). */
 export type LabOut = FightOut;
 
-/** The fights that ended, won or lost: a fight cut at the cap is counted apart from a loss. */
-export const ended = (outs: readonly FightOut[]): readonly FightOut[] => outs.filter((o) => o.cut === undefined);
-
 /** The seed of shuffle `k` of fight `i`: the same for every build. */
 export function fightSeed(g: Gauntlet, i: number, k: number): number {
   return g.seedBase + 1000 * k + i;
@@ -144,10 +141,4 @@ export function measure(out: FightOut, m: Measure, death: number): number {
 
 export function values(outs: readonly FightOut[], g: Gauntlet, m: Measure = "value"): number[] {
   return outs.map((o) => measure(o, m, g.death));
-}
-
-/** Fights won of those that ended: a fight cut at the cap is neither (HT's "not built" 5: it read as a loss). */
-export function winRate(outs: readonly FightOut[]): number {
-  const done = ended(outs);
-  return done.length === 0 ? 0 : done.filter((o) => o.won).length / done.length;
 }

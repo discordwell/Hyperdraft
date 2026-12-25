@@ -67,6 +67,8 @@ export function plantHand(s: GameState, keys: readonly string[], energy = 9): Ga
       .sort((a, b) => a - b)[0];
     const uid = have ?? Math.max(0, ...Object.values(deck).map((x) => x.uid)) + 1;
     if (have === undefined) deck[uid] = { uid, card: cardId(k) as string, upgraded: false, tier: 0, origin: `planted-${uid}` };
+    // A card that makes another in the fight gives that the next number.
+    c.run.nextCardUid = Math.max(c.run.nextCardUid, uid + 1);
     taken.add(uid);
     return uid;
   });

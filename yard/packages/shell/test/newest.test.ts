@@ -201,4 +201,10 @@ describe("another build", () => {
     // The browser brought the tab back as it had it, and the file is the newer build's.
     expect(isOther(B, { ...mine, commit: null })).toBe(true);
   });
+
+  // Told by the whole address, every new run of a game whose files come from a second place loads the page anew first (2026-12-24).
+  it("is not one whose files come from a second place, named by the file or by the page's own script", () => {
+    const from = (b: BuildFile) => ({ ...b, page: `https://files.example/${b.page}` });
+    for (const m of [mine, { ...mine, script: from(A).page }]) expect([A, from(A), B, from(B)].map((f) => isOther(f, m))).toEqual([false, false, true, true]);
+  });
 });

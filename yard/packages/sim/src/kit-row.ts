@@ -4,6 +4,7 @@
 // A kit file (kit.ts): it is copied into the build it runs on, so it imports nothing but types.
 
 import type { ActsPart } from "./acts.ts";
+import type { Whole } from "./genre.ts";
 import type { Stayed } from "./stay.ts";
 
 /** A fight of the run. */
@@ -112,6 +113,8 @@ export type KitRow = {
   readonly relics: readonly string[];
   /** With `--acts`: what there was to do in each turn and what was done, and every choice between fights (acts.ts). */
   readonly acts?: ActsPart;
+  /** With `--draft genre`: the deck it had in mind at the end, and how whole it was (genre.ts). */
+  readonly mind?: Whole;
   /** With `--stay`: the fights it stayed in though it could have won (stay.ts). */
   readonly stays?: readonly Stayed[];
   /** What the player was on this build, spelled out: the flags of the build's own sim, and what the kit laid on top. */
