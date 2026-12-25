@@ -46,6 +46,17 @@ export function resume(es: EncSim, uid: EnemyUid): boolean {
 }
 
 /**
+ * The move an enemy shows is its next one too, lost or not, and its order goes on from there. A verb a module calls as the
+ * turn ends (santa's turn that is sat out; 2026-12-25). False when it shows none.
+ */
+export function showAgain(es: EncSim, uid: EnemyUid): boolean {
+  const e = es.enc.enemies.find((x) => x.uid === uid);
+  if (e === undefined || e.intent === null) return false;
+  e.cursor.first = [e.intent.action, ...(e.cursor.first ?? [])];
+  return true;
+}
+
+/**
  * What an enemy shows on its next turns: these moves, `turns` times over, before its order goes on from where it stood. One
  * that moves more than once a turn has a move of each of its times in `moves`. Turns it was to do them in already count, so
  * two that ask the same of one turn are one. A verb a module calls once the foes have acted, and before they show what is
