@@ -210,16 +210,18 @@ export const LEAVES: CSSProperties = { opacity: 0, transform: "translate(180%, -
 export const goesBy = (done: DoneTo, uid: number, step: number): CSSProperties | null =>
   done.thrown.has(uid) ? THROWN : done.gnawn.has(uid) ? GNAWN : done.gone.has(uid) ? GONE : done.pushed.has(uid) ? movedBy(done.pushed.get(uid)! * step) : done.rolledAt.has(uid) ? JOLTED : null;
 
-/** Where a foe who takes her lights keeps them, from his feet, in his own heights: the Lamp-thief's open sack, the Lamp-eater's mouth. */
-const KEEPS_LIGHTS: Readonly<Record<string, readonly [number, number]>> = { thief: [.1, -.56], hungry: [-.34, -.5] };
+/** Where a foe who takes her lights has what he keeps them in as one comes, from whose feet, in his own heights: the Lamp-thief's open sack, for he goes home as he takes it; the Lamp-eater's mouth, which is at her by then, for it leaps as it eats. */
+const KEEPS_LIGHTS: Readonly<Record<string, { readonly from: "him" | "her"; readonly x: number; readonly y: number }>> = { thief: { from: "him", x: .1, y: -.56 }, hungry: { from: "her", x: .75, y: -.36 } };
 /**
  * A light of hers from `r` to the foe who takes it. Regression (the second half played through, 2026-12-24): it faded where
  * it stood, with the thief home again across the room, and nothing said that he had it.
  */
 export function carriedTo(foe: number, r: Rect, course: Pick<CourseView, "foes">, l: FightLayout): CSSProperties {
-  const at = l.figures.find((f) => f.id === foeFigure(foe)), [x, y] = KEEPS_LIGHTS[course.foes.find((f) => f.uid === foe)?.ask ?? ""] ?? [0, -.5];
-  if (at === undefined) return GONE;
-  const to = { "--to-x": `${Math.round(at.feet.x + x*at.height - r.x - r.w/2)}px`, "--to-y": `${Math.round(at.feet.y + y*at.height - r.y - r.h/2)}px` };
+  const figure = (id: string) => l.figures.find((f) => f.id === id);
+  const { from, x, y } = KEEPS_LIGHTS[course.foes.find((f) => f.uid === foe)?.ask ?? ""] ?? { from: "him", x: 0, y: -.5 };
+  const his = figure(foeFigure(foe)), feet = (from === "her" ? figure(HERO) : his)?.feet;
+  if (his === undefined || feet === undefined) return GONE;
+  const to = { "--to-x": `${Math.round(feet.x + x*his.height - r.x - r.w/2)}px`, "--to-y": `${Math.round(feet.y + y*his.height - r.y - r.h/2)}px` };
   return { ...to, opacity: 0, animation: "delve-carried var(--t-slow) linear", zIndex: 6 } as CSSProperties;
 }
 

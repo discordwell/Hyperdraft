@@ -13,7 +13,9 @@ const extraOf = (x: LandingItem): Extra => ({ sign: x.words.startsWith("×") ? "
 const same = (a: LandingItem, b: LandingItem): boolean => a.what === b.what && a.n === b.n && a.by === b.by;
 
 /** The line's sum as it lies; `on`: on this foe. */
-export function tallyOf(v: Pick<LineView, "lands" | "points" | "times">, on: number | null = null): Tally {
+export function tallyOf(v: Pick<LineView, "lands" | "comes" | "points" | "times">, on: number | null = null): Tally {
+  // Nobody to land on, for now or on this line: what it comes to is no less for it.
+  if (v.lands.length === 0 && v.comes !== null) return { total: v.comes.deals, more: v.comes.items.filter((x) => LATER.has(x.what)).map(extraOf) };
   const his = on === null ? undefined : v.lands.find((l) => l.foe === on), all = his === undefined ? v.lands : [his];
   const more = (all[0]?.landing.items ?? []).filter((x) => LATER.has(x.what) && all.every((l) => l.landing.items.some((y) => same(x, y)))).map(extraOf);
   if (all.length > 0 && all.every((l) => l.landing.deals === all[0]!.landing.deals)) return { total: all[0]!.landing.deals, more };

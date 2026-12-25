@@ -5,6 +5,7 @@ import type { Fights, Rest } from "./behind.ts";
 import { useSyncExternalStore } from "react";
 import { FIGHTS, bookComes, fights, fightsCome, rest, restComes, useFights, useRest } from "./behind.ts";
 import type { DesignBox, GlyphSet, Rect, View } from "../../../packages/shell/src/game.ts";
+import { later } from "../../../packages/shell/src/app/later.ts";
 import { ahead } from "../../../packages/shell/src/art/ahead.ts";
 import { awaited, quiet } from "../../../packages/shell/src/art/coming.ts";
 import { type Small, keepSmall } from "../../../packages/shell/src/art/small.ts";
@@ -13,7 +14,7 @@ import { fetchAhead } from "./art.ts";
 import { ChartPage } from "./chart.tsx";
 import { FourSigns, openedBy } from "./corner.tsx";
 import type { Fought, Model, PageEvent, Shape } from "./engine.ts";
-import { FIGHT, engine } from "./engine.ts";
+import { FIGHT, engine, groupSaid } from "./engine.ts";
 import { speaksOf } from "./face.ts";
 import { Handbook } from "./handbook/over.tsx";
 import { afterHer } from "./her-layer.tsx";
@@ -41,7 +42,7 @@ import { settled } from "./settled.ts";
 import { stoodOf } from "./way-words.ts";
 import { putOn } from "./sheets.ts";
 import { STOP_GLYPHS, WAY_SIZE } from "./way.ts";
-import { BAR, TITLE, TITLE_WORDS } from "./words.ts";
+import { BAR, END, TITLE, TITLE_WORDS } from "./words.ts";
 
 const fitted = (Of: View<Shape>): View<Shape> => (props) => {
   const box = laidIn(props.box);
@@ -143,6 +144,10 @@ export default defineGame<Shape>({
   },
   turn: turns,
   stood: stoodOf,
+  // What the mark of a run says of it where one points at it: how far she got, and to whom she was lost.
+  runSaid: ({ act, day, tally, difficulty }) => ({ where: END.where(act, day), by: tally.lostTo === null ? null : { name: groupSaid(tally.lostTo, difficulty), foe: null } }),
+  // Our observation is our own, so we write a run he keeps down ourselves, and draw it (asked for so, 2026-12-24).
+  kept: { own: later(() => import("./kept/own.ts").then(({ OWN }) => OWN)) },
   wayBack: WAY_SIZE,
   gestures: (legal) => ({ kind: "click", at: `[data-action-key="${legal.key}"]` }),
   frames: { scripted: () => [], vocabulary: [], place: () => undefined },

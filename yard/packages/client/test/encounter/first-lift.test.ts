@@ -140,6 +140,16 @@ describe("the first press of a page that opened on a fight", () => {
     expect(made).toHaveLength(1);
   });
 
+  // Regression (a first visit on a slow line, 2026-12-24): whoever pressed on the title before the script was here heard nothing until he pressed again.
+  it("was made before anything here could hear it: the page sounds as soon as it stands", async () => {
+    const { store, made } = opened();
+    vi.stubGlobal("navigator", { userActivation: { hasBeenActive: true } });
+    const engine = installAudio(store, { hooks: false });
+    await engine.wait();
+    expect(engine.state().context).toBe("running");
+    expect(made).toEqual([{ state: "running", woken: 1 }]);
+  });
+
   it("makes it where the browser says beforehand that it will let none wait", async () => {
     const { store, made } = opened("disallowed");
     const engine = installAudio(store, { hooks: false });

@@ -918,6 +918,7 @@ const PERSON_ROWS: readonly CatalogRow[] = [
   {"key":"own/frankie","kind":"person","contentId":"frankie","file":"person.frankie","standin":null,"facing":"right","poseScale":1,"role":null,"act":null,"pose":null,"parent":null,"standinFacing":"right"},
   {"key":"own/sparrow_quinn","kind":"person","contentId":"sparrow_quinn","file":"person.sparrow_quinn","standin":null,"facing":"right","poseScale":1,"role":null,"act":null,"pose":null,"parent":null,"standinFacing":"right"},
   {"key":"own/mrs_toth","kind":"person","contentId":"mrs_toth","file":"person.mrs_toth","standin":null,"facing":"right","poseScale":1,"role":null,"act":null,"pose":null,"parent":null,"standinFacing":"right"},
+  {"key":"own/coffee_wagon","kind":"person","contentId":"coffee_wagon","file":"person.coffee_wagon","standin":null,"facing":"right","poseScale":1,"role":null,"act":null,"pose":null,"parent":null,"standinFacing":"right"},
   {"key":"own/mrs_sabo","kind":"person","contentId":"mrs_sabo","file":"person.mrs_sabo","standin":null,"facing":"right","poseScale":1,"role":null,"act":null,"pose":null,"parent":null,"standinFacing":"right"},
   {"key":"own/cleo","kind":"person","contentId":"cleo","file":"person.cleo","standin":null,"facing":"right","poseScale":1,"role":null,"act":null,"pose":null,"parent":null,"standinFacing":"right"},
   {"key":"own/ninth_ward_voters","kind":"person","contentId":"ninth_ward_voters","file":"person.ninth_ward_voters","standin":null,"facing":"right","poseScale":1,"role":null,"act":null,"pose":null,"parent":null,"standinFacing":"right"},

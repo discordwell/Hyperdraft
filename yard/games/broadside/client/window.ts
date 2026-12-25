@@ -38,6 +38,10 @@ export type Host = {
   tutorial(): boolean;
   /** The tutorial is over, or was left: back to the title. */
   taught(): void;
+  /** What a press can do with this run now that it is over: keep it in this browser, open its page once it is kept, or save it as a file where the browser has no room (`full`) or stores nothing (`shut`). Null for a run that goes on, and for one that is none of the player's. */
+  kept(): "keep" | "open" | "full" | "shut" | null;
+  /** That, done. (The owner, 2026-12-24: "we should store run histories locally but only on demand".) */
+  keeps(): void;
   /** The first page is drawn, and the picture of it may go. */
   stands(): void;
 };

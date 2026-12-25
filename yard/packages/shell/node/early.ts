@@ -396,18 +396,18 @@ const filesOf = (css: string, urlOf: (file: string) => string | null, lost: stri
 const sheetFor = ({ id, css }: OwnSheet, urlOf: (file: string) => string | null): string =>
   `<style ${SHEET}="${id}">${filesOf(css.replace(FACE_RULE, ""), urlOf, "none").replace(/<(?=\/)/g, "\\3c ")}</style>`;
 
-/** The faces a sheet of the game's own declares, for the page to keep as it keeps the skin's: words in one stand in another until it is here. */
+/** The faces a sheet of the game's own declares, for the page to keep as it keeps the skin's. */
 const ownFaces = ({ css }: OwnSheet, urlOf: (file: string) => string | null): readonly string[] =>
-  (css.match(FACE_RULE) ?? []).map((rule) => filesOf(rule, urlOf, "lost").replace(/font-display:\s*block/g, "font-display:swap")).filter((rule) => !/(?<![\w-])lost(?![\w-])/.test(rule));
+  (css.match(FACE_RULE) ?? []).map((rule) => filesOf(rule, urlOf, "lost")).filter((rule) => !/(?<![\w-])lost(?![\w-])/.test(rule));
 
 /** What a script's `FontFace` calls these, a rule calls by its own name. */
 const RULE_WORDS: ReadonlySet<string> = new Set(["weight", "style", "stretch", "display"]);
 
 /**
  * A face as the page's own style names it, its files by the address the built page has them at; null where the build has
- * no such file. How its words stand until it is here is the skin's to say (`display`); absent, in another face.
+ * no such file. How its words stand until it is here is the skin's to say (`display`), and `or` where it says nothing.
  */
-function faceCss(face: Face, urlOf: (file: string) => string | null): { readonly css: string; readonly files: readonly string[] } | null {
+function faceCss(face: Face, urlOf: (file: string) => string | null, or: "block" | "swap"): { readonly css: string; readonly files: readonly string[] } | null {
   const files: string[] = [];
   let lost = false;
   const src = face.source.replace(/url\((["']?)([^"')]+)\1\)/g, (_, _quote, file: string) => {
@@ -417,13 +417,13 @@ function faceCss(face: Face, urlOf: (file: string) => string | null): { readonly
     return `url("${url}")`;
   });
   if (lost) return null;
-  const words = Object.entries({ display: "swap", ...face.descriptors }).map(([k, v]) => `${RULE_WORDS.has(k) ? `font-${k}` : k.replace(/[A-Z]/g, (c) => `-${c.toLowerCase()}`)}:${v}`);
+  const words = Object.entries({ display: or, ...face.descriptors }).map(([k, v]) => `${RULE_WORDS.has(k) ? `font-${k}` : k.replace(/[A-Z]/g, (c) => `-${c.toLowerCase()}`)}:${v}`);
   return { css: `@font-face{font-family:${JSON.stringify(face.family)};src:${src};${words.join(";")}}`, files };
 }
 
-/** A built page that opens on its waiting page alone, with the skin's faces: the browser asks for the one its words are in (node/waiting.ts). */
+/** A built page that opens on its waiting page alone, with the skin's faces: the browser asks for the one its words are in (node/waiting.ts), which stand in another until it is here. */
 export function withFaces(html: string, faces: readonly Face[], urlOf: (file: string) => string | null): string {
-  const rules = faces.flatMap((f) => faceCss(f, urlOf)?.css ?? []);
+  const rules = faces.flatMap((f) => faceCss(f, urlOf, "swap")?.css ?? []);
   return rules.length === 0 ? html : html.replace("</head>", () => `<style>${rules.join("\n")}</style></head>`);
 }
 
@@ -436,7 +436,9 @@ export function withEarlyTitle(html: string, t: EarlyTitle, urlOf: (file: string
   const root = html.indexOf('<div id="root">');
   const end = html.lastIndexOf("</body>");
   if (root < 0 || end < root || !html.includes("</head>")) throw new Error("the page has no place for the title before the script");
-  const faces = t.faces.flatMap((f) => faceCss(f, urlOf) ?? []);
+  // Its words wait for their own face, and after three seconds stand in another. Regression (one game's makers on the owner's
+  // line, 2026-12-24): its buttons stood in another face for 0.3 to 0.7 s, and two words ran out over theirs.
+  const faces = t.faces.flatMap((f) => faceCss(f, urlOf, "block") ?? []);
   const asked = faces.flatMap((f) => f.files).map((f) => `<link rel="preload" as="font" type="font/woff2" crossorigin href="${f}">`);
   const sheets = (at: OwnSheet["at"]) => t.sheets.filter((s) => s.at === at).map((s) => sheetFor(s, urlOf)).join("");
   const look = `<style>${[...faces.map((f) => f.css), ...t.sheets.flatMap((s) => ownFaces(s, urlOf))].join("\n")}${t.early}</style><style id="${SKIN_STYLE}">${t.css}</style>${sheets("head")}`;

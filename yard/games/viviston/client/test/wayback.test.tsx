@@ -74,7 +74,8 @@ async function plays(page: Page, back: boolean): Promise<readonly string[]> {
   let s = page === "fight" ? run.newRun({ seed: 3, difficulty: "regular" }) : find((_, p) => ("ask" in p ? p.ask : p.at) === page);
   if (page === "fight") for (let at = run.observe(s).page; !("at" in at && at.at === "fight"); at = run.observe(s).page) { const r = run.step(s, run.legal(s)[0]!.key); if (!r.ok) throw new Error(r.why); s = r.state; }
   const obs = (page === "fight" ? run : quick).observe(s), shell = { busy: false, revision: 0, settings: DEFAULT_SETTINGS, screen: "game", undoDepth: 0, save: null, drawer: null, back, jump: ++jump }, model = { obs, newest: obs, purse: obs, legal: new Set(obs.legal.map((l) => l.key)), local: fresh, shell, profile: null }, snap = { shell, model, offered: obs.legal };
-  const store = { undoName: () => null, nothingToUndo: () => "yet", nameOf: () => "", subscribe: () => () => undefined, getSnapshot: () => snap, send: () => undefined, game };
+  const none: readonly [] = [];
+  const store = { undoName: () => null, nothingToUndo: () => "yet", nameOf: () => "", subscribe: () => () => undefined, getSnapshot: () => snap, send: () => undefined, game, shelf: { subscribe: () => () => undefined, runs: () => none }, endedRun: () => null };
   fights = page === "fight"; numbers.set({ ...obs, containers: obs.containers + 3 }); played.clear(); first.clear(); effects.length = goes.length = 0; frames = []; cameBy(shell);
   const html = renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as never }, createElement(VIEWS[page] as never, { box: { form: "desk", size: { w: 1665, h: 900 }, scale: 1, offset: { x: 0, y: 0 } }, model, send: () => undefined })));
   if (html.includes('data-past="false"')) played.add("not all of it is there");
