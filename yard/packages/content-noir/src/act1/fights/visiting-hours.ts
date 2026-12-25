@@ -1,9 +1,9 @@
 // Visiting Hours (fights.md 17): two men with flowers have come to finish a patient, and they need the ward asleep.
-// Cards played are noise, and noise is what keeps them off you.
+// Cards played are noise: each wakes the ward a little, and enough of them in a turn keep the men off you.
 
 import type { Condition } from "@yard/core";
 import { caseId, enemyId, leadId, personId, stepKey } from "@yard/core";
-import { action, apply, attack, cycle, deed, gainBlock, says, self, step, symbols, together, wave } from "../../dsl.ts";
+import { action, apply, attack, cycle, gainBlock, says, self, step, symbols, together, wave } from "../../dsl.ts";
 import type { Fight } from "./fight.ts";
 import { GROWS, slot } from "./fight.ts";
 
@@ -12,8 +12,6 @@ const VISITOR = enemyId("visitor");
 const FRANKIE = personId("frankie");
 const CASE = caseId("visiting_hours");
 
-/** So many noisy turns wake the ward. */
-const TURNS = 3;
 /** You played more cards this turn than there are of them (mechanics rooms/act1/ward.ts reads the same). */
 const NOISY: Condition = { cond: "busy" };
 
@@ -26,14 +24,14 @@ export const visitingHours: Fight = {
   case: {
     id: CASE, name: "Visiting Hours", act: 1, tier: "normal", street: false,
     grows: GROWS,
-    mech: says("Play more cards in a turn than there are of them, and they stand still.", "Make a noise", { pic: "hesitate" }, { rule: { id: "ward" } }),
+    mech: says(["Play more cards in a turn than there are of them, and they stand still.", "Every card you play puts 1 on Wake the ward."], "Make a noise", { pic: "hesitate" }, { rule: { id: "ward" } }),
     place: { plate: "bg/case/visiting_hours", mirror: false, ways: [] },
     opening: null,
     people: [{ who: FRANKIE, at: { x: 0.1, lift: 0.05 } }],
     enemies: [slot(VISITOR), slot(VISITOR)],
     waves: [wave([slot(VISITOR)], 3)],
     scene: { name: "Ward C", pattern: null },
-    beats: [together(step("wake_the_ward", "Wake the ward", [symbols(8, "lips", "boot"), deed(`${TURNS} noisy turns`, "noise", { did: "rule" }, TURNS, { pic: "hesitate" })], { at: 0.3, pose: "lips" }))],
+    beats: [together(step("wake_the_ward", "Wake the ward", [symbols(14, "lips", "boot")], { at: 0.3, pose: "lips" }))],
     optional: { key: stepKey("what_frankie_saw"), name: "What Frankie saw", goal: symbols(3, "lens", "book"), reward: [{ op: "tip" }] },
     rival: null, onClose: [], followUps: [],
   },

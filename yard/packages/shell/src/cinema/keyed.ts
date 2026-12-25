@@ -5,6 +5,7 @@
 
 import * as THREE from "three";
 import { paintedTexture } from "./painted-texture.ts";
+import { holdShaders } from "./shaders.ts";
 
 /** A lamp and where it stands, from the middle of the stage, in the stage's units (it is five high; right, up, to the player). */
 export interface Lamp {
@@ -102,6 +103,8 @@ function mirrored(renderer: THREE.WebGLRenderer, room: Lit["room"]): THREE.WebGL
     mesh.lookAt(0, 0, 0);
   }
   const maker = new THREE.PMREMGenerator(renderer), target = maker.fromScene(scene, 0.03);
+  // The next fight's room is made with the same shaders.
+  holdShaders(renderer);
   maker.dispose();
   for (const m of made) m.dispose();
   return target;

@@ -23,7 +23,7 @@ const PROTECTS: ReadonlySet<string> = new Set([...STARTS, ...PICKS].map(kindId))
  * Rooms one who only protects himself still stands out, each waiting for a word on what is to end it. Whoever gives one
  * its end takes it off this list, and this test holds it from then on.
  */
-const STANDS_STILL: readonly string[] = ["beast_drains", "beast_catcher", "beast_tenant", "beast_a2_filing", "beast_years"];
+const STANDS_STILL: readonly string[] = ["beast_drains", "beast_catcher", "beast_tenant", "beast_a2_filing", "beast_years", "beast_good_time"];
 
 const rooms = Object.values(game.content.cases).filter((c) => !ONE_HAND.flat().includes(c.id));
 

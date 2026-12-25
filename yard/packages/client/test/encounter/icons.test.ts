@@ -7,7 +7,7 @@ import { beforeAll, describe, expect, it } from "vitest";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import type { CardUid, CaseId, Game, LeadPay } from "@yard/core";
-import type { CaseRoom, RuleSign } from "@yard/mechanics";
+import type { CaseRoom, CaseView, RuleSign } from "@yard/mechanics";
 import { wholeRule } from "@yard/mechanics";
 import { noir } from "@yard/content-noir";
 import { ruleDrawing } from "../../src/encounter/rule-things.ts";
@@ -57,8 +57,10 @@ describe("a fight's page", () => {
 
   it("says the odd rule whole as the fight begins, and folds it into its sign with the first thing he does", () => {
     for (const id of ODD) {
-      const line = roomOf(id).says!.line;
-      const first = render(opened(id), frameAt(1728, 934));
+      const store = opened(id);
+      // As the rule has it on turn 1: at Captain Royce the relic on his drawer comes first.
+      const { line } = (store.getSnapshot().encounter!.mech!["case"] as CaseView).says!;
+      const first = render(store, frameAt(1728, 934));
       expect(textsOf(first).filter((s) => inClass(s, "enc-says")).map((s) => s.text).join(" "), id).toBe(line);
       expect(first, id).not.toContain("data-rule-sign");
       const after = render(begun(id), frameAt(1728, 934));

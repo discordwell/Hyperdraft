@@ -20,12 +20,17 @@ import { turnIn } from "./shape.tsx";
 import { encounterOf, noiseOf, playedGame, wakesOf } from "./table.tsx";
 
 /** One noise of the Work being replayed, and the block of the card that made it (below 0: beside the course). */
-export type Loud = Sounding & { readonly at: number; /** The keepsake that rang. */ readonly relic?: string };
+export type Loud = Sounding & { readonly at: number; /** The keepsake that rang. */ readonly relic?: string; /** It was made with no foe on his feet. */ readonly alone?: true };
 /** The noise of the last turn whose Work made any, as far as the replay has come; `told` once the rules have summed it. */
 export type LoudWork = { readonly turn: number; readonly made: readonly Loud[]; readonly told?: true };
 
 /** Whether an event of the course adds to the noise or takes from it. */
 const sounds = (e: { readonly by: string; readonly ev: string; readonly n: number }): boolean => e.by === COURSE && e.n > 0 && (SOUNDING as readonly string[]).includes(e.ev);
+
+/** Whether any foe is on his feet. */
+const stands = (v: DelveView): boolean => (v.inner.encounter?.enemies ?? []).some((x) => x.hp > 0);
+/** Whether what is told now is told of a fight already won: nobody is left to hear it (2026-12-24, the ends of fights filmed: a keepsake rang over him who lay there, and the page turned 160 ms later for it). */
+export const heardByNone = (o: DelveObs | null, v: DelveView): boolean => o !== null && wins(o) && !stands(v);
 
 /** The view's noise once `e` is told, or null where it changes nothing. */
 export function louder(v: DelveView, e: GameEvent): LoudWork | null {
@@ -33,7 +38,7 @@ export function louder(v: DelveView, e: GameEvent): LoudWork | null {
   const turn = turnIn(v), was: LoudWork = v.loud?.turn === turn ? v.loud : { turn, made: [] };
   if (e.by === NOISE) return e.ev === "marked" ? { ...was, told: true } : null;
   if (!sounds(e)) return null;
-  return { ...was, made: [...was.made, { ev: e.ev, n: e.n, at: e.about?.block ?? -1, ...(e.about?.relic === undefined ? {} : { relic: e.about.relic }) }] };
+  return { ...was, made: [...was.made, { ev: e.ev, n: e.n, at: e.about?.block ?? -1, ...(e.about?.relic === undefined ? {} : { relic: e.about.relic }), ...(stands(v) ? {} : { alone: true }) }] };
 }
 
 /** A ring goes from its block to its mark in so long, and the next of one swing follows so much later, all of them within `most` (ms at Normal). */
@@ -90,8 +95,9 @@ const wins = (o: DelveObs): boolean => o.turn?.after.won === true;
 
 /** What the dark has heard of the Work being replayed over the page `o`; null with none under way. */
 export function heardNow(o: DelveObs, v: DelveView | null): HeardNow | null {
-  const now = noiseOf(o), loud = v?.loud;
-  if (now === null || loud === undefined || loud.turn !== encounterOf(o.inner)?.turn) return null;
+  const now = noiseOf(o), all = v?.loud;
+  if (now === null || all === undefined || all.turn !== encounterOf(o.inner)?.turn) return null;
+  const loud = wins(o) ? { ...all, made: all.made.filter((e) => e.alone !== true) } : all;
   const game = playedGame(o.inner), t = noiseTuning(game);
   // Under Rings of Felt a Muffle fired in the Work keeps its rings from the dark.
   const muffled = (now.deaf?.less ?? 0) > 0 && (o.turn?.fires ?? []).some((f) => {

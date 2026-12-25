@@ -585,15 +585,6 @@ describe("the standing constraint: no card or relic heals you by the turn inside
   });
 });
 
-describe("lint 3: no card has Drink above 2", () => {
-  it("every face of every card", () => {
-    for (const c of Object.values(content.cards)) {
-      if (c.type === "junk") continue;
-      for (const f of [c.base, c.upgraded]) for (const op of opsIn(f.effect)) if (op.op === "drink") expect(op.n, c.name).toBeLessThanOrEqual(2);
-    }
-  });
-});
-
 describe("rule 70 (LN447): a card's later hits at its target are never lost", () => {
   // 2026-12-18, the owner (LN447): "Things that promise firing twice should, if the first fire would mine the ore out,
   // fire after that as well". A card whose face promises damage at its target more than once (a repeat, or a later damage

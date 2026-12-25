@@ -39,6 +39,8 @@ import { hitBonusStatus, statusKit, statusTableOf } from "../statuses.ts";
 import type { Words } from "./words.ts";
 import { mechCardText, moduleRelicText } from "../mechanic.ts";
 import { blockWord, defeatedWord, encounterWord, moneyWord, relicWord, sumSaid, wordsOf } from "./words.ts";
+import { mulBps } from "../math.ts";
+import { restOn } from "../run/economy.ts";
 import { dealtBoss } from "../run/flags.ts";
 import { kitHolds } from "../run/kit.ts";
 import { arriving } from "../engine/forecast.ts";
@@ -452,7 +454,10 @@ function more(tc: TextCtx, then: Effect, prev: Op | null): string | null {
       const { landed: _landed, landedBy: _by, ...combat } = tc.combat;
       if (opText(tc, op) !== opText({ ...tc, combat }, op)) return null;
     }
-    return `${opText(tc, { ...op, times: 1 })} ${op.times === 1 ? "again" : `${times(op.times)} more`}${rest}`;
+    // Where the card misses and a miss hits the whole room twice, so do these: "deal 6 damage to all enemies 4 times more".
+    const sweeps = tc.combat?.ctx.sweeps ?? 1, n = op.times * sweeps;
+    const one = sweeps === 1 ? tc : { ...tc, combat: { ...tc.combat!, ctx: { ...tc.combat!.ctx, sweeps: 1 as const } } };
+    return `${opText(one, { ...op, times: 1 })} ${n === 1 ? "again" : `${times(n)} more`}${rest}`;
   }
   const n = op.op === "block" ? op.amount : op.op === "draw" || op.op === "gainEnergy" || op.op === "gainGrit" ? op.n : null;
   return typeof n === "number" ? `${opText(tc, op).replace(` ${n} `, ` ${n} more `)}${rest}` : null;
@@ -474,10 +479,10 @@ function opText(tc: TextCtx, op: Op): string {
 export const opLess = (tc: TextCtx, op: Op): string | null => (tc.game.rules.ops[op.op] as { readonly less?: (op: Op, tc: TextCtx) => string | null }).less?.(op, tc) ?? null;
 
 /** "Start each encounter with 1 Grit." / "Whenever you scry, scry 1 more." */
-export function passivesText(tc: TextCtx, passives: Passives): string {
+export function passivesText(tc: TextCtx, passives: Passives, run?: RunState): string {
   // Rule 29: at a limit of 1 one card is enough, so what lowers the limit and waits for that says so.
   const oneIsEnough = passives.statics.some((m) => m.mod === "spendLimitAlways" && m.delta < 0);
-  return [...passives.statics.map((m) => staticText(tc, m)), ...passives.triggers.map((t) => triggerText(oneIsEnough ? { ...tc, oneIsEnough } : tc, t))].join(" ");
+  return [...passives.statics.map((m) => staticText(tc, m, run)).filter((s) => s !== ""), ...passives.triggers.map((t) => triggerText(oneIsEnough ? { ...tc, oneIsEnough } : tc, t))].join(" ");
 }
 
 /** The turn's next card, said as a turn starts. */
@@ -599,7 +604,8 @@ function readsHand(trigger: Trigger): boolean {
   return said.includes('"count":"pairedInHand"') || said.includes('"in":"hand"');
 }
 
-export function staticText(tc: TextCtx, mod: StaticMod): string {
+/** `run`: the run it is said in, where a number is another one on Hard; absent, both settings are said. */
+export function staticText(tc: TextCtx, mod: StaticMod, run?: RunState): string {
   const tuning = tc.game.content.tuning;
   switch (mod.mod) {
     case "symbolIsWild":
@@ -635,7 +641,7 @@ export function staticText(tc: TextCtx, mod: StaticMod): string {
     case "endOfTurnKeep":
       return keepText(mod);
     case "economy":
-      return economyText(tc, mod);
+      return economyText(tc, mod, run);
     case "spendFromWindow":
       return "The front card of your window may be one of the cards you spend.";
     case "blockStays":
@@ -685,7 +691,7 @@ function keepText(mod: Extract<StaticMod, { mod: "endOfTurnKeep" }>): string {
 }
 
 /** V32's texts: the number as it now reads, against the content's. */
-function economyText(tc: TextCtx, mod: Extract<StaticMod, { mod: "economy" }>): string {
+function economyText(tc: TextCtx, mod: Extract<StaticMod, { mod: "economy" }>, run?: RunState): string {
   const eco = tc.game.content.economy;
   const w = wordsOf(tc.game);
   const delta = mod.delta ?? 0;
@@ -736,6 +742,15 @@ function economyText(tc: TextCtx, mod: Extract<StaticMod, { mod: "economy" }>): 
       if (mod.set === 0) return `You heal no HP when you ${w.winFight}.`;
       if (mod.set !== undefined) return `You heal ${mod.set} HP when you ${w.winFight}.`;
       return `You heal ${Math.abs(delta)} ${delta < 0 ? "less" : "more"} HP when you ${w.winFight}.`;
+    case "restHeal": {
+      // Nothing where it leaves the setting's own Rest as it is.
+      const on = (difficulty: RunState["difficulty"], begins: string): string[] => {
+        const own = restOn(eco, difficulty);
+        const now = mod.set ?? own + delta;
+        return now === own ? [] : [`${begins} ${w.dayOffName.rest} heals ${mulBps(100, now)}% of your HP, not ${mulBps(100, own)}%.`];
+      };
+      return (run !== undefined ? on(run.difficulty, "A") : [...on("regular", "On Regular a"), ...on("hard", "On Hard a")]).join(" ");
+    }
   }
 }
 
@@ -748,7 +763,7 @@ export function relicText(tc: TextCtx, def: RelicDef, left = def.fights ?? 1, ru
   const w = wordsOf(tc.game);
   const sort = def.against === undefined ? undefined : w.sorts?.[def.against];
   const fight = `${sort === undefined ? "" : `${sort} `}${encounterWord(w)}`;
-  return def.says?.replace("{next}", left === 1 ? `your next ${fight}` : `your next ${left} ${fight}s`) ?? moduleRelicText(tc.game, def, run) ?? [passivesText(tc, def.passives), maxHpText(def.maxHp)].filter((s) => s !== "").join(" ");
+  return def.says?.replace("{next}", left === 1 ? `your next ${fight}` : `your next ${left} ${fight}s`) ?? moduleRelicText(tc.game, def, run) ?? [passivesText(tc, def.passives, run), maxHpText(def.maxHp)].filter((s) => s !== "").join(" ");
 }
 
 /** The max HP a relic gives as it is taken (RelicDef.maxHp). */
@@ -764,7 +779,7 @@ export function actionText(tc: TextCtx, action: ActionDef, actor: "enemy" | "sce
   const fixed = effect.length === 1 && first.op === "attack" ? shownAmount(vtc, first.amount) : null;
   const hits = first.op === "attack" ? shownAmount(vtc, first.times) : null;
   if (first.op === "attack" && fixed !== null && hits !== null && !sizedByWords(vtc, first)) {
-    return `${action.name} ${shownAttack(vtc, fixed)}${hits === 1 && first.counting !== true ? "" : `x${hits}`}${hitWordsText(vtc, first)}`;
+    return `${action.name} ${shownAttack(vtc, fixed, first.landed)}${hits === 1 && first.counting !== true ? "" : `x${hits}`}${hitWordsText(vtc, first)}`;
   }
   // A label of its own, so it opens with a capital: "1 Sewer Rat arrives", "The Peacoat arrives".
   if (actor === "scene" && effect.every((op) => op.op === "summon")) return capitalize(clauses(vtc, effect));

@@ -9,6 +9,7 @@ export const BIG_SAL: Witness = {
   name: WITNESS_NAMES["big-sal"],
   called: "Sal",
   face: "bust/big_sal",
+  first: `There's no energy: a card costs money, $${GOLD} for each point, and you play as many as you can pay for.`,
   exactly: `Whatever would give you energy gives you $${GOLD} a point. Spending a card on the case is still free. What counts the energy you have left, or gives more of it every turn, is out of the run.`,
   deal: {
     name: WITNESS_NAMES["big-sal"],

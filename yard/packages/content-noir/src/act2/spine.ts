@@ -6,7 +6,7 @@ import type { BossDef, CaseDef, EnemyDef, EnemySlot, NonEmpty, Place } from "@ya
 import { caseId, stepKey, wayId } from "@yard/core";
 import { CHAIRMAN, COMPANY_GUARD, DOT, DUNNE, NELL, SHIFT_BOSS, STRAND, STRIKERS, TRAPPED_SANDHOG } from "./people.ts";
 import { LAPEL_LAMP, PAYROLL_FIGURE, PLATES_READ, RANG_BOSS, RANG_MIDPOINT, SPECIAL_POLICE, STRIKE_BROKEN, SURVEY_READ, WALT_HOME } from "./flags.ts";
-import { LAST_WAVE_TURN, action, advance, allEnemies, apply, attack, cycle, damage, defeat, fleeAll, heHesitates, later, player, rewrite, rewritten, says, self, setFlag, step, symbols, together, wave } from "../dsl.ts";
+import { LAST_WAVE_TURN, action, advance, allEnemies, apply, attack, cycle, damage, defeat, fleeAll, heHesitates, later, onHard, player, rewrite, rewritten, says, self, setFlag, step, symbols, together, wave } from "../dsl.ts";
 import { GOON } from "../act1/enemies.ts";
 import { CALL_THE_LINE, DEEP_SHIFT, DIVER, MAYOR_HALE, PALE_CRAWLER_ACT2, PICKET_CAPTAIN, PRECINCT_DICK, RELOAD, SANDHOG, SIGN, TORPEDO } from "./enemies.ts";
 
@@ -21,7 +21,9 @@ const slot = (enemy: EnemySlot["enemy"]): EnemySlot => ({ enemy, cast: null, own
 // The cold open (day 1): Section Four
 
 // First pass: 9 then 5 (section 8's 7 then 4 sat under Act 2's floor of 9, lint 8).
-const fall = action("the_fall", "Rockfall", [damage(9, { target: player })], "earth");
+const fall = onHard([damage(18, { target: player })], action("the_fall", "Rockfall", [damage(9, { target: player })], "earth"));
+/** The same once the set is shored up. */
+const settling = onHard([damage(10, { target: player })], action("settling", "Loose Stones", [damage(5, { target: player })], "earth"));
 
 /**
  * Story v2 C3: Act 2's cold open, its rules and numbers as built when it was a pool lead (A2-9). The owner, 2026-12-04
@@ -39,7 +41,7 @@ export const sectionFour: CaseDef = {
   people: [{ who: COMPANY_GUARD, at: 0.04 }, { who: STRAND, at: 0.11 }, { who: TRAPPED_SANDHOG, at: 0.72 }],
   enemies: [],
   waves: [],
-  scene: { name: "The Roof", pattern: cycle([], [fall], [{ when: { swap: "stepFilled", step: stepKey("shore_the_set") }, from: fall, to: action("settling", "Loose Stones", [damage(5, { target: player })], "earth") }]), at: { x: 0.6, lift: 0.3 } },
+  scene: { name: "The Roof", pattern: cycle([], [fall], [{ when: { swap: "stepFilled", step: stepKey("shore_the_set") }, from: fall, to: settling }]), at: { x: 0.6, lift: 0.3 } },
   // Together, then in order: shoring and listening are two jobs in one heading; the digging needs both.
   beats: [
     together(
@@ -66,8 +68,8 @@ const THE_CAGE = { thing: "the cage", at: 0.08 } as const;
 const A_MAN = 2;
 
 /**
- * They are the men who never came up, and one more comes out of the dark every turn: each of them on his feet when the
- * cage goes up is home, so whoever you put down is one you leave there.
+ * They are the men who never came up, and each step you fill brings one more out of the dark: each of them on his feet
+ * when the cage goes up is home, and asks 1 of it, so whoever you put down is one you leave there.
  *
  * Story v2 C4, as Her Mark 5's tuning left it: below the third level, one of the deep shift and an honest Miner, who can
  * be talked up the ladder; a Pale Crawler out of the old workings at the left on turn 3; two more of the deep shift
@@ -76,7 +78,7 @@ const A_MAN = 2;
  */
 export const downNumberNine: CaseDef = {
   id: DOWN_NUMBER_NINE, name: "Down Number Nine", act: 2, tier: "normal", street: false,
-  mech: says(`One more comes out of the dark every turn. Each man on his feet when the cage goes up is ${A_MAN} more max health.`, "Bring them up", { pic: "lift" }, { rule: { id: "cage", men: [DEEP_SHIFT, SANDHOG], dark: DEEP_SHIFT, n: 3, room: 5, from: { x: 0.02, lift: 0.12 }, cage: THE_CAGE_GOES_UP, each: A_MAN } }),
+  mech: says(["Every step you fill brings a man out of the dark, and the cage asks 1 for each man on his feet.", `Each one who rides up is ${A_MAN} more max health. Fill none in a turn, and one comes anyway.`], "Bring them up", { pic: "lift" }, { rule: { id: "cage", men: [DEEP_SHIFT, SANDHOG], dark: DEEP_SHIFT, n: 3, room: 5, from: { x: 0.02, lift: 0.12 }, cage: THE_CAGE_GOES_UP, each: A_MAN } }),
   place: deepHeading,
   opening: null,
   people: [{ who: NELL, at: 0.06 }],
@@ -102,7 +104,7 @@ export const downNumberNine: CaseDef = {
       step("what_the_deep_shift_digs", "What the deep shift digs", [symbols(3, "lens", "book")], { at: 0.3, pose: "lens", subject: { thing: "the heading's face", at: 0.36 } }),
       step("talk_the_miner_out", "Talk the miner out", [defeat(SANDHOG), symbols(3, "lips")], { at: 0.24, pose: "lips", names: SANDHOG, onFill: [fleeAll(SANDHOG)] }),
     ),
-    together(step(THE_CAGE_GOES_UP, "Up before the shift change", [symbols(4, "boot", "key")], { at: 0.16, out: 0.07, pose: "boot", faces: "left", subject: THE_CAGE })),
+    together(step(THE_CAGE_GOES_UP, "Up before the shift change", [symbols(2, "boot", "key")], { at: 0.16, out: 0.07, pose: "boot", faces: "left", subject: THE_CAGE })),
   ],
   optional: { key: stepKey("say_nells_name"), name: "Say Nell's name", goal: symbols(1, "lips"), reward: [{ op: "heal", amount: 5 }, setFlag(WALT_HOME)] },
   rival: null, onClose: [], followUps: [],

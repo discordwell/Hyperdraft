@@ -30,6 +30,8 @@ export type Body = {
   readonly looks?: number;
   /** He is a shape in this colour, his eyes and his teeth in the other. */
   readonly shade?: Shade;
+  /** `false`: his feet are in the picture and he stands near all the same (set.ts `nearer`). */
+  readonly whole?: boolean;
 };
 export type Shade = readonly [dark: number, lit: number];
 
@@ -113,10 +115,10 @@ export const STAGED: Readonly<Record<string, Staged>> = {
   },
   // From the floor: the shut box fills the picture, his eyes and his teeth in the slot of its handle, and one of them on its lid.
   cardboard_box: {
-    kind: "bars", tone: 1, eye: { from: [0.16, -0.1, 1.9], to: [0, 0.28, 0.3], sees: 34 }, middle: [0.5, 0.6],
-    him: { at: [-0.06, 0.02, -0.07], stance: { liftNear: 40, liftFar: 40, jaw: 0.1 }, looks: -0.5 },
+    kind: "bars", tone: 1, eye: { from: [0.16, -0.1, 1.9], to: [0, 0.33, 0.3], sees: 34 }, middle: [0.5, 0.6],
+    him: { at: [-0.06, 0.02, -0.07], stance: { liftNear: 40, liftFar: 40, jaw: 0.1 }, looks: -0.5, whole: false },
     things: [{ name: "shut_box", at: [0, 0.09, 0.42] }],
-    people: [{ at: [-0.27, 0.66, 0.32], tall: 0.4, turn: [0.5, 0.35, -0.15] }],
+    people: [{ at: [-0.27, 0.62, 0.32], tall: 0.32, turn: [0.5, 0.35, -0.15] }],
   },
   // One of them near and calm, looking at us; he stands behind him as a tall dark shape, the moment before he turns.
   look_behind: {
@@ -345,9 +347,9 @@ export const STAGED: Readonly<Record<string, Staged>> = {
     kind: "block", eye: { from: [0.3, 0.55, 3], to: [0, 0, 0], sees: 26 }, middle: [0.45, 0.5],
     him: { at: [-0.12, -0.12, 0], size: 0.8, stance: { yaw: 0.2, stepNear: 1.3, stepFar: 1.3, near: [34, 14, 32], far: [-34, 14, 32], jaw: 0.4, curl: 1.3 }, looks: 0.5 },
     things: [{ name: "small_cage", at: [-0.12, 0, 0], size: 0.95 }],
-    people: [{ at: [0.72, -0.1, 0.7], tall: 0.5, turn: [Math.PI - 0.2] }],
+    people: [{ at: [0.54, -0.1, 0.7], tall: 0.5, turn: [Math.PI - 0.2] }],
   },
-  // The lock as big as a house, and the key on its way in.
+  // The lock as big as a house, and his finger on it.
   check_locks: {
     kind: "bars", tone: 1, eye: { from: [0.15, 0, 1.7], to: [0, 0.02, 0], sees: 32 }, middle: [0.5, 0.5], floor: null,
     things: [{ name: "bar", at: [-0.5, 0, -0.3] }, { name: "bar", at: [-0.17, 0, -0.3] }, { name: "bar", at: [0.17, 0, -0.3] }, { name: "bar", at: [0.5, 0, -0.3] }, { name: "padlock", at: [0.06, 0, -0.05], size: 2 }, { name: "taps", at: [0.4, 0.1, 0.3], size: 0.9 }],
@@ -367,8 +369,8 @@ export const STAGED: Readonly<Record<string, Staged>> = {
   // From in there: he hands the drinks in, and everybody's back is to us.
   mixed_company: {
     kind: "bars", tone: 2, eye: { from: [0, 0.1, 2.2], to: [0, 0.05, 0], sees: 26 }, middle: [0.5, 0.45], floor: null,
-    him: { at: [0, 0.02, -0.3], stance: { yaw: 0, jaw: 0.5, near: [16, 4, 44], far: [-16, 4, 44], curl: 0 }, palms: [[1.3, 0, 0], [1.3, 0, 0]] },
-    things: [{ name: "drinks", at: [0, 0.08, 0.3], size: 1.3 }, { name: "bar", at: [-0.36, 0, 0.1] }, { name: "bar", at: [0.36, 0, 0.1] }],
+    him: { at: [0, 0.02, -0.3], stance: { yaw: 0, jaw: 0.5, near: [16, -8, 44], far: [-16, -8, 44], curl: 0 }, palms: [[1.3, 0, 0], [1.3, 0, 0]] },
+    things: [{ name: "drinks", at: [0, -0.07, 0.3], size: 1.15 }, { name: "bar", at: [-0.36, 0, 0.1] }, { name: "bar", at: [0.36, 0, 0.1] }],
     people: [{ at: [-0.36, -0.24, 0.9], tall: 0.42, turn: [Math.PI + 0.1], shade: [0x1a2f52, 0x1a2f52] }, { at: [0.36, -0.24, 0.9], tall: 0.42, turn: [Math.PI + 0.5], shade: [0x1a2f52, 0x1a2f52] }],
   },
   // The whole room jumps: his foot shuts the door.
@@ -402,7 +404,7 @@ export const STAGED: Readonly<Record<string, Staged>> = {
   previously_on: {
     kind: "scare", tone: 3, eye: { from: [0, -0.15, 2.4], to: [0, 0.1, 0], sees: 32 }, middle: [0.55, 0.45], burst: [0.6, 0.4],
     him: { at: [-0.45, -0.05, 0], stance: { yaw: 0.2, jaw: 1.3, near: [44, 40, 20], far: [-34, 10, 10], curl: 1.2 } },
-    things: [{ name: "front_page", at: [-0.1, 0.18, 0.25], turn: [-0.15, 0, -0.1] }],
+    things: [{ name: "front_page", at: [-0.1, 0.18, 0.25], turn: [-0.15, 0, -0.1] }, { name: "own_head", at: [0.37, 0.1, 0.62], turn: [-0.15, 0, -0.1] }],
   },
   // His eyes, and nothing else of him, have just gone back to it.
   double_take: {
@@ -470,6 +472,15 @@ export const STAGED: Readonly<Record<string, Staged>> = {
     him: { at: [0.3, 0.04, -0.7], stance: { yaw: -0.3, jaw: 0.8, near: [30, -10, 10], far: [-34, 20, 44], curl: -0.1 } },
     things: [{ name: "die", at: [-0.22, 0.2, 0.55], size: 0.95, turn: [0.5, 0.4, 0.2] }, { name: "die", at: [0.16, -0.12, 0.8], size: 0.95, turn: [-0.6, 0.3, -0.4] }],
   },
+  // A sleeve with nobody's arm in it, and the two cards it hands him. All of it lies in the middle strip, the most a card of seven lines shows.
+  nothing_up: {
+    kind: "crowd", eye: { from: [0, 0, 2.3], to: [0, 0, 0], sees: 27 }, middle: [0.5, 0.5], crowd: "away",
+    things: [
+      { name: "empty_sleeve", at: [0.08, 0.03, 0], size: .73, turn: [0.1, -0.62, -1.28] },
+      { name: "one_card", at: [-0.27, 0.01, 0.3], size: 0.55, turn: [0.35, 0, 0.42] },
+      { name: "one_card", at: [-0.51, -0.02, 0.1], size: 0.55, turn: [-0.45, 0, -0.3] },
+    ],
+  },
   // What he sees through his glasses.
   sneak_peek: {
     kind: "desk", eye: { from: [0, 0, 2.2], to: [0, 0, 0], sees: 27 }, middle: [0.5, 0.5], edge: null,
@@ -480,7 +491,7 @@ export const STAGED: Readonly<Record<string, Staged>> = {
   quiet_set: {
     kind: "calm", eye: { from: [0, -0.1, 2.6], to: [0, 0.02, 0], sees: 25 }, middle: [0.5, 0.5],
     him: { at: [0.22, 0.04, -0.5], turn: [-0.9], stance: { up: 0, bow: 0.3, stepNear: 0.9, stepFar: -0.3, liftNear: 8, near: [10, 12, 34], far: [-34, 24, 6], jaw: 0, eyes: 1.2, curl: 1.2 } },
-    people: [{ at: [-0.36, -0.2, 0.7], tall: 0.5, turn: [0.5, 0, 0.35], sleeps: true, thrown: 0 }],
+    people: [{ at: [-0.36, -0.12, 0.7], tall: 0.5, turn: [0.5, 0, 0.35], sleeps: true, thrown: 0 }],
     marks: [["zz", 0.26, 0.24, 0.34]],
   },
   // Behind his own two hands, with room for one eye.
@@ -537,7 +548,7 @@ export const STAGED: Readonly<Record<string, Staged>> = {
   ringing_ears: {
     kind: "dread", eye: { from: [0, -0.35, 2], to: [0, 0.04, 0], sees: 32 }, middle: [0.5, 0.5],
     things: [{ name: "hand_bell", at: [0, 0.42, 0], size: 3 }],
-    people: [{ at: [0, -0.36, 0.1], tall: 0.36, turn: [0.28], gasps: true, thrown: 0.2 }],
+    people: [{ at: [0, -0.345, 0.1], tall: 0.3, turn: [0.28], gasps: true, thrown: 0.2 }],
     marks: [["rings", 0.8, 0.5, 0.6]],
   },
   // It walks by itself, till one sees the feet.
@@ -573,10 +584,10 @@ export const STAGED: Readonly<Record<string, Staged>> = {
     things: [{ name: "flashlight", at: [0.04, -0.2, 0.42], size: 1.1, turn: [0, 0, Math.PI / 2] }],
     lamp: { from: [0, -3, 2.4], key: 1.6, sky: 0.12, rim: 0.3 },
   },
-  // Between the slats.
+  // His eyes in one gap of the slats and his grin in the next, in the brown of his own fur (2026-12-25: a slat hid the furry one's eyes).
   monster_vents: {
     kind: "dread", eye: { from: [0, 0, 1.9], to: [0, 0, 0], sees: 30 }, middle: [0.5, 0.5],
-    him: { at: [0, -0.125, -0.3], size: 1.2, stance: { yaw: 0, jaw: 0.6, near: [30, -10, 10], far: [-30, -10, 10] }, shade: [0x4a2070, 0xfff3c8] },
+    him: { at: [0, -0.2, -0.3], size: 1.75, stance: { yaw: 0, jaw: 0.6, near: [30, -10, 10], far: [-30, -10, 10] }, shade: [0x7a4018, 0xfff3c8] },
     things: [{ name: "grille", at: [0, 0, 0.12], size: 0.95 }],
   },
   // A hill in the bed, with eyes.
@@ -595,7 +606,7 @@ export const STAGED: Readonly<Record<string, Staged>> = {
   group_photo: {
     kind: "crowd", eye: { from: [0.2, 1.1, 1.7], to: [0, 0.1, 0], sees: 34, tips: 0.12 }, middle: [0.5, 0.5], crowd: "away",
     him: { at: [0, 0, 0], stance: { yaw: 0, nod: -0.4, jaw: 1, near: [42, 6, 14], far: [-42, 6, 14] } },
-    people: [{ at: [-0.42, 0, 0.18], tall: 0.56, turn: [0.28, -0.4, 0.2] }, { at: [0.44, 0, 0.18], tall: 0.56, turn: [0.28, -0.4, -0.2], gasps: true }, { at: [-0.12, -0.24, 0.52], tall: 0.46, turn: [0.28, -0.4] }],
+    people: [{ at: [-0.42, 0, 0.18], tall: 0.56, turn: [0.28, -0.4, 0.2] }, { at: [0.44, 0, 0.18], tall: 0.56, turn: [0.28, -0.4, -0.2], gasps: true }, { at: [-0.16, -0.12, 0.4], tall: 0.42, turn: [0.28, -0.4] }],
     marks: [["flash", 0.86, 0.14, 0.4]],
   },
   // From over the balloon, down its string.
@@ -716,10 +727,10 @@ export const STAGED: Readonly<Record<string, Staged>> = {
     him: { at: [0, 0, 0], stance: { yaw: 0, jaw: 1.2, eyes: 0.2, near: [50, 14, 10], far: [-50, 14, 10], curl: 1 } },
     things: [{ name: "cymbal", at: [0.56, 0.14, 0.2], size: 1, turn: [-0.75] }, { name: "cymbal", at: [-0.56, 0.14, 0.2], size: 1, turn: [0.75] }],
   },
-  // The keys, near; what they lock, far off and small.
+  // The lock, near; what it locks in, far off and small.
   hundred_days: {
     kind: "bars", tone: 2, eye: { from: [0, 0, 2], to: [0, 0, 0], sees: 30 }, middle: [0.5, 0.5], floor: 0.72,
-    things: [{ name: "keys", at: [-0.16, 0.06, 0.4], size: 1.6, turn: [0.2, 0, 0.12] }, { name: "taps", at: [-0.12, 0.3, 0.4], size: 0.7, turn: [0, 0, 0] }, { name: "small_cage", at: [0.42, -0.1, -0.9], size: 0.55, turn: [-0.3] }],
+    things: [{ name: "padlock", at: [-0.16, 0, 0.4], size: 1.1, turn: [0.2, 0, 0.12] }, { name: "taps", at: [-0.12, 0.3, 0.4], size: 0.7, turn: [0, 0, 0] }, { name: "small_cage", at: [0.42, -0.1, -0.9], size: 0.55, turn: [-0.3] }],
     people: [{ at: [0.42, -0.1, -0.9], tall: 0.42, turn: [0.1] }],
   },
   // It is late, and that is a large cup.
@@ -753,7 +764,7 @@ export const STAGED: Readonly<Record<string, Staged>> = {
     people: [{ at: [-0.6, -0.42, 0], tall: 1.65, turn: [0.28] }, { at: [0.6, -0.42, 0], tall: 1.65, turn: [0.28] }],
     things: [-0.6, 0.6].map((x) => ({ name: "shades" as const, at: [x - 0.1, 0.215, 0.02] as const, size: 0.72 })),
   },
-  // He made it with his hands, and it is all for the one in the middle.
+  // A heart in both his paws, and it is all for the one in the middle.
   superfan: {
     kind: "crowd", eye: { from: [0, 0.02, 1.9], to: [0, -0.02, 0], sees: 32 }, middle: [0.5, 0.45], crowd: "away",
     things: [{ name: "heart_hands", at: [0, 0, 0.2], size: 0.95 }],
@@ -802,7 +813,7 @@ export const STAGED: Readonly<Record<string, Staged>> = {
   packed_house: {
     kind: "bars", tone: 1, eye: { from: [0, 1.7, 1.25], to: [0, 0, 0.02], sees: 29 }, middle: [0.5, 0.5], floor: null,
     things: [{ name: "tin", at: [0, 0, 0], size: 0.95 }],
-    people: [-0.42, -0.14, 0.14, 0.42].map((x) => ({ at: [x * 1.1, 0.05, 0.1] as const, tall: 0.7, turn: [0.28, -1.0, 0] as const })),
+    people: [-0.42, -0.14, 0.14, 0.42].map((x) => ({ at: [x * 1.1, 0.13, 0.1] as const, tall: 0.54, turn: [0.28, -1.2, 0] as const })),
   },
   // They have never been so quick about anything: he at one end of it and it at the other.
   help_me_out: {

@@ -61,10 +61,11 @@ const ADDS: Readonly<Record<PlaceArchetype, Readonly<Record<Place, Spec>>>> = {
     salt: [["wall", 2, 2], ["topple", 1], ["fold", 2], ["grain", 1], ["brace", 2]],
     hall: [["wall", 3, 2], ["topple", 1, 2], ["fold", 3], ["grain", 1], ["brace", 3]],
   },
+  // 2026-12-24: these held False Dawn, which no run finds any more; Lamp in the Eyes has its place.
   lamplight: {
-    fell: [["lamp", 1], ["dazzle", 2], ["pail", 1], ["dazzle", 1]],
-    salt: [["lamp", 1], ["dazzle", 2, 2], ["pail", 1], ["lightroom", 1], ["grain", 1]],
-    hall: [["lamp", 1], ["dazzle", 3, 2], ["pail", 1], ["lightroom", 1], ["grain", 1], ["sledge", 3]],
+    fell: [["lamp", 1], ["dazzle", 2], ["ineyes", 1], ["dazzle", 1]],
+    salt: [["lamp", 1], ["dazzle", 2, 2], ["ineyes", 1], ["lightroom", 1], ["grain", 1]],
+    hall: [["lamp", 1], ["dazzle", 3, 2], ["ineyes", 1], ["lightroom", 1], ["grain", 1], ["sledge", 3]],
   },
   lode: {
     fell: [["mattock", 1], ["muffle", 1], ["burst", 1], ["pick", 2]],

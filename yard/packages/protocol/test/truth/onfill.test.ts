@@ -32,7 +32,9 @@ describe("on-fill effects on the case track (rule 138)", () => {
   // Regression (a player's report, 2026-12-23): on Hard it said what the roof does on Regular.
   it("says it as hard as the run is", () => {
     const s = encounterOf(noir, { ...starter(noir, caseId("section_four")), difficulty: "hard" }, 5);
-    expect(screen(noir, s).beats[0]!.steps[0]!.onFill).toBe("When it fills, the Roof does “Loose Stones: 7 damage to you” instead of “Rockfall: 12 damage to you”.");
+    const { actions } = noir.content.cases[caseId("section_four")]!.scene.pattern!;
+    const onHard = (name: string): unknown => { const [op] = actions.find((a) => a.name === name)!.hardEffect!; return op?.op === "damage" ? op.amount : null; };
+    expect(screen(noir, s).beats[0]!.steps[0]!.onFill).toBe(`When it fills, the Roof does “Loose Stones: ${onHard("Loose Stones")} damage to you” instead of “Rockfall: ${onHard("Rockfall")} damage to you”.`);
   });
 
   // Regression (tune-midcheck T1, 2026-12-06): the Roofs is met only warned (rule 107), and the warned Ragman swings

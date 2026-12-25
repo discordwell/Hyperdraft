@@ -26,6 +26,7 @@ import type { TipExtra } from "./ui/tip-extra.ts";
 import type { Counts } from "./ui/count.ts";
 import type { HandMoves } from "./ui/hand/way.ts";
 import type { RunLook } from "./kept/look.ts";
+import type { StopSaid } from "./kept/story.ts";
 import type { NumberLook, StampLook } from "./stage/fx/numbers.ts";
 import type { SceneryMaker } from "./stage/scenery.ts";
 import type { RunKept, RunSaid } from "./session/past.ts";
@@ -991,9 +992,10 @@ export type Beat =
   | { readonly beat: "heal"; readonly who: FigureId; readonly amount: number }
   /**
    * A status stamp slams onto the figure and drops to its plate. `by`: it comes across from the one who did it, and lands
-   * as it is there. `pieces`: so many of it cross over from `by` one after another and are his, with no stamp: coin.
+   * as it is there. `pieces`: so many of it cross over from `by` one after another and are his, with no stamp: coin; `after`:
+   * how far into its cue the first of them goes, or the stamp comes down, ms at Normal, which takes no time of its own.
    */
-  | { readonly beat: "status"; readonly who: FigureId; readonly glyph: string; readonly delta: number; readonly ms?: number; readonly by?: FigureId; readonly pieces?: number }
+  | { readonly beat: "status"; readonly who: FigureId; readonly glyph: string; readonly delta: number; readonly ms?: number; readonly by?: FigureId; readonly pieces?: number; readonly after?: number }
   /** A figure comes in from an edge, or, with `out`, out of a way open on another figure's body, or, with `by`, by a move of its own; or, one that fell, gets up `from` the floor where it lay. */
   /** `drops`: the picture drops so many px as the beat begins: one who stands there already strikes his own coming in. */
   | { readonly beat: "arrive"; readonly who: FigureId; readonly from: "left" | "right" | "floor"; readonly out?: WayOut; readonly by?: OwnMove; readonly drops?: number }
@@ -1360,7 +1362,10 @@ export type Drawn = (size: Size) => string;
  * opened with `?nowebgl`, and draws the 2D stage in its place there and when it throws (stage/Stage.tsx): the screen
  * checks read that stage. `part`: what draws it, where that comes behind the title (cinema/later.tsx `laterTheatre`).
  */
-export type Theatre = ComponentType<StageProps> & { readonly part?: Later<unknown> };
+export type Theatre = ComponentType<StageProps> & { readonly part?: Later<unknown>; /** Makes ready what the fight that comes next opens with, while another page stands; null: none comes next. */ readonly ahead?: (next: NextScene | null) => Promise<void> };
+
+/** The scene a fight will open with, told to its stage beforehand (app/next-fight.ts). `spare`: resolves in a moment the page has to spare, for one short piece of work in each. */
+export type NextScene = { readonly scene: StageScene; readonly scale: number; readonly form: Form; readonly spare: () => Promise<void> };
 
 export type StageTable = {
   /** A stage of the game's own (`Theatre`); absent, the 2D stage draws. */
@@ -1652,6 +1657,8 @@ export type FaceReads = {
   readonly one?: true;
   readonly first?: number;
   readonly nameLeast?: number;
+  /** With `one`, for a player who has the text larger: the size of a name that its row is as high as. A larger name stands over the row, above and below, so it takes nothing from the picture. */
+  readonly row?: number | undefined;
 };
 
 /** A game's own marks in the frame's slots; the shell's are drawn where a slot is absent. */
@@ -1681,11 +1688,13 @@ export type CardSlots = {
    * text. The shell makes the words larger by that where the picture gives them the room, but on a face whose one size the
    * game says (`FaceReads.one`): there it is for the game to say a larger one.
    */
-  readonly reads?: (face: CardFace, w: number, h: number, larger: number) => FaceReads | null;
+  readonly reads?: (face: CardFace, w: number, h: number, larger: number, at?: SlotAt) => FaceReads | null;
   /** The mark a card wears for a term of the game's, by the term's id: drawn in the term's own tip, so its word and its mark are known as one. Null for a term with none. */
   readonly term?: (id: string) => ReactNode;
   /** What is pinned on a card (`CardFace.pinned`), placed by itself over a face `h` high, or over as much of a narrow one as is in sight. */
   readonly pinned?: (what: string, h: number, at?: SlotAt) => ReactNode;
+  /** How far a face's words stand clear of what `pinned` draws over it, in px beside its margin: at its left, its right and its foot; undefined where it lies over none of them. `reads`: what the face has its letters at. */
+  readonly clear?: (face: CardFace, w: number, h: number, at: SlotAt, reads: FaceReads | null) => readonly [left: number, right: number, foot?: number] | undefined;
   /** The strip across the face's foot, or null for a card with none, whose words and picture have its height; `small`: the face is as low as a finger, and it stands on the picture's corner (ui/card/Brief.tsx). */
   readonly band?: (face: CardFace, small?: boolean, at?: SlotAt) => ReactNode;
   /**
@@ -2363,11 +2372,6 @@ export type GameAudio<G extends GameShape = GameShape> = {
    */
   readonly early?: boolean;
   /**
-   * How many drawn beds are held past their page, the one that plays among them; what is wanted, plays or is named by
-   * `soon` is held whatever this says. Each is its whole length in memory. Absent: five.
-   */
-  readonly loopsKept?: number;
-  /**
    * When a file bed's file is fetched. "unlock" (absent): every file bed's element is made and loaded on the press that
    * unlocks sound, so each may start later outside a press (iOS), and the browser fetches every bed then. "wanted": a
    * bed's element is made when its bed is first wanted and kept for its next time, so a page fetches only the beds it has
@@ -2579,8 +2583,12 @@ export type GameClient<G extends GameShape> = {
    * The page of a run its player kept (kept/; docs/yard/shell/kept-runs.md). `map`: which way an act goes on its map there, on a
    * desk, as on the game's own: up where this says nothing; a phone's goes across. `look`: what a state of the run shows, for a
    * game whose observation is its own; without it that page has its fights and no more, and a game on packages/core needs none.
+   * `own`: a part of the game's script that writes the run down and draws the page itself, for a run that `RunLook` has no words
+   * for; it is fetched as the first run is kept or opened, and `map`, `look` and `stop` are not asked.
+   * `stop`: for a run that travels on no map of stops, what the stop he stands at is, by what he does there (`key`) or as he comes
+   * to it (null); null where that says nothing of it.
    */
-  readonly kept?: { readonly map?: "up" | "down"; readonly look?: (obs: ObsOf<G>) => RunLook | null };
+  readonly kept?: { readonly map?: "up" | "down"; readonly look?: (obs: ObsOf<G>) => RunLook | null; readonly own?: Later<KeptOwn<G>>; readonly stop?: (obs: ObsOf<G>, key: ActionKey | null) => StopSaid | null };
   /**
    * A card's upgrades, each the face it becomes, in order: one for a game with one level, each tier above the card's
    * for a game with several, read from the game's own pack so each face is the engine's (the owner, LN528: "right
@@ -2614,6 +2622,20 @@ export type GameClient<G extends GameShape> = {
    */
   readonly wayBack?: Partial<Readonly<Record<"desk" | "phone", { readonly wide: number; readonly tall: number; readonly top?: number }>>> & { readonly Line?: ComponentType<WayLine<G>> };
 };
+
+/**
+ * A game's own telling of a run (`GameClient.kept`). `tells` begins one on the run's first page: `step` is each action's, in
+ * order, with the log it wrote; `story`, once the last is told, is what lies in the browser from then on (kept/story.ts
+ * `KeptStory.own`). It is data alone, and names whole all that it names: a later build of the game draws it, which may not
+ * know the card any more. `Page` draws one, whoever wrote it, in the room under the head of the shell's page (kept/Kept.tsx),
+ * which has the run's difficulty, how it ended and when, the other kept runs, the file, Delete and the way out.
+ */
+export type KeptOwn<G extends GameShape = GameShape> = {
+  readonly tells: (first: ObsOf<G>) => { readonly step: (key: ActionKey, before: ObsOf<G>, after: ObsOf<G>, log: Log<EventOf<G>>) => void; readonly story: (last: ObsOf<G>) => unknown };
+  readonly Page: ComponentType<KeptOwnProps>;
+};
+/** `note`: what the page has to say of a run this build could not step to its end, or null. */
+export type KeptOwnProps = { readonly story: unknown; readonly won: boolean; readonly room: Size; readonly phone: boolean; readonly note: string | null };
 
 /** What a game that draws the lines of the way back is handed for each: the line, the page it leads to, and the step that was taken from there, by its key (null: none was yet). */
 export type WayLine<G extends GameShape = GameShape> = { readonly line: Line; readonly obs: ObsOf<G>; readonly step: string | null };

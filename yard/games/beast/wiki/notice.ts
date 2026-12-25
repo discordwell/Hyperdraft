@@ -6,6 +6,7 @@
 
 import type { CreditPart } from "../../../packages/protocol/src/credits.ts";
 import { story } from "../bible/story.ts";
+import { game } from "../content/index.ts";
 
 /** The licence's own page. */
 export const BY_SA_4 = "https://creativecommons.org/licenses/by-sa/4.0/";
@@ -32,7 +33,25 @@ function entryCredit(page: string): string {
   return s.text;
 }
 
-/** The things based on a credited entry, each with its credit, by the thing's id: their pages link the credits page. */
-export const BASED_ON: Readonly<Record<string, string>> = {
-  beast_a3_scp_3125: entryCredit("scp-3125"),
-};
+/** The SCP Wiki's own address: an entry's page is its page name under it. */
+const WIKI = "https://scp-wiki.wikidot.com";
+/** The credited entry a thing is, by its page name there: "scp-7598" for one named SCP-7598, and for one of its own (a pin, SCP-049-2). Null for one that is none. */
+const OF: Readonly<Record<string, string>> = { beast_pin: "scp-6409", beast_a2_patient: "scp-049", beast_bear: "scp-1048", beast_a3_fence_walker: "scp-3008", beast_a2_quiet: "scp-2521", beast_a3_pole: "scp-076" };
+const CREDITED: ReadonlySet<string> = new Set((story.strings ?? []).flatMap((x) => (x.path.startsWith("credits/entries/") ? [x.path.slice("credits/entries/".length)] : [])));
+function entryOf(id: string, name: string): string | null {
+  const page = OF[id] ?? (/^SCP-\d+$/.test(name) ? name.toLowerCase() : null);
+  return page !== null && CREDITED.has(page) ? page : null;
+}
+
+/** Each thing that is an entry of the SCP Wiki, by its id: the entry's credit, as the credits page states it, and its page there. */
+export const FROM_THE_WIKI: Readonly<Record<string, { readonly line: string; readonly page: string; /** Its number and who wrote it. */ readonly says: string }>> = Object.fromEntries(
+  Object.values(game.content.enemies).flatMap((e) => {
+    const page = entryOf(e.id, e.name);
+    if (page === null) return [];
+    const line = entryCredit(page), by = /^.*?" ?(?:\(.*?\) )?by (.*?), from the SCP Wiki,/.exec(line)?.[1];
+    return [[e.id as string, { line, page: `${WIKI}/${page}`, says: `${page.toUpperCase()} on the SCP Wiki${by === undefined ? "" : `, by ${by}`}` }] as const];
+  }),
+);
+
+/** The things based on a credited entry, each with its credit and the entry's page, by the thing's id: their pages link both. */
+export const BASED_ON: Readonly<Record<string, { readonly line: string; readonly page: string }>> = Object.fromEntries(Object.entries(FROM_THE_WIKI).map(([id, { line, page }]) => [id, { line, page }]));

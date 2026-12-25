@@ -47,6 +47,7 @@ export const act2Look: ActLook = {
     the_old_mans_last_box: s("flats", "room", null, "the vault of the bank that failed, two in the morning"),
     the_roxy: s("lantern_row", "room", null, "the Roxy, a picture house on Lantern Row, during the late show"),
     air: s("narrows", "pier", null, "the lake bed under Pier Six, by a sunken wreck"),
+    air_to_the_strongroom: s("narrows", "pier", null, "the lake bed under Pier Six, by a sunken wreck"),
     everybody_sit_down: s("crown_hill", "room", null, "the Voorhees drawing room, with the whole family in it"),
     both_sides_of_the_street: s("flats", "street", null, "Fulton Street the day before the vote, the picket on one side and the police on the other"),
     the_judges_private_bottle: s("crown_hill", "room", "desk", "a judge's chambers in the County Building, with a bottle on the desk"),
@@ -159,5 +160,5 @@ export const act2Look: ActLook = {
   wears: { cleo: "housekeeper", ninth_ward_voters: "strikers", mrs_urban: "landlady", captain_toomey: "landlady", opal_finch: "lottie" },
   facesAs: { inspector: "ostrow", cleo: "housekeeper", man_on_the_hose: "stevedore", captain_toomey: "landlady", opal_finch: "lottie", old_sandhog: "pit_miner" },
   voices: ["man_on_the_hose"],
-  dressed: { air: "augie_diver" },
+  dressed: { air: "augie_diver", air_to_the_strongroom: "augie_diver" },
 };

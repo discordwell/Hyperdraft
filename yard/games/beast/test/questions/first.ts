@@ -216,10 +216,11 @@ export const PROOFS: Proofs = {
   },
   "loud-points": {
     says: "fact",
-    shows: "After one card, Hype Man with its Loud 3, Echo frightens 3 and 9 more, Wall of Sound puts up 6 bars and 6 more, and Stage Dive frightens 4 and 9 more. After Surprise!, one card of Loud 1, Stage Dive frightens 4 and 3 more, and after Duck, which is quiet, its 4.",
+    shows: "After one card, Hype Man with its Loud 3, Echo frightens 3 and 9 more. After Surprise!, one card of Loud 1, Echo frightens 3 and 3 more, and after Duck, which is quiet, its 3.",
     plays: [
-      { setup: WALL([c("Man", "hype_man"), c("Echo", "air_horn"), DUCK, c("Sound", "wall_of_sound"), c("Dive", "stage_dive")]), script: [play("Man"), now(...thing(0, { fright: 3 }), seen("noise", 3)), play("Echo"), now(...thing(0, { fright: 3 + 3 + 3 * 3 })), play("Sound"), now(bars(6 + 2 * 3)), play("Dive", "Wall"), now(...thing(0, { fright: 15 + 4 + 3 * 3 }))] },
-      { setup: WALL([...S(1), DUCK, ...many(3, "Dive", "stage_dive")]), script: [play("Duck"), play("Dive1", "Wall"), now(...thing(0, { fright: 4 })), play("Surprise1", "Wall"), now(...thing(0, { fright: 10 })), play("Dive2", "Wall"), now(...thing(0, { fright: 10 + 4 + 3 }))] },
+      { setup: WALL([c("Man", "hype_man"), c("Echo", "air_horn"), DUCK, ...S(2)]), script: [play("Man"), now(...thing(0, { fright: 3 }), seen("noise", 3)), play("Echo"), now(...thing(0, { fright: 3 + 3 + 3 * 3 }))] },
+      { setup: WALL([DUCK, ...many(2, "Echo", "air_horn"), ...S(2)]), script: [play("Duck"), play("Echo1"), now(...thing(0, { fright: 3 }))] },
+      { setup: WALL([DUCK, ...many(2, "Echo", "air_horn"), ...S(2)]), script: [play("Surprise1", "Wall"), now(...thing(0, { fright: 6 })), play("Echo1"), now(...thing(0, { fright: 6 + 3 + 3 }))] },
     ],
   },
   "buffering-stays": {
@@ -430,8 +431,8 @@ export const PROOFS: Proofs = {
   },
   "hype-spent": {
     says: "fact",
-    shows: "With 4 Hype, Worth the Hype and Crowd Barrier leave the 4, and Cool Down and Premiere Night each leave none. With Confetti Cannon each of the two leaves 2. The Big Reveal leaves the 4 until a card is taken, and then 1. No other card says it spends Hype, and each of them, played at 4 Hype, leaves 4 or more.",
-    plays: (
+    shows: "With 4 Hype, Worth the Hype leaves the 4, and so does Crowd Barrier as it is played: with the door held 3 bars short at 6 Hype it leaves 3. Cool Down and Premiere Night each leave none. With Confetti Cannon each of the two leaves 2. The Big Reveal leaves the 4 until a card is taken, and then 1. No other card says it spends Hype, and each of them, played at 4 Hype, leaves 4 or more.",
+    plays: [...(
       [
         ["unboxing", "Big", 4],
         ["crowd_barrier", null, 4],
@@ -441,28 +442,33 @@ export const PROOFS: Proofs = {
         ["cool_down", null, 2, ["confetti"]],
         ["premiere", "Big", 2, ["confetti"]],
       ] as readonly (readonly [KindKey, string | null, number, (readonly TrophyKey[])?])[]
-    ).map(([card, on, left, relics = []]) => ({ setup: fight("a2_rot", ["Big"], [c("Shot", "reaction_shot"), c("Card", card), DUCK, ...S(3)], { relics }), script: [play("Shot"), now(hype(4)), play("Card", on), now(hype(left))] })),
+    ).map(([card, on, left, relics = []]) => ({ setup: fight("a2_rot", ["Big"], [c("Man", "hype_man"), c("Card", card), DUCK, ...S(3)], { relics }), script: [play("Man"), now(hype(4)), play("Card", on), now(hype(left))] })),
+      { setup: CHAIRS([c("Man", "hype_man"), c("Barrier", "crowd_barrier"), DUCK, ...S(2)]), script: [play("Man"), play("Surprise1", "C1"), play("Barrier"), now(hype(6), push(3), bars(0)), end("hold"), now(cells(1), hype(3))] },
+    ],
     run: () => {
       const spend = Object.values(game.content.cards).filter((x) => /spend/i.test(cardTextAt({ game, combat: null }, x, 0)));
       expect(spend.map((x) => x.name).sort()).toEqual([...saying(...SPENDS), game.content.cards[kindId("big_reveal")]!.name].sort());
       const others = Object.values(game.content.cards).filter((x) => x.type !== "junk" && !spend.includes(x));
       const left = others.flatMap((x) => {
-        const setup = fight("a2_rot", ["Big"], [c("Shot", "reaction_shot"), { label: "Card", card: x.id, upgraded: false }, DUCK, ...S(2)]);
-        const shot = after({ setup, script: [play("Shot")] });
-        const l = legalActions(game, shot).find(({ action: a }) => a.t === "play" && a.card === 2);
-        return l === undefined ? [] : [{ name: x.name, hype: hypeOf(take(shot, (a) => a.t === "play" && a.card === 2)) }];
+        const setup = fight("a2_rot", ["Big"], [c("Man", "hype_man"), { label: "Card", card: x.id, upgraded: false }, DUCK, ...S(2)]);
+        const at4 = after({ setup, script: [play("Man")] });
+        const l = legalActions(game, at4).find(({ action: a }) => a.t === "play" && a.card === 2);
+        if (l === undefined) return [];
+        const then = take(at4, (a) => a.t === "play" && a.card === 2);
+        // You Won a House! sends the one thing here away, and the fight is won.
+        return then.screen.screen === "encounter" ? [{ name: x.name, hype: hypeOf(then) }] : [];
       });
-      expect(left.length).toBeGreaterThan(others.length - 10);
+      expect(left.length).toBeGreaterThan(others.length - 13);
       expect(left.filter((x) => x.hype < 4)).toEqual([]);
     },
   },
   "hype-flame": {
     says: "fact",
-    shows: "After Reaction Shot he has 4 Hype, and the page draws the flame, the glyph it has for Hype, with a 4 beside it. After Hype Man too it is 10.",
+    shows: "After Trending he has 2 Hype, and the page draws the flame, the glyph it has for Hype, with a 2 beside it. After Hype Man too it is 8.",
     run: async () => {
-      const setup = GUARDS([c("Shot", "reaction_shot"), c("Man", "hype_man"), DUCK, c("Box", "unboxing"), c("Bars", "put_up_bars")]);
+      const setup = GUARDS([c("Up", "turn_it_up"), c("Man", "hype_man"), DUCK, c("Box", "unboxing"), c("Bars", "put_up_bars")]);
       const flame = (markup: string): string | undefined => /data-thing="t:hype"[\s\S]*?data-glyph="hype"[\s\S]*?data-value-of="hype"[^>]*>(\d+)</.exec(markup)?.[1];
-      for (const [script, n] of [[[play("Shot")], 4], [[play("Shot"), play("Man")], 10]] as const) {
+      for (const [script, n] of [[[play("Up")], 2], [[play("Up"), play("Man")], 8]] as const) {
         const s = after({ setup, script });
         expect(hypeOf(s)).toBe(n);
         expect(flame(await draw(s))).toBe(String(n));

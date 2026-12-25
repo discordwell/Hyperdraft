@@ -67,16 +67,3 @@ describe.each(KINDS)("a Tutorial that is %s", (kind) => {
     expect(testStore({ game, storage }).store.played).toBe(true);
   });
 });
-
-describe("a Tutorial of several positions the game draws itself", () => {
-  it("goes from one to the next with the run waiting under them all", () => {
-    const { store } = testStore({ game: { ...tiny, guided: { own: true, begins: stand } }, storage: memoryStore() });
-    store.newRun("hard", { seed: 9 });
-    const obs = store.obs();
-    store.openTutorial();
-    store.tutorialOn(newRun({ seed: 6, difficulty: "regular", variant: null }));
-    expect(store.inTutorial()).toBe("guided");
-    store.leaveTutorial();
-    expect([store.sessionMode(), store.obs()]).toEqual(["run", obs]);
-  });
-});

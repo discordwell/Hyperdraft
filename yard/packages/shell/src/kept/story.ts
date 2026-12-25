@@ -39,18 +39,33 @@ export type FightTold = {
   readonly took: number;
   readonly result: "won" | "lost" | "away" | null;
   readonly turns: readonly TurnTold[];
+  /** What its end itself gave and took beside health: the money of a case that pays as it closes. Absent: nothing. */
+  readonly got?: Got;
 };
 
 /** A page that laid things out to take: a reward, a shop's shelf. */
 export type OfferTold = { readonly t: "offer"; readonly shop: boolean; readonly cards: readonly CardKey[]; readonly relics: readonly string[]; readonly got: Got };
 
-/** Something else done at a stop. `of`: what else could have been done there, where it was a choice. */
+/** Something else done at a stop. `of`: what else could have been done there, where it was a choice. `name`: "" where the stop is named by it. */
 export type DeedTold = { readonly t: "deed"; readonly name: string; readonly of: readonly string[]; readonly got: Got };
 
 export type PartTold = FightTold | OfferTold | DeedTold;
 
-/** A stop of the way: a place on the act's map, or a day of a run that travels on none. */
-export type StopTold = { readonly act: number; readonly at: string | null; readonly kind: string | null; readonly name: string | null; readonly parts: readonly PartTold[] };
+/** What a game whose run travels on no map of stops says of one itself (`GameClient.kept.stop`). */
+export type StopSaid = {
+  /** The place, by the game's own name for it, and where in the game's picture of it, as shares of that. */
+  readonly at?: string;
+  readonly spot?: readonly [number, number];
+  readonly kind?: string;
+  readonly name?: string;
+  /** The day of the act it was. */
+  readonly day?: number;
+  /** Where else he could have gone that day, by name. */
+  readonly of?: readonly string[];
+};
+
+/** A stop of the way: a place on the act's map, or a day of a run that travels on none, with what its game says of that. */
+export type StopTold = Pick<StopSaid, "spot" | "day" | "of"> & { readonly act: number; readonly at: string | null; readonly kind: string | null; readonly name: string | null; readonly parts: readonly PartTold[] };
 
 /** An act's map as the run left it, with the stops it stood on, in order. */
 export type ActTold = { readonly act: number; readonly map: MapFacts };
@@ -65,8 +80,12 @@ export type KeptStory = {
   readonly end: { readonly hp: number; readonly most: number; readonly gold: number; readonly deck: readonly { readonly card: CardKey; readonly n: number }[]; readonly relics: readonly string[] } | null;
   /** The story goes to the run's end; false where this build could step only the first part of it. */
   readonly whole: boolean;
+  /** No step of it could be told, for it was begun on another build than it ended on: it has what the run's last page showed and what its last line says. */
+  readonly summed?: true;
   /** The answer to "Why did I lose?", in its lines, once it was asked. */
   readonly why?: readonly string[];
+  /** The run as the game itself wrote it down, for the game's own page (game.ts `KeptOwn`): the rest of the story is empty then. */
+  readonly own?: unknown;
 };
 
 /** Whether a step gave or took anything. */

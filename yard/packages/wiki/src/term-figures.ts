@@ -27,7 +27,7 @@ const ALSO: Readonly<Record<string, number>> = { twice: 2 };
 const SHARES: Readonly<Record<string, number>> = { half: 2, halves: 2, third: 3, thirds: 3, quarter: 4, quarters: 4 };
 
 /** The figures a text gives: numbers written in digits, shares as fractions ("1/4"). */
-export function figuresIn(text: string): string[] {
+function figuresIn(text: string): string[] {
   const out: string[] = [];
   const add = (n: string) => void (out.includes(n) ? null : out.push(n));
   for (const m of text.matchAll(/(?<![\w.])\d+(?:\.\d+)?(?![\w])|\b[A-Za-z]+\b/g)) {
@@ -56,7 +56,7 @@ export type UnknownId = { readonly term: string; readonly name: string; readonly
 
 /** Every term's figures held to the sources of its sentences, and every id it names held to the game. */
 export async function figureMisses(game: Game, terms: GameTerms, title?: string): Promise<{ readonly misses: FigureMiss[]; readonly unknown: UnknownId[]; readonly examined: number }> {
-  const { goldText, modulesOf, moneyWord, relicText, rulesOf, statusTableOf, wordsOf } = await import("../../core/src/index.ts");
+  const { goldText, modulesOf, moneyWord, relicText, restOn, rulesOf, statusTableOf, wordsOf } = await import("../../core/src/index.ts");
   const { statusNote } = await import("../../protocol/src/index.ts");
   const { compileTerms, findTerms, termIdOf } = await import("./registry.ts");
   const { findHits, formMatchers } = await import("./match.ts");
@@ -70,9 +70,9 @@ export async function figureMisses(game: Game, terms: GameTerms, title?: string)
   // What a won fight pays by its tier, which the run's money rests on and no rule says ("A Hard fight pays 5 to 7 more").
   const money = moneyWord(w).toLowerCase();
   const pays = Object.values(c.economy.gold).map((g) => goldText(g));
-  // What a day off gives, which no rule of a module says: the share of health a rest heals and the cards a study raises.
+  // What a day off gives, which no rule of a module says: the share of health a rest heals on each setting and the cards a study raises.
   const off = [w.dayOffName.rest, w.dayOffName.study].map((x) => x.toLowerCase());
-  const gives = [`${c.economy.restHeal / 100}% ${c.economy.studyUpgrades}`];
+  const gives = [`${restOn(c.economy, "regular") / 100}% ${restOn(c.economy, "hard") / 100}% ${c.economy.studyUpgrades}`];
   const textOf = (r: Ref): string[] | null => {
     switch (r.kind) {
       case "card": {

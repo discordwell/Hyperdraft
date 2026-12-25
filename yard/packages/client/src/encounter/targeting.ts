@@ -2,7 +2,7 @@
 // HP cut a play would make on each target, and the energy, Drunk and spend
 // limit a play would leave, all read from a sampled step of the core.
 
-import type { CardUid, DrinkingView, EndTurnPlan, EnemyId, IfClearedView, Statuses, StepKey } from "@yard/core";
+import type { CardUid, CountsTwice, DrinkingView, EndTurnPlan, EnemyId, IfClearedView, Statuses, StepKey } from "@yard/core";
 import type { Session } from "../shared/session/session.ts";
 import { eventsOf } from "../shared/preview/preview.ts";
 import { answerKey, answersHim, stopsOf } from "./answer.ts";
@@ -86,18 +86,6 @@ function clearedBy(session: Session | null, o: PlayOption, board: readonly { rea
   const down = new Set<number>();
   for (const { e } of eventsOf(p.events)) if (e.e === "defeated") down.add(e.enemy);
   return board.every((x) => down.has(x.uid)) ? p.cleared : null;
-}
-
-/**
- * The card the case makes better for good if the next press closes it (a kind of lead's: core run/off-duty.ts): the one held
- * out, where a play of it does (`options`), else the one the end of the turn does it with. Null where nothing closes it yet.
- */
-export function betteredNext(session: Session | null, options: readonly PlayOption[], ends: Pick<EndTurnPlan, "betters"> | null): CardUid | null {
-  for (const o of session === null ? [] : options) {
-    const better = session!.previewPlay(o.key)?.betters ?? null;
-    if (better !== null) return better;
-  }
-  return ends?.betters ?? null;
 }
 
 /**
@@ -188,7 +176,7 @@ export function sentOff(session: Session | null, options: readonly PlayOption[])
  * what the preview stopped at.
  */
 /** `next`: the sampled result's next turn's Drunk (rule 172), or "unknown" when the preview stopped at a reveal. */
-export type PlayAfter = { readonly energy: number; readonly block: number; readonly drunk: number; readonly spendLimit: number; readonly then: string | null; readonly next: DrinkingView["next"] | "unknown" };
+export type PlayAfter = { readonly energy: number; readonly block: number; readonly drunk: number; readonly spendLimit: number; /** With this play you mean to sleep on it (EncounterView.sleepsOn). */ readonly sleepsOn?: CountsTwice; readonly then: string | null; readonly next: DrinkingView["next"] | "unknown" };
 
 export function playAfter(session: Session | null, key: string | null): PlayAfter | null {
   if (session === null || key === null) return null;
@@ -198,7 +186,7 @@ export function playAfter(session: Session | null, key: string | null): PlayAfte
   if (p === null) return null;
   if (p.obs !== null && p.obs.screen.view === "encounter") {
     const e = p.obs.screen;
-    return { energy: e.energy, block: e.block, drunk: e.drunk, spendLimit: e.spendLimit, then: null, next: e.drinking.next };
+    return { energy: e.energy, block: e.block, drunk: e.drunk, spendLimit: e.spendLimit, ...(e.sleepsOn === undefined ? {} : { sleepsOn: e.sleepsOn }), then: null, next: e.drinking.next };
   }
   let { energy, block, drunk, spendLimit } = obs.screen;
   for (const { e } of eventsOf(p.events)) {

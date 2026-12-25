@@ -167,6 +167,10 @@ button.enc-block { --tick: 1.05; }
 @keyframes enc-sign-down { from { transform: translateY(calc(-100% - 8px)); } }
 /* The same at the head of the slip's own words, standing in their first row. */
 .enc-sign-head { display: inline-flex; align-items: center; gap: 0.28em; margin-right: 0.4em; padding: 0 0.28em; border: 1.5px solid currentColor; border-radius: 0.2em; vertical-align: -0.2em; line-height: 0.85; font-family: var(--font-display); font-weight: 400; white-space: nowrap; --cut: var(--spot); }
+/* Whoever tells the run, at the head of what is different their way, two of its rows tall. */
+.enc-says-teller { float: left; width: 2.3em; height: 2.3em; margin: 0.1em 0.5em 0 0; box-sizing: border-box; border: 2px solid currentColor; overflow: hidden; background: var(--ink); }
+/* Its words may take one row; the paper is as tall as the photograph even so. */
+.enc-says:has(> .enc-says-teller) { display: flow-root; }
 /* What a first fight is told before its rule. */
 .enc-says-first { display: block; }
 .enc-sign-pic { position: relative; display: inline-flex; }
@@ -185,11 +189,6 @@ button.enc-block { --tick: 1.05; }
 .enc-pays[data-pays="not"] { opacity: 0.5; }
 .enc-pays-list .enc-pays[data-pays="now"] .fact { color: var(--spot-on-ink); }
 .enc-pays-things { display: flex; align-items: center; gap: 0.7em; }
-.enc-pays .job-stamp { position: static; font-size: calc(${asTextOf(17)} * var(--u)); }
-/* The card the case makes better if the next press closes it: beside the kind of lead, and on it in its slot. */
-.enc-betters { display: inline-flex; align-items: center; gap: 0.3em; color: var(--spot-on-ink); --cut: var(--panel); font-family: var(--font-display); font-size: max(${asText(15)}, calc(${asTextOf(18)} * var(--u))); line-height: 1; letter-spacing: var(--track-display); text-transform: uppercase; white-space: nowrap; }
-.plus-stamp.enc-better-stamp { right: 4%; top: auto; bottom: 40%; width: calc(28 * var(--u)); height: calc(28 * var(--u)); min-width: 17px; min-height: 17px; border-width: var(--stroke-hair); z-index: 1; animation: enc-better calc(160ms * var(--pace)) cubic-bezier(0.5, 0, 0.9, 0.5) backwards; }
-@keyframes enc-better { from { opacity: 0; scale: 1.8; } }
 /* What a foe does instead if you provoke him (SecondMove.tsx): small, beside the move he shows. */
 .enc-second { display: inline-flex; align-items: center; background: var(--panel); --cut: var(--panel); color: var(--paper); border: 2px dashed var(--paper); font-family: var(--font-display); line-height: 1; white-space: nowrap; }
 /* What the band plays (Tune.tsx), chalked on the board over the dance floor. */
@@ -373,7 +372,10 @@ button.enc-block { --tick: 1.05; }
 /* The spend slots (ui-v2 D19): a dashed outline with the spend glyph; a staged card is a small card in it. */
 button.enc-clip-slot { background: none; color: color-mix(in srgb, var(--slip-ink) 75%, transparent); border: var(--stroke) dashed color-mix(in srgb, var(--slip-ink) 62%, transparent); border-radius: var(--radius); display: grid; place-items: center; min-height: 0; min-width: 0; padding: 0; }
 .enc-clip-place { display: grid; place-items: center; box-sizing: border-box; pointer-events: none; color: color-mix(in srgb, var(--slip-ink) 62%, transparent); border: 1.5px dashed color-mix(in srgb, var(--slip-ink) 55%, transparent); border-radius: 3px; }
+/* A place past the limit, and a card laid there: the colour of the man who goes first for it. */
+.enc-clip-place[data-past="true"], button.enc-clip-slot[data-past="true"] { color: var(--chip-harm); border-color: var(--chip-harm); }
 button.enc-clip-card { border: var(--stroke) solid var(--card-frame); background: var(--card); color: var(--on-card); border-radius: var(--radius); overflow: hidden; min-height: 0; min-width: 0; transform: rotate(-2deg); }
+button.enc-clip-card[data-past="true"] { border-color: var(--chip-harm); box-shadow: 0 0 0 1.5px var(--chip-harm); }
 /* The slot a card lifted by its symbols goes into: a button to press. */
 /* The slot the card he has in hand would lie in, as the steps are marked. */
 button.enc-clip-slot[data-lit="true"] { background: var(--spot); color: var(--on-spot); border: var(--stroke) dashed var(--slip-ink); --cut: var(--spot) !important; outline: var(--stroke-heavy) solid var(--spot); outline-offset: 2px; }

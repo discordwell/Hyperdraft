@@ -10,7 +10,7 @@
 import type { CardId, CardUid, Content, EncSim, FallenFoe, FlagId, FoeTrait, StatusKey } from "../../../../packages/core/src/index.ts";
 import { changeEnergy, changeStacks, defOf, defeatEnemies, enemyDef, enemyMaxHp, hasFlag, loseBlock, pushEffect, setFlag, toExhausted, toHandOrDiscard } from "../../../../packages/core/src/index.ts";
 import { LEFT, LOY as SAYS, brokeFlag } from "../../content/story.ts";
-import { TUNING, atCast } from "../moult.ts";
+import { FINDS, TUNING, atCast, findsOf } from "../moult.ts";
 import { hasStruck } from "./king.ts";
 import type { At, Beasts, Blow, Coming, DeedOf, Table } from "./own.ts";
 import { PLAYER, SELF, becomes, breaksBy, comesNext, counted, isRest, later, might, notBelow, pick, plates, quarterOf, risesAs, say, unit, whole, yourTurn } from "./own.ts";
@@ -34,7 +34,7 @@ export type LoyRule =
   | { readonly is: "runs" }
   | { readonly is: "copies"; readonly on: string; readonly times: number }
   | { readonly is: "mended" }
-  /** The first hit of each move of Loy's comes to her whatever she has for it but Shell (moult.ts `findsHer`). `but`: a shell that comes down is no blow of Loy's. */
+  /** The first hits of each move of Loy's come to her whatever she has for them but Shell (moult.ts `FINDS`). `but`: a shell that comes down is no blow of Loy's. */
   | { readonly is: "knows"; readonly but?: readonly string[] }
   /** Loy's move hits once more for each attack of hers this turn, and puts Shell on for each other card (`dons`). */
   | { readonly is: "follows" }
@@ -272,12 +272,17 @@ export const LOY: Table<LoyRule> = {
   },
   // Hand players, 2026-12-24: five of five beat Loy on Hard with 51 to 72 health left. Every blow of Loy's met a miss, a limb or a cast. The first of a
   // move's hits asks for Shell, and no more than that one: whoever lives by misses gains none at all, and has the rest of the blow to live by.
-  knows: { words: { name: "Knows you", says: () => "Loy's first hit each turn cannot miss, and no limb or old shell takes it for you.", more: () => "You can still shut Loy in a shell, feed Loy, turn the blow or put it off." } },
+  // On Hard it is three of them, and the fight's page says so with the number, where its kind's own words have the one (moult.ts `FINDS`).
+  knows: {
+    words: { name: "Knows you", says: () => "Loy's first hit each turn cannot miss, and no limb or old shell takes it for you.", more: () => `On Hard that is Loy's first ${FINDS.hard} hits each turn. You can still shut Loy in a shell, feed Loy, turn the blow or put it off.` },
+    over: (a) => findsOf(a.es) > FINDS.regular,
+    marks: (a) => ((n) => (n > FINDS.regular ? [{ id: "knows", name: "Knows you", n, says: `Loy's first ${n} hits each turn cannot miss, and no limb or old shell takes them for you.` }] : []))(findsOf(a.es)),
+  },
   // n: her attacks this turn; more: her other cards. A jar is none.
   follows: {
     words: {
       name: "Card for card",
-      says: () => "Loy hits you twice, and once more for each attack you play. Each other card puts Shell on Loy, and when you moult, Loy moults.",
+      says: () => "Loy hits you once more for each attack you play. Each other card puts Shell on Loy, and when you moult, Loy moults.",
       more: () => `Loy does it as your turn ends. Jars do not count. Loy's moult takes off all of Loy's Shell, for 1 Might for every ${TUNING.per} of it.`,
     },
     again: (a, _r, _move, times) => times + a.mine.n,

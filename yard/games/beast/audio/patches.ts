@@ -15,9 +15,10 @@
 import type { Patch } from "../../../packages/client/tools/audio/patches.ts";
 import { PATCHES as SHARED } from "../../../packages/client/tools/audio/patches.ts";
 import type { Synth } from "../../../packages/client/tools/audio/synth.ts";
-import { FURNACE_SHUTS, SPRINGS } from "../client/unlocks.ts";
+import { FURNACE_OPENS, FURNACE_SHUTS, SPRINGS } from "../client/unlocks.ts";
 import { CHAINS } from "../mechanics/cage/foes/scp_2317.ts";
-import type { BeastSound } from "./cues.ts";
+import { type BeastSound, FIRE_LANDS } from "./cues.ts";
+import { FRY_PATCHES } from "./fry.ts";
 import { ENTERS_PATCHES, LANDS_PATCHES } from "./kinds.ts";
 
 const fx = (ms: number, level: number, draw: (s: Synth) => void, variants: 1 | 2 | 3 = 3): Patch => ({ ms, variants, level, draw });
@@ -103,6 +104,14 @@ function growl(s: Synth, at: number, dur: number, f: number, peak = 1): void {
   depth.gain.value = f * 0.35;
   lfo.connect(depth).connect(bp.frequency);
   s.chain(n, bp, s.swell(at, 0.004, dur * 0.6, dur * 0.4, peak));
+}
+
+/** Flames in a draught: noise through a band that beats some thirty times a second, unevenly, and dies away. */
+function flames(s: Synth, at: number, dur: number, f: number, peak = 1): void {
+  for (let t = 0; t < dur; t += s.vary(0.034, 0.35)) {
+    const u = t / dur;
+    s.burst({ at: at + t, dur: s.vary(0.045, 0.3), type: "bandpass", freq: s.vary(f * (1.1 - 0.3 * u), 0.25), q: 1.1, attack: 0.008, peak: peak * (1 - 0.7 * u) });
+  }
 }
 
 /**
@@ -394,6 +403,21 @@ export const DRAWN: { readonly [K in BeastSound]: Patch } = {
     s.tone({ type: "triangle", freq: f * 3.4, to: f * 1.2, at: 0.03, dur: 0.13, attack: 0.02, peak: 0.24 });
     swish(s, 0.02, 0.14, 900, 3400, 0.22);
   }),
+  // An old camera on its stand: the plate drops, the flash powder goes up in one puff, and its lamp ticks as it cools.
+  "photo.flash": fx(520, -4, (s) => {
+    latch(s, 0, 0.8);
+    s.burst({ at: 0.05, dur: 0.05, type: "highpass", freq: 3400, q: 0.7, attack: 0.001, peak: 1 });
+    s.burst({ at: 0.055, dur: 0.24, type: "lowpass", freq: s.vary(4200, 0.08), to: 380, q: 0.7, attack: 0.004, peak: 0.9 });
+    thump(s, 0.055, 120, 0.12, 0.7);
+    for (const [at, f, amp] of [[0.27, 5200, 0.3], [0.36, 4600, 0.2], [0.44, 4900, 0.12]] as const) s.modal(at, [{ f: s.vary(f, 0.05), decay: 0.035, amp }]);
+  }),
+  // A front door's bell, two notes down, and the keys to it put in somebody's hand.
+  "house.won": fx(860, -6, (s) => {
+    const f = s.vary(659, 0.02);
+    bell(s, 0, f, 0.5, 0.9);
+    bell(s, 0.2, f * 0.794, 0.6, 0.9);
+    for (let i = 0; i < 6; i++) s.modal(0.44 + (i === 0 ? 0 : s.between(0.01, 0.2)), [{ f: s.between(3200, 6400), decay: s.between(0.04, 0.09), amp: s.between(0.15, 0.4) }]);
+  }),
   // A thing takes Fright: it jumps, a slide whistle up and a rattle of its teeth.
   "fright.land": fx(260, -4, (s) => {
     slide(s, 0, 620, 1650, 0.16, 0.8);
@@ -434,6 +458,20 @@ export const DRAWN: { readonly [K in BeastSound]: Patch } = {
   "thing.prized": fx(640, -8, (s) => {
     for (const [i, f] of [1046.5, 1318.5, 1568].entries()) bell(s, i * 0.09, f, 0.3, 0.8);
   }, 1),
+  // SCP-2006 lets go of its bed sheet: it is dragged up off the horns, snaps once, and flaps away behind it.
+  "sheet.off": fx(640, -6, (s) => {
+    s.burst({ at: 0, dur: 0.15, type: "bandpass", freq: 700, to: 2300, q: 0.9, attack: 0.09, peak: 0.8 });
+    s.burst({ at: 0.13, dur: 0.07, type: "bandpass", freq: 1500, q: 0.8, attack: 0.002, peak: 1 });
+    s.modal(0.13, [{ f: s.vary(170, 0.05), decay: 0.09, amp: 0.8 }]);
+    for (const [k, at] of [0.26, 0.37, 0.5].entries()) s.burst({ at, dur: 0.09, type: "bandpass", freq: 900 - 120 * k, q: 1, attack: 0.02, peak: 0.42 - 0.1 * k });
+  }),
+  // It looks into the prize it was given, in place of its move: the ribbon slides off, the lid comes up with a cardboard pop, and paper rustles under its nose.
+  "prize.opens": fx(640, -5, (s) => {
+    s.burst({ at: 0, dur: 0.1, type: "bandpass", freq: 1500, to: 4200, q: 1.6, attack: 0.03, peak: 0.5 });
+    s.modal(0.1, [{ f: s.vary(310, 0.04), decay: 0.07, amp: 0.9 }, { f: 720, decay: 0.04, amp: 0.5 }]);
+    s.burst({ at: 0.1, dur: 0.05, type: "bandpass", freq: 900, q: 1.1, attack: 0.001, peak: 0.8 });
+    s.grains({ at: 0.2, span: 0.36, count: 34, dur: [0.004, 0.014], freq: [2400, 6200], q: 2, db: [-20, -7] });
+  }),
   // A thing winds up its move: a horror whoosh coming at him, and a snarl.
   "thing.lunge": fx(400, -5, (s) => {
     s.burst({ at: 0, dur: 0.3, type: "bandpass", freq: 260, to: 1700, q: 1.8, attack: 0.004 });
@@ -665,6 +703,63 @@ export const DRAWN: { readonly [K in BeastSound]: Patch } = {
     steel(s, shut, s.vary(205, 0.03), 0.5, 0.9);
     for (const [at, f] of [[0.78, 2300], [1.02, 1900], [1.31, 2100]] as const) steel(s, at, s.vary(f, 0.04), 0.05, 0.22);
   }, 1),
+  // The furnace's door swings open (client/unlocks.ts `FURNACE_OPENS`): its latch is knocked up, the iron creaks round, the
+  // fire's roar comes out with it, and it knocks against its stop.
+  "fire.opens": fx(1500, -1, (s) => {
+    const wide = FURNACE_OPENS.ms / 1000;
+    latch(s, 0, 0.7);
+    steel(s, 0.01, s.vary(310, 0.03), 0.16, 0.6);
+    strands(s, 0.05, wide - 0.06, 26, 52, 340, 0.6);
+    s.chain(s.noise(0.06, 1.36), s.filter("lowpass", 260, 1.1, { to: 1250, at: 0.06, until: wide }), s.swell(0.06, wide, 0.25, 0.72, 1));
+    thump(s, wide, 92, 0.2, 0.7);
+    steel(s, wide, s.vary(215, 0.03), 0.35, 0.6);
+    flames(s, 0.2, 1.1, 480, 0.8);
+    growl(s, 0.16, 1.2, 105, 0.5);
+  }, 1),
+  // He rakes the fire up for the next: the iron goes through the coals three times, rings on the grate, and sparks go up.
+  "fire.stoked": fx(760, -5, (s) => {
+    for (const [at, f, dur] of [[0, 1500, 0.13], [0.19, 1900, 0.12], [0.36, 2400, 0.1]] as const) {
+      scrape(s, at, dur, f, f * 1.7, 0.7);
+      steel(s, at + dur, s.vary(f * 0.42, 0.03), 0.16, 0.9);
+    }
+    flames(s, 0.46, 0.26, 900, 0.4);
+    s.grains({ at: 0.44, span: 0.3, count: 40, dur: [0.002, 0.005], freq: [3200, 7800], q: 4, db: [-16, -4] });
+  }),
+  // The Doorman draws his door open for whoever is next, or for the blow: dry hinges, slower and slower, his keys sweeping
+  // along the wood, and the knock as it stands wide.
+  "gate.winds": fx(740, -4, (s) => {
+    latch(s, 0, 0.55);
+    strands(s, 0.05, 0.46, 74, 24, 560, 1);
+    s.burst({ at: 0.05, dur: 0.46, type: "bandpass", freq: 620, to: 380, q: 2.2, attack: 0.1, peak: 0.25 });
+    for (let i = 0; i < 5; i++) steel(s, 0.12 + i * 0.075, s.vary(2900 + 320 * i, 0.05), 0.07, 0.24);
+    thump(s, 0.54, 118, 0.13, 0.9);
+    s.modal(0.54, [{ f: s.vary(230, 0.03), decay: 0.09, amp: 0.7 }, { f: 610, decay: 0.05, amp: 0.4 }]);
+  }),
+  // O-5 has her hand on the switch: its cover snaps up, the mains hum climbs, three cameras turn, and high up the shutters take their weight.
+  "switch.winds": fx(780, -6, (s) => {
+    latch(s, 0, 0.9);
+    const hum = s.osc("sawtooth", 58, 0.05, 0.7, 116);
+    s.chain(hum, s.filter("lowpass", 420, 1.3, { to: 1300, at: 0.05, until: 0.7 }), s.swell(0.05, 0.45, 0.08, 0.16, 0.8));
+    for (const [i, at] of [0.12, 0.24, 0.36].entries()) s.tone({ type: "triangle", freq: s.vary(820 + 170 * i, 0.02), to: 1240 + 210 * i, at, dur: 0.1, attack: 0.012, peak: 0.3 });
+    for (let i = 0; i < 6; i++) steel(s, 0.42 + i * 0.045, s.vary(640 + 40 * i, 0.03), 0.05, 0.28 + 0.03 * i);
+    thump(s, 0.7, 84, 0.07, 0.6);
+  }),
+  // A card held up in the furnace catches: a soft puff of flame and the paper crackling away in it.
+  "fire.catches": fx(420, -9, (s) => {
+    s.chain(s.noise(0, 0.34), s.filter("bandpass", 420, 0.7, { to: 1100, at: 0, until: 0.16 }), s.swell(0, 0.05, 0.05, 0.22, 0.9));
+    flames(s, 0.03, 0.32, 700, 0.5);
+    s.grains({ at: 0.06, span: 0.3, count: 22, dur: [0.002, 0.006], freq: [1800, 5200], q: 3, db: [-20, -6] });
+  }),
+  // A fire thrown: it rushes over, brighter as it comes, and breaks open on whom it hits with a dull burst, and crackles out.
+  "fire.throws": fx(860, -4, (s) => {
+    const lands = FIRE_LANDS / 1000;
+    s.chain(s.noise(0, lands + 0.03), s.filter("bandpass", 260, 0.9, { to: 1500, at: 0, until: lands }), s.swell(0, lands * 0.9, 0.01, 0.03, 0.9));
+    flames(s, 0, lands, 520, 0.6);
+    s.burst({ at: lands, dur: 0.36, type: "lowpass", freq: 1500, to: 240, q: 0.8, attack: 0.004, peak: 1 });
+    thump(s, lands, 105, 0.16, 0.45);
+    flames(s, lands + 0.03, 0.4, 420, 0.7);
+    s.grains({ at: lands + 0.02, span: 0.5, count: 30, dur: [0.002, 0.007], freq: [1500, 4800], q: 3, db: [-18, -5] });
+  }),
   // The Grey Man, a photograph that took too long: the shutter falls on it, its two curtains one after the other, the smear
   // of his face runs out to nothing, and an empty suit is down.
   "fall.photograph": fx(900, -5, (s) => {
@@ -1023,6 +1118,7 @@ export const DRAWN: { readonly [K in BeastSound]: Patch } = {
   }),
   ...ENTERS_PATCHES,
   ...LANDS_PATCHES,
+  ...FRY_PATCHES,
   // Block took all of it: he ducked, and it hits the cushion.
   "hit.blocked": fx(200, -2, (s) => {
     s.burst({ at: 0, dur: 0.06, type: "lowpass", freq: 700, q: 0.7, attack: 0.001 });
@@ -1041,6 +1137,13 @@ export const DRAWN: { readonly [K in BeastSound]: Patch } = {
     rumble(s, 0.02, 0.95, 74, 44, 0.6);
     s.burst({ at: 0, dur: 0.3, type: "lowpass", freq: 700, to: 160, q: 0.7, attack: 0.001, peak: 0.6 });
     for (let i = 0; i < 3; i++) steel(s, 0.05 + i * s.vary(0.07, 0.1), 150 + i * 62, 0.7 - i * 0.1, 0.2 - i * 0.04);
+  }, 2),
+  // All of his own weight on the floor, where he lands or slams: low, soft and short, and nothing rings.
+  // At 54 Hz a small speaker played less than a third of it (2026-12-24).
+  "floor.thud": fx(420, -5, (s) => {
+    thump(s, 0, s.vary(66, 0.05), 0.2, 0.9);
+    s.burst({ at: 0, dur: 0.13, type: "lowpass", freq: 260, to: 90, q: 0.7, attack: 0.003, peak: 0.5 });
+    rumble(s, 0.03, 0.3, 62, 40, 0.3);
   }, 2),
   // Block up: he ducks, a quick whoosh down.
   "block.up": fx(220, -5, (s) => {
@@ -1427,8 +1530,8 @@ export const DRAWN: { readonly [K in BeastSound]: Patch } = {
  * again when a sound here is drawn anew.
  */
 const THROWS: { readonly [K in BeastSound]?: number } = {
-  "card.play": 2, "card.shuffle": 1, "card.back": 6, "card.spent": 21, "rot.comes": 2, "thing.lunge": 5, "comes.paws": 2, "comes.heap": 6, "bars.shiver": 2, "chain.falls": 2, "follows.step": 1, "follows.strikes": 2, "hype.up": 17, "lands.person": 2,
-  "hit.blocked": 6, "block.breaks": 2, "plan.walks": 2, "plan.lands": 1, "tape.winds": 1,
+  "card.play": 2, "card.shuffle": 1, "card.back": 6, "card.spent": 21, "rot.comes": 2, "sheet.off": 3, "thing.lunge": 5, "comes.paws": 2, "comes.heap": 6, "bars.shiver": 2, "chain.falls": 2, "follows.step": 1, "follows.strikes": 2, "hype.up": 17, "lands.person": 2, "fry.scream": 3, "fry.band": 1, "fry.coo": 1,
+  "hit.blocked": 6, "block.breaks": 2, "fire.throws": 11, "plan.walks": 2, "plan.lands": 1, "tape.winds": 1,
 };
 
 export const PATCHES = Object.fromEntries(

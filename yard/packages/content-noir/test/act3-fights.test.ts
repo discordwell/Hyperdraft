@@ -32,9 +32,11 @@ const HOLDS = card("test_holds", ["lips"], { cost: 0, keywords: [], effect: [{ o
 const FRIEND = card("test_friend", ["lips"], { cost: 0, keywords: [], effect: [{ op: "turnAround", target: { sel: "chosen" } }] } as unknown as ReturnType<typeof face>);
 /** Shows you the next two cards. */
 const SCRIES = card("test_scries", ["lips"], { cost: 0, keywords: [], effect: [{ op: "scry", n: 2 }] } as unknown as ReturnType<typeof face>);
+/** The best card there is here, though it costs nothing: it draws one. */
+const PRIZE = { ...card("test_prize", ["key"], { cost: 0, keywords: [], effect: [{ op: "draw", n: 1 }] } as unknown as ReturnType<typeof face>), rarity: "rare" } as CardDef;
 /** Eight Block as the case opens. */
 const AWNING: RelicDef = { id: relicId("test_awning"), name: "test_awning", rarity: "common", passives: { triggers: [{ on: "encounterStart", when: null, effect: [{ op: "block", amount: 8 }] }], statics: [] } };
-const game: Game = { ...noir, content: { ...noir.content, relics: { ...noir.content.relics, [AWNING.id]: AWNING }, cards: { ...noir.content.cards, [SWEEP.id]: SWEEP, [KNOWS.id]: KNOWS, [PUNCH.id]: PUNCH, [HEAVY.id]: HEAVY, [LOOKS.id]: LOOKS, [NOTHING.id]: NOTHING, [BOTH.id]: BOTH, [COUNTS.id]: COUNTS, [FLURRY.id]: FLURRY, [GRITS.id]: GRITS, [HOLDS.id]: HOLDS, [FRIEND.id]: FRIEND, [SCRIES.id]: SCRIES } } };
+const game: Game = { ...noir, content: { ...noir.content, relics: { ...noir.content.relics, [AWNING.id]: AWNING }, cards: { ...noir.content.cards, [SWEEP.id]: SWEEP, [KNOWS.id]: KNOWS, [PUNCH.id]: PUNCH, [HEAVY.id]: HEAVY, [LOOKS.id]: LOOKS, [NOTHING.id]: NOTHING, [BOTH.id]: BOTH, [COUNTS.id]: COUNTS, [FLURRY.id]: FLURRY, [GRITS.id]: GRITS, [HOLDS.id]: HOLDS, [FRIEND.id]: FRIEND, [SCRIES.id]: SCRIES, [PRIZE.id]: PRIZE } } };
 
 const start = (id: string, deck: CardDef = SWEEP, flags: readonly FlagId[] = [], hp = 900, relics: readonly RelicId[] = [], difficulty: "regular" | "hard" = "regular", length = 20): GameState =>
   buildExampleState(game, { case: caseId(id), difficulty, act: 3, hp, gold: 0, deck: Array.from({ length }, (_, i) => ({ label: `c${i}`, card: deck.id, upgraded: false })), relics: [...relics], flags, shuffles: [], picks: [], enemies: {} });
@@ -553,6 +555,19 @@ describe("Act 3's elites", () => {
   });
 });
 
+describe("the Bailiff's blow", () => {
+  // What the page foretells is what happens (docs/yard/four-dollars/hard-round-2.md, 2).
+  it("on Hard takes two of your Block for each one it stops, and a Mover's takes one, as the page says before the turn ends", () => {
+    const s = act(start("the_bailiff_calls", NOTHING, [], 900, Object.keys(noir.content.relics).slice(0, 3) as RelicId[], "hard"), "endTurn:");
+    const [lott, mover] = seen(s).incoming.bySource;
+    const up = structuredClone(s);
+    if (up.screen.screen !== "encounter") throw new Error("the fight is over");
+    up.screen.enc.player.block = 2 * lott!.total + 4;
+    expect(seen(up).incoming.bySource.map((x) => [x.actor, x.afterBlock])).toEqual([[lott!.actor, 0], [mover!.actor, mover!.total - 4]]);
+    expect(up.run.hp - act(up, "endTurn:").run.hp).toBe(mover!.total - 4);
+  });
+});
+
 describe("the Bailiff's writ", () => {
   it("read on turn 1 leaves him nothing in writing: no tag goes on that turn or later", () => {
     const relics = Object.keys(noir.content.relics).slice(0, 3) as RelicId[];
@@ -880,10 +895,11 @@ describe("Act 3's rooms", () => {
         const says = (who: string) => seen(s).enemies.find((e) => e.name === who)?.intent?.text;
         expect(says("Mr. Lindauer")).toBe("Sizes You Up: 2 Shaken on you");
         s = act(s, "endTurn:");
-        expect(says("Mr. Lindauer")).toBe(`Rings for the Valet ${difficulty === "hard" ? 16 : 10}`);
-        const judge = names(s).includes("Judge Amory") ? 1 : 0;
-        const friends = 1 + judge + (names(s).includes("Commissioner Haig") ? 1 : 0);
-        expect(seen(s).incoming.total).toBe(10 + 5 * friends + (difficulty === "hard" ? 16 + 18 * judge : 10 + 11 * judge));
+        const { base, per } = difficulty === "hard" ? { base: 14, per: 7 } : { base: 10, per: 5 };
+        const friends = ["Judge Amory", "Commissioner Haig", "Mr. Lindauer"].filter((n) => names(s).includes(n)).length;
+        expect(razor(s)).toBe(`A Close Shave ${base + per * friends}`);
+        const heads = seen(s).enemies.map((e) => Number(/^\D*(\d+)$/.exec(e.intent?.text ?? "")?.[1] ?? 0));
+        expect(seen(s).incoming.total).toBe(heads.reduce((a, b) => a + b, 0));
       }
     });
 
@@ -895,6 +911,23 @@ describe("Act 3's rooms", () => {
       const bishop = shown.enemies.find((e) => e.name === "Bishop Carrow")!;
       expect([bishop.intent?.text, bishop.intent?.nothing]).toEqual(["Forgives You: heals 5", null]);
       expect(act(s, "endTurn:").run.hp).toBe(s.run.hp - shown.incoming.afterBlock + 5);
+    });
+
+    // Nothing gets better by staying in a fight that is won (the owner, 2026-12-24, ADDENDUM-487): on Hard he heals nobody.
+    it("on Hard, with the bishop up, every head shows a lighter blow, that is what lands, and nobody is healed", () => {
+      const s = start("five_chairs", SWEEP, [], 60, [], "hard");
+      // Both with one towel lifted, so that the same men get up: his, or Ashworth's.
+      const [without, withHim] = [lifted(s, "Gray Spats"), lifted(s, "Red Sandals")];
+      expect(Number(/\d+/.exec(razor(withHim)!)![0])).toBeLessThan(Number(/\d+/.exec(razor(without)!)![0]));
+      let t = withHim;
+      for (let turn = 1; turn <= 3; turn++) {
+        const shown = seen(t).incoming;
+        const next = act(t, "endTurn:");
+        expect(next.run.hp).toBe(t.run.hp - shown.afterBlock);
+        t = next;
+      }
+      expect(t.run.hp).toBeLessThan(s.run.hp);
+      expect(seen(t).enemies.find((e) => e.name === "Bishop Carrow")!.traits?.map((x) => x.id)).toContain("stands_between");
     });
   });
 
@@ -925,6 +958,21 @@ describe("Act 3's rooms", () => {
     for (let t = 0; t < 9 && s.screen.screen === "encounter"; t++) s = pitch(s, 2);
     expect(s.run.lastEncounter).toMatchObject({ result: "victory", way: "cracked" });
     expect(Object.keys(s.run.deck).length).toBe(cards - 1);
+  });
+
+  // The rule of Hard (2026-12-25): a cheap card kept back until the good one was played paid him, so the last gates cost nothing.
+  it("the Toll: on Hard he wants the best card the turn began with and no other, on Regular the dearest you hold", () => {
+    // On the first turn he asks for nothing: the second hand is the one he looks over.
+    const labels = ["a", "b", "c", "d", "e", "prize", "f", "g", "h", "i", "later"];
+    const at = (difficulty: "regular" | "hard"): GameState =>
+      act(buildExampleState(game, { case: caseId("the_toll_on_hill_road"), difficulty, act: 3, hp: 900, gold: 99, deck: labels.map((label) => ({ label, card: label === "prize" || label === "later" ? PRIZE.id : HEAVY.id, upgraded: false })), relics: [], flags: [], shuffles: [labels], picks: [], enemies: {} }), "endTurn:");
+    /** What he would take now: money, or a card by its name. */
+    const takes = (s: GameState): string[] => legalActions(game, s).flatMap(({ action: a }) => (a.t !== "answer" ? [] : [a.card === null ? "money" : seen(s).hand.find((h) => h.uid === a.card)!.card as string]));
+    const prizePlayed = (s: GameState): GameState => act(s, `play:${seen(s).hand.find((h) => h.card === PRIZE.id)!.uid}`);
+    const hard = at("hard"), regular = at("regular");
+    expect([takes(hard), takes(regular)]).toEqual([["money", PRIZE.id], ["money", HEAVY.id]]);
+    // The card it draws is as good, and is not the one he saw.
+    expect([takes(prizePlayed(hard)), takes(prizePlayed(regular))]).toEqual([["money"], ["money", HEAVY.id]]);
   });
 
   // Regression (2026-12-24): what a relic gives as the fight opens stayed in front of you.
@@ -998,7 +1046,6 @@ describe("Act 3's rooms", () => {
 });
 
 describe("the Reading Room", () => {
-  const size = (x: GameState): number => Object.keys(x.run.deck).length;
   const books = (x: GameState): number => (seen(x).mech!["case"] as { now: { left: { n: number } } }).now.left.n;
 
   /** The same turn with only the first `n` cards left in the hand. */
@@ -1009,7 +1056,7 @@ describe("the Reading Room", () => {
     return s;
   };
 
-  it("burns the cheapest card you kept as your turn ends, for good, or a book when you kept none; with every Lamplighter down it is out", () => {
+  it("burns the cheapest card you kept as your turn ends, or a book when you kept none; with every Lamplighter down it is out", () => {
     const s = start("the_reading_room", PUNCH);
     const kept = act(s, "endTurn:");
     expect([books(kept), seen(kept).exhausted.length]).toEqual([3, 1]);
@@ -1048,14 +1095,12 @@ describe("the Reading Room", () => {
     expect(s.run.hp - act(s, "endTurn:").run.hp).toBe(incoming.lost);
   });
 
-  it("pays ten for every book left, and the burned card is out of the deck", () => {
+  it("pays ten for every book left", () => {
     let s = start("the_reading_room", PUNCH);
-    const before = size(s);
     s = act(s, "endTurn:");
     for (let t = 0; t < 30 && s.screen.screen === "encounter"; t++) s = pitch(s, Math.min(3, seen(s).spendLimit));
     expect(s.run.lastEncounter).toMatchObject({ result: "victory", way: "cracked" });
     expect(s.run.gold).toBe(40);
-    expect(size(s)).toBeLessThan(before);
   });
 
   it("whoever comes in later only comes in, on Hard too: every blow takes what is printed on him, and nothing in the room makes all of them heavier", () => {
