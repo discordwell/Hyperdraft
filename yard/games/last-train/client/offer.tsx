@@ -231,7 +231,10 @@ const PaidUnseen = (props: { readonly won: Won }) => (props.won.gold > 0 ? <p cl
  */
 export function payWords(w: Won): { readonly n: string; readonly tab: string | null; readonly tip: TipWords } {
   const [title, n] = [`Paid ${w.gold}`, `+${w.gold}`];
-  if (w.tab === undefined) return { n, tab: null, tip: { title, line: "The fight's pay, to spend at a shop." } };
+  const own = (w.pays ?? []).filter((p) => p.money > 0);
+  const rest = w.gold - own.reduce((sum, p) => sum + p.money, 0);
+  const pay = own.length === 0 ? "The fight's pay, to spend at a shop." : `${[`${rest} for the fight`, ...own.map((p) => `${p.money} from ${p.name}`)].join(", ")}.`;
+  if (w.tab === undefined) return { n, tab: null, tip: { title, line: pay } };
   const off = w.tab < w.gold;
   return { n, tab: off ? `${w.tab} to the tab: paid off` : "to the tab", tip: { title, line: off ? `The Company Store took the last ${w.tab} you owed it.` : "What you owe at the Company Store took it all." } };
 }
@@ -241,7 +244,8 @@ function Healed(props: { readonly won: Won; readonly o: Observation; readonly l:
   const { heal } = props.won;
   const { x, y, h, px } = props.l;
   const { run } = props.o;
-  const tip = useTip({ title: `Healed ${heal}`, line: `Daisy heals ${game.content.economy.healAfterCase[run.difficulty]} after each fight, up to her full health.` });
+  const own = (props.won.pays ?? []).filter((p) => p.heal > 0).map((p) => ` ${p.name} heals ${p.heal} more.`).join("");
+  const tip = useTip({ title: `Healed ${heal}`, line: `Daisy heals ${game.content.economy.healAfterCase[run.difficulty]} after each fight, up to her full health.${own}` });
   const strap: CSSProperties = { position: "absolute", bottom: "100%", width: h * 0.14, height: h * 0.44, background: "var(--game-ink-steel)", border: `${props.phone ? 1 : 2}px solid ${DEEP}`, boxSizing: "border-box" };
   return (
     <span {...tip} data-page-head="" data-paid="health" role="img" aria-label={`Healed ${heal}`} style={{ position: "absolute", left: x, top: y, display: "inline-flex", alignItems: "center", ...(props.phone ? aFinger(h) : {}) }}>

@@ -62,17 +62,6 @@ describe("High Steaks", () => {
 });
 
 describe("money and health", () => {
-  it("Train Robbery pays for the foe it fells, and coupled for every foe that falls, the last one of a fight too", () => {
-    const game = gameWith({ headbutt: { cost: 0, played: [{ do: "hit", n: 99, fells: [{ do: "scrip", n: 3 }] }], coupled: [{ do: "on", hears: "felled", then: [{ do: "scrip", n: 1 }] }] } });
-    const { s, hand } = fightWith(game, { foes: "pair", hand: ["headbutt", "headbutt"], cars: ["headbutt"] });
-    const [first, second] = enc(game, s).enemies;
-    const one = playsAsSaid(game, s, `play:${hand[0]}:e${first!.uid}`);
-    expect(one.run.gold - s.run.gold).toBe(4);
-    // The fight's own pay comes after.
-    const paid = flat(play(one, hand[1]!, second!.uid, game).events).flatMap((e) => (e.e === "gold" ? [e.delta] : []));
-    expect(paid.slice(0, 2)).toEqual([1, 3]);
-  });
-
   it("Golden Calf hits for 1 for every 5 money you have, and Cowlossus for 1 for every 2 health", () => {
     const game = gameWith({ headbutt: { cost: 0, played: [{ do: "hit", n: 1, per: "scrip", every: 5 }] }, steam_hammer: { cost: 0, played: [{ do: "hit", n: 1, per: "health", every: 2 }] } });
     const { s, hand } = fightWith(game, { hand: ["headbutt", "steam_hammer"] });
@@ -277,7 +266,7 @@ describe("what a fight starts and ends with", () => {
   // Regression (random trains, 2026-12-22): a Cinder coupled as a dead carriage was still read off the train as the win was
   // heard, when its card had left the deck.
   it("a fight won with a Cinder on the train ends, whatever counts the carriages as it does", () => {
-    const game = gameWith({ headbutt: { cost: 0, played: [hits(99)] } }, { cab_lantern: on("won", [{ do: "heal", n: 2, per: "wallCars" }, { do: "heal", n: 1, per: "cars" }]) });
+    const game = gameWith({ headbutt: { cost: 0, played: [hits(99)] } }, { cab_lantern: on("won", [{ do: "draw", n: 2, per: "wallCars" }, { do: "draw", n: 1, per: "cars" }]) });
     const { s: dealt, hand } = fightWith(game, { hand: ["headbutt", "cinder"], cars: ["brace"], fittings: ["cab_lantern"] });
     const s = edit(dealt, (_es, t) => void (t.cars["2"] = hand[1]! as number), game);
     expect(play(s, hand[0]!, foeOf(game, s).uid, game).state.screen.screen).not.toBe("encounter");

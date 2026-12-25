@@ -1602,8 +1602,8 @@ export type CardFace = {
 /** One icon with its number, an icon alone, or a number or sign alone. */
 export type CardMark = { readonly glyph?: string; readonly text?: string };
 
-/** A part of a card's words (`CardSlots.sides`): "Play", ": ", "Deal 6 damage." */
-export type CardSide = { readonly name: string; readonly mark: string; readonly text: string };
+/** A part of a card's words (`CardSlots.sides`): "Play", ": ", "Deal 6 damage." One with no name stands above the others, what the card does without being used, with `glyph` before it. */
+export type CardSide = { readonly name: string; readonly mark: string; readonly text: string; readonly glyph?: string };
 
 /** A face as the game draws it whole (`CardSlots.whole`). */
 export type CardDrawn = {

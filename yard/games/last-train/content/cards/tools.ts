@@ -176,15 +176,14 @@ export const TOOLS_CARDS = {
   },
   train_robbery: {
     name: "Train Robbery", rarity: "uncommon", cost: [1, 1], paint: "azure",
-    played: [
-      [{ do: "hit", n: 11, fells: [{ do: "scrip", n: 3 }] }],
-      [{ do: "hit", n: 15, fells: [{ do: "scrip", n: 4 }] }],
+    // A fight of the road pays 3: a third as much again.
+    inDeck: [
+      [{ do: "on", hears: "won", then: [{ do: "scrip", n: 1 }] }],
+      [{ do: "on", hears: "won", then: [{ do: "scrip", n: 2 }] }],
     ],
-    coupled: [
-      [{ do: "hit", n: 3 }, { do: "on", hears: "felled", then: [{ do: "scrip", n: 1 }] }],
-      [{ do: "hit", n: 3 }, { do: "on", hears: "felled", then: [{ do: "scrip", n: 2 }] }],
-    ],
-    own: { played: "Deal {hit} damage. If the foe falls, gain {scrip} money." },
+    played: [[{ do: "hit", n: 11 }], [{ do: "hit", n: 15 }]],
+    coupled: [[{ do: "hit", n: 4 }], [{ do: "hit", n: 6 }]],
+    own: { inDeck: "While this is in your deck, gain {scrip} more money after each fight." },
   },
   tune_up: {
     name: "Tune-Up", rarity: "uncommon", cost: [1, 1], paint: "bone",
@@ -243,17 +242,20 @@ export const TOOLS_CARDS = {
       [{ do: "while", what: "swingLay", less: "all" }],
     ],
   },
+  // Luggage: it is aboard before anybody, with whatever was on top, and what is not used up goes along to the next turn. What
+  // comes with it is off the draw pile, so nothing of the last fight decides it.
   carry_on: {
     name: "Carry On", rarity: "rare", cost: [1, 1], paint: "bone",
-    played: [
-      [{ do: "activate", who: { first: 1 } }, { do: "carry", who: { first: 1 } }],
-      [{ do: "activate", who: { first: 2 } }, { do: "carry", who: { first: 2 } }],
+    inDeck: [
+      [{ do: "on", hears: "fight", then: [{ do: "couple", from: "self", n: 1 }] }],
+      [{ do: "on", hears: "fight", then: [{ do: "couple", from: "self", n: 2 }] }],
     ],
+    played: [[{ do: "draw", n: 3 }], [{ do: "draw", n: 4 }]],
     coupled: [
-      [{ do: "while", what: "carriesOn", who: "ahead" }],
-      [{ do: "while", what: "carriesOn", who: "allAhead" }],
+      [{ do: "block", n: 2 }, { do: "while", what: "keepEnergy" }],
+      [{ do: "block", n: 2 }, { do: "while", what: "keepEnergy" }],
     ],
-    own: { played: ["Your front carriage activates, and starts the next fight coupled.", "Your two front carriages activate, and start the next fight coupled."] },
+    own: { inDeck: ["Starts each fight coupled, with the top card of your draw pile ahead of it.", "Starts each fight coupled, with the top {couple} cards of your draw pile ahead of it."] },
   },
   golden_calf: {
     name: "Golden Calf", rarity: "rare", cost: [1, 1], paint: "pink",

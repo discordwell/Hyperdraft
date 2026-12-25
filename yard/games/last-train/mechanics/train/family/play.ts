@@ -14,7 +14,7 @@ import type { Act, ActOf, CardData, Hold, TrainCtx } from "../../types.ts";
 import { SCALE_COUNTS, flatActs } from "../../types.ts";
 import { isBottle } from "../foe-words/bottles.ts";
 import type { Doing, Lines } from "../acts.ts";
-import { doesPlayLine } from "../acts.ts";
+import { byOf, doesPlayLine } from "../acts.ts";
 import { holding, holdsNow, useUp } from "../holds.ts";
 import { isBack, isPlayed } from "../lays.ts";
 import type { Family } from "../rows.ts";
@@ -110,8 +110,7 @@ function linesOf(ctx: TrainCtx, a: ActOf<"playLine">, d: Doing): readonly Lines[
 /** Whether a card has a carriage's do its Play line now: once in your turn, and once in the foes'. Without it a train that comes back to the hand as it goes is laid, and goes, without end. */
 function firstLine(ctx: TrainCtx, d: Doing, card: number): boolean {
   const { used, lineup } = ctx.s.turn;
-  const by = d.at.face === "bolted" ? d.at.key : d.at.card;
-  const key = `line:${lineup === null ? "yours" : "theirs"}:${by}>${card}`;
+  const key = `line:${lineup === null ? "yours" : "theirs"}:${byOf(d)}>${card}`;
   if (used[key] !== undefined) return false;
   used[key] = 1;
   return true;

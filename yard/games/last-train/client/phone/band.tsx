@@ -26,7 +26,7 @@ import { UndoButton } from "../../../../packages/shell/src/ui/UndoButton.tsx";
 import type { NotchFace } from "../lever.tsx";
 import { CONTROL, VALUE, ZONE, faceOf } from "../shape.tsx";
 import type { Does } from "../../mechanics/train/plays-now.ts";
-import { givesOf, only } from "../gives.ts";
+import { deckGives, givesOf, only } from "../gives.ts";
 import { Standing } from "../staged.tsx";
 import { BILL_IS_ON } from "../marks.tsx";
 import { Plus } from "../plus.tsx";
@@ -34,7 +34,7 @@ import { cardSides } from "../sides.ts";
 import type { HandCard } from "../table.tsx";
 import { paintOf } from "../table.tsx";
 import type { Folds } from "../ticket.tsx";
-import { Bolt, CanCouple, FOLD, Folded, HandRests, LayPrice, PlaysNow, RIM, Signs, holesPath, priceOf, ringOf, slipPath, standsIn, Wheels } from "../ticket.tsx";
+import { Bolt, CanCouple, DeckSign, FOLD, Folded, HandRests, LayPrice, PlaysNow, RIM, Signs, holesPath, priceOf, ringOf, deckWide, signsWide, slipPath, standsIn, Wheels } from "../ticket.tsx";
 import { fitPx } from "../text.ts";
 import { putsAway } from "../touch.ts";
 import type { PhoneTrainLayout } from "./fight.tsx";
@@ -54,6 +54,8 @@ export const tabGhost = (press: Point): Rect => ({ x: press.x - GHOST.w / 2, y: 
 /** The tabs' places as the hand's row takes them. */
 export const tabSpots = (slots: readonly Rect[]): readonly HandSpot[] => slots.map((r) => ({ ...r, narrow: true, inSight: r.w }));
 
+/** How large the sign of what a card does by being in the deck stands on its tab. */
+const DECK_PX = 11;
 /** How a tab's ticket is cut. */
 const SLIP = { corner: 5, notch: 4, bolt: 4 } as const;
 
@@ -85,7 +87,11 @@ export function Tab(props: TabProps & { readonly flying?: boolean; readonly rest
   // The signs stand a little smaller where not one of them would stand at their size.
   const room = own ? 0 : signRoom(w, over);
   const signPx = [TAB_SIGN.px, TAB_SIGN.least + 1, TAB_SIGN.least].find((at) => standsIn(plays, room, at).signs.length > 0) ?? TAB_SIGN.px;
-  const played = standsIn(plays, room, signPx);
+  const fits = standsIn(plays, room, signPx);
+  // What it does by being in the deck stands after what it gives played, where there is room for both; else the fold tells that there is more.
+  const deck = deckGives(face.text);
+  const besides = deck.length > 0 && signsWide(fits.signs, signPx) + 5 + deckWide(deck, DECK_PX) <= room;
+  const played = deck.length > 0 && !besides ? { ...fits, more: true } : fits;
   // The stub has the room for one sign, its number under it, and over it what coupling costs: a little smaller then in dashes, or on a low tab.
   const coupled = only(couples, 1);
   const stubPx = coupled.price !== undefined && (h < TAB_LOW || coupled.signs[0]?.waits === true) ? TAB_SIGN.least : TAB_SIGN.px;
@@ -122,6 +128,7 @@ export function Tab(props: TabProps & { readonly flying?: boolean; readonly rest
               </span>
             )}
             {played.signs.length > 0 && <Signs signs={played.signs} px={signPx} />}
+            {besides && <DeckSign signs={deck} px={DECK_PX} />}
           </span>
         </span>
         {tear !== null && (
