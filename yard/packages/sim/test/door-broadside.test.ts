@@ -120,6 +120,10 @@ it("over many deals each of them does each of its things, and what the page show
       if (after.length > DEALS / 2) kinds.set(f.kind, Math.max(kinds.get(f.kind) ?? 0, new Set(after).size));
     }
   }
+  // With nobody left the next one comes at once, and the page draws it where it will lie.
+  const alone = { ...rules.start(5, "road.column", "hard"), foes: [] };
+  const comes = (d: Fight) => d.foes.map((f) => [f.kind, f.x + d.ox, f.y + d.oy]);
+  for (const n of all) expect(comes(door.play(door.might(alone, n), "end")), `deal ${n}`).toEqual(comes(rules.step(alone, "end").state));
   expect(hands).toBeGreaterThan(1);
   kinds.delete("half"); // it runs straight on, as its box says
   expect(kinds.size).toBeGreaterThan(3);

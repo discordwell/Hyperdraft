@@ -213,14 +213,31 @@ export async function ponderous(lies: URL = PLAY): Promise<Ponderous> {
     return s;
   }
 
+  /**
+   * Those who are not told yet: `drawn` the page has all the same, and `hidden`. With nobody left on the board the next one comes
+   * at once, and the page plays two turns on as things stand and draws who comes in them, and where.
+   */
+  function untold(s: Fight): { readonly drawn: readonly Late[]; readonly hidden: readonly string[] } {
+    const all = s.late.filter((q) => q.from);
+    let n = 0;
+    if (all.length > 0 && s.him === null) for (let i = 0, a = s; i < 2 && a.over === null; i++) {
+      const b = after(a);
+      if (b.over === null) n += Math.max(0, a.late.length - b.late.length - a.late.filter((q) => q.t <= a.turn).length);
+      a = b;
+    }
+    return { drawn: all.slice(0, n), hidden: all.slice(n).map((q) => q.kind).sort() };
+  }
   function comeAnew(s: Fight, die: Dice): void {
     if (!s.late.some((q) => q.from)) return;
-    // Whoever came sooner would have been told by now.
-    const soonest = s.turn + C.RULES.told, untold = s.late.filter((q) => q.from).map((q) => q.kind).sort();
-    s.late = [...s.late.filter((q) => !q.from), ...untold.map((kind) => {
+    const { drawn, hidden } = untold(s), soonest = s.turn + C.RULES.told; // whoever came sooner would have been told by now
+    const when = (kind: string): number => {
       const then = turns.get(kind)!.filter((t) => t >= soonest);
-      return { t: then.length > 0 ? die.one(then) : soonest, kind, from: die.one(places.get(kind)!) };
-    })];
+      return then.length > 0 ? die.one(then) : soonest;
+    };
+    s.late = [
+      ...s.late.filter((q) => !q.from), ...drawn.map((q) => ({ ...q, t: when(q.kind) })),
+      ...hidden.map((kind) => ({ t: when(kind), kind, from: die.one(places.get(kind)!) })),
+    ];
   }
 
   /** So often he gives the order to swing, of the turns in which he may: once in so many. The captains of 296 fights did in one of five. */
@@ -439,7 +456,7 @@ export async function ponderous(lies: URL = PLAY): Promise<Ponderous> {
     }))(him);
     return {
       ...rest, him: kept, deck: [...deck].sort(), pile: [...pile].sort(),
-      late: late.filter((q) => !q.from), untold: late.filter((q) => q.from).map((q) => q.kind).sort(),
+      late: late.filter((q) => !q.from), ...(late.some((q) => q.from) && (({ drawn, hidden }) => ({ drawn: drawn.map(({ kind, from }) => [kind, from]), hidden }))(untold(s))),
       foes: foes.map((f) => (C.FOES[f.kind]!.lays && !f.aims ? { ...f, count: 0, to: f.to && { ...f.to, count: 0 } } : f)),
     };
   }
