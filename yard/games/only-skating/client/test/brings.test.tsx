@@ -211,6 +211,9 @@ describe("on a slim card", () => {
     const plate = { left: 20, top: 22, right: 44, bottom: 47 };
     expect(pieceLies({ ...on, others: [plate] })).toEqual({ left: 11, top: 6, px: 16 });
   });
+  it("leaves the wheel to be read", () => {
+    expect(pieceLies({ ...on, h: 1.4, others: [] })).toEqual({ left: 13, top: 6, px: 15 });
+  });
   // Regression (all cards side by side, 2026-12-24): in a phone's full hand the star that stood here lay on the cards that Blindside takes.
   it("goes beside the wheel where what the card takes stands over that", () => {
     const at = pieceLies({ ...on, others: [over] });

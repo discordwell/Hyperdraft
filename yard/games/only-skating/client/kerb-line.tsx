@@ -520,7 +520,7 @@ function Brought(props: { readonly from: number; readonly cards: readonly (Piece
   return (
     <span aria-hidden="true" data-brought="">
       <TimesPlate says={says} px={first} attrs={{ "data-brought-from": props.from }} style={stands(-groundWide(says) * first - 4)} />
-      {props.cards.map((c, i) => c !== undefined && <PieceMark key={i} adds={c.adds} bare={bare} px={px} attrs={{ "data-brought-by": c.adds }} style={stands(props.at(i) + (props.wide(i) - pieceBox(c.adds, [], bare).w * px) / 2)} />)}
+      {props.cards.map((c, i) => c !== undefined && <PieceMark key={i} adds={c.adds} bare={bare} px={px} attrs={{ "data-brought-by": c.adds, "data-tip-clear": "" }} style={stands(props.at(i) + (props.wide(i) - pieceBox(c.adds, [], bare).w * px) / 2)} />)}
     </span>
   );
 }

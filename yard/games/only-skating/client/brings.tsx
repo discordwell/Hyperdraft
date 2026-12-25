@@ -18,27 +18,34 @@ const SIZE = { desk: { k: 1.1, least: 17, in: 5 }, phone: { k: 0.72, least: 11, 
 /** The four signs with no number under them (nobody can know it, or it is none): the letters they are a share of, so that they are as large as a piece. */
 const ALONE = 44;
 
+/** Narrower than this, over a number with four signs on it nothing of the wheel would be seen: they hang under it, beside the wheel. */
+const SLIM = 60;
+
 type Box = { readonly left: number; readonly top: number; readonly right: number; readonly bottom: number };
 /**
  * Where it lies on a card: from the corner under the cut (`right`, `top`), as large as it may be without going over the
- * picture's foot, past its other side (`left`) or over what else lies there: the plate of a card of two signs, and what a
- * card takes. `w`, `h`: how large it is, in shares of its size. Where even the least of it lies on what the card takes, it
+ * picture's foot, past its other side (`left`) or over what else lies there: the wheel, the plate of a card of two signs, and
+ * what a card takes. `w`, `h`: how large it is, in shares of its size. Where even the least of it lies on what the card takes, it
  * goes under that, beside the wheel. Regression (all cards side by side, 2026-12-24): in a phone's full hand the star that
  * stood here lay on what Blindside takes, and neither could be read.
  */
 export function pieceLies(on: { readonly left: number; readonly right: number; readonly top: number; readonly foot: number; readonly w: number; readonly h: number; readonly px: number; readonly least: number; readonly wheel: Box | null; readonly others: readonly Box[] }): { readonly left: number; readonly top: number; readonly px: number } {
   const { left, right, top, foot, w, h, wheel, others } = on, holds = (wide: number, high: number): number => Math.min(on.px, wide / w, high / h);
-  const over = (px: number): readonly Box[] => others.filter((o) => o.right > right - w * px && o.left < right && o.bottom > top && o.top < top + h * px);
+  const over = (px: number): readonly Box[] => [...(wheel === null ? [] : [wheel]), ...others].filter((o) => o.right > right - w * px && o.left < right && o.bottom > top && o.top < top + h * px);
   const most = holds(right - left, foot - top);
   let px = most;
   while (px > on.least && over(px).length > 0) px -= 0.5;
   const hit = over(px);
   if (hit.length === 0) return { left: right - w * px, top, px };
-  const under = Math.max(...hit.map((o) => o.bottom)), small = holds(right - Math.max(left, wheel?.right ?? left), foot - under);
+  const marks = hit.filter((o) => o !== wheel);
+  if (marks.length === 0) return { left: right - w * px, top, px };
+  const under = Math.max(...marks.map((o) => o.bottom)), small = holds(right - Math.max(left, wheel?.right ?? left), foot - under);
   // No room there either: it is read where it is, and nothing else is as large.
   if (small * h < 8) return { left: right - w * most, top, px: most };
   return { left: right - w * small, top: foot - h * small, px: small };
 }
+
+const OUTLINE = "0 2px 3px rgba(9,11,16,.7), 0 0 0 1.5px var(--game-ink)";
 
 /** What its words say: how much, and of what that is. */
 const words = (b: Bring): string =>
@@ -46,8 +53,9 @@ const words = (b: Bring): string =>
 
 /** `w`: how wide the card is; `inSight`: how much of that the next one leaves; `top`: where the card's own top is in its place; `cut`: the kinds it is cut by, for its corner. */
 export function Brings(props: { readonly bring: Bring | undefined; readonly w: number; readonly inSight?: number | undefined; readonly top: number; readonly cut: readonly Kind[]; readonly phone?: boolean }) {
-  const b = props.bring ?? { piece: null, four: [] }, adds = b.piece?.adds ?? 0, says = pieceSays(adds), box = pieceBox(adds, b.four);
+  const b = props.bring ?? { piece: null, four: [] }, adds = b.piece?.adds ?? 0, says = pieceSays(adds);
   const at = SIZE[props.phone === true ? "phone" : "desk"], right = Math.min(props.w, props.inSight ?? props.w) - at.in;
+  const hangs = right < SLIM && adds !== 0 && b.four.length === 1, box = pieceBox(adds, hangs ? [] : b.four);
   const px = Math.min((adds === 0 ? ALONE : piecePx(adds)) * at.k, (right - at.in) / Math.max(box.w, 0.1)), wide = box.w * px;
   // Under the cut, where its edge comes down furthest over it.
   const top = props.top + Math.max(...[0, 0.25, 0.5, 0.75, 1].map((s) => cutAt(props.cut, (right - wide * s) / props.w))) * props.w + at.in;
@@ -74,7 +82,8 @@ export function Brings(props: { readonly bring: Bring | undefined; readonly w: n
       px={`${px}px`}
       anew={b.anew === true}
       attrs={{ ...tip, ref: undefined, role: "img", "aria-label": `${adds === 0 ? "" : `${says}. `}${words(b)}`, "data-brings": adds, ...(b.four.length > 0 ? { "data-leap": b.four.join(" ") } : {}), ...(b.anew === true ? { "data-anew": "" } : {}) }}
-      style={{ position: "absolute", left: right - wide, top, zIndex: 2, boxShadow: "0 2px 3px rgba(9,11,16,.7), 0 0 0 1.5px var(--game-ink)" }}
+      style={{ position: "absolute", left: right - wide, top, zIndex: 2, boxShadow: OUTLINE }}
+      hangs={hangs ? { boxShadow: OUTLINE } : undefined}
     />
   );
 }
