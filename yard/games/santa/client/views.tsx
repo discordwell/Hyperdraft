@@ -10,7 +10,6 @@ import type { CardFaceView, CardId, FenceView, Observation } from "../../../pack
 import { onMap, relicsOffered } from "../../../packages/core/src/index.ts";
 import { game } from "../content/index.ts";
 import type { ActionKey, Legal, Rect, Route, StageScene, ViewProps, Views } from "../../../packages/shell/src/game.ts";
-import { EndingParts } from "../../../packages/shell/src/app/Ending.tsx";
 import { SCENE_OVER } from "../../../packages/shell/src/page.ts";
 import { levelOf } from "../../../packages/shell/src/stage/level.ts";
 import type { ScenePicture } from "../../../packages/shell/src/ui/Frame.tsx";
@@ -35,11 +34,13 @@ import { DeskPage, deskOf, firstOf, sleeperOf } from "./desk.tsx";
 import { EventPage, eventOf } from "./event.tsx";
 import { Fight, Held, endTurnKey, framedOf } from "./fight.tsx";
 import { AheadRow, BehindItem, DigGrid, layerOf, stopsOpen } from "./grid.tsx";
+import { DawnPage } from "./dawn.tsx";
 import { moves } from "./ink.tsx";
 import { nightOf } from "./people.ts";
 import { HourBack, MachinePage, PassPage, TablePage } from "./places.tsx";
 import { TitlePage } from "./ridge.tsx";
 import { Roofs } from "./roofs.tsx";
+import { StablePage, isStable } from "./stable.tsx";
 import { BAR_H, HERO, encounterOf, enemyId, faceOf, layoutOf, weightOf } from "./table.tsx";
 
 type Props = ViewProps<Shape>;
@@ -235,6 +236,7 @@ function Reward(props: Dressed) {
   const keep = (relic: string) => legal.find((l) => l.action.t === "takeRelic" && l.action.relic === relic)?.key ?? null;
   const choice = o?.screen.view === "reward" ? o.screen.choice : null;
   const relics = choice === null ? [] : relicsOffered(choice);
+  if (isStable(relics)) return <><StablePage {...placeAt(props)} moves={moves(levelOf(props.model.shell.settings.motion))} of={relics.map((r) => ({ id: r.relic, name: r.name, text: r.text, key: keep(r.relic) }))} none={legal.find((l) => l.action.t === "leaveRelic")?.key ?? null} again={nightOf(o).pulls !== null} /><Bar {...props} /></>;
   const now = sleeperOf(props.model), here = o?.run.map?.at ?? null, lit = now === null, after = here === null ? null : nightOf(o).at(here);
   const at = now ?? (after === null ? null : { who: after, sack: 0 }), skip = legal.find((l) => l.action.t === "skipCard" || l.action.t === "leaveRelic")?.key ?? null;
   if (at !== null && choice !== null && (choice.choice === "card" || relics.length > 0))
@@ -379,18 +381,10 @@ function Event(props: Dressed) {
   return at === null ? null : <><EventPage at={at} {...placeAt(props)} /><Bar {...props} /></>;
 }
 
-/** What beat him, his wins in a row, one control for the next run and the way to the title: the shell's parts (app/Ending.tsx). */
+/** The end: the windows of everybody who got one, and on his list what beat him, the next run and the way to the title (app/Ending.tsx). */
 function Ending(props: Dressed) {
   const o = pageObs(props.model);
-  const won = o?.screen.view === "over" && o.screen.result === "won";
-  return (
-    <Body region="ending" window={windowOf(props)}>
-      <div className="row" style={{ alignSelf: "stretch", flex: "1 1 0", minHeight: 0, flexWrap: "nowrap", alignItems: "center", justifyContent: "center", gap: 48 }}>
-        <EndingParts title={won ? "You won" : "You lost"} />
-        <CardsBeside zone="ended" cards={(o?.run.deck ?? []).map((c) => ({ face: faceOf(c) }))} />
-      </div>
-    </Body>
-  );
+  return <DawnPage {...placeAt(props)} won={o?.screen.view === "over" && o.screen.result === "won"} gave={nightOf(o).gave} />;
 }
 
 /** A pile's cards, opened over the fight: the discards, or the cards still to come in no order. */

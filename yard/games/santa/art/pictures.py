@@ -2,7 +2,7 @@
 
 Figures, cut out (art-runs/yard-santa/cut): trimmed to what is painted and made as large as the page draws them on a sharp screen, all poses of one
 figure at one scale, so that the stage can lay one in the other's place. Rooms (art-runs/yard-santa/rooms) and whole places (PLACES, desks,
-events): as wide as a page. Writes client/painted/*.webp and client/painted.ts, which names each. Run it again when a picture comes or changes:
+places): as wide as a page. Writes client/painted/*.webp and client/painted.ts, which names each. Run it again when a picture comes or changes:
 what is painted already and not in this checkout's art run (cut/ is in no checkout) stays as it is.
 """
 import json, re
@@ -22,7 +22,12 @@ SCALE = 0.5
 SAME = {}
 
 # Whole places by their name in the client. The first desk painted stands for Ingrid's till hers comes; the small Krampus walks on the map.
-PLACES = {"ridge": "asks/key/ridge.webp", "desk.ingrid": "key/desk.webp", "pass": "rooms/pass.webp"}
+PLACES = {"ridge": "asks/key/ridge.webp", "desk.ingrid": "key/desk.webp"}
+# The orders' names for two events that the rules call otherwise, and the places that are no event; every other place is the event of its name.
+EVENT = {"secret": "box", "drawer": "later"}
+def place(stem):
+    m = re.fullmatch(r"(shop|rest|hands)-(\d)", stem)
+    return f"{m[1]}.{m[2]}" if m else stem if stem in ("won", "lost", "lastroof", "stable") else f"event.{EVENT.get(stem, stem)}"
 
 # Where a figure stands, where what touches the floor first is no foot of its weight (a leg stretched out, a chain): it leans and turns about this.
 STANDS = {"heisenbug": 0.62, "leak": 0.5, "watchdog": 0.33, "daemon": 0.55}
@@ -76,7 +81,7 @@ def main():
     if (RUN / "cut/krampus.png").exists():
         im = Image.open(RUN / "cut/krampus.png").convert("RGBA"); im = im.crop(im.getchannel("A").point(lambda a: 255 if a > 12 else 0).getbbox())
         rows["krampus.small"] = im.resize((round(im.width * 460 / im.height), 460), Image.LANCZOS)
-    places = {k: RUN / f for k, f in PLACES.items()} | {f"{d[:-1]}.{p.stem}": p for d in ("desks", "events") for e in ("png", "webp") for p in sorted((RUN / d).glob(f"*.{e}"))}
+    places = {k: RUN / f for k, f in PLACES.items()} | {(place(p.stem) if d == "places" else f"desk.{p.stem}"): p for d in ("desks", "places") for e in ("png", "webp") for p in sorted((RUN / d).glob(f"*.{e}"))}
     for k, p in places.items():
         if p.exists(): im = Image.open(p).convert("RGB"); im.thumbnail((1920, 1920), Image.LANCZOS); rows[k] = im
     for k, im in rows.items(): im.save(OUT / f"{k}.webp", quality=80 if k in places else 84, method=6)
