@@ -399,6 +399,13 @@ export type Act = {
 /** A blow to come, on the stage's clock: on whom, when it lands, its hit's window and the pause it holds. */
 export type Landing = { readonly who: FigureId; readonly t: number; readonly dur: number; readonly pause: number };
 
+/**
+ * Whose figure an art's key says, without how it stands (the words behind a `+`, for a stage whose figures stand another way
+ * and are not built anew: cinema/scene.tsx `Cast.becomes`). Regression (filmed, 2026-12-24): a man who had been set for a
+ * blow counted as another figure once he was not, so he ran into the cage drawn at a third of his size from the first frame.
+ */
+export const figureIn = (art: string): string => art.split("+")[0]!;
+
 /** Where a figure stands, as `Act.to` is reckoned from it: its feet and its height, in px. */
 type Spot = { readonly x: number; readonly y: number; readonly tall: number };
 
@@ -717,8 +724,6 @@ export type DirectorEnv = {
   stays?(who: FigureId): boolean;
   /** How long it takes to get up again from there by itself, ms, or null for as long as any other. */
   rises?(who: FigureId): number | null;
-  /** Whether what is drawn as `who` goes on by the key `art`: the same figure standing another way. Absent: another key is another figure. */
-  same?(who: FigureId, art: string): boolean;
   /** A figure goes on as `who` (StageFigure.was): what is drawn of `was` is its drawing from here. Absent: drawn anew. */
   renamed?(was: FigureId, who: FigureId): void;
 };
@@ -1201,7 +1206,7 @@ export class Director {
       else r.value.to(t, beat.brighten, r.bright, ease.inOut);
     }
     if (!playing) this.turnTo(r, f.turned === true, t);
-    const swaps = this.another(r, was), swap = this.swapAt(t), hair = HAIR_PX * this.scale();
+    const swaps = figureIn(r.art) !== figureIn(was), swap = this.swapAt(t), hair = HAIR_PX * this.scale();
     const lower = Math.abs(r.feetY - y), taller = swaps ? 0 : Math.abs(r.height - f.height);
     if (r.looks.goes === "at once" && swap === null && r.leaveAt === null) {
       // What it was doing it did where it stood.
@@ -1265,15 +1270,6 @@ export class Director {
   }
 
   /**
-   * Whether another figure stands there than the one drawn by the key `was`, so that nothing of that one's size is kept.
-   * Regression (filmed in one game, 2026-12-24): one whose key says how it stands put its readiness down as it ran, and was
-   * less than half as tall in one frame, before its first step.
-   */
-  private another(r: Rig, was: string): boolean {
-    return r.art !== was && this.env.same?.(r.who, r.art) !== true;
-  }
-
-  /**
    * A figure that rides on another (StageFigure.rides): it stands where the scene puts it on its carrier, at once, and
    * every move of the carrier carries it (`sampleOf`), so it never walks in or across on its own. One that stood on the
    * ground climbs on (`climb`), once the blow it leaves with has landed.
@@ -1298,7 +1294,7 @@ export class Director {
     const climbs = moves && r.rides === null;
     r.boards = climbs && playing && r.coil !== null && r.coil.blow > t ? f : null;
     if (r.boards !== null) return;
-    if (moves && !this.another(r, was) && Math.abs(r.height - f.height) > 0.5) this.resized.set(r, (r.height * r.grow.at(t)) / Math.max(1, f.height));
+    if (moves && figureIn(r.art) === figureIn(was) && Math.abs(r.height - f.height) > 0.5) this.resized.set(r, (r.height * r.grow.at(t)) / Math.max(1, f.height));
     r.rides = f.rides ?? null;
     if (!fresh) this.rimTo(r, f.dark, t);
     if (!fresh && !playing) this.turnTo(r, f.turned === true, t);
