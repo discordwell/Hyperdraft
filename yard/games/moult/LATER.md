@@ -8,7 +8,7 @@ Shell in place of 55. It still ended 18. So its numbers are not the reason. Watc
 anything else about it is changed.
 
 **On Hard no first run is won yet.** The aim is about 4 of 100. On 2026-12-25 it was 0 of 98 in each of six counts, with softer rooms, a softer Loy and
-once with 3 health back after every won fight, while the strongest player went from 19 of 96 to STRONG. So less of everything is not the way: it helps
+once with 3 health back after every won fight, while the strongest player went from 19 of 96 to 30 of the first 84. So less of everything is not the way: it helps
 who does not need it. The point below is the likelier one.
 
 **A first run goes round shell and shed half as often as the strongest player.** Both moult first on the same turn. Then the first run moults 2.0

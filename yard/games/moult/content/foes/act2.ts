@@ -107,33 +107,33 @@ export const beasts2: EnemyDef[] = [
 
   // ---- bosses ----
   beast("number_nine", "Number Nine", {
-    acts, hp: 500, role: "boss",
+    acts, hp: 580, role: "boss",
     moves: [move("drags", "Drags you in", "hook", strikes(7, 2)), move("shut", "Strikes through the gap", "bite", does("behind"), aside(5)), move("comes", "Comes out", "bite", strikes(4, 3)), move("fangs", "Fangs", "bite", strikes(6, 5))],
     lunge: move("lunge", "Out at you", "bite", strikes(5, 4)),
     rules: [{ is: "door", on: "shut", each: 4, gap: 3 }, { is: "strikesFirst", name: TURN, deed: "it has used its Fangs", till: ["fangs"] }], grows: { drags: 3, comes: 2, fangs: 2, lunge: 2 },
   }),
   beast("robber", "The Robber", {
-    acts, hp: 490, role: "boss",
+    acts, hp: 570, role: "boss",
     moves: [move("pinch", "Pinch", "hook", strikes(6, 2)), move("climbs", "Climbs", null, winds(), does("snatches")), move("drops", "Drops on you", "club", over(11), over(11)), move("pinches", "Pinch", "hook", strikes(5, 3))],
     lunge: move("lunge", "Reaches down", "hook", strikes(5, 4)),
     rules: [{ is: "robs", each: 3, drops: 80 }], grows: { pinch: 3, drops: 4, pinches: 2, lunge: 2 },
   }),
   beast("victualler", "The Victualler", {
-    acts, hp: 480, role: "boss",
+    acts, hp: 560, role: "boss",
     moves: [move("ladle", "Ladle", "club", strikes(6, 3)), move("rakes", "Rakes the fire", "bite", aside(4, PAST), does("rakes", 2)), move("cleaver", "Cleaver", "hatchet", strikes(9, 3)), move("skewers", "Skewers", "knife", strikes(4, 5))],
     put: [move("eats", "Sits down to eat", "hook", past(30))],
     lunge: move("lunge", "Prods you", "hook", strikes(5, 4)),
     rules: [{ is: "cooks", at: 8, per: 10, eats: 30 }], grows: { ladle: 2, cleaver: 3, skewers: 2, lunge: 2 },
   }),
   beast("upholsterer", "The Upholsterer", {
-    acts, hp: 460, role: "boss",
+    acts, hp: 530, role: "boss",
     // Much, little and what is between: neither no Shell nor all of it does for the three.
     moves: [move("cuts", "Cuts a piece", "knife", strikes(7, 2), does("names", 14)), move("folds", "Folds it round you", "hook", strikes(5, 3), does("names", 4)), move("tacks", "Tacks it down", "bite", strikes(4, 5), does("names", 10))],
     lunge: move("lunge", "Pins you", "bite", strikes(5, 4), does("names", 10)),
     rules: [{ is: "measures" }], grows: { cuts: 2, folds: 2, tacks: 1, lunge: 1 },
   }),
   beast("porter", "The Porter", {
-    acts, hp: 390, role: "boss",
+    acts, hp: 450, role: "boss",
     moves: [move("nips", "Nips", "hook", strikes(5, 3)), move("sets", "Sets a trunk down on you", "club", strikes(13)), move("backs", "Backs into you", "club", strikes(4, 4))],
     lunge: move("lunge", "Reaches for you", "hook", strikes(5, 4)),
     rules: [{ is: "carries", each: 30 }], grows: { nips: 2, sets: 4, backs: 1, lunge: 1 },
@@ -182,7 +182,7 @@ export const fights2: CaseDef[] = [
    * On Hard somebody comes in on a hard fight here and in the King, 2026-12-24 and -25. Alone they left a good deck all its health four times in
    * five, for a card a turn holds one foe in its place, and so it came by its relics for nothing. Who comes was tried on forty decks: whoever wants what
    * the other punishes. The Queue is enough by itself, and somebody at the Death-watch or at Number Nine's door ended poor decks and cost good ones little.
-   * Until 2026-12-25 somebody came in on three of the bosses too, and all five hit a sixth harder with a sixth more health: they ended 21 of the 50 first
+   * Until 2026-12-25 somebody came in on three of the bosses too, and all five hit a sixth harder: they ended 21 of the 50 first
    * runs that met them on Hard, and none of the strongest player's 67, who lost 2 to 6 health there.
    */
   // The bang is double where the fist breaks her Shell, and the Dubber undoes it for him. The beetle that came in until 2026-12-25 cost a good
