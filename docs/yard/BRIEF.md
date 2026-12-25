@@ -5974,3 +5974,10 @@ And of the pictures (caramel fur, horns, turquoise hoodie):
 - One he carries is not met as a foe, one he has caged is not offered, unless there are several of it.
 - The class, for this game: what is true of a thing in the lore is true of it in the rules, and the
   page does not point at it.
+- In the code every trophy that is an SCP carries its number on its definition (`number`, as "SCP-4384").
+
+> The lockers shouldn't have a random key inside of them, it should look more like electronic controlled. If you don't take a SCP trophy in one of the visuals where you see both then, after you make your choice, for like half a second you see bars coming up and caging the unpicked SCP trophy!
+
+- No keys, no padlock: each locker has an electronic lock one sees change as it opens and shuts.
+- Wherever several trophies stand side by side to choose from: once he has chosen (or left them all),
+  bars come up for about half a second and cage every SCP he did not take. Then on.
