@@ -157,6 +157,23 @@ describe("the director", () => {
     expect([1, 2].map((uid) => Number.isFinite(d.rigs.get(uid)!.leaveAt))).toEqual([false, true]);
   });
 
+  it("leaves them all lying where they lie, one beaten after the other: nobody is pushed along the floor into the next one's place", () => {
+    const d = new Director(env);
+    const at = scene([1, 2]);
+    const lying = at.enemies.map((e) => ({ ...e, down: true as const }));
+    d.place({ ...at, enemies: lying }, 0);
+    const lay = [1, 2].map((uid) => look(d, uid, 900).x);
+    d.defeat(1, "fled", 1000);
+    d.place({ ...at, enemies: [{ ...lying[1]!, feet: { x: 1000, y: 344 } }] }, 1016);
+    d.defeat(2, "fled", 1090);
+    d.place({ ...at, enemies: [] }, 1106);
+    for (let t = 1100; t < 4000; t += 50) {
+      d.prune(t);
+      expect([1, 2].map((uid) => look(d, uid, t).x)).toEqual(lay);
+    }
+    expect([1, 2].map((uid) => look(d, uid, 4000).alpha)).toEqual([1, 1]);
+  });
+
   // Regression (2026-12-25): the Pale Crawler slid in from the left behind Augie, stiff on his back and feet first.
   it("brings one who hauls himself out of the dark at the right, head first, pull by pull, wherever his wave comes in", () => {
     const d = new Director({ ...env, painted: () => true });
