@@ -39,7 +39,7 @@ export const freeClinic: Fight = {
       together(
         step("the_donors_list", "The donors' list", [symbols(4, "book", "lens")], { at: 0.24, pose: "book", faces: "left", subject: { thing: "the donors' list on the wall", at: 0.16 } }),
         step("the_cold_room", "The cold room", [symbols(4, "lens", "key")], { at: 0.3, pose: "lens" }),
-        step("out_the_back", "Out the back", [symbols(4, "key", "boot")], { at: 0.36, pose: "key" }),
+        step("out_the_back", "Out the back", [symbols(4, "key", "boot")], { at: 0.36, out: 0.94, pose: "key" }),
       ),
     ],
     optional: null, rival: null, onClose: [], followUps: [],

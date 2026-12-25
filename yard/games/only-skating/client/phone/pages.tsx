@@ -59,6 +59,7 @@ import { PartsForSale, Price, ShopWithDeck, Sold, TakeOutTile, shelfName, shopOf
 import { kerbH } from "../kerb.tsx";
 import { KerbBar } from "../kerb-bar.tsx";
 import { MapOver, mapRoom } from "../map-over.tsx";
+import { useLargest } from "../largest.ts";
 import { cornerSizes, underCorner } from "../margins.ts";
 import { CardBarred } from "../barred.tsx";
 import { unit, unitOf } from "../unit.ts";
@@ -116,6 +117,7 @@ function Page(props: Props & { readonly region: string; /** Its part is the whol
 /** The gods' offer in its column at the page's right (offer.tsx `Offer`): the blessings over one another, and the way past them on the tail under them. */
 function OfferColumn(props: Props & { readonly o: SkateObs; readonly w: number }) {
   const list = useRef<HTMLDivElement>(null);
+  useLargest(list, true);
   const o = props.o, k = unitOf(props.box);
   const offer = { offer: offerOf(o), gods: o.gods, act: o.run.act, deck: deckTricks(o) };
   const column = (look: (key: string) => void) => (

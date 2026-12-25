@@ -3,7 +3,7 @@
 
 import { afterEach, expect, it, vi } from "vitest";
 import { ENTRIES } from "../src/wiki/entries.ts";
-import { forgetPages, hasPage, setFramed, wantPages } from "../src/wiki/pages.ts";
+import { forgetPages, hasPage, opensPage, setFramed, wantPages } from "../src/wiki/pages.ts";
 
 afterEach(() => {
   forgetPages();
@@ -18,7 +18,10 @@ it("knows the cards and foes of entries that came behind the title", async () =>
   vi.stubGlobal("fetch", async () => new Response(JSON.stringify({ v: 1, game: { id: "g", title: "G" }, cards: [{ id: "wall", name: "Wall", kind: "Skill", rarity: "common", tiers: [{ cost: "1", text: [{ text: "Gain 5." }] }], does: [], words: [] }] })));
   setFramed(true);
   expect(hasPage("c:wall")).toBe(false);
+  // Regression (2026-12-24): a press on what stood on the page did nothing until they were here. The wiki says that it opens.
+  expect(opensPage("c:wall")).toBe(true);
   expect(await ENTRIES.want()).toBe(true);
   wantPages();
   expect(hasPage("c:wall")).toBe(true);
+  expect([opensPage("c:wall"), opensPage("c:door")]).toEqual([true, false]);
 });

@@ -4,6 +4,7 @@ import { createElement } from "react";
 import { beforeAll, expect, it } from "vitest";
 import { noir } from "@yard/content-noir";
 import { StoreContext } from "../../src/shared/app/context.tsx";
+import { trackInput } from "../../src/shared/app/input.ts";
 import { encounterModel } from "../../src/encounter/model.ts";
 import { ScryPanel } from "../../src/encounter/ScryPanel.tsx";
 import { arrangerOf, discard, scryGeometry, slotRect, trayRect } from "../../src/encounter/scry.ts";
@@ -61,4 +62,28 @@ it.each([
   await page.tells(kind, { ...at, ...how });
   await page.tells("pointerup", at);
   expect(arranger.of(p)).toEqual(before);
+});
+
+// Regression (2026-12-24): on an iPhone, where Safari says of a tap's click that a mouse made it, a card tapped went along with
+// the next finger that moved, as it does with a mouse.
+it.each([["mouse", true], ["touch", false]] as const)("a card pressed by %s and clicked, as Safari tells it, goes along: %s", async (by, along) => {
+  const { store } = testStore();
+  store.load(exampleSession(noir, "scry-stacks", 3));
+  store.timeline.finish();
+  const m = encounterModel(store.getSnapshot(), frameAt(1728, 934), store.game.content)!;
+  const p = enc(store).pending!;
+  if (p.choice !== "scryPlace") throw new Error("no scry");
+  const uid = arrangerOf(store).of(p).kept[0];
+  const page = await mounted(createElement(StoreContext.Provider, { value: store }, createElement(ScryPanel, { m })));
+  const { body } = document;
+  const untracked = trackInput({ documentElement: body, addEventListener: body.addEventListener.bind(body), removeEventListener: body.removeEventListener.bind(body) } as unknown as Document);
+  const at = { pointerId: 1, button: 0, buttons: 1, isPrimary: true, clientX: 0, clientY: 0 };
+  await page.point("data-tip-acts", "true", { ...at, pointerType: by });
+  await page.press("data-tip-acts", "true", { ...at, pointerType: by, down: true });
+  await page.tells("pointerup", { ...at, pointerType: by });
+  await page.click({ ...at, pointerType: "mouse", detail: 1 });
+  expect(arrangerOf(store).of(p).picked).toBe(uid);
+  await page.tells("pointermove", { ...at, pointerType: by, clientX: 300, clientY: 300 });
+  expect(page.of("div").some((d) => d["data-scry-held"] !== undefined)).toBe(along);
+  untracked();
 });

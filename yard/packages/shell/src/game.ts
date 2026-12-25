@@ -1550,6 +1550,8 @@ export type CardFace = {
    * its explanation says this (2026-12-23, as asked: held, a card told all but its number). Absent: `first` and `text`.
    */
   readonly said?: string;
+  /** The sentences of `text` that would come to nothing, were it played now: they stand where they are, faint. A number the game set into one is no part of it here. */
+  readonly idle?: readonly string[];
   /** What `first` says comes to nothing now (a foe keeps the hit): its number stands where it was, struck through. */
   readonly stopped?: true;
   /** Its type word, for the frame's shape and its tooltip. */
@@ -1600,8 +1602,8 @@ export type CardFace = {
   readonly pinned?: string;
 };
 
-/** One icon with its number, an icon alone, or a number or sign alone. */
-export type CardMark = { readonly glyph?: string; readonly text?: string };
+/** One icon with its number, an icon alone, or a number or sign alone; `faint` where it would come to nothing now. */
+export type CardMark = { readonly glyph?: string; readonly text?: string; readonly faint?: true };
 
 /** A part of a card's words (`CardSlots.sides`): "Play", ": ", "Deal 6 damage." */
 export type CardSide = { readonly name: string; readonly mark: string; readonly text: string };
@@ -1739,6 +1741,8 @@ export type IntentChip = {
   readonly idle?: true;
   /** It will not come: it is gray, and a line goes through it. */
   readonly misses?: true;
+  /** Its number is what a card looked at would make of it, and not so yet. */
+  readonly would?: true;
 };
 
 export type Intent = {
