@@ -388,9 +388,10 @@ describe("A Cell for Two", () => {
     expect(pairs(s)).toEqual(["leftOver", "paired", "paired"]);
   });
 
+  // The D-Class run in behind one another, so of three the one that goes first is paired by the next.
   it("a loose thing says what it would push with as the next one in", () => {
     const pushes = (n: number): readonly (readonly [number, string | undefined])[] => cage(caged("moths", n, 0)).things.filter((x) => !x.inCage).map((x) => [x.push, x.pair]);
-    expect(pushes(0)).toEqual([[own * 2, "leftOver"], [own * 2, "leftOver"], [own * 2, "leftOver"]]);
+    expect(pushes(0)).toEqual([[0, "paired"], [0, "paired"], [0, "paired"]]);
     expect(pushes(1)).toEqual([[0, "paired"], [0, "paired"]]);
     expect(pushes(2)).toEqual([[own * 2, "leftOver"]]);
   });

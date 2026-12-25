@@ -158,7 +158,7 @@ describe("a card's words, read from its operations", () => {
     expect(marks.map((m) => says[m])).toEqual([
       "Every Loud lands on it one more time, until a door shuts on it.",
       "Its hits are a quarter softer until a door shuts on it.",
-      "Each Chill frightens its thing 1 every turn, with your first card. They stay until a door shuts on it.",
+      "Each Chill frightens its thing 1 every turn, with your first card, even the one that gave it. They stay until a door shuts on it.",
       "A thing holding a prize loses its next move.",
     ]);
   });

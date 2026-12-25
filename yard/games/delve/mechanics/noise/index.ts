@@ -538,6 +538,8 @@ export type NoiseView = {
   readonly told: readonly (ArrivalView & { readonly turns: number; readonly waited?: WaitRoom; readonly low?: { readonly foe: number; readonly hp: number } })[];
   /** She has thrown them a bone: how many times as hard who the noise brings hits the front foe in her place, and those of them who stand. Absent: not in this fight. */
   readonly bone?: { readonly times: number; readonly foes: readonly number[] };
+  /** Those standing whom her noise woke, who gain Rise once only they stand (`bolderAlone`). Absent: nobody, or she has thrown them a bone and they leave then. */
+  readonly woken?: readonly number[];
   /** Whom she has dropped down a hole in this fight, as each stands in her next one. Absent: nobody. */
   readonly down?: readonly ArrivalView[];
   /** He who waited with the boss and stepped in during this turn's Work. */
@@ -986,6 +988,8 @@ export const noise: Mechanic = {
     const next = emptied(es, n) ? null : at(arrivalLevel(es.game, es.run, n.level0 + wakingMark(es, n)));
     const fresh = next === null || fromAct <= 0 ? null : at(arrivalLevel(es.game, es.run, n.level0 - fromAct + wakingMark(es, n)));
     const deaf = deafTo(es, t, n.digs ?? 0);
+    const woke = wokeHere(n);
+    const woken = n.bone === undefined ? es.enc.enemies.flatMap((e) => (woke.has(e.uid) ? [e.uid as number] : [])) : [];
     const view: NoiseView = {
       rings: Math.floor((n.heard % markUnits(t)) / t.unit),
       heard: (n.heard % markUnits(t)) / t.unit,
@@ -1002,6 +1006,7 @@ export const noise: Mechanic = {
       told: n.told.map((x) => ({ ...arrivalView(es.game, es.run, x), turns: Math.max(1, comesAt(x) - es.enc.turn), ...(x.waited === undefined ? {} : { waited: x.waited }), ...lowView(es, x) })),
       forward: n.forward?.turn === es.enc.turn ? n.forward.uid : null,
       ...(n.bone === undefined ? {} : { bone: { times: n.bone, foes: es.enc.enemies.flatMap((e) => (turnedTimes(es, e.uid) > 0 ? [e.uid as number] : [])) } }),
+      ...(woken.length === 0 ? {} : { woken }),
       ...(n.down === undefined ? {} : { down: n.down.map((d) => downView(es.game, es.run, d)) }),
       ahead: leadsOn(es, n) ? THE_BOSS : null,
       joins: goesOn(es, n).map((x, k, on) => {

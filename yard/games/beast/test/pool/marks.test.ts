@@ -9,7 +9,7 @@ import { describe, expect, it } from "vitest";
 import { cardFaults, plays, says, trophyRuleFaults, wordsOf } from "./kit.ts";
 import { fateWords, openingsOf } from "../../../../packages/lint/src/look-alike.ts";
 import type { CardUid, EnemyUid, Game, StatusDef } from "../../../../packages/core/src/index.ts";
-import { cardId } from "../../../../packages/core/src/index.ts";
+import { addEnemy, cardId } from "../../../../packages/core/src/index.ts";
 import { game } from "../../content/index.ts";
 import { BAG, CORNERED, COUNTED, STARSTRUCK } from "../../content/keys.ts";
 import { ANSWERS, STATUSES, answersTo, statusTable } from "../../content/statuses.ts";
@@ -23,6 +23,8 @@ import { cageCardText } from "../../mechanics/cage/words.ts";
 import type { CagePort, CardInfo } from "../../mechanics/types.ts";
 import { POOL_WORDS, key } from "../../mechanics/types.ts";
 import { cageIn, deckOf, edit, endTurn, fightOf, fixture, play, putIn, read, stacksOn, thingAt, toHand } from "../helpers/cage-fixture.ts";
+import type { FoeFight } from "../helpers/foe-fight.ts";
+import { foeFight, lineOf, playIn } from "../helpers/foe-fight.ts";
 import type { Room, ThingSpec } from "../helpers/fake-room.ts";
 import { ctxOf, fakeRoom } from "../helpers/fake-room.ts";
 
@@ -102,6 +104,15 @@ describe("Jittery (synthesis 7): each card aimed at it frightens it that much mo
     const r = room([{ nerve: 20, push: 3 }, { nerve: 20, push: 3 }, { nerve: 8, push: 3, fright: 8 }], { inside: [3] });
     playOn(r, "musical_chairs", null);
     expect([1, 2, 3].map((u) => jitteryOn(r.s, u))).toEqual([3, 3, 0]);
+  });
+
+  // Regression (a reader, 2026-12-25): its card says "this fight, loose things take 3 more Fright when aimed at", and the Doorman, who came in after it, took no more.
+  it("holds for whoever is loose only later: one who comes in, and one who gets out of the cage", () => {
+    const before = foeFight(["monitor", { key: "monitor", in: true }], ["musical_chairs", "surprise"]), f = playIn(before, 0);
+    const surprised = (x: FoeFight): number => lineOf(playIn({ ...x, s: edit(x.s, (_es, c) => void (c.inCage = []), x.game) }, 1, 1), 1).fright;
+    expect(surprised(f) - surprised(before)).toBe(3);
+    const came = edit(f.s, (es) => void addEnemy(es, es.enc.enemies[0]!.enemy, { origin: es.enc.enemies[0]!.origin, cast: null, ownStep: null, from: null }), f.game);
+    expect(read(came, f.game).enc.enemies.map((e) => jitteryOn(cageIn(came, f.game), e.uid))).toEqual([3, 0, 3]);
   });
 
   it("its count reads and sets each thing's stacks", () => {

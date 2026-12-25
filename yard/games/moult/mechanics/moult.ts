@@ -765,7 +765,7 @@ const DOES: { readonly [K in Does | "fallOn" | "fallOnAll"]: (es: EncSim, s: Fig
   jabAll: (es, _s, n, ctx) => foes(es).forEach((uid) => blow(es, ctx, uid, n)),
   smell: (es, s) => turn(es, s, turners(es), "goes for you."),
   again: (_es, s, n) => void (s.again += n),
-  anyAgain: (_es, s) => void (s.anyAgain = 1),
+  anyAgain: (_es, s) => void (s.anyAgain += 1),
   size: (_es, s, n) => void (s.size = n),
   twice: (_es, s, n) => void (s.twice += n),
   mightGone: (es) => changeStacks(es, PLAYER, "grit", -es.enc.player.statuses.grit),

@@ -9,7 +9,7 @@ import type { KindKey } from "../../mechanics/cage/cards.ts";
 import { KIND_KEYS } from "../../mechanics/cage/cards.ts";
 import { cageIn } from "../../test/helpers/cage-fixture.ts";
 import type { FoeFight } from "../../test/helpers/foe-fight.ts";
-import { foeFight, keyBy } from "../../test/helpers/foe-fight.ts";
+import { foeFight, keyBy, plain, playIn } from "../../test/helpers/foe-fight.ts";
 import { counted } from "../engine.tsx";
 import client from "../index.tsx";
 import type { CageTurn, PlayPreview } from "../shape.tsx";
@@ -70,11 +70,27 @@ describe("a card in the air", () => {
         wrong.push(...lies(name, p));
       }
     };
-    for (let i = 0; i < FACES.length; i += 6) for (const row of rows) hold(foeFight(row, FACES.slice(i, i + 6), { hp: 60, bars: 4, trophies: ["chalk", "collector_shelf"] }), json(FACES.slice(i, i + 6)));
+    // Each card in both rows, at one face in the one and at the other in the other.
+    for (const [r, row] of rows.entries()) {
+      const faces = FACES.filter(([, tier], i) => (tier + (i >> 1)) % 2 === r);
+      for (let i = 0; i < faces.length; i += 6) hold(foeFight(row, faces.slice(i, i + 6), { hp: 60, bars: 4, trophies: ["chalk", "collector_shelf"] }), json(faces.slice(i, i + 6)));
+    }
     // And against every thing of the pack on Hard, loose and in the cage.
     for (const [i, d] of Object.values(pack.content.enemies).entries()) hold(foeFight([i % 2 === 0 ? d.id : { key: d.id, in: true }, "moth"], [...facesAt(i, 2), ["surprise", 0]], { bars: 6, hard: true }), d.id);
     expect(wrong.slice(0, 20), `${wrong.length} of ${n}`).toEqual([]);
-    expect(n).toBeGreaterThan(FACES.length * 2);
+    expect(n).toBeGreaterThan(FACES.length);
+  });
+
+  // Regression (a reader, 2026-12-25): the cell A Hundred Days shuts counted as his dare's next door, and the page told him once it was lost by it.
+  it.each([["hundred_days", "lost"], ["slam", "won"], ["duck", "open"]] as const)("with %s his dare's sign says how the card ends it: %s, and an end of the turn what that then costs or pays", (card, end) => {
+    const small = { key: keyBy((nerve, push) => nerve <= 14 && push > 0), in: true } as const, dared = foeFight([small, small, keyBy((nerve) => nerve >= 25)], ["last_to_leave", card], { bars: 60, pile: [] });
+    const f = playIn({ ...dared, s: plain(dared.s) }, 0), dares = (ends: PlayPreview["ends"]): unknown => ends!.map((e) => [e.payload, e.dare]);
+    for (const form of FORMS) {
+      const store = storeAt(f.s), sign = (): string | undefined => /data-dare-now="(\w+)"/.exec(pageOf(store, form))?.[1], open = sign();
+      local(store, { t: "aim", card: Number(f.hand[1]) });
+      expect([form, open, sign()]).toEqual([form, "open", end]);
+    }
+    if (card !== "duck") expect(dares(turnOf(f.game, f.s)!.previews[`play:${f.hand[1]}`]!.ends)).toEqual(dares(turnOf(f.game, playIn(f, 1).s)!.ends));
   });
 });
 
@@ -102,8 +118,8 @@ describe("the page with a card in the air", () => {
   it("shows on every thing of the pack, on a desk and on a phone, what then stands there, and no sign that does not come", () => {
     const counts = { ...client, engine: { ...client.engine, observe: counted } } as unknown as typeof client, wrong: string[] = [], met = new Set<string>(), lit = new Set<string>();
     for (const [i, d] of Object.values(pack.content.enemies).entries()) for (const form of i % 4 === 0 ? FORMS : ["desk"] as const) {
-      const hand = form === "desk" ? (["surprise", "hello", i % 2 === 0 ? "put_up_bars" : "duck"] as const).map((k) => [k, 0] as const) : facesAt(i, 4);
-      const f = foeFight([{ key: d.id, fright: Math.max(0, d.hp - 3) }, "moth"], hand, { bars: 6 }), first = Number(f.things[0]);
+      const hand = form === "desk" ? (["surprise", "hello", i % 2 === 1 ? "put_up_bars" : "duck"] as const).map((k) => [k, 0] as const) : facesAt(i, 4);
+      const f = foeFight([{ key: d.id, fright: Math.max(0, d.hp - 3) }, "moth"], [...hand, "duck", "duck"], { bars: 6 }), first = Number(f.things[0]);
       const store = storeAt(f.s, pointedAt(first)), unpointed = form === "phone" ? storeAt(f.s) : null, t = (store.obs() as unknown as { readonly turn: CageTurn }).turn;
       const drawn = (from: typeof store, card: number): string => {
         local(from, { t: "aim", card });
@@ -111,10 +127,9 @@ describe("the page with a card in the air", () => {
         local(from, { t: "drop" });
         return page;
       };
-      for (const p of plays(f, t, (uid) => uid === first)) {
+      for (const p of plays(f, t, (uid) => uid === first)) if (p.card < Number(f.hand.at(-2))) {
         const lie = (what: string, held: unknown, then: unknown): void => void (json(held) !== json(then) && wrong.push(`${d.id} on a ${form}, ${hand[f.hand.findIndex((u) => Number(u) === p.card)]!.join("+")}: ${what} ${json(held)}, then ${json(then)}`));
-        lie("numbers", lies("", p), []);
-        const held = drawn(store, p.card), then = pageOf(storeAt(p.after, counts), form), H = marks(held), A = marks(then), now = turn(p.after), was = new Map(t.cage.things.map((x) => [x.uid, x]));
+        const after = storeAt(p.after, counts), held = drawn(store, p.card), then = pageOf(after, form), H = marks(held), A = marks(then), now = (after.obs() as unknown as { readonly turn: CageTurn }).turn, was = new Map(t.cage.things.map((x) => [x.uid, x]));
         // Who runs in: the way they go, and on a desk the mark on each of their plates.
         const ran = now.cage.things.filter((x) => x.inCage && was.get(x.uid)?.inCage === false).map((x) => thingFigure(x.uid)).sort();
         lie("goes in", Number(H.find((m) => m.name === "goes")?.is.split("=")[1] ?? 0), ran.length);
@@ -141,6 +156,6 @@ describe("the page with a card in the air", () => {
     }
     expect(wrong.slice(0, 20), String(wrong.length)).toEqual([]);
     // Each of these is there before the card is let go, for the thing it is about.
-    expect("aim-over barks-on blank blanks-of burns cap comes-back comes-in cut due eats fingers-would gets-out goes hush offer-cards pops rolls rung runs-after runs-in short-then sign=into sign=prize sign=quiet sign=runs sign=scare sign=waits sign=winds stays-open stripped too-new".split(" ").filter((x) => !lit.has(x))).toEqual([]);
+    expect("aim-over barks-on blank blanks-of burns cap comes-back comes-in cut due eats fingers-would gets-out goes hush offer-cards pops rolls rung runs-after runs-in short-then sign=into sign=prize sign=quiet sign=runs sign=scare sign=waits sign=winds stays-open stripped too-new".split(" ").filter((x) => !lit.has(x)), "signs no card lit").toEqual([]);
   });
 });

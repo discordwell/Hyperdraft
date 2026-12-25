@@ -3,10 +3,10 @@
 // and the fight cannot differ; test/lands.test.ts holds every card of the pool to it.
 
 import type { CardUid, EncSim, EnemyState, EnemyUid, EventLog, GameEvent } from "../../../../packages/core/src/index.ts";
-import { SCREEN_SEED, chooseCard, cloneState, doneChoosing, encSim, faceNow, needsTarget, playCard, redrawPiles, targetsOf } from "../../../../packages/core/src/index.ts";
+import { SCREEN_SEED, cloneState, doneChoosing, encSim, faceNow, needsTarget, playCard, redrawPiles, targetsOf } from "../../../../packages/core/src/index.ts";
 import type { CageState } from "../types.ts";
 import { CAGE } from "../types.ts";
-import { READS_USED, mayUse } from "./box.ts";
+import { stepperIn } from "./foes/index.ts";
 
 /** The Fright an event gives a thing, its nerve's or the panic past it (rules.ts `frighten`), or null. */
 export function frightIn(e: GameEvent): { readonly on: number; readonly n: number } | null {
@@ -23,7 +23,9 @@ const NO_END = 1_000_000;
 
 /**
  * Puts a thing with nothing on it, no Fright, no mark and no rule of its own, in the place of `gone`, of the same kind as
- * `like`, and gives the others nerve enough that none runs in. Returns its uid.
+ * `like`, and gives the others nerve enough that none runs in. Returns its uid. One that is aimed at (`gone` itself) is of
+ * the kind that steps in front of the others where such a one is loose, so the card lands on it. Regression (a reader,
+ * 2026-12-25): beside SCP-049 Jump Scare said the 6 its noise and its Fright for the others came to.
  */
 function bareFor(es: EncSim, gone: EnemyUid, like: EnemyUid): EnemyUid {
   const { enc } = es, s = cageIn(es)!;
@@ -31,7 +33,7 @@ function bareFor(es: EncSim, gone: EnemyUid, like: EnemyUid): EnemyUid {
   const uid = enc.arrived.push(th.origin) as EnemyUid;
   for (const e of enc.enemies) if (e.hp > 0) [e.hp, e.maxHp] = [e.hp + NO_END, e.maxHp + NO_END];
   enc.enemies[enc.enemies.findIndex((e) => e.uid === gone)] = { ...th, uid, hp: NO_END, maxHp: NO_END, block: 0, statuses: Object.fromEntries(Object.keys(th.statuses).map((k) => [k, 0])) as EnemyState["statuses"] };
-  if (s.foes !== undefined) s.foes[uid] = { ask: "nothing" };
+  if (s.foes !== undefined) s.foes[uid] = { ask: (gone === like ? stepperIn(s) : undefined) ?? "nothing" };
   return uid;
 }
 
@@ -39,7 +41,7 @@ function bareFor(es: EncSim, gone: EnemyUid, like: EnemyUid): EnemyUid {
 let copying = false;
 export const onCopy = (): boolean => copying;
 
-/** Plays a card on a copy, its hidden piles drawn again, and adds up the Fright that lands on the thing `ready` names there. A card that lets him use up cards is played with none, or, where it counts them, with as many as it lets him (as asked, 2026-12-24). */
+/** Plays a card on a copy, its hidden piles drawn again, and adds up the Fright that lands on the thing `ready` names there. A card that lets him use up cards is played with none. */
 function played(es: EncSim, card: CardUid, ready: (copy: EncSim) => { readonly aim: EnemyUid | null; readonly on: EnemyUid }): number {
   const state = cloneState(es.state);
   redrawPiles(state, SCREEN_SEED);
@@ -60,11 +62,9 @@ function played(es: EncSim, card: CardUid, ready: (copy: EncSim) => { readonly a
   copy.enc.piles.resolving = null;
   const at = ready(copy);
   on = at.on;
-  const counts = faceNow(copy, card)?.effect.some((op) => op.op === "mech" && READS_USED.has(op.ev)) === true;
   copying = true;
   try {
     playCard(copy, card, at.aim);
-    while (counts && mayUse(copy) > 0) chooseCard(copy, copy.enc.piles.hand[0]!.uid);
     const choice = copy.enc.pending as { readonly choice: { readonly choice: string; readonly must?: boolean } } | null;
     if (choice?.choice.choice === "exhaustFromHand" && choice.choice.must !== true) doneChoosing(copy);
   } finally {

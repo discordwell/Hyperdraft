@@ -98,15 +98,19 @@ function countJoin(es: EncSim, s: FallState, uid: number): void {
   timesjoined[String(uid)] = (timesjoined[String(uid)] ?? 0) + 1;
 }
 
+/** One more has joined this fight: what the third of them has grown (Mermaid's Purse). Counted and not heard: what the third brings with it as it joins is not to be taken for the third. */
+function countThird(es: EncSim, s: FallState): number {
+  s.ledger.fight.joins += 1;
+  return s.ledger.fight.joins % 3 === 0 ? keepsakeStatic(es, s, "third_grown") : 0;
+}
+
 export function join(es: EncSim, s: FallState, who: Newcomer, o: JoinOpts): Follower {
   const id = s.nextId;
   s.nextId += 1;
   let f: Follower;
   let growth = o.growth ?? 0;
   let { keepsake } = o;
-  s.ledger.fight.joins += 1;
-  // Counted here and not heard: what the third brings with it as it joins is not to be taken for the third.
-  const third = s.ledger.fight.joins % 3 === 0 ? keepsakeStatic(es, s, "third_grown") : 0;
+  const third = countThird(es, s);
   if (third > 0) {
     growth += third;
     keepsake = keepsakeOf(es, s, "third_grown", third);
@@ -180,10 +184,15 @@ export function growUp(es: EncSim, s: FallState, f: Follower, cause: Cause): voi
   const more = f.power - 1;
   f.young = null;
   if (body !== undefined) [f.power, f.toughness] = [body.power + more, body.toughness];
-  if (card !== null) f.growth += grownBefore(es.run, s, card.uid);
+  const third = countThird(es, s);
+  f.growth += third;
+  if (card !== null) {
+    f.growth += grownBefore(es.run, s, card.uid);
+    countJoin(es, s, card.uid);
+  }
   hadKeywords(es, s, f);
   tell(es, s, FALL_EV.grown, f.id, { who: { f: f.id }, cause });
-  hasJoined(es, s, f, cause);
+  hasJoined(es, s, f, cause, undefined, third > 0 ? keepsakeOf(es, s, "third_grown", third) : undefined);
 }
 
 // ---- off the floor ------------------------------------------------------------------------------------------------------

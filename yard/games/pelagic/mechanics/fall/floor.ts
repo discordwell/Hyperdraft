@@ -274,10 +274,10 @@ export function has(es: EncSim, s: FallState, f: Follower, kw: KeywordName): boo
 const allIn = (top: Follower): readonly Follower[] => [top, ...top.guests];
 /** The flag of the follower card that has Rise for the fight (Brass Pulley), by its uid. */
 export const PULLEY = "pulley ";
-/** What a keepsake gives her biggest follower alone; 0 for any other. */
-const bigGets = (es: EncSim, s: FallState, top: Follower, name: string): number => {
+/** What a keepsake gives her biggest follower alone; 0 for any other. `eats`: the biggest of those that eat. */
+const bigGets = (es: EncSim, s: FallState, top: Follower, name: string, eats = false): number => {
   const n = keepsakeStatic(es, s, name);
-  return n > 0 && biggest(es, s) === top ? n : 0;
+  return n > 0 && biggest(es, s, null, eats) === top ? n : 0;
 };
 
 /** Its Gulp now, 0 without: its own, a guest's, a keepsake's, whichever is said to be. */
@@ -298,7 +298,7 @@ export function gulpOf(es: EncSim, s: FallState, f: Follower): number {
   read(top);
   for (const g of top.guests) read(g);
   for (const g of lentTo(es, s, top)) more += ownStatic(es, s, g, "host_gulp");
-  n = Math.max(n + more, keepsakeStatic(es, s, "all_gulp"), bigGets(es, s, top, "big_gulp"));
+  n = Math.max(n + more, keepsakeStatic(es, s, "all_gulp"), bigGets(es, s, top, "big_gulp", true));
   return n > 0 ? n + keepsakeStatic(es, s, "gulp_more") : 0;
 }
 

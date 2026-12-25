@@ -676,7 +676,7 @@ const WORDS: { readonly [W in OwnWord]: Word<Extract<OwnRule, { readonly word: W
       takes: (at, n) => Math.min(n, mayTake(at)), hides: (at) => mayTake(at) === 0, hurt: (at, lost) => WORDS.smallest.hurt!(at, lost), sends: (at, all) => WORDS.smallest.sends!(at, all),
       starts: (at) => WORDS.smallest.starts!(at), begins: ({ s, e }) => void (foeMark(s, e.uid).roused = s.flags[PACK_NOW] ?? 0), rose: (at, kin, power) => WORDS.smallest.rose!(at, kin, power),
     },
-    later: (own) => `When he falls he eats his pack and rises, safe until your next turn. Then each turn he strikes three times, eats ${numberWord(own.risen)} and one for each he ate, and takes ${own.jets} at most.`,
+    later: (own) => `When he falls he eats his pack and rises. Nothing more hurts him that turn, but he still strikes in it. From the next turn on he strikes three times and eats ${numberWord(own.risen)} creatures a turn, and one more for each of his pack that he ate as he fell. He takes ${own.jets} damage a turn at most.`,
     // Told a turn ahead, for any guard stops a heavy strike and only a thick one a light one. Not as "heavy" and "light": a
     // stranger (2026-12-24) read "light" and was hit for 19, 38 and 37.
     now: (at) => (at.s.risen ? `He has risen: he eats ${numberWord(at.own.risen + (at.s.flags[PACK] ?? 0))} a turn, and strikes 1 harder each turn. ${!rising(at.es, at.s) && mayTake(at) === 0 ? "He is out of reach until your next turn." : jetsSaid(at.own.jets)} ${strikeNext(at, (f) => f === "heavy") > 0 ? "Next turn any guard stops a strike of his." : "Next turn his strikes have Through."}` : null),

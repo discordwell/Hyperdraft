@@ -7,7 +7,6 @@ import { describe, expect, it } from "vitest";
 import type { CardUid, EnemyUid } from "../../../packages/core/src/index.ts";
 import { observe } from "../../../packages/core/src/index.ts";
 import { game } from "../content/index.ts";
-import { READS_USED } from "../mechanics/cage/box.ts";
 import type { KindKey } from "../mechanics/cage/cards.ts";
 import { KIND_KEYS, kindId } from "../mechanics/cage/cards.ts";
 import { FRIGHTENS } from "../mechanics/cage/now.ts";
@@ -52,15 +51,13 @@ const says = (f: FoeFight, on: number | null = null): string => {
 };
 const fright = (f: FoeFight, i: number): number => ((x) => x.fright + x.panic)(viewOf(f).things.find((t) => t.uid === f.things[i])!);
 
-/** What the step gives each thing of the row, the card aimed at one of them where it aims, and one card used up with it where it counts those (as asked, 2026-12-24), else none. Null where it cannot be played. */
+/** What the step gives each thing of the row, the card aimed at one of them where it aims, and none of his cards used up with it. Null where it cannot be played. */
 function lands(f: FoeFight, on: number): readonly number[] | null {
   const { legal } = observe(f.game, f.s);
   const at = [on, null].find((x) => legal.some((l) => l.key === `play:${f.hand[0]}${x === null ? "" : `:e${f.things[x]}`}`));
   if (at === undefined) return null;
   let after: FoeFight = playIn(f, 0, at);
-  const { legal: answers } = observe(f.game, after.s), inst = read(f.s, f.game).run.deck[f.hand[0]!]!;
-  const counts = faceOf(KIND_KEYS.find((k) => kindId(k) === inst.card)!, inst.tier)!.effect.some((op) => op.op === "mech" && READS_USED.has(op.ev));
-  if (answers.some((l) => l.key === "doneChoosing")) after = { ...after, s: act(after.s, counts ? answers.find((l) => l.action.t === "chooseCard")!.key : "doneChoosing", f.game).state };
+  if (observe(f.game, after.s).legal.some((l) => l.key === "doneChoosing")) after = { ...after, s: act(after.s, "doneChoosing", f.game).state };
   return f.things.map((_, i) => fright(after, i) - fright(f, i));
 }
 
@@ -92,6 +89,12 @@ describe("a card of the hand says the Fright its play gives", () => {
     }
     expect(off).toEqual([]);
     expect(held).toBeGreaterThan(100);
+  });
+
+  // Regression (a reader, 2026-12-25): beside SCP-049 and his patients Jump Scare said 6, what it lands on somebody it is not aimed at.
+  it("where somebody steps in front of the others, says what that one gets with nobody pointed at", () => {
+    for (const row of [["scp_049", "patient", "patient"], ["monitor", "runner", "monitor"]] as const)
+      expect([row, says(foeFight(row, ["jump_scare"]))]).toEqual([row, cageCardText(game, game.content.cards[kindId("jump_scare")]!, 0)]);
   });
 
   it("Boo! says no number of several things till one is pointed at: each is about to hit him for its own", () => {

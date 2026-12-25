@@ -358,7 +358,7 @@ export const PROOFS: Proofs = {
     ],
   },
   "forfeit-block": {
-    says: "fact",
+    says: "yes",
     shows: "A dare lost with nobody left to hit him. Duck's 5 Block stands as the turn ends and all 7 health goes. Take Cover's 7 is there as the next turn starts, and takes it.",
     plays: [
       { setup: EYES([...LOST_DARE, card("Duck", "duck"), ...rest(4)]), script: [...plays("Dare", "Surprise>Moth", "Hello", "Prize>Eyes", "Duck"), now(block(5)), end(), now(hp(HP - dare.forfeit), block(0))] },
@@ -536,8 +536,8 @@ export const PROOFS: Proofs = {
       const { creeped: was, ...marks } = guard(before).family;
       const { creeped: is, ...still } = guard(after).family;
       expect([was, is]).toEqual([2, 1]);
-      expect(Object.keys(marks).sort()).toEqual(["guest", "jittery", "onCamera"]);
-      expect(still).toEqual(marks);
+      // What Nowhere to Hide gives is for whatever is loose, so it shows on him again as he is out.
+      expect([Object.keys(marks).sort(), still]).toEqual([["guest", "onCamera"], { ...marks, jittery: 3 }]);
     },
   },
 

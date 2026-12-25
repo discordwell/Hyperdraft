@@ -946,7 +946,7 @@ describe("he, she and it", () => {
     const after = (x: CageThing, p: Partial<ThingAfter>): ThingAfter => ({ fright: x.fright, panic: x.panic, push: x.push, inCage: x.inCage, ...p });
     const chips = (x: CageThing, pick: CardPick | null, p: ThingAfter | null, calming = false) => lineChips(x, enemy, client.words.block, pick, p, calming).map((c) => `${c.tip.title}. ${c.tip.line}`);
     const intents = d.pattern.actions.flatMap((a) => {
-      const f = foeFight([{ key: keyOf(d.id), move: a.name }]);
+      const f = foeFight([{ key: keyOf(d.id), move: a.name }], [], { room: "room_1048" });
       const o = observe(f.game, f.s);
       const e = o.screen.view === "encounter" ? o.screen.enemies[0]! : null;
       return e === null ? [] : [intentOf(e), intentOf({ ...e, intent: { ...e.intent!, hesitate: true } }), intentOf(e, true)];

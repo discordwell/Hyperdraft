@@ -85,7 +85,7 @@ function worstHurt(a: At): EnemyUid | null {
   return first === undefined || first.n <= a.es.run.maxHp - a.es.run.hp ? null : first.uid;
 }
 
-const LOYS = "Loy has had a turn in it";
+const LOYS = "Loy has made a move in it";
 
 const ORDERS = [
   { name: "Nobody strikes", by: "Play an attack" },
@@ -342,7 +342,7 @@ export const KING: Table<KingRule> = {
   },
   // done: it is settled whom it cuts, and that is `at`. 2026-12-23: nobody it met was ever near the health at which it took her head.
   worst: {
-    words: { name: "Cuts the worst hurt", says: (r) => `When it sways, it cuts whoever has lost the most health, you or another foe: ${r.n}, past Shell.` },
+    words: { name: "Cuts the worst hurt", says: (r) => `When it sways, it cuts whoever has lost the most health as your turn ends, you or another foe: ${r.n}, past Shell.` },
     live: true,
     put: (a, r, picked) => (picked !== r.on || worstHurt(a) === null ? null : "spares"),
     turn: (a) => void Object.assign(a.mine, { done: false, at: null }),
@@ -505,7 +505,7 @@ export const KING: Table<KingRule> = {
     rests: ({ e }) => 2 * e.hp > e.maxHp,
     floor: (a, r) => (isHeld(a, r) ? quarterOf(a.e) : null),
     over: hasShown,
-    marks: (a, r) => (isHeld(a, r) ? [notBelow(a, `That is ${quarterOf(a.e)}.${r.but === undefined ? "" : " The last shell coming down on you is not a turn."}`)] : []),
+    marks: (a, r) => (isHeld(a, r) ? [notBelow(a, `That is ${quarterOf(a.e)}.${r.till !== undefined ? "" : r.but === undefined ? " A turn in which you keep Loy from moving does not count." : " The last shell coming down on you does not count, nor does a turn in which you keep Loy from moving."}`)] : []),
   },
   empty: { words: { name: "Empty", says: () => "There is nobody in it. While it stands you cannot reach what is behind it." }, bars: () => true },
   suit: {
@@ -517,7 +517,7 @@ export const KING: Table<KingRule> = {
   },
   // in: they all pull; flat: it is on its knees.
   levers: {
-    words: { name: "Three levers", says: (r) => `Moult and every lord pulls at once, ${r.n} each. Next turn the suit is on its knees: no lord moves, and each is Cracked 2.`, more: (r) => `They pull in place of what they were doing.${r.draws === true ? ` ${STAYS_DRAWN}` : ""}` },
+    words: { name: "Three levers", says: (r) => `Moult and every lord pulls at once, ${r.n} each. Next turn the suit is on its knees: only a lifted claw still falls, and each lord is Cracked 2.`, more: (r) => `They pull in place of what they were doing.${r.draws === true ? ` ${STAYS_DRAWN}` : ""}` },
     live: true,
     // The claw that was lifted last turn comes down, whoever pulls and whoever kneels.
     put: (a) => (a.drew(1) ? null : a.mine.in ? "pulls" : a.mine.flat ? "kneels" : null),
@@ -534,7 +534,7 @@ export const KING: Table<KingRule> = {
       // On its knees it has not come to its next move.
       if (move === "kneels") a.e.cursor.taken -= 1;
     },
-    marks: ({ mine }) => (mine.flat ? [{ id: "knees", name: "On its knees", says: "It makes no move this turn." }] : []),
+    marks: (a) => (a.mine.flat ? [{ id: "knees", name: "On its knees", says: a.drew(1) ? STAYS_DRAWN : "It makes no move this turn." }] : []),
     worth: ({ mine }) => (mine.flat ? 6 : 0),
   },
 };

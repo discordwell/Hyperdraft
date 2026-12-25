@@ -73,7 +73,6 @@ import { WallLine } from "./wall-line.tsx";
 import type { Dress } from "./dress.tsx";
 import { story } from "../bible/story.ts";
 import { game } from "../content/index.ts";
-import { trophyId } from "../content/keys.ts";
 import { kindId } from "../mechanics/cage/cards.ts";
 import { cageLine } from "../mechanics/cage/words.ts";
 import { byFlags, lastActOf, lastCaseOf, moreAhead } from "./behind.ts";
@@ -83,7 +82,7 @@ import { sentencesOf, speakerName } from "./dress.tsx";
 import { AfterTheDoorman } from "./after.tsx";
 import { FilmPages } from "./film/pages.tsx";
 import { pagesLookedAt } from "./story-starts.ts";
-import { ENTER, LEAVE } from "../mechanics/cage/gate.ts";
+import { ENTER, LEAVE, inThere } from "../mechanics/cage/gate.ts";
 import { CAGE } from "../mechanics/types.ts";
 import { CHALK, HOLDS, PALETTE, useRead } from "./skin.tsx";
 import { DEEP_CELLS, floorOf } from "./skin/brush.ts";
@@ -249,26 +248,20 @@ function WideBar(props: Dressed & { readonly o: NonNullable<ReturnType<typeof pa
  */
 export function OwedItem(props: { readonly o: BeastObs }) {
   const owed = owedNow(props.o);
-  // Nothing to pay (the Stunt Mat takes the one owed) is no count to stand in the bar. Regression (the looker-screen, T7
-  // r6, 2026-12-12): "Forfeit owed: 0 health".
-  if (owed === null || owed.n === 0) return null;
+  if (owed === null) return null;
   return <BarItem glyph="forfeit" n={owed.n} valueOf={undefined} label={`Forfeit owed: ${owed.n} health`} tip={{ title: `Forfeit owed: ${owed.n} health`, line: owed.line }} />;
 }
 
 /**
- * The forfeits owed, as the dare's rules will land them at the next fight's first turn: the Stunt Mat takes the first,
- * and with no fight to come nothing is owed. Regression (the looker-rules and the first-timer, T7 r5, 2026-12-12): with
- * the Stunt Mat held the bar said "You take 7", and the won ending's bar still showed 7 owed.
+ * The forfeits owed, as the dare's rules will land them at the next fight's first turn: each whole, for the Stunt Mat has
+ * halved it as its dare was taken (till 2026-12-25 the bar said it takes the first, and showed none of it), and with no
+ * fight to come nothing is owed. Regression (T7 r5, 2026-12-12): the won ending's bar still showed 7 owed.
  */
 export function owedNow(o: BeastObs): { readonly n: number; readonly line: string } | null {
   const owed = o.owed ?? [];
   if (owed.length === 0 || !moreAhead(gameAt(o), o)) return null;
-  const all = owed.reduce((a, b) => a + b, 0);
-  const mat = o.run.relics.some((r) => r.relic === trophyId("stunt_mat"));
-  const n = mat ? all - owed[0]! : all;
-  const lost = owed.length === 1 ? "A dare was lost as the room cleared." : "Dares were lost as the room cleared.";
-  if (!mat) return { n, line: `${lost} You take ${n} at the start of your next fight's first turn.` };
-  return { n, line: n === 0 ? `${lost} The Stunt Mat takes it at the start of your next fight.` : `${lost} At the start of your next fight, the Stunt Mat takes the first, and you take ${n}.` };
+  const n = owed.reduce((a, b) => a + b, 0);
+  return { n, line: `${owed.length === 1 ? "A dare was" : "Dares were"} lost as the room ended. You take ${n} as your next fight starts, less the Block you start it with.` };
 }
 
 /** A page's body: in its window, its parts in a column. */
@@ -1121,7 +1114,8 @@ export function takeOutOfferTip(offer: TakeOutState, n: number, gold: number, go
   if (offer === "used") return { title: takenOutWords(gone), line: "One card a visit goes down the chute." };
   if (offer === "short") return { title, line: `${notNow(false, n, gold)} One card of your deck goes out for good.` };
   if (offer === "none") return { title, line: "No card in your deck can go." };
-  return { title, line: "Opens your deck. Pick the card that goes for good, or go back with nothing taken." };
+  // Regression (a reader, 2026-12-25): that it takes one was said once the first was gone.
+  return { title, line: "It takes one card a visit, for good. Pick it from your deck, or go back." };
 }
 
 /** The message the take-out offer sends, and its Back's (LN539). */
@@ -1834,10 +1828,10 @@ function Ending(props: Dressed) {
         </div>
       )}
       {/* After a win on Hard he holds out the next videos' contracts, over the picture's foot; on a phone, over all of it. */}
-      {/* Regression (the maker's own look, 2026-12-23): on a phone the deals took the picture whole, and nothing said the run was won. */}
+      {/* Regression (the maker's own look, 2026-12-23): on a phone the deals took the picture whole, and nothing said the run was won. Its strip is solid as they are: the days over a cell of his block showed through it (2026-12-25). */}
       {under && (
         <div data-ending="won" data-over-deals="" style={{ position: "absolute", left: rect.x, width: rect.w, top: rect.y + 3, display: "flex", justifyContent: "center" }}>
-          <span className="display" style={{ ...NAME, color: LETTERS, fontSize: overDeals, lineHeight: 1, padding: "3px 14px", background: GLASS }}>{WON_WORDS}</span>
+          <span className="display" style={{ ...NAME, color: LETTERS, fontSize: overDeals, lineHeight: 1, padding: "3px 14px", background: "var(--btn)" }}>{WON_WORDS}</span>
         </div>
       )}
       {offer && <DealOffer send={props.send} none={false} style={{ position: "absolute", left: rect.x + 24, right: props.box.size.w - rect.x - rect.w + 24, ...(phone ? { top: rect.y + overDeals + 14, bottom: ENDS_FOOT + TAP + 10 } : { bottom: props.box.size.h - rect.y - rect.h + belowPicture + 20, ...contractH }) }} />}
@@ -2030,7 +2024,7 @@ export const atTheScene = (m: Pick<Model, "obs" | "shown">): boolean => [m.obs, 
 function AfterOver(props: Dressed) {
   const m = props.model, o = m.obs!;
   const key = (way: string) => m.legal.find((l) => l.key === way)?.key ?? null;
-  return <AfterTheDoorman box={props.box} n={m.scene} facts={{ maxHp: o.run.maxHp, cards: o.run.deck.length, enter: key(`mech:${CAGE}:${ENTER}`), leave: key(`mech:${CAGE}:${LEAVE}`) }} send={props.send} />;
+  return <AfterTheDoorman box={props.box} n={m.scene} facts={{ maxHp: o.run.maxHp, cards: o.run.deck.length, inThere: inThere(gameAt(o), o.run), enter: key(`mech:${CAGE}:${ENTER}`), leave: key(`mech:${CAGE}:${LEAVE}`) }} send={props.send} />;
 }
 
 // ---- the pages ----------------------------------------------------------------------------------------------------------

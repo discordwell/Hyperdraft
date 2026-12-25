@@ -193,6 +193,11 @@ export type PushTold = (by: TrophyKey | "cage_match" | "rule", n: number) => voi
 export type Points = {
   /** A fight starts (the cage's `init`, after its empty cage): Josie the Half-Cat, Complete Multitool, Eric's Toy, The Tally Wall, Studio Audience. `block`: the run's cells before this fight. */
   readonly init?: (p: PointCtx & { readonly block: readonly Cell[] }) => void;
+  /**
+   * A turn begins, before any family's `turnStart`, one of which may have things run in (Echo Chamber): what is given once a
+   * turn can be given again. A family that is asked for it by a run-in clears it here.
+   */
+  readonly newTurn?: (p: PointCtx) => void;
   /** A turn starts (rules.ts `turnStartRules`, after the cage's own): the turn's counters back to none, Teleprompter, Echo Chamber, Live Stream, Night Shift. */
   readonly turnStart?: (p: PointCtx & { readonly turn: number }) => void;
   /**
@@ -220,6 +225,8 @@ export type Points = {
   readonly ranIn?: (p: PointCtx) => void;
   /** A card's `loud` step is done (its run-in run): what counts a card played (a used-up card for the Giveaway's trophies; On Camera's once a card). `landed`: its Loud as it landed, 0 for a card that made no noise. `hushed`: the Loud a hush took off it, every lift in it. */
   readonly played?: (p: PointCtx & { readonly card: CardInfo | null; readonly landed: number; readonly hushed: number }) => void;
+  /** A thing has done what its own rule says before its move, and again after it, and may have burned a card of his there (cage/foes `remake`): the Giveaway. */
+  readonly acted?: (p: PointCtx) => void;
   /**
    * A card is aimed at a loose thing (after Star Power's Fright): Jittery, The Seeker's Lamp, Prop Box. Called for each hit
    * of a card that hits more than once; `th` is the thing as it stood before the look took its move.
@@ -301,10 +308,9 @@ export type Points = {
  * is the fight as the word starts, were its card played now with no target: its state, a port for the card, the rules'
  * context and kit, so the word reads what its `apply` reads. Null where the card is not in the hand: a count of the
  * fight's says no number there. `run`, `cells` (every cell of the run, the fight's under way among them) and `shut` (how
- * many of them are this fight's) stand on every page of the run. `may`: the cards of his hand its card may use up
- * before the word (box.ts `mayUse`), none of them used up in `fight`.
+ * many of them are this fight's) stand on every page of the run. A card its play may use up first is still his in `fight`.
  */
-export type WordNow = { readonly run: RunState; readonly cells: readonly Cell[]; readonly shut: number; readonly fight: PointCtx | null; readonly may: number };
+export type WordNow = { readonly run: RunState; readonly cells: readonly Cell[]; readonly shut: number; readonly fight: PointCtx | null };
 
 // ---- a family -------------------------------------------------------------------------------------------------------
 
