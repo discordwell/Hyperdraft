@@ -144,7 +144,7 @@ function playsAtHome(es: EncSim, card: CardUid): void {
   const foe = its(es).sent[card];
   put(es, { sent: without(its(es).sent, card) });
   toHandFree(es, card);
-  // The page reads the turn's end ahead while the card that sends them is still being played: nothing is played on that copy.
+  // Another card is still being played only where the next turn is looked at from the middle of its choice.
   if (zoneOf(es.enc, card) !== "hand" || es.enc.piles.resolving !== null) return;
   if (cannotPlay(es, card) !== null) return toDiscard(es, card);
   put(es, { gifts: [...its(es).gifts, card] });
