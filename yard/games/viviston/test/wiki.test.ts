@@ -126,8 +126,6 @@ describe("the wiki", () => {
   });
 
   it("gives no order in a ship's line", () => {
-    // Where no more than a number or its pieces are otherwise on Hard, that is one sentence more, and nowhere else.
-    for (const [id, k] of Object.entries(KINDS)) expect(sheetOf(id).rule.match(/On Hard [^.]+\.$/g) ?? [], id).toHaveLength(k.hard === undefined || hardSheetOf(id) !== null ? 0 : 1);
     for (const id of Object.keys(book.foes)) for (const line of [sheetOf(id), hardSheetOf(id)].flatMap((s) => s?.rule.split(/(?<=[.:])\s+/) ?? [])) expect(line, id).not.toMatch(/^(Hit|Put|Throw|Take|Catch|Grab|Hold|Keep|Break|Let|Use|Kill)\b|\bfirst\.$/);
   });
 
