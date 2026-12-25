@@ -22,8 +22,10 @@ import type { Cost } from "./screen.ts";
 /** What `look` and `weigh` go by: what this run has met, or the wiki too; "none": the run is played without them. */
 export type Knows = "page" | "all" | "none";
 export type Meta = { readonly game: string; readonly seed: number; readonly difficulty: "regular" | "hard"; readonly knows: Knows };
-/** `after`: the hash of the run once it was done. */
-export type Line = { readonly line: number; readonly key: string; readonly words: string; readonly happened: readonly string[]; readonly after: string };
+/** `after`: the hash of the run once it was done. `stays`: it showed something that was hidden or ended the run, so it can't be undone. */
+export type Line = { readonly line: number; readonly key: string; readonly words: string; readonly happened: readonly string[]; readonly after: string; readonly stays?: true };
+/** The key of a line that undoes the last one that stands. */
+export const UNDO = "undo";
 export type Refusal = { readonly afterLine: number; readonly command: string; readonly reason: string };
 
 const COSTS = "costs.json";
@@ -52,10 +54,15 @@ export function logOf(dir: string): readonly Line[] {
   return readFileSync(join(dir, FILES.log), "utf8").split("\n").filter((l) => l !== "").map((l) => JSON.parse(l) as Line);
 }
 
-/** The run from its seed by its keys; `each` sees every step. */
+/** The lines that are not undone. */
+export const standing = (lines: readonly Line[]): readonly Line[] => lines.reduce<Line[]>((had, l) => { if (l.key === UNDO) had.pop(); else had.push(l); return had; }, []);
+/** What "undo" takes back now, as on the game's page: the last thing done, unless it showed something that was hidden. */
+export const undoable = (lines: readonly Line[]): Line | null => { const last = standing(lines).at(-1); return last === undefined || last.stays === true ? null : last; };
+
+/** The run from its seed by its keys; `each` sees every step that was not undone. */
 export function replayed(h: Hold, meta: Meta, lines: readonly Line[], each: (before: RunState, after: RunState) => void = () => {}): RunState {
   let state = h.run.newRun(meta);
-  for (const { line, key } of lines) {
+  for (const { line, key } of standing(lines)) {
     const r = h.run.step(state, key);
     if (!r.ok) throw new StoreError(`line ${line} of the log can't be done again: ${r.why}. The game has changed since this run began.`);
     each(state, r.state);

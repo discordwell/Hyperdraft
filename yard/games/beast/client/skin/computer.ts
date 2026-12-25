@@ -1,11 +1,11 @@
 import * as THREE from 'three';
 import { keepPainted } from '../../../../packages/shell/src/stage/graphics.ts';
 import type { Build, Piece } from './kit.ts';
-import { coat, cream, ink, sides, slate, steel, white } from './kit.ts';
+import { coat, cream, ink, navy, slate, steel, white } from './kit.ts';
 import { room } from './fodder/coats.ts';
 import { lidNow, type Lid } from './lid.ts';
-import { DESK_ROOM, RUTH } from './room-acts.ts';
-import { SEEN, stool } from './ruth.ts';
+import { DESK_ROOM, RUTH, RUTH_TALL, SEEN, STOOL } from './room-acts.ts';
+import { DESK } from './ruth.ts';
 import { corners, lastFight } from './whole-now.ts';
 
 // The computer in the room of SCP-3125 (2026-12-25, as asked, BRIEF 5.168: “The computer should be there the whole time; it's showing
@@ -176,32 +176,33 @@ export const computer: Build = ({ body, joint, move, turn, wears }) => {
   turn(0);
   room(joint(body), DESK_ROOM.low, DESK_ROOM.high);
   const all = joint(body), beige = coat(0xd8cfb4, -.35, .04), old = coat(0xb9ae90, -.35, .03), dark = coat(0x2a2f3a, -.2, .02), warm = coat(0xff996d, .16, .61), enamel = coat(0xff7755, .15, .34), led = coat(0x64ff8c, 0, 1);
-  all.rotation.set(...SEEN);
-  // The trolley: two shelves of sheet steel on four tubes, a rail to push it by, and four castors, one of them turned the wrong way.
-  for (const [y, w] of [[0, 86], [-17, 82]] as const) {
-    all.box(steel, 0, y, 0, w, 3, 48);
-    all.box(slate, 0, y + 1.6, 0, w - 5, .6, 43);
-    all.box(slate, 0, y - .6, 24.2, w - 4, 2, .8);
+  all.rotation.set(SEEN[0], SEEN[1], 0);
+  // All of it stands on the floor, and is as high as she needs it (ruth.ts `DESK`): the top shelf under the keys, the stool under her.
+  const floor = DESK_ROOM.low[1], of = RUTH_TALL / 100, top = floor + DESK.keys * of - 6.2, low = floor + 14;
+  // The trolley: a shelf of sheet steel on four tubes, half a one under it, a rail to push it by, and four castors, one of them turned the wrong way.
+  for (const [y, x, w] of [[top, -15, 80], [low, -30, 48]] as const) {
+    all.box(steel, x, y - 1.5, 0, w, 3, 48);
+    all.box(slate, x, y + .1, 0, w - 5, .6, 43);
+    all.box(slate, x, y - 2.1, 24.2, w - 4, 2, .8);
   }
-  for (const s of sides) for (const z of [-21, 21]) {
-    all.box(steel, 40 * s, -12, z, 3, 26, 3);
-    all.ball(ink, 40 * s, -26, z, 2.9, 2.9, s > 0 && z > 0 ? 2.9 : 1.6);
-    all.box(steel, 40 * s, -23.4, z, 3.6, 3, 3.6);
+  for (const x of [-53, 23]) for (const z of [-21, 21]) {
+    all.box(steel, x, (top + floor) / 2, z, 3, top - floor - 5, 3);
+    all.ball(ink, x, floor + 2.9, z, 2.9, 2.9, x > 0 && z > 0 ? 2.9 : 1.6);
+    all.box(steel, x, floor + 5.6, z, 3.6, 3, 3.6);
   }
-  all.cord(steel, 1.3, [-43, 1, -18], [-51, 9, -18], [-52, 10, 0], [-51, 9, 18], [-43, 1, 18]);
-  // On the lower one the machine itself, with its slots and its one green light, and a stack of binders nobody has taken away.
-  all.box(beige, -14, -10, 0, 44, 11, 38);
-  all.box(old, -14, -10, 19.4, 41, 8.4, .8);
-  all.box(dark, -24, -8.4, 20.1, 14, 1.5, .5);
-  all.box(dark, -24, -11.6, 20.1, 14, 1.5, .5);
-  all.box(old, 1, -8.4, 20.1, 4.2, 3, .9);
-  all.box(led, -6.5, -12.2, 20.1, 1.3, .9, .6);
-  for (const [i, color] of [0x7a3b46, 0x39506e, 0xb8894a].entries()) all.box(color, 24 + i * .8, -13.4 + i * 3.9, 2 - i, 23, 3.7, 27, 0);
-  all.cord(ink, 1.1, [-36, -6, -18], [-46, -10, -16], [-47, 14, -20], [-34, 20, -26]);
-  all.cord(ink, 1.1, [20, 2, -18], [31, -6, -22], [16, -9, -20]);
-  // The monitor: a foot, and a box as deep as it is wide that narrows behind the tube.
-  const set = joint(all, -13, 3, -6);
-  set.rotation.y = .10;
+  all.cord(steel, 1.3, [-55, top, -18], [-61, top + 8, -18], [-62, top + 9, 0], [-61, top + 8, 18], [-55, top, 18]);
+  // On the lower one the machine itself, with its slots and its one green light.
+  all.box(beige, -30, low + 5.8, 0, 42, 11, 38);
+  all.box(old, -30, low + 5.8, 19.4, 39, 8.4, .8);
+  all.box(dark, -39, low + 7.4, 20.1, 14, 1.5, .5);
+  all.box(dark, -39, low + 4.2, 20.1, 14, 1.5, .5);
+  all.box(old, -15, low + 7.4, 20.1, 4.2, 3, .9);
+  all.box(led, -22.5, low + 3.6, 20.1, 1.3, .9, .6);
+  all.cord(ink, 1.1, [-49, low + 9, -18], [-60, low + 4, -16], [-61, top - 6, -20], [-52, top + 14, -26]);
+  // The monitor: a foot, and a box as deep as it is wide that narrows behind the tube. It is turned half to her and half to us.
+  const set = joint(all, -23, top, -5);
+  set.rotation.y = .22;
+  set.scale.setScalar(.80);
   set.shape(old, new THREE.CylinderGeometry(13, 17, 4, 28), 0, 1.5, -2);
   const head = joint(set, 0, 32, 0);
   head.rotation.x = -.05;
@@ -216,32 +217,39 @@ export const computer: Build = ({ body, joint, move, turn, wears }) => {
   // A yellow slip somebody has stuck to it, long unreadable.
   head.box(0xf2d95c, -28, 21, 11.6, 8, 8, .4, -.12);
   const tube = joint(head, 0, 2.4, 11.4), paints = screenOf(tube, 50.5, 38.6);
-  // Its light on the keys and the shelf before it.
-  const keys = joint(all, 6, 3.4, 13);
+  // The keyboard, where her hands are, turned to her: ENTER is the coral one. The tube's light lies on it.
+  const keys = joint(all, STOOL[0] - DESK.ahead * of - 1, top, STOOL[2] - 3);
+  keys.rotation.y = -.72;
   const board = joint(keys);
-  board.rotation.x = .07;
-  board.box(beige, 0, 1.4, 0, 57, 3, 20);
-  board.box(old, 0, 2.9, 0, 54, .8, 17);
+  board.rotation.x = .06;
+  board.box(beige, 0, 1.4, 0, 48, 3, 18);
+  board.box(old, 0, 2.9, 0, 45, .8, 15);
   for (let j = 0; j < 5; j++) for (let i = 0; i < 14; i++) {
     if (j === 4 && i > 2 && i < 10) continue;
-    board.shape(i === 13 && j === 2 ? warm : i === 0 || i === 13 ? old : cream, new THREE.BoxGeometry(3.1, 1.5, 2.7), -25.2 + i * 3.88, 4, -6.4 + j * 3.2);
+    board.shape(i === 13 && j === 2 ? warm : i === 0 || i === 13 ? old : cream, new THREE.BoxGeometry(2.6, 1.5, 2.3), -21.2 + i * 3.26, 4, -5.6 + j * 2.8);
   }
-  board.box(cream, -1.9, 4, 6.4, 26, 1.5, 2.7);
-  const lit = new THREE.PlaneGeometry(62, 30, 12, 6).rotateX(-PI / 2), glow: number[] = [], pos = lit.getAttribute('position');
+  board.box(cream, -1.6, 4, 5.6, 21.8, 1.5, 2.3);
+  const lit = new THREE.PlaneGeometry(54, 28, 12, 6).rotateX(-PI / 2), glow: number[] = [], pos = lit.getAttribute('position');
   for (let i = 0; i < pos.count; i++) {
-    const k = Math.max(0, 1 - (pos.getZ(i) + 15) / 30 - .4 * (pos.getX(i) / 31) ** 2);
+    const k = Math.max(0, 1 - (pos.getZ(i) + 14) / 28 - .4 * (pos.getX(i) / 27) ** 2);
     glow.push(k * .8, k * .55, k * .5);
   }
   lit.setAttribute('color', new THREE.Float32BufferAttribute(glow, 3));
   const light = new THREE.MeshBasicMaterial({ color: white, vertexColors: true, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }), spill = new THREE.Mesh(lit, light);
   spill.position.y = 5.4;
   keys.add(spill);
-  const mug = joint(all, 38, 2, -12);
+  const mug = joint(all, 17, top, -15);
   mug.shape(enamel, new THREE.CylinderGeometry(4.6, 4.1, 9.6, 24), 0, 5, 0);
   mug.ring(cream, 0, 9.8, 0, 4.3, .5, PI / 2);
   mug.ring(enamel, 4.8, 5.6, 0, 3, 1.05);
   mug.ball(0x6d322a, 0, 9.8, 0, 4, .24, 4);
-  stool(joint(all, 37, -12, 36));
+  // Her stool: a foot on the floor, a post, a round seat as high as she sits.
+  const seat = joint(all, STOOL[0], floor, STOOL[2]), high = DESK.seat * of;
+  const turned = (color: number, profile: readonly (readonly [number, number])[]): void => seat.shape(color, new THREE.LatheGeometry(profile.map(([r, h]) => new THREE.Vector2(r, h)), 24), 0, 0, 0);
+  turned(navy, [[0, 0], [13, 0], [13, 1.6], [6, 3.4], [2.6, 5], [2.6, high - 7], [6, high - 5], [0, high - 4.6]]);
+  seat.ring(steel, 0, 1.6, 0, 12.6, .6, PI / 2);
+  turned(0xbc6949, [[0, high - 5], [11, high - 5], [12.6, high - 3.6], [12.8, high - 1.4], [11.8, high], [0, high]]);
+  seat.ring(0xf4ab73, 0, high - 1, 0, 12.6, .5, PI / 2);
   move((t) => {
     const much = paints(t, wears('empty', t) > .5);
     light.opacity = .30 * much;

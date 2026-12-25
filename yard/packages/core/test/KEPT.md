@@ -25,7 +25,7 @@
 | 8 | Every fight ends, also for a deck that can only fight: the last wave comes back a few times and no more. | 2026-12-09 | `engine/who-comes` "a fight ends for a deck" |
 | 9 | Who comes in while the hand's hits still run is struck by none of them. | 2026-12-22 | `engine/who-comes` "is struck by none of them" |
 | 10 | A choice that has to be made is asked as one, and lists no way out. | 2026-12-22 | `engine/choices` "that has to be made" |
-| 11 | A run saved before a change opens and goes on, with a number for everything that has one now. | 2026-12-23 | `saves` "goes on %s", "is not opened where" |
+| 11 | A run saved before a change opens and goes on, with a number for everything that has one now. | 2026-12-23 | `saves` "goes on %s", "goes on with a foe whose move is gone since", "is not opened where" |
 | 12 | A scry that finds no new card still lets one order what is seen. | 2026-12-06 | `engine/choices` "a scry that finds no new card" |
 | 13 | A day off that is shown as left can be taken. | 2026-12-22 | `run/days` "a day off that is shown as left" |
 | 14 | What Hard takes or adds reaches the fights it names, a hard fight of ordinary foes too, and a fight without a step takes no harm from it. | 2026-12-10, 12-23 | `run/days` "leaves a fight without a step", "reaches the ordinary foes" |

@@ -496,7 +496,7 @@ after the press on HARD (2026-12-25). The shell does its part by itself; a game 
   page, and paints nothing else meanwhile. Under a story that covers it the page comes strip by strip from its foot up
   (`src/app/Under.tsx`). That suits a page of wide rows: in Last Train 16 to 40 programs fall on one picture, and 42 to 56 with upright
   strips. Upright strips suit cards that stand side by side, and a game asks for them with `paintedFrom: "left"` in its `intro`: 12 to 14
-  on one picture in Moult where it is 17 to 22 from the foot, 5 in Only Skating where it is 12 to 14.
+  on one picture in Moult where it is 17 to 22 from the foot, 7 to 9 in Only Skating where it is 12 to 14.
 - The first audio context. Chrome asks the machine for its sound then. The shell has it asked before the first press (`src/audio/awake.ts`).
 
 To see it here, start Chromium with `--enable-gpu-rasterization --ignore-gpu-blocklist --use-gl=angle --use-angle=swiftshader`, so

@@ -30,8 +30,11 @@ const FEEDING: OneHand = {
   ],
 };
 
-/** Act 1's four, 13 of push together since 2026-12-24 where it was 15: the bars that stand hold the first two and some, as in the Yard. */
-const DINNER: OneHand = { ...FEEDING, bars: 8 };
+/**
+ * Act 1's four, 13 of push together since 2026-12-24 where it was 15: the bars that stand hold the first two and some, as in the Yard. The one at the
+ * front dreams badly, as the Canteen's does: a player's hand had 7 Fright at most where it took 8, and paid 3 health for trying (2026-12-25).
+ */
+const DINNER: OneHand = { ...FEEDING, bars: 8, dreams: 3 };
 
 /**
  * The Canteen, Act 2's. Its smallest asks 9 Fright, and one careful hand in seven had not so much and left with nothing, so
@@ -51,8 +54,8 @@ const BOWLS: OneHand = { ...FEEDING, dreams: 8 };
  * which is a gift (counted 2026-12-22).
  */
 const LOST: readonly RungPay[] = [{ pays: "money", n: PURSE }, { pays: "off" }, { pays: "trophy", of: 1 }];
-/** The bars that stand there hold what sleeps on the purse, on Hard too, and no more: Act 2's is a gull, which pushes 5. */
-const lost = (on: readonly EnemyId[], act: ActNo): OneHand => ({ bars: act === 2 ? 6 : 4, rungs: LOST.map((pays, i) => ({ at: on[i]!, pays })) });
+/** The bars that stand there hold what sleeps on the purse, on Hard too, and no more: Act 2's is a gull, which pushes 5, and Act 3's a piece of aircraft, which pushes 6. */
+const lost = (on: readonly EnemyId[], act: ActNo): OneHand => ({ bars: { 1: 4, 2: 6, 3: 7 }[act as 1 | 2 | 3], rungs: LOST.map((pays, i) => ({ at: on[i]!, pays })) });
 
 /** Each kind's cage data, by its things. In Lost Property the two big ones keep the question they ask anywhere, and what sleeps on the purse asks none, and in the Yard none of them does: a parked truck would lean on the bars in its sleep, and the dog would fetch (2026-12-24). In the Copy Room the Wrong Copy alone keeps its own; in the others only nerve and push count. */
 const ROOMS: Readonly<Record<OneHandRoom, (things: readonly EnemyId[], act: ActNo) => Pick<CaseData, "oneHand" | "plain">>> = {

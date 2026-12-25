@@ -21,7 +21,7 @@ import { nameAndUnit, unitOf } from "../../content/units.ts";
 import type { KindKey } from "../../mechanics/cage/cards.ts";
 import { kindId } from "../../mechanics/cage/cards.ts";
 import { FOES } from "../../mechanics/cage/foes/index.ts";
-import { BREATH_FROM } from "../../mechanics/cage/foes/scp_939.ts";
+import { QUIET_FOR } from "../../mechanics/cage/foes/scp_939.ts";
 import { oneHandOf } from "../../mechanics/cage/one-hand.ts";
 import type { CageState, TrophyKey } from "../../mechanics/types.ts";
 import { CAGE } from "../../mechanics/types.ts";
@@ -49,7 +49,7 @@ const GREY = THINGS.grey.moves.map(hit);
 const BITES = ACT_ONE_THINGS.scp_939.moves.map(hit);
 const BITE = BITES[0]!;
 /** What its bites for his breath have taken by the end of the first `turns` turns it hears him in: one, two, three, each as hard as that turn's move. */
-const forBreath = (turns: number): number => Array.from({ length: turns }, (_, i) => (i + 1) * BITES[(BREATH_FROM - 1 + i) % BITES.length]!).reduce((a, b) => a + b, 0);
+const forBreath = (turns: number): number => Array.from({ length: turns }, (_, i) => (i + 1) * BITES[(QUIET_FOR.regular + i) % BITES.length]!).reduce((a, b) => a + b, 0);
 const LEANS = hit(ACT_ONE_THINGS.tapper.moves[0]!);
 /** Her guard's shots, in order. */
 const NET_GUN = ACT_TWO_THINGS.security.moves.map(hit) as [number, number];
@@ -285,8 +285,8 @@ export const PROOFS: Proofs = {
   },
   "blind-breath": {
     says: "fact",
-    shows: "Nothing Loud is ever played before SCP-939. Eleven turns cost no health, the twelfth one bite, the thirteenth two and the fourteenth three.",
-    plays: [{ setup: fight("boss_939", ["Blind"], quiet(50)), script: [...Array.from({ length: BREATH_FROM - 1 }, () => end()), now(hp(HP)), ...[1, 2, 3].flatMap((turns) => [end(), now(hp(HP - forBreath(turns)))])] }],
+    shows: "Nothing Loud is ever played before SCP-939. Three turns cost no health, the fourth one bite, the fifth two and the sixth three.",
+    plays: [{ setup: fight("boss_939", ["Blind"], quiet(50)), script: [...Array.from({ length: QUIET_FOR.regular }, () => end()), now(hp(HP)), ...[1, 2, 3].flatMap((turns) => [end(), now(hp(HP - forBreath(turns)))])] }],
   },
   "blind-hushed": {
     says: "no",
@@ -440,8 +440,8 @@ export const PROOFS: Proofs = {
       startEncounter({ game, state: s, log: createLog(false) }, { caseId: pieceCaseId({ key: "a2_filing" }), soured: false, street: null });
       const guards = () => inFight(s).enemies.filter((e) => (e.enemy as string) === "beast_a2_security");
       expect(guards()).toEqual([]);
-      s = press(s);
-      expect([inFight(s).turn, guards().length]).toEqual([2, 1]);
+      s = press(press(s));
+      expect([inFight(s).turn, guards().length]).toEqual([3, 1]);
       const { screen } = observe(game, s);
       const sign = screen.view === "encounter" ? screen.enemies.find((e) => e.uid === guards()[0]!.uid)!.intent : null;
       expect(sign?.text).toBe(`Net Gun ${NET_GUN[0]}`);
@@ -452,7 +452,7 @@ export const PROOFS: Proofs = {
   },
   "undo-grey": {
     says: "fact",
-    shows: "On the page's own session, after a Duck: an Encore, which draws a card; a Slam the Door that lets the next one of the room in; a Surprise! on SCP-7566, which hides; a Slam the Door that ends the fight; and a second card against the Grey Man, for which one of three left goes. On Hard not one can be taken back, nor the Duck before it. On Regular each can, and the Duck. A Slam that lets nobody in and ends nothing can be taken back on both.",
+    shows: "On the page's own session, after a Duck: an Encore, which draws a card; a Slam the Door that lets the next one of the room in; a Surprise! on SCP-4743, which hides; a Slam the Door that ends the fight; and a second card against the Grey Man, for which one of three left goes. On Hard not one can be taken back, nor the Duck before it. On Regular each can, and the Duck. A Slam that lets nobody in and ends nothing can be taken back on both.",
     run: async () => {
       const page = await pageOf();
       const caged = (key: string): GameState =>
@@ -463,7 +463,7 @@ export const PROOFS: Proofs = {
       const news: readonly (readonly [GameState, KindKey, number?])[] = [
         [room("moths", ["duck", "encore"]), "encore"],
         [caged("catcher"), "slam"],
-        [room("a3_radio", ["duck", "surprise"]), "surprise", 1],
+        [room("a2_quiet_room", ["duck", "surprise"]), "surprise", 1],
         [caged("tenant"), "slam"],
         [room("boss", ["duck", "take_cover"]), "take_cover"],
       ];
@@ -543,7 +543,7 @@ export const PROOFS: Proofs = {
   },
   "out-past-the-bars": {
     says: "fact",
-    shows: "One of the two broken behind bars enough: it is loose again at 9 of 18, the bars are gone and no cell stands. A second time the same. The third time the door keeps it. The other of the two steps out twice as well. Of the things of the first two acts that ask this in every room, it is the only one.",
+    shows: "It alone behind bars enough, another one loose: it is loose again at 9 of 18, the bars are gone and no cell stands. A second time the same. The third time the door keeps it. The other steps out twice as well. Of the things of the first two acts that ask this in every room, it is the only one.",
     run: () => {
       let s = room("pair", ["surprise"], 300);
       const [one, other] = inFight(s).enemies.map((e) => e.uid);

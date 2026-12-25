@@ -374,7 +374,7 @@ export const WOOD_DEEDS = {
     now: (a, n) => Math.min(n, (pairsOf(a)?.n ?? 0) - a.mine.n),
     does(a, now) { a.mine.n += now; say(a, "regrows", now, null); },
   },
-  rolls: { says: (n) => `rolls the ball ${n} toward you`, now: (a) => ballOf(a)?.back ?? 0 },
+  rolls: { says: (n) => (n > 0 ? `rolls the ball ${n} toward you` : "rolls the ball toward you"), now: (a) => ballOf(a)?.back ?? 0 },
   body: {
     says: (n) => (n === 1 ? "one more hit does nothing to it" : `${n} more hits do nothing to it`),
     now: (a, n) => (a.mine.done ? 0 : n),
@@ -383,7 +383,7 @@ export const WOOD_DEEDS = {
   buries: { says: (n) => (n <= 1 ? "the grubs come up after this" : "the grubs come up next turn"), now: (a) => 2 - a.mine.n },
   watches: { says: () => "gets into your old shell if one lies there" },
   back: {
-    says: (n) => `gains ${n} Might`,
+    says: (n) => (n > 0 ? `gains ${n} Might` : "gains Might for the Shell it sheds"),
     now: (a) => shedGives(a, Math.floor(a.e.block / 2)),
     does(a, now) {
       loseBlock(a.es, unit(a.e), Math.floor(a.e.block / 2));
@@ -392,7 +392,7 @@ export const WOOD_DEEDS = {
     },
   },
   front: {
-    says: (n) => `gains ${n} Might`,
+    says: (n) => (n > 0 ? `gains ${n} Might` : "gains Might for the Shell it sheds"),
     now: (a) => shedGives(a, a.e.block),
     does(a, now) {
       say(a, "halfCast", now, "The front half comes off, and it eats it.");

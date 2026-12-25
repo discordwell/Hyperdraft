@@ -1,10 +1,9 @@
-# HOLD FAST: Hard after the large step (live, 872047b15), read by 02:55 UTC on 25 December 2026
+# HOLD FAST: Hard and Regular on 0ddc3ca41 (live since 25 December), read by 11:34 UTC on 25 December 2026
 
-- **Hard is a fight now for whoever knows the game.** The player who knows what each part is worth won 57 of 96 runs, 92 before. The one who takes the parts that look good won 22, 55 before.
-- **The last ships are the wall.** Two of the three come one behind the other, and together they ended 33 of the knowing player's 39 lost runs. The Sentence ends the most.
-- **Act 2 has great ships worth the name.** The Glasshouse, The Winter Garden and three Albatrosses in a row ask much more than before. The Orchard is the mildest.
-- **A newcomer still loses more than half of the runs in Act 1,** 56 of 96, and won none. The Muster, the Precedent, the Flayer, the Capstan and the Harrow end most of them.
-- **It no longer pays to keep the last ship alive.** Neither Breaker's Saw nor Locking Tendon nor any of the four hands changed before is a reason to stay in a fight that is won. Now and then a wreck still adrift is.
-- **What to change first:** two Champions with a Shrike and a Raider, Clearance and Curfew in Act 3. Neither good player pays much there.
-- **For a newcomer:** the prison ships and great ships of Act 1.
-- How: 96 whole runs on Hard by each of three players of the game's own kind, on a99a79c2b, which has the same fights as the live build. Staying was counted on 449 won fights with one ship left.
+- **A first run on Hard is lost.** Somebody who knows such games and has never seen this one won 7 of 200. 24 ended in Act 1, 95 in Act 2 and 74 in Act 3.
+- **An attentive reader wins it all the same.** A language model that read every line of the page and did the sums won ten first runs of ten on Hard, on a build a few hours older, with most of its blood left.
+- **The last fight decides for whoever knows the game.** He won 44 of 96 on Hard, and 45 of the 52 he lost ended there. Absolute ended the most. Nobody loses him Act 1, and Act 2 ended three runs.
+- **One who takes what looks good won 15 of 96.** Act 2 costs him nearly twice as much as it costs the one who knows, and he brings less to the last fight.
+- **On Regular 66 of 200 first runs were won.** None ended in Act 1.
+- **What the readers missed is said on the page now:** since build 48cafe0af8 the ship behind the last one says that a new fight begins with it and every hand is back in the deck, and a ship in pieces says when it can lose no more this turn. That a hand with cargo can't take hold of a ship, the page said all along; only our text version did not.
+- How: whole runs, a new start each. All see only what a player sees. Every game beside the others: [hard.md](hard.md).

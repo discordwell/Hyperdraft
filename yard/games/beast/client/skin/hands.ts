@@ -11,7 +11,7 @@ const across = ([x, y, z]: PawAt["at"]): PawAt["at"] => [-x, y, z];
 /** Both of them, the second as the first is seen in a mirror that stands between them. */
 const both = (one: PawAt): readonly PawAt[] => [one, { ...one, side: one.side === 0 ? 1 : 0, at: across(one.at), along: across(one.along), palm: across(one.palm), ...(one.arm === undefined ? {} : { arm: across(one.arm) }) }];
 
-/** A piece that is not here keeps the drawn ones (paws.ts): of the lump and the fray one sees only what sticks out. */
+/** A piece that is not here keeps the drawn ones (paws.ts): of the fray one sees only what sticks out. */
 export const HANDS = {
   grip: [{ side: 0, at: [-5, 0, 6], along: [1, 0.06, -0.1], palm: [0.1, 0, -1], arm: [1, 0.16, 0], long: 37, shut: [0.55, 1.05, 1.1, 1.15, 1.2] }],
   clasp: [{ side: 0, at: [-9, 0, 5], along: [1, 0, -0.05], palm: [-0.05, 0, -1], arm: [1, 0, 0.1], long: 38, shut: [1.3, 0.25, 0.25, 0.25, 0.25] }],
@@ -30,6 +30,10 @@ export const HANDS = {
   pinch: [{ side: 1, at: [-46, 16, 34], along: [0.95, -0.05, -0.3], palm: [-0.3, -0.2, -0.95], arm: [1, -0.23, 0.05], long: 56, shut: [0.2, 0.3, 0.3, 1, 1] }],
   // The heart between them is a thing they hold (scenery.ts): two paws as thick as his leave none.
   heart_hands: both({ side: 0, at: [-52, 2, 9], along: [0.9, 0.42, 0.1], palm: [0.1, 0, -1], arm: [0.7, 0.75, -0.05], long: 31, shut: [1.1, 0.75, 0.75, 0.75, 0.75] }),
+  // Palms and pads to us, so that a paw is seen to be one: from the back each was a loaf of fur (seen, 2026-12-24).
+  reaches: [{ side: 0, at: [22, 2, 0], along: [-1, -0.12, 0.12], palm: [0.1, -0.12, 1], arm: [-1, -0.3, 0.05], long: 50, shut: [0.1, 0, 0.22, 0.32, 0.42] }],
+  wrestles: [{ side: 0, at: [0, 8, 0], along: [0.22, 1, 0.05], palm: [0.3, 0, 1], arm: [0.12, 1, 0.05], long: 47, shut: [0.05, 0.2, 0.24, 0.28, 0.34] }],
+  pays: [{ side: 1, at: [0, -4, 0], along: [1, 0.24, 0.12], palm: [-0.12, 0.55, 0.83], arm: [1, 0.42, 0.05], long: 50, shut: [0.45, 0.3, 0.3, 0.32, 0.36] }],
   // No paw: himself, on the front page he holds up.
   own_head: [{ side: 0, at: [0, 0, 0], along: [0, 1, 0], palm: [0, 0, 1], long: 44, shut: 0, head: true }],
 } satisfies Readonly<Record<string, readonly PawAt[]>>;

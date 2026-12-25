@@ -15,8 +15,11 @@ import { engine } from "./fixture/engine.ts";
 import { tiny } from "./fixture/game.tsx";
 import { testStore } from "./helpers.ts";
 
-/** What a later build does otherwise: a foe's turn in the fight of this number leaves other luck, and it may read some states no longer. */
-type Otherwise = { readonly fight: number; readonly reads?: (s: TinyState) => boolean };
+/**
+ * What a later build does otherwise. A foe's turn in the fight of this number lowers the hero's full health by one; or,
+ * `unseen`, that fight won leaves the draw pile in another order, which no page shows. And it may read some states no longer.
+ */
+type Otherwise = { readonly fight: number; readonly unseen?: true; readonly reads?: (s: TinyState) => boolean };
 
 /** The fixture with its fights and its stops told. `made`: the build's own name. */
 const build = (made: string, otherwise: Otherwise | null = null): GameClient<TinyShape> => ({
@@ -28,7 +31,9 @@ const build = (made: string, otherwise: Otherwise | null = null): GameClient<Tin
     migrateSave: (s) => (otherwise?.reads?.(s as TinyState) === false ? null : (s as TinyState)),
     step: (s, key) => {
       const r = engine.step(s, key);
-      return r.ok && key === "end" && s.fights === otherwise?.fight ? { ...r, state: { ...r.state, seed: r.state.seed + 1 } } : r;
+      if (!r.ok || s.page !== "fight" || s.fights !== otherwise?.fight) return r;
+      if (otherwise.unseen) return r.state.page === "reward" ? { ...r, state: { ...r.state, pile: r.state.pile.toReversed() } } : r;
+      return key === "end" ? { ...r, state: { ...r.state, maxHp: r.state.maxHp - 1 } } : r;
     },
     opening: (o) => (o.page === "fight" ? { t: "fight", id: `f${o.fights}`, name: `Fight ${o.fights}`, hp: o.hp } : null),
     marks: (_log, was, now) => [
@@ -105,6 +110,28 @@ describe("a run carried into a newer build", () => {
     // And from the first fight's start the run goes on as this build plays it.
     expect(again.press("end")).toBeNull();
     expect(again.getSnapshot().shell).toMatchObject({ undoDepth: 1, aheadDepth: 0 });
+  });
+
+  // 2026-12-25: a fight had kept one thing more, which nobody saw. 33 of 37 runs of a game, saved in a fight, lost some of UNDO or all of it.
+  it("goes back step by step over what it plays otherwise where no page shows it, and forward again to the cards that were drawn", () => {
+    const { storage, seen, saved } = begun(12, (o) => o.fights === 1 && o.hp < 6);
+    // Its second fight is longer than what is held at once: the first is stepped again from its start, the second from its own.
+    expect(saved.undo.near!.at).toBeGreaterThan(seen.findIndex((o) => o.fights === 1));
+    const far = pageOf(build("two", { fight: 0, unseen: true }), storage);
+    expect(far.continueRun()).toBe(true);
+    expect(allBack(far)).toEqual(seen.slice(0, -1).reverse());
+    expect(allOn(far)).toEqual(seen.slice(1));
+
+    // Saved as the fight was won, it draws in the newer build, and goes back over both.
+    const won = begun(0, (o) => o.page === "reward"), p = pageOf(build("two", { fight: 0, unseen: true }), won.storage);
+    expect(p.continueRun()).toBe(true);
+    const all = [...won.seen, ...["take:guard", "draw"].map((key) => {
+      expect(p.press(key)).toBeNull();
+      p.settleNow();
+      return p.obs()!;
+    })];
+    expect(allBack(p)).toEqual(all.slice(0, -1).reverse());
+    expect(allOn(p)).toEqual(all.slice(1));
   });
 
   it("goes back into a lost run it plays otherwise, and forgets the end it can't lead to", () => {

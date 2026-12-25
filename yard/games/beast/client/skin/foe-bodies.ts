@@ -80,8 +80,6 @@ const starts = (t: number, late: number, high: number): FoePose => ({ up: leap(t
 const down = (t: number, late: number): number => min(1, Math.max(0, (t - GOES_DOWN - late) / FALLS)) ** 2;
 /** The bounce as it lands. */
 const lands = (t: number, late: number): number => swell(t, GOES_DOWN + FALLS + late - 20, GOES_DOWN + FALLS + late + 20, GOES_DOWN + FALLS + late + 200);
-/** A sigh, once it is down. */
-const sighs = (t: number, late: number): number => 0.014 * sin(t / 520) * ease(t, GOES_DOWN + 300 + late, GOES_DOWN + 700 + late);
 
 /**
  * A thing shut in (2026-12-22, the coordinator: a thing is never the joke, nor is "what it looks like shut in"; "Dull, still
@@ -91,12 +89,6 @@ const sighs = (t: number, late: number): number => 0.014 * sin(t / 520) * ease(t
 const waits = (high: number, near: number, tip: number, tall: number, wide: number, round = 0.2) => (t: number, late: number): FoePose => {
   const d = down(t, late), s = starts(t, late, high);
   return { ...s, attack: 0.55 * trip(t, 0, 80, GOES_DOWN - 60, GOES_DOWN + late + FALLS), across: -near * d, tall: 1 + 0.12 * swell(t, 0, 90, 230) + (tall - 1) * d, wide: 1 - 0.06 * swell(t, 0, 90, 230) + (wide - 1) * d, tip: tip * d, spin: s.spin! - round * d, down: d };
-};
-
-/** One of the staff, who may be funny: down on his behind, `tall` of his height and `wide` of his width, leaning `tip`, and sulking. */
-const sits = (high: number, tall: number, wide: number, tip: number) => (t: number, late: number): FoePose => {
-  const d = down(t, late), b = lands(t, late), s = starts(t, late, high);
-  return { ...s, attack: 0.55 * trip(t, 0, 80, GOES_DOWN - 60, GOES_DOWN + late + FALLS), tall: 1 + 0.12 * swell(t, 0, 90, 230) - (1 - tall) * d - 0.12 * b + sighs(t, late), wide: 1 - 0.06 * swell(t, 0, 90, 230) + (wide - 1) * d + 0.1 * b, tip: tip * d, eyes: s.eyes! - 0.5 * d, down: d };
 };
 
 /** Each kind of thing's body. */
@@ -215,15 +207,32 @@ const small: Body = {
   flinch: (t, far) => ({ ...stung(t), across: 0.1 * far * trip(t, 0, 70, 150, FLINCH) }),
   shut: (t, late) => ({ up: leap(t, 0, 210, 0.05), eyes: 1 + 0.45 * trip(t, 0, 50, GOES_DOWN + late, GOES_DOWN + FALLS + late), down: down(t, late) }),
 };
-/** And the staff's: a person runs, is struck and is let out as whatever stands on two feet, and sulks behind a door. */
-export const BODIES = { ...THINGS, trained, small, person: { ...THINGS.stands, shut: sits(0.14, 0.8, 1.07, 0.09) } } as const satisfies Readonly<Record<string, Body>>;
+/** SCP-096 and SCP-035 (2026-12-24; big/): as the small fry, all of it their own limbs' doing; but a blow of theirs is one whole act, so nothing here begins one as they press against the bars. */
+const limbed: Body = { ...small, bursts: (t, of) => ({ ...small.bursts(t, of), attack: 0 }) };
+/** O5, whom nobody moves from her place (2026-12-24; big/o5.ts): struck she only tugs her cape straight. */
+const upright: Body = { ...trained, flinch: (t) => stung(t) };
+/** The Doorman, a man who never hops, tips or hurries (2026-12-24; big/doorman.ts): struck, only his cap jumps. */
+const polite: Body = {
+  runs: (t, of) => ({ ...trained.runs(t, of), up: 0, tip: 0 }),
+  bursts: (t, of) => ({ ...trained.bursts(t, of), up: 0, tip: 0 }),
+  flinch: (t, far) => ({ ...stung(t), across: 0.02 * far * trip(t, 0, 70, 150, FLINCH) }),
+  shut: (t, late) => ({ ...trained.shut(t, late), up: 0, spin: 0 }),
+};
+/** SCP-106, a pillar of tar in a pool (2026-12-24; big/scp_106.ts): struck he sinks a little and comes up; in fright, and out of a cage that burst, only his pool runs. */
+const tar: Body = {
+  runs: (t, of) => scared(t, of),
+  bursts: (t, of) => ({ eyes: 1, flees: -loose(t, of) }),
+  flinch: (t) => stung(t),
+  shut: (t, late) => ({ eyes: 1 + 0.45 * trip(t, 0, 50, GOES_DOWN + late, GOES_DOWN + FALLS + late), down: down(t, late) }),
+};
+export const BODIES = { ...THINGS, trained, upright, polite, tar, small, limbed } as const satisfies Readonly<Record<string, Body>>;
 export type BodyKind = keyof typeof BODIES;
 
 /** The kind of body each thing has, by its figure (cast.ts `castKind`), with no act before it; the rest stand on two feet. */
 const HAS: Readonly<Record<string, BodyKind>> = {
   // The men, and whoever stands and goes as one (2026-12-24).
   hall_moth: "trained", office_chair: "trained", chair: "trained", office_guard: "trained", drain_hands: "trained", third_chair: "trained", captain: "trained",
-  security: "trained", clerk: "trained", typewriter: "trained", lab_rat: "trained", specimen: "trained", masked: "trained", head: "trained", white: "trained", patient: "trained", scp_049: "trained",
+  security: "trained", clerk: "trained", typewriter: "trained", lab_rat: "trained", specimen: "trained", masked: "trained", head: "trained", white: "trained", patient: "trained", scp_049: "trained", ruth: "trained",
   crawler: "trained", big_moth: "trained", storm_arm: "trained", gate_guard: "trained",
   shoes: "trained", gold: "trained", twin: "trained", quiet: "trained", fence_walker: "trained", pole: "trained", runner: "trained",
   kennel_dog: "paws", extra_dog: "paws", extra_dog_up: "paws", vents: "paws",
@@ -241,10 +250,13 @@ const HAS: Readonly<Record<string, BodyKind>> = {
   // Fourteen more numbers (2026-12-24; scps/), stand-ins yet: one with a body of its own is "small" too. The rest stand on two feet.
   squonk: "small", hawk: "small", ink: "small", hider: "small", corgi: "small", truck: "small", gator: "small", brass: "small", squid: "small",
   robot: "small", goat: "small", crab: "small", snake: "small", grub: "small",
-  director: "person",
+  // Those out of paintings (2026-12-24; big/).
+  director: "upright", villain: "polite", scp_106: "tar", scp_096: "limbed", scp_035: "limbed",
   // SCP-3125, what comes through after it, and the Doorman unlocked (2026-12-24; big/): each answers a blow, a run and a door with its own limbs.
   scp_3125: "small", spider: "small", gate_two: "small",
 };
 /** How a body stands `ms` after a blow landed on it, or null once it has it out of its body. */
 export const flinchOf = (body: BodyKind, ms: number, hard: number): FoePose | null => (ms >= FLINCH ? null : BODIES[body].flinch(ms, farOf(hard)));
+/** Whether a body has a way of its own to be in the cage while it holds (foe-acts.ts `penned`). */
+export const isPenned = (body: BodyKind): boolean => (["small", "limbed", "tar", "upright"] as readonly BodyKind[]).includes(body);
 export const bodyKind = (figure: string): BodyKind => HAS[figure.replace(/^a\d_/, "")] ?? "stands";

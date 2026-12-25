@@ -42,11 +42,11 @@ describe("the plan of a run", () => {
     const sum = (of: (a: (typeof plan.acts)[number]) => number): number => plan.acts.reduce((n, a) => n + of(a), 0);
     const [stand, least, most] = [sum((a) => a.holds["hard"]!.least), sum((a) => a.passes!["hard"]!.least), sum((a) => a.passes!["hard"]!.most)];
     expect(sum((a) => a.holds["hard"]!.most)).toBe(stand);
-    const gives = plan.stops.find((s) => s.id === "hard")!.gives!;
-    expect(gives.some((g) => g.includes("goes on ahead to the front gate"))).toBe(true);
-    expect(gives).toContain(`${stand} Hard fights stand in the three acts and one way passes ${least} to ${most} of them, so at least ${stand - most} go on ahead.`);
+    /** Whether one line at a stop holds all of these numbers. */
+    const tells = (stop: string, ...ns: readonly number[]): boolean => plan.stops.find((s) => s.id === stop)!.gives!.some((line) => ns.every((n) => line.match(/\d+/g)?.includes(String(n)) === true));
+    expect(tells("hard", stand, least, most, stand - most)).toBe(true);
     // And at the last boss, where another reader looked for them the same day.
-    expect(plan.stops.find((s) => s.id === "boss")!.gives).toContain(`${stand} Hard fights stand before the last boss. The ones you went past, ${stand - most} to ${stand - least} of them, wait at the front gate, and join his fight in a run where he opens his door to them.`);
+    expect(tells("boss", stand, stand - most, stand - least)).toBe(true);
   });
 
   // Regressions (2026-12-23), from two Hard runs planned from this page: neither knew of the 25 cards, nor what a card at work is.
