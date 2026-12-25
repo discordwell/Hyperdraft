@@ -1,12 +1,13 @@
 // What a run's pages have shown (src/shown.ts, SEARCH.md 5): the tools of somebody who never saw the game know no more.
 
 import type { CaseId, Game, GameState } from "@yard/core";
-import { enemyDef, observe, step, legalAction } from "@yard/core";
+import { enemyDef, newRun, observe, seed, step, legalAction } from "@yard/core";
 import { expect, it } from "vitest";
 import { encounterState } from "../src/bot.ts";
 import { gameRefOf, manifestOf } from "../src/cli.ts";
 import { Shown } from "../src/shown.ts";
 import { loadGame } from "../src/task.ts";
+import { evenFights } from "../src/weigh.ts";
 
 const fight = (game: Game, kase: string): GameState => encounterState(game, { caseId: kase as CaseId, act: 1, difficulty: "hard", soured: false, deck: [], relics: [], flags: [], hp: 5000 }, 1);
 const endTurn = (game: Game, s: GameState): GameState => {
@@ -42,4 +43,14 @@ it("weighs by the fights it has met and no other, made bigger for those it has n
   expect(its.map((t) => [t.role, t.bigger?.health])).toEqual([["plain", 1], ["hard", 1.3], ["boss", 3], ["ready", 2.2]]);
   // The act after, before its first fight.
   expect(shown.fights(2).map((t) => [t.role, t.bigger?.health])).toEqual([["plain", 2.2], ["hard", 2.2 * 1.3], ["boss", 2.2 * 3], ["ready", 2.2 * 2.2]]);
+});
+
+// A deck was grown for somebody's weighing by cards from the whole pool, which only the wiki lists (2026-12-25).
+it("a weighing by the pages alone comes out the same whatever cards no page has shown", async () => {
+  const game = await loadGame(gameRefOf(manifestOf("beast"))), run = newRun(game, { seed: seed(1), difficulty: "hard" });
+  const kase = Object.values(game.content.cases).find((c) => c.act === 1 && c.tier === "normal")!, shown = new Shown(game, "beast"), mine = new Set(Object.values(run.run.deck).map((c) => c.card));
+  shown.see(fight(game, kase.id));
+  const dear = Object.fromEntries(Object.entries(game.content.cards).map(([id, c]) => [id, mine.has(c.id) || c.type === "junk" ? c : { ...c, base: { ...c.base, cost: 9 }, upgraded: { ...c.upgraded, cost: 9 } }]));
+  const other = { ...game, content: { ...game.content, cards: dear } } as Game;
+  expect(evenFights(other, run, shown.fights(1))).toEqual(evenFights(game, run, shown.fights(1)));
 });

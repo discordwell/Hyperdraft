@@ -118,15 +118,19 @@ const ringOf = (game: Game, pilot: Partial<T2Params>): Ring => new Ring(game, ne
 
 /** Fights by which a foe is sized to the deck. */
 const SIZING = 6;
-/** The fights an answer is tried in, those still ahead (`by`, or all that can come) with their foes made as big as the deck, as it stands, can just match by then. */
-export function evenFights(game: Game, state: GameState, by: readonly Trial[] = trialSet(game, state).trials, pilot: Partial<T2Params> = {}): readonly Trial[] {
+/**
+ * The fights an answer is tried in, those still ahead (all that can come, or `shown`) with their foes made as big as the deck can just
+ * match by then. `shown` are the fights of somebody who knows this run's pages alone: his deck stays as it is, for what it
+ * would become is rolled from cards and counted in acts that no page has shown him.
+ */
+export function evenFights(game: Game, state: GameState, shown?: readonly Trial[], pilot: Partial<T2Params> = {}): readonly Trial[] {
   const ring = ringOf(game, pilot), { run } = state, { key } = trialSet(game, state), stays = between(game, publicModel(game, state).sample(0), state);
-  return by.map((trial, i) => {
+  return (shown ?? trialSet(game, state).trials).map((trial, i) => {
     if (trial.role === "plain") return trial;
     const { act, tier } = caseDef(game.content, trial.caseId), rank = trial.role === "ready" ? tier : trial.role === "boss" ? "boss" : "elite";
     const foe: Foe = { case: trial.caseId, act: (trial.role === "ready" ? Math.max(run.act + 1, act) : run.act) as ActNo, tier: rank };
-    const sizes = new Sizes(), was = trial.bigger ?? steps(0), grows = ring.growth(run, foe.act - run.act, PART[rank]);
-    const asked = (): Trial => { const { health, blows } = steps(sizes.of(foe, run.act)); return { ...trial, bigger: { health: was.health * health, blows: was.blows * blows }, grows }; };
+    const sizes = new Sizes(), was = trial.bigger ?? steps(0), grown = shown === undefined ? { grows: ring.growth(run, foe.act - run.act, PART[rank]) } : {};
+    const asked = (): Trial => { const { health, blows } = steps(sizes.of(foe, run.act)); return { ...trial, bigger: { health: was.health * health, blows: was.blows * blows }, ...grown }; };
     for (let k = 0; k < SIZING; k++) sizes.learn(foe, run.act, trialScore(ring.fight([stays], asked(), mix(key, i, k), k)[0]!));
     return asked();
   });
