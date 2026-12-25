@@ -44,13 +44,13 @@ export function hungFoot(trick: SpotTrickView, stage: Rect): number {
 export const looseEnd = (trick: SpotTrickView | null, stage: Rect): number =>
   trick !== null && hangsHere(trick) && trick.on.includes(LOOSE) ? Math.round(stage.x + PIECES.flip.over * stage.w) + LABEL.phone * 2 : 0;
 
-/** The stamp on a card whose symbols would bring pieces down: how much more he hits for, and what that buys. */
+/** The stamp on a card whose symbols would bring pieces down: what they hit her for, as each has it written on it, and in its words how much of that is past her Block and what it buys. */
 export function dropsStamp(trick: SpotTrickView | null, symbols: Readonly<Partial<Bar>>): Stamp | null {
   if (trick === null || spotOfFight(trick.key) !== ID) return null;
   const kinds = bringsDown(trick.on, symbols);
   if (kinds.length === 0) return null;
   const [n, past] = [kinds.length * addsOf(trick, "harder"), kinds.length * addsOf(trick, "costs")];
-  return { glyph: "hit", says: `+${n}`, line: `It brings the ${andList(kinds.map((k) => PIECE[k]))} down on you as your turn ends: ${n} on his hit, and ${past} health that Block doesn't stop. From your next turn on ${doubles(...kinds)}.` };
+  return { glyph: "hit", says: `+${n + past}`, line: `It brings the ${andList(kinds.map((k) => PIECE[k]))} down on you as your turn ends: ${n} on his hit, and ${past} health that Block doesn't stop. From your next turn on ${doubles(...kinds)}.` };
 }
 
 /** The labels, one to a piece. `then`: the place with the card looked at played; `paid`: what the place did last; `named`: his name stands over them now. */
