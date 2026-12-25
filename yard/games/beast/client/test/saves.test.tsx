@@ -38,7 +38,8 @@ import { tapeTimes } from "../run-tape.ts";
 import { type BeastObs, type BeastState, type CageView, HERO, type Shape } from "../shape.tsx";
 import { endingLines, route } from "../views.tsx";
 import oneLastFight from "./one-last-fight.json";
-import { boxAt, FORMS, frame, inPage, local, pageOf, storeAt, tagged } from "./page.tsx";
+import { boxAt, FORMS, inPage, local, pageOf, storeAt, tagged } from "./page.tsx";
+import { inRoom } from "./rooms.ts";
 import { finished } from "./scripted.ts";
 import { stand } from "./stand.tsx";
 
@@ -440,7 +441,7 @@ describe("a lost run's ending", () => {
   }
   /** A run lost in Act 3 with one cell in his block, whose report is a page of its own. */
   const lost = () => {
-    const { save } = frame("encounter-beast_a3_dogs"), cells = [{ heads: 1, kinds: ["beast_moth"], classes: [], row: 1, hundred: false }];
+    const save = inRoom("a3_dogs"), cells = [{ heads: 1, kinds: ["beast_moth"], classes: [], row: 1, hundred: false }];
     return fell({ ...save, run: { ...save.run, mech: { ...save.run.mech, [CAGE]: { ...(save.run.mech?.[CAGE] as object), cells } } } } as GameState, "normal");
   };
 

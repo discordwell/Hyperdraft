@@ -5,7 +5,7 @@
 
 import { createElement } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { bossesOf, type CardId, type CaseId, caseId, cloneState, createLog, encSim, finishEncounter, type GameState, goldBounds, legalActions, newRun, rewardCards, seed, startEncounter, step } from "../../../../packages/core/src/index.ts";
+import { bossesOf, type CardId, type GameState, goldBounds, legalActions, newRun, rewardCards, seed, step } from "../../../../packages/core/src/index.ts";
 import { answersOn, choiceScreens } from "../../../../packages/shell/node/choices.tsx";
 import { setInputKind } from "../../../../packages/shell/src/app/input.ts";
 import { Store } from "../../../../packages/shell/src/app/store.ts";
@@ -22,7 +22,6 @@ import { encounterState } from "../../../../packages/sim/src/index.ts";
 import { game } from "../../content/index.ts";
 import { trophyId } from "../../content/keys.ts";
 import { KIND_KEYS, kindId, type KindKey, STARTER } from "../../mechanics/cage/cards.ts";
-import { CAGE, type CageState } from "../../mechanics/types.ts";
 import { edit } from "../../test/helpers/cage-fixture.ts";
 import { type FoeFight, foeFight, press as endsTurn, viewOf } from "../../test/helpers/foe-fight.ts";
 import { RUTH_HELD } from "../acts.ts";
@@ -39,6 +38,7 @@ import { stills } from "../skin/site.tsx";
 import { stopNow } from "../stop-moves.ts";
 import { deckGroups, endingPagesOf, keptWhy, lockerSign, overOf, paidTitle, rewardParts, route, shopParts } from "../views.tsx";
 import { boxAt, FORMS, frame, inPage, local, pageOf, plain, storeAt, tagged, wholeOf, words } from "./page.tsx";
+import { room, wonIn } from "./rooms.ts";
 import { script } from "./scripted.ts";
 import { finger, layOut, stand } from "./stand.tsx";
 
@@ -58,23 +58,8 @@ function press(store: S, key: unknown): S {
   return store;
 }
 const rich = (s: GameState): void => void (s.run.gold = 999);
-const room = (key: string): CaseId => caseId(`beast_${key}`);
 const has = (markup: string, attr: string, v: string): boolean => tagged(markup, attr).some((t) => t.v === v);
 const count = (markup: string, of: string): number => markup.split(of).length - 1;
-
-/** The page a room's fight pays on, won with everything in it shut behind one door; `opens`: the run's first, with the lockers to come. */
-function wonIn(key: string, hp = 40, opens = false): GameState {
-  const state = cloneState(newRun(game, { seed: seed(7), difficulty: "regular" })), first = state.run.map!.stops.find((x) => x.row === 0)!, { act } = game.content.cases[room(key)]!;
-  Object.assign(state.run.map!, { at: first.id, taken: [first.id] });
-  if (!opens) state.run.closed.push(room("lockers"));
-  Object.assign(state.run, { act, hp });
-  startEncounter({ game, state, log: createLog(false) }, { caseId: room(key), soured: false, street: { act, day: 1 } });
-  const es = encSim({ game, state, log: createLog(false) }), kinds = es.enc.enemies.map((e) => e.enemy as string);
-  Object.assign(es.enc.mech![CAGE] as unknown as CageState, { cells: [{ heads: kinds.length, kinds, classes: kinds.map(() => "safe"), row: 1, hundred: false }], cornered: {} });
-  es.enc.outcome = "victory";
-  finishEncounter(es);
-  return state;
-}
 
 afterEach(() => (vi.useRealTimers(), vi.restoreAllMocks(), setInputKind("mouse", undefined)));
 

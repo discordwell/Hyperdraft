@@ -35,12 +35,11 @@ import { bossThing, mapGlyphs } from "../grid.tsx";
 import client from "../index.tsx";
 import { PhoneSheet } from "../phone/parts.tsx";
 import { BAR_H, TAP } from "../phone/rect.tsx";
-import { type BeastObs, type BeastState, DRAWER, TAKES_THING } from "../shape.tsx";
+import { type BeastObs, type BeastState, TAKES_THING } from "../shape.tsx";
 import { PALETTE } from "../skin.tsx";
-import { encounterOf, faceOf } from "../table.tsx";
+import { encounterOf } from "../table.tsx";
 import { foePage, tipPage } from "../wiki.tsx";
-import { script } from "./scripted.ts";
-import { boxAt, FORMS, type Form, frame, inPage, pageOf, storeAt, storeOn, tagged, words } from "./page.tsx";
+import { boxAt, FORMS, type Form, inPage, pageOf, storeAt, tagged, words } from "./page.tsx";
 
 const ask = shellAskFile(game, "beast", client.words.title, terms), compiled = compileTerms(terms, client.words.title);
 const FIVE = (k: KindKey): KindKey[] => Array.from({ length: 5 }, () => k);
@@ -252,7 +251,7 @@ describe("the way from the page to the wiki", () => {
   // Regression (2026-12-22): a card held on a phone opens its sheet, which led to its words' pages and not to its own.
   it("is under the close mark of a card's sheet on a phone, a finger wide", () => {
     setInputKind("touch", undefined);
-    const store = storeAt(frame("fight").save), o = see(frame("fight").save), card = encounterOf(o)!.hand[0]!, { size } = boxAt("phone");
+    const { s } = foeFight(["moth"], ["surprise"]), store = storeAt(s), o = see(s), card = encounterOf(o)!.hand[0]!, { size } = boxAt("phone");
     setPagesFile({ v: 1, game: "t", title: "T", build: "", pages: [{ id: `c:${card.card}`, kind: "card", title: card.name, text: "", links: [] }] });
     const sheet = inPage(store, boxAt("phone"), createElement(PhoneSheet, { size, card, uid: card.uid, o, close: () => {} } as never)), of = (control: string) => tagged(sheet, "data-control").filter((t) => t.v === control).map((t) => t.tag), [way] = of("card-page"), [close] = of("sheet-close");
     expect([of("card-page").length, way!.includes(`data-wiki-link="c:${card.card}"`)]).toEqual([1, true]);
@@ -278,21 +277,4 @@ it("the lesson and the fight point at the cards that take a thing, and at no car
 it("a refused play's Why opens on a never-played card's whole line, and on any other refusal's own reason", () => {
   expect(whyReason({ type: "junk", why: game.words?.junkRefused ?? "nothing plays it" })).toBe(deadLine({ type: "junk", why: null }).line);
   for (const why of ["it needs a target, and none can be aimed at now", "no card you played this turn is in your discard pile"]) expect(whyReason({ type: "attack", why })).toBe(why);
-});
-
-// Regression (2026-12-23): two changes met without a conflict and left the list reading a style that was gone, so the page fell as it opened; no test drew it on a phone.
-it("his deck opens at the Shop's take-out on a phone, each of his cards in it with its words", () => {
-  const store = storeOn(frame("shop-take-out")), o = store.getSnapshot().model.obs!, page = pageOf(store, "phone"), flat = (x: string) => x.replaceAll(/\s+/g, ""), deck = flat(words(page.slice(page.indexOf('data-region="take-out-deck"'))));
-  for (const c of o.run.deck) expect(deck, c.name).toContain(flat(faceOf(c, c.uid, o).text));
-});
-
-// Regressions (2026-12-19, 12-24): the acts' tabs of a past video stood 40 px wide and each room of its plan was its own 28 by 18 px anchor; and the drawer's list, which gives up its foot
-// rather than cut a thing with words of its own, took each room for one, and the plan stood wholly below its fold.
-it("a past video opens on a phone with its acts by tabs a tap wide, its plan and what it shut in each read by one tap", () => {
-  const store = storeOn(script().frames.find((f) => f.id === "video")!), box = boxAt("phone"), page = inPage(store, box, createElement(client.views.drawers[DRAWER.videos]!, { box, model: store.getSnapshot().model, send: () => {} } as never));
-  const acts = tagged(page, "data-control").filter((t) => t.v.startsWith("sheet-")), [plan, ...more] = tagged(page, "data-past-plan-read"), [caught, ...others] = tagged(page, "data-past-caught-read");
-  expect([acts.length > 1, acts.every((t) => px(t.tag, "min-width") >= TAP), more, others, px(caught!.tag, "min-height") >= TAP]).toEqual([true, true, [], [], true]);
-  // What the plan draws takes no pointer and has no words of its own: the plan takes the tap.
-  const drawing = page.slice(page.indexOf(plan!.tag) + plan!.tag.length, page.indexOf(caught!.tag));
-  expect([/ data-tip="[^"]+"/.test(plan!.tag), drawing.startsWith('<div style="pointer-events:none">'), /data-tip=|data-thing=/.test(drawing)]).toEqual([true, true, false]);
 });

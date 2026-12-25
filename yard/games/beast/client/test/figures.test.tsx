@@ -58,7 +58,7 @@ import { makeWorld } from "../skin/world.ts";
 import { cellBox, comingOf, encounterOf, fightLayout, sceneWith, sizeOf, standing, type FightLayout } from "../table.tsx";
 import { wearBodies } from "./body-files.ts";
 import { MIDDLE, UNIT, drawnOf, pointsOf } from "./drawn.ts";
-import { caughtPart, press } from "./last-room.ts";
+import { caughtPart, press } from "./rooms.ts";
 import { FINE, alike, covered, maskOf } from "./outline-of.ts";
 import { boxAt, storeAt } from "./page.tsx";
 import { BY_RULE, COMMAND, KEYS, writeTables } from "./tables.ts";

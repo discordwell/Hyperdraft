@@ -9,7 +9,6 @@ import { RecordingWorld } from "../../../../packages/shell/node/audio-world.ts";
 import { Store } from "../../../../packages/shell/src/app/store.ts";
 import { installAudio } from "../../../../packages/shell/src/audio/install.ts";
 import type { Settings, SoundAsk } from "../../../../packages/shell/src/game.ts";
-import { encounterTag } from "../../../../packages/shell/src/page.ts";
 import { ACT_LEAD } from "../../../../packages/shell/src/stage/weight.ts";
 import { fakeReplayer, ManualClock } from "../../../../packages/shell/test/fixture/replayer.ts";
 import { integrated, LOUD, mix, moments, type Session, truePeak } from "../../../../tools/audio/session.ts";
@@ -22,21 +21,16 @@ import { audio, audioOf, bedsOf } from "../audio.ts";
 import { blowForce } from "../beats.tsx";
 import { rodHeard } from "../door.tsx";
 import client from "../index.tsx";
-import type { BeastObs, Model, Shape } from "../shape.tsx";
+import type { BeastObs, BeastState, Model, Shape } from "../shape.tsx";
 import { FOE_LEAD } from "../skin/foe-acts.ts";
-import { script } from "./scripted.ts";
+import { inRoom } from "./rooms.ts";
 
 describe("the music", () => {
-  /** The observation of each scripted frame tagged as the fight of `caseId`. */
-  const fightsOf = (caseId: string): readonly BeastObs[] =>
-    script().frames
-      .filter((f) => f.tags.includes(encounterTag(caseId)))
-      .map((f) => client.engine.observe(f.save as never))
-      .filter((o) => o.screen.view === "encounter");
+  const fightIn = (caseId: string): BeastObs => client.engine.observe(inRoom(caseId.replace("beast_", "")) as BeastState);
 
   // Regression (2026-12-24): the Yard's bed played already under the picture that closes the Offices.
   it("keeps an act's bed under its closing, and has the next act's from that act's own first page", () => {
-    const o = fightsOf(BOSSES_LATER.cases.gate)[0]!, picture = { picture: "scene/a2-close", lines: [] };
+    const o = fightIn(BOSSES_LATER.cases.gate), picture = { picture: "scene/a2-close", lines: [] };
     const seam = { ended: 2, began: 3, name: "The Yard", closing: 2, pictures: [picture, picture, picture] };
     expect([0, 1, 2, 3].map((scene) => audio.at!(o, { seam, scene } as never).act)).toEqual([2, 2, 3, 3]);
   });
@@ -48,12 +42,9 @@ describe("the music", () => {
       const m = { shell: { settings: { speed: "normal" } }, told: won ? { won } : null, obs: null, shown: null, won: { shown: before }, view: { encounter: { caged: [{ uid: 1 }] } } } as unknown as Model;
       return audio.hush!("fight", null, m);
     };
-    const inCase = (caseId: string) => fightsOf(caseId).filter((o) => o.screen.view === "encounter" && (o.screen.caged ?? []).length === 0);
-    const of = [game.content.acts[0].boss.fallback as string, BOSSES_LATER.cases.director as string].flatMap(inCase);
-    expect(of.length).toBeGreaterThan(1);
-    for (const o of of) expect([hushed(o, false), hushed(o, true)]).toEqual([80, 80]);
-    const [moths] = inCase("beast_moths");
-    expect([hushed(moths!, false), hushed(moths!, true)]).toEqual([20, 6]);
+    for (const o of [game.content.acts[0].boss.fallback, BOSSES_LATER.cases.director].map(fightIn)) expect([hushed(o, false), hushed(o, true)]).toEqual([80, 80]);
+    const moths = fightIn("beast_moths");
+    expect([hushed(moths, false), hushed(moths, true)]).toEqual([20, 6]);
   });
 
   // Regression (LN673, 2026-12-20): the first press downloaded all seven beds, about 15 MB. A browser fetches a bed's file as its element is made (`GameAudio.loads`).

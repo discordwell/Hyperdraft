@@ -49,7 +49,8 @@ import { miniName } from "../trays.tsx";
 import { turnOf } from "../turn.tsx";
 import { rewardParts } from "../views.tsx";
 import { cardFace } from "../wiki.tsx";
-import { boxAt, type Form, frame, inPage, local, pageOf, plain, storeAt, tagged, words } from "./page.tsx";
+import { boxAt, type Form, inPage, local, pageOf, plain, storeAt, tagged, words } from "./page.tsx";
+import { inRoom, onPlan, wonIn } from "./rooms.ts";
 
 const at = (s: Size): string => `${s.w}x${s.h}`;
 const desk = (w: number, h: number) => boxAt("desk", { w, h });
@@ -193,7 +194,7 @@ it("opens each pile from its count: as many cards as it says, sorted by name; an
 
 // Regression (2026-12-17): the drawer held the discard pile alone, so which cards were out this turn stood nowhere on a phone.
 it("has in the discard pile's drawer on a phone the cards played this turn and those used up, each lot by itself", () => {
-  const store = storeAt(frame("marks").save), box = boxAt("phone"), m = modelOf(store), Drawer = client.views.drawers[DRAWER.discard]!;
+  const f = [0, 1, 2].reduce((x, card) => playIn(x, card), foeFight(["moth"], ["duck", "scaffolding", "hello"])), store = storeAt(f.s), box = boxAt("phone"), m = modelOf(store), Drawer = client.views.drawers[DRAWER.discard]!;
   const [, ...lots] = inPage(store, box, createElement(Drawer as never, { model: m, send: () => {}, box } as never)).split("data-pile-section=\"").map(plain), cards = { [ZONE.played]: presentedHand(m)!.out, [ZONE.exhausted]: encounterOf(m.obs!)!.exhausted };
   expect(lots.map((lot) => lot.split("\"")[0])).toEqual(Object.keys(cards));
   for (const [i, [zone, is]] of Object.entries(cards).entries()) {
@@ -496,7 +497,7 @@ describe("a phone", () => {
   it("draws the fight and the reward where these layouts put them", () => {
     const near = (a: Rect, b: Rect, what: string): void => expect(Math.max(...(["x", "y", "w", "h"] as const).map((k) => Math.abs(a[k] - b[k]))), `${what}: ${JSON.stringify(a)} against ${JSON.stringify(b)}`).toBeLessThanOrEqual(1);
     for (const s of [{ w: 712, h: 300 }, PHONE_SIZES[0]!, PHONE_SIZES.at(-1)!]) {
-      const box = boxAt("phone", s), fight = storeAt(frame("fight").save), page = pageOf(fight, "phone", box), l = layoutOf(modelOf(fight), box) as PhoneFightLayout;
+      const box = boxAt("phone", s), fight = storeAt(inRoom("moths")), page = pageOf(fight, "phone", box), l = layoutOf(modelOf(fight), box) as PhoneFightLayout;
       const tabs = tagged(page, "data-tab").map((t) => t.tag), names = tabs.map((t) => plain(/ aria-label="([^"]*)"/.exec(t)![1]!).split(": ")[0]!), slots = phoneHandSlots(l, names).slots;
       expect(tabs.length, at(s)).toBeGreaterThan(0);
       tabs.forEach((t, i) => near(boxOf(t), slots[i]!, `${at(s)}, tab ${i + 1}`));
@@ -506,7 +507,7 @@ describe("a phone", () => {
       for (const c of [{ id: HERO, r: l.phone.heroColumn }, { id: "cage", r: l.phone.cageColumn }, ...l.phone.columns]) if (columns.has(c.id) || c.id === HERO || c.id === "cage") near(columns.get(c.id)!, c.r, `${at(s)}, ${c.id}'s column`);
       expect(columns.size, at(s)).toBeGreaterThanOrEqual(3);
       near(boxOf(tagged(page, "data-region").find((t) => t.v === "ends")!.tag), l.ends, `${at(s)}, the ends`);
-      const reward = storeAt(frame("reward").save), o = pageObs(modelOf(reward))!, parts = rewardParts(modelOf(reward)), won = pageOf(reward, "phone", box), faces = tagged(won, "data-control").filter((t) => t.v.startsWith("face-"));
+      const reward = storeAt(wonIn("moths")), o = pageObs(modelOf(reward))!, parts = rewardParts(modelOf(reward)), won = pageOf(reward, "phone", box), faces = tagged(won, "data-control").filter((t) => t.v.startsWith("face-"));
       const { face } = phoneRewardLayout(box.size, { bar: barNeedsOf(o), cell: shutInOf(o).length > 0, cards: parts.cards.length, paid: o.paid !== undefined, ways: parts.plain.length });
       expect(faces.map((t) => [boxOf(t.tag).w, boxOf(t.tag).h]), at(s)).toEqual(parts.cards.map(() => [face.w, face.h]));
       // Regression (2026-12-19): a tap on a face opened the words of a mark in it and not its sheet.
@@ -527,8 +528,8 @@ describe("a phone's window", () => {
   };
   const asks = (page: string) => [tagged(page, "data-ask").map((t) => t.v), tagged(page, "data-region").filter((t) => t.v === "app").map((t) => [t.tag.includes('data-form="phone"'), t.tag.includes("inert")])];
 
-  it.each([["the title", null], ["the plan", "run-10a"], ["a fight", "fight"]] as const)("asks for nothing on its side, and upright only to be turned, over %s drawn before or alone", (_, id) => {
-    const open = () => storeAt(id === null ? null : (frame(id).save as GameState)), store = open();
+  it.each([["the title", (): GameState | null => null], ["the plan", () => onPlan("moths")], ["a fight", () => inRoom("moths")]] as const)("asks for nothing on its side, and upright only to be turned, over %s drawn before or alone", (_, state) => {
+    const open = (): ReturnType<typeof storeAt> => storeAt(state()), store = open();
     for (const [w, h] of [[844, 390], [932, 430]] as const) expect(asks(appAt(store, w, h))).toEqual([[], [[true, false]]]);
     expect(asks(appAt(store, 390, 844))).toEqual([["turn"], [[true, true]]]);
     const first = appAt(open(), 390, 844);

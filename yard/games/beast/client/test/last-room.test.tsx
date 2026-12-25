@@ -35,7 +35,7 @@ import { enterDown, mouthOf } from "../skin/saying.ts";
 import type { CagedScene } from "../skin/theatre.tsx";
 import { toldAfter } from "../slice.tsx";
 import { cagedOf, DESK as TERMINAL_DESK, encounterOf, fightLayout, pageObs, sceneWith, type Stand, standing, wonByThisStep } from "../table.tsx";
-import { cageBursts, caught, caughtPart, press } from "./last-room.ts";
+import { cageBursts, caught, caughtPart, press } from "./rooms.ts";
 import { boxAt, FORMS, inPage, pageOf, plain, storeAt, tagged } from "./page.tsx";
 import { stand } from "./stand.tsx";
 

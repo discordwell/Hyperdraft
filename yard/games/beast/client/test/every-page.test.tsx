@@ -24,10 +24,12 @@ import { facts } from "../facts.tsx";
 import { firstLike, gestures } from "../gestures.tsx";
 import { Book, NO_HISTORY } from "../history.tsx";
 import client from "../index.tsx";
+import { TAP } from "../phone/rect.tsx";
 import type { BeastObs, BeastState, Shape } from "../shape.tsx";
 import { CONTROL, DRAWER } from "../shape.tsx";
+import { faceOf } from "../table.tsx";
 import type { El, Form, Frame } from "./page.tsx";
-import { FORMS, around, boxAt, frame, inPage, pageOf, plain, readOf, storeAt, storeOn, wholeOf } from "./page.tsx";
+import { FORMS, around, boxAt, frame, inPage, pageOf, plain, readOf, storeAt, storeOn, tagged, wholeOf, words } from "./page.tsx";
 import { script } from "./scripted.ts";
 
 type Drawn = { readonly f: Frame; readonly at: string; readonly form: Form; readonly store: Store<Shape>; readonly page: string; readonly o: BeastObs | null } & ReturnType<typeof readOf>;
@@ -54,6 +56,8 @@ afterEach(() => { setInputKind("mouse", undefined); vi.unstubAllGlobals(); });
 /** A finger at its least: a room of the plan on the smallest phone, and the corner's signs. */
 const FINGER = 36;
 const controls = (els: readonly El[]): readonly El[] => els.filter((e) => e.tag === "button" || "data-control" in e.attrs || (e.tag === "a" && "href" in e.attrs) || "data-move-on" in e.attrs || e.attrs["role"] === "button" || ["input", "select", "textarea", "summary"].includes(e.tag));
+/** A length of a tag, or of its style alone. */
+const px = (tag: string, k: string): number => Number(new RegExp(`(?:^|[;"])${k}:(-?[\\d.]+)px`).exec(tag)?.[1]);
 const nameOf = (e: El): string => e.attrs["data-control"] ?? e.attrs["data-action-key"] ?? e.attrs["aria-label"] ?? e.tag;
 const some = (xs: readonly string[]): readonly string[] => [...new Set(xs)].slice(0, 30);
 
@@ -143,8 +147,7 @@ describe("every page", () => {
   it("names on a phone what a finger does and no mouse, and has every key a finger's size", () => {
     const phone = all.filter((d) => d.form === "phone");
     expect(some(phone.flatMap((d) => d.els.flatMap((e) => [e.attrs["data-tip-line"], e.attrs["data-tip"], e.attrs["aria-label"]].filter((x) => x !== undefined && /\b(right-)?click(ed|s)?\b/i.test(x.replaceAll("Click, Click", ""))).map((x) => `${d.at}: ${x}`))))).toEqual([]);
-    const px = (e: El, k: string): number => Number(new RegExp(`(?:^|;)${k}:(-?[\\d.]+)px`).exec(e.attrs["style"] ?? "")?.[1] ?? NaN);
-    expect(some(phone.flatMap((d) => controls(d.els).filter((e) => e.tag === "button" && (px(e, "width") < FINGER - 0.5 || px(e, "height") < FINGER - 0.5) && !/pointer-events:none/.test(e.attrs["style"] ?? "")).map((e) => `${d.at}: ${nameOf(e)} ${px(e, "width")} by ${px(e, "height")}`)))).toEqual([]);
+    expect(some(phone.flatMap((d) => controls(d.els).filter((e) => e.tag === "button" && (px(e.attrs["style"] ?? "", "width") < FINGER - 0.5 || px(e.attrs["style"] ?? "", "height") < FINGER - 0.5) && !/pointer-events:none/.test(e.attrs["style"] ?? "")).map((e) => `${d.at}: ${nameOf(e)} ${px(e.attrs["style"] ?? "", "width")} by ${px(e.attrs["style"] ?? "", "height")}`)))).toEqual([]);
   });
 });
 
@@ -273,4 +276,21 @@ describe("the + of a card made better", () => {
     // The pages that show cards did show some, so that a page that names them otherwise is not passed over.
     for (const id of ["fight", "fight-aim", "fight-name", "reward", "shop", "study", DRAWER.deck, DRAWER.draw]) expect([id, seen.get(id)! > 0]).toEqual([id, true]);
   });
+});
+
+// Regression (2026-12-23): two changes met without a conflict and left the list reading a style that was gone, so the page fell as it opened; no test drew it on a phone.
+it("his deck opens at the Shop's take-out on a phone, each of his cards in it with its words", () => {
+  const store = storeOn(frame("shop-take-out")), o = store.getSnapshot().model.obs!, page = pageOf(store, "phone"), flat = (x: string) => x.replaceAll(/\s+/g, ""), deck = flat(words(page.slice(page.indexOf('data-region="take-out-deck"'))));
+  for (const c of o.run.deck) expect(deck, c.name).toContain(flat(faceOf(c, c.uid, o).text));
+});
+
+// Regressions (2026-12-19, 12-24): the acts' tabs of a past video stood 40 px wide and each room of its plan was its own 28 by 18 px anchor; and the drawer's list, which gives up its foot
+// rather than cut a thing with words of its own, took each room for one, and the plan stood wholly below its fold.
+it("a past video opens on a phone with its acts by tabs a tap wide, its plan and what it shut in each read by one tap", () => {
+  const store = storeOn(script().frames.find((f) => f.id === "video")!), box = boxAt("phone"), page = inPage(store, box, createElement(client.views.drawers[DRAWER.videos]!, { box, model: store.getSnapshot().model, send: () => {} } as never));
+  const acts = tagged(page, "data-control").filter((t) => t.v.startsWith("sheet-")), [plan, ...more] = tagged(page, "data-past-plan-read"), [caught, ...others] = tagged(page, "data-past-caught-read");
+  expect([acts.length > 1, acts.every((t) => px(t.tag, "min-width") >= TAP), more, others, px(caught!.tag, "min-height") >= TAP]).toEqual([true, true, [], [], true]);
+  // What the plan draws takes no pointer and has no words of its own: the plan takes the tap.
+  const drawing = page.slice(page.indexOf(plan!.tag) + plan!.tag.length, page.indexOf(caught!.tag));
+  expect([/ data-tip="[^"]+"/.test(plan!.tag), drawing.startsWith('<div style="pointer-events:none">'), /data-tip=|data-thing=/.test(drawing)]).toEqual([true, true, false]);
 });

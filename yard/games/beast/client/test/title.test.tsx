@@ -23,8 +23,7 @@ import { game } from "../../content/index.ts";
 import { DEALS } from "../../deals/index.ts";
 import { kindId, type KindKey } from "../../mechanics/cage/cards.ts";
 import { DARE } from "../../mechanics/types.ts";
-import { edit, putIn } from "../../test/helpers/cage-fixture.ts";
-import { atAct, BOSSES_LATER, gameOf, packRun } from "../acts.ts";
+import { atAct, BOSSES_LATER, packRun } from "../acts.ts";
 import { audio } from "../audio.ts";
 import { TERMS } from "../deals.tsx";
 import { beatsOf, CAPTION_LINES, CARRIED, DRESS } from "../dress.tsx";
@@ -41,7 +40,9 @@ import { slice } from "../slice.tsx";
 import { cageOf, encounterOf } from "../table.tsx";
 import { Ways } from "../title-ways.tsx";
 import { AGAIN_WORDS, atTheScene, ENDING_TIPS, endingPagesOf, scenesNow, usePurseWaits, viewsOf, WON_WORDS } from "../views.tsx";
-import { boxAt, type Form, FORMS, frame, inPage, local, pageOf, plain, storeAt, tagged, words } from "./page.tsx";
+import { boxAt, type Form, FORMS, inPage, local, pageOf, plain, storeAt, tagged, words } from "./page.tsx";
+import { caught, inRoom } from "./rooms.ts";
+import { finished } from "./scripted.ts";
 import { stand } from "./stand.tsx";
 
 type Seen = TutorialSeen<Shape>;
@@ -65,7 +66,7 @@ function kept(runs: string, save: Envelope<Shape> | null = null, clock = new Man
   return onDevice(storage, { clock });
 }
 /** The save of a run that was won on Hard, four in a row. */
-const wonSave = (): Envelope<Shape> => ({ v: ENVELOPE_VERSION, game: client.ns, schema: engine.schema, contentHash: engine.contentHash(null)!, variant: null, state: frame("ending-won").save, profile: engine.profiles.fresh, kept: null, rec: null, undo: null, won: true, run: { difficulty: "hard", fought: true, end: { won: true, difficulty: "hard", row: 4, best: 4, wins: 9, record: true } } }) as unknown as Envelope<Shape>;
+const wonSave = (): Envelope<Shape> => ({ v: ENVELOPE_VERSION, game: client.ns, schema: engine.schema, contentHash: engine.contentHash(null)!, variant: null, state: finished("won"), profile: engine.profiles.fresh, kept: null, rec: null, undo: null, won: true, run: { difficulty: "hard", fought: true, end: { won: true, difficulty: "hard", row: 4, best: 4, wins: 9, record: true } } }) as unknown as Envelope<Shape>;
 const controls = (page: string): readonly string[] => tagged(page, "data-control").map((t) => t.v);
 const modelOf = (store: Store<Shape>): Model => store.getSnapshot().model as unknown as Model;
 const DESK = boxAt("desk");
@@ -341,13 +342,10 @@ describe("the lesson", () => {
   });
 });
 
-/** Everything loose is in the cage, behind bars that hold: the door pressed next shuts it in. */
-const caged = (s: BeastState): BeastState => edit(structuredClone(s), (es, c) => { es.run.hp = es.run.maxHp; c.bars = 200; for (const e of es.enc.enemies) putIn(es, c, e.uid); }, gameOf(s)) as BeastState;
-
 // Regression (2026-12-23): nothing played from the door that won the fight until a card was taken.
 it.each(["full", "reduced"] as const)("a won fight's end is quiet while its pay is counted, and has the act's music back once that has rung out: motion %s", async (motion) => {
   const clock = new ManualClock(), store = onDevice(null, { clock });
-  store.loadFixture(caged(frame("encounter-beast_moths").save));
+  store.loadFixture(caught(inRoom("moths") as BeastState));
   store.settleNow();
   press(store, "endTurn:press");
   store.setSettings({ motion });
@@ -366,15 +364,10 @@ describe("between two acts", () => {
 
   // As asked, 2026-12-23: a scene between acts plays by itself the first time a browser comes to it; after that the act's end goes straight on, and THE STORY holds those seen.
   it("the scene plays as Act 1 ends, and not again once it was gone through", () => {
-    let boss = frame("run-11a").save;
-    for (let i = 0; i < 9 && boss.screen.screen !== "encounter"; i++) {
-      const legal = engine.legal(engine.observe(boss)), r = engine.step(boss, (legal.find((l) => l.key.startsWith("travel:")) ?? legal[0]!).key);
-      if (!r.ok) throw new Error(r.reason);
-      boss = r.state;
-    }
+    const boss = inRoom(game.content.acts[0].boss.fallback.replace("beast_", "")) as BeastState;
     /** Act 1's last fight won, to the step that ends the act. */
     const ends = (history: object | null): Store<Shape> => {
-      const store = storeAt(caged(boss));
+      const store = storeAt(caught(boss));
       if (history !== null) local(store, { t: "history", history });
       for (let i = 0; i < 9 && store.obs()!.run.act === 1; i++) press(store, (store.obs()!.legal.find((l) => l.key === "endTurn:press") ?? store.obs()!.legal[0]!).key);
       expect(store.obs()!.run.act).toBe(2);

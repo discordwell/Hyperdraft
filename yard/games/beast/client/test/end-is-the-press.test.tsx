@@ -18,6 +18,7 @@ import { game as pack } from "../../content/index.ts";
 import type { KindKey } from "../../mechanics/cage/cards.ts";
 import { kindId } from "../../mechanics/cage/cards.ts";
 import { act, cageIn, edit, flat, putIn, read, toHand } from "../../test/helpers/cage-fixture.ts";
+import { foeFight } from "../../test/helpers/foe-fight.ts";
 import { RUN_ENDS, SHUT_DOOR_WORDS, WALK_ON_WORDS, endLine, endWords } from "../cage.tsx";
 import { DRESS } from "../dress.tsx";
 import { Fight } from "../fight.tsx";
@@ -25,7 +26,7 @@ import type { CageTurn, EndOffer, Model } from "../shape.tsx";
 import { encounterOf, fightLayout } from "../table.tsx";
 import { turnFrom, turnOf } from "../turn.tsx";
 import type { Form } from "./page.tsx";
-import { FORMS, boxAt, frame, local, pageOf, storeAt, tagged, words } from "./page.tsx";
+import { FORMS, boxAt, local, pageOf, storeAt, tagged, words } from "./page.tsx";
 import { stand } from "./stand.tsx";
 
 const DUCKS = Array.from({ length: 6 }, () => ({ card: kindId("duck"), upgraded: false, tier: 0 as const }));
@@ -217,7 +218,7 @@ describe("with a card in the air", () => {
       cancelDrags();
     });
     async function fight(form: Form) {
-      const box = boxAt(form), store = storeAt(frame("card-stampede").save), Drawn = () => createElement(Fight, { model: useSnap().model as unknown as Model, box, send: (i) => void store.send(i), dress: DRESS });
+      const box = boxAt(form), store = storeAt(foeFight([{ key: "grey", in: true }, "moth", "moth"], ["duck", "stampede", "surprise"]).s), Drawn = () => createElement(Fight, { model: useSnap().model as unknown as Model, box, send: (i) => void store.send(i), dress: DRESS });
       const page = await mounted(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(Drawn))), model = (): Model => store.getSnapshot().model as Model;
       const hand = encounterOf(model().obs!)!.hand, at = hand.findIndex((h) => h.name === "Stampede");
       return { box, store, page, model, hand, at, uid: hand[at]!.uid, hp: (): number => model().obs!.run.hp };
