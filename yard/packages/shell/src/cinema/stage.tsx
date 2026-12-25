@@ -153,7 +153,7 @@ export function makeStage(style:Cinema) {
       return {on:over === 0 ? 1 : ease.inOut(Math.min(1,ms/over)),near:still || shot.over !== undefined ? 0 : Math.min(1,ms/NEARS.over)};
     };
     /** What goes along with a picture as it is drawn (game.ts `StageApi.drawn`). */
-    const after = new Set<() => void>();
+    const after = new Set<(on:number) => void>();
     function draw() {
       end.drew();
       const current = latest.current;
@@ -258,7 +258,7 @@ export function makeStage(style:Cinema) {
       facts = {t:stamp,acting:director.lit(),figures,moving:director.moving(stamp),renders:++renders};
       told.carry(director.away(stamp,who => { const f = figures.find(x => x.id === who); return f === undefined ? 0 : f.x-f.place; }),latest.current.onAway);
       told.tell(director.present(stamp));
-      for (const does of after) does();
+      for (const does of after) does(way?.on ?? 1);
     }
     update.current = () => {
       const current = latest.current;

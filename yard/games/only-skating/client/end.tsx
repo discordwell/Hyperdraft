@@ -17,7 +17,6 @@ import { WIDE } from "../../../packages/shell/src/layout/screens.ts";
 import { DIFFICULTY_NAME } from "../../../packages/shell/src/session/past.ts";
 import { KeepRun } from "../../../packages/shell/src/kept/Keep.tsx";
 import { levelOf } from "../../../packages/shell/src/stage/level.ts";
-import { ease } from "../../../packages/shell/src/stage/motion.ts";
 import { asText } from "../../../packages/shell/src/theme/text.ts";
 import { AgainButton, OtherButton, useEndingOffer } from "../../../packages/shell/src/ui/Again.tsx";
 import { Art } from "../../../packages/shell/src/ui/Art.tsx";
@@ -36,12 +35,12 @@ import { useLargest } from "./largest.ts";
 import { DARKENS, lightOf, paintDark } from "./last.tsx";
 import { cornerSizes, marginOf, underCorner } from "./margins.ts";
 import { pictureStands } from "./over.tsx";
-import { paceOf, usePaceVars } from "./pace.ts";
+import { usePaceVars } from "./pace.ts";
 import type { Shape, SkateObs } from "./shape.tsx";
 import { FIG, PLATE, pageObs } from "./shape.tsx";
 import { Meant, ON_HARD } from "./skin/boards.tsx";
 import type { Ending, Laid } from "./stood.ts";
-import { COMES_NEARER, endingAs, laidEnd } from "./stood.ts";
+import { endingAs, laidEnd } from "./stood.ts";
 import { NextUp, nextRoom } from "./next-up.tsx";
 import { whole } from "./sum.tsx";
 import { TakeBack, undoRoom } from "./take-back.tsx";
@@ -110,45 +109,38 @@ function Ground(props: { readonly at: Laid; readonly as: Ending; readonly box: D
   );
 }
 
-/** How many pictures the way of the dark is told in: between two of them it goes evenly. */
-const STEPS = 12;
-
-/** The dark of the fight's last picture (last.tsx), with its light on both of them: it goes along with the picture as that comes nearer, once, where the page has come out of the fight just now, and with him where he is still on his way to her. */
-function Dark(props: { readonly at: Laid; readonly box: DesignBox; readonly now: boolean }) {
-  const { her: at, him, part, last } = props.at, { w, h } = props.box.size, store = useStore(), pace = store.clock.frozen() ? 0 : paceOf(useSnap().shell.settings);
-  const canvas = useRef<HTMLCanvasElement>(null), alone = useRef<HTMLCanvasElement>(null), k = w / part.w, [now] = useState(props.now), comes = now && last !== null && pace > 0;
+/** The dark of the fight's last picture (last.tsx), with its light on both of them. Where the page has come out of the fight just now it goes along with the picture as the stage draws that nearer, once, and with him where he is still on his way to her. Regression (filmed, 2026-12-25): it went by the browser's time and the picture by the page's, and where those two parted the light lay beside them. */
+export function Dark(props: { readonly at: Laid; readonly box: DesignBox; readonly now: boolean }) {
+  const { her: at, him, part, last } = props.at, { w, h } = props.box.size, store = useStore();
+  const canvas = useRef<HTMLCanvasElement>(null), alone = useRef<HTMLCanvasElement>(null), k = w / part.w, [now] = useState(props.now), comes = now && last !== null && store.stageApi?.drawn !== undefined;
   const on = ({ feet, height }: Laid["her"]) => ({ feet: { x: (feet.x - part.x) * k, y: (feet.y - part.y) * k }, height: height * k });
   const her = on(at), his = him === null ? null : { who: FIG.foe(him.uid), ...on(him) }, dawns = comes && last.him === null && his !== null;
+  // The part of the fight's picture that filled the page before, and how far from there to this page's the stage has drawn it.
+  const nearer = last === null ? 1 : last.her.height / at.height, was = last === null ? part : { x: at.feet.x - last.her.feet.x / nearer, y: at.feet.y - last.her.feet.y / nearer, w: w / nearer }, came = useRef(0);
   // Half a page more on every side, and beyond that it is as dark as it gets.
   useLayoutEffect(() => {
     // How far he is off his place on this page, px of it.
     let off = Number.NaN;
-    const goesWithHim = (): void => {
+    const goes = (far: number): void => {
+      came.current = far;
+      const go = (a: number, b: number): number => a + (b - a) * far, near = w / go(was.w, part.w);
+      for (const el of [canvas.current, alone.current]) if (el !== null) el.style.transform = `translate(${(part.x - go(was.x, part.x)) * near}px, ${(part.y - go(was.y, part.y)) * near}px) scale(${near / k})`;
+      if (alone.current !== null) alone.current.style.opacity = String(1 - far);
       const now = comes && his !== null ? (store.stageApi?.drawnAt?.(his.who)?.strays ?? 0) * k : 0;
       if (Math.abs(now - off) < 0.5) return;
       off = now;
       paintDark(canvas.current, lightOf({ her, him: his && { ...his, feet: { x: his.feet.x + off, y: his.feet.y } } }, Number.POSITIVE_INFINITY), -w / 2, -h / 2);
     };
-    goesWithHim();
+    goes(comes ? came.current : 1);
     paintDark(alone.current, lightOf({ her, him: null }, Number.POSITIVE_INFINITY), -w / 2, -h / 2);
-    return comes ? store.stageApi?.drawn?.(goesWithHim) : undefined;
+    return comes ? store.stageApi?.drawn?.(goes) : undefined;
   });
-  let way = "";
-  if (comes) {
-    // The part of the fight's picture that filled the page before.
-    const nearer = last.her.height / at.height, was = { x: at.feet.x - last.her.feet.x / nearer, y: at.feet.y - last.her.feet.y / nearer, w: w / nearer };
-    way = Array.from({ length: STEPS + 1 }, (_, i) => {
-      const goes = ease.inOut(i / STEPS), go = (a: number, b: number): number => a + (b - a) * goes, now = w / go(was.w, part.w);
-      return `${(i * 100) / STEPS}% { transform: translate(${(part.x - go(was.x, part.x)) * now}px, ${(part.y - go(was.y, part.y)) * now}px) scale(${now / k}); }`;
-    }).join(" ");
-  }
-  const lies: CSSProperties = { position: "absolute", left: -w / 2, top: -h / 2, width: 2 * w, height: 2 * h, boxShadow: `0 0 0 ${2 * w}px rgb(4 5 12 / ${DARKENS.to})`, transformOrigin: `${w / 2}px ${h / 2}px`, ...(comes ? { animation: `skate-dark-goes ${COMES_NEARER}ms linear` } : {}) };
+  const lies: CSSProperties = { position: "absolute", left: -w / 2, top: -h / 2, width: 2 * w, height: 2 * h, boxShadow: `0 0 0 ${2 * w}px rgb(4 5 12 / ${DARKENS.to})`, transformOrigin: `${w / 2}px ${h / 2}px` };
   return (
     <>
-      {comes && <style>{`@keyframes skate-dark-goes { ${way} } @keyframes skate-dark-lifts { from { opacity: 1; } }`}</style>}
       <canvas ref={canvas} data-region="last-light" style={lies} />
       {/* Nobody struck her last: whoever stands there comes out of the dark. */}
-      {dawns && <canvas ref={alone} style={{ ...lies, opacity: 0, animation: `skate-dark-goes ${COMES_NEARER}ms linear, skate-dark-lifts ${COMES_NEARER}ms ease-in` }} />}
+      {dawns && <canvas ref={alone} style={lies} />}
     </>
   );
 }
