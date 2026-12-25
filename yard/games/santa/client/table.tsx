@@ -189,7 +189,7 @@ function chipOf(p: PartView, i: IntentView): IntentChip {
       return { glyph: p.status, n: p.stacks, times: 1, tip: said(`${p.stacks} ${statusName(p.status)} ${p.on === "you" ? "on you" : p.on === "self" ? "on itself" : "on every enemy"}`) };
     case "arrives":
     case "call":
-      return { glyph: "arrive", n: p.arrivals.length, times: 1, tip: said(`${p.arrivals.length} more come in`) };
+      return { glyph: "arrive", n: p.arrivals.length, times: 1, tip: said(p.arrivals.length === 1 ? "one more comes in" : `${p.arrivals.length} more come in`) };
     case "flees":
       return { glyph: "flee", n: null, times: 1, tip: said("walks out") };
     case "heal":
@@ -228,7 +228,7 @@ export function heroPlate(o: Observation, enc: EncounterView, v: Presented | nul
   const loses = Math.min(hp, Math.max(0, enc.incoming.lost));
   const least = enc.incoming.unknown.length > 0;
   const after = !turn ? "" : loses === hp ? " End the turn now and it is morning." : loses === 0 ? (least ? " Part of what ending the turn does is hidden from you." : " End the turn now and you lose none.") : ` End the turn now and ${hp - loses}${least ? " or less" : ""} are left.`;
-  return { figure: HERO, hp, maxHp: o.run.maxHp, block: v?.block ?? enc.block, owner: "hero", statuses: statusChips(v?.statuses ?? enc.statuses), intent: null, tip: `${hp} of ${o.run.maxHp} minutes are left of the night.${after}`, ...(turn && loses > 0 ? { soon: { hp, loses } } : {}) };
+  return { figure: HERO, page: "t:minutes", hp, maxHp: o.run.maxHp, block: v?.block ?? enc.block, owner: "hero", statuses: statusChips(v?.statuses ?? enc.statuses), intent: null, tip: `${hp} of ${o.run.maxHp} minutes are left of the night.${after}`, ...(turn && loses > 0 ? { soon: { hp, loses } } : {}) };
 }
 
 /**
@@ -239,7 +239,7 @@ export function enemyPlate(e: EnemyView, v: Presented | null, hidden: boolean, c
   const p = v?.enemies.find((x) => x.uid === e.uid);
   const hp = p?.hp ?? e.hp;
   const next = e.intent === null ? "" : hidden ? " Its next move is hidden." : ` Next: ${e.intent.text}.`;
-  return { figure: enemyId(e.uid), hp, maxHp: e.maxHp, block: p?.block ?? e.block, owner: "enemy", statuses: [...statusChips(p?.statuses ?? e.statuses), ...markChips(e), ...countChips(counts, e.uid)], intent: intentOf(e.intent, hidden), tip: `Health ${hp} of ${e.maxHp}.${next}${alwaysOf(e)}` };
+  return { figure: enemyId(e.uid), page: `e:${e.enemy}`, hp, maxHp: e.maxHp, block: p?.block ?? e.block, owner: "enemy", statuses: [...statusChips(p?.statuses ?? e.statuses), ...markChips(e), ...countChips(counts, e.uid)], intent: intentOf(e.intent, hidden), tip: `Health ${hp} of ${e.maxHp}.${next}${alwaysOf(e)}` };
 }
 
 /**

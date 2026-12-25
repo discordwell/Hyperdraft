@@ -13,7 +13,13 @@ const DRAWN: GlyphSet = {
   health: { svg: fill("M12 21C5 15 2 11 2 7.5A5 5 0 0 1 12 6a5 5 0 0 1 10 1.5C22 11 19 15 12 21Z"), title: "Health" },
   gold: { svg: `<path fill-rule="evenodd" d="M12 2.5a9.5 9.5 0 1 0 9.5 9.5a4.3 4.3 0 0 1-5-4.2A4.3 4.3 0 0 1 12 2.5ZM8.5 7a1.6 1.6 0 1 0 .01 0ZM7.5 13a1.6 1.6 0 1 0 .01 0ZM13.2 14.8a1.6 1.6 0 1 0 .01 0ZM12.7 10a1.2 1.2 0 1 0 .01 0Z" fill="currentColor"/>`, title: "Cookies" },
   deck: { svg: line("M6 4h11v16H6zM9 2h11v16"), title: "Deck" },
-  energy: { svg: fill("M13 2L4 14h7l-1 8 9-12h-7Z"), title: "Energy" },
+  energy: { svg: line("M5 3h14v18H5ZM12 3v18M5 11h14"), title: "Limit" },
+  // The clock over the hand, by the turn it stands at, and as it makes the limit whole.
+  reset: { svg: line("M12 3a9 9 0 1 0 .01 0ZM12 7v5"), title: "Reset" },
+  full: { svg: line("M12 3a9 9 0 1 0 .01 0ZM12 3v9"), title: "The full turn" },
+  middle: { svg: line("M12 3a9 9 0 1 0 .01 0Z") + fill("M12 12V3A9 9 0 0 1 19.8 16.500Z"), title: "The middle turn" },
+  dry: { svg: line("M12 3a9 9 0 1 0 .01 0Z") + fill("M12 12V3A9 9 0 1 1 4.2 16.500Z"), title: "The dry turn" },
+  sent: { svg: line("M4 12h12M11 6l6 6-6 6M21 4v16"), title: "Sent" },
   draw: { svg: line("M5 5h10v14H5zM19 9v10M17 17l2 2 2-2"), title: "Draw pile" },
   discard: { svg: line("M9 5h10v14H9zM5 9v10M3 11l2-2 2 2"), title: "Discard pile" },
   hit: { svg: line("M4 20L18 6M13 4h7v7M7 13l4 4"), title: "Hit" },
@@ -55,15 +61,23 @@ const DRAWN: GlyphSet = {
   cordyou: { svg: line("M12 2v11M7 9l5 5 5-5") + fill("M12 16a3 3 0 1 0 .01 0Z"), title: "It falls on you" },
   bannerback: { svg: line("M3 4h18M4 4v14c3-2 5 2 8 0s5 2 8 0V4"), title: "The banner is coming back" },
   steps: { svg: line("M3 20h5v-5h5v-5h5V5h4"), title: "Steps" },
+  lamp: { svg: line("M9 18h6M10 21h4M9 15c0-2-4-3-4-7a7 7 0 0 1 14 0c0 4-4 5-4 7Z"), title: "One more lamp" },
+  pours: { svg: line("M4 9h16M6 13l-2 5M12 13l-2 7M18 13l-2 5M5 9a4 4 0 0 1 4-5 5 5 0 0 1 9 2"), title: "It all comes down" },
   act: { svg: `<circle cx="12" cy="12" r="3" fill="currentColor"/>${line("M12 3v3M12 18v3M3 12h3M18 12h3")}`, title: "Acts" },
 };
 
+// A plate tells its marks apart by their glyphs, so the steps of each turn have one of their own (content/green.ts `stairs`).
+const STEPS: GlyphSet = Object.fromEntries([1, 2, 3].map((i) => [`steps${i}`, { ...DRAWN["steps"]!, title: "Steps after that" }]));
+
 /** The glyphs, each status's under the name the game gives it. */
-export const glyphs: GlyphSet = { ...DRAWN, ...Object.fromEntries((game.statuses ?? []).flatMap((d) => (DRAWN[d.id] === undefined ? [] : [[d.id, { ...DRAWN[d.id]!, title: d.name }]]))) };
+export const glyphs: GlyphSet = { ...DRAWN, ...STEPS, ...Object.fromEntries((game.statuses ?? []).flatMap((d) => (DRAWN[d.id] === undefined ? [] : [[d.id, { ...DRAWN[d.id]!, title: d.name }]]))) };
 
 /** The glyph of a mark a foe carries, by the trait's id. What a boss carries is drawn on the boss (carried.tsx). */
-const MARK: Readonly<Record<string, string>> = { tap: "tap", up: "rises", time: "time", post: "letters", wants: "wants", cord_nothing: "cord", cord_next: "cordnext", cord_you: "cordyou", cord_limit: "eats", banner_back: "bannerback", gift: "letters", bin: "junk", locked: "time", byturns: "act", inside: "arrive", upright: "rises", steps0: "steps", steps1: "steps", steps2: "steps", steps3: "steps", carriages: "around", zone: "time", glass: "open", above: "letters", string: "eats", ants: "around" };
+const MARK: Readonly<Record<string, string>> = { tap: "tap", up: "rises", time: "time", post: "letters", wants: "wants", cord_nothing: "cord", cord_next: "cordnext", cord_you: "cordyou", cord_limit: "eats", banner_back: "bannerback", gift: "letters", bin: "junk", locked: "time", byturns: "act", inside: "arrive", upright: "rises", steps0: "steps", steps1: "steps1", steps2: "steps2", steps3: "steps3", carriages: "around", zone: "time", glass: "open", above: "letters", string: "eats", ants: "around" };
 export const markOf = (t: { readonly id: string; readonly n?: number }): { readonly glyph: string; readonly n: number | null } | null => (t.id in MARK ? { glyph: MARK[t.id]!, n: t.n ?? null } : null);
 
+/** What a foe of the second act does beside its blows, by its word (content/green.ts `WORDS`). */
+const WORD: Readonly<Record<string, string>> = { passes: "time", couples: "around", lifts: "rises", greens: "guard", lamps: "lamp", ants: "arrive" };
+
 /** The glyph of a word of a module's: its own, else its module's, else the plain mark. */
-export const wordGlyph = (word: string, module: string): string => (word in glyphs ? word : word.startsWith("warms") ? "warms" : module in glyphs ? module : "act");
+export const wordGlyph = (word: string, module: string): string => (word in WORD ? WORD[word]! : word in glyphs ? word : word.startsWith("warms") ? "warms" : module in glyphs ? module : "act");
