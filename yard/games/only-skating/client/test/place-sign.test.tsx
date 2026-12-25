@@ -170,7 +170,7 @@ describe("the words under a kind a place favours", () => {
     let named = 0, pays = 0;
     for (const key of Object.keys(FIGHTS)) {
       const bare = spotOf(key), hers = spotOf(key, { parts: ["locals_only"] });
-      expect(hers.readBy).toEqual({ part: true, card: false });
+      expect(hers.readBy).toEqual({ part: true, card: null });
       for (const k of hers.kinds) {
         const line = favourLine(hers, k);
         expect(line, `${key}: ${k}`).not.toMatch(/debt|something of yours/);
