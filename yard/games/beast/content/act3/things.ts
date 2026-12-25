@@ -209,9 +209,10 @@ const HUNDRED = MARKS_KINDS.hundred_days.name;
  */
 export const HUNDRED_DAYS_ON: Readonly<Record<"gate_one" | "gate_two" | "gate_chains" | "gate_fire" | "scp_3125" | "spider", { readonly name: string; readonly says: string }>> = {
   gate_one: { name: "His Own Way Out", says: `Shut him in, by the door or with ${HUNDRED}, and he unlocks his own cell and comes back.` },
-  gate_chains: { name: "A Cell Holds Him", says: `Shut him in, by the door or with ${HUNDRED}, and he stays in for good, and SCP-2317 goes back behind his door.` },
-  gate_two: { name: "A Cell Holds Him", says: `Shut him in, by the door or with ${HUNDRED}, and he stays in for good.` },
-  gate_fire: { name: "A Cell Holds Him", says: `Shut him in, by the door or with ${HUNDRED}, and he stays in for good, and the furnace falls shut.` },
+  gate_chains: { name: "A Cell Holds Him", says: `Shut him in, by the door or with ${HUNDRED}, and he stays in for good. SCP-2317 goes back behind his door, and the fight is won.` },
+  // A reader, 2026-12-25: nothing said that he alone wins it (mechanics/cage/gate.ts `afterDoors`).
+  gate_two: { name: "A Cell Holds Him", says: `Shut him in, by the door or with ${HUNDRED}, and he stays in for good. Everything else runs off, and the fight is won.` },
+  gate_fire: { name: "A Cell Holds Him", says: `Shut him in, by the door or with ${HUNDRED}, and he stays in for good. The furnace falls shut, and the fight is won.` },
   scp_3125: { name: "A Cell Holds It", says: `Shut it in, by the door or with ${HUNDRED}, and it stays in, and its field goes with it.` },
   spider: { name: "A Cell Holds It", says: `Shut one in, by the door or with ${HUNDRED}, and it stays in. ${HUNDRED} takes one of them whatever the bars, and leaves the bars up for the next.` },
 };

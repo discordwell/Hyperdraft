@@ -390,7 +390,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     {
       id: "dare-lost",
       q: "What happens if I lose a dare?",
-      a: `A lost dare costs you ${dare.forfeit} health at the start of the next turn, and ${dare.step} more for each dare that was still open when you took it. If the door that lost it ended the fight, you pay at the start of the next fight.`,
+      a: `A lost dare costs you ${dare.forfeit} health at the start of the next turn, and ${dare.step} more for each dare that was still open when you took it. If the room ended with that turn, you pay at the start of the next fight.`,
       also: ["How much does a lost dare cost?", "What do I lose if I fail a dare?"],
     },
     {
@@ -724,7 +724,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     {
       id: "forfeit-block",
       q: "Does Block stop what a lost dare costs me?",
-      a: `Only Block that ${cardName("take_cover")} keeps for your next turn. Any other Block is gone before the ${dare.forfeit} health is taken.`,
+      a: `Yes, if you still have it. As your next turn starts, only Block that ${cardName("take_cover")} keeps is left. As your next fight starts, the Block your trophies start it with comes first.`,
       also: [`Can I block the ${dare.forfeit} damage from a dare?`, "Does my shield help when I lose a bet?"],
     },
   ],
@@ -986,7 +986,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     {
       id: "speaker-twice",
       q: `Does ${cardName("speaker_stack")} put up more bars if the Loud lands twice?`,
-      a: `Yes. It puts up as many bars as all the noise that landed. A Loud ${big} card puts up ${big} bars, and ${big * (1 + LOUDER)} after ${cardName("louder")}.`,
+      a: `Yes. It puts up as many bars as all the noise your card made. A Loud ${big} card puts up ${big} bars, and ${big * (1 + LOUDER)} after ${cardName("louder")}. What ${trophy("echo_chamber")} or ${trophy("feedback_loop")} lands again next turn puts up none.`,
       also: [`Does ${cardName("louder")} make more bars with ${cardName("speaker_stack")}?`, `Do ${cardName("speaker_stack")} and ${cardName("make_noise")} work together?`],
     },
   ],

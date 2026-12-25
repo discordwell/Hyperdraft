@@ -39,7 +39,7 @@ import { hasFlag } from "./run/flags.ts";
 import { enemyMaxHp } from "./run/difficulty.ts";
 import { actionDef, intentHidden, stepSwapChanges, stillToCome } from "./engine/intents.ts";
 import type { HandChoiceWords, HubHeal, Json, PickWords } from "./mechanic.ts";
-import { ON_BOARD, carriedOf, hubAtOf, hubOffers, mechActName, mechCardHead, mechCardText, mechChoiceFoes, mechChoiceSteps, mechStepSum, mechChoiceWords, mechComing, mechFellToWin, mechFoeBody, mechFoeTraits, mechFoeTraitsOver, mechKeepsEnergy, mechLineText, mechPlayName, mechRefusal, mechShort, mechStanding, mechTextNow, modulesOf, observeMech, payloadsOf, settingOffers, mechPickWords } from "./mechanic.ts";
+import { ON_BOARD, carriedOf, hubAtOf, hubOffers, mechActName, mechCardHead, mechCardText, mechChoiceFoes, mechChoiceSteps, mechStepSum, mechChoiceWords, mechComing, mechFellToWin, mechFoeBody, mechFoeTraits, mechFoeTraitsOver, mechKeepsEnergy, mechLineText, mechPlayName, mechRefusal, mechShort, mechStanding, mechTextNow, modulesOf, observeMech, payloadsOf, settingOffers, mechPickWords, mechWonWhen } from "./mechanic.ts";
 import { SCREEN_SEED, redrawPiles } from "./engine/public-sample.ts";
 import { actionKey, legalActions } from "./engine/step.ts";
 import type { NothingWhy } from "./engine/forecast.ts";
@@ -605,6 +605,8 @@ export type EncounterView = {
    * `fellToWin`; last-train's Company Town): the goal line names them in place of a count. Absent when none.
    */
   readonly fellToWin?: readonly EnemyUid[];
+  /** What wins the fight in a module's own words, where it is neither a clear room nor a foe's fall (mechanic.ts `wonWhen`): the goal line is this. Absent when none says so. */
+  readonly wonWhen?: string;
   /** Rules 30, 183: the case's steps in their beats; only the open beat's unfilled steps take progress (rule 31). */
   readonly beats: readonly BeatView[];
   /**
@@ -1817,6 +1819,7 @@ function encounterView(es: EncSim, legal: readonly LegalAction[]): EncounterView
     ...((waits) => (waits === undefined ? {} : { fightWaits: waits }))(fightWaitsView(es, cleared)),
     ...((swings) => (swings === undefined ? {} : { lastSwings: swings }))(lastSwingsView(es)),
     ...((fell) => (fell.length === 0 ? {} : { fellToWin: fell }))(mechFellToWin(es)),
+    ...((says) => (says === null ? {} : { wonWhen: says }))(mechWonWhen(es)),
     beats,
     held: { symbols: [...enc.progress.held.symbols], wilds: enc.progress.held.wilds },
     ...((first) => (first === null ? {} : { first }))(firstStep(enc.progress)),

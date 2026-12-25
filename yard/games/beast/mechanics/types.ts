@@ -346,7 +346,7 @@ const BUILT_CARD_EVS: readonly BuiltCardEv[] = [
  * another part (Ringing Ears' `creepLooseByNoise` on a Volume card, Winner Takes All's `creepLoose` on a dare) is still
  * its family's. Until its part builds it, a word parses and is checked like any other, and playing it throws "not built".
  *
- * - marks: Jittery (`jitter` n on it, `jitterLoose` n on every loose thing: each card aimed at it frightens it n more,
+ * - marks: Jittery (`jitter` n on it, `jitterLoose` n on whatever is loose, this fight: each card aimed at it frightens it n more,
  *   once a card), Starstruck (`scareByStar` n for each Starstruck on it; `unstar` takes it off), Cornered
  *   and the count (`uncount` takes off its Cornered, its escapes and its whole count), `hushNext` (the
  *   next n cards this turn land Loud 0), `drawMore` (power: n more cards after each turn's deal).
@@ -1259,6 +1259,8 @@ export type DareState = {
   open: OpenDare[];
   /** Forfeits booked by dares lost this turn: each lands at the next turn's start, or at the next fight's first turn. */
   due: number[];
+  /** The health the forfeits owed from the last fight took as this one began, past the Block he started it with; absent for none owed. */
+  took?: number;
   /** The Stunt Mat has taken a forfeit this fight: it takes only the first. */
   mat: boolean;
   /** The prize money the dares won this fight have paid; absent for none. */

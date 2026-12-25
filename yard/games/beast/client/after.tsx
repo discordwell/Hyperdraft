@@ -11,6 +11,7 @@ import type { ActionKey, DesignBox, Send } from "../../../packages/shell/src/gam
 import type { Asking } from "../../../packages/shell/src/app/starts.ts";
 import { pressOn } from "../../../packages/shell/src/app/starts.ts";
 import { ActionButton, TipButton } from "../../../packages/shell/src/ui/Button.tsx";
+import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { useHeldKey } from "../../../packages/shell/src/ui/click.ts";
 import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
 import { AFTER_THE_DOORMAN, ENTER_WITH_RUTH, TAKE_THE_W } from "../content/act3/script.ts";
@@ -43,7 +44,7 @@ const SHEET = `
 `;
 
 /** What each way costs and gives, as the page says it beside its name. */
-export type AfterFacts = { readonly maxHp: number; readonly cards: number; /** The two moves, by the key each is sent with; null where it cannot be made now. */ readonly enter: ActionKey | null; readonly leave: ActionKey | null };
+export type AfterFacts = { readonly maxHp: number; readonly cards: number; /** What it takes in there (mechanics/cage/gate.ts `inThere`), said on pointing at the way in. */ readonly inThere: string; /** The two moves, by the key each is sent with; null where it cannot be made now. */ readonly enter: ActionKey | null; readonly leave: ActionKey | null };
 type Says = { readonly glyph: GlyphName; readonly n?: string; readonly text: string };
 export const WAYS = (f: Pick<AfterFacts, "maxHp" | "cards">): { readonly enter: readonly Says[]; readonly leave: readonly Says[] } => ({
   enter: [
@@ -111,6 +112,8 @@ const WAY = { enter: "#ffb45c", leave: "#54d6c0" } as const;
 /** The two ways on, equally large. A press on one marks it, and one on it again, half a second later or more, goes it. */
 function Choice(props: { readonly phone: boolean; readonly facts: AfterFacts; readonly moves: boolean; readonly asking: Asking<"enter" | "leave"> | null; readonly ask: (a: Asking<"enter" | "leave"> | null) => void; readonly box: RefObject<HTMLDivElement | null> }) {
   const { phone, facts, asking, ask } = props, held = useHeldKey(), says = WAYS(facts);
+  /** The way in has the keys as the two come, so its words open for them once he has moved off it and back: they would lie over what Ruth says. */
+  const [left, setLeft] = useState(false), inThere = useTip({ title: "SCP-3125", line: facts.inThere }, { focusOpens: left });
   /** Presses meant for the picture before are over by then. */
   const came = useRef(performance.now());
   const press = (on: "enter" | "leave") => (e: MouseEvent): void => {
@@ -138,7 +141,7 @@ function Choice(props: { readonly phone: boolean; readonly facts: AfterFacts; re
         <ActionButton
           actionKey={key}
           pays={marked}
-          tip={null}
+          tip={on === "enter" ? inThere : null}
           label={`${name}. ${says[on].map((x) => `${x.n ?? ""} ${x.text}`.trim()).join(". ")}.${marked ? ` ${ONCE_MORE}.` : ""}`}
           control={`after-${on}`}
           moveOn={on === "enter" ? "go-in" : "end-run"}
@@ -171,7 +174,7 @@ function Choice(props: { readonly phone: boolean; readonly facts: AfterFacts; re
     );
   };
   return (
-    <div ref={props.box} data-region="after-choice" role="group" aria-label="What now" style={{ display: "flex", alignItems: "stretch", gap: phone ? 10 : 24, width: "100%", maxWidth: 1360, margin: "0 auto" }}>
+    <div ref={props.box} data-region="after-choice" role="group" aria-label="What now" onBlur={() => setLeft(true)} style={{ display: "flex", alignItems: "stretch", gap: phone ? 10 : 24, width: "100%", maxWidth: 1360, margin: "0 auto" }}>
       <style>{SHEET}</style>
       {way("enter", ENTER_WITH_RUTH, facts.enter)}
       {way("leave", TAKE_THE_W, facts.leave)}

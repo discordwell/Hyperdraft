@@ -89,6 +89,7 @@ const hush = fold("hush", "n");
 /** The cage's points, as rules.ts and index.ts call them: each family's in `families()`' order. */
 export const at = {
   init: run("init"),
+  newTurn: run("newTurn"),
   turnStart: run("turnStart"),
   afterDraw: run("afterDraw"),
   echoed: run("echoed"),
@@ -97,6 +98,7 @@ export const at = {
   afterNoise: run("afterNoise"),
   ranIn: run("ranIn"),
   played: run("played"),
+  acted: run("acted"),
   aim: run("aim"),
   again: run("again"),
   frightened: run("frightened"),

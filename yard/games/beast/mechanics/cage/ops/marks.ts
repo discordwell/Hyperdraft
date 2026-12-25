@@ -5,7 +5,8 @@
 //
 // - Jittery N (`jitter`, `jitterLoose`): a mark of the cage's. Each card aimed at the thing frightens it N more, once a
 //   card, at the cage's `aim` point; the stacks add, and stay until it is caged (synthesis 7). The Fright lands through
-//   the cage's own `frighten`, so it panics and runs things in as any Fright does.
+//   the cage's own `frighten`, so it panics and runs things in as any Fright does. `jitterLoose` is for the fight, as its card
+//   says: whoever is loose only later has it too. A reader, 2026-12-25: the Doorman unlocked had none of it.
 // - Starstruck's readers (`scareByStar`, `unstar`): its stacks are core's (`STARSTRUCK`, content/statuses.ts:
 //   no tick, no cap, B6); Meet and Greet reads them and takes them off.
 // - Cornered and the count answered (`uncount`): the times it got out are the cage's (`CageState.cornered`); Cornered's
@@ -32,8 +33,10 @@ import type { Family, PointCtx, Quantity, WordAct } from "./family.ts";
 
 /** The family's fight state (`CageState.fam.marks`), plain JSON. */
 export type MarksState = {
-  /** Jittery stacks, by thing. */
+  /** Jittery stacks, by thing, beside `loose`; under none for one that a card for everything loose missed whole. */
   jittery: Record<string, number>;
+  /** Jittery on everything that is loose, for as long as the fight lasts (Nowhere to Hide). Absent: none. */
+  loose?: number;
   /** Night Shift: cards more each turn, every copy's added (the fixer's F4). */
   drawMore: number;
   /** Quiet on Set!: the card that made the next card quiet (its uid; -1 where the port names no card), or null. */
@@ -55,8 +58,11 @@ export function marksOf(s: CageState): MarksState {
   return (fam.marks ??= fresh());
 }
 
+/** The stacks a thing has as one of everything loose: none in the cage. */
+const asLoose = (s: CageState, uid: number): number => (s.inCage.includes(uid) ? 0 : (s.fam?.marks?.loose ?? 0));
+
 /** A thing's Jittery stacks: what rules.ts's list of marks on a thing reads (TT-0.4, One More Thing) and the view's chip shows. */
-const jitteryOn = (s: CageState, uid: number): number => s.fam?.marks?.jittery[key(uid)] ?? 0;
+const jitteryOn = (s: CageState, uid: number): number => Math.max(0, (s.fam?.marks?.jittery[key(uid)] ?? 0) + asLoose(s, uid));
 
 /** The points the card being played took off its thing's hits, each hit softer by them (Lose Count's reader, ops/aims.ts). */
 export const softenedBy = (s: CageState): number => s.fam?.marks?.softened ?? 0;
@@ -69,12 +75,8 @@ export const jitteryTitle = (n: number): string => `Takes ${n} more Fright from 
 
 // ---- the words' acts --------------------------------------------------------------------------------------------------
 
-function addJittery(m: MarksState, port: CagePort, uid: number, n: number): void {
-  if (n <= 0) return;
-  const now = (m.jittery[key(uid)] ?? 0) + n;
-  m.jittery[key(uid)] = now;
-  port.emit("marks:jittery", now, uid);
-}
+/** A thing's own stacks go up by n, or down. */
+const ownJittery = (m: MarksState, uid: number, n: number): void => void (m.jittery[key(uid)] = (m.jittery[key(uid)] ?? 0) + n);
 
 /**
  * A word's act. Only a word that writes this family's state makes it (`marksOf`): one that reads it, or finds nothing
@@ -85,11 +87,20 @@ function apply(ev: PoolCardEv, w: WordAct): void {
   const { s, port, n, aim, kit } = w;
   switch (ev) {
     case "jitter":
-      if (aim !== undefined && n > 0) addJittery(marksOf(s), port, aim.uid, n);
+      if (aim === undefined || n <= 0) return;
+      ownJittery(marksOf(s), aim.uid, n);
+      port.emit("marks:jittery", jitteryOn(s, aim.uid), aim.uid);
       return;
-    case "jitterLoose":
-      for (const th of kit.reached()) if (n > 0) addJittery(marksOf(s), port, th.uid, n);
+    case "jitterLoose": {
+      if (n <= 0) return;
+      const m = marksOf(s), reached = new Set(kit.reached().map((th) => th.uid));
+      m.loose = (m.loose ?? 0) + n;
+      for (const { uid } of kit.loose()) {
+        if (reached.has(uid)) port.emit("marks:jittery", jitteryOn(s, uid), uid);
+        else ownJittery(m, uid, -n);
+      }
       return;
+    }
     case "scareByStar":
       if (aim === undefined) return;
       if (aim.stars === 0) port.emit("marks:noStar", 0, aim.uid);
@@ -238,7 +249,7 @@ function value(es: EncSim, s: CageState): number {
   const aimed = aimedAHand(es.game);
   let v = 0;
   for (const e of loose) {
-    const j = m.jittery[key(e.uid)] ?? 0;
+    const j = jitteryOn(s, e.uid);
     if (j > 0) v += FOE_HP * Math.min(j * aimed, e.hp);
   }
   if (m.drawMore > 0 && loose.length > 0) v += m.drawMore * CARD;
@@ -263,14 +274,15 @@ function counts(): readonly CountDef[] {
       set: (es, s, n, foe) => {
         const m = marksOf(stateOf(s));
         for (const e of named(es, foe)) {
-          if (whole(n) === 0) delete m.jittery[key(e.uid)];
-          else m.jittery[key(e.uid)] = whole(n);
+          const own = whole(n) - asLoose(stateOf(s), e.uid);
+          if (own === 0) delete m.jittery[key(e.uid)];
+          else m.jittery[key(e.uid)] = own;
         }
       },
-      // Synthesis 7's sentence. Raised by Peekaboo and Nowhere to Hide; it goes only with the thing, into a cell. Taken
-      // away, the next card aimed at it frightens it less. A3 r2 (TT-7): its makers named from the pack.
+      // Synthesis 7's sentence. Raised by Peekaboo and Nowhere to Hide; it goes with the thing into a cell, and what everything
+      // loose has, as it runs in. Taken away, the next card aimed at it frightens it less. A3 r2 (TT-7): its makers named from the pack.
       says: `It comes from ${makersNamed(["jitter", "jitterLoose"])}. Each card I aim at it frightens it that much more, until I cage it.`,
-      claims: { raisedBy: ["card"], loweredBy: [], does: [{ move: "hurts", when: "card" }] },
+      claims: { raisedBy: ["card"], loweredBy: ["card"], does: [{ move: "hurts", when: "card" }] },
       mechanic: "the cage",
     },
     {

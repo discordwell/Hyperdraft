@@ -420,9 +420,10 @@ function text(ev: PoolCardEv, k: number, q: Quantity, who: Who, said: Said): str
     case "stepBackHalf":
       return "everything you shut in this fight steps back into the cage, calm, and pushes half";
     case "moveOut":
-      return `${who === "a thing" ? "a loose thing" : who} moves out. It waits for you in your next fight`;
+      // Regression (a reader, 2026-12-25): one took the card, and made it better, for a boss, and only the boss's fight said that a boss stays.
+      return `${who === "a thing" ? "a loose thing, but no boss," : who} moves out and waits for you in your next fight`;
     case "moveIn":
-      return `${who === "a thing" ? "a loose thing" : who} moves out. It waits in the cage in your next fight`;
+      return `${who === "a thing" ? "a loose thing, but no boss," : who} moves out and waits in your next fight's cage`;
     case "runAgain":
       return `everything in the cage runs out and straight back in${k > 1 ? ", twice" : ""}, calm`;
     case "scareRun":

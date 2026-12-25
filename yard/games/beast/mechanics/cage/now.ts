@@ -9,7 +9,6 @@ import type { CardFace, CardNow, EncSim, EnemyUid, Op } from "../../../../packag
 import { partsNow } from "../../../../packages/core/src/index.ts";
 import type { CageCardEv, CageRun, CageState, PoolCardEv } from "../types.ts";
 import { CAGE } from "../types.ts";
-import { mayUse } from "./box.ts";
 import { foeKnows, takenBy } from "./foes/index.ts";
 import type { PointCtx, WordNow } from "./ops/family.ts";
 import { acts, at, familyOf } from "./ops/index.ts";
@@ -115,8 +114,7 @@ export function countsNow(face: CardFace, now: CardNow, on: EnemyUid | null = nu
     const own = COUNTS[op.ev as CageCardEv];
     const family = familyOf(op.ev)?.now;
     if (own === undefined && family === undefined) return null;
-    const es = simAt(i);
-    const p: WordNow = { run, cells, shut: here.length, fight: fightAt(i), may: es === null ? 0 : mayUse(es) };
+    const p: WordNow = { run, cells, shut: here.length, fight: fightAt(i) };
     const got = own === undefined ? family!(op.ev as PoolCardEv, op.n, p) : p.fight === null ? null : own(op.n, p.fight);
     if (got === null || (floor !== null && got === 0) || got === OWN_FLOOR[op.ev as CageCardEv]?.(op.n)) return null;
     return { op: i, floor, n: putBy(op, got, p.fight) + (floor === null ? 0 : putBy(face.effect[floor], floorOf(face.effect[floor]), fightAt(floor))) };

@@ -240,7 +240,8 @@ const words: Partial<Words> = {
   // LN161 (ask T5-clear-line): a fight is won only by clearing the room, so its goal is one line at every tier.
   goal: "one",
   // LN161 (ask T7-junk-words): the hard setting's junk says it stays; that Hard puts it in, the new-run page says (client/hard.ts).
-  hardJunk: "It stays for good.",
+  // "In your deck": a reader took it to stay in the hand (2026-12-25).
+  hardJunk: "It stays in your deck for good.",
   // LN229 (asks T5-status-count, T7-shaken-count): Cornered and the count are what they add. A3 r1 (synthesis 3, B6):
   // Starstruck stacks, read by Meet and Greet and counted by One More Thing, so its count is said as the chassis
   // says a count.

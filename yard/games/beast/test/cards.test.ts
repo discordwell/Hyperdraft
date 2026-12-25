@@ -53,12 +53,15 @@ function has(f: FoeFight): Omit<Gives, "marked"> & { readonly marks: string } {
   return { marks, Block: player.block, Hype: c.hype, bars: c.bars, cards: piles.hand.length, noise: c.noise, chills, fright: things.map((t) => t.fright + t.panic) };
 }
 
-/** The card played on a thing of the row, or on none where it aims at none, every choice it gives made: what it gave. Null where it cannot be played. */
+/** The card played on a thing of the row, or on none where it aims at none, every choice it gives made, but no card given up that need not be: what it gave. Null where it cannot be played. */
 function gives(f: FoeFight, on: number): Gives | null {
   const pick = legalAction(game, f.s, `play:${f.hand[0]}:e${f.things[on]}`) ?? legalAction(game, f.s, `play:${f.hand[0]}`);
   if (pick === null) return null;
   let s = act(f.s, pick.key, game).state;
-  while (s.screen.screen === "encounter" && s.screen.enc.pending !== null) s = act(s, (legalActions(game, s).find((l) => l.action.t === "chooseCard") ?? legalActions(game, s)[0]!).key, game).state;
+  while (s.screen.screen === "encounter" && s.screen.enc.pending !== null) {
+    const { choice } = s.screen.enc.pending, first = choice.choice === "exhaustFromHand" && choice.by === undefined ? "doneChoosing" : "chooseCard";
+    s = act(s, (legalActions(game, s).find((l) => l.action.t === first) ?? legalActions(game, s)[0]!).key, game).state;
+  }
   const [was, is] = [has(f), has({ ...f, s })], less = (a: readonly number[], b: readonly number[]) => a.map((x, i) => x - b[i]!);
   // The card itself has left the hand.
   return { marked: is.marks !== was.marks, Block: is.Block - was.Block, Hype: is.Hype - was.Hype, bars: is.bars - was.bars, cards: is.cards - was.cards + 1, noise: is.noise - was.noise, chills: less(is.chills, was.chills), fright: less(is.fright, was.fright) };

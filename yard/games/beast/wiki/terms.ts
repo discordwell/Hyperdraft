@@ -25,7 +25,7 @@ import { GIVES_HYPE, onCameraNow } from "../mechanics/cage/ops/show.ts";
 import { statusNames } from "../mechanics/cage/rules.ts";
 import { harder } from "../mechanics/cage/words.ts";
 import type { CageCardEv, TrophyKey } from "../mechanics/types.ts";
-import { bagFree, bossPays, bossesBefore, cage, cellOf, dare, dareSizes, doorPrice, hardCard, hardPays, listedAnd, numberWord, readMakes, restHeals, storesOffer } from "./pack.ts";
+import { bagFree, bossPays, bossesBefore, cage, cardName, cellOf, dare, dareSizes, doorPrice, hardCard, hardPays, listedAnd, numberWord, readMakes, restHeals, storesOffer } from "./pack.ts";
 import { QUESTIONS } from "./questions.ts";
 
 const GAME = "beast";
@@ -720,7 +720,8 @@ export const terms: GameTerms = {
       name: "bars",
       kind: "term",
       forms: ["bars?"],
-      short: "Bars hold the cage. If they cover the push as your turn ends, the door shuts.",
+      // Regression (a reader, 2026-12-25): two put bars up against hits, and lost 10 and 2 health.
+      short: "Bars hold the cage and stop no hits. If they cover the push as your turn ends, the door shuts.",
       page: [
         // A4 r3 (LN704, LN717): a burst takes no bar itself.
         "A burst takes no bar itself. What gets out breaks them with its hits.",
@@ -819,9 +820,10 @@ export const terms: GameTerms = {
       name: "Loud",
       kind: "keyword",
       forms: ["Loud"],
-      short: "After the card, everything else, loose or in the cage, takes this much Fright.",
+      // Regression (a reader, 2026-12-25): with Jump Scare he added its Loud to the number for the others, which has it in, and lost 12 health.
+      short: "After the card, everything else, loose or in the cage, takes this much Fright. A number on the card for them has it in already.",
       page: [
-        "What the card itself frightens has it in its number already. A card that frightens more than once, or only by a count, adds it on top.",
+        "The one it is aimed at has it in its number too. A card that frightens more than once, or only by a count, adds it on top.",
         "Some things do not hear it, and it says when on them.",
         "A loud card makes the cage harder to hold: its Loud is extra push on what is in there, and each point needs one more bar.",
         "Added up, the Loud numbers of the cards you play in a turn are this turn's Loud, which some cards count. It is gone when the turn ends.",
@@ -905,8 +907,8 @@ export const terms: GameTerms = {
       name: "More Fright when aimed at",
       kind: "term",
       forms: ["takes? \\d+ more(?: Fright)? when aimed at", "more Fright when aimed at"],
-      short: "This lasts until a door shuts on it. Two cards that do this add up.",
-      page: ["Each card you aim at such a thing frightens it that much more."],
+      short: "Each go of a card counts as a card you aim. Two cards that do this add up, and it lasts until a door shuts on the thing.",
+      page: ["Each card you aim at such a thing frightens it that much more.", `${cardName("musical_chairs")} does it to everything loose for the whole fight: to whoever comes in later too, and to whoever gets out of the cage.`],
       rules: [],
     }),
     row({
@@ -970,7 +972,7 @@ export const terms: GameTerms = {
       short: "A bet on your next door, and its card is used up. A cage that bursts first loses it.",
       page: [
         "It bets on the next door you shut: that it holds a number of things or more, that the bars hold it with only a few to spare, that the cage is calm, or that your hand is empty. That door judges it, held or not.",
-        `A dare you win pays ${dare.paysPerHead} prize money for each thing it bets on: ${dareSizes.map((n) => `${dare.paysPerHead * n} for ${numberWord(n)}`).join(", ")}. A bet on bars to spare pays ${dare.tightPays}, one on a calm cage ${dare.cleanPays}, and one on an empty hand ${dare.emptyPays}.`,
+        `A dare you win pays ${dare.paysPerHead} prize money for each thing it bets on: ${dareSizes.map((n) => `${dare.paysPerHead * n} for ${numberWord(n)}`).join(", ")}. A bet on bars to spare pays ${dare.tightPays}, one on a calm cage ${dare.cleanPays}, and one on an empty hand ${dare.emptyPays}. One you lose costs its forfeit.`,
       ],
       rules: ["dare.bet", "dare.door", "dare.burst", "dare.won", "dare.lost", "dare.step", "dare.cleared", "dare.cage"],
     }),
@@ -981,8 +983,8 @@ export const terms: GameTerms = {
       forms: ["forfeits?"],
       short: `What a lost dare costs: ${dare.forfeit} health, and ${dare.step} more for each dare still open when you take it.`,
       page: [
-        "It lands at the start of the next turn. When the door that lost the dare cleared the room, it lands as your next fight starts; in the run's last fight nothing is owed.",
-        "Nothing else forgives a forfeit. Stunt Mat halves it, rounded down.",
+        "It lands at the start of the next turn. When the room is over with this one, it lands as your next fight starts; in the run's last fight nothing is owed.",
+        "Block stops it as it stops a hit. Stunt Mat halves it, rounded down.",
       ],
       rules: ["dare.step", "dare.lost", "dare.cleared"],
     }),
