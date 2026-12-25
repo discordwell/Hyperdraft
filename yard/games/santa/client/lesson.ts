@@ -8,6 +8,7 @@ import type { Coached, TutorialSeen } from "../../../packages/shell/src/game.ts"
 import { game } from "../content/index.ts";
 import { LIMIT, WINDOW, livesAt } from "../content/limit.ts";
 import type { Shape, Tried } from "./engine.tsx";
+import { lessonEnd } from "./lesson-end.tsx";
 
 type Seen = TutorialSeen<Shape>;
 
@@ -63,7 +64,7 @@ export const coached: Coached<Shape> = {
     {
       id: "turn",
       begins: bakery,
-      says: (s) => (lights(s.obs) === LIMIT ? "Every card puts out lights. Play one." : `It hits for ${hits(s.obs, 1)} next turn. Keep ${forBlock(hits(s.obs, 1))} lights and end this one.`),
+      says: (s) => (lights(s.obs) === LIMIT ? "Every card puts out lights. Play one." : `It hits for ${hits(s.obs, 1)} next turn. Keep ${forBlock(hits(s.obs, 1))} lights to block it, and end this one.`),
       at: (s) => (lights(s.obs) === LIMIT ? '[data-card-zone="hand"]' : lights(s.obs) > forBlock(hits(s.obs, 1)) ? NEXT : END),
       done: (s) => fight(s.obs)?.turn === 2 && lights(s.obs) >= forBlock(hits(s.obs, 0)),
       missed: (s) => won(s) || (fight(s.obs)!.turn === 1 ? lights(s.obs) < forBlock(hits(s.obs, 1)) : true),
@@ -77,14 +78,14 @@ export const coached: Coached<Shape> = {
     },
     {
       id: "clock",
-      says: (s) => (fight(s.obs)?.turn === 2 ? "The clock turns them all on again in 2 turns. End this one." : "The dry turn, the last before the reset. End it."),
-      at: (s) => (fight(s.obs)?.turn === 2 ? CLOCK : END),
+      says: (s) => (fight(s.obs)?.turn === 2 ? "What you do not block costs minutes. At 0 you lose. End this turn." : `This is the dry turn: after it all ${LIMIT} are on again. End it.`),
+      at: (s) => (fight(s.obs)?.turn === 2 ? '[data-plate-owner="hero"]' : CLOCK),
       done: (s) => (fight(s.obs)?.turn ?? 0) > WINDOW,
       missed: won,
     },
     {
       id: "dry",
-      says: (s) => (lights(s.obs) === LIMIT ? `All ${LIMIT} are back. Use up every one.` : lights(s.obs) > 0 ? `Use up the last ${lights(s.obs)} as well.` : `Nothing left, and ${WINDOW} turns till the reset. Open a present.`),
+      says: (s) => (lights(s.obs) === LIMIT ? `All ${LIMIT} are back. Use them all up: a present brings ${LIMIT} more.` : lights(s.obs) > 0 ? `Use up the last ${lights(s.obs)} as well.` : `Nothing left, and ${WINDOW} turns till the reset. Open a present.`),
       at: (s) => (lights(s.obs) > 0 ? '[data-region="limit"]' : SACK),
       // One opened with lights still on has wasted them.
       done: (s, from) => sack(s.obs) < sack(from) && lights(s.step?.before ?? null) === 0,
@@ -100,4 +101,5 @@ export const coached: Coached<Shape> = {
       missed: (s, from) => s.obs?.screen.view === "board" && gave(s.obs) === gave(from) && (s.obs.screen.hub ?? []).length === 0,
     },
   ],
+  end: lessonEnd,
 };

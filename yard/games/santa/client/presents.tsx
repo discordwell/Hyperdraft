@@ -33,7 +33,7 @@ const STAND = [[70, 40], [18, 30], [122, 26], [44, 8], [96, 4], [70, -4]] as con
 /** The sack, open on the floor, `w` wide: its mouth behind the parcels and its front over them, with their number on it. */
 export function Sack(props: { readonly n: number; readonly open: ActionKey | null; readonly up: boolean; readonly w: number; readonly onTake: () => void }) {
   const { n, w } = props, u = w / 200, shown = Math.min(n - (props.up ? 1 : 0), STAND.length - 1), can = props.open !== null;
-  const tip = useTip({ title: `${n} ${n === 1 ? "present" : "presents"}`, line: n === 0 ? "The sack is empty but for one, and that one has a name on it." : "Open one: your limit is whole at once, and you get a new hand. Somebody gets none for it." }, { page: "t:present" });
+  const tip = useTip({ title: `${n} ${n === 1 ? "present" : "presents"}`, line: n === 0 ? "The sack is empty but for one, and that one has a name on it." : "Open one: your limit is whole at once, and you get a new hand. Then there is one less to give away." }, { page: "t:present" });
   const name = useTip({ title: "Not this one", line: "It has a name on it." }, { page: "t:present" });
   return (
     <div data-region="sack" style={{ position: "relative", width: w, height: 176 * u }}>
@@ -75,7 +75,7 @@ export function TakenUp(props: { readonly open: ActionKey; readonly n: number; r
       <div className="santa-in tip" style={{ padding: props.phone ? "8px 12px" : "12px 16px", fontSize: props.phone ? 15 : 17, fontWeight: 600, whiteSpace: "nowrap" }}>
         <div style={line}><LimitStrip left={LIMIT} h={16} /><span>Your limit is whole: <b className="display" style={{ fontSize: "1.35em" }}>{LIMIT}</b></span></div>
         <div style={line}><span><b className="display" style={{ fontSize: "1.35em" }}>{HAND}</b> new cards. The hand you hold goes.</span></div>
-        <div style={{ ...line, borderTop: `2px solid ${c("ink")}`, marginTop: 6, paddingTop: 4 }}><span>{props.n - 1 === 0 ? "It is your last." : `Then you have ${props.n - 1} left.`} Somebody gets none.</span></div>
+        <div style={{ ...line, borderTop: `2px solid ${c("ink")}`, marginTop: 6, paddingTop: 4 }}><span>Then you have {props.n - 1 === 0 ? "none" : props.n - 1} left to give away.</span></div>
       </div>
     </div>
   );

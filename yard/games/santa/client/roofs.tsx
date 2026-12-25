@@ -111,7 +111,7 @@ type StopProps = { readonly stop: MapStopFacts; readonly map: MapFacts; readonly
 function wordsOf(p: StopProps, word: string): { readonly title: string; readonly line: string } {
   const { stop: s, who, place } = p, says = stopSays(s).replace(/^heal (\d+) at most/, "$1 minutes back at most").replace(/make (\d+ cards?) better/, "improve $1"), fight = place === "house" || place === "hard" || place === "boss";
   const what = says === "" ? "" : fight ? `${place === "hard" ? "A hard fight" : place === "boss" ? "The act's last fight" : "A fight"} for ${says}.` : `${says[0]!.toUpperCase()}${says.slice(1).replace(/\.$/, "")}.`;
-  const people = who === null ? "" : `${who.name}. ${who.did} ${p.lit ? "Got a reset." : `For a reset: ${who.gets}`}`;
+  const people = who === null ? "" : `${who.name}. ${who.did} ${p.lit ? "Got a reset." : `For a present: ${who.gets}`}`;
   const ahead = p.plot !== null && p.actionKey === undefined && s.been === undefined, { name: _, ...unnamed } = s;
   return { title: s.name ?? word, line: [what, people, who === null ? stopLine(unnamed) : "", ahead ? (p.planned ? PLOT_LINE.marked : PLOT_LINE.mark) : ""].filter((x) => x !== "").join(" ") };
 }

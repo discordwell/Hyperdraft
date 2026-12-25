@@ -20,7 +20,7 @@ export function LimitRow(props: { readonly left: number | null; readonly cost: n
       </span>
       {props.clock ?? <span {...clock} role="img" aria-label={`Whole again ${wholeIn(resetsIn)}`} className="row" style={{ gap: h * 0.16, alignItems: "center", flexWrap: "nowrap", color: "var(--snow)" }}>
         <Clock turn={props.turn} left={resetsIn} size={h * 0.94} />
-        <span style={{ display: "grid", lineHeight: 1, whiteSpace: "nowrap", minWidth: h * 1.45 }}><span style={{ fontSize: Math.max(12, h * 0.29), fontWeight: 600 }}>whole again</span><b className="display" style={{ fontSize: h * 0.5, lineHeight: 0.95 }}>{wholeIn(resetsIn)}</b></span>
+        <span style={{ display: "grid", lineHeight: 1, whiteSpace: "nowrap", minWidth: h * 1.45 }}><span style={{ fontSize: Math.max(12, h * 0.29), fontWeight: 600 }}>all {LIMIT} back</span><b className="display" style={{ fontSize: h * 0.5, lineHeight: 0.95 }}>{wholeIn(resetsIn)}</b></span>
       </span>}
     </div>
   );
