@@ -113,6 +113,13 @@ export function turnsBehind(shut: Promise<unknown> | null): void {
   hung = shut;
 }
 
+const ends = new Set<() => void>();
+/** `end` is called as the next page is put up, wherever that leads. Gives back what forgets it. */
+export function untilTurning(end: () => void): () => void {
+  ends.add(end);
+  return () => void ends.delete(end);
+}
+
 let last = 0;
 /** Goes to another page. Who goes elsewhere in the meantime goes there and not here. */
 export async function turnTo(to: string, go: () => void, from?: Element | null): Promise<void> {
@@ -125,6 +132,7 @@ export async function turnTo(to: string, go: () => void, from?: Element | null):
   if (old) return location.assign(to);
   turnedTo = new URL(to, location.href).pathname;
   restsUntilMoved();
+  for (const end of [...ends]) end();
   if (calm() || document.visibilityState === 'hidden' || (!hung && typeof document.startViewTransition !== 'function')) {
     goes();
     return flushSync(go);

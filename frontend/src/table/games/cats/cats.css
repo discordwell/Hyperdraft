@@ -32,6 +32,7 @@
 .cats-thing { position: absolute; border-radius: 40%; }
 .cats-thing::after { display: none; }
 .cats[data-asking] .cats-thing[data-where=house] { pointer-events: none; }
+.cats-thing[data-crowd] { border-radius: 0; } /* the places of a crowd lie side by side, up to their corners */
 .cats-thing > * { pointer-events: none; } /* a cat is touched on its own box: its tail lies over its neighbour */
 .cats-upright { position: absolute; left: 0; top: 0; }
 .cats-act { position: absolute; width: 0; height: 0; transition: transform .16s cubic-bezier(.2, .8, .25, 1), translate .2s cubic-bezier(.2, .8, .25, 1), rotate .2s cubic-bezier(.2, .8, .25, 1); }
@@ -194,7 +195,7 @@
 .cats-patches { position: absolute; inset: 0; pointer-events: none; }
 .cats-patch-of { position: absolute; width: 0; height: 0; display: grid; place-items: center; place-content: center; animation: t-in .14s; transition: left .24s, top .24s; }
 .cats-patch-of[data-ghost] { opacity: .58; }
-.cats:not([data-asking]) .cats-patch-of .cats-patch { pointer-events: auto; }
+.cats:not([data-asking]) .cats-patch-of:not([data-crowd]) .cats-patch { pointer-events: auto; }
 .cats-patch[data-idle] { opacity: .5; }
 .cats:not([data-asking]) .cats-thing[data-where=house] .cats-patch { pointer-events: auto; } /* a cat that lies has it at its chest, half outside of its box: it is that cat's, and not the floor's */
 .cats-token { position: relative; flex: none; display: grid; place-items: center; filter: drop-shadow(0 4px 4px rgb(40 50 20 / .35)); animation: t-pop .2s; }

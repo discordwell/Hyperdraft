@@ -119,7 +119,7 @@ def _all_one(d: Duel) -> Optional[Y.Move]:
 def _goes_no_further(d: Duel) -> Optional[Y.Move]:
     """A card may destroy up to so many, and only cards of whoever is asked are left: it stops there (the owner's critic, 2026-12-24)."""
     ask = d.ask
-    if d.over is not None or ask is None or ask.kind != "choice" or ask.about[1] not in ("destroy", "hero"):
+    if d.over is not None or ask is None or ask.kind != "choice" or ask.about[1] not in ("destroy", "hero") or ask.about[2] == "aimed":
         return None
     none = next((m for m in ask.moves if not m[2]), None)
     return none if none is not None and Y._own_only(d, ask.seat, [m for m in ask.moves if m[2]]) else None

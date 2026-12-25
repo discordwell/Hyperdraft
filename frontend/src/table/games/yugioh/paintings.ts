@@ -3,10 +3,9 @@ import { pic } from '../../kit/face';
 import noon from './court.webp';
 import low from './court-phone.webp';
 import grain from './grain.webp';
+import { artWidth } from './first';
 import type { DuelBoard } from './types';
 
-/** How wide a card's painting is asked for: in the hand and on the court the same file, so that it is there when it is put down. */
-export const artWidth = (phone: boolean) => (phone ? 110 : 186);
 const LARGE = 300; // held up to be read
 const WHOLE = 640; // all of the painting there is
 
