@@ -1,7 +1,7 @@
 // What the artifacts do that the engine has no word for, by their ids in relics.ts. limit.ts asks here at the places its rule has anyway.
 
-import type { CardFace, CardUid, EffectSource, EncSim, Game, RunState } from "../../../packages/core/src/index.ts";
-import { changeEnergy, relicDef, relicId, toDrawTop, zoneOf } from "../../../packages/core/src/index.ts";
+import type { CardFace, CardUid, Effect, EffectSource, EncSim, Game, RunState } from "../../../packages/core/src/index.ts";
+import { changeEnergy, kindSaid, relicDef, relicId, toDrawTop, zoneOf } from "../../../packages/core/src/index.ts";
 import { nightOf, now, set } from "./night.ts";
 
 export const has = (run: Pick<RunState, "relics">, id: string): boolean => run.relics.includes(relicId(id));
@@ -18,8 +18,8 @@ export const givesAtFirst = (es: EncSim, whole: number): number => (es.enc.turn 
 
 /** As a fight's first turn begins, before the hand is dealt. */
 export function opens(es: EncSim): void {
-  const first = nightOf(es.run)?.first as CardUid | undefined;
-  if (has(es.run, "minjun") && first !== undefined && es.run.deck[first] !== undefined && zoneOf(es.enc, first) !== "hand") toDrawTop(es, first);
+  const first = nightOf(es.run)?.first;
+  if (has(es.run, "minjun") && first !== undefined && first !== "choose" && es.run.deck[first] !== undefined && zoneOf(es.enc, first) !== "hand") toDrawTop(es, first);
   if (has(es.run, "zeynep") && es.enc.tier === "elite") {
     es.enc.noRelic = true;
     for (const e of es.enc.enemies) {
@@ -30,8 +30,27 @@ export function opens(es: EncSim): void {
   }
 }
 
-/** How much less of the limit a card uses. */
-export const less = (es: EncSim, face: CardFace): number => (typeof face.cost === "number" && es.enc.turn === 1 && suitcase(es) > 1 ? face.cost : 0);
+/** How much less of the limit a card uses: all of it on the suitcase's first turns, and with Haiku in front the first 1 of a turn. */
+export const less = (es: EncSim, { cost }: CardFace): number => (typeof cost !== "number" ? 0 : es.enc.turn === 1 && suitcase(es) > 1 ? cost : cost === 1 && can(es, "turn:haiku") ? 1 : 0);
+
+/** A card is paid for, `cost` of it: what it does then. */
+export function plays(es: EncSim, card: CardUid, cost: number, effect: Effect, free: boolean): Effect {
+  if (!free && cost === 0 && printed(es, card) === 1 && can(es, "turn:haiku")) did(es, "turn:haiku");
+  if (cost < 3 || effect.length === 0 || !can(es, "reset:opus")) return effect;
+  did(es, "reset:opus");
+  return [...effect, ...effect];
+}
+/** Sonnet wastes nothing: what a reset finds left. A fight's first finds nothing, it is the start. */
+export const savedFrom = (es: EncSim, by: "clock" | "present"): number => (has(es.run, "sonnet") && (by === "present" || es.enc.turn > 1) ? es.enc.player.energy : 0);
+
+/** Fable: the card that stays, chosen by a click in the turn (`hold:<card>`), and the same click lets it go. */
+export const hold = {
+  menu: (es: EncSim): string[] => (has(es.run, "fable") ? es.enc.piles.hand.map((c) => `hold:${c.uid}`) : []),
+  problem: (es: EncSim, payload: string): string | null => (hold.menu(es).includes(payload) ? null : "Only a card in your hand can stay there."),
+  name: (es: EncSim, payload: string): string => { const uid = Number(payload.slice(5)) as CardUid, it = es.run.deck[uid]; return `${now(es).holds === uid ? "Let go of" : "Keep"} ${it === undefined ? "it" : kindSaid(es.game, it.card, it.tier)}`; },
+  apply: (es: EncSim, payload: string): void => { const uid = Number(payload.slice(5)) as CardUid; set(es, { holds: now(es).holds === uid ? null : uid }); },
+};
+export const stays = (es: EncSim): readonly CardUid[] => es.enc.piles.hand.map((c) => c.uid).filter((uid) => uid === now(es).holds);
 
 /** A hit has cost him minutes. */
 export function hurt(es: EncSim, lost: number): void {
@@ -59,9 +78,13 @@ export function keepsUp(es: EncSim): boolean {
 
 export function harder(es: EncSim, by: EffectSource): number {
   if (by.src !== "card" || !by.attack || !has(es.run, "oksana")) return 0;
-  const it = es.run.deck[by.card], def = it === undefined ? undefined : es.game.content.cards[it.card];
-  const cost = def === undefined || def.type === "junk" ? 9 : (it!.tier > 0 ? def.upgraded : def.base).cost;
-  return typeof cost === "number" && cost <= 1 ? 2 : 0;
+  return printed(es, by.card) <= 1 ? 2 : 0;
+}
+/** What a card of his says it uses, whatever it uses now. */
+function printed(es: EncSim, uid: CardUid): number {
+  const it = es.run.deck[uid], def = it === undefined ? undefined : es.game.content.cards[it.card];
+  const cost = def === undefined || def.type === "junk" ? null : (it!.tier > 0 ? def.upgraded : def.base).cost;
+  return typeof cost === "number" ? cost : 9;
 }
 
 /** The stamp's own fights are counted as each is won, before its cards are laid out, so the last of them pays them all too. */

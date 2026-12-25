@@ -1,7 +1,7 @@
 // The desk at the end of a won fight, as a choice of the road: leave a present, or go on. Who is asleep there is houses.ts', what it brings
 // developers.ts'.
 
-import type { CardDef, Game, HubOffer, RewardRoll, RunState, Sim } from "../../../packages/core/src/index.ts";
+import type { CardDef, CardUid, Game, HubOffer, RewardRoll, RunState, Sim } from "../../../packages/core/src/index.ts";
 import { gainGold, give, giftWorth, kindSaid, openGifts, rngKeys, shuffled } from "../../../packages/core/src/index.ts";
 import { DEVELOPERS, type Developer } from "./developers.ts";
 import { isForNow } from "./given.ts";
@@ -29,7 +29,7 @@ function firsts(game: Game, run: RunState): readonly HubOffer[] {
 }
 
 export function deskApply(sim: Sim, r: Night, payload: string): Night {
-  if (payload.startsWith("desk:first:")) return { ...r, first: payload.slice("desk:first:".length) };
+  if (payload.startsWith("desk:first:")) return { ...r, first: Number(payload.slice("desk:first:".length)) as CardUid };
   const d = at(r), gone: Night = { ...r, desk: null };
   if (d === undefined || payload === "desk:keep") return gone;
   const run = sim.state.run;
