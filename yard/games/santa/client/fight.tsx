@@ -247,6 +247,7 @@ function Table(props: Props & { readonly dress?: Dress | null; readonly o: Obser
   const coming = useComing(sent, last !== null && enc.turn === 1 && enc.energy >= ((o as Tried).told?.full ?? LIMIT) + sent && moves(levelOf(m.shell.settings.motion)), dealt), left = all === null ? null : Math.max(0, all - (sent - coming));
   const open = choice === null ? mech("open") : null;
   const [up, setUp] = useTaken(open);
+  const dry = end !== null && open !== null && !up && (left === 0 || (cards.length > 0 && cards.every((c) => c.ways.length === 0)));
   // One that is pressed open is out of the sack at once: the page's own count goes on only as the step is over.
   const [had, setHad] = useState<number | null>(null), inSack = had === sack ? sack - 1 : sack;
   useEffect(() => setHad(null), [sack]);
@@ -314,7 +315,7 @@ function Table(props: Props & { readonly dress?: Dress | null; readonly o: Obser
         );
       })}
       {dealt && !phone && enemies[0]?.enemy === "legacy" && <span data-words="name" aria-hidden="true" className="display" style={{ position: "absolute", left: placed(enemyId(enemies[0].uid)).whole ?? 0, top: hero.feet.y + 14, transform: "translateX(-50%)", padding: "0 9px", height: 26, lineHeight: "26px", fontSize: 22, whiteSpace: "nowrap", background: "var(--ink)", color: "var(--paper)", pointerEvents: "none" }}>{enemies[0].name}</span>}
-      <div style={{ position: "absolute", left: l.sack.x, top: l.sack.foot - l.sack.w * 0.88, ...NIGHT } as CSSProperties}><Sack n={inSack} open={open} up={up} w={l.sack.w} onTake={() => setUp(true)} /><OnTheSack stake={deeds?.stake ?? 0} halves={deeds?.halves ?? 0} w={l.sack.w} phone={phone} /></div>
+      <div style={{ position: "absolute", left: l.sack.x, top: l.sack.foot - l.sack.w * 0.88, ...NIGHT } as CSSProperties}><Sack n={inSack} open={open} up={up} dry={dry} w={l.sack.w} onTake={() => setUp(true)} /><OnTheSack stake={deeds?.stake ?? 0} halves={deeds?.halves ?? 0} w={l.sack.w} phone={phone} /></div>
       {coming < sent && dealt && <Tokens n={sent} from={{ x: l.window.x, y: hero.feet.y - (phone ? 96 : 300), w: enemies[0] === undefined ? l.window.w / 2 : placed(enemyId(enemies[0].uid)).left - l.window.x, h: phone ? 50 : 130 }} to={{ x: l.limit.x, y: l.limit.y + l.limit.h / 2 }} size={phone ? 13 : 22} />}
       <Plates of={waysUp} lit={lit} phone={phone} sack={inSack} title={waysUp[0]?.is === "put" ? `Put in how much? ${deeds?.parts[waysUp[0].uid] ?? 0} of ${WHOLE} are in` : null} />
       {up && open !== null && <TakenUp last={last !== null} open={open} gives={(o as Tried).told?.present ?? null} n={sack} at={l.held} phone={phone} onOpen={() => { setHad(sack); setUp(false); }} onBack={() => setUp(false)} />}
@@ -324,7 +325,7 @@ function Table(props: Props & { readonly dress?: Dress | null; readonly o: Obser
       {/* Told once, and only while he can act (hints.tsx). */}
       <Hint id="out" full={told?.full} now={end !== null && choice === null && enc.turn > 1 && resetsIn < 3 && left !== null && left > 0 && left < (told?.full ?? LIMIT)} whole={wholeIn(resetsIn)} phone={phone} style={{ ...(phone ? { left: 4 } : { left: l.limit.x, transform: "translateX(-50%)" }), top: l.limit.y + l.limit.h + (phone ? 6 : 2), whiteSpace: "nowrap" }} />
       <Hint id="words" now={dealt && choice === null && !up && read !== undefined && /token|reset|dry turn|cached|fault|used up|subagent|present/i.test(read.text)} phone={phone} style={{ ...(phone ? { left: 4 } : { left: l.limit.x, transform: "translateX(-50%)" }), top: l.limit.y + l.limit.h + (phone ? 6 : 2), whiteSpace: "nowrap" }} />
-      <Hint id="dry" full={told?.full} now={end !== null && open !== null && !up && (left === 0 || (cards.length > 0 && cards.every((c) => c.ways.length === 0)))} phone={phone} style={{ left: l.sack.x, bottom: `calc(100% - ${l.sack.foot - l.sack.w * 0.9}px)`, width: l.sack.w * (phone ? 1.7 : 1.25) }} />
+      <Hint id="dry" full={told?.full} now={dry} phone={phone} style={{ left: l.sack.x, bottom: `calc(100% - ${l.sack.foot - l.sack.w * 0.9}px)`, width: l.sack.w * (phone ? 1.7 : 1.25) }} />
       <AwayBeside away={away} phone={phone} style={phone ? { left: l.window.x + 8, top: l.window.y + 4, height: 58 } : over ? { left: l.window.x + 16, top: l.hand.y, width: BESIDE.from - 6, height: l.hand.h - 2 * l.pile - 30 } : { left: l.window.x + BESIDE.from, top: l.hand.y, width: BESIDE.w, height: l.hand.h - 6 }} />
       {caption !== null && <Captions lines={[caption]} style={{ position: "absolute", left: l.window.x + 16, width: l.window.w - 32, top: l.window.y + 12 }} />}
       <div data-region="band" style={{ position: "absolute", left: l.window.x, width: l.window.w, top: l.hand.y, height: l.hand.h, ...NIGHT } as CSSProperties}>

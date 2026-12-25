@@ -1,4 +1,4 @@
-// What somebody is told who passed the Tutorial by: four lines, each once on this device, at the moment it would have helped, and gone with the
+// What somebody is told who passed the Tutorial by: a few lines, each once on this device, at the moment it would have helped, and gone with the
 // next press. In the Tutorial the same moments come, and are told there.
 
 import type { CSSProperties } from "react";
@@ -14,6 +14,8 @@ const SAYS = {
   words: (_: string, __: number, phone: boolean) => `${phone ? "Hold a finger on" : "Right click"} a card to see what its words mean, and what it can become.`,
   // Nothing in the hand can be played any more, with a present to open.
   dry: (_: string, full: number) => `Too few tokens? Open a present: ${full} tokens and ${HAND} new cards.`,
+  // On the first map (the Mac for the owner, 2026-12-25, in these words: a stranger did not see that a house is a fight).
+  house: () => "A lit house is a fight. Win it, and you can give the developer a present.",
   desk: () => "You open these presents in a fight. If you give one away here, you have 1 fewer.",
 } as const;
 export type HintId = keyof typeof SAYS;

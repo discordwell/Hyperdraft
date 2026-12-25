@@ -20,6 +20,7 @@ Most of what a player gets comes with nothing written. The rest is one field, on
 | A deck to take a card out of, with a way back | `<TakeOut>` on the page that offers it | [pages.md](pages.md) |
 | The page a run on Hard lays its deals on, on the game's own ground | `views.deals.Page` | [starts.md](starts.md) |
 | A hand of cards laid evenly: the one pointed at stands whole beside the others and stays under the pointer while cards come and go; played by a drag, two clicks or a number key on every place it can go | `<Hand>`, its cards and every way each can go now | [pages.md](pages.md) |
+| The hand in the player's own order: a card is dragged along the row, and the hand stays so through plays, an undo and a reload | nothing; `ordered={false}` where your rules read the order | [pages.md](pages.md) |
 | The same manners in a hand the game draws itself | `useRow`, `goAside` and `raise` | [pages.md](pages.md) |
 | A hand whose cards glide, grow under the pointer, make way and fly whole, and a played card that goes to whom it acts on | nothing, or `handMoves`; `data-flies` round a card whose face is drawn beside it | [pages.md](pages.md) |
 | Numbers that count to what a step made of them | nothing, or `counts`; `data-value-waits` round one that is to wait for its moment | [pages.md](pages.md) |

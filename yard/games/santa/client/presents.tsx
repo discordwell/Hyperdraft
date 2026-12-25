@@ -36,7 +36,7 @@ export function Parcel({ w }: { readonly w: number }) {
 const STAND = [[18, 30], [122, 26], [44, 8], [96, 4], [70, -4]] as const;
 
 /** The sack, open on the floor, `w` wide: its mouth behind the parcels and its front over them, with their number on it. */
-export function Sack(props: { readonly n: number; readonly open: ActionKey | null; readonly up: boolean; readonly w: number; readonly onTake: () => void }) {
+export function Sack(props: { readonly n: number; readonly open: ActionKey | null; readonly up: boolean; /** No card in the hand can be paid any more, and there is one to open. */ readonly dry: boolean; readonly w: number; readonly onTake: () => void }) {
   const { n, w } = props, u = w / 200, shown = Math.min(n - (props.up ? 1 : 0), STAND.length), can = props.open !== null;
   const tip = useTip(presentsIn(n), { page: "t:present" }), name = useTip(NAMED, { page: "t:present" });
   return (
@@ -52,6 +52,8 @@ export function Sack(props: { readonly n: number; readonly open: ActionKey | nul
           <path d="M30 104C34 122 32 138 26 152M60 104C62 114 61 122 58 130M150 104C150 116 154 126 160 134" fill="none" stroke={c("ink")} strokeWidth="3.500" strokeLinecap="round" />
         </svg>
         <span className="display" aria-hidden="true" style={{ position: "absolute", left: 0, right: 0, top: 80 * u, fontSize: 52 * u, lineHeight: 1, color: c("snow"), textAlign: "center", WebkitTextStroke: `${8 * u}px ${c("ink")}`, paintOrder: "stroke" }}>{n}</span>
+        {/* The words are the Mac's for the owner (2026-12-25): a stranger took the sack for scenery. The whole sack is the press. */}
+        {shown > 0 && <span className="display santa-open" data-region="open-a-present" data-dry={props.dry ? "" : undefined} aria-hidden="true" style={{ position: "absolute", left: "50%", top: 134 * u, height: Math.max(20, 28 * u), padding: `0 ${Math.max(4, 8 * u)}px`, fontSize: Math.max(15, 20 * u), lineHeight: `${Math.max(20, 28 * u)}px` }}>OPEN A PRESENT</span>}
       </button>
       {/* Beside the press, not on it: a finger that wants a present has the whole sack. A parcel with a tag among the others was counted with them (a reader, 12-25). */}
       <span {...name} data-control="named-present" role="img" aria-label={`${NAMED.title}. ${NAMED.line}`} style={{ position: "absolute", left: 186 * u, top: 78 * u, cursor: "help" }}>

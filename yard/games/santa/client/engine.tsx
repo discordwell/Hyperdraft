@@ -39,12 +39,12 @@ export type Dug = { readonly col: number; readonly what: CellKind };
  * run plays now the player has gone on from (views.tsx `sceneOver`), none again after each step; and the card in play
  * that did something last in the step replayed, for its plaque to light.
  */
-export type Local = { readonly aim: number | null; readonly dug: readonly Dug[]; readonly rest: { readonly heal: number } | null; readonly scene: number; readonly fired: Fired | null; readonly paid: number | null; readonly left: Left | null; readonly came: Came | null };
+export type Local = { readonly aim: number | null; readonly dug: readonly Dug[]; readonly rest: { readonly heal: number } | null; readonly scene: number; readonly fired: Fired | null; readonly paid: number | null; readonly left: Left | null; readonly came: Came | null; /** The signs of what each present brings hang on the map (gift-tags.tsx). */ readonly gifts: boolean };
 /** The act that has just begun, till he goes on from its page: the health that came back on the way. */
 export type Came = { readonly health: number };
 /** A present just left at a desk: whose it is, and what they gave for it. */
 export type Left = { readonly who: string; readonly gives: string };
-export type Msg = { readonly t: "aim"; readonly card: number } | { readonly t: "drop" } | { readonly t: "rested"; readonly heal: number } | { readonly t: "restSeen" } | { readonly t: "leftSeen" } | { readonly t: "cameSeen" } | { readonly t: "scene" };
+export type Msg = { readonly t: "aim"; readonly card: number } | { readonly t: "drop" } | { readonly t: "rested"; readonly heal: number } | { readonly t: "restSeen" } | { readonly t: "leftSeen" } | { readonly t: "cameSeen" } | { readonly t: "scene" } | { readonly t: "gifts" };
 
 /** What the views draw from (Slice.model). */
 export type Model = {
@@ -65,6 +65,7 @@ export type Model = {
   readonly paid: number | null;
   readonly left: Left | null;
   readonly came: Came | null;
+  readonly gifts: boolean;
   readonly shell: ShellState;
 };
 
