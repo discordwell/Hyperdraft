@@ -67,8 +67,7 @@ export const FOES: readonly EnemyDef[] = [
   byTheClock("mock", "Mock", "elite", 205, [], move("shove", "Pushes them in front", "earth", strikes(6), summon("parcel", 2, 6)), move("rustle", "Pushes more in front", "earth", strikes(7), summon("parcel", 2, 6)), move("topple", "Falls on you", "earth", strikes(each(8, 3, "parcel left")), limit("flattens", 0))),
   foe("parcel", "Empty Parcel", "elite", 1, [trait("empty", "There is nothing in it", "It stops one blow, however hard.")], move("stand", "Stands in front", null)),
 
-  // Half again as many lost to it on Hard as to the Toll Gate: it has 440 there and not 520.
-  { ...byTheClock("debt", "Technical Debt", "boss", 400, [], move("fee", "Takes a fee", "fist", strikes(8)), move("charge", "Takes a charge", "fist", strikes(11)), move("collect", "Collects", "fist", strikes(12, each(1, 1, "loan you took")))), hardBaseHp: 440 },
+  byTheClock("debt", "Technical Debt", "boss", 400, [], move("fee", "Takes a fee", "fist", strikes(8)), move("charge", "Takes a charge", "fist", strikes(11)), move("collect", "Collects", "fist", strikes(12, each(1, 1, "loan you took")))),
   byTheClock("bottleneck", "Bottleneck", "boss", 320, [], move("drop", "The barrier drops", "club", strikes(5), limit("queues", 2)), move("drop2", "The barrier drops", "club", strikes(7), limit("queues", 2)), move("open", "The barrier stays up", "club", strikes(5), limit("queues", 2))),
   ruled(foe("car", "In the Lane", "boss", 15, [], move("through", "Gets through", "club", strikes(5), limit("gone", 0)), move("waits", "Waits", null))),
   ruled(aside(byTheClock("consensus", "Consensus", "boss", 120, [], move("nod", "It is agreed", "club", strikes(16)), move("motion", "It is agreed", "club", strikes(21)), move("decree", "It is agreed", "club", strikes(34))), move("votes", "Votes", null), move("silent", "Has no vote", null))),
