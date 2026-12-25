@@ -100,7 +100,7 @@ function told(game: Game): Told<Noir> {
       profiles: { parse: (raw) => raw as Profile },
     },
     begins: (head) => newRun(game, setupOf(head.setup)),
-    stop: (obs, key) => stopOf(game, obs, key),
+    kept: { stop: (obs, key) => stopOf(game, obs, key) },
     sort: {
       // Everybody by the figure he is drawn as and the name he was met by.
       observation: (o) => (o.screen.view !== "encounter" ? o : { ...o, screen: { ...o.screen, enemies: o.screen.enemies.map((e) => ({ ...e, enemy: figureOf(e.enemy, e.cast), name: e.cast ?? e.name })) } }),

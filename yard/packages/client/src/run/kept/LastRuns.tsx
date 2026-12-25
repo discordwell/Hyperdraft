@@ -6,7 +6,8 @@ import { useSyncExternalStore } from "react";
 import { useSnap, useStore } from "../../shared/app/context.tsx";
 import { PICTURES } from "../../shared/app/parts.ts";
 import { useLater } from "../../shared/app/later.tsx";
-import { useForm } from "../../shared/layout/phone.ts";
+import { useFrameNow } from "../../shared/layout/phone.ts";
+import { titleWords } from "../../shared/layout/title-picture.ts";
 import type { PastRun } from "../../shared/session/past.ts";
 import { whereOf } from "../../shared/session/past.ts";
 import { useTip } from "../../shared/ui/Tip.tsx";
@@ -14,7 +15,7 @@ import { keptOf } from "../../../../shell/src/kept/shelf.ts";
 import { RunLeaf } from "./RunLeaf.tsx";
 import { lastRunWords } from "./words.ts";
 
-/** How many leaves there is room for, and how wide one is. */
+/** How many leaves there is room for, and how wide one is: at a desk in the title's own pixels, whose foot is as low as its window. */
 const ROOM = { desk: { most: 12, w: 40 }, phone: { most: 6, w: 40 } } as const;
 
 function Mark(props: { readonly run: PastRun; readonly kept: string | null; readonly w: number }) {
@@ -50,7 +51,8 @@ export function LastRuns() {
   const { shelf } = useStore().keeps;
   const { past } = useSnap();
   const kept = useSyncExternalStore(shelf.subscribe, shelf.runs, shelf.runs);
-  const { most, w } = ROOM[useForm()];
+  const frame = useFrameNow(), { most, w: wide } = ROOM[frame?.form ?? "desk"];
+  const w = frame === null || frame.form === "phone" ? wide : Math.floor(wide * titleWords(frame.size));
   // The faces are cut from the paintings once the page knows them; somebody else asks for that.
   useLater(PICTURES, false);
   const all = past.last.map((run) => ({ run, kept: keptOf(run, kept) }));

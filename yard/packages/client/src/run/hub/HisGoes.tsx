@@ -16,7 +16,7 @@ export type HisAt = "corners" | "home";
 
 const over = (r: Rect, at: Rect): string => `translate(${at.x - r.x}px, ${at.y - r.y}px) scale(${at.w / r.w}, ${at.h / r.h})`;
 
-/** One of them, as it is in the corner (`children`) and at home (`home`), one over the other all the way. */
+/** One of them, as it is in the corner (`children`) and at home (`home`): on its way it turns from the one into the other. */
 function Goes(props: { readonly corner: Rect; readonly wall: Rect; readonly to: HisAt; readonly ms: number; readonly home: ReactNode; readonly children: ReactNode }) {
   const { corner, wall } = props;
   const lies = useRef<HTMLDivElement>(null);
@@ -25,8 +25,9 @@ function Goes(props: { readonly corner: Rect; readonly wall: Rect; readonly to: 
     const how = { duration: paced(props.ms), easing: "cubic-bezier(0.3, 0, 0.2, 1)", fill: "both", direction: props.to === "home" ? "normal" : "reverse" } as const;
     lies.current?.animate([{ transform: "none" }, { transform: over(corner, wall) }], how);
     hangs.current?.animate([{ transform: over(wall, corner) }, { transform: "none" }], how);
-    hangs.current?.animate([{ opacity: 0 }, { opacity: 0, offset: 0.4 }, { opacity: 1, offset: 0.8 }, { opacity: 1 }], { ...how, easing: "linear" });
-    lies.current?.animate([{ opacity: 1 }, { opacity: 1, offset: 0.8 }, { opacity: 0 }], { ...how, easing: "linear" });
+    // One is there until the other is: the words on the two do not lie at the same places, and both seen at once read double.
+    hangs.current?.animate([{ opacity: 0, easing: "steps(1, end)" }, { opacity: 1, offset: 0.6 }, { opacity: 1 }], how);
+    lies.current?.animate([{ opacity: 1, easing: "steps(1, end)" }, { opacity: 0, offset: 0.6 }, { opacity: 0 }], how);
   }, []);
   const at = (r: Rect) => ({ position: "absolute", left: r.x, top: r.y, width: r.w, height: r.h, transformOrigin: "0 0" }) as const;
   return (

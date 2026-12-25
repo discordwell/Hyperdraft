@@ -22,7 +22,8 @@ export const KEPT_CSS = `
 /* In the strip the title's menu leaves at the page's foot, and on a phone over the picture's. */
 .last-runs { position: absolute; display: flex; align-items: flex-end; gap: calc(7px * var(--k, 1)); }
 .front-room > .last-runs { left: calc(64px * var(--k)); top: calc(100% + 3px * var(--k)); }
-[data-form="phone"] .last-runs { right: 14px; bottom: 10px; gap: 6px; }
+.front-beside { position: absolute; pointer-events: none; }
+.front-beside > .last-runs { right: 14px; bottom: 10px; gap: 6px; pointer-events: auto; }
 .last-run { position: relative; flex: none; display: block; padding: 0; min-width: 0; min-height: 0; border: 0; border-radius: 0; background: none; }
 span.last-run { opacity: 0.72; }
 span.last-run:hover, span.last-run:focus-visible { opacity: 1; }

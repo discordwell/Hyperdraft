@@ -35,7 +35,7 @@ export type FightTold = {
   /** The hero's health as it began, where that is known, and what the fight cost of it (less than nothing: it gave some). */
   readonly from?: number;
   readonly cost: number;
-  /** How many turns it took, and what was done in each, where the run could be stepped. */
+  /** How many turns it took, 0 where nothing says it; and what was done in each, where the run could be stepped and says its turns. */
   readonly took: number;
   readonly result: "won" | "lost" | "away" | null;
   readonly turns: readonly TurnTold[];
@@ -51,7 +51,7 @@ export type DeedTold = { readonly t: "deed"; readonly name: string; readonly of:
 
 export type PartTold = FightTold | OfferTold | DeedTold;
 
-/** What a game whose run travels on no map of stops says of one itself (tell.ts `Told.stop`). */
+/** What a game whose run travels on no map of stops says of one itself (`GameClient.kept.stop`). */
 export type StopSaid = {
   /** The place, by the game's own name for it, and where in the game's picture of it, as shares of that. */
   readonly at?: string;

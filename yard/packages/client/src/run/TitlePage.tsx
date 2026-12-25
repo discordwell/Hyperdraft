@@ -18,6 +18,7 @@ import { FrameContext, useFrameNow } from "../shared/layout/phone.ts";
 import { NO_INSETS, wholeOf } from "../shared/layout/screens.ts";
 import { COVER_WIDE, titlePicture, titleWords } from "../shared/layout/title-picture.ts";
 import { skin } from "../shared/theme/skin.ts";
+import { inputKind } from "../shared/app/input.ts";
 import { Sym } from "../shared/ui/Sym.tsx";
 import { useLaid } from "../shared/ui/Laid.tsx";
 import type { TipWords } from "../shared/ui/Tip.tsx";
@@ -127,13 +128,17 @@ export function TitleBlock(props: { readonly size?: number | undefined }) {
   );
 }
 
+/** The menu's choices, at a desk and on a phone: what one of them says stands at the side of them all (`TipWords.side`). */
+const CHOICES = "[data-region=title] nav button";
+
 /** A row of the page's choices at a desk: `first`, the yellow bar; any other, a dark one the yellow slides over under the pointer; `small`, bare letters. */
 export const frontChoice = (first: boolean, small = false) => ({ className: "front-choice", "data-first": first ? "" : undefined, "data-small": small ? "" : undefined });
 
 function MenuButton(props: { readonly control: Press; readonly pressed: boolean; readonly onClick: (e: MouseEvent) => void; readonly primary?: boolean; /** One of several in one row. */ readonly among?: boolean; readonly label?: string; readonly tip?: TipWords | undefined; /** The question it has turned into. */ readonly asks?: string | null; readonly children: ReactNode; readonly after?: ReactNode }) {
   const { asks = null, tip: words } = props;
   // The question says all there is to say.
-  const tip = useTip({ ...(words ?? { title: "", line: "" }), ...(asks === null ? {} : { only: null }) });
+  const tells = props.among === true && words !== undefined;
+  const tip = useTip({ ...(words ?? { title: "", line: "" }), ...(asks === null ? {} : { only: null }) }, { tells });
   // On a phone each row is a tap tall (TITLE_PHONE.row), its words on one line.
   const phone = useFrameNow()?.form === "phone";
   const first = props.primary === true;
@@ -221,9 +226,17 @@ export function usePhoneTitleSize(facts: Pick<TitleFacts, "run" | "note" | "reco
 export function TitlePage(props: TitleFacts & { readonly still: boolean; readonly behind: ReactNode }) {
   const size = usePhoneTitleSize(props);
   // At a desk they lie in the strip under the menu; on a phone, whose menu has no room, over the picture beside it.
-  const phone = useFrameNow()?.form === "phone";
+  const frame = useFrameNow(), phone = frame?.form === "phone", past = frame?.past ?? NO_INSETS;
+  const beside = (
+    <>
+      {props.behind}
+      <div className="front-beside" style={{ inset: `0 ${past.right}px ${past.bottom}px 0` }}>
+        {props.runs}
+      </div>
+    </>
+  );
   return (
-    <TitleBackdrop still={props.still} behind={phone ? <>{props.behind}{props.runs}</> : props.behind} size={size}>
+    <TitleBackdrop still={props.still} behind={phone ? beside : props.behind} size={size}>
       <TitleMenu {...props} />
       {!phone && props.runs}
     </TitleBackdrop>
@@ -268,18 +281,20 @@ export function TitleMenu(props: TitleFacts) {
   // A finished run's save opens its summary, not the run (owner 2026-12-02, BRIEF §5: no continue after a loss).
   const over = run?.over ?? null;
   const phone = useFrameNow()?.form === "phone";
-  // While a button asks, it alone is lit.
-  const lit = asked?.on ?? litOf(props);
+  // While a button asks, it alone is lit, and so is the one he has pressed until what it leads to comes.
+  const lit = props.pressed ?? asked?.on ?? litOf(props);
   const press = (what: Press) => {
     ask(null);
     props.press(what);
   };
   const button = (control: Press) => ({ control, pressed: props.pressed === control, primary: lit === control, onClick: () => press(control) });
-  const begins = (on: Begins) => ({
+  // Regression (2026-12-24): a finger points at nobody, and with four of them on the title a tap on a bare face began his run
+  // before anything had said who he is. `tells`: a finger's first tap opens his words, and the next begins it.
+  const begins = (on: Begins, tells = false) => ({
     ...button(on),
     asks: asked?.on === on ? givesUp : null,
     onClick: (e: MouseEvent) => {
-      const now = pressOn(asked, on, e.timeStamp, givesUp !== null);
+      const now = pressOn(asked, on, e.timeStamp, givesUp !== null || (tells && inputKind() === "touch"));
       if (now === "begin") press(on);
       else ask(now);
     },
@@ -287,7 +302,7 @@ export function TitleMenu(props: TitleFacts) {
   const start = (d: Difficulty) => ({ ...begins(d), after: <InARow n={past.streaks[d].now} /> });
   const tip = (d: Difficulty, line: string): TipWords | undefined => {
     const row = streakWords(past.streaks[d], d);
-    return line === "" && row === null ? undefined : { page: d === "hard" ? "t:hard" : null, title: DIFFICULTY_NAME[d], line: line === "" ? row! : line, math: line === "" ? null : row, large: true, width: 400, side: "[data-region=title] .front-choice" };
+    return line === "" && row === null ? undefined : { page: d === "hard" ? "t:hard" : null, title: DIFFICULTY_NAME[d], line: line === "" ? row! : line, math: line === "" ? null : row, large: true, width: 400, side: CHOICES };
   };
   const both = (
     <>
@@ -338,7 +353,7 @@ export function TitleMenu(props: TitleFacts) {
       {props.tellers.length > 0 && (
         <div className="front-called" data-region="called" data-faces={props.tellers.length > NAMED ? "" : undefined}>
           {props.tellers.map((t) => (
-            <MenuButton key={t.id} among {...begins(toldOf(t))} label={`Hard, as ${t.name} tells it`} tip={t.line === undefined ? undefined : { page: "u:deals", title: `${t.name}, on Hard`, line: t.line, math: t.has ?? null, large: true, width: 400, side: "[data-region=title] .front-choice" }}>
+            <MenuButton key={t.id} among {...begins(toldOf(t), t.line !== undefined)} label={`Hard, as ${t.name} tells it`} tip={t.line === undefined ? undefined : { page: "u:deals", title: `${t.name}, on Hard`, line: t.line, math: t.has ?? null, large: true, width: 400, side: CHOICES }}>
               <span className="front-face" data-signed={t.signed || undefined}>
                 {t.face}
               </span>

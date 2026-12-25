@@ -1,13 +1,14 @@
 // The game's foes, made of their rows (foes/, one file for each act). The rows hold every number as Hard plays it;
 // Regular's are made from them here (`regularOf`): 15% less health, and on each hit 1 less in Act 1, 10% less in Act 2 and
-// 15% less in Act 3. The bosses of Acts 2 and 3 have shares of their own (`REGULAR.boss`). A foe's definition carries both,
-// so the core plays the difficulty's (`hardBaseHp`, `hardEffect`).
+// 15% less in Act 3. The bosses of Acts 2 and 3 have shares of their own (`REGULAR.boss`). What a foe has of its own on Hard
+// alone (`HARDS`) Regular's is without. A foe's definition carries both, so the core plays the difficulty's (`hardBaseHp`,
+// `hardEffect`; the train's data.ts `foeDataOf`).
 //
 // Two of a kind start a move apart (`startOf`), so their turns differ, but where a row or a room says otherwise.
 
 import type { ActionDef, EnemyDef, NonEmpty, Op, StatusTable } from "../../../packages/core/src/index.ts";
 import { actionId, enemyId } from "../../../packages/core/src/index.ts";
-import type { FoeData, TrainEnemyEv } from "../mechanics/types.ts";
+import type { FoeData, FoeDataOfBoth, TrainEnemyEv } from "../mechanics/types.ts";
 import { THROUGH, TRAIN } from "../mechanics/types.ts";
 import type { Does, FoeRow, Move } from "./foes/rows.ts";
 import type { ActNo, FoeKey } from "./keys.ts";
@@ -71,11 +72,14 @@ const regularMove = (m: Move, share: Share): Move => ({ ...m, does: m.does.map((
 /** Another foe a foe brings or becomes, on Regular. */
 const regularOther = <T extends { readonly hp: number }>(other: T, share: Share): T => ({ ...other, hp: regularHp(other.hp, share) });
 
+/** What a foe has of its own on Hard alone: it answers a train that is done with it before it has moved, which on Regular is the reward for such a train. */
+const HARDS = ["quick", "parting"] as const satisfies readonly (keyof FoeData)[];
+
 /** A foe's train data on Regular. */
 function regularData(d: FoeData, share: Share): FoeData {
   const { town, calls, then, throws, bets, moon } = d;
   return {
-    ...d,
+    ...(Object.fromEntries(Object.entries(d).filter(([k]) => !HARDS.includes(k as never))) as FoeData),
     ...(town === undefined ? {} : { town: { ...town, hp: regularHp(town.hp, share), step: regularHp(town.step, share), shell: regularHit(town.shell, share) } }),
     ...(calls === undefined ? {} : { calls: regularOther(calls, share) }),
     ...(then === undefined ? {} : { then: regularOther(then, share) }),
@@ -96,6 +100,7 @@ export function regularOf(f: Foe): Foe {
     ...(f.waits === undefined ? {} : { waits: regularMove(f.waits, share) }),
     ...(f.first === undefined ? {} : { first: regularMove(f.first, share) }),
     cycle: [regularMove(head, share), ...rest.map((m) => regularMove(m, share))],
+    ...f.regular,
   };
 }
 
@@ -120,11 +125,13 @@ export function startOf(key: FoeKey, nth: number): number {
   return f.waits !== undefined ? Math.max(0, 1 - nth) : nth * (f.apart ?? 1);
 }
 
-/** A foe's train data at both difficulties: Regular's, with Hard's numbers beside them (mechanics/train/data.ts `foeDataOf` picks). */
-function bothData(f: FoeData, hard: FoeData): FoeData {
+/** A foe's train data at both difficulties: Regular's, with Hard's numbers and what only Hard has beside them (mechanics/train/data.ts `foeDataOf` picks). */
+function bothData(f: FoeData, hard: FoeData): FoeDataOfBoth {
   const { town, calls, then, throws, bets, moon } = f;
+  const alone = Object.entries(hard).filter(([k]) => !Object.hasOwn(f, k));
   return {
     ...f,
+    ...(alone.length === 0 ? {} : { hard: Object.fromEntries(alone) }),
     ...(town === undefined ? {} : { town: { ...town, hard: { hp: hard.town!.hp, step: hard.town!.step, shell: hard.town!.shell } } }),
     ...(calls === undefined ? {} : { calls: { ...calls, hard: hard.calls!.hp } }),
     ...(then === undefined ? {} : { then: { ...then, hard: hard.then!.hp } }),
