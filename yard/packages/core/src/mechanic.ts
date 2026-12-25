@@ -1061,6 +1061,11 @@ export type Mechanic<S extends Json = Json, R extends Json = Json> = {
    */
   readonly fellToWin?: (es: EncSim, s: S) => readonly EnemyUid[];
   /**
+   * What wins the fight now, in one sentence with no full stop, where that is neither a clear room nor a foe's fall (the
+   * Beast's last fight, which a script ends). The goal line is this sentence. Absent, or null: what the room asks for.
+   */
+  readonly wonWhen?: (es: EncSim, s: S) => string | null;
+  /**
    * The cards of the exhausted pile that stand on its board now, not spent (HH; ask T5-chassis-text: delve's course
    * keeps what stands on it in the exhausted pile, so a Cairn standing on the course read "Exhausted: 1"). The screen
    * counts them apart from the spent. Absent: none stands.
@@ -1957,6 +1962,15 @@ export function mechComing(es: EncSim, hook: "coming" | "onFall" = "coming"): nu
     if (count !== undefined) n += Math.max(0, ask(es, m, hook, count));
   }
   return n;
+}
+
+/** What wins the fight now in a module's own words (`wonWhen`), the first that says it; null where none does. */
+export function mechWonWhen(es: EncSim): string | null {
+  for (const m of modulesOf(es.game)) {
+    const says = m.wonWhen === undefined ? null : ask(es, m, "wonWhen", m.wonWhen);
+    if (says !== null) return says;
+  }
+  return null;
 }
 
 /** The foes on the board whose fall alone wins the fight (`fellToWin`), defining then risk, each once; empty when no module names any. */
