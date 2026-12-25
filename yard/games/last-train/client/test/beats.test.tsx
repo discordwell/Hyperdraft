@@ -17,6 +17,7 @@ import { ROOMS } from "../../content/fights.ts";
 import { game } from "../../content/index.ts";
 import type { CardKey, FightKey } from "../../content/keys.ts";
 import { EXAMPLE, card, fight } from "../../content/keys.ts";
+import { KINDS } from "../../mechanics/train/cards.ts";
 import type { AshState, TrainRun, TrainState } from "../../mechanics/types.ts";
 import { ASH, TRAIN } from "../../mechanics/types.ts";
 import { paintedAtWork, stage } from "../art.tsx";
@@ -232,6 +233,21 @@ describe("the cue table on the train's whistle", () => {
     expect(first(coupled("headbutt", "coupling_rod", "brace").laid, posed(FIG.car(2), "coupling_rod")).b).toMatchObject({ as: "attack" });
     // With nothing ahead of it to set off, it does nothing, and stands as it is.
     expect(first(coupled("double_shift").laid, posed(FIG.car(1), "double_shift")).b).not.toHaveProperty("as");
+  });
+
+  // Regression (a stranger's look, 2026-12-24): Beef Up, Cow Pie, Tune-Up, Return Ticket and Dine and Dash only hopped, turn after
+  // turn: their rule holds all along, so nothing of it is told in their own turn.
+  it("shows a carriage whose rule holds all along in its picture at work each time it has its turn", () => {
+    const kinds = (Object.keys(KINDS) as CardKey[]).filter((k) => KINDS[k as keyof typeof KINDS].coupled[0].length > 0 && KINDS[k as keyof typeof KINDS].coupled[0].every((a) => a.do === "while"));
+    expect(kinds).toEqual(expect.arrayContaining(["beef_up", "cow_pie", "tune_up", "return_ticket", "dine_and_dash"]));
+    for (const kind of kinds) {
+      expect(paintedAtWork(kind), kind).toBe(true);
+      const own = structuredClone(fightStart(game, EXAMPLE.fight)) as LtState;
+      own.inner.run.deck[HB[0] as CardUid] = { ...own.inner.run.deck[HB[0] as CardUid]!, card: card(kind) };
+      const turn = steps(own, [layKey({ card: HB[0], flatcar: 1 }), "endTurn:"]);
+      for (const b of beats(turn.laid)) if (posed(FIG.car(1), kind)(b.b)) expect(b.b, kind).toMatchObject({ as: "attack" });
+      expect(beats(turn.laid).some(({ b }) => posed(FIG.car(1), kind)(b)), kind).toBe(true);
+    }
   });
 
   it("activates carriage 1 before carriage 2: each carriage's card pose, then its shot at the foe it hits, its hit after it; a carriage that hits nothing holds", () => {
@@ -499,6 +515,16 @@ describe("the cue table on the foes' turn", () => {
     expect(blows.map((x) => (x.b as Extract<Beat, { beat: "hit" }>).who)).toEqual([FIG.hero, FIG.car(2), FIG.hero]);
     expect(b).toMatchObject({ at: [FIG.hero, FIG.car(2)], hits: 3 });
     expect(laid[i]!.at + laid[i]!.dur).toBe(laid[blows[0]!.i]!.at);
+  });
+
+  // Regression (filmed, 2026-12-25): with a Cow Pie on the train the first Slag Ladle's 7 came to nothing and was told as
+  // nothing: the ladle tipped, no blow landed, and it stood tipped through her next pass.
+  it("lands each blow a foe sets out on, one that comes to nothing too", () => {
+    const opened = structuredClone(fightStart(game, "a2_slag"));
+    Object.assign(opened.inner.run.deck[BR[0] as CardUid]!, { card: card("cow_pie"), tier: 1 });
+    const { laid } = steps(opened, [layKey({ card: BR[0], flatcar: 1 }), "endTurn:"]);
+    const told = beats(laid).flatMap(({ b }) => (b.beat === "attack" && b.who.startsWith("e") ? [`${b.who} at ${b.at.join()} ${b.hits}`] : b.beat === "hit" && b.who === FIG.hero ? [`${b.amount}${b.blocked ? " stopped" : ""}`] : []));
+    expect(told).toEqual(["e1 at hero 1", "7 stopped", "e2 at hero 1", "9"]);
   });
 
   // Regression (a player's look, 2026-12-24): the train's run into the house was two things a page apart, a star on Daisy's
