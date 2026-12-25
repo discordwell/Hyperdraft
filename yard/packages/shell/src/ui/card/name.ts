@@ -52,7 +52,9 @@ export function nameSteps(narrow: boolean, words: boolean): readonly NameStep[] 
  * 1): beside a game's cost badge as wide as half a narrow shop face, "Final Round" stood 38 px in a 27 px line,
  * tightened, and lost its last letter. Regression (2026-12-22): "Headbutt+" on a 92 px face broke beside its cost, on
  * three lines, before its tracking or the row under the cost was tried. Regression (2026-12-23): a `least` of 16 on a
- * card under 136 px wide left one step, and the card took the whole page down with it.
+ * card under 136 px wide left one step, and the card took the whole page down with it. Regression (Mothlight, 2026-12-25):
+ * 16 on a card over 136 left only steps of one line, and "Drink the Lamp Dry" in a hand of eight lost its last two letters:
+ * after those come two lines beside the cost, and last a word broken.
  */
 export function phoneNameSteps(narrow: boolean, words: boolean, least: number): readonly NameStep[] {
   const over = nameSteps(narrow, words).filter((n) => n.px >= least && n.track === undefined);
@@ -61,7 +63,9 @@ export function phoneNameSteps(narrow: boolean, words: boolean, least: number): 
   const tighter = (s: NameStep): readonly NameStep[] => [s, { ...s, track: "0em" }, { ...s, track: "-0.05em" }];
   const own = (s: readonly NameStep[]): readonly NameStep[] => s.map((n) => ({ ...n, own: true as const }));
   const [whole, broken] = [tighter(steps.at(-2)!), tighter(steps.at(-1)!)];
-  return [...steps.slice(0, -2), ...whole, ...own(whole), ...own(broken)];
+  const two = steps.some((s) => s.wrap) ? [] : tighter({ px: least, wrap: true });
+  const last = steps.at(-1)!.syllables === true ? [] : own(tighter({ px: least, wrap: true, three: true, syllables: true }));
+  return [...steps.slice(0, -2), ...whole, ...own(whole), ...own(broken), ...two, ...last];
 }
 
 /**
