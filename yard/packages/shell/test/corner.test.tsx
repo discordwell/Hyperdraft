@@ -22,6 +22,7 @@ import type { TinyShape } from "./fixture/engine.ts";
 import { tiny } from "./fixture/game.tsx";
 import { render, tagsWith, testStore } from "./helpers.ts";
 import { mounted } from "./mounted.ts";
+import { cornerFaults } from "../gfx/corner-signs.ts";
 
 type Tiny = typeof tiny;
 type Says = Parameters<typeof Corner>[0];
@@ -181,4 +182,15 @@ describe("the corner's keys", () => {
     drags.set({ ...held, carried: true });
     expect(keyed(inRun(withCorner()), press("m"))).toBe("map");
   });
+});
+
+// 2026-12-25: four signs in a column whose left edges were not quite one under the other were said to stand in another order.
+it("is read from the top down where its signs stand in a column, and from left to right in a row", () => {
+  const page = { top: 0, right: 1440 }, column = (...names: string[]) => names.map((name, i) => ({ name, x: 1390 - (i % 2) * 6, y: 8 + i * 50, right: 1430 })), row = (...names: string[]) => names.map((name, i) => ({ name, x: 1386 - (names.length - 1 - i) * 50, y: 8, right: 1430 - (names.length - 1 - i) * 50 }));
+  for (const stood of [column, row]) {
+    expect(cornerFaults(stood("deck", "map", "rules", "settings"), page)).toEqual([]);
+    expect(cornerFaults(stood("deck", "settings"), page), "a game with no map and no wiki").toEqual([]);
+    expect(cornerFaults(stood("deck", "rules", "map", "settings"), page)).toEqual(["they stand deck, rules, map, settings"]);
+    expect(cornerFaults(stood("deck", "map", "rules", "settings"), { top: 0, right: 1600 })).toEqual(["they stand 170 px from the right edge and 8 px from the top"]);
+  }
 });
