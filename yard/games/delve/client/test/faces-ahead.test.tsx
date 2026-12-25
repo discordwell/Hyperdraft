@@ -2,7 +2,7 @@
 // asked: "the picture never stops for longer than a blink that nobody sees"). What is found so is kept by all a face is drawn
 // from, so a face set ahead with one thing other than its page draws it with is work for nothing, and the page stops again.
 
-import type { ComponentProps } from "react";
+import type { ComponentProps, ReactNode } from "react";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
@@ -12,10 +12,12 @@ import { BoxContext } from "../../../../packages/shell/src/app/box.ts";
 import { StoreContext } from "../../../../packages/shell/src/app/context.tsx";
 import { Store } from "../../../../packages/shell/src/app/store.ts";
 import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
+import type { TextSize } from "../../../../packages/shell/src/theme/text.ts";
 import type { FaceAhead } from "../../../../packages/shell/src/ui/card/FacesAhead.tsx";
 import { drags } from "../../../../packages/shell/src/ui/drag.ts";
 import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
 import { LESSON_STEPS, lessonStart } from "../../content/lesson.ts";
+import { Card } from "../card.tsx";
 import { engine, turnsNext } from "../engine.tsx";
 import { facesOn, laidOn, raisedOn } from "../faces.ts";
 import client from "../index.tsx";
@@ -26,7 +28,12 @@ import { encounterOf } from "../table.tsx";
 import { script } from "./scripted.ts";
 
 type Drawn = ComponentProps<typeof import("../card.tsx").Card>;
-const seen = vi.hoisted(() => ({ cards: [] as unknown[] }));
+const seen = vi.hoisted(() => ({ cards: [] as unknown[], set: [] as unknown[] }));
+// What the shell is told to draw: the face, with what its letters are read at.
+vi.mock("../../../../packages/shell/src/ui/card/Card.tsx", async (real) => {
+  const was = await real<typeof import("../../../../packages/shell/src/ui/card/Card.tsx")>();
+  return { ...was, Card: (p: Drawn) => (seen.set.push(p), was.Card(p)) };
+});
 vi.mock("../card.tsx", async (real) => {
   const was = await real<typeof import("../card.tsx")>();
   return { ...was, Card: (p: Drawn) => (seen.cards.push(p), was.Card(p)) };
@@ -34,8 +41,9 @@ vi.mock("../card.tsx", async (real) => {
 
 const saves = script(null).frames;
 const save = (id: string): DelveState => structuredClone(saves.find((f) => f.id === id)!.save as DelveState);
-const storeOf = (s: DelveState): Store<Shape> => {
+const storeOf = (s: DelveState, text: TextSize = "normal"): Store<Shape> => {
   const store = new Store<Shape>({ randomSeed: () => 1, strict: false, game: client, clock: new ManualClock(), storage: null, replayer: fakeReplayer });
+  store.setSettings({ text });
   store.loadFixture(s);
   store.settleNow();
   return store;
@@ -49,10 +57,13 @@ const BOXES = [box(1440, 900, "desk"), box(1728, 934, "desk"), box(1024, 768, "d
 
 /** What a face's words are set by, whoever's the card is. */
 const by = ({ face, w, h, tips, kindWord, short, reads, textLeast, windowMost, wordsClear }: FaceAhead) => ({ face: { ...face, uid: 0 }, w, h, tips, kindWord, short, reads, textLeast, windowMost, wordsClear });
+const render = (store: Store<Shape>, b: DesignBox, what: ReactNode): void => {
+  seen.cards.length = seen.set.length = 0;
+  renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(BoxContext.Provider, { value: b }, what)));
+};
 /** The cards the page draws in these zones, as it draws them. */
 const drawnIn = (store: Store<Shape>, b: DesignBox, zone: RegExp) => {
-  seen.cards.length = 0;
-  renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(BoxContext.Provider, { value: b }, createElement(Page, { box: b }))));
+  render(store, b, createElement(Page, { box: b }));
   return (seen.cards as Drawn[]).filter((c) => zone.test(c.zone ?? "")).map(by);
 };
 const all = (faces: readonly FaceAhead[]) => faces.map(by);
@@ -73,6 +84,23 @@ describe("the faces set ahead", () => {
         const faces = all(facesOn(map, o, b));
         expect(hand ? faces.slice(0, drawn.length) : faces, at).toEqual(drawn);
         if (hand) expect(faces.slice(drawn.length), at).toEqual(all(raisedOn(store.getSnapshot().model, b)));
+      }
+    }
+  });
+
+  // As asked (2026-12-25): the cards that stand together are as much larger as the wordiest of them has room for, so one set
+  // ahead without the others would be another.
+  it.each(pages)("of %s are read at what its page reads them at for a player who has the text larger", (id, zone, hand) => {
+    for (const text of ["large", "largest"] as const) {
+      const store = storeOf(save(id), text), o = store.obs()!, before = storeOf(save("run-elite"), text).getSnapshot().model;
+      for (const b of BOXES) {
+        if (hand && b.form === "phone") continue;
+        render(store, b, createElement(Page, { box: b }));
+        const drawn = (seen.set as Drawn[]).filter((c) => zone.test(c.zone ?? "")).map(by), at = `${id} at ${b.size.w} by ${b.size.h}, ${text}`;
+        render(store, b, facesOn(before, o, b).map((f, i) => createElement(Card, { key: i, ...f })));
+        const ahead = (seen.set as Drawn[]).map(by);
+        expect(drawn.length, at).toBeGreaterThan(1);
+        expect(hand ? ahead.slice(0, drawn.length) : ahead, at).toEqual(drawn);
       }
     }
   });
