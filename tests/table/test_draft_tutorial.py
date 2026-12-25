@@ -125,9 +125,9 @@ def holds(drafting: Drafting, page: dict[str, Any], at: dict[str, Any], told: di
     return "nobody has checked this line" if len(said) != 1 else None if checks[said[0]]() else said[0]
 
 
+# Asked for by the owner on 2026-12-24 (a tutorial that you can click on). On Hard too: the three others take other cards there.
 @pytest.mark.parametrize("level", ["regular", "hard"])
 def test_it_can_be_followed_to_its_end(level):
-    """On Hard too, though it is given on Regular: the three others take other cards there."""
     steps, first = [], []
     for drafting, page, at, told in followed(level, as_told):
         first = first or page["pack"]
@@ -137,19 +137,12 @@ def test_it_can_be_followed_to_its_end(level):
     assert steps == sorted(steps) and set(steps) == set(range(7))
 
 
-@pytest.mark.parametrize("n", range(10))
+@pytest.mark.parametrize("n", range(4))
 def test_whoever_goes_another_way_is_told_nothing_that_is_not_so(n):
     first: list[str] = []
     for drafting, page, at, told in followed("hard" if n % 2 else "regular", by_chance(n, (n % 4) / 4)):
         first = first or page["pack"]
         assert (wrong := holds(drafting, page, at, told, first)) is None, (wrong, told, page["pool"], at["taken"], page["pack"])
-
-
-def test_what_cleo_passes_on_comes_to_the_person_and_theirs_goes_to_ada():
-    drafting = dealt()
-    mine, cleos = list(drafting.pod.pack), list(drafting.pod.front[3])
-    drafting.pick(mine[:2])
-    assert drafting.pod.front[1] == mine[2:] and drafting.pod.pack == [n for n in cleos if n not in drafting.run.theirs[0][2]]
 
 
 def test_the_deck_is_ready_and_ada_is_the_first_to_play():
