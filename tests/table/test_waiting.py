@@ -103,6 +103,25 @@ def test_the_last_move_of_a_match_that_is_lost_whatever_one_does_is_no_slip():
             match.act(rng.choice(moves))
 
 
+async def test_a_line_without_end_is_not_played_out(monkeypatch):
+    """A setting can be put on and off for ever. Fourteen requests with a line of 4,000 of those, each at its own match, held
+    every thread the tables have for more than a minute (2026-12-24)."""
+    monkeypatch.setattr(store, "save", lambda match, *_: match.now)
+    match = laid({"board": ["Swamp"]}, {"board": ["Bear Cub"]})
+    made, make = [], match._make
+    monkeypatch.setattr(match, "_make", lambda world, seat, move: made.append(move) or make(world, seat, move))
+    table._seated[match.id] = table.Seated(match)
+    try:
+        at = len(match.steps) - 1
+        assert (await table.preview(match.id, table.Move(move="\n".join(["hold"] * 3), at=at)))["ok"] and len(made) == 3
+        long = await table.preview(match.id, table.Move(move="\n".join(["hold"] * 4000), at=at))
+        assert not long["ok"] and "too long" in long["reason"] and len(made) == 3
+        answer = await table.move(match.id, table.Move(move="hold", at=at, line=["hold"] * 4000))
+        assert not answer["late"] and not answer["loses"] and answer["refused"] is None and len(made) == 3  # the move itself is made
+    finally:
+        del table._seated[match.id]
+
+
 @pytest.mark.parametrize("a_play_out, weighed", [(0.05, True), (30.0, False)])
 def test_a_game_slow_to_play_out_never_keeps_an_ai_waiting_past_its_call(a_play_out, weighed, tmp_path, monkeypatch):
     """Magic's lines took up to 34 of the 4 seconds they were given, after a wait of up to 45: the AI's app gives up on
