@@ -54,7 +54,7 @@ type Read = {
   /** What of that was a price and no hit: the place's for the landing, a gift's. */
   price: number;
   /** Who had taken what by then, and the Ultimates landed. */
-  before: Pick<Read, "foes" | "ultimates"> | null;
+  before: Pick<Read, "foes" | "ultimates" | "coin"> | null;
   /** Their turn ran (not when the landing ended the fight). */
   theirs: boolean;
   /** The fight ended with nobody of theirs left. */
@@ -211,7 +211,7 @@ function readStep(log: readonly LogEntry[], askerOf: (by: EffectSource) => Asker
         r.theirs = true;
         r.own = Math.max(0, -r.hers);
         r.known = [...r.bill.parts];
-        r.before = { foes: new Map([...r.foes].map(([uid, f]) => [uid, { ...f }])), ultimates: new Set(r.ultimates) };
+        r.before = { foes: new Map([...r.foes].map(([uid, f]) => [uid, { ...f }])), ultimates: new Set(r.ultimates), coin: r.coin };
       }
       const acts = x.block === "enemyAct" || x.block === "sceneAct";
       if (acts) r.acts = true;
@@ -293,6 +293,7 @@ function priced(g: Game, state: GameState, l: LegalAction, name: string, mech: F
   const goes = (f: { readonly goes: boolean; readonly late: boolean; readonly falls: boolean }): boolean => !f.falls && (f.goes || f.late);
   const took: Took[] = [...r.foes].flatMap(([uid, f]) => (f.down > 0 || f.healed > 0 || goes(f) ? [{ uid, hp: Math.max(0, f.down), falls: f.falls, ...(goes(f) ? { goes: true as const } : {}), ...(f.healed > 0 ? { healed: f.healed } : {}), ...(f.down < 0 ? { hit: f.down + f.healed } : {}), ...(f.up > 0 ? { up: f.up } : {}), ...(f.twice ? { twice: true as const } : {}), ...(f.by === undefined ? {} : { by: f.by }) }] : []));
   const known = { takes: Math.max(0, -r.hers), blocked: r.blocked, coin: Math.max(0, -r.coin), grip: r.grip, wipeOut: r.wipeOut, held: r.held, ...(r.price > 0 && r.price < -r.hers ? { price: r.price } : {}), ...(r.bail > 0 ? { bail: r.bail } : {}) };
+  const brought = (read.before ?? read).coin;
   const line = mech?.line ?? null;
   const land = end.t === "land" ? (line?.lands.find((x) => x.foe === end.foe) ?? null) : null;
   const thing = end.t === "thing" ? (line?.thing ?? null) : null;
@@ -351,6 +352,7 @@ function priced(g: Game, state: GameState, l: LegalAction, name: string, mech: F
     ...(hidden && r.own > 0 ? { own: r.own } : {}),
     bill: withEnergy({ ...fell, parts: [...fell.parts, ...learns] }, beginsWith(state, done.state, usual, hidden) ?? usual, usual),
     ...(r.hers > 0 && !hidden ? { gains: r.hers } : {}),
+    ...(brought > 0 ? { coin: brought } : {}),
   };
 }
 

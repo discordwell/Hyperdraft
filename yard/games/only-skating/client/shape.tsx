@@ -187,6 +187,8 @@ export type End = {
   readonly bill: Bill;
   /** Health she has more by the end of it, where it mends her more than it takes. */
   readonly gains?: number;
+  /** Coin it brings her before their turn (the golden hand, the Hat on the Ground, the place's trick). */
+  readonly coin?: number;
 };
 
 /** The fight's turn as the page draws it: null off a fight's player turn and while a choice is pending. */
