@@ -93,6 +93,7 @@
 
 /* undo and the main button are the guard's discs */
 [data-dress=car] .t-controls .t-end > * { word-spacing: inherit; }
+[data-dress=car] .t-controls .t-end > [data-loses] { word-spacing: normal; } [data-dress=car] .t-controls .t-end:has(> [data-loses]) { overflow: visible; } /* "Once more" is one line and hangs over the disc's edge */
 [data-dress=car] .mx-buttons { width: 232px; right: 14px; bottom: 12px; } [data-dress=car] .t-controls { flex-direction: row; align-items: flex-end; justify-content: flex-end; gap: 10px; }
 [data-dress=car] .t-controls .t-button { flex: none; border-radius: 50%; padding: 0 12px; box-shadow: 0 8px 10px rgb(4 16 30 / .5); color: var(--mx-ink); background: radial-gradient(circle at 34% 28%, #fff, #fffaf0 60%, #e6dccb); font: 600 16px/1.05 var(--t-font); text-align: center; white-space: normal; }
 [data-dress=car] .t-controls .t-undo { width: 84px; min-height: 84px; } [data-dress=car] .t-controls:not(:has(.t-end)) { padding-right: 138px; } /* it keeps its place while the big one is away */
