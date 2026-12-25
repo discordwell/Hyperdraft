@@ -7,7 +7,8 @@
 // its line over the stage and draws END TURN beside its own drawing.
 
 import type { CSSProperties } from "react";
-import type { Observation } from "../../../packages/core/src/index.ts";
+import { useLayoutEffect } from "react";
+import type { EncounterView, Observation } from "../../../packages/core/src/index.ts";
 import type { ActionKey, Legal, Rect, ViewProps } from "../../../packages/shell/src/game.ts";
 import type { Says } from "../../../packages/shell/src/page.ts";
 import { ActionButton } from "../../../packages/shell/src/ui/Button.tsx";
@@ -28,15 +29,16 @@ import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { UndoButton } from "../../../packages/shell/src/ui/UndoButton.tsx";
 import type { Dress } from "./dress.tsx";
 import type { Shape, Tried } from "./engine.tsx";
-import { isStandIn } from "./art.tsx";
 import { Forecast, type Later } from "./forecast.tsx";
 import { wholeIn } from "./light.tsx";
+import { setNight } from "./night.ts";
 import { LimitRow } from "./limit.tsx";
 import { Sack, TakenUp, useTaken } from "./presents.tsx";
 import { NIGHT } from "./skin.tsx";
-import type { Layout, Placed } from "./table.tsx";
+import type { Placed } from "./stand.ts";
+import type { Layout } from "./table.tsx";
 import { BehindItem } from "./grid.tsx";
-import { BAR_H, HAND_LAY, HERO, encounterOf, enemyId, enemyPlate, faceOf, heroPlate, intentOf, layoutOf, presentedHand, tallOf, END_COLUMN, LIMIT_H } from "./table.tsx";
+import { BAR_H, HAND_LAY, HERO, encounterOf, enemyId, enemyPlate, faceOf, heroPlate, intentOf, layoutOf, presentedHand, END_COLUMN, LIMIT_H } from "./table.tsx";
 
 type Props = ViewProps<Shape>;
 
@@ -44,11 +46,8 @@ type Props = ViewProps<Shape>;
 export const waysOf = (legal: readonly Legal<Shape>[], uid: number): readonly Way[] =>
   legal.flatMap((l) => (l.action.t === "play" && l.action.card === uid ? [{ key: l.key, at: l.action.target === null ? TABLE : enemyId(l.action.target) }] : []));
 
-/** Over a foe's head, by how high it stands (table.tsx `tallOf`). */
-const headOf = (f: Placed, enemy: string): number => f.feet.y - f.height * tallOf(enemy) - 12;
-
 /** Where a card played at a foe goes: its figure down to its plate. */
-const foeRect = (f: Placed): Rect => ({ x: f.plate.x, y: f.intent.y, w: f.plate.w, h: f.plate.y + f.plate.h - f.intent.y });
+const foeRect = (f: Placed): Rect => { const x = Math.min(f.plate.x, f.left), y = Math.min(f.intent.y, f.plate.y); return { x, y, w: Math.max(f.plate.x + f.plate.w, f.left + f.width) - x, h: Math.max(f.plate.y + f.plate.h, f.feet.y) - y }; };
 
 /**
  * What a hand card's cost mark says its play takes (page.ts `Says`): its cost, of the energy the page counts, on each of
@@ -109,11 +108,10 @@ function PlaySays(props: { readonly hp: number; readonly after: number; readonly
   return <span data-region="play-says" className="display" style={{ position: "absolute", left: props.x, top: props.y, transform: "translate(-50%, 0)", padding: "2px 10px", fontSize: "var(--fs-lg)", background: "var(--focus)", color: "var(--ink)", borderRadius: 6, zIndex: "var(--z-live)", whiteSpace: "nowrap" }}>{props.after <= 0 ? "Falls" : <>{props.hp} &rarr; {props.after}</>}</span>;
 }
 
-/** A stand-in figure's name, across its chest: every foe is the same figure until it has its own picture, and then this goes. */
-function StandInName(props: { readonly name: string; readonly of: Placed }) {
-  const { feet, height } = props.of;
-  return <span data-words="stand-in" aria-hidden="true" className="display" style={{ position: "absolute", left: feet.x, top: feet.y - height * 0.52, transform: "translate(-50%, -50%)", maxWidth: props.of.plate.w, padding: "2px 10px", textAlign: "center", fontSize: "var(--fs-lg)", background: "var(--ink)", color: "var(--paper)", borderRadius: 6, zIndex: "var(--z-live)", pointerEvents: "none" }}>{props.name}</span>;
-}
+/** Who it is, over its plate: half the joke is in the name, and it stands where one looks for the health. */
+const NameTag = (props: { readonly name: string; readonly of: Placed }) => (
+  <span data-words="name" aria-hidden="true" className="display" style={{ position: "absolute", left: props.of.plate.x, top: props.of.plate.y - 19, maxWidth: props.of.plate.w, padding: "0 7px", height: 20, lineHeight: "20px", fontSize: 17, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis", background: "var(--ink)", color: "var(--paper)", pointerEvents: "none" }}>{props.name}</span>
+);
 
 /** The layout a page of the run stands in: its window and the dressed bar's height over it, or none. */
 export function framedOf(dress: Dress | null, box: Props["box"], o: Parameters<Dress["bar"]>[0]): { readonly window: Layout["window"]; readonly bar: number } | null {
@@ -134,20 +132,22 @@ export function Held(props: { readonly o: Observation }) {
 }
 
 export function Fight(props: Props & { readonly dress?: Dress | null }) {
-  const { model: m, send, box } = props;
+  const o = props.model.shown ?? props.model.obs, enc = encounterOf(o);
+  return o === null || enc === null ? null : <Table {...props} o={o} enc={enc} />;
+}
+
+function Table(props: Props & { readonly dress?: Dress | null; readonly o: Observation; readonly enc: EncounterView }) {
+  const { model: m, send, box, o, enc } = props;
   // The card held now, by a drag or picked up: what it would do is said over each foe while it is.
   const inHand = useHandNow((n) => (n === null ? undefined : n.by === "read" ? null : n.uid));
   // The card read or held: which lights it would put out.
   const pointed = useHandNow((n) => n?.uid ?? null) ?? m.aim;
   const dress = props.dress ?? null;
-  const o = m.shown ?? m.obs;
-  const enc = encounterOf(o);
-  if (o === null || enc === null) return null;
   const v = m.view?.encounter ?? null;
   // Until the replay has folded the fight's start in (a step that cuts to the fight through another cut: a day ends,
   // then its first fight), nothing of it is dealt: no enemy stands, the hand is empty and the numbers are blank.
   const enemies = enc.enemies.filter((e) => v !== null && v.enemies.some((x) => x.uid === e.uid));
-  const l = layoutOf(box, enemies.map((e) => e.uid), framedOf(dress, box, o));
+  const l = layoutOf(box, enemies, framedOf(dress, box, o));
   const caption = dress?.caption?.(m) ?? null;
   const placed = (id: string) => l.figures.find((f) => f.id === id)!;
   const end = endTurnKey(m.legal);
@@ -170,8 +170,10 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
   // The presented turn runs on before the page's own observation does (a turn's end is played while the page still stands in it).
   const turn = v?.turn ?? enc.turn, counted = countOf(o, "resets") ?? 3, resetsIn = ((((counted - 1 - Math.max(0, turn - enc.turn)) % 3) + 3) % 3) + 1;
   const left = v === null || v.turn === 0 ? null : v.energy, read = held.hand.find((h) => h.uid === pointed);
-  const sack = countOf(o, "sack") ?? 0, open = choice === null ? (m.legal.find((x) => x.action.t === "mech")?.key ?? null) : null;
+  const sack = countOf(o, "sack") ?? 0, open = choice === null ? (m.legal.find((x) => x.action.t === "mech" && x.action.payload === "open")?.key ?? null) : null;
   const [up, setUp] = useTaken(open);
+  const sleeper = (o as Tried).sleeper ?? null;
+  useLayoutEffect(() => setNight({ left: left ?? 10, night: hp / o.run.maxHp, sleeper }));
   const laterOf = (uid: number): readonly Later[] => ((o as Tried).ahead ?? []).slice(1).map((t, i) => { const does = t.foes[uid] ?? null; return { when: i === 0 ? "Next turn" : `In ${i + 1} turns`, intent: intentOf(does, false), says: does === null ? "Nothing you would see." : `${does.text}.` }; });
   return (
     <div data-region="fight" style={{ position: "absolute", inset: 0 }}>
@@ -195,7 +197,8 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
         return (
           <div key={e.uid}>
             <FigureTip name={e.name} line={plate.tip ?? ""} rect={foeRect(f)} />
-            <Forecast figure={plate.figure} now={plate.intent} then={enc.intentsHidden ? [] : laterOf(e.uid)} whole={enc.intentsHidden ? null : wholeIn(resetsIn)} u={1.6} style={{ left: f.intent.x, top: headOf(f, e.enemy) }} />
+            <Forecast figure={plate.figure} now={plate.intent} then={enc.intentsHidden ? [] : laterOf(e.uid)} whole={enc.intentsHidden ? null : wholeIn(resetsIn)} u={1.6} style={{ left: f.intent.x, top: f.intent.y }} />
+            <NameTag name={e.name} of={f} />
             <Plate plate={plate} name={e.name} rect={f.plate} />
             {heldWays.map((w) => {
               const after = tries?.[w.key as string]?.[e.uid];
@@ -209,7 +212,6 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
       <div style={{ position: "absolute", left: l.window.x + l.window.w / 2, top: l.window.y + 8, transform: "translateX(-50%)", zIndex: "var(--z-live)", ...NIGHT } as CSSProperties}>
         <LimitRow left={left} cost={read !== undefined && read.playable && typeof read.cost === "number" ? read.cost : null} turn={turn} resetsIn={resetsIn} h={LIMIT_H} />
       </div>
-      {enemies.map((e) => (isStandIn(`enemy/${e.enemy}`) ? <StandInName key={e.uid} name={e.name} of={placed(enemyId(e.uid))} /> : null))}
       {caption !== null && <Captions lines={[caption]} style={{ position: "absolute", left: l.window.x + 16, width: l.window.w - 32, top: l.window.y + 12 }} />}
       <div data-region="band" style={{ position: "absolute", left: l.window.x, width: l.window.w, top: l.hand.y, height: l.hand.h, ...NIGHT } as CSSProperties}>
         <div className="col" style={{ position: "absolute", left: 16, bottom: 6, gap: 12 }}>
