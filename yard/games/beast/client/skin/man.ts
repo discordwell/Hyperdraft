@@ -297,6 +297,8 @@ export type Man = {
   readonly turns: Record<string, number>;
   /** How large something that hangs on him is, by its bone's name (`hang-net`), where that is not as it was painted, and all that hangs on it. */
   readonly hung: Record<string, number>;
+  /** Has him stand as his file rests, where he himself rests otherwise: asked once, before his body is put on him (the Hammer Down in SCP-035's; body/worn.ts). */
+  rests?: () => void;
   /** Has him stand so. Call it once a frame. `runs`: how far he is turned the way he runs, -1 to the left of the picture, 1 to the right. */
   stand(pose: Pose, grips?: readonly [Grip | null, Grip | null], runs?: number): void;
   /** Where a point of his chest, or of what he holds, is on the stage now. */
