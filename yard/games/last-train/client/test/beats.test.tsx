@@ -517,6 +517,16 @@ describe("the cue table on the foes' turn", () => {
     expect(laid[i]!.at + laid[i]!.dur).toBe(laid[blows[0]!.i]!.at);
   });
 
+  // Regression (filmed, 2026-12-25): with a Cow Pie on the train the first Slag Ladle's 7 came to nothing and was told as
+  // nothing: the ladle tipped, no blow landed, and it stood tipped through her next pass.
+  it("lands each blow a foe sets out on, one that comes to nothing too", () => {
+    const opened = structuredClone(fightStart(game, "a2_slag"));
+    Object.assign(opened.inner.run.deck[BR[0] as CardUid]!, { card: card("cow_pie"), tier: 1 });
+    const { laid } = steps(opened, [layKey({ card: BR[0], flatcar: 1 }), "endTurn:"]);
+    const told = beats(laid).flatMap(({ b }) => (b.beat === "attack" && b.who.startsWith("e") ? [`${b.who} at ${b.at.join()} ${b.hits}`] : b.beat === "hit" && b.who === FIG.hero ? [`${b.amount}${b.blocked ? " stopped" : ""}`] : []));
+    expect(told).toEqual(["e1 at hero 1", "7 stopped", "e2 at hero 1", "9"]);
+  });
+
   // Regression (a player's look, 2026-12-24): the train's run into the house was two things a page apart, a star on Daisy's
   // cab, and the house in pieces under the cowcatcher.
   it("lands what Daisy takes of running into the house on the house", () => {
