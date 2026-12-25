@@ -33,7 +33,7 @@ const AS_IT_IS: NamedTuning = { name: "as-it-is", title: "As it is", about: "The
 export const game: Game = {
   anyBuild: true,
   rules: { ...rules, mechanics: { defining: wick, risk: foes } }, statuses: CLASSIC_STATUSES.map(status => status.id === "grit" ? { ...status, name: "Flame" } : status),
-  words: { ...CHASSIS_WORDS, hero: "Pip", health: "health", money: MONEY, encounter: "fight", foeNumbers: "twins", notesOnIntent: true, statusEnds: "ends", exhaust: "Burned", hits: "reached", opening: "Choose a lantern for the crossing.", fightPassed: "Fight won", goal: "one", unknownHolds: UNSEEN, unknownUntil: "until reached or shown by a lit lantern" },
+  words: { ...CHASSIS_WORDS, hero: "Pip", health: "health", money: MONEY, encounter: "fight", foeNumbers: "twins", notesOnIntent: true, statusEnds: "ends", exhaust: "Burned", hits: "reached", opening: "Choose a lantern for the crossing.", fightPassed: "Fight won", goal: "one", dayOffName: { ...CHASSIS_WORDS.dayOffName, study: "Practise" }, dayOffAction: { ...CHASSIS_WORDS.dayOffAction, study: "practise" }, finishUpgrades: "finish practising", unknownHolds: UNSEEN, unknownUntil: "until reached or shown by a lit lantern" },
   content,
   deckKinds: DECK_KINDS,
   tunings: withDeals({ base: content, list: [AS_IT_IS] }, DEALS),

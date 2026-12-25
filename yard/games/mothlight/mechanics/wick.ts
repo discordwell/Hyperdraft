@@ -667,7 +667,7 @@ const mechanic: Mechanic<Fight & Json, Lantern> = {
       if (gave > 0) raiseMostHealth(es, gave);
       if (heals > 0) healRun(es, heals);
       // What the light does was first told as the next fight began (2026-12-25).
-      const says = endsRun(es) || last === "dark" || last === null ? null : last === "out" ? "Your lantern goes out." : last === "given" ? "The beacon takes your lights. One stays lit." : `Your lantern ${lit === 1 ? "is lit" : `has ${lit} lights`}: ${flameOf(lit, es.game)} Flame for you as the next fight starts.`;
+      const says = endsRun(es) || last === "dark" || last === null ? null : last === "out" ? "Your lantern goes out." : last === "given" ? `The beacon takes your lights and gives you ${gave} max health. One stays lit.` : `Your lantern ${lit === 1 ? "is lit" : `has ${lit} lights`}: ${flameOf(lit, es.game)} Flame for you as the next fight starts.`;
       if (says !== null) emitMech(es, WICK, "after", lit, () => says);
       if (holds(es, "chart")) addCard(es, key("soot"), 0);
       // What the lantern keeps that no fight changes stays (a stranger's run lost its `money`, 2026-12-23); what the last fight's end gave does not.
