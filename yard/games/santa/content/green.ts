@@ -1,9 +1,9 @@
 // The second act: summer, low wooden houses on posts, warm rain. Each foe is its moves (FOES) and, by the same id, what it does beside them
 // (WAYS); all of it is shown beforehand. A deck of this act does about 8 damage or 7 Block with 1 of the limit.
 
-import type { CaseDef, EncSim, EnemyDef, EnemyId, FoePut, Op } from "../../../packages/core/src/index.ts";
-import { actionId, addBlock, addEnemy, arrivalOrigin, dealHit, dearestFirst, defeatEnemy, enemyId, giveBack, healEnemy, heldBy, hesitate, lendToHand, loseHp, rollBelow, showMove, takeCard } from "../../../packages/core/src/index.ts";
-import { BY, YOU, aside, each, foesOf, here, holdBack, holds, inAct, keep, keptOf, move, strikes, trait, type Way, type Word } from "./foe.ts";
+import type { CaseDef, EncSim, EnemyDef, FoePut, Op } from "../../../packages/core/src/index.ts";
+import { actionId, addBlock, dealHit, dearestFirst, defeatEnemy, enemyId, giveBack, healEnemy, heldBy, hesitate, lendToHand, loseHp, rollBelow, showMove, takeCard } from "../../../packages/core/src/index.ts";
+import { BY, YOU, aside, comesIn, each, foesOf, here, holdBack, holds, inAct, keep, keptOf, move, ruled, strikes, trait, type Way, type Word } from "./foe.ts";
 import { LETTER, PARCEL } from "./given.ts";
 import { now, set, turnNow, type Fight } from "./night.ts";
 import { limit } from "./words.ts";
@@ -42,20 +42,18 @@ export const FOES: readonly EnemyDef[] = [
   byTheClock("stairs", "Off by One", "regular", 100, [], move("slip", "Not where you think", "club", strikes(11)), move("stumble", "One less than you think", "club", strikes(14)), move("fall", "One more than you think", "club", strikes(20))),
 
   foe("loop", "Infinite Loop", "elite", 165, [], move("round", "Comes round", "club", strikes(4, each(0, 1, "carriage")), limit("couples", 1))),
+  // Its clock is not everybody's, so its moves are no round of three.
   ruled(byTheClock("zone", "Time Zone", "elite", 160, [], move("strut", "Struts", null, holds(8)), move("peck", "Pecks", "bite", strikes(9)), move("crow", "Says it is morning", "bite", strikes(8, each(0, 1, "turn since the last reset"))))),
   aside(byTheClock("globe", "Works on My Machine", "elite", 120, [], move("throw", "Throws a tree", "earth", strikes(10)), move("hurl", "Throws a fence", "earth", strikes(13)), move("house", "Throws the house", "earth", strikes(26))), move("fails", "Does not work here", "earth", strikes(4))),
 
   byTheClock("cloud", "The Cloud", "boss", 340, [], move("gather", "Gathers", "water", strikes(8), limit("lifts", 1)), move("swell", "Swells", "water", strikes(12), limit("lifts", 1)), move("rain", "Rains", "water", strikes(each(14, 4, "card in the cloud")), limit("pours", 0))),
-  aside(byTheClock("lights", "Dependencies, Red", "boss", 190, [], move("blink", "Blinks", "flame", strikes(6)), move("glare", "Glares", "flame", strikes(9)), move("blaze", "All red at once", "flame", strikes(3, each(0, 1, "red lamp")))), move("dark", "Dark", null)),
+  ruled(aside(byTheClock("lights", "Dependencies, Red", "boss", 190, [], move("blink", "Blinks", "flame", strikes(6)), move("glare", "Glares", "flame", strikes(9)), move("blaze", "All red at once", "flame", strikes(3, each(0, 1, "red lamp")))), move("dark", "Dark", null))),
   aside(foe("lights_green", "Dependencies, Green", "boss", 90, [], move("shield", "Glows green", null, limit("greens", 6))), move("dark", "Dark", null)),
   aside(foe("lights_white", "Dependencies, White", "boss", 60, [], move("add", "Glows white", null, limit("lamps", 1))), move("dark", "Dark", null)),
   byTheClock("queen", "Denial of Service", "boss", 230, [], move("call", "Calls them up", null, limit("ants", 4)), move("more", "Calls more", null, limit("ants", 5)), move("all", "Calls them all", null, limit("ants", 6))),
   byTheClock("ant", "The Road", "boss", 4 * ANT, [], move("carry", "Carry it off", "bite", strikes(each(0, 1, "ant on the road"))), move("carry2", "Carry it off", "bite", strikes(each(0, 1, "ant on the road"))), move("rush", "Come all at once", "bite", strikes(each(0, 3, "ant on the road")))),
 ];
-/** Its clock runs differently from everybody's, so the order of its moves is not told as a round of three. */
-function ruled(def: EnemyDef): EnemyDef { return { ...def, pattern: { ...def.pattern, ruled: true } }; }
 
-const comesIn = (es: EncSim, id: EnemyId, at: number, hp?: number): void => void addEnemy(es, id, { origin: arrivalOrigin(es, id), cast: null, ownStep: null, from: null, at, ...(hp === undefined ? {} : { hp }) });
 
 // ---- the crabs ----
 
@@ -97,7 +95,7 @@ const string = (id: (typeof STRINGS)[number], says: string): Way => ({
 const INSIDE: Readonly<Record<string, string>> = { recursion: "recursion_mid", recursion_mid: "recursion_small", recursion_small: "recursion_last" };
 const depth = (id: string): number => (INSIDE[id] === undefined ? 0 : 1 + depth(INSIDE[id]!));
 const toad: Way = {
-  beaten: (es, foe, at) => { const next = INSIDE[foe.enemy]; if (next !== undefined) comesIn(es, enemyId(next), at); },
+  beaten: (es, foe, at) => { const next = INSIDE[foe.enemy]; if (next !== undefined) comesIn(es, next, at); },
   traits: (_, foe) => { const n = depth(foe.enemy); return n === 0 ? [] : [{ id: "inside", name: "Inside is the same one, smaller", says: "Beaten, it lets the next one out, which does nothing in the turn it comes. What you hit too hard is not carried over.", n }]; },
 };
 
@@ -206,7 +204,7 @@ export const WORDS: Readonly<Record<string, Word>> = {
     now: coming,
     does: (es, n) => {
       const [road] = here(es, "ant"), more = coming(es, n) * ANT;
-      if (road === undefined) return comesIn(es, enemyId("ant"), 0, more);
+      if (road === undefined) return comesIn(es, "ant", 0, { hp: more });
       road.maxHp += more;
       healEnemy(es, road.uid, more);
     },
@@ -226,7 +224,7 @@ export const shifted = (es: EncSim): number => (here(es, "zone").length === 0 ? 
 export const PUTS: Readonly<Record<string, FoePut>> = {
   deadlock: { move: actionId("wait"), says: "Until you hit one of them, each waits for the other." },
   globe: { move: actionId("fails"), says: "With the glass broken, hardly anything it does works." },
-  ...Object.fromEntries(STRINGS.map((id) => [id, { move: actionId("dark"), says: "Put out, it does nothing until the reset." }])),
+  ...Object.fromEntries(STRINGS.slice(1).map((id) => [id, { move: actionId("dark"), says: "Put out, it does nothing until the reset." }])),
 };
 
 const fight = inAct(2);

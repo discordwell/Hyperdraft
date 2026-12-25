@@ -4,7 +4,7 @@
 import type { CardUid, EncSim, EnemyState, EnemyUid, FoePut, FoeRules, FoeTrait, Mechanic } from "../../../packages/core/src/index.ts";
 import { actionId, addEnemy, arrivalOrigin, changeEnergy, changeStacks, dealHit, defeatEnemies, defeatEnemy, enemyByUid, enemyDef, enemyId, faceOf, gainGold, healEnemy, heldBy, lendToHand, rollBelow, showMove, shuffled, takeCard, toDiscard, toExhausted, yourDoing } from "../../../packages/core/src/index.ts";
 import { forGood } from "./deeds.ts";
-import { BY, YOU, byClock, here, holdBack, keep, keptOf, type Click, type Way, type Word } from "./foe.ts";
+import { BY, YOU, byClock, comesIn, goesByClock, here, holdBack, keep, keptOf, type Click, type Way, type Word } from "./foe.ts";
 import { LETTER } from "./given.ts";
 import * as green from "./green.ts";
 import { KRAMPUS, addLinks, adds } from "./krampus.ts";
@@ -61,7 +61,7 @@ const heads = (es: EncSim): readonly EnemyState[] => here(es, "merge", "merge2")
 /** One head by itself has nobody to argue with: it does what it shows. */
 const headsAgree = (es: EncSim): void => { for (const e of heads(es)) holdBack(es, e.uid, false); };
 
-const own = (es: EncSim, foe: EnemyState): { readonly clock?: boolean; readonly hits?: number; readonly hangs?: number } => (enemyDef(es.game.content, foe.enemy).mech?.["limit"] ?? {}) as never;
+const own = (es: EncSim, foe: EnemyState): { readonly hits?: number; readonly hangs?: number } => (enemyDef(es.game.content, foe.enemy).mech?.["limit"] ?? {}) as never;
 const ICICLE: Way = {
   follows: true,
   fell: (es, foe) => { const under = es.enc.enemies.find((e) => own(es, e).hangs === undefined); if (under !== undefined) dealHit(es, BY, null, { unit: "enemy", uid: under.uid }, own(es, foe).hits!, false); },
@@ -75,12 +75,8 @@ const WAYS: Readonly<Record<string, Way>> = {
     traits: (es, foe) => { const more = TAP - (keptOf(es, foe.uid).lost ?? 0); return [more > 0 ? { id: "tap", name: "The tap", says: `Take ${more} more health off it this turn and the tap is shut: it starts again from the first drop.`, n: more } : { id: "tap", name: "The tap is shut", says: "It starts again from the first drop." }]; },
   },
   zombie: {
-    beaten: (es, _, at) => {
-      // Its order begins where the clock stands: on the dry turn it gets up at once.
-      const enemy = enemyId("body"), his = es.enc.phase === "player", opensOn = byClock(es, { enemy }, his ? turnNow(now(es)) : turnNext(now(es)));
-      const uid = addEnemy(es, enemy, { origin: arrivalOrigin(es, enemy), cast: null, ownStep: null, from: null, at, acts: true, opensOn });
-      if (his) showMove(es, uid, opensOn);
-    },
+    // On the dry turn it gets up at once.
+    beaten: (es, _, at) => comesIn(es, "body", at, { acts: true }),
   },
   body: { traits: (es) => [{ id: "up", name: "Gets up at the reset", says: "End it while it lies there, or it gets up again.", n: now(es).left }] },
   cookie: {
@@ -164,7 +160,7 @@ export const foes: FoeRules<Fight> = {
     const owed = now(es).later?.[uid];
     if (owed?.turn === es.enc.turn && keptOf(es, uid).moved === 1) return owed.move as typeof picked;
     // Shown as a fight opens it is the first turn's; else it is always the next one's.
-    const its = own(es, e).clock === true ? byClock(es, e, es.enc.turn === 0 ? "full" : turnNext(now(es))) : picked;
+    const its = goesByClock(es, e) ? byClock(es, e, es.enc.turn === 0 ? "full" : turnNext(now(es))) : picked;
     return (WAYS[e.enemy]?.move?.(es, e, its) ?? its) as typeof picked;
   },
   acted: (es, _, uid) => keep(es, uid, { moved: (keptOf(es, uid).moved ?? 0) + 1 }),

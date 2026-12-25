@@ -1,8 +1,8 @@
 // What a foe is made of, whichever act it stands in: its moves, in the engine's words, and its way, which is everything it does beside them.
 
 import type { ActNo, ActionDef, ActionId, CaseDef, EffectSource, EncSim, EnemyDef, EnemyState, EnemyUid, FoeTrait, Op, TraitDef } from "../../../packages/core/src/index.ts";
-import { actionId, caseId, enemyDef, enemyId, hesitate, resume } from "../../../packages/core/src/index.ts";
-import { TURNS, now, set, type Kept, type Turn } from "./night.ts";
+import { actionId, addEnemy, arrivalOrigin, caseId, enemyDef, enemyId, hesitate, resume, showMove } from "../../../packages/core/src/index.ts";
+import { TURNS, now, set, turnNext, turnNow, type Kept, type Turn } from "./night.ts";
 
 // ---- its moves -----------------------------------------------------------------------------------------------------------
 
@@ -85,3 +85,15 @@ export function holdBack(es: EncSim, uid: EnemyUid, on: boolean): void {
 }
 /** Its move for this of the three turns. */
 export const byClock = (es: EncSim, e: Pick<EnemyState, "enemy">, turn: Turn): ActionId => { const { order } = enemyDef(es.game.content, e.enemy).pattern.then as { readonly order: readonly ActionId[] }; return order[TURNS.indexOf(turn)]!; };
+export const goesByClock = (es: EncSim, e: Pick<EnemyState, "enemy">): boolean => (enemyDef(es.game.content, e.enemy).mech?.["limit"] as { readonly clock?: boolean } | undefined)?.clock === true;
+/**
+ * One comes in, at this place of the row; one that goes by the clock with its order begun where the clock stands. `acts`: it was there all along,
+ * so it makes its move in this turn already. `hp`: all it has, where that is not its kind's.
+ */
+export function comesIn(es: EncSim, id: string, at: number, how: { readonly hp?: number; readonly acts?: true } = {}): void {
+  const enemy = enemyId(id), his = es.enc.phase === "player" && how.acts === true, opensOn = goesByClock(es, { enemy }) ? byClock(es, { enemy }, his ? turnNow(now(es)) : turnNext(now(es))) : undefined;
+  const uid = addEnemy(es, enemy, { origin: arrivalOrigin(es, enemy), cast: null, ownStep: null, from: null, at, ...how, ...(opensOn === undefined ? {} : { opensOn }) });
+  if (his && opensOn !== undefined) showMove(es, uid, opensOn);
+}
+/** The room's rule picks its move each turn, and its page says no order. */
+export const ruled = (def: EnemyDef): EnemyDef => ({ ...def, pattern: { ...def.pattern, ruled: true } });
