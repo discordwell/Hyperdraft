@@ -12,6 +12,7 @@ import { hasSmall, smallAddress } from "../../../packages/shell/src/art/small.ts
 import { filesOf, standInUrl } from "../../../packages/shell/src/art/resolve.ts";
 import { Art } from "../../../packages/shell/src/ui/Art.tsx";
 import { levelOf } from "../../../packages/shell/src/stage/level.ts";
+import { Alive } from "./alive.tsx";
 import { art as pictures, aspectOf } from "./art.tsx";
 import { Late } from "./iris.tsx";
 import { CAR, COUPLING, DECK } from "./layout.tsx";
@@ -19,7 +20,7 @@ import type { Model } from "./shape.tsx";
 import { ART } from "./shape.tsx";
 import { SIZES } from "./sizes.tsx";
 import type { DrawnTrain, Seat } from "./road.tsx";
-import { BILL, HUNG, LABEL, NAILED, OFF_CARS, RIDER_TALL, SUNK } from "./road.tsx";
+import { BILL, NAILED, OFF_CARS, RIDER_TALL, SUNK } from "./road.tsx";
 import type { TrainNow } from "./train-said.tsx";
 import { CountOver } from "./train-said.tsx";
 
@@ -168,7 +169,8 @@ export function Front(props: { readonly s: Staging }) {
   const { stood, picture } = props.s;
   const low = props.s.low ?? LOW;
   const focus = props.s.focus ?? FOCUS;
-  const goes = useContext(Moving) && stood.some((f) => f.goes !== undefined);
+  const moving = useContext(Moving);
+  const goes = moving && stood.some((f) => f.goes !== undefined);
   return (
     <div aria-hidden="true" data-staged={stood.map((f) => f.art).join(" ")} style={{ position: "absolute", inset: 0, overflow: "hidden", containerType: "size" }}>
       {goes && <style>{GOING_CSS}</style>}
@@ -177,6 +179,7 @@ export function Front(props: { readonly s: Staging }) {
         <Late url={pictures.picture(picture)} under={() => standsFor(picture, pictures.picture(picture))}>
           <Art artKey={picture} w={400} h={400} fit="fill" alt="" />
         </Late>
+        {moving && <Alive picture={picture} />}
         {stood.map((f, i) => (
           <Figure key={i} f={f} ratio={PLACE} />
         ))}
@@ -203,7 +206,7 @@ function engineWith(x: number, feet: number, h: number): readonly Stood[] {
 /**
  * A whole train on one line of a picture, its engine's front at `x`, `w` of the picture's width long at most and its
  * engine `h` tall at most: the engine with Daisy on it, a carriage for each of its cars (each its card's car, or bare), the
- * caboose; the riders where they sit, the Devil's bills nailed on and the labels of what starts the next fight coupled.
+ * caboose; the riders where they sit, and the Devil's bills nailed on.
  */
 export function trainWith(t: DrawnTrain, at: { readonly x: number; readonly w: number; readonly feet: number; readonly h: number }): readonly Stood[] {
   const { cars } = t;
@@ -223,12 +226,11 @@ export function trainWith(t: DrawnTrain, at: { readonly x: number; readonly w: n
   const seat = (s: Seat) => (s === "back" ? top(caboose) : typeof s === "number" ? top(coupled[s - 1] ?? caboose) : { x: at.x + OFF_CARS[s].x * El, feet: at.feet - OFF_CARS[s].up * h });
   // Whoever sits on the tender or a roof is behind its edge, and drawn before the vehicle under them; the cowcatcher's is in front.
   const ride = t.seated.map(({ key, seat: s }) => ({ s, f: { art: key, ...seat(s), h: RIDER_TALL[key] * h } }));
-  const hung = (on: readonly number[], art: string, a: { readonly left: number; readonly up: number; readonly tall: number }, tilt: number): readonly Stood[] =>
-    on.flatMap((n) => {
-      const car = coupled[n - 1];
-      return car === undefined ? [] : [{ art, x: car.x - a.left * CAR * El, feet: at.feet - a.up * h, h: a.tall * h, tilt }];
-    });
-  return [...ride.filter((r) => r.s !== "front").map((r) => r.f), ...engineWith(at.x, at.feet, h), ...coupled, caboose, ...ride.filter((r) => r.s === "front").map((r) => r.f), ...hung(t.bills, BILL, NAILED, -7), ...hung(t.labels, LABEL, HUNG, 0)];
+  const billed = t.bills.flatMap((n) => {
+    const car = coupled[n - 1];
+    return car === undefined ? [] : [{ art: BILL, x: car.x - NAILED.left * CAR * El, feet: at.feet - NAILED.up * h, h: NAILED.tall * h, tilt: -7 }];
+  });
+  return [...ride.filter((r) => r.s !== "front").map((r) => r.f), ...engineWith(at.x, at.feet, h), ...coupled, caboose, ...ride.filter((r) => r.s === "front").map((r) => r.f), ...billed];
 }
 
 /** A train alone, with no place round it, its wheels on the foot of a box `w` by `h` px; pointed at, it says what the run knows of it (`o`). */

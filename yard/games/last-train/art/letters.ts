@@ -1,11 +1,12 @@
 // The signs the game's own letters have to hold, read from the words themselves: every sign a string, a template or a
 // line of markup in the source can put on a page, in the game, in the shell its pages stand in and in the wiki. A sign
-// the letters lack is drawn in the machine's own face in the middle of a word, so client/test/letters.test.tsx holds the
-// two files in client/fonts to this. art/letters.py makes them from it:
+// the letters lack is drawn in the machine's own face in the middle of a word. art/letters.py cuts the two files in
+// client/fonts from it:
 //
 //   python3 games/last-train/art/letters.py <a folder with Archivo's two variable files>
 //
-// From yard/, `node games/last-train/art/letters.ts` prints the signs as that script reads them.
+// From yard/, `node games/last-train/art/letters.ts` prints the signs as that script reads them, and with `held` it stops
+// with an error where a file in client/fonts lacks one, or draws what is no letter: that script asks it last.
 
 import { readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
@@ -20,13 +21,13 @@ const WRITTEN = ["games/last-train", "packages/core/src", "packages/protocol/src
 const UNREAD = new Set(["art", "audio", "node_modules", "players", "test", "tools"]);
 
 /** Marks Archivo has no drawing of, and so are the machine's own wherever they stand: a menu's bars, a cross that shuts, the wiki's arrows, diamond and star, a Mac's key. */
-export const NOT_LETTERS: ReadonlySet<string> = new Set("≡✕▸▾◆★⌘");
+const NOT_LETTERS: ReadonlySet<string> = new Set("≡✕▸▾◆★⌘");
 
 const sources = (dir: string): readonly string[] =>
   readdirSync(join(YARD, dir), { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? (UNREAD.has(e.name) ? [] : sources(`${dir}/${e.name}`)) : /\.(tsx?|json)$/.test(e.name) ? [`${dir}/${e.name}`] : []));
 
 /** Every sign the source can write, each with one file that writes it. Every printable ASCII one is among them: a seed or a name a player types may be any. */
-export async function signsWritten(): Promise<ReadonlyMap<string, string>> {
+async function signsWritten(): Promise<ReadonlyMap<string, string>> {
   const parse = await parser();
   const signs = new Map<string, string>();
   for (let c = 32; c < 127; c++) signs.set(String.fromCharCode(c), "ASCII");
@@ -50,7 +51,7 @@ export async function signsWritten(): Promise<ReadonlyMap<string, string>> {
 }
 
 /** The signs a woff2 file draws, from its own table of them (`cmap`, format 4: every sign the letters hold is under U+10000). */
-export function signsIn(file: Buffer): ReadonlySet<string> {
+function signsIn(file: Buffer): ReadonlySet<string> {
   if (file.toString("latin1", 0, 4) !== "wOF2") throw new Error("not a woff2 file");
   const tables = file.readUInt16BE(12);
   let at = 48;
@@ -97,4 +98,17 @@ export function signsIn(file: Buffer): ReadonlySet<string> {
   return signs;
 }
 
-if (process.argv[1] === import.meta.filename) process.stdout.write([...(await signsWritten()).keys()].filter((s) => !NOT_LETTERS.has(s)).join(""));
+/** What a file of client/fonts lacks of the signs written, and what it draws that is no letter: a line for each. */
+function wrongIn(file: string, written: ReadonlyMap<string, string>): readonly string[] {
+  const has = signsIn(readFileSync(join(import.meta.dirname, "../client/fonts", file)));
+  const lacks = [...written].filter(([sign]) => !has.has(sign) && !NOT_LETTERS.has(sign)).map(([sign, where]) => `${file} lacks "${sign}" (U+${sign.codePointAt(0)!.toString(16)}), in ${where}`);
+  return [...lacks, ...[...NOT_LETTERS].filter((sign) => has.has(sign)).map((sign) => `${file} draws "${sign}", which NOT_LETTERS says it can't`)];
+}
+
+if (process.argv[1] === import.meta.filename) {
+  const written = await signsWritten();
+  if (process.argv[2] === "held") {
+    const wrong = ["archivo-cut.woff2", "archivo-words.woff2"].flatMap((file) => wrongIn(file, written));
+    if (wrong.length > 0) throw new Error(`cut the letters again (art/letters.py):\n${wrong.join("\n")}`);
+  } else process.stdout.write([...written.keys()].filter((s) => !NOT_LETTERS.has(s)).join(""));
+}

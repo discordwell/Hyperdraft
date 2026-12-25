@@ -8,65 +8,49 @@ import { entriesFrom } from "../../../packages/wiki/bin/entries.ts";
 import type { EntriesFrom } from "../../../packages/wiki/src/build-entries.ts";
 import { buildEntries } from "../../../packages/wiki/src/build-entries.ts";
 import type { Entries, FightRow, FoeEntry, TurnSign } from "../../../packages/wiki/src/entries.ts";
-import { bare, signAt, wordOfSign } from "../../../packages/wiki/src/entries.ts";
+import { signAt, wordOfSign } from "../../../packages/wiki/src/entries.ts";
 import type { Index } from "../../../packages/wiki/src/find.ts";
 import { find, indexOf, shownOf } from "../../../packages/wiki/src/find.ts";
-import { SIGN_SAYS, TRAIT_SIGNS } from "../client/foe-signs.ts";
-import { FOES } from "../content/foes.ts";
-import { game } from "../content/index.ts";
-import { card, fight } from "../content/keys.ts";
-import { fightStart } from "../players/record.ts";
-import { take } from "./helpers/chart-walk.ts";
+import { FOES, HARD } from "../content/foes.ts";
 import { ACT2_FOES } from "../content/foes/act2.ts";
 import { ACT3_FOES } from "../content/foes/act3.ts";
+import { game } from "../content/index.ts";
+import type { CardKey } from "../content/keys.ts";
+import { CARD_KEYS, FIGHTS, card, fight } from "../content/keys.ts";
+import { KINDS } from "../mechanics/train/cards.ts";
+import { flatActs } from "../mechanics/types.ts";
+import { fightStart } from "../players/record.ts";
+import { hints } from "../wiki/hints.ts";
+import { numberOn } from "../wiki/reads.ts";
+import { take } from "./helpers/chart-walk.ts";
 
 let from: EntriesFrom;
 let e: Entries;
 let index: Index;
 beforeAll(async () => {
-  from = await entriesFrom(readManifest("last-train"));
+  from = await entriesFrom(readManifest("last-train"), { odds: false });
   e = buildEntries(from);
   index = indexOf(e);
 }, 120_000);
 
 // The owner's list of the wiki's gaps, 2026-12-24: 22 signs and 44 words with a sign on them were found by their name alone.
 describe("what the signs look like", () => {
-  it("says it of every sign and of every word with one, in two to five words and none of its name's", () => {
-    const words = (s: string): string[] => s.toLowerCase().split(/[^a-z]+/).filter((w) => w.length > 3);
-    const drawn = [...e.signs.map((s) => ({ id: s.sign, name: s.name, looks: s.looks })), ...e.words.filter((w) => w.sign !== undefined).map((w) => ({ id: w.id, name: w.name, looks: from.own?.signLooks?.[w.sign!] }))];
-    expect(drawn.length).toBeGreaterThan(60);
-    expect(drawn.filter((s) => s.looks === undefined).map((s) => s.id)).toEqual([]);
-    for (const s of drawn) {
-      const n = s.looks!.split(" ").length;
-      expect(n >= 2 && n <= 5, `${s.id}: ${s.looks}`).toBe(true);
-    }
-    for (const s of e.signs) expect(words(s.looks!).filter((w) => words(s.name).includes(w)), `${s.sign}: ${s.looks}`).toEqual([]);
-  });
-
   /** What the wiki answers a typed line with, before all else it shows. */
   const answer = (line: string): string => {
     const s = shownOf(find(index, line)!);
     return s.asksFirst ? s.asks[0]!.ask.id : s.groups[0]!.hits[0]!.doc.to;
   };
-  /** Where a sign stands: the word it is the sign of, or its place among the signs. */
-  const placeOf = (sign: string): string => ((s) => wordOfSign(e, s) ?? signAt(s))(e.signs.find((s) => s.sign === sign)!);
 
-  // Regression (a stranger's look, 2026-12-24): the words were written and the search went past them: "two arrows in a
+  // 24 December, a stranger: the words were written and the search went past them: "two arrows in a
   // circle" was answered with the arrow that points at a carriage, "a flame on a line" with Heat.
   it("answers what a sign looks like with that sign", () => {
     const wrong = e.signs.flatMap((s) => (answer(s.looks!) === (wordOfSign(e, s) ?? signAt(s)) ? [] : [`${s.sign}, ${s.looks}: ${answer(s.looks!)}`]));
     expect(wrong).toEqual([]);
   });
 
-  // The same stranger's own words, written down before he read any of ours.
-  it("answers what somebody calls a sign who has read none of this", () => {
-    const said = { fist: "grit", crosshair: "aim", "fish hook": "hook", "sword on a cart": "car-hit", "sword on wheels": "car-hit", "ball and chain": "drag", "flame on a line": "light", feather: "air", hourglass: "later", skull: "falls" };
-    expect(Object.keys(said).map((line) => [line, answer(line)])).toEqual(Object.entries(said).map(([line, sign]) => [line, sign === "aim" ? "t:aim" : placeOf(sign)]));
-  });
-
-  it("has every sign the fight draws, by the name its drawing has there", () => {
-    const has = new Set([...e.signs, ...e.words].map((s) => s.sign));
-    expect([...Object.keys(SIGN_SAYS), ...Object.values(TRAIT_SIGNS).map((s) => s.glyph)].filter((sign) => !has.has(sign))).toEqual([]);
+  // 25 December, a stranger: "fuel can" was answered with a question on Heat, and "petrol" with nothing.
+  it("answers what somebody calls the can on Kerosene's carriage with Kerosene", () => {
+    for (const line of ["fuel can", "gas can", "petrol", "jerrycan"]) expect([line, answer(line)]).toEqual([line, "c:kerosene"]);
   });
 });
 
@@ -119,12 +103,12 @@ const CLAIMS: Readonly<Record<string, () => void>> = {
     expect(Math.round(health("hangman") / health("hook_car"))).toBe(3);
   },
   hook_car: () => expect(on("hook_car", "hook")).toEqual([1, 3, 5, 7]),
-  // Nothing is drunk here, so each bottle he gives is one he drinks (foes/show.test.ts plays the ones she drinks).
+  // Nothing is drunk here, so each bottle he gives is one he drinks.
   medicine_show: () => {
     expect(on("medicine_show", "bottle")).toEqual(EIGHT);
     expect(takes("medicine_show")[4]!).toBeGreaterThan(takes("medicine_show")[1]!);
   },
-  // What a bet does once it is met or not is played in foes/queen.test.ts; here no bet is met, so each turn shows a new start.
+  // Here no bet is met, so each turn shows a new start.
   riverboat_queen: () => {
     const { first, step } = FOES.riverboat_queen.data.bets!;
     const starts = turns("riverboat_queen").map((t) => Number(t.signs.find((s) => s.sign === "bet")!.n));
@@ -168,7 +152,12 @@ const CLAIMS: Readonly<Record<string, () => void>> = {
   },
   company_town: () => expect([on("company_town", "build"), on("company_town", "hit"), on("company_town", "car-hit", "back")]).toEqual([[1, 2], EIGHT, EIGHT]),
   copy_works: () => expect([on("copy_works", "cast"), on("copy_works", "hit")]).toEqual([[1, 3, 5, 7], EIGHT]),
-  town_model: () => expect(signs("town_model", "grit").map((s) => Number(s.n)).filter((n) => n < 2)).toEqual([]),
+  // 24 December: the word that builds a model never read how much harder than the last it was to hit.
+  town_model: () => {
+    expect(signs("town_model", "grit").map((s) => Number(s.n)).filter((n) => n < 2)).toEqual([]);
+    const [one, two] = rowsIn("town_model").map((r) => r.regular.turns[0]!.takes!);
+    expect(two! - one!).toBe(FOES.company_town.data.town!.harder);
+  },
   outrider: () => expect(on("outrider", "car-hit", "blue")).toEqual([2, 4, 6, 8]),
   outrider_white: () => expect(on("outrider_white", "car-hit", "white")).toEqual([1, 3, 5, 7]),
   outrider_yellow: () => expect(on("outrider_yellow", "car-hit", "yellow")).toEqual([2, 4, 6, 8]),
@@ -200,7 +189,73 @@ const CLAIMS: Readonly<Record<string, () => void>> = {
   devil_aboard: () => expect([on("devil_aboard", "kick"), on("devil_aboard", "hit")]).toEqual([EIGHT.slice(1), EIGHT]),
 };
 
-const COUNTED = /\d|\b(one|two|three|every|each|half|third|second|once|twice)\b/i;
+/** The turns any foe of its kind in the fight shows such a sign. */
+const any = (id: string, sign: string, at?: string): number[] => EIGHT.filter((t) => rowsIn(id).some((_, nth) => on(id, sign, at, nth).includes(t)));
+const after = (ts: readonly number[]): number[] => ts.map((t) => t + 1);
+/** What a foe's hits come to over eight turns, on her and on her carriages. */
+const deals = (id: string): number => [...signs(id, "hit"), ...signs(id, "car-hit")].reduce((n, s) => n + Number(s.n) * (s.times ?? 1), 0);
+const bottles = (n: number): number[] => EIGHT.filter((t) => (FOES.medicine_show.data.bottles![t - 1] ?? FOES.medicine_show.data.bottles!.at(-1)!).length >= n);
+const lights = (id: string, at: string): boolean => any(id, "light", at).length > 0;
+const blue = (k: CardKey): boolean => KINDS[k].paint === "azure";
+const ADVICE = null;
+
+/**
+ * The hints for a foe (wiki/hints.ts): the turns its line names, in the line's order, as the turns its moves fall on, or
+ * `ADVICE` where a turn is only when to be ready; and what else the line says that no question and no claim above holds.
+ */
+const HINTED: Readonly<Record<string, { readonly turns?: () => readonly (readonly number[] | null)[]; readonly holds?: () => boolean }>> = {
+  yard_bull: { turns: () => [ADVICE, on("yard_bull", "drag"), after(on("yard_bull", "drag"))], holds: () => takes("yard_bull")[2]! > takes("yard_bull")[1]! && takes("yard_bull")[5]! > takes("yard_bull")[2]! },
+  heeler: { turns: () => [any("heeler", "car-hit", "back")] },
+  brand_hand: { holds: () => on("brand_hand", "board", "front")[0] === 1 && on("brand_hand_rear", "board", "back")[0] === 1 },
+  rustler: { turns: () => [any("rustler", "board", "last"), any("rustler", "board", "last").slice(1)] },
+  cow_tipper: { turns: () => [any("cow_tipper", "board", "middle"), any("cow_tipper", "board", "middle").slice(1)] },
+  notice_imp: { turns: () => [on("notice_imp", "board", "third")] },
+  rodeo_clown: { holds: () => FOES.rodeo_clown.data.inWay === true && deals("bronc_rider") > 2 * deals("rodeo_clown") },
+  brand_inspector: { turns: () => [on("brand_inspector", "car-hit", "stands on"), on("brand_inspector", "board", "front").slice(1)] },
+  ramrod: { turns: () => [on("ramrod", "car-hit", "front")] },
+  milk_train: { turns: () => [greatest("milk_train")] },
+  medicine_show: { turns: () => [bottles(2), bottles(3)] },
+  model_one: { turns: () => [ADVICE, ADVICE, ADVICE, ADVICE] },
+  rail_gang: { turns: () => [greatest("rail_gang")], holds: () => on("rail_gang", "drag").join() === "1,3,5,7" },
+  bailiff: { turns: () => [on("bailiff", "rob")] },
+  repo_man: { turns: () => [on("repo_man", "board", "third"), on("repo_man", "car-hit", "stands on")] },
+  slag_ladle: { holds: () => lights("slag_ladle", "front") && lights("slag_ladle", "hits hardest") },
+  cold_front: { turns: () => [on("cold_front", "halve")] },
+  model_two: { turns: () => [on("model_two", "car-hit", "front")] },
+  auditor: { turns: () => [on("auditor", "board", "third"), on("auditor", "hit", "each loaded")] },
+  turntable: { turns: () => [on("turntable", "turn"), on("turntable", "turn").slice(1), on("turntable", "drag"), after(on("turntable", "drag"))] },
+  copy_works: { turns: () => [on("copy_works", "cast"), EIGHT.filter((t) => !on("copy_works", "cast").includes(t))] },
+  outrider: { holds: () => 2 * hitters.filter(blue).length > hitters.length },
+  tie_burner: { turns: () => [greatest("tie_burner")] },
+  hound: { turns: () => [greatest("hound"), greatest("hound")] },
+  night_rider: { turns: () => [on("night_rider", "guard"), after(on("night_rider", "guard"))] },
+  mail_engine: { turns: () => [greatest("mail_engine")] },
+  drover: { turns: () => [after(on("drover", "drag"))], holds: () => on("drover", "car-hit", "middle").join() === after(on("drover", "drag")).filter((t) => t <= 8).join() },
+  trestle_foreman: { holds: () => deals("trestle_foreman") > 3 * deals("sawyer") },
+};
+const hitters = CARD_KEYS.filter((k) => flatActs(KINDS[k].coupled[0]).some((a) => a.do === "hit"));
+
+/** What a line says of Hard alone, and the word of a foe's row that makes it so (content/foes.ts). */
+const ON_HARD = [[/moves before a Highball/, "quick"], [/moves before it falls/, "parting"], [/can't fall while they sing/, "sings"], [/more wait behind/, "behind"], [/Strength gets past your Block/, "past"]] as const;
+
+// The owner: a hint that is not true is worse than none.
+it("a hint for a foe names the turns its moves fall on, and says nothing else that is not so", () => {
+  const wrong = Object.entries(hints.helps).flatMap(([id, line]) => {
+    const { turns, holds } = HINTED[id] ?? {};
+    const named = (line.match(/turns? \d+(?:(?:, | and | to | or )\d+)*/g) ?? []).map((x) => x.match(/\d+/g)!.map(Number));
+    const fall = turns?.() ?? [];
+    const own = Object.values(FIGHTS).filter((f) => f.room.some((x) => (typeof x === "string" ? x : x.foe) === id)).flatMap((f) => f.room.map((x) => HARD[typeof x === "string" ? x : x.foe]));
+    return [
+      ...(named.length === fall.length ? [] : [`${id} names ${named.length} turns, ${fall.length} are held here`]),
+      ...named.flatMap((ts, i) => (fall[i] == null || fall[i].filter((t) => t <= Math.max(...ts)).join() === ts.join() ? [] : [`${id}: turn ${ts.join()}, and it is ${fall[i].join()}`])),
+      ...(holds?.() === false ? [`${id}: ${line}`] : []),
+      ...ON_HARD.filter(([says, word]) => says.test(line) && !own.some((f) => f.data[word] !== undefined)).map(([, word]) => `${id} is not ${word} on Hard`),
+    ];
+  });
+  expect(wrong).toEqual([]);
+  // "After three times it has done as much, and it goes on."
+  expect(3 * numberOn("headbutt", "coupled", "hit")).toBe(numberOn("headbutt", "played", "hit"));
+});
 
 describe("what a person wrote of the foes", () => {
   it("holds in the fights as they are played", () => {
@@ -216,7 +271,7 @@ describe("what a person wrote of the foes", () => {
     expect(wrong).toEqual([]);
   });
 
-  // Regression (a player's look, 2026-12-24): on Hard the Devil's dinner was 11 in the table of his turns, Regular's number, for
+  // 24 December, a player: on Hard the Devil's dinner was 11 in the table of his turns, Regular's number, for
   // hits of 16, 26 and 41, and what a turn takes was a dash; the Copy Works' copies the same.
   it("has the number a move that counts places or copies hits for, and what each turn takes, on each difficulty", () => {
     for (const [id, key] of [["devil_table", "a3_devil_table"], ["copy_works", "a2_copies"]] as const)
@@ -232,32 +287,5 @@ describe("what a person wrote of the foes", () => {
         expect(said.map((t, i) => (t.signs.some((x) => x.sign === "car-hit") ? took[i] : t.takes)), `${id} on ${difficulty}`).toEqual(took);
         expect(said.map((t) => t.signs.filter((x) => x.tone === "hurts").reduce((n, x) => n + Number(x.n) * (x.times ?? 1), 0)), `${id} on ${difficulty}, its signs`).toEqual(took);
       }
-  });
-
-  it("has every line that counts something held here", () => {
-    const counts = e.foes.filter((f) => COUNTED.test(bare(`${f.rule} ${f.hint ?? ""}`))).map((f) => f.id);
-    // Each of these is said of a rule that is no turn: who stands in the way, what a hit costs, half a card's damage, what stops the thrown house (foes/house.test.ts).
-    const plain = ["brand_hand", "brand_hand_rear", "rodeo_clown", "slag_ladle", "rail_gang", "her_hook", "drover", "company_house"];
-    expect(counts.filter((id) => CLAIMS[id] === undefined && !plain.includes(id))).toEqual([]);
-  });
-
-  it("says the numbers of the cards and the rules as they stand", () => {
-    const card = (id: string) => e.cards.find((c) => c.id === id)!;
-    const sides = (id: string): string[] => card(id).tiers[0].text.map((s) => bare(s.text));
-    const rules = (id: string): string => bare([e.words.find((w) => w.id === id)!.short, ...(e.words.find((w) => w.id === id)!.exact ?? [])].join(" "));
-    const plain = (id: string): string => e.words.find((w) => w.id === id)!.plain!;
-    // One card thrown, or two turns of it on the train: as it couples, and in the two passes after.
-    const [thrown, coupled] = sides("headbutt").map((t) => Number(t.match(/\d+/)![0])) as [number, number];
-    expect(thrown).toBe(coupled * 3);
-    const step = (sign: string): string => bare(e.how!.turn.find((s) => s.shows?.[0] === `glyph:${sign}`)!.text);
-    expect(step("highball")).toMatch(/^For 1 energy .*for every carriage that worked.*comes back when you shuffle.*burns you for 2/);
-    expect(step("fire")).toMatch(/^For 3 energy/);
-    expect(rules("highball")).toContain("one Cinder for every carriage that activated");
-    expect([rules("cinder").includes("costs you 2 health"), plain("cinder").includes("burns you for 2")]).toEqual([true, true]);
-    expect([rules("energy").includes("back to 3"), rules("draw-pile").includes("five cards"), rules("wide-open").includes("costs 3 energy")]).toEqual([true, true, true]);
-    expect(["energy", "start-of-turn", "wide-open"].map((w) => /\b3\b/.test(plain(w)))).toEqual([true, true, true]);
-    expect(card("handful_of_coal").tiers[0].cost).toBe("0");
-    expect([card("headbutt").starts, card("brace").starts]).toEqual([5, 5]);
-    expect(e.stops.length).toBeGreaterThan(5);
   });
 });

@@ -948,7 +948,8 @@ export type Beat =
   | { readonly beat: "turn"; readonly who: FigureId | null }
   /**
    * A wind-up and a lunge, a throw or a shot toward `at`, `hits` times. `stays`: it never leaves its place, so nothing after
-   * its last blow waits for it to be back. `past`: its last blow ends the fight, so it does not go home: it goes on past
+   * its last blow waits for it to be back; a blow of its own hand is a short lunge there, and what the game draws in that hand
+   * reaches the rest of the way. `past`: its last blow ends the fight, so it does not go home: it goes on past
    * whom it struck and comes to a stop behind them.
    * `flies`: how long what a shot sends off is on its way, in ms at Normal: it leaves that much before its first blow lands, and
    * the attack takes that much longer; a stage that draws shots (cinema/scene.tsx `Shots`) shows it going. Absent: it lands as it leaves.
@@ -1154,7 +1155,7 @@ export type StageFigure = {
   /** Where its feet stand and its idle height, in design px inside the stage's rect. */
   readonly feet: Point;
   readonly height: number;
-  /** How wide it is drawn, for one much longer than it is tall (a car). Absent: a man's width. */
+  /** How wide it is drawn, for one that is no man by its shape (a car, a dog): the card that strikes it stops beside it by that. Absent: a man's width. */
   readonly width?: number;
   readonly weight: Weight;
   /**
@@ -1408,9 +1409,11 @@ export type StageTable = {
      * Absent: it strikes along the ground it stands on. `swerves`: one on wheels, which runs up to its victim's line first and along it, its shadow
      * under it, and back to its own the same way: past whoever stands on its line, never through them. `springs`: one that
      * stands on a thing of its own (a man on a handcar), which springs off it to its victim and back onto it in one arc
-     * each way, and never sets a foot beside it.
+     * each way, and never sets a foot beside it; where it has a picture `air` (`poses`) it is that from the moment it is
+     * off until its blow, and from its blow's picture until it is down again. `drops`: one that runs beside its victim: it
+     * lets go and is on the ground at once, some of the way home, and falls back to its place on its feet.
      */
-    readonly leaps?: true | "swerves" | "springs";
+    readonly leaps?: true | "swerves" | "springs" | "drops";
     /**
      * A thing and no body (a machine on its wheels): it goes from one of its pictures into the next where it stands, with no
      * lean or stretch between them.
@@ -1615,8 +1618,8 @@ export type CardFace = {
 /** One icon with its number, an icon alone, or a number or sign alone; `faint` where it would come to nothing now. */
 export type CardMark = { readonly glyph?: string; readonly text?: string; readonly faint?: true };
 
-/** A part of a card's words (`CardSlots.sides`): "Play", ": ", "Deal 6 damage." */
-export type CardSide = { readonly name: string; readonly mark: string; readonly text: string };
+/** A part of a card's words (`CardSlots.sides`): "Play", ": ", "Deal 6 damage." One with no name stands above the others, what the card does without being used, with `glyph` before it. */
+export type CardSide = { readonly name: string; readonly mark: string; readonly text: string; readonly glyph?: string };
 
 /** A face as the game draws it whole (`CardSlots.whole`). */
 export type CardDrawn = {

@@ -2,6 +2,7 @@
 // with no row, or two, fails to compile here. The join is made at the first look-up, as the acts' is (../table.ts).
 
 import type { FoeCar, FoeData, TrainCtx } from "../../types.ts";
+import { BEHIND_TRAITS } from "./behind.ts";
 import { BET_WORDS } from "./bets.ts";
 import { BOTTLE_WORDS } from "./bottles.ts";
 import { isFoeCar } from "./cars.ts";
@@ -12,7 +13,9 @@ import { FIRST_TRAITS, FIRST_WORDS } from "./first.ts";
 import { HIT_WORDS, HURT_TRAITS } from "./hurt.ts";
 import { MOON_TRAITS } from "./moon.ts";
 import { MOVE_WORDS } from "./move.ts";
+import { PAST_TRAITS } from "./past.ts";
 import { ROUND_TRAITS } from "./round.ts";
+import { SONG_TRAITS } from "./sings.ts";
 import type { FoeTrait, FoeTraitRow, FoeWord, FoeWordRow } from "./rows.ts";
 import { TOLL_WORDS } from "./toll.ts";
 import { WRECK_TRAITS, WRECK_WORDS } from "./wreck.ts";
@@ -31,10 +34,13 @@ const families = () => ({
   bottles: { foe: BOTTLE_WORDS },
   moon: { trait: MOON_TRAITS },
   round: { trait: ROUND_TRAITS },
+  song: { trait: SONG_TRAITS },
+  behind: { trait: BEHIND_TRAITS },
+  past: { trait: PAST_TRAITS },
 });
 
 let joined: { readonly words: Readonly<Record<FoeWord, FoeWordRow>>; readonly traits: Readonly<Record<FoeTrait, FoeTraitRow>> } | null = null;
-const table = () => (joined ??= { words: { ...FIRST_WORDS, ...MOVE_WORDS, ...TOLL_WORDS, ...WRECK_WORDS, ...BURST_WORDS, ...COPY_WORDS, ...BESIDE_WORDS, ...BET_WORDS, ...BOTTLE_WORDS }, traits: { ...FIRST_TRAITS, ...HURT_TRAITS, ...WRECK_TRAITS, ...BURST_TRAITS, ...BESIDE_TRAITS, ...MOON_TRAITS, ...ROUND_TRAITS } });
+const table = () => (joined ??= { words: { ...FIRST_WORDS, ...MOVE_WORDS, ...TOLL_WORDS, ...WRECK_WORDS, ...BURST_WORDS, ...COPY_WORDS, ...BESIDE_WORDS, ...BET_WORDS, ...BOTTLE_WORDS }, traits: { ...FIRST_TRAITS, ...HURT_TRAITS, ...WRECK_TRAITS, ...BURST_TRAITS, ...BESIDE_TRAITS, ...MOON_TRAITS, ...ROUND_TRAITS, ...SONG_TRAITS, ...BEHIND_TRAITS, ...PAST_TRAITS } });
 
 export const foeWordRow = (word: FoeWord): FoeWordRow => table().words[word];
 

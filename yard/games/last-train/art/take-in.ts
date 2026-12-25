@@ -62,7 +62,7 @@ const MIDDLES_FILE = join(HERE, "../client/middles.json");
 const SUBJECTS_FILE = join(HERE, "../client/subjects.json");
 
 /** What goes into the game together: its pictures, a figure's rest first, and the words they are painted from (take_in.py `words`). */
-export type Asked = { readonly id: string; readonly kind: Kind; readonly names: readonly string[]; readonly says: object; /** What its second take has otherwise, where one was asked for. */ readonly other?: string; /** Older pictures that go out with it, for it comes without its own of them (`--rest`). */ readonly drops?: readonly string[]; /** A carriage painted at work alone: its older picture at rest, which stays. */ readonly kept?: string };
+type Asked = { readonly id: string; readonly kind: Kind; readonly names: readonly string[]; readonly says: object; /** What its second take has otherwise, where one was asked for. */ readonly other?: string; /** Older pictures that go out with it, for it comes without its own of them (`--rest`). */ readonly drops?: readonly string[]; /** A carriage painted at work alone: its older picture at rest, which stays. */ readonly kept?: string };
 
 export type Plan = {
   /** The sets to make now, each whole, since one scale draws a figure's poses. */
@@ -78,7 +78,7 @@ export type Plan = {
 };
 
 /** What the game has: the files taken in, by folder, and those refused; and whether a picture stands among the finals. */
-export type Has = { readonly taken: Taken; readonly refused: Readonly<Record<string, string>>; readonly made: (name: string) => boolean };
+type Has = { readonly taken: Taken; readonly refused: Readonly<Record<string, string>>; readonly made: (name: string) => boolean };
 
 /** Whether a name on the command line means this picture: its own, or its figure's. */
 const means = (said: string, name: string): boolean => name === said || name.startsWith(`${said}.`);
@@ -87,7 +87,7 @@ const means = (said: string, name: string): boolean => name === said || name.sta
  * What a run does for `folder`. `painted`: each picture there is, with its sum; `again`: names to take in whatever was
  * taken or refused; `alone`: foes and carriages to take in by their rest alone while their other pictures are not painted.
  */
-export function planOf(folder: string, asked: readonly Asked[], painted: ReadonlyMap<string, string>, has: Has, again: readonly string[] = [], alone: readonly string[] = []): Plan {
+function planOf(folder: string, asked: readonly Asked[], painted: ReadonlyMap<string, string>, has: Has, again: readonly string[] = [], alone: readonly string[] = []): Plan {
   const make: Asked[] = [];
   const waits: { names: readonly string[]; why: string }[] = [];
   const missing: string[] = [];
@@ -119,7 +119,7 @@ export function planOf(folder: string, asked: readonly Asked[], painted: Readonl
 
 /** The painter's files of one folder by the picture each may go in as, with its sum: a second take, `<name>.b`, in the place
  *  of the first where it is asked for (`second`), or where it is what the game has and the picture is not named `again`. */
-export function takesOf(sums: ReadonlyMap<string, string>, own: Readonly<Record<string, string>>, second: readonly string[], again: readonly string[] = []): ReadonlyMap<string, { readonly file: string; readonly sum: string }> {
+function takesOf(sums: ReadonlyMap<string, string>, own: Readonly<Record<string, string>>, second: readonly string[], again: readonly string[] = []): ReadonlyMap<string, { readonly file: string; readonly sum: string }> {
   const out = new Map<string, { file: string; sum: string }>();
   for (const [file, sum] of sums) if (!file.endsWith(".b")) out.set(file, { file, sum });
   for (const [file, sum] of sums) {
@@ -130,7 +130,7 @@ export function takesOf(sums: ReadonlyMap<string, string>, own: Readonly<Record<
 }
 
 /** What is asked for in the words it was painted from: a second take's with what it has otherwise. */
-export const inTake = (a: Asked, second: boolean): Asked => {
+const inTake = (a: Asked, second: boolean): Asked => {
   if (!second || a.other === undefined) return a;
   const part = a.kind === "panels" ? "scene" : "card";
   return { ...a, says: { ...a.says, [part]: `${(a.says as Readonly<Record<string, string>>)[part]} This is a second take, which has one thing otherwise: ${a.other}` } };
@@ -151,7 +151,7 @@ export function toCompare(folder: string, asked: readonly Asked[], painted: Read
 }
 
 /** What grown.json says once the sets `made` are in: their words in the place of what stood there, and their sums under `folder` alone. */
-export function grownAfter(was: Omit<Grown, "//">, folder: string, made: readonly Asked[], painted: ReadonlyMap<string, string>): Omit<Grown, "//"> {
+function grownAfter(was: Omit<Grown, "//">, folder: string, made: readonly Asked[], painted: ReadonlyMap<string, string>): Omit<Grown, "//"> {
   const names = new Set(made.flatMap((a) => a.names));
   const drops = new Set(made.flatMap((a) => a.drops ?? []));
   const without = (sums: Readonly<Record<string, string>>): Record<string, string> => Object.fromEntries(Object.entries(sums).filter(([n]) => !names.has(n) && !drops.has(n)));
@@ -454,7 +454,7 @@ const KEEPS_UP: Readonly<Record<Like, Foe>> = {
  * but on wheels and rails of its own where it is painted as a train. Else `poses` were painted again, and only what was
  * measured on them goes: all of it with the rest, which the others are measured against.
  */
-export function rowAfter(row: Foe | undefined, like: Like, other: boolean, poses: readonly string[]): Foe {
+function rowAfter(row: Foe | undefined, like: Like, other: boolean, poses: readonly string[]): Foe {
   if (row === undefined) return KEEPS_UP[like];
   if (other) return { ...(like === "train" ? KEEPS_UP.train : { ...(row.gait === undefined ? {} : { gait: row.gait }), ...(row.rails === true ? { rails: true } : {}) }), ...(row.round === undefined ? {} : { round: row.round }), ...(row.throws !== undefined ? { throws: row.throws } : {}) };
   const gone = (pose: string): boolean => poses.includes("idle") || poses.includes(pose);

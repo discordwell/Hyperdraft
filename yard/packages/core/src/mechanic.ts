@@ -166,9 +166,10 @@ export type LandedOnYou = IncomingHit & { readonly absorbed?: number; readonly l
  * no step after it is asked and no `afterHit` hears it.
  * `amount`, where the step made the hit itself another (a strike halved): the log says that one, and at 0 there was none.
  * `gold`: the run's money the step took for the part it kept from you (Harrow's Dips on the Trolley).
+ * `stops`: the most of it Block stops, where some of it gets past any Block; Block that meets none of it is kept.
  * `half`: each 2 of your Block stop 1 of it (Harrow's Soldier Dace on Hard).
  */
-export type HitAnswer = { readonly pass: number; readonly block: boolean; readonly to?: EnemyUid; readonly amount?: number; readonly gold?: number; readonly half?: true };
+export type HitAnswer = { readonly pass: number; readonly block: boolean; readonly stops?: number; readonly half?: true; readonly to?: EnemyUid; readonly amount?: number; readonly gold?: number };
 
 /** A status put on a figure (`Mechanic.hooks.statusApplied`): `n` is what came, after any cap. */
 export type StatusPut = { readonly unit: UnitRef; readonly status: StatusId; readonly n: number; readonly by: EffectSource };
@@ -948,6 +949,8 @@ export type Mechanic<S extends Json = Json, R extends Json = Json> = {
   readonly endTurn?: EndTurnPayloads;
   /** Ask 1: takes what it takes of a hit on the player before Block; says what passes on, and whether Block meets it. */
   readonly beforeBlock?: (es: EncSim, s: S, hit: IncomingHit) => HitAnswer;
+  /** Its events that only mark for the page where something begins or ends, and do nothing: an example's list of events passes them over. */
+  readonly marks?: ReadonlySet<string>;
   /**
    * After a hit on the player its `beforeBlock` met has landed (its `hit`, `block` and `hp` events said), before the
    * fight settles: what the step decided that the hit caused, said after the hit (only-skating T5 r2, looker-screen S2:
@@ -1822,6 +1825,7 @@ export function runBeforeBlock(es: EncSim, hit: IncomingHit): HitAnswer {
   let block = true;
   let { amount } = hit;
   let gold = 0;
+  let stops = Infinity;
   let half = false;
   for (const m of modulesOf(es.game)) {
     const step = m.beforeBlock;
@@ -1832,9 +1836,10 @@ export function runBeforeBlock(es: EncSim, hit: IncomingHit): HitAnswer {
     block &&= a.block;
     amount = a.amount ?? amount;
     gold += a.gold ?? 0;
+    stops = Math.min(stops, a.stops ?? Infinity);
     half ||= a.half === true;
   }
-  return { pass, block, amount, ...(gold === 0 ? {} : { gold }), ...(half ? { half } : {}) };
+  return { pass, block, amount, ...(gold === 0 ? {} : { gold }), ...(stops === Infinity ? {} : { stops }), ...(half ? { half } : {}) };
 }
 
 /** After a hit on the player that `runBeforeBlock` met: each module's `afterHit`, defining then risk. What the defining one says in public there is heard by the risk module at once, but for a hit inside something it hears already. */
