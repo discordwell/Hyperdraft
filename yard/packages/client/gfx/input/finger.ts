@@ -124,11 +124,6 @@ export async function hold(page: Page, f: Finger, p: Point, ms = 600): Promise<v
   await f.up();
 }
 
-/** The page's scroll and zoom: what a finger's drag must leave as it was. */
-export function view(page: Page): Promise<{ readonly x: number; readonly y: number; readonly scale: number }> {
-  return page.evaluate(() => ({ x: Math.round(scrollX + (document.scrollingElement?.scrollLeft ?? 0)), y: Math.round(scrollY + (document.scrollingElement?.scrollTop ?? 0)), scale: visualViewport?.scale ?? 1 }));
-}
-
 /** The centre of the first element a selector names, on the window. */
 export async function centre(page: Page, selector: string): Promise<Point> {
   const r = await page.evaluate((s) => {
