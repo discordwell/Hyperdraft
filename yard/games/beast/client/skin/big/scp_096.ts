@@ -1,5 +1,7 @@
 import * as THREE from 'three';
 import type { Build, Point } from '../kit.ts';
+import { ease, swell } from '../foe-pose.ts';
+import { ringing, rings } from './rings.ts';
 import { cloth, man, rod, toward, type Bones, type Foot, type Hold, type Man, type Pose } from '../man.ts';
 
 // SCP-096 (the one nobody may look at): how it stands and what it does, for the body out of its painting
@@ -77,9 +79,9 @@ const BENT: Pose = looks({ hips: [0, 54, 0], pelvis: [.26, 0, 0], chest: [.82, 0
 export const STANDS: Pose = hides(BENT, 1, 1, HANGING);
 /** Once a card is aimed at it: up, and still. */
 const SEEN: Pose = hides(looks(like(BENT, { hips: [0, 56, -2], pelvis: [.12, 0, 0], chest: [.60, 0, 0] }), .92, .08), 1, 1, { off: .2, ...HANGING });
-/** On the floor: its knees drawn up, its face in its hands between them. */
-const FLOOR: Pose = { ...BENT, hips: [0, 6.2, -4], pelvis: [.02, 0, 0], chest: [.62, 0, 0], head: [.12, 0, 0], feet: [[-9, 19, 0, -.22, 0], [9, 19, 0, .22, 0]], knees: [[-.42, 1, .5], [.42, 1, .5]] };
-const sits = (heave: number, bow = 0): Pose => hides(looks(like(FLOOR, { chest: [.62 + .05 * heave + bow, 0, 0] }), .10, .78 + .02 * heave + bow * 1.2, .012 * heave), 1, 1, { out: .55, ahead: .5, off: -.1 });
+/** On the floor, a closed triangle: its hips flat on it, its feet side by side, its knees drawn up before its chest, and its long forearms upright between them, its face in its hands over its knees. */
+const FLOOR: Pose = { ...BENT, hips: [0, 6.4, -14], pelvis: [-.14, 0, 0], chest: [.50, 0, 0], head: [.12, 0, 0], feet: [[-7, 24.5, 0, -.06, 0], [7, 24.5, 0, .06, 0]], knees: [[-.16, 1, .4], [.16, 1, .4]] };
+const sits = (heave: number, bow = 0): Pose => hides(looks(like(FLOOR, { chest: [.50 + .05 * heave + bow, 0, 0] }), .06, .66 + .02 * heave + bow * 1.2, .012 * heave), 1, 1, { out: .12, ahead: 1.1, off: -.1 });
 /** Struck: both hands press harder, its back goes round, one step back. */
 const HIT: Pose = hides(looks(like(BENT, { hips: [0, 50, -7], pelvis: [.10, 0, 0], chest: [1.02, 0, 0], feet: [[-8, -33, 0, -.12, .6], [8, 9, 0, .1, 0]] }), .45, .85), 1, 1, { out: .3, ahead: .9, off: -.4 });
 /** Before its blow, and as it runs over: the near arm drawn far back, the other hand on its face. */
@@ -102,7 +104,9 @@ function round(p: Pose, by: number): Pose {
 /** How far round it sits: its back to the Beast, its side to us, and the turn the stage has in that (foe-acts.ts `sobs`). */
 const BACK = .58, SPUN = 2.35;
 /** How far the middle of it is from its hips then, to the right. */
-const ASIDE = 15;
+const ASIDE = -3;
+/** Where its head is as it sits, across and up from its place in the picture, and how many rings a sob sends out. */
+const HEAD = [6, 42] as const, SOBS = 4;
 /** How a sob goes through it, -1 to 1: three short ones and a long breath. */
 const sobbing = (t: number): number => { const r = (t % 3.4) / 3.4; return r < .62 ? sin(r / .62 * 6 * PI) * (1 - r) : -.5 * sin((r - .62) / .38 * PI); };
 
@@ -122,6 +126,12 @@ export const starved: Build = kit => {
   let began = 0, bounds = false, waits = false, lands = 0;
   // How far it has slid down the bars it ran up against.
   let slides = 0;
+  // How long it has been in flight.
+  let fled = 0;
+  // Whether it has got up for that: its seat is not taken again before the page has said so.
+  let up = false;
+  // Its sob, as he gets it: rings that go out from its head to him.
+  const air = kit.joint(kit.body), sound = rings(air, SOBS, ringing(17, 1, .72), 0xdfeaf4);
   // How far before its middle the hand lands: it stops so far short of him that its head is not lost before his body.
   kit.reaches(-62);
   kit.move((time, attack, hit) => {
@@ -134,7 +144,11 @@ export const starved: Build = kit => {
     p = toward(p, SEEN, seen);
     if (attack < 0) p = toward(p, DRAWS, min(1, -attack));
     const pace = min(1, abs(goes) / 1.6), blind = flees !== 0;
-    phase += (blind ? dt * 2.5 : -Math.sign(goes) * min(dt * 2.7, abs(goes) * dt * .42)) * 2 * PI;
+    // Driven in out of its seat it has to get up first, and only then runs.
+    fled = blind ? fled + dt : 0;
+    const upright = blind ? ease(fled, .02, .34) : 0;
+    if (flees > 0) up = true; else if (sobs < .01) up = false;
+    phase += (blind ? dt * 2.1 * upright : -Math.sign(goes) * min(dt * 2.7, abs(goes) * dt * .42)) * 2 * PI;
     if (!blind && pace > .02) p = toward(p, steps(goes < 0 ? DRAWS : SEEN, phase, 1), pace);
     if (attack <= .02) [began, bounds, waits, lands] = [time, false, false, 0];
     else if (sobs < .5) {
@@ -145,21 +159,40 @@ export const starved: Build = kit => {
       p = toward(toward(p, DRAWS, bounds ? min(1, attack * 1.5) : 0), STRIKES, lands * min(1.06, attack));
     }
     p = toward(p, HIT, hit);
-    if (blind) p = steps(BLIND, phase, 1);
+    if (blind) p = steps(BLIND, phase, upright);
     if (shoves > .01) p = toward(p, hides(like(BLIND, { hips: [0, 50, 6 + 2 * sin(time * 5)], chest: [.8 + .06 * sin(time * 5), 0, 0], feet: BENT.feet })), shoves);
-    // Its sob hits from where it sits: only its shoulders go. The stage turns whoever strikes to him (foe-acts.ts `sobs`): it stays as it was, its back to him.
-    if (sobs > .001) p = toward(p, round(sits(sobbing(time) + 3.2 * max(0, attack) - 1.6 * max(0, -attack), .16 * hit), BACK + SPUN * (1 - kit.stands('sobs', time) / sobs)), sobs);
-    if (sleeps > .001) p = toward(p, round(sits(.35 * breath, .12), BACK + SPUN), sleeps);
-    // In the cage, its door open or shut: down in the corner, its back to him.
-    const goesDown = kit.stands('huddles', time) * (blind ? 0 : 1);
-    slides = dt === 0 ? goesDown : slides + max(-dt / .3, min(dt / .38, goesDown - slides));
-    const corner = max(down, slides);
-    if (corner > .001) p = toward(p, round(sits(sobbing(time) + 2 * hit, .16 * hit), BACK + SPUN), corner);
+    const weeps = kit.mood.own, heaves = swell(weeps, .1, .34, .8);
+    // In the cage, its door open or shut: round, its back to the far bars, and down them into the corner, and sobs.
+    const goesDown = blind ? 0 : up ? 1 - shoves : kit.stands('huddles', time);
+    slides = dt === 0 ? goesDown : slides + max(-dt / .3, min(dt / .5, goesDown - slides));
+    const corner = max(down, slides), seat = max(up && !blind ? 0 : sobs * (1 - upright), sleeps, corner), spun = weeps > 0 ? 0 : SPUN * kit.stands('sobs', time);
+    // Its Sob hits from where it sits: only its shoulders go.
+    if (seat > .001) {
+      const quiet = sleeps > max(sobs, corner), sits_ = quiet ? sits(.35 * breath, .12) : sits(sobbing(time) + 3.4 * heaves + 2 * hit * corner, .16 * hit + .10 * heaves);
+      // It turns on its feet before it goes down, and goes up before it turns.
+      p = round(toward(p, sits_, ease(seat, .2, 1)), (BACK + SPUN) * ease(seat, 0, .6));
+    }
+    // The stage turns whoever sits so, and whoever strikes to him (foe-acts.ts `sobs`): what is here is how it stands in the room.
+    if (spun !== 0) p = round(p, -spun);
     him.fists[1] = -.55 * max(0, max(attack, -attack * .8, goes < 0 ? pace * .8 : 0)) * (1 - sobs); him.fists[0] = 0;
     // The stage turns everybody it is asked to look at to us (cast.ts `lens`). Not this one: it stays as it stands.
-    const runs = blind ? -Math.sign(flees) : -.35 * pace * (1 - sobs), away = (-TURNED - kit.body.rotation.y) * (1 - abs(runs));
+    const runs = blind ? -Math.sign(flees) * upright : -.35 * pace * (1 - sobs), away = (-TURNED - kit.body.rotation.y) * (1 - abs(runs));
     him.stand(abs(away) > .002 ? round(p, away) : p, [null, null], runs);
-    // On the floor all of it is before its hips: it is moved back over its place, or its number stands over nobody.
-    him.stage.position.set(-ASIDE * max(sobs, sleeps, corner), 0, 0).applyAxisAngle(UP, -SPUN * kit.stands('sobs', time)).applyQuaternion(Q1.copy(kit.body.quaternion).invert());
+    // On the floor all of it is before its hips: it is moved back over its place, or its number stands over nobody. And the stage has it on its way from the first moment on: until it is up it stays where it sat, and then it is quicker.
+    const unit = 1 / kit.body.parent!.scale.x, still_ = blind ? -kit.mood.ran * unit * (1 - ease(fled, .2, .8)) : 0;
+    TURN.copy(kit.body.quaternion).invert();
+    him.stage.position.set(-ASIDE * seat + still_, 0, 0).applyAxisAngle(UP, -spun).applyQuaternion(TURN);
+    // The rings lie in the picture, however it is turned.
+    const { aim } = kit.mood, sent = weeps > 0 && aim !== null;
+    air.quaternion.copy(TURN).multiply(OVER.setFromAxisAngle(UP, -spun));
+    sound.forEach((one, k) => {
+      const u = sent ? (weeps - .13 - .09 * k) / .37 : 0;
+      one.visible = u > 0 && u < 1.12;
+      if (!one.visible || aim === null) return;
+      const far = min(1, u), size = .6 + 1.4 * far;
+      one.position.set(HEAD[0] + (aim.across * unit + 16 - HEAD[0]) * far, HEAD[1] + (aim.up * unit + 8 - HEAD[1] * .2) * far, 24);
+      one.quaternion.identity(); one.scale.set(size, size, 1);
+      one.material.opacity = .75 * min(1, 6 * u) * (1 - ease(u, .8, 1.12));
+    });
   });
 };

@@ -329,6 +329,13 @@ const graspsAt: FoeAct = {
 };
 
 /**
+ * SCP-096's Sob (2026-12-25): it stays where it sits, and what reaches him is the sound of it. Its shoulders go and the rings are big/scp_096.ts's.
+ * Regression (filmed, 2026-12-25): it slid over the floor to him in its seat and back.
+ */
+export const WEEPS = "weeps";
+const weeps: FoeAct = { ms: 1000, aim: "him", at: (t) => ({ own: min(0.999, max(0.001, t / 1000)) }) };
+
+/**
  * O5 has him hit and does not come herself (2026-12-24): at her word, her hand out at him or shut, a shutter comes down on
  * his head from over the picture as the blow lands, and for each of several it goes up and comes down again; with all her
  * weight on the lever (`COMMANDS_ALL`) three come at once. Her arms, the lever and the shutters are big/o5.ts's. Regression
@@ -803,7 +810,7 @@ export const unstanced = (key: string): readonly [key: string, stances: readonly
 
 const isAct = (name: string): name is SignKind => Object.hasOwn(FOE_ACTS, name);
 /** The act a move's name says, or null. */
-export const foeActOf = (name: string): FoeAct | null => (name === ANSWERS ? answers : name === RUNS_OFF ? runsOff : name === GOES_OVER ? goesOver : name === UNLOCKS ? unlocks : name === SEAMS ? seams : name === SEARCHES ? searches : name === REGROWS ? regrows : name === LEAPS ? leapsAt : name === BARES ? baresAt : name === POUNCES ? pouncesAt : name === GRASPS ? graspsAt : name === COMMANDS ? commands : name === COMMANDS_ALL ? commandsAll : name === PEEKS ? peeks : name === SLAMS ? slamsAt : name === POURS ? poursAt : isAct(name) ? FOE_ACTS[name] : isRoomAct(name) ? ROOM_ACTS[name] : null);
+export const foeActOf = (name: string): FoeAct | null => (name === ANSWERS ? answers : name === RUNS_OFF ? runsOff : name === GOES_OVER ? goesOver : name === UNLOCKS ? unlocks : name === SEAMS ? seams : name === SEARCHES ? searches : name === REGROWS ? regrows : name === LEAPS ? leapsAt : name === BARES ? baresAt : name === POUNCES ? pouncesAt : name === GRASPS ? graspsAt : name === DRIVES ? drivesAt : name === WEEPS ? weeps : name === COMMANDS ? commands : name === COMMANDS_ALL ? commandsAll : name === PEEKS ? peeks : name === SLAMS ? slamsAt : name === POURS ? poursAt : isAct(name) ? FOE_ACTS[name] : isRoomAct(name) ? ROOM_ACTS[name] : null);
 
 /** Where a body stands from its place, tipped on its foot and grown from the floor: its middle, half its height over the floor at rest. */
 export function middleOf(p: FoePose): readonly [across: number, up: number] {

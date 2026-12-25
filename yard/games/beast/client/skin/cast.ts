@@ -179,10 +179,12 @@ export function makeCast(key: string, close = false, once = false, prints = fals
   let gaze = 0, gazes = false, left: number | null = null;
   /** How far he has turned his head away from it, 0 to 1: at once, and back after a moment. */
   const away = (): number => { const t = left === null ? LOOKS_AWAY : last - left; return Math.max(0, min(1, t / .16, (LOOKS_AWAY - t) / .5)); };
-  const its = bodyKind(kind), mood: { -readonly [K in keyof Mood]: Mood[K] } = { eyes: 1, down: 0, flees: 0, across: 0, steps: 0, goes: 0, seeks: 0, pale: 0, comes: null, lays: null, hatches: null, throws: null, grasps: null, own: 0, aim: null };
+  const its = bodyKind(kind), mood: { -readonly [K in keyof Mood]: Mood[K] } = { eyes: 1, down: 0, flees: 0, across: 0, steps: 0, goes: 0, ran: 0, seeks: 0, pale: 0, comes: null, lays: null, hatches: null, throws: null, grasps: null, own: 0, aim: null };
   let last = 0;
   // Where the stage had it last, in its own heights: it is moved before it is animated (cinema/scene.tsx `place`).
   let place: number | null = null;
+  // Where on the stage it set out from in fright.
+  let ranFrom: number | null = null;
   // Its own idle's clock: a thing behind a door goes quite still (foe-bodies.ts `waits`), so it stops there, and goes on from there.
   let idle = 0;
   let measured = false;
@@ -451,7 +453,9 @@ export function makeCast(key: string, close = false, once = false, prints = fals
     const on = root.parent?.parent ?? null, here = on === null ? 0 : on.position.x / (on.scale.x || 1), took = time - last;
     mood.goes = act !== null || walked !== null || (struck !== null && struck.ms < FLINCH) || place === null || time === 0 || took <= 0 || took > .1 ? 0 : (here - place) / took;
     place = here;
-    idle += (time - last) * (its === 'trained' || its === 'upright' || its === 'polite' || its === 'tar' || its === 'limbed' || its === 'small' ? 1 : 1 - (pose?.down ?? 0));
+    ranFrom = way === null || on === null || act?.name !== FLEES ? null : ranFrom ?? on.position.x;
+    mood.ran = ranFrom === null ? 0 : (on!.position.x - ranFrom) / (on!.scale.x || 1);
+    idle += (time - last) * (its === 'trained' || its === 'upright' || its === 'polite' || its === 'tar' || its === 'limbed' || its === 'iron' || its === 'small' ? 1 : 1 - (pose?.down ?? 0));
     if (time === 0) idle = 0;
     last = time;
     mood.eyes = pose?.eyes ?? 1;
