@@ -35,7 +35,9 @@
 //                      (src/opening.ts), and plays on as it is: what an opening is worth to one that passes it over
 //   --overlooks N      the player overlooks N things in every turn of a fight (0.5: one, every second turn): a card of its
 //                      hand, a button of the game's own, or what a foe's shown move does beside its damage; it thinks the
-//                      turn through without them, and sees them again on the next (src/overlooks.ts)
+//                      turn through without them, and sees them again on the next (src/overlooks.ts). 1 is the usual: 2 loses
+//                      far more whole runs. It goes with --habits and with --positions too, where habits alone fight as the
+//                      strongest does
 //   --seeds POOL       dev or confirm; --from K starts K seeds in (default 0); --runs N (default 20)
 //   --acts             each row says, turn by turn, what there was to do, what was done and what the foes did, and every
 //                      choice between fights (src/acts.ts); it changes no choice. bin/acts.ts reads it
