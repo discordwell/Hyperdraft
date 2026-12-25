@@ -67,9 +67,8 @@ const DEALT: Readonly<Record<string, Group>> = {
   // On Hard there are three, and one that breaks alone comes back: two have to break in one turn (asked for so, 2026-12-24).
   ringBothEnds: onHard(soft(2, "boom", "boom"), ["boom", "boom", "boom"], [2, 3]),
   // Two take turns and the one with no gun doubles whoever's turn it is.
-  // On Hard one that strikes twice and can't be held is there at once, and another comes on turn 2: hold the one that says so (asked for so, 2026-12-24). Both at once were eight
-  // blows before a hand was on anybody (counted, asked for so, 2026-12-25).
-  ringLoudhailer: onHard(soft(2, "picket", "bosun", "picket"), ["greaser", "bosun", "greaser", "picket"], [2, 2], [3, 3]),
+  // On Hard one that strikes hardest as it comes is there at once, and another comes on turn 2, and all they do they do twice, caught or not: hold the one that says so (asked for so, 2026-12-25).
+  ringLoudhailer: onHard(soft(2, "picket", "bosun", "picket"), ["cutter", "bosun", "cutter", "picket"], [2, 2], [3, 3]),
   // The one wants every hand on it at once, and the other can't be held at all. No fight to come first: what it asks for is to be found on the way to it (asked for so, 2026-12-24).
   // On Hard there are two of those (asked for so, 2026-12-24), the second from turn 3 on (counted, asked for so, 2026-12-25).
   ringBoilingOver: onHard(fight(2, "kettle", "greaser"), ["kettle", "greaser", "greaser"], [2, 3]),
@@ -107,9 +106,8 @@ const DEALT: Readonly<Record<string, Group>> = {
   // On Hard two strike many small blows, and one has them strike twice, caught or not: hold that one, or be hit by whoever you hold (asked for so, 2026-12-25).
   roadsWhoseTrouble: onHard(later(soft(3, "monitor", "duellist", "duellist"), 2, 3), ["monitor", "bosun", "lighter", "duellist"], [3, 3]),
   // A little hurt every turn: it is mended. Hold the one that mends, or do it all at once; and one of the two it mends fires meanwhile.
-  // On Hard the third is there at once, and on turn 3 one more comes in that lets one hand near it a turn, and is mended for the rest of it: on turn 2 it ended one in
-  // four of those who came with half their blood (asked for so, 2026-12-25). The one that never strikes stands last: beside it another's blows lay on its wings.
-  roadsVisitingHours: onHard(later(soft(3, "hospital", "monitor", "lighter"), 2, 3), ["monitor", "lighter", "hospital", "duellist"], [3, 3]),
+  // On Hard all three are there at once (asked for so, 2026-12-25). The one that never strikes stands last: beside it another's blows lay on its wings.
+  roadsVisitingHours: onHard(later(soft(3, "hospital", "monitor", "lighter"), 2, 3), ["monitor", "lighter", "hospital"]),
   // Whatever is broken first goes on. Break the one that only waits, or choose which trouble to have twice.
   roadsStandingBy: soft(3, "relief", "monitor", "lighter"),
   // Throwing: shut, nothing we throw hurts them, they open in turns, and what we'd throw is being taken.

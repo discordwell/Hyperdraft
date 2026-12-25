@@ -888,6 +888,7 @@ export class Fight implements C {
     let slot = kept === undefined || behind ? 0 : kept;
     while (s.foes.some((f) => f.slot === slot) || comes.some((x) => x.slot === slot)) slot++;
     const f = newFoe(`f${s.next++}`, kind, k, slot, hullHere(k, s, blood));
+    if (s.turn > 1) f.since = s.turn;
     if (blood !== undefined) f.memo = harder === 0 ? { blood } : { blood, harder };
     s.foes.push(f);
     this.ev.push({ t: "enter", id: f.id, kind, ...(kept === undefined || kept === slot ? {} : { behind: kept }) });
