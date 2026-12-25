@@ -26,13 +26,19 @@ export type DoorFile = {
 
 const DOORS = new URL("./doors/", import.meta.url);
 
-/** The door to a game's fights. */
+/** The door to a game's fights. A door that does not load (on a tree whose engine is older than it) shuts out its own games alone. */
 export async function doorTo(game: string): Promise<Doorway<unknown>> {
-  const known: string[] = [];
+  const known: string[] = [], shut: string[] = [];
   for (const file of readdirSync(DOORS).filter((f) => f.endsWith(".ts")).sort()) {
-    const { GAMES, openDoor } = (await import(new URL(file, DOORS).href)) as DoorFile;
-    if (GAMES.includes(game)) return openDoor(game);
-    known.push(...GAMES);
+    let door: DoorFile;
+    try {
+      door = (await import(new URL(file, DOORS).href)) as DoorFile;
+    } catch (e) {
+      shut.push(`${file} (${e instanceof Error ? e.message : String(e)})`);
+      continue;
+    }
+    if (door.GAMES.includes(game)) return door.openDoor(game);
+    known.push(...door.GAMES);
   }
-  throw new Error(`no door leads to ${game}: there is one to ${known.join(", ")}`);
+  throw new Error(`no door leads to ${game}: there is one to ${known.join(", ")}${shut.length === 0 ? "" : `; these did not load: ${shut.join("; ")}`}`);
 }

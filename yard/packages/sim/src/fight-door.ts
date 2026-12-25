@@ -47,7 +47,10 @@ export type FightDoor<S> = {
   /** The game's id. */
   readonly game: string;
   might(s: S, n: number): S;
-  /** What may be done now, the turn's end among it; none when the fight is over. In the page's order. */
+  /**
+   * What may be done now, the turn's end among it; none when the fight is over. In the page's order. A line played on a deal
+   * takes its keys from the deal's own `legal`, never from the list of the position it was dealt from.
+   */
   legal(s: S): readonly Key[];
   /**
    * The ends of the turn one step longer than this one, where `legal` lists only the short ones: Delve!'s turn is the row of
