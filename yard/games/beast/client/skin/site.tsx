@@ -18,6 +18,9 @@ export const stills = laterStills(SITE, (m) => m.stills);
 export const shots = laterStills(SITE, (m) => m.shots);
 /** The trophies' pictures (trophies.ts), by a trophy's id. */
 export const trophies = laterStills(SITE, (m) => m.trophies);
+/** What the SCPs in the lockers do as they are caged (caged.ts), or null until the part is here; `told` as it comes. */
+export const cagedNow = () => SITE.now().it?.caged ?? null;
+export const cagedComes = (told: () => void): (() => void) => SITE.subscribe(told);
 
 /** The pictures to draw before their cards are shown, and the trophies' after them (queue.ts `soon`): kept until the part is here, which this does not fetch. */
 let soon: readonly [next: readonly string[], rest: readonly string[]] | null = null;

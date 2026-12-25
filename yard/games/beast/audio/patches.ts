@@ -1248,7 +1248,29 @@ export const DRAWN: { readonly [K in BeastSound]: Patch } = {
     s.modal(0.1, [{ f: 1318.5, decay: 0.34, amp: 0.5 }, { f: 5180, decay: 0.08, amp: 0.1 }]);
     for (const at of [0.075, 0.155, 0.225]) swish(s, at, 0.05, 1500, 2900, 0.22);
   }, 1),
-  // The shutters of the lockers he leaves: down on their sills, all together, and their slats after them.
+  // A locker's lock lets go as the page comes: its light's two notes, the bolt, and the motor that winds the grille up to its stop.
+  "locker.opens": fx(430, -11, (s) => {
+    s.tone({ type: "square", freq: 1318.5, at: 0, dur: 0.035, attack: 0.002, peak: 0.16 });
+    s.tone({ type: "square", freq: 1760, at: 0.045, dur: 0.05, attack: 0.002, peak: 0.16 });
+    latch(s, 0.05, 0.8);
+    const o = s.osc("sawtooth", s.vary(92, 0.04), 0.07, 0.27, 168);
+    s.chain(o, s.filter("bandpass", 620, 2.2, { to: 1150, at: 0.07, until: 0.34 }), s.swell(0.07, 0.03, 0.18, 0.05, 0.5));
+    s.grains({ at: 0.08, span: 0.24, count: 16, dur: [0.002, 0.006], freq: [900, 2800], q: 4, db: [-24, -12] });
+    steel(s, 0.33, s.vary(610, 0.04), 0.07, 0.5);
+  }, 2),
+  // Bars round what he leaves that is no ordinary thing (client/stops.ts `cages`): they shoot up their slots, and are home with
+  // the clank his cage has, the lock's low note under it.
+  "locker.bars": fx(760, -2, (s) => {
+    const home = 0.14;
+    swish(s, 0, home, 420, s.vary(1500, 0.05), 0.8);
+    scrape(s, 0, home, 800, 2600, 0.55);
+    thump(s, home, 88, 0.14, 0.9);
+    for (const [i, f] of [310, 437, 372, 506].entries()) steel(s, home + i * 0.016, s.vary(f, 0.03), 0.34 - 0.05 * i, 0.75 - 0.13 * i);
+    latch(s, home + 0.075, 0.9);
+    s.grains({ at: home + 0.02, span: 0.24, count: 14, dur: [0.003, 0.007], freq: [900, 2600], q: 4, db: [-22, -9] });
+    s.tone({ type: "square", freq: 196, at: home + 0.02, dur: 0.12, attack: 0.004, peak: 0.13 });
+  }, 2),
+  // The grilles of the lockers he leaves: down on their sills, all together, and their rods after them.
   "locker.shuts": fx(520, -4, (s) => {
     thump(s, 0, 98, 0.16, 0.6);
     steel(s, 0, s.vary(290, 0.03), 0.34, 1);

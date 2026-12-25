@@ -81,7 +81,7 @@ export const SOUNDS = [
   "thing.arrive", "thing.arrive.boss", "fight.start", "fight.won", "card.gain", "card.remove", "card.better",
   "trophy.take", "trophy.wake", "day.chalk", "act.up", "run.won", "run.lost",
   // What is done at a stop, asked for by its own beats (client/stops.ts)
-  "vend.coin", "vend.coil", "vend.drops", "chute.shuts", "read.line", "bar.peels", "bar.snaps", "locker.shuts", "plan.walks", "plan.lands",
+  "vend.coin", "vend.coil", "vend.drops", "chute.shuts", "read.line", "bar.peels", "bar.snaps", "locker.opens", "locker.shuts", "locker.bars", "plan.walks", "plan.lands",
   // A fight won, into the lens (client/last-door.ts `WON_SOUND`), and what stands over his video's last picture: he goes past it
   "won.rail", "won.jabs", "won.wipes", "won.lands", "tape.skips",
   // SCP-3125's room: the star, what comes out of it, and what lets go at the end

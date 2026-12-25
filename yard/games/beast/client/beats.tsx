@@ -68,7 +68,7 @@ import { RISE_MS } from "./chained.tsx";
 import { CLOSES_ON } from "./script-lines.ts";
 import { COINS_HOME } from "./coins.tsx";
 import { scriptBeats } from "./script-stage.tsx";
-import { stopBeats } from "./stops.ts";
+import { LEAVES_THEM, stopBeats } from "./stops.ts";
 import { ACT_LEAD, ACT_MS, CHASE, CHASE_MS, DOOR, DOOR_WINS, FALLS, FALLS_AFTER, FALLS_MS, FLOOR_AFTER, LEAVES, WON, actNamed, goesTo, staying } from "./skin/acts.ts";
 import { DESK } from "./hang.ts";
 
@@ -1533,6 +1533,6 @@ export const cues: CueTable<Shape> = {
     if (b.block === "enemyAct") return actBeats(b, cue.within, at);
     return [];
   },
-  // No panel stands before a step's events: the shell's intro is the only one.
-  panels: () => [],
+  // One moment alone stands before a step's own events: he turns from the lockers with nothing taken (stops.ts).
+  panels: (step) => (step.action.t === "leaveRelic" ? [LEAVES_THEM] : []),
 };

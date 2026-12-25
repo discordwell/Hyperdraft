@@ -21,7 +21,7 @@ import { TROPHY_KEYS } from "../mechanics/types.ts";
 import { trophyId } from "./keys.ts";
 
 /** A trophy's name and rarity: the chassis's three, a boss's, or the Shop's own (`fence`: sold, never dropped); and the acts it is met in, where that is not every one. */
-export type Trophy = { readonly name: string; readonly rarity: RelicRarity; readonly acts?: readonly ActNo[] };
+export type Trophy = { readonly name: string; readonly rarity: RelicRarity; readonly acts?: readonly ActNo[]; /** The number of the SCP it is. Absent: an ordinary thing. */ readonly number?: string };
 
 /**
  * The second half of a pair that breaks the game (2026-12-23, the coordinator: such a pair stays as strong as it is, and
@@ -98,7 +98,7 @@ export const TROPHIES: Readonly<Record<TrophyKey, Trophy>> = {
   found_footage: { name: "Found Footage", rarity: "boss" },
   clearance: { name: "Clearance Sale", rarity: "boss" },
   // A3 r2 (judge-bold B19; L21: a relic that takes a limit off the defining mechanic so a player can go all in).
-  feedback_loop: { name: "Feedback Loop", rarity: "boss" },
+  feedback_loop: { name: "Feedback Loop", rarity: "boss", number: "SCP-4384" },
 };
 
 /**
@@ -283,8 +283,8 @@ const NO_PASSIVES: Passives = { triggers: [], statics: [] };
 /** The relic a trophy makes: `beast_<key>`, its name and rarity, its passives where core acts it, its numbers as `mech`. */
 export function relicDefOf(k: TrophyKey): RelicDef {
   const mech = (TROPHY_NUMBERS as Partial<Readonly<Record<TrophyKey, Readonly<Record<string, number>>>>>)[k];
-  const { name, rarity, acts } = TROPHIES[k];
-  return { id: trophyId(k), name, rarity, ...(acts === undefined ? {} : { acts }), passives: TROPHY_PASSIVES[k] ?? NO_PASSIVES, ...(mech === undefined ? {} : { mech }) };
+  const { name, rarity, number, acts } = TROPHIES[k];
+  return { id: trophyId(k), name, rarity, ...(number === undefined ? {} : { number }), ...(acts === undefined ? {} : { acts }), passives: TROPHY_PASSIVES[k] ?? NO_PASSIVES, ...(mech === undefined ? {} : { mech }) };
 }
 
 /** Every trophy, in types.ts's order (the probe's fifteen first, then the pool's). */

@@ -164,6 +164,8 @@ export type RelicDef = {
   readonly id: RelicId;
   readonly name: string;
   readonly rarity: RelicRarity;
+  /** The number it goes by, for one that is a known thing of the game's own world ("SCP-4384"). Absent: an ordinary thing. */
+  readonly number?: string;
   readonly passives: Passives;
   /**
    * The relic's words as the pack writes them, for a relic a module reads by its id and whose passives say nothing (ask
