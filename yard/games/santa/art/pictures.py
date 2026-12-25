@@ -39,9 +39,9 @@ MISFIT = {"ant.hit", "pager.blow", "shoot.hit"}
 # leans and turns about this, and it is the same spot of the floor in all its poses.
 STANDS = {"heisenbug": 0.62, "leak": 0.5, "watchdog": 0.33, "daemon": 0.55, "flaky.blow": 0.64, "flaky.hit": 0.49, "cron.blow": 0.6, "cron.hit": 0.4, "zombie.blow": 0.51,
     "leak.blow": 0.57, "leak.hit": 0.56, "legacy.blow": 0.73, "legacy.hit": 0.51,
-    "heisenbug.hit": 0.46, "spam.blow": 0.68, "merge.hit": 0.51, "watchdog.blow": 0.4, "firewall.blow": 0.574, "firewall.hit": 0.651, "list.rest": 0.712, "basket.rest": 0.499, "chain.rest": 0.523,
+    "heisenbug.hit": 0.46, "spam.blow": 0.68, "merge.hit": 0.51, "watchdog.blow": 0.4, "firewall.blow": 0.574, "firewall.hit": 0.651, "list.rest": 0.712, "basket.rest": 0.496, "chain.rest": 0.526,
     "phish.rest": 0.525, "phish.blow": 0.6, "phish.hit": 0.5, "garbage.hit": 0.44, "deadlock.hit": 0.43, "queen.hit": 0.25, "cloud.hit": 0.49, "globe.blow": 0.57, "lights.blow": 0.44, "pager.rest": 0.5, "carriage.hit": 0.535, "race.blow": 0.56, "turnstile.blow": 0.6, "car.blow": 0.48, "consensus.blow": 0.53, "pager.blow": 0.515, "pager.hit": 0.5, "regression.hit": 0.46, "deadline.hit": 0.537, "mock.blow": 0.953,
-    "loop.hit": 0.165, "zone.hit": 0.44, "list.blow": 0.722, "list.hit": 0.556, "basket.blow": 0.646, "basket.hit": 0.477, "chain.blow": 0.622, "chain.hit": 0.487}
+    "loop.hit": 0.165, "zone.hit": 0.44, "list.blow": 0.723, "list.hit": 0.558, "basket.blow": 0.572, "basket.hit": 0.439, "chain.blow": 0.621, "chain.hit": 0.486}
 
 SUMMER = {"stilts", "boathouse", "galley", "school", "lounge", "patio", "market", "veranda", "lobby", "corridor", "boardroom", "atrium", "control", "deck", "office"}
 
@@ -99,13 +99,13 @@ ARM = [(1675, 273), (1650, 300), (1631, 328.5), (1615, 358.5), (1592.5, 378.5), 
     (1467.5, 701), (1477.5, 683.5), (1495, 660), (1506, 649.5), (1517.5, 660), (1535, 664.5), (1552.5, 659), (1562.5, 645), (1581, 637), (1594, 622),
     (1603.5, 606), (1602.5, 586), (1607.5, 572), (1631, 557), (1652.5, 536), (1675, 513.5)]
 
-def dark(im, keep):
-    """The same picture with no light in it but in one part, x, y, x, y as shares of it."""
+def dark(im, keep=(0, 0, 0, 0), least=0.15):
+    """The same picture with no light in it but in one part, x, y, x, y as shares of it. `least`: how yellow a thing is at the least to be a light."""
     im = im.copy(); px = im.load(); x0, y0, x1, y1 = (round(v * s) for v, s in zip(keep, (im.width, im.height) * 2))
     for y in range(im.height):
         for x in range(im.width):
             if x0 <= x < x1 and y0 <= y < y1: continue
-            a = px[x, y]; top = max(a); t = min(1, max(0, ((min(a[0], a[1]) - a[2]) / max(1, top) - 0.15) / 0.3))
+            a = px[x, y]; top = max(a); t = min(1, max(0, ((min(a[0], a[1]) - a[2]) / max(1, top) - least) / 0.3))
             if t > 0: px[x, y] = tuple(round(v * (1 - t) + n * t * top / 255) for v, n in zip(a, (16, 28, 66)))
     return im
 
@@ -184,9 +184,9 @@ def main():
     places |= {place(p.stem): p for p in sorted((RUN / "town/him/offices").glob("office-*.webp"))}
     for k, p in places.items():
         if p.exists() and not made(k, p): im = Image.open(p).convert("RGB"); im.thumbnail((1920, 1920), Image.LANCZOS); rows[k] = im
-    # Behind the last roof only the windows of who got one are lit, and the page draws them. The end begins with the world still dark and the light in his basket.
+    # Behind the last roof only the windows of who got one are lit, and the page draws them. The end begins with every window still dark: skin, straw and paper stay as they are.
     if "lastroof" in rows and "lastroof" not in done: rows["lastroof"] = dark(rows["lastroof"], (0, 0.63, 1, 1))
-    if "won" in rows and "won" not in done: rows["won.dark"] = dark(rows["won"], (0.498, 0, 0.98, 0.62))
+    if "won" in rows and "won" not in done: rows["won.dark"] = dark(rows["won"], least=0.45)
     # His arm with the present, off the picture of the last desk, so that it can be set down there.
     if "hands.2" in rows and "hands.2" not in done:
         im = rows["hands.2"]; mask = Image.new("L", (im.width * 4, im.height * 4)); ImageDraw.Draw(mask).polygon([(x * 4, y * 4) for x, y in ARM], fill=255)

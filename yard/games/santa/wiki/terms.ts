@@ -40,7 +40,7 @@ const said = [
 const ASKS: GameTerms["asks"] = {
   "t:limit": ["energy", "mana", "lights", "windows", "yellow windows", "10"],
   "t:reset": ["refresh", "clock", "when does my limit come back", "whole again"],
-  "t:present": ["parcel", "red button", "sack", "gift"],
+  "t:present": ["parcel", "sack", "gift"],
   "t:minutes": ["health", "hp", "life", "hearts", "night"],
   "t:block": ["shield", "armour", "guard", "defend"],
   "t:sent": ["errand", "subagent", "away"],

@@ -3,7 +3,7 @@
 // nothing to point at (the owner, BRIEF 5.174, 2026-12-25: balance is judged by players who are told what the page tells). The last fight's are in last.ts.
 
 import type { IntentView, PartView } from "../../../packages/core/src/index.ts";
-import type { Away, Pays } from "./deeds.ts";
+import type { Away, Pays, Why } from "./deeds.ts";
 import { NOTHING } from "./foe.ts";
 import { WINDOW, type Fight } from "./night.ts";
 
@@ -15,7 +15,10 @@ export const said = ({ title, line }: Sign): string => `${title}: ${line}`;
 
 /** Turns till the limit is whole again, this one counted, as words. */
 export const wholeIn = (turns: number): string => (turns <= 1 ? "next turn" : `in ${turns} turns`);
-export const limitIs = (n: number, full: number): Sign => ({ title: `Your limit: ${n} of ${full}`, line: `Cards use it up. It does not come back as your turn ends, but whole every ${WINDOW} turns.` });
+/** It can be more than a whole one (the owner's list, 2026-12-25: "must show plainly that it goes past ten"). `saves`: with Sonnet in front what is left at a reset is not lost. */
+export const limitIs = (n: number, full: number, saves = false): Sign => (n > full
+  ? { title: `Your limit: ${n}, ${n - full} more than a whole one`, line: `Cards use it up. ${saves ? "What is left at the reset comes on top of the next one." : "What is left of it at the next reset is gone."}` }
+  : { title: `Your limit: ${n} of ${full}`, line: `Cards use it up. It does not come back as your turn ends, but whole every ${WINDOW} turns. It can be more than ${full}.` });
 /** What the clock's next reset gives `back` of the `full` bar, in a word or two. */
 export const backSays = (back: number, full: number): string => (back <= 0 ? "nothing back" : back < full ? `only ${back} back` : `all ${back} back`);
 /** `saves`: with Sonnet in front what is left comes on top. */
@@ -32,6 +35,12 @@ const PAYS: Readonly<Record<Pays, (n: number) => readonly [string, string]>> = {
   candle: () => ["Candle End", "The first card you play on the dry turn costs 0."],
   first: () => ["The next card costs 0", "Whichever you play, on this turn or a later one."],
   free: (n) => ["Cost 0", `This turn your next ${cards(n)} ${n === 1 ? "costs" : "cost"} 0.`],
+};
+const UNTIL: Readonly<Record<Why["until"], string>> = { played: "until you play it", turn: "this turn", next: "if you play it next", reset: "until the reset", fight: "for the rest of the fight" };
+/** Why a card costs what it does, beside the card. */
+export const whySays = ({ by, is, until, once }: Why): string => {
+  const line = is === "double" ? "costs twice as much." : `costs ${is === "nothing" ? 0 : `${is} less`} ${once === true ? "once a turn " : ""}${UNTIL[until]}.`;
+  return by === null ? `C${line.slice(1)}` : `${by}: ${line}`;
 };
 /** Whose mark it is, and what it still pays for. */
 export const paysFor = (by: Pays, n: number): Sign => { const [title, line] = PAYS[by](n); return { title, line }; };

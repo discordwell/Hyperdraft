@@ -107,7 +107,7 @@ export type Mark = { readonly by: Pays; readonly n: number; readonly of: number 
  * The limit as the page tells it. `full`: the whole bar; `back`: what the clock's next reset gives. `costs`: what a card in the hand costs by itself,
  * and what would pay for it now; `marks`: all that pays. `present`: what one opened now gives, the cards it deals, and whether the hand stays; null where none can be opened.
  */
-export type Told = { readonly full: number; readonly back: number; readonly costs: Readonly<Record<number, { readonly own: number; readonly by: Pays | null }>>; readonly marks: readonly Mark[]; readonly present: { readonly gives: number; readonly cards: number; readonly stays: boolean } | null };
+export type Told = { readonly full: number; readonly back: number; readonly costs: ReturnType<typeof paying>["cards"]; readonly marks: readonly Mark[]; readonly present: { readonly gives: number; readonly cards: number; readonly stays: boolean } | null };
 
 /**
  * What the page adds to the observation. `tries`: what each card played now would leave each foe with, played on a copy:

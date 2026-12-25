@@ -8,7 +8,7 @@ import { away, comes, paying } from "./deeds.ts";
 import { livesAt } from "./houses.ts";
 import { lastClock, lastSeen, lastSack, nameOf, onHisList, sackSays, stillOut, thingIs, windowSays, type LastSeen } from "./last.ts";
 import { TURN_WORDS, nightOf, now, turnNow } from "./night.ts";
-import { ASLEEP, atStake, clockIs, halvesOut, homeOf, inAll, laterOf, limitIs, moveSaid, outOf, partsShown, paysFor, presentsIn, said, stands } from "./signs.ts";
+import { ASLEEP, atStake, clockIs, halvesOut, homeOf, inAll, laterOf, limitIs, moveSaid, outOf, partsShown, paysFor, presentsIn, said, stands, whySays } from "./signs.ts";
 import { fullOf, has } from "./things.ts";
 import { foes as ways } from "./ways.ts";
 
@@ -29,12 +29,14 @@ function lastLines(last: LastSeen, gave: readonly string[], name: (card: number)
 }
 
 function lines(es: EncSim): string[] {
-  const s = now(es), { deeds, left, sack } = s, full = fullOf(es.run), last = lastSeen(es.game, es.state);
+  const s = now(es), { deeds, left, sack } = s, paid = paying(es), full = fullOf(es.run), last = lastSeen(es.game, es.state);
   const name = (card: number): string => es.game.content.cards[es.run.deck[card as CardUid]!.card]!.name;
   return [
-    `${limitIs(es.enc.player.energy, full).title}. This is ${TURN_WORDS[turnNow(s)]}.`,
+    `${limitIs(es.enc.player.energy, full, has(es.run, "sonnet")).title}. This is ${TURN_WORDS[turnNow(s)]}.`,
     said(last === null ? clockIs(comes(es), full, left, has(es.run, "sonnet")) : lastClock(last, left, has(es.run, "sonnet"))),
-    ...paying(es).marks.map((m) => said(paysFor(m.by, m.n))),
+    ...paid.marks.map((m) => said(paysFor(m.by, m.n))),
+    // Two of a card that cost the same for the same reason are told once.
+    ...new Set(es.enc.piles.hand.flatMap(({ uid }) => { const c = paid.cards[uid]; return c === undefined || c.why.length === 0 ? [] : [`${name(uid)}: ${c.why.map(whySays).join(" ")}`]; })),
     ...stands(deeds).map(said),
     said(last === null ? presentsIn(sack) : sackSays(lastSack(last, nightOf(es.run)?.gave ?? [], sack))),
     ...(deeds.stake > 0 ? [said(atStake(deeds.stake))] : []),
