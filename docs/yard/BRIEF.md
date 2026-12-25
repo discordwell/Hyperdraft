@@ -6279,3 +6279,10 @@ the private copy of his words and in no file of this repository.)
 - In Act 1 only half of what the ordinary enemies do with their turns is an attack, in Act 2 and 3 nearly all of it.
   Block turns there become attacks; the act may get a little tougher by it.
 - **All games:** Block on an enemy makes a fight longer and nothing else, unless it is a thing one plays around.
+
+### 5.185 Santa Claude: the Watchdog (2026-12-25)
+
+> wolf is a bit too weak unless he's paired with someone else. Maybe he hits like a truck but every time you use it it takes another card--that would be more balanced than once every reset!
+
+- The Watchdog bites hard on every turn it is not fed. Each feeding costs one card more than the last, not each reset.
+- **All games:** a way out of a blow that gets dearer with each use is better than one that gets dearer by the clock.
