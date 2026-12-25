@@ -21,12 +21,8 @@ export function takesOf({ takes, lies }: Pick<Cell, 'takes' | 'lies'>, sure = fa
 }
 
 const NUMBER = ['', 'one', 'two', 'three', 'four'];
-/** What stands over the cards a card holds out to you: how many of them are yours, and after the first, how many more. */
-export function asksFor({ question: q }: Scp, was: Scp | undefined): string | undefined {
-  if (q?.who !== 'you' || !q.left) return undefined;
-  const more = was?.question?.who === 'you' && was.question.card === q.card && was.question.kind === q.kind;
-  return `Choose ${NUMBER[q.left] ?? q.left}${more ? ' more' : ''}`;
-}
+/** What stands by the cards a card holds out to you: how many of them are yours, and after the first of `all`, how many more. */
+export const asksFor = (left: number, all: number): string => `Choose ${NUMBER[left] ?? left}${left < all ? ' more' : ''}`;
 
 export const TERMS: Record<string, string> = {
   heat: 'Red light behind a curtain. A monster with enough heat can be locked up. A lie burns one card more for each heat on it.',

@@ -7,6 +7,7 @@ import { appears, erupts, lightOf } from './element';
 import { chips, dust, footOf, jolt } from './grit';
 import type { Block, Court } from './layout';
 import { paintingOf } from './paintings';
+import { FLOOR } from './stone';
 import type { Card } from './types';
 
 const GREAT = 2500, KING = 0.72;
@@ -29,7 +30,6 @@ export const FALLS = 0.13;
 const OVER = 0.6, DOWN = 0.8, SETTLES = 200, NIGHT = 620; // the night stays a moment longer, for the light out of the cracks
 /** How much nearer to the eye it is up there. */
 const UP = 1.38;
-const FLOOR = ['#efe3cb', '#cbb893', '#a48f6c', '#6f5f52'];
 
 /** From `from`, or from where it hangs, up over its place and down. */
 export function towers(block: HTMLElement, body: HTMLElement, from: DOMRect | null, s: number, air: number, card: Card): void {
@@ -75,7 +75,7 @@ export function quakes(court: Court, block: HTMLElement, { x, z, w }: Block, car
     dust(foot, 1.5);
     dust({ ...foot, w: foot.w * 1.5 }, 0.9, 50);
   }
-  for (const way of [1, -1]) chips(foot.x + way * foot.w * 0.4, foot.y, [way, -0.15], 0.6, FLOOR);
+  for (const way of [1, -1]) chips(foot.x + way * foot.w * 0.4, foot.y, [way, -0.15], 0.6, FLOOR[z < 0 ? 'foe' : 'you']);
   jolt([0, 1], 13 * much);
   // Whatever else stands there is thrown up, the nearest highest and first.
   const mid = (el: Element) => { const r = el.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; }, [cx, cy] = mid(block);
