@@ -804,7 +804,7 @@ export const ACTS: Readonly<Record<ActKey, ActRow>> = {
       at.s.crumples = { card: at.by as number, part: n >= 2 ? 2 : 1 };
       return true;
     },
-    say: (n) => `no hit reaches you. ${n >= 2 ? "Half of what" : "What"} gets past your Block comes off the line, and so does this`,
+    say: (n) => `the line takes hits past Block${n >= 2 ? " halved" : ""}, not you. This leaves it`,
     worth: (n, p) => (9 + 3 * n) * p.block - 4 * p.point,
     terms: [],
     reads: ["line", "block"],
