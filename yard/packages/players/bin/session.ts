@@ -28,7 +28,7 @@
 //                                       fight's end (@yard/sim ahead.ts, BRIEF 5.172); with no line, the best few it finds
 //   wiki    --dir D [--json] "Firewall" what the game's own wiki says of a thing by its name: a foe with its turns, a card and what
 //                                       it becomes, a word, an event; or its answer to a question. The first time in a run it takes
-//                                       up to half a minute
+//                                       up to 40 seconds
 //   weigh   --dir D                     the answers on a screen between fights that change the deck or the relics, each tried in
 //                                       the same fights that are still to come (@yard/sim weigh.ts, BRIEF 5.172)
 //
