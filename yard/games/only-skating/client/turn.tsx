@@ -369,13 +369,14 @@ export function turnIn(g: Game, state: GameState, obs: Observation): LineTurn | 
   const usual = (obs.screen.view === "encounter" ? obs.screen.energyPerTurn : 0) + (mech?.line.energyOver ?? 0);
   const ends = legal.flatMap((l) => priced(g, state, l, obs.endTurnNames?.[l.key] ?? spokenName(obs, l.key), mech, usual) ?? []);
   const ride = ends.find((e) => e.kind === "ride")?.key ?? null;
-  const place = rowOf(mech?.line.spot.trick?.key ?? "");
+  const place = rowOf(mech?.line.spot.trick?.key ?? ""), his = enc.enemies.filter((e) => e.enemy === place?.boss).map((e) => ({ uid: e.uid as number, name: foeName(obs, e.uid) }));
   return {
     ends,
     sticker: ride,
     noRide: ride === null ? noRideOf(g, state, obs) : null,
-    ...(place?.wholeOnLand === true ? { wholeOnLand: enc.enemies.filter((e) => e.enemy === place.boss).map((e) => ({ uid: e.uid as number, name: foeName(obs, e.uid) })) } : {}),
-    ...(place?.oneBlow === true ? { oneBlow: enc.enemies.filter((e) => e.enemy === place.boss).map((e) => e.uid as number) } : {}),
+    ...(place?.wholeOnLand === true ? { wholeOnLand: his } : {}),
+    ...(place?.asksAfter === true ? { hitsBack: his } : {}),
+    ...(place?.oneBlow === true ? { oneBlow: his.map((e) => e.uid) } : {}),
   };
 }
 

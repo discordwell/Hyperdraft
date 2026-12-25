@@ -69,7 +69,7 @@ import { FallenWords, FoePlate, shortOf, walksOff } from "../fallen.tsx";
 import { MARK_H } from "../marks.tsx";
 import { FightKerb } from "../kerb-fight.tsx";
 import { kerbFalls } from "../kerb.tsx";
-import { BlowMarks, FourLit, LandingCount, MakesRoom, WillHit, chestIn } from "../sum.tsx";
+import { BlowMarks, FourLit, LandingCount, MakesRoom, WillHit, chestIn, willHit } from "../sum.tsx";
 import { pileShuts, shutsNext, stampNext } from "../shut-out.tsx";
 import { pinnedOf } from "../signs.tsx";
 import { asksFirst, landingAt, landings, offSign, skateEnd } from "../line.tsx";
@@ -389,6 +389,7 @@ export function PhoneFight(props: Props) {
   const { asked, costs, moves, lefts, lost, stops, thing } = endsOn(o, enc, would, { theirs, line: lineHeld ? { over } : null, ride: asksRide, thing: asksThing, foe: dragged !== null || aim !== null ? null : overFoe, held: { each: onEach, on: over } });
   const back = litTricks(o, would, asked);
   const pointed = asked === null ? undefined : o.turn?.ends.find((e) => e.key === asked);
+  const hits = lineHeld ? [] : willHit(l, box.size.w, PHONE_UNIT, pointed);
   // Where the words of what lies under the iron stand that is weighed against the foes: LAND's, RIDE ON's and a held card's.
   const herSide = { [TIP_STANDS]: `foot ${overIron(l)} ${10 * l.u} ${400 * l.u}` };
   const look = landLook(l, { phone: true, w: box.size.w, to: box.size.w }, holdsOf([...lands.values()], costs, would), text);
@@ -529,7 +530,7 @@ export function PhoneFight(props: Props) {
       {mech !== null && <PlaceSign key={trick?.key ?? "none"} line={mech.line} owes={mech.debt.owed.length > 0} place={wayOf(String(enc.case.id)) ?? enc.case.name} lit={trick !== null && wouldDo(o.turn, trick)} then={would?.then.spot} price={costs.place} paid={m.paid ?? null} struck={m.struck === true || pointed?.loses === true} box={box} l={l} fresh={fresh} plays={m.shell.replayKind !== null} card={(uid) => cardSeen(o, uid)} />}
       <div data-goes="all-out" style={{ display: "contents" }}>
       {trick !== null && <SpotMoves trick={trick} turn={enc.turn} lit={m.shell.replayKind !== "other" && wakes(o.turn, trick, would?.then.spot)} next={mechOf(m.obs)?.line.spot.trick ?? null} paid={m.paid ?? null} landed={m.landed ?? null} guard={guardOf(trick.key, enc.enemies, v?.encounter?.enemies)} live={liveThings(trick, enc.enemies, v?.encounter?.enemies, pointed)} l={l} />}
-      {trick !== null && trick.state === "open" && <SpotThing line={mech!.line} paid={m.paid ?? null} turn={o.turn} then={would === null ? undefined : { spot: would.then.spot, end: endThen(would, END.thing)?.then, total: would.then.line.total }} l={l} legal={legal} name={name} hp={m.obs?.run.hp ?? null} block={enc.block} price={costs.prices.get(END.thing)} parts={costs.strips.get(END.thing) ?? []} onAsk={setAsksThing} live={!theirs} taken={takes !== null} takes={mark(DROP.thing)} phone />}
+      {trick !== null && trick.state === "open" && <SpotThing line={mech!.line} paid={m.paid ?? null} turn={o.turn} under={hits.map((x) => x.rect)} then={would === null ? undefined : { spot: would.then.spot, end: endThen(would, END.thing)?.then, total: would.then.line.total }} l={l} legal={legal} name={name} hp={m.obs?.run.hp ?? null} block={enc.block} price={costs.prices.get(END.thing)} parts={costs.strips.get(END.thing) ?? []} onAsk={setAsksThing} live={!theirs} taken={takes !== null} takes={mark(DROP.thing)} phone />}
       {trick !== null && <Hung trick={trick} then={would?.then.spot} stage={l.stage} paid={m.paid ?? null} named={(m.comes ?? null) !== null} hard={o.run.difficulty === "hard"} phone />}
       <div style={aside ? { ...ASIDE, opacity: 0 } : ASIDE}>
         {mech !== null && dealt && <NextIn line={mech.line} out={staysOut(o, would, asked)} comes={pointed?.arrives !== undefined} phone {...phoneNext(mech.line, costs.place, box, l, fresh)} />}
@@ -546,7 +547,7 @@ export function PhoneFight(props: Props) {
       <WayUp landed={counted.landed} obs={counted.obs} />
       <FightEnds ends={m.ends ?? null} layout={l} falls={falls} />
       <BlowMarks layout={l} wide={box.size.w} unit={PHONE_UNIT} />
-      {!lineHeld && pointed !== undefined && <WillHit layout={l} wide={box.size.w} unit={PHONE_UNIT} end={pointed} />}
+      <WillHit hits={hits} />
       <PayFlight paid={m.paid ?? null} phone />
       <LiftFlight lifted={m.lifted ?? null} at={(uid) => chestIn(l, uid)} phone />
       <CarriedCard taken={m.taken ?? null} layout={l} />

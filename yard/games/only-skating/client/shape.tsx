@@ -195,6 +195,8 @@ export type LineTurn = {
   readonly noRide: string | null;
   /** Whose blow is another with every ride (mechanics/line/spot-verbs.ts `wholeOnLand`): over him stands the ride's, and a landing's is on LAND, with the place's price. */
   readonly wholeOnLand?: readonly { readonly uid: number; readonly name: string }[];
+  /** Whose blow stands on every LAND as the place's own sign and the number of it (`asksAfter` there): RIDE ON has the one that riding brings beside it. */
+  readonly hitsBack?: readonly { readonly uid: number; readonly name: string }[];
   /** Those of whom one hits her a turn, whichever a landing makes it (`oneBlow` there). */
   readonly oneBlow?: readonly number[];
 };
