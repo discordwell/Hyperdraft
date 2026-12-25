@@ -4,6 +4,7 @@
 // the first its box holds. The picture gives up to half of its height for them and no more, for a card is known by it. Pure.
 
 import type { NameStep } from "./name.ts";
+import { NAME_INK, NAME_LINE } from "./name.ts";
 
 /** The sizes tried for words that stand at `px` at the normal size, the largest first. */
 export function largerThan(px: number, grow: number): readonly number[] {
@@ -38,18 +39,23 @@ export function largerShare<Fit extends { readonly px: number; readonly first: n
   return at;
 }
 
-/** A step of a name, and which of the steps at the normal size it stands like: a game's sheet knows it by that number (`data-fit-name`). */
-export type NamedStep = NameStep & { readonly at: number };
+/**
+ * A step of a name. `at`: which of the steps at the normal size it stands like; a game's sheet knows it by that number
+ * (`data-fit-name`). `over`: by how much its box is higher than that one's, above and below: a face lets it stand over its row by that.
+ */
+export type NamedStep = NameStep & { readonly at: number; readonly over: number };
 
 /**
  * A name's steps with larger ones before the first of each row it stands in whole, beside the cost and on a row of its own
- * (`own`): it is as much larger as its line is long, and else as it was. On two lines it stays as it is, for the words need the height.
+ * (`own`): it is as much larger as its line is long, and else as it was. On two lines it stays as it is, and its row is never
+ * higher: seen in one game's hand, five px more of the name took a third of the picture.
  */
 export function largerNames(steps: readonly NameStep[], grow: number): readonly NamedStep[] {
   const rows = new Set<boolean>();
   return steps.flatMap((step, at) => {
     const own = step.own === true, first = !step.wrap && !rows.has(own);
     if (first) rows.add(own);
-    return [...(first ? largerThan(step.px, grow).map((px) => ({ ...step, px, at })) : []), { ...step, at }];
+    const larger = first ? largerThan(step.px, grow).map((px) => ({ ...step, px, at, over: ((NAME_LINE + 2 * NAME_INK) * (px - step.px)) / 2 })) : [];
+    return [...larger, { ...step, at, over: 0 }];
   });
 }

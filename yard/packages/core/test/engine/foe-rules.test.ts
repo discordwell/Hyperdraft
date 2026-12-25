@@ -6,6 +6,7 @@ import type { FallenFoe, FoeRules, Mechanic } from "../../src/mechanic.ts";
 import { runTurnStart } from "../../src/mechanic.ts";
 import { forecastTurn } from "../../src/engine/forecast.ts";
 import { runEnemyTurn } from "../../src/engine/enemy-turn.ts";
+import { pushEffect } from "../../src/engine/interpreter.ts";
 import { addEnemy, arrivalOrigin, defeatEnemies, raiseFallen } from "../../src/engine/encounter.ts";
 import { hesitate, resume, showAgain, showMove } from "../../src/ops/changeIntent.ts";
 import { intentNow } from "../../src/plan.ts";
@@ -95,6 +96,15 @@ describe("a module's rules for its foes", () => {
     const still = fight(rules(false));
     still.enc.enemies[0]!.intent = { action: A.jab, hesitate: true };
     expect([hits(still).length, did]).toEqual([0, []]);
+  });
+
+  // Regression (Moult, 2026-12-25): what its Hornet does after its blow waited until everybody had moved, and no forecast saw it.
+  it("has what its own rule sets going after its move done before the next foe moves, and forecast there", () => {
+    const es = fight({
+      acted: (sim, _s, uid) => { if (uid === sim.enc.enemies[0]!.uid) pushEffect(sim, [{ op: "attack", amount: 9, times: 1 }], { source: { src: "enemy", enemy: uid }, target: null, subject: null, paired: false }, null); },
+    }, { caseId: K.plain, enemies: [{ enemy: E.dummy, intent: A.jab }, { enemy: E.dummy, intent: A.jab }] });
+    expect(forecastTurn(es).hits).toBe(15);
+    expect(labels(capture(es, () => runEnemyTurn(es))).filter((l) => l.startsWith("hit:player"))).toEqual(["hit:player:3", "hit:player:9", "hit:player:3"]);
   });
 
   it("moves again before the next foe while a module says so, each time the next move of its order, and shows the one after", () => {
