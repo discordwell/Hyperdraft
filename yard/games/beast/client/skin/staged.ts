@@ -261,7 +261,7 @@ export const STAGED: Readonly<Record<string, Staged>> = {
   over_shoulder: {
     kind: "scare", tone: 3, eye: { from: [0, 0.1, 2], to: [0, 0.05, 0], sees: 30 }, middle: [0.45, 0.5], burst: [0.62, 0.4],
     people: [{ at: [-0.18, 0, 0], tall: 0.85, turn: [-0.5], thrown: 0.1 }],
-    things: [{ name: "taps", at: [0.26, 0.16, 0.25], size: 1 }],
+    things: [{ name: "reaches", at: [0.2, 0.08, 0.25], size: 0.92 }],
   },
   // From straight above: the tray, and everybody round it.
   free_samples: {
@@ -584,7 +584,7 @@ export const STAGED: Readonly<Record<string, Staged>> = {
   // A hill in the bed, with eyes.
   under_covers: {
     kind: "block", eye: { from: [0, -0.05, 2.4], to: [0, 0, 0], sees: 27 }, middle: [0.5, 0.5],
-    things: [{ name: "lump", at: [0, -0.14, 0], size: 0.9 }, { name: "eyes", at: [0, -0.28, 0.4], size: 0.95 }],
+    things: [{ name: "den", at: [0, -0.14, 0], size: 0.9 }, { name: "own_head", at: [0, -0.14, 0.4], size: 1.24, turn: [0, 0.06, 0] }],
     people: [{ at: [0.24, 0.42, 0], tall: 0.36, turn: [0, 0.2, -0.15] }],
   },
   // Down the row of them: each has it from the one behind and tells the next, and the last, who is next to us, has heard the worst of it.
@@ -657,8 +657,14 @@ export const STAGED: Readonly<Record<string, Staged>> = {
   // Elbows on the table: his fist, and its foot.
   bet_cant: {
     kind: "scare", tone: 3, eye: { from: [0, 0.08, 2], to: [0, 0, 0], sees: 28 }, middle: [0.5, 0.45], burst: [0.5, 0.35],
-    things: [{ name: "table", at: [0, -0.4, 0] }, { name: "grip", at: [-0.06, 0.02, 0.05], size: 0.95, turn: [0, 0, 0.75] }],
+    things: [{ name: "table", at: [0, -0.4, 0] }, { name: "wrestles", at: [-0.12, -0.02, 0.05], size: 0.95 }],
     people: [{ at: [0.32, -0.04, 0], tall: 0.62, turn: [-0.4], gasps: true }],
+  },
+  // His open paw, and a stack of money in it.
+  pay_you_to_get_in: {
+    kind: "scare", tone: 3, eye: { from: [0, 0.3, 2], to: [0, 0, 0], sees: 28 }, middle: [0.5, 0.45], burst: [0.42, 0.42],
+    things: [{ name: "pays", at: [-0.2, -0.06, 0.1], size: 1.02 }],
+    people: [{ at: [0.36, 0, 0], tall: 0.7, turn: [-0.4], gasps: true }],
   },
   // From under the cup, which is bigger than he is.
   winner_takes: {
