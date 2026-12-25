@@ -221,6 +221,7 @@ class Open(BaseModel):
 class Move(BaseModel):
     move: str
     at: int  # the last step the client has seen
+    line: Optional[list[str]] = None  # the moves it begins, itself first, that nobody has been told would lose the match
 
 
 class At(BaseModel):
@@ -317,20 +318,23 @@ async def look(match_id: str, since: int = -1, wait: float = 0.0) -> dict[str, A
 
 @router.post("/{match_id}/move")
 async def move(match_id: str, ask: Move) -> dict[str, Any]:
-    """Make a move. ``refused`` holds the reason when it was not made; ``late`` that the client was behind."""
+    """Make a move. ``refused`` holds the reason when it was not made; ``late`` that the client was behind; ``loses`` that
+    it was not made because its ``line`` ends in the mover's defeat: sent without one, it is made."""
     seated = await _at(match_id)
     async with seated.lock:
         late = seated.thinking or watched(seated) or ask.at != len(seated.match.steps) - 1
         refused = None
         if not late:
             try:
+                if ask.line and await asyncio.to_thread(seated.match.loses, ask.line):
+                    return {**_page(seated, ask.at), "refused": None, "late": False, "loses": True}
                 refused = await asyncio.to_thread(seated.match.act, ask.move)
             except Stale:
                 late = True
             await seated.save()
             seated.tell()
             seated.drive()
-        return {**_page(seated, ask.at), "refused": refused, "late": late}
+        return {**_page(seated, ask.at), "refused": refused, "late": late, "loses": False}
 
 
 @router.post("/{match_id}/preview")

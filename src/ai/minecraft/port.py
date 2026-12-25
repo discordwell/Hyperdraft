@@ -249,15 +249,20 @@ class MinecraftPort:
         for cid in s.hand:
             spec = w.card(cid)
             if cid in able:
+                may = C.places(w, seat, spec) if spec.mob else ()
+                out += [Action(f"no:{cid}:lane{n}", f"Play {spec.name} in the {name}", "play", source=cid, placement=f"lane{n}", disabled_reason=_why_not(s, spec))
+                        for n, name in enumerate(C.LANES) if spec.mob and f"lane{n}" not in may and C.room(w, seat, n)]
                 continue
             why, torches = why_not(w, seat, spec)
             out.append(Action(f"no:{cid}", f"Play {spec.name}", "play", source=cid, targets=torches, disabled_reason=why))
         for m in C.mobs(w, seat):
             if m.id not in able:
-                why = "It came this turn" if m.fresh else "It is tired" if m.tired else "It has stepped this turn" if m.moved else "Nothing to do here"
+                why = "It came this turn" if m.fresh else "It is tired" if m.tired else "It has stepped this turn" if m.moved else not_mined(w, m) or "Nothing to do here"
                 out.append(Action(f"no:{m.id}", f"{title(w, m.id)} acts", "strike", source=m.id, disabled_reason=why))
             else:
                 out += self._cannot_strike(w, seat, m)
+                if why := not_mined(w, m):
+                    out.append(Action(f"no:work:{m.id}", f"{title(w, m.id)} mines the {C.LANES[m.lane]}", "work", source=m.id, placement=f"ground{m.lane}", disabled_reason=why))
         if s.acted:
             out.append(Action(f"no:{SEATS[seat]}", "You act", "hit", source=SEATS[seat], disabled_reason="You have acted this turn"))
         else:
@@ -381,6 +386,13 @@ def out_of_reach(w: C.World, seat: int, m: Optional[C.Piece]) -> list[tuple[str,
             why = guarded(1 if 1 in may else m.lane)
         out.append(("you", why))
     return out
+
+
+def not_mined(w: C.World, m: C.Piece) -> Optional[str]:
+    """Why this worker, which could act, cannot mine the ground it stands on now."""
+    if "worker" not in m.card.keys or m.lane is None or m.fresh or m.tired or C.can_work(w, m):
+        return None
+    return "It was mined this turn" if w.seats[m.owner].mined[m.lane] else "It has stepped this turn" if m.moved else "Folk mine only where it is lit"
 
 
 def why_not(w: C.World, seat: int, spec: C.Card) -> tuple[str, tuple[str, ...]]:

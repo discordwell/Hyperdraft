@@ -16,7 +16,7 @@ describe.each([['mtg', cloth], ['draft', car]] as const)('the signs of %s', (_, 
       const { container } = render(<>{draw('2')}</>);
       expect(container.firstElementChild, name).not.toBeNull();
       const lines = [...container.querySelectorAll('path')].map((p) => p.getAttribute('d')).join(' ');
-      if (!lines || /^(open|closed|shut|dusk|cheaper|lamp|die|flag)$/.test(name)) continue; // the moon is the end of the turn, as a bead, on whoever leaves then and at the price for that; the others differ in how they stand
+      if (!lines || /^(open|closed|fetches|shut|dusk|cheaper|lamp|die|flag)$/.test(name)) continue; // the arrow is in a flower of what goes for another land; the moon is the end of the turn, as a bead, on whoever leaves then and at the price for that; the others differ in how they stand
       expect(drawn.get(lines), `${name} is drawn as`).toBeUndefined();
       drawn.set(lines, name);
     }

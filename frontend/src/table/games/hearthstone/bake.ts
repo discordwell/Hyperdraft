@@ -30,6 +30,11 @@ function hire(): Worker {
   return new Worker(new URL('./paint/worker.ts', import.meta.url), { type: 'module' });
 }
 
+/** Everybody at work before there is any: the door paints as soon as it is there. */
+export function warm(): void {
+  while (canBake && hands < HANDS) idle.push(hire());
+}
+
 function next() {
   while (queue.length) {
     const worker = idle.pop() ?? (hands < HANDS ? hire() : undefined);

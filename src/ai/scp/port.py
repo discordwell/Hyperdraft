@@ -346,10 +346,11 @@ class Port:
                 "cells": [[c.card, c.heat, c.doors, c.laid, c.moved] for c in s.cells], "over": s.over, "asks": len(s.asks)}
 
 
-def redeal(s: Site, side: int, rng: random.Random, known: Optional[dict[int, float]] = None) -> None:
+def redeal(s: Site, side: int, rng: random.Random, known: Optional[dict[int, float]] = None, shown: bool = False) -> None:
     """Deal everything ``side`` cannot see again, in place: the other side's hidden cards among the places they may lie,
     and the order of both decks. A laid card is a monster as often as the thieves would think so, seeing what they see:
-    by ``known``, cell -> chance, where they have read it, else by the quick player's rule of thumb."""
+    by ``known``, cell -> chance, where they have read it, else by the quick player's rule of thumb. ``shown``: what they have seen
+    of the guards' hand lies there still or where the guards have put a card since."""
     s.rng = rng.getrandbits(64)
     other = 1 - side
     s.deck[side].sort()
@@ -376,18 +377,35 @@ def redeal(s: Site, side: int, rng: random.Random, known: Optional[dict[int, flo
     pooled = pool(s)
     chances = [known[p] if known is not None and p in known else belief(s, p, THIEF, pooled) for p in laid]
 
-    def take(*wants: Any) -> int:
-        """A hidden card of the first sort of which there is one, else any."""
+    seen_there = s.unplaced() if shown else set()  # these lie in their hand or where a card has come from it since
+    sure = [c for c in hidden if c in seen_there]
+    hidden = [c for c in hidden if c not in seen_there]
+    since = {c for c in [s.cells[p].card for p in laid] + [s.cells[p].doors[i] for p, i in doors] if sure and c in s.since}
+    room = len(hand) + len(since) - len(sure)  # how many of those places hold a card they have not seen
+    s.since -= since
+
+    def take(old: int, *wants: Any) -> int:
+        """A card for the place of ``old``: one of the first sort of which one may lie there, else any."""
+        nonlocal room
+        may = [zone for zone, there in ((sure, old in since), (hidden, old not in since or room > 0)) if there and zone]
+        zone, at = may[-1], -1
         for want in wants:
-            for i, c in enumerate(hidden):
-                if want(cards[c]):
-                    return hidden.pop(i)
-        return hidden.pop()
+            fit = [[i for i, c in enumerate(zone) if want(cards[c])] for zone in may]
+            if any(fit):
+                known = len(fit[0]) if may[0] is sure else 0
+                zone = may[0] if len(may) == 1 or fit[0] and (not fit[1] or rng.random() * (known + room) < known) else may[1]
+                at = fit[may.index(zone)][0]
+                break
+        c = zone.pop(at)
+        if old in since:
+            room -= zone is hidden
+            s.since.add(c)
+        return c
 
     was = {}
     for p, i in doors:
         old = s.cells[p].doors[i]
-        was[old] = s.cells[p].doors[i] = take(lambda card: bool(card.door))
+        was[old] = s.cells[p].doors[i] = take(old, lambda card: bool(card.door))
     if s.run is not None:  # the corridor they stand in has the doors just dealt
         s.run.path = [was.get(d, d) for d in s.run.path]
         s.run.passed_by = [was.get(d, d) for d in s.run.passed_by]
@@ -395,10 +413,11 @@ def redeal(s: Site, side: int, rng: random.Random, known: Optional[dict[int, flo
         cell = s.cells[p]
         if rng.random() < chance:
             waited = cell.laid < s.turn - 1
-            cell.card = take(lambda card: card.kind == MONSTER and (card.need > cell.heat or not waited))
+            cell.card = take(cell.card, lambda card: card.kind == MONSTER and (card.need > cell.heat or not waited))
         else:
             wants = [lambda card: card.kind == TRAP, lambda card: card.kind != MONSTER]
-            cell.card = take(*wants[rng.random() >= .4:])
+            cell.card = take(cell.card, *wants[rng.random() >= .4:])
+    hidden += sure
     for i in hand:
         s.hand[other][i] = hidden.pop()
     s.deck[other] = hidden
