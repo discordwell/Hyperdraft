@@ -12,7 +12,7 @@ import type { AudioProbe, SoundLog, SoundOutcome } from "../page.ts";
 import { RATE, dbToGain } from "./level.ts";
 import type { Asked, Mix } from "./pick.ts";
 import { ahead } from "../art/ahead.ts";
-import { LOOK_MS, awaited, quiet } from "../art/coming.ts";
+import { LOOK_MS, awaited, quiet, toCome } from "../art/coming.ts";
 import type { Dip } from "./dips.ts";
 import { DIP, turns } from "./dips.ts";
 import { givingWay, mixOf, wayGiven } from "./pick.ts";
@@ -24,6 +24,8 @@ import { spread } from "./spread.ts";
 
 /** A bed drawn in the page. */
 export type DrawnBed = Extract<AudioBed, { readonly seconds: number }>;
+/** One that is a file. */
+type FileBed = Extract<AudioBed, { readonly files: readonly string[] }>;
 
 /**
  * What the player makes sound with: the browser's Web Audio (`browserWorld`), or a test's stand-in that records the
@@ -44,10 +46,10 @@ export type AudioWorld = {
   loop(bed: DrawnBed, rate: number): Promise<AudioBuffer>;
   /** A looping media element for the first of a bed's files the browser plays, or null when it plays none. */
   element(files: readonly string[]): HTMLMediaElement | null;
-  /** Resolves when the page waits for none of its pictures: a track's file, megabytes long, is asked for then. Absent: at once. */
-  calm?(): Promise<void>;
-  /** Whether the page waits for one of its pictures now. Absent: for none. */
-  busy?(): boolean;
+  /** Resolves when the page waits for none of its pictures: a track's file, megabytes long, is asked for then. `shown`: for none of those it shows, whatever is fetched ahead of it. Absent: at once. */
+  calm?(shown?: boolean): Promise<void>;
+  /** Whether the page waits for one of its pictures now, or for one it shows. Absent: for none. */
+  busy?(shown?: boolean): boolean;
   /** Resolves when none of the pictures of the pages ahead is still to come: the music of a page further on is asked for then. Absent: at once. */
   after?(): Promise<void>;
   /** Resolves when the page has a moment to spare for what nobody waits for yet: a take or a loop is drawn beforehand then. Absent: at once. */
@@ -56,6 +58,7 @@ export type AudioWorld = {
 
 /** The longest a track waits for the page's pictures, in ms. */
 const LONGEST_HUSH = 20_000;
+const hushed = (over: Promise<unknown>): Promise<void> => Promise.race([over.then(() => {}), new Promise<void>((go) => setTimeout(go, LONGEST_HUSH))]);
 
 /** A drawing rendered offline in the browser. */
 async function offline(draw: (ctx: BaseAudioContext) => void | Promise<void>, seconds: number, channels: number, rate: number): Promise<AudioBuffer> {
@@ -119,8 +122,8 @@ export function browserWorld(): AudioWorld {
       el.preload = "auto";
       return el;
     },
-    calm: () => Promise.race([quiet(), new Promise<void>((go) => setTimeout(go, LONGEST_HUSH))]),
-    busy: () => awaited().length > 0,
+    calm: (shown) => hushed(quiet(shown === true ? toCome : awaited)),
+    busy: (shown) => (shown === true ? toCome() : awaited()).length > 0,
     after: () => ahead.done(),
     spare: sparing(window),
   };
@@ -535,7 +538,7 @@ export class AudioPlayer<G extends GameShape = GameShape> {
         }
         const m = this.nextAhead() === id ? this.mediaOf(id, bed.files) : null;
         if (m === null) continue;
-        await this.bring(m, () => this.isAhead(id!), () => ask(m));
+        await this.bring(m, bed, () => this.isAhead(id!), () => ask(m));
         if (!this.wanted.includes(id) && !this.isAhead(id)) letGo(m);
       }
       this.ahead = false;
@@ -546,18 +549,21 @@ export class AudioPlayer<G extends GameShape = GameShape> {
    * Brings a file nobody has heard anything of, for as long as it `wants` to come: once the page waits for no picture, and
    * whenever it waits for one again the file is let go and asked for anew after it. Touched inside a press, the element may
    * play outside one (iOS). `begin` asks for it. Regression (the kit, 2026-12-22): the first press opened a page of pictures
-   * and started a track of 2.5 MB beside them, half a minute of the owner's line.
+   * and started a track of 2.5 MB beside them, half a minute of the owner's line. One that says what comes before it
+   * (`AudioBed.after`) waits for that and for what the page shows. Regression (a first visit filmed on that line,
+   * 2026-12-24): it waited for the pictures of every page of the story and of the one after, and for 27 s there was no music.
    */
-  private async bring(m: Media, wants: () => boolean, begin: () => void): Promise<void> {
+  private async bring(m: Media, { after }: FileBed, wants: () => boolean, begin: () => void): Promise<void> {
     /** Not once the page has waited its longest: the picture may never come. */
     let patient = true;
-    const yields = () => patient && comes(m) && this.world.busy?.() === true;
+    const shown = after !== undefined, yields = () => patient && comes(m) && this.world.busy?.(shown) === true;
     while (wants()) {
       if (yields()) letGo(m);
       if (!m.asked) {
         touch(m);
-        await this.world.calm?.();
-        patient = this.world.busy?.() !== true;
+        if (after !== undefined) await hushed(after());
+        await this.world.calm?.(shown);
+        patient = this.world.busy?.(shown) !== true;
         if (!wants()) return;
       }
       begin();
@@ -757,7 +763,7 @@ export class AudioPlayer<G extends GameShape = GameShape> {
         );
       };
       // A bed wanted while the page is hidden starts when it shows again (`shown`).
-      void this.bring(m, () => this.beds.get(id) === now && !now.playing && now.error === null && !this.hidden, now.resume);
+      void this.bring(m, bed, () => this.beds.get(id) === now && !now.playing && now.error === null && !this.hidden, now.resume);
       return;
     }
     const loop = this.loopOf(id, bed);

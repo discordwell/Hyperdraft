@@ -2,25 +2,48 @@
 
 import { type Act, type C, foe, type Hand, type SeenFoe } from "../../fight/types.ts";
 import { CARRIES } from "../parts/found.ts";
-import { graze, GRAZES, row } from "./common.ts";
+import { goesOn, graze, GRAZES, row } from "./common.ts";
 
+/** The other ones of a pair, there or still to come. */
+const others = (c: C, f: SeenFoe): boolean => c.s.foes.some((g) => g.kind === f.kind && g.id !== f.id) || (c.s.comes ?? []).some((x) => x.kind === f.kind);
 /** Can you be in two places? */
 export const boom = foe({
-  act: 2, hull: 40, pull: 12, wreck: 8, parts: CARRIES.boom, n: { hit: 4.5, bays: 3 },
+  act: 2, hull: 40, pull: 12, wreck: 8, parts: CARRIES.boom, n: { hit: 4.5, bays: 3, back: 0 },
   text: "Strikes {bays:word} bays side by side. Caught or not, it mends at once unless the other one is hurt in the same turn.",
+  // Wording asked for so, 2026-12-24.
+  hard: { hull: 30, n: { back: 1 }, text: "Strikes {bays:word} bays side by side. Caught or not, it mends at once unless another Albatross is hurt in the same turn. Broken, it's back whole next turn, unless another breaks in the same turn or it's the last." },
   plan: (_f, _turn, roll, n) => row(roll, n.bays, n.hit),
   on: {
     after: (c, f) => {
-      const other = c.s.foes.find((g) => g.kind === "boom" && g.id !== f.id);
-      if (other && f.lost > 0 && other.lost === 0) c.mendFoe(f, f.lost);
+      const there = c.s.foes.filter((g) => g.kind === "boom" && g.id !== f.id), broke = (c.s.comes ?? []).some((x) => x.kind === "boom" && x.again !== undefined);
+      if (f.lost > 0 && there.length > 0 && !broke && there.every((g) => g.lost === 0)) c.mendFoe(f, f.lost);
+    },
+    rises: (c, f, n) => {
+      const broke = n.back > 0 ? (c.s.comes ?? []).find((x) => x.kind === "boom" && x.again !== undefined) : undefined;
+      if (broke === undefined) return others(c, f) ? n.back : 0;
+      c.staysBroken(broke.slot);
+      return 0;
     },
   },
 });
 
+/** The shots of everybody else go off though their ship is caught, or do so no longer. */
+function orders(c: C, on: boolean): void {
+  for (const g of c.s.foes) {
+    const acts = g.acts.map((a): Act => {
+      if (on) return a.t === "shot" && a.always !== true ? { ...a, always: true, ordered: true } : a;
+      if (a.ordered !== true) return a;
+      const { always: _, ordered: __, ...own } = a;
+      return own;
+    });
+    if (acts.some((a, i) => a !== g.acts[i])) c.setActs(g, acts);
+  }
+}
 /** Do you go for the one that isn't shooting? */
 export const bosun = foe({
-  act: 2, hull: 39, pull: 12, wreck: 7, parts: CARRIES.bosun, n: { times: 2 },
+  act: 2, hull: 39, pull: 12, wreck: 7, parts: CARRIES.bosun, n: { times: 2, goes: 0 },
   text: "Unless it's caught, everybody else strikes {times:times}.",
+  hard: { n: { goes: 1 }, text: "Unless it's caught, everybody else strikes {times:times}, caught or not." },
   plan: (): readonly Act[] => [{ t: "none" }],
   on: {
     turn: (c, f, n) => {
@@ -30,21 +53,25 @@ export const bosun = foe({
         if (again.length > 0) c.setActs(g, [...g.acts, ...again.map((a) => ({ ...a, rib: c.roll(5), if: f.id }))]);
       }
     },
+    look: (c, f, n) => { if (n.goes === 1) orders(c, !c.caught(f)); },
+    broke: (c, _f, n) => { if (n.goes === 1) orders(c, false); },
   },
 });
 
 /** Which hand can you spare? */
 export const cutter = foe({
-  act: 2, hull: 35, pull: 13, wreck: 6, parts: CARRIES.cutter, n: { turns: 1, hit: 11 },
+  act: 2, hull: 35, pull: 13, wreck: 6, parts: CARRIES.cutter, n: { turns: 1, hit: 11, goes: 0 },
   text: "Strikes, and cuts the strongest hand that's holding: it lets go, and is no use next turn.",
-  plan: (_f, _turn, roll, n): readonly Act[] => [{ t: "snip" }, { t: "shot", rib: roll(5), n: n.hit }],
+  hard: { hull: 28, n: { goes: 1 }, text: "Strikes. Caught or not, it cuts the strongest hand that's holding: it lets go, and is no use next turn." },
+  plan: (_f, _turn, roll, n): readonly Act[] => [goesOn(n, { t: "snip" }), { t: "shot", rib: roll(5), n: n.hit }],
   does: { snip: { text: "Cuts the strongest hand that's holding.", run: (c, _f, n, act) => { const a = c.hand(act.id ?? null); if (a) { c.letGo(a); c.out(a, n.turns + 1); } } } },
   on: {
     look: (c, f) => {
       if (f.acts[0]?.t !== "snip") return;
+      const { id: had, ...snip } = f.acts[0];
       let best: Hand | undefined;
       for (const a of c.s.arms) if (a.on !== null && a.stuck === null && a.grip > (best?.grip ?? 0)) best = a;
-      if (best?.id !== f.acts[0].id) c.setActs(f, [best ? { t: "snip", id: best.id } : { t: "snip" }, ...f.acts.slice(1)]);
+      if (best?.id !== had) c.setActs(f, [best ? { ...snip, id: best.id } : snip, ...f.acts.slice(1)]);
     },
   },
 });
@@ -55,6 +82,8 @@ export const cutter = foe({
  */
 export const kettle = foe({
   act: 2, hull: 53, pull: 24, wreck: 8, parts: CARRIES.kettle, n: { first: 8.4, times: 2 }, asks: { icon: "catch", n: 24 },
+  // On Hard more stands beside it that can't be held (asked for so, 2026-12-24).
+  hard: { pull: 18 },
   text: "Until it's caught, its blow is {times:times} as large every turn.",
   plan: (f, _turn, roll, n) => [{ t: "shot", rib: roll(5), n: Number(f.memo["n"] ?? n.first) }, { t: "swells", n: n.times }],
   does: { swells: { text: "Unless it's caught, its next blow is {n:times} as large.", run: (c, f, n) => c.memo(f, "n", Number(f.memo["n"] ?? n.first) * n.times) } },
@@ -62,9 +91,10 @@ export const kettle = foe({
 
 /** What gets worse if you hurry? */
 export const loft = foe({
-  act: 2, hull: 41, pull: 13, wreck: 8, parts: CARRIES.loft, n: { out: 1, most: 4, rest: 3 },
+  act: 2, hull: 41, pull: 13, wreck: 8, parts: CARRIES.loft, n: { out: 1, most: 4, rest: 3, goes: 0 },
   text: "Lets out a Rook each turn, up to {most:word}, until it's caught. Broken, it lets out {rest:word} at once.",
-  plan: (_f, _turn, _roll, n) => [{ t: "call", of: "pigeon", most: n.most }],
+  hard: { n: { goes: 1 }, text: "Caught or not, it lets out a Rook each turn, up to {most:word}. Broken, it lets out {rest:word} at once." },
+  plan: (_f, _turn, _roll, n) => [goesOn(n, { t: "call", of: "pigeon", most: n.most })],
   on: {
     broke: (c, _f, n) => { for (let i = 0; i < n.rest; i++) c.enter("pigeon"); },
     owes: (_c, _f, n) => Array.from({ length: n.rest }, () => "pigeon"),
@@ -114,6 +144,8 @@ function handBack(c: C, f: SeenFoe): void {
 /** What do you do about your own hand? */
 export const pressBoat = foe({
   act: 2, blunt: true, hull: 46, pull: 12, wreck: 8, parts: CARRIES.pressBoat, n: { hit: 12 },
+  // On Hard there are two in a row, and each is caught by no hand alone and broken in one turn (asked for so, 2026-12-24).
+  hard: { hull: 34, pull: 17 },
   text: "Takes your strongest hand and strikes with its grip as well. Caught, it gives it back.",
   plan: (f, _turn, roll, n) => {
     const has = typeof f.memo["card"] === "string" && f.memo["card"] !== "";

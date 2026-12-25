@@ -6,9 +6,9 @@ import * as ALL from "./foes/index.ts";
 
 const fight = (act: number, ...foes: readonly string[]): Group => ({ act, rank: "fight", foes });
 /**
- * One that may stand where she comes first (rules/chart.ts, `gentle`). In act 1 they are the four that cost the dullest players least, and three of them can be the very
- * first fight of a run: there an ordinary beginner (`FAIR` in fight/players.ts) loses on Hard one time in twelve, where it was one in six, and who knows the game pays no
- * less (asked for so, 2026-12-24).
+ * One that may stand where she comes first (rules/chart.ts, `gentle`). In act 1 three of them can be the very first fight of a run: an ordinary beginner (`FAIR` in
+ * fight/players.ts) seldom loses those on Hard (asked for so, 2026-12-24), and they leave whoever wins with containers, parts and wrecks for the prison ship that may come
+ * next (asked for so, 2026-12-25). players/firstfight.ts counts both.
  */
 const soft = (act: number, ...foes: readonly string[]): Group => ({ act, rank: "fight", soft: true, foes });
 const hard = (act: number, ...foes: readonly string[]): Group => ({ act, rank: "hard", foes });
@@ -39,7 +39,7 @@ const DEALT: Readonly<Record<string, Group>> = {
   // The Greaser's wreck is always loose, and the Wrecker is waiting for it.
   lanesSlippery: fight(1, "greaser", "picket", "wrecker"),
   // Everything to do with a Fireship is a thing let go of; one takes what is held, one what isn't.
-  lanesFinders: fight(1, "bailiff", "fireship", "wrecker"),
+  lanesFinders: soft(1, "bailiff", "fireship", "wrecker"),
   // It takes hands to free a hand, and one gun or the other fires every turn.
   lanesShortHanded: fight(1, "limpet", "picket", "picket"),
   // Throwing needs hands and the Limpet has the best one.
@@ -47,8 +47,9 @@ const DEALT: Readonly<Record<string, Group>> = {
   lanesButterfingers: { ...fight(1, "limpet", "greaser", "greaser"), late: 2 },
   // Hold the harmless one or throw nothing; hold the big one or reach nobody.
   lanesNothingToday: later(soft(1, "bumboat", "picket", "tagalong"), 2, 3),
-  // What holds the Picket still is what the Bailiff takes, and the Greaser can't be held at all: it comes when the other two have been met. With the Picket as the late one it was lost most of the four (2026-12-24).
-  lanesInventory: later(soft(1, "bailiff", "picket", "greaser"), 2, 4),
+  // What holds the Picket still is what the Bailiff takes, and the Greaser can't be held at all. Never the first: with the Picket late a beginner loses it, and with the
+  // Greaser late it cost little blood and most of her containers, and the prison ship after it killed whoever knew the game (asked for so, 2026-12-25).
+  lanesInventory: { ...later(soft(1, "bailiff", "greaser", "picket"), 2, 3), late: 1 },
 
   seenAndNotHeard: hard(1, "seenAndNotHeard"),
   ifEveryoneDidThat: hard(1, "ifEveryoneDidThat"),
@@ -61,15 +62,20 @@ const DEALT: Readonly<Record<string, Group>> = {
   muster: { ...boss(1, ...Array.from({ length: 12 }, () => "muster")), arrives: Array.from({ length: 8 }, (_, i) => ({ foe: 4 + i, turn: 2 + Math.floor(i / 4) })) },
 
   // One hull can't be finished alone, and hands are in one place.
-  ringBothEnds: soft(2, "boom", "boom"),
+  // On Hard there are three, and one that breaks alone comes back: two have to break in one turn (asked for so, 2026-12-24).
+  ringBothEnds: onHard(soft(2, "boom", "boom"), ["boom", "boom", "boom"], [2, 3]),
   // Two take turns and the one with no gun doubles whoever's turn it is.
-  ringLoudhailer: soft(2, "picket", "bosun", "picket"),
+  // On Hard nobody can hold two of those who strike twice, and a third comes on turn 2: hold the one that says so (asked for so, 2026-12-24).
+  ringLoudhailer: onHard(soft(2, "picket", "bosun", "picket"), ["greaser", "bosun", "greaser", "picket"], [3, 2]),
   // The one wants every hand on it at once, and the other can't be held at all. No fight to come first: what it asks for is to be found on the way to it (asked for so, 2026-12-24).
-  ringBoilingOver: fight(2, "kettle", "greaser"),
+  // On Hard there are two of those (asked for so, 2026-12-24).
+  ringBoilingOver: onHard(fight(2, "kettle", "greaser"), ["kettle", "greaser", "greaser"]),
   // It takes the strong hand that would have shifted it out of the small one's way.
-  ringPressed: soft(2, "pressBoat", "tagalong"),
+  // On Hard a second pair of them: whoever is not caught first strikes with her own grip (asked for so, 2026-12-24).
+  ringPressed: onHard(soft(2, "pressBoat", "tagalong"), ["pressBoat", "tagalong", "tagalong", "pressBoat"], [3, 2]),
   // It takes every hand to catch the one, and the strongest of them is what the other cuts.
-  ringLidAndScissors: fight(2, "kettle", "cutter"),
+  // On Hard the one that can't be reached until the largest is caught, and on turn 2 one that can't be caught (asked for so, 2026-12-24).
+  ringLidAndScissors: onHard(fight(2, "kettle", "cutter"), ["kettle", "cutter", "tagalong", "greaser"], [3, 2]),
   // More of them every turn, every one of them fires twice, and the hand that would hold the one that sends them is cut.
   ringAllAtOnce: fight(2, "loft", "bosun", "cutter"),
   // One large blow breaks the one, and the hand that is large enough for it is what the other cuts (asked for so, 2026-12-24).

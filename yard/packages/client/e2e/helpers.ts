@@ -68,7 +68,11 @@ export async function leadsCut(page: Page, card: string, id: string): Promise<st
           const r = e.getBoundingClientRect();
           return r.bottom > b.bottom + 1 || r.right > b.right + 1 || r.left < b.left - 1;
         });
-        return past || body.scrollHeight > body.clientHeight + 2 ? [c.getAttribute(attr) ?? "?"] : [];
+        const face = c.querySelector(".lead-face")?.getBoundingClientRect().bottom ?? b.bottom;
+        const over = [...c.querySelectorAll(".lead-title, .lead-hook")].some((e) => e.getBoundingClientRect().bottom > face + 1.5);
+        // On a phone the room a finger has round a small sign reaches past the paper, unseen.
+        const more = c.closest('[data-form="phone"]') === null && body.scrollHeight > body.clientHeight + 2;
+        return past || over || more ? [c.getAttribute(attr) ?? "?"] : [];
       }),
     id,
   );

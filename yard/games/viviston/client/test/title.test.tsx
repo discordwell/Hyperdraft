@@ -8,7 +8,9 @@ import { Store } from "../../../../packages/shell/src/app/store.ts";
 import type { GameClient, GameShape } from "../../../../packages/shell/src/game.ts";
 import { KEY, namespaceOf, storageKey } from "../../../../packages/shell/src/game.ts";
 import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
-import { memoryStore } from "../../../../packages/shell/src/session/save.ts";
+import { Shelf, keptDrawer } from "../../../../packages/shell/src/kept/shelf.ts";
+import { NO_PAST, withRun } from "../../../../packages/shell/src/session/past.ts";
+import { memoryStore, writePast } from "../../../../packages/shell/src/session/save.ts";
 import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
 import type { Leaves } from "../at-work.tsx";
 import type { Model, Shape } from "../engine.ts";
@@ -63,6 +65,7 @@ function opened(kept = memoryStore()) {
     store, kept, ways,
     steels: () => { ways(); return Object.fromEntries([...drawn.matchAll(/data-control="([^"]+)"[^>]*><i class="hf-steel" data-steel="([a-z]+)"/g)].map(([, control, of]) => [control, of])); },
     lost: () => { ways(); return drawn.includes('data-control="lost"'); },
+    marks: () => { ways(); return drawn.match(/data-past-run/g)?.length ?? 0; },
     lit: () => ways().filter((w) => w.lit).map((w) => w.control),
     says: (control: string) => ways().find((w) => w.control === control)?.says,
     press: (control: string) => { ways(); does.get(control)?.({ detail: 0, clientX: 0, clientY: 0, timeStamp: 0 }); },
@@ -114,6 +117,20 @@ describe("a run that was lost", () => {
   it("is not offered where its way back leads elsewhere in this build", () => {
     const kept = lost("regular"), at = storageKey(namespaceOf("viviston"), KEY.save), save = JSON.parse(kept.getItem(at)!); delete save.undo.near; save.undo.keys = save.undo.keys.slice(1); kept.setItem(at, JSON.stringify(save));
     expect(opened(kept).lost()).toBe(false);
+  });
+});
+
+// The title is left as it is (the owner, 2026-12-24): only a run that was kept has a mark there.
+describe("a run that was kept", () => {
+  it("has a mark that opens its page, and one that was only played has none", () => {
+    const kept = memoryStore(), ns = namespaceOf("viviston"), at = "2026-12-24T12:00:00.000Z", difficulty = "hard" as const;
+    writePast(kept, ns, withRun(NO_PAST, { won: false, difficulty, at, where: null, by: null, run: "run-1" }).past);
+    expect(opened(kept).marks()).toBe(0);
+    new Shelf(ns, kept).keep([{ t: "head", runId: "run-1", startedAt: at, setup: { difficulty } }, { t: "end", summary: { result: "lost" }, endedAt: at }] as unknown as Parameters<Shelf["keep"]>[0]);
+    const title = opened(kept);
+    expect(title.marks()).toBe(1);
+    title.press("kept-run-1");
+    expect(title.store.getSnapshot().shell.drawer).toBe(keptDrawer("run-1"));
   });
 });
 

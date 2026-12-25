@@ -24,6 +24,7 @@ import type { IntentContext } from "./chips.ts";
 import type { EncounterModel, Extra } from "./model.ts";
 import { patternTip } from "./Pattern.tsx";
 import { at } from "./place.ts";
+import { roomSign } from "./ways.ts";
 import { faceOf } from "../run/hub/note-place.ts";
 import type { Rect } from "../shared/layout/screens.ts";
 import { overlaps } from "../shared/layout/screens.ts";
@@ -132,7 +133,12 @@ const HIS = 0.45;
  */
 export function nameAt(m: EncounterModel, e: Extra, size: number): NameAt {
   const { feet, height } = m.layout.augie;
-  if (Math.abs(feet.x - e.feet.x) < height * HIS) return { position: "absolute", top: Math.max(m.layout.caseBand.y + m.layout.caseBand.h + 4, e.box.y - size * 1.1 - 8), zIndex: 1, left: Math.max(4, e.feet.x), transform: "translateX(-50%)" };
+  if (Math.abs(feet.x - e.feet.x) < height * HIS) {
+    const top = Math.max(m.layout.caseBand.y + m.layout.caseBand.h + 4, e.box.y - size * 1.1 - 8);
+    // On a small phone that is as high as the first man's signs, and it ends before them.
+    const first = m.layout.phone === true ? Math.min(...m.layout.chips.filter((c) => c.foot > top).map((c) => c.x)) - 4 - (e.name.length * size * 0.42 + 12) / 2 : Infinity;
+    return { position: "absolute", top, zIndex: 1, left: Math.min(Math.max(4, e.feet.x), first), transform: "translateX(-50%)" };
+  }
   const col = m.layout.leftColumn;
   const phone = m.layout.phone === true;
   const halfOf = (x: Extra): number => (x.name.length * size) / 4 + 6;
@@ -143,7 +149,10 @@ export function nameAt(m: EncounterModel, e: Extra, size: number): NameAt {
   // Whoever owes you one stands over the shoes of whoever is with you, and the name goes over them.
   const cards = m.layout.favors.filter((r) => Math.abs(r.x + r.w / 2 - e.feet.x) < r.w / 2 + half);
   const owed = cards.length === 0 ? null : Math.min(m.layout.favorsHead?.y ?? Infinity, ...cards.map((r) => r.y));
-  const top = Math.min(e.feet.y + 6, owed === null ? Infinity : owed - size * 1.1 - 2) - up;
+  const low = Math.min(e.feet.y + 6, owed === null ? Infinity : owed - size * 1.1 - 2) - up;
+  // So it does over the room's sign where that is at their feet. Regression (2026-12-24, at a desk): half of ROSA QUILL lay under what her counter does.
+  const sign = roomSign(m);
+  const top = sign !== null && !aside && overlaps(sign, { x: e.feet.x - half, y: low, w: 2 * half, h: size * 1.1 + 2 }) ? sign.y - size * 1.1 - 4 : low;
   return { position: "absolute", top, zIndex: 1, ...(aside ? { left: col.x + col.w + 6 } : { left: e.feet.x, transform: "translateX(-50%)" }) };
 }
 

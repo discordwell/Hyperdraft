@@ -236,11 +236,11 @@ function ScreenLook(props: { readonly off: "study" | "fence"; readonly frame: Fr
  * asked, defect 2): Study's upgrades, the Fence's wares, prices and removal, or Rest's heal, as taking it would show
  * them, with nothing spent. BACK or Esc goes back with the day unspent; the first upgrade, purchase or removal (or
  * REST) takes the day off, and the screen then says DAY TAKEN. Looking again shows the same wares: the look rolls
- * nothing (core's lookOffDuty).
+ * nothing (core's lookOffDuty). `moves`: it is on its way out of its place or back, and his things lie over it (HisGoes.tsx).
  */
-export function DayOffLook(props: { readonly off: DayOffKind; readonly frame: Frame }) {
+export function DayOffLook(props: { readonly off: DayOffKind; readonly frame: Frame; readonly moves: boolean }) {
   return (
-    <div className="dayoff-look" data-region="dayoff-look" data-look={props.off}>
+    <div className="dayoff-look" data-region="dayoff-look" data-look={props.off} data-his={props.moves ? "away" : undefined}>
       {props.off === "rest" ? <RestLook frame={props.frame} /> : <ScreenLook off={props.off} frame={props.frame} />}
     </div>
   );

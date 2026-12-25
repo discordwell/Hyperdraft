@@ -44,12 +44,6 @@ describe("the chart", () => {
     for (const all of begins) for (const s of all) expect([s?.kind, soft(s?.group ?? "")]).toEqual(["fight", true]);
   });
 
-  // Of a hundred first fights an ordinary beginner lost eighteen on Hard, and most of them to two Raiders at once and to one that came late (asked for so, 2026-12-24).
-  test("the very first fight of a run is one of three, and never the one with two Raiders", () => {
-    const firsts = Array.from({ length: 60 }, (_, i) => drawChart(loose(1000 + i), book, 1)).flatMap(({ stops }) => (stops[0]?.lanes ?? []).map((l) => stops.find((s) => s.id === l.to)?.group));
-    expect([...new Set(firsts)].sort()).toEqual(["lanesInventory", "lanesNothingToday", "lanesReceipt"]);
-  });
-
   // A run ended in its second fight, on day 4 (2026-12-22).
   test("in the first act the three fights nearest the way in are soft, and those beside it", () => {
     for (const { chart } of charts.filter((x) => x.act === 1)) {

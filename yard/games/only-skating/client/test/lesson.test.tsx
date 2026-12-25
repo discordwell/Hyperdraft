@@ -108,14 +108,14 @@ describe("the lesson", () => {
     expect(six.map((l) => told(l, l.state).text)).toEqual([
       "Click Ollie Flip, then the stage.",
       "One energy left. Play the one that drops somebody.",
-      "He has 42 left, and this only hits for 20. RIDE ON: the line stays.",
+      "He has 42 left, and this only hits for 20. RIDE ON: the line stays, less one flip.",
       "Same two again.",
       "One energy. Drop the front one, and don't let the other one hurt me.",
       "Every place has a trick. Read this one's, then do it.",
     ]);
     expect(say(1, "ollie_180, land:1")).toBe("A flip and a spin hit for 20. Two flips are only 15.");
     expect(say(1, "ollie_flip, land:1")).toBe("Two flips are only 15. A flip and a spin hit for 20.");
-    expect(say(3, "ollie_flip, ollie_180, land:1")).toBe("Both down. Landed twice, it's only 40.");
+    expect(say(3, "ollie_flip, ollie_180, land:1")).toBe("Both down: what's left over hits the next one. Landed twice, it's only 40.");
     expect(say(4, "ollie, land:1")).toBe("He's down, but the other one got me for 3.");
     // A plain card's damage goes on after the multiplier, and the step says so while both numbers stand on the page.
     const boneless = legalActions(game, lesson.run(six[4]!.state) as GameState).find((a) => a.action.t === "play" && (lesson.run(six[4]!.state) as GameState).run.deck[a.action.card]!.card === "boneless")!;
@@ -126,6 +126,9 @@ describe("the lesson", () => {
     const next = encounterOf(six[3]!.state.obs)!;
     expect(next.energy).toBe(next.energyPerTurn - 1);
     expect(mechOf(six[3]!.state.obs)!.line.cards).toHaveLength(2);
+    // Nothing of the second step's landing runs on to the other one, which only the fourth step tells of (2026-12-24).
+    const two = six[1]!.state, [one, other] = encounterOf(two.obs)!.enemies.map((e) => e.hp), hit = mechOf(lesson.at(client.engine.observe(press(lesson.run(two) as GameState, "play:3")) as SkateObs)!.obs)!.line.lands[0]!.landing.deals;
+    expect([hit, one, other]).toEqual([20, 20, 20]);
     // And the flip that was on its bar is spent, while the spin it saved is still there.
     const bar = (i: number) => mechOf(six[i]!.state.obs)!.line.bar;
     expect([bar(2).flip, bar(2).spin, bar(3).flip, bar(3).spin]).toEqual([1, 1, 0, 1]);

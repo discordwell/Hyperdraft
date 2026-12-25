@@ -2,6 +2,7 @@
 // page may lie on it, on either form, with the hammer down or lifted.
 
 import { act, createElement, useState } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { StoreContext, useSnap } from "../../../../packages/shell/src/app/context.tsx";
 import { Store } from "../../../../packages/shell/src/app/store.ts";
@@ -25,6 +26,7 @@ import { PHONE_UNIT } from "../phone/fight.tsx";
 import { phoneLayoutOf } from "../phone/table.ts";
 import { blowPx, chestIn } from "../sum.tsx";
 import { foePlate, intentOf, layoutOf } from "../table.tsx";
+import { Written } from "../written.tsx";
 
 const boxAt = ([w, h]: readonly [number, number]) => {
   const b = boxOf({ w, h }, FORMS_LAID);
@@ -63,6 +65,17 @@ describe("the Giant's hammers", () => {
     const he = o.screen.enemies[0]!;
     expect(intentOf(he, o.screen)).toBeNull();
     expect(foePlate(he, o.screen, null, null, o.gods).tip).toBe("Health 850 of 850. Two Hammers: the left one hits you for 8 if you land, the right one for 8 if you ride on.");
+  });
+  // Regression (2026-12-24, somebody new, five fights): beside a landing that felled him stood "the left one hits you for 16 if you land".
+  it("aren't said beside a landing that fells him, which neither comes after", () => {
+    const o = observe(game, fightOf(game, fight("a1-giant"), ["brace"], { hp: 60, difficulty: "hard" })) as SkateObs, l = layoutOf(boxAt([1728, 934]), [{ uid: 1, enemy: "giant" }], "gate-giant");
+    if (o.screen.view !== "encounter") throw new Error("no fight");
+    const he = o.screen.enemies[0]!, leaves = (n: number) => ({ hp: 850, max: 850, leaves: n, falls: n === 0, up: null, signs: [], nth: 0, would: false });
+    const says = (n: number) => foePlate(he, o.screen as never, null, null, o.gods, [], false, undefined, leaves(n)).tip;
+    expect([says(0), says(1)?.includes("the left one hits you for 8 if you land")]).toEqual(["Health 850 of 850.", true]);
+    // Without a 3D stage their numbers are written over his picture.
+    const things = mechOf(o)!.line.spot.trick!.things, html = renderToStaticMarkup(createElement(Written, { f: l.foes[0]!, enemy: "giant", trick: { n: 0, things } }));
+    expect(html.match(/data-written="8"/g)).toHaveLength(2);
   });
   // Regression (2026-12-24, seen in a fight played with the motion off): the pointer was on RIDE ON and the hammer for a landing was
   // still the one held up, because with nothing moving the stage draws only a new scene.

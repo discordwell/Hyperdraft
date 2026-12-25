@@ -61,7 +61,8 @@ describe("a run", () => {
       // The last page draws the way she came: every stop of all the acts, in order.
       const { road } = quick.observe(s);
       expect(road.map((x) => x.act)).toEqual(road.map((x) => x.act).toSorted((a, b) => a - b));
-      for (const [kind, n] of Object.entries(s.tally.stops)) expect(road.filter((x) => x.kind === kind)).toHaveLength(n);
+      // On Hard the last stop has two ships, one behind the other, and she came by both.
+      for (const [kind, n] of Object.entries(s.tally.stops)) expect(road.filter((x) => x.kind === kind)).toHaveLength(n + (kind === "boss" && s.second !== undefined ? 1 : 0));
       const lies = passed(road, 3, true).map((x) => x.at);
       expect(lies.every((x, i) => x > (lies[i - 1] ?? 0)) && lies.at(-1) === 1).toBe(true);
     }

@@ -248,10 +248,10 @@ describe("promise 4: what the Ride on button shows their turn would take is what
 
   it("promise 4: 7.3's rides: Dead Hang hangs the closing-in hit over her, 2 and then 4, 6 hanging", () => {
     const first = ridesAsShown(fixture, floor73());
-    expect(first.words).toBe("Ride on: you take 15 and spend 1 Grip. Dead Hang: 2 hanging. Decay takes a hand trick.");
+    expect(first.words).toBe("Ride on: you take 15 and spend 1 Grip. Your hand tricks hold off the closing-in hit: Dead Hang, 2 hanging. Decay takes a hand trick.");
     expect(first).toMatchObject({ godTrick: "deadHang", held: 2, closingHit: 2 });
     const second = ridesAsShown(fixture, floor73b());
-    expect(second.words).toBe("Ride on: you take 11 and spend 1 Grip. Dead Hang: 4 more hanging, 6 in all. Decay takes a grind and a hand trick.");
+    expect(second.words).toBe("Ride on: you take 11 and spend 1 Grip. Your hand tricks hold off the closing-in hit: Dead Hang, 4 more hanging, 6 in all. Decay takes a grind and a hand trick.");
   });
 
   it("promise 4: what Dead Hang held lands when she rides without hand tricks leading, and the button says so", () => {
@@ -404,7 +404,7 @@ describe("the view carries the line as the screen shows it", () => {
     expect(v.grip).toBe(t.grip);
     expect(v.closing).toEqual({ turns: 1, next: 4, anyway: false });
     expect(v.held).toBe(2);
-    expect(v.spot).toEqual({ shape: "floor", kinds: ["spin"], ultimate: false, bonus: true, bare: false, counts: true, trick: null });
+    expect(v.spot).toEqual({ shape: "floor", kinds: ["spin"], ultimate: false, bonus: true, bare: false, counts: true, readBy: { part: false, card: false }, trick: null });
     // T7-penance-sum: the view carries the tricks she has played this turn.
     expect(v.tricksThisTurn).toBe(2);
     expect(v.skate).toBeNull();

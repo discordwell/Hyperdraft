@@ -1,7 +1,7 @@
 // Where all that lies on the chart of an act lies, and she at each of its stops: reckoned without a page, so that a loop can ask it of every stop of many charts.
 
 import type { SeenStop } from "../rules/observe.ts";
-import type { StopKind } from "../rules/types.ts";
+import type { Difficulty, StopKind } from "../rules/types.ts";
 import type { At, Laid } from "./orbit.ts";
 import { ROOM } from "./orbit.ts";
 import { kept, placeOf } from "./place.ts";
@@ -67,10 +67,10 @@ export const cityRects = (act: number | undefined, size: Size, l: Layout): reado
 const SIGN = { desk: { px: 18, w: 25, h: 11, off: 5 }, phone: { px: 13, w: 18, h: 8, off: 2 } } as const;
 export type Signed = Rect & { readonly icon: NonNullable<ReturnType<typeof asksOf>>["icon"]; readonly n: number; readonly px: number };
 /** Which stops ask for something that the first hands do not have. It stands under the stop from the first step of the act, so that one can choose a way by it (asked for so, 2026-12-24); where another stop is in the way there, a little to one side, or above. Its place is kept when she has been there, though it is drawn no more, or a face beside it would move. */
-export function signsOf(stops: readonly SeenStop[], spots: ReadonlyMap<string, At>, phone: boolean): ReadonlyMap<string, Signed> {
+export function signsOf(stops: readonly SeenStop[], spots: ReadonlyMap<string, At>, phone: boolean, difficulty: Difficulty): ReadonlyMap<string, Signed> {
   const { px, w, h, off } = SIGN[phone ? "phone" : "desk"], halfOf = (s: SeenStop): readonly [w: number, h: number] => { const [a, b] = markOf(s.kind, 0, phone); return [a / 2, b / 2]; };
   return new Map(stops.flatMap((s) => {
-    const at = spots.get(s.id), asks = s.foes.map((f) => asksOf(f.id)).find((x) => x !== null) ?? null;
+    const at = spots.get(s.id), asks = s.foes.map((f) => asksOf(f.id, difficulty)).find((x) => x !== null) ?? null;
     if (at === undefined || asks === null) return [];
     const low = halfOf(s)[1] + off + h, places = [[0, low], [w, low], [-w, low], [0, -low], [w, -low], [-w, -low]].map(([x = 0, y = 0]) => ({ x: at.x + x, y: at.y + y }));
     const free = places.find((c) => !stops.some((x) => { const p = spots.get(x.id), [a, b] = halfOf(x); return p !== undefined && x.id !== s.id && Math.abs(p.x - c.x) < a + w && Math.abs(p.y - c.y) < b + h; })) ?? places[0]!;
@@ -106,13 +106,13 @@ function facesOf(stops: readonly SeenStop[], spots: ReadonlyMap<string, At>, way
   return out;
 }
 /** The stops, the ways between them, the ships beside them, and what lies behind: the same from the act's first day to its last, but for the ships. */
-export function charted(act: number, stops: readonly SeenStop[], size: Size, l: Layout) {
+export function charted(act: number, stops: readonly SeenStop[], size: Size, l: Layout, difficulty: Difficulty) {
   const drawnOf = drawnIn(stops), city = cityRects(act, size, l);
   const place = placeOf(act, l);
   const spots = new Map(stops.map((s) => [s.id, { x: l.x + s.x * l.w, y: l.y + s.y * l.h }]));
   const between = stops.flatMap((s) => s.lanes.filter((x) => s.id < x.to).map((x) => ({ a: s.id, b: x.to, days: x.days })));
   const ways = grow(spots, between, ROOM[l.phone ? "phone" : "desk"]);
-  const signs = signsOf(stops, spots, l.phone), faces = facesOf(stops, spots, ways, [...city, ...signs.values()], size, l), wide = faceWide(l.phone) / 2 + 2;
+  const signs = signsOf(stops, spots, l.phone, difficulty), faces = facesOf(stops, spots, ways, [...city, ...signs.values()], size, l), wide = faceWide(l.phone) / 2 + 2;
   const edged = stops.map((s) => ({ id: s.id, at: spots.get(s.id) ?? { x: 0, y: 0 }, edge: badgeEdge(s.kind, drawnOf(s).length, l.phone) }));
   const moored = moor(stops.flatMap((s, i) => { const n = drawnOf(s).length, e = edged[i]; return n === 0 || e === undefined ? [] : [{ ...e, n, wide: shipsWide(s.kind, n, l.phone) }]; }), {
     stops: edged, ways, scale: l.phone ? 0.6 : 1, page: { x0: 8, x1: size.w - 8, y0: l.bar + 10, y1: size.h - (l.phone ? 6 : l.strip + 4) },

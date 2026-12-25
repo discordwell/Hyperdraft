@@ -133,8 +133,8 @@ function phonePlates(fittings: readonly Plate[], room: number, sizes: readonly n
   for (const px of sizes) for (let w = 204; w <= 330; w += 6) if (at(w, px).free >= 0) return at(w, px);
   return at(330, sizes.at(-1)!);
 }
-/** The least a card's words are read at on a phone's shelf: narrower, the row scrolls; and the least it stands over the fittings, which else stand beside it. */
-const PHONE_CARD = { w: 112, h: 148 } as const;
+/** The least a card's words are read at on a phone's shelf: narrower, the row scrolls; and the least it stands over the fittings, which else stand beside it. `larger`: under it no fitting's words grow, for the cards' own would fall (ticket.tsx `PICTURE_LARGER`). */
+const PHONE_CARD = { w: 112, h: 148, larger: 170 } as const;
 
 function phoneShop(box: DesignBox, cards: number, fittings: readonly Plate[], tx: TextPx): ShopLay {
   const near = nearOf(box);
@@ -159,8 +159,9 @@ function phoneShop(box: DesignBox, cards: number, fittings: readonly Plate[], tx
   const needs = (px: number): number => Math.max(PLATE_LEAST, ...fittings.map((f) => plateNeeds(f, across, px, PLATE.phone, PLATE.phone.column, nameOver(px))));
   for (const px of sizes) {
     const tall = fittings.length === 0 ? 0 : needs(px);
-    const ch = Math.min(236, foot - tall - tag - top);
-    if (ch < PHONE_CARD.h || fits < PHONE_CARD.w - 4) continue;
+    // A larger price first takes the 3 px that part it from the plates.
+    const ch = Math.min(236, foot - tall - Math.max(24, tag - 3) - top);
+    if (ch < (px > drawn[0]! ? PHONE_CARD.larger : PHONE_CARD.h) || fits < PHONE_CARD.w - 4) continue;
     const y = foot - tall;
     return { ...laid(row(Math.min(150, fits), ch), ch), rolls: null, fittings: fittings.map((_, i) => ({ r: { x: x0 + i * (across + PLATES), y, w: across, h: tall }, ...onPlate(tall, PLATE.phone, PLATE.phone.column, nameOver(px), px, price) })) };
   }

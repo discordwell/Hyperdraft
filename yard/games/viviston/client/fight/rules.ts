@@ -4,6 +4,7 @@
 import { ARMS } from "../../content/arms.ts";
 import { CARDS, PARTS } from "../../content/cards.ts";
 import { KINDS } from "../../content/foes.ts";
+import { glassOn, lastOfRow } from "../../content/foes/glasshouse.ts";
 import { book, tongue } from "../../content/game.ts";
 import { PEOPLE } from "../../content/people.ts";
 import { shortOf } from "../../content/shorts.ts";
@@ -367,6 +368,10 @@ export const rules: Rules = {
     icons.push(...rules.owes(Number(foe.memo?.["blood"] ?? 0)));
     return { icons, words: words.length === 0 ? null : [...new Set(words)].join(" ") };
   },
+  returns(f, id) {
+    const it = (f.comes ?? []).find((q) => q.again === id);
+    return it === undefined ? null : { icon: "comes", of: it.kind, dots: it.in, apart: true, says: `It breaks, and is back whole ${it.in === 1 ? "next turn" : `in ${it.in} turns`}.` };
+  },
   gets: getsIn,
   blunt(f, foe, a) {
     if (a === undefined) return KINDS[foe.kind]?.blunt ?? false;
@@ -386,6 +391,10 @@ export const rules: Rules = {
   },
   pieces: (f, foe) => { const k = KINDS[foe.kind]; return k === undefined ? null : piecesOf(f.hard === true && foe.memo?.["blood"] === undefined ? onHard(k) : k, { ...foe, lost: foe.lost ?? 0 }); },
   haulers: (kind) => { const k = KINDS[kind], n = (k?.n as Record<string, number> | undefined)?.["hands"]; return k?.bars === 1 && n !== undefined ? n : null; },
+  glass(f, foe) {
+    const s = state(f), fall = (kindIn(door.known, s, foe.kind, foe.memo?.["blood"])?.n as Record<string, number> | undefined)?.["fall"] ?? 0; if (fall === 0 || !lastOfRow(foe.hull)) return null;
+    const n = glassOn({ s }, { weak: s.foes.find((x) => x.id === foe.id)?.weak ?? 0 }, fall); return { icon: "edge", n, dots: 1, says: `When this pane breaks, the glass of its row falls on every bay next turn: ${n} each, caught or not.` };
+  },
   means(f, foe, icon, a) {
     const own = (): string => lineIn(f, foe).split(/(?<=[.!?])\s+/)[0] ?? "";
     switch (icon) {

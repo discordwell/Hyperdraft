@@ -253,6 +253,10 @@ export const SEAM = {
 } as const;
 export const END = {
   won: "Delivered", lost: "Lost",
+  /** How far she got, as the mark of the run says it. */
+  where: (act: number, day: number): string => `on day ${day}, in ${amid(CHART.act[act - 1] ?? "")}`,
+  /** The button that keeps the run in this browser; once it is kept, the way to its page; and where the browser has no room (asked for so, 2026-12-24). */
+  keep: { keep: "Keep this run", open: "Open this run", file: "Save as a file" },
   /** Under her small picture. */
   before: "As you set out",
   /** 2026-12-22: "it does not say how near it was, which is what I want to know most". */ lostLine: (who: string, near: { readonly left: number; readonly of: number; readonly ships?: true } | null): string => `Against ${amid(who)}.${near === null ? "" : near.ships ? ` It had ${near.left} of ${near.of} ships left.` : ` It had ${near.left} of ${near.of} left.`}`,

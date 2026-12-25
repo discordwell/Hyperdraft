@@ -37,10 +37,12 @@ const LEAST = 0.8;
 
 /** Where what it strikes with leaves it, from the middle of its foot: shares of its width, the way it goes, and of its height. */
 const MOUTHS: Readonly<Record<string, readonly [number, number]>> = {
-  "enemy/milk_train": [0.3, 0.45],
+  // Out of the splash its picture shows.
+  "enemy/milk_train": [0.4, 0.55],
   "enemy/hangman": [0.445, 0.19],
   "enemy/hangmans_widow": [0.42, 0.24],
-  "enemy/mail_engine": [0.38, 0.45],
+  // The burst at its plough.
+  "enemy/mail_engine": [0.424, 0.1],
   "enemy/company_town": [0.43, 0.932],
   // The one its front house stood before.
   "enemy/company_town_two": [-0.02, 0.95],
@@ -51,10 +53,20 @@ const MOUTHS: Readonly<Record<string, readonly [number, number]>> = {
   // The weight goes off his mallet.
   "enemy/medicine_show": [0.6, 0.27],
   "enemy/rail_gang": [0.353, 0.282],
-  "enemy/turntable": [0.4, 0.6],
-  "enemy/slag_ladle": [0.42, 0.72],
-  "enemy/gun_car": [0.42, 0.72],
-  "enemy/cold_front": [0.2, 0.48],
+  // The end of the plank its man swings round, and the hole in the sack its crane lets go of.
+  "enemy/turntable": [0.434, 0.286],
+  "enemy/mail_van": [0.7, 0.34],
+  // The end of the slag its picture shows out of the lip.
+  "enemy/slag_ladle": [0.73, 0.3],
+  // Before the first of the parcels its picture shows out of the gun.
+  "enemy/gun_car": [0.677, 0.825],
+  // The block out of the tongs.
+  "enemy/cold_front": [0.447, 0.376],
+  // The end of the plate it rolls out.
+  "enemy/model_two": [0.655, 0.355],
+  // The bell, brought down on the ground, and the stamp.
+  "enemy/chair": [0.68, 0.1],
+  "enemy/town_model": [0.25, 0.08],
   // The point of his fork, held out.
   "enemy/devil_table": [0.149, 1.016],
 };
@@ -123,7 +135,7 @@ export class Drives {
     d.stopped = [...d.stopped, stops];
     this.drives.set(f.id, d);
     const throws = flings ?? throwsOf(f.art);
-    if (o.first && flings !== "kitchens" && !afloat(f.art)) this.brakes(throws === "steam", from, sets, dir, at, k);
+    if (o.first && flings !== "kitchens" && !afloat(f.art)) this.brakes(throws === "steam" || throws === "milk", from, sets, dir, at, k);
     if (throws === "kitchens") return;
     if (throws === "stabs") return this.stabs(lands, pace, mouth, o.to, k);
     if (throws === "hook") return this.casts(f.id, lands, pace, dir, { ...o, ink: LINES[f.art] ?? DRAW.steel });

@@ -104,7 +104,7 @@ export type Thing = {
  * `blunt`: the blow is of the other kind than its ship's are, for one that strikes with the weapon of another.
  * `counts`: its number says how many there are of something on the board, and neither the difficulty nor the siege makes it another one (asked for so, 2026-12-23).
  */
-export type Act = { readonly counts?: true; readonly blunt?: boolean; readonly t: string; readonly rib?: number | null; readonly n?: number; readonly id?: string; readonly of?: string; readonly most?: number; readonly in?: number; readonly if?: string; readonly always?: boolean };
+export type Act = { readonly counts?: true; readonly blunt?: boolean; readonly t: string; readonly rib?: number | null; readonly n?: number; readonly id?: string; readonly of?: string; readonly most?: number; readonly in?: number; readonly if?: string; readonly always?: boolean; /** It is `always` for as long as another ship says so, and no longer (the Adjutant on Hard). */ readonly ordered?: true };
 
 export type Foe = {
   readonly id: string;
@@ -162,7 +162,7 @@ export type Did = { readonly verb: "grab" | "pass" | "throw" | "strike" | "drop"
 export type Now = { let: number; threw: number; /** What was thrown weighed so much, added up. */ flung?: number; slip: number; broke: number; closed: number; /** What her wounds got smaller by, added up. */ knit?: number; wounded: number; bled: number };
 
 /** A ship that is still to come. `in`: with the how manieth turn from now; `slot`: the place kept for it. `blood`: it comes back, and what it cost her in this run is on top of its hull. `sent`: another ship lets it out (`comesIn`), and it waits for that however many turns go by. */
-export type Coming = { readonly kind: string; readonly in: number; readonly slot: number; readonly blood?: number; /** Its first blow in each turn is so much harder than it was. */ readonly harder?: number; readonly sent?: true; /** Its blow lands in the turn it comes, however many it takes otherwise (`Arrives`). */ readonly ready?: true };
+export type Coming = { readonly kind: string; readonly in: number; readonly slot: number; readonly blood?: number; /** Its first blow in each turn is so much harder than it was. */ readonly harder?: number; readonly sent?: true; /** Its blow lands in the turn it comes, however many it takes otherwise (`Arrives`). */ readonly ready?: true; /** It broke, and is back whole (`rises`): the id it had. */ readonly again?: string };
 
 export type State = {
   readonly group: string;
@@ -516,6 +516,11 @@ export type FoeHooks<N = Numbers> = {
   letGo?(c: C, f: SeenFoe, n: N, a: Hand, l: Let): void;
   /** Something was thrown at it, or it was thrown. */
   threw?(c: C, f: SeenFoe, n: N, t: Throw): void;
+  /**
+   * It breaks: with the how manieth turn from now it is back, whole. 0, or without this hook: it stays broken. One that comes back leaves no wreck, and nothing
+   * happens that goes by the breaking of a ship: it would be a mine, and a reason to stay in a fight that is won (asked for so, 2026-12-24).
+   */
+  rises?(c: C, f: SeenFoe, n: N): number;
   /** It broke. */
   broke?(c: C, f: SeenFoe, n: N, what: Broken): void;
   /** Another foe, or a thing, broke. */
@@ -612,7 +617,7 @@ export type FoeOf<N> = {
   /** What it asks for that the first hands do not have, for the chart to say before she gets there: an icon (look/icons.ts) and its number (asked for so, 2026-12-24). */
   readonly asks?: { readonly icon: "catch" | "thick"; readonly n: number };
   /** What is otherwise about it on Hard, where the end of a run asks more of whoever knows the game (`onHard`; asked for so, 2026-12-24). What is left out is as on Regular; `plan`, `does` and `on` stand whole in the place of its own. A ship that comes back is without all of it (`kindIn`). */
-  readonly hard?: { readonly text?: string; readonly hull?: number; readonly pull?: number; readonly n?: Partial<N>; readonly pieces?: number; /** The same in half a sentence, for the wiki, where no more than a number or its pieces are otherwise; the pieces are said there anyway. */ readonly says?: string } & Partial<Pick<FoeOf<N>, "plan" | "does" | "on">>;
+  readonly hard?: { readonly text?: string; readonly hull?: number; readonly pull?: number; readonly n?: Partial<N>; readonly pieces?: number } & Partial<Pick<FoeOf<N>, "plan" | "does" | "on">>;
   /** Who is locked up in it: a person's id. */
   readonly frees?: string;
   /** The fight is won though it is not broken. */
@@ -764,6 +769,8 @@ export interface C {
   swallow(a: Hand, f: SeenFoe): void;
   /** Whoever is still to come, by its slot, is there with the how manieth turn from now. */
   comesIn(slot: number, turns: number, harder?: number): void;
+  /** The one that was to be back at this place (`rises`) stays broken after all: only now does it leave its wreck, and has broken. */
+  staysBroken(slot: number): void;
   /** It takes this thing, out of a hand too, or off her back. */
   seize(f: SeenFoe, x: SeenThing): void;
   /** What it has taken drifts. */
