@@ -8,6 +8,7 @@ import { noir } from "@yard/content-noir";
 import { describeEnemy, describePattern, foeHealth, foeOrder, healthMet, movesAhead, pickOdds, sameOnHard, traitLines } from "../src/behaviour.ts";
 import type { Called } from "../src/behaviour.ts";
 import { describeWaves, foesOf } from "../src/cases.ts";
+import { noirArt } from "../src/game.ts";
 import { actionChips } from "../src/intents.ts";
 import { calledIn } from "../src/made/called.ts";
 import { foesSaid } from "../src/plan/words.ts";
@@ -54,6 +55,16 @@ it("says once what three moves or more do in the same words, and gives no figure
   // 2026-12-25, Moult's Stag, whose throw takes as much as the Shell you wear: its sign said 0.
   expect([[], ["its own"]].map((flags) => actionChips(noir.content, { ...move("A"), effect: [{ op: "attack", amount: 0, times: 1, flags }] })[0]!.n)).toEqual(["0", ""]);
   expect([["Bite", "Bite 8"], ["Tear", "Tear 4x2"], ["Howl", "Howl: gains 2 Rise"], ["Reload", "Reload"]].map(([name, text]) => moveDoes(name!, text!))).toEqual(["8 damage", "4 damage twice", "gains 2 Rise", "does nothing"]);
+});
+
+// 2026-12-25: five pages drew the pencil of a rewritten step where the move only empties it, and the five in Five Chairs, who
+// get up from the chair they lie in, came in by a door.
+it("draws a move with the sign the fight draws it with, also where a step is only emptied and where he himself gets up", () => {
+  const signs = new Set(Object.values(noir.content.enemies).flatMap((e) => e.pattern.actions.flatMap((a) => a.effect.flatMap((op) => {
+    const sign = actionChips(noir.content, { ...a, effect: [op] }).map((c) => noirArt.partGlyph(c.part))[0];
+    return op.op === "summon" ? [`${op.inPlace === true ? "gets up" : "comes in"}: ${sign}`] : op.op === "rewriteStep" ? [`${"grow" in op.to && op.to.back !== undefined ? "empties" : "rewrites"}: ${sign}`] : [];
+  }))));
+  expect([...signs].sort()).toEqual(["comes in: arrive", "empties: emptied", "gets up: rises", "rewrites: rewrite"]);
 });
 
 // 2026-12-21: a spider's move that only a fight's script sets was on no page; 2026-12-22, four foes had an old move, kept for
