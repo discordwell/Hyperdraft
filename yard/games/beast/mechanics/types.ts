@@ -1233,7 +1233,7 @@ export type CageTuning = {
   readonly bigLoud: number;
   /** The first hand holds a quiet Block card when the deck has one (2.2, promise 13). */
   readonly firstHandBlock: boolean;
-  /** The Biscuit Tin's Hype at a fight's start; The Bullhorn's Loud more; The Stick of Chalk's Fright; Ring Light's Hype; Crowd Pleaser's Hype; Doorstop's door price (3.1, 3.2, 8.4). */
+  /** The Tickle Monster's Hype at a fight's start; The Bullhorn's Loud more; The Stick of Chalk's Fright; Ring Light's Hype; Crowd Pleaser's Hype; Doorstop's door price (3.1, 3.2, 8.4). */
   readonly tin: number;
   readonly bullhorn: number;
   readonly chalk: number;

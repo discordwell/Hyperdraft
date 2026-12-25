@@ -184,7 +184,7 @@ export type PushTold = (by: TrophyKey | "cage_match" | "rule", n: number) => voi
  * called for a family that leaves it out, so a family that builds nothing changes nothing.
  */
 export type Points = {
-  /** A fight starts (the cage's `init`, after its empty cage): Creepy Doll, Toolbox, Old Boombox, The Tally Wall, Studio Audience. `block`: the run's cells before this fight. */
+  /** A fight starts (the cage's `init`, after its empty cage): Josie the Half-Cat, Toolbox, Eric's Toy, The Tally Wall, Studio Audience. `block`: the run's cells before this fight. */
   readonly init?: (p: PointCtx & { readonly block: readonly Cell[] }) => void;
   /** A turn starts (rules.ts `turnStartRules`, after the cage's own): the turn's counters back to none, Teleprompter, Echo Chamber, Live Stream, Night Shift. */
   readonly turnStart?: (p: PointCtx & { readonly turn: number }) => void;
@@ -244,7 +244,7 @@ export type Points = {
   readonly ran?: (p: PointCtx & { readonly th: ThingView }) => void;
   /** A thing's push in the cage, its panic in it: Velvet Rope, Clown Car, The Seeker's Lamp's and Found Footage's prices. `halved`: a thing in there with it makes it push half as hard. `told`: hears what each adds or takes, for the page's sum. Returns the push. */
   readonly push?: (p: FoldCtx & { readonly th: ThingView; readonly halved: boolean; readonly push: number; readonly told?: PushTold }) => number;
-  /** How many heads a thing counts as in the cage (a door's heads, a cell's, a dare's, every heads reader): Special Guest, Collector's Shelf. Returns the heads. */
+  /** How many heads a thing counts as in the cage (a door's heads, a cell's, a dare's, every heads reader): Special Guest, Lord Blackwood. Returns the heads. */
   readonly heads?: (p: FoldCtx & { readonly th: ThingView; readonly heads: number }) => number;
   /** The heads in the cage as a card counts them, `n` as they are (Lean In Hard, Head Count): Tally Counter. Returns the count. */
   readonly headsRead?: (p: FoldCtx & { readonly n: number }) => number;

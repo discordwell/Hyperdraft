@@ -35,7 +35,7 @@ import { asleepIn } from "./deals.ts";
 /** Basis points: tuning numbers read as shares of 10000. */
 const BPS = 10000;
 
-/** A fight's cage as it starts (13.1 `init`): no bars, no one in it, Hype at `hype` (The Biscuit Tin), nothing down; `written` things in the fight. */
+/** A fight's cage as it starts (13.1 `init`): no bars, no one in it, Hype at `hype` (The Tickle Monster), nothing down; `written` things in the fight. */
 export function emptyCage(written: number, hype: number): CageState {
   return {
     bars: 0,
@@ -521,7 +521,7 @@ export const ownLoud = (s: CageState, printed: number): number => Math.max(print
  * Loud 3 or more (B2), and once more for each count of Louder! this turn (B3: "for the rest of this turn"), its own
  * card's Loud among them. The counts add and never multiply (2026-12-22, the cards round's critic: two Louder!+ made a
  * Scream in the Dark+ land 63 and an Echo+ after it 318). It lands on everything not shut in, once more on a Jumpy thing for each Jumpy on it wherever it stands
- * (B7), once more in the cage under Feedback Loop, and not in the cage under Earplugs. Every loud card adds the number on its
+ * (B7), once more in the cage under The Loud Hawk, and not in the cage under Earplugs. Every loud card adds the number on its
  * speaker to the turn's Loud, once however often it lands (2026-12-24: only a Loud of 3 or more did, as it landed, and a
  * first-time player held Stage Dive a whole run for its bare 4).
  * Party Popper draws on every card whose Loud is `popperLoud` or more (B8: no first; promise 25: no rule fires on a count
@@ -562,7 +562,7 @@ function noise(s: CageState, port: CagePort, printed: number, ctx: RuleCtx): { r
 
 /**
  * A noise lands on everything not shut in: once more on a Jumpy thing for each Jumpy on it, once more in the cage
- * under Feedback Loop (its price), not in a cage that does not hear it (`cageHears`), and as each thing's own rule hears it (cage/foes; 2026-12-22). `rough`: the part of it that may panic a thing;
+ * under The Loud Hawk (its price), not in a cage that does not hear it (`cageHears`), and as each thing's own rule hears it (cage/foes; 2026-12-22). `rough`: the part of it that may panic a thing;
  * the rest frightens it as far as its nerve; what its own rule or another's adds as it hears it is of the same kind. `each`: the Loud it lands with each time. `stray`: it is no card's own. `but`: who does not hear it, the one that makes it. Returns who heard it, by uid.
  */
 function landNoise(s: CageState, port: CagePort, ctx: RuleCtx, { landed, rough, each = landed, stray = false, but }: { readonly landed: number; readonly rough: number; readonly each?: number; readonly stray?: boolean; readonly but?: number }): readonly number[] {
@@ -1337,12 +1337,12 @@ export function endOfTurn(s: CageState, port: CagePort, payload: DoorPayload, ct
  * stacks sized again from its new intent.
  */
 export function turnStartRules(s: CageState, port: CagePort, ctx: RuleCtx, turn: number): void {
-  // The Biscuit Tin's Hype, set as the fight starts, is said as its first turn starts (T5 r7, looker-screen S2).
+  // The Tickle Monster's Hype, set as the fight starts, is said as its first turn starts (T5 r7, looker-screen S2).
   if (turn === 1 && ctx.r.biscuit && s.hype > 0) port.emit("tinHype", s.hype);
   s.noise = 0;
   s.louder = 0;
   s.megaphone = 0;
-  // Clipboard's cards come before the first deal. Regression (2026-12-24): Extra! Extra! did not count them.
+  // The Eye Pods's cards come before the first deal. Regression (2026-12-24): Extra! Extra! did not count them.
   s.drawn = turn === 1 ? port.handSize() : 0;
   delete s.tookNow;
   s.popperCount = 0;

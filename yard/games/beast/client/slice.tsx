@@ -258,7 +258,7 @@ export function lostIn(step: Pick<Committed<Shape>, "before" | "after" | "ended"
 
 /**
  * The room just won, with what a cue after its fight healed him: a trophy's heal, told on the page of what the fight
- * paid. Regression (seen in Act 2, 2026-12-23): the Snack Bag healed 4 behind the lockers, where no health is drawn, so
+ * paid. Regression (seen in Act 2, 2026-12-23): the Never-Ending Pizza Box healed 4 behind the lockers, where no health is drawn, so
  * the heal was heard and never seen.
  */
 export function healedWon(won: WonRoom, d: Pick<Delivered<BeastEvent>, "cue">, view: View | undefined): WonRoom {

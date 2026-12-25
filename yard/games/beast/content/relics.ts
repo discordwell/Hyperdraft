@@ -6,27 +6,34 @@
 // `trophies`; who builds each is content/pool/skeleton.ts `TROPHIES[key].builder`), the probe's thirteen by the cage
 // itself and the dare's by the dare. So `engine.text-from-data` holds every trophy's words to its numbers.
 //
-// Four act through core's own passives and nothing reads them by id: Snack Bag (heal after a fight won), Clipboard (draw as
-// a fight starts), Sticky Note (core `endOfTurnKeep`) and Reading Glasses (core `economy` `studyUpgrades`). Every other
+// Four act through core's own passives and nothing reads them by id: Never-Ending Pizza Box (heal after a fight won), The Eye Pods (draw as
+// a fight starts), Butler's Hand Bell (core `endOfTurnKeep`) and Reading Glasses (core `economy` `studyUpgrades`). Every other
 // trophy's passives are empty: the cage and the dare read it by its id at the point its rule names. The numbers the cage's
 // trophies of P-trophies act on are `TROPHY_NUMBERS`, carried on each relic as its `mech` (core `RelicDef.mech`), and
 // mechanics/cage/trophies.ts acts and words from the same table.
 //
 // Rarity (synthesis 6): 17 common, 19 uncommon, 12 rare, 10 boss (offered three at a time after a boss, never dropped or
-// sold: core `relicPool`; A3 r2 adds Feedback Loop, and its referee's G2 Everything Must Go); the Shop's own (`fence`): none until ask A3-run-trophies lands (Bent Coin, Spare Pillow).
+// sold: core `relicPool`; A3 r2 adds The Loud Hawk, and its referee's G2 Everything Must Go); the Shop's own (`fence`): none until ask A3-run-trophies lands (Bent Coin, Spare Pillow).
 
 import type { ActNo, Passives, RelicDef, RelicRarity } from "../../../packages/core/src/index.ts";
 import type { TrophyKey } from "../mechanics/types.ts";
 import { TROPHY_KEYS } from "../mechanics/types.ts";
 import { trophyId } from "./keys.ts";
 
-/** A trophy's name and rarity: the chassis's three, a boss's, or the Shop's own (`fence`: sold, never dropped); and the acts it is met in, where that is not every one. */
-export type Trophy = { readonly name: string; readonly rarity: RelicRarity; readonly acts?: readonly ActNo[] };
+/**
+ * A trophy's name and rarity: the chassis's three, a boss's, or the Shop's own (`fence`: sold, never dropped); and the acts it is met in, where that is not every one.
+ *
+ * 2026-12-25, the owner: "also for artifacts it would be cool to make some of them SCPs! Like Loud Hawk probably could replace one of the
+ * loudness artifacts!" Such a one has its `number`, the `line` its page in the wiki says of it, and where it is a foe as well, that
+ * foe's id (`scp`). "*because* SCPs are, generally, one-of-a-kind we're simply having gameplay reflect this without shoving it in the
+ * player's face!": nothing on the page points at any of the three.
+ */
+export type Trophy = { readonly name: string; readonly rarity: RelicRarity; readonly acts?: readonly ActNo[]; readonly number?: string; readonly line?: string; readonly scp?: string };
 
 /**
  * The second half of a pair that breaks the game (2026-12-23, the coordinator: such a pair stays as strong as it is, and
  * "the two halves are met in different acts"). Act 1 has the first halves: Funhouse Mirror, Double or Nothing, Whistle and The
- * Padded Cage, Broken Heater, Gift Bag and Duct Tape. test/trophy-plain.test.ts keeps the pairs apart.
+ * Padded Cage, Broken Heater, Patchwork Bear and Duct Tape. test/trophy-plain.test.ts keeps the pairs apart.
  */
 const FROM_ACT_2: readonly ActNo[] = [2, 3];
 /** Everything Must Go is half of two: with Duct Tape, and with The Prize Wheel, itself met from Act 2 on. */
@@ -35,21 +42,21 @@ const IN_ACT_3: readonly ActNo[] = [3];
 export const TROPHIES: Readonly<Record<TrophyKey, Trophy>> = {
   // ---- common (17) ----
   chalk: { name: "The Stick of Chalk", rarity: "common" },
-  biscuit: { name: "The Biscuit Tin", rarity: "common" },
+  biscuit: { name: "The Tickle Monster", rarity: "common", number: "SCP-999", line: "It hugs whoever looks sad. Keep it off the cola." },
   ring_light: { name: "Ring Light", rarity: "common" },
   stunt_mat: { name: "Stunt Mat", rarity: "common" },
-  boombox: { name: "Old Boombox", rarity: "common" },
-  creepy_doll: { name: "Creepy Doll", rarity: "common" },
+  boombox: { name: "Eric's Toy", rarity: "common", number: "SCP-066", line: "It wants Eric. Everybody else gets Beethoven, very loud." },
+  creepy_doll: { name: "Josie the Half-Cat", rarity: "common", number: "SCP-529", line: "The front half of a cat. She walks as if nothing's missing." },
   bedtime: { name: "Broken Heater", rarity: "common" },
   glow_stick: { name: "Ice Pack", rarity: "common" },
   clicker: { name: "Tally Counter", rarity: "common" },
   toolbox: { name: "Toolbox", rarity: "common" },
   hard_hat: { name: "Hard Hat", rarity: "common" },
   poker_chip: { name: "Poker Chip", rarity: "common" },
-  gift_bag: { name: "Gift Bag", rarity: "common" },
+  gift_bag: { name: "Patchwork Bear", rarity: "common", number: "SCP-2295", line: "It mends people with whatever cloth is lying about, or with itself." },
   donation_box: { name: "Donation Box", rarity: "common" },
-  snack_bag: { name: "Snack Bag", rarity: "common" },
-  clipboard: { name: "Clipboard", rarity: "common" },
+  snack_bag: { name: "Never-Ending Pizza Box", rarity: "common", number: "SCP-458", line: "Whoever holds it gets their favourite pizza. It never runs out." },
+  clipboard: { name: "The Eye Pods", rarity: "common", number: "SCP-131", line: "They never blink and they can't brake. They've decided they're yours." },
   night_vision: { name: "Icicles", rarity: "common" },
   // ---- uncommon (19) ----
   indoor: { name: "Indoor Voice", rarity: "uncommon" },
@@ -71,7 +78,7 @@ export const TROPHIES: Readonly<Record<TrophyKey, Trophy>> = {
   gaffer: { name: "Duct Tape", rarity: "uncommon" },
   tally_wall: { name: "The Tally Wall", rarity: "uncommon" },
   prop_box: { name: "Prop Box", rarity: "uncommon" },
-  sticky_note: { name: "Sticky Note", rarity: "uncommon" },
+  sticky_note: { name: "Butler's Hand Bell", rarity: "uncommon", number: "SCP-662", line: "Ring it and Mr. Deeds comes round the corner. He'll hold that." },
   // ---- rare (12) ----
   earplugs: { name: "Earplugs", rarity: "rare" },
   mixed_bag: { name: "Mixed Bag", rarity: "rare" },
@@ -80,7 +87,7 @@ export const TROPHIES: Readonly<Record<TrophyKey, Trophy>> = {
   echo_chamber: { name: "Echo Chamber", rarity: "rare" },
   night_light: { name: "Night Light", rarity: "rare" },
   blackout: { name: "Blackout Curtains", rarity: "rare", acts: FROM_ACT_2 },
-  collector_shelf: { name: "Collector's Shelf", rarity: "rare", acts: FROM_ACT_2 },
+  collector_shelf: { name: "Lord Blackwood", rarity: "rare", acts: FROM_ACT_2, number: "SCP-1867", line: "A sea slug who collects things. Don't tell him he's a slug." },
   prize_wheel: { name: "The Prize Wheel", rarity: "rare", acts: FROM_ACT_2 },
   // A3 r2 referee (G2): the Giveaway's maker trophy.
   must_go: { name: "Everything Must Go", rarity: "rare", acts: IN_ACT_3 },
@@ -98,7 +105,7 @@ export const TROPHIES: Readonly<Record<TrophyKey, Trophy>> = {
   found_footage: { name: "Found Footage", rarity: "boss" },
   clearance: { name: "Clearance Sale", rarity: "boss" },
   // A3 r2 (judge-bold B19; L21: a relic that takes a limit off the defining mechanic so a player can go all in).
-  feedback_loop: { name: "Feedback Loop", rarity: "boss" },
+  feedback_loop: { name: "The Loud Hawk", rarity: "boss", number: "SCP-4384", line: "The thunder comes out of the bird. There's only one.", scp: "beast_a2_hawk" },
 };
 
 /**
@@ -187,7 +194,7 @@ export const TROPHY_NUMBERS = {
   /** Shoulder Pads: its price, the health more a held door costs; it gives Block equal to the health the hold cost. */
   late_checkout: { price: 2 },
   /**
-   * Feedback Loop (A3 r2, judge-bold B19): a turn's Loud, all of it, lands again as the next turn starts; its price, every
+   * The Loud Hawk (A3 r2, judge-bold B19): a turn's Loud, all of it, lands again as the next turn starts; its price, every
    * Loud lands twice in the cage. 2026-12-24: it carried the count from turn to turn, unseen, and the count never fell.
    */
   feedback_loop: { againBps: 10000 },
@@ -266,7 +273,7 @@ export const PLAIN = {
 /** The trophies that make a turn's Loud land again as the next turn starts: each by its own share (mechanics/cage/trophies.ts). */
 export const LOUD_AGAIN = ["echo_chamber", "feedback_loop"] as const;
 
-/** Snack Bag, Clipboard, Sticky Note and Reading Glasses act through core (synthesis 6, "core"): their passives, their numbers. */
+/** Never-Ending Pizza Box, The Eye Pods, Butler's Hand Bell and Reading Glasses act through core (synthesis 6, "core"): their passives, their numbers. */
 export const TROPHY_PASSIVES: Partial<Readonly<Record<TrophyKey, Passives>>> = {
   // A fight won heals 4: health carries from fight to fight (content/index.ts `healAfterCase` is none).
   snack_bag: { triggers: [{ on: "caseClosed", when: null, effect: [{ op: "heal", amount: 4 }] }], statics: [] },
@@ -283,8 +290,11 @@ const NO_PASSIVES: Passives = { triggers: [], statics: [] };
 /** The relic a trophy makes: `beast_<key>`, its name and rarity, its passives where core acts it, its numbers as `mech`. */
 export function relicDefOf(k: TrophyKey): RelicDef {
   const mech = (TROPHY_NUMBERS as Partial<Readonly<Record<TrophyKey, Readonly<Record<string, number>>>>>)[k];
-  const { name, rarity, acts } = TROPHIES[k];
-  return { id: trophyId(k), name, rarity, ...(acts === undefined ? {} : { acts }), passives: TROPHY_PASSIVES[k] ?? NO_PASSIVES, ...(mech === undefined ? {} : { mech }) };
+  const { name, rarity, ...own } = TROPHIES[k];
+  // 2026-12-25, the owner, BRIEF 5.164: "SCP trophies should be unique". One that is an SCP is offered once a run, taken or left, and met
+  // as the trophy it is not met as the foe, nor the other way round (core `RelicDef.is`): the foe's kind where it is one, else its number.
+  const is = own.scp ?? own.number;
+  return { id: trophyId(k), name, rarity, ...own, ...(is === undefined ? {} : { is }), passives: TROPHY_PASSIVES[k] ?? NO_PASSIVES, ...(mech === undefined ? {} : { mech }) };
 }
 
 /** Every trophy, in types.ts's order (the probe's fifteen first, then the pool's). */
@@ -296,7 +306,7 @@ export const RELICS: readonly RelicDef[] = TROPHY_KEYS.map(relicDefOf);
  * cards he starts with, for a player whose three held Icicles found it "does nothing at all with starting
  * cards" (test/nan-first.test.ts plays each of the ten with the starting deck). The same day: plain, useful things,
  * "none of them half of a pair". Funhouse Mirror and Folding Fence, which make more of every other head, left it for the
- * Biscuit Tin and the Stunt Mat.
+ * Tickle Monster and the Stunt Mat.
  */
 export const LOCKER_TEN: readonly TrophyKey[] = ["creepy_doll", "toolbox", "snack_bag", "clipboard", "biscuit", "stunt_mat", "sticky_note", "padlock", "spare_key", "chalk"];
 
@@ -305,7 +315,7 @@ export const LOCKER_DRAWS = 3;
 
 /**
  * Those of the ten that act in every fight of any deck: one is in every opening (core `FirstChoice.sureRelics`). 2026-12-22,
- * the coordinator: "at least one must do something with the first deck". The Biscuit Tin and the Stunt Mat do too;
+ * the coordinator: "at least one must do something with the first deck". The Tickle Monster and the Stunt Mat do too;
  * the other four act where a fight gives them the chance: bars to spare, a door held, a door shut, a card kept.
  */
 export const LOCKER_SURE: readonly TrophyKey[] = ["creepy_doll", "toolbox", "snack_bag", "clipboard"];

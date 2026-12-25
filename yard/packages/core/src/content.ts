@@ -200,6 +200,13 @@ export type RelicDef = {
    * often as it comes.
    */
   readonly is?: string;
+  /**
+   * What the pack's own pages say of a relic with a story of its own (Everybody Back In's trophies that are SCPs): its number, the
+   * line said of it, and the foe it is as well. Core reads none of them.
+   */
+  readonly number?: string;
+  readonly line?: string;
+  readonly scp?: string;
 };
 
 /**

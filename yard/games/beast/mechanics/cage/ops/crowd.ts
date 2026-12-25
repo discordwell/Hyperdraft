@@ -25,10 +25,10 @@
 //   money for every n it still needs once the card is aimed at it (rules.ts `walkPrice`). One that something keeps waiting, or
 //   that asks for more than he has, stays out and is paid nothing.
 // - Trophies: Velvet Rope (a guest pushes half), Funhouse Mirror (each thing that runs in after another in a turn is a guest;
-//   2026-12-22: only what Everybody Back In ran in was, a card 15 runs of 100 are offered in Act 1), Collector's Shelf
+//   2026-12-22: only what Everybody Back In ran in was, a card 15 runs of 100 are offered in Act 1), Lord Blackwood
 //   (each guest two more heads, not one), Clown Car (things push a quarter less; a held door costs twice). Their numbers
 //   are `CROWD_TROPHIES`, read by their rules and their words alike (TT-0.3). 2026-12-23: the first thing to run in each
-//   turn is held by Velvet Rope as a guest is, and Collector's Shelf pays for each kind of thing shut in first (plain.ts).
+//   turn is held by Velvet Rope as a guest is, and Lord Blackwood pays for each kind of thing shut in first (plain.ts).
 //
 // What this file imports from the cage's other files (rules.ts, value.ts, port.ts, words.ts) it calls only inside a
 // function, never as the file loads: those files load the registry, which loads this file (ops/family.ts).
@@ -91,7 +91,7 @@ export const stampedeNow = (s: CageState): number => s.fam?.crowd?.stampede ?? 0
 export const CROWD_TROPHIES = {
   /** Velvet Rope: a Special Guest pushes this share of its push, in percent. */
   velvetRope: 50,
-  /** Collector's Shelf: the heads each Special Guest counts (one without it). */
+  /** Lord Blackwood: the heads each Special Guest counts (one without it). */
   shelf: 2,
   /** Clown Car: the share less every thing pushes in the cage, in percent, and how many times its price a held door costs. */
   clownCar: 25,
@@ -99,10 +99,10 @@ export const CROWD_TROPHIES = {
 } as const;
 const T = CROWD_TROPHIES;
 
-/** The title of a guest's chip: what n of the mark make it count as under the trophies held (Collector's Shelf). */
+/** The title of a guest's chip: what n of the mark make it count as under the trophies held (Lord Blackwood). */
 export const guestTitle = (n: number, r: Trophies): string => `Counts as ${1 + n * (r.collector_shelf ? T.shelf : 1)} in the cage`;
 
-/** The heads each Special Guest counts: one, or Collector's Shelf's. */
+/** The heads each Special Guest counts: one, or Lord Blackwood's. */
 const perGuest = (ctx: RuleCtx): number => (ctx.r.collector_shelf ? T.shelf : 1);
 
 /**
@@ -342,7 +342,7 @@ function text(ev: PoolCardEv, k: number, q: Quantity, who: Who, said: Said): str
   const num = q(() => "");
   const lead = who === "a thing" ? "pick a thing: " : "";
   switch (ev) {
-    // A3 r2 (TT-4): under Collector's Shelf each Special Guest counts its heads.
+    // A3 r2 (TT-4): under Lord Blackwood each Special Guest counts its heads.
     case "guest":
       return `${who} counts as ${1 + (said.held.has("collector_shelf") ? T.shelf : 1)} in the cage`;
     case "blockByHeads":
