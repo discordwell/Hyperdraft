@@ -6,8 +6,8 @@
 import type { HTMLAttributes } from "react";
 import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
 import { beatOf } from "./seam.ts";
-import type { Snapshot } from "./store.ts";
-import { useSnap, useStore } from "./context.tsx";
+import type { Snapshot, Store } from "./store.ts";
+import { StoreContext, useSnap, useStore } from "./context.tsx";
 import type { Ask, Frame, FormResult } from "../layout/screens.ts";
 import { AskLayer, DesignBox, useFrame } from "./frame.tsx";
 import { useLater } from "./later.tsx";
@@ -77,6 +77,7 @@ export function Screen(props: { readonly frame: Frame }) {
   const onFight = inFight || (snap.screen === "reward" && fought.current && (run === null || !seen));
   fought.current = onFight;
   const lies = useLiesUnder(onFight, snap.screen === "reward");
+  const paid = usePaid();
   // A fight's place comes first and by itself: its picture and the fight's code together would halve the line between them.
   const [placeHere, setPlaceHere] = useState(false);
   const fight = useLater(FIGHT, onFight ? placeHere : snap.screen !== "title");
@@ -99,6 +100,13 @@ export function Screen(props: { readonly frame: Frame }) {
         </div>
       )}
       {!onFight && <Page frame={frame} run={run} />}
+      {!onFight && paid !== null && run !== null && (
+        <div key="paid" className="paid" data-over={paid.over ? "true" : undefined} aria-hidden={paid.over ? true : undefined} inert={paid.over}>
+          <StoreContext.Provider value={paid.store}>
+            <run.Reward frame={frame} />
+          </StoreContext.Provider>
+        </div>
+      )}
     </>
   );
 }
@@ -119,7 +127,31 @@ function useLiesUnder(onFight: boolean, paid: boolean): boolean {
   return now.lies && paid;
 }
 
-/** Every page but the fight's own. */
+/** How long the file a case was paid from still lies over the page after it, ms at Normal: shut, it goes off the table (run/style.ts `.paid`). */
+const FILE_GOES = 260;
+
+/** The store as it stood at `at`, for a page that is left and still seen. */
+const stoodAt = (store: Store, at: Snapshot): Store => Object.create(store, { getSnapshot: { value: () => at } }) as Store;
+
+/** The page of what a case paid: live while it is his, and then for as long as its file takes to go, as it last stood, over the page he has come to. */
+function usePaid(): { readonly store: Store; readonly over: boolean } | null {
+  const store = useStore();
+  const snap = useSnap();
+  const here = snap.screen === "reward";
+  const last = useRef<Snapshot | null>(null);
+  if (here) last.current = snap;
+  const [was, setWas] = useState<{ readonly here: boolean; readonly left: Store | null }>({ here, left: null });
+  const now = was.here === here ? was : { here, left: !here && snap.screen === "board" && last.current !== null && paced(1) > 0 ? stoodAt(store, last.current) : null };
+  if (now !== was) setWas(now);
+  useEffect(() => {
+    if (now.left === null) return;
+    const t = setTimeout(() => setWas((w) => ({ ...w, left: null })), paced(FILE_GOES));
+    return () => clearTimeout(t);
+  }, [now.left]);
+  return here ? { store, over: false } : now.left !== null && snap.screen === "board" ? { store: now.left, over: true } : null;
+}
+
+/** Every page but the fight's own, and what a case paid (`usePaid`). */
 function Page(props: { readonly frame: Frame; readonly run: ReturnType<typeof BETWEEN.got> }) {
   const snap = useSnap();
   const { frame, run } = props;
@@ -131,7 +163,7 @@ function Page(props: { readonly frame: Frame; readonly run: ReturnType<typeof BE
     case "board":
       return <run.Hub frame={frame} />;
     case "reward":
-      return <run.Reward frame={frame} />;
+      return null;
     case "fence":
       return <run.Fence frame={frame} />;
     case "study":
