@@ -5,7 +5,7 @@ They are measured with Hard on both seats:
     python scripts/yardstick.py cats hard
 
 which gives each deck's share, the table of pairings and the cards Hard never played. The lists were set with Hard on both seats on run seeds 201 to 210 and confirmed on run seeds
-2 to 6 (CATS-10's report). `tests/test_cats_decks.py` checks that each is legal and plays a whole game.
+2 to 6 (CATS-10's report).
 
 Archetypes
 ==========

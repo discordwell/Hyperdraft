@@ -18,7 +18,7 @@ import { useGameStore } from '../stores/gameStore';
 /** Where `/game/:id` leads for a match of each game: its old board, or, where that is gone, to a page that is there. */
 const LEADS: Record<string, string> = {
   mtg: '/game/m1', hearthstone: '/game/m1', cats: '/game/m1', clankers: '/game/m1', pokemon: '/game/m1/pkm', minecraft: '/game/m1/mc',
-  yugioh: '/draft/yugioh', depths: '/spectate/m1', scp: '/',
+  yugioh: '/draft/yugioh', depths: '/spectate/m1', finance: '/spectate/m1', scp: '/',
 };
 
 interface Seen { kind: string; viewer: string; state: GameState }
@@ -76,11 +76,12 @@ it.each(Object.keys(LEADS))('an old match of %s opens and goes on to its end, an
     [/\/m1\/replay/, { game_id: 'm1', winner: null, total_turns: 1, frames: [frame] }]];
   await shows(await open('/spectate/m1'), middle!.state);
   await shows(await open('/replay/m1'), middle!.state);
+  await shows(await open('/replay/match/m1'), middle!.state); // where the list of replays leads
 });
 
 it.each([
   ['/replays', 'Replay'], ['/watch/live', 'Now running'], ['/m/m1', 'Copy link'], ['/deckbuilder', 'Deckbuilder'], ['/deckbuilder/minecraft', 'Deckbuilder'],
-  ['/pokemon-gatherer', 'Gatherer'], ['/scp-cards', 'SCP'], ['/rules-diff', 'Rules diff'], ['/admin/training', 'Admin'],
+  ['/pokemon-gatherer', 'Gatherer'], ['/scp-cards', 'SCP'], ['/cards/scp', 'SCP'], ['/rules-diff', 'Rules diff'], ['/admin/training', 'Admin'],
 ])('%s opens, with nothing on the server that answers', async (address, word) => {
   const page = await open(address);
   await waitFor(() => expect(page.textContent).toContain(word));

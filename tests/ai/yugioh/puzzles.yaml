@@ -64,8 +64,7 @@ positions:
           deck: dragon_beatdown
           spells_traps: [{card: Bottomless Trap Hole, label: bottomless}, {card: Mirror Force, label: mirror}]
           hand: [Luster Dragon]
-    # Bottomless Trap Hole needs a target since YGO-5, so the engine refuses it here
-    # (tests/test_yugioh_server_path.py::test_bottomless_trap_hole_at_a_face_down_monster_is_refused).
+    # Bottomless Trap Hole needs a target since YGO-5, so the engine refuses it here.
     avoid:
       - {kind: activate_trap, source: mirror}
 
@@ -119,7 +118,7 @@ positions:
           monsters: [{card: Luster Dragon}]
           spells_traps: [{card: Sakuretsu Armor, label: sakuretsu}]
           hand: [Masked Dragon]
-    guarded: tests/test_yugioh_server_path.py::test_sakuretsu_armor_with_no_attacker_is_refused
+    guarded: true  # the engine refuses it
     avoid:
       - {kind: activate_trap, source: sakuretsu}
 
@@ -145,7 +144,7 @@ positions:
           lp: 6400
           spells_traps: [{card: Magic Cylinder, label: cylinder}]
           hand: [Stealth Bird]
-    guarded: tests/test_yugioh_legal_actions.py::test_magic_cylinder_with_no_attacker_is_refused_and_not_listed
+    guarded: true  # the engine refuses it
     avoid:
       - {kind: activate_trap, source: cylinder}
 

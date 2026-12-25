@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import type { Address, AnyEntry, Marked, Pic as PicKey, Turn, TurnSign } from "../../../../wiki/src/entries.ts";
+import type { Address, AnyEntry, Ask, Marked, Pic as PicKey, Turn, TurnSign } from "../../../../wiki/src/entries.ts";
 export declare const cls: (...names: readonly (string | false | null | undefined)[]) => string;
 export declare function Plain(props: {
     readonly text: string;
@@ -27,6 +27,7 @@ export declare function Pic(props: {
     readonly fit?: "cover" | "contain";
     readonly alt?: string;
     readonly className?: string;
+    readonly nth?: number;
 }): import("react/jsx-runtime").JSX.Element;
 export declare function Wide(props: {
     readonly pic: PicKey;
@@ -115,6 +116,12 @@ export declare const Head: (props: {
 }) => import("react/jsx-runtime").JSX.Element;
 export declare function HardSwitch(): import("react/jsx-runtime").JSX.Element;
 export declare function Copy(): import("react/jsx-runtime").JSX.Element;
+export declare function Now(props: {
+    readonly ask: string;
+}): import("react/jsx-runtime").JSX.Element | null;
+export declare const SmallAsk: ({ ask }: {
+    readonly ask: Ask;
+}) => import("react/jsx-runtime").JSX.Element;
 export declare function SmallAsks(props: {
     readonly on: string;
     readonly title?: string;
@@ -147,6 +154,7 @@ export declare function few(text: string, most?: number): string;
 export declare function useShut(): (x: AnyEntry | null | undefined) => "act" | "met" | null;
 export declare function Row(props: {
     readonly to: string;
+    readonly way?: string | undefined;
     readonly n?: number | undefined;
     readonly on?: boolean;
     readonly apart?: string | undefined;

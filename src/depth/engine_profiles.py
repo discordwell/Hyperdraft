@@ -553,7 +553,3 @@ def get_profile(name: str) -> EngineProfile:
             f"Unknown engine profile: {name!r}. Known: {sorted(_PROFILES)}"
         )
     return _PROFILES[key]
-
-
-def list_profiles() -> list[str]:
-    return sorted(_PROFILES)

@@ -494,6 +494,8 @@ body:has(.t-covered) .scp-wakes i, body:has(.scp-fore[data-shut]) .scp-wakes i {
 .scp-card-n span { display: inline-flex; align-items: center; gap: .08em; }
 .scp-card-n .scp-sign { font-size: .95em; translate: 0 -.06em; }
 .scp-card-n .scp-use { gap: .1em; }
+.t-wiki :is(.scp-use, .scp-mark, .scp-when) { display: inline-flex; align-items: center; gap: .1em; } /* on a card of the wiki too the number stands beside its sign */
+.t-wiki .scp-use { margin-right: .5em; }
 :is(.scp-card-n, .t-wiki) .scp-when { font-size: .72em; gap: 0; opacity: .78; } /* when it happens: small, before what happens */
 .scp-use > i { font-style: normal; font-weight: 500; opacity: .5; }
 .scp-mark[data-is=heat] { color: #d0163a; }

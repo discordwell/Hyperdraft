@@ -85,9 +85,6 @@ function standsOn(page: HTMLElement, [el]: readonly Element[]): { x: number; y: 
   return right - x < 4 || foot - y < 4 ? null : { x: (x - at.left) / k, y: (y - at.top) / k, w: (right - x) / k, h: (foot - y) / k };
 }
 
-/** The frame says "Turn 4" over the list; a Day or a Round has no such line there (`dress.css`). */
-const TURN = /^Turn (\d+)$/;
-
 export default function Over({ game, trail, walk, table, page }: {
   game: GameModule; trail: readonly Step[]; walk: Pick<Walk, 'on' | 'back' | 'out'>; table: RefObject<HTMLElement>; page: { current: () => OnPage };
 }) {
@@ -98,14 +95,14 @@ export default function Over({ game, trail, walk, table, page }: {
     if (!under || !entries) return [NOTHING_LIT, entries];
     const { turn, things: points, heaps, whys } = page.current(), things = litOf(points, entries), { entries: known, reasons } = reasonsOf(whys, entries);
     return [{
-      ...NOTHING_LIT, things, at: stands('table', room), fight: { id: game.id, turn: Number(TURN.exec(turn)?.[1] ?? 0) },
+      ...NOTHING_LIT, things, at: stands('table', room), fight: turn ? { id: game.id, turn: 0, says: turn } : null, // the number is asked for only by foes that go by a book
       piles: heaps.map(({ name, cards }) => ({ name, things: cards.flatMap((wiki) => entryAt(entries, wiki) ?? []).map((to) => ({ to })) })),
       stands: () => things.map((t) => t.parts.reduce<ReturnType<typeof standsOn>>((found, part) => found ?? standsOn(under, part), null)),
       reasons,
     }, known];
   }, [game, entries, room, table, page]);
   return (
-    <div className="t-table t-wiki" data-game={game.id} data-page="wiki" data-turn={lit.fight?.turn || undefined} style={{ ...(game.theme as CSSProperties), '--hole': `${hole(room)}px` } as CSSProperties}>
+    <div className="t-table t-wiki" data-game={game.id} data-page="wiki" style={{ ...(game.theme as CSSProperties), '--hole': `${hole(room)}px` } as CSSProperties}>
       {known && <Book game={game} entries={known} trail={trail} walk={walk} lit={lit} room={room} />}
       {loaded.state === 'failed' && <NotThere again={loaded.again} out={walk.out} />}
     </div>

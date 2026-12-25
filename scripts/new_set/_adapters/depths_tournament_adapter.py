@@ -66,7 +66,7 @@ def _flagship_for_label(label: str) -> CardDefinition:
 
 
 # =============================================================================
-# Decision tracker (reused / inlined from tests/test_depths_smoke.py)
+# Decision tracker (as in scripts/play/depths_demo.py)
 # =============================================================================
 # Agent 4 (AI adapter) returns dataclass instances; Agent 3 (turn manager)
 # expects dicts with `action_type` key. Convert at the boundary or every

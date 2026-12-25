@@ -293,18 +293,6 @@ class DepthsTurnManager(TurnManager):
         """Untap → Resupply → Recon (draw 1)."""
         return A.dive(game, player_id)
 
-    async def phase_maneuver(self, game, player_id: str) -> list[Event]:
-        """Pre-combat main, on its own: the seat's moves until it ends the phase."""
-        return await self._phase(game, player_id, A.MANEUVER)
-
-    async def phase_engagement(self, game, player_id: str) -> list[Event]:
-        """Combat, on its own: Declare → Detect → Intercept → Damage."""
-        return await self._phase(game, player_id, A.ENGAGEMENT)
-
-    async def phase_regroup(self, game, player_id: str) -> list[Event]:
-        """Post-combat main, on its own: same loop as maneuver."""
-        return await self._phase(game, player_id, A.REGROUP)
-
     async def phase_surface(self, game, player_id: str) -> list[Event]:
         """End of turn, on its own: discard, sonar decay, EOT modifier sweep."""
         return await self._phase(game, player_id, A.SURFACE)
