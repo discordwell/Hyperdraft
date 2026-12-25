@@ -31,7 +31,7 @@ import { reportOf } from "./told-report.ts";
 import type { StateRead } from "./told-report.ts";
 import { Seen, readPage, toldPage } from "./told-page.ts";
 import { type Stands, chooseStands, keptStands } from "./told-states.ts";
-import { Interface, triedLines } from "./told-text.ts";
+import { Interface, OwnInterface, triedLines } from "./told-text.ts";
 import { CACHE, openPage } from "./touch-state.ts";
 
 const { values: v } = parseArgs({ options: { game: { type: "string" }, out: { type: "string" }, states: { type: "string", default: "50" }, text: { type: "string" }, again: { type: "boolean", default: false }, plant: { type: "string" }, pages: { type: "string", default: "2" }, told: { type: "string" } } });
@@ -56,15 +56,17 @@ const { stands, runs, won, missing }: Stands = await (async () => {
 say(`${stands.length} states out of ${runs} runs (${since()})`);
 
 // The text first: it takes seconds, and a game whose session does not start says so before a browser is opened.
-const text = new Interface({ tree: v.text ?? m.root, at: join(kept, v.text === undefined ? "sessions" : "sessions-other"), game: pack, id: m.id });
-const coreAt = (i: number) => {
-  const at = coreIn(e, stands[i]!.state);
-  if (at === null) throw new Error(`${m.id} has rules of its own: its session is not asked by this yet`);
-  return at;
+const asked = { tree: v.text ?? m.root, at: join(kept, v.text === undefined ? "sessions" : "sessions-other"), id: m.id };
+const text = m.rules === "own" ? null : new Interface({ ...asked, game: pack });
+const own = m.rules === "own" ? new OwnInterface(asked) : null;
+const coreAt = (i: number) => coreIn(e, stands[i]!.state);
+const show = (i: number): Promise<string> => {
+  const core = coreAt(i), s = stands[i]!;
+  return own !== null ? own.show(name(i), e.pack === undefined ? s.state : e.pack.state(s.state), s.seed) : text!.show(name(i), core!);
 };
 const name = (i: number): string => `a${i.toString(16)}`;
 const texts: string[] = [];
-for (let i = 0; i < stands.length; i += 4) texts.push(...(await Promise.all(stands.slice(i, i + 4).map((_, k) => text.show(name(i + k), coreAt(i + k))))));
+for (let i = 0; i < stands.length; i += 4) texts.push(...(await Promise.all(stands.slice(i, i + 4).map((_, k) => show(i + k)))));
 say(`the interface was asked about each (${since()})`);
 
 // Another reader reads another thing: what it read is kept by what it was, too.
@@ -107,13 +109,15 @@ for (const [i, s] of stands.entries()) {
   // Of two foes of one name the text says which: its own lines have the names that its acts and answers go by.
   const listed = [...texts[i]!.matchAll(/^ +([^:\n(]+): \w+ (\d+)\/\d+(?:, \w+ (\d+))?/gm)].map((x) => ({ name: x[1]!, hp: Number(x[2]), block: Number(x[3] ?? 0) }));
   const ask = async (key: string | null): Promise<readonly string[] | null> => {
-    const said = await text.tried(name(i), core, key);
-    return said === null ? null : triedLines(said, core.run.hp, listed);
+    const said = text === null || core === null ? null : await text.tried(name(i), core, key);
+    return said === null ? null : triedLines(said, core!.run.hp, listed);
   };
   const tried = await Promise.all(page.foretold.map((f) => ask(f.key)));
-  reads.push({ name: s.name, how: `seed ${s.seed}, after ${s.after} acts${s.healed ? ", its hero healed on the way" : ""}`, text: texts[i]!, page, tried, ends: (page.kind === "fight" ? await ask(null) : null) ?? [], foes: core.screen.screen === "encounter" ? Object.fromEntries(core.screen.enc.enemies.map((x) => [`e${x.uid}`, pack.content.enemies[x.enemy]?.name ?? ""])) : {}, view: e.observe(s.state) });
+  reads.push({ name: s.name, how: `seed ${s.seed}, after ${s.after} acts${s.healed ? ", its hero healed on the way" : ""}`, text: texts[i]!, page, tried, ends: (page.kind === "fight" ? await ask(null) : null) ?? [], foes: core?.screen.screen === "encounter" ? Object.fromEntries(core.screen.enc.enemies.map((x) => [`e${x.uid}`, pack.content.enemies[x.enemy]?.name ?? ""])) : {}, view: e.observe(s.state) });
 }
-const w = wordsOf(pack);
+const w = m.rules === "own" ? {} as Partial<ReturnType<typeof wordsOf>> : wordsOf(pack);
+/** The names of a kind of thing; a game with rules of its own has them in no one place. */
+const namesOf = (of: "cards" | "relics" | "enemies"): ReadonlySet<string> => new Set(m.rules === "own" ? [] : Object.values(pack.content[of]).map((x) => x.name.toLowerCase()));
 const report = reportOf({
   id: m.id,
   title: m.title,
@@ -123,7 +127,7 @@ const report = reportOf({
   runs,
   won,
   missing,
-  names: { cards: new Set(Object.values(pack.content.cards).map((c) => c.name.toLowerCase())), relics: new Set(Object.values(pack.content.relics).map((r) => r.name.toLowerCase())), foes: new Set(Object.values(pack.content.enemies).map((x) => x.name.toLowerCase())), hero: (w.hero ?? "").toLowerCase() },
+  names: { cards: namesOf("cards"), relics: namesOf("relics"), foes: namesOf("enemies"), hero: (w.hero ?? "").toLowerCase() },
   same: [["health", w.heroHealth ?? "health"], ["gold", w.money ?? "gold"], ["relic", w.relic ?? "relic"], ["energy", (w.energy ?? "energy").split(" ").at(-1)!]].map(([a, b]) => [a!, b!] as const),
   plant: v.plant === undefined ? [] : readFileSync(v.plant, "utf8").split("\n").filter((l) => l.trim() !== ""),
 });

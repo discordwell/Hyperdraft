@@ -11,9 +11,9 @@ import { stateHash } from "../packages/players/src/hash.ts";
 import { actionNames } from "../packages/protocol/src/index.ts";
 
 /** One command of a session, and what it printed. */
-function run(tree: string, args: readonly string[], env: Readonly<Record<string, string>>): Promise<string> {
+function run(tree: string, args: readonly string[], env: Readonly<Record<string, string>>, bin = "session.ts"): Promise<string> {
   return new Promise((done, fail) => {
-    const p = spawn(process.execPath, [join(tree, "yard/packages/players/bin/session.ts"), ...args], { stdio: ["ignore", "pipe", "pipe"], env: { ...process.env, ...env } });
+    const p = spawn(process.execPath, [join(tree, "yard/packages/players/bin", bin), ...args], { stdio: ["ignore", "pipe", "pipe"], env: { ...process.env, ...env } });
     let out = "";
     let err = "";
     p.stdout.on("data", (d) => (out += d));
@@ -61,6 +61,35 @@ export class Interface {
   async tried(name: string, state: GameState, key: string | null): Promise<string | null> {
     const listed = actionNames(observe(this.game, state)).find((n) => (key === null ? n.legal.action.t === "endTurn" : n.legal.key === key));
     return listed === undefined ? null : run(this.tree, ["try", listed.name, "--dir", join(this.at, name)], this.env);
+  }
+}
+
+/** The sessions of the games with rules of their own that keep a run as it stands, and may so be put at any state. */
+const OWN: Readonly<Record<string, string>> = { broadside: "broadside-session.ts" };
+
+/** The same for a game with rules of its own. It has no `try`: what its page foretells is looked for in what it shows. */
+export class OwnInterface {
+  private readonly o: { readonly tree: string; readonly at: string; readonly id: string };
+  private readonly bin: string;
+  constructor(o: { readonly tree: string; readonly at: string; readonly id: string }) {
+    this.o = o;
+    const bin = OWN[o.id];
+    if (bin === undefined) throw new Error(`${o.id} has rules of its own, and no session that can be put at a state`);
+    this.bin = bin;
+  }
+  /** `state`: the run as the game's own rules hold it. */
+  async show(name: string, state: unknown, seed: number): Promise<string> {
+    const { at, tree, id } = this.o, dir = join(at, name), hidden = join(at, "hidden", name), meta = { game: id, difficulty: "regular" };
+    rmSync(dir, { recursive: true, force: true });
+    mkdirSync(hidden, { recursive: true });
+    mkdirSync(dir, { recursive: true });
+    const plain = JSON.parse(JSON.stringify(state)) as unknown;
+    writeFileSync(join(hidden, "session.json"), JSON.stringify({ ...meta, seed }));
+    writeFileSync(join(hidden, "state.json"), JSON.stringify({ run: plain, base: plain, keys: [] }));
+    writeFileSync(join(dir, "session.json"), JSON.stringify({ ...meta, kept: name }));
+    // One line that leads to the state, by its hash: the session would begin the run anew without it.
+    writeFileSync(join(dir, "log.jsonl"), `${JSON.stringify({ line: 1, key: "", words: "", happened: [], after: stateHash(plain as GameState) })}\n`);
+    return run(tree, ["show", "--all", "--dir", dir], { YARD_SESSIONS: join(at, "hidden") }, this.bin);
   }
 }
 

@@ -35,6 +35,9 @@ export function nameOf(e: E, s: S, content: unknown): string {
     const c = caseDef(content as Parameters<typeof caseDef>[0], screen.enc.caseId);
     return `act ${run.act} fight ${c.tier} ${c.name} turn ${screen.enc.turn}`;
   }
+  // Ponderous keeps its place as a word and counts its acts from nought.
+  const word = s as { readonly act?: number; readonly place?: unknown; readonly fight?: { readonly turn?: number } | null };
+  if (typeof word.place === "string") return [`act ${(word.act ?? 0) + 1}`, word.place, word.place === "fight" && word.fight?.turn !== undefined ? `turn ${word.fight.turn}` : ""].filter((x) => x !== "").join(" ");
   const o = s as Own;
   const place = o.place ?? {};
   const asks = o.asks?.[0]?.ask;

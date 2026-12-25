@@ -35,12 +35,12 @@ const HEADS: Readonly<Record<Kind, string>> = {
   book: "A foe's own page, a press on it away",
 };
 
-type Item = Fact & { readonly kind: Kind; readonly title: string; readonly state: number; /** The part of the page behind a press that it stands in. */ readonly part?: string | null; /** What a card costs: read off the head of its line. */ readonly cost?: string; /** The name of a sign and no sentence of it. */ readonly name?: true };
+type Item = Fact & { readonly kind: Kind; readonly title: string; readonly state: number; /** The part of the page behind a press that it stands in. */ readonly part?: string | null; /** What a card costs: read off the head of its line. */ readonly cost?: string; /** The name of a sign and no sentence of it. */ readonly name?: true; /** A number the page draws for what will be: told wherever it stands in what `try` says. */ readonly alone?: string };
 /** One sentence that is lacking, whatever its numbers and names are, with all it was said of. */
 type Gap = { readonly kind: Kind; readonly mask: string; readonly titles: Map<string, string>; readonly texts: Set<string>; readonly near: string | null; readonly missing: readonly string[]; readonly states: Set<number> };
 
 const plainName = (s: string): string => s.replace(/[\u2060\u200b]/g, "").replace(/\s+/g, " ").trim().toLowerCase();
-const has = (names: ReadonlySet<string>, title: string): boolean => names.has(plainName(title).replace(/\+$/, "").trim());
+const has = (names: ReadonlySet<string>, title: string): boolean => names.has(plainName(title).replace(/\++$/, "").trim());
 
 /** The key that does what is written beside it. */
 const KEY = /^\p{Lu}$/u;
@@ -56,7 +56,7 @@ const bare = (l: string): boolean => /^[^\p{L}]*$/u.test(l);
 
 /** The card a title is of: its own name, or what an act does with it ("Take Night Shift"). */
 function cardOf(title: string, names: Names): string | null {
-  const t = plainName(title).replace(/ for \d+(?: \p{L}+)?$/u, "").replace(/\+$/, "").trim();
+  const t = plainName(title).replace(/ for \d+(?: \p{L}+)?$/u, "").replace(/\++$/, "").trim();
   if (names.cards.has(t)) return t;
   return [...names.cards].filter((n) => t.endsWith(` ${n}`)).sort((a, b) => b.length - a.length)[0] ?? null;
 }
@@ -70,7 +70,13 @@ function factsOf(r: StateRead, state: number, names: Names, openers: ReadonlySet
   const fight = r.page.kind === "fight";
   const foeOf = (figure: string | null): string | null => (figure === null ? null : (r.foes[figure] ?? null));
   let behind: string | null = null;
-  const put = (kind: Kind, title: string, text: string, o: Partial<Item> = {}): void => void out.push({ kind, title, text, state, part: behind, when: "any", of: null, under: title, ...o });
+  // Which of several foes of one name it is, is no number of anything.
+  const called = Object.values(r.foes).sort((a, b) => b.length - a.length).map((n) => n.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"));
+  const nth = called.length === 0 ? null : new RegExp(`\\b(${called.join("|")}) \\d\\b(?! of| \\/)`, "g");
+  const put = (kind: Kind, title: string, said: string, o: Partial<Item> = {}): void => {
+    const text = nth === null ? said : said.replace(nth, "$1");
+    out.push({ kind, title, text, state, part: behind, when: "any", of: null, under: title, ...o });
+  };
   const kindOf = (figure: string | null, title: string, part: string | null): readonly [Kind, string | null] => {
     const foe = foeOf(figure) ?? (figure === null ? (Object.values(r.foes).find((n) => plainName(n) === plainName(title)) ?? null) : null);
     return [part !== null || !fight ? "page" : foe !== null ? "foe" : figure !== null ? "hero" : "fight", foe];
@@ -88,7 +94,7 @@ function factsOf(r: StateRead, state: number, names: Names, openers: ReadonlySet
       const cut = lines.findIndex((l) => /^upgraded$/i.test(l));
       const own = cut < 0 ? lines : lines.slice(0, cut), better = cut < 0 ? [] : lines.slice(cut + 1);
       const held = fight && part === null && b.stands.region !== "in-play";
-      const plain = (l: string): boolean => !bare(l) && plainName(l).replace(/\+$/, "").trim() !== name;
+      const plain = (l: string): boolean => !bare(l) && plainName(l).replace(/\++$/, "").trim() !== name;
       for (const s of own.filter((l) => plain(l) && !/^no further upgrade/i.test(l)).flatMap(sentencesOf)) put("thing", name, s, { when: held ? "now" : "any", of: name });
       for (const s of better.filter(plain).flatMap(sentencesOf)) put("better", name, s, { of: `${name}+` });
       return;
@@ -113,7 +119,7 @@ function factsOf(r: StateRead, state: number, names: Names, openers: ReadonlySet
       const name = [...names.cards].filter((n) => plainName(rest).startsWith(n)).sort((a, b) => b.length - a.length)[0];
       if (name === undefined) return sentencesOf(s.text).forEach((x) => put(fight ? "fight" : "page", part ?? "drawn on the page", x, { when: whenOf(x) }));
       if (cost !== undefined && cost !== "X") put("thing", name, `${name} costs ${cost}`, { of: name, when: fight && part === null ? "now" : "any", cost });
-      if (!boxes.some((b) => cardOf(b.title, names) === name)) for (const x of sentencesOf(rest.slice(name.length).replace(/^\s*\+/, "").replace(/^\s*×\s*\d+/, ""))) put("thing", name, x, { of: name, when: fight && part === null ? "now" : "any" });
+      if (!boxes.some((b) => cardOf(b.title, names) === name)) for (const x of sentencesOf(rest.slice(name.length).replace(/^\s*\++/, "").replace(/^\s*×\s*\d+/, ""))) put("thing", name, x, { of: name, when: fight && part === null ? "now" : "any" });
       return;
     }
     // The key that plays a card of the hand stands beside it, and is the page's own.
@@ -132,6 +138,7 @@ function factsOf(r: StateRead, state: number, names: Names, openers: ReadonlySet
     const runs = s.runs.reduce<string[]>((all, x) => (/^\d+$/.test(all.at(-1) ?? "") && /^\p{Ll}+(?: \p{Ll}+)?$/u.test(x) ? [...all.slice(0, -1), `${all.at(-1)!} ${x}`] : [...all, x]), []);
     runs.forEach((run, i) => {
       if (KEY.test(run)) return;
+      if (runs[i - 1] === "→" && /^\d+$/.test(run)) return put(kind, title, `${title}: ${run}`, { when: whenOf(run), of: foe, alone: run });
       const next = runs[i + 1], card = next === undefined || !/^\d+$/.test(run) ? null : cardOf(next, names);
       if (card !== null) return put("thing", card, `${card} costs ${run}`, { of: card, cost: run });
       // Its first sentence is what the number is: "Might 13. Every hit deals ...".
@@ -236,7 +243,7 @@ const quote = (s: string, most = 240): string => `"${s.length > most ? `${s.slic
 function costTold(x: Item, units: readonly Unit[]): Answer {
   const heads = units.flatMap((u) => {
     const m = /^(?:\d+\. )?(.+?)\+?(?: #\d+)? \(([^)]*)\)/.exec(u.line);
-    return m !== null && plainName(m[1]!).replace(/\+$/, "") === x.of ? [{ cost: m[2]!, line: u.line, section: u.section }] : [];
+    return m !== null && plainName(m[1]!).replace(/\++$/, "") === x.of ? [{ cost: m[2]!, line: u.line, section: u.section }] : [];
   });
   const those = heads.filter((h) => x.when !== "now" || (h.section !== "things" && h.section !== "words"));
   const told = those.length === 0 ? heads.length > 0 || x.when !== "now" : those.some((h) => !/\d/.test(h.cost) || h.cost === x.cost);
@@ -311,7 +318,7 @@ export function reportOf(o: { readonly id: string; readonly title: string; reado
       known.add(key);
       asked++;
       if (x.part != null) says.set(partOf(x), (says.get(partOf(x)) ?? 0) + 1);
-      const a = x.cost !== undefined ? costTold(x, those) : lookFor(lasting(x) ? { ...x, when: "rule" } : x, those, weight, same);
+      const a = x.cost !== undefined ? costTold(x, those) : x.alone !== undefined && lookFor({ text: x.alone, when: "now", of: null, sign: true }, ends[i]!, weight, same).told ? { told: true, score: 0.5, missing: [], near: "what `try` says" } : lookFor(lasting(x) ? { ...x, when: "rule" } : x, those, weight, same);
       if (a.told) told.push({ score: a.score, line: `${a.score.toFixed(2)} ${r.name} | ${x.title} | ${x.text} | ${a.near ?? ""}` });
       else if (!toldSo(x.text, all, pairs.page)) missed.push({ x, a: none === undefined ? a : { ...a, near: none } });
     };
@@ -356,7 +363,7 @@ export function reportOf(o: { readonly id: string; readonly title: string; reado
   const met = new Map<string, boolean>();
   /** Whether some page read has this card at all: one in no drawer that was opened says nothing of what the page would tell of it. */
   const metCard = (line: string): boolean => {
-    const head = plainName(line.replace(/^\d+\. /, "").split(/ #\d| \(|: /)[0]!).replace(/\+$/, "");
+    const head = plainName(line.replace(/^\d+\. /, "").split(/ #\d| \(|: /)[0]!).replace(/\++$/, "");
     if (!o.names.cards.has(head) && !o.names.relics.has(head)) return true;
     if (!met.has(head)) met.set(head, seen.some((l) => l.includes(head)));
     return met.get(head)!;
@@ -485,8 +492,8 @@ export function reportOf(o: { readonly id: string; readonly title: string; reado
 
   const opened = o.reads.reduce((s, r) => s + r.page.boxes.length + r.page.parts.reduce((k, p) => k + p.boxes.length, 0), 0);
   // A thing opened in one place says in another what it says there; one that no place let open was not read.
-  const open = new Set(o.reads.flatMap((r) => [...r.page.boxes, ...r.page.parts.flatMap((p) => p.boxes)].flatMap((b) => [plainName(b.title).replace(/\+$/, ""), plainName(b.on)])));
-  const shut = o.reads.flatMap((r) => [...r.page.shut, ...r.page.parts.flatMap((p) => p.shut)]).filter((x) => !open.has(plainName(x.title).replace(/\+$/, "")));
+  const open = new Set(o.reads.flatMap((r) => [...r.page.boxes, ...r.page.parts.flatMap((p) => p.boxes)].flatMap((b) => [plainName(b.title).replace(/\++$/, ""), plainName(b.on)])));
+  const shut = o.reads.flatMap((r) => [...r.page.shut, ...r.page.parts.flatMap((p) => p.shut)]).filter((x) => !open.has(plainName(x.title).replace(/\++$/, "")));
   const shutNames = [...new Set(shut.map((x) => x.title))];
   const whole = shut.length === 0 && opened > 0;
   const text = [
