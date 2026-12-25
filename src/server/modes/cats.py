@@ -337,12 +337,6 @@ def _hidden(index: int) -> dict:
 
 # ── The board's numbers, every one from the core's own functions ────────────
 
-# ``cats_core.apply`` for a move that is only looked at, never taken. Bound once, apart from the
-# ``C.apply`` that ``_take`` calls, so a test that watches ``C.apply`` sees taken moves only
-# (``test_cats_server_core``'s ``recorded``).
-_what_if = C.apply
-
-
 def _scores(state: C.CatsState, seat: int) -> dict:
     """The seat's running score (``cats_core.score``) and each scoring pile's cap (``cats_core.cap``)."""
     s = C.score(state, seat)
@@ -395,7 +389,7 @@ def _claim_preview(state: C.CatsState, seat: int) -> Optional[dict]:
         for pile in C.PILES:
             action = C.Action(C.CLAIM_PILE, seat, pile=pile)
             reason = C.check(state, action)
-            points = None if reason else C.score(_what_if(state, action).state, seat).total - before
+            points = None if reason else C.score(C.apply(state, action).state, seat).total - before
             piles[pile] = {"points": points, "reason": reason}
         return {"piles": piles, "forced": None}
     snacks = [cid for cid in state.seats[seat].hand if state.spec(cid).kind == C.SNACK_CARD]

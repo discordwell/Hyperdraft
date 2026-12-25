@@ -35,7 +35,7 @@ export declare function Peek(props: {
     readonly level: number;
     readonly lit: LitPage;
 }): import("react/jsx-runtime").JSX.Element;
-export declare function fewTurns(w: Wiki, f: FoeEntry, hard: boolean, fight: LitPage["fight"], over: readonly TurnSign[] | null): {
+export declare function fewTurns(w: Wiki, f: FoeEntry, hard: boolean, fight: LitPage["fight"], over: readonly TurnSign[] | null, act?: number): {
     readonly turns: readonly Turn[];
     readonly now: boolean;
     readonly any: readonly Turn[];

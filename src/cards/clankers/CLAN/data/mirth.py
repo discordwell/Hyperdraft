@@ -117,7 +117,7 @@ CARDS = (
            "unless it was one itself.", on={"ally_breaks": _climbs_out}),
     # chassis
     chassis("Tinkerling", 1, 1, 1, 1),
-    chassis("Sparkbot", 1, 1, 2, 1, "When you build it, another robot of yours is ready again.", on={"build": _wake_one}),
+    chassis("Sparkbot", 1, 2, 2, 1, "When you build it, another robot of yours is ready again.", on={"build": _wake_one}),
     chassis("Whirring Initiate", 1, 1, 1, 1, "When you build it, draw a card if you have another robot.",
             on={"build": lambda s, i, r, p: C.draw(s, i, 1) if len(s.seats[i].floor) > 1 else None}),
     chassis("Linked Crawler", 2, 0, 2, 1, "+1 power for each other robot of yours.",

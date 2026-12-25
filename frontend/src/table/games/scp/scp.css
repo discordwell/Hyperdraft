@@ -290,9 +290,9 @@
 .scp[data-phone] .scp-take[data-aimed] > .scp-card { transform: translateY(calc(-3 * var(--u))) scale(1.42); }
 .scp[data-phone] .scp-take > .scp-tape { bottom: auto; top: calc(38 * var(--u)); padding: .7em 1em .62em; font-size: calc(13 * var(--u)); }
 .scp[data-phone] .scp-offer em { font-size: calc(14 * var(--u)); }
-.scp[data-phone] .scp-offers-by { left: calc(111 * var(--u)); bottom: calc(100% + 5 * var(--u)); width: calc(109 * var(--u)); height: calc(45 * var(--u)); box-sizing: border-box; translate: none; gap: calc(6 * var(--u)); padding: 0 calc(7 * var(--u)); white-space: normal; }
+.scp[data-phone] .scp-offers-by { left: calc(122 * var(--u)); bottom: calc(100% + 5 * var(--u)); width: calc(98 * var(--u)); height: calc(45 * var(--u)); box-sizing: border-box; translate: none; gap: calc(5 * var(--u)); padding: 0 calc(5 * var(--u)); white-space: normal; }
 .scp[data-phone] .scp-offers-by > span { flex: none; width: calc(22 * var(--u)); }
-.scp[data-phone] .scp-offers-by > b { font-size: calc(13.5 * var(--u)); text-wrap: balance; }
+.scp[data-phone] .scp-offers-by > b { font-size: calc(12.5 * var(--u)); text-wrap: balance; }
 .scp-water { position: absolute; left: calc(-900 * var(--u)); width: calc(3600 * var(--u)); height: calc(3 * var(--u)); margin-top: calc(-1.5 * var(--u)); background: linear-gradient(90deg, rgb(150 215 215 / .3), rgb(190 235 235 / .6) 45%, rgb(150 215 215 / .3)); pointer-events: none; }
 .scp-hand .t-hand-card:not([data-can]) { filter: brightness(.7); }
 .scp-hand .t-hand-card:is([data-can=no], :has([data-short])):not([data-raised], [data-held], [data-can=spot]) .scp-card-in { background: #aaa79e; color: #1b1a14; } /* the card is dim, its price is not: that is what is missing */

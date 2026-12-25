@@ -447,14 +447,6 @@ class YugiohTurnManager(TurnManager):
             return self._move_on(player_id)
         return attack_events
 
-    async def _run_battle_phase(self, player_id: str) -> list[Event]:
-        """Enter the Battle Phase and answer its decisions until it ends: Main Phase 2 entered, or the
-        End Phase on ``end_turn``, or the game over."""
-        events = self._enter_battle(player_id)
-        while not self._check_game_over() and self.ygo_turn_state.phase in BATTLE_PHASES:
-            events.extend(await self._battle_decision(player_id))
-        return events
-
     async def _end_decision(self, player_id: str) -> list[Event]:
         """The End Phase's discard: a person picks through one ``discard`` choice (``_ask_discards``),
         a bot seat discards its newest cards; the picks are discarded one by one."""

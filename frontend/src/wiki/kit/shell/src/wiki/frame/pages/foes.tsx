@@ -123,13 +123,17 @@ function Track(props: { readonly rows: readonly FightRow[]; readonly me: string 
   const { say } = w.e;
   // Whose page it is stands first: what it does on a turn is what one came to see.
   const lines = [...linesOf(props.rows, hard)].sort((a, b) => Number(b.row.foe === props.me) - Number(a.row.foe === props.me));
-  const n = Math.min(MOST_TURNS, Math.max(0, ...lines.map(lastTold)));
+  const last = Math.max(0, ...lines.map(lastTold)), lucky = lines.filter((l) => l.course.then !== undefined);
+  // Regression (three wolves in one fight, 2026-12-24): one of the three comes on turn 2 and each picks its moves, so the table
+  // was one turn wide, with three empty rows. It is as wide as what is luck in it needs.
+  const n = last === 0 ? 0 : Math.min(MOST_TURNS, Math.max(last, ...lucky.map((l) => lastTold(l) + LUCK_ROOM)));
   const turns = Array.from({ length: n }, (_, i) => i + 1);
-  const sum = unstopped(props.rows, hard, n);
+  // Past the last turn told, what is taken is known only where all of them go by luck.
+  const sum = unstopped(props.rows, hard, lucky.length === lines.length ? n : Math.min(n, last));
   const told = lines.some((l) => l.course.turns.some((t) => t.takes !== undefined || t.takesOther !== undefined));
   const inRow = (l: Line): boolean => l.course.then !== undefined && n - lastTold(l) >= LUCK_ROOM;
   const said = (l: Line): string => JSON.stringify([l.row.foe, l.course.then]);
-  const picked = lines.filter((l, i) => l.course.then !== undefined && !inRow(l) && lines.findIndex((x) => !inRow(x) && said(x) === said(l)) === i);
+  const picked = lucky.filter((l) => !inRow(l)).filter((l, i, all) => all.findIndex((x) => said(x) === said(l)) === i);
   return (
     <>
       {n > 0 && (
@@ -145,7 +149,7 @@ function Track(props: { readonly rows: readonly FightRow[]; readonly me: string 
             return (
               <div key={i} className={cls("wk-trow", l.row.foe === props.me && "wk-me")}>
                 <To to={`e:${l.row.foe}`} className="wk-tw">
-                  <Pic pic={`e:${l.row.foe}`} w={46} h={52} />
+                  <Pic pic={`e:${l.row.foe}`} w={46} h={52} nth={l.nth} />
                   <b>
                     {f?.name}
                     {l.of > 1 && <i>{NTH[l.nth]}</i>}
@@ -180,7 +184,7 @@ function Track(props: { readonly rows: readonly FightRow[]; readonly me: string 
             <div className="wk-tsum">
               <span>If you stop none of it</span>
               {sum.map((s, i) => (
-                <b key={i}>
+                <b key={i} className={cls(s.most > s.takes && "wk-from")}>
                   {s.most > s.takes ? `${s.takes} to ${s.most}` : s.takes > 0 ? s.takes : s.other > 0 ? "" : "–"}
                   {s.other > 0 && (
                     <i>
@@ -275,7 +279,7 @@ export function FoePage(props: { readonly id: string; readonly ask: string | nul
   const by = neighbours(w, f), at = SCENE[form];
   /** The event this fight is told as, whose choices lead into it. */
   const told = (fight?.event === undefined ? undefined : w.at.get(`v:${fight.event}`)) ?? null;
-  const beside = [...others, ...Array.from({ length: Math.max(0, twins - 1) }, () => f)].slice(0, at.others);
+  const beside = [...others.map((o) => ({ o, nth: 0 })), ...Array.from({ length: Math.max(0, twins - 1) }, (_, i) => ({ o: f, nth: i + 1 }))].slice(0, at.others);
   const step = (id: string, on: boolean) => (
     <To to={`e:${id}`} className={cls("wk-step", on ? "wk-step-on" : "wk-step-back")} title={entry(w, "e", id)?.name ?? ""}>
       <FrameSign name="on" size={form !== "desk" ? 24 : 34} />
@@ -289,9 +293,9 @@ export function FoePage(props: { readonly id: string; readonly ask: string | nul
         {by !== null && step(by.on, true)}
         <div className="wk-figs">
           <Pic pic={`e:${f.id}`} w={Math.round(at.foe * 1.25)} h={at.foe} alt={f.name} />
-          {beside.map((o, i) => (
+          {beside.map(({ o, nth }, i) => (
             <To key={i} to={`e:${o.id}`} title={o.name}>
-              <Pic pic={`e:${o.id}`} w={at.other} h={at.other} alt={o.name} />
+              <Pic pic={`e:${o.id}`} w={at.other} h={at.other} alt={o.name} nth={nth} />
             </To>
           ))}
         </div>

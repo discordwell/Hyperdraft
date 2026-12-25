@@ -1,21 +1,34 @@
-import type { AnyEntry, Ask, Entries, SectionId } from "./entries.ts";
+import type { AnyEntry, Ask, CardEntry, Entries, SectionId } from "./entries.ts";
 export declare function stem(word: string): string;
 export declare const tokens: (s: string) => string[];
+export declare function wayNamed(x: AnyEntry | null, line: string): string | null;
 type Field = {
     readonly is: number;
     readonly long: boolean;
     readonly words: ReadonlySet<string>;
     readonly text: string;
+    readonly looks?: readonly string[];
 };
-type Way = {
+type Said = {
     readonly own: readonly string[];
     readonly words: ReadonlySet<string>;
     readonly kind: string;
+};
+type Way = Omit<Said, "own"> & {
+    readonly own: readonly {
+        readonly word: string;
+        readonly stem: string;
+        readonly same: string | undefined;
+        readonly tells: number;
+    }[];
+    readonly tells: number;
 };
 export type Doc = {
     readonly to: string;
     readonly entry: AnyEntry | null;
     readonly name: string;
+    readonly called: string;
+    readonly asked: readonly string[];
     readonly section: SectionId;
     readonly fields: readonly Field[];
     readonly ways: readonly Way[];
@@ -40,11 +53,13 @@ export type Hit = {
     readonly sum: number;
     readonly base: number;
     readonly exact: boolean;
+    readonly named: boolean;
 };
 export type AskHit = {
     readonly ask: Ask;
     readonly sum: number;
     readonly exact: boolean;
+    readonly itself: boolean;
 };
 export type Found = {
     readonly hits: readonly Hit[];
@@ -55,6 +70,8 @@ export type Found = {
     readonly beats: string | null;
     readonly words: readonly string[];
 };
+export declare function cardsWith(e: Pick<Entries, "cards">, word: string): readonly CardEntry[];
+export declare function cardsAsked(e: Entries, line: string): string | null;
 export declare function find(index: Index, line: string): Found | null;
 export type FoundGroup = {
     readonly section: SectionId;

@@ -18,6 +18,7 @@ export type Filter = {
     readonly rarity: string;
     readonly does: string;
     readonly kind: string;
+    readonly word: string;
     readonly q: string;
 };
 export declare const NO_FILTER: Filter;
@@ -39,6 +40,8 @@ export declare const reading: {
     forget(): void;
 };
 export declare const useReading: () => Reading;
+export declare function useGrown(): (px: number) => number;
+export declare const pageOfLit: (t: Pick<LitThing, "to" | "way">) => string;
 export type LitPage = {
     readonly things: readonly LitThing[];
     readonly stands: () => readonly (Stands | null)[];
@@ -50,6 +53,7 @@ export type LitPage = {
     readonly fight: {
         readonly id: string;
         readonly turn: number;
+        readonly says?: string;
     } | null;
     readonly over: (who: string) => readonly TurnSign[] | null;
     readonly piles?: readonly Pile[];
@@ -67,6 +71,7 @@ export type Frame = {
     readonly leaf: number;
     readonly hard: boolean;
     readonly reached: Reached;
+    readonly reasons: readonly Reason[];
     readonly home: string;
     readonly lost?: {
         readonly fight: string | null;

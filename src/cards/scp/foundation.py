@@ -5,9 +5,8 @@ containment for points (primary win), and can soft-kill the Insurgency by exposi
 attritioning their rig (secondary win). Card types: ANOMALY (agenda), LAYER (ICE),
 ASSET (persistent econ/utility), OPERATION (one-shot), IDENTITY.
 
-Every card here is exercised end-to-end by tests/test_scp_cards.py (the effect gate for
-this engine — /test-interceptors only understands MTG-style interceptor cards, not the
-scp effect-callback model). Art/lore reuse from frontend/public/scp-art/ is wired in
+/test-interceptors only understands MTG-style interceptor cards, not the scp
+effect-callback model. Art/lore reuse from frontend/public/scp-art/ is wired in
 Phase 5 (the frontend serializer); this module is mechanics only.
 
 Effect-callback signatures (see src/engine/scp.py):

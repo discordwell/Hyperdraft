@@ -478,7 +478,7 @@ const side = (d: Pick<Doing, 'before' | 'board'>, id: string | null): number => 
   : id === null ? 0 : minions(d.before, 'you', id) ?? minions(d.before, 'foe', id) ?? minions(d.board, 'you', id) ?? minions(d.board, 'foe', id) ?? 0);
 
 /** What a deed sounds like: each part of it when it is seen. */
-export function cuesOf(d: Doing): Cue[] {
+function cuesOf(d: Doing): Cue[] {
   const all: Cue[] = [], { before, board, slow, by } = d, source = cardIn(d, d.source), at = (ms: number) => Math.max(0, ms) / 1000;
   const put = (voice: string, ms = 0, gain = 0, pan = 0) => all.push({ voice, after: at(ms), gain, pan });
   const mine = board.you.hero, spell = source?.kind === 'spell';

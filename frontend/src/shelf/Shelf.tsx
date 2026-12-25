@@ -79,7 +79,7 @@ const NONE: readonly Roguelike[] = [];
 
 /** How the boxes lie. The first stands large with two beside it, so that somebody who comes for the first time sees at
  * once which to press; of the others the first few are half the page wide, so that the rest fill whole rows of three. */
-export function rows(games: number): { lead: boolean; halves: number } {
+function rows(games: number): { lead: boolean; halves: number } {
   const lead = games === 3 || games > 4;
   return { lead, halves: [0, 4, 2][(lead ? games - 3 : games) % 3] };
 }
