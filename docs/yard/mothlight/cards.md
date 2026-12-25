@@ -280,7 +280,7 @@ Five of the thirteen give energy, so four offers in five hold one: with no fourt
 
 ## The rules
 
-Fourteen rules go past what a line of damage or Block needs. `mechanics/wick.ts` keeps them, and `test/rules.test.ts` tests them under these numbers.
+Fourteen rules go past what a line of damage or Block needs. `mechanics/wick.ts` keeps them.
 
 A fight can be won after your turn ends, by Bleeding or by a blow set for next turn. The win then reads the energy you ended your turn on, until your next play.
 

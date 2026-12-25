@@ -42,10 +42,10 @@ const churns: FoeAct = { ms: 700, aim: "none", at: (t) => ({ attack: 0.7 * trip(
 /** A thing's own act, by the sign the fight gives as its rule works. */
 export const FOE_ACTS: Readonly<Record<SignKind, FoeAct>> = {
   // ---- Act 1
-  // The Fox Breacher wheels back, charges him across the whole room, and rolls home turning.
+  // The Fox Breacher takes a step back for it, runs at him across the whole room behind his ram, and backs off to his place.
   rams: {
     ms: 860, aim: "him",
-    at: (t, to) => ({ across: 0.3 * swell(t, 0, 130, 220) + short(to, 0.75, -2) * trip(t, 120, L, L + 60, 860), tip: -0.22 * swell(t, 0, 130, 230) + 0.3 * swell(t, 170, L, 460), attack: trip(t, 130, L, L + 80, 620), spin: 2 * PI * ease(t, L + 60, 840) }),
+    at: (t, to) => ({ across: 0.3 * swell(t, 0, 130, 220) + short(to, 0.75, -2) * trip(t, 120, L, L + 60, 860), tip: -0.05 * swell(t, 0, 130, 230) + 0.1 * swell(t, 170, L, 460), attack: trip(t, 130, L, L + 80, 620) }),
   },
   // SCP-1471 takes no step for it, as asked (2026-12-24): where it stands its jaw drops and both arms come up out of its hair, and stay so till it is far away again.
   strikes: { ms: 1000, aim: "none", at: (t) => ({ attack: trip(t, 60, L - 60, 980, 1000) }) },
@@ -53,10 +53,10 @@ export const FOE_ACTS: Readonly<Record<SignKind, FoeAct>> = {
   // shakes, cracks, has a leg out, and what is in it stands there (both are scp_3199.ts's).
   lays: { ms: 900, aim: "none", at: (t) => ({ lays: t / 900, tall: 1 - 0.07 * swell(t, 0, 170, L + 60), wide: 1 + 0.06 * swell(t, 0, 170, L + 60) }) },
   hatches: { ms: 820, aim: "none", at: (t) => ({ hatches: t / 820, up: leap(t, 0, 160, 0.05) + leap(t, 380, 640, 0.09), tip: 0.09 * sin(t / 20) * trip(t, 0, 60, 260, 420) }) },
-  // The Researcher gives a full turn and rolls against the next one in the row.
+  // The Researcher backs into the next one in the row with his eyes on the Beast, and his pages fly on to that one (staff.ts).
   rolls: {
     ms: 760, aim: "on",
-    at: (t, to) => ({ across: short(to, 0.8, 0.7) * trip(t, 0, L, L + 60, 760), spin: 2 * PI * ease(t, 0, L) - 2 * PI * ease(t, L + 60, 760), tip: -0.24 * swell(t, 200, L, 470) }),
+    at: (t, to) => ({ across: short(to, 0.8, 0.7) * trip(t, 0, L, L + 60, 760), tip: -0.09 * swell(t, 200, L, 470), eyes: 1 + 0.6 * trip(t, 0, 80, 520, 760) }),
   },
   // SCP-738 sweeps over and lays his card back in his hand; played again, it swells with it.
   handsBack: { ms: 820, aim: "him", at: (t, to) => ({ across: short(to, 0.75, -2) * trip(t, 0, L, 420, 820), up: leap(t, 0, L, 0.18) + leap(t, 440, 800, 0.1), tip: 0.24 * trip(t, 120, L, 420, 640) }) },
@@ -67,8 +67,8 @@ export const FOE_ACTS: Readonly<Record<SignKind, FoeAct>> = {
   stepsOut: { ms: 640, aim: "none", at: (t) => ({ spin: 2 * PI * ease(t, 0, 520), up: leap(t, 60, 420, 0.1), wide: 1 - 0.55 * swell(t, 0, 240, 520) }) },
   // SCP-1048 is pulled up off its feet by the thread, and out.
   letOut: { ms: 640, aim: "none", at: (t) => ({ up: 0.3 * trip(t, 0, 180, 420, 640), tip: -0.34 * trip(t, 0, 180, 400, 640), tall: 1 + 0.14 * swell(t, 0, 180, 420) }) },
-  // A D-Class lifts off, wings going, and is in behind the other.
-  follows: { ms: 640, aim: "none", at: (t) => ({ up: 0.34 * trip(t, 0, 200, 400, 640), tip: 0.2 * sin(t / 24) * trip(t, 0, 160, 440, 640), attack: 0.7 * trip(t, 60, 220, 380, 640) }) },
+  // A D-Class starts as another runs, and is off after him with a hand out for his back.
+  follows: { ms: 640, aim: "none", at: (t) => ({ up: leap(t, 0, 170, 0.05), across: 0.05 * swell(t, 0, 110, 230) - 0.3 * trip(t, 200, 420, 500, 640), tip: 0.05 * trip(t, 200, 380, 500, 640), attack: 0.45 * trip(t, 120, L, 460, 640), eyes: 1 + 0.5 * trip(t, 0, 60, 480, 640) }) },
   // The Site Security goes up to the cage and throws its door to, all his weight on it.
   shutsDoor: { ms: 820, aim: "on", at: (t, to) => ({ across: short(to, 0.7, -0.7) * trip(t, 0, L, 520, 820), tip: -0.18 * swell(t, 60, 180, L - 20) + 0.34 * trip(t, 190, L, 500, 720), attack: trip(t, 160, L, 480, 700), wide: 1 + 0.1 * swell(t, L - 30, L + 20, 480) }) },
   // With too few bars up it swings straight back at him: he is thrown off it, and whoever is in there walks out.
@@ -235,6 +235,109 @@ const baresAt: FoeAct = {
     const there = to === null ? -2 : min(0, to.across + REACHES), u = max(0, t / 500 - 0.62) / 0.38, home = min(1, max(0, t - 500) / 380);
     if (t < 500) return { across: 0.05 * swell(t, 0, 110, 330) + there * u * u, up: leap(u, 0, 1, ARC), tall: 1 + 0.07 * swell(t, 0, 80, 200), attack: GRINS * ease(t, 0, 70) + (1 - GRINS) * ease(u, 0, 0.5) };
     return { across: there * (1 - home), up: leap(home, 0, 1, 0.5 * ARC), attack: 1 - ease(home, 0.35, 1) };
+  },
+};
+
+/** What holds a prize spends the turn it loses with its nose in the box (2026-12-24; prize-box.ts opens that): down to it at its feet, wide-eyed, and up again. */
+export const PEEKS = "peeks";
+export const PEEKS_MS = 860;
+const peeks: FoeAct = {
+  ms: PEEKS_MS, aim: "none",
+  at: (t) => {
+    const down = trip(t, 40, 240, 600, PEEKS_MS);
+    return { tip: 0.3 * down + 0.03 * sin(t / 26) * swell(t, 200, 330, 560), across: -0.05 * down, tall: 1 - 0.1 * down, eyes: 1 + 0.5 * trip(t, 160, 280, 620, 820) };
+  },
+};
+
+/**
+ * SCP-3125 strikes him from where it hangs (2026-12-24, as asked: "each of the five is one arm that reaches him"): for each of
+ * several blows one of its five arms is drawn back, shoots out over the cage and is on him as that blow lands, and is home as
+ * the next one does; for a single blow all five are on him at once. Its arms are scp_3125.ts's. Regression (filmed,
+ * 2026-12-24): they folded up at the first blow and stayed so, and he was hit five times by nothing.
+ */
+export const GRASPS = "grasps";
+const ARMS = 5;
+/** Drawn back, and then quicker and quicker; and off him again, both over their part of the way, 0 to 1. */
+const outTo = (u: number): number => -0.3 * swell(u, 0, 0.26, 0.5) + max(0, (u - 0.34) / 0.66) ** 1.8, homeAgain = (u: number): number => 1 - ease(u, 0.1, 0.72);
+/** How far each of `n` arms is on its way: one a blow, and then the next, or `all` of them for each. */
+function armsOut(n: number, all: boolean, t: number, { landed, of, next }: Blows): readonly number[] {
+  const comes = landed < of ? landed % n : -1, goes = landed > 0 ? (landed - 1) % n : -1;
+  const out = landed === 0 ? min(1, t / 500) : next, back = landed < of ? next : max(0, t - 500) / 500;
+  return Array.from({ length: n }, (_, i) => {
+    if (all) return landed === 0 ? outTo(max(0, out - 0.03 * i) / (1 - 0.03 * i)) : homeAgain(back);
+    return i === comes ? outTo(out) : i === goes ? homeAgain(back) : 0;
+  });
+}
+const graspsAt: FoeAct = {
+  ms: 1000, aim: "him",
+  at: (t, to, blows = { landed: 0, of: 1, next: 0 }) => ({ attack: 0.3 * trip(t, 0, 200, 560, 900), ...(to === null ? {} : { grasps: { arms: armsOut(ARMS, blows.of <= 1, t, blows), to } }) }),
+};
+
+/**
+ * O-5 has him hit and does not come herself (2026-12-24): her arm goes out, and at her word one of her cameras is drawn back,
+ * shoots over the cage on its cable and is on him with its lens as the blow lands; for each of several it is the next one's,
+ * and her arm gives the word again. For the shutters (`COMMANDS_ALL`) all three come at once.
+ * Her arm and the cables are o5.ts's. Regression (filmed, 2026-12-24): she slid over the floor and touched him with an open
+ * hand, the same for 14 as for 30, and her cameras did nothing.
+ */
+export const COMMANDS = "commands", COMMANDS_ALL = "commands_all";
+const CAMERAS = 3;
+const commandsAt = (all: boolean): FoeAct => ({
+  ms: 1000, aim: "him",
+  at: (t, to, blows = { landed: 0, of: 1, next: 0 }) => {
+    // From how she stood ready for it (`READY`): her arm is drawn in, and then thrown out at him; the shutters' switch she pulls from as tall as she can make herself.
+    const first = all ? 1 - 0.8 * ease(t, 0, 230) + 0.8 * ease(t, 270, 440) : 0.6 - 0.45 * ease(t, 0, 160) + 0.85 * ease(t, 190, 370);
+    const word = blows.landed === 0 ? first : blows.landed < blows.of ? 1 - 0.6 * swell(blows.next, 0, 0.3, 0.75) : 1 - ease(t, 640, 940);
+    const stood = all ? { tall: 1.05 + 0.05 * swell(t, 0, 230, 440) - 0.05 * ease(t, 280, 480) } : { tip: 0.05 * (1 - ease(t, 0, 160)) };
+    return { attack: word, ...stood, ...(to === null ? {} : { grasps: { arms: armsOut(CAMERAS, all, t, blows), to } }) };
+  },
+});
+const commands = commandsAt(false), commandsAll = commandsAt(true);
+
+/**
+ * The Doorman strikes him with his door (2026-12-24): he pulls it to and leans away behind it, walks it over, and throws it
+ * open at him; from one blow to the next he pulls it to again. His legs and the door are doorman.ts's. Regression (filmed,
+ * 2026-12-24): one held pose slid over the floor and back, with nothing drawn back and nothing swung.
+ */
+export const SLAMS = "slams";
+/** How far short of his middle the one with the door stands, and what is under his livery, in its own heights; how many steps each way; and when the blow leaves, of the 500 to it. */
+const DOOR = 0.64, TIDE = 0.76, STEPS = 2, SWUNG = 425;
+/** Quicker and quicker to the blow. */
+const strikes = (t: number, from: number): number => (max(0, t - from) / (500 - from)) ** 2;
+/** Lower with its feet apart. */
+const walks = (steps: number): Pick<FoePose, "steps" | "up"> => ({ steps, up: -0.03 * sin(steps * PI) ** 2 });
+const slamsAt: FoeAct = {
+  ms: 1000, aim: "him",
+  at: (t, to, { landed, of, next } = { landed: 0, of: 1, next: 0 }) => {
+    const there = to === null ? -2 : min(0, to.across + DOOR);
+    if (t < 500) {
+      const u = ease(t, 120, SWUNG), blow = strikes(t, SWUNG);
+      return { ...walks(STEPS * u), across: 0.07 * swell(t, 0, 110, 220) + there * u, tip: -0.13 * ease(t, 0, 110) + 0.29 * blow, attack: -0.4 * ease(t, 0, 100) + 1.4 * blow };
+    }
+    if (landed < of) {
+      const off = swell(next, 0, 0.5, 1);
+      return { across: there + 0.12 * off, tip: 0.16 - 0.29 * off, attack: 1 - 1.4 * off };
+    }
+    const home = ease(t, 580, 970);
+    return { ...walks(STEPS * home), across: there * (1 - home), tip: 0.16 * (1 - ease(t, 550, 680)), attack: 1 - ease(t, 570, 760) };
+  },
+};
+/** And as what was under his livery: it draws itself up with every glove back, pours over the floor to him and comes down on him, all of them out. */
+export const POURS = "pours";
+const poursAt: FoeAct = {
+  ms: 1000, aim: "him",
+  at: (t, to, { landed, of, next } = { landed: 0, of: 1, next: 0 }) => {
+    const there = to === null ? -2 : min(0, to.across + TIDE);
+    if (t < 500) {
+      const u = ease(t, 190, 480), low = swell(t, 200, 330, 450), up = trip(t, 0, 170, 200, 300) + swell(t, 380, 450, 500), blow = strikes(t, SWUNG);
+      return { across: 0.08 * swell(t, 0, 160, 260) + there * u, tall: 1 + 0.15 * up - 0.2 * low, wide: 1 - 0.09 * up + 0.16 * low, tip: -0.15 * trip(t, 0, 170, 230, 400) + 0.17 * blow, attack: -0.4 * ease(t, 0, 150) + 1.4 * blow };
+    }
+    if (landed < of) {
+      const up = swell(next, 0, 0.55, 1);
+      return { across: there + 0.1 * up, tall: 1 + 0.16 * up, wide: 1 - 0.09 * up, tip: 0.17 - 0.3 * up, attack: 1 - 1.4 * up };
+    }
+    const home = ease(t, 560, 960), low = swell(t, 560, 740, 960);
+    return { across: there * (1 - home), tall: 1 - 0.16 * low, wide: 1 + 0.14 * low, tip: 0.17 * (1 - ease(t, 540, 700)), attack: 1 - ease(t, 560, 760) };
   },
 };
 
@@ -462,20 +565,23 @@ export const STANCES = {
   // ---- Ruth's desk before she is at it (table.tsx `DESK`): scp_3125.ts leaves her and her laptop off it.
   empty: ofItsBody,
 
+  // What holds a prize, with the box at its feet (prize-box.ts).
+  prized: ofItsBody,
+
   // A spider in the back rank (shares.ts `inRanks`): a step behind the others, clear of their legs (`farBack`).
   back_rank: ofItsBody,
 } as const;
 export type Stance = keyof typeof STANCES;
 const SHUT = ["shut", "shut_2", "shut_3"] as const satisfies readonly Stance[];
 export const isShut = (so: Stance): boolean => (SHUT as readonly Stance[]).includes(so);
-/** What a figure built standing so has stood in all along, and does not come into as it is first seen: behind a door, and what is shut or folded up till it opens (scp_3125.ts). */
-export const stoodSo = (so: Stance): boolean => isShut(so) || so === "closed" || so === "folded" || so === "empty" || so === "back_rank";
+/** What a figure built standing so has stood in all along, and does not come into as it is first seen: behind a door, and what is shut or folded up till it opens (scp_3125.ts), or in its egg (scp_3199.ts). */
+export const stoodSo = (so: Stance): boolean => isShut(so) || so === "closed" || so === "folded" || so === "empty" || so === "back_rank" || so === "egg" || so === "tiny";
 /** How the `k`th thing behind one door stands. */
 export const shutAs = (k: number): Stance => SHUT[Math.min(Math.max(0, k), SHUT.length - 1)]!;
 /** The keys there is room for on the Doorman's ring as it is drawn, in the order they go on. */
 export const RING = [1, 2, 3, 4, 5, 6, 7] as const;
 /** Whether a stance is a number drawn on a body, a key, a card in a memory, an eye shut, an arm in a wall, a door let open or a rank, and no way to stand. */
-export const isKey = (so: Stance): boolean => so === "counts_two" || so === "shoulders" || so === "back_turned" || so === "winds_up" || so === "unseen" || so === "has_card" || so === "spent_gas" || so === "has_line" || so === "in_wall" || so === "let_in" || so === "closed" || so === "folded" || so === "empty" || so === "back_rank" || /^(key|lit|mem|eye|net|loud|pose|arm|sting)_\d$/.test(so);
+export const isKey = (so: Stance): boolean => so === "counts_two" || so === "shoulders" || so === "back_turned" || so === "winds_up" || so === "unseen" || so === "has_card" || so === "spent_gas" || so === "has_line" || so === "in_wall" || so === "let_in" || so === "closed" || so === "folded" || so === "empty" || so === "back_rank" || so === "prized" || /^(key|lit|mem|eye|net|loud|pose|arm|sting)_\d$/.test(so);
 /** The keys on his ring now, and those he has turned, as the words of his art key; none for a thing with no ring. */
 export const keysOn = (ring: { readonly hung: number; readonly turned: number } | undefined): readonly Stance[] =>
   ring === undefined ? [] : RING.flatMap((n) => [...(n <= ring.hung ? [`key_${n}` as const] : []), ...(n <= ring.turned ? [`lit_${n}` as const] : [])]);
@@ -589,7 +695,7 @@ export const unstanced = (key: string): readonly [key: string, stances: readonly
 
 const isAct = (name: string): name is SignKind => Object.hasOwn(FOE_ACTS, name);
 /** The act a move's name says, or null. */
-export const foeActOf = (name: string): FoeAct | null => (name === ANSWERS ? answers : name === RUNS_OFF ? runsOff : name === UNLOCKS ? unlocks : name === SEAMS ? seams : name === SEARCHES ? searches : name === LEAPS ? leapsAt : name === BARES ? baresAt : name === POUNCES ? pouncesAt : isAct(name) ? FOE_ACTS[name] : isRoomAct(name) ? ROOM_ACTS[name] : null);
+export const foeActOf = (name: string): FoeAct | null => (name === ANSWERS ? answers : name === RUNS_OFF ? runsOff : name === UNLOCKS ? unlocks : name === SEAMS ? seams : name === SEARCHES ? searches : name === LEAPS ? leapsAt : name === BARES ? baresAt : name === POUNCES ? pouncesAt : name === GRASPS ? graspsAt : name === COMMANDS ? commands : name === COMMANDS_ALL ? commandsAll : name === PEEKS ? peeks : name === SLAMS ? slamsAt : name === POURS ? poursAt : isAct(name) ? FOE_ACTS[name] : isRoomAct(name) ? ROOM_ACTS[name] : null);
 
 /** Where a body stands from its place, tipped on its foot and grown from the floor: its middle, half its height over the floor at rest. */
 export function middleOf(p: FoePose): readonly [across: number, up: number] {

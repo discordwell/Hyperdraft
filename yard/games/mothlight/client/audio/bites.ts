@@ -224,7 +224,7 @@ const BY_MOVE: Readonly<Partial<Record<Move, Bitten>>> = {
 };
 const SCREAMS: Readonly<Record<string, Bitten>> = { moth_1_nest: as("scream", 0.76), moth_1_gull: as("scream"), moth_2_gull: as("scream", 0.84), moth_3_gull: as("scream", 0.72) };
 
-/** What foe `def` strikes with in its move `action`; null for one nobody gave anything to, which test/audio.test.tsx does not let by. */
+/** What foe `def` strikes with in its move `action`; null for one nobody gave anything to. */
 export function biteOf(def: string, action: string | null): Bitten | null {
   const move = action === null ? undefined : foeBlow(action)?.move;
   return (move === "ring" ? SCREAMS[def] : move === undefined ? undefined : BY_MOVE[move]) ?? BY_FOE[def] ?? null;

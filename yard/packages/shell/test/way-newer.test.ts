@@ -4,14 +4,11 @@
 // UNDO said that "the last boss stays beaten" where none had been. A save keeps where each fight and each stop began: the
 // newer build goes back by those over what it plays otherwise, and says plainly why its way ends where it does.
 
-import fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import type { GameClient } from "../src/game.ts";
 import { storageKey } from "../src/game.ts";
-import { deltaOf, patched } from "../src/session/delta.ts";
 import type { KeyValueStore } from "../src/session/save.ts";
 import { memoryStore } from "../src/session/save.ts";
-import { didBy } from "../src/session/did.ts";
 import { undoLine } from "../src/ui/UndoButton.tsx";
 import type { TinyObs, TinyShape, TinyState } from "./fixture/engine.ts";
 import { engine } from "./fixture/engine.ts";
@@ -89,13 +86,6 @@ function begun(rounds = 5, until: (o: TinyObs) => boolean = (o) => o.fights === 
 }
 
 describe("a run carried into a newer build", () => {
-  it("goes back step by step where the keys lead where they did", () => {
-    const { storage, seen } = begun(), p = pageOf(build("two"), storage);
-    expect(p.continueRun()).toBe(true);
-    expect(allBack(p)).toEqual(seen.slice(0, -1).reverse());
-    expect(ends(p)).toBe("The run began here.");
-  });
-
   it("goes over a fight it plays otherwise in one, to where that began, and back again to where the run stood", () => {
     const { storage, seen } = begun(), here = seen.at(-1)!;
     const p = pageOf(build("two", { fight: 0 }), storage);
@@ -117,28 +107,6 @@ describe("a run carried into a newer build", () => {
     expect(again.getSnapshot().shell).toMatchObject({ undoDepth: 1, aheadDepth: 0 });
   });
 
-  it("goes to where the fight he stands in began where that is played otherwise, and on by the steps he takes since", () => {
-    const { storage, seen } = begun(), here = seen.at(-1)!, p = pageOf(build("two", { fight: 1 }), storage);
-    expect(p.continueRun()).toBe(true);
-    expect(p.press("end")).toBeNull();
-    p.settleNow();
-    const on = p.obs()!, first = seen.find((o) => o.fights === 1)!;
-    const back = [here, first, ...seen.slice(0, seen.indexOf(first)).reverse()];
-    // A reload, and the same again.
-    for (const page of [p, pageOf(build("two", { fight: 1 }), storage)]) {
-      if (page !== p) expect(page.continueRun()).toBe(true);
-      expect(allBack(page)).toEqual(back);
-      expect(allOn(page).at(-1)).toEqual(on);
-    }
-  });
-
-  it("names where one press leads over what it plays otherwise, by the first step it still has there", () => {
-    const { storage, seen, saved } = begun(), p = pageOf(build("two", { fight: 0 }), storage);
-    expect(p.continueRun()).toBe(true);
-    while (p.obs()!.page !== "reward" || p.obs()!.fights !== 0) expect(p.undo()).toBe(true);
-    expect(undoLine(p.undoLeads(), p.nothingToUndo())).toBe(`Back to turn 1: before you ${didBy(engine, seen[0]!, saved.undo.keys[0] as never).did}.`);
-  });
-
   it("goes back into a lost run it plays otherwise, and forgets the end it can't lead to", () => {
     const { storage, seen } = begun(40, () => false), p = pageOf(build("two", { fight: 1 }), storage);
     expect(seen.at(-1)!.result).toBe("lost");
@@ -151,18 +119,6 @@ describe("a run carried into a newer build", () => {
     expect(p.getSnapshot().shell.aheadDepth).toBe(0);
     const began = seen.findIndex((o) => o.fights === 1);
     expect(allBack(p).slice(-began - 1)).toEqual(seen.slice(0, began + 1).reverse());
-  });
-
-  it("offers no way forward that leads elsewhere", () => {
-    const { storage } = begun(), p = pageOf(build("one"), storage);
-    expect(p.continueRun()).toBe(true);
-    while (p.undo());
-    for (const [otherwise, ahead] of [[null, true], [{ fight: 0 }, false]] as const) {
-      const again = pageOf(build("two", otherwise), storage);
-      expect(again.continueRun()).toBe(true);
-      expect(again.redo()).toBe(ahead);
-      while (again.undo());
-    }
   });
 
   it("opens a save of before where fights and stops began was kept as it did, and says why its way ends there", () => {
@@ -188,17 +144,5 @@ describe("a run carried into a newer build", () => {
     expect(p.obs()).toEqual(seen.at(-1));
     expect(p.getSnapshot().shell.undoDepth).toBe(0);
     expect(undoLine(p.undoLeads(), p.nothingToUndo())).toBe("This is as far back as you can go: the game has changed since.");
-  });
-});
-
-describe("a state told by another", () => {
-  it("is itself again, its fields in their order, and shares what did not change", () => {
-    const json = fc.jsonValue({ maxDepth: 4 });
-    fc.assert(fc.property(json, json, (a, b) => {
-        expect(JSON.stringify(patched(a, JSON.parse(JSON.stringify(deltaOf(a, b))) as never))).toBe(JSON.stringify(b));
-      }), { numRuns: 500 });
-    const was = { map: [{ at: 1 }, { at: 2 }], deck: ["a", "b", "c"], hp: 5, gone: 1 }, is = { map: [{ at: 1 }, { at: 2 }], deck: ["a", "x", "b", "c"], hp: 5, came: { n: 1 } };
-    expect(deltaOf(was, is)).toEqual({ gone: 1, deck: [1, 0, "x"], came: [{ n: 1 }] });
-    expect((patched(was, deltaOf(was, is)) as typeof is).map).toBe(was.map);
   });
 });

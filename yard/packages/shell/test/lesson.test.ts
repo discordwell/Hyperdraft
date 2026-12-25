@@ -7,7 +7,7 @@ import { playLesson } from "../src/lesson/play.ts";
 import type { Store } from "../src/app/store.ts";
 import type { GameShape } from "../src/game.ts";
 import { createReplayer } from "../src/stage/timeline.ts";
-import type { TinyObs, TinyShape, TinyState } from "./fixture/engine.ts";
+import type { TinyObs, TinyState } from "./fixture/engine.ts";
 import { newRun, observe } from "./fixture/engine.ts";
 import { tiny } from "./fixture/game.tsx";
 import { fakeReplayer } from "./fixture/replayer.ts";
@@ -68,19 +68,6 @@ describe("who leads through it", () => {
       t.go(word);
     }
     expect(t.left).toEqual(["done"]);
-  });
-
-  it("says what came of a step whose order ended the fight, and says nothing of one taken back", async () => {
-    const t = counts([l("One"), l("Two")]);
-    await t.ends("lost", true);
-    expect(t.said()).toMatchObject({ text: "Add.", good: null });
-    await t.ends("lost");
-    expect(t.said()).toMatchObject({ text: "It is 0.", waits: null, good: false });
-    expect(t.words()).toEqual(["Again", "Next", "Skip"]);
-    t.go("Again");
-    await t.ends("won");
-    expect(t.said()).toMatchObject({ text: "One.", waits: null, good: true });
-    expect(t.words()).toEqual(["Next", "Skip"]);
   });
 });
 

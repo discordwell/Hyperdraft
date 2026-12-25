@@ -297,8 +297,7 @@ export function tsProjects(dir: string): string[] {
 
 /**
  * `pnpm gfx:input` on a game: the build, the resize sweep (which writes the game's record), then the
- * input specs, with `argv` (a spec's name, `-g "a title"`) passed to Playwright; a shell game's after the play plan its
- * play spec plays.
+ * input specs, with `argv` (a spec's name, `-g "a title"`) passed to Playwright.
  */
 export function gfxInputPlan(g: Graphics, argv: readonly string[], exists: (path: string) => boolean): LoopPlan {
   const sweep = node("resize sweep", "loops/resize.ts", ["--game", g.id]);
@@ -319,7 +318,7 @@ export function gfxInputPlan(g: Graphics, argv: readonly string[], exists: (path
     first: [
       node(`${g.id} build`, "packages/shell/bin/build.ts", ["--game", g.id], { quiet: true, gate: true }),
       { ...sweep, gate: true },
-      ...withPlan(g, { label: "input", cmd: "pnpm", args: ["--filter", "@yard/shell", "exec", "playwright", "test", "-c", "gfx/playwright.config.ts", "--project=input", ...argv], env: { YARD_GAME: g.id }, gate: true }),
+      { label: "input", cmd: "pnpm", args: ["--filter", "@yard/shell", "exec", "playwright", "test", "-c", "gfx/playwright.config.ts", "--project=input", ...argv], env: { YARD_GAME: g.id }, gate: true },
     ],
     lanes: [],
   };

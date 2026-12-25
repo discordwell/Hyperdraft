@@ -9,7 +9,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { caseId, cloneState } from "../../../../packages/core/src/index.ts";
 import { encounterState } from "../../../../packages/sim/src/index.ts";
-import type { ActionKey, GameShape } from "../../../../packages/shell/src/game.ts";
+import type { ActionKey, DesignBox, GameShape } from "../../../../packages/shell/src/game.ts";
 import { Page } from "../../../../packages/shell/src/app/App.tsx";
 import { StoreContext } from "../../../../packages/shell/src/app/context.tsx";
 import { Store } from "../../../../packages/shell/src/app/store.ts";
@@ -23,7 +23,11 @@ import type { KindKey } from "../../mechanics/cage/cards.ts";
 import { STARTER, kindId } from "../../mechanics/cage/cards.ts";
 import { DRESS } from "../dress.tsx";
 import { engine } from "../engine.tsx";
+import { DRAWN_FIRST } from "../first-drawn.tsx";
 import client, { LOOK_ASKS, LOOK_LINE } from "../index.tsx";
+import { rightCorner } from "../phone/bar.tsx";
+import { textW } from "../phone/rect.tsx";
+import { lookHead } from "../run-corner.tsx";
 import type { BeastState, Model, Shape } from "../shape.tsx";
 import { fightLayout, pileCards, presentedHand } from "../table.tsx";
 
@@ -188,6 +192,9 @@ describe("Sneak Peek through the shared look", () => {
     expect(markup).toContain(`data-tip-line="${LOOK_LINE(3)}"`);
     expect(markup).not.toContain(`>${LOOK_LINE(3)}<`);
     expect(markup).not.toContain(SORT_WORDS.line(3));
+    // The draw pile's sign is on each of them, and the page's sheet shows it on the first kept.
+    expect(markup.match(/data-drawn-first=""/g)).toHaveLength(3);
+    expect(markup).toContain(`data-tip-line="${DRAWN_FIRST.line}"`);
     const shown = sortChoiceOf(store.obs())!.cards.map((c) => c.uid);
     const order = moveTo(shown, shown[2]!, 0);
     const after = press(s, sortKey(order, new Set()));
@@ -198,6 +205,18 @@ describe("Sneak Peek through the shared look", () => {
     // One card: the line names no left.
     expect(LOOK_LINE(1)).not.toMatch(/left/);
     expect(SORT_WORDS.line(1)).not.toMatch(/left/);
+  });
+
+  // Regression (seen on a phone, 2026-12-24): the map, the wiki and the menu lay over PEEK and DONE.
+  it("ends its first row before the corner's signs on a phone, with room for its line", () => {
+    for (const [w, h] of [[844, 390], [667, 331], [932, 430], [712, 300]] as const)
+      for (const n of [1, 3, 5]) {
+        const box = { ...(boxFor({ w, h }) as { box: DesignBox }).box, form: "phone" as const, size: { w, h } };
+        const { left, width } = sortLayout(box, n), padding = Number(/padding-right: (\d+)px/.exec(lookHead(box, n))![1]);
+        expect(left + width - padding, `${w} by ${h}, ${n} cards`).toBeLessThanOrEqual(rightCorner(w).map.x);
+        // PEEK, DONE, and the longer word of the line.
+        expect(width - padding, `${w} by ${h}, ${n} cards`).toBeGreaterThanOrEqual(96 + 120 + textW("DISCARD", 16, "display") + 40);
+      }
   });
 
   it("upgraded, it shows five, and a look saved and loaded mid-way opens again where it was", () => {

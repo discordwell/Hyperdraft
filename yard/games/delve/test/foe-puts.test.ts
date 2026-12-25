@@ -45,6 +45,7 @@ describe("a move a foe's own rule puts in", () => {
   });
 
   it("is met by every foe that has one", () => {
-    expect(Object.keys(FOES).filter((key) => FOES[key]!.puts !== undefined)).toEqual(Object.keys(MET));
+    // A room's own question (a rule with no foe of its name) keeps its kind's move and its kind's words for it.
+    expect(Object.keys(FOES).filter((key) => FOES[key]!.puts !== undefined && enemyId(`delve_${key}`) in game.content.enemies)).toEqual(Object.keys(MET));
   });
 });

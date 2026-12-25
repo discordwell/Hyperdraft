@@ -420,6 +420,8 @@ export function readEntries(raw: unknown): Entries | null {
     if (got === undefined || got === null) continue;
     if (Array.isArray(empty) === Array.isArray(got)) out[k] = got;
   }
+  // A file without words of its own for this has the roguelikes', so what is missing here stays missing (`Entries.same`).
+  if (typeof r.same === "object" && r.same !== null && !Array.isArray(r.same)) out["same"] = r.same;
   return out as Entries;
 }
 

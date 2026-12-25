@@ -24,7 +24,10 @@
 // does as it likes, so two rows of runs say what that habit costs. `--habits giftless` is the whole person but for one
 // thing: it walks past every gift, so the two played over the same seeds say what the gifts are worth.
 //
-// The habits pick nothing themselves. At those decisions they take the other side out of the legal actions, and the
+// `--habits newcomer` goes on somebody new (`--bot greedy --draft random`): it does not know a foe's own rule in its first
+// fight against it, and it lays a source of mana whenever it can.
+//
+// But for that source the habits pick nothing themselves. At those decisions they take the other side out of the legal actions, and the
 // player under them chooses among what is left by its own lights (which hard fight, which gift, which card), so they sit
 // on any player the flags name, `--bot random`, `--route random` and the lookahead's module acts among them. That
 // player's rollouts play on without the habits, so its every other decision is its own, state for state.
@@ -244,6 +247,17 @@ function standing(model: PublicModel, judge: Bot, roll: Roll): number {
   return placeOf({ others: OTHER_OFFERS, worse, alike, roll: roll("alike") });
 }
 
+/** The first play listed that lays a source of mana: a card its own module keeps as `kind: "source"`. */
+function sourceAt(game: Game, obs: Observation, model: PublicModel): LegalAction | undefined {
+  const { deck } = model.sample(0).run;
+  const isSource = (data: unknown): boolean => (data as { readonly kind?: unknown } | null)?.kind === "source";
+  return obs.legal.find(({ action }) => {
+    const held = action.t === "play" ? deck[action.card] : undefined;
+    const def = held === undefined ? undefined : game.content.cards[held.card];
+    return def !== undefined && "mech" in def && Object.values(def.mech ?? {}).some(isSource);
+  });
+}
+
 /** What a player with rolls, first meetings or passes needs besides the player under it. */
 export type HabitsMore = {
   /** The player under it, made on a game: one whose foes say less, for a first meeting. */
@@ -329,6 +343,8 @@ export class HabitBot implements Bot {
 
   /** The player under it plays the fight; while a foe on the board has something to find out, as made on the game the run knows. */
   private fight(obs: Observation, model: PublicModel): Decision {
+    const source = this.who.lays === true ? sourceAt(this.game, obs, model) : undefined;
+    if (source !== undefined) return { key: source.key, steps: 0, search: null };
     const { meetings } = this;
     const foes = obs.screen.view === "encounter" ? obs.screen.enemies : [];
     if (meetings === null || foes.every(({ enemy }) => knows(this.who, { met: meetings.hasMet(enemy), hides: meetings.hides(enemy) }))) return this.inner.decide(obs, model);

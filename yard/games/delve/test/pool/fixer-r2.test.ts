@@ -59,13 +59,12 @@ describe("F1: the turn search lays Temper and the Anvil together (LN90)", () => 
   // routes measure read Temper dead with 98 partners tried. Without the pair seeds the pilot laid both in 0 of 128 such
   // hands; with them in all. A4 r2 (2026-12-18; LN456): the Anvil lifts the edges to its right itself and Temper counts
   // the edges, so each pays alone and laying both is no longer the only row that pays: with a Mattock in hand the pilot
-  // lays Temper, the Mattock and a Pick off the face (seeds 3 and 5). The pair seeds still put both down where the row
-  // holds them and two one-block edges.
-  it("the routes measure's pilot lays Temper in every hand that holds it, the Anvil and two edges, and the Anvil beside it in most", () => {
+  // lays Temper, the Mattock and a Pick off the face (seeds 3 and 5). Since 2026-12-24 the Anvil takes a tool in place of
+  // lifting the row's, and nothing asks for both at once.
+  it("the routes measure's pilot lays Temper in every hand that holds it, the Anvil and two edges", () => {
     const stressed = shaped(game, { masks: [], stress: 10 });
     const deck = ["pick", "pick", "pick", "mattock", "chisel", "brace", "brace", "brace", "wall", "lamp", "rubble", "temper", "anvil"].map((k) => ({ card: kindId(k as KindKey), upgraded: false, tier: 1 }));
     const missed: number[] = [];
-    const both: number[] = [];
     let met = 0;
     for (let sd = 1; met < 6 && sd < 200; sd++) {
       const s = encounterState(stressed, { caseId: fightId(13), difficulty: "hard", soured: false, deck, relics: [], flags: [], hp: 700 }, sd);
@@ -77,9 +76,8 @@ describe("F1: the turn search lays Temper and the Anvil together (LN90)", () => 
       const key = bot.decide(observe(stressed, s), publicModel(stressed, s)).key;
       const laid = key.slice("endTurn:".length).split(",").filter((x) => x !== "").map((x) => s.run.deck[Number(x.split("@")[0]) as CardUid]!.card);
       if (!laid.includes(kindId("temper"))) missed.push(sd);
-      if (laid.includes(kindId("anvil")) && laid.includes(kindId("temper"))) both.push(sd);
     }
-    expect([met, missed, both.length >= 4]).toEqual([6, [], true]);
+    expect([met, missed]).toEqual([6, []]);
   });
 });
 

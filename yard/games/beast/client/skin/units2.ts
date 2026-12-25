@@ -4,8 +4,9 @@ import { sides } from './kit.ts';
 import { drill, like } from './drill.ts';
 import { crop, face, glasses, SKINS, type Looks } from './face.ts';
 import { block, cloth, dome, hard, lit, loft, man, plate, rod, shown, strap, type Hold, type Pose } from './man.ts';
-import { AIMED, EASY, FOX, carrier, fist, helmet, hood, legs, open, shirt, type Look } from './mtf.ts';
+import { EASY, FOX, carrier, fist, helmet, hood, legs, open, shirt, type Look } from './mtf.ts';
 import { skirt } from './staff.ts';
+import { seenBeside } from './body/foes.ts';
 
 // Who comes for him in the offices (2026-12-24): the O5 Council's Red Right Hand, the Ethics Committee's Left Hand, and
 // the units that are sent for one thing each: Savage Beasts for a noise, Forget Me Nots for what is better forgotten, and
@@ -18,8 +19,7 @@ const BACK = PI / 2;
 const BLACK: Look = { cloth: cloth(0x33383f, .04), dark: cloth(0x24282e), gear: hard(0x1c2026, .42, .05), web: cloth(0x1a1d22), glove: cloth(0x1f2227), boot: hard(0x17191d, .3), hood: cloth(0x1f2227) };
 const RED = hard(0xa8141c, .3, .16), REDDER = hard(0x7c0d14, .25, .1);
 const HOLDS: Pose = like(EASY, {
-  hips: [0, 51.4, 0], pelvis: [0, -.2, 0], chest: [.02, -.1, 0], head: [0, .25, 0], feet: [[-6, -3, 0, -.4, 0], [6, 4, 0, .15, 0]],
-  tool: [-9, 14, 25, .05, .24, 0], free: [0, 1], hands: [[-14, -3, 3, .1, -1, .2, 1, 0, .2], [14, -10, 2, -.05, -1, .15, -1, 0, .1]], elbows: [[-1, -.7, -.3], [1, -.2, -.8]],
+  hips: [0, 51.4, 0], pelvis: [0, -.08, 0], chest: [0, -.04, 0], head: [0, .06, 0], feet: [[-6, -2, 0, -.16, 0], [6, 3.4, 0, .06, 0]], elbows: [[-1, -.9, -.35], [1, -.2, -.8]], free: [0, 1], hands: [[-14, -3, 3, .1, -1, .2, 1, 0, .2], [14, -10, 2, -.05, -1, .15, -1, 0, .1]], tool: [-18.05, 9.7, 20.03, 0, -.217, 0],
 });
 /** Red Right Hand: tall and slim, black armour with no name on it, a face plate without eyes, and one arm red to the elbow with a net gun in it. */
 const redHand: Build = kit => {
@@ -59,25 +59,27 @@ const redHand: Build = kit => {
   const at = (a: number, t: number): Point => { const r = 7.6 * (1 - .15 * cos(t * PI)) * (t > .7 ? 1 - ((t - .7) / .3) ** 2 * .75 : .62 + .5 * sin(min(1, t / .7) * BACK)); return [r * cos(a), -1 - deep * t, .55 * r * sin(a)]; };
   for (let k = 0; k < 12; k++) for (const way of [-1, 1]) net.cord(string, .24, ...[0, .25, .5, .75, 1].map(t => at(k * PI / 6 + way * t * 1.5, t)));
   net.ball(string, 0, -1, 0, 5, .8, 3); net.ball(string, 0, -1 - deep, 0, 1.6, .9, 1);
-  const cards = [[-2.6, -12, .5, .25], [2.2, -14.6, 1.2, -.2], [-.6, -17.6, 1.9, .08], [1.8, -20, 2.5, -.32]].map(([x, y, z, lean]) => { const c = kit.joint(net, x, y, z); c.rotation.z = lean!; c.shape(lit(0xf4f1e6, .35), block(6.4, 9, .4, .08), 0, 0, 0); c.shape(cloth(0x7a3d8c, .1), block(5.2, 3.8, .44, .08), 0, 1.7, .04); c.shape(cloth(0x5a5660), block(5, .5, .44, .05), 0, -1.6, .04); c.shape(cloth(0x5a5660), block(4, .5, .44, .05), -.4, -2.8, .04); return c; });
+  const cards = [[-2.6, -12, .5, .25], [2.2, -14.6, 1.2, -.2], [-.6, -17.6, 1.9, .08], [1.8, -20, 2.5, -.32]].map(([x, y, z, lean], k) => { const c = seenBeside(kit.joint(net, x, y, z), `hang-card${k + 1}`); c.rotation.z = lean!; c.shape(lit(0xf4f1e6, .35), block(6.4, 9, .4, .08), 0, 0, 0); c.shape(cloth(0x7a3d8c, .1), block(5.2, 3.8, .44, .08), 0, 1.7, .04); c.shape(cloth(0x5a5660), block(5, .5, .44, .05), 0, -1.6, .04); c.shape(cloth(0x5a5660), block(4, .5, .44, .05), -.4, -2.8, .04); return c; });
   const grips: readonly [Hold, null] = [[0, -2.2, -2.6, 0, .1, 1, 1, 0, 0], null], stances = ['net_1', 'net_2', 'net_3', 'net_4'] as const;
   drill(kit, him, {
     easy: HOLDS, calm: .35,
-    ready: like(AIMED, { hips: [0, 49, 1], chest: [.06, -.2, 0], head: [.02, .5, 0], tool: [-6, 17, 22, -.05, .6, 0], free: [0, 1], hands: [HOLDS.hands[0], [12, 6, 20, -.6, .1, 1, -.6, .3, 0]], elbows: [[-1, -.6, -.2], [1, -.9, 0]] }),
-    blow: like(AIMED, { hips: [0, 48.6, -1], chest: [-.04, -.24, 0], head: [.06, .5, 0], tool: [-6.4, 19, 18, -.26, .6, 0], free: [0, 1], hands: [HOLDS.hands[0], [11, 9, 18, -.6, .1, 1, -.6, .3, 0]], elbows: [[-1, -.4, -.4], [1, -.9, 0]] }),
+    ready: like(HOLDS, { hips: [0, 50.2, .6], pelvis: [.02, -.14, 0], chest: [.05, -.16, 0], head: [.02, .28, 0], feet: [[-7, -8, 0, -.4, 0], [7, 8, 0, .05, 0]], elbows: [[-1, -.7, -.2], [1, -.9, 0]], free: [0, 1], hands: [[-14, -3, 3, .1, -1, .2, 1, 0, .2], [-2.5, 9.6, 21.5, -.7, .02, .72, -.72, .1, -.7]], tool: [-10.70, 11.7, 16.59, 0, -.08, 0] }),
+    blow: like(HOLDS, { hips: [0, 50, -.6], pelvis: [.02, -.14, 0], chest: [-.03, -.24, .02], head: [.05, .36, 0], feet: [[-7, -8, 0, -.4, 0], [7, 8, 0, .05, 0]], elbows: [[-1, -.7, -.2], [1, -.9, 0]], free: [0, 1], hands: [[-14, -3, 3, .1, -1, .2, 1, 0, .2], [-3, 13.4, 16.5, -.7, .16, .7, -.72, .1, -.7]], tool: [-11.16, 15.30, 10.66, -.216, -.08, 0] }),
     // His head goes back an inch; that is all.
-    hit: like(HOLDS, { head: [-.2, .25, 0], chest: [-.05, -.1, 0], hips: [0, 51.2, -2], tool: [-9, 13.4, 23.6, .1, .24, 0] }),
+    hit: like(HOLDS, { hips: [0, 51.2, -2], pelvis: [0, -.08, 0], chest: [-.05, -.04, 0], head: [-.22, .06, 0], feet: [[-6, -2, 0, -.16, 0], [6, 3.4, 0, .06, 0]], elbows: [[-1, -.9, -.35], [1, -.2, -.8]], free: [0, 1], hands: [[-14, -3, 3, .1, -1, .2, 1, 0, .2], [14, -10, 2, -.05, -1, .15, -1, 0, .1]], tool: [-17.98, 9.12, 18.44, -.049, -.197, 0] }),
     // Bolt upright, even so.
-    runs: like(HOLDS, { chest: [-.1, 0, 0], head: [0, 0, 0], tool: [-7, 8, 17, .5, .1, 0], hands: [HOLDS.hands[0], [12, 6, 9, -.1, .3, 1, -1, 0, 0]], elbows: [[-1, -.4, -.7], [1, -.1, -1]] }),
+    runs: like(HOLDS, { hips: [0, 51.4, 0], pelvis: [0, -.08, 0], chest: [-.3, 0, 0], head: [0, 0, 0], feet: [[-6, -2, 0, -.16, 0], [6, 3.4, 0, .06, 0]], elbows: [[-1, -.5, -.7], [1, -.1, -1]], free: [0, 1], hands: [[-14, -3, 3, .1, -1, .2, 1, 0, .2], [12, 6, 9, -.1, .3, 1, -1, 0, 0]], tool: [-14.31, 7.36, 18.10, .29, -.1, 0] }),
     // One bar in the red hand, and it bends, slowly.
-    caged: t => like(HOLDS, { hips: [0, 50, 1], pelvis: [0, .1, 0], chest: [.08, .15, 0], head: [.04, 0, 0], free: [1, 1], hands: [[-10 + 2.4 * sin(t * .9), 17, 23, .1, .5, .9, .3, -.2, 1], [14, -10, 2, -.05, -1, .15, -1, 0, .1]], tool: [13, -14, -7, 1.3, .3, 0], elbows: [[-1, -.5, -.2], [1, -.2, -.8]] }),
-    grips, before: 'braced',
-  }, ({ time, runs, hit, fright }) => {
+    caged: t => like(HOLDS, { hips: [0, 50, 1], pelvis: [0, .1, 0], chest: [.08, .15, 0], head: [.04, -.05, 0], feet: [[-6, -2, 0, -.16, 0], [6, 3.4, 0, .06, 0]], elbows: [[-1, -.5, -.2], [1, -.2, -.8]], free: [1, 1], tool: [14.86, -18.11, -2.67, .06, -.1, 0], hands: [[-10 + 2.4 * sin(t * .9), 17, 23, .1, .5, .9, .3, -.2, 1], [14.2, -11.5, 4, -.05, -1, .15, -1, 0, .1]] }),
+    grips, before: 'braced', sleeps: { tool: [-16.01, 10.09, 20.71, -.315, -.291, 0] },
+  }, ({ time, runs, hit, down }) => {
     const falls = kit.mood.flees > 0 ? runs : 0;
     net.rotation.set(.1 * sin(time * 1.3) - tool.rotation.x, .5 * sin(time * .8), .08 * sin(time * 1.1) + .3 * hit);
-    net.scale.setScalar(1 - .5 * falls);
-    cards.forEach((c, k) => { c.visible = kit.wears(stances[k]!, time) > .5 && falls < .3; });
-    void fright;
+    // It hangs half as deep as he runs and behind the bars, and lies in a heap where he sleeps, or it would go through the floor.
+    // With cards in it the page draws the net again over this one, to say which they are (signs.tsx `Net`), and it is no longer than that.
+    him.hung['hang-net'] = min(1 - .5 * max(falls, down), 1 - .75 * kit.stands('sleeps', time), 1 - .26 * kit.wears('net_1', time));
+    net.scale.setScalar(him.hung['hang-net']);
+    cards.forEach((c, k) => { c.visible = kit.wears(stances[k]!, time) > .5 && max(falls, down) < .3; });
   });
 };
 

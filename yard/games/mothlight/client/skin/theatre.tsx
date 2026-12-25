@@ -105,7 +105,7 @@ const QUIET = 0.45;
  * frames by drawing it. A screen that shows 30 a second whatever is drawn misses none, so a few frames are left bare
  * (`unsure`) before a slow one is blamed on the drawing. `drew`: the frame `gap` ms long had a drawing in it.
  */
-export function makePace() {
+function makePace() {
   let share = 1, busy = 16, idle = 16, since = 0, bare = 0;
   const slow = () => since >= 90 && busy > 21 && share > 0.6;
   return {
@@ -262,10 +262,10 @@ function makeHome() {
 }
 
 /** What Pip does in his place, as he does it on the way to another. The stage has a figure of another height grow to it (`grows`); here his height goes with him, so that is taken out of it. */
-export const onHisWay = <P extends { readonly x: number; readonly y: number; readonly sx: number; readonly sy: number }>(said: P, at: { readonly x: number; readonly feet: number }, grows: number): P => ({ ...said, x: at.x, y: at.feet, sx: said.sx / grows, sy: said.sy / grows });
+const onHisWay = <P extends { readonly x: number; readonly y: number; readonly sx: number; readonly sy: number }>(said: P, at: { readonly x: number; readonly feet: number }, grows: number): P => ({ ...said, x: at.x, y: at.feet, sx: said.sx / grows, sy: said.sy / grows });
 
 /** Where the fight goes on, and the way there when that changes in the middle of it. */
-export function makePassage() {
+function makePassage() {
   let place: Place | null = null, from: Place | null = null, since = NEVER;
   const way = (t: number): number => wayAt(t - since, place !== null);
   return {
@@ -286,7 +286,7 @@ type Casting = Pick<StageProps, "clock" | "table"> & { readonly replay: Construc
  * Those who stand on the stage: as a fight begins they come in from their own sides, and in one gone on with they are there.
  * On an open page Pip is there from its first frame, and so he is where he `flies` to a fight from the page before.
  */
-export function makeCast({ clock, replay, table, plays, drawn }: Casting, page: number, flies: boolean): StageDriver {
+function makeCast({ clock, replay, table, plays, drawn }: Casting, page: number, flies: boolean): StageDriver {
   const made = new StageDriver(clock, replay, {
     // A keeper walks in from nowhere: it comes up where it stands.
     poses: table.poses, looks: (art) => (fromTheSea(art) || (flies && art === HERO) ? { ...table.looks(art), enters: "stands" } : table.looks(art)), pictured: () => true, plays, drawn,

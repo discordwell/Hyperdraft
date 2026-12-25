@@ -59,7 +59,8 @@ it("what a client is made for is read again once it has changed, in a copied che
 
 // 2026-12-20: the run a spec plays was sought inside each spec, ten minutes each time, and the phone's ran out of time at the title.
 it("the run that the specs play is found once, before them, and is this game's", () => {
-  for (const steps of [all(gfxPlan(g, [], () => false, () => [], true)), all(gfxInputPlan(g, [], () => true))]) expect([steps.at(-2)!.label, steps.at(-2)!.gate, steps.at(-1)!.env?.[PLAY_PLAN_ENV]]).toEqual(["play plan", true, steps.at(-2)!.args.at(-1)]);
+  const steps = all(gfxPlan(g, [], () => false, () => [], true));
+  expect([steps.at(-2)!.label, steps.at(-2)!.gate, steps.at(-1)!.env?.[PLAY_PLAN_ENV]]).toEqual(["play plan", true, steps.at(-2)!.args.at(-1)]);
   vi.spyOn(console, "log").mockImplementation(() => undefined);
   const file = join(testDir("yard-plan-"), "play-plan.json"), run = { seed: 3, firstFight: "won", result: "lost", actions: 40 }, plan = { game: "no-such-game", player: "a stub", rule: "a rule", tried: [run], runs: [{ ...run, keys: ["k"] }] };
   vi.stubEnv(PLAY_PLAN_ENV, relative(YARD, file));

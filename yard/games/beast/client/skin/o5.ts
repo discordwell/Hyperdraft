@@ -163,20 +163,26 @@ function director(kit: Kit) {
     fingers.scale.y = .44 + .74 * order * order;
     thumb.rotation.z = 1.31 - 2.28 * order;
   });
-  for (const [x, y] of [[-53, 45], [42, 42], [54, 8]] as const) cameraStalk(kit, x, y);
+  for (const [i, [x, y]] of ([[-53, 45], [42, 42], [54, 8]] as const).entries()) cameraStalk(kit, i, x, y);
 }
 
-function cameraStalk({ body, joint, move }: Kit, x: number, y: number) {
+/** Where on him each of her cameras hits, right of his middle and up from his feet, in his heights, and how high its cable is bent over its way (foe-acts.ts `COMMANDS`). */
+const HITS = [{ right: .2, up: .68, over: .17 }, { right: .24, up: .5, over: .22 }, { right: .2, up: .34, over: .26 }] as const;
+/** A cable at full stretch, point by point: how far along its way, and how far over it. */
+const CABLE = { along: [0, .22, .5, .8, 1], over: [0, .82, 1, .55, 0] } as const;
+/** How much nearer one is as it hits him. */
+const LOOMS = .6;
+
+function cameraStalk({ body, joint, move, mood }: Kit, i: number, x: number, y: number) {
   const s = Math.sign(x);
   const stalk = joint(body, 9 * s, -13, -11);
   const neck = joint(stalk, x - 9 * s, y + 13, 0);
-  const tip = x - 9 * s;
-  if (y < 10) {
-    stalk.cord(ink, 2.55, [0, 0, 0], [24, 1, 0], [40, 5, 0], [45, 11, 0], [tip, y + 13, 0]);
-  } else {
-    const bend = s < 0 ? -4 : -12;
-    stalk.cord(ink, 2.55, [0, 0, 0], [tip * .69, 2, 0], [tip, y * .45 + 5, 0], [x + bend * s, y * .72 + 8, 0], [tip, y + 13, 0]);
-  }
+  const tip = x - 9 * s, bend = s < 0 ? -4 : -12;
+  const hangs = (y < 10
+    ? [[0, 0, 0], [24, 1, 0], [40, 5, 0], [45, 11, 0], [tip, y + 13, 0]]
+    : [[0, 0, 0], [tip * .69, 2, 0], [tip, y * .45 + 5, 0], [x + bend * s, y * .72 + 8, 0], [tip, y + 13, 0]]).map(([px, py, pz]) => new THREE.Vector3(px, py, pz));
+  const tube = (path: THREE.Vector3[]) => new THREE.TubeGeometry(new THREE.CatmullRomCurve3(path), 24, 2.55, 8);
+  stalk.shape(ink, tube(hangs), 0, 0, 0);
   neck.ball(steel, 0, 0, 0, 4.4);
   neck.ball(ink, 0, -3.6, 0, 3.45, 2, 3.45);
   const camera = joint(neck, 0, 8, 0);
@@ -200,7 +206,47 @@ function cameraStalk({ body, joint, move }: Kit, x: number, y: number) {
     stalk.rotation.z = .04 * cos(t + y) * (1 - a) + (s < 0 ? -.21 * a * a : -.08 * a) - .07 * h * s;
     stalk.rotation.x = .22 * a - .22 * h;
     stalk.scale.y = 1 + (s < 0 ? -.10 : y > 10 ? .08 : -.13) * a;
+    strikes(mood.grasps === null ? 0 : mood.grasps.arms[i] ?? 0);
   });
+
+  // Out at him over the cage and back, its cable with it: `out` as its act has it (foe-acts.ts `COMMANDS`).
+  const [end] = hangs.slice(-1) as [THREE.Vector3], to = new THREE.Vector3(), over = new THREE.Vector3(), path = hangs.map((p) => p.clone()), into = new THREE.Matrix4();
+  let bent = false;
+  const lay = () => {
+    const cable = tube(path), line = stalk.children.find((c): c is THREE.Mesh<THREE.BufferGeometry> => c instanceof THREE.Mesh);
+    for (const name of ['position', 'normal']) {
+      const drawn = line?.geometry.getAttribute(name) as THREE.BufferAttribute | undefined;
+      if (drawn === undefined) continue;
+      drawn.copyArray(cable.getAttribute(name).array as Float32Array);
+      drawn.needsUpdate = true;
+    }
+    cable.dispose();
+  };
+  const strikes = (out: number) => {
+    if (out === 0 && !bent) return;
+    bent = out !== 0;
+    const near = Math.max(0, out), rig = body.parent;
+    path.forEach((p, k) => p.copy(hangs[k]!));
+    if (bent && mood.grasps !== null && rig !== null) {
+      // From the room into its cable, as she is turned just now.
+      const { across, up, tall } = mood.grasps.to, spot = HITS[i]!;
+      to.set(across + spot.right * tall, up + spot.up * tall - .5, .3).sub(rig.position).divideScalar(rig.scale.x);
+      body.updateMatrix();
+      stalk.updateMatrix();
+      to.applyMatrix4(into.multiplyMatrices(body.matrix, stalk.matrix).invert());
+      if (out > 0) to.lerpVectors(end, to, out); else to.copy(end).addScaledVector(over.subVectors(end, to).normalize(), -80 * out);
+      const long = to.length(), share = Math.min(1, near * 2.4);
+      over.set(-to.y, to.x, 0).normalize();
+      if (over.y < 0) over.negate();
+      path.forEach((p, k) => p.lerp(new THREE.Vector3().copy(to).multiplyScalar(CABLE.along[k]!).addScaledVector(over, CABLE.over[k]! * spot.over * long), k === path.length - 1 ? 1 : share));
+      // Lens first, up from her and down onto him.
+      camera.rotation.y += (-1.4 - camera.rotation.y) * Math.min(1, Math.abs(out) * 3);
+    }
+    neck.position.copy(path.at(-1)!);
+    neck.rotation.z = -.5 * sin(near * PI) + .32 * near;
+    neck.scale.setScalar(1 + LOOMS * near);
+    lay();
+  };
 }
 
 export const O5_FIGURES: Readonly<Record<string, Build>> = { director };

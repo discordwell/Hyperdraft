@@ -16,6 +16,6 @@ export const JUST_THE_ONE: DealFile = {
     // Never laid, so it is always the one card left.
     kindId("grease"),
     // These do nothing with no card laid beside them.
-    ...(["swing", "grain", "shim", "muffle", "hone", "drawedge", "edgeonedge", "doubleshift", "echo", "cast", "follow", "gap", "kit", "foot", "readstones", "drillline", "burst", "bothhands"] as const).map(kindId),
+    ...(["swing", "grain", "shim", "muffle", "hone", "drawedge", "edgeonedge", "doubleshift", "echo", "cast", "follow", "gap", "kit", "foot", "readstones", "burst", "bothhands"] as const).map(kindId),
   ],
 };

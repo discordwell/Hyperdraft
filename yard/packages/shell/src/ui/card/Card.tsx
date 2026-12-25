@@ -667,8 +667,8 @@ export const WORDS_PAST_FIT = 0.3;
 export const nameFits = (name: HTMLElement): boolean => name.scrollWidth <= name.clientWidth + 1 && name.scrollHeight <= name.clientHeight + 1 && wordsPast(name, "across") <= WORDS_PAST_FIT;
 
 /**
- * How far the words' line boxes stand past their box, in CSS px: the measure the checks make (gfx/facts.ts `wordsPast`,
- * gfx/input/names.spec.ts), divided by the scale the face is drawn at; `across`, past its left or right alone, as the
+ * How far the words' line boxes stand past their box, in CSS px: the measure the checks make (gfx/facts.ts
+ * `wordsPast`), divided by the scale the face is drawn at; `across`, past its left or right alone, as the
  * walker reads a title (gfx/facts.ts `sidesPast`). Regression (asks G2-fit-subpixel and G2-fit-input, the second game's
  * G2, 2026-12-12): the fit read the whole numbers `scrollHeight` and `clientHeight` alone, so words 0.83 CSS px past
  * their box passed it, and the check, which reads window px, passed the same face at 1920 by 1080 (0.99) and failed it
@@ -822,12 +822,15 @@ type Worded = { readonly px: number; readonly first: number; readonly broken: bo
 /** How a face of words is drawn: its words as set, and its window's height. */
 type WordedFit = Omit<Worded, "tall"> & { readonly high: number; /** How many of its sentences are drawn: all, but on a small face (`CardProps.short`). */ readonly lines: number };
 
-/** Whether the words that go on from the first thing stand on its line whole. */
-function goesOn(text: HTMLElement): boolean {
+/**
+ * Whether the words that go on from the first thing stand on its line whole. Regression (measured, 2026-12-24): an explained word
+ * among them gives them a box for each part, and "Hit 12 or dig 4." broke in two where it took 120 px of 328.
+ */
+export function goesOn(text: HTMLElement): boolean {
   const on = text.querySelector("[data-card-on]"), first = text.querySelector(".card-first");
   if (on === null || first === null) return true;
-  const [line, more] = on.getClientRects(), from = first.getClientRects()[0];
-  return line === undefined || from === undefined || (more === undefined && line.left > from.left + 1);
+  const boxes = [...on.getClientRects()], from = first.getClientRects()[0];
+  return boxes[0] === undefined || from === undefined || (linesOf(boxes) === 1 && boxes[0].left > from.left + 1);
 }
 
 /**

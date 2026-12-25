@@ -30,6 +30,7 @@ import { FIELD_NAME, fieldSays } from "../../mechanics/cage/field-words.ts";
 import type { ThingKey } from "../../content/keys.ts";
 import { NOT_TWICE } from "../../mechanics/cage/foes/head.ts";
 import { NOTHING_BACK } from "../../mechanics/cage/ops/turn.ts";
+import { NOBODY_LOOSE } from "../../mechanics/cage/ops/build.ts";
 import { NOBODY_TO_SWAP } from "../../mechanics/cage/rules.ts";
 import { REFUSED } from "../../mechanics/cage/words.ts";
 import type { KindKey } from "../../mechanics/cage/cards.ts";
@@ -569,7 +570,7 @@ describe("a door shut on the things in the cage", () => {
   // Regression (G2 r1 p1, the first-timer, 2026-12-17): END TURN said "The door shuts on two: one cell", the engine made one
   // cell of two (it pays four, two cells of one pay two), and the page drew two cells, each moth at its own home.
   it("stands what one door shut in one cell, drawn round them all, clear of the open cage and of every loose thing", () => {
-    expect(engine.observe(held).cellHeads).toEqual([2]);
+    expect(engine.observe(held).cellSizes).toEqual([2]);
     for (const [w, h] of SIZE_GRID) {
       const r = render(held, w, h);
       const cell = r.layout.cells.find((c) => c.length === 2);
@@ -586,11 +587,19 @@ describe("a door shut on the things in the cage", () => {
     }
   });
 
+  // Regression (2026-12-24): the Doorman, shut in for good, walked out of the cage into a cell that stood open at the side:
+  // a Special Guest counts as two or three heads, and the page cut the caught into cells by heads.
+  it("stands what a later door shut in a cell of its own, whatever the first one's guest counts for", () => {
+    const s = cloneState(held), cage = (s.screen as unknown as { enc: { mech: { cage: { cells: { heads: number; kinds: string[] }[] } } } }).enc.mech.cage, [cell] = cage.cells;
+    cage.cells = [{ ...cell!, heads: 3, kinds: [cell!.kinds[0]!] }, { ...cell!, heads: 3, kinds: [cell!.kinds[1]!] }];
+    expect(render(s).layout.cells.map((c) => c.length)).toEqual([1, 1]);
+  });
+
   // Regression (G2 r2 p0, the first-timer 1, 2026-12-17): a fight's first door, shut on two, drew a cell round each moth
   // through its beat (the page's observation held no cell yet), and the plate kept its bars, push and short chip.
   it("through the beat of a fight's first door on two, stands them in one cell and draws the cage's plate emptied", () => {
     const before = render(bothIn());
-    expect(engine.observe(bothIn()).cellHeads).toEqual([]);
+    expect(engine.observe(bothIn()).cellSizes).toEqual([]);
     const v = before.model.view!;
     const page = cageNow(before.model)!;
     expect(page.push).toBeGreaterThan(0);
@@ -1164,11 +1173,13 @@ describe("a card's face on the cage", () => {
     // Each a sentence of its own, for the tip goes on after it; the first of them aimed. Regression (2026-12-22, looked at on
     // the page): it said "Nothing is loose to aim it at right now" with two things loose.
     const said = (why: string): string => deadLine({ type: "attack", why: `cannot play: ${why}` }).line;
-    expect([NOT_TWICE, REFUSED.lockEmpty(), REFUSED.runNone(), NOBODY_TO_SWAP, NOTHING_BACK, REFUSED.allKept(), REFUSED.tooDear(12, 8)].map(said)).toEqual([
+    expect([NOT_TWICE, REFUSED.lockEmpty(), REFUSED.runNone(), NOBODY_TO_SWAP, NOBODY_LOOSE, NOTHING_BACK, REFUSED.allKept(), REFUSED.tooDear(12, 8)].map(said)).toEqual([
       "Dr. Gears takes one thing at a time: play a card you don't aim first.",
       "The cage is empty: there is nothing to shut in a cell of its own.",
       "No loose thing is halfway to breaking.",
       "Nobody is in the cage to swap places with.",
+      // Exact wording asked for, 2026-12-24 (Foot in the Door).
+      "Nobody is loose.",
       "No card you played this turn is in your discard pile.",
       "Something keeps every loose thing from walking in.",
       "The cheapest here asks 12 prize money, and you have 8.",

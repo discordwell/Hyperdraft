@@ -23,3 +23,15 @@ it("in a new size everybody stands at his place at once, and one on his way goes
   expect(x("hero", 2200)).toBeCloseTo((mid * 0.5) / 0.75, 5);
   expect(x("hero", 9000)).toBe(350);
 });
+
+// Filmed, 2026-12-24: a man set for a blow stood so no more as he ran for a place lower than he is, counted as another figure, and was a third of his size from the first frame.
+it("one on his way to a place of another size comes to it on the way, also where he stands another way than before", () => {
+  const d = new Director(tableEnv());
+  const one = (x: number, height: number, art: string) => ((s) => ({ ...s, figures: s.figures.map((f) => ({ ...f, art })) }))(scene([{ id: "e1", x, height }]));
+  const tall = (t: number): number => ((r) => r.height * r.grow.at(t))(d.rigs.get("e1")!);
+  d.place(one(1120, 300, "enemy/guard+braced"), 0);
+  d.present(1000);
+  d.place(one(560, 150, "enemy/guard"), 1000, true);
+  expect(tall(1001)).toBeGreaterThan(280);
+  expect(tall(6000)).toBeCloseTo(150, 3);
+});

@@ -40,20 +40,20 @@ export const PARTNERS: Readonly<Partial<Record<KindKey, readonly Partner[]>>> = 
   // 2026-12-22: with Heaped Cairn or Lamp Cairn, which kept a block of four and hit nothing, 4 of 14 runs held to the Cairns got past
   // the first act, where 15 of 21 did that took nothing here. Over the same 16 starts these three got 15, 12 and 13 past it.
   drive: [
-    { card: "foot", says: "It hits at every Work, and Drive Home hits twice with it." },
+    { card: "foot", says: "A Cairn that brings its own block: Drive Home hits twice with it." },
     { card: "wedgecairn", says: "It cracks the foe, and Drive Home hits twice with it." },
     { card: "cairn", says: "One Cairn standing makes it two blows, and two make it four." },
   ],
   fold: [
     { card: "turf", says: "Lay a Pick just right of this wall, and it hits twice." },
     { card: "hurdle", says: "Lay a card between the two: one hits, the other is healed." },
-    { card: "raisecourse", says: "Every wall gains health, and Ring Wall counts all that stand." },
+    { card: "gatepost", says: "Lay it left of Ring Wall, which gains more and takes every hit." },
   ],
   // 2026-12-23: the Hatchet stood here, and three Rocks fell to it in the first Work, before they had moved. Over 12 starts on Hard
   // it ended 6 of the runs' first fights in one Work, and each other pair none; with the Drill as many runs get past the act.
   temper: [
     { card: "drill", says: "Lay it right of Temper: it hits or digs for more each turn." },
-    { card: "drawedge", says: "Temper lifts tools. Lay your best after Sharpen." },
+    { card: "drawedge", says: "Lay Sharpen after a tool: the next card gets the tool's level." },
     { card: "adze", says: "A tool more for Temper, and the foe it hits is Undermined." },
   ],
   // 2026-12-23: with Lamp in the Eyes or Dazzle, 10 of 16 of the quick player's runs on Hard ended in Act 1 (9 of 16 where a won fight gave
@@ -81,7 +81,7 @@ export const PARTNERS: Readonly<Partial<Record<KindKey, readonly Partner[]>>> = 
     { card: "sledge", says: "A Sledgehammer is two tools, so two of your hand strike after it." },
   ],
   doubleshift: [
-    { card: "hail", says: "Twice at every foe, and then twice more." },
+    { card: "hammer", says: "It hits twice, and then twice more." },
     { card: "hatchet", says: "Two swings, and another for each foe it fells." },
     { card: "adze", says: "The first time Undermines, and the second hits harder." },
   ],
@@ -102,14 +102,14 @@ export const PARTNERS: Readonly<Partial<Record<KindKey, readonly Partner[]>>> = 
     { card: "adze", says: "After the light, the Undercut Undermines every foe at once." },
   ],
   heaped: [
-    { card: "drive", says: "It counts as two, so Drive Home hits four times, a level up." },
-    { card: "readstones", says: "Two Cairns stand, so the whole row gains two levels more." },
-    { card: "capstone", says: "Two Cairns stand, so cards after Capstone gain 2 levels." },
+    { card: "drive", says: "Each card you lay on it makes Drive Home hit twice as hard." },
+    { card: "readstones", says: "The next card gains a level for each card you laid on it." },
+    { card: "capstone", says: "Once it is high, Capstone frees its block, and it still counts." },
   ],
   // Stop Hitting Yourself's: a blow goes back once for being stopped, and once more a wall.
   rampart: [
     { card: "turf", says: "With two walls standing, each blow goes back three times." },
-    { card: "raisecourse", says: "Every wall gains health, and the Rampart Guard for its own." },
+    { card: "gatepost", says: "Lay it left of the Rampart, which gains more and takes every hit." },
     { card: "staggered", says: "Your second wall gains all the first one has, and 5 more." },
   ],
   spit: [
