@@ -46,10 +46,12 @@ export const FRY_PATCHES: { readonly [K in FrySound]: Patch } = {
       for (let t = 0; t < 0.16; t += s.vary(0.011, 0.2)) s.burst({ at: at + t, dur: 0.005, type: "bandpass", freq: s.vary(2300, 0.1), q: 3, attack: 0.0005, peak: 0.5 });
     }
   }),
-  // It pops, and what comes out of it is one scream of a person: a high voice that breaks and falls.
+  // They pop, one after another as they are seen to (client/skin/fodder/balloons.ts), and what comes out of them is one scream of a person: a high voice that breaks and falls.
   "fry.scream": fx(900, -5, (s) => {
-    s.burst({ at: 0, dur: 0.02, type: "highpass", freq: 900, attack: 0.0003, peak: 1 });
-    s.modal(0, [{ f: 420, decay: 0.03, amp: 0.6 }]);
+    for (const [i, at] of [0, 0.035, 0.068, 0.12, 0.155, 0.21, 0.265].entries()) {
+      s.burst({ at, dur: 0.018, type: "highpass", freq: s.vary(900, 0.15), attack: 0.0003, peak: i === 0 ? 1 : 0.62 });
+      s.modal(at, [{ f: s.vary(i === 0 ? 420 : 520, 0.12), decay: 0.03, amp: i === 0 ? 0.6 : 0.4 }]);
+    }
     const f = s.vary(1020, 0.06), throat = s.ctx.createGain();
     throat.gain.value = 1;
     for (const m of [1, 1.013]) s.osc("sawtooth", f * m, 0.03, 0.78, f * m * 0.62).connect(throat);

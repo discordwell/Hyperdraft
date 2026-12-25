@@ -495,6 +495,9 @@ export type CageTold = {
   readonly shut?: number;
   /** The fight is won, and the stillness after its last door is over (last-door.ts; 2026-12-23). */
   readonly won?: true | undefined;
+  /** His prize money as the last coin of the fight is told, till the step is over; and the coins on their way between his counter and a thing's mouth (coins.tsx): whose, how many, below 0 into it, and which of the step's flights they are (mechanics/cage/foes/lizard.ts; 2026-12-24). */
+  readonly purse?: number;
+  readonly coins?: { readonly foe: number; readonly n: number; readonly nth: number };
   /** How many bars went up or came down since the step began, and how much Hype, but for what a door took: the count goes with the sound of it (`cageNow`). */
   readonly bars?: number;
   readonly hype?: number;
@@ -858,7 +861,7 @@ export const CLASS_GLYPH: Readonly<Record<ThingClass, GlyphName>> = { safe: "saf
 /** A cage mark's chip, by the mark's id (`ThingMark.id`; ask T4-cage-marks). */
 export const MARK_GLYPH: Readonly<Record<ThingMark["id"], GlyphName>> = { spooked: "spooked", prize: "gift", hiding: "hiding", doors: "waits", keys: "key", stopped: "oneShort", turn: "waits", behind: "waits", halved: "push", net: "net", paired: "paired", leftOver: "leftOver" };
 /** What a thing's own rule will do to something, drawn on it before it happens. */
-export type SignMark = { readonly key: string; readonly glyph: GlyphName; readonly n: number | null; readonly tip: TipWords };
+export type SignMark = { readonly key: string; readonly glyph: GlyphName; readonly n: number | string | null; readonly tip: TipWords };
 /** The mark of what a thing's own rule does, by the sign's kind (mechanics/cage/foes; 2026-12-22): on whatever it touches before it happens, and its stamp as it does. */
 export const SIGN_GLYPH: Readonly<Record<FoeSign["kind"], GlyphName>> = {
   slips: "burst",

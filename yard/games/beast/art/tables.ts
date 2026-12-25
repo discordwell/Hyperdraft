@@ -625,7 +625,7 @@ const ACTS_THINGS: Readonly<Record<string, FigureData>> = {
   beast_lizard: actThing({
     name: "SCP-1779", act: 1, height: 0.32, noun: "lizard", wide: true,
     kind: "SCP-1779, a lizard that eats coins",
-    look: "A long low lizard with smooth bare skin the dull green of old copper and a thick ruff of small feathers as bright as a new coin. A heavy jaw, short strong legs, a tail as long as the rest of it, and the round edges of coins under the skin of its belly.",
+    look: "A long low lizard with smooth bare skin the dull green of old copper and a collar of bright round coins laid over each other like scales. It sits by a heap of coins. A heavy jaw, big yellow eyes, short strong legs, a tail as long as the rest of it, and what it ate shining through the skin of its belly.",
     idle: `lies curled round a little heap of coins and counts them; ${LEFT}`,
     caged: "gnaws at a bar",
   }),
@@ -637,9 +637,9 @@ const ACTS_THINGS: Readonly<Record<string, FigureData>> = {
     caged: "stands at the bars and coos at whoever comes past",
   }),
   beast_scout: actThing({
-    name: "SCP-3198", act: 1, height: 0.34, noun: "tiny task force", wide: true,
+    name: "SCP-3198", act: 1, height: 0.5, noun: "tiny task force", wide: true,
     kind: "SCP-3198, a task force as high as a hand",
-    look: "An armoured four-wheeled car as long as a man's forearm, with a heavy gun or a long whip aerial on its roof and yellow headlamps, four soldiers on foot beside it in charcoal kit, and a low wall of plain wooden blocks they have put up in front.",
+    look: "An armoured four-wheeled car as long as a man's forearm, with a heavy gun or a long whip aerial on its roof and yellow headlamps, four round-eyed soldiers on foot beside it in khaki with green helmets too big for them, and a low wall of a child's coloured wooden blocks they have put up in front.",
     idle: `two keep watch over the wall while the car creeps forward and back; ${LEFT}`,
     caged: "builds its wall again and aims out",
   }),

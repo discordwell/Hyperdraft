@@ -377,7 +377,8 @@ const HEIGHTS: Readonly<Record<string, number>> = {
   beast_a3_pole: 1.0,
   // The small fry (2026-12-24): on all fours and half a man high, both of them, and a man as tall as the others.
   // A squad as high as a hand, a ball knee-high and its pins a little higher; and two that hang in the air, the floor under them reckoned in.
-  beast_scout: 0.34,
+  // Half as large again as a hand (2026-12-24): at 0.34 of him, grey on black, a player took it for a toy left on the floor.
+  beast_scout: 0.5,
   beast_king: 0.36,
   beast_pin: 0.42,
   beast_balloons: 0.88,

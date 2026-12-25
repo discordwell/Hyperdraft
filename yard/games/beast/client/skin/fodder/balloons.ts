@@ -57,6 +57,8 @@ const ELEPHANT: Animal = [
 const ANIMALS = [SEAL, TIGER, ELEPHANT] as const;
 /** How high over the floor their feet hang, as high as a man's knee, and how high the room is that a heap is given. */
 const HANGS = 21, HIGH = 92, WIDE = 47;
+/** The highest any of the three has a balloon at. */
+const TOP = 64;
 
 // ---- one balloon --------------------------------------------------------------------------------------------------------
 
@@ -72,8 +74,8 @@ function blown(): THREE.BufferGeometry {
   return g;
 }
 
-/** What flies as one bursts: rags of it, and the paper that was in it. */
-const RAGS = 9, PAPER = 30, PAPERS = [0xff5fa8, 0xffd53a, 0x58d5ff, 0xffffff, 0x8be36a];
+/** What flies as they burst: so many rags of each, and the paper that was in them; how long after one the next goes, and how long a rag is in the air, in seconds. */
+const RAGS = 6, PAPER = 44, PAPERS = [0xff5fa8, 0xffd53a, 0x58d5ff, 0xffffff, 0x8be36a], NEXT = .017, FLIES = .62;
 
 export const balloons: Build = kit => {
   const animal = ANIMALS[kit.who % 3]!, n = animal.length;
@@ -93,8 +95,13 @@ export const balloons: Build = kit => {
   spark.ball(white, 0, 0, 0, 2.3);
   const crackle = Array.from({ length: 4 }, (_, k) => { const c = kit.joint(flock); let [x, y] = [0, 0]; for (let j = 0; j < 5; j++) { const nx = x + 2.6, ny = (chance(j, k + 20) - .5) * 4.4; c.cord(white, .26, [x, y, 0], [nx, ny, 0]); x = nx; y = ny; } return c; });
 
-  // One of them bursts as it runs in.
-  const rags = Array.from({ length: RAGS }, (_, k) => { const r = kit.joint(flock), g = new THREE.SphereGeometry(5.4, 7, 5, k, .7 + .5 * chance(k, 9), .9, .8 + .5 * chance(k, 10)); const p = g.getAttribute('position'); for (let i = 0; i < p.count; i++) p.setXYZ(i, p.getX(i) * (.7 + .6 * chance(i, k)), p.getY(i) * (.7 + .5 * chance(i, k + 3)), p.getZ(i)); g.computeVertexNormals(); const c = g.boundingSphere === null ? (g.computeBoundingSphere(), g.boundingSphere!.center) : g.boundingSphere.center; g.translate(-c.x, -c.y, -c.z); const back = g.clone(), at = back.index!; for (let i = 0; i < at.count; i += 3) { const b = at.getX(i); at.setX(i, at.getX(i + 1)); at.setX(i + 1, b); } r.shape(animal[0]!.color, g, 0, 0, 0); r.shape(animal[0]!.color, back, 0, 0, 0); return r; });
+  // Two in five of them burst as it breaks, the nose first, and are gone for good: what runs into the cage is the thinner animal.
+  const lost = animal.map((b, k) => ({ k, x: b.first === true ? -99 : b.x + 9 * chance(k, 51) })).sort((a, b) => a.x - b.x).filter((_, i) => i % 5 === 0 || i % 5 === 2).map(({ k }) => k), nth = new Map(lost.map((k, i) => [k, i]));
+  const rag = new THREE.SphereGeometry(1, 5, 4, 0, 1.5, .5, 1.2).translate(-.55, -.25, -.55), rags = new THREE.InstancedMesh(rag, new THREE.MeshBasicMaterial({ side: THREE.DoubleSide }), lost.length * RAGS), flashes = new THREE.InstancedMesh(new THREE.SphereGeometry(1, 12, 9), new THREE.MeshBasicMaterial({ color: 0xfffbe8, transparent: true, opacity: .85, depthWrite: false }), lost.length);
+  lost.forEach((k, i) => { for (let j = 0; j < RAGS; j++) rags.setColorAt(i * RAGS + j, tint.set(animal[k]!.color).multiplyScalar(.8 + .5 * chance(j, i))); });
+  for (const mesh_ of [rags, flashes]) { mesh_.frustumCulled = false; mesh_.visible = false; flock.add(mesh_); }
+  /** Where each of those was as it burst. */
+  const was = lost.map(() => new THREE.Vector3());
   const scrap = new THREE.InstancedMesh(new THREE.PlaneGeometry(1.7, 1.1), new THREE.MeshBasicMaterial({ side: THREE.DoubleSide }), PAPER);
   for (let k = 0; k < PAPER; k++) scrap.setColorAt(k, tint.set(PAPERS[k % PAPERS.length]!));
   scrap.frustumCulled = false; scrap.visible = false;
@@ -105,7 +112,7 @@ export const balloons: Build = kit => {
   const cloud = animal.map((_, k) => { const up = 1 - (k + .5) / n * 2, a = k * 2.39996, w = sqrt(1 - up * up), f = .72 + .5 * chance(k, 31); return new THREE.Vector3(38 * w * cos(a) * f, HANGS + 36 + 27 * up * f, 13 * w * sin(a) * f); });
   // Of those in the arm the nose is the last, at its end, and the rest come after it by how far to the left they are.
   const order = animal.map((b, k) => ({ k, x: b.first === true ? -99 : b.x })).sort((a, b) => a.x - b.x).map(({ k }) => k), place = order.reduce<number[]>((to, k, i) => { to[k] = i; return to; }, []);
-  let burst: number | null = null, gone = false;
+  let burst: number | null = null, gone = false, loose: number | null = null;
 
   kit.move((at_, attack, hit) => {
     // No two of them are at the same thing at the same moment.
@@ -113,11 +120,20 @@ export const balloons: Build = kit => {
     const scared = min(1, max(hit * 1.25, .9 * min(1, max(0, kit.mood.eyes - 1) / .4) * (flees > 0 ? 0 : 1), out)), flat = great * (1 - blow), tense = max(braced, rubs) * (1 - blow);
     // The heap turns and breathes; it leans in the way it flies.
     const calm = (1 - pens) * (1 - sleeps) * (1 - flees) * (1 - blow), turn = calm * .2 * sin(time * .47), breath = 1 + .03 * calm * sin(time * 1.1);
-    if (flees > .25 && burst === null && time !== 0) burst = time;
-    if (flees < .01 && burst !== null && time - burst > 1.6) burst = null;
-    if (burst !== null) gone = true;
-    if (time === 0 || (pens < .01 && flees < .01 && burst === null)) gone = false;
+    // It is as it breaks that they burst (foe-acts.ts `pops`), on the first note of its scream; one that is paid to go in keeps them all.
+    const thin = kit.wears('popped', time) > .5;
+    if (kit.mood.own > 0 && !gone && time !== 0) { burst = time; gone = true; }
+    else if (thin && (pens > .5 || time === 0)) gone = true;
+    if (burst !== null && time - burst > 1.6) burst = null;
+    if (time === 0) { gone = thin; burst = null; }
+    const since = burst === null ? 9 : time - burst;
 
+    // The stage draws several in one cage as small as three side by side need to be. They have the whole height of it under them, so they are as big there as
+    // that is, one over the other: `crowds`, from how much smaller it is drawn than it was loose.
+    const world = kit.body.matrixWorld.elements, unit = Math.hypot(world[4]!, world[5]!, world[6]!);
+    // The largest it has been drawn: for a moment after it has run in it is small already, and nobody has told it yet that it is in there.
+    if (pens < .01 && flees < .01 && unit > (loose ?? 0)) loose = unit;
+    const crowds = loose === null || time === 0 ? 1.25 : min(1.6, max(.8, .43 * loose / unit));
     for (let k = 0; k < n; k++) {
       const b = animal[k]!, i = place[k]!, u = i / (n - 1), late = chance(k, 7), wave = time * 1.6 - b.x * .06 + late * 1.4;
       // In its animal.
@@ -131,10 +147,10 @@ export const balloons: Build = kit => {
       if (blow > 0) { const x = -47 + 88 * u ** 1.25, thick = 2 + 12 * u ** 1.6, a = k * 2.4; goal.lerp(where.set(x - 10 * sin(blow * PI) * (1 - u), HANGS + 21 + 23 * u + 9 * sin(u * 4.2) * (1 - u) + thick * sin(a), thick * .7 * cos(a)), min(1, blow * 1.25)); }
       // In through the door one behind the other, as starlings go to roost.
       if (flees > 0) { const x = -44 + 96 * u, s = 5 * (.4 + u); goal.lerp(where.set(x, HANGS + 25 + 13 * sin(x * .07 - time * 17) * (.35 + .65 * u) + s * sin(k * 2.4), s * cos(k * 2.4)), flees); }
-      // Under the roof of a cage, looking for a gap; and all of them up at it together where it is about to give.
+      // In a cage it is the same animal pressed flat against the roof, nose up at a gap, a few of it at a time bumping along there; and all of it up at the bars where they are about to give.
       if (pens > 0) {
-        const lane = k % 3, x = ((k * .6180339 + time * (.035 + .02 * lane) * (lane === 1 ? -1 : 1)) % 1 + 1) % 1, bob = max(0, sin(time * 1.9 + k * 1.7)) ** 6;
-        goal.lerp(where.set((x - .5) * 82 * min(1, 6 * min(x, 1 - x) + .82), HIGH - 6.5 - b.r * .7 - 7.5 * lane * .8 + 4 * bob + shoves * 6 * (heave(time * 1000) - .5), (lane - 1) * 9 + 3 * sin(time + k)), pens);
+        const bob = max(0, sin(time * 1.9 + k * 1.7)) ** 6, high = HIGH - 3 - (TOP - b.y) * .84 * crowds;
+        goal.lerp(where.set(b.x * .96 * (1 + .75 * (crowds - 1)) + 2.2 * sin(time * .8) + 1.2 * sin(time * 1.7 + k), min(HIGH - b.r * crowds * .9, high + 5 * bob + shoves * 6 * (heave(time * 1000) - .5) + 1.6 * sin(time * 1.3 - b.x * .05)), b.z), pens);
       }
       // Asleep they lie on the floor, one after another down, and breathe.
       if (sleeps > 0) { const a = k * 2.39996, f = sqrt((k + .5) / n), low = min(1, max(0, sleeps * 1.9 - .9 * late)); goal.lerp(where.set(40 * f * cos(a), b.r * (1.02 + .02 * sin(time * 1.2 + k)) + (f < .5 ? 8.5 : 0), 12 * f * sin(a)), low * low * (3 - 2 * low)); }
@@ -150,8 +166,9 @@ export const balloons: Build = kit => {
       way.set(-sin(b.neck) * own - .3 * (1 - own) * sin(k), -cos(b.neck) * own - (1 - own) * .8, .14 * sin(k * 3)).normalize().multiplyScalar(1.02 - fast).addScaledVector(where.set(-v.x, -v.y, -v.z).multiplyScalar(1 / max(1, hypot(v.x, v.y, v.z))), fast).normalize();
       q.setFromUnitVectors(down, way);
       // Stretched on its way, pressed together where they rub, and the ear is a dish.
-      const quick = 1 + .16 * fast, dish = b.r > 11 ? mix(.46, 1, 1 - own) : 1, there = gone && place[k] === 0 ? .001 : 1, swells = burst !== null && place[k] === 0 && !gone ? 1.3 : 1, r = b.r * there * swells * (1 + .012 * sin(wave * 2) * calm);
+      const quick = 1 + .16 * fast, dish = b.r > 11 ? mix(.46, 1, 1 - own) : 1, own_ = nth.get(k), there = gone && own_ !== undefined && since >= own_ * NEXT ? .001 : 1, swells = own_ !== undefined && since < own_ * NEXT ? 1 + .35 * min(1, since * 12) : 1, r = b.r * (1 + (crowds - 1) * pens) * there * swells * (1 + .012 * sin(wave * 2) * calm);
       size.set(r / sqrt(quick), r * mix(b.long, 1.1, 1 - own) * quick * (1 - .1 * max(flat, tense) * abs(sin(time * 13 + k))), r / sqrt(quick) * dish);
+      if (own_ !== undefined && there === 1) was[own_]!.copy(p);
       mesh.setMatrixAt(k, m.compose(p, q, size));
     }
     mesh.instanceMatrix.needsUpdate = true;
@@ -167,16 +184,19 @@ export const balloons: Build = kit => {
       if (on) { c.position.set(p.x, p.y, p.z + 9); c.rotation.z = Math.floor(t) * 1.9 + k; } else c.position.set(0, HIGH / 2, 0);
     });
 
-    const since = burst === null ? 9 : time - burst, flies = since < 1.2;
-    rags.forEach((r, k) => {
-      const a = k / RAGS * TURN, go = 1 - Math.exp(-since * 5);
-      r.visible = flies && since < .7; r.scale.setScalar(r.visible ? 1 - since : .001);
-      r.position.set(r.visible ? -30 + 30 * go * cos(a) : 0, r.visible ? HANGS + 27 + 26 * go * sin(a) - 60 * since * since : HIGH / 2, r.visible ? 14 : 0);
-      r.rotation.set(since * 9 + k, since * 7 * (k % 2 ? 1 : -1), a);
-    });
+    const flies = since < 1.2;
+    rags.visible = flashes.visible = flies;
+    if (flies) {
+      lost.forEach((k, i) => {
+        const t = since - i * NEXT, r = animal[k]!.r, from = was[i]!, on = t >= 0 && t < FLIES;
+        flashes.setMatrixAt(i, m.compose(where.copy(from).setZ(from.z + 6), q.identity(), size.setScalar(t >= 0 && t < .055 ? r * (1 + 9 * t) : .001)));
+        for (let j = 0; j < RAGS; j++) { const a = (j + chance(j, i)) / RAGS * TURN, go = (r + 16) * (1 - Math.exp(-max(0, t) * 9)); rags.setMatrixAt(i * RAGS + j, m.compose(where.set(from.x + go * cos(a), from.y + go * sin(a) - 95 * t * t, from.z + 9), q.setFromEuler(TUMBLE.set(t * 13 + j, t * 10 * (j % 2 ? 1 : -1), a)), size.setScalar(on ? r * .8 * (1 - t / FLIES) : .001))); }
+      });
+      rags.instanceMatrix.needsUpdate = flashes.instanceMatrix.needsUpdate = true;
+    }
     scrap.visible = flies;
     if (flies) {
-      for (let k = 0; k < PAPER; k++) { const a = chance(k, 41) * TURN, far = (14 + 34 * chance(k, 42)) * (1 - Math.exp(-since * 3.4)); m.compose(where.set(-30 + far * cos(a) + 3 * sin(since * 9 + k), HANGS + 29 + far * sin(a) - 42 * since * since, 12 + 6 * chance(k, 43)), q.setFromEuler(TUMBLE.set(since * 11 + k, since * 7 + k * 2, k)), size.setScalar(max(.001, 1 - since / 1.2))); scrap.setMatrixAt(k, m); }
+      for (let k = 0; k < PAPER; k++) { const a = chance(k, 41) * TURN, far = (14 + 34 * chance(k, 42)) * (1 - Math.exp(-since * 3.4)); m.compose(where.set(-34 + 66 * chance(k, 44) + far * cos(a) + 3 * sin(since * 9 + k), HANGS + 32 + far * sin(a) - 42 * since * since, 12 + 6 * chance(k, 43)), q.setFromEuler(TUMBLE.set(since * 11 + k, since * 7 + k * 2, k)), size.setScalar(max(.001, 1 - since / 1.2))); scrap.setMatrixAt(k, m); }
       scrap.instanceMatrix.needsUpdate = true;
     }
   });
