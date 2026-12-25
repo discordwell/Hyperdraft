@@ -227,7 +227,7 @@ function shutAndEnd(s: GameState, kinds: readonly string[], payload = "press"): 
 }
 
 /** The gate's own two, last in its line. */
-const OWN = [foeId("captain"), foeId("fence_walker")] as readonly string[];
+const OWN = (caseDataOf(joined, GATE as CaseId).calls ?? []) as readonly string[];
 
 describe("the front gate", () => {
   const firstOf = (flag: string): string => joined.content.cases[Object.entries(joined.content.map!.passed!).find(([, x]) => x === flag)![0] as CaseId]!.enemies[0]!.enemy;
@@ -263,7 +263,7 @@ describe("the front gate", () => {
     expect(cageOf(s).written).toBe(2 + 2 + want.length);
     // Shown before any comes through (story 6.2).
     const names = want.map((e) => joined.content.enemies[e as never]!.name);
-    expect(renderObservation(observe(joined, s))).toContain(`Behind his doors: once he is unlocked he lets in, one at a time, ${names[0]}, ${names[1]} and ${names[2]}, mostly frightened already, then Fox Captain and SCP-3008-2.`);
+    expect(renderObservation(observe(joined, s))).toContain(`Behind his doors: once he is unlocked he lets in, one at a time, ${names[0]}, ${names[1]} and ${names[2]}, mostly frightened already, then ${OWN.map((e) => joined.content.enemies[e as never]!.name).join(" and ")}.`);
   });
 
   it("holds only the yard's own two where none was walked past, and no line in any other room", () => {

@@ -102,23 +102,24 @@ describe("SCP-3097, Enormous Corgis", () => {
 
 describe("SCP-1175, Goat Skulls", () => {
   // One that runs in on just the card's own Fright, so what it pushes with past its nerve is all the statue's.
-  const near: ThingPut = { key: "eyes", fright: 29 - AIMED };
+  const nerve = (key: string, hard = false): number => lineOf(foeFight([key], [], { hard }), 0).nerve;
+  const near = (hard = false): ThingPut => ({ key: "eyes", fright: nerve("eyes", hard) - AIMED });
   const panics = (f: FoeFight): number => lineOf(f, 0).panic;
 
   it.each([[false, BUTT.regular], [true, BUTT.hard]] as const)("butts whoever runs in while it is loose, and that one pushes harder (hard %s)", (hard, more) => {
-    const g = playIn(foeFight([near, "goat"], ["surprise"], { hard }), 0, 0);
+    const g = playIn(foeFight([near(hard), "goat"], ["surprise"], { hard }), 0, 0);
     expect([inside(g), panics(g), lineOf(g, 1).inCage]).toEqual([[0], more, false]);
     expect(g.signs).toEqual([{ foe: g.things[1], kind: "butts", on: { thing: g.things[0] }, n: more }]);
   });
 
   it("butts nobody once it is in the cage itself, and nobody who was in there before", () => {
-    const g = playIn(foeFight([near, caged("goat")], ["surprise"]), 0, 0);
+    const g = playIn(foeFight([near(), caged("goat")], ["surprise"]), 0, 0);
     expect([[...inside(g)].sort(), panics(g), kinds(g)]).toEqual([[0, 1], 0, []]);
-    const late = playIn(foeFight([caged("eyes"), { key: "goat", fright: lineOf(foeFight(["goat"], []), 0).nerve - AIMED }], ["surprise"]), 0, 1);
+    const late = playIn(foeFight([caged("eyes"), { key: "goat", fright: nerve("goat") - AIMED }], ["surprise"]), 0, 1);
     expect([[...inside(late)].sort(), panics(late)]).toEqual([[0, 1], HEARD]);
   });
 
-  it("two of them butt twice", () => expect(panics(playIn(foeFight([near, "goat", "goat"], ["surprise"]), 0, 0))).toBe(2 * BUTT.regular));
+  it("two of them butt twice", () => expect(panics(playIn(foeFight([near(), "goat", "goat"], ["surprise"]), 0, 0))).toBe(2 * BUTT.regular));
 });
 
 describe("SCP-3579, Same Alligator", () => {

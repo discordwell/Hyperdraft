@@ -741,7 +741,7 @@ function stepBack(s: CageState, port: CagePort, ctx: RuleCtx): readonly number[]
     const stays = c.kinds.map((_, i) => !back.some((x) => x.place === from + i));
     const of = <T>(all: readonly T[]): readonly T[] => all.filter((_, i) => stays[i]);
     // Only a boss stays, and no boss comes for a pizza.
-    return stays.every((x) => x) ? [c] : stays.some((x) => x) ? [{ ...c, heads: of(c.kinds).length, kinds: of(c.kinds), classes: of(c.classes) }] : [];
+    return stays.every((x) => x) ? [c] : stays.some((x) => x) ? [{ ...c, heads: of(c.kinds).length, kinds: of(c.kinds), classes: of(c.classes), ...(c.came === undefined ? {} : { came: of(c.came) }) }] : [];
   });
   const uids = back.map((x) => x.uid);
   s.inCage.push(...uids);

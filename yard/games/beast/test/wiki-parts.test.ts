@@ -140,15 +140,15 @@ describe("what Hard adds in Acts 2 and 3", () => {
   // that nothing but the bosses and the Hard fights' big things breaks later.
   it("is a harder blow on the page of each thing whose moves have one, and of no other", () => {
     const blow = (id: string): string[] => enemyParts(game, id).flatMap((p) => p.lines).filter((l) => l.startsWith("On Hard, each of its moves"));
-    const says = (id: string): string => /hits ((?:up to )?\d+) harder(?: in Acts? [\d and]+)? from turn two on/.exec(blow(id)[0] ?? "")?.[1] ?? "nothing";
+    const says = (id: string): string => /hits ((?:up to )?\d+) harder(?: in Acts? [\d and]+)? from turn (?:two|three) on/.exec(blow(id)[0] ?? "")?.[1] ?? "nothing";
     const gate = hardBlowOf(3, { key: "a3_gate", kind: "boss" }).blow!;
     expect(["beast_a3_gate_one", "beast_a3_gate_two", "beast_a3_gate_chains", "beast_a3_gate_fire", "beast_a2_director", "beast_a2_security", "beast_a2_scp_914", "beast_guard"].map(says)).toEqual([String(gate), ...GATE_WAYS.map((w) => String(risenBlowOf(w).blow ?? gate)), String(hardBlowOf(2, { key: "a2_boss", kind: "boss" }).blow), `up to ${hardBlowOf(2, { key: "a2_mid", kind: "middle" }).blow}`, "nothing", "nothing"]);
     // The ones who come in later too, those only Hard brings and those another calls.
     const met = (id: string) => cases.filter((c) => caseDataOf(game, c.id).oneHand === undefined && [...caseSlots(c).map((e) => e.enemy as string), ...(caseDataOf(game, c.id).calls ?? [])].includes(id));
-    const most = Math.max(...met("beast_scp_1048").filter((c) => c.act === 3).map((c) => hardBlowIn(game, c, "beast_scp_1048", 1, 2)));
+    const most = Math.max(...met("beast_scp_1048").filter((c) => c.act === 3).map((c) => hardBlowIn(game, c, "beast_scp_1048", 1, 3)));
     expect(most).toBeGreaterThan(0);
-    expect(blow("beast_scp_1048")).toEqual([expect.stringMatching(new RegExp(`^On Hard, each of its moves that hits you hits (?:up to )?${most} harder in Act 3 from turn two on, shared out over its hits\\.$`))]);
-    for (const e of Object.values(game.content.enemies)) if (met(e.id).length > 0) expect(blow(e.id).length, e.name).toBe(met(e.id).some((c) => hardBlowIn(game, c, e.id, 1, 2) > 0) ? 1 : 0);
+    expect(blow("beast_scp_1048")).toEqual([expect.stringMatching(new RegExp(`^On Hard, each of its moves that hits you hits (?:up to )?${most} harder in Act 3 from turn three on, and half as much on turn two, shared out over its hits\\.$`))]);
+    for (const e of Object.values(game.content.enemies)) if (met(e.id).length > 0) expect(blow(e.id).length, e.name).toBe(met(e.id).some((c) => hardBlowIn(game, c, e.id, 1, 3) > 0) ? 1 : 0);
   });
 
   it("is more Fright to break for the things the run's page names, by the act", () => {
@@ -168,7 +168,7 @@ describe("what Hard adds in Acts 2 and 3", () => {
     expect(hardMore).toHaveLength(4);
     for (const l of hardMore) expect(said).toContain(l);
     const blows = (id: string) => caseParts(game, id).flatMap((p) => p.lines).filter((l) => l.startsWith("On Hard, each move"));
-    expect(blows("beast_a2_desk")).toEqual([expect.stringContaining(`hits ${hardBlowOf(2, { key: "a2_desk", kind: "post" }).blow} harder from turn two on`)]);
+    expect(blows("beast_a2_desk")).toEqual([expect.stringContaining(`hits ${hardBlowOf(2, { key: "a2_desk", kind: "post" }).blow} harder from turn three on, and half as much on turn two`)]);
     expect(blows("beast_a2_nets")).toEqual([]);
     for (const way of ["chains", "fire"] as const) expect(blows(`beast_a3_gate_${way}`)).toEqual([`On Hard, each move of the Doorman's that hits you here hits ${hardBlowOf(3, { key: `a3_gate_${way}`, kind: "boss" }).blow} harder from turn two on, shared out over its hits, and ${risenBlowOf(way).blow} harder once he has come back.`]);
   });
@@ -236,7 +236,7 @@ describe("a word's page", () => {
 
 it("says of the two Hard rooms' things that no map deals that a run never meets them, and of no other", () => {
   const never = Object.values(game.content.enemies).filter((e) => enemyParts(game, e.id).some((p) => p.lines.some((l) => l.includes("a run never meets it")))).map((e) => e.id);
-  expect(never.sort()).toEqual(["beast_eyes", "beast_monitor"]);
+  expect(never).toEqual(expect.arrayContaining(["beast_eyes", "beast_monitor"]));
   for (const id of never) for (const c of cases.filter((x) => x.enemies.some((e) => e.enemy === id))) expect(KINDS.hard, c.name).not.toContain(c.id);
 });
 

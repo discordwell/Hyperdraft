@@ -345,9 +345,9 @@ describe("the rooms each kind deals in Act 1 (story 7.1)", () => {
     // second fight sets, read by the ending (LN697, LN715: the script won, a limb of it in a cell).
     const gate = Object.values(pack.content.cases).flatMap((c) => {
       const g = caseDataOf(pack, c.id).gate;
-      return g?.fight === "whole" ? [g.won, g.kept] : [];
+      return g?.fight === "whole" ? [g.won, g.kept] : g?.fight === "doorman" && g.out !== undefined ? [g.out] : [];
     });
-    expect(new Set(gate).size).toBe(2);
+    expect(new Set(gate).size).toBe(3);
     expect(FLAGS.map((f) => f.id).sort()).toEqual([...Object.values(LOOSE), RUTH_HELD, ...[...Object.values(SHUT_IN), ...Object.values(SHUT_IN_TWO)].map((x) => x!.flag), ...new Set(gate)].sort());
   });
 });

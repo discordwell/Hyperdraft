@@ -14,7 +14,7 @@ export const goat: Foe = {
   more: [
     "Run it in first and it butts nobody: in the cage it only stands there.",
     "It butts each of them once, as they run in, whatever brought them. Two statues butt twice.",
-    "It's panic like any other, so a card that calms the cage takes it off, and whoever gets out has lost it.",
+    "It's extra push like any other, so a card that calms the cage takes it off, and whoever gets out has lost it.",
   ],
   at: {
     ran: (x, { mine, th }) => {
