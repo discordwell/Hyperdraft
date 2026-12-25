@@ -19,7 +19,7 @@ import { game } from "../../content/index.ts";
 import { FIGHTS, STARTER, fight } from "../../content/keys.ts";
 import { rowOf, spotKeys, spotSign } from "../../mechanics/line/spots.ts";
 import { edit, endTurn, fightOf } from "../../test/helpers/fight.ts";
-import { spotFight, tricksFor, unhurt, viewOf } from "../../test/helpers/spots.ts";
+import { lineFor, spotFight, tricksFor, unhurt, viewOf } from "../../test/helpers/spots.ts";
 import { Fight, handNote, stampOf } from "../fight.tsx";
 import { glyphs } from "../glyphs.tsx";
 import { hangsHere } from "../hung.tsx";
@@ -390,6 +390,15 @@ describe("a page of a fight", () => {
 
   it("shows no sentence that is not a card's, once something has been done", () => {
     for (const { key, pages } of all) for (const page of pages.slice(1)) expect([key, sentences(page)]).toEqual([key, []]);
+  });
+
+  // Regression (2026-12-25): the dip that RIDE ON costs her counted as the pot tipped, so the sign and the pot were lit from the first moment, with nothing in the line.
+  it("lights the sign of a thing she lands on when the line would tip it, and not before", () => {
+    const opens = fightOf(game, fight("a2-boss"), STARTER, { difficulty: "hard", hp: 60, act: 2 }), heat = viewOf(opens).wants!;
+    for (const p of PAGES) for (const [s, lit] of [[opens, false], [lineFor(opens, 1), false], [lineFor(opens, heat), true]] as const) {
+      const sign = /<div data-region="place-sign"[^>]*>/.exec(drawn(s, p))![0];
+      expect(sign.includes('data-lit="true"')).toBe(lit);
+    }
   });
 
   // A finger reaches what a pointer does: the shell opens the same words for both, on whatever has them (`data-tip`).
