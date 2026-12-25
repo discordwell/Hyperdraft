@@ -1,14 +1,14 @@
 {
- "commit": "967eb72576737405034c452a8f78223b32aff95b",
+ "commit": "7901a1a551ef16c20ef6fa84f55b743c58519889",
  "art": "art-runs/yard-beast/final/gloss",
  "note": "Early access, still being tuned",
  "yes": {
   "said": "We really should keep the site updated to the latest stable build!",
   "at": "2026-12-20T18:10:00Z"
  },
- "moved": "2026-12-25T03:07:24Z",
+ "moved": "2026-12-25T03:38:05Z",
  "news": {
-  "said": "The Beast's newest fur and face, in better light.",
-  "at": "2026-12-25T03:07:24Z"
+  "said": "Nineteen cards have new rules",
+  "at": "2026-12-25T03:38:05Z"
  }
 }
