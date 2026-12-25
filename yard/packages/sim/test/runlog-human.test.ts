@@ -14,7 +14,7 @@ import { testDir } from "../../tmp/src/test.ts";
 
 /** Every card a reward can offer, in the content's order: the script takes the first of them that is offered. */
 const pool = Object.values(noir.content.cards).filter((c) => c.type !== "junk" && c.rarity !== "starter").map((c) => c.id as string);
-const log = scriptedRun(noir, 1, { take: pool, upgrade: pool, remove: [...noir.content.starterDeck], dayOff: "study" }, { difficulty: "regular", runId: "r-scripted-00001", cap: 160 });
+const log = scriptedRun(noir, 2, { take: pool, upgrade: pool, remove: [...noir.content.starterDeck], dayOff: "study" }, { difficulty: "regular", runId: "r-scripted-00001", cap: 160 });
 
 // The promise: a record read back is the run that was played.
 it("a run's account is what the player did: each card drafted, improved and removed, and so the deck it ended with", () => {
