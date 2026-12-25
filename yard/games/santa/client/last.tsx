@@ -16,7 +16,7 @@ import type { Layout } from "./table.tsx";
 const c = (name: string): string => `var(--game-${name})`;
 export const CSS = `
 .last-house { background: none !important; border: 0 !important; box-shadow: none !important; padding: 0 !important; min-width: 0 !important; min-height: 0 !important; }
-.last-house:hover svg, .last-house:focus-visible svg { transform: scale(1.18); }
+.last-house:enabled:hover svg, .last-house:enabled:focus-visible svg { transform: scale(1.18); }
 @media (prefers-reduced-motion: no-preference) {
   .last-house svg { transition: transform 90ms ease-out; }
   .last-new { animation: last-new 260ms ease-out backwards; }
@@ -28,19 +28,19 @@ export const CSS = `
 
 // ---- the windows ---------------------------------------------------------------------------------------------------------
 
-/** A house in the dark and its window: lit, or with its light spent. */
-const House = ({ on, size }: { readonly on: boolean; readonly size: number }) => (
+/** A house in the dark and its window: lit, or with its light spent. The roof is bright on one that can be pressed: one a turn can. */
+const House = ({ on, size, bright = on }: { readonly on: boolean; readonly size: number; readonly bright?: boolean }) => (
   <svg width={size} height={size} viewBox="0 0 60 60" aria-hidden="true" stroke={c("ink")} strokeLinejoin="round" style={{ display: "block", overflow: "visible" }}>
-    <path d="M42 17V6h7v17" fill={c("night")} strokeWidth="2.6" /><path d="M9 28V58H51V28L30 9Z" fill={on ? c("room") : c("night")} strokeWidth="3" /><path d="M2 31L30 5L58 31L52 36L30 16L8 36Z" fill={on ? c("ice") : c("mid")} strokeWidth="3" />
+    <path d="M42 17V6h7v17" fill={c("night")} strokeWidth="2.6" /><path d="M9 28V58H51V28L30 9Z" fill={on ? c("room") : c("night")} strokeWidth="3" /><path d="M2 31L30 5L58 31L52 36L30 16L8 36Z" fill={bright ? c("ice") : c("mid")} strokeWidth="3" />
     <path d="M18 28H42V51H18Z" fill={on ? c("light") : c("room")} strokeWidth="3" />{on && <path d="M19.500 49.500V37L36 49.500Z" fill={c("light-pale")} stroke="none" />}<path d="M30 28V51M18 37H42" strokeWidth="2.6" />{!on && <path d="M18 28H42V51H18Z" fill="none" stroke={c("ice")} strokeWidth="1.6" />}
   </svg>
 );
 
 const at = ({ x, y, c: s }: Lit): CSSProperties => ({ position: "absolute", left: x, top: y, width: s, height: s });
-function Window(props: { readonly who: string; readonly at: Lit; readonly actionKey: ActionKey | null; readonly spent: boolean }) {
-  const name = nameOf(props.who), tip = useTip({ title: name, line: props.spent ? "Gave it back." : props.actionKey === null ? "One a turn. The next one is awake next turn." : `Gives it back, once: your limit is whole, and you get a new hand of ${HAND}.` });
+function Window(props: { readonly who: string; readonly at: Lit; readonly actionKey: ActionKey | null; readonly spent: boolean; readonly called: boolean }) {
+  const name = nameOf(props.who), tip = useTip({ title: name, line: props.spent ? "Gave it back." : props.called ? "One a turn. The next one is awake next turn." : `Gives it back, once: your limit is whole, and you get a new hand of ${HAND}.` });
   if (props.spent) return <span {...tip} data-window="spent" role="img" aria-label={`${name} gave it back`} style={at(props.at)}><House on={false} size={props.at.c} /></span>;
-  return <ActionButton actionKey={props.actionKey} className="last-house" tip={tip} label={`${name} gives it back`} attrs={{ "data-window": "lit" }} style={{ ...at(props.at), opacity: 1 }}><House on size={props.at.c} /></ActionButton>;
+  return <ActionButton actionKey={props.actionKey} className="last-house" tip={tip} label={`${name} gives it back`} attrs={{ "data-window": "lit" }} style={{ ...at(props.at), opacity: 1 }}><House on bright={!props.called} size={props.at.c} /></ActionButton>;
 }
 
 /** How many windows are lit still, as the number on the sack says how many presents he has. */
@@ -140,7 +140,7 @@ export function LastParts(props: { readonly o: Observation; readonly l: Layout; 
   return (
     <>
       <style>{CSS}{last.names.length > 0 ? struckOn(last.names) : ""}</style>
-      {last.gave.map((id, i) => lights[i] !== undefined && <Window key={id} who={id} at={lights[i]} actionKey={mech(`light:${id}`)} spent={last.back.includes(id)} />)}
+      {last.gave.map((id, i) => lights[i] !== undefined && <Window key={id} who={id} at={lights[i]} actionKey={mech(`light:${id}`)} spent={last.back.includes(id)} called={last.called} />)}
       {!phone && <Count n={last.gave.length - last.back.length} x={l.window.x + 14} y={l.window.y + 8} />}
       {last.has.includes("list") && <List last={last} name={name} box={paper} phone={phone} most={phone ? 2 : last.has.includes("basket") ? 4 : 8} />}
       {basket !== undefined && <Heap last={last} name={name} x={mid + wide / 2 + (phone ? 6 : 18)} foot={basket.feet.y - (last.has.includes("list") ? (phone ? 4 : 24) : phone ? 64 : 190)} phone={phone} />}
