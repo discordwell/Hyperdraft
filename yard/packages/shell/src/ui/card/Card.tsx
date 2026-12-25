@@ -667,8 +667,8 @@ export const WORDS_PAST_FIT = 0.3;
 export const nameFits = (name: HTMLElement): boolean => name.scrollWidth <= name.clientWidth + 1 && name.scrollHeight <= name.clientHeight + 1 && wordsPast(name, "across") <= WORDS_PAST_FIT;
 
 /**
- * How far the words' line boxes stand past their box, in CSS px: the measure the checks make (gfx/facts.ts `wordsPast`,
- * gfx/input/names.spec.ts), divided by the scale the face is drawn at; `across`, past its left or right alone, as the
+ * How far the words' line boxes stand past their box, in CSS px: the measure the checks make (gfx/facts.ts
+ * `wordsPast`), divided by the scale the face is drawn at; `across`, past its left or right alone, as the
  * walker reads a title (gfx/facts.ts `sidesPast`). Regression (asks G2-fit-subpixel and G2-fit-input, the second game's
  * G2, 2026-12-12): the fit read the whole numbers `scrollHeight` and `clientHeight` alone, so words 0.83 CSS px past
  * their box passed it, and the check, which reads window px, passed the same face at 1920 by 1080 (0.99) and failed it

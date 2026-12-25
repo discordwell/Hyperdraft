@@ -1,7 +1,6 @@
 // A card title's sizes on a phone (ui/card/name.ts `phoneNameSteps`): none under 11 px, and past the last step at 11 of
 // whole words, the same with the display face's tracking taken out and then tightened, so a word too wide for its line
-// still stands whole; then those three on a row of the title's own under the cost, and last with a word broken there
-// (the browser's measure of it, beside a cost as wide as a game's badge, is gfx/input/names-phone.touch.spec.ts).
+// still stands whole; then those three on a row of the title's own under the cost, and last with a word broken there.
 // Regression (shell-mend, 2026-12-20; the bench's `screen.phone-fits`, beast-phone's second player): an upgraded
 // "Scaffold Brace" on a 96 px face printed "BRACI" on the study page at every phone size, and shop names were cut.
 

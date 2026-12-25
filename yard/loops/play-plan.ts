@@ -1,5 +1,5 @@
 // `node loops/play-plan.ts --game <id>`: the runs the input loop's play spec plays on a game the shell draws
-// (packages/shell/gfx/input/play.spec.ts), chosen by a rule and not by luck. The second game's slice, 2026-12-09: the
+// (packages/shell/gfx/input/phone-play.touch.spec.ts), chosen by a rule and not by luck. The second game's slice, 2026-12-09: the
 // spec played one run from a random seed by a progress rule that takes any action that moves the game on, and on that
 // game such a player loses the first fight, so its runs ended with no reward and no run page on most seeds.
 //

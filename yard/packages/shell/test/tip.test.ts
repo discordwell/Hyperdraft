@@ -1,4 +1,4 @@
-// The words a mouse opens by resting on a thing (ui/Tip.tsx `tips`). What the browser itself says and when is gfx/input/tip.spec.ts.
+// The words a mouse opens by resting on a thing (ui/Tip.tsx `tips`). The walk over a game's own page is gfx/input/explain.spec.ts's.
 
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Hover } from "../src/ui/Tip.tsx";

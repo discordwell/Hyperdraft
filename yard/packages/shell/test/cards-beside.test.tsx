@@ -1,7 +1,7 @@
 // A list of cards and its fixed place (ui/CardsBeside.tsx, ui/CardList.tsx). As asked for every game, 2026-12-23: every
 // card is read at once, words whole at 15 px or more, equal ones once with their count, it scrolls and never shrinks; the
 // one pointed at stands large in a fixed place beside it, and today's card and tomorrow's side by side. What the pointer,
-// the keys and a finger do is a browser's (gfx/input/lists.spec.ts, lists.touch.spec.ts).
+// the keys and a finger do is a browser's (gfx/input/lists.spec.ts).
 
 import type { ComponentProps } from "react";
 import { createElement } from "react";

@@ -1,5 +1,5 @@
 // The room a phone drawer's list gives up at its foot (ui/ScrollMore.tsx `footGiven`) settles, so the page that reads it on
-// every render stops rendering. The browser half is gfx/input/scroll-more.touch.spec.ts.
+// every render stops rendering. The browser half is gfx/input/rows.touch.spec.ts.
 
 import { createElement, createRef } from "react";
 import { describe, expect, it } from "vitest";
