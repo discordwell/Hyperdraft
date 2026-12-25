@@ -39,7 +39,7 @@ STANDS = {"heisenbug": 0.62, "leak": 0.5, "watchdog": 0.33, "daemon": 0.55, "fla
     "leak.blow": 0.57, "leak.hit": 0.56, "legacy.blow": 0.73, "legacy.hit": 0.51,
     "heisenbug.hit": 0.46, "spam.blow": 0.68, "merge.hit": 0.51, "watchdog.blow": 0.4, "firewall.blow": 0.574, "firewall.hit": 0.651, "list.rest": 0.712, "basket.rest": 0.497, "chain.rest": 0.533,
     "phish.rest": 0.525, "phish.blow": 0.6, "phish.hit": 0.5, "garbage.hit": 0.44, "deadlock.hit": 0.43, "queen.hit": 0.25, "cloud.hit": 0.49, "globe.blow": 0.57, "lights.blow": 0.44, "pager.rest": 0.5, "carriage.hit": 0.535, "race.blow": 0.56, "turnstile.blow": 0.6, "car.blow": 0.48, "consensus.blow": 0.53, "pager.blow": 0.515, "pager.hit": 0.5, "regression.hit": 0.46, "deadline.hit": 0.537, "mock.blow": 0.953,
-    "list.blow": 0.722, "list.hit": 0.573, "basket.blow": 0.645, "basket.hit": 0.524, "chain.blow": 0.651, "chain.hit": 0.501}
+    "loop.hit": 0.165, "zone.hit": 0.44, "list.blow": 0.722, "list.hit": 0.573, "basket.blow": 0.645, "basket.hit": 0.524, "chain.blow": 0.651, "chain.hit": 0.501}
 
 # The floor under Krampus on his sheets, in their pixels.
 KRAMPUS_FLOOR = 1013
@@ -120,6 +120,17 @@ def out(im):
             if r > 1.6 * max(g, b): px[x, y] = (r // 5 + 12, r // 6 + 14, r // 5 + 20, a)
     return im
 
+def bare_post(im):
+    """The post under the stilts without the white hammock rolled round it: he stands before it, and it hung on his back like a thing he wore (a reader, 2026-12-25)."""
+    im = im.copy(); k = im.width / 1200
+    def lay(src, to):
+        x0, y0, x1, y1 = (round(v * k) for v in src); im.paste(im.crop((x0, y0, x1, y1)), (round(to[0] * k), round(to[1] * k)))
+    # The rain and the water from beside it, then the post from below.
+    for x, w in ((152, 52), (272, 88)):
+        lay((482, 206, 482 + w, 326), (x, 206)); lay((482, 292, 482 + w, 326), (x, 326))
+    lay((199, 384, 279, 514), (201, 214)); lay((199, 384, 279, 430), (200, 338))
+    return im
+
 def main():
     OUT.mkdir(exist_ok=True)
     rows, feet, lamps, screens, done = {}, {}, {}, {}, set()
@@ -153,7 +164,7 @@ def main():
         if k == "consensus.rest": im = out(im)
         rows[k] = im.resize((round(im.width * s), round(im.height * s)), Image.LANCZOS)
     for p in sorted((RUN / "rooms").glob("*.webp")):
-        if not made(f"room.{p.stem}", p): rows[f"room.{p.stem}"] = Image.open(p).convert("RGB")
+        if not made(f"room.{p.stem}", p): im = Image.open(p).convert("RGB"); rows[f"room.{p.stem}"] = bare_post(im) if p.stem == "stilts" else im
     # Cards: as wide as the largest one shows them, on a sharp screen. Things: cut out already.
     for d, k in (("cards", "card"), ("things", "relic")):
         for p in sorted(f for e in ("png", "webp") for f in (RUN / d).glob(f"*.{e}")):

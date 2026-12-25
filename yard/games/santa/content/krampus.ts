@@ -128,7 +128,13 @@ const clock = (es: EncSim): FoeTrait => { const next = nextThree(es.run, now(es)
 /** What he does in all three, and what the list and the chain do, whichever of his two they are. */
 const him = (more: Way = {}): Way => ({
   turn, ...more,
-  dealt: (es) => { if (now(es).left > 1) reads(es); },
+  // The list he has beside something else is no move of his: he reads it by the clock.
+  dealt: (es) => {
+    const list = lastIs(es, "list");
+    if (list === null || (now(es).last?.way === "list" ? list.on !== true && es.enc.turn > 1 : now(es).left === 1)) return;
+    put(es, { ...list, on: false });
+    reads(es);
+  },
   hit: (es) => { const chain = lastIs(es, "chain"); if (chain !== null && chain.links > 0) put(es, { ...chain, links: chain.links - 1 }); },
   traits: (es) => {
     const list = lastIs(es, "list"), chain = lastIs(es, "chain");
@@ -164,6 +170,7 @@ export const KRAMPUS: Readonly<Record<string, Way>> = {
 
 /** So many links he adds as this turn ends. */
 export const adds = (es: EncSim): number => links(now(es).resets - 1)[now(es).left === 3 ? 1 : 2];
+export const readsOn = (es: EncSim): void => { const list = lastIs(es, "list"); if (list !== null) put(es, { ...list, on: true }); };
 export const addLinks = (es: EncSim, n: number): void => { const chain = lastIs(es, "chain"); if (chain !== null) put(es, { ...chain, links: chain.links + n }); };
 /** What his blow on the dry turn counts. */
 export const countOf = (es: EncSim): number => { const { last } = now(es); return last === undefined ? 0 : last.way === "list" ? last.names.length : last.way === "basket" ? last.things.length : last.links; };

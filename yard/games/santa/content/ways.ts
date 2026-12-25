@@ -7,7 +7,7 @@ import { forGood, marks, sitsOut, sizeOf } from "./deeds.ts";
 import { BY, YOU, byClock, comesIn, goesByClock, here, holdBack, keep, keptOf, type Click, type Way, type Word } from "./foe.ts";
 import { LETTER } from "./given.ts";
 import * as green from "./green.ts";
-import { KRAMPUS, addLinks, adds } from "./krampus.ts";
+import { KRAMPUS, addLinks, readsOn, adds } from "./krampus.ts";
 import * as red from "./red.ts";
 import { now, set, turnNext, turnNow, type Cord, type Door, type Fight } from "./night.ts";
 import { sinceReset } from "./things.ts";
@@ -233,6 +233,7 @@ export const words: NonNullable<Mechanic<Fight>["enemyOp"]> = {
         for (const e of ev === "warms" ? others : ev === "warmsFirst" ? others.slice(0, 1) : others.slice(-1)) { healEnemy(es, e.uid, n); changeStacks(es, { unit: "enemy", uid: e.uid }, "grit", 2); }
         return;
       case "links": return addLinks(es, adds(es));
+      case "reads": return readsOn(es);
       case "gone": return void defeatEnemies(es, [by!], "fled");
       case "rises": {
         const at = es.enc.enemies.findIndex((e) => e.uid === by);

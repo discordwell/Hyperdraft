@@ -60,7 +60,7 @@ const MARKS: readonly MarkRule[] = [
 export const BAR_H = 36;
 
 /** The sizes of the fight on a desk and on a phone on its side, where the limit is in the bar and all is closer. */
-const DESK = { bar: BAR_H, cards: { h: 194, w: 158, whole: 140 }, foot: 12, left: 118, right: 226, plate: 70, plateW: 216, name: 20, top: 120, limit: 54, him: 340, hero: 0.235, least: 330, sack: 184, signs: 1.6, pile: 50, reach: 150 } as const;
+const DESK = { bar: BAR_H, cards: { h: 194, w: 158, whole: 140 }, foot: 12, left: 118, right: 226, plate: 70, plateW: 216, name: 20, top: 120, limit: 54, him: 340, hero: 0.235, least: 330, sack: 184, signs: 1.6, pile: 50, reach: 144 } as const;
 const PHONE = { bar: 48, cards: { h: 122, w: 104, whole: 140, raised: 0 }, foot: 6, left: 92, right: 148, plate: 32, plateW: 150, name: 16, top: 36, limit: 40, him: 150, hero: 0.23, least: 170, sack: 112, signs: 1, pile: 46, reach: 74 } as const;
 
 /**
@@ -87,8 +87,8 @@ export function layoutOf(box: DesignBox, enemies: readonly Body[], framed: { rea
     hand,
     cards: D.cards,
     ground: { x: win.x, y: win.y, w, h: bandTop - win.y },
-    // Whoever is alone leaves the desk behind him in sight (room.tsx).
-    figures: [hero, ...standing(enemies, { from: enemies.some((e) => e.enemy.startsWith("krampus_")) ? win.x + w * 0.56 : heroX + D.reach, to: win.x + w - (enemies.length > 2 ? 16 : 0.14 * w), floor, room, ceiling: win.y + D.top, plateY, plateH: D.plate, u: D.him / DESK.him })],
+    // They leave whoever sleeps there in sight, behind them at the right (room.tsx `sleeperAt`): one sees who one has come for.
+    figures: [hero, ...standing(enemies, { from: enemies.some((e) => e.enemy.startsWith("krampus_")) ? win.x + w * 0.56 : heroX + D.reach, to: win.x + 0.86 * w, edge: win.x + w - 16, floor, room, ceiling: win.y + D.top, plateY, plateH: D.plate, u: D.him / DESK.him })],
     limit: phone ? { x: w * 0.36, y: 4, h: D.limit } : { x: win.x + w / 2, y: win.y + 8, h: D.limit },
     sack: { x: win.x + (phone ? 6 : 14), foot: floor + (phone ? 10 : 24), w: D.sack },
     held: phone ? { x: heroX + 34, y: win.y + 6, w: 140 } : { x: heroX + 50, y: win.y + 80, w: 210 },
