@@ -143,7 +143,8 @@ export type SpotRow = {
   readonly stills?: readonly FoeKey[];
   /** What his sign says then, where the place's sentence leaves it out. */
   readonly stillSays?: string;
-  readonly ended?: (at: SpotAt, end: SpotEnd) => void;
+  /** `wins`: the landing leaves nobody, a Bailiff counted who stands until the gods have let go the debt it pays. */
+  readonly ended?: (at: SpotAt, end: SpotEnd, wins: boolean) => void;
   /** What it answers is done then: `does` said it on the button, as `later`. */
   readonly turnEnds?: (at: SpotAt) => SpotDid | null | void;
   /** One that does the trick by going, whatever felled him, answers what it does: the landing that does it says so on its button (`does`), and this is for any other end of him. `own`: the fight itself brought him, and no debt or move did. */
@@ -176,6 +177,8 @@ export type SpotRow = {
   readonly acted?: (at: SpotAt, uid: number, took: number) => void;
   /** The Block he puts up stays on him. */
   readonly keepsBlock?: (at: SpotAt, uid: number) => boolean;
+  /** The cards that stay in her hand here as her turn ends, by uid. */
+  readonly stays?: (at: SpotAt) => readonly CardUid[];
   /** As her hand is drawn; once a card she plays has done all it does; and as somebody comes in. */
   readonly drawn?: (at: SpotAt) => void;
   readonly played?: (at: SpotAt) => void;

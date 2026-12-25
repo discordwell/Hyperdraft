@@ -5,7 +5,7 @@ import { describe, expect, it } from "vitest";
 import type { EventBlock, GameState, LogEntry } from "../../../packages/core/src/index.ts";
 import { observe } from "../../../packages/core/src/index.ts";
 import { game } from "../content/index.ts";
-import { STARTER } from "../content/keys.ts";
+import { STARTER, part } from "../content/keys.ts";
 import { LEVEL } from "../content/level.ts";
 import { bailiffsStanding, debtsOwed } from "../mechanics/state.ts";
 import type { Kind, SpotDone } from "../mechanics/types.ts";
@@ -30,20 +30,59 @@ const waits = (s: GameState, uid: number): boolean => read(game, s).enc.enemies.
 const spins = (n: number): (readonly [number, Kind])[] => Array.from({ length: n }, () => [10, "spin"] as const);
 
 describe("Attendants", () => {
-  const S = unhurt(spotFight("a3-first-brooms"));
-  it("has each of them take the last trick off a line she rides, and nobody hits her", () => {
-    const s = tricksFor(S, [[50, "spin"], [40, "grind"], [3, "flip"], [2, "hands"]]);
-    const { ride } = viewOf(s);
-    expect([ride.trick?.n, ride.takes, viewOf(s).closing.next]).toEqual([2, 0, 0]);
-    const after = endTurn(game, s, "ride").state;
-    expect(after.run.hp).toBe(999);
-    expect(lineIn(game, after).cards.map((c) => c.points)).toEqual([50, 40]);
+  const all = ["kickflip", "three_sixty", "five_o", "heelflip", "kickflip", "three_sixty", "five_o", "heelflip"] as const, plain = Array.from({ length: 6 }, () => "ollie" as const);
+  const dealt = (difficulty: "hard" | "regular" = "hard"): GameState => unhurt(spotFight("a3-first-brooms", { difficulty }, [...all, ...plain, ...plain]));
+  /** So many tricks in her hand, and Ollies, on this turn, with nobody of theirs up to anything. */
+  const holds = (tricks: number, ollies = 1, turn = 2, from: GameState = dealt()): GameState =>
+    edit(game, plantHand(game, from, [...all.slice(0, tricks), ...plain.slice(0, ollies)]), (es) => {
+      es.enc.turn = turn;
+      es.enc.enemies.forEach((e) => { if (e.intent !== null) e.intent.hesitate = true; });
+    });
+  const hand = (s: GameState): number[] => read(game, s).enc.piles.hand.map((h) => h.uid as number);
+  const sign = (s: GameState) => viewOf(s).spot.trick!.sign;
+  /** What the end of the turn took, with 80 Block, which none of it touches. */
+  const ends = (s: GameState, end: string): { readonly lost: number; readonly after: GameState } => {
+    const block = withBlock(s, 80), after = endTurn(game, block, end).state;
+    return { lost: block.run.hp - after.run.hp, after };
+  };
+  it("keeps every trick left in her hand for her next turn, on top of which she draws, and no plain card", () => {
+    const s = holds(3, 1, 1), { lost, after } = ends(s, "ride");
+    expect(lost, "turn 1 is free").toBe(0);
+    expect([hand(after).slice(0, 3), hand(after).length]).toEqual([hand(s).slice(0, 3), 8]);
+    expect(viewOf(s).ride.words).toContain("Three tricks stay in your hand.");
+    expect(sign(s)).toEqual({ n: "3", marks: [], bad: false });
   });
-  it("has the one who finds nothing to take hit her, and both of them where the line is empty", () => {
-    const one = endTurn(game, tricksFor(S, [[50, "spin"]]), "ride").state;
-    expect(lineIn(game, one).cards).toHaveLength(0);
-    expect(one.run.hp).toBeLessThan(999);
-    expect(viewOf(lineFor(S, 0)).ride.trick).toBeUndefined();
+  it("takes 5 health for each of them from turn 2 on, past her Block, for a ride and for a landing, and all of it says so before", () => {
+    const s = lineFor(holds(2), 50), foe = uids(s)[0]!, says = "Two tricks stay in your hand: you lose 10 health.";
+    expect(sign(s)).toEqual({ n: "2", marks: [{ does: "costs", n: "\u221210" }], bad: true });
+    for (const [end, words] of [["ride", viewOf(s).ride.words], [`land:${foe}`, landing(s, foe).words]] as const) {
+      expect(words).toContain(says);
+      expect(ends(s, end).lost).toBe(10);
+    }
+    expect([viewOf(withBlock(s, 80)).ride.takes, viewOf(s).ride.trick!.mark]).toEqual([10, { does: "stays", n: "2", most: true }]);
+    expect(ends(lineFor(holds(2, 1, 2, dealt("regular")), 50), "ride").lost).toBe(6);
+    expect(ends(lineFor(holds(0, 2), 50), "ride").lost, "plain cards").toBe(0);
+    expect(viewOf(lineFor(holds(0, 2), 50)).ride.trick).toBeUndefined();
+  });
+  it("fills her hand to ten and no further", () => {
+    const { after } = ends(holds(8), "ride");
+    expect([hand(after).length, hand(after).slice(0, 8)]).toEqual([game.content.economy.handCap, hand(holds(8)).slice(0, 8)]);
+  });
+  it("costs nothing with the landing that wins, whatever she holds", () => {
+    const last = edit(game, lineFor(holds(4), 900), (es) => { es.enc.waves.forEach((w) => (w.came = 1)); es.enc.enemies.splice(1); }), foe = uids(last)[0]!;
+    expect([landing(last, foe).landing.trick, landing(last, foe).landing.endsFight]).toEqual([undefined, true]);
+    const { lost, after } = ends(last, `land:${foe}`);
+    expect([lost, over(after)]).toEqual([0, true]);
+  });
+  it("has nobody take a trick in place of his hit, and nobody sweep up: with no trick in her hand it is a fight like any other", () => {
+    const s = tricksFor(edit(game, holds(0, 3), (es) => es.enc.enemies.forEach((e) => { if (e.intent !== null) e.intent.hesitate = false; })), [[50, "spin"], [40, "grind"], [3, "flip"]]);
+    expect([viewOf(s).ride.trick, viewOf(s).nextSwing, viewOf(s).closing.next > 0]).toEqual([undefined, 0, true]);
+    const hits = flat(endTurn(game, s, "ride").events as unknown as LogEntry[]).filter((e) => e.e === "hit" && e.attack);
+    expect(hits).toHaveLength(2);
+  });
+  it("counts what a part of hers keeps in her hand as any other", () => {
+    const s = edit(game, holds(2, 2), (es) => void (es.run.relics = [part("cargo_shorts")])), { lost, after } = ends(s, "ride");
+    expect([lost, hand(after).slice(0, 4)]).toEqual([10, hand(s)]);
   });
 });
 
@@ -101,11 +140,10 @@ describe("what a room asks for a landing", () => {
     expect([viewOf(s).nextSwing, took(s, foe, 50)]).toEqual([2, 2]);
     expect(landing(s, foe).words).toContain("you lose 2 health");
   });
-  it("Attendants: 2 health for each card still in her hand as the next one steps in", () => {
-    const [s, foe] = clears("a3-first-brooms", 2);
-    const cards = read(game, s).enc.piles.hand.length;
-    expect(cards).toBeGreaterThan(0);
-    expect([viewOf(s).nextSwing, took(s, foe, 50)]).toEqual([2 * cards, 2 * cards]);
+  it("More Attendants: nothing as the next one steps in, whatever is still in her hand", () => {
+    const [s, foe] = clears("a3-seen", 2);
+    expect(read(game, s).enc.piles.hand.length).toBeGreaterThan(0);
+    expect([viewOf(s).nextSwing, took(s, foe, 0)]).toEqual([0, 0]);
   });
   it("The Play, Again: 3 health for a landing with any Grip left", () => {
     const [s, foe] = clears("a3-rewrite", 2);

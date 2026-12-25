@@ -104,7 +104,7 @@ export type LineChip = {
   /** What it waits for before it does what it says of a landing or a ride, and how much of that there is. */
   readonly asks?: { readonly of: "tricks" | "third" | "grip"; readonly has: number; readonly asks: number };
   /** What the line as it stands costs her of it, were it landed. */
-  readonly loses?: { readonly glyph: GlyphName; readonly n?: string | undefined; readonly says: string };
+  readonly loses?: { readonly glyph: GlyphName; readonly says: string };
 };
 
 /** The card that would go on the line next: `open` while it is in her hand or on its way, so its place stands empty at the line's end. */
@@ -272,7 +272,6 @@ export function Stuck(props: { readonly card: LineChip; readonly room?: number; 
       {t.loses !== undefined && (
         <span data-loses={t.loses.glyph} style={{ position: "absolute", top: 0, right: 0, display: "inline-flex", alignItems: "center", gap: 1, padding: "1px 3px", borderBottomLeftRadius: 3, background: "var(--paper)", color: WORSE_ON_PAPER, fontSize: asText(13) }}>
           <Glyph name={t.loses.glyph} size={13} />
-          {t.loses.n}
         </span>
       )}
     </span>

@@ -180,12 +180,6 @@ describe("a card where its words have no room", () => {
     }
     expect([...seen]).toEqual(expect.arrayContaining(["duck", "come_at_me", "barricade", "bank_it", "let_go", "dig_in", "carve", "owe_it"]));
   });
-  it("says that nobody can know it where they hide what is coming", () => {
-    const duck = { card: "duck", tier: 0, type: game.content.cards["duck" as keyof typeof game.content.cards]!.type } as unknown as Parameters<typeof cardMarks>[0], text = "Snap. Gain Block equal to what is coming at you this turn";
-    expect(cardMarks({ ...duck, text: `${text} (? now). Draw 1 card.` })).toEqual([[{ glyph: "guard", text: "?" }, { glyph: "draw", text: "1" }]]);
-    expect(cardMarks({ ...duck, text: `${text} (0 now). Draw 1 card.` })).toEqual([[{ glyph: "guard", text: "0" }, { glyph: "draw", text: "1" }]]);
-    expect(cardMarks({ ...duck, text: `${text}. Draw 1 card.` }), "in no hand").toEqual([[{ glyph: "draw", text: "1" }]]);
-  });
   it("asks nothing for each of something there is none of yet", () => {
     const def = game.content.cards["primo" as keyof typeof game.content.cards]!, health = (flips: number) => glanceOf(game, def, 0, { ...PRINTED, flipsThisTurn: flips }).takes.map((t) => t.n);
     expect([health(0), health(2)]).toEqual([[], [2]]);

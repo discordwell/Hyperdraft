@@ -7,7 +7,7 @@ nothing. One fells a room a turn: what a landing has over runs on, so a row of s
 that stays, so riding on costs it nothing.
 
 Here are six fights that ask both of them something. Each has the rule to the letter, what its signs show and say, the
-decision it makes, what the test players must learn, and the test that holds it. **In the game:** 1, 2, 3 and 6. They stand
+decision it makes, what the test players must learn, and the test that holds it. **In the game:** 1, 2, 3, 4 and 6. They stand
 in the order they should be built in, the emptiest first. Which numbers go in at which count is said under
 [the order](#the-order-and-how-much-goes-in).
 
@@ -270,11 +270,14 @@ right one.
 3. A trick is whatever would lie on the line as one. Plain cards go as ever.
 4. What stays in her hand by a part of hers costs the same.
 5. The landing that wins costs nothing, whatever she holds.
-6. Nobody takes a trick off her line here any more, nobody sweeps up, and they hit her when she rides on, as anywhere.
+6. Nobody takes a trick here instead of hitting her any more, nobody sweeps up, and they hit her when she rides on, as
+   anywhere. Their own Polish still takes two tricks off a line she rides on.
 
 **From now on, More Attendants** has the rule Attendants had, whole and in its own words: ride on, and each of them
-takes a trick off her line instead of hitting her; whoever steps in costs 2 health (1) for each card still in her hand.
-Nobody throws a card out of her deck any more. The rooms stay.
+takes a trick off her line instead of hitting her. Nobody throws a card out of her deck any more. The rooms stay.
+One thing of it stayed out: whoever stepped in cost 2 health for each card still in her hand. That is paid on the
+landing that clears the room, so people wait to land it with an empty hand. With it the player who looks ahead stayed 5.0
+turns with a strong deck instead of 3.5, without it 3.5, deck for deck.
 
 **What it says, Attendants.**
 
@@ -317,10 +320,10 @@ out was worth (`takenOut`) goes out of the reckoning.
 
 **The test** (`test/spots3.test.ts`). Turn 1 with three tricks and an Ollie in hand: she loses nothing, and the three
 are there on turn 2 with five new cards. Turn 2 with two left and 80 Block: 10 health, and the Block stands. Eight kept:
-two are drawn. The landing that wins with four in hand costs nothing. Riding on: they hit her and her line is whole. At
-More Attendants the tests Attendants has today, in that room: a ride takes a trick for each of them, and whoever steps
-in costs 2 for each card in her hand; a landing that empties the room leaves her deck as it was. LAND's and RIDE ON's
-numbers are what she then loses.
+two are drawn. The landing that wins with four in hand costs nothing, also where the last to go is a Bailiff whose debt
+it pays. Riding on: both of them hit her. At More Attendants a ride takes a trick for each of them, whoever steps in
+costs nothing, and a landing that empties the room leaves her deck as it was. LAND's and RIDE ON's numbers are what she
+then loses.
 
 **A save from before.** A fight that is open at either goes on under the new rule from the end of that turn on. What was
 thrown out of a deck stays out.
@@ -434,8 +437,8 @@ less what a deck mends as the fight ends, so a fight can bring more than it took
 | The Huntsman | 12.1 (7.9) | 24.1 (8.4) | 2.3 (1.3) | 4.2 (2.2) |
 | The Teeming, Grown | 6.2 | 14.5 (2.8) | 3.3 | 1.5 (1.0) |
 | Suet the Cook | 34.0 (7.0) | 18.6 (10.8) | 36.8 (20.0) | 11.2 (7.5) |
-| Attendants | 3.1 (1.2) | 6.0 (3.5) | 4.8 (3.2) | 4.8 (0.8) |
-| More Attendants | 1.4 (−0.4) | 3.1 (1.2) | 8.0 (3.8) | 4.8 (3.2) |
+| Attendants | 3.1 (1.2) | 7.2 (3.5) | 4.8 (3.2) | 4.8 (0.8) |
+| More Attendants, without the sweeping | 1.4 (−0.4) | 0.1 (−0.4) | 8.0 (3.8) | 0.3 (0.3) |
 | The Ditch, the flood at 12 | 6.5 (1.0) | 9.0 (5.2) | 2.8 (1.8) | 4.2 (3.8) |
 | The Collection | −0.8 (−2.2) | 18.5 (11.1) | 17.7 (5.3) | 31.7 (26.8) |
 
@@ -649,7 +652,8 @@ Each was laid over the rules, played by hand or counted, or both.
 - *Whoever steps in takes her Block and wears it*, *1 health for each 50 a landing has over*, *each shuffle of her deck
   brings one more*: nothing moved, or it fell on middling decks. One man at a time steps in there, and falls before he
   acts.
-- *The rule Attendants had, without the sweeping*, at More Attendants: a free fight for everybody.
+- *The rule Attendants had, with the sweeping*, at More Attendants: whoever looks ahead waits to land with an empty hand.
+  Without it, as it is now, the room costs next to nothing.
 
 **The other rooms**
 
