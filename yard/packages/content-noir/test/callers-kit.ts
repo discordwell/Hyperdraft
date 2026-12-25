@@ -1,4 +1,4 @@
-// What the tests of who calls (act2-callers, act3-callers) are played with: a morning with somebody in the chair, an answer
+// What the tests of who calls (callers, and the game's events) are played with: a morning with somebody in the chair, an answer
 // given, and a fight with what the answer left you.
 
 import type { ActNo, CardDef, CardUid, FlagId, Game, GameState, LeadId } from "@yard/core";

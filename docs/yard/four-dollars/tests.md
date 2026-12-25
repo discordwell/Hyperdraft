@@ -10,7 +10,7 @@ Paths are short. `client/` is `yard/packages/client/test/`, `noir/` is `yard/pac
 
 - **P1. What the page foretells is what happens.** In the rules: `protocol/truth/plan`, `landing`, `properties` and `just-in`, over random fights of Harrow's. On the page: `client/truth/held`, `client/encounter/truth`, `client/encounter/announced`. To be made one: C1, C2.
 - **P2. The same seed gives the same run, from any save on.** `sim/tier0`, which plays Harrow itself with choices drawn at random.
-- **P3. A step never changes what it was given.** `sim/tier0` and `sim/never-changed`, on frozen states. `noir/verify/break` says it once more.
+- **P3. A step never changes what it was given.** `sim/tier0` and `sim/never-changed`, on frozen states.
 - **P4. A saved run opens, and a kept one.** `client/shared/old-saves`, `client/shared/save.soak`, `client/shared/kept`. C7.
 - **P5. No run stands still.** There is always a move to make (`sim/tier0`), every case opens and plays on (`noir/opens`), a turn has an end (`noir/plays`), and the turn can be ended under every witness (`noir/witnesses`). `pnpm yard playable` plays whole runs and is no test.
 - **P6. A click never spends.** `client/encounter/raised-play`, `drag` and `drag-touch`; in a browser `client`'s `e2e/hand.spec.ts`.
@@ -27,7 +27,7 @@ The number is the section of `docs/yard/BRIEF.md` where the words stand whole.
 
 - **R1.** 1.4: the symbols are matched "in the right order"; "Elite encounters: defeat the elite and also resolve the symbols." `noir/verify/case`, `noir/pack` (rule 183).
 - **R2.** 5.4: "I don't want a timer." An empty board costs nothing, no turn number stands where a player looks. `noir/forecast`, `client/run/no-turns`.
-- **R3.** 5.4: "you can pass just by fighting"; "more or harder enemies show up". `noir/verify/case`.
+- **R3.** 5.4: "you can pass just by fighting"; "more or harder enemies show up". `noir/verify/waves`, `noir/act1-fights` (Sorkin).
 - **R4.** 5.8: "when you defeat the current enemy and new enemies come in, they should not attack right away." `noir/verify/waves`, `protocol/truth/just-in`.
 - **R5.** 5.10: "Why not just let Mean Drunk scale indefinitely?" No cap that is there only for safety. `noir/by-name` (Mean Drunk, Lead Pipe), `noir/pack` (a spend that lasts comes only from what is rare).
 - **R6.** 5.13, on one man who calls two: "it doesn't have to be a test-enforced rule". So its test is gone.
@@ -185,7 +185,7 @@ One line for each kind. Where many tests show one kind, the class test that take
 
 - **B66.** 3 to 23 Dec. The game's own ids on the page ("Ashworth_at_the_top", "nell"), "A Usher", a rule's number. `client/shared/names`, `flags`, `client/encounter/rewrite-words`, `why`. C11.
 - **B67.** 12 to 24 Dec. A name led nowhere: four black tiles after a lost run, two faces on the map, a fight the wiki did not know, a casebook that opened on a log. `client/run/over-tiles`, `names-lead`, `casebook`, `client/shared/wiki`.
-- **B68.** 22 and 23 Dec. A case ended with no word and no picture; what the torn letter said was never told; Strand said the same line twice; money lent to Rosa was never spoken of again; "All your health back" at 70 of 70; an answer to a caller that brought nothing in half the runs. `client/run/telling`, `found`, `witnesses`, `noir/callers`, `noir/act2-callers`, `noir/act3-callers`, `client/run/hindsight`, `client/run/kit`.
+- **B68.** 22 and 23 Dec. A case ended with no word and no picture; what the torn letter said was never told; Strand said the same line twice; money lent to Rosa was never spoken of again; "All your health back" at 70 of 70; an answer to a caller that brought nothing in half the runs. `client/run/telling`, `found`, `witnesses`, `noir/callers`, `client/run/hindsight`, `client/run/kit`.
 - **B69.** 5 to 24 Dec. A clock ticked at every turn, rain in a dry office, the fall heard before the man lay there, five cards as one sound. `client/audio/cues.soak`, `cues`, `files`, `pages`, `mixer`.
 
 
