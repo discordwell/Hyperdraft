@@ -634,7 +634,9 @@ export function deskRock(m: Model, size: Size): Rock<ActionKey> | null {
  */
 function Run(props: Props) {
   const o = pageObs(props.model);
-  const { tiles, rest } = runParts(props.model), walk = useWalk(props.model.walk), rock = deskRock(props.model, props.box.size), [pointed, points] = usePointed(HANGS);
+  const { tiles, rest } = runParts(props.model), walk = useWalk(props.model.walk), rock = deskRock(props.model, props.box.size), [over, points] = usePointed(HANGS);
+  // As she goes to the one she chose, the rock stands as it is.
+  const pointed = walk === null ? over : null;
   if (o === null) return <Page {...props} region="run">{null}</Page>;
   const box = mapBox(props.box);
   return (

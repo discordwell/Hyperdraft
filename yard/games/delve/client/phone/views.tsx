@@ -205,7 +205,7 @@ export function phoneRock(m: Model, size: Size): Rock | null {
 /** The run page on a phone: the act's rock cut open under it all (hillmap.tsx), the place's name, the act's map across, the forge in the column. */
 export function PhoneRun(props: Props) {
   const m = props.model;
-  const o = pageObs(m), laid = runLaid(m, props.box), rock = phoneRock(m, props.box.size), walk = useWalk(m.walk), [pointed, points] = usePointed(HANGS);
+  const o = pageObs(m), laid = runLaid(m, props.box), rock = phoneRock(m, props.box.size), walk = useWalk(m.walk), [over, points] = usePointed(HANGS), pointed = walk === null ? over : null;
   if (o === null || laid === null || rock === null) return <PhonePage {...props} region="run">{null}</PhonePage>;
   const { map, stops, tiles, rest, l, head, hers, places } = laid;
   return (
