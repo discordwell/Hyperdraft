@@ -623,6 +623,12 @@ function struckBy(cue: EventCue): FigureId | null {
   if (last === undefined || isBlock(last) || !isMech(last, LINE, LINE_EV.spotMoved) || last.about?.foe === undefined) return null;
   return ["bell", "cart", DIPPED].includes((last.about.own as SpotMoved | undefined)?.thing ?? "") ? FIG.foe(last.about.foe as number) : null;
 }
+/** Whether the Ditch's flood is what costs her this: it has come up in this landing, with no loss of hers since. Whoever steps in behind those it took is there before it. */
+function ofTheFlood(cue: EventCue): boolean {
+  const { list, i } = placeOf(cue);
+  const was = list.slice(0, i).findLast((x) => !isBlock(x) && ((x.e === "hp" && x.unit.unit === "player") || isMech(x, LINE, LINE_EV.spotMoved)));
+  return was !== undefined && !isBlock(was) && isMech(was, LINE, LINE_EV.spotMoved) && (was.about?.own as SpotMoved | undefined)?.thing === "water";
+}
 /** What gets past her Block with this blow of his, whatever that stops: of the pieces of Lord Alabaster's collection that came down in it. */
 function pastWith(cue: EventCue): number {
   const { list, i } = placeOf(cue), next = list.slice(i + 1).find((x) => !isBlock(x) && (isHerHit(x) || isMech(x, LINE, LINE_EV.spotMoved)));
@@ -1426,6 +1432,8 @@ function ownBeats(cue: EventCue, at: At): readonly Beat[] {
           // A hammer on its bell, and a cart's sand: either comes down on her. What boils out of the Cook's pot comes at her from him.
           return last ? [...lastOfHer(strikes, striker, at), ...goesDownForGood(at, foeAt(at, striker) === "cook" ? downsHer("cook", "flame", "shot") : "under")] : [strikes];
         }
+        // The flood is a blow to her as well: its number at her, while the water stands (spot-board.tsx `LASTS`).
+        if (!last && ofTheFlood(cue)) return [{ ...hurts(-e.delta), beat: "hit", who: HERO, amount: -e.delta, blocked: false, by: null }];
         // Her last health spent, with no blow to it.
         if (last && !ofHerHit(cue)) return goesDownForGood(at, "under");
       }
