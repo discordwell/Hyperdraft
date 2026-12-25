@@ -113,8 +113,8 @@ describe("a landing's button", () => {
 
   // Regression (2026-12-23, a player on Hard): the Last Park's sign said "every card you have out", and that the cards in her
   // hand hit her too was told by no number.
-  it("says with how many of the cards she lands, and how many in her hand, the Receiver hits her", () => {
-    const at = edit(game, unhurt(fightOf(game, fight("a4-park"), DECK, { difficulty: "hard", act: 4 } as never)), (es) => {
+  it("on Regular says with how many of the cards she lands, and how many in her hand, the Receiver hits her", () => {
+    const at = edit(game, unhurt(fightOf(game, fight("a4-park"), DECK, { act: 4 } as never)), (es) => {
       es.enc.enemies.splice(1);
       es.enc.enemies[0]!.hp = 1;
     });

@@ -156,7 +156,7 @@ describe("the sign on a desk", () => {
   it("is no longer than its sentence while that stands over it", () => {
     const b = boxFor({ w: 1024, h: 768 }, "desk", true);
     if (!b.ok) throw new Error("no box");
-    const page = drawn(spotFight("a4-park"), { box: b.box, page: Fight });
+    const page = drawn(spotFight("a4-park", { difficulty: "regular" }), { box: b.box, page: Fight });
     expect(page).toContain('data-sentence="stands"');
     expect(page).not.toContain("data-favours");
   });

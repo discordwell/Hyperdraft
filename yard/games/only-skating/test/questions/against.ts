@@ -67,8 +67,8 @@ const ends = (s: GameState): string[] => legal(s).flatMap((k) => (k.startsWith("
  * The Last Park with the Receiver just out of Velvet and her next turn begun, the rails cleared: the landing that brought it
  * out was these cards.
  */
-function receiverOut(cards: readonly CardKey[] = ["kickflip"]): GameState {
-  const park = only(room("a4-park"), (e) => e.enemy === foe("velvet"));
+function receiverOut(cards: readonly CardKey[] = ["kickflip"], hard = false): GameState {
+  const park = only(room("a4-park", { hard }), (e) => e.enemy === foe("velvet"));
   const held = landsOn(park, "velvet", 99);
   expect(his(held, "velvet").hp).toBe(1);
   const out = lands(plays(edit(game, held, (es) => void (es.enc.player.energy = 9)), cards));
@@ -578,6 +578,29 @@ export const PROOFS: Proofs = {
       expect([his(bare, "receiver").block, his(wall, "receiver").block]).toEqual([0, 8]);
       expect([blockOf(bare), blockOf(wall)]).toEqual([0, 0]);
       expect(show(wall) - show(bare)).toBe(4);
+    },
+  },
+  "what-to-give": {
+    says: "fact",
+    shows: "on Hard it asks as many times as there are things, and has had each once; by the trick it takes twice as much for two tricks as for one, the quarter less of less health; its hit takes more each turn it isn't given, and after it it makes no move; on Regular it asks for nothing",
+    run: () => {
+      const asks = (s: GameState) => viewOf(s).tolls?.asks ?? [];
+      const n = (s: GameState, toll: string): number => asks(s).find((t) => t.toll === toll)!.n;
+      const give = (s: GameState, toll: string): GameState => act(game, s, asks(s).find((t) => t.toll === toll)!.key).state;
+      const [one, two] = [receiverOut(["kickflip"], true), receiverOut(["kickflip", "kickflip"], true)];
+      expect(n(two, "tricks")).toBe(2 * n(one, "tricks"));
+      expect(n(edit(game, one, (es) => void (es.run.hp = 20)), "share")).toBeLessThan(n(edit(game, one, (es) => void (es.run.hp = 80)), "share"));
+      expect([give(one, "hit"), give(one, "flat")].map((s) => his(s, "receiver").intent!.hesitate === true)).toEqual([true, false]);
+      let s = one;
+      const had: string[] = [], hits: number[] = [];
+      for (let turn = 0; turn < 9 && on(s); turn++) {
+        hits.push(n(s, "hit"));
+        had.push(asks(s)[0]!.toll);
+        s = lands(lined(give(s, had.at(-1)!), HUGE));
+      }
+      expect([had.at(-1), hits]).toEqual(["hit", [...new Set(hits)].sort((a, b) => a - b)]);
+      expect([on(s), new Set(had).size, had.length]).toEqual([false, asks(one).length, asks(one).length]);
+      expect(asks(receiverOut())).toEqual([]);
     },
   },
   "kept-cards": {

@@ -73,6 +73,7 @@ import { rowOf } from "../mechanics/line/spots.ts";
 import { BossName, bossName } from "./boss-name.tsx";
 import { ParkDark, darkOf } from "./park-dark.tsx";
 import { CrowdAsk, CrowdSign } from "./crowd.tsx";
+import { TollAsk } from "./tolls.tsx";
 import { OwesMark, PartPops, popsAt } from "./pops.tsx";
 import { cannot } from "./stickers.ts";
 import { Stopped } from "./stopped.tsx";
@@ -1144,6 +1145,7 @@ export function Fight(props: Props) {
         </div>
       )}
       {crowd !== null && dealt && <CrowdAsk crowd={crowd} says={wholeLine(enc.stage.line)} rect={l.stage} />}
+      {mech?.line.tolls != null && dealt && <TollAsk tolls={mech.line.tolls} rect={l.stage} />}
       {crowd !== null && dealt && (
         <div style={{ ...at(l.stage), zIndex: "calc(var(--z-live) + 1)", pointerEvents: "none" }}>
           <TurnedUp o={o} w={l.stage.w} h={l.stage.h} side="right" />

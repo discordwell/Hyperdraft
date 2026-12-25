@@ -694,7 +694,9 @@ Block:* 27 for the first two pieces and 7 a turn after that, two big landings, a
 ## 4. Velvet and the Receiver (`a4-park`): built
 > **Each time it gets up it hits you with every card you landed or still hold.**
 
-The rule is `mechanics/line/spots4.ts`, every number is in `content/park-level.ts`.
+The rule is `mechanics/line/spots4.ts`, every number is in `content/park-level.ts`. That sentence is Regular's now: on Hard, since 25 December, she
+gives it one of four things each time and each only once, and no card costs her health there
+([hard-round-3.md](hard-round-3.md#2-what-the-receiver-wants)).
 - **What was right in it and stays:** she hangs there and can't fall, and she has 60 health. So everybody lands on her, she
   stops at 1, whatever the landing was, and an arm comes out of her. That is an answer to a huge landing with something to
   see and no cap. Then it wears whatever Block she kept and hits for half of it more, and harder every turn, so her own good

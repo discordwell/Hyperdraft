@@ -147,6 +147,8 @@ export const FOE_EV = {
   lifted: "lifted",
   /** A foe took the Block she had left; n: how much. */
   collected: "collected",
+  /** She has given the Receiver one of the four things it takes; n: the health. */
+  given: "given",
 } as const;
 
 const isFoeEv = (ev: string): ev is LineFoeEv => (LINE_FOE_EVS as readonly string[]).includes(ev);

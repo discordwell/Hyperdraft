@@ -72,6 +72,14 @@ function harder(es: EncSim, s: LineState, who: EnemyState): number {
   return Math.max(0, Math.min(room, interest(es, s) + Math.floor(who.block / WORN_PER_HARDER / hits.n)));
 }
 
+/** What the move it shows hits her for in all, as hard as it is now. */
+export function itsHit(es: EncSim, s: LineState): number {
+  const who = atHer(es);
+  if (who === undefined) return 0;
+  const { n, sum } = hitsShown(es, who);
+  return sum + n * harder(es, s, who);
+}
+
 /** Her turn has ended: with Velvet held up, every move she would make from now on is the arm's (the one of her moves that collects). */
 export function armOut(es: EncSim): void {
   const v = heldUp(es);
@@ -169,6 +177,9 @@ const settingOf = (es: EncSim): keyof FoeParts => (es.run.difficulty === "hard" 
 
 /** The Receiver's parts on the run's setting, or null for anybody else. */
 const partsOf = (es: EncSim, enemy: EnemyId): FoeParts["hard"] | null => foeLineOf(es.game, enemy)?.parts?.[settingOf(es)] ?? null;
+
+/** The Receiver's numbers on the run's setting, in the fight it is in, out or still in Velvet; null in any other. */
+export const itsParts = (es: EncSim): FoeParts["hard"] | null => ((id) => (id === null || (velvetOf(es) ?? standsHere(es)) === null ? null : partsOf(es, id)))(receiverOf(es.game));
 
 /** The health of each time it has still to stand up again, first to last; none of anybody else's. */
 export const partsLeft = (es: EncSim, s: LineState, e: EnemyState): readonly number[] => partsOf(es, e.enemy)?.parts.slice(1 + (s.downs ?? 0)) ?? [];

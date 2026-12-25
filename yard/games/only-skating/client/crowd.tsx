@@ -3,12 +3,14 @@
 // - `CrowdAsk`: as the last fight opens, over the stage and never over her hand, since what she holds is half the answer:
 //   Velvet's line, what the crowd asks, and the four kinds as four signs on paper, the one her deck holds most of first, each
 //   with how many of it she has. Under them, what a call is worth.
+// - `AskOver`: the ground of that, which the Receiver's question on Hard stands on too (tolls.tsx): the same place, the same
+//   paper, so whoever has answered the one knows the other.
 // - `CrowdSign`: from then on, the sign they hold up: the kind she called, what its tricks add to the multiplier now and
 //   what one more would. It lights with each trick of that kind, and the crowd under it stands taller each time.
 //
 // Every number is the line's view of the crowd, the same the sum and the hit are made of.
 
-import type { CSSProperties } from "react";
+import type { CSSProperties, ReactNode } from "react";
 import { useRef } from "react";
 import { useDesignBox } from "../../../packages/shell/src/app/box.ts";
 import type { Rect } from "../../../packages/shell/src/game.ts";
@@ -21,7 +23,7 @@ import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
 import { useLargest } from "../../../packages/shell/src/ui/largest.ts";
 import { at } from "../../../packages/shell/src/ui/place.ts";
 import { useTextFactor } from "../../../packages/shell/src/ui/text-px.ts";
-import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
+import { TIP_OFFER, useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { capitalize } from "../../../packages/core/src/index.ts";
 import { crowdCards } from "../mechanics/line/crowd.ts";
 import type { CrowdView } from "../mechanics/types.ts";
@@ -43,14 +45,14 @@ export const crowdRule = (step: number): string => `Each card of that kind in a 
 const INK: Readonly<Record<Kind, string>> = { spin: "var(--game-spin)", grind: "var(--game-grind)", hands: "var(--game-hands)", flip: "var(--game-flip)" };
 
 /** The four signs, in px of the page as drawn: how wide one is at most, its name on its band, its sign and the number under that. */
-const ANSWER = { desk: { w: 232, name: 34, sign: 84, n: 26, gap: 16, side: 40 }, phone: { w: 190, name: 20, sign: 42, n: 16, gap: 8, side: 12 }, low: { w: 190, name: 17, sign: 24, n: 16, gap: 8, side: 12 } } as const;
+export const ANSWER = { desk: { w: 232, name: 34, sign: 84, n: 26, gap: 16, side: 40 }, phone: { w: 190, name: 20, sign: 42, n: 16, gap: 8, side: 12 }, low: { w: 190, name: 17, sign: 24, n: 16, gap: 8, side: 12 } } as const;
 
 /** One of the four signs, on paper as all she presses: the kind, and how many cards of it her deck has; `beside`: that stands beside its sign and not under it. */
 function Answer(props: { readonly ask: NonNullable<CrowdView["asks"]>[number]; readonly step: number; readonly z: (typeof ANSWER)[keyof typeof ANSWER]; readonly w: number; readonly beside: boolean }) {
   const { kind, tricks, key } = props.ask, { z } = props, name = KIND_NAME[kind];
   const tip = useTip({ title: capitalize(name.many), line: `${tricks === 0 ? `No card of your deck puts ${name.many} on the bar.` : `${crowdCards(tricks)} of your deck ${tricks === 1 ? "puts" : "put"} ${name.many} on the bar.`} ${crowdRule(props.step)}` }, { focusable: false, page: "t:the-crowd" });
   return (
-    <ActionButton actionKey={key} tip={tip} control={`call:${kind}`} attrs={{ "data-answer": "" }} style={{ display: "block", minWidth: 0, minHeight: 0, padding: 0, border: "none", borderRadius: 0, background: "none", textTransform: "none", textAlign: "center" }}>
+    <ActionButton actionKey={key} tip={tip} control={`call:${kind}`} attrs={{ "data-answer": "", ...TIP_OFFER }} style={{ display: "block", minWidth: 0, minHeight: 0, padding: 0, border: "none", borderRadius: 0, background: "none", textTransform: "none", textAlign: "center" }}>
       <Slip name={capitalize(name.many)} w={props.w} f={z.name} words={z.n} middle>
         <span data-on-paper="" style={{ display: "flex", flexDirection: props.beside ? "row" : "column", alignItems: "center", gap: u(props.beside ? 12 : 4) }}>
           <Glyph name={kindGlyph(kind)} style={{ width: u(z.sign), height: u(z.sign) }} />
@@ -69,26 +71,39 @@ const LOW = 215;
 /** What whoever has turned up in the crowd takes of a phone's right end, in px of the page as drawn. */
 const GUEST = 76;
 
-/** What the crowd asks, over the stage; `says` is the fight's own line, which her answer would take off the page. On a phone `guest` keeps the right end free for whoever has turned up in the crowd (trace.tsx), who would stand on the last answer. */
-export function CrowdAsk(props: { readonly crowd: CrowdView; readonly says: Said | null; readonly rect: Rect; readonly phone?: boolean; readonly guest?: boolean }) {
-  const asks = props.crowd.asks, page = useDesignBox(), p = props.phone === true, text = useTextFactor(), box = useRef<HTMLDivElement>(null);
+type AnswerSize = (typeof ANSWER)[keyof typeof ANSWER];
+/** On a phone `guest` keeps the right end free for whoever has turned up in the crowd (trace.tsx), who would stand on the last answer. */
+type Over = { readonly rect: Rect; readonly phone?: boolean; readonly guest?: boolean };
+/** What somebody asks, over the stage, and `n` answers on paper under it, each `w` px wide at size `z`; `foot`: what an answer means, in a line under them. */
+export function AskOver(props: Over & { readonly region: string; readonly sign: string; readonly asks: string; readonly foot: string; readonly says: Said | null; readonly n: number; readonly children: (z: AnswerSize, w: number) => ReactNode }) {
+  const page = useDesignBox(), p = props.phone === true, text = useTextFactor(), box = useRef<HTMLDivElement>(null);
   useLargest(box);
-  if (asks === null) return null;
   const low = p && props.rect.h < LOW * text, z = ANSWER[low ? "low" : p ? "phone" : "desk"], k = page === null ? 1 : unitOf(page);
-  const guest = p && props.guest === true ? GUEST : 0, w = Math.min(z.w, (props.rect.w / k - 2 * z.side - guest - z.gap * (asks.length - 1)) / asks.length);
+  const guest = p && props.guest === true ? GUEST : 0, w = Math.min(z.w, (props.rect.w / k - 2 * z.side - guest - z.gap * (props.n - 1)) / props.n);
+  // On a phone both lines lie over what stands there, a foe's number or the kerb's iron: on a ground of their own, as what is said has.
+  const ground: CSSProperties = p ? { padding: "0 10px", borderRadius: "var(--radius)", background: "var(--caption, var(--ink))" } : {};
   return (
-    <div ref={box} data-region="crowd" role="group" aria-label={CROWD_ASKS} style={{ ...at(props.rect), zIndex: "calc(var(--z-live) + 1)", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: low ? 2 : p ? 6 : 18, /* A phone's signs in the corner are not under what is said. */ padding: p ? `${underCorner(props.rect.w, true)}px 12px 4px` : "0 40px", boxSizing: "border-box", background: "color-mix(in srgb, var(--ink) 72%, transparent)", color: "var(--paper)" }}>
+    <div ref={box} data-region={props.region} role="group" aria-label={props.asks} style={{ ...at(props.rect), zIndex: "calc(var(--z-live) + 1)", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: low ? 2 : p ? 6 : 18, /* A phone's signs in the corner are not under what is said. */ padding: p ? `${underCorner(props.rect.w, true)}px 12px 4px` : "0 40px 26px", boxSizing: "border-box", background: "color-mix(in srgb, var(--ink) 72%, transparent)", color: "var(--paper)" }}>
       {props.says !== null && <Captions lines={[props.says]} />}
-      <p data-words="prompt" className="display" style={{ margin: 0, display: "flex", alignItems: "center", gap: 12, fontSize: low ? "var(--fs-md)" : p ? "var(--fs-lg)" : asText(34), lineHeight: 1.1, textAlign: "center" }}>
-        <Glyph name="crowd" size={p ? 22 : 44} />
-        {CROWD_ASKS}
+      <p data-words="prompt" className="display" style={{ margin: 0, display: "flex", alignItems: "center", gap: 12, fontSize: low ? "var(--fs-md)" : p ? "var(--fs-lg)" : asText(34), lineHeight: 1.1, textAlign: "center", ...ground }}>
+        <Glyph name={props.sign} size={p ? 22 : 44} />
+        {props.asks}
       </p>
       <div style={{ display: "flex", gap: u(z.gap), justifyContent: "center", alignItems: "stretch", paddingRight: u(guest) }}>
-        {asks.map((a) => <Answer key={a.kind} ask={a} step={props.crowd.step} z={z} w={w} beside={p} />)}
+        {props.children(z, w)}
       </div>
-      {/* On a phone it lies on the kerb's iron, over what stands there: on a ground of its own, as what is said has. */}
-      <p data-words="prompt" style={{ margin: 0, fontSize: p ? "var(--fs-sm)" : "var(--fs-lg)", textAlign: "center", ...(p ? { padding: "0 10px", lineHeight: 1.15, borderRadius: "var(--radius)", background: "var(--caption, var(--ink))" } : {}) }}>{crowdRule(props.crowd.step)}</p>
+      <p data-words="prompt" style={{ margin: 0, fontSize: p ? "var(--fs-sm)" : "var(--fs-lg)", textAlign: "center", lineHeight: p ? 1.15 : undefined, ...ground }}>{props.foot}</p>
     </div>
+  );
+}
+
+/** What the crowd asks; `says` is the fight's own line, which her answer would take off the page. */
+export function CrowdAsk({ crowd, ...over }: Over & { readonly crowd: CrowdView; readonly says: Said | null }) {
+  const { asks, step } = crowd;
+  return asks === null ? null : (
+    <AskOver {...over} region="crowd" sign="crowd" asks={CROWD_ASKS} foot={crowdRule(step)} n={asks.length}>
+      {(z, w) => asks.map((a) => <Answer key={a.kind} ask={a} step={step} z={z} w={w} beside={over.phone === true} />)}
+    </AskOver>
   );
 }
 

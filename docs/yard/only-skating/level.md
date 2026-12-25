@@ -45,7 +45,8 @@ nothing to a strong deck and the end of a middling one. These ask something of e
    `mechanics/line/payload.ts`). She may ride it, or play one card and land it all.
 7. *A trick again is worth less* (below).
 8. *Each last fight by its own rule* ([bosses.md](bosses.md)): men who are paid in plates, pots that hang between her and
-   Suet, a floor that has to be marked three times over, and a Receiver that stands up again out of reach.
+   Suet, a floor that has to be marked three times over, and a Receiver that stands up again out of reach
+   and on Hard wants something for it each time ([hard-round-3.md](hard-round-3.md#2-what-the-receiver-wants)).
 9. *A price for what she plays, in five plain rooms of Act 3, on Hard.* A strong deck clears those a turn at a time, so nothing
    that stands there ever gets to ask it anything. One kind of trick costs nothing there, and the first trick of any other
    kind 3 health, each turn (`PRICE`). The tag is on the map, so she chooses the room as well as the cards
@@ -68,6 +69,7 @@ the Deep End are `DEEP`, his health, his own blow and what a piece costs her in 
 of 150 for the first, 70 more for each next one, 25 more for each turn over the fire, and 5 health for each 100 of it from whoever rides on under one), the Last Park's are `PARK_LEVEL`, the
 hard rooms' are in `spots-hard.ts`. All the Receiver does to her in one turn has a top, `turn`: 35 health on Hard while it is
 in Velvet and until its first turn out, then 10 more a turn up to 60 (26, 7 and 45 on Regular), her own Block not counted.
+What she gives it on Hard for getting up (`tolls`) is no part of that: she says when.
 Act 1's numbers have not moved but for the Pay Wagon's guns, `GUN`: 5 every turn from turn 2 and 3 more for each plate that is off (2 and 1 on
 Regular), and its 470 health where it had 430 (280 on Regular, as before). Its second last fight, the Town Clock, has 684 before the level, 1,149 on Hard, and strikes by `CLOCK`
 (the hour from turn 2, through Block; half of it on Regular). Its third, the Giant at the Gate, has 506 before the level, 850 on Hard, and hits by `HAMMERS`
