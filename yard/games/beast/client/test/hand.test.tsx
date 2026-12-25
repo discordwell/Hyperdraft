@@ -33,7 +33,7 @@ import { HIM, bodies, landsAt, plateUnder, roomOf } from "../aim.ts";
 import { endGate } from "../cage.tsx";
 import { DRESS } from "../dress.tsx";
 import { engine, pointedAt } from "../engine.tsx";
-import { Fight, figureBox, inRow, keepPlaces, placesKey, staysOutOn } from "../fight.tsx";
+import { Fight, fightKeys, figureBox, inRow, keepPlaces, placesKey, staysOutOn } from "../fight.tsx";
 import client from "../index.tsx";
 import type { PhoneFightLayout } from "../phone/fight.tsx";
 import { signAt } from "../phone/parts.tsx";
@@ -240,6 +240,14 @@ describe("a card and the mouse", () => {
     expect(t.acts).toEqual([k === "surprise" ? `play:${card}:e${f.things[0]}` : `play:${card}`]);
   });
 
+  // LN503 (2026-12-19): a click takes a card up, and Enter plays the one it is on.
+  it.each([["duck", 1, "played"], ["surprise", 1, "played"], ["surprise", 2, "taken up"]] as const)("%s, with things in the room: %i, is %s by Enter", async (k, n, is) => {
+    const f = foeFight(Array.from({ length: n }, () => "moth"), [k]), card = uids(f)[0]!, t = await table(f);
+    await t.point("data-card-uid", String(card));
+    await t.click({ detail: 0 });
+    expect([t.model().aim, t.acts]).toEqual(is === "played" ? [null, [expect.stringMatching(new RegExp(`^play:${card}\\b`))]] : [card, []]);
+  });
+
   // B9 (2026-12-23): picked by a click, only the card itself or Escape put it down. R2: it is played on a thing alone.
   it("one that goes to a thing is put down by a click on him, on the empty band or in the room, and is not spent", async () => {
     const f = foeFight(["security", "security"], HAND), card = uids(f)[0]!, t = await table(f);
@@ -306,6 +314,10 @@ describe("a card and the mouse", () => {
       await t.clickOn("data-intent-of", thingFigure(low), { x: intent.x - 40, y: intent.y - 20 });
       expect(t.acts).toEqual([`play:${uids(f)[0]}:e${low}`]);
     }
+    // The line from the Site Security's hook to the door lies over a part of him, and lets the mouse through to him.
+    const f = foeFight(["guard", "monitor"], ["surprise"], { bars: 6 }), t = await table(f), guard = f.things[0]!, own = figureBox(t.layout().stands.get(thingFigure(guard))!, thingId("guard"), game);
+    const line = t.styleOf("data-his-door", String(guard));
+    expect([Number.parseFloat(String(line["left"])) + Number.parseFloat(String(line["width"])) > own.x, line["pointerEvents"]]).toEqual([true, "none"]);
   });
 
   // B9. Regression (2026-12-24): taken up by a click and played by a click on a foe, the mouse left where it was: the card beside
@@ -602,5 +614,17 @@ describe("two quick presses on END TURN", () => {
     gate.onPointerDownCapture({ timeStamp: 1e12 + 500 });
     // The keys and a screen reader press with nothing before their click.
     expect([dropped(1e12 + 580), dropped(1e12 + 900)]).toEqual([false, false]);
+  });
+
+  // B8. The same of its key (2026-12-19).
+  it("end one turn by the key E too, and the next E made on the new turn ends that", () => {
+    const store = storeAt(foeFight(["moth", "moth"], HAND).s), turn = (): number => (store.obs()!.screen as unknown as { readonly turn: number }).turn, first = turn();
+    const press = (timeStamp: number): number => {
+      fightKeys({ key: "e", timeStamp } as KeyboardEvent, store.getSnapshot().model as Model, (i) => void store.send(i));
+      store.settleNow();
+      return turn() - first;
+    };
+    const at = performance.now();
+    expect([press(at), press(at), press(performance.now())]).toEqual([1, 1, 2]);
   });
 });

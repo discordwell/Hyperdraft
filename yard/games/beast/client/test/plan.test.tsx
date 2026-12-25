@@ -17,13 +17,14 @@ import { art } from "../art.tsx";
 import { behindHisDoors } from "../behind.ts";
 import { bossOf } from "../boss-says.ts";
 import { engine } from "../engine.tsx";
+import { RouteLine } from "../finder.tsx";
 import { ASLEEP_WORD, courseNow, GATE_ACT, layerOf, planKey, planOf, plotCourse, SitePlan, unknownSays } from "../grid.tsx";
 import { keepPlan, PastPlan, readPlan } from "../history.tsx";
 import { INTRO } from "../intro.tsx";
 import { nextPictures } from "../next.ts";
 import { phonePlanGeometry, phonePlanOver } from "../phone/pages.tsx";
 import { bossPageOf, deskPlanGeometry, sheetOf, stripPlanGeometry } from "../plan-lies.ts";
-import { ART, type BeastObs, type BeastState, type Model } from "../shape.tsx";
+import { ART, type BeastObs, type BeastState, DRAWER, type Model } from "../shape.tsx";
 import { boxAt, type Form, FORMS, inPage, plain, storeAt, tagged, wholeOf } from "./page.tsx";
 
 /** The page of a run on its plan, the scenes it plays now drawn through. */
@@ -32,6 +33,7 @@ function drawn(state: GameState, form: Form = "desk"): string {
   delete (s.run.map as { scenes?: unknown }).scenes;
   return wholeOf(storeAt(s), form, form === "desk" ? boxAt("desk", { w: 1024, h: 768 }) : boxAt("phone"));
 }
+const stopOf = (s: GameState, id: string) => s.run.map!.stops.find((x) => x.id === id)!;
 const obsOf = (s: GameState): BeastObs => engine.observe(s as BeastState) as BeastObs;
 const attr = (tag: string, name: string): string => plain(new RegExp(`\\s${name}="([^"]*)"`).exec(tag)?.[1] ?? "");
 /** The tags that carry an attribute with this value. */
@@ -173,6 +175,32 @@ describe("the plan", () => {
       }
     }
     for (const [what, n] of Object.entries(found)) expect(n, what).toBeGreaterThan(0);
+  });
+
+  // Regression (2026-12-22): a tip said "The Meeting" in the log, and nothing on the map said where that was.
+  it("wears on a room a tip has named that name, and on no other, on a desk and on a phone", () => {
+    const s = cloneState(boards[0]), map = s.run.map!, told = map.stops.filter((x) => x.kind === "fight" && x.row > stopAt(map)!.row)[1]!, kase = ONE_HAND.flat()[0]!;
+    map.dealt = { ...map.dealt, [told.id]: kase };
+    for (const form of FORMS) expect([...drawn(s, form).matchAll(/data-stop-told="([^"]*)"[^>]*>([^<]*)</g)].map((m) => [m[1], plain(m[2]!)]), form).toEqual([[told.id, caseDef(game.content, kase).name]]);
+  });
+
+  // Regression (2026-12-12): opened in a fight, the map had the room he was fighting in as cleared.
+  it("marks the rooms he won as cleared, and not the one he is fighting in", () => {
+    const store = storeAt(boards[0]), before = stopAt(boards[0].run.map!)!.id;
+    store.send({ kind: "act", key: legalActions(game, boards[0]).find((l) => l.action.t === "travel" && stopOf(boards[0], l.action.stop).kind === "fight")!.key as unknown as ActionKey });
+    store.settleNow();
+    const now = store.getSnapshot(), at = (now.model as Model).obs!.run.map!.at!;
+    expect(at).not.toBe(before);
+    store.openDrawer(DRAWER.map);
+    const markup = wholeOf(store, "desk"), chalk = (id: string) => withIt(markup, "data-chalk-of", id).map((t) => attr(t, "data-chalk"));
+    expect(withIt(markup, "data-stop", at)).not.toEqual([]);
+    expect([chalk(before), chalk(at)]).toEqual([["cleared"], []]);
+  });
+
+  // Regression (2026-12-24): on every page of a won run he stood at the end of Act 1.
+  it("stands him on the way through the run in the act he is in, and at its end once it is won", () => {
+    const standsIn = (parts: readonly number[]): readonly number[] => inPage(storeAt(null), boxAt("desk"), createElement(RouteLine, { word: "", parts, rect: { x: 0, y: 0, w: 900, h: 5 } })).split("flex:1").slice(1).flatMap((x, i) => (x.includes("border-radius:50%") ? [i + 1] : []));
+    expect([[0.2, 0, 0], [1, 0.5, 0], [1, 1, 0], [1, 1, 1]].map(standsIn)).toEqual([[1], [2], [3], [3]]);
   });
 
   // BRIEF 5.138. Regression (2026-12-22): pressed on the map it laid a second, smaller map beside it.

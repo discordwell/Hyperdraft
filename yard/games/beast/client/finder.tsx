@@ -164,7 +164,7 @@ function Tapes(props: { /** The deck's sign on a phone; on a desk the corner has
 }
 
 /** The way through the act: the tape's running line along the picture's lower edge, from corner to corner. */
-function RouteLine(props: { readonly word: string; readonly parts: readonly number[]; readonly rect: Rect }) {
+export function RouteLine(props: { readonly word: string; readonly parts: readonly number[]; readonly rect: Rect }) {
   const share = (x: number): number => Math.min(1, Math.max(0, x));
   // Of a run that is won every part is full, and he stands at the end of the last.
   const on = props.parts.findIndex((x) => x < 1), now = on < 0 ? props.parts.length - 1 : on;
