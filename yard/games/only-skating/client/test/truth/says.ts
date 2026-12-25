@@ -450,6 +450,8 @@ function rideSays({ g, s, out, o, line: v }: Look, e: End, p: EndPrice, d: Did):
     } else if ((m = /^Your tricks spend (\d+) Grip\.$/.exec(x)) !== null) {
       // Those of her own, those done again among them (Stunt Double, Ghost Ride), each say so as they do it.
       if (!line(d, LINE_EV.fired).some((y) => /spend (\d+|all your|a) Grip/i.test(y.told ?? ""))) out("ride/cards-grip", `"${x}", and none of them does`);
+      const theirs = Number(/Their turn takes (\d+) Grip/.exec(e.words)?.[1] ?? 0);
+      if (Number(m[1]) + theirs > v.grip) out("ride/grip-twice", `"${x}" and their ${theirs}, and she had ${v.grip}`);
     } else if ((m = /^Tearing loose takes (\d+) Grip/.exec(x)) !== null) {
       if (!line(d, FOE_EV.torn).some((y) => y.n === 0)) out("ride/tearing", x);
     } else if (/^You tear loose\.$/.test(x)) {
@@ -660,7 +662,8 @@ function doesAll({ s, o, out }: Look, uid: number, d: Did): void {
   if (says.health !== null && lost > says.health) tell("health", says.health, lost);
   if (says.coin !== null && s.run.gold - d.to.run.gold > says.coin) tell("coin", says.coin, s.run.gold - d.to.run.gold);
   // What it asks her comes after, and a price she can't pay in full brings what it buys no more than so far.
-  if (is.pending === null && !style && !pads && block !== says.block) tell("block", says.block, block);
+  // "(? now)": it goes by a move of theirs that is hidden.
+  if (is.pending === null && !style && !pads && !Number.isNaN(says.block) && block !== says.block) tell("block", says.block, block);
   if (is.pending === null && !style && drawn !== says.draw) tell("draw", says.draw, drawn);
   const h = o.screen.view === "encounter" ? o.screen.hand.find((c) => (c.uid as number) === uid) : undefined, energy = is.player.energy - was.player.energy + Number(h?.cost ?? 0);
   // Short of energy she pays the rest in health; and spending all of it is a cost, not a gift.

@@ -78,7 +78,6 @@ export const PLANS: readonly PlanName[] = [...KINDS.map((k): PlanName => `strict
 
 export const familyOf = (p: PlanName): Family => (p === "mix" ? "mix" : p.startsWith("strict-") ? "strict" : "splash");
 export const planKind = (p: PlanName): Kind | null => (p === "mix" ? null : (p.slice(p.indexOf("-") + 1) as Kind));
-export const isPlanName = (s: string): s is PlanName => (PLANS as readonly string[]).includes(s);
 
 /** Tricks of the other kinds a splash deck holds at most, two-kind tricks with its own kind not counted (LN510: "splash a bit"). */
 export const SPLASH = 3;
