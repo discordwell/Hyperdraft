@@ -7,12 +7,14 @@ import { describe, expect, it, vi } from "vitest";
 import { Page } from "../../../../packages/shell/src/app/App.tsx";
 import { BoxContext } from "../../../../packages/shell/src/app/box.ts";
 import { StoreContext } from "../../../../packages/shell/src/app/context.tsx";
+import type { ActionKey } from "../../../../packages/shell/src/game.ts";
 import { mounted } from "../../../../packages/shell/test/mounted.ts";
 import type { FaceMetrics, FaceWords } from "../../art/faces.ts";
 import { faceTexts, titleWide, wordsHigh } from "../../art/faces.ts";
 import { CARDS, CARD_KEYS } from "../../content/keys.ts";
 import { kindsOf } from "../bench.tsx";
 import { FACE_LEAST, FACE_RATIO } from "../faces.ts";
+import { client } from "../index.tsx";
 import { pageObs } from "../shape.tsx";
 import type { LtState } from "../shape.tsx";
 import { PICTURE, cutOf, nameAt, nameMost, nameWide, standsIn, wordSizes, wordsAt, wordsMost } from "../ticket.tsx";
@@ -33,35 +35,45 @@ function handOf(s: LtState, [form, size]: (typeof FORMS)[number]) {
     const signs = all.filter((e) => "data-card-marks" in e.attrs && inside(e, ticket)).map((m) => m.kids.map((k) => ({ glyph: all.find((e) => "data-glyph" in e.attrs && inside(e, k))?.attrs["data-glyph"], text: k.text, waits: k.attrs["data-waits"] !== undefined })));
     // A desk's hand reads its sentences aloud; a phone says them of a tab as it is held.
     const said = form === "desk" ? heard : (held.kids.map((k) => k.attrs["data-tip-line"]).find((x) => x !== undefined) ?? "");
-    return { uid: Number(uid), def: s.inner.run.deck[uid]!, seen: ticket.text.replace(heard, ""), said, signs };
+    const [cost, lays] = [(e: El) => "data-tab-cost" in e.attrs || /\bcard-cost\b/.test(e.attrs["class"] ?? ""), (e: El) => "data-lay-price" in e.attrs].map((is) => all.find((e) => is(e) && inside(e, ticket))?.text);
+    return { uid: Number(uid), def: s.inner.run.deck[uid]!, seen: ticket.text.replace(heard, ""), said, signs, lays: Number(lays ?? cost), folds: all.filter((e) => "data-fold" in e.attrs && inside(e, ticket)).length };
   });
 }
 
 describe("a card in the hand", () => {
   // The owner, 5.120: its cost, its name and its signs, no sentence; and of 23 December: "Words stand there whole or not at all: never three dots."
   it("shows its cost, its name and its signs, and no sentence, and says its words where it is asked", () => {
-    for (const on of FORMS)
-      for (let i = 0; i < CARD_KEYS.length; i += 5) {
-        for (const { def, seen, said, signs } of handOf(begun("a1_heelers", CARD_KEYS.slice(i, i + 5), { flatcars: 4 }), on)) {
+    for (let i = 0; i < CARD_KEYS.length; i += 5) {
+      const s = begun("a1_heelers", CARD_KEYS.slice(i, i + 5), { flatcars: 4 }), energy = encOf(s)!.player.energy;
+      const takes = new Map(keysOf(s).flatMap((k) => (/^lay:\d+@1$/.test(k) ? [[k, energy - encOf(press(s, k))!.player.energy]] : [])));
+      for (const on of FORMS)
+        for (const { uid, def, seen, said, signs, lays } of handOf(s, on)) {
           const { name } = CARDS[String(def.card) as keyof typeof CARDS];
           expect(seen, `${name}, ${on[0]}`).toContain(name.replaceAll("'", "&#x27;"));
           const rest = seen.replace(name.replaceAll("'", "&#x27;"), "");
           for (const sign of signs.flat()) expect(rest).toContain(sign.text);
           expect(rest, name).not.toMatch(/[a-z]{3,} [a-z]{2,}|\u2026|\.\.\./);
           expect(said, `${name}, ${on[0]}`).toMatch(/[a-z]{3,} .*[a-z]{2,}/);
+          // 23 December, a stranger: nineteen cards of cost 0 take 1 energy to couple, and nothing in the hand showed it.
+          if (takes.has(`lay:${uid}@1`)) expect(lays, `${name}, ${on[0]}, laid`).toBe(takes.get(`lay:${uid}@1`));
         }
-      }
+    }
     const both = { signs: [{ glyph: "energy", text: "2" }, { glyph: "draw", text: "1" }], more: false } as const;
     expect([standsIn(both, 120, 25), standsIn(both, 60, 25), standsIn(both, 5, 25)]).toEqual([both, { signs: both.signs.slice(0, 1), more: true }, { signs: [], more: true }]);
+  });
+
+  // 23 December, a player: Emergency Brake said "14 Block" and no more, and nothing of the pass it takes.
+  it("has the corner folded over of a half that does more than its signs say, and of no other", () => {
+    for (const on of FORMS) expect(handOf(begun("a1_heelers", ["emergency_brake", "headbutt"]), on).map((c) => [String(c.def.card), c.folds > 0]).sort(), on[0]).toEqual([["emergency_brake", true], ["headbutt", false]]);
   });
 
   // 24 December, a player: with two cards coupled a Rivet Gun said 5 and dealt 15.
   it("says the hit it would deal played now", () => {
     let held = 0;
     for (let i = 0; i < CARD_KEYS.length; i += 3) {
-      const s = ["lay:1@1", "lay:2@2"].reduce((x, k) => (keysOf(x).includes(k) ? press(x, k) : x), begun("a1_gate", ["brace", "brace", ...CARD_KEYS.slice(i, i + 3)], { flatcars: 4, hp: 200 }));
+      const s = ["lay:1@1", "lay:2@2"].reduce((x, k) => ((r) => (r.ok ? r.state : x))(client.engine.step(x, k as ActionKey)), begun("a1_gate", ["brace", "brace", ...CARD_KEYS.slice(i, i + 3)], { flatcars: 4, hp: 200 })), keys = keysOf(s);
       for (const { uid, def, signs } of handOf(s, FORMS[0])) {
-        const hit = signs[0]?.find((x) => x.glyph === "hit"), key = keysOf(s).find((k) => k.startsWith(`play:${uid}:e`)), [n, times = 1] = (hit?.text.match(/\d+/g) ?? []).map(Number);
+        const hit = signs[0]?.find((x) => x.glyph === "hit"), key = keys.find((k) => k.startsWith(`play:${uid}:e`)), [n, times = 1] = (hit?.text.match(/\d+/g) ?? []).map(Number);
         // A sign in dashes gives nothing as the turn stands.
         if (key === undefined || n === undefined || hit!.waits) continue;
         const of = (x: LtState): number => { const e = encOf(x)?.enemies.find((f) => key.endsWith(`e${f.uid}`)); return e === undefined ? 0 : e.hp + e.block; };
