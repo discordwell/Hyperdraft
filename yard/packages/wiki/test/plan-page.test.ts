@@ -79,7 +79,7 @@ it("comes with its chances written in and its lists in order, the starting deck 
 
 // Delve!, 2026-12-24: each press on the map had every chance there is worked out on the page itself, which moved by jerks for
 // 14 to 23 seconds, a second press behind the first one's.
-it("works the chances out beside the page as it was written with them, one at a time, and never one he has gone on from", () => {
+it("works the chances out beside the page as it was written with them, one at a time, and never one he has gone on from", async () => {
   type Told = { onmessage: ((e: { data: unknown }) => void) | null };
   const ids = ["c:push", "c:heave", "r:bell"], back: unknown[] = [], self: Told & { postMessage: (x: unknown) => void } = { onmessage: null, postMessage: (x) => back.push(x) };
   expect(() => runInNewContext(planScript(), { document: { getElementById: () => null } })).not.toThrow();
@@ -98,6 +98,11 @@ it("works the chances out beside the page as it was written with them, one at a 
   wake();
   worker!.onmessage!({ data: [] });
   expect([asked, done]).toEqual([["the plan", first, later], [first]]);
+  // A browser that lets no worker begin.
+  vi.stubGlobal("Worker", class { constructor() { throw new Error("none here"); } });
+  const jobs: Job[] = [{ of: ["c:heave"], way: usualRoute(plan) }];
+  const shares = await new Promise((ok) => beside("the script", JSON.stringify(plan), () => jobs.shift() ?? null, (_, all) => ok(all))());
+  expect(shares).toEqual(chances(plan).get("c:heave")!.along.map(({ free, seen }) => ({ free, seen })));
 });
 
 // 2026-12-22: a card only the trader sells read 0% in every act.

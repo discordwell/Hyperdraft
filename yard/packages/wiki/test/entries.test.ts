@@ -12,6 +12,8 @@ import { foeGoal, markerOf, nameGoal, wordGoal } from "../src/made/mark.ts";
 import { movedPages, ruledPages } from "../src/made/moved.ts";
 import { stillSaid, straysOf } from "../src/made/strays.ts";
 import { toldBy } from "../src/made/told.ts";
+import { turnOf } from "../src/made/turns.ts";
+import { meantOf } from "../src/meant.ts";
 
 const tiny: Entries = {
   ...noEntries({ id: "tiny", title: "Tiny" }),
@@ -34,12 +36,14 @@ it("reads a text's links as runs, bare, and by where they lead", () => {
   expect([bare(t), linksOf(`${t} and [[t:block|Block]]`)]).toEqual(["Gain 5 Block, then Low Wall", ["t:block", "c:low_wall"]]);
 });
 
-it("links a line written by hand by a name or an id, but nobody ahead of his act and no page to itself; a wrong id stays for the check to find", () => {
+it("links a line by a name or an id, but nobody ahead of his act and no page to itself; a wrong id written by hand stays for the check to find", () => {
   const wall = { to: "c:low_wall" as const, name: "Low Wall", act: 1 }, crab = { to: "e:crab" as const, name: "Crab", act: 2 };
   const m = markerOf([], new Map([wall, crab].flatMap((x) => [[x.name, x], [x.to, x]] as const)));
   expect(m.mark("[Low Wall], [c:low_wall] and [c:no_wall].", undefined, 1)).toBe("[[c:low_wall|Low Wall]], [[c:low_wall|Low Wall]] and [[c:no_wall|c:no_wall]].");
   expect(m.mark("The [e:crab] comes later, and a [door] is no entry.", undefined, 1)).toBe("The Crab comes later, and a door is no entry.");
   expect(m.mark("[c:low_wall] on its own page.", "c:low_wall")).toBe("Low Wall on its own page.");
+  const said = markerOf([foeGoal(crab.to, crab.name, "Tiny", new Set(["Crab"]), crab.act)], new Map());
+  expect([1, 2].map((act) => said.mark("It calls a Crab.", "c:low_wall", act))).toEqual(["It calls a Crab.", "It calls a [[e:crab|Crab]]."]);
 });
 
 // Harrow, 2026-12-24: in Big Sal's own fight, and on his own page, his name led to the card that shares it.
@@ -48,6 +52,11 @@ it("leads by a name a card and a foe share to the foe in his own fight, and by n
   const m = markerOf([wordGoal(book, ["book"], "Tiny"), nameGoal(card.to, card.name, "Tiny"), foeGoal(foe.to, foe.name, "Tiny", new Set(["Big Sal"]), 1)], new Map([[foe.name, foe], ...[card, foe].map((x) => [x.to, x] as const)]));
   expect([m.mark("Beat Big Sal."), m.mark("Beat Big Sal.", undefined, 1, ["e:sal"]), m.mark("Big Sal hits.", "e:sal")]).toEqual(["Beat [[c:owed|Big Sal]].", "Beat [[e:sal|Big Sal]].", "Big Sal hits."]);
   expect(m.mark("Fill “The book on his wrist” with a book.")).toBe("Fill “The book on his wrist” with a [[t:book|book]].");
+});
+
+it("counts every blow of a turn in what it takes", () => {
+  const chips = [{ glyph: "hit", n: 3, times: 4, tip: "Flurry: 3 damage, four times." }, { glyph: "block", n: 5, times: 1, tip: "Gains 5 Block." }];
+  expect(turnOf("Flurry", meantOf(chips, "Flurry"))).toMatchObject({ takes: 12, signs: [{ say: "Hits you for 3, four times." }, { say: "Gains 5 Block." }] });
 });
 
 // Seen on the Beast's pages, 2026-12-24: "It counts the Hype you have" stood on Hype Man's page over Trending, whose line it

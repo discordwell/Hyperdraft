@@ -80,6 +80,15 @@ describe("the panel of a game without the frame", () => {
     expect(tagsWith(page("c:guard", { wiki: { cardFace: () => ({ title: "Guard", text: "Gain 5." }) as unknown as CardFace } }), { "data-card": "Guard" }).length).toBeGreaterThan(0);
   });
 
+  // Regression (a player's run on Hard, 2026-12-23): the page said 16 beside a foe about to hit for 18.
+  it("tells a foe by the numbers of the run that is played", () => {
+    const wolf: AskPage = { id: "e:wolf", kind: "foe", title: "Wolf", text: "Health 16, 20 on Hard.\nSwing: 16 damage. On Hard: 18 damage.", links: [] };
+    const store = termed({ wiki: { foeSigns: () => [{ of: "Swing", signs: [] }] } }), said = () => bare(render(store, createElement(PageView, { id: wolf.id, byId: new Map([[wolf.id, wolf]]), tap: 44 })));
+    expect(said()).toContain("Health 16, 20 on Hard.Swing: 16 damage. On Hard: 18 damage.");
+    store.newRun("hard", { seed: 4 });
+    expect(said()).toContain("Health 20.Swing: 18 damage.");
+  });
+
   // Regressions (shell-wiki verify, rounds 1 and 2): the model's answer took the place of the wiki's links, and of a refused action's own reason.
   it("draws the model's answer as plain text, under the reason it was asked for, and links what it rests on and what it names", () => {
     const answer = modelDrawn({ answer: "<b>Lay Guard</b> or hold Old Lamp.", pages: ["t:block", "c:none"], held: true }, "Spend limit reached.");

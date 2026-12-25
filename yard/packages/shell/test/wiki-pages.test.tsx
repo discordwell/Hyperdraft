@@ -138,13 +138,13 @@ describe("a place of the wiki", () => {
 });
 
 describe("the page of an event", () => {
-  // A game's lead, 2026-12-24: "the wiki's frame has no place for an event's ways".
+  // A game's lead, 2026-12-24: "the wiki's frame has no place for an event's ways". The same day: "30 gold" was what one choice costs and what the next one gives.
   it("gives each of its ways with what it asks and gives, in a short answer too, and by name in the list where it has no text", () => {
-    const ways = [{ name: "Reach in", asks: "lose 5 health", gives: "get 2 pearls" }, { name: "Swim on", gives: "nothing happens" }], each = "Reach in Lose 5 health Get 2 pearls Swim on Nothing happens";
+    const ways = [{ name: "Reach in", asks: "lose 5 health", gives: "get 2 pearls" }, { name: "Swim on", gives: "nothing happens" }, { name: "Trade", asks: "30 gold", gives: "a pearl" }], each = "Reach in Lose 5 health Get 2 pearls Swim on Nothing happens Trade Costs 30 gold A pearl";
     const e = { events: [{ id: "net", name: "The Net", kind: "", ways }, { id: "well", name: "The Well", kind: "", text: "It is deep.", ways }] satisfies EventEntry[] };
     expect(words(drawn(e, <Short to="v:net" thing={null} lit={LIT} go={false} />))).toContain(`The Net ${each}`);
     expect(words(foundBy(e, "net"))).toContain(`The Net ${each}`);
-    expect(words(drawn(e, <EventsPage />))).toMatch(/The Net Reach in · Swim on.*The Well It is deep\./);
+    expect(words(drawn(e, <EventsPage />))).toMatch(/The Net Reach in · Swim on · Trade.*The Well It is deep\./);
   });
 });
 
