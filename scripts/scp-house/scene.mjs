@@ -73,5 +73,24 @@ function hall(p) {
   return s.lines.join('\n') + '\n'
 }
 
+// The door: the same house near by, at night. One cell is lit, before it a sill, under it a shaft and the drain; at both sides the small rooms of the decks.
+// 2 the lamp in the cell, 3 what falls down the shaft, 4 the drain
+function door(p) {
+  const s = sheet(p, 5, '-0.55 -0.62 0.56 0.16'), k = p.size[0] > 600 ? 1 : 0.42, [zCell, zShaft, zDrain, zRoom] = p.deep, c = p.cell, q = p.shaft, m = (c[0] + c[2]) / 2, w = c[2] - c[0], [rw, rh, gx, gy] = p.room
+  s.cut(c, zCell, 2); s.cut(q, zShaft, 3); s.cut(p.drain, zDrain, 4)
+  for (const [x, y] of p.rooms) for (let i = 0; i < 8; i++) { const a = x + (i % 4) * (rw + gx), b = y + (i >> 2) * (rh + gy); s.cut([a, b, a + rw, b + rh], zRoom, 1) }
+  s.box(p.drain[0], p.water, -zDrain, p.drain[2], p.drain[3], -4, 5)
+  s.box(c[0] - 2, p.sill, -34 * k, c[2] + 2, c[3] + 2, 0, 0)
+  s.lamp(1, m - w * 0.1, c[1] + 5 * k, -zCell * 0.62, m + w * 0.1, c[1] + 5 * k, -zCell * 0.5, 24, 2)
+  s.box(m - w * 0.11, c[1], -zCell * 0.64, m + w * 0.11, c[1] + 4 * k, -zCell * 0.48, 7)
+  s.lamp(1, q[0] + 8 * k, p.drain[1] + 3 * k, -zShaft + 14 * k, q[2] - 8 * k, p.drain[1] + 3 * k, -20 * k, 9, 3)
+  for (const x of k === 1 ? [-300, 130, 560, 1170, 1600, 2030] : [-90, 40, 350, 480]) s.lamp(1, x - 45 * k, p.drain[1] + 3 * k, -zDrain * 0.75, x + 45 * k, p.drain[1] + 3 * k, -zDrain * 0.6, 9, 4)
+  const h = 24 * k, z = -zShaft + 8 * k, t = 3 * k, x = (q[0] + q[2]) / 2
+  s.box(x - h - t, q[1], z, x - h, p.water, z + t, 6); s.box(x + h, q[1], z, x + h + t, p.water, z + t, 6)
+  for (let y = q[1] + 6 * k; y < p.water; y += 17 * k) s.box(x - h, y, z, x + h, y + t, z + t, 6)
+  return s.lines.join('\n') + '\n'
+}
+
 for (const k of ['desk', 'phone']) for (const d of ['', 'shut', 'open']) writeFileSync(`${out}/${k}${d && `-${d}`}.txt`, house(plan[k], d))
 for (const k of ['hallDesk', 'hallPhone']) writeFileSync(`${out}/${k}.txt`, hall(plan[k]))
+for (const k of ['doorDesk', 'doorPhone']) writeFileSync(`${out}/${k}.txt`, door(plan[k]))

@@ -9,8 +9,8 @@ export function bring(page: Page): Page {
   match = page;
   return page;
 }
-/** The game of a match that has been brought. */
-export const broughtOf = (id: string): string | null => (match?.id === id ? match.game : null);
+/** One that has been brought and that no page has taken yet; it stays here. */
+export const onItsWay = (id: string): Page | null => (match?.id === id ? match : null);
 /** It, once: an hour later it is no longer how the match stands. */
 export function brought<B extends Board>(id: string): Page<B> | null {
   if (match?.id !== id) return null;

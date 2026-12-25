@@ -158,6 +158,8 @@ export interface GameModule<B extends Board = Board> {
    * is on it, the door is put up once where nobody sees it (rehearse.tsx), and its `Picture` is told `ahead`. It then asks for what it will need, shows
    * nothing, and has `data-paints` on it until all of that is painted and kept. */
   rehearses?: true;
+  /** The match is known and its page does not stand yet: what takes long to make is begun here. Nothing waits for it. */
+  readies?: (page: Page<B>) => void;
   /** A deck's face card on the door. Default: its `art`. */
   DeckFace?: ComponentType<{ deck: Deck }>;
   /** What stands large for the deck that is chosen, one component for as long as the door is open: a new `deck` was just chosen. `shown` is the one
