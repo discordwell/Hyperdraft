@@ -46,7 +46,7 @@ const GLOVE = .56, PIECES = 7;
 /** The bones of the coat: so many round each half of him, at two heights. */
 const FALLS = 4;
 
-const GOLD: V3 = [.56, .335, .105], WINE: V3 = [.185, .0105, .022], LINING: V3 = [.075, .006, .013], SLEEVE: V3 = [.020, .016, .022], WHITE: V3 = [.80, .80, .82];
+const GOLD: V3 = [.56, .335, .105], WINE: V3 = [.185, .0105, .022], LINING: V3 = [.075, .006, .013], SLEEVE: V3 = [.038, .029, .035], WHITE: V3 = [.80, .80, .82];
 const times = (c: V3, k: number): V3 => [c[0] * k, c[1] * k, c[2] * k];
 const CLOTH: V3 = [-.8, .06, -.85], METAL: V3 = [.74, .08, -.5], GLOVES: V3 = [-.5, .10, -.35];
 /** The nap of his coat, with a place in it that is plain white for all that is no cloth. */
@@ -102,13 +102,13 @@ function cutAll(cut: Cut, b: { readonly arms: readonly { readonly from: number; 
   // His arms: sleeves like rope, a red cuff with two gold lines, a white glove.
   for (const [n, arm] of ARMS.entries()) {
     const { from: first, hand: its, fingers } = b.arms[n]!;
-    const LONG = 40, near = [[0, 3.5, 3.3], [4, 3.3, 3.1], [11, 2.75, 2.7], [18, 2.5, 2.45], [22, 2.45, 2.4], [30, 2.25, 2.2], [36, 2.15, 2.1], [40, 2.0, 2.0]] as const, here: number[] = [];
+    const LONG = 40, near = [[0, 4.2, 3.9], [4, 3.9, 3.6], [11, 3.2, 3.05], [17, 2.8, 2.75], [20, 2.95, 2.9], [23, 2.8, 2.75], [30, 2.3, 2.25], [35, 1.85, 1.85], [40, 1.75, 1.75]] as const, here: number[] = [];
     cut.sheet(58, 11, (u, v) => {
       const down = u * LONG, a = v * TAU; along(near, down, here);
       // The cloth lies in creases, most of them in the bend of the elbow, none of them all the way round.
-      const rings = -.42 * creases(down, a, n) + .24 * (lumps(v * 4, down * .30 + n * 9, 4) - .5), end = u === 1 ? 0 : 1;
+      const rings = -.85 * creases(down, a, n) + .55 * (lumps(v * 4, down * .30 + n * 9, 4) - .5), end = u === 1 ? 0 : 1;
       return [sin(a) * (here[0]! + rings) * end, -down, cos(a) * (here[1]! + rings) * end];
-    }, u => { const at = u * PIECES - .5, k = Math.floor(at), f = at - k, last = PIECES - 1; return k < 0 ? [[first, 1]] : k >= last ? [[first + last, 1]] : [[first + k, 1 - f], [first + k + 1, f]]; }, { uv: [0, 0, 1, 3], coat: CLOTH, tint: (u, v) => times(SLEEVE, (.85 + .5 * lumps(v * 3, u * LONG * .5 + n * 5, 3)) * (1.25 - .95 * creases(u * LONG, v * TAU, n))) });
+    }, u => { const at = u * PIECES - .5, k = Math.floor(at), f = at - k, last = PIECES - 1; return k < 0 ? [[first, 1]] : k >= last ? [[first + last, 1]] : [[first + k, 1 - f], [first + k + 1, f]]; }, { uv: [0, 0, 1, 3], coat: CLOTH, tint: (u, v) => times(SLEEVE, (.62 + .9 * lumps(v * 3, u * LONG * .5 + n * 5, 3)) * (1.35 - 1.15 * creases(u * LONG, v * TAU, n))) });
     const last = first + PIECES - 1;
     cut.sheet(9, 16, (u, v) => { const down = mix(33, 41, u), a = v * TAU, r = (u === 0 || u === 1 ? 2.1 : 2.95) + .25 * u; return [sin(a) * r, -down, cos(a) * r]; }, [[last, 1]], { uv: [0, 0, 1, .4], coat: CLOTH, tint: () => times(WINE, 1.15) });
     for (const down of [34.6, 36.2]) cut.sheet(4, 16, (u, v) => { const a = v * TAU, r = 3.05 + .34 * sin(PI * u); return [sin(a) * r, -down - .7 * u, cos(a) * r]; }, [[last, 1]], { uv: plain, coat: METAL, tint: u => times(GOLD, .7 + .5 * sin(PI * u)) });
@@ -133,9 +133,15 @@ const handleShape = (lit: boolean): THREE.BufferGeometry => shaped(lit ? 'porter
 
 /** The light behind a door: a mist that moves. */
 let mist: THREE.DataTexture | null = null;
-const fog = (): THREE.DataTexture => (mist ??= painted(48, 48, (u, v) => { const k = .60 + .40 * lumps(u * 3, v * 3, 3) - .22 * lumps(u * 7, v * 7 + 3, 7) + .1 * v; return [k * .80, k * .92, k, 1]; }));
+const fog = (): THREE.DataTexture => (mist ??= painted(48, 48, (u, v) => { const k = .10 + 1.15 * step(.30, .78, lumps(u * 3, v * 3, 3) * .75 + .25 * lumps(u * 7, v * 7 + 3, 7)); return [k * .56, k * .76, k * .95, 1]; }));
+/** What of the light behind it one sees through a doorway: none at its posts, for it comes from far in, and most of it over its sill. */
+let deepIn: THREE.DataTexture | null = null;
+const within = (): THREE.DataTexture => (deepIn ??= painted(48, 96, (u, v) => { const x = abs(u * 2 - 1), k = (1 - .88 * step(.45, 1, x)) * (.42 + .58 * exp(-(((v - .42) / .34) ** 2))) * step(1.02, .86, v); return [k * .82, k * .93, k, 1]; }, false));
+/** The mist that falls out of it on the oil. */
+let falling: THREE.DataTexture | null = null;
+const spilt = (): THREE.DataTexture => (falling ??= painted(48, 48, (u, v) => { const x = abs(u * 2 - 1), k = step(1, .15, x + .35 * (1 - v)) * step(0, .75, v) * step(1, .86, v) * (.45 + .55 * lumps(u * 5, v * 4, 5)); return [k * .55, k * .78, k, 1]; }, false));
 
-const night = coat(0x030409, -1, 0, -1), mahogany = coat(0x6a2414, .10, .08, -.8), darker = coat(0x3a120b, .06, .05, -.8), brass = coat(0x7d5a22, .6, .06, -.6), bright = coat(0xc79a45, .66, .12, -.4);
+const night = coat(0x030409, -1, 0, -1), mahogany = coat(0x5a1d10, .34, .05, -.8), darker = coat(0x260b06, .20, .03, -.8), brass = coat(0x7d5a22, .6, .06, -.6), bright = coat(0xc79a45, .66, .12, -.4);
 
 export const unlocked: Build = kit => {
   const { mood } = kit, whole = kit.joint(kit.body), tick = ticks();
@@ -167,15 +173,19 @@ export const unlocked: Build = kit => {
   const doors = DOORS.map(d => {
     const foot = hillAt(d.x, d.up, 1.6).at, top = hillAt(d.x, d.up + d.high, 1.6).at, frame = kit.joint(whole, d.x, d.up, max(foot[2], .5 * (foot[2] + top[2]) + 1.5)), w = d.wide / 2, h = d.high, k = d.wide / 17;
     frame.rotation.set(-Math.atan2(foot[2] - top[2], d.high) * .8, d.turn, d.lean, 'ZYX');
-    frame.box(night, 0, h / 2, -2.6, d.wide + 1, h + 1, 1);
+    frame.box(night, 0, h / 2, -4.4, d.wide + 1, h + 1, 1);
     for (const s of [-1, 1]) {
       frame.box(brass, s * (w + .9 * k), h / 2 - .4, .1, 1.9 * k, h + 1, 2.4 * k); frame.box(bright, s * (w + .9 * k), h / 2 - .4, 1.3 * k, .7 * k, h, .5 * k); frame.box(brass, s * (w + 1.1 * k), .5, .3, 2.8 * k, 1.6 * k, 3 * k);
       frame.ball(bright, s * (w + 1.2 * k), h + 2.4 * k, .3, .95 * k, 1.15 * k, .95 * k);
-      frame.box(night, s * w, h / 2, -1.4, .5, h, 2.6);
+      // The wall it goes through, as deep as a hand is long, brown at its edge and lit along it.
+      frame.box(darker, s * (w - .15), h / 2, -1.6, .9 * k, h, 4.4); frame.box(brass, s * (w - .55 * k), h / 2, -3.4, .22, h, .3);
     }
     frame.box(brass, 0, h + .7 * k, .1, d.wide + 4.4 * k, 2 * k, 2.6 * k); frame.box(bright, 0, h + 1.8 * k, .3, d.wide + 5.6 * k, .7 * k, 3.4 * k); frame.box(brass, 0, -.6 * k, .3, d.wide + 3.4 * k, 1 * k, 3 * k);
-    const behind = new THREE.Mesh(new THREE.PlaneGeometry(d.wide, h).translate(0, h / 2, -1.9), glow(fog()));
+    const behind = new THREE.Mesh(new THREE.PlaneGeometry(d.wide, h).translate(0, h / 2, -3.7), glow(fog()));
     frame.add(behind);
+    const deep = new THREE.Mesh(new THREE.PlaneGeometry(d.wide, h).translate(0, h / 2, -3.6), glow(within())), spill = new THREE.Mesh(new THREE.PlaneGeometry(d.wide * 1.7, h * .62).translate(0, -h * .22, 3.6), glow(spilt()));
+    spill.rotation.x = -.18; (spill.material as THREE.MeshBasicMaterial).depthTest = false; spill.renderOrder = 3;
+    frame.add(deep, spill);
     // Two pairs of eyes wait in the dark one.
     const waits = !d.dark ? null : (() => { const at: number[] = [], index: number[] = []; for (const [x, y, s, tilt] of [[-2.2, 21.5, .8, .26], [.6, 21.4, .8, -.26], [-3.2, 12, .7, .2], [-.8, 12, .7, -.2]] as const) { const n = at.length / 3; at.push(x - s, y + tilt * s, -1.7, x, y - .34 * s, -1.7, x + s, y - tilt * s, -1.7, x, y + .30 * s, -1.7); index.push(n, n + 1, n + 2, n, n + 2, n + 3); } const g = new THREE.BufferGeometry(); g.setIndex(index); g.setAttribute('position', new THREE.Float32BufferAttribute(at, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(at.map((_, i) => (i % 3 === 2 ? 1 : 0)), 3)); const m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ color: 0xf2f8ff, transparent: true, depthWrite: false, side: THREE.DoubleSide })); frame.add(m); return m; })();
     // The leaf, hung at one side, its face with four panels.
@@ -183,7 +193,7 @@ export const unlocked: Build = kit => {
     leaf.box(mahogany, x, h / 2, 0, d.wide - .3, h - .3, 1.1);
     for (const [px, py, pw, ph] of [[-.25, .74, .34, .36], [.25, .74, .34, .36], [-.25, .30, .34, .38], [.25, .30, .34, .38]] as const) for (const z of [1, -1]) { leaf.box(darker, x + px * d.wide, py * h, z * .5, pw * d.wide + .7, ph * h + .7, .3); leaf.box(mahogany, x + px * d.wide, py * h, z * .62, pw * d.wide - .5, ph * h - .5, .5); }
     for (const z of [1, -1]) { leaf.box(brass, x - d.hinge * d.wide * .40, h * .48, z * .7, 1.2 * k, 4.6 * k, .4); leaf.cord(bright, .34 * k, [x - d.hinge * d.wide * .40, h * .50, z * .8], [x - d.hinge * d.wide * .40, h * .50, z * 1.9], [x - d.hinge * d.wide * .24, h * .49, z * 2.0]); }
-    return { ...d, frame, leaf, behind, waits, shows: 1 };
+    return { ...d, frame, leaf, behind, deep, spill, waits, shows: 1 };
   });
 
   const seen = eyes(kit, whole, EYES);
@@ -249,16 +259,18 @@ export const unlocked: Build = kit => {
       d.shows = still ? want : eases(d.shows, want, dt, 16, 14);
       d.leaf.rotation.y = d.hinge * d.open * d.shows;
       const light = clamp(d.shows * (d.dark ? .10 + .9 * max(bursts, .55 * opens) : .95 + .3 * opens + .5 * bursts), 0, 1.6);
-      const m = d.behind.material as THREE.MeshBasicMaterial; m.opacity = light; m.map!.offset.set(.04 * sin(t * .3 + k), -.03 * t);
+      const m = d.behind.material as THREE.MeshBasicMaterial; m.opacity = .42 * light; m.map!.offset.set(.04 * sin(t * .3 + k), .05 * t);
+      (d.deep.material as THREE.MeshBasicMaterial).opacity = .52 * light; (d.spill.material as THREE.MeshBasicMaterial).opacity = (d.dark ? .5 : .62) * light * (.85 + .15 * sin(t * .9 + k * 2));
       if (d.waits) { const blinks = still ? 1 : step(0, .06, abs(((t * .21) % 1) - .5)); (d.waits.material as THREE.MeshBasicMaterial).opacity = clamp(d.shows * 1.4) * (.55 + .45 * blinks); d.waits.visible = blinks > .4; d.waits.position.x = still ? 0 : .7 * sin(t * .5); }
     });
 
     // Its eyes: each looks by itself and shuts by itself, and all of them at him as he strikes; screwed up as he is hurt, half shut behind a door.
     for (let n = 0; n < EYES.length; n++) {
-      const own = dice(n, 5), beat = t * (.16 + .10 * own) + own * 9, blink = still ? 1 : step(.012, .035, abs((beat % 1) - .5)), a = Math.floor(t * .55 + own * 7), into = still ? 1 : step(0, .08, (t * .55 + own * 7) % 1);
-      const across = still ? -.35 + .3 * (own - .5) : mix(dice(a - 1, n), dice(a, n), into) * 1.7 - 1.05, up = still ? 0 : mix(dice(a - 1, n + 50), dice(a, n + 50), into) * 1.2 - .6, all = max(struck, wound, winds, .8 * shut);
+      // They shut and open again one after another, and all of them are on him.
+      const own = dice(n, 5), turn = ((t * .11 + n * .382) % 1 + 1) % 1, blink = still ? 1 : 1 - step(.055, .030, abs(turn - .5)), all = max(struck, wound, winds, .8 * shut);
+      const across = -.72 - .20 * all + (still ? 0 : .10 * sin(t * .5 + own * 9)), up = .18 + (still ? 0 : .22 * sin(t * .37 + own * 14));
       const open = clamp(blink * (1 - .92 * hurt * (hurts < .22 ? 1 : 0)) * (1 - .55 * shut) * (1 - .4 * sleeps) * (1 + .3 * max(struck, wide - 1)) * (still ? 1 : .92 + .08 * sin(t + n)), 0, 1.25);
-      seen.at(n, open, mix(across, -.95, all), mix(up, .15, all), .12 * max(struck, winds) + (still ? 0 : .04 * sin(t * 1.1 + n * 2)));
+      seen.at(n, open, across, up, .12 * max(struck, winds) + (still ? 0 : .04 * sin(t * 1.1 + n * 2)));
     }
     seen.done();
 
@@ -306,6 +318,6 @@ const EULER = new THREE.Euler(), SHEAR = new THREE.Matrix4(), q0 = new THREE.Vec
 /** A place on an arm: out of the shoulder sideways, through the elbow, and into the hand the way it points. */
 function bend(s: THREE.Vector3, e: THREE.Vector3, w: THREE.Vector3, to: THREE.Vector3, t: number, out: THREE.Vector3): void {
   // Two quadratic bows that meet at the elbow, smooth there.
-  const mx = (w.x - s.x) * .16, my = (w.y - s.y) * .16, mz = (w.z - s.z) * .16;
+  const mx = (w.x - s.x) * .05, my = (w.y - s.y) * .05, mz = (w.z - s.z) * .05;
   if (t < .5) { const u = t * 2, a = (1 - u) ** 2, b = 2 * u * (1 - u), c = u * u; out.set(s.x * a + (e.x - mx * 1.4) * b + e.x * c, s.y * a + (e.y - my * 1.4) * b + e.y * c, s.z * a + (e.z - mz) * b + e.z * c); } else { const u = t * 2 - 1, a = (1 - u) ** 2, b = 2 * u * (1 - u), c = u * u; out.set(e.x * a + ((e.x + mx * 1.4) * .6 + (w.x - to.x * 9) * .4) * b + w.x * c, e.y * a + ((e.y + my * 1.4) * .6 + (w.y - to.y * 9) * .4) * b + w.y * c, e.z * a + ((e.z + mz) * .6 + (w.z - to.z * 9) * .4) * b + w.z * c); }
 }

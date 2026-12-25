@@ -176,7 +176,7 @@ export function opening(on: THREE.Object3D, r: number, deep: number, steps = 5):
       const by = runs - Math.floor(runs);
       for (let s = 0; s < steps; s++) {
         // They run in, one after another, without an end; the first stays where the edge of it is.
-        const n = s === 0 ? 0 : s - 1 + by, next = s + by, size = r * open * EACH ** n, after = r * open * EACH ** next, light = hot * (.10 + .95 * (n / (steps - 1)) ** 1.6);
+        const n = s === 0 ? 0 : s - 1 + by, next = s + by, size = r * open * EACH ** n, after = r * open * EACH ** next, light = hot * (.015 + .95 * (n / (steps - 1)) ** 4.5);
         for (let k = 0; k < 5; k++) {
           const g = s * RINGS * 5;
           put(g + k, k, size, -deep * n / steps, turn * n, 0);

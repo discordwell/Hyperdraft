@@ -269,7 +269,7 @@ export function reaching(kit: Kit, kind: Kind, own: Own, reach: (rig: THREE.Obje
     // It burns through its back: higher as it winds up, white hot for a moment as it strikes, and shut with the hand.
     if (red !== null) {
       const flares = max(struck, far, .7 * wound, hurts < .22 ? 1 : 0), open = mood.comes !== null ? 1 : 1;
-      red.at(open * (1 - .82 * fist) * (1 + .1 * flares), (.85 + .2 * breath + .8 * flares) * (1 - .6 * fist) * (1 - .4 * asleep), still ? .12 : .12 + .08 * sin(t * .6) + .4 * wound, still ? .35 : t * .24 + 1.3 * struck);
+      red.at(open * (1 - .82 * fist) * (1 + .1 * flares), (.52 + .14 * breath + 1.1 * flares) * (1 - .6 * fist) * (1 - .4 * asleep), still ? .12 : .12 + .08 * sin(t * .6) + .4 * wound, still ? .35 : t * .24 + 1.3 * struck);
     }
     // What is left of its picture on the last turn, by fits, and as it goes.
     const fits = max(0, sin(time * 7.3) * sin(time * 2.9)) ** 2;
