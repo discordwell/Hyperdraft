@@ -976,7 +976,7 @@ export type FenceView = {
  * "letGo": which of those who owe you one goes (RunView.favors); "leavePiece": which of `pieces` stays behind. `paid`: a case paid the work, so it takes no day.
  */
 /** `back`: finishing before a card is made better goes back to the stop's choices, or to the things the work is one of (StudyScreen.back); absent otherwise. */
-export type StudyView = { readonly view: "study"; readonly left: number; readonly upgrades: readonly CardView[]; readonly back?: true; readonly does?: DeckWork | "letGo" | "leavePiece"; readonly pieces?: readonly LeavingPieceView[]; readonly paid?: true; /** The money each pick costs. */ readonly costs?: number; /** Only the cards still in the hand as the case closed. */ readonly held?: true };
+export type StudyView = { readonly view: "study"; readonly left: number; readonly upgrades: readonly CardView[]; readonly back?: true; readonly does?: DeckWork | "letGo" | "leavePiece"; readonly pieces?: readonly LeavingPieceView[]; /** For a card taken out: `FenceView.kept`. */ readonly kept?: readonly string[]; readonly paid?: true; /** The money each pick costs. */ readonly costs?: number; /** Only the cards still in the hand as the case closed. */ readonly held?: true };
 /** One of the pieces of which a full kit leaves one behind: the symbol it goes with, what it does in the last case, and, on the one that has just come, what leaving it pays. */
 export type LeavingPieceView = KitPieceView & { readonly symbol: Sym; readonly says: string; readonly pays?: number };
 /** `ending`: a won run's ending, the pictures the last act's ending chose (run-whole.md R9); empty when lost or none. */
@@ -1319,7 +1319,7 @@ function personName(game: Game, who: PersonId): string {
  * piles are redrawn from public information, as the forecast's are, so it reads nothing hidden. Null in a case with no
  * enemies (lint 19), once the encounter is over, and when the clear would close nothing and bring no one.
  */
-function ifClearedView(es: EncSim): IfClearedView | null {
+function ifClearedView(es: EncSim, order: "listed" | "other" = "listed"): IfClearedView | null {
   const { enc } = es;
   const kase = caseHere(es);
   if ((kase.enemies.length === 0 && kase.waves.length === 0) || enc.outcome !== null) return null;
@@ -1341,7 +1341,7 @@ function ifClearedView(es: EncSim): IfClearedView | null {
   // review, 2026-12-20: felled together, two enemies beside Mop the Floor sent both kills' hits onto the wave).
   // Down, as a blow leaves him: what a room does for a man beaten and not for one who left asks his health (Grudge Night's
   // brothers, 2026-12-23: the page promised the case passed, and the next one came in).
-  for (const e of [...sim.enc.enemies]) {
+  for (const e of order === "listed" ? [...sim.enc.enemies] : sim.enc.enemies.toReversed()) {
     e.hp = 0;
     defeatEnemies(sim, [e.uid], "killed");
     drive(sim);
@@ -1404,6 +1404,18 @@ export function clearedBy(game: Game, events: readonly GameEvent[]): IfClearedVi
   if (comes.length === 0) return rises.length === 0 ? null : { then: "up", comes, text: rises[0]! };
   const again = events.some((e) => e.e === "waveIn" && e.why === "again");
   return { then: again ? "again" : "next", comes, ...(wave === undefined ? {} : { wave }), text: andList([...rises, `${comeInText(comes)}${again ? " again" : ""}`]) };
+}
+
+/**
+ * What clearing the room brings when the foes fall in the other order, the last listed first; undefined where that is the
+ * same as `ifCleared` says. Regression (a test player of Delve!, 2026-12-25): "Clear the room and Shield-bearer gets up
+ * again" held only while his Mender stood; the two fell together and a Stone Hound came in.
+ */
+export function clearedOtherwise(game: Game, state: GameState): IfClearedView | null | undefined {
+  if (state.screen.screen !== "encounter" || state.screen.enc.enemies.length < 2) return undefined;
+  const es = encSim({ game, state, log: quietLog });
+  const [listed, other] = [ifClearedView(es), ifClearedView(es, "other")];
+  return listed?.text === other?.text ? undefined : other;
 }
 
 /** The flags a case's close sets only when it is passed by fighting (an `if` on the `passed` condition, rule 181). */
@@ -2113,7 +2125,7 @@ function screenView(game: Game, state: GameState, legal: readonly LegalAction[],
         const symbols = faceSymbols(def, tier).map((x) => (wilds.has(x) ? "wild" : x));
         return [cardViewOf({ game, combat: null, relics: run.relics, now: pageNow(run) }, uid, def, tier, symbols)];
       });
-      return { view: "study", left: screen.left, upgrades, ...(screen.back === true ? { back: true } : {}), ...(screen.does === undefined ? {} : { does: screen.does }), ...(screen.then === undefined ? {} : { paid: true }), ...(screen.costs === undefined ? {} : { costs: screen.costs }), ...(screen.of === undefined ? {} : { held: true }), ...(screen.piece === undefined ? {} : { pieces: leavingPieces(game, run, screen.piece) }) };
+      return { view: "study", left: screen.left, upgrades, ...(screen.back === true ? { back: true } : {}), ...(screen.does === undefined ? {} : { does: screen.does }), ...(screen.does !== "remove" || keptNames(game, run).length === 0 ? {} : { kept: keptNames(game, run) }), ...(screen.then === undefined ? {} : { paid: true }), ...(screen.costs === undefined ? {} : { costs: screen.costs }), ...(screen.of === undefined ? {} : { held: true }), ...(screen.piece === undefined ? {} : { pieces: leavingPieces(game, run, screen.piece) }) };
     }
     case "over":
       return { view: "over", result: screen.result, ending: screen.result === "won" ? endingPanels(game, run) : [] };

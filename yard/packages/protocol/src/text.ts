@@ -1,7 +1,7 @@
 // An Observation as plain text for a person or a model player (bible part 3
 // Tier 2). Unit: protocol (U7).
 
-import type { AnswerView, BoardView, CardFaceView, ChassisPart, MapView, MovesView, CardView, EncounterView, EndingPanel, FenceCardView, FenceView, HandCardView, HubView, IntentView, IntroData, Observation, OfferedFaceView, RewardView, OptionalStepView, StatusDef, StatusKey, StatusTable, StepView, StopView, Words, ThingView } from "@yard/core";
+import type { AnswerView, BoardView, CardFaceView, ChassisPart, MapView, MovesView, CardView, EncounterView, EndingPanel, FenceCardView, FenceView, HandCardView, HubView, IfClearedView, IntentView, IntroData, Observation, OfferedFaceView, RewardView, OptionalStepView, StatusDef, StatusKey, StatusTable, StepView, StopView, Words, ThingView } from "@yard/core";
 import { andList, answerThing, beatWord, behindLine, blockWord, cagedWord, cardLabel, cardsForSale, goldBounds, goldText, healsFromHere, hardFight, healthWord, heroHealthWord, joinedLine, midSentence, moneyWord, payWithoutZero, pluralOf, relicWord, ruleCited, secondWhen, statusNameIn, statusSaid, studyBackWord, sumSaid, thingSaid, UNKNOWN_STOP, exhibitSaid } from "@yard/core";
 import { actionNames, foeName, hubName, settingLine, useUpVerb, vocabularyOf } from "./names.ts";
 import type { Vocabulary } from "./names.ts";
@@ -24,6 +24,8 @@ export type RenderOptions = {
   readonly wordsTold?: boolean;
   /** What each move of a foe's order does, by the foe's uid (core `movesSaid`). */
   readonly moves?: ReadonlyMap<number, readonly string[]>;
+  /** What clearing the room brings with the foes felled in the other order, where that is something else (core `clearedOtherwise`). */
+  readonly clearedOtherwise?: IfClearedView | null | undefined;
 };
 
 /** A card's identity for the brief form: its name and its text as now rendered. */
@@ -159,7 +161,7 @@ function nothing(why: NonNullable<IntentView["nothing"]>, w: Words): string {
     case "falls":
       return w.outFirst ?? "it will not live to act";
     case "closes":
-      return `the ${w.fight} closes first`;
+      return `the ${w.fight} closes first if you end the turn now`;
     case "noEffect":
       return "it would change nothing";
   }
@@ -241,11 +243,22 @@ function toBeat(ft: NonNullable<EncounterView["fightThrough"]>, w: Words): strin
 }
 
 /**
+ * Whether the wave the tell announces is the one that clearing the room brings: one wave, told in one line. Regression
+ * (a test player of Everybody Back In, 2026-12-25): "At the end of the enemy turn, 1 SCP-610 comes in." and "Clear the
+ * room and 1 SCP-610 comes in." were read as two of them.
+ */
+function sameWave(v: EncounterView): boolean {
+  const said = (xs: readonly { readonly said: string }[]): string => xs.map((x) => x.said).join();
+  const [c, tell] = [v.ifCleared, v.scene.tell];
+  return c?.wave !== undefined && tell !== null && c.wave.i === tell.wave && said(c.comes) === said(tell.arrivals);
+}
+
+/**
  * Rules 175, 181, 184 in a few words: the line said, who stands in the picture
  * and is not in the fight, who waits to come in, what clearing the room would
  * bring, and the way through by fighting once it is open.
  */
-function stageLines(v: EncounterView, w: Words): string[] {
+function stageLines(v: EncounterView, w: Words, otherwise?: IfClearedView | null): string[] {
   const out: string[] = [];
   const st = v.stage;
   // The hero's name leads the line with a capital, as a scene line's does (ask beast T5-wayin-case: "the Beast: ...").
@@ -267,7 +280,10 @@ function stageLines(v: EncounterView, w: Words): string[] {
     out.push(`${capital(toBeat(ft ?? { standing: v.enemies.length }, w))}.`);
     return out;
   }
-  if (c !== null) out.push(`Clear the room and ${c.text}${rule(w, c.then === "cracked" ? 39 : c.then === "passed" ? 181 : c.then === "again" ? 182 : 180)}.`);
+  if (otherwise !== undefined) {
+    const brings = (x: IfClearedView | null): string => x?.text ?? "nobody comes";
+    out.push(`What clearing the room brings hangs on who falls first. In the order listed, ${brings(c)}; in the other, ${brings(otherwise)}.`);
+  } else if (c !== null && !sameWave(v)) out.push(`Clear the room and ${c.text}${rule(w, c.then === "cracked" ? 39 : c.then === "passed" ? 181 : c.then === "again" ? 182 : 180)}.`);
   // HG (ask T5-chassis-text 1): with an arrival a module told still to come, the last of them are not in.
   if (ft !== null) out.push(ft.coming === undefined && ft.onFall === undefined ? `The last of them are in: ${toBeat(ft, w)}${rule(w, 181)}.` : `${capital(toBeat(ft, w))}.`);
   return out;
@@ -340,7 +356,32 @@ function fromHand(v: EncounterView): string {
   return from.length === 0 ? "" : ` (${from.map((x) => `${x.total} from the ${v.hand.find((c) => c.uid === x.card)?.name ?? "card"} in your hand`).join(", ")})`;
 }
 
-function encounter(v: EncounterView, flagMeanings: Readonly<Record<string, string>>, { known, wordsTold, moves }: RenderOptions, names: Vocabulary, ends = 1): string[] {
+/**
+ * What a game's module marks a foe with as the fight stands, where its view has the marks by the foe's uid ({ foes: { "2":
+ * [...] } }, as Mothlight's does): the page draws them in the place of the bare trait. Regression (test players of
+ * Mothlight's, 2026-12-25): "Hits half as hard if you end your turn with energy left" beside a blow of 9 was read as 4;
+ * its mark has "With none: Snuff 18. With any: Snuff 9."
+ */
+type Mark = { readonly id: string; readonly title: string; readonly n: number | null; readonly says: string };
+
+function marksOf(v: EncounterView, uid: number): readonly Mark[] {
+  const isMark = (x: unknown): x is Mark => typeof x === "object" && x !== null && "id" in x && "title" in x && "says" in x && typeof x.says === "string";
+  const lists = Object.values(v.mech ?? {}).map((view) => (view as { readonly foes?: Readonly<Record<string, unknown>> } | null)?.foes?.[String(uid)]);
+  return lists.flatMap((l) => (Array.isArray(l) ? l.filter(isMark) : []));
+}
+
+const markName = (m: Mark): string => (m.n === null ? m.title : `${m.title} ${m.n}`);
+
+/** A foe's traits, each as its mark has it now where it has one, and the marks that are no trait of its; not that it is just in, which its move says. */
+function traitsSaid(v: EncounterView, e: EncounterView["enemies"][number]): string[] {
+  const traits = e.traits ?? [], marks = marksOf(v, e.uid), said = (name: string, says: string): string => `${name} (${says.replace(/\.$/, "")})`;
+  return [
+    ...traits.map((t) => ((m) => (m === undefined ? said(t.name, t.says) : said(markName(m), m.says)))(marks.find((m) => m.id === t.id))),
+    ...marks.filter((m) => !traits.some((t) => t.id === m.id) && !(e.justIn && m.title === "Just in")).map((m) => said(markName(m), m.says)),
+  ];
+}
+
+function encounter(v: EncounterView, flagMeanings: Readonly<Record<string, string>>, { known, wordsTold, moves, clearedOtherwise }: RenderOptions, names: Vocabulary, ends = 1): string[] {
   const w = names.words;
   // The forecast is read for the turn's plain end; where it can end more than one way, the game's words say so.
   const plainEnd = ends > 1 && w.plainEnd !== undefined ? w.plainEnd : null;
@@ -383,7 +424,7 @@ function encounter(v: EncounterView, flagMeanings: Readonly<Record<string, strin
   const everyone = [...v.enemies, ...(v.caged ?? []), ...(v.down ?? [])];
   for (const e of v.enemies) {
     // Rule 188: its traits beside its statuses, each with what it means, no count.
-    const st = [statusText(e.statuses, names.statuses, e.exposedFresh, w.ruleNumbers, w), ...(e.traits ?? []).map((t) => `${t.name} (${t.says.replace(/\.$/, "")})`)].filter((x) => x !== "").join(", ");
+    const st = [statusText(e.statuses, names.statuses, e.exposedFresh, w.ruleNumbers, w), ...traitsSaid(v, e)].filter((x) => x !== "").join(", ");
     // Told apart from the caged too, so a foe keeps its name through the fight (ask beast T5-foe-names).
     const who = foeName(e, everyone, w, e.cast === null ? e.name : `${e.cast} (${e.name})`);
     // Rule 54 (2026-12-06, BRIEF 5.8): one just in sits out this enemy turn, and its intent is its move in the one after.
@@ -408,11 +449,12 @@ function encounter(v: EncounterView, flagMeanings: Readonly<Record<string, strin
   // Rule 179: the tell, the wave that comes in at the end of this enemy turn.
   // What one of them comes in to do is said with it, where it is a move told ahead.
   const comesTo = (v.scene.tell?.arrivals ?? []).map((a) => (a.first === undefined ? "" : `; next turn ${a.name}: ${intent(a.first, false, names)}`)).join("");
-  const tell = v.scene.tell === null ? "" : `; then ${midSentence(v.scene.tell.text)} at the end of the enemy turn${rule(w, 179)}${comesTo}`;
+  const sooner = sameWave(v) ? ", or as soon as you clear the room" : "";
+  const tell = v.scene.tell === null ? "" : `; then ${midSentence(v.scene.tell.text)} at the end of the enemy turn${sooner}${rule(w, 179)}${comesTo}`;
   // HG (ask T5-chassis-text 3): a game none of whose Scenes act prints no Scene, only what comes in (chassis.ts unusedParts).
   if (uses("scene")) lines.push(`Scene: ${v.scene.name}; ${v.scene.next === undefined ? intent(v.scene.intent, false, names, plainEnd) : `does nothing this turn; next turn: ${intent(v.scene.next, false, names, plainEnd)}`}${tell}`);
-  else if (v.scene.tell !== null) lines.push(`At the end of the enemy turn, ${midSentence(v.scene.tell.text)}${rule(w, 179)}${comesTo}.`);
-  lines.push(...stageLines(v, w));
+  else if (v.scene.tell !== null) lines.push(`At the end of the enemy turn, ${midSentence(v.scene.tell.text)}${sooner}${rule(w, 179)}${comesTo}.`);
+  lines.push(...stageLines(v, w, clearedOtherwise));
   for (const d of wordsTold === true ? [] : statusesNoted(v, names.statuses, w)) if (known === undefined || !known.has(statusNoteKey(d.id))) lines.push(`Note: ${statusNote(d, w)}`);
   // V34f: the enemies' hits are not known, so neither is Incoming; the Scene still shows on its own line. A module that
   // hides every enemy's intent one by one (delve's Noon Hall glare) hides them all too: "Incoming: 0" was printed while
@@ -431,7 +473,8 @@ function encounter(v: EncounterView, flagMeanings: Readonly<Record<string, strin
   // Without Block the sum of the foes' numbers is nobody's: the module's lines say what will reach the hero.
   if (uses("block")) lines.push(allHidden && v.enemies.length > 0 && named.length === 0 ? "Incoming: unknown, enemy intents are hidden" : `Incoming: ${v.incoming.total}${fromHand(v)}, ${v.incoming.afterBlock} ${w.incomingAfter ?? "after Block"}${plainEnd === null ? "" : ` ${plainEnd}`}${named.length === 0 ? "" : `; ${named.join("; ")}`}${unnamed}${plainEnd === null ? lostInAll(v, w) : ""}${v.lastSwings === undefined || v.incoming.total === 0 ? "" : v.lastSwings === "land" ? "; closing the case does not stop a swing that is coming" : "; closing the case stops every swing"}`);
   // Each module's own lines (core mechanic.ts narrate), as the observation carries them.
-  for (const l of v.mechLines ?? []) lines.push(l);
+  const marked = new Set(v.enemies.map((e) => `#${e.uid}: ${marksOf(v, e.uid).map(markName).join(", ")}`));
+  for (const l of v.mechLines ?? []) if (!marked.has(l)) lines.push(l);
   if (v.paying !== undefined) lines.push(v.paying.ways.length === 1 ? `Closed now, it pays ${v.paying.now.text}.` : `Pays by how it ends. Now: ${v.paying.now.text}. ${v.paying.ways.map((p) => `${p.says}: ${p.text}`).join("; ")}.`);
   if (known !== undefined) lines.push("(Brief: a card's text shown earlier this encounter is left out; `show` prints every text.)");
   // Rules 165-168 (2026-12-04): the Drunk this turn's draw was read at, when it marked anything, shown before you act.
@@ -443,7 +486,9 @@ function encounter(v: EncounterView, flagMeanings: Readonly<Record<string, strin
   // reason (delve's Rubble) still says its own. A hand that holds a card that can be played hoists nothing: a reason two
   // cards share heads the hand as if no card could be played (beast T5 r2, S2 and L7).
   const shared = uses("energy") || v.hand.some((h) => h.why === null) ? null : sharedReason(v.hand.map((h) => h.why));
-  lines.push(shared === null ? "Hand:" : `Hand (${shared}):`);
+  // Regression (a test player of Everybody Back In, 2026-12-25): in a game with no energy nothing said that every card is free.
+  const free = !uses("energy") && v.plays === null && v.hand.some((h) => h.why === null && h.cost === null);
+  lines.push(shared !== null ? `Hand (${shared}):` : free ? "Hand (a card costs nothing to play, and you can play them all):" : "Hand:");
   if (v.hand.length === 0) lines.push("  empty");
   for (const h of v.hand) lines.push(`  ${card(h)}${h.rule === undefined ? "" : ` [${h.rule}]`}${h.paired ? " [Paired]" : ""}${marks(h, v)}${h.why === null || h.why === shared ? "" : ` [cannot play: ${h.why}]`}`);
   // Said while a draw or two would reach it. Regression (a test player of Mothlight's, 2026-12-23): nothing said that a full hand takes no more.
@@ -499,7 +544,7 @@ function encounter(v: EncounterView, flagMeanings: Readonly<Record<string, strin
       p.list.cards.forEach((c, i) => lines.push(`  ${i + 1}. ${card(c.card)}${c.why === null ? "" : ` [not now: ${c.why}]`}`));
     }
     else if (p.tears !== undefined) lines.push(`Take symbols off the case, one at a time: ${p.tears.from.map((x) => `up to ${x.n} off ${v.beats.flatMap((b) => b.steps).find((s) => s.key === x.step)?.name ?? x.step}`).join(", ")}.`);
-    else if (p.choice === "topdeck") lines.push(`Choose ${p.remaining === 1 ? "a card" : `${p.remaining} cards`} of your hand to put on top of your draw pile.`);
+    else if (p.choice === "topdeck") lines.push(`Choose ${p.remaining === 1 ? "a card" : `${p.remaining} cards`} of your hand to put on top of your draw pile. What lies there is drawn first: next turn, unless a card draws before that.`);
     else lines.push(`Choose ${p.must === true ? "" : "up to "}${p.remaining === 1 ? "1 card" : `${p.remaining} cards`} of your hand to ${p.own?.what ?? p.own?.pick ?? (w.exhaust === undefined ? "Exhaust" : useUpVerb(w))}.`);
   }
   return lines;
@@ -534,8 +579,25 @@ function hubLines(hub: BoardView["hub"], before: string, deck: Deck): string[] {
  * whose ways a module lists), they are what to choose from. Regression (a test player of Mothlight's, 2026-12-22): its
  * cove said "Before the next stop you can also: A warm bed", which read as a bed beside the rest.
  */
-function mapHubLines(hub: BoardView["hub"], named: readonly NamedAction[], deck: Deck): string[] {
+function mapHubLines(hub: BoardView["hub"], named: readonly NamedAction[], deck: Deck, m: MapView): string[] {
   if (hub === undefined) return [];
+  return [...openHere(hub, named, deck), ...shutHere(hub, m)];
+}
+
+/**
+ * The answers of the stop stood on that its page still draws, faint, because she cannot take them: they are the lines of
+ * what the map says of the stop (`MapStopView.says`) that nothing on offer answers. Regression (a test player of
+ * Mothlight's, 2026-12-25): the way he had planned his road on, for two lights, was gone from the list without a word.
+ */
+function shutHere(hub: readonly HubView[], m: MapView): string[] {
+  const stop = m.stops.find((s) => s.id === m.at);
+  const told = (stop?.says ?? "").split("\n").filter((l) => l.includes(": "));
+  // An offer may lead with the stop's name: "The Harbour Cat: Take the feather".
+  const open = (l: string): boolean => ((answer) => hub.some((h) => [answer, `${stop?.name}: ${answer}`].some((x) => h.name.startsWith(x))))(l.slice(0, l.indexOf(": ")));
+  return told.some(open) ? told.filter((l) => !open(l)).map((l) => `  Not open to you now: ${l}`) : [];
+}
+
+function openHere(hub: readonly HubView[], named: readonly NamedAction[], deck: Deck): string[] {
   const own = named.filter((n) => !hub.some((h) => h.key === n.legal.key)).map((n) => n.name);
   if (own.length === 0) return ["Before you go on, choose:", ...offered(hub, deck)];
   const choices = hub.filter((h) => h.instead === true);
@@ -740,7 +802,21 @@ function reward(v: RewardView, w: Words, deck: Deck): string[] {
   return [...choice, ...hubLines(v.hub, "Before you choose", deck), ...settingLines(v.settings)];
 }
 
-function fence(v: FenceView, w: Words, deck: Deck): string[] {
+/**
+ * The cards of the deck that cannot be taken out, and why, where the rest can: `may`, the uids of those. Regression (test
+ * players of Delve! and Everybody Back In, 2026-12-25): one learned after paying that Rubble never goes, the other found
+ * Buffering missing from the list with no word on it.
+ */
+function neverOut(deck: Deck, may: ReadonlySet<number>, kept: readonly string[], w: Words): string[] {
+  const never = may.size === 0 ? [] : [...new Set(deck.filter((c) => !may.has(c.uid)).map((c) => c.name))].filter((n) => !kept.includes(n) && !deck.some((c) => c.name === n && may.has(c.uid)));
+  return [
+    // The cards whose last copy the removal keeps, and the game's why (Words.keptWhy; beast promise 14).
+    ...(kept.length === 0 ? [] : [`  Never your last ${orList(kept)}${w.keptWhy === undefined ? "" : `: ${w.keptWhy}`}.`]),
+    ...(never.length === 0 ? [] : [`  ${andList(never)} cannot be taken out.`]),
+  ];
+}
+
+function fence(v: FenceView, w: Words, deck: Deck, named: readonly NamedAction[]): string[] {
   // The second shelf's cards (core `cardsForSale`, LN538) after the first's, each marked as sold only here.
   // A first shelf that is traded for (core `FenceView.trade`) names no price: a card's rarity is what pays for it.
   const card = (c: FenceCardView, only: string, trade: boolean) => `  ${cardHead(c.card, w)}${rarityOf(c.card)}${only}, ${c.sold ? (trade ? "traded" : "sold") : trade ? "for a card of yours" : sumSaid(w, c.price)}: ${c.card.text}`;
@@ -752,9 +828,8 @@ function fence(v: FenceView, w: Words, deck: Deck): string[] {
     ...(trade === undefined ? [] : [`  Give a card of yours for one of the same rarity. A starting card and ${sumSaid(w, trade.starter)} pay for a common. What you get is as well made as the card you give.`]),
     ...cardsForSale(v).flatMap((c) => [card(c.slot, c.shelf === "second" ? ", sold only here" : "", trade !== undefined && c.shelf === "first"), ...beside(c.slot)]),
     ...v.relics.flatMap((r) => [`  ${r.name}, ${r.sold ? "sold" : sumSaid(w, r.price)}: ${r.text}`, ...beside(r)]),
-    ...(v.noRemoval === true ? [] : [`  Remove a card: ${v.removalUsed ? "done this visit" : sumSaid(w, v.removalPrice)}`]),
-    // The cards whose last copy the removal keeps, and the game's why (Words.keptWhy; beast promise 14).
-    ...(v.kept === undefined || v.kept.length === 0 ? [] : [`  Never your last ${orList(v.kept)}${w.keptWhy === undefined ? "" : `: ${w.keptWhy}`}.`]),
+    ...(v.noRemoval === true ? [] : [`  Remove a card, one a visit: ${v.removalUsed ? "done this visit" : sumSaid(w, v.removalPrice)}`]),
+    ...neverOut(deck, new Set(named.flatMap((n) => (n.legal.action.t === "removeCard" ? [n.legal.action.card as number] : []))), v.kept ?? [], w),
     // The acts of the modules listed here (core HubActs.atFence; ask T3-button-screens) and their settings.
     ...hubLines(v.hub, "Before you leave", deck),
     ...settingLines(v.settings),
@@ -767,10 +842,10 @@ const orList = (xs: readonly string[]): string => (xs.length <= 1 ? (xs[0] ?? ""
 const WORK: Readonly<Record<"upgrade" | "remove" | "copy", string>> = { upgrade: "a card to make better", remove: "a card to throw out", copy: "a card to have a second of" };
 
 /** Work on the deck a case paid, which of those who owe you one goes when a fourth does, or which piece a full kit leaves behind. */
-function paidWork(s: Extract<Observation["screen"], { view: "study" }>, favors: NonNullable<Observation["run"]["favors"]>, w: Words): string[] {
+function paidWork(s: Extract<Observation["screen"], { view: "study" }>, favors: NonNullable<Observation["run"]["favors"]>, w: Words, deck: Deck): string[] {
   if (s.does === "leavePiece") return ["Your kit is full. Pick which one stays behind:", ...(s.pieces ?? []).map((p) => `  ${p.name} (${p.symbol})${p.pays === undefined ? "" : ", new"}: ${p.says}`)];
   if (s.does === "letGo") return ["Only so many people can owe you at once. Pick who no longer does:", ...favors.map((f) => `  ${f.name}: ${f.text}`)];
-  return [`${s.costs === undefined ? "Your pay: pick" : "You can pick"} ${WORK[s.does ?? "upgrade"]}${s.costs === undefined ? "" : `, for ${sumSaid(w, s.costs)}`}${s.left === 1 ? "" : `, ${s.left} times`}.`, ...s.upgrades.map((c) => `  ${cardHead(c, w)}: ${c.text}`)];
+  return [`${s.costs === undefined ? "Your pay: pick" : "You can pick"} ${WORK[s.does ?? "upgrade"]}${s.costs === undefined ? "" : `, for ${sumSaid(w, s.costs)}`}${s.left === 1 ? "" : `, ${s.left} times`}.`, ...s.upgrades.map((c) => `  ${cardHead(c, w)}: ${c.text}`), ...(s.does === "remove" ? neverOut(deck, new Set(s.upgrades.map((c) => c.uid as number)), s.kept ?? [], w) : [])];
 }
 
 /**
@@ -805,7 +880,7 @@ export function renderObservation(obs: Observation, opts: RenderOptions = {}): s
       break;
     case "board":
       // A run on a map goes on along its paths: the board is the map (core run/map.ts).
-      lines.push(...(r.map === undefined ? board(s, w, r.deck) : [...mapLines(r.map, w), ...mapHubLines(s.hub, named, r.deck), ...settingLines(s.settings)]));
+      lines.push(...(r.map === undefined ? board(s, w, r.deck) : [...mapLines(r.map, w), ...mapHubLines(s.hub, named, r.deck, r.map), ...settingLines(s.settings)]));
       break;
     case "reward":
       // The run's own first choice is titled in the game's words, apart from a fight's reward (HT-a, content firstChoice).
@@ -813,11 +888,11 @@ export function renderObservation(obs: Observation, opts: RenderOptions = {}): s
       lines.push(...reward(s, w, r.deck));
       break;
     case "fence":
-      lines.push(...fence(s, w, r.deck));
+      lines.push(...fence(s, w, r.deck, named));
       break;
     case "study":
       if (s.paid === true) {
-        lines.push(...paidWork(s, r.favors ?? [], w));
+        lines.push(...paidWork(s, r.favors ?? [], w, r.deck));
         break;
       }
       // Four players batched "finish studying" after the last upgrade, which had already ended it (tier 2 pilot 1, missing information 10).

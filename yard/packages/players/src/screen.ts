@@ -6,7 +6,7 @@
 // fundamental and has to be efficient, so a model reads no screen line twice
 // that it does not need.
 
-import { capitalize, cardLabel, movesSaid, observe, pluralOf, relicWord, wordsOf } from "@yard/core";
+import { capitalize, cardLabel, clearedOtherwise, economyValue, heroHealthWord, movesSaid, observe, pluralOf, relicWord, step, wordsOf } from "@yard/core";
 import type { CardView, Game, GameState } from "@yard/core";
 import { renderObservation, shownCardTexts } from "@yard/protocol";
 import type { Shown } from "./store.ts";
@@ -32,6 +32,29 @@ export type ScreenOptions = {
   readonly all?: boolean;
 };
 
+/**
+ * What a won fight's reward tells beside its choice: what each won fight gives back, told once (`told`), and that the act
+ * ends with this choice, and with it what the next one starts with. Which fight that is stays the game's to say.
+ * Regression (test players of Delve!, 2026-12-25): health came back without a word on why, and acts 2 and 3 began on a
+ * fight that nobody had seen coming.
+ */
+function rewardTells(game: Game, state: GameState, told: readonly string[]): { readonly lines: readonly string[]; readonly id: string | null } {
+  const { screen, legal } = observe(game, state);
+  if (screen.view !== "reward" || screen.opening === true) return { lines: [], id: null };
+  const w = wordsOf(game), heals = economyValue(game, state.run, "healAfterCase"), id = heals > 0 ? `heals:${heals}` : null;
+  const choice = legal.find((l) => l.action.t === "skipCard") ?? legal.find((l) => l.action.t === "takeCard");
+  const went = choice === undefined ? null : step(game, state, choice.action, { events: false });
+  const next = went?.ok === true && went.state.run.act !== state.run.act ? went.state : null;
+  const back = next === null ? 0 : next.run.hp - state.run.hp;
+  return {
+    lines: [
+      ...(id === null || told.includes(id) ? [] : [`Each ${w.fight} ${w.passed} heals ${heals}, up to your full ${heroHealthWord(w)}.`]),
+      ...(next === null ? [] : [`Act ${state.run.act} ends with this choice, and act ${next.run.act} starts${next.screen.screen === "encounter" ? ` at once with a ${w.fight}` : ""}${back > 0 ? `. You get ${back} ${heroHealthWord(w)} back as it does` : ""}.`]),
+    ],
+    id,
+  };
+}
+
 export const NOTHING_SHOWN: Shown = { encounter: null, texts: [], words: [] };
 
 /** The screen after log line `line`, and what was shown updated with what it printed. */
@@ -41,8 +64,10 @@ export function sessionScreen(game: Game, state: GameState, line: number, shown:
   const page = o.page ?? null;
   const before = shown.encounter === id ? shown.texts : [];
   const known = o.brief === true && id !== null ? new Set(before) : undefined;
+  const tells = rewardTells(game, state, o.all === true ? [] : shown.words);
   const body = [
-    renderObservation(obs, { compactSpends: true, wordsTold: page !== null, moves: movesSaid(game, state), ...(known === undefined ? {} : { known }) }),
+    renderObservation(obs, { compactSpends: true, wordsTold: page !== null, moves: movesSaid(game, state), clearedOtherwise: clearedOtherwise(game, state), ...(known === undefined ? {} : { known }) }),
+    ...tells.lines,
     ...(o.hint === undefined ? [] : [o.hint]),
     ...(page === null ? [] : thingsGiven(page, game, state)),
     ...(o.all === true ? [extras(game, state)] : []),
@@ -51,7 +76,7 @@ export function sessionScreen(game: Game, state: GameState, line: number, shown:
   const told = words.lines.length === 0 ? "" : `\n${o.all === true ? "Words" : "New words (told once; show --all tells every word on a screen)"}:\n${words.lines.join("\n")}`;
   return {
     text: `== Screen after log line ${line} ==\n${body}${told}`,
-    shown: { encounter: id, texts: id === null ? [] : [...new Set([...before, ...shownCardTexts(obs)])], words: [...new Set([...shown.words, ...words.ids])] },
+    shown: { encounter: id, texts: id === null ? [] : [...new Set([...before, ...shownCardTexts(obs)])], words: [...new Set([...shown.words, ...words.ids, ...(tells.id === null ? [] : [tells.id])])] },
   };
 }
 
