@@ -2,6 +2,7 @@
 // is, how much of the night, and who sleeps here come to it this way.
 
 import { useSyncExternalStore } from "react";
+import type { FigureId, StageApi } from "../../../packages/shell/src/game.ts";
 
 /** `left`: of the limit; `night`: what is left of it, 0 to 1; `sleeper`: whose desk stands here, by id; `held`: where a present is taken up, and how wide it is there. */
 export type Night = { readonly left: number; readonly night: number; readonly sleeper: string | null; readonly held: { readonly x: number; readonly y: number; readonly w: number } };
@@ -22,3 +23,8 @@ export const nightNow = (): Night => now;
 let tall: ReadonlyMap<string, number> = new Map();
 export const setTall = (of: ReadonlyMap<string, number>): void => void (tall = of);
 export const tallOf = (who: string): number => tall.get(who) ?? 200;
+
+/** The stage, while there is one, for what is drawn on a figure (carried.tsx): whether it stands as it does at rest. */
+let stage: StageApi | null = null;
+export const setStage = (a: StageApi | null): void => void (stage = a);
+export const rests = (who: FigureId): boolean => { const f = stage?.probe().figures.find((r) => r.id === who); return f === undefined || f.pose === "idle"; };
