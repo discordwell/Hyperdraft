@@ -1,9 +1,9 @@
-# PONDEROUS: first runs on Hard and on Regular (b5a6663aa), read by 07:25 UTC on 25 December 2026
+# PONDEROUS: first runs on both levels, and Hard by three players (d750b09e9), read by 09:10 UTC on 25 December 2026
 
-- **On Hard a first run ends in every act, as it should.** Somebody who knows such games and has never seen this one won 21 of 200. 69 ended in Act 1, 73 in Act 2 and 37 in Act 3.
-- **No captain ends too many of them.** The Rake ended 17 of the 50 runs that met him, One Cable 13 of 37, Interceptor 13 of 91.
-- **Regular is far too easy for a first run.** The same player won 154 of 200 there, and four ended in Act 1.
-- **Less hull on Regular helps, and alone it is not enough.** She begins with 24 there. On the same eighty starts he won 63 with 24 hull, 51 with 16 and 35 with 13.
-- **One fight had no end.** The Rake, at the end of Act 1 on Hard, had nothing left to play while she mended herself every turn. It was stopped after 40 turns.
-- **What to change first:** 16 hull on Regular, then some of the captains' Hard forms there, in Act 1 before the others.
-- How: 200 whole runs on each level from the same starts, and eighty each on copies of the build with less hull. He sees only what a player sees. The strongest player and the one that chooses as people do were last counted on older builds: [hard.md](hard.md). Captain by captain, on an older build: [broadside-captains.md](broadside-captains.md).
+- **Regular is where it should be.** Somebody who knows such games and has never seen this one won 60 of 200 first runs. 33 ended in Act 1, 64 in Act 2 and 43 in Act 3. She now begins with 14 hull and the captains give three orders a turn.
+- **Hard is still a step too kind.** The same player won 26 of 200 there, and about 4 of 100 is the aim. 70 ended in Act 1, which is enough, 76 in Act 2 and 28 in Act 3.
+- **The strongest player won 19 of 40 on Hard**, where 20 to 30 of 100 is the aim. No last captain of Act 2 ended one of its 29 meetings.
+- **A player who takes every card and plans little won 3 of 40.**
+- **What to change first on Hard:** The Halves at the end of Act 2, who ended 2 of 23 first runs and none of the strongest player's nine, and Free Fall at the end of Act 3, who takes the strongest 1.9 hull and ended none of its eleven.
+- **The Other One in the ship you lost last is the hardest fight there is.** He ended 6 of the strongest player's 8. On a first run he cannot come.
+- How: whole runs with a new seed each, by players that see only what a player sees. The first runs begin with no ship lost before. Until this count they all had one, so older numbers for first runs are a little too low. Every game beside the others: [hard.md](hard.md). Captain by captain, on an older build: [broadside-captains.md](broadside-captains.md).

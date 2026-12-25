@@ -137,7 +137,9 @@ const USAGE = `usage:
   session check   --dir D
   session turns   --dir D [--fights elite,boss]
   session forecast --dir D "<end of turn>"
-  session try     --dir D "<command>"`;
+  session try     --dir D "<command>"
+  session look    --dir D ["<command>; <command>; ..." ...]
+  session weigh   --dir D`;
 
 class UsageError extends Error {}
 
@@ -302,7 +304,7 @@ async function cmdLook(a: Args, p: Played): Promise<void> {
     });
   };
   const looks = a.rest.length === 0 ? findLines(door, state, { deals: 16 }) : lookAhead(door, state, a.rest.map(keysOf));
-  out("Nothing has changed. Health in the middle of the deals, and from the tenth lowest to the tenth highest of a hundred:");
+  out("Nothing has changed. Health in the middle of the deals, and from the tenth lowest to the tenth highest of a hundred. What a win itself heals is counted; what else it leaves you (money, a lit lantern) is not:");
   // In the words a player types, for the next command.
   const typed = (at: GameState, key: string): string => actionNames(observe(game, at)).find((n) => n.legal.key === key)?.name ?? door.says(at, key);
   for (const l of tellLook(door, state, looks, typed)) out(l);
@@ -310,16 +312,17 @@ async function cmdLook(a: Args, p: Played): Promise<void> {
 
 /** `weigh`: what each answer on this screen makes of the fights to come, with nothing logged or changed. */
 async function cmdWeigh(a: Args, p: Played): Promise<void> {
-  const game = gameOf(p, readMeta(a.dir)), { state, rebuilt } = load(game, a.dir);
+  const meta = readMeta(a.dir), game = gameOf(p, meta), { state, rebuilt } = load(game, a.dir);
   if (rebuilt !== null) out(`(${rebuilt}; it was rebuilt from the log.)`);
   if (state.screen.screen === "encounter" || state.screen.screen === "over") throw new UsageError("weigh needs a screen between two fights; in a fight there is look");
-  const { tellWeighed, weighChoice } = await import("@yard/sim");
-  const tried = weighChoice(game, state), named = actionNames(observe(game, state));
+  const { tellWeighed, weighChoice, weighWide } = await import("@yard/sim"), m = readManifest(p.id);
+  // Its threads find the game by its manifest, so an arm laid over it is weighed here, on one.
+  const tried = existsSync(join(a.dir, ARM_FILE)) ? weighChoice(game, state) : await weighWide(game, { module: packUrl(m), export: m.pack.export, ...(meta.tuning === undefined ? {} : { tuning: meta.tuning }) }, state), named = actionNames(observe(game, state));
   if (tried.length < 2) {
     out("No answer on this screen changes the deck or the relics.");
     return;
   }
-  out("Nothing has changed. Each answer fought the same fights that can still come, with the same luck, from full health (what a rest gives is not in it):");
+  out("Nothing has changed. Each answer fought the same fights that can still come, with the same luck, from full health (what a rest gives is not in it, nor what two answers would do together):");
   for (const l of tellWeighed(tried, (key) => named.find((n) => n.legal.key === key)?.name ?? key)) out(`  ${l}`);
 }
 

@@ -41,14 +41,15 @@ export const ASKED: Asked = { deals: 24, turns: 3, long: 30, seed: 1 };
 
 const KEYS = 60;
 
-/** The rest of a turn by the quick player, and its end. */
-export function finish<S>(door: FightDoor<S>, from: S, n: number): S {
+/** The rest of a turn by the quick player, and its end. `tell`: each key as it is played, and where. */
+export function finish<S>(door: FightDoor<S>, from: S, n: number, tell?: (at: S, key: Key) => void): S {
   let s = from;
   for (let i = 0; i < KEYS && door.over(s) === null; ) {
     for (const [k, key] of door.quick!(s, n + i).entries()) {
       // It may have reckoned with other luck than this deal's: then it looks again.
       if (k > 0 && !door.ends(key) && !door.legal(s).includes(key)) break;
       i++;
+      tell?.(s, key);
       s = door.play(s, key);
       if (door.ends(key)) return s;
       if (door.over(s) !== null) break;
@@ -60,7 +61,7 @@ export function finish<S>(door: FightDoor<S>, from: S, n: number): S {
 type Track = { readonly turns: readonly { readonly you: number; readonly foes: number; readonly over: Over }[]; readonly you: number; /** What it is worth where the look ends. */ readonly worth: number; readonly over: Over; readonly long: number; readonly broken: boolean };
 
 /** A line on one deal and the rest of its turn by the quick player. `broken`: some key of it could not be played there. */
-function begin<S>(door: FightDoor<S>, deal: S, line: Line, n: number): { readonly s: S; readonly broken: boolean } {
+function begin<S>(door: FightDoor<S>, deal: S, line: Line, n: number, tell?: (at: S, key: Key) => void): { readonly s: S; readonly broken: boolean } {
   let s = deal, broken = false;
   for (const key of line) {
     const ends = door.ends(key);
@@ -69,10 +70,11 @@ function begin<S>(door: FightDoor<S>, deal: S, line: Line, n: number): { readonl
       broken = true;
       continue;
     }
+    tell?.(s, key);
     s = door.play(s, key);
     if (ends || door.over(s) !== null) return { s, broken };
   }
-  return { s: finish(door, s, n), broken };
+  return { s: finish(door, s, n, tell), broken };
 }
 
 /** One line on one deal, as far as the look goes. */
@@ -132,13 +134,19 @@ export const SHORT: Partial<Search> = { few: 6, first: 3, deals: 6, long: 3, by:
  * as in `lookAhead`, and of these the better half on twice as many deals, until three are left.
  */
 export function findLines<S>(door: FightDoor<S>, s: S, ask: Partial<Search> = {}): Outlook[] {
-  const o = { ...SEARCH, ...ask }, deal = door.might(s, o.seed * 1000 + 999), left = new Map<string, { line: Line; v: number }>();
+  const o = { ...SEARCH, ...ask }, deal = door.might(s, o.seed * 1000 + 999), known = new Set<string>();
+  const left: { readonly line: Line; readonly v: number; readonly did: () => string }[] = [];
   for (const line of [...(door.turns?.(s, o.seed, o.few) ?? []), [], ...(door.likely ?? door.legal)(deal).map((key) => [key])]) {
-    // Two of them may come to the same as the turn ends, and one is enough.
-    const { s: then } = begin(door, deal, line, 1), id = door.alike(then);
-    if (!left.has(id)) left.set(id, { line, v: door.worth!(then) });
+    const keys: [S, Key][] = [], { s: then } = begin(door, deal, line, 1, (at, key) => keys.push([at, key])), id = door.alike(then), v = door.worth!(then);
+    let words: string | undefined;
+    const did = (): string => (words ??= keys.map(([at, key]) => door.says(at, key)).join("; "));
+    // Two of them may come to the same as the turn ends, and one is enough. So may two that do the same with one or the other of
+    // two equal cards, whose numbers `alike` tells apart (a language model at Mothlight was shown one line three times, 2026-12-25).
+    if (known.has(id) || left.some((x) => x.v === v && x.did() === did())) continue;
+    known.add(id);
+    left.push({ line, v, did });
   }
-  let few = [...left.values()].sort((a, b) => b.v - a.v).slice(0, o.few).map((x) => ({ line: x.line, its: [] as Track[] }));
+  let few = left.sort((a, b) => b.v - a.v).slice(0, o.few).map((x) => ({ line: x.line, its: [] as Track[] }));
   for (let deals = o.first; ; deals *= 2) {
     for (const x of few) for (let i = x.its.length; i < deals; i++) x.its.push(track(door, s, x.line, o.seed * 1000 + i, o));
     few.sort((a, b) => mean(b.its.map((t) => t[o.by])) - mean(a.its.map((t) => t[o.by])));

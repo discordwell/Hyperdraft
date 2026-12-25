@@ -37,6 +37,18 @@ it("finds the turn that pays a turn later, and says what each way comes to", () 
   expect(bet).toMatchObject({ turns: [{ won: 0.5 }, {}, {}], end: { you: { low: 1, high: 20 } } });
 });
 
+it("shows a turn once, whichever of two equal cards it is played with", () => {
+  type Two = S & { readonly spent?: string };
+  const twins: FightDoor<Two> = {
+    ...door,
+    legal: (s) => door.legal(s).flatMap((k) => (k === "jab" ? ["jab #1", "jab #2"] : [k])),
+    play: (s, key) => (key.startsWith("jab") ? { ...door.play(s, "jab"), spent: key } : door.play(s, key)),
+    quick: (s) => (s.acted ? ["end"] : ["jab #1", "end"]),
+    says: (_s, key) => key.replace(/ #\d/, ""),
+  };
+  expect(findLines(twins, START).map((x) => x.line[0] ?? "jab").sort()).toEqual(["draw back", "end", "jab"]);
+});
+
 it("says what it saw in words", () => {
   expect(tellLook(door, START, lookAhead(door, START, [["jab"], ["draw back", "end"], ["bet"]], { deals: 10, turns: 2 }))).toEqual([
     "1. jab; the rest of the turn by the quick player",
