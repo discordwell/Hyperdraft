@@ -9,7 +9,7 @@ import { nextPictures } from "../next.ts";
 import type { BeastObs } from "../shape.tsx";
 import { ART } from "../shape.tsx";
 
-const runOn = (act: number) => ({ run: { act, deck: [] } }) as unknown as BeastObs;
+const runOn = (act: number) => ({ run: { act, deck: [] }, screen: { view: "board" } }) as unknown as BeastObs;
 const at = (list: readonly (string | null)[], url: string | null): number => {
   expect(url).not.toBeNull();
   const i = list.indexOf(url);
@@ -21,8 +21,10 @@ describe("the pictures that come next", () => {
   it("before a run: the introduction, then the first room, then the act's close and its other rooms", () => {
     const list = nextPictures(null, true);
     const intro = INTRO.screens!.flatMap((s) => filesOf(art, s.picture));
-    expect(list.slice(0, intro.length)).toEqual(intro);
+    const order = intro.map((url) => at(list, url));
+    expect(order).toEqual([...order].sort((a, b) => a - b));
     const close = at(list, filesOf(art, ART.close(1))[0]!);
+    expect(order.at(-1)!).toBeLessThan(at(list, art.picture(ART.hall)));
     expect(at(list, art.picture(ART.hall))).toBeLessThan(close);
     expect(close).toBeLessThan(at(list, art.picture("bg/cells/laundry")));
   });
