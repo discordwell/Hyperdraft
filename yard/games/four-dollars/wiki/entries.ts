@@ -4,8 +4,9 @@
 
 import type { CaseFacts } from "../../../packages/wiki/src/cases.ts";
 import { caseFacts } from "../../../packages/wiki/src/cases.ts";
+import { hardMove, moveText } from "../../../packages/wiki/src/behaviour.ts";
 import { bridgeCards, bruiserCards, fixerCards, grifterCards, legworkCards, neutralCards, noir, scholarCards } from "../../../packages/content-noir/src/index.ts";
-import type { CaseDef } from "../../../packages/core/src/index.ts";
+import type { CaseDef, PatternDef } from "../../../packages/core/src/index.ts";
 import { cardTextAt, enemiesOfCase, faceSymbols } from "../../../packages/core/src/index.ts";
 import type { EventEntry, SignEntry, StopEntry, Way } from "../../../packages/wiki/src/entries.ts";
 import type { OwnEntries, OwnFoe } from "../../../packages/wiki/src/entries-own.ts";
@@ -448,13 +449,23 @@ function stepLines({ def, steps }: CaseFacts): readonly string[] {
   return [...lines, ...(more.length === 0 ? [] : [`On Hard there is more to do after that: ${listed(more)}.`]), ...(waits ? ["On Hard a step opens only the turn after the one before it is full."] : []), ...(steps.some((s) => DEALT.test(s.text)) ? ["Which symbol each of them asks for is dealt as the fight begins."] : [])];
 }
 
+/** What a move of the room does, and Hard's own number after it where it has one: "9 damage to you, 18 on Hard". */
+function roomDoes(moves: PatternDef["actions"], { intent, name }: { readonly intent: string; readonly name: string }): string {
+  const bare = (x: string): string => x.replace(`${name}: `, "");
+  const move = moves.find((a) => moveText(noir, [a], "scene") === intent), hard = move === undefined ? null : hardMove(noir, move, "scene");
+  if (hard === null) return bare(intent);
+  const was = bare(intent).split(" "), other = bare(hard.intent).split(" ").filter((w, i) => w !== was[i]);
+  return `${bare(intent)}, ${other.length === 1 ? other[0]! : bare(hard.intent)} on Hard`;
+}
+
 /** What the room itself does: each sentence with what it does, and no word of the turns it does nothing. */
-function sceneLines({ scene }: CaseFacts): readonly string[] {
-  if (scene.behaviour === null) return [];
-  const all = scene.behaviour.sentences.map((s) => s.map((p) => (typeof p === "string" ? p.replace(/: $/, ", ") : p.intent.replace(`${p.name}: `, ""))).join("")).filter((s) => !/^On other turns|it does nothing\.$/.test(s));
+function sceneLines({ scene, def }: CaseFacts): readonly string[] {
+  if (scene.behaviour === null || def.scene.pattern === null) return [];
+  const { actions } = def.scene.pattern;
+  const all = scene.behaviour.sentences.map((s) => s.map((p) => (typeof p === "string" ? p.replace(/: $/, ", ") : roomDoes(actions, p))).join("")).filter((s) => !/^On other turns|it does nothing\.$/.test(s));
   return all.map((s) => {
     const swap = /^Once the step (“[^”]+”) has filled, (.*) in place of /.exec(s);
-    if (swap !== null) return swap[2] === "it does nothing" ? `When ${swap[1]!} is full, that stops.` : `When ${swap[1]!} is full, ${swap[2]!.replace(/^(\d+) damage to you$/, `the ${scene.name.replace(/^The /, "")} hits you for $1`)} instead.`;
+    if (swap !== null) return swap[2] === "it does nothing" ? `When ${swap[1]!} is full, that stops.` : `When ${swap[1]!} is full, ${swap[2]!.replace(/^(\d+) damage to you/, `the ${scene.name.replace(/^The /, "")} hits you for $1`).replace(/(, \d+ on Hard)?$/, " instead$1")}.`;
     return `${scene.name}: ${s.replace(/^Turn /, "on turn ").replace(/^[A-Z]/, (c) => c.toLowerCase())}`;
   });
 }
@@ -525,7 +536,7 @@ function caseEntry(f: CaseFacts): EventEntry {
   const { rule } = (def.mech?.["case"] ?? {}) as Lines, turnly = rule?.id === "lines", empty = nobody(f);
   const odd = oddRule(def.id), more = def.hardBeats ?? [];
   const text = [
-    ...(empty && odd.length > 0 ? odd : [...odd, ...roomLines(f)]).map((x) => comes(x).replace(/^(The [^:]+): every turn, (\d+) damage to you\./, "$1 hits you for $2 every turn.")),
+    ...(empty && odd.length > 0 ? odd : [...odd, ...roomLines(f)]).map((x) => comes(x).replace(/^(The [^:]+): every turn, (\d+) damage to you(, \d+ on Hard)?\./, "$1 hits you for $2 every turn$3.")),
     ...whoStands(f), ...(empty ? [] : redTrack(f)),
   ].join(" ");
   const wayOf = (b: CaseDef["beats"][number], key: string, when: string | null, then: string): Way => {
