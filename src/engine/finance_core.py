@@ -845,7 +845,9 @@ def evenings(f: Floor, days: int) -> tuple[list[Optional[tuple[int, int, bool]]]
     if f.winner is not None or f.phase == "deal":
         still = [[(f.rate(seat, day), 0, False) if day >= f.bill_day(seat) else None for day in range(f.day, f.day + days)] for seat in (0, 1)]
         return still[0], still[1]
-    g, found = _left_alone(f), ([None] * days, [None] * days)
+    g = _left_alone(f)
+    # Its type is said: from "[None] * days" alone the compiler holds that nothing else is ever in it, and wrote over every day (2026-12-25).
+    found: tuple[list[Optional[tuple[int, int, bool]]], list[Optional[tuple[int, int, bool]]]] = ([None] * days, [None] * days)
     while g.winner is None and g.day < f.day + days:
         seat, day = g.active, g.day
         s, paid = g.seats[seat], g.seats[seat].paid

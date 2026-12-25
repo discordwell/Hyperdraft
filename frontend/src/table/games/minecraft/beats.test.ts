@@ -37,6 +37,8 @@ it('what is one blow is seen at once, and whoever falls in it is gone then', () 
   const [strike, met, fall, on, ...more] = told(stand({ hills: ['g', 'w'] }, { hills: ['z'] }), [{ is: 'strike', id: 'g', target: 'z', n: 5 }, hurt('z', 0), dies('z'), hurt('t2', 3), hurt('g', 0), dies('g')]);
   expect([strike.source, strike.targets, met.left('z'), met.left('g')]).toEqual(['g', ['z'], 0, 0]);
   expect([fall.mobs, on.targets, more]).toEqual([[['w'], []], ['t2'], []]);
+  const [yours, both, ...rest] = told(stand({}, { hills: ['z'] }), [{ is: 'hit', side: 'you', target: 'z', n: 1 }, hurt('z', 2), { is: 'player', side: 'you', n: 3, left: 17 }], { kind: 'hit' });
+  expect([yours.targets, both.left('z'), both.board.you.health, rest]).toEqual([['z'], 2, 17, []]);
 
   const [, blast, falls] = told(stand({ hills: ['g', 'w'] }, { hills: ['c'] }, { c: { name: 'Creeper' } }), [{ is: 'strike', id: 'c', target: 'you', n: 6 }, { is: 'player', side: 'you', n: 6, left: 14 }, hurt('c', 0), dies('c'), hurt('g', 1), hurt('w', 0), dies('w')], { by: 'foe' });
   expect([blast.board.you.health, blast.mobs[1], blast.left('g'), blast.left('w'), falls.mobs]).toEqual([14, [], 1, 0, [['g'], []]]);

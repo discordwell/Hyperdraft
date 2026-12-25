@@ -29,15 +29,19 @@ export function standsBeside({ card, label, hand, rests, row, fights, buttons, w
     return top + label.height + EDGE <= height && !low && label.width + 2 * EDGE <= right ? { left: held(middle, right), top } : null;
   };
   if (!hand) return (fights && under(foot(card) + OFF / 2)) || above;
+  /** At that side of the card where there is more room, up to the buttons (2026-12-25: on a phone on its side it lay over Undo and over the middle of the big one). */
+  const next = (to: Box, off: number, top: number) => {
+    const end = to.left + to.width, level = buttons.filter((b) => b.top < top + label.height + EDGE && foot(b) > top - EDGE);
+    const from = Math.max(0, ...level.map((b) => b.left + b.width).filter((x) => x <= to.left)), until = Math.min(width, ...level.map((b) => b.left).filter((x) => x >= end));
+    return { left: held(until - end > to.left - from ? end + off : to.left - label.width - off, until), top };
+  };
   const free = row ? foot(row) + EDGE : 0;
   const below = under(foot(hand) + EDGE);
   if (below) return below;
   if (row && foot(row) > hand.top) { // the table goes down to the edge of the window and the hand lies on it, as in Magic: beside its place in the hand, which is larger while it is read
-    const at = rests ?? card, off = OFF + at.width / 4, right = width - at.left - at.width > at.left;
-    return { left: held(right ? at.left + at.width + off : at.left - label.width - off), top: Math.min(at.top, height - label.height - EDGE) };
+    const at = rests ?? card;
+    return next(at, OFF + at.width / 4, Math.min(at.top, height - label.height - EDGE));
   }
   if (above.top >= free) return above;
-  // Neither under the hand nor between it and the table: at that side of the card where there is more room.
-  const right = width - card.left - card.width > card.left;
-  return { left: held(right ? card.left + card.width + OFF : card.left - label.width - OFF), top: Math.max(free, card.top) };
+  return next(card, OFF, Math.max(free, card.top)); // neither under the hand nor between it and the table
 }

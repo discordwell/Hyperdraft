@@ -124,6 +124,7 @@ def test_nobody_is_asked_where_every_answer_comes_to_the_same():
 def test_a_question_that_stays_away_tells_nothing_that_is_hidden():
     for two in (["Mirror Force", "Mirror Force"], ["Mirror Force", "Trade-In"]):
         assert by_itself(up_to(Scene(hand=[MOBIUS], mine=["Sangan"], their_backs=two), MOBIUS)) is None, two
+    assert by_itself(Scene(hand=[GOLEM], theirs=["Sangan/set"] * 3).do("call", GOLEM)) is None
 
 
 # 24: she asked whether to banish herself with a Sheep that falls anyway.

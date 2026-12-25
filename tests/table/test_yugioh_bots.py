@@ -36,6 +36,11 @@ def first_moves(s: Scene, mind: bot.Mind = bot.HARD) -> set:
     return {bot.think(s.d.copy(), 0, random.Random(n), mind) for n in range(2)}
 
 
+def weighed(s: Scene) -> set:
+    """The moves that the computer thinks about at all."""
+    return {*bot.worth_trying(s.d, 0, s.moves())}
+
+
 def left(deck: str, *out: str) -> list[str]:
     """The cards of a deck without these."""
     cards = list(DECKS[deck].main)
@@ -46,11 +51,16 @@ def left(deck: str, *out: str) -> list[str]:
 
 # ---- winning, and not losing to what lies open
 
-# 22: Raiza would have won, but she struck the Serpent herself, and nobody was left to strike the player.
-def test_hard_takes_a_win_that_needs_a_small_monster_to_clear_the_way():
-    s = Scene(mine=["Raiza the Storm Monarch", "Treeborn Frog/def"], hand=["Spirit Reaper", "Torrential Tribute"], backs=["Brain Control"],
-              theirs=["Sinister Serpent/set"], life=(8500, 2400), their_grave=["Man-Eater Bug", "Chaos Sorcerer"], plain=False)
-    s.d.known = frozenset(["their Sinister Serpent"])
+# 22: Raiza would have won, but she struck the Serpent herself, and nobody was left to strike the player. The Germs bring one another, and the Cannon Soldier
+# strikes last: six moves that only a search finds.
+@pytest.mark.parametrize("scene, known", [
+    (dict(mine=["Raiza the Storm Monarch", "Treeborn Frog/def"], hand=["Spirit Reaper", "Torrential Tribute"], backs=["Brain Control"],
+          theirs=["Sinister Serpent/set"], life=(8500, 2400), their_grave=["Man-Eater Bug", "Chaos Sorcerer"], plain=False), ["their Sinister Serpent"]),
+    (dict(mine=["Cannon Soldier"], hand=["Giant Germ"], deck=["Giant Germ"] * 2, theirs=["Cannon Soldier", "Magician of Faith/def"], life=(8000, 1900)), []),
+])
+def test_hard_takes_a_win_that_needs_a_small_monster_to_clear_the_way(scene, known):
+    s = Scene(**scene)
+    s.d.known = frozenset(known)
     assert [turn_of(s, n).over for n in range(3)] == [(0, "life")] * 3
 
 
@@ -89,10 +99,11 @@ def test_hard_does_not_throw_its_monster_away_to_end_the_turn_sooner():
 
 
 # 25: with 1400 life before two attackers it laid Ring of Destruction and played Heavy Storm on it: where every move loses, the first one listed was taken.
-# And Raiza need not put her own side's trap back.
+# And Raiza need not put her own side's trap back. Such a move is not even weighed.
 @LEVELS
 def test_the_computer_never_clears_away_only_its_own_cards(mind):
     s = Scene(theirs=["Mystic Tomato", "Gravekeeper's Guard"], life=(1400, 7700), hand=["Heavy Storm"], backs=["Ring of Destruction"], plain=False)
+    assert {*s.moves("play", "Heavy Storm")} == {*s.moves("play")} - weighed(s)
     assert [turn_of(s, n, mind).side("Ring of Destruction") for n in range(3)] == [0] * 3
     s = Scene(hand=["Raiza the Storm Monarch"], mine=["Kuriboh"], backs=["Waboku"], plain=False).do("summon", "Raiza the Storm Monarch", "Kuriboh")
     assert {m[2] for m in first_moves(s, mind)} == {()}
@@ -101,7 +112,7 @@ def test_the_computer_never_clears_away_only_its_own_cards(mind):
 # 22: Hard was seen banishing its own Sheep with Chaos Sorcerer.
 def test_a_sorcerer_does_not_banish_a_sheep_of_his_own():
     s = Scene(mine=["Chaos Sorcerer", "Sheep Token/def"], theirs=["Luster Dragon"])
-    assert s.can("use", "Chaos Sorcerer", "Sheep Token") and all(turn_of(s, n).side("Sheep Token") == 0 for n in range(3))
+    assert {*s.moves("use")} - weighed(s) == {("use", "Chaos Sorcerer", ("Sheep Token",))}
 
 
 # ---- who stands and who lies: each was seen in a match against Hard

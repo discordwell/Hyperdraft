@@ -165,7 +165,7 @@ function tell(step: Step<DuelBoard>, before: DuelBoard): string {
 }
 
 /** A card of theirs that is there to be read. Not one that is only laid face-down, and not one you have had in your own hand. */
-export function reads({ source, board }: Pick<Step<DuelBoard>, 'source' | 'board'>): boolean {
+function reads({ source, board }: Pick<Step<DuelBoard>, 'source' | 'board'>): boolean {
   const card = source ? board.cards[source] : undefined;
   return !card || (!card.hidden && !Object.entries(board.cards).some(([id, c]) => id !== source && c.yours && !c.hidden && c.name === card.name));
 }

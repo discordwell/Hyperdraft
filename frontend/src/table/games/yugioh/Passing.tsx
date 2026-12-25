@@ -12,7 +12,7 @@ import { SIDES, other, type DuelBoard, type Side } from './types';
 const GOES = 400;
 
 /** Used up between two boards: it was being played, is no more, and lies in a graveyard now. */
-export function spent(was: DuelBoard, now: DuelBoard): { id: string; side: Side }[] {
+function spent(was: DuelBoard, now: DuelBoard): { id: string; side: Side }[] {
   return was.chain.filter((l) => !now.chain.some((o) => o.card === l.card)).flatMap(({ card: id }) => {
     const side = SIDES.find((s) => now[s].grave.includes(id) && !was[s].grave.includes(id));
     return side ? [{ id, side }] : [];
@@ -33,7 +33,7 @@ function swallowed(was: DuelBoard, now: DuelBoard): { id: string; by: string } |
 
 /** Whoever stands on a side now and did not before: with the pile it comes out of, null where a card has made it; or from the other side. One
  *  that is just summoned out of a hand is the frame's to move, unless it is a great one (towers.ts). */
-export function arrived(was: DuelBoard, now: DuelBoard, told: readonly Record<string, unknown>[]): { id: string; side: Side; from: string | null }[] {
+function arrived(was: DuelBoard, now: DuelBoard, told: readonly Record<string, unknown>[]): { id: string; side: Side; from: string | null }[] {
   return SIDES.flatMap((side) => now[side].monsters.flatMap((id) => {
     if (id === null || was[side].monsters.includes(id)) return [];
     const ofIt = (what: string) => told.find((b) => b.what === what && b.card === id), called = ofIt('comes');

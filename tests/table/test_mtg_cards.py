@@ -125,12 +125,39 @@ def test_a_land_that_is_a_creature_already_still_wakes_itself():
 
 
 # Reported 2026-12-24: Demolition Field went off with one other land, its own mana paying for the second.
-def test_what_taps_itself_for_its_ability_pays_none_of_the_mana():
-    for land in ("Demolition Field", "Promising Vein", "Agna Qel'a", "Ba Sing Se", "Mistrise Village"):
-        cost = sum(int(n) if n.isdigit() else 1 for n in re.findall(r"\{(\w+)\}", re.search(r"^((?:\{\w+\})+), \{T\}", CARDS[land].text, re.M)[1]))
-        for lands in (cost - 1, cost):
-            match = table({"board": (["Island", "Forest"] * 2)[:lands] + [land]}, {"board": ["Steam Vents"]})
-            assert may(match, f"{land}") == (lands == cost), (land, lands)
+# Every ability costs what its card prints, and no more than that is needed.
+def test_an_ability_costs_what_the_card_prints_and_what_taps_itself_for_it_pays_none_of_it():
+    tried, theirs = 0, {"board": ["Steam Vents", "Llanowar Elves"], "graveyard": ["Shock"]}
+    for name, printed_as in CARDS.items():
+        for cost, rest in re.findall(r"^((?:\{\w+\})+)([^:\n(]*): (?!Level 3)", printed_as.text, re.M):
+            if cost == "{T}" or name == "Hired Claw":
+                continue
+            signs = re.findall(r"\w+", cost)
+            lands = [BASICS[s] for s in signs if s in BASICS] + ["Forest"] * sum(int(s) for s in signs if s.isdigit())
+            for n in (len(lands) - 1, len(lands)):
+                you = {"board": lands[:n], "hand": ["Forest"]}       # with nothing to do the turn would go by
+                you["hand" if "Discard this" in rest else "board"].append((name, {"tapped": "{T}" not in rest}))
+                offered = [l for l in labels(table(you, theirs)) if l.startswith(name) and (f": {cost}{rest}" in l or "{" not in l)]
+                assert bool(offered) == (n == len(lands)), (name, cost, n)
+            tried += 1
+    assert tried > 15
+    for lands in (2, 3):
+        claw = table({"board": ["Mountain"] * lands + ["Hired Claw"], "hand": ["Shock"]}, {})
+        assert not may(claw, "Hired Claw: {1}{R}"), "only once they have lost life"
+        do(claw, "Cast Shock on them")
+        assert may(claw, "Hired Claw: {1}{R}") == (lands == 3)
+
+
+# The class test does not see whom a card may be aimed at: one it takes, and one it does not.
+def test_a_card_is_aimed_only_at_what_it_prints():
+    for spell, one, other in (("Spell Snare", "Bear Cub", "Sunspine Lynx"), ("Disdainful Stroke", "Ouroboroid", "Bear Cub")):
+        for theirs in (one, other):
+            match = table({"board": ["Island"] * 2, "hand": [spell]}, {"board": ["Forest", "Mountain"] * 2, "hand": [theirs]}, active="foe", bot=lambda: Passer([f"Cast {theirs}"]))
+            assert may(match, f"Cast {spell}") == (theirs == one), (spell, theirs)
+    match = table({"board": ["Swamp"], "hand": ["Requiting Hex"]}, {"board": ["Bear Cub", "Ouroboroid"]})
+    assert any("Bear Cub" in l for l in labels(match)) and not any("Ouroboroid" in l for l in labels(match))
+    match = after({"board": ["Plains"], "hand": ["Seam Rip"]}, {"board": ["Forest", "Bear Cub", "Ouroboroid", "Llanowar Elves"]}, "Cast Seam Rip")
+    assert {l for l in labels(match) if l.startswith("Choose")} == {"Choose their Bear Cub", "Choose their Llanowar Elves"}
 
 
 # Badgermole Cub's {G} for every creature tapped was counted, and not paid with; or a land too many was tapped.
@@ -138,6 +165,7 @@ def test_badgermole_cub_pays_with_the_mana_it_adds():
     match = table({"board": ["Forest"] * 3 + ["Spider Manifestation", "Llanowar Elves"] + ["Badgermole Cub"] * 2, "hand": ["Nature's Rhythm"]}, {})
     assert side(match)["mana"]["total"] == 9
     do(match, "Cast Nature's Rhythm with X = 7")
+    assert side(after({"board": ["Llanowar Elves"] + ["Badgermole Cub"] * 2, "hand": ["Bear Cub"]}, {}, "Tap Llanowar Elves"))["pool"] == {"G": 3}, "and by hand"
     assert after({"board": ["Forest", "Llanowar Elves", "Badgermole Cub"], "hand": ["Bear Cub", "Llanowar Elves"]}, {}, "Cast Bear Cub", "Cast Llanowar Elves")
 
 
@@ -161,8 +189,8 @@ def test_a_token_that_leaves_the_battlefield_is_gone():
 # acted when one was open; and the opening waited on the stack.
 def test_a_room_is_its_open_doors():
     annex, swamps = {"hand": ["Unholy Annex"], "library": ["Swamp"] * 9}, ["Swamp"] * 8
-    match = after({"board": swamps, **annex}, {}, "Cast Ritual Chamber")
-    assert names(match, "you", "creatures") == ["Demon"] and not any("Unlock Ritual Chamber" in l for l in labels(match))
+    match = after({"board": swamps * 2, **annex}, {}, "Cast Ritual Chamber")
+    assert names(match, "you", "creatures") == ["Demon"] and not any("Unlock Ritual Chamber" in l for l in labels(match)), "though there is mana for it"
     do(match, "Ritual Chamber: {2}{B}: Unlock Unholy Annex"), do(match, "End turn")
     assert (side(match)["life"], side(match, "foe")["life"], len(side(match)["hand"])) == (22, 18, 2)
     for door, end in (("Unholy Annex", (2, 18)), ("Ritual Chamber", (1, 20))):
@@ -226,6 +254,9 @@ def test_a_spell_whose_targets_are_all_gone_does_nothing_at_all():
     match = after({"board": ["Mountain", "Plains"], "hand": ["Lightning Helix"]}, {"board": ["Mountain", "Hired Claw"], "hand": ["Shock"]},
                   "Cast Lightning Helix on their Hired Claw", bot=lambda: Passer(["Cast Shock on their Hired Claw"]))
     assert side(match)["life"] == 20 and names(match, "foe", "graveyard") == ["Hired Claw", "Shock"]
+    match = after({"board": ["Island"] * 5 + ["Mountain", "Plains"], "hand": ["Jeskai Revelation"]}, {"board": ["Mountain", "Hired Claw"], "hand": ["Shock"]},
+                  "Cast Jeskai Revelation on their Hired Claw and their Hired Claw", bot=lambda: Passer(["Cast Shock on their Hired Claw"]))
+    assert (side(match)["life"], side(match)["hand_size"], side(match)["creatures"]) == (20, 0, [])
 
 
 # It was an ability: nothing could counter it, and no "whenever you cast" saw it.

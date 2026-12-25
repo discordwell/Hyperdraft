@@ -1,0 +1,278 @@
+/** The pieces every board is built of, where one of them once stood in a player's way. Every test names what went wrong, and when (December 2026). */
+import { act, fireEvent, render, screen } from '@testing-library/react';
+import { useLayoutEffect, useState } from 'react';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { Here, type Play } from '../here';
+import type { Beat, Board, Move, Step } from '../types';
+import { Choice } from './Choice';
+import { covered, upFrom, type Box } from './clear';
+import { flies } from './flies';
+import { useArrival } from './foreseen';
+import { Hand } from './Hand';
+import { Motion } from './motion';
+import { goalOf, Held, standClear } from './Over';
+import { Pile } from './Pile';
+import { Sheet } from './Sheet';
+import { tellOf, toldAt } from './signs';
+import { Thing } from './things';
+
+const said: string[] = [];
+vi.mock('../audio', async (real) => ({ ...(await real<object>()), say: (voice: string) => void said.push(voice) }));
+
+const nowhere = { current: { x: 0, y: 0 } }, none = () => undefined;
+const cards: Record<string, { name: string }> = { tip: { name: 'Hot Tip' }, pig: { name: 'Piggy Bank' }, goose: { name: 'Golden Goose' } };
+/** A table as far as one piece asks for it. */
+const seat = (more: object = {}) => ({
+  game: { Face: ({ id }: { id: string }) => <b>{cards[id]?.name}</b> }, table: { steps: [], step: null, coming: null, beat: null }, board: { cards }, zone: () => [], card: (id: string) => cards[id], bind: () => none, el: () => null, keys: () => [],
+  standing: () => null, gathered: new Set(), hold: null, carried: false, raised: null, preview: null, aim: null, ways: null, by: null, points: false, sent: false, notes: null, aimed: null,
+  landed: { current: null }, readAt: { current: null }, pointer: nowhere, pressedAt: nowhere, rest: none, make: none, look: none, ...more,
+}) as unknown as Play;
+const at = (play: Play, piece: JSX.Element) => <Here.Provider value={play}>{piece}</Here.Provider>;
+const lies = (el: Element, left: number, top: number, width: number, height: number) => { el.getBoundingClientRect = () => new DOMRect(left, top, width, height); };
+const moves = (animate: (this: HTMLElement, frames: Keyframe[], how: KeyframeAnimationOptions) => object) => { HTMLElement.prototype.animate = animate as unknown as typeof HTMLElement.prototype.animate; };
+
+beforeEach(() => {
+  said.length = 0;
+  vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'performance', 'requestAnimationFrame', 'cancelAnimationFrame'] });
+});
+afterEach(() => {
+  vi.useRealTimers();
+  vi.restoreAllMocks();
+  vi.unstubAllGlobals();
+  document.body.innerHTML = '';
+  delete (HTMLElement.prototype as Partial<HTMLElement>).animate;
+});
+
+describe('a card held up to be read', () => {
+  const up = (hand = '') => {
+    document.body.innerHTML = `<div class="t-table"><div class="t-play">${hand}</div><div id="box"><div></div><p></p></div></div>`;
+    vi.stubGlobal('innerWidth', 390);
+    vi.stubGlobal('innerHeight', 844);
+    return document.querySelector<HTMLElement>('#box')!;
+  };
+
+  // 22 and 23, on a phone: it lay over the creature it hit; Finance's Forced Sale over the very Whale it destroys, for its words are hidden there, and a hidden
+  // box says it lies at 0, 0. Magic's No More Lies left the creature, and lay over the hand and the big button.
+  it('lies neither over what it is about nor over the hand', () => {
+    const box = up('<div data-hand></div>'), about = [new DOMRect(222, 553, 118, 110), new DOMRect(7, 396, 46, 163)];
+    for (const el of [box, box.children[0]]) lies(el, 112, 382, 165, 231);
+    lies(box.children[1], 0, 0, 0, 0);
+    lies(document.querySelector('[data-hand]')!, 0, 667, 390, 130);
+    standClear(box, about);
+    const to = { left: parseFloat(box.style.left), top: parseFloat(box.style.top), width: 165, height: 231 };
+    expect(covered(to, about)).toBe(0);
+    expect(to.top + to.height).toBeLessThanOrEqual(667);
+  });
+
+  // 23, Kindling: a card thrown at somebody went up toward its used pile while one read it, and then came down.
+  it('goes toward whom it is aimed at, and to its pile only when it is for nobody', () => {
+    const els: Record<string, HTMLElement> = {};
+    for (const [key, left] of [['thing:imp', 400], ['zone:foe.used', 900]] as const) {
+      lies(els[key] = document.body.appendChild(document.createElement('i')), left, 0, 100, 100);
+    }
+    els['zone:foe.used'].className = 't-pile';
+    const play = seat({ el: (key: string) => els[key] ?? null, board: { cards: { bolt: {} }, foe: { hand: ['bolt'], used: [] } } });
+    const step = (targets: string[]) => ({ n: 1, by: 'foe', kind: 'play', source: 'bolt', targets, placement: null, beats: [], board: { cards: { bolt: {} }, foe: { hand: [], used: ['bolt'] } } }) as unknown as Step;
+    expect([goalOf(play, step(['imp']), 'bolt', [])!.x, goalOf(play, step([]), 'bolt', [])!.x]).toEqual([450, 950]);
+  });
+
+  // 23: a card let go was held up over the board, and its place in the hand opened again until it had done its work. 25: the hand wrote `--step`, and so did
+  // Minecraft's sheet: on a phone its hand of eight lay in strips and no longer slid.
+  it('leaves its place in the hand closed, and the hand writes nothing on itself that a game could have a name for', () => {
+    vi.spyOn(HTMLElement.prototype, 'offsetWidth', 'get').mockReturnValue(100);
+    vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(900);
+    const hand = ['a', 'b', 'c', 'd'];
+    const places = (more: object) => {
+      const page = render(at(seat({ zone: () => hand.map((id) => ({ id, ghost: false, n: 1 })), ...more }), <Hand />)), all = page.container;
+      const own = all.querySelector('.t-hand')!.getAttribute('style')!.match(/--[\w-]+(?=\s*:)/g)!.filter((name) => !name.startsWith('--t-'));
+      const xs = ['a', 'c', 'd'].map((id) => all.querySelector<HTMLElement>(`[data-thing=${id}]`)!.style.getPropertyValue('--x'));
+      page.unmount();
+      return [...xs, ...own].join();
+    };
+    const closed = places({ hold: { source: 'b', picked: [] }, carried: true });
+    expect(places({ table: { coming: { source: 'b', by: 'you', targets: [] }, beat: null } })).toBe(closed);
+    expect(places({})).not.toBe(closed);
+  });
+});
+
+// 23, on a phone: the first card of the hand lay over one's own life, over what it is paid with, or over the button that puts it back.
+it.each<[string, [number, number, number, number][]]>([['your life', [[2, 600, 100, 72]]], ['what it is paid with', [[4, 657, 382, 42]]], ['your life and the buttons', [[2, 600, 60, 72], [140, 660, 240, 46]]]])('a card taken up on a phone stands clear of %s', (_, about) => {
+  const box = (left: number, top: number, width: number, height: number): Box => ({ left, top, width, height }), all = about.map((b) => box(...b));
+  const to = upFrom(box(4, 612, 132, 183), box(8, 720, 88, 122), all, box(4, 0, 382, 844));
+  expect(covered(to, all)).toBe(0);
+  expect([to.width >= 88, to.left >= 4]).toEqual([true, true]);
+});
+
+// 23, Finance: Whale stood at its place at once instead of flying there, for the way home was laid over the way down.
+it.each([['put back goes home from the pointer', null, 1], ['played does not', { n: 5, source: 'whale' }, 0]])('a card that is %s', (_, coming, ways) => {
+  const card = document.createElement('div'), goes = vi.fn();
+  Object.assign(card, { animate: goes });
+  lies(card, 900, 300, 100, 140);
+  Object.defineProperties(card, { offsetWidth: { value: 100 }, offsetHeight: { value: 140 } });
+  const hand = (carried: boolean, next: object | null) => at(seat({ hold: carried ? { source: 'whale', picked: [] } : null, carried, by: 'drag', el: (key: string) => (key === 'thing:whale' ? card : null), table: { step: { n: 4 }, coming: next } }), <Held />);
+  render(hand(true, null)).rerender(hand(false, coming));
+  expect(goes).toHaveBeenCalledTimes(ways);
+});
+
+describe('a choice held out', () => {
+  const take = ['pig', 'goose'].map((source) => ({ id: source, kind: 'pick', label: `Take ${cards[source].name}`, source, targets: [], placement: null, x: null, why_not: null })) as unknown as Move[];
+
+  // 23, Finance on a phone: a tap on the pump opened "1, 2, Put back" under the finger, and the click of that same tap pressed "Put back".
+  it('is not pressed by the tap that opened it, and by the next one is', () => {
+    const make = vi.fn(), back = vi.fn();
+    render(at(seat({ make }), <Choice moves={take} title="Take one" onClose={back} />));
+    for (const word of ['Put back', 'Piggy Bank']) fireEvent.click(screen.getByText(word), { detail: 1 });
+    expect([make, back].map((f) => f.mock.calls.length)).toEqual([0, 0]);
+    fireEvent.pointerDown(screen.getByText('Put back'));
+    fireEvent.click(screen.getByText('Put back'), { detail: 1 });
+    expect(back).toHaveBeenCalledOnce();
+  });
+
+  // 24: "Choose two" of five cards: a click on one, a click on another, "End turn", and nothing had been taken. What the second click does came up only after the first.
+  it('says under every card from the first look on what is done with it, and lights it on the one that was clicked', () => {
+    render(at(seat({ aimed: take[0] }), <Choice moves={take} title="Take one" />));
+    const words = () => [...document.querySelectorAll('.t-again')].map((el) => `${el.textContent}${el.hasAttribute('data-yet') ? '?' : ''}`);
+    expect(words()).toEqual(['Take?', 'Take?']);
+    fireEvent.pointerDown(screen.getByText('Piggy Bank'), { pointerType: 'mouse' });
+    fireEvent.click(screen.getByText('Piggy Bank'), { detail: 1, clientX: 90 });
+    expect(words()).toEqual(['Take', 'Take?']);
+  });
+
+  // 24, Magic: Nature's Rhythm was let go of over the table, and its X = 0 to 5 stood 450 px over it on their creatures: measured on the card's way back.
+  // 25, Yu-Gi-Oh!: as the pointer came to "-800" the strip went up, and the press fell beside it, three times of three.
+  it('of a card in the hand stands where that will lie, and stands still until it is answered', () => {
+    const hand = document.createElement('div'), card = hand.appendChild(document.createElement('i')), flight = { currentTime: 0 }, el = () => card;
+    let y = 700;
+    hand.dataset.hand = '';
+    Object.assign(card, { getAnimations: () => [flight], getBoundingClientRect: () => new DOMRect(400, flight.currentTime || y < 700 ? y : 300, 100, 100) });
+    const drawn = () => at(seat({ el }), <Choice moves={[...take]} at="thing:tip" />), { rerender } = render(drawn()), top = () => parseFloat(screen.getByRole('dialog').style.top);
+    const first = top();
+    expect(first).toBeGreaterThan(500);
+    y = 600; // it lies there by now, and the hand has moved up
+    rerender(drawn());
+    expect(top()).toBe(first);
+  });
+
+  // 24, Magic: thirteen buttons "X = 0" to "X = 12" took half of a phone and lay on their creatures' numbers.
+  it('how much of one and the same is a strip of numbers under one word', () => {
+    const xs = [0, 1, 2].map((x) => ({ id: `x${x}`, kind: 'cast', label: `Rhythm, X = ${x}`, source: 'tip', targets: [], modes: [], placement: null, x, why_not: null }) as unknown as Move);
+    render(at(seat({ game: { Face: () => null, modeGroup: () => 'X =' } }), <Choice moves={xs} title="How much" />));
+    expect([...screen.getByRole('group', { name: 'X =' }).querySelectorAll('button')].map((b) => b.textContent)).toEqual(['0', '1', '2']);
+  });
+});
+
+describe('a number', () => {
+  // 24, SCP: 3 of 4 paid, and the purse stood at 3. Between the picture and what React does after it lay more than the whole count.
+  it.each([0, 30, 150, 400])('that counts ends at what it is, however long a picture takes: %i ms', (slow) => {
+    let takes = 0;
+    const Slow = ({ life }: { life: number }) => {
+      const { now } = useArrival(life, null, 0);
+      useLayoutEffect(() => void vi.advanceTimersByTime(takes));
+      return <>{now}</>;
+    };
+    const page = render(<Slow life={4} />);
+    for (const [left, ms] of [[1, 300], [9, 60], [5, 500]]) { // the third breaks off the second
+      takes = slow;
+      page.rerender(<Slow life={left} />);
+      takes = 0;
+      act(() => void vi.advanceTimersByTime(ms));
+    }
+    expect(page.container.textContent).toBe('5');
+  });
+
+  // 23: an 8 and then a 4 struck, and "-13" stood there; it had added up all that hit in the turn (Nine Fires, Clankers, the draft).
+  it('that flies off is of its own blow alone', () => {
+    const over = document.body.appendChild(document.createElement('div')), hangs = () => [...over.children].filter((f) => (f as HTMLElement).dataset.pushed === undefined).map((f) => f.textContent);
+    moves(() => ({}));
+    for (const [by, step] of [[-8, 1], [-4, 1], [-1, 2]]) {
+      flies(over, { of: 'stat:you.life', by, late: 0, step }, 100, () => 200);
+      expect(hangs()).toEqual([`−${-by}`]);
+      vi.advanceTimersByTime(300);
+    }
+  });
+
+  // 23: a pile whose number is asked about answered with its topmost card, in every game.
+  it('of a pile says what lies there and how many, and its picture tells of the card on top', () => {
+    const board = { you: { graveyard: ['a', 'b'] }, cards: { a: { name: 'Imp' }, b: { name: 'Bolt' } } };
+    render(at(seat({ board, zone: () => ['a', 'b'].map((id) => ({ id, ghost: false })) }), <Pile of="you.graveyard" label="Your graveyard" says="Your used spells lie here." />));
+    const told = (el: Element) => { document.elementsFromPoint = () => [el, screen.getByRole('button')]; return toldAt(document.body, 1, 1, false, (id) => id in board.cards); };
+    const number = told(screen.getByText('2'));
+    expect(number && 'sign' in number && tellOf(number.sign).text).toBe('Your graveyard: 2. Your used spells lie here.');
+    expect(told(screen.getByRole('button').firstElementChild!)).toMatchObject({ id: 'b' });
+    Reflect.deleteProperty(document, 'elementsFromPoint');
+  });
+});
+
+// 24, SCP: Broken Auction sells a card of the hand, and a large arrow that says "back" stood on it.
+it.each([['you.table', 'you.hand', true], ['you.hand', 'you.graveyard', false], ['you.hand', null, false]])('what goes from %s to %s wears the arrow that says "it comes back": %s', (from, to, back) => {
+  render(at(seat({ standing: () => 'spot', preview: { move: { source: 'gear' }, fate: () => ({ kind: to === null ? 'leaves' : 'moves', from, to }) } }), <Thing id="card" />));
+  expect(document.querySelector('.t-fate[data-kind=moves]') !== null).toBe(back);
+});
+
+describe('what comes to the table', () => {
+  // 23, seven games: the cards of the first hand lay there in the first picture, and were heard being dealt half a second later.
+  it('the first hand waits until the board is seen, comes a card at a time, each heard once, and is in nobody\'s way', () => {
+    const hand = ['a', 'b', 'c'], els = new Map<string, HTMLElement>(), ways: { id: string; ends: number; finish: () => void }[] = [], deals: boolean[] = [];
+    moves(() => ({}));
+    const board = { turn: 0, you: { hand, deck: 9 }, foe: {}, cards: Object.fromEntries(hand.map((id) => [id, { name: id }])) } as unknown as Board;
+    const step = { n: 0, kind: 'deal', by: null, source: null, targets: [], placement: null, beats: [], board } as unknown as Step;
+    const place = (key: string, left: number) => (el: HTMLElement | null) => {
+      if (!el) return void els.delete(key);
+      els.set(key, el);
+      lies(el, left, 0, 100, 140);
+      el.animate = ((_: Keyframe[], { delay = 0, duration }: { delay?: number; duration: number }) => {
+        const way = { id: key, ends: delay + duration, finish: vi.fn() };
+        ways.push(way);
+        return way;
+      }) as unknown as typeof el.animate;
+    };
+    const page = (covered: boolean, hold: string | null = null) => at(
+      seat({ table: { step, steps: [step], beat: null }, board, hold: hold && { source: hold }, keys: () => els.keys(), el: (key: string) => els.get(key) ?? null }),
+      <><div className="t-play"><i ref={place('zone:board', 0)} /><i ref={place('zone:you.deck', 900)} />{hand.map((id, i) => <i key={id} ref={place(`thing:${id}`, 100 * i)} />)}</div><Motion covered={covered} onDeals={(on) => void deals.push(on)} /></>,
+    );
+    const { rerender } = render(page(true));
+    expect([ways.length, deals]).toEqual([0, [true]]);
+    rerender(page(false));
+    vi.advanceTimersByTime(20);
+    expect(ways.map((way) => way.id)).toEqual(hand.map((id) => `thing:${id}`));
+    expect(new Set(ways.map((way) => way.ends)).size).toBe(3);
+    expect(said).toEqual(['dealt', 'dealt', 'dealt']);
+    rerender(page(false, 'b')); // whoever takes a card up has it, and the match goes on
+    expect(ways[1].finish).toHaveBeenCalled();
+    expect(deals).toEqual([true, false]);
+  });
+
+  // 23, Yu-Gi-Oh!: a monster its beat had laid down was thrown out of the card held up once more when the move ended.
+  it('a card is laid down once: out of the card held up when it comes, and not again when its move ends', () => {
+    const board = (row: string[]) => ({ you: { row }, foe: {}, cards: { a: { name: 'A' } } }) as unknown as Board, [before, there, after] = [board([]), board(['a']), board(['a'])];
+    const step = (n: number, of: Board) => ({ n, kind: 'summon', by: 'foe', source: 'a', targets: [], placement: null, beats: [], board: of }) as unknown as Step;
+    const thing = document.createElement('div'), from: unknown[] = [];
+    lies(thing, 0, 0, 100, 100);
+    thing.animate = ((frames: Keyframe[]) => { from.push(frames[0].translate); return {}; }) as unknown as typeof thing.animate;
+    document.body.innerHTML = '<div class="t-announce-card" data-card="a"><div class="t-announce-face"></div></div>';
+    lies(document.querySelector('.t-announce-face')!, 600, 0, 100, 100);
+    const page = (s: Step, now: Board, beat: Beat | null) => at(seat({ table: { step: s, beat }, board: now, keys: () => (now === before ? [] : ['thing:a']), el: (key: string) => (now !== before && key === 'thing:a' ? thing : null) }), <Motion />);
+    const first = step(1, before), { rerender } = render(page(first, before, null));
+    rerender(page(first, there, { kind: 'land' } as Beat));
+    rerender(page(step(2, after), after, null));
+    expect(from).toEqual(['600px 0px']);
+  });
+});
+
+// Whoever opens a pile is in the match again at once: by the key, the cross or a click beside it, whatever still moves.
+it.each<[string, () => void]>([
+  ['Escape', () => fireEvent.keyDown(window, { key: 'Escape' })],
+  ['the cross', () => fireEvent.click(screen.getByLabelText('Close'))],
+  ['a click beside it', () => fireEvent.pointerDown(document.querySelector('.t-shade')!)],
+])('%s closes an open pile, and it can be opened again', async (_, close) => {
+  moves(() => ({ onfinish: null, cancel() {} }));
+  const Table = () => {
+    const [open, setOpen] = useState(true);
+    return <div className="t-table"><button type="button" onClick={() => setOpen(true)}>Pile</button>{open && <Sheet title="Your graveyard" onClose={() => setOpen(false)}><p>Two cards</p></Sheet>}</div>;
+  };
+  render(<Table />);
+  await act(async () => close());
+  expect(screen.queryByRole('dialog')).toBeNull();
+  fireEvent.click(screen.getByText('Pile'));
+  expect(screen.getByRole('dialog', { name: 'Your graveyard' })).toBeInTheDocument();
+});

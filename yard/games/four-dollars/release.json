@@ -1,14 +1,14 @@
 {
- "commit": "85e10f4ae2057b9ee8b2024d9d59f3795c07876e",
+ "commit": "e0b2bf0df2ed35187d0ed7d9d93f364ed9cbf9fa",
  "art": "art-runs/yard-noir/final/B-frozen-pool",
  "note": "Early access, still being tuned",
  "yes": {
   "said": "I'd like you to try doubling the number of cards!",
   "at": "2026-12-21T11:04:12Z"
  },
- "moved": "2026-12-25T01:36:29Z",
+ "moved": "2026-12-25T03:26:44Z",
  "news": {
-  "said": "No page comes in blurred",
-  "at": "2026-12-25T01:36:29Z"
+  "said": "A Lesson: you pick the card",
+  "at": "2026-12-25T03:26:44Z"
  }
 }
