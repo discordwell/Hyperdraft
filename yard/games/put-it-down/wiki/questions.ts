@@ -2,18 +2,18 @@
 // answer in one line (packages/wiki/src/registry.ts `Question`), by the page it stands on (pages.ts `ask.pages`), the likeliest first. In the
 // game's RULES and on the wiki's own page they stand under that page's lines, and the ask box gives the answer to one asked in other words.
 //
-// - Every answer is played: ../test/questions/*.ts hold a proof for each id here, through the game's own `step`, and ../test/wiki-questions.test.ts
-//   fails for a question with none. What is a sign on the page is drawn in ../client/test/wiki-questions.test.tsx. Change an answer and its proof together.
+// - Play an answer before you write it, and read those of a rule again when you change the rule: no test does it for you.
 // - An answer is whole without the page round it, and opens with "Yes" or "No" where the question can be answered so.
 // - `also` are other ways to say the question. Nothing shows them.
 // - "You" is the player, "he" and "she" with an end are the two movers. Every name and number is read from where the rules read it.
-// - Nothing here loads content/index.ts: that file hands out the wiki's pages, and the two would wait for each other. The few numbers that stand only
-//   there are in `BOOK`, and the proofs hold them against it.
+// - Nothing here loads content/index.ts: that file hands out the wiki's pages, and the two would wait for each other. What both need is in
+//   ../content/house.ts.
 // - The wiki has no page for the open door, the stairs, the clock and the run: what is asked of them stands on The building (`u:map`).
 
 import type { Question } from "../../../packages/wiki/src/registry.ts";
 import { ARTIFACTS } from "../content/artifacts.ts";
 import { EVENTS } from "../content/events.ts";
+import { BOOK } from "../content/house.ts";
 import { TO_AN_ACT } from "../content/says.ts";
 import { GROUP_NAMES, STOPS, words } from "../content/words.ts";
 import { BOX, BUMP, CLINGS, type Count, MID, OWN, PLACES, PLAYS, TIRE } from "../fight/beam.ts";
@@ -21,8 +21,6 @@ import { KEPT } from "../fight/cards.ts";
 import { BREATH, comesTo, makes, wants } from "../fight/door.ts";
 import { CAGE, KINDS, MOST, RISES, TAKES, TRIPS, UPPER } from "../fight/foes.ts";
 
-/** What content/index.ts and client/engine.ts say. `last`: the highest floor with people on it before the lift. `lies`: how many lost pianos are to be seen. */
-export const BOOK = { rungs: 16, keys: 10, hours: 5, turn: 3, draws: 5, out: 20, rest: { rungs: 3, minutes: 20 }, door: 5, last: 11, lies: 3 } as const;
 /** The most keys a hand holds: ../fight/door.ts `drawCards`, which gives it no name. */
 export const HAND = 9;
 

@@ -1,5 +1,5 @@
 // What a player may be told beside the rules: how to play, ways to win, a beginner's mistakes, a line against each foe. Every line is true of the
-// rules as they are; numbers are read from them where a line has one (test/hints.test.ts).
+// rules as they are; numbers are read from them where a line has one.
 
 import type { Hints } from "../../../packages/wiki/src/hints.ts";
 import { BOX, BUMP, CLINGS, PLAYS } from "../fight/beam.ts";

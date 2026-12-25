@@ -9,6 +9,7 @@ import { SCHEMA, carried, printOf, undoSpan } from "../../../packages/run/src/in
 import type { Mine } from "../content/index.ts";
 import { MEETS, TURN_MINUTES, book, game } from "../content/index.ts";
 import { EVENTS } from "../content/events.ts";
+import { BOOK } from "../content/house.ts";
 import { KEYS, RESTS, floorOf } from "../content/says.ts";
 import { GROUP_NAMES, STOPS, rungs, words } from "../content/words.ts";
 import type { Fight, Shown } from "../fight/door.ts";
@@ -67,7 +68,7 @@ export type Stays = { readonly floor: number; readonly group: string; readonly r
 /** What the player keeps from run to run: how many he has played to an end, and the last pianos he lost, the newest first. */
 export type Profile = { readonly runs: number; readonly stays: readonly Stays[] };
 /** So many of them are to be seen in the house. */
-export const SEEN = 3;
+export const SEEN = BOOK.lies;
 const isStays = (x: unknown): x is Stays => ((s) => typeof s?.floor === "number" && typeof s.group === "string" && typeof s.run === "number")(x as Partial<Stays> | null);
 
 export type Shape = {

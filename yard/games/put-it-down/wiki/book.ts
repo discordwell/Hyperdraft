@@ -176,7 +176,7 @@ const run: readonly Step[] = ([["A floor", 0, ["fight"]], ["Rungs and minutes", 
 /** The two as they were painted, one after the other beside what one gets wrong. */
 const LOOKS = ["0/high", "1/low", "0/shoulder", "1/hip", "0/low", "1/shoulder", "0/hip", "1/rests", "0/glad", "1/glad"] as const;
 
-/** What the signs over a head are called in the page's own table (client/glyphs.tsx, which only the page can read; client/test/book.test.ts holds the two together). */
+/** What the signs over a head are called in the page's own table (client/glyphs.tsx, which only the page can read: change both). */
 const SIGNS: Readonly<Record<string, string>> = {
   settles: "Settles down", crate: "Crate", runs: "Runs to the other end", jumps: "Jumps", tugs: "Pulls at it", hangs: "Hangs from it", plays: "Plays, and they want it more", tobed: "Goes to the middle seat, to sleep", climbsout: "Climbs out of the piano", sleeps: "Sleeps", geton: "Gets on", uphill: "Goes up it", door: "Behind the door",
 };

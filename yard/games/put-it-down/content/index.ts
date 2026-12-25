@@ -8,6 +8,7 @@ import { door } from "../fight/door.ts";
 import { GROUPS } from "../fight/foes.ts";
 import { ARTIFACTS } from "./artifacts.ts";
 import { EVENTS } from "./events.ts";
+import { BOOK, FLOORS, STARTER } from "./house.ts";
 import { words } from "./words.ts";
 
 /**
@@ -16,11 +17,11 @@ import { words } from "./words.ts";
  * `floor`: how many floors lie behind them; the higher up, the more everybody wants it put down (../fight/door.ts `wants`).
  */
 export type Mine = { readonly gold: true; readonly own: { late: boolean; floor: number }; readonly place: { readonly at: "rest" }; readonly hands: {} };
-export const MORNING = 300;
+export const MORNING = 60 * BOOK.hours;
 /** It was 5 while a floor took two turns; with four of them every third run was late, and lost at the lift for it. */
-export const TURN_MINUTES = 3;
+export const TURN_MINUTES = BOOK.turn;
 /** The last floor on which the wedding comes down the stairs, and the one on which its cake is handed in. */
-const WEDDING = 7, TABLE = 12;
+const WEDDING = 7, TABLE = FLOORS;
 /** The keys one would know this game by: whoever plays for the first time has them among the first three offered (asked for on 12-24). */
 export const MEETS = ["bestseat", "racket"];
 /** Who gives in to the first thing one tries: an act's first stop, and never a later one. */
@@ -28,23 +29,23 @@ const SOFT = Object.keys(GROUPS).filter((id) => GROUPS[id]!.soft);
 /** What can be done where nobody is home: the cake is handed in on one floor alone, by whoever still has it. */
 const offeredAt = (book: Book<Mine>, s: RunState<Mine>) => restsOf(book, s).filter((r) => (r.id === "cake" ? s.path.length === TABLE && s.artifacts.some((a) => a.id === "cake") : r.id === "breath" ? s.gold < DOWN : r.id !== "down" || s.gold >= DOWN));
 /** What it takes to put it down where nobody is home, in minutes. With fewer left they only stand still for a breath, once, and go on: a stranger came to the last floor before the lift with his minutes spent and found a page on which nothing could be done (12-24). */
-const DOWN = 20;
+const DOWN = BOOK.rest.minutes;
 
 export const book: Book<Mine> = {
   tongue: words, cards: CARDS, groups: GROUPS, door,
-  starter: ["brace", "brace", "shove", "shove", "toolbox", "grip", "grip", "wax", "middle", "geton"],
+  starter: STARTER,
   // Twelve floors and the boss on the thirteenth: every floor is somebody's, so every floor is a stop. The fifth is the shop and on the eighth
   // nobody is home, whichever way one goes; between them the ways part and meet at nearly every floor. They lay slanting across the house
   // before, which left most runs one single way from the third floor on, and up to five floors without a fight (a stranger, 12-23).
   map: rows({
-    rows: 12, ends: [3], wide: [3], ways: { apart: 0, fork: 1, join: 1 }, whole: { 0: "fight", 4: "shop", 7: "rest", 11: "rest" },
+    rows: FLOORS, ends: [3], wide: [3], ways: { apart: 0, fork: 1, join: 1 }, whole: { 0: "fight", [BOOK.door - 1]: "shop", 7: "rest", [FLOORS - 1]: "rest" },
     others: { fight: { weight: 5 }, unknown: { weight: 3 }, hard: { weight: 2, from: 4 }, find: { weight: 1, from: 2 } },
     promises: [{ kinds: ["fight", "hard"], least: 5, most: 7 }, { kinds: ["fight"], least: 3, most: 6 }, { kinds: ["hard"], least: 0, most: 2, some: [0, 2] }, { kinds: ["unknown"], least: 1, most: 3 }], once: ["shop", "hard", "find", "rest"], running: 3, forks: "differ",
   }),
   numbers: {
-    acts: 1, health: 16,
+    acts: 1, health: BOOK.rungs,
     // `offer` is the run's. The rest is the fight's own (fight/door.ts), and an artifact may bend any of them.
-    rules: { offer: 3, cards: 5, his: 6, hers: 5, far: 0, straps: 0, skate: 0, bowl: 0, cake: 0, spare: 0, beat: 0, brings: 0 },
+    rules: { offer: 3, cards: BOOK.draws, his: 6, hers: 5, far: 0, straps: 0, skate: 0, bowl: 0, cake: 0, spare: 0, beat: 0, brings: 0 },
     foeHits: { regular: 0.45, hard: 1.2 },
   },
   gold: { start: MORNING, won: { fight: [0, 0], hard: [0, 0], boss: [0, 0] } },
@@ -74,11 +75,11 @@ export const book: Book<Mine> = {
   offers: { uncommon: { fight: 35, hard: 60 }, rare: { start: 4, climb: 2, hard: 8 }, upgraded: [0.1], first: ["rock", "longway", "tune", "bestseat", "racket", "worn"], leans: 1 },
   shop: {
     price: { card: { common: 20, uncommon: 30, rare: 45 }, artifact: 50, vary: 0.1, sale: 0.5 },
-    shelf: { common: 2, uncommon: 2, rare: 1, artifacts: 1, build: { n: 1, odds: { common: 1, uncommon: 1 } } }, removal: { price: 20, more: 10 },
+    shelf: { common: 2, uncommon: 2, rare: 1, artifacts: 1, build: { n: 1, odds: { common: 1, uncommon: 1 } } }, removal: { price: BOOK.out, more: 10 },
   },
   artifacts: ARTIFACTS, prizes: { find: 2, instead: [{ v: "gold", n: 30 }] },
   // Nobody home. What is done there takes its minutes and can be done as often as the morning lasts: only going on leaves.
-  rest: [{ id: "down", does: [{ v: "pay", n: DOWN }, { v: "heal", n: 3 }] }, { id: "breath", does: [{ v: "heal", n: 2 }] }, { id: "tune", does: [{ v: "pay", n: 30 }, { v: "upgrade", n: 1 }] }, { id: "cake", does: [{ v: "upgrade", n: 3 }] }],
+  rest: [{ id: "down", does: [{ v: "pay", n: DOWN }, { v: "heal", n: BOOK.rest.rungs }] }, { id: "breath", does: [{ v: "heal", n: 2 }] }, { id: "tune", does: [{ v: "pay", n: 30 }, { v: "upgrade", n: 1 }] }, { id: "cake", does: [{ v: "upgrade", n: 3 }] }],
   places: {
     rest: {
       legal: (book, s) => [...offeredAt(book, s).filter((r) => book.tongue.can(r.does, lookOf(book, s))).map((r) => ({ key: `rest:${r.id}`, do: "rest", id: r.id }) as const), { key: "leave", do: "leave" }],
