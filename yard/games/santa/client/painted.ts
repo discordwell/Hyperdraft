@@ -3,11 +3,19 @@
 export type Picture = { readonly url: string; readonly w: number; readonly h: number; readonly foot?: number; /** Where his lamp burns in it, as shares of its width and height. */ readonly lamp?: readonly [number, number]; /** Where the screen on a sleeper's desk is, x, y, w, h, as the same shares. */ readonly screen?: readonly [number, number, number, number] };
 
 export const PICTURES: Readonly<Record<string, Picture>> = {
+  "asleep.bao": { url: new URL("./painted/asleep.bao.webp", import.meta.url).href, w: 620, h: 446, foot: 0.465, screen: [0.832, 0.049, 0.123, 0.269] },
+  "asleep.davit": { url: new URL("./painted/asleep.davit.webp", import.meta.url).href, w: 620, h: 448, foot: 0.551, screen: [0.816, 0.04, 0.135, 0.232] },
   "asleep.haruka": { url: new URL("./painted/asleep.haruka.webp", import.meta.url).href, w: 620, h: 567, foot: 0.56, screen: [0.835, 0.049, 0.103, 0.395] },
   "asleep.ingrid": { url: new URL("./painted/asleep.ingrid.webp", import.meta.url).href, w: 620, h: 555, foot: 0.443, screen: [0.839, 0.234, 0.119, 0.213] },
   "asleep.kwame": { url: new URL("./painted/asleep.kwame.webp", import.meta.url).href, w: 620, h: 444, foot: 0.553, screen: [0.832, 0.045, 0.126, 0.257] },
+  "asleep.meera": { url: new URL("./painted/asleep.meera.webp", import.meta.url).href, w: 620, h: 391, foot: 0.316, screen: [0.816, 0.061, 0.135, 0.297] },
+  "asleep.nomvula": { url: new URL("./painted/asleep.nomvula.webp", import.meta.url).href, w: 620, h: 462, foot: 0.309, screen: [0.832, 0.043, 0.119, 0.234] },
+  "asleep.oksana": { url: new URL("./painted/asleep.oksana.webp", import.meta.url).href, w: 620, h: 480, foot: 0.4, screen: [0.842, 0.042, 0.116, 0.229] },
+  "asleep.rafael": { url: new URL("./painted/asleep.rafael.webp", import.meta.url).href, w: 620, h: 359, foot: 0.643, screen: [0.842, 0.056, 0.116, 0.262] },
+  "asleep.siobhan": { url: new URL("./painted/asleep.siobhan.webp", import.meta.url).href, w: 620, h: 510, foot: 0.435, screen: [0.81, 0.043, 0.145, 0.251] },
   "asleep.tomasz": { url: new URL("./painted/asleep.tomasz.webp", import.meta.url).href, w: 620, h: 618, foot: 0.565, screen: [0.865, 0.272, 0.097, 0.172] },
   "asleep.wanjiru": { url: new URL("./painted/asleep.wanjiru.webp", import.meta.url).href, w: 620, h: 513, foot: 0.593, screen: [0.748, 0.051, 0.148, 0.25] },
+  "asleep.yusuf": { url: new URL("./painted/asleep.yusuf.webp", import.meta.url).href, w: 620, h: 510, foot: 0.471, screen: [0.81, 0.047, 0.129, 0.227] },
   "basket.rest": { url: new URL("./painted/basket.rest.webp", import.meta.url).href, w: 627, h: 588, foot: 0.532 },
   "captcha.blow": { url: new URL("./painted/captcha.blow.webp", import.meta.url).href, w: 632, h: 512, foot: 0.574 },
   "captcha.hit": { url: new URL("./painted/captcha.hit.webp", import.meta.url).href, w: 503, h: 512, foot: 0.463 },
