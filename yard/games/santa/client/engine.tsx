@@ -12,6 +12,7 @@ import { NEW_PROFILE, SCHEMA, contentHash, continueRetired, createLog, encSim, f
 import { coreMarks, coreOpening, narrate, spokenName } from "../../../packages/protocol/src/index.ts";
 import type { ActionKey, Engine, Legal, Log, ShellState, Variant } from "../../../packages/shell/src/game.ts";
 import type { Fired } from "../../../packages/shell/src/ui/InPlay.tsx";
+import { doors } from "../content/doors.ts";
 import { game } from "../content/index.ts";
 import { lastOf } from "./last.ts";
 import { ahead, away, fightOf, livesHere, nightOf, presses, type Away, type Fight } from "../content/limit.ts";
@@ -151,6 +152,8 @@ export const engine: Engine<Shape> = {
   migrateSave: (state) => continueRetired(game, state as GameState),
   variants: VARIANTS,
   newRun: (setup, profile) => newRun(game, { seed: seed(setup.seed >>> 0), difficulty: setup.difficulty, profile, ...(setup.variant === null ? {} : { tuning: setup.variant }) }),
+  // Doors into the night, by address: `?start=krampus-list` (../content/doors.ts).
+  starts: doors(game),
   variantOf: (state) => state.run.tuning ?? null,
   observe: (state) => ({ ...observe(played(state), state), tries: triesOf(state), counts: countsOf(state), ahead: ahead(played(state), state).map((t) => ({ turn: t.turn, foes: Object.fromEntries(t.foes) })), away: away(played(state), state), ...carriedOf(state), ...ruleOf(state), ...lastOf(state) }) as Observation,
   // END TURN is offered with nothing spent. Spending cards as a turn ends is a mechanic of the chassis's first game, for

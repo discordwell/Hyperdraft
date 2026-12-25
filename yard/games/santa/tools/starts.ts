@@ -10,19 +10,20 @@ import { Worker, isMainThread, parentPort, workerData } from "node:worker_thread
 import type { GameState } from "../../../packages/core/src/index.ts";
 import { bossCase, deckCards, enemyDef, legalAction, newRun, observe, seed, step, LAST_STOP } from "../../../packages/core/src/index.ts";
 import { SKILLS, makeBot, parseFlags, publicModel, splitFlags } from "../../../packages/sim/src/index.ts";
-import type { Start } from "../content/doors.ts";
+import { open, type Start } from "../content/doors.ts";
 import { game } from "../content/index.ts";
 import { nightOf } from "../content/night.ts";
 
 /** The doors that are not a boss: three of the last fight by what he has with him, and the first page of the later acts. */
 const LAST: Readonly<Record<string, string>> = { krampus_list: "krampus-list", krampus_basket: "krampus-basket", krampus_chain: "krampus-chain" };
-type Came = { readonly door: string; readonly start: Start; readonly won: boolean };
+const REINDEER = game.content.firstChoice!.relics!.map(String);
+type Came = { readonly door: string; readonly start: Start };
 type Given = { readonly runs: number; readonly seconds: number; readonly from: number; readonly next: SharedArrayBuffer };
 
 // ---- one run ------------------------------------------------------------------------------------------------------------
 
-/** The door of the act's boss: its first foe's name as the page has it. */
-const doorOf = (fight: string): string => LAST[fight] ?? enemyDef(game.content, game.content.cases[fight as never]!.enemies[0]!.enemy).name.replace(/,.*/, "").toLowerCase().replaceAll(" ", "-");
+/** The door of the act's boss, by its name on the page: it stands last among those that are with it. */
+const doorOf = (fight: string): string => LAST[fight] ?? enemyDef(game.content, game.content.cases[fight as never]!.enemies.at(-1)!.enemy).name.replace(/,.*/, "").toLowerCase().replaceAll(" ", "-");
 
 function had(state: GameState, boss: string | null): Start {
   const { run } = state, night = nightOf(run)!, cards = deckCards(run).filter((c) => c.lifetime === "run"), said = (c: (typeof cards)[number]): string => `${c.card}${c.tier > 0 ? "+" : ""}`;
@@ -39,24 +40,45 @@ function had(state: GameState, boss: string | null): Start {
 }
 
 const CAP = 6_000;
-function plays(n: number): readonly Came[] {
-  const bot = makeBot(game, parseFlags(splitFlags(SKILLS.expert.flags)).spec), came: Omit<Came, "won">[] = [];
+/** From here to the end or to the last house, and what it had with it at every door it came to. */
+function goesOn(from: GameState, n: number): { readonly came: readonly Came[]; readonly there: boolean } {
+  const bot = makeBot(game, parseFlags(splitFlags(SKILLS.expert.flags)).spec), came: Came[] = [];
   bot.reset();
-  let state = newRun(game, { seed: seed(n), difficulty: "regular" }), act = 1;
+  let state = from, { act } = from.run;
   for (let i = 0; i < CAP && state.screen.screen !== "over"; i++) {
     const { run } = state;
     if (run.act !== act && state.screen.screen === "board") {
       act = run.act;
       if (act === 2 || act === 3) came.push({ door: `act-${act}`, start: had(state, null) });
     }
-    const does = legalAction(game, state, bot.decide(observe(game, state), publicModel(game, state)).key)!.action;
-    if (does.t === "travel" && run.map!.stops.find((s) => s.id === does.stop)!.kind === LAST_STOP) { const boss = bossCase(game, run); came.push({ door: doorOf(boss), start: had(state, boss) }); }
+    const seen = observe(game, state), front = seen.legal.filter((l) => l.action.t === "takeRelic" && REINDEER.includes(l.action.relic));
+    // Which reindeer is a matter of taste: every one of them gets its turn.
+    const does = front.length > 0 ? front[n % front.length]!.action : legalAction(game, state, bot.decide(seen, publicModel(game, state)).key)!.action;
+    if (does.t === "travel" && run.map!.stops.find((s) => s.id === does.stop)!.kind === LAST_STOP) {
+      const boss = bossCase(game, run), door = doorOf(boss);
+      came.push({ door, start: had(state, boss) });
+      if (LAST[boss] !== undefined) return { came, there: true };
+    }
     const r = step(game, state, does);
     if (!r.ok) throw new Error(`run ${n}: ${JSON.stringify(does)} is refused`);
     state = r.state;
   }
-  const won = state.screen.screen === "over" && state.screen.result === "won";
-  return came.map((c) => ({ ...c, won }));
+  return { came, there: false };
+}
+
+/** Few come to the last house. One that ends in a later act begins that act again as it came to it, on another map, so often. */
+const AGAIN = 6;
+function plays(n: number): readonly Came[] {
+  const all: Came[] = [];
+  let state = newRun(game, { seed: seed(n), difficulty: "regular" }), began: Start | null = null;
+  for (let again = 1; again <= AGAIN; again++) {
+    const { came, there } = goesOn(state, n);
+    all.push(...came);
+    began = came.findLast((c) => c.door === "act-2" || c.door === "act-3")?.start ?? began;
+    if (there || began === null) break;
+    state = open(game, { ...began, seed: n + 10_000 * again });
+  }
+  return all;
 }
 
 // ---- one of them for each door --------------------------------------------------------------------------------------------
@@ -64,8 +86,6 @@ function plays(n: number): readonly Came[] {
 const RARE: Readonly<Record<string, number>> = { common: 1, uncommon: 2, rare: 3 };
 /** How much there is to see in a deck: every kind of card once, the rarer the more, and what is improved. */
 const toSee = (s: Start): number => [...new Set(s.deck)].reduce((n, c) => n + (RARE[game.content.cards[c.replace("+", "") as never]?.rarity ?? ""] ?? 0) + (c.endsWith("+") ? 0.5 : 0), 0);
-const REINDEER = game.content.firstChoice!.relics!.map(String);
-
 /** Neither the best nor the worst: of those that came there with a middling night left, the one with most to see; another run and another reindeer than the doors before it, where there is one. */
 function picks(all: readonly Came[]): Readonly<Record<string, Start>> {
   const out: Record<string, Start> = {}, runs = new Set<number>(), led = new Map<string, number>();
@@ -110,7 +130,6 @@ if (isMainThread) {
     w.on("message", (came: readonly Came[]) => all.push(...came)).once("error", bad).once("exit", () => good());
   })));
   if (!v.again) writeFileSync(new URL("came.json", kept), JSON.stringify(all));
-  console.log(`${new Set(all.map((c) => c.start.seed)).size} runs came past the first door, ${new Set(all.filter((c) => c.won).map((c) => c.start.seed)).size} of them won`);
   writeFileSync(new URL("../content/starts.ts", import.meta.url), file(picks(all)));
 } else {
   const g = workerData as Given, next = new Int32Array(g.next), until = performance.now() + g.seconds * 1000;
