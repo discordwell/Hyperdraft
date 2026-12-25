@@ -1,14 +1,14 @@
 {
- "commit": "78a214e1cbf541e9f74cd6657a60a844f0942fae",
+ "commit": "16b7d6e238a5bbf76ace0769e0144585716373d6",
  "art": "art-runs/yard-beast/final/gloss",
  "note": "Early access, still being tuned",
  "yes": {
   "said": "We really should keep the site updated to the latest stable build!",
   "at": "2026-12-20T18:10:00Z"
  },
- "moved": "2026-12-24T23:52:50Z",
+ "moved": "2026-12-25T00:31:16Z",
  "news": {
-  "said": "The Beast is furry now",
-  "at": "2026-12-24T23:52:50Z"
+  "said": "Quick on slow computers",
+  "at": "2026-12-25T00:31:16Z"
  }
 }
