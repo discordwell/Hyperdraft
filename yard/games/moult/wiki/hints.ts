@@ -108,7 +108,7 @@ export const hints: Hints = {
     "Running out of Shell while limbs are missing. With no Shell you cannot moult, and without a moult the limbs do not grow back. Save a card that gives Shell for the next turn.",
     `Feeding a foe and then moulting. ${card("chew")} and ${card("worry")} keep a foe busy for the turn, but when it smells a moult it comes for you after all. Moult first, then feed it.`,
     "Hitting a foe before reading its rule. Some answer a hit at once, in the middle of your turn. Read what stands on a new foe before your first attack.",
-    `Drawing a fight out behind your Shell. From turn ${DRAGS.from} on every foe gains Might each turn, and in a boss fight from turn ${DRAGS.boss} on. On Hard the ordinary and the hard fights of the third act drag on sooner.`,
+    `Drawing a fight out behind your Shell. From turn ${DRAGS.from} on every foe gains Might each turn, and in a boss fight from turn ${DRAGS.boss} on. On Hard the fights of the third act drag on sooner, and Loy keeps that Might from one shell to the next.`,
     "Upgrading a card at the last rest while badly hurt. The boss is the next stop, and those who lose the last fight walk into it with less health than those who win it.",
   ],
 

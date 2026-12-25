@@ -29,6 +29,13 @@ export function Glyph(props: { readonly name: string; readonly size?: number; re
   );
 }
 
+/** The most one can have of a thing: its glyph small in the outline of a large one, room for more of it (theme/css.ts draws the outline). Nothing where the table lacks it. */
+export function MostGlyph(props: { readonly name: string; readonly size: number }) {
+  const glyph = useStore().game.glyphs[props.name];
+  if (glyph === undefined) return null;
+  return <svg width={props.size} height={props.size} viewBox="0 0 24 24" role="presentation" data-glyph={props.name} data-most="" style={{ verticalAlign: "middle", flex: "none", overflow: "visible" }} dangerouslySetInnerHTML={{ __html: `<g>${glyph.svg}</g><g transform="translate(5.8 5.8) scale(0.52)">${glyph.svg}</g>` }} />;
+}
+
 /** A glyph's title as the game names it, or the name itself. */
 export function useGlyphTitle(name: string): string {
   return useStore().game.glyphs[name]?.title ?? name;
