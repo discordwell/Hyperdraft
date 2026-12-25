@@ -395,7 +395,7 @@ export class Store<G extends GameShape> {
    * count). A run under one of the game's deals is the game as it is, and counts.
    */
   private counts(variant: string | null): boolean {
-    return this.deps.uncounted !== true && this.pageVariant === null && (this.inTuning || variant === null || variant === this.defaultVariant() || this.dealNamed(variant) !== null);
+    return this.deps.uncounted !== true && this.pageVariant === null && (this.inTuning || this.game.startsUnder !== undefined || variant === null || variant === this.defaultVariant() || this.dealNamed(variant) !== null);
   }
 
   /** Counts a run, over what is stored now: another tab may have counted one since this page read it. */
@@ -1404,6 +1404,15 @@ export class Store<G extends GameShape> {
 
   /** The tuning a run with no deal plays: the new-run page's choice. */
   withoutDeal(): string | null {
+    return this.grown() ?? this.oldChoice();
+  }
+
+  /** What the game says a run plays by the runs before it (game.ts `startsUnder`); null where it does not say, or the page names one. */
+  private grown(): string | null {
+    return this.pageVariant === null ? this.knownVariant(this.game.startsUnder?.(this.past)) : null;
+  }
+
+  private oldChoice(): string | null {
     return this.dealNamed(this.variantChoice) === null ? this.variantChoice : this.defaultVariant();
   }
 
@@ -1572,7 +1581,7 @@ export class Store<G extends GameShape> {
     const mode = opts.mode ?? "run";
     this.passing = false;
     this.lift();
-    const variant = this.knownVariant(opts.variant) ?? this.variantChoice;
+    const asked = this.knownVariant(opts.variant), variant = (this.dealNamed(asked) === null && mode === "run" ? this.grown() : null) ?? asked ?? this.variantChoice;
     const gone = mode === "run" ? this.leaving() : null;
     const profile = gone?.left(this.profileNow()) ?? this.profileNow();
     if (gone?.counts === true) this.remember({ won: false, difficulty: gone.difficulty, where: this.said(gone.obs, null).where, by: null, left: true });

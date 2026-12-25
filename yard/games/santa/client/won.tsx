@@ -3,6 +3,7 @@
 
 import { useEffect, useMemo, useSyncExternalStore } from "react";
 import type { Observation } from "../../../packages/core/src/index.ts";
+import type { Past } from "../../../packages/shell/src/session/past.ts";
 import { say, wakes } from "./audio.ts";
 import type { Size } from "./ink.tsx";
 import { Page } from "./ink.tsx";
@@ -24,6 +25,8 @@ function go(o: Observation, step: Step): void {
   wakes(step === "on" || step === "types" || step === "page");
   for (const f of heard) f();
 }
+/** How many nights this browser has won, on either difficulty: so many lines more has his list (content/levels.ts). */
+export const nightsWon = ({ streaks }: Past): number => streaks.regular.wins + streaks.hard.wins;
 /** Where the end of a night stands; `page` for everything but a night just won. */
 export function useWon(o: Observation | null): Step {
   const { end, step } = useSyncExternalStore(hear, read, read);

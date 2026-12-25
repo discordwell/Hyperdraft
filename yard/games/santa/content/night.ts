@@ -38,6 +38,8 @@ export type Last =
   | { readonly way: "list"; readonly names: readonly CardUid[]; readonly struck: readonly CardUid[]; readonly paid: number }
   | { readonly way: "basket"; readonly things: readonly InBasket[]; readonly out: number }
   | { readonly way: "chain"; readonly links: number };
+/** The second of them that he has with him after five nights won (krampus.ts `SECOND`). */
+export type Also = Exclude<Last, { readonly way: "basket" }>;
 /** What hangs at the other end of a drawer's cord. */
 export type Cord = "nothing" | "next" | "you" | "limit";
 
@@ -68,7 +70,7 @@ export type Fight = {
   /** Act 3's (red.ts); the Block the card being played has given him so far; and the card that dealt the last blow there was. */
   readonly red?: Red; readonly gained?: number; readonly ended?: CardUid;
   /** The last fight's alone: what he has, and who has given a present back by now (developers.ts, by id). */
-  readonly last?: Last;
+  readonly last?: Last; readonly also?: Also;
   readonly back?: readonly string[];
 };
 /**

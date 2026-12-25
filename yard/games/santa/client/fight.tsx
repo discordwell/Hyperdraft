@@ -230,7 +230,7 @@ function Table(props: Props & { readonly dress?: Dress | null; readonly o: Obser
             <BehindItem o={o} />
           </>
         }
-        variant={o.run.tuning?.name ?? null}
+        variant={null}
       />
       <InPlay faces={enc.habits.map((h) => faceOf(h))} fired={m.fired} phone={phone} zone="inPlay" style={{ position: "absolute", left: l.stage.x + 16, top: l.stage.y + 16, maxWidth: l.stage.w / 2 }} />
       {last !== null && <LastParts o={o} l={l} enemies={enemies} mech={choice === null ? mech : () => null} phone={phone} />}

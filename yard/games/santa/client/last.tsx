@@ -54,8 +54,8 @@ function Count({ n, x, y }: { readonly n: number; readonly x: number; readonly y
 /** What is read out stands on the card itself, wherever the hand shows it: a strip of his list over its picture. */
 const struckOn = (names: readonly number[]): string => `${names.map((uid) => `[data-zone="hand"] [data-card-uid="${uid}"]::after`).join(", ")} { content: "×2"; position: absolute; right: -5px; top: 30%; padding: 1px 9px 2px 24px; font: 800 27px/1 var(--font-display); color: ${c("red")}; background: linear-gradient(${c("grey")} 0 0) 7px 32% / 12px 2.5px no-repeat, linear-gradient(${c("grey")} 0 0) 7px 55% / 9px 2.5px no-repeat, linear-gradient(${c("grey")} 0 0) 7px 78% / 11px 2.5px no-repeat, ${c("snow")}; border: 2.5px solid ${c("ink")}; box-shadow: 3px 4px 0 ${c("ink")}; transform: rotate(-5deg); pointer-events: none; z-index: 3; }`;
 
-function List({ last, name, box, phone }: { readonly last: Last; readonly name: (uid: number) => string; readonly box: Rect; readonly phone: boolean }) {
-  const most = phone ? 2 : 8, off = last.struck.slice(phone ? 2 : -3), on = last.names.slice(off.length - most), more = last.names.length - on.length, shown = [...off.map((uid) => ({ uid, struck: true })), ...on.map((uid) => ({ uid, struck: false }))];
+function List({ last, name, box, phone, most }: { readonly last: Last; readonly name: (uid: number) => string; readonly box: Rect; readonly phone: boolean; readonly most: number }) {
+  const off = most < 8 ? [] : last.struck.slice(-3), on = last.names.slice(off.length - most), more = last.names.length - on.length, shown = [...off.map((uid) => ({ uid, struck: true })), ...on.map((uid) => ({ uid, struck: false }))];
   const tip = useTip({ title: `${last.names.length} on his list`, line: `They use twice as much of your limit. Play one all the same and it is struck off for good, and the next reset gives 2 more. On the dry turn he hits once for every name still on it.${phone && last.names.length > 0 ? ` ${last.names.map(name).join(", ")}.` : ""}` });
   return (
     <div {...tip} data-region="his-list" style={{ position: "absolute", left: box.x, top: box.y, width: box.w, boxSizing: "border-box", padding: phone ? "2px 6px 5px" : "8px 12px 14px", background: c("snow"), color: c("ink"), border: `3px solid ${c("ink")}`, borderTopWidth: 6, boxShadow: `4px 5px 0 ${c("ink")}`, transform: "rotate(-1.4deg)" }}>
@@ -111,7 +111,7 @@ function Links({ n, r }: { readonly n: number; readonly r: number }) {
 
 /** In the row of the limit, in place of the clock that makes it whole: with the chain round it, and what it gives the next three times. */
 export function LastClock({ last, turn, resetsIn, h }: { readonly last: Last; readonly turn: number; readonly resetsIn: number; readonly h: number }) {
-  const [next, then, after] = last.gives, when = resetsIn <= 1 ? "next turn" : `in ${resetsIn} turns`, chain = last.way === "chain", size = h * (chain ? 0.98 : 0.94);
+  const [next, then, after] = last.gives, when = resetsIn <= 1 ? "next turn" : `in ${resetsIn} turns`, chain = last.has.includes("chain"), size = h * (chain ? 0.98 : 0.94);
   const tip = useTip({ title: `The clock gives ${next} ${when}`, line: `He is sitting on it. After that it gives ${then}, then ${after}.${chain ? ` ${last.links} ${last.links === 1 ? "link holds" : "links hold"} back 1 each: every blow that hits him breaks one, and a present breaks them all.` : ""} A present is whole every time.` });
   return (
     <span {...tip} data-region="last-clock" role="img" aria-label={`The clock gives ${next} ${when}, then ${then}, then ${after}`} className="row" style={{ gap: h * 0.2, alignItems: "center", flexWrap: "nowrap", color: c("snow"), ...(chain ? { marginLeft: h * 0.3 } : {}) }}>
@@ -142,8 +142,8 @@ export function LastParts(props: { readonly o: Observation; readonly l: Layout; 
       <style>{CSS}{last.names.length > 0 ? struckOn(last.names) : ""}</style>
       {last.gave.map((id, i) => lights[i] !== undefined && <Window key={id} who={id} at={lights[i]} actionKey={mech(`light:${id}`)} spent={last.back.includes(id)} />)}
       {!phone && <Count n={last.gave.length - last.back.length} x={l.window.x + 14} y={l.window.y + 8} />}
-      {last.way === "list" && <List last={last} name={name} box={paper} phone={phone} />}
-      {basket !== undefined && last.way === "basket" && <Heap last={last} name={name} x={mid + wide / 2 + (phone ? 62 : 138)} foot={basket.feet.y - (phone ? 64 : 190)} phone={phone} />}
+      {last.has.includes("list") && <List last={last} name={name} box={paper} phone={phone} most={phone ? 2 : last.has.includes("basket") ? 4 : 8} />}
+      {basket !== undefined && <Heap last={last} name={name} x={mid + wide / 2 + (phone ? 62 : 138)} foot={basket.feet.y - (last.has.includes("list") ? (phone ? 4 : 24) : phone ? 64 : 190)} phone={phone} />}
     </>
   );
 }

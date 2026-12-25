@@ -13,6 +13,7 @@ import { GIVEN, forNow } from "./given.ts";
 import * as green from "./green.ts";
 import * as red from "./red.ts";
 import { LIMIT, own } from "./limit.ts";
+import { levels } from "./levels.ts";
 import { LAST_ACT } from "./night.ts";
 import { REINDEER, RELICS } from "./relics.ts";
 
@@ -93,4 +94,4 @@ const content: Content = {
   },
 };
 
-export const game: Game = { content, anyBuild: true, rules: { ...rules, mechanics: { defining: own as unknown as Mechanic } }, statuses, words };
+export const game: Game = { content, anyBuild: true, tunings: levels(content), rules: { ...rules, mechanics: { defining: own as unknown as Mechanic } }, statuses, words };

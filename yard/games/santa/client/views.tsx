@@ -70,7 +70,8 @@ export function Bar(props: Dressed) {
           <BehindItem o={o} />
         </>
       }
-      variant={o.run.tuning?.name ?? null}
+      // Which lines his list has stands on the title (ridge.tsx); the shell would call it a tuning here.
+      variant={null}
     />
   );
 }
