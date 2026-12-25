@@ -8,6 +8,7 @@
 
 import type { CardUid } from "@yard/core";
 import type { CSSProperties } from "react";
+import { useEffect, useSyncExternalStore } from "react";
 import { useSnap, useStore } from "../shared/app/context.tsx";
 import { useInputKind } from "../shared/app/input.ts";
 import { keyOf } from "../shared/app/legal.ts";
@@ -29,6 +30,7 @@ import { askedOf, pickingOf, reachedBy } from "./asked.ts";
 import { dragOf, pressCard, startPress } from "./drag.ts";
 import { drinkMarks, drinkSaid } from "./drink-marks.ts";
 import { guideMarks } from "./guide.ts";
+import { KEEPS_MS, handPlaces } from "./hand-places.ts";
 import { Cuffs, Reach, pullsOf } from "./Hand.tsx";
 import { SlotNo, slotKey } from "./HandCard.tsx";
 import type { HandTag } from "./Holds.tsx";
@@ -56,7 +58,20 @@ export function PhoneHand(props: { readonly m: EncounterModel }) {
   const spendable = store.spendable();
   const veiled = m.live && m.enc.pending?.choice === "scryPlace";
   const area = m.layout.hand;
-  const veil = useVeil(m, m.layout.handCards);
+  const places = handPlaces(store);
+  useSyncExternalStore(places.subscribe, places.slides, places.slides);
+  const laid = places.of(m);
+  const spots = m.hand.map((h) => laid.get(h.uid as CardUid));
+  const open = places.isOpen();
+  const drag = dragOf(store);
+  // While a card is up or in his hand the row waits on.
+  const busy = snap.selected !== null || drag.get() !== null;
+  useEffect(() => {
+    if (!open || busy) return;
+    const t = setInterval(() => drag.busy() || places.closes(), KEEPS_MS);
+    return () => clearInterval(t);
+  }, [open, busy, m.hand.length]);
+  const veil = useVeil(m, spots);
   const tags = handTags(m);
   const pulls = new Set(m.live ? pullsOf(m) : []);
   const selected = m.hand.findIndex((h) => h.uid === snap.selected && !h.staged);
@@ -64,7 +79,7 @@ export function PhoneHand(props: { readonly m: EncounterModel }) {
   const would = reachedBy(store.currentSession(), m, source);
   const asked = new Set(askedOf(m).map((c) => c.card as number));
   const foot = tabFoot(m.hand.flatMap((h, i) => {
-    const [r, face] = [m.layout.handCards[i], m.faceOf(h.uid)];
+    const [r, face] = [spots[i], m.faceOf(h.uid)];
     return r === undefined || face === null ? [] : [{ w: r.w, symbols: tabSymbols(face, drinkMarks(m, face)), name: cardName(face) }];
   }));
   return (
@@ -72,14 +87,14 @@ export function PhoneHand(props: { readonly m: EncounterModel }) {
       <div data-region="hand" style={at(area, { pointerEvents: "none" })} />
       {veiled && <div {...veil} data-hand-veil="true" aria-hidden="true" style={at({ x: area.x, y: area.y - 4, w: area.w, h: area.h + 8 }, { zIndex: 20, background: "var(--ink)", opacity: 0.6 })} />}
       {m.hand.map((h, i) => {
-        const r = m.layout.handCards[i];
+        const r = spots[i];
         if (r === undefined) return null;
         return <PhoneTab key={h.uid} foot={foot} m={m} slot={h} index={i} rect={r} pulls={pulls.has(h.uid)} asked={asked.has(h.uid) ? "now" : would.has(h.uid) ? "would" : undefined} {...(tags.has(h.uid) ? { tag: tags.get(h.uid)! } : {})} />;
       })}
       {/* On the tabs' foot, clear of their names and symbols, and under a raised card. */}
-      <Cuffs m={m} rectOf={(_, i) => m.layout.handCards[i]} side={20} hangs={0.8} />
-      <Reach m={m} from={source} to={would} rectOf={(_, i) => m.layout.handCards[i]} side={24} hangs={0.18} />
-      {selected >= 0 && m.layout.handCards[selected] !== undefined && <RaisedFace m={m} slot={m.hand[selected]!} index={selected} tab={m.layout.handCards[selected]!} spendable={spendable.has(m.hand[selected]!.uid)} />}
+      <Cuffs m={m} rectOf={(_, i) => spots[i]} side={20} hangs={0.8} />
+      <Reach m={m} from={source} to={would} rectOf={(_, i) => spots[i]} side={24} hangs={0.18} />
+      {selected >= 0 && spots[selected] !== undefined && <RaisedFace m={m} slot={m.hand[selected]!} index={selected} tab={spots[selected]!} spendable={spendable.has(m.hand[selected]!.uid)} />}
     </>
   );
 }
