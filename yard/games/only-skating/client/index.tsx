@@ -39,7 +39,7 @@ import { lesson } from "./lesson.ts";
 import { nextPictures } from "./next.ts";
 import { sent } from "./sent.ts";
 import type { Shape } from "./shape.tsx";
-import { FORMS_LAID } from "./shape.tsx";
+import { FORMS_LAID, partyGlyph } from "./shape.tsx";
 import { skins } from "./skin.tsx";
 import { slice } from "./slice.tsx";
 import { faceOf, meantBy } from "./table.tsx";
@@ -157,7 +157,8 @@ const client: Omit<GameClient<Shape>, "views" | "frame"> = {
   art,
   glyphs,
   // UNDO: where each page of a run stood, and the strips its list is of (way-back.tsx).
-  stopGlyphs: () => mapGlyphs(),
+  // On our own map whoever waits in the undercity stands there; a page that draws signs alone has the undercity's own, as the plan page has (wiki/plan.ts).
+  stopGlyphs: () => ({ ...mapGlyphs(), door: partyGlyph("undercity"), under: partyGlyph("undercity") }),
   stood,
   wayBack: { Line: WayStrip, ...WAY },
   slice,
