@@ -12,7 +12,7 @@ import { browserWorld } from "./audio/player.ts";
 import { readBuild } from "./app/build.ts";
 import { PartsContext, StoreContext } from "./app/context.tsx";
 import type { StoryLeft } from "./app/early.ts";
-import { beginsRun, doLeft, giveOver, leftBuild, leftPictures, leftStills, takeEarly } from "./app/early.ts";
+import { beginsRun, doLeft, giveOver, leftBuild, leftContext, leftPictures, leftStills, takeEarly } from "./app/early.ts";
 import { trackInput } from "./app/input.ts";
 import type { Later } from "./app/later.ts";
 import { fetchBehind, holdUntil } from "./app/later.ts";
@@ -223,7 +223,8 @@ const ready = hooks ? faces : Promise.race([faces, new Promise<void>((on) => set
 // Before the sound, which follows the page as the turn draws it.
 const atOnce = installTurns(store, clock);
 // The game's sound, when its client gives a table the shell plays (audio/install.ts): nothing sounds before a press.
-const audio = installAudio(store, browserWorld(), windowPresses, pageShown, pageTouched);
+let ours = false;
+const audio = installAudio(store, browserWorld(leftContext), windowPresses, pageShown, pageTouched(() => ours));
 // What the title is drawn without, nearest first (app/later.ts); the wiki file comes after it, so a click on a thing
 // opens its page (LN496; ui/Tip.tsx). A page under test is ready once it has the parts.
 // Regression (2026-12-21): the file was asked for when an explanation was first held, so until then a click on a foe, a
@@ -337,6 +338,7 @@ const takeOver = (page: HTMLElement): void => {
   );
   // Each on the page the one before brought: a turn would have left the old one standing, and the next press found nothing.
   if (!inRun) doLeft(root, left, (press) => atOnce(() => flushSync(press)), focusQuietly);
+  ours = true;
   store.stay((then) => void requestAnimationFrame(then));
 };
 /** He is in the opening story already (app/early-story.ts): his run has begun, and its story is open on the page he is on. */
@@ -358,10 +360,10 @@ const still = () => quiet(() => (store.passing || store.waits || store.turning =
 // seconds later than it could.
 const clear = taken.then(() => Promise.race([still().then(() => ahead.first(() => storyAhead(store))), goneOn]));
 holdUntil(clear);
+// Before the pictures of the pages after it their small copies, which stand in for each until it is here.
+keepSmall(game.art.small, clear);
 void taken.then(() => {
   if (game.wiki?.frame !== undefined) followAddress((place) => wiki.open(place));
-  // Before the pictures of the pages after it their small copies, which stand in for each until it is here.
-  void clear.then(() => keepSmall(game.art.small));
   const pages = (soon: boolean): void => {
     wantPages();
     if (soon) game.wiki?.near?.();
