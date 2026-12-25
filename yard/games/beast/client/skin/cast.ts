@@ -556,8 +556,9 @@ export function makeCast(key: string, close = false, once = false, prints = fals
   if (trained !== null && foe !== null && hasFoe(foe)) {
     const him: Trained = trained, now = foeNow(foe), fits: Fits = FOES[foe], who = whoOf(key);
     unseen(him.stage);
+    him.rests?.();
     if (now !== null) wearing = now.wears(him, now.figure, fits, who);
-    const still = now === null ? foeStill(him, root, stillName(foe, who, fits.men), fits.shown === undefined) : null;
+    const still = now === null ? foeStill(him, root, stillName(foe, who, fits.men, kind), fits.shown === undefined) : null;
     wearing ??= still;
     waits = !small ? waitsForFoe(foe) : still === null ? {} : { comes: still.came };
   }
