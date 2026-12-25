@@ -850,7 +850,7 @@ export const AGAINST: Proofs = {
   },
   "headstart-heal": {
     says: "no",
-    shows: "The wine cellar closed at 40 HP: 45 (on Hard 43), or more with the Shoeshine Kit, and 40 with Head Start whatever else there is. With it a rest heals as ever, and Act 2 starts at full HP, or on Hard with its share of what was lost.",
+    shows: "The wine cellar closed at 40 HP: 45 (on Hard 43), or more with the Shoeshine Kit, and 40 with Head Start whatever else there is. With it a rest heals what one does on Regular, and Act 2 starts at full HP, or on Hard with its share of what was lost.",
     plays: [],
     pack: () => {
       const closed = (...ids: readonly string[]): number => ends(inside("wine_cellar", solving("jab", "jab", "jab"), { day: 5, hp: 40, relics: relics(...ids) }), ...SOLVE).run.hp;
