@@ -1,5 +1,5 @@
 // The run log reader (src/runlog-read.ts and beside it): a log is played again into the run it was written from, and what is
-// said of many runs is said of those that can bear it. The four defects of 2026-12-06 were found by a look at the owner's runs.
+// said of many runs is said of those that can bear it. The four defects of 2026-12-06 were found by a look at recorded runs.
 
 import { readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
