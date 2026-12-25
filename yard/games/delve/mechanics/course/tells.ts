@@ -4,7 +4,7 @@
 // is not said twice.
 
 import type { CardDef, CardUid, EncSim } from "../../../../packages/core/src/index.ts";
-import { caseDef, enemyDef, enemyMaxHp } from "../../../../packages/core/src/index.ts";
+import { caseDef, createLog, encSim, enemyDef, enemyMaxHp } from "../../../../packages/core/src/index.ts";
 import { KINGS } from "../../content/act3/foes.ts";
 import { RISE } from "../../content/statuses.ts";
 import { ALONE, wokenHere } from "../noise/index.ts";
@@ -34,10 +34,14 @@ const IN_ITS_LINE: ReadonlySet<SignKind> = new Set<SignKind>(["trodden", "hangs"
 /** What each foe does each time it lands on her, beside those that come as they are said. */
 const LANDS: ReadonlySet<SignKind> = new Set<SignKind>([...BLOWS, "snaps", "stretch"]);
 
-/** What the foes do to her things if she lays no card: her Work of what stands, then their turn. */
-function signsBare(es: EncSim): readonly FoeSign[] {
+/** Her Work with no card laid: what the foes do to her things in it and in their turn after it, and the course as it leaves it. */
+function bareWork(es: EncSim, c: CourseState): { readonly signs: readonly FoeSign[]; readonly then: CourseState } {
   const work = preview(es.game, es.state, "");
-  return work === null ? [] : turnSigns(work, foesTurn(es.game, es.state, "", work.after));
+  if (work === null) return { signs: [], then: c };
+  return {
+    signs: turnSigns(work, foesTurn(es.game, es.state, "", work.after)),
+    then: work.after.screen.screen === "encounter" ? courseOf(encSim({ game: es.game, state: work.after, log: createLog(false) })) : c,
+  };
 }
 
 const capital = (s: string): string => s.charAt(0).toUpperCase() + s.slice(1);
@@ -136,8 +140,12 @@ function onHand(es: EncSim, c: CourseState, v: CourseView): readonly string[] {
   ];
 }
 
-/** What stands on the blocks and beside them and has a rule or a number that its line does not say. */
-function onStanding(es: EncSim, c: CourseState, v: CourseView, data: (card: string) => CourseCardData): readonly string[] {
+/**
+ * What stands on the blocks and beside them and has a rule or a number that its line does not say. `then`: the course once her
+ * Work of what stands is done, for what a wall gives a card beside it goes by the walls that it leaves standing and by the
+ * level it raises them to.
+ */
+function onStanding(es: EncSim, c: CourseState, then: CourseState, v: CourseView, data: (card: string) => CourseCardData): readonly string[] {
   const out: (readonly [string, string])[] = [], t = courseTuning(es.game);
   for (const b of c.built) {
     const d = data(b.card), name = cardName(es, b.uid), beside = v.beside.find((x) => x.uid === b.uid);
@@ -146,8 +154,8 @@ function onStanding(es: EncSim, c: CourseState, v: CourseView, data: (card: stri
     if (b.dark === true) out.push([name, TAKEN_LIGHT]);
     if (d.kind === "spike" && (d.spike?.grows ?? 0) > 0) out.push([name, spikeLine(d.spike!.grows)]);
   }
-  const folds = foldsStanding(c, data).flatMap((uid) => c.built.filter((b) => b.uid === uid && onCourse(b)));
-  const gives = folds.flatMap((f) => data(f.card).ops.flatMap((op) => (op.op === "foldMend" ? [{ n: foldGives(op, c, data, t) * magnitudeAt(t, standingTier(f)), none: op.who === null }] : [])));
+  const folds = foldsStanding(then, data).flatMap((uid) => then.built.filter((b) => b.uid === uid && onCourse(b)));
+  const gives = folds.flatMap((f) => data(f.card).ops.flatMap((op) => (op.op === "foldMend" ? [{ n: foldGives(op, then, data, t) * magnitudeAt(t, standingTier(f)), none: op.who === null }] : [])));
   if (gives.length > 0) out.push(["", `${besideWalls(t.foldCopies === "add" ? gives.reduce((n, g) => n + g.n, 0) : Math.max(...gives.map((g) => g.n)), gives.every((g) => g.none))}.`]);
   return together(out);
 }
@@ -182,7 +190,7 @@ function whoGrows(es: EncSim): readonly string[] {
 /** All of it, while the fight waits on her row; nothing while a step runs or a choice is open. */
 export function tellsOf(es: EncSim, c: CourseState, v: CourseView): Tells | null {
   if (es.enc.outcome !== null || es.enc.pending !== null || es.enc.phase !== "player") return null;
-  const signs = signsBare(es), data = dataFn(es.game);
+  const { signs, then } = bareWork(es, c), data = dataFn(es.game);
   // One who is not in yet is named by nothing, as on the page.
   const names: Names = { foe: (uid) => foeListed(es.game, es.enc, uid) ?? "a foe", thing: (uid) => cardName(es, uid) };
   const told: readonly Sign[] = counted(each([...signsNow(v), ...signs], (s) => LANDS.has(s.kind))).filter((s) => !IN_ITS_LINE.has(s.kind));
@@ -193,7 +201,7 @@ export function tellsOf(es: EncSim, c: CourseState, v: CourseView): Tells | null
     ...whoFlees(es),
     ...whoGrows(es),
     ...whoComes(es, v),
-    ...onStanding(es, c, v, data),
+    ...onStanding(es, c, then, v, data),
     ...onHand(es, c, v),
   ];
   return { foes: Object.fromEntries(v.foes.flatMap((f) => ((on) => (on.length === 0 ? [] : [[f.uid, on] as const]))(onFoe(es, v, f, signs)))), lines };
