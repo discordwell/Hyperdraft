@@ -8,7 +8,7 @@ import { useEffect, useLayoutEffect, useRef, useState, type RefObject } from 're
 import { createPortal } from 'react-dom';
 import { Painting } from '../../kit';
 import type { Deck } from '../../types';
-import { isTurning } from '../../../turning';
+import { isUnseen } from '../../../turning';
 import { gamesHere } from '../../ahead';
 import { lastPicked } from '../../memory';
 import { ahead, say } from '../../audio';
@@ -377,7 +377,7 @@ export function DoorWindow({ you, foe, going = false }: { you: string; foe: stri
     Object.assign(x.canvas, { width: stone.width, height: stone.height });
     x.drawImage(sheet, 0, 0);
     night(sheet);
-    own.current?.toggleAttribute('data-late', !isTurning() && !document.querySelector('.t-cover:not([data-goes])'));
+    own.current?.toggleAttribute('data-late', !isUnseen());
   }, [stone]);
   const over = stands?.name;
   const sign: Job | null = over ? { what: 'words', text: NAME, mood: 'won', w: NAME_WIDE, h: Math.round((over.h / over.w) * NAME_WIDE), k: Math.round((over.w / NAME_WIDE) * SCREEN * stands.fine * 100) / 100 } : null, named = useBaked(sign), begins = stands ? beginsOf(own.current) : [];
