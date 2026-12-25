@@ -107,19 +107,9 @@ describe("the King in gold", () => {
     let f = foeFight([{ key: "kinggold" }], [], { len: 6, hard: true, lit: true, before: (es) => void (es.run.hp = es.run.maxHp = 999) });
     const numbers = [numberOf(f, f.s)], lost: number[] = [];
     for (let i = 0; i < 4; i++) { const turn = asShown(f); lost.push(turn.lost); f = nextTurn(f, turn.next, []); numbers.push(numberOf(f, f.s)); }
-    const n = (turn: number) => GOLD.starts[HARD] + (EACH * (GOLD.grows[HARD] ** turn - 1)) / (GOLD.grows[HARD] - 1);
+    const n = (turn: number) => GOLD.starts[HARD] + (EACH * (GOLD.grows ** turn - 1)) / (GOLD.grows - 1);
     expect(numbers).toEqual([0, 1, 2, 3, 4].map(n));
-    expect(lost).toEqual([0, n(1), n(2), 2 * n(3)]);
-  });
-
-  // As asked, 2026-12-24: "A first plate of 16. That a row without a small hit and without Guard loses on the third turn is right on Hard".
-  it("on Hard strikes for 72 past her walls on turn three, less each small hit, and on Regular for 24", () => {
-    const third = (hard: boolean, rows: readonly Parameters<typeof nextTurn>[2][]) => {
-      let f = foeFight([{ key: "kinggold" }], rows[0]!, { len: 6, hard, lit: true, before: (es) => void (es.run.hp = es.run.maxHp = 999) }), lost = 0;
-      for (const [i, row] of rows.entries()) { if (i > 0) f = nextTurn(f, f.s, row); const turn = asShown(f); lost = turn.lost; f = { ...f, s: turn.next }; }
-      return lost;
-    };
-    expect([third(true, [[], [], []]), third(true, [[], [], ["pick", "pick"]]), third(false, [[], [], []])]).toEqual([72, 62, 24]);
+    expect(lost).toEqual([n(0), n(1), n(2), 2 * n(3)]);
   });
 
   it("what would give him Rise puts as much on his number, so that his blow is never another", () => {
@@ -128,9 +118,13 @@ describe("the King in gold", () => {
     expect([numberOf(f, f.s), he(f.s).statuses[RISE] ?? 0, blowOf(f)]).toEqual([number, 0, number]);
   });
 
-  it("strikes nobody on his first turn, and the shield she carries takes his first blow", () => {
-    const first = (move: string, shield = false) => asShown(fight([], { foes: [{ key: "kinggold", move }], before: (es) => void (shield && es.run.flags.push(KIT.warmth)) })).lost;
-    expect([first("Put On the Gold"), first("First Blow"), first("First Blow", true)]).toEqual([0, 20, 0]);
+  // As asked, 2026-12-25: on Hard he strikes on turn one, with the number he wears before she lays a card; any small hit takes
+  // its amount off it, and a wall or Guard meets it.
+  it("strikes on turn one on Hard with the number he comes in with, less each small hit, a wall or Guard meets it and the shield she carries takes it, and on Regular strikes nobody", () => {
+    const comes = (row: Row, hard = true, shield = false) => foeFight([{ key: "kinggold" }], row, { len: 6, hard, lit: true, before: (es) => void (shield && es.run.flags.push(KIT.warmth)) });
+    const lost = (...as: Parameters<typeof comes>) => asShown(comes(...as)).lost, bare = comes([]), n = numberOf(bare, bare.s)!;
+    expect([lost([]), lost([{ stands: { kind: "wall", health: n } }]), lost([], true, true), lost([], false)]).toEqual([n, 0, 0, 0]);
+    for (const small of ["pick", "brace"] as const) expect(lost([small]), small).toBeLessThan(n);
   });
 
   it("his number and his blow are seen in the dark", () => {

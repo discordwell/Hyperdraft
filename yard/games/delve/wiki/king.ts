@@ -40,7 +40,7 @@ function goldTurns(): OwnPart {
   return {
     title: "Turn by turn",
     place: "moves",
-    lines: [`Each blow is as hard as the number he wears. Below it is the number he comes in with, ${GOLD.starts[0]}, or ${GOLD.starts[1]} on Hard.`, ...inOrder(GOLD_ID, (a) => `${a.name}: ${does(a)}.`)],
+    lines: [`Each blow is as hard as the number he wears. Below it is the number he comes in with, ${GOLD.starts[0]}, or ${GOLD.starts[1]} on Hard.`, ...inOrder(GOLD_ID, (a) => `${a.name}: ${does(a)}.${a.effect.length === 0 && a.hardEffect !== undefined ? " On Hard he strikes then already." : ""}`)],
   };
 }
 

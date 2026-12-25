@@ -4,7 +4,7 @@
 // makes his blow weaker and opens the way for the next one, whatever the number is, and nobody who hits him at all is ever
 // shut out: with one off for each hit, as he had it for a day, a deck of hits of 72 stood before a 75 and got in no more.
 //
-// After each of his moves he hangs more on, three times as much each time on Hard and twice as much on Regular. His health bar has notches: no hit takes him past the
+// After each of his moves he hangs more on, twice as much each time. His health bar has notches: no hit takes him past the
 // next one, and there his number is whole again (`FoeState.whole`), in her Work too. So he opens and closes, however hard
 // she hits: at 4000 health the strongest test player's packs had him down in 3 to 6 turns with hits of up to 1600.
 //
@@ -67,7 +67,8 @@ export const kinggold: Foe = {
   says: () => "A hit for less than the number on him comes off the number and does him no harm. He hits as hard as the number that is left. At each notch of his health he closes: his number is full again, and the rest of that hit is lost.",
   brief: () => "A hit for less than the number on him comes off the number and does him no harm, and he hits as hard as what is left.",
   more: [
-    `The number on his breastplate is ${GOLD.starts[0]} as he comes in, ${GOLD.starts[1]} on Hard. After each of his moves he hangs more plates on: ${GOLD.each[0]} the first time and twice as many each time after, on Hard ${GOLD.each[1]} and ${GOLD.grows[1]} times as many.`,
+    `The number on his breastplate is ${GOLD.starts[0]} as he comes in, ${GOLD.starts[1]} on Hard. After each of his moves he hangs more plates on: ${GOLD.each[0]} the first time, on Hard ${GOLD.each[1]}, and twice as many each time after.`,
+    "He strikes from turn two on, and on Hard on turn one already.",
     "A hit for as much as the number or more gets in whole, and the number stays as it is.",
     "Each hit counts by itself, with everything that makes it bigger in it, as Undermined does. So a card that hits three times may open him with the first two and get in with the third.",
     "Cracks count as one hit, all of them together, as his turn starts. So does what a wall strikes back, and a Hall Miner who falls on him.",
@@ -109,7 +110,7 @@ export const kinggold: Foe = {
     closes(x);
     const hung = Number(x.me.own?.["hung"] ?? 0);
     x.me.own = { ...x.me.own, hung: hung + 1 };
-    more(x, GOLD.each[on(x.hard)] * GOLD.grows[on(x.hard)] ** hung);
+    more(x, GOLD.each[on(x.hard)] * GOLD.grows ** hung);
     says(x, "gilds", { foe: x.foe });
   },
   // What his moves strike for in the content is his number as he comes in, once and twice by turns.

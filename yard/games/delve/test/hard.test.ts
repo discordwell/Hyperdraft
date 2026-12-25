@@ -47,7 +47,7 @@ const STONE = fightsIn("boss").find((f) => f.foes.includes("geode"))!;
 const lit = (on: Difficulty): number => LIT_MOST * onEither(LIT, on);
 const rings = (on: Difficulty, turn: number): number => Math.min(6, 2 * (turn - 1)) * onEither(RING, on);
 /** The number on the King's breastplate by a turn. The notches of his health, which put more on it, come when she brings them on. */
-const worn = (on: Difficulty, turn: number): number => onEither(GOLD.starts, on) + ((onEither(GOLD.grows, on) ** (turn - 1) - 1) / (onEither(GOLD.grows, on) - 1)) * onEither(GOLD.each, on);
+const worn = (on: Difficulty, turn: number): number => onEither(GOLD.starts, on) + ((GOLD.grows ** (turn - 1) - 1) / (GOLD.grows - 1)) * onEither(GOLD.each, on);
 /**
  * What a foe's counted move takes at its worst, by the number its move says and its Rise by then (the foes' round,
  * 2026-12-22): the row, the sack or the lifts it counts at the most they can be. A foe whose head counts and whose number
@@ -169,7 +169,7 @@ describe("Hard's foes", () => {
   // 2026-12-22, as asked: a few points off the Menders' hits, on Hard alone.
   const SOFTER = ["delve_tender", "delve_tender2"];
   /** Moves that strike on Hard alone (2026-12-24, as asked: the King's house has a foot down on turn one). */
-  const HARD_ALONE = ["The King: Come Nearer"];
+  const HARD_ALONE = ["The King: Come Nearer", "The King: Put On the Gold"];
   it("are Regular's or stronger: none has less health, and no move hits for less but the Menders'", () => {
     for (const e of ENEMIES) {
       expect(enemyMaxHp(game, run("hard"), e), e.name).toBeGreaterThanOrEqual(enemyMaxHp(game, run("regular"), e));

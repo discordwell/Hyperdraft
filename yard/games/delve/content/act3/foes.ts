@@ -151,16 +151,16 @@ export const stepOf = (hard: boolean, turn: number): number => Math.round(HOUSE.
 export const HOUSE_MOVES = { nears: "Come Nearer", step: "Step", kicks: "Kick" } as const;
 /**
  * The King in gold (mechanics/course/foes/kinggold.ts): his number as he comes in, what he hangs on after his first
- * move, how many times as much after each one since, and in how many `parts` his health bar is cut. Regular and Hard. So
- * with nothing taken off it his number on Hard is 8, 24, 72, 216, 648: his first blow, on turn two, is 24, and nobody
- * stands before the third turn's who takes nothing off and has no Guard. As asked, 2026-12-24: "Yes, on Hard only. A first
- * plate of 16. That a row without a small hit and without Guard loses on the third turn is right on Hard, as long as it
- * stands on the page a turn before" (client/signs.tsx `gilds`). With a first plate of 8 (8, 16, 40, 112, 328) he took 5
- * health a meeting, and none at all in 5 of 9. With twice as much each time
- * and his Two Blows on turn three, the strongest test player's packs lost no health to him in 16 fights of 18. On Regular
- * it is twice as much each time (6, 12, 24, 48, 96), since a pack that is not strong is not to meet two blows of 112 there.
+ * move, Regular and Hard, how many times as much after each one since, and in how many `parts` his health bar is cut.
+ * With nothing taken off it his number on Hard is 24, 40, 72, 136, 264, and he strikes with each of them from turn one on,
+ * as asked, 2026-12-25: "he starts higher and grows slower", and "on Hard he strikes on turn one with the 24 he comes in
+ * with". Tried and not taken: on the same 29 strong packs he let 18 off for nothing and ended 9 as he was (8, 24, 72, 216,
+ * 648, first blow on turn two), and lets 13 off and ends 12 like this. The blow on turn one costs little; the fights last
+ * longer, and that ends them. As asked, 2026-12-24: that a row without a small hit and without Guard loses on the third
+ * turn is right on Hard, as long as it stands on the page a turn before (client/signs.tsx `gilds`). On Regular it is 6, 12,
+ * 24, 48, 96, since a pack that is not strong is not to meet two blows of 112 there.
  */
-export const GOLD: { readonly [k in "hp" | "starts" | "each" | "grows"]: readonly [number, number] } & { readonly parts: number } = { hp: [1200, 2000], starts: [6, 8], each: [6, 16], grows: [2, 3], parts: 8 };
+export const GOLD: { readonly [k in "hp" | "starts" | "each"]: readonly [number, number] } & { readonly grows: number; readonly parts: number } = { hp: [1200, 2000], starts: [6, 24], each: [6, 16], grows: 2, parts: 8 };
 
 const CALL_THE_ROWS = "Call the Rows";
 /** His one move of two unlike hits: the first of them reaches past her walls. */
@@ -273,11 +273,12 @@ const FOES = {
     // While it lies, and then it gets up (2026-12-24, as asked; till then it lost that turn, and only got up).
     asides: [move(HOUSE_MOVES.kicks, "club", hit(HOUSE.step), { k: "mends", n: HOUSE.patch })],
   },
-  // The King in gold (2026-12-24). Every blow of his is as hard as the number on his breastplate, whatever is written here:
-  // no blow on turn one, and the shield she carries takes the first one.
+  // The King in gold (2026-12-24). Every blow of his is as hard as the number on his breastplate, whatever is written here.
+  // On Regular there is no blow on turn one; on Hard he strikes then already, with the number he comes in with (2026-12-25, as
+  // asked). The shield she carries takes the first one.
   kinggold: {
     name: "The King", hp: GOLD.hp, role: "boss",
-    opener: [move("Put On the Gold", null), move("First Blow", "fist", unless("warmth", hit(GOLD.starts)))],
+    opener: [move("Put On the Gold", "fist", unless("warmth", hit([0, GOLD.starts[1]]))), move("First Blow", "fist", unless("warmth", hit([GOLD.starts[0], 0])), hit([0, GOLD.starts[1]]))],
     moves: [move(GREAT_BLOW, "reach", reach(GOLD.starts)), move("Two Blows", "fist", hit(GOLD.starts, 2))],
   },
 } as const satisfies Record<Act3Key, Foe>;
@@ -317,8 +318,11 @@ function ops(parts: readonly Part[], on: Difficulty): Op[] {
         return [{ op: "mech", id: COURSE, ev: "mends", n: onEither(p.n, on) }];
       case "call":
         return [{ op: "summon", enemy: act3FoeId(p.foe), count: 1, upTo: p.upTo, before: true }];
-      case "kit":
-        return [{ op: "if", cond: holds(p.piece), then: ops(p.held, on), else: ops(p.not, on) }];
+      case "kit": {
+        // What is nothing either way is no part: the shield she carries has the King's first blow in gold to take on another turn on Hard.
+        const [held, not] = [ops(p.held, on), ops(p.not, on)];
+        return held.length + not.length === 0 ? [] : [{ op: "if", cond: holds(p.piece), then: held, else: not }];
+      }
     }
   });
 }
