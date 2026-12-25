@@ -11,7 +11,7 @@ import { FIGHTS, LEADS } from "./fights.ts";
 import { FOES } from "./foes.ts";
 import { GIVEN, forNow } from "./given.ts";
 import { LIMIT, own } from "./limit.ts";
-import { RELICS } from "./relics.ts";
+import { REINDEER, RELICS } from "./relics.ts";
 
 // ---- the map: eight rows and the last house -----------------------------------------------------------------------------
 
@@ -69,6 +69,8 @@ const content: Content = {
   cards: indexById([...CARDS, ...GIVEN, ...forNow(CARDS)]), relics: indexById(RELICS), enemies: indexById(FOES), cases: indexById(FIGHTS), leads: indexById(LEADS), people: {}, flags: {},
   acts: [{ act: 1, name: "The Old Houses", coldOpens: [caseId("first")], boss: { variants: [], fallback: caseId("legacy") }, others: { bosses: ["fireplace", "window"].map((c) => ({ variants: [], fallback: caseId(c) })) }, midpoint: leadId("midpoint"), elites: [leadId("elite")], pool: [leadId("pool")], street: [leadId("street")] }],
   starterDeck: ["fix", "fix", "fix", "fix", "dry", "dry", "dry", "dry", "refactor", "read"].map((k) => cardId(k)),
+  // Who goes in front is chosen before the first house.
+  firstChoice: { at: "start", relics: REINDEER },
   hardJunk: cardId("warning"),
   map: MAP,
   // His list, as it hangs over the roof on the first page: the whole story.

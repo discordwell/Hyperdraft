@@ -39,6 +39,12 @@ const ALL: readonly Kept[] = [
   theirs("mateo", "Rubber Stamp", 4, "After your next 3 fights you get all the cards. All of them, not fewer.", none, { fights: 3 }),
   theirs("zeynep", "Finished Jigsaw", 4, "In your next hard fight everything has 1 health left as you come in. The drawer there is empty.", none, { fights: 1, against: "elite" }),
 
+  // Who goes in front: one from the first step of the night, one more after each boss.
+  kept("boss", "haiku", "Haiku", 8, "Quick and light. Each turn the first card that uses 1 uses nothing."),
+  kept("boss", "sonnet", "Sonnet", 8, "Wastes nothing. What is left of your limit at a reset is added to the new one."),
+  kept("boss", "opus", "Opus", 9, "Strong and hungry. After each reset the first card that uses 3 or more works twice."),
+  kept("boss", "fable", "Fable", 7, "Knows how it goes on. At the end of each turn one card you choose stays in your hand."),
+
   kept("common", "mug", "Cold Coffee", 3, "You start each fight with 2 more cards.", each("encounterStart", [{ op: "draw", n: 2 }])),
   kept("common", "lanyard", "Old Lanyard", 3, "Your night is 8 minutes longer.", none, { maxHp: 8 }),
   kept("common", "duck", "Rubber Duck", 4, "Everything in your way starts each fight with 2 Exposed.", each("encounterStart", [{ op: "applyStatus", status: "exposed", stacks: 2, target: { sel: "allEnemies" } }])),
@@ -53,6 +59,8 @@ const ALL: readonly Kept[] = [
   kept("rare", "plant", "Plant Nobody Waters", 6, "On every dry turn 1 of your limit comes back, and you gain 5 Block.", on("dry", [{ op: "gainEnergy", n: 1 }, ...block(5)])),
 ];
 
+/** The four that pull the sleigh. */
+export const REINDEER = ALL.filter((r) => r.rarity === "boss").map((r) => r.id);
 export const RELICS: readonly RelicDef[] = ALL.map(({ worth: _, ...r }) => r);
 export const WORTH: Readonly<Record<string, number>> = Object.fromEntries(ALL.map((r) => [r.id, r.worth]));
 export const saysOf = (id: string): string => ALL.find((r) => r.id === id)!.says!;

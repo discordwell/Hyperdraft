@@ -24,11 +24,11 @@ const cardOf = (es: EncSim, uid: CardUid): string => es.run.deck[uid]?.card ?? "
 
 /** The limit is whole again: by the clock, less what was borrowed from it; or out of a present, which knows of no debt. */
 function whole(es: EncSim, by: "clock" | "present"): void {
-  const { owed, resets } = now(es), most = Math.max(0, by === "clock" ? things.givesAtFirst(es, LIMIT) - owed : LIMIT);
+  const { owed, resets } = now(es), most = Math.max(0, by === "clock" ? things.givesAtFirst(es, LIMIT) - owed : LIMIT), saved = things.savedFrom(es, by);
   set(es, { again: [], ...(by === "clock" ? { owed: 0, resets: resets + 1 } : {}) });
   emitMech(es, "limit", by === "clock" ? "reset" : "opened", most, () => (by === "clock" ? "The limit resets." : "A reset is opened."));
-  // The clock knows nothing of what is left: it is gone, and there is a new one.
-  const { energy } = es.enc.player, to = by === "clock" ? most : Math.max(most, energy);
+  // The clock knows nothing of what is left: it is gone, and there is a new one; but not with Sonnet in front.
+  const { energy } = es.enc.player, to = saved > 0 ? most + saved : by === "clock" ? most : Math.max(most, energy);
   if (to !== energy) changeEnergy(es, to - energy);
   things.forget(es, "reset");
 }
@@ -36,7 +36,7 @@ function whole(es: EncSim, by: "clock" | "present"): void {
 /** The clock goes on by a turn; the first turn of a fight is a full one. */
 function tick(es: EncSim): void {
   const { left } = now(es), fresh = es.enc.turn === 1 || left === 1;
-  set(es, { kept: {}, fresh, left: fresh ? WINDOW : left - 1 });
+  set(es, { kept: {}, holds: null, fresh, left: fresh ? WINDOW : left - 1 });
   things.forget(es, "turn");
   if (es.enc.turn === 1) things.opens(es);
   if (fresh) whole(es, "clock");
@@ -87,6 +87,7 @@ export const own: Mechanic<Fight, Night> = {
   },
   canPlay: (es, _, __, face) => (es.enc.player.energy > 0 && face.effect.some((o) => o.op === "mech" && o.id === "limit" && o.ev === "onlyEmpty") ? "Only once your limit is used up." : null),
   costLess: (es, s, card, face) => (s.again.includes(cardOf(es, card)) ? (typeof face.cost === "number" ? face.cost : 0) : things.less(es, face)),
+  playing: (es, s, card, cost, effect) => things.plays(es, card, cost, effect, s.again.includes(cardOf(es, card))),
   hitBonus: (es, _, __, by) => things.harder(es, by),
   afterHit: (es, _, hit) => things.hurt(es, hit.lost ?? 0),
   keepsUp: things.keepsUp,
@@ -94,7 +95,7 @@ export const own: Mechanic<Fight, Night> = {
   relicWorth: (g, relic) => { const its = g.content.relics[relic]?.passives; return its !== undefined && its.triggers.length + its.statics.length === 0 ? (WORTH[relic] ?? 0) : 0; },
   counter: (es, s, of) => COUNTED[of]?.(es, s) ?? 0,
   // A letter lies in the hand until it is thrown away, where a card would have come.
-  keepsHand: letters,
+  keepsHand: (es) => [...letters(es), ...things.stays(es)],
   draw: (es, s, chassis) => Math.max(0, chassis + s.more - letters(es).length),
   cardOp: {
     apply: (es, s, ev, n, at) => { if (ev === "owe") set(es, { owed: s.owed + n }); if (ev === "again") set(es, { again: [...s.again, cardOf(es, at.card)] }); if (ev === "later") later(es, at.target); },
@@ -102,12 +103,14 @@ export const own: Mechanic<Fight, Night> = {
   },
   enemyOp: words, foes, afterFoeHit: blow, foeFell: (es, _, foe) => fell(es, foe),
   acts: {
-    menu: () => [],
-    play: { is: () => true, menu: (es, s) => [...(s.sack > 0 ? ["open"] : []), ...clicks.menu(es)] },
-    problem: (es, s, payload) => (payload === "open" ? (s.sack > 0 ? null : "The sack is empty.") : (clicks.of(payload)?.problem(es, payload) ?? (clicks.of(payload) === undefined ? "There is nothing else to open." : null))),
-    name: (es, _, payload) => clicks.of(payload)?.name(es, payload) ?? "Open a present: the limit is whole, and a new hand",
-    read: (typed) => { const said = typed.trim().toLowerCase(); return said.startsWith("open") ? "open" : clicks.of(said) !== undefined ? said : null; },
+    menu: things.hold.menu,
+    // Which card stays is no play: whoever thinks a turn through has nothing to weigh in it until the turn is over.
+    play: { is: (payload) => !payload.startsWith("hold:"), menu: (es, s) => [...(s.sack > 0 ? ["open"] : []), ...clicks.menu(es)] },
+    problem: (es, s, payload) => (payload.startsWith("hold:") ? things.hold.problem(es, payload) : payload === "open" ? (s.sack > 0 ? null : "The sack is empty.") : (clicks.of(payload)?.problem(es, payload) ?? (clicks.of(payload) === undefined ? "There is nothing else to open." : null))),
+    name: (es, _, payload) => (payload.startsWith("hold:") ? things.hold.name(es, payload) : undefined) ?? clicks.of(payload)?.name(es, payload) ?? "Open a present: the limit is whole, and a new hand",
+    read: (typed) => { const said = typed.trim().toLowerCase(); return said.startsWith("open") ? "open" : said.startsWith("hold:") || clicks.of(said) !== undefined ? said : null; },
     apply: (es, s, payload) => {
+      if (payload.startsWith("hold:")) return things.hold.apply(es, payload);
       if (payload !== "open") return clicks.of(payload)!.apply(es, payload);
       set(es, { sack: s.sack - 1, opened: s.opened + 1 });
       dropLetters(es);
