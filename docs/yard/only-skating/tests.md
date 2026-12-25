@@ -190,7 +190,7 @@ would have met. After the colon stands the test that shows it; **class** means t
   count (12-22): client/asks.tsx
 - A sign's count that leaves a trick out or takes one too many: Locals Only (12-23), the Wrights' Shrine, the Plaza (12-24, 12-25): `crowd`,
   `place-sign`
-- A Style that promised a circle ended after one round (12-24): `pool-cards`, `c/stopped`
+- A Style that promised a circle ended after one round (12-24): `pool-cards`
 - Why the second Bailiff hits harder was said nowhere (12-23): `c/offer`
 - Somebody steps in out of nowhere, or a place's rule passes one by (12-23, 12-24): `arrives`, `no-part`
 - Energy gone next turn for falling: two gone, then four, and nothing on either button (12-24): `c/strip`, `c/ride-on`
@@ -227,7 +227,7 @@ would have met. After the colon stands the test that shows it; **class** means t
 - UNDO on the kerb under a picture did nothing (12-24); WALK ON lay over the hammock's own button (12-24): `c/undo-over`, `c/undo-up`
 - With an explanation open, a tap on LAND, RIDE ON or a card only shut it (12-24); a card dragged to the place drawn for it did nothing (12-24):
   `c/thumb`, `c/onto-board`
-- After a won run CONTINUE played the ending again (12-22): `c/look`
+- After a won run CONTINUE played the ending again (12-22): `c/title`
 - Every way out of a room killed her: only the pots were left to land on (12-23): `spots`
 
 ### The game stopped
@@ -301,12 +301,12 @@ would have met. After the colon stands the test that shows it; **class** means t
 ### Seen on film
 
 - The page went on before he lay, she was hurt with no blow, a debt paid under the next Bailiff's words, a man stood up in another's body (12-23,
-  12-24): one test, that a fight's end waits till whoever fell lies and that every loss of hers has a blow and a number: `c/beats`, `c/last-stand`,
-  `c/struck`. The rest of those three is looked at
+  12-24): one test, that a fight's end waits till whoever fell lies and that every loss of hers has a blow and a number: `c/beats`, `c/last-stand`.
+  The rest is looked at
 - Bodies: feet in the floor, a cloak through both legs, a hammer through a hood, a badge over a face (12-23, 12-24). No test: a film and a look. Every
-  card one pose, "nobody skates" (12-21), and the first hand there all at once (12-23) were seen the same way: `c/vigil`, `c/first-fight`. `c/bodies`,
-  `c/aboard`, `c/velvet-body`, `c/scuff`, `c/hung-scene`, `c/moved-parts`, `c/carried` keep nothing but that every figure has its clips and none
-  throws
+  card one pose, "nobody skates" (12-21), and the first hand there all at once (12-23) were seen the same way. `c/bodies` keeps
+  that every figure has its file, its clips and its joints, `c/vigil` that every fight has its place and everybody in it a figure, and `c/scuff` the one
+  ruling on her arms (2026-12-24)
 
 ## One test for a class
 
@@ -351,7 +351,7 @@ To be written:
   over words. It is the trunk's to add; till it is there, one test here over the kept fights and pages, on the boxes the page itself reckons with. In
   place of the geometry in the twenty-nine files above
 - **A fight's end waits for its end.** Door: the replay of the last landing, in every fight, at every speed: whoever fell lies, or she does, before
-  the page turns; every loss of hers has somebody's blow and a number. In place of `c/beats` (77 tests), `c/last-stand`, `c/struck`, `c/playback`
+  the page turns; every loss of hers has somebody's blow and a number. In place of `c/beats` (77 tests), `c/last-stand` (`c/struck` and `c/playback` are gone)
 
 ## Files that show nothing of this
 
@@ -366,11 +366,11 @@ takes one out reads it first, for a planted case may hide in it.
   `c/shape`, `c/wheels`, `c/sign-told`, `c/shut-out` (these four are gone)
 - **Of the graphics loop's frames**: `c/facts`, `c/frame-claims`, `c/frames` and `c/unclaimed` are gone. `c/pages` stays: every card there is, drawn in the
   hand, on the line and offered, and each claim it makes held to the step
-- **How it looks and sounds**: `c/fixer-r5p1`, `c/heard`, `c/pictures`
+- **How it looks and sounds**: `c/pictures` is gone; `c/heard` keeps that a fight asks only for sounds there are, `c/fixer-r5p1` which ending a run has
 - **Tools that wear a test's name**: `art/spans` (3 files) writes what each body reaches, the outlines and the drawings to files, for `measure.mjs`,
   which runs them. They stay
-- **Mostly one of these, with a case above that stays**: `acts` (1 case), `c/vigil` (1,362 lines), `c/hand` (1), `c/first-fight`; `c/looked`,
-  `c/fixer-r6` and `c/terms` are gone
+- **Mostly one of these, with a case above that stays**: `acts` (1 case), `c/hand` (1); `c/looked`, `c/fixer-r6`, `c/terms` and
+  `c/first-fight` are gone
 - `c/addresses` (9 lines) is the shell's rule asked of this game (ADDENDUM-470): it stays with the shell's own
 
 ## What the last hours added
