@@ -19,11 +19,12 @@ import type { CardView } from "../../../packages/core/src/index.ts";
 import { cardLabel } from "../../../packages/core/src/index.ts";
 import type { ActionKey, Size, ViewProps } from "../../../packages/shell/src/game.ts";
 import { WAY_BACK, saysAttrs } from "../../../packages/shell/src/page.ts";
+import { asText } from "../../../packages/shell/src/theme/text.ts";
 import { ActionButton, UiButton } from "../../../packages/shell/src/ui/Button.tsx";
 import { listArrows } from "../../../packages/shell/src/ui/CardList.tsx";
 import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
 import { Nugget, seamMetal } from "./bar.tsx";
-import { Card } from "./card.tsx";
+import { Card, Together } from "./card.tsx";
 import { swallowAgain, useOpenedByPress } from "../../../packages/shell/src/ui/click.ts";
 import { valueField } from "../../../packages/shell/src/ui/plate/PlateParts.tsx";
 import { TAKE_OUT } from "../../../packages/shell/src/ui/TakeOut.tsx";
@@ -346,7 +347,7 @@ export function NightKept(props: AsListed & { readonly kept: KeptCard; readonly 
         <span {...tip} {...{ [TAP_WHOLE]: "" }} role="img" aria-label={`${cardLabel(c)}. ${line}`} style={LISTED_IN}>
           {strip !== undefined ? (
             <Strip card={c} o={props.o.inner} alike={alike} dim>
-              <span data-words="rules" style={{ fontSize: 15, lineHeight: 1.2 }}>{why}</span>
+              <span data-words="rules" style={{ fontSize: asText(15), lineHeight: 1.2 }}>{why}</span>
             </Strip>
           ) : (
             <>
@@ -594,8 +595,10 @@ function NightList(props: { readonly picks: readonly RaisedCard[]; readonly kept
       <div className="row" style={{ gap: LIST.between, flexWrap: "nowrap", alignItems: "stretch", ...ON_SLAB, padding: LIST.pad, maxHeight: "100%", boxSizing: "border-box" }}>
         <div className="col" style={{ minHeight: 0, flex: "none", justifyContent: "center" }}>
           <div ref={list} data-zone="sit" onKeyDown={listArrows} style={{ display: "grid", gridTemplateColumns: `repeat(${cols}, ${LISTED.w}px)`, columnGap: LIST.gap, rowGap: all.some((p) => p.alike > 1) ? ALIKE_H + 4 : LIST.gap, padding: `6px 8px ${ALIKE_H + 2}px 14px`, minHeight: 0, overflowY: "auto", overflowX: "hidden" }}>
-            {picks.map((p) => listed(p.card, <NightPick pick={p} picked={p === held} o={o} send={props.send} />))}
-            {kept.map((k) => listed(k.card, <NightKept kept={k} o={o} />))}
+            <Together faces={all.map(({ card: c }) => ({ face: faceOf(c, c.uid as unknown as number, o.inner).face, ...LISTED }))}>
+              {picks.map((p) => listed(p.card, <NightPick pick={p} picked={p === held} o={o} send={props.send} />))}
+              {kept.map((k) => listed(k.card, <NightKept kept={k} o={o} />))}
+            </Together>
           </div>
           <ScrollMore list={list} name="night-list" bare />
         </div>

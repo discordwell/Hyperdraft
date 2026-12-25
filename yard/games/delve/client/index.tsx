@@ -28,6 +28,7 @@ import { mapGlyphs } from "./grid.tsx";
 import { rockComes } from "./offered.tsx";
 import type { Shape } from "./shape.tsx";
 import { GUARD_LINE } from "./shape.tsx";
+import { cardRead } from "./reckon.ts";
 import { voxel } from "./skin.tsx";
 import { PLUS_CSS } from "./card.tsx";
 import { TYPE_CSS } from "./typefaces.ts";
@@ -132,7 +133,7 @@ if (typeof document !== "undefined") {
 }
 
 /** The skin with the game's own rules: the letters', the blocks' look, and the lantern by the title's name. They are the skin's, for the page has its sheet before its script (2026-12-23: the title's buttons and their words moved by 2 px as it came). */
-const dressed = { ...voxel, sheet: TYPE_CSS + PLUS_CSS + blockCss() + lanternCss() };
+const dressed = { ...voxel, card: { ...voxel.card, ...cardRead }, sheet: TYPE_CSS + PLUS_CSS + blockCss() + lanternCss() };
 
 export default defineGame<Shape>({
   id,

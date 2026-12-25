@@ -35,7 +35,8 @@ import { cardText, doesText, levelName, timesWord } from "../mechanics/course/wo
 import type { Grows } from "../mechanics/course/words.ts";
 import { raisesFrom } from "../mechanics/course/forge.ts";
 import { wordsNow } from "./face-words.ts";
-import { NAMED_PX, pinnedOf } from "./skin.tsx";
+import { pinnedOf } from "./pins.ts";
+import { NAMED_PX } from "./skin.tsx";
 import { DIGIT_EM } from "./type.ts";
 import { KEEP, faceTiers, hitsMore, keepsakeId, keptData } from "../mechanics/course/keepsakes.ts";
 import { COURSE_TUNING, courseTuning } from "../mechanics/course/tuning.ts";
