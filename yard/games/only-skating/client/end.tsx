@@ -125,7 +125,8 @@ function Dark(props: { readonly at: Laid; readonly box: DesignBox; readonly now:
       came.current = far;
       const go = (a: number, b: number): number => a + (b - a) * far, near = w / go(was.w, part.w);
       for (const el of [canvas.current, alone.current]) if (el !== null) el.style.transform = `translate(${(part.x - go(was.x, part.x)) * near}px, ${(part.y - go(was.y, part.y)) * near}px) scale(${near / k})`;
-      if (alone.current !== null) alone.current.style.opacity = String(1 - far);
+      // As the one dark goes the other comes, and both together are as dark as either.
+      if (canvas.current !== null && alone.current !== null) (alone.current.style.opacity = String(1 - far)), (canvas.current.style.opacity = String(far / (1 - DARKENS.to * (1 - far))));
       const now = comes && his !== null ? (store.stageApi?.drawnAt?.(his.who)?.strays ?? 0) * k : 0;
       if (Math.abs(now - off) < 0.5) return;
       off = now;
