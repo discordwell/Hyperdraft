@@ -203,10 +203,15 @@ export function EncounterScreen(props: { readonly frame: Frame }) {
       <CaseBand m={m} preview={steps} laidThen={laidThen} leaves={settled && leftBehind(session, shownOptions, shown?.plan ?? null, m.enc.optional)} reduced={reducedMotion} rewrites={new Map([...rewrittenBy(settled ? session : null, shownOptions), ...askedBy(spent !== null || shown?.staged === true ? (steps?.landing ?? null) : null, m.enc, comingRewrites(m, [((room) => ({ intent: room.intent, by: null, later: room.justIn }))(sceneMove(m, shown, snap.intents)), ...comingMoves(m, moves, snap.intents, held !== null && stopsHim(held.zone) && keepsHim(m, held.target!, held.zone === "ahead", held.uid) ? { uid: held.target!, later: held.zone === "ahead" } : null)], snap.stage !== null ? snap.stage.tell : m.enc.scene.tell))])} />
       <Leaves by="left">
         <InPlayRail m={m} />
-        <Favors m={m} />
       </Leaves>
       <Leaves by="top">
         <Standers m={m} reduced={reducedMotion} />
+      </Leaves>
+      {/* Over whoever stands by: he lay over the card of one who owes you one, and took its press (found by the page check, 2026-12-25). */}
+      <Leaves by="left">
+        <Favors m={m} />
+      </Leaves>
+      <Leaves by="top">
         <FaceUp m={m} />
         <OnHim m={m} />
       </Leaves>

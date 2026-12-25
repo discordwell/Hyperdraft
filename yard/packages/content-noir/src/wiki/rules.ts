@@ -186,7 +186,7 @@ export const playerRules: Readonly<Record<number, string>> = {
   107: "Act 1's day 1 is its cold open, a fixed case, one of four (rule 150); a later act's day 1 shows the board, with the act's first case on one of its leads; in an act with a late case (Act 2) day 11 is that case; and day 12 is the act's boss, where the Ashworth House takes the form for the kit (rule 193).",
   108: "On every other day to day 11 you follow a lead from the board or take an off-duty action, except on a late case's day (rule 107).",
   109: "You may take at most 4 off-duty actions in an act: none before you have followed a lead in it, and none on the day after another. The page shows those you still have days for.",
-  110: "The off-duty actions are **Rest** (heal 30% of max HP, or 45% on Hard, rounded down), **Study** (upgrade 2 cards) and **the shop** (buy cards and relics, or have a card removed). Looking at one first costs nothing.",
+  110: "The off-duty actions are **Rest** (heal 45% of max HP, rounded down), **Study** (upgrade 2 cards) and **the shop** (buy cards and relics, or have a card removed). Looking at one first costs nothing.",
   111: "If no lead is open and you may take no off-duty action, you walk the beat: you play a random street case.",
   112: "Each lead shows its hint text, one hint symbol (one per route for a split lead), its reward, the last day it can be followed, what happens if it goes cold, and a red pencil ring if it is a hard case.",
   113: "A lead's hint symbol is the one most steps of its case name. A step names each of its symbols once, a Defeat step or way names boot, and an optional step does not count. A tie goes to the one named earliest along the case, then to the first in symbol order.",

@@ -15,7 +15,7 @@ import type { GameTerm, GameTerms, Ref } from "../../../packages/wiki/src/regist
 import { thingNames } from "../../../packages/wiki/src/registry.ts";
 import type { Role, RoleOf, RoleReading } from "../../../packages/wiki/src/roles.ts";
 import { rolesOf } from "../../../packages/wiki/src/roles.ts";
-import { cardName, CASES_GROW, DEAD_FROM, ELITES_GROW, FAVORS, HALF_STOPPED, HARD_BETWEEN, HARD_HP, LAST_BLOWS, LAST_FREE, LESS, MISS_FROM, MORE, NO_HEAL_FROM, ON_HIM, ON_HIM_IN_ACT_3, REST, REST_HP, REST_HP_ON_HARD, REST_ON_HARD, SOUR_DAYS, SOUR_DAYS_HARD, SOUR_FEWER, deadAt, eco, floor, lastWave, missAt, noir, pays, tune, wilds } from "./numbers.ts";
+import { cardName, CASES_GROW, DEAD_FROM, ELITES_GROW, FAVORS, HALF_STOPPED, HARD_BETWEEN, HARD_HP, LAST_BLOWS, LAST_FREE, LESS, MISS_FROM, MORE, NO_HEAL_FROM, ON_HIM, ON_HIM_IN_ACT_3, REST, REST_HP, SOUR_DAYS, SOUR_DAYS_HARD, SOUR_FEWER, deadAt, eco, floor, lastWave, missAt, noir, pays, tune, wilds } from "./numbers.ts";
 import { QUESTIONS } from "./questions.ts";
 
 /** The game's numbered rules, as the pages its terms' `rules` name. */
@@ -534,7 +534,7 @@ export const terms: GameTerms = {
       page: [
         "The HP you lose stays lost from one case to the next.",
         `Closing a case heals ${eco.healAfterCase.regular} in Act 1, or ${eco.healAfterCase.hard} on Hard, and nothing from Act ${NO_HEAL_FROM} on.`,
-        `Rest, on a day off, heals ${REST} of your full HP, or ${REST_ON_HARD} on Hard.`,
+        `Rest, on a day off, heals ${REST} of your full HP.`,
         `Between two acts you get back all you have lost, or ${HARD_BETWEEN} of it on Hard.`,
         "Some rewards raise your full HP until the run is over.",
       ],
@@ -768,7 +768,7 @@ export const terms: GameTerms = {
       short: `A day of Rest, Study or the shop instead of a lead. You have ${eco.offDutyPerAct} in each act: none before the act's first lead, and never two days running.`,
       page: ["Days off you don't use are gone when the act ends.", "Looking at one costs nothing. The day is used when you rest, upgrade or buy."],
     }),
-    row({ id: "rest", forms: ["Rest(?! of)"], short: `A day off that heals ${REST} of your full HP, or ${REST_ON_HARD} on Hard.`, page: [`With ${eco.maxHp} HP in all that is ${REST_HP}, or ${REST_HP_ON_HARD} on Hard.`, "You never go above your full HP.", `It uses the day and one of your ${eco.offDutyPerAct} days off for the act.`] }),
+    row({ id: "rest", forms: ["Rest(?! of)"], short: `A day off that heals ${REST} of your full HP.`, page: [`With ${eco.maxHp} HP in all that is ${REST_HP}.`, "You never go above your full HP.", `It uses the day and one of your ${eco.offDutyPerAct} days off for the act.`] }),
     row({ id: "study", short: `A day off that upgrades ${eco.studyUpgrades} cards.`, page: ["You choose which. Each card can be upgraded once.", "You can upgrade fewer and stop.", `It uses the day and one of your ${eco.offDutyPerAct} days off for the act.`] }),
     row({
       id: "fence",
@@ -858,7 +858,7 @@ export const terms: GameTerms = {
         `In Act 1 hard cases and bosses have ${HARD_HP} more HP. From Act 2 on most of them have more than that, and in Act 3 so has almost everybody.`,
         "From Act 2 on enemies hit harder, and most steps ask for more symbols.",
         `From Act ${LAST_BLOWS} on, closing an ordinary case doesn't stop a swing that's coming. Closing a hard case or a boss's does.`,
-        `After a case in Act 1 you heal ${eco.healAfterCase.hard}, not ${eco.healAfterCase.regular}. A Rest heals ${REST_ON_HARD} of your full HP, not ${REST}.`,
+        `After a case in Act 1 you heal ${eco.healAfterCase.hard}, not ${eco.healAfterCase.regular}.`,
         `Between acts you heal ${HARD_BETWEEN} of what you have lost.`,
         "A Hangover starts in your deck.",
         "Undo stops where you have seen something new. On Regular it goes back as far as the last boss.",

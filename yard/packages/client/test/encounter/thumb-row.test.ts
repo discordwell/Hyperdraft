@@ -1,6 +1,7 @@
 // The rows a thumb takes cards out of one after the other: the hand on a phone, and a scry's cards. The thumb is back for the
 // next card sooner than the eye has seen the others move. Regression (a first player by thumb, 2026-12-25): the hand closed up
 // after each card, so four times the next quick drag took the neighbour, once for 15 health; and in a scry it took nothing.
+// Closing the hand a moment later was no better: it closed under a finger on its way (a finger's play of an act, the same day).
 
 import { createElement } from "react";
 import { afterEach, beforeAll, beforeEach, expect, it, vi } from "vitest";
@@ -32,7 +33,7 @@ const lies = (page: Awaited<ReturnType<typeof mounted>>, attr: string) => {
   return new Map(who.map((d, i) => [Number(d[attr]), [how[i]!["left"], how[i]!["top"]].join()] as const));
 };
 
-it("leaves every other card of a phone's hand where it is as one is played, and closes up once the thumb has been away", async () => {
+it("leaves every other card of a phone's hand where it is as one is played, however long the thumb takes, until the next hand", async () => {
   const { store } = s1();
   const page = await stood(store, PhoneHand);
   const before = lies(page, "data-hand-uid"), jab = uidOf(store, "Jab");
@@ -43,10 +44,14 @@ it("leaves every other card of a phone's hand where it is as one is played, and 
   });
   before.delete(jab);
   expect(lies(page, "data-hand-uid")).toEqual(before);
-  await page.after(() => vi.advanceTimersByTime(3000));
-  const after = lies(page, "data-hand-uid"), laid = model(store);
-  expect(after).not.toEqual(before);
-  expect([...after.values()]).toEqual(laid.layout.handCards.map((r) => [`${r.x}px`, `${r.y}px`].join()));
+  await page.after(() => vi.advanceTimersByTime(10_000));
+  expect(lies(page, "data-hand-uid")).toEqual(before);
+  await page.after(() => {
+    store.press(store.getSnapshot().obs!.legal.find((l) => l.key === "endTurn:")!.key);
+    store.timeline.finish();
+  });
+  const laid = model(store);
+  expect([...lies(page, "data-hand-uid").values()]).toEqual(laid.layout.handCards.map((r) => [`${r.x}px`, `${r.y}px`].join()));
 });
 
 it("leaves the cards of a scry where they are as one goes to the tray, so the next drag takes the card that was seen there", async () => {
