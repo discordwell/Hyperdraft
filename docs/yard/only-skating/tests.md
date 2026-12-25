@@ -101,7 +101,7 @@ The words are in docs/yard/BRIEF.md under the number, unless they stand here.
 - 5.53 LN496 a word opens its page of the wiki: `c/fight`
 - 5.54 every kind has its own god-trick and its own feat: `bar`, `godtricks`
 - 5.55 LN528 a card held under the other button shows what a fix makes of it: `c/peek`; LN529 a fix worth wanting: `pool`
-- 5.56 LN535 the game's one sentence, to the letter: `story`, `c/words` (one of the two is enough)
+- 5.56 LN535 the game's one sentence, to the letter: `story`
 - 5.56 LN538 the cart sells what no fight pays; LN540 a fight's coin varies: `run`
 - 5.56 LN539 "card removal (should only show your deck when you click and should allow you to back out)": `c/shop`
 - 5.57 LN545 a run begins with three parts dealt, one taken: `run`
@@ -120,7 +120,7 @@ The words are in docs/yard/BRIEF.md under the number, unless they stand here.
 - 5.111 "it feels good to break the game; I guess I'm just a little disappointed because I got it in like my first couple of fights": `pairs`
 - 5.116 "The 'Baliffs' do not need to fight on your side; having the blessings is sufficient.": `bailiff`
 - 5.116 "help figure out how to keep the fun but give it some challenge": `play-first`
-- 5.120 a card pointed at covers no other, and the lists of cards are one: `c/hand-row`, `c/card-list`
+- 5.120 a card pointed at covers no other: `c/hand-on`; the lists of cards are one: client/card-list.tsx
 - 5.129 a sign and a number, the odd rule in one or two plain sentences: `place-sign`; said large until her first press: `c/place-sign`
 - 5.133 an act has several bosses, one of them dealt to the run and seen from its first step: `map`, `c/ahead`, `c/doors`
 - 5.135 one villain a game: `story`
@@ -135,7 +135,7 @@ The words are in docs/yard/BRIEF.md under the number, unless they stand here.
 - 2026-12-22 "it would be nice to be able to avoid taking them if we desire.": `gifts`
 - 2026-12-23 "Names jump in the hand" and "+4 is white, +2 yellow" (two inks, two meanings, said under the pointer): `c/signs`
 - 2026-12-23 "Two numbers stand alone and say nothing of what they are": `c/fight`
-- 2026-12-24 "NEXT: the heads of the next foes.": `c/looked-r2`
+- 2026-12-24 "NEXT: the heads of the next foes.": client/next-in.tsx
 - 2026-12-24 no change of a god on her is a long cut along an arm: `c/scuff`
 
 The house's own, beside them: no name, figure or word of the wargame that the one sentence jokes about (`story`).
@@ -174,7 +174,7 @@ would have met. After the colon stands the test that shows it; **class** means t
 - A number that counts itself twice or another thing as well: 379200 for a landing of 2528 (12-23); Lean On It twice in the next line (12-23); Decay
   unsaid (12-24); "159 x38.17" over a landing of 1,045 on a pot (12-24); the half of a number, "2.5 Block". Class: `c/truth`; by hand `bosses`,
   `pool-cards`, `stale`, `c/on-a-thing`
-- "Your line: 13" under the pointer while LAND said 25 (12-22): `c/looked`
+- "Your line: 13" under the pointer while LAND said 25 (12-22): `c/truth`
 - END TURN said 0 where a trick still waited for the draw (12-23): `effects`
 - What is next turn's: a promised number that fell, a guard that was gone (12-23, 12-24). Class: `c/would`
 - The page of the wiki gave foes 20 health who had 160 (12-23), a next move to men who only come in (12-24), nothing of what Hard changes at the clock
@@ -183,11 +183,11 @@ would have met. After the colon stands the test that shows it; **class** means t
 ### Something happens, and nothing says what or why
 
 - A debt's price, struck over the line, came back for the next debt; one landing paid another debt than the one meant (12-23, 12-24): `feats` (the
-  ways to pay), `c/asks`
+  ways to pay)
 - No LAND behind the Oathless's sword and not a word of why (12-23). Class: `unreached`
 - A trick that scores nothing, a roped spin, a trick that "is none": bright in the hand as any other (12-23, 12-24): `c/fight` (roped off), `c/thumb`,
   `place-sign`. The Pebble, which nobody can play, stayed bright as the others went dark (12-24): `c/hand`; two plain cards that Quick Feet does not
-  count (12-22): `c/looked`
+  count (12-22): client/asks.tsx
 - A sign's count that leaves a trick out or takes one too many: Locals Only (12-23), the Wrights' Shrine, the Plaza (12-24, 12-25): `crowd`,
   `place-sign`
 - A Style that promised a circle ended after one round (12-24): `pool-cards`, `c/stopped`
@@ -207,7 +207,7 @@ would have met. After the colon stands the test that shows it; **class** means t
 - The sum of a line that had landed stood on, on a slow machine (12-23): `c/num`
 - A name that led to a word and not to who it is: the bosses on the map (12-24): `c/map-names`
 - A sign read as another thing: coins over a soldier, the bolt as a price of energy, "½" on a card (12-24, 12-25). Whether a sign is read right is
-  asked of somebody new; the tests hold only what was done about it: `c/misread`, `c/named`, `c/again`
+  asked of somebody new; the tests hold only what was done about it: `c/misread`
 - The two piles were pictures with a number, and a press on them did nothing (12-23): `c/piles`
 
 ### A fight, or a turn, that never ends
@@ -289,16 +289,14 @@ would have met. After the colon stands the test that shows it; **class** means t
 - A page left stood for five to fifteen seconds while the next was on its way (12-24): `c/waits`, `c/next`, `c/held`
 - The whole track beside the first bodies, a third of the line (12-24): `c/tune`
 - 2.3 seconds without a picture at the press on HARD (12-25): `c/under`
-- With no 3D the box of a missing picture stood where she rides (12-22), the grey slab of one beside two of the bosses' names (12-24): `c/look`,
-  `c/fixer-r6`
+- With no 3D the box of a missing picture stood where she rides (12-22), the grey slab of one beside two of the bosses' names (12-24): `c/look`
 
 ### One thing lies over another, or runs off the page
 
 - Some eighty single cases, desk and phone, 12-22 to 12-25: signs over heads, prices over prices, a tail over a card's words, the map's sign over her,
-  rows past the page's edge. They are one bug. One check over every page asks for it (below), and what stands of it in twenty-nine files goes:
-  `c/ahead`, `c/asks`, `c/between`, `c/brothers`, `c/chalked`, `c/chips`, `c/columns`, `c/corner`, `c/fits`, `c/hammers`, `c/hand-slim`, `c/hung`,
-  `c/margins`, `c/on-head`, `c/over-him`, `c/paper-map`, `c/phone`, `c/place-sign`, `c/pops`, `c/pump`, `c/ride-on`, `c/seen`, `c/signs`, `c/stone`,
-  `c/story-page`, `c/looked-r2`, `c/lesson`, `c/looked`, `c/terms`
+  rows past the page's edge. They are one bug. `pnpm yard playable` asks for it on every new page of a run and on every page our frames have, at 1728 by
+  934, 1280 by 720 and 844 by 390 (loops/laid.ts), so what stood of it in twenty-nine files of the page goes. What it does not ask stays, one test for
+  each kind: a card taken up, a step held in its middle, cards over cards, what an open panel covers
 
 ### Seen on film
 
@@ -365,14 +363,14 @@ takes one out reads it first, for a planted case may hide in it.
   `probes-t5-r3`, `probes-t5-r4`, `fixes-t5-r8`, `game.soak`
 - **Of the test players**, who are tools: `value`, `debt-value`, `weigh`, `forks`, `boss-habits`
 - **Rows of the game's own tables, said again**: `foes`, `pack`, `level`, `later-moves`, `late-cards`, `comes-in`, `deep-pool`, `undercity`,
-  `c/shape`, `c/wheels`, `c/sign-told`, `c/shut-out`
-- **Of the graphics loop's frames**: `c/unclaimed`; `c/facts`, `c/frame-claims` and `c/frames` are gone. `c/pages` stays: every card there is, drawn in the
+  `c/shape`, `c/wheels`, `c/sign-told`, `c/shut-out` (these four are gone)
+- **Of the graphics loop's frames**: `c/facts`, `c/frame-claims`, `c/frames` and `c/unclaimed` are gone. `c/pages` stays: every card there is, drawn in the
   hand, on the line and offered, and each claim it makes held to the step
 - **How it looks and sounds**: `c/fixer-r5p1`, `c/heard`, `c/pictures`
 - **Tools that wear a test's name**: `art/spans` (3 files) writes what each body reaches, the outlines and the drawings to files, for `measure.mjs`,
   which runs them. They stay
-- **Mostly one of these, with a case above that stays**: `acts` (1 case), `c/vigil` (1,362 lines), `c/looked` (2 of 24), `c/hand` (1), `c/fixer-r6`
-  (1), `c/terms`, `c/first-fight`
+- **Mostly one of these, with a case above that stays**: `acts` (1 case), `c/vigil` (1,362 lines), `c/hand` (1), `c/first-fight`; `c/looked`,
+  `c/fixer-r6` and `c/terms` are gone
 - `c/addresses` (9 lines) is the shell's rule asked of this game (ADDENDUM-470): it stays with the shell's own
 
 ## What the last hours added

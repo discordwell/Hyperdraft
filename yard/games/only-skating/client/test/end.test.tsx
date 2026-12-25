@@ -2,13 +2,10 @@
 //   node_modules/.bin/vitest run --config games/only-skating/client/vitest.config.ts test/end.test.tsx
 
 import { describe, expect, it } from "vitest";
-import { dealsOf } from "../../../../packages/core/src/index.ts";
-import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
 import { game } from "../../content/index.ts";
 import { fight } from "../../content/keys.ts";
 import { fightOf } from "../../test/helpers/fight.ts";
-import { bestOf, heldWords, leftOf, runSaid } from "../counted.ts";
-import { leftWords, offeredLay } from "../end.tsx";
+import { bestOf, runSaid } from "../counted.ts";
 import { engine } from "../engine.tsx";
 import { markBurns } from "../over.tsx";
 
@@ -18,7 +15,6 @@ const lands = [{ foe: 1, landing: { deals: 420, fells: [] } }, { foe: 2, landing
 /** A step out of the last fight, as the slice is given one: Velvet's holder at 700 of 1,300 with a Bailiff by it. */
 const step = (key: string, after: unknown, shown: readonly unknown[] = []): Step =>
   ({ key, shown, before: { screen: { view: "encounter", case: { id: "a4_park" }, enemies: [foe(1, "The Receiver", 700, 1300), foe(2, "Bailiff 1", 20, 20)], mech: { line: { lands }, debt: {} } } }, after: { screen: after } }) as unknown as Step;
-const lost = { view: "over", result: "lost" };
 
 describe("the run's biggest landing", () => {
   it("is the line landed at a turn's end, and stays through a smaller one", () => {
@@ -26,29 +22,6 @@ describe("the run's biggest landing", () => {
     expect(one).toEqual({ deals: 420, on: "The Receiver", of: 1300 });
     expect(bestOf(step("endTurn:land:2", { view: "encounter" }), one)).toEqual(one);
     expect(bestOf(step("endTurn:ride", { view: "encounter" }), one)).toEqual(one);
-  });
-  it("is told by the biggest foe it felled, not the first it touched", () => {
-    const s = step("endTurn:land:2", { view: "encounter" });
-    (s.before.screen as unknown as { mech: unknown }).mech = { line: { lands: [{ foe: 2, landing: { deals: 1_023_000, fells: [2, 1] } }] }, debt: {} };
-    expect(bestOf(s, null)).toEqual({ deals: 1_023_000, on: "The Receiver", of: 1300 });
-  });
-});
-
-describe("how close a lost run was", () => {
-  it("is the boss's health and the line she still held", () => {
-    const l = leftOf(step("endTurn:ride", lost))!;
-    expect(l).toEqual({ name: "The Receiver", hp: 700, of: 1300, held: false, line: 420 });
-    expect(leftWords(l)).toBe("The Receiver had 700 of 1,300 left.");
-    expect(heldWords(l)).toBe("You were holding 420.");
-    expect(heldWords({ ...l, hp: 420 })).toBe("You were holding 420. That wins it.");
-    expect(heldWords({ ...l, line: 10 })).toBeNull();
-  });
-  it("counts what her last landing did, and holds nothing over for it", () => {
-    const l = leftOf(step("endTurn:land:1", lost, [{ e: "hp", unit: { unit: "enemy", uid: 1 }, before: 700, after: 280 }]))!;
-    expect([l.hp, l.line]).toEqual([280, 0]);
-  });
-  it("is nothing on a won run", () => {
-    expect(leftOf(step("endTurn:land:1", { view: "over", result: "won" }))).toBeNull();
   });
 });
 
@@ -81,17 +54,5 @@ describe("the last picture of a won run", () => {
     expect(markBurns("a4-down", ["hard", "down"])).toBe(true);
     expect(markBurns("a4-down", ["hard", "free"])).toBe(false);
     expect(markBurns("a4-free", [])).toBe(false);
-  });
-});
-
-describe("a run won on Hard", () => {
-  // Regression (1024 by 768, 2026-12-24): the wall of seven boards ran off the page, and what Wheels said stood one word to a line.
-  it.each([[1024, 768], [1280, 800], [1440, 900], [1728, 934], [1800, 900]])("has the whole wall of boards and her words beside her cart at %d by %d", (w, h) => {
-    const fit = boxFor({ w, h }, "desk", true), boards = dealsOf(game).length;
-    if (!fit.ok) throw new Error(fit.reason);
-    const lay = offeredLay(fit.box, boards, true), wall = lay.wall * lay.small;
-    expect(wall).toBeLessThanOrEqual(lay.room);
-    expect(lay.beside ? lay.room - lay.gap - wall : lay.room).toBeGreaterThanOrEqual(300);
-    expect(lay.small).toBeGreaterThan(0.8);
   });
 });

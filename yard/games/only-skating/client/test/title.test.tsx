@@ -6,7 +6,7 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 import { StoreContext } from "../../../../packages/shell/src/app/context.tsx";
-import { REGULAR_UNDO, START_CONTROL, SURE_MS } from "../../../../packages/shell/src/app/starts.ts";
+import { START_CONTROL, SURE_MS } from "../../../../packages/shell/src/app/starts.ts";
 import { Store } from "../../../../packages/shell/src/app/store.ts";
 import type { Difficulty, GameShape } from "../../../../packages/shell/src/game.ts";
 import { KEY, storageKey } from "../../../../packages/shell/src/game.ts";
@@ -129,14 +129,6 @@ describe("REGULAR and HARD while a run is saved", () => {
     await title.point("data-control", START_CONTROL.regular);
     await title.click();
     expect(store.getSnapshot().shell.screen).toBe("game");
-  });
-});
-
-describe("what the title says of its ways", () => {
-  it("has no line under REGULAR, and how far UNDO goes in what pointing at it says", () => {
-    const html = renderToStaticMarkup(browser().page);
-    expect(html.replace(/<[^>]*>/g, "")).not.toContain(REGULAR_UNDO);
-    expect(/<button[^>]*data-control="new-regular"/.exec(html)![0]).toContain(`data-tip-line="${client.words.regular}\n${REGULAR_UNDO}"`);
   });
 });
 

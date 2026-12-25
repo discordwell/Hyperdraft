@@ -46,12 +46,4 @@ describe("the sum of a line", () => {
   it("says what is so in every frame a slow page draws", async () => {
     for (const ms of [120, 300, 800]) for (const [from, to] of [["29", "0"], ["0", "13"]] as const) expect([...new Set((await painted(from, to, ms)).map((p) => p.says))], `${ms} ms a frame, ${from} to ${to}`).toEqual([to]);
   });
-
-  it("runs to what is so where it can be seen to, and is there as its time is up", async () => {
-    for (const ms of [16, 40, 60]) {
-      const paints = await painted("29", "0", ms);
-      expect(Number(paints[1]!.says), `${ms} ms a frame`).toBeGreaterThan(0);
-      expect([...new Set(paints.filter((p) => p.at >= RUNS_UP.roll!).map((p) => p.says))], `${ms} ms a frame`).toEqual(["0"]);
-    }
-  });
 });

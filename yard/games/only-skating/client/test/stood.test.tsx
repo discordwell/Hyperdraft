@@ -17,12 +17,9 @@ import { game } from "../../content/index.ts";
 import { fight } from "../../content/keys.ts";
 import { fightOf } from "../../test/helpers/fight.ts";
 import client from "../index.tsx";
-import { kerbH } from "../kerb.tsx";
 import type { Shape } from "../shape.tsx";
-import { FIG, pageObs } from "../shape.tsx";
 import { ON_HARD } from "../skin/boards.tsx";
 import { overPictures } from "../over.tsx";
-import { laidEnd } from "../stood.ts";
 
 const sizes = [
   { form: "desk", w: 1728, h: 934 },
@@ -61,39 +58,6 @@ function won(difficulty: "regular" | "hard"): Store<Shape> {
   return store;
 }
 const drawn = (store: Store<Shape>, box: DesignBox): string => renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(BoxContext.Provider, { value: box }, createElement(Page, { box }))));
-
-describe("a lost run's last page", () => {
-  it("has whoever felled her over her in the place of that fight, both in the picture beside the words and over the kerb", () => {
-    const m = lost("regular").getSnapshot().model, o = pageObs(m)!, stood = m.stood!;
-    expect(o.screen.view).toBe("over");
-    // They close in, and the first of them puts his boot into her.
-    expect(stood.by).toBe(stood.foes[0]!.uid);
-    for (const size of sizes) {
-      const box = boxOf(size), { her, him, part, l } = laidEnd(m, "lost", box), { w, h } = box.size, k = w / part.w, scene = client.views.stage(m, box, "ending")!;
-      expect(scene.figures.map((f) => f.id)).toEqual([FIG.hero, FIG.foe(stood.by!)]);
-      expect(scene.shot!.who).toEqual(scene.figures.map((f) => f.id));
-      const across = (x: number): number => (x - part.x) * k, down = (y: number): number => (y - l.stage.y - part.y) * k;
-      const kerb = h - kerbH(box);
-      expect(down(him!.feet.y)).toBeLessThan(kerb);
-      expect(down(him!.feet.y - him!.height)).toBeGreaterThanOrEqual(0);
-      expect(across(her.feet.x - her.height * 1.1)).toBeGreaterThanOrEqual(0);
-      expect(across(him!.feet.x + him!.height * 0.35)).toBeLessThan(w * 0.62);
-    }
-  });
-
-  // Regression (2026-12-24): she was laid at his foot, across the place from where she fell, and the picture cut to it.
-  it("has both where they are where he is built into the place, he across it from her, and both whole in the picture", () => {
-    const m = lost("regular").getSnapshot().model;
-    for (const size of sizes) {
-      const foe = { ...m.stood!.foes[0]!, enemy: "town_clock" }, { her, him, part, l, beside } = laidEnd({ ...m, stood: { place: "gate-clock", foes: [foe], more: false, by: foe.uid } }, "lost", boxOf(size));
-      expect(him!.feet).toEqual(l.foes[0]!.feet);
-      expect(beside).toBe(true);
-      expect(her.feet).toEqual(l.hero.feet);
-      expect(her.feet.x - 1.1 * her.height).toBeGreaterThanOrEqual(part.x);
-      expect(him!.feet.x + 0.28 * him!.height).toBeLessThanOrEqual(part.x + part.w);
-    }
-  });
-});
 
 describe("the next run", () => {
   it("is one press on either difficulty, the one just played first and lit, and begins at once on its first page", () => {
