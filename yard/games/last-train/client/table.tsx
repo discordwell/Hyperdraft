@@ -212,7 +212,8 @@ const SLIP = { desk: 10, phone: 16 } as const;
 /**
  * And how far under one on the desk, where the open ground would take the card: over the track the wheels stand on. Regression
  * (a player's look, 2026-12-24): an empty carriage is drawn in the lowest 40 px of its place, so a hand that aims at it is soon
- * under it, and a Brace let go 13 or 20 px under it was played on the ground, 6 times in 8.
+ * under it, and a Brace let go 13 or 20 px under it was played on the ground, 6 times in 8. On a phone the place ends with the
+ * carriage: the card hangs over the finger there (phone/band.tsx `tabGhost`), which is by then well down the field.
  */
 const UNDER = 24;
 
@@ -238,12 +239,14 @@ export function placesOf(l: TrainLayout, held: { readonly name: string; readonly
       const on = loaded.get(car.flatcar);
       const over = held.lays.some((x) => x.flatcar === car.flatcar && x.over === true);
       // Slid up on a phone, a card hangs before the train while the finger is on the foes: over a carriage that is full it is as
-      // good as over the ground. Were it refused there as on the desk, a full train would refuse it over most of the field.
-      if (phone && held.ground === true && on !== undefined && !over) return [];
+      // good as over the ground. Were it refused there as on the desk, a full train would refuse it over most of the field. With
+      // the finger itself on that carriage it goes home, as from a mouse, and as a tap there leaves it in the hand. Regression (a
+      // player's look by finger, 2026-12-25): a Brace let go with the finger on a full carriage was played.
+      const aloft = phone && held.ground === true && !over;
       const line = over ? `Couple ${held.name} here, and ${on ?? "its card"} comes back to your hand.` : `Couple ${held.name} here.`;
-      const takes = held.lays.some((x) => x.flatcar === car.flatcar), own = carDrop(l, car.flatcar, takes);
+      const takes = held.lays.some((x) => x.flatcar === car.flatcar), own = carDrop(l, car.flatcar, takes || aloft);
       const rect = !phone && takes && held.ground === true ? { ...own, h: own.h + UNDER - near } : own;
-      return [{ name: d.name, rect, says: `carriage ${car.flatcar}`, exact: true, near, line, ...(on === undefined ? {} : { shut: took.includes(car.flatcar) ? "1 CARD A TURN" : "FULL" }) }];
+      return [{ name: d.name, rect, says: `carriage ${car.flatcar}`, exact: true, near, ...(phone && held.ground === true ? { under: 0 } : {}), line, ...(on === undefined ? {} : { shut: took.includes(car.flatcar) ? "1 CARD A TURN" : "FULL", ...(aloft ? { shutUnder: "pointer" as const } : {}) }) }];
     }
     const foe = l.foes.find((f) => DROP.foe(f.uid) === d.name);
     if (foe === undefined) return [];
@@ -305,7 +308,7 @@ const one = (name: string): string => (/^The /.test(name) ? name.replace(/^The /
  * player's run on Hard, 2026-12-23): it was read off the foe's row, whose numbers are Regular's, so the Devil was said to
  * come back with 179 health and came with 210.
  */
-export function badgeOf(data: FoeData | null | undefined, up = false, turn: Pick<TurnAhead, "beside" | "acts" | "light" | "arrives"> | null = null, uid: number | null = null): Badge | null {
+export function badgeOf(data: FoeData | null | undefined, up = false, turn: Pick<TurnAhead, "beside" | "behind" | "acts" | "light"> | null = null, uid: number | null = null): Badge | null {
   if (data == null) return null;
   // What it throws at half its health is said on its bar (`barMarkOf`).
   const { throws: _onItsBar, ...has } = data;
@@ -313,10 +316,9 @@ export function badgeOf(data: FoeData | null | undefined, up = false, turn: Pick
   // sign promised the full moon that comes next in his order.
   const own = has.moon?.then === undefined || turn?.light == null ? has : { ...has, moon: { ...has.moon, then: turn.light } };
   const traits = traitsOf(own);
-  const goes = turn?.acts.find((a) => a.comesBack !== undefined)?.comesBack ?? turn?.beside;
-  // Those that leap in as the turn goes wait no more.
-  const leap = own.behind === undefined ? [] : (turn?.arrives.filter((x) => x.inPlaceOf !== undefined) ?? []);
-  const then = own.beside !== undefined && goes != null && goes !== own.beside.n ? { then: goes } : leap.length > 0 && leap.every((x) => x.sure) ? { then: own.behind! - leap.length } : {};
+  // How many wait behind it, or how many of her places are beside it, once the turn has gone.
+  const goes = own.behind !== undefined ? turn?.behind : own.beside !== undefined ? (turn?.acts.find((a) => a.comesBack !== undefined)?.comesBack ?? turn?.beside) : null;
+  const then = goes != null && goes !== (own.behind ?? own.beside!.n) ? { then: goes } : {};
   // It moves before the Highball the lever stands at, or before the turn as it is laid out fells it; or its song gives back
   // some of what that takes of it.
   const first = turn?.acts.some((a) => a.foe === uid && a.during !== undefined) === true;
