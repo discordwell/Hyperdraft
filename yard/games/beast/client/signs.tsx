@@ -702,7 +702,7 @@ function Rams(props: { readonly n: number; readonly block: number; readonly who:
 /** SCP-1471's blow, with the card held its last step (mechanics/cage/foes/scp_1471.ts), and SCP-173's, with it the third that isn't aimed at it (scp_173.ts). */
 function Strikes(props: { readonly blow: Blow; readonly who: string; readonly him: Rect; readonly u: number }) {
   const { n, left } = props.blow;
-  const tip = { title: `${props.who} hits you for ${n}`, line: `${props.blow.kind === "snaps" ? "This is the third card in a row that isn't aimed at it." : "This card is its last step."}${left === n ? " Block stops it." : ` Your Block takes ${n - left}, and ${left} reaches you.`}` };
+  const tip = { title: `${props.who} hits you for ${n}`, line: `${props.blow.kind === "snaps" ? "It lets no more cards pass that aren't aimed at it." : "This card is its last step."}${left === n ? " Block stops it." : ` Your Block takes ${n - left}, and ${left} reaches you.`}` };
   return <Lands tip={tip} attrs={{ "data-strikes": String(n), "data-strikes-left": String(left) }} left={left} faint him={props.him} u={props.u} />;
 }
 

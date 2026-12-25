@@ -1599,7 +1599,7 @@ function behindSeen(s: CageState, port: CagePort, uid: number): { readonly behin
 
 /** What SCP-173 hits for as it moves now, before Block (cage/foes/scp_173.ts); none in the cage or without its move, when it moves at no card. */
 function snapSeen(port: CagePort, th: ThingView, inside: boolean, ask: FoeState): { readonly snaps?: number } {
-  return ask.lets === undefined || inside || th.move === undefined ? {} : { snaps: snapOf(port, th.uid, actOf(th.enemy)) };
+  return ask.lets === undefined || inside || th.move === undefined ? {} : { snaps: snapOf(port, th.uid) };
 }
 
 /**

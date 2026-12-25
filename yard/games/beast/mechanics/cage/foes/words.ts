@@ -140,7 +140,7 @@ const fireText = (x: Asking): readonly string[] => {
 };
 
 /** How many cards SCP-173 still lets pass (cage/foes/scp_173.ts), while it is loose to move at all. */
-export const letsSay = (cards: number): string => (cards === 0 ? "The next card you don't aim at it moves it." : `It lets ${cards === 1 ? "one more card" : "two more cards"} pass.`);
+export const letsSay = (cards: number): string => (cards === 0 ? "The next card you don't aim at it moves it." : `It lets ${cards === 1 ? "one more card" : `${cards === 2 ? "two" : "three"} more cards`} pass.`);
 const letsText = ({ foe }: Asking): readonly string[] => (foe?.lets === undefined || foe.snaps === undefined ? [] : [letsSay(foe.lets)]);
 
 /** What stands on one of the small fry now (penguin.ts, lizard.ts, gull.ts), a sentence. */

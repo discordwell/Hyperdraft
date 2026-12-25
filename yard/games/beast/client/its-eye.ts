@@ -2,7 +2,7 @@
 // still lets pass, its fist in the eye's place once the next card would move it, and where it stands as it has moved.
 
 import type { Intent } from "../../../packages/shell/src/game.ts";
-import { LETS } from "../mechanics/cage/foes/scp_173.ts";
+import { letsOf } from "../mechanics/cage/foes/scp_173.ts";
 import { letsSay } from "../mechanics/cage/foes/words.ts";
 import type { CageThing, CageTold, PlayPreview, ThingAfter } from "./shape.tsx";
 import { thingFigure } from "./shape.tsx";
@@ -24,11 +24,11 @@ export function withEye(i: Intent | null, x: Pick<CageThing, "uid" | "name" | "f
 
 /** Whether his eyes are on it: the last card he played was aimed at it, or the card held is (`after`), `played` of this turn's. */
 export const watches = (x: Pick<CageThing, "foe" | "inCage">, after: Pick<ThingAfter, "lets"> | undefined, played: number): boolean =>
-  countOf(x) !== null && (after === undefined ? played > 0 && x.foe!.lets === LETS : after.lets === LETS);
+  countOf(x) !== null && (after === undefined ? played > 0 && x.foe!.lets === letsOf(x.foe!) : after.lets === letsOf(x.foe!));
 
 /** Whether the card held keeps it where it stands, whatever he plays next: the others of the hand then wear no fist. */
 export const staysFor = (cage: { readonly things: readonly CageThing[] } | null, preview: Pick<PlayPreview, "things" | "strikes"> | null): boolean =>
-  preview !== null && preview.strikes === undefined && cage?.things.some((x) => countOf(x) !== null && (preview.things[String(x.uid)]?.lets ?? LETS) > 0) === true;
+  preview !== null && preview.strikes === undefined && cage?.things.some((x) => countOf(x) !== null && (preview.things[String(x.uid)]?.lets ?? letsOf(x.foe!)) > 0) === true;
 
 /** Whether it is moving, or has just moved: its sign is gone until the page has settled. */
 export const snapsNow = (x: Pick<CageThing, "uid" | "foe" | "inCage"> | null, told: CageTold | null | undefined): boolean => x !== null && countOf(x) !== null && told?.snaps === true;

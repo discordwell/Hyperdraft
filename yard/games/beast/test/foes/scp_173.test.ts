@@ -51,6 +51,16 @@ describe("SCP-173", () => {
     expect([held, says(prized)[1]]).toEqual([[0, 0, 0, 0, 0], undefined]);
   });
 
+  // The Eye Pods never blink (SCP-131's own page; BRIEF 5.164, 2026-12-25: what is true of a thing in the lore is true of it in the rules).
+  it("lets one card more pass while he carries The Eye Pods, and its eye and its sentence say so", () => {
+    const f = foeFight(["scp_173"], BARS, { trophies: ["clipboard"] }), bare = foeFight(["scp_173"], BARS);
+    const [lets, hit] = says(f);
+    expect(lets).toBe(says(bare)[0]! + 1);
+    expect(costs(f, [0], [1], [2], [3], [4]).lost).toEqual([0, 0, 0, hit, 0]);
+    expect(lineOf(f, 0).foe!.says).not.toBe(lineOf(bare, 0).foe!.says);
+    expect(says(asShown(costs(f, [0], [1]).f).after)[0]).toBe(lets);
+  });
+
   // What isn't a card he plays himself is no card to it, and one he plays is one, whatever it does.
   it("counts every kind of card once, and one aimed at it as a look", () => {
     const off: string[] = [];

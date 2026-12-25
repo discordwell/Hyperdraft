@@ -1007,6 +1007,8 @@ export type FoeState = {
   away?: number;
   /** How many cards that are not aimed at it it still lets pass before the next one moves it (cage/foes/scp_173.ts). */
   lets?: number;
+  /** How many of them it lets pass counted from the start, by what he carries. */
+  most?: number;
   /** The cards in its memory, of the three it holds (cage/foes/scp_079.ts). */
   memory?: number;
   /** The times it has halved, an egg each time: its push is halved as often (cage/foes/scp_3199.ts). */
