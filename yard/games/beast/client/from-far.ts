@@ -4,7 +4,7 @@
 import type { Intent } from "../../../packages/shell/src/game.ts";
 import { actTwoThingId } from "../content/act2/things.ts";
 import { FAR } from "../mechanics/cage/foes/scp_1471.ts";
-import type { CageThing, CageTold, PlayPreview, ThingAfter } from "./shape.tsx";
+import type { Blow, CageThing, CageTold, PlayPreview, ThingAfter } from "./shape.tsx";
 import { thingFigure } from "./shape.tsx";
 
 export const SCP_1471: string = actTwoThingId("scp_1471");
@@ -63,8 +63,8 @@ export function withSteps(i: Intent | null, x: Pick<CageThing, "foe" | "inCage">
   return { ...i, chips: [...i.chips, { glyph: "steps", n: steps, times: 1, tip: stepsSay(steps) }] };
 }
 
-/** What reaches him past his Block if a card is played now, where every way to play it is its last step; null where one is not. */
-export function blowOf(plays: readonly (Pick<PlayPreview, "strikes"> | null)[]): number | null {
-  const all = plays.map((p) => p?.strikes?.left ?? null);
-  return all.length === 0 || all.includes(null) ? null : Math.max(...(all as number[]));
+/** What comes down on him if a card is played now, where every way to play it brings a blow: the one that leaves most past his Block. Null where one way does not. SCP-1471's last step, and SCP-173 (its-eye.ts). */
+export function blowOf(plays: readonly (Pick<PlayPreview, "strikes"> | null)[]): Blow | null {
+  const all = plays.flatMap((p) => p?.strikes ?? []);
+  return all.length === 0 || all.length < plays.length ? null : all.reduce((most, b) => (b.left > most.left ? b : most));
 }

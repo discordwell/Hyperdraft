@@ -6,7 +6,7 @@
 import type { CagePort, CageState, CardInfo, Cell, FoeState, OutKind, RuleCtx, ThingView } from "../../types.ts";
 import type { Family, FoldCtx, PointCtx, Points } from "../ops/family.ts";
 import { stubFamily } from "../ops/family.ts";
-import type { BarsAsked, CardDone, DoorAt, Fall, Foe, FoeCtx, FoeFold, FoeSelf } from "./foe.ts";
+import type { ActNo, BarsAsked, CardDone, DoorAt, Fall, Foe, FoeCtx, FoeFold, FoeSelf } from "./foe.ts";
 import { FOLD_POINTS, RUN_POINTS } from "./foe.ts";
 import { balloons } from "./balloons.ts";
 import { clerk } from "./clerk.ts";
@@ -167,8 +167,11 @@ export const FOES: Readonly<Record<string, Foe>> = {
 /** A kind's key, from its id: "specimen" for `beast_a2_specimen`. */
 export const keyOf = (enemy: string): string => enemy.replace(/^beast_(a\d_)?/, "");
 
+/** The act a kind is met in, from its id: 2 for `beast_a2_specimen`, 1 for one with no act in it. */
+export const actOf = (enemy: string): ActNo => (/^beast_a2_/.test(enemy) ? 2 : /^beast_a3_/.test(enemy) ? 3 : 1);
+
 /** What a kind asks, as every screen says it; null for one that asks nothing. */
-export const saysOf = (enemy: string, hard: boolean): string | null => FOES[keyOf(enemy)]?.says(hard) ?? null;
+export const saysOf = (enemy: string, hard: boolean): string | null => FOES[keyOf(enemy)]?.says(hard, actOf(enemy)) ?? null;
 
 /** What a kind is, as its hover and its wiki page say it (`Foe.about`); null for one that says no more than what it does. */
 export const aboutOf = (enemy: string): string | null => FOES[keyOf(enemy)]?.about ?? null;
@@ -181,7 +184,7 @@ export function saysNow(s: CageState, th: Pick<ThingView, "uid" | "enemy" | "mov
   const stands = me === undefined ? null : (foe?.stands?.(me, th.move ?? null) ?? null);
   if (stands !== null) return stands;
   const today = th.move == null ? null : (foe?.today?.(th.move, me) ?? null);
-  return foe === undefined ? null : [(me?.slips === true ? foe.slipsSays : undefined) ?? foe.says(hard), ...(today === null ? [] : [today])].join(" ");
+  return foe === undefined ? null : [(me?.slips === true ? foe.slipsSays : undefined) ?? foe.says(hard, actOf(th.enemy)), ...(today === null ? [] : [today])].join(" ");
 }
 
 /** Whether a kind that asks a question anywhere else asks none in this room (`CaseData.plain`). */
@@ -198,7 +201,7 @@ export function ruleOf(enemy: string): readonly string[] {
   const foe = FOES[keyOf(enemy)];
   if (foe === undefined) return [];
   if (foe.puts !== undefined && foe.puts.says === undefined) return foe.more ?? [];
-  const [regular, hard] = [foe.says(false), foe.says(true)];
+  const [regular, hard] = [foe.says(false, actOf(enemy)), foe.says(true, actOf(enemy))];
   return [...(regular === hard ? [regular] : [`On Regular: ${regular}`, `On Hard: ${hard}`]), ...(foe.more ?? []), ...(foe.onHard === undefined ? [] : [`On Hard: ${foe.onHard}`])];
 }
 
@@ -206,7 +209,8 @@ export function ruleOf(enemy: string): readonly string[] {
 export function onHardOf(enemy: string): readonly string[] {
   const foe = FOES[keyOf(enemy)];
   if (foe === undefined) return [];
-  return [...(foe.says(true) === foe.says(false) ? [] : [foe.says(true)]), ...(foe.onHard === undefined ? [] : [foe.onHard])];
+  const [regular, hard] = [foe.says(false, actOf(enemy)), foe.says(true, actOf(enemy))];
+  return [...(hard === regular ? [] : [hard]), ...(foe.onHard === undefined ? [] : [foe.onHard])];
 }
 
 /** What a screen sees of what a thing holds; null for one that asks nothing. */
@@ -252,6 +256,9 @@ function ctxOf(p: PointCtx, { me, uid }: Asked): FoeCtx {
     get move() {
       const th = now();
       return th === undefined || th.justIn === true ? null : (th.move ?? null);
+    },
+    get act() {
+      return actOf(x.th.enemy);
     },
     get nth() {
       return asking(s).filter((a) => a.me.ask === me.ask && a.uid < uid).length;
@@ -511,7 +518,7 @@ const foesPutIn = (p: PointCtx): void =>
 export function putsOf(enemy: string): { readonly move: string; readonly says: string; readonly hard?: string } | null {
   const foe = FOES[keyOf(enemy)];
   if (foe?.puts === undefined) return null;
-  const [regular, hard] = [foe.puts.says ?? foe.says(false), foe.puts.says ?? foe.says(true)];
+  const [regular, hard] = [foe.puts.says ?? foe.says(false, actOf(enemy)), foe.puts.says ?? foe.says(true, actOf(enemy))];
   return { move: foe.puts.move, says: regular, ...(hard === regular ? {} : { hard }) };
 }
 

@@ -40,6 +40,7 @@ import { COPIES, EVEN } from "../mechanics/cage/foes/scp_914.ts";
 import { EACH_LOUD } from "../mechanics/cage/foes/scp_939.ts";
 import { BEHIND, FAR } from "../mechanics/cage/foes/scp_1471.ts";
 import { SCP_1471, blowOn, stepsOf, stoodAt } from "./from-far.ts";
+import { steppedNow, watches } from "./its-eye.ts";
 import { waitsBehind } from "../mechanics/cage/room-words.ts";
 import { CAGE_TUNING } from "../mechanics/cage/tuning.ts";
 import { cardPrinted, harder, holdsNoise, loudSaid, nameList, numberWord, risesOf, savesUp, shownFace } from "../mechanics/cage/words.ts";
@@ -156,12 +157,14 @@ export function standing(m: Pick<Model, "obs" | "shown" | "view">): readonly Ene
 
 /**
  * How the Grey Man has the lamps of the block (his-lights.tsx; 2026-12-23): `lays`, his first blow is on; `sunk`, Wipe It Clean
- * is what he does next and he is loose to do it, all of that turn; `out`, it is on. Null: they are as they were.
+ * is what he does next and he is loose to do it, all of that turn; `out`, it is on. `snaps`: they blink for SCP-173, which
+ * moves only in the dark (2026-12-25). Null: they are as they were.
  */
-export type HisLamps = "lays" | "sunk" | "out";
+export type HisLamps = "lays" | "sunk" | "out" | "snaps";
 export function hisLamps(m: Pick<Model, "obs" | "shown" | "view" | "told">): HisLamps | null {
   if (m.told?.wipes === true) return "out";
   if (m.told?.lays === true) return "lays";
+  if (m.told?.snaps === true) return "snaps";
   const him = standing(m).find((e) => (e.enemy as string) === GREY_MAN);
   if (him === undefined || him.intentHidden === true || him.intent?.name !== WIPE_IT_CLEAN || him.intent.hesitate) return null;
   const uid = him.uid as unknown as number;
@@ -174,7 +177,7 @@ export function hisLamps(m: Pick<Model, "obs" | "shown" | "view" | "told">): His
  */
 export const overCage = (lamps: HisLamps | null): { readonly striker: number; readonly dark: number } => {
   const stays = lamps === "sunk" || lamps === "out";
-  return { striker: stays ? 1 : 4, dark: lamps === "lays" ? 4 : 1 };
+  return { striker: stays ? 1 : 4, dark: lamps === "lays" || lamps === "snaps" ? 4 : 1 };
 };
 /** What has a thing's sign go with it as it steps out to hit him (page.ts `stepsWith`). Not in the Grey Man's Wipe It Clean: it lands in the dark, and nobody sees him come or go (as asked, 2026-12-23). */
 export const signGoes = (m: Pick<Model, "obs" | "shown" | "view" | "told">, figure: FigureId): Readonly<Record<string, string>> => (hisLamps(m) === "out" ? {} : { [ATTR.stepsWith]: figure });
@@ -1193,11 +1196,9 @@ export function sceneWith(dress: Dress | null): SceneOf {
       const goes = m.play != null && m.obs?.turn?.previews[m.play]?.things[String(uid)]?.inCage === true;
       return at < 0 || goes || row[at]!.inCage || row[at]!.plain === true ? null : (row.slice(at + 1).find((x) => !x.inCage)?.uid ?? null);
     };
-    // SCP-173 while his last card was aimed at it, or the card held is: his eyes stay on it (mechanics/cage/foes/scp_173.ts; 2026-12-23).
-    const watched = (turn?.cage ?? cageOf(o))?.things.some((x) => {
-      const move = held?.things[String(x.uid)]?.move;
-      return (move === undefined ? x.foe?.lostBy : move.lost) === "watched";
-    }) === true;
+    // SCP-173 while his last card was aimed at it, or the card held is: his eyes stay on it (its-eye.ts `watches`; 2026-12-23).
+    const looksAt = (x: CageThing): boolean => watches(x, held?.things[String(x.uid)], turn?.played.length ?? 0);
+    const watched = (turn?.cage ?? cageOf(o))?.things.some(looksAt) === true;
     // What SCP-058 sees him with: an eye for each card of this turn that still reaches it, and the card held shuts one.
     const eyesOf = (uid: number): readonly Stance[] => {
       const finds = now(uid)?.foe?.finds;
@@ -1214,6 +1215,8 @@ export function sceneWith(dress: Dress | null): SceneOf {
       const row = cage.things;
       switch (keyOf(enemy)) {
         // The next card costs one of the hand, and his field takes it into his palm (palm.tsx).
+        case "scp_173":
+          return looksAt(x) ? "watched" : null;
         case "grey":
           return turn?.field?.by === uid && turn.field.next ? "asks" : null;
         // The script's last turn, from its close on: they are hardly there any more, and make no move.
@@ -1354,7 +1357,7 @@ export function sceneWith(dress: Dress | null): SceneOf {
       return ready === "lays" && onPhone(l) ? "lays_by" : ready;
     };
     // SCP-173 has come a step nearer to him for each move it made, as far as the room lets it (mechanics/cage/foes/scp_173.ts).
-    const nearer = (uid: number, height: number): number => (uid === stood(m, GREY_MAN) ? hisStep(m) : Math.min(3, now(uid)?.foe?.steps ?? 0) * STEP) * height;
+    const nearer = (uid: number, height: number): number => (uid === stood(m, GREY_MAN) ? hisStep(m) : Math.min(3, (now(uid)?.foe?.steps ?? 0) + steppedNow(m.told, uid)) * STEP) * height;
     // Its feet over its plate, where all it is drawn with is wider to one side of them (skin/reach.ts `CAST_FEET`).
     const onItsFeet = (p: Point, enemy: string, height: number): Point => ({ ...p, x: p.x - figureFeet(look.figureArt(enemy)) * height });
     // A heap of SCP-966 is off the floor while his next card misses it (mechanics/cage/foes/shoes.ts), loose or in the cage.
@@ -2165,7 +2168,6 @@ export function chipsOf(p: PartView, i: Pick<IntentView, "name" | "text">, now: 
  * and the sign said it held a prize it did not hold; so did a thing Cliffhanger had stopped.
  */
 export function lostTip(by: LostBy, counts: number): string {
-  if (by === "watched") return "It can't move while you look at it. Your last card was aimed at it, so it loses its next move, until you play anything else.";
   if (by === "fell") return "It fell off whoever ran in, so it loses its next move.";
   if (by === "writes") return "His slip is full and he's writing it down, so he makes no move this turn.";
   if (by !== null && typeof by === "object") return "behind" in by ? waitsBehind(by.behind) : "asked" in by ? `You asked it to wait, and it does. Its next explosion is ${by.asked}, to you and to everyone else.` : `Its next move is for the one in front of it: ${by.shoots} Fright, and nothing for you.`;
