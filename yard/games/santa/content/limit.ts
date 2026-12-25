@@ -6,6 +6,7 @@
 import type { CardUid, EncSim, EnemyUid, Game, Mechanic } from "../../../packages/core/src/index.ts";
 import { changeEnergy, discardHandAtEndOfTurn, drawCards, emitMech, enemyByUid, fireHook, startPlayerTurn, stopAt } from "../../../packages/core/src/index.ts";
 import { eventFaults, eventHub } from "../../../packages/mechanics/src/index.ts";
+import { worth } from "./deeds-worth.ts";
 import * as deeds from "./deeds.ts";
 import { deskApply, deskMenu } from "./desk.ts";
 import { EVENTS } from "./events.ts";
@@ -110,7 +111,7 @@ export const own: Mechanic<Fight, Night> = {
     foesDone: (es) => { deeds.foesDone(es); beforeReset(es); },
     energyChanged: (es, s, before, after) => { if (after < before) set(es, { used: s.used + before - after }); deeds.moved(es, before, after); if (after === 0 && before > 0) things.emptied(es); },
   },
-  ...deeds.cardRules,
+  ...deeds.cardRules, ...worth,
   canPlay: (es, _, card, face) => deeds.refused(es, card, face),
   costs: (es, _, card, face) => deeds.costs(es, card, face),
   costLess: (es, _, card, face) => deeds.less(es, card, face, things.less(es, face, deeds.costs(es, card, face))),
@@ -119,7 +120,7 @@ export const own: Mechanic<Fight, Night> = {
   beforeBlock: (es, _, hit) => things.softer(es, hit),
   foeDeals: (es, _, __, amount) => things.louder(es, amount),
   afterHit: (es, _, { lost = 0 }) => { things.hurt(es, lost); if (lost > 0) deeds.lost(es); },
-  offersCard: (_, run, card) => run.act > 1 || !deeds.LATER.includes(card),
+  offersCard: (_, run, card) => deeds.offered(run, card),
   keepsUp: things.keepsUp,
   economy: things.economy,
   relicWorth: (g, relic) => { const its = g.content.relics[relic]?.passives; return its !== undefined && its.triggers.length + its.statics.length === 0 ? (WORTH[relic] ?? 0) : 0; },

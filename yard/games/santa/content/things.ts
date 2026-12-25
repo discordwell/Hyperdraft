@@ -39,8 +39,10 @@ export function opens(es: EncSim): void {
   }
 }
 
+/** So many cards the suitcase pays for: with no end to them a stand-up and whoever it calls home went round for ever (the harness, 25 December 2026). */
+const PACKED = 8;
 /** How much less of the limit a card uses than `cost`: all of it on the suitcase's first turns, and with Haiku in front the first 1 of a turn. */
-export const less = (es: EncSim, face: CardFace, cost: number): number => (es.enc.turn === 1 && suitcase(es) > 1 || face.cost === 1 && can(es, "turn:haiku") ? cost : 0);
+export const less = (es: EncSim, face: CardFace, cost: number): number => (es.enc.turn === 1 && suitcase(es) > 1 && now(es).deeds.kinds.length < PACKED || face.cost === 1 && can(es, "turn:haiku") ? cost : 0);
 
 /** A card is paid for, `cost` of it: what it does then. */
 export function plays(es: EncSim, card: CardUid, cost: number, effect: Effect, free: boolean): Effect {
