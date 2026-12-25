@@ -10,7 +10,7 @@
 // the sentence cannot say two things.
 
 import type { EncounterView, EnemyId, IfClearedView, IntentView, PartView, StatusId, Statuses, StepView, Sym, TellView } from "@yard/core";
-import { EVERYTHING, HESITATE, STATUSES, SYMBOLS, capitalize, empties, orList } from "@yard/core";
+import { EVERYTHING, HESITATE, SYMBOLS, capitalize, empties, orList } from "@yard/core";
 import type { ChipFamily } from "../shared/ui/Sym.tsx";
 import type { TipWords } from "../shared/ui/Tip.tsx";
 import type { SymbolName } from "../shared/theme/symbols.ts";
@@ -563,11 +563,6 @@ export const justInTip = (when: "first" | "comes" | "in"): TipWords =>
 /** The chips of one just in (rule 54): his move in the turn after the coming one, each tooltip saying so. */
 export function nextTurnChips(chips: readonly Chip[]): Chip[] {
   return chips.map((c) => (c.stays === true ? c : { ...c, tip: { ...c.tip, title: `Next turn · ${c.tip.title}`, ...(c.tip.line === IDLE ? { line: "Does nothing then." } : {}) } }));
-}
-
-/** A body's status chips in core's order, the count and the tooltip from the symbol table (ui-v2 D6). */
-export function statusChips(s: Statuses): { readonly status: StatusId; readonly n: number; readonly tip: TipWords }[] {
-  return STATUSES.filter((k) => s[k] > 0).map((k) => ({ status: k, n: s[k], tip: words(STATUS_SYMBOL[k], { n: s[k] }) }));
 }
 
 /** Block's shield (rule 78: not a status), at the bar's left. */

@@ -313,8 +313,8 @@ export function faceScaleAt(w: number, narrow: number, wide: number): number {
 }
 
 /** Where faceScaleAt's ramp starts and ends: it ends at the layout's step, so 1280 and wider draw as before. */
-export const FACE_RAMP_FROM = 1180;
-export const FACE_RAMP_TO = 1280;
+const FACE_RAMP_FROM = 1180;
+const FACE_RAMP_TO = 1280;
 
 /** The card reward's offers: their scale below and above the ramp. */
 export const OFFER_K = { narrow: 1.3, wide: 1.6 } as const;

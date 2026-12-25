@@ -1,6 +1,6 @@
 // Harrow in the wiki every game of ours has (shared/wiki, the shell's frame): every way into it leads to an entry it has,
 // every picture and sign it names can be drawn here, and it goes on, back and shut as it does everywhere. What the frame
-// itself does is the shell's to test (packages/shell/test/wiki-frame.test.ts).
+// itself does is the shell's to test.
 
 import { readManifest } from "../../../core/node/manifest.ts";
 import { noir } from "@yard/content-noir";

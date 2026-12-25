@@ -86,7 +86,7 @@ const PROP_ASPECT: Readonly<Record<OfficeProp | "blotter", number>> = {
 };
 
 /** Where a prop lands in the picture's pixels: its middle at its spot, at its height, its width from its own picture's shape. */
-export function propRect(layout: OfficeLayout, pic: Rect, id: string): Rect | null {
+function propRect(layout: OfficeLayout, pic: Rect, id: string): Rect | null {
   const at = layout.props[id];
   if (at === undefined) return null;
   const h = at.height * pic.h;
@@ -107,7 +107,7 @@ const FLOOR_GAP = 0.006;
  * (the Her Mark 4b look, finding 8): on a day Pour Night's note came under the door with Doc's toe tag, the two lay
  * half on each other, and the note's press was half under the tag's.
  */
-export function floorLaid(layout: OfficeLayout, today: readonly string[]): OfficeLayout {
+function floorLaid(layout: OfficeLayout, today: readonly string[]): OfficeLayout {
   const on = today.filter((id) => FLOOR.has(id) && layout.props[id] !== undefined).sort((a, b) => layout.props[a]!.at[0] - layout.props[b]!.at[0]);
   if (on.length < 2) return layout;
   const half = (id: string): number => (layout.props[id]!.height * (PROP_ASPECT[id as OfficeProp] ?? 1)) / OFFICE_ASPECT / 2;
@@ -135,7 +135,7 @@ export function floorLaid(layout: OfficeLayout, today: readonly string[]): Offic
  * Mark stage 1's look, defect 10): the blotter kept the bills' box when its painting grew a third taller (art top-up 6,
  * height 0.045 to 0.06), so the bottom of Ida's handkerchief showed no tooltip.
  */
-export function hotRect(layout: OfficeLayout, pic: Rect, thing: CityThing): Rect {
+function hotRect(layout: OfficeLayout, pic: Rect, thing: CityThing): Rect {
   const box = inPic(pic, boxOf(layout.things[thing]));
   const prop = propRect(layout, pic, thing);
   if (prop === null) return box;
@@ -485,7 +485,7 @@ function WallMap(props: { readonly pins: readonly { readonly spot: readonly [num
  * A seen cutscene's name, as its button reads to a screen reader: the act's end or its start. Regression (Her Mark 4a's
  * look, nit): by the act alone, Act 2's closing and opening were both "Watch again: act 2".
  */
-export const sceneLabel = (c: Pick<Cutscene, "id" | "act">): string => `Watch again: the ${c.id.endsWith("closing") ? "end" : "start"} of act ${c.act}`;
+const sceneLabel = (c: Pick<Cutscene, "id" | "act">): string => `Watch again: the ${c.id.endsWith("closing") ? "end" : "start"} of act ${c.act}`;
 
 /**
  * The cutscenes the run has seen (rule 186), each played again on a press: the case file's Scenes list. They end before
@@ -637,7 +637,7 @@ type Paper = { readonly id: OfficeProp; readonly art: string; readonly words: st
  * picture with them: the act's day's own prop (Act 2 day 5's toe tag, by act and day), and the thing a lead brings in
  * its card's corner (Pour Night's note, by lead). Sal's card and the handbill open as their own pictures.
  */
-export function papersToday(act: ActNo, day: number, today: Pick<OfficeToday, "own" | "arrivals">): readonly Paper[] {
+function papersToday(act: ActNo, day: number, today: Pick<OfficeToday, "own" | "arrivals">): readonly Paper[] {
   const own = today.own;
   const ownWords = own === null ? null : dayWords(`office/prop/${own}`, act, day);
   return [
@@ -869,7 +869,7 @@ const FROSTED = "blur(3px) grayscale(0.6) contrast(0.7) brightness(0.8)";
  * Pacek at the glass was a grey person anyone could be; in her own blue pit coat she is the woman a player then meets at
  * the cage.
  */
-export function glassFigure(glass: string, real: (key: string) => boolean = isReal): string | null {
+function glassFigure(glass: string, real: (key: string) => boolean = isReal): string | null {
   if (!glass.startsWith("office/glass/") || real(glass)) return null;
   const figure = `person/${glass.slice("office/glass/".length)}`;
   return real(figure) ? figure : null;

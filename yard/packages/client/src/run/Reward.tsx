@@ -233,7 +233,7 @@ function Giver(props: { readonly from: { readonly name: string; readonly by: str
  * The case's find (rules 190, 191; Her Mark 4c, K4): the piece it put in the kit, and the one that went out for it struck
  * through; or the find the kit did not take, struck through, and the gold it paid instead. Names under the pointer.
  */
-export function FindPaid(props: { readonly find: NonNullable<CaseReceipt["find"]>; readonly act: number }) {
+function FindPaid(props: { readonly find: NonNullable<CaseReceipt["find"]>; readonly act: number }) {
   const f = props.find;
   if ("took" in f && f.took.kind === "book") {
     // The book goes in as page one's picture at reading size (BUILD-WORDS 3, C8: "the book's find is page one's picture,
@@ -304,10 +304,10 @@ function OptionalPaid(props: { readonly name: string; readonly parts: readonly P
 /** The gap between two card offers. */
 const OFFER_GAP = 28;
 /** What an offer's button adds to its face's width: `.ware`'s 6 px of padding and its hairline border, each side. */
-export const OFFER_WARE = 16;
+const OFFER_WARE = 16;
 
 /** Whether the case's sheet lies beside the offers, on the file's left side; it goes along the file's upper edge on a narrow page and where more than three lie in it, so a card is never smaller for it. */
-export const sheetBeside = (boxWidth: number, n: number): boolean => boxWidth >= SHEET_FROM && n <= 3;
+const sheetBeside = (boxWidth: number, n: number): boolean => boxWidth >= SHEET_FROM && n <= 3;
 /** From this width on three cards at their whole size fit beside it. */
 const SHEET_FROM = 1420;
 
@@ -318,7 +318,7 @@ const SHEET_FROM = 1420;
  * the middle column (the receipt's column at least 190 beside it); below, the screen's width. Past 1440 the faces grow
  * with the page, so three cards hold as much of a wide one.
  */
-export function rewardFaceScale(boxWidth: number, n: number): number {
+function rewardFaceScale(boxWidth: number, n: number): number {
   const k = faceScaleAt(boxWidth, OFFER_K.narrow, OFFER_K.wide) * Math.max(1, boxWidth / WIDE.w);
   if (n <= 0) return k;
   const his = hisPlaces({ w: boxWidth, h: 900 });
@@ -362,7 +362,7 @@ export type Row = { readonly page: number; readonly left: number; readonly place
  * empty and the others lie where they lay. Regression (a stranger on a phone, 2026-12-24): of a job that pays two cards
  * the ones left moved up as the first was taken, and the second tap took a card he had not meant.
  */
-export function rowAfter(was: Row | null, options: readonly OfferedFaceView[], left: number): Row {
+function rowAfter(was: Row | null, options: readonly OfferedFaceView[], left: number): Row {
   const lay = was?.places.filter((o) => o !== null).length;
   if (was !== null && lay !== undefined && ((left === was.left && options.length === lay) || (left === was.left - 1 && options.length === lay - 1))) {
     // From the end: of two alike the first is the one that goes.

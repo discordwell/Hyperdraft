@@ -17,7 +17,7 @@ const NONE: CSSProperties = {};
 type Box = { readonly left: number; readonly top: number; readonly right: number; readonly bottom: number };
 
 /** Which of these a point is on, or nearest to; between two it is on, or as near, the one whose middle is nearer. */
-export function nearestOf(boxes: readonly Box[], x: number, y: number): number {
+function nearestOf(boxes: readonly Box[], x: number, y: number): number {
   const off = (b: Box): number => Math.hypot(Math.max(b.left - x, 0, x - b.right), Math.max(b.top - y, 0, y - b.bottom));
   const mid = (b: Box): number => Math.hypot((b.left + b.right) / 2 - x, (b.top + b.bottom) / 2 - y);
   return boxes.reduce((best, b, i) => (off(b) - off(boxes[best]!) || mid(b) - mid(boxes[best]!)) < 0 ? i : best, 0);
