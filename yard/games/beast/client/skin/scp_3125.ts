@@ -4,7 +4,7 @@ import type { Build } from './kit.ts';
 import { computer } from './computer.ts';
 import { enterKey } from './enter_key.ts';
 import { room } from './fodder/coats.ts';
-import { ruth } from './ruth.ts';
+import { ruth, ruthThere } from './ruth.ts';
 
 // What stands in the room of SCP-3125 beside it: the gap it comes through, the computer, Ruth, and her finger on ENTER. It itself is big/scp_3125.ts and big/limb.ts.
 
@@ -27,4 +27,4 @@ const gap: Build = ({ body, joint, move }) => {
   });
 };
 
-export const SCP_3125_FIGURES: Readonly<Record<string, Build>> = { a3_portal: gap, a3_terminal: computer, a3_ruth: ruth, a3_enter: enterKey };
+export const SCP_3125_FIGURES: Readonly<Record<string, Build>> = { a3_portal: gap, a3_terminal: computer, a3_ruth: ruthThere, ruth, a3_enter: enterKey };

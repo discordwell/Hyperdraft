@@ -1045,7 +1045,7 @@ function sizesOf(m: AsHeld & Partial<Pick<Model, "told">>): ReadonlyMap<number, 
  * Regression: she, her desk, her stool and her laptop were all there in the same moment, out of nothing.
  */
 export const DESK = -1;
-const RUTH_ART = "enemy/beast_a3_ruth";
+export const RUTH_ART = "enemy/beast_a3_ruth";
 const deskWaits = (m: Pick<Model, "obs" | "shown" | "view">): boolean => cageOf(pageObs(m))?.gate?.computer !== undefined && !placesOf(m).some((x) => x.enemy === BOSSES_LATER.enemies.terminal);
 
 /**
@@ -1402,7 +1402,7 @@ export function sceneWith(dress: Dress | null): SceneOf {
         if (enemy === "beast_a3_portal") figures.splice(1, 0, prop);
         else figures.push(prop);
         // Ruth at it, or on her feet beside it while the two of them talk: drawn in the computer's own measure, so its place and height are hers.
-        if (hers) figures.push({ id: RUTH_FIGURE, art: stanced(RUTH_ART, m.told?.ruth === "stands" ? "talks" : null), faces: "left", feet: local(s.feet), height: s.height, weight: "small", kind: "bystander", dark: false });
+        if (hers) figures.push({ id: RUTH_FIGURE, art: stanced(RUTH_ART, m.told?.ruth === "stands" ? "talks" : closing(m) !== null ? "over_key" : null), faces: "left", feet: local(s.feet), height: s.height, weight: "small", kind: "bystander", dark: false });
       } else if (loose.has(t.figure)) {
         const up = (t.stand === "loose" && gotUp(t.uid, enemy)) || inAir(t.uid, enemy);
         const art = stanced(up ? `${look.figureArt(enemy)}_up` : look.figureArt(enemy), stanceOf(t.uid, enemy), readyOf(t.uid, enemy, t.stand), ...keysOn(now(t.uid)?.ring), ...memoryOn(now(t.uid)?.foe?.memory), ...inWall(now(t.uid)?.foe?.behind), ...eyesOf(t.uid), now(t.uid)?.foe?.halved === HALVED.length - 1 ? "tiny" : null, ...wearsOf(t.uid, enemy), ...(t.stand === "loose" && holdsPrize(m, t.uid) ? (["prized"] as const) : []), ...(t.back === true ? (["back_rank"] as const) : []));

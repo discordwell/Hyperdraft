@@ -13,51 +13,75 @@ export const UNFOLDS = 900;
 /** When a limb of it that comes down has its fingers on the floor, in ms at Normal ("limb.comes"). */
 export const LANDS = 780;
 
+/** The room both Ruth and the computer are measured by, so that one is as large as the other wants it: low and high, in the units they are drawn in; and how tall she is in them. */
+export const DESK_ROOM = { low: [-62, -29, 0], high: [62, 76, 0] } as const, RUTH_TALL = 120;
+/** How the computer is seen: a little from above, and turned (radians about x, then y). */
+export const SEEN = [0.16, 0.3] as const;
+/** Her stool at it: its middle, on the floor, before it is turned so. She faces the keys from there. */
+export const STOOL = [36, -29, 14] as const;
+/** The same as it is seen. */
+const stoolSeen = (() => {
+  const [x, y, z] = STOOL, [over, round] = SEEN, across = x * Math.cos(round) + z * sin(round), ahead = z * Math.cos(round) - x * sin(round);
+  return { x: across, y: y * Math.cos(over) - ahead * sin(over), z: y * sin(over) + ahead * Math.cos(over) };
+})();
 /**
  * Ruth in the room of SCP-3125 (2026-12-25, as asked, BRIEF 5.168), in ms at Normal. She comes in: the wheel of the hatch in the side wall
- * is spun, it is let go and swings open, she is in it, walks out into the room, stops and looks up at what hangs there ("ruth.comes"). She talks
- * with him standing. Then she turns, walks to the stool, hops on and has her hands on the keys ("ruth.sits").
+ * is spun, it is let go and swings open, she is in it, hurries out into the room, stops and looks up at what hangs there ("ruth.comes"). She talks
+ * with him standing. Then she turns, goes to the stool, sits down and has her hands on the keys ("ruth.sits").
  */
-export const RUTH = { lets: 320, open: 780, out: 700, walks: 900, there: 2150, up: 2420, ms: 2700, step: 178, turns: 170, back: 900, sits: 1080, keys: 1240, sitting: 1300, wakes: 1150 } as const;
-/** The room both she and the computer are measured by, so that one is as large as the other wants it: low and high, in the units they are drawn in. */
-export const DESK_ROOM = { low: [-62, -29, 0], high: [62, 76, 0] } as const;
-/** Where her feet are, from the middle of the computer, in the units the two are drawn in (ruth.ts `DESK_ROOM`), and how large she is: in the hatch, which is far off, where she stops, and at the stool. */
-export const RUTH_AT = { hatch: { x: 25, y: 34, size: 0.52 }, stops: { x: -102, y: -31, size: 1 }, stool: { x: 47, y: -31, size: 1 } } as const;
+export const RUTH = { lets: 320, open: 780, out: 700, walks: 860, there: 2460, up: 2360, ms: 3500, turns: 260, back: 1560, seats: 1500, sat: 2350, keys: 2300, sitting: 2600, wakes: 2380 } as const;
+/** Where her feet are, from the middle of the computer, in the units the two are drawn in, and how large she is: in the hatch, which is far off, where she stops, and at the stool. */
+export const RUTH_AT = { hatch: { x: 25, y: 32, size: 0.5 }, stops: { x: -104, y: -29, size: 1 }, stool: { x: stoolSeen.x, y: stoolSeen.y, size: 1 } } as const;
 /** The hatch round her there: its middle over her feet, and half its width and height. */
-export const HATCH = { up: 24, w: 19, h: 30 } as const;
+export const HATCH = { up: 29, w: 23, h: 36 } as const;
+/** What she does, by the names her body has them under (ruth.ts). */
+export type RuthDoes = "stands" | "hurries" | "sitsDown" | "types" | "looksUp" | "overKey";
 export type RuthPose = {
-  readonly here: boolean; readonly x: number; readonly y: number; readonly size: number;
-  /** How she is turned: 0 to the left, to him; a half turn to the right. */
-  readonly turn: number;
-  /** How far up on her feet, how far into her steps, how much she goes, and how high in her hop onto the stool. */
-  readonly up: number; readonly stride: number; readonly walks: number; readonly hop: number;
-  /** How far she looks up at it, how far to him, how far her hand is out as she asks, and how much she works at the keys. */
-  readonly looks: number; readonly toHim: number; readonly asks: number; readonly types: number;
+  /** Where her feet are, across, up and nearer to us, and how large she is. */
+  readonly here: boolean; readonly x: number; readonly y: number; readonly z: number; readonly size: number;
+  /** Which way she faces: 0 us, a quarter turn below it him; and how far she is seen from above, as what she sits at is. */
+  readonly turn: number; readonly pitch: number;
+  /** What she does, how far into it she is, in s; and while she goes over to that, what she comes from and how far she has. */
+  readonly does: RuthDoes; readonly at: number; readonly from?: { readonly does: RuthDoes; readonly at: number; readonly k: number };
+  /** How far she has looked up from it. */
+  readonly looks: number;
   /** How far open the hatch is. */
   readonly hatch: number;
 };
-const AT_WORK: RuthPose = { here: true, ...RUTH_AT.stool, turn: 0, up: 0, stride: 0, walks: 0, hop: 0, looks: 0, toHim: 0, asks: 0, types: 1, hatch: 1 };
+const FACES = { him: -0.92, room: -0.86, way: -0.74, back: 1.3, keys: -1.43 } as const;
+const AT_WORK: RuthPose = { here: true, ...RUTH_AT.stool, z: stoolSeen.z, turn: FACES.keys, pitch: SEEN[0], does: "types", at: 0, looks: 0, hatch: 1 };
 /** How long after its own place has shown through the room she looks up from the keys (whole-now.ts), and for how long, in s. */
-const GLANCES = { after: 0.1, up: 0.16, stays: 1.1, down: 0.5 } as const;
+const GLANCES = { after: 0.1, up: 0.2, stays: 1.2, down: 0.5 } as const;
 let glanced = { nth: 0, at: -9 };
 /** Ruth at the keys at `t` s; `nth`: how often the room has given way so far. She looks up each time. */
 export function ruthWorks(t: number, nth: number): RuthPose {
   if (nth !== 0 && nth !== glanced.nth) glanced = { nth, at: t };
   const s = t - glanced.at - GLANCES.after;
-  return t === 0 || s < 0 || s > 3 ? AT_WORK : { ...AT_WORK, looks: 0.8 * trip(s, 0, GLANCES.up, GLANCES.up + GLANCES.stays, GLANCES.up + GLANCES.stays + GLANCES.down) };
+  return { ...AT_WORK, at: t, looks: t === 0 || s < 0 || s > 3 ? 0 : trip(s, 0, GLANCES.up, GLANCES.up + GLANCES.stays, GLANCES.up + GLANCES.stays + GLANCES.down) };
 }
-/** Ruth `t` ms into her coming in, or from `SITS_FROM` on into her sitting down; or on her feet while they talk, `on` ms by now. Pure. */
+/** Her sitting down begins here in the time of her moves. */
 export const SITS_FROM = 10_000;
-export function ruthAt(t: number | "talks", on = 0): RuthPose {
-  const { hatch, stops, stool } = RUTH_AT, stands = { ...AT_WORK, ...stops, up: 1, types: 0 };
+/** Behind the trolley and before it; how far before the stool she stands as she sits down on it; how fast her feet go for the way she makes, of how she hurries (ruth.ts `hurries`), and how long she looks up before she speaks, in s. */
+const BEHIND = -70, BEFORE = 60, FEET_AHEAD = 13, HURRY = 1.18, LOOKED = (RUTH.ms - RUTH.up) / 1000;
+/** Ruth `t` ms into her coming in, or from `SITS_FROM` on into her sitting down; on her feet while they talk, `on` ms by now; or with her finger over the last key, so long. Pure. */
+export function ruthAt(t: number | "talks" | "over_key", on = 0): RuthPose {
+  // From the hatch she passes behind the trolley, and to the stool before it.
+  const { hatch, stops, stool } = RUTH_AT, up = { ...AT_WORK, ...stops, z: BEHIND, pitch: 0, turn: FACES.him };
+  if (t === "over_key") return { ...AT_WORK, does: "overKey", at: on / 1000, from: { does: "types", at: 3.2, k: ease(on, 0, 260) } };
   // What she asks first is still said up to it; then she has turned to him.
-  if (t === "talks") return { ...stands, looks: 0.85 * (1 - ease(on, 900, 1250)), toHim: ease(on, 900, 1250), asks: 0.8 * trip(on, 250, 550, 1500, 2000) };
+  if (t === "talks") return { ...up, turn: FACES.room + (FACES.him - FACES.room) * ease(on, 1400, 1800), does: "stands", at: on / 1000, from: { does: "looksUp", at: LOOKED + min(on, 1500) / 1000, k: ease(on, 1400, 1850) } };
+  const goes = (from: number, to: number, a: number, b: number, s: number): number => from + (to - from) * ease(s, a, b);
   if (t < SITS_FROM) {
-    const way = ease(t, RUTH.walks, RUTH.there), goes = trip(t, RUTH.walks, RUTH.walks + 160, RUTH.there - 180, RUTH.there), mix = (a: number, b: number): number => a + (b - a) * way;
-    return { ...stands, here: t >= RUTH.out, x: mix(hatch.x, stops.x), y: mix(hatch.y, stops.y), size: mix(hatch.size, stops.size), stride: (max(0, min(t, RUTH.there) - RUTH.walks) / RUTH.step) * Math.PI, walks: goes, looks: 0.85 * ease(t, RUTH.there - 60, RUTH.up), hatch: ease(t, RUTH.lets, RUTH.open) };
+    const way = (a: number, b: number): number => a + (b - a) * min(1, max(0, (t - RUTH.walks) / (RUTH.there - RUTH.walks)));
+    const pose = { ...up, here: t >= RUTH.out, x: way(hatch.x, stops.x), y: way(hatch.y, stops.y), size: way(hatch.size, stops.size), turn: goes(FACES.way, FACES.room, RUTH.there - 200, RUTH.there + 150, t), hatch: ease(t, RUTH.lets, RUTH.open) };
+    if (t < RUTH.up) return { ...pose, does: "hurries", at: (max(0, t - RUTH.walks) / 1000) * HURRY, from: { does: "stands", at: 1, k: ease(t, RUTH.walks - 80, RUTH.walks + 90) } };
+    return { ...pose, does: "looksUp", at: (t - RUTH.up) / 1000, from: { does: "hurries", at: ((RUTH.up - RUTH.walks) / 1000) * HURRY, k: ease(t, RUTH.up, RUTH.up + 260) } };
   }
-  const s = t - SITS_FROM, way = ease(s, RUTH.turns - 60, RUTH.back), hops = ease(s, RUTH.back, RUTH.sits);
-  return { ...stands, x: stops.x + (stool.x - stops.x) * way, y: stool.y, turn: Math.PI * trip(s, 0, RUTH.turns, RUTH.back - 40, RUTH.sits - 40), stride: (min(s, RUTH.back) / (RUTH.step * 0.82)) * Math.PI, walks: trip(s, RUTH.turns - 80, RUTH.turns + 60, RUTH.back - 100, RUTH.back), up: 1 - hops, hop: leap(s, RUTH.back, RUTH.sits, 1), types: ease(s, RUTH.keys, RUTH.sitting) };
+  const s = t - SITS_FROM, way = min(1, max(0, (s - RUTH.turns) / (RUTH.back - RUTH.turns))), down = ease(s, RUTH.seats + 80, RUTH.seats + 720), before = stool.x - FEET_AHEAD;
+  const pose = { ...up, x: stops.x + (before - stops.x) * way + FEET_AHEAD * down, y: stops.y + (stool.y - stops.y) * way, z: BEFORE + (stoolSeen.z - BEFORE) * down, pitch: SEEN[0] * down, turn: goes(goes(FACES.him, FACES.back, 0, RUTH.turns + 120, s), FACES.keys, RUTH.back - 220, RUTH.back + 260, s) };
+  if (s < RUTH.seats) return { ...pose, does: "hurries", at: (max(0, s - 120) / 1000) * HURRY, from: { does: "stands", at: 2, k: ease(s, 60, 280) } };
+  if (s < RUTH.sat) return { ...pose, does: "sitsDown", at: (s - RUTH.seats) / 1000, from: { does: "hurries", at: ((RUTH.seats - 120) / 1000) * HURRY, k: ease(s, RUTH.seats, RUTH.seats + 200) } };
+  return { ...AT_WORK, does: "types", at: (s - RUTH.sat) / 1000, from: { does: "sitsDown", at: 0.85, k: ease(s, RUTH.sat, RUTH.sitting) } };
 }
 
 /** SCP-3125 that far out, 0 to 1: how much of its core is there, of each of its five fingers, and of the shadow behind it. */

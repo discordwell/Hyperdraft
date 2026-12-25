@@ -94,15 +94,15 @@ export function scriptSpots(i: { readonly him: Stand; readonly her: Stand | null
   const her = i.her ?? { feet: { x: edge - room.h * 0.3, y: room.y + room.h }, height: room.h * 0.5 };
   const h = her.height;
   // The tube of the monitor, and her head: at the keys, or where she stands.
-  const lid: Rect = { x: her.feet.x - 0.36 * h, y: her.feet.y - 0.82 * h, w: 0.48 * h, h: 0.37 * h };
-  const head = i.stands === true ? { x: her.feet.x - 0.68 * h, y: her.feet.y - 0.95 * h } : { x: her.feet.x + 0.3 * h, y: her.feet.y - 0.78 * h };
+  const lid: Rect = { x: her.feet.x - 0.31 * h, y: her.feet.y - 0.84 * h, w: 0.29 * h, h: 0.28 * h };
+  const head = i.stands === true ? { x: her.feet.x - 0.9 * h, y: her.feet.y - 1.12 * h } : { x: her.feet.x + 0.29 * h, y: her.feet.y - 0.96 * h };
   const w = Math.min(phone ? 372 : 600, room.w * 0.46);
   const left = room.x + (phone ? 8 : 20);
   const mouth = { x: him.feet.x + him.height * 0.3, y: him.feet.y - him.height * 0.94 };
   return {
     him: { x: mouth.x, y: Math.max(room.y + 6, mouth.y), w: phone ? 230 : 420 },
     her: ((right) => ({ right, bottom: head.y - (phone ? 6 : 12), w: phone ? 250 : 420, tail: Math.max(20, right - head.x) }))(Math.min(edge, head.x + (phone ? 70 : 130))),
-    machine: windowAt({ w, typed, lid, room: { ...room, x: left, w: edge - left }, off: phone ? 6 : 18, clear: i.clear, bodies: i.bodies ?? [], was: i.was ?? null }),
+    machine: windowAt({ w, typed, lid, room: { ...room, x: left, w: edge - left }, off: 0.08 * h + (phone ? 4 : 10), clear: i.clear, bodies: i.bodies ?? [], was: i.was ?? null }),
     lid,
     px,
     typed,

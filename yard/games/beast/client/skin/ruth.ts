@@ -1,272 +1,259 @@
 import * as THREE from 'three';
-import type { Build, Piece, Point } from './kit.ts';
-import { coat, cream, ink, navy, sides, steel, white } from './kit.ts';
+import type { Build, Kit, Point } from './kit.ts';
+import { man, toward, type Bones, type Foot, type Hold, type Pose } from './man.ts';
+import { ruthIs, type Feels } from './body/ruth.ts';
 import { room } from './fodder/coats.ts';
-import { DESK_ROOM, RUTH_AT, type RuthPose, ruthAt, ruthWorks } from './room-acts.ts';
+import { DESK_ROOM, RUTH_TALL, type RuthDoes, type RuthPose, ruthAt, ruthWorks } from './room-acts.ts';
 import { mouthOf } from './saying.ts';
 import { hatchIs, thereNow } from './whole-now.ts';
 
-// Ruth, in the room of SCP-3125: she comes in through the hatch in its side wall, stops, looks up, asks, and sits down at the old
-// computer (computer.ts), which has stood there all the time. What she does at any moment is room-acts.ts (`ruthAt`, `ruthWorks`);
-// here is only the body that does it, so another body goes in here and nothing else changes.
-const { sin, cos, PI } = Math;
+// Ruth (25 December 2026): how she stands, hurries in, sits down at the computer, types, looks up at SCP-3125 and holds a
+// finger over a key, for the body out of her painting (figures/foes/ruth.glb). All numbers are hundredths of her height
+// (1.65 m, so 1 is 16.5 mm); +x is her left, y up, z ahead of her. She never poses and never runs.
+const { sin, cos, max, min, abs, PI } = Math;
+const mirrorPoint = (p: Point): Point => [-p[0], p[1], p[2]];
+const mirrorFoot = (f: Foot): Foot => [-f[0], f[1], f[2], -f[3], f[4]];
+const mirrorHold = (h: Hold): Hold => [-h[0], h[1], h[2], -h[3], h[4], h[5], -h[6], h[7], h[8]];
+/** A pose alike on both sides, told by its left. */
+const both = (p: Omit<Pose, 'feet' | 'knees' | 'hands' | 'elbows'>, foot: readonly number[], knee: Point, hand: readonly number[], elbow: Point): Pose => { const f = foot as unknown as Foot, h = hand as unknown as Hold; return { ...p, feet: [mirrorFoot(f), f], knees: [mirrorPoint(knee), knee], hands: [mirrorHold(h), h], elbows: [mirrorPoint(elbow), elbow] }; };
+// ---- measured (rig/rest.py)
+/** Her own measures, in hundredths of her height (1.65 m). */
+export const RUTHS: Bones = { hip: [4.743, -1.897, 0], thigh: 21.19, shin: 21.49, ankle: 4.88, waist: 7, shoulder: [7.859, 19.634, -0.381], arm: 14.50, fore: 14.26, wrist: 4.6, neck: 25.04 };
+/** How she stands in her file, as she was painted. */
+export const RESTS: Pose = both({ hips: [0, 49.322, 0], pelvis: [0, 0, 0], chest: [-0.0704, 0, 0], head: [0.0704, 0, 0], tool: [0, 0, 20, 0, 0, 0], free: [1, 1] }, [5.285, -3.252, 0, 0.087, 0], [0.08, 0, 1], [14.549, -12.902, -0.771, 0.099, -0.995, -0.01, -0.795, -0.073, -0.603], [0.216, -0.039, -0.976]);
+// ---- until here
 
-function span(part: Piece, a: THREE.Vector3, b: THREE.Vector3) {
-  const v = new THREE.Vector3();
-  return () => {
-    part.position.copy(a);
-    v.subVectors(b, a);
-    part.scale.y = v.length() / 20;
-    part.rotation.set(Math.atan2(v.z, Math.hypot(v.x, v.y)), 0, Math.atan2(-v.x, v.y), 'ZXY');
-  };
+const like = (pose: Pose, change: Partial<Pose>): Pose => ({ ...pose, ...change });
+const smooth = (v: number): number => { const u = min(1, max(0, v)); return u * u * (3 - 2 * u); };
+const during = (t: number, from: number, to: number): number => smooth((t - from) / (to - from));
+
+// ---- a hand told by its place in the room ------------------------------------------------------------------------------
+const turn = new THREE.Euler(0, 0, 0, 'YXZ'), at = new THREE.Vector3(), way = new THREE.Vector3(), palm = new THREE.Vector3(), HIPS = new THREE.Matrix4(), CHEST = new THREE.Matrix4(), Q1 = new THREE.Quaternion(), Q2 = new THREE.Quaternion(), V1 = new THREE.Vector3(), ONE = new THREE.Vector3(1, 1, 1);
+/** A hand somewhere in the room: its knuckles (across, up, ahead of her feet), the way its fingers go and the way its palm looks; however her chest is bent. */
+export function there(p: Pose, place: Point, fingers: Point, looks: Point): Hold {
+  HIPS.compose(V1.set(...p.hips), Q1.setFromEuler(turn.set(...p.pelvis)), ONE);
+  CHEST.compose(V1.set(0, RUTHS.waist, 0), Q1.setFromEuler(turn.set(...p.chest)), ONE);
+  HIPS.multiply(CHEST).invert();
+  at.set(...place).applyMatrix4(HIPS); way.set(...fingers).transformDirection(HIPS); palm.set(...looks).transformDirection(HIPS);
+  return [at.x, at.y, at.z, way.x, way.y, way.z, palm.x, palm.y, palm.z];
+}
+/** Turns her head so in the room, however her trunk is bent: `yaw` to her left, `bow` down, `tilt` to her left shoulder. */
+export function looks(p: Pose, yaw: number, bow: number, tilt = 0): Pose {
+  Q2.setFromEuler(turn.set(...p.pelvis)).multiply(Q1.setFromEuler(turn.set(...p.chest))).invert().multiply(Q1.setFromEuler(turn.set(bow, yaw, tilt)));
+  turn.setFromQuaternion(Q2);
+  return like(p, { head: [turn.x, turn.y, turn.z] });
 }
 
-// A curved taper for the trouser legs and the locks gathered into her hair tie.
-function taper(p: Piece, color: number, radii: number[], ...points: Point[]) {
-  const curve = new THREE.CatmullRomCurve3(points.map(q => new THREE.Vector3(...q)));
-  const tube = new THREE.TubeGeometry(curve, (points.length-1)*4, 1, 10);
-  const pos = tube.getAttribute('position');
-  const v = new THREE.Vector3();
-  for (let i = 0; i <= (points.length-1)*4; i++) {
-    const at = curve.getPointAt(i/((points.length-1)*4));
-    const j = Math.floor(i/4), r = THREE.MathUtils.lerp(radii[j]!, radii[j+1] ?? 0, i%4/4);
-    for (let k = 0; k <= 10; k++) {
-      const index = i*11+k;
-      v.fromBufferAttribute(pos,index).sub(at).multiplyScalar(r).add(at);
-      pos.setXYZ(index,v.x,v.y,v.z);
-    }
+// ---- her place at the computer -----------------------------------------------------------------------------------------
+/** The seat's top, the tops of the keys, how far ahead of her hips the middle row of the keys is, and Enter from there (to her right, and towards her). Whoever builds her desk builds it to these, or tells her his. */
+export const DESK = { seat: 25.6, keys: 42.5, ahead: 24, enter: [-9.4, 0.4] as Point | readonly [number, number] } as const;
+
+/** How she is at a moment: how she stands, her face, and how far each finger is shut (Feels). */
+export type Ruth = { readonly pose: Pose; readonly feels: Feels; /** How far she is turned the way she goes, as man.ts has it. */ readonly runs?: number };
+const quiet: Feels = { face: {}, eyes: [0, 0], fingers: {} };
+/** Every few seconds she blinks, 0 to 1. */
+export const blinks = (t: number): number => { const u = (t + 0.6 * sin(t * 0.31)) % 4.3; return u < 0.17 ? sin((u / 0.17) * PI) : 0; };
+
+/** She stands: weight a little on her back foot, small breath, her head turns before the rest; now and then a finger pushes the fringe off her eye. */
+export function stands(t: number): Ruth {
+  const breath = sin(t * 1.5), shifts = sin(t * 0.36), glance = 0.22 * sin(t * 0.47 + 1) + 0.1 * sin(t * 1.13) ** 3;
+  let p = like(RESTS, {
+    hips: [0.7 * shifts, RESTS.hips[1] - 0.25 * abs(shifts), -0.3], pelvis: [0.02, 0, -0.012 * shifts], chest: [RESTS.chest[0] + 0.05 + 0.008 * breath, 0.12 * glance, 0.016 * shifts],
+    feet: [[-5.4, -4.4, 0, -0.16, 0], [5.2, -2.2, 0, 0.12, 0]], knees: [[-0.1, 0.1, 1], [0.12, 0.1, 1]],
+    hands: [mirrorHold([13.9, -12.2, 0.6, 0.07, -0.99, 0.07, -0.88, -0.05, -0.47]), [13.7, -12.0, 1.3, 0.05, -0.99, 0.12, -0.86, -0.05, -0.50]], elbows: [[-0.4, 0, -1], [0.4, 0, -1]],
+  });
+  p = looks(p, glance, 0.04 - 0.01 * breath, 0.02 * shifts);
+  const u = t % 9.5, up = during(u, 5.2, 5.7) * (1 - during(u, 6.2, 6.8));
+  if (up > 0) {
+    const e = at_eye(p), hand = there(p, [e[0] - 4.4 + 2.2 * during(u, 5.7, 6.1), e[1] - 0.4 + 0.6 * during(u, 5.7, 6.1), e[2] + 1.6], [0.52, 0.80, -0.30], [0.35, -0.05, -0.94]);
+    p = like(p, { hands: [mixHold(p.hands[0], hand, up), p.hands[1]], elbows: [mixPoint(p.elbows[0], [-0.8, -0.9, 0.1], up), p.elbows[1]] });
   }
-  tube.computeVertexNormals();
-  p.shape(color,tube,0,0,0);
+  return { pose: p, feels: { ...quiet, face: { blink: blinks(t) }, eyes: [0.9 * (0.22 * sin(t * 0.47 + 1.18) + 0.1 * sin(t * 1.13 + 0.2) ** 3 - glance), 0], fingers: { ...loose(0, 0.16), ...(up > 0 ? points(0, up) : {}), ...loose(1, 0.16) } } };
+}
+const mix = (a: number, b: number, k: number): number => a + (b - a) * k;
+const mixPoint = (a: Point, b: Point, k: number): Point => [mix(a[0], b[0], k), mix(a[1], b[1], k), mix(a[2], b[2], k)];
+/** From one hand's place to another, over the shorter way. */
+const mixHold = (a: Hold, b: Hold, k: number): Hold => a.map((x, i) => mix(x, b[i]!, k)) as unknown as Hold;
+/** Where her right eye is in the room as she stands in a pose (about). */
+function at_eye(p: Pose): Point {
+  HIPS.compose(V1.set(...p.hips), Q1.setFromEuler(turn.set(...p.pelvis)), ONE);
+  CHEST.compose(V1.set(0, RUTHS.waist, 0), Q1.setFromEuler(turn.set(...p.chest)), ONE);
+  HIPS.multiply(CHEST).multiply(CHEST.compose(V1.set(0, RUTHS.neck, 0), Q1.setFromEuler(turn.set(...p.head)), ONE));
+  at.set(-2.6, 8.8, 7.4).applyMatrix4(HIPS);
+  return [at.x, at.y, at.z];
+}
+// ---- fingers: how far each of a hand's joints is shut, 1 a fist ---------------------------------------------------------
+const S = ['-1', '1'] as const;
+/** A hand that hangs, or lies: a little more shut towards the small finger. */
+export const loose = (k: 0 | 1, much = 0.12): Feels['fingers'] => Object.fromEntries([0, 1, 2, 3].flatMap((i) => ['a', 'b'].map((j) => [`curl${i}${j}${S[k]}`, much * (0.8 + 0.25 * i)])));
+/** The forefinger out, the others drawn in loosely, the thumb off to the side. */
+export const points = (k: 0 | 1, much = 1, bent = 0.12): Feels['fingers'] => Object.fromEntries([...['a', 'b'].map((j) => [`curl0${j}${S[k]}`, bent * much]), ...[1, 2, 3].flatMap((i) => ['a', 'b'].map((j) => [`curl${i}${j}${S[k]}`, much * (0.72 + 0.06 * i)])), [`thumb${S[k]}`, 0.2 * much]]);
+
+/** How far a foot stands ahead of her, and then behind her, as she hurries: she goes six of these in a second. */
+const STEP = 12.5;
+/** Her legs as she hurries: short quick steps, soles low over the floor, three a second. `phase` goes round once in two steps. */
+export function hurries(t: number, holds = true): Ruth {
+  const phase = t * 3 * PI, leg = (k: 0 | 1): Foot => {
+    // Half of the round a foot stands and goes back under her as fast as she goes forward, half of it swings, low.
+    const u = (((phase + k * PI) / PI - 0.5) % 2 + 2) % 2, side = k === 0 ? -1 : 1, stands_ = u < 1, w = stands_ ? u : u - 1;
+    const ahead = stands_ ? 1 - 2 * w : 2 * smooth(w) - 1, tipped = stands_ ? 0.36 * during(w, 0.66, 1) - 0.12 * (1 - during(w, 0, 0.2)) : 0.36 * (1 - during(w, 0, 0.45)) - 0.12 * during(w, 0.7, 1);
+    return [side * 3.2, -2.6 + STEP * ahead, stands_ ? 0 : 2.8 * sin(PI * w), side * 0.06, tipped];
+  }, swing = 0.10 * sin(phase);
+  let p: Pose = like(RESTS, { hips: [0.5 * cos(phase), RESTS.hips[1] - 2.0 + 0.7 * abs(cos(phase)), 0.8], pelvis: [0.09, swing, 0.02 * cos(phase)], chest: [0.05, -1.7 * swing, 0], feet: [leg(0), leg(1)], knees: [[-0.08, 0.05, 1], [0.08, 0.05, 1]] });
+  const arm = 6.5 * sin(phase);
+  p = like(p, { hands: [holds ? [-0.8, 7.6, 11.0, 0.88, 0.40, 0.10, 0.08, 0.05, -1] : [-12.4, 2.5, 9 + arm, 0.2, -0.05, 1, 0.9, 0.1, 0], [12.2, 0.8, 11 - arm, -0.2, 0.02, 1, -0.9, 0.1, 0]], elbows: [[-0.9, -0.6, -0.6], [0.5, -0.7, -0.9]] });
+  p = looks(p, 0, 0.05);
+  const u = t % 1.9, side = during(u, 0.55, 0.7) * (1 - during(u, 1.0, 1.15));
+  p = looks(p, 0.55 * side, 0.05 - 0.16 * side);
+  return { pose: p, feels: { face: { worry: 0.8, wide: 0.5 * side, blink: blinks(t) }, eyes: [0.45 * side, 0.12 * side], fingers: { ...(holds ? shutHand(0, 0.55) : loose(0, 0.4)), ...loose(1, 0.42) } } };
+}
+/** A hand shut round something, 1 a fist. */
+export const shutHand = (k: 0 | 1, much = 1): Feels['fingers'] => Object.fromEntries([...[0, 1, 2, 3].flatMap((i) => ['a', 'b'].map((j) => [`curl${i}${j}${S[k]}`, much])), [`thumb${S[k]}`, much]]);
+
+/** On the front half of the seat, back straight, her feet side by side under it, heels a little up. `ahead`: how much nearer to the screen her head is. */
+function seated(ahead = 0): Pose {
+  const p: Pose = like(RESTS, { hips: [0, DESK.seat + 8.3, 0], pelvis: [0.05 + 0.05 * ahead, 0, 0], chest: [0.07 + 0.10 * ahead, 0, 0], feet: [[-3.6, 11.2, 0, -0.04, 0.24], [3.8, 9.6, 0, 0.05, 0.30]], knees: [[-0.16, 0.4, 1], [0.16, 0.4, 1]], elbows: [[-0.55, -0.8, -0.7], [0.55, -0.8, -0.7]] });
+  return looks(p, 0, 0.13 + 0.02 * ahead);
+}
+/** Where a hand is over the keys: its knuckles, from the middle of the keyboard. */
+const keysAt = (p: Pose, side: -1 | 1, across: number, up = 0, ahead = 0): Hold => there(p, [side * across, DESK.keys + 3.7 + up, DESK.ahead - 1.6 + ahead], [-side * 0.20, -0.10, 1], [-side * 0.05, -1, -0.10]);
+
+/** She sits down without looking at the chair: `t` seconds since she stood before it; it takes 0.85. One hand finds the seat. */
+export function sitsDown(t: number): Ruth {
+  const from = stands(0).pose, to = like(seated(), {}), k = during(t, 0.08, 0.72), over = sin(PI * during(t, 0.05, 0.8));
+  let p = toward(from, like(to, { hands: [keysAt(to, -1, 5.2), keysAt(to, 1, 5.2)] }), k);
+  p = like(p, { hips: [0, mix(from.hips[1], to.hips[1], k), mix(from.hips[2], 0, k) + 1.5 * over * (1 - k)], pelvis: [p.pelvis[0] + 0.30 * over, 0, 0], chest: [p.chest[0] + 0.16 * over, 0, 0] });
+  const seat = there(p, [-10.4, mix(p.hips[1] - 9, DESK.seat + 1.2, smooth(2 * k)), p.hips[2] - 3.5], [0.1, -0.75, -0.65], [0.1, 0.65, -0.75]), finds = during(t, 0.05, 0.3) * (1 - during(t, 0.52, 0.8)), hand = p.hands[0].map((x, i) => mix(x, seat[i]!, finds)) as unknown as Hold;
+  p = like(p, { hands: [hand, p.hands[1]], elbows: [mixPoint(p.elbows[0], [-0.9, 0.1, -0.8], finds), p.elbows[1]] });
+  return { pose: looks(p, 0, 0.06 + 0.08 * k), feels: { face: { worry: 0.6 * (1 - k), blink: blinks(t + 4.0) }, eyes: [0, -0.10 * k], fingers: { ...loose(0, 0.25), ...loose(1, 0.25) } } };
+}
+/** Whether, and how hard, a finger is down now as she types: bursts of 2.6 s, then she reads. */
+const TAPS = [[1, 1], [0, 0], [1, 0], [0, 2], [1, 2], [0, 1], [1, 0], [0, 3], [1, 1], [0, 0], [1, 3], [0, 1]] as const;
+/** She types, fast, all fingers, her eyes on the screen; in bursts, and between them she stops and reads, a finger's breadth nearer. */
+export function types(t: number): Ruth {
+  const u = t % 4.0, on = during(u, 0, 0.12) * (1 - during(u, 2.7, 2.8)), reads = during(u, 2.9, 3.2) * (1 - during(u, 3.75, 4.0)), rate = 9.5, n = Math.floor(t * rate), f = t * rate - n, press = sin(PI * min(1, f * 1.15)) ** 2 * on;
+  const [hand, finger] = TAPS[n % TAPS.length]!, enter = during(u, 2.55, 2.66) * (1 - during(u, 2.74, 2.9));
+  let p = seated(reads);
+  const drift = (k: number): number => 0.35 * sin(t * 2.3 + k * 2) * on, dip = (k: number): number => (hand === k ? -0.25 * press : 0) + 0.12 * sin(t * 5 + k);
+  p = like(p, { hands: [keysAt(p, -1, 5.0 + drift(0) + 1.7 * enter, dip(0) - 0.2 * enter), keysAt(p, 1, 5.0 + drift(1), dip(1))] });
+  const fingers: Record<string, number> = {};
+  for (const k of [0, 1] as const) {
+    for (const i of [0, 1, 2, 3]) {
+      const taps = hand === k && finger === i ? press : k === 0 && i === 3 ? 1.3 * enter : 0, lifts = hand === k && finger !== i ? 0.05 * press : 0;
+      fingers[`curl${i}a${S[k]}`] = 0.30 + 0.34 * taps - lifts + 0.02 * i; fingers[`curl${i}b${S[k]}`] = 0.52 - 0.06 * taps;
+    }
+    fingers[`thumb${S[k]}`] = 0.2 + (n % 7 === 3 && k === 1 ? 0.35 * press : 0);
+  }
+  p = looks(p, 0.05 * sin(t * 0.8), 0.12 + 0.03 * reads, 0.03 * sin(t * 0.6));
+  return { pose: p, feels: { face: { dry: 0.35 * on, brows: 0.4 * reads, blink: blinks(t) }, eyes: [0.16 * sin(t * 3.1) * on + 0.22 * reads * (((u - 2.9) * 2.2) % 1 - 0.5), -0.06], fingers } };
+}
+/**
+ * She looks up at something the size of a building, `t` seconds since: the hands have stopped, then the eyes go up, then her
+ * head, then her shoulders lean back, and her eyes go on from place to place after the head has stopped; one small step
+ * back, one hand has closed round her card. At 1.7 something up there has turned to her: her eyes stop, and she swallows.
+ */
+export function looksUp(t: number): Ruth {
+  const eyes = during(t, 0.12, 0.34), head = during(t, 0.28, 0.85), back = during(t, 0.5, 1.05), step = during(t, 0.62, 0.95), hand = during(t, 0.55, 1.0), found = during(t, 1.68, 1.76), swallows = during(t, 1.8, 1.95) * (1 - during(t, 2.0, 2.2));
+  const from = stands(0).pose, arc = sin(PI * step), breath = 0.006 * sin(t * 5);
+  let p = like(from, { hips: [0.6 * step, from.hips[1] - 0.6 * step, from.hips[2] - 3.6 * step], pelvis: [-0.03 * back, 0, 0], chest: [from.chest[0] - 0.13 * back + breath, 0.05 * back, 0], feet: [from.feet[0], [5.6, -2.2 - 8.4 * step, 1.6 * arc, 0.22, 0.10 * arc]] });
+  const card: Hold = [-1.0, 7.6, 10.6, 0.80, 0.52, 0.10, 0.12, 0.05, -1];
+  p = like(p, { hands: [mixHold(p.hands[0], card, hand), p.hands[1]], elbows: [mixPoint(p.elbows[0], [-0.9, -0.9, -0.3], hand), p.elbows[1]] });
+  p = looks(p, 0.05 * sin(t * 1.3) * head, 0.04 - 0.62 * head + 0.05 * swallows, 0.04 * head);
+  const n = Math.floor(max(0, t - 0.75) / 0.31), spots = [[-0.12, 0.26], [0.2, 0.34], [0.05, 0.2], [-0.26, 0.31]] as const, [x, y] = spots[n % 4]!, goes = t > 0.75 ? 1 : 0;
+  return { pose: p, feels: { face: { awe: 0.4 * eyes + 0.6 * head - 0.5 * swallows, fear: 0.45 * found, mm: 0.8 * swallows, blink: 0 }, eyes: [mix(goes * x, 0, found), mix(mix(0.36 * eyes, y, goes), 0.24, found)], fingers: { ...loose(0, 0.12), ...shutHandBy(0, 0.7 * hand), ...loose(1, 0.12 + 0.2 * head) } } };
+}
+const shutHandBy = (k: 0 | 1, much: number): Feels['fingers'] => (much <= 0 ? {} : shutHand(k, much));
+/** Where her knuckles are from the tip of her forefinger as she holds it over a key, with a finger's breadth of air under it. */
+const OVER = [-0.6, 4.1, -2.5] as const;
+/** Seated, her right forefinger over Enter and quite still; only the breath moves her shoulder. She reads the line to its end, a corner of her mouth goes up (from 1.1 s), and at `falls` seconds the finger comes down once, short, from the knuckle, and stays there a moment. */
+export function overKey(t: number, falls = 2.2): Ruth {
+  const breath = sin(t * 1.5), press = during(t, falls, falls + 0.07) * (1 - during(t, falls + 0.5, falls + 0.75)), wry = during(t, 1.1, 1.6), y = (DESK.enter as readonly number[]);
+  let p = seated(0.5);
+  p = like(p, { chest: [p.chest[0] + 0.006 * breath, -0.05, 0] });
+  // Her finger's tip is a finger's breadth over the key, and on it as it falls.
+  const over = there(p, [y[0]! + OVER[0], DESK.keys + OVER[1] - 0.72 * press + 0.05 * breath, DESK.ahead + y[1]! + OVER[2]], [-0.16, -0.20, 1], [-0.10, -1, -0.22]), flat = there(p, [12.6, DESK.keys + 0.4, DESK.ahead - 2], [-0.22, 0.02, 1], [-0.05, -1, 0.05]);
+  p = looks(like(p, { hands: [over, flat] }), 0.04, 0.12, 0.03 * wry);
+  const f = points(0, 1, 0.0) as Record<string, number>;
+  f["curl0a-1"] = 0.30 + 0.13 * press; f["curl0b-1"] = 0.26;
+  return { pose: p, feels: { face: { wry, blink: blinks(t + 2) }, eyes: [0.26 * (during(t, 0.1, 1.0) - 0.5) * (1 - during(t, 1.05, 1.2)), -0.07], fingers: { ...f, ...loose(1, 0.02) } } };
 }
 
-function turned(p: Piece, color: number, profile: [number, number][], x = 0, y = 0, z = 0, thick = 1) {
-  const lathe = new THREE.LatheGeometry(profile.map(([r,h]) => new THREE.Vector2(r,h)), 16);
-  p.shape(color, lathe.scale(1,1,thick), x,y,z);
+/** What she does, by its name: for whoever stages her, and for the pictures. */
+export const DOES = { stands, hurries, sitsDown, types, looksUp, overKey } as const;
+
+/** From how she is in one of them to how she is in another. */
+function between(a: Ruth, b: Ruth, k: number): Ruth {
+  if (k <= 0) return a;
+  if (k >= 1) return b;
+  const all = (x: Readonly<Record<string, number>>, y: Readonly<Record<string, number>>): Record<string, number> => Object.fromEntries([...new Set([...Object.keys(x), ...Object.keys(y)])].map((n) => [n, mix(x[n] ?? 0, y[n] ?? 0, k)]));
+  return { pose: toward(a.pose, b.pose, k), runs: mix(a.runs ?? 0, b.runs ?? 0, k), feels: { face: all(a.feels.face, b.feels.face), eyes: [mix(a.feels.eyes[0], b.feels.eyes[0], k), mix(a.feels.eyes[1], b.feels.eyes[1], k)], fingers: all(a.feels.fingers, b.feels.fingers) } };
+}
+/** Over whatever she does: she looks up from it, `much` of the way, quickly, and nothing else of her stops being where it was. */
+function glances(now: Ruth, much: number): Ruth {
+  if (much <= 0) return now;
+  const up = looks(now.pose, 0.25, -0.5);
+  return { ...now, pose: toward(now.pose, up, much), feels: { ...now.feels, face: { ...now.feels.face, awe: 0.7 * much, wide: 0.5 * much, dry: 0 }, eyes: [0.1 * much, 0.34 * much] } };
+}
+/** How her mouth goes as she speaks, by the clock: from one to another some eight times a second. `open`: how far (saying.ts `mouthOf`); 0 for not at all. */
+const SPEAKS = ['ah', 'ee', 'oh', 'mm', 'ee', 'ah', 'mm', 'oh'] as const;
+function speaks(now: Ruth, t: number, open: number): Ruth {
+  if (open <= 0) return now;
+  const at_ = t * 7.6, n = Math.floor(at_), k = smooth(at_ - n), one = SPEAKS[n % SPEAKS.length]!, two = SPEAKS[(n + 1) % SPEAKS.length]!, much = 0.42 + 0.34 * open;
+  const face = { ...now.feels.face, awe: 0.35 * (now.feels.face.awe ?? 0), [one]: 0 };
+  face[one] = much * (1 - k); face[two] = (face[two] ?? 0) + much * k;
+  return { ...now, feels: { ...now.feels, face: { ...face, brows: 0.35 } } };
 }
 
-/** How the two are seen: a little from above, and turned. */
-export const SEEN = [.28, .345, 0] as const;
-
-/** Her stool, which stands at the computer before she does. */
-export function stool(seat: Piece): void {
-  turned(seat,navy,[[0,-15],[13,-15],[13,-13.2],[6,-11.5],[3,-9],[3,-3],[8,-2],[0,-1]]);
-  seat.ring(steel,0,-13.5,0,12.5,.65,PI/2);
-  turned(seat,0xbc6949,[[0,-3],[12,-3],[14,-2],[14.5,.5],[13.5,2],[0,2]]);
-  seat.ring(0xf4ab73,0,.6,0,14.1,.58,PI/2);
+/** Her body on the kit: `now` says every frame what she does. */
+function herself(kit: Kit, now: (time: number) => Ruth) {
+  const him = man(kit, 0, RUTHS);
+  him.stand(RESTS);
+  ruthIs(him, quiet);
+  return { stage: him.stage, moves(time: number): void { const is = now(time); him.stand(is.pose, [null, null], is.runs ?? 0); ruthIs(him, is.feels); } };
 }
 
-export const ruth: Build = ({ body, joint, face, move, turn, mood, wears }) => {
-  turn(0);
+/** What she does at a time, by its name. */
+const doing = (does: RuthDoes, t: number, holds: boolean): Ruth => (does === 'hurries' ? hurries(t, holds) : DOES[does](t));
+
+/**
+ * Ruth in the room of SCP-3125: where she is there and what she does at any moment is room-acts.ts (`ruthAt`, `ruthWorks`), and here is
+ * only the body that does it. She is drawn in the computer's own measure (`DESK_ROOM`), so its place and height on the stage are hers.
+ */
+export const ruthThere: Build = (kit) => {
+  const { body, joint, move, mood, wears } = kit;
   room(joint(body), DESK_ROOM.low, DESK_ROOM.high);
-  // Where she is in the room, all of her; how she is turned there, about her own middle; and she, as she sits on the stool.
-  const way = joint(body), tilt = joint(way), about = joint(tilt, 37, 0, 36), self = joint(about, -37, 0, -36), seat = joint(self, 37, -12, 36);
-  tilt.rotation.set(...SEEN);
-  const trousers = 0x293951;
-  const sitting = joint(self);
-  for (const s of sides) {
-    const z = 37+s*5.6, knee = 13+s*1.5;
-    taper(sitting,trousers,[5.7,5.6,5.3,4.8,4.4,4.3],[36,-5,z],[23,-5,z-1],[knee,-7,z-2],
-      [knee-2,-12,z-2],[knee-3+s*2,-17,z-3],[knee-3+s*3,-21,z-3]);
-    sitting.ball(trousers,36,-5,z,6.9,5.5,5.7);
-    const foot = joint(sitting,knee-3+s*3,-24.7,z-3);
-    foot.rotation.y = s*.17;
-    foot.ball(cream,0,3.2,0,3.45,3.5,3.55);
-    foot.ball(ink,-3.7,-1.6,0,9.8,1.48,4.95);
-    foot.ball(0x273653,-3.7,-.1,0,9.6,2.86,5.1);
-    foot.ball(0x293452,0,1.1,0,4.7,1.55,4.74);
-  }
-  // Her legs as she goes, hung from the hip.
-  const running = joint(self);
-  const legs = sides.map(s => {
-    const hip = joint(running,0,0,s*5.6);
-    hip.ball(trousers,0,0,0,6.9,6.2,5.7);
-    taper(hip,trousers,[5.7,5.5,4.9],[0,0,0],[0,-10,0],[0,-19,0]);
-    const knee = joint(hip,0,-19);
-    knee.ball(trousers,0,0,0,4.9);
-    taper(knee,trousers,[4.8,4.5,4.3],[0,0,0],[0,-8,0],[0,-15,0]);
-    knee.ball(cream,0,-15.5,0,3.45,3.5,3.55);
-    knee.ball(ink,-3.7,-19.6,0,9.8,1.48,4.95);
-    knee.ball(0x273653,-3.7,-18.1,0,9.6,2.86,5.1);
-    knee.ball(0x293452,0,-16.9,0,4.7,1.55,4.74);
-    return (stride: number, sits: number, walks: number) => {
-      const p = stride + (s === 1 ? 0 : PI);
-      hip.rotation.z = THREE.MathUtils.lerp(-.03*s-walks*(.12+.55*sin(p)),-1.5,sits);
-      knee.rotation.z = THREE.MathUtils.lerp(.04+walks*(.1+.8*Math.max(0,cos(p))),1.5,sits);
-    };
+  let is: RuthPose = ruthWorks(0, 0), since: number | null = null, sits = true;
+  const her = herself(kit, (t) => {
+    const { does, at: at_, from } = is;
+    let now = doing(does, at_, true);
+    if (from !== undefined) now = between(doing(from.does, from.at, true), now, from.k);
+    return speaks(glances(now, is.looks), t, mouthOf('her', t));
   });
-  const enamel = coat(0xff7755, .15, .34), light = new THREE.MeshBasicMaterial({ color: white, vertexColors: true, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending });
-  const knit = 0x566ab6, hair = 0x171f51, sheen = 0x273575;
-  const skin = coat(0xffad7e, .06, .35), blush = coat(0xff8874, .08, .3);
-  const back = joint(seat, 0, 7, 0);
-  turned(back,knit,[[0,-2],[9,-2],[11,-.6],[11,2],[9,10],[9.8,18],[9.3,21],[7,24],[0,25]],1,0,0,1.18);
-  turned(back,0x374982,[[10.8,-1],[11.3,0],[11.3,1.6],[10.5,2]],1,0,0,1.18);
-  back.ball(skin,-1,27,0,4.5,7.7,4.4);
-  back.ball(cream,-6.5,15,0,5,11,7,.08);
-  turned(back,cream,[[5,21],[6.8,23],[6,26],[4.3,26]],-1);
-  back.cord(0x849adc,1.25,[-5,25,4],[-8,20,7],[-9,13,6],[-9.5,7,4],[-9.5,2,3]);
-  back.cord(0x1b888a,.65,[.5,26,5.5],[-7,24,6.8],[-11,18,6],[-13.5,10.1,9.5],[-12,13,1],[-9,22,-3]);
-  const pass = joint(back,-13,6.6,9.5);
-  pass.rotation.y = -.45;
-  pass.box(ink,0,0,0,6.2,8.5,1,.15);
-  pass.box(cream,0,0,.5,5.5,7.3,.7,.15);
-  pass.box(steel,-.59,3.56,1,2,1.5,.6,.15);
-  const head = joint(back, 0, 44, 0);
-  face(head, 1.2);
-  head.ball(skin,-1,-1,0,15,16,15);
-  // Only the screen-facing cheek catches the changes in the warm light on the keys.
-  const wash = new THREE.SphereGeometry(1,24,13);
-  const cheek = wash.getAttribute('position'), spill = [];
-  for (let i = 0; i < cheek.count; i++) {
-    const f = Math.max(0,-cheek.getX(i)) ** 2;
-    spill.push(.71*f,.44*f,.3*f);
-  }
-  wash.setAttribute('color', new THREE.Float32BufferAttribute(spill,3));
-  wash.scale(15.05,16.05,15.05).translate(-1,-1,0);
-  head.add(new THREE.Mesh(wash, light));
-
-  head.ball(skin,-15.7,-4,0,2.84,2.16,2.9,.27);
-  head.ball(blush,-9.9,-5,10.8,2.1,1.16,.78);
-  const lids = joint(head,-13,-1.8,8.6);
-  lids.rotation.y = -.75;
-  lids.ball(ink,0,0,0,1.85,2.99,1.2);
-  lids.ball(cream,-.57,.95,.97,.72);
-  lids.cord(hair,.61,[-2,1.8,-.1],[.1,2.4,.6],[2,2.4,0],[3.2,3,-.3]);
-  head.cord(hair,.64,[-14,3,6.5],[-12.6,4.2,8],[-9.5,4.3,10.8]);
-  head.cord(0x91434b,.41,[-14.1,-8.2,1.1],[-13.8,-8.3,3.6],[-13,-7.9,5.2]);
-  // The hairline runs from the high brow, over the ear and down to the nape.
-  const cap = new THREE.SphereGeometry(1, 32, 16);
-  const scalp = cap.getAttribute('position');
-  for (let i = 0; i < scalp.count; i++) {
-    const a = i%33*PI/16, u = Math.floor(i/33)/16;
-    const edge = 1.08 + .3*(1-cos(a)) + .98*THREE.MathUtils.smoothstep(-cos(a),-.72,.19);
-    const theta = Math.min(1,u/.92)*edge;
-    const r = u === 1 ? .7 : 1;
-    scalp.setXYZ(i, -17*r*cos(a)*sin(theta), 19*r*cos(theta), 17*r*sin(a)*sin(theta));
-  }
-  cap.computeVertexNormals();
-  head.shape(hair,cap,0,1.5,0);
-  taper(head,hair,[0,4.2,4,2.8,0],[-8,16,4],[-13,12,2],[-14,9,-5],[-13,4,-8],[-11,3,-12]);
-  taper(head,hair,[.1,4.3,4.5,3.8,.1],[-10,16,2],[-12,11,6],[-7,7.6,12],[.8,3,14],[12,-4,8]);
-  taper(head,sheen,[.1,.8,1.3,.7,.1],[-14,13,6],[-11,11,10],[-6,8,16],[1,4,17.7],[9,-1,13.8]);
-  head.ball(skin,-1,-4.5,15,3.6,4.7,2.55,-.35);
-  head.ball(blush,-1,-4.2,16.94,1.98,2.86,.86,-.35);
-  head.ball(cream,-1,-7.7,16.7,1.1);
-  const mouth = joint(head,-13.6,-8.4,3.7);
-  mouth.rotation.y = -.95;
-  mouth.ball(0x7b2736,0,0,0,3.3,3.6,1.3);
-  mouth.ball(0xff8f86,0,-1.9,.55,1.9,1.2,.9);
-  const strand = joint(head,-11,11,10);
-  taper(strand,hair,[2,2.2,1.5,.9,0],[0,0,0],[-1,-5,2],[1,-11,3],[3,-16,3],[1.5,-21,1]);
-  const tail = joint(head, 15, -6, -1);
-  tail.ball(enamel,1,0,0,4.5,6.6,6.1);
-  taper(tail,hair,[4.5,7.6,7.1,4,0],[3,0,0],[7,-5,0],[8,-14,0],[6,-24,1],[10,-30,2]);
-  taper(tail,sheen,[.1,1.7,1.5,.2],[5,-1,5],[9,-8,7],[8,-16,6],[6,-23,4]);
-  taper(tail,hair,[3.8,4,2,0],[9,-7,0],[13,-14,-1],[12,-20,-1],[15,-24,0]);
-  const limbs = joint(self);
-  const arms = sides.map(s => {
-    const near = s === 1;
-    const upper = joint(limbs), sleeve = joint(limbs), palm = joint(limbs);
-    turned(upper,knit,[[0,-6.4],[3.2,-5.6],[5.2,-3.7],[5.94,-1.3],[5.9,2.8],[4.89,9],[4.63,19],[3.7,22],[0,23]]);
-    upper.ball(knit,0,19.6,0,4.86,5.3,4.86);
-    turned(sleeve,knit,[[0,-2.6],[3,-2.1],[4.6,-1.1],[5,1],[4.5,9],[4.4,14],[5,15],[4.6,16.7],[3.4,17],[0,17]]);
-    turned(sleeve,0x829ade,[[4.8,14.6],[5.1,15],[5,16.2],[4.2,16.6]]);
-    turned(sleeve,0x384981,[[4.5,16.6],[4.7,17],[4.4,19],[3.3,19.2],[0,19.2]]);
-    turned(sleeve,skin,[[0,18],[3,18],[2.6,20.6],[0,21]]);
-    palm.ball(skin,0,0,0,5,2.35,4.4);
-    palm.ball(skin,-.4,-.7,-4*s,3.4,1.54,1.45,-.16);
-    const fingers = [-1,0,1].map(k => {
-      const finger = joint(palm,-2,0,k*2.44*s);
-      finger.ball(skin,-2.7,0,0,k ? 3.15 : 3.85,1.17,1.29,.23);
-      finger.ball(skin,k ? -5 : -5.6,-.94,0,1.27,1.35,1.19);
-      return finger;
-    });
-    const shoulder = new THREE.Vector3(), elbow = new THREE.Vector3(), wrist = new THREE.Vector3();
-    const aim = span(upper,shoulder,elbow), reach = span(sleeve,elbow,wrist);
-    const touch = new THREE.Vector3();
-    function seated(v: THREE.Vector3) {
-      return v.applyQuaternion(back.quaternion).add(back.position).add(seat.position);
-    }
-    const hangs = new THREE.Vector3();
-    return (t: number, typing: number, rhythm: number, lift: number, tuck: number, p: RuthPose) => {
-      const raised = near ? lift : 0, beat = rhythm + s*1.6;
-      const strike = typing*(.5+.5*sin(beat));
-      seated(shoulder.set(near ? -2 : 2,20,s*9.3));
-      elbow.set(near ? 20 : 34, near ? 7.9 : 10, near ? 42 : 23);
-      elbow.x += 3*raised;
-      elbow.y += 6*raised;
-      elbow.z += 13*raised;
-      palm.position.set(near ? 4 : 20,10.57+2.18*strike,near ? 8 : 1);
-      palm.position.x += 2.1*typing*sin(t*6+s);
-      if (raised) {
-        touch.set(-12+9*tuck,-6+3*tuck,15+5.5*tuck).applyQuaternion(head.quaternion).add(head.position);
-        palm.position.lerp(seated(touch),raised);
-        palm.position.x -= 9*sin(PI*raised);
-        palm.position.y += 8*sin(PI*raised);
-        palm.position.z += 9*sin(PI*raised);
-      }
-      palm.rotation.set(0,-.77*(1-raised)+1.2*raised,.06-raised*1.68);
-      fingers.forEach((finger,k) => {
-        finger.rotation.z = -.07+typing*.22*sin(beat+k*1.85)-raised*.09;
-      });
-      if (p.up > 0) {
-        // On her feet they hang and go against her steps; as she asks, the near one is held open before her.
-        const swings = p.walks*Math.sin(p.stride + (near ? 0 : PI)), asks = near ? p.asks : .35*p.asks;
-        elbow.lerp(hangs.set(4+6*swings-5*asks,-17+2*asks,s*2.4).add(shoulder),p.up);
-        palm.position.lerp(hangs.set(1+17*swings-21*asks,-34+18*asks+4*Math.abs(swings),s*(1.6+3*asks)).add(shoulder),p.up);
-        palm.rotation.z = THREE.MathUtils.lerp(palm.rotation.z,1.45-1.5*asks,p.up);
-        palm.rotation.x = -.9*asks*p.up*s;
-        palm.rotation.y *= 1-.6*p.up;
-      }
-      wrist.set(3,0,0).applyQuaternion(palm.quaternion).add(palm.position);
-      aim();
-      reach();
-    };
-  });
-  let since: number | null = null, sits = true;
-  move((t, _attack, hit) => {
+  her.stage.rotation.order = 'XYZ';
+  move((t) => {
     // On her way in, on her feet while they talk, on her way to the stool, or at work.
-    const stands = wears('talks', t) > .5;
-    if (stands && sits) since = t;
-    sits = !stands;
-    const p = mood.comes !== null ? ruthAt(mood.comes) : stands ? ruthAt('talks', (t - (since ?? t)) * 1000) : ruthWorks(t, thereNow().nth);
-    hatchIs(p.hatch);
-    // From where the stool has her feet.
-    way.position.set(p.x - RUTH_AT.stool.x*p.size, p.y - RUTH_AT.stool.y*p.size, 0);
-    // On her feet she goes about before the trolley, and not through it.
-    way.position.z = 50*Math.min(1, p.up*4);
-    way.scale.setScalar(p.size);
-    way.visible = p.here;
-    about.rotation.y = p.turn;
-    const { up } = p;
-    sitting.visible = up < .5;
-    running.visible = !sitting.visible;
-    const says = mouthOf('her', t);
-    mouth.visible = says > .08;
-    mouth.scale.y = says;
-    const sec = t%7;
-    const ease = (a: number, b: number) => THREE.MathUtils.smoothstep(sec,a,b), works = p.types*(1-p.looks);
-    // At work she types, tucks her hair away now and then, bends closer and types faster.
-    const lift = works*(ease(2.35,2.93)-ease(3.54,4.15)), tuck = ease(2.96,3.5), lean = works*(ease(3.73,4.75)-ease(6.25,6.98));
-    const typing = works*(1-ease(1.65,1.91)+ease(4.13,4.43)-ease(5.98,6.45)+ease(6.78,7) - (ease(.61,.74)-ease(1,1.13)));
-    // Two typing speeds, with a whole number of keystrokes over the loop.
-    const rhythm = 2*PI*(2.5*sec + 1.5*Math.max(0,sec-4));
-    back.rotation.z = .12*(1-up) + .015*sin(t*3) - .09*lift + .08*lean - .16*p.looks + .09*p.walks + .1*hit;
-    back.rotation.x = -.08-.085*lean;
-    head.rotation.y = -.20+.06*lift - .3*p.toHim;
-    head.rotation.z = -.1 + .022*sin(t*3) + .018*lean + .038*lift - .5*p.looks;
-    head.rotation.x = .13 + .06*lift;
-    tail.rotation.z = .055*sin(t*2)+lean*.13-.15*lift - .35*p.looks + .3*p.walks*sin(p.stride*2);
-    strand.rotation.z = .05*sin(t*1.8)+.54*(tuck-ease(5.5,6.95))*works;
-    pass.rotation.z = .06*sin(t*3)-.15*lean;
-    lids.scale.y = (.93+.25*p.looks)-.78*(Math.max(0,cos((sec-2.2)*PI*2/3.5))**135);
-    // The screen's light on her cheek.
-    light.opacity = .26*p.types;
-    const bob = up*(17+2.4*p.walks*Math.abs(sin(p.stride)))+9*p.hop;
-    back.position.set(0,7+bob,0);
-    running.position.set(37,-5+bob,36);
-    for (const leg of legs) leg(p.stride,1-up,p.walks);
-    for (const arm of arms) arm(t,typing,rhythm,lift,tuck,p);
-    body.rotation.set(0,0,0);
+    const talks = wears('talks', t) > .5;
+    if (talks && sits) since = t;
+    sits = !talks;
+    is = mood.comes !== null ? ruthAt(mood.comes) : talks ? ruthAt('talks', (t - (since ?? t)) * 1000) : wears('over_key', t) > .5 ? ruthAt('over_key') : ruthWorks(t, thereNow().nth);
+    hatchIs(is.hatch);
+    her.stage.visible = is.here;
+    her.stage.position.set(is.x, is.y, is.z);
+    her.stage.scale.setScalar(is.size * RUTH_TALL / 100);
+    her.moves(t);
+    // man.ts turns whoever stands as the kit has it: she is turned as the room has her.
+    her.stage.rotation.set(is.pitch, is.turn, 0);
+    body.rotation.set(0, 0, 0);
   });
+};
+
+/**
+ * Ruth anywhere else: a figure as any other, as tall as she is, on her feet, turned to whoever stands at the picture's left and half to us.
+ * Her key is `enemy/beast_ruth`; with `+looks_up` behind it she looks up at something, and while a line of hers is said (saying.ts) she speaks.
+ */
+export const ruth: Build = (kit) => {
+  room(kit.joint(kit.body), [-24, 0, 0], [24, 100, 0]);
+  const her = herself(kit, (t) => { const up = kit.wears('looks_up', t); return speaks(up > 0 ? between(stands(t), looksUp(0.9 + (t % 0.8)), up) : stands(t), t, mouthOf('her', t)); });
+  kit.turn(.72);
+  kit.move((t) => her.moves(t));
 };

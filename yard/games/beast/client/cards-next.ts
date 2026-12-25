@@ -7,6 +7,7 @@ import { useEffect } from "react";
 import { game } from "../content/index.ts";
 import { look } from "./art.tsx";
 import { foesNext, pagesNext } from "./engine.tsx";
+import { RUTH_ART, cageOf } from "./table.tsx";
 import type { BeastObs, Model } from "./shape.tsx";
 import { keyOf } from "./skin/acts.ts";
 import { drawSoon, fetchFoes } from "./skin/site.tsx";
@@ -39,7 +40,8 @@ export function useCardsNext(m: Model): void {
     const next = cardsNext(m), keys = (cards: readonly string[]) => [...new Set(cards.map(keyOf))];
     const all = keys(Object.keys(game.content.cards));
     drawSoon(keys(next), all);
-    fetchFoes(foesNext(obs).map(look.figureArt));
+    // Ruth is no foe, and comes into SCP-3125's room: from the Front Gate on her body is on its way.
+    fetchFoes([...foesNext(obs).map(look.figureArt), ...(obs !== null && (cageOf(obs)?.gate !== undefined || obs.run.onward !== undefined) ? [RUTH_ART] : [])]);
     if (obs === null) return;
     // A shop is stepped into to see what it sells: one in an idle moment.
     const pages = [...pagesNext(obs)], sold: string[] = [];

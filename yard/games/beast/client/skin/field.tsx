@@ -23,7 +23,7 @@ export function fieldOf(scene: Pick<StageScene, "figures">): Spot | null {
 /** The sleeping computer's tube, the one thing in the room that keeps its colours (2026-12-25): its little window has another at each edge, and one sees it. */
 function tubeOf(scene: Pick<StageScene, "figures">): Spot | null {
   const desk = scene.figures.find((f) => f.art.startsWith("enemy/beast_a3_terminal"));
-  return desk === undefined ? null : { x: desk.feet.x - 0.093 * desk.height, y: desk.feet.y - 0.615 * desk.height, h: 0.2 * desk.height };
+  return desk === undefined ? null : { x: desk.feet.x - 0.165 * desk.height, y: desk.feet.y - 0.7 * desk.height, h: 0.17 * desk.height };
 }
 /** Its rings: how many, how long each is on its way, and how far it gets, in the part's heights. */
 const RINGS = { n: 5, ms: 5200, from: 0.42, to: 2.1 } as const;

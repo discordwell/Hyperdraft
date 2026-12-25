@@ -32,9 +32,11 @@ export const FOES = {
   third_chair: { unit: 0.018061 },
   captain: { unit: 0.018114 },
   a2_security: { unit: 0.018012 },
+  // Ruth, whom nobody fights (ruth.ts): smaller than a man, and she has a face and fingers of her own (body/ruth.ts).
+  ruth: { unit: 0.0165 },
 } as const satisfies Readonly<Record<string, Fits>>;
 export type FoeId = keyof typeof FOES;
-const KINDS: Readonly<Record<string, FoeId>> = { hall_moth: "moth", office_chair: "chair", office_guard: "guard", drain_hands: "hands" };
+const KINDS: Readonly<Record<string, FoeId>> = { hall_moth: "moth", office_chair: "chair", office_guard: "guard", drain_hands: "hands", a3_ruth: "ruth" };
 /** The file a kind of figure stands in, or null for one that has none. */
 export const foeOf = (kind: string): FoeId | null => KINDS[kind] ?? (Object.hasOwn(FOES, kind) ? (kind as FoeId) : null);
 
