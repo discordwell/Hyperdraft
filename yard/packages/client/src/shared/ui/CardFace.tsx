@@ -13,7 +13,7 @@ import { skin } from "../theme/skin.ts";
 import { Symbols } from "./Glyph.tsx";
 import { BAR } from "./card/Card.tsx";
 import { Plus, bareName } from "./card/Name.tsx";
-import { cardName, cardWords } from "./card/words.ts";
+import { cardName, cardWords, costOn } from "./card/words.ts";
 import { useTip } from "./Tip.tsx";
 import { Words } from "./Words.tsx";
 import { RarityCorner, rarityCornerRoom, rarityFrame } from "./card/rarity.tsx";
@@ -67,7 +67,7 @@ export function CardFace(props: { readonly face: CardFaceView; readonly act: num
             <span aria-label="no cost">✕</span>
           ) : (
             <span className="cost" style={{ minWidth: 22, textAlign: "center", border: "var(--stroke-hair) solid var(--cost-ring)", borderRadius: "50%", background: "var(--cost)", color: "var(--on-cost)" }}>
-              {f.cost}
+              {costOn(f, 1)!.text}
             </span>
           )}
           <span style={{ display: "flex", alignItems: "center", flex: 1, minWidth: 0, fontSize: NAME_PX[step], lineHeight: 1 }}>
