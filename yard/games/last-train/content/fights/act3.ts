@@ -25,11 +25,12 @@ export const ACT3_FIGHTS = {
   // The van stops your third carriage for the turn the engine delivers in. What stands third?
   a3_mail: { kind: "plain", trouble: "alongside", scene: "a3-post", room: ["mail_engine", "gun_car", "mail_van"], onHard: [{ foe: "notice_imp", hp: 50 }] },
   // Drag every third turn, and in the smoke you have to count, or hit them, to see it coming. When do you Highball? Their two
-  // dogs nip while you count: are they worth a turn of it?
+  // dogs nip while you count: are they worth a turn of it? On Hard they strike as they fall, if one turn does it from over half.
   a3_drovers: { kind: "hard", trouble: "alongside", scene: "a3-smoke", room: ["drover"], onHard: [{ foe: "heeler", hp: 40 }, { foe: "heeler", hp: 40 }] },
   // While both saws stand, a Highball costs your back carriage. What stands there, and is it worth it this turn?
   a3_saws: { kind: "hard", trouble: "ahead", scene: "a3-saws", room: ["trestle_foreman", "sawyer", "sawyer"], onHard: [{ foe: "cow_tipper", hp: 44 }] },
   // Her hooks take the back carriage turn about, and she hits harder for each they hold. What do you feed them?
+  // On Hard she has the last word: is this a turn you can take it in, or do you bring her to half and wait?
   a3_veil: { kind: "hard", trouble: "alongside", scene: "a3-veil", room: ["hangmans_widow", "her_hook", "her_hook"] },
   // He takes your best carriage, then climbs on and kicks them off one by one till he has the brake. Is there a train left for him to walk?
   a3_devil: { kind: "boss", trouble: "alongside", scene: "a3-boss", room: ["devil"] },
