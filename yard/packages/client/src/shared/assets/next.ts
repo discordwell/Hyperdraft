@@ -4,8 +4,8 @@
 // night.
 
 import type { ActNo, CaseDef, CaseId, Content, EncounterView, Game, Seed } from "@yard/core";
-import { bossesOf, casesOfBoss, enemiesOfCase, newRun, observe } from "@yard/core";
-import { CAST_AS, DRESSED_IN, WAITING_FIGURES } from "../../assets/cast.ts";
+import { bossesOf, casesOfBoss, enemiesOfCase, everyBeat, newRun, observe } from "@yard/core";
+import { CAST_AS, DRESSED_IN, SPEAKS_FROM, WAITING_FIGURES } from "../../assets/cast.ts";
 import { INTRO_VERSION, LESSON_CASE, leadBringers, leadCorners, leadPictures, lessonsOf, noirCity, noirStory } from "@yard/content-noir";
 import type { ClientProfile } from "../session/profile.ts";
 import { carries, fileAt } from "./carried.ts";
@@ -127,9 +127,11 @@ export function sceneKeys(content: Content, id: string): { readonly opens: reado
   const first = [c.enemies, ...c.waves.filter((w) => w.waits !== undefined).map((w) => w.enemies)].flat();
   const waits = each(first).slice(c.enemies.length).flatMap((id) => stands("char", id));
   const come = c.waves.flatMap((w) => w.enemies);
+  // Whoever is called to speak stands there for his line (cast.ts `SPEAKS_FROM`).
+  const called = SPEAKS_FROM[id] === undefined ? [] : everyBeat(c).flatMap((b) => b.steps).flatMap((s) => (s.line?.who.by === "person" ? [{ who: s.line.who.person, at: SPEAKS_FROM[id]! }] : []));
   return {
     opens: [c.place.plate, ...people(c.people), ...augieIn(content, c, true), ...each(c.enemies).flatMap((id) => bodies(artIdOf(id), true)), ...foes(c.enemies), ...waits],
-    later: [...augieIn(content, c, false), ...c.people.filter((p) => figureIn(id, p) !== awakeIn(id, p)).flatMap((p) => stands("person", awakeIn(id, p))), ...each(c.enemies).flatMap((id) => bodies(artIdOf(id), false)), ...c.beats.flatMap((b) => [...(b.place === undefined ? [] : [b.place.plate]), ...people(b.people ?? []), ...(b.panel === undefined ? [] : [b.panel.replace(".", "/")])]), ...any(come).flatMap((who) => bodies(who, true)), ...foes(come)],
+    later: [...augieIn(content, c, false), ...c.people.filter((p) => figureIn(id, p) !== awakeIn(id, p)).flatMap((p) => stands("person", awakeIn(id, p))), ...each(c.enemies).flatMap((id) => bodies(artIdOf(id), false)), ...c.beats.flatMap((b) => [...(b.place === undefined ? [] : [b.place.plate]), ...people(b.people ?? []), ...people(called), ...(b.panel === undefined ? [] : [b.panel.replace(".", "/")])]), ...any(come).flatMap((who) => bodies(who, true)), ...foes(come)],
   };
 }
 

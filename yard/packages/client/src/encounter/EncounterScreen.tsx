@@ -12,6 +12,7 @@ import type { CaseView } from "@yard/mechanics";
 import { useSnap, useStore } from "../shared/app/context.tsx";
 import type { CaseName as Named } from "../shared/app/store.ts";
 import type { Frame } from "../shared/layout/screens.ts";
+import { boundsOf } from "../shared/layout/screens.ts";
 import { HisInFight } from "../shared/ui/His.tsx";
 import { tips } from "../shared/ui/Tip.tsx";
 import type { StageScene } from "../stage/scene.ts";
@@ -45,7 +46,8 @@ import { PhoneHand } from "./PhoneHand.tsx";
 import { Hand } from "./Hand.tsx";
 import { InPlayRail } from "./InPlayRail.tsx";
 import { LabelLayer } from "./LabelLayer.tsx";
-import { LineBubble } from "./LineBubble.tsx";
+import { LineBubble, useSpeaks } from "./LineBubble.tsx";
+import { onTheStand } from "./said.ts";
 import { EncounterInspect } from "./Inspect.tsx";
 import { LeftColumn } from "./LeftColumn.tsx";
 import { currentModel, encounterModel, rememberModel } from "./model.ts";
@@ -71,7 +73,9 @@ const HUSHED = "[data-enemy-hit], [data-enemy-uid], [data-intent-of], [data-regi
 
 export function EncounterScreen(props: { readonly frame: Frame }) {
   const store = useStore();
-  const snap = useSnap();
+  const seen = useSnap();
+  const speaks = useSpeaks(seen);
+  const snap = useMemo(() => onTheStand(seen, speaks.said), [seen, speaks.said]);
   const fx = fxOf(store);
   const drag = dragOf(store);
   const spendingKey = useSyncExternalStore(fx.subscribe, fx.getSpendingKey, fx.getSpendingKey);
@@ -182,6 +186,7 @@ export function EncounterScreen(props: { readonly frame: Frame }) {
     [m?.act, m?.enc.case.id, m?.layout, m?.pv.enemies, snap.knownEnemies, m?.augie.pose, m?.augie.step, snap.stage, reducedMotion, roomIntent, snap.intents, comesNow, table === "away"],
   );
   if (m === null || scene === null) return null;
+  const lit = scene.look.windows.filter((w) => w.lit).map((w) => boundsOf(w.glass));
   const falls = fallsNow(m, snap, shown, clears, all);
   // Over the box that stops him his own move is struck out as it is, not gone (IntentChips.tsx).
   const moves = plan !== null && shown !== null && held !== null && stopsHim(held.zone) && held.target !== null ? overHisBox(plan, shown, held.target) : swung;
@@ -218,7 +223,7 @@ export function EncounterScreen(props: { readonly frame: Frame }) {
       </Leaves>
       <Along uids={m.pv.enemies.map((e) => e.uid)} lying={m.lying.map((d) => d.uid)} reduced={reducedMotion} />
       <PlayerPlate m={m} heart={ended === null ? null : heartOf(swung?.plan ?? ended, m.enc, m.enemyName)} after={after} reduced={reducedMotion} />
-      <LineBubble m={m} quiet={first.length > 0 && m.layout.phone === true} />
+      <LineBubble m={m} speaks={speaks} lit={lit} quiet={first.length > 0 && m.layout.phone === true} />
       <Leaves by="top">
         <Tune m={m} reduced={reducedMotion} />
       </Leaves>

@@ -26,6 +26,8 @@ import { along } from "./Along.tsx";
 import { SILENCE, talk, turnsIn, waits } from "./said.ts";
 import { useHook } from "./hook.ts";
 import { CAST, ON_HIS_BACK_IN } from "../assets/cast.ts";
+import type { Snapshot } from "../shared/app/store.ts";
+import { stageOf } from "../shared/app/stage.ts";
 import { SIGNS } from "../run/hub/note-place.ts";
 import { sizesDown, useTextPx } from "../shared/theme/text.ts";
 import { EnemyFace, PersonFace } from "../shared/ui/Face.tsx";
@@ -414,11 +416,18 @@ function shapesOf(e: HTMLElement, px: number, u: number, widths: readonly number
   return shapes;
 }
 
-export function LineBubble(props: { readonly m: EncounterModel; /** A card is laid past the limit on a phone: the light and the number of whoever goes first for it need the room, and the line waits. */ readonly quiet: boolean }) {
+/** Who has the picture for his line now: the run's hook before anybody, then whoever has spoken since your last action, one after another. */
+export type Speaks = { readonly hook: Said | null; readonly said: Said | null };
+export function useSpeaks(snap: Snapshot): Speaks {
+  const hook = useHook();
+  const said = useTurns((snap.stage ?? stageOf(snap.obs))?.said ?? [], hook !== null);
+  return { hook, said };
+}
+
+export function LineBubble(props: { readonly m: EncounterModel; readonly speaks: Speaks; /** The windows the case's rule counts that are lit: no line lies on one. */ readonly lit: readonly Rect[]; /** A card is laid past the limit on a phone: the light and the number of whoever goes first for it need the room, and the line waits. */ readonly quiet: boolean }) {
   const snap = useSnap();
   const store = useStore();
-  const hook = useHook();
-  const said = useTurns(snap.stage !== null ? snap.stage.said : props.m.enc.stage.line === null ? [] : [props.m.enc.stage.line], hook !== null);
+  const { hook, said } = props.speaks;
   const line = hook ?? (said === null ? null : { ...said, says: profileLine(said, snap.profile.deaths) });
   const el = useRef<HTMLDivElement>(null);
   const u = props.m.layout.u;
@@ -429,7 +438,8 @@ export function LineBubble(props: { readonly m: EncounterModel; /** A card is la
   const [size, setSize] = useState<{ readonly key: string; readonly drawn: string; readonly shapes: readonly (readonly Shape[])[] } | null>(null);
   const ready = size !== null && size.key === key;
   const scene = snap.intents.has("scene") ? snap.intents.get("scene")! : props.m.enc.scene.intent;
-  const drawn = ready ? (JSON.parse(size.drawn) as Drawn) : null;
+  const page = ready ? (JSON.parse(size.drawn) as Drawn) : null;
+  const drawn = page === null ? null : { ...page, walls: [...page.walls, ...props.lit] };
   const m: EncounterModel = drawn?.head === undefined ? props.m : { ...props.m, augie: { ...props.m.augie, head: drawn.head } };
   const stood = useRef<(Stood & { readonly key: string }) | null>(null);
   // The hook's place is looked for once for all the page draws, and not again at each picture of the deal; at the largest size that has a clear one.

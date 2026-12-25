@@ -817,7 +817,10 @@ function deskEncounterLayout(f: Frame, c: EncounterCounts): EncounterLayout {
   const beforeHim = ahead.from + CLEAR_OF_HANDS * u;
   const before = over < RAIL.row && ahead.to >= beforeHim + ip.w && inColumn(beforeHim).length === 0;
   const y0 = before || gap === behind ? Math.max(railTop, laneFoot + 8) : railTop;
-  const rail = rect(before ? beforeHim : ip.x, y0, ip.w, under.length > 0 && !before ? Math.max(over, RAIL.row) : playerPlate.y - 8 - y0);
+  // With no room over somebody's head there either, it ends before his face, if that leaves it as wide as on a small desk.
+  const short = Math.min(...inColumn(ip.x).map((r) => r.x + r.w / 2 - HEAD.ahead * r.h - 8 - ip.x));
+  const railW = over < RAIL.row && !before && short < ip.w && short >= (ip.w * N.inPlay.w) / W.inPlay.w ? short : ip.w;
+  const rail = rect(before ? beforeHim : ip.x, y0, railW, under.length > 0 && !before ? Math.max(over, RAIL.row) : playerPlate.y - 8 - y0);
   // Who owes you one stands at the foot of the left margin; where the detective does, before him.
   const owed = c.owed ?? 0;
   const ow = Math.min(ip.w, OWED.w * u);
