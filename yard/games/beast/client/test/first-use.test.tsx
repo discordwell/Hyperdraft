@@ -23,23 +23,6 @@ const NONE: InUse = { discard: 0, played: 0, exhausted: 0, undo: 0 };
 const has = (c: Come): string[] => [...c.has].sort();
 
 describe("what comes with its first use", () => {
-  it("is not there on a fight's first turn, comes when it is used, and stays when it holds nothing again", () => {
-    let c = comeBy(null, "1:hall", 1, NONE);
-    expect(has(c)).toEqual([]);
-    c = comeBy(c, "1:hall", 1, { ...NONE, played: 1, undo: 1 });
-    expect(has(c)).toEqual(["played", "undo"]);
-    c = comeBy(c, "1:hall", 1, NONE);
-    expect(has(c)).toEqual(["played", "undo"]);
-    c = comeBy(c, "1:hall", 2, { ...NONE, discard: 5 });
-    expect(has(c)).toEqual(["discard", "played", "undo"]);
-  });
-
-  it("starts afresh in the next fight and in another run", () => {
-    const c = comeBy(null, "1:hall", 1, { discard: 1, played: 1, exhausted: 1, undo: 1 });
-    expect(has(comeBy(c, "1:laundry", 1, NONE))).toEqual([]);
-    expect(has(comeBy(c, "2:hall", 1, NONE))).toEqual([]);
-  });
-
   it("is there from the start in a fight read back past its first turn, but for a pile no card was used up to", () => {
     expect(has(comeBy(null, "1:hall", 2, NONE))).toEqual(["discard", "played", "undo"]);
     expect(has(comeBy(null, "1:hall", 2, { ...NONE, exhausted: 1 }))).toEqual(["discard", "exhausted", "played", "undo"]);

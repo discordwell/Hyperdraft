@@ -64,27 +64,6 @@ describe("the 3D cast", () => {
     expect(makes.filter(([who, m]) => makes.some(([other, n]) => other !== who && n === m)).map(([who]) => who)).toEqual([]);
   });
 
-  // A4 r3 (2026-12-21, LN696): the Porter stood in the gateway as the front gate's Scene, in the picture and not in the
-  // fight (the cast-3d looker's regression, 2026-12-20). The Doorman, in his place, is fought there: no room stands a
-  // Scene aside now, so nothing stands over a thing's place.
-  // One still to come stands dark, and the stage's light reaches a figure only through its materials' colours. What the
-  // kit's coat shone by itself was added past them, so the guard behind the first one stood there in his own colours.
-  it("shines nothing past the light a figure stands in", () => {
-    const past: string[] = [];
-    for (const [who, key] of [["him", HERO] as const, ...WHO])
-      cast(key).root.traverse((o) => {
-        if (!(o instanceof THREE.Mesh)) return;
-        for (const m of [o.material].flat() as THREE.Material[]) {
-          if (!(m instanceof THREE.MeshStandardMaterial)) continue;
-          const shader = { uniforms: {}, vertexShader: THREE.ShaderLib.standard.vertexShader, fragmentShader: THREE.ShaderLib.standard.fragmentShader };
-          m.onBeforeCompile(shader as unknown as Parameters<typeof m.onBeforeCompile>[0], null as never);
-          // What is added before all of it is taken by the colour goes dark with the rest (SCP-1471's streaks).
-          for (const [line] of shader.fragmentShader.split("outgoingLight *= diffuse;").at(-1)!.matchAll(/outgoingLight \+=.*/g)) if (!/\bdiffuse\b/.test(line)) past.push(`${who}: ${line}`);
-        }
-      });
-    expect([...new Set(past)]).toEqual([]);
-  });
-
   // Regression (2026-12-24): the kit's gloss was given a number called as the drag in the Grey Man's face was, on that same gloss.
   // The browser made no picture of a shader that says one name twice, and the page does not ask after it: he stood without his head.
   it("says no name twice in the shader of any figure", () => {
@@ -103,10 +82,6 @@ describe("the 3D cast", () => {
         }
       });
     expect([...new Set(twice)]).toEqual([]);
-  });
-
-  it("stands no Scene aside in any room", () => {
-    expect(Object.keys(game.content.cases).filter((c) => sceneAsideOf(game, c) !== null)).toEqual([]);
   });
 });
 

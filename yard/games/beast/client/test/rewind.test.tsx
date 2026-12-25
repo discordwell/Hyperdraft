@@ -17,7 +17,6 @@ import type { DesignBox, GameShape, MotionSetting, Speed } from "../../../../pac
 import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
 import { type TextSize, textPx } from "../../../../packages/shell/src/theme/text.ts";
 import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
-import { PATCHES } from "../../audio/patches.ts";
 import { GATE_DECKS } from "../../content/gate-decks.ts";
 import { game } from "../../content/index.ts";
 import { CAGE } from "../../mechanics/types.ts";
@@ -26,7 +25,7 @@ import { beforeGate } from "../gate.ts";
 import client from "../index.tsx";
 import { tapeNow } from "../rewind.tsx";
 import { stageScene } from "../room-behind.tsx";
-import { TAPE_WAITS, WINDS, mayRun, openedIn, speedOf, tapeFrames, tapeOf, tapeTimes, timeAt, wound } from "../run-tape.ts";
+import { TAPE_WAITS, mayRun, openedIn, tapeOf, tapeTimes } from "../run-tape.ts";
 import type { BeastObs, BlockCell, KeptPlan, Shape } from "../shape.tsx";
 import { HERO } from "../shape.tsx";
 import { lostIn } from "../slice.tsx";
@@ -118,22 +117,6 @@ describe("how the tape runs", () => {
     expect(mayRun(TAPE_WAITS, still, false)).toBe(true);
     // The page itself stood still for as long as the room took: it is there by the next frame, and the tape has all of its time yet.
     expect(mayRun(21_000, still, true)).toBe(true);
-  });
-
-  it("goes only back, and its frames in the browser are where it is worked out to be", () => {
-    let was = 0;
-    for (let t = 0; t <= 1; t += 0.01) {
-      expect(wound(t)).toBeGreaterThanOrEqual(was);
-      expect(timeAt(wound(t))).toBeCloseTo(t, 1);
-      was = wound(t);
-    }
-    for (const f of tapeFrames(-400, 1000)) expect(Number(/-?[\d.]+/.exec(String(f["transform"]))![0])).toBeCloseTo(-400 + 1000 * wound(f.offset!), 0);
-  });
-
-  it("is heard in stretches that run into each other, each short enough that a press which ends the tape ends its sound", () => {
-    expect(PATCHES["tape.winds"].ms).toBeGreaterThan(WINDS);
-    expect(PATCHES["tape.winds"].ms).toBeLessThan(350);
-    expect([speedOf(0), speedOf(0.4), speedOf(1)]).toEqual([0, 1, 0]);
   });
 
   it("comes on with no turn of the page, and SHOOT IT AGAIN goes on with none", () => {

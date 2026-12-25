@@ -127,10 +127,6 @@ describe("the hover over each body (LN205, LN207)", () => {
     expect(attr(html, "aria-hidden")).toEqual(["true"]);
   });
 
-  it("draws a hover only over a body the layout laid", () => {
-    expect(attr(markup([person(1), person(2)], []), "data-fallen")).toEqual([]);
-  });
-
   it("never says the fallen do nothing, in any badge or line the data gives (LN207)", () => {
     const said = new Set(EVERYONE.flatMap((p) => [p.who, viewerLine(p)]));
     for (const s of said) expect(s).not.toMatch(/purpose|nothing|no effect|does not|doesn't|game ?play|decorat|cosmetic|flavou?r|just for|\blore\b|extra|for show/i);

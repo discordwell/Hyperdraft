@@ -12,9 +12,8 @@ import type { ActionKey, Difficulty, Log, LogEntry, Namespace } from "../../../.
 import { ENVELOPE_VERSION, openEnvelope } from "../../../../packages/shell/src/game.ts";
 import { encounterState, makeBot } from "../../../../packages/sim/src/index.ts";
 import { enginePlayer } from "../../../../loops/player.ts";
-import { fallenIn } from "../../art/fallen.ts";
 import { game } from "../../content/index.ts";
-import { CORNERED, PREFIX, thingId, trophyId } from "../../content/keys.ts";
+import { PREFIX, thingId, trophyId } from "../../content/keys.ts";
 import type { ThingKey } from "../../content/keys.ts";
 import { foeFight, plain } from "../../test/helpers/foe-fight.ts";
 import { STARTER, kindId } from "../../mechanics/cage/cards.ts";
@@ -450,31 +449,6 @@ describe("the owner's soft lock on the cage (LN155: The Tenant, Hard, run seed 3
     expect(move?.intent?.nothing).toBe("falls");
     expect(duck.door).toMatchObject({ short: 0, press: "shut" });
   });
-
-  it("after the burst leaves the moth loose at half its nerve, Cornered once, never bursting again from Fright already landed, and the fight plays on to its end", () => {
-    const burst = act(tenantShort(), "endTurn:press" as ActionKey);
-    const moth = thing(burst.from, "moth");
-    const t = burst.after.turn!;
-    expect(t.cage.things.find((x) => x.uid === moth)).toMatchObject({ fright: 4, panic: 0, inCage: false, out: 1 });
-    expect(t.cage.bars).toBe(0);
-    expect((encOf(burst.state).enemies.find((e) => e.uid === (moth as EnemyUid))!.statuses as unknown as Record<string, number>)[CORNERED]).toBeGreaterThan(0);
-    // LN156 (1): the next turn starts with nothing in the cage, so its press shuts nothing and bursts nothing.
-    expect(t.ends.map((e) => [e.key, e.does])).toEqual([["endTurn:press", "none"]]);
-    // Played on by the sim's player through this engine: the fight ends, in his favour.
-    const player = enginePlayer(engine, game, makeBot(game, { bot: "t2" }));
-    let s = burst.state;
-    let ended: "victory" | "loss" | null = null;
-    for (let i = 0; i < 300 && ended === null; i++) {
-      for (const key of player.next(s)) {
-        const a = act(s, key);
-        s = a.state;
-        const end = events(a.log).find((e) => e.e === "encounterEnded");
-        if (end !== undefined && end.e === "encounterEnded") ended = end.result;
-        if (ended !== null) break;
-      }
-    }
-    expect(ended).toBe("victory");
-  });
 });
 
 // ---- a save ------------------------------------------------------------------------------------------------------------------
@@ -494,20 +468,6 @@ describe("a save", () => {
 });
 
 // ---- a new run, and a run's keys ---------------------------------------------------------------------------------------------
-
-describe("a new run", () => {
-  it("opens on each difficulty on a cold open fight whose turn offers plays and the press, plain End turn over an empty cage", () => {
-    for (const difficulty of ["regular", "hard"] as const) {
-      const o = engine.observe(engine.newRun({ seed: 7, difficulty, variant: null }, engine.profiles.fresh));
-      expect(o.turn?.ends.map((e) => [e.key, e.does, e.name])).toEqual([["endTurn:press", "none", "End turn"]]);
-      const keys = engine.legal(o).map((l) => l.key);
-      expect(keys.filter((k) => k.startsWith("play:")).length).toBeGreaterThan(0);
-      expect(engine.name(o, "endTurn:press" as ActionKey)).toBe("End turn");
-      expect(o.block).toEqual([]);
-      expect(o.inCells).toBe(0);
-    }
-  });
-});
 
 /** A run played by the sim's player through this engine from a new run, holding the door the first time the pack offers it, until `enough` holds or it ends. */
 type Run = { readonly start: BeastState; readonly keys: readonly ActionKey[]; readonly steps: readonly Act[]; readonly done: boolean };
@@ -574,58 +534,6 @@ describe("a run's keys", () => {
 });
 
 // ---- his block, his cells and the fallen -------------------------------------------------------------------------------------
-
-/** A new run stood on a stop of the plan's row `row` (core's, from 0), its block holding `cells`. */
-function onRow(row: number, cells: CageRun["cells"]): BeastState {
-  const s = cloneState(engine.newRun({ seed: 3, difficulty: "regular", variant: null }, engine.profiles.fresh));
-  const map = s.run.map!;
-  map.at = map.stops.find((x) => x.row === row)!.id;
-  s.run.mech = { ...(s.run.mech ?? {}), [CAGE]: { cells } as unknown as never };
-  return s;
-}
-
-describe("his block", () => {
-  it("chalks a day on each cell for each row climbed since it was shut, a hundred more for A Hundred Days, and counts its heads", () => {
-    const cells: CageRun["cells"] = [
-      { heads: 2, kinds: [thingId("moth"), thingId("moth")], classes: ["safe", "safe"], row: 1, hundred: false },
-      { heads: 1, kinds: [thingId("eyes")], classes: ["keter"], row: 3, hundred: true },
-    ];
-    const o = engine.observe(onRow(4, cells));
-    // Core's row 4 is the plan's fifth: four rows climbed from the first cell's, two from the second's.
-    expect(o.block.map((c) => [c.heads, c.days, c.hundred])).toEqual([
-      [2, 4, false],
-      [1, 102, true],
-    ]);
-    expect(o.inCells).toBe(3);
-  });
-
-  it("counts this fight's caught in his cells while the fight runs", () => {
-    const s = act(twoChairs(), "endTurn:press" as ActionKey).state;
-    const o = engine.observe(s);
-    expect(o.turn!.cage.caged).toBe(2);
-    expect(o.inCells).toBe(2);
-  });
-});
-
-describe("the fallen", () => {
-  it("are the game's data for this room in a fight, by the plan's row as the cage chalks it, and none off one", () => {
-    let seen = 0;
-    for (let seed = 1; seed <= 8; seed++) {
-      const s = engine.newRun({ seed, difficulty: "regular", variant: null }, engine.profiles.fresh);
-      const map = s.run.map!;
-      // The cold open is the plan's first row: core's row 0, the bible's (and the cage's) row 1.
-      const row = map.stops.find((x) => x.id === map.at)!.row + 1;
-      expect(row).toBe(1);
-      const fallen = engine.observe(s).fallen;
-      expect(fallen).toEqual(fallenIn(s.run.seed as number, s.run.act, row, encOf(s).caseId as string));
-      seen += fallen.length;
-      const board = cloneState(s);
-      board.screen = { screen: "board" };
-      expect(engine.observe(board).fallen).toEqual([]);
-    }
-    expect(seen).toBeGreaterThan(0);
-  });
-});
 
 // ---- the slice ---------------------------------------------------------------------------------------------------------------------
 

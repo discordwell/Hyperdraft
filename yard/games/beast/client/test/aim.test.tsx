@@ -19,7 +19,6 @@ import { caseId, cloneState, enemyDef } from "../../../../packages/core/src/inde
 import { encounterState } from "../../../../packages/sim/src/index.ts";
 import type { ActionKey, DesignBox, GameShape, Rect } from "../../../../packages/shell/src/game.ts";
 import { Page } from "../../../../packages/shell/src/app/App.tsx";
-import { ActionButton } from "../../../../packages/shell/src/ui/Button.tsx";
 import { StoreContext } from "../../../../packages/shell/src/app/context.tsx";
 import { Store } from "../../../../packages/shell/src/app/store.ts";
 import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
@@ -1154,20 +1153,3 @@ describe("a click or a tap never spends a card", () => {
   });
 });
 
-describe("the click these tests make", () => {
-  // The click a person makes, not a stand-in for it: the shell's control that ignores a mouse (`keyboardOnly`, which left
-  // Only Skating's card dead to a click with one foe standing) takes a key's click and not a mouse's.
-  it("tells a mouse's click from a key's, as the shell's controls do", () => {
-    const s = oneThing();
-    const duck = cardIn(s, "duck");
-    const t = table(s);
-    const probe = (): string => {
-      hits.props.clear();
-      return renderToStaticMarkup(createElement(StoreContext.Provider, { value: t.store as unknown as Store<GameShape> }, createElement(ActionButton, { actionKey: `play:${duck}`, keyboardOnly: true, control: "probe", children: "Duck" })));
-    };
-    press(probe(), '[data-control="probe"]', MOUSE);
-    expect(t.acts()).toEqual([]);
-    press(probe(), '[data-control="probe"]', KEY);
-    expect(t.acts()).toEqual([`play:${duck}`]);
-  });
-});

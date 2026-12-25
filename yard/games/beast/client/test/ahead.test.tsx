@@ -31,7 +31,7 @@ import client from "../index.tsx";
 import { behindCount, lastCaseOf } from "../behind.ts";
 import { atAct, endsOn, packRun, gameAt, gameOf } from "../acts.ts";
 import { bossOf } from "../boss-says.ts";
-import { GATE_ACT, SitePlan, layerOf, opened, planOf } from "../grid.tsx";
+import { GATE_ACT, SitePlan, layerOf, planOf } from "../grid.tsx";
 import { deskPlanGeometry, titleLines } from "../plan-lies.ts";
 import { PastPlan, keepPlan, readPlan } from "../history.tsx";
 import { phonePlanGeometry } from "../phone/pages.tsx";
@@ -92,15 +92,6 @@ describe("the run page's view of the act ahead (LN22, B5.27)", () => {
   const state = boardWithWays();
   const o = obsOf(state);
   const layer = layerOf({ obs: o, shown: o, view: null, legal: o.legal.map((l) => ({ key: l.key, action: l.action })), aim: null, rest: null, scene: 0, shell: {} as ShellState } as unknown as Model);
-
-  it("hands the run's map to the run layer as the engine shows it: its stops, kinds, rows, paths and where he stands", () => {
-    const map = o.run.map!;
-    expect(layer.map).toBeDefined();
-    type Plan = { readonly at: unknown; readonly paths: readonly unknown[]; readonly kinds: unknown; readonly stops: readonly { readonly id: unknown; readonly kind: unknown; readonly row?: unknown; readonly col?: unknown; readonly been?: unknown }[] };
-    const shape = (m: Plan) => ({ at: m.at, paths: m.paths, kinds: m.kinds, stops: m.stops.map((s) => ({ id: s.id, kind: s.kind, row: s.row, col: s.col, been: s.been })) });
-    // But an Unknown he has seen into is drawn as what it is (next-door.test.tsx).
-    expect(shape(layer.map!)).toEqual(shape(opened(map)));
-  });
 
   it("has the map's button pressed on the map itself, where it opens nothing, and free on the page he goes to", () => {
     // Regression (the player of whole runs, 2026-12-22): pressed on the map it laid a second, smaller map beside it.

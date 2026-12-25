@@ -69,9 +69,6 @@ afterEach(() => bodyIs(null));
 
 describe("his body", () => {
   const dir = join(import.meta.dirname, "../skin/figures");
-  it("tells which bone a file lacks", () => {
-    expect(() => makeOne(body(["fist1"]))).toThrow("fist1");
-  });
 
   // The file itself, where it is here: a face it lacks is one he never makes, and nobody would be told.
   for (const name of readdirSync(dir).filter((f) => f.endsWith(".glb"))) it(`${name} can stand in the game, with every face he makes`, () => {

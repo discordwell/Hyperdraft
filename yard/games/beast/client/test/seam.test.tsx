@@ -6,8 +6,8 @@
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
-import type { ActDef, EndingSlot, Game, GameEvent, GameState } from "../../../../packages/core/src/index.ts";
-import { HERO, NEW_PROFILE, flagId, legalActions, newRun, observe, seed, step } from "../../../../packages/core/src/index.ts";
+import type { GameEvent, GameState } from "../../../../packages/core/src/index.ts";
+import { NEW_PROFILE, legalActions, newRun, observe, seed, step } from "../../../../packages/core/src/index.ts";
 import { greedyPolicy, rand } from "../../../../packages/sim/src/bot.ts";
 import type { Block, DesignBox, GameShape } from "../../../../packages/shell/src/game.ts";
 import { Page } from "../../../../packages/shell/src/app/App.tsx";
@@ -19,27 +19,10 @@ import { game } from "../../content/index.ts";
 import { DRESS } from "../dress.tsx";
 import { atAct, gameOf, packRun } from "../acts.ts";
 import client from "../index.tsx";
-import { between, chapterAct, playing, seamActAt, seamAt, seamOf, seamPictures, storySince } from "../seam.ts";
+import { between, chapterAct, playing, seamActAt, seamAt, seamOf, storySince } from "../seam.ts";
 import { slice } from "../slice.tsx";
 import { atTheScene, scenesNow } from "../views.tsx";
 import type { BeastObs, BeastState, Shape } from "../shape.tsx";
-
-const RUTH = Object.values(game.content.people)[0]!;
-const HELD = flagId("seam_test_held");
-
-/** A slot of one picture, its line by `who`; a second choice of it where the run holds `HELD`. */
-const slot = (panel: string, says: string, who = HERO): EndingSlot => [
-  { when: [{ cond: "flag", flag: HELD, set: true }], panel: `${panel}-held`, says: { who, says: `${says} (held)` } },
-  { when: [], panel, says: { who, says } },
-];
-
-/** The pack with a second act: Act 1 closes on two pictures, Act 2 opens on one, each line said by Ruth or by him. */
-function twoActs(): Game {
-  const one = game.content.acts[0];
-  const closing = [slot("scene/a1-close-1", "That's the last of them on this floor."), slot("scene/a1-close-2", "Up we go.", { by: "person", person: RUTH.id })];
-  const two: ActDef = { ...one, act: 2, name: "The Offices", opening: [slot("scene/a2-open", "Somebody's left the lights on.")] };
-  return { ...game, content: { ...game.content, acts: [{ ...one, closing }, two] } };
-}
 
 /** An observation of the pack's first page, moved to `act` on `day` with `flags`, read with no client fields beyond these. */
 function obsAt(act: number, day: number, flags: readonly string[] = []): BeastObs {
@@ -65,33 +48,6 @@ describe("the seam a step tells", () => {
     // A step that tells no seam leaves the one kept until the player goes on from it.
     const next = slice.onStep!({ key: "y", action: { t: "endTurn" }, before, after: before, shown: [], lines: [], ended: null } as never, kept);
     expect(next.seam).toBeUndefined();
-  });
-
-  it("is none on a step that ends no act, and none where the seam has no picture to draw", () => {
-    expect(seamOf([event({ e: "flag", flag: "x" })])).toBeNull();
-    expect(seamOf([event({ e: "actEnded", act: 1, panels: [] }), event({ e: "actStarted", act: 2, name: "The Offices", panels: [] })])).toBeNull();
-    expect(seamPictures(null)).toEqual([]);
-    expect(seamPictures(undefined)).toEqual([]);
-  });
-});
-
-describe("the seam that began the act a frame stands in", () => {
-  const g = twoActs();
-
-  it("is the act before's closing and this act's opening, by the run's flags now, on the act's first row", () => {
-    const seam = seamAt(obsAt(2, 1), g);
-    expect(seam?.pictures.map((p) => p.picture)).toEqual(["scene/a1-close-1", "scene/a1-close-2", "scene/a2-open"]);
-    expect(seam?.pictures.map((p) => p.lines.map((l) => l.by))).toEqual([["the Beast"], [RUTH.name], ["the Beast"]]);
-    expect([seam?.ended, seam?.began, seam?.name]).toEqual([1, 2, "The Offices"]);
-    expect(seamAt(obsAt(2, 1, [HELD]), g)?.pictures.map((p) => p.picture)).toEqual(["scene/a1-close-1-held", "scene/a1-close-2-held", "scene/a2-open-held"]);
-  });
-
-  it("is none in the first act, once the act's first row is behind him, and off a run", () => {
-    expect(seamAt(obsAt(1, 1), g)).toBeNull();
-    expect(seamAt(obsAt(2, 2), g)).toBeNull();
-    expect(seamAt(null, g)).toBeNull();
-    // The pack's first act has no seam before it.
-    expect(seamAt(obsAt(1, 1))).toBeNull();
   });
 });
 

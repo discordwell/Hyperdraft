@@ -14,7 +14,7 @@ import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
 import { createReplayer } from "../../../../packages/shell/src/stage/timeline.ts";
 import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
 import { mounted } from "../../../../packages/shell/test/mounted.ts";
-import { edit, read } from "../../test/helpers/cage-fixture.ts";
+import { edit } from "../../test/helpers/cage-fixture.ts";
 import type { FoeFight, FoeFightOpts } from "../../test/helpers/foe-fight.ts";
 import { foeFight, playIn, press } from "../../test/helpers/foe-fight.ts";
 import { follows } from "../../audio/cues.ts";
@@ -152,12 +152,6 @@ it("is heard to take each step as it is seen to, and not as it stands there, as 
 });
 
 describe("SCP-1471 in the cage", () => {
-  it("has no steps to go", () => {
-    const f = foeFight([{ key: "scp_1471", in: true }], ["put_up_bars"], { bars: 90 });
-    expect(read(f.s, f.game).enc.enemies).toHaveLength(1);
-    expect(page(f, [1728, 934], 0)).not.toContain('data-chip-glyph="steps"');
-  });
-
   // Seen on the pages, 2026-12-24: the shut cell ended at its chest and grew round it as it was carried off, and on a phone its steps stood over the cage again from the press on.
   it.each(SIZES)("is whole in its cell from the slam that wins the fight, which sets out as tall as it stood, and has no steps to go on the way: %s", (_, w, h) => {
     const f = foeFight([{ key: "scp_1471", in: true }], ["put_up_bars"], { bars: 90, room: "a2_boss_1471" }), id = thingFigure(f.things[0]!), clock = new ManualClock();

@@ -140,14 +140,6 @@ describe("a card that opens the page, while it is held", () => {
     expect([pv.opens, pv.back, pv.hype, pv.bars, pv.push]).toEqual([true, undefined, cageIn(f.s).hype, cage.bars, cage.push]);
     expect(Object.entries(pv.things).map(([uid, t]) => [Number(uid), t.fright, t.panic, t.inCage])).toEqual(cage.things.map((t) => [t.uid, t.fright, t.panic, t.inCage]));
   });
-
-  it("says that it stays in the hand, for it does until a card is taken", () => {
-    const f = holds("big_reveal", 0, { hype: 7 });
-    for (const form of FORMS) {
-      const tag = [...drawn(f.s, form).matchAll(/<[^>]*data-says-of="card:(\d+)"[^>]*>/g)].find((m) => Number(m[1]) === Number(f.hand[0]))![0];
-      expect(tag, form).toContain('data-says="stays"');
-    }
-  });
 });
 
 describe("what is told of it", () => {

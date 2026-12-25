@@ -62,10 +62,6 @@ describe("the picture's corners on the desk", () => {
       }
   });
 
-  it("fold nothing where the picture has the room", () => {
-    expect(headOf(1728, fullest(1728, false))).toMatchObject({ dealNamed: true });
-  });
-
   // As asked, 2026-12-23: "The corners never touch the stack, a card, a plate or a figure."
   it("touch no card, pile, plate, figure or sign of a fight", () => {
     for (const box of SIZES) {

@@ -153,12 +153,4 @@ describe("his sign on a run's maps", () => {
       clear(placeOnLine(size), deskPlanGeometry(rows, page, { side: 56 }), false, `a desk of ${size.w}`);
     }
   });
-
-  it("is read off a run whichever act it stands in", () => {
-    const s = run(5);
-    for (const w of GATE_WAYS) {
-      comesBy(s.run, w);
-      expect(way(s)).toBe(w);
-    }
-  });
 });

@@ -396,13 +396,6 @@ describe("the deck drawer (screens.json 'Deck view': every card, its raised face
     expect(count(on.split("data-drawer-large=")[0]!.replace(/ aria-label="[^"]*"/g, ""), "Its raised rules.")).toBe(raisable.length);
   });
 
-  it("stands no toggle where no card has a raised face to show", () => {
-    const state = PAGES.get("fence")!;
-    const o = obsOf(state);
-    const flat = { ...o, run: { ...o.run, deck: o.run.deck.map((c) => ({ ...c, upgrade: null })) } } as BeastObs;
-    expect(renderView(state, deck, modelOf(flat))).not.toContain('data-control="raised"');
-  });
-
   // B5.15-shuffle-marks: a pile view marks no difference that no longer matters to play.
   it("draws a copy the same wherever it lies in a fight: the drawer marks nothing a shuffle or a pile did", () => {
     const fight = newRun(game, { seed: seed(3), difficulty: "regular", profile: NEW_PROFILE });

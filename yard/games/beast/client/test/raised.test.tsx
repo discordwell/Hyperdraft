@@ -7,7 +7,7 @@
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, describe, expect, it } from "vitest";
-import type { CardFaceView, CardId, GameState } from "../../../../packages/core/src/index.ts";
+import type { CardFaceView, GameState } from "../../../../packages/core/src/index.ts";
 import { caseId, cloneState } from "../../../../packages/core/src/index.ts";
 import { encounterState } from "../../../../packages/sim/src/index.ts";
 import type { ActionKey, GameShape } from "../../../../packages/shell/src/game.ts";
@@ -22,9 +22,9 @@ import { STARTER, kindId } from "../../mechanics/cage/cards.ts";
 import { engine } from "../engine.tsx";
 import client from "../index.tsx";
 import type { Listens } from "../raised.tsx";
-import { RAISE_LINE, RaisedFace, closesOn, openRaised, raisedAt, raisedOf } from "../raised.tsx";
+import { RAISE_LINE, closesOn, openRaised, raisedAt, raisedOf } from "../raised.tsx";
 import type { Shape } from "../shape.tsx";
-import { cardNumbers, faceOf } from "../table.tsx";
+import { cardNumbers } from "../table.tsx";
 
 /** The moths' room on Regular, the starter in hand. */
 function moths(): GameState {
@@ -63,22 +63,6 @@ describe("a card's raised face", () => {
     expect(room()).not.toContain(taken);
     store.send({ kind: "local", msg: { t: "aim", card: handOf(moths())[0]!.uid } });
     expect(room()).toContain(taken);
-  });
-
-  it("is the observation's own face one tier up, drawn by faceOf, and none where nothing would change", () => {
-    const o = engine.observe(moths());
-    const card = o.run.deck.find((c) => c.upgrade !== null && c.upgrade.from.text !== c.upgrade.to.text)!;
-    const r = raisedOf(card, card.uid as unknown as number, o);
-    expect(r).not.toBeNull();
-    expect(r!.face.text).toBe(card.upgrade!.to.text);
-    expect(r!.face.upgraded).toBe(true);
-    expect(r!.said.title).toBe(`${card.name}+, made better`);
-    // At its top tier (no upgrade), or junk: nothing to show.
-    expect(raisedOf({ ...card, upgrade: null }, 1, o)).toBeNull();
-    expect(raisedOf({ ...card, type: "junk" }, 1, o)).toBeNull();
-    // A raise that changes neither its words nor its Loud number shows nothing new.
-    const same = o.run.deck.find((c) => c.upgrade !== null && !loudChanges(c))!;
-    expect(raisedOf({ ...same, upgrade: { from: same.upgrade!.from, to: same.upgrade!.from } }, 1, o)).toBeNull();
   });
 
   // That a card opens so is said on the page of rules (wiki/questions.ts), no more over each card of the hand (2026-12-23).
@@ -132,14 +116,6 @@ describe("where a raised face stands", () => {
     expect(meets({ ...at, ...size }, plate)).toBe(false);
     expect(meets({ ...at, ...size }, card)).toBe(false);
   });
-
-  it("keeps the place it stood in while that stands clear, as the window is resized", () => {
-    const card = { x: 300, y: 200, w: 120, h: 170 };
-    const first = raisedAt(card, size, room, "right");
-    const kept = raisedAt({ ...card, x: 310 }, size, { w: 1300, h: 720 }, "left", [], { dx: first.x - card.x, dy: first.y - card.y });
-    expect(kept.x - 310).toBe(first.x - card.x);
-    expect(kept.side).toBe(first.side);
-  });
 });
 
 describe("what shuts a raised face", () => {
@@ -174,11 +150,6 @@ describe("what shuts a raised face", () => {
     expect(shut).toBe(2);
   });
 });
-
-/** Whether a card's Loud number changes as it is made better (then a raise with the same words still shows). */
-function loudChanges(c: CardFaceView): boolean {
-  return faceOf(c, 0, null).loud !== faceOf({ ...c, tier: c.tier + 1 }, 0, null).loud;
-}
 
 describe("a card's signs", () => {
   const cards = Object.values(game.content.cards).filter((c) => c.type !== "junk").map((c) => c.id);

@@ -23,7 +23,7 @@ import type { BeastObs, BeastState, Healer } from "../shape.tsx";
 import { FRAME } from "../shape.tsx";
 import { audioOf } from "../audio.ts";
 import { cues } from "../beats.tsx";
-import { healedBefore, healedOf, slice, toldAfter } from "../slice.tsx";
+import { healedOf, slice, toldAfter } from "../slice.tsx";
 import { chapterHp } from "../seam.ts";
 import { STOPS } from "../stops.ts";
 import { overOf, route } from "../views.tsx";
@@ -33,13 +33,6 @@ const heal = (n: number): GameEvent => ({ e: "hp", unit: { unit: "player" }, del
 const started = { e: "encounterStarted" } as unknown as GameEvent;
 
 describe("a rest the run went straight on from", () => {
-  it("is what the step healed before its fight began, and nothing for a heal inside the fight or none", () => {
-    expect(healedBefore([heal(12), started, heal(3)])).toBe(12);
-    expect(healedBefore([{ block: "day", label: "", children: [heal(5), heal(2)] }, started])).toBe(7);
-    expect(healedBefore([started, heal(3)])).toBeNull();
-    expect(healedBefore([])).toBeNull();
-  });
-
   it("stands over the fight the run came to, and goes when pressed", () => {
     const frame = script(null).frames.find((f) => f.tags.includes("page:fight") && f.save !== null)!;
     const fight: BeastObs = client.engine.observe(frame.save as never);

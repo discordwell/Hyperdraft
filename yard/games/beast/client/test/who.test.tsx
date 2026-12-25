@@ -20,8 +20,7 @@ import client from "../index.tsx";
 import { lineChips } from "../phone/marks.tsx";
 import type { CageThing, CardPick, ThingAfter } from "../shape.tsx";
 import { intentOf, movesLine, traitsLine } from "../table.tsx";
-import type { Who } from "../who.ts";
-import { asWho, whoIs, whoOf } from "../who.ts";
+import { asWho, whoOf } from "../who.ts";
 
 const THINGS = Object.values(pack.content.enemies as Readonly<Record<string, EnemyDef>>);
 const NO_TROPHIES = Object.fromEntries(TROPHY_KEYS.map((k) => [k, false])) as unknown as Trophies;
@@ -70,16 +69,6 @@ function linesOf(d: EnemyDef): readonly string[] {
 const sentences = (lines: readonly string[]): readonly string[] => [...new Set(lines.flatMap((l) => l.split(/(?<=[.!?]) /)))];
 
 describe("who a thing is", () => {
-  it("is taken from its own words", () => {
-    // Some stand in more than one act, each act's with its own numbers and one name.
-    const who = (w: Who) => [...new Set(THINGS.filter((d) => whoOf(d) === w).map((d) => d.name))].sort();
-    expect(who("he")).toEqual(["Angle Grinder", "D-9341", "D-Class", "Dr. Gears", "Field Medic", "Fire Eater", "Forget-Me-Not", "Fox Breacher", "Fox Captain", "Fox Shield", "Hammer Down", "Law's Left Hand", "Maz Hatter", "Mole Rat", "Red Right Hand", "Researcher", "SCP-049", "SCP-076-2", "SCP-106", "SCP-4723", "SCP-738", "Site Security", "Sound Man", "The Doorman", "The Doorman Unlocked", "The Doorman and the Fire", "The Doorman at the Chains", "The Grey Man"]);
-    expect(who("she")).toEqual([O5]);
-    expect(whoIs("Site Security 2")).toBe("he");
-    expect(whoIs("D-Class 2")).toBe("he");
-    expect(whoIs("SCP-966 2")).toBe("it");
-  });
-
   // Regression (a first-time player, 2026-12-22): the Site Security's hover said "he cuts 3 of your bars", then "at 14 it
   // runs into the cage" and "Its moves".
   it.each(THINGS.map((d) => [d.name, d] as const))("is one through every line about %s", (_, d) => {

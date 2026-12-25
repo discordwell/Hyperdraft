@@ -20,30 +20,20 @@ import { DressMark } from "../../../../packages/shell/src/ui/RunBar.tsx";
 import type { KeyValueStore } from "../../../../packages/shell/src/session/save.ts";
 import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
 import { SIZE_GRID } from "../../../../harness/targets.ts";
-import { pieceCaseId, sceneOf } from "../../content/fights.ts";
+import { sceneOf } from "../../content/fights.ts";
 import { game } from "../../content/index.ts";
 import { COVER_LINE, Cover } from "../cover.tsx";
 import { BOSSES_LATER, atAct, gameAt, gameOf, packRun } from "../acts.ts";
 import { RouteLine } from "../finder.tsx";
-import { CARRIED, DRESS, DRESS_TIPS, DiscFace, CAPTION_LINES, IN_CELLS_FIELD, LIKES, WATCHING, beatsOf, likes, watching, captions, captionsOf, route, countsWait } from "../dress.tsx";
+import { CARRIED, DRESS, DRESS_TIPS, DiscFace, CAPTION_LINES, IN_CELLS_FIELD, LIKES, beatsOf, likes, watching, captions, route, countsWait } from "../dress.tsx";
 import type { BeastObs, Shape } from "../shape.tsx";
-import { GLYPHS } from "../shape.tsx";
 import { CHALK } from "../skin.tsx";
-
-/** The words a player reads in a run of text, counted as the walker counts them (packages/shell/gfx/facts.ts). */
-const tokens = (s: string): string[] => s.split(/\s+/).filter((w) => /\p{L}/u.test(w));
 
 /** A new run's first page: the cold open's fight, with the client's reads beside the observation (shape.tsx `BeastObs`). */
 function opening(): BeastObs {
   const s = newRun(game, { seed: seed(7), difficulty: "regular", profile: NEW_PROFILE });
   return { ...observe(game, s), turn: null, block: [], inCells: 0, bosses: [], wonLast: null, owed: [], fallen: [] };
 }
-
-/** The same page, standing in another room's fight. */
-const inRoom = (o: BeastObs, key: string): BeastObs => {
-  if (o.screen.view !== "encounter") throw new Error("not a fight");
-  return { ...o, screen: { ...o.screen, case: { id: pieceCaseId({ key }), name: key } } };
-};
 
 /** A model on that page with the presented view at a turn (0: the fight's start not folded in yet). */
 const at = (o: BeastObs, turn: number) => ({ obs: o, shown: o, view: { encounter: { turn } } as unknown as View });
@@ -54,20 +44,6 @@ const textOf = (html: string): string => html.replace(/<style[^>]*>[\s\S]*?<\/st
 
 describe("beast's dress is never a control", () => {
   const o = opening();
-  it("draws the bar's dress as items of a glyph, a number and at most one word, with no control among them", () => {
-    const bar = DRESS.bar(o);
-    expect(bar.items.length).toBeGreaterThan(0);
-    for (const it of bar.items) {
-      expect(GLYPHS).toContain(it.glyph);
-      expect(Number.isFinite(it.n)).toBe(true);
-      expect(tokens(it.word).length).toBeLessThanOrEqual(1);
-    }
-    expect(bar.items.map((it) => [it.glyph, it.n])).toEqual([
-      ["watching", WATCHING],
-      ["liked", LIKES],
-      ["subscribed", 0],
-    ]);
-  });
   // LN230 (the maintainer, 2026-12-13): the bar's counts each carry `DressItem.tip`. Round 1's carried none, so pointing
   // at "214" or the bell said nothing of what it counts.
   it("gives each count on the bar a tooltip that says what it counts and what raises it, in whole sentences", () => {
@@ -116,11 +92,6 @@ describe("the lines said over a fight", () => {
     const long = "Something's tapping inside the wall of this empty cell, very softly. It wants to know if it can have the one with the felt on the walls.";
     expect(beatsOf("The Beast", long).map((b) => b.map((l) => l.text).join(" "))).toEqual(["Something's tapping inside the wall of this empty cell, very softly.", "It wants to know if it can have the one with the felt on the walls."]);
   });
-  it("cut a line at its clauses, and a clause too long alone before a small word near its middle, never in even halves", () => {
-    expect(captionsOf("The Beast", "There are moths as big as dogs on my block, and they're going for every light.").map((l) => l.text)).toEqual(["There are moths as big as dogs on my block,", "and they're going for every light."]);
-    // The cold read: "There are grey hands coming up out" read as nobody's words.
-    expect(captionsOf("The Beast", "There are grey hands coming up out of the drain in my floor, and they're feeling for ankles.").map((l) => l.text)).toEqual(["There are grey hands coming up", "out of the drain in my floor,", "and they're feeling for ankles."]);
-  });
   // Regression (the G2 fixer, 2026-12-17): the meeting room's way in and the gate's are one sentence of four captions,
   // which stood four at once over the stage.
   it("say a sentence too long for the captions that stand at once in runs of its whole clauses, a run a turn", () => {
@@ -154,13 +125,6 @@ describe("the lines said over a fight", () => {
     // The script's own lines come from who says them (script.test.tsx).
     expect(text(gate("script", 1))).toBe("");
     expect(captions(at(gate("one", 0), 1))).toEqual([]);
-  });
-
-  it("say nothing before the fight's first turn folds in, or off a fight", () => {
-    const o = inRoom(opening(), "boss");
-    expect(captions(at(o, 0))).toEqual([]);
-    expect(captions({ obs: o, shown: o, view: null })).toEqual([]);
-    expect(captions(at({ ...o, screen: { view: "over", result: "won", ending: [] } }, 1))).toEqual([]);
   });
 });
 

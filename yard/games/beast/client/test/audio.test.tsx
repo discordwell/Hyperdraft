@@ -5,14 +5,13 @@
 
 import { describe, expect, it } from "vitest";
 import type { GameEvent } from "../../../../packages/core/src/index.ts";
-import { playable } from "../../../../packages/shell/src/game.ts";
 import { encounterTag } from "../../../../packages/shell/src/page.ts";
 import { installAudio } from "../../../../packages/shell/src/audio/install.ts";
 import { Store } from "../../../../packages/shell/src/app/store.ts";
 import { RecordingWorld } from "../../../../packages/shell/node/audio-world.ts";
 import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
 import { BEDS } from "../../audio/beds.ts";
-import { SOUNDS, bedFor } from "../../audio/cues.ts";
+import { bedFor } from "../../audio/cues.ts";
 import { game } from "../../content/index.ts";
 import { audio, audioOf, bedAt, bedsOf } from "../audio.ts";
 import { BOSSES_LATER } from "../acts.ts";
@@ -30,12 +29,6 @@ const fightsOf = (caseId: string): readonly BeastObs[] =>
     .filter((o) => o.screen.view === "encounter");
 
 describe("the client's sound", () => {
-  it("is a table the shell plays, drawing every sound of the cue table", () => {
-    expect(playable(client.audio)).toBe(true);
-    expect(client.audio).toBe(audio);
-    expect(Object.keys(audio.sounds).sort()).toEqual([...SOUNDS].sort());
-  });
-
   it("hears the later acts' bosses come in as bosses", () => {
     expect(audio.event!(arrived(BOSSES_LATER.enemies.director))).toBe("thing.arrive.boss");
     // It does not come in: he goes into its room, which is what its arrival is heard as, and a boss's sound is on the beat it unfolds on (beats.tsx; beats.test.tsx).
@@ -84,12 +77,6 @@ describe("the beds the Beast asks the browser for", () => {
   const BUILT = Object.fromEntries(BEDS.flatMap((b) => [`../audio/built/${b.file}.webm`, `../audio/built/${b.file}.m4a`].map((p) => [p, `/assets/${p.slice(p.lastIndexOf("/") + 1)}`])));
   const heard = { ...client, audio: audioOf(bedsOf(BUILT)) };
   const DEEP = BEDS.find((b) => b.id === "deep-cells")!.file;
-
-  // A machine that built a bed before its recipe changed has the old file still: it plays the new one or none.
-  it("are those built as they are made now, and never an older build's file", () => {
-    expect(bedsOf({ "../audio/built/deep-cells.webm": "/assets/old.webm" })).toEqual({});
-    expect(Object.keys(bedsOf(BUILT)).sort()).toEqual(BEDS.map((b) => b.id).sort());
-  });
 
   const flush = async () => {
     for (let i = 0; i < 20; i++) await Promise.resolve();

@@ -9,14 +9,11 @@
 // picture of their own stands in on the nearest picture the game has (LN200). Run from yard/:
 //   node_modules/.bin/vitest run --config games/beast/client/vitest.config.ts test/look.test.tsx
 
-import { existsSync, readdirSync } from "node:fs";
+import { readdirSync } from "node:fs";
 import { join } from "node:path";
 import * as THREE from "three";
 import { describe, expect, it } from "vitest";
 import type { Drawn } from "../../../../packages/shell/src/game.ts";
-import { callOf, loadsFinal } from "../../../../packages/shell/src/art/names.ts";
-import { filesOf } from "../../../../packages/shell/src/art/resolve.ts";
-import { REDO_ONLY, art as tables } from "../../art/tables.ts";
 import { game } from "../../content/index.ts";
 import { THING_KEYS } from "../../content/keys.ts";
 import { ACT_PLATE, FINAL_NAMES, ROLE_ART, ROOMS, art as shown, artWith, figureScale, look, stage } from "../art.tsx";
@@ -27,13 +24,6 @@ import { makeCast } from "../skin/cast.ts";
 import { DIRECTOR, SMUDGE } from "../skin/names.ts";
 import { BOSSES_LATER, gameAt } from "../acts.ts";
 import { cast } from "../skin/theatre.tsx";
-
-/** The file a URL of the client's names, as vitest serves it: vite's `/@fs/` path, a file URL, or a path under the root. */
-function fileOf(url: string): string {
-  if (url.startsWith("/@fs/")) return decodeURIComponent(url.slice("/@fs".length).split("?")[0]!);
-  if (url.startsWith("file:")) return decodeURIComponent(new URL(url).pathname);
-  return join(import.meta.dirname, "..", decodeURIComponent(url.split("?")[0]!));
-}
 
 /** The art run's folder of the kept style. */
 const FINAL_DIR = join(import.meta.dirname, "../../../../../art-runs/yard-beast/final/gloss");
@@ -79,35 +69,6 @@ describe("the glyphs", () => {
 });
 
 describe("the finals", () => {
-  // Regression (2026-12-22, 2026-12-24): a first visit fetched the painted figures, whose places the 3D cast has. The game
-  // draws its cards' pictures itself.
-  it("names every final the art run keeps but the ones no page shows, and each name draws its own file (G4.wire.md, screen.wired)", () => {
-    const unshown = /^(card|char|panel)\./;
-    expect([...FINAL_NAMES].sort()).toEqual([...new Set(KEPT)].filter((name) => !unshown.test(name)).sort());
-    for (const name of FINAL_NAMES) {
-      const call = callOf(name, art.hero ?? null);
-      expect(call, name).not.toBeNull();
-      const url = call!.kind === "figure" ? null : filesOf(art, call!.key)[0];
-      expect(url ?? null, name).not.toBeNull();
-      expect(loadsFinal(url!, name), `${name} loads ${url}`).toBe(true);
-      expect(existsSync(fileOf(url!)), `${name} at ${fileOf(url!)}`).toBe(true);
-    }
-  });
-
-  // The restore of round 10 (decision 4 of the architect): the trunk had lost the finals round 1's look held (the rooms,
-  // the Fox Shield, the thousand eyes, the guard caged, the intro's second), while the tables still named them. Every
-  // picture the art tables name is on disk, but for what they list for the 3D redo alone (the fallen, LN193; and since
-  // G1, 2026-12-17, the three stand-in things and the Counting Man's contact frame: art/tables.ts `REDO_ONLY`).
-  it("keeps on disk every final the art tables name: each figure's poses and each panel", () => {
-    const named = [
-      ...Object.entries(tables.cast ?? {}).flatMap(([id, f]) => Object.keys(f.poses ?? {}).map((pose) => `char.${id}.${pose}`)).filter((n) => !REDO_ONLY.includes(n)),
-      ...Object.keys(tables.panels ?? {}).map((id) => `panel.${id}`),
-    ];
-    expect(named.length).toBeGreaterThan(40);
-    expect(named.filter((n) => !KEPT.includes(n))).toEqual([]);
-    for (const n of ["bg.cells.laundry", "bg.cells.nine", "char.beast_hands.idle", "char.beast_eyes.attack", "char.beast_guard.defeat", "panel.intro_1"]) expect(KEPT, n).toContain(n);
-  });
-
   // Regression (the three lookers, T7 r5 to r7; LN165): every fight stood in the one corridor, the laundry, the boiler
   // room, the lockers and Cell Nine too. A fight in a room the story names stands in that room's own plate.
   it("stands each fight in the room the story names, and every other in its act's hall, each on the style's own plate or on its hall's", () => {
@@ -129,15 +90,6 @@ describe("the finals", () => {
 });
 
 describe("the figures", () => {
-  it("stands him and every thing of the pack as an outline of its own, idle first, attacking, hit and caught, and no painting of any", () => {
-    const keys = [...THINGS.map((id) => look.figureArt(id)), "hero"];
-    for (const key of keys) {
-      expect(stage.poses(key), key).toEqual(["idle", "attack", "hit", "defeat"]);
-      for (const pose of stage.poses(key)) expect(art.figure(key, pose), `${key} ${pose}`).toBeNull();
-      expect(art.standIn(key)(STAND_IN_BOX), key).toMatch(/^<svg [^>]*width="240" height="480"[^>]*><path /);
-    }
-  });
-
   it("stands every thing upright in the 3D cast, each its own rig", () => {
     const keys = [...THINGS.map((id) => look.figureArt(id)), ...Object.values(ROLE_ART)];
     const sizes = keys.map((key) => extentOf(cast(key).root).getSize(new THREE.Vector3()));

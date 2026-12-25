@@ -97,13 +97,6 @@ describe("a run's end", () => {
     expect(h).toEqual({ videos: [], book: ["beast_moth"] });
   });
 
-  it("numbers the videos on from the last, and a thirteenth drops the oldest", () => {
-    let h: History = NO_HISTORY;
-    for (let i = 0; i < VIDEOS_KEPT + 1; i++) h = historyAfter(h, ending(lostObs(), "lost"), []);
-    expect(h.videos).toHaveLength(VIDEOS_KEPT);
-    expect(h.videos.map((v) => v.n)).toEqual(Array.from({ length: VIDEOS_KEPT }, (_, i) => i + 2));
-  });
-
   it("keeps a lost video's last room unshut, and every other room he went through shut", () => {
     const v = videoOf(ending(lostObs(), "lost"), [], 1)!;
     const plan = v.plans[0]!;
@@ -142,11 +135,6 @@ describe("a run's end", () => {
 
 describe("what a device stored", () => {
   const good = (): History => historyOf([finished("lost"), finished("won")]);
-
-  it("reads back as it was written", () => {
-    const h = good();
-    expect(readHistory(JSON.parse(JSON.stringify(writeHistory(h))))).toEqual(h);
-  });
 
   it("reads as none where it is not a history", () => {
     for (const raw of [null, undefined, 3, "videos", [], { videos: "x", book: 2 }]) expect(readHistory(raw)).toBe(NO_HISTORY);

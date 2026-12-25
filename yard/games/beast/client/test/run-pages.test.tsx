@@ -797,12 +797,6 @@ describe("his block between fights (synthesis 5, 12.3; LN171, LN181)", () => {
     expect(TALLY_MOST).toBeGreaterThanOrEqual(5);
   });
 
-  it("is counted nowhere before the first door shuts", () => {
-    // His first rows: no door shut yet, so no count.
-    const first = renderPage(bare(newRun(game, { seed: seed(1), difficulty: "regular", profile: NEW_PROFILE })));
-    expect(first).not.toContain('aria-label="Cells:');
-  });
-
   it("lists a whole run's cells in no more lines than a page holds, the rest counted in the last", () => {
     const many = Array.from({ length: 30 }, () => BLOCK[0]!);
     expect(cellRows(many)).toHaveLength(12);

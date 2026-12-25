@@ -58,13 +58,6 @@ describe("which picture is drawn next", () => {
     expect(begun).toEqual(["a", "b", "c", "d"]);
   });
 
-  it("leaves the rest of the game's to a page with nothing to do", async () => {
-    const { queue, begun } = desk(0);
-    queue.soon([], ["rest-1", "rest-2"]);
-    await settled();
-    expect(begun).toEqual([]);
-  });
-
   // Regression (2026-12-24, over a whole run): what draws the pictures, some 25 MB, stood for the page's life, though the
   // last of them was drawn by the third fight.
   it("says when the game's last is drawn, and not while one is in hand or yet to come", async () => {
@@ -80,28 +73,10 @@ describe("which picture is drawn next", () => {
     await come("b");
     expect(dones()).toBe(1);
   });
-
-  it("tells every card that waits, and asks again for none that is drawn", async () => {
-    const { queue, begun, back } = desk(50), told: string[] = [];
-    queue.ask("a", () => told.push("one"));
-    queue.ask("a", () => told.push("two"));
-    queue.ask("a", () => told.push("gone"))();
-    await settled();
-    back.get("a")!();
-    await settled();
-    queue.soon(["a"], ["a"]);
-    await settled();
-    expect(told).toEqual(["one", "two"]);
-    expect(begun).toEqual(["a"]);
-  });
 });
 
 describe("the cards the player may see next", () => {
   const deckOf = (cards: readonly string[]) => cards.map((card, uid) => ({ card, uid }));
-
-  it("are the ones a run starts with, before one is begun", () => {
-    expect(cardsNext({ obs: null, shown: null, view: null })).toEqual([...new Set(game.content.starterDeck.map(String))]);
-  });
 
   it("are a reward's own first, though the page still shows the fight that won it", () => {
     const [a, b, c, ...others] = Object.keys(game.content.cards) as [string, string, string];

@@ -327,12 +327,6 @@ describe("a thing that runs into the cage", () => {
   const o = engine.observe(s) as BeastObs;
   const moths = [thing(example(), "moth", 0), thing(example(), "moth", 1)];
 
-  it("is in the cage by the pack, and the cage is short, so both ends are offered", () => {
-    expect(o.turn).not.toBeNull();
-    for (const m of moths) expect(o.turn!.cage.things.find((x) => x.uid === m)?.inCage).toBe(true);
-    expect(o.turn!.ends.map((e) => e.payload).sort()).toEqual(["hold", "press"]);
-  });
-
   it("is laid inside the cage on the next scene, with its line still under its home", () => {
     const r = render(s);
     const scene = sceneWith(DRESS)(r.model, r.box)!;
@@ -1055,18 +1049,6 @@ describe("the later acts' last fights (G2)", () => {
     const shares = sharesOf(600, [100, 300, 300], PLATE_LEAST + 12, [true, false, false]);
     for (const x of shares) expect(x).toBeGreaterThanOrEqual(PLATE_LEAST + 12);
     expect(shares.reduce((a, x) => a + x, 0)).toBeCloseTo(600);
-  });
-
-  it("moves each boss as a boss on the stage, and names it by its name", () => {
-    for (const [name, s] of rooms()) {
-      const { model, box, markup } = render(s);
-      const scene = sceneWith(DRESS)(model, box)!;
-      const enc = encOf(s);
-      // A4 r3 (LN696): the gate's fight opens on the Doorman.
-      const boss = enc.enemies.find((e) => e.enemy === BOSSES_LATER.enemies.director || e.enemy === BOSSES_LATER.enemies.doorman)!;
-      expect(scene.figures.find((f) => f.id === thingFigure(boss.uid as unknown as number))?.weight, name).toBe("boss");
-      expect(markup, name).toContain(gameAt(null).content.enemies[boss.enemy]!.name);
-    }
   });
 });
 

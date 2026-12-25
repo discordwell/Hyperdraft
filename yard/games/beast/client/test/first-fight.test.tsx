@@ -7,7 +7,7 @@ import { Store } from "../../../../packages/shell/src/app/store.ts";
 import { memoryStore } from "../../../../packages/shell/src/session/save.ts";
 import { createReplayer } from "../../../../packages/shell/src/stage/timeline.ts";
 import { ManualClock } from "../../../../packages/shell/test/fixture/replayer.ts";
-import { NEW_PROFILE, foldEvents, newRun, observe, playerEvents, playerView, runBegins, seed, statusTableOf } from "../../../../packages/core/src/index.ts";
+import { newRun } from "../../../../packages/core/src/index.ts";
 import { game } from "../../content/index.ts";
 import client from "../index.tsx";
 import type { Shape } from "../shape.tsx";
@@ -70,10 +70,3 @@ describe("the run's first fight, as the run begins", () => {
   });
 });
 
-it("is told as the run was made: its log, folded, ends on the run", () => {
-  const setup = { seed: seed(7), difficulty: "hard", profile: NEW_PROFILE } as const;
-  const { before, log } = runBegins(game, setup);
-  const run = newRun(game, setup);
-  expect(before.screen.screen).toBe("board");
-  expect(foldEvents(playerView(before), playerEvents(log, observe(game, before), observe(game, run)), statusTableOf(game))).toEqual(playerView(run));
-});

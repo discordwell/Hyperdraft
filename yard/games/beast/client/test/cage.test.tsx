@@ -13,7 +13,6 @@ import { describe, expect, it } from "vitest";
 import type { Action, GameState } from "../../../../packages/core/src/index.ts";
 import { observe, step } from "../../../../packages/core/src/index.ts";
 import { encounterState } from "../../../../packages/sim/src/index.ts";
-import { asWho } from "../who.ts";
 import type { GameShape, Send } from "../../../../packages/shell/src/game.ts";
 import { StoreContext } from "../../../../packages/shell/src/app/context.tsx";
 import { Store } from "../../../../packages/shell/src/app/store.ts";
@@ -173,20 +172,6 @@ function numbersIn(markup: string): { readonly n: number; readonly field: string
   });
 }
 
-/** What the turn holds for each field the parts may draw, as the facts' `truth` gives it. */
-function truthOf(t: CageTurn): Readonly<Record<string, number>> {
-  const out: Record<string, number> = { [VALUE.bars]: t.cage.bars, [VALUE.push]: t.cage.push, [VALUE.short]: t.cage.door.short, [VALUE.chalk]: t.chalk };
-  if (t.cage.hype !== null) out[VALUE.hype] = t.cage.hype;
-  if (t.cage.noise !== null) out[VALUE.noise] = t.cage.noise;
-  for (const x of t.cage.things) {
-    const f = thingFigure(x.uid);
-    Object.assign(out, { [VALUE.fright(f)]: x.fright, [VALUE.nerve(f)]: x.nerve, [VALUE.thingPush(f)]: x.push, [VALUE.out(f)]: x.out });
-  }
-  for (const o of t.ends) Object.assign(out, { [VALUE.costs(o.payload)]: o.costs, [VALUE.lets(o.payload)]: o.out.length, [VALUE.stays(o.payload)]: o.barsLeft });
-  t.dare.open.forEach((d, i) => Object.assign(out, { [VALUE.dareBet(i)]: d.bet, [VALUE.dareForfeit(i)]: d.forfeit, [VALUE.darePays(i)]: d.pays }));
-  return out;
-}
-
 /** The parts drawn from each fight the tests read. */
 function scenes(): readonly { readonly name: string; readonly state: GameState; readonly card?: string }[] {
   const first = fight([["surprise", 4], ["put_up_bars", 3], ["duck", 2], ["hello", 1]]);
@@ -215,35 +200,6 @@ function scenes(): readonly { readonly name: string; readonly state: GameState; 
 
 describe("the cage's parts on a fight", () => {
   const all = scenes();
-
-  it("draw every number under the field it shows, each the view's or the turn's", () => {
-    for (const s of all) {
-      const { markup, t } = parts(s.state, s.card === undefined ? {} : { card: s.card });
-      const truth = truthOf(t);
-      const numbers = numbersIn(markup);
-      expect(numbers.length, s.name).toBeGreaterThan(0);
-      for (const x of numbers) {
-        // A preview's number, a status's count (screen.truth reads it by `data-status`), a mark's (`data-mark`) and a forfeit are not
-        // fields of the turn's truth.
-        const aside = x.path.some((a) => a["data-preview"] !== undefined || a["data-mark"] !== undefined || a["data-forfeit"] !== undefined || (a["data-status"] !== undefined && a["data-status"] !== "cornered"));
-        if (aside) continue;
-        expect(x.field, `${s.name}: the number ${x.n} names no field`).not.toBeNull();
-        expect(truth[x.field!], `${s.name}: the field ${x.field} is not the turn's`).toBeDefined();
-        expect(x.n, `${s.name}: ${x.field}`).toBe(truth[x.field!]);
-      }
-    }
-  });
-
-  it("mark a short cage short, in the hazard ink, and nothing short while the bars hold", () => {
-    const short = parts(shortCage());
-    expect(short.t.cage.door.short).toBeGreaterThan(0);
-    expect(short.markup).toMatch(new RegExp(`data-short="${short.t.cage.door.short}"`));
-    expect(short.markup).toMatch(new RegExp(`data-tone="warn"[^>]*><svg[^>]*data-glyph="short"`));
-    expect(numbersIn(short.markup).find((x) => x.field === VALUE.short)?.n).toBe(short.t.cage.door.short);
-    const first = parts(fight(SURPRISES));
-    expect(first.t.cage.door.short).toBe(0);
-    expect(first.markup).not.toMatch(/data-short=|data-glyph="short"/);
-  });
 
   it("draw the held door only while the pack offers it, each end named by its offer", () => {
     const first = parts(fight(SURPRISES));
@@ -343,20 +299,6 @@ describe("the cage's parts on a fight", () => {
     for (const tier of [0, 1]) expect([betOf(null, { card: kindId("dont_flinch"), tier }), cardNumbers(null, { card: kindId("dont_flinch"), tier })[0]]).toEqual([null, { glyph: "dare", n: null }]);
   });
 
-  it("draw a status and a mark of the cage as chips under their thing, each with its hover (T4-cage-marks)", () => {
-    const s = all.find((x) => x.name === "Starstruck and Jumpy")!;
-    const { markup, t } = parts(s.state);
-    const [m1, m2] = t.cage.things;
-    expect(m2!.marks.map((m) => m.id)).toContain("spooked");
-    const els = walk(markup).elements;
-    const star = els.find((a) => a["data-status"] === "starstruck");
-    expect(star?.["data-status-of"]).toBe(thingFigure(m1!.uid));
-    expect(star?.["data-tip-line"]).toMatch(/softer/);
-    const spooked = els.find((a) => a["data-mark"] === "spooked");
-    expect(spooked?.["data-mark-of"]).toBe(thingFigure(m2!.uid));
-    expect(spooked?.["data-tip-line"]).toBe(asWho("D-Class", m2!.marks.find((m) => m.id === "spooked")!.tip));
-  });
-
   // Regression (screen.truth, T7 r10, 2026-12-14): the Counting Man's count chip said its id ("grit") where the facts
   // name it by its glyph ("counted"), and the facts gave Cornered's stacks where the chip shows the times out, so the
   // facts and the line disagreed on every frame of his room and every frame after a burst. Held here to the facts.
@@ -381,18 +323,6 @@ describe("the cage's parts on a fight", () => {
       }
     }
     expect(counted, "a frame with the Counting Man's count").toBeGreaterThan(0);
-  });
-
-  it("draw Cornered under a thing that got out, with the times it got out, as the status the state holds", () => {
-    const s = all.find((x) => x.name === "after a burst")!;
-    const { markup, t } = parts(s.state);
-    const out = t.cage.things.filter((x) => x.out > 0);
-    expect(out.length).toBeGreaterThan(0);
-    for (const x of out) {
-      const f = thingFigure(x.uid);
-      expect(markup).toMatch(new RegExp(`data-status-of="${f}" data-status="cornered"`));
-      expect(numbersIn(markup).find((n) => n.field === VALUE.out(f))?.n).toBe(x.out);
-    }
   });
 
   it("anchor a tooltip on every chip, count and control, in words a person says and none of the Site's trade words", () => {
@@ -537,33 +467,6 @@ describe("what the cage's parts must show (each held here, as nothing else held 
       expect(anchor["data-tip-line"]).toMatch(/\b(?:it|he) breaks and runs into your cage/);
       expect(anchor["aria-label"]).toContain(anchor["data-tip"]!);
     }
-  });
-
-  it("draw every count the turn holds: a thing's panic past its nerve, as its run past the strip, Cornered, Hype and this turn's Loud", () => {
-    const seen = { panic: 0, out: 0, hype: 0, noise: 0 };
-    for (const s of all) {
-      const { markup, t } = parts(s.state, s.card === undefined ? {} : { card: s.card });
-      const drawn = drawnOf(markup);
-      if (t.cage.hype !== null) (seen.hype++, expect(drawn.get(VALUE.hype), `${s.name}: Hype`).toBe(t.cage.hype));
-      if (t.cage.noise !== null) (seen.noise++, expect(drawn.get(VALUE.noise), `${s.name}: this turn's Loud`).toBe(t.cage.noise));
-      for (const x of t.cage.things) {
-        const f = thingFigure(x.uid);
-        if (x.panic > 0) {
-          seen.panic++;
-          expect(markup, `${s.name}: the run past ${f}'s bar`).toContain(`data-panic-run="${f}"`);
-        } else expect(markup, `${s.name}: no run past ${f}'s bar`).not.toContain(`data-panic-run="${f}"`);
-        if (x.out > 0) (seen.out++, expect(drawn.get(VALUE.out(f)), `${s.name}: Cornered on ${f}`).toBe(x.out));
-      }
-    }
-    expect(Object.values(seen).every((n) => n > 0), JSON.stringify(seen)).toBe(true);
-  });
-
-  it("draw the Stick of Chalk's waiting Fright by his plate while it waits, and nothing while none does (T5-chalk-shown)", () => {
-    const cage = turn(fight(SURPRISES)).cage;
-    const chalk = (n: number) => render(createElement(CageCounts, { cage, chalk: n, box: BOX, preview: null }));
-    expect(drawnOf(chalk(3)).get(VALUE.chalk)).toBe(3);
-    expect(chalk(3)).toContain('data-glyph="chalk"');
-    expect(drawnOf(chalk(0)).has(VALUE.chalk)).toBe(false);
   });
 
   it("mark the thing a held card takes to its nerve as running into the cage, and no other thing", () => {

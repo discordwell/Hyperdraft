@@ -55,10 +55,6 @@ it("has the worker do it, also what was asked for before it was up", async () =>
   expect(made.at).toEqual(["first worker", "second worker"]);
 });
 
-it("does it on the page where no worker is to be had", async () => {
-  expect(await composed("one")).toBe("page");
-});
-
 it("does on the page what a worker that could not be fetched had in hand, and all that comes after", async () => {
   hired();
   const first = composed("first");

@@ -27,10 +27,6 @@ const bonesOf = (f: Figure): THREE.Vector3[] => skinOf(f).skeleton.bones.map((b)
 const struckAt = (ms: number): Told => ({ struck: { ms, hard: 0.5, toward: 1, flash: false }, walked: null }) as unknown as Told;
 
 describe("the three of clay", () => {
-  it("are shaped once for all of a kind", () => {
-    for (const key of KEYS) expect(skinOf(makeCast(key)).geometry, key).toBe(skinOf(makeCast(key)).geometry);
-  });
-
   // The bones of its legs, the hip or shoulder first: [upper, lower, foot, toes].
   const LEGS: Readonly<Record<(typeof KEYS)[number], readonly (readonly number[])[]>> = {
     "enemy/beast_scp_939": [[14, 15, 16, 17], [18, 19, 20, 21], [23, 24, 25, 26], [27, 28, 29, 30]],

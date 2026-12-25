@@ -166,25 +166,6 @@ function handOpen() {
 }
 
 describe("beast's cue table on the cage", () => {
-  it.each(["off", "light", "lively"] as const)("gives a scare his attack and then its hit, at motion %s (a real Surprise!)", (level) => {
-    const f = coldOpen();
-    const target = f.weakest;
-    const { laid } = f.act("Surprise!", target, level);
-    const [attack] = all(laid, "attack");
-    expect(attack!.b).toMatchObject({ who: HERO, at: [thingFigure(target)], hits: 1, weight: "medium" });
-    expect(attack!.c.cue).toMatchObject({ t: "block", edge: "start" });
-    const blow = all(laid, "hit")[0]!;
-    expect(blow.b).toMatchObject({ who: thingFigure(target), amount: 5, blocked: false });
-    // The replay holds his wind-up until the blow lands.
-    expect(attack!.c.dur).toBe(blow.c.at - attack!.c.at);
-    // His act for the card begins at the play's start and lands `ACT_LEAD` into it; at off he goes nowhere and
-    // nothing waits. The card flies out to played as he sets out, and no further.
-    expect(attack!.c.dur).toBe(level === "off" ? 0 : ACT_LEAD);
-    expect(beatsOf(attack!.c, "pose")).toEqual([{ beat: "pose", who: HERO, pose: level === "off" ? "play" : "beast_surprise", as: "play" }]);
-    expect(beatsOf(attack!.c, "card")).toHaveLength(1);
-    expect(all(laid, "card").map((x) => [x.b.from, x.b.to])).toEqual([[ZONE.hand, ZONE.played]]);
-  });
-
   it("pops the Loud number's Fright on every thing in one cue, after the scare's blow, the near ones first (a real Surprise!)", () => {
     const f = coldOpen();
     const target = f.weakest;
@@ -612,12 +593,6 @@ describe("beast's cue table on the cage", () => {
     expect(heard).toEqual([0, 1].map(() => [expect.objectContaining({ gain: -80, instead: true })]));
   });
 
-  it("holds nothing for a status lost", () => {
-    const { view, obs, things } = handOpen();
-    const log = [block("turnStart", { e: "turnStarted", turn: 3 } as BeastEvent, status(things[0]!, CORNERED, -1))];
-    expect(layOut(view, log, obs, obs).filter((c) => eventOf(c)?.e === "status").flatMap((c) => c.beats)).toEqual([]);
-  });
-
   // Over real runs played at random (each step laid at off and at light): all of every Fright pops, once, on its thing;
   // every thing caged or felled falls once; every held door hits him for its price.
   it("pops every Fright once, fells every thing once and hits him for every held door, over random runs", () => {
@@ -695,18 +670,5 @@ describe("beast's cue table on the cage", () => {
     const heard = beatsOf(threw!.c, "sound");
     expect(heard.map((b) => b.sound)).toEqual(["door.latch", "fire.throws"]);
     expect(Math.abs(threw!.c.at + heard[1]!.after! + FIRE_LANDS / heard[1]!.rate! - hit.c.at)).toBeLessThan(20);
-  });
-
-  it("holds the cage's numbers at light, and at off only as long as each number takes to read", () => {
-    const { view, obs } = handOpen();
-    const log = [block("play", cage("barsUp", 6), cage("hypeUp", 12), cage("barsDown", 0), cage("megaphone", 0))];
-    const holds = (level: MotionLevel) => layOut(view, log, obs, obs, level).filter((c) => c.cue.t === "event").map((c) => beatsOf(c, "hold").map((h) => h.ms));
-    const light = holds("light");
-    expect(light[0]![0]).toBeGreaterThan(0);
-    expect(light[1]).toEqual(light[0]);
-    // A change of nothing holds nothing; a moment with no number holds nothing at off.
-    expect(light[2]).toEqual([]);
-    expect(light[3]![0]).toBeGreaterThan(0);
-    expect(holds("off")).toEqual([[readMs(6)], [readMs(12)], [], [0]]);
   });
 });

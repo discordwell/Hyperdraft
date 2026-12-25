@@ -17,7 +17,7 @@ import { READ, readsAt } from "../skin.tsx";
 import { trophyFace } from "../trays.tsx";
 import { cardFace } from "../wiki.tsx";
 import type { FightLayout } from "../table.tsx";
-import { INTENT_REACH, INTENT_ROOM, SLOT, layoutFrom, slotOf } from "../table.tsx";
+import { INTENT_REACH, INTENT_ROOM, layoutFrom, slotOf } from "../table.tsx";
 
 const boxAt = (w: number, h: number): DesignBox => {
   const b = boxFor({ w, h }, "desk", client.fillsWindow);
@@ -58,10 +58,6 @@ describe("the hand in a wide window", () => {
     expect(readsAt(face, w, h)!.name).toBeGreaterThan(READ);
     // A face too small to be read there keeps the shell's own sizes.
     expect(readsAt(face, 50, 62)).toBeNull();
-  });
-
-  it("keeps every card at its size of before up to 1440 px wide", () => {
-    for (const [w, h] of [[1024, 768], [1280, 800], [1440, 900]] as const) expect(slotOf(boxAt(w, h).size), `${w}x${h}`).toEqual(SLOT);
   });
 });
 

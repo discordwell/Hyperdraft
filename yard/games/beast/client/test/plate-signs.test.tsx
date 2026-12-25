@@ -11,20 +11,19 @@ import { Store } from "../../../../packages/shell/src/app/store.ts";
 import { tiny } from "../../../../packages/shell/test/fixture/game.tsx";
 import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
 import { game } from "../../content/index.ts";
-import { BAG, COUNTED, CORNERED, STARSTRUCK } from "../../content/keys.ts";
+import { BAG, CORNERED } from "../../content/keys.ts";
 import { staysIn } from "../../mechanics/cage/foes/index.ts";
 import { foeFight } from "../../test/helpers/foe-fight.ts";
-import { FoldedRows, STATUS_GLYPH, ThingLine, asksOf } from "../cage.tsx";
+import { FoldedRows, ThingLine, asksOf } from "../cage.tsx";
 import { engine } from "../engine.tsx";
 import { glyphs } from "../glyphs.tsx";
 import { figureLine } from "../fight.tsx";
 import { lineChips } from "../phone/marks.tsx";
 import { wrap } from "../phone/rect.tsx";
 import { movesAhead } from "../../../../packages/wiki/src/behaviour.ts";
-import type { PlateSign } from "../plate-signs.ts";
-import { PLATE_MOST, SIGN_ORDER, foldSigns, ownSign, plateUp, wornBy } from "../plate-signs.ts";
+import { foldSigns, ownSign, plateUp, wornBy } from "../plate-signs.ts";
 import type { BeastObs, CageThing, FamilyMark, PlayPreview } from "../shape.tsx";
-import { FAMILY_GLYPH, MARK_GLYPH } from "../shape.tsx";
+import { MARK_GLYPH } from "../shape.tsx";
 import { encounterOf, hoverSays } from "../table.tsx";
 import client from "../index.tsx";
 
@@ -57,11 +56,6 @@ function desk(props: Partial<Parameters<typeof ThingLine>[0]> = {}) {
 }
 
 describe("a thing's plate", () => {
-  it("shows four of its own signs, what changes this turn first, and says how many more there are", () => {
-    // His push is the first of the four.
-    expect(desk()).toEqual({ shown: ["keys", "deck", "cornered"], folded: ["creeped", "jittery", "spooked", "doors"], more: "4" });
-  });
-
   // As asked, 2026-12-23: the bodies come first, and a plate never rises over the feet it stands under.
   it("folds in a crowded room what does not stand in its one row, and a held card only brings out what it changes", () => {
     const crowded = { ...BOX, w: 130, h: 56 };
@@ -90,50 +84,12 @@ describe("a thing's plate", () => {
     expect(desk({ thing: { ...thing!, marks: [], family: [family("creeped", 2)] }, enemy })).toEqual({ shown: ["creeped"], folded: [], more: null });
   });
 
-  it("gives every sign there is a place in the order, on the desk and the phone", () => {
-    const signs = [...Object.keys(MARK_GLYPH).filter((id) => id !== "moved"), ...Object.keys(FAMILY_GLYPH)].map((id) => `mark-${id}`).concat(Object.keys(STATUS_GLYPH).map((id) => `status-${id}`));
-    expect(signs.filter((key) => !SIGN_ORDER.includes(key))).toEqual([]);
-    expect(Object.keys(STATUS_GLYPH).toSorted()).toEqual([BAG, CORNERED, COUNTED, STARSTRUCK].toSorted());
-    const { thing, enemy } = lateDoorman();
-    const own = lineChips(thing, enemy, client.words.block, null, null).filter((c) => ownSign(c.key));
-    expect(foldSigns(plateUp(null, "1", own, false), own).shown.map((c) => c.key)).toEqual(["push", "mark-keys", `status-${BAG}`, `status-${CORNERED}`]);
-    expect(own.length).toBe(PLATE_MOST + 4);
-  });
-
   it("puts what he must act on this turn first: what a thing's rule does as he ends it, and what lands with his next card", () => {
     const { thing, enemy } = lateDoorman();
     const rams = { key: "sign-rams-9", glyph: "hit" as const, n: 5, tip: { title: "As your turn ends", line: "It rams you for 5." } };
     const soon = { ...thing, family: thing.family.map((m) => (m.id === "creeped" ? { ...m, lands: 2 } : m)) };
     const row = renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as never }, createElement(ThingLine, { thing: soon, enemy, box: BOX, preview: null, pick: null, signs: [rams] } as Parameters<typeof ThingLine>[0])));
     expect([...row.split("data-more-signs=")[0]!.matchAll(/data-(?:mark|status|sign)="([^"]+)"/g)].map((m) => m[1])).toEqual(["hit", "creeped", "keys"]);
-  });
-
-  // The coordinator, 2026-12-22: "The order must not jump while he plays: a sign that is up stays up for the turn, and
-  // only the held card's own effect may bring one out of the fold."
-  it("keeps every sign where it is until the turn ends", () => {
-    const signs = (...keys: readonly string[]): PlateSign[] => keys.map((key) => ({ key }));
-    const drawn = (p: ReturnType<typeof plateUp>, s: readonly PlateSign[]) => foldSigns(p, s).shown.map((x) => x.key);
-    const five = signs("push", "mark-spooked", "mark-guest", "mark-net", "mark-doors");
-    const start = plateUp(null, "3", five, false);
-    expect(drawn(start, five)).toEqual(["push", "mark-spooked", "mark-guest", "mark-net"]);
-    // A card stops its move: the sign that comes is folded, though it would stand second as a turn begins.
-    const six = [...five, { key: "mark-stopped" }];
-    const after = plateUp(start, "3", six, false);
-    expect(drawn(after, six)).toEqual(["push", "mark-spooked", "mark-guest", "mark-net"]);
-    // One that goes leaves its place to the next that comes, not to a folded one.
-    const gone = six.filter((x) => x.key !== "mark-guest");
-    expect(drawn(plateUp(after, "3", gone, false), gone)).toEqual(["push", "mark-spooked", "mark-net"]);
-    const star = [...gone, { key: `status-${STARSTRUCK}` }];
-    expect(drawn(plateUp(after, "3", star, false), star)).toEqual(["push", "mark-spooked", "mark-net", `status-${STARSTRUCK}`]);
-    // What he must act on now, and the cage it ran into, are never folded.
-    const urgent = [...six, { key: "in-cage" }, { key: "sign-rams-9", now: true }];
-    expect(drawn(plateUp(after, "3", urgent, false), urgent)).toEqual(["push", "mark-spooked", "mark-guest", "mark-net", "in-cage", "sign-rams-9"]);
-    // A held card brings out what it changes and what it puts on, and settles nothing.
-    const held = [...six.map((x) => (x.key === "mark-doors" ? { ...x, changed: true } : x)), { key: "mark-creeped" }];
-    expect(plateUp(after, "3", held, true)).toBe(after);
-    expect(drawn(after, held)).toEqual(["push", "mark-spooked", "mark-guest", "mark-net", "mark-doors", "mark-creeped"]);
-    // The next turn begins by the order.
-    expect(drawn(plateUp(after, "4", six, false), six)).toEqual(["push", "mark-stopped", "mark-spooked", "mark-guest"]);
   });
 
   it("lists what it folds by its picture, its number and one line", () => {

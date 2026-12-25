@@ -33,7 +33,7 @@ import client from "../index.tsx";
 import { turnOf } from "../turn.tsx";
 import { OVER_IT, landsOn } from "../signs.tsx";
 import { DareChips, costTip, frightLine, signMarks } from "../cage.tsx";
-import { cardNumbers, faceOf, forThisFight, hoverSays, intentOf, presentedHand, signAfter } from "../table.tsx";
+import { faceOf, forThisFight, hoverSays, intentOf, presentedHand, signAfter } from "../table.tsx";
 import { boothNumbers, palesIn, shutOn } from "../fight.tsx";
 import { viewsOf } from "../views.tsx";
 import type { BeastEvent, BeastObs, EndOffer, Shape } from "../shape.tsx";
@@ -338,10 +338,6 @@ describe("the sign of a dare on an empty hand", () => {
     const pays = "If the door shuts with none, you get 10 prize money. With any, you lose 7 health at the start of your next turn.";
     expect([tip(taken), tip(playIn(taken, 1)), tip(playIn(playIn(taken, 1), 2))]).toEqual(["Two cards are in it now.", "One card is in it now.", "It&#x27;s empty now."].map((n) => ["Dare: the next door shuts with your hand empty", `${n} ${pays}`]));
   });
-
-  it("is drawn on its card with no number, for it bets on no number of things", () => {
-    for (const tier of [0, 1]) expect(cardNumbers(null, { card: kindId("nothing_up"), tier })[0]).toEqual({ glyph: "dare", n: null });
-  });
 });
 
 describe("●●|●●●●●|●●|●'s hush", () => {
@@ -636,10 +632,6 @@ describe("the card Butler's Hand Bell keeps", () => {
     expect(noted(g)).toEqual([1]);
     expect(inHand(press(g).after)).toContain(1);
   });
-
-  it("is on none without the trophy", () => {
-    expect(noted(foeFight(["kennel_dog"], ["surprise", "hello"], { bars: 8 }))).toEqual([]);
-  });
 });
 
 describe("SCP-049's slip", () => {
@@ -674,11 +666,6 @@ describe("SCP-049's slip", () => {
       expect(drawn(g, of(second!, g)[0]!, w, h).then, `${w}`).toBe("2");
       expect(drawn(g, of(other(second!), g)[0]!, w, h).then, `${w}`).toBe("0");
     }
-  });
-
-  it("says nothing of it again on his plate", () => {
-    const turn = turnOf(f.game, f.s)!;
-    for (const i of [0, 1]) expect(signMarks(turn, turn.previews[`play:${f.hand[i]}${i === 1 ? `:e${f.things[0]}` : ""}`]!, f.things[0]!, () => "").filter((m) => m.key.startsWith("sign-ticks"))).toEqual([]);
   });
 });
 

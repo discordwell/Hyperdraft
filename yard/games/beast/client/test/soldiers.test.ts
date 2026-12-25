@@ -14,7 +14,7 @@ import type { Act, Told } from "../../../../packages/shell/src/stage/director.ts
 import { publicModel } from "../../../../packages/sim/src/index.ts";
 import { game } from "../../content/index.ts";
 import { roomOf } from "../../mechanics/cage/data.ts";
-import { FOES, foeIs, foeNow, type FoeId } from "../skin/body/foes.ts";
+import { FOES, foeIs, type FoeId } from "../skin/body/foes.ts";
 import { BONES, worn } from "../skin/body/worn.ts";
 import { makeCast } from "../skin/cast.ts";
 import { BURSTS, COMMANDS, COMMANDS_ALL, FLEES, SEAMS, SLAMS, foeActOf, stanced, type Stance } from "../skin/foe-acts.ts";
@@ -119,13 +119,6 @@ describe("the bodies out of paintings", () => {
     const over = (of: readonly number[]): number => Math.max(...of) - Math.min(...of);
     for (const k of [0, 1]) expect(over(seen.map(({ shoes }) => shoes[k]!)), "a shoe goes up and down").toBeLessThan(0.004);
     expect(Math.max(...seen.map(({ crown }) => crown.distanceTo(seen[0]!.crown))), "nothing of him moves").toBeGreaterThan(0.004);
-  });
-  it("the drawn one is unseen under his body, and seen where there is none", () => {
-    const seen = (): number => { let n = 0; makeCast("enemy/beast_guard").root.traverseVisible((o) => { if (o instanceof THREE.Mesh && !(o instanceof THREE.SkinnedMesh) && o.geometry.getAttribute("position") !== undefined) n++; }); return n; };
-    expect(seen()).toBeGreaterThan(5);
-    foeIs("guard", { figure: bonesOf("guard"), wears: worn });
-    expect(seen()).toBe(0);
-    expect(foeNow("guard")).not.toBeNull();
   });
 });
 

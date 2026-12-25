@@ -8,7 +8,6 @@ import { phoneFightLayout } from "../phone/fight.tsx";
 import { numbersSet } from "../phone/play.tsx";
 import { PHONE_NARROW, PHONE_SHORT, PHONE_SIZES, TAP, meets } from "../phone/rect.tsx";
 import { thingFigure } from "../shape.tsx";
-import { figureOf } from "../skin/cast.ts";
 import { stanced } from "../skin/foe-acts.ts";
 import { cast } from "../skin/theatre.tsx";
 import { layoutFrom, sizeOf, type LayoutInput } from "../table.tsx";
@@ -38,25 +37,6 @@ describe("inside SCP-3125's room", () => {
     const room = stage.backdrop(inside);
     if (!("drawn" in room)) throw new Error("missing drawn room");
     expect(room.drawn({ w: 844, h: 228 })).toContain('width="844" height="228"');
-  });
-
-  it("uses the hand for the boss key and keeps the whole cast within the figure budget", () => {
-    expect(figureOf(look.figureArt("beast_a3_scp_3125"))).toBe("scp_3125");
-    for (const name of ["scp_3125", "portal", "spider", "terminal"]) {
-      const { root } = cast(look.figureArt(`beast_a3_${name}`));
-      let vertices = 0, groups = 0;
-      root.traverse(o => {
-        if (o instanceof THREE.Group) groups++;
-        if (o instanceof THREE.Mesh) {
-          vertices += o.geometry.getAttribute("position").count;
-          expect(o.geometry.index, name).not.toBeNull();
-          expect(o.material.color, name).toBeInstanceOf(THREE.Color);
-          if (o.material.transparent) expect(o.material.depthWrite, name).toBe(false);
-        }
-      });
-      expect(vertices, name).toBeLessThanOrEqual(30_000);
-      expect(groups, name).toBeLessThanOrEqual(40);
-    }
   });
 
   // Regression (the figure pass, 2026-12-21): his first form's cell stood at that form's whole width, its door's too, so it

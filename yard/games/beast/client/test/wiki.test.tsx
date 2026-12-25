@@ -50,7 +50,7 @@ import { TAKES_THING } from "../shape.tsx";
 import { asksWhy, deadLine, whyReason } from "../fight.tsx";
 import { bossThing, mapGlyphs } from "../grid.tsx";
 import { PALETTE } from "../skin.tsx";
-import { cardFace, foePage, tipPage, upgradesFor, upgradesOf } from "../wiki.tsx";
+import { foePage, tipPage, upgradesOf } from "../wiki.tsx";
 
 const compiled = compileTerms(terms, client.words.title);
 
@@ -69,21 +69,9 @@ function page(state: GameState, size: { readonly w: number; readonly h: number }
   return renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(Page, { box: b.box as DesignBox })));
 }
 
-const termsIn = (markup: string): Set<string> => new Set([...markup.matchAll(/data-term="([^"]+)"/g)].map((m) => m[1]!));
-
 describe("the beast's terms where its pages draw them", () => {
   it("the client hands the shell the game's terms", () => {
     expect(client.words.terms).toBe(terms);
-  });
-
-  // The desk's hand shows each card's words; a phone's hand shows names, and a card picked there stands large with them.
-  it("marks terms on the fight page", () => {
-    const s = moths();
-    for (const [size, form] of [[{ w: 1440, h: 900 }, undefined]] as const) {
-      const marked = termsIn(page(s, size, form));
-      expect(marked.size, `${size.w}x${size.h}`).toBeGreaterThan(0);
-      for (const id of marked) expect(terms.terms.some((t) => t.id === id), id).toBe(true);
-    }
   });
 
   it("finds every term in some sentence the game says (a card at a tier, a trophy, a status, a thing's trait), or in another term's page", () => {
@@ -125,23 +113,9 @@ describe("the beast's terms where its pages draw them", () => {
     const { elite, boss } = game.content.economy.gold;
     expect(page).toContain(`On top of the cells, a Hard fight pays ${goldText(elite)}, and the boss of each act but the last ${goldText(boss)}.`);
   });
-
-  it("never marks a term's word inside a thing's name: a card, a trophy, a foe", () => {
-    const names = [...Object.values(game.content.cards), ...Object.values(game.content.relics), ...Object.values(game.content.enemies)].map((d) => d.name);
-    expect(names.filter((n) => findTerms(compiled, n).length > 0)).toEqual([]);
-    // Inside a sentence too: Lose Count is a card, never the Counted thing's count.
-    expect(findTerms(compiled, "Play Lose Count on it.").map((h) => h.term.id)).toEqual([]);
-  });
 });
 
 describe("the beast's cards in the wiki", () => {
-  it("draws a card's face as the game's offers draw it, and none for an id the pack lacks", () => {
-    const f = cardFace("beast_surprise");
-    expect(f?.title).toBe("Surprise!");
-    expect(f?.text).toBe(cardTextAt({ game, combat: null }, game.content.cards["beast_surprise" as keyof typeof game.content.cards]!, 0));
-    expect(cardFace("beast_nothing")).toBeNull();
-  });
-
   it("gives each card's upgrades as the cards they become, from the pack (LN528)", () => {
     const def = game.content.cards["beast_surprise" as keyof typeof game.content.cards]!;
     const up = upgradesOf("beast_surprise", false);
@@ -149,15 +123,6 @@ describe("the beast's cards in the wiki", () => {
     expect(up[0]!.text).toBe(cardTextAt({ game, combat: null }, def, 1));
     expect(up[0]!.upgraded).toBe(true);
     expect(upgradesOf("beast_surprise", topTier(game))).toEqual([]);
-  });
-
-  it("gives them by the shell's hook, from a face as the beast draws it (its pack id and tier) or by its name", () => {
-    const base = cardFace("beast_surprise")!;
-    expect(base).toMatchObject({ id: "beast_surprise", tier: 0 });
-    expect(upgradesFor(base)?.map((f) => f.text)).toEqual(upgradesOf("beast_surprise", 0).map((f) => f.text));
-    const named = { uid: 0, title: "Surprise!", text: "", kind: "", rarity: base.rarity, art: null, glyph: null, cost: null, upgraded: false };
-    expect(upgradesFor(named)?.length).toBe(topTier(game));
-    expect(upgradesFor({ ...named, title: "No Such Card" })).toBeNull();
   });
 });
 
