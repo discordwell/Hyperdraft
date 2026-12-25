@@ -546,8 +546,8 @@ Fulton Exchange, the night board · a room of its own, `case/the_night_exchange`
 
 *Five turns at the switchboard. Every call you catch pays, and you can't catch them all.*
 
-- **Says:** "Three lines light each turn. Fill one to take the call. From turn 2, each one you leave ringing hits you for 8."
-- **Who:** Opal Finch, night operator, has gone for a smoke and left you the headset. The board itself is what hurts: 8 for each line of the turn left ringing, from T2 to the end of T5, and Block stops it.
+- **Says:** "Three lines light each turn. Fill one to take the call. From turn 2, each one you leave ringing hits you for 8." On Hard: 12.
+- **Who:** Opal Finch, night operator, has gone for a smoke and left you the headset. The board itself is what hurts: 8 for each line of the turn left ringing, on Hard 12, from T2 to the end of T5, and Block stops it.
 - **Lines:** three a turn for five turns, each a step that lasts one turn and pays there and then: 12 gold from Rosa, 2 max health from Nell, a card out of your deck, an upgrade, a favor, 1 of 3 rare cards for the line that was cut off in 1921. Most ask 2 symbols, the small ones 1, the one from 1921 3. **Crown Hill** rings on T2 and T4: let it ring, and there is one more man at the act's midpoint, then one beside its boss.
 - **Asks:** nothing has to be filled. It closes as T5 ends.
 - **Pays:** what you caught, and a card.
@@ -555,6 +555,7 @@ Fulton Exchange, the night board · a room of its own, `case/the_night_exchange`
 - **Best:** two cards that show four symbols between them: their Hunch answers the third line. A Block for whatever still rings. **Wrong:** Rosa's gold every time, while Crown Hill rings, and nothing held up against the bells.
 - **Cost** what you missed, and 8 for each of them you did not block: 6 played carefully, 7 blind · Built (rule `lines`)
 - **Built** 2026-12-22. At one symbol a line, and nothing for one left ringing, it left everybody 4 health better off and asked nothing. Played by hand with the mouse, on a deck of day 1: 13 of the 15 and 9 health, against 39 health and one more man at the act's boss for the wrong line.
+- **Built** 2026-12-25, 12 a line on Hard. The same boards before and after, the quick player: sixteen strong decks lost 0.4, now 1.8; thirteen middling ones lost 2.5, now 17.9, and one fell. At 10 a line it is 0.6 and 11.1, and none falls. The careful player on six strong decks: 4.3, now 8.8. About 5 of what middling decks pay is the last turn (eight boards counted with it and without): on Hard the room used to close before its bells, and now they ring there as on every turn.
 
 ### Midpoint
 
@@ -1194,14 +1195,16 @@ The gates on the Hill Road, nobody to fight · plate `district/crown_hill`
 
 *At every gate he asks for something, and you pick what.*
 
-- **Says:** "Every gate has a toll. Take the hit, pay the gold, or give him your dearest card, and he keeps it. Spending opens one gate a turn. Fill opens more." Beside End Turn: "Spending opens one gate a turn".
+- **Says:** "Every gate has a toll. Take the hit, pay the gold, or give him your dearest card, and he keeps it. Spending opens one gate a turn. Fill opens more." Beside End Turn: "Spending opens one gate a turn". On Hard: "Every gate has a toll. Take the hit, pay the money, or give him your best card, and he keeps it." Pointed at: "He wants the best one you begin the turn with: play it, and he takes no other. Spending opens one gate a turn, and Fill opens more."
 - **Who:** a man behind the bars with a lantern, not yours to hit. T1 is for nothing. T2 25, and 5 more every turn. Instead you may pay him 12 gold, 6 more each time you do, or the dearest card in your hand, which is his for good.
+- **On Hard** he has his eye on one card a turn: the best of the hand you begin it with (the rarest, then the better made, then the dearer, never a favor), marked in your hand from the moment it is drawn. With it played only money stops him. Before that whoever played the good card first paid him with a cheap one, and the last gates cost nothing.
 - **Asks:** five gates, any 2 each. What you spend opens one a turn; a Fill opens the next ones too.
 - **Pays:** 40 to 50 gold, and 1 of 3 cards already upgraded.
 - **Breaks:** thinking health is the only thing you spend.
-- **Best:** play the dear card before he can ask for it, and pay with what is left. **Wrong:** gold every time, for a case that pays gold.
+- **Best:** Block while his blow is small, and money on the turn you need the card he wants; on Regular play the dear card first, and pay with what is left. **Wrong:** gold every time, for a case that pays gold.
 - **Cost** three payments, and you choose · Comes as Cash Up Front, Crook's Errand · **Needs** answer (with gold or a card); takes a card
 - **Built** 2026-12-22. Four gates and a card back at the end of the act were two rules more than anybody would read, so there are five gates and he keeps it. On Hard: 8 played carefully (7 fights) and a payment or two; blind 11 (8 of 10 fights: in the other two that player gave him a card every turn until he had none).
+- **Built** 2026-12-25, his eye on one card on Hard. The same boards before and after, the quick player: twelve strong decks lost 4.8, now 6.8; eleven middling ones lost 2.5, now 3.5; nobody fell. Twenty of the 23 boards came out the same, two paid 25 and 30 more, one 18 less: it is felt where the best card is worth more played than kept, and seldom.
 
 #### 67. Grudge Night
 The Anchor, closing time · plate `case/closing_time_at_the_anchor`

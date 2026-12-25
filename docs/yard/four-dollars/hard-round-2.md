@@ -182,6 +182,8 @@ At the Bailiff it stands in the place of the heavier blow. A deck with no Block 
 
 The fights take as many turns as before, or half a turn fewer. The tag's number alone moved nothing, for the writ is read on turn 2 in nearly every fight. The blow that falls is the one with nothing in writing, so that is the one that comes down.
 
+**Built** on 2026-12-25 as it stands above. The sentence and the man's name go into a case's data through one function, `halfStopped` in `dsl.ts`. A case's wiki page says a line once where both settings have it, and then only what Hard adds. Block's own page names the two. Counted again on the build, the quick player's boards came out as in the table, one for one. Dealt a second time, Dace took 19.6 from the strong boards (9.4 before) and 18.4 from the middling ones (13.7), and nobody fell. So neither number below is needed yet.
+
 **The next number.** Dace at `hit: 1.1`, 9 twice and 24: the quick player paid 16.9 on the strong boards and 19.3 on the middling ones, the careful one 15.5. The Bailiff back at 1.4, 25 a turn.
 
 ## 3. What Hard forgot
@@ -247,6 +249,23 @@ The Toll is a third thing. The man at the gate takes the dearest card in your ha
 | Section Four, half as much again | quick, about 10 | | 4.0 more for strong decks, 1.6 for middling ones | 0, 0 |
 
 At the Toll one board in each group paid 25 to 30 more and the others the same. The mend belongs to today's toll. A dearer one as well was not counted, and is not meant.
+
+**Built** 2026-12-25, as written above. The quick player on more boards than the table above has, each the same before and after:
+
+| | Decks, boards | Before | After | Fell |
+| --- | --- | --- | --- | --- |
+| The Night Exchange, 12 a line | strong, 16 | 0.4 | 1.8 | 0, 0 |
+| | middling, 13 | 2.5 | 17.9 | 0, 1 |
+| The same at 10 a line | strong, 16 | 0.4 | 0.6 | 0, 0 |
+| | middling, 13 | 2.5 | 11.1 | 0, 0 |
+| Section Four, 18 and 10 | strong, 16 | 1.4 | 5.1 | 0, 0 |
+| | middling, 15 | 0.8 | 5.1 | 0, 0 |
+| The Toll | strong, 12 | 4.8 | 6.8 | 0, 0 |
+| | middling, 11 | 2.5 | 3.5 | 0, 0 |
+
+The careful player on six boards of strong decks each: the Night Exchange 4.3, now 8.8; Section Four 0.5, now 3.7; nobody fell.
+
+Two things came out in the building. On Hard the Night Exchange closed before its last bells, so turn 5 rang for nothing; now it rings, and that is about 5 more for middling decks than the first table says. And 20 of the 23 boards at the Toll came out the same: two paid 25 and 30 more, one 18 less. So the 12 a line falls mostly on middling decks, 15 more a visit where strong ones pay 1 to 5 more, and it is the first to turn down.
 
 **The next number.** The Night Exchange back at 10. Section Four at 15 and 8.
 
