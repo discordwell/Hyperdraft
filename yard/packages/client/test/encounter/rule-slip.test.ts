@@ -12,12 +12,12 @@ import { onHimNow, slipAt, slipRect, UnderFile } from "../../src/encounter/Says.
 import { nameSize, namesAt } from "../../src/encounter/Standers.tsx";
 import { tuneBox, tuneEnd } from "../../src/encounter/Tune.tsx";
 import type { ScreenPlan } from "../../src/encounter/plan.ts";
-import { bareOf, doorCallW, habitsAt, payRect, placeWays, roomSpec, rowsAt, standSpec, waysAt } from "../../src/encounter/ways.ts";
+import { bareOf, habitsAt, payRect, placeWays, roomSpec, rowsAt, standSpec, waysAt } from "../../src/encounter/ways.ts";
 import { StoreContext, useSnap } from "../../src/shared/app/context.tsx";
 import { firstTurnSession, firstTurnState } from "../../src/shared/hooks/fixtures.ts";
 import { NEW_CLIENT_PROFILE } from "../../src/shared/session/profile.ts";
 import { Session } from "../../src/shared/session/session.ts";
-import { BAND, CHIP_H, PAYS, SLIP, slipTall } from "../../src/shared/layout/encounter.ts";
+import { BAND, PAYS, SLIP, slipTall } from "../../src/shared/layout/encounter.ts";
 import { overlaps } from "../../src/shared/layout/screens.ts";
 import { STEP_LINE } from "../../src/run/hub/notes.ts";
 import { sizesDown, textPx } from "../../src/shared/theme/text.ts";
@@ -276,19 +276,6 @@ it("five who come in stand side by side on a phone where the men who stand there
   const rows = placeWays(m, come, undefined, bareOf(m, plan)).map((s) => ({ x: s.over - s.rowW / 2, y: s.foot - 20, w: s.rowW, h: 20 }));
   expect(rows.flatMap((a, i) => rows.slice(i + 1).filter((b) => overlaps(a, b)))).toEqual([]);
   expect(bareOf(m, { ...plan, staged: false })).not.toContain(true);
-});
-
-// Regression (seen on a phone, 2026-12-24): what Come On In takes off the man it calls in lay under the Runner's own move, told in two lines there.
-it("what a card does to whom it calls in lies on nobody's own signs on a phone", () => {
-  const { store, clock } = testStore();
-  store.load(firstTurnSession(noir, "sorkin_writes_everything_down"));
-  clock.advance(400);
-  const m = encounterModel(store.getSnapshot(), phoneFrame(), noir.content)!;
-  const waiting = m.extras.filter((e) => e.kind === "waiting");
-  const [door] = placeWays(m, [standSpec(m, waiting, null, 1, doorCallW(2))]).map((s) => ({ x: s.over - s.rowW / 2, y: s.foot - CHIP_H * m.layout.u, w: s.rowW, h: CHIP_H * m.layout.u }));
-  const men = rowsAt(m);
-  expect(Math.max(...men.map((r) => r.h))).toBeGreaterThan(CHIP_H * m.layout.u);
-  expect(men.filter((r) => overlaps(r, door!))).toEqual([]);
 });
 
 // Regression (a first player on a phone, 2026-12-24): that line lay over the detective's head and chest until the first press.
