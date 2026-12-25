@@ -7,15 +7,16 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { GameState } from "../../../../packages/core/src/index.ts";
 import { newRun, observe, seed } from "../../../../packages/core/src/index.ts";
 import { Store } from "../../../../packages/shell/src/app/store.ts";
-import { forgetComing, hasLanded } from "../../../../packages/shell/src/art/coming.ts";
+import { awaited, forgetComing, hasLanded, toCome } from "../../../../packages/shell/src/art/coming.ts";
 import { ManualClock } from "../../../../packages/shell/src/stage/clock.ts";
 import { createReplayer } from "../../../../packages/shell/src/stage/timeline.ts";
 import { game } from "../../content/index.ts";
 import { take, winFight } from "../../test/helpers/chart-walk.ts";
-import { MOST_MS, forgetWaits, opensOn, whenHere } from "../arrive.ts";
+import { MOST_MS, forgetWaits, landOf, lineOf, opensOn, whenHere } from "../arrive.ts";
 import { art, figureUrl, finalUrl, pagePicture } from "../art.tsx";
 import { client } from "../index.tsx";
-import { nextPictures } from "../next.ts";
+import { INTRO } from "../intro.ts";
+import { chartFirst, needs, nextPictures } from "../next.ts";
 import type { LtObs, Shape } from "../shape.tsx";
 import { ART } from "../shape.tsx";
 import { RUN, SLOWS, runsAt } from "../sheet/layout.ts";
@@ -114,19 +115,22 @@ function seenAfter(s: GameState, key: string): LtObs {
   return store.getSnapshot().obs!;
 }
 
-/** Each page the chart leads to, with one picture it is nothing without. */
-const PAGES: readonly (readonly [kind: string, page: string, of: (o: LtObs) => string | null])[] = [
+/** Each page the chart leads to, with one picture it is nothing without (`what`: which, where a page has several). */
+const PAGES: readonly (readonly [kind: string, page: string, of: (o: LtObs) => string | null, what?: string])[] = [
   ["unknown", "run:stop", (o) => finalUrl(`panel.${(o.road!.stop!.key === "deal" ? `a${o.inner.run.act}_deal` : o.road!.stop!.key!).replace("-", "_")}`)],
   ["pickup", "run:stop", (o) => figureUrl(ridersAt(o.road!.stop!)[0]!, "idle")],
   ["shop", "service:fence", () => figureUrl("trader", "idle")],
   ["find", "run:stop", () => figureUrl("car_caboose", "idle")],
   ["shed", "service:study", () => pagePicture("shed") ?? null],
   ["fight", "fight", (o) => figureUrl(ART.foe(String(encounterOf(o)!.enemies[0]!.enemy)), "idle")],
+  // Regression (a first visit filmed on a phone and a slow line, 2026-12-24): she stood still for 4.7 s under a picture of the chart, till the hand and the land were here.
+  ["fight", "fight", (o) => art.picture(`card/${String(encounterOf(o)!.hand[0]!.card)}`), "the hand a fight deals her"],
+  ["fight", "fight", (o) => landOf(o.inner.run.act).find((url) => url!.includes("-near")) ?? null, "the land a fight goes by"],
 ];
 
 describe("a page the chart leads to", () => {
-  for (const [kind, name, of] of PAGES) {
-    it(`waits where she is for what a ${kind} opens on, and opens as it has come`, async () => {
+  for (const [kind, name, of, what] of PAGES) {
+    it(`waits where she is for ${what ?? `what a ${kind} opens on`}, and opens as it has come`, async () => {
       const { s, key } = beforeA(kind);
       const picture = of(seenAfter(s, key))!;
       expect(opensOn(seenAfter(s, key))).toContain(picture);
@@ -212,6 +216,28 @@ describe("what a page is nothing without", () => {
     expect(held).toHaveLength(3);
     const list = nextPictures(start.obs).filter((u) => u !== null);
     expect(new Set(list.slice(0, 7))).toEqual(new Set([...cab, ...held]));
+    // The control that leads to it fills till then, and the page it is on stays itself (`GameClient.needs`).
+    expect(new Set(needs("over:scene:1", start.obs))).toEqual(new Set([...cab, ...held]));
+    expect(needs("intro", null)![0]).toBe(art.picture(INTRO.screens![0]!.picture));
+    for (const page of ["run", "fight", "title", "over:deck"]) expect(needs(page, start.obs), page).toBeNull();
+  });
+
+  // Regression (a first visit filmed on a slow line, 2026-12-24): the wiki and two pictures of blows had the line while
+  // Buck's cards were read, and the first fight waited for its hand and its land.
+  it("is, of the first fight, fetched while Buck's cards are read, right after the cab, and before anything else asks", async () => {
+    const { obs } = pageAt(newRun(game, { seed: seed(3), difficulty: "regular" })).store.getSnapshot(), o = obs!;
+    const cab = opensOn(o);
+    for (const url of cab) hasLanded(url);
+    const stops = chartFirst(o), order: string[] = [];
+    // Nothing else is begun meanwhile, and the page itself waits for none of it.
+    expect(awaited().length).toBeGreaterThan(20);
+    expect(toCome().filter((url) => !url.includes("card."))).toEqual([]);
+    while (awaited().length > 0) for (const url of awaited()) if (Picture.asked.has(url)) (order.push(url), lands(url));
+    const at = (url: string | null): number => (expect(order, String(url)).toContain(url), order.indexOf(url!));
+    const [line, hand, land] = [lineOf(1), o.inner.run.deck.map((c) => art.picture(`card/${String(c.card)}`)), landOf(1)].map((all) => all.filter((url) => !cab.includes(url!)).map(at)) as [number[], number[], number[]];
+    expect(Math.max(...line)).toBeLessThan(Math.min(...hand));
+    expect(Math.max(...hand)).toBeLessThan(Math.min(...land));
+    stops();
   });
 
   it("goes on from one picture of the story to the next once that is here, a second press asking for nothing more", async () => {
