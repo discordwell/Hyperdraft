@@ -124,7 +124,7 @@ describe("a fight's page", () => {
   it("draws a way of ending a case that names a number, and a deed, as a thing and its number", () => {
     const ways = [...Object.values(noir.content.cases).flatMap((c) => ((c.pays?.length ?? 0) > 1 ? c.pays! : [])), ...Object.values(noir.content.jobs?.kinds ?? {}).flatMap((j) => (j.pays ?? []).flat())];
     // The one health he has left is a man's, and stands on his bar.
-    expect(ways.filter((w) => w.mark === undefined && /\d|\bturn\b/.test(w.says)).map((w) => w.says)).toEqual(["He talks, with 1 health left"]);
+    expect(ways.filter((w) => w.mark === undefined && /\d|\bturn\b/.test(w.says)).map((w) => w.says)).toEqual(["Alone on 1 health, he talks"]);
     const pay = { gold: 10, card: false, relic: false, says: "Closed by turn 4", mark: { pic: "clock", atMost: 4 } } as LeadPay;
     const drawn = (p: LeadPay, turn?: number) => tagsWith(renderToStaticMarkup(createElement(PayMark, { pay: p, size: 20, ...(turn === undefined ? {} : { turn }) })), { "data-pay-mark": "clock" }).map((t) => /data-n="([^"]*)"/.exec(t)![1]);
     // On the lead at most 4; in the fight the turn it is before it, until it is too late.
