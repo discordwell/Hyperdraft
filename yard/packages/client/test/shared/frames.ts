@@ -2,7 +2,8 @@
 // loaded through the client's own Session. Where the gameplay loop has recorded its frame file (`pnpm game:frames`,
 // `loops/frames.jsonl`, which no checkout holds), they are that file's; else they are played here once for this
 // content by the quick player, a stretch from each act's start and the last blow of a won run, and kept in the
-// machine's temporary folder for the other test files.
+// machine's temporary folder for the other test files. The first test to ask after a case has changed plays them, which
+// takes a minute or two: a test that reads them has no time limit of its own under the config's.
 
 import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";

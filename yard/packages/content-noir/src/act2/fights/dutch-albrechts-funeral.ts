@@ -59,7 +59,7 @@ export const dutchAlbrechtsFuneral: Fight = {
     beats: inOrder(
       step("pay_your_respects", "Pay your respects", [symbols(3, "lips", "book")], { at: 0.28, pose: "lips" }),
       step("look_in_the_coffin", "Look in the coffin", [symbols(3, "lens", "key")], { at: 0.3, pose: "lens", subject: { thing: "the coffin", at: 0.4 } }),
-      step("walk_out_slow", "Walk out slow", [symbols(3, "boot", "key")], { at: 0.14, pose: "boot", faces: "left", subject: { thing: "the chapel door", at: 0.04 } }),
+      step("walk_out_slow", "Walk out slow", [symbols(3, "boot", "key")], { at: 0.14, out: 0.02, pose: "boot", faces: "left", subject: { thing: "the chapel door", at: 0.04 } }),
     ),
     optional: null, rival: null, onClose: [], followUps: [],
     pays: [{ when: [], says: "What was in the coffin", gold: { min: 18, max: 26 }, card: false, gives: [{ grant: "card", tier: "elite" }] }],
