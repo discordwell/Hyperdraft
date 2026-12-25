@@ -3,21 +3,20 @@
 // the same presents the developers are to get: after a won fight you may leave one at the desk, and whoever got one is there in the
 // last fight and gives it back.
 
-import type { CardUid, EncSim, Game, HubOffer, Mechanic, Op } from "../../../packages/core/src/index.ts";
+import type { CardUid, EncSim, Game, HubOffer, Mechanic } from "../../../packages/core/src/index.ts";
 import { changeEnergy, drawCards, emitMech, give, giftWords, giftWorth, openGifts, stopAt, toDiscard } from "../../../packages/core/src/index.ts";
 import { eventFaults, eventHub } from "../../../packages/mechanics/src/index.ts";
 import { DEVELOPERS, type Developer } from "./developers.ts";
 import { EVENTS } from "./events.ts";
 import { livesAt } from "./houses.ts";
-import { HAND, LIMIT, SACK, WINDOW, now, set, turnNow, type Fight, type Night } from "./night.ts";
+import { beforeReset, blow, clicks, dropLetters, fell, foes, letters, turnStarts, words } from "./ways.ts";
+import { HAND, LIMIT, SACK, WINDOW, nightOf, now, set, type Fight, type Night } from "./night.ts";
 
-// What the pages need of the rule, all from here.
+// What the cards and the pages need of the rule, all from here.
+export { limit } from "./words.ts";
 export { ahead, type TurnAhead } from "./ahead.ts";
 export { livesAt, livesHere } from "./houses.ts";
 export { HAND, LIMIT, NAMED, SACK, TURNS, TURN_WORDS, WINDOW, fightOf, nightOf, turnNow, type Fight, type Night, type Turn } from "./night.ts";
-
-/** The words of the rule, on a card's face or in a foe's move. */
-export const limit = (ev: "owe" | "again" | "onlyEmpty" | "eats", n: number): Op => ({ op: "mech", id: "limit", ev, n });
 
 const cardOf = (es: EncSim, uid: CardUid): string => es.run.deck[uid]?.card ?? "";
 
@@ -37,7 +36,21 @@ function tick(es: EncSim): void {
   set(es, { kept: {}, fresh, left: fresh ? WINDOW : left - 1 });
   if (fresh) whole(es, "clock");
   set(es, { used: 0 });
+  turnStarts(es, fresh);
 }
+
+/** What a card or a move may count, by the words its text says it with: "2 for each present in the sack". */
+const COUNTED: Readonly<Record<string, (es: EncSim, s: Fight) => number>> = {
+  used: (_, s) => s.used,
+  sack: (_, s) => s.sack,
+  "1 you have used this turn": (_, s) => s.used,
+  "present in the sack": (_, s) => s.sack,
+  "present you opened here": (_, s) => s.opened,
+  "present you have given tonight": (es) => nightOf(es.run)?.gave.length ?? 0,
+  "letter in your hand": (es) => letters(es).length,
+  "reset so far": (_, s) => s.resets,
+  "square you missed": (_, s) => (s.squares === undefined ? 0 : s.squares.of - s.squares.marked),
+};
 
 const events = eventHub(EVENTS);
 const deskOf = (r: Night): Developer | undefined => DEVELOPERS.find((d) => d.id === r.desk);
@@ -54,24 +67,30 @@ export const own: Mechanic<Fight, Night> = {
   keepsEnergy: () => true,
   hooks: {
     turnStart: tick,
+    foesDone: beforeReset,
     energyChanged: (es, s, before, after) => { if (after < before) set(es, { used: s.used + before - after }); },
   },
   canPlay: (es, _, __, face) => (es.enc.player.energy > 0 && face.effect.some((o) => o.op === "mech" && o.id === "limit" && o.ev === "onlyEmpty") ? "Only once your limit is used up." : null),
   costLess: (es, s, card, face) => (s.again.includes(cardOf(es, card)) ? (typeof face.cost === "number" ? face.cost : 0) : 0),
-  counter: (_, s, of) => (of === "used" ? s.used : of === "sack" ? s.sack : 0),
+  counter: (es, s, of) => COUNTED[of]?.(es, s) ?? 0,
+  // A letter lies in the hand until it is thrown away, where a card would have come.
+  keepsHand: letters,
+  draw: (es, _, chassis) => Math.max(0, chassis - letters(es).length),
   cardOp: {
     apply: (es, s, ev, n, at) => { if (ev === "owe") set(es, { owed: s.owed + n }); if (ev === "again") set(es, { again: [...s.again, cardOf(es, at.card)] }); },
     text: (ev, n) => (ev === "owe" ? `The next reset gives ${typeof n === "number" ? n : 0} less` : ev === "again" ? "Costs nothing again until the limit resets" : "Only when your limit is used up"),
   },
-  enemyOp: { apply: (es, _, ev, n) => { if (ev === "eats") changeEnergy(es, -n); }, text: (_, n) => `uses up ${n} of your limit` },
+  enemyOp: words, foes, afterFoeHit: blow, foeFell: (es, _, foe) => fell(es, foe),
   acts: {
     menu: () => [],
-    play: { is: (payload) => payload === "open", menu: (_, s) => (s.sack > 0 ? ["open"] : []) },
-    problem: (_, s, payload) => (payload !== "open" ? "There is nothing else to open." : s.sack > 0 ? null : "The sack is empty."),
-    name: () => "Open a present: the limit is whole, and a new hand",
-    read: (typed) => (/^open/i.test(typed.trim()) ? "open" : null),
-    apply: (es, s) => {
+    play: { is: () => true, menu: (es, s) => [...(s.sack > 0 ? ["open"] : []), ...clicks.menu(es)] },
+    problem: (es, s, payload) => (payload === "open" ? (s.sack > 0 ? null : "The sack is empty.") : (clicks.of(payload)?.problem(es, payload) ?? (clicks.of(payload) === undefined ? "There is nothing else to open." : null))),
+    name: (es, _, payload) => clicks.of(payload)?.name(es, payload) ?? "Open a present: the limit is whole, and a new hand",
+    read: (typed) => { const said = typed.trim().toLowerCase(); return said.startsWith("open") ? "open" : clicks.of(said) !== undefined ? said : null; },
+    apply: (es, s, payload) => {
+      if (payload !== "open") return clicks.of(payload)!.apply(es, payload);
       set(es, { sack: s.sack - 1, opened: s.opened + 1 });
+      dropLetters(es);
       whole(es, "present");
       for (const c of [...es.enc.piles.hand]) toDiscard(es, c.uid);
       drawCards(es, HAND);

@@ -9,38 +9,44 @@ import { rules } from "../../../packages/mechanics/src/index.ts";
 import { CARDS } from "./cards.ts";
 import { FIGHTS, LEADS } from "./fights.ts";
 import { FOES } from "./foes.ts";
+import { GIVEN } from "./given.ts";
 import { LIMIT, own } from "./limit.ts";
 import { RELICS } from "./relics.ts";
 
-// ---- the map: five rows and the summit --------------------------------------------------------------------------------
+// ---- the map: eight rows and the last house -----------------------------------------------------------------------------
 
+const EASY = ["first", "clock"];
 const MAP: MapRules = {
   kinds: {
-    fight: { does: { does: "fight", tier: "normal" }, word: "Fight", weight: 5 },
-    rest: { does: { does: "rest" }, word: "Rest", weight: 2 },
-    shop: { does: { does: "fence" }, word: "Shop", weight: 2 },
-    study: { does: { does: "study" }, word: "Upgrade", weight: 2 },
-    event: { does: { does: "event", says: "Something on the way, and a choice with a price." }, word: "Event", weight: 2 },
+    fight: { does: { does: "fight", tier: "normal" }, word: "House", weight: 15 },
+    hard: { does: { does: "fight", tier: "elite" }, word: "Hard house", weight: 5 },
+    rest: { does: { does: "either", of: ["rest", "study"] }, word: "Time border", weight: 3 },
+    shop: { does: { does: "fence" }, word: "Vending machine", weight: 2 },
+    event: { does: { does: "event", says: "A skylight stands open. Something to choose, with its price beside it." }, word: "Skylight", weight: 3 },
   },
-  last: { word: "The Old House" },
-  rows: 5,
-  width: [2, 3],
-  // Every map has a shop and two events, and enough fights left over that most roads meet a second one.
-  counts: { shop: { least: 1, most: 1 }, event: { least: 2, most: 2 }, study: { most: 1 } },
+  last: { word: "The last house of the act", told: { ahead: [] } },
+  rows: 8,
+  width: [3, 4],
+  // Two houses before anything else, no hard one before the fourth row, and a border before the last house.
+  spacing: { from: { rest: 3, shop: 2, event: 2, hard: 3 }, beforeLast: ["rest"] },
+  counts: { hard: { least: 4, most: 5 }, shop: { least: 2, most: 2 }, event: { least: 3, most: 4 }, rest: { least: 5, most: 6 } },
+  once: true,
+  shared: true,
   // The map is shown before each stop, the last fight too.
   waits: ["rooms", "last"],
-    caseRows: { [caseId("cellar")]: 1, [caseId("both")]: 2 },
+  // The two easy ones come first, one after the other; everybody else from the third row on.
+  caseRows: Object.fromEntries(FIGHTS.filter((f) => f.tier === "normal").map((f) => [f.id, Math.max(0, EASY.indexOf(f.id) === -1 ? 2 : EASY.indexOf(f.id))])),
 };
 
 // ---- numbers --------------------------------------------------------------------------------------------------------
 
 const economy: Economy = {
   maxHp: 70, startGold: 0, energy: LIMIT, handCap: 10, playsPerTurn: { limit: 30, shownFrom: 20 },
-  healAfterCase: { regular: 4, hard: 0 }, bossHealMissing: { regular: 0, hard: 0 }, restHeal: 3000,
+  healAfterCase: { regular: 0, hard: 0 }, bossHealMissing: { regular: 6000, hard: 5000 }, restHeal: 3000,
   gold: { normal: { min: 20, max: 30 }, elite: { min: 35, max: 50 }, boss: 0 }, cardPrice: { common: 45, uncommon: 65, rare: 110 }, relicPrice: { common: 150, uncommon: 250, rare: 300 },
   removal: { base: 50, step: 25 }, fence: { cards: 5, relics: 0, halfPrice: 1, stays: "open" },
   offerOdds: { normal: { common: 5500, uncommon: 3300, rare: 1200 }, elite: { common: 3000, uncommon: 4000, rare: 3000 } },
-  rarePity: { start: -500, perCommon: 100 }, upgradedOfferByAct: [0, 0, 0], offerSize: 3, eliteRelicOffer: 0, studyUpgrades: 2,
+  rarePity: { start: -500, perCommon: 100 }, upgradedOfferByAct: [0, 0, 0], offerSize: 3, eliteRelicOffer: 1, studyUpgrades: 1,
   daysPerAct: 6, offDutyPerAct: 2, offDutyWhen: "afterLead", leadsOnDay2: 3, leadCap: 4,
   hard: { leadLifespan: 0, eliteBossHp: 10000, elites: 1, firstEliteBy: 6, largestStepExtra: 0, waveEarlier: 0 },
 };
@@ -60,8 +66,8 @@ const words: Words = { ...CHASSIS_WORDS, hero: "Santa Claude", health: "health",
 
 const content: Content = {
   name: "santa", economy, tuning,
-  cards: indexById(CARDS), relics: indexById(RELICS), enemies: indexById(FOES), cases: indexById(FIGHTS), leads: indexById(LEADS), people: {}, flags: {},
-  acts: [{ act: 1, name: "The First Houses", coldOpens: [caseId("first")], boss: { variants: [], fallback: caseId("legacy") }, midpoint: leadId("midpoint"), elites: [leadId("elite")], pool: [leadId("pool")], street: [leadId("street")] }],
+  cards: indexById([...CARDS, ...GIVEN]), relics: indexById(RELICS), enemies: indexById(FOES), cases: indexById(FIGHTS), leads: indexById(LEADS), people: {}, flags: {},
+  acts: [{ act: 1, name: "The Old Houses", coldOpens: [caseId("first")], boss: { variants: [], fallback: caseId("legacy") }, others: { bosses: ["fireplace", "window"].map((c) => ({ variants: [], fallback: caseId(c) })) }, midpoint: leadId("midpoint"), elites: [leadId("elite")], pool: [leadId("pool")], street: [leadId("street")] }],
   starterDeck: ["fix", "fix", "fix", "fix", "dry", "dry", "dry", "dry", "refactor", "read"].map((k) => cardId(k)),
   hardJunk: cardId("warning"),
   map: MAP,
