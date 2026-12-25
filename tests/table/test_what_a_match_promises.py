@@ -40,6 +40,8 @@ def test_a_move_is_what_was_foretold_and_can_be_taken_back(game):
         if shown["sure"]:
             sure += 1
             assert after == shown["board"], f"{move.label} was shown as something else"
+        elif repr(UNSURE) in repr(shown["board"]):
+            assert match.undo_refusal, f"{move.label} showed something hidden, and can be taken back"
         if match.undo_refusal is None:
             undone += 1
             assert match.undo() is None and match.board() == was
