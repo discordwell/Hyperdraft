@@ -52,7 +52,7 @@ import { Light } from "./light.ts";
 import { Lashes, lashes } from "./lash.ts";
 import { Lost } from "./lost.ts";
 import type { Point } from "./marks.ts";
-import { Marks, over, thud } from "./marks.ts";
+import { Marks, thud } from "./marks.ts";
 import { MOUTHS } from "./mouths.ts";
 import { Outlines } from "./outline.ts";
 import type { Going, Standing } from "./parts.ts";
@@ -202,6 +202,7 @@ export const makeScenery: SceneryMaker = ({ art }): Scenery => {
   /** The stage's time this frame, which every beat's times are in, and where each figure's place is. */
   let stage = 0;
   let where: SceneryFrame["where"] = () => null;
+  let knocks: SceneryFrame["knocks"] = () => 0;
   /** Who struck last, and the card Daisy plays: a blow comes from the one, and is the other's. */
   let striker: FigureId | null = null;
   let played: string | null = null;
@@ -426,18 +427,19 @@ export const makeScenery: SceneryMaker = ({ art }): Scenery => {
       const flung = flungOf(kind, from === FIG.hero, nth);
       // It goes for him where the shell's star stands (the stage's director, `react`; effects.ts, `landsOn`): ahead of his
       // middle while he is upright, about on it as he lies there, and off the ground as high as that is, however he hops.
-      // The blow throws him back, or into the page where the hurt drawing has no room before its edge: so from the blow on
-      // it goes by where he was last drawn.
+      // The blow throws him back, or into the page where the hurt drawing has no room before its edge, and it comes down
+      // where that puts him: once he has been drawn struck, it goes by where he was last drawn.
+      // Regression (a player's look, 2026-12-25): it flew to where he would be with all the room there is, and on one at
+      // the page's edge it hopped some 100 px sideways as the blow landed.
       const struckOne = scene?.figures.find((f) => f.id === who);
-      const { knock, high, hold, recover } = CLASS[struckOne?.weight ?? "medium"];
+      const { high } = CLASS[struckOne?.weight ?? "medium"];
       const ahead = struckOne?.faces === "right" ? 1 : -1, gait = gaitOf(struckOne?.art ?? "");
       const [before, up] = [size === 0 || gait === "wheels" || gait === "trolley" ? 0.12 : 0.03, nth === 0 ? high : nth % 2 === 1 ? 0.55 : 0.7];
       const at = (): Point => {
         const s = figure(who) ?? inPlace(who), foot = inPlace(who)?.y ?? s?.y;
         if (s === null || foot === undefined) return { x: 0, y: 0 };
-        const thrown = knock * (size === 0 ? 0.4 : 0.9) * ((view.right - view.left) / 1440) * (1 - over(stage, t + dur + hold, recover));
-        const was = drawnAt.get(who);
-        return { x: (was !== undefined && was.t >= t + dur ? was.x : s.x - ahead * thrown) + ahead * before * s.w, y: foot - up * s.h };
+        const was = drawnAt.get(who), lands = t + dur;
+        return { x: (was !== undefined && was.t >= lands ? was.x : s.x + knocks(who, lands, size === 0)) + ahead * before * s.w, y: foot - up * s.h };
       };
       const paint = kind === null ? undefined : KINDS[kind as keyof typeof KINDS]?.paint;
       const flown = flung !== null && flies.throws({ flung, size, by: from, who, from: () => muzzle(from), to: at, starts: t, lands: t + dur, k: largeOn({ wide: view.right - view.left, high: view.height }, k), ...(paint === undefined ? {} : { ink: PAINT[paint] }) });
@@ -802,7 +804,7 @@ export const makeScenery: SceneryMaker = ({ art }): Scenery => {
       moving = f.moving;
       const staged = f.t - stage;
       stage = f.t;
-      where = f.where;
+      ({ where, knocks } = f);
       if (moving) {
         const { hard, stands } = travel;
         // Into the last field she comes from past the page's right side.

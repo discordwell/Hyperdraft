@@ -156,6 +156,8 @@ const WINCE_MIN = 60;
 
 /** How much of its class's knock a scratch gives (game.ts Beat "hit" `light`). */
 const LIGHT = 0.4;
+/** How much of it an ordinary blow gives: between the least hit's three quarters and the whole that one of 12 or more does (`react`). */
+const ORDINARY = 0.9;
 
 /** What goes over from a sweep (game.ts Beat "attack" `sends`) is on its way this long, at the most this share of the wind-up, and is seen so long after it has landed. */
 const SENT = { ms: 270, share: 0.6, stays: 260 } as const;
@@ -1359,6 +1361,17 @@ export class Director {
     return r === undefined ? 0 : -r.side * r.knock.final();
   }
 
+  /**
+   * How far the blow that lands on it at `lands` moves it off where its feet stand, px to the right: before that, as far
+   * as an ordinary blow would (`light`: a scratch), its step in from the stage's edge too. For a game that throws
+   * something at it, so that what flies comes down where the body will be.
+   */
+  knocks(who: FigureId, lands: number, light: boolean, t: number): number {
+    const r = this.rigs.get(who);
+    if (r === undefined || this.reduced) return 0;
+    return -r.side * (t >= lands ? r.knock.at(t) : this.givesWay(r, "hit", ORDINARY * (light ? LIGHT : 1), 1, t).knock);
+  }
+
   /** How far from his place he ends who has ended one with his blow and comes to stand over them, px to the right, as soon as that has landed; null for anybody else. */
   comes(who: FigureId): number | null {
     const r = this.rigs.get(who);
@@ -2549,6 +2562,19 @@ export class Director {
   }
 
   /**
+   * What a blow `k` times its class's own size does to one struck in `pose`, as far as the stage's edge behind it lets it
+   * go: the knock, the lean and a small figure's turn, at their most (`grow` times as much), keep its drawing inside.
+   * `share`: how much of its lean and turn that leaves it.
+   */
+  private givesWay(v: Rig, pose: string, k: number, grow: number, t: number): { readonly own: boolean; readonly shake: number; readonly spin: number; readonly leans: number; readonly knock: number; readonly share: number } {
+    const c = CLASS[v.weight], s = this.scale(), own = this.answers(v);
+    const shake = c.shake * (this.level === "lively" ? 1.3 : 1) * s;
+    const spin = v.weight === "small" && !own ? this.lv(0.14) : 0;
+    const leans = own ? 0 : this.lv(c.lean * Math.min(k, 2));
+    return { own, shake, spin, leans, ...this.knockFit(v, pose, this.lv(c.knock * k) * s, leans + spin, grow, shake, t) };
+  }
+
+  /**
    * The pose a figure strikes in: a raise or a throw with its contact pose strikes in it (the blow landed, the weapon
    * down); a figure with a second attack pose takes its two by turns. `ahead`: the blow that many after the last.
    */
@@ -3259,16 +3285,10 @@ export class Director {
     const part = h.through < h.amount ? Math.max(0.4, h.through / h.amount) : 1;
     const k = dmg * (h.kill ? 1.5 : 1) * build * part;
     const end = h.until ?? t + h.hs;
-    const shake = c.shake * (this.level === "lively" ? 1.3 : 1) * s;
-    // As far as the stage's edge behind it lets it go: the knock, the lean and a small figure's turn, at their most (a
-    // fifth more with another blow to come), keep its drawing inside.
-    const own = this.answers(v);
+    // With another blow to come it goes a fifth further.
+    const { own, shake, spin, leans, knock, share } = this.givesWay(v, v.pose.at(t), k, h.until != null ? 1.2 : 1, t);
     if (own) v.struck = { t0: t, toward: h.toward, ...howHard(v.weight, hard), flash: h.ripple !== true && (v.flash?.t0 === t || this.mayFlash(t)), ...(h.on === undefined ? {} : { on: h.on }), ...(h.pulls === true ? { pulled: true } : {}), ...(h.shakes === true ? { shaken: true } : {}) };
-    const spin = v.weight === "small" && !own ? this.lv(0.14) : 0;
-    const leans = own ? 0 : this.lv(c.lean * Math.min(k, 2));
-    const fit = this.knockFit(v, v.pose.at(t), this.lv(c.knock * k) * s, leans + spin, h.until != null ? 1.2 : 1, shake, t);
-    const knock = fit.knock;
-    const lean = -leans * fit.share;
+    const lean = -leans * share;
     if (ends) {
       // Thrown as what struck it lets go, and it lies where that throws it.
       const room = (v.slot.at(t) - (v.side === 1 ? 0 : this.width)) * v.side - THROWS_DOWN.long * v.height, far = Math.max(0, Math.min(knock, room));
@@ -3303,7 +3323,7 @@ export class Director {
     if (v.weight === "small" && !own) {
       // A small figure is thrown: a hop and a turn in the air, and dust where it lands.
       v.lift.set(t, 0).to(t, 80, -this.lv(16) * s, ease.out).to(t + 80, 80, 0, ease.in);
-      v.spin.set(t, -spin * fit.share).to(end, c.recover, 0, ease.out);
+      v.spin.set(t, -spin * share).to(end, c.recover, 0, ease.out);
       this.dust(v, t + 160, 0.6);
     }
     // Radius 26 px at light, 34 at lively, held full for two frames at 30 a second.
