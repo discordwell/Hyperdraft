@@ -249,6 +249,8 @@ export function nextFrom(game: Game, here: Here): Next {
     };
   }
   const evening = here.tomorrow === undefined ? [] : [here.tomorrow];
+  /** His page is waited for with its small copy (app/page-needs.ts), which comes while he still chooses what the fight pays. */
+  const met = evening.map((k) => `small/${k}`);
   const stock = here.stock ?? [];
   /** A shelf stands whole: the small copies of its cards come first (small-copy.ts), and go before any fight's paintings. */
   const shelf = stock.map((k) => (k.startsWith("card/") ? `small/${k}` : k));
@@ -265,7 +267,7 @@ export function nextFrom(game: Game, here: Here): Next {
     const head = receiptHead(here.encounter.case.id);
     const close = [...(head === null ? [] : [head]), ...closeKeys(here.encounter.case.id), WAY_OUT];
     // Its last blow plays, and the page after it is what he takes: a card with no picture yet was an empty frame.
-    if (here.offered.length > 0) return { now: [], near: [...here.offered, ...close], soon: [], far: [...evening, ...actEnd(content, here.act, here.encounter.case.id, here.after?.won ?? []), ...home(here.act), ...bringers(content, here.act)] };
+    if (here.offered.length > 0) return { now: [], near: [...here.offered, ...close, ...met], soon: [], far: [...evening, ...actEnd(content, here.act, here.encounter.case.id, here.after?.won ?? []), ...home(here.act), ...bringers(content, here.act)] };
     return { story, now: who, near: [...inHand(here.deck), ...light], soon: [...close, ...homeAt(here.act).office, ...homeAt(here.act).map], far: [...scene.later, ...evening, ...actEnd(content, here.act, here.encounter.case.id, here.after?.won ?? []), ...home(here.act), ...bringers(content, here.act), ...(here.after?.lost ?? []), ...shelf, ...cards(here.deck)] };
   }
   const leads = here.leads.map((l) => ({ id: l, ...leadKeys(content, l) }));
@@ -274,7 +276,7 @@ export function nextFrom(game: Game, here: Here): Next {
   const shop = shopAt(here.act);
   return {
     now: [],
-    near: [...here.seam, ...here.offered, ...(here.dayOff ? nights(here.act) : []), ...home(here.act), ...leads.flatMap((l) => l.card)],
+    near: [...here.seam, ...here.offered, ...met, ...(here.dayOff ? nights(here.act) : []), ...home(here.act), ...leads.flatMap((l) => l.card)],
     // The card he has just taken may be dealt in the very next fight: 12 KB, and no picture of a day off goes before it.
     soon: [...shelf, ...scenes.slice(0, 1).flatMap((s) => s.opens), ...inHand(here.deck), ...scenes.slice(1).flatMap((s) => s.opens), ...(leads.length > 0 ? [] : bringers(content, here.act))],
     far: [...evening, ...[...shop, "duty/study"].map((k) => `small/${k}`), ...shop, ...stock, "duty/study", ...nights(here.act), ...scenes.flatMap((s) => s.later), ...cards(here.deck)],

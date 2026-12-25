@@ -236,6 +236,8 @@ describe("what comes next", () => {
     expect(list.filter((c) => c.on === undefined).map((c) => c.at)).toContain(at);
     expect(nextFrom(noir, { ...title, screen: "encounter", encounter: fight(noir.content.acts[0].coldOpens[0]), tomorrow: at! }).far).toContain(at);
     expect(filesOf([at!], 1)).toHaveLength(1);
+    // While he takes what the fight pays, its small copy: the map stood for five seconds after the last card (2026-12-25).
+    expect(nextFrom(noir, { ...title, screen: "reward", offered: ["card/jab"], tomorrow: at! }).near.slice(0, 2)).toEqual(["card/jab", `small/${at}`]);
   });
 
   // Regression (the lead, 2026-12-22): a new fight showed other people than the ones in it until their bodies had come.
