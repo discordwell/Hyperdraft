@@ -16,7 +16,7 @@ const pair: Draw = (value = '', how) => {
   return told('plate', <span className="ty-pt"><b data-way={how}>{power}</b><i>/</i><b data-way={how}>{toughness}</b></span>);
 };
 const does = (of: Does): Draw => (n) => told('bead', <span className="ty-bead"><DoesSign of={of} />{n}</span>);
-const flower = (dye: Dye, tapped = false): Draw => () => told('land', <span className="ty-land" data-tapped={tapped ? '' : undefined}><Blossom dyes={[dye]} /></span>);
+const flower = (dye: Dye | null, tapped = false): Draw => () => told('land', <span className="ty-land" data-tapped={tapped ? '' : undefined}><Blossom dyes={dye ? [dye] : []} /></span>);
 const bead = (step: string): Draw => () => told('step', <span className="mg-bead-in"><svg viewBox="0 0 24 24" aria-hidden><path d={BEADS.find((b) => b.step === step)!.sign} /></svg></span>, { 'data-large': '' });
 const mast = (who: Who): Draw => () => told('mast', <i className="mg-flag" data-who={who} data-up="" />);
 const button = (inside: ReactNode): Draw => () => told('button', inside);
@@ -28,6 +28,7 @@ export const SIGNS: Readonly<Record<string, Draw>> = {
   speed: (n) => told('speed', <span className="ty-speed">{[1, 2, 3, 4].map((i) => <i key={i} data-on={i <= Number(n) ? '' : undefined} />)}</span>),
   open: flower('G'),
   closed: flower('G', true),
+  fetches: flower(null),
   cheaper: (n) => told('price', <><i className="mx-pip"><Moon /></i><Pip of={n!} /></>),
   either: (n) => told('price', <><em>or</em><Pip of={n!} /></>),
   plate: pair,

@@ -213,7 +213,7 @@ def think(s: Site, seat: int, r: random.Random, budget: Budget, clock: Optional[
             if clock and n >= least and clock() > late:
                 break
             world = s.clone()
-            redeal(world, seat, r, known, "shown" in thief)
+            redeal(world, seat, r, known, thief)
             luck = r.getrandbits(32)
             for m in order:
                 w = world.clone()
