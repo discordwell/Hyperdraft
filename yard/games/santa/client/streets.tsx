@@ -34,9 +34,9 @@ type Paint = "now" | "ahead" | "walked" | "beyond";
 
 // Position of each painted door (or gate) across the unturned picture. The clocks, skylights and last houses open in the middle.
 const doors = new Map(Object.entries({
-  village: { cabin: .31, thatch: .34, turf: .68, timber: .72, round: .76, storehouse: .25, shepherd: .28, leaning: .62, tower: .67, inn: .77, logs: .74, smithy: .73, schoolhouse: .37, rock: .79, barn: .74, bakery: .79, bridgehouse: .48, jutting: .69, loftmill: .76 },
-  suburb: { ranch: .25, bungalow: .72, mobile: .81, prefab: .37, garage: .75, porch: .47, gables: .61, veranda: .37, aerials: .29, turret: .19, butterfly: .38, porthole: .32, twobox: .44, chimney: .67, balcony: .7, outstairs: .78, windows: .7 },
-  city: { corner: .86, diner: .83, flowers: .69, repair: .39, boat: .36, sawtooth: .18, shed: .42, barrel: .25, loft: .52, narrow: .65, warehouse: .57, rounded: .76, bookshop: .29, noodles: .35, container: .4, barber: .27, firestation: .3, bay: .25, cinema: .8, printing: .84 },
+  village: { cabin: .31, thatch: .34, turf: .68, timber: .72, round: .8, storehouse: .25, shepherd: .28, leaning: .585, tower: .67, inn: .77, logs: .74, smithy: .73, schoolhouse: .37, rock: .79, barn: .74, bakery: .79, bridgehouse: .48, jutting: .69, loftmill: .76 },
+  suburb: { ranch: .25, bungalow: .72, office: .55, last: .53, mobile: .79, prefab: .37, garage: .75, porch: .47, gables: .61, veranda: .37, aerials: .31, turret: .19, butterfly: .38, porthole: .345, twobox: .45, chimney: .5, balcony: .7, outstairs: .59, windows: .7 },
+  city: { corner: .86, diner: .81, flowers: .69, repair: .39, boat: .36, sawtooth: .18, shed: .42, barrel: .22, loft: .52, narrow: .65, warehouse: .56, rounded: .76, bookshop: .32, noodles: .31, container: .4, barber: .27, firestation: .3, bay: .25, cinema: .8, printing: .82 },
 }).flatMap(([area, at]) => Object.entries(at).map(([name, fraction]) => [TOWN[area as Board["area"]][name]!, fraction] as const)));
 
 /** The low garden walls run up to the path, with a lip of snow facing the lane. */
@@ -51,7 +51,7 @@ function Wall({ start, end }: { readonly start: number; readonly end: number }) 
 }
 
 const INK = {
-  village: { rim: "#162c50", edge: "#94afde", lane: "#354b75" },
+  village: { rim: "#304574", edge: "#3e5681", lane: "#39547d" },
   suburb: { rim: "#121f52", edge: "#91a9f3", lane: "#2c407f" },
   city: { rim: "#12244b", edge: "#9bb4e1", lane: "#273f6b" },
 };
@@ -63,31 +63,25 @@ function Roads({ board, roads, paint, overlay }: { readonly board: Board; readon
   if (roads.length === 0) return null;
   const { area, u } = board, { rim, edge, lane } = INK[area], now = paint === "now", walked = paint === "walked";
   const surface = now ? "#fffdf2" : walked ? "var(--shade-lit)" : paint === "beyond" ? "var(--track-bed)" : lane;
-  const d = roads.map((p) => p.d).join(""), width = now ? 26 : area === "village" ? 20 : 23;
+  const pathOf = (p: Street) => paint === "ahead" ? p.bank ?? p.d : p.d;
+  const d = roads.map(pathOf).join(""), width = now ? 26 : area === "village" ? 20 : 23;
   const line = (ink: string, wide: number) => <path d={d} stroke={ink} strokeWidth={wide * u} />;
   return <g strokeLinecap="round" strokeLinejoin="round" fill="none">
     {area === "village" && paint === "ahead" && <>
-      {line("#4b6898", 26)}
-      <path d={d} stroke="#a4bfee" strokeWidth={26 * u} strokeDasharray={[1, 21, 4, 25, 11, 32, 8, 22].map((n) => n * u).join(" ")} />
-      {line("#c3d7f8", 23)}
+      {/* (the owner, 2026-12-25: "A trodden lane has no road paint.") Windrows of snow caught along the banks. */}
+      <path d={d} transform={`translate(${-1.3 * u} ${-1.8 * u})`} stroke="#a2bce7" strokeWidth={22 * u} />
     </>}
     {area === "city" && paint === "ahead" && <>
-      {line("#506ba1", 30)}
-      {line("#7898d1", 28)}
-      <path d={d} stroke="#5773aa" strokeWidth={28 * u} strokeLinecap="butt" strokeDasharray={`${1.4 * u} ${12 * u}`} />
+      {line("#486699", 28)}
+      {line("#87a3ce", 26)}
     </>}
-    {roads.map((p) => <path key={key(p)} data-path={overlay ? undefined : key(p)} d={p.d} stroke={now ? "var(--k)" : rim} strokeWidth={width * u} />)}
+    {roads.map((p) => <path key={key(p)} data-path={overlay ? undefined : key(p)} d={pathOf(p)} stroke={now ? "var(--k)" : rim} strokeWidth={width * u} />)}
     {line(now ? "var(--sheet)" : edge, width - 3.6)}
     {line(surface, width - (now ? 5 : 7))}
+    {area === "village" && paint === "ahead" && line("url(#i-trampled)", 18)}
     {walked && <>{line("var(--night-deep)", 9)}{line(surface, 5)}</>}
     {now && <path d={d} stroke="var(--night-deep)" strokeWidth={3 * u} strokeDasharray={`${10 * u} ${9 * u}`} />}
-    {paint === "ahead" && (area === "village"
-        ? <path d={d} stroke="#7692c2" strokeWidth={3 * u} strokeDasharray={[2, 7, 1, 9, 2, 9, 1, 23].map((n) => n * u).join(" ")} />
-        : <path d={d} stroke={edge} opacity=".8" strokeWidth={1.8 * u} strokeLinecap="butt" strokeDasharray={`${10 * u} ${13 * u}`} />)}
-    {!walked && roads.map((p) => p.arrow && <g key={p.a + p.b} transform={`${p.arrow} scale(${u})`}>
-      <path d="M-8 0H8" stroke={surface} strokeWidth="8" />
-      <path d="M-4 -5L4 0L-4 5" stroke={paint === "ahead" ? "#e5eeff" : "var(--track)"} strokeWidth="3.2" />
-    </g>)}
+    {paint === "ahead" && area === "suburb" && <path d={d} stroke={edge} opacity=".8" strokeWidth={1.8 * u} strokeLinecap="butt" strokeDasharray={`${10 * u} ${13 * u}`} />}
   </g>;
 }
 
@@ -107,26 +101,33 @@ export function Streets({ board, size, paths, on, there, plan }: StreetsProps) {
   }
   return <>
     <Sheet size={size}>
+      {area === "village" && <defs>
+        <pattern id="i-trampled" width="53" height="39" patternUnits="userSpaceOnUse" patternTransform={`scale(${u})`}>
+          <path d="M2 3l3 1m14 9h5m9 -8h2m9 18l5 1m-35 4h3m7 8l2 -1m13 -3h3" stroke="#94b2d5" strokeWidth="1.6" opacity=".55" strokeLinecap="round" />
+          <path d="M5 21h3m23 2l3 -1m12 -11h2m-35 24h3m-5 -23h2m23 3h3" stroke="#1f385c" strokeWidth="2" opacity=".6" strokeLinecap="round" />
+        </pattern>
+      </defs>}
       <g opacity=".20"><Roads board={board} roads={paths.filter((p) => p.how === "gone")} paint="ahead" /></g>
       <Roads board={board} roads={paths.filter((p) => p.how === "ahead")} paint="ahead" />
       <Roads board={board} roads={paths.filter((p) => p.how === "walked")} paint="walked" />
       {on !== null && <Roads board={board} roads={paths.filter((p) => p.how === "now")} paint="now" />}
       {[...new Set(paths.flatMap((p) => p.a ? [p.a, p.b] : [p.b]))].map((id) => {
         const at = board.at(id), rise = curb / u, door = (doors.get(at.piece) ?? 0.5) - 0.5;
-        const x = n1(door * at.piece.w * at.s * (at.flip ? -1 : 1) / u), turn = n1(x * 0.55), r = area === "suburb" ? 15 : 10;
+        const x = n1(door * at.piece.w * at.s * (at.flip ? -1 : 1) / u), r = area === "suburb" ? 8 : 6;
         return <g key={id} transform={`translate(${n1(at.x)} ${n1(at.y)}) scale(${u})`}>
           <path d="M-58 -2Q-42 -9 14 -7L53 -4L61 2Q40 3 39 5Q7 10 -55 4L-39 3Z" fill="var(--shade-0)" opacity=".58" />
-          <path d={`M${x - r + 3} -3h${2 * r - 6}L${turn + r} ${rise - 9}h${-2 * r}Z`} fill={area === "suburb" ? "#576caf" : "var(--shade-lit)"} stroke="var(--shade-0)" strokeWidth="1.6" />
-          {area === "village" && at.piece.kind !== "machine" && rnd("wall" + id) < .78 && <>
-            <Wall start={-47} end={Math.min(x, turn) - 14} />
-            <Wall start={Math.max(x, turn) + 14} end={at.piece.kind === "tall" ? 20 : 47} />
+          <path d={`M${x} -4V${rise - 10}`} stroke="var(--shade-0)" opacity=".68" strokeWidth={2 * r} />
+          {area === "suburb" && at.piece.kind === "low" && at.piece !== TOWN.suburb["garage"] &&
+            <image href={TOWN.suburb["letterbox"]!.dark} x={x + (x < 0 ? -20 : 10)} y="-4" width="10" height="18" />}
+          {area === "village" && at.piece.kind !== "machine" && rnd("wall" + id) < .62 && <>
+            <Wall start={-38 - 12 * rnd(id, 3)} end={x - 10} />
+            <Wall start={x + 10} end={at.piece.kind === "tall" ? 20 : 38 + 12 * rnd(id, 4)} />
           </>}
-          {area === "suburb" && <path d={`M${x * .82 - 13} 5h26M${x * .68 - 14} 11h28`} stroke="var(--track)" strokeWidth="1.5" />}
         </g>;
       })}
       {area === "city" && [...new Set(paths.filter((p) => p.how === "ahead").map((p) => p.b))].map((id) => {
         const at = board.at(id);
-        return <path key={id} d={`M${n1(at.x - 44 * u)} ${n1(at.y + curb)}h${18 * u}`} stroke="var(--snow-lit)" strokeWidth={13 * u} strokeDasharray={`${2.6 * u} ${2 * u}`} />;
+        return <path key={id} d={`M${n1(at.x - 23 * u)} ${n1(at.y + curb)}h${14 * u}`} stroke="var(--snow-lit)" strokeWidth={13 * u} strokeDasharray={`${2.6 * u} ${2 * u}`} />;
       })}
     </Sheet>
     {on !== null && <div aria-hidden="true" style={{ position: "absolute", inset: 0, zIndex: 60, background: "var(--night-deep)", opacity: 0.66, pointerEvents: "none", animation: "i-veil 120ms linear" }} />}

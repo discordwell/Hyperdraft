@@ -15,7 +15,7 @@ export const areaOf = (act: number): Area => (act === 2 ? "suburb" : act === 3 ?
 export type Lot = { readonly x: number; readonly y: number; readonly s: number; readonly row: Row; readonly piece: Piece; readonly flip: boolean; readonly pole?: number };
 export type Box = { readonly x: number; readonly y: number; readonly w: number; readonly h: number };
 type Point = { readonly x: number; readonly y: number };
-export type Street = { readonly a: string; readonly b: string; readonly d: string; readonly arrow?: string };
+export type Street = { readonly a: string; readonly b: string; readonly d: string; readonly bank?: string };
 export type Board = {
   readonly area: Area; readonly at: (id: string) => Lot; readonly things: readonly Lot[]; readonly u: number;
   readonly streets: readonly Street[]; readonly behind: Point; readonly curb: number; readonly horizon: number;
@@ -32,18 +32,20 @@ const piecesOf = (area: Area, kind: Piece["kind"]): readonly Piece[] => Object.v
 // (the owner, 2026-12-25: "the roads are confusing and a bit too small") In each gap allow room for a fork and a join *between* two
 // turns. If two unrelated streets climb through the same heights, the upper one must turn first. Going downhill the lower one turns first.
 type Turn = { readonly a: string; readonly b: string; readonly from: number; readonly to: number };
+// (the owner, 2026-12-25: "where a way passes a mouth it does not serve, it must pass it with snow between")
+// Even two lanes to one door stay apart on the climb. They meet only on the level, outside the door.
 function turns(ways: readonly Turn[], space: number): number[] {
   const side = ways.map(() => 0);
   for (const dir of [1, -1]) {
     const order = ways.map((_, i) => i).sort((i, j) => dir * (ways[j]!.from - ways[i]!.from || ways[j]!.to - ways[i]!.to));
     for (const i of order) {
       const p = ways[i]!;
-      if ((p.to - p.from) * dir <= 0) continue;
+      if ((p.to - p.from) * dir < space * .72) continue;
       for (const j of order) {
         const q = ways[j]!;
         if (j === i) break;
-        if ((q.to - q.from) * dir <= 0 || (q.from - p.to) * dir >= space) continue;
-        side[i] = Math.max(side[i]!, side[j]! + (p.a === q.a || p.b === q.b ? 0 : 1));
+        if ((q.to - q.from) * dir < space * .72 || (q.from - p.to) * dir >= space) continue;
+        side[i] = Math.max(side[i]!, side[j]! + 1);
       }
     }
   }
@@ -67,8 +69,14 @@ function heights(columns: readonly string[][], map: MapFacts, area: Area, seed: 
       return best.map((p) => {
         const ways = paths.map(([a, b]) => ({ a, b, from: p.rows[c - 1]![left.indexOf(a)]!, to: row[ids.indexOf(b)]! }));
         const width = Math.max(0, ...turns(ways, 1));
-        const length = ways.reduce((n, { from, to }) => n + Math.abs(to - from) + (from === to && area === "city" ? -4 : 0), 0);
-        return { cost: p.cost + cost + length + width * width * 24, rows: [...p.rows, row] };
+        // Stagger city blocks. At a fork favour two short diagonals over a straight street with a long side street.
+        const length = ways.reduce((n, { from, to }) => {
+          const d = Math.abs(to - from);
+          if (area === "city") return n + d + d * d + (d === 0 ? 8 : 0);
+          if (area === "village") return n + d + d * d * .55 + (d === 0 ? 4 : 0);
+          return n + d + d * d / 6;
+        }, 0);
+        return { cost: p.cost + cost + length + width * 15 + width ** 2 * 6, rows: [...p.rows, row] };
       }).reduce((a, b) => a.cost < b.cost ? a : b);
     });
   });
@@ -78,29 +86,59 @@ function heights(columns: readonly string[][], map: MapFacts, area: Area, seed: 
 const n1 = (v: number): number => Math.round(v * 10) / 10;
 
 /** Both the line the painter follows and the snow to keep clear for it. */
-function street(p: Turn, beside: readonly Turn[], x: number, start: number, end: number, area: Area, u: number, clear: Box[]): Street {
+function street(p: Turn, x: number, start: number, end: number, area: Area, u: number, clear: Box[]): Street {
   const { a, b, from, to } = p, sign = Math.sign(to - from), length = Math.abs(to - from);
-  const swing = area === "village" ? (rnd(a + b) - 0.5) * 7 * u : 0;
-  let d = `M${n1(start)} ${n1(from)}`, here = { x: start, y: from };
+  const lane = area === "village", swing = lane ? (rnd(a + b) - 0.5) * 7 * u : 0;
+  let d = `M${n1(start)} ${n1(from)}`, bank = d, here = { x: start, y: from };
   const line = (end: Point, via?: Point): void => {
-    const xs = [here.x, end.x, via?.x ?? end.x], ys = [here.y, end.y, via?.y ?? end.y];
-    clear.push({ x: Math.min(...xs), y: Math.min(...ys), w: Math.max(...xs) - Math.min(...xs), h: Math.max(...ys) - Math.min(...ys) });
+    // Keep the triangular bits of land at a turn for the corner of a garden.
+    const dx = Math.abs(here.x - end.x), dy = Math.abs(here.y - end.y);
+    const n = Math.max(1, Math.ceil(lane ? Math.hypot(dx, dy) / (6 * u) : Math.min(dx, dy) / (8 * u)));
+    let prev = here;
+    for (let i = 1; i <= n; i++) {
+      const t = i / n, s = 1 - t;
+      const at = (k: keyof Point) => via ? s * s * here[k] + 2 * t * s * via[k] + t * t * end[k] : s * here[k] + t * end[k];
+      const next = { x: at("x"), y: at("y") };
+      if (lane) {
+        // The same bumps in the same places on a length of lane shared by two routes.
+        const track = (next.x + next.y * .91) / u;
+        if (i < n) {
+          next.x += (Math.cos(track / 4) + .55 * Math.sin(track / 11)) * u;
+          next.y += (Math.sin(track / 5) + .48 * Math.cos(track / 8)) * u;
+        }
+        bank += `L${n1(next.x)} ${n1(next.y)}`;
+      }
+      clear.push({ x: Math.min(prev.x, next.x), y: Math.min(prev.y, next.y), w: Math.abs(prev.x - next.x), h: Math.abs(prev.y - next.y) });
+      prev = next;
+    }
     d += (via ? `Q${n1(via.x)} ${n1(via.y)} ` : "L") + `${n1(end.x)} ${n1(end.y)}`;
     here = end;
   };
   // A bend under a roof can start early. Coming up beside it, wait until clear of the eaves.
-  const square = area === "city";
-  if (!square && length < 24 * u) {
+  if (area === "city") {
+    // Cut the corners on the bias. Two feeders into the same street make a Y, never an avenue through the block.
+    const tight = Math.min(19 * u, length * .42), wide = Math.min(38 * u, length * .58);
+    const left = sign > 0 ? wide : tight, right = sign > 0 ? tight : wide;
+    line({ x: x - left, y: from });
+    if (length > 0) {
+      line({ x, y: from + sign * left });
+      if (length > left + right) line({ x, y: to - sign * right });
+      line({ x: x + right, y: to });
+    }
+    line({ x: end, y: to });
+    return { a, b, d };
+  }
+  if (length < 24 * u) {
     // Two lawns almost level: let the whole lane bend slightly, saving the hairpins for real changes of height.
     line({ x, y: (from + to) / 2 }, { x: x - 28 * u, y: from + swing });
     line({ x: end, y: to }, { x: x + 28 * u, y: to - swing });
-    return { a, b, d };
+    return lane ? { a, b, d, bank } : { a, b, d };
   }
-  const r = Math.min(length / 2, (square ? 3 : area === "suburb" ? 68 : 46) * u);
-  const room = square ? r : Math.min(58 * u, r + 21 * u), tight = square ? r : Math.min(19 * u, r + 12 * u);
+  const r = Math.min(length / 2, (area === "suburb" ? 68 : 46) * u);
+  const room = Math.min(58 * u, r + 21 * u), tight = Math.min(19 * u, r + 12 * u);
   const l = sign > 0 ? room : tight, h = sign < 0 ? room : tight;
-  const lean = square ? 0 : Math.min(2 * u, (length - 2 * r) * 0.15);
-  const bend = square ? 0 : Math.max(lean, Math.min(14 * u, (68 * u - length) * 0.38));
+  const lean = Math.min(2 * u, (length - 2 * r) * 0.15);
+  const bend = Math.max(lean, Math.min(14 * u, (68 * u - length) * 0.38));
   line({ x: x - l, y: from }, { x: (start + x - l) / 2, y: from + swing });
   if (length > 0) {
     line({ x: x - lean, y: from + sign * r }, { x: x - bend, y: from });
@@ -108,20 +146,7 @@ function street(p: Turn, beside: readonly Turn[], x: number, start: number, end:
     line({ x: x + h, y: to }, { x: x + bend, y: to });
   }
   line({ x: end, y: to }, { x: (end + x + h) / 2, y: to - swing });
-  if (length < 29 * u) return { a, b, d };
-
-  // Two ways can share part of an ascent. Paint the arrow between junctions, on the part peculiar to this way.
-  let near = 0, far = length;
-  for (const q of beside) {
-    const start = (q.from - from) * sign, end = (q.to - from) * sign;
-    if (q.a === a && end < length) near = Math.max(near, end);
-    if (q.b === b && start > 0) far = Math.min(far, start);
-  }
-  const along = Math.max(r, Math.min(length - r, (near + far) / 2));
-  const t = length > 2 * r ? (along - r) / (length - 2 * r) : 0;
-  const offset = (2 * t - 1) * lean + 2 * t * (1 - t) * swing;
-  const angle = Math.atan2(to - from, length > 2 * r ? 2 * lean : 2 * bend) * 180 / Math.PI;
-  return { a, b, d, arrow: `translate(${n1(x + offset)} ${n1(from + sign * along)}) rotate(${n1(angle)})` };
+  return lane ? { a, b, d, bank } : { a, b, d };
 }
 
 /** `bar`: how high the shell's own bar lies over the top of the page. */
@@ -142,7 +167,7 @@ export function boardOf(map: MapFacts, act: number, { w, h }: Size, bar: number)
   // Widen just the gaps with parallel climbs.
   const gaps = columns.map((ids) => {
     const ways = map.paths.filter(([a]) => ids.includes(a)).map(([a, b]) => ({ a, b, from: level.get(a)!, to: level.get(b)! }));
-    const lanes = turns(ways, 32 * unit), width = Math.max(0, ...lanes) * 40;
+    const lanes = turns(ways, 35 * unit), width = Math.max(0, ...lanes) * 40;
     return { ways, lanes, width };
   });
   // Fit all the extra lanes *and* at least 136 units per block. Scaling down after choosing lanes can only increase clearance.
@@ -168,7 +193,7 @@ export function boardOf(map: MapFacts, act: number, { w, h }: Size, bar: number)
       // Leave the bank above free for a name. A flag can hang over shingles, but must clear an open skylight.
       const previous = i ? at.get(ids[i - 1]!) : undefined;
       const named = previous?.piece.kind === "tall" || previous?.piece.kind === "low";
-      const above = previous ? previous.y + curb + (named ? Math.max(42 * u, 26) : 32 * u) : horizon - 10 * u;
+      const above = previous ? previous.y + curb + (named ? Math.max(42 * u, 26) : (area === "city" ? 39 : 32) * u) : horizon - 10 * u;
       const pole = y - above, high = Math.min(101 * u, pole - (kind === "skylight" ? 26 * u : 0));
       const s = short ? 0.61 * u : Math.min(wide * u * (0.97 + row * 0.025) / piece.w, lotWidth / piece.w, high / piece.foot);
       at.set(id, { x, y, s, row, piece, flip, pole });
@@ -176,7 +201,7 @@ export function boardOf(map: MapFacts, act: number, { w, h }: Size, bar: number)
     const { ways, lanes, width } = gaps[c]!, end = c === gaps.length - 1 ? right : x + space + width * u;
     // Even on the narrowest block leave room on the right for the snowman.
     const middle = short ? (x + end) / 2 : x + bend;
-    ways.forEach((p, i) => streets.push(street(p, ways.filter((_, j) => lanes[j] === lanes[i]), middle + lanes[i]! * 40 * u, x, end, area, u, clear)));
+    ways.forEach((p, i) => streets.push(street(p, middle + lanes[i]! * 40 * u, x, end, area, u, clear)));
     x = end;
   });
   if (last) {
@@ -199,86 +224,137 @@ export function boardOf(map: MapFacts, act: number, { w, h }: Size, bar: number)
   return { area, at: (id) => at.get(id)!, things, streets, curb, horizon, u, behind };
 }
 
-const SMALL = {
-  village: ["fir", "fir2", "fir", "apple", "wall", "wood", "well", "wall", "sledge"],
-  suburb: ["letterbox", "tree", "fence", "hedge", "lamp", "letterbox", "hoop"],
-  city: ["lamp", "tree", "lamp", "hydrant", "shelter", "bins", "grating"],
-};
-
-/** Start at the doors and work outwards. Nothing, even the top of a tree, stands over a street. */
-function yards(area: Area, seed: string, { w, h }: Size, u: number, horizon: number, lots: readonly Lot[], streets: readonly Box[], short: boolean, curb: number, behind: Point): Lot[] {
-  const things: Lot[] = [], taken = lots.map((l) => {
+/** Furnish the land in the same order as the streets. Each plot belongs to the house at its foot. */
+function yards(area: Area, seed: string, { w, h }: Size, u: number, horizon: number, lots: readonly Lot[], streets: readonly Box[], short: boolean, curb: number, behind: Point) {
+  const things: Lot[] = [], town = TOWN[area];
+  const city = area === "city", farm = area === "village";
+  const taken = lots.map((l) => {
     const b = boxOf(l);
     return l.piece.kind === "tall" ? { ...b, w: b.w / 2 + 52 * u } : b;
-  }), names = SMALL[area];
+  });
   for (const l of lots) {
-    if (l.piece.window && l.piece.kind !== "skylight") taken.push({ x: l.x - 41 * u, y: l.y + curb + 16 * u, w: 82 * u, h: Math.max(25 * u, 18) });
+    if (l.piece.kind === "low" || l.piece.kind === "tall") taken.push({ x: l.x - 43 * u, y: l.y + curb + 15 * u, w: 86 * u, h: Math.max(26 * u, 18) });
   }
   taken.push({ x: 0, y: behind.y - 78 * u, w: 38 * u, h: 78 * u });
-  taken.push({ x: w - 180 * u, y: 0, w: 180 * u, h: horizon + 42 * u });
-  function put(piece: Piece, x: number, y: number, s: number, flip: boolean): boolean {
-    const lot: Lot = { x, y, s, row: 2, piece, flip }, b = boxOf(lot);
+  taken.push({ x: w - 180 * u, y: 0, w: 180 * u, h: horizon + 24 * u });
+  const clear = (b: Box, own?: Lot): boolean => {
     const near = (q: Box, gap: number) => b.x < q.x + q.w + gap && b.x + b.w > q.x - gap && b.y < q.y + q.h + gap && b.y + b.h > q.y - gap;
-    if (b.x < 0 || b.x + b.w > w || b.y < horizon + 2 * u || b.y + b.h > h || taken.some((q) => near(q, 4 * u)) || streets.some((q) => near(q, 16 * u))) return false;
-    things.push(lot);
-    taken.push(b);
+    return b.x >= 0 && b.x + b.w <= w && b.y >= horizon + 2 * u && b.y + b.h <= h && !streets.some((q) => near(q, 17 * u)) && !taken.some((q, i) => (own === undefined || lots[i] !== own) && near(q, 1.5 * u));
+  };
+  // A row is fitted as a whole. Its neighbours can overlap one another but not the next plot.
+  function stand(piece: Piece, x: number, bottom: number, width: number, flip = false): Lot {
+    const s = width * u / piece.w;
+    return { x, y: bottom - (piece.h - piece.foot) * s, s, row: 2, piece, flip };
+  }
+  function put(group: Lot[], own?: Lot): boolean {
+    const win = own && windowOn(own);
+    const boxes = group.map(boxOf);
+    if (boxes.some((b) => !clear(b, own) || (win && b.y + b.h > win.y - u))) return false;
+    things.push(...group);
+    taken.push(...boxes);
     return true;
   }
-  lots.forEach((lot, i) => {
-    const b = boxOf(lot), roll = (n: number) => rnd(seed + "yard" + i, n);
-    const side = roll(1) < 0.5 ? 1 : -1;
-    for (let k = 0; k < 6; k++) {
-      const piece = TOWN[area][names[Math.floor(roll(k + 2) * names.length)]!]!, s = u * (0.15 + roll(k + 8) * 0.13);
-      if (put(piece, lot.x + (k % 2 ? -side : side) * ((b.w + piece.w * s) / 2 + 6 * u), lot.y - 5 * u, s, side < 0)) break;
+
+  const high = piecesOf(area, "tall"), low = piecesOf(area, "low").filter((p) => p !== town["boat"]);
+  function block(x: number, top: number, foot: number, wide: number, id: string, own?: Lot) {
+    const roll = (n: number) => rnd(seed + id, n);
+    const bottom = own ? Math.min(foot + 22 * u, (windowOn(own)?.y ?? own.y) - u * 2) : foot;
+    const depth = (bottom - top) / u;
+    if (depth < 34) return;
+    const n = wide > 125 ? 3 : 2;
+    for (const pitch of [Math.min(64, wide / n), 39]) {
+      const row: Lot[] = [];
+      for (let i = 0; i < n; i++) {
+        const group = depth > 58 && (i === 0 || roll(i + 1) > .35) ? high : low;
+        const start = (Math.floor(roll(0) * group.length) + 3 * i) % group.length;
+        const piece = group[start] === own?.piece ? group[(start + 1) % group.length]! : group[start]!;
+        const width = Math.min(pitch + 11, (depth - 2) * piece.w / piece.h);
+        if (width < 42) continue;
+        const at = x + (i - (n - 1) / 2) * pitch * u;
+        row.push(stand(piece, at, bottom - 2 * u * roll(i), width, roll(i + 3) < .5));
+      }
+      if (row.length !== n) continue;
+      if (depth > 125 && (!own || own.piece.kind !== "last")) {
+        const back = row.map((l, i) => {
+          const piece = high[(Math.floor(roll(7) * high.length) + i) % high.length]!;
+          const width = Math.min(pitch + 12, (depth - 38) * piece.w / piece.h);
+          return stand(piece, l.x + (roll(6) - .5) * 16 * u, bottom - (33 + roll(i) * 5) * u, width);
+        });
+        if (put([...back, ...row], own)) return;
+      }
+      if (put(row, own)) return;
     }
-  });
-  // On the far bank of a lane stand walls. Along the kerb are fences or parked cars. Leave the front bank open.
-  const row = area === "village" ? ["wall", "wall", "wood"] : area === "suburb" ? ["car", "van", "hedge", "fence"] : ["taxi", "car", "bins"];
-  lots.forEach((l, i) => {
-    if (l.y + curb > h - 77 * u) return;
-    const piece = TOWN[area][row[Math.floor(rnd(seed + "kerb", i) * row.length)]!]!, s = u * (0.21 + rnd(seed + "scale", i) * 0.09);
-    const home = l.piece.kind === "low" || l.piece.kind === "tall";
-    const y = l.y + curb + (home ? Math.max(46 * u, 19 + 16 * u) : 22 * u) + s * piece.foot, side = rnd(seed + "side", i) < 0.5 ? -1 : 1;
-    for (const offset of [side * 38, -side * 38, 0]) {
-      const x = l.x + offset * u;
-      if (!put(piece, x, y, s, i % 2 === 0)) continue;
-      if (piece === TOWN.village["wall"] || piece === TOWN.suburb["fence"]) put(piece, x - side * (piece.w * s + 5 * u), y, s, i % 2 !== 0);
-      break;
-    }
-  });
-  // The neighbours asleep already, well back from the street.
-  const neighbours = piecesOf(area, "low");
-  for (let i = 0; i < 100 && !short; i++) {
-    const x = w * rnd(seed + "back", i), y = horizon + (h - horizon) * rnd(seed + "yard", i);
-    const piece = neighbours[i % neighbours.length]!, s = (65 + rnd(seed + "scale", i) * 16) * u / piece.w;
-    const close = (p: Piece) => [...lots, ...things].some((t) => t.piece === p && Math.abs(t.x - x) < 205 * u && Math.abs(t.y - y) < 175 * u);
-    if (y > h - 40 * u || close(piece) || !put(piece, x, y, s, false)) continue;
-    const other = neighbours[(i + 1) % neighbours.length]!;
-    if (!close(other)) put(other, x + (piece.w + other.w) * s / 2 + 6 * u, y + 2 * u, s, true);
   }
-  // Try the large yards first. A clump of pines above a roof, a little avenue in the city.
-  const village = TOWN.village;
-  lots.forEach((lot, i) => {
-    const y = boxOf(lot).y - 11 * u, side = rnd(seed + "wood", i) < .5 ? 1 : -1;
-    if (area === "city") {
-      if (rnd(seed + "park", i) < .45 && put(TOWN.city["tree"]!, lot.x + side * 27 * u, y, .26 * u, false))
-        put(TOWN.city["tree"]!, lot.x - side * 27 * u, y, .26 * u, true);
-    } else if (area === "village" || rnd(seed + "park", i) < .45) {
-      if (put(village["fir"]!, lot.x + side * 13 * u, y, .34 * u, side < 0))
-        put(village["fir2"]!, lot.x - side * 34 * u, y + 4 * u, .24 * u, side > 0);
+
+  // Put a shed or a tree in the corner of the back wall. Its foot can disappear behind the roof.
+  function garden(x: number, top: number, foot: number, wide: number, id: string, own?: Lot) {
+    const roll = (n: number) => rnd(seed + id, n), side = roll(0) < .5 ? -1 : 1;
+    const bottom = own ? Math.min(foot + 13 * u, (windowOn(own)?.y ?? own.y) - 2 * u) : foot;
+    const depth = Math.min((bottom - top) / u, 112);
+    if (depth < 37) return;
+    const wall = town[farm ? "wall" : roll(2) < .5 ? "fence" : "hedge"]!;
+    const tree = roll(3) < (farm ? .82 : .35) ? TOWN.village["fir"]! : town[farm ? "apple" : "tree"]!;
+    for (const span of [wide, wide * .78]) {
+      const across = (fraction: number) => x + fraction * side * span * u;
+      const line = Math.min(56, span * .53, depth * 1.15);
+      const back = bottom - Math.min(13 + depth * .18, depth - line * wall.h / wall.w) * u;
+      const group = [stand(wall, across(depth > 54 ? .21 : .09), back, line, side < 0)];
+      const width = Math.min((depth - 1) * tree.w / tree.h, span * .54, 74);
+      if (depth > 54) {
+        group.push(stand(wall, across(-.2), back, line, side > 0));
+        const shed = town[farm ? "barn" : "garage"]!;
+        if (span > 90 && own?.piece !== shed && roll(1) < .52) {
+          group.push(stand(shed, across(.17), bottom - 5 * u, Math.min(92, span * .67), side > 0));
+        } else if (farm || roll(5) < .5) {
+          const small = farm ? TOWN.village[roll(5) < .67 ? "fir2" : "wood"]! : town["tree"]!;
+          group.push(stand(small, across(.26), bottom - 2 * u, Math.min(span * .4, (depth - 2) * small.w / small.h, 46), side < 0));
+        }
+      }
+      group.push(stand(tree, across(-.22), bottom, width, side < 0));
+      if (put(group, own)) return;
+    }
+  }
+
+  lots.forEach((l, i) => {
+    const b = boxOf(l), before = lots[i - 1], roll = (k: number) => rnd(seed + "house" + i, k);
+    const top = before?.x === l.x ? before.y + curb + (before.piece.kind === "low" || before.piece.kind === "tall" ? Math.max(45 * u, 20 + 15 * u) : 19 * u) : horizon + 4 * u;
+    const last = i === lots.length - 1;
+    const room = last ? top + 30 * u : top;
+    if (!short) {
+      if (city) block(l.x, room, last ? b.y - 20 * u : b.y, last ? 160 : 102, "block" + i, l);
+      else garden(l.x, room, b.y, last ? 158 : 112, "garden" + i, l);
+    }
+
+    const side = roll(1) < .5 ? 1 : -1;
+    const name = city ? (i % 3 === 0 ? "lamp" : i % 3 === 1 ? "bins" : "hydrant")
+      : farm ? (roll(2) < .65 ? "fir2" : "sledge") : "hedge";
+    const width = { lamp: 28, bins: 32, hydrant: 17, fir2: 29, sledge: 26, hedge: 38 }[name];
+    if (!last && (name !== "hedge" || roll(2) < .32)) for (const dir of [side, -side]) {
+      const dx = Math.max(dir > 0 && l.piece.kind === "tall" ? 52 * u : 0, b.w / 2) + (width / 2 + 2) * u;
+      if (put([stand(town[name]!, l.x + dir * dx, l.y + 2 * u, width, dir < 0)])) break;
+    }
+    // Park at the kerb just under the door, away from the bends and any name.
+    if (!farm && !last && roll(3) < .6 && l.y + curb < h - 55 * u) {
+      const car = town[roll(4) < .6 ? "car" : city ? "taxi" : "van"]!;
+      const length = city ? 54 : 52, bottom = l.y + curb + (19 + length * car.h / car.w) * u;
+      put([stand(car, l.x, bottom, length, side > 0)]);
     }
   });
-  // The little ones often fit even in narrow yards.
-  for (let i = 0; i < 760 && things.length < (area === "village" ? 68 : 52); i++) {
-    const roll = (n: number) => rnd(seed + "snow" + i, n);
-    const x = i < 70 ? w - 240 * u * roll(0) : w * roll(0), y = horizon + (h - horizon) * roll(1);
-    if (y > h - 39 * u && x < w - 200 * u) continue;
-    const grove = area === "village" || (area === "suburb" && roll(3) < 0.52);
-    const piece = grove ? village["fir"]! : TOWN[area][roll(2) < 0.8 ? "tree" : "lamp"]!;
-    const s = (i < 470 ? 0.31 + roll(4) * 0.2 : 0.21 + roll(4) * 0.12) * u;
-    if (put(piece, x, y, s, roll(5) < 0.5) && grove) {
-      const fir = village["fir2"]!;
-      for (const side of [-1, 1]) put(fir, x + side * (piece.w * s / 2 + 18 * u), y + side * 8 * u, 0.24 * u, side < 0);
+  const last = lots.at(-1)!;
+  if (short) {
+    for (const edge of [w * .1, w * .89]) for (const y of [.38, .84]) garden(edge, horizon, y * h, 176, "woods" + edge + y);
+  } else {
+    const top = last.y + curb + 51 * u;
+    if (city) {
+      put([-45, 45].map((dx) => stand(town["lamp"]!, last.x + dx * u, top + 9 * u, 26)));
+      put([stand(town["taxi"]!, last.x, top, 54)]);
+      block(last.x, top + 12 * u, h - 20 * u, 181, "end");
+    } else {
+      garden(last.x, top, h - 18 * u, 170, "end");
+      for (const dx of [-54, 54]) put([
+        stand(TOWN.village["fir"]!, last.x + dx * u, top + 48 * u, 55, dx < 0),
+        stand(town[farm ? "wall" : "hedge"]!, last.x + dx * .82 * u, top + 56 * u, 52),
+      ]);
     }
   }
   return things;
