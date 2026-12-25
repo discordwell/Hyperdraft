@@ -6,10 +6,11 @@ import { join } from "node:path";
 import { expect, it } from "vitest";
 import { testDir } from "../../tmp/src/test.ts";
 import { parseFlags } from "../src/cli.ts";
+import { nameOf } from "../src/kit-runner.ts";
 import { boldOf } from "../src/road.ts";
 import { readRouteNumbers } from "../src/route-price.ts";
 import type { Strongest, Tried } from "../src/strongest.ts";
-import { draftTakenUp, flagsTakenUp, measuredAs, routeTakenUp, wonMore } from "../src/strongest.ts";
+import { draftTakenUp, flagsTakenUp, measuredAs, routeTakenUp, wholeOf, wonMore } from "../src/strongest.ts";
 
 const YARD = join(import.meta.dirname, "../../..");
 const read = (file: string): string => readFileSync(join(YARD, "packages/sim/players", file), "utf8");
@@ -31,6 +32,8 @@ it("each game's trials are of the player it has now, and the numbers they were w
       expect(tried.some((t) => `${t.on} ${t.laid}` === `strongest ${s.flags}` && wonMore(t)), id).toBe(true);
       expect(tried.filter((t) => t.on === "strongest" && /^--(draft |route bold)/.test(t.laid) && wonMore(t)), id).toEqual([]);
     }
+    const whole = wholeOf(YARD, id);
+    if (whole !== null) expect(tried.some((t) => nameOf(whole).replace(` ${t.laid}`, "") === t.on && nameOf(whole) !== t.on && wonMore(t)), `${id}: the whole player was never set beside itself without one thing`).toBe(true);
     for (const t of tried) {
       if (t.numbers !== undefined) expect(readRouteNumbers(read(t.numbers)).game).toBe(id);
       else if (t.laid.startsWith("--route ") && boldOf(t.laid.slice("--route ".length)) === null) expect(wonMore(t), `${id}: ${t.laid} won, and its numbers are not kept`).toBe(false);

@@ -111,7 +111,7 @@ import { PLANS_DIR, readPlans } from "../src/plans.ts";
 import { boldOf } from "../src/road.ts";
 import { ROUTES, isRoute, readRouteNumbers } from "../src/route-price.ts";
 import { SEED_POOLS, seedsOf } from "../src/seeds.ts";
-import { draftTakenUp, flagsTakenUp, routeTakenUp } from "../src/strongest.ts";
+import { draftTakenUp, flagsTakenUp, routeTakenUp, wholeOf } from "../src/strongest.ts";
 
 const YARD = resolve(import.meta.dirname, "../../..");
 const REPO = dirname(YARD);
@@ -329,12 +329,17 @@ async function askOf(a: Args, { game, build, pack, player, starts }: Asked): Pro
     ...(a["stay"] === undefined ? {} : { stay: text(a, "stay")! }),
     ...(a["look"] === undefined ? {} : { look: text(a, "look")! }),
   };
+  // Every trial was on Hard, and a fight there costs what it costs there.
+  const hard = starts.every((s) => s.difficulty === "hard");
+  const whole = player.trim() === "strongest" && hard && asked === undefined && draft === undefined && Object.keys(laid).length === 0 ? wholeOf(YARD, game) : null;
+  if (whole !== null) {
+    console.error(`${game} ${build.commit.slice(0, 9)}: strongest is ${nameOf(whole)}, which won most of this game`);
+    return { game, pack, ...whole };
+  }
   // What was measured is the strongest player's; one with a person's habits chooses by those.
   if (words[0] !== "strongest" || a["habits"] !== undefined) return { game, pack, player, laid };
   const more = words.includes("--bot") ? [] : await flagsHere(game, build);
   const who = more.length === 0 ? player : [words[0], ...more, ...words.slice(1)].join(" ");
-  // Every trial was on Hard, and a fight there costs what it costs there.
-  const hard = starts.every((s) => s.difficulty === "hard");
   // One that overlooks things goes the way it would without, so that the two differ in the fights alone.
   const { overlooks: _, ...way } = laid;
   const name = nameOf({ player: who, laid: way });
