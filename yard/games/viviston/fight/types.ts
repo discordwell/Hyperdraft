@@ -660,7 +660,7 @@ export const fullHull = (k: Pick<FoeKind, "hull" | "tally">, share: number): num
 /** A ship as it is on Hard. Its words can say `{pieces}`. */
 export const onHard = (k: FoeKind): FoeKind => (k.hard === undefined ? k : { ...k, ...k.hard, n: { ...k.n, ...k.hard.n, ...(k.hard.pieces === undefined ? {} : { pieces: k.hard.pieces }) } });
 /** The hull it has left once each of its pieces is gone, the first to go first; the last is 0. */
-export const cutsOf = ({ pieces = 1 }: Pick<FoeKind, "pieces">, max: number): readonly number[] => Array.from({ length: pieces }, (_, i) => Math.floor((max * (pieces - 1 - i)) / pieces));
+const cutsOf = ({ pieces = 1 }: Pick<FoeKind, "pieces">, max: number): readonly number[] => Array.from({ length: pieces }, (_, i) => Math.floor((max * (pieces - 1 - i)) / pieces));
 /** The least hull this turn can leave it: the end of the piece it was at as the turn began. */
 export const leastHull = (k: Pick<FoeKind, "pieces">, f: Pick<Foe, "hull" | "lost" | "max">): number => (k.pieces === undefined ? 0 : (cutsOf(k, f.max).find((cut) => cut < f.hull + f.lost) ?? 0));
 /** Where a ship in pieces stands: how many it is built of, how many are gone, what the one at stake had, and what this turn can still take of it. 0: it has taken that one, and the next is not to be had before the next turn. */

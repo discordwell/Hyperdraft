@@ -1,0 +1,85 @@
+// Every act that is allowed on a board is done there, by hand and by key, and it is what the board says. The boards of a desk and those of a phone are a file each (`played.test.ts`, `played-phone.test.ts`), so that two workers take them.
+import { expect, it } from "vitest";
+import type { Spot } from "../client/fight/arms-types.ts";
+import { rules } from "../client/fight/rules.ts";
+import type { Hand, Move } from "../client/fight/seam.ts";
+import { ARMS } from "../content/arms.ts";
+import { PARTS } from "../content/cards.ts";
+import { GROUPS } from "../content/groups.ts";
+import { PEOPLE } from "../content/people.ts";
+import { step } from "../fight/engine.ts";
+import type { State } from "../fight/types.ts";
+import { board, K } from "./board.ts";
+import { acts, type Board, draw, page } from "./page.ts";
+
+/** Where this is taken hold of: at its middle, and a hand at work also by its wrist or its arm. */
+const grips = (stage: Board, s: State, id: string): Spot[] => [stage.p(id), ...by(stage, s, id)].filter((q) => stage.under(q) === id).map(({ x, y }) => ({ x, y }));
+const by = (stage: Board, s: State, id: string | null): Spot[] => { const a = s.arms.find((q) => q.id === id); return a === undefined || a.on === null ? [] : [stage.onWrist(a), stage.belowRing(a)].filter((q) => q != null); };
+const round = (at: Spot, r: number): Spot[] => Array.from({ length: 8 }, (_, i) => ({ x: at.x + r * Math.cos((i * Math.PI) / 4), y: at.y + r * Math.sin((i * Math.PI) / 4) }));
+/** A place where the board says that letting go of what is up does `m`, once it is looked for there. */
+function placeOf(stage: Board, s: State, m: Move): Spot | undefined {
+  const to = stage.spot(m), all = to === null ? [] : [to, ...round(to, 0.6 * to.r), ...by(stage, s, m.to), /* a finger has what it carries over itself */ ...[30, 42, 60, 90].map((far) => ({ x: to.x, y: to.y + far }))];
+  return all.find((q) => { stage.move(q); return stage.over()?.key === m.key; });
+}
+/** Which of these acts have such a place, once this is taken up; what is not found at once is looked for again when all is at rest. There is a picture before a player takes hold of anything, and one before it is anywhere else. */
+function reached(stage: Board, s: State, id: string, moves: readonly Move[]): readonly Move[] {
+  let left = moves;
+  for (const pictures of [1, 12]) if (left.length > 0) { draw(pictures); for (const from of grips(stage, s, id)) { stage.down(from); draw(); left = left.filter((m) => placeOf(stage, s, m) === undefined); stage.cancel(); draw(); if (left.length === 0) break; } }
+  return moves.filter((m) => !left.includes(m));
+}
+/** Takes this up and lets go of it there, by a pull or by a press here and a press there; whether that could be done. */
+function brings(stage: Board, s: State, id: string, m: Move, pull: boolean): boolean {
+  draw();
+  for (const from of grips(stage, s, id)) {
+    stage.down(from); /* a tap on an icon explains it; pulled from there it takes up the hand */ if (!pull) { stage.up(from); if (!stage.holding) stage.down(from); }
+    draw(); const at = placeOf(stage, s, m); if (at === undefined) { stage.cancel(); draw(); continue; }
+    if (stage.grab?.stuck === true) stage.down(at); stage.up(at); return true;
+  }
+  return false;
+}
+/** So many acts are played, picked by the number. */
+const on = (s: State, seed: number, many: number): State => { let at = s; for (let i = 0; i < many && at.over === null; i++) { const all = acts(at); if (all.length === 0) break; at = step(K, at, all[(seed * 613 + i * 7907) % all.length]!).state; } return at; };
+const some = <T extends object>(of: T, from: number, many: number): string[] => Object.keys(of).flatMap((_, i, all) => (i < many ? [all[(from + i) % all.length]!] : []));
+/** One fight for every group, five hands and somebody aboard each, so that every ship, part, place and person comes; a third of them at its beginning, a third after three acts, a third in the next turn. */
+const FIGHTS = Object.entries(GROUPS).map(([group, { foes }], i) => {
+  const s = board({ hand: some(PARTS, 5 * i, 5), foes, people: some(PEOPLE, i, 1), places: some(ARMS, i, 5), crates: 4, wounds: { [i % 5]: 6 }, things: [{ kind: "wreck" }], hard: i % 2 === 1, seed: i + 1, turn: 2 }), later = on(s, i, 3), next = i % 3 === 0 ? s : i % 3 === 1 ? later : on(step(K, later, "end").state, i + 5, 3);
+  return { group, s: next.over === null ? next : s, phone: i % 2 === 1 };
+});
+
+/** What this test found on 2026-12-25 and the game cannot do yet. Whoever mends one takes its line out, and from then on the test holds it. */
+const NOT_YET: readonly { readonly what: string; readonly by: readonly ("hand" | "key")[]; is(key: string, s: State): boolean }[] = [
+  { what: "a finger meets a hand that lies on Everything in its place: the strip for it is five points wide", by: ["hand"], is: (key, s) => /^grab:\w+:a/.test(key) && s.foes.some((f) => f.kind === "everythingInItsPlace") },
+  { what: "a blow is grabbed while Ifeoma keeps the ships still, and none is shown", by: ["hand", "key"], is: (key, s) => /^grab:\w+:x/.test(key) && s.people.some((q) => q.id === "ifeoma") },
+];
+const notYet = (by: "hand" | "key", key: string, s: State): boolean => NOT_YET.some((q) => q.by.includes(by) && q.is(key, s));
+
+// Whatever is lit can be taken up and put down wherever it is lit, a click spends nothing, Undo gives back, on a phone a finger does all of it (rulings of 2026-12-22 to 24). One group alone: -t "orchard".
+/** The boards of a phone, under a finger, or those of a desk, under a mouse. */
+export function played(phone: boolean): void {
+  /** How often each kind of act has been done and taken back: three of a kind are enough, and of each hand two that are let go of. */
+  const undone = new Map<string, number>();
+  it.each(FIGHTS.filter((q) => q.phone === phone))("$group: every act that is allowed is done by hand and by key, and it is what the board says", async ({ s }) => {
+    const { stage, done, shows, plays } = await page(s, { phone }), did = (): string => done.splice(0).join() || "nothing", wrong: string[] = [], byHand = new Set<string>(), byKey = new Set<string>();
+    const ids = new Set([...s.arms, ...s.foes, ...s.things].map((q) => q.id));
+    for (const id of ids) {
+      const moves = stage.legalFor(id), [from] = grips(stage, s, id); if (moves.length === 0) continue;
+      if (from !== undefined) { stage.down(from); stage.up(from); stage.down(from); stage.up(from); if (done.length > 0 || stage.holding) wrong.push(`${id} pressed twice where it lies does ${did()}`); stage.cancel(); }
+      for (const [i, m] of reached(stage, s, id, moves.filter((q) => !byHand.has(q.key) && !notYet("hand", q.key, s))).entries()) {
+        byHand.add(m.key); const times = undone.get(m.verb) ?? 0; if (i > 1 && times >= 3) continue;
+        const could = brings(stage, s, id, m, i % 2 === 0), now = did(); if (!could || now !== m.key) wrong.push(`let go where the board says ${m.key} it does ${now}`); shows(s); if (times >= 3) continue; undone.set(m.verb, times + 1);
+        // Regression (2026-12-22): after an act that was taken back while it ran no hand could be taken up any more.
+        plays(s, m.key); draw(2); shows(s); draw(4); if (stage.busy || !brings(stage, s, id, m, true) || did() !== m.key) wrong.push(`${m.key} was taken back while it ran and cannot be done again`); shows(s); draw(4);
+      }
+    }
+    for (const n of s.arms.keys()) {
+      stage.cancel(); stage.pick(n + 1); if (stage.grab === null) continue;
+      for (let i = stage.legalFor(stage.grab.by).length + 8; i > 0; i--) { stage.step(1); const m = stage.over(); if (m !== null) byKey.add(m.key); }
+      const said = stage.over()?.key ?? "nothing"; stage.confirm(); const now = did(); if (now !== said) wrong.push(`Enter where the board says ${said} does ${now}`); shows(s);
+    }
+    // Two hands change places, whichever of them is brought to the other; and where hands are, a part that is good for a hand goes to the nearest of them (asked for so, 2026-12-24).
+    const same = (key: string): string[] => { const [verb, who, to] = key.split(":"), a = s.arms.find((q) => q.id === who), b = s.arms.find((q) => q.at === Number(to)); return verb === "sit" && a !== undefined && b !== undefined ? [key, `sit:${b.id}:${a.at}`] : [key]; };
+    const forHands = (key: string): boolean => { const [, who, to = ""] = key.split(":"), a = s.arms.find((q) => q.id === who); return a !== undefined && to[0] !== "a" && rules.forHand(a as unknown as Hand) && s.arms.some((q) => q.on !== null); };
+    for (const [by, had] of [["hand", byHand], ["key", byKey]] as const) for (const key of acts(s)) if (!same(key).some((k) => had.has(k)) && !forHands(key) && !notYet(by, key, s)) wrong.push(`no ${by} does ${key}`);
+    stage.dispose(); expect(wrong).toEqual([]);
+  });
+}

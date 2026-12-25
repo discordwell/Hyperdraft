@@ -1,6 +1,5 @@
-import { existsSync } from "node:fs";
 import { expect, test } from "vitest";
-import { peopleOf, standIn } from "../client/peoples.ts";
+import { peopleOf } from "../client/peoples.ts";
 import { KINDS } from "../content/foes.ts";
 import { book } from "../content/index.ts";
 import { GROUPS } from "../content/groups.ts";
@@ -16,8 +15,4 @@ test("every ship there is belongs to one of the three peoples", () => {
 test("nothing in what a part, a person or a ship does names a shield", () => {
   const says = [KINDS, book.cards, book.people, ...[SHIPS_TOLD, HARD_TOLD, BOSSES_TOLD].map((all) => Object.values(all).map((s) => ({ does: s.does, half: "half" in s ? s.half : "" }))), GROWN, TAKEN, ACTS].map((x) => JSON.stringify(x, (key, v: unknown) => (key === "job" || key === "looks" || key === "pic" ? undefined : v)));
   for (const all of says) expect(all.match(/[^"]*shield[^"]*/gi) ?? []).toEqual([]);
-});
-// A ship was a dark shape while its new picture was still to come (the owner, 2026-12-23: a hole and not a promise).
-test("every ship there is has a painting, its own or that of one that stands for it", () => {
-  for (const id of Object.keys(KINDS)) expect([id, existsSync(new URL(`../art/foe/${standIn(id)}.webp`, import.meta.url))]).toEqual([id, true]);
 });

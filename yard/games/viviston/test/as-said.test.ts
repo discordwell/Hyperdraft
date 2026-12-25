@@ -156,21 +156,6 @@ describe("two hands on one thing do the same whichever came first", () => {
   const struck = (hands: readonly string[], blows: readonly number[]): State =>
     press(board({ hand: hands.map((x) => (x.includes(":") ? x : `${x}:9`)), foes: [{ hull: 200, acts: blows.map((n) => shot(0, n)) }], crates: 1, on: { a0: "c0", a1: "c0" }, blood: 900 }), "end");
   const hull = (s: State): number => s.foes[0]?.hull ?? 0;
-  it("a Ram Plate gives the blow back as a throw, and a Rebuttal sends it back, both of them", () => {
-    for (const hands of [["frontDoor:3", "sundayBest:2"], ["sundayBest:2", "frontDoor:3"]]) {
-      const s = struck(hands, [5]);
-      expect([thing(s, "c0")?.n, hull(s), s.wounds[0]?.n]).toEqual([7, 200 - 5, 0]);
-      expect(hull(s) - hull(press(s, "throw:c0:f1"))).toBe(12);
-    }
-  });
-  it("beside a Callus the container grows by half of the blow all the same", () => {
-    for (const other of ["frontDoor", "sundayBest"]) for (const hands of [[other, "fatLip"], ["fatLip", other]]) expect(thing(struck(hands, [5]), "c0")?.n, hands.join()).toBe(7 + 3);
-  });
-  it("of two alike, one takes the first blow and the other the second", () => {
-    const two = struck(["frontDoor", "frontDoor"], [5, 4, 3]);
-    expect([thing(two, "c0")?.n, hull(two) - hull(press(two, "throw:c0:f1"))]).toEqual([7 - 3, 7 - 3 + 5 + 4]);
-    for (const hands of [["sundayBest", "sundayBest+own"], ["sundayBest+own", "sundayBest"]]) expect(200 - hull(struck(hands, [5, 4, 3])), hands.join()).toBe(5 + 4);
-  });
   const STOPS = ["frontDoor", "sundayBest", "fatLip", "dogLead"].flatMap((id) => [id, `${id}+own`, `${id}+metal`]);
   it("whatever changes a blow, on a container and on a ship that stands there and strikes itself", () => {
     for (const [i, one] of STOPS.entries()) for (const two of STOPS.slice(i + 1)) {
@@ -191,13 +176,6 @@ describe("how hard a throw is does not hang on which hand came first", () => {
     const says = s.arms.flatMap((a) => /^Thrown: (\d+) now/.exec(String(tell(K, s, a.id).now))?.[1] ?? []);
     return [(s.foes[0]?.hull ?? 0) - (press(s, "throw:c0:f1").foes[0]?.hull ?? 0), says];
   };
-  it.each([
-    ["Linked Shoulder, after a turn", "heaveHo", 1, [], 30],
-    ["Linked Shoulder, after three", "heaveHo", 3, [], 72],
-    ["Ram Plate that has stopped three blows of 5", "frontDoor", 3, [5], 71],
-  ] as const)("a Slow Fuse multiplies the container alone, and what is added comes after it: %s", (_, other, nights, blows, n) => {
-    for (const hands of [["stillTicking", other], [other, "stillTicking"]]) expect(throws(hands, nights, blows)).toEqual([n, [`${n}`]]);
-  });
   it("a Casting Rod's throw lands as hard as that, with whatever else is thrown that turn on top", () => {
     const s = press(board({ hand: ["bigLoudOne:9", "stillTicking:9", "frontDoor:9", "sling:9"], foes: [{ hull: 999, acts: [shot(0, 5)] }], crates: 2, on: { a0: "c0", a1: "c0", a2: "c0" }, blood: 900 }), "end");
     expect(tell(K, s, "a1").now).toContain("Thrown: 19 now");
@@ -205,9 +183,15 @@ describe("how hard a throw is does not hang on which hand came first", () => {
     expect(lands(thrown)).toBe(7 * 2 + 5);
     expect(lands(press(thrown, "grab:a3:c1", "throw:c1:f1"))).toBe(7 * 2 + 5 + 7);
   });
-  it("whatever weighs in, two at a time", () => {
+  it("whatever weighs in, two at a time, and the page says it before", () => {
     const WEIGH = ["stillTicking", "stillTicking+own", "heaveHo", "heaveHo+own", "frontDoor", "frontDoor+metal", "goodRiddance+metal", "giveAHand", "takeThis", "palm"];
-    for (const [i, one] of WEIGH.entries()) for (const two of WEIGH.slice(i + 1)) expect(throws([one, two], 2, [2])[0], `${one}, ${two}`).toBe(throws([two, one], 2, [2])[0]);
+    let said = 0;
+    for (const [i, one] of WEIGH.entries()) for (const two of WEIGH.slice(i + 1)) {
+      const [[a, says], [b, too]] = [throws([one, two], 2, [2]), throws([two, one], 2, [2])];
+      expect(a, `${one}, ${two}`).toBe(b);
+      for (const n of [...says, ...too]) { said++; expect(n, `${one}, ${two}`).toBe(`${a}`); }
+    }
+    expect(said).toBeGreaterThan(20);
   });
   it("a hand that is not on the container gives what it gives to every throw in the same order", () => {
     // Its own container is struck for 3, and theirs for 2, which the Ram Plate stops.

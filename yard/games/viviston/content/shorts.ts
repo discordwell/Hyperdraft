@@ -9,7 +9,7 @@ import { PARTS } from "./cards.ts";
 /** `as` it is, and grown one way or both, where that is another thing to decide by. What is left out is said as before: both ways as the first of them. */
 type Short = string | { readonly as: string; readonly own?: string; readonly metal?: string; readonly both?: string };
 
-export const SHORTS: Readonly<Record<string, Short>> = {
+const SHORTS: Readonly<Record<string, Short>> = {
   afterYou: { as: "Held a turn, it stops a ship", own: "A large load stops a ship longer", metal: "Held a turn, it stops a ship" },
   badBlood: "Closing wounds hurts every ship",
   bagOfBolts: { as: "Grabs all in a bay, or all that drifts", metal: "Throws a whole bay at every ship" },

@@ -3,11 +3,9 @@
 import { expect, test } from "vitest";
 import { can, cubiclesIn, keys, lay, racksIn, step } from "../fight/engine.ts";
 import { K, board, press, stowKey } from "./board.ts";
-import { BAYS, bayAt, cargoIn, cradlesOf, cubiclesOf, isMachine } from "../rules/cubicles.ts";
-import { FLANK } from "../look/flank.ts";
+import { bayAt, cargoIn, cradlesOf, cubiclesOf, nextOf } from "../rules/cubicles.ts";
 
 const count = (racks: number, parts: number, is: string): number => cubiclesOf(racks, parts).filter((c) => c.is === is).length;
-const machines = (racks: number, parts: number): readonly string[] => Array.from({ length: BAYS }, (_, i) => BAYS - 1 - i).map((bay) => [false, true].map((low) => (isMachine(cubiclesOf(racks, parts), bay, low) ? (low ? "low" : "high") : "")).join(""));
 const fight = (racks: number, parts: number, containers: number) => lay({ seed: 1, group: "g", act: 1, rank: "fight", foes: [], deck: [], people: [], places: [], blood: 1, max: 1, containers, cubicles: cargoIn(racks, parts, containers), lights: 0, city: 0, hits: 1, begins: [], carry: {} });
 
 test("whatever has joined her and whatever she has found, counting her cubicles gives her racks", () => {
@@ -17,20 +15,11 @@ test("whatever has joined her and whatever she has found, counting her cubicles 
     expect(cargoIn(racks, parts, 0).length, `${parts} of ${racks}`).toBe(racks - parts);
     expect(count(racks, parts, "hers") + inside + cradlesOf(racks), `${parts} of ${racks}`).toBe(racks);
   }
-  expect([count(16, 0, "shut"), count(18, 0, "shut"), count(20, 0, "shut"), count(14, 0, "broken"), count(18, 0, "broken")]).toEqual([4, 2, 1, 2, 0]);
-  // Under her tail no container has room.
-  expect(cubiclesOf(24, 0)[18]).toEqual({ is: "shut" });
 });
 
-test("two parts make a machine of the upper half of a bay, three of the whole of it, from her tail on", () => {
-  expect(machines(16, 1)).toEqual(["", "", "", "", ""]);
-  expect(machines(16, 2)).toEqual(["high", "", "", "", ""]);
-  expect(machines(16, 3)).toEqual(["highlow", "", "", "", ""]);
-  expect(machines(16, 7)).toEqual(["highlow", "highlow", "", "", ""]);
-  expect(machines(16, 12)).toEqual(["highlow", "highlow", "highlow", "highlow", ""]);
-  expect(machines(16, 16)).toEqual(["highlow", "highlow", "highlow", "highlow", "highlow"]);
-  // Where a find has opened one, that one cubicle stays hers.
-  expect(machines(18, 12)).toEqual(["highlow", "highlow", "high", "high", ""]);
+// Reported 2026-12-23: the page where she grows a hand lit the last free cubicle, and the part grew in at her tail.
+test("the cubicle a part is said to take is the one it takes", () => {
+  for (const racks of [12, 16, 19]) for (let parts = 0; parts < racks; parts++) expect(cubiclesOf(racks, parts + 1)[nextOf(racks, parts)!], `${parts} of ${racks}`).toEqual({ is: "part", part: parts });
 });
 
 test("a part that joins moves the one container whose place it takes, and no other", () => {

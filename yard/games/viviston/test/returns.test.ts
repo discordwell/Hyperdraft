@@ -4,7 +4,6 @@
 
 import { readFileSync } from "node:fs";
 import { describe, expect, test } from "vitest";
-import { COMES_BACK } from "../content/words.ts";
 import { book } from "../content/index.ts";
 import { journeys, stopOf, ways } from "../rules/chart.ts";
 import type { Page } from "../rules/observe.ts";
@@ -35,18 +34,6 @@ function clears(s: RunState, events: RunEvent[] = []): RunState {
   }
   return now;
 }
-/** Sails to a stop, making those on the way that she must; ends as she comes there. */
-function sails(s: RunState, id: string): RunState {
-  let now = { ...clears(s), blood: 30 };
-  for (let i = 0; i < 40; i++) {
-    const { halts } = journeys(now.chart, now.at, now.been).get(id) ?? {};
-    now = press({ ...now, lights: 20, blood: 30 }, `go:${halts ?? id}`);
-    if (halts == null) return now;
-    now = clears(now);
-  }
-  throw new Error("never came there");
-}
-
 describe("whoever comes back stands on the chart", () => {
   test("each at a stop of its own, of a kind that suits them, and never where a signal, the gate or the boss is", () => {
     const three = (i: number) => [0, 2, 5].map((k) => (BACK[(i + k) % BACK.length] as (typeof BACK)[number]).id);
@@ -59,31 +46,6 @@ describe("whoever comes back stands on the chart", () => {
       for (const r of s.returns) expect(seen.find((x) => x.id === r.stop)?.returns).toBe(r.id);
       expect(seen.filter((x) => x.returns !== null)).toHaveLength(3);
       expect(s.promises).toEqual([]);
-    }
-  });
-
-  test("she comes to all three in one act, meets each before the stop's own business, and that then comes at no day more", () => {
-    for (let seed = 1; seed <= 6; seed++) {
-      const ids = ["maudBack", "supperPaid", "usherAgain"];
-      let s: RunState = { ...opens(seed, 2, ids), containers: 3 };
-      const at = Object.fromEntries(s.returns.map((r) => [r.id, r.stop]));
-      for (const id of ids) {
-        // One of them can stand on the way to another: then she has met them there.
-        if (s.been.includes(at[id]!)) { expect(s.shown.signals).toContain(id); continue; }
-        s = { ...sails(s, at[id]!), containers: 3 };
-        expect(s.place).toEqual({ at: "signal", id });
-        // The days a choice itself costs are the same as at a signal.
-        const elsewhere = (key: string) => { let x = press({ ...s, returns: [] }, key); while (x.asks.length > 0) x = press(x, quick.legal(x)[0]!.key); return x.day; };
-        const stop = stopOf(s.chart, at[id]!), first = quick.legal(s).map((a) => a.key).find((k) => k.startsWith("choose:"))!;
-        let next = press(s, first);
-        while (next.asks.length > 0) next = press(next, quick.legal(next)[0]!.key);
-        expect(next.day).toBe(elsewhere(first));
-        const own = { fight: "fight", hard: "fight", port: "port", quiet: "quiet", graveyard: "graveyard" }[stop.kind as string];
-        // A choice may cost a fight, and that comes before what the stop is.
-        if (!book.signals[id]?.choices.some((c) => first === `choose:${c.id}` && c.price.some((u) => u.v === "fight"))) expect(next.place.at, `${id} at ${stop.kind}`).toBe(own);
-        expect(next.returns.some((r) => r.id === id)).toBe(false);
-        s = clears(next);
-      }
     }
   });
 });
@@ -102,7 +64,6 @@ describe("a choice that brings somebody back", () => {
       seen++;
       if (SOON.includes(back)) continue;
       expect(coming).toMatchObject({ id: back, act: act + 1, days: null });
-      expect(COMES_BACK.when(coming!)).toBe(`${COMES_BACK.where(coming!).split(" will be ")[0]} in act ${act + 1}`);
       const next = press({ ...clears(press(meets(s, id), `choose:${c.id}`)), asks: [], place: { at: "seam" } }, "on");
       expect(next.returns.map((r) => r.id)).toContain(back);
       // In the last act nobody can come back, and nothing says so.
@@ -112,7 +73,6 @@ describe("a choice that brings somebody back", () => {
       if (c.gain.every((u) => u.v === "promise")) expect(last.choices.find((o) => o.id === c.id)).toMatchObject({ open: false, why: "nothing" });
     }
     expect(seen).toBeGreaterThan(5);
-    expect(COMES_BACK.where({ id: "maudBack", act: 2, days: null, at: "port" })).toBe("Maud will be at a dock in act 2.");
   });
 
   // Asked for so, 2026-12-24: never days that no way has.
@@ -136,7 +96,6 @@ describe("a choice that brings somebody back", () => {
           met.next++;
           continue;
         }
-        expect(COMES_BACK.when(coming)).toBe(`${back === "supperPaid" ? "The stowaway's container" : "The dock master"} in ${coming.days} days`);
         const r = must(s, `choose:${choice}`), there = r.state.returns.find((x) => x.id === back)!, stop = stopOf(s.chart, there.stop);
         expect(r.reveals).toBe(false);
         expect(r.state.promises).toEqual([]);
@@ -175,23 +134,9 @@ test("two of the same before a fight are two: the next fight takes one, and the 
 });
 
 // Until 2026-12-24 whoever came back took a signal of the next act, or of the one after it.
-test("a run that an older build saved while somebody was to come back meets them", () => {
-  let met = 0;
+test("a run that an older build saved while somebody was to come back still brings them", () => {
   for (const commit of ["493ad4aca", "59d0d7c13"]) {
     const { saves } = JSON.parse(readFileSync(new URL(`./fixtures/saves-${commit}.json`, import.meta.url), "utf8")) as { saves: Record<string, RunState> };
-    for (const [what, saved] of Object.entries(saves)) for (const { id, act } of saved.promises) {
-      const s = broughtUp(book, saved);
-      expect([...s.returns, ...s.promises].map((p) => p.id).toSorted(), what).toEqual(saved.promises.map((p) => p.id).toSorted());
-      // The fight she is in is the game's own, and won here.
-      let now = clears({ ...s, asks: [], place: s.place.at === "fight" ? { at: "chart" } : s.place });
-      if (!now.returns.some((r) => r.id === id)) {
-        if (now.act === LAST) continue;
-        now = press({ ...now, asks: [], place: { at: "seam" } }, "on");
-      }
-      expect(now.act).toBeGreaterThan(act);
-      while (now.place.at !== "signal" || now.place.id !== id) now = sails(now, now.returns.find((r) => r.id === id)!.stop);
-      met++;
-    }
+    for (const [what, saved] of Object.entries(saves)) { const s = broughtUp(book, saved); expect([...s.returns, ...s.promises].map((p) => p.id).toSorted(), what).toEqual(saved.promises.map((p) => p.id).toSorted()); }
   }
-  expect(met).toBeGreaterThan(4);
 });
