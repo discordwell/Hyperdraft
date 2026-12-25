@@ -4,7 +4,8 @@
 import { type CSSProperties, type RefObject, useEffect, useRef } from "react";
 import type { EnemyView } from "../../../packages/core/src/index.ts";
 import type { Fight } from "../content/limit.ts";
-import type { Placed } from "./stand.ts";
+import { type Placed, wholeBox } from "./stand.ts";
+import { INK } from "./skin.tsx";
 import { rests } from "./told.ts";
 
 type Door = NonNullable<Fight["doors"]>[number];
@@ -17,7 +18,7 @@ const DOORS = [0.383, 0.487, 0.605, 0.723] as const;
 const over = (f: Placed): CSSProperties => ({ position: "absolute", left: f.left, top: f.feet.y - f.height, width: f.width, height: f.height, pointerEvents: "none" });
 
 /** It is seen only while its figure stands as at rest: a window that leans over him would leave its chimneys behind in the air. */
-function useAtRest(f: Placed): RefObject<HTMLDivElement | null> {
+function useAtRest(f: Pick<Placed, "id">): RefObject<HTMLDivElement | null> {
   const me = useRef<HTMLDivElement>(null);
   useEffect(() => {
     let frame = requestAnimationFrame(function look() {
@@ -62,6 +63,49 @@ export function SquaresOn({ of, marked, open, f }: { readonly of: number; readon
       })}
       {open && <span className="display" style={{ position: "absolute", left: "49.500%", top: "50%", transform: "translate(-50%, -50%)", fontSize: f.height * 0.3, lineHeight: 1, color: "var(--game-snow)", WebkitTextStroke: `${f.height * 0.045}px var(--ink)`, paintOrder: "stroke" }}>×2</span>}
       {!open && marked === of && <span className="tip" style={{ position: "absolute", left: "49.500%", top: "50%", transform: "translate(-50%, -50%)", padding: "2px 8px", fontWeight: 700, whiteSpace: "nowrap" }}>Opens at the reset</span>}
+    </div>
+  );
+}
+
+/** The three strings on the house front: the mouths of their sockets from the plug on, as shares of the picture (lights.rest), and what the lamps in them are lit in. */
+const STRINGS: Readonly<Record<string, { readonly in: readonly (readonly [number, number])[]; readonly lit: string; readonly shine: string }>> = {
+  lights: { in: [[0.775, 0.543], [0.673, 0.562], [0.563, 0.572], [0.446, 0.568], [0.344, 0.552], [0.243, 0.524], [0.143, 0.469]], lit: INK.red, shine: INK.blush },
+  lights_green: { in: [[0.854, 0.565], [0.786, 0.612], [0.683, 0.642], [0.571, 0.661], [0.446, 0.668], [0.333, 0.658], [0.229, 0.627], [0.129, 0.581]], lit: INK.firLight, shine: INK.leaf },
+  lights_white: { in: [[0.798, 0.679], [0.694, 0.723], [0.576, 0.751], [0.446, 0.759], [0.323, 0.753], [0.216, 0.733], [0.113, 0.687]], lit: INK.shade, shine: INK.snow },
+};
+/** The point so far along a line, 0 to 1. */
+function along(runs: readonly (readonly [number, number])[], t: number): readonly [number, number] {
+  const k = Math.min(runs.length - 1.001, Math.max(0, t * (runs.length - 1))), i = Math.floor(k), [a, b] = [runs[i]!, runs[i + 1]!];
+  return [a[0] + (b[0] - a[0]) * (k - i), a[1] + (b[1] - a[1]) * (k - i)];
+}
+/** The lamps of the house front: as many red ones as will hit, and each string lit or out. `f`: the first string's place. */
+export function LampsOn({ strings, lamps, f }: { readonly strings: readonly EnemyView[]; readonly lamps: number; readonly f: Placed }) {
+  const me = useAtRest({ id: "whole-lights" }), box = wholeBox("lights", 0, f), size = box.h * 0.062;
+  return (
+    <div ref={me} data-region="lamps" aria-hidden="true" style={{ position: "absolute", left: box.x, top: box.y, width: box.w, height: box.h, pointerEvents: "none" }}>
+      {strings.flatMap((e) => {
+        const s = STRINGS[e.enemy], n = e.enemy === "lights" ? lamps : (s?.in.length ?? 0), on = e.traits?.some((t) => t.id === "dark") !== true;
+        return s === undefined ? [] : Array.from({ length: n }, (_, i) => {
+          // One in each socket from the plug on; more than there are sockets hang closer.
+          const [x, y] = n <= s.in.length ? s.in[i]! : along(s.in, i / (n - 1));
+          return (
+            <svg key={`${e.uid}-${i}`} width={size} height={size * 1.4} viewBox="0 0 20 28" style={{ position: "absolute", left: x * box.w - size / 2, top: y * box.h - size * 0.36 }} stroke={INK.ink} strokeWidth="2.600" strokeLinejoin="round">
+              <path d="M10 6C19 12 18 26 10 27C2 26 1 12 10 6Z" fill={on ? s.lit : INK.ink} {...(on ? {} : { stroke: INK.grey })} /><path d="M6 1H14V8H6Z" fill={INK.ink} />{on && <path d="M6.500 16C6.500 13 8 11.500 9 11" fill="none" stroke={s.shine} strokeWidth="3" strokeLinecap="round" />}
+            </svg>
+          );
+        });
+      })}
+    </div>
+  );
+}
+
+/** The lamps over the goods lift, as shares of its picture (deadline.rest): one for each floor, and the one it is at is on. */
+const FLOORS = { n: 7, from: 0.17, to: 0.83, y: 0.115 } as const;
+export function FloorOn({ floor, f }: { readonly floor: number; readonly f: Placed }) {
+  const me = useAtRest(f), size = f.height * 0.05;
+  return (
+    <div ref={me} data-region="floors" aria-hidden="true" style={over(f)}>
+      {Array.from({ length: FLOORS.n }, (_, i) => <span key={i} style={{ position: "absolute", left: `${(FLOORS.from + ((FLOORS.to - FLOORS.from) * i) / (FLOORS.n - 1)) * 100}%`, top: `${FLOORS.y * 100}%`, width: size, height: size, transform: "translate(-50%, -50%)", borderRadius: "50%", background: i + 1 === floor ? INK.snow : INK.redRoom, border: `${size > 10 ? 2.5 : 1.5}px solid ${i + 1 === floor ? INK.snow : INK.grey}` }} />)}
     </div>
   );
 }
