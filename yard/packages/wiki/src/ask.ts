@@ -89,7 +89,7 @@ export function moduleRules(game: Game, titles: Readonly<Record<string, string>>
 }
 
 /** A hash of the file's words, so a reader caching an answer knows the wiki changed (FNV-1a, 64 bits). */
-export function askBuild(s: string): string {
+function askBuild(s: string): string {
   let h = 0xcbf29ce484222325n;
   for (let i = 0; i < s.length; i++) {
     h ^= BigInt(s.charCodeAt(i));

@@ -4,8 +4,13 @@
 // recorded with the switch off is never sent, kept or not; and a kept run is told step by step by the build that played it.
 
 import { join } from "node:path";
+import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
-import type { GameClient, GameShape } from "../src/game.ts";
+import { StoreContext } from "../src/app/context.tsx";
+import { later } from "../src/app/later.ts";
+import type { Store } from "../src/app/store.ts";
+import type { GameClient, GameShape, KeptOwn } from "../src/game.ts";
+import { KeptRunPage } from "../src/kept/Kept.tsx";
 import type { CardLook, RelicLook, RunLook } from "../src/kept/look.ts";
 import { KEY, storageKey } from "../src/game.ts";
 import { SAVE_ROOM, Shelf, textOfRun } from "../src/kept/shelf.ts";
@@ -161,13 +166,17 @@ describe("a kept run's story", async () => {
       expect(s.act(of[Math.floor(r() * of.length)]!.key).ok).toBe(true);
     }
     expect(s.over()).toBe(true);
-    return { lost: !s.isWon(), text: textOfRun(s.recordLines()!), last: s.obs() };
+    const lines = s.recordLines()!;
+    return { lost: !s.isWon(), lines, text: textOfRun(lines), last: s.obs() };
   };
-  const { text, last } = [1, 2, 3, 4, 5, 6, 7, 8].map(run).find((r) => r.lost)!, story = told(text)!;
+  let lost = run(1);
+  for (let seed = 2; !lost.lost; seed++) lost = run(seed);
+  const { text, last, lines: played } = lost, story = told(text)!;
   const fights = (st: KeptStory): readonly FightTold[] => st.stops.flatMap((x) => x.parts.filter((p): p is FightTold => p.t === "fight"));
 
-  it("tells each fight with its turns and what it cost, what was offered and taken, and what the run ended with", () => {
+  it("tells each fight with its turns and what it cost, what was offered and taken, and what the run ended with, and is the same once it is stored", () => {
     expect(story.whole).toBe(true);
+    expect(storyOf(JSON.stringify(story))).toEqual(story);
     expect(fights(story).length).toBeGreaterThan(0);
     for (const f of fights(story)) {
       expect(f.foes.length).toBeGreaterThan(0);
@@ -184,8 +193,6 @@ describe("a kept run's story", async () => {
     expect(named.filter((c) => story.faces[c] === undefined)).toEqual([]);
     expect(story.end!.relics.filter((r) => story.relics[r] === undefined)).toEqual([]);
   });
-
-  it("is the same once it has been stored", () => expect(storyOf(JSON.stringify(story))).toEqual(story));
 
   it("goes as far as this build can step the run, and says that it stops there", () => {
     const torn = text.replace(/("t":"act","n":12,"key":")[^"]*/, "$1no-such-key");
@@ -222,17 +229,6 @@ describe("a kept run's story", async () => {
     expect(own.map((f) => f.took)).toEqual(all.map((f) => f.turns.at(-1)!.n));
   });
 
-  it("is told by the game itself where it has a telling of its own, which is stored with the rest and handed back to it", () => {
-    const own = { tells: (first: unknown) => { const keys: string[] = []; return { step: (key: string) => void keys.push(key), story: (last: unknown) => ({ keys, began: first !== null, ended: last !== null }) }; }, Page: () => null };
-    const steps = tellRun(template, readRunLog(text).log, null, own);
-    let at = steps.next();
-    while (at.done !== true) at = steps.next();
-    const by = at.value!.story, played = readRunLog(text).log.actions.map((x) => x.key);
-    expect(by).toMatchObject({ whole: true, stops: [], end: null, own: { began: true, ended: true } });
-    expect((by.own as { keys: string[] }).keys).toEqual(played);
-    expect(storyOf(JSON.stringify(by))).toEqual(by);
-  });
-
   // One game's lead, 2026-12-25: with several builds a day most long runs were begun on another than they ended on, and all that stood there was that they can't be told.
   it("has at least what the run's last page showed where none of its steps can be told, or not all of them", () => {
     const later: GameClient<GameShape> = { ...template, engine: { ...engine, contentHash: () => "another" } }, { log } = readRunLog(text);
@@ -258,5 +254,28 @@ describe("a kept run's story", async () => {
     const said = summed(later, { ...log, footer: { ...log.footer!, summary: summary as never } }, null);
     expect(said.end).toMatchObject({ hp: 0, gold: 12, relics: ["lamp"], deck: [{ card: "strike", n: 2 }, { card: "guard+", n: 1 }] });
     expect(fights(said)).toMatchObject([{ name: "The Alley", cost: 60, took: 4, result: "lost", turns: [] }]);
+  });
+
+  const own: KeptOwn = { tells: (first) => { let n = 0; return { step: () => void n++, story: (end) => ({ steps: n, began: first !== null, ended: end !== null }) }; }, Page: ({ story: of, won }) => <p data-own="">{JSON.stringify([of, won])}</p> };
+  /** The page of the run, told by `by` and laid on the shelf. */
+  const page = (game: GameClient<GameShape>, by: KeptOwn | null): string => {
+    const store = testStore({ game: game as never, storage: memoryStore() }).store as unknown as Store<GameShape>, steps = tellRun(game, readRunLog(text).log, null, by);
+    let at = steps.next();
+    while (at.done !== true) at = steps.next();
+    store.shelf.keep(played);
+    const { runId } = store.shelf.runs()[0]!;
+    store.shelf.tell(runId, at.value!.story);
+    return renderToStaticMarkup(<StoreContext.Provider value={store}><KeptRunPage runId={runId} room={{ w: 1600, h: 840 }} phone={false} /></StoreContext.Provider>);
+  };
+
+  it("is told and drawn by the game itself where it does that, once that part of its script is here, and the shell's where it draws none or the run was told before it did", async () => {
+    const part = later(() => Promise.resolve(own)), game = { ...template, kept: { own: part } };
+    expect(page(game, own)).toContain("Loading the run");
+    await part.want();
+    const html = page(game, own), steps = played.filter((l) => l.t === "act").length;
+    expect(html).toContain(`<p data-own="">${JSON.stringify([{ steps, began: true, ended: true }, false]).replaceAll('"', "&quot;")}</p>`);
+    expect([html.includes('data-control="kept-delete"'), html.includes("data-kept-fight")]).toEqual([true, false]);
+    expect(page(template, null)).toContain("data-kept-fight");
+    expect(page(game, null)).toBe(page(template, null));
   });
 });
