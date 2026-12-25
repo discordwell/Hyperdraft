@@ -26,7 +26,7 @@ const HERE = [["health", "hull"], ["in plain fights", "in short fights"], ["in h
 const said = (line: string): string => HERE.reduce((l, [theirs, ours]) => l.replaceAll(theirs, ours), line);
 
 /** A long fight against the last captains takes the quick player a second, and 64 deals of three lines took half a minute by themselves: so fewer deals, and fewer still where a fight takes ten turns. */
-const ASK = { more: 32, most: 600, few: 6 };
+const ASK = { deals: 12, more: 32, most: 600, few: 6 };
 
 export async function look(g: Ship, run: Run, typed: readonly string[]): Promise<string[]> {
   if (inFight(run) === null) throw new CannotError("look needs a fight on the screen");
@@ -117,9 +117,8 @@ function lastOnes(g: Ship, s: Run): readonly string[] {
 function roundOf(g: Ship, s: Run, knows: Exclude<Knows, "none">): readonly Spot[] {
   const last = g.table.ACTS.length - 1, { captains, fights } = ahead(g, s), as = knows === "all" ? "is" : "told", had = [...new Set(s.log.filter((x) => x.kind === "fight" && x.id !== undefined).map((x) => x.id!))].sort();
   const short = knows === "all" ? fights : had, times = { ...TIMES, ...(s.act === last && { boss: TIMES.boss + TIMES.ready, ready: 0 }) }, foe = (id: string, how: Foe["as"] = as): Foe => ({ id, as: how });
-  // Each kind spread over the round, so that half of it is a smaller one.
-  const spots = (role: Role, of: readonly Foe[]) => (of.length === 0 ? [] : Array.from({ length: times[role] }, (_, i) => ({ when: (i + 0.5) / times[role], role, of: of.map((_, k) => of[(i + k * times[role]) % of.length]!) })));
-  return [...spots("boss", [foe(s.chart.end)]), ...spots("hard", captains.map((id) => foe(id))), ...spots("plain", short.map((id) => foe(id, "is"))), ...spots("ready", knows === "all" ? lastOnes(g, s).map((id) => foe(id)) : [foe(s.chart.end, "bigger")])].sort((a, b) => a.when - b.when);
+  const spots = (role: Role, of: readonly Foe[]): Spot[] => (of.length === 0 ? [] : Array.from({ length: times[role] }, (_, i) => ({ role, of: of.map((_, k) => of[(i + k * times[role]) % of.length]!) })));
+  return [...spots("boss", [foe(s.chart.end)]), ...spots("hard", captains.map((id) => foe(id))), ...spots("plain", short.map((id) => foe(id, "is"))), ...spots("ready", knows === "all" ? lastOnes(g, s).map((id) => foe(id)) : [foe(s.chart.end, "bigger")])];
 }
 function foughtBy(g: Ship, s: Run, knows: Exclude<Knows, "none">, round: readonly Spot[]): string {
   const has = (role: Role): boolean => round.some((x) => x.role === role), name = (id: string): string => g.run.captain(id, s.left, s.lost).name, end = `${name(s.chart.end)} at the end of the act`;

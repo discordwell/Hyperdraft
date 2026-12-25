@@ -308,7 +308,8 @@ function* finding<S>(door: FightDoor<S>, s: S, o: Search): Looking<Outlook[]> {
 }
 /**
  * The best few ways to play this turn that the tool finds by itself, best first: the whole turns the game's own search thinks best, the quick
- * player's own (no key), and every key there is with the quick player going on from it. The best by its reckoning a turn later are looked at
+ * player's own (no key), and every key there is with the quick player going on from it. The best by its reckoning as the turn ends, or as somebody
+ * `swift` plays them on, are looked at
  * as in `lookAhead`, and of these the better half on twice as many deals, until three are left.
  */
 export function findLines<S>(door: FightDoor<S>, s: S, ask: Partial<Search> = {}): Outlook[] {

@@ -112,6 +112,8 @@ async function cmdLook(a: Args, g: Ship): Promise<void> {
   const { look } = await import("../src/ship/tools.ts"), lines = await look(g, kept.run, a.rest);
   out("Nothing has changed. Each line was played on the same deals of what the page hides, and on from there by quick, plain players on both sides, so trust how they compare and not the numbers alone. They are compared by hull; what else a win leaves stands under each. Hull in the middle of the deals (from the tenth lowest to the tenth highest of a hundred):");
   for (const l of lines) out(l);
+  // Of twenty recorded turns what a language model had played was better than its best six times, worse three times, and the same eleven times (2026-12-25).
+  if (a.rest.length === 0) out("These are the best it finds by itself, and a line you think out is often better: ask about yours as well.");
 }
 async function cmdWeigh(a: Args, g: Ship): Promise<void> {
   const { meta, kept } = load(g, a.dir), knows = withTools(meta), { weigh } = await import("../src/ship/tools.ts");
