@@ -26,7 +26,7 @@ FIT = 0.6
 SAME = {f"{w}.{p}": 1.4 for w in ("list", "basket", "chain") for p in ("rest", "blow", "hit")} | {"printer.blow": 1.42, "balancer.blow": 1.35, "turnstile.blow": 1.1, "pointer.blow": 1.45, "regression.blow": 1.5, "deadline.blow": 1.4, "meeting.blow": 1.2, "mock.blow": 1.2}
 
 # Whole places by their name in the client. The first desk painted stands for Ingrid's till hers comes; the small Krampus walks on the map.
-PLACES = {"ridge": "asks/key/ridge.webp", "cover": "cover/cover.webp"}
+PLACES = {"ridge": "asks/key/ridge.webp", "cover": "cover/cover.webp", "cover.phone": "cover/cover-phone.webp"}
 # The orders' names for two events that the rules call otherwise, and the places that are no event; every other place is the event of its name.
 EVENT = {"secret": "box", "drawer": "later"}
 def place(stem):
