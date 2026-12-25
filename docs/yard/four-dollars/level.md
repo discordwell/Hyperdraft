@@ -47,6 +47,17 @@ The strongest player should win 40 to 50 runs of 100 on Hard, one with a person'
 
 Soldier Dace has 210 health on Hard since 2026-12-24, 176 before: once he has been told, any symbol goes on him too, each worth 6 of it, and the 34 more are there so that he is no cheaper for it (`MEN` in `packages/content-noir/src/level.ts`).
 
+**Half your Block, 2026-12-25.** A deck that stops every blow stopped these two as well: played with care, six of thirteen strong boards paid Dace or the Bailiff 3 health or less. So on Hard each 2 of your Block stop 1 of their blows, and everybody else in the room meets it whole (`halfStopped` in `packages/content-noir/src/dsl.ts`). Dace's numbers are the ones above. At the Bailiff the rule stands in the place of the heavier blow: 22 with nothing in writing where it was 29, and 20 a turn and 8 more a tag where it was 24 and 10. The quick player, the same boards before and after, health lost:
+
+| Fight | Decks | Fights | Before | After | At 5 or less | Lost |
+| --- | --- | --- | --- | --- | --- | --- |
+| Soldier Dace | strong | 20 | 9.6 | 21.9 | 9, 2 | 0, 1 |
+| | middling | 14 | 11.5 | 20.7 | 3, 1 | 0, 1 |
+| The Bailiff Calls | strong | 18 | 30.4 | 38.3 | 4, 1 | 1, 3 |
+| | middling | 18 | 31.2 | 30.3 | 4, 4 | 2, 2 |
+
+Each board was dealt twice. Played with care on one deal, six strong boards paid Dace 7.3 and then 16.3, and seven paid the Bailiff 11.7 and then 14.6. The fights are no longer than they were.
+
 The County Recorder and Matron Pruce take symbols the same way since then, each worth 12 of their health, as everybody in Act 3 stands that much longer. So on Hard he has 2.1 times his printed health (1.6 before) and she twice hers (1.4): 303 to 425 and 260 to 364, by the day. At 12 a symbol and no more health both rooms were cheap (16.3 where Every Death in Harrow took 21.4 on the same ten boards).
 
 Ashworth's Mirrors, the Wire Chief, the Croupier, the Mayor's Special and Pruitt's court were raised too and moved by 4 health or less, up or down, on 4 to 8 boards each. The Special and the Croupier went up once more after that (his rake on black), and those two last steps have not been measured.
