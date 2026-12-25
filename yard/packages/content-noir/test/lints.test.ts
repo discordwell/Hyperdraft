@@ -585,10 +585,10 @@ describe("the standing constraint: no card or relic heals you by the turn inside
   });
 });
 
-describe("lint 3: no card has Drink above 2", () => {
+describe("lint 3: no card has Drink above 2, but a Habit, which is laid once a case", () => {
   it("every face of every card", () => {
     for (const c of Object.values(content.cards)) {
-      if (c.type === "junk") continue;
+      if (c.type === "junk" || c.type === "habit") continue;
       for (const f of [c.base, c.upgraded]) for (const op of opsIn(f.effect)) if (op.op === "drink") expect(op.n, c.name).toBeLessThanOrEqual(2);
     }
   });

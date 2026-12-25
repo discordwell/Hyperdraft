@@ -222,7 +222,17 @@ describe("Drunk and Disorderly: a miss hits the whole room", () => {
     expect(lost(play(G, hurt, 7, 1)).map((n, i) => n - (i === 0 ? 100 : 0))).toEqual([36, 36]);
   });
 
-  it("it is still a miss for whatever waits for one, and a second copy adds nothing", () => {
+  it("it pours for itself: sober, laid on the table, it brings the misses it wants; a Drink card in all things", () => {
+    for (const [up, relics, drunk] of [[false, [], 5], [true, [], 5], [false, ["hip_flask"], 0]] as const) {
+      const s = edit(begin(["drunk_and_disorderly", "jab", "duck", "duck", "duck", ...DUCKS], [...relics], "d_two"), (c) => { if (up) Object.assign(c.run.deck[cardUid(1)]!, { tier: 1 }); });
+      const laid = play(G, s, 1);
+      expect([enc(laid).player.drunk, card(laid, 2).miss]).toEqual([drunk, null]);
+    }
+    const full = withDrunk(begin(["drunk_and_disorderly", ...DUCKS], [], "d_two"), 10);
+    expect(legalActions(G, full).some((l) => l.action.t === "play" && l.action.card === 1)).toBe(false);
+  });
+
+  it("it is still a miss for whatever waits for one, and a second copy hits nobody again", () => {
     const s = drunkRoom(["jab", "drunk_and_disorderly", "duck", "duck"], [0], false, ["bootleggers_truck"]);
     expect(lost(play(G, play(G, s, 8), 7, 1))).toEqual(lost(play(G, s, 7, 1)));
     expect(Math.min(...lost(play(G, s, 7, 1)))).toBeGreaterThan(6);

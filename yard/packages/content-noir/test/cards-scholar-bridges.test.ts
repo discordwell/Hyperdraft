@@ -534,14 +534,30 @@ describe("Come On In", () => {
   it("brings the next wave in now and hits each of them and nobody else; who stands sits the enemy turn out", () => {
     const s = at(false);
     const printed = (up: boolean) => cardText({ game: G, combat: null }, G.content.cards[cardId("come_on_in")] as PlayableCardDef, up);
-    expect([printed(false), printed(true)]).toEqual(["The next wave comes in now. Deal 12 damage to each of them.", "The next wave comes in now. Deal 12 damage to each of them. Fill 1 for each of them."]);
+    expect([printed(false), printed(true)]).toEqual(["", " Fill 1 for each of them."].map((x) => `The next wave comes in now. With none left, the last one comes once more, once a case. Deal 12 damage to each of them.${x}`));
     const after = play(G, s, 1);
     expect(room(after)).toEqual([["post", 0, false], ["post", 12, true]]);
     expect(room(play(G, after, 2))).toEqual([["post", 0, false], ["post", 12, true], ["post", 12, true]]);
   });
 
+  it("says in the fight how many waves are left, and with none the last one comes once more, once a case", () => {
+    const deck = begin(["come_on_in", "come_on_in", "come_on_in", "come_on_in"], { case: "sb_door" });
+    const words: string[] = [];
+    let s = edit(deck, (c) => void (enc(c).player.energy = 4));
+    for (let uid = 1; uid <= 4; uid++) {
+      words.push(says(s)!.text.split(".")[0]!);
+      if (uid < 4) s = play(G, s, uid);
+    }
+    expect(words).toEqual(["The next of 2 waves comes in now", "The last wave comes in now", "The last wave comes in once more", "The next wave comes in now"]);
+    expect(room(s)).toEqual([["post", 0, false], ["post", 12, true], ["post", 12, true], ["post", 12, true]]);
+    expect(new Set(enc(s).enemies.map((e) => e.origin)).size).toBe(4);
+    expect(says(s)?.why).toBe("nobody is left to come in");
+    // The next case has its own.
+    expect(enc(at(false)).calledAgain).toBeUndefined();
+  });
+
   it("with nobody left who would come when called it cannot be played, and says why; it can still go on the case", () => {
-    const s = play(G, play(G, at(false), 1), 2);
+    const s = play(G, edit(play(G, at(false), 1), (c) => void (enc(c).calledAgain = true)), 2);
     const { legal } = observe(G, s);
     const plays = legal.filter((l) => l.action.t === "play" && l.action.card === 3);
     // The third wave comes on its own turn and hears nobody.
