@@ -8,7 +8,6 @@ import { hashId, pick } from "../../../packages/shell/src/art/seed.ts";
 import { type Picture, PICTURES } from "./painted.ts";
 import { DRAW } from "./skin.tsx";
 import { HIS, pictured, pictureOf } from "./stand.ts";
-import { REST_MS } from "./room.tsx";
 import { Theatre } from "./theatre.tsx";
 
 const svg = (w: number, h: number, body: string, box = `0 0 ${w} ${h}`): string => `<svg xmlns="http://www.w3.org/2000/svg" width="${Math.round(w)}" height="${Math.round(h)}" viewBox="${box}" preserveAspectRatio="xMidYMax meet">${body}</svg>`;
@@ -113,7 +112,7 @@ export const stage: StageTable = {
   // Asked for when it is needed: theatre.tsx leads back here (by the sounds and the table), and may be the first of the ring to load.
   get renderer() { return Theatre; },
   drawsFlat: true,
-  idleEvery: REST_MS,
+  idleEvery: 125,
   poses: (key) => ["idle", ...Object.keys(key === "hero" ? HIS : THEIRS).filter((p) => p !== "idle" && (p !== "gone" || key === "enemy/heisenbug") && posed(key, p) !== undefined)],
   // From pose to pose is a cut, as from one drawing to the next: nothing is ever half one and half another.
   looks: (key) => ({ hit: "flash", defeat: "ink", rigid: true, ...(key.includes("~") ? { floor: false as const, enters: "stands" as const } : {}) }),

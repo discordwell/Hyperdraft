@@ -26,6 +26,7 @@ import { Art } from "../../../packages/shell/src/ui/Art.tsx";
 import { ActionButton, UiButton } from "../../../packages/shell/src/ui/Button.tsx";
 import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
 import { BarItem } from "../../../packages/shell/src/ui/RunBar.tsx";
+import { waysBy } from "../../../packages/shell/src/ui/map-ways.ts";
 import { PLOT_LINE, mapLayout, marking, stopLine, stopSays, useStopPage } from "../../../packages/shell/src/ui/RunMap.tsx";
 import { reachedNow } from "../../../packages/shell/src/wiki/pages.ts";
 import { healsBetween } from "../../../packages/wiki/src/heals.ts";
@@ -526,16 +527,16 @@ export function ZineMap(props: ZineMapProps) {
   const tapped = (e: PointerEvent): void => {
     if (e.pointerType !== "mouse") setUp((e.target as Element).closest(`[${ATTR.stop}]`)?.getAttribute(ATTR.stop) ?? null);
   };
-  /** The stop pointed at, by the mouse or the keyboard; under a finger the one it has lifted. The ways that lead on from it are lit, and the rest of the map is pale meanwhile. */
+  /** The stop pointed at, by the mouse or the keyboard; under a finger the one it has lifted. The ways there are dashed as those she can go now, the ways on from it are lit, and the rest of the map is pale meanwhile (BRIEF 5.178, the owner, 2026-12-25). */
   const [over, setOver] = useState<string | null>(null), from = phone ? up : over;
-  const led = useMemo(() => (from === null ? null : leadsOn(map, from)), [map, from]);
+  const by = useMemo(() => (from === null ? null : waysBy(map, from)), [map, from]);
   // One she can't go to yet is down again as its words are shut. Regression (played by thumb, 2026-12-25): the stops she could go to stayed as pale as the rest.
   const looksAhead = up !== null && props.open[up] === undefined;
   useEffect(() => (looksAhead ? tips.subscribe(() => tips.get() === null && setUp(null)) : undefined), [looksAhead, up]);
   const stopUnder = (e: { readonly target: EventTarget }): string | null => { const it = (e.target as Element).closest?.(`[${ATTR.stop}], [${SIGN_OF}]`); return it?.getAttribute(ATTR.stop) ?? it?.getAttribute(SIGN_OF) ?? null; };
   const pointed = (e: PointerEvent): void => { if (!onlyLies(e)) setOver(stopUnder(e)); };
   const points = phone ? { onPointerUp: tapped } : { onPointerOver: pointed, onPointerMove: pointed, onPointerLeave: () => setOver(null), onFocus: (e: FocusEvent) => void ((e.target as Element).matches(":focus-visible") && setOver(stopUnder(e))), onBlur: () => setOver(null) };
-  const shadeOf = (id: string): Shade => (led === null ? {} : led.stops.has(id) || id === from ? { "data-led": "" } : { "data-pale": "" });
+  const shadeOf = (id: string): Shade => (by === null ? {} : by.on.has(id) || by.there.has(id) || id === from ? { "data-led": "" } : { "data-pale": "" });
   const held = heldAt(map);
   const glyphs = mapGlyphs();
   const hard = hardKinds();
@@ -591,15 +592,16 @@ export function ZineMap(props: ZineMapProps) {
           // In ink: solid in her colour behind her, in dashes where she can go now, dotted ahead, faint where it is shut; the
           // ways down the hole red, so no stop's own ways are lost among them. What of a road runs in the pocket is as light as that is dark.
           const look: Road = walked ? "walked" : behind ? "behind" : isHole(byId.get(b)) ? "down" : a === map.at && next.has(b) ? "open" : "ahead";
+          const goes = by?.road(a, b) ?? null, dashed = goes === "there" && look === "ahead" ? "open" : look;
           const under = geo.below === null || geo.orient !== "across" ? null : inPocket(p, q, geo.below.y);
           return (
-            <g key={`${a}>${b}`} {...(led === null ? {} : led.roads.has(`${a}>${b}`) || (a === map.at && b === from) ? { "data-led": "" } : { "data-pale": "" })}>
+            <g key={`${a}>${b}`} {...(by === null ? {} : goes !== null ? { "data-led": "" } : { "data-pale": "" })}>
               {onCourse(a, b) && !walked && !behind && <line data-course="" {...line} stroke={MAP.mark} strokeWidth={16 * unit} strokeLinecap="round" opacity={0.85} />}
               {walked && <line {...line} {...road("cased", unit)} />}
               {/* The last road crosses the dome, which is as dark as ink. */}
               {look === "open" && byId.get(b)?.kind === LAST_STOP && <line {...line} stroke={MAP.under} strokeWidth={10 * unit} opacity={0.6} />}
-              <line data-path={`${a}>${b}`} data-road={look} {...line} {...road(look, unit)} />
-              {under !== null && !walked && <line x1={under.p.x} y1={under.p.y} x2={under.q.x} y2={under.q.y} {...road(look, unit)} stroke={look === "down" ? POCKET.down : MAP.under} />}
+              <line data-path={`${a}>${b}`} data-road={look} {...(goes === null ? {} : { "data-lit": goes })} {...line} {...road(dashed, unit)} />
+              {under !== null && !walked && <line x1={under.p.x} y1={under.p.y} x2={under.q.x} y2={under.q.y} {...road(dashed, unit)} stroke={look === "down" ? POCKET.down : MAP.under} />}
             </g>
           );
         })}

@@ -56,7 +56,7 @@ export const EVENTS: readonly EventDef[] = [
   {
     id: "basket", name: "His Basket", says: "It stands alone on a roof, in the snow. He has gone to warm his hands for a minute. He is a goat from the hips down, which does nothing for cold hands.", leave: "Leave it", acts: [2],
     choices: [
-      { label: "Reach in", pays: [{ health: 6 }], gets: [{ own: "light", says: "the last one you walked past has their light again, and gives you what they would have given" }] },
+      { label: "Reach in", pays: [{ health: 6 }], gets: [{ own: "light", says: "the last developer you gave no present gets one after all, and you get their gift" }] },
       { label: "Put it on another roof", pays: [], gets: [{ own: "weaker", says: "he has to look for it: in the last house Krampus begins with a tenth less health" }] },
     ],
   },
@@ -64,7 +64,7 @@ export const EVENTS: readonly EventDef[] = [
     id: "socket", name: "One Socket, Two Plugs", says: "The plastic fir and an old server.", leave: "Leave both in", acts: [2],
     choices: [
       { label: "Pull out the tree", pays: [], gets: [{ relic: "dark" }] },
-      { label: "Pull out the server", pays: [], gets: [gift("it is quiet: 16 minutes back", { heal: 16 })] },
+      { label: "Pull out the server", pays: [], gets: [gift("it is quiet: 16 health back", { heal: 16 })] },
     ],
   },
   {

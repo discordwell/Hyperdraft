@@ -2,7 +2,7 @@
 // RunMap draws an act up or down, and seven rows of stops a finger's size do not stand down a phone held landscape. The
 // act's first row stands at the left, by the house, its last at the right; the stops of a row spread down its column.
 // Each open stop is the same control the desk's map draws (`stop-<id>`, its data-stop marks), so a press, a test and the
-// harness read it alike; a stop not open is a picture whose tap says what it is.
+// harness read it alike; a stop not open is a picture whose tap says what it is. The words of either have the control that marks it.
 
 import type { CSSProperties } from "react";
 import type { ActionKey, Rect } from "../../../../packages/shell/src/game.ts";
@@ -10,7 +10,7 @@ import type { MapFacts } from "../../../../packages/shell/src/page.ts";
 import { ActionButton } from "../../../../packages/shell/src/ui/Button.tsx";
 import { Glyph } from "../../../../packages/shell/src/ui/Glyph.tsx";
 import { useTip } from "../../../../packages/shell/src/ui/Tip.tsx";
-import { StopHead, StopReach, mapLayout, useCourse, type StopWho } from "../../../../packages/shell/src/ui/RunMap.tsx";
+import { StopHead, StopReach, mapLayout, marking, useCourse, type StopWho } from "../../../../packages/shell/src/ui/RunMap.tsx";
 import { usePointedStop, waysBy } from "../../../../packages/shell/src/ui/map-ways.ts";
 import { LAST_STOP } from "../../../../packages/core/src/index.ts";
 import type { AtBoss, AtNext, WalkEvent } from "../shape.tsx";
@@ -48,12 +48,12 @@ export function acrossCentres(map: MapFacts, box: Rect): { readonly stop: number
   return { stop: g.stop, under: g.under, at };
 }
 
-function StopMark(props: { readonly s: Stop; readonly state: RoomState; readonly word: string; readonly who: StopWho | undefined; readonly says: string | undefined; readonly k: ActionKey | undefined; readonly c: { readonly x: number; readonly y: number }; readonly size: number; readonly here: boolean; readonly fought: boolean; readonly reach: Rect | undefined; readonly badge: boolean; readonly cell: number; readonly out: boolean }) {
+function StopMark(props: { readonly s: Stop; readonly state: RoomState; readonly word: string; readonly who: StopWho | undefined; readonly says: string | undefined; readonly k: ActionKey | undefined; readonly c: { readonly x: number; readonly y: number }; readonly size: number; readonly here: boolean; readonly fought: boolean; readonly reach: Rect | undefined; readonly badge: boolean; readonly cell: number; readonly out: boolean; /** She has marked it; and what puts the mark on or takes it off, where a finger may. */ readonly marked: boolean; readonly mark: (() => void) | null }) {
   const { s } = props;
   // The ore a plain fight ahead pays, in its metal's ink.
   const pay = !props.badge || s.been !== undefined ? undefined : stopPays(s).map((p) => ({ glyph: "ore" as const, ink: p.metal === undefined ? undefined : metalInk(p.metal) }))[0];
-  const words = wayWords(s, props.word, props.says, props.fought);
-  const tip = useTip(words, { page: useWayPage(s, props.word, props.who), ...(props.k === undefined ? { acts: false, focusable: false } : {}) });
+  const marks = marking(props.marked, props.mark), said = wayWords(s, props.word, props.says, props.fought), words = { ...said, line: [said.line, marks.line].filter((x) => x !== "").join(" ") };
+  const tip = marks.on(useTip({ ...words, ...marks.words }, { page: useWayPage(s, props.word, props.who), ...(props.k === undefined ? { acts: false, focusable: false } : {}) }));
   const open = props.k !== undefined;
   const attrs: Record<string, string> = { "data-stop": s.id, "data-stop-kind": s.kind, "data-stop-been": s.been ?? (props.state === "next" ? "next" : "ahead"), ...(props.here ? { "aria-current": "location" } : {}) };
   const look: CSSProperties = {
@@ -105,7 +105,7 @@ function StopMark(props: { readonly s: Stop; readonly state: RoomState; readonly
  */
 export function PhoneMap(props: { readonly rock: Rock; readonly open: Readonly<Record<string, ActionKey>>; readonly tags?: boolean; readonly hero: string; readonly atBoss?: AtBoss | undefined; readonly atNext?: AtNext | undefined; /** The stop whose fight is not won (hillmap.tsx `foughtAt`). */ readonly fought?: string | undefined; readonly walk?: WalkEvent | null }) {
   const { map, open: lit, places, heads, room, form } = props.rock, { signs, rooms, size, beside } = places, cell = useHillCell(room.h, form);
-  const [over, points] = usePointedStop(), by = over === null ? null : waysBy(map, over), [course] = useCourse(map);
+  const [over, points] = usePointedStop(), by = over === null ? null : waysBy(map, over), [course, toggle] = useCourse(map);
   const goes = props.walk == null ? undefined : signs.get(props.walk.to);
   const who = mapWho(heads), states = roomStates(map, lit), here = map.at === null ? undefined : rooms.get(map.at), reach = reachOf(map, lit, heads, places);
   return (
@@ -114,7 +114,7 @@ export function PhoneMap(props: { readonly rock: Rock; readonly open: Readonly<R
       {map.stops.map((s) => {
         const at = signs.get(s.id);
         if (at === undefined) return null;
-        return <StopMark key={s.id} s={s} state={states.get(s.id)!} word={map.kinds[s.kind] ?? s.kind} who={who[s.id]} says={whoSaid(heads?.[s.id])} k={props.open[s.id]} c={at} size={size} here={map.at === s.id} fought={props.fought === s.id} reach={reach(s)} badge={props.tags !== true} cell={cell} out={outOf(map, by, s.id)} />;
+        return <StopMark key={s.id} s={s} state={states.get(s.id)!} word={map.kinds[s.kind] ?? s.kind} who={who[s.id]} says={whoSaid(heads?.[s.id])} k={props.open[s.id]} c={at} size={size} here={map.at === s.id} fought={props.fought === s.id} reach={reach(s)} badge={props.tags !== true} cell={cell} out={outOf(map, by, s.id)} marked={course.includes(s.id)} mark={form === "phone" && ["next", "ahead"].includes(states.get(s.id)!) ? () => toggle(s.id) : null} />;
       })}
       {props.tags === true && paysAhead(map).map((s) => {
         const at = signs.get(s.id);

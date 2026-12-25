@@ -3,6 +3,7 @@
 import { describe, expect, it } from "vitest";
 import type { Action, GameState, IntentView } from "../../../packages/core/src/index.ts";
 import { observe } from "../../../packages/core/src/index.ts";
+import { DEVELOPERS } from "../content/developers.ts";
 import { EVENTS } from "../content/events.ts";
 import { ahead, away, fightOf, nightOf } from "../content/limit.ts";
 import { END, OPEN, after, enc, game, hand, held, into, left, play } from "./fight.ts";
@@ -42,6 +43,13 @@ describe("whoever is sent", () => {
     const s = choose(play(into("clock", fill(5, "fan", "think", "check")), "fan"), "think");
     expect(observe(game, s).legal.some((l) => l.action.t === "chooseCard" && l.action.card === held(s, "check"))).toBe(true);
     expect(ahead(game, s)).toHaveLength(3);
+  });
+
+  // Regression (an agent's random fights, 25 December 2026): with a card that has no face sent away the page could not be drawn.
+  it("is never a card that cannot be played", () => {
+    const s = play(into("clock", fill(5, "fan", "warning", "check")), "fan"), may = observe(game, s).legal.flatMap((l) => (l.action.t === "chooseCard" ? [l.action.card as number] : []));
+    expect(may).toContain(held(s, "check"));
+    expect(may).not.toContain(held(s, "warning"));
   });
 });
 
@@ -105,11 +113,12 @@ it("a card that uses nothing now goes through the small door, whatever it uses o
 });
 
 describe("a hand", () => {
-  it("holds a card that stays as one of its five", () => {
+  it("holds a card that stays on top of its five", () => {
     const s = until(into("legacy", fill(15, "workaround")), "workaround"), next = after(s, END);
     expect(held(next, "workaround")).toBe(held(s, "workaround"));
-    expect(hand(next).length).toBe(hand(s).length);
-    expect(hand(after(s, OPEN)).length).toBe(hand(s).length);
+    const stays = hand(s).filter((c) => s.run.deck[c as never]!.card === ("workaround" as never)).length;
+    expect(hand(next).length).toBe(5 + stays);
+    expect(hand(after(s, OPEN)).length).toBe(5 + stays);
   });
 });
 
@@ -306,10 +315,45 @@ describe("a card of the second half", () => {
       const seen = JSON.stringify(observe(game, s).screen);
       for (const card of deck) {
         const deals = foe(s) - foe(play(s, card));
-        expect(`${card} ${seen.includes(`"text":"${card === "useit" ? `Use all that is left of your limit: 6 damage for each 1. Now ${deals}.` : `Deal ${deals} damage`}`)}`).toBe(`${card} true`);
+        expect(`${card} ${seen.includes(`"text":"${card === "useit" ? `Spend all your tokens. Deal ${deals} damage.` : `Deal ${deals} damage`}`)}`).toBe(`${card} true`);
       }
     }
   });
+
+  // Regression (the owner, 25 December 2026): a refunded present had given a whole limit and a new hand, and was there again.
+  it("a refunded present is paid for with the next reset, and is refused where that is not a whole one", () => {
+    const s = after(into("clock", ["refund", "refund", "fix", "fix", "fix"]), OPEN), sack = (x: GameState): number => fightOf(x)!.sack, back = play(s, "refund");
+    expect(sack(back)).toBe(sack(s) + 1);
+    expect(left(after(back, END, END, END))).toBe(0);
+    expect(() => play(after(into("krampus_list", ["refund", "fix", "fix", "fix", "fix"]), OPEN), "refund")).toThrow();
+  });
+
+  it("Opus is ready again by the clock and not with a present, and what can happen only once does not use it up", () => {
+    const deals = (s: GameState): number => health(s) - health(play(s, "refactor")), s = into("krampus_chain", ["refactor", "refactor", "shift", "fix", "fix"], ["opus"]), twice = deals(s);
+    expect(deals(after(play(s, "refactor"), OPEN))).toBe(twice / 2);
+    expect(deals(after(play(s, "refactor"), END, END, END))).toBe(twice);
+    expect(deals(play(s, "shift"))).toBe(twice);
+  });
+
+  it("Haiku is not used up by a card that something else has paid for", () => {
+    const s = into("krampus_list", ["fix", "fix", "check", "check", "check"], ["haiku", "fable"]), card = held(s, "fix")!, kept = after(s, { t: "mech", id: "limit", payload: `hold:${card}` } as never, END), had = left(kept);
+    expect(left(play(play(play(kept, "fix"), "check"), "check"))).toBe(had);
+  });
+
+  // Regression (players, 25 December 2026): paid down to 0 by a card, the limit called nobody, so Do Not Disturb never gave its Block.
+  it("Do Not Disturb gives its Block as a card takes the limit to 0", () => {
+    const s = play(play(into("krampus_list", ["dnd", "refactor", "fix", "fix", "fix"]), "dnd"), "refactor");
+    expect([left(s), enc(s).player.block]).toEqual([0, 12]);
+  });
+
+  it("works twice where 3 or more were paid for it, together or in parts, and not where it had become free", () => {
+    const deals = (s: GameState, card: string, how?: string): number => health(s) - health(play(s, card, how)), deck = ["memoize", "refactor", "scratch", "fix", "fix"];
+    const s = into("krampus_list", deck, ["opus"]), once = deals(into("krampus_list", deck), "refactor");
+    expect(deals(s, "refactor")).toBe(2 * once);
+    expect(deals(choose(play(s, "memoize"), "refactor"), "refactor")).toBe(once);
+    expect(deals(after(play(s, "scratch", "10"), END, END, END), "scratch", "2")).toBe(200);
+  });
+
 
   // Regression (an agent at the last house, 25 December 2026): worked twice, it put a present into the sack that nobody had opened.
   it("puts back what was opened, and nothing more", () => {
@@ -319,8 +363,9 @@ describe("a card of the second half", () => {
 
   it("is taken out of the discard pile once a turn", () => {
     const s = play(into("clock", fill(5, "cherry", "cherry", "check")), "check"), first = play(s, "cherry"), took = after(first, { t: "chooseCard", card: enc(first).piles.discard[0]! } as Action);
-    const again = play(play(took, "check"), "cherry");
-    expect(observe(game, again).legal.flatMap((l) => (l.action.t === "chooseCard" ? [again.run.deck[l.action.card]!.card] : []))).toEqual(["cherry"]);
+    const again = play(took, "check");
+    expect(enc(again).piles.discard.map((c) => again.run.deck[c]!.card)).toEqual(["check"]);
+    expect(observe(game, again).legal.some((l) => l.action.t === "play" && l.action.card === held(again, "cherry"))).toBe(false);
   });
 });
 
@@ -335,3 +380,6 @@ it("no thing has the name of the wiki's own list of them", () => {
   const { cards, relics, enemies } = game.content;
   expect([cards, relics, enemies].flatMap((things) => Object.keys(things)).filter((id) => id === "index")).toEqual([]);
 });
+
+// Regression (the harness, 25 December 2026): a note on a desk read "After each of {next}".
+it("a note on a desk has every blank filled in", () => expect(DEVELOPERS.map((d) => d.gets).filter((t) => /[{}|]/.test(t))).toEqual([]));
