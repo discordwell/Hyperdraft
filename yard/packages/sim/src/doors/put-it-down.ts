@@ -83,6 +83,10 @@ export const QUICK: Wide = { wide: 6, long: 6, rest: { wide: 4, long: 5 } };
 /** For the turns a look begins with, and for the rest of one of which two keys are given. */
 const BEST: Wide = { ...QUICK, wide: 12, long: 7 };
 const REST: Wide = { wide: 4, long: 5, rest: null };
+/** So many ways to get a throw ready are begun with in a look: with one, five turns of model players were not come upon that were better by the tool's own reckoning (2026-12-25). */
+const READY = 4;
+/** `v`: what the best throw from there comes to. */
+type Readied = { readonly keys: readonly Key[]; readonly s: Fight; readonly v: number };
 /** As one number each is 5 points of the game's own reckoning (fight/door.ts `value`). */
 const RUNG = 5;
 /** A fight that is won is above every other position, and one that is lost under them all. */
@@ -163,25 +167,27 @@ export function pidDoor({ door, foes: { KINDS, TRIPS, CAGE, TAKES }, page, turns
   const ended = (s: Fight): Fight => (door.over(s) === null ? door.forecast(s) : s);
 
   /**
-   * The keys that make the next throw better, one after the other, each time the one that makes it best. A search that asks after every key what the turn would come to
+   * The keys that make the next throw better, one after the other, each time the `wide` ways that make it best; all of them, the last ones last. A search that asks after every key what the turn would come to
    * drops them: a seat, a wax and a third key do nothing until somebody pulls (the turns of two model players it did not come upon, and thought better than all it had; 2026-12-25).
    */
-  function readied(s: Fight): { readonly keys: readonly Key[]; readonly s: Fight }[] {
-    const worth = (f: Fight): number => (door.over(f) === "won" ? WON + door.health(f).you : door.value(f)), pulls = (f: Fight): Act[] => door.legal(f).filter((a) => a.kind === "lift"), all: { keys: readonly Key[]; s: Fight }[] = [];
+  function readied(s: Fight, wide: number): Readied[] {
+    const worth = (f: Fight): number => (door.over(f) === "won" ? WON + door.health(f).you : door.value(f)), pulls = (f: Fight): Act[] => door.legal(f).filter((a) => a.kind === "lift"), all: Readied[] = [];
     /** The best of a deep pull and a middling one at each end. */
     const comesTo = (f: Fight): number => Math.max(...[0, 1].flatMap((e) => { const its = pulls(f).filter((a) => a.key.startsWith(`lift:${e}`)); return its.length === 0 ? [] : [its.at(-1)!, its[its.length >> 1]!]; }).map((a) => worth(ended(door.step(f, a).state))), -Infinity);
-    let at: { keys: readonly Key[]; s: Fight } = { keys: [], s }, had = comesTo(s);
-    for (;;) {
-      let best = null as typeof at | null;
-      for (const key of likely(at.s)) {
-        if (!key.startsWith("play:")) continue;
-        const { state, reveals } = door.step(at.s, actOf(key));
+    for (let at: readonly Readied[] = [{ keys: [], s, v: comesTo(s) }]; ; ) {
+      const next: Readied[] = [], known = new Set<string>();
+      for (const { keys, s: from, v: had } of at) for (const key of likely(from)) {
+        const now = [...keys, key], id = [...now].sort().join();
+        if (!key.startsWith("play:") || known.has(id)) continue;
+        known.add(id);
+        const { state, reveals } = door.step(from, actOf(key));
         if (reveals || door.over(state) !== null) continue;
         const v = comesTo(state);
-        if (v > had) best = { keys: [...at.keys, key], s: state }, had = v;
+        if (v > had) next.push({ keys: now, s: state, v });
       }
-      if (best === null) return all;
-      all.push((at = best));
+      if (next.length === 0) return all;
+      at = next.sort((a, b) => b.v - a.v).slice(0, wide);
+      all.push(...[...at].reverse());
     }
   }
   /** The turns he thinks best, the best first. */
@@ -189,7 +195,7 @@ export function pidDoor({ door, foes: { KINDS, TRIPS, CAGE, TAKES }, page, turns
     const its = thought(s, how).map((line) => ({ keys: keysOf(line), worth: line.worth })), { rest } = how;
     // By the lift it goes by a sum of weights and not by how hard one throws: with it he won 70 of 117 such fights and without 68, in two thirds of the time (2026-12-25).
     if (rest === null || s.lift !== null) return its;
-    const ready = among(s, () => readied(s)).at(-1);
+    const ready = among(s, () => readied(s, 1)).at(-1);
     if (ready === undefined) return its;
     return [...its, ...thought(ready.s, rest).map((line) => ({ keys: [...ready.keys, ...keysOf(line)], worth: line.worth }))].sort((a, b) => b.worth - a.worth);
   }
@@ -247,7 +253,7 @@ export function pidDoor({ door, foes: { KINDS, TRIPS, CAGE, TAKES }, page, turns
         }
       };
       add([], g, thinks(g, BEST), Math.ceil(few / 3));
-      for (const ready of among(g, () => readied(g))) add(ready.keys, ready.s, thinks(ready.s, REST), 2);
+      for (const ready of among(g, () => readied(g, READY))) add(ready.keys, ready.s, thinks(ready.s, REST), 2);
       // And what he drops too soon: every two keys are begun with once.
       const cards = (f: Fight): Key[] => likely(f).filter((key) => key.startsWith("play:"));
       for (const a of cards(g)) {
@@ -259,7 +265,10 @@ export function pidDoor({ door, foes: { KINDS, TRIPS, CAGE, TAKES }, page, turns
           else add([a, b], two.state, thinks(two.state, REST), 1);
         }
       }
-      return best;
+      // He likes to pull once more than is good for the rungs: each is begun without its last keys too, down to the first throw.
+      const all = new Map(best.map((line) => [line.join(), line] as const));
+      for (const line of best) for (let n = line.length - 2; n > line.findIndex((key) => key.startsWith("lift:")) && n > 0 && line.at(-1) === "end"; n--) { const less = [...line.slice(0, n), "end"]; if (!all.has(less.join())) all.set(less.join(), less); }
+      return [...all.values()];
     },
     worth: (s) => ((over) => (over === "won" ? WON + door.result(s).health : over === "lost" ? -WON : door.value(s) / RUNG))(door.over(s)),
     play: (s, key) => step(s, key).state,

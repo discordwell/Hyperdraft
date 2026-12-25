@@ -44,7 +44,7 @@ this kind: [GENRE.md](GENRE.md).
 | Harrow, Everybody Back In, Delve!, Last Train, Pelagic, Mothlight, Only Skating, Moult | `play:session --game ID` | yes |
 | Santa Claude | the same; no run played through it yet | to be tried |
 | HOLD FAST | `hold-session` | yes |
-| Put It Down | `put-it-down-session` | not yet |
+| Put It Down | `put-it-down-session` | yes |
 | PONDEROUS | `broadside-session` | not yet |
 | The Runt | being made | being made |
 

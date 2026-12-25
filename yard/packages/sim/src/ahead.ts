@@ -248,6 +248,8 @@ export type Search = Asked & {
   readonly first: number;
   /** What the best is told by where the look ends before the fight does: the price of a fight that did not end, or the quick player's own reckoning of the position. */
   readonly by: "price" | "worth";
+  /** Lines that are played on at first in any case, `few` or not: one that draws cards comes to one thing on the deal by which the others are put in order, and to another on the next. */
+  readonly sure?: readonly Line[];
 };
 export const SEARCH: Search = { ...ASKED, few: 8, first: 4, by: "price" };
 /** The look a program takes at every turn. */
@@ -272,7 +274,8 @@ function varied<T extends { readonly line: Line; readonly its?: readonly Track[]
 
 function* finding<S>(door: FightDoor<S>, s: S, o: Search): Looking<Outlook[]> {
   const deal = door.might(s, o.seed * 1000 + SAID), known = new Set<string>(), left: { readonly line: Line; readonly v: number; readonly did: () => string }[] = [];
-  const starts: readonly Line[] = [...(door.turns?.(s, o.seed, o.few) ?? []), [], ...(door.likely ?? door.legal)(deal).map((key) => [key])];
+  const sure = new Set((o.sure ?? []).map((line) => line.join())), isSure = (x: { readonly line: Line }): number => Number(sure.has(x.line.join()));
+  const starts: readonly Line[] = [...(o.sure ?? []), ...(door.turns?.(s, o.seed, o.few) ?? []), [], ...(door.likely ?? door.legal)(deal).map((key) => [key])];
   for (const { line, keys, id, v } of (yield starts.map((line) => ({ line, on: null }))) as readonly Begun[]) {
     let words: string | undefined;
     const did = (): string => {
@@ -285,7 +288,7 @@ function* finding<S>(door: FightDoor<S>, s: S, o: Search): Looking<Outlook[]> {
     known.add(id);
     left.push({ line, v, did });
   }
-  let few: Tried[] = varied(left.sort((a, b) => b.v - a.v), o.few).map(({ line }) => ({ line, its: [] }));
+  let few: Tried[] = varied(left.sort((a, b) => isSure(b) - isSure(a) || b.v - a.v), o.few).map(({ line }) => ({ line, its: [] }));
   for (let deals = Math.min(o.first, o.deals); ; deals = Math.min(o.deals, 2 * deals)) {
     few = yield* played(few, deals, o);
     if (deals >= o.deals) return yield* told(varied(few, 3), o);

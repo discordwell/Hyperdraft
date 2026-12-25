@@ -49,7 +49,12 @@ const threads = <T>(what: string, atATime: number, use: (work: Work<Job, Did>) =
 // The look.
 
 /** Ways to begin that are played on: many, for his own reckoning of them is poor, and a fight takes him a tenth of a second. By the lift it takes him up to half a second, and a look would take minutes. */
-const waysAt = (f: Dealt): Partial<Search> => (f.lift === null ? { few: 24, deals: 32 } : { few: 16, more: 48 });
+export const waysAt = (door: FightDoor<Dealt>, f: Dealt): Partial<Search> => ({ ...(f.lift === null ? { few: 24, deals: 32 } : { few: 16, more: 48 }), first: 8, sure: draws(door, f) });
+/** The keys that draw: after one of those not the same can be done on every deal. */
+function draws(door: FightDoor<Dealt>, f: Dealt): Line[] {
+  const deals = [1, 2, 3].map((n) => door.might(f, n));
+  return door.likely!(deals[0]!).filter((key) => key.startsWith("play:") && new Set(deals.map((s) => door.play(s, key)).map((s) => (door.over(s) === null ? door.legal(s).join() : ""))).size > 1).map((key) => [key]);
+}
 /** @yard/sim's words for a fight, in this game's: health is rungs, and nobody here is struck down. The heading of a line is what is typed back, and stays. */
 const inRungs = (line: string): string => (/^[A-Z] {2}/.test(line) ? line : (/^ {3}(as this turn ends|a turn later|\d+ turns later):/.test(line) ? line.replaceAll(/\bdown\b/g, "gone home") : line).replaceAll("the foes have less left where it is lost", "where it is lost, less was left to do").replaceAll("health", "rungs").replaceAll(/\b1 rungs\b/g, "1 rung"));
 
@@ -75,7 +80,7 @@ export async function looksAt(p: Pid, way: Way, typed: readonly string[], knows:
   const lines = typed.map(keysOf);
   const looks = await threads("put it down look", 2, (work) => {
     const hands: Hands = async (pieces, how) => (await work(pieces.map((piece): Job => ({ look: { at, heard, piece, how } })))) as Awaited<ReturnType<Hands>>;
-    return lines.length === 0 ? findLinesBy(door, at, hands, waysAt(at)) : lookAheadBy(door, at, lines, hands);
+    return lines.length === 0 ? findLinesBy(door, at, hands, waysAt(door, at)) : lookAheadBy(door, at, lines, hands);
   });
   return { door, at, looks, here };
 }
