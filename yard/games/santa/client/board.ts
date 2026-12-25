@@ -170,22 +170,24 @@ function build(map: MapFacts, act: number, { w, h }: Size, bar: number): Board {
   const put = (piece: Piece, x: number, v: number, s: number, flip: boolean, room: number, idle?: true): boolean => {
     const lot = { x, y: v, s, row: deep(v), piece, flip, ...(idle === undefined ? {} : { idle }) }, b = boxOf(lot);
     // Of what is seldom there are few, and never two alike side by side.
-    const like = idle === true ? [] : things.filter((t) => t.piece === piece);
-    if (like.length >= (FEW[Object.keys(TOWN[area]).find((n) => TOWN[area][n] === piece) ?? ""] ?? 99) || like.some((t) => Math.hypot(t.x - x, t.y - v) < (piece.foot > 150 && area !== "suburb" ? 60 : 105) * u) || !free(b, room)) return false;
+    const name = Object.keys(TOWN[area]).find((n) => TOWN[area][n] === piece) ?? "", like = idle === true ? [] : things.filter((t) => t.piece === piece);
+    if (like.length >= (FEW[name] ?? 99) || like.some((t) => Math.hypot(t.x - x, t.y - v) < (FEW[name] !== undefined ? 130 : 66) * u) || !free(b, room)) return false;
     things.push(lot); taken.push({ x: b.x + b.w * 0.06, y: b.y + b.h * 0.16, w: b.w * 0.88, h: b.h * 0.8 });
     return true;
   };
   // A yard: at each house something of its own, beside it or behind.
   const dice = (n: number, k: number): number => rnd(`${seed}about${n}`, k), idles = piecesOf(area, "low");
-  for (let n = 0, stood = 0; n < 500 && stood < 7; n++) { const [, piece] = idles[Math.floor(dice(n, 1) * idles.length)]!; if (put(piece, w * 0.06 + dice(n, 2) * w * 0.88, snow + 74 * u + dice(n, 3) * (h - snow - 74 * u), size(piece) * 0.8, dice(n, 4) < 0.5, 7 * u, true)) stood++; }
-  [...at.values()].forEach((l, n) => { for (const [k, side] of [[0, -1], [1, 1], [2, -1], [3, 1]] as const) { const name = ABOUT[area][Math.floor(dice(n, 30 + k) * ABOUT[area].length)]!, piece = TOWN[area][name]!, b = boxOf(l), s = THING * u * (0.72 + dice(n, 40 + k) * 0.16); put(piece, l.x + side * (b.w / 2 + (piece.w * s) / 2 - (k < 2 ? 4 : 24) * u), l.y - (k < 2 ? 2 : b.h * 0.3), s, dice(n, 50 + k) < 0.5, 1.5 * u); } });
-  for (let n = 0; n < 1400; n++) {
-    const name = ABOUT[area][Math.floor(dice(n, 5) ** 1.3 * ABOUT[area].length)]!, piece = TOWN[area][name]!;
+  for (let n = 0, stood = 0; n < 500 && stood < (few ? 2 : 7); n++) { const [, piece] = idles[Math.floor(dice(n, 1) * idles.length)]!; if (put(piece, w * 0.06 + dice(n, 2) * w * 0.88, snow + 74 * u + dice(n, 3) * (h - snow - 74 * u), size(piece) * 0.8, dice(n, 4) < 0.5, 7 * u, true)) stood++; }
+  if (!few) [...at.values()].forEach((l, n) => { for (const [k, side] of [[0, -1], [1, 1], [2, -1], [3, 1]] as const) { const name = ABOUT[area][Math.floor(dice(n, 30 + k) * ABOUT[area].length)]!, piece = TOWN[area][name]!, b = boxOf(l), s = THING * u * (0.72 + dice(n, 40 + k) * 0.16); put(piece, l.x + side * (b.w / 2 + (piece.w * s) / 2 - (k < 2 ? 4 : 24) * u), l.y - (k < 2 ? 2 : b.h * 0.3), s, dice(n, 50 + k) < 0.5, 1.5 * u); } });
+  // Past the city, on the way to the last house of all, there are only firs.
+  const about = few ? ["fir", "fir2"] : ABOUT[area];
+  for (let n = 0; n < (few ? 170 : 1400); n++) {
+    const name = about[Math.floor(dice(n, 5) ** 1.3 * about.length)]!, piece = TOWN[area][name]!;
     put(piece, dice(n, 6) * w, snow - 6 * u + dice(n, 7) * (h + 30 * u - snow), THING * u * (0.9 + dice(n, 8) * 0.2), dice(n, 9) < 0.5, u);
   }
   // And in the yards between the streets, where little room is, what is small.
   const step = 24 * u;
-  for (let n = 0, v = snow + step; v < h; v += step) for (let x = 40 * u; x < w - 40 * u; x += step) {
+  if (!few) for (let n = 0, v = snow + step; v < h; v += step) for (let x = 40 * u; x < w - 40 * u; x += step) {
     n++;
     const some = SMALL[area], piece = TOWN[area][some[Math.floor(dice(n, 60) * some.length)]!]!;
     if (dice(n, 61) < 0.75) put(piece, x + dice(n, 62) * step, v + dice(n, 63) * step, THING * u * (0.7 + dice(n, 64) * 0.16), dice(n, 65) < 0.5, u);
