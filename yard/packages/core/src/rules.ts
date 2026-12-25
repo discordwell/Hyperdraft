@@ -28,7 +28,8 @@ export interface EventLog {
    * come, for a preview, may leave it out.
    */
   retract?(event: GameEvent): void;
-  open(block: BlockKind, label: string): void;
+  /** `actor`: whose act it is, where that is not told by whose turn has come in the row (`EventBlock.actor`). */
+  open(block: BlockKind, label: string, actor?: EnemyUid): void;
   close(): void;
   /** The finished top-level blocks. Throws if a block is still open. */
   take(): EventBlock[];
