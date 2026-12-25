@@ -1,14 +1,14 @@
 {
- "commit": "6154b52ce455ee7d9f2cc023367976c74f25a500",
+ "commit": "46db5cc38c3e286ca2a4b066bcc815fa14c825aa",
  "art": "art-runs/yard-noir/final/B-frozen-pool",
  "note": "Early access, still being tuned",
  "yes": {
   "said": "I'd like you to try doubling the number of cards!",
   "at": "2026-12-21T11:04:12Z"
  },
- "moved": "2026-12-25T08:49:57Z",
+ "moved": "2026-12-25T09:22:09Z",
  "news": {
-  "said": "The cage says what it asks",
-  "at": "2026-12-25T08:49:57Z"
+  "said": "The last blow is the biggest",
+  "at": "2026-12-25T09:22:09Z"
  }
 }
