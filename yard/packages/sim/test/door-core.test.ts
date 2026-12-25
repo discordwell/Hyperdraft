@@ -78,9 +78,12 @@ describe("a deal", () => {
   // Core's own guess at what is hidden (publicSample) left a foe in the smoke or the dark where he truly stood. Found
   // 2026-12-25 in the door's own deal: a move he was made to do again showed through, and a move he opens on in some
   // fights (the Coat Rack's), or that his own rule makes of his order's (the Hall Miners before the King), never came.
-  it.each([["last-train", "a3_drovers"], ["delve", "delve_a1_mid_bear"], ["delve", "delve_fight_1"], ["delve", "delve_fight_20"], ["beast", "beast_a2_filing"], ["beast", "beast_coat_rack"], ["four-dollars", "big_sals_back_office"]])("%s, %s: hangs on the page and its number alone, and whoever hides his move may make any that the page allows", async (id, kase) => {
+  it.each([["last-train", "a3_drovers"], ["delve", "delve_a1_mid_bear"], ["delve", "delve_fight_1"], ["delve", "delve_fight_20"], ["beast", "beast_a2_quiet_room"], ["beast", "beast_crates"], ["four-dollars", "big_sals_back_office"]])("%s, %s: hangs on the page and its number alone, and whoever hides his move may make any that the page allows", async (id, kase) => {
     const at = await gameOf(id), { game, door } = at;
-    const s = until(at, opened(game, kase, 0), (x) => encOf(x).piles.unseen.length > 2 && twinOf(game, x) !== null)!;
+    // Which fourteen cards get there changes with the game's cards.
+    let s: GameState | null = null;
+    for (let from = 0; s === null && from < 12; from++) s = until(at, opened(game, kase, from), (x) => encOf(x).piles.unseen.length > 2 && twinOf(game, x) !== null);
+    if (s === null) throw new Error(`${kase}: nobody hides his move there`);
     const twin = twinOf(game, s)!;
     const deals = DEALS.map((n) => door.might(s, n));
     expect(DEALS.map((n) => door.might(twin, n))).toEqual(deals);
