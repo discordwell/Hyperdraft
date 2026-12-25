@@ -8,7 +8,7 @@ import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { PALETTE } from "./skin/palette.ts";
 
 /** The kept cards wait on the pile for the next hand (cage.put-back): what a card still draws this turn comes from under them. */
-export const DRAWN_FIRST = { title: "Drawn first", line: "Your next hand starts with this card." } as const;
+const DRAWN_FIRST = { title: "Drawn first", line: "Your next hand starts with this card." } as const;
 
 export const FIRST_DRAWN_CSS = `[data-drawn-first] { display: none; } [data-region="${SORT.region}"] .row:not(:has([${SORT.placeAttr}])) > .col:nth-child(1 of :not(:has([${SORT.outAttr}]))):not(:only-child) [data-drawn-first] { display: block; }`;
 

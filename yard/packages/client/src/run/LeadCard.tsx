@@ -61,16 +61,13 @@ export type LeadCardProps = {
   readonly style: CSSProperties;
 };
 
-/** The title's left padding when it is ringed (style.ts `.lead-title[data-pencil]`): the ring's left arc stands in it. */
-export const PENCIL_PAD = 10;
-
 /**
  * The red pencil's ring around a title box `w` by `h` px (its left padding included), in that box's pixels: over the
  * text's top, round the right, under its foot, up the left padding, and a tail that crosses the start above the
  * text. Drawn in pixels, not stretched, so no width brings it over a letter. Regression (2026-12-03,
  * VERIFY-client-b): stretched to a long title, the stroke crossed its first letter ("TWELVE").
  */
-export function pencilPath(w: number, h: number): string {
+function pencilPath(w: number, h: number): string {
   const x0 = -8;
   const x1 = w + 8;
   const y0 = -7;

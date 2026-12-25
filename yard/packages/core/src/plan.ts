@@ -30,6 +30,7 @@ import { answerOf, answeringCards, bribesLeft, bribingCards, earlyAnswerOf, earl
 import { secondOf } from "./engine/second.ts";
 import type { GameEvent } from "./events.ts";
 import { hisCards } from "./ops/playsYours.ts";
+import { attackNow } from "./ops/attack.ts";
 import { tradeOf } from "./ops/trade.ts";
 import type { ActorForecast, ComesIn, FoeThen, PlanUnknown, TurnForecast } from "./engine/forecast.ts";
 import { forecastTurn, intentAction } from "./engine/forecast.ts";
@@ -167,6 +168,8 @@ export type EndTurnPlan = {
   /** The hits on you as your turn ends, before any enemy comes to act (a module's own: the beast's Third Chair, ramming him as a door shuts), which `total` and `afterBlock` leave out. Absent when there are none. */
   readonly early?: { readonly total: number; readonly afterBlock: number };
   readonly unknown: readonly PlanUnknown[];
+  /** What is not known only adds to `lost`: "at least". Absent where nothing is unknown, and where it can come out lower too. */
+  readonly least?: true;
   /** The hand cards that stay in your hand (rule 19's exceptions: Pocket, endOfTurnKeep). */
   readonly kept: readonly CardUid[];
   /** Rules 13, 77: the HP your Bleeding takes as your next turn starts, after the enemy turn; Block does not stop it. */
@@ -185,6 +188,8 @@ export type EndTurnPlan = {
    * one number. Absent when nobody does, and where you fall first.
    */
   readonly trade?: { readonly foe: EnemyUid; readonly lost: number; readonly had: number; readonly gets: number };
+  /** Who comes in because the enemies' own turn leaves nobody standing (the last man climbs out of the ring), as a wave's tell says it. Absent when nobody does, and where that wave's own tell stands already. */
+  readonly tell?: TellView;
 };
 
 /** Every hit an end of turn brings you, and what gets past your Block: the ones that land as your turn ends (a car hitting something) and the ones that come after. */
@@ -211,11 +216,13 @@ export function intentView(now: EncSim, f: Move, after = false): IntentView | nu
   const { def, ctx } = intentAction(f.at, f.actor, f.intent);
   const { lands: parts, stopped } = landingAndStopped({ es: f.at, ctx, how: def.how ?? null, now, after }, def.effect);
   // A move of the turn after that counts what your next turn makes anew is told as it is written: its number now is not the one that lands.
-  const guess = parts.some((p) => p.part === "plays" || (p.part === "hit" && p.more !== undefined));
+  // One the module sizes (Rooke's question) has no such words: it is told as its least, and what your turn adds to it.
+  const [blow] = def.effect, adds = after && def.effect.length === 1 && blow!.op === "attack" ? attackNow(f.at, blow!, ctx).more : undefined;
+  const guess = adds === undefined && parts.some((p) => p.part === "plays" || (p.part === "hit" && p.more !== undefined));
   const own = f.actor.actor === "enemy" && enemyByUid(now, f.actor.uid) !== null ? mechIntentText(now, f.actor.uid) : null;
   // Hits counted up as you play are none yet, which is no move that does nothing: it says what each would be.
   const nothing = f.nothing === "noEffect" && parts.some((p) => p.part === "hit" && p.counting === true) ? null : f.nothing;
-  const text = own ?? actionText({ game: f.at.game, combat: nothing === null && !guess ? { es: f.at, ctx } : null }, def, f.actor.actor);
+  const text = own ?? `${actionText({ game: f.at.game, combat: nothing === null && !guess ? { es: f.at, ctx } : null }, def, f.actor.actor)}${adds === undefined ? "" : `, and ${adds}`}`;
   const held = nothing === "noEffect" ? heldBy(f.at, def.effect) : null;
   const second = secondView(now, f);
   // One rule for every place a move is shown: what stops it stands with it from the first moment.
@@ -395,7 +402,7 @@ function waveSlot(origin: string): { readonly wave: number; readonly slot: numbe
 }
 
 /** The actors of a forecast as the screen draws them, and what of them cannot be known. `es` is the state now. */
-export function planOf(es: EncSim, fc: TurnForecast): { readonly actors: readonly PlanActor[]; readonly unknown: readonly PlanUnknown[] } {
+export function planOf(es: EncSim, fc: TurnForecast): { readonly actors: readonly PlanActor[]; readonly unknown: readonly PlanUnknown[]; readonly least: boolean; readonly tell: TellView | null } {
   const kase = caseHere(es);
   const waiting = waitingSlots(
     kase,
@@ -427,7 +434,11 @@ export function planOf(es: EncSim, fc: TurnForecast): { readonly actors: readonl
     return { uid, arrival, intent: intentView(es, f, true), acts: false, justIn: true, unknown: f.unknown, hits: 0, pastBlock: 0, statuses: { ...e.statuses } };
   });
   const scene: PlanActor = { uid: null, arrival: null, intent: intentView(es, fc.scene), ...nextIn(fc.scene), acts: acts(fc.scene), justIn: false, unknown: false, hits: fc.scene.hits, pastBlock: fc.scene.pastBlock, statuses: null };
-  return { actors: [...board, ...arrivals, scene], unknown: fc.unknown };
+  // Moves come on top of the number; a card not seen or a thing found out can change it either way (Knock Three Times: the
+  // last knock may win the case), and so can a move that strikes his own. Regression (Smoked Glasses at Both Sides of the
+  // Street, 2026-12-25): the strikers closed the case among themselves before the truck came, and "At least −15" had stood there.
+  const least = fc.unknown.length > 0 && fc.unknown.every((u) => u.why === "hiddenIntents" && u.less !== true);
+  return { actors: [...board, ...arrivals, scene], unknown: fc.unknown, least, tell: fc.emptied === null ? null : tellView(es, fc.emptied.comes, fc.emptied.wave) };
 }
 
 /** "2 Yard Bulls and 1 Goon come in": who arrives, as the tell says it (rule 179). */
@@ -440,10 +451,10 @@ export function comeInText(arrivals: readonly ArrivalView[]): string {
  * Rule 179: the told wave's enemies (one wave a turn, rule 177), by type in the order they first come, and where they
  * come in: those fixed as its tell first showed (ruling 24), with rule 55's cap when it can cut them, read on the board
  * as it stands and as the enemy turn after ending your turn now leaves it (`comes`, the forecast's arrivals), and what
- * the wave does as it first comes in (ruling 27). Null when no wave is due next turn or it brings no one.
+ * the wave does as it first comes in (ruling 27). Null when no wave is due next turn or it brings no one. `wave`: another
+ * one the end of this turn brings in.
  */
-export function tellView(es: EncSim, comes: readonly ComesIn[]): TellView | null {
-  const wave = toldWave(es.enc);
+export function tellView(es: EncSim, comes: readonly ComesIn[], wave = toldWave(es.enc)): TellView | null {
   if (wave === null) return null;
   const slots = waveSlots(es, wave);
   if (slots.length === 0) return null;
@@ -554,10 +565,10 @@ export function endTurnPlan(game: Game, state: GameState, payload: string): EndT
       else if ((e.e === "cardMoved" && e.from === "unseen") || e.e === "shuffled") certain = false;
     },
   });
-  const { actors, unknown } = planOf(es, fc);
+  const { actors, unknown, least, tell } = planOf(es, fc);
   const last = trades.at(-1);
   const trade = last === undefined ? null : tradeOf(last);
-  return { lost: fc.lost, foes: fc.foes, ...(Object.keys(fc.struck).length === 0 ? {} : { struck: fc.struck }), falls: fc.falls, landing: { steps, ...(theirs.size === 0 ? {} : { theirs: [...theirs].map(([step, after]) => ({ step, after })) }), ...(fc.deeds.length === 0 ? {} : { deeds: fc.deeds }), ...(fc.asks.length === 0 ? {} : { asks: fc.asks }), own, filled, hunch, floor, floorPlaced: Math.min(floor, floorPlaced), lost: { symbols: inSymbolOrder(lostSymbols), wilds: lostWilds }, held, certain }, ...(fc.comesTo === null ? {} : { comesTo: fc.comesTo }), closes: fc.closes, ...(fc.closesThen ? { closesThen: true as const } : {}), actors, total: fc.hits, afterBlock: fc.pastBlock, ...((xs) => (xs.length === 0 ? {} : { fromHand: xs }))(fc.fromHand.filter((x) => x.hits > 0).map((x) => ({ card: x.card, hits: x.hits }))), ...(fc.taken === 0 ? {} : { taken: fc.taken }), ...(fc.gold === 0 ? {} : { gold: fc.gold }), ...(fc.early.hits === 0 ? {} : { early: { total: fc.early.hits, afterBlock: fc.early.pastBlock } }), unknown, kept: fc.kept, bleedNext: fc.bleedNext, meter: fc.meter, ...(mech.length === 0 ? {} : { mech }), ...(trade === null || fc.falls ? {} : { trade: { ...trade, lost: es.run.hp - trade.had } }) };
+  return { lost: fc.lost, foes: fc.foes, ...(Object.keys(fc.struck).length === 0 ? {} : { struck: fc.struck }), falls: fc.falls, landing: { steps, ...(theirs.size === 0 ? {} : { theirs: [...theirs].map(([step, after]) => ({ step, after })) }), ...(fc.deeds.length === 0 ? {} : { deeds: fc.deeds }), ...(fc.asks.length === 0 ? {} : { asks: fc.asks }), own, filled, hunch, floor, floorPlaced: Math.min(floor, floorPlaced), lost: { symbols: inSymbolOrder(lostSymbols), wilds: lostWilds }, held, certain }, ...(fc.comesTo === null ? {} : { comesTo: fc.comesTo }), closes: fc.closes, ...(fc.closesThen ? { closesThen: true as const } : {}), actors, total: fc.hits, afterBlock: fc.pastBlock, ...((xs) => (xs.length === 0 ? {} : { fromHand: xs }))(fc.fromHand.filter((x) => x.hits > 0).map((x) => ({ card: x.card, hits: x.hits }))), ...(fc.taken === 0 ? {} : { taken: fc.taken }), ...(fc.gold === 0 ? {} : { gold: fc.gold }), ...(fc.early.hits === 0 ? {} : { early: { total: fc.early.hits, afterBlock: fc.early.pastBlock } }), unknown, ...(least ? { least: true as const } : {}), kept: fc.kept, bleedNext: fc.bleedNext, meter: fc.meter, ...(mech.length === 0 ? {} : { mech }), ...(trade === null || fc.falls ? {} : { trade: { ...trade, lost: es.run.hp - trade.had } }), ...(tell === null ? {} : { tell }) };
 }
 
 /** One move of an enemy's pattern: what it is, its printed words, and what it does part by part (its glyphs). */

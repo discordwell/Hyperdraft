@@ -7,7 +7,9 @@
       "wins": {"won": 19, "of": 30},
       "flags": "--ahead 4,4,600",
       "tried": [
-        {"laid": "--ahead 4,4,600", "on": "strongest", "build": "c5669bca4490cc225a06b435695bb26f74a5c5b1", "pairs": 30, "own": 11, "with": 19, "points": 26.7, "interval": [8.0, 45.3], "p": 0.021}
+        {"laid": "--ahead 4,4,600", "on": "strongest", "build": "c5669bca4490cc225a06b435695bb26f74a5c5b1", "pairs": 30, "own": 11, "with": 19, "points": 26.7, "interval": [8.0, 45.3], "p": 0.021},
+        {"laid": "--ahead 4,4,300,8", "on": "strongest --bot p4 --draft trials", "build": "93da6247f6a47b0d2ea298be0775902c3b6e8d50", "pairs": 40, "own": 12, "with": 26, "points": 35.0, "interval": [18.7, 51.3], "p": 0.0005},
+        {"laid": "--max-steps 5000 --ahead 4,4,300,8", "on": "strongest --bot p4 --draft trials", "build": "93da6247f6a47b0d2ea298be0775902c3b6e8d50", "pairs": 40, "own": 12, "with": 23, "points": 27.5, "interval": [10.5, 44.5], "p": 0.007}
       ]
     },
     "delve": {
@@ -23,7 +25,9 @@
         {"laid": "--ahead 4,4,600", "on": "strongest --bot t2", "build": "9369f519a4f52b425549ee87bcaa20917bd91dfe", "pairs": 60, "own": 15, "with": 24, "points": 15.0, "interval": [3.8, 26.2], "p": 0.022},
         {"laid": "--ahead 4,4,600", "on": "strongest --bot t2 --max-steps 5000 --draft trials", "build": "d2778e9ff1fe4a7f01246e0b3489adf094d2abae", "pairs": 60, "own": 28, "with": 45, "points": 28.3, "interval": [15.2, 41.5], "p": 0.0002},
         {"laid": "--draft trials", "on": "strongest --bot t2 --ahead 4,4,600", "build": "8f10293604328be2b764119bfcc9eb43972c944d", "pairs": 60, "own": 33, "with": 46, "points": 21.7, "interval": [7.0, 36.3], "p": 0.011},
-        {"laid": "--route bold", "on": "strongest --bot t2", "build": "aaf9c40cb92844044a06134287c0ecb74ccc9bed", "pairs": 42, "own": 20, "with": 19, "points": -2.4, "interval": [-17.8, 13.1], "p": 1}
+        {"laid": "--route bold", "on": "strongest --bot t2", "build": "aaf9c40cb92844044a06134287c0ecb74ccc9bed", "pairs": 42, "own": 20, "with": 19, "points": -2.4, "interval": [-17.8, 13.1], "p": 1},
+        {"laid": "--draft raise", "on": "strongest --bot t2 --ahead 4,4,600 --draft trials", "build": "906d2c3dbd0c449c80a622c67e9f2a8de4f46eaf", "pairs": 40, "own": 9, "with": 15, "points": 15.0, "interval": [-1.3, 31.3], "p": 0.146},
+        {"laid": "--draft raise", "on": "strongest --bot t2 --ahead 4,4,600 --draft trials", "build": "906d2c3dbd0c449c80a622c67e9f2a8de4f46eaf", "pairs": 40, "own": 8, "with": 12, "points": 10.0, "interval": [-3.5, 23.5], "p": 0.289}
       ]
     },
     "four-dollars": {
@@ -93,7 +97,19 @@
         {"laid": "--draft deck", "on": "strongest --bot t2 --max-steps 5000", "build": "a4530e9e2134a2ca25c58a46f1836cfb8d3f49c0", "pairs": 60, "own": 27, "with": 36, "points": 15.0, "interval": [-1.5, 31.5], "p": 0.122},
         {"laid": "--ahead 4,4,600", "on": "strongest --bot t2 --max-steps 5000", "build": "97090fa6adb99e7cc35022e6d1e716af057dda85", "pairs": 30, "own": 19, "with": 25, "points": 20.0, "interval": [0.6, 39.4], "p": 0.109},
         {"laid": "--draft deck", "on": "strongest --bot t2 --max-steps 5000 --ahead 4,4,600", "build": "97090fa6adb99e7cc35022e6d1e716af057dda85", "pairs": 18, "own": 15, "with": 13, "points": -11.1, "interval": [-32.3, 10.1], "p": 0.625},
-        {"laid": "--route bold", "on": "strongest --bot t2 --max-steps 5000", "build": "8053f23db7f00d7a7bf789393f311389f07c06c4", "pairs": 30, "own": 20, "with": 28, "points": 26.7, "interval": [6.1, 47.2], "p": 0.039}
+        {"laid": "--route bold", "on": "strongest --bot t2 --max-steps 5000", "build": "8053f23db7f00d7a7bf789393f311389f07c06c4", "pairs": 30, "own": 20, "with": 28, "points": 26.7, "interval": [6.1, 47.2], "p": 0.039},
+        {"laid": "--ahead 4,4,600", "on": "strongest --bot t2 --max-steps 5000 --route bold", "build": "96d8616de26ba8fd10457bb6160c74ea89c23bda", "pairs": 40, "own": 12, "with": 19, "points": 17.5, "interval": [0.7, 34.3], "p": 0.092}
+      ]
+    },
+    "santa": {
+      "player": "strongest --bot p4 --max-steps 5000 --ahead 4,4,300,8",
+      "build": "48f75784381c37c6856b1630da25c54ad4d29037",
+      "wins": {"won": 27, "of": 40},
+      "laid": {"habits": "genre-rest-hard", "route": "bold", "turned": "never act:limit open until act 3; always act:limit desk:leave", "draft": "trials"},
+      "tried": [
+        {"laid": "--habits genre-rest-hard --route bold", "on": "strongest --bot p4 --max-steps 5000 --ahead 4,4,300,8", "build": "8238454a5cac832850b333213e0e91c4d4ff781e", "pairs": 40, "own": 0, "with": 6, "points": 15.0, "interval": [3.8, 26.2], "p": 0.031},
+        {"laid": "--draft trials", "on": "strongest --bot p4 --max-steps 5000 --ahead 4,4,300,8 --habits genre-rest-hard --route bold", "build": "8238454a5cac832850b333213e0e91c4d4ff781e", "pairs": 40, "own": 6, "with": 12, "points": 15.0, "interval": [3.8, 26.2], "p": 0.031},
+        {"laid": "--turned never act:limit open until act 3; always act:limit desk:leave", "on": "strongest --bot p4 --max-steps 5000 --ahead 4,4,300,8 --habits genre-rest-hard --route bold --draft trials", "build": "48f75784381c37c6856b1630da25c54ad4d29037", "pairs": 40, "own": 6, "with": 27, "points": 52.5, "interval": [35.3, 69.7], "p": 6e-06}
       ]
     }
   }

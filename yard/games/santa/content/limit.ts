@@ -17,6 +17,9 @@ import { PUTS, blow, clicks, dealt, dropLetters, fell, foes, foesDone, letters, 
 import { HAND, LIMIT, SACK, WINDOW, nightOf, now, set, turnNow, type Fight, type Night } from "./night.ts";
 import * as red from "./red.ts";
 import { WORTH } from "./relics.ts";
+import { roads } from "./roads.ts";
+import { presentsLeft } from "./signs.ts";
+import { tells, told } from "./tells.ts";
 import * as things from "./things.ts";
 
 // What the cards and the pages need of the rule, all from here.
@@ -26,8 +29,8 @@ export { away, comes, paying, type Away, type Pays } from "./deeds.ts";
 export { livesAt, livesHere } from "./houses.ts";
 export { presses } from "./red.ts";
 export { cardsMore, fullOf } from "./things.ts";
-export { clockAhead, eachHits, linksAhead, tonight } from "./krampus.ts";
-export { HAND, LIMIT, NAMED, SACK, TURNS, TURN_WORDS, WINDOW, fightOf, nightOf, turnNow, type Fight, type Night, type Turn } from "./night.ts";
+export { tonight } from "./krampus.ts";
+export { HAND, LIMIT, SACK, TURNS, WINDOW, fightOf, nightOf, turnNow, type Fight, type Night, type Turn } from "./night.ts";
 
 /** The limit is whole again: by the clock, less what was borrowed from it; or out of a present, which knows of no debt, and of which there may be `half`. */
 function whole(es: EncSim, by: "clock" | "present", half: number | null = null): void {
@@ -112,6 +115,7 @@ export const own: Mechanic<Fight, Night> = {
   ],
   init: (_, run) => ({ deeds: deeds.NO_DEEDS, left: WINDOW, fresh: true, resets: 0, sack: run?.sack ?? SACK, opened: 0, used: 0, owed: 0, again: [], kept: {}, done: [], more: 0 }),
   keepsEnergy: () => true,
+  observe: tells, narrate: told,
   hooks: {
     turnStart: tick,
     // The hand is dealt, with what it had more this once.
@@ -163,6 +167,8 @@ export const own: Mechanic<Fight, Night> = {
   },
   run: {
     init: () => ({ met: [], sack: SACK, gave: [], desk: null, been: [], before: [] }),
+    // In a fight the sack is the fight's own, and stands with its other lines.
+    carried: (_, r, fight) => (fight === undefined ? presentsLeft(r.sack).title : null),
     close: (es, s, r) => {
       const { map } = es.run, at = map === undefined ? null : stopAt(map), desk = at === null ? null : (livesAt(es.run, at.id)?.id ?? null);
       const been = desk === null ? r.been : [...r.been, desk], sack = s === null ? r.sack : s.sack + deeds.mended(es);
@@ -175,6 +181,7 @@ export const own: Mechanic<Fight, Night> = {
   },
   hub: {
     ...events,
+    owes: roads,
     menu: (game, run, r, at) => (r === null || (at !== undefined && at.screen !== "board") ? null : deskMenu(game, run, r)) ?? events.menu(game, run, r as never, at),
     apply: (sim, r, payload) => {
       if (!payload.startsWith("desk:")) return { ...r!, ...(events.apply(sim, r as never, payload) as Partial<Night>) };

@@ -1,19 +1,21 @@
 // What is heard, and when: a sound for everything the page asks one for, none where nothing is, and each as what makes it is seen.
 
-import { expect, it } from "vitest";
+import { expect, it, onTestFinished } from "vitest";
 import type { BlockKind, LogEntry } from "@yard/core";
 import { noir } from "@yard/content-noir";
 import { bedsFor } from "../../src/audio/beds.ts";
 import type { SoundCtx } from "../../src/audio/cues.ts";
-import { plainCtx, soundsFor } from "../../src/audio/cues.ts";
+import { soundsFor } from "../../src/audio/cues.ts";
+import { installHand } from "../../src/audio/hand.ts";
 import { LIMITS, VoicePolicy } from "../../src/audio/mixer.ts";
 import type { Page } from "../../src/audio/pages.ts";
 import { pageSounds } from "../../src/audio/pages.ts";
 import { PATCHES } from "../../src/audio/patches.ts";
 import { FALL_LANDS_MS } from "../../src/shared/theme/weight.ts";
+import { s1, uidOf } from "../encounter/helpers.ts";
 import { playRun } from "../shared/runs.ts";
 
-const ctx = (more: Partial<SoundCtx> = {}): SoundCtx => ({ ...plainCtx(noir.content), ...more });
+const ctx = (more: Partial<SoundCtx> = {}): SoundCtx => ({ within: [], actor: null, content: noir.content, card: null, how: () => null, kind: () => null, standing: 1, nth: 0, pairs: true, floor: "stone", screen: "encounter", ...more });
 
 // The look of 2026-12-05: a clock ticked at every turn's start, the sound of a timer. He wants no timer (BRIEF 5.4).
 it("every sound two runs ask for can be made, and a turn starts with none", () => {
@@ -51,4 +53,13 @@ it("it rains where it is seen to rain and nowhere else, and the shop is the pawn
   const office: Page = { screen: "board", hub: "office", lead: null, drawer: null, phase: null, picture: null, act: null, shop: false, ask: null, resting: false, picked: null, noes: 0, read: 0, session: 1, back: 0, outside: false }, looked: Page = { ...office, shop: true, ask: "fence" };
   expect(pageSounds(office, looked).map((h) => h.sound)).toEqual(["shop.bell"]);
   expect(pageSounds(looked, { ...looked, screen: "fence" }).map((h) => h.sound)).not.toContain("shop.bell");
+});
+
+// Regression (2026-12-03): a card laid to be spent, and one taken back, made no sound.
+it("a card laid to be spent is heard going in, and coming out", () => {
+  const { store } = s1(), heard: string[] = [], rye = uidOf(store, "Shot of Rye");
+  onTestFinished(installHand(store, { addEventListener() {}, removeEventListener() {} } as unknown as Document, (h) => heard.push(h.sound)));
+  store.stage(rye);
+  store.unstage(rye);
+  expect(heard).toEqual(["card.clip", "card.unclip"]);
 });

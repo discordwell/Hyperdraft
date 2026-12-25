@@ -158,8 +158,12 @@ export type PartsAt = {
 /** What your turn makes anew: the cards in your hand, what is on top of your deck, your energy, your Block and what you have played. */
 const ANEW: ReadonlySet<Count["count"]> = new Set<Count["count"]>(["held", "inHand", "pairedInHand", "topCost", "energy", "block", "playedThisTurn"]);
 
-/** What your turn may only add to: the cards of yours he has by then, which are one more only if you leave him one. Regression (a player at Fingers Farrow's, 2026-12-25): a card he had yet to take was in the number, and he hit for less. */
-const MORE: ReadonlySet<Count["count"]> = new Set<Count["count"]>(["taken"]);
+/**
+ * What your turn may only add to, but for a card that takes it off again: the cards of yours he has by then, which are one
+ * more only if you leave him one, and your Drunk, which is lower only if you sober up. Regression (a player at Fingers
+ * Farrow's, 2026-12-25): a card he had yet to take was in the number, and he hit for less.
+ */
+const MORE: ReadonlySet<Count["count"]> = new Set<Count["count"]>(["taken", "drunk"]);
 
 /** The parts of `effect` as they would come out at `at`, a move's each from the state the parts before it leave (rule 68). */
 export function partsOf(at: PartsAt, effect: Effect): PartView[] {
@@ -283,7 +287,7 @@ function partOf(at: PartsAt, said: Op): PartView | null {
           : landing(at, op.op === "attack" ? foeDeals(es, ctx.source, n) : n, hits, actor, isAttack(ctx.source, op.op), op.op === "attack" && op.counting === true);
       const by = at.after === true && typeof op.amount !== "number" && op.amount.per > 0 ? op.amount : null;
       const adds = by !== null && MORE.has(by.of.count);
-      const more = by === null || (!adds && !ANEW.has(by.of.count)) ? {} : { more: { least: lands(adds ? base : by.base).perHit, each: `${by.per} for each ${adds ? "more " : ""}${eachPhrase({ game: es.game, combat: null }, by.of)}` } };
+      const more = at.after === true && op.op === "attack" && op.more !== undefined ? { more: { least: lands(base).perHit, each: op.more } } : by === null || (!adds && !ANEW.has(by.of.count)) ? {} : { more: { least: lands(adds ? base : by.base).perHit, each: `${by.per} for each ${adds ? "more " : ""}${eachPhrase({ game: es.game, combat: null }, by.of)}` } };
       return { ...lands(base), ...flags, ...more };
     }
     case "gainBlock": {

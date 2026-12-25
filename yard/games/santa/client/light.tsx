@@ -68,9 +68,6 @@ export function Cost({ n, paid }: { readonly n: number | string | null; readonly
   );
 }
 
-/** Turns till the limit is whole again, this one counted, as words. */
-export const wholeIn = (turns: number): string => (turns <= 1 ? "next turn" : `in ${turns} turns`);
-
 /** The clock: three strokes, the full turn at the top, the middle and the dry one. What is gone of it is dark; the hand only ever goes on. */
 export function Clock({ turn, left, size }: { readonly turn: number; readonly left: number; readonly size: number }) {
   const gone = WINDOW - left, at = (deg: number, r: number): string => `${24 + r * Math.sin((deg * Math.PI) / 180)} ${24 - r * Math.cos((deg * Math.PI) / 180)}`, to = gone * 120;

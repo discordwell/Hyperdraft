@@ -49,6 +49,22 @@ In the test, seed by seed, 48 were won only by trials and 15 only by the own cho
 - **Told** is the same player told what each card is worth by the runs of `find-cards.ts`, a table made once for a build. It costs a run nothing, so try it first: on Last Train it did as well as trials. On Delve! its table held a pass better than nearly every card, and trials won twice as many.
 - What a choice costs: 9 to 14 trial fights, 5 to 12 processor seconds on a busy machine, about two thirds of a run's time. A run by trials also goes on longer, because it is lost later.
 
+## Which card is made better (`--draft raise`, 2026-12-25)
+
+Cards by trials as above; where one card is made better, it is the one that reads best in the deck (`src/genre.ts`), without a fight. The player's own way makes start cards better first: of all it had made better by the end of Delve!'s Act 1, one in twenty was a card it had picked. By `raise` it is one in four.
+
+Hard, Delve! 906d2c3db, `strongest --bot t2 --ahead 4,4,600`, the same seeds for both, each forty judged alone. In brackets the 95% interval of the difference, in 100.
+
+| Won | `--draft raise` | `--draft trials` | only raise, only trials |
+| --- | --- | --- | --- |
+| confirm 0 to 39 | 15 of 40 | 9 of 40 (-1 to 31) | 9 and 3 (p 0.15) |
+| confirm 40 to 79 | 12 of 40 | 8 of 40 (-4 to 24) | 6 and 2 (p 0.29) |
+
+- **It leans to a gain that neither forty proves, so no player takes it up by itself.** All eighty together would pass (27 against 17, p 0.041), but the second forty were played because the first fell short, and it was the third way tried here: that p is too good.
+- It wins 1.5 fights more a run (0.8 to 2.2), and loses 20 of 100 health a fight where trials alone lose 24. A run takes about a third longer, and goes further.
+- On the Beast 93da6247f it shows nothing: 7 of 20 against 7.
+- **Weighing every such question by fights** (`--draft weigh`: cards, cards made better, shops) won no more: Delve! 4 of 20 against 5, the Beast 9 of 20 against 7, for seven and two and a half times the seconds.
+
 ## A deck chosen from a collection (`--draft deck`, 2026-12-23)
 
 The same command with `--draft deck` lays `src/deck-trials.ts` on the player. It is for a game that keeps some of the cards a run owns out of its fights, and plays an ordinary deck too. What it does beyond the trials above:

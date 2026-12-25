@@ -7,6 +7,7 @@ import type { EventChoice, EventCost, EventGain } from "../../../packages/mechan
 import { EVENTS } from "../content/events.ts";
 import { game } from "../content/index.ts";
 import { SACK } from "../content/night.ts";
+import { OFFICE } from "../content/stops.ts";
 
 const { economy: eco, cards, relics, map, acts } = game.content;
 const pays = (tier: "normal" | "elite"): string => { const { lo, hi } = goldRange(eco, tier); return `${lo} to ${hi} cookies`; };
@@ -30,7 +31,7 @@ const boss = heals(eco.bossHealMissing.regular) > 0 ? `${eco.bossHealMissing.reg
 export const stops: readonly StopEntry[] = [
   { id: "fight", name: word("fight"), pic: "glyph:hit", line: "Something stands in the way, and behind it somebody is asleep at a desk.", text: [`It pays ${pays("normal")} and one of three cards. Then you can leave a [[t:present|present]] for whoever sleeps there.`, "Point at the house on the map: it says who that is and what you would get."], asks: ["fight", "house", "chimney"] },
   { id: "hard", name: word("hard"), pic: "glyph:elite", line: "Something worse stands in the way, and there is a drawer to open behind it.", text: [`It pays ${pays("elite")}, one of three cards that are rarer, and an artifact out of the drawer. Somebody sleeps here as well.`], asks: ["elite", "hard fight"] },
-  { id: "rest", name: word("rest"), pic: "glyph:rest", line: "It is an hour earlier on the other side. One of two things, not both.", text: [`Go on, and ${heals(eco.restHeal)} [[t:minutes|minutes]] of the night come back.`, `Or stay a moment and improve ${eco.studyUpgrades === 1 ? "a card" : `${eco.studyUpgrades} cards`}.`], asks: ["rest", "heal", "campfire", "upgrade a card", "improve"] },
+  { id: "rest", name: word("rest"), pic: "glyph:rest", line: "The light is on and nobody is in. One of two things, not both.", text: [`${OFFICE.rest}: ${heals(eco.restHeal)} [[t:minutes|minutes]] of the night.`, `Or ${OFFICE.study[0]!.toLowerCase()}${OFFICE.study.slice(1)}: improve ${eco.studyUpgrades === 1 ? "a card" : `${eco.studyUpgrades} cards`}.`], asks: ["rest", "heal", "campfire", "upgrade a card", "improve"] },
   { id: "shop", name: word("shop"), pic: "glyph:gold", line: "It takes cookies and nothing else.", text: [`${eco.fence.cards} cards: ${eco.cardPrice.common}, ${eco.cardPrice.uncommon} or ${eco.cardPrice.rare} cookies by how rare they are, one of them at half price.`, `The flap at the bottom takes a card out of your deck for ${eco.removal.base} cookies, and ${eco.removal.step} more each time after that.`], asks: ["shop", "store", "buy", "sell", "remove a card", "take a card out"] },
   { id: "event", name: word("event"), pic: "glyph:event", line: "It stands open. Nobody to fight, and something to choose.", asks: ["event", "unknown", "question mark"] },
   { id: "boss", name: "The last house", pic: "glyph:last", line: "The act's hardest fight. The map shows from the first step who waits there.", text: [`Afterwards ${boss}, the sack holds ${SACK} presents again, and one more reindeer goes in front.`, `A night has ${acts.length - 1} acts, and after them one house more. Whoever got a present from you comes to it.`], asks: ["boss", "last fight", "end of the act"] },

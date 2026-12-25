@@ -32,7 +32,7 @@ export const cardPicture = (card: string): string | null => (drawnPicture(pictur
  * Regression (the hand at 1280 by 720, 2026-12-22): sixteen cards with many words, Cage Match and Double Dare among them,
  * showed 13 px of his chin. The shell keeps the window's height, since the words are fitted against it.
  */
-export function bareFrom(w: number, h: number): string {
+function bareFrom(w: number, h: number): string {
   const pad = w < NARROW_UNDER ? 5 : 7;
   return BARE + ART_STEPS.findIndex((_, k) => windowHeight(w - 2 * pad, h, pad, k) < GLYPH_WINDOW);
 }

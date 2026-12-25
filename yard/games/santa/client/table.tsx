@@ -9,8 +9,8 @@ import type { CardFace, DesignBox, FigureId, Intent, IntentChip, PlateModel, Poi
 import type { HandLay } from "../../../packages/shell/src/ui/hand/lay.ts";
 import type { MarkRule } from "../../../packages/shell/src/ui/hand/marks.ts";
 import { marksOf } from "../../../packages/shell/src/ui/hand/marks.ts";
-import { NOTHING } from "../content/foe.ts";
 import { game } from "../content/index.ts";
+import { comersOf, moveSaid, neverSaid, partsShown } from "../content/signs.ts";
 import { art } from "./art.tsx";
 import type { Count } from "./engine.tsx";
 import { glyphs, markOf, wordGlyph } from "./glyphs.tsx";
@@ -175,11 +175,6 @@ export const countChips = (counts: readonly Count[], foe: number): StatusChip[] 
 const markChips = (e: EnemyView): StatusChip[] => (e.traits ?? []).flatMap((t) => { const m = markOf(t); return m === null ? [] : [{ glyph: m.glyph, n: m.n ?? 1, title: t.name, tip: t.says, ...(m.n === null ? { shown: "none" as const } : {}) }]; });
 const alwaysOf = (e: EnemyView): string => (e.traits ?? []).filter((t) => markOf(t) === null).map((t) => ` ${t.name}: ${t.says}`).join("");
 
-/** What a part says of which nothing comes now, with what joins it to the rest. */
-const BARE = new RegExp(`(,? and |, )${NOTHING}`);
-/** A foe's move in words. The engine writes a bare hit as the sign shows it ("Fails 13", "Snaps 4x5"). */
-export const moveSaid = (i: IntentView): string => (i.parts.length === 0 ? "nothing" : i.parts.length === 1 && (i.parts[0]!.part === "call" || i.parts[0]!.part === "arrives") ? comersOf(i.parts[0]!.arrivals) : i.text.replace(BARE, "").replace(/ (\d+)(?:x(\d+))?$/, (_, n: string, times?: string) => (times === undefined ? `: ${n} damage` : `: ${times} hits of ${n}`)));
-
 /** A status's name for a tooltip. */
 const statusName = (id: string): string => (game.statuses ?? []).find((d) => d.id === id)?.name ?? id;
 
@@ -188,11 +183,6 @@ export const outOfReach = (e: EnemyView, all: readonly EnemyView[], hidden: read
   e.enemy === "basket" ? "Shut till next turn"
     : hidden.includes(e.uid) ? "Gone till next turn"
       : e.enemy !== "cookie" && all.some((o) => o.enemy === "cookie") ? "Behind the banner" : undefined;
-
-/** Who comes in: "One more Shoot". */
-const comersOf = (all: readonly { readonly name: string; readonly count: number }[]): string => all.map((a, i) => `${a.count === 1 ? (i === 0 ? "One" : "one") : a.count} more ${a.name}`).join(", ");
-/** The parts of a move something comes of now: one for whoever stands beside it is left out while nobody does. */
-export const partsShown = (i: IntentView): readonly PartView[] => i.parts.filter((p) => !(p.part === "mech" && p.text === NOTHING));
 
 /** One part of an intent as a chip, with its own words: the action's name and what this part does, never the others'. */
 function chipOf(p: PartView, i: IntentView): IntentChip {
@@ -229,12 +219,16 @@ function chipOf(p: PartView, i: IntentView): IntentChip {
 /**
  * An enemy's intent as chips, each with its own part's words as its tooltip (the X5 check, 2026-12-08: every chip said
  * the whole intent, "HIT / Brace: 3 damage and gains 4 Block" over the Block chip too); the unread stamp when intents
- * are hidden.
+ * are hidden. No sign has a 0 for its number: one that does not get to its move has the sign of that, and a blow that counts up to
+ * none yet is faint and says what it counts. Regression (test players, 25 December 2026): a Meeting about to leave hit for 0.
  */
 export function intentOf(i: IntentView | null, hidden: boolean, also?: IntentView): Intent | null {
   if (hidden) return { chips: [], unread: true };
   if (i === null) return null;
-  return { chips: [i, ...(also === undefined ? [] : [also])].flatMap((x) => partsShown(x).map((p) => chipOf(p, x))), unread: false };
+  const never = neverSaid(i);
+  if (never !== null) return { chips: [{ glyph: "gone", n: null, times: 1, tip: `${never}.` }], unread: false };
+  const asItStands = (c: IntentChip, x: IntentView): IntentChip => (x.nothing === "noEffect" && c.n === 0 ? { ...c, n: null, times: 1, idle: true, tip: `${x.text}. As it stands, none.` } : c);
+  return { chips: [i, ...(also === undefined ? [] : [also])].flatMap((x) => partsShown(x).map((p) => asItStands(chipOf(p, x), x))), unread: false };
 }
 
 /** The presented numbers of a figure, else the observation's. */
@@ -255,7 +249,7 @@ export function heroPlate(o: Observation, enc: EncounterView, v: Presented | nul
 export function enemyPlate(e: EnemyView, v: Presented | null, hidden: boolean, counts: readonly Count[] = [], also?: IntentView): PlateModel {
   const p = v?.enemies.find((x) => x.uid === e.uid);
   const hp = p?.hp ?? e.hp;
-  const next = e.intent === null ? "" : hidden ? " Its next move is hidden." : ` Next, ${moveSaid(e.intent)}${also === undefined ? "" : `, then ${moveSaid(also)}`}.`;
+  const next = e.intent === null ? "" : hidden ? " Its next move is hidden." : neverSaid(e.intent) !== null ? ` ${neverSaid(e.intent)}.` : ` Next, ${moveSaid(e.intent)}${also === undefined ? "" : `, then ${moveSaid(also)}`}.`;
   return { figure: enemyId(e.uid), page: `e:${e.enemy}`, hp, maxHp: e.maxHp, block: p?.block ?? e.block, owner: "enemy", statuses: [...statusChips(p?.statuses ?? e.statuses), ...markChips(e), ...countChips(counts, e.uid)], intent: intentOf(e.intent, hidden, also), tip: `Health ${hp} of ${e.maxHp}.${next}${alwaysOf(e)}` };
 }
 

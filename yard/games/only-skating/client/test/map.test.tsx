@@ -9,6 +9,7 @@ import { aheadOf } from "../../../../packages/shell/gfx/page-reads.ts";
 import { ATTR } from "../../../../packages/shell/src/page.ts";
 import { ENTRIES } from "../../../../packages/shell/src/wiki/entries.ts";
 import { forgetPages, reachAct, setFramed, setGameTerms } from "../../../../packages/shell/src/wiki/pages.ts";
+import type { Knot } from "../../../../packages/shell/test/mounted.ts";
 import { entriesFrom } from "../../../../packages/wiki/bin/entries.ts";
 import { buildEntries } from "../../../../packages/wiki/src/build-entries.ts";
 import type { Entries } from "../../../../packages/wiki/src/entries.ts";
@@ -22,7 +23,7 @@ import type { ZineMapProps } from "../grid.tsx";
 import { ZineMap, layerOf, leadsOn } from "../grid.tsx";
 import client from "../index.tsx";
 import { bossFoe, caseAt } from "../stop-figure.tsx";
-import { FORMS, boxAt, frame, live, markup, storeAt } from "./page.tsx";
+import { FORMS, boxAt, frame, live, markup, stands, storeAt, within } from "./page.tsx";
 
 type Facts = ZineMapProps["map"];
 const mapOf = (s: GameState): Facts => layerOf(storeAt(s).getSnapshot().model).map!;
@@ -141,4 +142,29 @@ it.each(FORMS)("what a place has left on a fight ahead stands on whom it touches
   const left = (of: object): string => pageOf(((s) => (Object.assign(s.run.mech!, { line: { bar: null, notches: {}, marks: { act: 1, of } } }), s))(hardOrNot(1).hard), form), on = (html: string) => new Set([...html.matchAll(/data-left-here="(\w+)"/g)].map((x) => x[1]!));
   expect([on(left({})), on(left({ home: 2 })), on(left({ home: 2, tip: 1 }))]).toEqual([new Set(), new Set(["home"]), new Set(["home", "tip"])]);
   expect(left({ home: 2 })).toContain("\u2212100");
+});
+
+// Regressions (played by thumb, 2026-12-24 and before): on a small phone, and beside the gods' offer, the act's page is larger
+// than its box, and it opened with three of four ways on out of the box. The trunk's page-run leaves out what a box scrolls to.
+it("opens on a small phone with every way on whole in its box", async () => {
+  const boards = [1, 2, 3].flatMap((n) => [...run(n)].filter((s) => s.screen.screen === "board" && s.run.act < 4)), store = storeAt(boards[0]!), on = await stands(null);
+  // Nobody lays out the page here: what is made on it is as high inside as its style says.
+  const page = document as unknown as { body: Knot; createElement: (name: string) => Knot }, made = page.createElement;
+  page.createElement = (name) => ((k) => Object.defineProperty(k, "clientHeight", { get: () => k.offsetHeight }))(made(name));
+  await on.after(() => on.draw(within(store, boxAt("phone", [640, 300]))));
+  const seen = { across: 0, down: 0 }, out: string[] = [];
+  for (const s of boards) {
+    await on.after(() => { store.loadFixture(s as never); store.settleNow(); });
+    const all = page.body.all(), at = all.find((k) => k.attrs.get("data-region") === "map-scroll") as (Knot & { readonly scrollLeft?: number; readonly scrollTop?: number }) | undefined;
+    if (at === undefined) continue;
+    const { scrollLeft: left = 0, scrollTop: top = 0 } = at, inner = at.firstElementChild!;
+    if (inner.offsetWidth > at.offsetWidth) seen.across++;
+    if (inner.offsetHeight > at.offsetHeight) seen.down++;
+    for (const way of all.filter((k) => k.attrs.get("data-stop-been") === "next")) {
+      const x = Number.parseFloat(String(way.style["left"])) - left, y = Number.parseFloat(String(way.style["top"])) - top;
+      if (!(x >= 0 && y >= 0 && x + way.offsetWidth <= at.offsetWidth && y + way.offsetHeight <= at.offsetHeight)) out.push(`act ${s.run.act}, ${way.attrs.get("data-stop")}: ${Math.round(x)} ${Math.round(y)} in ${at.offsetWidth} by ${at.offsetHeight}`);
+    }
+  }
+  expect(out).toEqual([]);
+  expect(Object.values(seen).every((n) => n > 9), JSON.stringify(seen)).toBe(true);
 });

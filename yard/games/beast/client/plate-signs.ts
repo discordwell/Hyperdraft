@@ -9,14 +9,14 @@
 import { BAG, COUNTED, CORNERED, STARSTRUCK } from "../content/keys.ts";
 
 /** The most signs a plate shows before the rest fold. */
-export const PLATE_MOST = 4;
+const PLATE_MOST = 4;
 
 /**
  * A plate's own signs by their keys, in the order they are given room after what he must act on this turn (`PlateSign.now`):
  * its push on the bars and where it stands; what hides, stops or halves its move; what makes its hits harder or softer;
  * what the next card aimed at it does more of; and what comes of it later.
  */
-export const SIGN_ORDER: readonly string[] = [
+const SIGN_ORDER: readonly string[] = [
   "push",
   "in-cage",
   "belly",

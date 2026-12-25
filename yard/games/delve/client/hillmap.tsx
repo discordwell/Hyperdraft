@@ -3,15 +3,17 @@
 // and the picture under the page's signs.
 
 import type { CSSProperties } from "react";
-import { useMemo, useRef } from "react";
+import { useId, useMemo, useRef } from "react";
 import type { Rect } from "../../../packages/shell/src/game.ts";
 import type { Form, Size } from "../../../packages/shell/src/layout/screens.ts";
 import type { MapFacts } from "../../../packages/shell/src/page.ts";
+import type { WaysBy } from "../../../packages/shell/src/ui/map-ways.ts";
 import { mapLayout } from "../../../packages/shell/src/ui/RunMap.tsx";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { LAST_STOP } from "../../../packages/core/src/index.ts";
 import type { DugStop } from "../mechanics/types.ts";
 import { usePixels } from "./card.tsx";
+import { usePace } from "./lively.ts";
 import type { DelveObs, MapHeads } from "./shape.tsx";
 import { artOf, stopOf } from "./lastdig.tsx";
 import type { Picture } from "./painted.tsx";
@@ -22,7 +24,7 @@ import { GROUND, INK, RUN } from "./skin.tsx";
 import { Actor } from "./skin/actor.ts";
 import { PLACE } from "./skin/cut.ts";
 import type { About, Hill, Room, RoomState } from "./skin/hillmap.ts";
-import { hillMap, lampIn, wayInto } from "./skin/hillmap.ts";
+import { flagIn, hillMap, lampIn, litWays, wayInto } from "./skin/hillmap.ts";
 import { PAST, doorway } from "./skin/door.ts";
 import { standWren } from "./skin/stage.ts";
 
@@ -255,6 +257,56 @@ export function HillPicture(props: Rock & { readonly walk?: Walk | null }) {
   );
 }
 
+// ---- the ways she points out and plans -------------------------------------------------------------------------------
+
+/** How much of the coal's dark lies on the rock that is out of the way of what she points at, how softly that ends round the rooms that are not, and how faint the signs in it are. */
+const OUT = { rock: 0.55, soft: 9, sign: 0.3 } as const;
+const VEINS = { plan: { ink: INK.rose, edge: INK.wine, thin: false }, on: { ink: INK.lamp, edge: INK.brass, thin: true }, there: { ink: INK.flame, edge: INK.amber, thin: false } } as const;
+const FLAG = { w: 15, floor: 2, side: 0 } as const;
+
+/** Whether a stop is out of the way of what is pointed at, `by`: no way there goes by it, and none from there leads to it. */
+export const outOf = (map: MapFacts, by: WaysBy | null, id: string): boolean => by !== null && id !== map.at && !by.there.has(id) && !by.on.has(id);
+
+/**
+ * Over the rock and under its signs, what she points at and what she plans (BRIEF 5.178, the owner, 2026-12-25: a stop pointed at
+ * shows "where I can reach", and a mark is no "box around it"): the ways there lit as by her lamp, those on from it paler, and the
+ * rest of the rock dark; and down the way she plans a red cord, with her flag in each room she has marked.
+ */
+export function HillWays(props: { readonly rock: Rock; readonly cell: number; readonly by: WaysBy | null; readonly course: readonly string[] }) {
+  const { rock: { map, open, act, places, room }, cell, by, course } = props, states = roomStates(map, open);
+  const marked = course.filter((id) => states.get(id) === "next" || states.get(id) === "ahead"), plans = new Set(marked);
+  const roads = (is: (a: string, b: string) => boolean): ReadonlySet<number> => new Set(map.paths.flatMap(([a, b], i) => (is(a, b) ? [i] : [])));
+  const ways = { plan: roads((a, b) => plans.has(b) && (plans.has(a) || a === map.at)), on: roads((a, b) => by?.road(a, b) === "on"), there: roads((a, b) => by?.road(a, b) === "there") };
+  const lies = JSON.stringify([room, cell, [...places.rooms.values()], [...ways.plan], [...ways.on], [...ways.there]]);
+  const veins = useMemo(() => (ways.plan.size + ways.on.size + ways.there.size === 0 ? null : litWays(hillOf(map, open, act, [], {}, places, room, cell), (["plan", "on", "there"] as const).map((k) => ({ ...VEINS[k], ways: ways[k] })))), [lies]);
+  const flag = useMemo(() => (marked.length === 0 ? null : flagIn()), [marked.length === 0]);
+  const said = (is: ReadonlySet<number>): string => [...is].map((i) => map.paths[i]!.join(">")).join(" ");
+  const lit = useId(), soft = useId(), comesOn = usePace() === 0 ? {} : { animation: "yard-comes 120ms ease-out" }, at = (id: string): Rect => places.rooms.get(id)!;
+  // The words of what she points at keep off the way there and the next steps on from it.
+  const clear = by === null ? [] : map.paths.filter(([a, b]) => by.road(a, b) === "there" || (by.there.has(a) && by.road(a, b) === "on")).map(([a, b]) => ({ x: Math.min(at(a).x, at(b).x), y: Math.min(at(a).y, at(b).y), r: Math.max(at(a).x + at(a).w, at(b).x + at(b).w), b: Math.max(at(a).y + at(a).h, at(b).y + at(b).h) }));
+  return (
+    <div aria-hidden="true" data-ways-there={said(ways.there)} data-ways-on={said(ways.on)} data-ways-planned={said(ways.plan)} style={{ position: "absolute", left: 0, top: 0, width: room.w, height: room.h, overflow: "hidden", pointerEvents: "none" }}>
+      {by !== null && (
+        <svg width={room.w} height={room.h} style={{ position: "absolute", left: 0, top: 0, ...comesOn }}>
+          <filter id={soft}><feGaussianBlur stdDeviation={OUT.soft} /></filter>
+          <mask id={lit}>
+            <rect width={room.w} height={room.h} fill="#fff" />
+            <g filter={`url(#${soft})`}>{map.stops.filter((s) => !outOf(map, by, s.id)).map((s) => <rect key={s.id} x={at(s.id).x} y={at(s.id).y} width={at(s.id).w} height={at(s.id).h} />)}</g>
+          </mask>
+          <rect y={places.top} width={room.w} height={room.h - places.top} fill={INK.coal} fillOpacity={OUT.rock} mask={`url(#${lit})`} />
+        </svg>
+      )}
+      {veins !== null && <span style={{ position: "absolute", left: 0, bottom: 0, ...comesOn }}><Cells of={veins} cell={cell} /></span>}
+      {clear.map((r, i) => <span key={i} data-tip-clear="" style={{ position: "absolute", left: r.x, top: r.y, width: r.r - r.x, height: r.b - r.y }} />)}
+      {flag !== null && marked.map((id) => {
+        // At the right of its room's floor, clear of the sign and of who waits there; in the boss's hall at the left, for beside him stands who waits with him.
+        const r = at(id), last = map.stops.find((s) => s.id === id)?.kind === LAST_STOP;
+        return <span key={id} data-planned={id} style={{ position: "absolute", left: last ? r.x + FLAG.side * cell : r.x + r.w - (FLAG.w + FLAG.side) * cell, bottom: room.h - r.y - r.h + FLAG.floor * cell, filter: DARK }}><Cells of={flag} cell={cell} /></span>;
+      })}
+    </div>
+  );
+}
+
 // ---- what the page lays over it --------------------------------------------------------------------------------------
 
 /** The dark of the rock round a sign, so that it reads on any bed. */
@@ -266,13 +318,14 @@ export const useHillCell = (h: number, form: Form): number => cellOf(h, usePixel
 /**
  * A stop's sign on the rock, `size` px large, in cells of `cell` px. One she can take stands in a lit doorway of pit timber
  * (as asked, 2026-12-23; skin/door.ts); one ahead is its glyph alone in the dark of its room, one out
- * of her way is faint; and of a room she has dug there is no sign, for it shows what it was: it is only pointed at.
+ * of her way is faint; and of a room she has dug there is no sign, for it shows what it was: it is only pointed at. `out`: it is
+ * out of the way of what she points at now.
  */
-export function signLook(state: RoomState, planned: boolean, size: number, cell: number): CSSProperties {
-  const n = Math.round(size / cell), past = (Object.keys(PAST) as (keyof typeof PAST)[]).map((k) => [k, PAST[k] * cell + (n * cell - size) / 2] as const), out = Object.fromEntries(past) as Record<keyof typeof PAST, number>;
-  const lit = { background: "transparent", border: "3px solid transparent", borderImage: `${doorway(`${n}:${n}`)} 0 fill / 0 / ${out.top}px ${out.right}px ${out.bottom}px ${out.left}px stretch`, boxShadow: `0 0 26px 14px ${INK.amber}66` };
-  const bare = { background: "transparent", border: "3px solid transparent", boxShadow: planned ? "inset 0 0 0 3px var(--hot)" : "none", filter: DARK };
-  return { borderRadius: 0, ...(state === "next" ? lit : bare), opacity: state === "dug" ? 0 : state === "passed" ? 0.45 : 1 };
+export function signLook(state: RoomState, size: number, cell: number, out = false): CSSProperties {
+  const n = Math.round(size / cell), past = (Object.keys(PAST) as (keyof typeof PAST)[]).map((k) => [k, PAST[k] * cell + (n * cell - size) / 2] as const), edges = Object.fromEntries(past) as Record<keyof typeof PAST, number>;
+  const lit = { background: "transparent", border: "3px solid transparent", borderImage: `${doorway(`${n}:${n}`)} 0 fill / 0 / ${edges.top}px ${edges.right}px ${edges.bottom}px ${edges.left}px stretch`, boxShadow: `0 0 26px 14px ${INK.amber}66` };
+  const bare = { background: "transparent", border: "3px solid transparent", boxShadow: "none", filter: DARK };
+  return { borderRadius: 0, ...(state === "next" ? lit : bare), opacity: state === "dug" ? 0 : out ? OUT.sign : state === "passed" ? 0.45 : 1 };
 }
 
 /** Where she is, for whoever points at her lamp in the last room she has dug. */

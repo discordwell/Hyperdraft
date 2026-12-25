@@ -27,7 +27,8 @@ export const THINGS: Readonly<Record<string, ReactNode>> = {
 /** A room under the roof, its skylight open, and the thing in the light that falls in; or the place as it is painted. */
 export function Under(props: { readonly id: string; readonly awake?: boolean }) {
   const url = painted(`event.${props.id}`);
-  if (url !== null) return <image href={url} width="1440" height="810" preserveAspectRatio="xMidYMid slice" />;
+  // The duck listens at the right of its window: nearer and further left, so that the notes do not lie on it.
+  if (url !== null) return <image href={url} {...(props.id === "duck" ? { x: -180, y: -20, width: 1620, height: 911 } : { width: 1440, height: 810 })} preserveAspectRatio="xMidYMid slice" />;
   return (
     <>
       <rect width="1440" height="810" fill="var(--board-2)" />

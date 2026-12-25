@@ -32,9 +32,6 @@ const BY_NAME = new Map(
 
 const kindOf = (name: string) => BY_NAME.get(name.replace(/ \d+$/, ""));
 
-/** Who a thing on the board is, by the name it stands under: "Site Security", or "Site Security 2" beside another. */
-export const whoIs = (name: string): Who => kindOf(name)?.who ?? "it";
-
 /**
  * What "it" is where it is no thing: its Fright, its panic, or a mark on it. Regression (played by finger, 2026-12-23): the
  * Site Security's words said "Your scares and your noise raise he" and "When he reaches what the thing breaks at".

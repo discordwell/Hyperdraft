@@ -18,7 +18,7 @@ import type { Foe, FoeCtx } from "./foe.ts";
 export const litIn = (fire: Fire): Burns | null => fire.last ?? fire.hand.reduce<Burns | null>((most, x) => (most !== null && most.n >= x.n ? most : x), null);
 
 /** What the next hit has in it beyond its own size: all it has burned, and the card that is lit. */
-export const heatOf = (fire: Fire): number => fire.fed + (litIn(fire)?.n ?? 0);
+const heatOf = (fire: Fire): number => fire.fed + (litIn(fire)?.n ?? 0);
 
 /** Each card of his hand it can burn, but the one he has just played. */
 const inHand = (x: FoeCtx, but: number | null = null): readonly Burns[] =>

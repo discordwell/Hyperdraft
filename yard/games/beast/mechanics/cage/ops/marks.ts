@@ -25,7 +25,7 @@ import type { CountDef, EncSim, EnemyState, EnemyUid, Game, Json } from "../../.
 import { changeStacks } from "../../../../../packages/core/src/index.ts";
 import { STARSTRUCK } from "../../../content/keys.ts";
 import { STARSTRUCK_BPS, makersNamed, makersOf, share } from "../../../content/statuses.ts";
-import type { CagePort, CageState, PoolCardEv, ScalesCount } from "../../types.ts";
+import type { CageState, PoolCardEv, ScalesCount } from "../../types.ts";
 import { POOL_WORDS, key } from "../../types.ts";
 import type { CardFight } from "../value.ts";
 import type { Said, Who } from "../words.ts";

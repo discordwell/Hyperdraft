@@ -10,6 +10,8 @@
 // harder fight says what it pays before it is chosen. A stop walked past that left something a later fight reads is
 // marked as such, and the stop where it waits shows how many (`MapStopFacts.left`, `.waits`). Any stop ahead can be pressed to plot a course through it, which
 // is drawn over the paths (BRIEF 5.27: "plot your way out"); a course is the player's own and changes nothing of the run.
+// A stop pointed at shows the ways there and all that can still be reached from it (map-ways.ts), and the rest steps back
+// (BRIEF 5.178); a map the game draws (`MapDrawn`) shows them in its own lines.
 //
 // Its look is the game's: a picture of the place under it (`backdrop`, an art key: the act's place drawn as a thing of
 // the game's world, its floor plan or its chart), the stops' glyphs from the game's table by kind, the skin's colours.
@@ -28,6 +30,7 @@ import { termNamed, termPage, useTerms } from "../wiki/terms.ts";
 import { Art } from "./Art.tsx";
 import { ActionButton, UiButton } from "./Button.tsx";
 import { Glyph } from "./Glyph.tsx";
+import { usePointedStop, waysBy } from "./map-ways.ts";
 import { useTip } from "./Tip.tsx";
 
 export type RunMapProps = {
@@ -192,6 +195,9 @@ const NONE: readonly string[] = [];
 /** The height a game's own mark under a stop takes (`RunMapProps.under`). */
 const UNDER_H = 22;
 
+/** How faint what is out of the way of the stop pointed at is. */
+const DIM = 0.3;
+
 /** The key's strip under the map, in design pixels: one line on a wide map, two on a narrow one (a drawer's column). */
 const keyHeight = (w: number): number => (w >= 640 ? 40 : 72);
 
@@ -259,8 +265,9 @@ export function RunMap(props: RunMapProps) {
   const unit = stop / 56;
   const across = props.direction === "across";
   const cornered = geo.under < UNDER_H;
+  const [pointed, points] = usePointedStop(), shows = drawn === undefined && props.walked !== true, by = !shows || pointed === null ? null : waysBy(map, pointed);
   return (
-    <div data-region="map" style={{ position: "relative", width: w, height: h, ...props.style }}>
+    <div data-region="map" {...(shows ? points : {})} style={{ position: "relative", width: w, height: h, ...props.style }}>
       {props.backdrop !== undefined && (
         <div style={{ position: "absolute", left: 0, top: 0, width: w, height: mapH, borderRadius: "var(--radius)", overflow: "hidden" }}>
           <Art artKey={props.backdrop} w={w} h={mapH} />
@@ -277,16 +284,19 @@ export function RunMap(props: RunMapProps) {
           const walked = taken.has(a) && taken.has(b);
           const onNow = a === map.at && next.has(b);
           const behind = closed || byId.get(a)?.been === "passed" || byId.get(b)?.been === "passed" || (byId.get(b)?.been === "taken" && !walked);
-          const look = walked
-            ? { stroke: ink.taken, width: 6, dash: undefined, opacity: 1 }
-            : onNow
-              ? { stroke: ink.open, width: 5, dash: "10 6", opacity: 1 }
-              : behind
-                ? { stroke: ink.shut, width: 2, dash: "3 6", opacity: 0.45 }
-                : { stroke: ink.ahead, width: 3, dash: undefined, opacity: 0.8 };
+          const goes = by?.road(a, b) ?? null;
+          const look = goes !== null
+            ? { stroke: ink.open, width: goes === "there" ? 8 : 4, dash: undefined, opacity: 1 }
+            : walked
+              ? { stroke: ink.taken, width: 6, dash: undefined, opacity: 1 }
+              : onNow
+                ? { stroke: ink.open, width: 5, dash: "10 6", opacity: 1 }
+                : behind
+                  ? { stroke: ink.shut, width: 2, dash: "3 6", opacity: 0.45 }
+                  : { stroke: ink.ahead, width: 3, dash: undefined, opacity: 0.8 };
           return (
-            <g key={`${a}>${b}`}>
-              <line data-path={`${a}>${b}`} x1={p.x} y1={p.y} x2={q.x} y2={q.y} stroke={drawn === undefined ? look.stroke : "transparent"} strokeWidth={look.width * unit} strokeDasharray={look.dash} strokeLinecap="round" opacity={look.opacity} />
+            <g key={`${a}>${b}`} opacity={by !== null && goes === null ? DIM : undefined}>
+              <line data-path={`${a}>${b}`} {...(goes === null ? {} : { "data-lit": goes })} x1={p.x} y1={p.y} x2={q.x} y2={q.y} stroke={drawn === undefined ? look.stroke : "transparent"} strokeWidth={look.width * unit} strokeDasharray={look.dash} strokeLinecap="round" opacity={look.opacity} />
               {onCourse(a, b) && !walked && !closed && <line x1={p.x} y1={p.y} x2={q.x} y2={q.y} stroke={ink.course} strokeWidth={4 * unit} strokeLinecap="round" opacity={0.9} />}
             </g>
           );
@@ -294,7 +304,7 @@ export function RunMap(props: RunMapProps) {
       </svg>
       {map.stops.map((s) => {
         const p = px(s.id);
-        return <Stop key={s.id} stop={s} map={map} x={p.x} y={p.y} size={stop} actionKey={props.open[s.id]} here={map.at === s.id} hereWord={props.walked === true ? null : (props.here ?? "You")} hereOver={across} planned={course.includes(s.id)} plot={props.walked === true ? null : toggle} glyph={props.glyphs?.[s.kind] ?? s.kind} who={props.who?.[s.id]} ink={ink} drawn={drawn} />;
+        return <Stop key={s.id} stop={s} map={map} x={p.x} y={p.y} size={stop} actionKey={props.open[s.id]} here={map.at === s.id} hereWord={props.walked === true ? null : (props.here ?? "You")} hereOver={across} planned={course.includes(s.id)} plot={props.walked === true ? null : toggle} glyph={props.glyphs?.[s.kind] ?? s.kind} who={props.who?.[s.id]} ink={ink} drawn={drawn} dim={by !== null && s.id !== map.at && !by.there.has(s.id) && !by.on.has(s.id)} />;
       })}
       {/* A road closed: its word drawn across the middle of it, which says what it means when pointed at. */}
       {(map.shut ?? []).map((r) => {
@@ -470,6 +480,8 @@ function Stop(props: {
   readonly who: StopWho | undefined;
   readonly ink: MapInks;
   readonly drawn: MapDrawn | undefined;
+  /** It is out of the way of the stop pointed at. */
+  readonly dim: boolean;
 }) {
   const s = props.stop, { plot } = props;
   const word = props.map.kinds[s.kind] ?? s.kind;
@@ -508,7 +520,7 @@ function Stop(props: {
     color: open ? "var(--on-hot)" : s.been === "taken" ? "var(--paper)" : "var(--on-paper)",
     border: `${props.here ? 4 : 2}px solid ${props.here ? props.ink.here : "var(--line)"}`,
     boxShadow: props.planned ? `0 0 0 4px ${props.ink.course}` : undefined,
-    opacity: s.been === "passed" ? 0.45 : 1,
+    opacity: props.dim ? DIM : s.been === "passed" ? 0.45 : 1,
     ...props.drawn?.look(s, { open, planned: props.planned }),
   };
   const attrs: Record<string, string> = { "data-stop": s.id, "data-stop-kind": s.kind, "data-stop-been": s.been ?? (open ? "next" : "ahead"), ...(props.here ? { "aria-current": "location" } : {}) };

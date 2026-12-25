@@ -22,7 +22,7 @@ const SHAPE = 1.6;
 const BESIDE = { gap: 14, edge: 10, least: 0.86 } as const;
 
 /** Where the sheet lies: under the signs on a desk; on a phone, whose height it needs, at their left. `beside`: how wide what lies at its right is (OnOffer.tsx), which it makes room for. */
-export function mapSheet(frame: Frame, signs: { readonly w: number; readonly h: number }, beside = 0): Rect {
+function mapSheet(frame: Frame, signs: { readonly w: number; readonly h: number }, beside = 0): Rect {
   const { w: W, h: H } = frame.size;
   const phone = frame.form === "phone";
   const room = phone ? { x: 8, y: 6, w: W - Math.max(signs.w, beside) - 20, h: H - 12 } : { x: 40, y: signs.h + 10, w: W - 80, h: H - signs.h - 34 };

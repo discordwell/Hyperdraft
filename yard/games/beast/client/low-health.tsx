@@ -12,7 +12,7 @@ import { run, useMoves } from "./door.tsx";
 import { useStore } from "../../../packages/shell/src/app/context.tsx";
 
 /** How low he is: 0 at a third of his health and above, 1 with his last. */
-export const lowness = (hp: number, max: number): number => (hp <= 0 || 3 * hp >= max ? 0 : 1 - (3 * hp) / max);
+const lowness = (hp: number, max: number): number => (hp <= 0 || 3 * hp >= max ? 0 : 1 - (3 * hp) / max);
 
 /** Under a quarter he is afraid as well: his body shows it (skin/hero.ts), and the lamp over him fails (asked for so, 2026-12-23). */
 export const isAfraid = (hp: number, max: number): boolean => hp > 0 && 4 * hp < max;
