@@ -41,8 +41,8 @@ import { madeFace, madeOf, unmake } from "./made.ts";
 import { FOES, foeAt, foeFalls, foesClose, foesEnter, foesHandBack, foesReach, foesShut, foeStays, putsOf } from "./foes/index.ts";
 import { atTheDoor } from "./foes/forecast.ts";
 import { BEHIND, behindSays } from "./foes/scp_1471.ts";
-import { COPIES_MOST } from "./foes/scp_914.ts";
 import { EACH_LOUD, EACH_LOUD_SAYS } from "./foes/scp_939.ts";
+import { keepsReach, progressOf } from "./progress.ts";
 import { pointOf } from "./point.ts";
 import { plainPays } from "./plain.ts";
 import { cagePort, cardInfo, dryPort, harderOn, moveIdOf, moveNamed, nerveGone, nerveOn, quietBlock, woundNow } from "./port.ts";
@@ -82,7 +82,7 @@ function writtenOf(es: EncSim, waiting: readonly string[]): number {
   // (gate.ts), so `progress` never falls as they come in, walked away from or not.
   const gate = gateOf(es) === undefined ? 0 : GATE_WRITTEN;
   const data = caseDataOf(es.game, es.enc.caseId);
-  return es.enc.enemies.length + c.waves.reduce((n, w) => n + w.enemies.length, 0) + (data.queue === true ? waiting.length : data.again === true ? COPIES_MOST : (data.calls?.length ?? 0)) + gate;
+  return es.enc.enemies.length + c.waves.reduce((n, w) => n + w.enemies.length, 0) + (data.queue === true ? waiting.length : data.again === true ? 0 : (data.calls?.length ?? 0)) + gate;
 }
 
 /**
@@ -280,7 +280,7 @@ function holdRefusal(es: EncSim): string {
  * A boss calls a thing in (12.4; the arrival path of 13.4): the case's call list's `n`th thing comes in through core's
  * `addEnemy` and acts a turn later, noted with the turn it came in. Each place on the list comes in at most once a
  * fight (they are `written` from the start), so a place called again, or past the list, brings no one, but where the case
- * says `again`: there each call brings one, for as long as its caller has any (SCP-914's two copies are written from the start too). At the front gate
+ * says `again`: there each call brings one, and it is written as it comes. At the front gate
  * its list stands in the line, so a call there (SCP-049's, walked past) lets in the first in line. Regression (the Hard
  * tuning, 2026-12-22): it brought the gate's guard in, and the line brought the same guard again.
  */
@@ -289,11 +289,10 @@ function call(es: EncSim, s: CageState, n: number): void {
   if (data.queue === true) return open(es, s, OPEN_MOST, null);
   const enemy = (data.calls ?? [])[n];
   if (enemy === undefined || (s.called.includes(n) && data.again !== true)) return;
+  if (data.again === true) (keepsReach(s), s.written++);
   if (!s.called.includes(n)) s.called.push(n);
   const id = enemyId(enemy);
   const uid = addEnemy(es, id, { origin: arrivalOrigin(es, id), cast: null, ownStep: null, from: null, ...nerveOn(es, id) });
-  // A fight saved before 2026-12-25 counted SCP-914's copies as they came.
-  if (data.again === true) s.written = Math.max(s.written, es.enc.enemies.length + s.cells.reduce((n, c) => n + c.kinds.length, 0));
   s.arrived[key(uid)] = es.enc.turn;
   cagePort(es, null).emit("arrived", 1, uid);
 }
@@ -753,12 +752,7 @@ export const cage: Mechanic = {
     return e !== undefined && hidersIn(es.game, es.enc.caseId).has(e.enemy) && !(s === null ? [] : cageOf(s).found).includes(enemy);
   },
   // Promise 23: the things caged over those the fight writes, counted from its start; a burst takes back no cell.
-  progress: (es: EncSim, s: Json): number => {
-    const st = cageOf(s);
-    // The things caged, each once (a cell's `kinds`): a Special Guest's heads count twice in its pay, never in progress.
-    const caged = st.cells.reduce((n, c) => n + c.kinds.length, 0);
-    return st.written <= 0 ? (es.enc.enemies.length === 0 ? 1 : 0) : Math.min(1, caged / st.written);
-  },
+  progress: (es: EncSim, s: Json): number => progressOf(cageOf(s)) ?? (es.enc.enemies.length === 0 ? 1 : 0),
   // A4 r1 (the fixer): the room's optional step at the leaf (steps.ts `stepValue`), so a searching player plays for it.
   value: (es: EncSim, s: Json, runWorth = 1) => cageValue(es, cageOf(s), runWorth, oneHandWorth(es, cageOf(s))) + stepValue(es, cageOf(s), runWorth),
   // What each trophy it reads by its id is worth to a run a fight (T5 r7; ask T5-relic-value).

@@ -76,7 +76,7 @@ export const PLAN: MapRules = {
   // opened two such in a row. A room of a kind the run has not met comes first, and none twice in an act.
   some: { odd: { bps: 5000, apart: true, rooms: ONE_HAND } },
   // 2026-12-24: a run meets one of the small numbers in its first four rooms, and most meet two: the owner asked for "lesser known ones that would make for
-  // good early hallway fights", and of four runs to row four one met none and three met one. The one he has not met, or met longest ago, comes first.
+  // good early hallway fights", and of four runs to row four one met none and three met one. A road of '?' rooms alone has its one at the next plain fight after them. The one he has not met, or met longest ago, comes first.
   early: [{ act: 1, kind: "fight", rooms: SMALL_FRY_ROOMS, before: 4, least: 1, most: 2, bps: 7500 }],
   // 2026-12-25, the owner, BRIEF 5.161: "if you meet a SCP earlier in the run then you'll never meet that same SCP later in the run,
   // *unless* canonically there are multiple instances of it! If there's a named SCP in a cage, like an act 1 elite, you *can* encouter that

@@ -38,8 +38,8 @@ const OWN_BLOW: Readonly<Record<string, number>> = {
   a2_mid: 13, a2_white_room: 15, a2_quiet_room: 12, a2_late: 8, a2_desk: 9, a2_burned: 3, a2_lab_last: 17, a2_boss: 11, a2_boss_1471: 7,
   // Act 3's own, the same day: three of a kind in a room would each have the whole of it, and the goat's needs none. Played on from the 55 runs of
   // 90 that came to it, the act let 26 through; with the rooms that cost least hitting 1 to 4 harder 22, and with a fifth more nerve besides (below) 17.
-  a3_dogs: 4, a3_dock: 4, a3_fence: 11, a3_parts: 6, a3_radio: 14, a3_floodlights: 5, a3_assembly: 0, a3_kennels: 13, a3_storm_drains: 14, a3_machine_room: 5,
-  a3_pole: 12, a3_watchtower: 4, a3_mask: 6, a3_reptile: 7, a3_queue: 14, a3_gatehouse: 18, a3_extra_dog: 13,
+  a3_dogs: 4, a3_dock: 4, a3_fence: 11, a3_parts: 6, a3_radio: 11, a3_floodlights: 5, a3_assembly: 0, a3_kennels: 8, a3_storm_drains: 9, a3_machine_room: 5,
+  a3_first_out: 8, a3_pole: 12, a3_watchtower: 6, a3_mask: 6, a3_reptile: 9, a3_queue: 16, a3_gatehouse: 18, a3_extra_dog: 13,
   // The rooms of 2026-12-25, by the same measure: what a quick player lost there beside what the act's other rooms cost her.
   a2_cash: 0, a2_birthday: 0, a2_front_desk: 0, a2_waiting: 4, a2_sign_in: 4, a2_hot_desk: 2, a2_out_914: 3, a2_out_106: 2,
   a3_marquee: 13, a3_cash: 13, a3_raining: 14, a3_out_096: 14, a3_out_1048: 14, a3_out_914: 13, a3_out_049: 17, a3_out_106: 12, a3_out_079: 12, a3_out_035: 4, a3_out_682: 13,

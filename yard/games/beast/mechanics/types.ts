@@ -668,6 +668,8 @@ export type CageState = {
   spent: { padlock: boolean; padded: boolean };
   /** The things the fight writes, counted as it starts, the case's call list included: `progress`'s denominator. */
   written: number;
+  /** The share of them that was shut in before more came than were written, or before a cell was opened (cage/progress.ts): `progress` is never under it. Absent while neither has happened. */
+  reached?: number;
   /** The turn each thing that came in after the fight's start came in, by uid: it has no move to count until a turn later (12.4). */
   arrived: Record<string, number>;
   /** The places on the case's call list that have come in this fight (13.1 `call`): each comes at most once. */

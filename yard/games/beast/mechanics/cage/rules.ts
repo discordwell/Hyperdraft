@@ -25,6 +25,7 @@
 
 import type { CageCardEv, CageEvent, CagePort, CageState, CageTuning, CardInfo, Cell, DoorPayload, EndResult, IdleWhy, OutKind, PoolCardEv, RuleCtx, ThingView, TurnMark } from "../types.ts";
 import { IDLE_WHY, cageHears, key } from "../types.ts";
+import { keepsReach } from "./progress.ts";
 import type { PointCtx, PushTold, RuleKit } from "./ops/family.ts";
 import { ajarNow, doorBars, jamNow, tugNow } from "./ops/build.ts";
 import { acts, at, familyOf, poolMarkNames, poolMarksOn } from "./ops/index.ts";
@@ -638,6 +639,7 @@ function getOut(s: CageState, port: CagePort, ctx: RuleCtx, uid: number, by: { r
  * this turn. Returns the place the cell had, or null with none to open.
  */
 function openCell(s: CageState, port: CagePort, ctx: RuleCtx): number | null {
+  keepsReach(s);
   const cell = s.cells.pop();
   if (cell === undefined) return null;
   s.opening = true;
