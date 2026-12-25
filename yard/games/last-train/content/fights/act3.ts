@@ -10,7 +10,8 @@ export const ACT3_FIGHTS = {
   a3_ties: { kind: "open", trouble: "ahead", scene: "a3-first-ties", room: ["tie_burner"] },
   // Fell one and the other goes mad. Can you wear them both down, and drop them together?
   a3_coyotes: { kind: "plain", trouble: "aboard", scene: "a3-pack", room: ["coyote", "coyote"] },
-  // Each bites once for every hound that stands, and the second time hardest. Can you drop one now?
+  // Each bites harder for every hound that stands, and the second time hardest of all. Two more wait behind the three, and as
+  // one falls the next is there. Does your train go on finding work, until none waits and the pack gets smaller?
   a3_hounds: { kind: "plain", trouble: "alongside", scene: "a3-hounds", room: ["hound", "hound", "hound"] },
   // Two riders behind a herd nobody wants hurt. They sing, and then they hit together. Can your train hit the two and leave
   // the cows be, and is a Highball kept for that turn? Nothing fells them while they sing, and the song puts them back on their

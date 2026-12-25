@@ -824,6 +824,8 @@ function paidOf(e: LtEvent & Extract<GameEvent, { e: "hp" }>, parent: Block<LtEv
 
 /** How long the foe that moves before her Highball is seen to start. */
 const QUICK_MS = 220;
+/** How long the next of a pack is in the air as it leaps out of the dark into the place of the one that fell, and how much of it the pass that felled that one waits for. */
+const LEAPS_MS = { ms: 420, waits: 170 } as const;
 /** How long a foe that joins the train is seen there before the carriage does anything, and how long after a moo it is heard again. */
 const HIRED_MS = 420;
 const MOOS_AGAIN_MS = 900;
@@ -935,6 +937,9 @@ function trainBeats(e: Mech, parent: Block<LtEvent> | undefined, inTurn: boolean
     // Its song has it on its feet again: what it gains is told next (`heal`).
     case "sung":
       return [{ beat: "turn", who: FIG.foe(e.about!.foe as number) }, heard("voice.hush", { rate: 0.94, gain: 2, dip: 10 }), { beat: "hold", ms: at.level === "off" ? 0 : QUICK_MS }];
+    // The next of a pack is heard as the one before it falls: it comes in next (`arrives`), out of the dark.
+    case "leaps":
+      return [heard("voice.hound", { rate: 0.94 + 0.05 * (e.n % 3), gain: -2, dip: 6 })];
     // Those left have no hit of their own: seen to stand alone before they go.
     case "flees":
       return [{ beat: "hold", ms: 320 }];
@@ -1265,9 +1270,9 @@ const comeIn = (b: Block<LtEvent>): readonly Arrived[] => b.children.filter((x):
 /**
  * One on the line ahead is come up on, from the left; any other comes up from behind. Regression (played, 2026-12-21): the
  * Yard Bull slid in from the right, through the whole train, to his gate in front of it. The Devil gets up where his horse
- * threw him.
+ * threw him. `leaps`: the next of a pack, at once.
  */
-const arrives = (g: Arrived): Beat => ({ beat: "arrive", who: FIG.foe(g.enemy as number), from: troubleOf(String(g.def)) === "ahead" ? "left" : "right", ...(String(g.def) === "devil_aboard" ? { by: { pose: "hit", ms: UP_AGAIN_MS } } : {}) });
+const arrives = (g: Arrived, leaps = false): Beat => ({ beat: "arrive", who: FIG.foe(g.enemy as number), from: troubleOf(String(g.def)) === "ahead" ? "left" : "right", ...(leaps ? { by: { pose: "attack", ...LEAPS_MS, behind: true, dark: true } } : String(g.def) === "devil_aboard" ? { by: { pose: "hit", ms: UP_AGAIN_MS } } : {}) });
 
 function eventBeats(e: LtEvent, at: At, within: readonly Block<LtEvent>[] = []): readonly Beat[] {
   switch (e.e) {
@@ -1329,9 +1334,9 @@ function eventBeats(e: LtEvent, at: At, within: readonly Block<LtEvent>[] = []):
       // Those a fight opens with ride in together, and the hand is dealt as they do; one who comes later comes alone. An act's
       // boss and what is his are brought by the scenery (rail/arrival.ts).
       const opening = within.at(-1)?.block === "encounterStart" ? comeIn(within.at(-1)!) : [];
-      if (opening.length === 0) return [arrives(g)];
+      if (opening.length === 0) return [arrives(g, at.level !== "off" && beside(e, within.at(-1)).before.slice(0, 1).some((x) => isTrain(x) && x.ev === "leaps"))];
       const boss = at.obs?.inner.screen.view === "encounter" && BOSSES.has(at.obs.inner.screen.case.id as string);
-      return opening[0] === e && !boss ? opening.map(arrives) : [];
+      return opening[0] === e && !boss ? opening.map((x) => arrives(x)) : [];
     }
     case "defeated": {
       // Left behind: it falls away to the right, and the train never stops.

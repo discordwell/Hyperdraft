@@ -31,7 +31,7 @@ describe("Act 3's foes", () => {
     outrider_yellow: { at: "alongside", hard: ["94", "hit 6, +2", "car:yellow 12, +2"], regular: ["80", "hit 5, +2", "car:yellow 10, +2"] },
     tie_burner: { at: "ahead", hard: ["300", "light:front, drag 1, hit 12, +2", "hit 38, +2", "hit 16, +2"], regular: ["255", "light:front, drag 1, hit 10, +2", "hit 32, +2", "hit 14, +2"] },
     coyote: { at: "aboard", hard: ["140", "board:rear, hit 7, +1", "again", "board:hardest, hit 12, +2", "car:mine 9, +1"], regular: ["119", "board:rear, hit 6, +1", "again", "board:hardest, hit 10, +2", "car:mine 8, +1"] },
-    hound: { at: "alongside", hard: ["116", "pack 2", "pack 6, +2", "pack 2, +3"], regular: ["99", "pack 2", "pack 6, +2", "pack 2, +3"] },
+    hound: { at: "alongside", hard: ["60", "pack 2", "pack 6, +2", "pack 2, +3"], regular: ["99", "pack 2", "pack 6, +2", "pack 2, +3"] },
     night_rider: { at: "ahead", hard: ["142", "hit 10, +2", "block 8, +1", "hit 25, +3"], regular: ["121", "hit 9, +2", "block 8, +1", "hit 21, +3"] },
     night_herd: { at: "ahead", hard: ["50", "drag 1", "block 6", "block 3"], regular: ["43", "drag 1", "block 6", "block 3"] },
     vulture: { at: "alongside", hard: ["106", "block 6", "again", "hit 8x2", "hit 9, +1", "hook:blocker", "hit 28, +2"], regular: ["100", "block 6", "again", "hit 7x2", "hit 8, +1", "hook:blocker", "hit 24, +2"] },

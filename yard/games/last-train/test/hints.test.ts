@@ -68,6 +68,7 @@ const numbers = (text: string): number[] => (text.match(/\d+/g) ?? []).map(Numbe
 
 /** Where the turns of a line are no foe's move but when to be ready, as tried over 60 shuffles (Model One: laying on turns 1 to 3 and a Highball from turn 2 won it in 3 turns). */
 const ADVICE = "advice";
+const HARDEST_BITE = when("hound", (d) => word("pack")(d) && "n" in d && d.n === Math.max(...FOES.hound.cycle.flatMap((m) => m.does).map((x) => ("n" in x ? (x.n ?? 0) : 0))));
 /** Every turn a foe's line names, in the line's order: the turns it falls on, up to the last one named. */
 const TURN_CLAIMS: Readonly<Partial<Record<FoeKey, readonly (readonly number[] | typeof ADVICE)[]>>> = {
   yard_bull: [before(when("yard_bull", word("drag"))), when("yard_bull", word("drag")), after(when("yard_bull", word("drag")))],
@@ -88,7 +89,7 @@ const TURN_CLAIMS: Readonly<Partial<Record<FoeKey, readonly (readonly number[] |
   turntable: [when("turntable", word("turn")), when("turntable", word("turn")).slice(1), when("turntable", word("drag")), after(when("turntable", word("drag")))],
   copy_works: [when("copy_works", word("cast")), when("copy_works", word("copies"))],
   tie_burner: [big("tie_burner")],
-  hound: [when("hound", (d) => word("pack")(d) && "n" in d && d.n === Math.max(...FOES.hound.cycle.flatMap((m) => m.does).map((x) => ("n" in x ? (x.n ?? 0) : 0))))],
+  hound: [HARDEST_BITE, HARDEST_BITE],
   night_rider: [when("night_rider", (d) => "block" in d), big("night_rider")],
   mail_engine: [big("mail_engine")],
   drover: [after(when("drover", word("drag")))],
@@ -127,6 +128,7 @@ const FACTS: Readonly<Record<string, (rows: Readonly<Record<FoeKey, FoeRow>>) =>
   },
   "tie_burner: the front carriage": () => when("tie_burner", word("light:front"))[0] === 1,
   "coyote: the other goes mad": (r) => starts("coyote").length === 2 && r.coyote.data.mad! > 20,
+  "hound: on Hard, and on Hard alone, more wait behind them": () => FOES.hound.data.behind === undefined && HARD.hound.data.behind! > 1,
   "night_rider: on Hard, and on Hard alone, their song holds them up and brings them back to half": () => FOES.night_rider.data.sings === undefined && 2 * HARD.night_rider.data.sings!.health === HARD.night_rider.hp && "block" in HARD.night_rider.cycle[HARD.night_rider.data.sings!.move - 1]!.does[0]!,
   "vulture: on Hard, and on Hard alone, each moves before it falls": () => [HARD.vulture, FOES.vulture].map((f) => f.data.parting === true).join() === "true,false",
   "vulture: it flies, and hits hardest the turn after it takes one": (r) => r.vulture.data.air === true && movesOf(r.vulture, 0).every((m, i) => i === 0 || (dealt(m) === Math.max(...r.vulture.cycle.map((x) => dealt([x])))) === all(movesOf(r.vulture, 0)[i - 1]!).some(word("hook:blocker"))),
