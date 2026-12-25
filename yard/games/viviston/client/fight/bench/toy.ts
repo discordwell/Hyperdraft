@@ -32,6 +32,7 @@ export const toy: Rules & { start: typeof R.start; legal(f: Fight): string[]; st
   noun: (x) => x.kind,
   notice: () => null,
   signs: () => ({ icons: [], words: null }),
+  ready: () => null,
   pieces: () => null,
   haulers: () => null,
   glass: () => null,

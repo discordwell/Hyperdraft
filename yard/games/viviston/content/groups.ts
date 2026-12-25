@@ -95,7 +95,8 @@ const DEALT: Readonly<Record<string, Group>> = {
 
   // By the Roads she has a way of doing things. Each of these takes one away, and there is a way round each.
   // Many small hands: one is a hand a turn, and the other costs us while we send them.
-  roadsWhoseTrouble: later(soft(3, "monitor", "duellist", "duellist"), 2, 3),
+  // On Hard the Barrier comes in on turn 2, here and in three more: hands reach nobody else until it is hauled away, and it need not be broken (asked for so, 2026-12-24).
+  roadsWhoseTrouble: onHard(later(soft(3, "monitor", "duellist", "duellist"), 2, 3), ["monitor", "duellist", "duellist", "blockship"], [2, 3], [3, 2]),
   // A little hurt every turn: it is mended. Hold the one that mends, or do it all at once; and one of the two it mends fires meanwhile.
   roadsVisitingHours: later(soft(3, "hospital", "monitor", "lighter"), 2, 3),
   // Whatever is broken first goes on. Break the one that only waits, or choose which trouble to have twice.
@@ -105,17 +106,19 @@ const DEALT: Readonly<Record<string, Group>> = {
   // Hands can't get past the one, another takes the strongest of them, and behind them the city goes dark. A Lyrebird stood here until small hurts did nothing to it: beside three others it took twice the blood (2026-12-24).
   roadsRoadworks: later(fight(3, "blockship", "ram", "pressBoat", "monitor"), 2, 4),
   // Standing behind our containers: something comes for more than they stop, and they are being taken.
-  roadsRemovals: later(fight(3, "ram", "lighter", "monitor"), 1, 3),
+  roadsRemovals: onHard(later(fight(3, "ram", "lighter", "monitor"), 1, 3), ["ram", "lighter", "monitor", "blockship"], [1, 3], [3, 2]),
   // Finishing one before the other: whichever breaks first is done again.
-  roadsHandover: later(fight(3, "relief", "ram", "lighter"), 2, 3),
+  // On Hard the Barrier has to be gone by the turn the Maul comes, for that one strikes at once (asked for so, 2026-12-24).
+  roadsHandover: onHard(later(fight(3, "relief", "ram", "lighter"), 2, 3), ["relief", "lighter", "ram", "blockship"], [2, 3, "ready"], [3, 2]),
   // Holding on to things: what we've held longest is taken, a door wants a hand that stays, and hands that stay are cut.
-  roadsPatience: later(fight(3, "hospital", "oyster", "bailiff", "cutter"), 3, 3),
+  // On Hard a Maul strikes on turn 2: the hands that would stay are wanted elsewhere (asked for so, 2026-12-24).
+  roadsPatience: onHard(later(fight(3, "hospital", "oyster", "bailiff", "cutter"), 3, 3), ["hospital", "oyster", "bailiff", "ram"], [3, 2, "ready"]),
   // One great hand: two ships want it every turn, and the third cuts it. Once that one and the plain one are broken, both are gone with their wrecks.
   roadsSeconds: later(fight(3, "duellist", "cutter", "duellist", "picket"), 2, 3),
   // Doing it all in the first two turns: three hands have to haul before anybody can be reached.
   roadsQueue: fight(3, "blockship", "duellist", "monitor"),
   // Waiting for the right moment: there is one that opens every second turn, and one that takes its place.
-  roadsNightShift: later(fight(3, "relief", "oyster", "duellist"), 2, 3),
+  roadsNightShift: onHard(later(fight(3, "relief", "oyster", "duellist"), 2, 3), ["relief", "oyster", "duellist", "blockship"], [2, 3], [3, 2]),
   // Leaving wounds for later: one drinks them, and another mends it besides.
   roadsSecondOpinion: fight(3, "hospital", "tick", "lighter"),
 

@@ -25,7 +25,6 @@ export const appeal = foe({
   hard: {
     // The words are asked for so (2026-12-24), but for two that the rule does not bear out: it is no more than the last few of them (`BACK_MOST`), and Appeal has to be caught at that moment, not once before.
     text: "Caught or not, it lets out one ship a turn: ships with a name that you broke in this run, and when those are fewer than {ships:word}, the ones that hurt you most. They hit {harder} harder. Each one you break gives back half the blood it took. None of them can be caught unless Appeal is.",
-    says: "it lets out ships with a name that you broke in this run before any other",
   },
   // Held, it let nobody out: with a hand on it that never tires and the ships before the next one broken, the fight stood still for good (asked for so, 2026-12-24).
   plan: (_f, _turn, _roll, _n, c): readonly Act[] => ((c.s.comes ?? []).length > 0 ? [{ t: "sends", always: true }] : []),

@@ -59,6 +59,8 @@ export function groupOn(group: Group, difficulty: Difficulty): Group {
   const { arrives: _, hard, ...same } = group;
   return { ...same, ...hard };
 }
+/** Whom she meets in this run where that group stands; nobody where none does. */
+export const foesIn = (book: Book, s: Pick<RunState, "difficulty">, group: string | null): readonly string[] => { const g = group === null ? undefined : book.groups[group]; return g === undefined ? [] : groupOn(g, s.difficulty).foes; };
 /** Whether such a ship stands in it on any difficulty. */
 export const standsIn = (group: Group, foe: string): boolean => group.foes.includes(foe) || group.hard?.foes.includes(foe) === true;
 

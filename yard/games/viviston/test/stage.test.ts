@@ -2798,14 +2798,14 @@ test("what is left of a ship is seen in the hand that has it from the moment it 
 });
 
 /** A turn that breaks a ship, on a page with her open bays: every cubicle where it is, and all that she and the sound are told. */
-async function breaking(before: State, key: string): Promise<{ readonly stage: Stage; readonly wreck: string; readonly told: { readonly dips: number[]; readonly down: number[]; /** For each container that turns gold: how many pieces had landed by then. */ readonly gold: number[] }; readonly at: (n: number) => Spot; readonly p: (id: string) => Spot; readonly home: (id: string) => Spot; /** Draws until so many ms of the turn. */ readonly until: (ms: number) => void; readonly done: () => void; readonly broke: () => boolean }> {
+async function breaking(before: State, key: string, /** As the page has it: no board follows on a fight that is won. */ bare = false): Promise<{ readonly stage: Stage; readonly wreck: string; readonly told: { readonly dips: number[]; readonly down: number[]; /** For each container that turns gold: how many pieces had landed by then. */ readonly gold: number[] }; readonly at: (n: number) => Spot; readonly p: (id: string) => Spot; readonly home: (id: string) => Spot; /** Draws until so many ms of the turn. */ readonly until: (ms: number) => void; readonly done: () => void; readonly broke: () => boolean }> {
   rests = whole = stacks = true; const { bays } = FLANK; cargo = new Map(Array.from({ length: 20 }, (_, n) => [`cubicle:${n}`, standsAt(bays!, n)] as const));
   const see = (q: State): Fight => q as unknown as Fight, after = step(K, before, key), events = after.events as readonly Ev[], stage = up(1728, 934, false, false), told = { dips: [] as number[], down: [] as number[], gold: [] as number[] };
   const seen = stage as unknown as { p(id: string): Spot; home: ReadonlyMap<string, Spot>; o: { say: (e: Ev) => void; her: { tell: (what: { readonly dips?: number }) => void } } };
   seen.o.say = (e) => { if (e.t === "down") told.down.push((e as { readonly in?: number }).in ?? -1); if (e.t === "gold") told.gold.push(told.dips.length); }; seen.o.her.tell = (what) => { if (what.dips !== undefined) told.dips.push(what.dips); };
   stage.show({ see: see(before), next: see(before), played: null, clock: () => null, legal: new Set(keys(K, before, true)) }); await opens(stage);
   let now = 1000, t = 0; for (let i = 0; i < 120; i++) frame?.((now += 16)); const wreck = events.find((e) => e.t === "break")?.wreck as string;
-  stage.show({ see: see(before), next: see(after.state), played: { n: 1, key, events }, clock: () => t, legal: new Set() });
+  stage.show({ see: see(before), next: see(bare && after.state.over !== null ? before : after.state), played: { n: 1, key, events }, clock: () => t, legal: new Set() });
   return { stage, wreck, told, at: (n) => cargo.get(`cubicle:${n}`)!, p: (id) => ({ ...seen.p(id) }), home: (id) => seen.home.get(id)!, until: (ms) => { for (; t < ms; t += 16) frame?.((now += 16)); }, broke: () => stage.view?.things.some((q) => q.id === wreck) === true,
     done: () => { stage.show({ see: see(after.state), next: see(after.state), played: { n: 1, key, events }, clock: () => null, legal: new Set(keys(K, after.state, true)) }); frame?.((now += 16)); } };
 }
@@ -2822,6 +2822,23 @@ test("what is left of a ship is hauled down by the hand that has it and lies on 
     else for (const to = ms + 700; ms < to; it.until((ms += 16))) expect(far(it.p("a0"), it.p(it.wreck))).toBeLessThan(170);
     expect(far(it.p(it.wreck), it.home(it.wreck)), "it lies there").toBeLessThan(12);
     expect([it.told.down.length, it.told.dips.length], cut ? "nothing of it any more" : "heard and felt").toEqual(cut ? [0, 0] : [1, 1]); if (!cut) { expect(it.told.down[0]).toBeGreaterThan(120); expect(it.told.dips[0]).toBeGreaterThan(5); }
+    it.stage.dispose();
+  }
+});
+
+// Where that ship was the last, the page has no board after the fight: the hand never came in, and one half flew off past her head (seen before it was built in, 2026-12-24).
+test("the hand of a Breaker's Saw is seen in the wreck before there are two halves, and each half ends in a hand or in its cubicle", async () => {
+  for (const [more, on] of [[true, true], [false, true], [true, false], [false, false]] as const) {
+    const foes = [{ kind: "picket", hull: 5 }, ...(more ? [{ kind: "picket", hull: 60, acts: [] }] : [])], where = `${more ? "the first of two" : "the only ship"}, ${on ? "in a hand" : "thrown at"}`;
+    const s = board({ hand: ["palm:9", "palm"], deck: ["fishSlice", "palm"], on: { a0: on ? "f1" : "c0" }, foes, crates: 5, turn: 2 });
+    const it = await breaking(s, on ? "end" : "throw:c0:f1", true); let ms = 0, sawn = 0; const view = (): Fight => (it.stage as unknown as { view: Fight }).view, halves = (): readonly string[] => view().things.filter((q) => q.kind === "wreck").map((q) => q.id);
+    // Its number is what it broke into until there are two, which have it between them: it said 9, and they 3 and 3 (reported 2026-12-24).
+    const n = (): readonly number[] => view().things.filter((q) => q.kind === "wreck").map((q) => q.n), said = new Set<number>(), whole = KINDS["picket"]!.wreck;
+    while (halves().length < 2 && ms < 6000) { for (const q of n()) said.add(q); it.until((ms += 16)); const saw = view().arms.find((a) => a.card === "fishSlice"); if (saw?.on === it.wreck && reached.some((r) => r.id === saw.id)) sawn += 16; }
+    expect(halves().length, where).toBe(2); expect(sawn, `${where}: ms in which it is seen at it`).toBeGreaterThan(350);
+    for (const to = ms + 2500; ms < to; ) it.until((ms += 16));
+    expect([[...said], n().reduce((p, q) => p + q, 0)], `${where}: its number, and what the halves have together`).toEqual([[whole], whole]);
+    for (const id of halves()) { const p = it.p(id), hand = view().arms.find((a) => a.on === id); expect(Math.min(hand === undefined ? Infinity : far(it.p(hand.id), p), ...Array.from({ length: 20 }, (_, n) => far(it.at(n), p))), `${where}: ${id} lies nowhere`).toBeLessThan(170); }
     it.stage.dispose();
   }
 });
@@ -3322,6 +3339,37 @@ test("in the new look a ship that comes later stands far back as an outline, say
   // Nobody is there for a moment, and the fight goes on.
   const nobody = { ...far, foes: [] }; stage.show({ see: at(nobody), next: at(nobody), played: null, clock: () => null, legal: new Set(keys(K, nobody, true)) }); runs(400); expect([hulls.length, stage.busy]).toEqual([1, false]);
   stage.dispose();
+});
+
+// "A ready blow has to be seen on turn 1 without pointing: the outline carries the same sign and number a ship on the board carries, beside its dots; nothing for ships that are not ready" (asked for so, 2026-12-24).
+test("in the new look the outline of a ship that comes with its blow ready shows that blow with its number, as it then lands; every other outline shows only when it comes", async () => {
+  rests = painted = whole = true;
+  try {
+    for (const [w, h, phone, least] of [[1728, 934, false, 16], [844, 390, true, 14]] as const) {
+      const far = { ...board({ hand: ["palm"], foes: [{ kind: "greaser", hull: 90 }], blood: 70, turn: 1 }), comes: [{ kind: "ram", in: 2, slot: 1, ready: true as const }, { kind: "ram", in: 2, slot: 2 }] }, stage = up(w, h, phone);
+      const its = stage as unknown as { icons: readonly (Spot & { readonly h: number; readonly id: string; readonly says: string })[] }; await lies(stage, far); frame?.(9400);
+      const next = step(K, far, "end").state, blow = step(K, next, "end").state.foes.find((f) => f.kind === "ram" && f.slot === 1)!.acts[0]!, see = far as unknown as Fight;
+      expect([rules.ready(see, 1)?.n, rules.ready(see, 1)?.blunt, rules.ready(see, 2)]).toEqual([blow.n, true, null]);
+      expect(written.filter((q) => q.s === `${blow.n}`), `${w}: once, on the one that is ready`).toHaveLength(1);
+      const sign = its.icons.find((q) => q.id === "late1")!; expect(sign.says).toMatch(new RegExp(`^Comes in 2 turns\\. .*\\b${blow.n}\\b`)); expect(its.icons.some((q) => q.id === "late2" && q.says !== "")).toBe(false);
+      expect(sign.h, `${w}: large enough to read`).toBeGreaterThanOrEqual(least); stage.dispose();
+    }
+  } finally { rests = painted = whole = false; }
+});
+
+// The lines of what it strikes with ran down over its other sign and over its hull (found 2026-12-24).
+test("in the new look what is said of a ship that stands before a bay stands apart, however many lines it strikes in", async () => {
+  rests = painted = whole = true; const on: string[] = [];
+  try {
+    for (const hard of [false, true]) for (const [w, h, phone] of [[1728, 934, false], [844, 390, true]] as const) {
+      const s = board({ hand: ["palm:13", "palm:13"], foes: ["wipeYourFeet"], on: { a0: "f1", a1: "f1" }, lights: 20, hits: 1.69, turn: 2, hard }); s.foes[0]!.rib = 3; Object.assign(s.foes[0]!, { stands: true });
+      const stage = up(w, h, phone), its = stage as unknown as { icons: readonly (Spot & { readonly w: number; readonly h: number; readonly id: string; readonly says: string })[] }; await lies(stage, s); frame?.(9400);
+      const own = its.icons.filter((q) => q.id === "f1" && q.w > 0); expect(own.length, "there is more than one to say").toBeGreaterThan(1);
+      on.push(...clashes().map((x) => `${w} ${hard}: ${x}`), ...own.flatMap((a, i) => own.slice(0, i).flatMap((b) => { const x = Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x), y = Math.min(a.y + a.h, b.y + b.h) - Math.max(a.y, b.y); return x > 1 && y > 0.25 * Math.min(a.h, b.h) ? [`${w} ${hard}: "${a.says.slice(0, 40)}" and "${b.says.slice(0, 40)}" at ${Math.round(a.x)},${Math.round(a.y)}`] : []; })));
+      stage.dispose();
+    }
+  } finally { rests = painted = whole = false; }
+  expect(on).toEqual([]);
 });
 
 test("in the new look what drifts, comes loose or is not paid for says it by an icon, and in words where it is pointed at", async () => {
