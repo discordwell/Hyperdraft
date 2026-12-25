@@ -23,9 +23,8 @@
 // SCP Wiki (credited in bible/story.ts `strings`), each with what it is known for as its rule in the fight, at about the
 // nerve of the Hard rooms they replace (A Thousand Eyes, The Hall Monitor, Side by Side: 36 to 48 a room). SCP-173 is
 // the one before the middle room (LN716: "SCP-173 early"; LN729, LN730), the smallest:
-// - SCP-173: it moves only while nobody is looking at it (mechanics/cage/foes/scp_173.ts): his last card of the turn aimed
-//   at it holds back its move, and a turn it is not looked at, it closes in and snaps. Euclid, as the wiki has it. Three
-//   D-Class with it, and turn one is theirs.
+// - SCP-173: it moves only while nobody is looking at it (mechanics/cage/foes/scp_173.ts): the third card in a row that is not
+//   aimed at it brings its one blow, at once (2026-12-25, the owner's rule). Euclid, as the wiki has it.
 // - SCP-096: nobody may see its face. It sobs until a card is aimed at it, and then runs at him every turn
 //   (mechanics/cage/foes/scp_096.ts), so noise is the way to frighten it. Euclid. Two Site Security with it.
 // - SCP-1048, the bear that builds bears: it builds one, then another (calls, each once), and its bears are small, soft
@@ -77,9 +76,11 @@ export const ACT_ONE_THINGS: Readonly<Record<ActOneThingKey, ActOneThing>> = {
   twin: { name: "SCP-303", role: "regular", nerve: 18, push: 7, cls: "keter", moves: [move("Step Out", "reach", 6), move("Both Doorways", "reach", 3, 2), move("Lean Through", "reach", 9)], winds: ["Look Round the Door", "Out of Both Doorways"], long: true },
   // Long arms, then grey fingers: 6, 9. Alone in its room.
   old_wing: { name: "SCP-4975", role: "regular", nerve: 24, push: 8, cls: "keter", moves: [move("Long Arms", "reach", 6), move("Peck, Peck, Peck", "reach", 3, 3)], winds: ["Click, Click", "The Clicking Stops"], long: true },
-  // SCP-173 (LN703, LN716): the snap, then a scrape closer. 14, 6, from turn two; the last card of a turn aimed at it keeps
-  // it still (mechanics/cage/foes/scp_173.ts; 2026-12-22). The snap was second, and it was in the cage before it came to it.
-  scp_173: { name: "SCP-173", role: "elite", nerve: 26, push: 10, cls: "euclid", moves: [move("Snap", "reach", 14), move("Scrape Closer", "reach", 6)], waits: STANDS, late: true },
+  // SCP-173 (LN703, LN716): nothing on its own turn. Its one blow comes in the middle of his (mechanics/cage/foes/scp_173.ts, 2026-12-25).
+  // Its nerve was 26: it broke in two turns, with the three D-Class behind it, before the bars for all of them could stand, and what
+  // that cost was the room's whole price. Counted on Hard with decks of real runs, in health, for a quick player and for the strongest:
+  // 16.5 and 15.1 at 26, 12.5 and 11.0 at 34, where SCP-096's room costs 13.4 and 15.1 and SCP-1048's 9.5 and 8.3.
+  scp_173: { name: "SCP-173", role: "elite", nerve: 34, push: 10, cls: "euclid", moves: [move(STANDS, "reach", 0)] },
   // SCP-096 (LN703): it sobs into its hands, from turn two, and runs at whoever looked (mechanics/cage/foes/scp_096.ts;
   // 2026-12-22). 4, 7, 12 before, and 2 more for every look.
   scp_096: { name: "SCP-096", role: "elite", nerve: 34, push: 13, cls: "euclid", moves: [move("Sob", "reach", SOBS)], besides: [move(RUNS.move, "reach", RUNS.hit)], waits: "Hide Its Face", late: true },

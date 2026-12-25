@@ -240,8 +240,9 @@ export const ACT_ONE_PIECES: readonly Piece[] = [
   { key: "one_prisoner", scene: "a1-one-prisoner", kind: "probe", asDealt: true, things: ["moth"], people: [RUTH_BEHIND] },
   { key: "three_prisoners", scene: "a1-three-prisoners", kind: "probe", asDealt: true, things: ["moth", "moth", "moth"], people: [RUTH_BEHIND] },
   { key: "two_guards", scene: "a1-two-guards", kind: "probe", asDealt: true, things: ["guard", "guard"], inTurn: true, people: [RUTH_BEHIND] },
-  // The Hard rooms (LN703, LN729, LN738). Before the middle room: SCP-173 in the corridor, moths at the light: two that hit
-  // on turn one, and since 2026-12-22 a third that winds up, for the room cost 10 health on Hard once SCP-173 could be held still.
+  // The Hard rooms (LN703, LN729, LN738). Before the middle room: SCP-173 in the corridor and three D-Class, two that hit on turn one and
+  // one that winds up. One card in three has to go to SCP-173, and the three hit him till somebody runs in. They are the room's price: it
+  // costs nothing to one who looks (2026-12-25).
   { key: "room_173", scene: "a1-statue", kind: "hard", things: ["scp_173", "moth", "moth", "moth"], people: [RUTH_BEHIND] },
   // After it: SCP-096 out of its cell, and two Site Security, one who hits on turn one and one who winds up (2026-12-22: with
   // one guard, looking at it cost 3 more health than not; with two, 9).

@@ -69,7 +69,11 @@ export const foeId = (k: Foe): EnemyId => (isActOnes(k) ? actOne.foeId(k) : isAc
 const thingOf = (k: Foe): { readonly name: string; readonly nerve: number } => (isActOnes(k) ? (k === "guard" ? THINGS[k] : ACT_ONE_THINGS[k]) : isActTwos(k) ? ACT_TWO_THINGS[k] : ACT_THREE_THINGS[k]);
 export const foeName = (k: Foe): string => thingOf(k).name;
 /** How one of the acts before opens where its room has it wait a turn, as it does in its own. */
-const waitsFirst = (k: ActOneFoe | ActTwoFoe): Pick<EnemySlot, "opensWith"> => ({ opensWith: isActTwos(k) ? waitIds(`a2_${k}`) : k !== "guard" && ACT_ONE_THINGS[k].winds === undefined ? waitIds(k) : windUpIds(k) });
+function waitsFirst(k: ActOneFoe | ActTwoFoe): Pick<EnemySlot, "opensWith"> {
+  const { winds, waits } = isActTwos(k) ? { winds: undefined, waits: ACT_TWO_THINGS[k].waits } : k === "guard" ? THINGS[k] : ACT_ONE_THINGS[k];
+  if (winds === undefined && waits === undefined) throw new Error(`content/act3: ${k} has no turn it waits`);
+  return { opensWith: isActTwos(k) ? waitIds(`a2_${k}`) : winds === undefined ? waitIds(k) : windUpIds(k) };
+}
 
 /** A person of the bible's cast as the content names them: `beast_<role>` (content/map.ts's keys, kept). */
 const personOf = (role: string): PersonId => personId(`${PREFIX}${role.replace(/-/g, "_")}`);
@@ -228,7 +232,7 @@ export const ACT_THREE_PIECES: readonly Piece[] = [
   { key: "a3_raining", scene: "a3-raining", kind: "odd", things: ["gator", "squonk", "gator"], hitFirst: 1, people: [RUTH_BEHIND] },
   // Who got out (2026-12-25), as act one's. Nobody is at their doors on Hard.
   // Not Where I Left It, whom to look at: what flies takes half of his bars, and it moves while he sees to that.
-  { key: "a3_out_173", scene: "a3-out-173", kind: "out", of: "room_173", things: ["scrap", "scp_173", "scrap"], hitFirst: 1, people: [RUTH_BEHIND] },
+  { key: "a3_out_173", scene: "a3-out-173", kind: "out", of: "room_173", things: ["scrap", "scp_173", "scrap"], waits: [0, 0, 1], people: [RUTH_BEHIND] },
   // No Photographs, the shield first and quietly: it can't run in before he does, and whatever frightens it too soon is extra push.
   { key: "a3_out_096", scene: "a3-out-096", kind: "out", of: "room_096", things: ["hands", "scp_096"], people: [RUTH_BEHIND] },
   // Jumble Sale, the family at once, and the house that eats the bars for it last.

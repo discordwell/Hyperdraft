@@ -682,13 +682,13 @@ export type CageState = {
   /** What each thing on the board that asks a question of its own holds, by its uid (cage/foes; 2026-12-22). Absent: no such thing. */
   foes?: { [uid: string]: FoeState };
   /**
-   * The card being played, taken whole for the things that read one (cage/foes; 2026-12-22): who was in the cage before
-   * it, and the Fright it has given each thing by its act, its hits, what its aim sets off and its noise. Not Fright that
+   * The card being played, taken whole for the things that read one (cage/foes; 2026-12-22): whom he aimed it at, by uid (`at`,
+   * wherever it lands; absent for one he aims at nobody), who was in the cage before it, and the Fright it has given each thing by its act, its hits, what its aim sets off and its noise. Not Fright that
    * is no card's own: Creeped Out's with his first card, the Chalk's, the echo's, a door's. `missed`: whom it would have
    * reached and missed whole, by uid (cage/foes `misses`). `unbuilt`: the bars it would have put up and a thing kept down or took,
    * by the thing (cage/foes `barsPut`). Kept until the card is done.
    */
-  whole?: { readonly in: readonly number[]; readonly given: { [uid: string]: number }; missed?: readonly number[]; unbuilt?: { [uid: string]: number } };
+  whole?: { readonly in: readonly number[]; at?: number; readonly given: { [uid: string]: number }; missed?: readonly number[]; unbuilt?: { [uid: string]: number } };
   /** The loudest sound a card has made this turn, as it landed (cage/foes): the card, the noise, and the part of it that may panic a thing. Absent: no sound yet. */
   sound?: { readonly card: number; readonly landed: number; readonly rough: number };
   /** The name of the last card he played this turn, kept in a fight with a thing that asks a question (cage/foes). Absent: none yet. */
@@ -826,10 +826,6 @@ export type CagePort = {
   readonly star: (uid: number) => void;
   /** A prize: it loses its next move (core `hesitate`); false when it had no move to lose. */
   readonly hesitate: (uid: number) => boolean;
-  /** The move it lost is its again, the one it showed (core `resume`); false when it had lost none. */
-  readonly resume: (uid: number) => boolean;
-  /** The move it shows is its next one too (core `showAgain`). */
-  readonly showAgain: (uid: number) => void;
   /** Draw n cards (core `drawCards`); returns how many were drawn. */
   readonly draw: (n: number) => number;
   /** He gains n Block (core `addBlock`). */
@@ -848,8 +844,8 @@ export type CagePort = {
   readonly sign: (sign: FoeSign) => void;
   /** A thing hits him now for `amount`, always: Block stops it, and nothing on it or on him makes it harder or softer (Cornered, Starstruck). */
   readonly strikeFlat: (by: number, amount: number) => void;
-  /** What one attack of `amount` from a thing comes to now before Block, as the sign over its head says it: Hard, its count, Cornered and Starstruck in it. */
-  readonly lands: (uid: number, amount: number) => number;
+  /** What one attack of `amount` from a thing comes to now before Block, as the sign over its head says it: Hard, its count, Cornered and Starstruck in it; `as it says`, nothing of Hard's for the room. */
+  readonly lands: (uid: number, amount: number, how?: "as it says") => number;
 
   // ---- the pool's verbs (A3 r1 contract) ----
   /** The card this port is made for, or null (the turn's end and start, an enemy's word). */
@@ -933,9 +929,8 @@ export type CageEvent =
   | "earplugs" | "wildHype" | "megaphoneHit" | "spareKey"
   // A4 r1 (the fixer): the room's optional step done, as the fight is won or as its pay is taken in place of the prize money.
   | "step"
-  // A card aimed at SCP-173, which cannot move while he looks at it, and the first one aimed at SCP-096, which saw him look
-  // (cage/foes/scp_173.ts, scp_096.ts).
-  | "watched" | "faced"
+  // The first card aimed at SCP-096, which saw him look (cage/foes/scp_096.ts).
+  | "faced"
   // SCP-035 fell off whoever ran in (cage/foes/scp_035.ts; 2026-12-22).
   | "fell"
   // A4 r3 (the act-three author, 2026-12-21; cage/gate.ts): the Doorman unlocks his cell and changes (LN696); he goes
@@ -965,7 +960,7 @@ export const CAGE_EVENTS: readonly CageEvent[] = [
   "barsUp", "barsDown", "hypeUp", "hypeSpent", "power", "megaphone", "louder",
   "taken", "paid", "paidRungs", "idle",
   "tinHype", "ringHype", "pleaserHype", "bullhorn", "indoor", "confetti", "popper",
-  "earplugs", "wildHype", "megaphoneHit", "spareKey", "step", "watched", "faced", "fell",
+  "earplugs", "wildHype", "megaphoneHit", "spareKey", "step", "faced", "fell",
   "unlocked", "entered", "script", "derealized", "field", "breaks", "swung", "allOne", "keyHung", "keyTurned", "back", "gone", "woken", "sign",
 ];
 
@@ -1004,12 +999,14 @@ export type FoeState = {
   card?: number;
   /** The push it has gathered in this fight, more than its own number; gone once it gets out (rules.ts `pushOf`). */
   gathered?: number;
-  /** How its own rule has taken the move it shows: he looks at it, and it has it back once he looks away (cage/foes/scp_173.ts), it fell off whoever ran in, and that move is gone (scp_035.ts), he writes a full slip down, and it is gone too (scp_049.ts), or it was asked to wait, and waits (penguin.ts). */
-  lostBy?: "watched" | "fell" | "writes" | "asked";
+  /** How its own rule has taken the move it shows: it fell off whoever ran in, and that move is gone (cage/foes/scp_035.ts), he writes a full slip down, and it is gone too (scp_049.ts), or it was asked to wait, and waits (penguin.ts). */
+  lostBy?: "fell" | "writes" | "asked";
   /** The steps it has come nearer to him in this fight, for where it stands. */
   steps?: number;
   /** The steps it still has to go to be right behind him, where it strikes (cage/foes/scp_1471.ts). */
   away?: number;
+  /** How many cards that are not aimed at it it still lets pass before the next one moves it (cage/foes/scp_173.ts). */
+  lets?: number;
   /** The cards in its memory, of the three it holds (cage/foes/scp_079.ts). */
   memory?: number;
   /** The times it has halved, an egg each time: its push is halved as often (cage/foes/scp_3199.ts). */
@@ -1058,6 +1055,7 @@ export const ACT_KINDS = [
   "walksIn",
   "rams",
   "strikes",
+  "snaps",
   "cuts",
   "sits",
   "types",

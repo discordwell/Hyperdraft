@@ -84,7 +84,11 @@ export const foeId = (k: Foe): EnemyId => (k === "rats" ? thingId(k) : isActOnes
 const thingOf = (k: Foe): { readonly name: string; readonly nerve: number } => (k === "rats" ? THINGS[k] : isActOnes(k) ? ACT_ONE_THINGS[k] : ACT_TWO_THINGS[k]);
 export const foeName = (k: Foe): string => thingOf(k).name;
 /** The moves a thing makes first where its room has it wait a turn (`Piece.waits`): one of Act 1's winds up for both its blows at once, as it does there. */
-const waitsFirst = (k: Foe): readonly ActionId[] => (isActOnes(k) ? (ACT_ONE_THINGS[k].winds === undefined ? waitIds(k) : windUpIds(k)) : waitIds(k === "rats" ? k : `a2_${k}`));
+function waitsFirst(k: Foe): readonly ActionId[] {
+  const { winds, waits } = isActOnes(k) ? ACT_ONE_THINGS[k] : { winds: undefined, waits: (k === "rats" ? THINGS[k] : ACT_TWO_THINGS[k]).waits };
+  if (winds === undefined && waits === undefined) throw new Error(`content/act2: ${k} has no turn it waits`);
+  return winds === undefined ? waitIds(isActOnes(k) || k === "rats" ? k : `a2_${k}`) : windUpIds(k);
+}
 
 /** A piece's kind on the plan (content/map.ts `PLAN.kinds`), as act one's. */
 export type PieceKind = "open" | "fight" | "odd" | "hard" | "middle" | "post" | "boss" | "out";

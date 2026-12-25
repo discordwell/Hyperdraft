@@ -306,7 +306,7 @@ function landsOn(es: EncSim, s: CageState, ev: CageCardEv, card: CardUid, target
   if (ev === "aimed") {
     delete s.lands;
     if (target === null || s.foes === undefined) return [target];
-    wholeOf(s);
+    wholeOf(s).at = target;
     const to = foesReach(pointOf(es, s, card), cardInfo(es, card)!, target);
     const on = (to ?? [target]).filter((uid) => !cardMisses(s, uid));
     if (to !== null || on.length === 0) {

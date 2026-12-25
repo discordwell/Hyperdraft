@@ -43,7 +43,7 @@ export type Thing = {
    * room, by the name it winds up with (`winds`), or a name of its own.
    */
   readonly waits?: true | string;
-  /** It waits so in every room (SCP-173). */
+  /** It waits so in every room (SCP-096). */
   readonly late?: true;
   /** A room has it strike a turn after the thing before it, so it winds up for two turns (`windUpIds` `long`). */
   readonly long?: true;

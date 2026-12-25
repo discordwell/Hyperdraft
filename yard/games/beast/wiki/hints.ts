@@ -77,7 +77,7 @@ export const hints: Hints = {
     beast_gold: "He hands your first card back each turn and hits harder if you play that one again. Open with a card worth playing twice, and break him soon.",
     beast_twin: "A door on it alone doesn't hold while anybody else is loose. Bring it and somebody else close to breaking, then break them in the same turn, or leave it for last.",
     beast_old_wing: "Only bars that stood before this turn hold it. Put them up a turn before you break it: the empty cage keeps them.",
-    beast_scp_173: "It can't move if the last card you play is aimed at it. Keep one scare for the end of every turn.",
+    beast_scp_173: "Count to three: one card in every three has to be aimed at it. With nothing left to aim, play two cards and end your turn.",
     beast_scp_096: "It runs at you from the moment you aim a card at it. Use noise and cards that frighten every loose thing, and aim only in the turn that breaks it.",
     beast_scp_1048: "It builds a Little Bear, and a bear in the cage halves the push of the strongest in there. Shut them in with one door.",
     beast_bear: "In the cage it halves the push of whatever pushes hardest. Run it in together with something big.",

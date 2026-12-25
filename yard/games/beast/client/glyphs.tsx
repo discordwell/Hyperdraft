@@ -132,6 +132,8 @@ export const glyphs: Readonly<Record<GlyphName, { readonly svg: string; readonly
   takesNone: { svg: line("M7 5.4V2.6h2.4M13 2.6h2.4v2.8M15.4 11v2.8H13M9.4 13.8H7V11", 1.7) + PALM, title: "Antimemetic field, open" },
   // The steps SCP-1471 still has to go: a card with two footprints on it, since each card he plays is one. As asked (2026-12-24): not the draw pile's sign.
   steps: { svg: line("M3 1.8h18v20.4H3Z", 1.8) + shoe(8.6, 14.8, -14) + shoe(15.6, 8.8, 14), title: "Steps to go" },
+  // The cards SCP-173 still lets pass: his own eye wide open on it (2026-12-25), filled, so that it isn't the eye of who is watching.
+  lets: { svg: inked("M1.4 12C4 6.8 7.6 4.2 12 4.2S20 6.8 22.6 12C20 17.2 16.4 19.8 12 19.8S4 17.2 1.4 12Z", PALETTE.paper, 2) + dot(12, 12, 4.4), title: "Cards it lets pass" },
   // SCP-3199: an egg and one more, and an egg cracked through (2026-12-24).
   lays: { svg: inked("M9.6 4.4C13.6 4.4 16.4 10.4 16.4 14.6A6.8 6.8 0 0 1 2.8 14.6C2.8 10.4 5.6 4.4 9.6 4.4Z", PALETTE.cream) + line("M19.4 3.4v6.4M16.2 6.6h6.4", 2.2), title: "Lays an egg" },
   hatches: { svg: inked("M12 2.4C17 2.4 20.4 9.4 20.4 14.2A8.4 8.4 0 0 1 3.6 14.2C3.6 9.4 7 2.4 12 2.4Z", PALETTE.cream) + line("M3.9 12.6l3.2-2.4 2.9 3.8 3-4 3 3.6 4-3.2", 1.9), title: "Hatches" },

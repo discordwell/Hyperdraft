@@ -3,16 +3,16 @@
 // go out, he stands nearer, and they come up again no further than a dusk with a little light left round him. `out`: it lands
 // in the dark, and they come up as the next turn begins, once he is back in his place. The dark lies over the room, the cage
 // and everybody there, and under the plates and the signs, so what the player reads stays lit. Where he stands is table.tsx's
-// (`hisStep`) and his own moves' (skin/room-acts.ts); his coming in has its own (lamps.tsx).
+// (`hisStep`) and his own moves' (skin/room-acts.ts); his coming in has its own (lamps.tsx). `snaps`, `blinks`: they blink for SCP-173.
 
 import { useLayoutEffect, useRef } from "react";
 import { useSnap, useStore } from "../../../packages/shell/src/app/context.tsx";
 import { speedFactor } from "../../../packages/shell/src/stage/timing.ts";
-import { DARK, GREY_MAN, laysDark } from "./all-along.ts";
+import { DARK, GREY_MAN, laysDark, snapsDark } from "./all-along.ts";
 import { runInStep, useMoves } from "./door.tsx";
 import { type Model, thingFigure } from "./shape.tsx";
 import { ease } from "./skin/foe-pose.ts";
-import { LAYS, WIPES } from "./skin/room-acts.ts";
+import { LAYS, SNAPS, WIPES } from "./skin/room-acts.ts";
 import { type FightLayout, type HisLamps, hisLamps, hisStep, overCage, stood } from "./table.tsx";
 
 /** How dark the room is: round him, and everywhere else. */
@@ -23,13 +23,15 @@ const between = (a: Dark, b: Dark, k: number): Dark => ({ him: a.him + (b.him - 
 /** How dark it is `ms` after the lamps went from one way of his to another. Pure. */
 export function hisDark(from: HisLamps | null, now: HisLamps | null, ms: number): Dark {
   if (now === "lays") return between(LIT, OUT, laysDark(ms) / DARK);
+  if (now === "snaps") return between(LIT, OUT, snapsDark(ms) / DARK);
+  if (now === "blinks") return ms < SNAPS.blink ? OUT : LIT;
   if (now === "out") return OUT;
   if (now === "sunk") return between(OUT, DUSK, ease(ms, WIPES.out, WIPES.sunk));
   if (from === "out") return between(OUT, LIT, ease(ms, WIPES.back, WIPES.back + WIPES.up));
   return from === "sunk" ? between(DUSK, LIT, ease(ms, 0, WIPES.up)) : LIT;
 }
 /** When each has come to stay as it is, in ms at Normal. */
-const ENDS = { lays: LAYS.ends, sunk: WIPES.sunk, out: 0, null: WIPES.back + WIPES.up } as const;
+const ENDS = { lays: LAYS.ends, snaps: SNAPS.ends, blinks: SNAPS.blink, sunk: WIPES.sunk, out: 0, null: WIPES.back + WIPES.up } as const;
 
 export function HisLights(props: { readonly m: Pick<Model, "obs" | "shown" | "view" | "told">; readonly l: Pick<FightLayout, "stage" | "stands"> }) {
   const { m, l } = props, { stage } = l;

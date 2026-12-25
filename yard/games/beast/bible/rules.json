@@ -192,7 +192,7 @@
     {
       "id": "cage.still",
       "by": "cage",
-      "text": "SCP-173 cannot move while you look at it, and you look at it while the last card you played this turn was aimed at it. Play anything else, and it has its move back. A card's Loud alone is not a look.",
+      "text": "SCP-173 counts the cards you play in a row that are not aimed at it. The third moves it as soon as that card is done: it hits you for 40, and the count starts again. A card aimed at it starts the count again too, and so does the end of your turn. A card's Loud alone is not a look.",
       "kind": "exact",
       "examples": [
         "still-watched"
