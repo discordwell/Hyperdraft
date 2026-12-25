@@ -1,5 +1,6 @@
-import { act, fireEvent, render } from '@testing-library/react';
+import { act, cleanup, fireEvent, render } from '@testing-library/react';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+import { turnTo } from '../../../turning';
 import { Here, type Play } from '../../here';
 import type { Deck } from '../../types';
 import { Begin, begins } from './Begin';
@@ -8,7 +9,8 @@ import { hallFor } from './layout';
 import type { Clankers } from './types';
 
 vi.mock('../../audio', () => ({ say: vi.fn() }));
-let moves: { play: ReturnType<typeof vi.fn>; finish: () => void; onfinish: (() => void) | null }[];
+vi.mock('../../../anew', async (had) => ({ ...(await had<object>()), newer: () => Promise.resolve(false) }));
+let moves: { play: ReturnType<typeof vi.fn>; pause: ReturnType<typeof vi.fn>; finish: () => void; onfinish: (() => void) | null }[];
 beforeEach(() => {
   moves = [];
   HTMLElement.prototype.animate = vi.fn(() => {
@@ -32,11 +34,31 @@ it('a match takes up the two that stood at its door, and no others, and whoever 
   const play = { el: (key: string) => things.get(key) ?? null } as unknown as Play;
   const { container } = render(<Here.Provider value={play}><Begin board={board} hall={hallFor(1440, 860)} onDone={done} /></Here.Provider>);
   expect([...container.querySelectorAll<HTMLElement>('.clk-met')].map((e) => [e.dataset.side, e.style.width])).toEqual([['you', '200px']]);
-  expect(container.querySelector('[data-arriving]')).toBeTruthy(); // the hand waits for it
+  expect(container.querySelector('[data-begins]')).toBeTruthy(); // the hand waits for it
   expect(moves.length && moves.every((move) => move.play.mock.calls.length === 1)).toBe(true);
   act(() => void fireEvent.keyDown(window, { key: ' ' }));
-  expect(container.querySelector('[data-arriving]')).toBeNull();
+  expect(container.querySelector('[data-begins]')).toBeNull();
   expect(done).toHaveBeenCalled();
+});
+
+// The page waited for the crane, and the crane for the page: the door stood frozen for 1.8 s after every press (critic-14j, 2026-12-25).
+it('the page is turned to it as soon as it is there, and it begins when it can be seen', async () => {
+  const doc = document as unknown as { startViewTransition?: unknown }, turned = vi.fn();
+  doc.startViewTransition = (update: () => Promise<void>) => {
+    const ready = update();
+    return { ready, finished: ready, skipTransition: turned };
+  };
+  const things = new Map(['a', 'b'].map((id) => [`thing:${id}`, stand(document.createElement('div'))])), play = { el: (key: string) => things.get(key) ?? null } as unknown as Play;
+  await act(async () => {
+    const goes = turnTo('/play/one', () => void render(<Here.Provider value={play}><Begin board={board} hall={hallFor(1440, 860)} onDone={() => {}} /></Here.Provider>));
+    await vi.waitFor(() => expect(moves.length).toBeGreaterThan(0));
+    expect(moves.some((move) => move.play.mock.calls.length)).toBe(false);
+    await Promise.race([goes, new Promise((then) => setTimeout(then, 900))]);
+  });
+  expect(turned).toHaveBeenCalled();
+  expect(moves.filter((move) => move.pause.mock.calls.length).every((move) => move.play.mock.calls.length === 1)).toBe(true);
+  cleanup();
+  delete doc.startViewTransition;
 });
 
 it('only a match that begins has it, not one that is opened again or looked back at', () => {
