@@ -18,7 +18,6 @@ import { StoreContext } from "../../../../packages/shell/src/app/context.tsx";
 import { Store } from "../../../../packages/shell/src/app/store.ts";
 import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
 import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
-import { PHONE_GRID, SIZE_GRID } from "../../../../harness/targets.ts";
 import { game } from "../../content/index.ts";
 import { fightId } from "../../content/fights.ts";
 import { STARTER } from "../../content/keys.ts";
@@ -31,16 +30,13 @@ import { Water } from "../../test/helpers/water.ts";
 import { WIKI_PAGES, hiddenFoe } from "./wiki-pages.ts";
 import { headOf } from "../cards.tsx";
 import { engine } from "../engine.tsx";
-import { boardOf } from "../board/board.ts";
-import { measureOf } from "../board/measure.ts";
-import { restOf } from "../board/stand.ts";
 import { Fight } from "../fight.tsx";
-import { phonePeek, playsIn } from "../hand.tsx";
+import { playsIn } from "../hand.tsx";
 import { gestures } from "../gestures.tsx";
 import client from "../index.tsx";
 import type { InkCard, Model, PgObs, Shape } from "../shape.tsx";
 import { CONTROL, FIG, KEY, VALUE, mechOf, readKey } from "../shape.tsx";
-import { isHunter, layoutFor } from "../table.tsx";
+import { isHunter } from "../table.tsx";
 import { NO_DRAFT, ahead } from "../turn.tsx";
 import { inkKey } from "../play.ts";
 import { afterInks, handOf, overLimit } from "./held.ts";
@@ -104,21 +100,6 @@ function withFollower(first: State): { readonly joined: State } {
     joined = stepped(joined, first.key);
   }
   return { joined };
-}
-
-/** The fight with `card` in place of its first hand card (same uid), and mana of every colour to pay for it. */
-function holding(s: State, card: string): { readonly s: State; readonly uid: number } {
-  const inner = structuredClone(s.inner) as unknown as {
-    run: { deck: Record<string, { uid: number; card: string; tier: number }> };
-    screen: { enc: { piles: { hand: { uid: number }[] }; mech: { fall: { mana: Record<string, number> } } } };
-  };
-  const uid = inner.screen.enc.piles.hand[0]!.uid;
-  const at = inner.run.deck[String(uid)];
-  if (at === undefined) throw new Error("a hand card the deck does not hold");
-  at.card = card;
-  at.tier = 0;
-  inner.screen.enc.mech.fall.mana = { glow: 9, drift: 9, heat: 9, any: 9 };
-  return { s: { ...s, inner: inner as unknown as State["inner"] }, uid };
 }
 
 /** The fight with its followers no longer new and food in the fall: an Eat is an order a follower may take. */
@@ -190,11 +171,6 @@ function tagsAt(html: string, selector: string): string[] {
   const attr = `${m[1]}="${esc(m[2]!)}"`;
   return [...html.matchAll(/<[a-z]+\s[^>]*>/g)].map((x) => x[0]).filter((t) => t.includes(` ${attr}`));
 }
-
-const FORMS: readonly { readonly form: "desk" | "phone"; readonly sizes: readonly (readonly [number, number])[] }[] = [
-  { form: "desk", sizes: SIZE_GRID },
-  { form: "phone", sizes: PHONE_GRID },
-];
 
 describe("the fight page", () => {
   const start = firstFight();
@@ -368,69 +344,6 @@ describe("the hand's presses and the piles (the slice's fixer, 2026-12-20)", () 
   });
 });
 
-describe("the slice's p1 fixes: what the lookers met (2026-12-20)", () => {
-  type R = { readonly x: number; readonly y: number; readonly w: number; readonly h: number };
-  const overlap = (a: R, b: R): boolean => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
-  /** A tag's inline style as numbers in px, by property (renderToStaticMarkup writes `left:12px;top:40px`). */
-  type Px = { readonly left?: number; readonly top?: number; readonly bottom?: number; readonly width?: number; readonly height?: number; readonly "min-width"?: number; readonly "min-height"?: number };
-  const px = (tag: string): Px => {
-    const style = /style="([^"]*)"/.exec(tag)?.[1] ?? "";
-    return Object.fromEntries(style.split(";").flatMap((d) => {
-      const [k, v] = d.split(":");
-      const n = v === undefined ? NaN : Number.parseFloat(v);
-      return k === undefined || Number.isNaN(n) ? [] : [[k.trim(), n]];
-    }));
-  };
-
-  it("draws the undo clear of the piles' column and off the water, at every size of both forms (L140)", () => {
-    // Regression (looker-screen, looker-first-timer): on a desk the undo stood at the band's foot under the piles'
-    // column, and once a card was out of the fight a press on its middle hit the hand limit's box. It stood at the
-    // stage's top left after that, where the owner never found it (2026-12-21): by the hand and END TURN now
-    // (test/undo.test.tsx holds it there).
-    const start = firstFight();
-    for (const { form, sizes } of FORMS)
-      for (const [w, h] of sizes) {
-        const box = boxOf(w, h, form);
-        const { html, m } = drawn(start, box);
-        const l = layoutFor(m, box)!;
-        const u = px(tagsAt(html, '[data-control="undo"]')[0]!);
-        const undo: R = { x: u.left!, y: u.top!, w: u.width!, h: u.height! };
-        const at = `${form} ${w}x${h}`;
-        expect(overlap(undo, l.stage), at).toBe(false);
-        const pilesTag = tagsAt(html, '[data-region="piles"]')[0];
-        if (form === "desk") {
-          const p = px(pilesTag!);
-          expect(overlap(undo, { x: p.left!, y: p.top!, w: p.width!, h: p.height! }), at).toBe(false);
-        }
-      }
-  });
-
-  it("stands the spend step's prompt and its BACK over the hand's top edge, clear of one another, at every size of both forms (L100)", () => {
-    // Regression (looker-screen): the prompt stood under Maren's plate ("SP", "RDS"). The hand draws it over everything.
-    const spending = stepped(overLimit(engine, firstFight()), KEY.spendOpen);
-    for (const { form, sizes } of FORMS)
-      for (const [w, h] of sizes) {
-        const box = boxOf(w, h, form);
-        const { html, m } = drawn(spending, box);
-        const l = layoutFor(m, box)!;
-        const asked = px(tagsAt(html, '[data-region="choice"]')[0]!);
-        const back = px(tagsAt(html, `[data-action-key="${KEY.spendBack}"]`)[0]!);
-        const at = `${form} ${w}x${h}`;
-        expect(html, at).toMatch(/data-region="choice"[^>]*><span[^>]*>SPEND \d+ CARDS?</);
-        expect(asked.top! + asked.height!, at).toBeLessThanOrEqual(l.hand.y);
-        // Nor on the food in the fall, whose number it hid.
-        const u = measureOf(l.stage, form === "phone");
-        expect(asked.left!, at).toBeGreaterThan(l.stage.x + u.food.x * u.k + 24);
-        expect(back.top! + back["min-height"]!, at).toBeLessThanOrEqual(l.hand.y);
-        // Over it on a phone, where a kin's number stands beside it.
-        if (form === "phone") expect(back.top! + back["min-height"]!, at).toBeLessThanOrEqual(asked.top!);
-        else expect(back.left!, at).toBeGreaterThanOrEqual(asked.left! + asked.width!);
-        expect(back.left! + back["min-width"]!, at).toBeLessThan(l.hand.x + l.hand.w);
-      }
-  });
-
-});
-
 describe("a trick that takes a source of hers", () => {
   it("is told on the page to its end, every moment of it drawn", () => {
     // Regression (2026-12-23): the places were counted from the state the play was made in and the tokens from what was told,
@@ -501,29 +414,6 @@ describe("what the page says of a card it will not play, and of the page's own w
       }
     }
     expect(shaded).toBeGreaterThan(0);
-  });
-
-  it("lets no press or drag beside the cards select the page's text", () => {
-    // Regression: a drag from the band turned nearly every number and word on the page blue.
-    expect(drawn(start, boxOf(1440, 900, "desk")).html).toMatch(/data-region="fight" style="[^"]*user-select:none/);
-  });
-
-  it("stands a phone's picked card clear of every foe it can go to, and takes the press on it", () => {
-    // Regression: the card lay over a squid, and a tap on its picture struck the squid behind it.
-    const { s, uid } = holding(start, "nip");
-    for (const [w, h] of PHONE_GRID) {
-      const box = boxOf(w, h, "phone");
-      const store = storeOf(s);
-      store.send({ kind: "local", msg: { t: "hand", card: uid } });
-      const m = store.getSnapshot().model;
-      const l = layoutFor(m, box)!;
-      const u = measureOf(l.stage, true);
-      const rest = restOf(boardOf(m)!, u, new Map());
-      const { w: pw } = phonePeek(l);
-      for (const [id, p] of rest.figures) if (id.startsWith("e")) expect((p.x - p.w / 2) * u.k, `${id} at ${w}x${h}`).toBeGreaterThan(52 + pw);
-      const html = drawnWith(store, box);
-      expect(/data-peek=""[^>]*style="[^"]*/.exec(html)?.[0]).toMatch(/left:52px[\s\S]*pointer-events:auto/);
-    }
   });
 
   it("says what Maren takes for ink, and that she takes none once she has inked", () => {

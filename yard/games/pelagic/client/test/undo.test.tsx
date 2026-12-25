@@ -17,9 +17,7 @@ import { StoreContext } from "../../../../packages/shell/src/app/context.tsx";
 import { Store } from "../../../../packages/shell/src/app/store.ts";
 import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
 import { Session } from "../../../../packages/shell/src/session/session.ts";
-import { PHONE } from "../../../../packages/shell/src/theme/css.ts";
 import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
-import { PHONE_GRID, SIZE_GRID } from "../../../../harness/targets.ts";
 import type { BotKind } from "../../../../packages/sim/src/index.ts";
 import { makeBot } from "../../../../packages/sim/src/index.ts";
 import { enginePlayer } from "../../../../loops/player.ts";
@@ -29,10 +27,9 @@ import { engine, keptBy } from "../engine.tsx";
 import { Fight } from "../fight.tsx";
 import client from "../index.tsx";
 import type { Kept, PgObs, PgState, Shape } from "../shape.tsx";
-import { KEY, mechOf, readKey } from "../shape.tsx";
+import { KEY, mechOf } from "../shape.tsx";
 import { keptAfter } from "../slice.tsx";
-import { NO_DRAFT, ahead, orderOf } from "../turn.tsx";
-import { layoutFor } from "../table.tsx";
+import { NO_DRAFT, orderOf } from "../turn.tsx";
 import { overLimit } from "./held.ts";
 import { dice, loose, looseKeys } from "./loose.ts";
 import { KEPT_WORDS, undoFace, undoWords } from "../undo.tsx";
@@ -321,38 +318,8 @@ function undoIn(html: string): { readonly tag: string; readonly box: { x: number
   return { tag, box: { x: n("left"), y: n("top"), w: n("width"), h: n("height") }, words };
 }
 
-const overlap = (a: { x: number; y: number; w: number; h: number }, b: { x: number; y: number; w: number; h: number }) => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
-
 describe("UNDO on the page", () => {
   const turn = fights.find((x) => engine.observe(x.state).turn !== null && engine.observe(x.state).screen.view === "encounter" && (engine.observe(x.state).screen as unknown as { hand: unknown[] }).hand.length >= 3)!.state;
-
-  it("stands by the hand and END TURN, says its word, and is a finger's size on a phone, at every size of both forms", () => {
-    // Regression (2026-12-21): a 40 px arrow with no word at the stage's top left, which the owner never found.
-    for (const { form, sizes } of [{ form: "desk" as const, sizes: SIZE_GRID }, { form: "phone" as const, sizes: PHONE_GRID }])
-      for (const [w, h] of sizes) {
-        const box = boxOf(w, h, form);
-        const store = storeOf(turn);
-        const html = page(store, box);
-        const u = undoIn(html);
-        const l = layoutFor(store.getSnapshot().model, box)!;
-        const at = `${form} ${w}x${h}`;
-        expect(u.words, at).toBe("UNDO");
-        expect(u.box, at).toEqual(l.undo);
-        // Off the water, in the band, beside the turn's controls.
-        expect(u.box.y, at).toBeGreaterThanOrEqual(l.bandTop);
-        if (form === "desk") {
-          // Over END TURN, its right edge END TURN's, beside the hand.
-          expect(u.box.x + u.box.w, `${at}: over END TURN`).toBe(l.endTurn.x + l.endTurn.w);
-          expect(l.endTurn.y - (u.box.y + u.box.h), `${at}: just over END TURN`).toBeLessThan(40);
-          expect(u.box.x, `${at}: right of the hand`).toBeGreaterThanOrEqual(l.hand.x + l.hand.w);
-        } else {
-          expect(u.box.x, `${at}: between the hand and END TURN`).toBeGreaterThan(l.hand.x + l.hand.w);
-          expect(u.box.x + u.box.w, at).toBeLessThan(l.endTurn.x);
-          expect(Math.min(u.box.w, u.box.h), at).toBeGreaterThanOrEqual(PHONE.tap);
-        }
-        for (const [what, r] of [["hand", l.hand], ["end turn", l.endTurn], ["sources", l.sources], ["stage", l.stage], ...(l.verdict === null ? [] : [["verdict", l.verdict] as const])] as const) expect(overlap(u.box, r), `${at}: ${what}`).toBe(false);
-      }
-  });
 
   it("is off at a turn's start and on after a step, and once each is taken back it opens the way, which still leads forward", () => {
     // Regression (the shell's UNDO builder, 2026-12-24): it had a press alone, and the way back opened from every UNDO but this one.

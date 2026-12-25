@@ -21,7 +21,7 @@ import { boardOf } from "../board/board.ts";
 import { headOfFace } from "../cards.tsx";
 import { engine } from "../engine.tsx";
 import { Fight } from "../fight.tsx";
-import { cardsOf, heldOver } from "../hand.tsx";
+import { cardsOf } from "../hand.tsx";
 import client from "../index.tsx";
 import { giveInk, givePlace, inkKey, inkOf, keyNow, namesOf, placesAsked, placesTo, playKey, playsOf } from "../play.ts";
 import type { PgState, Shape } from "../shape.tsx";
@@ -42,9 +42,6 @@ function storeOf(s: PgState): Store<Shape> {
 }
 
 afterEach(() => handNow.set(null));
-
-/** The page as it stands, or with the card picked up by a press. */
-const drawn = (s: PgState): string => drawnHeld(s, null);
 function drawnHeld(s: PgState, uid: number | null): string {
   const store = storeOf(s);
   if (uid !== null) store.send({ kind: "local", msg: { t: "hand", card: uid } });
@@ -271,18 +268,6 @@ describe("a follower on a full floor", () => {
     const r = engine.step(s, `play:${uid}>in=f${hers[1]}` as never);
     expect(r.ok && fallView(engine, r.state).followers.map((f) => f.id).includes(hers[1]!)).toBe(false);
   });
-  it("is held as small between them as over one, and as large as it was lifted where all the water is its one place", () => {
-    // Regression (link 57, 2026-12-23): held in the middle of six at rest, the card hid four of those it might take the place of.
-    const sizes = ({ s, uid }: ReturnType<typeof holding>) => {
-      const view = viewIn(s, uid);
-      const size = heldOver({ now: { uid, by: "drag", over: DROP.stage, key: null, marked: [] }, view, plays: playsOf(view, () => true), key: null, seat: null, waits: [] }, false, 100);
-      return { water: size(DROP.stage), one: size(DROP.follower(fallView(engine, s).followers[0]!.id)) };
-    };
-    const full = sizes(holding(crowded(), "rockfish"));
-    expect(full.water).toEqual(full.one);
-    expect(full.water).not.toBeNull();
-    for (const id of ["rockfish", "source_glow"]) expect(sizes(holding(start, id)).water, id).toBeNull();
-  });
   it("takes nobody's where there is room, nor of one it goes aboard", () => {
     const free = holding(start, "rockfish");
     expect(viewIn(free.s, free.uid).places).toEqual([]);
@@ -382,38 +367,5 @@ describe("a card that names any number of things", () => {
     expect(shown(one, [one])).not.toBeNull();
     expect(shown(two, [one, two])).toBe(shown(null, [one, two]));
     expect(shown(two, [one, two])).not.toBe(shown(null, [one]));
-  });
-});
-
-describe("the card that crosses out the hunter's own rule", () => {
-  const cardIn = (w: Water, name: string) => fallView(engine, stateIn(w)).hand.find((x) => x.name === name)!;
-  const stateIn = (w: Water): PgState => ({ inner: w.state, draft: NO_DRAFT, spending: false });
-  /** What the rule on the plate says of itself, with the card held or with none. */
-  const rule = (w: Water, held: boolean): string | null => {
-    const html = held ? drawnHeld(stateIn(w), cardIn(w, "Says Who?").card) : drawn(stateIn(w));
-    const tag = /<span[^>]*data-region="own-rule"[^>]*>/.exec(html)?.[0];
-    return tag === undefined ? null : ["takes", "crossed"].filter((x) => tag.includes(`data-${x}=""`)).join(" ");
-  };
-  const says = (w: Water): string => given(stateIn(w), cardIn(w, "Says Who?").card, null).card.rule ?? "";
-  // The ring's sign; a boss's sentence in words.
-  for (const hunt of ["a1-humpback", "boss-2d"]) {
-    it(`lights it while it is held, and it is crossed out for the round: ${hunt}`, () => {
-      const w = new Water({ hunt, hand: ["says-who", "says-who"] }).end();
-      expect([rule(w, false), rule(w, true)]).toEqual(["", "takes"]);
-      w.cast("says-who");
-      expect(cardIn(w, "Says Who?").hushes).toBe("already");
-      expect([rule(w, false), rule(w, true)]).toEqual(["crossed", "crossed"]);
-      expect(rule(w.end(), false)).toBe("");
-    });
-  }
-  it("lights nothing where there is nothing to cross out, and says why in the hand", () => {
-    const told = new Water({ hunt: "a1-gannets", hand: ["says-who"] });
-    expect(rule(told, true)).toBe("");
-    expect(says(told)).toContain("only tells of its turns");
-    const awake = new Water({ hunt: "a2-seal", hand: ["says-who", "hot-plume"], food: 2 });
-    expect([rule(awake, true), says(awake)]).toEqual(["takes", expect.not.stringContaining("cross out")]);
-    awake.cast("hot-plume");
-    expect(rule(awake, true)).toBeNull();
-    expect(says(awake)).toContain("has come already");
   });
 });

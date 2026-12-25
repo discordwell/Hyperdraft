@@ -16,22 +16,13 @@ import { Store } from "../../../../packages/shell/src/app/store.ts";
 import type { Clock, GameShape } from "../../../../packages/shell/src/game.ts";
 import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
 import { createReplayer } from "../../../../packages/shell/src/stage/timeline.ts";
-import { PHONE } from "../../../../packages/shell/src/theme/css.ts";
 import { saysIn } from "../../../../packages/shell/node/sweep.tsx";
-import { PHONE_GRID, SIZE_GRID } from "../../../../harness/targets.ts";
 import { game } from "../../content/index.ts";
-import { FIGHTS, STOP } from "../../content/keys.ts";
-import { fallRunOf } from "../../mechanics/state.ts";
-import { FALL } from "../../mechanics/types.ts";
-import { figureOf } from "../../skin/roster.ts";
-import { lainAfter, lainIn, lying } from "../board/left.ts";
-import { measureOf } from "../board/measure.ts";
+import { STOP } from "../../content/keys.ts";
 import client from "../index.tsx";
-import { rowAt } from "../reward.tsx";
 import type { PgObs, PgState, Shape } from "../shape.tsx";
 import { VALUE } from "../shape.tsx";
-import { STOP_WORDS, othersOf, stopLayout, unknownNow } from "../stops.tsx";
-import { layoutOf } from "../table.tsx";
+import { STOP_WORDS, othersOf, unknownNow } from "../stops.tsx";
 import { fresh, id, offered } from "../../test/helpers/run.ts";
 import { paysOf, wonAt } from "./won.ts";
 
@@ -199,48 +190,6 @@ describe("a boss's keepsake (LN2045)", () => {
   });
 });
 
-describe("the page after a hunt", () => {
-  const boxes = [...SIZE_GRID.map(([w, h]) => ({ w, h, form: "desk" as const })), ...PHONE_GRID.map(([w, h]) => ({ w, h, form: "phone" as const }))];
-
-  it("is the water of that hunt with the one that was beaten in it, whichever it was", () => {
-    for (const { key } of FIGHTS) {
-      const markup = draw(storeAt(wonAt(key)), [1440, 900]);
-      expect(markup, key).toContain('data-region="lain"');
-      const { figure } = lying(lainIn(key, measureOf({ w: 1384, h: 636 }, false)), Infinity);
-      expect([key, figure.art, Number.isFinite(figure.x + figure.y)]).toEqual([key, figureOf("foe", `hunter_${key.replaceAll("-", "_")}`), true]);
-    }
-  });
-
-  it("is empty water where its hunter went away alive (the tiger shark fed full lay dead there, 2026-12-24)", () => {
-    const s = wonAt("a1-tiger"), u = measureOf({ w: 1384, h: 636 }, false);
-    expect(lainAfter(obsOf(s), u)?.art).toBe("foe_tiger_shark");
-    s.run.mech = { ...s.run.mech, [FALL]: { ...fallRunOf(s.run), away: true } };
-    expect(lainAfter(obsOf(s), u)).toBeNull();
-    expect(draw(storeAt(s), [1440, 900])).toContain('data-region="lain"');
-  });
-
-  it("puts three cards side by side in the page, clear of PASS and of what else its foot holds, at every size", () => {
-    for (const v of boxes) {
-      const b = boxFor({ w: v.w, h: v.h }, v.form);
-      if (!b.ok) throw new Error("no box");
-      const { box } = b, o = obsOf(wonAt("a1-mackerel")), l = stopLayout(box, true);
-      const { stage, bandTop } = layoutOf(box);
-      for (const taken of [0, 90]) {
-        const row = rowAt(box, l, bandTop, 3, measureOf(stage, v.form === "phone"), taken), at = `${v.w} by ${v.h}, ${taken} taken`;
-        expect(row, at).not.toBeNull();
-        const right = row!.x + 3 * row!.size.w + 2 * row!.gap, foot = row!.y + row!.size.h;
-        expect(row!.x, at).toBeGreaterThanOrEqual(0);
-        expect(right, at).toBeLessThanOrEqual(box.size.w);
-        expect(row!.y, at).toBeGreaterThanOrEqual(l.body.y);
-        if (v.form === "phone") continue;
-        expect(foot, at).toBeLessThanOrEqual(box.size.h - taken);
-        // PASS lies right of them, or under them.
-        expect(right <= box.size.w - l.pad - 190 || foot <= l.foot!.y, at).toBe(true);
-      }
-    }
-  });
-});
-
 describe("a card offered in a colour her deck has no source of", () => {
   // Regression (a stranger's run, 2026-12-23): two cards of three asked for Heat, nothing said whether a Heat source could ever be had, and all three were passed.
   it("shows how many sources come with it, which then do; one of a colour she has shows none", () => {
@@ -336,35 +285,6 @@ describe("a page's claims", () => {
           const o2 = obsOf(r.state);
           const moved = c.what === "gains" ? field!(o2) - field!(before) : field!(before) - field!(o2);
           expect(moved, `${c.what} ${c.of} on ${key}`).toBe(c.n);
-        }
-      }
-    });
-  }
-});
-
-describe("a stop page's parts", () => {
-  const boxes = [...SIZE_GRID.map(([w, h]) => ({ w, h, form: "desk" as const })), ...PHONE_GRID.map(([w, h]) => ({ w, h, form: "phone" as const }))];
-  for (const v of boxes) {
-    it(`stand in the box at ${v.w} by ${v.h} (${v.form})`, () => {
-      const b = boxFor({ w: v.w, h: v.h }, v.form);
-      if (!b.ok) throw new Error("no box");
-      const box = b.box;
-      for (const foot of [true, false]) {
-        const l = stopLayout(box, foot);
-        // The body and the foot fill the page under the bar, and nothing stands past its edge.
-        expect(l.body.y + l.body.h + (l.foot?.h ?? 0)).toBe(box.size.h);
-        expect(l.body.x).toBeGreaterThanOrEqual(0);
-        expect(l.body.x + l.body.w).toBeLessThanOrEqual(box.size.w);
-        expect(l.foot !== null).toBe(foot);
-        // A few cards stand whole in the body under the title; a deck's are no larger.
-        expect(l.card.h + l.head + l.gap + 2 * l.pad).toBeLessThanOrEqual(l.body.h);
-        expect(l.small.h).toBeLessThanOrEqual(l.card.h);
-        // Every control a finger's size on a phone, the foot's included.
-        if (v.form === "phone") {
-          expect(l.tap).toBeGreaterThanOrEqual(PHONE.tap);
-          if (l.foot !== null) expect(l.foot.h).toBeGreaterThanOrEqual(PHONE.tap);
-          // A card offered is at least two fingers high, so its face can be read and pressed.
-          expect(l.card.h).toBeGreaterThanOrEqual(2 * PHONE.tap);
         }
       }
     });

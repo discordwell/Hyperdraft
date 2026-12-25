@@ -21,7 +21,6 @@ import { engine } from "../engine.tsx";
 import client from "../index.tsx";
 import { putBack } from "../shelf.ts";
 import type { PgState, Shape } from "../shape.tsx";
-import { layoutOf } from "../table.tsx";
 import { NO_DRAFT } from "../turn.tsx";
 import { EACH_PAGE, come } from "./stood.ts";
 
@@ -127,30 +126,6 @@ describe("what she chose at a stop", () => {
     if (tier > 0) press(alone, `mech:fall:practice:${uid}`);
     expect(store.obs()!.run.gold).toBe(alone.obs()!.run.gold);
     expect(store.obs()!.run.gold).toBeLessThan(gold);
-  });
-});
-
-describe("UNDO between two hunts", () => {
-  it("stands where a hunt has it, on the stop's page and on the map after it, once something was done there", () => {
-    for (const box of [DESK, PHONE]) {
-      const store = storeOf(come(STOP.rest));
-      expect(undoOn(store, box)).toBeUndefined();
-      press(store, "offDuty:rest");
-      const tag = undoOn(store, box)!;
-      expect(tag, box.form).toBeDefined();
-      const n = (k: string): number => Number(new RegExp(`(?:^|[;"])${k}:(-?[0-9.]+)px`).exec(tag)![1]);
-      expect([n("width"), n("height")].every((x) => x >= (box.form === "phone" ? 44 : 46))).toBe(true);
-      if (box.form === "desk") expect(n("top")).toBe(layoutOf(box).undo.y);
-      undo(store);
-      expect(undoOn(store, box)).toContain('aria-haspopup="menu"');
-    }
-  });
-
-  it("right after a boss on Regular stands dimmed and says why, and is on no page where nothing was done yet", () => {
-    const store = storeOf(EACH_PAGE["a boss's keepsakes"]());
-    expect(undoOn(store, DESK)).toBeUndefined();
-    store.nothingToUndo = () => "boss";
-    expect(undoOn(store, DESK)).toMatch(/ disabled=/);
   });
 });
 

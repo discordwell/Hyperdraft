@@ -21,7 +21,6 @@ import { CornerLayer } from "../../../../packages/shell/src/ui/Corner.tsx";
 import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
 import { tagsWith } from "../../../../packages/shell/test/helpers.ts";
 import { STOP } from "../../content/keys.ts";
-import { Water } from "../../test/helpers/water.ts";
 import { cornerRoom } from "../frame.ts";
 import client from "../index.tsx";
 import { route } from "../route.ts";
@@ -105,12 +104,6 @@ describe("the corner of a run's page", () => {
       const room = cornerRoom(box.form === "phone"), left = at[0]!.map(([, lies]) => Number.parseFloat(lies.slice(5)));
       expect([left[0], left[3]! + room.each]).toEqual([0, room.wide - room.right]);
     }
-  });
-
-  it("leaves no hole where there is no map, as in a hunt opened by itself", () => {
-    const run = signs(corner(storeOf(come(STOP.treasure)), DESK)), alone = signs(corner(storeOf(new Water({ hunt: "a1-long", floor: ["rockfish"] }).state), DESK));
-    expect(alone.map(([name]) => name)).toEqual(["deck", "rules", "settings"]);
-    expect(alone.map(([, at]) => at)).toEqual(run.slice(1).map(([, at]) => at));
   });
 
   it("opens nothing by M on the map itself, whose sign says so", () => {

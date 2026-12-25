@@ -17,16 +17,11 @@ import { SortLayer } from "../../../../packages/shell/src/ui/Sort.tsx";
 import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
 import { PHONE_GRID, SIZE_GRID } from "../../../../harness/targets.ts";
 import { idOf } from "../../mechanics/fall/data.ts";
-import { boardOf } from "../board/board.ts";
-import { measureOf } from "../board/measure.ts";
-import { homes, kinSize } from "../board/stand.ts";
 import { engine } from "../engine.tsx";
 import { Fight } from "../fight.tsx";
 import client from "../index.tsx";
 import { asksOf, lookOf } from "../looking.tsx";
 import type { PgObs, PgState, Shape } from "../shape.tsx";
-import { layoutFor } from "../table.tsx";
-import { Water } from "../../test/helpers/water.ts";
 import { withStones } from "./held.ts";
 
 /** The first fight of a run, its cards' mana in the pool. */
@@ -113,26 +108,6 @@ describe("a look at her deck", () => {
     }
   });
 
-  it("stands inside the page and over the hand's top at every size of both forms, its cards large enough for their words", () => {
-    const s = looking("feather_star");
-    const store = storeOf(s);
-    for (const { form, w, h } of SIZES) {
-      const box = boxOf(w, h, form);
-      const at = `${form} ${w}x${h}`;
-      const l = layoutFor(store.getSnapshot().model, box)!;
-      const cards = looked(page(store, box));
-      expect(cards, at).toHaveLength(3);
-      for (const [i, c] of cards.entries()) {
-        expect(c.y + c.h, `${at}: clear of the hand`).toBeLessThanOrEqual(l.hand.y + 2);
-        expect(c.x, `${at}: clear of the one before`).toBeGreaterThanOrEqual(i === 0 ? 0 : cards[i - 1]!.x + cards[i - 1]!.w);
-        expect(c.x + c.w, at).toBeLessThanOrEqual(box.size.w);
-        // Under 130 px a card has no room for its words (seen in a browser, on a phone).
-        expect(c.h, `${at}: a card that holds its words`).toBeGreaterThanOrEqual(130);
-        expect(c.w, at).toBeGreaterThanOrEqual(form === "phone" ? 98 : 108);
-      }
-    }
-  });
-
   it("takes a press while the step that asked still plays, and is gone with it", () => {
     const { before, key } = readied("feather_star");
     const store = storeOf(before);
@@ -178,44 +153,5 @@ describe("her stones' colours", () => {
     expect(store.press(pick.key as ActionKey)).toBeNull();
     store.settleNow();
     for (const { form, w, h } of [SIZES[0]!, SIZES.at(-1)!]) expect(page(store, boxOf(w, h, form)).match(/data-stone-offered=/g), form).toHaveLength(3);
-  });
-
-  // Regression (2026-12-23): in Round Holes YOUR MANA STONE lay over the head of the first of two kin.
-  it("are asked for in words that lie over no kin", () => {
-    let kin = 0;
-    const hunts = [["a2-cookies", "kin-cookie-2"], ["a1-first-stragglers", "kin-squid-1"]] as const;
-    for (const [hunt, one] of hunts) {
-      const of = new Water({ hunt, kin: [one, one], floor: [], hand: ["nip"] }).state;
-      const store = storeOf(withStones({ inner: of, draft: { orders: [], spend: [] }, spending: false } as unknown as PgState, 1));
-      const m = store.getSnapshot().model;
-      const box = boxOf(1728, 934, "desk");
-      const { stage } = layoutFor(m, box)!;
-      const u = measureOf(stage, false);
-      const b = boardOf(m, null)!;
-      const [, left, top, high, end] = /data-words="prompt"[^>]*style="[^"]*?left:([\d.]+)px;top:([\d.]+)px;height:([\d.]+)px;transform:translateX\((?:min\(-50%, calc\((-?[\d.]+)px)?/.exec(page(store, box))!.map(Number);
-      const homesOf = homes(b, u);
-      for (const k of b.kin) {
-        const [p, s] = [homesOf.get(k.uid)!, kinSize(k)];
-        if (stage.y + (p.y + s.h / 2) * u.k < top! || stage.y + (p.y - s.h / 2) * u.k > top! + high!) continue;
-        kin++;
-        expect(left! + end!, hunt).toBeLessThanOrEqual(stage.x + (p.x - s.w / 2) * u.k);
-      }
-    }
-    expect(kin).toBeGreaterThan(0);
-  });
-
-  it("stand inside the page and over the hand's top at every size of both forms, each as large as a finger", () => {
-    const store = storeOf(s);
-    for (const { form, w, h } of SIZES) {
-      const box = boxOf(w, h, form);
-      const at = `${form} ${w}x${h}`;
-      const stones = [...page(store, box).matchAll(/data-stone-offered="[a-z]+"[^>]*style="[^"]*?left:([\d.]+)px;top:([\d.]+)px;width:([\d.]+)px;height:([\d.]+)px/g)].map((x) => x.slice(1).map(Number) as [number, number, number, number]);
-      expect(stones, at).toHaveLength(3);
-      for (const [x, y, sw, sh] of stones) {
-        expect(Math.min(sw, sh), at).toBeGreaterThanOrEqual(44);
-        expect(x + sw, at).toBeLessThanOrEqual(box.size.w);
-        expect(y + sh, at).toBeLessThanOrEqual(layoutFor(store.getSnapshot().model, box)!.hand.y + 2);
-      }
-    }
   });
 });

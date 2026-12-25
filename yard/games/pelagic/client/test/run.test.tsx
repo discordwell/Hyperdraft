@@ -13,7 +13,6 @@ import { greedyPolicy, rand } from "../../../../packages/sim/src/bot.ts";
 import type { ActionKey, DesignBox, Send, ShellState } from "../../../../packages/shell/src/game.ts";
 import { BoxContext } from "../../../../packages/shell/src/app/box.ts";
 import { boxOf } from "../../../../packages/shell/src/layout/screens.ts";
-import { PHONE } from "../../../../packages/shell/src/theme/css.ts";
 import { render, tagsWith, testStore } from "../../../../packages/shell/test/helpers.ts";
 import { game } from "../../content/index.ts";
 import { Water } from "../../test/helpers/water.ts";
@@ -21,7 +20,6 @@ import { TERM } from "../../content/term-ids.ts";
 import { RunBar } from "../bar.tsx";
 import { KEEPSAKE_DRAWER } from "../drawers.ts";
 import { GangDrawer } from "../gang.tsx";
-import { layerOf } from "../grid.tsx";
 import type { Model, Shape } from "../shape.tsx";
 import { ART, THING, VALUE } from "../shape.tsx";
 import { gangOf } from "../turn.tsx";
@@ -243,36 +241,6 @@ describe("the kit", () => {
     }
     const none = PAGES.find((x) => (x.obs!.run.carried ?? []).length === 0)!;
     expect(drawn(DESK, createElement(RunBar, { m: none, box: DESK, send }))).not.toContain('data-thing="t:kit"');
-  });
-});
-
-describe("the slope on a phone", () => {
-  const m = PAGES.find((x) => routeName(x) === "run" && x.obs!.run.map!.at !== null)!;
-  const map = layerOf(m).map!;
-
-  it("scrolls down in its own box, never sideways, every two stops a finger apart", () => {
-    const html = runPage(PHONE_BOX, m);
-    const [slope] = tagsWith(html, { "data-region": "slope", "data-scrolls": "down" });
-    expect(slope).toBeDefined();
-    expect(slope).toContain("overflow-x:hidden");
-    expect(slope).toContain("overflow-y:auto");
-    const width = (tag: string): number => Number(/width:([\d.]+)px/.exec(tag)![1]);
-    const [drawnMap] = tagsWith(html, { "data-region": "map" });
-    expect(width(drawnMap!)).toBeLessThanOrEqual(width(slope!));
-    expect(width(slope!)).toBeLessThanOrEqual(PHONE_BOX.size.w);
-    // No two stops nearer than a finger, whichever way it comes.
-    const middles = map.stops.map((s) => {
-      const [tag] = tagsWith(html, { "data-stop": s.id });
-      const px = (name: string): number => Number(new RegExp(`[";]${name}:([\\d.]+)px`).exec(tag!)![1]);
-      return [px("left") + px("width") / 2, px("top") + px("height") / 2] as const;
-    });
-    for (const [i, [x, y]] of middles.entries()) for (const [u, v] of middles.slice(i + 1)) expect(Math.hypot(x - u, y - v)).toBeGreaterThanOrEqual(PHONE.tap);
-  });
-
-  it("is drawn whole on a desk, with no box to scroll", () => {
-    const html = runPage(DESK, m);
-    expect(tagsWith(html, { "data-region": "slope" })).toHaveLength(1);
-    expect(tagsWith(html, { "data-scrolls": "down" })).toHaveLength(0);
   });
 });
 

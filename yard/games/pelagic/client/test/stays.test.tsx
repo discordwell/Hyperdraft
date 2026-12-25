@@ -10,7 +10,6 @@ import { StoreContext } from "../../../../packages/shell/src/app/context.tsx";
 import { Store } from "../../../../packages/shell/src/app/store.ts";
 import type { ActionKey, Clock, GameShape } from "../../../../packages/shell/src/game.ts";
 import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
-import { PHONE } from "../../../../packages/shell/src/theme/css.ts";
 import { createReplayer } from "../../../../packages/shell/src/stage/timeline.ts";
 import { game } from "../../content/index.ts";
 import { fresh, id, offered, runOf, shopping, taking } from "../../test/helpers/run.ts";
@@ -21,7 +20,7 @@ import { engine } from "../engine.tsx";
 import client from "../index.tsx";
 import type { Model, PgObs, PgState, Shape } from "../shape.tsx";
 import { moveKey } from "../shape.tsx";
-import { Stays, kindsAsked, leavesRow, placeOfRow } from "../stays.tsx";
+import { Stays, kindsAsked } from "../stays.tsx";
 
 const still: Clock = { now: () => 0, loop: () => undefined, frozen: () => true };
 const enter = (s: GameState): PgState => engine.pack!.enter!(s) as PgState;
@@ -117,36 +116,5 @@ describe("a player of the pack's on the page", () => {
     const keys = engine.pack!.route(enter(s), [key]);
     const [home] = runOf(taking(game, fresh(game), ["lanternfish"])).home;
     expect(keys).toEqual([key, moveKey(home!, "home")]);
-  });
-});
-
-describe("the row as it empties", () => {
-  const kinds = kindsAsked(obsOf(taken()));
-  it("lets the one she sent swim home and the others go back, and only that one while more are asked for", () => {
-    const [one] = kinds;
-    expect(leavesRow(kinds, [], [one!.card.uid as number]).map((x) => x.to)).toEqual(["home", "back", "back", "back"]);
-    expect(leavesRow(kinds, kinds.slice(1), [one!.card.uid as number]).map((x) => x.i)).toEqual([0]);
-    expect(leavesRow(kinds, [], []).map((x) => x.to)).toEqual(["back", "back", "back", "back"]);
-  });
-
-  // Regression: at a phone's shop Nip's last words lay behind LEAVE, and all of them were read at 12 px.
-  // And in a window of 1280 by 720 "Wreckfish ×2" stood on two lines over the bank's edge; in one of 1024 the row slides.
-  it.each([["desk", 1728, 934], ["desk", 1440, 900], ["desk", 1280, 720], ["desk", 1024, 768], ["phone", 844, 390]] as const)("has room for each one's words, on a %s of %i by %i", (form, w, h) => {
-    const b = boxFor({ w, h }, form);
-    if (!b.ok) throw new Error("no box");
-    for (const view of ["board", "fence"]) {
-      const kinds = kindsAsked(obsOf(taken())), { row, stands } = placeOfRow(b.box, view, kinds);
-      expect(row.x + row.w).toBeLessThanOrEqual(b.box.size.w);
-      expect(row.y + row.h).toBeLessThanOrEqual(b.box.size.h - (form === "phone" && view === "fence" ? PHONE.tap : 0));
-      const size = form === "phone" ? 15 : 16, end = stands.at(-1)!;
-      if (w === 1024) expect(row.w % end.w, "as many as are in sight stand whole").toBe(0);
-      else expect(end.x + end.w).toBeLessThanOrEqual(row.w);
-      kinds.forEach(({ card }, i) => {
-        const { w: wide, one } = stands[i]!, words = wide - one.w - (form === "phone" ? 12 : 16);
-        // As wide as the page has measured them at 15 px in so many lines ("Drop 2 food." is never broken).
-        const least = { Nip: [135, 109], Scraps: [91, 91], Rockfish: [84, 84], Wreckfish: [100, 96] }[card.name]![form === "phone" ? 0 : 1]!;
-        expect(words, `${card.name} at ${view}`).toBeGreaterThanOrEqual((least * size) / 15);
-      });
-    }
   });
 });

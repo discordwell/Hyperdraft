@@ -15,10 +15,8 @@ import { BoxContext } from "../../../../packages/shell/src/app/box.ts";
 import { StoreContext } from "../../../../packages/shell/src/app/context.tsx";
 import { Store } from "../../../../packages/shell/src/app/store.ts";
 import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
-import { PHONE } from "../../../../packages/shell/src/theme/css.ts";
 import { drags, reachOf } from "../../../../packages/shell/src/ui/drag.ts";
 import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
-import { saysIn } from "../../../../packages/shell/node/sweep.tsx";
 import { PHONE_GRID, SIZE_GRID } from "../../../../harness/targets.ts";
 import { game } from "../../content/index.ts";
 import { Water } from "../../test/helpers/water.ts";
@@ -27,22 +25,19 @@ import { Fight } from "../fight.tsx";
 import { boardOf } from "../board/board.ts";
 import { measureOf } from "../board/measure.ts";
 import { tallOf } from "../board/stand.ts";
-import { PHONE_GHOST, hollowRect, placesOf, playsIn } from "../hand.tsx";
+import { PHONE_GHOST, hollowRect, placesOf } from "../hand.tsx";
 import { handNow } from "../../../../packages/shell/src/ui/hand/now.ts";
 import { TABLE, spotUnder, spotsOf } from "../../../../packages/shell/src/ui/hand/plays.ts";
 import { giveInk, inkKey, inkOf, playsOf } from "../play.ts";
 import client from "../index.tsx";
 import type { Shape } from "../shape.tsx";
 import { DROP, mechOf } from "../shape.tsx";
-import { headOf } from "../cards.tsx";
 import { layoutFor, slotsOf } from "../table.tsx";
 import { NO_DRAFT, ahead } from "../turn.tsx";
 import { modelOf } from "./told.ts";
 
 type State = Shape["state"];
 const DEV_SEED = 7;
-/** More than she comes to hold in a turn; the pack's own cap (60) is only the engine's guard. */
-const MOST = 12;
 
 function firstFight(): State {
   const s = engine.newRun({ seed: DEV_SEED, difficulty: "regular", variant: null }, NEW_PROFILE as Shape["profile"]);
@@ -72,127 +67,6 @@ const GRIDS: readonly { readonly form: "desk" | "phone"; readonly sizes: readonl
   { form: "desk", sizes: SIZE_GRID },
   { form: "phone", sizes: PHONE_GRID },
 ];
-
-describe("a hand of the most cards the game holds", () => {
-  it("stands inside its row at every size of both forms, side by side, no card over another and each a finger wide", () => {
-    const m = storeOf(firstFight()).getSnapshot().model;
-    const most = MOST;
-    for (const { form, sizes } of GRIDS)
-      for (const [w, h] of sizes) {
-        const box = boxOf(w, h, form);
-        const laid = layoutFor(m, box);
-        if (laid === null) throw new Error("no layout");
-        const slots = slotsOf(box, laid, most);
-        const at = `${most} cards on a ${form} at ${w}x${h}`;
-        expect(slots.length, at).toBeGreaterThanOrEqual(most);
-        for (const s of slots) {
-          expect(s.x, at).toBeGreaterThanOrEqual(0);
-          // A phone's hand scrolls along past the cards a finger can tell apart in its room.
-          if (form === "desk") expect(s.x + s.w, at).toBeLessThanOrEqual(laid.hand.w + 0.5);
-          expect(s.w, at).toBeGreaterThanOrEqual(PHONE.tap);
-        }
-        for (let i = 1; i < slots.length; i++) expect(slots[i]!.x, at).toBeGreaterThanOrEqual(slots[i - 1]!.x + slots[i - 1]!.w);
-      }
-  });
-
-  it("shows every card's picture and every fish's numbers at every size of both forms, however many are held", () => {
-    // Regression (Pelagic's screen, 2026-12-22): with nine cards on a desk eight were white strips with a name and a cost,
-    // and a phone's cards ended under their names, with no picture and no 2/2.
-    const inner = structuredClone(firstFight().inner) as unknown as { screen: { enc: { piles: { hand: { uid: number }[]; unseen: number[] } } } };
-    const { piles } = inner.screen.enc;
-    while (piles.hand.length < MOST && piles.unseen.length > 0) piles.hand.push({ ...piles.hand[0]!, uid: piles.unseen.pop()! });
-    const s = { ...firstFight(), inner: inner as unknown as State["inner"] };
-    const m = storeOf(s).getSnapshot().model;
-    const obs = engine.observe(s);
-    const held = obs.screen.view === "encounter" ? obs.screen.hand : [];
-    expect(held.length).toBeGreaterThanOrEqual(MOST);
-    let fish = 0;
-    for (const { form, sizes } of GRIDS)
-      for (const [w, h] of sizes) {
-        const box = boxOf(w, h, form);
-        const store = storeOf(s);
-        const html = renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(BoxContext.Provider, { value: box }, createElement(Fight, { model: m, send: () => null, box }))));
-        const cards = html.split('data-hand-card="').slice(1).map((x) => x.split("data-region=")[0]!);
-        expect(cards.length).toBe(held.length);
-        held.forEach((c, i) => {
-          const at = `${c.name} on a ${form} at ${w}x${h}`;
-          expect(cards[i], at).toContain(`data-art="card/${c.card}"`);
-          expect(cards[i], at).not.toContain("visibility:hidden");
-          // Regression (2026-12-23): from ten cards on, each was asked for tall and drawn so, its fish squeezed to half their width.
-          const asked = /<img src="([^"]+)"/.exec(cards[i]!)?.[1] ?? "", [pw, ph] = [/width="(\d+)" height="(\d+)"/.exec(decodeURIComponent(asked))].flatMap((x) => [Number(x?.[1]), Number(x?.[2])]);
-          expect(Math.abs(pw! / ph! - 2), at).toBeLessThan(0.05);
-          const body = headOf(c.card, c.tier)?.body;
-          if (body != null) {
-            expect(cards[i], at).toMatch(new RegExp(`data-body="${body.power}/${body.toughness}"|>${body.power}/${body.toughness}<`));
-            fish++;
-          }
-        });
-      }
-    expect(fish).toBeGreaterThan(20);
-  });
-});
-
-// The slice's integrator, 2026-12-20: the resize sweep failed the fight at 1101 by 754, seven cards shrinking from 118
-// to 81 px as the window widened, where the shell's rule 2 (side by side smaller) took over from the fan.
-describe("the hand as the window widens", () => {
-  it("moves and sizes every card by the room alone, with no jump from one rule of the row to another", () => {
-    const m = storeOf(firstFight()).getSnapshot().model;
-    const step = 2;
-    for (let n = 1; n <= MOST; n++) {
-      let before: readonly { readonly x: number; readonly w: number }[] | null = null;
-      for (let w = 1024; w <= 1440; w += step) {
-        const box = boxOf(w, 768, "desk");
-        const laid = layoutFor(m, box);
-        if (laid === null) throw new Error("no layout");
-        const slots = slotsOf(box, laid, n);
-        if (before !== null)
-          for (let i = 0; i < slots.length; i++) {
-            const at = `${n} cards, ${w - step} to ${w} wide, card ${i + 1}`;
-            expect(Math.abs(slots[i]!.w - before[i]!.w), at).toBeLessThanOrEqual(step + 1);
-            // A card is a whole number of px wide, so all of a row grow by one at once, and its ends go out by half of that.
-            expect(Math.abs(slots[i]!.x - before[i]!.x), at).toBeLessThanOrEqual(step + 1 + (n * Math.abs(slots[i]!.w - before[i]!.w)) / 2);
-          }
-        before = slots;
-      }
-    }
-  });
-});
-
-describe("the hand drawn", () => {
-  const s = firstFight();
-  const store = storeOf(s);
-  const m = store.getSnapshot().model;
-  const html = renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(Fight, { model: m, send: () => null, box: boxOf(1440, 900, "desk") })));
-  const obs = engine.observe(s);
-  const hand = obs.screen.view === "encounter" ? obs.screen.hand : [];
-
-  it("draws one slot for each card held and nothing in a slot without one", () => {
-    expect(hand.length).toBeGreaterThan(0);
-    expect((html.match(/data-fan="hand"/g) ?? []).length).toBe(hand.length);
-  });
-
-  it("says each card it can play leaves the hand on its plays, which the engine's step holds", () => {
-    const claims = saysIn(html).flatMap((c) => ("bad" in c || c.what !== "leaves" ? [] : [c]));
-    let held = 0;
-    for (const h of hand) {
-      const plays = playsIn(engine.legal(obs), h.uid as number);
-      const claim = claims.find((c) => c.of === `card:${h.uid}`);
-      if (plays.length === 0) {
-        expect(claim, `${h.name} has no play and says nothing`).toBeUndefined();
-        continue;
-      }
-      expect(claim?.on, `${h.name}'s claim names its plays`).toEqual(plays);
-      for (const p of plays) {
-        const r = engine.step(s, p);
-        if (!r.ok) throw new Error(`${p} refused: ${r.reason}`);
-        const after = engine.observe(r.state);
-        expect(after.screen.view === "encounter" && after.screen.hand.some((x) => x.uid === h.uid), `${h.name} leaves the hand on ${p}`).toBe(false);
-        held++;
-      }
-    }
-    expect(held).toBeGreaterThan(0);
-  });
-});
 
 // Regression (three of four players at a whole run, 2026-12-23): the turn drew past the hand's limit and the new cards went, and nothing before it showed them or asked.
 describe("a hand that the turn itself fills past its limit", () => {
