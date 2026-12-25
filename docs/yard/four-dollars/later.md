@@ -30,3 +30,6 @@ player stumbles over it. One line each, the most-met first.
 - Energy lays a further card on the case, two for each: the one use for the energy left in a closing turn that keeps nobody waiting
   (`staying.md`). Every step would have to grow.
 - Under Big Sal's telling a drink pays $2 each time it comes round, in a room that is won as well: let it pay once a case.
+- Air, below the trunk: the energy sign takes the next turn's 3 off as things stand, and doesn't yet count that the cards laid now fill
+  the trunk's step and take you down there.
+- Air's pin on the map has room for one keepsake of the strongroom's two; the lead's card shows both.
