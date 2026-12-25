@@ -3,6 +3,7 @@
 
 import * as THREE from "three";
 import { describe, expect, it } from "vitest";
+import type { Act } from "../../../../packages/shell/src/stage/director.ts";
 import { foeFight, thingId } from "../../test/helpers/foe-fight.ts";
 import { look } from "../art.tsx";
 import { countsAt } from "../door.tsx";
@@ -15,16 +16,16 @@ import { BODIES, FLINCH, GIVES, NEXT_DOWN, SETTLES, bodyKind, flinchOf, slamOf }
 import { engine } from "../engine.tsx";
 import type { BeastState, Model } from "../shape.tsx";
 
-/** Every kind but stone, which takes no notice of anything, a person, who does all but one thing as what stands does, and the men and the small fry, whose own parts do it (drill.ts, held below; fodder/). */
-const KINDS = (Object.keys(BODIES) as BodyKind[]).filter((k) => k !== "stone" && k !== "person" && k !== "trained" && k !== "small");
+/** Every kind but stone, which takes no notice of anything, and those whose own parts do it: the men, those out of paintings and the small fry (drill.ts, held below; big/, fodder/). */
+const THEIR_OWN: readonly BodyKind[] = ["stone", "trained", "upright", "polite", "tar", "small", "limbed", "iron"];
+const KINDS = (Object.keys(BODIES) as BodyKind[]).filter((k) => !THEIR_OWN.includes(k));
 const kindOf = (key: string): BodyKind => bodyKind(castKind(look.figureArt(thingId(key)))!);
 
 describe("the kinds of body", () => {
-  it("are the things' own: four feet, a heap, all ears, two feet, stone, O5's, and the men's", () => {
+  it("are the things' own: four feet, a heap, all ears, two feet, stone and the men's", () => {
     const by = Object.fromEntries(KINDS.map((k) => [k, Object.keys(READY).filter((key) => kindOf(key) === k)]));
     for (const k of KINDS) expect(by[k], k).not.toEqual([]);
     expect([kindOf("vents"), kindOf("kennel_dog"), kindOf("rats"), kindOf("tapper"), kindOf("scp_939"), kindOf("copy")]).toEqual(["paws", "paws", "heap", "stone", "ears", "stands"]);
-    expect(Object.keys(READY).filter((key) => kindOf(key) === "person")).toEqual(["director"]);
     for (const key of ["moth", "chair", "guard", "hands", "third_chair", "captain", "security", "clerk", "typewriter", "lab_rat", "specimen", "masked", "head", "white", "patient", "crawler", "big_moth", "storm_arm", "gate_guard"]) expect(kindOf(key), key).toBe("trained");
   });
 });
@@ -133,8 +134,7 @@ describe("behind the door as it slams", () => {
     }
   });
 
-  // 2026-12-22: a thing sat down on its behind there and sulked.
-  it("a thing is still from then on, as tall as it was, near the bars and turned to him, each kind of body its own way, and only one of the staff sits down and sulks", () => {
+  it("a thing is still from then on, as tall as it was, near the bars and turned to him, each kind of body its own way", () => {
     const stays = KINDS.map((k) => {
       const [p, later]: readonly FoePose[] = [BODIES[k].shut(700, 0), BODIES[k].shut(5000, 0)];
       expect(later, k).toEqual(p);
@@ -143,8 +143,6 @@ describe("behind the door as it slams", () => {
       return [p!.tall, p!.wide, p!.tip, p!.across].map((x) => (x ?? 0).toFixed(2)).join(" ");
     });
     expect(new Set(stays).size).toBe(KINDS.length);
-    const person = BODIES.person.shut(700, 0);
-    expect([person.tall! < 0.85, person.eyes! < 0.7]).toEqual([true, true]);
   });
 
   it("nothing of a thing moves in there but to strike, and it goes on moving once it is out", () => {
@@ -228,6 +226,28 @@ describe("the small fry", () => {
     return out;
   };
   const far = (a: readonly number[], b: readonly number[]): number => a.reduce((most, x, i) => Math.max(most, Math.abs(x - b[i]!)), 0);
+
+  // Regression (a player by mouse, 2026-12-25): the stage's clock begins again as a cell is shut or the prize page comes, and what a balloon beast had just burst was
+  // then timed from seconds ahead: each balloon of it stood over the room some twenty times as large.
+  it("have no part that grows as the stage's clock begins again in the middle of what they do", () => {
+    const largest = (f: ReturnType<typeof makeCast>): number => {
+      let most = 0;
+      f.root.updateMatrixWorld(true);
+      f.root.traverse((x) => {
+        if (!(x instanceof THREE.InstancedMesh) || !x.visible) return;
+        const [m, s] = [new THREE.Matrix4(), new THREE.Vector3()];
+        for (let k = 0; k < x.count; k++) { x.getMatrixAt(k, m); s.setFromMatrixScale(m.premultiply(x.matrixWorld)); most = Math.max(most, Math.abs(s.x), Math.abs(s.y), Math.abs(s.z)); }
+      });
+      return most;
+    };
+    for (const key of SMALL) {
+      const f = makeCast(look.figureArt(thingId(key))), act = (at: number): Act => ({ name: "pops", began: 8, at, to: null, blows: { landed: 0, of: 0, next: 0 } });
+      const plays = (time: number, does: Act | null): number => { f.root.position.set(0, 0, 0); f.root.rotation.set(0, 0, 0); f.root.scale.set(1, 1, 1); f.animate(time, 0, 0, does); return largest(f); };
+      const before = Math.max(...Array.from({ length: 30 }, (_, k) => plays(7 + k / 30, null)), ...[0.05, 0.1, 0.15].map((at) => plays(8 + at, act(at))));
+      const after = Math.max(...Array.from({ length: 30 }, (_, k) => plays((k + 1) / 30, null)));
+      expect(after, key).toBeLessThanOrEqual(2 * before + 0.001);
+    }
+  });
 
   it("each stand another way before a blow, in it, in the open cage, against its bars and asleep", () => {
     expect(SMALL).toEqual(expect.arrayContaining(["balloons", "king", "pin", "scout", "scrap"]));

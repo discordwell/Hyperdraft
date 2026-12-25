@@ -88,6 +88,14 @@ export function sourcesWith(game: Game, deck: readonly Held[], card: Held): read
   return COLOURS.filter((c) => (pips[c] ?? 0) > 0 && !given.has(c) && want[c] > 0).map((colour) => ({ colour, n: want[colour] }));
 }
 
+/** The plain sources that leave a deck for a special one (`plainSources`). */
+export function sourcesLeaving(game: Game, deck: readonly Held[], card: Held): readonly { readonly colour: Colour; readonly n: number }[] {
+  if (cardOf(game, card.card)?.kind !== "source") return [];
+  const want = plainSources(game, [...deck, card]);
+  const held = (c: Colour): number => deck.filter((x) => basicOf(game, x.card) === c).length;
+  return COLOURS.flatMap((colour) => (held(colour) > want[colour] ? [{ colour, n: held(colour) - want[colour] }] : []));
+}
+
 /** A card put in her deck between fights, told as a reward's is: the screen folds each step's events into the deck it shows. */
 export function gainCard(sim: Sim, card: CardId, tier: number): CardUid {
   const run = sim.state.run;

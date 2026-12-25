@@ -3,6 +3,7 @@
 // Unit: operations and text (U2).
 
 import type { EnemyDef } from "../content.ts";
+import { EVERYTHING } from "../content.ts";
 import type { Amount, Count, Sel } from "../ops.ts";
 import type { EncSim, Game, TextCtx } from "../rules.ts";
 import type { EffectCtx } from "../state.ts";
@@ -19,6 +20,9 @@ import { blockWord, encounterWord, pluralOf, wordsOf } from "./words.ts";
 export function plural(n: number, one: string, many: string): string {
   return `${n} ${n === 1 ? one : many}`;
 }
+
+/** What is laid on a step going again, everywhere in the same words, and never as what the step asks: "empties 2 circles on X", "empties every circle on X". */
+export const empties = (n: number, which: string): string => `empties ${n >= EVERYTHING ? "every circle" : plural(n, "circle", "circles")} on ${which}`;
 
 function joinList(items: readonly string[], conj: string): string {
   if (items.length <= 1) return items[0] ?? "";
@@ -214,7 +218,7 @@ export function eachPhrase(tc: TextCtx, c: Count): string {
     case "enemies":
       return "enemy";
     case "beaten":
-      return c.only === "down" ? "man you've put down here" : "man you've beaten here";
+      return c.only !== undefined ? "man you've put down here" : "man you've beaten here";
     case "litWindows":
       return "lit window";
     case "topCost":
@@ -309,7 +313,7 @@ export function equalPhrase(tc: TextCtx, c: Count): string {
     case "enemies":
       return "the number of enemies";
     case "beaten":
-      return c.only === "down" ? "the number of men you've put down here" : "the number of men you've beaten here";
+      return c.only !== undefined ? "the number of men you've put down here" : "the number of men you've beaten here";
     case "litWindows":
       return "the number of lit windows";
     case "topCost":
@@ -388,7 +392,7 @@ export function comparePhrase(tc: TextCtx, c: Count, n: number, atLeast: boolean
     case "enemies":
       return !atLeast && n === 1 ? "if there is only one enemy" : `if there are ${n} ${more} enemies`;
     case "beaten":
-      return c.only === "down" && !atLeast && n === 0 ? "if you've put nobody down" : `if you've beaten ${n} ${more} men here`;
+      return c.only !== undefined && !atLeast && n === 0 ? "if you've put nobody down" : `if you've beaten ${n} ${more} men here`;
     case "litWindows":
       return `if ${n} ${more} windows are lit`;
     case "topCost":

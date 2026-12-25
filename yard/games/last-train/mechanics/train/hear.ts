@@ -3,7 +3,8 @@
 // fittings.
 //
 // - A carriage that sits out the pass under way hears nothing in it but its own loss, which `leave` (run.ts) asks of it
-//   with the side it had as it went; and one a foe climbs onto hears that foe climb.
+//   with the side it had as it went; and one a foe climbs onto hears that foe climb. One that Drag holds hears what
+//   happens before the pass, the turn's first hand among it.
 // - Each answer has a chain of its own, in the pass it is heard in: it counts to that pass, and what it activates it may
 //   activate once. While an answer is under way its listener is deaf, so nothing it sets off comes round to it.
 // - An answer of a carriage that dealt damage is itself heard, as damage a carriage dealt.
@@ -17,7 +18,7 @@ import { doActs, holdsTrue } from "./acts.ts";
 import type { Fell } from "./hire.ts";
 import type { Chain } from "./run.ts";
 import { newChain, sitsOut } from "./run.ts";
-import { sideOf } from "./side.ts";
+import { IN_THE_PASS, sideOf } from "./side.ts";
 import { carAt, coupledFlatcars, flatcarOf } from "./who.ts";
 
 /** What a thing heard is about: the card of a carriage and the flatcar it stands on (or stood on), a foe, and how much it came to. `tier`: what a carriage destroyed worked at as it stood. `by`: that it burned up. `fell`: the foe as it fell. `spoken`: as a fight starts, the places and the cards that something else has already. */
@@ -46,11 +47,12 @@ export function happens(ctx: TrainCtx, what: Hears, about: About, chain: Chain):
 export function hear(ctx: TrainCtx, what: Hears, about: About, nth: Nth, chain: Chain): void {
   const { s, port } = ctx;
   if (!port.uses(what)) return;
+  const how = chain.how === "start" && !IN_THE_PASS.has(what) ? "hand" : chain.how;
   // By its card, as it stood when the thing happened: what one car does as it hears can move or take off the next.
   for (const uid of coupledFlatcars(ctx).map((f) => s.cars[at(f)]!)) {
     if (port.over()) return;
     const f = flatcarOf(ctx, uid);
-    if (f === null || (sitsOut(ctx, f, chain.how) && !(what === "boarded" && about.card === uid))) continue;
+    if (f === null || (sitsOut(ctx, f, how) && !(what === "boarded" && about.card === uid))) continue;
     const side = sideOf(ctx, uid);
     if (side === null) continue;
     const dealt = answer(ctx, side, { face: "coupled", card: uid, flatcar: f, activated: false, by: null, root: uid, heard: true }, String(uid), what, about, nth, chain);

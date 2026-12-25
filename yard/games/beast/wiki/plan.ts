@@ -35,7 +35,7 @@ const PAID_BY_CELL = "what the cells you shut pay";
 
 /**
  * How many Hard fights stand in a run, and how many of them one way passes. They are counted on the maps the plan's own
- * figures are (core-acts.ts), on fewer of them, for a map of this game takes a while to lay (test/run-plan.test.ts holds the
+ * figures are (core-acts.ts), on fewer of them, for a map of this game takes a while to lay (test/wiki.test.ts holds the
  * two to one count).
  */
 const HARD = (() => {
@@ -50,12 +50,12 @@ const HARD_STAND = `${between(HARD.stand)} Hard fights stand`;
  * alone, and how many wait on no page.
  */
 const PAST: readonly string[] = [
-  `Take any other stop on its row, whether or not your path led to it, and its thing goes on ahead to the front gate at the end of Act ${LAST}. ${letIn(game)}`,
-  `${HARD_STAND} in the ${numberWord(ACTS.length)} acts and one way passes ${between(HARD.way)} of them, so at least ${HARD.stand.least - HARD.way.most} go on ahead.`,
+  `Take any other stop on its row, whether or not your path led to it, and its thing gets out. You may meet it in a Fight further on, and if you don't, it waits at the front gate at the end of Act ${LAST}. ${letIn(game)}`,
+  `${HARD_STAND} in the ${numberWord(ACTS.length)} acts and one way passes ${between(HARD.way)} of them, so at least ${HARD.stand.least - HARD.way.most} get out.`,
 ];
 
 /** The same at the last boss, where a reader looked for it (2026-12-22): how many stand before him, and how many of them come in there. */
-const BEFORE_LAST = `${HARD_STAND} before the last boss. The ones you went past, ${between({ least: HARD.stand.least - HARD.way.most, most: HARD.stand.most - HARD.way.least })} of them, wait at the front gate, and join his fight in a run where he opens his door to them.`;
+const BEFORE_LAST = `${HARD_STAND} before the last boss. The ones you went past, ${between({ least: HARD.stand.least - HARD.way.most, most: HARD.stand.most - HARD.way.least })} of them, wait at the front gate if you haven't met them since, and join his fight in a run where he opens his door to them.`;
 
 /** His look into the bag, which the page left out: a run planned from it brought 30 cards to a boss that lets in 25 free (2026-12-23). */
 const BAG = `The last boss counts your deck, ${hardCard} too on Hard: for each card over ${bagFree}, each of its hits lands 1 harder.`;

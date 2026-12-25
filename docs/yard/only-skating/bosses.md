@@ -75,7 +75,8 @@ No boss has changed since these were fought, but the gods' Bailiffs have: lighte
 Whoever this run was dealt stands at the end of the act's road with the sign of what he does, and Lord Alabaster stands before
 his dome from the first step, on the maps of Acts 1 and 2, until he is the last stop himself. Pointed at or tapped, each says his
 name and his place's sentence, so the way he fights this time is told from the first step; its sign is on his own stop, in Act 3,
-since before that it is a sign nobody can read yet. A player's second run and every later one opens on this page, with her before
+since before that it is a sign nobody can read yet. On Act 3's map the road goes on behind him to the Last Park, dark and by its name
+(three first runs on Hard took him for the end of the run, 2026-12-25); who waits there isn't said. A player's second run and every later one opens on this page, with her before
 the first stop; the very first opens in its fight.
 
 ![A second run's first page](signs/map-first.jpg)
@@ -694,7 +695,9 @@ Block:* 27 for the first two pieces and 7 a turn after that, two big landings, a
 ## 4. Velvet and the Receiver (`a4-park`): built
 > **Each time it gets up it hits you with every card you landed or still hold.**
 
-The rule is `mechanics/line/spots4.ts`, every number is in `content/park-level.ts`.
+The rule is `mechanics/line/spots4.ts`, every number is in `content/park-level.ts`. That sentence is Regular's now: on Hard, since 25 December, she
+gives it one of four things each time and each only once, and no card costs her health there
+([hard-round-3.md](hard-round-3.md#2-what-the-receiver-wants)).
 - **What was right in it and stays:** she hangs there and can't fall, and she has 60 health. So everybody lands on her, she
   stops at 1, whatever the landing was, and an arm comes out of her. That is an answer to a huge landing with something to
   see and no cap. Then it wears whatever Block she kept and hits for half of it more, and harder every turn, so her own good

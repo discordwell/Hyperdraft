@@ -81,15 +81,14 @@ export const WOOD: Table<WoodRule> = {
     worth: (a) => (a.mine.flat ? 9 : 0),
   },
   springs: {
-    words: { name: "Trigger hairs", says: () => "Your first hit on it springs the jaws: it bites then, and not at the end of the turn." },
+    words: { name: "Trigger hairs", says: () => "While it shows Jaws, your first hit on it springs them: it bites then, and not at the end of the turn." },
     rests: (a, r) => shows(a.e) !== r.on,
     struck(a, r) {
       const { es, e, mine } = a;
       if (shows(e) !== r.on || !yourTurn(es) || e.justIn || e.hp <= 0) return;
       const op = opsIn(enemyDef(es.game.content, e.enemy).pattern.actions.find((x) => (x.id as string) === r.on)!.effect).find((o) => o.op === "attack");
       if (op === undefined || op.op !== "attack" || typeof op.amount !== "number") return;
-      const data = enemyDef(es.game.content, e.enemy).mech?.[MOULT] as unknown as { readonly grows: Readonly<Record<string, number>> };
-      const bite = op.amount + (data.grows[r.on] ?? 0) * (mine.made[r.on] ?? 0);
+      const bite = op.amount + a.grows(r.on) * (mine.made[r.on] ?? 0);
       mine.made[r.on] = (mine.made[r.on] ?? 0) + 1;
       showMove(es, e.uid, actionId("spent"));
       say(a, "springs", bite, "The jaws go off.");
@@ -187,7 +186,7 @@ export const WOOD: Table<WoodRule> = {
     rests: (a) => a.es.enc.enemies.every((e) => e.uid === a.e.uid || e.enemy !== a.e.enemy),
     fell(a, r) { for (const e of a.es.enc.enemies) if (e.enemy === a.e.enemy) might(a.es, e, r.n, r.is); },
   },
-  reaches: { words: { name: "Narrow head", says: () => "After it squeaks, its next bite goes past Shell." }, rests: (a) => shows(a.e) !== "squeaks" },
+  reaches: { words: { name: "Narrow head", says: () => "When it reaches in, that goes past Shell. If you moult while it squeaks, it snaps at you, and still reaches in next turn." }, rests: (a) => shows(a.e) !== "squeaks" },
   // in: he is in a cast; n: the Shell it had.
   dresses: {
     words: { name: "Wants a shell", says: () => "If your old shell is lying there when your turn ends, it gets in and wears its Shell." },
@@ -207,7 +206,7 @@ export const WOOD: Table<WoodRule> = {
   },
   // n: steps down; more: what its sand has grown by; done: the sand has taken health this turn.
   pit: {
-    words: { name: "The pit", says: (r) => `You slide a step each turn: ${r.more} more on your hits for each, and ${r.deep} down it bites for ${r.bite}. A moult puts you back at the top.`, more: () => "You slide two steps if the sand takes health." },
+    words: { name: "The pit", says: (r) => `You slide a step each turn, two if the sand hurts you: ${r.more} more on your hits for each, and ${r.deep} down it bites for ${r.bite}. A moult puts you back at the top.` },
     from: (r) => r.from,
     live: true,
     put: (a, r) => (a.mine.n >= r.deep ? "jaws" : null),

@@ -51,7 +51,7 @@ export const GIVEAWAY_DECK: readonly PoolKey[] = ["give_away", "prize", "bargain
  * Volume's big cards, then Going Live, Superfan and the Show's Hype readers. The Crowd Goes Wild: the Crowd's
  * run-in chain and Special Guest, then the Show's Hype readers. (Group Photo gave Hype by the head until 2026-12-24.)
  */
-export const BRIDGE_DECKS: Readonly<Record<string, readonly PoolKey[]>> = {
+const BRIDGE_DECKS: Readonly<Record<string, readonly PoolKey[]>> = {
   "volume-show": ["encore", "jump_scare", "lights_out", "going_live", "superfan", "unboxing", "crowd_barrier", "premiere"],
   "crowd-show": ["pile_in", "bump", "plus_one", "crowd_wild", "unboxing", "crowd_barrier"],
 };

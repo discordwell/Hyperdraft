@@ -23,7 +23,8 @@ import { blessingSize, holds, kindHere, printOf, putOnBar, seconds, symbolsHere 
 import { againNow, bringsNow, partsBring } from "./brings.ts";
 import { isChip } from "./chipper.ts";
 import { WAITED, costsNothing, eats, lineStarts, playedOnce, waited } from "./company.ts";
-import { ANSWER_FIRST, crowdAsks, crowdCount, ofTheCall } from "./crowd.ts";
+import { crowdCount, ofTheCall } from "./crowd.ts";
+import { answerFirst } from "./tolls.ts";
 import { cardLineOf, heavyPoints, isPlain, pointsAt } from "./data.ts";
 import { hushedNow, trickAgainst, trickTooMany } from "./habits.ts";
 import { partDid } from "./parts.ts";
@@ -330,7 +331,8 @@ const STAGE_HOLDS = 6;
 
 /** Why a card cannot be played now: a trick of the kind roped off, a Bailiff called to a full stage, or a card that would do nothing at all. */
 export function lineCanPlay(es: EncSim, s: LineState, card: CardUid, face: CardFace): string | null {
-  if (crowdAsks(es, s)) return ANSWER_FIRST;
+  const first = answerFirst(es, s);
+  if (first !== null) return first;
   const called = bailiffsCalled(face);
   if (called > 0 && es.enc.enemies.length + called > STAGE_HOLDS) return `There is no room for ${numberWord(called)} more.`;
   const at = dataOf(es, card);

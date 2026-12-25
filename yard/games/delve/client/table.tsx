@@ -1638,6 +1638,18 @@ export function closingMark(noise: NoiseView | null, uid: number): Mark[] {
 }
 
 /**
+ * What becomes of a foe once those it stands with are down: beside a boss it flees as he falls (core `bossFallEnds`), and one the
+ * noise woke gains Rise each turn. A reader, 2026-12-25: nothing on the foe said either before it happened. The title says
+ * it whole, as a hover with no room for more keeps the title.
+ */
+function companyMark(o: DelveObs, e: { readonly uid: unknown; readonly enemy: string }): Mark[] {
+  const fight = encounterOf(o.inner)?.case.id;
+  if (fight !== undefined && game.content.cases[fight]?.tier === "boss")
+    return game.content.enemies[e.enemy as keyof typeof game.content.enemies]?.role === "boss" ? [] : [{ glyph: "flee", n: null, tip: { title: "Flees as the boss falls", line: "Fell the boss, and the fight is won." } }];
+  return noiseOf(o)?.woken?.includes(e.uid as number) === true ? [{ glyph: "noise", n: null, tip: { title: "Gains Rise once it stands alone", line: "Your noise woke it. The first turn it gains 1, then 2, then 3." } }] : [];
+}
+
+/**
  * The Lake Serpent's coils, or the notches of the King, the Badger or the Geode, as the health bar is cut at them; and with one who waits with this boss
  * the notch at which he steps in front of him, "the same notch as The King's" (as asked, 2026-12-23), whose lowest it is.
  */
@@ -1734,7 +1746,7 @@ export function rowLights(o: DelveObs): boolean {
 export function marksHere(o: DelveObs, e: { readonly uid: unknown; readonly enemy: string }, after: Outcome | null): Mark[] {
   const course = courseOf(o), uid = e.uid as number, hat = o.inner.run.relics.some((r) => r.relic === keepsakeId("hardhat"));
   const light = after === null ? null : { laid: rowLights(o), lost: after.foes.find((x) => x.uid === uid)?.lost === true };
-  return marksOf(course?.foes.find((x) => x.uid === uid), course?.place ?? "fell", light, hat, { moves: reachingHere(o, e), held: reachHeld(o) }).concat(closingMark(noiseOf(o), uid));
+  return marksOf(course?.foes.find((x) => x.uid === uid), course?.place ?? "fell", light, hat, { moves: reachingHere(o, e), held: reachHeld(o) }).concat(companyMark(o, e), closingMark(noiseOf(o), uid));
 }
 
 /** What a fight's page shows of a foe's figure, as the state holds it (FactsTable.figures). */

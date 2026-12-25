@@ -45,7 +45,8 @@ nothing to a strong deck and the end of a middling one. These ask something of e
    `mechanics/line/payload.ts`). She may ride it, or play one card and land it all.
 7. *A trick again is worth less* (below).
 8. *Each last fight by its own rule* ([bosses.md](bosses.md)): men who are paid in plates, pots that hang between her and
-   Suet, a floor that has to be marked three times over, and a Receiver that stands up again out of reach.
+   Suet, a floor that has to be marked three times over, and a Receiver that stands up again out of reach
+   and on Hard wants something for it each time ([hard-round-3.md](hard-round-3.md#2-what-the-receiver-wants)).
 9. *A price for what she plays, in five plain rooms of Act 3, on Hard.* A strong deck clears those a turn at a time, so nothing
    that stands there ever gets to ask it anything. One kind of trick costs nothing there, and the first trick of any other
    kind 3 health, each turn (`PRICE`). The tag is on the map, so she chooses the room as well as the cards
@@ -68,6 +69,7 @@ the Deep End are `DEEP`, his health, his own blow and what a piece costs her in 
 of 150 for the first, 70 more for each next one, 25 more for each turn over the fire, and 5 health for each 100 of it from whoever rides on under one), the Last Park's are `PARK_LEVEL`, the
 hard rooms' are in `spots-hard.ts`. All the Receiver does to her in one turn has a top, `turn`: 35 health on Hard while it is
 in Velvet and until its first turn out, then 10 more a turn up to 60 (26, 7 and 45 on Regular), her own Block not counted.
+What she gives it on Hard for getting up (`tolls`) is no part of that: she says when.
 Act 1's numbers have not moved but for the Pay Wagon's guns, `GUN`: 5 every turn from turn 2 and 3 more for each plate that is off (2 and 1 on
 Regular), and its 470 health where it had 430 (280 on Regular, as before). Its second last fight, the Town Clock, has 684 before the level, 1,149 on Hard, and strikes by `CLOCK`
 (the hour from turn 2, through Block; half of it on Regular). Its third, the Giant at the Gate, has 506 before the level, 850 on Hard, and hits by `HAMMERS`
@@ -75,7 +77,7 @@ Regular), and its 470 health where it had 430 (280 on Regular, as before). Its s
 
 *A debt's Bailiff* (`mechanics/debt/tuning.ts`) hits from her second turn on, for 2, 12, 13 and 14 in the four acts and a
 quarter more for each blessing she held when she took his debt. It doubles each turn he stands, to 40, 40, 60 and 60 at the
-most, the Carver's to half as much again. In Acts 3 and 4 he used to open near his most, so there was nothing to put off. Now
+most, whoever's he is. In Acts 3 and 4 he used to open near his most, so there was nothing to put off. Now
 she has a turn to fell him or pay him. Four debts at the lord cost no more than none, and at the Last Park about 8 health.
 
 *Regular* has 65 in 100 of the health in every act, and 50 of the hits in Act 1 ([below](#regular)); the Giant has 62 in 100 of that health (`APART`). Of 200 first runs a simulated newcomer, who plays any card she
@@ -142,6 +144,11 @@ Three fell before and three after in the first, none and one in the second.
 The first column has been the truer one: the same two ways were tried on our other game's last step, and the count came out where the
 first said. So this is reckoned to stay above the 30 to 40 that are wanted, and hits can go no further, since they are never to be above
 Hard's. If the count says so too, the next number is her health at the start (`economy.maxHp`, one for both settings today).
+
+**Counted: 54 of 100** (the players, 5a91c8ab3a, first runs on Regular, 39 of the forty in): 21 won where 29 of 40 were. None ended in
+Act 1, 1 in Act 2, 10 in Act 3 and 7 in the Last Park. A plain fight takes 0.5 health in Act 1, 7 in Act 2 and 10 in Act 3, a hard one
+0.5, 7 and 17, a boss 3, 13 and 19. Regular rests now until the owner has said what it should be ([later.md](later.md) has what one
+more step could be).
 
 *Found on the way.* A fight took about as much on Regular as on Hard before this: 5.1 and 10.8 in Acts 2 and 3 but for the last ones,
 where a person's habits pay 6.2 and 9.8 on Hard. Most of it goes past her Block, for what a place asks and for what her own gifts

@@ -13,8 +13,7 @@ import { figure } from "../../mechanics/line/say.ts";
 import { numberWord } from "../../mechanics/line/words.ts";
 import type { Bar, BlessingId, DebtRun, Kind, LineCard } from "../../mechanics/types.ts";
 import { barSize, emptyBar } from "../../mechanics/types.ts";
-import { act, debtIn, edit, endTurn, fightOf, flat, inHand, lineIn, nextFight, play, read } from "../helpers/fight.ts";
-import { plantHand } from "../helpers/fixture.ts";
+import { act, debtIn, edit, endTurn, fightOf, flat, inHand, lineIn, nextFight, plantHand, play, read } from "../helpers/fight.ts";
 import type { Proofs } from "../helpers/proof.ts";
 import { AT_PLAIN, barOf, blockIs, falls, foeHp, foes, hitsOn, hp, lands, legal, lined, marked, plays, rides, takes, timesOf, viewOf, wins } from "../helpers/proof.ts";
 

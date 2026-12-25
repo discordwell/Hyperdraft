@@ -22,7 +22,6 @@ import { packBook } from "../../../packages/wiki/src/pack.ts";
 import rulesFile from "../bible/rules.json" with { type: "json" };
 import { CREDITS } from "../client/credits.ts";
 import { svg } from "../client/lines.ts";
-import { DOORMAN_DRAWN } from "../client/skin/after_you.ts";
 import { GREY_MAN_DRAWN } from "../client/skin/shut_in.ts";
 import { calledWhen } from "../content/act3/script.ts";
 import { game } from "../content/index.ts";
@@ -96,11 +95,13 @@ const PICTURES: Readonly<Record<string, string>> = {
   ...Object.fromEntries(Object.values(game.content.cases).map((c) => [c.place.plate, ROOMS[c.id] === undefined ? ACT_PLATE[c.act]! : `bg/cells/${ROOMS[c.id]!}`])),
   "person/beast_keeper": "char/keeper/idle",
   "person/beast_runner": "char/runner/idle",
+  // The Doorman with the chains and with the fire is the same man.
+  "char/beast_a3_gate_chains/idle": "char/beast_a3_gate_one/idle",
+  "char/beast_a3_gate_fire/idle": "char/beast_a3_gate_one/idle",
 };
 
-/** The people no final is painted of, on their own pages as the game's story draws them (2026-12-22). */
+/** The Grey Man, of whom no final is painted, on his own page as the game's story draws him (2026-12-22). */
 const DRAWINGS: Readonly<Record<string, string>> = {
-  "char/beast_a3_gate_one/idle": svg({ w: 400, h: 424 }, DOORMAN_DRAWN.body, DOORMAN_DRAWN.box),
   "char/beast_grey/idle": svg({ w: 320, h: 568 }, GREY_MAN_DRAWN.body, GREY_MAN_DRAWN.box),
 };
 
@@ -194,7 +195,7 @@ export const wikiData: PackWikiData = {
         title: "Dares",
         // W1 r1 (looker-rules F16): a dare lost by the door that clears the room lands its forfeit at the next fight. W1 r2
         // (looker-first-timer 6): "when you took it" read as the forfeit.
-        text: `A dare card bets on the next door you shut: that it holds a number of things or more, that the bars hold it with only a few to spare, or that the cage is calm. Won, it pays prize money. Lost, you lose ${FORFEIT} health at the start of the next turn, and ${STEP} more for each other dare open when you played this one. Lost by the door that clears the room, the forfeit lands at the start of your next fight, or at once in the run's last fight.`,
+        text: `A dare card bets on the next door you shut: that it holds a number of things or more, that the bars hold it with only a few to spare, or that the cage is calm. Won, it pays prize money. Lost, you lose ${FORFEIT} health at the start of the next turn, and ${STEP} more for each other dare open when you played this one. Lost as the room ends, the forfeit lands at the start of your next fight; in the run's last fight nothing is owed.`,
         rules: rules("dare.bet", "dare.won", "dare.lost", "dare.step", "dare.cleared"),
       },
       {
@@ -214,7 +215,7 @@ export const wikiData: PackWikiData = {
               title: "A Hard fight you pass waits for you",
               // W1 r2, looker-first-timer surprise 1: going past is taking another stop on its row, whether or not a path
               // led to it (core run/map.ts `travel`).
-              text: `If you take any other stop on a Hard fight's row of the map, whether or not your path led to it, its thing goes on ahead to the front gate at the end of Act 3. ${letIn(game)}`,
+              text: `If you take any other stop on a Hard fight's row of the map, whether or not your path led to it, its thing gets out. You may meet it in a Fight further on, and if you don't, it waits at the front gate at the end of Act 3. ${letIn(game)}`,
               // The map's own, which no module's rule states (content/map.ts `PLAN.passed`).
               rules: [],
             },

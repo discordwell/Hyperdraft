@@ -15,7 +15,7 @@ import { enemyByUid, enemyDef } from "./lookup.ts";
 import { settle } from "./encounter.ts";
 import { applyStatus } from "./statuses.ts";
 import { firstHit } from "./triggers.ts";
-import { provoke, yourDoing } from "./second.ts";
+import { provoke } from "./second.ts";
 import type { HitAnswer } from "../mechanic.ts";
 import { blockComing, mechFoeTakes, mechHitBonus, runAfterFoeHit, runAfterHit, runBeforeBlock, runBlockGained, runFoeHit, runFoeHurt, runFoeStruck } from "../mechanic.ts";
 
@@ -136,7 +136,7 @@ function comesTo(es: EncSim, source: EffectSource, attacker: UnitRef | null, tar
 export function wouldFell(es: EncSim, source: EffectSource, uid: EnemyUid, base: number, attack: boolean, most = Infinity): boolean {
   const e = enemyByUid(es, uid);
   const unit: UnitRef = { unit: "enemy", uid };
-  if (e === null || e.hp <= 0 || (yourDoing(source) && inFrontOf(es, unit) !== unit)) return false;
+  if (e === null || e.hp <= 0 || (attack && inFrontOf(es, unit) !== unit)) return false;
   return comesTo(es, source, { unit: "player" }, unit, base, attack, most) >= e.hp + e.block;
 }
 
@@ -151,7 +151,7 @@ export function wouldFell(es: EncSim, source: EffectSource, uid: EnemyUid, base:
  */
 export function dealHit(es: EncSim, source: EffectSource, attacker: UnitRef | null, aim: UnitRef, base: number, attack: boolean, flags: readonly string[] = [], most = Infinity): number {
   if (es.enc.outcome !== null) return 0;
-  const target = attacker?.unit === "player" && yourDoing(source) ? inFrontOf(es, aim) : aim;
+  const target = attacker?.unit === "player" && attack ? inFrontOf(es, aim) : aim;
   // Rule 70: a target that is gone takes nothing.
   if (isGone(es, target)) return 0;
   const yours = attacker?.unit === "player" && target.unit === "enemy";
@@ -183,7 +183,7 @@ export function dealHit(es: EncSim, source: EffectSource, attacker: UnitRef | nu
     t.dealt = (t.dealt ?? 0) + amount;
     if (e !== null && e.hp <= 0) t.over ??= passed - absorbed - lost;
   }
-  if (e !== null && attacker?.unit === "player" && yourDoing(source)) provoke(es, { hit: e.uid });
+  if (e !== null && attacker?.unit === "player" && attack) provoke(es, { hit: e.uid });
   // The other of the two feels it as a blow of his own, past any Block: the log and the screen show it land on both.
   if (lost > 0)
     for (const twin of twinsOf(es, target)) {
@@ -193,7 +193,7 @@ export function dealHit(es: EncSim, source: EffectSource, attacker: UnitRef | nu
   if (e === null && amount > 0) runAfterHit(es, { amount, attack, flags, source, absorbed, lost });
   if (foe !== null) runAfterFoeHit(es, { ...foe, amount, lost });
   if (yours) runFoeStruck(es, target.uid, source);
-  if (e !== null && lost > 0 && e.hp > 0) runFoeHurt(es, e.uid);
+  if (e !== null && lost > 0 && e.hp > 0) runFoeHurt(es, e.uid, source);
   settle(es);
   if (target !== aim) flinch(es, aim, source);
   return lost;

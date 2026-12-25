@@ -175,6 +175,8 @@ export type RunState = {
   leftBehind?: { readonly cards: readonly CardId[]; readonly relics: readonly RelicId[] };
   /** The relics shown to this run in the act named, and those of its first choice, in a game that offers them `fresh` (content `offersRelics`). */
   shown?: { readonly act: ActNo; readonly relics: readonly RelicId[]; readonly first: readonly RelicId[] };
+  /** The relics offered to this run that are offered once (content `RelicDef.is`), taken or not; absent until one has been. */
+  seen?: readonly RelicId[];
   /** Rules 122, 146: cases closed this run, in order. */
   closed: CaseId[];
   /** How many ordinary cases of this run ended with everybody on the floor and a step still open. Absent: none. */
@@ -627,6 +629,8 @@ export type EffectCtx = {
   readonly paired: boolean;
   /** Rule 167: this play of an Attack card misses, so its damage deals nothing and the rest of its text happens. Absent otherwise. */
   readonly misses?: true;
+  /** It cost nothing as it was played, whatever made it so: a room may ask something for that. Absent of one that cost energy, and of a favor. */
+  readonly free?: true;
   /** With `misses`: its damage lands on every enemy instead, so many times over (`drunkSweep`). Absent: it lands on nobody. */
   readonly sweeps?: 1 | 2;
   /**
@@ -779,7 +783,7 @@ export type EncounterState = {
   /** Whoever was pinned and has just gone, and his wilds, which the case places once the steps his going fills are filled (the case's settle). Absent for none. */
   pinsDue?: { readonly enemy: EnemyUid; readonly n: number }[];
   /** Rule 35: every enemy defeated so far (rule 58: a fled one included), in order, so a Defeat step fills on a kill made before it became current. */
-  defeated: { readonly enemy: EnemyId; readonly cast: string | null; readonly caged?: EnemyUid; /** He walked out on his own feet. */ readonly left?: true }[];
+  defeated: { readonly enemy: EnemyId; readonly cast: string | null; readonly caged?: EnemyUid; /** He walked out on his own feet. */ readonly left?: true; /** And had been put down before that, and got up. */ readonly fell?: true }[];
   scene: SceneState;
   /** Rules 176-182: the case's later waves, in the case's order. */
   waves: WaveState[];

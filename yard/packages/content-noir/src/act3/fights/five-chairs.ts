@@ -8,7 +8,7 @@ import type { CaseRules } from "@yard/mechanics";
 import { FLATFOOT } from "../../act2/enemies.ts";
 import { slot } from "../../act1/fights/fight.ts";
 import type { Fight } from "../../act2/fight.ts";
-import { action, apply, attack, cycle, deed, fleeAll, inOrder, onHard, player, saysOnHard, step, stoppedBy, summon, symbols } from "../../dsl.ts";
+import { action, apply, attack, cycle, deed, fleeAll, inOrder, onHard, player, step, stoppedBy, summon, symbols } from "../../dsl.ts";
 import { GETS_UP } from "../enemies.ts";
 import { BALL_EXHIBITS } from "../spine.ts";
 
@@ -54,8 +54,7 @@ const RAZOR_ON_HARD = { base: 14, per: 7 };
 const friends: Count = { count: "mech", id: "case", of: "friend of his on his feet" };
 const shave = ({ base, per }: typeof RAZOR) => [attack({ base, per, of: friends })];
 
-/** What the bishop heals you each turn, and on Hard what he takes off each blow in its place: healed, one would stay for it. */
-const HEALS = 5;
+/** What the bishop takes off each blow while he is up. He healed 5 a turn once, and one stayed for it. */
 const SPARES = 5;
 
 /** A look that shakes you. It left you Exposed once, and a full room then hit for 25 on one turn and 96 on the next. */
@@ -67,17 +66,17 @@ const people: readonly EnemyDef[] = [
   { id: AMORY, name: "Judge Amory", named: true, acts: [3], role: "hitter", hp: 70, triggers: [], pattern: cycle([], [action("overruled", "Overruled", [attack(11)], "club")]), traits: [{ id: "contempt_of_court", name: "Contempt of court", says: "While he is up, lips on your cards count for nothing." }] },
   { id: HAIG, name: "Commissioner Haig", named: true, acts: [3], role: "support", hp: 70, triggers: [], pattern: cycle([], [action("blows_his_whistle", "Blows His Whistle", [summon(FLATFOOT, 1, 1)])]) },
   { id: LINDAUER, name: "Mr. Lindauer", named: true, acts: [3], role: "hitter", hp: 70, triggers: [], pattern: cycle([], [action("sizes_you_up", "Sizes You Up", [SHAKES_YOU]), action("rings_for_the_valet", "Rings for the Valet", [attack(10)], "fist")]) },
-  { id: CARROW, name: "Bishop Carrow", named: true, acts: [3], role: "support", hp: 1, untouchable: true, triggers: [], pattern: cycle([], [onHard([], action("forgives_you", "Forgives You", [{ op: "heal", amount: HEALS }]))]), traits: [{ id: "not_yours_to_hit", name: "Not yours to hit", says: "He is a bishop, and he is on nobody's side." }] },
+  { id: CARROW, name: "Bishop Carrow", named: true, acts: [3], role: "support", hp: 1, untouchable: true, triggers: [], pattern: cycle([], [action("forgives_you", "Forgives You", [])]), traits: [{ id: "not_yours_to_hit", name: "Not yours to hit", says: "He is a bishop, and he is on nobody's side." }] },
   { id: HIM, name: "Alderman Ashworth", named: true, acts: [3], role: "hostage", hp: 1, untouchable: true, triggers: [], pattern: cycle([], [action("lather_on_his_face", "Lather on His Face", [])]), traits: [{ id: "not_yours_to_hit", name: "Not yours to hit", says: "You came to hand him his papers." }] },
 ];
 
-const DATA = { id: "chairs", under: Object.fromEntries(CHAIRS.map((c) => [c.def.id, c.who])), dozes: dozes.id, rises: RISES, he: HIM, find: TRAY, judge: AMORY, silences: "lips", friends: FRIENDS };
+const DATA = { id: "chairs", under: Object.fromEntries(CHAIRS.map((c) => [c.def.id, c.who])), dozes: dozes.id, rises: RISES, he: HIM, find: TRAY, judge: AMORY, silences: "lips", friends: FRIENDS, spares: { who: CARROW, less: SPARES } };
 const RULE: CaseRules = { says: { line: "One of these is Ashworth. Every turn the next man gets up. Any card you spend on a towel lifts it.", short: "A card on a towel lifts it", sign: { pic: "pole" } }, rule: DATA };
 
 export const fiveChairs: Fight = {
   kase: {
     id: CASE, name: "Five Chairs", act: 3, tier: "normal", street: false,
-    mech: saysOnHard(RULE, { rule: { ...DATA, spares: { who: CARROW, less: SPARES } } }),
+    mech: { case: RULE },
     place: { plate: "bg/case/five_chairs", mirror: false, ways: [] },
     opening: null,
     people: [],

@@ -18,6 +18,13 @@ looked at in the running page.
   and the mist that takes the flowers off the tiles.
 - Not begun: an SCP-076-2 room with a row of straw dummies, each cut through at one slant.
 
+## Fights
+
+- A fight that never ends: a deck of the three kept cards alone (three Put Up Bars, two Duck, one Hello,
+  Everybody!) against SCP-1370 by himself, in the rooms `a2_rats` and `a2_overtime`. He forgets his Fright
+  as each turn ends, so that deck never breaks him, and he hits for less than a Duck stops, so he never
+  ends it either. Nobody plays that deck.
+
 ## Sounds
 
 - The Fox Captain's Sidearm as one dry shot and his Open Fire as a burst of three, and SCP-610 heard
@@ -42,3 +49,16 @@ looked at in the running page.
   eggs come that way (`out`).
 - About a fifth of the lines written for the game are never shown on any page (`yard playable`
   counts them). They could go, or get a place.
+- While a step is played out, three numbers of the cage change only as it ends: what holds the door
+  beside the bars (Brace, Tug of War), a bar that SCP-3168 eats, and what a calm takes off a Panic.
+
+## Numbers
+
+They rest since 2026-12-25. For the day they move again, from forty runs of each player on Hard and forty first runs on Regular:
+
+- One to One ended 4 of the 12 strong runs that met it, and they came in with 22, 43, 60 and 70 health. In Every Picture ended 3
+  of 9, the Front Gate in its first shape 3 of 5.
+- Act 2 ends most runs: of the 64 of all four kinds that ended there, O-5 ended 11, In Every Picture 10 and One to One 10. Few end
+  in Act 1, and five of those seven at Something New.
+- On Regular a first run loses 6 health in a plain fight of Act 3 and 16 at its boss, on Hard 13 and 26: if Regular is to be harder,
+  begin there, and never in Act 1.

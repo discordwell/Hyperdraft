@@ -8,7 +8,7 @@
 //                                       its content paths set, so a player seat plays every arm, ask beast T5-armplay; --knows: what look and weigh go by,
 //                                       only what the pages of this run have shown, or the wiki too, which is the default; none: without them)
 //   act     --dir D [--brief] "c1; c2"  apply commands in order; print what happened and the screen
-//   show    --dir D [--brief] [--all]   print the screen (--all adds relics, deck and piles)
+//   show    --dir D [--brief] [--all]   print the screen (--all adds relics, deck and piles, and tells every word on it again)
 //   story   --dir D                     reprint the last day's story (office-and-city.md §9.3)
 //   replay  --dir D [--to LINE]         rebuild the state from the seed and log, checking every hash
 //   replay  --dir D --keys              rebuild it by the logged keys alone, against changed content: where it parts from the log
@@ -34,16 +34,17 @@ import type { Story, toldOf } from "@yard/content-noir";
 import type { Game, GameState } from "@yard/core";
 import { applyOverrides, namedTuningOf, observe, withNamedTuning } from "@yard/core";
 import { DEFAULT_GAME, ManifestError, gameArg, onCore, packUrl, readManifest } from "../../core/node/manifest.ts";
+import { loadTermsFile } from "../../wiki/src/load-terms.ts";
 import { actionNames, aheadText, parseCommand, renderIntro } from "@yard/protocol";
 import type { Shown } from "@yard/sim";
-import type { ForecastWork, LogLine, SessionMeta, Where } from "../src/index.ts";
+import type { ForecastWork, LogLine, PageWords, ScreenOptions, SessionMeta, Where } from "../src/index.ts";
 import {
   FILES,
+  NOTHING_SHOWN,
   ReplayError,
   StoreError,
   applyBatch,
   createStore,
-  extras,
   forecastText,
   load,
   newSession,
@@ -60,8 +61,11 @@ import {
   replay,
   replayKeys,
   sessionScreen,
+  foeBookOf,
+  nextOf,
   splitCommands,
   noStoryYet,
+  pageWords,
   storyText,
   stateHash,
   summarize,
@@ -70,8 +74,8 @@ import {
   writeShown,
 } from "../src/index.ts";
 
-/** A game the session plays: its manifest's id, its Game, the story between cases and the forecast where the pack has them. */
-type Played = { readonly id: string; readonly game: Game; readonly story: StoryOf | null; readonly forecast: ForecastWork | null };
+/** A game the session plays: its manifest's id, its Game, the words its page explains, the story between cases and the forecast where the pack has them. */
+type Played = { readonly id: string; readonly game: Game; readonly page: PageWords | null; readonly story: StoryOf | null; readonly forecast: ForecastWork | null };
 type StoryOf = NonNullable<Parameters<typeof applyBatch>[4]>;
 
 /** Runs begun before games had manifests name the first game by its content's name. */
@@ -85,9 +89,11 @@ async function played(name: string): Promise<Played> {
   const told = pack["toldOf"] as typeof toldOf | undefined;
   const story = m.story === undefined ? undefined : (pack[m.story] as Story | undefined);
   if (m.story !== undefined && (told === undefined || story === undefined)) throw new ManifestError(`${m.pack.module} must export toldOf and ${m.story}, the story yard/games/${m.id}/game.json names`);
+  const file = await loadTermsFile(m);
   return {
     id: m.id,
     game,
+    page: file === null ? null : { ...pageWords(game, m.title, file), foes: await foeBookOf(m) },
     forecast: (pack["forecastWork"] as ForecastWork | undefined) ?? null,
     // The story between cases (office-and-city.md §9.3): each day-turning step's passages, kept on its log line.
     story:
@@ -195,11 +201,17 @@ process.stdout.on("error", (e: NodeJS.ErrnoException) => {
   throw e;
 });
 
-/** The screen's last line where the game forecasts a turn's end: how to ask for it before paying for it (LN32 (4)). */
-const FORECAST_HINT = 'To see what a Work would do before you pay for it: session forecast --dir D "Work: ..."';
+/**
+ * The screen's last line where the game forecasts a turn's end: how to ask for it before paying for it (LN32 (4)), with the
+ * first end of the turn that the screen names. Regression (a test player of Last Train, 2026-12-25): it spoke of a Work, which is Delve!'s.
+ */
+function forecastHint(game: Game, state: GameState): { readonly hint?: string } {
+  const end = actionNames(observe(game, state)).find((n) => n.legal.action.t === "endTurn" && n.legal.action.payload !== "");
+  return end === undefined ? {} : { hint: `To see what an end of the turn would do before you take it: session forecast --dir D "${end.name}"` };
+}
 
-function printScreen(game: Game, dir: string, state: GameState, line: number, brief: boolean, forecast = false): void {
-  const screen = sessionScreen(game, state, line, brief, readShown(dir), forecast && state.screen.screen === "encounter" ? FORECAST_HINT : undefined);
+function printScreen(game: Game, p: Played, dir: string, state: GameState, line: number, o: ScreenOptions = {}): void {
+  const screen = sessionScreen(game, state, line, readShown(dir), { page: p.page, ...(p.forecast !== null && state.screen.screen === "encounter" ? forecastHint(game, state) : {}), ...o });
   writeShown(dir, screen.shown);
   out(screen.text);
 }
@@ -216,7 +228,7 @@ function cmdNew(a: Args, p: Played): void {
   // The run opens on the pack's introduction, as the text game's and the shell's do, so a seat never meets the story cold.
   const intro = renderIntro(game.content.intro);
   if (intro !== null) out(`${intro}\n`);
-  printScreen(game, a.dir, state, 0, false, p.forecast !== null);
+  printScreen(game, p, a.dir, state, 0);
 }
 
 function cmdAct(a: Args, p: Played): void {
@@ -250,7 +262,7 @@ function cmdAct(a: Args, p: Played): void {
     out(`Stopped after command ${stop.index + 1} of ${commands.length} (line ${last}): ${stop.reason}. Not applied: ${rest}. Read the screen below and send them again if they still fit.`);
   }
   out("");
-  printScreen(game, a.dir, batch.state, last, a.flags.has("--brief"), p.forecast !== null);
+  printScreen(game, p, a.dir, batch.state, last, { brief, above: batch.lines.flatMap((l) => l.happened) });
 }
 
 /** `story`: the last day's passages again, from the log; before any, when the game's story starts. */
@@ -266,8 +278,7 @@ function cmdShow(a: Args, p: Played): void {
   const game = gameOf(p, readMeta(a.dir));
   const loaded = load(game, a.dir);
   if (loaded.rebuilt !== null) out(`(${loaded.rebuilt}; it was rebuilt from the log.)`);
-  printScreen(game, a.dir, loaded.state, loaded.lines.length, a.flags.has("--brief"), p.forecast !== null);
-  if (a.flags.has("--all")) out(extras(game, loaded.state));
+  printScreen(game, p, a.dir, loaded.state, loaded.lines.length, { brief: a.flags.has("--brief"), all: a.flags.has("--all") });
 }
 
 /** `forecast`: what an end of the turn would do now, from the pack's forecast, with nothing logged or changed. */
@@ -314,12 +325,15 @@ async function cmdLook(a: Args, p: Played): Promise<void> {
   const known = meta.knows === "page" ? (await shownBy(p, meta, lines, state)).known() : [game], door = coreDoor(known[0]!, meta.game, known);
   const keysOf = (typed: string): string[] => {
     let at = door.might(state, 0);
-    return typed.split(";").map((c) => c.trim()).filter((c) => c !== "").map((c) => {
-      const obs = observe(game, at), parsed = parseCommand(c, actionNames(obs), obs, game);
-      if (!parsed.ok) throw new UsageError(`"${c}" in "${typed}": ${parsed.error}`);
+    const cut = splitCommands(typed), keys: string[] = [];
+    for (let i = 0; i < cut.length; ) {
+      const obs = observe(game, at), named = actionNames(obs), { command, took } = nextOf(cut, i, named), parsed = parseCommand(command, named, obs, game);
+      if (!parsed.ok) throw new UsageError(`"${command}" in "${typed}": ${parsed.error}`);
       at = door.play(at, parsed.legal.key);
-      return parsed.legal.key;
-    });
+      keys.push(parsed.legal.key);
+      i += took;
+    }
+    return keys;
   };
   const looks = a.rest.length === 0 ? findLines(door, state) : lookAhead(door, state, a.rest.map(keysOf));
   out("Nothing has changed. Each line was played on the same deals of what the page hides, and on from there by a quick, plain player, so trust how they compare and not the numbers alone. Health in the middle of the deals (from the tenth lowest to the tenth highest of a hundred):");
@@ -360,20 +374,20 @@ function foughtBy(game: Game, by: ReturnType<Shown["fights"]>): string {
 
 const whereText = (w: Where): string => `act ${w.act} day ${w.day}, HP ${w.hp}, ${w.screen}${w.turn === null ? "" : ` turn ${w.turn}`}${w.case === null ? "" : ` of ${w.case}`}`;
 
-function cmdReplayKeys(game: Game, meta: SessionMeta, lines: readonly LogLine[]): void {
+function cmdReplayKeys(game: Game, p: Played, meta: SessionMeta, lines: readonly LogLine[]): void {
   const r = replayKeys(game, meta, lines);
   out(`Replayed lines 1 to ${r.replayed} of ${lines.length} by their keys alone, with no hash checked.`);
   out(r.drift === null ? "The rebuilt run stood where the log did before every line." : `Before line ${r.drift.line} the run stands elsewhere: logged ${whereText(r.drift.logged)}; now ${whereText(r.drift.now)}.`);
   if (r.stop !== null) out(`Stopped at ${r.stop}.`);
   out("");
-  out(sessionScreen(game, r.state, r.replayed, false, { encounter: null, texts: [] }).text);
+  out(sessionScreen(game, r.state, r.replayed, NOTHING_SHOWN, { page: p.page }).text);
 }
 
 function cmdReplay(a: Args, p: Played): void {
   const meta = readMeta(a.dir);
   const game = gameOf(p, meta);
   const lines = readLog(a.dir);
-  if (a.flags.has("--keys")) return cmdReplayKeys(game, meta, lines);
+  if (a.flags.has("--keys")) return cmdReplayKeys(game, p, meta, lines);
   const to = a.values.has("--to") ? integer(a.values.get("--to"), "--to", lines.length) : lines.length;
   const state = replay(game, meta, lines, { to });
   out(`Replayed lines 1 to ${to} of ${lines.length} from the start: every hash matches.`);
@@ -384,7 +398,7 @@ function cmdReplay(a: Args, p: Played): void {
     out(`${FILES.state} matches the replayed state (${stateHash(state)}).`);
   }
   out("");
-  out(sessionScreen(game, state, to, false, { encounter: null, texts: [] }).text);
+  out(sessionScreen(game, state, to, NOTHING_SHOWN, { page: p.page }).text);
 }
 
 function cmdTurns(a: Args, p: Played): void {

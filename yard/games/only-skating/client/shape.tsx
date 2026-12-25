@@ -33,7 +33,7 @@ import type { Action, CardFaceView, EndTurnPlan, GameEvent, GameState, HubView, 
 import type { ActionKey, CardFace, DesignBox, FigureId, Form, Legal, Point, Rect, Send, ShellState, StageScene, View as PageView } from "../../../packages/shell/src/game.ts";
 import type { Lit } from "./stopped.tsx";
 import type { PartPop } from "./pops.tsx";
-import type { ActMarks, BarRead, BlessingId, Blow, Debt, DebtView, EndPrice, HitCards, Kind, LandPrice, Landing, LineView, RunTally, SpotArrival, SpotMark, SpotPay, SpotShape, SpotSign } from "../mechanics/types.ts";
+import type { ActMarks, BarRead, BlessingId, Debt, DebtView, EndPrice, HitCards, Kind, LandPrice, Landing, LineView, RunTally, SpotArrival, SpotMark, SpotPay, SpotShape, SpotSign } from "../mechanics/types.ts";
 import type { Held } from "../mechanics/line/parts.ts";
 import { BLESSINGS, KINDS, parsePayload } from "../mechanics/types.ts";
 import type { Bill } from "./bill.ts";
@@ -132,15 +132,15 @@ export type End = {
   /** The debts its feats let go, a ride's where the line lands as they hit her (`LandPrice.letsGo`, `EndPrice.letsGo`), and the line's sentence for them. */
   readonly letsGo: number;
   readonly gone?: string;
-  /** A landing that leaves her Block to the Receiver: how much it takes, and its next move's hits then (`LandPrice.collected`). */
-  readonly collects?: { readonly n: number; readonly blow: Blow | null };
+  /** A landing that leaves her Block to the Receiver (`by`): how much it takes, and how much is on it then (`LandPrice.collected`). */
+  readonly collects?: { readonly by: number; readonly n: number; readonly wears: number };
   /** A landing the Receiver answers with her cards: how many of those she lands hit her, and how many still in her hand (`LandPrice.cards`). */
   readonly cards?: HitCards;
   /** A landing that lets in who stands next, where they do something as they come (`LandPrice.arrives`). */
   readonly arrives?: SpotArrival;
   /** It leaves one of them, and whoever is next steps in beside him, in a sentence (`LandPrice.beside`). */
   readonly beside?: string;
-  /** A landing: it is on Velvet at 1, and what is in her comes out (`LandPrice.brings`). */
+  /** A landing: it reaches Velvet at 1, whoever it is on, and what is in her comes out (`LandPrice.brings`). */
   readonly brings: boolean;
   /** The step ends the fight with nobody of theirs left. */
   readonly wins: boolean;
@@ -178,6 +178,8 @@ export type End = {
   readonly fixes?: { readonly of: readonly number[]; readonly says: string };
   /** What a landing does with its cards by one that puts them back on her draw pile (From the Top), a sentence (`LandPrice.pile`). */
   readonly pile?: string;
+  /** Of the cards the Receiver keeps for a landing, those it takes out of her hand, by uid (`Landing.keeps`). */
+  readonly fromHand?: readonly number[];
   /** What else comes of a landing as one it fells gets back up (his collection goes back up), a sentence (`LandPrice.besides`). */
   readonly besides?: string;
   /** A landing that clears the room with a card in it that may keep out who is next in (On the Nose): `Landing.door`. */
@@ -490,7 +492,7 @@ export type Share = { readonly x: number; readonly y: number };
  * stage's aspect on every box, desk and phone, so no figure stands on air. The numbers are the composed screens' contacts.
  */
 /** `air`: how high one who hangs in the air over it has the wheels under her on a desk, where the perch itself leaves no room over her head. */
-export type Perch = Share & { readonly air?: number };
+type Perch = Share & { readonly air?: number };
 export type SetLevels = { readonly hero: Share; readonly floor: number; readonly perches: readonly Perch[] };
 
 export const SET: Readonly<Record<FightPlace, SetLevels>> = { ...LEVELS, ...SPOTS };
@@ -743,8 +745,7 @@ export type PagesBetween = Readonly<Record<"run" | "reward" | "rest" | "fence" |
  * The game's terms by id (yard/games/only-skating/wiki/terms.ts `terms`, handed to the shell as `words.terms`; LN496,
  * LN606). A rule word in any sentence the shell draws is marked by the registry; a thing on the page that has a meaning
  * and no sentence (a kind on the bar, Grip, the counter, a feat, a god's mark, a debt's crack, a Bailiff's sign) anchors
- * its term by this id, so a hover opens the term's popout and a click its wiki page. Each id is a term of terms.ts
- * (test/terms.test.tsx holds both ways).
+ * its term by this id, so a hover opens the term's popout and a click its wiki page. Each id is a term of terms.ts.
  */
 export const TERM = {
   kind: { spin: "spin", grind: "grind", flip: "flip", hands: "hands" } as const satisfies Readonly<Record<Kind, string>>,

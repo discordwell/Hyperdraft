@@ -1,5 +1,5 @@
 // The Dread: Creeped Out, Fright that lands again every turn (synthesis 5.6; L122): P-dread's cards (A3 r1, 2026-12-17;
-// the run's results/A3/r1/p1/author-6-p-dread.md). Each card is written at the shape content/pool/skeleton.ts gives it,
+// the run's results/A3/r1/p1/author-6-p-dread.md). Each card is written
 // with the synthesis's draft numbers as its fixer amended them (results/A3/r1/p0/fixer.md, F2: Ghost Story, Contagious
 // and Double Feature carry a floor). Every number is a draft number, set high so tuning comes down from strong.
 //

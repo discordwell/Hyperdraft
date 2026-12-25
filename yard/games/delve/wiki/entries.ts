@@ -27,6 +27,7 @@ const { cards, relics } = game.content;
 const PLAIN: Readonly<Record<string, string>> = {
   [T.work]: "What happens when you end your turn: your cards act one after the other, from left to right. Then the foes act.",
   [T.block]: "One of the places in the row you lay your cards on. A wide card takes two or three, side by side.",
+  [T.more]: "Your row gets one place longer, and you get one card more every turn, for the whole fight.",
   [T.width]: "How much room a card takes in the row. Cards cost nothing else.",
   [T.tier]: "How strong a card is. The higher it is, the bigger the numbers on the card.",
   [T.metal]: "There are three sorts of ore, one for each act. The later ones need a stronger card to dig, and make your cards stronger too.",
@@ -42,9 +43,11 @@ const PLAIN: Readonly<Record<string, string>> = {
   [T.wall]: "It stands in front of you and takes hits until it breaks. It grows a little every turn.",
   [T.flat]: "When this wall is broken it isn't gone. It lies flat for a turn and then stands up again.",
   [T.joins]: "If the card beside this wall hits a foe, the wall hits too, as hard as it has health. That costs it half its health.",
+  [T.gains]: "With another wall beside [c:delve_rampart], you get Guard each time it gets more health. On the turn you lay it you get none.",
   [T.behindWalls]: "For one turn your walls take the hits before your Guard does. What Guard you have left then hits the front foe.",
   [T.fold]: "[c:delve_fold] uses both sides of your walls: a card on the left heals the wall, a card on the right makes the wall hit.",
-  [T.struck]: "With [c:delve_lode] in the row, all foes are hit each time you get ore.",
+  [T.struck]: "With [c:delve_lode] in the row, each dig hits all foes once, and harder for every ore it gets you.",
+  [T.lifts]: "[c:delve_temper] is loud only with a tool to the right of it. If it works twice in a turn it is loud twice, but your tools get stronger once.",
   [T.statuses]: "Marks on a foe, good and bad. Some cards count how many different ones it has.",
   [T.thrown]: "You take one of your own things off the row. You can draw it again later.",
   [T.cairn]: "A pile of stones that stays in the row. One alone does little; many of them make some cards very strong.",
@@ -74,6 +77,7 @@ const PLAIN: Readonly<Record<string, string>> = {
   [T.keepsake]: "Something you win and keep for the whole run. It works by itself.",
   [T.gold]: "You get it for fights you win, and spend it at a Stall.",
   [T.wager]: "A present at the start of a run on Hard, with something bad that comes with it. You keep both to the end.",
+  [T.loan]: "You can use this card in one fight. Win it and the card leaves your deck, but the card you laid after it stays stronger.",
   rise: "Every hit does this much more, for the whole fight. You can have it, and so can a foe.",
   ravenous: "A foe that is hungry in the dark. Its hits do more until you set a light.",
   cracks: "It loses this much health every turn, and that never stops. Give it more, and it loses more each time.",
@@ -85,12 +89,12 @@ const PLAIN: Readonly<Record<string, string>> = {
 const FIRST: readonly string[] = [T.work, T.block, T.front, T.guard, T.wall, T.stays, T.next, T.dig, T.ore, T.noise, T.light, T.dark, T.forge, T.tier];
 
 const WORD_GROUPS: NonNullable<OwnEntries["wordGroups"]> = [
-  { id: "the-row", name: "Your row of blocks", words: [T.work, T.block, T.width, T.next, T.right, T.fire, T.stays, T.beside, T.thrown, T.usedUp, T.firstHand, T.tier, T.spike, T.rime] },
-  { id: "things", name: "What you lay", words: [T.edge, T.wall, T.flat, T.joins, T.fold, T.behindWalls, T.cairn, T.light] },
+  { id: "the-row", name: "Your row of blocks", words: [T.work, T.block, T.more, T.width, T.next, T.right, T.fire, T.stays, T.beside, T.thrown, T.usedUp, T.firstHand, T.tier, T.spike, T.rime] },
+  { id: "things", name: "What you lay", words: [T.edge, T.wall, T.flat, T.joins, T.gains, T.fold, T.behindWalls, T.lifts, T.cairn, T.light] },
   { id: "fighting", name: "Foes and hits", words: [T.front, T.guard, "cracks", "exposed", "shaken", "rise", T.statuses, T.batter, T.reach, T.behind, T.snap] },
   { id: "the-dark", name: "The dark", words: [T.dark, T.night, "ravenous", T.shy] },
   { id: "digging", name: "Digging and noise", words: [T.dig, T.face, T.seam, T.ore, T.metal, T.loose, T.beyond, T.struck, T.noise, T.ring, T.mark, T.arrival, T.level] },
-  { id: "the-run", name: "The run", words: [T.forge, T.keepsake, T.gold, T.wager] },
+  { id: "the-run", name: "The run", words: [T.forge, T.keepsake, T.gold, T.wager, T.loan] },
 ];
 
 /** The sign each word has on the page (client/glyphs.tsx). */
@@ -214,7 +218,7 @@ const SHOWS: Readonly<Record<string, Address>> = {
   seam: "c:delve_dowsing", dig: "c:delve_pick", ore: "c:delve_motherlode", forge: "c:delve_commission", noise: "c:delve_hush",
   mark: "c:delve_echo", arrival: "c:delve_door", size: "r:delve_toll", gold: "r:delve_coin", keepsake: "r:delve_gloves",
   "to-the-right": "c:delve_cairn", "used-up": "c:delve_cavein", "in-your-first-hand": "c:delve_commission", "stands-up-again": "c:delve_turf", "hits-with": "c:delve_turf", "behind-your-walls": "c:delve_getbehind",
-  "beside-walls": "c:delve_fold", "each-ore-hits": "c:delve_lode", statuses: "r:delve_box", "thrown-down": "c:delve_topple",
+  "beside-walls": "c:delve_fold", "each-ore-hits": "c:delve_lode", "one-more-block": "c:delve_foot", "what-it-gains": "c:delve_rampart", "when-it-lifts": "c:delve_temper", statuses: "r:delve_box", "thrown-down": "c:delve_topple",
   "night-thing": "e:delve_wolf", "front-foe": "c:delve_holdsplit", "from-behind": "e:delve_crawler", "last-block": "r:delve_mossy", "ore-shaken-loose": "c:delve_burst",
 };
 

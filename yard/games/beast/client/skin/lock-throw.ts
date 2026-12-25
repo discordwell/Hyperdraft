@@ -1,7 +1,7 @@
-// The Doorman at the Chains throws a lock (2026-12-24, as asked): the one that has just sprung open is plucked off the rail
-// and thrown underhand; it lands on the Beast with the weight of a lock, falls on the floor and is gone by the next turn.
-// One path for all who show it: his arm (doorman.ts), his body (foe-acts.ts) and the lock itself, which is the page's over
-// the stage (../thrown.tsx). He keeps his place and his arm goes out as long as the way is. No three here.
+// The Doorman at the Chains throws a lock (2026-12-24, as asked): he holds out his glove to the one that has just sprung open,
+// it comes off the rail into it, as every lock does for him, and he throws it underhand; it lands on the Beast with the weight
+// of a lock, falls on the floor and is gone by the next turn. One path for all who show it: his arm (big/doorman.ts), his
+// body (foe-acts.ts) and the lock itself, which is the page's over the stage (../thrown.tsx). He keeps his place. No three here.
 
 import { ease, swell, trip } from "./foe-pose.ts";
 
@@ -9,7 +9,7 @@ type Point = { readonly x: number; readonly y: number };
 /** Somebody as the page lays him out: where his feet are, and how high he is. */
 export type Stood = { readonly feet: Point; readonly height: number };
 
-/** In ms at Normal: he has it in his hand, his hand is back, he lets it go, it lands on the Beast, it is on the floor, and it lies still; and how long his act is. */
+/** In ms at Normal: it leaves the rail, it is in his hand and that is back, he lets it go, it lands on the Beast, it is on the floor, and it lies still; and how long his act is. */
 export const THROW = { plucks: 300, back: 520, lets: 670, lands: 950, falls: 1190, lies: 1330, ms: 1040 } as const;
 
 /** One unit of a figure's model, and how far over its feet the model's middle is, in the height the page gives it (the shell's cinema/stage.tsx). */
@@ -19,23 +19,23 @@ export const fromHim = (p: Point, { feet, height }: Stood): Point => ({ x: (p.x 
 const onPage = (p: Point, { feet, height }: Stood): Point => ({ x: feet.x + p.x * height * UNIT, y: feet.y - (MIDDLE + p.y * UNIT) * height });
 
 /** His free arm in his own units: its shoulder, and where its hand is as he stands. */
-const SHOULDER = { x: 0.27, y: 0.17 }, RESTS = { x: 0.24, y: 0.065 };
+const SHOULDER = { x: 0.18, y: 0.28 }, RESTS = { x: 0.265, y: -0.035 };
 /** Where the hand is as he draws back and as he lets go: how far round from straight down, away from the Beast over 0, and how far out. */
-const BACK = { turn: 0.95, out: 0.42 }, LETS = { turn: -1.25, out: 0.5 }, AFTER = { turn: -1.95, out: 0.46 };
+const BACK = { turn: 0.95, out: 0.31 }, LETS = { turn: -1.25, out: 0.33 }, AFTER = { turn: -1.95, out: 0.31 };
 const swung = (turn: number, out: number): Point => ({ x: SHOULDER.x + out * Math.sin(turn), y: SHOULDER.y - out * Math.cos(turn) });
 const mix = (a: number, b: number, k: number): number => a + (b - a) * k;
 
 /** Where his body goes with it, in his own units: a little to the rail, back, and after the lock. */
 export const leansAt = (t: number): number => -0.12 * trip(t, 0, THROW.plucks, THROW.plucks + 40, THROW.back) - 0.1 * swell(t, THROW.back, THROW.lets, THROW.ms);
 
-/** Where his hand is `t` ms in, for a lock at `lock`, both from his middle in his own units, and how far it is out of its rest, 0 to 1. */
+/** Where his hand is `t` ms in, for a lock at `lock`, both from his middle in his own units, and how far it is out of its rest, 0 to 1; as far as the lock while that is on the rail, where his arm only points to it (big/doorman.ts). */
 export function handAt(t: number, lock: Point): Point & { readonly held: number } {
   if (t < THROW.plucks) {
     const k = ease(t, 0, THROW.plucks);
     return { x: mix(RESTS.x, lock.x, k), y: mix(RESTS.y, lock.y, k), held: ease(t, 0, 120) };
   }
   const from = { turn: Math.atan2(lock.x - SHOULDER.x, SHOULDER.y - lock.y), out: Math.hypot(lock.x - SHOULDER.x, lock.y - SHOULDER.y) };
-  // His arm is short again before it swings past his feet.
+  // The lock is at his glove before that swings past his feet.
   const back = ease(t, THROW.plucks, THROW.back), short = ease(t, THROW.plucks, THROW.plucks + 100);
   const thrown = Math.min(1, Math.max(0, (t - THROW.back) / (THROW.lets - THROW.back))) ** 2, after = ease(t, THROW.lets, THROW.lets + 150);
   const at = swung(mix(mix(mix(from.turn, BACK.turn, back), LETS.turn, thrown), AFTER.turn, after), mix(mix(mix(from.out, BACK.out, short), LETS.out, thrown), AFTER.out, after));

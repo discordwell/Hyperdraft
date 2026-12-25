@@ -193,7 +193,7 @@ export async function pass(argv: readonly string[]): Promise<PassResult> {
   rmSync(`${OUT}shots`, { recursive: true, force: true });
   mkdirSync(`${OUT}shots`, { recursive: true });
   const sample = a.sizes ? sampled(all) : new Set<string>();
-  // Every frame at 1440 by 900; the sample at the two smaller sizes, and in skin A at 1440 (skins.spec), with the palette
+  // Every frame at 1440 by 900; the sample at the two smaller sizes, and in skin A at 1440, with the palette
   // measured on the sample in both skins.
   type Job = { readonly f: Frame; readonly size: Size; readonly opts: CheckOpts; readonly skin: "A" | "B"; readonly palette: boolean };
   const jobs: Job[] = [];

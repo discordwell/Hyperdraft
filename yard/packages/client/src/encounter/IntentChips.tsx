@@ -100,7 +100,7 @@ export type RowPlace = { readonly slot: ChipSlot; readonly lines: 1 | 2; readonl
  * (`others`) lies there. Asked anew each time. Regression (seen on a phone, 2026-12-24): at Lindauer's the Doorway's stood
  * beside her head for the file's sake, at under half its size and on the next man's 26, with her own place free.
  */
-export function placeRow(row: RowSize, gap: number, slot: ChipSlot, apart: number, lids: readonly Rect[], first: boolean, others: readonly ChipSlot[]): RowPlace {
+function placeRow(row: RowSize, gap: number, slot: ChipSlot, apart: number, lids: readonly Rect[], first: boolean, others: readonly ChipSlot[]): RowPlace {
   const at = (s: ChipSlot, under: readonly Rect[]): RowPlace => {
     const { lines, natural, k, from } = rowFit(row, gap, s, apart, under, first ? SPILLS : 0);
     const w = natural * k;
@@ -383,7 +383,7 @@ export function IntentChip(props: { readonly chip: Chip; readonly u: number; rea
   // While aiming, a finger's tap on a chip plays on its enemy, as its row's click does; its words open on a hold.
   const tip = useTip(c.tip, { reduced: props.reduced, holderClicks: props.presses === true, ...(props.acts === true ? { acts: true } : {}) });
   // Who comes in is shown by the face he will come in with.
-  const comes = c.sym === "arrive" || c.sym === "again";
+  const comes = c.sym === "arrive" || c.sym === "again" || c.sym === "rises";
   const said = `${c.sym} ${c.times ?? ""} ${c.n ?? ""}`;
   const [shows, setShows] = useState({ said, sym: c.sym, changed: 0 });
   if (shows.said !== said) setShows({ said, sym: c.sym, changed: shows.sym === c.sym ? shows.changed + 1 : 0 });

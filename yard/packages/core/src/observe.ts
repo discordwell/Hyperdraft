@@ -39,7 +39,7 @@ import { hasFlag } from "./run/flags.ts";
 import { enemyMaxHp } from "./run/difficulty.ts";
 import { actionDef, intentHidden, stepSwapChanges, stillToCome } from "./engine/intents.ts";
 import type { HandChoiceWords, HubHeal, Json, PickWords } from "./mechanic.ts";
-import { ON_BOARD, carriedOf, hubAtOf, hubOffers, mechActName, mechCardHead, mechCardText, mechChoiceFoes, mechChoiceSteps, mechStepSum, mechChoiceWords, mechComing, mechFellToWin, mechFoeBody, mechFoeTraits, mechFoeTraitsOver, mechKeepsEnergy, mechLineText, mechPlayName, mechRefusal, mechShort, mechStanding, mechTextNow, modulesOf, observeMech, payloadsOf, settingOffers, mechPickWords } from "./mechanic.ts";
+import { ON_BOARD, carriedOf, hubAtOf, hubOffers, mechActName, mechCardHead, mechCardText, mechChoiceFoes, mechChoiceSteps, mechStepSum, mechChoiceWords, mechComing, mechFellToWin, mechFoeBody, mechFoeTraits, mechFoeTraitsOver, mechKeepsEnergy, mechLineText, mechPlayName, mechRefusal, mechShort, mechStanding, mechTextNow, modulesOf, observeMech, payloadsOf, settingOffers, mechPickWords, mechWonWhen } from "./mechanic.ts";
 import { SCREEN_SEED, redrawPiles } from "./engine/public-sample.ts";
 import { actionKey, legalActions } from "./engine/step.ts";
 import type { NothingWhy } from "./engine/forecast.ts";
@@ -47,7 +47,7 @@ import { lifeLeft } from "./engine/lives.ts";
 export type { NothingWhy };
 import type { PlanUnknown } from "./engine/forecast.ts";
 import { forecastTurn } from "./engine/forecast.ts";
-import { answerView, bribeView, comeInText, onInText, planOf, tellView } from "./plan.ts";
+import { answerView, bribeView, comeInText, intentNow, onInParts, onInText, planOf, tellView } from "./plan.ts";
 import { hasStatic } from "./engine/in-force.ts";
 import { baseSymbols, struckSymbols, effectiveSymbols, staticTotal } from "./engine/triggers.ts";
 import { deadSpendable, drunkChances, drunkFree, missPaidExtra, missSweeps, playCost, willMiss } from "./engine/drunk.ts";
@@ -379,8 +379,8 @@ function favorView(game: Game, run: RunState, favor: FavorId): FavorView {
   return { favor, name: def.name, text: cardTextAt(tc, card, 0), card: faceViewOf(tc, card, 0, card.type === "junk" ? [] : card.symbols) };
 }
 
-/** A kit piece as the screens draw it (rules 189-193): its picture resolved (the find's, else `piece/<kind>`). */
-export type KitPieceView = Omit<KitPiece, "picture"> & { readonly picture: string };
+/** A kit piece as the screens draw it (rules 189-193): its picture resolved (the find's, else `piece/<kind>`), and what it does in the run's last case. */
+export type KitPieceView = Omit<KitPiece, "picture"> & { readonly picture: string; readonly says: string };
 /** The piece a lead's case would give. `full`: the kit has no room, and which piece stays behind is chosen as it comes. */
 export type LeadFindView = KitPieceView & { readonly full?: true };
 
@@ -443,6 +443,8 @@ export type IfClearedView = {
   readonly comes: readonly ArrivalView[];
   /** The wave they are, and the way it comes in by (null: the right edge), as its tell has them; absent for anyone else who comes. */
   readonly wave?: { readonly i: number; readonly from: Mark | null };
+  /** What that wave does as it first comes in, part by part, as its tell has it; absent where it does nothing. */
+  readonly onIn?: readonly PartView[];
   /** For the log: "2 Yard Bulls come in", "1 Debtor comes in again", "2 Blackbeetles get up again", "the case is passed", "the case is cracked". */
   readonly text: string;
 };
@@ -577,7 +579,7 @@ export type EncounterView = {
    * Rule 49: the room. `at`: where in the picture it acts (SceneDef.at), where its chips stand; null for nowhere in
    * particular. `next`: what a room that hurts you will do in your second turn, on your first, which it sits out.
    */
-  readonly scene: { readonly name: string; readonly intent: IntentView | null; readonly next?: IntentView; readonly tell: TellView | null; readonly at: Mark | null };
+  readonly scene: { readonly name: string; readonly intent: IntentView | null; readonly next?: IntentView; readonly tell: TellView | null; /** Who comes in because the enemies' own turn leaves nobody standing, if you end yours now (plan.ts `EndTurnPlan.tell`). Absent when nobody does. */ readonly emptied?: TellView; readonly at: Mark | null };
   /** Rules 175, 184: the picture and who is in it. */
   readonly stage: StageView;
   /** Rules 180 to 182, for the aim preview: what a blow that clears the room brings; null in a case with no enemies (lint 19). */
@@ -605,6 +607,8 @@ export type EncounterView = {
    * `fellToWin`; last-train's Company Town): the goal line names them in place of a count. Absent when none.
    */
   readonly fellToWin?: readonly EnemyUid[];
+  /** What wins the fight in a module's own words, where it is neither a clear room nor a foe's fall (mechanic.ts `wonWhen`): the goal line is this. Absent when none says so. */
+  readonly wonWhen?: string;
   /** Rules 30, 183: the case's steps in their beats; only the open beat's unfilled steps take progress (rule 31). */
   readonly beats: readonly BeatView[];
   /**
@@ -682,7 +686,7 @@ export type EncounterView = {
   readonly incoming: {
     /**
      * The health END TURN costs, whatever takes it (engine/forecast.ts `TurnForecast.lost`): what the button says, with
-     * "at least" where `unknown` holds anything. Below 0 where she ends up with more. Where the module has an end of the
+     * "at least" where `least` is set. Below 0 where she ends up with more. Where the module has an end of the
      * turn ready (mechanic.ts `EndTurnPayloads.ready`), it is that one's; `total` and the rest are of a turn ended with
      * nothing chosen.
      */
@@ -699,6 +703,8 @@ export type EncounterView = {
     readonly gold?: number;
     /** What of it cannot be known, and why (plan.ts): a hidden intent (V34f), a card you have not seen met at the end of your turn, a pick not yet rolled. Empty: the numbers are what lands. */
     readonly unknown: readonly PlanUnknown[];
+    /** What is not known only adds to `lost` (plan.ts `EndTurnPlan.least`): "at least". Absent, with something unknown, where it can come out lower too. */
+    readonly least?: true;
   };
 };
 
@@ -976,9 +982,9 @@ export type FenceView = {
  * "letGo": which of those who owe you one goes (RunView.favors); "leavePiece": which of `pieces` stays behind. `paid`: a case paid the work, so it takes no day.
  */
 /** `back`: finishing before a card is made better goes back to the stop's choices, or to the things the work is one of (StudyScreen.back); absent otherwise. */
-export type StudyView = { readonly view: "study"; readonly left: number; readonly upgrades: readonly CardView[]; readonly back?: true; readonly does?: DeckWork | "letGo" | "leavePiece"; readonly pieces?: readonly LeavingPieceView[]; readonly paid?: true; /** The money each pick costs. */ readonly costs?: number; /** Only the cards still in the hand as the case closed. */ readonly held?: true };
+export type StudyView = { readonly view: "study"; readonly left: number; readonly upgrades: readonly CardView[]; readonly back?: true; readonly does?: DeckWork | "letGo" | "leavePiece"; readonly pieces?: readonly LeavingPieceView[]; /** For a card taken out: `FenceView.kept`. */ readonly kept?: readonly string[]; readonly paid?: true; /** The money each pick costs. */ readonly costs?: number; /** Only the cards still in the hand as the case closed. */ readonly held?: true };
 /** One of the pieces of which a full kit leaves one behind: the symbol it goes with, what it does in the last case, and, on the one that has just come, what leaving it pays. */
-export type LeavingPieceView = KitPieceView & { readonly symbol: Sym; readonly says: string; readonly pays?: number };
+export type LeavingPieceView = KitPieceView & { readonly symbol: Sym; readonly pays?: number };
 /** `ending`: a won run's ending, the pictures the last act's ending chose (run-whole.md R9); empty when lost or none. */
 export type OverView = { readonly view: "over"; readonly result: "won" | "lost"; readonly ending: readonly EndingPanel[] };
 
@@ -1047,14 +1053,14 @@ export type Observation = {
 };
 
 /** A kit piece as the screens draw it (rules 189-193): its picture the find's, else its kind's `piece/<kind>`. */
-export function kitPieceView(p: KitPiece): KitPieceView {
+export function kitPieceView(game: Game, run: RunState, p: KitPiece): KitPieceView {
   const { picture, ...rest } = p;
-  return { ...rest, picture: picture ?? `piece/${p.kind}` };
+  return { ...rest, picture: picture ?? `piece/${p.kind}`, says: pieceUseSaid(pieceUse(game, run, p.kind)) };
 }
 
 /** The full kit's pieces and the one that has come, of which one stays behind (rule 190), the new one last. */
 const leavingPieces = (game: Game, run: RunState, piece: FoundPiece): readonly LeavingPieceView[] =>
-  piecesToLeave(run, piece).map((p) => ({ ...kitPieceView(p), symbol: p.kind === "book" ? "book" : KIND_SYMBOL[p.kind], says: pieceUseSaid(pieceUse(game, run, p.kind)), ...(p === piece ? { pays: REFUSED_FIND_GOLD } : {}) }));
+  piecesToLeave(run, piece).map((p) => ({ ...kitPieceView(game, run, p), symbol: p.kind === "book" ? "book" : KIND_SYMBOL[p.kind], ...(p === piece ? { pays: REFUSED_FIND_GOLD } : {}) }));
 
 /**
  * Rule 190 on a lead (STORY 8.2): the piece its case (a split lead's first route's) would give if it closed today and
@@ -1065,7 +1071,7 @@ function leadFind(game: Game, run: RunState, def: LeadDef): { readonly find?: Le
   const target = def.target.kind === "case" ? def.target.case : def.target.routes[0].case;
   const deal = dealFind(run.kit ?? [], caseDef(game.content, target));
   if (deal === null || "refused" in deal) return {};
-  return "choose" in deal ? { find: { ...kitPieceView(deal.choose), full: true } } : { find: kitPieceView(deal.piece) };
+  return "choose" in deal ? { find: { ...kitPieceView(game, run, deal.choose), full: true } } : { find: kitPieceView(game, run, deal.piece) };
 }
 
 /** What gave a step its start, as the step names it (rules 105, 141): a flag's name, else its meaning; a held piece's name. */
@@ -1319,7 +1325,7 @@ function personName(game: Game, who: PersonId): string {
  * piles are redrawn from public information, as the forecast's are, so it reads nothing hidden. Null in a case with no
  * enemies (lint 19), once the encounter is over, and when the clear would close nothing and bring no one.
  */
-function ifClearedView(es: EncSim): IfClearedView | null {
+function ifClearedView(es: EncSim, order: "listed" | "other" = "listed"): IfClearedView | null {
   const { enc } = es;
   const kase = caseHere(es);
   if ((kase.enemies.length === 0 && kase.waves.length === 0) || enc.outcome !== null) return null;
@@ -1341,7 +1347,7 @@ function ifClearedView(es: EncSim): IfClearedView | null {
   // review, 2026-12-20: felled together, two enemies beside Mop the Floor sent both kills' hits onto the wave).
   // Down, as a blow leaves him: what a room does for a man beaten and not for one who left asks his health (Grudge Night's
   // brothers, 2026-12-23: the page promised the case passed, and the next one came in).
-  for (const e of [...sim.enc.enemies]) {
+  for (const e of order === "listed" ? [...sim.enc.enemies] : sim.enc.enemies.toReversed()) {
     e.hp = 0;
     defeatEnemies(sim, [e.uid], "killed");
     drive(sim);
@@ -1366,7 +1372,8 @@ function ifClearedView(es: EncSim): IfClearedView | null {
   if (cleared === null || cleared.then === "up") return cleared;
   // Rule 176 (ruling 27): a wave's own effect the first time it comes in, said after who it brings, as its tell says it.
   const firsts = [...new Set(events.flatMap((e) => (e.e === "waveIn" && enc.waves[e.wave]!.came === 0 ? [e.wave] : [])))];
-  return { ...cleared, text: `${cleared.text}${firsts.map((i) => onInText(es, i)).join("")}` };
+  const onIn = firsts.flatMap((i) => onInParts(es, i));
+  return { ...cleared, ...(onIn.length === 0 ? {} : { onIn }), text: `${cleared.text}${firsts.map((i) => onInText(es, i)).join("")}` };
 }
 
 /**
@@ -1404,6 +1411,18 @@ export function clearedBy(game: Game, events: readonly GameEvent[]): IfClearedVi
   if (comes.length === 0) return rises.length === 0 ? null : { then: "up", comes, text: rises[0]! };
   const again = events.some((e) => e.e === "waveIn" && e.why === "again");
   return { then: again ? "again" : "next", comes, ...(wave === undefined ? {} : { wave }), text: andList([...rises, `${comeInText(comes)}${again ? " again" : ""}`]) };
+}
+
+/**
+ * What clearing the room brings when the foes fall in the other order, the last listed first; undefined where that is the
+ * same as `ifCleared` says. Regression (a test player of Delve!, 2026-12-25): "Clear the room and Shield-bearer gets up
+ * again" held only while his Mender stood; the two fell together and a Stone Hound came in.
+ */
+export function clearedOtherwise(game: Game, state: GameState): IfClearedView | null | undefined {
+  if (state.screen.screen !== "encounter" || state.screen.enc.enemies.length < 2) return undefined;
+  const es = encSim({ game, state, log: quietLog });
+  const [listed, other] = [ifClearedView(es), ifClearedView(es, "other")];
+  return listed?.text === other?.text ? undefined : other;
 }
 
 /** The flags a case's close sets only when it is passed by fighting (an `if` on the `passed` condition, rule 181). */
@@ -1630,6 +1649,26 @@ function movesOf(pattern: PatternDef, e: Pick<EnemyState, "cursor" | "intent">, 
   return { opener, then, next };
 }
 
+/**
+ * What each move of a foe's order (`MovesView`, its opener first) would say as the one it shows, the game as it stands; for
+ * a foe whose move is hidden a "?" for each figure, for how hard it hits is what is hidden. None for a game that shows no
+ * order. For a reader who has no row of signs to look at (players screen.ts).
+ */
+export function movesSaid(game: Game, state: GameState): ReadonlyMap<EnemyUid, readonly string[]> {
+  if (game.content.movesShown !== true || state.screen.screen !== "encounter") return new Map();
+  const es = encSim({ game, state, log: quietLog });
+  return new Map(es.enc.enemies.map((e) => {
+    const { opener, then } = enemyDef(game.content, e.enemy).pattern, hidden = intentHidden(es, e.uid);
+    const says = (action: ActionId): string => {
+      // A module that words a move itself reads the one shown (`Mechanic.intentText`).
+      const at: EncSim = { ...es, enc: { ...es.enc, enemies: es.enc.enemies.map((x) => (x.uid === e.uid ? { ...x, intent: { action, hesitate: false } } : x)) } };
+      const text = intentNow(at, e.uid)?.text ?? "";
+      return hidden ? text.replace(/\b\d+(?:x\d+)?\b/g, "?") : text;
+    };
+    return [e.uid, [...opener, ...(then.kind === "cycle" ? then.order : then.options.map((o) => o.action))].map(says)];
+  }));
+}
+
 /** The health a card of this cost takes for the energy she is short of, or null where she has the energy, or cannot pay. */
 const shortNow = (es: EncSim, cost: number): number | null => (cost > es.enc.player.energy ? mechShort(es, cost - es.enc.player.energy) : null);
 
@@ -1723,7 +1762,7 @@ function encounterView(es: EncSim, legal: readonly LegalAction[]): EncounterView
         ...(s.def.life === undefined ? {} : { life: { ...s.def.life, name: enemyDef(game.content, s.def.life.enemy).name, risen: enemyDef(game.content, s.def.life.rises).name, left: lifeLeft(es, s), lost: s.lost === true } }),
         onFill: s.filled ? onFill(s.key, s.def.onFill) : closing?.fall.key === s.key ? closing.fall.says : closing?.rest?.key === s.key ? [onFill(s.key, s.def.onFill), closing.rest.says].filter((x) => x !== null).join(" ") : [risesSays(es, s.def), onFill(s.key, s.def.onFill)].filter((x) => x !== null).join(" ") || null,
         onFillParts: onFillParts(s.key, s.def.onFill),
-        ...(piece === undefined ? {} : { piece: kitPieceView(piece) }),
+        ...(piece === undefined ? {} : { piece: kitPieceView(game, es.run, piece) }),
         ...(s.startedBy === undefined ? {} : { startedBy: s.startedBy.map((src) => startName(game, es.run, src)), ...((r) => (r === undefined ? {} : { startRelic: r.relic }))(s.startedBy.find((src) => "relic" in src)) }),
       };
     }),
@@ -1807,7 +1846,7 @@ function encounterView(es: EncSim, legal: readonly LegalAction[]): EncounterView
     enemies,
     ...((caged) => (caged.length === 0 ? {} : { caged }))(cagedView(es)),
     ...((down) => (down.length === 0 ? {} : { down }))(downView(es)),
-    scene: { name: kase.scene.name, intent: scene, ...(sceneNext === undefined ? {} : { next: sceneNext }), tell: tellView(es, fc.comes), at: sceneMark(kase, open) },
+    scene: { name: kase.scene.name, intent: scene, ...(sceneNext === undefined ? {} : { next: sceneNext }), tell: tellView(es, fc.comes), ...(plan.tell === null ? {} : { emptied: plan.tell }), at: sceneMark(kase, open) },
     stage: stageView(es),
     ifCleared: cleared,
     // The X4c check: where a module's say brings someone as the room would end (mechanic.ts `cleared`), beating those
@@ -1817,6 +1856,7 @@ function encounterView(es: EncSim, legal: readonly LegalAction[]): EncounterView
     ...((waits) => (waits === undefined ? {} : { fightWaits: waits }))(fightWaitsView(es, cleared)),
     ...((swings) => (swings === undefined ? {} : { lastSwings: swings }))(lastSwingsView(es)),
     ...((fell) => (fell.length === 0 ? {} : { fellToWin: fell }))(mechFellToWin(es)),
+    ...((says) => (says === null ? {} : { wonWhen: says }))(mechWonWhen(es)),
     beats,
     held: { symbols: [...enc.progress.held.symbols], wilds: enc.progress.held.wilds },
     ...((first) => (first === null ? {} : { first }))(firstStep(enc.progress)),
@@ -1867,6 +1907,7 @@ function encounterView(es: EncSim, legal: readonly LegalAction[]): EncounterView
       ...(fc.early.hits === 0 ? {} : { early: { total: fc.early.hits, afterBlock: fc.early.pastBlock } }),
       ...(fc.gold === 0 ? {} : { gold: fc.gold }),
       unknown: plan.unknown,
+      ...(plan.least ? { least: true as const } : {}),
     },
   };
 }
@@ -2093,7 +2134,7 @@ function screenView(game: Game, state: GameState, legal: readonly LegalAction[],
         const symbols = faceSymbols(def, tier).map((x) => (wilds.has(x) ? "wild" : x));
         return [cardViewOf({ game, combat: null, relics: run.relics, now: pageNow(run) }, uid, def, tier, symbols)];
       });
-      return { view: "study", left: screen.left, upgrades, ...(screen.back === true ? { back: true } : {}), ...(screen.does === undefined ? {} : { does: screen.does }), ...(screen.then === undefined ? {} : { paid: true }), ...(screen.costs === undefined ? {} : { costs: screen.costs }), ...(screen.of === undefined ? {} : { held: true }), ...(screen.piece === undefined ? {} : { pieces: leavingPieces(game, run, screen.piece) }) };
+      return { view: "study", left: screen.left, upgrades, ...(screen.back === true ? { back: true } : {}), ...(screen.does === undefined ? {} : { does: screen.does }), ...(screen.does !== "remove" || keptNames(game, run).length === 0 ? {} : { kept: keptNames(game, run) }), ...(screen.then === undefined ? {} : { paid: true }), ...(screen.costs === undefined ? {} : { costs: screen.costs }), ...(screen.of === undefined ? {} : { held: true }), ...(screen.piece === undefined ? {} : { pieces: leavingPieces(game, run, screen.piece) }) };
     }
     case "over":
       return { view: "over", result: screen.result, ending: screen.result === "won" ? endingPanels(game, run) : [] };
@@ -2145,7 +2186,7 @@ export function observe(game: Game, state: GameState): Observation {
       })(),
       ...(favorsOf(run).length === 0 ? {} : { favors: favorsOf(run).map((f) => favorView(game, run, f)) }),
       // Rule 189: the kit, from the day 1 of the act that keeps it; a save from before the kit reads as empty.
-      ...(actKeepsKit(game, run) ? { kit: (run.kit ?? []).map(kitPieceView) } : {}),
+      ...(actKeepsKit(game, run) ? { kit: (run.kit ?? []).map((p) => kitPieceView(game, run, p)) } : {}),
     },
     screen: screenView(game, state, legal, wilds),
     legal,

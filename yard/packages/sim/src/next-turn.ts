@@ -28,7 +28,15 @@ export type Ahead = {
   readonly samples: number;
   /** Engine steps each search of a turn played on may make. */
   readonly steps: number;
-  /** Turns each line is played on: its worth is read where the last of them ends, or where the fight does. One where not given. */
+  /**
+   * Turns each line is played on: its worth is read where the last of them ends, or where the fight does. One where not
+   * given. Eight reach the end of nearly every fight, and the lines are told apart by the health it ends with, which the
+   * leaf hardly tells (Pelagic: a point of leaf between a turn's best lines was 0.2 of health). Whole runs on Hard from
+   * the same starts (2026-12-25): the Beast won 26 of 40 with `4,4,300,8` for 12 without a look, and 23 in about the
+   * same time where the turn's own search was cut to 5,000 steps; one turn on (`4,4,600`) gave him nothing. Pelagic won 9 of
+   * 20 with `4,4,600,8` for 3, in seven times the time, and 10 one turn on, in three times: look to the end only where
+   * it was measured to win more than one turn on.
+   */
   readonly turns?: number;
 };
 
@@ -173,19 +181,24 @@ export function smallSearch(params: T2Params, steps: number): T2Params {
   return { ...params, beam: wide(params.beam, 4), maxNodes: wide(params.maxNodes, 24), chanceSamples: 0, habitSamples: 0, maxSteps: steps };
 }
 
-/** Whether the turn a plan ends wins the fight, on `sample`. */
-function winsNow(game: Game, sample: GameState, plan: Plan, counter: SearchCounter): boolean {
+/** The health the hero is left with where a play of the plan ends the fight on `sample`, or the turn's end wins it; null of any other plan. */
+function endsAt(game: Game, sample: GameState, plan: Plan, counter: SearchCounter): number | null {
+  if (plan.chance) return null;
   const es = simIn(game, cloneState(sample, game));
   play(es, plan, counter);
-  return es.enc.outcome === "victory";
+  return plan.end === null || es.enc.outcome === "victory" ? es.run.hp : null;
 }
 
 /** The plan to play of those `result` found on `model.sample(0)`: the one whose next turn ends best, over `ahead.samples`. */
 export function lookOn(game: Game, model: PublicModel, result: SearchResult, params: T2Params, ahead: Ahead, counter: SearchCounter): Plan {
   const first = result.plans[0]!;
   const sample = model.sample(0);
-  // A line that wins the fight now is played, not looked past, whether a play wins it or the turn's end does.
-  if (!first.chance && (first.end === null || winsNow(game, sample, first, counter))) return first;
+  // A line that wins the fight now is played, not looked past, whether a play wins it or the turn's end does: beside a win
+  // a turn that leaves the fight open looks poor. Lines played on for several turns mostly come to a win too, and then the
+  // health left tells them apart: a win now that costs health is looked at like any other line (2026-12-25, the Beast: the
+  // front desk won in one turn left 38 health of 60, won in two 49).
+  const left = endsAt(game, sample, first, counter);
+  if (left !== null && ((ahead.turns ?? 1) === 1 || left >= simIn(game, sample).run.hp)) return first;
   const lines = linesToSeeOn(game, sample, result, params, ahead.lines, counter);
   if (lines.length < 2) return first;
   const { turn } = simIn(game, sample).enc;

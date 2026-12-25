@@ -103,6 +103,9 @@ describe("a game", () => {
     expect(played[0]).toContain("--site /a/site");
     const p = await ask(built({ site: null, why: "shelf:build: Could not resolve ./art/one.png", lacking: [] }));
     expect([p.findings, p.advice[0]!.message]).toEqual([[], expect.stringMatching(/^THE SITE CANNOT BUILD IT.*Could not resolve/)]);
+    // 2026-12-25: a game whose wiki cannot be made. One line in the middle of a long build was all that said so.
+    const without = await ask(built({ site: "/a/site", why: null, lacking: [] }), { manifest: readManifest("moult") });
+    expect([without.findings, without.advice.map((a) => a.code)]).toEqual([[], ["site.no-wiki"]]);
   });
 });
 

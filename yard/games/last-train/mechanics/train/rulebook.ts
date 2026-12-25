@@ -21,7 +21,7 @@ function rulesAt(t: TrainTuning = TRAIN_TUNING, a: AshTuning = ASH_TUNING): read
   const limitWith = (key: "old_flatcar" | "flying_switch"): string => numberWord(mostWith(t, FITTINGS[key].rules));
   return [
     { id: "train.cars", text: `Your train is the locomotive, then carriages numbered from 1, then the caboose. A run starts with ${numberWord(t.startFlatcars)} empty carriages, and each Pick-up brings one more, up to ${numberWord(t.cap)}. A card you couple loads one for the rest of the fight.` },
-    { id: "train.lay", text: `Each card in your hand can be played, or coupled on an empty carriage. Either way it costs its cost${floor}. Until you end your turn you can take a card you coupled back.` },
+    { id: "train.lay", text: `Each card in your hand can be played, or coupled on an empty carriage. Either way it costs its cost${floor}. Until you end your turn you can take a card you coupled back, if your hand has room for it.` },
     { id: "train.coupled", text: "A coupled card stays on the train and out of your draw until the fight ends or its carriage is destroyed. It goes back into your deck when the fight ends." },
     { id: "train.leaves", text: "A carriage is destroyed when it leaves your train, whichever way it went: hit, burned up, hooked, pulled off by a foe, or uncoupled. Its card goes to your discard pile and comes round again, unless it burned up, a card put it in your hand, or the hook holds it." },
     { id: "train.run", text: "At the start of each turn, after you draw, the train makes its pass: the locomotive, then every loaded carriage from carriage 1 to the last, then the caboose." },
@@ -51,7 +51,7 @@ function rulesAt(t: TrainTuning = TRAIN_TUNING, a: AshTuning = ASH_TUNING): read
     { id: "train.wreck", text: `A Wreck has a loose common fitting you can take. Or go under it for ${UNDER.health} health, and choose 1 of ${UNDER.of} better ones.` },
     { id: "train.bill", text: "What the Devil gives you costs a bill of sale. It is nailed to the card whose carriage has activated most so far, among the cards you have added to your deck. If that card leaves your deck, the bill goes to the next. As Act 3 starts, the Devil takes each card with a bill on it, and a carriage for each." },
     { id: "train.sell-back", text: "The shop buys one card from you at each visit, for half its price, but none you started with." },
-    { id: "train.berth", text: "The First-Class Berth's card starts each fight coupled on its carriage, beside your whole first hand, so its carriage activates in the fight's first pass. Once that carriage is destroyed, the Berth does no more in that fight." },
+    { id: "train.berth", text: "The First-Class Berth's card starts each fight coupled on its carriage, beside your whole first hand, so its carriage activates in the fight's first pass. It couples after a Carry On and the card that one brings. Once that carriage is destroyed, the Berth does no more in that fight." },
   ];
 }
 

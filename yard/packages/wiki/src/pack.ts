@@ -8,7 +8,7 @@
 // The first game's wiki is not built here: its rules are its bible's, its lines its own (game.ts, noir/).
 
 import type { CanonicalId, CardId, EnemyId, Game, RelicId, StatusDef, WikiData, WikiDiffer, WikiPerson, WikiTerm } from "@yard/core";
-import { andList, modulesOf, rulesOf, statusTableOf, wordsOf } from "@yard/core";
+import { andList, caseSlots, modulesOf, rulesOf, statusTableOf, wordsOf } from "@yard/core";
 import { statusNote } from "@yard/protocol";
 import type { GameArt } from "./art.ts";
 import { foldsFrom } from "./ask.ts";
@@ -70,8 +70,8 @@ export type PackWikiData = {
    */
   readonly foldsFrom?: number;
   /**
-   * The foes no fight holds any more, by their ids, which the pack keeps for the games saved with one of them in a fight: nobody
-   * meets them, so the site is built on the game without them (the Beast, 2026-12-24).
+   * The foes no run meets any more, by their ids, which the pack keeps for the games saved with one of them in a fight: the
+   * wiki is built on the game without them (the Beast, 2026-12-24), and without the fights that hold one.
    */
   readonly undealt?: readonly string[];
   /**
@@ -270,9 +270,14 @@ const questionsByPage = (terms: GameTerms): Record<string, readonly Question[]> 
 /** What the glossary's entries say past their popouts: the terms' pages and the questions they answer, by term, and every other page's questions (own.ts). */
 export const entriesOf = (terms: GameTerms): Pick<WikiOwn, "termPages" | "termQuestions" | "pageQuestions"> => ({ termPages: Object.fromEntries(terms.terms.map((t) => [t.id, t.page])), termQuestions: questionsByTerm(terms), pageQuestions: questionsByPage(terms) });
 
-/** The game with only those foes a player can meet (`PackWikiData.undealt`). */
-const metIn = (game: Game, undealt: readonly string[] = []): Game =>
-  undealt.length === 0 ? game : { ...game, content: { ...game.content, enemies: Object.fromEntries(Object.entries(game.content.enemies).filter(([id]) => !undealt.includes(id))) } as Game["content"] };
+/** The game with only those foes a player can meet (`PackWikiData.undealt`), and the fights that hold no other. */
+function metIn(game: Game, undealt: readonly string[] = []): Game {
+  if (undealt.length === 0) return game;
+  const { content } = game;
+  const enemies = Object.fromEntries(Object.entries(content.enemies).filter(([id]) => !undealt.includes(id)));
+  const cases = Object.fromEntries(Object.entries(content.cases).filter(([, c]) => !caseSlots(c).some((s) => undealt.includes(s.enemy))));
+  return { ...game, content: { ...content, enemies, cases } as Game["content"] };
+}
 
 /**
  * The wiki's source for a game from its declarations, its wiki module's data and its registry's terms (`terms`): the

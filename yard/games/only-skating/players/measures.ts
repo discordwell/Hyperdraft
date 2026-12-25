@@ -9,8 +9,7 @@
 // fights by length (LN655); the secret ending (LN643).
 
 import { FOES } from "../content/keys.ts";
-import type { Bar, BarRead, Kind } from "../mechanics/types.ts";
-import { KINDS } from "../mechanics/types.ts";
+import type { BarRead, Kind } from "../mechanics/types.ts";
 import type { FightRecord, RunRecord, TurnRecord, WaitRecord } from "./record.ts";
 
 export type Records = {
@@ -19,8 +18,6 @@ export type Records = {
   readonly fights: readonly FightRecord[];
   readonly waits: readonly WaitRecord[];
 };
-
-export const NO_RECORDS: Records = { runs: [], fights: [], waits: [] };
 
 /**
  * What a measure reads beside the records, given by players/forks.ts at run time: whether a bar holds a feat in an act
@@ -49,7 +46,6 @@ export function median(xs: readonly number[]): number | null {
 }
 
 type Acts = "1" | "2" | "3" | "4";
-const ACTS: readonly Acts[] = ["1", "2", "3", "4"];
 const byAct = <T>(f: (act: number) => T): Readonly<Record<Acts, T>> => ({ "1": f(1), "2": f(2), "3": f(3), "4": f(4) });
 const byKind = <T>(f: (k: Kind) => T): Readonly<Record<Kind, T>> => ({ spin: f("spin"), grind: f("grind"), hands: f("hands"), flip: f("flip") });
 
@@ -450,6 +446,3 @@ export function measuresOf(fork: string, records: Records, c: MeasureCtx): { rea
   return { measure: m(records, c), readings: readings(runs), rows: rows(runs, c), level: level(tagged(records, "starter-alone")) };
 }
 
-/** A bar as a plain record (for tests and records made by hand). */
-export const bar = (b: Partial<Bar>): Bar => ({ spin: b.spin ?? 0, grind: b.grind ?? 0, hands: b.hands ?? 0, flip: b.flip ?? 0 });
-export const KIND_LIST: readonly Kind[] = KINDS;

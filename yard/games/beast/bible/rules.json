@@ -192,7 +192,7 @@
     {
       "id": "cage.still",
       "by": "cage",
-      "text": "SCP-173 cannot move while you look at it, and you look at it while the last card you played this turn was aimed at it. Play anything else, and it has its move back. A card's Loud alone is not a look.",
+      "text": "SCP-173 counts the cards you play in a row that are not aimed at it. The third moves it as soon as that card is done: it hits you for 40, and the count starts again. A card aimed at it starts the count again too, and so does the end of your turn. A card's Loud alone is not a look.",
       "kind": "exact",
       "examples": [
         "still-watched"
@@ -255,7 +255,7 @@
     {
       "id": "cage.win",
       "by": "cage",
-      "text": "The fight is won when the last thing is shut in. As it closes, each cell pays prize money by the square of how many are in it. You then choose from one card more than your fullest cell held: two at least, five at most, and always three after a Hard fight or a boss. A cell holds what is shut in it, whether the door or A Hundred Days shut it. Nothing gets out of a cell unless a thing says so on it, and that thing says what happens then.",
+      "text": "The fight is won when the last thing is shut in, or sooner where a thing says so on it. As it closes, each cell pays prize money by the square of how many are in it. You then choose from one card more than your fullest cell held: two at least, five at most, and always three after a Hard fight or a boss. A cell holds what is shut in it, whether the door or A Hundred Days shut it. Nothing gets out of a cell unless a thing says so on it, and that thing says what happens then.",
       "kind": "exact",
       "examples": [
         "last-bursts",
@@ -311,7 +311,7 @@
     {
       "id": "dare.lost",
       "by": "dare",
-      "text": "Lost, its forfeit of health lands on you at the start of the next turn.",
+      "text": "Lost, its forfeit of health lands on you at the start of the next turn, or of your next fight if the room ends first.",
       "kind": "exact",
       "examples": [
         "dare-burst",
@@ -331,7 +331,7 @@
     {
       "id": "dare.cleared",
       "by": "dare",
-      "text": "As the room clears, the door that cleared it judges every dare still open. Lost then, its forfeit is owed and lands at the start of your next fight's first turn; in the run's last fight nothing is owed. Nothing else forgives a forfeit.",
+      "text": "As the room ends, each dare that no door has won is lost. In the run's last fight nothing is owed. Nothing else forgives a forfeit.",
       "kind": "exact",
       "examples": [
         "dare-clears-met",
@@ -507,7 +507,7 @@
       "text": "Put Up Bars, Duck and Hello, Everybody! are kept: the Shop never takes the last of each out, and its page says why.",
       "rules": [],
       "examples": [],
-      "test": "test/pack.test.ts: promise 14"
+      "test": "test/stops.test.ts: takes out any copy of Put Up Bars, Duck and Hello, Everybody! but the last (promise 14)"
     },
     {
       "n": 15,
@@ -535,7 +535,7 @@
       "text": "A converter spends what it reads, and a route's reader has a floor.",
       "rules": [],
       "examples": [],
-      "test": "test/rules.test.ts: promise 17"
+      "test": "test/cards.test.ts: does something where what it counts is not there (promise 17)"
     },
     {
       "n": 18,
@@ -595,7 +595,7 @@
       "text": "`dare` writes none of `cage`'s state.",
       "rules": [],
       "examples": [],
-      "test": "test/pair.test.ts: promise 21"
+      "test": "test/as-shown.test.ts: Act %i on %s (promise 21)"
     },
     {
       "n": 22,
@@ -612,21 +612,21 @@
       "text": "`progress` never falls.",
       "rules": [],
       "examples": [],
-      "test": "test/cage.test.ts: promise 23"
+      "test": "test/as-shown.test.ts: Act %i on %s (promise 23)"
     },
     {
       "n": 24,
       "text": "No fight is left that he can neither win nor lose.",
       "rules": [],
       "examples": [],
-      "test": "test/game.soak.test.ts: promise 24"
+      "test": "test/game.soak.test.ts: for one who (promise 24)"
     },
     {
       "n": 25,
       "text": "Nothing counts turns: no status lasts a number of turns, and no rule fires on a turn's number or on a count reaching a number.",
       "rules": [],
       "examples": [],
-      "test": "test/cage-check.test.ts: promise 25"
+      "test": "test/as-shown.test.ts: Act %i on %s (promise 25)"
     }
   ]
 }

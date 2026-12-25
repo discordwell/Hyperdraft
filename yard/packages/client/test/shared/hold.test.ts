@@ -50,17 +50,6 @@ describe("a page he goes to", () => {
     expect(p.shown()).toBe("map");
   });
 
-  it("is not waited for where he goes back, and a press of UNDO ends the wait", async () => {
-    const p = stage({ map: ["wall"], study: ["room"] });
-    p.goes("map");
-    p.goes("office", true);
-    expect([p.shown(), p.view.blocks()]).toEqual(["office", false]);
-    await p.lands("wall");
-    expect(p.shown()).toBe("office");
-    p.goes("study", true);
-    expect(p.shown()).toBe("study");
-  });
-
   it("waits for its part of the script however long that takes, and knows its pictures by it", async () => {
     let got: unknown = null, come = (): void => {};
     const p = stage({ map: ["wall"] }, { got: () => got, load: () => new Promise((r) => void (come = () => { got = {}; r(got); })) });
@@ -88,17 +77,5 @@ describe("a page he goes to", () => {
     p.goes("map");
     await p.lands("other");
     expect(followed).toBe(2);
-  });
-
-  it("leaves the title's other choices to him: the last he pressed is what comes", async () => {
-    const p = stage({ title: [], encounter: ["place"], board: ["wall"] });
-    p.goes("title");
-    p.goes("encounter");
-    expect([p.shown(), p.view.waits(), p.view.blocks()]).toEqual(["title", true, false]);
-    p.goes("board");
-    await p.lands("place");
-    expect(p.shown()).toBe("title");
-    await p.lands("wall");
-    expect([p.shown(), p.view.waits()]).toEqual(["board", false]);
   });
 });

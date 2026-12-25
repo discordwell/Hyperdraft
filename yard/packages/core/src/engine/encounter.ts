@@ -191,7 +191,7 @@ export function startEncounter(sim: Sim, start: EncounterStart): void {
     const slot = def.enemies[i]!;
     if (!slotComes(run, slot)) return;
     // Rule 129: a case's enemy is named by its slot, which a slot its flag leaves empty does not renumber.
-    newEnemy(es, slot.enemy, { origin: `s${i}` as EnemyOrigin, cast: castName(sim, rngKeys.cast(key, i), slot.cast), ownStep: slot.ownStep, from: null, ...(slot.hp === undefined ? {} : { hp: run.difficulty === "hard" ? (slot.hardHp ?? slot.hp) : slot.hp }), ...(slot.opensOn === undefined ? {} : { opensOn: slot.opensOn }), ...(slot.skip === undefined ? {} : { skip: slot.skip }), ...opensWithOf(run, slot) });
+    newEnemy(es, slot.enemy, { origin: `s${i}` as EnemyOrigin, cast: castName(sim, rngKeys.cast(key, i), slot.cast), ownStep: slot.ownStep, from: null, ...slotHealth(run, slot), ...(slot.opensOn === undefined ? {} : { opensOn: slot.opensOn }), ...(slot.skip === undefined ? {} : { skip: slot.skip }), ...opensWithOf(run, slot) });
   });
   const joins = game.content.acts.find((a) => a.act === run.act)?.joins;
   if (def.tier === "normal" && def.enemies.length > 0 && joins !== undefined && run.flags.includes(joins.flag)) newEnemy(es, joins.enemy, { origin: "joined" as EnemyOrigin, cast: null, ownStep: null, from: null });
@@ -456,7 +456,7 @@ export function startCardPlay(es: EncSim, uid: CardUid, target: EnemyUid | null,
   const source = { src: "card", card: uid, attack: def.type === "attack" } as const;
   const aim = target === null ? null : aimedTo(es, uid, target);
   const ctx: EffectCtx = {
-    source, target: aim, ...(how === undefined ? {} : { how }), subject: null, paired,
+    source, target: aim, ...(how === undefined ? {} : { how }), subject: null, paired, ...(cost === 0 ? { free: true } : {}),
     ...(uids === null ? {} : { beside: { left: uids.slice(0, at).reverse(), right: uids.slice(at + 1) } }),
   };
   runCardPlayed(es, uid, next);
@@ -548,7 +548,7 @@ export function finishCardPlay(es: EncSim, uid: CardUid, ctx: EffectCtx): void {
   if (drink) fireHook(es, { on: "drinkPlayed", card: uid });
   if (ctx.misses === true) fireHook(es, { on: "cardMissed", card: uid, target: ctx.target });
   markMargin(es, uid);
-  runCardDone(es, uid, ctx.target);
+  runCardDone(es, uid, ctx.target, ctx.free === true);
 }
 
 /** The cards whose plays some card counts (the `timesPlayed` count). */
@@ -626,7 +626,7 @@ export function defeatEnemy(es: EncSim, uid: EnemyUid, how: DefeatHow, yours = h
     // Whoever lies has left the row as surely as whoever stays down: what he held, or stood in, is no longer his.
     return runFoeGone(es, was);
   }
-  es.enc.defeated.push(how === "caged" ? { enemy: gone!.enemy, cast: gone!.cast, caged: uid } : { enemy: gone!.enemy, cast: gone!.cast, ...(left ? { left: true as const } : {}) });
+  es.enc.defeated.push(how === "caged" ? { enemy: gone!.enemy, cast: gone!.cast, caged: uid } : { enemy: gone!.enemy, cast: gone!.cast, ...(left ? { left: true as const, ...(gone!.falls === undefined ? {} : { fell: true as const }) } : {}) });
   es.log.emit(how === "caged" ? { e: "defeated", enemy: uid, how: "killed", caged: true } : how === "taken" ? { e: "defeated", enemy: uid, how: "fled", taken: true } : { e: "defeated", enemy: uid, how });
   runFoeGone(es, was);
 }
@@ -699,6 +699,12 @@ export function targetsOf(es: EncSim, card: CardUid, face: CardFace): readonly E
  * Group Photo, 2026-12-24).
  */
 export type Arrival = { readonly origin: EnemyOrigin; readonly cast: string | null; readonly ownStep: StepKey | null; readonly from: Mark | null; readonly hp?: number; readonly left?: number; readonly opensOn?: ActionId; readonly skip?: number; readonly opensWith?: readonly ActionId[]; readonly at?: number; readonly was?: EnemyUid; readonly told?: true; readonly acts?: true };
+
+/** The health a slot gives whoever stands in it (content `EnemySlot.hp`, `hardHp`); nothing where it is his kind's. */
+export function slotHealth(run: Pick<RunState, "difficulty">, slot: Pick<EnemySlot, "hp" | "hardHp">): { readonly hp?: number } {
+  const hp = run.difficulty === "hard" ? (slot.hardHp ?? slot.hp) : slot.hp;
+  return hp === undefined ? {} : { hp };
+}
 
 /** The moves the one a slot stands for makes before his order, on this run's difficulty (content `EnemySlot.opensWith`, `hardOpensWith`, `hardAtIt`). */
 export function opensWithOf(run: Pick<RunState, "difficulty">, slot: EnemySlot): Pick<Arrival, "opensWith"> {

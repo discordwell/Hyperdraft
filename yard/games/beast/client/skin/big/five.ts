@@ -31,7 +31,7 @@ function skin(): THREE.DataTexture {
     }
     dark = clamp(dark);
     const c = (k: 0 | 1 | 2): number => mix(mix(IVORY[k], HOLLOW[k], dark), VEIN[k], .5 * vein);
-    return [c(0), c(1), c(2), .40 - .42 * dark + .14 * grain];
+    return [c(0), c(1), c(2), .13 - .14 * dark + .05 * grain];
   });
   drawn.wrapT = THREE.RepeatWrapping;
   return drawn;
@@ -58,8 +58,20 @@ export function bones(kit: Kit): Torn & { readonly material: THREE.Material } {
         }
         // Its root goes over into the dark, and has no end there.
         if (rootHides > .5 && fract(52.9829 * fract(dot(gl_FragCoord.xy, vec2(.06711, .00584)))) > smoothstep(.035, .19, vMapUv.y)) discard;`)
+      // It is no one bone but bundles of them, grown together along the limb: a ridge to each, a dark line between two. Regression (judged, 2026-12-25): smooth and
+      // glossy, with a ball at each joint, it was a doll's hand to be put together.
+      .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
+        {
+          float along_ = vMapUv.y * 46., x = vMapUv.x * 13. + 1.1 * sin(along_ * .45 + vMapUv.x * 7.) + .5 * sin(along_ * 1.1 + vMapUv.x * 17.), y_ = vMapUv.x * 37. + 1.6 * sin(along_ * .7 + vMapUv.x * 23.) + .8 * sin(along_ * 1.7);
+          // Some of them stand out more than others, and here and there the bone is bare.
+          float strong = smoothstep(.12, .75, .5 + .5 * sin(x * 1.7 + along_ * .3) * cos(along_ * .23 + vMapUv.x * 11.)), wide_ = fwidth(x), seen_ = (1. - smoothstep(.2, .6, wide_)) * strong, small_ = (1. - smoothstep(.2, .55, fwidth(y_))) * (.35 + .65 * strong);
+          vec3 at_ = -vViewPosition, sx = dFdx(at_), sy = dFdy(at_), r1 = cross(sy, normal), r2 = cross(normal, sx); float det = dot(sx, r1);
+          vec3 to_ = sign(det) * (dFdx(x) * r1 + dFdy(x) * r2), to2 = sign(det) * (dFdx(y_) * r1 + dFdy(y_) * r2);
+          normal = normalize(normal - .52 * seen_ * sin(6.28318 * x) * to_ / max(1e-6, length(to_)) - .26 * small_ * sin(6.28318 * y_) * to2 / max(1e-6, length(to2)));
+          diffuseColor.rgb *= mix(1., mix(.58, 1.05, smoothstep(.0, .55, .5 + .5 * cos(6.28318 * (x - .5)))), seen_) * mix(1., .86 + .18 * (.5 + .5 * cos(6.28318 * (y_ - .5))), small_);
+        }`)
       // Light comes through the thin skin where it turns away from him.
-      .replace('outgoingLight *= diffuse;', 'outgoingLight += diffuseColor.rgb * vec3(.34,.10,.10) * pow(1.0 - saturate(dot(normal, geometryViewDir)), 2.0) * .55;\n outgoingLight *= diffuse * mix(vec3(1.0), mix(vec3(.17, .10, .09), vec3(1.0), smoothstep(.08, .36, vMapUv.y)), rootHides);\n outgoingLight = mix(outgoingLight, vec3(.92, .95, 1.0) * dot(outgoingLight, vec3(.26, .55, .19)) * 1.15 + vec3(.10, .004, .0) * outgoingLight.r, boneDrains);');
+      .replace('outgoingLight *= diffuse;', 'outgoingLight += diffuseColor.rgb * vec3(.34,.10,.10) * pow(1.0 - saturate(dot(normal, geometryViewDir)), 2.0) * .55;\n outgoingLight *= diffuse;\n outgoingLight *= mix(vec3(1.0), mix(vec3(.17, .10, .09), vec3(1.0), smoothstep(.08, .36, vMapUv.y)), rootHides);\n outgoingLight = mix(outgoingLight, vec3(.92, .95, 1.0) * dot(outgoingLight, vec3(.26, .55, .19)) * 1.15 + vec3(.10, .004, .0) * outgoingLight.r, boneDrains);');
   };
   return { material, gone, beat, hides, drains };
 }
@@ -176,7 +188,7 @@ export function opening(on: THREE.Object3D, r: number, deep: number, steps = 5):
       const by = runs - Math.floor(runs);
       for (let s = 0; s < steps; s++) {
         // They run in, one after another, without an end; the first stays where the edge of it is.
-        const n = s === 0 ? 0 : s - 1 + by, next = s + by, size = r * open * EACH ** n, after = r * open * EACH ** next, light = hot * (.10 + .95 * (n / (steps - 1)) ** 1.6);
+        const n = s === 0 ? 0 : s - 1 + by, next = s + by, size = r * open * EACH ** n, after = r * open * EACH ** next, light = hot * (.015 + .95 * (n / (steps - 1)) ** 4.5);
         for (let k = 0; k < 5; k++) {
           const g = s * RINGS * 5;
           put(g + k, k, size, -deep * n / steps, turn * n, 0);

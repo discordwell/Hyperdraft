@@ -495,7 +495,7 @@ counted: [hard-round-2.md](hard-round-2.md).
   by the drag alone ([act3-asks.md](act3-asks.md)).
 
 ### 2. The Teeming (`a2-first-swarm`, ramp; an opening fight)
-> **Land on a Crawler and its hole caves in: no more come out of that one.**
+> **The hole your landing stops in caves in: no more come out of that one.**
 - **On the stage:** she rides what is left of a concrete landing with a bite out of it, teeth marks and all. Named
   first: the `holes`, three places where it sags. The one her landing stops in goes in like a biscuit. There is a
   rustle, and then there isn't.
@@ -753,7 +753,7 @@ counted: [hard-round-2.md](hard-round-2.md).
   2026-12-23).
 - **Why:** he won't leave his dinner. When it is on the floor he comes round, and so does the other one, whose dinner it
   was as well.
-- **Pays:** the tip: the act's next hard fight has one more part to pick from.
+- **Pays:** the tip: the next hard fight, in whatever act, has one more part to pick from.
 - **There:** a Greedygut (144) and two Crawlers (36); then a Greedygut, who hits her for 13 as he steps in.
 - **The turn:** *a spin deck* has 238: 119 on each Crawler for 11 of her health, or two cards for 80 and 4 of her
   health, with the rest of the hand on Block. *A grind deck* has 119, and lands it as it is. Or she takes the Crawlers

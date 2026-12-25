@@ -32,9 +32,3 @@ export function judge(d: OpenDare, marks: readonly TurnMark[]): Verdict {
  */
 export const winnable = (d: Pick<OpenDare, "bet" | "tight" | "clean" | "empty">, most: number | null): boolean => most === null || most >= (d.tight === true || d.clean !== undefined || d.empty !== undefined ? 1 : d.bet);
 
-/** Every open dare judged, in the order taken: the won, the lost, and those still open. */
-export function judgeAll(open: readonly OpenDare[], marks: readonly TurnMark[]): { readonly won: readonly OpenDare[]; readonly lost: readonly OpenDare[]; readonly open: readonly OpenDare[] } {
-  const by: Record<Verdict, OpenDare[]> = { won: [], lost: [], open: [] };
-  for (const d of open) by[judge(d, marks)].push(d);
-  return by;
-}

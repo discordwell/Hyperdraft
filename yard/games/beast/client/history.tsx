@@ -289,7 +289,7 @@ function PastRoom(props: { readonly stop: MapStopFacts; readonly word: string; r
       </div>
       {/* His chalk on the door: one tally on a room he went through and shut, as the run page marks it (grid.tsx). */}
       {props.shut && <span aria-hidden="true" data-past-door={s.id} style={{ position: "absolute", left: b.x + b.w - 9 * u, top: b.y + 2 * u, width: 3 * u, height: b.h - 4 * u, borderRadius: 2, background: INK.chalk, transform: "rotate(12deg)", pointerEvents: "none" }} />}
-      {/* A hard room walked past: his chalk arrow on its corner, as the run page draws what it left (packet section 4; grid.tsx RoomMark). */}
+      {/* A hard room walked past: his chalk arrow on its corner, as the run page draws what it left (packet section 4; grid.tsx LeftMark). */}
       {s.left !== undefined && (
         <span aria-hidden="true" data-past-left={s.id} style={{ position: "absolute", left: b.x + b.w - mark * 0.6, top: b.y - mark * 0.4, display: "inline-flex", borderRadius: "50%", background: INK.sheet, boxShadow: `0 0 0 ${Math.round(u)}px ${INK.chalk}`, pointerEvents: "none" }}>
           <Glyph name={MARKS.left} size={mark} />

@@ -3,7 +3,7 @@
 // get at what the clock keeps back: the list, the basket, the chain. His moves and his health are in foes.ts.
 
 import type { CardUid, EncSim, EnemyState, FoeTrait, Game, GameState, RunState } from "../../../packages/core/src/index.ts";
-import { bossCase, changeEnergy, faceOf, healEnemy, takeCard, toHandOrDiscard } from "../../../packages/core/src/index.ts";
+import { actionDef, actionId, bossCase, changeEnergy, enemyDef, enemyId, faceOf, healEnemy, takeCard, toHandOrDiscard } from "../../../packages/core/src/index.ts";
 import { DEVELOPERS } from "./developers.ts";
 import { LIMIT, WINDOW, fightOf, nightOf, now, set, type Also, type Fight, type InBasket, type Last } from "./night.ts";
 import { TWO } from "./levels.ts";
@@ -38,14 +38,17 @@ function gives(n: number, last?: Last, also?: Also): number {
 }
 /** The reset that is there now: whole in every fight but this one. */
 export const clockGives = (es: EncSim): number => (isLast(es) ? gives(now(es).resets, now(es).last, now(es).also) + fullOf(es.run) - LIMIT : fullOf(es.run));
-/** What the next three give, if nothing more is struck off or broken: the links he still adds before the first of them are counted. */
-function nextThree(run: Pick<RunState, "relics">, { resets, left, last, also }: Fight): readonly [number, number, number] {
-  const more = last?.way === "chain" ? links(resets - 1).slice(1 + WINDOW - left).reduce<number>((a, b) => a + b, 0) : 0;
+/** The links he still adds before the next reset. */
+const toCome = ({ resets, left, last }: Fight): number => (last?.way === "chain" ? links(resets - 1).slice(1 + WINDOW - left).reduce<number>((a, b) => a + b, 0) : 0);
+/** What the next three give, if nothing more is struck off or broken: the links he still adds before the first of them are counted, and what was borrowed from it. */
+function nextThree(run: Pick<RunState, "relics">, s: Fight): readonly [number, number, number] {
+  const { resets, last, also, owed } = s, more = toCome(s);
   const own = fullOf(run) - LIMIT;
-  return [Math.max(0, gives(resets, last, also) - more) + own, gives(resets + 1) + own, gives(resets + 2) + own];
+  return [Math.max(0, Math.max(0, gives(resets, last, also) - more) + own - owed), gives(resets + 1) + own, gives(resets + 2) + own];
 }
 /** The same for the page; null where he is not. */
 export const clockAhead = (state: GameState): readonly [number, number, number] | null => { const s = fightOf(state); return s?.last === undefined ? null : nextThree(state.run, s); };
+export const linksAhead = (state: GameState): number => { const s = fightOf(state); return s === null ? 0 : toCome(s); };
 
 /** As the last fight begins: whoever had to look for his basket is a tenth weaker for it. */
 export function opens(es: EncSim): void {
@@ -125,16 +128,31 @@ function begins(es: EncSim, foe: EnemyState, fresh: boolean): void {
   if (fresh) for (const x of [last, also]) if (x?.way === "list") put(es, { ...x, paid: 0 }); else if (x?.way === "chain") put(es, { ...x, links: links(resets - 1)[0] });
 }
 const clock = (es: EncSim): FoeTrait => { const next = nextThree(es.run, now(es)); return { id: "clock", name: "Sitting on the clock", says: `Each reset gives less than the one before. The next three: ${next.join(", ")}. A present is a full ${fullOf(es.run)} every time.`, n: next[0] }; };
+/** His blow on the dry turn, by what he came with. */
+const BLOW: Readonly<Record<Last["way"], string>> = { list: "roll", basket: "swing", chain: "pull" };
+/** How much harder that blow is for each name, thing or link of this one; 0 for the second he has with him, which it does not count. */
+export function eachHits(game: Game, state: GameState, way: Last["way"]): number {
+  if (fightOf(state)?.last?.way !== way) return 0;
+  const [op] = actionDef(enemyDef(game.content, enemyId(`krampus_${way}`)).pattern, actionId(BLOW[way]), state.run.difficulty).effect;
+  return op?.op === "attack" && typeof op.amount === "object" && "per" in op.amount ? op.amount.per : 0;
+}
+const alsoHits = (es: EncSim, way: Last["way"]): string => { const n = eachHits(es.game, es.state, way); return n === 0 ? "" : ` On the dry turn each hits you for ${n} more.`; };
 /** What he does in all three, and what the list and the chain do, whichever of his two they are. */
 const him = (more: Way = {}): Way => ({
   turn, ...more,
-  dealt: (es) => { if (now(es).left > 1) reads(es); },
+  // The list he has beside something else is no move of his: he reads it by the clock.
+  dealt: (es) => {
+    const list = lastIs(es, "list");
+    if (list === null || (now(es).last?.way === "list" ? list.on !== true && es.enc.turn > 1 : now(es).left === 1)) return;
+    put(es, { ...list, on: false });
+    reads(es);
+  },
   hit: (es) => { const chain = lastIs(es, "chain"); if (chain !== null && chain.links > 0) put(es, { ...chain, links: chain.links - 1 }); },
   traits: (es) => {
-    const list = lastIs(es, "list"), chain = lastIs(es, "chain");
+    const list = lastIs(es, "list"), chain = lastIs(es, "chain"), more = toCome(now(es));
     return [clock(es),
-      ...(list === null ? [] : [{ id: "names", name: "Names on the list", says: "A card he has read out uses twice as much. Play it all the same and it is struck off for good, and the next reset gives 2 more.", n: list.names.length }]),
-      ...(chain === null ? [] : [{ id: "links", name: "Links in the chain", says: "Each takes 1 off your next reset. Every blow that hits him breaks one, however small, and a present breaks them all.", n: chain.links }])];
+      ...(list === null ? [] : [{ id: "names", name: "Names on the list", says: `A card he has read out uses twice as much.${alsoHits(es, "list")} Play it all the same and it is struck off for good, and the next reset gives 2 more, up to a whole one.`, n: list.names.length }]),
+      ...(chain === null ? [] : [{ id: "links", name: "Links in the chain", says: `Each takes 1 off your next reset${more > 0 ? `, and he adds ${more} more before it` : ""}.${alsoHits(es, "chain")} Every blow that hits him breaks one, however small, and a present breaks them all.`, n: chain.links }])];
   },
 });
 const each = (es: EncSim, f: (foe: EnemyState) => void): void => { for (const e of es.enc.enemies) if (WAY[e.enemy] !== undefined) f(e); };
@@ -158,12 +176,13 @@ export const KRAMPUS: Readonly<Record<string, Way>> = {
     reach: (es) => { const basket = lastIs(es, "basket"); return basket !== null && basket.things.length > 0 && basket.out < MOST; },
     takes: (_, foe, amount) => Math.min(amount, foe.hp - 1),
     hit: (es, foe, _, lost) => { healEnemy(es, foe.uid, lost); if (lost >= GOOD) knockOut(es); },
-    traits: (es) => { const basket = lastIs(es, "basket"), n = basket?.things.length ?? 0; return [{ id: "things", name: "In the basket", says: `Each blow for ${GOOD} or more knocks one thing out, ${MOST} in a turn at most. A piece of your limit is yours again at once, a card comes back into your hand, and a light goes home and leaves you 1 of your limit.`, n }]; },
+    traits: (es) => { const basket = lastIs(es, "basket"), n = basket?.things.length ?? 0; return [{ id: "things", name: "In the basket", says: `What a reset holds back goes in here, ${PIECE} to a piece. Each blow for ${GOOD} or more knocks one thing out, ${MOST} in a turn at most. A piece of your limit is yours again at once, a card comes back into your hand, and a light goes home and leaves you 1 of your limit.${alsoHits(es, "basket")}`, n }, { id: "knocks", name: "Things you can still knock out this turn", says: `${MOST} in a turn at most, each with a blow for ${GOOD} or more.`, n: MOST - (basket?.out ?? 0) }]; },
   },
 };
 
 /** So many links he adds as this turn ends. */
 export const adds = (es: EncSim): number => links(now(es).resets - 1)[now(es).left === 3 ? 1 : 2];
+export const readsOn = (es: EncSim): void => { const list = lastIs(es, "list"); if (list !== null) put(es, { ...list, on: true }); };
 export const addLinks = (es: EncSim, n: number): void => { const chain = lastIs(es, "chain"); if (chain !== null) put(es, { ...chain, links: chain.links + n }); };
 /** What his blow on the dry turn counts. */
 export const countOf = (es: EncSim): number => { const { last } = now(es); return last === undefined ? 0 : last.way === "list" ? last.names.length : last.way === "basket" ? last.things.length : last.links; };

@@ -215,13 +215,15 @@ export function showMovesGone(es: EncSim): void {
   const again = (actor: IntentActor, at: { readonly cursor: PatternCursor; intent: ShownIntent | null }, turn: number): void => {
     const pattern = patternOf(es.game, es, actor);
     const has = (id: ActionId): boolean => id === HESITATE.id || pattern!.actions.some((a) => a.id === id);
-    if (pattern === null || at.intent === null || at.intent.hesitate || has(at.intent.action)) return;
-    const { cursor } = at;
+    if (pattern === null || at.intent === null || has(at.intent.action)) return;
+    const { cursor } = at, { hesitate } = at.intent;
     // Back to where it stood before it chose; a move it opened with (`first`) was not counted.
     cursor.taken = Math.max(cursor.from ?? 0, cursor.taken - 1);
     cursor.lastPick = cursor.prevPick;
     if (cursor.first !== undefined) cursor.first = cursor.first.filter(has);
-    at.intent = show(es, actor, pattern, cursor, turn);
+    const now = show(es, actor, pattern, cursor, turn);
+    // One that had lost its move has lost this one.
+    at.intent = hesitate && now !== null ? { ...now, hesitate } : now;
   };
   const { turn, enemies, scene } = es.enc;
   for (const e of enemies) again({ actor: "enemy", uid: e.uid }, e, e.justIn ? turn + 1 : turn);
@@ -338,3 +340,8 @@ export function aboutToSwing(es: EncSim, e: EnemyState): boolean {
     return enemyDef(es.game.content, enemy).healthShows === true && es.enc.enemies.some((x) => x.enemy === enemy && (cast === undefined || x.cast === cast));
   });
 }
+
+const ownGo = fact((effect: Effect): boolean => opsIn(effect).some((op) => op.op === "flee" || (op.op === "damage" && op.target.sel !== "player")));
+
+/** Whether he has a move that strikes one of his own or takes somebody off the board (the strikers and the Specials, Both Sides of the Street): a blow another of them has ready may never land. */
+export const clearsHisOwn = (es: EncSim, e: EnemyState): boolean => enemyDef(es.game.content, e.enemy).pattern.actions.some((a) => ownGo(actionDef(enemyDef(es.game.content, e.enemy).pattern, a.id, es.run.difficulty).effect));

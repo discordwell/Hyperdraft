@@ -11,7 +11,7 @@ import type { CardData, CountOf, Does, Rule } from "./kinds.ts";
 import { MOULT, ONCE, pearls } from "./kinds.ts";
 import type { Fight, MoultView } from "./moult.ts";
 import { keptOf, tornBy } from "./beasts.ts";
-import { TUNING, answered, fightOf, gets, getsOf, holdsRule, mightOf, moultCost, numbersOf, pressesAgain, twiceOver, worth } from "./moult.ts";
+import { TUNING, answered, fightOf, gets, getsOf, holdsRule, mightOf, moultCost, numbersOf, ownMoults, pressesAgain, twiceOver, worth } from "./moult.ts";
 import { eventAt } from "./road.ts";
 import type { Way } from "../content/cards/index.ts";
 
@@ -129,8 +129,8 @@ type Kept = {
   dealt: readonly RelicId[];
   /** The Hinge has kept a hit off her, which it does in one turn of a fight. Of the hits that will miss her (`slip`), how many are gone as the foes' turn ends. */
   held: boolean; brief: number;
-  /** Of a blow that goes on when its foe has fallen: how many hits it has, and how many have landed. */
-  due: number; struck: number;
+  /** Of a blow that goes on when its foe has fallen: how many hits it has, how many have landed, and whether that foe has fallen. */
+  due: number; struck: number; fell?: boolean;
   /** Cards in her hand that cost nothing whatever is printed on them: a play cannot see it any more (Crabber's Nippers). */
   free: readonly CardUid[];
   /** The turn the chalk was put on, in which she cannot moult; the Might that goes as her turn ends (Ground Beetle). */
@@ -264,8 +264,10 @@ export function withThings(inner: Mechanic, wears: { readonly start: RelicId; re
   const lookOver = (es: EncSim, s: Fought): void => void (s.things.free = es.enc.piles.hand.some((h) => h.free === true) ? es.enc.piles.hand.filter((h) => h.free === true).map((h) => h.uid) : []);
 
   const DOES: { readonly [K in ThingDoes]: (es: EncSim, s: Fought, n: number, ctx: EffectCtx) => void } = {
-    aims: (_es, s, n) => void Object.assign(s.things, { due: n, struck: 0 }),
+    aims: (_es, s, n) => void Object.assign(s.things, { due: n, struck: 0, fell: false }),
     goesOn(es, s, n, ctx) {
+      // A hit cut to nothing on one that still stands is not left over (a player, 2026-12-25).
+      if (s.things.fell !== true) return;
       for (let left = s.things.due - s.things.struck; left > 0; left--) {
         const next = touchable(es).find((e) => e.hp > 0);
         if (next !== undefined) dealHit(es, ctx.source, PLAYER, { unit: "enemy", uid: next.uid }, n, ctx.source.src === "card" && ctx.source.attack);
@@ -392,8 +394,8 @@ export function withThings(inner: Mechanic, wears: { readonly start: RelicId; re
   /** What a moult with nothing on takes by a card: the first of a turn nothing. For nothing each time, Split the Back and Shan't
    *  Miss It went round for ever with it, on one card (2026-12-24, test/endless.test.ts). */
   const shoeHealth = (es: EncSim): number => (bareMoult(es) && fightOf(es)!.moultsNow > 0 ? sum(es, "shoehornAgain") : 0);
-  /** The same by the button, which asks it by itself for every moult past the turn's own. */
-  const pressHealth = (es: EncSim, s: Json): number => (pressesAgain(es, of(s)) ? 0 : shoeHealth(es));
+  /** The same by the button: nothing for the turn's own, whatever has moulted before it, as with Shell on (a player, 2026-12-25); and every one past that asks it by itself. */
+  const pressHealth = (es: EncSim, s: Json): number => (ownMoults(es, of(s)) > 0 || pressesAgain(es, of(s)) ? 0 : shoeHealth(es));
   const shoeKills = (es: EncSim, health = shoeHealth(es)): string | null => (health > 0 && es.run.hp <= health ? "Another moult would kill you." : null);
   /** Whether a card or a jar is a moult she can make with nothing on. */
   const slipsOut = (es: EncSim, { effect }: CardFace): boolean => bareMoult(es) && /"ev":"(?:moult|moultAt|hush)"/.test(JSON.stringify(effect));
@@ -612,6 +614,7 @@ export function withThings(inner: Mechanic, wears: { readonly start: RelicId; re
     },
     foeFell(es, s, foe) {
       inner.foeFell?.(es, s, foe);
+      of(s).things.fell = true;
       // A shell broken round Loy is a kill: what is left of the blow finds him as he falls out of it.
       const { broke } = of(s);
       if (broke !== undefined && has(es, "couple")) broke.on = true;

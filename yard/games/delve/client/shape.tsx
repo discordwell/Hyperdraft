@@ -203,12 +203,6 @@ export type Next = {
   readonly share?: string;
 };
 
-/**
- * What Guard does, where a player meets it: the keyword's words and Wren's tag when the row gives her Guard (T7 r7 fixer,
- * 2026-12-10, looker-first-timer F4: nothing said what Guard does).
- */
-export const GUARD_LINE = "Guard takes a hit before your walls and your health do. It's gone at the start of your next turn.";
-
 /** An act's number as a word, as an opening and a line say it ("Act two"). */
 export const ORDINAL: readonly string[] = ["", "one", "two", "three", "four", "five"];
 export const actWord = (n: number): string => ORDINAL[n] ?? String(n);

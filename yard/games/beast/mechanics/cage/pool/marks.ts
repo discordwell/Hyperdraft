@@ -1,6 +1,5 @@
 // The marks made, read and answered, the cage's own doors, holds, prizes and the days, and the variety card (synthesis
-// 5.2, 5.3, 5.11): P-marks's cards (A3 r1, 2026-12-17; the run's results/A3/r1/p1/author-3-p-marks.md), each at the
-// shape content/pool/skeleton.ts names, with the synthesis's numbers (results/A3/r1/p0/synthesis.md, as its fixer
+// 5.2, 5.3, 5.11): P-marks's cards (A3 r1, 2026-12-17; the run's results/A3/r1/p1/author-3-p-marks.md), each with the synthesis's numbers (results/A3/r1/p0/synthesis.md, as its fixer
 // amended them), every one a draft number. The probe's kinds keep their comments; cards.ts joins this file's kinds into
 // the pack's in the probe's order, then the pool's.
 //

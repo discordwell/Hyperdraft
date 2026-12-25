@@ -7,6 +7,7 @@ import type { Rect } from "../../../packages/shell/src/game.ts";
 import { Asleep } from "./asleep.tsx";
 import { LimitStrip } from "./light.tsx";
 import { INK } from "./skin.tsx";
+import { sleeperAt } from "./stand.ts";
 import type { Night } from "./told.ts";
 import { PICTURES, type Picture } from "./painted.ts";
 
@@ -73,9 +74,6 @@ function Painted({ of, at }: { readonly of: Picture; readonly at: Rect }) {
     </div>
   );
 }
-
-/** Where somebody sleeps: at the right edge, a step behind those who fight. In the stage's px. */
-export const sleeperAt = (w: number, feet: number, u: number): Rect => ({ x: w - 300 * u, y: feet - 14 - 200 * u, w: 300 * u, h: 200 * u });
 
 /** How far the morning is up, in twenty steps, and what comes up with it: flat bands, the palest last. */
 const upOf = (night: number): number => Math.round((1 - Math.max(0, Math.min(1, night))) * 20) / 20, BANDS = [INK.mid, INK.ice, INK.shade, INK.snow];

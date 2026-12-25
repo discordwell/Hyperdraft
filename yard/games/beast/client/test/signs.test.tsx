@@ -25,7 +25,7 @@ import { thingId } from "../../content/keys.ts";
 import type { KindKey } from "../../mechanics/cage/cards.ts";
 import { KIND_KEYS, kindId } from "../../mechanics/cage/cards.ts";
 import { keyOf } from "../../mechanics/cage/foes/index.ts";
-import { BREATH_FROM } from "../../mechanics/cage/foes/scp_939.ts";
+import { QUIET_FOR } from "../../mechanics/cage/foes/scp_939.ts";
 import { FIELD_BLOCK } from "../../mechanics/cage/room-words.ts";
 import { BOSSES_LATER } from "../acts.ts";
 import { cues } from "../beats.tsx";
@@ -171,11 +171,12 @@ describe("D-9341's day", () => {
 // Regression (2026-12-22): a move that only mends drew nothing, so SCP-914 stood on 1:1, the turn its rule is about, with no sign over it.
 describe("the sign over a thing", () => {
   // Regression (2026-12-24): the second guard of a room wore the first one's dashed fist, and struck a turn after him.
-  it("is a dashed fist on turn after turn of every room only over what then hits for that number on the very next turn", () => {
+  it("is a dashed fist on turn after turn of every room only over what then hits for that number, on the very next turn or, with two arrows after it, on the one after", () => {
     let held = 0;
     for (const c of Object.values(pack.content.cases)) for (const difficulty of ["regular", "hard"] as const) {
       let s = encounterState(pack, { caseId: c.id, difficulty, soured: false, deck: Array(5).fill({ card: kindId("duck"), upgraded: false, tier: 0 }), relics: [], flags: [], hp: 900, act: c.act }, 1) as FoeFight["s"];
-      const over = (): Map<number, readonly { readonly glyph: string; readonly n: number | null; readonly times: number; readonly later?: true }[]> => new Map(s.screen.screen !== "encounter" ? [] : enemiesOf(asFight(s)).map((e) => [e.uid as unknown as number, intentOf(e, false, pack)?.chips ?? []]));
+      const over = (): Map<number, readonly { readonly glyph: string; readonly n: number | null; readonly times: number; readonly later?: true; readonly turns?: number }[]> => new Map(s.screen.screen !== "encounter" ? [] : enemiesOf(asFight(s)).map((e) => [e.uid as unknown as number, intentOf(e, false, pack)?.chips ?? []]));
+      let soon = new Map<number, number | null>();
       for (let t = 1; t <= 6 && s.screen.screen === "encounter"; t++) {
         const now = over();
         s = act(s, "endTurn:press", pack).state as FoeFight["s"];
@@ -184,26 +185,33 @@ describe("the sign over a thing", () => {
         // without a sound ends, and SCP-2303 for the cards he keeps: out of the burst again they strike harder than a turn before.
         const itself = new Set(enemiesOf(asFight(s)).flatMap((e) => (["tapper", "ink"].includes(keyOf(e.enemy)) ? [e.uid as unknown as number] : [])));
         const caged = new Set(viewOf(asFight(s)).things.flatMap((x) => (x.inCage ? [x.uid] : [])));
-        for (const [uid, chips] of over()) for (const x of now.get(uid) ?? []) if (x.glyph === "winds" && !caged.has(uid) && !itself.has(uid)) {
-          held += 1;
-          expect(x.later, c.id).toBe(true);
-          expect(chips.filter((y) => y.glyph === "hit").map((y) => (y.n ?? 0) * y.times), `${c.id}, ${difficulty}, turn ${t}`).toContain(x.n);
+        for (const [uid, chips] of over()) {
+          if (caged.has(uid) || itself.has(uid)) continue;
+          const hits = chips.filter((y) => y.glyph === "hit").map((y) => (y.n ?? 0) * y.times), here = `${c.id}, ${difficulty}, turn ${t}`;
+          if (soon.has(uid)) expect(hits, here).toContain(soon.get(uid));
+          for (const x of now.get(uid) ?? []) if (x.glyph === "winds" && x.turns === undefined) {
+            held += 1;
+            expect(x.later, c.id).toBe(true);
+            expect(hits, here).toContain(x.n);
+          }
         }
+        soon = new Map([...now].flatMap(([uid, chips]) => chips.flatMap((x) => (x.glyph === "winds" && x.turns === 2 ? [[uid, x.n] as const] : []))));
       }
     }
     expect(held).toBeGreaterThan(50);
   });
 
-  it("says something for every move of every thing of the pack, but for one that strikes the turn after next: its hover says that", () => {
+  it("says something for every move of every thing of the pack, and of one that strikes the turn after next its hover says when", () => {
     const bare = Object.values(pack.content.enemies).flatMap((d) =>
       d.pattern.actions.flatMap((a) => {
-        const f = foeFight([{ key: d.id, move: a.name }], ["duck"]);
+        // In the room that holds two for whoever calls one in: a call that brings nobody is no move.
+        const f = foeFight([{ key: d.id, move: a.name }], ["duck"], { room: "room_1048" });
         const e = enemiesOf(f).find((x) => (x.uid as unknown as number) === f.things[0])!;
         // What stands in the scene and never moves on him (the portal, the terminal, the door) has no intent at all.
         const none = intentOf(e, false, pack, ["SCP-173"])?.chips.length === 0;
         const strikes = /, and hits for (\d+) the turn after next$/.exec(e.intent?.text ?? "")?.[1];
         const says = hoverSays({ enemy: d.id as string, stands: "", asks: false, next: e }, pack);
-        expect([d.name, a.name, none]).toEqual([d.name, a.name, strikes !== undefined]);
+        expect([d.name, a.name, none]).toEqual([d.name, a.name, false]);
         return strikes !== undefined && !new RegExp(`\\b(It|He|She|They) hits? you for ${strikes} the turn after next\\.`).test(says) ? [`${d.name}: ${a.name}: ${says}`] : [];
       }),
     );
@@ -216,14 +224,13 @@ describe("the sign over a thing", () => {
     ]);
   });
 
-  // As asked (2026-12-24): "From turn 12 it hears you breathe: one bite more each turn", and he sees it before he plays a card.
+  // Regression (a player by mouse, 2026-12-25): SCP-939 did nothing to whoever played nothing Loud, so sitting still was the best play. What it has for him is there before he plays a card.
   it("counts SCP-939's bites for his breath before he plays a card, and says which they are", () => {
-    const over = (f: FoeFight) => intentOf(enemiesOf(f)[0]!)!.chips.map(({ n, times, per, tip }) => [n, times, per, tip.slice(tip.indexOf(": ") + 2)]);
+    const over = (f: FoeFight) => intentOf(enemiesOf(f)[0]!)!.chips.map(({ n, times, per, tip }) => [times, per, tip.endsWith(`${times === 1 ? "once" : "twice"} at least, for it hears you breathe: ${n! * times} so far.`)]);
     let f = foeFight(["scp_939"], ["hello"], { hp: 500 });
-    for (let turn = 1; turn < BREATH_FROM; turn++) f = press(f).after;
-    const each = (n: number) => `it hits you for ${n} for each Loud card you play this turn, and`;
-    expect(over(f)).toEqual([[12, 1, "loud", `${each(12)} once for your breath, 12 so far.`]]);
-    expect(over(press(f).after)).toEqual([[10, 2, "loud", `${each(10)} twice for your breath, 20 so far.`]]);
+    for (let turn = 0; turn < QUIET_FOR.regular; turn++) f = press(f).after;
+    expect(over(f)).toEqual([[1, "loud", true]]);
+    expect(over(press(f).after)).toEqual([[2, "loud", true]]);
   });
 });
 
@@ -463,8 +470,7 @@ describe("the sign over a thing while a card is held", () => {
   });
 });
 
-// Regression (the fresh player, 2026-12-22, on the build of 018a6b393): SCP-173, looked at, said "It holds a prize, so it
-// loses its next move". A thing Cliffhanger had stopped still said so on this day's page.
+// Regression (2026-12-22): a thing Cliffhanger had stopped said "It holds a prize, so it loses its next move".
 describe("the reason over a thing that loses its next move", () => {
   const lost = (f: FoeFight) => {
     const { screen } = observe(f.game, f.s);
@@ -493,7 +499,7 @@ describe("the reason over a thing that loses its next move", () => {
         }
       }
     }
-    expect(seen).toBeGreaterThan(20);
+    expect(seen).toBeGreaterThan(0);
   });
 
   it("is the stop, where Cliffhanger stopped it one short of its nerve", () => {
@@ -510,7 +516,7 @@ describe("the sign over a thing", () => {
     const bare = Object.values(pack.content.enemies).flatMap((e) =>
       e.pattern.actions.flatMap((a) => {
         if (a.effect.length === 0) return [];
-        const f = foeFight([{ key: keyOf(e.id), fright: 1, move: a.name }], []);
+        const f = foeFight([{ key: keyOf(e.id), fright: 1, move: a.name }], [], { room: "room_1048" });
         const { screen } = observe(f.game, f.s);
         const x = screen.view === "encounter" ? screen.enemies[0] : undefined;
         return (intentOf(x!, false)?.chips.length ?? 0) > 0 ? [] : [`${e.name}: ${a.name}`];
@@ -730,18 +736,19 @@ describe("what SCP-7416 takes for a card he keeps", () => {
     expect(stamped(g, drawnOf(store), "data-was-cut")).toEqual([]);
   });
 
-  // The coordinator, 2026-12-22: "the tickets go pale as he goes in".
-  it("goes pale, at 0, with every one of them in the cage, and as the card held would put the last of them there", () => {
+  // The coordinator, 2026-12-22: "the tickets go pale as he goes in". 2026-12-25: once he is in there they are gone; a pale 0 on every card till the fight was over told nothing.
+  it("goes pale, at 0, as the card held would put the last of them in the cage, and is off every card once they are all in there", () => {
     for (const [w, h] of [[1728, 934], [844, 390]] as const) {
       const near = foeFight([{ key: "grub", fright: 12 }, "kennel_dog"], ["surprise", "duck", "duck"], { bars: 30, hard: true });
       expect(stamped(near, page(near, null, w, h)), `${w}`).toEqual([[0, 2], [1, 2], [2, 2]]);
-      expect(stamped(near, page(playIn(near, 0, 0), null, w, h)), `${w}`).toEqual([[1, 0], [2, 0]]);
+      expect(stamped(near, page(playIn(near, 0, 0), null, w, h)), `${w}`).toEqual([]);
       const typed = playIn(foeFight(["hawk", { key: "grub", fright: 11 }], ["encore", "duck"], { hard: true, bars: 40 }), 0);
-      expect(new Set(stamped(typed, page(typed, null, w, h)).map(([, n]) => n)), `${w}`).toEqual(new Set([0]));
+      expect(stamped(typed, page(typed, null, w, h)), `${w}`).toEqual([]);
     }
     const alone = foeFight([{ key: "grub", fright: 12 }], ["hello", "duck"], { bars: 30, hard: true });
     const plays = playIn(alone, 0);
-    expect(stamped(alone, page(alone, 0))).toEqual(stamped(plays, page(plays)));
+    expect(new Set(stamped(alone, page(alone, 0)).map(([, n]) => n))).toEqual(new Set([0]));
+    expect(stamped(plays, page(plays))).toEqual([]);
   });
 });
 

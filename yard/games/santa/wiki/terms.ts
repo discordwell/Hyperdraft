@@ -24,7 +24,7 @@ const WORDS = [
   word("full", "full turn", "The first turn after the clock has made your limit whole."),
   word("middle", "middle turn", "The turn between the full one and the dry one. You have what the full turn left."),
   word("dry", "dry turn", "The last turn before the clock makes your limit whole. What is left of it then is gone, so use it up."),
-  word("sent", "Send somebody", "They are away for a turn or two, and come home as a turn starts, with what the card says.", [], { forms: ["[Ss]end somebody", "comes? home", "[Cc]oming home"] }),
+  word("sent", "Subagent", "It is away for a turn or two, and comes home as a turn starts, with what the card says.", [], { forms: ["[Ss]ubagents?", "comes? home", "[Cc]oming home"] }),
   word("minutes", "minutes", `What is left of the night, and so your health: ${eco.maxHp} as it begins. With none left it is morning, and the run is over.`, ["What a fight costs stays gone after it."], { glyph: "health" }),
 ];
 

@@ -1,9 +1,10 @@
-# Last Train: the size that stays (live, ddde15632), read by 08:30 UTC on 25 December 2026
+# Last Train on Hard (counted on 0d4214528), read by 14:45 UTC on 25 December 2026
 
-- **On Hard a strong human should win two runs in five, a first run about one in six.** Our strongest test player won 8 of 20, the one with a person's habits 3 of 10, and one who knows such games and has never seen this one 7 of 40. That is a step kinder than Hard is meant to be.
-- **Nobody fell in Act 1.** A first run ends in Act 2 (15 of 40) or in Act 3 (18).
-- **Act 2's last fight is the wall of a first run.** It ended 13 of 38 meetings: The Copy Works 6 of 14, The Company Town 4 of 11, Old Bessemer 3 of 13. The strongest lost 1 of 19 there.
-- **The Devil decides a strong run.** Eight of the strongest's ten losses in Act 3 are to him: four to the Devil Himself, four to the Devil in the Moon. The one on the Midnight Special was met five times and won twice.
-- **What to change first: the hard rooms of Act 3.** From the strongest they take 12 health, less than the plain rooms of that act, which take 15. The Trestle Gang takes 8, The Drovers 10.
-- **On Regular a first run won 10 of 18,** and all eight it lost ended in Act 3. Two more stopped on a fault: Burns Up kills a foe and then strikes it again. A mend is ready.
-- How: whole runs on the build named: on Hard twenty by the strongest, ten by habit and forty first runs, on Regular twenty first runs. The live build 4ac6d8c26 has the same rules, cards and foes. Forty runs can be fifteen in a hundred off, twenty some twenty, ten more than that. Nobody has played any of it by hand.
+- **A strong human should win about one run in three on Hard, a first run hardly ever.** Our strongest test player won 13 of 40, and one who knows such games and has never seen this one 3 of 54. The aim for a first run is 2 to 8 of 100.
+- **A careful reader won three of three.** A language model that had never seen the game played three whole runs on Hard, on 0d4214528, with everything the page tells and as much time as it liked. It ended with 38 of 80, 57 of 90 and 77 of 80 health, and came to six of nine last fights of an act with more than nine tenths of it.
+- **What won: one carriage that grows, and everything else feeding it.** Ticket Punch with a full hand; Golden Calf, with six things sold for money at The Auction before the last boss; Stampede with Herd Instinct. Each beat the last boss in two or three turns.
+- **The dearest fights:** Burning Ties in Act 3 took 53 health, 52 of it in one blow, The Devil Himself 42, The Company Town 21 and The Brand Inspector 20. A fight took 7 health in Acts 1 and 2 and 13 in Act 3.
+- **Three earlier runs were lost and do not count.** Our text had left out rules that the page shows on a foe's badge: what The Devil in the Moon does with the moon, that his Strength goes past Block, and that a Vulture makes its move before it falls.
+- **On Regular a first run won 16 of 42.** That is where it was wanted.
+- **What to change first:** nothing in the words, for all eighteen places that misled are mended by 4656adc8047 ([last-train-words.md](last-train-words.md)). No number: the owner is asked what Hard shall be for an attentive player who does not know the game.
+- How: the counts were made by the game's own lead with our test players. Each run of the careful reader had one start and no tool, and none of the three wrote a program.

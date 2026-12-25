@@ -3,7 +3,7 @@
 //
 // A trophy's words are rendered from the data its rule reads (core `relicText`: `says`, else its module's
 // `Mechanic.relicText`, else its passives'): the cage's family that builds its rule words it (mechanics/cage/ops/family.ts
-// `trophies`; who builds each is content/pool/skeleton.ts `TROPHIES[key].builder`), the probe's thirteen by the cage
+// `trophies`), the probe's thirteen by the cage
 // itself and the dare's by the dare. So `engine.text-from-data` holds every trophy's words to its numbers.
 //
 // Four act through core's own passives and nothing reads them by id: Never-Ending Pizza Box (heal after a fight won), The Eye Pods (draw as
@@ -33,9 +33,11 @@ export type Trophy = { readonly name: string; readonly rarity: RelicRarity; read
 /**
  * The second half of a pair that breaks the game (2026-12-23, the coordinator: such a pair stays as strong as it is, and
  * "the two halves are met in different acts"). Act 1 has the first halves: Funhouse Mirror, Double or Nothing, Whistle and The
- * Padded Cage, Broken Heater, Patchwork Bear and Duct Tape. test/trophy-plain.test.ts keeps the pairs apart.
+ * Padded Cage, Broken Heater, Patchwork Bear and Duct Tape.
  */
 const FROM_ACT_2: readonly ActNo[] = [2, 3];
+/** Only what the Deep Cells' boss leaves (2026-12-25): the hawk is met loose in the Offices, and whom a run has met is offered to it no more. */
+const BEFORE_ACT_2: readonly ActNo[] = [1];
 /** Everything Must Go is half of two: with Duct Tape, and with The Prize Wheel, itself met from Act 2 on. */
 const IN_ACT_3: readonly ActNo[] = [3];
 
@@ -105,7 +107,7 @@ export const TROPHIES: Readonly<Record<TrophyKey, Trophy>> = {
   found_footage: { name: "Found Footage", rarity: "boss" },
   clearance: { name: "Clearance Sale", rarity: "boss" },
   // A3 r2 (judge-bold B19; L21: a relic that takes a limit off the defining mechanic so a player can go all in).
-  feedback_loop: { name: "The Loud Hawk", rarity: "boss", number: "SCP-4384", line: "The thunder comes out of the bird. There's only one.", scp: "beast_a2_hawk" },
+  feedback_loop: { name: "The Loud Hawk", rarity: "boss", number: "SCP-4384", line: "The thunder comes out of the bird. There's only one.", scp: "beast_a2_hawk", acts: BEFORE_ACT_2 },
 };
 
 /**
@@ -291,7 +293,10 @@ const NO_PASSIVES: Passives = { triggers: [], statics: [] };
 export function relicDefOf(k: TrophyKey): RelicDef {
   const mech = (TROPHY_NUMBERS as Partial<Readonly<Record<TrophyKey, Readonly<Record<string, number>>>>>)[k];
   const { name, rarity, ...own } = TROPHIES[k];
-  return { id: trophyId(k), name, rarity, ...own, passives: TROPHY_PASSIVES[k] ?? NO_PASSIVES, ...(mech === undefined ? {} : { mech }) };
+  // 2026-12-25, the owner, BRIEF 5.164: "SCP trophies should be unique". One that is an SCP is offered once a run, taken or left, and met
+  // as the trophy it is not met as the foe, nor the other way round (core `RelicDef.is`): the foe's kind where it is one, else its number.
+  const is = own.scp ?? own.number;
+  return { id: trophyId(k), name, rarity, ...own, ...(is === undefined ? {} : { is }), passives: TROPHY_PASSIVES[k] ?? NO_PASSIVES, ...(mech === undefined ? {} : { mech }) };
 }
 
 /** Every trophy, in types.ts's order (the probe's fifteen first, then the pool's). */
@@ -301,7 +306,7 @@ export const RELICS: readonly RelicDef[] = TROPHY_KEYS.map(relicDefOf);
  * The storeroom's ten (synthesis 6; LN125, LN364): the trophies the run's first choice draws `LOCKER_DRAWS` of (core
  * `FirstChoice.drawRelics`; A3 r2). 2026-12-23, the coordinator: here only what does something with the
  * cards he starts with, for a player whose three held Icicles found it "does nothing at all with starting
- * cards" (test/nan-first.test.ts plays each of the ten with the starting deck). The same day: plain, useful things,
+ * cards" (test/trophies.test.ts plays each of the ten with the starting deck). The same day: plain, useful things,
  * "none of them half of a pair". Funhouse Mirror and Folding Fence, which make more of every other head, left it for the
  * Tickle Monster and the Stunt Mat.
  */

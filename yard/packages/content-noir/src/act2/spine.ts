@@ -72,8 +72,8 @@ const A_MAN = 2;
  * when the cage goes up is home, and asks 1 of it, so whoever you put down is one you leave there.
  *
  * Story v2 C4, as Her Mark 5's tuning left it: below the third level, one of the deep shift and an honest Miner, who can
- * be talked up the ladder; a Pale Crawler out of the old workings at the left on turn 3; two more of the deep shift
- * last. Nell waits at the cage at the left. The close has no words: its picture carries it, with Walt beside Nell when
+ * be talked up the ladder; a Pale Crawler out of the old workings at the left on turn 3; another of them last, and a
+ * company man. Nell waits at the cage at the left. The close has no words: its picture carries it, with Walt beside Nell when
  * he came up.
  */
 export const downNumberNine: CaseDef = {
@@ -92,8 +92,10 @@ export const downNumberNine: CaseDef = {
   waves: [
     wave([slot(PALE_CRAWLER_ACT2), later(RANG_MIDPOINT, TORPEDO)], 3, undefined, { via: OLD_WORKINGS }),
     // The last wave: every wave comes in when the room is cleared (rule 176), and an ordinary case's last wave is due on
-    // turn 4 or 5 (lint 14).
-    wave([slot(DEEP_SHIFT), slot(DEEP_SHIFT)], LAST_WAVE_TURN.normal),
+    // turn 4 or 5 (lint 14). Neither of them is one of Nell's, so the cage asks nothing for them and nobody waits for them
+    // to ride up (the owner, 2026-12-24, ADDENDUM-487: nothing gets better by staying). About the two men of the deep
+    // shift they stand for, in health and blows.
+    wave([slot(PALE_CRAWLER_ACT2), slot(TORPEDO)], LAST_WAVE_TURN.normal, undefined, { via: OLD_WORKINGS }),
   ],
   scene: { name: "The Shaft", pattern: null },
   beats: [
@@ -116,6 +118,11 @@ export const downNumberNine: CaseDef = {
 const BACK_DOORS = wayId("back_doors");
 const unionHall: Place = { plate: "bg/case/union_hall_thursday_night", mirror: false, ways: [{ id: BACK_DOORS, at: { x: 0.97, lift: 0.2 } }] };
 
+/** On Hard: how many cards of a turn the hall hears out, and the chair for each after them (mechanics rooms/act2/the-floor.ts). */
+const HEARD_OUT = 3;
+const A_CHAIR = 7;
+const THE_FLOOR = { hard: { says: { line: `The hall hears out three cards a turn. Each one after that gets a chair thrown at you for ${A_CHAIR}.`, more: "Cards you spend don't count.", short: `Each card past ${HEARD_OUT} hits you for ${A_CHAIR}`, ahead: `Every card after your third in a turn hits you for ${A_CHAIR}`, sign: { pic: "at_the_microphone" } }, rule: { id: "the_floor", after: HEARD_OUT, hits: A_CHAIR } } } as const;
+
 /**
  * Story v2 C4: Act 2's late case, the union's last rally before the vote, its enemies and waves as built when it was the
  * midpoint. Dunne, on his own figure on the floor, tells the hall Augie is company; talking does the fighting: the men's
@@ -125,6 +132,7 @@ const unionHall: Place = { plate: "bg/case/union_hall_thursday_night", mirror: f
  */
 export const unionHallTheLastRally: CaseDef = {
   id: UNION_HALL_THE_LAST_RALLY, name: "The Last Rally", act: 2, tier: "normal", street: false,
+  mech: { case: THE_FLOOR },
   place: unionHall,
   opening: { who: { by: "person", person: DUNNE }, says: "That's a company man, boys. Throw him out." },
   // Staged from the art run's record (games/four-dollars/art/acts.ts ACT_CASES), where it could be seen. Dunne on the
@@ -173,7 +181,7 @@ export const unionHallTheLastRally: CaseDef = {
 // ---------------------------------------------------------------------------
 // The boss (day 12): Mayor Hale at Sluice Gate Nine
 
-export const CLOSE_IT = stepKey("close_it");
+const CLOSE_IT = stepKey("close_it");
 export const GET_THE_MEN_OUT = stepKey("get_the_men_out");
 const openTheGate = action("open_the_gate", "Open the Gate", [advance(1), apply("grit", 1, self)]);
 

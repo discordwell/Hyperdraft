@@ -9,10 +9,15 @@ import type { FoeId, Worn } from "./foes.ts";
 
 /** What of the room round him a picture shows, in the drawn one's heights from that one's middle, as art/foe-stills.ts takes it. */
 export const FRAME = { left: -0.86, right: 0.86, low: -0.55, high: 0.62 } as const;
+/** Ruth's: she is taller in hers and holds nothing out. */
+const HERS: { readonly [K in keyof typeof FRAME]: number } = { left: -0.3, right: 0.3, low: -0.55, high: 0.85 };
+export const frameOf = (name: string): { readonly [K in keyof typeof FRAME]: number } => (name === "ruth" ? HERS : FRAME);
 
 const PICTURES = import.meta.glob<string>("../figures/foes/*.webp", { query: "?url", import: "default", eager: true });
-/** His picture's file: a number behind the name for one of several people in the same clothes. */
-export const stillName = (id: FoeId, who: number, men: number | undefined): string => (men === undefined ? id : `${id}-${who + 1}`);
+/** Who stands in another's file, and has a picture of his own: the Hammer Down, without the mask. */
+export const ALSO = { a3_gate_guard: "a3_scp_035" } as const satisfies Readonly<Record<string, FoeId>>;
+/** His picture's file: a number behind the name for one of several people in the same clothes. `kind`: his figure's kind, where the file is another's. */
+export const stillName = (id: FoeId, who: number, men: number | undefined, kind: string = id): string => (Object.hasOwn(ALSO, kind) ? kind : men === undefined ? id : `${id}-${who + 1}`);
 /** The picture of one of the fallen: how much of its width he is long, and how high it is for that. The lowest of him is at its foot. */
 export const LIES = { long: 0.94, high: 0.47 } as const;
 /** Somebody of the Site who lies on a room's floor, out of the body of one of these, on his face: a picture, for he never moves. His own length is 1, and the floor under him at 0. Null where the build has none. */
@@ -37,10 +42,10 @@ function pictureOf(name: string): Picture | null {
   return picture;
 }
 
-/** `root`: what the figure stands in, his feet half its height under its middle. */
-export function foeStill(him: Man, root: THREE.Object3D, name: string): Worn & { /** Once the picture is drawn, for whoever takes one of it. */ readonly came: Promise<void> } {
+/** `root`: what the figure stands in, his feet half its height under its middle. `leans`: whether it leans as he does; one whose picture shows another stance than the one he was built in does not. */
+export function foeStill(him: Man, root: THREE.Object3D, name: string, leans = true): Worn & { /** Once the picture is drawn, for whoever takes one of it. */ readonly came: Promise<void> } {
   const picture = pictureOf(name), map = picture?.texture ?? null, material = new THREE.MeshBasicMaterial({ map, transparent: true, depthWrite: false, toneMapped: false });
-  const sheet = new THREE.Mesh(new THREE.PlaneGeometry(FRAME.right - FRAME.left, FRAME.high - FRAME.low).translate((FRAME.left + FRAME.right) / 2, (FRAME.low + FRAME.high) / 2 + 0.5, 0), material);
+  const { left, right, low, high } = frameOf(name), sheet = new THREE.Mesh(new THREE.PlaneGeometry(right - left, high - low).translate((left + right) / 2, (low + high) / 2 + 0.5, 0), material);
   // As large as the man it stands for, for whoever measures him.
   sheet.geometry.boundingBox = new THREE.Box3();
   sheet.position.y = -0.5;
@@ -59,6 +64,7 @@ export function foeStill(him: Man, root: THREE.Object3D, name: string): Worn & {
   return {
     came: picture?.came ?? Promise.resolve(),
     stands() {
+      if (!leans) return;
       const { x, lean } = reads();
       sheet.position.x = x - rest.x;
       sheet.rotation.z = -THREE.MathUtils.clamp(lean - rest.lean, -0.35, 0.35);

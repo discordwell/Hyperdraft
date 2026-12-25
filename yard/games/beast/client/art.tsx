@@ -64,11 +64,11 @@ import titleRegular from "./skin/title/regular.jpg?url";
 import titleTutorial from "./skin/title/tutorial.jpg?url";
 import { BOSSES_LATER } from "./acts.ts";
 import { RISEN } from "../content/act3/index.ts";
-import { actTwoThingId } from "../content/act2/things.ts";
 import { game as pack } from "../content/index.ts";
 import { firstOf } from "../content/units.ts";
 import type { KindKey } from "../mechanics/cage/cards.ts";
 import { kindId } from "../mechanics/cage/cards.ts";
+import { keyOf } from "../mechanics/cage/foes/index.ts";
 import { story } from "../bible/story.ts";
 
 // ---- the finals -------------------------------------------------------------------------------------------------------
@@ -401,7 +401,8 @@ const HEIGHTS: Readonly<Record<string, number>> = {
   beast_scp_096: 0.92,
   beast_scp_1048: 0.5,
   beast_bear: 0.34,
-  beast_scp_939: 0.86,
+  // Its ears are as long as its neck and its head together; its body is as large as it was at 0.86 (2026-12-25).
+  beast_scp_939: 1.03,
   beast_scp_2006: 1.25,
   // At a man and a half's height, as it stands right behind him; from how far it comes is from-far.ts's.
   beast_a2_scp_1471: 1.2,
@@ -852,7 +853,7 @@ const plainName = (s: string): string => s.trim().toLowerCase().replace(/^the\s+
 /**
  * The figure each of the story's people with no picture stands in as, by their role in the bible's cast, found by the
  * later acts' bosses' ids (acts.ts `BOSSES_LATER`) or by their enemy's name:
- * - O5, the Director (art/tables.ts `beast_boss_2`), drawn in code (`director`) and built in 3D in skin/o5.ts;
+ * - O5, the Director (art/tables.ts `beast_boss_2`), drawn in code (`director`) and built in 3D in skin/big/o5.ts;
  * - SCP-3125 as a smudge in the flat illustrations and a hand of five in the 3D cast.
  */
 export const ROLE_ART: Readonly<Record<string, string>> = { "boss-2": DIRECTOR, "boss-3": SMUDGE, villain: PORTER };
@@ -937,12 +938,14 @@ export const artWith = (wholes: Wholes): ArtTable => ({
 });
 export const art = artWith(WHOLES);
 
+const NEVER_WALKS: ReadonlySet<string> = new Set(Object.keys(pack.content.enemies).filter((id) => ["scp_173", "scp_1471"].includes(keyOf(id))).map((id) => `enemy/${id}`));
+
 export const stage: StageTable = {
   renderer: Theatre,
   poses: posesOf,
   // The Beast is lit by a blow, and a thing answers one with its own body (skin/foe-bodies.ts); a caught thing sits in its cage, and the Beast sulks, for the rest of the fight.
-  // SCP-1471 never walks, as asked (2026-12-24): it stands there, and then it stands here.
-  looks: (key) => ({ hit: key.startsWith("enemy/") ? "own" : "flash", defeat: "stays", ...(unstanced(key)[0] === `enemy/${actTwoThingId("scp_1471")}` ? { enters: "stands", goes: "at once" } as const : {}) }),
+  // SCP-1471 never walks, as asked (2026-12-24): it stands there, and then it stands here. Nor does SCP-173, for nobody sees it move (2026-12-25).
+  looks: (key) => ({ hit: key.startsWith("enemy/") ? "own" : "flash", defeat: "stays", ...(NEVER_WALKS.has(unstanced(key)[0]) ? { enters: "stands", goes: "at once" } as const : {}) }),
   // A place's plate where the style kept one, else its hall drawn for the stage's size.
   backdrop: (key) => (FINALS[plateOf(key).replaceAll("/", ".")] !== undefined ? { picture: plateOf(key) } : { drawn: drawnBackdrop(key) }),
   // The floodlight's pale cyan rings on the concrete under whoever acts.
@@ -1028,7 +1031,7 @@ export const ROOMS: Readonly<Record<string, string>> = {
   beast_a2_meeting: "meeting",
   beast_a2_lab: "lab",
   beast_a2_lab_last: "lab_last",
-  beast_a2_typing: "typing",
+  beast_a2_typing: "speakers",
   beast_a2_desk: "typing",
   beast_a2_burned: "burned",
   beast_a2_white_room: "white_room",
@@ -1042,7 +1045,7 @@ export const ROOMS: Readonly<Record<string, string>> = {
   beast_room_173: "chamber",
   // 2026-12-24: the small fry's fights, in rooms that were built for others.
   beast_gorillas: "cloakroom",
-  beast_balloons: "kitchen",
+  beast_balloons: "party",
   beast_huts: "neighbours",
   beast_change: "cupboard",
   beast_league: "gym",
@@ -1050,9 +1053,30 @@ export const ROOMS: Readonly<Record<string, string>> = {
   beast_small_arms: "ramp",
   beast_hold_these: "corner_balloons",
   beast_a2_lunch: "canteen",
-  beast_a2_casual: "typing",
-  beast_a3_parts: "lamp_post",
+  beast_a2_casual: "tailor",
+  beast_a3_parts: "helipad",
   beast_a3_assembly: "gatehouse",
+  // 2026-12-25: more Fights, and those with who got out, in rooms that were built for others.
+  beast_a2_cash: "night_shift",
+  beast_a2_birthday: "meeting",
+  beast_a2_waiting: "ward",
+  beast_out_173: "cupboard",
+  beast_out_096: "corner_balloons",
+  beast_out_1048: "bench",
+  beast_a2_out_173: "filing",
+  beast_a2_out_914: "post_room",
+  beast_a2_out_049: "ward",
+  beast_a2_out_106: "rot",
+  beast_a3_marquee: "long_legs",
+  beast_a3_cash: "scanner",
+  beast_a3_raining: "storm_drains",
+  // Not under the lamp post (2026-12-25): SCP-173 stands before the post and its hood, and the man who sits up there looked hanged.
+  beast_a3_out_173: "floodlights",
+  beast_a3_out_914: "last_van",
+  beast_a3_out_049: "kennels",
+  beast_a3_out_079: "levers",
+  beast_a3_out_035: "curtain",
+  beast_a3_out_682: "tank",
 };
 
 /**

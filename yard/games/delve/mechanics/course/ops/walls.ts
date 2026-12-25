@@ -134,7 +134,7 @@ export const WALL_OPS: Family<"mendWalls" | "robWalls" | "unbatter" | "hitBack" 
     fields: { at: is.word("right") },
     fire: () => undefined,
     holds: true,
-    words: (op) => (op.at === "next" ? "no hit passes the next card" : "no hit passes the walls to its right"),
+    words: (op) => (op.at === "next" ? "if the next card is a wall, it takes reaching hits" : "walls to its right take reaching hits"),
     // What it spares is in the leaf's HP after the foes' turn, through the course's own hit (index.ts).
     worth: () => 0,
     scales: () => [],

@@ -372,20 +372,12 @@ describe("a card's preview", () => {
   });
 });
 
-describe("a play against SCP-173 and two moths (a first-time player, 2026-12-22)", () => {
-  // It loses its next move at a card aimed at it and has it back at the next one, and each event counted as a move he had
-  // not seen.
-  it("can be taken back when it showed nothing, the move the statue loses and has back among it", () => {
-    const f = foeFight([{ key: "scp_173", move: "Snap" }], ["surprise", "duck"]);
-    const looks = act(f.s as BeastState, `play:${f.hand[0]}:e${f.things[0]}` as ActionKey);
-    const away = act(looks.state, `play:${f.hand[1]}` as ActionKey);
-    expect([looks, away].map((a) => events(a.log).flatMap((e) => (e.e === "intent" ? [e.hesitate] : [])))).toEqual([[true], [false]]);
-    for (const a of [looks, away]) expect(engine.undoable({ t: "play" } as never, a.log, f.s as BeastState)).toBe(true);
+describe("a play that shows a move", () => {
+  it("can't be taken back, but where a thing's own rule puts that move in at the card, as its preview showed", () => {
+    const f = foeFight(["scp_096"], ["surprise"]);
     const shown = [{ block: "play", label: "", children: [{ e: "intent", actor: 1, action: "x", hesitate: false }] }] as unknown as Log<BeastEvent>;
     expect(engine.undoable({ t: "play" } as never, shown, f.s as BeastState), "a new move shown").toBe(false);
-    // What SCP-096 does at a look was in the card's preview.
-    const crying = foeFight(["scp_096"], ["surprise"]);
-    expect(engine.undoable({ t: "play" } as never, act(crying.s as BeastState, `play:${crying.hand[0]}:e${crying.things[0]}` as ActionKey).log, crying.s as BeastState)).toBe(true);
+    expect(engine.undoable({ t: "play" } as never, act(f.s as BeastState, `play:${f.hand[0]}:e${f.things[0]}` as ActionKey).log, f.s as BeastState)).toBe(true);
   });
 
   // Regression (2026-12-24): on Hard a look at a hiding thing's move was free, and so was one at what the field would take.

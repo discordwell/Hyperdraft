@@ -229,7 +229,8 @@ would cost her has the splash alone, with −3 or −6.
 
 | Place | The thing | Its number | It wakes when | Marks | It pays |
 | --- | --- | --- | --- | --- | --- |
-| The Last Park | `receiver` | 7: cards she has out | never | **gets up**; **health** −7 |  |
+| The Last Park, on Regular | `receiver` | 7: cards she has out | never | **gets up**; **health** −7 |  |
+| The Last Park, on Hard | `receiver` | ×4: how many things it still wants | never | **health** −?, a price that is hers to choose; **gets up**. Pointed at, a row for each thing it hasn't had, with what it would take now ([hard-round-3.md](hard-round-3.md#2-what-the-receiver-wants)) |  |
 
 ## Where it lies
 

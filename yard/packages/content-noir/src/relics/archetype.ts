@@ -84,7 +84,7 @@ export const BELLBOYS_TIP = relic("bellboys_tip", "Bellboy's Tip", "rare", [
 export const MONOCLE = relic("monocle", "Monocle", "common", [spends("lens", nextTurn(draw(1)))]);
 
 /** Form F4 of the doubled pool: a trigger on your own Grit prints "Whenever you gain Grit". */
-export const RANGE_FINDER = relic("range_finder", "Range Finder", "uncommon", [
+const RANGE_FINDER = relic("range_finder", "Range Finder", "uncommon", [
   { on: "encounterStart", when: null, effect: [{ op: "gainGrit", n: 1 }] },
   { on: "statusApplied", to: "player", status: "grit", when: null, effect: [damage(perWindow(2, 3), { target: allEnemies })] },
 ]);
@@ -146,7 +146,7 @@ export const TWO_HEADED_COIN = relic("two_headed_coin", "Two-Headed Coin", "comm
 ]);
 
 /** The black eye is the point: what a blow took off you goes back to the one who threw it, twice over. */
-export const SHINER = relic("shiner", "Shiner", "uncommon", [
+const SHINER = relic("shiner", "Shiner", "uncommon", [
   { on: "enemyAttacked", when: null, effect: [{ op: "damage", amount: { base: 0, per: 2, of: { count: "tookFromYou" } }, times: 1, target: { sel: "subject" } }] },
 ]);
 

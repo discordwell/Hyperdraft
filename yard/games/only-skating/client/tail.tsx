@@ -188,4 +188,4 @@ export function RideOn(props: RideOnProps) {
 }
 
 /** How a turn with a line open ends while she cannot ride: the line landed on one of them. */
-export const LAND_TO_END = `Drag your line onto one of them, or press ${LAND} by its health, to end your turn.`;
+const LAND_TO_END = `Drag your line onto one of them, or press ${LAND} by its health, to end your turn.`;

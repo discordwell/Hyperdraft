@@ -18,8 +18,7 @@ import { debtRunOf } from "../../mechanics/state.ts";
 import type { Bar, BlessingId, DebtRun, Kind } from "../../mechanics/types.ts";
 import { KINDS, barSize, emptyBar } from "../../mechanics/types.ts";
 import type { FightOpts } from "../helpers/fight.ts";
-import { act, debtIn, edit, fightOf, inHand, lineIn, nextFight, read } from "../helpers/fight.ts";
-import { plantHand } from "../helpers/fixture.ts";
+import { act, debtIn, edit, fightOf, inHand, lineIn, nextFight, plantHand, read } from "../helpers/fight.ts";
 import type { Proofs } from "../helpers/proof.ts";
 import { AT_PLAIN, barOf, blockIs, closingHits, falls, foeHp, foes, hitsOn, hp, lands, legal, lined, marked, plays, rides, start, timesOf, viewOf, wins } from "../helpers/proof.ts";
 

@@ -38,7 +38,7 @@ export function noWinOf(bet: number | null, dare: DareView | null, enemies: read
  */
 export function handNoWin(d: DareSeen, stuck: boolean): NoWin | null {
   const n = d.empty ?? 0;
-  if (!stuck || n === 0 || d.now !== "open" || (d.end !== "lost" && d.end !== "either" && d.end !== "burst")) return null;
+  if (!stuck || n === 0 || d.now !== "open" || (d.end !== "lost" && d.end !== "either" && d.end !== "burst" && d.end !== "over")) return null;
   return { bet: d.bet, line: `It bets on your hand being empty as the door shuts. ${n === 1 ? "One card in it" : `${numberWord(n).replace(/^./, (c) => c.toUpperCase())} cards in it`} can't be played this turn.` };
 }
 

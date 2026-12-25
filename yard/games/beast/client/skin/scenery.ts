@@ -36,6 +36,14 @@ const starred = (far: number, near: number, thick: number): THREE.BufferGeometry
   return g.setIndex(at.map((_, k) => k).slice(0, at.length / 3));
 };
 
+/** A thick stack of notes with a band round it, seen from over its edge. */
+const wad = (p: Piece, x: number, y: number, z: number): void => {
+  const inks = [0x86ad75, 0xb4cfa2, 0x9ac088], long = 58, deep = 32;
+  for (let k = 0; k < 8; k++) p.shape(inks[k % 3]!, new THREE.BoxGeometry(long, 3.4, deep + (k % 2)), x + Math.sin(k * 2.4) * 1.1, y - 12 + k * 3.5, z, .08);
+  p.shape(0xcfe2bd, new THREE.BoxGeometry(long - 6, .6, deep - 6), x - 1, y + 14.6, z, .08);
+  p.shape(paper, new THREE.BoxGeometry(12, 29.4, deep + 2.6), x, y + .4, z, .08);
+};
+
 const BUILDS = {
   /** One bar of the cage, and one near enough to be a wall of its own. */
   bar: (p) => post(p, steel, 0, 0, 0, 5, 150),
@@ -293,13 +301,17 @@ const BUILDS = {
     for (let k = -2; k <= 2; k++) p.shape(slate, new THREE.BoxGeometry(186, 9, 3).rotateX(-.7), 0, k * 18, 0);
     board(p, dark, 0, 0, -70, 230, 130, 2);
   },
-  /** A blanket with somebody under it, and the gap he looks out of. */
-  lump: (p) => {
-    p.ball(red, 0, 0, -10, 84, 54, 50); p.ball(red, 58, -18, 0, 48, 34, 40); p.ball(red, -58, -20, 0, 46, 32, 40);
-    p.ball(dark, 0, -20, 30, 44, 24, 18);
-    for (let k = -3; k <= 3; k++) p.ball(k % 2 === 0 ? red : 0xb52a3a, k * 15, 6 - Math.abs(k) * 3.4, 42 - Math.abs(k) * 2, 10, 9, 8);
-    for (const k of [-1, 1]) for (let n = 0; n < 3; n++) p.ball(chalk, k * (26 + n * 9), -36 + n * 2, 48 - n * 3, 5.4);
+  /** A blanket with him under it, whose own head looks out (staged.ts `under_covers`): the hill behind him, its edge over his hair, and what lies before his mouth. */
+  den: (p) => {
+    p.ball(red, 0, 4, -26, 88, 58, 46); p.ball(red, 60, -20, -10, 48, 34, 40); p.ball(red, -60, -22, -10, 46, 32, 40);
+    p.ball(dark, 0, -8, 12, 50, 34, 10);
+    p.shape(red, new THREE.TorusGeometry(47, 9, 12, 48, PI).scale(1, .8, 1), 0, -8, 22);
+    p.ball(red, 0, -27, 64, 78, 21, 26); p.ball(0xb52a3a, 0, -52, 70, 92, 20, 26); p.ball(red, 0, -70, 74, 96, 14, 24);
   },
+  /** One of his paws by itself, held out open (hands.ts): to tap a shoulder, on a table for whoever dares, and with money in it. */
+  reaches: (p) => { p.cord(plum, 12, [26, 4, 0], [70, 18, -6], [130, 30, -10]); p.cord(plum, 6, [20, 4, 4], [0, 0, 6], [-20, -4, 8]); },
+  wrestles: (p) => { p.cord(plum, 12, [0, -10, 0], [-4, -50, -4], [-8, -100, -6]); p.ball(plum, 0, 8, 0, 16, 18, 12); },
+  pays: (p) => { p.cord(plum, 12, [-20, -10, 0], [-60, -30, -4], [-120, -60, -8]); p.ball(plum, 0, -4, 0, 18, 8, 14); wad(p, 1, 8, 20); },
   /** Two long shelves on a wall. */
   shelves: (p) => { for (const y of [-1, 1]) { p.box(wood, 0, y * 34, 0, 330, 7, 34); for (const x of [-1, 0, 1]) p.box(shade, x * 110, y * 34 - 9, -4, 6, 16, 20); } },
   /** A table's top, seen along it. */
@@ -493,7 +505,7 @@ export const SCENERY_NAMES = Object.keys(BUILDS) as readonly SceneryName[];
 export const isScenery = (name: string): name is SceneryName => Object.hasOwn(BUILDS, name);
 
 /** What of these is a hand of his by itself, or an arm. */
-const HIS: ReadonlySet<string> = new Set(['grip', 'pinch', 'clasp', 'phone_up', 'wave', 'cupped', 'taps', 'grab', 'shove', 'sleeve', 'curtain_gap', 'salver', 'heart_hands', 'big_mug', 'let_go', 'pouring', 'fray', 'lump', 'own_head'] satisfies readonly SceneryName[]);
+const HIS: ReadonlySet<string> = new Set(['grip', 'pinch', 'clasp', 'phone_up', 'wave', 'cupped', 'taps', 'grab', 'shove', 'sleeve', 'curtain_gap', 'salver', 'heart_hands', 'big_mug', 'let_go', 'pouring', 'fray', 'own_head', 'reaches', 'wrestles', 'pays'] satisfies readonly SceneryName[]);
 
 /** Whether a piece holds his own paws, which have bones: such a one is built anew for each place it stands in. */
 export const isHeld = (piece: THREE.Object3D): boolean => piece.userData['held'] === true;
