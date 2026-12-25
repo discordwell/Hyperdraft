@@ -98,7 +98,7 @@ function leanMatrix(skew: number, rotation: number): readonly [number, number, n
  */
 export const BARE = "#00ff00";
 /** How far apart two photographs of a pixel may be, summed over red, green and blue, and still be one pixel. */
-export const SAME_BY = 12;
+const SAME_BY = 12;
 
 /**
  * Cuts from a mask (RGBA, figures white over alpha 127) each pixel the page draws over the stage: where the photograph
@@ -153,7 +153,7 @@ const fileSafe = (name: string): string => name.replace(/[^a-zA-Z0-9_.-]+/g, "_"
  * under that name; or, with tags or ids asked for, the frames that carry them, a scene when it names one or `asScene`
  * says so and else a screen, under its name or else its id. One frame a name in each folder.
  */
-export function jobsOf(frames: readonly Frame[], tags: readonly string[], ids: readonly string[], limit: number | null, asScene = false): Job[] {
+function jobsOf(frames: readonly Frame[], tags: readonly string[], ids: readonly string[], limit: number | null, asScene = false): Job[] {
   const asked = tags.length > 0 || ids.length > 0;
   const jobs: Job[] = [];
   for (const frame of frames) {

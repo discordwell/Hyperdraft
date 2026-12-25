@@ -61,7 +61,7 @@ export const PROOFS: Proofs = {
   },
   "why-lost": {
     says: "fact",
-    shows: "A run lost on the page has a last fight the button can be asked about, on Regular and on Hard. That it names the turn and the better way is played in client/test/lookback.test.tsx.",
+    shows: "A run lost on the page has a last fight the button can be asked about, on Regular and on Hard. That it names the turn and the better way is played in client/test/saves.test.tsx.",
     run: async () => {
       for (const difficulty of ["regular", "hard"] as const) await lost(difficulty);
     },
@@ -90,7 +90,7 @@ export const PROOFS: Proofs = {
   },
   "see-deck": {
     says: "fact",
-    shows: "In a fight the page is given the hand, the discard pile card by card and how many are left to draw, which together are the deck, turn after turn. That the corner's sign and D open the deck is client/test/wiki.test.tsx's.",
+    shows: "In a fight the page is given the hand, the discard pile card by card and how many are left to draw, which together are the deck, turn after turn. That the corner's sign and D open the deck is packages/shell/test/corner.test.tsx's.",
     run: () => {
       let s = room("moths", ["duck"]);
       const all = Object.keys(s.run.deck).length;
@@ -113,7 +113,7 @@ export const PROOFS: Proofs = {
   },
   "aim-a-card": {
     says: "fact",
-    shows: "Surprise! can be played on either of two moths and not without one, Hello, Everybody! on none and without one. That a drag and a press each do it, and that a card with no target goes anywhere in the room, is client/test/aim.test.tsx's.",
+    shows: "Surprise! can be played on either of two moths and not without one, Hello, Everybody! on none and without one. That a drag and a press each do it, and that a card with no target goes anywhere in the room, is client/test/hand.test.tsx's.",
     plays: [{ setup: fight("moths", ["M1", "M2", "M3"], [card("Surprise", "surprise"), ...HELLOS, ...BARS]), script: [now(...["M1", "M2", "M3"].map((m) => canPlay("Surprise", m, true)), canPlay("Surprise", null, false), canPlay("Hello1", "M1", false), canPlay("Hello1", null, true))] }],
   },
   "cage-holds": {

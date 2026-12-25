@@ -204,7 +204,7 @@ type ModuleSounds<E extends string, S> = { readonly [K in E]: S } & { readonly [
  * The cage's own events (mechanics/types.ts `CageEvent`). A null is heard through another event: a thing that comes in
  * mid-fight is the engine's `arrived` as well.
  */
-export const CAGE_SOUND: ModuleSounds<CageEvent, BeastSound | null> = {
+const CAGE_SOUND: ModuleSounds<CageEvent, BeastSound | null> = {
   ran: "thing.runs",
   // A thing's own rule at work, each kind by what it does (`SIGN_SOUND`); this one for a sign that says no kind.
   sign: "status.other",
@@ -298,7 +298,7 @@ export const AFTER_SOUND: Readonly<Record<AfterHeard, BeastSound>> = { doorsGo: 
  * What a thing does by a rule of its own (mechanics/types.ts `FoeSign`), as it does it. Every one of them was running feet,
  * a thing that only wound up for its next turn too (2026-12-23).
  */
-export const SIGN_SOUND: Readonly<Record<SignKind, BeastSound>> = {
+const SIGN_SOUND: Readonly<Record<SignKind, BeastSound>> = {
   // On its feet: out of the cage, into it, or in front of another.
   slips: "thing.runs", letOut: "thing.runs", stepsOver: "thing.runs", pulled: "scps.claw", stepsOut: "thing.runs", walksOut: "thing.runs", wearsDoor: "scps.hinges",
   follows: "thing.runs", walksIn: "thing.runs", stepsIn: "thing.runs", shutsDoor: "thing.runs",
@@ -495,7 +495,7 @@ export const COMES_SOUND: Readonly<Record<string, BeastSound>> = {
 };
 
 /** The dare's own events (mechanics/dare `DareEvent`): a lost dare is the trombone, whether its forfeit is now or owed. */
-export const DARE_SOUND: ModuleSounds<DareEvent, BeastSound> = {
+const DARE_SOUND: ModuleSounds<DareEvent, BeastSound> = {
   taken: "dare.drumroll",
   won: "dare.won",
   // The bars a won dare keeps for the next fight.

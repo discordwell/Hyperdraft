@@ -17,7 +17,7 @@ import { GATE_HEALTH } from "./gate.ts";
 
 /** A kind's page: whose room it stands in, by that piece's key, and the row it is made for, front first, by the keys behind `beast_`. */
 type Meet = { readonly room: string; readonly row: readonly string[] };
-export const MEETS: Readonly<Record<string, Meet>> = {
+const MEETS: Readonly<Record<string, Meet>> = {
   squonk: { room: "showers", row: ["squonk", "guard", "squonk"] },
   robot: { room: "a2_rats", row: ["a2_robot", "a2_brass"] },
   brass: { room: "a2_lab", row: ["a2_brass", "a2_brass", "a2_brass", "a2_brass"] },

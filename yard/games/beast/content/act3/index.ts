@@ -37,7 +37,7 @@ import { story } from "../../bible/story.ts";
 import { pagesOf, rowScene } from "../pages.ts";
 import type { CaseData, GateData, GateWay, RoomSize } from "../../mechanics/types.ts";
 import { CAGE } from "../../mechanics/types.ts";
-import { PREFIX, thingId } from "../keys.ts";
+import { PREFIX } from "../keys.ts";
 import type { ActThreeThingKey } from "./things.ts";
 import { ACT_THREE_ENEMIES, ACT_THREE_THINGS, FIELD_TAKES, LIMB_NERVES, actThreeFirst, actThreeOpens, actThreeThingId } from "./things.ts";
 import { ACT_ONE_THINGS } from "../act1/things.ts";
