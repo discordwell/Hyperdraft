@@ -78,7 +78,6 @@ export const TOWN: Readonly<Record<Area, Readonly<Record<string, Piece>>>> = {
     narrow: { kind: "tall", w: 291, h: 327, foot: 315, window: [78, 216, 58, 48], lit: new URL("./town/city/narrow.webp", import.meta.url).href, dark: new URL("./town/city/narrow.dark.webp", import.meta.url).href },
     warehouse: { kind: "tall", w: 377, h: 322, foot: 310, window: [69, 218, 94, 58], lit: new URL("./town/city/warehouse.webp", import.meta.url).href, dark: new URL("./town/city/warehouse.dark.webp", import.meta.url).href },
     rounded: { kind: "tall", w: 378, h: 308, foot: 297, window: [131, 201, 92, 61], lit: new URL("./town/city/rounded.webp", import.meta.url).href, dark: new URL("./town/city/rounded.dark.webp", import.meta.url).href },
-    office: { kind: "office", w: 393, h: 289, foot: 277, lit: new URL("./town/city/office.webp", import.meta.url).href, dark: new URL("./town/city/office.dark.webp", import.meta.url).href },
     office2: { kind: "office", w: 388, h: 314, foot: 302, lit: new URL("./town/city/office2.webp", import.meta.url).href, dark: new URL("./town/city/office2.dark.webp", import.meta.url).href },
     skylight: { kind: "skylight", w: 401, h: 253, foot: 241, window: [166, 21, 105, 81], lit: new URL("./town/city/skylight.webp", import.meta.url).href, dark: new URL("./town/city/skylight.dark.webp", import.meta.url).href },
     station: { kind: "station", w: 382, h: 264, foot: 253, lit: new URL("./town/city/station.webp", import.meta.url).href, dark: new URL("./town/city/station.dark.webp", import.meta.url).href },
