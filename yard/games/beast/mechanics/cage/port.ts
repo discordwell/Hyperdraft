@@ -19,6 +19,7 @@ import { remake } from "./made.ts";
 import { cardSaid } from "./named.ts";
 import { cageOps, caseDataOf, hidersIn, runRow, thingDataOf } from "./data.ts";
 import { cageTuning, corneredBy } from "./tuning.ts";
+import { keepsReach } from "./progress.ts";
 import { ringAhead } from "./ring.ts";
 import { SIGN, signText } from "./foes/words.ts";
 import { biggestOn, cageSay, thingName } from "./words.ts";
@@ -380,6 +381,7 @@ function layEgg(es: EncSim, by: EnemyUid): void {
   const half = e.maxHp / 2;
   const left = Math.floor(e.hp / 2);
   me.halved = (me.halved ?? 0) + 1;
+  keepsReach(s);
   s.written++;
   const egg = addEnemy(es, e.enemy, { origin: arrivalOrigin(es, e.enemy), cast: null, ownStep: null, from: null, hp: half, left: Math.max(1, left) });
   s.arrived[String(egg)] = es.enc.turn;
@@ -546,6 +548,7 @@ export function cagePort(es: EncSim, card: CardUid | null): CagePort {
     },
     bring: (kind) => {
       const id = enemyId(kind), s = cage()!;
+      keepsReach(s);
       s.written++;
       const uid = addEnemy(es, id, { origin: arrivalOrigin(es, id), cast: null, ownStep: null, from: null });
       s.arrived[key(uid)] = es.enc.turn;

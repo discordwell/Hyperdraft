@@ -2,6 +2,7 @@
 // rule. What is shown before a turn's end is what happens (`asShown`), and a rule does what its sentence says and no more.
 
 import { describe, expect, it } from "vitest";
+import { game as pack } from "../../content/index.ts";
 import { BROOD } from "../../mechanics/cage/foes/gull.ts";
 import type { Entry } from "../helpers/cage-fixture.ts";
 import { cageIn, edit, read } from "../helpers/cage-fixture.ts";
@@ -186,6 +187,14 @@ describe("SCP-3586, One More Gull", () => {
     expect(v.things.slice(1).map((t) => [t.push, t.foe?.spent])).toEqual([[5, true], [5, true], [5, true]]);
     expect(v.pays.rungs.at(-1)).toEqual({ least: 16, most: 16 });
     expect(asShown(f)).toMatchObject({ does: "shut", heads: 4 });
+  });
+
+  // Regression (the gate's probe, 2026-12-24): a card that brought one more took back some of what the fight had come to.
+  it("one more of it takes back nothing of what he has done in the fight", () => {
+    const { progress } = pack.rules.mechanics!.defining!;
+    const f = foeFight([{ key: "gull", in: true }, "clerk"], ["duck"], { bars: 40, before: (_es, c) => void (c.cells.push({ heads: 1, kinds: ["beast_a2_clerk"], classes: ["safe"], row: 0, hundred: false }), (c.written = 3)) });
+    const at = (g: FoeFight): number => progress!(read(g.s, g.game), read(g.s, g.game).enc.mech!["cage"]!);
+    expect([at(f), at(playIn(f, 0))]).toEqual([1 / 3, 1 / 3]);
   });
 
   it("loose it brings nobody, and those that came bring nobody once the first is shut in", () => {
