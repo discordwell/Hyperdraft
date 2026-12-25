@@ -17,7 +17,7 @@ import { valueAt } from "./falls.ts";
 import type { Marks } from "./marks.ts";
 import { out, over, thud } from "./marks.ts";
 import { saltOf } from "./parts.ts";
-import { DOGS, gaitOf, onBack, stumblerOf } from "./ride.ts";
+import { DOGS, gaitOf, onBack, onRails, stumblerOf } from "./ride.ts";
 import { toSlip } from "./strides.ts";
 import type { Comes, Slip } from "./stumble.ts";
 import { Steps, Stumbles } from "./stumble.ts";
@@ -325,7 +325,9 @@ export class Bearing {
   /** Px down (up: less than 0) it goes round another whose place it is passing; `lane`: how much further from the eye the ground is it runs on there. */
   private goesRound(f: StageFigure, foes: readonly StageFigure[]): { readonly goes: number; readonly lane: number } {
     const at = this.drawn.get(f.id), none = { goes: 0, lane: 0 };
-    if (at === undefined || f.rides !== undefined) return none;
+    // Regression (filmed, 2026-12-25): a man who rolled in past his mate's place hung a third of his height over his handcar.
+    // What stands on rails has no other ground to go round on, but for a man in the air on his way to her.
+    if (at === undefined || f.rides !== undefined || (onRails(f.art) && (this.leapt.get(f.id)?.lift ?? 0) <= LEAPT.down * f.height)) return none;
     const clear = over(Math.abs(at.x - (this.back.get(f.id) ?? 0) - f.feet.x) / f.height, ROUND.home, ROUND.clear - ROUND.home);
     if (clear === 0) return none;
     let goes = 0, lane = 0;

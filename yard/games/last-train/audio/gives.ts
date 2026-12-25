@@ -25,6 +25,15 @@ export const GIVES = {
       push(s, at, 170, 96, 0.06, 0.5 * k);
     }
   }),
+  // A handcar rolls over a joint of its rail, a man standing on it: its fore wheels touch it, and its hind ones, far off and small.
+  "gives.joint": fx(220, -19, (s) => {
+    const hind = s.between(0.088, 0.1);
+    for (const [at, k] of [[0, 1], [hind, 0.7]] as const) {
+      knock(s, at, 1650, 0.45 * k, 0.008);
+      struck(s, { at, f: s.vary(465, 0.03), peak: 0.6 * k, ring: 0.07, dull: 0.9 });
+      push(s, at, 170, 100, 0.045, 0.35 * k);
+    }
+  }),
   // A machine goes down on its springs: they creak as they give, and again as they let it up.
   "gives.springs": fx(420, -8, (s) => {
     const up = s.between(0.17, 0.215);

@@ -256,7 +256,7 @@ const GIVEN = { under: -3, most: 2 } as const;
 
 /** What each comes down on after his own blow at her, heard as his picture lands (rail/bearing.ts): lower and fuller than when it only gives. */
 const COMES_DOWN: Partial<Readonly<Record<Stumbler, { readonly sound: Give; readonly rate: number; readonly gain: number }>>> = {
-  dog: { sound: "gives.paws", rate: 1, gain: 0 },
+  dog: { sound: "gives.paws", rate: 1, gain: -2 },
   runner: { sound: "gives.boots", rate: 0.9, gain: 0 },
   man: { sound: "gives.handcar", rate: 0.84, gain: 0 },
   post: { sound: "gives.handcar", rate: 0.74, gain: 0 },
@@ -267,8 +267,12 @@ export function comesDownOn(foe: string): SoundAsk | null {
   const how = COMES_DOWN[stumblerOf(`enemy/${foe}`) ?? "flier"];
   return how === undefined ? null : { sound: how.sound, rate: how.rate * (foeHeard(foe).rate ?? 1), gain: how.gain };
 }
+/** The handcar of `who`, one of `n` on the line, goes over a joint of the rail: each has its own height, and more of them are no louder. */
+export const jointOn = (who: FigureId, n: number): SoundAsk => ({ sound: "gives.joint" satisfies Give, rate: JOINTS[hashString(who) % JOINTS.length]!, gain: -10 * Math.log10(Math.max(1, n)) });
 /** A foe grown stronger is seen to draw himself up, from now on: the first in a fight, or one after him. */
 export const strongHeard = (again: boolean): SoundAsk => ({ sound: "mark.strong" satisfies Sound, after: GAIN_MS.leaves, real: true, ...(again ? { gain: SAID_AGAIN } : {}) });
+
+const JOINTS = [0.9, 1.06, 0.98, 1.14] as const;
 
 /** One handcar gives no two times running at the same height. */
 const CLANKS = [0.92, 0.97, 1.03] as const;

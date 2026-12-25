@@ -121,6 +121,17 @@ describe("the train's stage", () => {
     expect(x(3000 + beat.shunt)).toBe(900);
   });
 
+  it("draws one left for right while the game's scenery has it look round", () => {
+    let about = false;
+    const d = new Director({ poses: () => ["idle"], looks: () => ({ hit: "flash", defeat: "slides", enters: "stands" }), pictured: () => true, sway: () => ({ dx: 0, dy: 0, turn: 0, breathes: false, value: 1, ...(about ? { about: true as const } : {}) }) });
+    d.place({ rect: { x: 0, y: 0, w: 1440, h: 900 }, backdrop: "b", acting: null, bandTop: null, figures: [{ id: "man", art: "blob", faces: "left", feet: { x: 600, y: 700 }, height: 200, weight: "medium", kind: "fighter", dark: false }] }, 0);
+    const seen = [false, true, false].map((is) => {
+      about = is;
+      return d.sampleOf(d.rigs.get("man")!, 0, { now: 0, reduced: false, scale: 1, idles: true, level: "light" }).about === true;
+    });
+    expect(seen).toEqual([false, true, false]);
+  });
+
   it("turns a rider with the figure it stands on, and rides each figure as the game's scenery has it", () => {
     const sway = (who: string) => (who === "car" ? { dx: 4, dy: -3, turn: 0.1, tall: -0.6, breathes: false, value: 0.5 } : null);
     const d = new Director({ poses: () => ["idle"], looks: () => ({ hit: "flash", defeat: "slides", enters: "stands" }), pictured: () => true, sway });

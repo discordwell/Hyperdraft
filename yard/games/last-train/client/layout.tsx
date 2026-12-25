@@ -14,7 +14,7 @@ import type { DesignBox, Point, Rect } from "../../../packages/shell/src/game.ts
 import type { HandLay, HandSpot } from "../../../packages/shell/src/ui/hand/lay.ts";
 import { layHand } from "../../../packages/shell/src/ui/hand/lay.ts";
 import { game } from "../content/index.ts";
-import { standsOf } from "../content/keys.ts";
+import { drawnAs, standsOf } from "../content/keys.ts";
 import type { FoeData } from "../mechanics/types.ts";
 import { trainTuning } from "../mechanics/train/tuning.ts";
 import { TRAIN } from "../mechanics/types.ts";
@@ -250,8 +250,10 @@ export const isRider = (kind: string): boolean => foeData(kind)?.role === "devil
  * Town's), and as tall as the least a figure of a fight may stand (layout.test.tsx `STRUCK_LEAST`).
  */
 const HOUSE = 0.74;
+/** One drawn with another's pictures (content/foes/rows.ts `drawnAs`) stands a little nearer, so two alike are not one man twice (2026-12-25, as asked). */
+const TWIN = 1.06;
 /** How many times the one height a foe on the ground stands. */
-export const stature = (kind: string): number => standsOf(kind)?.tall ?? (isRider(kind) ? RIDER : foeData(kind)?.role === "house" ? HOUSE : kind === "hound" ? HOUND : 1);
+export const stature = (kind: string): number => standsOf(kind)?.tall ?? (isRider(kind) ? RIDER : foeData(kind)?.role === "house" ? HOUSE : kind === "hound" ? HOUND : drawnAs(kind) === kind ? 1 : TWIN);
 /** Whether a foe stands under her engine, with a train of its own under hers (content/foes/rows.ts `stands`). */
 export const goesUnder = (kind: string): boolean => standsOf(kind)?.under === true;
 /** Whether a foe's own train runs beside hers, and it on the last carriage of that (types.ts `FoeData.beside`). */

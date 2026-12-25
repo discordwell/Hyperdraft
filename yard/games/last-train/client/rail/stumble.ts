@@ -318,7 +318,7 @@ export function throwsUp(marks: Marks, t: number, f: Pick<StageFigure, "id" | "a
 export function comesDown(marks: Marks, t: number, f: Pick<StageFigure, "id" | "art" | "feet" | "height">, { at, gone, wheel }: Where, k: number): void {
   const kind = stumblerOf(f.art), stands = at();
   if (kind === "man" || kind === "post") return scraps(marks, t, wheel, k);
-  if (stands !== null) puffs(marks, t, f, { at: () => at() ?? stands, gone }, { ms: 380, wide: kind === "dog" ? 0.3 : 0.05, large: 1.35 }, k);
+  if (stands !== null) puffs(marks, t, f, { at: () => at() ?? stands, gone }, { ms: 380, wide: kind === "dog" ? 0.3 : 0.05, large: 1.15 }, k);
 }
 
 /** Three puffs off the ground he stands on, `wide` of his height before the middle of his foot as it happens, left behind with the land. */
