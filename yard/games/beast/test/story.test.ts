@@ -15,6 +15,7 @@ import type { Foe, Piece } from "../content/act1/index.ts";
 import { ACT_ONE_PIECES as PIECES, sceneOf } from "../content/act1/index.ts";
 import { HOST } from "../content/fights.ts";
 import { game } from "../content/index.ts";
+import { TROPHIES } from "../content/relics.ts";
 
 const manifest = JSON.parse(readFileSync(new URL("../game.json", import.meta.url), "utf8")) as { readonly title: string };
 
@@ -390,11 +391,12 @@ describe("the last boss", () => {
   });
 
   // 2026-12-24: soldiers and famous numbers took the places of the ordinary creatures, each with its line, and a number that leaves takes its line along.
-  it("credits every number a thing of the pack goes by, no other but the Shop's and the furnace's, and says so in the wiki's licence file", () => {
+  it("credits every number a thing or a trophy of the pack goes by, no other but the Shop's and the furnace's, and says so in the wiki's licence file", () => {
     const entries = (story.strings ?? []).filter((s) => s.path.startsWith("credits/"));
     const credited = entries.flatMap((s) => /^credits\/entries\/(scp-\d+)$/.exec(s.path)?.[1] ?? []);
     const things = Object.values(game.content.enemies).flatMap((e) => (e.name.startsWith("●") ? ["scp-2521"] : /^SCP-\d+/.exec(e.name)?.[0].toLowerCase() ?? []));
-    expect([...new Set([...things, "scp-261", "scp-457"])].sort()).toEqual([...credited].sort());
+    const trophies = Object.values(TROPHIES).flatMap((t) => (t.number === undefined ? [] : [t.number.toLowerCase()]));
+    expect([...new Set([...things, ...trophies, "scp-261", "scp-457"])].sort()).toEqual([...credited].sort());
     const file = readFileSync(new URL("../wiki/LICENCE.md", import.meta.url), "utf8").replace(/\s+/g, " ");
     expect(entries.filter((s) => !file.includes(`- ${s.text}`)).map((s) => s.path)).toEqual([]);
   });
