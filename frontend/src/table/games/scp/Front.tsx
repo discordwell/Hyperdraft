@@ -32,7 +32,7 @@ export const THIEVES: Record<string, Leader> = {
 };
 
 /** A page higher than it is wide has the plan of the phone (`door.css` asks the same). */
-const HIGH = '(max-width: 700px), (max-aspect-ratio: 1/1)';
+const HIGH = '(max-aspect-ratio: 1/1)';
 const Two = ({ is, className }: { is: (form: 'desk' | 'phone') => string; className: string }) => (
   <picture className={className}><source media={HIGH} srcSet={front(is('phone'))} /><img src={front(is('desk'))} alt="" draggable={false} /></picture>
 );
