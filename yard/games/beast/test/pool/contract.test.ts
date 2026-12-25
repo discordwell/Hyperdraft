@@ -9,7 +9,7 @@ import { fileURLToPath } from "node:url";
 import { describe, expect, it, vi } from "vitest";
 import type { CardDef } from "../../../../packages/core/src/index.ts";
 import { WAITING, plan } from "../../bible/plan.ts";
-import { PREFIX } from "../../mechanics/cage/cards.ts";
+import { PREFIX, kindId } from "../../mechanics/cage/cards.ts";
 import { FAMILY_PART, PARTS as PART_NAMES } from "../../mechanics/cage/ops/family.ts";
 import { families, familyOf, poolMarkNames } from "../../mechanics/cage/ops/index.ts";
 import type { CageCardEv } from "../../mechanics/types.ts";
@@ -25,12 +25,12 @@ const trophyKeys = Object.keys(TROPHIES) as (keyof typeof TROPHIES)[];
 const count = <T>(xs: readonly T[], f: (x: T) => boolean): number => xs.filter(f).length;
 
 describe("the skeleton: the decided pool as typed entries (A3 r1 synthesis 5 to 7, the fixer's amendments)", () => {
-  it("holds the starter's 4 kinds, 127 reward cards (39 common, 58 uncommon, 30 rare), the Shop's own 4 (2 uncommon, 2 rare), 58 trophies and 10 statuses and marks, as the plan counts them", () => {
+  it("holds the starter's 4 kinds, 129 reward cards (48 common, 51 uncommon, 30 rare), the Shop's own 4 (2 uncommon, 2 rare), 58 trophies and 10 statuses and marks, as the plan counts them", () => {
     const own = (k: (typeof cardKeys)[number]): boolean => (CARDS[k] as { readonly fenceOnly?: true }).fenceOnly === true;
     const reward = cardKeys.filter((k) => CARDS[k].rarity !== "starter" && !own(k));
     const nan = cardKeys.filter(own);
-    expect([cardKeys.length - reward.length - nan.length, reward.length, nan.length]).toEqual([4, 127, 4]);
-    expect(["common", "uncommon", "rare"].map((r) => count(reward, (k) => CARDS[k].rarity === r))).toEqual([39, 58, 30]);
+    expect([cardKeys.length - reward.length - nan.length, reward.length, nan.length]).toEqual([4, 129, 4]);
+    expect(["common", "uncommon", "rare"].map((r) => count(reward, (k) => CARDS[k].rarity === r))).toEqual([48, 51, 30]);
     // A5 (2026-12-19, LN538): the Shop's own shelf.
     expect(["common", "uncommon", "rare"].map((r) => count(nan, (k) => CARDS[k].rarity === r))).toEqual([0, 2, 2]);
     // A3 r2 referee (G2): Everything Must Go, a rare.
@@ -39,6 +39,14 @@ describe("the skeleton: the decided pool as typed entries (A3 r1 synthesis 5 to 
     const marks = Object.values(MARKS);
     expect([plan.counts["statuses"], plan.counts["marks"]]).toEqual([count(marks, (m) => m.kind === "status"), count(marks, (m) => m.kind === "mark")]);
     expect(plan.counts["scalers"]).toBe(count(cardKeys, (k) => CARDS[k].reads !== null));
+  });
+
+  // 2026-12-24: easy cards of its own for each way, whatever leaves the pool. The dares' fourth is Nothing Up My Sleeve: 4 once
+  // it is offered (content/index.ts `WAITING`).
+  it("offers each way at least three commons, and four where it has four", () => {
+    const offered = cardKeys.filter((k) => game.content.cards[kindId(k)]!.rarity === "common" && !game.content.notOffered!.includes(kindId(k)));
+    const floor = { show: 4, marks: 4, volume: 4, dread: 4, crowd: 4, build: 4, giveaway: 3, dare: 3 };
+    expect(Object.entries(floor).filter(([way, least]) => count(offered, (k) => CARDS[k].group === way) < least)).toEqual([]);
   });
 
   it("waits for its asks as the plan does: three cards and four trophies, none in the skeleton's tables", () => {

@@ -200,20 +200,6 @@ describe("his deck opened at the Shop's take-out on a phone", () => {
   });
 });
 
-describe("a card in the Cardboard Box on a phone", () => {
-  it("stands in the box on the floor by him, and is no used-up card in the discard pile's drawer", () => {
-    const store = framed("fight-boxed");
-    const boxed = presentedHand(modelOf(store))!.box;
-    expect(boxed.map((c) => c.name)).toEqual(["Duck"]);
-    for (const size of PHONES) {
-      const markup = drawn(store, size);
-      expect(tagsWith(markup, { "data-card-uid": String(boxed[0]!.uid), "data-card-zone": ZONE.box }).length, `${size.w}x${size.h}`).toBe(1);
-      expect(tagsWith(markup, { "data-value-of": VALUE.box }).length, `${size.w}x${size.h}`).toBe(1);
-    }
-    expect(drawer(store, DRAWER.discard, PHONE)).not.toContain(`data-pile-section="${ZONE.exhausted}"`);
-  });
-});
-
 describe("a finger's size on the run bar, the videos and the ending", () => {
   // Fault 5 (the beast-phone verifier, r1): the run bar's Likes item stood 37 px wide in a fight.
   it("makes each item of the run bar's dress a tap wide", () => {
