@@ -1,10 +1,10 @@
-# Harrow, 1931: first runs on Regular with nothing healed after a fight from Act 2 on (807607d16), read by 09:32 UTC on 25 December 2026, and whole runs on Hard (f7918c032)
+# Harrow, 1931 on Hard with every fight in its new form (7ccb603140), read by 15:58 UTC on 25 December 2026
 
-- **On Regular a first run is won too often,** 22 of 40, where about 30 of 100 is the aim. One ended in Act 1, five in Act 2 and twelve in Act 3.
-- **Healing nothing after a fight changed little.** With it the same forty starts gave 24. He comes to the boss of Act 3 with 62 of 100 health where it was 65, and rests a little more often.
-- **Most ordinary cases on Regular cost him nothing:** 112 of 182 in Act 2 and 98 of 178 in Act 3.
-- **A strong human should win about half of the runs on Hard.** Our strongest test player won 21 of 40, and the one that chooses as people do 16 of 40.
-- **On Hard a first run ends in Act 2.** He won 4 of 40; three ended in Act 1, 23 in Act 2, ten in Act 3.
-- **What ends good runs on Hard:** Down Number Nine 5 of 37, Soldier Dace 5 of 39, Election Night 4 of 26, The Ashworth House 4 of 18.
-- **What to change first:** on Regular the blows of the foes in Acts 2 and 3. Act 1 stays as it is on both levels.
-- How: whole runs, a new start each, forty by each player. The first runs are by somebody who knows such games and has never seen this one. All see only what a player sees.
+- **Hard is still too easy for good players:** the strongest won 17 of 40 and one that plays by habit 16 of 40, where 20 to 30 and 10 to 20 of 100 are the aims.
+- **For a first run it is a little kinder than it should be.** Somebody who knows such games and has never seen this one won 5 of 40, where 2 to 8 of 100 is the aim. 5 ended in Act 1, 20 in Act 2 and 10 in Act 3.
+- **The three new rules cost health and no runs.** For the strongest Benny's Envelope takes 18 health now, The Last Rally 14 and The Undertaker 26. From the same forty starts the three players won about as often on the build before: 15, 15 and 4.
+- **What ends first runs is Down Number Nine,** 6 of the 17 that met it. It ended 2 of 22 of the strongest player's meetings and 1 of 19 by habit. On the Book and Pour Night take a first run 38 health each and end few.
+- **A careful reader won three of three** with everything the page tells and as much time as it liked, and lost less than 3 health a fight.
+- **On Regular a first run is about where it should be:** 14 of 40 won on 0a3669f96, where 25 to 45 of 100 will do.
+- **What to change first:** nothing until the owner has said what Hard shall be. Two more rooms are written down for good players; if a room is ever softened, Down Number Nine comes first.
+- How: whole runs, each player from the same forty starts. Forty can be fifteen in a hundred off either way. All see only what a player sees. Every game beside the others: [hard.md](hard.md). The careful runs: [careful-reader.md](careful-reader.md).
