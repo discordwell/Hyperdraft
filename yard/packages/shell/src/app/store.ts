@@ -13,7 +13,7 @@ import type { RecordLine } from "../session/record.ts";
 import type { KeptRun } from "../kept/shelf.ts";
 import { keptDrawer, keptRunOf, Shelf } from "../kept/shelf.ts";
 import type { Beater, GivenUp, Past, PastRun, RunEnd, RunSaid } from "../session/past.ts";
-import { withRun, withoutRun } from "../session/past.ts";
+import { calledNow, withRun, withoutRun } from "../session/past.ts";
 import type { KeyValueStore } from "../session/save.ts";
 import { bringBack, firstPast, parseSettings, playedBefore, readLast, readSeed, readSettings, readSlot, storedPast, writeLast, writePast, writeSeed, writeSettings } from "../session/save.ts";
 import type { Accepted } from "../session/session.ts";
@@ -324,7 +324,7 @@ export class Store<G extends GameShape> {
     this.slot = this.readSave();
     this.variantChoice = this.firstChoice();
     this.last = readLast(deps.storage, deps.game.ns);
-    this.pastNow = firstPast(deps.storage, deps.game.ns);
+    this.pastNow = calledNow(firstPast(deps.storage, deps.game.ns), deps.game.renamed);
     this.shelf = new Shelf(deps.game.ns, deps.storage);
     this.device = readDevice(deps.storage, deps.game.ns);
     this.pictures = readTold(deps.storage, deps.game.ns);
@@ -400,7 +400,7 @@ export class Store<G extends GameShape> {
 
   /** Counts a run, over what is stored now: another tab may have counted one since this page read it. */
   private remember(run: Omit<PastRun, "at">): RunEnd {
-    const r = withRun(storedPast(this.deps.storage, this.game.ns) ?? this.pastNow, { ...run, at: new Date().toISOString() });
+    const r = withRun(calledNow(storedPast(this.deps.storage, this.game.ns) ?? this.pastNow, this.game.renamed), { ...run, at: new Date().toISOString() });
     this.pastNow = r.past;
     writePast(this.deps.storage, this.game.ns, r.past);
     return r.end;
@@ -1231,7 +1231,7 @@ export class Store<G extends GameShape> {
     if (typeof obs === "object" && obs !== null) this.stood.set(obs, left);
     // A run lost and gone back into has not ended: it counts when it does.
     if (end !== undefined && s.runKept()?.end === undefined) {
-      this.pastNow = withoutRun(storedPast(this.deps.storage, this.game.ns) ?? this.pastNow, end);
+      this.pastNow = withoutRun(calledNow(storedPast(this.deps.storage, this.game.ns) ?? this.pastNow, this.game.renamed), end);
       writePast(this.deps.storage, this.game.ns, this.pastNow);
     }
     then();
@@ -2035,7 +2035,7 @@ export class Store<G extends GameShape> {
     this.show(null);
     this.local = this.withDevice(this.game.slice.init());
     this.slot = this.readSave();
-    this.pastNow = storedPast(this.deps.storage, this.game.ns) ?? this.pastNow;
+    this.pastNow = calledNow(storedPast(this.deps.storage, this.game.ns) ?? this.pastNow, this.game.renamed);
     this.clearUi();
     this.emit();
   }

@@ -542,11 +542,11 @@ describe("the Doorman's doors", () => {
   };
   const countNow = (s: GameState, i = 0): number => ((sim(s).enc.enemies[i]!.statuses as Record<string, number>)[COUNTED] ?? 0);
 
-  it("hangs a key on his ring for each card put to work, which does nothing to his first form's hits, and unlocked he turns one a turn, each worth more than the last", () => {
+  it("opens a door in his coat for each card put to work, which does nothing to his first form's hits, and unlocked he reaches through one a turn, each worth more than the last", () => {
     const { state, events } = putToWork(["help_me_out", "scaffolding", "night_shift"]);
     expect(events.flatMap((e) => (e.e === "mech" && e.ev === "keyHung" ? [e.n] : []))).toEqual([1, 2, 3]);
     expect(countNow(state)).toBe(0);
-    expect(renderObservation(observe(joined, state))).toContain("Ring of Keys: 3 keys, one for each card you have at work.");
+    expect(renderObservation(observe(joined, state))).toContain("3 doors stand open in his coat");
     let s = shutAndEnd(state, [ONE]).state;
     const counts: number[] = [], guests: number[] = [];
     for (let turn = 0; turn < 5; turn++) {
@@ -554,14 +554,14 @@ describe("the Doorman's doors", () => {
       if (sim(s).enc.enemies.length > 1 && !sim(s).enc.enemies[1]!.intent!.hesitate) guests.push(countNow(s, 1));
       s = actTold(cageThese(s, []), "endTurn:press").state;
     }
-    // Two for each turn he has stood there, and his three keys.
-    const keys = [1, 1 + 2, 1 + 2 + 3].map((n) => n * KEY_STEP);
-    expect(counts).toEqual([keys[0], 2 + keys[1]!, 4 + keys[2]!, 6 + keys[2]!, 8 + keys[2]!]);
-    // What he let in counts the turns as he does, and none of his keys.
+    // Two for each turn he has stood there, and his three doors.
+    const doors = [1, 1 + 2, 1 + 2 + 3].map((n) => n * KEY_STEP);
+    expect(counts).toEqual([doors[0], 2 + doors[1]!, 4 + doors[2]!, 6 + doors[2]!, 8 + doors[2]!]);
+    // What he let in counts the turns as he does, and none of his doors.
     expect(guests).toEqual([2, 6]);
   });
 
-  it("says over his head what his next hit lands for with the key he turns by then in it, one hung this turn too", () => {
+  it("says over his head what his next hit lands for with the door he reaches through by then in it, one opened this turn too", () => {
     let s = shutAndEnd(putToWork(["help_me_out", "scaffolding"]).state, [ONE]).state;
     const hits: (readonly [says: number, took: number])[] = [];
     for (let turn = 0, says = 0; turn < 5; turn++) {

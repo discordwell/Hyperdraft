@@ -309,7 +309,7 @@ const ARMS = 5;
 /** Drawn back, and then quicker and quicker; and off him again, both over their part of the way, 0 to 1. */
 const outTo = (u: number): number => -0.3 * swell(u, 0, 0.26, 0.5) + max(0, (u - 0.34) / 0.66) ** 1.8, homeAgain = (u: number): number => 1 - ease(u, 0.1, 0.72);
 /**
- * How much further in than the spot its figure gives it a camera of O-5's hits him, and an arm of SCP-3125's, in his heights.
+ * How much further in than the spot its figure gives it a camera of O5's hits him, and an arm of SCP-3125's, in his heights.
  * Regression (filmed on his new body, 2026-12-25): he is broader than the drawn one and is thrown off further by a blow, and
  * a moment after it her cameras were at his shoulder and four of its five arms at his sleeve or beside his ear.
  */
@@ -330,7 +330,7 @@ const graspsAt: FoeAct = {
 };
 
 /**
- * O-5 has him hit and does not come herself (2026-12-24): her arm goes out, and at her word one of her cameras is drawn back,
+ * O5 has him hit and does not come herself (2026-12-24): her arm goes out, and at her word one of her cameras is drawn back,
  * shoots over the cage on its cable and is on him with its lens as the blow lands; for each of several it is the next one's,
  * and her arm gives the word again. For the shutters (`COMMANDS_ALL`) all three come at once.
  * Her arm and the cables are o5.ts's. Regression (filmed, 2026-12-24): she slid over the floor and touched him with an open
@@ -583,7 +583,7 @@ export const STANCES = {
   bends: (t: number): FoePose => ({ tip: -0.17 * ease(t, 0, 320) }),
   // What cowers in a heap is up out of it, over him, its eyes open.
   looms: (t: number): FoePose => ({ attack: 0.4 * ease(t, 0, 320), tip: -0.06 * ease(t, 0, 320), across: 0.06 * ease(t, 0, 320), tall: 1 + 0.06 * ease(t, 0, 320) }),
-  // O-5 gives an order, her arm half out and every camera of hers on him; and before the shutters her arm is straight out
+  // O5 gives an order, her arm half out and every camera of hers on him; and before the shutters her arm is straight out
   // at the switch, and nothing of her moves (o5.ts).
   orders: (t: number): FoePose => ({ attack: 0.6 * ease(t, 0, 320), tip: 0.05 * ease(t, 0, 320) }),
   switches: (t: number): FoePose => ({ attack: ease(t, 0, 320), tall: 1 + 0.05 * ease(t, 0, 320) }),
@@ -684,7 +684,7 @@ export const DOORMAN_READY: Readonly<Record<string, Stance>> = {
   "Closing Time": "winds",
   "Ring for Service": "rings",
   "Past, Present, Future": "reaches",
-  "Key to Every Lock": "opens",
+  "No Door Is Shut": "opens",
   "All Doors Open": "opens",
   "Every Door at Once": "winds",
   // With the chains: he bends to the next lock.
@@ -695,7 +695,7 @@ export const DOORMAN_READY: Readonly<Record<string, Stance>> = {
   "Open the Furnace": "winds",
 };
 /**
- * How each common thing, and O-5, stands while its next move will hit him, by its key (table.tsx `readyOf`): one held posture a kind
+ * How each common thing, and O5, stands while its next move will hit him, by its key (table.tsx `readyOf`): one held posture a kind
  * of body. By the move's name where two of its blows start from different places.
  */
 export const READY: Readonly<Record<string, Stance | Readonly<Record<string, Stance>>>> = {
@@ -759,7 +759,7 @@ export const READY: Readonly<Record<string, Stance | Readonly<Record<string, Sta
   squid: { Tongue: "braced", "Knock, Knock": "braced_2" }, corgi: { "Jump Up": "braced", "Wag, Wag": "braced_2", "Sit on You": "braced_3" }, goat: { "Horns Down": "braced", "Sickle and Staff": "braced_2" }, gator: { "Up Out of the Puddle": "braced", "Roll Over": "braced_2" }, truck: { "Full Beam": "braced", "Death of All Barriers": "braced_2" }, crab: { "One Claw": "braced", "Both Claws": "braced_2" },
   director: { "Hold Him": "orders", "Stand Aside": "orders", "Shutters Down": "switches" },
 };
-/** The posture a thing has before a move of its own that will hit him; null for one that has none: the Hard rooms' and the bosses', but O-5's (the Doorman has `DOORMAN_READY`). */
+/** The posture a thing has before a move of its own that will hit him; null for one that has none: the Hard rooms' and the bosses', but O5's (the Doorman has `DOORMAN_READY`). */
 export function readyFor(key: string, move: string): Stance | null {
   const row = READY[key];
   return row === undefined ? null : typeof row === "string" ? row : (row[move] ?? null);

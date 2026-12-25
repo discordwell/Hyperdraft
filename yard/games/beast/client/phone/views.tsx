@@ -31,6 +31,7 @@ import { behindCount } from "../behind.ts";
 import type { Dress } from "../dress.tsx";
 import { CHANNEL_LINE } from "../dress.tsx";
 import { titleOf } from "../../../../packages/shell/src/ui/card/name.ts";
+import { struck } from "../../../../packages/shell/src/ui/struck-out.tsx";
 import { CardName } from "../plus.tsx";
 import { raisedOf } from "../raised.tsx";
 import { PILE_TIPS, PRIZE_LINE, pileTip, RestedNote } from "../fight.tsx";
@@ -499,11 +500,11 @@ function PhoneStory(props: { readonly line: { readonly by: string; readonly text
   return (
     <p data-story-line="" style={{ ...box(props.r), ...SLAB, margin: 0, padding: 4, overflowY: "auto", background: "var(--caption, var(--ink))", color: "var(--on-caption, var(--paper))", fontSize: px, lineHeight: `${lineH(px)}px` }}>
       <span data-words="story" className="display" style={{ marginRight: 6, opacity: 0.85 }}>
-        {props.line.by}
+        {struck(props.line.by)}
       </span>
       {/* A speaker's story, drawn plain: its "cell", "door" and "quiet" are the story's, not the rules' (beast-wiki
           verify r1, 2026-12-20: "back in my cell" and "pointed at the door" were marked as the cage's terms). */}
-      <span data-words="story">{props.line.text}</span>
+      <span data-words="story">{struck(props.line.text)}</span>
     </p>
   );
 }

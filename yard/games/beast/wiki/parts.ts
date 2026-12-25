@@ -20,8 +20,8 @@ import { nickOf, unitOf } from "../content/units.ts";
 import { bossHeals, hardMore, hardNerve, share } from "./pack.ts";
 
 const cap = (s: string): string => s.charAt(0).toUpperCase() + s.slice(1);
-/** Names that stand by themselves: a number, a person, and a unit or a team called by its own. The rest are kinds of people or things. */
-const BY_ITSELF = /^(The |SCP-|D-\d|Dr\. |O-5|●|(Site Security|Law's Left Hand|Hammer Down|Little Bear)$)/;
+/** Names that stand by themselves: a number, a person, a name that is struck out, and a unit or a team called by its own. The rest are kinds of people or things. */
+const BY_ITSELF = /^(The |SCP-|D-\d|Dr\. |█|●|(Site Security|Law's Left Hand|Hammer Down|Little Bear)$)/;
 /** A name after "a", by its sound: "an Angle Grinder", "a Red Right Hand" (W1 r2, looker-rules F13), but "SCP-610". */
 const aName = (name: string): string => (BY_ITSELF.test(name) ? name : `${/^[AEIOU]/i.test(name) ? "an" : "a"} ${name}`);
 /** A name as a sentence says it: "the Researcher", "SCP-650", "The Grey Man", "Law's Left Hand". */

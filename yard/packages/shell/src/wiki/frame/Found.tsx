@@ -404,7 +404,7 @@ function Told(props: { readonly x: AnyEntry; readonly way: string | undefined; r
     case "v":
       return (
         <>
-          <h2>{x.it.name}</h2>
+          <h2><Plain text={x.it.name} /></h2>
           <Shows of={x} />
           <WayLines of={x.it} first={props.way ?? null} />
         </>
@@ -412,7 +412,7 @@ function Told(props: { readonly x: AnyEntry; readonly way: string | undefined; r
     case "r":
       return (
         <>
-          <h2>{x.it.name}</h2>
+          <h2><Plain text={x.it.name} /></h2>
           <p className="wk-answer">
             <Txt text={x.it.text} />
           </p>
@@ -422,7 +422,7 @@ function Told(props: { readonly x: AnyEntry; readonly way: string | undefined; r
     default:
       return (
         <>
-          <h2>{cap(x.it.name)}</h2>
+          <h2><Plain text={cap(x.it.name)} /></h2>
           <p className="wk-answer">
             <Plain text={lineOf(x)} />
           </p>

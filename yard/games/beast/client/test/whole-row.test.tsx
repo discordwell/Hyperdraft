@@ -214,7 +214,7 @@ describe("the way the Doorman strikes him", () => {
 });
 
 // Regression (filmed, 2026-12-24): she slid over the floor to touch him with a hand, and did not draw it back between two blows.
-describe("the way O-5 strikes him", () => {
+describe("the way O5 strikes him", () => {
   it("has a camera on him as each blow lands, off him between two, and all three for the shutters, and stands where she stood", () => {
     const m = modelOf(foeFight(["director"], ["duck"]).s), who = thingFigure(standing(m)[0]!.uid as unknown as number);
     for (const { size, box } of BOXES) {

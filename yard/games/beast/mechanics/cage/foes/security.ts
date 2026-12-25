@@ -1,5 +1,6 @@
 // Red Right Hand (2026-12-22): while one is loose his hand is four cards, and the rest hang in his net.
 
+import { O5 } from "../../../content/her-name.ts";
 import type { Foe, FoeCtx } from "./foe.ts";
 
 /** The most cards his hand holds while one is loose, and the most a net does. */
@@ -28,7 +29,7 @@ export const security: Foe = {
     "Each of them has his own net. The front one takes the cards, and only his run into the cage opens his net.",
     "A card in the net is not in your hand, your draw pile or your discard pile, and it stays there overnight.",
     "A net holds four. When it is full and takes another, the card longest in it goes to your discard pile.",
-    "The one O-5 calls to her lift is her own man, and brings no net.",
+    `The one ${O5} calls to her lift is her own man, and brings no net.`,
   ],
   enters: (x) => net(x),
   starts: (x, turn) => net(x, turn === 1),

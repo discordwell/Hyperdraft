@@ -1,6 +1,6 @@
 // Who a thing is in the page's own lines (a first-time player, 2026-12-22): the Site Security's hover said "he cuts 3 of
 // your bars", then "at 14 it runs into the cage" and "Its moves". The page's lines are written of an "it"; here they are
-// said of him where the thing's own words call it "he", and of her for O-5, who has no words of her own.
+// said of him where the thing's own words call it "he", and of her for O5, who has no words of her own.
 
 import type { EnemyDef } from "../../../packages/core/src/index.ts";
 import type { TipWords } from "../../../packages/shell/src/ui/Tip.tsx";

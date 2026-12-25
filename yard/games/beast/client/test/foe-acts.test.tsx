@@ -578,7 +578,7 @@ describe("the rules as they are played", () => {
   });
 
   // Regression (filmed, 2026-12-24): she touched him with an open hand, the same for the shutters as for any blow of hers.
-  it("have O-5 send a camera of hers at him for each blow, and all three for the shutters", () => {
+  it("have O5 send a camera of hers at him for each blow, and all three for the shutters", () => {
     const sends = (move: string, level: MotionLevel = "light") => {
       const g = foeFight([{ key: "director", move }], ["duck"], { hp: 60 });
       return cuesOf(g, "endTurn:press", level).flatMap((c) => c.beats.flatMap((b): readonly (string | number)[] => (b.beat === "attack" && b.who === thingFigure(g.things[0]!) ? [b.hits] : b.beat === "pose" && [COMMANDS, COMMANDS_ALL].includes(b.pose) ? [b.pose] : [])));
@@ -587,7 +587,7 @@ describe("the rules as they are played", () => {
     expect(sends("Shutters Down", "off")).toEqual([1]);
   });
 
-  // 2026-12-24, as asked: O-5's and the Doorman's were every thing's notches.
+  // 2026-12-24, as asked: O5's and the Doorman's were every thing's notches.
   it("have a boss wind up with what it strikes with, and any other thing by the notch", () => {
     const heard = (key: string, move: string) => cuesOf(foeFight([{ key, move }], ["duck"], { hp: 60 }), "endTurn:press").flatMap((c) => (c.beats as readonly { readonly beat: string; readonly sound?: string; readonly instead?: boolean }[]).flatMap((b) => (b.beat === "sound" && b.instead === true && /winds|stoked/.test(b.sound!) ? [b.sound] : [])));
     expect(heard("director", "Reach for the Switch")).toEqual(["switch.winds"]);

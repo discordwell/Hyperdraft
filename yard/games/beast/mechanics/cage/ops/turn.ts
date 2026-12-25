@@ -15,7 +15,7 @@
 //   (New Plan).
 // - `hypeByLeft n`, `blockByLeft n`: as his turn ends, n Hype and n Block for each card left in his hand; `leftBack`: those
 //   cards wait in the box and come back as his next turn starts (Wait For It). It is used up: with Block for the cards
-//   held back, two copies that came round held O-5 off for ever (2026-12-22).
+//   held back, two copies that came round held O5 off for ever (2026-12-22).
 // - `leftAlone` (Cardboard Box, 2026-12-24): this turn, what no card of his has frightened does not hit him, by its move or
 //   by a rule of its own (this-turn.ts `leavesAlone`); a thing he frightens after it hits as it would have. What its move
 //   does beside its hits it still does. A noise that lands is Fright of the card's; Chills are no card's.

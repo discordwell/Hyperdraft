@@ -289,7 +289,7 @@ describe("the mechanic's own sounds", () => {
 
   test("a boss comes in as a boss, by the pack's own and by any the client adds", () => {
     // One boss an act since A4 joined the three acts (ask A4-audio-bosses). A4 r3: Act 1's is the Grey Man (LN701), SCP-939 or SCP-2006,
-    // Act 2's O-5, SCP-1471 or SCP-3199, and Act 3's gate holds the Doorman in his two forms (LN696) and SCP-3125's part after him (LN697).
+    // Act 2's O5, SCP-1471 or SCP-3199, and Act 3's gate holds the Doorman in his two forms (LN696) and SCP-3125's part after him (LN697).
     expect([...PACK_BOSSES]).toEqual([thingId("grey"), "beast_scp_939", "beast_scp_2006", "beast_a2_director", "beast_a2_scp_1471", "beast_a2_scp_3199", "beast_a3_gate_one", "beast_a3_gate_two", "beast_a3_gate_chains", "beast_a3_gate_fire", "beast_a3_scp_3125"]);
     // His second form does not come in: he unlocks the cell he was shut in. And the Beast goes in to SCP-3125, whose own
     // sound is on the beat it unfolds on (client/beats.tsx).
@@ -306,12 +306,12 @@ describe("the mechanic's own sounds", () => {
   // a thing's turn on him; the rooms between fights, and what is done at a stop.
   const NEIGHBOURS: Readonly<Record<string, readonly BeastSound[]>> = {
     "the hand": ["card.draw", "card.play", "card.spent", "card.lift", "card.over", "card.back", "rot.comes", "rot.takes", "rot.gives", "ui.full", "ui.dud", "ui.press", "ui.over", "him.no"],
-    "a card of its own": ["floor.thud", "nose.honk", "rope.creaks", "swap.pop", "card.play", "beast.leaps", "beast.honk", "fright.land", "thing.runs", "thing.winds", "bars.up", "bars.shiver", "show.popper", "show.confetti", "keys.jingle"],
+    "a card of its own": ["floor.thud", "nose.honk", "rope.creaks", "swap.pop", "card.play", "beast.leaps", "beast.honk", "fright.land", "thing.runs", "thing.winds", "bars.up", "bars.shiver", "show.popper", "show.confetti"],
     "a scare": ["floor.thud", "card.play", "beast.leaps", "beast.honk", "fright.land", "fright.panic", "thing.runs", "thing.flees", "thing.found", "thing.prized", "prize.opens", "megaphone.blast", "status.star"],
     "the cage and its door": ["cage.rattle", "bars.shiver", "bars.up", "bars.rod", "bars.down", "bars.taken", "bars.broken", "bars.cut", "chain.falls", "fall.locks", "fall.fire", "door.shut", "door.quake", "door.boss", "door.held", "door.burst", "door.locked", "door.opens", "gate.unlocks", "gate.changes", "line.door", "room.opens", "room.takes", "price.counts", "cell.sits", "cell.head", "thing.calms", "status.cornered"],
-    "the furnace's turn": ["fire.opens", "fire.stoked", "fire.catches", "fire.throws", "keys.clink", "card.discard", "hit.beast", "hit.blocked", "blow.deep", "thing.lunge", "fall.fire"],
+    "the furnace's turn": ["fire.opens", "fire.stoked", "fire.catches", "fire.throws", "door.latch", "card.discard", "hit.beast", "hit.blocked", "blow.deep", "thing.lunge", "fall.fire"],
     "a boss's fall": ["door.boss", "fall.photograph", "fall.ears", "fall.sheet", "fall.cameras", "film.off", "film.on", "fall.shell", "fall.locks", "fall.fire"],
-    "the show": ["hype.up", "hype.spent", "show.power", "show.megaphone", "show.louder", "show.popper", "show.confetti", "crowd.wild", "show.bullhorn", "show.hush", "show.muffled", "ring.light", "coat.palms", "keys.jingle", "keys.clink"],
+    "the show": ["hype.up", "hype.spent", "show.power", "show.megaphone", "show.louder", "show.popper", "show.confetti", "crowd.wild", "show.bullhorn", "show.hush", "show.muffled", "ring.light", "coat.palms", "coat.opens"],
     "a dare": ["dare.drumroll", "dare.won", "dare.lost", "dare.snaps", "dare.forfeit", "card.remove", "bars.cut", "dare.mat", "cash.register", "cash.double", "coins.in", "fight.won", "cell.head"],
     "a thing's turn": ["prize.opens", "sheet.off", "thing.winds", "gate.winds", "switch.winds", "fire.stoked", "thing.lunge", "hit.beast", "hit.blocked", "block.breaks", "blow.deep", "block.up", "status.cornered", "status.counted", "fright.land"],
     "what comes for him": ["thing.lunge", "comes.paws", "comes.heap", "comes.stone", "comes.person", "comes.rug", "comes.legs", "hit.beast", "cage.rattle"],

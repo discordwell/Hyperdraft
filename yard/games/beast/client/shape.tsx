@@ -171,7 +171,7 @@ export function lostBy(x: Pick<CageThing, "marks" | "foe"> | null): LostBy {
 /**
  * The marks a thing's plate draws: all but the small house over its own head (signs.tsx `Houses`). With a card held, whether it
  * would be one of a pair in the cage or left over (A Cell for Two) is as the card leaves it. `onBody`: those its figure wears as
- * it is drawn now (the Doorman's keys on his belt), which need no second sign.
+ * it is drawn now (the net at a guard's side), which need no second sign.
  */
 export function plateMarks(x: Pick<CageThing, "marks">, after: Pick<ThingAfter, "pair"> | null = null, onBody: readonly ThingMark["id"][] = []): readonly ThingMark[] {
   const marks = x.marks.filter((m) => m.id !== "moved" && !onBody.includes(m.id));
@@ -875,8 +875,8 @@ export const GLYPHS = [
   "mark", "aimed",
   // intents: a blow, a cut of the bars, a boss's call, a move lost, unread
   "hit", "cut", "noBars", "call", "lost", "unread",
-  // The Hard tuning (2026-12-22): the Doorman's door swinging back on him where his Block takes the move, and the keys on his ring
-  "swing", "key",
+  // The Hard tuning (2026-12-22): the Doorman's door swinging back on him where his Block takes the move, the open doors in his coat, and his cell opened from inside
+  "swing", "litDoor", "opensOwn",
   // 2026-12-24: a thing that moves out and waits in his next fight (You Won a House!)
   "house",
   // 2026-12-24: a chain that comes off SCP-2317
@@ -914,7 +914,7 @@ export type GlyphName = (typeof GLYPHS)[number];
 /** A thing's class mark, by class (2.1: class is how hard it is to hold). */
 export const CLASS_GLYPH: Readonly<Record<ThingClass, GlyphName>> = { safe: "safe", euclid: "euclid", keter: "keter" };
 /** A cage mark's chip, by the mark's id (`ThingMark.id`; ask T4-cage-marks). */
-export const MARK_GLYPH: Readonly<Record<ThingMark["id"], GlyphName>> = { spooked: "spooked", prize: "gift", hiding: "hiding", doors: "waits", keys: "key", stopped: "oneShort", moved: "house", turn: "waits", halved: "push", still: "push", net: "net", paired: "paired", leftOver: "leftOver" };
+export const MARK_GLYPH: Readonly<Record<ThingMark["id"], GlyphName>> = { spooked: "spooked", prize: "gift", hiding: "hiding", doors: "waits", keys: "litDoor", stopped: "oneShort", moved: "house", turn: "waits", halved: "push", still: "push", net: "net", paired: "paired", leftOver: "leftOver" };
 /** What a thing's own rule will do to something, drawn on it before it happens. */
 export type SignMark = { readonly key: string; readonly glyph: GlyphName; readonly n: number | string | null; readonly tip: TipWords };
 /** The mark of what a thing's own rule does, by the sign's kind (mechanics/cage/foes; 2026-12-22): on whatever it touches before it happens, and its stamp as it does. */
@@ -1227,8 +1227,8 @@ export type Look = {
   cage: (size: Size, bent?: CageBent, bars?: Rods) => string;
   /** A shut cell with no tag, its bars at `at` of its width (rewind.tsx). */
   bareCell: (size: Size, at: readonly number[]) => string;
-  /** The Doorman's own key in his glove, in the lock of the cell he was shut in, drawn at the cell's size: how far `into` it, and how far `turned`. */
-  hisKey: (size: Size, o: { readonly into: number; readonly turned: number }) => string;
+  /** The lock of the cell the Doorman was shut in as he knocks on it, drawn at the cell's size: how lately it was `struck`, and whether it has `heard` him. */
+  hisKnock: (size: Size, o: { readonly struck: number; readonly heard: boolean }) => string;
   /** That cell with its whole front swung out (`open`, 0 to 1), and as it gives way round what stands up in it, `apart` ms into his change, his livery flying. */
   ownCell: (size: Size, o: { readonly open: number; readonly apart?: number }) => string;
   /** The open cage's gate by itself, as it flies off. */
