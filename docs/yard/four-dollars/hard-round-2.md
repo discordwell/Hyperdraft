@@ -339,7 +339,7 @@ In most hard cases the same buys more turns and no health, so they keep their nu
 | Their cases, a step | 1.5 times | 1.75 |
 | The Undertaker and The Bailiff Calls, a step | 1.1 and 1.25 | 1.5 |
 | Lott, a hit; Crale, what he hits for as he gets ready | 1.2; 12 | 1.4; 18 |
-| Benny's Envelope, a step | 1.2 | 1.5, and 1.2 again with his own question (below) |
+| Benny's Envelope, a step | 1.2 | 1.5, and 1 with his own question (below) |
 | The Mayor on his train, a hit | 1.5 | 1.65 |
 | Ashworth in court and on the Incline, a hit | 1.6 | 1.75 |
 | Their cases, a step | 1.15 and 1.3 | 1.35 and 1.5 |
@@ -399,7 +399,8 @@ First runs are where they should be: forty runs cannot tell 10 of 100 from the 8
 | Room | What a card costs you | What it asks |
 | --- | --- | --- |
 | The Last Rally | A chair for 7 for each card after your third in a turn | Which three you play. The rest goes on the case. |
-| Benny's Envelope | A glass for 3 for each card with a symbol you have played this turn already. A wild is never one | Different symbols on what you play, the doubles on the case. His steps ask 1.2 times again and not 1.5, for the room costs without the longer case. |
+| Benny's Envelope | A glass for 3 for each card with a symbol you have played this turn already. A wild is never one | Different symbols on what you play, the doubles on the case. His steps ask what they ask on Regular and not 1.5 times that, for the room costs without the longer case. |
+| The Undertaker | A bill for 10 for each card you play that costs nothing, one that is free only now too | Spend the free ones, or have the Block up. |
 
 - **It is a blow of the room's own**, in your turn, once the card has done what it does. Block stops it, and he can fall by it. A card you spend is not one you play, and a favor is no card.
 - **It is said three times before it lands.** The map says it: the lead's card, or the day strip for a case that comes by itself. The slip says it as the fight begins. And each card in the hand that would be struck for now has the health it would cost you over it, as END TURN counts it: a shield with a tick when your Block takes it all. The page finds that number by playing the card on a copy of the fight, so it cannot say another one than the fight does. Block you might get from a card you have not seen is not counted on.

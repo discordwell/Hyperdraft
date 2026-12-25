@@ -221,7 +221,7 @@ export const hints: Hints = {
     the_wrong_one: "Save your big turn for him. He swings hard every turn and never takes cover.",
     lt_strand: "Play no Attacks, and put at least one symbol on “Tell him” every turn. Then he never closes a cuff.",
     guest_on_the_stairs: "Block and Shake them. An Attack on one of them closes a cuff as well.",
-    amos_crale: "Don't beat his Pallbearers: for every man you beat in here he hits harder. On Hard, fill “The register” before you beat him, or they have him on his feet again at once.",
+    amos_crale: "Don't beat his Pallbearers: for every man you beat in here he hits harder. On Hard, fill “The register” before you beat him, or they have him on his feet again at once. Cards that cost 0 are for the case there: play one, and his bill hits you for 10.",
     pallbearer: "Don't beat him. Block or Shake him instead, for each man down makes Amos Crale hit harder.",
     drowned_miner: "Beat one, then pay him while he is down. He costs 1 symbol then, and not 2.",
     ashworth_in_court: "Swear the witnesses first. Each one puts out a window that mends him 10 every turn. A book stops him when he Objects.",

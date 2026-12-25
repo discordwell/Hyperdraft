@@ -300,7 +300,7 @@ The most-met first, and the last one found by playing. Each can be built without
 - **Optional steps.** Once each, and named on the page. The strongest player waited a turn for one twice in 419 won fights. Lot Thirty-One, The Reading Room and The Jungle under the Viaduct can end with one still open, and in 4 of 17 such cases it was worth a turn more. It stays: the room asks it once, from the start, and it is over when it is filled.
 - **Hair of the Dog.** The first Drink of a case heals 3. With none in the hand a turn more to draw one is worth those 3, once.
 - **Visiting Hours, Ma Mulcahy's on Hard and Captain Royce's drawer** have new rules (`room-turns.md`), and nothing in them pays for waiting.
-- **Down Number Nine pays for waiting, and is open.** The three men out of the dark come with the steps, but the last wave's two on turn 4 ride up as well, 2 max health each. Searched on six boards that came to it, on both settings: a turn or two more had 2 to 8 more max health in five of the ten fights that could be closed. In four of them it cost 12 to 32 health. In one it cost 6 for 8 (Regular, 27 of 78 on turn 3, 21 of 86 on turn 4). `later.md` has a way out.
+- **Down Number Nine paid for waiting, and is closed (2026-12-25).** The three men out of the dark come with the steps, but the last wave's two on turn 4 rode up as well, 2 max health each. The last wave is a Pale Crawler and a Torpedo now, about as much health and as hard a turn as the two men they stand for, and nobody of Nell's. So the cage asks nothing for them, and a turn more has nobody more to bring up. Searched again on the same six boards and both settings: a turn or two more had 2 to 8 more max health in five of ten fights, and has it in two now, 4 for 10 health and 2 for 20. Both had put men of hers down to close on the turn before. Whom he lifts and whom he leaves is the case's own question, and no turn makes there be more of them.
 
 ## Tried or weighed, and left
 
@@ -311,7 +311,7 @@ The most-met first, and the last one found by playing. Each can be built without
 
 ## The test
 
-One for the game (`content-noir/test/staying.test.ts`), the owner's ruling of 24 December 2026 above it: a case that is won pays the same, whether he closes it now or three turns later. The Pot, Dunphy's, A Lesson, The Reading Room, Ring the Bell, Too Heavy and a Quiet Job with a man put down, each one symbol short and with health to spare. Each is closed at once, and then after three END TURNs with other cards played. The same both times: what the case says it pays, the deck before he picks, the favors, the relics and the max health. (In The Reading Room a Lamplighter stays on his feet and a card is kept each turn, so that the fire burns and no book does.)
+One for the game (`content-noir/test/staying.test.ts`), the owner's ruling of 24 December 2026 above it: a case that is won pays the same, whether he closes it now or three turns later. The Pot, Dunphy's, A Lesson, The Reading Room, Ring the Bell, Too Heavy, Down Number Nine and a Quiet Job with a man put down, each one symbol short and with health to spare. Each is closed at once, and then after three END TURNs with other cards played. The same both times: what the case says it pays, the deck before he picks, the favors, the relics and the max health. (In The Reading Room a Lamplighter stays on his feet and a card is kept each turn, so that the fire burns and no book does.)
 
 Plant the old prizes of Ring the Bell, and then `loseForRun` in the fire, and see it go red each time.
 

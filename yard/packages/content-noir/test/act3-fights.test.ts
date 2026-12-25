@@ -161,7 +161,8 @@ describe("the Undertaker", () => {
     const hits = (["regular", "hard"] as const).map((difficulty) => {
       // He is nailing the box as you walk in, and hits from the second turn on.
       const v = seen(act(start("the_undertaker", PUNCH, [], 900, [], difficulty), "endTurn:"));
-      const said = Number(/He hits for (\d+),/.exec((v.mech!["case"] as { says: { line: string } }).says.line)![1]);
+      const { line, more = "" } = (v.mech!["case"] as { says: { line: string; more?: string } }).says;
+      const said = Number(/He hits for (\d+),/.exec(`${line} ${more}`)![1]);
       expect(v.enemies.find((e) => e.name === "Amos Crale")!.intent!.parts[0]).toMatchObject({ part: "hit", perHit: said });
       return said;
     });

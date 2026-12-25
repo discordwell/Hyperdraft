@@ -19,7 +19,7 @@ The rest, one line each:
   the three leads lets one act on it.
 - A third of the steps are done to nobody (he reads, he searches a floor): a thing for each in the case's data, a ledger, a
   board, a coat.
-- On Hard some rooms ask a strong deck nothing: The Undertaker, The Steward's Report. The Recorder's page is
+- On Hard some rooms ask a strong deck nothing: The Steward's Report. The Recorder's page is
   always let be: it wants another kind of price.
 - The Water Tower's third turn swings between 37 and 53; on a phone six people stand there, one plate over another.
 - The dashed box in The Dance is not explained.
@@ -64,8 +64,6 @@ The rest, one line each:
   runs off (the Mayor's, as his own man goes).
 - An elite who strikes from far off still crosses the room in one picture (the Conductor's walk is seen, his last step is not); a boss is
   seen to come.
-- Down Number Nine pays for a turn more: the last wave's two men, due on turn 4, ride up for 2 max health each (staying.md). If only whoever
-  was there with the steps, or came out of the dark, were worth it, nobody would wait for them.
 - Rooms that still threaten much in the first turns: Ninth Street with a man more 35 (43 on Hard), the Anchor as Cash Up Front 33 (43), the
   wine cellar with nobody more 45, the rats in the coal cellar 50 (never dealt in the first four days in 120 runs), and of the late ones
   The Ice House and the Ragman 52 on Hard.

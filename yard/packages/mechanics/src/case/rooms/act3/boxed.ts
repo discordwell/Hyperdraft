@@ -6,7 +6,7 @@ import type { CardUid, EncSim, EnemyState } from "@yard/core";
 import { actionDef, cardSaid, dearestFirst, enemyDef, isFavor, opsIn, takeCard, zoneOf } from "@yard/core";
 import { keep, roomOf } from "../rule.ts";
 import type { RoomRule } from "../rule.ts";
-import { hitFromRoom, openStrike, strikesNow, strikesOpen } from "../strikes.ts";
+import { hitFromRoom, openStrike, roomBlow, strikesNow, strikesOpen } from "../strikes.ts";
 import { worth } from "./wake.ts";
 
 const EV = "boxed";
@@ -42,8 +42,8 @@ export const boxedRule: RoomRule<CardUid | null> = {
   },
   observe: (es, s) => {
     const goes = there(es, s) && es.enc.enemies.some((e) => boxes(es, e));
-    const open = billOf(es) === undefined ? undefined : strikesOpen(es);
-    return { marked: goes ? { cards: [s], says: "He takes this as you play it, or as the turn ends" } : null, name: goes ? cardSaid(es.game, es.run, s) : null, ...(billOf(es) === undefined ? {} : { strikes: strikesNow(es) }), ...(open == null ? {} : openStrike(open)) };
+    const bill = billOf(es), open = strikesOpen(es);
+    return { marked: goes ? { cards: [s], says: "He takes this as you play it, or as the turn ends" } : null, name: goes ? cardSaid(es.game, es.run, s) : null, ...(bill === undefined ? {} : { strikes: strikesNow(es), ...(open == null ? { sign: { n: `−${roomBlow(es, bill)}` } } : openStrike(open)) }) };
   },
   narrate: (now) => { const { name } = now as { readonly name: string | null }; return name === null ? [] : [`In his box as you play it, or as the turn ends: ${name}.`]; },
   hears: {

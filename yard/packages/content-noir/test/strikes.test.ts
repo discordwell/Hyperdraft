@@ -7,7 +7,7 @@ import { SCHEMA, caseId, contentHash, createLog, initialRun, legalAction, observ
 import type { Strikes } from "@yard/mechanics";
 import { EMIL_OSTROW, noir } from "../src/index.ts";
 
-type Room = "union_hall_the_last_rally" | "bennys_envelope" | "everybody_sit_down" | "crates_off_the_molly_b";
+type Room = "union_hall_the_last_rally" | "bennys_envelope" | "the_undertaker" | "everybody_sit_down" | "crates_off_the_molly_b";
 
 function begin(room: Room, hand: readonly string[], difficulty: "hard" | "regular" = "hard", relics: readonly string[] = []): GameState {
   const deck = hand.map((card) => ({ card: card as never, upgraded: false }));
@@ -102,11 +102,39 @@ describe("Benny's Envelope on Hard", () => {
   });
 });
 
+describe("The Undertaker on Hard", () => {
+  const HAND = ["jab", "two_fingers", "shot_of_rye", "snoop"];
+  const at = (difficulty?: "regular"): GameState => begin("the_undertaker", HAND, difficulty);
+
+  it("hits you for a card that costs nothing, for one that costs nothing only now too, and for no other", () => {
+    expect([[...priced(at()).keys()], lost(at(), play(at(), "jab"))]).toEqual([["two_fingers", "shot_of_rye"], 0]);
+    // As it comes back when a step fills, or out of somebody's hands.
+    const free = at();
+    enc(free).piles.hand[0] = { ...enc(free).piles.hand[0]!, free: true };
+    for (const [s, card] of [[at(), "two_fingers"], [free, "jab"]] as const) {
+      expect(lost(s, play(s, card))).toBe(priced(s).get(card));
+      expect(lost(s, play(s, card))).toBeGreaterThan(0);
+    }
+  });
+
+  it("hits you for none you spend and for no favor", () => {
+    const s = at(), rye = view(s).hand.find((h) => (h.card as string) === "shot_of_rye")!.uid;
+    expect(lost(s, press(s, `play:${enc(s).rack![0]!.card}`).state)).toBe(0);
+    expect(lost(s, press(s, view(s).legal.find((l) => l.action.t === "endTurn" && l.action.payload.includes(`${rye}`))!.key).state)).toBe(0);
+  });
+
+  it("asks nothing on Regular", () => {
+    const s = at("regular");
+    expect([lost(s, play(s, "two_fingers")), priced(s).size]).toEqual([0, 0]);
+  });
+});
+
 // The promise that the page foretells what happens, over every card there is: what its mark says is what it costs you. One that
 // asks you something first may cost less by your answer, and never more.
 describe.each<[Room, (s: GameState) => void]>([
   ["union_hall_the_last_rally", (s) => { enc(s).turnState.played = 3; }],
   ["bennys_envelope", (s) => { enc(s).mech!["case"] = { shown: { turn: enc(s).turn, symbols: ["boot", "lens", "lips", "key", "book"] } }; }],
+  ["the_undertaker", () => undefined],
 ])("the price on a card in %s", (room, set) => {
   // The Umbrella gives its Block as the blow comes, and END TURN counts it.
   it.each([["no relic", []], ["the Umbrella", ["umbrella"]]] as const)("is what playing it takes, with %s", (_, relics) => {
@@ -152,9 +180,10 @@ describe("a sign that names a blow to come", () => {
     }, (s) => view(s).enemies.find((e) => (e.enemy as string) === "julian_voorhees")!.traits!.find((t) => t.n !== undefined)!.n!, (s) => view(s).legal.find((l) => l.action.t === "endTurn" && l.action.payload !== "")!.key],
     ["union_hall_the_last_rally", (s) => { enc(s).turnState.played = 3; exposed(s); }, signOf, (s) => keyOf(s, "jab")],
     ["bennys_envelope", (s) => { enc(s).mech!["case"] = { shown: { turn: enc(s).turn, symbols: ["boot"] } }; exposed(s); }, signOf, (s) => keyOf(s, "jab")],
+    ["the_undertaker", exposed, signOf, (s) => keyOf(s, "shot_of_rye")],
     ["crates_off_the_molly_b", (s) => { enc(s).mech!["case"] = "you"; exposed(s); }, signOf, ends],
   ])("says what lands, before your Block, in %s", (room, set, says, deed) => {
-    const s = begin(room, ["jab", "jab"]);
+    const s = begin(room, ["jab", "jab", "shot_of_rye"]);
     enc(s).player.block = 10;
     set(s);
     const lands = blowsOnYou(press(s, deed(s)).events);
