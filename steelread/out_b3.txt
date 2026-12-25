@@ -1,0 +1,30 @@
+bringing up nodes...
+bringing up nodes...
+
+....................F.                                                   [100%]
+=================================== FAILURES ===================================
+_ test_hard_guards_its_flagship_when_the_rest_of_the_turn_may_sink_it[Escort Frigate-4-Hunter-Killer] _
+[gw4] linux -- Python 3.12.3 ~/venv/bin/python
+
+first = 'Escort Frigate', hull = 4, gone = 'Hunter-Killer'
+
+    @pytest.mark.parametrize("first, hull, gone", [("Hunter-Killer", 8, ""), ("Escort Frigate", 4, "Hunter-Killer")])
+    def test_hard_guards_its_flagship_when_the_rest_of_the_turn_may_sink_it(first, hull, gone):
+        """At 8 hull it let a 4 and then a 1 through, with two dark boats beside it that could have taken them. A Drone nobody can guard against and
+        the other Flagship did the rest in the same turn (24)."""
+        s = laid(("carrier", "silent"), 7, MID, ((4, 1), (1, 2)), (("Hunter-Killer", "Escort Frigate", "Air Cover", "Fleet Carrier", "Crash Boat"), ("Night Hunter", "Nightfall", "Stalker")),
+                 ((), ("Cold Layer", "Black Sea Doctrine")), (0, "f0", MID, 8, "seen"), (0, "Hunter-Killer", SURFACE, 5, "seen spent" if gone else "seen"), (0, "Light Carrier", SURFACE, 5, "seen"),
+                 (0, "Escort Frigate", SURFACE, 5, "seen"), (0, "Drone", SURFACE, 1, "seen"), (1, "f1", DEEP, hull, "seen"), *[(1, "Diesel Whisper", MID, 3, "shape")] * 2)
+        s.cold = ((MID, 1),)
+        s.relight()
+        s.sides[0].shots = 1 if gone else 0
+        C.do(s, next(m for m in C.moves(s) if m.kind == "fire" and m.source.startswith(first) and m.targets == ("f1",)))
+>       assert all(Thinker(1, LEVELS["hard"].effort, random.Random(seed)).answer(s).kind == "guard" for seed in range(2))
+E       assert False
+E        +  where False = all(<generator object test_hard_guards_its_flagship_when_the_rest_of_the_turn_may_sink_it.<locals>.<genexpr> at 0x745934156f40>)
+
+tests/table/test_depths_bots.py:155: AssertionError
+=========================== short test summary info ============================
+FAILED tests/table/test_depths_bots.py::test_hard_guards_its_flagship_when_the_rest_of_the_turn_may_sink_it[Escort Frigate-4-Hunter-Killer]
+1 failed, 21 passed in 11.41s
+far: machine 1 has been given back, using 4

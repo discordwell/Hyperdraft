@@ -1,0 +1,9 @@
+GREEN drop src/engine/scp_core.py:405 f(self, c, place)
+GREEN arith src/table/games/scp.py:606 said = span(cards, "card", "cards") + (f" and {span(money, 'money', 'money')}" if money[-1] else "")
+GREEN cmp src/ai/scp/port.py:294 burn = f"{n} of {'your' if self.own else 'their'} cards {'burns' if n == 1 else 'burn'}"
+GREEN drop src/cards/scp/guards.py:313 s.draw(GUARDS, n)
+GREEN drop src/ai/scp/port.py:362 rng.shuffle(deck)
+GREEN bool src/table/games/scp.py:334 "actions": s.acts if s.seat == who and s.over is None else 0, "actions_each": C.ACTIONS[who],
+GREEN cmp src/table/games/scp.py:371 "lies": found, "lie_burns": worst(found), "lies_by": staked(s, here.heat, found) if found and run.place != OFFICE else [],
+GREEN not src/table/games/scp.py:587 if a["heat"] != b["heat"] and b["card"] is not None and not _unsure(b["heat"]):
+GREEN num src/ai/scp/port.py:234 return make(f"{name}: cells {t[0]} and {t[1]}", targets=tuple(card_id(s, s.cells[p].card, side) for p in t), **more)

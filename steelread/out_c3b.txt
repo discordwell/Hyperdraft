@@ -1,0 +1,30 @@
+bringing up nodes...
+bringing up nodes...
+
+...............................F..........................               [100%]
+=================================== FAILURES ===================================
+__ test_a_card_put_back_before_the_first_turn_is_not_named_to_the_other_side ___
+[gw4] linux -- Python 3.12.3 ~/venv/bin/python
+
+    def test_a_card_put_back_before_the_first_turn_is_not_named_to_the_other_side():
+        match = seat_two("clankers", 21)
+        while match.now.moves[0].kind != "back under":
+            assert match.act(moves_of(match)[0].id, match.mover) is None
+        move, reader = match.now.moves[0], next(s for s in match.seats if s != match.mover)
+        name = match.board(seat=match.mover)["cards"][move.source]["name"]
+        assert name in move.label and match.act(move.id, match.mover) is None
+>       assert match.seen[reader][-1].kind == "back under" and name not in match.seen[reader][-1].label
+E       AssertionError: assert ('back under' == 'back under'
+E         
+E           back under and 'Magenta Buzzer' not in 'Put Magenta...der the deck'
+E         
+E         'Magenta Buzzer' is contained here:
+E           Put Magenta Buzzer back under the deck
+E         ?     ++++++++++++++)
+
+tests/table/test_a_visiting_ai.py:67: AssertionError
+=========================== short test summary info ============================
+FAILED tests/table/test_a_visiting_ai.py::test_a_card_put_back_before_the_first_turn_is_not_named_to_the_other_side
+1 failed, 57 passed in 14.22s
+far: machine 1 has been given back, using 4
+far: three heavy things run on machine 4, yours waits for a place

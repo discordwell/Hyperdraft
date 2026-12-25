@@ -1,0 +1,52 @@
+bringing up nodes...
+bringing up nodes...
+
+.......................F...........F..                                   [100%]
+=================================== FAILURES ===================================
+_______ test_no_number_is_told_where_a_robot_they_build_attacks_at_once ________
+[gw0] linux -- Python 3.12.3 ~/venv/bin/python
+
+    def test_no_number_is_told_where_a_robot_they_build_attacks_at_once():
+        """The number said 5; a robot was built beside Quickforge Drudge, attacked at once, and the match was lost (24). Every card is laid over there."""
+        woke = 0
+        for c in C.catalog().values():
+            s = floor()
+            if c.kind == C.CHASSIS:
+                stand(s, 1, c.name)
+            elif c.kind in C.PARTS:
+                stand(s, 1, "Heavy Assembly", c.name)
+            elif c.kind == C.MACHINE:
+                s.seats[1].machines.append(piece(s, c.name))
+            elif c.kind == C.CORE:
+                s.seats[1].core = c
+            else:
+                continue
+            board = told(s)
+            C.do(s, ("end",)), nothing(s)
+            s.seats[1].compute = 10
+            C.do(s, ("build", give(s, 1, "Tinkerling"))), nothing(s)
+            attacks = ("send", s.seats[1].floor[-1].id) in C.moves(s)
+>           assert (board["foe"]["new_robots_attack_at_once_by"] == c.name) == attacks == ("nobody can tell" in GAME.tell(board)), c.name
+E           AssertionError: FORGE-Δ
+E           assert (None == 'FORGE-Δ') == True
+E            +  where 'FORGE-Δ' = Card(name='FORGE-Δ', kind='core', ai='forge', cost=0, power=0, body=0, mounts=0, size=1, text='From the third part on ...ick=False, rooted=False, on={'prices': <function skips.<locals>.run at 0x7a18a93ec360>}, acts=(), needs=None, lacks='').name
+
+tests/table/test_clankers_promises.py:171: AssertionError
+_______ test_a_robot_rests_the_turn_it_is_built_and_a_part_works_at_once _______
+[gw1] linux -- Python 3.12.3 ~/venv/bin/python
+
+    def test_a_robot_rests_the_turn_it_is_built_and_a_part_works_at_once():
+        s = floor()
+        old, new, gun = stand(s, 0, "Carbon-Steel Drudge"), give(s, 0, "Heavy Assembly"), give(s, 0, "Buzzsaw Arm")
+        C.do(s, ("build", new))
+        C.do(s, ("weld", gun, old.id))
+>       assert ("send", new) not in C.moves(s)
+E       AssertionError: assert ('send', 'c82') not in [('send', 'c81'), ('send', 'c82'), ('end',)]
+E        +  where [('send', 'c81'), ('send', 'c82'), ('end',)] = <function moves at 0x7356d08102c0>(<src.engine.clankers_core.State object at 0x7356d271fa00>)
+E        +    where <function moves at 0x7356d08102c0> = C.moves
+
+tests/table/test_clankers_rules.py:29: AssertionError
+=========================== short test summary info ============================
+FAILED tests/table/test_clankers_promises.py::test_no_number_is_told_where_a_robot_they_build_attacks_at_once
+FAILED tests/table/test_clankers_rules.py::test_a_robot_rests_the_turn_it_is_built_and_a_part_works_at_once
+2 failed, 36 passed in 2.96s

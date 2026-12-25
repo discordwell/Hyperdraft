@@ -1,0 +1,40 @@
+far: three heavy things run on machine 4, yours waits for a place
+
+ RUN  v2.1.9 ~/wt/clean-stone/frontend
+
+Browserslist: browsers data (caniuse-lite) is 11 months old. Please run:
+  npx update-browserslist-db@latest
+  Why you should do it regularly: https://github.com/browserslist/update-db#readme
+ ✓ src/table/games/yugioh/promises.test.tsx (25 tests) 317ms
+stderr | src/table/games/minecraft/promises.test.tsx > a monster that a torch keeps out lights that torch and no other, and no list of moves lies over the world
+⚠️ React Router Future Flag Warning: React Router will begin wrapping state updates in `React.startTransition` in v7. You can use the `v7_startTransition` future flag to opt-in early. For more information, see https://reactrouter.com/v6/upgrading/future#v7_starttransition.
+⚠️ React Router Future Flag Warning: Relative route resolution within Splat routes is changing in v7. You can use the `v7_relativeSplatPath` future flag to opt-in early. For more information, see https://reactrouter.com/v6/upgrading/future#v7_relativesplatpath.
+
+ ✓ src/table/games/minecraft/promises.test.tsx (18 tests) 10856ms
+   ✓ a monster that a torch keeps out lights that torch and no other, and no list of moves lies over the world 390ms
+   ✓ who struck last comes out of where it stood to the last page, once 1120ms
+   ✓ of two blows on a player the second number takes the place of the first 1081ms
+   ✓ position 8: whatever has corners is struck by a click on it, and whatever a click strikes has corners 2289ms
+   ✓ position 9: whatever has corners is struck by a click on it, and whatever a click strikes has corners 1630ms
+   ✓ position 20: whatever has corners is struck by a click on it, and whatever a click strikes has corners 1219ms
+   ✓ position 21: whatever has corners is struck by a click on it, and whatever a click strikes has corners 1892ms
+ ✓ src/table/games/minecraft/beats.test.ts (12 tests) 42ms
+ ✓ src/table/games/yugioh/beat.test.ts (9 tests) 11ms
+stderr | src/table/games/yugioh/drags.test.tsx > with a mouse > a monster that cannot strike any more is not laid into defence by being drawn at them (over): it says why, and turns on the plate
+⚠️ React Router Future Flag Warning: React Router will begin wrapping state updates in `React.startTransition` in v7. You can use the `v7_startTransition` future flag to opt-in early. For more information, see https://reactrouter.com/v6/upgrading/future#v7_starttransition.
+⚠️ React Router Future Flag Warning: Relative route resolution within Splat routes is changing in v7. You can use the `v7_relativeSplatPath` future flag to opt-in early. For more information, see https://reactrouter.com/v6/upgrading/future#v7_relativesplatpath.
+
+ ✓ src/table/games/yugioh/drags.test.tsx (22 tests) 5307ms
+   ✓ with a mouse > a monster that cannot strike any more is not laid into defence by being drawn at them (over): it says why, and turns on the plate 622ms
+   ✓ with a mouse > a card that would end the battle says so where it would come down, as long as one can still attack 1187ms
+   ✓ with a touch > a card that would end the battle says so where it would come down, as long as one can still attack 1133ms
+ ✓ src/table/games/minecraft/scene/places.test.ts (4 tests) 1273ms
+   ✓ on a desk nobody in a crowded lane is hidden by more than half, and nobody's numbers lie on another's 758ms
+   ✓ on a phone nobody in a crowded lane is hidden by more than half, and nobody's numbers lie on another's 491ms
+ ✓ src/table/games/minecraft/leaves.test.tsx (5 tests) 39ms
+
+ Test Files  7 passed (7)
+      Tests  95 passed (95)
+   Start at  03:37:25
+   Duration  30.32s (transform 4.21s, setup 1.10s, collect 6.23s, tests 17.85s, environment 2.23s, prepare 690ms)
+

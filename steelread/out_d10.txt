@@ -1,0 +1,139 @@
+bringing up nodes...
+bringing up nodes...
+
+................F............F......................F..                  [100%]
+=================================== FAILURES ===================================
+______________________ test_guarding_as_the_wiki_tells_it ______________________
+[gw4] linux -- Python 3.12.3 ~/venv/bin/python
+
+    def test_guarding_as_the_wiki_tells_it():
+        def attack(shooter: str = "Hammerhead", dark: bool = False) -> C.Sea:
+            s = sea({shooter: PERISCOPE}, {"Triton": DEEP, "Pressure Hull Veteran": MID, "Black Demon": CRUSH, "Shadow Vector": MID})
+            s.find(s.boats["Triton"])
+            s.boats["f1"].loaded = s.boats["Shadow Vector"].loaded = False
+            s.sides[1].sonar = C.CAP
+            C.do(s, Move("fire", shooter, ("Triton",), dark=dark))
+            return s
+    
+        s = attack()
+        assert {m.source for m in C.moves(s) if m.kind == "guard"} == {"Triton", "Pressure Hull Veteran"}
+        C.do(s, Move("guard", "Triton", ("Hammerhead",)))
+        assert s.boats["Triton"].damage == CARDS["Hammerhead"].power - 2 and s.shot is None
+        s = attack()
+        guard = s.boats["Pressure Hull Veteran"]
+        assert not s.seen(guard)
+        C.do(s, Move("guard", guard.id, ("Hammerhead",)))
+        assert (guard.damage, s.boats["Hammerhead"].damage) == (CARDS["Hammerhead"].power - 1, guard.card.power - 1)
+        assert s.seen(guard) and not guard.loaded and s.shot is None and C.to_move(s) == 0
+        s = attack("Stalker", dark=True)
+        assert {m.kind for m in C.moves(s)} == {"look", "let"}
+        C.do(s, Move("look", targets=("Stalker",)))
+        assert "guard" in {m.kind for m in C.moves(s)}
+        s = sea({"Old Campaigner": MID}, {"Bathyscaphe": MID})
+        s.boats["f0"].loaded = s.boats["f1"].loaded = False
+        for boat in ("Old Campaigner", "Bathyscaphe"):
+            s.find(s.boats[boat])
+        fired = s.copy()
+        had = s.sides[0].torpedoes = fired.sides[0].torpedoes = 0
+        C.do(fired, Move("fire", "Old Campaigner", ("Bathyscaphe",)))
+>       assert fired.sides[0].torpedoes == had + 1 and fired.shot is None, "it has no power to fire back with: nobody is asked"
+E       AssertionError: it has no power to fire back with: nobody is asked
+E       assert (1 == (0 + 1) and Shot(shooter='Old Campaigner', target='Bathyscaphe', power=3, homing=False, dark=False) is None)
+E        +  where 1 = <src.engine.depths_core.Side object at 0x7e85bcb3c7b0>.torpedoes
+E        +  and   Shot(shooter='Old Campaigner', target='Bathyscaphe', power=3, homing=False, dark=False) = <src.engine.depths_core.Sea object at 0x7e85b7e9ade0>.shot
+
+tests/table/test_depths_rules.py:172: AssertionError
+______ test_a_turn_stops_for_a_guard_only_where_one_changes_what_happens _______
+[gw0] linux -- Python 3.12.3 ~/venv/bin/python
+
+    def test_a_turn_stops_for_a_guard_only_where_one_changes_what_happens():
+        """Whoever was hit was asked for boats that change nothing by it (22). Of those that lie in a torpedo's way loaded, those are asked for with
+        which the match goes on differently; and whoever may guard has worn the shield before (24)."""
+        asked = 0
+        for seed in (1, 4, 6, 11):
+            for game, d in walk(seed, 90):
+                if game.sea.shot is not None:
+                    stands, boats = {m.source for m in C.moves(game.sea) if m.kind == "guard"}, board(game, d.seat)["cards"]
+                    assert all(boats[id_]["steps_in"] for id_ in stands)
+                    asked += len(stands)
+                for fire in (m for m in C.moves(game.sea) if m.kind == "fire"):
+                    s = game.sea.copy()
+                    shooter, target = s.boats[fire.source], s.boats[fire.targets[0]]
+                    if s.unanswered(shooter):
+                        continue
+                    s.boats["x"] = C.Boat("x", CARDS["Bathyscaphe"], target.side, shooter.depth)  # so that the shot always hangs
+                    s.sides[target.side].sonar = C.CAP
+                    C.do(s, fire)
+                    if s.winner is not None:
+                        continue
+                    low, high = sorted((shooter.depth, target.depth))
+                    for b in list(s.boats.values()):
+                        if b.side == target.side and b.loaded and b.card.kind == C.BOAT and not b.has("aircraft") and (low <= b.depth <= high or b.has("tether")):
+>                           assert (b in s.guards()) == (outcome(s, Move("guard", b.id, (shooter.id,)), b.id) != outcome(s, Move("let"), b.id)), (fire, b.id)
+E                           AssertionError: (Move(kind='fire', source='b3', targets=('f0',), depth=None, dark=False), 'f0')
+E                           assert (<src.engine.depths_core.Boat object at 0x7717b4da9ab0> in [<src.engine.depths_core.Boat object at 0x7717b4da9ab0>, <src.engine.depths_core.Boat object at 0x7717b4daa0e0>]) == (([('f0', 0, 3, 0, None), ('f1', 3, 2, 0, (True, True)), ('a4', 0, 0, 0, (False, True)), ('b3', 2, 1, 0, (True, False)), ('a1', 3, 0, 0, (False, True)), ('x', 2, 0, 0, (False, True))], [(1, 10, 3, 3), (3, 3, 6, 1)]) != ([('f0', 0, 3, 0, None), ('f1', 3, 2, 0, (True, True)), ('a4', 0, 0, 0, (False, True)), ('b3', 2, 1, 0, (True, False)), ('a1', 3, 0, 0, (False, True)), ('x', 2, 0, 0, (False, True))], [(1, 10, 3, 3), (3, 3, 6, 1)]))
+E                            +  where [<src.engine.depths_core.Boat object at 0x7717b4da9ab0>, <src.engine.depths_core.Boat object at 0x7717b4daa0e0>] = guards()
+E                            +    where guards = <src.engine.depths_core.Sea object at 0x7717b4de4220>.guards
+E                            +  and   ([('f0', 0, 3, 0, None), ('f1', 3, 2, 0, (True, True)), ('a4', 0, 0, 0, (False, True)), ('b3', 2, 1, 0, (True, False)), ('a1', 3, 0, 0, (False, True)), ('x', 2, 0, 0, (False, True))], [(1, 10, 3, 3), (3, 3, 6, 1)]) = outcome(<src.engine.depths_core.Sea object at 0x7717b4de4220>, Move(kind='guard', source='f0', targets=('b3',), depth=None, dark=False), 'f0')
+E                            +    where Move(kind='guard', source='f0', targets=('b3',), depth=None, dark=False) = Move('guard', 'f0', ('b3',))
+E                            +      where 'f0' = <src.engine.depths_core.Boat object at 0x7717b4da9ab0>.id
+E                            +    and   'f0' = <src.engine.depths_core.Boat object at 0x7717b4da9ab0>.id
+E                            +  and   ([('f0', 0, 3, 0, None), ('f1', 3, 2, 0, (True, True)), ('a4', 0, 0, 0, (False, True)), ('b3', 2, 1, 0, (True, False)), ('a1', 3, 0, 0, (False, True)), ('x', 2, 0, 0, (False, True))], [(1, 10, 3, 3), (3, 3, 6, 1)]) = outcome(<src.engine.depths_core.Sea object at 0x7717b4de4220>, Move(kind='let', source='', targets=(), depth=None, dark=False), 'f0')
+E                            +    where Move(kind='let', source='', targets=(), depth=None, dark=False) = Move('let')
+E                            +    and   'f0' = <src.engine.depths_core.Boat object at 0x7717b4da9ab0>.id
+
+tests/table/test_depths_promises.py:284: AssertionError
+________ test_every_number_before_a_move_is_what_the_move_then_does[4] _________
+[gw3] linux -- Python 3.12.3 ~/venv/bin/python
+
+seed = 4
+
+    @pytest.mark.parametrize("seed", [4, 5, 13])  # the four fleets, and a Black Sea Doctrine in each match
+    def test_every_number_before_a_move_is_what_the_move_then_does(seed):
+        """"12 to 12" stood over a Flagship that then lost 1 (24). What a shot leaves, unanswered and with each guard (22), what a look and a dive
+        cost, what is left when a card is paid, and what lies there and strikes by itself at the end of the turn."""
+        seen = {"damage": 0, "look": 0, "dive": 0, "price": 0, "hits": 0}
+        for n, (game, d) in enumerate(walk(seed, 200)):
+            side, s, page = int(d.seat[1]) - 1, game.sea, board(game, d.seat)
+            if n < 100:
+                for said, happens, how in all_answers(game, d.seat):
+                    assert said == happens, how
+            for move in C.moves(s) if s.shot is None else ():
+                then = s.copy()
+                then.events = []
+                C.do(then, move)
+                if then.shot is not None and then.winner is None:
+                    C.do(then, Move("let"))
+                gained = [sum(e[what] for e in then.events if e["kind"] == "charge" and e["side"] == side) for what in ("torpedoes", "sonar")]
+                paid = [s.sides[side].torpedoes - then.sides[side].torpedoes + gained[0], s.sides[side].sonar - then.sides[side].sonar + gained[1]]
+                cards, what = page["cards"], None
+                if move.kind == "fire":
+                    what, says = "damage", cards[move.source]["aims"][move.targets[0]]["damage"]
+                    did = sum(e["n"] for e in then.events if e["kind"] == "hurt" and e["target"] == move.targets[0] and "by" not in e)
+                elif move.kind in ("look", "dive"):
+                    what, did, says = move.kind, paid[1], cards[move.targets[0]]["look"] if move.kind == "look" else cards[move.source]["dive"]
+                elif move.kind in ("launch", "play"):
+                    what, did, says = "price", paid, cards[move.source]["price"]
+                elif move.kind == "end" and then.winner is None:
+                    orders = [cards[i] for i in page["you"]["standing"] if "hits" in cards[i].get("next", {})]
+                    for name in {o["name"] for o in orders}:
+                        what, says = "hits", sum(o["next"]["hits"] for o in orders if o["name"] == name)
+                        did = sum(e["n"] for e in then.events if e["kind"] == "hurt" and e["target"] == page["foe"]["flagship"] and e.get("by") == name)
+                if what:
+                    assert says == did, (move, what)
+                    seen[what] += 1
+>       assert all(seen.values()), seen
+E       AssertionError: {'damage': 356, 'look': 29, 'dive': 187, 'price': 389, ...}
+E       assert False
+E        +  where False = all(dict_values([356, 29, 187, 389, 0]))
+E        +    where dict_values([356, 29, 187, 389, 0]) = <built-in method values of dict object at 0x7364bbd39400>()
+E        +      where <built-in method values of dict object at 0x7364bbd39400> = {'damage': 356, 'look': 29, 'dive': 187, 'price': 389, ...}.values
+
+tests/table/test_depths_promises.py:166: AssertionError
+=========================== short test summary info ============================
+FAILED tests/table/test_depths_rules.py::test_guarding_as_the_wiki_tells_it
+FAILED tests/table/test_depths_promises.py::test_a_turn_stops_for_a_guard_only_where_one_changes_what_happens
+FAILED tests/table/test_depths_promises.py::test_every_number_before_a_move_is_what_the_move_then_does[4]
+3 failed, 52 passed in 6.02s
+far: machine 1 has been given back, using 4
+far: three heavy things run on machine 4, yours waits for a place

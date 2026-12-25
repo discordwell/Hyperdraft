@@ -1,0 +1,34 @@
+
+ RUN  v2.1.9 ~/wt/clean-steel-read/frontend
+
+ ❯ src/table/games/depths/promises.test.tsx (31 tests | 1 failed) 1712ms
+   × a torpedo never stands or goes back, however long they think, and goes the same way until they have answered 7ms
+     → expected 0 to be greater than 0
+
+ Test Files  1 failed (1)
+      Tests  1 failed | 30 passed (31)
+   Start at  03:41:43
+   Duration  4.74s (transform 1.76s, setup 137ms, collect 2.14s, tests 1.71s, environment 209ms, prepare 78ms)
+
+far: machine 1 has been given back, using 4
+Browserslist: browsers data (caniuse-lite) is 11 months old. Please run:
+  npx update-browserslist-db@latest
+  Why you should do it regularly: https://github.com/browserslist/update-db#readme
+stderr | src/table/games/depths/promises.test.tsx > a boat let go at a depth it can go to goes there, wherever across the screen: 60
+⚠️ React Router Future Flag Warning: React Router will begin wrapping state updates in `React.startTransition` in v7. You can use the `v7_startTransition` future flag to opt-in early. For more information, see https://reactrouter.com/v6/upgrading/future#v7_starttransition.
+⚠️ React Router Future Flag Warning: Relative route resolution within Splat routes is changing in v7. You can use the `v7_relativeSplatPath` future flag to opt-in early. For more information, see https://reactrouter.com/v6/upgrading/future#v7_relativesplatpath.
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  src/table/games/depths/promises.test.tsx > a torpedo never stands or goes back, however long they think, and goes the same way until they have answered
+AssertionError: expected 0 to be greater than 0
+ ❯ src/table/games/depths/promises.test.tsx:441:67
+    439|     const way = goes(answer, dur, long);
+    440|     expect([way[0], way[way.length - 1]]).toEqual([0, expect.closeTo(1…
+    441|     expect(Math.min(...way.slice(1).map((at, i) => at - way[i]))).toBe…
+       |                                                                   ^
+    442|   }
+    443|   expect(goes(0.45, 0.45).slice(0, 45)).toEqual(goes(2, 0.55).slice(0,…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+

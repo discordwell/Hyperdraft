@@ -1,0 +1,174 @@
+bringing up nodes...
+bringing up nodes...
+
+F....F...FF.F.........                                                   [100%]
+=================================== FAILURES ===================================
+______________________ test_a_win_that_is_there_is_taken _______________________
+[gw2] linux -- Python 3.12.3 ~/venv/bin/python
+
+    def test_a_win_that_is_there_is_taken():
+        """Hard did not look at a Flagship with 2 hull, go down to it and fire twice; Regular's Wolfpack held a volley and lost (22). Among a
+        guest's lines a sure win stood with some of a hundred: it is told first, and alone."""
+        hard = laid(("wolfpack", "silent"), 13, MID, ((3, 3), (0, 0)), (("Wolf Admiral", "Long Hunter"), ("Phantom", "Magnetic Mine")), (("Wolfpack Doctrine",), ("Cold Layer",)),
+                    (0, "f0", MID, 15, "seen"), (0, "Wolf Cub", MID, 1, "dark"), (1, "f1", DEEP, 2, "dark"), (1, "Night Hunter", MID, 3, "dark spent"),
+                    (1, "Jammer Boat", DEEP, 4, "dark spent"), (1, "Phantom", DEEP, 4, "shape spent"), (1, "Listening Post", DEEP, 3, "shape"))
+        hard.cold = ((MID, 1),)
+        hard.relight()
+        regular = laid(("wolfpack", "deep"), 5, SURFACE, ((3, 5), (0, 1)), (("Quick Reload", "Saturation Strike", "The Ace", "Long Hunter", "Wolf Admiral"), ("Charge Pattern", "Emergency Blow", "Dive Order")),
+                       ((), ("Crush-Depth Doctrine", "Twin Screws")), (0, "f0", PERISCOPE, 19, "seen"), (0, "Old Campaigner", PERISCOPE, 1, "seen"),
+                       (1, "f1", MID, 20, "seen spent"), (1, "Deep Lurker", MID, 3, "shape"))
+        for level, s in (("hard", hard), ("regular", regular)):
+            assert all(turn_of(level, s, seed)[0].winner == 0 for seed in range(2)), level
+    
+        match = match_of("silent", "wolfpack")
+        s = match.game.sea
+        s.sides[0].hand.append(Held("a90", CARDS["Heavy Torpedo"]))
+        s.sides[0].torpedoes = s.sides[0].sonar = 9
+        s.boats["f1"].damage, s.boats["f1"].depth = s.boats["f1"].card.hull - 5, s.boats["f0"].depth
+        for name, id_ in (("Hammerhead", "b90"), ("Long Hunter", "b91")):
+            s.put(1, CARDS[name], s.boats["f0"].depth, id_)
+        s.boats["f1"].found = s.boats["f1"].known = True
+        chair = guest_at(again(match))
+        first, *others = best(GAME, match.game, chair.seat, chair.deck, 1.0, 1)
+>       assert first.sure and not others and first.line[0].id == "play:a90:f1"
+E       AssertionError: assert (True and not [] and 'look:b90' == 'play:a90:f1'
+E        +  where True = Weighed(line=(Action(id='look:b90', label='Look at contact 1 at Mid (2 Sonar)', kind='look', source=None, targets=('b9...True, attackers=(), blocks=()),), tries=0, won=0.0, squares=0.0, sure=True, ahead=0.0, looked=0, struck=0, unsure=None).sure
+E         
+E         - play:a90:f1
+E         + look:b90)
+
+tests/table/test_depths_bots.py:68: AssertionError
+___________ test_hard_does_not_leave_its_flagship_to_what_it_can_see ___________
+[gw4] linux -- Python 3.12.3 ~/venv/bin/python
+
+    def test_hard_does_not_leave_its_flagship_to_what_it_can_see():
+        """Umbra fires from the dark for 2 and Black Sea Doctrine does the rest, unless one dark boat fewer is left. Hard ended its turn at once (22)."""
+        s = laid(("carrier", "silent"), 17, PERISCOPE, ((7, 2), (0, 6)), (("Light Carrier", "Hunter-Killer"), ("Phantom", "Magnetic Mine")), (("Air Cover",), ("Black Sea Doctrine", "Cold Layer")),
+                 (0, "f0", PERISCOPE, 3, "seen"), (0, "Escort Frigate", SURFACE, 1, "seen"), (0, "Fleet Carrier", SURFACE, 7, "dark"), *[(0, "Drone", SURFACE, 1, "seen")] * 3,
+                 (0, "Fleet Admiral", SURFACE, 7, "dark"), (1, "f1", MID, 22, "dark spent"), (1, "Diesel Whisper", DEEP, 3, "shape"))
+        s.cold = ((MID, 1),)
+        assert doomed(s, 5000), "to end the turn at once is to lose"
+>       assert not any(doomed(turn_of("hard", s, seed)[1], 5000) for seed in range(2))
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/table/test_depths_bots.py:141: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/table/test_depths_bots.py:141: in <genexpr>
+    assert not any(doomed(turn_of("hard", s, seed)[1], 5000) for seed in range(2))
+                          ^^^^^^^^^^^^^^^^^^^^^^^^
+tests/table/test_depths_bots.py:30: in turn_of
+    chosen = bot.decide(DepthsGame(s), PORT.decision(DepthsGame(s)), PORT)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src/ai/depths/bot.py:49: in decide
+    self.plan = self._turn(sea)
+                ^^^^^^^^^^^^^^^
+src/ai/depths/bot.py:59: in _turn
+    return [sure] if sure is not None else self.thinker.turn(sea, late, last)
+                                           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src/ai/depths/think.py:190: in turn
+    return self.lines(sea, 1, late, last)[0]
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src/ai/depths/think.py:225: in lines
+    found = self._tried(sea, found[:self.effort.lines], late) + found[self.effort.lines:]
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src/ai/depths/think.py:256: in _tried
+    sums[i] += carry_on(after, self.seat, self.effort.ahead) * (1 - TIRED * len(found[i])) - bared
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src/ai/depths/think.py:427: in carry_on
+    do(sea, quick_move(sea))
+            ^^^^^^^^^^^^^^^
+src/ai/depths/think.py:411: in quick_move
+    now, best = value(sea, me) + EAGER, None
+                ^^^^^^^^^^^^^^
+src/ai/depths/think.py:54: in value
+    do(sea, END)
+src/engine/depths_core.py:678: in do
+    sea._end()
+src/engine/depths_core.py:504: in _end
+    self._each("end", self.active)
+src/engine/depths_core.py:497: in _each
+    self.happen(moment, boat)
+src/engine/depths_core.py:345: in happen
+    effect(self, boat, *more)
+src/engine/faults.py:175: in run
+    skip(name(*args, **facts) if callable(name) else name, "effect", getattr(game, "turn", 0))
+src/engine/faults.py:170: in run
+    return fn(*args, **facts)
+           ^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+sea = <src.engine.depths_core.Sea object at 0x71c8f0c5ea20>
+me = <src.engine.depths_core.Boat object at 0x71c8f0cc4160>
+
+>   on={"end": lambda sea, me: sea.hurt(sea.flagship(1 - me), _dark(sea, me), "Black Sea Doctrine")})
+                                                     ^^^^^^
+E   TypeError: unsupported operand type(s) for -: 'int' and 'Boat'
+
+src/cards/depths/fleets/cards.py:199: TypeError
+____________ test_a_dark_shape_is_never_dealt_as_what_it_cannot_be _____________
+[gw0] linux -- Python 3.12.3 ~/venv/bin/python
+
+    def test_a_dark_shape_is_never_dealt_as_what_it_cannot_be():
+        """Bots and a guest's lines reckoned with a boat that had shown it was another: by its price, its damage, its shot, its way (22)."""
+        s = sea({}, {"Bathyscaphe": DEEP, "Pressure Probe": DEEP, "Deep Lurker": MID, "Salvage Diver": MID})
+        s.boats["Deep Lurker"].damage = 1
+        for boat in s.boats.values():
+            boat.known = boat.is_flag
+        s.sides[1].library, s.sides[1].hand = [], []
+        for seed in range(20):
+            world = s.copy()
+            redeal(world, 0, random.Random(seed))
+>           assert [world.boats[i].card.name for i in ("Bathyscaphe", "Pressure Probe")] == ["Bathyscaphe", "Pressure Probe"]
+E           AssertionError: assert ['Salvage Div...'Deep Lurker'] == ['Bathyscaphe...essure Probe']
+E             
+E             At index 0 diff: 'Salvage Diver' != 'Bathyscaphe'
+E             Use -v to get more diff
+
+tests/table/test_depths_bots.py:224: AssertionError
+___________________ test_a_guest_is_told_what_a_shape_may_be ___________________
+[gw0] linux -- Python 3.12.3 ~/venv/bin/python
+
+    def test_a_guest_is_told_what_a_shape_may_be():
+        """Three deals agreed that a shape for 2 Torpedoes is a 2/3 boat, and an AI read that as a fact; the odds were read off one deal, which left
+        its guess at the shape out of the list: "x3" became "x1" (22)."""
+        match = match_of("wolfpack", "silent", seed=10000)
+        s = match.game.sea
+        s.put(1, CARDS["Snorkel Boat"], MID, "b90")
+        s.sides[0].sonar = 9
+        said = guest_at(again(match)).attempt(["look:b90", "fire:f0:b90"])
+>       assert "their ?: it is ?/" in said and "Snorkel" not in said and "; fire:f0:b90" in said, said
+E       AssertionError: Would happen (what depends on hidden cards reads ?) after Look at contact 1 at Mid (2 Sonar); fire:f0:b90:
+E         - you: Sonar 9 -> 7
+E         - they: cards in hand 5 -> ?
+E         - [f0] your Flagship Fenris: seen, torpedo spent
+E         - [b90] their Contact 1: may be gone
+E       assert ('their ?: it is ?/' in 'Would happen (what depends on hidden cards reads ?) after Look at contact 1 at Mid (2 Sonar); fire:f0:b90:\n- you: So...\n- they: cards in hand 5 -> ?\n- [f0] your Flagship Fenris: seen, torpedo spent\n- [b90] their Contact 1: may be gone')
+
+tests/table/test_depths_bots.py:270: AssertionError
+___________________ test_a_line_is_judged_after_their_answer ___________________
+[gw0] linux -- Python 3.12.3 ~/venv/bin/python
+
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x711f814ec050>
+
+    def test_a_line_is_judged_after_their_answer(monkeypatch):
+        """A turn of shots was weighed as its first one (22); a line that stopped at a look was judged before the enemy's blow, the others after it;
+        and the quick player that plays lines on fires the Wolf Admiral and does not see that Quick Reload fires it again."""
+        monkeypatch.setattr(thinking, "time", SimpleNamespace(monotonic=time.process_time))  # its second, however crowded the machine
+        s = sea({}, {"Hammerhead": MID, "Stalker": DEEP, "Triton": MID}, torpedoes=0, sonar=1)
+        s.boats["f0"].damage = s.boats["f0"].card.hull - 1
+        for i in ("f0", "f1", "Hammerhead", "Triton"):
+            s.boats[i].found = s.boats[i].known = True
+>       assert [GAME.try_line(DepthsGame(s), "p1", picked(s, id_), 1) for id_ in ("look:Stalker", "end")] == [0, 0]
+E       assert [7.16791654749771e-05, 0.0] == [0, 0]
+E         
+E         At index 0 diff: 7.16791654749771e-05 != 0
+E         Use -v to get more diff
+
+tests/table/test_depths_bots.py:307: AssertionError
+=========================== short test summary info ============================
+FAILED tests/table/test_depths_bots.py::test_a_win_that_is_there_is_taken - A...
+FAILED tests/table/test_depths_bots.py::test_hard_does_not_leave_its_flagship_to_what_it_can_see
+FAILED tests/table/test_depths_bots.py::test_a_dark_shape_is_never_dealt_as_what_it_cannot_be
+FAILED tests/table/test_depths_bots.py::test_a_guest_is_told_what_a_shape_may_be
+FAILED tests/table/test_depths_bots.py::test_a_line_is_judged_after_their_answer
+5 failed, 17 passed in 12.50s

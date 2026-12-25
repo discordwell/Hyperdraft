@@ -1,0 +1,23 @@
+bringing up nodes...
+bringing up nodes...
+
+...................F...................................                  [100%]
+=================================== FAILURES ===================================
+______________________ test_who_can_guard_and_who_cannot _______________________
+[gw2] linux -- Python 3.12.3 ~/venv/bin/python
+
+    def test_who_can_guard_and_who_cannot():
+        s = ready({"Hammerhead": MID}, {"Triton": MID, "Stalker": MID}, ("Saturation Strike",), seen=("Triton",), quiet=False)
+        assert fire(order(s, "Saturation Strike"), "Hammerhead", "Triton").shot is None
+        play(play(s, END), END)
+>       assert guards(fire(s, "Hammerhead", "Triton")), "it said \"this turn\" (22)"
+E       AssertionError: it said "this turn" (22)
+E       assert set()
+E        +  where set() = guards(<src.engine.depths_core.Sea object at 0x7bdb0cbab560>)
+E        +    where <src.engine.depths_core.Sea object at 0x7bdb0cbab560> = fire(<src.engine.depths_core.Sea object at 0x7bdb0cbab560>, 'Hammerhead', 'Triton')
+
+tests/table/test_depths_cards.py:175: AssertionError
+=========================== short test summary info ============================
+FAILED tests/table/test_depths_cards.py::test_who_can_guard_and_who_cannot - ...
+1 failed, 54 passed in 3.15s
+far: machine 1 has been given back, using 4

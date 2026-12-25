@@ -1,0 +1,6 @@
+0
+  53414 npm exec vite --host 127.0.0.1 --port 8792 --strictPort
+  53414 sh -c 'vite' --host 127.0.0.1 --port 8792 --strictPort
+  53414 node ~/wt/pokemon/frontend/node_modules/.bin/vite --host 127.0.0.1 --port 8792 --strictPort
+RELEASE is there
+03:46:19

@@ -1,0 +1,58 @@
+bringing up nodes...
+bringing up nodes...
+
+.............F.......F.................................                  [100%]
+=================================== FAILURES ===================================
+_______________________ test_a_turn_as_the_wiki_tells_it _______________________
+[gw1] linux -- Python 3.12.3 ~/venv/bin/python
+
+    def test_a_turn_as_the_wiki_tells_it():
+        s = sea({"Hammerhead": MID}, torpedoes=0, sonar=0)
+        me = s.sides[0]
+        s.boats["Hammerhead"].loaded = False
+        held, deck = len(me.hand), len(me.library)
+        C.do(s, END), C.do(s, END)
+        assert (me.torpedoes, me.sonar, len(me.hand)) == (C.TORPEDOES, C.SONAR, held + 1) and s.boats["Hammerhead"].loaded
+        for _ in range(12):
+            C.do(s, END), C.do(s, END)
+        assert (me.torpedoes, me.sonar, len(me.hand)) == (C.CAP, C.CAP, C.HAND_FULL)
+        assert len(me.library) == deck - C.HAND_FULL, "a full hand draws nothing"
+        me.library.clear()
+        me.hand.pop()
+        C.do(s, END), C.do(s, END)
+>       assert len(me.hand) == C.HAND_FULL - 1 and s.winner is None
+E       AssertionError: assert (9 == (10 - 1) and 1 is None)
+E        +  where 9 = len([Held(id='a6', card=Card(name='Wolf Cub', kind='boat', torpedoes=1, sonar=0, power=1, hull=2, top=0, floor=3, keys=fro...at 0x7b3c184f6de0>}, aura=None, worth=0.0, art='card/depths/submarine_fleet/scuba_saboteur.png', n=0, idle=None)), ...])
+E        +    where [Held(id='a6', card=Card(name='Wolf Cub', kind='boat', torpedoes=1, sonar=0, power=1, hull=2, top=0, floor=3, keys=fro...at 0x7b3c184f6de0>}, aura=None, worth=0.0, art='card/depths/submarine_fleet/scuba_saboteur.png', n=0, idle=None)), ...] = <src.engine.depths_core.Side object at 0x7b3c186e0970>.hand
+E        +  and   10 = C.HAND_FULL
+E        +  and   1 = <src.engine.depths_core.Sea object at 0x7b3c139a3060>.winner
+
+tests/table/test_depths_rules.py:82: AssertionError
+________________________ test_undo_says_what_was_shown _________________________
+[gw1] linux -- Python 3.12.3 ~/venv/bin/python
+
+    def test_undo_says_what_was_shown():
+        """And it works when nothing was: neither a mine nor a decoy hears a boat come (24)."""
+        def beside(theirs: str, others: tuple[str, ...], move: str) -> str | None:
+            match = match_of("wolfpack", "silent")
+            s = match.game.sea
+            s.put(0, CARDS["Hammerhead"], PERISCOPE, "a90").fresh = False
+            s.put(1, CARDS[theirs], MID, "b90")
+            s.sides[1].library, s.sides[1].hand, s.sides[0].sonar = [Held(f"b8{n}", CARDS[name]) for n, name in enumerate(others)], [], 9
+            assert again(match).act(move) is None
+            return match.undo()
+    
+        assert beside("Magnetic Mine", ("Rubber Decoy",), "dive:a90") is None
+        assert beside("Bathyscaphe", ("Listening Post",), "dive:a90") == "You have seen that no Listening Post lies there"
+        for theirs, others, move in (("Listening Post", ("Bathyscaphe",), "dive:a90"), ("Rubber Decoy", (), "look:b90")):
+>           assert beside(theirs, others, move) == "You have seen what lay there in the dark"
+E           AssertionError: assert 'The match is over' == 'You have see...e in the dark'
+E             
+E             - You have seen what lay there in the dark
+E             + The match is over
+
+tests/table/test_depths_promises.py:88: AssertionError
+=========================== short test summary info ============================
+FAILED tests/table/test_depths_rules.py::test_a_turn_as_the_wiki_tells_it - A...
+FAILED tests/table/test_depths_promises.py::test_undo_says_what_was_shown - A...
+2 failed, 53 passed in 5.12s

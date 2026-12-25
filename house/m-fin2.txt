@@ -1,0 +1,31 @@
+GREEN drop src/engine/finance_core.py:1082 f.cash(me, -move[2])
+GREEN cmp src/engine/finance_core.py:410 if n > 0:
+GREEN cmp src/engine/finance_core.py:313 return self.day + (self.turn > 0 and seat != self.active and self.active != self.first)
+GREEN bool src/ai/finance/port.py:150 return Result(why is None, why or "", tuple(e["what"] for e in game.log) if why is None else ())
+GREEN drop src/table/games/finance.py:251 lines.append("  Discard: " + (", ".join(called(c) for c in listed(s["discard"])) or "?"))
+GREEN cmp src/engine/finance_core.py:846 still = [[(f.rate(seat, day), 0, False) if day >= f.bill_day(seat) else None for day in range(f.day, f.day + days)] for seat in (0, 1)]
+GREEN cmp src/table/games/finance.py:126 "dies_at_end_of_turn": C.ONE_DAY in p.words,
+GREEN num src/ai/finance/port.py:59 out[cid] = card.name + (f" {n}" if n > 1 else "")
+GREEN cmp src/engine/finance_core.py:652 f.extra = [(n, until) for n, until in f.extra if until > f.turn]
+GREEN num src/engine/finance_core.py:847 return still[0], still[1]
+GREEN bool src/engine/finance_core.py:595 if card.springs != moment or self.winner is not None:
+GREEN bool src/engine/finance_core.py:1114 if not f.sent or f.fought:
+GREEN arith src/ai/finance/port.py:167 for cid, card in cards + (list(game.ask.options) if game.ask is not None and s is game.seats[0] else []):
+GREEN drop src/cards/finance/floor.py:584 f.settle()
+GREEN arith src/ai/finance/port.py:165 cards = s.hand + s.library + s.discard + [(p.id, p.card) for p in s.floor + s.fixtures + s.hidden]
+GREEN bool src/table/games/finance.py:258 if isinstance(end, dict) and "die" in end:
+GREEN not src/cards/finance/floor.py:377 aimless=lambda f, seat: NOBODY["mine"] if not f.seats[seat].floor else "There is no Cash in it yet",
+GREEN num src/ai/finance/port.py:54 out[cid] = card.name + (f" {n}" if n > 1 else "")
+GREEN cmp src/table/games/finance.py:43 cards = [{"name": name, "n": n} for name, n in takes.items() if name not in C.TAKERS and (n < 0) == gives]
+GREEN drop src/engine/finance_core.py:1189 card.play(f, p, aims)
+GREEN cmp src/ai/finance/port.py:112 return words[0] if len(words) == 1 else ", ".join(words[:-1]) + " and " + words[-1]
+GREEN arith src/table/games/finance.py:256 lines.append("Attacking: " + ", ".join(called(c) for c in listed(attack["line"])) + "." + "".join(
+GREEN num src/table/games/finance.py:88 return {"swap": "Keeps a card after all" if move[-1] in game.sent else "Swaps a card", "pick": "Takes a card"}.get(move[0]) or label(game, seat, move, names(game, seat, h
+GREEN cmp src/table/games/finance.py:88 return {"swap": "Keeps a card after all" if move[-1] in game.sent else "Swaps a card", "pick": "Takes a card"}.get(move[0]) or label(game, seat, move, names(game, seat, h
+GREEN arith src/ai/finance/port.py:53 seen[card.name] = n = seen.get(card.name, 0) + 1
+GREEN num src/ai/finance/port.py:58 seen[card.name] = n = seen.get(card.name, 0) + 1
+GREEN num src/ai/finance/port.py:112 return words[0] if len(words) == 1 else ", ".join(words[:-1]) + " and " + words[-1]
+GREEN drop src/engine/finance_core.py:723 f.tell("attack", ids=list(f.sent))
+GREEN drop src/engine/finance_core.py:1098 f.tell("use", id=p.id)
+GREEN cmp src/engine/finance_core.py:1013 if card.kind == HIDDEN:
+finance red 50 green 30

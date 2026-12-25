@@ -1,0 +1,57 @@
+........................................................................ [ 20%]
+........................................................................ [ 41%]
+........................................................................ [ 62%]
+........................................................................ [ 83%]
+..........................................................               [100%]
+============================= slowest 60 durations =============================
+5.66s call     tests/table/test_minecraft_bots.py::test_hard_looks_for_their_win_until_it_knows
+4.09s call     tests/table/test_minecraft_bots.py::test_hard_keeps_a_card_that_destroys_for_something_worth_it
+1.89s call     tests/table/test_yugioh_bots.py::test_hard_does_not_end_its_turn_dead_to_what_lies_open
+1.88s call     tests/table/test_minecraft_bots.py::test_it_copies_only_what_is_better[hard-Lost Soul-Skinwalker]
+1.65s call     tests/table/test_yugioh_bots.py::test_hard_lays_down_what_only_loses_life_standing
+1.63s call     tests/table/test_minecraft_bots.py::test_a_creeper_beside_the_player_does_not_wait[hard]
+1.62s call     tests/table/test_yugioh_bots.py::test_the_lines_for_a_guest_leave_no_win_open_offer_one_thing_and_draw_first
+1.58s call     tests/table/test_minecraft_bots.py::test_hard_lives_when_it_can[one health left]
+1.25s call     tests/table/test_yugioh_bots.py::test_hard_does_not_end_its_turn_with_a_weak_monster_before_a_king
+1.17s call     tests/table/test_minecraft_promises.py::test_whoever_changes_a_players_health_is_named
+1.01s call     tests/table/test_minecraft_promises.py::test_whatever_stands_against_you_is_struck_or_says_truly_why_not
+0.81s call     tests/table/test_yugioh_bots.py::test_hard_keeps_a_monster_between_itself_and_the_blow_even_when_it_is_losing
+0.79s call     tests/table/test_yugioh_promises.py::test_nothing_a_side_reads_hangs_on_what_is_hidden
+0.64s call     tests/table/test_minecraft_bots.py::test_hard_does_not_end_its_turn_dead_to_what_lies_open
+0.59s call     tests/table/test_yugioh_bots.py::test_hard_turns_nothing_up_only_to_be_struck[serpent_before_two_warriors-Sinister Serpent]
+0.54s call     tests/table/test_yugioh_bots.py::test_hard_does_not_throw_its_monster_away_to_end_the_turn_sooner
+0.45s call     tests/table/test_yugioh_bots.py::test_hard_turns_nothing_up_only_to_be_struck[kuriboh_before_nobody-Kuriboh]
+0.43s call     tests/table/test_minecraft_bots.py::test_hard_plays_its_turn_to_the_end_when_its_time_is_gone[builder-28]
+0.43s call     tests/table/test_minecraft_bots.py::test_help_for_a_guest_ends_with_its_time_when_a_card_to_come_would_win
+0.38s call     tests/table/test_minecraft_bots.py::test_hard_plays_its_turn_to_the_end_when_its_time_is_gone[raider-31]
+0.29s call     tests/table/test_yugioh_bots.py::test_messenger_of_peace_is_paid_for_or_let_go[hard]
+0.28s call     tests/table/test_yugioh_bots.py::test_a_sheep_that_was_stood_up_lies_down_before_a_king
+0.25s call     tests/table/test_yugioh_bots.py::test_a_line_leaves_out_what_the_table_answers_by_itself
+0.22s call     tests/table/test_minecraft_bots.py::test_hard_lives_when_it_can[a Creeper inside]
+0.22s call     tests/table/test_minecraft_promises.py::test_skinwalker_may_stay_what_it_is
+0.18s call     tests/table/test_yugioh_bots.py::test_messenger_of_peace_is_paid_for_or_let_go[regular]
+0.16s call     tests/table/test_yugioh_bots.py::test_the_computer_never_clears_away_only_its_own_cards[hard]
+0.12s call     tests/table/test_yugioh_bots.py::test_the_search_for_a_win_stops_when_its_moves_or_the_seconds_are_used_up
+0.05s call     tests/table/test_yugioh_bots.py::test_hard_takes_a_win_that_needs_a_small_monster_to_clear_the_way[scene1-known1]
+0.02s call     tests/table/test_minecraft_rules.py::test_any_moves_play_a_match_and_a_copy_is_a_match_of_its_own[miner]
+0.02s call     tests/table/test_minecraft_rules.py::test_what_hangs_on_a_turn_is_told_without_a_word_of_the_day
+0.02s call     tests/table/test_yugioh_rules.py::test_the_signs_as_the_wiki_tells_it
+0.02s call     tests/table/test_minecraft_rules.py::test_the_signs_as_the_wiki_tells_it
+0.01s call     tests/table/test_minecraft_rules.py::test_any_moves_play_a_match_and_a_copy_is_a_match_of_its_own[compleated]
+0.01s call     tests/table/test_minecraft_bots.py::test_it_copies_only_what_is_better[regular-Lost Soul-Skinwalker]
+0.01s call     tests/table/test_minecraft_bots.py::test_it_copies_only_what_is_better[regular-Iron Golem-Iron Golem]
+0.01s call     tests/table/test_yugioh_bots.py::test_a_guests_line_goes_on_when_they_let_it_happen_and_waits_when_something_was_seen
+0.01s call     tests/table/test_minecraft_bots.py::test_it_opens_a_guarded_lane_with_its_lost_soul
+0.01s call     tests/table/test_minecraft_rules.py::test_any_moves_play_a_match_and_a_copy_is_a_match_of_its_own[horrors]
+0.01s call     tests/table/test_yugioh_promises.py::test_nobody_is_asked_where_every_answer_comes_to_the_same
+0.01s call     tests/table/test_minecraft_rules.py::test_any_moves_play_a_match_and_a_copy_is_a_match_of_its_own[builder]
+0.01s call     tests/table/test_minecraft_promises.py::test_a_strike_that_shows_a_card_of_theirs_cannot_be_taken_back[False]
+0.01s call     tests/table/test_minecraft_bots.py::test_hard_takes_a_win_that_lies_on_the_table
+0.01s call     tests/table/test_minecraft_rules.py::test_any_moves_play_a_match_and_a_copy_is_a_match_of_its_own[raider]
+0.01s call     tests/table/test_yugioh_promises.py::test_a_question_that_stays_away_tells_nothing_that_is_hidden
+0.01s call     tests/table/test_minecraft_promises.py::test_who_may_not_come_or_mine_there_says_why
+0.01s call     tests/table/test_minecraft_promises.py::test_a_strike_that_shows_a_card_of_theirs_cannot_be_taken_back[True]
+0.01s call     tests/table/test_minecraft_promises.py::test_a_card_of_theirs_speaks_to_whoever_reads_it
+
+(12 durations < 0.005s hidden.  Use -vv to show these durations.)
+346 passed in 31.57s

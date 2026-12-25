@@ -1,0 +1,7 @@
+landed 5defefd7d1e801a3ab8ce1f6a9cc6787ad003f0f
+on-cards-main
+goes into main without a join by hand
+kindling {'id': '049f8eee7bb14359', 'made': 4, 'slowest_s': 0.3, 'last': 20, 'turn': 'you', 'over': None, 'http': None, 
+1257
+put up 03:30
+waits for: Forge gets a robot out sooner

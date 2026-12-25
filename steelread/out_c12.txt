@@ -1,0 +1,33 @@
+bringing up nodes...
+bringing up nodes...
+
+..........F.....                                                         [100%]
+=================================== FAILURES ===================================
+_____________ test_a_win_that_no_block_can_stop_is_taken_and_told ______________
+[gw0] linux -- Python 3.12.3 ~/venv/bin/python
+
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x70cb49cc6f60>
+
+    def test_a_win_that_no_block_can_stop_is_taken_and_told(monkeypatch):
+        """Hard spent this turn on a machine and an attack that left the workshop standing; for a guest, the line that wins read "WINS 0%" (22)."""
+        for seed in range(2):
+            s, bot = mirth_wins(), Bot("p1", HARD, random.Random(seed))
+            while C.to_move(s) == (0, "main"):
+                C.do(s, bot.move(s))
+            assert s.phase == "block"
+            for block in [None, *(m for m in C.moves(s) if m[0] == "block")]:
+                met = C.clone(s)
+                if block:
+                    C.do(met, block)
+                C.do(met, ("hold",))
+                assert met.winner == 0
+        match, chair = seated(mirth_wins(), "mirth", "forge")
+        monkeypatch.setattr(thinking, "time", SimpleNamespace(monotonic=time.process_time))  # its seconds, however crowded the machine
+        said = thinking.think(chair, 2.0)
+>       assert "1. WINS THIS TURN whatever they hold or answer" in said and "\n2." not in said
+E       AssertionError: assert ('1. WINS THIS TURN whatever they hold or answer' in 'Lines weighed for you, best first:\n1. WINS 30% of 5 (+-28) Set up Mass-Production Line for 2; Build Affection-Bot fo...89] Linked Crawler: power 6 -> 9, body 3 -> 2, free mounts 0 -> 1, ready yes -> no\nThey hold no card you cannot name.')
+
+tests/table/test_clankers_bots.py:78: AssertionError
+=========================== short test summary info ============================
+FAILED tests/table/test_clankers_bots.py::test_a_win_that_no_block_can_stop_is_taken_and_told
+1 failed, 15 passed in 6.90s

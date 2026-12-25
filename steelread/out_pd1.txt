@@ -1,0 +1,747 @@
+
+ RUN  v2.1.9 ~/wt/clean-steel-read/frontend
+
+ ❯ src/table/games/depths/promises.test.tsx (31 tests | 4 failed) 12005ms
+   × a boat let go at a depth it can go to goes there, wherever across the screen: 330 5114ms
+     → expected [] to deeply equal [ 'rise:f0' ]
+
+Ignored nodes: comments, script, style
+[36m<html>[39m
+  [36m<head>[39m
+    [36m<title>[39m
+      [0mDepths · HYPERDRAFT[0m
+    [36m</title>[39m
+  [36m</head>[39m
+  [36m<body>[39m
+    [36m<div>[39m
+      [36m<div[39m
+        [33mclass[39m=[32m"t-table"[39m
+        [33mdata-game[39m=[32m"depths"[39m
+        [33mdata-page[39m=[32m"match"[39m
+        [33mstyle[39m=[32m"--t-ground: #0b222c; --t-ink: #f1ead3; --t-panel: #e9e1ca; --t-panel-ink: #14242b; --t-accent: #a33a25; --t-accent-ink: #fff4dc; --t-can: #f3dc9a; --t-aim: #f1ead3; --t-turn-foe: #b8602a; --t-good: #2b7c6e; --t-bad: #a3301c; --t-radius: 3px; --t-card-w: 150px; --t-font: 'Iowan Old Style', 'Palatino Linotype', Palatino, P052, Georgia, serif; --t-display: 'Iowan Old Style', 'Palatino Linotype', Palatino, P052, Georgia, serif;"[39m
+      [36m>[39m
+        [36m<header[39m
+          [33mclass[39m=[32m"t-strip"[39m
+        [36m>[39m
+          [36m<a[39m
+            [33mclass[39m=[32m"t-strip-name"[39m
+            [33mhref[39m=[32m"/draft/depths"[39m
+          [36m>[39m
+            [0mDepths[0m
+          [36m</a>[39m
+          [36m<span[39m
+            [33mclass[39m=[32m"t-strip-turn"[39m
+          [36m>[39m
+            [0mRound 1[0m
+          [36m</span>[39m
+          [36m<span[39m
+            [33maria-live[39m=[32m"polite"[39m
+            [33mclass[39m=[32m"t-strip-said"[39m
+          [36m>[39m
+            [0mYour turn[0m
+          [36m</span>[39m
+          [36m<span[39m
+            [33mclass[39m=[32m"t-strip-decks"[39m
+          [36m>[39m
+            [0mWolfpack[0m
+            [0m [0m
+            [36m<i>[39m
+              [0mv[0m
+            [36m</i>[39m
+            [0m [0m
+            [0mSilent Hunter[0m
+            [0m, [0m
+            [0mHard[0m
+          [36m</span>[39m
+          [36m<button[39m
+            [33maria-label[39m=[32m"What happened"[39m
+            [33maria-pressed[39m=[32m"false"[39m
+            [33mclass[39m=[32m"t-icon"[39m
+            [33mdata-opens[39m=[32m"log"[39m
+            [33mtitle[39m=[32m"What happened"[39m
+            [33mtype[39m=[32m"button"[39m
+          [36m>[39m
+            [36m<svg[39m
+              [33maria-hidden[39m=[32m"true"[39m
+              [33mheight[39m=[32m"1em"[39m
+              [33mviewBox[39m=[32m"0 0 24 24"[39m
+              [33mwidth[39m=[32m"1em"[39m
+            [36m>[39m
+              [36m<path[39m
+                [33md[39m=[32m"M12 7.5V12l3 2M3.5 12a8.5 8.5 0 1 0 2.7-6.2L3.5 8.3M3.5 4v4.3h4.3"[39m
+                [33mfill[39m=[32m"none"[39m
+                [33mstroke[39m=[32m"currentColor"[39m
+                [33mstroke-linecap[39m=[32m"round"[39m
+                [33mstroke-linejoin[39m=[32m"round"[39m
+                [33mstroke-width[39m=[32m"1.8"[39m
+              [36m/>[39m
+            [36m</svg>[39m
+          [36m</button>[39m
+          [36m<button[39m
+            [33maria-checked[39m=[32m"true"[39m
+            [33maria-label[39m=[32m"Sound"[39m
+            [33mclass[39m=[32m"t-icon"[39m
+            [33mrole[39m=[32m"switch"[39m
+            [33mtitle[39m=[32m"Sound is on"[39m
+            [33mtype[39m=[32m"button"[39m
+          [36m>[39m
+            [36m<svg[39m
+              [33maria-hidden[39m=[32m"true"[39m
+              [33mheight[39m=[32m"1em"[39m
+              [33mviewBox[39m=[32m"0 0 24 24"[39m
+              [33mwidth[39m=[32m"1em"[39m
+            [36m>[39m
+              [36m<path[39m
+                [33md[39m=[32m"M4 9.5v5h3.5l5 4v-13l-5 4H4ZM16 9.2a4 4 0 0 1 0 5.6M18.6 6.6a7.6 7.6 0 0 1 0 10.8"[39m
+                [33mfill[39m=[32m"none"[39m
+                [33mstroke[39m=[32m"currentColor"[39m
+                [33mstroke-linecap[39m=[32m"round"[39m
+                [33mstroke-linejoin[39m=[32m"round"[39m
+                [33mstroke-width[39m=[32m"1.8"[39m
+              [36m/>[39m
+            [36m</svg>[39m
+          [36m</button>[39m
+          [36m<button[39m
+            [33maria-label[39m=[32m"The sound of the place: as made"[39m
+            [33mclass[39m=[32m"t-icon t-air"[39m
+            [33mtitle[39m=[32m"The sound of the place: as made"[39m
+            [33mtype[39m=[32m"button"[39m
+          [36m>[39m
+            [36m<svg[39m
+              [33maria-hidden[39m=[32m"true"[39m
+              [33mheight[39m=[32m"1em"[39m
+              [33mviewBox[39m=[32m"0 0 24 24"[39m
+              [33mwidth[39m=[32m"1em"[39m
+            [36m>[39m
+              [36m<path[39m
+                [33md[39m=[32m"M3.5 9.5h9.7a2.6 2.6 0 1 0-2.4-3.6M3.5 13h14.2a2.7 2.7 0 1 1-2.5 3.7M3.5 16.5h7"[39m
+                [33mfill[39m=[32m"none"[39m
+                [33mstroke[39m=[32m"currentColor"[39m
+                [33mstroke-linecap[39m=[32m"round"[39m
+                [33mstroke-linejoin[39m=[32m"round"[39m
+                [33mstroke-width[39m=[32m"1.8"[39m
+              [36m/>[39m
+            [36m</svg>[39m
+          [36m</button>[39m
+          [36m<button[39m
+            [33maria-label[39m=[32m"Wiki"[39m
+            [33mclass[39m=[32m"t-icon"[39m
+            [33mdata-opens[39m=[32m"wiki"[39m
+            [33mtitle[39m=[32m"Wiki"[39m
+            [33mtype[39m=[32m"button"[39m
+          [36m>[39m
+            [36m<svg[39m
+              [33maria-hidden[39m=[32m"true"[39m
+              [33mheight[39m=[32m"1em"[39m
+              [33mviewBox[39m=[32m"0 0 24 24"[39m
+              [33mwidth[39m=[32m"1em"[39m
+            [36m>[39m
+              [36m<path[39m
+                [33md[39m=[32m"M12 6.5C10 5 7 4.5 3.5 4.8v13c3.5-.3 6.5.2 8.5 1.7 2-1.5 5-2 8.5-1.7v-13C17 4.5 14 5 12 6.5Zm0 0v13"[39m
+                [33mfill[39m=[32m"none"[39m
+                [33mstroke[39m=[32m"currentColor"[39m
+                [33mstroke-linecap[39m=[32m"round"[39m
+                [33mstroke-linejoin[39m=[32m"round"[39m
+                [33mstroke-width[39m=[32m"1.8"[39m
+              [36m/>[39m
+            [36m</svg>[39m
+          [36m</button>[39m
+          [36m<button[39m
+            [33maria-label[39m=[32m"Menu"[39m
+            [33maria-pressed[39m=[32m"false"[39m
+            [33mclass[39m=[32m"t-icon"[39m
+            [33mdata-opens[39m=[32m"menu"[39m
+            [33mtitle[39m=[32m"Menu"[39m
+            [33mtype[39m=[32m"button"[39m
+          [36m>[39m
+            [36m<svg[39m
+              [33maria-hidden[39m=[32m"true"[39m
+              [33mheight[39m=[32m"1em"[39m
+              [33mviewBox[39m=[32m"0 0 24 24"[39m
+              [33mwidth[39m=[32m"1em"[39m
+            [36m>[39m
+              [36m<path[39m
+                [33md[39m=[32m"M4 7h16M4 12h16M4 17h16"[39m
+                [33mfill[39m=[32m"none"[39m
+                [33mstroke[39m=[32m"currentColor"[39m
+      ...
+   × shows the way down with its price where the Sonar for it is missing, and says so to who goes there 81ms
+     → expected undefined to be 'Diving costs 1 Sonar. You have 0' // Object.is equality
+   × says on a phone that what is shown is not done yet, until the second tap does it 65ms
+     → .toMatch() expects to receive a string, but got undefined
+   × a hull that cannot be fired at gives way to a depth the held boat can go to 5066ms
+     → expected [] to deeply equal [ 'dive:f0' ]
+
+Ignored nodes: comments, script, style
+[36m<html>[39m
+  [36m<head>[39m
+    [36m<title>[39m
+      [0mDepths · HYPERDRAFT[0m
+    [36m</title>[39m
+  [36m</head>[39m
+  [36m<body>[39m
+    [36m<div>[39m
+      [36m<div[39m
+        [33mclass[39m=[32m"t-table"[39m
+        [33mdata-game[39m=[32m"depths"[39m
+        [33mdata-page[39m=[32m"match"[39m
+        [33mstyle[39m=[32m"--t-ground: #0b222c; --t-ink: #f1ead3; --t-panel: #e9e1ca; --t-panel-ink: #14242b; --t-accent: #a33a25; --t-accent-ink: #fff4dc; --t-can: #f3dc9a; --t-aim: #f1ead3; --t-turn-foe: #b8602a; --t-good: #2b7c6e; --t-bad: #a3301c; --t-radius: 3px; --t-card-w: 150px; --t-font: 'Iowan Old Style', 'Palatino Linotype', Palatino, P052, Georgia, serif; --t-display: 'Iowan Old Style', 'Palatino Linotype', Palatino, P052, Georgia, serif;"[39m
+      [36m>[39m
+        [36m<header[39m
+          [33mclass[39m=[32m"t-strip"[39m
+        [36m>[39m
+          [36m<a[39m
+            [33mclass[39m=[32m"t-strip-name"[39m
+            [33mhref[39m=[32m"/draft/depths"[39m
+          [36m>[39m
+            [0mDepths[0m
+          [36m</a>[39m
+          [36m<span[39m
+            [33mclass[39m=[32m"t-strip-turn"[39m
+          [36m>[39m
+            [0mRound 1[0m
+          [36m</span>[39m
+          [36m<span[39m
+            [33maria-live[39m=[32m"polite"[39m
+            [33mclass[39m=[32m"t-strip-said"[39m
+          [36m>[39m
+            [0mYour turn[0m
+          [36m</span>[39m
+          [36m<span[39m
+            [33mclass[39m=[32m"t-strip-decks"[39m
+          [36m>[39m
+            [0mWolfpack[0m
+            [0m [0m
+            [36m<i>[39m
+              [0mv[0m
+            [36m</i>[39m
+            [0m [0m
+            [0mSilent Hunter[0m
+            [0m, [0m
+            [0mHard[0m
+          [36m</span>[39m
+          [36m<button[39m
+            [33maria-label[39m=[32m"What happened"[39m
+            [33maria-pressed[39m=[32m"false"[39m
+            [33mclass[39m=[32m"t-icon"[39m
+            [33mdata-opens[39m=[32m"log"[39m
+            [33mtitle[39m=[32m"What happened"[39m
+            [33mtype[39m=[32m"button"[39m
+          [36m>[39m
+            [36m<svg[39m
+              [33maria-hidden[39m=[32m"true"[39m
+              [33mheight[39m=[32m"1em"[39m
+              [33mviewBox[39m=[32m"0 0 24 24"[39m
+              [33mwidth[39m=[32m"1em"[39m
+            [36m>[39m
+              [36m<path[39m
+                [33md[39m=[32m"M12 7.5V12l3 2M3.5 12a8.5 8.5 0 1 0 2.7-6.2L3.5 8.3M3.5 4v4.3h4.3"[39m
+                [33mfill[39m=[32m"none"[39m
+                [33mstroke[39m=[32m"currentColor"[39m
+                [33mstroke-linecap[39m=[32m"round"[39m
+                [33mstroke-linejoin[39m=[32m"round"[39m
+                [33mstroke-width[39m=[32m"1.8"[39m
+              [36m/>[39m
+            [36m</svg>[39m
+          [36m</button>[39m
+          [36m<button[39m
+            [33maria-checked[39m=[32m"true"[39m
+            [33maria-label[39m=[32m"Sound"[39m
+            [33mclass[39m=[32m"t-icon"[39m
+            [33mrole[39m=[32m"switch"[39m
+            [33mtitle[39m=[32m"Sound is on"[39m
+            [33mtype[39m=[32m"button"[39m
+          [36m>[39m
+            [36m<svg[39m
+              [33maria-hidden[39m=[32m"true"[39m
+              [33mheight[39m=[32m"1em"[39m
+              [33mviewBox[39m=[32m"0 0 24 24"[39m
+              [33mwidth[39m=[32m"1em"[39m
+            [36m>[39m
+              [36m<path[39m
+                [33md[39m=[32m"M4 9.5v5h3.5l5 4v-13l-5 4H4ZM16 9.2a4 4 0 0 1 0 5.6M18.6 6.6a7.6 7.6 0 0 1 0 10.8"[39m
+                [33mfill[39m=[32m"none"[39m
+                [33mstroke[39m=[32m"currentColor"[39m
+                [33mstroke-linecap[39m=[32m"round"[39m
+                [33mstroke-linejoin[39m=[32m"round"[39m
+                [33mstroke-width[39m=[32m"1.8"[39m
+              [36m/>[39m
+            [36m</svg>[39m
+          [36m</button>[39m
+          [36m<button[39m
+            [33maria-label[39m=[32m"The sound of the place: as made"[39m
+            [33mclass[39m=[32m"t-icon t-air"[39m
+            [33mtitle[39m=[32m"The sound of the place: as made"[39m
+            [33mtype[39m=[32m"button"[39m
+          [36m>[39m
+            [36m<svg[39m
+              [33maria-hidden[39m=[32m"true"[39m
+              [33mheight[39m=[32m"1em"[39m
+              [33mviewBox[39m=[32m"0 0 24 24"[39m
+              [33mwidth[39m=[32m"1em"[39m
+            [36m>[39m
+              [36m<path[39m
+                [33md[39m=[32m"M3.5 9.5h9.7a2.6 2.6 0 1 0-2.4-3.6M3.5 13h14.2a2.7 2.7 0 1 1-2.5 3.7M3.5 16.5h7"[39m
+                [33mfill[39m=[32m"none"[39m
+                [33mstroke[39m=[32m"currentColor"[39m
+                [33mstroke-linecap[39m=[32m"round"[39m
+                [33mstroke-linejoin[39m=[32m"round"[39m
+                [33mstroke-width[39m=[32m"1.8"[39m
+              [36m/>[39m
+            [36m</svg>[39m
+          [36m</button>[39m
+          [36m<button[39m
+            [33maria-label[39m=[32m"Wiki"[39m
+            [33mclass[39m=[32m"t-icon"[39m
+            [33mdata-opens[39m=[32m"wiki"[39m
+            [33mtitle[39m=[32m"Wiki"[39m
+            [33mtype[39m=[32m"button"[39m
+          [36m>[39m
+            [36m<svg[39m
+              [33maria-hidden[39m=[32m"true"[39m
+              [33mheight[39m=[32m"1em"[39m
+              [33mviewBox[39m=[32m"0 0 24 24"[39m
+              [33mwidth[39m=[32m"1em"[39m
+            [36m>[39m
+              [36m<path[39m
+                [33md[39m=[32m"M12 6.5C10 5 7 4.5 3.5 4.8v13c3.5-.3 6.5.2 8.5 1.7 2-1.5 5-2 8.5-1.7v-13C17 4.5 14 5 12 6.5Zm0 0v13"[39m
+                [33mfill[39m=[32m"none"[39m
+                [33mstroke[39m=[32m"currentColor"[39m
+                [33mstroke-linecap[39m=[32m"round"[39m
+                [33mstroke-linejoin[39m=[32m"round"[39m
+                [33mstroke-width[39m=[32m"1.8"[39m
+              [36m/>[39m
+            [36m</svg>[39m
+          [36m</button>[39m
+          [36m<button[39m
+            [33maria-label[39m=[32m"Menu"[39m
+            [33maria-pressed[39m=[32m"false"[39m
+            [33mclass[39m=[32m"t-icon"[39m
+            [33mdata-opens[39m=[32m"menu"[39m
+            [33mtitle[39m=[32m"Menu"[39m
+            [33mtype[39m=[32m"button"[39m
+          [36m>[39m
+            [36m<svg[39m
+              [33maria-hidden[39m=[32m"true"[39m
+              [33mheight[39m=[32m"1em"[39m
+              [33mviewBox[39m=[32m"0 0 24 24"[39m
+              [33mwidth[39m=[32m"1em"[39m
+            [36m>[39m
+              [36m<path[39m
+                [33md[39m=[32m"M4 7h16M4 12h16M4 17h16"[39m
+                [33mfill[39m=[32m"none"[39m
+                [33mstroke[39m=[32m"currentColor"[39m
+      ...
+   ✓ a Sea Scout opens an eye on what she may find, and finds the one that was touched, or the only one there is 342ms
+
+ Test Files  1 failed (1)
+      Tests  4 failed | 27 passed (31)
+   Start at  03:41:06
+   Duration  14.96s (transform 2.08s, setup 145ms, collect 2.02s, tests 12.00s, environment 240ms, prepare 95ms)
+
+far: machine 1 has been given back, using 4
+Browserslist: browsers data (caniuse-lite) is 11 months old. Please run:
+  npx update-browserslist-db@latest
+  Why you should do it regularly: https://github.com/browserslist/update-db#readme
+stderr | src/table/games/depths/promises.test.tsx > a boat let go at a depth it can go to goes there, wherever across the screen: 60
+⚠️ React Router Future Flag Warning: React Router will begin wrapping state updates in `React.startTransition` in v7. You can use the `v7_startTransition` future flag to opt-in early. For more information, see https://reactrouter.com/v6/upgrading/future#v7_starttransition.
+⚠️ React Router Future Flag Warning: Relative route resolution within Splat routes is changing in v7. You can use the `v7_relativeSplatPath` future flag to opt-in early. For more information, see https://reactrouter.com/v6/upgrading/future#v7_relativesplatpath.
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 4 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  src/table/games/depths/promises.test.tsx > a boat let go at a depth it can go to goes there, wherever across the screen: 330
+AssertionError: expected [] to deeply equal [ 'rise:f0' ]
+
+Ignored nodes: comments, script, style
+[36m<html>[39m
+  [36m<head>[39m
+    [36m<title>[39m
+      [0mDepths · HYPERDRAFT[0m
+    [36m</title>[39m
+  [36m</head>[39m
+  [36m<body>[39m
+    [36m<div>[39m
+      [36m<div[39m
+        [33mclass[39m=[32m"t-table"[39m
+        [33mdata-game[39m=[32m"depths"[39m
+        [33mdata-page[39m=[32m"match"[39m
+        [33mstyle[39m=[32m"--t-ground: #0b222c; --t-ink: #f1ead3; --t-panel: #e9e1ca; --t-panel-ink: #14242b; --t-accent: #a33a25; --t-accent-ink: #fff4dc; --t-can: #f3dc9a; --t-aim: #f1ead3; --t-turn-foe: #b8602a; --t-good: #2b7c6e; --t-bad: #a3301c; --t-radius: 3px; --t-card-w: 150px; --t-font: 'Iowan Old Style', 'Palatino Linotype', Palatino, P052, Georgia, serif; --t-display: 'Iowan Old Style', 'Palatino Linotype', Palatino, P052, Georgia, serif;"[39m
+      [36m>[39m
+        [36m<header[39m
+          [33mclass[39m=[32m"t-strip"[39m
+        [36m>[39m
+          [36m<a[39m
+            [33mclass[39m=[32m"t-strip-name"[39m
+            [33mhref[39m=[32m"/draft/depths"[39m
+          [36m>[39m
+            [0mDepths[0m
+          [36m</a>[39m
+          [36m<span[39m
+            [33mclass[39m=[32m"t-strip-turn"[39m
+          [36m>[39m
+            [0mRound 1[0m
+          [36m</span>[39m
+          [36m<span[39m
+            [33maria-live[39m=[32m"polite"[39m
+            [33mclass[39m=[32m"t-strip-said"[39m
+          [36m>[39m
+            [0mYour turn[0m
+          [36m</span>[39m
+          [36m<span[39m
+            [33mclass[39m=[32m"t-strip-decks"[39m
+          [36m>[39m
+            [0mWolfpack[0m
+            [0m [0m
+            [36m<i>[39m
+              [0mv[0m
+            [36m</i>[39m
+            [0m [0m
+            [0mSilent Hunter[0m
+            [0m, [0m
+            [0mHard[0m
+          [36m</span>[39m
+          [36m<button[39m
+            [33maria-label[39m=[32m"What happened"[39m
+            [33maria-pressed[39m=[32m"false"[39m
+            [33mclass[39m=[32m"t-icon"[39m
+            [33mdata-opens[39m=[32m"log"[39m
+            [33mtitle[39m=[32m"What happened"[39m
+            [33mtype[39m=[32m"button"[39m
+          [36m>[39m
+            [36m<svg[39m
+              [33maria-hidden[39m=[32m"true"[39m
+              [33mheight[39m=[32m"1em"[39m
+              [33mviewBox[39m=[32m"0 0 24 24"[39m
+              [33mwidth[39m=[32m"1em"[39m
+            [36m>[39m
+              [36m<path[39m
+                [33md[39m=[32m"M12 7.5V12l3 2M3.5 12a8.5 8.5 0 1 0 2.7-6.2L3.5 8.3M3.5 4v4.3h4.3"[39m
+                [33mfill[39m=[32m"none"[39m
+                [33mstroke[39m=[32m"currentColor"[39m
+                [33mstroke-linecap[39m=[32m"round"[39m
+                [33mstroke-linejoin[39m=[32m"round"[39m
+                [33mstroke-width[39m=[32m"1.8"[39m
+              [36m/>[39m
+            [36m</svg>[39m
+          [36m</button>[39m
+          [36m<button[39m
+            [33maria-checked[39m=[32m"true"[39m
+            [33maria-label[39m=[32m"Sound"[39m
+            [33mclass[39m=[32m"t-icon"[39m
+            [33mrole[39m=[32m"switch"[39m
+            [33mtitle[39m=[32m"Sound is on"[39m
+            [33mtype[39m=[32m"button"[39m
+          [36m>[39m
+            [36m<svg[39m
+              [33maria-hidden[39m=[32m"true"[39m
+              [33mheight[39m=[32m"1em"[39m
+              [33mviewBox[39m=[32m"0 0 24 24"[39m
+              [33mwidth[39m=[32m"1em"[39m
+            [36m>[39m
+              [36m<path[39m
+                [33md[39m=[32m"M4 9.5v5h3.5l5 4v-13l-5 4H4ZM16 9.2a4 4 0 0 1 0 5.6M18.6 6.6a7.6 7.6 0 0 1 0 10.8"[39m
+                [33mfill[39m=[32m"none"[39m
+                [33mstroke[39m=[32m"currentColor"[39m
+                [33mstroke-linecap[39m=[32m"round"[39m
+                [33mstroke-linejoin[39m=[32m"round"[39m
+                [33mstroke-width[39m=[32m"1.8"[39m
+              [36m/>[39m
+            [36m</svg>[39m
+          [36m</button>[39m
+          [36m<button[39m
+            [33maria-label[39m=[32m"The sound of the place: as made"[39m
+            [33mclass[39m=[32m"t-icon t-air"[39m
+            [33mtitle[39m=[32m"The sound of the place: as made"[39m
+            [33mtype[39m=[32m"button"[39m
+          [36m>[39m
+            [36m<svg[39m
+              [33maria-hidden[39m=[32m"true"[39m
+              [33mheight[39m=[32m"1em"[39m
+              [33mviewBox[39m=[32m"0 0 24 24"[39m
+              [33mwidth[39m=[32m"1em"[39m
+            [36m>[39m
+              [36m<path[39m
+                [33md[39m=[32m"M3.5 9.5h9.7a2.6 2.6 0 1 0-2.4-3.6M3.5 13h14.2a2.7 2.7 0 1 1-2.5 3.7M3.5 16.5h7"[39m
+                [33mfill[39m=[32m"none"[39m
+                [33mstroke[39m=[32m"currentColor"[39m
+                [33mstroke-linecap[39m=[32m"round"[39m
+                [33mstroke-linejoin[39m=[32m"round"[39m
+                [33mstroke-width[39m=[32m"1.8"[39m
+              [36m/>[39m
+            [36m</svg>[39m
+          [36m</button>[39m
+          [36m<button[39m
+            [33maria-label[39m=[32m"Wiki"[39m
+            [33mclass[39m=[32m"t-icon"[39m
+            [33mdata-opens[39m=[32m"wiki"[39m
+            [33mtitle[39m=[32m"Wiki"[39m
+            [33mtype[39m=[32m"button"[39m
+          [36m>[39m
+            [36m<svg[39m
+              [33maria-hidden[39m=[32m"true"[39m
+              [33mheight[39m=[32m"1em"[39m
+              [33mviewBox[39m=[32m"0 0 24 24"[39m
+              [33mwidth[39m=[32m"1em"[39m
+            [36m>[39m
+              [36m<path[39m
+                [33md[39m=[32m"M12 6.5C10 5 7 4.5 3.5 4.8v13c3.5-.3 6.5.2 8.5 1.7 2-1.5 5-2 8.5-1.7v-13C17 4.5 14 5 12 6.5Zm0 0v13"[39m
+                [33mfill[39m=[32m"none"[39m
+                [33mstroke[39m=[32m"currentColor"[39m
+                [33mstroke-linecap[39m=[32m"round"[39m
+                [33mstroke-linejoin[39m=[32m"round"[39m
+                [33mstroke-width[39m=[32m"1.8"[39m
+              [36m/>[39m
+            [36m</svg>[39m
+          [36m</button>[39m
+          [36m<button[39m
+            [33maria-label[39m=[32m"Menu"[39m
+            [33maria-pressed[39m=[32m"false"[39m
+            [33mclass[39m=[32m"t-icon"[39m
+            [33mdata-opens[39m=[32m"menu"[39m
+            [33mtitle[39m=[32m"Menu"[39m
+            [33mtype[39m=[32m"button"[39m
+          [36m>[39m
+            [36m<svg[39m
+              [33maria-hidden[39m=[32m"true"[39m
+              [33mheight[39m=[32m"1em"[39m
+              [33mviewBox[39m=[32m"0 0 24 24"[39m
+              [33mwidth[39m=[32m"1em"[39m
+            [36m>[39m
+              [36m<path[39m
+                [33md[39m=[32m"M4 7h16M4 12h16M4 17h16"[39m
+                [33mfill[39m=[32m"none"[39m
+                [33mstroke[39m=[32m"currentColor"[39m
+      ...
+
+- Expected
++ Received
+
+- Array [
+-   "rise:f0",
+- ]
++ Array []
+
+ ❯ src/table/games/depths/promises.test.tsx:99:36
+     97|   const sent = open(dealt, [rise]), mine = await ready(), y = height(1…
+     98|   await pull(mine, { x: 100, y: y + 110 }, { x, y });
+     99|   await waitFor(() => expect(sent).toEqual(['rise:f0']));
+       |                                    ^
+    100| });
+    101| 
+ ❯ runWithExpensiveErrorDiagnosticsDisabled ../../../Hyperdraft/frontend/node_modules/@testing-library/dom/dist/config.js:47:12
+ ❯ checkCallback ../../../Hyperdraft/frontend/node_modules/@testing-library/dom/dist/wait-for.js:124:77
+ ❯ Timeout.checkRealTimersCallback ../../../Hyperdraft/frontend/node_modules/@testing-library/dom/dist/wait-for.js:118:16
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/4]⎯
+
+ FAIL  src/table/games/depths/promises.test.tsx > shows the way down with its price where the Sonar for it is missing, and says so to who goes there
+AssertionError: expected undefined to be 'Diving costs 1 Sonar. You have 0' // Object.is equality
+
+- Expected: 
+"Diving costs 1 Sonar. You have 0"
+
++ Received: 
+undefined
+
+ ❯ src/table/games/depths/promises.test.tsx:108:37
+    106|   expect([1, 3].map((depth) => $(`[data-place=depth_${depth}] .dp-step…
+    107|   await tap($('.dp')!, 200, height(3));
+    108|   expect($('.t-note')?.textContent).toBe(why);
+       |                                     ^
+    109|   expect(sent).toEqual([]);
+    110| });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/4]⎯
+
+ FAIL  src/table/games/depths/promises.test.tsx > says on a phone that what is shown is not done yet, until the second tap does it
+TypeError: .toMatch() expects to receive a string, but got undefined
+ ❯ src/table/games/depths/promises.test.tsx:117:60
+    115|   await tap(await ready(), 100, height(2));
+    116|   await tap($('.dp')!, 200, height(3));
+    117|   expect($<SVGElement>('.dp-step .dp-again')?.dataset.say).toMatch(/no…
+       |                                                            ^
+    118|   expect(sent).toEqual([]);
+    119|   await tap($('.dp')!, 200, height(3));
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/4]⎯
+
+ FAIL  src/table/games/depths/promises.test.tsx > a hull that cannot be fired at gives way to a depth the held boat can go to
+AssertionError: expected [] to deeply equal [ 'dive:f0' ]
+
+Ignored nodes: comments, script, style
+[36m<html>[39m
+  [36m<head>[39m
+    [36m<title>[39m
+      [0mDepths · HYPERDRAFT[0m
+    [36m</title>[39m
+  [36m</head>[39m
+  [36m<body>[39m
+    [36m<div>[39m
+      [36m<div[39m
+        [33mclass[39m=[32m"t-table"[39m
+        [33mdata-game[39m=[32m"depths"[39m
+        [33mdata-page[39m=[32m"match"[39m
+        [33mstyle[39m=[32m"--t-ground: #0b222c; --t-ink: #f1ead3; --t-panel: #e9e1ca; --t-panel-ink: #14242b; --t-accent: #a33a25; --t-accent-ink: #fff4dc; --t-can: #f3dc9a; --t-aim: #f1ead3; --t-turn-foe: #b8602a; --t-good: #2b7c6e; --t-bad: #a3301c; --t-radius: 3px; --t-card-w: 150px; --t-font: 'Iowan Old Style', 'Palatino Linotype', Palatino, P052, Georgia, serif; --t-display: 'Iowan Old Style', 'Palatino Linotype', Palatino, P052, Georgia, serif;"[39m
+      [36m>[39m
+        [36m<header[39m
+          [33mclass[39m=[32m"t-strip"[39m
+        [36m>[39m
+          [36m<a[39m
+            [33mclass[39m=[32m"t-strip-name"[39m
+            [33mhref[39m=[32m"/draft/depths"[39m
+          [36m>[39m
+            [0mDepths[0m
+          [36m</a>[39m
+          [36m<span[39m
+            [33mclass[39m=[32m"t-strip-turn"[39m
+          [36m>[39m
+            [0mRound 1[0m
+          [36m</span>[39m
+          [36m<span[39m
+            [33maria-live[39m=[32m"polite"[39m
+            [33mclass[39m=[32m"t-strip-said"[39m
+          [36m>[39m
+            [0mYour turn[0m
+          [36m</span>[39m
+          [36m<span[39m
+            [33mclass[39m=[32m"t-strip-decks"[39m
+          [36m>[39m
+            [0mWolfpack[0m
+            [0m [0m
+            [36m<i>[39m
+              [0mv[0m
+            [36m</i>[39m
+            [0m [0m
+            [0mSilent Hunter[0m
+            [0m, [0m
+            [0mHard[0m
+          [36m</span>[39m
+          [36m<button[39m
+            [33maria-label[39m=[32m"What happened"[39m
+            [33maria-pressed[39m=[32m"false"[39m
+            [33mclass[39m=[32m"t-icon"[39m
+            [33mdata-opens[39m=[32m"log"[39m
+            [33mtitle[39m=[32m"What happened"[39m
+            [33mtype[39m=[32m"button"[39m
+          [36m>[39m
+            [36m<svg[39m
+              [33maria-hidden[39m=[32m"true"[39m
+              [33mheight[39m=[32m"1em"[39m
+              [33mviewBox[39m=[32m"0 0 24 24"[39m
+              [33mwidth[39m=[32m"1em"[39m
+            [36m>[39m
+              [36m<path[39m
+                [33md[39m=[32m"M12 7.5V12l3 2M3.5 12a8.5 8.5 0 1 0 2.7-6.2L3.5 8.3M3.5 4v4.3h4.3"[39m
+                [33mfill[39m=[32m"none"[39m
+                [33mstroke[39m=[32m"currentColor"[39m
+                [33mstroke-linecap[39m=[32m"round"[39m
+                [33mstroke-linejoin[39m=[32m"round"[39m
+                [33mstroke-width[39m=[32m"1.8"[39m
+              [36m/>[39m
+            [36m</svg>[39m
+          [36m</button>[39m
+          [36m<button[39m
+            [33maria-checked[39m=[32m"true"[39m
+            [33maria-label[39m=[32m"Sound"[39m
+            [33mclass[39m=[32m"t-icon"[39m
+            [33mrole[39m=[32m"switch"[39m
+            [33mtitle[39m=[32m"Sound is on"[39m
+            [33mtype[39m=[32m"button"[39m
+          [36m>[39m
+            [36m<svg[39m
+              [33maria-hidden[39m=[32m"true"[39m
+              [33mheight[39m=[32m"1em"[39m
+              [33mviewBox[39m=[32m"0 0 24 24"[39m
+              [33mwidth[39m=[32m"1em"[39m
+            [36m>[39m
+              [36m<path[39m
+                [33md[39m=[32m"M4 9.5v5h3.5l5 4v-13l-5 4H4ZM16 9.2a4 4 0 0 1 0 5.6M18.6 6.6a7.6 7.6 0 0 1 0 10.8"[39m
+                [33mfill[39m=[32m"none"[39m
+                [33mstroke[39m=[32m"currentColor"[39m
+                [33mstroke-linecap[39m=[32m"round"[39m
+                [33mstroke-linejoin[39m=[32m"round"[39m
+                [33mstroke-width[39m=[32m"1.8"[39m
+              [36m/>[39m
+            [36m</svg>[39m
+          [36m</button>[39m
+          [36m<button[39m
+            [33maria-label[39m=[32m"The sound of the place: as made"[39m
+            [33mclass[39m=[32m"t-icon t-air"[39m
+            [33mtitle[39m=[32m"The sound of the place: as made"[39m
+            [33mtype[39m=[32m"button"[39m
+          [36m>[39m
+            [36m<svg[39m
+              [33maria-hidden[39m=[32m"true"[39m
+              [33mheight[39m=[32m"1em"[39m
+              [33mviewBox[39m=[32m"0 0 24 24"[39m
+              [33mwidth[39m=[32m"1em"[39m
+            [36m>[39m
+              [36m<path[39m
+                [33md[39m=[32m"M3.5 9.5h9.7a2.6 2.6 0 1 0-2.4-3.6M3.5 13h14.2a2.7 2.7 0 1 1-2.5 3.7M3.5 16.5h7"[39m
+                [33mfill[39m=[32m"none"[39m
+                [33mstroke[39m=[32m"currentColor"[39m
+                [33mstroke-linecap[39m=[32m"round"[39m
+                [33mstroke-linejoin[39m=[32m"round"[39m
+                [33mstroke-width[39m=[32m"1.8"[39m
+              [36m/>[39m
+            [36m</svg>[39m
+          [36m</button>[39m
+          [36m<button[39m
+            [33maria-label[39m=[32m"Wiki"[39m
+            [33mclass[39m=[32m"t-icon"[39m
+            [33mdata-opens[39m=[32m"wiki"[39m
+            [33mtitle[39m=[32m"Wiki"[39m
+            [33mtype[39m=[32m"button"[39m
+          [36m>[39m
+            [36m<svg[39m
+              [33maria-hidden[39m=[32m"true"[39m
+              [33mheight[39m=[32m"1em"[39m
+              [33mviewBox[39m=[32m"0 0 24 24"[39m
+              [33mwidth[39m=[32m"1em"[39m
+            [36m>[39m
+              [36m<path[39m
+                [33md[39m=[32m"M12 6.5C10 5 7 4.5 3.5 4.8v13c3.5-.3 6.5.2 8.5 1.7 2-1.5 5-2 8.5-1.7v-13C17 4.5 14 5 12 6.5Zm0 0v13"[39m
+                [33mfill[39m=[32m"none"[39m
+                [33mstroke[39m=[32m"currentColor"[39m
+                [33mstroke-linecap[39m=[32m"round"[39m
+                [33mstroke-linejoin[39m=[32m"round"[39m
+                [33mstroke-width[39m=[32m"1.8"[39m
+              [36m/>[39m
+            [36m</svg>[39m
+          [36m</button>[39m
+          [36m<button[39m
+            [33maria-label[39m=[32m"Menu"[39m
+            [33maria-pressed[39m=[32m"false"[39m
+            [33mclass[39m=[32m"t-icon"[39m
+            [33mdata-opens[39m=[32m"menu"[39m
+            [33mtitle[39m=[32m"Menu"[39m
+            [33mtype[39m=[32m"button"[39m
+          [36m>[39m
+            [36m<svg[39m
+              [33maria-hidden[39m=[32m"true"[39m
+              [33mheight[39m=[32m"1em"[39m
+              [33mviewBox[39m=[32m"0 0 24 24"[39m
+              [33mwidth[39m=[32m"1em"[39m
+            [36m>[39m
+              [36m<path[39m
+                [33md[39m=[32m"M4 7h16M4 12h16M4 17h16"[39m
+                [33mfill[39m=[32m"none"[39m
+                [33mstroke[39m=[32m"currentColor"[39m
+      ...
+
+- Expected
++ Received
+
+- Array [
+-   "dive:f0",
+- ]
++ Array []
+
+ ❯ src/table/games/depths/promises.test.tsx:128:36
+
+ ❯ runWithExpensiveErrorDiagnosticsDisabled ../../../Hyperdraft/frontend/node_modules/@testing-library/dom/dist/config.js:47:12
+ ❯ checkCallback ../../../Hyperdraft/frontend/node_modules/@testing-library/dom/dist/wait-for.js:124:77
+ ❯ Timeout.checkRealTimersCallback ../../../Hyperdraft/frontend/node_modules/@testing-library/dom/dist/wait-for.js:118:16
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[4/4]⎯
+

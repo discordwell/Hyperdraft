@@ -1,0 +1,45 @@
+
+ RUN  v2.1.9 ~/wt/clean-steel-read/frontend
+
+ ❯ src/table/games/clankers/promises.test.tsx (16 tests | 1 failed) 3117ms
+   ✓ the two numbers of every robot lie on nobody else’s, clear of its workshop’s and inside the hall: 1728 by 894 584ms
+   ✓ the two numbers of every robot lie on nobody else’s, clear of its workshop’s and inside the hall: 390 by 800 623ms
+   ✓ the two numbers of every robot lie on nobody else’s, clear of its workshop’s and inside the hall: 360 by 596 614ms
+   ✓ what the parts of a robot are worth lies clear of the workshop’s number and of the signs of the machines behind 977ms
+   × a match takes up the two that stood at its door, begins as soon as it can be seen, and a press ends that 105ms
+     → expected [ [ 'foe', '200px' ] ] to deeply equal [ [ 'you', '200px' ] ]
+
+ Test Files  1 failed (1)
+      Tests  1 failed | 15 passed (16)
+   Start at  03:50:20
+   Duration  8.44s (transform 2.45s, setup 232ms, collect 3.62s, tests 3.12s, environment 473ms, prepare 147ms)
+
+Browserslist: browsers data (caniuse-lite) is 11 months old. Please run:
+  npx update-browserslist-db@latest
+  Why you should do it regularly: https://github.com/browserslist/update-db#readme
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  src/table/games/clankers/promises.test.tsx > a match takes up the two that stood at its door, begins as soon as it can be seen, and a press ends that
+AssertionError: expected [ [ 'foe', '200px' ] ] to deeply equal [ [ 'you', '200px' ] ]
+
+- Expected
++ Received
+
+  Array [
+    Array [
+-     "you",
++     "foe",
+      "200px",
+    ],
+  ]
+
+ ❯ src/table/games/clankers/promises.test.tsx:296:111
+    294|   expect(turned).toHaveBeenCalled();
+    295|   expect(played.filter((one) => one.pause.mock.calls.length).every((on…
+    296|   expect([...document.querySelectorAll<HTMLElement>('.clk-met')].map((…
+       |                                                                                                               ^
+    297|   act(() => void fireEvent.keyDown(window, { key: ' ' }));
+    298|   expect(document.querySelector('[data-begins]')).toBeNull();
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+

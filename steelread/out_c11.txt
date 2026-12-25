@@ -1,0 +1,26 @@
+bringing up nodes...
+bringing up nodes...
+
+.............................F........                                   [100%]
+=================================== FAILURES ===================================
+______ test_every_card_that_does_something_has_a_sign_that_the_page_draws ______
+[gw3] linux -- Python 3.12.3 ~/venv/bin/python
+
+    def test_every_card_that_does_something_has_a_sign_that_the_page_draws():
+        """The programs had none, three dark photographs in Ethos's first hand; Affection-Bot and Hum-Swarm Alpha both said "two robots +1", and
+        only one of them gives it always (24)."""
+        signs = {name: told for group in json.loads(client_source("games/clankers/does.json")).values() for name, told in group.items()}
+        assert set(signs) == {name for name, c in C.catalog().items() if c.kind != C.CORE and C.says(c)}
+        paths = re.search(r"^const PATHS\b.*?^}", client_source("games/clankers/does.tsx"), re.M | re.S)[0]
+        assert {told.rpartition(":")[2].split()[0] for told in signs.values()} <= set(re.findall(r"^  (\w+): ", paths, re.M))
+        words = {"0": "nothing|no mount", "1": "1|one|a card|a Tinkerling", "2": "2|two|doubled|twice"}
+        wrong = {n: told for n, told in signs.items() for k in re.findall(r"\d+", told) if not re.search(rf"\b({words.get(k, k)})\b", C.says(C.card(n)))}
+>       assert not wrong, "the number is all that the page shows of the card, and it is tuned in another file"
+E       AssertionError: the number is all that the page shows of the card, and it is tuned in another file
+E       assert not {'Riot Mortar': 'end:shop -3'}
+
+tests/table/test_clankers_promises.py:365: AssertionError
+=========================== short test summary info ============================
+FAILED tests/table/test_clankers_promises.py::test_every_card_that_does_something_has_a_sign_that_the_page_draws
+1 failed, 37 passed in 4.30s
+far: machine 1 has been given back, using 4

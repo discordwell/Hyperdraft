@@ -1,0 +1,32 @@
+bringing up nodes...
+bringing up nodes...
+
+......................F...............                                   [100%]
+=================================== FAILURES ===================================
+___________ test_while_you_block_the_number_is_what_the_turn_leaves ____________
+[gw1] linux -- Python 3.12.3 ~/venv/bin/python
+
+    def test_while_you_block_the_number_is_what_the_turn_leaves():
+        """It read 5, and the turn began at 1: what fires at the end of the turn was left out (23). Of a workshop that is lost the same
+        broken sign lay there with every block and without one (24): it says by how much, and each block brings it nearer."""
+        s = floor()
+        hitters, guards = [stand(s, 0, "Tungsten Walker"), stand(s, 0, "Carbon-Steel Drudge")], [stand(s, 1, "Containment Sergeant"), stand(s, 1, "Embankment")]
+        stand(s, 0, "Embankment", "Riot Mortar")  # it stays at home, and fires at the end of the turn
+        s.seats[0].core = C.card("BULWARK-9")
+        for r in hitters:
+            C.do(s, ("send", r.id))
+        C.do(s, ("fight",))
+        lost = C.clone(s)
+        lost.seats[1].life = 1
+        lanes = told(s, "p2")["attack"]
+        C.do(s, ("hold",))
+        assert s.seats[1].life == lanes["workshop_after"]
+        C.do(s, ("end",))
+>       assert s.seats[1].life == lanes["workshop_at_the_end_of_the_turn"] < lanes["workshop_after"]
+E       assert 31 == 34
+E        +  where 31 = <src.engine.clankers_core.Seat object at 0x77c2148569e0>.life
+
+tests/table/test_clankers_promises.py:72: AssertionError
+=========================== short test summary info ============================
+FAILED tests/table/test_clankers_promises.py::test_while_you_block_the_number_is_what_the_turn_leaves
+1 failed, 37 passed in 4.30s

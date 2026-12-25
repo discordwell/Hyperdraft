@@ -1,0 +1,49 @@
+
+ RUN  v2.1.9 ~/wt/clean-steel-read/frontend
+
+ ❯ src/table/games/depths/promises.test.tsx (31 tests | 1 failed) 2877ms
+   ✓ a boat let go at a depth it can go to goes there, wherever across the screen: 60 323ms
+   ✓ a Sea Scout opens an eye on what she may find, and finds the one that was touched, or the only one there is 371ms
+   × shows a shape for what it is as it fires, and every one as the Flagship goes down 18ms
+     → expected { 'x.loaded': false } to match object { x: { name: 'Triton' } }
+(1 matching property omitted from actual)
+
+ Test Files  1 failed (1)
+      Tests  1 failed | 30 passed (31)
+   Start at  03:49:32
+   Duration  6.64s (transform 2.06s, setup 219ms, collect 2.53s, tests 2.88s, environment 348ms, prepare 106ms)
+
+far: three heavy things run on machine 4, yours waits for a place
+Browserslist: browsers data (caniuse-lite) is 11 months old. Please run:
+  npx update-browserslist-db@latest
+  Why you should do it regularly: https://github.com/browserslist/update-db#readme
+stderr | src/table/games/depths/promises.test.tsx > a boat let go at a depth it can go to goes there, wherever across the screen: 60
+⚠️ React Router Future Flag Warning: React Router will begin wrapping state updates in `React.startTransition` in v7. You can use the `v7_startTransition` future flag to opt-in early. For more information, see https://reactrouter.com/v6/upgrading/future#v7_starttransition.
+⚠️ React Router Future Flag Warning: Relative route resolution within Splat routes is changing in v7. You can use the `v7_relativeSplatPath` future flag to opt-in early. For more information, see https://reactrouter.com/v6/upgrading/future#v7_relativesplatpath.
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  src/table/games/depths/promises.test.tsx > shows a shape for what it is as it fires, and every one as the Flagship goes down
+AssertionError: expected { 'x.loaded': false } to match object { x: { name: 'Triton' } }
+(1 matching property omitted from actual)
+
+- Expected
++ Received
+
+  Object {
+-   "x": Object {
+-     "name": "Triton",
+-   },
++   "x.loaded": false,
+  }
+
+ ❯ src/table/games/depths/promises.test.tsx:436:95
+    434|   expect(told).toEqual(['Contact 1', 'Triton']);
+    435|   const fires = { kind: 'fire', source: 'x', target: ME }, out = { ...…
+    436|   expect(beat(fires, before, oneStep({ by: 'foe', kind: 'fire', beats:…
+       |                                                                                               ^
+    437| });
+    438| 
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+

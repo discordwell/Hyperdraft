@@ -1,0 +1,33 @@
+bringing up nodes...
+bringing up nodes...
+
+...................F...................................                  [100%]
+=================================== FAILURES ===================================
+__________________ test_boats_and_orders_as_the_wiki_tells_it __________________
+[gw2] linux -- Python 3.12.3 ~/venv/bin/python
+
+    def test_boats_and_orders_as_the_wiki_tells_it():
+        s = sea(hand=("Hammerhead", "Pack Leader", "Wolfpack Doctrine", "Chart Plot", "Heavy Torpedo", "Sea Scout", "Magnetic Mine"))
+        s.boats["f1"].found = s.boats["f1"].known = True
+        C.do(s, Move("launch", "Hammerhead", depth=MID))
+        boat = s.boats["Hammerhead"]
+        assert not s.seen(boat) and not boat.known and not kinds(s, "Hammerhead"), "it does nothing this turn"
+        C.do(s, Move("launch", "Pack Leader", depth=SURFACE))
+        assert s.seen(s.boats["Pack Leader"])
+        C.do(s, Move("play", "Wolfpack Doctrine"))
+        s.sides[0].torpedoes = C.CAP
+        C.do(s, Move("play", "Chart Plot"))
+        assert [h.id for h in s.sides[0].standing] == ["Wolfpack Doctrine"] and s.sides[0].wreck[-1].id == "Chart Plot"
+        C.do(s, Move("launch", "Magnetic Mine", depth=DEEP))
+>       assert Move("launch", "Sea Scout", depth=DEEP) in C.moves(s), "nobody is dark, and it can be launched all the same"
+E       AssertionError: nobody is dark, and it can be launched all the same
+E       assert Move(kind='launch', source='Sea Scout', targets=(), depth=3, dark=False) in [Move(kind='fire', source='f0', targets=('f1',), depth=None, dark=False), Move(kind='dive', source='f0', targets=(), d... source='a6', targets=(), depth=0, dark=False), Move(kind='launch', source='a6', targets=(), depth=1, dark=False), ...]
+E        +  where Move(kind='launch', source='Sea Scout', targets=(), depth=3, dark=False) = Move('launch', 'Sea Scout', depth=3)
+E        +  and   [Move(kind='fire', source='f0', targets=('f1',), depth=None, dark=False), Move(kind='dive', source='f0', targets=(), d... source='a6', targets=(), depth=0, dark=False), Move(kind='launch', source='a6', targets=(), depth=1, dark=False), ...] = <function moves at 0x754d171e0e00>(<src.engine.depths_core.Sea object at 0x754d166e5b20>)
+E        +    where <function moves at 0x754d171e0e00> = C.moves
+
+tests/table/test_depths_rules.py:98: AssertionError
+=========================== short test summary info ============================
+FAILED tests/table/test_depths_rules.py::test_boats_and_orders_as_the_wiki_tells_it
+1 failed, 54 passed in 2.91s
+far: machine 1 has been given back, using 4

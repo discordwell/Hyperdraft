@@ -1,0 +1,27 @@
+GREEN cats/Board.tsx:394 ' && ' -> ' || ' | : phase === 'lead' && hold ? [mine && over && held?.breed === 'scrappy' ? ['low'] : [], 0.6]
+GREEN cats/Board.tsx:420 '.some(' -> '.every(' | rick.place, counts: ((leads ? trick.parts : trick.answer_parts) ?? []).some(([what]) => what === 'power'), by: trick.why === 'power', hushed: hushes(other), the
+GREEN cats/Board.tsx:58 '!' -> '' | me((job) => !isBaked(job)) ? 'room' : handOf(at, board).some((job) => !isBaked(job)) ? 'hand' : null));
+GREEN cats/Board.tsx:173 'null' -> 'undefined' | : Trick | null) => (trick?.winner ? `${trick.lead} ${trick.answer}` : null);
+GREEN cats/beats.ts:51 'null' -> 'undefined' | string, unknown>, board: CatsBoard, step: Step<CatsBoard>): CatBeat | null {
+GREEN cats/rounds.ts:156 ' === ' -> ' !== ' | return `${over}, ${winner === fav ? 'and' : 'but'} ${cat === best ? '' : `${name(cat)} `}${does}`;
+GREEN cats/bets.ts:125 ' === ' -> ' !== ' | if (!all || n === undefined || n === sure) return '';
+GREEN cats/Signs.tsx:86 'null' -> 'undefined' | return !change ? undefined : change.unsure || change.by === null ? null : change.by;
+GREEN cats/Board.tsx:158 'null' -> 'undefined' | y={s.ghost ? `${s.id}~` : s.id} spot={s} at={at} bout={fight?.bout ?? null} order={i} waits={s.where === 'hand' && !s.ghost && (s.nth ?? 0) >= dealt} stands={st
+GREEN cats/Signs.tsx:121 ' === ' -> ' !== ' | aid(`${who}_${place}`), { own, aside } = useClear(over === place && by === 'drag', place, ends, k);
+GREEN cats/Signs.tsx:33 ' > ' -> ' >= ' | <Num size={r * (text.length > 2 ? 0.86 : text.length > 1 ? 1.06 : 1.24)}>{text}</Num>
+GREEN cats/Board.tsx:310 ' === ' -> ' !== ' | ta-may-stir="" data-look="foe_unseen" data-small="no" data-dares={dare === null ? undefined : (i * 3) % (all - known) < dares} viewBox="0 0 60 60" style={{ left
+GREEN cats/index.tsx:47 ' === ' -> ' !== ' | return kind === 'choose' || kind === 'pass' ? label.replace(/^\w+/, (verb) => `${verb.toLowerCase()}s`) : label;
+GREEN cats/Board.tsx:345 'null' -> 'undefined' | e; tells: boolean; grown: number; leading: boolean; over: PlaceName | null; beat: CatBeat | null; late: number }) {
+GREEN cats/rounds.ts:155 ' && ' -> ' || ' | if (alone && winner === fav && cat !== best) return `${name(cat)} ${does}`;
+GREEN cats/Signs.tsx:64 'null' -> 'undefined' | by: Span | null; who: Who; kind?: 'points' | 'better'; when?: When | null; size?: number; say?: string; children: string }) {
+GREEN cats/beats.ts:54 ' === ' -> ' !== ' | const theirs = step.by === 'foe'; // a cat of theirs is no card that is held up: it comes over the hedge itself
+GREEN cats/Board.tsx:407 '!' -> '' | {fight?.bout && trick?.winner && (struck || !still()) && (
+GREEN cats/index.tsx:29 ' < ' -> ' <= ' | if (now == null || !parts || parts.length < 2) return null;
+GREEN cats/Signs.tsx:213 ' && ' -> ' || ' | {r > 30 && board.cards[`~${key}`] && <Patch of={board.cards[`~${key}`].breed} size={r * 0.4} styl
+GREEN cats/Board.tsx:223 ' || ' -> ' && ' | if (!now || was.current === now) return;
+GREEN cats/Board.tsx:165 'null' -> 'undefined' | data-light={act === 'comes' || act === 'counts' ? 'low' : winner === null || winner === who ? 'on' : 'off'} style={who === 'foe' ? { ...areaOf(at.opp), zIndex:
+GREEN cats/Board.tsx:176 'null' -> 'undefined' | } = board, now = trickOf(trick), [struck, strike] = useState<string | null>(null), home = useRef<string | null>(null);
+GREEN cats/beats.ts:53 ' && ' -> ' || ' | ?? 'you'], walked = (l: CatBeat, winner: unknown) => l.kind === 'lies' && !!winner && l.side !== winner; // it lost, and was not taken
+GREEN cats/Board.tsx:379 ' !== ' -> ' === ' | {next > 0 && board.phase !== 'over' && <span className="cats-next" data-look={`${who}_next`} data-small="no" data-
+GREEN cats/Signs.tsx:106 ' === ' -> ' !== ' | stand(place === 'couch' ? whole(by(left) ? right : left) : by(right) ? whole(left) : null);
+GREEN cats/rounds.ts:117 ' !== ' -> ' === ' | side !== first.to_side && first.place === first.to_place && first.does !== 'takes') return `won, and traded the cats ${BOTH[first.place!]}`;

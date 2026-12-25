@@ -1,0 +1,174 @@
+bringing up nodes...
+bringing up nodes...
+
+.......................F......F....FF.                                   [100%]
+=================================== FAILURES ===================================
+_____________ test_a_broken_robot_leaves_the_attack_it_was_sent_on _____________
+[gw2] linux -- Python 3.12.3 ~/venv/bin/python
+
+    def test_a_broken_robot_leaves_the_attack_it_was_sent_on():
+        """A robot sent to attack broke before the attack, and the match stopped (22)."""
+        s = floor()
+        mine, other = stand(s, 0, "Sparkbot"), stand(s, 0, "Heavy Assembly")
+        C.do(s, ("send", mine.id)), C.do(s, ("send", other.id))
+        C.do(s, ("run", give(s, 0, "Scrap Salvo"), mine.id))
+>       assert s.sent == [other.id]
+E       AssertionError: assert ['c81', 'c82'] == ['c82']
+E         
+E         At index 0 diff: 'c81' != 'c82'
+E         Left contains one more item: 'c82'
+E         Use -v to get more diff
+
+tests/table/test_clankers_rules.py:171: AssertionError
+__ test_the_number_at_your_own_workshop_is_what_their_whole_turn_leaves_of_it __
+[gw4] linux -- Python 3.12.3 ~/venv/bin/python
+
+    def test_the_number_at_your_own_workshop_is_what_their_whole_turn_leaves_of_it():
+        """It was reckoned without blocks, without what fires as a turn ends (23), and without the cannon that their crane takes out of the
+        yard first: 27 said, 20 left (24)."""
+        met = 0
+        for seed in range(8):
+            rng = random.Random(seed)
+            s = begun(seed, *rng.sample(list(C.decks()), 2))
+            while s.phase != "over" and s.turn < 25:
+                if s.phase == "main" and not s.asks:
+>                   foretold = told(s, f"p{s.active + 1}")["you"][STRIKE_BACK]
+                               ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/table/test_clankers_promises.py:138: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/table/clankers_floor.py:62: in told
+    return GAME.board(ClankersGame(s), seat)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src/table/games/clankers.py:189: in board
+    you, foe = side(me), side(1 - me)
+               ^^^^^^^^
+src/table/games/clankers.py:187: in side
+    C.turn_ended(C.their_answer(s), to_the_end=True).seats[i].life if s.active == i and s.phase == "main" else None}
+                 ^^^^^^^^^^^^^^^^^
+src/engine/clankers_core.py:880: in their_answer
+    c = forecast(s) if s.sent else clone(s)
+        ^^^^^^^^^^^
+src/engine/clankers_core.py:812: in forecast
+    fight(c)
+src/engine/clankers_core.py:795: in fight
+    _set_out(s)
+src/engine/clankers_core.py:780: in _set_out
+    r = find(s, x)[1]
+        ^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+s = <src.engine.clankers_core.State object at 0x7abdfe0b8250>, rid = 'c63'
+
+    def find(s: State, rid: str) -> tuple[int, Robot]:
+        for i in (0, 1):
+            for r in s.seats[i].floor:
+                if r.id == rid:
+                    return i, r
+>       raise KeyError(rid)
+E       KeyError: 'c63'
+
+src/engine/clankers_core.py:330: KeyError
+____________ test_what_can_be_let_go_on_the_floor_asks_nothing_more ____________
+[gw2] linux -- Python 3.12.3 ~/venv/bin/python
+
+    def test_what_can_be_let_go_on_the_floor_asks_nothing_more():
+        """A drone let go on open floor asked "Build Scout Drone alone" in a box with one choice (22): what can be aimed at robots and also
+        done without one needs a place of its own on the floor."""
+        aimed = 0
+        for seed in range(4):
+            game, rng = ClankersGame(begun(seed, "mirth", "bulwark")), random.Random(seed)
+            while d := HAND.decision(game):
+>               can = [a for a in HAND.legal(game, d) if not a.disabled_reason]
+                                  ^^^^^^^^^^^^^^^^^^^
+
+tests/table/test_clankers_promises.py:278: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+src/ai/clankers/port.py:101: in legal
+    acts = [self._action(s, m, None) for m in self.moves(s)]
+            ^^^^^^^^^^^^^^^^^^^^^^^^
+src/ai/clankers/port.py:119: in _action
+    chance=why is None and _shows(s, m))
+                           ^^^^^^^^^^^^
+src/ai/clankers/port.py:71: in _shows
+    C.do(c, m)
+src/engine/clankers_core.py:1235: in do
+    fight(s)
+src/engine/clankers_core.py:795: in fight
+    _set_out(s)
+src/engine/clankers_core.py:780: in _set_out
+    r = find(s, x)[1]
+        ^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+s = <src.engine.clankers_core.State object at 0x71fe040c5430>, rid = 'c31'
+
+    def find(s: State, rid: str) -> tuple[int, Robot]:
+        for i in (0, 1):
+            for r in s.seats[i].floor:
+                if r.id == rid:
+                    return i, r
+>       raise KeyError(rid)
+E       KeyError: 'c31'
+
+src/engine/clankers_core.py:330: KeyError
+________ test_the_price_on_a_card_is_the_least_that_is_paid_for_it_now _________
+[gw3] linux -- Python 3.12.3 ~/venv/bin/python
+
+    def test_the_price_on_a_card_is_the_least_that_is_paid_for_it_now():
+        """Forge's third part read its full price on the robot and on the card held up (22); three parts in the yard said 1 each beside a
+        Salvager-7, and cost nothing (24). Every card in the hand and the yard, against each way to pay for it."""
+        met, below = set(), 0
+        for seed in range(16):
+            rng = random.Random(seed)
+            s = begun(seed, *(("forge", "forge") if seed < 4 else rng.sample(list(C.decks()), 2)))
+            for i in (0, 1):
+                stand(s, i, rng.choice(("Salvager-7", "Ironclad Foreman", "Vault Chassis", "Tinkerling")))
+            while s.phase != "over" and s.turn < 16:
+                if s.phase == "main" and not s.asks:
+                    seat, paid = C.SEATS[s.active], {}
+>                   cards = told(s, seat)["cards"]
+                            ^^^^^^^^^^^^^
+
+tests/table/test_clankers_promises.py:226: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/table/clankers_floor.py:62: in told
+    return GAME.board(ClankersGame(s), seat)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src/table/games/clankers.py:189: in board
+    you, foe = side(me), side(1 - me)
+               ^^^^^^^^
+src/table/games/clankers.py:187: in side
+    C.turn_ended(C.their_answer(s), to_the_end=True).seats[i].life if s.active == i and s.phase == "main" else None}
+                 ^^^^^^^^^^^^^^^^^
+src/engine/clankers_core.py:902: in their_answer
+    return _all_attack(c)
+           ^^^^^^^^^^^^^^
+src/engine/clankers_core.py:863: in _all_attack
+    fight(c)
+src/engine/clankers_core.py:795: in fight
+    _set_out(s)
+src/engine/clankers_core.py:789: in _set_out
+    _guard(s, m)
+src/engine/clankers_core.py:765: in _guard
+    strike(s, a, find(s, x)[1], m.card.on["guards"])
+                 ^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+s = <src.engine.clankers_core.State object at 0x72c6f34a49e0>, rid = 'c83'
+
+    def find(s: State, rid: str) -> tuple[int, Robot]:
+        for i in (0, 1):
+            for r in s.seats[i].floor:
+                if r.id == rid:
+                    return i, r
+>       raise KeyError(rid)
+E       KeyError: 'c83'
+
+src/engine/clankers_core.py:330: KeyError
+=========================== short test summary info ============================
+FAILED tests/table/test_clankers_rules.py::test_a_broken_robot_leaves_the_attack_it_was_sent_on
+FAILED tests/table/test_clankers_promises.py::test_the_number_at_your_own_workshop_is_what_their_whole_turn_leaves_of_it
+FAILED tests/table/test_clankers_promises.py::test_what_can_be_let_go_on_the_floor_asks_nothing_more
+FAILED tests/table/test_clankers_promises.py::test_the_price_on_a_card_is_the_least_that_is_paid_for_it_now
+4 failed, 34 passed in 2.37s

@@ -1,0 +1,41 @@
+cannot delete non-empty directory: tests/finance
+cannot delete non-empty directory: tests/ai/scp
+cannot delete non-empty directory: tests/ai/cats
+cannot delete non-empty directory: tests/cards/cats
+
+ RUN  v2.1.9 ~/wt/clean-house/frontend
+
+Browserslist: browsers data (caniuse-lite) is 11 months old. Please run:
+  npx update-browserslist-db@latest
+  Why you should do it regularly: https://github.com/browserslist/update-db#readme
+ ✓ src/table/games/scp/promises.test.tsx > every word over a card that is turned up is true of it
+ ✓ src/table/games/scp/promises.test.tsx > a curtain shows all it takes, before anything else comes
+ ✓ src/table/games/scp/promises.test.tsx > what is looked at, what goes back and what is wrecked is seen
+ ✓ src/table/games/scp/promises.test.tsx > everything the guards lay takes the same time
+ ✓ src/table/games/scp/promises.test.tsx > a number is said with what it rests on
+ ✓ src/table/games/scp/promises.test.tsx > a card speaks to whoever reads it, in the hand, at the curtain and among the lies
+ ✓ src/table/games/scp/promises.test.tsx > no card asks for a sign that is not there
+ ✓ src/table/games/scp/promises.test.tsx > a card that names a door is taken on the cell behind it, and one that names a cell on its door
+ ✓ src/table/games/scp/promises.test.tsx > a press on a cell and a card let go do what stands ready there
+ ✓ src/table/games/scp/promises.test.tsx > cards held out lie still: alike as one, with how many are left to choose, and one press takes
+ ✓ src/table/games/scp/promises.test.tsx > under a thumb the money and the deck are large and apart, and nothing lies over anything
+stderr | src/table/games/scp/promises.test.tsx > asks with every answer side by side, and says how many actions their next turn begins with
+⚠️ React Router Future Flag Warning: React Router will begin wrapping state updates in `React.startTransition` in v7. You can use the `v7_startTransition` future flag to opt-in early. For more information, see https://reactrouter.com/v6/upgrading/future#v7_starttransition.
+⚠️ React Router Future Flag Warning: Relative route resolution within Splat routes is changing in v7. You can use the `v7_relativeSplatPath` future flag to opt-in early. For more information, see https://reactrouter.com/v6/upgrading/future#v7_relativesplatpath.
+
+ ✓ src/table/games/scp/promises.test.tsx > asks with every answer side by side, and says how many actions their next turn begins with
+ ✓ src/table/games/scp/promises.test.tsx > the last page hangs up every monster that was won, and they come to the score
+ ✓ src/table/games/scp/promises.test.tsx > a back is that of whoever holds the card
+ ✓ src/table/games/scp/promises.test.tsx > the curtain before a match opens by itself, and at once when there is none
+ ✓ src/table/games/scp/promises.test.tsx > the page survives a curtain out of sight and a thing made anew at every drawing
+
+ Test Files  1 passed (1)
+      Tests  16 passed (16)
+   Start at  03:25:36
+   Duration  4.16s (transform 1.92s, setup 186ms, collect 2.45s, tests 603ms, environment 308ms, prepare 112ms)
+
+
+real	0m8.871s
+user	0m0.491s
+sys	0m0.152s
+done

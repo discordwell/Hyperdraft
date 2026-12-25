@@ -1,0 +1,63 @@
+
+ RUN  v2.1.9 ~/wt/clean-steel-read/frontend
+
+ ❯ src/table/games/clankers/promises.test.tsx (15 tests | 1 failed) 1644ms
+   ✓ the two numbers of every robot lie on nobody else’s, clear of its workshop’s and inside the hall: 1728 by 894 321ms
+   ✓ the two numbers of every robot lie on nobody else’s, clear of its workshop’s and inside the hall: 390 by 800 369ms
+   ✓ the two numbers of every robot lie on nobody else’s, clear of its workshop’s and inside the hall: 360 by 596 354ms
+   ✓ what the parts of a robot are worth lies clear of the workshop’s number and of the signs of the machines behind 438ms
+   × a part that goes to another robot is no blow, and a hit that takes one off is told once, with what is left of the robot 8ms
+     → expected { kind: 'off', targets: [ 'r' ], …(3) } to be null
+
+ Test Files  1 failed (1)
+      Tests  1 failed | 14 passed (15)
+   Start at  03:42:37
+   Duration  4.55s (transform 1.45s, setup 147ms, collect 1.99s, tests 1.64s, environment 203ms, prepare 71ms)
+
+far: machine 1 has been given back, using 4
+Browserslist: browsers data (caniuse-lite) is 11 months old. Please run:
+  npx update-browserslist-db@latest
+  Why you should do it regularly: https://github.com/browserslist/update-db#readme
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  src/table/games/clankers/promises.test.tsx > a part that goes to another robot is no blow, and a hit that takes one off is told once, with what is left of the robot
+AssertionError: expected { kind: 'off', targets: [ 'r' ], …(3) } to be null
+
+- Expected: 
+null
+
++ Received: 
+Object {
+  "kind": "off",
+  "off": Array [
+    "p",
+  ],
+  "says": "Gun comes off Tinkerling",
+  "set": Object {
+    "r": Object {
+      "art": "/x/tinkerling.png",
+      "body": 3,
+      "called": "Tinkerling",
+      "cost": 1,
+      "free_mounts": 1,
+      "kind": "chassis",
+      "mounts": 1,
+      "name": "Tinkerling",
+      "parts": Array [],
+      "power": 2,
+      "ready": true,
+      "sent": false,
+      "side": "you",
+      "text": "",
+    },
+  },
+  "targets": Array [
+    "r",
+  ],
+}
+
+ ❯ src/table/games/clankers/promises.test.tsx:187:60
+
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+

@@ -1,0 +1,47 @@
+
+ RUN  v2.1.9 ~/wt/clean-steel-read/frontend
+
+ ❯ src/table/games/depths/promises.test.tsx (31 tests | 1 failed) 3209ms
+   ✓ a boat let go at a depth it can go to goes there, wherever across the screen: 60 386ms
+   ✓ a Sea Scout opens an eye on what she may find, and finds the one that was touched, or the only one there is 738ms
+   × lets a mine strike once, and go to the boat she takes 18ms
+     → expected { kind: 'sunk', to: 'm1', …(2) } to be null
+
+ Test Files  1 failed (1)
+      Tests  1 failed | 30 passed (31)
+   Start at  03:48:35
+   Duration  12.08s (transform 6.01s, setup 239ms, collect 7.40s, tests 3.21s, environment 482ms, prepare 124ms)
+
+far: three heavy things run on machine 4, yours waits for a place
+Browserslist: browsers data (caniuse-lite) is 11 months old. Please run:
+  npx update-browserslist-db@latest
+  Why you should do it regularly: https://github.com/browserslist/update-db#readme
+stderr | src/table/games/depths/promises.test.tsx > a boat let go at a depth it can go to goes there, wherever across the screen: 60
+⚠️ React Router Future Flag Warning: React Router will begin wrapping state updates in `React.startTransition` in v7. You can use the `v7_startTransition` future flag to opt-in early. For more information, see https://reactrouter.com/v6/upgrading/future#v7_starttransition.
+⚠️ React Router Future Flag Warning: Relative route resolution within Splat routes is changing in v7. You can use the `v7_relativeSplatPath` future flag to opt-in early. For more information, see https://reactrouter.com/v6/upgrading/future#v7_relativesplatpath.
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  src/table/games/depths/promises.test.tsx > lets a mine strike once, and go to the boat she takes
+AssertionError: expected { kind: 'sunk', to: 'm1', …(2) } to be null
+
+- Expected: 
+null
+
++ Received: 
+Object {
+  "kind": "sunk",
+  "says": "Magnetic Mine sinks",
+  "set": Object {
+    "foe.boats": Array [
+      "f1",
+    ],
+  },
+  "to": "m1",
+}
+
+ ❯ src/table/games/depths/promises.test.tsx:405:19
+
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+

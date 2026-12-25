@@ -1,0 +1,57 @@
+
+ RUN  v2.1.9 ~/wt/clean-steel-before/frontend
+
+Browserslist: browsers data (caniuse-lite) is 11 months old. Please run:
+  npx update-browserslist-db@latest
+  Why you should do it regularly: https://github.com/browserslist/update-db#readme
+ ✓ src/table/games/clankers/beat.test.ts (39 tests) 117ms
+stderr | src/table/games/depths/page.test.tsx > a boat let go at a depth it can go to goes there, wherever across the screen: 60
+⚠️ React Router Future Flag Warning: React Router will begin wrapping state updates in `React.startTransition` in v7. You can use the `v7_startTransition` future flag to opt-in early. For more information, see https://reactrouter.com/v6/upgrading/future#v7_starttransition.
+⚠️ React Router Future Flag Warning: Relative route resolution within Splat routes is changing in v7. You can use the `v7_relativeSplatPath` future flag to opt-in early. For more information, see https://reactrouter.com/v6/upgrading/future#v7_relativesplatpath.
+
+ ✓ src/table/games/depths/told.test.ts (17 tests) 85ms
+ ✓ src/table/games/depths/scene/layout.test.ts (17 tests) 949ms
+   ✓ of a whole match at 1728 by 934 no number lies under another boat, and whoever stands keeps the place until the turn ends 324ms
+ ✓ src/table/games/clankers/index.test.ts (9 tests) 42ms
+ ✓ src/table/games/clankers/foresee.test.ts (7 tests) 15ms
+ ✓ src/table/games/depths/page.test.tsx (29 tests) 6351ms
+   ✓ a boat let go at a depth it can go to goes there, wherever across the screen: 60 476ms
+   ✓ a Sea Scout finds the boat that was touched, or the only one there is, once its eye has opened 394ms
+   ✓ a boat that is hit in any case and can only fire back does so at one press, and its shield and the dashed hull of theirs say that before 1014ms
+   ✓ while I aim only theirs wear a shield; my boats that can guard on their turn wear one as End turn is touched, and what it means is told once 335ms
+   ✓ of a boat that can stay dark, the touch on "Stay dark" or on "Be seen" is the shot 386ms
+ ✓ src/table/games/clankers/Bench.test.tsx (4 tests) 128ms
+ ✓ src/table/games/clankers/Begin.test.tsx (3 tests) 166ms
+ ✓ src/table/games/clankers/whole.test.ts (3 tests) 39ms
+ ✓ src/table/games/depths/losses.test.ts (4 tests) 84ms
+ ✓ src/table/games/depths/descent.test.tsx (3 tests) 47ms
+ ✓ src/table/games/clankers/fades.test.ts (2 tests) 3ms
+ ✓ src/table/games/depths/signs.test.tsx (3 tests) 160ms
+ ✓ src/table/games/depths/scene/way.test.ts (2 tests) 43ms
+ ✓ src/table/games/depths/scene/wounds.test.ts (2 tests) 12ms
+ ✓ src/table/games/clankers/Floor.test.tsx (3 tests) 12685ms
+   ✓ what the parts of a robot are worth never lies under the number of a workshop 7008ms
+   ✓ the sign of a machine stands clear of what the parts of the robots before it are worth 5557ms
+ ✓ src/table/games/depths/scene/hulls.test.ts (2 tests) 63ms
+ ✓ src/table/games/clankers/layout.test.ts (15 tests) 40264ms
+   ✓ the two numbers of every robot > lie on nobody else’s, and they and the figure inside the hall: 1728 by 894 6046ms
+   ✓ the two numbers of every robot > lie on nobody else’s, and they and the figure inside the hall: 1440 by 860 6638ms
+   ✓ the two numbers of every robot > lie on nobody else’s, and they and the figure inside the hall: 1280 by 680 5456ms
+   ✓ the two numbers of every robot > lie on nobody else’s, and they and the figure inside the hall: 390 by 800 8595ms
+   ✓ the two numbers of every robot > lie on nobody else’s, and they and the figure inside the hall: 360 by 596 5624ms
+   ✓ who is attacked stays where he is, however many come, and nobody changes places when one steps into the way 5526ms
+   ✓ when one falls in the middle of a fight, everybody else fights on where he stands 517ms
+   ✓ a crowd that attacks goes straight ahead from where it stands, and those that stay home are no toys 549ms
+   ✓ when one of a crowd is stopped, the others move up a little, and nobody crosses the hall 692ms
+   ✓ of two that fight nobody stands between them, round every pair there is floor, and who stops one is no smaller than those who stand by 511ms
+ ✓ src/table/games/depths/shot.test.ts (1 test) 58ms
+
+ Test Files  19 passed (19)
+      Tests  165 passed (165)
+   Start at  03:50:59
+   Duration  45.43s (transform 5.92s, setup 4.52s, collect 14.64s, tests 61.31s, environment 10.40s, prepare 2.83s)
+
+
+real	0m46.474s
+user	1m25.223s
+sys	0m8.811s

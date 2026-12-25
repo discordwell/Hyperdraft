@@ -1,0 +1,46 @@
+on machine 4
+cannot delete non-empty directory: tests/finance
+cannot delete non-empty directory: tests/ai/scp
+cannot delete non-empty directory: tests/ai/cats
+cannot delete non-empty directory: tests/cards/cats
+clankers compiled
+depths compiled
+draft compiled
+finance compiled
+hearthstone compiled
+kindling compiled
+minecraft compiled
+mtg compiled
+pokemon compiled
+scp compiled
+yugioh compiled
+64 modules compiled
+yugioh plays: 0, on Hard 1
+kindling plays: 1, on Hard 1
+finance plays: 0, on Hard for a while
+hearthstone plays: 1, on Hard for a while
+clankers plays: 1, on Hard 1
+depths plays: 1, on Hard 1
+draft plays: 1, on Hard for a while
+minecraft plays: 1, on Hard for a while
+pokemon plays: 0, on Hard 0
+scp plays: 1, on Hard for a while
+mtg plays: 1, on Hard for a while
+12 of 12 games written
+12 of 12 games are the same match in both forms
+E                           AssertionError: (0, 7, 0, 'your')
+E                           assert (5, False) == (15, False)
+E                             
+E                             At index 0 diff: 5 != 15
+E                             Use -v to get more diff
+E       assert [True, True, True, True] == [False, True, True, True]
+E         
+E         At index 0 diff: True != False
+E         Use -v to get more diff
+E       FileNotFoundError: [Errno 2] No such file or directory: '/tmp/hosted-GIGW/frontend/src/table/recorded/scp-shown.json'
+E       AttributeError: type object 'Seat' has no attribute '__slots__'. Did you mean: '__class__'?
+FAILED tests/table/test_finance_promises.py::test_every_number_that_names_a_price_is_what_the_rules_then_take
+FAILED tests/table/test_finance_promises.py::test_a_flag_says_from_which_day_on_the_bills_have_taken_everything
+FAILED tests/table/test_scp_promises.py::test_the_record_the_page_is_tested_with_is_what_the_rules_say
+FAILED tests/table/test_what_a_match_promises.py::test_the_computer_plays_the_same_whatever_lies_hidden[minecraft]
+4 failed, 1131 passed, 24 skipped in 64.98s (0:01:04)

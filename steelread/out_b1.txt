@@ -1,0 +1,54 @@
+bringing up nodes...
+bringing up nodes...
+
+..F...........F.                                                         [100%]
+=================================== FAILURES ===================================
+_________ test_a_robot_the_sprinkler_has_hit_is_still_blocked[level1] __________
+[gw3] linux -- Python 3.12.3 ~/venv/bin/python
+
+level = Level(beam=18, depth=9, ends=36, attacks=3, after=4, reply=True, seconds=2.5, tries=60, lines=8, ahead=4, trust=2.0, able=False, foe=True, sure=4500, near=999.0)
+
+    @pytest.mark.parametrize("level", (REGULAR, HARD))
+    def test_a_robot_the_sprinkler_has_hit_is_still_blocked(level):
+        """Who weighed its blocks let the attack set out once more: the Sprinkler hit it a second time there, and it was held to be gone before
+        it came (24)."""
+        s = laid(9, ("mirth", "bulwark"), 10, (C.WORKSHOP, 2), ("", ""), (0, "Quickforge Drudge"), (1, "Embankment"))
+        big = s.seats[0].floor[0]
+        big.dmg = C.body(big) - 2
+        s.seats[1].machines.append(piece(s, "Workshop Sprinkler"))
+        C.do(s, ("send", big.id)), C.do(s, ("fight",))
+        bot = Bot("p2", level, random.Random(1))
+        while s.phase == "block":
+            C.do(s, bot.move(s))
+>       assert s.phase != "over"
+E       AssertionError: assert 'over' != 'over'
+E        +  where 'over' = <src.engine.clankers_core.State object at 0x7a77d181ba00>.phase
+
+tests/table/test_clankers_bots.py:164: AssertionError
+_________ test_a_robot_the_sprinkler_has_hit_is_still_blocked[level0] __________
+[gw2] linux -- Python 3.12.3 ~/venv/bin/python
+
+level = Level(beam=3, depth=5, ends=3, attacks=1, after=1, reply=False, seconds=1.0, tries=0, lines=8, ahead=4, trust=2.0, able=False, foe=False, sure=0, near=999.0)
+
+    @pytest.mark.parametrize("level", (REGULAR, HARD))
+    def test_a_robot_the_sprinkler_has_hit_is_still_blocked(level):
+        """Who weighed its blocks let the attack set out once more: the Sprinkler hit it a second time there, and it was held to be gone before
+        it came (24)."""
+        s = laid(9, ("mirth", "bulwark"), 10, (C.WORKSHOP, 2), ("", ""), (0, "Quickforge Drudge"), (1, "Embankment"))
+        big = s.seats[0].floor[0]
+        big.dmg = C.body(big) - 2
+        s.seats[1].machines.append(piece(s, "Workshop Sprinkler"))
+        C.do(s, ("send", big.id)), C.do(s, ("fight",))
+        bot = Bot("p2", level, random.Random(1))
+        while s.phase == "block":
+            C.do(s, bot.move(s))
+>       assert s.phase != "over"
+E       AssertionError: assert 'over' != 'over'
+E        +  where 'over' = <src.engine.clankers_core.State object at 0x70c4ad61ba00>.phase
+
+tests/table/test_clankers_bots.py:164: AssertionError
+=========================== short test summary info ============================
+FAILED tests/table/test_clankers_bots.py::test_a_robot_the_sprinkler_has_hit_is_still_blocked[level1]
+FAILED tests/table/test_clankers_bots.py::test_a_robot_the_sprinkler_has_hit_is_still_blocked[level0]
+2 failed, 14 passed in 5.13s
+far: machine 1 has been given back, using 4

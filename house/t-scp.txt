@@ -1,0 +1,17 @@
+GREEN scp/words.ts:338 ' !== ' -> ' === ' | door !== null && beats.some((b) => b.card === door && (b.kind === 'break' || b.kind === 'take'
+GREEN scp/Offers.tsx:48 ' < ' -> ' <= ' | if (i < 5) say('draw', { after: i * 0.05, gain: -3 });
+GREEN scp/words.ts:57 ' === ' -> ' !== ' | eat: a lie burns ${some(n, 'card')} more, and a monster that needs ${n === 1 ? 1 : `${n} or less`} can be locked up.` : '0 heat. Each one makes a lie burn 1 car
+GREEN scp/words.ts:338 ' === ' -> ' !== ' | door !== null && beats.some((b) => b.card === door && (b.kind === 'break' || b.kind === 'take' || (b.kind === 'way' && !walksThroug
+GREEN scp/sent-ways.ts:108 ' + 1' -> ' + 2' | (2 * f3 - 3 * f2 + 1) * points[i][q] + (f3 - 2 * f2 + f) * far[i] * leans(i, q) + (3 * f2 - 2 * f3) * poin
+GREEN scp/sent-ways.ts:53 'null' -> 'undefined' | p.by === 'foe' && homeOf(board) === 'water' && (home || board.run === null) ? 'water' : outOf(step);
+GREEN scp/Reveal.tsx:126 ' > ' -> ' >= ' | {points && (shown.burns > 0 || shown.pays > 0) && (
+GREEN scp/sent-ways.ts:66 ' && ' -> ' || ' | from = outOf(step), brings = from && sentOf(before, step.board).length && !played(step, before, beat).length ? (step.kind === 'end_turn' ? 0.33 : 0.385) : 0;
+GREEN scp/words.ts:306 'null' -> 'undefined' | if (onCurtain(b, all, after)) return null;
+GREEN scp/words.ts:351 ' && ' -> ' || ' | == 'break' && b.card === door) || !all?.some((b) => b.what === 'wreck' && b.card === door) ? undefined
+GREEN scp/sent-ways.ts:39 ' || ' -> ' && ' | if (all[at]?.what !== 'heat' || last < 0) return null;
+GREEN scp/sent-ways.ts:39 ' < ' -> ' <= ' | if (all[at]?.what !== 'heat' || last < 0) return null;
+GREEN scp/Reveal.tsx:123 ' && ' -> ' || ' | {!points && shown.n > 0 && <i><Sign is="burn" />−{shown.n}</i>}
+GREEN scp/Ending.tsx:42 ' === ' -> ' !== ' | t winner = won === null ? 'none' : (sideOf(board, 'guards') === 'you') === won ? 'guards' : 'thieves';
+GREEN scp/sent-ways.ts:91 ' + 1' -> ' + 2' | cells: is.cells.map((cell, i) => (waits(i + 1) ? was.cells[i] : cell)),
+GREEN scp/words.ts:248 '!' -> '' | const short = steal ? again && !burned.length && !pays : !!lie && (expected || !(burned.length || pays || brings.length));
+GREEN scp/Offers.tsx:46 '!' -> '' | if (!from?.width || !spread.current) return;

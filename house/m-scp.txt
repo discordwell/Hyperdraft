@@ -1,0 +1,28 @@
+GREEN num src/table/games/scp.py:605 span = lambda n, one, more: f"{n[0]} to {n[-1]} {more}" if len(n) > 1 else f"{n[0]} {one if n[0] == 1 else more}"  # noqa: E731
+GREEN drop src/engine/scp_core.py:257 self.shuffle(self.deck[side])
+GREEN cmp src/table/games/scp.py:65 if card.kind == C.CREW:
+GREEN num src/engine/scp_core.py:745 self.run.at += 1
+GREEN cmp src/table/games/scp.py:173 return read_now(game) if me == THIEVES else None
+GREEN num src/table/games/scp.py:398 x = x[0] if isinstance(x, tuple) else x
+GREEN num src/engine/scp_core.py:36 CELLS = 4  # places 1..CELLS; place 0 is the office
+GREEN num src/cards/scp/guards.py:225 "When the thieves turn back, draw a card and gain 2 money.", cost=1,
+GREEN drop src/engine/scp_core.py:658 self.fire("lock", place, c)
+GREEN cmp src/table/games/scp.py:580 if a["card"] != b["card"] or a["card"] and was.cards.get(a["card"], {}).get("known") != now.cards.get(b["card"], {}).get("known"):
+GREEN num src/engine/scp_core.py:59 need: int = 0  # a monster: the heat it takes to lock it up
+GREEN cmp src/cards/scp/thieves.py:56 if s.run is not None and s.run.at >= len(s.run.path):
+GREEN drop src/engine/scp_core.py:654 self.seen.discard(c)
+GREEN cmp src/table/games/scp.py:396 if seat == me and kind not in ("heat", "press"):  # those choose a cell, or between showing and paying (2026-12-24: two cards out of nowhere went with it)
+GREEN num src/cards/scp/thieves.py:261 "Take up to 2 cards back from your discard pile.", cost=1, _if=lambda s, c: bool(s.gone[THIEVES]),
+GREEN num src/table/games/scp.py:267 return chance if me == GUARDS else 1 - chance
+GREEN num src/cards/scp/thieves.py:223 _play=lambda s, c: (s.flags.__setitem__("fewer", s.flags.get("fewer", 0) - 1), s.draw(THIEVES, 1)))
+GREEN num src/cards/scp/guards.py:117 "Whoever gets it takes up to 2 cards back from their discard pile.", need=3, worth=2,
+GREEN num src/cards/scp/thieves.py:31 crew("cross", "Marshal Rane Cross", "goi/goi-hero-marshal-rane-cross", "", cost=2, breaks=(SHOT,), power=4)
+GREEN num src/engine/scp_core.py:804 self.flags["backed"] = 1
+GREEN num src/cards/scp/guards.py:163 door=WALL, strength=8, cost=2, _reopens=True)
+GREEN not src/table/games/scp.py:497 if not (isinstance(known, dict) and known.get("kind") == MONSTER):
+GREEN bool src/table/games/scp.py:580 if a["card"] != b["card"] or a["card"] and was.cards.get(a["card"], {}).get("known") != now.cards.get(b["card"], {}).get("known"):
+GREEN num src/cards/scp/guards.py:176 "It also arrests one of the crew.", door=SHOT, strength=5, cost=2, bite=1, _bit=_taken, _answer=_arrested)
+GREEN cmp src/table/games/scp.py:367 "path": [card_id(s, d, me) for d in run.path if d in here.doors], "purse": run.purse, "no_way_back": run.trapped,
+GREEN cmp src/table/games/scp.py:458 self.guards = board["you"]["side"] == "guards"
+GREEN arith src/table/games/scp.py:559 for zone, word in (("won", "win"), ("graveyard", "throw away"), ("table", "have on the table")) + ((("hand", "draw"),) if key == "you" else ()):
+scp red 33 green 27

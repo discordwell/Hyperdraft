@@ -1,0 +1,55 @@
+bringing up nodes...
+bringing up nodes...
+
+................................................F...F..                  [100%]
+=================================== FAILURES ===================================
+_ test_a_boat_that_must_wait_is_told_from_one_that_can_fire_until_the_turn_ends _
+[gw1] linux -- Python 3.12.3 ~/venv/bin/python
+
+    def test_a_boat_that_must_wait_is_told_from_one_that_can_fire_until_the_turn_ends():
+        """Three Drones stood there unfired, for they looked like the boat that must wait, and the match was lost by one hull (23)."""
+        s = sea({"Hammerhead": SURFACE}, hand=("Escort Frigate", "Drone Swarm"))
+        s.find(s.flagship(1))
+        C.do(s, Move("launch", "Escort Frigate", depth=SURFACE)), C.do(s, Move("play", "Drone Swarm"))
+>       assert {b.card.name for b in s.of(0) if told(s)["cards"][b.id]["waits"]} == {"Escort Frigate"}
+E       AssertionError: assert {'Drone', 'Escort Frigate'} == {'Escort Frigate'}
+E         
+E         Extra items in the left set:
+E         'Drone'
+E         Use -v to get more diff
+
+tests/table/test_depths_promises.py:358: AssertionError
+________ test_every_number_before_a_move_is_what_the_move_then_does[4] _________
+[gw2] linux -- Python 3.12.3 ~/venv/bin/python
+
+seed = 4
+
+    @pytest.mark.parametrize("seed", [4, 5, 13])  # the four fleets, and a Black Sea Doctrine in each match
+    def test_every_number_before_a_move_is_what_the_move_then_does(seed):
+        """"12 to 12" stood over a Flagship that then lost 1 (24). What a shot leaves, unanswered and with each guard (22), what a look and a dive
+        cost, what is left when a card is paid, and what lies there and strikes by itself at the end of the turn."""
+        seen = {"damage": 0, "look": 0, "dive": 0, "price": 0, "hits": 0}
+        for n, (game, d) in enumerate(walk(seed, 200)):
+            side, s, page = int(d.seat[1]) - 1, game.sea, board(game, d.seat)
+            if n < 100:
+                for said, happens, how in all_answers(game, d.seat):
+                    assert said == happens, how
+            for move in C.moves(s) if s.shot is None else ():
+                then = s.copy()
+                then.events = []
+                C.do(then, move)
+                if then.shot is not None and then.winner is None:
+                    C.do(then, Move("let"))
+                gained = [sum(e[what] for e in then.events if e["kind"] == "charge" and e["side"] == side) for what in ("torpedoes", "sonar")]
+                paid = [s.sides[side].torpedoes - then.sides[side].torpedoes + gained[0], s.sides[side].sonar - then.sides[side].sonar + gained[1]]
+                cards, what = page["cards"], None
+                if move.kind == "fire":
+>                   what, says = "damage", cards[move.source]["aims"][move.targets[0]]["damage"]
+                                           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E                   KeyError: 'f1'
+
+tests/table/test_depths_promises.py:152: KeyError
+=========================== short test summary info ============================
+FAILED tests/table/test_depths_promises.py::test_a_boat_that_must_wait_is_told_from_one_that_can_fire_until_the_turn_ends
+FAILED tests/table/test_depths_promises.py::test_every_number_before_a_move_is_what_the_move_then_does[4]
+2 failed, 53 passed in 8.85s

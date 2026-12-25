@@ -1,0 +1,16 @@
+GREEN bool src/engine/finance_core.py:1088 if p is None or p.seat != me or p.card.use is None:
+GREEN num src/cards/finance/floor.py:665 _trader("Whale", 6, 5, 7, 4, "When it comes, their Traders that cost 3 or less go back to their hand.", POOL, play=_whale)
+GREEN num src/cards/finance/floor.py:453 _trader("Magpie", 2, 2, 2, 1, "Once a turn: another Trader of yours dies and you draw a card.", VULTURE,
+GREEN num src/cards/finance/floor.py:165 _order("Crash", 4, "3 damage to every Trader.", _crash)
+GREEN num src/cards/finance/floor.py:645 _trader("Anglerfish", 2, 1, 3, 1, "When it comes, draw the next face-down order in your library.", POOL, play=_angler)
+GREEN num src/cards/finance/floor.py:196 _trader("Charging Bull", 4, 5, 5, 3, "When it attacks, the Traders with Debt beside it get +2 Attack this turn.", BULL,
+GREEN cmp src/cards/finance/floor.py:440 if dead.seat == me.seat:
+GREEN arith src/cards/finance/floor.py:111 f.tell("tape", day=f.day + 2, rate=f.tape[f.day])
+GREEN num src/engine/finance_core.py:611 tape = [1, 1]
+GREEN drop src/engine/finance_core.py:729 f.settle()
+GREEN cmp src/table/games/finance.py:132 card |= {"used_this_turn": p.used, "holds_cash": p.mark if p.card.kind == C.FIXTURE else None}
+GREEN bool src/engine/finance_core.py:406 self.tell("now", id=p.id, attack=attack, health=health, by=by, words=sorted(words) or None)
+GREEN num src/cards/finance/floor.py:379 _trader("Cash Cow", 3, 2, 5, 1, "When your turn starts, you get 1 more Cash.", CAT,
+GREEN num src/cards/finance/floor.py:417 BABY = _trader("Baby Roach", 0, 1, 1, 0, "", VULTURE)
+GREEN num src/cards/finance/floor.py:665 _trader("Whale", 6, 5, 7, 4, "When it comes, their Traders that cost 3 or less go back to their hand.", POOL, play=_whale)
+finance red 25 green 15

@@ -1,0 +1,56 @@
+bringing up nodes...
+bringing up nodes...
+
+.........................................F....F........                  [100%]
+=================================== FAILURES ===================================
+_____________________ test_a_cold_layer_says_where_it_lies _____________________
+[gw2] linux -- Python 3.12.3 ~/venv/bin/python
+
+    def test_a_cold_layer_says_where_it_lies():
+        """Laid on Deep, its tile had no mark, and under the finger it still said "Choose a depth" (24)."""
+        s, cold = sea(), CARDS["Cold Layer"]
+        for side, depth in ((0, DEEP), (1, MID), (0, SURFACE)):
+            s.sides[side].standing.append(Held(f"cold{len(s.cold)}", cold))
+            cold.on["play"](s, side, depth)
+        shown = told(s)
+        lie = [shown["cards"][id_] for id_ in shown["you"]["standing"] + shown["foe"]["standing"]]
+        assert [c["at"] for c in lie] == [DEEP, SURFACE, MID]
+>       assert lie[0]["text"].startswith("It lies at Deep. ") and lie[1]["text"].startswith("It lies at the Surface. ") and lie[2]["across"].startswith("It lies at Mid. ")
+                                                                                                                            ^^^^^^^^^^^^^^^^
+E       KeyError: 'across'
+
+tests/table/test_depths_promises.py:373: KeyError
+__________________ test_a_card_speaks_to_the_one_who_reads_it __________________
+[gw2] linux -- Python 3.12.3 ~/venv/bin/python
+
+    def test_a_card_speaks_to_the_one_who_reads_it():
+        """Their Black Sea Doctrine told whoever pointed at it "1 damage to the enemy Flagship for each of your dark boats", and it was his
+        Flagship and their boats (23)."""
+        theirs, wrong = lambda name: CARDS[name].across or across(CARDS[name].text), []
+        for name, card in CARDS.items():
+            printed, turned = card.text.lower(), theirs(name).lower()
+            for enemy, they in ENEMY:
+                printed = printed.replace(enemy, they)
+            printed, turned = (said.replace(BOATS.get(name, "\0"), "boats") for said in (printed, turned))
+            wrong += faults(printed, turned)
+        assert wrong == [] and not [name for name, says in KEYWORDS.values() if {"you", "your", "they", "them", "their", "enemy"} & set(says.lower().split())]
+        s = C.new_sea((FLEETS["silent"], FLEETS["deep"]), 1)
+        s.put(0, CARDS["Phantom"], DEEP, "Phantom"), s.put(1, CARDS["Triton"], SURFACE, "Triton"), s.put(1, CARDS["Diesel Whisper"], MID, "Diesel Whisper")
+        s.sides[1].standing = [Held("b", CARDS["Black Sea Doctrine"])]
+        mine, other = ({c["name"]: c.get("across", c["text"]) for c in told(s, seat)["cards"].values() if "text" in c} for seat in ("p1", "p2"))
+>       assert mine["Phantom"] == CARDS["Phantom"].text and mine["Triton"] == theirs("Triton") != other["Triton"] == CARDS["Triton"].text
+E       AssertionError: assert ('At the end o...wer for good.' == 'At the end o...wer for good.'
+E         
+E         Skipping 55 identical leading characters in diff, use -v to show
+E           r for good. and 'When you fir...kes 2 damage.' == 'When they fi...kes 2 damage.'
+E         
+E         - When they fire it, every other boat at the target's depth takes 2 damage.
+E         ?      ---
+E         + When you fire it, every other boat at the target's depth takes 2 damage.
+E         ?       ++)
+
+tests/table/test_depths_promises.py:454: AssertionError
+=========================== short test summary info ============================
+FAILED tests/table/test_depths_promises.py::test_a_cold_layer_says_where_it_lies
+FAILED tests/table/test_depths_promises.py::test_a_card_speaks_to_the_one_who_reads_it
+2 failed, 53 passed in 11.24s

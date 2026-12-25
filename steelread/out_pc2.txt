@@ -1,0 +1,40 @@
+
+ RUN  v2.1.9 ~/wt/clean-steel-read/frontend
+
+ ❯ src/table/games/clankers/promises.test.tsx (16 tests | 1 failed) 2396ms
+   ✓ the two numbers of every robot lie on nobody else’s, clear of its workshop’s and inside the hall: 1728 by 894 494ms
+   ✓ the two numbers of every robot lie on nobody else’s, clear of its workshop’s and inside the hall: 390 by 800 547ms
+   ✓ the two numbers of every robot lie on nobody else’s, clear of its workshop’s and inside the hall: 360 by 596 427ms
+   ✓ what the parts of a robot are worth lies clear of the workshop’s number and of the signs of the machines behind 599ms
+   × the number beside a workshop is what the fight, or their whole turn, leaves of it, with a sign for what it hangs on 35ms
+     → expected +0 to be -3 // Object.is equality
+
+ Test Files  1 failed (1)
+      Tests  1 failed | 15 passed (16)
+   Start at  03:49:44
+   Duration  6.20s (transform 1.77s, setup 238ms, collect 2.41s, tests 2.40s, environment 397ms, prepare 123ms)
+
+Browserslist: browsers data (caniuse-lite) is 11 months old. Please run:
+  npx update-browserslist-db@latest
+  Why you should do it regularly: https://github.com/browserslist/update-db#readme
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  src/table/games/clankers/promises.test.tsx > the number beside a workshop is what the fight, or their whole turn, leaves of it, with a sign for what it hangs on
+AssertionError: expected +0 to be -3 // Object.is equality
+
+- Expected
++ Received
+
+- -3
++ 0
+
+ ❯ src/table/games/clankers/promises.test.tsx:238:148
+    236|   expect(now(lost(-3), 'mine')).toMatch(/3 below 0/);
+    237|   const run = { ...theirs, attack: null, foe: { ...theirs.foe, worksho…
+    238|   expect(foresee({ ...theirs, attack: null } as Clankers, { board: run…
+       |                                                                                                                                                    ^
+    239| });
+    240| 
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+

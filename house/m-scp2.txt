@@ -1,0 +1,21 @@
+GREEN drop src/table/games/scp.py:66 out.update(breaks=list(card.breaks), power=card.power)
+GREEN arith src/ai/scp/port.py:396 zone = may[0] if len(may) == 1 or fit[0] and (not fit[1] or rng.random() * (known + room) < known) else may[1]
+GREEN bool src/ai/scp/port.py:289 return make(f"{crew.name} breaks it: {s.toll(door, m[1], run.place)}", source=f"k{m[1]}", chance=blind or crew.key == "lucid" or (
+GREEN bool src/ai/scp/port.py:298 return make(f"{s.cards[m[1]].name}: walk past it{fee}", source=f"k{m[1]}", chance=blind or s.cards[m[1]].key == "redline")
+GREEN cmp src/table/games/scp.py:605 span = lambda n, one, more: f"{n[0]} to {n[-1]} {more}" if len(n) > 1 else f"{n[0]} {one if n[0] == 1 else more}"  # noqa: E731
+GREEN num src/ai/scp/port.py:294 burn = f"{n} of {'your' if self.own else 'their'} cards {'burns' if n == 1 else 'burn'}"
+GREEN arith src/table/games/scp.py:559 for zone, word in (("won", "win"), ("graveyard", "throw away"), ("table", "have on the table")) + ((("hand", "draw"),) if key == "you" else ()):
+GREEN num src/table/games/scp.py:438 for p, at in enumerate(s.cells) if at.card >= 0]
+GREEN drop src/table/games/scp.py:319 now.update(need=s.need(at.card, p), can_lock=s.can_lock(p), **carried(s, at.card, p))
+GREEN cmp src/table/games/scp.py:149 if known >= 0:
+GREEN cmp src/table/games/scp.py:247 if (turn := world.to_move()) is None or turn[0] != me:
+GREEN drop src/cards/scp/thieves.py:130 s.tell("play", side=THIEVES, card=x, target=None)
+GREEN cmp src/table/games/scp.py:468 if not isinstance(known, dict) or "name" not in known:
+GREEN drop src/ai/scp/port.py:328 redeal(fork.site, SEATS.index(seat), rng)
+GREEN drop src/ai/scp/port.py:148 out.append(Action(f"no:{c}", card.name, "lay", f"k{c}", disabled_reason=why))
+GREEN drop src/engine/scp_core.py:502 out.append(("use", c))
+GREEN drop src/engine/scp_core.py:606 self.tell("drop", side=self.seat, card=c)
+GREEN cmp src/engine/scp_core.py:496 if use is None or c in self.once or cards[c].on.get("use_acts", 0) > self.acts or cards[c].on.get("use_cost", 0) > money:
+GREEN drop src/cards/scp/thieves.py:168 s.tell("fetch", side=THIEVES, card=x)
+GREEN bool src/table/games/scp.py:586 found.append(f"{now.name(b['card'])}" + (" lies there now" if now.guards and a["card"] != b["card"] else " lies there: the thieves have seen it"))
+GREEN bool src/ai/scp/port.py:146 if card.kind in (MONSTER, TRAP) or card.door:

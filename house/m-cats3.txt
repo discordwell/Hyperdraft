@@ -1,0 +1,26 @@
+GREEN num src/engine/cat_house.py:436 h.seen[winner] |= 1 << other
+GREEN num src/table/games/cats.py:428 out[cat, 1 - owner, place] = 1
+GREEN cmp src/table/games/cats.py:573 takes, both = [c for c in won if won[c] == {True}], []
+GREEN bool src/table/games/cats.py:448 number = "smaller" if not hidden and t.lead is not None and E.low_wins(h, t.lead) else "bigger"
+GREEN cmp src/table/games/cats.py:577 both += [cat_id(cat)] * ({cat, h.trick.lead} <= {c for c, _ in E.cats_at(after, me)})
+GREEN drop src/engine/cat_house.py:654 h.library[side].sort()
+GREEN num src/ai/cat_house/bot.py:75 child = below[move] = [0, 0.0, 1, {}, 0.0, 0.0] if node is roots[me] else [0, 0.0, 1, {}]
+GREEN cmp src/table/games/cats.py:640 return (f"{sure}" if sure == may else f"{sure}-{may}") + (f"{of}{len(bet['rivals'])}" if of else "")
+GREEN cmp src/table/games/cats.py:437 return [key for key, n in _abroad(now).items() if n > before.get(key, 0)]
+GREEN arith src/ai/cat_house/bot.py:155 E.play(w, max(E.legal(w), key=lambda m: _to_the_end_of_the_trick(w, s, m) - _cost(w, m)))
+GREEN cmp src/table/games/cats.py:614 elif board["phase"] == "lead" and board["leader"] == "you":
+GREEN cmp src/table/games/cats.py:464 whose, across = ("your", "their") if side == me else ("their", "your")
+GREEN num src/table/games/cats.py:326 first, traded = i, ends[i][0] == "moves"  # what is traded has gone before the two of the trick lie down
+GREEN bool src/ai/cat_house/bets.py:35 if h.cats[best].power.brings is None or h.cats[other].power.quiets or not h.library[winner]:
+GREEN cmp src/engine/cat_house.py:394 return a < b, (a, b), "smaller"
+GREEN not src/table/games/cats.py:249 marks[cat_id(cat)] = {"number": mine, "against": theirs, "wins": not leads, "why": settled, "parts": why}
+GREEN cmp src/table/games/cats.py:308 return [(cat_id(cat), parts) for cat, parts in cats.items() if sum(parts.values()) > 0]
+GREEN drop src/ai/cat_house/bot.py:39 E.redeal(w, me, rng)
+GREEN num src/ai/cat_house/bot.py:49 return 0.85 * (1.0 if d > 0 else 0.0 if d < 0 else 0.5) + 0.15 / (1.0 + exp(-d / 6.0))
+GREEN num src/table/games/cats.py:466 as_many: dict[int, Counter] = {place: Counter() for place in range(3)}
+GREEN num src/table/games/cats.py:339 start = ends[first - 1][1] if first else before
+GREEN num src/ai/cat_house/bot.py:190 if len(moves) == 1:
+GREEN cmp src/table/games/cats.py:442 if h.phase == E.LEAD:
+GREEN arith src/cards/cats/house.py:481 theirs = f"{{room:{BOWL_HOLDS + room} theirs}}Their bowl holds {BOWL_HOLDS + room}."
+GREEN num src/table/games/cats.py:308 return [(cat_id(cat), parts) for cat, parts in cats.items() if sum(parts.values()) > 0]
+GREEN cmp src/engine/cat_house.py:325 return each if each > 0 else 0

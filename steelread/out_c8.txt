@@ -1,0 +1,52 @@
+bringing up nodes...
+bringing up nodes...
+
+...........................F..........                                   [100%]
+=================================== FAILURES ===================================
+____________ test_who_did_most_of_the_damage_is_told_with_how_much _____________
+[gw3] linux -- Python 3.12.3 ~/venv/bin/python
+
+    def test_who_did_most_of_the_damage_is_told_with_how_much():
+        """The last page named the last blow (22): Loop Engine for the last 2 of 40, where Subroutine Core had done 38; and one Quickforge
+        Drudge with 11, where three Tinkerlings had done 21 (24)."""
+        def most(*dealt: tuple[str, int, C.Robot | None], s: C.State, seat: str = "p1", breaks: C.Robot | None = None) -> dict:
+            for name, n, by in dealt:
+                if breaks and by is not breaks:
+                    breaks.dmg = 99
+                    C.settle(s)
+                C.hurt(s, 2 - int(seat[1]), n, name, by.id if by else "")
+            C.settle(s)
+            board = told(s, seat)
+            return {**board["did_most"], "card": board["cards"].get(board["did_most"]["shown"], {}).get("name")}
+    
+        for breaks in (False, True):
+            s = floor()
+            core, engine = stand(s, 0, "Subroutine Core"), stand(s, 0, "Loop Engine")
+            did = most(("Subroutine Core", 38, core), ("Loop Engine", 9, engine), s=s, breaks=core if breaks else None)
+            assert (did["name"], did["amount"], did["card"], did["shown"] == core.id) == ("Subroutine Core", 38, "Subroutine Core", not breaks), "also when it broke on the way"
+        s = floor()
+        crowd, drudge = [stand(s, 0, "Tinkerling") for _ in range(3)], stand(s, 0, "Quickforge Drudge")
+        did = most(*(("Tinkerling", n, r) for r, n in zip(crowd, (6, 8, 7))), ("Quickforge Drudge", 20, drudge), s=s)
+        assert (did["name"], did["of"], did["shown"], did["amount"]) == ("Tinkerling", 3, crowd[1].id, 21)
+        s = floor()
+        host = stand(s, 1, "Bastion Frame", "Riot Mortar")
+        did = most(("Riot Mortar", 30, None), ("Bastion Frame", 10, host), s=s, seat="p2")
+        assert (did["name"], did["shown"]) == ("Riot Mortar", host.id), "what a part did stands on its robot"
+        for name, shown in (("BULWARK-9", "core_p2"), ("overtime", None)):
+            s.dealt = {(0, name, ""): 40}
+            assert told(s, "p2")["did_most"]["shown"] == shown
+        s = floor()
+        C.hurt(s, 0, 30, "Containment Sergeant")
+        did = most(("Smelter Frame", 25, stand(s, 0, "Smelter Frame")), ("Tinkerling", 15, stand(s, 0, "Tinkerling")), s=s)
+>       assert did["name"] == "Smelter Frame", "a robot of the loser's own stood there (24): what the winner has lost is not asked"
+E       AssertionError: a robot of the loser's own stood there (24): what the winner has lost is not asked
+E       assert 'Containment Sergeant' == 'Smelter Frame'
+E         
+E         - Smelter Frame
+E         + Containment Sergeant
+
+tests/table/test_clankers_promises.py:319: AssertionError
+=========================== short test summary info ============================
+FAILED tests/table/test_clankers_promises.py::test_who_did_most_of_the_damage_is_told_with_how_much
+1 failed, 37 passed in 4.21s
+far: machine 1 has been given back, using 4

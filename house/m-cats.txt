@@ -1,0 +1,25 @@
+GREEN cmp src/engine/cats_core.py:703 if e.at_least is not None and n < e.at_least:
+GREEN arith src/table/games/cats.py:608 f"{name} {say(m['number']) if 'number' in m else by_place(m)}"
+GREEN cmp src/engine/cats_core.py:719 if pile == TERRITORY:
+GREEN num src/engine/cats_core.py:752 winner = 0 if a.attention > b.attention else 1
+GREEN bool src/engine/cats_core.py:572 if type(e) is PileCap and e.pile == pile and e.cap > best:
+GREEN num src/table/games/cats.py:513 return "Your basket", f"{'This one stays' if stay == 1 else f'These {_many(stay).lower()} stay'} in the basket{unless}." if stay else "Your basket is empty."
+GREEN cmp src/table/games/cats.py:573 takes, both = [c for c in won if won[c] == {True}], []
+GREEN arith src/cards/cats/house.py:503 theirs = f"Nobody naps: {{sun}}your sunbeam is worth {{plate:{SUN_POINTS + their_sun} each}}{SUN_POINTS + their_sun} a cat."
+GREEN drop src/engine/cats_core.py:856 w.events.append(Scored(seat, e.n, spec.name, cid))
+GREEN drop src/engine/cats_core.py:1045 s.hand.append(s.library.pop(0))
+GREEN arith src/table/games/cats.py:81 d = E.score(game, me) - E.score(game, 1 - me)
+GREEN num src/cards/cats/house.py:453 _cat("delilah", "Jealous Delilah", 7, SNEAKY, Jealous, "Your couch looks softer."),
+GREEN num src/table/games/cats.py:339 start = ends[first - 1][1] if first else before
+GREEN num src/engine/cats_core.py:92 TRINKETS_PER_PILE = 2
+GREEN num src/engine/cats_core.py:1001 won = pc if winner == 1 - lead else cc
+GREEN cmp src/engine/cats_core.py:1132 if specs[owner][i].name == name:
+GREEN bool src/table/games/cats.py:449 place = "a place you are not told" if hidden and h.cats[t.lead].power.hides_place or t.place is None else f"the {E.PLACES[t.place]}"
+GREEN drop src/engine/cats_core.py:1104 w.next_random().shuffle(ids)
+GREEN drop src/engine/cats_core.py:210 object.__setattr__(self, "standing", tuple(e for e in self.effects if _is_standing(e)))
+GREEN arith src/table/games/cats.py:566 return {"plain": max(plain, key=lambda c: marks[c]["couch"], default=None), "bowl_takes": max(0, you["holds"] - you["counts"]["bowl"])}
+GREEN cmp src/table/games/cats.py:594 if isinstance(trick, dict) and "by" in trick:
+GREEN drop src/engine/cats_core.py:1004 _fire(w, won, WIN, winner)
+GREEN cmp src/engine/cats_core.py:906 return first if a > b else second if b > a else None
+GREEN num src/cards/cats/house.py:442 _cat("eduardo", "One-Tooth Eduardo", 5, SCRAPPY, CloseEnough, "Eduardo has one tooth. It's enough."),
+cats red 16 green 24

@@ -1,0 +1,34 @@
+bringing up nodes...
+bringing up nodes...
+
+.........................F............                                   [100%]
+=================================== FAILURES ===================================
+___________________ test_a_card_tells_what_changes_its_price ___________________
+[gw4] linux -- Python 3.12.3 ~/venv/bin/python
+
+    def test_a_card_tells_what_changes_its_price():
+        """After three programs a Heuristic Loop read 1 all through their turn and 2 as yours began, and nothing said why; Diagnostic Sweep was
+        held over the hall, and Subroutine Cascade stayed at 3 (24)."""
+        s = floor(7, "ethos", "bulwark", compute=4)
+        stand(s, 1, "Vault Chassis")
+        sweep, cascade = give(s, 0, "Diagnostic Sweep"), give(s, 0, "Subroutine Cascade")
+    
+        def says(board: dict) -> tuple:
+            card = board["cards"][cascade]
+            return card["cost"] - card["printed_cost"], card.get("cost_by")
+    
+        class Laid(Clankers):
+            def deal(self, setup):
+                return replace(super().deal(setup), game=ClankersGame(s))
+    
+        vault, ethos = ["Vault Chassis", "foe", 1], ["ETHOS-7", "you", -1]
+>       assert says(told(s)) == (1, [vault])
+E       AssertionError: assert (1, None) == (1, [['Vault ...', 'foe', 1]])
+E         
+E         At index 1 diff: None != [['Vault Chassis', 'foe', 1]]
+E         Use -v to get more diff
+
+tests/table/test_clankers_promises.py:260: AssertionError
+=========================== short test summary info ============================
+FAILED tests/table/test_clankers_promises.py::test_a_card_tells_what_changes_its_price
+1 failed, 37 passed in 3.28s

@@ -1,0 +1,26 @@
+bringing up nodes...
+bringing up nodes...
+
+.................F....................                                   [100%]
+=================================== FAILURES ===================================
+______________________ test_what_cannot_be_done_says_why _______________________
+[gw4] linux -- Python 3.12.3 ~/venv/bin/python
+
+    def test_what_cannot_be_done_says_why():
+        """A robot that may not block (22), a gun that takes two mounts, a program, a robot or a part that finds nothing (24) gave no reason,
+        or "Nothing to do it to"."""
+        s = floor()
+        held, tired, armed = stand(s, 1, "Smelter Frame", "Containment Lattice"), stand(s, 1, "Smelter Frame"), stand(s, 1, "Smelter Frame", "Riot Baton")
+        tired.ready, buzzer = False, stand(s, 0, "Magenta Buzzer")
+        stand(s, 1, "Smelter Frame")
+        C.do(s, ("send", buzzer.id)), C.do(s, ("fight",))
+        why = dict(C.refused(s))
+>       assert [why[m] for m in (("block", held.id), ("block", tired.id), ("block", armed.id, buzzer.id))] == [
+                ^^^^^^
+            "Containment Lattice is on it", "Exhausted", "Only a robot with no parts can block it"]
+E       KeyError: ('block', 'c81')
+
+tests/table/test_clankers_rules.py:205: KeyError
+=========================== short test summary info ============================
+FAILED tests/table/test_clankers_rules.py::test_what_cannot_be_done_says_why
+1 failed, 37 passed in 3.55s

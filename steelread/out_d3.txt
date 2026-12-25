@@ -1,0 +1,104 @@
+bringing up nodes...
+bringing up nodes...
+
+.....................F..F.....F.....................F..                  [100%]
+=================================== FAILURES ===================================
+________ test_every_number_before_a_move_is_what_the_move_then_does[5] _________
+[gw3] linux -- Python 3.12.3 ~/venv/bin/python
+
+seed = 5
+
+    @pytest.mark.parametrize("seed", [4, 5, 13])  # the four fleets, and a Black Sea Doctrine in each match
+    def test_every_number_before_a_move_is_what_the_move_then_does(seed):
+        """"12 to 12" stood over a Flagship that then lost 1 (24). What a shot leaves, unanswered and with each guard (22), what a look and a dive
+        cost, what is left when a card is paid, and what lies there and strikes by itself at the end of the turn."""
+        seen = {"damage": 0, "look": 0, "dive": 0, "price": 0, "hits": 0}
+        for n, (game, d) in enumerate(walk(seed, 200)):
+            side, s, page = int(d.seat[1]) - 1, game.sea, board(game, d.seat)
+            if n < 100:
+                for said, happens, how in all_answers(game, d.seat):
+>                   assert said == happens, how
+E                   AssertionError: ('fire:f0:b1', 'b1')
+E                   assert {'b1': 1} == {'f0': 22, 'b1': 1}
+E                     
+E                     Omitting 1 identical items, use -vv to show
+E                     Right contains 1 more item:
+E                     {'f0': 22}
+E                     Use -v to get more diff
+
+tests/table/test_depths_promises.py:141: AssertionError
+________ test_every_number_before_a_move_is_what_the_move_then_does[13] ________
+[gw3] linux -- Python 3.12.3 ~/venv/bin/python
+
+seed = 13
+
+    @pytest.mark.parametrize("seed", [4, 5, 13])  # the four fleets, and a Black Sea Doctrine in each match
+    def test_every_number_before_a_move_is_what_the_move_then_does(seed):
+        """"12 to 12" stood over a Flagship that then lost 1 (24). What a shot leaves, unanswered and with each guard (22), what a look and a dive
+        cost, what is left when a card is paid, and what lies there and strikes by itself at the end of the turn."""
+        seen = {"damage": 0, "look": 0, "dive": 0, "price": 0, "hits": 0}
+        for n, (game, d) in enumerate(walk(seed, 200)):
+            side, s, page = int(d.seat[1]) - 1, game.sea, board(game, d.seat)
+            if n < 100:
+                for said, happens, how in all_answers(game, d.seat):
+>                   assert said == happens, how
+E                   AssertionError: ('fire:f0:f1', 'f1')
+E                   assert {'f1': 24} == {'f0': 24, 'f1': 24}
+E                     
+E                     Omitting 1 identical items, use -vv to show
+E                     Right contains 1 more item:
+E                     {'f0': 24}
+E                     Use -v to get more diff
+
+tests/table/test_depths_promises.py:141: AssertionError
+___________ test_what_goes_through_a_sinking_guard_is_shown_and_said ___________
+[gw3] linux -- Python 3.12.3 ~/venv/bin/python
+
+    def test_what_goes_through_a_sinking_guard_is_shown_and_said():
+        """The guard took the shot, and the Flagship behind it lost the rest unsaid (22)."""
+        s = sea({"Listening Post": PERISCOPE, "Wolf Cub": PERISCOPE}, {"Hammerhead": SURFACE})
+        s.boats["f0"].loaded, s.active = False, 1
+        s.find(s.boats["f0"])
+        C.do(s, Move("fire", "Hammerhead", ("f0",)))
+        s.boats["Wolf Cub"].damage = 1
+        flag = s.boats["f0"].left
+        through = flag - (CARDS["Hammerhead"].power - 1 - 1)
+>       assert told(s)["shot"]["guards"]["Wolf Cub"]["hull_left"] == {"Wolf Cub": 0, "f0": through}
+E       AssertionError: assert {'f0': 23} == {'Wolf Cub': 0, 'f0': 23}
+E         
+E         Omitting 1 identical items, use -vv to show
+E         Right contains 1 more item:
+E         {'Wolf Cub': 0}
+E         Use -v to get more diff
+
+tests/table/test_depths_promises.py:178: AssertionError
+________ test_every_number_before_a_move_is_what_the_move_then_does[4] _________
+[gw4] linux -- Python 3.12.3 ~/venv/bin/python
+
+seed = 4
+
+    @pytest.mark.parametrize("seed", [4, 5, 13])  # the four fleets, and a Black Sea Doctrine in each match
+    def test_every_number_before_a_move_is_what_the_move_then_does(seed):
+        """"12 to 12" stood over a Flagship that then lost 1 (24). What a shot leaves, unanswered and with each guard (22), what a look and a dive
+        cost, what is left when a card is paid, and what lies there and strikes by itself at the end of the turn."""
+        seen = {"damage": 0, "look": 0, "dive": 0, "price": 0, "hits": 0}
+        for n, (game, d) in enumerate(walk(seed, 200)):
+            side, s, page = int(d.seat[1]) - 1, game.sea, board(game, d.seat)
+            if n < 100:
+                for said, happens, how in all_answers(game, d.seat):
+>                   assert said == happens, how
+E                   AssertionError: ('fire:f0:f1', 'f1')
+E                   assert {'f1': 23} == {'f0': 23, 'f1': 23}
+E                     
+E                     Omitting 1 identical items, use -vv to show
+E                     Right contains 1 more item:
+E                     {'f0': 23}
+E                     Use -v to get more diff
+
+tests/table/test_depths_promises.py:141: AssertionError
+=========================== short test summary info ============================
+FAILED tests/table/test_depths_promises.py::test_every_number_before_a_move_is_what_the_move_then_does[5]
+FAILED tests/table/test_depths_promises.py::test_every_number_before_a_move_is_what_the_move_then_does[13]
+FAILED tests/table/test_depths_promises.py::test_what_goes_through_a_sinking_guard_is_shown_and_said
+FAILED tests/table/test_depths_promises.py::test_every_number_before_a_move_is_what_the_move_then_does[4]
+4 failed, 51 passed in 6.62s

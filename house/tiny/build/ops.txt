@@ -1,0 +1,662 @@
+def S.__init__(self):
+    self :: tiny.S
+L0:
+    self.capital = 24
+    return 1
+
+def a(days):
+    days :: int
+    r0 :: list
+    r1 :: object
+    r2, r3 :: ptr
+    r4, r5 :: list
+    r6 :: object
+    r7, r8 :: ptr
+    r9 :: list
+    r10 :: tuple[list, list]
+    r11 :: tiny.S
+    r12 :: int
+    r13 :: native_int
+    r14 :: bit
+    r15 :: native_int
+    r16, r17, r18 :: bit
+    day, r19, r20 :: int
+    r21 :: bool
+    r22 :: int
+    r23 :: native_int
+    r24 :: bit
+    r25 :: native_int
+    r26, r27, r28 :: bit
+    r29 :: bool
+    r30 :: bit
+    r31 :: tuple[int, int, bit]
+    r32 :: list
+    r33 :: object
+    r34 :: bit
+    r35 :: int
+    r36 :: object
+    r37 :: str
+    r38, r39 :: object
+    r40 :: object[1]
+    r41 :: object_ptr
+    r42 :: object
+    r43 :: tuple[int, int]
+    r44, r45, r46 :: object
+    r47, r48 :: int
+    r49 :: native_int
+    r50 :: bit
+    r51 :: native_int
+    r52, r53, r54 :: bit
+    i :: int
+    r55, r56 :: object
+    r57 :: list
+    r58, r59, r60 :: object
+    r61 :: bit
+    r62 :: tuple[int, int, bool]
+    r63, r64 :: object
+    r65 :: list
+    r66 :: object
+    r67 :: bit
+    r68 :: int
+    r69 :: bit
+    r70 :: tuple[list, list]
+L0:
+    r0 = PyList_New(1)
+    if is_error(r0) goto L36 (error at a:6) else goto L1
+L1:
+    r1 = box(None, 1)
+    r2 = get_element_ptr r0 ob_item :: PyListObject
+    r3 = load_mem r2 :: ptr*
+    inc_ref r1
+    set_mem r3, r1 :: builtins.object*
+    r4 = CPySequence_Multiply(r0, days)
+    dec_ref r0
+    if is_error(r4) goto L36 (error at a:6) else goto L2
+L2:
+    r5 = PyList_New(1)
+    if is_error(r5) goto L37 (error at a:6) else goto L3
+L3:
+    r6 = box(None, 1)
+    r7 = get_element_ptr r5 ob_item :: PyListObject
+    r8 = load_mem r7 :: ptr*
+    inc_ref r6
+    set_mem r8, r6 :: builtins.object*
+    r9 = CPySequence_Multiply(r5, days)
+    dec_ref r5
+    if is_error(r9) goto L37 (error at a:6) else goto L4
+L4:
+    r10 = (r4, r9)
+    r11 = S()
+    if is_error(r11) goto L38 (error at a:7) else goto L5
+L5:
+    r12 = 0
+L6:
+    r13 = r12 & 1
+    r14 = r13 != 0
+    if r14 goto L8 else goto L7 :: bool
+L7:
+    r15 = days & 1
+    r16 = r15 != 0
+    if r16 goto L8 else goto L9 :: bool
+L8:
+    r17 = CPyTagged_IsLt_(r12, days)
+    if r17 goto L10 else goto L39 :: bool
+L9:
+    r18 = r12 < days :: signed
+    if r18 goto L10 else goto L39 :: bool
+L10:
+    inc_ref r12 :: int
+    day = r12
+    r19 = borrow r11.capital
+    r20 = CPyTagged_Subtract(r19, 12)
+    r11.capital = r20
+    inc_ref day :: int
+    r22 = borrow r11.capital
+    r23 = r22 & 1
+    r24 = r23 != 0
+    if r24 goto L12 else goto L11 :: bool
+L11:
+    r25 = 0 & 1
+    r26 = r25 != 0
+    if r26 goto L12 else goto L13 :: bool
+L12:
+    r27 = CPyTagged_IsLt_(0, r22)
+    r28 = r27 ^ 1
+    r29 = r28
+    goto L14
+L13:
+    r30 = r22 <= 0 :: signed
+    r29 = r30
+L14:
+    r31 = (day, 12, r29)
+    r32 = r10[0]
+    r33 = box(tuple[int, int, bit], r31)
+    r34 = CPyList_SetItem(r32, day, r33)
+    dec_ref r32
+    dec_ref day :: int
+    if not r34 goto L40 (error at a:10) else goto L15 :: bool
+L15:
+    r35 = CPyTagged_Add(r12, 2)
+    dec_ref r12 :: int
+    r12 = r35
+    goto L6
+L16:
+    r36 = builtins :: module
+    r37 = 'print'
+    r38 = CPyObject_GetAttr(r36, r37)
+    if is_error(r38) goto L38 (error at a:11) else goto L17
+L17:
+    inc_ref r10
+    r39 = box(tuple[list, list], r10)
+    r40 = [r39]
+    r41 = load_address r40
+    r42 = PyObject_Vectorcall(r38, r41, 1, 0)
+    dec_ref r38
+    if is_error(r42) goto L41 (error at a:11) else goto L42
+L18:
+    dec_ref r39
+    r43 = (0, 2)
+    r44 = box(tuple[int, int], r43)
+    r45 = PyObject_GetIter(r44)
+    dec_ref r44
+    if is_error(r45) goto L38 (error at a:12) else goto L19
+L19:
+    r46 = PyIter_Next(r45)
+    if is_error(r46) goto L43 else goto L20
+L20:
+    r47 = unbox(int, r46)
+    dec_ref r46
+    if is_error(r47) goto L44 (error at a:12) else goto L21
+L21:
+    r48 = 0
+L22:
+    r49 = r48 & 1
+    r50 = r49 != 0
+    if r50 goto L24 else goto L23 :: bool
+L23:
+    r51 = days & 1
+    r52 = r51 != 0
+    if r52 goto L24 else goto L25 :: bool
+L24:
+    r53 = CPyTagged_IsLt_(r48, days)
+    if r53 goto L26 else goto L45 :: bool
+L25:
+    r54 = r48 < days :: signed
+    if r54 goto L26 else goto L45 :: bool
+L26:
+    inc_ref r48 :: int
+    i = r48
+    inc_ref r10
+    r55 = box(tuple[list, list], r10)
+    r56 = CPySequenceTuple_GetItem(r55, r47)
+    dec_ref r55
+    if is_error(r56) goto L46 (error at a:14) else goto L27
+L27:
+    r57 = cast(list, r56)
+    if is_error(r57) goto L46 (error at a:14) else goto L28
+L28:
+    r58 = CPyList_GetItemBorrow(r57, i)
+    if is_error(r58) goto L47 (error at a:14) else goto L29
+L29:
+    r59 = load_address _Py_NoneStruct
+    r60 = box(None, 1)
+    r61 = r60 == r59
+    dec_ref r57
+    if r61 goto L30 else goto L48 :: bool
+L30:
+    inc_ref i :: int
+    r62 = (i, 198, 1)
+    inc_ref r10
+    r63 = box(tuple[list, list], r10)
+    r64 = CPySequenceTuple_GetItem(r63, r47)
+    dec_ref r63
+    if is_error(r64) goto L49 (error at a:15) else goto L31
+L31:
+    r65 = cast(list, r64)
+    if is_error(r65) goto L49 (error at a:15) else goto L32
+L32:
+    r66 = box(tuple[int, int, bool], r62)
+    r67 = CPyList_SetItem(r65, i, r66)
+    dec_ref r65
+    dec_ref i :: int
+    if not r67 goto L50 (error at a:15) else goto L33 :: bool
+L33:
+    r68 = CPyTagged_Add(r48, 2)
+    dec_ref r48 :: int
+    r48 = r68
+    goto L22
+L34:
+    r69 = CPy_NoErrOccurred()
+    if not r69 goto L38 (error at a:12) else goto L35 :: bool
+L35:
+    return r10
+L36:
+    r70 = <error> :: tuple[list, list]
+    return r70
+L37:
+    dec_ref r4
+    goto L36
+L38:
+    dec_ref r10
+    goto L36
+L39:
+    dec_ref r11
+    dec_ref r12 :: int
+    goto L16
+L40:
+    dec_ref r10
+    dec_ref r11
+    dec_ref r12 :: int
+    goto L36
+L41:
+    dec_ref r10
+    dec_ref r39
+    goto L36
+L42:
+    dec_ref r42
+    goto L18
+L43:
+    dec_ref r45
+    goto L34
+L44:
+    dec_ref r10
+    dec_ref r45
+    goto L36
+L45:
+    dec_ref r47 :: int
+    dec_ref r48 :: int
+    goto L19
+L46:
+    dec_ref r10
+    dec_ref r45
+    dec_ref r47 :: int
+    dec_ref r48 :: int
+    dec_ref i :: int
+    goto L36
+L47:
+    dec_ref r10
+    dec_ref r45
+    dec_ref r47 :: int
+    dec_ref r48 :: int
+    dec_ref i :: int
+    dec_ref r57
+    goto L36
+L48:
+    dec_ref i :: int
+    goto L33
+L49:
+    dec_ref r10
+    dec_ref r45
+    dec_ref r47 :: int
+    dec_ref r48 :: int
+    dec_ref i :: int
+    dec_ref r62
+    goto L36
+L50:
+    dec_ref r10
+    dec_ref r45
+    dec_ref r47 :: int
+    dec_ref r48 :: int
+    goto L36
+
+def b(days):
+    days :: int
+    r0 :: list
+    r1 :: object
+    r2, r3 :: ptr
+    r4, r5 :: list
+    r6 :: object
+    r7, r8 :: ptr
+    r9 :: list
+    r10 :: tuple[list, list]
+    r11 :: tiny.S
+    r12 :: int
+    r13 :: native_int
+    r14 :: bit
+    r15 :: native_int
+    r16, r17, r18 :: bit
+    day, r19, r20 :: int
+    r21 :: bool
+    r22 :: int
+    r23 :: native_int
+    r24 :: bit
+    r25 :: native_int
+    r26, r27, r28 :: bit
+    r29 :: bool
+    r30 :: bit
+    r31 :: tuple[int, int, bit]
+    r32 :: list
+    r33 :: object
+    r34 :: bit
+    r35 :: int
+    r36 :: tuple[int, int]
+    r37, r38, r39 :: object
+    r40, r41 :: int
+    r42 :: native_int
+    r43 :: bit
+    r44 :: native_int
+    r45, r46, r47 :: bit
+    i :: int
+    r48, r49 :: object
+    r50 :: list
+    r51 :: object
+    r52 :: union[tuple[int, int, bool], None]
+    r53 :: object
+    r54 :: bit
+    r55 :: tuple[int, int, bool]
+    r56, r57 :: object
+    r58 :: list
+    r59 :: object
+    r60 :: bit
+    r61 :: int
+    r62 :: bit
+    r63 :: tuple[list, list]
+L0:
+    r0 = PyList_New(1)
+    if is_error(r0) goto L35 (error at b:18) else goto L1
+L1:
+    r1 = box(None, 1)
+    r2 = get_element_ptr r0 ob_item :: PyListObject
+    r3 = load_mem r2 :: ptr*
+    inc_ref r1
+    set_mem r3, r1 :: builtins.object*
+    r4 = CPySequence_Multiply(r0, days)
+    dec_ref r0
+    if is_error(r4) goto L35 (error at b:18) else goto L2
+L2:
+    r5 = PyList_New(1)
+    if is_error(r5) goto L36 (error at b:18) else goto L3
+L3:
+    r6 = box(None, 1)
+    r7 = get_element_ptr r5 ob_item :: PyListObject
+    r8 = load_mem r7 :: ptr*
+    inc_ref r6
+    set_mem r8, r6 :: builtins.object*
+    r9 = CPySequence_Multiply(r5, days)
+    dec_ref r5
+    if is_error(r9) goto L36 (error at b:18) else goto L4
+L4:
+    r10 = (r4, r9)
+    r11 = S()
+    if is_error(r11) goto L37 (error at b:19) else goto L5
+L5:
+    r12 = 0
+L6:
+    r13 = r12 & 1
+    r14 = r13 != 0
+    if r14 goto L8 else goto L7 :: bool
+L7:
+    r15 = days & 1
+    r16 = r15 != 0
+    if r16 goto L8 else goto L9 :: bool
+L8:
+    r17 = CPyTagged_IsLt_(r12, days)
+    if r17 goto L10 else goto L38 :: bool
+L9:
+    r18 = r12 < days :: signed
+    if r18 goto L10 else goto L38 :: bool
+L10:
+    inc_ref r12 :: int
+    day = r12
+    r19 = borrow r11.capital
+    r20 = CPyTagged_Subtract(r19, 12)
+    r11.capital = r20
+    inc_ref day :: int
+    r22 = borrow r11.capital
+    r23 = r22 & 1
+    r24 = r23 != 0
+    if r24 goto L12 else goto L11 :: bool
+L11:
+    r25 = 0 & 1
+    r26 = r25 != 0
+    if r26 goto L12 else goto L13 :: bool
+L12:
+    r27 = CPyTagged_IsLt_(0, r22)
+    r28 = r27 ^ 1
+    r29 = r28
+    goto L14
+L13:
+    r30 = r22 <= 0 :: signed
+    r29 = r30
+L14:
+    r31 = (day, 12, r29)
+    r32 = r10[0]
+    r33 = box(tuple[int, int, bit], r31)
+    r34 = CPyList_SetItem(r32, day, r33)
+    dec_ref r32
+    dec_ref day :: int
+    if not r34 goto L39 (error at b:22) else goto L15 :: bool
+L15:
+    r35 = CPyTagged_Add(r12, 2)
+    dec_ref r12 :: int
+    r12 = r35
+    goto L6
+L16:
+    r36 = (0, 2)
+    r37 = box(tuple[int, int], r36)
+    r38 = PyObject_GetIter(r37)
+    dec_ref r37
+    if is_error(r38) goto L37 (error at b:23) else goto L17
+L17:
+    r39 = PyIter_Next(r38)
+    if is_error(r39) goto L40 else goto L18
+L18:
+    r40 = unbox(int, r39)
+    dec_ref r39
+    if is_error(r40) goto L41 (error at b:23) else goto L19
+L19:
+    r41 = 0
+L20:
+    r42 = r41 & 1
+    r43 = r42 != 0
+    if r43 goto L22 else goto L21 :: bool
+L21:
+    r44 = days & 1
+    r45 = r44 != 0
+    if r45 goto L22 else goto L23 :: bool
+L22:
+    r46 = CPyTagged_IsLt_(r41, days)
+    if r46 goto L24 else goto L42 :: bool
+L23:
+    r47 = r41 < days :: signed
+    if r47 goto L24 else goto L42 :: bool
+L24:
+    inc_ref r41 :: int
+    i = r41
+    inc_ref r10
+    r48 = box(tuple[list, list], r10)
+    r49 = CPySequenceTuple_GetItem(r48, r40)
+    dec_ref r48
+    if is_error(r49) goto L43 (error at b:25) else goto L25
+L25:
+    r50 = cast(list, r49)
+    if is_error(r50) goto L43 (error at b:25) else goto L26
+L26:
+    r51 = CPyList_GetItemBorrow(r50, i)
+    if is_error(r51) goto L44 (error at b:25) else goto L27
+L27:
+    r52 = borrow cast(union[tuple[int, int, bool], None], r51)
+    if is_error(r52) goto L44 (error at b:25) else goto L28
+L28:
+    r53 = load_address _Py_NoneStruct
+    r54 = r52 == r53
+    dec_ref r50
+    if r54 goto L29 else goto L45 :: bool
+L29:
+    inc_ref i :: int
+    r55 = (i, 198, 1)
+    inc_ref r10
+    r56 = box(tuple[list, list], r10)
+    r57 = CPySequenceTuple_GetItem(r56, r40)
+    dec_ref r56
+    if is_error(r57) goto L46 (error at b:26) else goto L30
+L30:
+    r58 = cast(list, r57)
+    if is_error(r58) goto L46 (error at b:26) else goto L31
+L31:
+    r59 = box(tuple[int, int, bool], r55)
+    r60 = CPyList_SetItem(r58, i, r59)
+    dec_ref r58
+    dec_ref i :: int
+    if not r60 goto L47 (error at b:26) else goto L32 :: bool
+L32:
+    r61 = CPyTagged_Add(r41, 2)
+    dec_ref r41 :: int
+    r41 = r61
+    goto L20
+L33:
+    r62 = CPy_NoErrOccurred()
+    if not r62 goto L37 (error at b:23) else goto L34 :: bool
+L34:
+    return r10
+L35:
+    r63 = <error> :: tuple[list, list]
+    return r63
+L36:
+    dec_ref r4
+    goto L35
+L37:
+    dec_ref r10
+    goto L35
+L38:
+    dec_ref r11
+    dec_ref r12 :: int
+    goto L16
+L39:
+    dec_ref r10
+    dec_ref r11
+    dec_ref r12 :: int
+    goto L35
+L40:
+    dec_ref r38
+    goto L33
+L41:
+    dec_ref r10
+    dec_ref r38
+    goto L35
+L42:
+    dec_ref r40 :: int
+    dec_ref r41 :: int
+    goto L17
+L43:
+    dec_ref r10
+    dec_ref r38
+    dec_ref r40 :: int
+    dec_ref r41 :: int
+    dec_ref i :: int
+    goto L35
+L44:
+    dec_ref r10
+    dec_ref r38
+    dec_ref r40 :: int
+    dec_ref r41 :: int
+    dec_ref i :: int
+    dec_ref r50
+    goto L35
+L45:
+    dec_ref i :: int
+    goto L32
+L46:
+    dec_ref r10
+    dec_ref r38
+    dec_ref r40 :: int
+    dec_ref r41 :: int
+    dec_ref i :: int
+    dec_ref r55
+    goto L35
+L47:
+    dec_ref r10
+    dec_ref r38
+    dec_ref r40 :: int
+    dec_ref r41 :: int
+    goto L35
+
+def __top_level__():
+    r0 :: c_ptr
+    r1 :: str
+    r2, r3 :: object
+    r4 :: bit
+    r5, r6 :: object
+    r7 :: str
+    r8 :: dict
+    r9 :: object
+    r10 :: c_ptr
+    r11 :: object
+    r12 :: str
+    r13, r14 :: object
+    r15, r16 :: bool
+    r17, r18 :: str
+    r19 :: tuple
+    r20 :: i32
+    r21 :: bit
+    r22 :: dict
+    r23 :: str
+    r24 :: i32
+    r25 :: bit
+    r26 :: bool
+    r27 :: None
+L0:
+    r0 = load_address builtins :: module
+    r1 = 'builtins'
+    r2 = CPyImport_GetModuleCacheForImport(r0, r1)
+    if is_error(r2) goto L13 (error at <module>:1) else goto L1
+L1:
+    r3 = load_address _Py_NoneStruct
+    r4 = r2 != r3
+    if r4 goto L4 else goto L2 :: bool
+L2:
+    r5 = PyImport_Import(r1)
+    if is_error(r5) goto L13 (error at <module>:1) else goto L3
+L3:
+    CPyImport_ReplaceModuleCacheForImport(r0, r5)
+    dec_ref r5
+L4:
+    r6 = ('Optional',)
+    r7 = 'typing'
+    r8 = tiny.globals :: static
+    r9 = CPyImport_ImportFromMany(r7, r6, r6, r8)
+    if is_error(r9) goto L13 (error at <module>:1) else goto L5
+L5:
+    r10 = load_address typing :: module
+    CPyImport_ReplaceModuleCacheForImport(r10, r9)
+    dec_ref r9
+    r11 = <error> :: object
+    r12 = 'tiny'
+    r13 = tiny.S_template :: type
+    r14 = CPyType_FromTemplate(r13, r11, r12)
+    if is_error(r14) goto L13 (error at <module>:2) else goto L6
+L6:
+    r15 = S_trait_vtable_setup()
+    if is_error(r15) goto L14 (error at <module>:2) else goto L7
+L7:
+    r16 = S_coroutine_setup(r14)
+    if is_error(r16) goto L14 (error at <module>:2) else goto L8
+L8:
+    r17 = '__mypyc_attrs__'
+    r18 = 'capital'
+    r19 = PyTuple_Pack(1, r18)
+    if is_error(r19) goto L14 (error at <module>:2) else goto L9
+L9:
+    r20 = PyObject_SetAttr(r14, r17, r19)
+    dec_ref r19
+    r21 = r20 >= 0 :: signed
+    if not r21 goto L14 (error at <module>:2) else goto L10 :: bool
+L10:
+    tiny.S = r14 :: type
+    r22 = tiny.globals :: static
+    r23 = 'S'
+    r24 = PyDict_SetItem(r22, r23, r14)
+    r25 = r24 >= 0 :: signed
+    if not r25 goto L14 (error at <module>:2) else goto L11 :: bool
+L11:
+    r26 = CPy_InitSubclass(r14)
+    dec_ref r14
+    if not r26 goto L13 (error at <module>:2) else goto L12 :: bool
+L12:
+    return 1
+L13:
+    r27 = <error> :: None
+    return r27
+L14:
+    dec_ref r14
+    goto L13

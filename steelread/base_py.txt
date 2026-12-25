@@ -1,0 +1,23 @@
+bringing up nodes...
+bringing up nodes...
+
+........................................................................ [ 54%]
+...........................................................              [100%]
+============================= slowest 12 durations =============================
+8.74s call     tests/table/test_depths_bots.py::test_hard_does_not_bring_its_flagship_up_for_next_to_nothing
+6.96s call     tests/table/test_depths_bots.py::test_a_guest_reads_the_same_whatever_is_hidden
+6.02s call     tests/table/test_clankers_bots.py::test_no_turn_ends_dead_to_what_stands_across
+4.44s call     tests/table/test_clankers_bots.py::test_hard_lays_its_sprinkler_while_small_robots_stand_across
+4.37s call     tests/table/test_clankers_bots.py::test_no_stripped_robot_goes_alone_at_a_wall[0.001]
+3.98s call     tests/table/test_depths_bots.py::test_hard_guards_its_flagship_when_the_rest_of_the_turn_may_sink_it[Hunter-Killer-8-]
+3.96s call     tests/table/test_clankers_rules.py::test_the_wiki_names_a_test_for_every_chapter_and_the_page_says_its_words
+3.26s call     tests/table/test_clankers_promises.py::test_the_price_on_a_card_is_the_least_that_is_paid_for_it_now
+3.13s call     tests/table/test_depths_bots.py::test_the_search_for_a_win_stops_however_many_boats_lie_in_the_dark
+2.86s call     tests/table/test_depths_promises.py::test_a_move_can_be_taken_back_exactly_when_it_shows_nothing[6]
+2.11s call     tests/table/test_clankers_promises.py::test_the_number_at_your_own_workshop_is_what_their_whole_turn_leaves_of_it
+2.03s call     tests/table/test_depths_bots.py::test_hard_does_not_leave_its_flagship_to_what_it_can_see
+131 passed in 26.51s
+
+real	1m0.992s
+user	0m1.198s
+sys	0m1.284s

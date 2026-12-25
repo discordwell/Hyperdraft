@@ -1,0 +1,18 @@
+
+ RUN  v2.1.9 ~/wt/clean-steel-read/frontend
+
+ ✓ src/table/games/clankers/promises.test.tsx (15 tests) 1807ms
+   ✓ the two numbers of every robot lie on nobody else’s, clear of its workshop’s and inside the hall: 1728 by 894 372ms
+   ✓ the two numbers of every robot lie on nobody else’s, clear of its workshop’s and inside the hall: 390 by 800 409ms
+   ✓ the two numbers of every robot lie on nobody else’s, clear of its workshop’s and inside the hall: 360 by 596 414ms
+   ✓ what the parts of a robot are worth lies clear of the workshop’s number and of the signs of the machines behind 437ms
+
+ Test Files  1 passed (1)
+      Tests  15 passed (15)
+   Start at  03:43:37
+   Duration  4.60s (transform 1.37s, setup 139ms, collect 1.90s, tests 1.81s, environment 225ms, prepare 79ms)
+
+far: machine 1 has been given back, using 4
+Browserslist: browsers data (caniuse-lite) is 11 months old. Please run:
+  npx update-browserslist-db@latest
+  Why you should do it regularly: https://github.com/browserslist/update-db#readme

@@ -1,0 +1,11 @@
+GREEN finance/beat.ts:232 ' === ' -> ' !== ' | const ids = together((r) => r.what === 'lends' && r.attack === raw.attack && r.health === raw.health), of = raw.by!, owner =
+GREEN finance/Trader.tsx:227 ' && ' -> ' || ' | const edge = who === 'foe' ? spot.x : lay.W - spot.x, kept = phone && (lined || comes !== null) ? Math.max(0, w * 0.56 + h * 0.1 + 3 * u - edge) * (who ===
+GREEN finance/beat.ts:300 ' && ' -> ' || ' | const next = all.findIndex((r, i) => i > at && r.what === 'spring'), does = all.slice(at + 1, next < 0 ? undefined : next);
+GREEN finance/beat.ts:233 '!' -> '' | if (!ids || !owner) return null;
+GREEN finance/beat.ts:182 ' === ' -> ' !== ' | length > 1 && { lasts: takes(HIT, ids.some((c) => board.cards[c]?.side === 'you')) }) };
+GREEN finance/Street.tsx:85 ' && ' -> ' || ' | ops ? 'open' : null, open = stops && hit > card && !(phase === 'block' && who === 'you');
+GREEN finance/Street.tsx:134 ' === ' -> ' !== ' | {left <= 0 && cap > 0 && <Star className="fi-ruin" says={`${who === 'you' ? 'You' : 'They'} would be out${open ? ', if nobody blocks' : ''}.`} />}
+GREEN finance/Trader.tsx:158 '!' -> '' | if (!moves) return;
+GREEN finance/layout.ts:103 ' < ' -> ' <= ' | st = (lay: Layout, box: Box, y: number): number => (lay.phone && box.x < lay.half.you.x && y > lay.H * 0.44 - 6 * lay.u ? lay.half.you.x - box.x : 0);
+GREEN finance/Street.tsx:180 ' > ' -> ' >= ' | {orders.length > 0 && <div className="fi-orders">{orders.map((c) => <Kept key={c.id} {...c} order />)}</
+GREEN finance/beat.ts:164 ' && ' -> ' || ' | (seat === 'you' ? OWN : THEIRS), set: { ...pays(), ...(seat === 'you' && { 'you.hand': board.you.hand.filter((c) => c !== id) }) } };

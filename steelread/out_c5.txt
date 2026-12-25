@@ -1,0 +1,81 @@
+bringing up nodes...
+bringing up nodes...
+
+..........F..F.......F................                                   [100%]
+=================================== FAILURES ===================================
+_______________________ test_a_turn_as_the_wiki_tells_it _______________________
+[gw3] linux -- Python 3.12.3 ~/venv/bin/python
+
+    def test_a_turn_as_the_wiki_tells_it():
+        s = C.new_game(1, "forge", "bulwark")
+        first, second = s.seats[0].hand[:2]
+        C.do(s, ("back under", first)), C.do(s, ("back under", second)), C.do(s, ("keep",))
+        assert len(s.seats[0].hand) == C.HAND and not {first, second} & set(s.seats[0].hand) and C.to_move(s) == (1, "mulligan")
+        s = begun(4, "forge", "ethos")
+        given = [s.seats[0].compute]
+        while s.turn < 7:
+            s.seats[s.active].hand[:] = s.seats[s.active].hand[:2]
+            C.do(s, ("end",))
+            given.append(s.seats[s.active].compute)
+>           assert len(s.seats[s.active].hand) == (C.HAND + 1 if s.turn == 2 else C.HAND)  # who held six already draws one
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E           AssertionError: assert 6 == 7
+E            +  where 6 = len(['c65', 'c73', 'c56', 'c52', 'c78', 'c71'])
+E            +    where ['c65', 'c73', 'c56', 'c52', 'c78', 'c71'] = <src.engine.clankers_core.Seat object at 0x7b244525ab90>.hand
+
+tests/table/test_clankers_rules.py:86: AssertionError
+___________________ test_six_parts_and_no_robot_is_no_end[0] ___________________
+[gw3] linux -- Python 3.12.3 ~/venv/bin/python
+
+seat = 0
+
+    @pytest.mark.parametrize("seat", (0, 1))
+    def test_six_parts_and_no_robot_is_no_end(seat):
+        """Whoever held six parts and no robot drew nothing any more: from their third turn on they could only end the turn (24, the match
+        d640ca0db784415a). Every turn brings a card."""
+        s = begun(3, "forge", "forge")
+        me = s.seats[seat]
+        while s.active != seat:
+            C.do(s, ("end",))
+        parts = [x for x in me.hand + me.lib if s.names[x].kind in C.PARTS and not s.names[x].drone][:C.HAND]
+        robot = next(x for x in me.hand + me.lib if s.names[x].name == "Foundryman")
+        me.hand, me.lib, me.compute = parts[:], [x for x in me.lib if x not in (*parts, robot)] + [robot], 1
+        assert C.moves(s) == [("end",)]
+        C.do(s, ("end",)), C.do(s, ("end",))
+>       assert me.hand == [*parts, robot] and ("build", robot) in C.moves(s)
+E       AssertionError: assert (['c35', 'c24'... 'c27', 'c32'] == ['c35', 'c24'...', 'c32', ...]
+E         
+E         Right contains one more item: 'c12'
+E         Use -v to get more diff)
+
+tests/table/test_clankers_rules.py:162: AssertionError
+___________________ test_six_parts_and_no_robot_is_no_end[1] ___________________
+[gw1] linux -- Python 3.12.3 ~/venv/bin/python
+
+seat = 1
+
+    @pytest.mark.parametrize("seat", (0, 1))
+    def test_six_parts_and_no_robot_is_no_end(seat):
+        """Whoever held six parts and no robot drew nothing any more: from their third turn on they could only end the turn (24, the match
+        d640ca0db784415a). Every turn brings a card."""
+        s = begun(3, "forge", "forge")
+        me = s.seats[seat]
+        while s.active != seat:
+            C.do(s, ("end",))
+        parts = [x for x in me.hand + me.lib if s.names[x].kind in C.PARTS and not s.names[x].drone][:C.HAND]
+        robot = next(x for x in me.hand + me.lib if s.names[x].name == "Foundryman")
+        me.hand, me.lib, me.compute = parts[:], [x for x in me.lib if x not in (*parts, robot)] + [robot], 1
+        assert C.moves(s) == [("end",)]
+        C.do(s, ("end",)), C.do(s, ("end",))
+>       assert me.hand == [*parts, robot] and ("build", robot) in C.moves(s)
+E       AssertionError: assert (['c68', 'c66'... 'c60', 'c71'] == ['c68', 'c66'...', 'c71', ...]
+E         
+E         Right contains one more item: 'c52'
+E         Use -v to get more diff)
+
+tests/table/test_clankers_rules.py:162: AssertionError
+=========================== short test summary info ============================
+FAILED tests/table/test_clankers_rules.py::test_a_turn_as_the_wiki_tells_it
+FAILED tests/table/test_clankers_rules.py::test_six_parts_and_no_robot_is_no_end[0]
+FAILED tests/table/test_clankers_rules.py::test_six_parts_and_no_robot_is_no_end[1]
+3 failed, 35 passed in 2.40s

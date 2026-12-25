@@ -1,0 +1,43 @@
+
+ RUN  v2.1.9 ~/wt/clean-steel-read/frontend
+
+ ❯ src/table/games/clankers/promises.test.tsx (16 tests | 1 failed) 2803ms
+   ✓ the two numbers of every robot lie on nobody else’s, clear of its workshop’s and inside the hall: 1728 by 894 495ms
+   ✓ the two numbers of every robot lie on nobody else’s, clear of its workshop’s and inside the hall: 390 by 800 626ms
+   ✓ the two numbers of every robot lie on nobody else’s, clear of its workshop’s and inside the hall: 360 by 596 527ms
+   ✓ what the parts of a robot are worth lies clear of the workshop’s number and of the signs of the machines behind 674ms
+   × in an attack a robot shows what it will hit with, and a machine what the attack leaves in it 17ms
+     → expected [ undefined, +0 ] to deeply equal [ 2, +0 ]
+
+ Test Files  1 failed (1)
+      Tests  1 failed | 15 passed (16)
+   Start at  03:49:55
+   Duration  6.28s (transform 1.62s, setup 148ms, collect 2.28s, tests 2.80s, environment 305ms, prepare 100ms)
+
+Browserslist: browsers data (caniuse-lite) is 11 months old. Please run:
+  npx update-browserslist-db@latest
+  Why you should do it regularly: https://github.com/browserslist/update-db#readme
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  src/table/games/clankers/promises.test.tsx > in an attack a robot shows what it will hit with, and a machine what the attack leaves in it
+AssertionError: expected [ undefined, +0 ] to deeply equal [ 2, +0 ]
+
+- Expected
++ Received
+
+  Array [
+-   2,
++   undefined,
+    0,
+  ]
+
+ ❯ src/table/games/clankers/promises.test.tsx:244:44
+    242| it('in an attack a robot shows what it will hit with, and a machine wh…
+    243|   const { power, water } = foresee(attacked('you', 'attacking', { atta…
+    244|   expect([power.get('a'), water.get('w')]).toEqual([2, 0]);
+       |                                            ^
+    245| });
+    246| 
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+

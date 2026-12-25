@@ -1,0 +1,31 @@
+
+ RUN  v2.1.9 ~/wt/clean-steel-read/frontend
+
+Browserslist: browsers data (caniuse-lite) is 11 months old. Please run:
+  npx update-browserslist-db@latest
+  Why you should do it regularly: https://github.com/browserslist/update-db#readme
+stderr | src/table/games/depths/promises.test.tsx > a boat let go at a depth it can go to goes there, wherever across the screen: 60
+⚠️ React Router Future Flag Warning: React Router will begin wrapping state updates in `React.startTransition` in v7. You can use the `v7_startTransition` future flag to opt-in early. For more information, see https://reactrouter.com/v6/upgrading/future#v7_starttransition.
+⚠️ React Router Future Flag Warning: Relative route resolution within Splat routes is changing in v7. You can use the `v7_relativeSplatPath` future flag to opt-in early. For more information, see https://reactrouter.com/v6/upgrading/future#v7_relativesplatpath.
+
+ ✓ src/table/games/depths/promises.test.tsx (31 tests) 3944ms
+   ✓ a boat let go at a depth it can go to goes there, wherever across the screen: 60 372ms
+   ✓ a Sea Scout opens an eye on what she may find, and finds the one that was touched, or the only one there is 407ms
+   ✓ of a boat that can stay dark, the touch on "Stay dark" or on "Be seen" is the shot 388ms
+   ✓ a boat that is hit in any case and can only fire back does so at one press, and what it would do to theirs is shown before 306ms
+   ✓ of a whole match at 1728 by 934 no number lies under another boat, and whoever stands keeps the place until the turn ends 337ms
+ ✓ src/table/games/clankers/promises.test.tsx (15 tests) 3423ms
+   ✓ the two numbers of every robot lie on nobody else’s, clear of its workshop’s and inside the hall: 1728 by 894 407ms
+   ✓ the two numbers of every robot lie on nobody else’s, clear of its workshop’s and inside the hall: 390 by 800 577ms
+   ✓ the two numbers of every robot lie on nobody else’s, clear of its workshop’s and inside the hall: 360 by 596 664ms
+   ✓ what the parts of a robot are worth lies clear of the workshop’s number and of the signs of the machines behind 1480ms
+
+ Test Files  2 passed (2)
+      Tests  46 passed (46)
+   Start at  03:26:30
+   Duration  12.99s (transform 8.46s, setup 394ms, collect 14.33s, tests 7.37s, environment 940ms, prepare 279ms)
+
+
+real	0m18.629s
+user	0m0.488s
+sys	0m0.143s

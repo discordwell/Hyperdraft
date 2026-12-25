@@ -1,0 +1,30 @@
+bringing up nodes...
+bringing up nodes...
+
+...............F                                                         [100%]
+=================================== FAILURES ===================================
+_________________ test_no_turn_ends_dead_to_what_stands_across _________________
+[gw0] linux -- Python 3.12.3 ~/venv/bin/python
+
+    def test_no_turn_ends_dead_to_what_stands_across():
+        """Hard hit the one robot that was exhausted anyway, and was dead; a line told to a guest left the other side the same win (22)."""
+        bots = [Bot(seat, HARD, random.Random(1)) for seat in C.SEATS]
+        s = turn_of(bulwark_nearly_dead(), *bots)
+        C.do(s, ("end",))
+        assert s.phase != "over"
+        for line in GAME.lines(ClankersGame(bulwark_nearly_dead()), "p2", "bulwark", 1.0, 1)[:3]:
+            game = ClankersGame(bulwark_nearly_dead())
+            for move in line:
+                assert HAND.apply(game, move).ok
+            s = turn_of(game.state, *bots) if game.state.turn == 16 else game.state
+            C.do(s, ("end",))
+>           assert s.phase != "over", [m.label for m in line]
+E           AssertionError: ['Weld Riot Mortar on Mortar Lieutenant for 3', 'Build Sentinel Crane for 5', 'Mortar Lieutenant: Exhaust it: it hits ...its back: their Counterweight Walker', 'Weld Containment Lining from the yard on Sentinel Crane for 1', 'End the turn']
+E           assert 'over' != 'over'
+E            +  where 'over' = <src.engine.clankers_core.State object at 0x78ef1511f950>.phase
+
+tests/table/test_clankers_bots.py:104: AssertionError
+=========================== short test summary info ============================
+FAILED tests/table/test_clankers_bots.py::test_no_turn_ends_dead_to_what_stands_across
+1 failed, 15 passed in 3.77s
+far: machine 1 has been given back, using 4

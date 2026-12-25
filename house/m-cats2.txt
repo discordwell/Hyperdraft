@@ -1,0 +1,21 @@
+GREEN cmp src/engine/cat_house.py:469 if bp.asks is not None and not b_quiet and len(bp.asks(h, t)) > 1:
+GREEN cmp src/table/games/cats.py:577 both += [cat_id(cat)] * ({cat, h.trick.lead} <= {c for c, _ in E.cats_at(after, me)})
+GREEN cmp src/table/games/cats.py:578 return {"takes": takes, "both": both, "loses": all(w == {False} for w in won.values())}
+GREEN arith src/cards/cats/house.py:480 short = f"The bowl holds {BOWL_HOLDS + room}"
+GREEN cmp src/table/games/cats.py:510 return f"Your basket: {comes} to come", f"{_many(comes)} cat{'s come' if comes > 1 else ' comes'} to your hand after round {E.HALF}." + (f" {_many(stay)} stay{'s' * (stay
+GREEN cmp src/table/games/cats.py:82 return 1.0 if d > 0 else 0.0 if d < 0 else 0.5
+GREEN bool src/engine/cat_house.py:671 return [(c, place) for c in unknown(h, side) if unseen(h, c) and h.cats[c].power.hides_place == secret
+GREEN drop src/table/games/cats.py:138 out.append(beat | {"kind": "meets"})
+GREEN cmp src/table/games/cats.py:610 + (" by its power" if m.get("why") == "power" else "")
+GREEN bool src/ai/cat_house/port.py:140 if side is None or SEATS[side] != d.seat:
+GREEN bool src/table/games/cats.py:429 if there and (adds.hush or adds.rent):
+GREEN num src/engine/cat_house.py:661 out = [c for c in h.hand[them] if not h.seen[side] >> c & 1] + h.library[them]
+GREEN arith src/cards/cats/house.py:503 theirs = f"Nobody naps: {{sun}}your sunbeam is worth {{plate:{SUN_POINTS + their_sun} each}}{SUN_POINTS + their_sun} a cat."
+GREEN cmp src/table/games/cats.py:600 trick["smaller_wins"] if trick["smaller_wins"] in (True, False) else None, " What wins is not known yet")
+GREEN not src/table/games/cats.py:518 return name, f"{name}. " + ("The match is over." if left < 0 else "It is the last one." if not left else f"{_many(left)} more after it.")
+GREEN cmp src/table/games/cats.py:564 if board["phase"] == "lead" and board["leader"] == "you":
+GREEN bool src/table/games/cats.py:627 if p["more"] or p["couch"]:
+GREEN num src/table/games/cats.py:67 if len(E.legal(h)) < 2:
+GREEN num src/table/games/cats.py:75 return [(action(h, move),) for move in sorted(found, key=lambda m: -found[m][0])[:4]]
+GREEN cmp src/table/games/cats.py:182 says = head.says if side == me else head.theirs
+cats red 60 green 20

@@ -1,0 +1,26 @@
+bringing up nodes...
+bringing up nodes...
+
+.....................F................                                   [100%]
+=================================== FAILURES ===================================
+______________ test_a_sprinkler_lasts_so_many_attacks_and_is_gone ______________
+[gw2] linux -- Python 3.12.3 ~/venv/bin/python
+
+    def test_a_sprinkler_lasts_so_many_attacks_and_is_gone():
+        """It hit whoever came for the rest of the match, and laid at once it won 79 of 100 against Mirth, never laid 10 (24)."""
+        at = At("Tinkerling", "Quickforge Drudge", set_up="Workshop Sprinkler")
+        s, (small, large), machine = at.s, at.mine, at.s.seats[1].machines[0]
+        machine.dmg = machine.card.on["water"] - 1
+        C.do(s, ("send", small.id)), C.do(s, ("send", large.id))
+        foreseen, s.log = told(s), []
+>       assert foreseen["cards"][machine.id]["water"] == 1 and foreseen["attack"]["water_after"] == {machine.id: 0}
+E       AssertionError: assert (1 == 1 and {'c83': 1} == {'c83': 0}
+E         
+E         Differing items:
+E         {'c83': 1} != {'c83': 0}
+E         Use -v to get more diff)
+
+tests/table/test_clankers_cards.py:292: AssertionError
+=========================== short test summary info ============================
+FAILED tests/table/test_clankers_cards.py::test_a_sprinkler_lasts_so_many_attacks_and_is_gone
+1 failed, 37 passed in 3.15s

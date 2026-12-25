@@ -1,0 +1,204 @@
+
+ RUN  v2.1.9 ~/wt/clean-steel-read/frontend
+
+ ❯ src/table/games/clankers/promises.test.tsx (15 tests | 1 failed) 1636ms
+   ✓ the two numbers of every robot lie on nobody else’s, clear of its workshop’s and inside the hall: 1728 by 894 328ms
+   ✓ the two numbers of every robot lie on nobody else’s, clear of its workshop’s and inside the hall: 390 by 800 377ms
+   ✓ the two numbers of every robot lie on nobody else’s, clear of its workshop’s and inside the hall: 360 by 596 353ms
+   ✓ what the parts of a robot are worth lies clear of the workshop’s number and of the signs of the machines behind 402ms
+   × a match takes up the two that stood at its door, begins as soon as it can be seen, and a press ends that 71ms
+     → expected <div class="clk-begins" …(3)>…(3)</div> to be null
+
+ Test Files  1 failed (1)
+      Tests  1 failed | 14 passed (15)
+   Start at  03:43:28
+   Duration  4.58s (transform 1.53s, setup 149ms, collect 2.09s, tests 1.64s, environment 210ms, prepare 71ms)
+
+far: machine 1 has been given back, using 4
+Browserslist: browsers data (caniuse-lite) is 11 months old. Please run:
+  npx update-browserslist-db@latest
+  Why you should do it regularly: https://github.com/browserslist/update-db#readme
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  src/table/games/clankers/promises.test.tsx > a match takes up the two that stood at its door, begins as soon as it can be seen, and a press ends that
+AssertionError: expected <div class="clk-begins" …(3)>…(3)</div> to be null
+
+- Expected: 
+null
+
++ Received: 
+<div
+  aria-hidden="true"
+  class="clk-begins"
+  data-begins=""
+  style="--x: 0px; --y: 0px;"
+>
+  <div
+    class="clk-lowers"
+    data-side="you"
+    style="left: 40px; top: 60px; width: 200px; height: 300px;"
+  >
+    <div
+      class="clk-met-line"
+      style="font-size: 0.951327px; top: 0px;"
+    >
+      <i
+        class="clk-chain"
+      />
+      <div
+        class="clk-hook"
+      >
+        <svg
+          viewBox="-20 -16 40 44"
+        >
+          <path
+            d="M0-13V-2A10 10 0 1 1-9 12.300"
+            fill="none"
+            stroke="#1f2527"
+            stroke-linecap="round"
+            stroke-width="9"
+          />
+          <path
+            d="M0-13V-2A10 10 0 1 1-9 12.300"
+            fill="none"
+            stroke="#d2a02a"
+            stroke-linecap="round"
+            stroke-width="5.4"
+          />
+          <path
+            d="M0-13V-2A10 10 0 1 1-9 12.300"
+            fill="none"
+            stroke="rgba(255,240,196,.7)"
+            stroke-linecap="round"
+            stroke-width="1.4"
+          />
+        </svg>
+      </div>
+    </div>
+    <canvas />
+  </div>
+  <div
+    class="clk-lowers"
+    data-side="foe"
+    style="left: 40px; top: 60px; width: 200px; height: 300px;"
+  >
+    <div
+      class="clk-met-line"
+      style="font-size: 0.951327px; top: 0px;"
+    >
+      <i
+        class="clk-chain"
+      />
+      <div
+        class="clk-hook"
+      >
+        <svg
+          viewBox="-20 -16 40 44"
+        >
+          <path
+            d="M0-13V-2A10 10 0 1 1-9 12.300"
+            fill="none"
+            stroke="#1f2527"
+            stroke-linecap="round"
+            stroke-width="9"
+          />
+          <path
+            d="M0-13V-2A10 10 0 1 1-9 12.300"
+            fill="none"
+            stroke="#d2a02a"
+            stroke-linecap="round"
+            stroke-width="5.4"
+          />
+          <path
+            d="M0-13V-2A10 10 0 1 1-9 12.300"
+            fill="none"
+            stroke="rgba(255,240,196,.7)"
+            stroke-linecap="round"
+            stroke-width="1.4"
+          />
+        </svg>
+      </div>
+    </div>
+    <canvas />
+  </div>
+  <div
+    class="clk-met"
+    data-side="you"
+    style="width: 200px; height: 300px; transform-origin: 50% 30px;"
+  >
+    <div
+      class="clk-stands-door"
+    >
+      <div>
+        <span
+          class="clk-photo clk-cast"
+        >
+          <img
+            alt=""
+            decoding="sync"
+            draggable="false"
+            src="/x/forge.png"
+          />
+        </span>
+        <span
+          class="clk-photo "
+        >
+          <img
+            alt=""
+            decoding="sync"
+            draggable="false"
+            src="/x/forge.png"
+          />
+        </span>
+      </div>
+    </div>
+    <div
+      class="clk-met-line"
+      style="font-size: 0.951327px; top: 30px;"
+    >
+      <i
+        class="clk-chain"
+      />
+      <div
+        class="clk-hook"
+      >
+        <svg
+          viewBox="-20 -16 40 44"
+        >
+          <path
+            d="M0-13V-2A10 10 0 1 1-9 12.300"
+            fill="none"
+            stroke="#1f2527"
+            stroke-linecap="round"
+            stroke-width="9"
+          />
+          <path
+            d="M0-13V-2A10 10 0 1 1-9 12.300"
+            fill="none"
+            stroke="#d2a02a"
+            stroke-linecap="round"
+            stroke-width="5.4"
+          />
+          <path
+            d="M0-13V-2A10 10 0 1 1-9 12.300"
+            fill="none"
+            stroke="rgba(255,240,196,.7)"
+            stroke-linecap="round"
+            stroke-width="1.4"
+          />
+        </svg>
+      </div>
+    </div>
+  </div>
+</div>
+
+ ❯ src/table/games/clankers/promises.test.tsx:289:51
+    287|   expect(document.querySelector<HTMLElement>('.clk-met')?.style.width)…
+    288|   act(() => void fireEvent.keyDown(window, { key: ' ' }));
+    289|   expect(document.querySelector('[data-begins]')).toBeNull();
+       |                                                   ^
+    290|   expect(done).toHaveBeenCalled();
+    291|   const table = (n: number, lookingBack = false) => ({ step: { n }, lo…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+

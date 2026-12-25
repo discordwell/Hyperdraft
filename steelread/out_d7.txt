@@ -1,0 +1,95 @@
+bringing up nodes...
+bringing up nodes...
+
+.................................F.....F..............F                  [100%]
+=================================== FAILURES ===================================
+________ test_a_move_can_be_taken_back_exactly_when_it_shows_nothing[6] ________
+[gw3] linux -- Python 3.12.3 ~/venv/bin/python
+
+seed = 6
+
+    @pytest.mark.parametrize("seed", [1, 6])
+    def test_a_move_can_be_taken_back_exactly_when_it_shows_nothing(seed):
+        """A launch beside any dark shape could not be taken back, for "something hidden was shown", and nothing was (24). A move turns something
+        up when it leads to different boards in the deals of what its side cannot see, or gives a shape its name."""
+        for game, d in walk(seed, 40):
+            side = int(d.seat[1]) - 1
+            deals = [w.sea for w in GAME.worlds(game, d.seat)]
+            for n in range(4):
+                deals.append(game.sea.copy())
+                redeal(deals[-1], side, random.Random(n))
+            for a in PORT.legal(game, d):
+                if a.disabled_reason or a.kind == "end":
+                    continue
+                boards, named = [], False
+                for deal in deals:
+                    world = DepthsGame(deal.copy())
+                    shapes = [b.id for b in shapes_of(world.sea, 1 - side)]
+                    assert next(o for o in PORT.legal(world, d) if o.id == a.id).chance == a.chance, a.id  # and what is hidden decides nothing of it
+                    assert PORT.apply(world, a).ok
+                    named = named or any(i not in world.sea.boats or world.sea.boats[i].known for i in shapes)
+                    boards.append(board(world, d.seat))
+>               assert a.chance == (named or any(b != boards[0] for b in boards)), a.id
+E               AssertionError: dive:f0
+E               assert True == ((False or False))
+E                +  where True = Action(id='dive:f0', label='Your Flagship dives to Periscope (1 Sonar)', kind='dive', source='f0', targets=(), modes=(), placement='depth_1', x=None, disabled_reason=None, chance=True, attackers=(), blocks=()).chance
+E                +  and   False = any(<generator object test_a_move_can_be_taken_back_exactly_when_it_shows_nothing.<locals>.<genexpr> at 0x7c08c17abbc0>)
+
+tests/table/test_depths_promises.py:71: AssertionError
+________________________ test_undo_says_what_was_shown _________________________
+[gw3] linux -- Python 3.12.3 ~/venv/bin/python
+
+    def test_undo_says_what_was_shown():
+        """And it works when nothing was: neither a mine nor a decoy hears a boat come (24)."""
+        def beside(theirs: str, others: tuple[str, ...], move: str) -> str | None:
+            match = match_of("wolfpack", "silent")
+            s = match.game.sea
+            s.put(0, CARDS["Hammerhead"], PERISCOPE, "a90").fresh = False
+            s.put(1, CARDS[theirs], MID, "b90")
+            s.sides[1].library, s.sides[1].hand, s.sides[0].sonar = [Held(f"b8{n}", CARDS[name]) for n, name in enumerate(others)], [], 9
+            assert again(match).act(move) is None
+            return match.undo()
+    
+>       assert beside("Magnetic Mine", ("Rubber Decoy",), "dive:a90") is None
+E       AssertionError: assert 'You have seen that no None lies there' is None
+E        +  where 'You have seen that no None lies there' = <function test_undo_says_what_was_shown.<locals>.beside at 0x7c08c17e71a0>('Magnetic Mine', ('Rubber Decoy',), 'dive:a90')
+
+tests/table/test_depths_promises.py:85: AssertionError
+________ test_a_move_can_be_taken_back_exactly_when_it_shows_nothing[1] ________
+[gw1] linux -- Python 3.12.3 ~/venv/bin/python
+
+seed = 1
+
+    @pytest.mark.parametrize("seed", [1, 6])
+    def test_a_move_can_be_taken_back_exactly_when_it_shows_nothing(seed):
+        """A launch beside any dark shape could not be taken back, for "something hidden was shown", and nothing was (24). A move turns something
+        up when it leads to different boards in the deals of what its side cannot see, or gives a shape its name."""
+        for game, d in walk(seed, 40):
+            side = int(d.seat[1]) - 1
+            deals = [w.sea for w in GAME.worlds(game, d.seat)]
+            for n in range(4):
+                deals.append(game.sea.copy())
+                redeal(deals[-1], side, random.Random(n))
+            for a in PORT.legal(game, d):
+                if a.disabled_reason or a.kind == "end":
+                    continue
+                boards, named = [], False
+                for deal in deals:
+                    world = DepthsGame(deal.copy())
+                    shapes = [b.id for b in shapes_of(world.sea, 1 - side)]
+                    assert next(o for o in PORT.legal(world, d) if o.id == a.id).chance == a.chance, a.id  # and what is hidden decides nothing of it
+                    assert PORT.apply(world, a).ok
+                    named = named or any(i not in world.sea.boats or world.sea.boats[i].known for i in shapes)
+                    boards.append(board(world, d.seat))
+>               assert a.chance == (named or any(b != boards[0] for b in boards)), a.id
+E               AssertionError: dive:b3
+E               assert True == ((False or False))
+E                +  where True = Action(id='dive:b3', label='Your Wolf Admiral dives to Deep (1 Sonar)', kind='dive', source='b3', targets=(), modes=(), placement='depth_3', x=None, disabled_reason=None, chance=True, attackers=(), blocks=()).chance
+E                +  and   False = any(<generator object test_a_move_can_be_taken_back_exactly_when_it_shows_nothing.<locals>.<genexpr> at 0x768d8d79f300>)
+
+tests/table/test_depths_promises.py:71: AssertionError
+=========================== short test summary info ============================
+FAILED tests/table/test_depths_promises.py::test_a_move_can_be_taken_back_exactly_when_it_shows_nothing[6]
+FAILED tests/table/test_depths_promises.py::test_undo_says_what_was_shown - A...
+FAILED tests/table/test_depths_promises.py::test_a_move_can_be_taken_back_exactly_when_it_shows_nothing[1]
+3 failed, 52 passed in 8.40s

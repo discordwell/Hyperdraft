@@ -1,0 +1,41 @@
+GREEN num src/ai/finance/search.py:201 repaid = frozenset([step[0][1] for step in line.moves if step[0][0] == "repay"]).union(paid)
+GREEN cmp src/ai/finance/search.py:203 if left <= 0:
+GREEN cmp src/ai/finance/win.py:120 if -order[0][0] > HOPELESS:
+GREEN num src/table/games/finance.py:120 "can_repay": p.debt - p.fresh if moving else 0, "debt_taken_this_turn": p.fresh if moving else 0,
+GREEN cmp src/ai/finance/win.py:518 if cost <= left:
+GREEN arith src/ai/finance/win.py:198 foe = 1 - self.me
+GREEN num src/engine/finance_core.py:48 RATES = (0, 0, 1, 1, 2, 3)   # each six days of the tape have these, shuffled
+GREEN cmp src/table/games/finance.py:221 days = [f"day {d['day']}: {value(d['rate'])}" for d in board["tape"] if isinstance(d, dict) and "day" in d]
+GREEN cmp src/ai/finance/search.py:299 if child.winner == seat:
+GREEN arith src/ai/finance/win.py:485 biggest = max(biggest, card.attack + card.credit)
+GREEN cmp src/table/games/finance.py:233 facts += [C.KEYWORDS[w][0] for w in listed(card["keywords"]) if w in C.KEYWORDS]
+GREEN cmp src/ai/finance/search.py:281 if child.winner == seat:
+GREEN arith src/table/games/finance.py:190 days.append({"day": f.day + i + 1, "rate": f.tape[f.day + i], "your_rate": yours, "their_rate": theirs,
+GREEN bool src/ai/finance/win.py:245 if self.nodes <= 0 or self.clock is not None and self.clock():
+GREEN cmp src/engine/finance_core.py:334 return n if n > 0 else 0
+GREEN num src/ai/finance/search.py:112 for n in range(2, len(big) + 1):
+GREEN num src/engine/finance_core.py:77 health: int = 0
+GREEN num src/ai/finance/win.py:241 self.nodes -= 1
+GREEN num src/engine/finance_core.py:846 still = [[(f.rate(seat, day), 0, False) if day >= f.bill_day(seat) else None for day in range(f.day, f.day + days)] for seat in (0, 1)]
+GREEN num src/table/games/finance.py:119 "debt": p.debt, "credit": p.credit, "can_borrow": f.room(p) if moving else 0,
+GREEN arith src/ai/finance/win.py:511 burns.append((most_debt + 2, 1))
+GREEN bool src/cards/finance/floor.py:465 if card.kind == TRADER and card.name not in seen:
+GREEN num src/ai/finance/win.py:297 met, n = {look(sight[0])}, 0
+GREEN num src/ai/finance/search.py:108 ready.sort(key=lambda x: (-x[1] - (3 if x[0].id in past else 0), x[0].id))
+GREEN drop src/table/games/finance.py:237 facts.append(f"bet against {value(card['bet_against'])}")
+GREEN drop src/cards/finance/floor.py:152 f.tell("leave", id=h.id, to="discard", debt=0, card=h.card.name)
+GREEN not src/ai/finance/search.py:103 if not ready:
+GREEN bool src/engine/finance_core.py:433 if q is not p and (attack or health):
+GREEN cmp src/ai/finance/win.py:242 if g.winner != self.me:
+GREEN drop src/table/games/finance.py:275 lines.append(f"{board['ask']['words']}: " + ", ".join(called(c) for c in listed(board["ask"]["options"])))
+GREEN drop src/ai/finance/search.py:69 pairs.append((gain, stopped, i, j))
+GREEN bool src/ai/finance/search.py:147 if (card.name, move[2]) in seen or card.single and any(p.card is card for p in s.fixtures):
+GREEN num src/ai/finance/search.py:143 if p.fresh or move[2] != most and most - move[2] not in (1, 2):
+GREEN cmp src/engine/finance_core.py:861 if found[seat][i] is None and f.day + i >= f.bill_day(seat):
+GREEN arith src/ai/finance/win.py:217 if f.seats[foe].capital <= coming and f.seats[f.active].capital > f.seats[f.active].debt + 5 * len(f.traders()):
+GREEN drop src/engine/finance_core.py:453 self.tell("draw", seat=seat)
+GREEN num src/ai/finance/search.py:63 stopped = n if not f.has(a, C.TRAMPLES) else min(n, max(bears, 0))
+GREEN drop src/ai/finance/win.py:484 ready.append((card.attack + card.credit, False, False))
+GREEN cmp src/engine/finance_core.py:300 turn = 2 * day + 1 + (seat != self.first)
+GREEN cmp src/ai/finance/win.py:142 if ended(f).winner != me:
+GREEN num src/engine/finance_core.py:271 return (self.seats[0].key(), self.seats[1].key(), self.phase, tuple(self.extra), tuple(self.sent),

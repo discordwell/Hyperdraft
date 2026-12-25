@@ -1,0 +1,29 @@
+
+ RUN  v2.1.9 ~/wt/clean-steel-read/frontend
+
+ ❯ src/table/games/clankers/promises.test.tsx (15 tests | 1 failed) 1736ms
+   ✓ the two numbers of every robot lie on nobody else’s, clear of its workshop’s and inside the hall: 1728 by 894 327ms
+   ✓ the two numbers of every robot lie on nobody else’s, clear of its workshop’s and inside the hall: 390 by 800 377ms
+   ✓ the two numbers of every robot lie on nobody else’s, clear of its workshop’s and inside the hall: 360 by 596 388ms
+   ✓ what the parts of a robot are worth lies clear of the workshop’s number and of the signs of the machines behind 400ms
+   × a crowd is told in a few seconds, its numbers come to what the rules say, and nobody strikes a workshop that is down 67ms
+     → expected 4.341321035999999 to be less than 4
+
+ Test Files  1 failed (1)
+      Tests  1 failed | 14 passed (15)
+   Start at  03:43:12
+   Duration  4.63s (transform 1.51s, setup 140ms, collect 2.05s, tests 1.74s, environment 205ms, prepare 77ms)
+
+far: machine 1 has been given back, using 4
+Browserslist: browsers data (caniuse-lite) is 11 months old. Please run:
+  npx update-browserslist-db@latest
+  Why you should do it regularly: https://github.com/browserslist/update-db#readme
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  src/table/games/clankers/promises.test.tsx > a crowd is told in a few seconds, its numbers come to what the rules say, and nobody strikes a workshop that is down
+AssertionError: expected 4.341321035999999 to be less than 4
+ ❯ src/table/games/clankers/promises.test.tsx:166:25
+
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
