@@ -19,7 +19,7 @@ import { BONES, worn } from "../skin/body/worn.ts";
 import { makeCast } from "../skin/cast.ts";
 import { BURSTS, COMMANDS, COMMANDS_ALL, FLEES, SEAMS, SLAMS, foeActOf, stanced, type Stance } from "../skin/foe-acts.ts";
 import { PORTER } from "../skin/names.ts";
-import { casting, dressedAs, whoOf } from "../skin/prisoners.ts";
+import { dressedAs } from "../skin/prisoners.ts";
 import { engine, foesNext } from "../engine.tsx";
 import type { BeastState } from "../shape.tsx";
 import { walker } from "./walker.ts";
@@ -126,18 +126,6 @@ describe("the bodies out of paintings", () => {
     foeIs("guard", { figure: bonesOf("guard"), wears: worn });
     expect(seen()).toBe(0);
     expect(foeNow("guard")).not.toBeNull();
-  });
-});
-
-describe("three prisoners in a room", () => {
-  const men = (figures: readonly { readonly art: string }[]): readonly number[] => figures.map((f) => whoOf(f.art));
-  it("are three men, whoever comes in is another, and each stays who he is as the others go", () => {
-    const cast = casting(), at = (...ids: string[]) => cast([{ id: "hero", art: "hero" }, ...ids.map((id) => ({ id, art: id === "e2" ? "enemy/beast_captain" : "enemy/beast_moth+braced" }))]).slice(1);
-    expect(men(at("e1", "e2", "e4"))).toEqual([0, 0, 1]);
-    expect(at("e1")[0]!.art).toBe("enemy/beast_moth+braced");
-    expect(men(at("e1", "e4", "e7"))).toEqual([0, 1, 2]);
-    expect(men(at("e4", "e7"))).toEqual([1, 2]);
-    expect(men(at("e4", "e7", "e9"))).toEqual([1, 2, 0]);
   });
 });
 

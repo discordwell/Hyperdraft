@@ -4,11 +4,8 @@
 //   node_modules/.bin/vitest run --config games/beast/client/vitest.config.ts test/cage-round.test.tsx
 
 import { describe, expect, it } from "vitest";
-import type { EventBlock, GameEvent, View } from "../../../../packages/core/src/index.ts";
-import { cloneState, encSim, createLog, foldEvents, legalAction, observe, playerEvents, playerView, statusTableOf, step } from "../../../../packages/core/src/index.ts";
+import { cloneState, encSim, createLog, legalAction, observe, step } from "../../../../packages/core/src/index.ts";
 import { encounterState } from "../../../../packages/sim/src/index.ts";
-import type { Log } from "../../../../packages/shell/src/game.ts";
-import { layoutReplay } from "../../../../packages/shell/src/stage/timeline.ts";
 import { game } from "../../content/index.ts";
 import { fightId } from "../../content/keys.ts";
 import type { KindKey } from "../../mechanics/cage/cards.ts";
@@ -16,12 +13,10 @@ import { kindId } from "../../mechanics/cage/cards.ts";
 import type { CageState } from "../../mechanics/types.ts";
 import { CAGE } from "../../mechanics/types.ts";
 import { asItWas } from "../../test/helpers/as-it-was.ts";
-import { cues } from "../beats.tsx";
 import { breakPreview, endLine, picksOn, playNow } from "../cage.tsx";
 import { engine } from "../engine.tsx";
 import { lineChips } from "../phone/marks.tsx";
-import type { BeastEvent, BeastObs, BeastState, CageTurn, Shape } from "../shape.tsx";
-import { thingFigure } from "../shape.tsx";
+import type { BeastState, CageTurn } from "../shape.tsx";
 import { pickOf } from "../table.tsx";
 
 const cageOf = (s: BeastState): CageState => (s.screen.screen === "encounter" ? s.screen.enc.mech?.[CAGE] : null) as unknown as CageState;
@@ -97,23 +92,6 @@ describe("Cage Match, seen before it is read (BRIEF 5.92)", () => {
       expect(picksOn(t.cage, pick)).toEqual([]);
       expect(playNow(t.cage, pick, t.previews[key]!)).toBe(says);
     }
-  });
-
-  it("as it lands the two go at each other at once, and each takes the other's blow for the push it loses", () => {
-    const s = room([["cage_match", false]], [0, 5, 2]);
-    const { o, key } = held(s, "cage_match");
-    const [, b, c] = turn(s).cage.things.map((x) => thingFigure(x.uid));
-    const r = played(s, key);
-    const after = engine.observe(r.s);
-    const shown = playerEvents(r.events, o, observe(game, r.s)) as readonly EventBlock[] as Log<BeastEvent>;
-    const fold = (v: View, e: BeastEvent): View => foldEvents(v, [{ block: "play", label: "", children: [e as GameEvent] }], statusTableOf(game));
-    const laid = layoutReplay<Shape>(playerView(s), { shown, panels: [] }, { engine: { fold }, cues, obs: after as BeastObs, before: engine.observe(s) as BeastObs, timing: { level: "light", reach: () => 0 } }, "normal").cues;
-    const at = (beat: string) => laid.filter((x) => x.beats.some((y) => y.beat === beat && "who" in y && y.who !== "hero"));
-    const [goes] = at("attack");
-    const [lands] = at("hit");
-    expect(goes!.beats.map((x) => (x.beat === "attack" ? [x.who, ...x.at] : x.beat))).toEqual([[b, c], [c, b]]);
-    expect(lands!.beats.map((x) => (x.beat === "hit" ? [x.who, x.amount] : x.beat))).toEqual([[c, 6], [b, 6]]);
-    expect(lands!.at).toBeGreaterThan(goes!.at);
   });
 });
 

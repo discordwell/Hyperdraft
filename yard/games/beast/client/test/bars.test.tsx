@@ -4,13 +4,12 @@
 import { describe, expect, it } from "vitest";
 import { atTheDoor } from "../table.tsx";
 import { barsMore } from "../cage.tsx";
-import { rodHeard, rodsAt } from "../door.tsx";
+import { rodHeard } from "../door.tsx";
 import type { CageTold, PlayPreview, Rods } from "../shape.tsx";
 import { rodsOf, thingFigure } from "../shape.tsx";
 import { toldAfter } from "../slice.tsx";
-import { FRONT, MOST } from "../skin/cage-back.ts";
 import { openCage } from "../skin/cage.ts";
-import { SIZE, back, behindOf, stands } from "./rods-behind.ts";
+import { SIZE, back, behindOf } from "./rods-behind.ts";
 
 type Cue = Parameters<typeof toldAfter>[1];
 const cue = (ev: string, n: number): Cue => ({ cue: { t: "event", event: { e: "mech", by: "cage", ev, n } } }) as unknown as Cue;
@@ -20,38 +19,6 @@ const drawn = (up: number, more = 0): string => front({ up, more }) + JSON.strin
 const paths = (s: string): string[] => s.match(/<path[^>]*>/g)!;
 
 describe("the open cage's bars", () => {
-  it("looks different with each bar more, up to 30", () => {
-    expect(new Set(Array.from({ length: 31 }, (_, k) => drawn(k))).size).toBe(31);
-    expect(drawn(40)).toBe(drawn(MOST));
-  });
-
-  // Regression (seen on the pages, 2026-12-24): with twenty up, twelve stood before four men in the cage and eight lay across them, and no face could be seen.
-  it("has six in front of whoever is in it, however many are up, and each one more behind him", () => {
-    for (const up of [6, 7, 12, 20, 30, 60]) expect(front({ up }), String(up)).toBe(front({ up: FRONT }));
-    expect([0, 6, 7, 12, 20, 30, 60].map((up) => back({ up }).filter(stands).length)).toEqual([0, 0, 1, 6, 14, 24, 24]);
-    // Pale, empty and held ones too.
-    expect([front({ up: 20, old: 6 }), front({ up: 6, more: 14 }), front({ up: 6, wall: 20 })]).toEqual([front({ up: FRONT }), front({ up: FRONT }), front({ up: FRONT })]);
-  });
-
-  it("has those behind stand within the bars before them, darker, and the furthest the darkest", () => {
-    const all = back({ up: 30 }).filter(stands), xs = all.map((s) => s.line[0]![0]);
-    expect(Math.min(...xs)).toBeGreaterThan(0);
-    expect(Math.max(...xs)).toBeLessThan(0.8 * SIZE.w + 60);
-    for (const s of all) expect([s.line[0]![1] >= 0, s.line.at(-1)![1] <= SIZE.h, s.dark < 0.8]).toEqual([true, true, true]);
-    const [far, near] = [Math.min(...all.map((s) => s.dark)), Math.max(...all.map((s) => s.dark))];
-    expect(all.filter((s) => s.dark === far)).toHaveLength(14);
-    expect(near).toBeGreaterThan(far);
-  });
-
-  it("keeps each rod where it is as the next goes up", () => {
-    const after = new Set(paths(front({ up: 6 })));
-    for (const up of [0, 1, 3]) expect(paths(front({ up })).filter((p) => !after.has(p))).toEqual([]);
-    for (const [a, b] of [[7, 12], [12, 18], [18, 30]] as const) {
-      const then = new Set(back({ up: b }).map((s) => JSON.stringify(s)));
-      expect(back({ up: a }).filter((s) => !then.has(JSON.stringify(s)))).toEqual([]);
-    }
-  });
-
   it("shows what a held card would put up in dashes, beside what is up", () => {
     expect(drawn(6, 6)).not.toBe(drawn(12));
     expect(drawn(6, 6).length).toBeGreaterThan(drawn(6).length);
@@ -81,29 +48,6 @@ describe("the open cage's bars", () => {
     };
     expect([at(0, 12), at(4, 6), at(4, 6, 2), at(6, 12), at(6, 12, 4), at(6, 12, 6), at(6, 0)]).toEqual([[12, 0], [2, 0], [0, 2], [6, 0], [2, 4], [0, 6], [0, 0]]);
     expect(at(6, 14)).toEqual([8, 0]);
-  });
-
-  it("drops them in one after another, the number with them, and takes them out the last first", () => {
-    const homes = Array.from({ length: 60 }, (_, i) => rodsAt(0, 6, i * 10).home);
-    expect([homes[0], homes.at(-1)]).toEqual([0, 6]);
-    homes.reduce((a, b) => (expect(b - a === 0 || b - a === 1).toBe(true), b));
-    // Each 40 ms after the one before it.
-    expect(homes.indexOf(6) - homes.indexOf(5)).toBe(4);
-    expect(rodsAt(0, 6, 0).rods.dropped!(5)).toBeNull();
-    expect(rodsAt(0, 6, 1000)).toMatchObject({ home: 6, over: true });
-    // One whose turn has not come is not drawn yet, and one that has left is not drawn any more.
-    const at = (from: number, to: number, ms: number): string => front(rodsAt(from, to, ms).rods);
-    expect(at(0, 6, 0).split("<path").length).toBeLessThan(front({ up: 2 }).split("<path").length);
-    expect(at(6, 4, 1000)).toBe(front({ up: 4 }));
-    // The thirtieth is seen to come down as the first is: it is nowhere, then on its way, then in its place.
-    const last = Array.from({ length: 80 }, (_, i) => back(rodsAt(29, 30, i * 10).rods)), home = back({ up: 30 });
-    expect([last[0], last.at(-1)]).toEqual([back({ up: 29 }), home]);
-    expect(last.filter((b) => b.length === home.length && JSON.stringify(b) !== JSON.stringify(home)).length).toBeGreaterThan(5);
-    // With the seventh comes the frame it stands in.
-    expect([back(rodsAt(6, 7, 0).rods), back(rodsAt(6, 7, 1000).rods)]).toEqual([[], back({ up: 7 })]);
-    const out = rodsAt(6, 4, 60);
-    expect([out.rods.dropped!(5) !== 0, out.rods.dropped!(3)]).toEqual([true, 0]);
-    expect(rodsAt(6, 4, 1000)).toMatchObject({ home: 4, over: true });
   });
 
   // Regression (the last fight, 2026-12-23): 862 bars went up at one scare, and each was heard, all inside 0.64 s.

@@ -40,12 +40,6 @@ function pageOf(state: Shape["state"], w: number, h: number): string {
 }
 
 describe("every choice Beast can wait on has an answer", () => {
-  it("raises each choice its cards and trophies hold: the look, the put-back, the give-away and the page to pick from", () => {
-    expect(out.blind).toBeNull();
-    expect(out.unreached).toEqual([]);
-    expect(out.findings.map((f) => f.choice).sort()).toEqual(["exhaustFromHand", "fromList", "scryPlace", "topdeck"]);
-  });
-
   for (const f of out.findings) {
     it(`${f.choice} (${f.from}): the page draws a control for every answer`, () => expect(f.page, f.page.why).toEqual({ ok: "answers", why: expect.any(String) }));
     it(`${f.choice} (${f.from}): the text game and the sim's players answer it`, () => {

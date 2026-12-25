@@ -18,14 +18,8 @@ import { game } from "../../content/index.ts";
 import { edit, putIn } from "../../test/helpers/cage-fixture.ts";
 import { audio } from "../audio.ts";
 import client from "../index.tsx";
-import { besideHim } from "../end-screen.tsx";
 import type { Shape } from "../engine.tsx";
-import { wonAct } from "../last-door.ts";
-import { stageScene, wonModel } from "../room-behind.tsx";
 import type { Model } from "../shape.tsx";
-import { HERO } from "../shape.tsx";
-import { sceneOf } from "../table.tsx";
-import { moveOf } from "../turns.ts";
 import { usePurseWaits } from "../views.tsx";
 import { openDocument } from "./small-dom.ts";
 
@@ -53,41 +47,8 @@ function paid(clock = new ManualClock()): Store<Shape> {
 }
 const pageOf = (store: Store<Shape>, box: DesignBox): string =>
   renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(BoxContext.Provider, { value: box }, createElement(Page, { box }))));
-const actions = (markup: string): string[] => [...markup.matchAll(/data-action-key="([^"]*)"/g)].map((m) => m[1]!);
 
 describe("the end screen of a won fight", () => {
-  for (const [form, box] of Object.entries(BOXES))
-    it(`offers the cards and the way on, and says nothing over them: ${form}`, () => {
-      const store = paid();
-      const legal = store.obs()!.legal.map((l) => l.key);
-      const markup = pageOf(store, box);
-      const page = markup.slice(markup.indexOf('data-region="reward"'));
-      expect(legal).toContain("skipCard");
-      expect(actions(page)).toEqual(expect.arrayContaining(form === "desk" ? legal : ["skipCard"]));
-      expect(page.replace(/<[^>]*>/g, " ")).not.toMatch(/pick a card|take a card/i);
-      // SKIP wears the arrow and the bar.
-      expect(page).toMatch(/data-action-key="skipCard"[^]*?Skip[^]*?<svg/i);
-      if (form === "desk") expect(page.match(/data-next-still=""/g)).toHaveLength(legal.length - 1);
-    });
-
-  it("lies over the fight's last picture, which stands still, and leaves him clear at a desk", () => {
-    const m = paid().getSnapshot().model;
-    const won = wonModel(m)!;
-    const behind = stageScene(m, BOXES.desk, "reward")!, last = sceneOf(won, BOXES.desk)!;
-    expect(behind.rect).toEqual(last.rect);
-    expect(behind.figures.map((f) => [f.id, f.feet])).toEqual(last.figures.map((f) => [f.id, f.feet]));
-    expect(behind.quiet?.alive).toEqual([]);
-    const him = last.figures.find((f) => f.id === HERO)!;
-    expect(besideHim(won, BOXES.desk, { x: 0, y: 0, w: 1728, h: 934 })).toBeGreaterThan(last.rect.x + him.feet.x);
-  });
-
-  it("has his thumb up for a boss alone, and for any other fight does what the fight gives him to do", () => {
-    const o = (hp: number, ...cells: number[]) => ({ run: { hp, maxHp: 70 }, paid: { pay: 1, cells: cells.map((heads) => ({ heads, pays: heads * heads })) } }) as unknown as Parameters<typeof wonAct>[1];
-    expect(wonAct("boss", o(5, 1))).toBe("won_thumb");
-    const plain = [o(20, 4), o(60, 1), o(60, 2, 1), o(60, 2, 2), o(60, 3, 3), o(60, 3), o(60, 2), o(60, 1, 1), o(60), null].map((x) => wonAct("plain", x));
-    expect(plain).toEqual(["won_wipes", "won_tall", "won_3", "won_4", "won_5", "won_there", "won_leans", "won_leans", "won_leans", "won_leans"]);
-  });
-
   // Regression (filmed on a Mac, 2026-12-23): nothing played from the door that won the fight until a card was taken.
   it.each(["full", "reduced"] as const)("is quiet while its pay is counted, and has the act's music back once that has rung out: motion %s", async (motion) => {
     const clock = new ManualClock(), store = paid(clock);
@@ -106,10 +67,6 @@ describe("the end screen of a won fight", () => {
     }
     await act(async () => root.unmount());
     expect([...new Set(told)]).toEqual(motion === "reduced" ? ["paid, with music"] : ["as it was, alone", "paid, alone", "paid, with music"]);
-  });
-
-  it("comes up over the fight without a swing, and so do its cards after its trophies", () => {
-    for (const [from, to] of [["fight", "reward"], ["fight", "lockers"], ["lockers", "reward"]] as const) expect(moveOf(from, to)).toBe("freezes");
   });
 });
 

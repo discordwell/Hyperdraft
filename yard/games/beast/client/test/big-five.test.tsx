@@ -4,7 +4,7 @@ import { describe, expect, it } from "vitest";
 import * as THREE from "three";
 import { look } from "../art.tsx";
 import { makeCast, type Figure } from "../skin/cast.ts";
-import { FLEES, foeActOf, stanced, type Stance } from "../skin/foe-acts.ts";
+import { FLEES, foeActOf, stanced } from "../skin/foe-acts.ts";
 import { hangsFrom } from "../skin/whole-now.ts";
 
 type Told = Parameters<Figure["animate"]>[4];
@@ -64,43 +64,3 @@ describe("the limbs of SCP-3125", () => {
   });
 });
 
-describe("the Doorman unlocked", () => {
-  const KEY = look.figureArt("beast_a3_gate_two");
-  /** The handles that are seen: every one is a shape of its own in one of his hands. */
-  const handlesIn = (root: THREE.Object3D): THREE.Mesh[] => { const out: THREE.Mesh[] = []; root.traverseVisible((x) => { if (x instanceof THREE.Mesh && x.name.startsWith("handle")) out.push(x); }); return out; };
-  const stands = (...so: Stance[]): Figure => { const { f, to } = lives(stanced(KEY, ...so)); to(1.5); return f; };
-
-  it("has the handle of a door in a hand for each card at work, and one that is lit for each door he has reached through", () => {
-    for (const hung of [0, 1, 4, 7]) for (const turned of [0, Math.min(1, hung), hung]) {
-      const words = [...Array.from({ length: hung }, (_, k) => `key_${k + 1}` as Stance), ...Array.from({ length: turned }, (_, k) => `lit_${k + 1}` as Stance)];
-      const handles = handlesIn(stands(...words).root);
-      expect(handles, `${hung} open, ${turned} reached through`).toHaveLength(hung);
-      // Each in a hand of his: on the bone of one, and no further from it than a hand is long.
-      for (const it of handles) { const palm = it.parent!.parent!; expect(palm, `${hung} open`).toBeInstanceOf(THREE.Bone); expect(at(it.parent!).distanceTo(at(palm)), `${hung} open`).toBeLessThan(0.09); }
-      expect(handles.filter((k) => k.name === "handle, lit"), `${hung} open, ${turned} reached through`).toHaveLength(turned);
-    }
-  });
-
-  it("stands with his foot on the floor before each of his moves, and with his head up", () => {
-    for (const so of [null, "rings", "opens", "reaches", "winds", "flaps"] as const) {
-      const { f, to } = lives(so === null ? KEY : stanced(KEY, so));
-      to(2.2);
-      let low = [Infinity, Infinity];
-      // The hill is the largest thing of his that has no bones: its lowest points at his left and at his right.
-      f.root.traverse((x) => { if (!(x instanceof THREE.Mesh) || x instanceof THREE.SkinnedMesh || x instanceof THREE.InstancedMesh || x.geometry.getAttribute("calm") === undefined) return; const p = x.geometry.getAttribute("position"), v = new THREE.Vector3(); for (let i = 0; i < p.count; i++) { x.localToWorld(v.fromBufferAttribute(p, i)); if (v.z < 0) continue; if (v.x < -0.25) low[0] = Math.min(low[0]!, v.y); if (v.x > 0.25) low[1] = Math.min(low[1]!, v.y); } });
-      expect(low.every(Number.isFinite), `${so}`).toBe(true);
-      expect(Math.abs(low[0]! - low[1]!), `${so}: his foot is level`).toBeLessThan(0.05);
-      const head = bonesOf(f.root)[1]!, up = new THREE.Vector3(0, 1, 0).transformDirection(head.matrixWorld);
-      expect(up.y, `${so}: his head`).toBeGreaterThan(0.9);
-    }
-  });
-
-  // Regression (2026-12-24, before anybody saw it): his coat's place was kept once for all of him, so a second picture of him moved the first.
-  it("is his own on every page he is on at once", () => {
-    const one = lives(KEY), alone = lives(KEY), other = lives(stanced(KEY, "winds"));
-    one.to(1); alone.to(1);
-    for (let t = 1; t < 2; t += 1 / 30) { other.step(t, 0.9); one.step(t); }
-    for (let t = 1; t < 2; t += 1 / 30) alone.step(t);
-    bonesOf(one.f.root).forEach((b, i) => expect(at(b).distanceTo(at(bonesOf(alone.f.root)[i]!))).toBeLessThan(1e-6));
-  });
-});

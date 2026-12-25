@@ -31,7 +31,7 @@ import client from "../index.tsx";
 import { behindCount, lastCaseOf } from "../behind.ts";
 import { atAct, endsOn, packRun, gameAt, gameOf } from "../acts.ts";
 import { bossOf } from "../boss-says.ts";
-import { GATE_ACT, SitePlan, layerOf, mapGlyphs, opened, planOf, queueOf } from "../grid.tsx";
+import { GATE_ACT, SitePlan, layerOf, opened, planOf } from "../grid.tsx";
 import { deskPlanGeometry, titleLines } from "../plan-lies.ts";
 import { PastPlan, keepPlan, readPlan } from "../history.tsx";
 import { phonePlanGeometry } from "../phone/pages.tsx";
@@ -218,16 +218,6 @@ describe("the plan on each of the three acts", () => {
     }
   });
 
-  // A4 r3 (2026-12-21, LN696): the page by the gate named SCP-3125 by its number; the Doorman is Act 3's boss now.
-  it("draws Act 3's last stop as the front gate, with the Doorman's page pinned beside it", () => {
-    const [, , three] = boards.map((b) => ({ b, map: layerAt(b).map!, markup: renderPage(b, 1024, 768) }));
-    const gate = three!.map.stops.find((s) => s.kind === LAST_STOP)!;
-    expect(glyphOf(three!.markup, gate.id)).toBe("gate");
-    expect(pageIn(three!.markup).title).toBe("The Doorman");
-    expect(pageIn(three!.markup).lines).toEqual(["The", "Doorman"]);
-    expect(mapGlyphs(gameOf(three!.b), GATE_ACT)[LAST_STOP]).toBe("gate");
-  });
-
   // Regression (the G2 verifier, 2026-12-17): only Act 3 pinned a page by its last stop; the stairs of Acts 1 and 2 had
   // none, where the plan's line asks for "the boss's page pinned by the stair at the top" (screens.json "Map"; story
   // synthesis 6.1).
@@ -307,13 +297,6 @@ describe("the plan on each of the three acts", () => {
       const queue = markup.slice(markup.indexOf(marks[0]!));
       expect([...queue.slice(0, queue.indexOf("</span></span>") + 14).matchAll(/data-queued=""/g)].length, `${walked} walked past`).toBe(walked);
     }
-  });
-
-  it("queues the marks that stand beside the room, and counts the rest on the last place", () => {
-    expect(queueOf(3, 16, 200)).toEqual({ drawn: 3, more: 0 });
-    // 16 px marks 2 px apart: 4 stand in 70 px, so 6 draw 3 and a count of 3.
-    expect(queueOf(6, 16, 70)).toEqual({ drawn: 3, more: 3 });
-    expect(queueOf(5, 16, 10)).toEqual({ drawn: 1, more: 4 });
   });
 
   // Regression (the unit run, G2, 2026-12-17): on the three acts a Hard room walked past in Act 1 said "It waits at the

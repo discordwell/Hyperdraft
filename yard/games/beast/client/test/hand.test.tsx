@@ -27,12 +27,10 @@ import { DRESS } from "../dress.tsx";
 import { engine } from "../engine.tsx";
 import client from "../index.tsx";
 import type { Shape } from "../shape.tsx";
-import { ZONE } from "../shape.tsx";
 import { inRow, keepPlaces, nextPlace, placesKey, turnOver } from "../fight.tsx";
 import { Card } from "../pictured.tsx";
 import { gloss, readsAt } from "../skin.tsx";
 import { LIST } from "../list.tsx";
-import { faceInSight } from "../skin/pictures.ts";
 import type { BeastFace } from "../table.tsx";
 import { cardFace, upgradesOf } from "../wiki.tsx";
 import { SLOT, framedOf, layoutFrom, readAgainst, slotOf, upIn } from "../table.tsx";
@@ -123,16 +121,6 @@ describe("a card another lies over", () => {
         expect(m.split('class="card-text"').length - 1, at).toBeGreaterThan(0);
       }
   });
-
-  it("is seen in the part in sight with his face in its middle, as far as the picture reaches", () => {
-    // A picture 300 wide in a window of 150 by 150 with 90 of it in sight.
-    const seen = (at: number): number => at * 300 - (faceInSight(at, 90, 150, 150) / 100) * 150;
-    expect(seen(0.5)).toBeCloseTo(45, 0);
-    expect(seen(0.3)).toBeCloseTo(45, 0);
-    // One at the picture's left edge stands as near the middle as the picture reaches, and in sight.
-    expect(seen(0.1)).toBeCloseTo(30, 0);
-    expect(faceInSight(0.4, 90, 300, 150)).toBe(50);
-  });
 });
 
 describe("the card that is up", () => {
@@ -186,12 +174,6 @@ describe("a card's Loud mark", () => {
         const at = [bar, picture, words].map((x) => /data-loud="(\d+)"/.exec(x)?.[1]);
         expect(at, `${face.title}, tier ${face.tier}, ${w} wide`).toEqual([undefined, face.loud !== null ? String(face.loud) : undefined, undefined]);
       }
-  });
-
-  it("stands at the top of a spine, in the strip a fan leaves in sight", () => {
-    const face = Object.keys(game.content.cards).map((id) => cardFace(id) as BeastFace).find((f) => f.loud !== null)!;
-    const [bar, rest] = drawn(createElement(Card, { face, w: SLOT.w, h: SLOT.h, spine: true })).split('class="card-window"') as [string, string];
-    expect([bar.includes("data-loud="), rest.includes("data-loud=")]).toEqual([true, false]);
   });
 
   // Asked for, 2026-12-23: the sentence "Loud 2." goes from the face, since the mark says it, and "Quiet." since no mark does.

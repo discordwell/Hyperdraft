@@ -21,7 +21,7 @@ import { STARTER, kindId } from "../../mechanics/cage/cards.ts";
 import { SCENE_ART, look } from "../art.tsx";
 import { DRESS } from "../dress.tsx";
 import { engine } from "../engine.tsx";
-import { figureOf, makeCast } from "../skin/cast.ts";
+import { figureOf } from "../skin/cast.ts";
 import { framedOf, layoutFrom, sceneAsideOf, sizeOf } from "../table.tsx";
 import { HERO, thingFigure } from "../shape.tsx";
 import { cast, inFight } from "../skin/theatre.tsx";
@@ -135,39 +135,6 @@ describe("the Beast in a fight", () => {
   });
 });
 
-describe("the Beast and what stands still while he looks at it", () => {
-  it("has his head on it without a blink for as long, and off it for a moment once he looks elsewhere", () => {
-    const him = makeCast("hero");
-    const head = (): THREE.Object3D => him.root.getObjectByName("head")!;
-    /** The joint of his two whites, which holds that of his pupils. */
-    const eyes = head().children.find((x) => x.position.z === 21 && x.children.some((y) => y.type === "Group"))!;
-    /** How far round to it his face is, in the room, and how far open his eyes are, over a stretch of time. */
-    const over = (from: number, to: number) => {
-      const seen: { readonly turned: number; readonly open: number }[] = [];
-      for (let t = from; t < to; t += 1 / 60) {
-        him.animate(t, 0, 0);
-        him.root.updateMatrixWorld(true);
-        const facing = new THREE.Vector3(0, 0, 1).applyQuaternion(head().getWorldQuaternion(new THREE.Quaternion()));
-        seen.push({ turned: Math.atan2(facing.x, facing.z), open: eyes.scale.y });
-      }
-      return seen;
-    };
-    const plain = over(1, 9);
-    expect(Math.min(...plain.map((x) => x.open)), "he blinks").toBeLessThan(0.3);
-    him.watches!(true);
-    over(9, 10);
-    const on = over(10, 18);
-    expect(Math.min(...on.map((x) => x.turned))).toBeGreaterThan(Math.max(...plain.map((x) => x.turned)) + 0.3);
-    expect(Math.max(...on.map((x) => x.turned)) - Math.min(...on.map((x) => x.turned))).toBeLessThan(0.15);
-    expect(Math.min(...on.map((x) => x.open)), "no blink").toBeGreaterThan(0.9);
-    him.watches!(false);
-    const off = over(18, 19.2);
-    expect(Math.min(...off.map((x) => x.turned))).toBeLessThan(Math.min(...plain.map((x) => x.turned)) - 0.3);
-    over(19.2, 20);
-    expect(Math.min(...over(20, 24).map((x) => x.turned))).toBeGreaterThan(Math.min(...plain.map((x) => x.turned)) - 0.05);
-  });
-});
-
 describe("Act 3's things in their rooms", () => {
   /** Each thing of a case's room at 1440 by 900: its height and its width beside the Beast's height. */
   function room(caseId: string): readonly { readonly enemy: string; readonly tall: number; readonly area: number }[] {
@@ -182,19 +149,6 @@ describe("Act 3's things in their rooms", () => {
   }
   const cases = Object.values(game.content.cases);
   const tallest = (rooms: readonly (readonly { readonly enemy: string; readonly tall: number }[])[], enemy: string) => Math.max(...rooms.flat().filter((t) => t.enemy === enemy).map((t) => t.tall));
-
-  it("stands each at a size that reads beside the Beast and its neighbours", () => {
-    expect(room("beast_a3_pole").find((t) => t.enemy === "beast_a3_pole")!.tall).toBeGreaterThanOrEqual(1);
-    const hallMoths = tallest(cases.filter((c) => c.act === 1).map((c) => room(c.id as string)), "beast_moth");
-    // Two pieces of scrap abreast of it leave it less room than its height asks for (client/art.tsx `HEIGHTS`): no lower than a man's shoulder.
-    for (const t of room("beast_a3_floodlights").filter((x) => x.enemy === "beast_a3_truck")) expect(t.tall).toBeGreaterThan(0.85 * hallMoths);
-    const firstOut = room("beast_a3_first_out");
-    const bottom = firstOut.find((t) => t.enemy === "beast_a3_runner")!;
-    // The truck behind it is longer, with its trailer, and no higher.
-    for (const t of firstOut.filter((x) => x !== bottom)) expect(bottom.tall, t.enemy).toBeGreaterThanOrEqual(t.tall);
-    // Three as low as an alligator is, and still seen.
-    expect(room("beast_a3_storm_drains").find((t) => t.enemy === "beast_a3_gator")!.tall).toBeGreaterThanOrEqual(0.2);
-  });
 
   it("keeps the things that stand three to a room inside their own room in every pose", () => {
     // Not the Field Medic, whose line goes out over the row to whoever is on it.

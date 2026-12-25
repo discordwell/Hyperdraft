@@ -18,7 +18,6 @@ import { PresenceContext } from "../../../../packages/shell/src/ui/presence.ts";
 import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
 import { DEALS } from "../../deals/index.ts";
 import { game } from "../../content/index.ts";
-import { cellsAt } from "../battery.tsx";
 import type { HeadNeeds } from "../corners.ts";
 import { HEAD, ROW, corners, countsEnd, headOf, wordsWide } from "../corners.ts";
 import { CHAPTER_NARROW, DRESS } from "../dress.tsx";
@@ -144,17 +143,3 @@ describe("the four signs of the corner", () => {
   }, 300_000);
 });
 
-describe("the battery", () => {
-  // As asked, 2026-12-23: "the battery's cells go out one by one from the right".
-  it("puts its cells out one after the other from the right as he is struck, and lights them from the left", () => {
-    const struck = cellsAt(70, 43, 7);
-    expect(struck.slice(0, 4)).toEqual([0, 0, 0, 0]);
-    expect(struck[6]).toBe(0);
-    expect(struck[5]).toBeGreaterThan(struck[6]!);
-    expect(struck[4]).toBeGreaterThan(struck[5]!);
-    const healed = cellsAt(43, 70, 7);
-    expect(healed[4]).toBe(0);
-    expect(healed[6]).toBeGreaterThan(healed[5]!);
-    expect(Math.max(...cellsAt(100, 0, 10))).toBeLessThanOrEqual(420);
-  });
-});

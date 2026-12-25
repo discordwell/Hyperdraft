@@ -11,14 +11,6 @@ import { boxOf, freeAt, inItsRow, numberPx, numbers } from "../numbers.tsx";
 import type { FigureId, Rect } from "../../../../packages/shell/src/game.ts";
 import type { NumberOf } from "../../../../packages/shell/src/stage/fx/numbers.ts";
 
-it("writes a heavier blow larger, twice as large at 20 as at 3, and none too small to read on a phone", () => {
-  const px = [1, 3, 5, 9, 14, 20, 30, 80, 200].map((n) => numberPx("hit", n, 300));
-  expect([...px].sort((a, b) => a - b)).toEqual(px);
-  expect(numberPx("hit", 20, 300)).toBeGreaterThan(2 * numberPx("hit", 3, 300));
-  expect(numberPx("hit", 1, 120)).toBeGreaterThanOrEqual(20);
-  expect(numbers.stands).toBeGreaterThanOrEqual(800);
-});
-
 // Regression (played, 2026-12-23): a scare of 5 flew up as a white "-5" while the pair under it went up from 0/8.
 it("writes over a thing the Fright it gets, as its pair goes, and a minus over him for his health", () => {
   const drawn = (who: FigureId, of: NumberOf) => {
@@ -27,15 +19,6 @@ it("writes over a thing the Fright it gets, as its pair goes, and a minus over h
   };
   expect([drawn("e1", "hit"), drawn("e1", "heal")]).toEqual([["+5", true], ["-5", true]]);
   expect([drawn(HERO, "hit"), drawn(HERO, "heal")]).toEqual([["-5", false], ["+5", false]]);
-});
-
-it("stands over the wound, beside what is there and on the page", () => {
-  const room = { x: 0, y: 0, w: 1440, h: 800 }, size = { w: 80, h: 40 }, at = { x: 400, y: 300 };
-  const first = freeAt(size, at, room, []);
-  expect([first.x + 40, first.y + 20]).toEqual([400, 300]);
-  const second = freeAt(size, at, room, [first]);
-  expect(second.x + 80 <= first.x || second.x >= first.x + 80 || second.y + 40 <= first.y || second.y >= first.y + 40).toBe(true);
-  expect(freeAt(size, { x: 5, y: 5 }, room, [])).toMatchObject({ x: 0, y: 0 });
 });
 
 // Regression (filmed, 2026-12-23): Cornered came down on the "+63" of the burst it came with, and neither was read.

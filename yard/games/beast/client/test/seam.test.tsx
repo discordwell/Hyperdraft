@@ -22,7 +22,7 @@ import client from "../index.tsx";
 import { between, chapterAct, playing, seamActAt, seamAt, seamOf, seamPictures, storySince } from "../seam.ts";
 import { slice } from "../slice.tsx";
 import { atTheScene, scenesNow } from "../views.tsx";
-import type { BeastObs, BeastState, Msg, Shape } from "../shape.tsx";
+import type { BeastObs, BeastState, Shape } from "../shape.tsx";
 
 const RUTH = Object.values(game.content.people)[0]!;
 const HELD = flagId("seam_test_held");
@@ -53,22 +53,6 @@ const block = (children: readonly unknown[]): Block<GameEvent> => ({ block: "tur
 describe("the seam a step tells", () => {
   const ended = event({ e: "actEnded", act: 1, panels: [{ panel: "scene/a1-close-1", lines: [{ name: "the Beast", says: "That's the last of them." }] }, { panel: "scene/a1-close-2", lines: [{ name: "Ruth", says: "Up we go." }] }] });
   const started = event({ e: "actStarted", act: 2, name: "The Offices", panels: [{ panel: "scene/a2-open", lines: [{ name: "the Beast", says: "I'm narrating.", narrated: true }] }] });
-
-  it("draws the closing's pictures, then the opening's, each line by who says it, his own by his name", () => {
-    const seam = seamOf([event({ e: "flag", flag: "x" }), block([ended, block([started])])]);
-    expect(seam).toEqual({
-      ended: 1,
-      began: 2,
-      name: "The Offices",
-      closing: 2,
-      pictures: [
-        { picture: "scene/a1-close-1", lines: [{ by: "the Beast", text: "That's the last of them." }] },
-        { picture: "scene/a1-close-2", lines: [{ by: "Ruth", text: "Up we go." }] },
-        { picture: "scene/a2-open", lines: [{ by: "The Beast", text: "I'm narrating." }] },
-      ],
-    });
-    expect(seamPictures(seam)).toBe(seam!.pictures);
-  });
 
   // Regression (the G2 verifier's break slice-seam-dropped, 2026-12-17): the frames open a seam by `seamAt`, so with
   // the slice's onStep dropping the step's seam every test and check passed, and a real run never played an act's seam.

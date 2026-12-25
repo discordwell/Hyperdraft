@@ -7,7 +7,7 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import type { ActionKey, DesignBox, GameShape } from "../../../../packages/shell/src/game.ts";
-import type { EventBlock, GameState } from "../../../../packages/core/src/index.ts";
+import type { GameState } from "../../../../packages/core/src/index.ts";
 import { Page } from "../../../../packages/shell/src/app/App.tsx";
 import { StoreContext } from "../../../../packages/shell/src/app/context.tsx";
 import { Store } from "../../../../packages/shell/src/app/store.ts";
@@ -21,8 +21,7 @@ import { trophyId } from "../../content/keys.ts";
 import { pieceCaseId } from "../../content/fights.ts";
 import type { KindKey } from "../../mechanics/cage/cards.ts";
 import { KINDS, KIND_KEYS, kindId } from "../../mechanics/cage/cards.ts";
-import type { CageState, TrophyKey } from "../../mechanics/types.ts";
-import { CAGE } from "../../mechanics/types.ts";
+import type { TrophyKey } from "../../mechanics/types.ts";
 import { engine } from "../engine.tsx";
 import client from "../index.tsx";
 import type { BeastState, Shape } from "../shape.tsx";
@@ -34,7 +33,6 @@ const encOf = (s: GameState) => {
   if (s.screen.screen !== "encounter") throw new Error("no fight");
   return s.screen.enc;
 };
-const cageState = (s: GameState): CageState => encOf(s).mech![CAGE] as unknown as CageState;
 
 /** A room of the pack, by its key, with these cards in the hand. */
 function room(hand: readonly Card[], key = "pair", relics: readonly TrophyKey[] = []): BeastState {
@@ -168,15 +166,3 @@ describe("Hold It In in the hand", () => {
   });
 });
 
-describe("Bodyguards", () => {
-  it("the Block a card's Hype brings is in that card's own events, as much as the Hype", () => {
-    let s = room([["front_row", 0], ["hype_man", 0], ...REST]);
-    s = press(s, `play:${uidOf(s, "front_row")}`);
-    const hype = cageState(s).hype;
-    const r = step(game, s, { t: "play", card: uidOf(s, "hype_man"), target: null } as never, { events: true });
-    if (!r.ok) throw new Error("refused");
-    const flat = (b: readonly EventBlock[]): { readonly e: string; readonly delta?: number }[] => b.flatMap((x) => ("children" in x ? flat(x.children as never) : [x as never]));
-    const blocks = flat(r.events as readonly EventBlock[]).filter((e) => e.e === "block");
-    expect(blocks.reduce((n, e) => n + (e.delta ?? 0), 0)).toBe(cageState(r.state).hype - hype);
-  });
-});

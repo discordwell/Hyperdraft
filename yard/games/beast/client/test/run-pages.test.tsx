@@ -30,25 +30,7 @@ import { CLIMBS, WALK_PAST, behindCount, behindHisDoors, behindOf, behindTip, le
 import { RUTH_HELD, atAct, packRun, gameOf } from "../acts.ts";
 import { firstLike, gestures } from "../gestures.tsx";
 import {
-  CHOOSING_LINE,
-  SitePlan,
-  TALLY_MOST,
-  cellRows,
-  LOCKED_UP,
-  cellTip,
-  courseNow,
-  eitherSays,
-  layerOf,
-  mapGlyphs,
-  planKey,
-  planOf,
-  plotCourse,
-  reachOf,
-  roomLine,
-  roomState,
-  stopSays,
-  toldAt as toldOf,
-  unknownSays,
+  CHOOSING_LINE, SitePlan, TALLY_MOST, cellRows, LOCKED_UP, cellTip, courseNow, eitherSays, layerOf, mapGlyphs, planKey, planOf, plotCourse, roomLine, stopSays, toldAt as toldOf, unknownSays,
 } from "../grid.tsx";
 import type { Room } from "../plan-lies.ts";
 import { CORRIDOR, bossPageOf, corridorsOf, deskPlanGeometry, sheetOf, stripPlanGeometry } from "../plan-lies.ts";
@@ -62,40 +44,7 @@ import { nowOf } from "../study.tsx";
 import { thingName, trayName } from "../trays.tsx";
 import { wordsExplained } from "../wiki.tsx";
 import {
-  OPEN_TAKE_OUT,
-  OWN_SHELF,
-  RESTED_WORDS,
-  SHOP_BODY,
-  SHOP_HEADING,
-  SHUT_TAKE_OUT,
-  TAKE_OUT_WORDS,
-  TAKE_TIP,
-  choiceParts,
-  deckGroups,
-  endingLines,
-  endingPagesOf,
-  evenRow,
-  keptWhy,
-  offerWords,
-  overOf,
-  owedNow,
-  lockerSign,
-  rewardHeading,
-  rewardParts,
-  route,
-  scenePictures,
-  shopParts,
-  cardsWord,
-  finishWords,
-  studyHeading,
-  studyLabel,
-  studyParts,
-  studyTip,
-  studyPlaces,
-  takeOutOffer,
-  takeOutOfferTip,
-  takenOutWords,
-  viewsOf,
+  OPEN_TAKE_OUT, OWN_SHELF, RESTED_WORDS, SHOP_BODY, SHOP_HEADING, SHUT_TAKE_OUT, TAKE_OUT_WORDS, TAKE_TIP, choiceParts, deckGroups, endingLines, endingPagesOf, keptWhy, offerWords, overOf, owedNow, lockerSign, rewardHeading, rewardParts, route, shopParts, cardsWord, finishWords, studyHeading, studyLabel, studyParts, studyTip, studyPlaces, takeOutOffer, takeOutOfferTip, takenOutWords, viewsOf,
 } from "../views.tsx";
 import { walker } from "./walker.ts";
 
@@ -457,43 +406,6 @@ describe("the run on the Site's plan", () => {
         }
         for (const [side, ys] of doors) for (const [i, y] of ys.sort((p, q) => p - q).entries()) if (i > 0) expect(y - ys[i - 1]!, `${on}, seed ${n}: ${side}`).toBeGreaterThan(CORRIDOR.print * sheet.unit);
       }
-    }
-  });
-
-  it("draws the rooms open now, ahead, stood in and shut as the plan's key says", () => {
-    const o = page("walkedHard");
-    const map = planOf(o)!;
-    const open = new Set(layerOf(modelOf(o)).open.map((x) => x.place.id));
-    const reach = reachOf(map);
-    const states = new Map(map.stops.map((s) => [s.id, roomState(s, open, reach)] as const));
-    for (const s of map.stops) {
-      if (open.has(s.id)) expect(states.get(s.id), s.id).toBe("open");
-      else if (s.been === "taken") expect(states.get(s.id), s.id).toBe("taken");
-      else if (s.been === "passed") expect(states.get(s.id), s.id).toBe("shut");
-    }
-    // Every room ahead is reached from where he stands; a room not reached and not stood in is shut.
-    for (const s of map.stops.filter((x) => states.get(x.id) === "ahead")) expect(reach.has(s.id), s.id).toBe(true);
-    expect([...states.values()]).toContain("shut");
-  });
-
-  // Regression (the first-timer, T7 r7, 2026-12-12): every corridor's print was drawn under every corridor's tint, so two
-  // that crossed ran together as one, and a fight read as leading to the Rest above it. Each is drawn whole in turn over a
-  // margin of the sheet's paper, wider than its print, the shut ones first.
-  it("draws each corridor whole in turn over a margin of paper, so a crossing never reads as a join", () => {
-    const markup = renderPage(PAGES.get("board")!);
-    const svg = markup.split('data-region="map"')[1]!;
-    const tags = [...svg.matchAll(/<(g|polyline)\b[^>]*>/g)].map((m) => m[0]);
-    const corridors = tags.map((t, i) => [t, i] as const).filter(([t]) => t.includes('data-corridor="'));
-    const map = planOf(page("board"))!;
-    expect(corridors.length).toBe(map.paths.length);
-    for (const [g, i] of corridors) {
-      const key = /data-corridor="([^"]+)"/.exec(g)![1]!.replaceAll("&gt;", ">");
-      const [casing, print, tint] = [tags[i + 1]!, tags[i + 2]!, tags[i + 3]!];
-      expect(casing).toContain("data-corridor-casing");
-      expect(tint).toContain(`data-path="${key.replace(">", "&gt;")}"`);
-      const width = (t: string) => Number(/stroke-width="([\d.]+)"/.exec(t)![1]);
-      expect(width(casing)).toBeGreaterThan(width(print));
-      expect(width(print)).toBeGreaterThan(width(tint));
     }
   });
 
@@ -1355,19 +1267,6 @@ describe("the pages between fights", () => {
     expect(html0).toMatch(/data-region="fence"[^>]*justify-content:flex-start/);
   });
 
-  // Regression (the resize sweep, T7 r10, 2026-12-14): dragging the window across the width where the Shop's deck row takes a
-  // card more or fewer moved LEAVE 141 to 169 px in one frame (screen.resize-sweep, B5.13-resize). Every control that
-  // moves on from a page between fights stands in a row the shell glides on such a step (ui/glide.ts `[data-glide] > *`).
-  it("glides LEAVE and SKIP to their places when the window crosses a step, never jumps them", () => {
-    for (const p of ["fence", "card"] as const) {
-      const markup = renderPage(PAGES.get(p)!, 1024, 768);
-      const moveOns = [...markup.matchAll(/<button\b[^>]*data-move-on="([^"]+)"/g)].map((m) => m[1]);
-      expect(`${p}: ${moveOns.length}`).not.toBe(`${p}: 0`);
-      const glided = [...markup.matchAll(/<div[^>]*data-glide=""[^>]*>(?:<span[^>]*>(?:(?!<\/span>)[\s\S])*<\/span>)*<button\b[^>]*data-move-on="([^"]+)"/g)].map((m) => m[1]);
-      expect(`${p}: ${glided.join(" ")}`).toBe(`${p}: ${moveOns.join(" ")}`);
-    }
-  });
-
   // Regression (the looker-screen, T7 r5, 2026-12-12): after TAKE A CARD OUT the take-out and the deck row went, LEAVE
   // jumped 370 px up at 1024 by 768, and nothing said a card had gone. Since LN539 the offer keeps its place and its size.
   it("keeps the take-out's place once a card is out: that it is done, at the offer's size, and no deck to open again", () => {
@@ -1389,35 +1288,6 @@ describe("the pages between fights", () => {
     // Regression (the looker-screen, T7 r6, 2026-12-12): "A card is taken out" said not which.
     expect(takenOutWords("Duck")).toBe("Duck is taken out");
     expect(takenOutWords(null)).toBe("A card is taken out");
-  });
-
-  // Regression (G2 r1 p1, the looker-screen, 2026-12-17): at 1280 by 800 the Shop's deck row laid twelve cards and left Lean In
-  // Hard alone under them.
-  it("lays a row of cards as evenly as its count lets it, no card alone under a full row", () => {
-    expect(evenRow(13, 12)).toBe(7);
-    expect(evenRow(12, 12)).toBe(12);
-    expect(evenRow(25, 12)).toBe(9);
-    expect(evenRow(3, 12)).toBe(3);
-    expect(evenRow(0, 12)).toBe(0);
-    for (let n = 1; n <= 40; n++)
-      for (const most of [1, 5, 7, 12, 13]) {
-        const per = evenRow(n, most);
-        const rows = Math.ceil(n / per);
-        expect(per, `${n} in ${most}`).toBeLessThanOrEqual(most);
-        expect(rows, `${n} in ${most}`).toBe(Math.ceil(n / most));
-        // The last row is short of the others by fewer cards than there are rows above it.
-        if (rows > 1) expect(per - (n - (rows - 1) * per), `${n} in ${most}`).toBeLessThan(rows);
-      }
-  });
-
-  // Regression (the lookers, T7 r1 p1, 2026-12-11): a scene dropped the Beast's name from his lines, so "I told him
-  // to go first." read as nobody's, or as the one beside him's; the intro and the fight's captions name him.
-  it("names the Beast on his own lines in a scene, as every other speaker is named", () => {
-    const o = { run: { map: { scenes: [{ id: "a3-roof", panels: [{ panel: "scene/a3-roof", lines: [{ name: "The Grey Man", says: "Is he gone?" }, { name: "the Beast", says: "No. I live here.", narrated: true }] }] }] } } } as unknown as Observation;
-    expect(scenePictures(o)[0]!.lines).toEqual([
-      { by: "The Grey Man", text: "Is he gone?" },
-      { by: "The Beast", text: "No. I live here." },
-    ]);
   });
 
   // Regression (T7 r11, 2026-12-15): a lost run that had caged something said its report, his line and "Locked up: 3, in

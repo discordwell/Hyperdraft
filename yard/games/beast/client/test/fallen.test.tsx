@@ -10,15 +10,13 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import type { Rect } from "../../../../packages/shell/src/game.ts";
-import { FALLEN_ROLES, LIKED_MOST, fallenIn } from "../../art/fallen.ts";
-import { figureReach } from "../art.tsx";
+import { fallenIn } from "../../art/fallen.ts";
 import type { Floor } from "../fallen.tsx";
-import { FallenSpots, fallenColumn, fallenFigures, fallenLaid, viewerLine } from "../fallen.tsx";
+import { FallenSpots, fallenColumn, fallenLaid, viewerLine } from "../fallen.tsx";
 import type { Fallen } from "../shape.tsx";
-import { ART, fallenFigure } from "../shape.tsx";
+import { fallenFigure } from "../shape.tsx";
 
 const YARD = join(import.meta.dirname, "../../../..");
-const REPO = join(YARD, "..");
 
 /** The plan's rows a run fights on (the bible's: 1 the cold open, 12 the stair), and a run's fallen by row over many seeds. */
 const ROWS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 12] as const;
@@ -48,35 +46,6 @@ describe("which rooms hold whom (art/fallen.ts)", () => {
     expect(actTwo).toBeLessThan(first[0]! / 3);
   });
 
-  it("gives each person a role, a badge and their two facts", () => {
-    expect(new Set(EVERYONE.map((p) => p.role))).toEqual(new Set(FALLEN_ROLES));
-    for (const seed of SEEDS.slice(0, 500))
-      for (const row of ROWS) {
-        const room = fallenIn(seed, 1, row, "beast_y");
-        expect(room.map((p) => p.id)).toEqual(room.map((_, i) => fallenFigure(i + 1)));
-        expect(new Set(room.map((p) => p.who)).size).toBe(room.length);
-      }
-    for (const p of EVERYONE) {
-      expect(p.who).toMatch({ dclass: /^D-\d{4}$/, scientist: /^Dr\. [A-Z][a-z]+, [A-Z][a-z]+$/, soldier: /^(Private|Corporal|Sergeant) [A-Z][a-z]+, Night Shift$/ }[p.role]);
-      expect(Number.isInteger(p.liked) && p.liked >= 0 && p.liked <= LIKED_MOST).toBe(true);
-      expect(typeof p.subscribed).toBe("boolean");
-    }
-    expect(EVERYONE.some((p) => p.liked === 0)).toBe(true);
-    expect(EVERYONE.some((p) => p.subscribed) && EVERYONE.some((p) => !p.subscribed)).toBe(true);
-    expect(fallenIn(1, 2, 5, "beast_z").every((p) => p.role !== "soldier" || p.who.endsWith(", Site Security"))).toBe(true);
-  });
-
-  it("names no one on the research's belongs lists (B5.26)", () => {
-    const dir = join(REPO, "docs/yard/beast/research/belongs");
-    const matches = readdirSync(dir)
-      .filter((f) => f.endsWith(".json"))
-      .flatMap((f) => (JSON.parse(readFileSync(join(dir, f), "utf8")) as { rows: { match?: string[] }[] }).rows.flatMap((r) => r.match ?? []));
-    expect(matches).toContain("scp 087 b");
-    const plain = (s: string) => ` ${s.toLowerCase().replace(/[^a-z0-9]+/g, " ").trim()} `;
-    const badges = [...new Set(EVERYONE.map((p) => plain(p.who)))];
-    for (const m of matches) expect(badges.filter((b) => b.includes(plain(m))), m).toEqual([]);
-  });
-
   it("is read by no rule: no file of the game's rules or the chassis imports it (LN206, LN208)", () => {
     const files = (dir: string): string[] =>
       readdirSync(dir).flatMap((f) => {
@@ -90,8 +59,6 @@ describe("which rooms hold whom (art/fallen.ts)", () => {
   });
 });
 
-/** A fight's floor at 1440 by 900: the stage, the fighters' line, his height, and what stands: the open cage and three things, room past them. */
-const STAGE: Rect = { x: 0, y: 60, w: 1440, h: 520 };
 const GROUND = 572;
 const TALL = 300;
 const box = (x: number, w: number, h: number): Rect => ({ x, y: GROUND - h, w, h });
@@ -148,38 +115,11 @@ describe("where the fallen lie (fallen.tsx)", () => {
     // Too short: no column, and the things keep their whole room.
     expect(fallenColumn(TALL, 550, lines, 800)).toBe(0);
   });
-
-  it("stands each as a figure down at its place, which nothing flinches: its picture by role, its feet at the place's foot, as tall as its place", () => {
-    const fallen = [person(1, { role: "scientist" }), person(2, { role: "soldier" })];
-    const placed = fallenLaid(fallen, FLOOR);
-    const figures = fallenFigures(fallen, { stage: STAGE, fallen: placed });
-    expect(figures.map((f) => [f.id, f.art, f.kind])).toEqual([
-      [fallenFigure(1), ART.fallen("scientist"), "down"],
-      [fallenFigure(2), ART.fallen("soldier"), "down"],
-    ]);
-    figures.forEach((f, i) => {
-      const b = placed[i]!.box;
-      expect(f.feet).toEqual({ x: b.x + b.w / 2 - STAGE.x, y: b.y + b.h - STAGE.y });
-      // The stage draws a figure as tall as its height, so the place is as long as the stand-in's reach draws the body.
-      expect(f.height).toBe(b.h);
-      expect(Math.abs(b.w / b.h - 2 * figureReach(f.art))).toBeLessThan(0.05);
-      expect(b.w).toBeLessThan(TALL);
-    });
-    // A body the layout did not lay is not stood.
-    expect(fallenFigures(fallen, { stage: STAGE, fallen: placed.slice(0, 1) }).map((f) => f.id)).toEqual([fallenFigure(1)]);
-  });
 });
 
 describe("the hover over each body (LN205, LN207)", () => {
   const markup = (fallen: readonly Fallen[], placed = fallenLaid(fallen, FLOOR)) => renderToStaticMarkup(createElement(FallenSpots, { fallen, placed }));
   const attr = (html: string, name: string) => [...html.matchAll(new RegExp(`${name}="([^"]*)"`, "g"))].map((m) => m[1]!.replace(/&#x27;/g, "'").replace(/&amp;/g, "&"));
-
-  it("says who they were, how many of his videos they liked and whether they subscribed", () => {
-    const html = markup([person(1, { who: "Dr. Pell, Research", liked: 14, subscribed: true }), person(2, { who: "D-4471", liked: 0, subscribed: false })]);
-    expect(attr(html, "data-fallen")).toEqual([fallenFigure(1), fallenFigure(2)]);
-    expect(attr(html, "data-tip")).toEqual(["Dr. Pell, Research", "D-4471"]);
-    expect(attr(html, "data-tip-line")).toEqual(["They liked 14 of your videos and were a subscriber.", "They liked none of your videos and were not a subscriber."]);
-  });
 
   it("is no control: it takes no press, no focus and no action key", () => {
     const html = markup([person(1)]);

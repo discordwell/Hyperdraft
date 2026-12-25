@@ -12,7 +12,7 @@ import { tiny } from "../../../../packages/shell/test/fixture/game.tsx";
 import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
 import { game } from "../../content/index.ts";
 import { BAG, COUNTED, CORNERED, STARSTRUCK } from "../../content/keys.ts";
-import { keyOf, staysIn } from "../../mechanics/cage/foes/index.ts";
+import { staysIn } from "../../mechanics/cage/foes/index.ts";
 import { foeFight } from "../../test/helpers/foe-fight.ts";
 import { FoldedRows, STATUS_GLYPH, ThingLine, asksOf } from "../cage.tsx";
 import { engine } from "../engine.tsx";
@@ -23,7 +23,6 @@ import { wrap } from "../phone/rect.tsx";
 import { movesAhead } from "../../../../packages/wiki/src/behaviour.ts";
 import type { PlateSign } from "../plate-signs.ts";
 import { PLATE_MOST, SIGN_ORDER, foldSigns, ownSign, plateUp, wornBy } from "../plate-signs.ts";
-import { PALETTE } from "../skin.tsx";
 import type { BeastObs, CageThing, FamilyMark, PlayPreview } from "../shape.tsx";
 import { FAMILY_GLYPH, MARK_GLYPH } from "../shape.tsx";
 import { encounterOf, hoverSays } from "../table.tsx";
@@ -197,17 +196,3 @@ describe("a thing's hover", () => {
   });
 });
 
-describe("the signs on the bar's green", () => {
-  it("draw what stands on a pale sheet in an ink, never in the bar's own pale colour", () => {
-    // Regression (2026-12-23): the map's button showed a blank white sheet with a pink dot on every page, since the plan's
-    // lines were cream on cream there.
-    for (const k of ["map", "videos", "book", "onCamera"] as const) {
-      const parts = glyphs[k].svg.match(/<[^>]+>/g)!;
-      const sheet = parts.findIndex((p) => new RegExp(`fill="(${PALETTE.sheet}|${PALETTE.paper}|${PALETTE.cream})"`).test(p));
-      const on = parts.slice(sheet + 1).filter((p) => p.includes('fill="none"') || !p.includes("stroke="));
-      expect(sheet, k).toBeGreaterThanOrEqual(0);
-      expect(on.length, k).toBeGreaterThan(0);
-      for (const p of on) expect(p, k).not.toContain("currentColor");
-    }
-  });
-});

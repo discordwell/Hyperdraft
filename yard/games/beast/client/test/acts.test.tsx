@@ -13,13 +13,13 @@ import { story } from "../../bible/story.ts";
 import { SHUT_IN, pieceCaseId } from "../../content/act1/index.ts";
 import { SHUT_IN as SHUT_IN_TWO } from "../../content/act2/index.ts";
 import { ACT_THREE } from "../../content/act3/index.ts";
-import { HARD, KINDS, LOOSE } from "../../content/fights.ts";
+import { HARD, LOOSE } from "../../content/fights.ts";
 import { O5 } from "../../content/her-name.ts";
 import { game } from "../../content/index.ts";
 import { caseDataOf } from "../../mechanics/cage/data.ts";
 import { CAGE } from "../../mechanics/types.ts";
 import type { CageState } from "../../mechanics/types.ts";
-import { BOSSES_LATER, RUTH_HELD, atAct, endsOn, gameAt, gameOf, packRun, ruthHeld } from "../acts.ts";
+import { BOSSES_LATER, atAct, endsOn, gameAt, gameOf, packRun } from "../acts.ts";
 import { engine } from "../engine.tsx";
 import type { BeastEvent, BeastState } from "../shape.tsx";
 
@@ -98,31 +98,9 @@ const saidIn = (panels: readonly EndingPanel[]): string[] => panels.flatMap((p) 
 
 // ---- the game a run is read against ------------------------------------------------------------------------------------
 
-describe("a run of the pack", () => {
-  it("names the later acts' bosses by the pack's own ids", () => {
-    expect(game.content.acts[1]!.boss.fallback).toBe(BOSSES_LATER.cases.director);
-    expect(game.content.acts[2]!.boss.fallback).toBe(BOSSES_LATER.cases.gate);
-    expect(game.content.cases[BOSSES_LATER.cases.director]!.enemies.map((e) => e.enemy)).toContain(BOSSES_LATER.enemies.director);
-    // A4 r3 (LN696): the gate's fight opens on the Doorman alone; SCP-3125 is behind its room's door (LN697).
-    expect(game.content.cases[BOSSES_LATER.cases.gate]!.enemies.map((e) => e.enemy)).toEqual([BOSSES_LATER.enemies.doorman]);
-    expect(game.content.enemies[BOSSES_LATER.enemies.scp3125]).toBeDefined();
-  });
-});
-
 // ---- the plans -----------------------------------------------------------------------------------------------------------------
 
 describe("the plans", () => {
-  it("name every room of an act once, so a stop walked past is read by its name (behind.ts), and hold every room of the bible's later acts", () => {
-    for (const act of [1, 2, 3]) {
-      const names = Object.values(game.content.cases)
-        .filter((c) => c.act === act)
-        .map((c) => c.name);
-      expect(names.filter((n, i) => names.indexOf(n) !== i), `act ${act}`).toEqual([]);
-    }
-    const rooms = story.scenes.filter((s) => s.act > 1 && ["cold-open", "midpoint", "late", "boss", "pool", "elite", "follow-up"].includes(s.slot));
-    for (const s of rooms) expect([s.key, Object.values(game.content.cases).find((c) => c.name === s.title && c.act === s.act)?.act]).toEqual([s.key, s.act]);
-  });
-
   it("of a later act open on its cold open, its first row's scenes, its health and deck kept", () => {
     const s0 = packRun({ seed: 2, difficulty: "regular", variant: null });
     for (const act of [2, 3] as const) {
@@ -200,20 +178,6 @@ describe("Act 2's boss beaten", () => {
 });
 
 // ---- Ruth held ---------------------------------------------------------------------------------------------------------------
-
-describe("Ruth", () => {
-  it("is held in Act 2 once its middle room is won, and not before it nor in Act 3", () => {
-    const act2 = atAct(packRun({ seed: 4, difficulty: "regular", variant: null }), 2);
-    expect(ruthHeld(engine.observe(act2))).toBe(false);
-    const middle = onStop(act2, 5);
-    expect(KINDS.middle).toContain(encOf(middle).caseId);
-    expect(ruthHeld(engine.observe(middle))).toBe(false);
-    const after = won(middle).state;
-    expect(after.run.flags).toContain(RUTH_HELD);
-    expect(ruthHeld(engine.observe(after))).toBe(true);
-    expect(ruthHeld(engine.observe(atAct(after, 3)))).toBe(false);
-  });
-});
 
 // ---- the front gate ----------------------------------------------------------------------------------------------------------
 

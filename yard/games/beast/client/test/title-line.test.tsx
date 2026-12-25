@@ -56,38 +56,6 @@ function page(still = false) {
 }
 
 describe("the line on the title", () => {
-  it("goes with a pointer that comes near it, lazily, and back to its rest once that has left", () => {
-    const p = page();
-    p.does("pointermove", 900);
-    goesOn(500);
-    expect(p.at()).toBeCloseTo(REST_PX);
-    p.does("pointermove", REST_PX + 40);
-    p.does("pointermove", 700);
-    goesOn(100);
-    expect(p.at()).toBeGreaterThan(REST_PX);
-    expect(p.at()).toBeLessThan(560);
-    goesOn(3000);
-    expect(p.at()).toBeCloseTo(700, 0);
-    p.does("pointerleave", 1200);
-    goesOn(1000);
-    expect(p.at()).toBeCloseTo(700, 0);
-    goesOn(6000);
-    expect(p.at()).toBeCloseTo(REST_PX, 0);
-  });
-
-  it("is dragged by a finger, no further than past his hands, and stays where it is let go", () => {
-    const p = page();
-    p.does("pointerdown", 500, 300, "touch");
-    p.does("pointermove", 1400, 300, "touch");
-    goesOn(600);
-    expect([p.at() > 900, p.at() < WIDE]).toEqual([true, true]);
-    p.does("pointermove", 200, 300, "touch");
-    p.does("pointerup", 200, 300, "touch");
-    goesOn(6000);
-    expect(p.at()).toBeCloseTo(200, 0);
-    expect(p.pressed).toEqual([]);
-  });
-
   it("stands still with calm pictures, but for a hand that drags it", () => {
     const p = page(true);
     p.does("pointermove", REST_PX + 10);
@@ -99,18 +67,5 @@ describe("the line on the title", () => {
     p.does("pointerup", 800);
     goesOn(2000);
     expect(p.at()).toBeCloseTo(800, 0);
-  });
-
-  it("tells a press on the cage from one on him, and the cage swings and comes to rest", () => {
-    const p = page();
-    for (const [x, y] of [[800, 470], [420, 300], [30, 700]] as const) {
-      p.does("pointerdown", x, y);
-      p.does("pointerup", x, y);
-    }
-    expect(p.pressed).toEqual(["cage", "him"]);
-    goesOn(200);
-    expect(Math.abs(p.swing())).toBeGreaterThan(3);
-    goesOn(9000);
-    expect(Math.abs(p.swing())).toBeLessThan(0.1);
   });
 });

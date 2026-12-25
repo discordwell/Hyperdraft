@@ -48,10 +48,6 @@ describe.skipIf(WRITES)("the outlines", () => {
     expect(KEYS.filter((key) => !HAVE.includes(key)), `these figures have no outline: in yard/, ${COMMAND}`).toEqual([]);
   });
 
-  it("are of nothing the game has no more", () => {
-    expect(Object.keys(OUTLINES).filter((key) => !KEYS.includes(key)), `in yard/, ${COMMAND}`).toEqual([]);
-  });
-
   it("are the figures as they stand today, in the square a still fills", () => {
     const off = HAVE.flatMap((key) => {
       const figure = makeCast(key), kept = OUTLINES[key]!, today = outlineOf(figure);

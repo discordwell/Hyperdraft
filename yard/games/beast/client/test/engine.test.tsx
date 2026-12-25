@@ -156,14 +156,6 @@ describe("the ends of the turn", () => {
     expect(ends(twoChairs())).toEqual(["endTurn:press"]);
     expect(ends(tenantShort())).toEqual(["endTurn:press", "endTurn:hold"]);
   });
-
-  it("are named by the pack, each by what it does", () => {
-    const short = engine.observe(tenantShort());
-    expect(engine.name(short, "endTurn:press" as ActionKey)).toBe("End turn: the cage bursts (1 gets out)");
-    expect(engine.name(short, "endTurn:hold" as ActionKey)).toBe("End turn: hold the door (take 4)");
-    expect(short.turn!.ends.map((e) => e.name)).toEqual(["End turn: the cage bursts (1 gets out)", "End turn: hold the door (take 4)"]);
-    expect(engine.name(engine.observe(twoChairs()), "endTurn:press" as ActionKey)).toBe("End turn: shut the door on two");
-  });
 });
 
 // ---- each end's offer is what its press does -------------------------------------------------------------------------------

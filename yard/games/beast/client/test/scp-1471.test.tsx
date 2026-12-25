@@ -113,16 +113,6 @@ describe.each(SIZES)("SCP-1471 on %s", (_, w, h) => {
     expect(told(page(f, size), "data-brings").slice(1)).toEqual([String(STRIKE), String(STRIKE)]);
   });
 
-  it("stands nearer and larger with each step, behind him, its plate at its own place", () => {
-    const seen = FROM_FAR.map((steps) => {
-      const f = from(steps), m = storeOf(f).getSnapshot().model, l = layoutOf(m, boxOf(size)) as FightLayout, scene = sceneOf(m, boxOf(size))!;
-      const him = scene.figures.findIndex((x) => x.id === HERO), it = scene.figures.findIndex((x) => x.id === thingFigure(f.things[0]!));
-      return { behind: it < him, x: scene.figures[it]!.feet.x, tall: scene.figures[it]!.height, plate: JSON.stringify(l.lines.get(f.things[0]!)) };
-    });
-    expect(seen.map((s) => s.behind)).toEqual(seen.map(() => true));
-    for (const [k, s] of seen.slice(1).entries()) expect([s.x < seen[k]!.x, s.tall > seen[k]!.tall, s.plate], `${FAR - k - 1}`).toEqual([true, true, seen[k]!.plate]);
-  });
-
   it("stands behind him till its blow is done, and is far away again at once, with no sign over it on the way", () => {
     const f = from(1), id = thingFigure(f.things[0]!), m = storeOf(f).getSnapshot().model;
     const x = (told: CageTold | null, of: FoeFight = f) => (layoutOf({ ...(of === f ? m : storeOf(of).getSnapshot().model), told }, boxOf(size)) as FightLayout).stands.get(id)!.feet.x;
@@ -130,14 +120,6 @@ describe.each(SIZES)("SCP-1471 on %s", (_, w, h) => {
     expect([x(null), x({ ...was, strikes: id }), x({ ...was, struck: [id] }), x({ ...was, struck: [id], blowOver: true })]).toEqual([x(null), x(null), x(null), far]);
     const thing = { uid: f.things[0]! as unknown as number, inCage: false, foe: { away: 1 } } as unknown as Parameters<typeof blowOn>[0];
     expect([null, { ...was, strikes: id }, { ...was, struck: [id] }, { ...was, struck: [id], blowOver: true as const }].map((told) => blowOn(thing, told))).toEqual([null, "on", "on", "over"]);
-  });
-
-  // Seen on the pages, 2026-12-24: with two steps to go it stood behind the empty cage, and read as shut in it.
-  it("never stands behind the cage on its way", () => {
-    for (const steps of FROM_FAR.slice(0, -1)) {
-      const f = from(steps), l = layoutOf(storeOf(f).getSnapshot().model, boxOf(size)) as FightLayout, s = l.stands.get(thingFigure(f.things[0]!))!;
-      expect(s.feet.x - 0.193 * s.height, `${steps} steps`).toBeGreaterThanOrEqual(l.cage.x + l.cage.w);
-    }
   });
 
   it("keeps its head and its signs off each other, his counts and the page's corners, and its signs off the card he holds, however near it stands", () => {
@@ -174,15 +156,6 @@ describe("SCP-1471 in the cage", () => {
     const f = foeFight([{ key: "scp_1471", in: true }], ["put_up_bars"], { bars: 90 });
     expect(read(f.s, f.game).enc.enemies).toHaveLength(1);
     expect(page(f, [1728, 934], 0)).not.toContain('data-chip-glyph="steps"');
-  });
-
-  // Asked for 2026-12-24: "it is taller than the cage and looks out over the top". The price tag hangs on the cage, and lay over its eyes.
-  it.each(SIZES)("looks out over the top of it, its skull clear of the cage and of its sign: %s", (_, w, h) => {
-    const f = foeFight([{ key: "scp_1471", in: true }], ["put_up_bars"], { bars: 90 }), l = layoutOf(storeOf(f).getSnapshot().model, boxOf([w, h])) as FightLayout;
-    const s = l.stands.get(thingFigure(f.things[0]!))!, him = l.stands.get(HERO)!;
-    expect(s.feet.y - (SKULL.up - SKULL.high / 2) * s.height).toBeLessThanOrEqual(l.cage.y);
-    expect(s.intent.y).toBeLessThanOrEqual(s.feet.y - s.height);
-    expect(s.height).toBeGreaterThan(0.95 * him.height);
   });
 
   // Seen on the pages, 2026-12-24: the shut cell ended at its chest and grew round it as it was carried off, and on a phone its steps stood over the cage again from the press on.

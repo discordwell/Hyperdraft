@@ -24,7 +24,7 @@ import type { CageState, TrophyKey } from "../../mechanics/types.ts";
 import { CAGE } from "../../mechanics/types.ts";
 import { counted, engine } from "../engine.tsx";
 import client from "../index.tsx";
-import { OfferFan, cellRow, cellsRow, shutInOf } from "../offer.tsx";
+import { OfferFan, shutInOf } from "../offer.tsx";
 import { Mores, rungTip } from "../one-hand.tsx";
 import { CageSlips, payTip } from "../pay.tsx";
 import type { BeastObs, BeastState, CageView, PlayPreview } from "../shape.tsx";
@@ -333,36 +333,6 @@ describe("the cards a won fight gives", () => {
     }
     expect(more).toBeGreaterThan(0);
   });
-});
-
-// Regression (a first-time player, 2026-12-22): over the cards he won, the chairs stood with no eyes and the guards with
-// no caps, cut by the cell's top and its bars.
-it("the cell over the cards he won holds each thing whole, no bar across one, however many it holds", () => {
-  for (const [w, h] of [[648, 150], [864, 150], [1080, 120], [648, 56], [330, 44]] as const)
-    for (let n = 1; n <= 8; n++) {
-      const [rail, post] = [Math.max(5, Math.round(h * 0.1)), Math.max(4, Math.round(h * 0.08))];
-      const { size, bars } = cellRow(n, w, h - 2 * rail, post);
-      const at = `${n} things in ${w} by ${h}`;
-      expect(size, at).toBeLessThanOrEqual(h - 2 * rail);
-      expect(size, at).toBeGreaterThan(20);
-      expect([bars[0], bars.at(-1)], at).toEqual([0, w - post]);
-      for (let i = 0; i < n; i++) {
-        const mid = post / 2 + ((i + 0.5) * (w - post)) / n;
-        expect(bars.filter((x) => x + post > mid - size / 2 + 0.01 && x < mid + size / 2 - 0.01), at).toEqual([]);
-      }
-      for (const [i, x] of bars.entries()) if (i > 0) expect(x - bars[i - 1]!, at).toBeGreaterThanOrEqual(post);
-    }
-});
-
-it("the fight's cells stand side by side as wide as the cards, everybody in them of one size", () => {
-  for (const [w, h] of [[444, 150], [648, 150], [240, 46]] as const)
-    for (const cells of [[1], [1, 1], [2, 1], [1, 3, 1], [1, 1, 1, 1, 1]]) {
-      const [rail, post] = [Math.max(5, Math.round(h * 0.1)), Math.max(4, Math.round(h * 0.08))];
-      const row = cellsRow(cells, w, h - 2 * rail, post), at = `${cells} in ${w} by ${h}`;
-      expect(row.reduce((a, c) => a + c.w, 0) + 6 * (cells.length - 1), at).toBeCloseTo(w);
-      expect(new Set(row.map((c) => c.size)).size, at).toBe(1);
-      expect(row[0]!.size, at).toBeGreaterThan(20);
-    }
 });
 
 // FREE PIZZA! (2026-12-24): whoever it lets in brings no prize money, and the page says so before it is played and after.

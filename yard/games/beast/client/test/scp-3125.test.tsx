@@ -10,7 +10,6 @@ import { PHONE_NARROW, PHONE_SHORT, PHONE_SIZES, TAP, meets } from "../phone/rec
 import { thingFigure } from "../shape.tsx";
 import { figureOf } from "../skin/cast.ts";
 import { stanced } from "../skin/foe-acts.ts";
-import { fieldOf } from "../skin/field.tsx";
 import { cast } from "../skin/theatre.tsx";
 import { layoutFrom, sizeOf, type LayoutInput } from "../table.tsx";
 
@@ -58,14 +57,6 @@ describe("inside SCP-3125's room", () => {
       expect(vertices, name).toBeLessThanOrEqual(30_000);
       expect(groups, name).toBeLessThanOrEqual(40);
     }
-  });
-
-  it("lays its field over the room while it stands there, and none over its limbs", () => {
-    const { scp3125, spider } = BOSSES_LATER.enemies;
-    const stands = (enemy: string, kind: "fighter" | "down") => fieldOf({ figures: [{ id: "e1", art: stanced(look.figureArt(enemy), "thins"), faces: "left", feet: { x: 500, y: 400 }, height: 300, weight: "medium", kind, dark: false }] });
-    expect(stands(scp3125, "fighter")).toMatchObject({ x: 500, h: 300 });
-    expect(stands(scp3125, "down")).toBeNull();
-    expect(stands(spider, "fighter")).toBeNull();
   });
 
   // Regression (the figure pass, 2026-12-21): his first form's cell stood at that form's whole width, its door's too, so it

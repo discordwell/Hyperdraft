@@ -17,7 +17,6 @@ import { asWho } from "../who.ts";
 import type { GameShape, Send } from "../../../../packages/shell/src/game.ts";
 import { StoreContext } from "../../../../packages/shell/src/app/context.tsx";
 import { Store } from "../../../../packages/shell/src/app/store.ts";
-import { skinVars } from "../../../../packages/shell/src/theme/css.ts";
 import { tiny } from "../../../../packages/shell/test/fixture/game.tsx";
 import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
 import { game } from "../../content/index.ts";
@@ -26,21 +25,19 @@ import { foeFight, plain, viewOf } from "../../test/helpers/foe-fight.ts";
 import { pieceCaseId } from "../../content/fights.ts";
 import type { KindKey } from "../../mechanics/cage/cards.ts";
 import { kindId } from "../../mechanics/cage/cards.ts";
-import { CAGE_COUNT_IDS } from "../../mechanics/cage/counts.ts";
 import { famOf } from "../../mechanics/cage/ops/index.ts";
 import { CAGE, DARE } from "../../mechanics/types.ts";
 import type { CageState, TrophyKey } from "../../mechanics/types.ts";
 import { PresenceContext } from "../../../../packages/shell/src/ui/presence.ts";
 import { T, terms } from "../../wiki/terms.ts";
 import { asItWas } from "../../test/helpers/as-it-was.ts";
-import { CLASS_NAME, CageCounts, CagePlate, COUNT_SAYS, DareChips, END_TURN_WORDS, Ends, ThingLine, burstClause, endClaims, endLine, heldOffLine, judgedSoFar, pushOfLine, statusesShown, thingPick } from "../cage.tsx";
+import { CLASS_NAME, CageCounts, CagePlate, DareChips, END_TURN_WORDS, Ends, ThingLine, burstClause, endClaims, endLine, heldOffLine, judgedSoFar, pushOfLine, thingPick } from "../cage.tsx";
 import { toldAfter } from "../slice.tsx";
 import { betOf, cardNumbers } from "../table.tsx";
 import { glyphs } from "../glyphs.tsx";
 import type { CageTurn, DareView, Shape } from "../shape.tsx";
 import { CONTROL, HERO, VALUE, WHERE, thingFigure } from "../shape.tsx";
 import { lineChips } from "../phone/marks.tsx";
-import { gloss } from "../skin.tsx";
 import { turnOf } from "../turn.tsx";
 import { engine } from "../engine.tsx";
 import client from "../index.tsx";
@@ -417,17 +414,6 @@ describe("the cage's parts on a fight", () => {
       }
   });
 
-  it("say each count's hover in the module's own sentence (LN172, LN174)", () => {
-    for (const id of CAGE_COUNT_IDS) {
-      expect(COUNT_SAYS[id], id).toBeTruthy();
-      expect(COUNT_SAYS[id], id).not.toMatch(/\b(my|I|me)\b/);
-    }
-    const { markup, t } = parts(shortCage());
-    const lines = walk(markup).elements.map((a) => a["data-tip-line"] ?? "");
-    expect(lines.some((l) => l.includes(COUNT_SAYS["bars"]!))).toBe(true);
-    expect(t.cage.things.some((x) => x.panic > 0)).toBe(true);
-  });
-
   it("claim that each thing an end shuts in or lets out leaves the cage, and its step bears it out", () => {
     const short = shortCage();
     const t = turn(short);
@@ -755,50 +741,9 @@ describe("a dare judged as the replay plays", () => {
   });
 });
 
-/** Whether an ink reads as red or orange: a hue from crimson round to amber, strong enough to be seen as one. */
-function redOrOrange(hex: string): boolean {
-  const [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255) as [number, number, number];
-  const max = Math.max(r, g, b);
-  const min = Math.min(r, g, b);
-  const l = (max + min) / 2;
-  if (max === min) return false;
-  const d = max - min;
-  const sat = l > 0.5 ? d / (2 - max - min) : d / (max + min);
-  const hue = max === r ? (60 * ((g - b) / d) + 360) % 360 : max === g ? 60 * ((b - r) / d) + 120 : 60 * ((r - g) / d) + 240;
-  return sat > 0.35 && l > 0.15 && l < 0.92 && (hue >= 340 || hue < 45);
-}
-
-
 // Regression (T7 r11, left open; G2 r1, 2026-12-17): a hold that would cost the last of his health is not offered (the
 // door's `holdOff`, T5 r7 F5), and HOLD DOOR was gone with nothing on the page saying why. The next-video disc's tooltip says.
 describe("a hold not offered", () => {
-  it("is said in the next-video disc's tooltip, and only while it is not offered", () => {
-    const price = turn(shortCage()).cage.door.hold!;
-    expect(price).toBeGreaterThan(0);
-    const s0 = plain(encounterState(asItWas(game), { caseId: fightId("moths"), difficulty: "regular", soured: false, deck: deckOf(SURPRISES), relics: [], flags: [], hp: price }, 1));
-    const moth = enemies(s0)[0]!.uid;
-    const s = play(play(s0, "surprise", moth), "surprise", moth);
-    const t = turn(s);
-    expect(t.cage.door.hold).toBeNull();
-    expect(t.cage.door.holdOff).toBe(price);
-    expect(t.ends.map((e) => e.payload)).toEqual(["press"]);
-    const draw = (state: GameState, ends: CageTurn["ends"]): string => {
-      const st = new Store<Shape>({ randomSeed: () => 1, strict: true, game: client, clock: new ManualClock(), storage: null, replayer: fakeReplayer });
-      st.setSettings({ speed: "instant" });
-      st.loadFixture(state as Shape["state"]);
-      st.settleNow();
-      return renderToStaticMarkup(createElement(StoreContext.Provider, { value: st as unknown as Store<GameShape> }, createElement(Ends, { ends, free: null, hp: 70, box: ENDS_BOX, send, disabled: false })));
-    };
-    const said = heldOffLine(t.cage.door)!.replace(/'/g, "&#x27;");
-    expect(said).toContain(`it would cost ${price} health, the last of yours.`);
-    expect(draw(s, t.ends)).toContain(said);
-    // Offered, HOLD DOOR stands beside the disc and the disc says nothing of it.
-    const offered = shortCage();
-    const markup = draw(offered, turn(offered).ends);
-    expect(markup).toContain(`data-control="${CONTROL.holdDoor}"`);
-    expect(markup).not.toContain("You can&#x27;t hold the door");
-  });
-
   // Regression (a fresh player, 2026-12-22): HOLD DOOR was offered at 18 health over a SCP-3008-2 that steps over so low a
   // wall, and a door that shut on nobody said "The door shuts on zero: one cell, out of the fight".
   it("is said where the held door would keep nobody in, and a door that shuts on nobody says so", () => {

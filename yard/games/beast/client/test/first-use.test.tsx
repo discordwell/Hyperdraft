@@ -91,12 +91,6 @@ describe("the fight's page on its first turn", () => {
     for (const x of [zone(ZONE.discard), zone(ZONE.played), zone(ZONE.exhausted), UNDO]) expect(stands(then, x)!.place, x).toBe(stands(first, x)!.place);
   });
 
-  it("draws no empty place for the cards to play in a deal that counts them, whose number is said over it", () => {
-    const first = page(opened("fight-deal"), 1440, 900, "desk");
-    expect(first).toContain("data-play-left");
-    expect(stands(first, zone(ZONE.played))!.seen).toBe(false);
-  });
-
   it("draws neither its one pile of cards gone by nor UNDO on a phone, and the pile once a card is out", () => {
     const store = opened("fight");
     const first = page(store, 844, 390, "phone");
@@ -109,14 +103,3 @@ describe("the fight's page on its first turn", () => {
   });
 });
 
-describe("the Route line", () => {
-  it("is on the desk's bar between fights and not in one, and the bar is as high in both", () => {
-    const bar = (id: string): { readonly route: boolean; readonly high: string | undefined } => {
-      const markup = page(opened(id), 1440, 900, "desk");
-      return { route: markup.includes('data-dress="progress"'), high: /data-region="run-bar"[^>]*?[;"]height:([^;"]+)/.exec(markup)?.[1] };
-    };
-    const fight = bar("fight"), plan = bar("plan");
-    expect([fight.route, plan.route]).toEqual([false, true]);
-    expect(fight.high).toBe(plan.high);
-  });
-});

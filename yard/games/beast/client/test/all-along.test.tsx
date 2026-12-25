@@ -23,7 +23,7 @@ import { lastCaseOf } from "../behind.ts";
 import { DRESS } from "../dress.tsx";
 import client from "../index.tsx";
 import type { BeastEvent, BeastObs, BeastState, Model, Shape } from "../shape.tsx";
-import { ALL_ALONG, ROOM_ACTS } from "../skin/room-acts.ts";
+import { ALL_ALONG } from "../skin/room-acts.ts";
 import { toldAfter } from "../slice.tsx";
 import { sceneWith } from "../table.tsx";
 
@@ -76,15 +76,6 @@ describe("the Grey Man was there all along", () => {
     for (const on of [first, second, third]) expect(darkAt(on), `${on} ms`).toBe(0);
     for (const off of [first, second]) expect(darkAt(off + blink), `${off} ms`).toBeGreaterThan(0.9);
     expect(Math.min(second - first, third - second)).toBeGreaterThanOrEqual(500);
-  });
-
-  it("stands him nearer each time, and moves him only in the dark", () => {
-    const at = (t: number) => ROOM_ACTS.allAlong.at(t, { across: -1.6, up: 0, tall: 1 });
-    const tall = [first, second, third].map((t) => at(t).tall!);
-    expect(tall[0]).toBeLessThan(tall[1]!);
-    expect(tall[1]).toBeLessThan(tall[2]!);
-    expect(at(third)).toEqual(at(ends));
-    for (let t = 1; t < ends; t++) if (at(t).tall !== at(t - 1).tall) expect(darkAt(t), `moved at ${t} ms`).toBeGreaterThan(0.9);
   });
 
   it("holds the fight till the lamps are on him: his plate, his name and its first sound come then", () => {

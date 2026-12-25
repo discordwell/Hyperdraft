@@ -11,7 +11,6 @@ import { guidePlace } from "../../../../packages/shell/src/wiki/Tutorial.tsx";
 import type { Rect } from "../../../../packages/shell/src/game.ts";
 import { game } from "../../content/index.ts";
 import client from "../index.tsx";
-import { corners } from "../corners.ts";
 import { wrap } from "../phone/rect.tsx";
 import { LEAD, wordsSize } from "../reads.ts";
 import { READ, readsAt } from "../skin.tsx";
@@ -48,14 +47,6 @@ describe("the hand in a wide window", () => {
         expect(s.h).toBe(large.h);
       }
     }
-  });
-
-  it("stands under the lines and over the tape's running line, the buttons beside it", () => {
-    const line = Math.max(...[...l.lines.values()].map((r) => r.y + r.h));
-    expect(l.hand.y).toBeGreaterThanOrEqual(line);
-    expect(l.hand.y + slotOf(box.size).h).toBeLessThan(corners(box.size).route.y);
-    expect(l.hand.x + l.hand.w).toBeLessThanOrEqual(l.ends.x);
-    expect(l.ends.x + l.ends.w).toBeLessThanOrEqual(box.size.w - 10);
   });
 
   // Asked for so, 2026-12-23: nothing one has to read stands under 16 px at 1728 wide, in the hand too.

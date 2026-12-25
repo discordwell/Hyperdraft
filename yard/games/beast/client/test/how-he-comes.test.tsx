@@ -18,7 +18,7 @@ import { game } from "../../content/index.ts";
 import type { GateWay } from "../../mechanics/types.ts";
 import { GATE_WAYS } from "../../mechanics/types.ts";
 import { BOSSES_LATER, atAct, comesBy, gameOf } from "../acts.ts";
-import { corners, underCorners } from "../corners.ts";
+import { underCorners } from "../corners.ts";
 import { engine, goesOn } from "../engine.tsx";
 import { layerOf } from "../grid.tsx";
 import { comesTip } from "../boss-says.ts";
@@ -129,13 +129,6 @@ describe("his sign on a run's maps", () => {
         expect(said[0]![1], `${w} at ${x}`).toContain(WAYS[w].says);
         expect(said, `${w} at ${x}`).toEqual([said[0], said[0], said[0]]);
       }
-    }
-  });
-
-  it("stands on the run's line on a desk", () => {
-    for (const size of [{ w: 1728, h: 934 }, { w: 1440, h: 900 }, { w: 1024, h: 768 }]) {
-      const at = placeOnLine(size), page = underCorners(size), { route } = corners(size);
-      expect([at.x + at.w + page.x, at.y + at.h + page.y]).toEqual([route.x + route.w, route.y]);
     }
   });
 

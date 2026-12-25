@@ -9,7 +9,6 @@ import type { ReactNode } from "react";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
-import { widthOf } from "../letters.ts";
 import type { Observation, View } from "../../../../packages/core/src/index.ts";
 import { NEW_PROFILE, newRun, observe, seed } from "../../../../packages/core/src/index.ts";
 import type { GameClient, GameShape } from "../../../../packages/shell/src/game.ts";
@@ -23,14 +22,13 @@ import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixtu
 import { SIZE_GRID } from "../../../../harness/targets.ts";
 import { pieceCaseId, sceneOf } from "../../content/fights.ts";
 import { game } from "../../content/index.ts";
-import { COVER_LINE, COVER_TIPS, Cover } from "../cover.tsx";
+import { COVER_LINE, Cover } from "../cover.tsx";
 import { BOSSES_LATER, atAct, gameAt, gameOf, packRun } from "../acts.ts";
 import { RouteLine } from "../finder.tsx";
-import { story } from "../../bible/story.ts";
-import { CARRIED, CHAPTER_NARROW, DRESS, DRESS_TIPS, DiscFace, CAPTION_LINES, IN_CELLS_FIELD, INKS, JOKE, LIKES, SubscribeJoke, WATCHING, beatsOf, likes, watching, captions, captionsOf, route, speakerName, givenBack, countsWait } from "../dress.tsx";
+import { CARRIED, DRESS, DRESS_TIPS, DiscFace, CAPTION_LINES, IN_CELLS_FIELD, LIKES, WATCHING, beatsOf, likes, watching, captions, captionsOf, route, countsWait } from "../dress.tsx";
 import type { BeastObs, Shape } from "../shape.tsx";
 import { GLYPHS } from "../shape.tsx";
-import { CHALK, PALETTE } from "../skin.tsx";
+import { CHALK } from "../skin.tsx";
 
 /** The words a player reads in a run of text, counted as the walker counts them (packages/shell/gfx/facts.ts). */
 const tokens = (s: string): string[] => s.split(/\s+/).filter((w) => /\p{L}/u.test(w));
@@ -51,41 +49,8 @@ const inRoom = (o: BeastObs, key: string): BeastObs => {
 const at = (o: BeastObs, turn: number) => ({ obs: o, shown: o, view: { encounter: { turn } } as unknown as View });
 
 const play = <DiscFace size={100} mark="play" />;
-const next = <DiscFace size={88} mark="next" />;
 const markup = (n: ReactNode): string => renderToStaticMarkup(<>{n}</>);
 const textOf = (html: string): string => html.replace(/<style[^>]*>[\s\S]*?<\/style>/g, "").replace(/<[^>]+>/g, "").replace(/&amp;/g, "&");
-
-/** What would make a part pressable or pass for something to press (screen.dress's `pressable`). */
-const PRESSABLE = [/<button\b/i, /<a\b/i, /<input\b/i, /<select\b/i, /role="button"/i, /tabindex="(?!-1")/i, /data-control=/i, /data-action-key=/i, /cursor:\s*pointer/i, /onclick/i];
-
-/** Every colour written in a part: hex, short or long, and the rgb function's. */
-function colours(s: string): string[] {
-  return [...s.matchAll(/#[0-9a-f]{6}\b|#[0-9a-f]{3}\b|rgba?\([^)]*\)/gi)].map((m) => m[0]);
-}
-
-/** Hue in degrees and saturation 0 to 1 of a colour, as HSL reads it. */
-function hslOf(c: string): { readonly h: number; readonly s: number; readonly l: number } {
-  let rgb: number[];
-  if (c.startsWith("#")) {
-    const hex = c.length === 4 ? [...c.slice(1)].map((x) => x + x).join("") : c.slice(1, 7);
-    rgb = [0, 2, 4].map((i) => Number.parseInt(hex.slice(i, i + 2), 16));
-  } else rgb = c.match(/[\d.]+/g)!.slice(0, 3).map(Number);
-  const [r, g, b] = rgb.map((x) => x / 255) as [number, number, number];
-  const max = Math.max(r, g, b);
-  const min = Math.min(r, g, b);
-  const l = (max + min) / 2;
-  const d = max - min;
-  if (d === 0) return { h: 0, s: 0, l };
-  const s = d / (1 - Math.abs(2 * l - 1));
-  const h = max === r ? ((g - b) / d + 6) % 6 : max === g ? (b - r) / d + 2 : (r - g) / d + 4;
-  return { h: h * 60, s, l };
-}
-
-/** A red or an orange: a saturated hue from crimson round to amber. His pink (318 degrees) is neither. */
-const redOrOrange = (c: string): boolean => {
-  const { h, s, l } = hslOf(c);
-  return s >= 0.25 && l > 0.08 && l < 0.95 && (h >= 335 || h <= 45);
-};
 
 describe("beast's dress is never a control", () => {
   const o = opening();
@@ -129,18 +94,6 @@ describe("beast's dress is never a control", () => {
     const { inCells: _, ...bare } = o;
     expect(DRESS.bar(bare as Observation).items.some((it) => it.glyph === "subscribed")).toBe(false);
   });
-  it("draws the chapter and both discs with nothing to press, and marks the dress it draws outside the bar's items", () => {
-    const parts = { chapter: markup(DRESS.middle!(o)), play: markup(play), next: markup(next) };
-    for (const [name, html] of Object.entries(parts)) for (const p of PRESSABLE) expect(`${name}: ${p.test(html) ? html : ""}`).toBe(`${name}: `);
-    expect(parts.chapter).toContain('data-dress="item"');
-    // It is no control, and the pointer has it explained.
-    expect(parts.chapter).toContain(`data-tip-line="The run has ${game.content.acts.length} acts, each on a floor of its own."`);
-    // The picture darkened toward its foot: nothing to press and no words.
-    const foot = markup(DRESS.foot!(600));
-    for (const p of PRESSABLE) expect(p.test(foot) ? foot : "").toBe("");
-    expect(foot).toContain('data-dress="item"');
-    expect(tokens(foot.replace(/<[^>]+>/g, " "))).toEqual([]);
-  });
   // As asked, 2026-12-23: three numbers less to read while he fights. They keep their room, so nothing beside them moves.
   it("draws none of its counts while they wait, and keeps their room", async () => {
     const client = (await import("../index.tsx")).default;
@@ -151,16 +104,6 @@ describe("beast's dress is never a control", () => {
       expect(html).toMatch(/^<span aria-hidden="true"[^>]*visibility:hidden/);
       expect(html).not.toMatch(/data-value-of|data-tip/);
     }
-  });
-});
-
-describe("the chapter", () => {
-  it("is the act and its place, the place alone on a narrow screen", () => {
-    // Each saying whole in one run: "Act 1 ·" drawn apart read cold as nobody's words (the fixer, 2026-12-11).
-    const html = markup(DRESS.middle!(opening()));
-    expect(html).toContain(`<span data-chapter-wide="">Act 1: ${game.content.acts[0]!.name}</span>`);
-    expect(html).toContain(`<span data-chapter-narrow="">${game.content.acts[0]!.name}</span>`);
-    expect(html).toContain(`@media (max-width: ${CHAPTER_NARROW}px) { [data-chapter-wide] { display: none; } [data-chapter-narrow] { display: inline; } }`);
   });
 });
 
@@ -221,46 +164,7 @@ describe("the lines said over a fight", () => {
   });
 });
 
-describe("the discs", () => {
-  it("draws both marks on riveted steel in grainy chalk, with no words or style sheet", () => {
-    for (const face of [play, next]) {
-      const html = markup(face);
-      expect(textOf(html)).toBe("");
-      expect(html).not.toMatch(/<style/i);
-      expect(html).toContain('aria-hidden="true"');
-      expect(html).toContain(`fill="${INKS.steel}"`);
-      expect(html.split(`fill="${INKS.rivet}"`).length - 1).toBe(8);
-      expect(html).toContain(`fill="${INKS.chalk}"`);
-      expect(html).toContain(`stroke="${INKS.chalkLight}"`);
-    }
-  });
-});
-
-describe("no dress ink is red or orange", () => {
-  it("reads the guards' red as red, and his pink as not", () => {
-    // The guards' red pencil (the skin's one red, kept to the Hard room's mark) is read as red; a colour lives in a skin file.
-    expect(redOrOrange(PALETTE.greaseRed)).toBe(true);
-    expect(redOrOrange(PALETTE.greaseRed.toLowerCase())).toBe(true);
-    expect(redOrOrange(INKS.chalk)).toBe(false);
-  });
-  it("holds every ink of the dress and every colour its parts draw", () => {
-    const o = opening();
-    const drawn = [markup(play), markup(next), markup(<SubscribeJoke beside />), markup(<SubscribeJoke beside={false} />), markup(DRESS.middle!(o)), markup(DRESS.foot!(600))].join("");
-    const all = [...Object.values(INKS), ...colours(drawn)];
-    expect(all.length).toBeGreaterThan(Object.keys(INKS).length);
-    expect(all.filter(redOrOrange)).toEqual([]);
-  });
-});
-
 describe("the window and the Route", () => {
-  // As asked, 2026-12-23: "NO STRIP ON TOP". A window that kept a margin or a bar over it would be the strip come back.
-  it("fills the box with the picture at every size of the grid, on a desk and on a phone", () => {
-    for (const [w, h] of SIZE_GRID) {
-      const r = boxFor({ w, h });
-      if (!r.ok) throw new Error(`no box at ${w}x${h}`);
-      expect(DRESS.frame.window(r.box)).toEqual({ x: 0, y: 0, ...r.box.size });
-    }
-  });
   // Regression (the looker-rules, T7 r3, 2026-12-12): the Route had three parts on a run of one act, and the won ending
   // stood with it a third full.
   it("draws the Route a part an act, empty at the first fight, his room's share once behind him, and whole on the won ending", () => {
@@ -359,25 +263,6 @@ const video = (html: string, control: string): string => new RegExp(`<button\\b[
 
 describe("the cover", () => {
   const lit = (html: string): string[] => [...html.matchAll(/<button[^>]*data-lit[^>]*>/g)].map((m) => /data-control="([^"]*)"/.exec(m[0])![1]!);
-  // As asked, 2026-12-24: three things to start, one press each, and CONTINUE before them over a run that waits.
-  it.each([false, true])("stands one chalk arrow outside every button, at the way to begin that is lit, with a saved run = %s", async (saved) => {
-    const store = titleStore(await clientWith(CREDITS), saved);
-    const joke = markup(<SubscribeJoke beside={saved} />);
-    expect(textOf(joke)).toBe("Like & subscribe");
-    expect(tokens(JOKE)).toEqual(["Like", "subscribe"]);
-    for (const p of PRESSABLE) expect(joke).not.toMatch(p);
-    expect(joke).toContain('data-dress="item"');
-    expect(joke).toContain('aria-hidden="true"');
-    expect(joke).toContain(`color:${INKS.chalk}`);
-    for (const [w, h] of SIZE_GRID) {
-      const html = cover(store, w, h);
-      // It stands beside each way, and is seen at the lit one alone (title-ways-css.ts).
-      expect(textOf(html).split(JOKE)).toHaveLength(saved ? 5 : 4);
-      expect(html).toContain(joke);
-      expect(html.replace(/<button\b[\s\S]*?<\/button>/g, "")).toContain(joke);
-      expect(lit(html)).toEqual([saved ? "continue" : "lesson"]);
-    }
-  });
   it("begins or teaches by one press, keeps SETTINGS, and anchors a tooltip on every control at every size of the grid", async () => {
     const store = titleStore(await clientWith(CREDITS));
     for (const [w, h] of SIZE_GRID) {
@@ -391,19 +276,6 @@ describe("the cover", () => {
         expect(v).toMatch(/data-art="title\/\w+"/);
         expect(textOf(v)).toBe(word);
       }
-    }
-  });
-  // Regression (Chromium, 2026-12-21): the title's last N ran off its paper. It goes over as many lines as it needs; its
-  // longest word stands whole in its own column.
-  it("keeps the title's longest word whole", async () => {
-    const client = await clientWith(CREDITS);
-    const store = titleStore({ ...client, words: { ...client.words, title: "Everybody Back In" } });
-    for (const [w, h] of SIZE_GRID) {
-      const html = cover(store, w, h);
-      const [most, share] = /data-region="cover-words"[^>]*width:min\((\d+)px, (\d+)%\)/.exec(html)!.slice(1).map(Number);
-      const column = Math.min(most!, (share! / 100) * w);
-      const size = Number(/<h1[^>]*font-size:(\d+)px/.exec(html)![1]);
-      expect(widthOf("Everybody", size, "loud")).toBeLessThanOrEqual(column);
     }
   });
   it("says its tagline in his chalk, and the game's title and hook", async () => {

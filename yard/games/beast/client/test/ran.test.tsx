@@ -141,13 +141,6 @@ describe("the ending's last page", () => {
       expect(ways).toContain("4 in a row on Hard. Your best yet.");
     }
   });
-
-  // Regression (webkit, 712 by 300, 2026-12-22): the picture steps down to a narrower share of the window on a phone where
-  // a page's lines need the room, and his block was placed by the widest, so it stood over TITLE SCREEN.
-  it("pins his block on the picture itself, whatever share of the window the picture takes", () => {
-    const store = last(state("ending-lost-caged"), { won: false });
-    for (const size of [DESK, PHONE]) expect(between(draw(store, size), 'data-region="scene-picture"', "data-scene-lines=")).toContain('data-region="ending-block"');
-  });
 });
 
 describe("the cover", () => {

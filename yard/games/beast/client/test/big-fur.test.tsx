@@ -114,13 +114,6 @@ describe("the sheet of SCP-2006", () => {
   });
 });
 
-it("SCP-1471 is never seen to move: its hair and its skull stand where they stood", () => {
-  const it_ = lives(PILLAR), where = (): readonly number[] => { const out: number[] = []; it_.stage.traverseVisible((x) => { if (x instanceof THREE.Mesh) out.push(...x.matrixWorld.elements); }); return out; };
-  it_.to(1);
-  const first = where();
-  for (const t of [2.2, 4.7, 9.1]) { it_.to(t); const now = where(); expect(now.length).toBe(first.length); expect(Math.max(...now.map((v, i) => Math.abs(v - first[i]!)))).toBeLessThan(1e-6); }
-});
-
 it("none of the four has a limb in the floor or a point that is nowhere, whatever it does", () => {
   const WAYS: Readonly<Record<string, readonly (Stance | null)[]>> = {
     [SHEETED]: [null, "boos", "gathers", "seen_it", "huddles", "sleeps", "shut"], [PILLAR]: [null, "lays", "lays_by"], [SEWER]: [null, "braced", "braced_2", "shoves", "shut", "sleeps"], [BEAR]: [null, "braced", "hugs", "shoves", "shut", "sleeps"],

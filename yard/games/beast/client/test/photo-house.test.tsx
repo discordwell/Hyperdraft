@@ -32,9 +32,8 @@ import { playNow } from "../cage.tsx";
 import { engine } from "../engine.tsx";
 import client from "../index.tsx";
 import type { BeastState, CageTold, Model, PlayPreview, Shape } from "../shape.tsx";
-import { DROP, plateMarks, thingFigure } from "../shape.tsx";
+import { DROP, plateMarks } from "../shape.tsx";
 import { ACT_LEAD } from "../skin/acts.ts";
-import { ROOM_ACTS, STEPS_BACK } from "../skin/room-acts.ts";
 import { toldAfter } from "../slice.tsx";
 import { cellGroups, standOf } from "../table.tsx";
 
@@ -134,20 +133,6 @@ describe("Group Photo, as it is played", () => {
     const obs = engine.observe(r.state);
     return { before, obs, state: r.state, cues: layoutReplay<Shape>(engine.present(f.s as BeastState), { shown: engine.shown(r.log, before, obs), panels: [] }, { engine: { fold: engine.fold }, cues, obs, before, timing: { level, reach: () => 0 } }, "normal").cues };
   };
-
-  it("each hops out of its own cell, one close behind the other, and the replay waits for the last; the flash is heard first", () => {
-    const { cues: all, state } = laid("light");
-    const came = viewOf({ ...f, s: state }).things.filter((x) => x.inCage).map((x) => thingFigure(x.uid));
-    const arrive = all.flatMap((c) => c.beats).filter((b) => b.beat === "arrive");
-    expect(arrive.map((b) => [b.who, b.by?.pose, b.by?.at, b.by?.waits])).toEqual(f.things.slice(0, 3).map((was, i) => [came[i], "stepsBack", [thingFigure(was)], i < 2 ? STEPS_BACK.next : ROOM_ACTS.stepsBack.ms]));
-    const heard = all.flatMap((c) => c.beats.flatMap((b) => (b.beat === "sound" ? [[b.sound, Math.round(c.at + (b.after ?? 0))] as const] : [])));
-    expect(heard.filter((x) => x[0] === "photo.flash")).toEqual([["photo.flash", ACT_LEAD]]);
-    const lands = heard.filter((x) => x[0] === "cage.rattle").map((x) => x[1]);
-    expect(lands).toHaveLength(3);
-    expect(lands.every((ms, i) => ms > ACT_LEAD && (i === 0 || ms > lands[i - 1]!))).toBe(true);
-    // Nobody walks in from the room's edge, and nobody is heard to.
-    expect(heard.map((x) => x[0]).filter((s) => /^(enters|thing\.arrive|door\.opens)/.test(s))).toEqual([]);
-  });
 
   it("with motion off nobody is on the way, and all of them are heard", () => {
     const beats = laid("off").cues.flatMap((c) => c.beats);

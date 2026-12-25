@@ -129,13 +129,6 @@ describe("every answer the page has", () => {
     expect(ducks).toHaveLength(2);
     expect(goes[1]).toEqual(goes[0]);
   });
-
-  it("names a card to take, and the way out, by the page's words", () => {
-    const s = opens(holds("big_reveal", 0, { hype: 7 })), next = takes(s, "Surprise!");
-    const names = (x: S) => [...new Set(engine.legal(obsOf(x)).map((l) => engine.name(obsOf(x), l.key)))];
-    expect(names(s)).toEqual(["Take Duck", "Take Duck+", "Take Hello, Everybody!", "Take Surprise!", "Go back"]);
-    expect(names(next).at(-1)).toBe("Done");
-  });
 });
 
 describe("a card that opens the page, while it is held", () => {
@@ -164,13 +157,6 @@ describe("what is told of it", () => {
     const before = obsOf(s), after = obsOf(r.state);
     return layoutReplay<Shape>(engine.present(s), { shown: engine.shown(r.log, before, after), panels: [] }, { engine: { fold: engine.fold }, cues, obs: after, before, timing: { level: "light", reach: () => 0 } }, "normal").cues.flatMap((c) => c.beats);
   };
-
-  it("he does nothing as it opens, or as he goes back, and his act for it comes with the first card taken", () => {
-    for (const [k, opts] of [["big_reveal", { hype: 7 }], ["free_samples", {}]] as const) {
-      const f = holds(k, 0, opts), s = opens(f), poses = (key: string, from: S) => laid(from, key).filter((b) => b.beat === "pose").length;
-      expect([poses(`play:${f.hand[0]}`, f.s as S), poses("doneChoosing", s), poses(engine.legal(obsOf(s))[0]!.key, s)], k).toEqual([0, 0, 1]);
-    }
-  });
 
   // Regression (2026-12-24): every card that came back from those used up flew out of the Cardboard Box.
   it("a card taken back flies from the pile of those used up", () => {

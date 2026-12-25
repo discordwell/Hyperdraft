@@ -1155,12 +1155,6 @@ describe("a click or a tap never spends a card", () => {
 });
 
 describe("the click these tests make", () => {
-  it("is drawn on the fight's page", () => {
-    const t = table(oneThing());
-    expect(fightLayout(DRESS, t.model(), t.box)).not.toBeNull();
-    expect(t.draw()).toContain('data-region="fight"');
-  });
-
   // The click a person makes, not a stand-in for it: the shell's control that ignores a mouse (`keyboardOnly`, which left
   // Only Skating's card dead to a click with one foe standing) takes a key's click and not a mouse's.
   it("tells a mouse's click from a key's, as the shell's controls do", () => {

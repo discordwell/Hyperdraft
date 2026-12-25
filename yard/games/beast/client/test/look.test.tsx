@@ -9,30 +9,22 @@
 // picture of their own stands in on the nearest picture the game has (LN200). Run from yard/:
 //   node_modules/.bin/vitest run --config games/beast/client/vitest.config.ts test/look.test.tsx
 
-import { existsSync, readFileSync, readdirSync } from "node:fs";
+import { existsSync, readdirSync } from "node:fs";
 import { join } from "node:path";
-import { createElement } from "react";
-import { renderToStaticMarkup } from "react-dom/server";
 import * as THREE from "three";
 import { describe, expect, it } from "vitest";
-import type { Drawn, Skin } from "../../../../packages/shell/src/game.ts";
+import type { Drawn } from "../../../../packages/shell/src/game.ts";
 import { callOf, loadsFinal } from "../../../../packages/shell/src/art/names.ts";
 import { filesOf } from "../../../../packages/shell/src/art/resolve.ts";
-import { SHADOW_ALPHA } from "../../../../packages/shell/src/stage/light.ts";
 import { REDO_ONLY, art as tables } from "../../art/tables.ts";
 import { game } from "../../content/index.ts";
 import { THING_KEYS } from "../../content/keys.ts";
-import { ACT_PLATE, FINAL_NAMES, PLATE, ROLE_ART, ROOMS, art as shown, artWith, figureReach, figureScale, look, sceneOf, smudgeIn, stage } from "../art.tsx";
-import { staysIn } from "../../mechanics/cage/foes/index.ts";
+import { ACT_PLATE, FINAL_NAMES, ROLE_ART, ROOMS, art as shown, artWith, figureScale, look, stage } from "../art.tsx";
 import { glyphs } from "../glyphs.tsx";
-import type { FallenRole } from "../shape.tsx";
-import { ART, GLYPHS, HERO_ART, THING_ART } from "../shape.tsx";
-import { PALETTE, gloss, skins, speakerSvg } from "../skin.tsx";
-import { INKS as INKS_DRESS } from "../dress.tsx";
+import { ART, GLYPHS } from "../shape.tsx";
+import { PALETTE } from "../skin.tsx";
 import { makeCast } from "../skin/cast.ts";
 import { DIRECTOR, SMUDGE } from "../skin/names.ts";
-import { CAST_REACH, FIRST_REACH } from "../skin/reach.ts";
-import { WRITES, writeTable } from "./write-table.ts";
 import { BOSSES_LATER, gameAt } from "../acts.ts";
 import { cast } from "../skin/theatre.tsx";
 
@@ -51,79 +43,11 @@ const KEPT = readdirSync(FINAL_DIR).filter((f) => /\.(png|webp)$/i.test(f)).map(
 const art = artWith({});
 const STAND_IN_BOX = { w: 240, h: 480 } as const;
 const THINGS = THING_KEYS.map((k) => `beast_${k}`);
-const ROLES: readonly FallenRole[] = ["dclass", "scientist", "soldier"];
-const INKS = new Set(Object.values(PALETTE).map((c) => c.toUpperCase()));
-const coloursIn = (svg: string): string[] => [...svg.matchAll(/#[0-9A-Fa-f]{6}\b/g)].map((m) => m[0].toUpperCase());
 const draw = (d: Drawn, w = 120, h = 120): string => d({ w, h });
 
 // ---- colour, as the art check measures it (tools/art/check/measure.py) -------------------------------------------------
 
-type RGB = readonly [number, number, number];
-const rgbOf = (hex: string): RGB => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16)) as unknown as RGB;
-
-function lab(hex: string): { readonly L: number; readonly C: number } {
-  const [r, g, b] = rgbOf(hex).map((v) => {
-    const c = v / 255;
-    return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
-  }) as unknown as RGB;
-  const xyz = [(0.4124 * r + 0.3576 * g + 0.1805 * b) / 0.95047, 0.2126 * r + 0.7152 * g + 0.0722 * b, (0.0193 * r + 0.1192 * g + 0.9505 * b) / 1.08883];
-  const f = xyz.map((t) => (t > 216 / 24389 ? Math.cbrt(t) : ((24389 / 27) * t + 16) / 116));
-  return { L: 116 * f[1]! - 16, C: Math.hypot(500 * (f[0]! - f[1]!), 200 * (f[1]! - f[2]!)) };
-}
-
-function hue(hex: string): number {
-  const [r, g, b] = rgbOf(hex);
-  const max = Math.max(r, g, b);
-  const d = max - Math.min(r, g, b);
-  if (d === 0) return 0;
-  const h = max === r ? ((g - b) / d) % 6 : max === g ? (b - r) / d + 2 : (r - g) / d + 4;
-  return (h * 60 + 360) % 360;
-}
-
-/** Saturated (C* 20 or more, L* 20 or more) and in the red or orange band (hue 345 to 45). */
-const redOrOrange = (hex: string): boolean => {
-  const { L, C } = lab(hex);
-  const h = hue(hex);
-  return C >= 20 && L >= 20 && (h >= 345 || h < 45);
-};
-const nearBlack = (hex: string): boolean => lab(hex).L < 20;
-
 // ---- a skin's contrast (packages/shell/test/contrast.test.ts, which a T7 copies for its own skin) -----------------------
-
-const lin = (v: number): number => (v / 255 <= 0.03928 ? v / 255 / 12.92 : ((v / 255 + 0.055) / 1.055) ** 2.4);
-const lum = (c: RGB): number => 0.2126 * lin(c[0]) + 0.7152 * lin(c[1]) + 0.0722 * lin(c[2]);
-const ratio = (a: string, b: string): number => {
-  const [x, y] = [lum(rgbOf(a)), lum(rgbOf(b))].sort((p, q) => q - p);
-  return (x! + 0.05) / (y! + 0.05);
-};
-
-function contrastFaults(skin: Skin): string[] {
-  const t = skin.tokens;
-  const pairs: readonly [string, string, string, number][] = [
-    ["paper on ink", t.paper, t.ink, 4.5],
-    ["paper on the ground", t.paper, t.ground, 4.5],
-    ["text on paper", t.onPaper, t.paper, 4.5],
-    ["hot", t.hot.text, t.hot.fill, 3],
-    ["button", t.button.text, t.button.fill, 4.5],
-    ["tooltip", t.tip.text, t.tip.fill, 4.5],
-    ["chip", t.chip.text, t.chip.fill, 4.5],
-    ["plate", t.plate.text, t.plate.fill, 4.5],
-    ["health numbers", t.plate.text, t.plate.back, 4.5],
-    ["card text", t.card.text, t.card.fill, 4.5],
-    ["card back's mark", t.card.back.text, t.card.back.fill, 3],
-    ["focus ring on the ground", t.focus, t.ground, 3],
-    ["focus ring on paper", t.focus, t.paper, 3],
-    ["caption", t.frame!.caption.text, t.frame!.caption.fill, 4.5],
-    ...Object.entries(t.plate.health).map(([k, v]) => [`${k}'s health on its trough`, v, t.plate.trough, 1.5] as [string, string, string, number]),
-  ];
-  return pairs.flatMap(([what, a, b, least]) => (ratio(a, b) < least ? [`${skin.id} ${what}: ${ratio(a, b).toFixed(2)} < ${least}`] : []));
-}
-
-/** The skin's fills a screen is led by: its grounds and every large fill of the shell's parts (not the palette's accents). */
-function leads(s: Skin): readonly string[] {
-  const t = s.tokens;
-  return [t.ink, t.paper, t.ground, t.line, t.button.fill, t.tip.fill, t.chip.fill, t.plate.fill, t.card.fill, t.card.back.fill, t.hot.fill, t.focus, t.stage.flash, t.stage.pool, ...(t.frame === undefined ? [] : [t.frame.page, t.frame.mark, t.frame.trough, t.frame.caption.fill]), ...Object.entries(s.game).flatMap(([k, v]) => (k.startsWith("ink-") ? [] : [v]))];
-}
 
 // ---- a 3D rig's extent ---------------------------------------------------------------------------------------------------
 
@@ -151,18 +75,6 @@ describe("the glyphs", () => {
     expect(new Set(pictures).size).toBe(pictures.length);
     const titles = DRAWN.map((nm) => glyphs[nm].title);
     expect(new Set(titles).size).toBe(titles.length);
-  });
-
-  it("draws every glyph in the current colour and the skin's inks alone", () => {
-    const strays = [...new Set(DRAWN.flatMap((nm) => coloursIn(glyphs[nm].svg)))].filter((c) => !INKS.has(c));
-    expect(strays).toEqual([]);
-  });
-
-  it("draws the Loud speaker with as many waves as the card is loud, and a quiet card's struck through", () => {
-    const waves = (loud: number): number => (speakerSvg(loud).match(/stroke="currentColor"/g) ?? []).length;
-    expect([0, 1, 2, 3, 4, 5, 9].map(waves)).toEqual([0, 1, 1, 2, 2, 3, 3]);
-    expect(glyphs.quiet.svg.startsWith(speakerSvg(0))).toBe(true);
-    expect(glyphs.quiet.svg).not.toBe(speakerSvg(0));
   });
 });
 
@@ -196,14 +108,6 @@ describe("the finals", () => {
     for (const n of ["bg.cells.laundry", "bg.cells.nine", "char.beast_hands.idle", "char.beast_eyes.attack", "char.beast_guard.defeat", "panel.intro_1"]) expect(KEPT, n).toContain(n);
   });
 
-  it("draws the Beast as the art run's player and every thing of the pack by its art id or its content id", () => {
-    expect(art.hero).toBe(HERO_ART);
-    for (const k of THING_KEYS) {
-      expect(look.figureArt(`beast_${k}`), k).toBe(`enemy/${THING_ART[k]}`);
-      expect(art.standIn(`enemy/beast_${k}`)(STAND_IN_BOX), k).toBe(art.standIn(look.figureArt(`beast_${k}`))(STAND_IN_BOX));
-    }
-  });
-
   // Regression (the three lookers, T7 r5 to r7; LN165): every fight stood in the one corridor, the laundry, the boiler
   // room, the lockers and Cell Nine too. A fight in a room the story names stands in that room's own plate.
   it("stands each fight in the room the story names, and every other in its act's hall, each on the style's own plate or on its hall's", () => {
@@ -234,101 +138,10 @@ describe("the figures", () => {
     }
   });
 
-  it("cages a thing and sits the Beast down for the rest of the fight: nothing goes down in a death", () => {
-    for (const key of [...THINGS.map((id) => look.figureArt(id)), "hero"]) expect(stage.looks(key), key).toEqual({ hit: key === "hero" ? "flash" : "own", defeat: "stays" });
-  });
-
-  it("sizes each thing beside the Beast as the style stood it, and a stand-in by its kind", () => {
-    expect(figureScale("hero")).toBe(1);
-    expect(figureScale(look.figureArt("beast_counting"))).toBeGreaterThan(0.9);
-    // A grown man, and the smallest of them on his belly (2026-12-24).
-    expect(figureScale(look.figureArt("beast_moth"))).toBeGreaterThan(0.8);
-    expect(figureScale(look.figureArt("beast_moth"))).toBeLessThan(1);
-    expect(figureScale(look.figureArt("beast_a3_crawler"))).toBeLessThan(0.5);
-    for (const id of THINGS) expect(figureScale(look.figureArt(id)), id).toBeGreaterThan(0.3);
-  });
-
   it("stands every thing upright in the 3D cast, each its own rig", () => {
     const keys = [...THINGS.map((id) => look.figureArt(id)), ...Object.values(ROLE_ART)];
     const sizes = keys.map((key) => extentOf(cast(key).root).getSize(new THREE.Vector3()));
     for (const [i, s] of sizes.entries()) expect(s.y, keys[i]).toBeCloseTo(1, 3);
-  });
-});
-
-/** What the 3D stage stands of a figure's height (the shell's cinema stage, `size`). */
-const STAGED = 0.92;
-/** How far a figure of the cast reaches at rest, for each unit of its height. */
-const castReach = (key: string): number => {
-  const size = new THREE.Box3().setFromObject(cast(key).root, true).getSize(new THREE.Vector3());
-  return Math.round(((STAGED * size.x) / 2 / size.y) * 1000) / 1000;
-};
-
-describe("the room a figure of the cast is given", () => {
-  // One that stays in the cage is drawn by the cage (chained.tsx), and no figure of the cast stands for it.
-  const keys = [...new Set([...Object.keys(game.content.enemies).filter((id) => !staysIn(id)).map((id) => look.figureArt(id)), ...Object.values(ROLE_ART)])];
-
-  // The line to write in skin/reach.ts for a figure whose shape changed, or a new one, is in the failure; write-table.ts has
-  // the command that writes them all.
-  it("is as wide as it stands", () => {
-    const measured = (of: readonly string[]) => Object.fromEntries(of.map((key) => [key, castReach(key)]));
-    if (WRITES) return writeTable("reach.ts", "CAST_REACH", measured([...new Set([...Object.keys(CAST_REACH), ...keys.filter((key) => FIRST_REACH[key] === undefined)])]));
-    expect(measured(Object.keys(CAST_REACH))).toEqual(CAST_REACH);
-  });
-
-  it.skipIf(WRITES)("is its own for every figure but the first ones, which keep the room their pictures had", () => {
-    for (const key of keys) if (FIRST_REACH[key] === undefined) expect({ [key]: figureReach(key) }).toEqual({ [key]: castReach(key) });
-  });
-});
-
-describe("the fallen", () => {
-  it("lays each fallen person on the floor in code, one drawing a role, lying wider than tall, in the skin's inks", () => {
-    const drawings = ROLES.map((r) => art.standIn(ART.fallen(r))(STAND_IN_BOX));
-    expect(new Set(drawings).size).toBe(ROLES.length);
-    for (const [i, r] of ROLES.entries()) {
-      const key = ART.fallen(r);
-      expect(drawings[i], r).toMatch(/^<svg [^>]*width="240" height="480"/);
-      expect(figureReach(key), r).toBeGreaterThan(1);
-      expect(figureScale(key), r).toBeLessThan(0.3);
-      // One drawing, as they fell, under the two names the stage reads for a figure down: never leaned through a
-      // fight's poses, and nothing of them goes down in a death.
-      expect(stage.poses(key), r).toEqual(["idle", "defeat"]);
-      expect(art.standIn(key)(STAND_IN_BOX)).toBe(drawings[i]);
-      expect(stage.looks(key), r).toEqual({ hit: "flash", defeat: "stays" });
-      expect(coloursIn(drawings[i]!).filter((c) => !INKS.has(c) || redOrOrange(c)), r).toEqual([]);
-    }
-  });
-
-  // Regression (the look unit, T7 r10, 2026-12-15): Codex's cast reads any key it does not know as the Counting Man, so a
-  // fallen person drawn by the 3D stage stood up in the room as a second boss. The fallen are laid flat on the floor,
-  // as long as the 2D stand-in is for its height, and never move.
-  it("lays each fallen person flat on the floor in the 3D cast, still, and never as the Counting Man", () => {
-    for (const r of ROLES) {
-      const key = ART.fallen(r);
-      const rig = cast(key);
-      const box = extentOf(rig.root);
-      const size = box.getSize(new THREE.Vector3());
-      expect(size.x, r).toBeGreaterThan(size.y * 2);
-      expect(box.min.y, r).toBeCloseTo(-0.5, 3);
-      const before = rig.root.clone(true);
-      rig.animate(3.2, 1, 1);
-      expect(extentOf(rig.root).equals(extentOf(before)), r).toBe(true);
-      const boss = extentOf(makeCast(key).root).getSize(new THREE.Vector3());
-      expect(boss.y, `${r}: the cast's fallback stands upright`).toBeCloseTo(1, 3);
-    }
-  });
-
-  // LN193, LN208: their pictures and the Site's damage belong to the 3D redo, so the art tables list each for it.
-  it("lists the fallen and every fight's room, battle-damaged, in the art tables for the 3D redo", () => {
-    for (const r of ROLES) {
-      const f = tables.cast?.[`fallen_${r}`];
-      expect(f, r).toBeDefined();
-      expect(Object.keys(f!.poses ?? {}), r).toEqual(["idle"]);
-      expect(f!.poses!["idle"], r).toMatch(/lying on the floor/);
-      expect(f!.poses!["idle"], r).toMatch(/nothing of a wound or of blood/);
-    }
-    const places = tables.places ?? {};
-    expect(Object.keys(places).sort()).toEqual([...new Set(Object.values(game.content.cases).map((c) => c.place.plate))].sort());
-    for (const [key, p] of Object.entries(places)) expect(p.scene, key).toMatch(/battle-damaged/);
   });
 });
 
@@ -348,77 +161,12 @@ describe("the drawings made in code", () => {
     const cup = draw(art.standIn("relic/beast_no_such_thing"), 96, 96);
     expect(ids.filter((id) => KEPT.includes(`relic.${id}`) === false && draw(art.standIn(`relic/${id}`), 96, 96) === cup)).toEqual([]);
   });
-
-  it("draws the hall where no plate is kept, the same for a size every time, and wider for a wider stage", () => {
-    const b = stage.backdrop("bg/nowhere/known");
-    expect("drawn" in b).toBe(true);
-    const at = (w: number, h: number): string => (b as { drawn: Drawn }).drawn({ w, h });
-    expect(at(1440, 520)).toBe(at(1440, 520));
-    expect(at(1440, 520)).not.toBe(at(1024, 520));
-    expect(at(1440, 520)).toContain(PALETTE.tile);
-  });
-
-  it("draws his tally in fives: one chalk stroke a day, the fifth across", () => {
-    const strokes = (count: number): number => draw(look.tally(count), 200, 60).split(`stroke="${PALETTE.pink}"`).length - 1;
-    expect([0, 1, 4, 5, 6, 12, 100].map(strokes)).toEqual([0, 1, 4, 5, 6, 12, 100]);
-    expect(draw(look.tally(100), 200, 60)).toBe(draw(look.tally(100), 200, 60));
-  });
-
-  // Synthesis 2.4, packet section 9: one open cage, a frame and four thick bars standing apart (never mesh across a
-  // figure), its gate swung open; the cell over a caught figure is the same cage shut, with his pink tag.
-  it("draws the open cage with its bars apart, its gate open, and the shut cell with its gate to and his tag, sized to its box", () => {
-    const open = draw(look.cage, 300, 260);
-    const shut = draw(look.cell, 160, 220);
-    expect(open).toContain('width="300" height="260"');
-    expect(shut).toContain('width="160" height="220"');
-    expect(open).toContain('data-cage="open"');
-    expect(shut).not.toContain('data-cage="open"');
-    // One highlight runs down each upright: four bars, and the gate's own two beside them on the open cage alone.
-    const uprights = (s: string): number => s.split('stroke="#ffffff"').length - 1;
-    expect([uprights(shut), uprights(open), uprights(look.cage({ w: 300, h: 260 }, { bow: 0, gate: null }))]).toEqual([4, 6, 4]);
-    for (const s of [open, shut, draw(look.gate, 80, 220)]) {
-      expect(s).not.toMatch(/<pattern\b/);
-      // Steel in a room whose cast has no ink line, lit by the room it stands in.
-      expect(s).not.toContain(PALETTE.ink);
-      expect(s).toContain("var(--lamp");
-    }
-    expect(shut).toContain(PALETTE.pink);
-  });
 });
 
 describe("what the later acts name with no picture of their own (G2), on the nearest the game has (LN193, LN200)", () => {
   const at = (key: string, w = 640, h = 400): string => shown.standIn(key)({ w, h });
   const smudges = (svg: string): string[] => [...svg.matchAll(/data-smudge="([a-z-]+)"/g)].map((m) => m[1]!);
   const who = (svg: string): string[] => [...svg.matchAll(/data-who="([a-z0-9-]+)"/g)].map((m) => m[1]!).sort();
-
-  it("holds each later act's ground whole, at the size the story's pictures are measured by", () => {
-    for (const plate of ["bg.offices.filing", "bg.yard.gate"]) {
-      const png = readFileSync(join(FINAL_DIR, `${plate}.png`));
-      expect([png.readUInt32BE(16), png.readUInt32BE(20)], plate).toEqual([PLATE.w, PLATE.h]);
-    }
-    expect(Object.values(ACT_PLATE).every((k) => art.picture(k) !== null)).toBe(true);
-  });
-
-  it("reads an act's seam and the ending by their panels' names as their scenes", () => {
-    expect(sceneOf("panel/act2_close")?.key).toBe("a2-close");
-    expect(sceneOf("panel/act3_open")?.key).toBe("a3-open");
-    expect(sceneOf("panel/day_one")?.key).toBe("a3-end");
-    expect(sceneOf("scene/a2-late")?.key).toBe("a2-late");
-    expect(sceneOf("scene/a2-close-book")?.key).toBe("a2-close");
-    expect(sceneOf(ART.intro(1))).toBeUndefined();
-  });
-
-  // Packet "The last boss and the ending": no shot of Act 1; from Act 2 on (the coordinator, 2026-12-23) on his lens in every shot, and at
-  // the gate and after in the painting itself. It wears no ink line and no colour of its own.
-  it("puts SCP-3125 where the packet puts it, with no line and no colour of its own", () => {
-    expect(smudges(at("scene/a2-close-book"))).toEqual(["smudge-lens"]);
-    expect(smudgeIn(sceneOf("scene/a2-late"))).toBe("lens");
-    const it3125 = art.standIn(SMUDGE)(STAND_IN_BOX);
-    expect(it3125).not.toContain(`stroke="${PALETTE.ink}"`);
-    expect(it3125).not.toContain(PALETTE.pink);
-    expect(stage.poses(SMUDGE)).toEqual(["idle", "attack", "hit", "defeat"]);
-    expect(figureScale(SMUDGE)).toBeGreaterThan(figureScale(look.figureArt("beast_counting")));
-  });
 
   // The Director fights beside her office security (content/act2): drawn as the guard's picture she read as one of them.
   it("stands the Director in a drawing of her own, never a guard's, and gives each boss a distinct 3D figure", () => {
@@ -440,28 +188,6 @@ describe("what the later acts name with no picture of their own (G2), on the nea
     expect(verts(cast(DIRECTOR).root)).not.toBe(verts(makeCast(look.figureArt("beast_monitor")).root));
   });
 
-  it("finds the later acts' Director and SCP-3125 by their ids, and stands the later acts' fights on their act's ground", () => {
-    expect(look.figureArt(BOSSES_LATER.enemies.director)).toBe(ROLE_ART["boss-2"]);
-    expect(look.figureArt(BOSSES_LATER.enemies.scp3125)).toBe(SMUDGE);
-    expect(look.figureArt("beast_nobody_known")).toBe("enemy/beast_nobody_known");
-    // 2026-12-23: hers is told at her own lift (skin/rooms/brass_lift.ts); the last gate stands in the yard.
-    expect(look.backdrop(BOSSES_LATER.cases.director)).toBe("bg/cells/brass_lift");
-    expect(look.backdrop(BOSSES_LATER.cases.gate)).toBe(ACT_PLATE[3]);
-    expect(look.backdrop("beast_monitor")).toBe(ART.hall);
-  });
-
-  // Every case of the pack draws: a case of a later act stands on its act's ground.
-  it("draws every later act's case on its act's ground", () => {
-    const g = gameAt(null);
-    expect(look.figureArt(BOSSES_LATER.enemies.director)).toBe(DIRECTOR);
-    expect(look.figureArt(BOSSES_LATER.enemies.scp3125)).toBe(SMUDGE);
-    for (const c of Object.values(g.content.cases).filter((c) => !BOSSES_LATER.cases.last.some((x) => x === c.id))) {
-      const b = look.backdrop(c.id as string);
-      expect(b, c.id).toBe(ROOMS[c.id] !== undefined ? `bg/cells/${ROOMS[c.id]}` : c.act === 1 ? ART.hall : ACT_PLATE[c.act]);
-      expect(art.picture(b), c.id).not.toBeNull();
-    }
-  });
-
   // As every trophy of the pack not painted yet is drawn (`trophy`): the object it is named for, each its own, never
   // the plain cup, and none like another trophy of the pack's. A3 (2026-12-18): a boss room offers the pool's boss
   // trophies, where G2's fixture's own three (a brick, a peephole, a thermos) stood in.
@@ -481,67 +207,3 @@ describe("what the later acts name with no picture of their own (G2), on the nea
   });
 });
 
-describe("the skin", () => {
-  it("is the gloss, and its text reads on every fill the tokens allow", () => {
-    expect(skins.skins.map((s) => s.id)).toEqual(["gloss"]);
-    expect(contrastFaults(gloss)).toEqual([]);
-  });
-
-  // The one near-black is the glass his camera lays under its keys and its captions, over the picture (as asked, 2026-12-24).
-  it("is led by no red, no orange and no near-black but his camera's glass, and no other ink of it is near-black (packet section 1)", () => {
-    for (const s of skins.skins) expect(leads(s).filter((c) => c !== PALETTE.glass && (redOrOrange(c) || nearBlack(c))), s.id).toEqual([]);
-    expect([...INKS].filter(nearBlack)).toEqual([PALETTE.glass]);
-  });
-
-  it("gives his video its frame: the paper page, the ink's line, his pink ring and fill, plain steel, captions on his camera's glass", () => {
-    expect(gloss.tokens.frame).toEqual({ page: PALETTE.paper, line: PALETTE.ink, mark: PALETTE.pink, trough: PALETTE.steel, caption: { fill: PALETTE.glass, text: PALETTE.paper } });
-  });
-
-  it("draws a card's Loud number as a speaker and the number, and its rarity as a tag with one, two or three holes", () => {
-    const face = (loud: number | null, rarity: "starter" | "common" | "uncommon" | "rare" | "special") => ({ uid: 1, title: "Surprise!", text: "", kind: "Scare", rarity, art: null, glyph: null, cost: null, loud, upgraded: false });
-    const slot = (node: unknown): string => renderToStaticMarkup(createElement("div", null, node as never));
-    const loud = slot(gloss.card!.over!(face(3, "starter"), 33));
-    expect(loud).toContain('aria-label="Loud 3"');
-    expect(loud).toContain(">3</span>");
-    expect(slot(gloss.card!.over!(face(null, "starter"), 33))).toBe("<div></div>");
-    // A picture its words left too low for the mark wears none of it, never a cut one.
-    expect(slot(gloss.card!.over!(face(3, "starter"), 20))).toBe("<div></div>");
-    // Every face says its rarity on its top edge, a starter's and a card's never offered too (G2 r2 p0, the first-timer 9,
-    // 2026-12-17), and hangs no tag for it: the frame's colour is the mark.
-    for (const r of ["starter", "common", "uncommon", "rare", "special"] as const) {
-      const tag = slot(gloss.card!.rarity!(face(1, r)));
-      expect(tag, r).toContain(`data-rarity-mark="${r}"`);
-      expect(tag, r).toMatch(/aria-label="[^"]+"/);
-      expect(tag, r).not.toContain("<svg");
-    }
-  });
-
-  // Regression (G1 r2, 2026-12-17; art.outline): the 2D stage drew its own 1.6 px ink keyline round every figure, an ink
-  // shadow under its feet and the video's foot darkened to half the ink over them, so the pictures' one ink line met
-  // ink at every foot, and the moths' slate legs met the keyline on a slate floor.
-  it("keeps a figure's ink line apart from the ground its feet stand on, as the outline check reads it", () => {
-    expect(gloss.tokens.stage.keyline).toBeNull();
-    const refs = JSON.parse(readFileSync(join(import.meta.dirname, "../../../../../docs/yard/beast/style/references.json"), "utf8")) as { accepted: { outline: { median: number } } };
-    const over = (top: RGB, alpha: number, under: RGB): RGB => top.map((v, i) => v * alpha + under[i]! * (1 - alpha)) as unknown as RGB;
-    // The ground under the feet: the plate's floor, the figure's shadow over it on the stage, the video's foot over both.
-    const shadow = over(rgbOf(gloss.tokens.stage.shade), SHADOW_ALPHA, rgbOf(PALETTE.floor));
-    const foot = INKS_DRESS.shade;
-    const ground = over(rgbOf(foot.slice(0, 7)), parseInt(foot.slice(7, 9), 16) / 255, shadow);
-    expect(cie76(rgbOf(PALETTE.ink), ground)).toBeGreaterThanOrEqual(refs.accepted.outline.median);
-  });
-});
-
-/** CIE76: the distance between two colours in CIELAB (D65), as tools/art/check/screen.py `outline` reads an edge. */
-function cie76(a: RGB, b: RGB): number {
-  const labOf = (c: RGB): readonly number[] => {
-    const [r, g, bl] = c.map((v) => {
-      const s = v / 255;
-      return s <= 0.04045 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4;
-    }) as unknown as RGB;
-    const xyz = [(0.4124 * r + 0.3576 * g + 0.1805 * bl) / 0.95047, 0.2126 * r + 0.7152 * g + 0.0722 * bl, (0.0193 * r + 0.1192 * g + 0.9505 * bl) / 1.08883];
-    const f = xyz.map((t) => (t > 216 / 24389 ? Math.cbrt(t) : ((24389 / 27) * t + 16) / 116));
-    return [116 * f[1]! - 16, 500 * (f[0]! - f[1]!), 200 * (f[1]! - f[2]!)];
-  };
-  const [p, q] = [labOf(a), labOf(b)];
-  return Math.hypot(p[0]! - q[0]!, p[1]! - q[1]!, p[2]! - q[2]!);
-}

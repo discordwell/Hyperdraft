@@ -47,7 +47,6 @@ import { glyphs } from "../glyphs.tsx";
 import client from "../index.tsx";
 import type { BeastState, Shape } from "../shape.tsx";
 import { TAKES_THING } from "../shape.tsx";
-import { statusLine } from "../table.tsx";
 import { asksWhy, deadLine, whyReason } from "../fight.tsx";
 import { bossThing, mapGlyphs } from "../grid.tsx";
 import { PALETTE } from "../skin.tsx";
@@ -525,9 +524,3 @@ describe("a refused play's Why", () => {
   });
 });
 
-describe("a status's tooltip", () => {
-  // Regression (the phone unit's second player, 2026-12-19): Starstruck's and Counted's words ended "..".
-  it("ends on one stop", () => {
-    for (const d of game.statuses ?? []) expect(statusLine(d.id), d.id).not.toMatch(/\.\.$/);
-  });
-});

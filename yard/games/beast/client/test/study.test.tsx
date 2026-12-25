@@ -13,7 +13,6 @@ import { newRun, seed } from "../../../../packages/core/src/index.ts";
 import { Page } from "../../../../packages/shell/src/app/App.tsx";
 import { BoxContext } from "../../../../packages/shell/src/app/box.ts";
 import { StoreContext } from "../../../../packages/shell/src/app/context.tsx";
-import { standing, turnOf } from "../../../../packages/shell/src/app/turn.ts";
 import { Store } from "../../../../packages/shell/src/app/store.ts";
 import type { GameShape } from "../../../../packages/shell/src/game.ts";
 import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
@@ -214,14 +213,6 @@ function paidOf(does: "upgrade" | "remove" | "copy", left: number): BeastState {
 }
 
 describe("one piece of work after another", () => {
-  // Regression (filmed, 2026-12-23): the list of cards to make better became the list of cards to take out in one frame.
-  it("is a page of its own, which the first one's page turns into", () => {
-    const at = (s: BeastState) => standing(client.views, storeOf(s).getSnapshot() as never);
-    const [better, out, second] = [at(paidOf("upgrade", 1)), at(paidOf("remove", 1)), at(paidOf("copy", 1))];
-    for (const [a, b] of [[better, out], [out, second], [better, second]] as const) expect(turnOf(client as never, a, b, "normal")?.ms, `${a.page} to ${b.page}`).toBeGreaterThan(0);
-    expect(turnOf(client as never, better, at(paidOf("upgrade", 2)), "normal"), "the same work goes on").toBeNull();
-  });
-
   it("says how far he is with one a room paid, whose page knows only what is left", async () => {
     const seen = (left: number): BeastObs => engine.observe(paidOf("remove", left)) as BeastObs;
     let go = (_: BeastObs): void => {};

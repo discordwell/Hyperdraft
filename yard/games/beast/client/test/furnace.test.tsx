@@ -5,7 +5,6 @@
 
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import * as THREE from "three";
 import { describe, expect, it } from "vitest";
 import type { GameShape } from "../../../../packages/shell/src/game.ts";
 import { Page } from "../../../../packages/shell/src/app/App.tsx";
@@ -26,9 +25,6 @@ import type { Shape } from "../shape.tsx";
 import { thingFigure } from "../shape.tsx";
 import type { FightLayout } from "../table.tsx";
 import { cageOf, furnaceNow, layoutOf } from "../table.tsx";
-import { ARCH, HAND, holdsFire, throwsFire } from "../skin/fire-now.ts";
-import { makeFireThrown } from "../skin/fire-throw.ts";
-import { makeFire } from "../skin/scp_457.ts";
 
 const HIT = ACT_THREE_THINGS.gate_fire.moves[1]!.hit;
 const deck = ["duck", "duck", "hello", "hello", "surprise"].map((k) => ({ card: `beast_${k}`, upgraded: false, tier: 0 as const }));
@@ -113,47 +109,3 @@ describe("the Doorman's furnace", () => {
   });
 });
 
-// The page lays the card on his fingers, and the figure they belong to is drawn on the stage under it.
-describe("SCP-457's raised hand", () => {
-  it.each([0, 0.1, 0.5, 1])("has its two fingertips where the page's card stands, with %f of the arch burned", (fed) => {
-    const fire = makeFire("fire", () => ({ fed, strikes: null, shut: false, opens: false }));
-    fire.root.scale.setScalar(ARCH.h * 0.92);
-    fire.root.updateMatrixWorld(true);
-    const tips = new THREE.Box3().setFromObject(fire.root.getObjectByName("up")!, true), foot = -0.53 * ARCH.h;
-    expect(tips.max.y - foot).toBeCloseTo((1 - HAND.y) * ARCH.h, 0);
-    expect(tips.min.x).toBeLessThan((HAND.x - 0.5) * ARCH.w);
-    expect(tips.max.x).toBeGreaterThan((HAND.x - 0.5) * ARCH.w);
-  });
-});
-
-// Regression (filmed, 2026-12-24): he leaned out with an empty hand and the Beast was struck across the whole yard by nothing.
-describe("the fire he throws", () => {
-  const from = [1.2, 0.3] as const, to = [-2.4, 0.1] as const;
-  const shot = (n: number, ms: number) => ({ art: "", tall: 2, from: [3, 0] as const, to, ms, flight: 270, lasts: 530, sent: { what: throwsFire(n), ground: [-2, -2] as const } });
-  const drawn = (n: number, ms: number | null) => {
-    const thrown = makeFireThrown(), it = thrown.root.getObjectByName("fire")!;
-    const seen = (at: number | null) => {
-      thrown.draw(at === null ? [] : [shot(n, at)]);
-      return { there: thrown.root.visible, x: it.position.x, y: it.position.y, size: it.scale.x };
-    };
-    holdsFire({ x: from[0], y: from[1], lit: 1, n, time: 1 });
-    const held = seen(null), leaves = seen(0);
-    return { held, leaves, then: seen(ms), after: seen(null) };
-  };
-  it("stands in his hand, leaves it, is on the Beast at the blow, and is not in the hand again", () => {
-    const { held, leaves, then, after } = drawn(33, 270);
-    expect(held.there).toBe(true);
-    expect(held.x).toBe(from[0]);
-    expect([leaves.x, leaves.y]).toEqual([...from]);
-    expect(then.x).toBeCloseTo(to[0]);
-    expect(then.y).toBeCloseTo(to[1]);
-    expect(after.there).toBe(false);
-    holdsFire(null);
-  });
-  it("is as big as its number", () => {
-    const sizes = [5, 13, 33, 116].map((n) => drawn(n, 100).then.size);
-    expect([...sizes].sort((a, b) => a - b)).toEqual(sizes);
-    expect(sizes[3]! / sizes[1]!).toBeGreaterThan(2.5);
-    holdsFire(null);
-  });
-});

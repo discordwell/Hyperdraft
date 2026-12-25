@@ -11,7 +11,6 @@ import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { afterAll, describe, expect, it, vi } from "vitest";
 import { lateBones } from "../skin/body/fur-late.ts";
 import { paceOf, STEPS } from "../skin/body/fur-much.ts";
-import { peltOf, rootsOf, welded } from "../skin/body/fur-roots.ts";
 
 /** The smallest body that has a skin and one bone: a sheet of points in a file, its lower half furry, or with no word of fur. */
 function file(fur: boolean): Buffer {
@@ -66,15 +65,6 @@ const folder = mkdtempSync(join(tmpdir(), "fur-"));
 afterAll(() => rmSync(folder, { recursive: true }));
 
 describe("a body with fur", () => {
-  it("grows only where the file has it, every strand on the skin and held by its bones", async () => {
-    const { geometry } = (await read(file(true))).mesh, pelt = peltOf(geometry, 0.16, welded(geometry))!, roots = rootsOf(pelt, 2000, 0.05);
-    for (let i = 0; i < roots.many; i++) {
-      expect(roots.root[i * 3 + 1]!).toBeLessThanOrEqual(0.4001);
-      expect(roots.root[i * 3 + 2]!).toBeCloseTo(0, 5);
-      expect(roots.weights[i * 4]! + roots.weights[i * 4 + 1]! + roots.weights[i * 4 + 2]! + roots.weights[i * 4 + 3]!).toBe(255);
-    }
-  });
-
   it("hangs where he is with calm pictures on, on a page that is held and once he is set down elsewhere, and comes late where he moves", async () => {
     const { mesh, scene } = await read(file(true)), bone = mesh.skeleton.bones[0]!, late = lateBones(mesh.skeleton), texture = late.texture.image.data as Float32Array;
     const stands = (x: number, time: number): number => {

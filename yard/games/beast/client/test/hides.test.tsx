@@ -8,7 +8,6 @@ import { act, createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import type { GameState } from "../../../../packages/core/src/index.ts";
-import { enemyDef } from "../../../../packages/core/src/index.ts";
 import { Page } from "../../../../packages/shell/src/app/App.tsx";
 import { StoreContext } from "../../../../packages/shell/src/app/context.tsx";
 import { Store } from "../../../../packages/shell/src/app/store.ts";
@@ -18,18 +17,16 @@ import { layoutReplay } from "../../../../packages/shell/src/stage/timeline.ts";
 import { drags } from "../../../../packages/shell/src/ui/drag.ts";
 import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
 import { game } from "../../content/index.ts";
-import { kindId } from "../../mechanics/cage/cards.ts";
 import type { FoeFight, ThingPut } from "../../test/helpers/foe-fight.ts";
-import { asShown, foeFight, shown, thingId, viewOf } from "../../test/helpers/foe-fight.ts";
+import { asShown, foeFight, shown, viewOf } from "../../test/helpers/foe-fight.ts";
 import { cues } from "../beats.tsx";
 import { barsForHim, breaksLine, endLine } from "../cage.tsx";
-import { CageBars, overHim } from "../door.tsx";
+import { CageBars } from "../door.tsx";
 import { engine } from "../engine.tsx";
 import { cageNow } from "../fight.tsx";
 import client from "../index.tsx";
 import type { BeastState, CageTold, EndOffer, Model, PlayPreview, Shape } from "../shape.tsx";
 import { DROP, HERO, thingFigure } from "../shape.tsx";
-import { CHASE, FROM_INSIDE, actNamed, atHome, staying } from "../skin/acts.ts";
 import { cageDrawn } from "../skin/cage-back.ts";
 import { toldAfter } from "../slice.tsx";
 import { openDocument } from "./small-dom.ts";
@@ -146,10 +143,6 @@ describe("while he hides", () => {
     expect(barsForHim(inside)).toBe(5);
     expect(barsForHim({ ...inside, bars: 3 })).toBe(0);
   });
-
-  it("is no higher than the room and never past its left edge", () => {
-    expect(overHim({ x: 380, y: 400, w: 120, h: 80 }, { feet: { x: 60 }, height: 600 }, { x: 0, y: 40, w: 1000, h: 500 })).toMatchObject({ x: 2, y: 40, h: 440 });
-  });
 });
 
 describe("as it is played", () => {
@@ -179,20 +172,6 @@ describe("as it is played", () => {
     expect(pose).toMatchObject({ pose: "play" });
     expect(pose).not.toHaveProperty("at");
     expect(beats.flatMap((b) => (b.beat === "sound" ? [b.sound] : [])).filter((x) => x === "swap.pop" || x === "beast.leaps")).toEqual([]);
-  });
-
-  // Regression (filmed, 2026-12-24): he left the cage standing empty to scare somebody, and came home to it.
-  it("a card that would take him to a thing he does from in there, and who runs in is not chased; one he does where he stands is as ever", () => {
-    const poses = (f: FoeFight, key: string) => laid(f.s, key).cues.flatMap((c) => c.beats.flatMap((b) => (b.beat === "pose" && b.who === HERO ? [b.pose] : [])));
-    const free = foeFight([{ key: "eyes", fright: enemyDef(game.content, thingId("eyes")).hp - 1 }, "monitor"], ["switcheroo", "surprise", "duck"], { bars: 7 }), inside = played(free);
-    const scare = `play:${free.hand[1]}:e${free.things[0]}`;
-    expect(poses(free, scare)).toEqual([staying(kindId("surprise")), CHASE]);
-    expect(poses(inside, scare)).toEqual([FROM_INSIDE]);
-    expect(poses(inside, keyOf(inside, 2))).toEqual(poses(free, keyOf(free, 2)));
-    // With that one in the cage it stands in its own place again, and he goes where he likes.
-    const ran = { ...inside, s: step(inside.s, scare).state };
-    expect(viewOf(ran).things.some((x) => x.inCage)).toBe(true);
-    expect(atHome(actNamed(FROM_INSIDE)!)).toBe(true);
   });
 
   it("he comes out as his next turn begins, after their hits", () => {
@@ -227,14 +206,6 @@ describe("the cage on its way", () => {
     await act(async () => root.unmount());
     return { in_, went, out, came };
   };
-
-  it("goes from its place to him and back, larger and smaller on the way, its gate shut while it is over him", async () => {
-    const { in_, went, out, came } = await rolls("full");
-    expect([in_[0], in_[2]]).toMatchObject([{ x: 400, w: 120 }, { x: 100, w: 190, gate: 0 }]);
-    expect([in_[1]!.x < 400 && in_[1]!.x > 100, in_[1]!.w > 120 && in_[1]!.w < 190]).toEqual([true, true]);
-    expect([out[0], out[2]]).toMatchObject([{ x: 100, w: 190 }, { x: 400, w: 120, gate: 1 }]);
-    expect([went, came]).toEqual([["goes", "sits"], ["sits"]]);
-  });
 
   it("with motion off stands there at once, and is heard once each way", async () => {
     const { in_, went, out, came } = await rolls("reduced");

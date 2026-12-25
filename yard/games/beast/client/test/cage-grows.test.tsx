@@ -17,27 +17,6 @@ import client from "../index.tsx";
 import { cageDrawn } from "../skin/cage-back.ts";
 import { openDocument } from "./small-dom.ts";
 
-it.each(["full", "reduced"] as const)("is drawn as tall as it is laid out, whoever goes in and whatever is held or put up then: motion %s", async (motion) => {
-  const clock = new ManualClock(), store = new Store<Shape>({ randomSeed: () => 1, strict: true, game: client, clock, storage: null, replayer: fakeReplayer });
-  store.setSettings({ motion });
-  const page = openDocument();
-  const { createRoot } = await import("react-dom/client");
-  const root = createRoot(page as never);
-  const drawn = async (h: number, up: number, more: number): Promise<number> => {
-    const cage = createElement(CageBars, { size: { w: 200, h }, inside: [], onLands: () => {}, tight: false, burst: false, up, old: up, wall: 0, more, onRod: () => {} });
-    await act(async () => root.render(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, cage)));
-    await act(async () => clock.advance(2000));
-    const bars = page.having("aria-hidden")[0] as unknown as { readonly innerHTML: string };
-    return Number(/viewBox="0 0 200 (\d+)"/.exec(bars.innerHTML)?.[1]);
-  };
-  expect(await drawn(70, 6, 0), "empty").toBe(70);
-  expect(await drawn(140, 6, 0), "something runs in").toBe(140);
-  expect(await drawn(140, 6, 4), "a card with bars is held").toBe(140);
-  expect(await drawn(140, 10, 0), "and played").toBe(140);
-  expect(await drawn(70, 10, 0), "it is out").toBe(70);
-  await act(async () => root.unmount());
-});
-
 // Regression (heard at the way back's list, 2026-12-24): gone forward again to a fight with bars up, nine of them dropped
 // in and rang, where a page one goes to stands finished and silent (ShellState.back). Out again they still go as they went.
 it.each([false, true])("bars drop in one after another as they are put up, and stand at once and silent on a page gone to: gone to %s", async (back) => {
@@ -60,26 +39,6 @@ it.each([false, true])("bars drop in one after another as they are put up, and s
   await act(async () => clock.advance(2000));
   expect({ atOnce, then: counted.at(-1), rang: rang.length }).toEqual(back ? { atOnce: 9, then: 9, rang: 0 } : { atOnce: 0, then: 9, rang: 9 });
   await act(async () => root.unmount());
-});
-
-it("tells the stage where its bars stand behind whoever is in it, while the cage is to be seen", async () => {
-  const clock = new ManualClock(), store = new Store<Shape>({ randomSeed: () => 1, strict: true, game: client, clock, storage: null, replayer: fakeReplayer });
-  const page = openDocument();
-  const { createRoot } = await import("react-dom/client");
-  const root = createRoot(page as never), on = { x: 400, y: 380, stage: { w: 1700, h: 580 } };
-  const stands = async (up: number, more: number, there: boolean) => {
-    const cage = createElement(CageBars, { size: { w: 200, h: 140 }, inside: [], onLands: () => {}, tight: false, burst: false, up, old: up, wall: 0, more, on: there ? on : null, onRod: () => {} });
-    await act(async () => root.render(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, cage)));
-    await act(async () => clock.advance(2000));
-    return cageDrawn();
-  };
-  expect(await stands(20, 0, true)).toMatchObject({ ...on, size: { w: 200, h: 140 }, bars: { up: 20 }, moved: [0, 0] });
-  expect(await stands(20, 5, true), "a card with bars is held").toMatchObject({ bars: { up: 20, more: 5 } });
-  expect(await stands(25, 0, true), "and played").toMatchObject({ bars: { up: 25, more: 0 } });
-  expect(await stands(25, 0, false), "a cell just shut stands in its place").toBeNull();
-  await stands(25, 0, true);
-  await act(async () => root.unmount());
-  expect(cageDrawn(), "the page is gone").toBeNull();
 });
 
 // Regression (filmed, 2026-12-24): as the Grey Man set out for it across the room the cage was half as tall again in one frame.

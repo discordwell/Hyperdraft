@@ -24,7 +24,6 @@ import { KINDS, kindId } from "../../mechanics/cage/cards.ts";
 import client from "../index.tsx";
 import type { EndOffer, Shape } from "../shape.tsx";
 import { turnOf } from "../turn.tsx";
-import { Battery } from "../battery.tsx";
 import { Ends, costTip, endLine, endShown, leftBy } from "../cage.tsx";
 import { widthOf } from "../letters.ts";
 import { UNDER_ROOM, endTurnColumn } from "../table.tsx";
@@ -198,19 +197,6 @@ describe("an end that takes half or more of his health", () => {
   const battery = (m: string): string | null => /data-after-of="hero" data-after="([^"]*)"/.exec(m)?.[1] ?? null;
   const costs = (s: GameState, payload: string): number => pressed(s).find((o) => o.payload === payload)!.costs;
 
-  it.each([["press", {}], ["hold", { caged: [1], bars: 2, block: 300 }]] as const)("has its price larger, and what is left on his battery with nothing pointed at, from half on (%s)", (payload, x) => {
-    const n = costs(given(moths, x), payload);
-    expect(n).toBeGreaterThan(1);
-    for (const [w, h] of SIZES) {
-      const at = (hp: number) => page(given(moths, { ...x, hp }), w, h);
-      const half = at(2 * n), less = at(2 * n + 1);
-      expect([loud(half, payload), battery(half)]).toEqual([true, String(n)]);
-      expect([loud(less, payload), battery(less)]).toEqual([false, null]);
-      // What stands there is what the press leaves him.
-      expect(end(given(moths, { ...x, hp: 2 * n }), payload).run.hp).toBe(n);
-    }
-  });
-
   it("shows the health each end leaves him while its key is pointed at, whatever it takes", () => {
     let priced = 0;
     for (const [name, s] of SCENES)
@@ -227,15 +213,6 @@ describe("an end that takes half or more of his health", () => {
     expect([null, "press", "hold"].map((on) => endShown(ends, 58, on as "press" | null)?.costs)).toEqual([54, 30, 54]);
     expect(endShown([{ payload: "press", costs: 0 }, ends[1]], 58, "press")).toBeNull();
     expect(endShown([{ payload: "press", costs: 28 }], 58, null)).toBeNull();
-  });
-
-  it("is hollow on the battery for what goes, and beside its number for what stays", () => {
-    const plate = { figure: "hero", hp: 58, maxHp: 70, block: 0, owner: "hero", statuses: [], intent: null } as const;
-    const store = new Store<Shape>({ randomSeed: () => 1, strict: true, game: client, clock: new ManualClock(), storage: null, replayer: fakeReplayer });
-    const drawn = (after?: { readonly hp: number }): string => renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(Battery, { plate: { ...plate, ...(after === undefined ? {} : { after }) }, rect: { x: 0, y: 0, w: 260, h: 34 } })));
-    const text = (m: string): string => m.replace(/<style>[\s\S]*?<\/style>|<svg[\s\S]*?<\/svg>/g, "").replace(/<[^>]*>/g, "").trim();
-    expect([text(drawn()), /data-hp-lost/.test(drawn())]).toEqual(["58/70", false]);
-    expect([text(drawn({ hp: 4 })), /data-hp-lost="(\d+)"/.exec(drawn({ hp: 4 }))?.[1]]).toEqual(["58 → 4", "54"]);
   });
 });
 

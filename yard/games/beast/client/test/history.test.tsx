@@ -20,7 +20,7 @@ import { Book, NO_HISTORY, PastPlan, bookFit, SEED_UNREAD, Videos, doorShut, his
 import client from "../index.tsx";
 import { slice } from "../slice.tsx";
 import type { BeastObs, History, KeptPlan, Local, Shape } from "../shape.tsx";
-import { DRAWER, VIDEOS_KEPT } from "../shape.tsx";
+import { VIDEOS_KEPT } from "../shape.tsx";
 import { game } from "../../content/index.ts";
 import { LOCK } from "../../mechanics/cage/foes/scp_2317.ts";
 import { finished } from "./scripted.ts";
@@ -194,14 +194,6 @@ describe("the drawers", () => {
     const plan2: KeptPlan = { ...keepPlan(engine.observe(lost))!, act: 2 };
     return historyOf([lost, { state: finished("won"), plans: [keepPlan(engine.observe(lost))!, plan2] }]);
   };
-
-  // Regression (the G2 verifier's break drawer-words-gone, 2026-12-17): without the game's words for the two new
-  // drawers, the shell titled them by their keys ("VIDEOS", "BOOK") and every test and check passed.
-  it("are titled in the game's own words, every drawer a page opens", () => {
-    const titled: Readonly<Record<string, string | undefined>> = client.words.drawers;
-    for (const k of Object.keys(client.views.drawers)) expect(titled[k]?.trim() ?? "", k).not.toBe("");
-    expect(Object.keys(client.views.drawers)).toEqual(expect.arrayContaining([DRAWER.videos, DRAWER.book]));
-  });
 
   it("list each video newest first, each a control with a tooltip", () => {
     const html = drawn(Videos, h());

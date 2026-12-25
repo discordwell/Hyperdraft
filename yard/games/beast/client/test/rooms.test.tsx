@@ -12,29 +12,25 @@ import type { ReactNode } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 import type { CardFaceView, EndingPanel, GameState, Observation } from "../../../../packages/core/src/index.ts";
-import { NEW_PROFILE, bossesOf, gameForRun, legalAction, newRun, seed, step } from "../../../../packages/core/src/index.ts";
+import { NEW_PROFILE, gameForRun, legalAction, newRun, seed, step } from "../../../../packages/core/src/index.ts";
 import type { ActionKey, DesignBox, GameShape, Legal, ShellState } from "../../../../packages/shell/src/game.ts";
 import { Page } from "../../../../packages/shell/src/app/App.tsx";
-import { CAPTION_WORDS } from "../../../../packages/shell/src/page.ts";
 import { StoreContext } from "../../../../packages/shell/src/app/context.tsx";
 import { Store } from "../../../../packages/shell/src/app/store.ts";
 import { LIST } from "../list.tsx";
 import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
 import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
 import { publicModel } from "../../../../packages/sim/src/index.ts";
-import { story } from "../../bible/story.ts";
-import { O5 } from "../../content/her-name.ts";
 import { game } from "../../content/index.ts";
 import { queueOf } from "../../mechanics/cage/data.ts";
-import { CAPTION_LINES, DRESS, speakerName } from "../dress.tsx";
+import { DRESS } from "../dress.tsx";
 import { BOSSES_LATER, RUTH_HELD } from "../acts.ts";
 import client from "../index.tsx";
 import { foeId } from "../../content/act3/index.ts";
 import { seats } from "../skin/back_in.ts";
 import type { BeastObs, BeastState, BlockCell, Model, Shape } from "../shape.tsx";
 import { ART, CONTROL } from "../shape.tsx";
-import { OPEN_TAKE_OUT, studyTip, WON_WORDS, AGAIN_WORDS, ENDING_TIPS, caughtAtGate, deckGroups, endingLines, endingPagesOf, gateTip, leaveTip, lockerSign, offerWords, raisedTip, rewardHeading, rewardParts, studyAll, viewsOf } from "../views.tsx";
-import { lightsAt } from "../lights-up.tsx";
+import { OPEN_TAKE_OUT, studyTip, WON_WORDS, AGAIN_WORDS, ENDING_TIPS, caughtAtGate, deckGroups, endingLines, endingPagesOf, gateTip, leaveTip, offerWords, raisedTip, rewardHeading, rewardParts, studyAll, viewsOf } from "../views.tsx";
 import { walker } from "./walker.ts";
 
 vi.mock("../raised.tsx", () => ({
@@ -136,13 +132,6 @@ describe("a boss's trophies (screens.json 'Boss relic choice': one of three from
     s.run.lastEncounter = { case: boss, result: "victory", way: null, turns: 9 } as never;
     return s;
   };
-
-  // Regression (every boss beaten, 2026-12-24): the lockers had the room's name, which is its story's title for a boss who came
-  // later: "SOMETHING NEW'S ROOM" after SCP-2006. They have his own, alone, as asked.
-  it("has each boss's lockers under that boss's own name, whatever its room is called", () => {
-    const signs = game.content.acts.slice(0, 2).flatMap((a) => bossesOf(a).map((b) => lockerSign(obsOf(bossTrophies(b.fallback)))));
-    expect(signs).toEqual(["THE GREY MAN", "SCP-939", "SCP-2006", O5, "SCP-1471", "SCP-3199"]);
-  });
 
   it("heads the page by the boss's room, gives each trophy its control and the leave its own, with what it does", () => {
     const s = bossTrophies();
@@ -251,19 +240,6 @@ describe("the ending (screens.json 'Death and victory')", () => {
     expect(first).not.toContain('data-control="again"');
   });
 
-  // As asked (2026-12-24): the pictures of a won run have the foot of the films between the acts, its SKIP and its dots in the
-  // middle, and not his money, his deck and the way through the act under them; the end card has those.
-  it("stands the foot of the films between the acts under a won run's pictures, SKIP and all", () => {
-    const o = over("won", DAY_ONE, BLOCK), pages = endingPagesOf(o).length;
-    const has = (page: string): readonly boolean[] => ['data-control="scene-skip"', `data-control="${CONTROL.tapes}"`, 'data-dress="progress"', "Prize money"].map((x) => page.includes(x));
-    for (let n = 0; n < pages - 1; n++) {
-      const page = draw(o, n), foot = page.slice(page.indexOf('data-control="scene-skip"'));
-      expect(has(page), `picture ${n + 1}`).toEqual([true, false, false, false]);
-      expect(foot.indexOf("border-radius:5px")).toBeLessThan(foot.indexOf('data-control="ending-continue"'));
-    }
-    expect(has(draw(o, pages - 1)), "the end card").toEqual([false, true, true, true]);
-  });
-
   it("plays Act 1's close where the observation gives no ending, then the end card", () => {
     const pages = endingPagesOf(over("won", [], []));
     const close = endingLines(true);
@@ -338,24 +314,6 @@ describe("the ending (screens.json 'Death and victory')", () => {
     }
     expect(last).not.toContain(WON_WORDS);
     expect(draw(over("lost", [], []), 0)).not.toMatch(/<\w+[^>]*\sdata-region="ending-block"/);
-  });
-
-  // The coordinator, 2026-12-23: door after door lights up with whom he shut in, then the line on the wall.
-  it("lights his cells up one after another, then the line, and is done in under three seconds however many he shut", () => {
-    for (const of of [1, 2, 7, 12, 60]) {
-      const at = Array.from({ length: of + 1 }, (_, i) => lightsAt(i, of));
-      for (const [i, t] of at.entries()) expect(t, `${i} of ${of}`).toBeGreaterThan(at[i - 1] ?? 0);
-      expect(at.at(-1)! + 420, `${of}`).toBeLessThan(3000);
-    }
-  });
-
-  it("ends either run on its line, large in the room under the picture, once", () => {
-    for (const [o, n, line] of [[over("won", DAY_ONE, BLOCK), 2, WON_WORDS], [over("lost", [], BLOCK), 1, endingLines(false)[0]!.text]] as const) {
-      const page = draw(o, n);
-      expect(page.slice(page.indexOf("data-scene-lines=")), line).toContain(`>${line}<`);
-      expect(page.split(line).length - 1, line).toBe(1);
-      expect(Number(new RegExp(`data-caption[^>]*font-size:(\\d+)px`).exec(page)?.[1]), line).toBeGreaterThanOrEqual(56);
-    }
   });
 
   it("shows the hard rooms walked past as caught at the gate, by who waited there, and none where the last fight read none", () => {

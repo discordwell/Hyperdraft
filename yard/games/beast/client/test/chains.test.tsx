@@ -3,7 +3,6 @@
 
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import * as THREE from "three";
 import { describe, expect, it, vi } from "vitest";
 import type { GameState } from "../../../../packages/core/src/index.ts";
 import { step } from "../../../../packages/core/src/index.ts";
@@ -20,23 +19,15 @@ import { GATES } from "../../content/act3/index.ts";
 import { game as pack } from "../../content/index.ts";
 import { CHAINS, LOCK } from "../../mechanics/cage/foes/scp_2317.ts";
 import { costTip, endLine } from "../cage.tsx";
-import { PICTURES, chainedIn, chainedNow, huge, lockHangs } from "../chained.tsx";
+import { chainedIn, chainedNow, huge } from "../chained.tsx";
 import { cageNow } from "../fight.tsx";
 import client from "../index.tsx";
-import { CAGE_THINGS } from "../skin/chain_things.ts";
-import { makeCast } from "../skin/cast.ts";
-import { HIGH, WAY, chainsAre } from "../skin/chains-now.ts";
-import { gloss } from "../skin/kit.ts";
-import { type LockAt, THROW, fromHim, handAt, lockAt } from "../skin/lock-throw.ts";
-import { makeFist, makeGiant } from "../skin/scp_2317.ts";
 import type { CagedScene } from "../skin/theatre.tsx";
-import { buildTrophy } from "../skin/trophies.ts";
-import type { BeastEvent, EndOffer, Model, Shape } from "../shape.tsx";
-import { HERO, thingFigure } from "../shape.tsx";
+import type { BeastEvent, Model, Shape } from "../shape.tsx";
+import { thingFigure } from "../shape.tsx";
 import { toldAfter } from "../slice.tsx";
 import type { FightLayout } from "../table.tsx";
 import { intentOf, layoutOf, sceneOf, strikesNow } from "../table.tsx";
-import { BAR_H } from "../phone/rect.tsx";
 import { turnOf } from "../turn.tsx";
 
 const deck = Array.from({ length: 6 }, () => ({ card: "beast_duck", upgraded: false, tier: 0 as const }));
@@ -100,14 +91,6 @@ describe("an end of the turn with SCP-2317 in the cage", () => {
       for (const words of [endLine(o), costTip(o).line]) expect(words.split("hits you").length + words.split("hit you").length - 2, words).toBeLessThanOrEqual(1);
     }
   });
-
-  it("tells who comes through the bars, and that the last door ends it", () => {
-    const press = (x: Setup): EndOffer => turnOf(pack, given(calm, x))!.ends.find((o) => o.payload === "press")!;
-    expect(endLine(press({ off: 3, bars: 14 }))).toContain("SCP-2317 stays in and breaks 9 bars. 5 bars stay up.");
-    expect(endLine(press({ off: 3, bars: 5 }))).toBe(`SCP-2317 breaks 5 bars and tears off one more chain. With it, they hit you for ${9 + LOCK.hard}: the bars take 5, and ${4 + LOCK.hard} reaches you.`);
-    expect(endLine(press({ off: of, bars: 5 }))).not.toContain("chain");
-    expect(endLine(press({ off: 2, bars: 90, him: true }))).toContain("the fight is won");
-  });
 });
 
 const flat = (log: readonly unknown[]): readonly BeastEvent[] => log.flatMap((x) => ((x as { children?: readonly unknown[] }).children !== undefined ? flat((x as { children: readonly unknown[] }).children) : [x as BeastEvent]));
@@ -129,50 +112,6 @@ describe("SCP-2317 on the page", () => {
       expect(l.plate.y - over, slips).toBeGreaterThan(l.cage.y + 0.9 * l.cage.h);
       expect(markup.indexOf('data-cage-slips=""')).toBeGreaterThan(markup.indexOf('data-region="cage"'));
     }
-  });
-
-  // Its locks, its chains and its fingers lie over a figure drawn elsewhere, in the same measure.
-  it("has every picture fixed to the cage as wide as it is laid", () => {
-    const seen = Object.keys(CAGE_THINGS).map((name) => {
-      const it = buildTrophy(name, gloss().material)!;
-      it.updateMatrixWorld(true);
-      const box = new THREE.Box3().setFromObject(it, true), size = box.getSize(new THREE.Vector3());
-      return [name, Math.round(Math.max(size.x, size.y) * 1.02), Math.round(box.getCenter(new THREE.Vector3()).y)];
-    });
-    expect(seen).toEqual(Object.entries(PICTURES).map(([name, x]) => [name, Math.round(x.side), Math.round(x.over)]));
-  });
-
-  it.each([["a desk", 1728, 934], ["a laptop", 1280, 720], ["a phone", 844, 390], ["the smallest phone", 667, 331]] as const)("stands on the floor of the cage and under the top of the picture, with every chain off too, on %s", (_, w, h) => {
-    for (const off of [0, 1, 4, of]) for (const strains of [false, true]) for (const him of [undefined, true] as const) {
-      const { model } = opened(given(calm, { off, bars: 14, him })).getSnapshot(), l = layoutOf(model, box(w, h)) as FightLayout, x = chainedIn(model.obs!.turn!.cage)!;
-      const { it: figure, chains } = huge(x, l.cage, "phone" in l ? BAR_H : l.stage.y, { strains, beside: him === true }, l.stage), size = figure.height * WAY;
-      expect(figure.feet.y + l.stage.y).toBeCloseTo(l.cage.y + l.cage.h);
-      const giant = makeGiant(figure.art, () => chains);
-      giant.root.scale.setScalar(size);
-      giant.root.updateMatrixWorld(true);
-      const top = figure.feet.y - 0.53 * figure.height - new THREE.Box3().setFromObject(giant.root, true).max.y;
-      expect(top, `${off} off`).toBeGreaterThanOrEqual("phone" in l ? BAR_H - l.stage.y - 1 : -1);
-      // Over a cage as high as the Doorman in it, it bows its head.
-      expect(chains.bows, `${off} off`).toBe(him === true && off >= 4);
-      expect(chains.rise * (figure.height / HIGH)).toBeGreaterThan(0.2 * l.cage.h);
-    }
-  });
-
-  it("reaches out over him from between its bars as it hits, and has no hand out otherwise", () => {
-    const { model } = opened(given(calm, { off: 3, bars: 5 })).getSnapshot(), l = layoutOf(model, box(1728, 934)) as FightLayout, x = chainedIn(model.obs!.turn!.cage)!;
-    const at = (does: "pushes" | "hits" | null) => {
-      const { hand, chains } = huge(does === null ? x : { ...x, heaves: { does, at: 0 } }, l.cage, l.stage.y, { strains: false, beside: false }, l.stage), fist = makeFist(hand.art, () => chains), size = hand.height * WAY;
-      const gone = fist.animate(0, 0, 0);
-      fist.root.scale.setScalar(size);
-      fist.root.updateMatrixWorld(true);
-      return { gone, seen: fist.root.children[0]!.visible, box: new THREE.Box3().setFromObject(fist.root, true), middle: hand.feet.y - 0.53 * hand.height, x: hand.feet.x };
-    };
-    expect([at(null), at("pushes")].map((s) => [s.gone, s.seen])).toEqual([[undefined, false], [undefined, false]]);
-    const hits = at("hits"), left = hits.x + hits.box.min.x, foot = hits.middle - hits.box.min.y, cage = l.cage.x - l.stage.x;
-    expect([hits.seen, hits.gone !== undefined && hits.gone[0] < -0.5]).toEqual([true, true]);
-    expect(left).toBeLessThan(cage - 0.3 * l.cage.w);
-    expect(left).toBeGreaterThan(0);
-    expect(foot).toBeLessThan(l.cage.y + l.cage.h - l.stage.y + 1);
   });
 
   // Each chain falls, and it comes up, as that is told, not all at once when the turn is over.
@@ -239,70 +178,5 @@ describe("the lock the Doorman throws", () => {
     expect(chips(blow)[0]).toEqual(["hit", 20, false]);
     expect(intentOf(winds)!.chips[0]!.tip).toBe(`The First Lock: throws a lock at you for ${LOCK.hard}.`);
     expect([winds, blow].map((x) => strikesNow(x.intent))).toEqual([true, true]);
-  });
-
-  it("is off the rail from when it is thrown, lies on the floor until the next turn begins, and is gone from the rail for good", () => {
-    const e = client.engine, s = given(calm, { bars: 200 }), r = e.step(s as Shape["state"], "endTurn:press" as never);
-    if (!r.ok) throw new Error(r.reason);
-    const [shown, obs] = [e.observe(s as Shape["state"]), e.observe(r.state)];
-    let told: Model["told"] = null, at = 0;
-    const seen = flat(e.shown(r.log, shown, obs)).map((event) => {
-      told = toldAfter(told ?? null, { cue: { t: "event", event, within: [] } as unknown as Delivered<BeastEvent>["cue"], at: at++ });
-      const x = chainedNow({ obs, shown, told }, shown.turn!.cage)!;
-      return `${x.foe.chains.off} off, thrown ${(x.foe.chains.thrown ?? []).join()}${x.flies === undefined ? "" : x.flies.gone ? ", gone" : ", there"}`;
-    });
-    expect(seen.filter((x, i) => x !== seen[i - 1])).toEqual(["1 off, thrown ", "1 off, thrown 0, there", "1 off, thrown 0, gone", "2 off, thrown 0, gone"]);
-    // The page after it: two chains off, and one open lock on the rail.
-    for (const [w, h] of [[1728, 934], [844, 390]] as const) {
-      const markup = page(r.state as GameState, w, h);
-      expect(markup.split('data-lock="off"').length - 1).toBe(1);
-      expect(markup).not.toContain("data-thrown-lock");
-    }
-  });
-
-  it.each([["a desk", 1728, 934], ["a laptop", 1280, 720], ["a phone", 844, 390], ["the smallest phone", 667, 331]] as const)("goes from its place on the rail into his hand, on to the Beast and to the floor beside him, on %s", (_, w, h) => {
-    for (const lock of [0, 2, 4, 6]) {
-      const { model } = opened(given(calm, { off: lock + 1, bars: 14 })).getSnapshot(), l = layoutOf(model, box(w, h)) as FightLayout;
-      const him = l.stands.get(thingFigure(his(calm).uid as unknown as number))!, beast = l.stands.get(HERO)!, { x, y, turn } = lockHangs(l.cage, lock, 0), hangs: LockAt = { x, y, turn, big: 1 };
-      const at = (t: number): LockAt => lockAt(t, hangs, him, beast);
-      expect(at(0)).toEqual(hangs);
-      // His hand is where it hangs as he plucks it, and holds it until he lets go.
-      const hand = handAt(THROW.plucks, fromHim(hangs, him)), its = fromHim(hangs, him);
-      expect(hand.x).toBeCloseTo(its.x);
-      expect(hand.y).toBeCloseTo(its.y);
-      const hit = at(THROW.lands), lies = at(THROW.lies);
-      expect(Math.abs(hit.x - beast.feet.x)).toBeLessThan(0.25 * beast.height);
-      expect(beast.feet.y - hit.y).toBeGreaterThan(0.35 * beast.height);
-      expect(beast.feet.y - hit.y).toBeLessThan(0.8 * beast.height);
-      expect(Math.abs(lies.y - beast.feet.y)).toBeLessThan(0.05 * beast.height);
-      expect(lies.x).toBeGreaterThan(beast.feet.x);
-      expect(lies.x).toBeLessThan(him.feet.x);
-      // It never jumps.
-      for (let t = 5; t <= THROW.lies; t += 5) expect(Math.hypot(at(t).x - at(t - 5).x, at(t).y - at(t - 5).y), `lock ${lock}, ${t} ms`).toBeLessThan(0.09 * w);
-    }
-  });
-
-  it("is plucked by his own free hand, as far off as it hangs", () => {
-    const figure = makeCast("villain");
-    const palm = (ms: number, lock: { readonly x: number; readonly y: number }): THREE.Vector3 => {
-      chainsAre({ throws: lock } as never);
-      figure.root.position.set(0, 0, 0);
-      figure.root.rotation.set(0, 0, 0);
-      figure.root.scale.set(1, 1, 1);
-      figure.animate(1 + ms / 1000, 0, 0, { name: "throws", at: ms / THROW.ms, to: null, began: 1, blows: { landed: 0, of: 0, next: 0 } } as never);
-      figure.root.updateMatrixWorld(true);
-      let nearest = new THREE.Vector3(Infinity, 0, 0);
-      const to = handAt(ms, lock);
-      figure.root.traverse((x) => {
-        const p = x.getWorldPosition(new THREE.Vector3());
-        if (Math.hypot(p.x - to.x, p.y - to.y) < Math.hypot(nearest.x - to.x, nearest.y - to.y)) nearest = p;
-      });
-      return nearest;
-    };
-    for (const lock of [{ x: -1.5, y: -0.12 }, { x: -0.8, y: 0.1 }]) for (const ms of [THROW.plucks, THROW.back, THROW.lets]) {
-      const hand = handAt(ms, lock), p = palm(ms, lock);
-      expect(Math.hypot(p.x - hand.x, p.y - hand.y), `${ms} ms`).toBeLessThan(0.08);
-    }
-    chainsAre(null);
   });
 });

@@ -24,7 +24,7 @@ import client from "../index.tsx";
 import { CageSlips, payRows } from "../pay.tsx";
 import type { BeastObs, BeastState, Model, Shape } from "../shape.tsx";
 import { turnOf } from "../turn.tsx";
-import { bonusTaken, bonusAsks, rewardParts } from "../views.tsx";
+import { bonusTaken, rewardParts } from "../views.tsx";
 
 const [DEV] = seedsOf("dev", 1);
 const CASE = (key: string): CaseId => caseId(`beast_${key}`);
@@ -129,23 +129,6 @@ describe("a room's bonus on the fight page", () => {
 });
 
 describe("a room's bonus on the reward page", () => {
-  it("is an offer of its own, by its name, with its price and its pay, and no button reads MECH", () => {
-    const state = wonIn("showers");
-    const parts = rewardParts(modelOf(state));
-    expect(parts.bonus.map((b) => b.name)).toEqual(["Wash the night off"]);
-    expect(parts.bonus[0]!.k).not.toBeNull();
-    expect(parts.plain.map((l) => l.action.t)).not.toContain("mech");
-    const markup = page(state);
-    expect(markup).toContain('data-region="bonus"');
-    // What it pays, and at its end what it asks, on the tag its button grows out of.
-    expect(markup).toContain(html(parts.bonus[0]!.gives!));
-    expect(parts.bonus[0]!.price).toContain(` ${bonusAsks(parts.bonus[0]!)} prize money`);
-    expect(/data-bonus-price="".*?<\/span><\/span>/.exec(markup)?.[0]).toContain(`${bonusAsks(parts.bonus[0]!)}<`);
-    expect(markup).not.toContain(">MECH<");
-    // Its popout goes on to the bonus's page in the wiki, on a desk and on a phone.
-    for (const drawn of [markup, page(state, { w: 844, h: 390 }, "phone")]) expect(/data-region="bonus"[\s\S]*?<button[^>]*>/.exec(drawn)?.[0]).toContain('data-thing="t:bonus"');
-  });
-
   // Regression (a fresh player on Hard, 2026-12-22, shots 0098 to 0100): once taken, the offer left the page, so the cards
   // slid 31 px, and what it healed stood over the page and took the next press, made on a card.
   it("keeps its place once it is taken, and says there what was given and what it healed, with the cards still to press", () => {

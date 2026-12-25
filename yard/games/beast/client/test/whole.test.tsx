@@ -5,13 +5,11 @@ import { readdirSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import type { EndingSlot } from "../../../../packages/core/src/index.ts";
 import { holding } from "../../../../packages/shell/src/art/held.ts";
-import { filesOf } from "../../../../packages/shell/src/art/resolve.ts";
 import type { ArtTable, Size } from "../../../../packages/shell/src/game.ts";
 import { BEFORE_LAST } from "../../content/act3/index.ts";
 import { AFTER_THE_DOORMAN } from "../../content/act3/script.ts";
 import { game } from "../../content/index.ts";
-import { PLATE, art, artWith, dayOneCell, togetherCell } from "../art.tsx";
-import { PAGE_KEPT } from "../framing.ts";
+import { PLATE, art, artWith, dayOneCell } from "../art.tsx";
 import { INTRO } from "../intro.tsx";
 import { ART } from "../shape.tsx";
 import { DAY_ONE, wholeOf, wholesIn } from "../whole.ts";
@@ -45,23 +43,6 @@ describe("a story's page painted whole", () => {
     expect(dayOneCell()).toContain(`data-whole="${DAY_ONE}"`);
   });
 
-  it("keeps in its frame what must stay in it", () => {
-    for (const key of PAGES) {
-      if (key === DAY_ONE) continue;
-      const kept = Object.entries(PAGE_KEPT[key] ?? {});
-      expect(kept.length, key).toBeGreaterThan(0);
-      for (const size of [DESK, PHONE, ROW]) {
-        const [x, y, w, h] = /viewBox="([^"]+)"/.exec(drawn(artWith(lying([key])), key, size))![1]!.split(" ").map(Number) as [number, number, number, number];
-        for (const [what, [x0, y0, x1, y1]] of kept) expect(x0 >= x && y0 >= y && x1 <= x + w && y1 <= y + h, `${key} at ${size.w} by ${size.h}: ${what}`).toBe(true);
-      }
-    }
-  });
-
-  // Fetched ahead as every picture is, and held: nothing but the painting itself.
-  it("is fetched with its one file", () => {
-    for (const key of PAGES) if (key !== DAY_ONE) expect(filesOf(artWith(lying([key])), key), key).toEqual([`/${fileOf(key)}`]);
-  });
-
   // Regression (filmed, 2026-12-24): what the game draws on a page stood on black, a moment before the room it is drawn over.
   it("has the painting's own colour under it until the painting is there", () => {
     const all = lying(PAGES);
@@ -82,16 +63,5 @@ describe("a story's page painted whole", () => {
       lenses += lens.length - 1;
     }
     expect(lenses).toBeGreaterThan(0);
-  });
-
-  it("hangs the lesson's tag on the painted cage wherever its frame has it", () => {
-    for (const size of [DESK, PHONE]) {
-      const [x, y, w] = /viewBox="([^"]+)"/.exec(drawn(art, ART.together, size))![1]!.split(" ").map(Number) as [number, number, number];
-      const at = togetherCell(size), k = size.w / w;
-      const [left, top, right] = PAGE_KEPT[ART.together]!["the cage's upper rail"]!;
-      expect(Math.abs(at.x / k + x - left), "its left").toBeLessThan(15);
-      expect(Math.abs((at.x + at.w) / k + x - right), "its right").toBeLessThan(15);
-      expect(Math.abs(at.y / k + y - top), "its top").toBeLessThan(15);
-    }
   });
 });

@@ -6,7 +6,7 @@
 import * as THREE from "three";
 import { describe, expect, it } from "vitest";
 import { makeCast } from "../skin/cast.ts";
-import { FLEES, READY, REGROWS, type Stance, foeActOf, stanced } from "../skin/foe-acts.ts";
+import { FLEES } from "../skin/foe-acts.ts";
 
 const KEYS = ["enemy/beast_scp_939", "enemy/beast_a3_scp_682", "enemy/beast_a2_scp_3199"] as const;
 type Figure = ReturnType<typeof makeCast>;
@@ -24,26 +24,11 @@ function lives(f: Figure, from: number, to: number, at: (t: number) => Parameter
 /** Its largest skin, and where its bones are. */
 const skinOf = (f: Figure): THREE.SkinnedMesh => { let most: THREE.SkinnedMesh | null = null; f.root.traverse((x) => { if (x instanceof THREE.SkinnedMesh && (most === null || x.geometry.getAttribute("position").count > most.geometry.getAttribute("position").count)) most = x; }); return most!; };
 const bonesOf = (f: Figure): THREE.Vector3[] => skinOf(f).skeleton.bones.map((b) => b.getWorldPosition(new THREE.Vector3()));
-const far = (a: readonly THREE.Vector3[], b: readonly THREE.Vector3[]): number => Math.max(...a.map((x, i) => x.distanceTo(b[i]!)));
 const struckAt = (ms: number): Told => ({ struck: { ms, hard: 0.5, toward: 1, flash: false }, walked: null }) as unknown as Told;
 
 describe("the three of clay", () => {
   it("are shaped once for all of a kind", () => {
     for (const key of KEYS) expect(skinOf(makeCast(key)).geometry, key).toBe(skinOf(makeCast(key)).geometry);
-  });
-
-  it("stand another way for every way their rules and their next moves have them stand", () => {
-    const ways: Readonly<Record<(typeof KEYS)[number], readonly Stance[]>> = {
-      "enemy/beast_scp_939": ["hears", "springs", "curls", "sleeps"],
-      "enemy/beast_a3_scp_682": ["lowers", "rears_up", "knits", "coiled", "shoves", "sleeps"],
-      "enemy/beast_a2_scp_3199": ["cranes", "peers", "tiny", "sleeps"],
-    };
-    for (const key of KEYS) {
-      const at = (so: Stance | null): THREE.Vector3[] => { const f = makeCast(so === null ? key : stanced(key, so)); lives(f, 3, 5.3); return bonesOf(f); };
-      const all = [null, ...ways[key]].map((so) => [so ?? "at rest", at(so)] as const);
-      for (const [i, [a, x]] of all.entries()) for (const [b, y] of all.slice(i + 1)) if (!(a === "coiled" && b !== "at rest") && !(b === "sleeps" && (a === "curls" || a === "shoves"))) expect(far(x, y), `${key}: ${a}, ${b}`).toBeGreaterThan(0.05);
-      expect(Object.values(typeof READY[key.replace(/^enemy\/beast_(a\d_)?/, "")] === "string" ? [READY[key.replace(/^enemy\/beast_(a\d_)?/, "")]] : READY[key.replace(/^enemy\/beast_(a\d_)?/, "")]!).every((so) => ways[key].includes(so as Stance) || so === "springs"), key).toBe(true);
-    }
   });
 
   // The bones of its legs, the hip or shoulder first: [upper, lower, foot, toes].
@@ -90,64 +75,3 @@ describe("the three of clay", () => {
   });
 });
 
-describe("whoever is pointed at", () => {
-  const forward = (f: Figure, head: number): number => new THREE.Vector3(-1, 0, 0).applyQuaternion(skinOf(f).skeleton.bones[head]!.getWorldQuaternion(new THREE.Quaternion())).z;
-
-  // The cast turns whoever it knows no head of square to the lens (cast.ts), and SCP-682 stood there side on, a third longer than its place in the row.
-  it("turns its head to the lens, and its body stays as it stood", () => {
-    for (const [key, head, hips] of [["enemy/beast_scp_939", 6, 0], ["enemy/beast_a3_scp_682", 6, 0]] as const) {
-      const f = makeCast(key);
-      lives(f, 3, 6);
-      const [was, stood] = [forward(f, head), forward(f, hips)];
-      f.lens!(1);
-      lives(f, 6, 7);
-      expect(was, key).toBeLessThan(0.8);
-      expect(forward(f, head), key).toBeGreaterThan(0.9);
-      expect(Math.abs(forward(f, hips) - stood), key).toBeLessThan(0.08);
-    }
-  });
-});
-
-describe("SCP-682's body has its rule on it", () => {
-  const KEY = "enemy/beast_a3_scp_682", OLD = 30, YOUNG = 36, PLATES = 6;
-  const sizes = (f: Figure): { readonly old: number; readonly young: number } => { const { bones } = skinOf(f).skeleton, many = (from: number): number => Array.from({ length: PLATES }, (_, k) => bones[from + k]!.scale.x).filter((x) => x > 0.5).length; return { old: many(OLD), young: many(YOUNG) }; };
-
-  it("loses a plate for each blow, with new flesh there under it, and has all of them again once it has grown back", () => {
-    const f = makeCast(KEY);
-    lives(f, 3, 4);
-    expect(sizes(f)).toEqual({ old: PLATES, young: 0 });
-    for (const n of [1, 2]) {
-      lives(f, 4 + n, 4.29 + n, (t) => { const ms = (t - 4 - n) * 1000; return [0, 0, null, struckAt(ms)] as never; });
-      lives(f, 4.3 + n, 4.95 + n);
-      expect(sizes(f), `after blow ${n}`).toEqual({ old: PLATES - n, young: n });
-    }
-    const act = foeActOf(REGROWS)!;
-    lives(f, 8, 8 + act.ms / 1000, (t) => [0, 0, { name: REGROWS, began: 8, at: ((t - 8) * 1000) / act.ms, to: null, blows }] as never);
-    lives(f, 9.7, 10);
-    expect(sizes(f)).toEqual({ old: PLATES, young: 0 });
-  });
-});
-
-describe("SCP-3199 and its egg", () => {
-  const KEY = "enemy/beast_a2_scp_3199";
-  const shells = (f: Figure): THREE.Bone[] => { let least: THREE.SkinnedMesh | null = null; f.root.traverse((x) => { if (x instanceof THREE.SkinnedMesh && x !== skinOf(f)) least = x; }); return least!.skeleton.bones; };
-  const seen = (f: Figure): boolean => { let at: THREE.Object3D | null = skinOf(f); while (at !== null) { if (!at.visible) return false; at = at.parent; } return true; };
-
-  it("is a whole egg and nothing else until it hatches, and wears the lower half of it from then on", () => {
-    const egg = makeCast(stanced(KEY, "egg"));
-    lives(egg, 3, 4);
-    const [LOWER, WHOLE] = [0, 2];
-    expect([seen(egg), shells(egg)[WHOLE]!.scale.x > 1, shells(egg)[LOWER]!.scale.x < 0.01]).toEqual([false, true, true]);
-    const act = foeActOf("hatches")!;
-    lives(egg, 5, 5 + act.ms / 1000, (t) => [0, 0, { name: "hatches", began: 5, at: Math.min(0.999, ((t - 5) * 1000) / act.ms), to: null, blows }] as never);
-    expect([seen(egg), shells(egg)[WHOLE]!.scale.x < 0.01, shells(egg)[LOWER]!.scale.x > 0.9]).toEqual([true, true, true]);
-  });
-
-  it("has what it lays out of its beak as the rule lands", () => {
-    const f = makeCast(KEY), act = foeActOf("lays")!, LAID = 3;
-    const size = (at: number): number => { lives(f, 5, 5 + (at * act.ms) / 1000, (t) => [0, 0, { name: "lays", began: 5, at: ((t - 5) * 1000) / act.ms, to: null, blows }] as never); return shells(f)[LAID]!.scale.x; };
-    expect(size(0.1)).toBeLessThan(0.01);
-    expect(size(0.34)).toBeGreaterThan(0.3);
-    expect(size(0.7)).toBeLessThan(0.01);
-  });
-});

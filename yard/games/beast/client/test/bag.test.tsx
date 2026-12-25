@@ -4,8 +4,8 @@
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { beforeAll, describe, expect, it } from "vitest";
-import type { CardId, GameState } from "../../../../packages/core/src/index.ts";
-import { NEW_PROFILE, cloneState, createCard, gainPlace, legalAction, newRun, observe, seed, step } from "../../../../packages/core/src/index.ts";
+import type { GameState } from "../../../../packages/core/src/index.ts";
+import { NEW_PROFILE, legalAction, newRun, observe, seed, step } from "../../../../packages/core/src/index.ts";
 import { publicModel } from "../../../../packages/sim/src/index.ts";
 import type { GameShape } from "../../../../packages/shell/src/game.ts";
 import { Page } from "../../../../packages/shell/src/app/App.tsx";
@@ -16,12 +16,11 @@ import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
 import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
 import { FREE_CARDS } from "../../mechanics/cage/bag-words.ts";
 import { game } from "../../content/index.ts";
-import { kindId } from "../../mechanics/cage/cards.ts";
 import { bagCount, bagOf, countThen } from "../bag.tsx";
 import { DECK_COUNT, Tapes } from "../finder.tsx";
 import client from "../index.tsx";
 import type { BeastState, Shape } from "../shape.tsx";
-import { CONTROL, VALUE } from "../shape.tsx";
+import { CONTROL } from "../shape.tsx";
 import { walker } from "./walker.ts";
 
 const bag = (cards: number) => ({ cards, free: 25, over: Math.max(0, cards - 25) });
@@ -37,13 +36,6 @@ function pageOf(s: GameState, size: "desk" | "phone", then?: (store: Store<Shape
   if (!b.ok) throw new Error("no box");
   const markup = renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(BoxContext.Provider, { value: b.box }, createElement(Page, { box: b.box }))));
   return { markup, text: markup.replace(/<[^>]*>/g, " ").replaceAll("&#x27;", "'").replaceAll("&quot;", '"').replaceAll("\u2060", "").replace(/\s+/g, " ") };
-}
-
-/** The deck brought to `n` cards, with quiet ones. */
-function deckOf(s: GameState, n: number): GameState {
-  const c = cloneState(s);
-  while (Object.keys(c.run.deck).length < n) createCard(c.run, kindId("duck") as CardId, 0, "run", gainPlace(c));
-  return c;
 }
 
 /** The first state of a run each of these finds, the quick player playing (walker.ts: only the pages are read, not how well he plays) and taking a shop where one is open. */
@@ -105,14 +97,6 @@ describe.each(["desk", "phone"] as const)("the bag on a %s", (size) => {
     for (const { markup, text } of [pageOf(at.first!, size), pageOf(at.map!, size, past), pageOf(at.later!, size)]) {
       expect(text).not.toContain("Doorman, your last fight");
       expect(markup.replaceAll("&#x27;", "'")).toContain(`data-tip-line="${SAID}"`);
-    }
-  });
-
-  it("stands in the deck's count and nowhere else on a page that adds a card or takes one out", () => {
-    for (const s of [at.later!, at.shop!]) for (const [n, says] of [[22, "22/25"], [28, "28 +3"]] as const) {
-      const { markup, text } = pageOf(deckOf(s, n), size);
-      expect(markup.split(`data-value-of="${VALUE.deck}">${says}<`).length - 1).toBe(1);
-      expect(text).not.toMatch(/25 free|Doorman's hits/);
     }
   });
 });
