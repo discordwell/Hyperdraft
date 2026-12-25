@@ -67,6 +67,11 @@ test("whoever has been moved by a key does what he shows from where he is then, 
   const night = to({ ...landing([7, 7], [["night", 1, LOTS], ["widow", 7, LOTS]]), hold: [60, 60] }, "night", MID);
   expect(act(night, "end").who.find((w) => w.id === "night")!.place).toBe(MID);
 });
+test("with AND AGAIN whoever slides after somebody has slid counts for more, whatever made the first one slide", () => {
+  const f: Fight = { ...landing([7, 7], [["sitter", 1, LOTS], ["aunt", 7, LOTS]], ["again", "shove"]), breath: [9, 9], shut: [true, true] };
+  const loses = (g: Fight): number => LOTS - want(act(act(g, "play:c2@w1"), "lift:1=5"), "aunt");
+  expect(loses(act(f, "play:c1"))).toBeGreaterThan(loses(f));
+});
 test("the Goldfish Bowl pays for a turn without a throw, and not for one after which a key took the end up again", () => {
   const f = landing([7, 7], [["sitter", 4, LOTS]], ["heave"]), with_ = { ...f, rules: { ...f.rules, bowl: 4 } }, arms = (g: Fight): number => act({ ...g, h: [7, 7] }, "end").arms[0];
   expect(arms(with_)).toBeGreaterThan(arms(act(with_, "lift:1=3")));

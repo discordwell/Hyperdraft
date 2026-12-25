@@ -1,7 +1,7 @@
 // What this game promises, asked of fights of every kind played by chance (played.ts): one test for all keys, people and floors.
 
 import { expect, test } from "vitest";
-import { type Fight, PLACES, type Shown, add, loadOf, onIt, people, plan, slope, turnOver } from "../fight/beam.ts";
+import { type Fight, MID, PLACES, type Shown, add, loadOf, onIt, people, plan, slope, turnOver } from "../fight/beam.ts";
 import { door } from "../fight/door.ts";
 import { KINDS } from "../fight/foes.ts";
 import { meansOf } from "../fight/means.ts";
@@ -11,7 +11,7 @@ import { played } from "./played.ts";
 
 const frozen = <T>(x: T): T => (typeof x === "object" && x !== null && !Object.isFrozen(x) && Object.values(Object.freeze(x)).forEach(frozen), x);
 const saved = (f: Fight): Fight => JSON.parse(JSON.stringify(f)) as Fight;
-const stands = (f: Fight) => ({ h: f.h, reach: f.reach, down: f.down, waits: f.waits, who: f.who.map(({ uid, id, place, side, want, weight, hung }) => ({ uid, id, place, side, want, weight, hung: hung === true })) });
+const stands = (f: Fight) => ({ h: f.h, reach: f.reach, down: f.down, waits: f.waits, cage: f.cage, lift: f.lift, who: f.who.map(({ uid, id, place, side, want, weight, hung }) => ({ uid, id, place, side, want, weight, hung: hung === true })) });
 
 test("a step leaves the fight it was given as it was, and a fight that was saved goes on the same", () => {
   for (const { says, f, keys, next } of played(6)) {
@@ -47,7 +47,7 @@ test("every moment lasts for a time", () => {
 });
 
 test("the squares beside each one's sign are the weight that comes as the turn ends", () => {
-  for (const id of Object.keys(KINDS).filter((k) => KINDS[k]!.thing !== true && KINDS[k]!.way !== "lift")) for (const place of [-1, 1]) for (let n = 1; n < 6; n++) {
+  for (const id of Object.keys(KINDS).filter((k) => KINDS[k]!.thing !== true && KINDS[k]!.way !== "lift")) for (const place of [-1, 1, MID]) for (let n = 1; n < 6; n++) {
     // Somebody else is there, on the floor at the other end, so that those who stay on the floor do.
     const f = landing([7, 7], []), w = add(f, id, 0), other = add(f, "aunt", 1), log: Shown[] = [];
     Object.assign(w, { place, n });

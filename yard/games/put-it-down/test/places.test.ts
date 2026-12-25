@@ -2,6 +2,7 @@
 
 import { expect, test } from "vitest";
 import type { RunState } from "../../../packages/run/src/index.ts";
+import { engine } from "../client/engine.ts";
 import { EVENTS } from "../content/events.ts";
 import { type Mine, book, game } from "../content/index.ts";
 import type { Fight } from "../fight/beam.ts";
@@ -21,9 +22,16 @@ test("with no time left to put it down where nobody is home they still stand sti
   expect(keys(home(100, 5))).not.toContain("rest:breath");
 });
 
+// Minutes that were spent at an open door or where nobody is home made nobody late, though the words said that they do (12-24).
+test("the last minute of the morning spent between the fights makes them as late as one spent in a fight", () => {
+  expect([20, 21].map((gold) => after(home(gold, 5), "rest:down", "leave").own.late)).toEqual([true, false]);
+});
+
 // A stranger won the hardest floor and was handed the one thing that did nothing for his deck (12-24).
 test("a hard floor lays out more than one thing for the lid, and one of them or none is taken up, before the keys", () => {
   const start = rules.newRun({ seed: 1, difficulty: "hard" }), group = Object.keys(GROUPS).find((id) => GROUPS[id]!.rank === "hard")!;
+  // The map says so before one goes there.
+  expect(engine.observe(engine.newRun({ seed: 1, difficulty: "hard", variant: null }, engine.profiles.fresh)).chart.stops.flatMap((x) => (x.kind === "hard" ? [x.pays?.artifact] : [])).every((x) => x === true)).toBe(true);
   const f: Fight = door.start({ seed: 1, act: 1, rank: "hard", group, foes: GROUPS[group]!.foes, deck: start.deck, artifacts: [], health: 16, healthMax: 16, rules: { mends: 0, price: 1, rest: 1, foeHits: 1, ...book.numbers.rules } as never });
   // The last of them wants nothing more, and goes as the turn ends.
   const last: Fight = { ...f, waits: [], who: f.who.slice(0, 1).map((w) => ({ ...w, place: 4, want: 1 })), stay: { ...f.stay, tune: 5 }, arms: [30, 30] };

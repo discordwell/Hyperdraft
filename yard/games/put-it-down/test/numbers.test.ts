@@ -19,9 +19,10 @@ test("up to four on the lid, wherever they sit and however it hangs: nobody's wo
     for (const [i, b] of boxes.entries()) if (b[1] < MOST - 1 || boxes.some((o, k) => k > i && over(b, o))) bad.push(`${n}: ${i}`);
   }
   expect(bad).toEqual([]);
-  const sign: Box = [1190, 96, 1384, 190], beside = [["lunch", 1200, 200], ["boy", 1250, 260], ["widow", 1290, 190]].map(([uid, x, head]) => ({ uid, x, head, w: 70, h: 56, from: 1170, to: 1384, ends: true }) as Says), out = talks(beside, MOST, 1, [sign]);
-  const boxes = beside.map((w) => boxOf(w, out.get(w.uid)!, MOST));
-  for (const [i, b] of boxes.entries()) expect([b[0] >= 1140, b[2] <= 1385, over(b, sign), boxes.some((o, k) => k > i && over(b, o))]).toEqual([true, true, false, false]);
+  for (const [sign, them, wide] of [[[1190, 96, 1384, 190], [["lunch", 1200, 200], ["boy", 1250, 260], ["widow", 1290, 190]], 70], [[1210, 96, 1420, 190], [["aunt", 1310, 250]], 130]] as const) {
+    const [least] = sign, all = them.map(([uid, x, head]) => ({ uid, x, head, w: wide, h: 56, from: least - 20, to: 1384, ends: true }) as Says), out = talks(all, MOST, 1, [sign]), boxes = all.map((w) => boxOf(w, out.get(w.uid)!, MOST));
+    for (const [i, b] of boxes.entries()) expect([b[0] >= least - 50, b[2] <= 1385, over(b, sign), boxes.some((o, k) => k > i && over(b, o))]).toEqual([true, true, false, false]);
+  }
 });
 
 test("numbers that fall off several at once lie neither on each other nor on what stands there already, at the page's edge either", () => {

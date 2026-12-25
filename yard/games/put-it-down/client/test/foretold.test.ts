@@ -1,11 +1,12 @@
 // What the page says before a key or an end is let go, and over everybody's head, is what then comes: in fights of every kind, played by chance.
 
 import { expect, test } from "vitest";
-import { type Fight, type Shown, isThing, people, slope } from "../../fight/beam.ts";
+import { type Fight, type Shown, isThing, lit, people, slope } from "../../fight/beam.ts";
 import { type How, tried } from "../../fight/board.tsx";
-import { door } from "../../fight/door.ts";
+import { door, nowOf } from "../../fight/door.ts";
 import { slidesAt } from "../../fight/means.ts";
 import { outcomesOf } from "../../fight/outcomes.ts";
+import { act, landing } from "../../test/landing.ts";
 import { played } from "../../test/played.ts";
 
 const wants = (f: Fight, uid: string): number => f.who.find((w) => w.uid === uid)?.want ?? 0;
@@ -26,10 +27,21 @@ test("the number over each head while a key or an end is held is what he wants o
 });
 
 test("what a rung says of a pull to it is what comes, before anything is held", () => {
-  for (const { says, f } of played(2)) for (const [rung, { off, home, fills }] of outcomesOf(f).at) {
-    const then = door.step(f, door.read(f, `lift:${rung}`)!).state, left = people(f).map((w) => wants(then, w.uid));
-    if (fills === undefined) expect([rung, off, home], says).toEqual([rung, people(f).reduce((n, w) => n + w.want, 0) - left.reduce((a, b) => a + b, 0), left.filter((n) => n === 0).length]);
+  for (const { says, f, keys } of played(2)) {
+    const { at } = outcomesOf(f);
+    for (const key of keys.filter((k) => k.startsWith("lift:"))) {
+      const then = door.step(f, door.read(f, key)!).state, left = people(f).map((w) => wants(then, w.uid)), said = at.get(key.slice(5)), off = people(f).reduce((n, w) => n + w.want, 0) - left.reduce((a, b) => a + b, 0);
+      if (f.lift === null) expect([key, said?.off ?? 0, said?.home ?? 0], says).toEqual([key, off, left.filter((n) => n === 0).length]);
+      // By the lift a rung says how full it is then. One that sent home whom the lift needs stood there bare (12-24).
+      else if (f.lift.here && then.lift?.gone === f.lift.gone) expect([key, said?.fills?.[0] ?? lit(f), said !== undefined || off === 0 || key.startsWith("lift:0")], says).toEqual([key, lit(then), true]);
+    }
   }
+});
+
+// SHOVE said 3 places of 4 and took 76 with TO AND FRO (a stranger, 12-24).
+test("the number on a key is what it takes, whatever was played before it", () => {
+  const f = act({ ...landing([7, 7], [["sitter", 1, 400]], ["rock", "again", "shove"]), breath: [9, 9] }, "play:c1");
+  expect(nowOf(f, "c3")!.n).toBe(400 - wants(act(f, "play:c3@w1"), "w1"));
 });
 
 test("whoever slides in a pull is one whose sign says that he does at that slope", () => {

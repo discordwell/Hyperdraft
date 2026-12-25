@@ -5,7 +5,7 @@ import { forgetComing, hasLanded } from "../../../../packages/shell/src/art/comi
 import { TABLE } from "../../../../packages/shell/src/ui/hand/plays.ts";
 import { type Fight, type Shown, people } from "../../fight/beam.ts";
 import { type Hit, signsOf } from "../../fight/blows.tsx";
-import { Board, cratesOver, endsOf, goldAt, tried } from "../../fight/board.tsx";
+import { Board, cratesOver, endsOf, goldAt, placesOf, tried } from "../../fight/board.tsx";
 import { door } from "../../fight/door.ts";
 import { TAKES, TRIPS } from "../../fight/foes.ts";
 import { layIn, yOf } from "../../fight/moves.ts";
@@ -14,8 +14,10 @@ import { type Says, boxOf, talks } from "../../fight/talks.ts";
 import { passes } from "../../fight/times.ts";
 import { landing } from "../../test/landing.ts";
 import { NEXT } from "../art.tsx";
-import { FightPage } from "../fight.tsx";
-import { phoneFight } from "../phone.ts";
+import { type PageEvent, engine } from "../engine.ts";
+import { FightPage, standsOn } from "../fight.tsx";
+import { lesson } from "../lesson.ts";
+import { TAP, onPage, phoneFight } from "../phone.ts";
 import { RUN, drawn } from "./drawn.tsx";
 
 const DESK = { w: 1440, h: 800 }, PHONE = { w: 844, h: 390 };
@@ -58,7 +60,7 @@ test("a pull goes through while an explanation is open", () => {
 // BRIEF 5.148, 12-24: "we should show highlights of the acceptable positions".
 test("every place that takes a key is marked where it is: whoever takes it, the whole lid, and either end", () => {
   const f = landing([7, 3], [["sitter", 1, 100], ["keeper", 6, 100]], ["shove", "toolbox", "wax"]), r = { x: 16, y: 60, w: 1408, h: 450 }, l = layIn(r), [his, hers] = f.who.map((w) => goldAt(f, r, `who-${w.uid}`, [])[0]!);
-  expect([his!.x < hers!.x, his!.y < hers!.y, goldAt(f, r, TABLE, [])[0]!.w > l.x[1] - l.x[0]]).toEqual([true, true, true]);
+  expect([his!.x < hers!.x, his!.y < hers!.y, goldAt(f, r, TABLE, [])[0]!.w > l.x[1] - l.x[0], goldAt(f, r, "end-0", [])[0]!.x < goldAt(f, r, "end-1", [])[0]!.x]).toEqual([true, true, true, true]);
 });
 // On a phone the key lay over her end and went home, for the finger was over the box round it; and a tap on the bare wall under the piano put the crate on at his end, unasked (12-24).
 test("a key that asks for an end goes to the half its middle is on, however high it is let go, and one that was only pressed not to the bare wall", () => {
@@ -90,4 +92,18 @@ test("a number stands before every body and beside a crate, and who hits whom is
 
   const hit = (uid: string, x: number, by: readonly string[]): Hit => ({ uid, id: "boy", by, x, y: 200, floor: true }), signs = signsOf([hit("x", 300, ["a"]), hit("y", 340, ["a", "b"]), hit("z", 380, ["a", "b", "c"])], 1.4, [0, 900]);
   for (const [i, a] of signs.entries()) for (const b of signs.slice(i + 1)) expect(Math.abs(a.x - b.x) >= ((a.wide + b.wide) / 2) * 1.4 || Math.abs(a.y - b.y) >= 40 * 1.4).toBe(true);
+});
+
+// The piano, just set down, was in their hands again and hung aslant while the answer was read (12-24).
+test("once all have gone home it stays on the floor until the next step of the lesson is laid, or the last one is taken back", () => {
+  const [one, two] = lesson.steps(), r = engine.step(lesson.run(one!.state), "f:lift:1=2" as never), moments = (r.ok ? r.log : []).flatMap((e) => ((x) => (x.e === "moment" ? [x.shown] : []))(e as PageEvent)), last = moments.at(-1)!, next = engine.present(lesson.run(two!.state)).moment;
+  expect(r.ok && standsOn(engine.present(r.state).moment, last, true)).toBe(last);
+  expect([standsOn(next, last, true), standsOn(moments[0]!, last, true)]).toEqual([next, moments[0]]);
+});
+
+test("whoever a key can be let go on, sitting side by side or three of them on the floor at one end, and small things of the landing", () => {
+  const all = placesOf(landing([7, 7], [["night", -1, 100], ["keeper", -1, 100], ["aunt", -1, 100], ["sitter", 6, 100], ["widow", 7, 100]]), { x: 0, y: 0, w: 1400, h: 450 }).map((p) => p.rect).sort((a, b) => a.x - b.x);
+  expect([all.length, all.every((a, i) => a.w > 20 && (i === 0 || a.x >= all[i - 1]!.x + all[i - 1]!.w - 0.01))]).toEqual([5, true]);
+  const small = onPage({ x: 100, y: 100, w: 40, h: 20 }, 0.5);
+  expect(Math.min(small.w, small.h)).toBeGreaterThanOrEqual(TAP);
 });
