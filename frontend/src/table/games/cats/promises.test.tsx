@@ -10,10 +10,10 @@ import cats from './index';
 import { CROWD, layoutOf, type Area } from './layout';
 import { comesTrue, type Fared } from './Marks';
 import { tellOf, turningOf, type Round } from './rounds';
-import { PlaceSign } from './Signs';
+import { PlaceSign, Rivals, Score } from './Signs';
 import { Stander, useSpots } from './Stage';
 import { Story } from './Story';
-import type { CatCard, CatsBoard, House, Trick, Who } from './types';
+import type { CatCard, CatsBoard, House, PlaceName, Trick, Who } from './types';
 
 vi.mock('./bake', async (real) => ({ ...(await real<object>()), bake: () => Promise.resolve() }));
 vi.mock('./Drawn', async (real) => ({ ...(await real<object>()), Cat: () => null, Drawing: () => null }));
@@ -85,8 +85,8 @@ it('what is carried has the number of each place in it where they differ, and on
 it('a ticket over a cat you lead goes from what is sure to the best that may come', () => {
   const ends = (you: Span, foe: Span) => ({ you: { points: you, better: [0, 0, 0] }, foe: { points: foe, better: [0, 0, 0] } }) as NonNullable<Bet['won']>;
   const told = (won: Bet['won'], lost: Bet['lost'], you: number, foe: number) => {
-    const answered: Answered = { you: { points: you, better: 0 }, foe: { points: foe, better: 0 } }, bet = { rivals: [], won, lost, asks: [], answered };
-    [holds, board] = [{ source: 'bun', picked: [] }, boardOf({ phase: 'answer', leader: 'foe', trick: { covered: false, place: 'bowl' }, bets: { bun: { couch: bet, sunbeam: bet, bowl: bet } } })];
+    const answered: Answered = { you: { points: you, better: 0 }, foe: { points: foe, better: 0 } }, bet = { rivals: [], won, lost, asks: [], answered }, none = { ...bet, won: ends([0, 0, 0], [0, 0, 0]), lost: null, answered: { you: { points: 0, better: 0 }, foe: { points: 0, better: 0 } } };
+    [holds, board] = [{ source: 'bun', picked: [] }, boardOf({ phase: 'answer', leader: 'foe', trick: { covered: false, place: 'bowl' }, bets: { bun: { couch: none, sunbeam: none, bowl: bet } } })];
     const { container, unmount } = render(<>{(['you', 'foe'] as const).map((who) => <PlaceSign key={who} who={who} house={{ sick: false, holds: 4, points: { bowl: 0 }, counts: { bowl: 0 } } as House} place="bowl" size={40} over="bowl" />)}</>);
     const all = [...container.querySelectorAll<HTMLElement>('.cats-ticket')].map((t) => `${t.dataset.way} ${t.getAttribute('aria-label')}`);
     unmount();
@@ -94,6 +94,21 @@ it('a ticket over a cat you lead goes from what is sure to the best that may com
   };
   expect(told(ends([0, 2, 24], [0, 0, 0]), ends([0, 0, 0], [0, 6, 9]), 2, 5)).toEqual(['good +2 to 24', 'bad 0 to +5']);
   expect(told(ends([3, 3, 3], [5, 5, 5]), null, 3, 5)).toEqual(['good +3', 'bad +5']);
+});
+
+// 23: where it hangs on who wins, your ticket said only what your win brings, and nothing of what comes if they win.
+it('where it hangs on who wins, a ticket says what comes of either end', () => {
+  const end = (you: Span, foe: Span) => ({ you: { points: you, better: [0, 0, 0] }, foe: { points: foe, better: [0, 0, 0] } });
+  [holds, board] = [{ source: 'bun', picked: [] }, boardOf({ phase: 'answer', leader: 'foe', trick: { covered: false, place: 'bowl' }, bets: { bun: { rivals: [], won: end([3, 3, 3], [0, 0, 0]), lost: end([-3, 0, 0], [6, 9, 10]), asks: [] } } })];
+  const { container } = render(<>{(['you', 'foe'] as const).map((who) => <Score key={who} who={who} house={{ score: 6, points: { more: 0 } } as House} size={40} over="bowl" />)}</>);
+  expect([...container.querySelectorAll<HTMLElement>('.cats-ticket')].map((t) => [t.dataset.way, t.querySelector('b')!.querySelector('svg')!.getAttribute('aria-label')])).toEqual([['good', '+3'], ['bad', '-3'], ['bad', '+6']]);
+});
+
+// R, 24 (ADDENDUM-55): the sign by the window counted the cats that beat yours, and is read as those that yours beats.
+it('the sign by the window counts the cats of theirs that yours beats', () => {
+  board = boardOf({});
+  const says = (...beaten: (boolean | null)[]) => { const { container, unmount } = render(<Rivals rivals={beaten.map((b, i) => [`cat${i}`, 3, b])} box={{ x: 0, y: 0, w: 200, h: 100 }} blanket={false} held />), said = container.querySelector('b')!.getAttribute('aria-label'); unmount(); return said; };
+  expect([says(false, false, true), says(true, null, false), says(true, true, true)]).toEqual(['beats 2/3', 'beats 1-2/3', 'beats 0/3']); // `b`: it beats yours
 });
 
 // R, 23 (ADDENDUM-55): a sign must not say the wrong thing. Beside a fight the signs that come true are lit, and none before it is known; the couches of a cat
@@ -144,7 +159,7 @@ it('names the round that decided the match', () => {
   expect([named(0, 2, 0, -3, -11, -17, -17, -17, -20, -29), named(2, 0, 4, 3, 1, 5, 7, 9, -1, -2), named(-8, -6, 1, 3, 0, 2, -4, -6, -7, -9), named(4, 0, 2, 0, 1, 0, 2, 3, 1, 0)]).toEqual([5, 9, 7, null]);
 });
 
-const NAMES = { carnage: 'Maximum Carnage', landlord: 'The Landlord', mayhem: 'Princess Mayhem', mittens: 'Mittens', doctor: 'Doctor Naptime' } as Record<string, string>;
+const NAMES = { carnage: 'Maximum Carnage', landlord: 'The Landlord', mayhem: 'Princess Mayhem', mittens: 'Mittens', doctor: 'Doctor Naptime', kevin: 'Loud Kevin', hairball: 'Hairball', cinnamon: 'Cinnamon Bun', inkblot: 'Madam Inkblot', whiskers: 'Mister Whiskers', bartholomew: 'Bartholomew' } as Record<string, string>;
 const card = (id: string) => (NAMES[id] ? ({ key: id, name: NAMES[id] } as CatCard) : undefined);
 const at = (more: object): House => ({ ...empty, counts: { couch: 0, sunbeam: 0, bowl: 0 }, points: { couch: 0, sunbeam: 0, bowl: 0, more: 0 }, sun_each: 2, bowl_each: 3, ...more }) as unknown as House;
 
@@ -162,6 +177,46 @@ const story = (rounds: { foe: number; lead: string; answer: string; beats?: obje
   beats: 'lead' in r ? [{ kind: 'fight', winner: 'foe', lead: r.lead, answer: r.answer, place: 'couch', without: r.without ?? { cats: {}, sick: {}, won: 0 } }, ...(r.beats ?? [])] : [],
 })) as unknown as Step<CatsBoard>[];
 const heads = (root: Element) => [...root.querySelectorAll<HTMLElement>('.cats-story-rounds button')].map((b) => b.querySelector('.cats-story-cat')!.getAttribute('data-look'));
+
+type Home = Partial<Record<PlaceName, string[]>> & { score?: number; sick?: boolean };
+/** What the last page says of a match of one round: `lead` won it or did not, in one step or more; `without` as the server says it. */
+const told = (place: PlaceName, winner: Who, [best, other]: [string, string], was: [you: Home, foe: Home], ...steps: { is: [you: Home, foe: Home]; without?: object; beats?: object[] }[]) => {
+  const house = (h: Home) => ({ ...at({ ...h, counts: Object.fromEntries((['couch', 'sunbeam', 'bowl'] as const).map((p) => [p, h[p]?.length ?? 0])) }), ...h });
+  const stood = [was, ...steps.map((s) => s.is)].map(([you, foe], n) => ({ turn: n === steps.length ? 2 : 1, rounds: 1, you: house(you), foe: house(foe), trick: { by: 'foe' }, cards: Object.fromEntries(Object.keys(NAMES).map((id) => [id, card(id)])) }));
+  const fight = { kind: 'fight', winner, place, ...(winner === 'foe' ? { lead: best, answer: other } : { lead: other, answer: best }) };
+  const { container, unmount } = render(<Story onRound={() => {}} steps={stood.map((b, n) => ({ n, undoes: null, board: b, beats: n ? [{ ...(n === 1 ? fight : { kind: 'more' }), without: { cats: {}, sick: {}, ...steps[n - 1].without } }, ...(steps[n - 1].beats ?? [])] : [] })) as unknown as Step<CatsBoard>[]} />);
+  const line = container.querySelector('.cats-story-line')!.textContent;
+  unmount();
+  return line;
+};
+const goes = (sent_by: string, side: Who, place: PlaceName, to_side: Who, to_place: PlaceName) => ['a', 'b', 'c'].map((cat) => ({ kind: 'moves', cat, sent_by, does: 'sends', side, place, to_side, to_place }));
+
+// 24, critic-12a: the line of a round names the cat that made it go so, in whose house and at which place, and whose way it went.
+it('the line of a round says who did it, in whose house, and whose way it went', () => {
+  const three = ['a', 'b', 'c'];
+  // who had others go: from where to where
+  expect(told('bowl', 'foe', ['carnage', 'doctor'], [{}, { bowl: three }], { is: [{}, { score: 9, sunbeam: three }], without: { cats: { doctor: 0 } }, beats: goes('doctor', 'foe', 'bowl', 'foe', 'sunbeam') })).toMatch(/Doctor Naptime .*their bowl .*their sunbeam.* 9 points their way/);
+  // who does it by lying there, the loser too, and for whom
+  expect(told('couch', 'you', ['carnage', 'mittens'], [{}, { sunbeam: ['landlord'] }], { is: [{ couch: three }, { sunbeam: ['landlord'], score: 3 }], without: { cats: { landlord: 0 } } })).toMatch(/Maximum Carnage beat Mittens.*The Landlord .*them .*your couch.* their way/);
+  expect(told('bowl', 'you', ['carnage', 'cinnamon'], [{}, {}], { is: [{ bowl: ['carnage'], score: 3 }, { bowl: ['cinnamon'], score: 5 }], without: { cats: { cinnamon: 2 } } })).toMatch(/Maximum Carnage beat Cinnamon Bun, who .*their bowl.* their way/);
+  expect(told('couch', 'foe', ['mayhem', 'mittens'], [{}, {}], { is: [{}, { score: 3 }], without: { cats: { mayhem: 0 } }, beats: [{ kind: 'points', cat: 'mayhem', side: 'foe', points: 3 }] })).toMatch(/Princess Mayhem .*them 3 points/);
+  // whom he brought, and the place that was picked
+  expect(told('couch', 'foe', ['bartholomew', 'mittens'], [{}, {}], { is: [{}, { score: 4 }], without: { cats: { bartholomew: 0 } }, beats: [{ kind: 'visits', cat: 'kevin', side: 'foe' }] })).toMatch(/Bartholomew .*Loud Kevin/);
+  expect(told('couch', 'foe', ['whiskers', 'mittens'], [{}, {}], { is: [{}, { score: 4 }], without: { cats: { whiskers: 0 } }, beats: [{ kind: 'picks', place: 'sunbeam' }] })).toMatch(/they .*sunbeam/);
+  // half of it or more: beside who won, for the winner and against him
+  expect(told('bowl', 'foe', ['carnage', 'landlord'], [{}, {}], { is: [{}, { bowl: ['carnage', 'landlord'], score: 13 }], without: { cats: { landlord: -6 } } })).toMatch(/Maximum Carnage beat The Landlord, who .*them/);
+  expect(told('couch', 'you', ['carnage', 'mittens'], [{}, { sunbeam: ['landlord'] }], { is: [{ couch: three }, { sunbeam: ['landlord'], score: 3 }], without: { cats: { landlord: -1 } } })).toMatch(/The Landlord/);
+  // nobody but who won: where they lie; and who went home though he lost
+  expect(told('bowl', 'foe', ['carnage', 'mittens'], [{}, {}], { is: [{}, { bowl: ['carnage', 'mittens'], score: 6 }] })).toMatch(/Maximum Carnage beat Mittens.*their bowl.* their way/);
+  expect(told('sunbeam', 'you', ['carnage', 'mittens'], [{}, {}], { is: [{ sunbeam: ['carnage'] }, { sunbeam: ['mittens'], score: 2 }] })).toMatch(/but Mittens .*their sunbeam/);
+  // a bowl that has not enough: whose, who made it so, or that it was so before; and one that is well again
+  const full = { bowl: [...three, 'x'] }, ill = { bowl: [...three, 'x', 'hairball'], score: -5, sick: true };
+  expect(told('bowl', 'foe', ['carnage', 'hairball'], [full, {}], { is: [ill, {}], without: { sick: { you: 3 } }, beats: [{ kind: 'fills', cat: 'hairball', side: 'you' }] })).toMatch(/Hairball .*your bowl.* sick.* 5 points their way/);
+  expect(told('couch', 'foe', ['carnage', 'mittens'], [{ ...ill, score: 0 }, {}], { is: [ill, {}], without: { sick: { you: 3 } } })).toMatch(/: everybody .*your bowl is sick/);
+  expect(told('couch', 'foe', ['carnage', 'mittens'], [{ ...ill, score: 0 }, {}], { is: [{ score: 12 }, {}], without: { sick: { you: -1 } } })).toMatch(/nobody .*your bowl.* sick.* your way/);
+  // the winner had something more to choose: both together
+  expect(told('couch', 'you', ['inkblot', 'landlord'], [{}, { bowl: ['landlord'] }], { is: [{ score: 2 }, { bowl: ['landlord'] }], without: { cats: { landlord: -9 } } }, { is: [{ score: 6 }, { bowl: ['landlord'] }] })).toMatch(/The Landlord, who .* 6 points your way/);
+});
 
 // 24: the Doctor sent ten cats away, and another cat looked down on it; and Princess Mayhem traded a couch of three away in round 2 and Mittens ran off in round
 // 6, and the page that said who had won showed neither.

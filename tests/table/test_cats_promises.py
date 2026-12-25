@@ -9,7 +9,7 @@ import pytest
 
 from src.ai.cat_house import bets
 from src.ai.cat_house.bets import bet
-from src.ai.cat_house.port import PORT, action, cat_id, heard
+from src.ai.cat_house.port import PORT, action, cat_id, covered, heard
 from src.cards.cats.house import CATS, DECKS, HEADS
 from src.engine import cat_house as E
 from src.table.game import Setup
@@ -179,6 +179,20 @@ def test_a_covered_lead_is_named_to_its_owner_only():
     assert "their couch" in take.label and "your couch" in heard(t.h, take)
 
 
+# Nor does anything on the board: dealt anew, all that a side cannot see leaves its board as it was, to the last sign (R, BRIEF.md: hidden is hidden).
+def test_nothing_on_the_board_hangs_on_what_lies_hidden():
+    blankets = 0
+    for seed in range(8):
+        h, rng = any_match(seed, pool=seed % 2 == 0), random.Random(seed)
+        while h.phase != E.OVER:
+            for me, seat in enumerate(SEATS):
+                blankets += covered(h, me)
+                E.redeal(other := h.copy(), me, rng)
+                assert GAME.board(other, seat) == GAME.board(h, seat)
+            E.play(h, rng.choice(E.legal(h)))
+    assert blankets
+
+
 # The sign between the two cats says which number wins, and the lesson names cats that really win, those that bring both home, and when none does.
 def test_the_sign_and_the_lesson_say_who_really_wins():
     for lead, number in (("scrappy:5", "smaller"), ("fluffy:5", "bigger"), ("sleek:12", "bigger")):
@@ -295,6 +309,9 @@ def test_whoever_is_sent_away_is_told_by_whom():
     beats, cards = told(t, "landlord", "couch", "kevin"), GAME.board(t.h, "p1")["cards"]
     ran = [(cards[b["cat"]]["key"], cards[b["sent_by"]]["key"], b["does"]) for b in beats if b["kind"] == "moves"]
     assert ran == [(key, "kevin", "drives") for key in ("crumpet", "biscuit", "landlord")]
+    t = Table("landlord " + CALM, "carnage " + CALM, their_lies="crumpet@couch")
+    beats, cards = told(t, "landlord", "couch", "carnage"), GAME.board(t.h, "p1")["cards"]
+    assert {(cards[b["cat"]]["key"], cards[b["sent_by"]]["key"]) for b in beats if b["kind"] == "leaves"} == {("crumpet", "carnage"), ("landlord", "carnage")}
 
 
 # ── What stands on the table ─────────────────────────────────────────────────
