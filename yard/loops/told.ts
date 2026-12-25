@@ -20,7 +20,7 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join, relative } from "node:path";
 import { parseArgs } from "node:util";
 import { launch } from "../packages/client/gfx/browser.ts";
-import { packUrl, readManifest } from "../packages/core/node/manifest.ts";
+import { clientOf, packUrl, readManifest } from "../packages/core/node/manifest.ts";
 import type { Game } from "../packages/core/src/index.ts";
 import { wordsOf } from "../packages/core/src/index.ts";
 import { loadShellClient } from "../packages/shell/node/load.ts";
@@ -30,6 +30,7 @@ import { nowBuilt } from "./now-built.ts";
 import type { E } from "./own-player.ts";
 import { reportOf } from "./told-report.ts";
 import type { StateRead } from "./told-report.ts";
+import { appHooks, coreEngine } from "./told-app.ts";
 import { Seen, readPage, toldPage } from "./told-page.ts";
 import { type Stands, chooseStands, keptStands } from "./told-states.ts";
 import { Interface, OwnInterface, triedLines } from "./told-text.ts";
@@ -47,8 +48,10 @@ const build = createHash("sha256").update(readFileSync(join(dist, "index.html"))
 const kept = join(CACHE, m.id, "told");
 mkdirSync(kept, { recursive: true });
 
-const e = (await loadShellClient(m)).engine as unknown as E;
 const pack = ((await import(packUrl(m))) as Readonly<Record<string, unknown>>)[m.pack.export] as Game;
+/** The first game's page is no page of the shell's. */
+const app = clientOf(m)?.kind === "app";
+const e = app ? coreEngine(pack) : ((await loadShellClient(m)).engine as unknown as E);
 const most = Number(v.states);
 const { stands, runs, won, missing }: Stands = await (async () => {
   const heads = await headsOf(m, e);
@@ -88,7 +91,7 @@ if (stands.some((_, i) => pages[i] == null)) {
       // And each state has a page of its own: what the one before it drew still goes away on the next, and was read as that one's (2026-12-25).
       for (let i = next++; i < stands.length; i = next++) {
         if (pages[i] != null) continue;
-        const page = await openPage(browser, server.url, { held: false, flat: true, made: (p) => void p.addInitScript(toldPage) });
+        const page = await openPage(browser, server.url, { held: false, flat: true, made: (p) => (app && void p.addInitScript(appHooks), void p.addInitScript(toldPage)) });
         pages[i] = await readPage(page, stands[i]!.state, seen);
         await page.context().close();
         writeFileSync(file, JSON.stringify(pages));
@@ -130,7 +133,7 @@ const report = reportOf({
   won,
   missing,
   names: { cards: namesOf("cards"), relics: namesOf("relics"), foes: namesOf("enemies"), hero: (w.hero ?? "").toLowerCase() },
-  same: [["health", w.heroHealth ?? "health"], ["gold", w.money ?? "gold"], ["relic", w.relic ?? "relic"], ["energy", (w.energy ?? "energy").split(" ").at(-1)!]].map(([a, b]) => [a!, b!] as const),
+  same: [["health", w.heroHealth ?? "health"], ["gold", w.money ?? "gold"], ["relic", w.relic ?? "relic"], ["energy", w.energy ?? "energy"]].map(([a, b]) => [a!, b!] as const),
   plant: v.plant === undefined ? [] : readFileSync(v.plant, "utf8").split("\n").filter((l) => l.trim() !== ""),
 });
 if (v.out === undefined) console.log(report.text);

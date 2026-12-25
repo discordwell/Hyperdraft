@@ -38,11 +38,18 @@ export function tokensOf(text: string, same: ReadonlyMap<string, string> = new M
 export function sameWords(pairs: readonly (readonly [string, string])[]): ReadonlyMap<string, string> {
   const out = new Map<string, string>();
   for (const [a, b] of pairs) {
-    const [x, y] = [tokensOf(a).filter((t) => !t.n), tokensOf(b).filter((t) => !t.n)];
+    // "of your limit" is a name of one word, with what a sentence needs before it.
+    const [x, y] = [tokensOf(a).filter((t) => !t.n), tokensOf(b.split(" ").at(-1)!).filter((t) => !t.n)];
     if (x.length === 1 && y.length === 1 && x[0]!.t !== y[0]!.t) out.set(y[0]!.t, out.get(x[0]!.t) ?? x[0]!.t);
   }
   return out;
 }
+
+/** A text with the game's own words for health, gold, a relic and energy taken out for these: so a list of what is said in other words holds no name that a game may change. */
+export const inPlainWords = (pairs: readonly (readonly [string, string])[]) => {
+  const rules = pairs.flatMap(([plain, own]) => [own, own.split(" ").at(-1)!].filter((w) => w.toLowerCase() !== plain).map((w) => [new RegExp(`\\b${w.replace(/s$/i, "")}(s?)\\b`, "gi"), plain] as const));
+  return (text: string): string => rules.reduce((t, [own, plain]) => t.replace(own, (_, s: string) => (plain === "relic" ? `${plain}${s}` : plain)), text);
+};
 
 /** The sentences of a text, a line at least one: a rule in brackets stays with what it is of. */
 export const sentencesOf = (text: string): readonly string[] =>

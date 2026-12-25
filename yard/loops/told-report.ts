@@ -9,7 +9,7 @@ import type { Said } from "../packages/shell/gfx/touch-page.ts";
 import type { Box, PageRead } from "./told-page.ts";
 import { knownOf, toldSo } from "./told-known.ts";
 import type { Answer, Fact, Unit } from "./told-match.ts";
-import { lookFor, masked, sameWords, sentencesOf, tokensIn, tokensOf, unitOf, unitsOf, weigher } from "./told-match.ts";
+import { inPlainWords, lookFor, masked, sameWords, sentencesOf, tokensIn, tokensOf, unitOf, unitsOf, weigher } from "./told-match.ts";
 
 /**
  * One state as both sides have it. `tried`: what `try` said of each act the page foretold, `ends` what it said of each
@@ -261,6 +261,7 @@ const wordsAlike = (mask: string): string => mask.split(" ").slice(0, ALIKE).joi
 export function reportOf(o: { readonly id: string; readonly title: string; readonly root: string; readonly build: string; readonly reads: readonly StateRead[]; readonly runs: number; readonly won: number; readonly missing: readonly string[]; readonly names: Names; readonly same: readonly (readonly [string, string])[]; readonly plant: readonly string[] }): Report {
   const same = sameWords(o.same);
   const pairs = knownOf(o.id);
+  const plain = inPlainWords(o.same);
   const texts = o.reads.map((r) => unitsOf(r.text, same));
   // Ending the turn is an act that the page foretells all the time, and the interface when it is asked.
   const ends = o.reads.map((r) => r.ends.flatMap((e) => e.lines.map((l): Unit => ({ ...unitOf(`(try) ${e.act}: ${l}`, "now", same), head: tokensOf(e.act) }))));
@@ -313,7 +314,7 @@ export function reportOf(o: { readonly id: string; readonly title: string; reado
   const titleMask = maskOf;
   o.reads.forEach((r, i) => {
     const units = [...texts[i]!, ...ends[i]!];
-    const whole = [r.text, ...r.ends.flatMap((e) => e.lines)].join("\n");
+    const whole = plain([r.text, ...r.ends.flatMap((e) => e.lines)].join("\n"));
     const known = new Set<string>();
     const ask = (x: Item, those: readonly Unit[], all: string): void => {
       const key = `${x.text}|${x.when}|${x.of}|${x.under}`;
@@ -323,7 +324,7 @@ export function reportOf(o: { readonly id: string; readonly title: string; reado
       if (x.part != null) says.set(partOf(x), (says.get(partOf(x)) ?? 0) + 1);
       const a = x.cost !== undefined ? costTold(x, those) : x.alone !== undefined && lookFor({ text: x.alone, when: "now", of: null, sign: true }, ends[i]!, weight, same).told ? { told: true, score: 0.5, missing: [], near: "what `try` says" } : lookFor(lasting(x) ? { ...x, when: "rule" } : x, those, weight, same);
       if (a.told) told.push({ score: a.score, line: `${a.score.toFixed(2)} ${r.name} | ${x.title} | ${x.text} | ${a.near ?? ""}` });
-      else if (!toldSo(x.text, all, pairs.page)) missed.push({ x, a });
+      else if (!toldSo(plain(x.text), all, pairs.page)) missed.push({ x, a });
     };
     for (const x of facts[i]!) ask(x, units, whole);
     if (r.page.kind === "fight") r.page.foretold.forEach((f, k) => {
@@ -337,12 +338,12 @@ export function reportOf(o: { readonly id: string; readonly title: string; reado
         // What it goes from stands on the page already: what it comes to is foretold.
         const to = /→\s*(\d+)/.exec(s)?.[1], left = to === undefined ? s : `${to} left`;
         const on = figure === null || figure === "player" ? null : (r.foes[figure] ?? foe), its = on !== null && / left$/.test(left);
-// An act of another name at the interface was not tried: what the page foretells of it was compared with nothing.
+        // An act of another name at the interface was not tried: what the page foretells of it was compared with nothing.
         if (tried === null) {
           untried.add(f.card);
           continue;
         }
-                ask({ kind: "foretold", title: `${f.card} held${foe === null ? "" : ` over ${foe}`}`, text: its ? `${on}: ${left}` : left, ...(its || to === undefined ? {} : { sign: true as const }), state: i, when: "now", of: its ? on.toLowerCase() : null, under: foe ?? "" }, to === undefined ? those : those.slice(units.length), [whole, ...lines].join("\n"));
+        ask({ kind: "foretold", title: `${f.card} held${foe === null ? "" : ` over ${foe}`}`, text: its ? `${on}: ${left}` : left, ...(its || to === undefined ? {} : { sign: true as const }), state: i, when: "now", of: its ? on.toLowerCase() : null, under: foe ?? "" }, to === undefined ? those : those.slice(units.length), [whole, ...lines.map(plain)].join("\n"));
       }
     });
   });
@@ -392,7 +393,7 @@ export function reportOf(o: { readonly id: string; readonly title: string; reado
       for (const part of partsOf(u.label ? u.line.replace(/^[^:.]{1,40}: /, "") : u.line)) {
         const key = masked(part);
         // What somebody says is cut in two by its own full stops, and stands on the page whole.
-        if (key === "" || /[\u201c\u201d]/.test(part) || toldSo(part, "", pairs.text)) continue;
+        if (key === "" || /[\u201c\u201d]/.test(part) || toldSo(plain(part), "", pairs.text)) continue;
         const fact: Fact = { text: part, when: "any", of: null, under: u.line.split(":")[0]! };
         const here = lookFor(fact, pages[i]!, weight, same);
         if (here.told || (wide.get(part) ?? (wide.set(part, lookFor(fact, anywhere, weight, same).told), wide.get(part)!))) {

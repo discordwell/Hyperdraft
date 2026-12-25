@@ -12,7 +12,7 @@ import { landed, loadSave } from "./touch-state.ts";
 import type { Page, Win } from "./whole.ts";
 
 /** An explanation that was opened. `on`: the words of the thing it is of, as drawn; `how`: what opened it. */
-export type Box = { readonly title: string; readonly text: string; readonly on: string; /** It is of a control of the page's own that opens a part of it: its name says no more than that. */ readonly opens: boolean; readonly stands: Stands; readonly how: "right click" | "mouse" | "in a box"; readonly thing: string | null };
+export type Box = { readonly title: string; readonly text: string; readonly on: string; /** It is of a control of the page's own that opens a part of it: its name says no more than that. */ readonly opens: boolean; readonly stands: Stands; readonly how: "right click" | "mouse" | "in a box" | /** No note of its own opens: what the page draws anew while it is pointed at. */ "pointed at"; readonly thing: string | null };
 /** Something that explains itself and could not be opened. `line`: what it would have said, where the page has it on the thing. */
 export type Shut = { readonly title: string; readonly line: string; readonly stands: Stands };
 /** A part of the page behind a press: a drawer, or what a button of the game's lays out. */
@@ -36,6 +36,8 @@ type ToldPage = {
   /** Where the pointer meets the i-th thing that explains itself now: a card in the hand rises under it. */
   meets(i: number): Point | null;
   openers(): readonly Opener[];
+  /** Every control and card that has no explanation of its own. */
+  plain(): readonly Opener[];
   wiki(): string | null;
 };
 type T = Window & { __told: ToldPage; __touch: TouchPage };
@@ -70,6 +72,7 @@ export function toldPage(): void {
   const OPENS = 'button, [role="button"], [role="tab"], summary, [data-control]:not([role="img"], [role="group"])';
   /** A control that carries no act of the game's: it opens a part of the page. */
   const opens = (el: Element): boolean => el.matches(OPENS) && el.closest(`[data-action-key], [data-explain], [data-hand-card], [data-card-uid], [inert], [aria-disabled="true"], :disabled, a[href], ${FRAME}`) === null && el.querySelector("[data-action-key], button") === null;
+  const PLAIN = 'button, [role="button"], [role="radio"], [data-card-uid], [data-card]';
   let anchors: Element[] = [];
   let inWords: Element[] = [];
   const wait = (ms: number): Promise<void> => new Promise((r) => setTimeout(r, ms));
@@ -134,6 +137,13 @@ export function toldPage(): void {
         return at === null || seen.has(id) ? [] : (seen.add(id), [{ id, name, words: runs(el), at }]);
       });
     },
+    plain: () =>
+      [...document.querySelectorAll(PLAIN)].flatMap((el): Opener[] => {
+        if (el.closest(`[data-tip], [data-explain], [inert], ${FRAME}, ${CORNER}`) !== null || el.parentElement?.closest(PLAIN) != null || !shown(el)) return [];
+        const at = met(el, PLAIN);
+        const name = el.getAttribute("data-card") ?? el.querySelector("[data-card]")?.getAttribute("data-card") ?? el.getAttribute("aria-label") ?? trimmed((el as HTMLElement).innerText).split("\n")[0]!;
+        return at === null ? [] : [{ id: name.replace(/\d+/g, "#"), name, words: runs(el), at }];
+      }),
     wiki: () => {
       const w = document.querySelector<HTMLElement>("[data-region=wiki] [data-wiki-page]");
       return w === null ? null : runs(w);
@@ -153,6 +163,7 @@ export class Seen {
   readonly parts = new Map<string, number>();
   readonly wiki = new Set<string>();
   readonly cards = new Map<string, number>();
+  readonly pointed = new Set<string>();
   /** `before`: the states of the game that an earlier run has read. */
   constructor(before: readonly PageRead[] = []) {
     for (const r of before) {
@@ -160,6 +171,8 @@ export class Seen {
       for (const w of r.wiki) this.wiki.add(w.id);
       for (const c of new Set(r.foretold.map((f) => f.card))) this.cards.set(c, (this.cards.get(c) ?? 0) + 1);
       for (const b of [...r.boxes, ...r.parts.flatMap((p) => p.boxes)]) if (b.how === "in a box") this.words.add(b.on);
+      for (const b of r.boxes) if (b.how === "pointed at") this.pointed.add(`/${b.title.replace(/\d+/g, "#")}`);
+      for (const p of r.parts) for (const b of p.boxes) if (b.how === "pointed at") this.pointed.add(`${p.id}/${b.title.replace(/\d+/g, "#")}`);
     }
   }
 }
@@ -255,16 +268,70 @@ async function boxesOn(page: Page, seen: Seen): Promise<{ readonly boxes: readon
 const said = async (page: Page): Promise<readonly Said[]> => (await touch(page, (t) => t.said(), null)).filter((s) => !frame(s));
 
 /** Reads the page opened on `save`. `foeOf`: the figure's place on the page by its name there. */
-/** What comes up slowly is up: a page of the road fades in for seconds (Last Train's stops), and was read without its answers (2026-12-25). */
+/**
+ * What comes up slowly is up: a page of the road fades in for seconds, or stands behind a plain sheet of colour till its
+ * pictures are there. Last Train's stops were read without their answers for it (2026-12-25).
+ */
 async function up(page: Page): Promise<void> {
   const texts = async (): Promise<string> => (await said(page)).map((s) => s.text).join("\n");
-  for (let [i, was] = [0, ""]; i < 12; i++) {
+  const comes = (): boolean => {
+    if (document.getAnimations().some((a) => a.playState === "running" && Number.isFinite(Number(a.effect?.getComputedTiming().endTime ?? 0)))) return true;
+    const sheet = document.elementsFromPoint(innerWidth / 2, innerHeight * 0.6).find((e) => e.childElementCount === 0 && (e.textContent ?? "") === "" && !/^(?:img|canvas|svg|video)$/i.test(e.tagName));
+    if (sheet === undefined) return false;
+    const [r, s] = [sheet.getBoundingClientRect(), getComputedStyle(sheet)];
+    // Over something with words: a page's own ground lies under them.
+    return r.width * r.height > innerWidth * innerHeight * 0.5 && s.backgroundImage === "none" && /^rgb\(/.test(s.backgroundColor) && [...document.querySelectorAll("button, h1, h2, p, span")].some((e) => {
+      const b = e.getBoundingClientRect(), at = document.elementsFromPoint(b.left + b.width / 2, b.top + b.height / 2);
+      return e.childElementCount === 0 && (e.textContent ?? "").trim() !== "" && at.includes(e) && at.indexOf(sheet) >= 0 && at.indexOf(sheet) < at.indexOf(e);
+    });
+  };
+  for (let [i, was] = [0, ""]; i < 16; i++) {
     const is = await texts();
-    const moves = await page.evaluate(() => document.getAnimations().some((a) => a.playState === "running" && Number.isFinite(Number(a.effect?.getComputedTiming().endTime ?? 0))));
-    if (is === was && !moves) return;
+    if (is === was && !(await page.evaluate(comes))) return;
     was = is;
     await page.waitForTimeout(500);
   }
+}
+
+/** The pictures of a story that stand before the page are turned over, as a player does: what each says, till a press brings nothing new. */
+async function pastPictures(page: Page): Promise<readonly Said[]> {
+  const out: Said[] = [];
+  const told = new Set<string>();
+  for (let n = 0; n < 16; n++) {
+    const next = page.locator('[data-move-on="scene"]:not([disabled]):visible').last();
+    if ((await next.count()) === 0) break;
+    const has = await said(page);
+    const news = has.filter((s) => s.what === "words" && !told.has(s.text));
+    for (const s of news) told.add(s.text), out.push(s);
+    const was = has.map((s) => s.text).join("\n");
+    await next.click({ timeout: 2_000 }).catch(() => undefined);
+    await still(page);
+    await up(page);
+    if ((await said(page)).map((s) => s.text).join("\n") === was) break;
+  }
+  return out;
+}
+
+/** The most controls pointed at on one page. */
+const POINTED = 40;
+
+/** What a page draws anew while one of its controls or cards is pointed at that has no explanation of its own: why a card stays, what an answer costs. */
+async function pointedAt(page: Page, seen: Seen, part: string): Promise<readonly Box[]> {
+  const out: Box[] = [];
+  await page.mouse.move(2, 400);
+  await page.waitForTimeout(120);
+  const texts = async (): Promise<readonly Said[]> => (await said(page)).filter((s) => s.what !== "place");
+  const was = new Set((await texts()).flatMap((s) => [s.text, ...s.runs]));
+  for (const p of (await call(page, (t) => t.plain())).filter((x) => !seen.pointed.has(`${part}/${x.id}`)).slice(0, POINTED)) {
+    seen.pointed.add(`${part}/${p.id}`);
+    await page.mouse.move(p.at.x - 3, p.at.y);
+    await page.mouse.move(p.at.x, p.at.y);
+    await page.waitForTimeout(260);
+    const news = (await texts()).flatMap((s) => (was.has(s.text) ? [] : s.runs.filter((r) => !was.has(r)).map((r) => ({ r, stands: s.stands }))));
+    if (news.length > 0) out.push({ title: p.name, text: [p.name, ...new Set(news.map((x) => x.r))].join("\n"), on: p.words, opens: false, stands: news[0]!.stands, how: "pointed at", thing: null });
+  }
+  await page.mouse.move(2, 400);
+  return out;
 }
 
 export async function readPage(page: Page, save: unknown, seen: Seen): Promise<PageRead> {
@@ -274,6 +341,7 @@ export async function readPage(page: Page, save: unknown, seen: Seen): Promise<P
   await page.waitForTimeout(GONE_MS);
   await still(page);
   await up(page);
+  const pictures = await pastPictures(page);
   const now = await touch(page, (t) => t.now(), null);
   const drawn = await said(page);
   const was = await touch(page, (t) => t.words(), null);
@@ -287,11 +355,14 @@ export async function readPage(page: Page, save: unknown, seen: Seen): Promise<P
     }
     await loadSave(page, save);
     await still(page);
+    await up(page);
+    await pastPictures(page);
   };
   const ends = await page.evaluate(() => [...new Set([...document.querySelectorAll('[data-action-key^="endTurn"]')].map((el) => el.getAttribute("data-action-key")!))]);
-  const first = await boxesOn(page, seen);
+  const opened = await boxesOn(page, seen);
+  const first = { boxes: [...opened.boxes, ...(now.kind === "fight" ? [] : await pointedAt(page, seen, ""))], shut: opened.shut };
 
-  const parts: Part[] = [];
+  const parts: Part[] = pictures.length === 0 ? [] : [{ id: "pictures", name: "pictures", said: pictures, boxes: [], shut: [] }];
   const texts = new Set(drawn.map((s) => s.text));
   const openers = await call(page, (t) => t.openers());
   for (const o of openers) {
@@ -309,7 +380,7 @@ export async function readPage(page: Page, save: unknown, seen: Seen): Promise<P
       const news = has.filter((s) => !texts.has(s.text));
       if (news.length > 0) {
         const more = await boxesOn(page, seen);
-        parts.push({ id: o.id, name: then.over ?? o.name, said: news, boxes: more.boxes, shut: more.shut });
+        parts.push({ id: o.id, name: then.over ?? o.name, said: news, boxes: [...more.boxes, ...(await pointedAt(page, seen, o.id))], shut: more.shut });
       }
     }
     await open();

@@ -49,3 +49,6 @@ this kind: [GENRE.md](GENRE.md).
 | The Runt | being made | being made |
 
 A new game has its interface before anybody plays it, and before its page is finished.
+
+Whether the interface tells what the page tells is found by a program and not by playing: `node loops/told.ts --game ID
+--out FILE` from `yard/` (`yard/loops/README.md`).

@@ -1,6 +1,8 @@
 // What the page and the interface tell in other words, for `told.ts`: pairs that no count of words can match, each with
 // its reason, so that the next run does not name them again. A pair is met only where the other side says its part: with
 // `by` taken out of the text, the sentence is a gap again. A number caught in brackets by both has to be the same one, by its name where it has one and by its place where not.
+// The game's own words for health, gold, a relic and energy are put into these four before a row is asked (`inPlainWords`),
+// so that a game may rename them and no row has to be changed (2026-12-25: Santa Claude's minutes became health in an evening).
 // Kept short: a fact that the interface lacks is told to whoever makes it, and is not written down here.
 
 export type Known = { readonly says: RegExp; /** What the other side says for it; null: rightly not told there. */ readonly by: RegExp | null; readonly why: string };
@@ -40,8 +42,8 @@ const ALL: Pairs = {
 const GAMES: Readonly<Record<string, Pairs>> = {
   beast: {
     page: [
-      { says: /^\d+ prize money: \d+$/, by: /prize money \d+/, why: "the purse, while what a cage pays is counted into it" },
-      { says: /^Spend it at a shop\.$/, by: /^ *prize money: /, why: "the word prize money" },
+      { says: /^\d+ gold: \d+$/, by: /gold \d+/, why: "the purse, while what a cage pays is counted into it" },
+      { says: /^Spend it at a shop\.$/, by: /^ *gold: /, why: "the word gold" },
       { says: /^(?:REC|Recording|Your camera(?: runs while you fight\.)?|It changes nothing\.|It does nothing in the fight\.)$/, by: null, why: "the light of a camera that does nothing" },
       { says: /^(?:You|Watching|Likes|Subscribed): \d+$/, by: null, why: "how many watch him, for show" },
       { says: /^Hype: (?<n>\d+)$/, by: /^ *Hype: (?<n>\d+)/, why: "the line of the Hype" },
@@ -80,7 +82,7 @@ const GAMES: Readonly<Record<string, Pairs>> = {
       { says: /^What you dig is yours when you win\.$/, by: /yours when the fight is won/, why: "the seam's line" },
       { says: /^0 [\w-]+ ore$/, by: null, why: "an ore one has none of is not listed" },
       { says: /^You're (\d+) rows? down\.$/, by: /^Act \d, day (\d+)/, why: "a day is a row" },
-      { says: /^Spend it at a stall on cards and keepsakes|^Some events cost gold too\.$/, by: /^ *gold: /, why: "the word gold" },
+      { says: /^Spend it at a stall on cards and relics|^Some events cost gold too\.$/, by: /^ *gold: /, why: "the word gold" },
       { says: /^Everything on the blocks activates, block by block from the left\.$/, by: /^ *Work: Your turn's act/, why: "the word Work" },
       { says: /^(?:\d+|One|one) (?:other )?walls? stands?\b.*: each card you lay just left of a wall heals it \d+; just right, that wall hits for \d+\.$/, by: /^ *Cards beside walls: /, why: "the word; how much, the wall's own number, stands on the wall's card" },
       { says: /^An empty hollow$|^What slept here is up\.$|^No more noise wakes anything in this fight\.$/, by: /Nothing is left here to wake/, why: "the line of the noise" },
@@ -109,27 +111,27 @@ const GAMES: Readonly<Record<string, Pairs>> = {
   },
   santa: {
     page: [
-      { says: /^It uses (\d+), and you have nothing left until the reset\.$/, by: /it costs (\d+) energy(?: to hit)? and you have 0/, why: "a card the limit does not pay for" },
+      { says: /^It uses (\d+), and you have nothing left until the reset\.$/, by: /it costs (\d+) energy(?: to hit)? and you have 0/, why: "a card there is not enough energy for" },
       { says: /^It uses (\d+), and you have (\d+) left until the reset\.$/, by: /it costs (\d+) energy(?: to hit)? and you have (\d+)/, why: "the same with something left" },
-      { says: /^(\d+) minutes back at most, or improve 1 card\.$/, by: /heal (\d+) at most, or make 1 card better/, why: "a time border" },
+      { says: /^(\d+) health back at most, or improve 1 card\.$/, by: /heal (\d+) at most, or make 1 card better/, why: "a time border" },
       { says: /^Only one way leads on from here, to /, by: /\d[a-z] [^|>]*> \d+[a-z]\b/, why: "the map's own lines have the ways" },
       { says: /^(?:KEEP A CARD|KEEP THEM)$/, by: /\d+\. Keep /, why: "the answers say what is asked" },
       { says: /^Take none$/, by: /\d+\. (?:leave|skip)/, why: "the answer that takes nothing" },
       { says: /^.+ costs 1$/, by: /^ *Haiku: /, why: "the page draws what it costs, with an antler for the first two that Haiku carries; the text has the nought" },
       { says: /^(?:Hit|Arrives)$/, by: /intends|does nothing/, why: "the name of a sign over a foe, for what the text has in words" },
-      { says: /^End the turn now and it is morning\.$/, by: /the run is lost/, why: "no minutes left" },
+      { says: /^End the turn now and it is morning\.$/, by: /the run is lost/, why: "no health left" },
       { says: /^Nobody came by here\.$/, by: /\(passed\)/, why: "a house gone by" },
-      { says: /^You get (\d) of your limit for each developer you left a present tonight\.$/, by: /You get (\d) of your limit for each developer/, why: "the hand has the sum, the deck the words" },
-      { says: /^Use all that is left of your limit: (\d+) damage to every foe for each 1\.$/, by: /Use all that is left of your limit: (\d+) damage to every foe for each 1/, why: "the same" },
-      { says: /^At 0 it is dawn/, by: /^ *minutes: /, why: "the word minutes" },
-      { says: /^(?:The machines on the way|Vending machines) take nothing else\.$/, by: /spend cookies|^ *cookies: |cookies \d+/, why: "what a machine asks for is in its prices" },
+      { says: /^You get (\d) energy for each developer you left a present tonight\.$/, by: /You get (\d) energy for each developer/, why: "the hand has the sum, the deck the words" },
+      { says: /^Use all .+: (\d+) damage to every foe for each 1\.$/, by: /Use all .+: (\d+) damage to every foe for each 1/, why: "the same" },
+      { says: /^At 0 it is dawn/, by: /^ *health: /, why: "the word health" },
+      { says: /^(?:The machines on the way|Vending machines) take nothing else\.$/, by: /spend gold|^ *gold: |gold \d+/, why: "what a machine asks for is in its prices" },
       { says: /^Played and spent cards\.$/, by: /\bDiscard: \d/, why: "the pile" },
       { says: /^Its door is shut$/, by: /Small door/, why: "the foe's own line has the door" },
       { says: /^Put in how much\? (\d+) of (\d+) are in$/, by: /(\d+) of (\d+) are in/, why: "the card's own line" },
       { says: /^(?:It took one already|The flap is shut)\.$/, by: /done this visit/, why: "a card taken out at this machine" },
-      { says: /^\d+ cookies left$/, by: null, why: "what is left after the price, worked out" },
-      { says: /^It works for the rest of the night\.$/, by: /^ *artifact: /, why: "the word artifact" },
-      { says: /^Put a card in: (\d+) cookies$|^Takes cookies only$/, by: /Remove a card, one a visit: (\d+)|remove one/, why: "the machine that takes a card out" },
+      { says: /^\d+ gold left$/, by: null, why: "what is left after the price, worked out" },
+      { says: /^It works for the rest of the night\.$/, by: /^ *relic: /, why: "the word relic" },
+      { says: /^Put a card in: (\d+) gold$|^Takes gold only$/, by: /Remove a card, one a visit: (\d+)|remove one/, why: "the machine that takes a card out" },
       { says: /^Who pulls (?:as well|tonight)\?$/, by: null, why: "a heading over the reindeer" },
       { says: /^Next, nothing\.$/, by: /intends Hesitate/, why: "the name of a turn in which it does nothing" },
     ],
@@ -137,12 +139,12 @@ const GAMES: Readonly<Record<string, Pairs>> = {
       { says: /^Ahead$/, by: null, why: "a heading of the text" },
       { says: /^intends Hesitate$/, by: null, why: "a turn in which it does nothing: \"Next, nothing\"" },
       { says: /^sold$|^done this visit$/, by: null, why: "a sold thing is gone from the page's machine" },
-      { says: /^heal \d+ at most$|^or make 1 card better$/, by: null, why: "a time border: \"21 minutes back at most, or improve 1 card\"" },
+      { says: /^heal \d+ at most$|^or make 1 card better$/, by: null, why: "a time border: \"21 health back at most, or improve 1 card\"" },
     ],
   },
   "last-train": {
     page: [
-      { says: /^Spent at (?:a|the) shop(?: between fights)?\.$/, by: /^ *money: /, why: "the word money" },
+      { says: /^Spent at (?:a|the) shop(?: between fights)?\.$/, by: /^ *gold: /, why: "the word gold" },
       { says: /^(?:Each of its hits deals that much more|It's added to each hit)\.$/, by: /^ *Strength: /, why: "the word Strength" },
       { says: /^(?:What each carriage does if it activates now|What your Block and your carriages take of each hit|Pull it to a notch|The lever$)/, by: null, why: "how the page is asked for the numbers on the train, and how the lever is pulled" },
       { says: /^(?:WIDE OPEN|ROLLING|HIGHBALL)$/, by: null, why: "the word painted at the lever" },
@@ -170,7 +172,7 @@ const GAMES: Readonly<Record<string, Pairs>> = {
       { says: /^The map marks this fight /, by: null, why: "how a kind of fight is drawn on the map" },
       { says: /^(?:On to the next picture|Every model is an improvement on the last|CowTrans heelers!)\.?$/, by: null, why: "a sign painted in the picture, or how it is turned over" },
       { says: /^Pick one to see what she pays\.$/, by: null, why: "each card's price is in the text" },
-      { says: /^Take (?:none of the three|no fitting), and go on\.$/, by: /\d+\. (?:leave|skip|go on)/i, why: "the answer that takes nothing" },
+      { says: /^Take (?:none of the three|no relic), and go on\.$/, by: /\d+\. (?:leave|skip|go on)/i, why: "the answer that takes nothing" },
       { says: /^(?:It joins|It goes into) your deck\.$/, by: /\d+\. (?:Take|Buy) /i, why: "what taking a card does" },
     ],
     text: [
@@ -196,7 +198,7 @@ const GAMES: Readonly<Record<string, Pairs>> = {
       { says: /^If you end the turn now you die\.$/, by: /the run is lost/, why: "the same with none left" },
       { says: /^Stop \d+$/, by: /^Act \d+, day \d+/, why: "the leaf's number, counted over all acts" },
       { says: /^Dame Gunnora Tull$/, by: null, why: "her own name" },
-      { says: /^(?:Health \d+ of \d+|\d+ pearls): \d+$/, by: null, why: "what the last act gave, drawn for a moment: its own answer tells it" },
+      { says: /^(?:Health \d+ of \d+|\d+ gold): \d+$/, by: null, why: "what the last act gave, drawn for a moment: its own answer tells it" },
       { says: /^(?:Look through your deck and pick one|Looking is free|Pick a card first)\.$/, by: null, why: "how a card is chosen on the page" },
       { says: /^You can play (\d+) more cards this turn\.$|^You can play one more card this turn\.$|^Cards this turn$/, by: /^Plays this turn: \d+ of \d+/, why: "the last cards of a turn" },
       { says: /^Limbs (\d) of \1$/, by: null, why: "a limb lost is told when one is" },
