@@ -3,7 +3,7 @@
 // logs have (core actions.ts `ActionKey`), so a line played here can be played there.
 
 import type { Action, ActionId, Difficulty, EncounterState, EncSim, EnemyState, EnemyUid, EnemyView, Game, GameState, Json, PatternCursor, Seed, StepDef } from "@yard/core";
-import { actionDef, actionKey, actionText, blowsToCome, cardUid, clearLine, cloneState, createLog, dealBeside, effectiveAction, encSim, endTurn, enemyDef, enemyUid, finishEndedEncounters, hash32, intentHidden, legalAction, legalActions, mechFoeMove, mechFoeTraits, newRun, observe, opensWithOf, passRowScenes, payloadsOf, redrawPiles, rngKeys, rollBelow, seed, settle, shuffled, step, stepKey, uncompared } from "@yard/core";
+import { actionDef, actionKey, actionText, blowsToCome, cardUid, caseDef, clearLine, cloneState, createLog, dealBeside, effectiveAction, encSim, endTurn, enemyDef, enemyUid, finishEndedEncounters, hash32, intentHidden, isLastAct, legalAction, legalActions, mechFoeMove, mechFoeTraits, newRun, observe, opensWithOf, passRowScenes, payloadsOf, redrawPiles, rngKeys, rollBelow, seed, settle, shuffled, step, stepKey, uncompared } from "@yard/core";
 import { renderObservation, spokenName } from "@yard/protocol";
 import { type Bot, planActions } from "../bots.ts";
 import type { Doorway, Opened } from "../doors.ts";
@@ -357,7 +357,14 @@ export function coreDoor(game: Game, id: string): FightDoor<GameState> {
     },
     ends: (key) => key.startsWith(END),
     over,
-    health: (s) => ({ you: s.run.hp, foes: inFight(s) ? s.screen.enc.enemies.reduce((n, e) => n + Math.max(0, e.hp), 0) : 0 }),
+    health: (s) => {
+      const its = inFight(s) ? s.screen.enc.enemies : [];
+      return { you: s.run.hp, youMax: s.run.maxHp, foes: its.reduce((n, e) => n + Math.max(0, e.hp), 0), foesMax: its.reduce((n, e) => n + e.maxHp, 0) };
+    },
+    // By the names a typed play takes, which always have the number.
+    foes: (s) => (inFight(s) ? s.screen.enc.enemies.flatMap((e) => (e.hp > 0 ? [{ id: `e${e.uid}`, name: `${e.cast ?? enemyDef(game.content, e.enemy).name} ${e.uid}`, health: e.hp }] : [])) : []),
+    last: (s) => inFight(s) && isLastAct(game, s.run) && caseDef(game.content, s.screen.enc.caseId).tier === "boss",
+    leaves: (s) => observe(game, s).run.carried?.join("; ") ?? "",
     alike: (s) => (inFight(s) ? alike(game, s) : `${over(s)}|${s.run.hp}`),
     says: (s, key) => spokenName(observe(game, s), key),
     seen: (s) => seen(game, s),

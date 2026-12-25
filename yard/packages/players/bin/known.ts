@@ -28,6 +28,8 @@ const rowsIn = (file: string) => {
   if (rows.length === 0) throw new Error(`${file} holds no runs`);
   return rows;
 };
+/** "3 First Light, Prism": each name once, in the order they come. */
+const counted = (names: readonly string[]): string => [...new Set(names)].map((n) => ({ n, of: names.filter((x) => x === n).length })).map(({ n, of }) => (of > 1 ? `${of} ${n}` : n)).join(", ");
 const page = [`# ${manifestOf(o.game).title}: what counts have found`, "", "Found by programs that played whole runs on Hard. It is what was true over many runs, not what is right in yours.", ""];
 
 if (o.drawn !== undefined) {
@@ -45,7 +47,7 @@ if (o.runs !== undefined) {
   held.sort((a, b) => b.won / (b.won + b.lost) - a.won / (a.won + a.lost));
   page.push("## Decks that won", "", `A strong player who chose for itself won ${won.length} of ${rows.length} runs; ${far.length} more were lost in the last act.`, "",
     `- **Cards more often in the winners:** ${held.slice(0, BEST).map((x) => `${nameOf(x.card)} (${x.won} won, ${x.lost} lost)`).join(", ")}.`, `- **More often in the losers:** ${held.slice(-WORST).reverse().map((x) => `${nameOf(x.card)} (${x.won} won, ${x.lost} lost)`).join(", ")}.`,
-    ...won.slice(0, DECKS).map((r, i) => `- **Winner ${i + 1}:** ${Object.entries(Object.groupBy(r.deck ?? [], (c) => nameOf(c))).map(([n, of]) => (of!.length > 1 ? `${of!.length} ${n}` : n)).join(", ")}. Relics: ${(r.relics ?? []).map((id) => content.relics[id as RelicId]?.name ?? id).join(", ")}.`), "");
+    ...won.slice(0, DECKS).map((r, i) => `- **Winner ${i + 1}:** ${counted((r.deck ?? []).map(nameOf))}. Relics: ${(r.relics ?? []).map((id) => content.relics[id as RelicId]?.name ?? id).join(", ")}.`), "");
 }
 
 if (o.pairs !== undefined) {
