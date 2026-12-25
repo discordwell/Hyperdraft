@@ -3,17 +3,30 @@
 //   node_modules/.bin/vitest run games/only-skating/test/place-sign.test.ts
 
 import { describe, expect, it } from "vitest";
-import type { GameState } from "../../../packages/core/src/index.ts";
+import type { CardUid, EncSim, GameState } from "../../../packages/core/src/index.ts";
 import { game } from "../content/index.ts";
 import { KINDS } from "../mechanics/types.ts";
 import type { Kind, SpotDoes, SpotFigure } from "../mechanics/types.ts";
 import { landingOf } from "../mechanics/line/landing.ts";
 import { landCosts, spotKeys, spotSign, targetNow } from "../mechanics/line/spots.ts";
-import { edit, endTurn, lineIn, read } from "./helpers/fight.ts";
+import { edit, endTurn, lineIn, play, read } from "./helpers/fight.ts";
 import { spotFight, tricksFor, unhurt, viewOf } from "./helpers/spots.ts";
 
 const signIn = (s: GameState): SpotFigure => viewOf(s).spot.trick!.sign;
 const mark = (f: SpotFigure, does: SpotDoes): string | undefined => f.marks.find((m) => m.does === does)?.n;
+/** With these cards of her deck alone in the hand, by their names, and enough energy for them; and with the one card, wherever it lies. */
+const holding = (s: GameState, keys: readonly string[]): GameState =>
+  edit(game, s, (es) => {
+    es.enc.player.energy = 9;
+    const uids = Object.keys(es.run.deck).map((x) => Number(x) as CardUid);
+    held(es, keys.map((k) => uids.find((u) => (es.run.deck[u]!.card as string) === k)!));
+  });
+const again = (s: GameState, uid: CardUid): GameState => edit(game, s, (es) => (void (es.enc.player.energy = 9), held(es, [uid])));
+const held = (es: EncSim, uids: readonly CardUid[]): void => {
+  const p = es.enc.piles, rest = [...p.unseen, ...p.window, ...p.discard, ...p.hand.map((h) => h.uid)].filter((u) => !uids.includes(u));
+  Object.assign(p, { hand: uids.map((uid) => ({ uid, paired: false })), window: [], unseen: [], discard: rest });
+};
+const uidsIn = (s: GameState): readonly CardUid[] => read(game, s).enc.piles.hand.map((h) => h.uid);
 const least = (n: number): string => `\u2212${n}`;
 
 describe("a place's sign", () => {
@@ -25,8 +38,8 @@ describe("a place's sign", () => {
         expect(1 + figure.marks.length + (pays.some((p) => p.pays !== "here" || p.mark !== undefined) ? 1 : 0), key).toBeLessThanOrEqual(4);
         expect(new Set(figure.marks.map((m) => m.does)).size, key).toBe(figure.marks.length);
         expect((figure.n ?? "").length, key).toBeLessThanOrEqual(8);
-        // A sign that is its thing alone pays something, or the thing is all there is to say.
-        expect(figure.n !== undefined || figure.marks.length > 0 || pays.length > 0, key).toBe(true);
+        // A sign that is its thing alone pays something, or has its prices on tags, or the thing is all there is to say.
+        expect(figure.n !== undefined || figure.marks.length > 0 || figure.tags !== undefined || pays.length > 0, key).toBe(true);
       }
   });
 
@@ -44,7 +57,7 @@ describe("a place's sign", () => {
   // What hangs on her run (the kind she does most, her best landing, the cards of the last fight) is not on the map; and
   // the Lord's floor is clean as his fight opens, where the map says what one mark does, and in his Deep End she begins on
   // the first step, where the map has the next three.
-  const HERS: ReadonlySet<string> = new Set(["a1-poster", "a3-famous", "a3-first-play", "a4-park", "a3-rewrite", "a3-boss", "a3-deep"]);
+  const HERS: ReadonlySet<string> = new Set(["a1-poster", "a3-famous", "a3-first-brooms", "a3-first-play", "a4-park", "a3-rewrite", "a3-boss", "a3-deep"]);
   // In a fight whoever it counts stands there, or wears the number: the map has to say it, where nobody does.
   const STANDS_THERE: ReadonlySet<string> = new Set(["a1-first-boots", "a1-first-shrine", "a1-sacks", "a1-under-robe", "a1-under-last", "a1-boss", "a2-ring", "a2-plank", "a3-collection"]);
   it("says on the map what it says as the fight opens", () => {
@@ -59,7 +72,7 @@ describe("a place's sign", () => {
   // The price on the sign is the landing's: a place's price that hangs on the line moves with every card.
   it("shows what a landing here costs her, whatever is on the line", () => {
     const line = (n: number, kind: Kind): readonly (readonly [number, Kind])[] => Array.from({ length: n }, () => [3, kind] as const);
-    for (const key of ["a3-ledges", "a3-seen", "a3-private", "a3-famous", "a2-seal", "a3-blind", "a2-first-scouts"])
+    for (const key of ["a3-ledges", "a3-seen", "a3-famous", "a2-seal", "a3-blind", "a2-first-scouts"])
       for (const n of [1, 3, 5, 6, 8])
         for (const kind of KINDS) {
           const s = tricksFor(unhurt(spotFight(key)), line(n, kind));
@@ -115,7 +128,7 @@ describe("a place's sign", () => {
           }
         }
     }
-    expect([...full.keys()].sort()).toEqual(["a1-hung", "a2-air", "a2-bowl", "a3-first-play", "a3-ledges"]);
+    expect([...full.keys()].sort()).toEqual(["a1-hung", "a1-pilgrims", "a2-air", "a2-bowl", "a2-larder", "a3-first-play", "a3-ledges"]);
     expect(short.size).toBeGreaterThanOrEqual(full.size);
   });
 
@@ -129,5 +142,44 @@ describe("a place's sign", () => {
     expect([wrong.sign.n, wrong.sign.kind, wrong.sign.bad, wrong.note]).toEqual(["2/3", "spin", true, "it starts with a spin, so it has to end with one"]);
     const hush = signIn(edit(game, spotFight("a1-under-hush"), (es) => void (lineIn(game, es.state).tricksThisTurn = 2)));
     expect([hush.n, hush.bad]).toEqual(["2/3", true]);
+  });
+
+  // Regression (somebody new to it, 2026-12-24): "While both stand, land four tricks, each worth more", and an Ollie laid among
+  // them was counted for one; the Holy Stair said =1 and the Bell Tower 3 whatever lay in the line.
+  it("moves with every trick where the place counts them, and the card that would not count says so in the hand", () => {
+    const counting: string[] = [];
+    for (const key of spotKeys()) {
+      const s = holding(spotFight(key), ["ollie_flip", "ollie"]), [flip, ollie] = uidsIn(s), { skipped } = viewOf(s);
+      const n = (x: GameState): string => { const { n = "", bad = false } = viewOf(x).spot.trick?.sign ?? {}; return `${n}${bad ? " in red" : ""}`; };
+      const [opens, trick, plain] = [n(s), n(play(game, s, flip!).state), n(play(game, s, ollie!).state)];
+      expect(skipped[String(flip)], key).toBeUndefined();
+      if (skipped[String(ollie)] === undefined) continue;
+      counting.push(key);
+      expect(skipped[String(ollie)], key).toMatch(/^A plain card is no trick/);
+      expect(plain, key).toBe(opens);
+      // At More Attendants the first trick is one of the two they would take, and there it says one.
+      expect(trick, key).not.toBe(opens);
+    }
+    expect(counting.sort()).toEqual(["a1-bells", "a1-clock", "a1-hung", "a1-pilgrims", "a1-under-hush", "a2-air", "a2-larder", "a2-road", "a3-boss", "a3-first-play", "a3-ledges", "a3-masks", "a3-oath", "a3-seen"]);
+  });
+
+  it("starts its count of rising tricks again at one that is worth no more, and says so of it before it is laid", () => {
+    const line = (...worth: readonly number[]): GameState => holding(tricksFor(spotFight("a2-air"), worth.map((n) => [n, "flip"] as const)), ["ollie_flip"]);
+    const up = line(2, 4), low = line(2, 4, 30), [flip] = uidsIn(up), then = play(game, low, flip!).state, five = viewOf(then).cards.at(-1)!.points;
+    expect([up, low, then, line(2, 4, 3)].map((s) => signIn(s).n)).toEqual(["2/4", "3/4", "1/4", "1/4"]);
+    expect([up, low].map((s) => viewOf(s).skipped[String(flip)])).toEqual([undefined, `It's worth ${five}, no more than your last trick's 30: the count starts again.`]);
+    // Four up are four up, whatever is laid after them.
+    expect(signIn(line(2, 4, 9, 10, 1)).n).toBe("4/4");
+  });
+
+  // Regression (2026-12-25): a trick done a third and a fourth time, with no symbol left on it, was still two of the Plaza's six.
+  it("counts no card that is done so often that no symbol of it is left", () => {
+    let s = holding(spotFight("a3-ledges"), ["ollie_flip"]);
+    const [flip] = uidsIn(s), said: [string | undefined, boolean][] = [];
+    for (let i = 0; i < 4; i++) {
+      s = play(game, again(s, flip!), flip!).state;
+      said.push([signIn(s).n, viewOf(again(s, flip!)).skipped[String(flip)] !== undefined]);
+    }
+    expect(said).toEqual([["1/6", false], ["2/6", true], ["2/6", true], ["2/6", true]]);
   });
 });

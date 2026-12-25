@@ -7,7 +7,7 @@ nothing. One fells a room a turn: what a landing has over runs on, so a row of s
 that stays, so riding on costs it nothing.
 
 Here are six fights that ask both of them something. Each has the rule to the letter, what its signs show and say, the
-decision it makes, what the test players must learn, and the test that holds it. **None of it is built yet.** They stand
+decision it makes, what the test players must learn, and the test that holds it. **In the game:** 1, 3, 4 and 6. They stand
 in the order they should be built in, the emptiest first. Which numbers go in at which count is said under
 [the order](#the-order-and-how-much-goes-in).
 
@@ -76,7 +76,7 @@ meet him. A strong deck lands every turn, so the net never costs it anything, an
 | The sentence from turn 2 on | | "His net hangs over grinds. Each one costs you 4 health this turn." The same with spins, hand tricks and flips. Or "His net hangs over nothing. He nets the kind you do most this turn." |
 | Under it | | "You pay as you play the trick, and Block doesn't stop it. With two kinds level he nets the one you did last." |
 | The sign | `net` and the kind it hangs over, `costs` −4. It rests while the net hangs over nothing | "−4 of your health" |
-| Her bar | the net lies on that kind's pile. A pale one lies on the pile it goes to as the turn stands | under the pointer, on the pale one: "Next turn his net hangs here." |
+| Beside that on the sign | pale, a net over the kind it goes to as the turn stands, or would with the card she looks at (her bar has no pile by kind any more) | "next turn his net hangs here" |
 | A card in her hand that would pay | `net` −4, in the colour of a loss, where Old No's signs stand on a card | "His net hangs over grinds this turn: play it and you lose 4 health." |
 | LAND, RIDE ON, NEXT IN | nothing of the place: it is paid as she plays | |
 
@@ -193,9 +193,7 @@ any more.
 
 ## 3. Suet the Cook (`a2-boss`)
 
-Built after what is being mended on his signs has landed.
-
-**Before.** He stands behind four pots of 150, 220, 290 and 360, and one that hangs is 25 hotter each turn. A landing
+**Before.** He stood behind four pots of 150, 220, 290 and 360, and one that hangs is 25 hotter each turn. A landing
 goes on from pot to pot, and each that goes over falls on everybody with its heat. What was over after the last was
 lost, so a landing of 8,000 took 1,020 off him like one of 1,020, and he always stood alone for one more turn, when a
 strong deck's Block takes all he has. Waiting cost such a deck nothing either: every third turn he dipped her in the
@@ -221,7 +219,7 @@ pot, and Block stopped it.
 | Under it | | "What is over goes on into the next pot, and after the last one into him. A dip costs 5 health for each 100 of heat and a splash 1, and Block stops neither." |
 | The sign | as it is | |
 | RIDE ON | `pot`, health −7 | "He dips you in the pot: you lose 7 health." |
-| LAND, on the pot | as it is, and where the last one goes over a pale number on him with all he loses | "Four go over, and 240 goes on into him." or "Over it goes, and 240 goes on into him." Then what is there now, about his cleaver |
+| LAND, on the pot | as it is, and where the last one goes over a pale number on him with all he loses, and no "of 1285": nothing is lost then | "Four go over, and 240 goes on into him." or "Over it goes, and 240 goes on into him." Then what is there now, about his cleaver |
 | His move "Into the Pot" | no longer over his head. What it does stands with him | "Ride on while a pot hangs, and he dips you in it: 5 health for each 100 of its heat, past your Block." |
 
 In the wiki: "Land on the pot for its heat or more and it goes over: that much on each of them, and 1 on you for each
@@ -276,11 +274,14 @@ right one.
 3. A trick is whatever would lie on the line as one. Plain cards go as ever.
 4. What stays in her hand by a part of hers costs the same.
 5. The landing that wins costs nothing, whatever she holds.
-6. Nobody takes a trick off her line here any more, nobody sweeps up, and they hit her when she rides on, as anywhere.
+6. Nobody takes a trick here instead of hitting her any more, nobody sweeps up, and they hit her when she rides on, as
+   anywhere. Their own Polish still takes two tricks off a line she rides on.
 
 **From now on, More Attendants** has the rule Attendants had, whole and in its own words: ride on, and each of them
-takes a trick off her line instead of hitting her; whoever steps in costs 2 health (1) for each card still in her hand.
-Nobody throws a card out of her deck any more. The rooms stay.
+takes a trick off her line instead of hitting her. Nobody throws a card out of her deck any more. The rooms stay.
+One thing of it stayed out: whoever stepped in cost 2 health for each card still in her hand. That is paid on the
+landing that clears the room, so people wait to land it with an empty hand. With it the player who looks ahead stayed 5.0
+turns with a strong deck instead of 3.5, without it 3.5, deck for deck.
 
 **What it says, Attendants.**
 
@@ -323,10 +324,10 @@ out was worth (`takenOut`) goes out of the reckoning.
 
 **The test** (`test/spots3.test.ts`). Turn 1 with three tricks and an Ollie in hand: she loses nothing, and the three
 are there on turn 2 with five new cards. Turn 2 with two left and 80 Block: 10 health, and the Block stands. Eight kept:
-two are drawn. The landing that wins with four in hand costs nothing. Riding on: they hit her and her line is whole. At
-More Attendants the tests Attendants has today, in that room: a ride takes a trick for each of them, and whoever steps
-in costs 2 for each card in her hand; a landing that empties the room leaves her deck as it was. LAND's and RIDE ON's
-numbers are what she then loses.
+two are drawn. The landing that wins with four in hand costs nothing, also where the last to go is a Bailiff whose debt
+it pays. Riding on: both of them hit her. At More Attendants a ride takes a trick for each of them, whoever steps in
+costs nothing, and a landing that empties the room leaves her deck as it was. LAND's and RIDE ON's numbers are what she
+then loses.
 
 **A save from before.** A fight that is open at either goes on under the new rule from the end of that turn on. What was
 thrown out of a deck stays out.
@@ -368,12 +369,9 @@ the same and the Block stands at 80.
 
 ## 6. The Collection (`a3-collection`)
 
-The last fights get their share last, when it is known who comes there and with what. So this one goes in after the
-others are counted.
-
-**Before.** Four pieces of the park hang over the pool. Her first trick of a kind brings its piece down on her for 25,
-and from the next turn on that kind's points double. Block stops all of it. A deck with 100 Block has all four down on
-turn 1, and is through on turn 2 for nothing. It is the cheapest of Lord Alabaster's three fights for a strong deck.
+**Before.** Four pieces of the park hang over the pool. Her first trick of a kind brought its piece down on her for 25,
+and from the next turn on that kind's points double. Block stopped all of it. A deck with 100 Block had all four down on
+turn 1, and was through on turn 2 for nothing. It was the cheapest of Lord Alabaster's three fights for a strong deck.
 
 **From now on.**
 
@@ -443,8 +441,8 @@ less what a deck mends as the fight ends, so a fight can bring more than it took
 | The Huntsman | 12.1 (7.9) | 24.1 (8.4) | 2.3 (1.3) | 4.2 (2.2) |
 | The Teeming, Grown | 6.2 | 14.5 (2.8) | 3.3 | 1.5 (1.0) |
 | Suet the Cook | 34.0 (7.0) | 18.6 (10.8) | 36.8 (20.0) | 11.2 (7.5) |
-| Attendants | 3.1 (1.2) | 6.0 (3.5) | 4.8 (3.2) | 4.8 (0.8) |
-| More Attendants | 1.4 (−0.4) | 3.1 (1.2) | 8.0 (3.8) | 4.8 (3.2) |
+| Attendants | 3.1 (1.2) | 7.2 (3.5) | 4.8 (3.2) | 4.8 (0.8) |
+| More Attendants, without the sweeping | 1.4 (−0.4) | 0.1 (−0.4) | 8.0 (3.8) | 0.3 (0.3) |
 | The Ditch, the flood at 12 | 6.5 (1.0) | 9.0 (5.2) | 2.8 (1.8) | 4.2 (3.8) |
 | The Collection | −0.8 (−2.2) | 18.5 (11.1) | 17.7 (5.3) | 31.7 (26.8) |
 
@@ -538,6 +536,10 @@ turn 2 on takes strong decks from 14.0 to 25.2 and middling ones from 22.3 to 25
 
 For somebody who doesn't know this game. No rule changes, and nobody has a line more to read. (The mark for cards that
 whoever comes next shuts out is being built already.)
+
+**All three stand on the page.** At Private View the tags took the place of the sign's number (the kind ahead, and by how
+many) and of its total for the room, which stands on LAND. Without the coin for one, the hand tricks' tag has 8 health
+beside the 25 coin. The number over whoever has just stepped in is drawn at 60 per cent, beside his struck-out hit.
 
 1. **At Private View the three prices hang there as tags.** The sign shows only what this line would pay with, so the
    other two are found out by paying. From now on three tags stand beside the `cloth`: the signs of spins and grinds
@@ -654,7 +656,8 @@ Each was laid over the rules, played by hand or counted, or both.
 - *Whoever steps in takes her Block and wears it*, *1 health for each 50 a landing has over*, *each shuffle of her deck
   brings one more*: nothing moved, or it fell on middling decks. One man at a time steps in there, and falls before he
   acts.
-- *The rule Attendants had, without the sweeping*, at More Attendants: a free fight for everybody.
+- *The rule Attendants had, with the sweeping*, at More Attendants: whoever looks ahead waits to land with an empty hand.
+  Without it, as it is now, the room costs next to nothing.
 
 **The other rooms**
 

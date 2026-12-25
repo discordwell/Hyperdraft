@@ -356,6 +356,9 @@ Together 4.3 h for one. Steps 1 and 2 share files and belong to one builder. A s
     words (Steeze, Let It Ride) is told with it under the pointer.
   - A trick's points are gold, on the card, on its sticker and in the sum, as the multiplier that takes them is; a plain card's are bone and stand after it,
     since they are added when the rest is multiplied.
+  - What a card would bring to the multiplier stands on it in the hand as a piece, `+0.75×`, ink on the light of what a card would change, larger the more it is
+    and in neither ink of a card's own number. The one that makes four of a kind has those four signs over the number. In the line a card has its piece while
+    the multiplier is asked about. All of them are what lies between two reckonings of the rules (`client/brought.ts`), so they add up to the multiplier.
   - On a phone the place's rule hangs at the top left over Scuff, up to the foes' part; so does a choice the hand has to answer. Her Block stands after
     her plasters, the marks on her over the iron. A foe's marks stand over the iron before his feet, where nobody else stands: over his shins they hid his legs. What a debt asks stands over what his Bailiff will do, in one of two rows where Bailiffs stand close, or beside her just over the iron while he is not there or has no room (`asks.tsx` `pricesOver`).
   - By the last boss the place's words hang beside him: over him they hid what he is about to do.
@@ -419,7 +422,7 @@ Four materials, each with one meaning: stone is hers and the page's, grip is the
 - **A drawer is one sheet of paper from the right** (`drawers` in `client/sheet.ts`, over the shell's own markup): its name on a band of ink with the corner's
   signs on it, ink letters, strips of paper for what can be pressed, a strip of ink for what is set. The deck and the piles are as wide as their cards ask.
 - **What is said of a thing looked at closer** lies on a strip of paper under it (`client/closer.tsx`).
-- **DROP IN is the pump room's tail** (`DropIn` in `client/rest.tsx`): the last fight is that page's way on, and no hatch hangs over her head for it.
+- **DROP IN is the pump room's tail** (`DropIn` in `client/rest.tsx`): the last fight is that page's way on, and no hatch hangs over her head for it. Left of it stands who waits there, as on the map, with the name large beside her and THE LAST BOSS (`WaitsThere` in `client/next-up.tsx`). While the gods offer there, WALK ON lies on a strip over the tail. Wherever it stands it says what it does under it: TAKE NONE.
 - **A boss's cards hang lower than other cards**, under his name, and her board is smaller under them. A phone has no room for the board then, so the cards end
   before the tail.
 - **The reward stands 12 px lower than drawn**, since the four signs stand at the page's top right now.

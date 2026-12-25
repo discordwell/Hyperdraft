@@ -493,7 +493,7 @@ export function calledChips(c: CalledIn): Chip[] {
 }
 
 /** At the door, once one blow can clear the room: whom to beat (none: a card that fells everybody), and who comes in as he falls. */
-export function fallChips(c: IfClearedView, last: EnemyId | null): Chip[] {
+export function fallChips(c: IfClearedView, last: string | null): Chip[] {
   const tip: TipWords = { title: `${c.text.slice(0, 1).toUpperCase()}${c.text.slice(1)}`, line: c.then === "again" ? "They come back each time nobody is left standing." : "They come in as soon as nobody is left standing.", page: "t:wave" };
   const who: Chip = { family: "none", sym: "fist", times: null, n: null, byThen: null, nothing: false, riders: [], faces: last === null ? [] : [last], tip, hit: null };
   return [who, { ...aimChip(c), tip }];

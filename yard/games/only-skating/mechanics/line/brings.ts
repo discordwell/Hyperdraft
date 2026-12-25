@@ -15,7 +15,8 @@ import { cardLineOf } from "./data.ts";
 import { clausesOf } from "./effects.ts";
 import { hushedNow } from "./habits.ts";
 import { NTH, numberWord } from "./say.ts";
-import { spotCounts, spotCountsSays } from "./spots.ts";
+import { netTakes } from "./spot-verbs.ts";
+import { spotCounts, spotCountsSays, spotNet } from "./spots.ts";
 import { shareNext, wornBar } from "./stale.ts";
 import { lineTuning } from "./tuning.ts";
 
@@ -50,7 +51,8 @@ export function bringsNow(es: EncSim, s: LineState, uid: CardUid): Brings {
   // The card that waited in her hand goes off once more for each turn it did (`company.ts` `waited`), and all else that does it again adds to that.
   const waits = s.company.waits?.uid === (uid as number) ? s.company.waits.turns : 0, goes = 1 + waits + twin + pony + (isTrick ? firstAgain(es, s) : 0);
   const often = waits > 0 ? `It has waited in your hand: it goes off ${goes} times.` : `${twin > 0 ? "It costs you nothing, so it" : "It"} happens ${goes === 2 ? "twice" : `${numberWord(goes)} times`}.`;
-  const again = { goes, again: goes === 1 ? null : often };
+  const net = spotNet(es, s), costs = isTrick ? goes * netTakes(net, put) : 0;
+  const again = { goes, again: goes === 1 ? null : often, ...(costs > 0 ? { netted: { kind: net!.over!, costs } } : {}) };
   if (!isTrick) return { ...NOTHING_MORE, ...again, ...(barSize(print) > 0 ? { bare: true } : {}) };
   const { nose, cracked } = partsBring(es, s, uid);
   // Each time is the turn's next trick: at the Masks the third done twice is its own fourth (2026-12-24: +0 stood on a card that brought 18).
@@ -66,4 +68,4 @@ export function bringsNow(es: EncSim, s: LineState, uid: CardUid): Brings {
 
 /** The cards of her hand of which the fight makes anything now, by uid. */
 export const handBrings = (es: EncSim, s: LineState): LineView["brings"] =>
-  Object.fromEntries(es.enc.piles.hand.map((h) => [String(h.uid), bringsNow(es, s, h.uid)] as const).filter(([, b]) => b.adds !== 0 || b.times !== 1 || b.goes !== 1 || b.bare === true));
+  Object.fromEntries(es.enc.piles.hand.map((h) => [String(h.uid), bringsNow(es, s, h.uid)] as const).filter(([, b]) => b.adds !== 0 || b.times !== 1 || b.goes !== 1 || b.bare === true || b.netted !== undefined));

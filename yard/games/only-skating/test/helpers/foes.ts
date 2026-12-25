@@ -63,7 +63,6 @@ const SPECS: Readonly<Record<TestFoe, { readonly party: PartyId; readonly hp: nu
   rope: { party: "keepers", hp: 70, act: [hit(4), say("rope", 1)] },
   grab: { party: "brutes", hp: 70, act: [hit(4), say("grab", 1)] },
   whistle: { party: "officers", hp: 70, act: [hit(4), say("whistle", 1)] },
-  net: { party: "hunter", hp: 70, act: [say("net", 10)] },
   fee: { party: "privateers", hp: 30, act: [hit(4), say("fee", 8)] },
   sand: { party: "keepers", hp: 70, act: [hit(4), say("sand", 6)] },
   eat: { party: "swarm", hp: 12, act: [hit(2), say("eat", 1)] },

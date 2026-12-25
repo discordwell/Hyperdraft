@@ -46,7 +46,7 @@ import { SHEET } from "../sheet.ts";
 import { saidOn } from "../spot-sign.tsx";
 import { PHONE } from "../../../../packages/shell/src/theme/css.ts";
 import { topOf } from "../bodies.ts";
-import { cardMarks, foesLaid, laidFoes, placeIn, presentedHand } from "../table.tsx";
+import { ON_HIS_WAY, cardMarks, foesLaid, laidFoes, onHisWay, placeIn, presentedHand } from "../table.tsx";
 
 /** Half a pile's width on the grip, in px of the page as drawn (grip.tsx). */
 const PILE_HALF = 22;
@@ -717,7 +717,9 @@ describe("the stage on a phone", () => {
         expect(scene.rect, `${w}x${h}`).toEqual(l.stage);
         for (const fig of scene.figures) {
           const want = fig.id === "hero" ? l.hero : l.foes.find((x) => `e${x.uid}` === fig.id)!;
-          expect({ x: fig.feet.x + l.stage.x, y: fig.feet.y + l.stage.y }, `${fig.id} at ${w}x${h}`).toEqual(want.feet);
+          // Whoever has just stepped in is still half a pace behind his plate.
+          const him = enc!.enemies.find((e) => `e${e.uid}` === fig.id), back = him !== undefined && onHisWay(him, m) ? ON_HIS_WAY.back * want.height : 0;
+          expect({ x: fig.feet.x + l.stage.x, y: fig.feet.y + l.stage.y }, `${fig.id} at ${w}x${h}`).toEqual({ x: want.feet.x + back, y: want.feet.y });
           expect(fig.height, `${fig.id} at ${w}x${h}`).toBe(want.height);
         }
       }

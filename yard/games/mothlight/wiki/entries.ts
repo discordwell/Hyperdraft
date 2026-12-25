@@ -279,8 +279,8 @@ const MARKS: readonly (readonly [mark: string, name: string, line: string])[] = 
   ["aloft", "In the air", "Nothing more hurts it this turn."],
   ["rising", "Rising", "It has only just come. Until your next hand only Bleeding hurts it."],
   ["new", "Just in", "It makes no move this turn. The one it shows is for the next."],
-  ["next", "More to come", "When everybody here has fallen, somebody else comes."],
-  ["returns", "Comes back", "It isn't over when this one falls."],
+  ["next", "More to come", "When everybody here has fallen, somebody else comes. The number is how many are still to come."],
+  ["returns", "Comes back", "It isn't over when this one falls. The number is how many are still to come."],
 ];
 /** The foes whose name may stand in the open: none that a boss rises as (index.ts `comesBack`). */
 function keyOfSigns(rises: ReadonlySet<string>): readonly SignEntry[] {

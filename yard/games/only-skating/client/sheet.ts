@@ -326,7 +326,7 @@ body:has([data-peek-of]) [data-region="lesson"][data-form="phone"] button { opac
 [data-region="fight"] ${FOES} { align-items: flex-start !important; padding: 0 !important; border: none; }
 [data-region="fight"] ${FOES} > button { display: flex; align-items: flex-start; padding: 0 !important; }
 ${row(`${LAID.desk} > :first-child > [data-status-row] { grid-area: 1 / 1 / 2 / 3; width: max-content; justify-self: center; margin: -60px -80px calc(var(--u) * 42) !important; }`, "desk")}
-${row(`${LAID.phone} > [data-status-row] { position: absolute; left: 50%; translate: -50% 0; bottom: calc(100% + var(--iron)); width: max-content; }`, "phone")}
+${row(`${LAID.phone} > [data-status-row] { position: absolute; left: 50%; translate: -50% 0; bottom: calc(100% + var(--iron)); transition: bottom var(--short) var(--ride-ease); width: max-content; }`, "phone")}
 [data-form="phone"] ${FOES} { position: relative; }
 ${TAILS} { transform-origin: 0 70%; transition: transform .12s ease-out, filter .12s ease-out !important; }
 ${LANDS}, [data-answer] > * { transition: translate .12s ease-out; }
@@ -380,8 +380,8 @@ ${KINDS.map((k) => `.tip[data-slip][data-tip-open="${named(k)}"] [data-tip-band]
 .tip[data-slip] .kw:not(.kw-chip, [data-card] *) { font-weight: 400; }
 .tip[data-slip] .kw:not(.kw-chip, .kw-in, [data-card] *) { border-bottom: 1.5px dotted #6b6350; }
 .tip[data-slip] .kw-in:not(.kw-chip) { text-decoration: underline dotted #6b6350 1.5px; }
-/* A kind's sign on any paper is its darker ink, as on a card's (stickers.ts). */
-${KINDS.map((k) => `:is([data-on-paper], .tip[data-slip] [data-tip-body]) [data-glyph="${k}"] path { fill: ${STICKER.ink[k]}; }`).join("\n")}
+/* A kind's sign on any paper is its darker ink, as on a card's (stickers.ts), and so it is struck out or under a net. */
+${KINDS.map((k) => `:is([data-on-paper], .tip[data-slip] [data-tip-body]) :is([data-glyph="${k}"], [data-glyph="no-${k}"], [data-glyph="net-${k}"]) path[fill="${PALETTE[k]}"] { fill: ${STICKER.ink[k]}; }`).join("\n")}
 `;
 
 /**
