@@ -30,7 +30,6 @@ uniform vec4 u_a;
 uniform vec4 u_b;
 uniform vec4 u_c;
 uniform vec3 u_ink;
-uniform vec3 u_sky[4];
 uniform vec2 u_lod;
 uniform vec4 u_spine[${SPINE}];
 in vec2 v_at;
@@ -66,18 +65,29 @@ vec4 along(float s) {
   int i = int(min(k, ${SPINE - 2}.0));
   return mix(u_spine[i], u_spine[i + 1], k - float(i));
 }
-// The sky beside the way: on its left where it begins and where it ends, and on its right.
-vec3 sky(float s, float n) {
-  float k = s / u_a.x;
-  return mix(mix(u_sky[0], u_sky[1], k), mix(u_sky[2], u_sky[3], k), 0.5 * n + 0.5);
-}
-// What was at one place of the way, as large as it is at another. The sky that is carried with it, there and between the puffs, becomes the sky it comes to.
-vec3 carried(float s, float n, vec2 roll, float half_, vec3 here) {
+vec3 behind(vec2 p) { return texture(u_area, (p - u_box.xy) / u_box.zw).rgb; }
+// What was at one place of the way, as large as it is at another.
+vec3 carried(float s, float n, vec2 roll, float half_) {
   vec4 m = along(s + roll.x);
-  vec3 c = paintAt(m.xy + (n + roll.y) * m.zw, log2(length(m.zw) / half_));
+  vec2 p = m.xy + (n + roll.y) * m.zw;
+  vec3 c = paintAt(p, log2(length(m.zw) / half_));
   if (u_b.w == 0.0) return c;
-  vec3 there = sky(s, n);
-  return c + u_b.w * (here - there) * (1.0 - smoothstep(0.08, 0.4, distance(c, there)));
+  vec4 there = texture(u_area, (p - u_box.xy) / u_box.zw);
+  vec3 here = behind(v_at);
+  float off = distance(c, there.rgb);
+  // Only smoke is carried: not the sky beside it, nor what else stands outside of its area there. What the painting's upper edge cuts off runs out there.
+  float smoke = smoothstep(0.6, 1.0, there.a) * smoothstep(0.02, 0.09, off) * smoothstep(-20.0, 4.0, p.y);
+  // It takes on the light of the sky it comes to.
+  c += u_b.w * (here - there.rgb) * (1.0 - 0.4 * smoothstep(0.08, 0.4, off));
+  // Behind it is the painting's own sky, or, where the painting has smoke, the sky behind that.
+  vec3 own = paint(v_at);
+  return mix(mix(own, here, smoothstep(0.03, 0.09, max(distance(own, here), distance(paintAt(v_at, 3.0), here)))), c, smoke);
+}
+// Where on the way something is that has gone "far" since the "lap"th time that the clean stretch began. Of smoke that came
+// later every other lap has it the other way round, and drawn out from a little within it: its ends do not mirror its neighbours'.
+float placed(float lap, float far) {
+  bool turned = u_b.y > 0.0 && lap < 0.0 && mod(lap, 2.0) > 0.5;
+  return u_a.z + (turned ? 0.96 * u_a.w - 0.85 * far : far);
 }
 
 void main() {
@@ -97,7 +107,7 @@ void main() {
     vec4 heals = texture(u_area, (v_at - u_box.xy) / u_box.zw);
     o = vec4(u_a.z > 0.5 ? heals.rgb : clamp(paint(v_at + u_a.xy) + heals.rgb * 2.0 - 1.0, 0.0, 1.0), 1.0) * heals.a;
     // b: the way out from where the thing hangs: it is not seen to leave its place there.
-    if (u_a.w > 0.5) o *= smoothstep(0.02, 0.1, dot(v_at - u_b.xy, u_b.zw));
+    if (u_a.w > 0.5) o *= smoothstep(0.08, 0.2, dot(v_at - u_b.xy, u_b.zw));
   } else if (u_kind == 4) {
     // a: how far, how large, how high it has climbed.
     float in_ = area(v_at);
@@ -106,20 +116,24 @@ void main() {
     o = vec4(paint(v_at - d * vec2(1.0, 1.5) * u_a.x * in_), 1.0) * smoothstep(0.0, 0.08, in_);
   } else if (u_kind == 5) {
     // a: the spine's length in half widths, how far all has gone, where the clean stretch begins, how long it is;
-    // b: its seam, the churn, the edge, how far its sky becomes the sky it comes to; c: where it comes in, where it goes out, how far it has come up, the time.
+    // b: its seam, the churn, the edge, how far its sky becomes the sky it comes to (then the area's own colours are that sky);
+    // c: where it comes in, where it goes out, how far it has come up, the time.
     float s = v_st.x, n = v_st.y;
     float loop = u_a.w - u_b.x;
-    float a = u_a.z + mod(s - u_a.y - u_a.z, loop);
-    // It rolls in whole turns from the clean stretch's beginning to where that comes again.
-    float turn = TURN / loop;
-    vec4 k = max(vec4(1.0), round(vec4(2.3, 5.1, 2.9, 4.3) / turn)) * turn * (a - u_a.z);
-    vec2 roll = u_b.y * u_c.z * vec2(sin(k.x + n * 2.9 + u_c.w * 0.9) + 0.6 * sin(k.y - n * 4.3 - u_c.w * 1.3), sin(k.z - n * 1.7 - u_c.w * 1.1) + 0.6 * sin(k.w + n * 5.3 + u_c.w * 0.7));
+    float own = s - u_a.y;
+    float lap = floor((own - u_a.z) / loop);
+    float far = own - u_a.z - lap * loop;
+    // The clean stretch comes again and again, but not in the same shape: smoke is pushed about by where it is in all that has
+    // ever gone by. What was there when this began is as it was painted.
+    float late = 1.0 - smoothstep(-1.2, 0.0, own - u_a.z - u_b.x);
+    vec2 at = vec2(own * 0.62, n * 0.9 + 0.05 * u_c.w);
+    vec2 pushed = vec2(rough(at) + 0.4 * rough(at * 2.3 + 11.0), rough(at + 23.0) + 0.4 * rough(at * 2.3 + 37.0)) - 0.7;
+    vec2 roll = u_b.y * late * vec2(7.0, 11.0 * (1.0 - n * n * n * n)) * pushed;
     float half_ = length(along(s).zw);
-    vec3 here = u_b.w > 0.0 ? sky(s, n) : vec3(0.0);
-    vec3 c = carried(a, n, roll, half_, here);
-    float joins = a - u_a.z;
-    if (joins < u_b.x) c = mix(carried(a + loop, n, roll, half_, here), c, smoothstep(0.0, 1.0, joins / u_b.x));
-    float shows = area(v_at) * (1.0 - smoothstep(1.0 - u_b.z, 1.0, abs(n)));
+    vec3 c = carried(placed(lap, far), n, roll, half_);
+    if (far < u_b.x) c = mix(carried(placed(lap - 1.0, far + loop), n, roll, half_), c, smoothstep(0.15, 0.85, far / u_b.x + (u_b.y > 0.0 ? 0.2 * pushed.y : 0.0)));
+    vec4 in_ = texture(u_area, (v_at - u_box.xy) / u_box.zw);
+    float shows = (u_b.w > 0.0 ? in_.a : in_.r) * (1.0 - smoothstep(1.0 - u_b.z, 1.0, abs(n)));
     if (u_c.x > 0.0) shows *= smoothstep(0.0, u_c.x, s);
     if (u_c.y > 0.0) shows *= 1.0 - smoothstep(u_a.x - u_c.y, u_a.x, s);
     o = vec4(mix(paint(v_at), c, u_c.z), 1.0) * shows;

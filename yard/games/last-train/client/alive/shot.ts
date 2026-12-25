@@ -37,15 +37,17 @@ export type Part =
    * there: what is carried grows with that width, and goes faster by as much. `speed`: px a second where the spine begins.
    * What comes in at the beginning is what has gone out at the end. `from`: the stretch of the spine, as shares of it, that is
    * clean, and is shown all along it. `seam`: the share of that stretch in which its end runs into its beginning.
-   * `churn`: how much it rolls in itself (0: rigid; 0.1: smoke). `edge`: the share of its half width that runs out into what
-   * stands beside it. `fade`: the shares of the spine in which it comes in and goes out. `level`: how far the sky
-   * that is carried with it becomes the sky it comes to; `sky`: there is none below it, a roof or a hill stands there.
+   * `churn`: how far each bit of it is pushed about (0: rigid; 0.05: smoke, which then never comes twice in the same shape).
+   * `edge`: the share of its half width that runs out into what stands beside it: tell that wide enough for whatever sticks
+   * out, for what is not carried stands still. `fade`: the shares of the spine in which it comes in and goes out. `level`: it
+   * is smoke before a sky (nothing else is carried), and so far takes on the light of the sky it comes to. `hard`: that smoke
+   * is painted with an outline all round, not running out: all beside it is sky, clouds and the glow of a lamp too.
    */
-  | { readonly kind: "run"; readonly spine: readonly (readonly [x: number, y: number, half: number])[]; readonly in: Area; readonly speed: number; readonly from?: readonly [number, number]; readonly seam?: number; readonly churn?: number; readonly edge?: number; readonly fade?: readonly [number, number]; readonly level?: number; readonly sky?: "above" }
+  | { readonly kind: "run"; readonly spine: readonly (readonly [x: number, y: number, half: number])[]; readonly in: Area; readonly speed: number; readonly from?: readonly [number, number]; readonly seam?: number; readonly churn?: number; readonly edge?: number; readonly fade?: readonly [number, number]; readonly level?: number; readonly hard?: true }
   /** Bent where it is, the painting round it giving a little: hair, grass, cloth, a tail that goes less far than a third of `in.soft`. */
   | ({ readonly kind: "sway"; readonly in: Area } & Bend)
-  /** Cut out along its own outline (`of`, `soft` about 1.5) and moved over what is `behind` it (`patch`), a little wider than itself; none where a `run` before it goes by there. */
-  | { readonly kind: "cut"; readonly of: Area; readonly behind?: Behind; readonly goes: Goes }
+  /** Cut out along its own outline (`of`, `soft` about 1.5) and moved over what is `behind` it (`patch`), a little wider than itself; none where a `run` before it goes by there. `goesOn`: what has a hard edge there (a wall's end) goes on behind it: a piece of the painting, once more `by` px beside where it is. */
+  | { readonly kind: "cut"; readonly of: Area; readonly behind?: Behind; readonly goesOn?: { readonly of: Area; readonly by: P }; readonly goes: Goes }
   /** What is behind a thing that goes away. */
   | { readonly kind: "patch"; readonly in: Area; readonly from: Behind }
   /** A wheel, drawn whole from one clean sector of it, which begins at `clean` degrees and is 360 / `spokes` wide. `lie`: a circle seen at an angle, its two half axes as shares of `r`, and how that is turned. `hub`: the radius of its hub, which is drawn as rings, from the middle of that sector outward. */

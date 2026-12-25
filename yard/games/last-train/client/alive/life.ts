@@ -13,7 +13,7 @@ export type Life = { readonly canvas: HTMLCanvasElement; readonly draw: (ms: num
 const WIDE = 1672;
 const HIGH = 941;
 const TURN = Math.PI * 2;
-const UNIFORMS = ["paint", "area", "kind", "box", "a", "b", "c", "ink", "lod", "spine", "sky"] as const;
+const UNIFORMS = ["paint", "area", "kind", "box", "a", "b", "c", "ink", "lod", "spine"] as const;
 
 // ---- numbers -----------------------------------------------------------------------------------------------------------
 
@@ -79,8 +79,8 @@ const boxOf = (a: Area, more: number): Box => {
 /** Two triangles over a box: each corner's place, twice (only `run` and `spark` have a second place of their own). */
 const over = ([x, y, w, h]: Box): Float32Array => new Float32Array([[x, y], [x, y + h], [x + w, y], [x + w, y + h]].flatMap(([a, b]) => [a!, b!, 0, 0]));
 
-/** An area as a picture of itself: white in it, its edge as soft as told; `wider` by so many px. */
-function areaOf(a: Area, box: Box, wider = 0): { readonly px: Uint8Array; readonly w: number; readonly h: number } {
+/** An area as a picture of itself: white in it, its edge as soft as told; `wider` by so many px; only what lies `within` an outline too. */
+function areaOf(a: Area, box: Box, wider = 0, within?: readonly P[]): { readonly px: Uint8Array; readonly w: number; readonly h: number } {
   const k = Math.min(1, 720 / Math.max(box[2], box[3]), a.soft > 6 ? 6 / a.soft : 1);
   const [w, h] = [Math.max(4, Math.ceil(box[2] * k)), Math.max(4, Math.ceil(box[3] * k))];
   const c = document.createElement("canvas");
@@ -102,6 +102,10 @@ function areaOf(a: Area, box: Box, wider = 0): { readonly px: Uint8Array; readon
   }
   g.globalCompositeOperation = "destination-out";
   for (const n of a.not ?? []) fill(n);
+  if (within !== undefined) {
+    g.globalCompositeOperation = "destination-in";
+    fill(within);
+  }
   const { data } = g.getImageData(0, 0, w, h);
   for (let i = 0; i < px.length; i++) px[i] = data[i * 4 + 3]!;
   const r = Math.round((a.soft * k) / 2);
@@ -123,11 +127,63 @@ function areaOf(a: Area, box: Box, wider = 0): { readonly px: Uint8Array; readon
   return { px, w, h };
 }
 
+/** What holds a sky straight where little of it is known: on how light it is, how that goes across, down, and down again. */
+const STRAIGHT = [0, 0.0005, 0.0005, 0.0005] as const;
+/**
+ * A sky over a box of `m` by `n` places, as a painter's wash: how it goes across and down, told by what is `seen` where it
+ * is `known` to stand beside the smoke. `sure` says how sure each place is to be sky at all (a roof, a lamp may stand
+ * there); what is far from the rest has less and less to say.
+ */
+function washOf(seen: Uint8ClampedArray, known: Uint8Array, sure: (i: number) => number, m: number, n: number): Float32Array {
+  // Red, green, blue: each by four numbers, for how light it is, across, down, and down again.
+  const told = [0, 1, 2].map(() => [0, 0, 0, 0]);
+  const of = (k: number, x: number, y: number): number => told[k]![0]! + told[k]![1]! * x + told[k]![2]! * y + told[k]![3]! * y * y;
+  const [across, down] = [(i: number): number => (i % m) / m - 0.5, (i: number): number => Math.floor(i / m) / n - 0.5];
+  // A few thousand places tell it as well as all.
+  const beside = Array.from(known.keys()).filter((i) => known[i] !== 0);
+  const apart = Math.ceil(beside.length / 3000);
+  const places = beside.filter((_, j) => j % apart === 0);
+  const v = [1, 0, 0, 0, 0, 0, 0];
+  for (let round = 0; round < 10; round++) {
+    // The four numbers of each colour, as least squares have them.
+    const sums = [0, 1, 2, 3].map((j) => [0, 1, 2, 3, 4, 5, 6].map((k) => (j === k ? STRAIGHT[j]! * places.length : 0)));
+    for (const i of places) {
+      const [x, y] = [across(i), down(i)];
+      let off = 0;
+      for (let k = 0; k < 3; k++) off += Math.abs((v[4 + k] = seen[i * 4 + k]!) - of(k, x, y));
+      if (round === 0) off = 0;
+      const w = sure(i) / (1 + (off / 40) ** 2) ** 2;
+      v[1] = x;
+      v[2] = y;
+      v[3] = y * y;
+      for (let j = 0; j < 4; j++) for (let k = 0; k < 7; k++) sums[j]![k]! += w * v[j]! * v[k]!;
+    }
+    for (let j = 0; j < 4; j++)
+      for (let l = 0; l < 4; l++) {
+        const share = l === j ? 0 : sums[l]![j]! / (sums[j]![j]! || 1);
+        if (share !== 0) for (let k = j; k < 7; k++) sums[l]![k]! -= share * sums[j]![k]!;
+      }
+    for (const k of [0, 1, 2]) told[k] = [0, 1, 2, 3].map((j) => sums[j]![4 + k]! / (sums[j]![j]! || 1));
+  }
+  const all = new Float32Array(m * n * 3);
+  for (let i = 0; i < m * n; i++) for (let k = 0; k < 3; k++) all[i * 3 + k] = of(k, across(i), down(i));
+  return all;
+}
+/** So far from that, red, green and blue together, or so much darker, it is something else: a puff, a lamp; an outline. So near, it is sky even where the smoke's way goes. */
+const NO_SKY = 70;
+const NO_SKY_SO_DARK = 0.85;
+const SURELY_SKY = 26;
+/** So much from one place to the next, 4 px on, and nothing has begun there. */
+const NO_STEP = 20;
+const lightOf = (c: ArrayLike<number>): number => 0.3 * c[0]! + 0.59 * c[1]! + 0.11 * c[2]!;
+
 /**
  * What makes the painting meet all round the place of a thing that goes away: the colours at that place's rim (or how far
- * those are from the ones `from` px beside), run together over it, four px of the painting to one.
+ * those are from the ones `from` px beside), run together over it, four px of the painting to one. Where smoke goes by
+ * before a `sky`, that is what is behind it: sky is what lies within all of the smoke's place but beside the core of its
+ * way, and what is no sky at the rim (a chimney, a rope) has no part in it.
  */
-function healed(picture: ImageBitmap, area: Uint8Array, w: number, h: number, box: Box, from: Behind): Uint8Array {
+function healed(picture: ImageBitmap, area: Uint8Array, w: number, h: number, box: Box, from: Behind, sky?: { readonly all: Uint8Array; readonly core: Uint8Array; readonly hard: boolean }): Uint8Array {
   const [m, n] = [Math.max(3, Math.ceil(box[2] / 4)), Math.max(3, Math.ceil(box[3] / 4))];
   const seen = (dx: number, dy: number): Uint8ClampedArray => {
     const c = document.createElement("canvas");
@@ -141,20 +197,47 @@ function healed(picture: ImageBitmap, area: Uint8Array, w: number, h: number, bo
   const here = seen(0, 0);
   const there = from === "round" ? null : seen(from[0], from[1]);
   // Known where no part of the thing is, at the very rim too.
-  const known = new Uint8Array(m * n);
-  for (let y = 0; y < n; y++)
-    for (let x = 0; x < m; x++) {
-      let most = 0;
-      for (let j = Math.floor(((y - 0.5) * h) / n); j <= ((y + 1.5) * h) / n; j++) for (let i = Math.floor(((x - 0.5) * w) / m); i <= ((x + 1.5) * w) / m; i++) if (j >= 0 && j < h && i >= 0 && i < w) most = Math.max(most, area[j * w + i]!);
-      known[y * m + x] = most < 6 && box[0] + (x * box[2]) / m >= 0 && box[0] + ((x + 1) * box[2]) / m <= WIDE && box[1] + (y * box[3]) / n >= 0 && box[1] + ((y + 1) * box[3]) / n <= HIGH ? 1 : 0;
+  const beside = (thing: Uint8Array): Uint8Array =>
+    Uint8Array.from({ length: m * n }, (_, i) => {
+      const [x, y] = [i % m, Math.floor(i / m)];
+      if (box[0] + (x * box[2]) / m < 0 || box[0] + ((x + 1) * box[2]) / m > WIDE || box[1] + (y * box[3]) / n < 0 || box[1] + ((y + 1) * box[3]) / n > HIGH) return 0;
+      for (let j = Math.max(0, Math.floor(((y - 0.5) * h) / n)); j <= Math.min(h - 1, ((y + 1.5) * h) / n); j++) for (let k = Math.max(0, Math.floor(((x - 0.5) * w) / m)); k <= Math.min(w - 1, ((x + 1.5) * w) / m); k++) if (thing[j * w + k]! >= 6) return 0;
+      return 1;
+    });
+  const known = beside(area);
+  let wash: Float32Array | null = null;
+  if (sky !== undefined) {
+    const by = beside(sky.core);
+    const within = (i: number): boolean => sky.all[Math.floor(((Math.floor(i / m) + 0.5) * h) / n) * w + Math.floor((((i % m) + 0.5) * w) / m)]! > 200;
+    wash = washOf(here, by, (i) => (!within(i) ? 0.001 : known[i] === 0 ? 0.3 : 1), m, n);
+    for (let i = 0; i < known.length; i++) {
+      const seen = here.subarray(i * 4, i * 4 + 3);
+      const told = wash.subarray(i * 3, i * 3 + 3);
+      const off = seen.reduce((a, v, k) => a + Math.abs(v - told[k]!), 0);
+      known[i] = by[i] === 1 && off < (known[i] === 0 || sky.hard ? SURELY_SKY : within(i) ? NO_SKY : NO_SKY / 2) && lightOf(seen) > NO_SKY_SO_DARK * lightOf(told) ? 1 : 0;
     }
+    if (sky.hard) {
+      // From there it is sky as far as nothing begins all at once: over clouds, into a lamp's glow, up to an outline.
+      const round = [-m - 1, -m, 1 - m, -1, 1, m - 1, m, m + 1];
+      const step = (i: number, j: number): number => [0, 1, 2].reduce((a, k) => a + Math.abs((here[i * 4 + k] ?? 0) - (here[j * 4 + k] ?? 0)), 0);
+      const reached = Array.from(known.keys()).filter((i) => known[i] === 1);
+      for (const i of reached)
+        for (const j of round.map((d) => i + d))
+          if (by[j] === 1 && known[j] === 0 && step(i, j) < NO_STEP) {
+            known[j] = 1;
+            reached.push(j);
+          }
+      // Right beside an outline a place is part smoke.
+      known.set(known.map((v, i) => (round.every((d) => by[i + d] !== 1 || known[i + d] === 1) ? v : 0)));
+    }
+  }
   const at = new Float32Array(m * n * 3);
   const mean = [0, 0, 0];
   let many = 0;
   for (let i = 0; i < m * n; i++) {
     if (known[i] === 0) continue;
     many++;
-    for (const k of [0, 1, 2] as const) mean[k]! += at[i * 3 + k] = there === null ? here[i * 4 + k]! : here[i * 4 + k]! - there[i * 4 + k]!;
+    for (const k of [0, 1, 2] as const) mean[k]! += at[i * 3 + k] = here[i * 4 + k]! - (there?.[i * 4 + k] ?? wash?.[i * 3 + k] ?? 0);
   }
   for (let i = 0; i < m * n; i++) if (known[i] === 0) for (const k of [0, 1, 2] as const) at[i * 3 + k] = mean[k]! / Math.max(1, many);
   // Each unknown place becomes the middle of its neighbours, again and again, a little beyond each time.
@@ -166,6 +249,7 @@ function healed(picture: ImageBitmap, area: Uint8Array, w: number, h: number, bo
         const [l, r, u, d] = [x > 0 ? i - 1 : i, x < m - 1 ? i + 1 : i, y > 0 ? i - m : i, y < n - 1 ? i + m : i];
         for (let k = 0; k < 3; k++) at[i * 3 + k]! += 1.7 * ((at[l * 3 + k]! + at[r * 3 + k]! + at[u * 3 + k]! + at[d * 3 + k]!) / 4 - at[i * 3 + k]!);
       }
+  if (wash !== null) for (const [i, v] of wash.entries()) at[i]! += v;
   const px = new Uint8Array(w * h * 4);
   for (let y = 0; y < h; y++)
     for (let x = 0; x < w; x++) {
@@ -181,7 +265,7 @@ function healed(picture: ImageBitmap, area: Uint8Array, w: number, h: number, bo
   return px;
 }
 
-type Spine = { readonly long: number; readonly told: Float32Array; readonly mesh: Float32Array; readonly half: number };
+type Spine = { readonly long: number; readonly told: Float32Array; readonly mesh: Float32Array; readonly half: number; /** The outline of so much of its breadth. */ readonly rim: (share: number) => readonly P[] };
 /** How many lanes it is drawn in, side by side. */
 const LANES = 8;
 /** A spine through its places, as evenly told as what is carried along it goes: in half widths. */
@@ -228,46 +312,8 @@ function spineOf(at: readonly (readonly [number, number, number])[]): Spine {
     for (let n = 0; n < SPINE; n++) [0, 1].forEach((side) => corner(n, side));
     if (lane < LANES - 1) corner(SPINE - 1, 1);
   }
-  return { long, told, mesh: new Float32Array(mesh), half: at[0]![2] };
-}
-
-/**
- * The sky beside a way, as a painter's wash: how it goes from the way's beginning to its end, on its left and on its
- * right. Told by the painting just outside of what is carried; what is no sky there (a puff that stands out, a roof) is
- * far from the rest, and left out.
- */
-function skyOf(picture: ImageBitmap, told: Float32Array, above: boolean): Float32Array {
-  const [m, n] = [WIDE / 8, Math.ceil(HIGH / 8)];
-  const c = document.createElement("canvas");
-  [c.width, c.height] = [m, n];
-  const g = c.getContext("2d", { willReadFrequently: true })!;
-  g.imageSmoothingQuality = "high";
-  g.drawImage(picture, 0, 0, m, n);
-  const px = g.getImageData(0, 0, m, n).data;
-  const sides = ([-1, 1] as const).map((side): readonly number[] => {
-    let seen: { readonly k: number; readonly c: readonly number[] }[] = [];
-    for (let i = 0; i < SPINE; i++) {
-      const [x, y] = [Math.floor((told[i * 4]! + side * 1.12 * told[i * 4 + 2]!) / 8), Math.floor((told[i * 4 + 1]! + side * 1.12 * told[i * 4 + 3]!) / 8)];
-      if (x >= 0 && y >= 0 && x < m && y < n) seen.push({ k: i / (SPINE - 1), c: [0, 1, 2].map((j) => px[(y * m + x) * 4 + j]! / 255) });
-    }
-    let line = [0, 0, 0, 0, 0, 0];
-    for (const keep of [0.6, 0.6, 1]) {
-      if (seen.length < 2) break;
-      const k = seen.reduce((a, b) => a + b.k, 0) / seen.length;
-      const wide = seen.reduce((a, b) => a + (b.k - k) ** 2, 0) + 0.02;
-      line = [0, 1, 2].flatMap((j) => {
-        const at = seen.reduce((a, b) => a + b.c[j]!, 0) / seen.length;
-        const goes = seen.reduce((a, b) => a + (b.k - k) * (b.c[j]! - at), 0) / wide;
-        return [at - goes * k, at + goes * (1 - k)];
-      });
-      const off = (p: (typeof seen)[number]): number => [0, 1, 2].reduce((a, j) => a + Math.abs(p.c[j]! - line[j * 2]! * (1 - p.k) - line[j * 2 + 1]! * p.k), 0);
-      seen = [...seen].sort((a, b) => off(a) - off(b)).slice(0, Math.ceil(seen.length * keep));
-    }
-    return [line[0]!, line[2]!, line[4]!, line[1]!, line[3]!, line[5]!].map((v) => near(v, 0.04, 1));
-  });
-  // The left is above where the way goes to the right.
-  const up = sides[told[(SPINE - 1) * 4]! > told[0]! ? 0 : 1]!;
-  return new Float32Array(above ? [...up, ...up] : sides.flat());
+  const side = (of: number): readonly P[] => placed.map(([x, y], n) => [x + of * told[n * 4 + 2]!, y + of * told[n * 4 + 3]!]);
+  return { long, told, mesh: new Float32Array(mesh), half: at[0]![2], rim: (share) => [...side(share), ...side(-share).toReversed()] };
 }
 
 // ---- the canvas --------------------------------------------------------------------------------------------------------
@@ -387,6 +433,7 @@ export async function lifeOf(painting: HTMLImageElement, key: string): Promise<L
     if (part.kind === "cut") {
       const g = part.goes;
       if (part.behind !== undefined) show("patch", m.behind!, besideOf(part.behind, g.how === "bend"), g.how === "bend" ? bendOf(g, ms, own)[0] : undefined);
+      if (part.goesOn !== undefined) show("moveCut", m.goesOn!, [0, 0, ...part.goesOn.by], [1, 0, 0, 0]);
       if (g.how === "bend") return show("bendCut", m, ...bendOf(g, ms, own));
       if (g.how === "crank") {
         const [r, a] = [g.r * up, (((g.from ?? -90) + s * g.speed) * TURN) / 360];
@@ -403,8 +450,7 @@ export async function lifeOf(painting: HTMLImageElement, key: string): Promise<L
       const [from, to] = part.from ?? [0, 1];
       const clean = (to - from) * long;
       const [comes, goes] = part.fade ?? [0, 0];
-      if (m.sky !== undefined) gl.uniform3fv(at.sky, m.sky);
-      return show("run", m, [long, (s * part.speed) / half, from * long, clean], [(part.seam ?? 0.15) * clean, part.churn ?? 0, part.edge ?? 0.25, m.sky === undefined ? 0 : part.level!], [comes * long, goes * long, up, s]);
+      return show("run", m, [long, (s * part.speed) / half, from * long, clean], [(part.seam ?? 0.15) * clean, part.churn ?? 0, part.edge ?? 0.25, part.level ?? 0], [comes * long, goes * long, up, s]);
     }
     if (part.kind === "wheel") {
       const [x, y, deg] = part.lie ?? [1, 1, 0];
@@ -449,7 +495,7 @@ export async function lifeOf(painting: HTMLImageElement, key: string): Promise<L
     end() {
       watch.disconnect();
       canvas.remove();
-      for (const m of made.flatMap((x) => (x.behind === undefined ? [x] : [x, x.behind]))) {
+      for (const m of made.flatMap((x) => [x, x.behind, x.goesOn].filter((y) => y !== undefined))) {
         gl.deleteTexture(m.area);
         gl.deleteBuffer(m.mesh);
       }
@@ -461,7 +507,7 @@ export async function lifeOf(painting: HTMLImageElement, key: string): Promise<L
   };
 }
 
-type Made = { readonly area: WebGLTexture | null; readonly box: Box; readonly mesh: WebGLBuffer | null; readonly count: number; readonly spine: Spine | null; /** What stands behind a thing that is cut out. */ readonly behind?: Made; /** The sky beside a way that takes on its light. */ readonly sky?: Float32Array };
+type Made = { readonly area: WebGLTexture | null; readonly box: Box; readonly mesh: WebGLBuffer | null; readonly count: number; readonly spine: Spine | null; /** What stands behind a thing that is cut out. */ readonly behind?: Made; /** What goes on there. */ readonly goesOn?: Made };
 
 /** How far a thing that is cut out stands beyond its own outline on the place behind it, px. */
 const WIDER = 5;
@@ -478,10 +524,15 @@ function makeOf(gl: WebGL2RenderingContext, part: Part, picture: ImageBitmap): M
     const texture = gl.createTexture();
     gl.activeTexture(gl.TEXTURE1);
     gl.bindTexture(gl.TEXTURE_2D, texture);
-    const { px, w, h } = areaOf(area, box, wider);
+    const hard = part.kind === "run" && part.hard === true;
+    const sky = spine === null || from === null ? undefined : { all: areaOf(area, box).px, core: areaOf(area, box, 0, spine.rim(hard ? 0.5 : 0.8)).px, hard };
+    const { px, w, h } = areaOf(area, box, wider, sky && spine!.rim(1));
+    const rgba = from === null ? null : healed(picture, px, w, h, box, from, sky);
+    // The sky is told round the smoke's way; where smoke may be at all is all of its area.
+    if (sky !== undefined) for (const [i, a] of sky.all.entries()) rgba![i * 4 + 3] = a;
     gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
-    if (from === null) gl.texImage2D(gl.TEXTURE_2D, 0, gl.R8, w, h, 0, gl.RED, gl.UNSIGNED_BYTE, px);
-    else gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, w, h, 0, gl.RGBA, gl.UNSIGNED_BYTE, healed(picture, px, w, h, box, from));
+    if (rgba === null) gl.texImage2D(gl.TEXTURE_2D, 0, gl.R8, w, h, 0, gl.RED, gl.UNSIGNED_BYTE, px);
+    else gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, w, h, 0, gl.RGBA, gl.UNSIGNED_BYTE, rgba);
     for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]] as const) gl.texParameteri(gl.TEXTURE_2D, k, v);
     return { area: texture, box, mesh, count: spine === null ? 4 : spine.mesh.length / 4, spine };
   };
@@ -491,7 +542,12 @@ function makeOf(gl: WebGL2RenderingContext, part: Part, picture: ImageBitmap): M
   const box = boxOf(area, area.soft + 2);
   const [x, y, w, h] = part.kind === "wheel" ? boxOf(circle(part.c, part.r[1] + 3), 0) : box;
   const r = reach(box);
-  const own = made(box, [x - r, y - r, w + 2 * r, h + 2 * r], part.kind === "run" ? spineOf(part.spine) : null, null, 0);
-  if (part.kind === "run" && part.level !== undefined) return { ...own, sky: skyOf(picture, own.spine!.told, part.sky === "above") };
-  return part.kind === "cut" && part.behind !== undefined ? { ...own, behind: made(room, room, null, part.behind, WIDER) } : own;
+  if (part.kind === "run") {
+    const spine = spineOf(part.spine);
+    return part.level === undefined ? made(box, box, spine, null, 0) : made(room, room, spine, "round", 0);
+  }
+  const own = made(box, [x - r, y - r, w + 2 * r, h + 2 * r], null, null, 0);
+  if (part.kind !== "cut" || part.behind === undefined) return own;
+  const behind = made(room, room, null, part.behind, WIDER);
+  return part.goesOn === undefined ? { ...own, behind } : { ...own, behind, goesOn: makeOf(gl, { kind: "cut", of: part.goesOn.of, goes: { how: "bob", by: part.goesOn.by, beat: { every: 1 } } }, picture) };
 }
