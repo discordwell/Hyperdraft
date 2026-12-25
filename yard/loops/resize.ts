@@ -39,7 +39,7 @@ import { serve as serveClient } from "../packages/client/gfx/serve.ts";
 import { gameArg, readManifest, withoutGame } from "../packages/core/node/manifest.ts";
 import type { Frame } from "../packages/shell/gfx/frames.ts";
 import { pageFrames } from "../packages/shell/gfx/frames.ts";
-import { onRunningClock } from "../packages/shell/gfx/resize.ts";
+import { MOMENT_TAG } from "../packages/shell/src/page.ts";
 import { CONTRACT } from "../packages/shell/gfx/run.ts";
 import { serve as serveShell } from "../packages/shell/gfx/serve.ts";
 import { graphicsOf } from "./client.ts";
@@ -396,8 +396,8 @@ async function shellScreens(browser: Browser, url: string): Promise<Screen[]> {
     const page = await context.newPage();
     await page.goto(`${url}index.html?hooks=1&frozen=1`);
     await page.evaluate(() => (window as unknown as Hooks).__yard.ready());
-    // Each screen is opened on a page whose clock runs: a frame held at a moment of action cannot be (onRunningClock).
-    const frames = (await pageFrames(page)).filter(onRunningClock);
+    // Each screen is opened on a page whose clock runs: a frame held at a moment of action cannot be.
+    const frames = (await pageFrames(page)).filter((f) => !f.tags.some((t) => t.startsWith(`${MOMENT_TAG}:`)));
     const byKind = new Map<string, Frame>();
     for (const f of frames) {
       await page.evaluate((save) => (window as unknown as Hooked).__yard.loadSave(save), f.save);

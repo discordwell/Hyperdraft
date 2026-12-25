@@ -217,7 +217,8 @@ export type RewardGrant =
    * `rare`: three rares. `power`: the first card one of the game's power cards (Economy.powers), whatever its rarity,
    * the others rares (the maintainer's ruling, 2026-12-07, teeth-check: extra loose's take always offers a power).
    */
-  | { readonly grant: "card"; readonly tier: "normal" | "elite" | "rare" | "power" }
+  /** `beside`: the optional step paid it, marked as it is paid (ops/reward.ts), so the page that offers the cards can say what for. */
+  | { readonly grant: "card"; readonly tier: "normal" | "elite" | "rare" | "power"; readonly beside?: true }
   | { readonly grant: "relic"; readonly tier: "normal" | "boss" }
   // What a person can give you beside those (docs/yard/four-dollars/fights.md, part 16).
   | { readonly grant: "namedRelic"; readonly relic: RelicId }

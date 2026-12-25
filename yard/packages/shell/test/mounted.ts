@@ -47,6 +47,7 @@ class Knot {
   hasAttribute(name: string) { return this.attrs.has(name); }
   toggleAttribute(name: string, on: boolean) { on ? this.attrs.set(name, "") : this.attrs.delete(name); }
   appendChild(k: Knot) { return this.insertBefore(k, null); }
+  append(...all: Knot[]) { for (const k of all) this.appendChild(k); }
   prepend(k: Knot) { this.insertBefore(k, this.firstChild); }
   remove() { this.parentNode?.removeChild(this); }
   insertBefore(k: Knot, before: Knot | null) {
@@ -74,6 +75,14 @@ class Knot {
     if (held.by === this || !body.contains(this) || this.closest("[inert]") !== null) return;
     held.by = this;
     for (const on of [...(body.hears.get("focusin") ?? [])]) on({ type: "focusin", target: this, relatedTarget: null, bubbles: true, preventDefault() {}, stopPropagation() {} });
+  }
+  /** What react-dom, loaded before there was a page, asks of a field that gets the focus. */
+  attachEvent() {}
+  detachEvent() {}
+  /** It lets go of the focus, where it has it. */
+  blur() {
+    const { held } = this.ownerDocument as Page;
+    if (held.by === this) held.by = null;
   }
   /** As Chrome's answer (161), a promise each: an effect that hands it to React as its clean-up stops the page as what it stood on goes (2026-12-24). */
   scrollIntoView() { return Promise.resolve(); }
@@ -208,6 +217,8 @@ export async function mounted(node: ReactNode, has: object = {}) {
       const props = (at as unknown as Record<string, { readonly onClick: (e: unknown) => void }>)[Object.keys(at).find((k) => k.startsWith("__reactProps"))!]!;
       return act(async () => props.onClick(e));
     },
+    /** A form sent, by Enter in one of its fields or by its button. */
+    sent: (form: Knot) => act(async () => (propsOf(form)["onSubmit"] as (e: unknown) => void)({ preventDefault() {} })),
     /** The style of the first element with this attribute, as it stands now. */
     styleOf: (attr: string, value = ""): Readonly<Record<string, unknown>> => ({ ...body.all().find((k) => k.attrs.get(attr) === value)?.style }),
     /** Takes it down before the test is over, for a test that stands many: one left standing draws itself again with each tooltip of the next. */

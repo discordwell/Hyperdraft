@@ -30,7 +30,7 @@ import { Foretold, Num, Taking, UNSURE } from "../num.tsx";
 import type { Shape } from "../shape.tsx";
 import { FIG, VALUE, mechOf } from "../shape.tsx";
 import type { Played, Promised } from "../would.ts";
-import { ahead, healthOfAll, numbersOf, playLooked, played, ridden, saysOf } from "../would.ts";
+import { ahead, healthOfAll, numbersOf, playLooked, played, ridden, saysOf, thingNext, thingStands } from "../would.ts";
 
 const engine = client.engine;
 
@@ -157,8 +157,8 @@ describe("what a card takes of her health as it is played", () => {
 // A person's first fights, 2026-12-23: riding on took a third of the multiplier and nothing on the page had said so, and what
 // was left of a hit after a kill ran on to the next man unseen.
 describe("an end of the turn that is pointed at", () => {
-  it("shows the line as the ride leaves it, and each foe a hit runs on to as the landing leaves him", () => {
-    let [lost, ranOn] = [0, 0];
+  it("shows the line as the ride leaves it, and the place's thing against that, and each foe a hit runs on to as the landing leaves him", () => {
+    let [lost, things, ranOn] = [0, 0, 0];
     for (const { id, state } of kept) {
       const o = engine.observe(state), turn = o.turn;
       const left = ridden(o), now = numbersOf(o)!.line;
@@ -168,6 +168,8 @@ describe("an end of the turn that is pointed at", () => {
         expect(left.total, id).toBe(comes.total);
         expect([left.points, left.times, left.plain, left.grip], id).toEqual([comes.points, comes.times, comes.plain, comes.grip]);
         if ((left.times as number) < (now.times as number)) lost++;
+        expect(thingNext(o), id).toEqual(thingStands(rode));
+        if (thingNext(o) !== null) things++;
       }
       const foes = (o.screen.view === "encounter" ? o.screen.enemies : []).map((e) => ({ uid: e.uid as number, hp: e.hp, max: e.maxHp }));
       for (const end of turn?.ends ?? []) {
@@ -183,6 +185,7 @@ describe("an end of the turn that is pointed at", () => {
       }
     }
     expect(lost).toBeGreaterThan(0);
+    expect(things).toBeGreaterThan(0);
     expect(ranOn).toBeGreaterThan(0);
   });
 });

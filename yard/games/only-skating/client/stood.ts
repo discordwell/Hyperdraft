@@ -13,7 +13,7 @@ import { leftStanding } from "./last.tsx";
 import { overPictures } from "./over.tsx";
 import type { FightLayout, FightPlace, Model, SkateObs } from "./shape.tsx";
 import { FIG, PLATE, heroArt, pageObs, placeOfFight } from "./shape.tsx";
-import { godsHeld, groundOf, layoutAt, sceneOf, spanOf, weightOf } from "./table.tsx";
+import { godsHeld, groundOf, layoutLaid, sceneOf, spanOf, weightOf } from "./table.tsx";
 
 /** The part of a last page they stand in, in shares of the page: the middle of them across, how wide they may be together, and how high they may come. The rest is the words'. */
 type Stand = { readonly x: number; readonly wide: number; readonly tall: number; /** No nearer than so many times what the fight has them at: a phone's fight has them smaller. */ readonly most: { readonly desk: number; readonly phone: number } };
@@ -32,14 +32,20 @@ const OVER_KERB = 0.035;
 export const COMES_NEARER = 900;
 /** What of the page each of them takes, in their own heights from where their feet are: she lies on her back behind them, or stands on them. */
 const TAKES = { lies: [1.15, 0.05], stands: [0.55, 0.55] } as const;
-/** Whoever stands over her has his middle so far from her feet, a share of his height, as the fight's last picture has him (the shell's stage/director.ts `STANDS_OVER`). */
-const OVER_HER = 0.3;
+/**
+ * Whoever stands over her has his middle so far from her feet, a share of his height, as the fight's last picture has him
+ * (the shell's stage/director.ts `STANDS_OVER`); and the Pay Wagon further, or it stood on her: its gun is over her then.
+ */
+const OVER_HER = 0.3, CLEAR: Readonly<Partial<Record<string, number>>> = { pay_wagon: 0.62 };
+export const clearOf = (enemy: string | undefined): number | undefined => CLEAR[enemy ?? ""];
+/** Whoever is built into the place he stands in stays there, and she lies across it from him (art.tsx `looks`). */
+const stays = (enemy: string): boolean => enemy === "town_clock";
 /** So much is left free beside him, a share of his height. */
 const BY_HIM = 0.06;
 /** With so much between them, in his own heights, he stayed across the place from her: on a phone everybody is smaller and the page is not. */
 const APART = 1;
 
-type Standing = { readonly feet: Point; readonly height: number };
+type Standing = { readonly feet: Point; readonly height: number; /** How many of his heights he is with whoever stands on him. */ readonly tall?: number };
 /** Everything the last page is laid out by: who is where in the fight's px, and the part of the fight's picture that fills the page. */
 export type Laid = {
   readonly l: FightLayout;
@@ -55,13 +61,13 @@ export type Laid = {
 
 /** What a page that ended so shows of the last fight. */
 export function laidEnd(m: Pick<Model, "obs" | "shown" | "stood" | "ends">, ending: Ending, box: DesignBox): Laid {
-  const stood = m.stood ?? null, act = pageObs(m)?.run.act ?? 1, place = stood?.place ?? placeOfFight(act, ""), l = layoutAt(box, stood?.foes ?? [], place), { w: W, h: H } = box.size, { hero } = l;
+  const stood = m.stood ?? null, act = pageObs(m)?.run.act ?? 1, place = stood?.place ?? placeOfFight(act, ""), l = layoutLaid(box, stood ?? { place, foes: [], more: false }), { w: W, h: H } = box.size, { hero } = l;
   // Who struck the blow that was seen to end her, before whom the run's last step has for it.
   const struck = m.ends?.how === "lost" ? m.ends.by : stood?.by == null ? null : FIG.foe(stood.by), seen = ending === "lost" ? leftStanding(struck) : null;
   const at = l.foes.find((f) => (seen?.him == null ? f.uid === stood?.by : FIG.foe(f.uid) === seen.him.who)), laid = stood?.foes.find((f) => f.uid === at?.uid), enemy = laid?.enemy;
   // Where the last blow threw her: how far, the stage says.
   const her: Standing = { feet: { x: hero.feet.x + (seen?.her.thrown ?? 0) * hero.height, y: hero.feet.y }, height: hero.height };
-  const him = at === undefined || enemy === undefined ? null : { uid: at.uid, enemy, ...(laid?.drawn === undefined ? {} : { drawn: laid.drawn }), height: at.height, ...cameTo(at, her, enemy, seen) };
+  const him = at === undefined || enemy === undefined ? null : { uid: at.uid, enemy, ...(laid?.drawn === undefined ? {} : { drawn: laid.drawn }), height: at.height, ...(at.tall === undefined ? {} : { tall: at.tall }), ...cameTo(at, her, enemy, seen) };
   const beside = him !== null && him.feet.x - her.feet.x > him.height * APART;
   const lies = ending === "lost", [back, fore] = TAKES[lies ? "lies" : "stands"], from = her.feet.x - back * her.height;
   const to = Math.max(her.feet.x + fore * her.height, him === null ? 0 : him.feet.x + (reachOf(him.enemy).right + BY_HIM) * him.height);
@@ -74,18 +80,16 @@ export function laidEnd(m: Pick<Model, "obs" | "shown" | "stood" | "ends">, endi
 }
 
 const reachOf = (enemy: string): ReturnType<typeof spanOf> => spanOf(look.figureArt(enemy));
-/** Whether he goes on legs, so that he comes to stand over her: one whose body is out of a file does. */
-const hasLegs = (enemy: string): boolean => whoseBody(look.figureArt(enemy)) !== null;
 
 /**
- * Where he stands who felled her: over her, where he has come to or has set out for, or where nothing of that is known and
- * he has legs; else where he stood. One who struck from so far off that the page turned while he was on his way walks the
+ * Where he stands who felled her: over her, where he has come to or has set out for, or where nothing of that is known;
+ * whoever stays where he is, and one who comes out of the dark there, where he stood. One who struck from so far off that the page turned while he was on his way walks the
  * rest of it here. Regression (filmed, 2026-12-24): she was put down at Suet's foot halfway there, and the picture cut to it.
  */
 function cameTo(his: Standing, fell: Standing, enemy: string, seen: LastPicture | null): { readonly feet: Point; readonly over: boolean } {
-  const { y } = his.feet, over = fell.feet.x + OVER_HER * his.height;
+  const { y } = his.feet, over = fell.feet.x + (clearOf(enemy) ?? OVER_HER) * his.height;
   if (seen?.him?.over === true) return { feet: { x: Math.min(over, fell.feet.x + ((seen.him.feet.x - seen.her.feet.x) * fell.height) / seen.her.height), y }, over: true };
-  return (seen === null || seen.him !== null) && hasLegs(enemy) ? { feet: { x: Math.min(his.feet.x, over), y }, over: true } : { feet: his.feet, over: false };
+  return (seen === null || seen.him !== null) && !stays(enemy) ? { feet: { x: Math.min(his.feet.x, over), y }, over: true } : { feet: his.feet, over: false };
 }
 
 /** How the last page stands: after a win on Hard the boards Wheels lays out take most of it (ui/Again.tsx `useEndingOffer`). */

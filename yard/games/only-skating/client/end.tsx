@@ -85,7 +85,7 @@ export function EndingPage(props: ViewProps<Shape>) {
         {as === "lost" ? <Lost as={at.beside ? "beside" : "lost"} o={o} best={m.best ?? null} left={m.left ?? null} hindsight={m.hindsight ?? null} /> : offers ? <Offered o={o} best={m.best ?? null} send={send} box={box} /> : <Won o={o} best={m.best ?? null} />}
       </Words>
       <Foot o={o} as={as} offers={offers} box={box} send={send} />
-      <Keeps as={at.beside ? "beside" : as} box={box} />
+      {!footLay(box, true).keeps && <Keeps on="top" box={box} />}
     </div>
   );
 }
@@ -114,7 +114,7 @@ function Dark(props: { readonly at: Laid; readonly box: DesignBox; readonly now:
   const { her: at, him, part, last } = props.at, { w, h } = props.box.size, store = useStore();
   const canvas = useRef<HTMLCanvasElement>(null), alone = useRef<HTMLCanvasElement>(null), k = w / part.w, [now] = useState(props.now), comes = now && last !== null && store.stageApi?.drawn !== undefined;
   const on = ({ feet, height }: Laid["her"]) => ({ feet: { x: (feet.x - part.x) * k, y: (feet.y - part.y) * k }, height: height * k });
-  const her = on(at), his = him === null ? null : { who: FIG.foe(him.uid), ...on(him) }, dawns = comes && last.him === null && his !== null;
+  const her = on(at), his = him === null ? null : { who: FIG.foe(him.uid), ...on(him), ...(him.tall === undefined ? {} : { tall: him.tall }) }, dawns = comes && last.him === null && his !== null;
   // The part of the fight's picture that filled the page before, and how far from there to this page's the stage has drawn it.
   const nearer = last === null ? 1 : last.her.height / at.height, was = last === null ? part : { x: at.feet.x - last.her.feet.x / nearer, y: at.feet.y - last.her.feet.y / nearer, w: w / nearer }, came = useRef(0), follows = useRef((_far: number): void => {});
   // Half a page more on every side, and beyond that it is as dark as it gets.
@@ -169,26 +169,17 @@ function Title(props: { readonly as: keyof typeof WORDS; /** Its own size, where
   return <h1 className="display" style={{ ...lines, fontSize: props.px ?? px, textWrap: "balance" }}>{props.children}</h1>;
 }
 
-/** Its words, before the press and after it. */
-const KEEP = { keep: "KEEP THIS RUN", open: "OPEN THIS RUN" } as const;
+/** Its words, before the press and after it, each in two lines in the row on the kerb (sheet.ts). */
+const KEEP = { keep: "KEEP\nTHIS RUN", open: "OPEN\nTHIS RUN", file: "SAVE AS\nA FILE" } as const;
 /**
  * The run kept in this browser at one press, and then the way to its page (the owner, 2026-12-24: "we should store run
- * histories locally but only on demand"). It lies in the strip of the page the four signs at the corner stand in, on the
- * side the page's words are not on: nothing else is ever there, so it covers and moves nothing at any size. Where the
- * browser has no room, that is said in its place, with the file beside it. It looks as TITLE does (sheet.ts).
+ * histories locally but only on demand"): a quiet plate between the ways to the next run and TITLE, in the same place on
+ * every last page. A page too narrow for it there (`footLay`) has it at its top left, where no last page has anything.
+ * Where the browser has no room, that is said in its place, with the file beside it.
  */
-export function Keeps(props: { readonly as: keyof typeof WORDS; readonly box: DesignBox }) {
-  const { w } = props.box.size, phone = props.box.form === "phone", edge = marginOf(w, phone), corner = cornerSizes(w, phone), right = props.as === "beside", gap = phone ? 12 : 30;
-  // Beside the page's words it begins past their title, which stands as high as the strip's foot.
-  const { from, title } = WORDS.beside, past = w * from + (phone ? 2.8 * title[1] : 2.5 * title[0]);
-  const at: CSSProperties = right ? { left: past, right: w - corner.x + gap, justifyContent: "flex-end", textAlign: "right" } : { left: edge, width: (props.as === "deals" ? w * WORDS.deals.from : corner.x) - edge - gap };
-  // Beside boards laid out there is no width for the file's button: it goes under the words, where the page is empty too.
-  const narrow = props.as === "deals";
-  return (
-    <div data-region="keeps" style={{ position: "absolute", top: corner.y, height: corner.h, display: "flex", alignItems: narrow ? "flex-start" : "center", ...at }}>
-      <KeepRun labels={KEEP} style={{ flex: "none", border: "none", color: "var(--game-bone-dim)" }} box={narrow ? { alignItems: "flex-start", gap: phone ? 0 : 6 } : { flexDirection: "row", gap }} />
-    </div>
-  );
+export function Keeps(props: { readonly box: DesignBox; readonly on: "kerb" | "top" }) {
+  const { w } = props.box.size, at: CSSProperties | undefined = props.on === "kerb" ? undefined : { position: "absolute", left: Math.round(w * WORDS.beside.from), top: 5 };
+  return <div data-region="keeps" data-on={props.on} style={at}><KeepRun labels={KEEP} className="keep" box={{ gap: 12 }} /></div>;
 }
 
 /** The line the story keeps for a run lost in this act (bible/story.ts `loss/act-<n>`): the dark gods say it. */
@@ -344,13 +335,20 @@ function Kerb(props: { readonly box: DesignBox; readonly children?: ReactNode })
   );
 }
 
-/** What stands in the row over the kerb's right end, in px: a plate of the next run (sheet.ts), the gap after each thing, TITLE, how far the row's end is from the margin, and what UNDO keeps beside it. */
-const ROW = { desk: { plate: 200, gap: 16, title: 61, end: 14, undo: 10 }, phone: { plate: 104, gap: 8, title: 41, end: 0, undo: 2 } } as const;
-/** How wide the row is, and how much of the page her board has before it: with whoever waits in the next run and UNDO in the row (`lost`) a narrow page has less for it. */
-export function footLay(box: DesignBox, lost: boolean): { readonly board: number; readonly ways: number; readonly edge: number } {
+/** What stands in the row over the kerb's right end, in px: a plate of the next run (sheet.ts), the gap after each thing, TITLE, KEEP THIS RUN, how far the row's end is from the margin, and what UNDO keeps beside it. */
+const ROW = { desk: { plate: 200, gap: 16, title: 61, keep: 100, end: 14, undo: 10 }, phone: { plate: 104, gap: 8, title: 41, keep: 75, end: 0, undo: 2 } } as const;
+/** The least of her board on which its cards can be told apart. */
+const LEAST = 280;
+/**
+ * How wide the row is, and how much of the page her board has before it: with whoever waits in the next run and UNDO in the
+ * row (`lost`) a narrow page has less for it. `keeps`: whether KEEP THIS RUN has room there, on every last page of this
+ * width or on none, so that it keeps one place.
+ */
+export function footLay(box: DesignBox, lost: boolean): { readonly board: number; readonly ways: number; readonly edge: number; readonly keeps: boolean } {
   const { w } = box.size, phone = box.form === "phone", z = ROW[phone ? "phone" : "desk"], { iron, stone } = kerbOf(box), edge = marginOf(w, phone);
-  const ways = Math.ceil(z.end + z.title + 2 * (z.gap + z.plate) + (lost ? z.gap + nextRoom(box) + z.gap + z.undo + undoRoom(box) : 0));
-  return { edge, ways, board: Math.round(Math.min(w * 0.42, ((stone + iron) * 1.24) / BOARD_HIGH, w - 2 * edge - ways)) };
+  const wins = z.end + z.title + 2 * (z.gap + z.plate), waits = z.gap + nextRoom(box) + z.gap + z.undo + undoRoom(box), keeps = w - 2 * edge - wins - waits - z.gap - z.keep >= LEAST;
+  const ways = Math.ceil(wins + (keeps ? z.gap + z.keep : 0) + (lost ? waits : 0));
+  return { edge, ways, keeps, board: Math.round(Math.min(w * 0.42, ((stone + iron) * 1.24) / BOARD_HIGH, w - 2 * edge - ways)) };
 }
 
 /** The next run's one press; ui/Again.tsx says the difficulty after it. */
@@ -361,7 +359,7 @@ export const AGAIN_WORDS = "Drop in again";
  */
 function Foot(props: { readonly o: SkateObs; readonly as: Ending; readonly offers: boolean; readonly box: DesignBox; readonly send: Send<Shape> }) {
   const { o, as, box, send, offers } = props, phone = box.form === "phone", { iron, stone } = kerbOf(box), z = ROW[phone ? "phone" : "desk"];
-  const { edge, board } = footLay(box, as === "lost"), next = useToHard(o) ? "hard" : o.run.difficulty;
+  const { edge, board, keeps } = footLay(box, as === "lost"), next = useToHard(o) ? "hard" : o.run.difficulty;
   const deal = useStore().deal(), { again, none } = useDress().words, on = offers ? (again?.none ?? none.title) : deal === null ? null : (again?.on(deal.name) ?? deal.name);
   return (
     <Kerb box={box}>
@@ -375,6 +373,7 @@ function Foot(props: { readonly o: SkateObs; readonly as: Ending; readonly offer
           {on !== null && <small>{on.trim()}</small>}
         </AgainButton>
         <OtherButton difficulty={next} className="other">{DIFFICULTY_NAME[next === "hard" ? "regular" : "hard"].toUpperCase()}</OtherButton>
+        {keeps && <Keeps on="kerb" box={box} />}
         <TipButton words={{ title: "Title", line: "Back to the title." }} data-control="to-title" data-move-on="title" onClick={() => send({ kind: "title" })}>
           TITLE
         </TipButton>

@@ -17,6 +17,7 @@
 import type { CSSProperties, ReactNode, RefObject } from "react";
 import { useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
 import type { CardFaceView, CardSymbol, CardUid, CardView, EndTurnPlan, Sym as SymId, SymbolPool } from "@yard/core";
+import type { CaseView } from "@yard/mechanics";
 import { useSnap, useStore } from "../shared/app/context.tsx";
 import type { Rect } from "../shared/layout/screens.ts";
 import { slipRects, spendSlotRects } from "../shared/layout/encounter.ts";
@@ -41,12 +42,12 @@ import { endTurnGuard, pressEndTurn } from "./endturn.ts";
 import { domLocate } from "./fx/fx.ts";
 import { guideMarks } from "./guide.ts";
 import { kindsOf } from "./hunch.ts";
-import { badHandWhy, firstOf, lostWhy, poolWords, receiptRows, wasteWhy } from "./plan.ts";
+import { badHandWhy, closeCosts, firstOf, heartOf, lostWhy, poolWords, receiptRows, wasteWhy } from "./plan.ts";
 import type { EncounterModel } from "./model.ts";
 import type { Spot } from "./places.ts";
 import { SLOT, nowKey, saidOf, useInHand } from "./places.ts";
 import { PaysNow } from "./PaysList.tsx";
-import { GoneNow, LastSwings, goneNow } from "./Says.tsx";
+import { GoneNow, goneNow } from "./Says.tsx";
 import { currentModel, laidCards, slotsShown } from "./model.ts";
 import { at } from "./place.ts";
 import { slideIn } from "./slide.ts";
@@ -66,21 +67,34 @@ const KINDS: readonly SymId[] = ["boot", "lens", "lips", "key", "book"];
  * END TURN's face: skin A's ruled box prints the label alone; skin B paints its pennant behind the label (owner
  * 2026-12-03: "I like the more stylised End Turn banner and 3/3"; encounter/pulp.tsx).
  */
-function EndFace(props: { readonly label: string; readonly state: PennantState; readonly w: number; readonly h: number; readonly prompt: boolean }) {
+function EndFace(props: { readonly label: string; readonly costs?: ReturnType<typeof closeCosts>; readonly state: PennantState; readonly w: number; readonly h: number; readonly prompt: boolean }) {
+  const { costs = null } = props;
   const words = props.prompt ? { "data-words": "prompt" } : {};
   if (skin.parts.endTurn !== "pennant") return <span {...words}>{props.label}</span>;
   return (
     <>
       <PennantArt w={props.w} h={props.h} state={props.state} />
       {/* The armed "THIS KILLS YOU. PRESS AGAIN" stands in two lines, as large as END TURN did. */}
-      <span className="pennant-label" data-long={props.label.length > 16 ? "true" : props.label.length > 10 ? "mid" : undefined} {...words}>
+      <span className="pennant-label" data-long={props.label.length > 16 ? "true" : props.label.length > 10 ? "mid" : undefined} data-costs={costs === null ? undefined : costs.loss} {...words}>
         {props.label}
+        {costs !== null && (
+          <span className="pennant-costs">
+            <Sym name="fist" size={16} />
+            {costsSaid(costs)}
+          </span>
+        )}
       </span>
       <span className="keycap letter" aria-hidden="true" style={{ position: "absolute", right: 6, top: -4 }}>
         E
       </span>
     </>
   );
+}
+
+/** What closing the case costs him, short: his health, his gold, and a question mark for what he cannot see. */
+function costsSaid({ loss, gold, unknown }: NonNullable<ReturnType<typeof closeCosts>>): string {
+  const all = [...(loss > 0 ? [`−${loss}`] : []), ...(gold > 0 ? [`−$${gold}`] : []), ...(unknown.length > 0 ? ["?"] : [])];
+  return all.length === 0 ? "0" : all.join(" ");
 }
 
 /** END TURN on its cloth: how the turn ends is read first at the right end. */
@@ -350,12 +364,15 @@ type WildRow = { readonly is: "comes" | "near" | "rest"; readonly n: number; rea
  * moment, empty, fills with each card spent, a struck symbol of its own too, and is empty again the next turn. Regression
  * (a player's first half hour, 2026-12-23): nothing showed that the four have to come in one turn, and for a whole fight he
  * waited for those of the turns before. On a phone, where it lies over the room, it comes with the first card.
+ *
+ * It counts to the number in force. Regression (played on Hard, 2026-12-25): with the Lamp Pin, by which a Hunch never
+ * happens, it said "5 of 4 for a wild", and none came.
  */
 export function wildRow(w: { readonly comes: number; readonly near: { readonly card: number; readonly wilds: number; readonly name: string } | null; readonly kinds: ReadonlySet<SymId>; /** A wild lies among them: it is none of the different ones. */ readonly wild: boolean; /** Two that fit nothing give the wild, and say so themselves. */ readonly floor: boolean; readonly rule: { readonly threshold: number; readonly wilds: number; readonly allFive: number }; readonly floorRule: { readonly minSpent: number; readonly wilds: number } | null; readonly phone: boolean }): WildRow | null {
   const { comes, near, kinds, rule } = w;
   if (comes > 0) return { is: "comes", n: comes, tip: { page: "t:hunch", title: `+${comes} wild`, line: `You spent ${kinds.size} different symbols (${[...kinds].join(", ")}), so you get ${comes} wild.` }, attrs: { "data-hunch": comes } };
   if (near !== null) return { is: "near", n: near.wilds, tip: { page: "t:hunch", title: "One card from a wild", line: `Spend ${near.name} too and you get ${near.wilds} wild.` }, attrs: { "data-hunch-near": near.card } };
-  if (w.floor || (w.phone && kinds.size === 0)) return null;
+  if (w.floor || rule.threshold > 5 || (w.phone && kinds.size === 0)) return null;
   const bad = w.floorRule === null ? "" : ` ${w.floorRule.minSpent === 2 ? "Two" : w.floorRule.minSpent} cards that fit nothing give you ${w.floorRule.wilds} too.`;
   return { is: "rest", n: rule.wilds, tip: { page: "t:hunch", title: `${kinds.size} of ${rule.threshold} for a wild`, line: `${rule.threshold} different symbols spent in one turn give you ${rule.wilds} wild, all five give ${rule.allFive}.${w.wild ? " Wilds don't count." : bad}` }, attrs: { "data-hunch-has": kinds.size } };
 }
@@ -409,6 +426,9 @@ export function SpendClip(props: { readonly m: EncounterModel; readonly plan: En
   // A card that closes a spend slot for the turn (Switcheroo at 1 energy) shows the slot it closes; a drink closes none.
   const cracked = after !== null && after.spendLimit < limit ? limit - after.spendLimit : 0;
   const label = armed ? "THIS KILLS YOU. PRESS AGAIN" : closes || f?.closesThen === true ? "CLOSE THE CASE" : "END TURN";
+  // The lesson says that nobody gets to swing once the case closes: where somebody still does, the button itself has what it
+  // costs. Regression (a first player by thumb, 2026-12-25): his bar said −25, the button CLOSE THE CASE, and he believed the button.
+  const costs = f === null || armed ? null : closeCosts(f, heartOf(f, enc, m.enemyName));
   const pennant = skin.parts.endTurn === "pennant";
   const legal = key !== null && store.isLegal(key);
   const spending = spent.length + enc.bothSpends.length > 0;
@@ -429,9 +449,10 @@ export function SpendClip(props: { readonly m: EncounterModel; readonly plan: En
   // Rule 29: the wilds a step takes of those a bad hand gives are a gain; those that go nowhere are in the held or lost chip with the rest.
   const floorLands = s?.floorPlaced ?? 0;
   const { tuning } = store.game.content;
+  const hunch = { ...tuning.hunch, threshold: (enc.mech?.["case"] as CaseView | undefined)?.hunch ?? tuning.hunch.threshold };
   // Where everything counts twice, so does the wild of a Hunch and of a bad hand.
   const each = enc.twice === "all" ? 2 : 1;
-  const wild = wildRow({ comes: s?.hunch ?? 0, near: near === null ? null : { ...near, name: cardName(m.faceOf(near.card)!) }, kinds, wild: [...enc.bothSpends.map((b) => b.symbols), ...(enc.early ?? []), ...spent.map((uid) => m.faceOf(uid)?.symbols ?? [])].some((symbols) => symbols.includes("wild")), floor: floorLands > 0, rule: each === 1 ? tuning.hunch : { ...tuning.hunch, wilds: tuning.hunch.wilds * each, allFive: tuning.hunch.allFive * each }, floorRule: tuning.floor === null ? null : { ...tuning.floor, wilds: tuning.floor.wilds * each }, phone: layout.phone === true });
+  const wild = wildRow({ comes: s?.hunch ?? 0, near: near === null ? null : { ...near, name: cardName(m.faceOf(near.card)!) }, kinds, wild: [...enc.bothSpends.map((b) => b.symbols), ...(enc.early ?? []), ...spent.map((uid) => m.faceOf(uid)?.symbols ?? [])].some((symbols) => symbols.includes("wild")), floor: floorLands > 0, rule: { ...hunch, wilds: hunch.wilds * each, allFive: hunch.allFive * each }, floorRule: tuning.floor === null ? null : { ...tuning.floor, wilds: tuning.floor.wilds * each }, phone: layout.phone === true });
   // On a desk the row lies on the clip's own file. On a phone it lies over the room, on paper of its own. Regression
   // (2026-12-24, a first player on a phone): dark symbols on the dark foot of the picture, the game's best rule unread.
   const onFile = wild?.is === "rest" && layout.phone !== true;
@@ -449,7 +470,6 @@ export function SpendClip(props: { readonly m: EncounterModel; readonly plan: En
   const rows = useRowsFit(layout.phone !== true);
   const rule = (
     <>
-      <LastSwings m={m} plan={f} />
       {layout.phone !== true && <GoneNow m={m} closes={closes} />}
       <PaysNow m={m} reduced={reduced} />
     </>
@@ -591,7 +611,7 @@ export function SpendClip(props: { readonly m: EncounterModel; readonly plan: En
             onClick={() => pressEndTurn(store, snap)}
             style={{ flex: 1, fontSize: END_FS }}
           >
-            <EndFace label={label} state={guard === "kills" ? "armed" : "ready"} w={layout.endTurn.w} h={layout.endTurn.h} prompt={label !== "END TURN"} />
+            <EndFace label={label} costs={costs} state={guard === "kills" ? "armed" : "ready"} w={layout.endTurn.w} h={layout.endTurn.h} prompt={label !== "END TURN"} />
           </button>
         ) : asking ? (
           // Both buttons take the row's height, so the pennant's label stands in the middle of its cloth. Regression
@@ -608,7 +628,7 @@ export function SpendClip(props: { readonly m: EncounterModel; readonly plan: En
           <ActionButton actionKey={key} tip={said} danger={armed} className={pennant ? "pennant" : undefined} moveOn="end-turn" style={{ flex: 1, fontSize: END_FS, borderWidth: "var(--stroke)" }}>
             {/* A choice pending keeps the ready cloth: the turn goes on after the choice (the owner's first game,
                 2026-12-06: the slate "off" cloth under the scry tray read as the turn being over). */}
-            <EndFace label={label} state={armed ? "armed" : legal || pending ? "ready" : "off"} w={layout.endTurn.w} h={layout.endTurn.h} prompt={label !== "END TURN"} />
+            <EndFace label={label} costs={costs} state={armed ? "armed" : legal || pending ? "ready" : "off"} w={layout.endTurn.w} h={layout.endTurn.h} prompt={label !== "END TURN"} />
           </ActionButton>
         )}
         {pending && <EndTurnWaits />}

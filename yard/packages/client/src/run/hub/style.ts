@@ -457,7 +457,7 @@ body:has(.lead-pop) :is(.margin-note, .margin-arrow) { visibility: hidden; }
 .caller-room[data-there="dark"] img { filter: none; }
 .caller-room[data-there="dark"]::after { inset: 60% 0 0; background: linear-gradient(transparent, color-mix(in srgb, var(--ink) 55%, transparent) 45%, var(--ink) 96%); }
 .caller[data-there="dark"] { padding-bottom: 24px; }
-.caller[data-there="dark"] .caller-who { text-shadow: 0 0 3px var(--ink), 0 0 10px var(--ink), 0 0 18px var(--ink); }
+.caller[data-there] .caller-who { text-shadow: 0 0 3px var(--ink), 0 0 10px var(--ink), 0 0 18px var(--ink); }
 .caller[data-words-at="right"] .caller-who { align-items: flex-end; }
 .caller-who { flex: 0 1 320px; display: flex; flex-direction: column; align-items: flex-start; gap: 14px; }
 .caller-face { display: block; width: 260px; height: 260px; border: var(--stroke) solid var(--paper); background: var(--paper); overflow: hidden; }
@@ -516,6 +516,8 @@ body:has(.lead-pop) :is(.margin-note, .margin-arrow) { visibility: hidden; }
 [data-form="phone"] .caller-way { padding: 6px 12px; gap: 0; min-height: 44px; }
 [data-form="phone"] .caller[data-there] { --caller-side: 12px; padding: 8px var(--caller-side) 10px; gap: 6px; align-items: stretch; }
 [data-form="phone"] .caller[data-there] .caller-who, [data-form="phone"] .caller[data-there] .caller-ways { flex: 0 0 auto; }
+/* Regression (a newcomer on a phone, 2026-12-25): Rosa's name and what she says were cream on the white of her towel. */
+[data-form="phone"] .caller-room[data-there]::after { inset: 25% 0 0; }
 [data-form="phone"] .caller-room[data-there="dark"]::after { inset: 38% 0 0; }
 [data-form="phone"] .caller[data-words-at="right"] .caller-who { align-items: flex-start; }
 

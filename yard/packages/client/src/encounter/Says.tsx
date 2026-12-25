@@ -33,7 +33,6 @@ import { RuleSign, SignHead, moreWords, ruleWords, signWords } from "./RuleSign.
 import { TellerHead, tellerWords } from "./telling.tsx";
 import { habitsAt, payRect, rowsAt, waysAt } from "./ways.ts";
 import { fileDrawn } from "./WayChips.tsx";
-import { lastSwingers } from "./plan.ts";
 import { useLaid } from "./laid.ts";
 
 const viewOf = (m: EncounterModel) => m.enc.mech?.["case"] as CaseView | undefined;
@@ -388,13 +387,6 @@ export function GoneNow(props: { readonly m: EncounterModel; readonly closes: bo
   const n = goneNow(props.m, props.closes);
   if (n === 0) return null;
   return <Fact sym="hatchet" n={n} tone="hot" size={countSize(props.m)} data={{ region: "gone-now", gone: n }} tip={{ page: "t:deals", title: `The hatchet takes ${n}`, line: "Every card you'd throw away as your turn ends is out of your deck for good. Play it, spend it or keep it in your pocket." }} />;
-}
-
-/** Over CLOSE THE CASE, where somebody lands a blow first: how many of them, and his chips and the heart say how hard. */
-export function LastSwings(props: { readonly m: EncounterModel; readonly plan: EndTurnPlan | null }) {
-  const n = props.plan === null ? 0 : lastSwingers(props.plan).length;
-  if (n === 0) return null;
-  return <Fact sym="fist" n={n} tone="hot" size={countSize(props.m)} data={{ region: "last-swings" }} tip={{ page: "t:hard", title: n === 1 ? "One last swing first" : "Last swings first", line: "On Hard, closing an ordinary case doesn't stop a swing that's coming. Block it, or put him down first." }} />;
 }
 
 /** How large those counts are drawn. */

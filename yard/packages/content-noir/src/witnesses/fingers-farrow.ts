@@ -13,7 +13,7 @@ export const FINGERS_FARROW: Witness = {
   exactly: "No card is played twice in a turn: one that comes back to your hand can still be spent. What you hold that draws more still draws more. Cards and relics that only give energy, count it or ask for more of it are out of the run.",
   deal: {
     name: WITNESS_NAMES["fingers-farrow"],
-    face: "You draw ten cards as a case starts, and three a turn after that. They cost nothing, and none is played twice in a turn.",
+    face: "You draw ten cards as a case starts, and three a turn after. They cost nothing, and none plays twice in a turn.",
     sets: {},
     leaves: [
       "breakthrough", "jack_of_all_trades", "payday", "squeeze", "bourbon", "rotgut", "clear_your_head", "kickback", "bathtub_gin", "firewater", "rainy_day_fund", "switcheroo", "old_partner",

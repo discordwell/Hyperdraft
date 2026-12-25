@@ -139,6 +139,8 @@ export const wikiData: PackWikiData = {
   differ: START,
   own: {
     caseParts,
+    // On Hard the next ones step in beside the last who stands, in the places that say so (mechanics/line/spots.ts `spotBeside`).
+    nextLot: (caseId, on) => (on === "hard" && rowOf(caseLineOf(game, caseId as CaseId)?.trick ?? "")?.beside === true ? "as soon as only one still stands" : null),
     health,
     enemyParts,
     strongDeck,

@@ -5,6 +5,7 @@ import type { GameState } from "../../../packages/core/src/index.ts";
 import { createLog, startEncounter } from "../../../packages/core/src/index.ts";
 import { panelsOf } from "../../../packages/core/src/run/rewards.ts";
 import { LEFT, brokeFlag } from "../content/story.ts";
+import { DRAGS } from "../mechanics/beasts.ts";
 import { LOYS, SHELLS, shellsOf } from "../mechanics/beasts/loy.ts";
 import { FINDS } from "../mechanics/moult.ts";
 import type { Setup } from "./helpers/fight.ts";
@@ -128,6 +129,19 @@ it("a shell that his own blow broke comes down before he is in the next", () => 
   her(s).turned.push({ foe: loy(s).uid, might: false } as never);
   const did = [0, 1, 2].map((k) => { s = k === 0 ? go(s, "over") : end(s); return [is(s), her(s).beasts.loy!.falls ?? null]; });
   expect([did, loy(s).intent!.action]).toEqual([[["loy_open", "loy_king"], ["loy_open", "loy_king"], ["loy_open", null]], "runs"]);
+});
+
+// 25: each shell he got into began with no Might, however long the fight had gone on, and to sit behind Shell for twenty turns of it was free.
+it("on Hard he brings the Might of a long fight into the next shell, and the sign that says how hard the old one comes down counts it", () => {
+  for (const hard of [true, false]) {
+    let s = king(9000, "", { hard, hp: 9000 });
+    for (let k = 1; k < DRAGS.boss + 1; k++) s = end(s);
+    const now = holding(weak(s), "cut"), falls = mark(now, is(now), "down")!, down = go(now, "cut"), brings = hard ? (DRAGS.boss + 1 - DRAGS.loy + 1) * DRAGS.might[2] : 0;
+    expect([is(down), loy(down).statuses.grit, hits(down)]).toEqual(["loy_open", brings, falls]);
+    // Out in the open he gains none; the next shell he gets into has what he brought, and what that turn gives.
+    const into = end(end(down));
+    expect([is(into).startsWith("loy_") && is(into) !== "loy_open", loy(into).statuses.grit]).toEqual([true, brings + DRAGS.might[2]]);
+  }
 });
 
 // 24: seen on a film of a run: she met the claw of Your Squire a second time, the turn after the first.

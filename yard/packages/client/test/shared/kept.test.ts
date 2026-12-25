@@ -11,6 +11,7 @@ import { textOfRun } from "../../../shell/src/kept/shelf.ts";
 import type { FightTold, KeptStory, OfferTold } from "../../../shell/src/kept/story.ts";
 import { storyOf } from "../../../shell/src/kept/story.ts";
 import { tellKept } from "../../../shell/src/kept/telling.ts";
+import { didOf } from "../../../shell/src/session/did.ts";
 import { Store } from "../../src/shared/app/store.ts";
 import type { KeyValueStore } from "../../src/shared/session/save.ts";
 import { memoryStore } from "../../src/shared/session/save.ts";
@@ -97,7 +98,8 @@ describe("a run he keeps", () => {
     keeps.shelf.keep(ended.lines);
     const { stops } = (await tellKept(keeps, ended.run.runId, ended.run.endedAt))!.story;
     for (const m of run.end.run.called!) {
-      const { name, ways } = list.find((c) => c.id === m.id)!, said = `${name}: ${ways.find((w) => w.id === m.way)!.label}`;
+      const { name, ways } = list.find((c) => c.id === m.id)!, { label } = ways.find((w) => w.id === m.way)!, { did } = didOf(label);
+      const said = `${name}: ${did.startsWith("chose ") ? label : did.charAt(0).toUpperCase() + did.slice(1)}`;
       const day = stops.find((s) => s.act === m.act && s.day === m.day)!;
       expect(day.parts.some((p) => p.t === "deed" && p.name.startsWith(said)), said).toBe(true);
     }

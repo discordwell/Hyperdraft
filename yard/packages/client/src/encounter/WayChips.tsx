@@ -84,9 +84,15 @@ export function fallsNow(m: EncounterModel, snap: Snapshot, plan: ScreenPlan | n
   return plan !== null && plan.staged && (plan.plan.closes || plan.plan.actors.some((a) => a.arrival !== null)) ? null : then;
 }
 
-/** The Scene's move as the screen draws it now: the plan's once settled, else the replay's, else the observation's. */
-export function sceneIntent(m: EncounterModel, plan: ScreenPlan | null, intents: ReadonlyMap<string, IntentView | null>): IntentView | null {
-  return plan !== null ? plannedIntent(plan, sceneActor(plan.plan)) : intents.has("scene") ? intents.get("scene")! : m.enc.scene.intent;
+/**
+ * The Scene's move as the screen draws it now: the plan's once settled, else the replay's, else the observation's. On your
+ * first turn a room that hurts you has none, and shows the one of the turn after as the people in it do (`justIn`).
+ */
+export function sceneMove(m: EncounterModel, plan: ScreenPlan | null, intents: ReadonlyMap<string, IntentView | null>): { readonly intent: IntentView | null; readonly justIn: boolean } {
+  const actor = plan === null ? null : sceneActor(plan.plan);
+  const now = actor !== null ? plannedIntent(plan!, actor) : intents.has("scene") ? intents.get("scene")! : m.enc.scene.intent;
+  const next = actor !== null ? actor.next : m.enc.scene.next;
+  return now === null && next !== undefined ? { intent: next, justIn: true } : { intent: now, justIn: false };
 }
 
 /**
@@ -141,11 +147,11 @@ export function WayChips(props: { readonly m: EncounterModel; readonly plan: Scr
   const { enc } = m;
   const rows: Row[] = [];
 
-  const intent = sceneIntent(m, plan, snap.intents);
+  const { intent, justIn } = sceneMove(m, plan, snap.intents);
   const scene = useSceneChips(m, intent);
   const room = enc.scene.at === null ? [] : scene.chips;
   if (enc.scene.at !== null && room.length > 0)
-    rows.push({ key: "room", spec: roomSpec(m, enc.scene.at), chips: room, row: { "aria-label": `${enc.scene.name}: ${intent?.text ?? ""}`, "data-scene-chips": "true", "data-scene-at": "hazard", "data-nothing": intent?.nothing ?? undefined, onClick: scene.press }, cursor: "pointer" });
+    rows.push({ key: "room", spec: roomSpec(m, enc.scene.at), chips: room, justIn, row: { "aria-label": `${enc.scene.name}: ${justIn ? "next turn: " : ""}${intent?.text ?? ""}`, "data-scene-chips": "true", "data-scene-at": "hazard", "data-nothing": intent?.nothing ?? undefined, onClick: scene.press }, cursor: "pointer" });
 
   // The tell is the observation's (between replays, the stage's): ruling 24 fixes who a told wave brings as its tell
   // first shows, so no spend changes it. It is hidden where a staged spend closes the case, and where the end of this turn

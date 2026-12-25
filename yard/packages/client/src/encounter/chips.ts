@@ -73,6 +73,8 @@ export type IntentContext = {
   readonly hp?: number;
   /** He stands in a line behind the one who hits (`waitsInLine`). */
   readonly inLine?: boolean;
+  /** Your Block only half stops him (`halfStops`). */
+  readonly half?: boolean;
 };
 
 /**
@@ -142,20 +144,23 @@ export const hitNumber = (p: Extract<PartView, { part: "hit" }>): string => (p.m
 /** A move in the rules' own words ("Two Swings 10x2"), its hits counted first as its chip has them ("Two Swings 2×10"). */
 export const countFirst = (text: string): string => text.replace(/(\d+)x(\d+)/g, "$2×$1");
 
+/** What your Block takes off a blow, in words. Regression (played on Hard, 2026-12-25): over the Bailiff, whose sign says your Block counts half, his blow said "less your Block". */
+const lessBlock = (ctx: IntentContext): string => (ctx.half === true ? "less half your Block" : "less your Block");
+
 /** The hit's per-hit number in words: "Punch 5", "Two Swings 2×10". */
 function hitTitle(name: string, p: Extract<PartView, { part: "hit" }>): string {
   return `${name} ${p.hits > 1 ? `${p.hits}×${hitNumber(p)}` : hitNumber(p)}`;
 }
 
-function hitLine(p: Extract<PartView, { part: "hit" }>, riders: readonly Rider[]): string {
+function hitLine(p: Extract<PartView, { part: "hit" }>, riders: readonly Rider[], less: string): string {
   const room = ROOM_HOWS.has(p.how);
-  if (p.more !== undefined) return `${p.more.least > 0 ? `${p.more.least} damage to you, less your Block, and ${p.more.each}` : `Damage to you, less your Block: ${p.more.each}`} then.`;
+  if (p.more !== undefined) return `${p.more.least > 0 ? `${p.more.least} damage to you, ${less}, and ${p.more.each}` : `Damage to you, ${less}: ${p.more.each}`} then.`;
   const base =
     p.hits > 1
-      ? `Hits you ${p.hits} times, ${p.perHit} damage each, less your Block.`
+      ? `Hits you ${p.hits} times, ${p.perHit} damage each, ${less}.`
       : room
         ? words(partSymbol(p), { n: p.perHit }).line
-        : `${p.perHit} damage to you, less your Block.`;
+        : `${p.perHit} damage to you, ${less}.`;
   if (riders.length === 0) return base;
   return `${base} It also puts ${and(riders.map((r) => `${r.stacks} ${STATUS_NAME[r.status]}`))} on you.`;
 }
@@ -164,7 +169,8 @@ function hitLine(p: Extract<PartView, { part: "hit" }>, riders: readonly Rider[]
 function nothingLine(i: IntentView): string {
   switch (i.nothing) {
     case "falls":
-      return "It will not live to act. Nothing this turn.";
+      // Beaten, or gone home with a step that sends him: the clappers and the Sleepers were said to die (2026-12-25).
+      return "It's gone before it can act. Nothing this turn.";
     case "closes":
       return "The case closes before it acts. Nothing this turn.";
     default: {
@@ -193,6 +199,9 @@ export const passes = (name: string | null, inLine = false): Chip => {
   return pause({ ...rest, title: name ?? title, line: inLine ? "He waits in line, and hits once he stands in front." : line });
 };
 
+/** Whether your Block only half stops him (mechanics case/rooms/half-block.ts). */
+export const halfStops = (enc: Pick<EncounterView, "enemies">, uid: number): boolean => enc.enemies.some((e) => e.uid === uid && e.traits?.some((t) => t.id === "half_block") === true);
+
 /**
  * Whether he waits behind a man who alone reaches you (mechanics case/rooms/act1/stairs.ts). Regression (somebody new,
  * 2026-12-24): over the men on the stairs it said they do nothing this turn, and nowhere that each hits as he comes to the front.
@@ -220,7 +229,7 @@ function hisChips(name: string, parts: readonly His[], ctx: IntentContext): Chip
   const n = unseen ? (sum > 0 ? `${sum}+` : "?") : String(sum);
   const chip = (family: ChipFamily, sym: SymbolName, much: string, tip: TipWords): Chip => ({ family, sym, times: null, n: much, byThen: null, nothing: false, riders: [], faces: [], tip, hit: null });
   return [
-    ...(hits.length > 0 ? [{ ...chip("harm", "fist", n, { title: `${name} ${n}`, line: `${line} ${unseen ? "Damage" : `${sum} damage`} to you, less your Block.`, math, page: "t:attack" }), hit: { perHit: sum, hits: 1 } }] : []),
+    ...(hits.length > 0 ? [{ ...chip("harm", "fist", n, { title: `${name} ${n}`, line: `${line} ${unseen ? "Damage" : `${sum} damage`} to you, ${lessBlock(ctx)}.`, math, page: "t:attack" }), hit: { perHit: sum, hits: 1 } }] : []),
     ...(covers > 0 || hits.length === 0 ? [chip("self", "shield", String(covers), { title: `${name} · Block ${covers}`, line: hits.length > 0 ? `He gains ${covers} Block.` : `${line} He gains ${covers} Block.`, page: SYMBOL_PAGE.shield })] : []),
   ];
 }
@@ -263,7 +272,7 @@ export function intentChips(i: IntentView, ctx: IntentContext): Chip[] {
           nothing: false,
           riders,
           faces: [],
-          tip: { title, line: hitLine(p, riders), math: hitMath(p, ctx), page },
+          tip: { title, line: hitLine(p, riders, lessBlock(ctx)), math: hitMath(p, ctx), page },
           hit: { perHit: p.perHit, hits: p.hits },
         });
         break;

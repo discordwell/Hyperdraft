@@ -803,7 +803,9 @@ function deskEncounterLayout(f: Frame, c: EncounterCounts): EncounterLayout {
   // who stands by, and before the detective under the row of badges, where there is no room over it.
   const ip = { x: x(N.inPlay.x, W.inPlay.x), w: x(N.inPlay.w, W.inPlay.w) };
   const lines = c.pays ?? 0;
-  const slip = c.says === undefined ? 0 : slipTall(c.says, SLIP.widths[0] * u, textPx(SLIP.size, c.text ?? "normal") * u, PAYS.tabs * u);
+  // The slip goes back at his first press, and one that is out keeps off the Habits in play (Says.tsx): they leave it no room. Regression (a
+  // newcomer on Hard, 2026-12-25): in the Vault they found none over Dot's head for it, and Connections lay on the Ragman who waits there.
+  const slip = c.says === undefined || (c.inPlay ?? 0) > 0 ? 0 : slipTall(c.says, SLIP.widths[0] * u, textPx(SLIP.size, c.text ?? "normal") * u, PAYS.tabs * u);
   const paysFoot = lines === 0 ? 0 : bottom(band) + (PAYS.tabs + 2 * PAYS.pad + lines * PAYS.line + (lines - 1) * PAYS.gap) * u;
   const railTop = Math.max(below, bottom(band) + slip, paysFoot + slip) + 8;
   const standBy = (c.by ?? []).map((mark) => {

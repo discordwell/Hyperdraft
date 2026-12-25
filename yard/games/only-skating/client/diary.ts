@@ -14,8 +14,9 @@ import type { Best, Left } from "./counted.ts";
 import { bestOf, leftOf, overHer } from "./counted.ts";
 import type { Road } from "./hindsight.ts";
 import { NEW_ROAD, hindsight, roadAfter } from "./hindsight.ts";
-import type { Beaten, EndingKey, FightPlace, LaidFoe, PlacePaid, SkateObs } from "./shape.tsx";
+import type { Beaten, EndingKey, PlacePaid, SkateObs } from "./shape.tsx";
 import { placeOfFight } from "./shape.tsx";
+import type { LaidIn } from "./table.tsx";
 import { laidIn } from "./table.tsx";
 
 /** An act she has been through: where she stood in it, in order, as its map had it. The map a run holds is only its act's own. */
@@ -145,11 +146,11 @@ export function endingOf(step: { readonly before: SkateObs; readonly after: Skat
 }
 
 /** The fight a run ended in, whose place its last page stands in (stood.ts): everyone who has a place in its layout, and on a lost run who stands over her. */
-export type Stood = { readonly place: FightPlace; readonly foes: readonly LaidFoe[]; readonly by: number | null };
+export type Stood = LaidIn & { readonly by: number | null };
 
 function stoodOf(step: Pick<Step, "before" | "after" | "shown">): Stood | null {
   const b = step.before.screen, a = step.after.screen;
   if (b.view !== "encounter" || a.view !== "over") return null;
-  const { place, foes } = laidIn(b);
-  return { place, foes, by: a.result === "won" ? null : ((overHer(step)?.uid as number | undefined) ?? null) };
+  const { place, foes, more } = laidIn(b);
+  return { place, foes, more, by: a.result === "won" ? null : ((overHer(step)?.uid as number | undefined) ?? null) };
 }

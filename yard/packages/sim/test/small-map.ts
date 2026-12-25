@@ -1,4 +1,4 @@
-// A run on a small map drawn by hand, for the tests of the roads (route-price.test.ts, road.test.ts).
+// A run on a small map drawn by hand, for the tests of the roads (road.test.ts, given.test.ts).
 
 import type { Game, GameState, MapState, MapStop } from "@yard/core";
 import { LAST_STOP, newRun, seed } from "@yard/core";

@@ -9,7 +9,7 @@
 //   --mode runs  the fights and bounds come from the reference's runs, and every kind of action is forced.
 //
 // Exits 1 when a trap is called good. A missed plant is printed, not failed: the misses are the tool's known limits
-// (yard/notes/discover-verify.md), and test/probe.soak.test.ts holds what is found today.
+// (yard/notes/discover-verify.md).
 
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";

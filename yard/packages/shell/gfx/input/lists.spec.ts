@@ -6,7 +6,6 @@ import type { Page } from "@playwright/test";
 import { expect, test } from "@playwright/test";
 import type { ShellHooks } from "../../src/page.ts";
 import { pageFrames } from "../frames.ts";
-import { loadFrame } from "../resize.ts";
 import { revision } from "./finger.ts";
 
 type Win = { __yard: ShellHooks };
@@ -14,11 +13,15 @@ const LIST = "[data-cards-beside]", PICK = `${LIST} [data-control^="pick-out:"]`
 
 /** Opens the first frame whose page is such a list; false where the game scripts none. */
 async function openList(page: Page): Promise<boolean> {
-  await page.goto("index.html?hooks=1&frozen=1&motion=off");
+  await page.goto("index.html?hooks=1&frozen=1&motion=off&nowebgl=1");
   await page.evaluate(() => (window as unknown as Win).__yard.ready());
   for (const f of (await pageFrames(page)).filter((x) => x.save !== null && !x.tags.some((t) => /^page:(?:fight|run)/.test(t)))) {
-    await loadFrame(page, f);
-    await page.evaluate(() => (window as unknown as Win).__yard.settled());
+    await page.evaluate(async ({ save, tags }) => {
+      const y = (window as unknown as Win).__yard;
+      await y.loadSave(save);
+      await y.place(tags);
+      await y.settled();
+    }, f);
     if ((await page.locator(DOES).count()) > 0 && (await page.locator(PICK).count()) > 1) return true;
   }
   return false;

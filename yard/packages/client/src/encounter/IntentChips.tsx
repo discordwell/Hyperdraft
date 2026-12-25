@@ -34,7 +34,7 @@ import { tapScale } from "../shared/ui/TapPad.tsx";
 import { STATUS_SYMBOL } from "../shared/theme/symbols.ts";
 import { along } from "./Along.tsx";
 import type { Chip } from "./chips.ts";
-import { HIDDEN_CHIP, countFirst, goesFirstChip, intentChips, justInTip, nextTurnChips, passes, pinChip, waitsInLine } from "./chips.ts";
+import { HIDDEN_CHIP, countFirst, goesFirstChip, halfStops, intentChips, justInTip, nextTurnChips, passes, pinChip, waitsInLine } from "./chips.ts";
 import type { Deed } from "./fx/fx.ts";
 import { fxOf } from "./fx/fx.ts";
 import type { EncounterModel } from "./model.ts";
@@ -226,7 +226,7 @@ export function IntentRow(props: { readonly m: EncounterModel; readonly aim: Aim
   // The card over him would stop him: his move is struck out while it hangs there.
   const stopped = (dragged?.zone === (justIn ? "ahead" : "answer") && dragged.target === uid && keepsHim(m, uid, justIn, dragged.uid)) || (justIn && intent?.answered === true);
   const steps = stepsOf(m.enc.beats);
-  const ctx = { actor: statuses, you: m.pv.statuses, meter: m.enc.meter, steps, inLine: waitsInLine(m.enc, uid) };
+  const ctx = { actor: statuses, you: m.pv.statuses, meter: m.enc.meter, steps, inLine: waitsInLine(m.enc, uid), half: halfStops(m.enc, uid) };
   // Each chip's tooltip shows the enemy's pattern under its words (Pattern.tsx; the owner's late notes, 2026-12-06,
   // item 10). Hidden intents (V34f) hide what it does now, not its pattern, which the wiki prints: no move is ringed.
   const pattern = store.currentSession()?.pattern({ of: "enemy", uid: uid as EnemyUid }) ?? null;
@@ -348,7 +348,9 @@ export function ChipRow(props: { readonly m: EncounterModel; readonly chips: rea
         // Its natural width wherever it stands, so the fit measures the row and not the room left of the screen's edge.
         width: "max-content",
         display: "flex",
-        ...(placed && fit.lines === 2 ? { flexDirection: "column-reverse", alignItems: slot.align === "end" ? "flex-end" : slot.align === "start" ? "flex-start" : "center" } : { alignItems: "flex-end" }),
+        // What he does now stands over what follows it. Regression (a newcomer on a phone, 2026-12-25): over a man who was Shaken the next
+        // turn's blow stood first, and was read so.
+        ...(placed && fit.lines === 2 ? { flexDirection: tail === undefined ? "column-reverse" : "column", alignItems: slot.align === "end" ? "flex-end" : slot.align === "start" ? "flex-start" : "center" } : { alignItems: "flex-end" }),
         gap: GAP * u,
         transform: placed && fit.k < 1 ? `scale(${fit.k})` : undefined,
         ...(placed ? tapScale(fit.k) : {}),

@@ -121,9 +121,10 @@ class Beast implements At {
     return { name: def.pattern.actions.find((x) => (x.id as string) === first)!.name, n, times, each };
   }
   turnsTo(id: string, move: string): Hits {
-    const { es, s, e } = this, as: EnemyState = { ...e, enemy: id as EnemyId, statuses: Object.fromEntries(Object.keys(e.statuses).map((k) => [k, 0])) as unknown as EnemyState["statuses"] };
+    const { es, s, e } = this, as: EnemyState = { ...e, enemy: id as EnemyId, statuses: { ...(Object.fromEntries(Object.keys(e.statuses).map((k) => [k, 0])) as unknown as EnemyState["statuses"]), grit: this.brings() } };
     return hitsOf(es, s, as, move, this.cracked, fresh(es, as));
   }
+  brings(): number { return brings(this.es); }
   after(id: string): readonly Coming[] { return comingAfter(this.es, this.s, { ...this.e, enemy: id as EnemyId }); }
   blowOf(e: EnemyState): number { const move = shows(e); return move === null ? 0 : hitsOf(this.es, this.s, e, move).n; }
 }
@@ -187,12 +188,12 @@ function walksIn(es: EncSim): void {
   callWave(es);
   for (const e of [...es.enc.enemies]) if (e.justIn && e.intent !== null) rouse(es, e.uid, e.intent.action);
 }
-/** Whoever comes in and strikes at once, and what it will hit her for as she stands now. `k`: how many come before it. */
-function strikesIn(es: EncSim, s: S, { enemy, opensOn }: EnemySlot, k: number): { readonly comer: Comer; readonly blows: readonly (Blow & { readonly past: boolean })[] } {
+/** Whoever comes in and strikes at once, and what it will hit her for as she stands now, with so much of Cracked left on her by then. `k`: how many come before it. */
+function strikesIn(es: EncSim, s: S, { enemy, opensOn }: EnemySlot, k: number, cracked: number): { readonly comer: Comer; readonly blows: readonly (Blow & { readonly past: boolean })[] } {
   const def = enemyDef(es.game.content, enemy), hp = enemyMaxHp(es.game, es.run, def, caseDef(es.game.content, es.enc.caseId)), none = Object.fromEntries(Object.keys(es.enc.player.statuses).map((k) => [k, 0])) as unknown as EnemyState["statuses"];
   const e = { uid: 0 as EnemyUid, enemy, hp, maxHp: hp, block: 0, statuses: none, cursor: { taken: 1, lastPick: null, prevPick: null }, intent: null } as unknown as EnemyState;
-  const move = put(seen(es, s, e), (opensOn as string | undefined) ?? ordered(def.pattern, e, 0)), past = def.pattern.actions.find((x) => (x.id as string) === move)!.effect.some((o) => o.op === "attack" && o.flags?.includes(PAST) === true);
-  return { comer: { uid: enemyUid(es.enc.arrived.length + 1 + k), enemy, name: def.name, hp, move }, blows: hitsOf(es, s, e, move).each.map((b) => ({ ...b, past })) };
+  const move = put(seen(es, s, e, cracked), (opensOn as string | undefined) ?? ordered(def.pattern, e, 0)), past = def.pattern.actions.find((x) => (x.id as string) === move)!.effect.some((o) => o.op === "attack" && o.flags?.includes(PAST) === true);
+  return { comer: { uid: enemyUid(es.enc.arrived.length + 1 + k), enemy, name: def.name, hp, move }, blows: hitsOf(es, s, e, move, cracked).each.map((b) => ({ ...b, past })) };
 }
 /** Who is still to come in, for the sign at the picture's edge: how many, at the end of which turn, what they strike for as they come, and that in words. */
 function moreOnTheWay(es: EncSim, s: S): BeastsView["more"] {
@@ -201,7 +202,8 @@ function moreOnTheWay(es: EncSim, s: S): BeastsView["more"] {
   const turn = due - 1, when = turn <= es.enc.turn ? "this turn ends" : turn === es.enc.turn + 1 ? "your next turn ends" : `turn ${turn} ends`;
   const here = caseDef(es.game.content, es.enc.caseId).enemies.map((e) => e.enemy), kinds = [...new Set(who.map((w) => w.enemy))];
   const said = kinds.map((id) => several(who.filter((w) => w.enemy === id).length, nameOf(es, { enemy: id }), here.includes(id))).join(" and ");
-  const coming = roomOf(es).late?.strikes === true ? who.map((w, k) => strikesIn(es, s, w, k)) : [], blows = coming.flatMap((x) => x.blows);
+  const cracked = Math.max(0, es.enc.player.statuses.exposed - (turn - es.enc.turn) - (yourTurn(es) ? 1 : 0));
+  const coming = roomOf(es).late?.strikes === true ? who.map((w, k) => strikesIn(es, s, w, k, cracked)) : [], blows = coming.flatMap((x) => x.blows);
   const hits = blows.map(({ n, times, past }) => `${times > 1 ? `${times} times ` : ""}for ${n}${past ? " past Shell" : ""}`).join(" and ");
   return { n: who.length, turn, blows, comers: coming.map((x) => x.comer), says: `${said[0]!.toUpperCase()}${said.slice(1)} ${who.length === 1 ? "comes" : "come"} in when ${when}${hits === "" ? "" : ` and ${who.length === 1 ? "hits" : "hit"} ${hits}`}, even if everything else is dead.` };
 }
@@ -259,11 +261,13 @@ function shown(es: EncSim, s: S): void {
  * thirds as much then. 2026-12-24: a good deck lost nothing in most rooms of that act, with its foes half as strong again too. What it answers
  * with (Here It Comes, Rather the Arm, Oiled Silk) is an answer to one blow, however hard. From its first stop on it was a wall at the door: 13
  * of the 21 runs of the strongest player that ended there ended at the first four stops, and from the tenth on a fight cost it 4 (players, 2026-12-25).
+ * From the seventh it wore out whoever goes by habit, whichever room they were in: of 96, 26 reached Loy. From the tenth 39 do, and neither they nor
+ * the strongest win more for it (2026-12-25). Up to there company is what the act asks (`DEEP`).
  * Loy hits as often again and once more, `loy` more at the most. With once more for every blow the strongest player's decks lost to them 11 times in 75
  * and half of all its runs were won; with this they lose 26 times in 75 (2026-12-25). The last fight is where that player is to be stopped: whoever
  * goes by habit seldom gets there.
  */
-export const HITS_MORE = { act: 3, from: [5, 10], loy: 4 } as const;
+export const HITS_MORE = { act: 3, from: [10, 13], loy: 4 } as const;
 /** Loy reaches once for the shell he runs for: a second stroke would be on that one. */
 const REACHES_ONCE = "takes_cast";
 function hitsMore({ es, e }: At, move: string, { flags, times }: Pick<FoeAttack, "flags" | "times">): number {
@@ -421,12 +425,18 @@ export function biteOf(spent: EncSim, grub: CardUid): number {
  * From which turn a fight drags on, a boss's later than another, and the Might every foe gains then as each turn starts, by the act. On Hard an ordinary or a
  * hard one of the last act does sooner: 2026-12-24, whoever plays well sat behind Shell for seven turns there and came out with all her health, where others
  * were done in four. A turn sooner in the second act ended slow decks and cost good ones nothing.
+ * `loy`: on Hard the last fight does from this turn on, and Loy brings what it has given him into the next shell (`brings`). 2026-12-25: each shell he got
+ * into began with none, so in the longest fight of the game to sit behind Shell was free. The strongest player's decks won it 19 times in 26, never in
+ * fewer than eleven turns; with this they lose 29 of 50.
  */
-export const DRAGS = { from: 6, boss: 13, might: [2, 3, 4], hard: [6, 6, 4] } as const;
+export const DRAGS = { from: 6, boss: 13, might: [2, 3, 4], hard: [6, 6, 4], loy: 9 } as const;
 const drags = (es: EncSim): { readonly from: number; readonly n: number } => {
   const k = Math.min(3, es.run.act) - 1;
-  return { from: es.game.content.cases[es.enc.caseId]?.tier === "boss" ? DRAGS.boss : es.run.difficulty === "hard" ? DRAGS.hard[k]! : DRAGS.from, n: DRAGS.might[k]! };
+  const boss = es.game.content.cases[es.enc.caseId]?.tier === "boss", hard = es.run.difficulty === "hard";
+  return { from: boss ? (hard && k === 2 ? DRAGS.loy : DRAGS.boss) : hard ? DRAGS.hard[k]! : DRAGS.from, n: DRAGS.might[k]! };
 };
+/** The Might Loy brings from the shell that broke into the next. */
+const brings = (es: EncSim): number => { const { from, n } = drags(es); return es.run.difficulty === "hard" ? Math.max(0, es.enc.turn - from + 1) * n : 0; };
 
 /** One that gains nothing as a fight drags on. */
 const young = (es: EncSim, e: EnemyState): boolean => dataOf(es, e.enemy).rules.some((r) => r.is === "young");
@@ -471,7 +481,8 @@ export const stillToCome = (es: EncSim): readonly Coming[] => (es.enc.outcome ==
 
 /** What the fight's page shows of the beasts beside what stands on each: cards glued in her hand, Shell her shell holds less for straps undone, whether the next card she plays does nothing, since a foe has it, whom the King's leg comes down on as things stand, and which of Perkin Loy's shells has still to come down, and the health no hit takes a foe below now. */
 export type Comer = { readonly uid: EnemyUid; readonly enemy: EnemyId; readonly name: string; readonly hp: number; readonly move: string };
-export type BeastsView = { /** Those who come in as that turn ends, whoever is dead by then; null when nobody does. */ readonly more: { readonly n: number; readonly turn: number; readonly blows: readonly Blow[]; /** Those who strike as they come, as they will stand there, and the move they come with. */ readonly comers: readonly Comer[]; readonly says: string } | null; readonly glued: readonly CardUid[]; readonly undone: number; readonly eats: boolean; readonly under: EnemyUid | "her" | "cast" | null; /** Whom the Headsman cuts as things stand. */ readonly cuts: { readonly on: EnemyUid | "her"; readonly n: number } | null; /** Her back is sewn shut. */ readonly sewn: boolean; readonly floors: Readonly<Record<number, number>>; /** Of each foe that gains Might as a long fight goes on, from two turns before it does: from which turn, and how much each turn. */ readonly drags: Readonly<Record<number, { readonly from: number; readonly n: number }>>; /** The ball between her and the Dor: `n` more damage and it is there, of `far` between the two; what whoever it reaches gets, and how far it comes toward her as the turn ends. */ readonly ball: { readonly foe: EnemyUid; readonly n: number; readonly far: number; readonly weight: number; readonly back: number } | null; /** The Shell the Upholsterer has named for the end of this turn. */ readonly measure: { readonly foe: EnemyUid; readonly n: number } | null; /** Who has her relics on: which, and how many of them she may take back now. */ readonly carried: { readonly foe: EnemyUid; readonly relics: readonly RelicId[]; readonly owes: number } | null; readonly loy: { readonly stands: string | null; readonly next: string | null; readonly runsFor: { readonly shell: string; readonly keeps: number } | null } };
+export type Dragging = { readonly from: number; readonly n: number; readonly brings?: true };
+export type BeastsView = { /** Those who come in as that turn ends, whoever is dead by then; null when nobody does. */ readonly more: { readonly n: number; readonly turn: number; readonly blows: readonly Blow[]; /** Those who strike as they come, as they will stand there, and the move they come with. */ readonly comers: readonly Comer[]; readonly says: string } | null; readonly glued: readonly CardUid[]; readonly undone: number; readonly eats: boolean; readonly under: EnemyUid | "her" | "cast" | null; /** Whom the Headsman cuts as things stand. */ readonly cuts: { readonly on: EnemyUid | "her"; readonly n: number } | null; /** Her back is sewn shut. */ readonly sewn: boolean; readonly floors: Readonly<Record<number, number>>; /** Of each foe that gains Might as a long fight goes on, from two turns before it does: from which turn, how much each turn, and whether it is Loy, who brings it into the next shell. */ readonly drags: Readonly<Record<number, Dragging>>; /** The ball between her and the Dor: `n` more damage and it is there, of `far` between the two; what whoever it reaches gets, and how far it comes toward her as the turn ends. */ readonly ball: { readonly foe: EnemyUid; readonly n: number; readonly far: number; readonly weight: number; readonly back: number } | null; /** The Shell the Upholsterer has named for the end of this turn. */ readonly measure: { readonly foe: EnemyUid; readonly n: number } | null; /** Who has her relics on: which, and how many of them she may take back now. */ readonly carried: { readonly foe: EnemyUid; readonly relics: readonly RelicId[]; readonly owes: number } | null; readonly loy: { readonly stands: string | null; readonly next: string | null; readonly runsFor: { readonly shell: string; readonly keeps: number } | null } };
 /** The same, out of what a page sees of the fight. */
 export const beastsIn = (enc: { readonly mech?: Readonly<Record<string, unknown>> } | null): BeastsView | null => (enc?.mech?.[MOULT] as { readonly beasts?: BeastsView } | undefined)?.beasts ?? null;
 
@@ -523,7 +534,7 @@ export function withBeasts(moult: Mechanic): Mechanic {
   const mechanic: Mechanic<S & Json> = {
     ...m,
     writes: [...m.writes, "enemies", "arrivals", "hand"],
-    rules: [...m.rules, { id: "moult.drags", text: `From turn ${DRAGS.from} of a fight the foes gain Might as each turn starts: ${DRAGS.might[0]} in the first act, ${DRAGS.might[1]} in the second, ${DRAGS.might[2]} in the third. A boss does from turn ${DRAGS.boss}. On Hard all but the bosses do from turn ${DRAGS.hard[1]} in the second act and ${DRAGS.hard[2]} in the third. A Young Earwig gains none.` }],
+    rules: [...m.rules, { id: "moult.drags", text: `From turn ${DRAGS.from} of a fight the foes gain Might as each turn starts: ${DRAGS.might[0]} in the first act, ${DRAGS.might[1]} in the second, ${DRAGS.might[2]} in the third. A boss does from turn ${DRAGS.boss}. On Hard all but the bosses do from turn ${DRAGS.hard[1]} in the second act and ${DRAGS.hard[2]} in the third, and Loy does from turn ${DRAGS.loy} and keeps it from one shell to the next. A Young Earwig gains none.` }],
     init(es, run) {
       if (roomOf(es).late !== undefined && !isLate(es)) es.enc.waves = [];
       const porter = takenAtTheDoor(es), foes = opensEither(es);
@@ -726,7 +737,7 @@ export function withBeasts(moult: Mechanic): Mechanic {
     value: (es, s, worth) => (m.value?.(es, s, worth) ?? 0) + standing(es, s),
     observe: (es, s) => {
       const view = m.observe!(es, s) as { readonly moult: { readonly smells: readonly EnemyUid[] } }, comes = es.enc.enemies.filter((e) => { const a = seen(es, s, e); return dataOf(es, e.enemy).rules.some((r) => answers(r).smells?.(a, r) === true); });
-      return { ...view, moult: { ...view.moult, smells: [...view.moult.smells, ...comes.map((e) => e.uid)], ...(rooted(es, s) === null ? {} : { why: IN_YOU }) }, beasts: { more: moreOnTheWay(es, s), ball: es.enc.enemies.map((e) => ballIn(seen(es, s, e))).find((x) => x !== null) ?? null, measure: es.enc.enemies.map((e) => measureIn(seen(es, s, e))).find((x) => x !== null) ?? null, carried: es.enc.enemies.map((e) => carriedIn(seen(es, s, e))).find((x) => x !== null) ?? null, glued: gluedNow(es, s), undone: s.beasts.undone, eats: eater(es, s) !== null, under: under(es, s), cuts: cutNow(es, s), sewn: tornBy(es, 1) > 0, floors: Object.fromEntries(es.enc.enemies.flatMap((e) => ((n) => (n === null ? [] : [[e.uid, n]]))(floorOf(seen(es, s, e))))), drags: ((d) => Object.fromEntries(es.enc.turn < d.from - 2 ? [] : es.enc.enemies.filter((e) => !young(es, e)).map((e) => [e.uid, d])))(drags(es)), loy: { stands: s.beasts.loy?.falls ?? null, next: nextOf(es, s.beasts.loy), runsFor: runsFor(es, s.beasts.loy) } } satisfies BeastsView } as unknown as Json;
+      return { ...view, moult: { ...view.moult, smells: [...view.moult.smells, ...comes.map((e) => e.uid)], ...(rooted(es, s) === null ? {} : { why: IN_YOU }) }, beasts: { more: moreOnTheWay(es, s), ball: es.enc.enemies.map((e) => ballIn(seen(es, s, e))).find((x) => x !== null) ?? null, measure: es.enc.enemies.map((e) => measureIn(seen(es, s, e))).find((x) => x !== null) ?? null, carried: es.enc.enemies.map((e) => carriedIn(seen(es, s, e))).find((x) => x !== null) ?? null, glued: gluedNow(es, s), undone: s.beasts.undone, eats: eater(es, s) !== null, under: under(es, s), cuts: cutNow(es, s), sewn: tornBy(es, 1) > 0, floors: Object.fromEntries(es.enc.enemies.flatMap((e) => ((n) => (n === null ? [] : [[e.uid, n]]))(floorOf(seen(es, s, e))))), drags: ((d) => Object.fromEntries(es.enc.turn < d.from - 2 ? [] : es.enc.enemies.filter((e) => !young(es, e)).map((e) => [e.uid, d])))({ ...drags(es), ...(s.beasts.loy !== undefined && es.run.difficulty === "hard" ? { brings: true as const } : {}) }), loy: { stands: s.beasts.loy?.falls ?? null, next: nextOf(es, s.beasts.loy), runsFor: runsFor(es, s.beasts.loy) } } satisfies BeastsView } as unknown as Json;
     },
   };
   return mechanic as unknown as Mechanic;

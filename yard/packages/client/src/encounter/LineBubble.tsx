@@ -437,7 +437,7 @@ export function LineBubble(props: { readonly m: EncounterModel; readonly speaks:
   const key = `${line?.says ?? ""}@${u}@${px}`;
   const [size, setSize] = useState<{ readonly key: string; readonly drawn: string; readonly shapes: readonly (readonly Shape[])[] } | null>(null);
   const ready = size !== null && size.key === key;
-  const scene = snap.intents.has("scene") ? snap.intents.get("scene")! : props.m.enc.scene.intent;
+  const scene = (snap.intents.has("scene") ? snap.intents.get("scene")! : props.m.enc.scene.intent) ?? props.m.enc.scene.next ?? null;
   const page = ready ? (JSON.parse(size.drawn) as Drawn) : null;
   const drawn = page === null ? null : { ...page, walls: [...page.walls, ...props.lit] };
   const m: EncounterModel = drawn?.head === undefined ? props.m : { ...props.m, augie: { ...props.m.augie, head: drawn.head } };

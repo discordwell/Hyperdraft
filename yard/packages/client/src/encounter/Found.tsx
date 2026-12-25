@@ -94,6 +94,7 @@ export function FoundSlip(props: { readonly told: readonly (readonly Told[])[]; 
   // The right edge and height of what it comes out from under: the band, or what stands beside it, the sign of the fight's
   // rule and the list of what the case pays (Says.tsx). Measured again after the paint, for the list finds its place after its first drawing.
   const [edge, setEdge] = useState<{ readonly x: number; readonly h: number; readonly full: number; readonly ruled: boolean; readonly right: number; readonly hangs: number; readonly head: number } | null>(null);
+  const last = told.at(-1);
   const measure = () => {
     const el = panel.current;
     if (el === null) return;
@@ -109,17 +110,20 @@ export function FoundSlip(props: { readonly told: readonly (readonly Told[])[]; 
     const sign = el.querySelector<HTMLElement>("[data-region=rule-sign][data-apart]");
     // And right of the list of what the case pays, where that hangs under the band too.
     const list = [...el.querySelectorAll<HTMLElement>("[data-region=pays]")].filter((e) => e.offsetLeft < el.offsetWidth - 1);
-    const hangs = Math.max(0, ...[...(sign === null ? [] : [sign]), ...list].map((e) => e.getBoundingClientRect().right));
     const right = keptFrom(room, [...document.querySelectorAll(".fight-kept, [data-region=corner]")].map((e) => e.getBoundingClientRect()));
     // Under the band itself lie its shadow and the tags of what its steps do, on the slip's blank head. Regression (a first player on a
     // phone, 2026-12-24): "Envelopes from Crown Hill" was read through a tag, and the wine's year had its upper edge under the file.
     const foot = el.getBoundingClientRect().bottom;
     const head = Math.max(SHADE * u, ...(full > el.offsetHeight * fit ? [] : [...el.querySelectorAll(".enc-tab")].map((e) => e.getBoundingClientRect().bottom - foot + 2)));
+    // And right of the Habits in play, where the first of them stands as high as it hangs. Regression (somebody who had won,
+    // 2026-12-25, the Quiet House): "Everyone came for a week" lay half under his Bad Temper.
+    const low = foot + (last?.length ?? 1) * (SLIP.tall * larger * u + head);
+    const habits = [...document.querySelectorAll<HTMLElement>("[data-region=in-play]")].filter((e) => e.offsetWidth > 0 && e.getBoundingClientRect().top < low);
+    const hangs = Math.max(0, ...[...(sign === null ? [] : [sign]), ...list, ...habits].map((e) => e.getBoundingClientRect().right));
     if (edge === null || Math.abs(edge.head - head) > 0.5 || Math.abs(edge.x - x) > 0.5 || Math.abs(edge.h - h) > 0.5 || Math.abs(edge.full - full) > 0.5 || edge.ruled !== ruled || Math.abs(edge.right - right) > 0.5 || Math.abs(edge.hangs - hangs) > 0.5) setEdge({ x, h, full, ruled, right, hangs, head });
   };
   useLayoutEffect(measure);
   useEffect(measure);
-  const last = told.at(-1);
   const stamping = last === undefined ? null : since(last[0]!.key);
   const starts = last === undefined ? 0 : last.filter((t) => (since(t.key) ?? 0) >= OUT).length;
   const had = useRef(0);
