@@ -49,7 +49,7 @@ button[data-control="end-turn"]:not(:disabled):hover, button[data-control="done-
 .card-window { border-width: 0 0 2.5px 0 !important; border-color: var(--ink) !important; }
 .card-text { font-weight: 500; }
 [data-cant-play] { display: none; }
-[data-cant="true"] .card { background: var(--game-shade); }
+[data-cant="true"] .card { --card: var(--game-shade); }
 [data-cant="true"] .santa-cost { color: var(--game-mid) !important; }
 .card-text .kw { border-bottom: 0; }
 [data-region="run-bar"] { background: var(--ink); border: 0; }
