@@ -531,7 +531,7 @@ function WayView(props: { readonly w: Way; readonly m: EncounterModel; readonly 
           {w.pic === undefined ? <span className="display" style={{ fontSize: `max(1em, ${16 * u}px)` }}>{w.mark}</span> : <Drawing svg={ruleDrawing(w.pic.pic)} size={24 * u} name={w.pic.pic} />}
           {w.pic?.n !== undefined && <span className="display num" style={{ fontSize: `max(1em, ${16 * u}px)` }}>{w.pic.n}</span>}
         </span>
-        {w.count > 1 && <Pips count={w.count} placed={w.placed} ghost={0} label={`${w.placed} of ${w.count}`} scale={u} />}
+        {w.count > 1 && <Pips count={w.count} placed={w.placed} ghost={w.ghost} label={`${w.placed} of ${w.count}${w.ghost > 0 ? `, ${w.ghost} more if you end now` : ""}`} scale={u} />}
       </span>
     );
   // Where a room's rule turns every card into wilds (its `now` says so), a step that takes anything shows the one they show.

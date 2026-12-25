@@ -634,7 +634,7 @@ export const SYMBOLS = {
     svg: `<rect x="1.8" y="7.4" width="11.6" height="9.2" rx="4.6" ${S} stroke-width="2.6"/><rect x="10.6" y="7.4" width="11.6" height="9.2" rx="4.6" ${S} stroke-width="2.6"/>`,
     name: "Paired",
     title: "Paired",
-    line: "It shares a symbol with the card next to it.",
+    line: "It was drawn next to a card with the same symbol, and stays Paired while it is in your hand.",
   },
   // --- the five symbols and the wild, as the cards draw them (BRIEF 1.4)
   // --- the run screens (screen R4, 2026-12-05): a lead's facts, the days off, the Fence and the run bar, read by eye
