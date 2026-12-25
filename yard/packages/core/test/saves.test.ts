@@ -2,7 +2,7 @@
 
 import { describe, expect, it } from "vitest";
 import type { CaseId, Game, GameState, Json, RelicId } from "../src/index.ts";
-import { continueRetired, migrateSave } from "../src/index.ts";
+import { contentHash, continueRetired, migrateSave } from "../src/index.ts";
 import { game as onMap } from "../../../games/stub-map/content/index.ts";
 import { changed, first, keys, press, withModule } from "./play.ts";
 
@@ -24,6 +24,15 @@ describe("a run of an earlier build", () => {
     expect(kept(s)).toEqual({ heat: 2, soot: 5 });
     for (let i = 0; i < 40 && s.screen.screen !== "over"; i++) s = press(g, s, keys(g, s)[0]!).s;
     expect(Number.isInteger(s.run.hp)).toBe(true);
+  });
+
+  // 2026-12-25: a fight had kept the last card played, and did no more. UNDO plays a run's last steps again as it is opened
+  // and is gone where they do not end in the saved state. Of 37 runs saved in a fight of the Beast 33 lost some or all of it.
+  it.each([["other content", "an-earlier-build"], ["the same content", contentHash(g.content)]])("of %s goes back the way it came: the steps played again lead to where it stood", (_, hash) => {
+    const saved = (s: GameState, last: number): GameState => continueRetired(g, changed({ ...s, contentHash: hash }, ({ screen }) => void (screen.screen === "encounter" && Object.assign(screen.enc, { closer: last, lastPlayed: last }))))!;
+    const key = keys(g, fight).find((k) => k.startsWith("play"))!, after = press(g, fight, key).s;
+    expect(after.screen.screen).toBe("encounter");
+    expect(press(g, saved(fight, 1), key).s).toEqual(saved(after, 2));
   });
 
   // 2026-12-08: one held a keepsake that had a new name since, was opened, and broke as it was shown. 2026-12-22: and a fight ahead that was gone.
