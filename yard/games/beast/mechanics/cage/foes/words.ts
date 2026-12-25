@@ -28,6 +28,7 @@ const WORDS: Readonly<Record<SignKind, (x: { readonly who: string; readonly on: 
   walksIn: ({ who }) => `Not one sound this turn, so ${who} is standing in the cage.`,
   rams: ({ who, n }) => `A door shut without ${who}, and he rams you for ${n}.`,
   strikes: ({ who, n }) => `${who} is right behind you, and hits you for ${n}.`,
+  snaps: ({ who, n }) => `${who} has moved. It has you by the neck: ${n}.`,
   cuts: ({ who, on, n }) => `${who} hits you for ${n}: ${on} left in your hand.`,
   sits: ({ who }) => `${who} sits and stares, and does nothing.`,
   types: ({ who, on, n }) => `${who} plays ${on} back, and its noise lands again: Loud ${n}.`,
@@ -85,6 +86,7 @@ const WORDS: Readonly<Record<SignKind, (x: { readonly who: string; readonly on: 
   drops: ({ who, n }) => `${n} ${n === 1 ? "card falls" : "cards fall"} out of ${who}'s full net, onto your discard pile.`,
   blanks: ({ who, on, n }) => `${who} takes ${n} Fright: ${on} left in your hand.`,
   fetches: ({ who, on, n }) => `${who} fetches: ${n} more Fright on ${on}, and it pushes ${FETCH.push} harder.`,
+  butts: ({ who, on, n }) => `${who} butts ${on} as it runs in, and it pushes ${n} harder.`,
 };
 
 /** A sign in words: `thing` and `card` name one by its uid. */
@@ -139,6 +141,10 @@ const fireText = (x: Asking): readonly string[] => {
   ];
 };
 
+/** How many cards SCP-173 still lets pass (cage/foes/scp_173.ts), while it is loose to move at all. */
+export const letsSay = (cards: number): string => (cards === 0 ? "The next card you don't aim at it moves it." : `It lets ${cards === 1 ? "one more card" : `${cards === 2 ? "two" : "three"} more cards`} pass.`);
+const letsText = ({ foe }: Asking): readonly string[] => (foe?.lets === undefined || foe.snaps === undefined ? [] : [letsSay(foe.lets)]);
+
 /** What stands on one of the small fry now (penguin.ts, lizard.ts, gull.ts), a sentence. */
 const fryText = ({ foe }: Asking): readonly string[] => [
   ...(foe?.grown === undefined ? [] : [`Its next explosion is ${BLAST.hit + foe.grown}.`]),
@@ -146,12 +152,12 @@ const fryText = ({ foe }: Asking): readonly string[] => [
   ...(foe?.brought === undefined ? [] : [foe.brought < BROOD ? `${BROOD - foe.brought} more can come.` : "No more come out of it."]),
 ];
 
-type Asking = { readonly plain?: true; readonly foe?: { readonly grown?: number; readonly ate?: { readonly money: number }; readonly brought?: number; readonly says: string; readonly misses?: true; readonly memory?: number; readonly behind?: Behind; readonly slip?: Slip; readonly fire?: Fire }; readonly worn?: true; readonly inCage: boolean };
+type Asking = { readonly plain?: true; readonly foe?: { readonly grown?: number; readonly ate?: { readonly money: number }; readonly brought?: number; readonly says: string; readonly misses?: true; readonly memory?: number; readonly lets?: number; readonly snaps?: number; readonly behind?: Behind; readonly slip?: Slip; readonly fire?: Fire }; readonly worn?: true; readonly inCage: boolean };
 
 /** What a thing asks of him, a sentence each, as its hover and the text game say it: its rule, what that does to his next card, and that it is worn out. */
 export const asksText = (x: Asking): readonly string[] => [
   ...(x.plain === true ? [PLAIN] : []),
-  ...(x.foe === undefined ? [] : [x.foe.says, ...(x.foe.misses === true ? [MISSES] : []), ...memoryText(x), ...behindText(x), ...slipText(x), ...fireText(x), ...fryText(x)]),
+  ...(x.foe === undefined ? [] : [x.foe.says, ...(x.foe.misses === true ? [MISSES] : []), ...memoryText(x), ...letsText(x), ...behindText(x), ...slipText(x), ...fireText(x), ...fryText(x)]),
   ...(x.worn === true ? [WORN] : []),
 ];
 

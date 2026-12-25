@@ -741,7 +741,7 @@ function stepBack(s: CageState, port: CagePort, ctx: RuleCtx): readonly number[]
     const stays = c.kinds.map((_, i) => !back.some((x) => x.place === from + i));
     const of = <T>(all: readonly T[]): readonly T[] => all.filter((_, i) => stays[i]);
     // Only a boss stays, and no boss comes for a pizza.
-    return stays.every((x) => x) ? [c] : stays.some((x) => x) ? [{ ...c, heads: of(c.kinds).length, kinds: of(c.kinds), classes: of(c.classes) }] : [];
+    return stays.every((x) => x) ? [c] : stays.some((x) => x) ? [{ ...c, heads: of(c.kinds).length, kinds: of(c.kinds), classes: of(c.classes), ...(c.came === undefined ? {} : { came: of(c.came) }) }] : [];
   });
   const uids = back.map((x) => x.uid);
   s.inCage.push(...uids);
@@ -831,7 +831,7 @@ function door(s: CageState, port: CagePort, all: readonly number[], how: DoorHow
   }
   const free = views.filter((th) => isLetIn(s, th.uid));
   const cell: Cell = {
-    heads, kinds: views.map((th) => th.enemy), classes: views.map((th) => th.cls), row: port.row(), hundred: how.own === ctx.t.hundred,
+    heads, kinds: views.map((th) => th.enemy), classes: views.map((th) => th.cls), row: port.row(), hundred: how.own === ctx.t.hundred, came: views.map((th) => port.came(th.uid)),
     ...(free.length === 0 ? {} : { letIn: { at: free.map((th) => views.indexOf(th)), heads: free.reduce((n, th) => n + headsOf(s, th, ctx), 0) } }),
   };
   s.cells.push(cell);
@@ -904,7 +904,7 @@ function burst(s: CageState, port: CagePort, ctx: RuleCtx): TurnMark {
   }
   s.inCage = [...staying(s)];
   if (out.length > 0 || s.inCage.length === 0) port.emit("burst", out.length);
-  if (stuns) for (const th of out) if (takeMove(s, port, th.uid)) port.emit("stunned", 1, th.uid);
+  if (stuns) for (const th of out) if (port.hesitate(th.uid)) port.emit("stunned", 1, th.uid);
   if (acts("burstOver")) at.burstOver({ ...pointCtx(s, port, ctx), push, out: out.map((th) => th.uid) });
   // What stays in there comes at him through the bars as they give, and they take the first of it (`breakBars`).
   foesBreakIn(pointCtx(s, port, ctx));
@@ -1123,7 +1123,7 @@ export function kitOf(s: CageState, port: CagePort, ctx: RuleCtx): RuleKit {
       aimAt(s, port, ctx, th);
     },
     prize: (uid) => prize(s, port, ctx, uid),
-    stop: (uid) => void takeMove(s, port, uid),
+    stop: (uid) => void port.hesitate(uid),
     marksOn: (th) => statusesOn(s, th),
     idle: (why) => idle(port, why),
   };
@@ -1372,17 +1372,9 @@ export function applyCardEv(s: CageState, port: CagePort, ev: CageCardEv, n: num
   }
 }
 
-/** A thing loses its next move for good, one that only his look held back too (cage/foes/scp_173.ts); false when it had none to lose. */
-function takeMove(s: CageState, port: CagePort, uid: number): boolean {
-  const me = s.foes?.[uid];
-  if (me?.lostBy !== "watched") return port.hesitate(uid);
-  delete me.lostBy;
-  return true;
-}
-
 /** A prize (8.5): the thing loses its next move; the cage marks it for the chip and Never Seen Anything Like It. */
 function prize(s: CageState, port: CagePort, ctx: RuleCtx, uid: number): void {
-  if (!takeMove(s, port, uid)) return;
+  if (!port.hesitate(uid)) return;
   if (!s.prized.includes(uid)) s.prized.push(uid);
   port.emit("prized", 0, uid);
   if (acts("prized")) at.prized({ ...pointCtx(s, port, ctx), uid });

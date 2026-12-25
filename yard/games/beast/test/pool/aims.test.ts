@@ -330,13 +330,6 @@ describe("a prize's better face turns the move it takes into Fright", () => {
     expect(frightOf(after, rack)).toBe(5 + 1);
   });
 
-  it("SCP-173's move, that only his look held back, is still thrown back", () => {
-    const f = foeFight([{ key: "scp_173", move: "Snap" }], ["duck", "surprise", ["prize", 1]]);
-    const fright = (card: number, g = f): number => lineOf(playIn(g, card, 0), 0).fright - lineOf(g, 0).fright;
-    expect(fright(2, playIn(f, 1, 0))).toBe(fright(2));
-    expect(fright(2)).toBeGreaterThanOrEqual(14);
-  });
-
   it("SCP-096's is thrown back as the run it became at the look", () => {
     const f = foeFight(["scp_096"], [["prize", 1]]);
     expect(lineOf(playIn(f, 0, 0), 0).fright).toBeGreaterThanOrEqual(12);

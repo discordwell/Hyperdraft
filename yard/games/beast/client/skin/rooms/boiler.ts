@@ -123,23 +123,24 @@ function fire(pen: Pen): void {
   });
 }
 
-/** The barricade: blocks in three rows, a gap to shoot through in every other one, and its flag, the fire's light on its left. */
+/** The barricade: smooth wooden blocks like the soldiers' own, some painted, in three rows, a gap to shoot through in every other one, and its flag, the fire's light on its left. */
 const WORKS = { x: 104, w: 372, high: 31 } as const;
 function barricade(b: Brush): void {
-  const { x, w, high } = WORKS, ink = "#2a0f0a", paints = ["#d8433a", "#f0b83c", "#3f7fc0", "#4f9a58"] as const, wide = 62;
+  const { x, w, high } = WORKS, ink = "#2a0f0a", paints = ["#c4483c", "#d9a86c", "#4a7fb0", "#e0b478", "#5a9458", "#dcae3e"] as const, wide = 62;
   b.rect(x - 14, FLOOR - 5, w + 60, 7, "#140807b0");
   for (let row = 0; row < 3; row++) for (let k = 0; k < 6; k++) {
     if (row === 2 && k % 2 === 1) continue;
-    const left = x + k * wide + (row % 2) * 9 - 4, top = FLOOR - (row + 1) * high, paint = paints[(k * 3 + row * 2) % 4]!;
-    for (const dx of [13, 37]) { b.rect(left + dx - 1, top - 8, 15, 9, ink); b.rect(left + dx + 1, top - 6, 11, 7, paint); b.rect(left + dx + 1, top - 6, 11, 2.5, "#ffffff70"); }
-    b.round(left, top, wide - 2, high, 4, ink);
-    b.round(left + 2.5, top + 2.5, wide - 7, high - 4, 3, paint);
+    const left = x + k * wide + (row % 2) * 9 - 4, top = FLOOR - (row + 1) * high, paint = paints[(k * 5 + row * 2) % 6]!, bare = paint === "#d9a86c" || paint === "#e0b478";
+    b.round(left, top, wide - 2, high, 2, ink);
+    b.round(left + 2.5, top + 2.5, wide - 7, high - 4, 1.5, paint);
+    // The grain, plain on bare wood and a shade under the paint.
+    for (const [dy, from, to] of [[11, 10, 46], [17, 16, 54], [22, 9, 34]] as const) b.stroke(bare ? "#a8743c90" : "#00000022", 1.6, [left + from, top + dy], [left + to, top + dy + (k % 2)]);
     b.rect(left + 4, top + 4, wide - 10, 4, "#ffffff58");
     b.rect(left + 3, top + 3, 5, high - 6, "#ffd89a90");
     b.rect(left + 3, top + high - 9, wide - 8, 6, "#00000030");
   }
   // A pin for a pole, a scrap of orange cloth, and a name for the place, in letters nobody can read from up here.
-  const fx = x + 4 * wide + 27, foot = FLOOR - 3 * high - 6;
+  const fx = x + 4 * wide + 27, foot = FLOOR - 3 * high + 2;
   b.stroke(ink, 8, [fx, foot], [fx, foot - 104]); b.stroke("#f4dcb0", 4, [fx, foot], [fx, foot - 104]);
   b.form("#f0702c", "M2 -100C22 -110 38 -90 72 -100L64 -80L74 -60C44 -50 26 -70 2 -60Z", fx, foot, 1, [ink, 5]);
   for (const [dy, long] of [[-88, 34], [-77, 42], [-66, 26]] as const) b.stroke("#fff0d0", 3, [fx + 14, foot + dy], [fx + 14 + long, foot + dy + 1]);

@@ -37,8 +37,14 @@ function opened(state: BeastState): Store<Shape> {
   return store;
 }
 
-function drawn(room: string, w: number, h: number, form?: "phone", difficulty?: "hard"): string {
-  const store = opened(roomOf(room, difficulty));
+function drawn(room: string, w: number, h: number, form?: "phone", difficulty?: "hard", turns = 0): string {
+  let s = roomOf(room, difficulty);
+  for (let t = 0; t < turns; t++) {
+    const r = client.engine.step(s, "endTurn:press" as never);
+    if (!r.ok) throw new Error(r.reason);
+    s = r.state;
+  }
+  const store = opened(s);
   const b = form === undefined ? boxFor({ w, h }) : boxFor({ w, h }, form);
   if (!b.ok) throw new Error("no box");
   return renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(Page, { box: b.box as DesignBox })));
@@ -75,12 +81,14 @@ describe("a room with more to come", () => {
   });
 
   // content/hard.ts: on Hard one more stands at the door of some rooms of Acts 2 and 3 from turn one.
-  it("says when one who comes in next turn does, and shows what it first hits for by a hollow fist", () => {
-    const says = "Not in the fight yet. He comes in as your next turn starts, or once everything here is shut in. He hits for";
-    for (const page of [drawn("a3_dogs", 1728, 934, undefined, "hard"), drawn("a3_dogs", 712, 300, "phone", "hard")]) {
-      expect(page).toContain("Next: ");
-      expect(page).toContain(says);
-      expect(page).toMatch(/data-coming-hit="[^"]+"/);
+  it("says when one who comes in on a turn of his own does, and on the turn before shows what he first hits for by a hollow fist", () => {
+    for (const [w, h, form] of [[1728, 934, undefined], [712, 300, "phone"]] as const) {
+      const first = drawn("a3_dogs", w, h, form, "hard"), next = drawn("a3_dogs", w, h, form, "hard", 1);
+      expect(first).toContain("Next: ");
+      expect(first).toMatch(/Not in the fight yet\. \w+ comes in as turn 3 starts, or once everything here is shut in\./);
+      expect(first).not.toContain("data-coming-hit");
+      expect(next).toMatch(/Not in the fight yet\. \w+ comes in as your next turn starts, or once everything here is shut in\. \w+ hits for/);
+      expect(next).toMatch(/data-coming-hit="[^"]+"/);
     }
     expect(drawn("a3_dogs", 1728, 934)).not.toContain("Not in the fight yet");
   });

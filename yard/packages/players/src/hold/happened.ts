@@ -28,7 +28,7 @@ const big = (x: string): string => x.charAt(0).toUpperCase() + x.slice(1);
 
 /** The events of a fight. `own`: the key that was pressed, whose own doing its words have said already. */
 export function tellFight(h: Hold, name: Names, events: readonly FightEvent[], own = ""): string[] {
-  const out: string[] = [], draws: string[] = [], bay = (n: unknown): string => name(`r${n}`), [verb = "", hand = "", to = ""] = own.split(":");
+  const out: string[] = [], draws: string[] = [], again = new Set<string>(), bay = (n: unknown): string => name(`r${n}`), [verb = "", hand = "", to = ""] = own.split(":");
   for (const e of events) {
     const n = Number(e["n"]), id = String(e["id"] ?? ""), arm = String(e["arm"] ?? ""), by = e["by"] === undefined || e["by"] === null ? "" : name(String(e["by"]));
     switch (e.t) {
@@ -46,7 +46,8 @@ export function tellFight(h: Hold, name: Names, events: readonly FightEvent[], o
       case "blast": out.push(`${name(id)} goes off for ${n} at ${bay(e["rib"])}`); break;
       case "slip": out.push(`${name(arm)} has no grip left and lets go`); break;
       case "letgo": if (e["why"] === "gone" || e["why"] === "made") out.push(`${name(arm)} is empty: ${e["why"] === "gone" ? "what it held is gone" : "it was opened"}`); break;
-      case "draw": case "born": case "again": draws.push(name(arm)); break;
+      case "draw": case "born": draws.push(name(arm)); break;
+      case "again": again.add(name(arm)); break;
       case "shuffle": out.push("The spent hands are shuffled into the deck"); break;
       case "enter": out.push(`${name(id)} comes in`); break;
       case "call": out.push(`${by} calls ${name(id)}`); break;
@@ -75,9 +76,10 @@ export function tellFight(h: Hold, name: Names, events: readonly FightEvent[], o
       case "swallow": out.push(`${name(id)} swallows ${name(arm)}`); break;
       case "putoff": out.push(`${by} puts the act of ${name(arm)} off to the next turn`); break;
       case "toolate": out.push(`${name(arm)} can't do any more what was put off`); break;
-      case "out": out.push(`${name(arm)} is no use for ${n === 1 ? "one turn" : `${n} turns`}`); break;
+      // With a number it stays where it is and sits out, this turn being the first of them. Without one it is taken from her, as Magpie does.
+      case "out": out.push(e["n"] === undefined ? `${name(arm)} is gone from your hands` : `${name(arm)} does nothing more this turn${n <= 1 ? "" : `, nor in the next${n === 2 ? "" : ` ${n - 1}`}`}`); break;
       case "make": out.push(`${name(id)} is there${e["in"] ? `, in ${name(String(e["in"]))}` : ""}, ${n}`); break;
-      case "grow": out.push(`${name(id)} grows by ${n}${e["now"] === undefined ? "" : `, ${e["now"]} now`}`); break;
+      case "grow": out.push(`${name(id)} gets ${Math.abs(n)} ${n < 0 ? "smaller" : "larger"}${e["now"] === undefined ? "" : `, ${e["now"]} now`}`); break;
       case "change": out.push(`${name(id)} is changed, ${n} now`); break;
       case "bundle": out.push(`${name(id)} is ${n} now`); break;
       case "learn": out.push(`${name(arm)} learns the words of ${h.tongue.name(String(e["card"]))}`); break;
@@ -88,10 +90,11 @@ export function tellFight(h: Hold, name: Names, events: readonly FightEvent[], o
       case "home": out.push(`${name(id)} goes back into its cubicle`); break;
       case "tick": out.push(`${name(id)}: ${n}`); break;
       case "gone": if (id[0] !== "s") out.push(`${name(id)} is gone`); break;
-      case "won": out.push("No ship is left: the fight is won"); break;
+      case "won": out.push(e["next"] === true ? "No ship is left, but another one follows: a new fight begins, with all your hands back in your deck" : "No ship is left: the fight is won"); break;
       case "lost": out.push("Your blood is gone: you are lost"); break;
     }
   }
+  if (again.size > 0) out.push(`Can act once more: ${[...again].join(", ")}`);
   if (draws.length > 0) out.push(`New hands: ${draws.join(", ")}`);
   return out.map((x) => `${big(x)}.`);
 }

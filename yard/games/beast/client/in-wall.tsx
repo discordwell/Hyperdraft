@@ -9,7 +9,7 @@ import type { Rect, StageProbe } from "../../../packages/shell/src/game.ts";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { useStore } from "../../../packages/shell/src/app/context.tsx";
 import { run, useMoves } from "./door.tsx";
-import { foeActOf } from "./skin/foe-acts.ts";
+import { inPool, type InPool } from "./skin/in-pool.ts";
 import { PALETTE } from "./skin.tsx";
 
 /** His rot, by the card he is behind, in his chest and on the wall. */
@@ -22,35 +22,19 @@ export const CHEST = 0.46;
 export type BodyAt = { readonly across: number; readonly down: number; readonly deep: number };
 export const AT_HOME: BodyAt = { across: 0, down: 0, deep: 0 };
 
-/** How deep a blow, 0 to 1, has him (skin/elites2.ts `dive`). */
-const deepIn = (blow: number): number => Math.min(1, Math.max(0, blow) * 2.28);
-/** How far he crosses, in his own heights, for the whole of a blow (the shell's cinema/stage.tsx), and how far one that lands on him knocks him, upright. */
-const CROSSES = 0.62, KNOCKED = 0.1;
+/** How much of the way down his chest is under the tar. */
+const UNDER = 0.55;
+/** How far across he is before he is gone from his place, in his own heights. */
+const AWAY = 0.2;
 
-/** Where his body is, by what the stage says of him; `home` is his place across the stage, and `tall` how tall he stands. `walks`: on his way to a new place, upright. */
-export function bodyAt(it: StageProbe["figures"][number] | undefined, home: number, tall: number, walks = false): BodyAt {
+/** Where his body is: what the stage says of his place, `home` across it and `tall` how tall he stands, and what his own body says of where he is in his pool. */
+export function bodyAt(it: StageProbe["figures"][number] | undefined, now: InPool | null, home: number, tall: number): BodyAt {
   if (it === undefined) return AT_HOME;
-  const across = (it.x - home) / tall;
-  const own = it.act === undefined ? null : foeActOf(it.act.name);
-  const pose = own === null ? null : own.at(it.act!.at * own.ms, null);
-  // In an act of his own he stands as that has him, whatever blow has begun under it.
-  const deep = pose !== null ? deepIn(pose.attack ?? 0) : walks ? 0 : it.pose === "attack" ? 1 : deepIn((Math.abs(across) - KNOCKED) / CROSSES);
-  const chest = CHEST * (pose?.tall ?? 1) * (1 - 0.94 * deep) + (pose?.up ?? 0);
-  return Math.abs(across) < 0.02 && deep < 0.02 && pose === null ? AT_HOME : { across, down: CHEST - chest, deep };
+  const across = (it.x - home) / tall + (now?.across ?? 0), sunk = Math.max(0, now?.sunk ?? 0);
+  return Math.abs(across) < 0.02 && sunk < 0.02 ? AT_HOME : { across, down: now?.down ?? 0, deep: Math.min(1, sunk / UNDER) };
 }
-
-/**
- * Follows him from picture to picture: where his body is, and whether he is gone from his place, and not only down in the
- * rot there. Until he has stood in a new place he walks to it, and is in no wall.
- */
-export function followed(): (it: StageProbe["figures"][number] | undefined, home: number, tall: number) => { readonly at: BodyAt; readonly gone: boolean } {
-  let stood: number | null = null;
-  return (it, home, tall) => {
-    if (it !== undefined && Math.abs(it.x - home) < 0.02 * tall) stood = home;
-    const at = bodyAt(it, home, tall, stood !== home);
-    return { at, gone: at.deep > 0.5 && Math.abs(at.across) > 0.2 };
-  };
-}
+/** Whether he is gone from his place, and not only down in his pool there. On his way to a new place he is not: the stage walks him there. */
+export const isGone = (now: InPool | null): boolean => Math.abs(now?.across ?? 0) > AWAY;
 
 /** How his chest's hole is drawn there: along with it, and out as he goes under. */
 export const chestStyle = (b: BodyAt, tall: number): Readonly<Record<"translate" | "scale" | "opacity", string>> =>
@@ -66,14 +50,14 @@ export function useInWall(figure: string, home: number, tall: number): { readonl
   now.current = { home, tall };
   useLayoutEffect(() => {
     if (!moves) return;
-    const follow = followed();
     let was = AT_HOME, away = false, still: number | null = null;
     const stop = run(store.clock, () => {
       // Nothing takes him anywhere but a step that is played, and what of it is still under way.
       const { home, tall } = now.current;
       if (store.replayer.progress() === null && was === AT_HOME && still === home) return true;
-      const { at, gone } = follow(store.stageApi?.probe()?.figures.find((f) => f.id === figure), home, tall);
-      if (at !== was && chest.current !== null) Object.assign(chest.current.style, chestStyle(at, tall));
+      const pool = inPool(), at = bodyAt(store.stageApi?.probe()?.figures.find((f) => f.id === figure), pool, home, tall), gone = isGone(pool);
+      // At the Beast he is drawn over all of the page's signs, and its edge stood out behind his back.
+      if (at !== was && chest.current !== null) Object.assign(chest.current.style, chestStyle(at, tall), gone ? { opacity: "0" } : {});
       was = at;
       still = at === AT_HOME ? home : null;
       if (gone !== away) setGone((away = gone));

@@ -66,8 +66,18 @@ export function linesAt(turn: number, seen: boolean): readonly ScriptLine[] {
 
 /** Lines one after another. `still`: all at once, for as long as they all take to read (motion off, and Instant). */
 export function timed(lines: readonly ScriptLine[], still = false): readonly Timed[] {
-  const all = lines.reduce((a, l) => a + standsFor(l), 0);
-  if (still) return lines.map((line) => ({ line, place: placeOf(line), hand: null, at: 0, from: 0, whole: 0, upto: Math.max(all, STANDS) }));
+  if (still) {
+    // What is said after what is typed waits till that has been read: it would stand behind the machine's window.
+    const out: Timed[] = [];
+    for (let i = 0, at = 0; i < lines.length; ) {
+      const machine = placeOf(lines[i]!) === "machine", next = lines.findIndex((l, k) => k > i && (placeOf(l) === "machine") !== machine), group = lines.slice(i, next < 0 ? lines.length : next);
+      const upto = at + Math.max(group.reduce((a, l) => a + standsFor(l), 0), STANDS);
+      out.push(...group.map((line): Timed => ({ line, place: placeOf(line), hand: null, at, from: at, whole: at, upto })));
+      at = upto;
+      i += group.length;
+    }
+    return out;
+  }
   const out: Omit<Timed, "upto">[] = [];
   let t = 0;
   lines.forEach((line, i) => {

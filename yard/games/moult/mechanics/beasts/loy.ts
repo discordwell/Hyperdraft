@@ -381,7 +381,7 @@ function climbsOut(a: At, gives: number): void {
 }
 
 export const LOY_DEEDS = {
-  sheds: { says: (n) => `gains ${n} Might`, now: climbGives, does: climbsOut },
+  sheds: { says: (n) => (n > 0 ? `gains ${n} Might` : "gains Might for the Shell shed"), now: climbGives, does: climbsOut },
   /** Shell for each card of hers this turn that was no attack (`follows`). */
   dons: { says: (n) => `gains ${n} Shell`, now: (a, n) => n * a.mine.more, does: (a, now) => plates(a.es, a.e, now, "follows") },
   runs: { says: () => "pulls on the next shell" },

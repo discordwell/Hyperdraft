@@ -11,37 +11,24 @@ const inside = (f: FoeFight): readonly number[] => cageIn(f.s, f.game).inCage.ma
 const bars = (f: FoeFight): number => cageIn(f.s, f.game).bars;
 const counted = (f: FoeFight): CageView["counted"] => viewOf(f).counted;
 
-describe("the Same Thing", () => {
-  it("nerve 18, push 7: alone in the cage, it steps back out as the door shuts, and the bars are gone", () => {
-    const f = foeFight([{ key: "twin", in: true }, { key: "twin", fright: 4 }], ["duck"], { bars: 7 });
-    expect(lineOf(f, 0)).toMatchObject({ nerve: 18, push: 7, cls: "keter" });
+describe("SCP-303", () => {
+  it("alone in the cage while somebody is loose, it steps back out as the door shuts, and the bars are gone", () => {
+    const f = foeFight([{ key: "twin", in: true }, { key: "moth", fright: 4 }], ["duck"], { bars: 7 });
     const night = asShown(f);
     expect(night).toMatchObject({ does: "shut", heads: 0 });
     expect(night.signs.filter((s) => s.kind === "stepsOut")).toEqual([{ foe: f.things[0], kind: "stepsOut", on: { thing: f.things[0] } }]);
     expect([inside(night.after), bars(night.after), lineOf(night.after, 0)]).toMatchObject([[], 0, { fright: 9, panic: 0 }]);
   });
 
-  it("with both in the cage both stay in", () => {
-    const f = foeFight([{ key: "twin", in: true }, { key: "twin", in: true }], ["duck"], { bars: 14 });
+  it("stays in with somebody else in there, and as the last one loose", () => {
+    const f = foeFight([{ key: "twin", in: true }, { key: "moth", in: true }, "guard"], ["duck"], { bars: 14 });
     expect(asShown(f)).toMatchObject({ does: "shut", heads: 2 });
-  });
-
-  it("steps out of a door he holds, and what is in there with it is shut in", () => {
-    const f = foeFight([{ key: "twin", in: true }, "twin", { key: "moth", in: true }], ["duck"], { bars: 4 });
-    const night = asShown(f, "hold");
-    expect(night.heads).toBe(1);
-    expect(lineOf(night.after, 0).inCage).toBe(false);
-  });
-
-  it("A Hundred Days holds one, and the last one then stays in like anything else", () => {
-    const f = foeFight([{ key: "twin", in: true }, { key: "twin", fright: 12 }], ["hundred_days", "surprise"], { bars: 7 });
-    const g = playIn(playIn(f, 0), 1, 1);
-    expect(inside(g)).toEqual([1]);
-    expect(asShown(g)).toMatchObject({ does: "shut", heads: 1 });
+    const last = foeFight([{ key: "twin", in: true }], ["duck"], { bars: 14 });
+    expect(asShown(last)).toMatchObject({ does: "shut", heads: 1 });
   });
 
   it("steps back out twice in a fight at most", () => {
-    const f = foeFight([{ key: "twin", in: true }, "twin"], ["duck"], { bars: 7, before: (_es, c) => void (c.gotOut = { [String(c.inCage[0])]: 2 }) });
+    const f = foeFight([{ key: "twin", in: true }, "moth"], ["duck"], { bars: 7, before: (_es, c) => void (c.gotOut = { [String(c.inCage[0])]: 2 }) });
     expect(asShown(f)).toMatchObject({ does: "shut", heads: 1 });
   });
 });
@@ -125,7 +112,7 @@ describe("the Fox Breacher", () => {
   });
 
   it("no ram for a door that shuts nobody in", () => {
-    const f = foeFight(["third_chair", { key: "twin", in: true }, "twin"], [], { bars: 7 });
+    const f = foeFight(["third_chair", { key: "twin", in: true }], [], { bars: 7 });
     expect(asShown(f).signs.map((s) => s.kind)).toEqual(["stepsOut"]);
   });
 });

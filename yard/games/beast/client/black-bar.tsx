@@ -15,7 +15,7 @@ import { STOPS } from "./stops.ts";
 /** The strip's face, its back with the paper it took along, and the light on its edge. */
 const TAPE = { face: "#141a1c", back: "#d9d3bd", shine: "#46545a" } as const;
 /** Her hand: its skin, and the cuff and the sleeve of her cardigan (skin/enter_key.ts has the same). */
-const HERS = { skin: "#f6c9a4", cuff: "#829ade", knit: PALETTE.slate } as const;
+const HERS = { skin: "#f0c4a6", cuff: "#667898", knit: "#4d5d7b" } as const;
 
 type Point = readonly [number, number];
 const { min, max, sin, cos, exp, PI } = Math;

@@ -4,7 +4,7 @@ import { coated, painted } from '../fodder/coats.ts';
 import { Cut, type V3, along, mix, step } from './flesh.ts';
 
 // Black oil that runs (2026-12-24; the Doorman Unlocked): a hill of it whose strands flow down it without an end, and the
-// eyes in it, each with a keyhole for a pupil and a rim of oil for its lids.
+// eyes in it, each with a rim of oil for its lids.
 const { sin, cos, max, min, abs, sqrt, exp, PI } = Math;
 const TAU = 2 * PI;
 
@@ -110,10 +110,10 @@ export function hill(kit: Kit, on: THREE.Object3D, bays: readonly Bay[], sees: r
 /** An eye of it, by where in the painting it is, across and up, and how wide. */
 export type Eye = readonly [x: number, up: number, wide: number];
 let iris: THREE.DataTexture | null = null;
-/** White, with a grey ring in it and a keyhole in the ring. */
+/** White, with a grey ring in it and a small black pupil (no keyhole: 2026-12-25, a ruling). */
 function eyeball(): THREE.DataTexture {
   return (iris ??= painted(64, 64, (u, v) => {
-    const x = u * 2 - 1, y = v * 2 - 1, r = sqrt(x * x + y * y), hole = min(step(.19, .14, sqrt(x * x + (y - .10) ** 2)) + (y < .06 && y > -.30 ? step(.09 + .20 * max(0, .06 - y), .04 + .20 * max(0, .06 - y), abs(x)) : 0), 1);
+    const x = u * 2 - 1, y = v * 2 - 1, r = sqrt(x * x + y * y), hole = step(.20, .15, r);
     const ring = step(.47, .42, r), edge = step(.28, .43, r) * ring, ray = .05 * sin(Math.atan2(y, x) * 22) * ring, k = 1 - .62 * step(.42, 1, r) - .12 * step(-.1, .5, y);
     const c = (white: number, grey: number): number => mix(mix(white * k, grey - .30 * edge + ray, ring * .9), .01, hole);
     return [c(.86, .74), c(.92, .82), c(.98, .90), 1];
