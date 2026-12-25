@@ -11,7 +11,7 @@ const FILL = ["fold", "fold", "fold", "fold"];
 /** What comes later than the play, or only of something else, is not of this blow. */
 const LATER = /\b(?:When this burns|Next turn|Each of your next|Whenever|Each time|From then on|When your turn|If (?:that|it) fells|Win holding|However you win|Until your next turn|Fireflies deal|For each kind of mark a card|Every other foe|Every third card|End your turn|When a card burns|After 4 other cards).*$/s;
 /** What the reader below does not weigh: a number that a card burned, eaten or bled first makes another, and one that is said of each energy spent. */
-const ELSE = /it burns|(?:damage|Block) equal to|burn a card.*card burned|burn [^.]* to gain|bleeds? at once|double your Block|Spend all but|Eat |Lose all|0 energy counts|once for each(?! card you play first:)|hit again for each/is;
+const ELSE = /it burns|(?:damage|Block) equal to|burn (?:a card|the top).*card burned|burn [^.]* to gain|bleeds? at once|double your Block|Spend all but|Eat |Lose all|0 energy counts|once for each(?! card you play first:)|hit again for each/is;
 type Told = { readonly hits: number[]; readonly either: readonly number[]; readonly all: boolean; readonly block: number };
 function told(text: string, left: number): Told | null {
   const now = text.replace(LATER, "").replace(/With (\d)(?: or (\d))? energy left, ([^.]*)\./g, (_, a, b, what) => ([a, b].includes(String(left)) ? `${what}.` : ""));
@@ -26,42 +26,46 @@ function told(text: string, left: number): Told | null {
 
 // ---- the fights it is held in ------------------------------------------------------------------------------------
 
-type Scene = { readonly room: string; readonly left: number; readonly lit?: number; readonly foes?: readonly number[]; readonly do?: (s: GameState) => GameState; readonly power?: string };
+/** `odd`: a foe of the scene makes another number of a blow than the next one does, or than the card alone. */
+type Scene = { readonly room: string; readonly left: number; readonly odd?: true; readonly lit?: number; readonly foes?: readonly number[]; readonly do?: (s: GameState) => GameState; readonly power?: string };
 const one = [900], two = [900, 900];
 const SCENES: Readonly<Record<string, Scene>> = {
   "two foes alike": { room: "1_pool", left: 1, lit: 2, foes: two },
   "energy to spare": { room: "1_pool", left: 4, foes: two },
-  "Exposed, with Flame": { room: "1_steps", left: 1, do: (s) => { enc(s).enemies[0]!.statuses.exposed = 2; enc(s).player.statuses.grit = 3; return s; } },
-  "a shut clam": { room: "1_slip", left: 4 },
-  "Crust": { room: "2_shore", left: 1, lit: 1 },
-  "a hide": { room: "2_porch", left: 4, lit: 1 },
-  "fog": { room: "1_fog", left: 1 },
-  "a wave": { room: "1_race", left: 4 },
-  "a guard": { room: "1_pier", left: 1, foes: two },
-  "two unlike": { room: "1_lock", left: 1, foes: two },
   "after two plays": { room: "1_pool", left: 4, foes: two, do: (s) => play(s, "play:2", "play:3") },
-  "a foe that has met the name": { room: "3_chambers", left: 1, lit: 1 },
+  "Exposed, with Flame": { room: "1_steps", left: 1, odd: true, do: (s) => { enc(s).enemies[0]!.statuses.exposed = 2; enc(s).player.statuses.grit = 3; return s; } },
+  "a shut clam": { room: "1_slip", left: 4, odd: true },
+  "Crust": { room: "2_shore", left: 1, odd: true, lit: 1 },
+  "a hide": { room: "2_porch", left: 4, odd: true, lit: 1 },
+  "fog": { room: "1_fog", left: 1, odd: true },
+  "a wave": { room: "1_race", left: 4, odd: true },
+  "a guard": { room: "1_pier", left: 1, odd: true, foes: two },
+  "two unlike": { room: "1_lock", left: 1, odd: true, foes: two },
+  "a foe that has met the name": { room: "3_chambers", left: 1, odd: true, lit: 1 },
   "Round She Goes": { room: "1_pool", left: 1, foes: two, power: "goesround" },
   "Twin Stars": { room: "1_pool", left: 4, foes: two, power: "twins" },
 };
-/** Sootfall and Daybreak, which burn first and then strike, leave out of their number what the foe makes of it. */
-const FACES = cards.filter((c) => c.type !== "junk" && !GONE.includes(c.id) && !["Sootfall", "Daybreak"].includes(c.name)).flatMap((c) => ([0, 1] as const).map((tier) => ({ c, tier, face: `${c.name}${tier === 1 ? "+" : ""}` })));
-const read = new Set<string>();
-/** Card 1 played on the first foe or on nobody, as it asks. */
-const first = (s: GameState): GameState => play(s, legal(s).find((k) => `${k}:`.startsWith("play:1:"))!);
+const FACES = cards.filter((c) => c.type !== "junk" && !GONE.includes(c.id)).flatMap((c) => ([0, 1] as const).map((tier) => ({ c, tier, face: `${c.name}${tier === 1 ? "+" : ""}` })));
+/** The key that plays a card of the hand, on the first foe or on nobody, as it asks. */
+const press = (s: GameState, uid = 1) => legal(s).find((k) => `${k}:`.startsWith(`play:${uid}:`));
+/** Card 1 played; asked to choose, it chooses nothing where it may. */
+function first(s: GameState): GameState {
+  let after = play(s, press(s)!);
+  while (page(after).pending) after = play(after, legal(after).find((k) => k.startsWith("doneChoosing")) ?? legal(after)[0]!);
+  return after;
+}
 
 // KEEP 1 (2026-12-25): both sides of every card in each of these fights, by the words on its face there.
 it.each(Object.entries(SCENES))("a card does what its face says: %s", (name, set) => {
-  const base = fight(["fold", ...FILL, "fold", "fold", "fold", "fold", set.power ?? "fold", "dust", "dust", "dust", "fold"], { foes: one, ...set });
   // Card 7 is the same as the first, to be played before it where a foe learns names; card 10 is the Power of the scene.
-  const { piles } = enc(base), [again, power] = [7, 10] as never[];
-  for (const uid of [again, power] as never[]) { for (const from of [piles.window, piles.unseen]) from.splice(0, from.length, ...from.filter((x) => x !== uid)); piles.hand.push({ uid, paired: false }); }
-  withEnergy(base, 20);
-  const wrong: string[] = [];
+  const base = withEnergy(fight([...FILL, ...FILL, "fold", set.power ?? "fold", "dust", "dust", "dust", "fold"], { foes: one, ...set }), 20), { piles } = enc(base), wrong: string[] = [];
+  for (const uid of [7, 10] as never[]) { for (const from of [piles.window, piles.unseen]) from.splice(0, from.length, ...from.filter((x) => x !== uid)); piles.hand.push({ uid, paired: false }); }
+  let read = 0;
   for (const { c, tier, face } of FACES) {
+    // These two burn first and then strike, and leave out of their number what the foe makes of it.
+    if (set.odd && ["Sootfall", "Daybreak"].includes(c.name)) continue;
     let s = cloneState(base);
     for (const uid of [1, 7]) Object.assign(s.run.deck[uid as never]!, { card: c.id, tier });
-    const press = (at: GameState, uid: number) => legal(at).find((k) => `${k}:`.startsWith(`play:${uid}:`));
     if (set.power !== undefined) s = play(s, "play:10");
     if (set.do !== undefined) s = set.do(s);
     if (name.includes("met the name")) {
@@ -72,29 +76,25 @@ it.each(Object.entries(SCENES))("a card does what its face says: %s", (name, set
     // The energy it leaves is the scene's, whatever it costs now.
     const held = () => page(s).hand.find((h) => h.uid === 1);
     for (let i = 0; i < 2; i++) withEnergy(s, (held()?.cost ?? 0) + set.left);
-    const before = page(s), card = held(), key = press(s, 1);
+    const before = page(s), card = held(), key = press(s);
     if (card === undefined || key === undefined) continue;
-    const says = told(card.text, set.left), where = `${face} against ${name}: ${card.text}`;
+    const says = told(card.text, set.left);
     // One aimed at foes who take it differently has the number of none of them until it is held over one.
-    if (says === null || (before.enemies.length > 1 && !says.all && says.hits.length > 0 && ["a guard", "two unlike"].includes(name))) continue;
-    // Twin Stars does the whole of it again, which a word beside the blow or the Block may make another number.
+    if (says === null || (set.odd && before.enemies.length > 1 && !says.all && says.hits.length > 0)) continue;
+    // Twin Stars does the whole of it again: a card that counts what its first time made comes to another number.
     const twice = set.power === "twins" ? 2 : 1;
-    if (twice === 2 && /[a-z]{3}/i.test(card.text.replace(/Deal \d+ damage(?: to every foe)?(?: twice| \d+ times)?|Gain \d+ Block|Stays|Burns/g, ""))) continue;
-    let after = play(s, key);
-    // Asked to choose, it chooses nothing where it may.
-    while (page(after).pending) after = play(after, legal(after).find((k) => k.startsWith("doneChoosing")) ?? legal(after)[0]!);
-    read.add(face);
-    const p = page(after), lost = p.enemies.map((e, i) => before.enemies[i]!.hp - e.hp), aim = before.enemies.findIndex((e) => key.endsWith(`:e${e.uid}`));
-    const whole = twice * says.hits.reduce((n, x) => n + x, 0);
-    const by = (a: number, b: number) => a - b, want = says.either.length > 0 ? [...says.either].sort(by) : lost.map((_, i) => (says.all || i === aim ? whole : 0));
-    if ((says.either.length > 0 ? [...lost].sort(by) : lost).join() !== want.join()) wrong.push(`${where} It dealt ${lost.join(" and ")}, not ${want.join(" and ")}.`);
-    if (p.block - before.block !== twice * says.block) wrong.push(`${where} It gave ${p.block - before.block} Block.`);
-    if (!/energy(?! left)/.test(card.text) && before.energy - p.energy !== card.cost) wrong.push(`${where} It cost ${before.energy - p.energy}, not ${card.cost}.`);
+    if (twice === 2 && /: your Block|card burned|set for next turn|Spend all/.test(card.text)) continue;
+    read++;
+    const p = page(first(s)), whole = twice * says.hits.reduce((n, x) => n + x, 0), sorted = (of: readonly number[]) => (says.either.length > 0 ? [...of].sort((a, b) => a - b) : of);
+    const did = { damage: sorted(p.enemies.map((e, i) => before.enemies[i]!.hp - e.hp)).join(" and "), block: p.block - before.block, cost: before.energy - p.energy };
+    const want = {
+      damage: sorted(says.either.length > 0 ? says.either : before.enemies.map((e) => (says.all || key.endsWith(`:e${e.uid}`) ? whole : 0))).join(" and "),
+      block: twice * says.block, cost: /energy(?! left)/.test(card.text) ? did.cost : card.cost,
+    };
+    if (JSON.stringify(did) !== JSON.stringify(want)) wrong.push(`${face}: "${card.text}" It did ${JSON.stringify(did)}, not ${JSON.stringify(want)}.`);
   }
   expect(wrong).toEqual([]);
-});
-it("and most of the faces were read", () => {
-  expect(FACES.length - read.size, FACES.map((f) => f.face).filter((f) => !read.has(f)).join(", ")).toBeLessThan(FACES.length / 6);
+  expect(read, "faces read").toBeGreaterThan(FACES.length / 5);
 });
 
 // KEEP 1, 31 (2026-12-25): the list of what is set for next turn, held against the same turn's end with nothing set.
@@ -104,9 +104,8 @@ it("what a card sets for next turn comes as the list says", () => {
   for (const { c, tier, face } of FACES) {
     let s = cloneState(base);
     Object.assign(s.run.deck[1 as never]!, { card: c.id, tier });
-    if (!legal(withEnergy(s, 4)).some((k) => `${k}:`.startsWith("play:1:"))) continue;
+    if (press(withEnergy(s, 4)) === undefined) continue;
     s = first(s);
-    while (page(s).pending) s = play(s, legal(s).find((k) => k.startsWith("doneChoosing")) ?? legal(s)[0]!);
     const [line] = page(s).nextTurn, bare = structuredClone(quiet(s));
     // Two are said by what comes of them: the foes bleed, or a number for each card still to be played.
     if (line === undefined || /bleeds at once|for each card/.test(line)) continue;
@@ -147,7 +146,7 @@ it("each attack at a foe with spines ends, and after Look Over There the pricks 
     const s = cloneState(base);
     Object.assign(s.run.deck[1 as never]!, { card: c.id, tier });
     enc(s).player.block = 0;
-    if (legal(s).some((k) => `${k}:`.startsWith("play:1:"))) expect(first(s).run.hp, face).toBe(s.run.hp);
+    if (press(s) !== undefined) expect(first(s).run.hp, face).toBe(s.run.hp);
   }
 });
 

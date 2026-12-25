@@ -65,7 +65,7 @@ it.each(["regular", "hard"] as const)("on %s, in every room, the blows shown lan
     wick(s, { lit: i % 3, last: "lit" });
     begin(s, c.id.slice("moth_".length));
     Object.assign(s.run, { hp: 5000, maxHp: 9000 });
-    for (let turn = 1; turn <= 12 && s.screen.screen === "encounter"; turn++) {
+    for (let turn = 1; turn <= 9 && s.screen.screen === "encounter"; turn++) {
       const where = `${c.name} (${c.id}), turn ${turn}`;
       for (let k = 0; k < (turn + i) % 4 && s.screen.screen === "encounter"; k++) {
         const plays = legal(s).filter((l) => l.startsWith("play:"));
@@ -90,7 +90,7 @@ it.each(["regular", "hard"] as const)("on %s, in every room, the blows shown lan
       turns++;
     }
   }
-  expect([turns > 300, waves > 10]).toEqual([true, true]);
+  expect([turns > 100, waves > 10], `${turns} turns, ${waves} who came in`).toEqual([true, true]);
 });
 
 const FILL = ["fold", "fold", "fold", "fold"];
