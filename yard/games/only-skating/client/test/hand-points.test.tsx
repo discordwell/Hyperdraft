@@ -14,8 +14,9 @@ import { CARD_KEYS, FIGHT_KEYS, FIGHTS, PART_KEYS, fight } from "../../content/k
 import { COLLECTION, DOWN } from "../../mechanics/line/spots-bosses.ts";
 import { BLESSINGS, KINDS } from "../../mechanics/types.ts";
 import type { FightOpts } from "../../test/helpers/fight.ts";
-import { edit, fightOf, lineIn } from "../../test/helpers/fight.ts";
+import { edit, fightOf, lineIn, read } from "../../test/helpers/fight.ts";
 import { plantHand } from "../../test/helpers/fixture.ts";
+import { tricksFor } from "../../test/helpers/spots.ts";
 import { done, named } from "./truth/hand.ts";
 
 const wrong = (s: GameState, where: string): string[] => named(s).flatMap((c) => (c.says === null || c.says === c.brings ? [] : [`${where}: ${c.card} says ${c.says} and brings ${c.brings} (${c.text})`]));
@@ -141,6 +142,21 @@ describe("where the points are raised", () => {
     const [c] = named(edit(game, dealt("a1-under-hush", ["kickflip"], { parts: ["blood_tape"] }), (es) => (es.enc.player.energy = 0, void (lineIn(game, es.state).tricksThisTurn = 2))));
     expect([c!.own, c!.says, c!.brings]).toEqual([0, 0, 0]);
     expect(c!.note).toBe("You are short of energy: it costs you 3 health. Your next trick scores nothing.");
+  });
+  // Regression (2026-12-24, fights by chance): beside a sign against spins a spin the No board refuses said "you are hit for 2" and +24;
+  // it is no trick to the sign, and brought nothing.
+  it("under one of Old No's signs a trick that scores nothing says so, with the hit where there is one", () => {
+    const OF = { spin: "three_sixty", grind: "five_o", hands: "nose_grab", flip: "kickflip" } as const, no = gameForRun(game, { tuning: "deal-no" });
+    const at = (hand: readonly string[], g = game): GameState => { const s = dealt("a1-under-last", hand, {}, g); return g === game ? s : { ...s, run: { ...s.run, tuning: "deal-no" } }; };
+    const kind = KINDS.find((k) => read(game, at(["brace"])).enc.enemies.some((e) => (e.enemy as string) === `no_${k}`))!, its = OF[kind];
+    const [refused] = named(edit(no, at([its], no), (es) => void (lineIn(no, es.state).refused = kind)));
+    expect([refused!.says, refused!.brings]).toEqual([0, 0]);
+    expect(refused!.note).toMatch(/^This fight takes no .+: they score nothing\.$/);
+    // Right after one of its own kind, before a room that has seen it: the sign hits her for it all the same.
+    const heckled = edit(game, tricksFor(at([its]), [[2, kind]]), (es) => void (lineIn(game, es.state).heckled = true));
+    const [both] = named(heckled);
+    expect([both!.says, both!.brings]).toEqual([0, 0]);
+    expect(both!.note).toMatch(/you are hit for \d+\. .*scores nothing\.$/);
   });
   it("and a plain card is raised by nothing", () => {
     const [ollie] = named(down(["ollie"]));

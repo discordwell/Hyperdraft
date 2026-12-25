@@ -46,6 +46,10 @@ export function homecomings(n: number, dur: number): readonly { readonly away: n
 export const CLOSED_AT = QUIET + FILE + STAMP;
 /** A lost fight's end: he goes down, and the dark closes on him, holds and shuts (stage/director.ts `IRIS`). */
 export const LOST_MS = 1700;
+/** The ring of light on a keepsake or a card in play that does its thing. It lights with what it does, and stands on under whatever comes next. */
+export const FLASH = 420;
+/** What keepsakes do beside a blow, one after another in a row: Block, a status, energy, health. */
+export const FLASH_EVERY = 60;
 /** A played card from where it is let go into Augie's hand, and out of it to its pile. */
 export const CARD_TO_HAND = 150;
 export const CARD_OFF = 160;
@@ -83,11 +87,15 @@ export type TimingCtx = {
   readonly prev: GameEvent | null;
   /** Whether `prev` is a hit or attached to one. */
   readonly afterHit: boolean;
+  /** Whether a keepsake or a card in play does this: it follows on a `triggered` of one, with nothing else between. */
+  readonly byThing?: boolean;
   readonly within: readonly BlockKind[];
   /** Who acts: the enemy whose act this is, or null. */
   readonly actor?: Actor;
   /** An enemy's weight class (theme/weight.ts) by its uid, while it is on the board. */
   readonly weight?: (uid: number) => Weight | null;
+  /** Whether what does this has struck others in this same moment, and this one not yet. */
+  readonly andHim?: boolean;
   /** Of a hit or the `defeated` it brings: what the blow comes to (blows.ts). */
   readonly blow?: Blow | undefined;
   /** Whether the fight's own start goes on to fill a step that speaks or open a beat, before any action of yours. */
@@ -124,11 +132,18 @@ function hitTiming(e: EventOf<"hit">, c: TimingCtx): Timing {
   const stop = stopOf(e.amount, attackerWeight(c), { whole: e.absorbed >= e.amount, fells: b?.fells ?? null });
   const window = RECOIL + stop;
   if (b !== undefined && b.fells !== null) return { dur: window, gap: stop, runsOn: true };
+  // As a turn begins the hand is dealt under them: what strikes several of them then strikes them in one moment, and the next comes as close as the last of a long row.
+  if (c.within.at(-1) === "turnStart") return c.andHim === true ? { dur: window, gap: window / 2, attach: true, runsOn: true } : { dur: window, gap: window / 2, runsOn: true };
   return fixed(goesOn(b) ? window * Math.max(0.5, CLOSER ** b!.nth) : window);
 }
 
+/** What a keepsake or a card in play gives stands on under whatever follows, which comes one step of a row later. A blow of theirs has its own beat. */
+const gives = (c: TimingCtx, own: Timing): Timing => (c.byThing === true && own.attach !== true ? { dur: own.dur, gap: Math.min(own.gap, FLASH_EVERY), runsOn: true } : own);
+
 /** What a turn's end itself clears away: the hand, the energy left, what wears off. The foes do not wait for it. */
 const turnOver = (c: TimingCtx): boolean => c.within.at(-1) === "endTurn";
+/** What wears off as a turn is over, his or theirs: it goes from everybody together, and nothing waits for it. */
+const wearsOff = (c: TimingCtx): boolean => turnOver(c) || c.within.at(-1) === "enemyTurn";
 
 export const eventTimings: { readonly [K in GameEventKind]: EventTiming<K> } = {
   cardMoved: (e, c) => {
@@ -167,13 +182,13 @@ export const eventTimings: { readonly [K in GameEventKind]: EventTiming<K> } = {
     if (e.cause === "heal" && c.within.includes("reward")) return { dur: 300, gap: 0 };
     if (e.cause === "damage") return c.afterHit ? { dur: 200, gap: 0, attach: true } : fixed(200);
     if (e.cause === "bleeding") return fixed(250);
-    return fixed(300);
+    return gives(c, fixed(300));
   },
   // With the blow it takes, or as a turn begins, with all the rest that is set back. What goes over to somebody else is one shield on its way.
-  block: (e, c) => (e.to !== undefined ? { dur: 0, gap: 0 } : e.from !== undefined ? fixed(SHIELD_FLIGHT) : c.afterHit || c.within.includes("turnStart") ? { dur: 180, gap: 0, attach: true } : fixed(180)),
-  status: (e, c) => (turnOver(c) && e.delta < 0 ? { dur: 180, gap: 0, runsOn: true } : fixed(180)),
+  block: (e, c) => (e.to !== undefined ? { dur: 0, gap: 0 } : e.from !== undefined ? fixed(SHIELD_FLIGHT) : c.afterHit || c.within.includes("turnStart") ? { dur: 180, gap: 0, attach: true } : gives(c, fixed(180))),
+  status: (e, c) => (wearsOff(c) && e.delta < 0 ? { dur: 180, gap: 0, runsOn: true } : gives(c, fixed(180))),
   // What a card costs goes as it is played, what is left over as the turn ends, and a new turn's comes as it begins: none of them holds anything up.
-  energy: (e, c) => (turnOver(c) ? { dur: 150, gap: 0, runsOn: true } : c.within.includes("turnStart") || (e.delta < 0 && c.prev?.e === "cardMoved" && c.prev.to === "resolving") ? { dur: 150, gap: 0, attach: true } : fixed(150)),
+  energy: (e, c) => (turnOver(c) ? { dur: 150, gap: 0, runsOn: true } : c.within.includes("turnStart") || (e.delta < 0 && c.prev?.e === "cardMoved" && c.prev.to === "resolving") ? { dur: 150, gap: 0, attach: true } : gives(c, fixed(150))),
   drunk: () => fixed(250),
   spendLimit: () => fixed(300),
   sleepsOn: () => fixed(300),
@@ -189,9 +204,10 @@ export const eventTimings: { readonly [K in GameEventKind]: EventTiming<K> } = {
   moved: () => fixed(350),
   // He falls, and lies there while the game goes on; with more blows of the same deed to come, it goes on at once.
   defeated: (e, c) => (e.how === "fled" ? { dur: 350, gap: 90, runsOn: true } : c.weight?.(e.enemy) === "boss" ? fixed(BOSS_DOWN) : { dur: 1080, gap: goesOn(c.blow) ? 60 : FALL_LANDS_MS, runsOn: true }),
-  triggered: () => fixed(250),
-  // Bubbles flip together: an intent right after another starts with it.
-  intent: (_e, c) => ({ dur: 150, gap: 150, attach: c.prev?.e === "intent" }),
+  // A keepsake lights in the moment of what it does (`FLASH`); a man gives a start before it (stage/director.ts `triggered`).
+  triggered: (e) => (e.by.src === "enemy" ? fixed(250) : { dur: FLASH, gap: 0, runsOn: true }),
+  // Bubbles flip together: an intent right after another starts with it. They are read while he deals and thinks, and hold up nothing.
+  intent: (_e, c) => ({ dur: 150, gap: 40, attach: c.prev?.e === "intent", runsOn: true }),
   spent: () => fixed(SYMBOL_UP),
   // His own symbols come out of his notebook, the first on its way before the slip that says so has gone.
   hunch: () => ({ dur: 400, gap: 160, runsOn: true }),
@@ -261,10 +277,15 @@ export function eventTiming(e: GameEvent, c: TimingCtx): Timing {
  * `lead`: time from the block's start to its first child. `tail`: after its
  * last child ends. `min`: the block lasts at least this long. `cap`: its
  * children are compressed to fit this long (SPEC §8.6's enemy-turn budget).
+ * `beats`: only what is no blow, no fall and nobody who comes in is compressed, to half the cap at the most: these keep
+ * their time, however many there are.
  */
-export type BlockTiming = { readonly lead: number; readonly tail: number; readonly min: number; readonly cap: number | null };
+export type BlockTiming = { readonly lead: number; readonly tail: number; readonly min: number; readonly cap: number | null; readonly beats?: true };
 
 const block = (lead: number, tail: number, min: number, cap: number | null): BlockTiming => ({ lead, tail, min, cap });
+const beats = (cap: number): BlockTiming => ({ ...block(0, 0, 0, cap), beats: true });
+/** What keeps its time in a block that keeps its `beats`. */
+export const BEATS: ReadonlySet<GameEventKind> = new Set<GameEventKind>(["hit", "defeated", "arrived", "waveIn", "stoodUp", "beatOpened"]);
 
 /** A boss is down for this long before the case closes. */
 const BOSS_DOWN = 1100;
@@ -292,9 +313,10 @@ export const wordsIn = (lines: readonly string[]): number => lines.join(" ").spl
 export const blockTimings: { readonly [B in BlockKind]: BlockTiming } = {
   play: block(0, 0, 500, null),
   trigger: block(0, 0, 0, null),
-  turnStart: block(0, 0, 0, 800),
-  endTurn: block(0, 0, 0, null),
-  spend: block(0, 0, 0, 2200),
+  turnStart: beats(800),
+  // What the keepsakes do as a turn ends; what is spent has its own.
+  endTurn: beats(500),
+  spend: beats(2200),
   enemyTurn: block(0, 0, 0, skin.motion.enemyTurnCap),
   // The wind-up (`blockTiming` has its lead), then the act; its return runs on under the next one's wind-up.
   enemyAct: block(0, 80, 0, null),

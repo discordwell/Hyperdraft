@@ -38,6 +38,7 @@ function sample(bus: string | undefined): SoundId | null {
 export function installHand(store: Store, doc: Document, ask: Ask): () => void {
   let keyed = false, was: Hands = store.getSnapshot();
   let over: HTMLElement | null = null, overAt = Number.NEGATIVE_INFINITY, slidAt = Number.NEGATIVE_INFINITY, down: HTMLElement | null = null;
+  let pointer = { x: Number.NaN, y: Number.NaN };
   const on = <K extends keyof DocumentEventMap>(type: K, fn: (e: DocumentEventMap[K]) => void) => {
     doc.addEventListener(type, fn, { capture: true, passive: true });
     return () => doc.removeEventListener(type, fn, { capture: true });
@@ -46,11 +47,16 @@ export function installHand(store: Store, doc: Document, ask: Ask): () => void {
     on("keydown", () => {
       keyed = true;
     }),
+    on("pointermove", (e) => {
+      pointer = { x: e.clientX, y: e.clientY };
+    }),
     on("pointerover", (e) => {
       if (e.pointerType !== "mouse" || e.buttons !== 0) return;
       const t = thing(e);
       if (t?.el === over) return;
       over = t?.el ?? null;
+      // What has come under a pointer that lies still, a page's as it opens, he has not gone over.
+      if (e.clientX === pointer.x && e.clientY === pointer.y) return;
       // Nor while a fight plays itself out: then it is the fight's turn to speak.
       if (t === null || e.timeStamp - overAt < OVER_GAP || store.timeline.busy()) return;
       overAt = e.timeStamp;
