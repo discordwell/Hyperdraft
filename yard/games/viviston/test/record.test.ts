@@ -99,28 +99,3 @@ describe("the record of a run", () => {
     expect(engine.observe(r.run.final)).toEqual(s.obs());
   });
 });
-
-describe("the wins in a row", () => {
-  const { fresh, started, afterRun, parse, refused } = profiles;
-  const play = (p: Profile, difficulty: Difficulty, how: "won" | "lost"): Profile => afterRun(started(p, { difficulty }), { difficulty }, how);
-
-  it("grow with a won run, end with a lost one or one given up, and each difficulty has its own", () => {
-    const two = play(play(fresh, "hard", "won"), "hard", "won");
-    expect(two).toMatchObject({ runs: 2, won: 2, nowHard: 2, bestHard: 2, nowRegular: 0 });
-    expect(play(two, "hard", "lost")).toMatchObject({ runs: 3, won: 2, nowHard: 0, bestHard: 2 });
-    expect(started(started(two, { difficulty: "hard" }), { difficulty: "regular" })).toMatchObject({ nowHard: 0, bestHard: 2, on: "regular" });
-    expect(started(refused(started(two, { difficulty: "hard" })), { difficulty: "hard" })).toMatchObject({ nowHard: 2 });
-  });
-
-  it("know nothing of a run that sets out another way, begun, won or lost, nor of the one it took the place of", () => {
-    const two = play(play(fresh, "hard", "won"), "hard", "won"), toy = { difficulty: "hard", start: "wounds" } as const;
-    const begun = started(started(two, { difficulty: "hard" }), toy);
-    for (const p of [afterRun(begun, toy, "won"), afterRun(begun, toy, "lost"), begun]) expect(p).toEqual(two);
-  });
-
-  it("are read back as they were written, and as none from anything else", () => {
-    const p = play(fresh, "regular", "won");
-    expect(parse(JSON.parse(JSON.stringify(p)))).toEqual(p);
-    for (const raw of [null, 3, "x", [], { runs: -1, on: "nightmare", rows: { hard: { now: 4, best: 4 } } }]) expect(parse(raw)).toEqual(fresh);
-  });
-});

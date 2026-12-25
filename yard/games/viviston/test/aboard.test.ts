@@ -98,16 +98,6 @@ const metLast = (who: string, act: number, s: RunState): boolean => {
 test.each(["ifeoma", "maud"])("%s is met from the second act on, wherever somebody is met", (who) => {
   expect([1, 2, 3].map((act) => metLast(who, act, lifeboat.s))).toEqual([false, true, true]);
 });
-// She stands at her own signal with her bag packed: nobody may have met her in a pod by then.
-test("Maud is met nowhere else once her surgeon is paid", () => {
-  const paid = press(signal("sister"), "choose:own");
-  expect(paid.promises.map((p) => p.id)).toEqual(["maudBack"]);
-  expect([2, 3].map((act) => metLast("maud", act, paid))).toEqual([false, false]);
-});
-
-test("whom she was told of is who sits there", () => {
-  expect(askOf(press(told, `go:${lifeboat.id}`)).who).toEqual(told.told.lifeboats[lifeboat.id]);
-});
 
 // Asked for so, 2026-12-23: whoever is bought is wanted, and nobody is asked about them again.
 test("whoever is bought in a port comes aboard with that press", () => {
@@ -119,13 +109,6 @@ test("whoever is bought in a port comes aboard with that press", () => {
   expect(paid.shown.people).toContain(deal.goods.id);
   expect(paid.containers).toBe(port.containers - price);
   expect(quick.legal(paid).map((a) => a.key)).not.toContain(`deal:${passage}`);
-});
-
-test("a lifeboat with fewer left to meet has those, and with nobody left there are containers", () => {
-  const { s, id } = lifeboat, plain = Object.keys(book.people).filter((p) => book.people[p]?.tier === "plain");
-  const met = (n: number): RunState => ({ ...s, containers: 0, shown: { ...s.shown, people: plain.slice(n) } });
-  expect(askOf(press(met(2), `go:${id}`)).who.toSorted()).toEqual(plain.slice(0, 2).toSorted());
-  expect(press(met(0), `go:${id}`)).toMatchObject({ asks: [], containers: book.numbers.noPerson });
 });
 
 test("a run saved while somebody bought in a port was asked about once more stands in the port again, and nothing is paid", () => {

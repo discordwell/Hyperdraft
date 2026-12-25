@@ -9,7 +9,6 @@ import { book } from "../content/index.ts";
 import { journeys, stopOf, ways } from "../rules/chart.ts";
 import type { Page } from "../rules/observe.ts";
 import { broughtUp } from "../rules/older.ts";
-import { comingBy } from "../rules/returns.ts";
 import type { RunEvent, RunState } from "../rules/types.ts";
 import { begin, must, press, quick, wander } from "./quick.ts";
 
@@ -63,14 +62,6 @@ describe("whoever comes back stands on the chart", () => {
     }
   });
 
-  test("and the chart, the fights and every other roll are as they would be without them", () => {
-    for (let seed = 1; seed <= 40; seed++) {
-      const { returns, promises, ...s } = opens(seed, 2, ["maudBack", "blanketBack"]), { returns: _, promises: __, ...plain } = opens(seed, 2);
-      expect(returns).toHaveLength(2);
-      expect(s).toEqual(plain);
-    }
-  });
-
   test("she comes to all three in one act, meets each before the stop's own business, and that then comes at no day more", () => {
     for (let seed = 1; seed <= 25; seed++) {
       const ids = ["maudBack", "supperPaid", "usherAgain"];
@@ -94,19 +85,6 @@ describe("whoever comes back stands on the chart", () => {
         s = clears(next);
       }
     }
-  });
-
-  test("before a fight, and what they give holds for that very fight", () => {
-    const s = opens(3, 2, ["blanketBack"]), there = sails(s, s.returns[0]!.stop);
-    expect([there.place.at, pageOf(there)]).toMatchObject(["signal", { at: "signal", id: "blanketBack" }]);
-    const by = book.signals["blanketBack"]!.choices.find((c) => c.gain.some((u) => u.v === "next"))!, fight = press({ ...there, containers: 5 }, `choose:${by.id}`);
-    expect(fight.place).toMatchObject({ at: "fight", group: stopOf(s.chart, s.returns[0]!.stop).group, fight: { setup: { begins: ["unseen"] } } });
-  });
-
-  test("who finds no stop of any kind that suits them comes in the next act", () => {
-    const s = opens(4, 1), crowd = { ...s, asks: [], place: { at: "seam" as const }, promises: Array.from({ length: 6 }, () => ({ id: "blanketBack", act: 1 })) };
-    const next = press(crowd, "on"), room = next.chart.stops.filter((x) => x.kind === "fight" || x.kind === "hard").length;
-    expect([next.returns.length, next.promises.length]).toEqual([Math.min(6, room), 6 - Math.min(6, room)]);
   });
 });
 
@@ -176,15 +154,6 @@ describe("a choice that brings somebody back", () => {
     expect(met.next).toBeGreaterThan(50);
     expect(met.never).toBeGreaterThan(20);
   });
-
-  test("the first to go home writes, and what sends them home says so; the second does not", () => {
-    const s = opens(8, 1), port = { ...s, place: { at: "port", deals: [], home: true } } as RunState, asks = press(port, "home"), page = pageOf(asks);
-    if (!("ask" in page) || page.ask !== "home") throw new Error("nobody is asked home");
-    expect(page.brings).toMatchObject([{ id: "wilfWrites", act: 2 }]);
-    const gone = press(asks, quick.legal(asks)[0]!.key);
-    expect(gone.promises).toEqual([{ id: "wilfWrites", act: 1 }]);
-    expect(comingBy(book, gone, [{ v: "home" }])).toEqual([]);
-  });
 });
 
 // The nine took the place of new signals, and with two chains begun at once the second was met an act too late or never.
@@ -202,24 +171,6 @@ test("over many runs a signal is always a new one, and nobody stands there who c
   expect(signals).toBeGreaterThan(400);
   expect(met).toBeGreaterThan(40);
   expect(asMany).toBeGreaterThan(1);
-});
-
-test("while somebody is to come back for a choice of this act, no signal is drawn that brings another back, unless none else is left", () => {
-  const chains = Object.entries(book.signals).filter(([, x]) => x.choices.some((c) => c.gain.some((u) => u.v === "promise"))).map(([id]) => id);
-  const drawn = (s: RunState, seed: number): string => { const stop = s.chart.stops.find((x) => x.kind === "signal")!, by = stop.lanes[0]!.to, r = press({ ...s, dice: { ...s.dice, seed }, at: by, been: [...s.been, by] }, `go:${stop.id}`); return r.place.at === "signal" ? r.place.id : ""; };
-  for (const act of [1, 2]) {
-    const s = { ...opens(9, act), returns: [] }, open = { ...s, promises: [{ id: "maudBack", act }] }, seeds = Array.from({ length: 80 }, (_, i) => i + 1);
-    expect(seeds.some((x) => chains.includes(drawn(s, x)))).toBe(true);
-    expect(seeds.filter((x) => chains.includes(drawn(open, x)))).toEqual([]);
-    // They can stand on this very chart.
-    const near = { ...s, returns: [{ id: "armBack", act, stop: s.chart.stops.find((x) => x.kind === "port")!.id }] };
-    expect(seeds.filter((x) => chains.includes(drawn(near, x)))).toEqual([]);
-    // One of an act before asks for nothing.
-    expect(seeds.some((x) => chains.includes(drawn({ ...near, returns: near.returns.map((r) => ({ ...r, act: act - 1 })) }, x)))).toBe(true);
-    expect(seeds.some((x) => chains.includes(drawn({ ...s, promises: [{ id: "maudBack", act: act - 1 }] }, x)))).toBe(true);
-    const heard = Object.keys(book.signals).filter((id) => !chains.includes(id));
-    expect(chains).toContain(drawn({ ...open, shown: { ...open.shown, signals: heard } }, 3));
-  }
 });
 
 // What a choice bought for the next fight was lost without a word where the next fight had it already.

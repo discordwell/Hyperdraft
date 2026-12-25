@@ -3,7 +3,7 @@
 
 import { beforeAll, describe, expect, it } from "vitest";
 import { BEGIN_WORDS } from "../content/words.ts";
-import { door } from "../fight/door.ts";
+import { door, resultOf } from "../fight/door.ts";
 import { forecast, type FightBook, heldBy, keys, know, RULES, start, step } from "../fight/engine.ts";
 import { roller } from "../fight/players.ts";
 import { broughtUpFight } from "../fight/older.ts";
@@ -144,7 +144,7 @@ const TIME = 180_000;
 /** So many fights for a rare moment at the most: a Chain Stopper never tires, and is made to slip in one of seven hundred. */
 const RARE = 4000;
 /** How often each comparison was made, so that none stands on nothing. */
-const compared = { acts: 0, ends: 0, wins: 0, caught: 0 };
+const compared = { acts: 0, ends: 0, wins: 0, caught: 0, broken: 0, left: 0 };
 /** What a ship does and no other kind, in either of its forms. */
 const ownActs = Object.entries(KINDS as Record<string, FoeKind>).flatMap(([id, k]) => [["regular", k], ["hard", onHard(k)]].flatMap(([form, x]) => Object.keys((x as FoeKind).does ?? {}).map((t) => `${id} ${form} ${t}`)));
 beforeAll(() => {
@@ -177,6 +177,11 @@ beforeAll(() => {
       const f = forecast(K, seen);
       if (!f.showed && !events(f.events, "unknown")) compared.ends++;
       if (f.state.over !== null) compared.wins++;
+      // A won fight pays what was foretold, whether the last ship breaks or leaves.
+      if (!f.showed && !events(f.events, "unknown") && f.state.over === "won") {
+        if (text(resultOf(K, f.state)) !== text(resultOf(K, r.state))) fault("a won fight does not pay what was foretold", how());
+        if (events(r.events, "leave")) compared.left++; else compared.broken++;
+      }
       if (!f.showed && !events(f.events, "unknown") && text(r.events.slice(0, f.events.length)) !== text(f.events)) fault("the end of the turn is not as foretold", how());
       // A blow at a place nobody knows yet can bring in what stops the next one: Petty's container before a rib.
       if (!f.showed && !(f.state.over === "lost" && events(f.events, "unknown")) && f.state.over !== r.state.over && f.state.over !== null) fault("the end of the fight is not as foretold", how());
@@ -201,7 +206,7 @@ describe("any fight", () => {
     "a saved fight opens as another": "a fight saved in the middle opens as it was", "the same act does something else": "the same state and act give the same fight, saved in between or not", "what she sees cannot be done": "every act can be tried on what she sees", "what she sees comes out differently": "an act that shows nothing comes to the same on what she sees",
     "a foe acts that does nothing this turn": "what does nothing this turn does nothing at all, not even what a caught one still does",
     "a caught foe acts": "what is caught when the turn is ended does not act that turn, but for what its own line says it does all the same",
-    "the end of the turn is not as foretold": "the end of a turn is what was foretold", "the end of the fight is not as foretold": "a fight foretold as over is over", "the forecast hangs on hidden dice": "a forecast that says so of nothing hangs on nothing hidden",
+    "the end of the turn is not as foretold": "the end of a turn is what was foretold", "the end of the fight is not as foretold": "a fight foretold as over is over", "a won fight does not pay what was foretold": "a won fight pays what was foretold, whichever way it was left", "the forecast hangs on hidden dice": "a forecast that says so of nothing hangs on nothing hidden",
   })) it(what, () => expect(faults[kind] ?? []).toEqual([]));
 
   it("was saved while each ship was about to do each thing that only it does, on Regular and on Hard", () => {
@@ -212,6 +217,8 @@ describe("any fight", () => {
     expect(compared.ends).toBeGreaterThan(1500);
     expect(compared.wins).toBeGreaterThan(100);
     expect(compared.caught).toBeGreaterThan(150);
+    expect(compared.broken).toBeGreaterThan(20);
+    expect(compared.left).toBeGreaterThan(2);
   });
   it("looks the same to her whatever the order of the deck and the dice", () => {
     for (let seed = 1; seed <= 40; seed++) {
