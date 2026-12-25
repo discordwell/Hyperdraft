@@ -309,8 +309,8 @@ export const EXACT_PARTS: Readonly<Record<string, Exact>> = {
     metal: "For the rest of the fight. A pull never falls under 1.",
   },
   fishSlice: {
-    as: "It does this instead of squeezing the wreck. The other half goes to a free cubicle, and drifts if there is none. If the fight ends with a whole wreck in it, that one pays as two halves.",
-    own: "At the end of every turn, and when the fight ends. A half is not cut again.",
+    as: "It comes out of the deck or the spent, whatever breaks the ship. The other half stays in the hand that has the wreck. If no hand has it, that half goes to a free cubicle, and drifts if there is none. If this hand is out already and holds something, its own half goes to a cubicle in the same way. A half pays like any wreck: held, or in a cubicle, as the fight ends.",
+    own: "It comes again each time, if it lies in the deck or among the spent.",
     metal: "One missile each turn, as large as what this hand took off the ship.",
   },
   afterYou: {
