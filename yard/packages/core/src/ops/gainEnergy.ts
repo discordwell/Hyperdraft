@@ -2,23 +2,22 @@
 // Execute: Adds energy this turn (rule 17: unused energy is lost), or the gold it is worth where cards are paid for in gold.
 // Text, for example: gain 1 energy; a number below 0 takes it: lose 1 energy (Run For It)
 
-import type { Amount } from "../ops.ts";
 import type { OpModule } from "../rules.ts";
-import { changeEnergy, paysGold, pointOf } from "../engine/energy.ts";
+import { changeEnergy, energySaid, paysGold, pointOf } from "../engine/energy.ts";
 import { evalAmount } from "../engine/interpreter.ts";
 import { quantity, words } from "../text/grammar.ts";
-
-/** An amount of energy in what cards are paid with. */
-const priced = (n: Amount, point: number): Amount => (point === 1 ? n : typeof n === "number" ? n * point : { ...n, base: n.base * point, per: n.per * point });
+import { moneyWord, wordsOf } from "../text/words.ts";
 
 export const gainEnergy: OpModule<"gainEnergy"> = {
   execute(op, ctx, es) {
     const n = evalAmount(es, op.n, ctx);
     changeEnergy(es, n * pointOf(es.game));
   },
-  text(op, tc) {
-    const n = priced(op.n, pointOf(tc.game));
-    const noun = paysGold(tc.game) ? "gold" : "energy";
-    return typeof n === "number" && n < 0 ? `lose ${-n} ${noun}` : words("gain", quantity(tc, n, () => noun));
+  text({ n }, tc) {
+    if (typeof n === "number") return `${n < 0 ? "lose" : "gain"} ${energySaid(tc.game, Math.abs(n))}`;
+    if (!paysGold(tc.game)) return words("gain", quantity(tc, n, () => "energy"));
+    const w = wordsOf(tc.game), point = pointOf(tc.game), dollars = w.sums === "dollars";
+    const said = quantity(tc, { ...n, base: n.base * point, per: n.per * point }, () => (dollars ? "" : moneyWord(w)));
+    return words("gain", dollars ? said.replace(/^(?=\d)|(?<=plus )(?=\d)/g, "$$") : said);
   },
 };

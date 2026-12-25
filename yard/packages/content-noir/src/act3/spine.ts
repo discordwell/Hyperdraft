@@ -110,7 +110,7 @@ const HEAT = 8;
 
 /** The fire and its line (mechanics rooms/act3/fire.ts). */
 const fire = (line: string, short: string, heat?: number): CaseRules =>
-  ({ says: { line, more: "A burned card is back when the case is closed.", short, sign: { pic: "stove" } }, rule: { id: "fire", who: LAMPLIGHTER, books: BOOKS, ...(heat === undefined ? {} : { heat }) } });
+  ({ says: { line, more: "The more books are left, the more the case pays. A burned card is back when the case is closed.", short, sign: { pic: "stove" } }, rule: { id: "fire", who: LAMPLIGHTER, books: BOOKS, ...(heat === undefined ? {} : { heat }) } });
 
 /**
  * They burn a card you kept, or a book: a hand with something worthless left in it feeds the fire, and a hand pitched
