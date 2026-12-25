@@ -8,6 +8,7 @@
 // by the kind of page, the floor the run is on and whether the fight is a boss's.
 
 import type { AudioBed, AudioSound, BedAt, GameAudio, SoundAsk } from "../../../packages/shell/src/game.ts";
+import { relicsOffered } from "../../../packages/core/src/index.ts";
 import { Synth, hashString } from "../../../packages/client/tools/audio/synth.ts";
 import type { BedId } from "../audio/beds.ts";
 import { BEDS as PINNED } from "../audio/beds.ts";
@@ -31,6 +32,7 @@ import { listAsked } from "./card-now.ts";
 import { cageOf, hisLamps, inForGood, standOf, turnShown } from "./table.tsx";
 import { tapeNow } from "./rewind.tsx";
 import { justPaid, wonModel } from "./room-behind.tsx";
+import { ARRIVES } from "./storeroom.tsx";
 import { chapterAct } from "./seam.ts";
 import { endOf, moveOf, rewardPart } from "./turns.ts";
 import { cameTo, overOf } from "./views.tsx";
@@ -139,6 +141,11 @@ function newAct(m: Model): readonly (SoundAsk & { readonly sound: BeastSound })[
   if (over !== null || !cameTo(m)) return [];
   return [{ sound: "act.up" }, { sound: "day.chalk", after: 420 }, ...(m.obs?.screen.view === "encounter" ? [{ sound: "fight.start", after: 900 } as const] : [])];
 }
+/** The locks of the lockers a page opens on, each as it is seen to let go (storeroom.tsx `ARRIVES`), a tone higher than the one before; none where the same stood before it. */
+function locksOpen(was: BeastObs | null, now: BeastObs | null): readonly (SoundAsk & { readonly sound: BeastSound })[] {
+  const [before, here] = [was, now].map((o) => (o?.screen.view === "reward" ? relicsOffered(o.screen.choice).map((r) => r.relic) : []));
+  return here!.join() === before!.join() ? [] : here!.map((_, i) => ({ sound: "locker.opens", after: ARRIVES.first + i * ARRIVES.next, rate: 2 ** ((2 * i) / 12) }));
+}
 const both = (own: SoundAsk | null, more: readonly SoundAsk[]): readonly SoundAsk[] => [...(own === null ? [] : [own]), ...more];
 
 /** The door that wins the fight has shut on what was left of it, in the step that is playing. */
@@ -235,8 +242,8 @@ export function audioOf(beds: Readonly<Partial<Record<BedId, AudioBed>>>): GameA
       if (from === "fight" && o?.screen.view === "over" && (o.screen.result === "won" || (m !== null && tapeNow(m) !== null))) return null;
       // Under an act's closing nothing of the page is heard, which turns there unseen.
       if (m !== null && comesUp(m) && overOf(m) === "scene") return null;
-      const own = turnSound(from, to, o?.screen.view === "over" && o.screen.result === "lost");
-      return m !== null && was !== null && act === was + 1 ? both(own, newAct(m)) : own;
+      const own = both(turnSound(from, to, o?.screen.view === "over" && o.screen.result === "lost"), to === "reward" ? locksOpen(null, o) : []);
+      return m !== null && was !== null && act === was + 1 ? both(null, [...own, ...newAct(m)]) : own;
     },
     over: (from, to, o, m) => {
       // The opening's first picture comes as its page does, and is heard with it.
@@ -264,7 +271,12 @@ export function audioOf(beds: Readonly<Partial<Record<BedId, AudioBed>>>): GameA
       if (to.shell.back === true && from.obs !== to.obs) return null;
       if (from.scene !== to.scene && to.obs?.screen.view === "over") return TURN_SOUND.shutter;
       // As the page goes, not at the press: it stands until the card he took is in his deck (stops.ts `keeps`; 2026-12-23).
-      if (rewardPart(from.shown ?? from.obs) === "card" && rewardPart(to.shown ?? to.obs) === "trophy") return TURN_SOUND.swing;
+      const [was, now] = [from.shown ?? from.obs, to.shown ?? to.obs], left = rewardPart(was);
+      if (left !== null && rewardPart(now) === "trophy") {
+        const opens = locksOpen(was, now);
+        if (left === "card") return both(TURN_SOUND.swing, opens);
+        if (opens.length > 0) return opens;
+      }
       const own = modelSound(from, to), step = stepHeard(from, to);
       return step.length === 0 ? own : own === null ? step : [own, ...step];
     },

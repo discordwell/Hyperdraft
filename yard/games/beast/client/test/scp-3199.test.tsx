@@ -172,6 +172,6 @@ describe("SCP-3199's brood", () => {
   });
 
   it("has all its pecks together on END TURN", () => {
-    expect([0, 1, 2, 3].map((t) => turnOf(after(t).game, after(t).s)!.ends[0]!.hits.total)).toEqual([8, 16, 20, 40]);
+    expect([0, 1, 2, 3].map((t) => turnOf(after(t).game, after(t).s)!.ends[0]!.hits.total)).toEqual([8, 18, 24, 48]);
   });
 });

@@ -121,6 +121,7 @@ import type { BeastObs, GlyphName, Model, Msg, Paid, Shape } from "./shape.tsx";
 import { ART, CONTROL, DRAWER, HERO, VALUE, ZONE } from "./shape.tsx";
 import { offeredFace } from "./in-deck.ts";
 import { faceOf, fell, forThisFight, pileCards } from "./table.tsx";
+import { worksOf } from "./trophy-lives.ts";
 import { thingAttr } from "./wiki.tsx";
 import { useSaid } from "./phone/words.tsx";
 import { ENDING_BUTTON_PX, SAID_TAB, TAP, textW } from "./phone/rect.tsx";
@@ -224,7 +225,7 @@ function WideBar(props: Dressed & { readonly o: NonNullable<ReturnType<typeof pa
       plate={{ figure: HERO, hp, maxHp: o.run.maxHp, block: 0, owner: "hero", statuses: [], intent: null }}
       money={{ gold, tip: { title: `${o.run.gold} prize money`, line: PRIZE_LINE }, waits }}
       deck={{ ...deck, open: () => props.send({ kind: "drawer", open: "deck" }) }}
-      held={<Held o={o} />}
+      held={<Held o={o} works={worksOf(props.model.told, null)} />}
       counts={
         <>
           <CellsItem block={block} valueOf={o.screen.view === "board" ? VALUE.cells : undefined} />

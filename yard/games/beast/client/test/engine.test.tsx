@@ -21,6 +21,7 @@ import { STARTER, kindId } from "../../mechanics/cage/cards.ts";
 import type { KindKey } from "../../mechanics/cage/cards.ts";
 import { CAGE, DARE } from "../../mechanics/types.ts";
 import type { CageRun, CageState, TrophyKey } from "../../mechanics/types.ts";
+import { asItWas } from "../../test/helpers/as-it-was.ts";
 import { RUN_ENDS, endLine } from "../cage.tsx";
 import { engine } from "../engine.tsx";
 import { atAct, packRun, gameOf } from "../acts.ts";
@@ -38,7 +39,7 @@ const cageOf = (s: GameState): CageState => encOf(s).mech![CAGE] as unknown as C
 
 /** A fight of the pack (a case by its key) on a seed and a difficulty, its first hand made of `hand` (an example's opening position). */
 function fightOf(key: string, deck: readonly KindKey[], hand: readonly KindKey[], seed = 4, difficulty: Difficulty = "regular", relics: readonly TrophyKey[] = [], hp = 70): BeastState {
-  const s = cloneState(encounterState(game, { caseId: caseId(`${PREFIX}${key}`), difficulty, soured: false, deck: deck.map((k) => ({ card: kindId(k), upgraded: false })), relics: relics.map(trophyId), flags: [], hp }, seed));
+  const s = cloneState(encounterState(asItWas(game), { caseId: caseId(`${PREFIX}${key}`), difficulty, soured: false, deck: deck.map((k) => ({ card: kindId(k), upgraded: false })), relics: relics.map(trophyId), flags: [], hp }, seed));
   const p = encOf(s).piles;
   const unseen = [...p.unseen, ...p.hand.map((h) => h.uid)];
   p.hand = [];
@@ -217,7 +218,7 @@ describe("each end's offer is what its press does", () => {
   // Regression (T7 r10 p1, looker-first-timer 2, 2026-12-15): with The Old Padlock, END TURN said "The cell takes every
   // bar" where the door took only the bars it needed and left the rest up. A3 r1 (ask A3-trophy-client-words): the
   // Padlock now leaves half the bars a door did not need, at every door.
-  it("says the bars a shut leaves standing, every bar taken or half those the cell did not need under The Old Padlock", () => {
+  it("says the bars a shut leaves standing, every bar taken or half those the cell did not need under The Perfect Lock", () => {
     const shut = (relics: readonly TrophyKey[]) => {
       const s = cloneState(twoChairs(relics));
       cageOf(s).bars = engine.observe(s).turn!.cage.push + 8;
@@ -236,14 +237,14 @@ describe("each end's offer is what its press does", () => {
     const lock = shut(["padlock"]);
     expect(lock.half).toBeGreaterThan(1);
     expect(lock).toMatchObject({ said: lock.half, stood: lock.half });
-    expect(lock.line).toContain(`The Old Padlock leaves half the bars the cell did not need, so ${lock.half} bars stay up`);
+    expect(lock.line).toContain(`The Perfect Lock leaves half the bars the cell did not need, so ${lock.half} bars stay up`);
     expect(lock.line).not.toContain("every bar");
   });
 
-  // Regression (A3 r2, the verifier): the line's reason was read from The Old Padlock alone. With No Bar Wasted played
+  // Regression (A3 r2, the verifier): the line's reason was read from The Perfect Lock alone. With No Bar Wasted played
   // under the Padlock the door left every bar it did not need, and the line said the Padlock left half; with Folding Fence
   // it said the cell took only the bars it needed, of bars the trophy put up as the door shut.
-  it("gives the rules' reason for the bars a shut leaves: No Bar Wasted under The Old Padlock, and Folding Fence", () => {
+  it("gives the rules' reason for the bars a shut leaves: No Bar Wasted under The Perfect Lock, and Folding Fence", () => {
     const shut = (s0: BeastState, spare = 0) => {
       const s = cloneState(s0);
       cageOf(s).bars = engine.observe(s).turn!.cage.push + spare;
@@ -264,7 +265,7 @@ describe("each end's offer is what its press does", () => {
     const exact = shut(m), pushed = engine.observe(m).turn!.cage.push;
     expect(exact).toMatchObject({ said: pushed, stood: pushed, spare: 0 });
     expect(exact.line).toContain(`The cell takes no bar, so ${pushed} bars stay up`);
-    expect(exact.line).not.toContain("Old Padlock");
+    expect(exact.line).not.toContain("Perfect Lock");
     expect(shut(m, 8)).toMatchObject({ said: 4, stood: 4 });
     // Folding Fence: the cell takes every bar, and two go up for each of the two heads it shuts on.
     const chairs = shut(twoChairs(["folding_chairs"]));
@@ -274,7 +275,7 @@ describe("each end's offer is what its press does", () => {
     const both = shut(twoChairs(["padlock", "folding_chairs"]), 8);
     const left = Math.floor(both.spare / 2) + 4;
     expect(both).toMatchObject({ said: left, stood: left });
-    expect(both.line).toContain(`The Old Padlock leaves half the bars the cell did not need, and 4 bars go up as the door shuts, so ${left} bars stay up`);
+    expect(both.line).toContain(`The Perfect Lock leaves half the bars the cell did not need, and 4 bars go up as the door shuts, so ${left} bars stay up`);
   });
 
   // Regression (T7 r10 p1, looker-screen 2, 2026-12-15): the boss's last END TURN at 2 health said only "they hit you for
@@ -390,13 +391,13 @@ describe("a play against SCP-173 and two moths (a first-time player, 2026-12-22)
   // Regression (2026-12-24): on Hard a look at a hiding thing's move was free, and so was one at what the field would take.
   it("can't be taken back once it found a hiding thing, or the field took one card of several at random", () => {
     const takesBack = (f: { readonly s: GameState }, key: string): boolean => engine.undoable({ t: "play" } as never, act(f.s as BeastState, key as ActionKey).log, f.s as BeastState);
-    const filing = foeFight(["clerk", "security"], ["surprise", "surprise"], { room: "a2_filing" });
-    const { screen } = engine.observe(filing.s as BeastState);
+    const quiet = foeFight(["beast_a2_balloons", "security"], ["surprise", "surprise"], { room: "a2_quiet_room" });
+    const { screen } = engine.observe(quiet.s as BeastState);
     const seen = screen.view === "encounter" ? (screen.mech![CAGE] as unknown as CageView).things : [];
     const [open, hides] = [false, true].map((h) => seen.find((t) => t.marks.some((m) => m.id === "hiding") === h)!.uid);
-    expect([open, hides].map((uid) => takesBack(filing, `play:${filing.hand[0]}:e${uid}`))).toEqual([true, false]);
-    const found = act(filing.s as BeastState, `play:${filing.hand[0]}:e${hides}` as ActionKey).state;
-    expect(takesBack({ s: found }, `play:${filing.hand[1]}:e${hides}`), "it is found already").toBe(true);
+    expect([open, hides].map((uid) => takesBack(quiet, `play:${quiet.hand[0]}:e${uid}`))).toEqual([true, false]);
+    const found = act(quiet.s as BeastState, `play:${quiet.hand[0]}:e${hides}` as ActionKey).state;
+    expect(takesBack({ s: found }, `play:${quiet.hand[1]}:e${hides}`), "it is found already").toBe(true);
     // The Grey Man's field takes a card as every second one is done: out of two it is a roll, and the last one is no news.
     const grey = (n: number) => {
       const f = foeFight(["grey"], Array.from({ length: n }, () => "duck" as const));

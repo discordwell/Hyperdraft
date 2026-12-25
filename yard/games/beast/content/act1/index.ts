@@ -13,7 +13,8 @@
 //
 // Casts (2026-12-22): each common thing asks a question of its own now (mechanics/cage/foes), so a room's cast is its
 // question. The run's first fight is one where nothing breaks "a thing runs in at its nerve" before he has learnt it:
-// D-Class and Fox Shield start on row 2, and so do Two Guards, for what they cost. SCP-610 stands in one room, the last guard post.
+// D-Class and Fox Shield start on row 2 (one prisoner alone, who runs in behind nobody, is the new player's first). SCP-610 stands in one room, the last guard post, and
+// asleep in Lost Property.
 //
 // The Hard rooms (A4 r3, the act-one author, 2026-12-21; LN703, LN729, LN730, LN738): SCP-173 before the middle room,
 // its own row 3 (the bible's day 4), so the plan (content/map.ts `counts.hard.before`) stands it one or two rows before
@@ -109,6 +110,8 @@ export type Piece = {
   readonly inTurn?: true;
   /** What winds up first takes two turns over it, not one. */
   readonly slow?: true;
+  /** A `probe` room that opens as a plain fight does (`slotsOf`). */
+  readonly asDealt?: true;
   /** The things its things call in, in order (`mech.cage.calls`: a move says the nth, and each comes once). */
   readonly calls?: readonly Foe[];
   /** The room is one hand long, and which of them it is (content/one-hand.ts). */
@@ -121,115 +124,118 @@ export type Piece = {
 
 /** Ruth, behind him at the picture's left, from the row she comes back on (bible a1-shut-out, the plan's row 2). */
 const RUTH_BEHIND: Person = { who: RUTH, at: 0.07 };
-/** The tenant in his chair at the back of his cell, behind the moth. */
+/** The tenant in his chair at the back of his cell, SCP-966 behind it. */
 const TENANT_AT: Person = { who: TENANT, at: { x: 0.9, lift: 0.06 } };
 
-/** The way the laundry's last moth comes out by: the row of dryers at the back of the room. */
-const DRYERS: Way = { id: wayId("dryers"), at: { x: 0.95, lift: 0.1 } };
-
-/** The door the second of the Captain's prisoners comes in by. */
-const SHOWER_DOOR: Way = { id: wayId("shower_door"), at: 0.95 };
 /** Where the guard at the drains has been asleep: the floor beside them. */
 const DRAINS_FLOOR: Way = { id: wayId("drains_floor"), at: 0.8 };
-/** The way the guard with the net comes by: the far end of the block. */
+/** The way the house comes by: the far end of the block. */
 const BLOCK_END: Way = { id: wayId("block_end"), at: 0.95 };
-/** The way the swarm comes in by: a hole in the back wall of Cell Nine. */
+/** The way the second SCP-610 comes in by: a hole in the back wall of Cell Nine. */
 const CELL_WALL: Way = { id: wayId("cell_wall"), at: 0.9 };
-/** The way the second Site Security comes in by: the door of the guard post. */
+/** The way the Fox Shield comes in by, to see who it is: the door of the guard post. */
 const POST_DOOR: Way = { id: wayId("post_door"), at: 0.95 };
-/** The way the grey hands and the Site Security come in by: the far end of the old wing. */
+/** The way the pigs and the house come in by: the far end of the old wing. */
 const OLD_WING_END: Way = { id: wayId("old_wing_end"), at: 0.95 };
-/** The way the guards' moth comes in by: the door at the back of the boiler room. */
-const BOILER_DOOR: Way = { id: wayId("boiler_door"), at: 0.95 };
 
-/** Act 1's pieces, in the bible's order. A piece's own row is the bible's day less one (`ACT_ONE.caseRows`). */
+/**
+ * Act 1's pieces, in the bible's order. A piece's own row is the bible's day less one (`ACT_ONE.caseRows`).
+ *
+ * 2026-12-24, THE NUMBERS: asked for so ("I think it's good to have a few foundation personnel around but I would like more of the
+ * enemies to be SCPs"), three of four one meets here are SCPs. Who stays of the people is Site Security, the D-Class and the
+ * first of Nine-Tailed Fox, and in every room but one they have an SCP on their hands that is too much for them. Each room kept
+ * its key. What each asks is in its line; what it costs was counted on Hard, beside what stood there before.
+ */
 export const ACT_ONE_PIECES: readonly Piece[] = [
   // The cold opens, one a run: his own block, the first fight, before Ruth is back. A new player's first is the first
   // listed. Each comes at him with one thing, or two small ones, so that the first turn can be won without a scratch
   // (2026-12-22: the two guards together hit for 12 before he could do anything, and cost a careful player 9 health on
   // Hard with the starting deck; these cost 2 to 4).
-  // In order: the moth, then the guard who came after it.
-  { key: "catcher", scene: "a1-first-catcher", kind: "open", things: ["moth"], then: { things: ["guard"], via: BLOCK_END } },
-  // In order: the chair he slept in, then the guard, who wakes up as it goes.
-  { key: "drains", scene: "a1-first-drains", kind: "open", things: ["chair"], then: { things: ["guard"], via: DRAINS_FLOOR } },
-  // Two chairs, side by side.
-  { key: "wheels", scene: "a1-first-wheels", kind: "open", things: ["chair", "chair"] },
+  // The Runaway, bars for one man, then whether the card that breaks the house can be the last. In order: the prisoner, then the
+  // house that was after him.
+  { key: "catcher", scene: "a1-first-catcher", kind: "open", things: ["moth"], then: { things: ["hut"], via: BLOCK_END } },
+  // The Drains, how long to let it eat his money, then bars before the guard who wakes up shuts the door on them. In order.
+  { key: "drains", scene: "a1-first-drains", kind: "open", things: ["lizard"], then: { things: ["guard"], via: DRAINS_FLOOR } },
+  // One White Coat, one door for both or one at a time: two small bears, one on the other's shoulders, that ask nothing else.
+  { key: "wheels", scene: "a1-first-wheels", kind: "open", things: ["bear", "bear"] },
   // Two stuffed gorillas, side by side (2026-12-24, the small fry): one shoots, one sets a trap for the turn after. A hit that
   // gets through walks one of them in, so what goes wrong on a first turn is half made good.
   { key: "gorillas", scene: "a1-first-gorillas", kind: "open", things: ["gorilla", "gorilla"] },
 
   // Row 2 (the bible's day 2): before Ruth is back, so no one stands behind him.
-  // 2026-12-24: in Two Guards, at the drain and in Two Chairs what wound up on turn one struck together on turn two, for
-  // 30, 32 and 30 with the rest of the room, and one point short of catching both guards cost a new player 25 health. The
-  // second strikes a turn later now, as in the Barricade: no plain room of the first four rows brings more than 26 at once.
-  { key: "guards", scene: "a1-guards", kind: "fight", things: ["guard", "guard"], inTurn: true },
-  { key: "moths", scene: "a1-moths", kind: "fight", things: ["moth", "moth", "moth"] },
-  // The hands at the drain, the moth over them at the light.
+  // 2026-12-24: in three rooms what wound up on turn one struck together on turn two, for 30 and more, and one point short of
+  // catching them cost a new player 25 health. The second strikes a turn later (`inTurn`): no plain room of the first four rows
+  // brings more than 26 at once.
+  // House Arrest, the bars before the first scare: he shuts the door before the house can eat, but only on bars that stand.
+  { key: "guards", scene: "a1-guards", kind: "fight", things: ["hut", "guard"], inTurn: true },
+  // D Block, bars for two: every second card misses them, and he runs in behind whichever goes first.
+  { key: "moths", scene: "a1-moths", kind: "fight", things: ["shoes", "moth", "shoes"], inTurn: true },
+  // Behind the Shields, in what order the row goes in. The one room of the act with people alone: Nine-Tailed Fox has come.
   { key: "drain", scene: "a1-drain", kind: "fight", things: ["hands", "hands", "moth"], inTurn: true },
-  // The moth in front of the tenant's chair, the tenant reading at the back of his cell.
-  { key: "tenant", scene: "a1-tenant", kind: "odd", things: ["moth"], people: [TENANT_AT] },
+  // The Tenant, which cards may miss. Behind his chair, the tenant reading at the back of his cell.
+  { key: "tenant", scene: "a1-tenant", kind: "odd", things: ["shoes"], people: [TENANT_AT] },
   // One hand long (content/one-hand.ts): four asleep round their dinner.
-  { key: "feeding", scene: "a1-feeding", kind: "odd", oneHand: "feeding", things: ["bear", "moth", "shoes", "guard"] },
+  { key: "feeding", scene: "a1-feeding", kind: "odd", oneHand: "feeding", things: ["bear", "hut", "shoes", "gorilla"] },
   // One hand long (content/lift.ts): three asleep before the service lift's doors, and the cage is the lift.
-  { key: "lift", scene: "a1-lift", kind: "odd", oneHand: "lift", things: ["chair", "moth", "guard"] },
-  // The chair hides among its coats, the coats' moths in front of it (story 12).
-  { key: "coat_rack", scene: "a1-coat-rack", kind: "fight", things: ["moth", "moth", "chair"], hides: ["chair"] },
-  // In order: two moths, then the third out of the dryers.
-  { key: "laundry", scene: "a1-laundry", kind: "fight", things: ["moth", "moth"], then: { things: ["moth"], via: DRYERS } },
-  // The small fry's rooms (2026-12-24), beside the rooms that stood here. What each asks:
+  { key: "lift", scene: "a1-lift", kind: "odd", oneHand: "lift", things: ["hut", "scout", "gorilla"] },
+  // The Laundry, whether he wants the prisoner in there yet: whoever walks in, the man between the two of them follows.
+  { key: "laundry", scene: "a1-laundry", kind: "fight", things: ["gorilla", "moth", "gorilla"], inTurn: true },
   // Party Leftovers, which one first: each that breaks frightens the rest, and what is in the cage already.
   { key: "balloons", scene: "a1-balloons", kind: "fight", things: ["balloons", "balloons", "balloons"] },
   // New Neighbours, whether the card that breaks them can be the last: every one after it costs a bar for each house in the cage.
   { key: "huts", scene: "a1-huts", kind: "fight", things: ["hut", "hut", "hut"] },
 
   // Row 3 on: Ruth is back, behind him.
-  // The guard riding the front chair, the second chair beside it.
-  { key: "chairs", scene: "a1-chairs", kind: "fight", things: ["chair", "chair", "guard"], inTurn: true, people: [RUTH_BEHIND] },
+  // The Coat Rack, bars for a turn without a sound: that puts the statue among the coats in the cage by itself, and the lizard goes on
+  // eating all the while.
+  { key: "coat_rack", scene: "a1-coat-rack", kind: "fight", things: ["lizard", "tapper"], people: [RUTH_BEHIND] },
+  // The Escort, whether it is worth getting two in with one card: the man between the two bears shuts the door after every one.
+  { key: "chairs", scene: "a1-chairs", kind: "fight", things: ["bear", "guard", "bear"], inTurn: true, people: [RUTH_BEHIND] },
   // Loose Change, how long to leave them loose: each turn they double 2 prize money and are 2 harder to hold.
   { key: "change", scene: "a1-change", kind: "fight", things: ["lizard", "lizard", "lizard"], inTurn: true, people: [RUTH_BEHIND] },
   // League Night, the pins for the money or the ball to be done with it.
   { key: "league", scene: "a1-league", kind: "fight", things: ["pin", "pin", "pin", "pin", "king"], inTurn: true, people: [RUTH_BEHIND] },
-  // Is Now a Good Time?, whether to let it go off: it frightens the other two for him, and hurts him. One of them winds up for
-  // two turns, or both their blows would land with its second explosion.
-  { key: "good_time", scene: "a1-good-time", kind: "fight", things: ["penguin", "chair", "moth"], inTurn: true, people: [RUTH_BEHIND] },
-  // Two heaps of left shoes hopping out of the cupboard.
+  // Is Now a Good Time?, whether to let it go off: it leaves the balloons nearly bursting, and their scream does the rest. They wind
+  // up for two turns, or both the others' blows would land with its second explosion.
+  { key: "good_time", scene: "a1-good-time", kind: "fight", things: ["penguin", "moth", "balloons"], inTurn: true, people: [RUTH_BEHIND] },
+  // The Prize Cupboard, which card for which of them, when every second one misses both.
   { key: "prizes", scene: "a1-prizes", kind: "odd", things: ["shoes", "shoes"], people: [RUTH_BEHIND] },
   // One hand long: three asleep on what other people lost.
-  { key: "lost", scene: "a1-lost", kind: "odd", oneHand: "lost", things: ["chair", "tapper", "rats"] },
-  // The Fox Captain counts two D-class through (2026-12-24): the first is beside him, the second comes in by the door once
-  // those two are shut in. All three at once cost a player who thinks a turn through 11 health on Hard, and this 5; the two
-  // Fox Shields and the third out of the plughole who stood here cost 4.
-  { key: "showers", scene: "a1-showers", kind: "fight", things: ["moth", "captain"], then: { things: ["moth"], via: SHOWER_DOOR }, people: [RUTH_BEHIND] },
+  { key: "lost", scene: "a1-lost", kind: "odd", oneHand: "lost", things: ["lizard", "tapper", "rats"] },
+
+  // Row 4. The Showers, whether the bars stand tonight: tomorrow's first card brings the puddles in, and he shuts the door on them at once.
+  { key: "showers", scene: "a1-showers", kind: "fight", things: ["squonk", "guard", "squonk"], inTurn: true, people: [RUTH_BEHIND] },
   // Small Arms, whom to leave standing: they shoot the shield in the back, and once he is gone they shoot the Beast.
   { key: "small_arms", scene: "a1-small-arms", kind: "fight", things: ["hands", "scout", "scout"], people: [RUTH_BEHIND] },
   // Hold These for Me, whether one card brings both in: he shuts the door right after it, so the second has to be near enough
   // to breaking for the first one's scream.
   { key: "hold_these", scene: "a1-hold-these", kind: "fight", things: ["guard", "balloons", "balloons"], people: [RUTH_BEHIND] },
-  // The moth round the fire door's sign, the guard behind it at the door.
-  { key: "fire_door", scene: "a1-fire-door", kind: "odd", things: ["moth", "guard"], people: [RUTH_BEHIND] },
-  // The thing in the wall, alone.
+  // The Room With No Door, whether to stop the hit or hold them both: if the bucket hits him it walks in, and the prisoner runs in behind it.
+  { key: "fire_door", scene: "a1-fire-door", kind: "odd", things: ["moth", "gorilla"], people: [RUTH_BEHIND] },
+  // The Padded Cell: the thing in the wall, alone.
   { key: "padded", scene: "a1-padded", kind: "odd", things: ["tapper"], people: [RUTH_BEHIND] },
   // One hand long (content/one-more.ts): three in the open cage already, two asleep beside it.
-  { key: "more", scene: "a1-more", kind: "odd", oneHand: "more", things: ["guard", "hands", "moth", "chair", "shoes"], people: [RUTH_BEHIND] },
-  // The shield in front, the net behind it (2026-12-24): the shield first, and the net man shuts him in alone with all the bars.
-  { key: "mirror", scene: "a1-mirror", kind: "odd", things: ["hands", "guard"], inTurn: true, people: [RUTH_BEHIND] },
-  // The grey hands out of the drain, the thing in gold behind them.
-  { key: "wish", scene: "a1-wish", kind: "odd", things: ["hands", "gold"], people: [RUTH_BEHIND] },
+  { key: "more", scene: "a1-more", kind: "odd", oneHand: "more", things: ["gorilla", "hut", "guard", "lizard", "shoes"], people: [RUTH_BEHIND] },
+  // The Mirror, the shield first, for it waits behind him; then the bars for a turn without a sound.
+  { key: "mirror", scene: "a1-mirror", kind: "odd", things: ["hands", "tapper"], people: [RUTH_BEHIND] },
+  // One Wish, whether to play the card he hands back. A plain fight since 2026-12-24, so that he is met more often.
+  { key: "wish", scene: "a1-wish", kind: "fight", things: ["hands", "gold"], people: [RUTH_BEHIND] },
   // The middle room, one of three a run (2026-12-23): it was The Night Shift's Lockers in every run. From the same starts,
   // on Hard, each costs a careful player what the Lockers do, within 3 health. What each asks:
-  // The Night Shift's Lockers, who goes in first: the hands hold the moth, the moth follows whoever goes, the chair rolls on.
-  { key: "lockers", scene: "a1-mid", kind: "middle", things: ["chair", "hands", "moth"], people: [RUTH_BEHIND] },
-  // The Barricade, the bars before the scare: each guard shuts the door as soon as anybody runs in. In order: two guards,
-  // then the moth off their lamp. 2026-12-22: both wound up on turn one and hit for 15 on turn two, 30 together. The
-  // second hits on turn three now. 2026-12-23: a third guard came with the moth, and from the Lockers' own starts (60 Hard
-  // fights) that cost a player with habits 8 health more than the Lockers do. Without him it costs 1 more.
-  { key: "barricade", scene: "a1-barricade", kind: "middle", things: ["guard", "guard"], inTurn: true, then: { things: ["moth"], via: BOILER_DOOR }, people: [RUTH_BEHIND] },
-  // A Thousand Crates, which card at what: every second one misses the shoes, and nobody can see them. The moths are in
-  // front, the shoes hiding in a crate behind them.
-  { key: "crates", scene: "a1-crates", kind: "middle", things: ["moth", "moth", "shoes"], hides: ["shoes"], people: [RUTH_BEHIND] },
+  // The Night Shift's Lockers, how long to say yes: everything in there gives him something and charges for it later.
+  { key: "lockers", scene: "a1-mid", kind: "middle", things: ["lizard", "gold", "lizard"], inTurn: true, people: [RUTH_BEHIND] },
+  // The Barricade, whether to wait: the two squads frighten the gorilla for him, until there is no gorilla.
+  { key: "barricade", scene: "a1-barricade", kind: "middle", things: ["gorilla", "scout", "scout"], people: [RUTH_BEHIND] },
+  // A Thousand Crates, aim at the penguin or let it go off: his cards miss what he can't see, and the explosion doesn't.
+  { key: "crates", scene: "a1-crates", kind: "middle", things: ["penguin", "shoes", "shoes"], hides: ["shoes"], people: [RUTH_BEHIND] },
   // The probe's two Hard fights (content/keys.ts `FIGHT_KEYS`): cases of the pack, never dealt (A4 r3; LN703).
   { key: "eyes", scene: "a1-isolation", kind: "probe", things: ["eyes", "moth"], people: [RUTH_BEHIND] },
   { key: "monitor", scene: "a1-monitor", kind: "probe", things: ["monitor", "guard"], people: [RUTH_BEHIND] },
+  // Three rooms with people alone, as D Block, Two Guards and The Tenant had them until 2026-12-24. No map deals them: the wiki's
+  // examples (examples/) are played there, for a rule of the cage is shown best on things that ask little of their own.
+  { key: "one_prisoner", scene: "a1-one-prisoner", kind: "probe", asDealt: true, things: ["moth"], people: [RUTH_BEHIND] },
+  { key: "three_prisoners", scene: "a1-three-prisoners", kind: "probe", asDealt: true, things: ["moth", "moth", "moth"], people: [RUTH_BEHIND] },
+  { key: "two_guards", scene: "a1-two-guards", kind: "probe", asDealt: true, things: ["guard", "guard"], inTurn: true, people: [RUTH_BEHIND] },
   // The Hard rooms (LN703, LN729, LN738). Before the middle room: SCP-173 in the corridor, moths at the light: two that hit
   // on turn one, and since 2026-12-22 a third that winds up, for the room cost 10 health on Hard once SCP-173 could be held still.
   { key: "room_173", scene: "a1-statue", kind: "hard", things: ["scp_173", "moth", "moth", "moth"], people: [RUTH_BEHIND] },
@@ -242,21 +248,16 @@ export const ACT_ONE_PIECES: readonly Piece[] = [
   { key: "pair", scene: "a1-pair", kind: "fight", things: ["twin", "twin"], people: [RUTH_BEHIND] },
   { key: "gym", scene: "a1-gym", kind: "fight", things: ["guard", "shoes", "shoes"], people: [RUTH_BEHIND] },
   // The last guard post, one of three a run (2026-12-23): it was Cell Nine in every run. What each asks:
-  // Cell Nine, few cards: every card he plays feeds the swarm. What moved into the Grey Man's empty cell, in order: the
-  // hands, then the swarm out of the wall behind them (2026-12-22: the three at once hit for 21 on the first turn,
-  // whatever he did; and the two hands' wound-up blows landed together on the second, 26 to 38, so each strikes on a turn
-  // of its own).
-  { key: "cell_nine", scene: "a1-late", kind: "post", things: ["hands", "hands"], inTurn: true, then: { things: ["rats"], via: CELL_WALL }, people: [RUTH_BEHIND] },
-  // Knock, Knock, the whole squad of Nine-Tailed Fox (2026-12-24): the Breacher rams him for every door that shuts without
-  // him, and stands behind the shield; with the Captain in there as well the cage has 15 to hold. In order: shield, Breacher
-  // and Captain, then a net man of the Site's. The Captain never stands beside Site Security in a first wave: they shut the
-  // door after every card, and he would hardly have company in the cage.
-  { key: "third_chair", scene: "a1-third-chair", kind: "post", things: ["hands", "third_chair", "captain"], inTurn: true, then: { things: ["guard"], via: POST_DOOR }, people: [RUTH_BEHIND] },
-  // Ten Thousand Years, a wall a day ahead: only bars that stood before this turn hold the thing in the old wing. It takes
-  // two turns to uncurl, so the wall he puts up on the first can stand before it hits him. In order: the thing, then
-  // grey hands and a Site Security. Alone it cost a careful player 9 health less than Cell Nine does, and with a guard and a
-  // moth after it 8 less.
-  { key: "years", scene: "a1-years", kind: "post", things: ["old_wing"], slow: true, then: { things: ["hands", "guard"], via: OLD_WING_END }, people: [RUTH_BEHIND] },
+  // Cell Nine, how few cards: in the cage each one costs a bar for the house and pushes 2 harder for what is with it. What moved into
+  // the Grey Man's empty cell, in order: those two, then one more out of the wall behind them.
+  { key: "cell_nine", scene: "a1-late", kind: "post", things: ["hut", "rats"], then: { things: ["rats"], via: CELL_WALL }, people: [RUTH_BEHIND] },
+  // Knock, Knock, both behind one door, or the one shut in steps back out of the other doorway. In order: the same thing at both ends
+  // of the block, then a Fox Shield who has come to see who it is.
+  { key: "third_chair", scene: "a1-third-chair", kind: "post", things: ["twin", "twin"], inTurn: true, then: { things: ["hands"], via: POST_DOOR }, people: [RUTH_BEHIND] },
+  // Click, Click, a wall a day ahead: only bars that stood before this turn hold the thing in the old wing. It takes two turns to
+  // uncurl, so the wall he puts up on the first can stand before it hits him. In order: the thing, then two that come in only
+  // tomorrow, and between them a house that eats some of what is up.
+  { key: "years", scene: "a1-years", kind: "post", things: ["old_wing"], slow: true, then: { things: ["squonk", "hut", "squonk"], via: OLD_WING_END }, people: [RUTH_BEHIND] },
   // The stair: the Grey Man at the end of the block, alone; Ruth behind him. 2026-12-22: two D-Class stood with him, so
   // the room asked three things at once (the crowd, his count, his field), and it cost more health than any other of the
   // act. On the boards a careful player on Hard brings to his door, 76% won with the moths and 96% without, for 37 and 26
@@ -317,9 +318,9 @@ const windsUp = (k: Foe): boolean => thingOf(k).winds !== undefined;
  * later wave's things show their move a turn ahead as they come in, so they open on their own.
  */
 function slotsOf(p: Piece): EnemySlot[] {
-  // The probe's two rooms are measured as they are, and no map deals them.
+  // The probe's two Hard rooms are measured as they are, and no map deals them.
   // Nothing in a room one hand long is awake to hit him first.
-  const { things, hits } = p.kind === "probe" || p.oneHand !== undefined ? { things: Infinity, hits: Infinity } : TURN_ONE[TIER[p.kind]];
+  const { things, hits } = (p.kind === "probe" && p.asDealt !== true) || p.oneHand !== undefined ? { things: Infinity, hits: Infinity } : TURN_ONE[p.asDealt === true ? "normal" : TIER[p.kind]];
   const now = { things: 0, hits: 0, wound: 0 };
   return p.things.map((k): EnemySlot => {
     const slot: EnemySlot = { enemy: foeId(k), cast: null, ownStep: null };

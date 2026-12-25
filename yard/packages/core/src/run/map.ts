@@ -842,11 +842,12 @@ function ofItsList(run: RunState, rules: MapRules, map: MapState, s: MapStop, po
  * there was a list goes on without it.
  */
 function earlyOnes(run: RunState, rules: MapRules, map: MapState, s: MapStop): readonly CaseId[] {
-  const e = rules.early?.find((x) => x.act === map.act && x.kind === s.kind && s.row < x.before), order = run.deal?.places[map.act]?.early;
+  const e = rules.early?.find((x) => x.act === map.act && x.kind === s.kind), order = run.deal?.places[map.act]?.early;
   if (e === undefined || order === undefined) return [];
   const byId = new Map(map.stops.map((x) => [x.id, x]));
   const met = map.taken.filter((id) => id !== s.id && e.rooms.includes((map.dealt?.[id] ?? byId.get(id)?.case) as CaseId)).length;
-  if (met >= e.most) return [];
+  // A road that came to the row without its least, by rooms of other kinds, is still owed them.
+  if (met >= (s.row < e.before ? e.most : e.least)) return [];
   /** The fewest stops of the kind a way on from here still comes to before the row. */
   const ahead = (id: StopId): number => {
     const on = byId.get(id);

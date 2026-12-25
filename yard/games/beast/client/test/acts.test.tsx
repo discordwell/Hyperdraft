@@ -262,7 +262,7 @@ describe("the front gate", () => {
       const rooms = HARD.filter((c) => game.content.cases[c]!.act < 3).slice(0, walked);
       const line = cageIn(gate).waiting ?? [];
       expect(line.slice(0, walked).toSorted()).toEqual(rooms.map((c) => game.content.cases[c]!.enemies[0]!.enemy as string).toSorted());
-      expect(line.slice(walked)).toEqual(["beast_a3_gate_guard", "beast_a3_fence_walker"]);
+      expect(line.slice(walked)).toEqual(["beast_a3_captain", "beast_a3_fence_walker"]);
     }
     // Act 1's first two Hard rooms walked past: their flags held.
     const two = atAct(s0, 3, 2);

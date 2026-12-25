@@ -12,12 +12,12 @@ import { CAGE } from "../mechanics/types.ts";
 const cageAt = ({ enc }: ReadAt): CageState => enc.mech![CAGE] as unknown as CageState;
 
 export const READINGS: Readings = {
-  // Each before him in the row has made his move by the time he comes to his own, so the cells are those he finds. One
-  // who came out of a cell has no gas, and his hover says so (`spent`).
-  "While he's loose, his next move burns open the last cell you shut, and he has gas for one.": (at) => {
+  // Each before it in the row has made its move by the time it comes to its own, so the cells are those it finds. One
+  // that came out of a cell has opened its one, and its hover says so (`spent`).
+  "While it's loose, its next move opens the last cell you shut, once a fight.": (at) => {
     const cage = cageAt(at);
-    const gas = !at.made.includes("Burn It Open") && cage.foes?.[at.uid]?.spent !== true;
-    return !cage.inCage.includes(at.uid) && cage.cells.length > 0 && gas;
+    const has = !at.made.includes("Come Unlocked") && cage.foes?.[at.uid]?.spent !== true;
+    return !cage.inCage.includes(at.uid) && cage.cells.length > 0 && has;
   },
   // It is found on 1:1 and its dial turns a setting a turn, so it is there on turns 1, 6 and 11. What he aimed at is in no
   // state but the thing's own record of it; those that came out are the moves it has made.

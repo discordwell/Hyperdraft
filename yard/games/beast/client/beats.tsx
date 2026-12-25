@@ -39,6 +39,7 @@ import { actOneThingId } from "../content/act1/things.ts";
 import { actTwoThingId } from "../content/act2/things.ts";
 import { actThreeThingId } from "../content/act3/things.ts";
 import { CORNERED, BAG, COUNTED, thingId } from "../content/keys.ts";
+import { firstOf } from "../content/units.ts";
 import { loudSaid } from "../mechanics/cage/words.ts";
 import type { CageEvent, GateWay } from "../mechanics/types.ts";
 import { CAGE, DARE, GATE_WAYS } from "../mechanics/types.ts";
@@ -52,6 +53,7 @@ import type { BeastSound } from "../audio/cues.ts";
 import { BOSS_FIRST, BOSS_SLAM, BREAKS_IN, CARD_HORN, CARD_SOUND, COMES_SOUND, EGG, FIRE_LEAD, FOLLOWS_STRIKES, FURNACE, PACK_BOSSES, bossLunge, bossStands, fireThrown, setsOut, slam, soundOf, struck, BOSS_FALLS, HIS_FALLS, HIS_SLAM, LOCK_THROWN, WINDS_SOUND } from "../audio/cues.ts";
 import { bodyKind, slamOf, type BodyKind, GOES_DOWN } from "./skin/foe-bodies.ts";
 import { FRY_COMES } from "../audio/fry.ts";
+import { SCPS_COMES } from "../audio/scps.ts";
 import { ENTERS_SOUND, type LandsSound, LANDS_SOUND } from "../audio/kinds.ts";
 import { FIRST_NAMES } from "./skin/names.ts";
 import { ANSWERS, BARES, BARES_FOR, BURSTS, BURSTS_MS, COMMANDS, COMMANDS_ALL, FLEES, FLEES_MS, FOE_ACTS, FOE_LEAD, GOES_OVER, GOES_OVER_MS, GRASPS, LEAPS, LEAPT_HOME, PEEKS, PEEKS_MS, POUNCE, POUNCES, POURS, REGROWS, REGROWS_MS, RUNS_OFF, RUNS_OFF_MS, SEAMS, SEARCHES, SEARCHES_MS, SLAMS, SWEPT, UNLOCKS, foeActOf, halvedWeight, readyFor } from "./skin/foe-acts.ts";
@@ -69,7 +71,7 @@ import { RISE_MS } from "./chained.tsx";
 import { CLOSES_ON } from "./script-lines.ts";
 import { COINS_HOME } from "./coins.tsx";
 import { scriptBeats } from "./script-stage.tsx";
-import { stopBeats } from "./stops.ts";
+import { stopBeats, LEAVES_THEM } from "./stops.ts";
 import { bigFire, throwsFire } from "./skin/fire-now.ts";
 import { ACT_LEAD, ACT_MS, CHASE, CHASE_MS, DOOR, DOOR_WINS, FALLS, FALLS_AFTER, FALLS_MS, FLOOR_AFTER, FROM_INSIDE, LEAVES, WON, actNamed, atHome, goesTo, staying } from "./skin/acts.ts";
 import type { MotionName } from "./skin/motions.ts";
@@ -363,7 +365,7 @@ function weightOf(who: FigureId, at: At): Weight {
 const SWING: Readonly<Partial<Record<HowDone, Swing>>> = { bite: "bite", gun: "shot", flame: "throw", water: "throw", earth: "throw" };
 
 /** Who hits him from its place: what is in a wall, a voice, a stare, and who fills the room. Who has arms brings them to him, its doorway or its pole with it: they reached the air in front of it after he was hit (2026-12-23). */
-const STAYS: ReadonlySet<string> = new Set<string>([thingId("eyes"), actOneThingId("tapper"), ...(["scp_035", "scp_3125"] as const).map(actThreeThingId)]);
+const STAYS: ReadonlySet<string> = new Set<string>([thingId("eyes"), actOneThingId("tapper"), actTwoThingId("hawk"), ...(["scp_035", "scp_3125"] as const).map(actThreeThingId)]);
 
 /** A thing's swing in its act: its shown move's (the step's first observation), else the one its every move shares. */
 function swingOf(uid: number, at: At): Swing {
@@ -407,8 +409,10 @@ function entersBeats(e: Of<"arrived">, cue: EventCue, at: At, out: boolean): rea
   return [{ beat: "sound", sound: heavy ? "thing.arrive.boss" : (own ?? "thing.arrive"), ...(nth === 0 && !heavy ? {} : { gain: -TOGETHER.softer }), ...(after === 0 ? {} : { after }) }];
 }
 
-/** What it is heard as when it comes for him: a voice of its own (audio/fry.ts), its kind of body's, else a growl. */
-const comesAs = (uid: number, at: At): BeastSound => FRY_COMES[(standing(uid, at)?.def?.id as string | undefined) ?? ""] ?? COMES_SOUND[heardBy(uid, at) ?? ""] ?? "thing.lunge";
+/** What each lesser-known number comes for him with, by its enemy id. */
+const OWN_COMES: Readonly<Record<string, BeastSound>> = { ...FRY_COMES, ...SCPS_COMES };
+/** What it is heard as when it comes for him: a voice of its own (audio/fry.ts, audio/scps.ts), its kind of body's, else a growl. */
+const comesAs = (uid: number, at: At): BeastSound => OWN_COMES[firstOf((standing(uid, at)?.def?.id as string | undefined) ?? "")] ?? COMES_SOUND[heardBy(uid, at) ?? ""] ?? "thing.lunge";
 
 /** The thing whose act a cue is in; null outside a thing's act. */
 function actsIn(cue: EventCue, at: At): number | null {
@@ -1256,7 +1260,7 @@ function boxFlight(e: Of<"cardMoved">, cue: EventCue, at: At): { readonly from: 
   if (e.to === "exhausted" && by?.kind === "feeds") return { from: ZONE_OF[e.from], to: ZONE.furnace };
   const back = e.from === "exhausted" ? beside(-1) : null;
   if (back?.kind === "givesBack" && isInWall(back.foe, at)) return { from: ZONE.wall, to: ZONE_OF[e.to] };
-  if ((e.to === "exhausted" && by?.kind === "takes") || back?.kind === "givesBack") return { from: undefined, to: undefined };
+  if ((e.to === "exhausted" && by?.kind === "takes") || back?.kind === "givesBack" || back?.kind === "drops") return { from: undefined, to: undefined };
   const next = list[i + 1];
   // One SCP-3125's field takes goes into it (skin/field.tsx), and one the Grey Man's takes into his palm (palm.tsx).
   if (next !== undefined && isCage(next, "field")) {
@@ -1670,6 +1674,6 @@ export const cues: CueTable<Shape> = {
     if (b.block === "enemyAct") return actBeats(b, cue.within, at);
     return [];
   },
-  // No panel stands before a step's events: the shell's intro is the only one.
-  panels: () => [],
+  // One moment alone stands before a step's own events: he turns from the lockers with nothing taken (stops.ts).
+  panels: (step) => (step.action.t === "leaveRelic" ? [LEAVES_THEM] : []),
 };

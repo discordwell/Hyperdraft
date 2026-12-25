@@ -30,6 +30,7 @@ import { SPRINGS } from "../client/unlocks.ts";
 import type { BedId } from "./beds.ts";
 import { type Refuses, refusedBy } from "../client/skin/no.ts";
 import { FRY_SOUNDS } from "./fry.ts";
+import { SCPS_SOUNDS } from "./scps.ts";
 import { KIND_ENTERS, KIND_LANDS } from "./kinds.ts";
 
 /** Every sound the game plays, each a synthesized patch (patches.ts). `ui.` sounds are on the interface's bus. */
@@ -50,6 +51,8 @@ export const SOUNDS = [
   ...KIND_ENTERS, ...KIND_LANDS,
   // The small fry, each with a voice of its own (fry.ts)
   ...FRY_SOUNDS,
+  // Fourteen more numbers, the same (scps.ts)
+  ...SCPS_SOUNDS,
   "status.cornered", "status.star", "status.counted", "status.other",
   // The cage's bars
   "cage.rattle", "bars.shiver", "bars.up", "bars.rod", "bars.down", "bars.taken", "bars.broken", "bars.cut",
@@ -73,7 +76,7 @@ export const SOUNDS = [
   "door.shut", "door.quake", "door.boss", "door.held", "door.burst", "door.locked", "door.opens", "door.latch", "gate.knocks", "gate.unlocks", "gate.changes", "line.door", "room.opens", "room.takes", "room.left", "price.counts", "cell.sits", "cell.head", "lens.lands", "lens.knock",
   // The show: Hype, the noise, and the trophies that change them
   "hype.up", "hype.spent", "show.power", "show.megaphone", "megaphone.blast", "show.louder", "show.bullhorn", "show.hush",
-  "show.confetti", "show.popper", "show.muffled", "crowd.wild", "ring.light", "wedge.kicked", "coat.opens", "coat.reached", "lock.clinks",
+  "show.confetti", "show.popper", "show.muffled", "crowd.wild", "ring.light", "coat.palms", "coat.opens", "coat.reached", "lock.clinks",
   // Prize money and dares
   "cash.register", "cash.double", "coins.in", "coins.out", "dare.drumroll", "dare.won", "dare.lost", "dare.snaps", "dare.forfeit", "dare.mat",
   // His body
@@ -82,7 +85,7 @@ export const SOUNDS = [
   "thing.arrive", "thing.arrive.boss", "fight.start", "fight.won", "card.gain", "card.remove", "card.better",
   "trophy.take", "trophy.wake", "day.chalk", "act.up", "run.won", "run.lost",
   // What is done at a stop, asked for by its own beats (client/stops.ts)
-  "vend.coin", "vend.coil", "vend.drops", "chute.shuts", "read.line", "bar.peels", "bar.snaps", "locker.shuts", "plan.walks", "plan.lands",
+  "vend.coin", "vend.coil", "vend.drops", "chute.shuts", "read.line", "bar.peels", "bar.snaps", "locker.opens", "locker.shuts", "locker.bars", "plan.walks", "plan.lands",
   // A fight won, into the lens (client/last-door.ts `WON_SOUND`), and what stands over his video's last picture: he goes past it
   "won.rail", "won.jabs", "won.wipes", "won.lands", "tape.skips",
   // SCP-3125's room: the star, what comes out of it, and what lets go at the end
@@ -249,7 +252,7 @@ export const CAGE_SOUND: ModuleSounds<CageEvent, BeastSound | null> = {
   popper: "show.popper",
   earplugs: "show.muffled",
   megaphoneHit: "megaphone.blast",
-  spareKey: "wedge.kicked",
+  spareKey: "coat.palms",
   // A4 r1 (the fixer): a room's optional step done is the crowd's cheer; what it pays is heard as its own event (a heal,
   // prize money, a card to pick).
   step: "crowd.wild",
@@ -283,34 +286,38 @@ export const SCRIPT_SOUND: Readonly<Record<ScriptHeard, BeastSound>> = { opens: 
  */
 export const SIGN_SOUND: Readonly<Record<SignKind, BeastSound>> = {
   // On its feet: out of the cage, into it, or in front of another.
-  slips: "thing.runs", letOut: "thing.runs", stepsOver: "thing.runs", pulled: "thing.runs", stepsOut: "thing.runs", walksOut: "thing.runs",
+  slips: "thing.runs", letOut: "thing.runs", stepsOver: "thing.runs", pulled: "scps.claw", stepsOut: "thing.runs", walksOut: "thing.runs", wearsDoor: "scps.hinges",
   follows: "thing.runs", walksIn: "thing.runs", stepsIn: "thing.runs", shutsDoor: "thing.runs",
   // It gathers itself: for a blow to come, or for good.
   winds: "thing.winds", windsLong: "thing.winds", swells: "thing.winds", harder: "thing.winds", copies: "thing.winds",
   // It goes for him.
-  rams: "thing.lunge", strikes: "follows.strikes", cuts: "thing.lunge", barks: "thing.lunge",
+  rams: "thing.lunge", strikes: "follows.strikes", cuts: "scps.fine", barks: "thing.lunge",
   // More Fright than it can hold, or gone from it.
-  overflows: "fright.panic", caught: "fright.panic", forgets: "thing.calms",
+  overflows: "fright.panic", caught: "fright.panic", forgets: "scps.bows",
   // The cards it takes, hands back and changes.
-  takes: "card.discard", leaves: "card.discard", handsBack: "card.draw", givesBack: "card.draw", misses: "card.back",
+  takes: "card.discard", drops: "card.discard", leaves: "card.discard", handsBack: "card.draw", givesBack: "card.draw", misses: "card.back",
   doubles: "card.shuffle", refines: "status.star", wrecks: "card.spent", feeds: "fire.catches", halves: "bars.cut",
   // The bars and the cells.
-  noBars: "bars.down", burns: "bars.broken", leans: "bars.broken",
+  noBars: "scps.smash", burns: "scps.lock", leans: "bars.broken",
   // SCP-2317: a chain off it, and what the bars could not hold (2026-12-24).
   chainOff: "chain.falls", breaksIn: "thing.lunge", throws: "lock.clinks",
   // The noise, eaten.
   eatsInside: "show.hush", eatsOutside: "show.hush",
   // SCP-106: behind another card of the hand, and down into the wall with one.
   comesUp: "rot.comes", sinks: "rot.takes",
-  tomorrow: "status.counted",
+  tomorrow: "scps.puddle",
   // A small mark, made.
-  sits: "status.other", types: "status.other", rolls: "status.other", caps: "status.other",
+  sits: "status.other", types: "scps.thunder", rolls: "status.other", caps: "status.other",
   // SCP-3199's egg, set down and opened: `EGG` below has the whole of each.
   lays: "lens.lands", hatches: "dare.snaps",
   learns: "status.other", ticks: "status.other", blots: "status.other", fills: "status.other",
   // The small fry's rules, each in its own voice (fry.ts; 2026-12-24).
   pops: "fry.scream", eatsBar: "fry.shutters", sorry: "fry.plush", topples: "fry.pins", eatsMoney: "fry.jar", coughsUp: "fry.jar",
   politely: "fry.coo", explodes: "fry.whoomp", shoots: "fry.wasps", brings: "fry.gulls", overIt: "fry.cat", strips: "fry.driver",
+  // Blank paper held up to SCP-2303 (scps.ts).
+  blanks: "scps.paper",
+  // SCP-3097 is off after what he threw, and back (2026-12-24).
+  fetches: "scps.fetches",
 };
 
 /**

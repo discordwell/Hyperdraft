@@ -10,6 +10,8 @@ import type { Address, Row } from "../../../packages/wiki/src/entries.ts";
 import { DECK_KINDS } from "../content/deck-kinds.ts";
 import { game } from "../content/index.ts";
 import { TROPHIES } from "../content/pool/skeleton.ts";
+import { UNDEALT } from "../content/undealt.ts";
+import { firstOf } from "../content/units.ts";
 import type { CageState } from "../mechanics/types.ts";
 import { CAGE } from "../mechanics/types.ts";
 import { events } from "./events.ts";
@@ -214,11 +216,14 @@ const ONE_HAND: Readonly<Record<string, string>> = Object.fromEntries(events.fil
 /** What hits by the cards that are played, so that no turn of it is known beforehand (SCP-457 as Act 3's end, 2026-12-24: his line stands alone). */
 const NO_TURNS: readonly string[] = ["beast_a3_gate_fire"];
 
+/** Every kind that somebody meets (content/undealt.ts). */
+const MET = Object.values(game.content.enemies).filter((e) => !UNDEALT.includes(e.id));
+
 /** What shows best what each word means, for its page's picture. */
 const SHOWS: Readonly<Record<string, Address>> = {
-  starstruck: "c:beast_selfie", fright: "c:beast_surprise", panic: "e:beast_moth", push: "e:beast_chair", bars: "c:beast_put_up_bars",
+  starstruck: "c:beast_selfie", fright: "c:beast_surprise", panic: "e:beast_moth", push: "e:beast_gorilla", bars: "c:beast_put_up_bars",
   cage: "c:beast_squeeze_in", door: "c:beast_scaffolding", cell: "c:beast_hundred_days", calm: "c:beast_there_there", loud: "c:beast_lights_out",
-  quiet: "c:beast_take_cover", loose: "c:beast_hello", hiding: "e:beast_chair", intent: "e:beast_moth", hype: "c:beast_turn_it_up",
+  quiet: "c:beast_take_cover", loose: "c:beast_hello", hiding: "e:beast_shoes", intent: "e:beast_moth", hype: "c:beast_turn_it_up",
   spooked: "c:beast_creepy_mask", chills: "c:beast_under_bed", mark: "c:beast_never_seen", dare: "c:beast_double_dare", prize: "c:beast_prize",
   block: "c:beast_take_cover", rest: "s:rest", shop: "s:shop", read: "r:beast_reading_glasses", trophy: "s:lockers",
   class: "c:beast_mixed_company", "hold-the-door": "c:beast_brace", burst: "c:beast_lose_count", "more-fright": "c:beast_peekaboo", "counts-as-2": "c:beast_plus_one",
@@ -254,6 +259,10 @@ export const entries: OwnEntries = {
   how: HOW,
   plain: PLAIN,
   shows: SHOWS,
+  // Who is met in two acts, at each act's size (content/units.ts `firstOf`): one name on two pages.
+  beside: Object.fromEntries(
+    MET.filter((e) => MET.some((x) => x !== e && firstOf(x.id) === firstOf(e.id))).map((e) => [`e:${e.id}`, `of Act ${e.acts[0]}`]),
+  ),
   first: FIRST,
   wordGroups: WORD_GROUPS,
   wordSigns: WORD_SIGNS,
@@ -264,10 +273,17 @@ export const entries: OwnEntries = {
   goes,
   unhidden,
   foes: Object.fromEntries(
-    Object.keys(game.content.enemies).flatMap((id) => {
+    MET.flatMap(({ id }) => {
       const rule = firstRule(game, id);
       const from = FROM_THE_WIKI[id];
       return rule === null ? [] : [[id, { rule, ...(NO_TURNS.includes(id) ? { turns: false as const } : {}), ...(from === undefined ? {} : { from: { says: from.says, page: from.page } }) }]];
+    }),
+  ),
+  // The trophies that are SCPs (2026-12-25): the one line said of each, and its page there.
+  relics: Object.fromEntries(
+    Object.values(relics).flatMap((r) => {
+      const from = FROM_THE_WIKI[r.id];
+      return r.line === undefined ? [] : [[r.id, { told: [r.line], ...(from === undefined ? {} : { source: { says: from.says, page: from.page } }) }]];
     }),
   ),
   // What a cell pays is the same in every fight, and stands with the word; what a room one hand long does, its event says.
@@ -279,6 +295,6 @@ export const entries: OwnEntries = {
   },
   // A room one hand long is told as the event it is: nobody trades blows in it (as asked, 2026-12-24).
   toldIn: ONE_HAND,
-  // A card that left the pool is kept for the runs that hold one; nobody finds it any more (as asked, 2026-12-25).
-  without: Object.fromEntries([...GONE].map((card) => [card, "no run is offered it any more"])),
+  // A card that left the pool is kept for the runs that hold one, and a foe no room deals (content/undealt.ts) for the fights saved with him; nobody finds them any more (as asked, 2026-12-25).
+  without: Object.fromEntries([...UNDEALT.map((id) => [`e:${id}`, "no room deals it"] as const), ...[...GONE].map((card) => [card, "no run is offered it any more"] as const)]),
 };

@@ -195,6 +195,13 @@ export type RelicDef = {
   readonly against?: CaseTier;
   /** Two that say the same here never stand in one choice while there are others to draw: they have the same catch. Absent: it stands beside any. */
   readonly apart?: string;
+  /**
+   * What the pack's own pages say of a relic with a story of its own (Everybody Back In's trophies that are SCPs): its number, the
+   * line said of it, and the foe it is as well. Core reads none of them.
+   */
+  readonly number?: string;
+  readonly line?: string;
+  readonly scp?: string;
 };
 
 /**
@@ -1563,7 +1570,7 @@ export type MapRules = {
    * Rooms an act deals early (the Beast, 2026-12-24: ten new foes had rooms of their own, and one could play to row four of the first act and meet none of
    * them). A stop of `kind` dealt as the player enters, on a row before `before` (counted from 0), holds one of `rooms`: while the road has met fewer than
    * `least` of them, always where some way on may bring no other stop of the kind in time and else with the chance `bps`; and with that chance until it has
-   * met `most`. Of those that may stand there the one the player met longest ago comes first, one never met before any (`RunSetup.profile` `met`). A
+   * met `most`. From the row on, a road that still has fewer than `least` (it took rooms of other kinds) has one at its next stop of the kind. Of those that may stand there the one the player met longest ago comes first, one never met before any (`RunSetup.profile` `met`). A
    * room of the list that another kind of the road held counts too (an act's first fight). Absent: the kind's pool alone.
    */
   readonly early?: readonly { readonly act: ActNo; readonly kind: StopKind; readonly rooms: readonly CaseId[]; readonly before: number; readonly least: number; readonly most: number; readonly bps: Bps }[];

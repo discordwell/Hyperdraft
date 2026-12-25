@@ -1,4 +1,4 @@
-// The Maz Hatter (mechanics/cage/foes/specimen.ts): it never goes in third.
+// SCP-531, the Brass Cats (mechanics/cage/foes/brass.ts): it never goes in third.
 
 import { describe, expect, it } from "vitest";
 import { cageIn, read } from "../helpers/cage-fixture.ts";
@@ -6,9 +6,9 @@ import type { FoeFight, ThingPut } from "../helpers/foe-fight.ts";
 import { asShown, foeFight, lineOf, playIn, viewOf } from "../helpers/foe-fight.ts";
 
 const inside = (f: FoeFight): readonly number[] => cageIn(f.s, f.game).inCage.map((uid) => f.things.indexOf(uid));
-const near: ThingPut = { key: "specimen", fright: 8 };
+const near: ThingPut = { key: "brass", fright: 8 };
 
-describe("the Maz Hatter", () => {
+describe("SCP-531, the Brass Cats", () => {
   it("a noise that scares four of them runs in two, and the other two wait at their nerve, more Fright on them panic", () => {
     const g = playIn(foeFight([near, near, near, near], ["hello", "surprise"], { bars: 20 }), 0);
     expect(inside(g)).toEqual([0, 1]);
@@ -29,12 +29,12 @@ describe("the Maz Hatter", () => {
     expect(inside(playIn(dealt, 0))).toEqual([2, 3]);
   });
 
-  it("anything in there counts, and one more that isn't a Maz Hatter still goes in", () => {
-    const two: ThingPut[] = [{ key: "security", in: true }, { key: "clerk", in: true }];
+  it("anything in there counts, and one more that isn't one of them still goes in", () => {
+    const two: ThingPut[] = [{ key: "security", in: true }, { key: "grub", in: true }];
     const f = foeFight([near, ...two], ["surprise"]);
     expect(lineOf(f, 0).waits).toBe(true);
     expect(inside(playIn(f, 0, 0))).toEqual([1, 2]);
-    expect(inside(playIn(foeFight(["specimen", ...two, { key: "clerk", fright: 11 }], ["surprise"]), 0, 3))).toEqual([1, 2, 3]);
+    expect(inside(playIn(foeFight(["brass", ...two, { key: "grub", fright: 11 }], ["surprise"]), 0, 3))).toEqual([1, 2, 3]);
     expect(inside(playIn(foeFight([near, { key: "security", in: true }], ["surprise"]), 0, 0))).toEqual([1, 0]);
   });
 });

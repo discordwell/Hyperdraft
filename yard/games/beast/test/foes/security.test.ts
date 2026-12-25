@@ -54,6 +54,19 @@ describe("Red Right Hand", () => {
     expect([handOf(next).length, netOf(next).length, netOf(next)[0]]).toEqual([4, 2, f.hand[4]]);
   });
 
+  // Regression (test/foes/no-lock.test.ts, 2026-12-24): a net kept one more card each turn, so in the end the same four came round for good.
+  it("a full net of four drops the card longest in it onto his discard pile as it takes another", () => {
+    let f = foeFight(["security"], ["duck", "surprise", "surprise", "bump", "put_up_bars"]);
+    for (const n of [2, 3, 4]) {
+      f = asShown(f).after;
+      expect(netOf(f)).toHaveLength(n);
+    }
+    const [first, ...rest] = netOf(f);
+    const next = asShown(f);
+    expect([netOf(next.after).slice(0, 3), netOf(next.after).length, handOf(next.after).length]).toEqual([rest, 4, 4]);
+    expect(read(next.after.s, next.after.game).enc.piles.discard).toContain(first);
+  });
+
   it("his bolt cutters hit and cut nothing", () => {
     const turn = asShown(foeFight([{ key: "security", move: "The Red Hand" }], [], { bars: 9 }));
     expect([turn.lost, cageIn(turn.after.s, turn.after.game).bars]).toEqual([10, 9]);

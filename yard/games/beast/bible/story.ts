@@ -189,22 +189,21 @@ const act1: Scene[] = [
   },
   // Act 1's cold opens: a run sees one. Each is the first fight, on his own block, before there is a plan to choose on.
   { key: "a1-first-catcher", act: 1, day: 1, slot: "cold-open", group: "a1-first", title: "The Runaway", fight: true,
-    opening: host("A prisoner in orange has just run onto my block, and a guard with a net's coming after him."), close: host("They're both shut in, and I've hung the net on the door.") },
+    opening: host("There's a prisoner running down my block, and there's a house on two legs running after him."), close: host("They're both shut in, and the house has put its lights out.") },
   { key: "a1-first-drains", act: 1, day: 1, slot: "cold-open", group: "a1-first", title: "The Drains", fight: true,
-    opening: host("One of the guards is asleep on the floor by the drains, and there's a doctor here with more files than arms."), close: host("The doctor's shut in, two doors down from the guard, who's asleep again.") },
-  { key: "a1-first-wheels", act: 1, day: 1, slot: "cold-open", group: "a1-first", title: "White Coats", fight: true,
-    opening: host("Two doctors in white coats are backing away from me, side by side, and each of them's pushing the other one in front."), close: host("Both doctors are shut in, and they're each telling the other one it was his idea.") },
+    opening: host("Somebody's been dropping coins down the drain, and something's come up after them. The guard who's meant to be watching it has nodded off."), close: host("The lizard's shut in, two doors down from the guard, who's asleep again.") },
+  { key: "a1-first-wheels", act: 1, day: 1, slot: "cold-open", group: "a1-first", title: "One White Coat", fight: true,
+    opening: host("There's a very short doctor outside my cell. His coat goes all the way down to the floor, and there's a paw sticking out of it."), close: host("Both halves of the doctor are shut in, and I've kept the coat.") },
   { key: "a1-first-gorillas", act: 1, day: 1, slot: "cold-open", group: "a1-first", title: "No Hard Feelings", fight: true,
     opening: host("Two stuffed gorillas have built a camp at the end of my block, and they've declared war on me."), close: host("They're both shut in, and I've got two cards that say sorry.") },
   // Row 6, the middle room of the floor, one of three a run (2026-12-23): every path runs through it, along the row of
   // lockers the night shift hid in from the Grey Man.
   ...onRow({ names: { people: ["boss-1"] }, states: ["boss-1.harm"], lines: [host("Every locker in the night shift's row is hanging open and empty.")] }, [
-  middle("a1-mid", 1, "The Night Shift's Lockers", host("A doctor, a soldier with a shield and a prisoner are all trying to get into the same locker."), host("All three are shut in, and nobody has come back for the coats.")),
-  // The plan's guard posts are its first row and its tenth, so these guards hold the boiler room. Two of them (four hit 44
-  // a turn, past Act 1's rooms; T5 r1, F7).
-  middle("a1-barricade", 1, "The Barricade", host("Two guards have barricaded themselves in the boiler room with a prisoner, and every net they've got is pointed at the door."), host("They're all shut in, and one of them wants to keep his helmet on."),
+  middle("a1-mid", 1, "The Night Shift's Lockers", host("There's a desk in with the lockers that wasn't there last night. The man behind it says I only have to sign, and his lizards are going through everybody's coats."), host("They're all shut in, and nobody has come back for the coats.")),
+  // The boiler room, held by two squads of a very small army against one stuffed gorilla.
+  middle("a1-barricade", 1, "The Barricade", host("Somebody's barricaded the boiler room. It comes up to my ankle, and there's a gorilla on this side of it."), host("They're all shut in, and the war's going on in there."),
     { optional: { name: "Leave them an enormous tip", pays: [{ kind: "tip" }] } }),
-  middle("a1-crates", 1, "A Thousand Crates", host("The deep store has a thousand crates, two prisoners who've been told to count them, and something behind the crates that only my camera can see."), host("They're all shut in, and the prisoners had got to six hundred and twelve."),
+  middle("a1-crates", 1, "A Thousand Crates", host("The deep store has a thousand crates, and there's a penguin standing on one of them. There are two more things in here that only my camera can see."), host("They're all shut in, and most of the crates are still crates."),
     { optional: { name: "Count to ten before you start looking", pays: [{ kind: "card" }] } }),
   ]),
   // Row 10, the last guard post below the stair, one of three a run (2026-12-23). Ruth has the Grey Man's page open.
@@ -215,12 +214,9 @@ const act1: Scene[] = [
   // The cell beside the post: the Grey Man's own, empty of him, with the room's things moved in (content/fights.ts
   // `cell_nine`; ask T7-cell-nine-line). Its walls are his old guards' tally of the times they forgot him (A4 r3, LN701),
   // so the drawing's tally marks stand.
-  post("a1-late", 1, "Cell Nine", host("Cell Nine's open, and every wall is covered in tally marks, one for each time somebody forgot him, and two soldiers with shields are standing in front of it. They won't say what's moved in."), host("Everything in Cell Nine is shut in, and it's gone very quiet out there.")),
-  // The Fox Breacher stands on this row since 2026-12-23, in one run of three. It had followed Two Chairs in the pool, and one
-  // run in a hundred and seventy met it. Its way in says what makes it angry (its rule: it rams him at every door that shuts
-  // without it) to someone who met no other chair.
-  post("a1-third-chair", 1, "Knock, Knock", host("Somebody's knocked on the door of the block with a battering ram, and there's a shield in front of him and an officer behind."), host("They're all shut in, and one of them's still knocking.")),
-  post("a1-years", 1, "Click, Click", host("Something at the back of the old wing is clicking. It's as tall as the ceiling, and it's turning its neck one bone at a time."), host("It's folded itself up in its cell, and it's stopped clicking."),
+  post("a1-late", 1, "Cell Nine", host("Cell Nine's open, and every wall is covered in tally marks, one for each time somebody forgot him. A house has moved in, and something red has moved in with it."), host("Everything in Cell Nine is shut in, and it's gone very quiet out there.")),
+  post("a1-third-chair", 1, "Knock, Knock", host("Somebody's knocking at both ends of this block, and it's the same somebody."), host("They're all shut in, and one of them's still knocking.")),
+  post("a1-years", 1, "Click, Click", host("Something at the back of the old wing is clicking. It's as tall as the ceiling, and it's turning its neck one bone at a time. Somebody behind it is crying."), host("It's folded itself up in its cell, and it's stopped clicking."),
     { meets: meet(["dread-3", "player"]),
       lines: [say("dread-3", "I have waited in the dark for ten thousand years."), host("Then a hundred days will fly by!")],
       optional: { name: "Sit in with it for a minute", pays: [{ kind: "heal" }] } }),
@@ -265,12 +261,12 @@ const act1: Scene[] = [
   // 2026-12-17: ask T7-close-true; the verifier's finding 3). A room's lines name what it deals (asks
   // T7-tenant-moth, T7-room-lines, T5-room-story; content/fights.ts `PIECES`).
   find("a1-tenant", 1, 2, "The Tenant",
-    host("This man's been reading the paper in his cell for eleven years. A prisoner's just run in and hidden behind his chair.", { dates: [{ since: "tenant.in", years: 11 }] }),
-    host("The prisoner's in a cage. I've shut his door for him, and he waved."),
+    host("This man's been reading the paper in his cell for eleven years, and he hasn't slept in any of them. There's something behind his chair that only my camera can see.", { dates: [{ since: "tenant.in", years: 11 }] }),
+    host("It's in a cage. I've shut his door for him, and he's fallen asleep."),
     { lines: [host("You're my favourite.")], optional: { name: "Stay for tea", pays: [{ kind: "heal" }] } }),
-  fight("a1-guards", 1, 2, "Two Guards", host("Two guards have come round the corner with nets, and they want me back in my cell."), host("Both guards are shut in, and one of them wants his net back."),
+  fight("a1-guards", 1, 2, "House Arrest", host("A guard's come to arrest a house, and the house won't stand still for it."), host("They're both shut in, and he says that counts."),
     { lines: [host("You first.")], optional: { name: "Keep the nets", pays: [{ kind: "gold" }] } }),
-  fight("a1-moths", 1, 2, "D Block", host("There are three prisoners on my block, and as soon as one of them runs, they all run."), host("All three of them are shut in, sitting down with their hands on their heads."),
+  fight("a1-moths", 1, 2, "D Block", host("There's a prisoner on D Block who hasn't slept for a week. He says there's somebody breathing in there with him, and my camera says there's two."), host("They're all shut in, and he's asleep already."),
     { optional: { name: "Count them twice", pays: [{ kind: "gold" }] } }),
   fight("a1-drain", 1, 2, "Behind the Shields", host("The Foundation has sent soldiers. Two of them are standing behind shields, and there's a prisoner hiding behind them."), host("They're all shut in, and nobody's hiding behind anybody."),
     { optional: { name: "Keep the shields", pays: [{ kind: "card" }] } }),
@@ -278,11 +274,11 @@ const act1: Scene[] = [
   // way out is true whatever he shut in, an empty cage too. Feeding Time shares the second row with the lift: alone there,
   // it was the first Unknown room of 84 runs in a hundred. Room for One More waits for a fuller deck: on that row nearly
   // half the hands won nothing in it.
-  find("a1-feeding", 1, 2, "Feeding Time", host("A guard was feeding three of them, and all four have nodded off. I get one hand, and then the door shuts."), host("Whoever's still asleep can have breakfast.")),
-  find("a1-lift", 1, 2, "The Service Lift", host("The service lift won't move unless whatever's in it pushes, and there's something I want on every floor. A doctor, a prisoner and a guard have dozed off waiting for it. I'll have one go."), host("I'm taking the stairs.")),
-  fight("a1-coat-rack", 1, 2, "The Coat Rack", host("There's one white coat too many on the coat rack, and two prisoners standing in front of it."), host("The doctor's out of the coat rack and into a cell, and he's kept the hanger."),
+  find("a1-feeding", 1, 2, "Feeding Time", host("Somebody was feeding a small bear, a house, a gorilla and something only my camera can see, and all four have nodded off round the bowl. I get one hand, and then the door shuts."), host("Whoever's still asleep can have breakfast.")),
+  find("a1-lift", 1, 2, "The Service Lift", host("The service lift won't move unless whatever's in it pushes, and there's something I want on every floor. A house, a very small army and a stuffed gorilla have dozed off waiting for it. I'll have one go."), host("I'm taking the stairs.")),
+  fight("a1-coat-rack", 1, 3, "The Coat Rack", host("There's one coat too many on the coat rack, and a lizard's going through the pockets of all the others."), host("They're both shut in, and all the coats that are left are coats."),
     { optional: { name: "One hook each", pays: [{ kind: "card" }] } }),
-  fight("a1-laundry", 1, 2, "The Laundry", host("Every dryer in the laundry is still going round, and the prisoners who fill them would like to leave."), host("The dryers are stopping, one by one."),
+  fight("a1-laundry", 1, 2, "The Laundry", host("Two stuffed gorillas have taken a prisoner in the laundry, and they've tied him up with the washing line."), host("They're all shut in, and the dryers are stopping, one by one."),
     { optional: { name: "Go through the pockets", pays: [{ kind: "gold" }] } }),
   // The small fry's rooms (2026-12-24, as asked for: "some fodder SCPs as well"): lesser-known numbers for the first hallways,
   // credited in `strings` as every number is.
@@ -290,27 +286,27 @@ const act1: Scene[] = [
   fight("a1-huts", 1, 2, "New Neighbours", host("Three houses have moved onto my block since this morning. They've all got legs."), host("All three houses are shut in, and somebody's left the lights on.")),
   fight("a1-change", 1, 3, "Loose Change", host("Three lizards have got the snack machine open, and they aren't after the snacks."), host("They're all shut in, and I've counted my change twice.")),
   fight("a1-league", 1, 3, "League Night", host("There's a bowling ball in the staff bowling alley that isn't waiting for anybody to throw it, and four of its pins have come down off the lane."), host("The ball's shut in, and I'm calling that a strike.")),
-  fight("a1-good-time", 1, 3, "Is Now a Good Time?", host("There's a penguin in here asking everybody whether it's a good time, and a doctor and a prisoner who won't tell it what for."), host("Everybody's shut in, and the penguin said thank you.")),
-  fight("a1-chairs", 1, 3, "The Escort", host("Two doctors are being walked out of the block, and the guard walking them has a net."), host("Both doctors are shut in, and so's the guard who was looking after them."),
-    { optional: { name: "Doctors first", pays: [{ kind: "gold" }] } }),
+  fight("a1-good-time", 1, 3, "Is Now a Good Time?", host("There's a penguin in here asking everybody whether it's a good time. The prisoner won't tell it what for, and the balloons are keeping very still."), host("Everybody's shut in, and the penguin said thank you.")),
+  fight("a1-chairs", 1, 3, "The Escort", host("Two little bears are being walked out of the block, and the guard walking them has a net."), host("Both bears are shut in, and so's the guard who was looking after them."),
+    { optional: { name: "Bears first", pays: [{ kind: "gold" }] } }),
   find("a1-prizes", 1, 3, "The Prize Cupboard", host("This cupboard's full of things nobody wanted: forty left shoes, a box of chargers that fit nothing, and a cup for second place. There's nobody else in here, but only my camera can see that that's not true."), host("I'm taking the cup. Somebody down here is going to win it."),
     { optional: { name: "Take the lot", pays: [{ kind: "card" }] } }),
-  find("a1-lost", 1, 3, "Lost Property", host("There's a black statue lying on the lost property, something red that breathes, and a doctor, and they're all asleep. I get one hand, and then the door shuts."), host("Nobody's coming back for the rest tonight.")),
-  fight("a1-showers", 1, 4, "The Showers", host("Every shower in the staff block is running, and an officer with a red light is counting two prisoners through."), host("They're all shut in, he's still counting, and I've turned the taps off."),
+  find("a1-lost", 1, 3, "Lost Property", host("There's a black statue lying on the lost property, something red that breathes, and a lizard on somebody's purse, and they're all asleep. I get one hand, and then the door shuts."), host("Nobody's coming back for the rest tonight.")),
+  fight("a1-showers", 1, 4, "The Showers", host("Every shower in the staff block is running. Somebody's crying in two of them, and the guard says it isn't him."), host("They're all shut in, and I've turned the taps off."),
     { optional: { name: "Wash the night off", pays: [{ kind: "heal" }] } }),
   fight("a1-small-arms", 1, 4, "Small Arms", host("A soldier with a shield's in my way, and somebody very small behind him is shooting at the backs of his knees."), host("The soldier's shut in, and so's everybody in the little cars.")),
   fight("a1-hold-these", 1, 4, "Hold These for Me", host("A guard's been told to look after the balloons until the party's over, and he's holding his net as if it might be."), host("He's shut in, and he's still looking after them.")),
-  find("a1-fire-door", 1, 4, "The Room With No Door", host("This room's got four blank walls, a brand-new fire door standing open in one of them, a prisoner on his way out, and a guard who's come to shut the door."), host("I've shut the fire door. It swung open again behind me."),
+  find("a1-fire-door", 1, 4, "The Room With No Door", host("There's a fire door standing open with a bucket on top of it, and a prisoner who won't go first."), host("I've shut the fire door. It swung open again behind me."),
     { names: { people: ["villain"] },
       lines: [say("keeper", "We kept the Doorman in a room with no door. Last month somebody put in a fire door. Every room has to have one.")],
       optional: { name: "Read the notice on the door", pays: [{ kind: "tip" }] } }),
   find("a1-padded", 1, 4, "The Padded Cell", host("This cell's got felt on the walls, and a black statue in it. I looked away, and it's standing somewhere else."), host("It's got the padded cell. I didn't see it go in."),
     { optional: { name: "Fetch it a blanket", pays: [{ kind: "heal" }] } }),
-  find("a1-more", 1, 4, "Room for One More", host("The isolation room's for one. Somebody's left three in it with the cage open, and there's a doctor asleep on the floor beside something only my camera can see. I've got time for one hand."), host("I'm leaving a note for whoever runs the isolation room.")),
-  // The mirror shows whoever looks what they are most afraid of. Nobody says so: his answer is the joke.
-  find("a1-mirror", 1, 5, "The Mirror", host("There's a mirror at the end of the block, and in it I'm already locked in a cell. A soldier with a shield and a guard with a net have come for a look too."), host("They're both shut in, and I've turned the mirror round to face the wall."),
+  find("a1-more", 1, 4, "Room for One More", host("The isolation room's for one. Somebody's shut a guard in it with a gorilla and a house, and left the cage open, and there are two more asleep on the floor. I've got time for one hand."), host("I'm leaving a note for whoever runs the isolation room.")),
+  // The mirror shows whoever looks what is behind them. His answer is the joke.
+  find("a1-mirror", 1, 5, "The Mirror", host("There's a mirror at the end of the block, and in it there's a black statue right behind me. There's a soldier with a shield here too, and he hasn't seen it either."), host("They're both shut in, and I've turned the mirror round to face the wall."),
     { lines: [host("Can I have that one?")], optional: { name: "Have a proper look first", pays: [{ kind: "tip" }] } }),
-  find("a1-wish", 1, 5, "One Wish", host("There's a man at a desk in this cell who can give me anything I want, and a soldier with a shield who doesn't want me to ask."), host("He has to give me what I wished for. He's back in a cell, and the desk stays out."),
+  fight("a1-wish", 1, 5, "One Wish", host("There's a man at a desk in this cell who can give me anything I want, and a soldier with a shield who doesn't want me to ask."), host("He has to give me what I wished for. He's back in a cell, and the desk stays out."),
     { meets: meet(["dread-1", "player"]),
       lines: [say("dread-1", "Name your wish, and I go free."), host("I wish you were back in your cell.")],
       optional: { name: "Ask for a second wish", pays: [{ kind: "card" }] } }),
@@ -319,6 +315,10 @@ const act1: Scene[] = [
       lines: [say("dread-2", "If I can't see him, he isn't there."), host("I'm right here!")] }),
   elite("a1-monitor", 1, 6, "The Hall Monitor", host("Something in a guard's cap is walking the block, shutting doors on anyone it finds."), host("It's gone into a cell and shut the door itself."),
     { lines: [host("Hey. That's my job.")] }),
+  // Three rooms no map deals (2026-12-24), where the wiki's examples are played (content/act1, kind `probe`).
+  fight("a1-one-prisoner", 1, 2, "One Prisoner", host("There's a prisoner on my block, and he hasn't seen me yet."), host("He's shut in.")),
+  fight("a1-three-prisoners", 1, 2, "Three Prisoners", host("There are three prisoners on my block, and as soon as one of them runs, they all run."), host("All three of them are shut in, sitting down with their hands on their heads.")),
+  fight("a1-two-guards", 1, 2, "Two Guards", host("Two guards have come round the corner with nets, and they want me back in my cell."), host("Both guards are shut in, and one of them wants his net back.")),
   // A4 r3: a plain fight now; the Hard rooms are famous SCPs (LN703).
   fight("a1-pair", 1, 7, "Side by Side", host("Two cells next to each other, both open, and the same thing's standing outside both of them."), host("They're both shut in, and they seem happier.")),
   // The Hard rooms (A4 r3, the act-one author, 2026-12-21; LN703, the owner: "The elites really should be famous/popular
@@ -350,11 +350,11 @@ const act1: Scene[] = [
 const act2: Scene[] = [
   // Act 2's cold opens: a run sees one.
   { key: "a2-first-nets", act: 2, day: 1, slot: "cold-open", group: "a2-first", title: "Nets", fight: true,
-    opening: host("There are men in black with net guns at the top of the stairs, and nothing on their uniforms at all."),
+    opening: host("There's a man in black at the top of the stairs with a net, and there's a gull in it."),
     close: host("They're going down the stairs in cages, and I've got all my cards back.") },
   { key: "a2-first-rats", act: 2, day: 1, slot: "cold-open", group: "a2-first", title: "Have We Met?", fight: true,
-    opening: host("Two men with bottles on their backs have come to arrest me, and one of them's just asked me who I am."),
-    close: host("They're both shut in, and I've introduced myself again.") },
+    opening: host("Somebody very small has just introduced himself to me for the third time. He's declared war on a brass cat, and it hasn't noticed."),
+    close: host("They're all shut in, and he's just introduced himself again.") },
   // Row 6, the hall outside the shelters, one of three rooms a run (2026-12-23). The Site's rule takes Ruth, because O5
   // has watched her on his camera, and the cell is the Beast's own. She is held from here to the act's close, which shows:
   // her place behind him is empty, the Rest room's page has her in her cell, and `a2-close` opens it.
@@ -371,32 +371,30 @@ const act2: Scene[] = [
       host("It's next to mine. She's pushed the book out through the bars to me."),
     ],
   }, [
-  middle("a2-mid", 2, "Held", host("A man with a red arm and a man with a white glove have come to take Ruth away."), host("They came to put somebody in a cell, and now they're both in one.")),
-  // The close holds whether or not the step gave the thing its hundredth day.
-  middle("a2-white-room", 2, "The White Room", host("The sign on this door says the White Room. There's a man in here who's counted ninety-nine days, and he's waiting for one more. Somebody with a rifle has come to ask how long it's going to be."), host("I've shut the door for both of them."),
-    { lines: [host("One more day. I can do one more day.")], optional: { name: "Give it its hundredth day", pays: [{ kind: "gold" }] } }),
-  middle("a2-quiet", 2, "The Quiet Room", host("The sign on this lab door asks for silence. Whatever's in there eats every sound it hears, and nothing on this corridor has made one in years. Two men in yellow suits are hiding behind it."), host("It's at the back of its cell with every hand it's got over its ears."),
+  middle("a2-mid", 2, "Held", host("A man in black with a net and a soldier with a battering ram have come to take Ruth away."), host("They came to put somebody in a cell, and now they're both in one.")),
+  middle("a2-white-room", 2, "The White Room", host("The sign on this door says the White Room. It isn't any more, and somebody's in there reading out what that's going to cost."), host("I've shut the door for both of them."),
+    { lines: [host("Send me the bill.")], optional: { name: "Get it off the walls", pays: [{ kind: "gold" }] } }),
+  middle("a2-quiet", 2, "The Quiet Room", host("The sign on this lab door asks for silence. Whatever's in there eats every sound it hears. There are two heaps of balloons in there with it, and they've got a lot to say."), host("It's at the back of its cell with every hand it's got over its ears."),
     { lines: [host("Hello, everybody!", { when: "as loud as he can" })], optional: { name: "Sit in the quiet for a minute", pays: [{ kind: "heal" }] } }),
   ]),
-  // Row 10, the last guard post, by the control room's door, one of three rooms a run (2026-12-23).
+  // Row 10, the last guard post, by the control room's door, one of four rooms a run (2026-12-24).
   ...onRow({
     names: { people: ["boss-2", "runner", "villain"] }, states: ["boss-2.tie", "boss-2.opens", "fear.runs"],
     lines: [say("runner", "Don't let him near me.", { when: "from behind the control room's glass" })],
     after: [host("She's put her hand on the panel, and the front gate's light just went green. The big one's already gone up the lift shaft.", { when: "after the fight, at the control room's glass" })],
   }, [
-  // Through the glass every monitor shows him. The guards put the biggest thing in the Site behind them, to keep it from him.
-  // 2026-12-19, A4 r1 (act two): "Her guards" (was "The last guards"): O5 has one more at her lift. 2026-12-22: two of
-  // them stand there, so "three deep" went.
-  post("a2-late", 2, "The Control Room", host("Two of her men in black are outside the control room, and the big one from the bottom is hiding behind them."), host("They're both shut in, and there's nobody left on the door."),
+  // Through the glass every monitor shows him. Her guard has put the biggest thing in the Site behind him, to keep it from the Beast.
+  post("a2-late", 2, "The Control Room", host("There's one man in black at the control room door, and every monitor in there shows him with two cats."), host("They're all shut in, and there's nobody left on the door."),
     { meets: meet(["sentry", "player"]),
-      lines: [say("sentry", "Get behind us!")],
+      lines: [say("sentry", "Get behind me!")],
       // LN198, the lead-up, drawn and never spoken of: in Act 2 it sits in one corner of his picture, larger each day.
       drawn: [{ what: "a smudge in one corner of his picture", hint: { cover: "a dirty lens" } }] }),
-  post("a2-desk", 2, "Her Desk", host("There's a desk in the corner of the typing pool with six years of notes about me pinned over it, all in Ruth's writing. I'm on its monitor right now, two men with loudspeakers are playing everything I say back to it, and there's a rifle between them.", { dates: [{ since: "keeper.came", years: 6 }] }), host("I've put everything back where it was."),
+  post("a2-desk", 2, "Her Desk", host("Two of me are at Ruth's desk, reading out what she wrote about me, and there's a hawk on the lamp that says it all again."), host("I've put everything back where it was."),
     { names: { people: ["keeper"], objects: ["obj.camera"] }, optional: { name: "Read what she wrote about you", pays: [{ kind: "card" }] } }),
   // 5.3: the one thing in this act his cheer does not undo. Nothing is left in the cage.
-  post("a2-burned", 2, "Burned Open", host("A cage I filled an hour ago has been burned open, and there's nothing left in it. There's a man in a mask about, and two men in yellow suits are running from him."), host("They're in the cage next to it."),
+  post("a2-burned", 2, "Off Its Hinges", host("A cage I filled an hour ago has lost its door, and something long's just gone round the corner with it."), host("They're all in the cage next to it."),
     { lines: [host("That one was mine.")] }),
+  post("a2-lab-last", 2, "Heart to Heart", host("There's something with a very nice voice up in the vents of Lab Four, and it hasn't stopped talking."), host("It's in a cell, and it's still talking.")),
   ]),
   {
     key: "a2-boss", act: 2, day: 12, slot: "boss", title: O5, fight: true,
@@ -442,30 +440,26 @@ const act2: Scene[] = [
 
   // Act 2's pool. No piece gives Ruth a line: she is held from the midpoint on, and a pool piece can stand on
   // any row past its own.
-  fight("a2-typing", 2, 2, "Surround Sound", host("There are three men in here with loudspeakers on their chests, and they've got everything I say on tape."), host("They're all shut in, and I've found the button that turns them down."),
-    { optional: { name: "Read the page", pays: [{ kind: "tip" }] } }),
-  fight("a2-lunch", 2, 2, "Lunch Break", host("A gull's got into the staff canteen and it's had everybody's sandwiches, and a man with a rifle is on his lunch break."), host("The gull's in a cell, with every gull that came out of it.")),
-  find("a2-filing", 2, 2, "The Filing Room", host("There are two men with rifles in with the files, and neither of them will tell me what he's about to do."), host("They're both shut in, and I've filed the rifles under R."),
+  fight("a2-typing", 2, 2, "Surround Sound", host("There's a hawk on the loudspeaker in the typing pool, and everything I say comes back out of it. The balloons don't like it either."), host("They're all shut in, and nobody's said anything back."),
+    { optional: { name: "Do it in one take", pays: [{ kind: "tip" }] } }),
+  fight("a2-lunch", 2, 2, "Lunch Break", host("A gull's got into the staff canteen and it's had everybody's sandwiches, and something very big and pink is reading it the rules."), host("The gull's in a cell, with every gull that came out of it.")),
+  find("a2-filing", 2, 2, "The Filing Room", host("There's a doctor in with the files writing everything down, and as soon as he's written it, it's gone again."), host("They're both shut in, and every file in here's gone white."),
     { names: { objects: ["obj.hook"] }, lines: [host("Alphabetical. I love it.")], optional: { name: "Shut every drawer", pays: [{ kind: "gold" }] } }),
-  find("a2-canteen", 2, 2, "The Canteen", host("Somebody in a yellow suit is having a bad dream in the lunch queue. A man with a rifle, one with a bottle and one who's been here for years are asleep behind him. I get one hand, and then the door shuts."), host("Whoever's still asleep can have the pudding.")),
-  find("a2-lift", 2, 2, "The Goods Lift", host("The goods lift says it's out of order, but it still goes up if enough of them push. A man with a bottle on his back, one in black and one in white are asleep in front of its doors. One go."), host("I've put the sign back. It says Out of Order.")),
-  find("a2-copies", 2, 2, "Two of Everything", host("Somebody's left the photocopier on, and there's a copy of me asleep next to it. Whatever I do last in here, I get two of. A man with a loudspeaker and one in a yellow suit were ahead of me in the queue."), host("It's out of paper.")),
-  fight("a2-meeting", 2, 2, "The Meeting", host("There's a meeting in here that's been going since the doors opened, and Dr. Gears says we'll take one thing at a time."), host("The meeting's over."),
+  find("a2-canteen", 2, 2, "The Canteen", host("There's a queue for lunch, and everybody in it's asleep: a brass cat, a gull, a very small robot, and something at the back that thinks I can't see it. I get one hand, and then the door shuts."), host("Whoever's still asleep can have the pudding.")),
+  find("a2-lift", 2, 2, "The Goods Lift", host("The goods lift says it's out of order, but it still goes up if enough of them push. A small robot, a big stain and something that's read every word of the notice are asleep in front of its doors. One go."), host("I've put the sign back. It says Out of Order.")),
+  find("a2-copies", 2, 2, "Two of Everything", host("Somebody's left the photocopier on, and there's a copy of me asleep next to it. Whatever I do last in here, I get two of. A brass cat and a gull were ahead of me in the queue."), host("It's out of paper.")),
+  fight("a2-meeting", 2, 3, "The Meeting", host("There's a meeting in here that's been going since the doors opened. The doctor's taking the minutes, and he hasn't put down what's standing behind him."), host("The meeting's over."),
     { lines: [host("Any other business? No? Great!")], optional: { name: "Take the minutes", pays: [{ kind: "tip" }] } }),
-  fight("a2-overtime", 2, 3, "Overtime", host("Somebody's working late in here: one man with a rifle, and one with a bottle on his back who can't remember what they're working on."), host("They've each got a cell, and one of them's asked me what it's for."),
+  fight("a2-overtime", 2, 3, "Overtime", host("There's a doctor working late in here. He's writing down the name of a very small robot, and he's on his eleventh."), host("They're all shut in, and the doctor's asked me how to spell the last one."),
     { optional: { name: "Give every one of them a prize", pays: [{ kind: "card" }] } }),
-  fight("a2-casual", 2, 3, "Casual Friday", host("There are two men in suits in here with one of the men with loudspeakers. On my camera they're a lot shorter than that, and they've got tails."), host("They're all shut in, and one of the suits is asleep on the radiator.")),
-  // The close says "every one I found", so its follow-up can find one more.
-  fight("a2-lab", 2, 3, "Lab Four", host("There are four men in yellow suits in Lab Four, and they're all holding up two fingers."), host("They're all shut in, and they're checking the seals on the door."),
+  fight("a2-casual", 2, 3, "Casual Friday", host("There are two men in suits in here, and neither of them can take his eyes off the hawk. On my camera they're a lot shorter than that, and they've got tails."), host("They're all shut in, and one of the suits is asleep on the radiator.")),
+  fight("a2-lab", 2, 3, "Lab Four", host("There are four brass cats in Lab Four, and they weren't in here a minute ago."), host("They're all shut in, and I haven't seen one of them move."),
     { optional: { name: "Give each of them a nicer cell than the lab did", pays: [{ kind: "card" }] } }),
-  { ...fight("a2-lab-last", 2, 5, "Heart to Heart", host("There's something with a very nice voice up in the vents of Lab Four, and it hasn't stopped talking."), host("It's in a cell, and it's still talking.")), slot: "follow-up", follows: "a2-lab" },
-  // 2026-12-19, A4 r1 (act two): the way in names the typewriters its fight deals (an Unknown room deals a fight).
-  find("a2-post", 2, 3, "The Post Room", host("A man with a rifle's gone to sleep on the parcels, and so have two more who came to collect theirs. I get one hand, and then the door shuts."), host("Everything else can go back to whoever sent it.")),
+  find("a2-post", 2, 3, "The Post Room", host("A gull's gone to sleep on the parcels, and so have two more who came to collect theirs. One of them's behind a very small box. I get one hand, and then the door shuts."), host("Everything else can go back to whoever sent it.")),
   // LN198, the lead-up, for the runs that pass its door: the division that visits the room by the gatehouse every
   // six weeks (the wiki's entry). One desk is left. The cover is an out-of-the-way office on a floor of them.
-  // 2026-12-19, A4 r1 (act two): the way in names the clerk its fight deals.
   find("a2-department", 2, 4, "No Such Department",
-    host("The sign on this door says Antimemetics Division. There's one man with a rifle in here, and like everyone else on this floor, he's never heard of it. Whatever's growing on the walls has.", { hint: { cover: "an out-of-the-way office on a floor of them" } }),
+    host("The sign on this door says Antimemetics Division. There's one doctor in here, and he says there's no such department. Whatever's growing on the walls has heard of it.", { hint: { cover: "an out-of-the-way office on a floor of them" } }),
     host("There's one desk, one coat on the hook, and a calendar with every sixth week ringed. I've shut the door."),
     { optional: { name: "See what's ringed for tonight", pays: [{ kind: "tip" }] } }),
   // 2026-12-21, LN703 and LN729, the owner: "The elites really should be famous/popular SCPs! Why am I fighting some
@@ -520,9 +514,9 @@ const act3: Scene[] = [
   },
   // Act 3's cold opens: a run sees one.
   { key: "a3-first-dogs", act: 3, day: 1, slot: "cold-open", group: "a3-first", title: "Loose Dogs", fight: true,
-    opening: host("Three dogs in armour are loose in the yard, and every one of them has got its muzzle off."), close: host("All three of them are in cages, and one of them is wagging.") },
+    opening: host("Three of the Site's dogs are loose in the yard. Somebody threw a stick."), close: host("All three of them are in cages, and one of them is wagging.") },
   { key: "a3-first-dock", act: 3, day: 1, slot: "cold-open", group: "a3-first", title: "The Loading Dock", fight: true,
-    opening: host("There are men in tunnel suits coming in under the loading dock's shutters, on their stomachs."), close: host("The shutters are down again, and I've parked a truck against them.") },
+    opening: host("There are three doors standing on the loading dock with nothing behind them. One of them's just knocked."), close: host("They're all shut in, and every one of them is knocking to be let out.") },
   // Row 6, the middle of the yard, one of three rooms a run (2026-12-23). He stands outside the gate for once, and this is
   // what he does there (LN8).
   ...onRow({
@@ -531,12 +525,12 @@ const act3: Scene[] = [
     after: [host("Nobody leaves early.", { when: "after the fight, looking down the road to the town" })],
   }, [
   // The fight is on the road: the street lights go out in a row, and in each dark window there is the same enormous eye.
-  middle("a3-mid", 3, "First One Out", host("The big one from the bottom just got through the gate, and the Doorman's waving it off down the road."), host("It's in a cage with a view of the gate."),
+  middle("a3-mid", 3, "First One Out", host("The big one from the bottom's lying across the road, and there's somebody behind it leaning on his horn."), host("It's in a cage with a view of the gate."),
     { lines: [host("I brought the one with the high ceiling.")] }),
-  middle("a3-pole", 3, "The Flagpole", host("There's a man with a very black sword leaning on the flagpole, and he says he's bored."), host("He's in a cage. He says it's the most fun he's had in years."),
+  middle("a3-pole", 3, "The Flagpole", host("There's a soldier with a shield by the flagpole, and he's shaking. The man behind him has a very black sword and all night."), host("He's in a cage. He says it's the most fun he's had in years."),
     { meets: meet(["dread-6", "player"]),
       lines: [host("Do you want to be in my video?"), say("dread-6", "Is that all? Do it again.")] }),
-  middle("a3-watchtower", 3, "The Old Watchtower", host("There's an old watchtower by the fence, with its searchlight dark."), host("From up here I can see the whole yard, and everything heading for the gate."),
+  middle("a3-watchtower", 3, "The Old Watchtower", host("There's a fishing boat halfway up the old watchtower. It's got legs, and it's looking for something bigger."), host("From up here I can see the whole yard, and everything heading for the gate."),
     { optional: { name: "Turn the searchlight on", pays: [{ kind: "tip" }] } }),
   ]),
   // Row 10, the last stretch below the gate, one of three rooms a run (2026-12-23). The page Ruth reads is pinned by the gate.
@@ -550,10 +544,10 @@ const act3: Scene[] = [
     ],
   }, [
   // The plan of the yard draws the queue: one mark for each hard room the run left behind.
-  post("a3-late", 3, "The Queue", host("Everything left in the yard has lined up at the gate, and the Doorman's letting it out one at a time."), host("The front of the queue is in cages, and the rest have gone very quiet.")),
-  post("a3-gatehouse", 3, "The Gatehouse", host("The biggest man I've ever seen is holding the gatehouse with a dog, and he's been told I'm the worst thing in the yard."), host("They're all in cages. From there they can see who's holding the gate."),
+  post("a3-late", 3, "The Queue", host("Everything left in the yard has got into a queue for the gate. The statue at the front of it's having a look at my bars."), host("The front of the queue is in cages, and the rest have gone very quiet.")),
+  post("a3-gatehouse", 3, "The Gatehouse", host("They sent a soldier with a shield after me, and then one with a ram. The man who sent them's in the gatehouse with both of them."), host("They're all in cages. From there they can see who's holding the gate."),
     { optional: { name: "Drink their tea while it's hot", pays: [{ kind: "heal" }] } }),
-  post("a3-extra-dog", 3, "The Extra Dog", host("The Foundation has never had a dog this size. It's sitting in front of the gate with its eyes on fire, waiting for me."), host("It's walked into a kennel of its own and lain down.")),
+  post("a3-extra-dog", 3, "The Extra Dog", host("There's one dog too many out here. It's black, its eyes are on fire, and the big one keeps bringing it a tree."), host("It's walked into a kennel of its own and lain down.")),
   ]),
   {
     // A4 r3, the act-three author (2026-12-21, LN696, LN697): the gate's fight is the Doorman's, in two forms, and then,
@@ -607,17 +601,17 @@ const act3: Scene[] = [
   fight("a3-fence", 3, 2, "Over the Fence", host("Two very tall men in yellow shirts have stepped over the fence like it's a garden wall, and they want to know if they can help me."), host("There's nothing tall left on the fence."),
     { optional: { name: "Close the gap", pays: [{ kind: "card" }] } }),
   fight("a3-parts", 3, 2, "Spare Parts", host("Something's been at the helicopter on the pad. There's half of it left, and the other half's flying round the lamp with an eye in it."), host("They're all shut in, and I've got some screws left over.")),
-  find("a3-bowls", 3, 2, "Four Bowls", host("There's a dog asleep behind the kennels, and three more things that came for its dinner. I get one hand, and then the door shuts."), host("I've left the bowls where they were.")),
-  find("a3-kept", 3, 2, "Left at the Gate", host("Three things are asleep on what the gate took off people. I get one hand, and then the door shuts."), host("They can have the rest back when they ask nicely.")),
-  fight("a3-floodlights", 3, 3, "The Floodlights", host("There are men with angle grinders under the floodlights, and they're looking at my cage."), host("They're all shut in, and I've unplugged the grinders."),
+  find("a3-bowls", 3, 2, "Four Bowls", host("There's a dog as big as a van asleep behind the kennels, and three more things that came for its dinner. I get one hand, and then the door shuts."), host("I've left the bowls where they were.")),
+  find("a3-kept", 3, 2, "Left at the Gate", host("Two things are asleep on what the gate took off people, and there's a truck parked across the rest of it with its radio on low. I get one hand, and then the door shuts."), host("They can have the rest back when they ask nicely.")),
+  fight("a3-floodlights", 3, 3, "The Floodlights", host("They've put the floodlights on to look for me, and two of them aren't floodlights. They're idling."), host("They're all shut in, and I've got a truck now."),
     { optional: { name: "Leave one light on for them", pays: [{ kind: "heal" }] } }),
-  fight("a3-assembly", 3, 3, "Some Assembly Required", host("A soldier with a baton's knocking down whatever I put up, and there are two things over his head that take what's left."), host("They're all shut in, and nobody's touched the bars since.")),
-  fight("a3-kennels", 3, 3, "The Kennels", host("The dogs are out, every one of them in armour, and they've all just turned to look at me."), host("I've counted them all back in, and I've kept the muzzles."),
+  fight("a3-assembly", 3, 3, "Some Assembly Required", host("Somebody's put a statue up in the motor pool, and it's just looked at my cage."), host("They're all shut in, and nobody's touched the bars since.")),
+  fight("a3-kennels", 3, 3, "The Kennels", host("There's a soldier in the kennels with a battering ram, and two dogs the size of vans who'd like him to throw it."), host("I've counted them all back in, and I've kept the ram."),
     { optional: { name: "Read the kennel chart", pays: [{ kind: "tip" }] } }),
   // 2026-12-22: from the third row, where Left at the Gate was: a kind of room he has not met comes first, and on the second
   // row that made the van Act 3's first Unknown room in half the runs.
-  find("a3-more", 3, 3, "The Last Van", host("There's a cage on the back of the last van, with three of them in it and nobody driving. A man in a tunnel suit and a medic have fallen asleep waiting for it to leave. One hand, and then I'm shutting the back."), host("That van's not going anywhere.")),
-  fight("a3-storm-drains", 3, 4, "The Storm Drains", host("Out by the motor pool, there's a rescue team coming up out of a storm drain as wide as a car."), host("They're all shut in, and somebody else can rescue them."),
+  find("a3-more", 3, 3, "The Last Van", host("There's a cage on the back of the last van. Somebody's shut a soldier in it with a dog and a door, and there's nobody driving. Another door and an alligator have fallen asleep waiting for it to leave. One hand, and then I'm shutting the back."), host("That van's not going anywhere.")),
+  fight("a3-storm-drains", 3, 3, "The Storm Drains", host("There's a puddle by the motor pool about as deep as a plate, and three alligators have come out of it."), host("They're all shut in, and I've hung the telephone up."),
     { optional: { name: "Feel down the drain", pays: [{ kind: "gold" }] } }),
   // A4 r3, the act-three author (2026-12-21, LN703, LN716, LN738): Act 3's Hard rooms are famous SCPs, each with its
   // known trait as its rule: one before the middle (LN729, LN730) and two after it, on day 7 as Acts 1 and 2 have theirs
@@ -625,9 +619,9 @@ const act3: Scene[] = [
   elite("a3-machine-room", 3, 4, "The Machine Room", host("There's a computer in the machine room older than the gatehouse, and it can only remember three things."), host("It's put a big X on its screen and won't talk to me. That means it's in the cage.")),
   // A4, the act-three author (2026-12-19; ask G2-act3-unknown): the radio comes on as the yard's noise starts, on row 2,
   // so the plan's Unknown rooms, which stand from row 2, have a room of Act 3 from there (was row 5).
-  find("a3-radio", 3, 2, "The Radio Room", host("The gatehouse radio's on, and somebody in the town keeps asking what all the noise is."), host("I've switched the radio off."),
+  find("a3-radio", 3, 2, "The Radio Room", host("An officer with a fox on his arm's telling the radio where I am, and somebody's knocking."), host("I've switched the radio off."),
     { optional: { name: "Tell the town it's a storage company having a busy night", pays: [{ kind: "tip" }] } }),
-  elite("a3-mask", 3, 7, "The Mask", host("There's a white mask on the guardroom floor, smiling and crying at once, and the guards keep picking it up."), host("The mask's in a cage, face down. Nobody's picking it up again."),
+  elite("a3-mask", 3, 7, "The Mask", host("There's a white mask on the guardroom floor, smiling and crying at once, and somebody very tall without a face has just picked it up."), host("The mask's in a cage, face down. Nobody's picking it up again."),
     { meets: meet(["dread-5", "player"]),
       lines: [host("Put that down. It isn't your face."), say("dread-5", "It could be yours.")] }),
   // 5.3: the one thing in this act his cheer does not undo. The guards in the tank room are not saved.
@@ -733,27 +727,62 @@ export const story: Bible = {
     { path: "credits/entries/scp-966", text: "\"SCP-966\" (\"Sleep Killer\") by Enma Ai, from the SCP Wiki, page scp-966, licensed under CC BY-SA 3.0. Fights of Act 1 are based on it.", story: false },
     { path: "credits/entries/scp-650", text: "\"SCP-650\" (\"Startling Statue\") by Dr Talson, from the SCP Wiki, page scp-650, licensed under CC BY-SA 3.0. Fights of Act 1 are based on it.", story: false },
     { path: "credits/entries/scp-610", text: "\"SCP-610\" (\"The Flesh that Hates\") by NekoChris, from the SCP Wiki, page scp-610, licensed under CC BY-SA 3.0. Fights of Acts 1 and 2 are based on it.", story: false },
-    { path: "credits/entries/scp-738", text: "\"SCP-738\" (\"The Devil's Deal\") by Le Blue Dude, from the SCP Wiki, page scp-738, licensed under CC BY-SA 3.0. A fight of Act 1 is based on it.", story: false },
-    { path: "credits/entries/scp-303", text: "\"SCP-303\" (\"The Doorman\") by AJAlkaline, from the SCP Wiki, page scp-303, licensed under CC BY-SA 3.0. A fight of Act 1 is based on it.", story: false },
-    { path: "credits/entries/scp-4975", text: "\"SCP-4975\" (\"Time's Up\") by Scented_Shadow, from the SCP Wiki, page scp-4975, licensed under CC BY-SA 3.0. Fights of Acts 1 and 3 are based on it.", story: false },
+    { path: "credits/entries/scp-738", text: "\"SCP-738\" (\"The Devil's Deal\") by Le Blue Dude, from the SCP Wiki, page scp-738, licensed under CC BY-SA 3.0. Fights of Act 1 are based on it.", story: false },
+    { path: "credits/entries/scp-303", text: "\"SCP-303\" (\"The Doorman\") by AJAlkaline, from the SCP Wiki, page scp-303, licensed under CC BY-SA 3.0. Fights of Act 1 are based on it.", story: false },
+    { path: "credits/entries/scp-4975", text: "\"SCP-4975\" (\"Time's Up\") by Scented_Shadow, from the SCP Wiki, page scp-4975, licensed under CC BY-SA 3.0. A fight of Act 1 is based on it.", story: false },
     { path: "credits/entries/scp-058", text: "\"SCP-058\" (\"Heart of Darkness\") by Unknown author, from the SCP Wiki, page scp-058, licensed under CC BY-SA 3.0. A fight of Act 2 is based on it, and its line there is the entry's own.", story: false },
     { path: "credits/entries/scp-2521", text: "\"●●|●●●●●|●●|●\" by LurkD, from the SCP Wiki, page scp-2521, licensed under CC BY-SA 3.0. A fight of Act 2 is based on it.", story: false },
     { path: "credits/entries/scp-3008", text: "\"SCP-3008\" (\"A Perfectly Normal, Regular Old IKEA\") by Mortos, from the SCP Wiki, page scp-3008, licensed under CC BY-SA 3.0. Fights of Act 3 are based on it, and its line there is the entry's own.", story: false },
     { path: "credits/entries/scp-023", text: "\"SCP-023\" (\"Black Shuck\") by Pig_catapult, from the SCP Wiki, page scp-023, licensed under CC BY-SA 3.0. A fight of Act 3 is based on it.", story: false },
     { path: "credits/entries/scp-076", text: "\"SCP-076\" (\"Able\") by Kain Pathos Crow, rewritten by DrClef, from the SCP Wiki, page scp-076, licensed under CC BY-SA 3.0. A fight of Act 3 is based on it.", story: false },
-    { path: "credits/entries/scp-2662", text: "\"SCP-2662\" (\"cthulhu f'UCK OFF!\") by SoullessSingularity, from the SCP Wiki, page scp-2662, licensed under CC BY-SA 3.0. Fights of Act 3 are based on it.", story: false },
+    { path: "credits/entries/scp-2662", text: "\"SCP-2662\" (\"cthulhu f'UCK OFF!\") by SoullessSingularity, from the SCP Wiki, page scp-2662, licensed under CC BY-SA 3.0. A fight of Act 3 is based on it.", story: false },
     // 2026-12-24: the small fry of the first hallways. Titles as the wiki's own list has them; the page of SCP-6409 names no
     // authors, and the wiki's list of authors names these two.
-    { path: "credits/entries/scp-4743", text: "\"SCP-4743\" (\"A Proud Product of Vandelay Industries\") by DrChandra, from the SCP Wiki, page scp-4743, licensed under CC BY-SA 3.0. Fights of Act 1 are based on it.", story: false },
-    { path: "credits/entries/scp-3168", text: "\"SCP-3168\" (\"House Chickens\") by Voct, from the SCP Wiki, page scp-3168, licensed under CC BY-SA 3.0. A fight of Act 1 is based on it.", story: false },
-    { path: "credits/entries/scp-3092", text: "\"SCP-3092\" (\"Gorilla Warfare\") by HunkyChunky, from the SCP Wiki, page scp-3092, licensed under CC BY-SA 3.0. A fight of Act 1 is based on it.", story: false },
+    { path: "credits/entries/scp-4743", text: "\"SCP-4743\" (\"A Proud Product of Vandelay Industries\") by DrChandra, from the SCP Wiki, page scp-4743, licensed under CC BY-SA 3.0. Fights of Acts 1 and 2 are based on it.", story: false },
+    { path: "credits/entries/scp-3168", text: "\"SCP-3168\" (\"House Chickens\") by Voct, from the SCP Wiki, page scp-3168, licensed under CC BY-SA 3.0. Fights of Act 1 are based on it.", story: false },
+    { path: "credits/entries/scp-3092", text: "\"SCP-3092\" (\"Gorilla Warfare\") by HunkyChunky, from the SCP Wiki, page scp-3092, licensed under CC BY-SA 3.0. Fights of Act 1 are based on it.", story: false },
     { path: "credits/entries/scp-6409", text: "\"SCP-6409\" (\"Sovereign Reign, Memory Lane\") by Boogey_Man23 and Nickthebrick1, from the SCP Wiki, page scp-6409, licensed under CC BY-SA 3.0. A fight of Act 1 is based on it.", story: false },
-    { path: "credits/entries/scp-1779", text: "\"SCP-1779\" (\"Dime Consumers\") by Dexanote, from the SCP Wiki, page scp-1779, licensed under CC BY-SA 3.0. A fight of Act 1 is based on it.", story: false },
-    { path: "credits/entries/scp-7598", text: "\"SCP-7598\" (\"Splodey the Penguin\") by daveyoufool, from the SCP Wiki, page scp-7598, licensed under CC BY-SA 3.0. A fight of Act 1 is based on it.", story: false },
-    { path: "credits/entries/scp-3198", text: "\"SCP-3198\" (\"Miniature Task Force\") by ChrisAKAPiefish, from the SCP Wiki, page scp-3198, licensed under CC BY-SA 3.0. A fight of Act 1 is based on it.", story: false },
-    { path: "credits/entries/scp-3586", text: "\"SCP-3586\" (\"Gourmet Gull\") by IAmTheOoga, from the SCP Wiki, page scp-3586, licensed under CC BY-SA 3.0. A fight of Act 2 is based on it.", story: false },
-    { path: "credits/entries/scp-4723", text: "\"SCP-4723\" (\"Reservoir Cats\") by JackalRelated, from the SCP Wiki, page scp-4723, licensed under CC BY-SA 3.0. A fight of Act 2 is based on it.", story: false },
+    { path: "credits/entries/scp-1779", text: "\"SCP-1779\" (\"Dime Consumers\") by Dexanote, from the SCP Wiki, page scp-1779, licensed under CC BY-SA 3.0. Fights of Act 1 are based on it.", story: false },
+    { path: "credits/entries/scp-7598", text: "\"SCP-7598\" (\"Splodey the Penguin\") by daveyoufool, from the SCP Wiki, page scp-7598, licensed under CC BY-SA 3.0. Fights of Act 1 are based on it.", story: false },
+    { path: "credits/entries/scp-3198", text: "\"SCP-3198\" (\"Miniature Task Force\") by ChrisAKAPiefish, from the SCP Wiki, page scp-3198, licensed under CC BY-SA 3.0. Fights of Act 1 are based on it.", story: false },
+    { path: "credits/entries/scp-3586", text: "\"SCP-3586\" (\"Gourmet Gull\") by IAmTheOoga, from the SCP Wiki, page scp-3586, licensed under CC BY-SA 3.0. Fights of Act 2 are based on it.", story: false },
+    { path: "credits/entries/scp-4723", text: "\"SCP-4723\" (\"Reservoir Cats\") by JackalRelated, from the SCP Wiki, page scp-4723, licensed under CC BY-SA 3.0. Fights of Act 2 are based on it.", story: false },
     { path: "credits/entries/scp-1661", text: "\"SCP-1661\" (\"Gremlins\") by Adam Henderson, rewritten by S D Locke, from the SCP Wiki, page scp-1661, licensed under CC BY-SA 3.0. Fights of Act 3 are based on it.", story: false },
+    // 2026-12-24: fourteen more, for more of the wiki in the rooms. Titles as the wiki's own list has them; the page of SCP-1568 names
+    // no author, and the wiki's list of authors names this one.
+    { path: "credits/entries/scp-9192", text: "\"SCP-9192\" (\"A Squonk Hunt\") by UnstableStrafe, from the SCP Wiki, page scp-9192, licensed under CC BY-SA 3.0. Fights of Act 1 are based on it.", story: false },
+    { path: "credits/entries/scp-1370", text: "\"SCP-1370\" (\"Pesterbot\") by Sorts, from the SCP Wiki, page scp-1370, licensed under CC BY-SA 3.0. Fights of Act 2 are based on it.", story: false },
+    { path: "credits/entries/scp-531", text: "\"SCP-531\" (\"Paired Brass Guard Cats\") by BeeDee, from the SCP Wiki, page scp-531, licensed under CC BY-SA 3.0. Fights of Act 2 are based on it.", story: false },
+    { path: "credits/entries/scp-2303", text: "\"SCP-2303\" (\"Inkblot\") by TheDesk, from the SCP Wiki, page scp-2303, licensed under CC BY-SA 3.0. Fights of Act 2 are based on it.", story: false },
+    { path: "credits/entries/scp-7416", text: "\"SCP-7416\" (\"Lawbert\") by IAmTheOoga, from the SCP Wiki, page scp-7416, licensed under CC BY-SA 3.0. Fights of Act 2 are based on it.", story: false },
+    { path: "credits/entries/scp-4384", text: "\"SCP-4384\" (\"Thunderbird\") by Krelavoth and Zyn, from the SCP Wiki, page scp-4384, licensed under CC BY-SA 3.0. Fights of Act 2 are based on it, and so is a trophy.", story: false },
+    { path: "credits/entries/scp-9404", text: "\"SCP-9404\" (\"Hidebehind\") by Dino--Draws and Rosyfox2002, from the SCP Wiki, page scp-9404, licensed under CC BY-SA 3.0. Fights of Act 2 are based on it.", story: false },
+    { path: "credits/entries/scp-8647", text: "\"SCP-8647\" (\"Jailsnake\") by Akumeoy, from the SCP Wiki, page scp-8647, licensed under CC BY-SA 3.0. A fight of Act 2 is based on it.", story: false },
+    { path: "credits/entries/scp-7566", text: "\"SCP-7566\" (\"Door Squid\") by Placeholder McD, HarryBlank, nightbellows and Gabriel Kero, from the SCP Wiki, page scp-7566, licensed under CC BY-SA 3.0. Fights of Act 3 are based on it.", story: false },
+    { path: "credits/entries/scp-3097", text: "\"SCP-3097\" (\"A Game Of Fetch\") by Penton, from the SCP Wiki, page scp-3097, licensed under CC BY-SA 3.0. Fights of Act 3 are based on it.", story: false },
+    { path: "credits/entries/scp-1175", text: "\"SCP-1175\" (\"Bovine Icon and Guards\") by ChazzK, from the SCP Wiki, page scp-1175, licensed under CC BY-SA 3.0. Fights of Act 3 are based on it.", story: false },
+    { path: "credits/entries/scp-3579", text: "\"SCP-3579\" (\"Insta-Gator\") by Beeso3, from the SCP Wiki, page scp-3579, licensed under CC BY-SA 3.0. Fights of Act 3 are based on it.", story: false },
+    { path: "credits/entries/scp-3899", text: "\"SCP-3899\" (\"The Night Hauler\") by CadaverCommander, from the SCP Wiki, page scp-3899, licensed under CC BY-SA 3.0. Fights of Act 3 are based on it.", story: false },
+    { path: "credits/entries/scp-1568", text: "\"SCP-1568\" (\"Kingston the Crab\") by Flower on the Wall, from the SCP Wiki, page scp-1568, licensed under CC BY-SA 3.0. A fight of Act 3 is based on it.", story: false },
+    // The trophies that are SCPs (2026-12-25; content/relics.ts), titles and authors as the wiki's series lists and its attribution page have them.
+    { path: "credits/entries/scp-999", text: "\"SCP-999\" (\"The Tickle Monster\") by ProfSnider, from the SCP Wiki, page scp-999, licensed under CC BY-SA 3.0. A trophy is based on it.", story: false },
+    { path: "credits/entries/scp-131", text: "\"SCP-131\" (\"The Eye Pods\") by Unknown author, from the SCP Wiki, page scp-131, licensed under CC BY-SA 3.0. A trophy is based on it.", story: false },
+    { path: "credits/entries/scp-529", text: "\"SCP-529\" (\"Josie the Half-Cat\") by Unknown author, from the SCP Wiki, page scp-529, licensed under CC BY-SA 3.0. A trophy is based on it.", story: false },
+    { path: "credits/entries/scp-458", text: "\"SCP-458\" (\"The Never-Ending Pizza Box\") by Palhinuk, from the SCP Wiki, page scp-458, licensed under CC BY-SA 3.0. A trophy is based on it.", story: false },
+    { path: "credits/entries/scp-662", text: "\"SCP-662\" (\"Butler's Hand Bell\") by Rick Revelry, from the SCP Wiki, page scp-662, licensed under CC BY-SA 3.0. A trophy is based on it.", story: false },
+    { path: "credits/entries/scp-1867", text: "\"SCP-1867\" (\"A Gentleman\") by Djoric, from the SCP Wiki, page scp-1867, licensed under CC BY-SA 3.0. A trophy is based on it.", story: false },
+    { path: "credits/entries/scp-066", text: "\"SCP-066\" (\"Eric's Toy\") by Unknown author, rewritten by Akumeoy, from the SCP Wiki, page scp-066, licensed under CC BY-SA 3.0. A trophy is based on it.", story: false },
+    { path: "credits/entries/scp-2295", text: "\"SCP-2295\" (\"The Bear with a Heart of Patchwork\") by K Mota, from the SCP Wiki, page scp-2295, licensed under CC BY-SA 3.0. A trophy is based on it.", story: false },
+    // SCP-117's page names no author, and the wiki's list of authors has him as unknown.
+    { path: "credits/entries/scp-117", text: "\"SCP-117\" (\"Complete Multitool\") by Unknown author, from the SCP Wiki, page scp-117, licensed under CC BY-SA 3.0. A trophy is based on it.", story: false },
+    { path: "credits/entries/scp-159", text: "\"SCP-159\" (\"The Perfect Lock\") by regedit, from the SCP Wiki, page scp-159, licensed under CC BY-SA 3.0. A trophy is based on it.", story: false },
+    { path: "credits/entries/scp-184", text: "\"SCP-184\" (\"The Architect\") by Dr Gears, from the SCP Wiki, page scp-184, licensed under CC BY-SA 3.0. A trophy is based on it.", story: false },
+    { path: "credits/entries/scp-262", text: "\"SCP-262\" (\"A Coat of Many Arms\") by The Administrator, from the SCP Wiki, page scp-262, licensed under CC BY-SA 3.0. A trophy is based on it.", story: false },
+    { path: "credits/entries/scp-465", text: "\"SCP-465\" (\"Party in a Box\") by Lumancer, from the SCP Wiki, page scp-465, licensed under CC BY-SA 3.0. A trophy is based on it.", story: false },
+    { path: "credits/entries/scp-649", text: "\"SCP-649\" (\"Matchbox Full of Winter\") by AsmodeusDark, rewritten by Anonymous and Sirslash47, from the SCP Wiki, page scp-649, licensed under CC BY-SA 3.0. A trophy is based on it.", story: false },
+    { path: "credits/entries/scp-2980", text: "\"SCP-2980\" (\"Devil's Nightlight\") by djkaktus, from the SCP Wiki, page scp-2980, licensed under CC BY-SA 3.0. A trophy is based on it.", story: false },
+    { path: "credits/entries/scp-4602", text: "\"SCP-4602\" (\"The Money-ki Neko\") by Mistopheles, from the SCP Wiki, page scp-4602, licensed under CC BY-SA 3.0. A trophy is based on it.", story: false },
+    { path: "credits/entries/scp-8042", text: "\"SCP-8042\" (\"Certified Platypus Accountant\") by Mister_Toasty, from the SCP Wiki, page scp-8042, licensed under CC BY-SA 3.0. A trophy is based on it.", story: false },
     { path: "credits/entries/task-forces", text: "\"Mobile Task Forces\" by Anonymous and various authors, from the SCP Wiki, page task-forces, licensed under CC BY-SA 3.0. The names of the Mobile Task Forces come from it.", story: false },
     // The one of the ten forces with a page of its own there (looked for 2026-12-24).
     { path: "credits/entries/mtf-theta-90-hub-page", text: "\"MTF Theta-90 Hub Page\" by Mr Carbon, from the SCP Wiki, page mtf-theta-90-hub-page, licensed under CC BY-SA 3.0. The Angle Grinder, in Act 3, comes from it.", story: false },

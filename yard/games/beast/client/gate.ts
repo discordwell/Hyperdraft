@@ -70,7 +70,7 @@ export function beforeGate(n: number, d: GateDeck, at: LastFight = "queue"): Gam
   const state = newRun(game, { seed: seed(n >>> 0), difficulty: "hard", profile: NEW_PROFILE, deck: d.cards.map(card), relics: d.trophies.map((k) => relicId(`beast_${k}`)), hp: health, flags: [markOf(d, at)] });
   const run = state.run;
   endsOn(run, act, boss);
-  // The run opens on its first room, where a trophy may heal him already (the Biscuit Tin): he stands at the gate with his 66.
+  // The run opens on its first room, where a trophy may heal him already (the Tickle Monster): he stands at the gate with his 66.
   run.hp = health;
   run.act = act;
   run.day = 1;

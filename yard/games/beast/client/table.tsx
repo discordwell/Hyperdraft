@@ -26,7 +26,7 @@ import { layHand } from "../../../packages/shell/src/ui/hand/lay.ts";
 
 import { foeOrder, movesAhead } from "../../../packages/wiki/src/behaviour.ts";
 import { GATES, RISEN } from "../content/act3/index.ts";
-import { LAST_TURN, ON_LAST_TURN } from "../content/act3/script.ts";
+import { LAST_TURN, calledWhen } from "../content/act3/script.ts";
 import { ownStage } from "../../../packages/shell/src/cinema/available.ts";
 import { actThreeThingId } from "../content/act3/things.ts";
 import { game } from "../content/index.ts";
@@ -34,6 +34,7 @@ import { BAG, CORNERED, COUNTED } from "../content/keys.ts";
 import { cageOps, thingDataOf } from "../mechanics/cage/data.ts";
 import { FOES, keyOf, staysIn } from "../mechanics/cage/foes/index.ts";
 import { LEARNS } from "../mechanics/cage/foes/copy.ts";
+import { FETCH } from "../mechanics/cage/foes/corgi.ts";
 import { SWELL } from "../mechanics/cage/foes/rats.ts";
 import { allOut, COPIES, EVEN } from "../mechanics/cage/foes/scp_914.ts";
 import { GROWS as GROWS_BACK } from "../mechanics/cage/foes/scp_682.ts";
@@ -1256,12 +1257,17 @@ export function sceneWith(dress: Dress | null): SceneOf {
           return inTheCage(m, uid) ? "lies" : null;
         case "scp_3199":
           return x.foe?.egg === true ? "egg" : inTheCage(m, uid) ? "peers" : null;
+        // He may aim no card now: Dr. Gears has a hand up, and SCP-9404 stands behind somebody else.
         case "head":
+        case "hider":
           return x.foe?.shutsAim === true ? "order" : null;
         case "vents":
           return x.foe?.misses === true ? "hides" : null;
         case "kennel_dog":
           return dueOf(x) === null ? null : "listens";
+        // It is a puddle from the card that breaks it until the one it runs in with.
+        case "squonk":
+          return dueOf(x) !== null ? "puddle" : !x.inCage ? null : bursting ? "shoves" : bodyKind("squonk") === "small" ? "penned" : null;
         case "scp_096":
           return x.inCage ? null : x.foe?.spent === true ? "seen" : "sobs";
         // The card held or being played is one it has seen before, so it scares it only half (mechanics/cage/foes/scp_2006.ts).
@@ -1286,8 +1292,9 @@ export function sceneWith(dress: Dress | null): SceneOf {
           return heldBy(uid) !== null ? "holds" : null;
         case "bear":
           return x.inCage && row.some((y) => y !== x && y.inCage && y.marks.some((k) => k.id === "halved")) ? "hugs" : null;
-        // He cuts for what is in the hand now.
+        // It counts what is in the hand now.
         case "clerk":
+        case "grub":
           return turn?.signs.some((s) => s.kind === "cuts" && s.foe === uid) === true ? "snaps" : null;
         // It has an eye on his hand while there is a card in it to copy.
         case "copy":
@@ -1339,17 +1346,32 @@ export function sceneWith(dress: Dress | null): SceneOf {
         }
         case "security":
           return ([1, 2, 3, 4] as const).filter((n) => n <= (x.foe?.holds?.length ?? 0)).map((n) => `net_${n}` as const);
-        case "typewriter": {
+        case "typewriter":
+        case "hawk": {
           const n = Math.min(5, ends.find((s) => s.kind === "types" && s.foe === uid)?.n ?? 0);
           return n < 1 ? [] : [`loud_${Math.max(1, Math.round(n)) as 1 | 2 | 3 | 4 | 5}`];
         }
         case "specimen":
+        case "brass":
           return handUp(x) ? ["counts_two"] : [];
         case "storm_arm":
           return ends.some((s) => s.kind === "pulled" && s.foe === uid) ? ["has_line"] : [];
+        // Its claw is between the bars, on whoever it will take back.
+        case "crab":
+          return ends.some((s) => s.kind === "pulled" && s.foe === uid) ? ["claw_in"] : [];
+        // A size bigger for each throw it has brought back, with the card held as well.
+        case "corgi": {
+          const n = Math.min(4, (x.foe?.gathered ?? 0) + (held?.does.filter((s) => s.kind === "fetches" && s.foe === uid).length ?? 0) * FETCH.push);
+          return n < 1 ? [] : [`grown_${n as 1 | 2 | 3 | 4}`];
+        }
+        // It holds your cage's door beside its own while the bars up would let it out in it.
+        case "squid":
+          return (held ?? turn)?.signs.some((s) => s.kind === "wearsDoor" && s.foe === uid) === true ? ["measures"] : [];
+        case "goat":
         case "gate_guard":
           return !x.inCage && ((turn?.cage ?? cageOf(o))?.things.some((y) => y.inCage) === true || signs.some((s) => s.kind === "noBars")) ? ["shoulders"] : [];
         case "masked":
+        case "snake":
           return x.foe?.spent === true ? ["spent_gas"] : [];
         // SCP-1779 is fatter after each meal, and only the first SCP-3586 has a tag round its ankle.
         case "lizard":
@@ -2330,7 +2352,7 @@ const nextTurn = (c: IntentChip): IntentChip => (c.glyph === "hit" ? { ...c, gly
  */
 export function movesLine(enemy: string, g: Game = game, next: ActionId | null = null): string | null {
   const def = (g.content.enemies as Readonly<Record<string, EnemyDef | undefined>>)[enemy];
-  return def === undefined ? null : asWho(def.name, foeOrder(g, def, ON_LAST_TURN, true, next));
+  return def === undefined ? null : asWho(def.name, foeOrder(g, def, calledWhen, true, next));
 }
 
 /**
