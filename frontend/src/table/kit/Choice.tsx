@@ -135,7 +135,7 @@ export function Choice({ moves, title, children, onClose, at }: ChoiceProps) {
 /** The two choices the frame asks itself: the ways a held move can go, and any move that nothing on the board leads to. */
 export function AskedChoice() {
   const { game, table, board, ways, beside, hold, aim, drop, stands, laying } = usePlay(), stop = laying?.stop; // the big button says it
-  const { moves, yours, step, steps } = table;
+  const { moves, yours, step } = table;
   const [lost, setLost] = useState<Move[]>([]), seasoned = useSeasoned(game.id);
   // A board may draw itself in stages (its paintings first): a move is lost only if it still has nothing after a moment, and
   // no longer than that.
@@ -157,6 +157,6 @@ export function AskedChoice() {
     const at = aim && aim !== TABLE ? aim : hold?.source ? thing(hold.source) : undefined;
     return <Choice key={at ?? ''} moves={asks} onClose={hold ? drop : undefined} at={at} />;
   }
-  if (yours && lost.length && !hold) return <div className="t-asked"><Choice moves={lost} title={game.asksFor?.(board, steps[steps.length - 2]?.board)} /></div>;
+  if (yours && lost.length && !hold) return <div className="t-asked"><Choice moves={lost} /></div>;
   return null;
 }

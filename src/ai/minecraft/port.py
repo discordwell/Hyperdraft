@@ -392,7 +392,7 @@ def not_mined(w: C.World, m: C.Piece) -> Optional[str]:
     """Why this worker, which could act, cannot mine the ground it stands on now."""
     if "worker" not in m.card.keys or m.lane is None or m.fresh or m.tired or C.can_work(w, m):
         return None
-    return "It was mined this turn" if w.seats[m.owner].mined[m.lane] else "It has stepped this turn" if m.moved else "Nothing to do here"
+    return "It was mined this turn" if w.seats[m.owner].mined[m.lane] else "It has stepped this turn" if m.moved else "Folk mine only where it is lit"
 
 
 def why_not(w: C.World, seat: int, spec: C.Card) -> tuple[str, tuple[str, ...]]:

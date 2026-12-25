@@ -1,13 +1,12 @@
 /** The critic of 24 December 2026: Jeskai Revelation, five things in 0.9 seconds on top of an open attack. */
 import { expect, it } from 'vitest';
-import type { MagicBoard } from '../../magic';
+import type { Card, MagicBoard } from '../../magic';
 import { spent } from '../../magic';
-import type { Card } from '../../magic';
 import { tell } from '../../magic/rules';
 import { loadGame } from '../../module';
 import { PACE_MS, tellingOf } from '../../pace';
-import { manaOf } from './cut';
 import type { Step } from '../../types';
+import { manaOf } from './cut';
 
 const side = (more: object = {}) => ({ life: 20, hand: [], creatures: [], lands: [], others: [], graveyard: [], exile: [], ...more });
 const board = (you: object, foe: object = {}, more: object = {}) => ({ turn: 4, active: 'foe', step: 'main1', you: side(you), foe: side(foe), stack: [], combat: null, ask: null, cards: { elf: { name: 'Llanowar Elves' }, monk: { name: 'Monk', token: true }, rev: { name: 'Jeskai Revelation' }, shock: { name: 'Shock' } }, ...more }) as unknown as MagicBoard;
