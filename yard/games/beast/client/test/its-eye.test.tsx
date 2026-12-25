@@ -14,6 +14,7 @@ import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
 import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
 import type { FoeFight } from "../../test/helpers/foe-fight.ts";
 import { foeFight, lineOf, playIn } from "../../test/helpers/foe-fight.ts";
+import { read } from "../../test/helpers/cage-fixture.ts";
 import client from "../index.tsx";
 import type { Shape } from "../shape.tsx";
 import { thingFigure } from "../shape.tsx";
@@ -38,13 +39,13 @@ const brings = (markup: string): readonly number[] => [...markup.matchAll(/ data
 
 describe.each([["a desk", 1728, 934], ["a phone", 844, 390]] as const)("SCP-173 on %s", (_, w, h) => {
   const size = [w, h] as const, f = foeFight(["scp_173", "tapper"], [...HAND]), hit = lineOf(f, 0).foe!.snaps!;
-  const once = playIn(f, 0), brink = playIn(once, 1);
+  const once = playIn(f, 0), brink = playIn(once, 1), ducked = read(playIn(f, DUCK).s, f.game).enc.player.block;
 
   it("shows how many cards it still lets pass, and its fist once the next one moves it", () => {
     expect([f, once, brink].map((g) => [signs(page(g, size), g), brings(page(g, size))])).toEqual([
       [["lets 2"], []],
       [["lets 1"], []],
-      [[`hit ${hit}`], [hit - 5, hit, hit]],
+      [[`hit ${hit}`], [hit - ducked, hit, hit]],
     ]);
   });
 

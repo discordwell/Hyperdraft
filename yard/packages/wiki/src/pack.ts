@@ -8,7 +8,7 @@
 // The first game's wiki is not built here: its rules are its bible's, its lines its own (game.ts, noir/).
 
 import type { CanonicalId, CardId, EnemyId, Game, RelicId, StatusDef, WikiData, WikiDiffer, WikiPerson, WikiTerm } from "@yard/core";
-import { andList, modulesOf, rulesOf, statusTableOf, wordsOf } from "@yard/core";
+import { andList, caseSlots, modulesOf, rulesOf, statusTableOf, wordsOf } from "@yard/core";
 import { statusNote } from "@yard/protocol";
 import type { GameArt } from "./art.ts";
 import { foldsFrom } from "./ask.ts";
@@ -270,9 +270,20 @@ const questionsByPage = (terms: GameTerms): Record<string, readonly Question[]> 
 /** What the glossary's entries say past their popouts: the terms' pages and the questions they answer, by term, and every other page's questions (own.ts). */
 export const entriesOf = (terms: GameTerms): Pick<WikiOwn, "termPages" | "termQuestions" | "pageQuestions"> => ({ termPages: Object.fromEntries(terms.terms.map((t) => [t.id, t.page])), termQuestions: questionsByTerm(terms), pageQuestions: questionsByPage(terms) });
 
-/** The game with only those foes a player can meet (`PackWikiData.undealt`). */
-const metIn = (game: Game, undealt: readonly string[] = []): Game =>
-  undealt.length === 0 ? game : { ...game, content: { ...game.content, enemies: Object.fromEntries(Object.entries(game.content.enemies).filter(([id]) => !undealt.includes(id))) } as Game["content"] };
+/**
+ * The game with only those foes a player can meet (`PackWikiData.undealt`), and without the fights one of the others stands
+ * in, which the pack keeps for the runs saved in them. Regression (2026-12-25): the Beast's League Night kept its place here
+ * with nobody left to stand in it, his wiki could not be built, and his page went on telling the rooms of the day before.
+ */
+function metIn(game: Game, undealt: readonly string[] = []): Game {
+  if (undealt.length === 0) return game;
+  const { enemies, cases } = game.content, gone = (id: string): boolean => undealt.includes(id);
+  return { ...game, content: {
+    ...game.content,
+    enemies: Object.fromEntries(Object.entries(enemies).filter(([id]) => !gone(id))),
+    cases: Object.fromEntries(Object.entries(cases).filter(([, c]) => !caseSlots(c).some((s) => gone(s.enemy)))),
+  } };
+}
 
 /**
  * The wiki's source for a game from its declarations, its wiki module's data and its registry's terms (`terms`): the

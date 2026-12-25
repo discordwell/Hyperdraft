@@ -550,7 +550,7 @@ describe("the rules as they are played", () => {
     expect(goes(f, "off")).toEqual([]);
     // Once it hears him breathe, it finds him after a quiet turn too.
     let late = f;
-    for (let turn = 0; turn < QUIET_FOR; turn++) late = press(late).after;
+    for (let turn = 0; turn < QUIET_FOR.regular; turn++) late = press(late).after;
     expect(goes(late)).toEqual([LEAPS, 1]);
   });
 

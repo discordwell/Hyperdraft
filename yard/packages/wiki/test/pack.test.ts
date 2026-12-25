@@ -123,6 +123,13 @@ it("names nothing of a last act that is left out, tells an example fought there 
   expect(fails(out({}, { fights: false, plan: plan({ who: { fight: [{ name: dusk.name, chance: 1 }] } }) }))).toEqual([expect.stringContaining(`plan.html names ${dusk.name}`)]);
 });
 
+// The Beast, 2026-12-25: a room no map dealt any more stood in the pack for its saved runs, and no wiki of his could be built.
+it("is built without the foes nobody meets any more, and names neither them nor the fights they stand in", () => {
+  const b = build({ undealt: [digger.id] });
+  expect([naming(b, /digger|dusk/i), fails(b)]).toEqual([[], []]);
+  expect(naming(b, /The Grave Keeper/)).not.toEqual([]);
+});
+
 // The wiki-v2 look: every boss "paid gold, a relic and a card", the last one too, whose fall ends the run. 2026-12-22: "1 of 3
 // boss relics" in a game that has none, and "15 gold" where a fight pays 10 to 20.
 it("says what a fight pays as the game pays it", () => {
