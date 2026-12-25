@@ -39,6 +39,23 @@ describe("a card face's words against their box", () => {
     }
   });
 
+  // Regression (a newcomer with ten cards in hand, 2026-12-24): the last of six lines stood on the card's edge and read as cut off.
+  it("stand clear of the card's edge where the game puts them first, and the picture gives the room", () => {
+    const pic = { style: { height: "40px", marginBottom: "6px" } } as HTMLElement;
+    const t = text(rect(0, 0, 100, 100), [], { ...WHOLE, scrollHeight: 0 });
+    Object.defineProperties(t, {
+      style: { value: { fontSize: "11px", lineHeight: "1.15" } },
+      clientHeight: { get: () => 100 - parseFloat(pic.style.height) - parseFloat(pic.style.marginBottom) },
+      scrollHeight: { get: () => 60 },
+      firstElementChild: { value: { offsetHeight: 60 } },
+    });
+    const fit = (air: number) => fitText(t, pic, (step) => Math.max(0, 40 - step * 10), [11], 0, [], true, air);
+    expect(fit(0)).toMatchObject({ art: 1, free: 4, fits: true });
+    expect(fit(12)).toMatchObject({ art: 2, free: 14, fits: true });
+    // Where even the whole face has less to spare, they stand in all of it, at the size they had.
+    expect(fit(80)).toMatchObject({ text: 0, free: 40, fits: true });
+  });
+
   it("do not fit when a line box stands 0.83 CSS px past, though the whole numbers agree", () => {
     const t = text(rect(0, 0, 100, 50), [rect(0, 0, 90, 13), rect(0, 37.83, 80, 13)], WHOLE);
     expect(wordsPast(t)).toBeCloseTo(0.83, 2);

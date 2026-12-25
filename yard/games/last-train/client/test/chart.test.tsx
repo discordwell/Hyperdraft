@@ -241,6 +241,10 @@ describe("the act's chart", () => {
     const lost = draw({ ...at, obs: { ...at.obs!, count: { has: 3, most: 8, full: false, why: [{ by: "hangman" }] }, road: { ...road, lost: true, train: { ...road.train, hauled: true } } } });
     expect(lost).toContain('aria-label="A carriage taken: 3 now"');
     expect(lost).toContain("3 of 8 carriages. The Hangman has one of yours until you beat him.");
+    // Regression (a stranger's look, 2026-12-24): picked up just before he came, it stood under what he took, and the notes
+    // ended on a carriage more than the train had.
+    const both = draw({ ...at, picked: 4, obs: { ...at.obs!, count: { has: 3, most: 8, full: false, why: [{ by: "hangman" }] }, road: { ...road, lost: true, train: { ...road.train, hauled: true } } } });
+    expect([...both.matchAll(/aria-label="A carriage ([a-z ]+: \d) now"/g)].map((m) => m[1])).toEqual(["picked up: 4", "taken: 3"]);
   });
 
   it("says nothing a player reads in the workshop's words", () => {

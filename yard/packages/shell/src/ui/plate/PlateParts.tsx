@@ -315,15 +315,15 @@ export function StatusChip(props: { readonly figure: FigureId; readonly chip: St
   const count = c.shown === "none" ? null : c.shown === "adds" ? `+${c.n}` : String(c.n);
   return (
     <ChipFace glyph={c.glyph} u={props.u} label={`${title}${count === null ? "" : ` ${count}`}. ${c.tip}`} attrs={{ ...tip, ...toPage, "data-status-of": props.figure, "data-status": c.glyph, ...(c.shown === undefined ? {} : { "data-status-count": c.shown }) }}>
-      {count !== null && <span>{count}</span>}
+      {c.line !== undefined ? <span style={{ whiteSpace: "nowrap" }}>{c.line}</span> : count !== null && <span>{count}</span>}
     </ChipFace>
   );
 }
 
-/** The status row (ui-v2 D6): each status now with its count, under the figure's bar. */
+/** The status row (ui-v2 D6): each status now with its count, under the figure's bar. One with words in it runs on past the plate: a second row would stand on what is under it. */
 export function StatusRow(props: { readonly figure: FigureId; readonly statuses: readonly StatusChipModel[]; readonly u: number; readonly row?: Ref<HTMLSpanElement> }) {
   return (
-    <span ref={props.row} data-status-row={props.figure} style={{ display: "flex", flexWrap: "wrap", gap: 4 * props.u, minHeight: 27 * props.u, alignItems: "center" }}>
+    <span ref={props.row} data-status-row={props.figure} style={{ display: "flex", flexWrap: props.statuses.some((c) => c.line !== undefined) ? "nowrap" : "wrap", gap: 4 * props.u, minHeight: 27 * props.u, alignItems: "center" }}>
       {props.statuses.map((c) => (
         <StatusChip key={c.glyph} figure={props.figure} chip={c} u={props.u} />
       ))}

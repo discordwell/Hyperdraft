@@ -41,7 +41,7 @@ export const RAISED = { w: 224, h: 306 } as const;
 /** The narrowest a card is drawn: its name still reads at 14 px. */
 export const NARROW_LEAST = 72;
 /** The least in sight of a covered card, its cost and its name, for which the cards themselves are drawn narrower. */
-const SIGHT = 60;
+export const SIGHT = 60;
 
 /** What a row takes of the page with its cards in it: the row, and what of a card stands out of it, the corners of one that leans among it. */
 export function reachOf(row: Rect, spots: readonly HandSpot[]): Rect {

@@ -31,7 +31,7 @@ import { betsOn } from "./foe-words/bets.ts";
 import { standsUpWith } from "./family/road.ts";
 import { cardData, foeDataOf } from "./data.ts";
 import { besideNow } from "./foe-words/beside.ts";
-import { keepsAll, moonNow } from "./foe-words/moon.ts";
+import { energyStays, moonNow } from "./foe-words/moon.ts";
 import { holding, holdsNow } from "./holds.ts";
 import { layPayload, liftPayload, movePayload } from "./lays.ts";
 import { parsePayload } from "./payload.ts";
@@ -562,7 +562,7 @@ function readOn(game: Game, state: GameState, payload: string, draw: Draw, befor
         return;
       case "laterEnergy":
         next.energy += e.n;
-        if (keepsAll(ctxOf(es, s))) spared = es.enc.player.energy;
+        if (energyStays(ctxOf(es, s))) spared = es.enc.player.energy;
         return;
       case "laterBlock":
         next.block += e.n;
@@ -944,8 +944,9 @@ const givesPlayLines = (a: Act): boolean => a.do === "playLine" || (a.do === "wh
  * one may lie under the cards that come up: in a pile now, on a carriage a foe can send to the discard pile, or in the ash
  * pan by then, for a draw that shuffles takes them all in. One that discards a Cinder sends there what the lever has only
  * just thrown. A card that comes up and couples does nothing in any reading (types.ts `blind`), and every other car does the
- * same whatever is drawn. `played`: a card played first. `later`: `state` is a copy whose hand came up already, and whose
- * end is read: the Cinders in that hand are a chance too, and what turns on their burning.
+ * same whatever is drawn. `played`: a card played first, which may bring up Cinders that burn as the turn ends: what turns
+ * on their burning is a chance then too. `later`: `state` is a copy whose hand came up already, and whose end is read: the
+ * Cinders in that hand are a chance, and what turns on their burning.
  */
 function turnsOnTheDraw(game: Game, state: GameState, payload: string, { played = null, later = false }: { readonly played?: number | null; readonly later?: boolean } = {}): boolean {
   if (state.screen.screen !== "encounter") return false;
@@ -972,7 +973,7 @@ function turnsOnTheDraw(game: Game, state: GameState, payload: string, { played 
   if (acts.some((a) => a.do === "discard")) return true;
   // A pass of the lever's or a card's throws some, and one thrown to a full hand goes to the discard pile.
   const throws = parsePayload(payload)?.lever !== "end" || acts.some((a) => a.do === "throw" || a.do === "highball");
-  const reads = acts.some(readsCinders) || (later && acts.some(readsBurned));
+  const reads = acts.some(readsCinders) || ((later || played !== null) && acts.some(readsBurned));
   return reads && (throws || panIn(state) > 0 || [...(later ? enc.piles.hand.map((h) => h.uid) : []), ...(cars as CardUid[])].some((uid) => isCinder(state, uid)) || cinderLies(state));
 }
 
@@ -983,12 +984,12 @@ function cinderLies(state: GameState): boolean {
   return [...window, ...unseen, ...discard].some((uid) => isCinder(state, uid));
 }
 
-/** The most health she can have where it is known only as far as `n`: all of hers where something may heal her, and what she stands up again with where that may be yet to come. */
-const mostOf = (game: Game, state: GameState, played: boolean, n: number): number => (mayDo(game, state, played, ["heal"]) ? state.run.maxHp : Math.max(n, standsUpWith(game, state.run)));
+/** The most health she can have where it is known only as far as `n`, for nothing heals her inside a fight (shape.ts `NO_STAYING`): that, or what she stands up again with where that may be yet to come. */
+const mostOf = (game: Game, state: GameState, n: number): number => Math.max(n, standsUpWith(game, state.run));
 
-/** Whether her health can turn on the cards that come up: something heals her or costs her health in the pass after them, or a foe there does as it is hit or falls. */
+/** Whether her health can turn on the cards that come up: something costs her health in the pass after them, or a foe there does as it is hit or falls. */
 const turnsHers = (game: Game, state: GameState, played: boolean): boolean =>
-  mayDo(game, state, played, ["heal", "loseHealth"]) ||
+  mayDo(game, state, played, ["loseHealth"]) ||
   (state.screen.screen === "encounter" && state.screen.enc.enemies.some((e) => { const own = foeDataOf(game, e.enemy, state.run.difficulty); return own?.pricks !== undefined || own?.herd !== undefined || own?.parting === true; }));
 
 /** Whether anything that may be on the train by the next pass does one of these, or a card just played (`played`). */
@@ -1082,13 +1083,13 @@ function aheadOf(game: Game, state: GameState, payload: string, before: Before):
   };
   /**
    * Hers the same way: a carriage can cost her health in the pass, and a card that works for her is there or is not. Where
-   * something may heal her, no more is known than the most she can have. Where nothing does either, no draw changes it.
+   * nothing does, no draw changes it.
    * Regression (a player's look, 2026-12-24): with a Cinder shuffled in, hers was "?" on the turn a bet of 40 stood, and
    * the bet is settled before any card comes up.
    */
   const drawn = (chance && turnsHers(game, state, before.guess !== null)) || !alike(reads, (x) => x.daisy.n);
   const hers = [...(r.unseen ? [r.beforeActs] : []), ...(r.blinded === null ? [] : [r.blinded]), ...(drawn ? [r.beforeDraw] : [])];
-  const daisy = hers.length === 0 ? { sure: true } : { n: mostOf(game, state, before.guess !== null, Math.max(...hers.map((x) => x.daisy))), falls: r.daisy.falls && r.blinded === null && same((x) => x.daisy.falls), sure: false };
+  const daisy = hers.length === 0 ? { sure: true } : { n: mostOf(game, state, Math.max(...hers.map((x) => x.daisy))), falls: r.daisy.falls && r.blinded === null && same((x) => x.daisy.falls), sure: false };
   const foes = Object.fromEntries(
     enemies.filter((e) => e.hp > 0).map((e) => {
       const uid = e.uid as number;
@@ -1401,7 +1402,7 @@ export function playAhead(game: Game, state: GameState, play: string, payload: s
     if (enc === null) {
       const ends = over(state, stood, after.run.hp);
       if (guess === null) return { turn: { ...ends, now }, drew, mixed };
-      const daisy = { ...ends.daisy, n: mostOf(game, state, true, guess.daisy), sure: false, falls: false };
+      const daisy = { ...ends.daisy, n: mostOf(game, state, guess.daisy), sure: false, falls: false };
       return { turn: { ...ends, foes: foesOf(stood), daisy, heat: { ...ends.heat, sure: false }, won: false, now }, drew, mixed };
     }
     const turn = aheadOf(game, after, payload, before);

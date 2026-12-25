@@ -88,7 +88,7 @@ const DONE = actOn("well_done", "coupled", "if").when.least ?? 1;
 export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
   // ---- the train ------------------------------------------------------------------------------------------------------
   "t:train": [
-    { id: "train-keeps", q: "Do my carriages stay on for the next fight?", a: `No. Every fight starts with empty carriages, and the cards you coupled are back in your deck. Only ${card("carry_on")} keeps some of them coupled: a carriage that will stay wears a luggage label.`, also: ["do coupled cards come back after a fight", "can I keep a carriage for the next fight", "what is the luggage label on my carriage", "do I lose the cards I couple when the fight ends", "does my train carry over between fights", "do my cards stay on the train next fight"] },
+    { id: "train-keeps", q: "Do my carriages stay on for the next fight?", a: `No. Every fight starts with empty carriages, and the cards you coupled are back in your deck. Only a ${card("carry_on")} couples by itself as a fight starts, with the top card of your draw pile ahead of it.`, also: ["do coupled cards come back after a fight", "can I keep a carriage for the next fight", "why are two cards coupled already as the fight starts", "do I lose the cards I couple when the fight ends", "does my train carry over between fights", "do my cards stay on the train next fight"] },
   ],
   "t:locomotive": [
     { id: "locomotive-hit", q: "Can a foe hit the locomotive?", a: "No. No foe can hit the locomotive or the caboose. A hit lands on a carriage or on you.", also: ["can the engine be destroyed", "can my engine take damage", "does the locomotive have health"] },
@@ -123,7 +123,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
   ],
   // ---- the pass and activating ----------------------------------------------------------------------------------------
   "t:pass": [
-    { id: "pass-first", q: "Is there a pass on the first turn of a fight?", a: "Yes, but your carriages are empty, so nothing happens unless you have a Berth.", also: ["does my train do anything on turn one", "why did nothing happen on the first turn"] },
+    { id: "pass-first", q: "Is there a pass on the first turn of a fight?", a: "Yes, but your carriages are empty, so nothing happens unless you have a Berth or a Carry On.", also: ["does my train do anything on turn one", "why did nothing happen on the first turn"] },
     { id: "pass-order", q: "Does the order of my carriages matter?", a: `Yes. They activate from front to back, so a ${card("coal_shovel")} ahead of a ${card("steam_hammer")} pays for its hit in the same pass. A ${card("coal_shovel")} behind the ${card("steam_hammer")} pays for its hit in the next pass.`, also: ["where should I put a carriage", "which carriage should go first", "should heat carriages go in front"] },
     { id: "pass-draw", q: "Can I use cards a carriage draws in the pass?", a: "Yes. The pass comes before you play anything, so they are in your hand this turn.", also: ["do carriages draw before my turn", "when does Mail Car draw"] },
   ],
@@ -245,7 +245,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     { id: "later-whistle", q: `Do cards kept for next turn count for ${card("whistle_stop")}?`, a: `They count the turn your train draws them, not the turn you get them. So a ${card("whistle_stop")} behind a ${card("mail_car")} counts them in a Highball.`, also: ["does Whistle Stop work in a highball", "do kept cards count as extra cards"] },
   ],
   "t:energy": [
-    { id: "energy-carries", q: "Does energy carry over to the next turn?", a: `No. What you don't use is gone, and you start each turn with ${eco.energy}.`, also: ["can I save energy", "do I keep energy I didn't spend"] },
+    { id: "energy-carries", q: "Does energy carry over to the next turn?", a: `No. What you don't use is gone, and you start each turn with ${eco.energy}. Only a coupled ${card("carry_on")} keeps it for you.`, also: ["can I save energy", "do I keep energy I didn't spend"] },
     { id: "energy-coupled", q: "Is energy from a carriage any use to me?", a: "Yes. In the pass it is yours to spend that turn, and energy it gives as you end your turn is there next turn.", also: ["when does a carriage give me energy", "is energy from the pass added to my turn"] },
   ],
   // ---- hits -----------------------------------------------------------------------------------------------------------
