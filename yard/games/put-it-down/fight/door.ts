@@ -331,7 +331,7 @@ export const door: FightDoor<Fight> = {
       if (f.who.every((x) => x.place !== p)) w.place = p;
     }
     for (const e of ENDS) for (let i = 0; i < rules["brings"]!; i++) put(f, e, null);
-    const floor = mine?.floor ?? 0, hard = milder(f) === "hard", high = upper(floor, hard);
+    const floor = mine?.floor ?? 0, hard = milder(f) === "hard", high = upper(floor);
     begin(Object.assign(f, { crowd: people(f).length + (high && rank === "hard" ? 1 : 0), ...(high && { tired: 1 }), waits: behind(group, floor, hard).map((id, i) => ({ id, want: Math.round(KINDS[id]!.want * more), side: ((first + foes.length + i) % 2) as End })) }));
     return f;
   },

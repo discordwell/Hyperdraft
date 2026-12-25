@@ -69,19 +69,19 @@ export const LATER: Readonly<Record<string, readonly string[]>> = {
   night: ["widow", "sitter"], party: ["boy", "keeper", "widow"], meeting: ["sitter", "sailor", "aunt"],
 };
 /**
- * On Hard from this floor on, counted from 0: all of them are behind the doors, the piano weighs 1 more at each end from the first turn on (at the lift too), and on a whole floor one of
+ * From this floor on, counted from 0, on Regular as on Hard: all of them are behind the doors, the piano weighs 1 more at each end from the first turn on (at the lift too), and on a whole floor one of
  * them comes out as the first turn ends and does not wait until somebody has gone home. By count (12-24, 96 runs each) every second ordinary fight up there cost a good player a rung or
  * none. From the sixth floor on it stopped every second newcomer there; and with the one more on the ordinary floors those cost more than the whole ones, which pay a thing as well.
  */
 export const UPPER = 8;
-export const upper = (floor: number, hard: boolean): boolean => hard && floor >= UPPER;
+export const upper = (floor: number): boolean => floor >= UPPER;
 /** How many of them there are on a floor: none on the first, where one learns whom one has before one. On the second there was none either, and it was over in one turn (a stranger, 12-24). */
-export const laterOn = (floor: number, hard: boolean): number => (floor < 1 ? 0 : floor < 5 ? 1 : floor < 9 && !upper(floor, hard) ? 2 : 3);
+export const laterOn = (floor: number): number => (floor < 1 ? 0 : floor < 5 ? 1 : upper(floor) ? 3 : 2);
 /** On Regular they want it so much more with every floor after this one, counted from 0, as a share of what they would: from the ninth on it is what they want on Hard. */
 export const MILD_TILL = 5;
 export const STEEPER = 5 / 9;
-/** And who they are. On the shore the sitter came alone, and of 70 such fights from the fifth floor on 51 cost nothing (12-24); on Regular he still does. */
-export const behind = (group: string, floor: number, hard: boolean): readonly string[] => (LATER[group] ?? []).slice(0, group === "shore" && !hard ? Math.min(1, laterOn(floor, hard)) : laterOn(floor, hard));
+/** And who they are. On the shore the sitter came alone, and of 70 such fights from the fifth floor on 51 cost nothing (12-24); on Regular he still does, up to the eighth. */
+export const behind = (group: string, floor: number, hard: boolean): readonly string[] => (LATER[group] ?? []).slice(0, group === "shore" && !hard && !upper(floor) ? Math.min(1, laterOn(floor)) : laterOn(floor));
 
 /** One trip of the lift: who comes up with it, on Hard and on Regular, and who gets out of it later, one after the other. The first ones are on the lid as the fight begins. */
 export type Trip = { readonly lets: Readonly<Record<"hard" | "regular", readonly string[]>>; readonly then: readonly string[] };
