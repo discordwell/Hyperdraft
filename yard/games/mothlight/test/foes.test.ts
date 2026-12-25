@@ -191,6 +191,82 @@ it.each([["nothing", 0], ["exposed", 1], ["exposed", 2], ["shaken", 1]] as const
   expect([plate(play(mother, "play:2:e1")), plate(play(mother, "play:1"))]).toEqual([attack, other]);
 });
 
+// KEEP 59 (2026-12-24): what two Droplets joined into struck for 17 under Dead Calm, one who came in under it for 24, and the hushed Buoy King once he was up again.
+it("a move that is lost stays lost, for what two join into, for who comes in and for who gets up again", () => {
+  const moon = fight(["firefly", ...FILL, ...FILL, ...FILL], { room: "3_pool", foes: [1, 1] });
+  enc(moon).enemies.splice(1);
+  const drops = quiet(play(moon, "play:1:e1", "endTurn:"));
+  for (const e of enc(drops).enemies) e.hp = 50;
+  const calm = play(withEnergy(fight(["still", "firefly", ...FILL], { room: "2_beacon", foes: [1] }), 9), "play:1", "play:2:e1");
+  const king = play(withEnergy(fight(["hush", "firefly", ...FILL], { room: "1_beacon", foes: [1] }), 3), "play:1:e1", "play:2:e1");
+  expect(names(play(drops, "endTurn:"))).toEqual(["Moon Drop"]);
+  for (const s of [drops, calm, king]) expect(play(s, "endTurn:").run.hp, names(s).join(", ")).toBe(s.run.hp);
+});
+
+// KEEP 60 (2026-12-22): Bleeding took it to 101 of 224, it stood whole, and its blow ended the run.
+it("the Rose Window breaks by Bleeding before it strikes, at your turn's end and by a card's", () => {
+  const window = (hp: number) => { const s = fight(["barb", ...FILL], { room: "2_window", foes: [200] }); enc(s).enemies[0]!.hp = hp; return s; };
+  const slow = window(103);
+  enc(slow).enemies[0]!.statuses.bleeding = 10;
+  for (const s of [slow, play(window(102), "play:1:e1")]) expect([names(play(s, "endTurn:")), play(s, "endTurn:").run.hp]).toEqual([["Pane", "Pane"], s.run.hp]);
+});
+
+// KEEP 61 (2026-12-24)
+it("nothing hurts the Albatross in the air, Bleeding neither, and the Bread Thief takes what costs most now", () => {
+  const bird = withEnergy(fight([...FILL, ...FILL], { room: "3_rookery", foes: [] }), 9), [up] = enc(bird).enemies;
+  up!.hp -= 110;
+  up!.statuses.bleeding = 7;
+  expect(sign(bird, "aloft", up!.uid)!.says).toContain("Nothing hurts it");
+  expect(health(play(bird, "endTurn:"))[0]).toBe(up!.hp);
+  // Slipstream costs 1 less for each card played, and is the dearer by what is printed on it.
+  const thief = withEnergy(fight(["dust", "dust", "dust", "stream", "jetty"], { room: "1_mast" }), 9);
+  let s = thief;
+  for (let turn = 0; turn < 4 && sign(s, "thief", page(s).enemies[0]!.uid)?.n == null; turn++) {
+    const cheap = play(s, ...page(s).hand.filter((c) => c.name === "Wing Dust").map((c) => `play:${c.uid}`)), costs = page(cheap).hand.map((c) => c.cost!), dearest = page(cheap).hand.find((c) => c.cost === Math.max(...costs))!;
+    s = play(cheap, "endTurn:");
+    const has = sign(s, "thief", page(s).enemies[0]!.uid);
+    if (has?.n != null) expect(has.says).toContain(dearest.name);
+  }
+  expect(sign(s, "thief", page(s).enemies[0]!.uid)?.n).toBe(1);
+});
+
+// KEEP 62 (2026-12-22): he came with Bass, for 37, where Rest was told; and at the Porch one who came as a turn began left a turn with nothing to play.
+it("who comes in as your turn ends opens as was told, and who comes in as it begins can be hurt in it", () => {
+  // Wind Chime hits everyone as the turn ends.
+  let organ = weak(play(weak(fight(["firefly", ...FILL, ...FILL, ...FILL], { room: "2_organ", relics: ["chime"] })), "play:1:e1", "endTurn:"));
+  for (const c of page(organ).hand.slice(0, 2)) organ = play(organ, `play:${c.uid}`);
+  enc(organ).player.block = 0;
+  const [, blow, times] = /If it falls as your turn ends: \D+(\d+)x(\d+)\./.exec(sign(organ, "next", page(organ).enemies[0]!.uid)!.says)!;
+  expect(organ.run.hp - play(organ, "endTurn:").run.hp).toBe(Number(blow) * Number(times));
+  const porch = play(quiet(fight(["ripples", ...FILL, "firefly", "firefly", "firefly", "firefly", "firefly"], { room: "2_shore" })), "play:1");
+  const begun = play(weak(porch), "endTurn:"), [foe] = page(begun).enemies;
+  expect(sign(begun, "rising", foe!.uid)).toBeUndefined();
+  const struck = page(play(begun, `play:${page(begun).hand.find((c) => c.name === "Firefly")!.uid}:e${foe!.uid}`)).enemies[0]!;
+  expect(struck.hp + struck.block).toBeLessThan(foe!.hp + foe!.block);
+});
+
+// KEEP 63 (2026-12-23): the share reached only foes of the hard kind, and two rooms have none.
+it("a hard room's share of health is every foe's in it", () => {
+  const { eliteBossHp } = game.content.economy.hard;
+  for (const c of Object.values(game.content.cases)) for (const f of page(fight([], { room: c.id.slice("moth_".length), foes: [] })).enemies) {
+    const def = game.content.enemies[f.enemy]!, own = (def.hardBaseHp ?? def.hp) * (def.role === "elite" || def.role === "boss" ? eliteBossHp / 10_000 : 1);
+    expect(Math.abs(f.maxHp - (own * (c.grows?.healthBps[0] ?? 10_000)) / 10_000), `${c.name}: ${f.name}`).toBeLessThan(2);
+  }
+});
+
+// KEEP 64 (2026-12-24): a card could be aimed at the other, and went to him all the same.
+it("where one stands guard your first card for a foe can go to him alone", () => {
+  const s = fight(["beam", "beam", ...FILL], { room: "1_pier" }), aimed = (at: GameState) => new Set(legal(at).flatMap((k) => /^play:\d+:(.+)/.exec(k)?.[1] ?? []));
+  expect([aimed(s).size, aimed(play(s, "play:1:e1")).size]).toEqual([1, 2]);
+});
+
+// KEEP 26 (2026-12-23): one, two or three cards a turn, always the number that left the Organist at Rest, held a fight still for fifty turns.
+it("a foe whose move your cards choose strikes with every one of them", () => {
+  const chosen = Object.values(game.content.enemies).filter((e) => (e.mech?.["foes"] as readonly { is: string }[] | undefined)?.some((t) => t.is === "dial"));
+  expect(chosen.length).toBeGreaterThan(0);
+  for (const e of chosen) expect(e.pattern.actions.filter((a) => !JSON.stringify(a).includes('"op":"attack"')).map((a) => a.name), e.name).toEqual([]);
+});
+
 // KEEP 2 (2026-12-25): its plate said 28 twice, and 58 landed.
 it("the Noon Eater's sign says what its second hit does once the first has eaten of your Flame", () => {
   const s = play(fight([...FILL, ...FILL, ...FILL], { room: "3_deep" }), "endTurn:"), [foe] = page(s).enemies, [blow] = foe!.intent!.parts;
