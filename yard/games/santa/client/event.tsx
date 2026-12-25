@@ -48,7 +48,7 @@ function Choice(props: { readonly choice: EventChoice; readonly actionKey: strin
   const { choice, phone } = props, side = (word: string, of: readonly (EventCost | EventGain)[], gets: boolean): ReactNode => of.length === 0 ? null : <span style={{ display: "flex", alignItems: "center", gap: phone ? 8 : 12, minWidth: 0 }}><span style={{ fontFamily: "var(--font-body)", fontSize: "var(--fs-md)", opacity: 0.75, width: phone ? 44 : 58, flex: "none" }}>{word}</span>{of.map((x, i) => <Thing key={i} of={x} gets={gets} phone={phone} />)}</span>;
   return (
     <ActionButton actionKey={props.actionKey} reason="You can't pay for it, or you have it already." className="i-bare p-half" style={{ position: "relative", display: "block", width: "100%" }}>
-      <span className="i-note" style={{ display: "block", padding: phone ? "6px 14px 8px" : "16px 24px 18px" }}>
+      <span className="i-note" style={{ display: "block", padding: phone ? "4px 14px 6px" : "16px 24px 18px" }}>
         <span className="display" style={{ display: "block", fontSize: phone ? "var(--fs-lg)" : 32, lineHeight: 1.1 }}>{choice.label}</span>
         <span style={{ display: "flex", flexWrap: "wrap", gap: phone ? "4px 18px" : "10px 34px", marginTop: phone ? 3 : 10, alignItems: "center" }}>{side(choice.pays.some((p) => "curse" in p) ? "with it" : "costs", choice.pays, false)}{side("gives", choice.gets, true)}</span>
       </span>
@@ -59,18 +59,23 @@ function Choice(props: { readonly choice: EventChoice; readonly actionKey: strin
 /** The place, and beside what stands in its light the choices, each a note with its price. */
 export function EventPage(props: { readonly at: EventAt; readonly phone: boolean; readonly size: Size; readonly act: number }) {
   const { def, keys, leave } = props.at, { phone, size } = props, from = painted(`event.${def.id}`) !== null ? (phone ? 0.5 : 0.58) : phone ? 0.42 : 0.47;
+  // The words lie on black, whatever is painted behind them; where he stands in the rain, right of them, they make way for him.
+  const apart = def.id === "basket", name = (
+    <div style={{ alignSelf: "flex-start", background: "var(--k)", padding: phone ? "1px 12px 4px" : "12px 22px 14px", ...(apart ? { position: "absolute", left: phone ? 14 : 44, top: phone ? 58 : 66, width: phone ? size.w * 0.44 : 560, boxSizing: "border-box" } : {}) }}>
+      <h1 className="display" style={{ margin: 0, fontSize: phone ? 27 : 60, lineHeight: 1 }}>{def.name}</h1>
+      {def.says !== undefined && <p data-words="story" style={{ margin: phone ? "2px 0 0" : "8px 0 0", fontFamily: "var(--font-body)", fontSize: phone ? "var(--fs-md)" : 22, lineHeight: 1.3 }}>{def.says}</p>}
+    </div>
+  );
   return (
     <Page act={props.act} region="event">
       <style>{PLACE_CSS}</style>
       <Scene size={size}><Under id={def.id} /></Scene>
-      <div style={{ position: "absolute", left: size.w * from, right: phone ? 14 : 44, top: phone ? 54 : 60, bottom: phone ? 8 : 34, display: "flex", flexDirection: "column", justifyContent: "center", gap: phone ? 7 : 18 }}>
-        <div>
-          <h1 className="display" style={{ margin: 0, fontSize: phone ? 28 : 66, lineHeight: 0.98, textShadow: "3px 3px 0 var(--k)" }}>{def.name}</h1>
-          {def.says !== undefined && <p data-words="story" style={{ textShadow: "0 0 5px var(--k), 0 0 5px var(--k)", margin: phone ? "2px 0 0" : "10px 0 0", fontFamily: "var(--font-body)", fontSize: phone ? "var(--fs-md)" : 22, lineHeight: 1.3 }}>{def.says}</p>}
-        </div>
-        <div data-region="choices" style={{ display: "flex", flexDirection: "column", gap: phone ? 7 : 16 }}>{def.choices.map((c, i) => <Choice key={c.label} choice={c} actionKey={keys[i] ?? null} phone={phone} />)}</div>
+      <div style={{ position: "absolute", left: size.w * from, right: phone ? 14 : 44, top: phone ? 50 : 60, bottom: phone ? 8 : 34, display: "flex", flexDirection: "column", justifyContent: apart ? "flex-end" : "center", gap: phone ? 6 : 18 }}>
+        {!apart && name}
+        <div data-region="choices" style={{ display: "flex", flexDirection: "column", gap: phone ? 6 : 16 }}>{def.choices.map((c, i) => <Choice key={c.label} choice={c} actionKey={keys[i] ?? null} phone={phone} />)}</div>
         <div><ActionButton actionKey={leave} moveOn="leave" className="i-press" attrs={{ "data-quiet": "" }} style={phone ? { padding: "4px 14px" } : undefined}>{def.leave}</ActionButton></div>
       </div>
+      {apart && name}
     </Page>
   );
 }
