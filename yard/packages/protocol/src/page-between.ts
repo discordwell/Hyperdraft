@@ -2,7 +2,7 @@
 // core's view of it.
 
 import type { Action, BoardView, CardFaceView, EndingPanel, FenceView, HubView, MapStopView, MapView, Observation, OfferedFaceView, RewardView, SettingView, ThingView, Words } from "@yard/core";
-import { andList, behindLine, capitalize, cardLabel, cardsForSale, exhibitSaid, goldBounds, goldText, hardFight, heroHealthWord, joinedLine, payWithoutZero, relicWord, ruleCited, studyBackWord, sumSaid, thingSaid, UNKNOWN_STOP } from "@yard/core";
+import { andList, article, behindLine, capitalize, cardLabel, cardsForSale, exhibitSaid, goldBounds, goldText, hardFight, heroHealthWord, joinedLine, payWithoutZero, relicWord, ruleCited, studyBackWord, sumSaid, thingSaid, UNKNOWN_STOP } from "@yard/core";
 import * as core from "@yard/core";
 import type { NamedAction } from "./names.ts";
 import { hubName, settingLine } from "./names.ts";
@@ -62,11 +62,11 @@ function paySays(s: MapStopView, w: Pick<Words, "money" | "relic">): string {
   const gold = p.goldRange ?? p.gold;
   if (goldBounds(gold).max === 0) {
     const said = payWithoutZero(s.says, 0);
-    return said === "" ? s.says : said.replace(/\ba relic\b/, `a ${relicWord(w)}`);
+    return said === "" ? s.says : said.replace(/\ba relic\b/, article(relicWord(w)));
   }
   const money = [`${goldText(gold)} gold`, sumSaid(w, gold)].find((x) => s.says.startsWith(x));
   if (money === undefined) return s.says;
-  return `${sumSaid(w, gold)}${s.says.slice(money.length)}`.replace(/\ba relic\b/, `a ${relicWord(w)}`);
+  return `${sumSaid(w, gold)}${s.says.slice(money.length)}`.replace(/\ba relic\b/, article(relicWord(w)));
 }
 
 /** The hidden stops that can still be reached from where the player stands, along the paths (ask beast T5-unknown-passed). */
@@ -220,13 +220,16 @@ function boardOf(v: BoardView, w: Words, deck: Deck): Board {
 type ActFor = (takes: (a: Action) => boolean) => string | undefined;
 const actFor = (named: readonly NamedAction[]): ActFor => (takes) => ((all) => (all.length === 1 ? all[0]!.legal.key : undefined))(named.filter((n) => takes(n.legal.action)));
 
-/** A card on offer; one that comes with a partner (content `FirstChoice.partners`) has it with it, and what the two do together. */
-const cardOffer = (c: OfferedFaceView, act: string | undefined): Offer => only<Offer>({ card: cardOf(c, { rarity: true }), act, with: c.partner === undefined ? undefined : cardOf(c.partner, { rarity: true }), together: c.says } as Offer);
+/** How a card on offer is told: with its rarity, and in "all" with what it can become. */
+type Shows = { readonly rarity: true; readonly better: boolean };
 
-function thingOffer(o: ThingView, w: Words, act: string | undefined): Offer {
+/** A card on offer; one that comes with a partner (content `FirstChoice.partners`) has it with it, and what the two do together. */
+const cardOffer = (c: OfferedFaceView, act: string | undefined, shows: Shows): Offer => only<Offer>({ card: cardOf(c, shows), act, with: c.partner === undefined ? undefined : cardOf(c.partner, shows), together: c.says } as Offer);
+
+function thingOffer(o: ThingView, w: Words, act: string | undefined, shows: Shows): Offer {
   switch (o.gives) {
     case "card":
-      return cardOffer(o.card, act);
+      return cardOffer(o.card, act, shows);
     case "gold":
     case "deck":
       return only<Offer>({ says: capitalize(thingSaid(o, w)), act } as Offer);
@@ -238,7 +241,7 @@ function thingOffer(o: ThingView, w: Words, act: string | undefined): Offer {
   }
 }
 
-function rewardOf(v: RewardView, w: Words, deck: Deck, act: ActFor): Reward {
+function rewardOf(v: RewardView, w: Words, deck: Deck, act: ActFor, shows: Shows): Reward {
   const { choice: c } = v, relic = relicWord(w);
   const pick = c.choice === "card" && c.options.some((x) => x.partner !== undefined) ? "choose a card, and the card with it comes too" : "choose a card";
   return only<Reward>({
@@ -250,10 +253,10 @@ function rewardOf(v: RewardView, w: Words, deck: Deck, act: ActFor): Reward {
     choose:
       c.choice === "card" ? `${c.take === null ? capitalize(pick) : `${c.take}: ${pick}`}${c.picks === undefined ? "" : ` (${c.picks} of them go in your deck)`}`
       : c.choice === "thing" ? "Choose one"
-      : c.options.length === 1 ? "Take it, or leave it" : c.choice === "prizeRelic" ? `Take a ${relic}, or leave them` : `Choose a ${relic}`,
+      : c.options.length === 1 ? "Take it, or leave it" : c.choice === "prizeRelic" ? `Take ${article(relic)}, or leave them` : `Choose ${article(relic)}`,
     offers:
-      c.choice === "card" ? c.options.map((x) => cardOffer(x, act((a) => a.t === "takeCard" && a.card === x.card)))
-      : c.choice === "thing" ? c.options.map((x, i) => thingOffer(x, w, act((a) => a.t === "takeThing" && a.at === i)))
+      c.choice === "card" ? c.options.map((x) => cardOffer(x, act((a) => a.t === "takeCard" && a.card === x.card), shows))
+      : c.choice === "thing" ? c.options.map((x, i) => thingOffer(x, w, act((a) => a.t === "takeThing" && a.at === i), shows))
       : c.options.map((x) => only<Offer>({ thing: { name: x.name, says: x.text }, act: act((a) => a.t === "takeRelic" && a.relic === x.relic) } as Offer)),
     // The modules' acts between fights, here too (T5 r1 finding F2): what the fight paid, spent before the next fight.
     extras: extrasOf(v.hub, deck),
@@ -278,13 +281,13 @@ function neverOut(deck: Deck, may: ReadonlySet<number>, kept: readonly string[],
   ]);
 }
 
-function shopOf(v: FenceView, w: Words, deck: Deck, act: ActFor, named: readonly NamedAction[]): Shop {
-  const { trade } = v, tray = (c: { readonly with?: CardFaceView }): Offer["with"] => (c.with === undefined ? undefined : cardOf(c.with, { rarity: true }));
+function shopOf(v: FenceView, w: Words, deck: Deck, act: ActFor, named: readonly NamedAction[], shows: Shows): Shop {
+  const { trade } = v, tray = (c: { readonly with?: CardFaceView }): Offer["with"] => (c.with === undefined ? undefined : cardOf(c.with, shows));
   // The second shelf's cards (core `cardsForSale`, LN538) after the first's, each marked as sold only here.
   // A first shelf that is traded for (core `FenceView.trade`) names no price: a card's rarity is what pays for it.
   const cards = cardsForSale(v).map(({ slot: c, shelf }) => {
     const traded = trade !== undefined && shelf === "first";
-    return only<Offer>({ card: cardOf(c.card, { rarity: true }), act: act((a) => (a.t === "buyCard" || a.t === "tradeCard") && a.card === c.card.card), with: tray(c), price: c.sold ? undefined : traded ? "for a card of yours" : sumSaid(w, c.price), sold: c.sold ? (traded ? "traded" : "sold") : undefined, onlyHere: shelf === "second" ? true : undefined } as Offer);
+    return only<Offer>({ card: cardOf(c.card, shows), act: act((a) => (a.t === "buyCard" || a.t === "tradeCard") && a.card === c.card.card), with: tray(c), price: c.sold ? undefined : traded ? "for a card of yours" : sumSaid(w, c.price), sold: c.sold ? (traded ? "traded" : "sold") : undefined, onlyHere: shelf === "second" ? true : undefined } as Offer);
   });
   const relics = v.relics.map((r) => only<Offer>({ thing: { name: r.name, says: r.text }, act: act((a) => a.t === "buyRelic" && a.relic === r.relic), with: tray(r), price: r.sold ? undefined : sumSaid(w, r.price), sold: r.sold ? "sold" : undefined } as Offer));
   return only<Shop>({
@@ -336,16 +339,16 @@ function overOf(s: Extract<Observation["screen"], { view: "over" }>, pictures: b
 }
 
 /** Where a run stands that is in no fight. */
-export function betweenOf(obs: Observation, w: Words, named: readonly NamedAction[], pictures: boolean): Exclude<Place, { readonly place: "fight" }> {
-  const { screen: s, run: r } = obs, act = actFor(named);
+export function betweenOf(obs: Observation, w: Words, named: readonly NamedAction[], { pictures, better }: { readonly pictures: boolean; readonly better: boolean }): Exclude<Place, { readonly place: "fight" }> {
+  const { screen: s, run: r } = obs, act = actFor(named), shows: Shows = { rarity: true, better };
   switch (s.view) {
     case "board":
       // A run on a map goes on along its paths: the board is the map (core run/map.ts).
       return r.map === undefined ? boardOf(s, w, r.deck) : roadOf(r.map, s, r.deck);
     case "reward":
-      return rewardOf(s, w, r.deck, act);
+      return rewardOf(s, w, r.deck, act, shows);
     case "fence":
-      return shopOf(s, w, r.deck, act, named);
+      return shopOf(s, w, r.deck, act, named, shows);
     case "study":
       return workOf(s, r.favors ?? [], w, r.deck);
     case "over":

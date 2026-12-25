@@ -1,6 +1,6 @@
 // The screen in words, out of a Page and nothing else: what the page's type (page.ts) does not hold cannot be told here.
 
-import type { Act, Ask, Beat, Board, Card, CardOffered, Count, Extra, Fight, Foe, HandCard, Incoming, ActMap, Move, Moves, Offer, Over, Page, Place, Reward, Road, Setting, Shop, Status, Step, ThingOffered, Work } from "./page.ts";
+import type { Act, Ask, Beat, Board, Calls, Card, CardOffered, Count, Extra, Fight, Foe, HandCard, Incoming, ActMap, Move, Moves, Offer, Over, Page, Place, Reward, Road, Setting, Shop, Status, Step, ThingOffered, Work } from "./page.ts";
 
 const capital = (s: string): string => s.slice(0, 1).toUpperCase() + s.slice(1);
 const unstopped = (s: string): string => s.replace(/\.$/, "");
@@ -11,12 +11,14 @@ const of = <T>(xs: readonly T[] | undefined): readonly T[] => xs ?? [];
 function head(c: Card, power?: string): string {
   return `${c.name}${c.id === undefined ? "" : ` #${c.id}`}${c.cost === undefined ? "" : ` (${c.cost})`}${of(c.symbols).length === 0 ? "" : ` [${c.symbols!.join(", ")}]`}${power === undefined || c.stays !== true ? "" : `, ${power}`}`;
 }
+/** What a card can become: " Upgraded (1): Deal 9 damage." */
+const betterSaid = ({ better: b }: Card, calls: Calls): string => (b === undefined ? "" : ` ${head({ name: calls.better, ...b })}: ${b.says}`);
 /** A card with its text, or its head alone where the text was told before. */
 const cardLine = (c: Card, power?: string): string => `${head(c, power)}${c.says === undefined ? "" : `: ${c.says}`}`;
 /** A card that is offered: its head, its rarity and its text. */
-const offeredLine = (c: Card, power?: string): string => `${head(c, power)}${c.rarity === undefined ? "" : `, ${c.rarity}`}: ${c.says ?? ""}`;
+const offeredLine = (c: Card, calls: Calls): string => `${head(c, calls.power)}${c.rarity === undefined ? "" : `, ${c.rarity}`}: ${c.says ?? ""}${betterSaid(c, calls)}`;
 
-const thing = ({ card, thing: t }: Partial<CardOffered & ThingOffered>, power: string): string => (card !== undefined ? offeredLine(card, power) : `${t!.name}: ${t!.says}`);
+const thing = ({ card, thing: t }: Partial<CardOffered & ThingOffered>, calls: Calls): string => (card !== undefined ? offeredLine(card, calls) : `${t!.name}: ${t!.says}`);
 
 // ---------------------------------------------------------------------------
 // A fight
@@ -99,7 +101,7 @@ function ask(a: Ask, power: string): string[] {
 function fight(f: Fight, page: Page): string[] {
   const { calls } = page, { energy, block, drunk, spends, statuses } = f.you, noted = (x: { readonly n: number; readonly note?: string }): string => `${x.n}${x.note === undefined ? "" : ` (${x.note})`}`;
   const you = [
-    ...(energy === undefined ? [] : [energy.adds === true ? `Energy ${energy.now}, and a turn adds ${energy.turn === 0 ? "none" : energy.turn}` : `Energy ${energy.now}/${energy.turn}`]),
+    ...(energy === undefined ? [] : [energy.adds === true ? `${capital(calls.energy)} ${energy.now}, and a turn adds ${energy.turn === 0 ? "none" : energy.turn}` : `${capital(calls.energy)} ${energy.now}/${energy.turn}`]),
     ...(block === undefined ? [] : [`${calls.block} ${block}`]),
     ...(drunk === undefined ? [] : [`Drunk ${noted(drunk)}`]),
     ...(spends === undefined ? [] : [`Spend limit ${noted(spends)}`]),
@@ -239,18 +241,18 @@ function board(b: Board, { daysOff }: Page["calls"]): string[] {
   ];
 }
 
-function offer(o: Offer, power: string): string[] {
+function offer(o: Offer, calls: Calls): string[] {
   const paid = o.sold ?? o.price, price = paid === undefined ? "" : `, ${paid}`;
-  const line = "says" in o ? o.says : "card" in o ? `${head(o.card, power)}${o.card.rarity === undefined ? "" : `, ${o.card.rarity}`}${o.onlyHere === true ? ", sold only here" : ""}${price}: ${o.card.says ?? ""}` : `${o.thing.name}${price}: ${o.thing.says}`;
-  return [`  ${line}`, ...(o.with === undefined ? [] : [`    with ${offeredLine(o.with, power)}`]), ...(o.together === undefined ? [] : [`    ${o.together}`])];
+  const line = "says" in o ? o.says : "card" in o ? `${head(o.card, calls.power)}${o.card.rarity === undefined ? "" : `, ${o.card.rarity}`}${o.onlyHere === true ? ", sold only here" : ""}${price}: ${o.card.says ?? ""}${betterSaid(o.card, calls)}` : `${o.thing.name}${price}: ${o.thing.says}`;
+  return [`  ${line}`, ...(o.with === undefined ? [] : [`    with ${offeredLine(o.with, calls)}`]), ...(o.together === undefined ? [] : [`    ${o.together}`])];
 }
 
-const reward = (r: Reward, power: string): string[] => [...(r.opening === undefined ? [] : [r.opening]), `${r.choose}:`, ...r.offers.flatMap((o) => offer(o, power)), ...beside(r.extras, "Before you choose"), ...settings(r.settings)];
+const reward = (r: Reward, calls: Calls): string[] => [...(r.opening === undefined ? [] : [r.opening]), `${r.choose}:`, ...r.offers.flatMap((o) => offer(o, calls)), ...beside(r.extras, "Before you choose"), ...settings(r.settings)];
 
-const shop = (s: Shop, power: string): string[] => [
+const shop = (s: Shop, calls: Calls): string[] => [
   `${s.name}:`,
   ...of(s.notes).map((x) => `  ${x}`),
-  ...s.offers.flatMap((o) => offer(o, power)),
+  ...s.offers.flatMap((o) => offer(o, calls)),
   ...(s.removal === undefined ? [] : [`  Remove a card, one a visit: ${s.removal}`]),
   ...of(s.never).map((x) => `  ${x}`),
   ...beside(s.extras, "Before you leave"),
@@ -262,7 +264,7 @@ const work = (w: Work, power: string): string[] => [w.choose, ...of(w.cards).map
 const over = (o: Over): string[] => [o.won ? "The run is won." : "The run is lost.", ...of(o.ending).map((x) => `  ${x}`)];
 
 function place(at: Place, page: Page): string[] {
-  const { power } = page.calls;
+  const { calls } = page;
   switch (at.place) {
     case "fight":
       return fight(at, page);
@@ -271,11 +273,11 @@ function place(at: Place, page: Page): string[] {
     case "leads":
       return board(at, page.calls);
     case "reward":
-      return reward(at, power);
+      return reward(at, calls);
     case "shop":
-      return shop(at, power);
+      return shop(at, calls);
     case "work":
-      return work(at, power);
+      return work(at, calls.power);
     case "over":
       return over(at);
   }
@@ -347,7 +349,7 @@ function run({ run: r, calls }: Page): string[] {
 
 /** The relics with what they do, what the run has noted, the deck, the piles, and the map where it is not told already. */
 function all({ run: r, calls, at, map }: Page): string[] {
-  const cards = (xs: readonly Card[] | undefined): string[] => of(xs).map((c) => `  ${cardLine(c, calls.power)}`);
+  const cards = (xs: readonly Card[] | undefined): string[] => of(xs).map((c) => `  ${cardLine(c, calls.power)}${betterSaid(c, calls)}`);
   const piles = at.place === "fight" ? at.piles : undefined, pile = (name: string, xs: readonly Card[] | undefined): string[] => [`${name}:${of(xs).length === 0 ? " none" : ""}`, ...cards(xs)];
   return [
     `${capital(calls.relics)}:`,
@@ -370,7 +372,7 @@ function lines(page: Page, each: boolean): string[] {
     ...(acts.length === 0 ? [] : ["Actions:", ...(at.place === "fight" ? fightActs(acts, each) : choices(acts))]),
     ...of(page.tells),
     ...(page.hint === undefined ? [] : [page.hint]),
-    ...(page.named === undefined ? [] : ["What is named above:", ...page.named.map((x) => `  ${thing(x, calls.power)}`)]),
+    ...(page.named === undefined ? [] : ["What is named above:", ...page.named.map((x) => `  ${thing(x, calls)}`)]),
     ...(page.form === "all" ? all(page) : []),
     ...(of(words).length === 0 ? [] : [`${page.form === "all" ? "Words" : "New words (told once; show --all tells every word on a screen)"}:`, ...words!.map((x) => `  ${x.name === undefined ? "" : `${x.name}: `}${x.says}`)]),
   ];

@@ -47,12 +47,16 @@ export type Calls = {
   readonly foeHealth: string;
   /** What stops a hit before it reaches your health. */
   readonly block: string;
+  /** What pays for the cards you play. */
+  readonly energy: string;
   readonly money: string;
   readonly relics: string;
   readonly fight: string;
   /** A card that stays in play for the fight once it is played, one and several. */
   readonly power: string;
   readonly powers: string;
+  /** What a card is that was made better. */
+  readonly better: string;
   readonly discard: string;
   /** Cards used up for the fight, and those that stand on the board. */
   readonly gone: string;
@@ -103,6 +107,8 @@ export type Card = {
   readonly rarity?: "common" | "uncommon" | "rare";
   /** Its text with the numbers as they are now. Left out where you were told it. */
   readonly says?: string;
+  /** What making it better would make of it, in "all" for the cards of your deck and those on offer; absent where it can't be made better. */
+  readonly better?: { readonly cost?: number | string; readonly symbols?: readonly string[]; readonly says: string };
 };
 
 export type HandCard = Card & {

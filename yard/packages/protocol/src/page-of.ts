@@ -6,7 +6,7 @@ import type { NamedAction, Vocabulary } from "./names.ts";
 import { actionNames, vocabularyOf } from "./names.ts";
 import { flagsSaid } from "./flags.ts";
 import { betweenOf, cardIn, mapOf } from "./page-between.ts";
-import { cardOf, fightOf, only, some } from "./page-fight.ts";
+import { cardOf, energyWord, fightOf, only, some } from "./page-fight.ts";
 import type { Act, Calls, Page, Run } from "./page.ts";
 import { PAGE_VERSION } from "./page.ts";
 import { saidInViews } from "./views.ts";
@@ -44,11 +44,13 @@ const callsOf = (w: Words): Calls => ({
   health: heroHealthWord(w),
   foeHealth: healthWord(w),
   block: blockWord(w),
+  energy: energyWord(w),
   money: moneyWord(w),
   relics: pluralOf(relicWord(w)),
   fight: w.fight,
   power: w.power,
   powers: w.powers,
+  better: capitalize(w.upgrade?.done ?? "Upgraded"),
   discard: w.discardPile ?? "Discard",
   // The used-up pile by the game's word for a card used up (Words.exhaust; ask beast T5-used-up-pile): "Exhausted" for
   // the chassis's "Exhaust", the game's own as it gives it ("Used up").
@@ -75,7 +77,7 @@ function runOf({ run: r }: Observation, all: boolean): Run {
     owing: r.favors?.map((f) => f.name),
     // A game whose content has no flags sets none (HG; ask T5-chassis-text 3).
     noted: !all || Object.keys(r.flagMeanings).length === 0 ? undefined : r.flags.map((f) => [r.flagNames?.[f], r.flagMeanings[f]].filter((x) => x !== undefined && x !== "").join(": ")).filter((x) => x !== ""),
-    deck: { n: r.deck.length, ...(all ? { cards: r.deck.map((c) => cardOf(c)) } : {}) },
+    deck: { n: r.deck.length, ...(all ? { cards: r.deck.map((c) => cardOf(c, { better: true })) } : {}) },
   });
 }
 
@@ -115,7 +117,7 @@ export function pageOf(obs: Observation, o: PageOptions = {}): Page {
     calls: callsOf(names.words),
     run: runOf(obs, o.all === true),
     heard: some(heardIn(obs)),
-    at: s.view === "encounter" ? fightOf(s, obs, names, o) : betweenOf(obs, names.words, named, !viewsSaid),
+    at: s.view === "encounter" ? fightOf(s, obs, names, o) : betweenOf(obs, names.words, named, { pictures: !viewsSaid, better: o.all === true }),
     acts: actsOf(obs, named, viewsSaid),
     map: r.map !== undefined && (o.all === true || s.view === "board") ? mapOf(r.map, names.words) : undefined,
   });

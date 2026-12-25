@@ -1,7 +1,7 @@
 // A fight as the page holds it (page.ts `Fight`), out of core's view of it.
 
 import type { AnswerView, CardFaceView, CardView, ChassisPart, EncounterView, EnemyView, IfClearedView, IntentView, MovesView, Observation, OptionalStepView, StatusDef, StatusKey, StatusTable, StepView, StopView, Words } from "@yard/core";
-import { andList, answerThing, beatWord, blockWord, cagedWord, cardLabel, healthWord, heroHealthWord, midSentence, ruleCited, secondWhen, statusNameIn, sumSaid } from "@yard/core";
+import { andList, answerThing, beatWord, blockWord, cagedWord, capitalize, cardLabel, healthWord, heroHealthWord, midSentence, ruleCited, secondWhen, statusNameIn, sumSaid } from "@yard/core";
 import type { PageOptions } from "./page-of.ts";
 import type { Ask, Beat, Card, Fight, Foe, HandCard, Incoming, Move, Moves, Status, Step } from "./page.ts";
 import { foeName, useUpVerb, vocabularyOf } from "./names.ts";
@@ -34,8 +34,17 @@ export const only = <T extends object>(x: { readonly [K in keyof T]: T[K] | unde
 /** A list, or nothing for an empty one. */
 export const some = <T>(xs: readonly T[]): readonly T[] | undefined => (xs.length === 0 ? undefined : xs);
 
-/** A card as the page holds it. `rarity`: it is offered, and its rarity told. `untold`: whether its text is to be told. */
-export const cardOf = (c: CardFaceView | CardView, o: { readonly rarity?: boolean; readonly untold?: boolean } = {}): Card =>
+/** What pays for cards, by its own name: a game that writes a sum of it as "4 of your limit" (core Words.energy) has a limit. */
+export const energyWord = (w: Pick<Words, "energy">): string => (w.energy ?? "energy").replace(/^of your /, "");
+
+/** What making a card better would make of it; nothing for one that it changes nothing of, as Pelagic's sources. */
+function betterOf({ upgrade: u, head }: CardFaceView): Card["better"] {
+  if (u === null || (u.to.text === u.from.text && u.to.cost === u.from.cost && u.to.symbols === undefined && u.to.head === head)) return undefined;
+  return only<NonNullable<Card["better"]>>({ cost: u.to.head ?? u.to.cost ?? undefined, symbols: some(u.to.symbols ?? []), says: u.to.text });
+}
+
+/** A card as the page holds it. `rarity`: it is offered, and its rarity told. `better`: with what it can become. `told`: its text was told before. */
+export const cardOf = (c: CardFaceView | CardView, o: { readonly rarity?: boolean; readonly better?: boolean; readonly told?: boolean } = {}): Card =>
   only<Card>({
     id: "uid" in c ? c.uid : undefined,
     name: cardLabel(c),
@@ -43,7 +52,8 @@ export const cardOf = (c: CardFaceView | CardView, o: { readonly rarity?: boolea
     symbols: some(c.symbols),
     stays: c.type === "habit" ? true : undefined,
     rarity: o.rarity === true && (c.rarity === "common" || c.rarity === "uncommon" || c.rarity === "rare") ? c.rarity : undefined,
-    says: o.untold === false ? undefined : c.text,
+    says: o.told === true ? undefined : c.text,
+    better: o.better === true ? betterOf(c) : undefined,
   });
 
 // ---------------------------------------------------------------------------
@@ -414,7 +424,7 @@ function alsoOf(v: EncounterView, w: Words): string[] {
     ...(v.bothSpends.length === 0 ? [] : [`Spent at the end of the turn (Both): ${v.bothSpends.map(bareHead).join(", ")}.`]),
     ...(open.length > 0 && open.every((s) => s.size === null) ? [lost()] : []),
     ...(v.given ?? []).map((g) => `${g.n} ${g.n === 1 ? "symbol" : "symbols"} from ${g.name} on the way: on the case with the first card you play, or as this turn ends.`),
-    ...(v.energyCarry === null ? [] : [`Energy carried to next turn if you end now: ${v.energyCarry}`]),
+    ...(v.energyCarry === null ? [] : [`${capitalize(energyWord(w))} carried to next turn if you end now: ${v.energyCarry}`]),
     // Rule 172: what the next turn reads if you end your turn now.
     ...(v.drinking.next === null ? [] : [`${v.drinking.next.text}${ruleCited(w, "rule 172")}.`]),
     // Rule 160: shown once the count nears the limit.
@@ -449,7 +459,7 @@ export function fightOf(v: EncounterView, obs: Observation, names: Vocabulary, o
   const w = names.words, { flagMeanings } = obs.run, ends = obs.legal.filter((l) => l.action.t === "endTurn").length;
   // The forecast is read for the turn's plain end; where it can end more than one way, the game's words say so.
   const plainEnd = ends > 1 && w.plainEnd !== undefined ? w.plainEnd : null;
-  const card = (c: CardFaceView): Card => cardOf(c, { untold: o.known?.has(cardTextKey(c)) !== true });
+  const card = (c: CardFaceView): Card => cardOf(c, { told: o.known?.has(cardTextKey(c)) === true });
   // X4b: a part of the chassis's that the game does not use is not shown (core chassis.ts unusedParts).
   const uses = (p: ChassisPart): boolean => !(v.unused ?? []).includes(p);
   const everyone = [...v.enemies, ...(v.caged ?? []), ...(v.down ?? [])], { tell } = v.scene;
