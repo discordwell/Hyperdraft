@@ -251,6 +251,12 @@ On 25 December, while this was written. All of it is a fault somebody met; new f
 - `noir/act1-b2-cases`: the same men have one sign (B11). `noir/forecast`: a room that hurts says so a turn before (B8). `noir/witnesses`: who moves for one card more; Big Sal's dollars.
 - `noir/act2-fights`, `act3-fights`, `relics-b`, `content`, `client/run/seam`: the second round on Hard (`hard-round-2.md`).
 - Gone in the same hours: `client/encounter/closes-better`.
+- After 08:12, the rules' half. Each is a fault met in play or by the players' reading, and the test beside it stays:
+  - Five cases gave more to whoever stayed in them once they were won: The Pot ($10 a turn), Dunphy's back room, The Funhouse, Around the Block, Five Chairs. With them a Quiet Job, whose whole fee came back once the man put down had got up again, and Down Number Nine, whose last men brought more health up with them. R8, `noir/staying`.
+  - Kick Him When He's Down lost its two further hits when the first felled the man (R7), and a relic's damage was Soldier Dace's one hit of the turn, for a hit is an attack's in every fight. `noir/verify/break`.
+  - Voorhees was Shaken, his sign said 31, and 20 landed: a room's sign says the blow that lands. The Last Rally, Benny's Envelope and The Undertaker hit on Hard for a card you play, and that card says so first. B6, B8, `noir/strikes`.
+  - Fingers Farrow's number for the turn after counted a card he had yet to take. B5, `client/encounter/next-number`.
+  - From Act 2 on a closed case heals nothing on Regular either, and a Rest heals 45 in 100 on both: the wiki's answers say so. B23, `game/wiki-questions`.
 - Still to come from the open list: a test that the card one touches is the card one gets by thumb (`client/encounter/thumb-row`, B27, belongs to C5), and whatever the last lines bring.
 
 ## 9. The suite as it stands
