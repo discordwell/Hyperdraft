@@ -65,6 +65,28 @@ Hard, Delve! 906d2c3db, `strongest --bot t2 --ahead 4,4,600`, the same seeds for
 - On the Beast 93da6247f it shows nothing: 7 of 20 against 7.
 - **Weighing every such question by fights** (`--draft weigh`: cards, cards made better, shops) won no more: Delve! 4 of 20 against 5, the Beast 9 of 20 against 7, for seven and two and a half times the seconds.
 
+## A thin deck, and what the trials see of one card (2026-12-25)
+
+**A thin deck by itself wins less.** The same player, only it takes and buys no card once its deck holds as many as it has at the end of Act 1 (`--turned "never take card: with 20 cards; never buy card: with 20 cards"`), or none at all. Hard, confirm 0 to 39, the same starts for both. In brackets the 95% interval of the difference, in 100.
+
+| Won | thin | the player as it is | only thin, only as it is | fights won a run |
+| --- | --- | --- | --- | --- |
+| Harrow 7ccb60314, stops at 20 cards (as it is: 33 at the end) | 12 of 40 | 17 of 40 (-27 to 2) | 2 and 7 | -1.2, give or take 0.9 |
+| Delve! 906d2c3db, stops at 16 (21) | 3 of 40 | 9 of 40 (-30 to 0) | 2 and 8 | -0.9, give or take 0.4 |
+| Santa Claude 48f757843, no card at all (23) | 22 of 40 | 27 of 40 (-28 to 3) | 3 and 8 | -1.5, give or take 0.5 |
+
+No game alone settles it; together it is 37 of 120 against 53 (7 only by the thin one, 23 only by the other, p 0.005). So no player leaves a card because a small deck is good in itself. (Give or take: one standard error.)
+
+**What one card is worth is little, and the trials hardly see it.** Twenty rewards of Santa Claude at which `--draft trials` took a card were asked again: each card as one copy in the deck that very run had at the end of the act, 72 fights by a better pilot (beam 4, 40 nodes) against the hard fights and bosses to come.
+
+- A card is worth -0.01 of a health bar a fight over a pass on the mean; cards lie 0.05 apart. The best card of each reward was worth +0.03, what the trials took -0.01.
+- The trials agree with that at r 0.23, and no better over 48 fresh rounds of theirs: more fights of the same kind do not help.
+- **Three copies overrate some cards by far.** One that grows each time it is played read +0.75 over 48 rounds, one that costs nothing once the energy is gone +0.71; as one copy they were worth +0.01 and -0.01.
+- **But one copy alone does not mend it: what a card is worth depends on the deck of later.** One copy tried by the same quick pilot agrees at 0.63 in the deck of the act's end, at 0.15 in the deck of the day, and at 0.00 in the deck of the day with cards at random. A run does not know that deck yet; one that builds towards a plan may know more of it.
+- Leaving is one of four answers put in order by luck: a reward gets 7 rounds on the mean and in Act 3 fewer than 3, and one round moves by 0.38. Two in three rewards end in a card, though over all 456 offered three copies of a card read -0.05 against a pass.
+
+One copy, in the deck the run is becoming, is what `--draft weigh` tries (above), and it won no more in whole runs.
+
 ## A deck chosen from a collection (`--draft deck`, 2026-12-23)
 
 The same command with `--draft deck` lays `src/deck-trials.ts` on the player. It is for a game that keeps some of the cards a run owns out of its fights, and plays an ordinary deck too. What it does beyond the trials above:
