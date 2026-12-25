@@ -98,7 +98,7 @@ export function Begin({ board, hall, onDone }: { board: Clankers; hall: Hall; on
   }, [covered, taken]);
   const line = { fontSize: (hall.phone ? 0.6 : 1) * hall.s };
   return (
-    <div ref={own} className="clk-begins" data-arriving={here ? '' : undefined} aria-hidden>
+    <div ref={own} className="clk-begins" data-begins={here ? '' : undefined} aria-hidden>{/* the hand waits for it, and it for the page to be turned */}
       {SIDES.map((who) => <div key={who} className="clk-lowers" data-side={who}><div className="clk-met-line" style={{ ...line, top: 0 }}><i className="clk-chain" /><div className="clk-hook"><Hook /></div></div><canvas /></div>)}
       {taken.map(({ who, ...at }) => (
         <div key={who} className="clk-met" data-side={who} style={{ left: `calc(var(--x) + ${at.box.left}px)`, top: `calc(var(--y) + ${at.box.top}px)`, width: at.box.width, height: at.box.height, transformOrigin: `50% ${gripOf(at)}px` }}>

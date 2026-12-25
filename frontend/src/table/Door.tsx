@@ -43,7 +43,8 @@ export default function DoorPage() {
   return <Dressed game={loaded.game} page="door"><Door key={id} game={loaded.game} served={served} /></Dressed>;
 }
 
-function Door({ game, served }: { game: GameModule; served: GameOnTable }) {
+/** `ahead`: put up where nobody sees it (rehearse.tsx). */
+export function Door({ game, served, ahead = false }: { game: GameModule; served: GameOnTable; ahead?: boolean }) {
   const [was] = useState(() => {
     const last = lastPicked(game.id);
     const there = (deck: string) => served.decks.some((d) => d.id === deck);
@@ -84,7 +85,7 @@ function Door({ game, served }: { game: GameModule; served: GameOnTable }) {
   return (
     <main className="t-door" ref={page}>
       <div className="t-door-picture" aria-hidden>
-        {Picture ? <Picture you={you} foe={foe} going={busy !== null && !come} picks={ready} decks={served.decks} /> : <Painting art={decks.get(you)?.art} width={1280} />}
+        {Picture ? <Picture you={you} foe={foe} going={busy !== null && !come} picks={ready} decks={served.decks} ahead={ahead} /> : <Painting art={decks.get(you)?.art} width={1280} />}
       </div>
       <nav className="t-door-nav"><Link to={DRAFT}>All card games</Link>{game.wiki && <Link className="t-button t-door-wiki" to={wikiOf(game.id)}><BookSign /> Wiki</Link>}</nav>
       <header className="t-door-head">

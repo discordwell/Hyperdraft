@@ -3,7 +3,7 @@ import { createContext, useContext, useEffect, useRef, useState, type CSSPropert
 import { Stat, usePlay } from '../../kit';
 import { POINTER } from '../../here';
 import { openTo } from '../../kit/acting';
-import { pic } from '../../kit/face';
+import { pic, unpacked } from '../../kit/face';
 import { courtOf, solid, type Block, type Court, type Solid } from './layout';
 import { ready } from './paintings';
 import { Crack, MOMENTS, Sign, Spiral, guessSign, inOrder, passedBy } from './signs';
@@ -128,7 +128,7 @@ export function Top({ card, width, faded }: { card: Card | undefined; width: num
 function Art({ art, width }: { art: string | null | undefined; width: number }) {
   const [broken, setBroken] = useState(false), src = art && pic(art, width);
   if (!src || broken) return <span className="t-painting t-blank"><Spiral /></span>;
-  return <img className="t-painting" src={src} srcSet={src.startsWith('/api/pic/') ? `${src} 1x, ${pic(art, width * 2)} 2x` : undefined} alt="" draggable={false} decoding={ready(src) ? 'sync' : 'async'} onError={() => setBroken(true)} />;
+  return <img className="t-painting" src={src} srcSet={src.startsWith('/api/pic/') ? `${src} 1x, ${pic(art, width * 2)} 2x` : undefined} alt="" draggable={false} decoding={ready(src) || unpacked(art, width) ? 'sync' : 'async'} onError={() => setBroken(true)} />;
 }
 
 /** Whether this card would break, as the move that is being looked at has it: for certain, perhaps, or not. */

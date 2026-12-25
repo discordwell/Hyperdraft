@@ -15,7 +15,7 @@ import { uncovers } from './door/cover';
 import { boutOf, hardOf, type Bout } from './fight';
 import { useStirring } from './idle';
 import rules from './rules.json';
-import { layoutOf, poseAt, ringOf, windowBox, type Area, type HouseAt, type Layout } from './layout';
+import { CROWD, layoutOf, poseAt, ringOf, windowBox, type Area, type HouseAt, type Layout } from './layout';
 import { Mark, Marks, comesTrue, markJob, marksIn } from './Marks';
 import { PlainRoom } from './Plain';
 import { BOWL_BOX, type Sign } from './paint/signs';
@@ -355,7 +355,7 @@ function Places({ who, at, board, stake, house: now, tells, grown, leading, over
           ? <Place key={p} name={p} theirs={p} label={NAMES[p]} className="cats-place" {...look} data-of={p} style={{ ...areaOf(house.touch[p]), zIndex: z }} />
           : <div key={p} className="cats-place" {...look} data-of={p} data-theirs="" style={{ ...areaOf(house.touch[p]), zIndex: z }} />;
       })}
-      <span className="cats-at cats-bowl" data-who={who} data-scene={scene} style={{ left: house.bowl.x, top: house.bowl.y, zIndex: (mine ? Z.you : Z.foe) + (mine ? 7 : 2) }}>
+      <span className="cats-at cats-bowl" data-who={who} data-scene={scene} style={{ left: house.bowl.x, top: house.bowl.y, zIndex: (mine ? Z.you + 7 : Z.foe + (house.round && side.counts.bowl >= CROWD ? 1 : 2)) }}>
         <Painted job={{ what: 'bowl', fill: Math.min(1.5, Math.round(fill * 4) / 4), sick: side.sick, px: pxFor(bowl) }} style={{ left: BOWL_BOX[0] * bowl, top: BOWL_BOX[1] * bowl, width: BOWL_BOX[2] * bowl, height: BOWL_BOX[3] * bowl }} />
         {scene === 'sick' && <b className="cats-sick-word">Sick!</b>}
       </span>

@@ -24,6 +24,8 @@ export interface Painter {
   setLight(light: Light): void;
   /** False while a part of the land has still to be painted: paint again. */
   paint(groups: Group[], cam: Camera, o: PaintOptions): boolean;
+  /** Says, when asked, whether all that has been painted up to now lies there. */
+  painted(): () => boolean;
   portrait(items: Item[], cam: Camera, o: Record<string, unknown>): HTMLCanvasElement;
   close(): void;
 }

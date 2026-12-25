@@ -254,6 +254,27 @@ def test_hard_takes_a_win_that_needs_a_small_monster_to_clear_the_way():
     assert [turn_of_hard(s, n).over for n in range(8)] == [(0, "life")] * 8
 
 
+@pytest.mark.parametrize("mind", [bot.HARD, bot.REGULAR])
+@pytest.mark.parametrize("more, spared", [
+    (dict(hand=["Heavy Storm"], backs=["Ring of Destruction"]), "Ring of Destruction"),  # as it stood, and all was lost
+    (dict(hand=["Mystical Space Typhoon"], backs=["Ring of Destruction"]), "Ring of Destruction"),
+    (dict(hand=["Dark Hole"], mine=["Spirit Reaper/def"], theirs=[]), "Spirit Reaper"),
+    (dict(hand=["Heavy Storm"], backs=["Waboku"], life=(8000, 8000)), "Waboku"),
+    (dict(hand=["A Wingbeat of Giant Dragon"], mine=["Blue-Eyes White Dragon"], backs=["Waboku"], life=(8000, 8000)), "Waboku"),
+])
+def test_the_computer_never_clears_away_only_its_own_cards(mind, more, spared):
+    """1400 life, two monsters that will strike for more, and nothing of theirs among the spells: Hard laid Ring of Destruction and
+    then played Heavy Storm on it, for where every move loses the first one listed was taken (the owner's critic, 2026-12-25)."""
+    s = Scene(**{"theirs": ["Mystic Tomato", "Gravekeeper's Guard"], "life": (1400, 7700), "plain": False, **more})
+    assert [turn_of_hard(s, n, mind).side(spared) for n in range(4)] == [0] * 4
+
+
+@pytest.mark.parametrize("mind", [bot.HARD, bot.REGULAR])
+def test_the_computer_lets_a_blow_be_that_would_find_only_its_own_cards(mind):
+    s = Scene(hand=["Raiza the Storm Monarch"], mine=["Kuriboh"], backs=["Waboku"], plain=False).do("summon", "Raiza the Storm Monarch", "Kuriboh")
+    assert [bot.think(s.d, 0, random.Random(n), mind)[2] for n in range(4)] == [()] * 4
+
+
 def test_hard_does_not_end_its_turn_dead_to_what_lies_open():
     """The Cannon had a charge and would have two: 2000 of its 1700 life, with Heavy Storm in hand (seen in a match, 2026-12-22)."""
     s = Scene(mine=["Lava Golem", "Ojama Token/def", "Ojama Token/def", "Ojama Token/def", "Elemental HERO Wildheart"], up=["The A. Forces", "their Wave-Motion Cannon"],
