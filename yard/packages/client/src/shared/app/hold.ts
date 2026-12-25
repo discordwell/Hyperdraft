@@ -11,12 +11,11 @@ import { DOWN } from "../../../../shell/src/ui/pressed.ts";
 import type { Fills } from "../../run/fills.ts";
 import { ahead } from "../assets/ahead.ts";
 import { isReady, makeReady } from "../assets/ready.ts";
-import type { Later } from "./later.tsx";
 import { isBack, pageHeld } from "./pace.ts";
 import type { Snapshot, Store } from "./store.ts";
 
-/** What a page cannot be seen without: its parts of the script, and the pictures he sees first there, read once those parts are here, which know them. */
-export type Needs = { readonly parts: readonly Pick<Later<unknown>, "got" | "load">[]; readonly files: () => readonly string[] };
+/** What a page cannot be seen without: its parts of the script (later.tsx, which the projects without a page's own code cannot read), and the pictures he sees first there, read once those parts are here, which know them. */
+export type Needs = { readonly parts: readonly { readonly got: () => unknown; readonly load: () => Promise<unknown> }[]; readonly files: () => readonly string[] };
 
 /** The page as it is drawn: the store's own, or the one before it while that one waits. */
 export type PageView = {

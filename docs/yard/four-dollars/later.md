@@ -8,7 +8,7 @@ player stumbles over it. One line each, the most-met first.
 - On a phone UNDO lies over the last row of the shop's and the Study's list: a place of its own beside them.
 - A third of the steps are done to nobody (he reads, he searches a floor): a thing for each in the case's data, a ledger, a
   board, a coat.
-- On Hard some rooms ask a strong deck nothing: The Bailiff Calls, The Undertaker, The Steward's Report. The Recorder's page is
+- On Hard some rooms ask a strong deck nothing: The Undertaker, The Steward's Report. The Recorder's page is
   always let be: it wants another kind of price.
 - The Water Tower's third turn swings between 37 and 53; on a phone six people stand there, one plate over another.
 - The dashed box in The Dance is not explained.
