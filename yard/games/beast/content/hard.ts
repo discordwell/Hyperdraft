@@ -42,7 +42,7 @@ const OWN_BLOW: Readonly<Record<string, number>> = {
   a3_first_out: 8, a3_pole: 12, a3_watchtower: 6, a3_mask: 6, a3_reptile: 9, a3_queue: 16, a3_gatehouse: 18, a3_extra_dog: 13,
   // The rooms of 2026-12-25, by the same measure: what a quick player lost there beside what the act's other rooms cost her.
   a2_cash: 0, a2_birthday: 0, a2_front_desk: 0, a2_waiting: 4, a2_sign_in: 4, a2_hot_desk: 2, a2_out_914: 3, a2_out_106: 2,
-  a3_marquee: 13, a3_cash: 13, a3_raining: 14, a3_out_096: 18, a3_out_1048: 18, a3_out_914: 14, a3_out_049: 17, a3_out_106: 17, a3_out_079: 14, a3_out_035: 6, a3_out_682: 13,
+  a3_marquee: 13, a3_cash: 13, a3_raining: 14, a3_out_096: 18, a3_out_1048: 18, a3_out_914: 16, a3_out_049: 17, a3_out_106: 17, a3_out_079: 14, a3_out_035: 6, a3_out_682: 13,
   // Eight of them peck in one turn, each that much harder.
   a2_boss_3199: 3,
 };

@@ -236,7 +236,7 @@ export const ACT_THREE_PIECES: readonly Piece[] = [
   // Jumble Sale, the family at once, and the house that eats the bars for it last.
   { key: "a3_out_1048", scene: "a3-out-1048", kind: "out", of: "room_1048", things: ["hut", "scp_1048"], waits: [2, 0], calls: ["bear", "bear"], people: [RUTH_BEHIND] },
   // Part Exchange, which card goes in: the dog fetches it on the way, and gets heavier for it.
-  { key: "a3_out_914", scene: "a3-out-914", kind: "out", of: "a2_clockworks", things: ["scp_914", "corgi"], calls: ["copy"], again: true, waits: [0, 1], people: [RUTH_BEHIND] },
+  { key: "a3_out_914", scene: "a3-out-914", kind: "out", of: "a2_clockworks", things: ["scp_914", "corgi"], calls: ["copy"], again: true, waits: [0, 2], people: [RUTH_BEHIND] },
   // House Call, in what order, when each card he aims at the doctor makes the dog heavier.
   { key: "a3_out_049", scene: "a3-out-049", kind: "out", of: "a2_surgery", things: ["scp_049", "corgi"], calls: ["patient"], waits: [0, 1], people: [RUTH_BEHIND] },
   // Underpass Closed, bars that are up already: he rots them, and the statue smashes the new ones.
