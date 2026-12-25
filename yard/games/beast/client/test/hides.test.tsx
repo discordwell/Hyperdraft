@@ -30,6 +30,7 @@ import client from "../index.tsx";
 import type { BeastState, CageTold, EndOffer, Model, PlayPreview, Shape } from "../shape.tsx";
 import { DROP, HERO, thingFigure } from "../shape.tsx";
 import { CHASE, FROM_INSIDE, actNamed, atHome, staying } from "../skin/acts.ts";
+import { HIM } from "../skin/body/man.ts";
 import { cageDrawn } from "../skin/cage-back.ts";
 import { toldAfter } from "../slice.tsx";
 import { openDocument } from "./small-dom.ts";
@@ -152,6 +153,12 @@ describe("while he hides", () => {
     const at = overHim(cage, { feet: { x: 200 }, height: 220 }, stage);
     expect([at.x + at.w / 2, at.y + at.h, at.h > 220, at.w > 120]).toEqual([200, 480, true, true]);
     expect(overHim(cage, { feet: { x: 60 }, height: 600 }, stage)).toMatchObject({ x: 2, y: 40, h: 440 });
+  });
+
+  // Regression (2026-12-25): his height on the page is that of his head, and his horns stood out over the cage's roof.
+  it("goes up over his horns", () => {
+    const at = overHim({ x: 380, y: 400, w: 120, h: 80 }, { feet: { x: 200 }, height: 220 }, { x: 0, y: 40, w: 1000, h: 500 });
+    expect(at.h).toBeGreaterThan(HIM.tall * 220);
   });
 });
 
