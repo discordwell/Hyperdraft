@@ -206,7 +206,9 @@ button {
    of its own, so a part that says something else of itself is heard. A hand's cards and END TURN move by their own rules. */
 :where(button) { transition: translate calc(90ms * var(--pace)) var(--ease-out), filter calc(90ms * var(--pace)) var(--ease-out); }
 @media (hover: hover) { :where(button:not(:disabled, .pennant, [data-region=encounter] [data-card-uid])):hover { translate: 0 -1px; filter: brightness(1.07); } }
-:where(button:not(:disabled, .pennant, [data-region=encounter] [data-card-uid])):active { translate: 0 2px; transition-duration: 0s; }
+:where(button:not(:disabled, .pennant, [data-region=encounter] [data-card-uid])):is(:active, [data-down]) { translate: 0 2px; transition-duration: 0s; }
+/* While the page waits for the next one (app/hold.ts), what he pressed is the one lit thing on it. */
+:root[data-waits] #root button:not([data-down], [data-down] *, :has([data-down])) { filter: brightness(0.6) saturate(0.8); transition: filter 200ms linear 250ms; }
 ${TOUCH_CSS}
 [data-form="phone"] input[type="range"] { min-height: 44px; }
 /* A tap pad (ui/TapPad.tsx) reaches past its part only where nothing acts: inside a button or another part that acts

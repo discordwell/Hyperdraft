@@ -25,12 +25,12 @@ const EDGE = "#04101e", WOUND = "#a11428";
 export const DOWN = { foe: 0.4, pip: 0.02 } as const;
 
 /** How long it slams in, stands and goes, in ms. */
-export const STANDS = { in: 100, all: 1100, goes: 180 } as const;
+const STANDS = { in: 100, all: 1100, goes: 180 } as const;
 /** After this long it is read, and goes as another comes down by it, in ms. */
 const READ_MS = 700;
 
 /** How large a number is drawn on a screen of the desk's size: 36 px for a 5, 90 for a 36. */
-export const sizeOf = (n: number): number => Math.min(104, Math.max(30, 36 + ((n - 5) * (90 - 36)) / (36 - 5)));
+const sizeOf = (n: number): number => Math.min(104, Math.max(30, 36 + ((n - 5) * (90 - 36)) / (36 - 5)));
 
 const meet = (a: Box, b: Box): boolean => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
 
@@ -38,7 +38,7 @@ const meet = (a: Box, b: Box): boolean => a.x < b.x + b.w && b.x < a.x + a.w && 
 const APART = 0.45;
 
 /** Where a number `w` by `h` stands over a figure, `down` it: there, or beside the numbers that stand there already, inside the stage. */
-export function placeFor(over: Box, down: number, w: number, h: number, stand: readonly Box[], stage: { readonly w: number; readonly h: number }): Box {
+function placeFor(over: Box, down: number, w: number, h: number, stand: readonly Box[], stage: { readonly w: number; readonly h: number }): Box {
   const gap = APART * h;
   const put = (across: number, row: number): Box => ({
     x: Math.min(stage.w - w - 4, Math.max(4, over.x + over.w / 2 - w / 2 + across * (w + gap))),

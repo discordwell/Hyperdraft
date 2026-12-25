@@ -255,7 +255,7 @@ export function diffLine(file: string, d: Exclude<PictureDiff, { same: true }>):
  * The play a frame's id names and how many actions in, or null for a frame no player recorded (ref/, ex/, made/). A
  * place drawn from a frame's state (loops/frames.ts: `<id>#map`, `#district-flats`) is that state's play.
  */
-export function playOfId(id: string): { readonly play: Play; readonly at: number; readonly key: string } | null {
+function playOfId(id: string): { readonly play: Play; readonly at: number; readonly key: string } | null {
   const p = id.replace(/#[^/]*$/, "").split("/");
   const skill = p[1] as SkillName;
   if (p.length < 4 || !Object.hasOwn(SKILLS, skill)) return null;

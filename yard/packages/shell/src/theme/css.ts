@@ -1,8 +1,9 @@
 // Writes the game's skin as CSS custom properties at start-up (SPEC §9), plus the base rules every page shares. The
 // colours are the skin's (game.ts `ShellTokens`, and the game's own as `--game-<name>`); the sizes, strokes, layers and
-// times are the shell's. A component reads colours through var(--...) only (test/theme.test.ts).
+// times are the shell's. A component reads colours through var(--...) only.
 
 import type { Rarity, Skin } from "../game.ts";
+import { HIS_PRESS_CSS } from "../app/his-press.ts";
 import { KEYCAP_CSS } from "../app/input.ts";
 import { TEXT_ATTR, TEXT_MORE, asText } from "./text.ts";
 import { TOUCH_CSS } from "./touch.ts";
@@ -184,6 +185,7 @@ button[data-outline="round"] { border-radius: 50%; }
 /* A control pressed goes down under the finger on that frame and comes back up in its own time, or stays down until what it began is seen (ui/pressed.ts \`data-down\`); one that takes no press gives to both sides, once (ui/refused.ts). What holds a card, and what answers a hand in its own way (\`data-own-touch\`), is left alone, and a game's own rule stands over these. */
 :where(button:not([data-own-touch], [data-hand-card] *, :has([data-card]))) { transition: translate 120ms ease-out, filter 120ms ease-out; }
 :where(button:not(:disabled, [data-own-touch], [data-hand-card] *, :has([data-card]))):is(:active, [data-down]) { translate: 0 2px; filter: brightness(0.85); transition-duration: 0s; }
+${HIS_PRESS_CSS}
 @keyframes yard-refused { 25% { translate: -3px 0; } 75% { translate: 3px 0; } }
 [data-refused] { animation: yard-refused 120ms linear; }
 button:disabled { cursor: default; background: var(--btn); color: var(--on-btn); border-style: dashed; opacity: 1; }
@@ -228,7 +230,7 @@ body[data-page-kind="title"]:has([data-control="lesson"]:not([data-region="page-
 :root[data-waits]::view-transition { pointer-events: auto; cursor: progress; }
 :root[data-waits] { cursor: progress; }
 /* Once the control he pressed fills (ui/press-fill.ts) it says how far the next page is, and no line at the page's foot does, a game's own by \`html[data-waits] body::after\`: as before the script (node/early.ts). */
-body:has([data-press-fills])::after { content: none !important; }
+:root:is([data-press-fills], :has([data-press-fills])) body::after { content: none !important; }
 ::view-transition-group(*), ::view-transition-image-pair(*), ::view-transition-old(*), ::view-transition-new(*) { animation-duration: var(--turn-ms); animation-timing-function: ease-out; }
 /* A picture that comes up over the one that stood in its place (cinema/later.tsx). */
 @keyframes yard-comes { from { opacity: 0; } }

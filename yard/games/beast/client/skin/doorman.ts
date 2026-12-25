@@ -120,11 +120,21 @@ function ringOfKeys(kit: Kit, ring: Piece, size: number, at: (n: number) => read
   }
 }
 
+/** How high his hips are, in his own measure. */
+const HIP = 68;
+
 function uniform(kit: Kit, suit: Piece) {
   const { body, joint, move } = kit;
   for (const side of sides) {
     const leg = joint(body, side * 7);
+    // He walks from the hip, the other foot off the floor (foe-acts.ts `SLAMS`).
+    leg.rotation.order = 'ZYX';
     leg.rotation.y = side * .47 - .18;
+    move(() => {
+      const p = kit.mood.steps * PI, swung = -side * .4 * sin(p);
+      leg.rotation.z = swung;
+      leg.position.set(side * 7 + HIP * sin(swung), HIP * (1 - cos(swung)) + 6 * Math.max(0, side * cos(p)) * Math.abs(sin(2 * p)), 0);
+    });
     leg.shape(jet, turn([[0, 5], [5.3, 5], [5.4, 9], [4.05, 29], [4.4, 34], [5.25, 56], [5.6, 66], [0, 70]]), 0, 0, 0);
     const seam = side < 0 ? -.38 : .82;
     leg.cord(brass, .78, [5.35 * sin(seam), 8, 5.35 * cos(seam)], [4.12 * sin(seam), 29, 4.12 * cos(seam)],
@@ -228,9 +238,12 @@ function doorway(kit: Kit) {
     // Before his next move (foe-acts.ts `DOORMAN_READY`): the door held for him, flapping, or pulled to and straining.
     const flap = kit.stands('flaps', t) * (1 - a), shut = kit.stands('winds', t) * (1 - a), held = kit.stands('bows', t) * (1 - a);
     leaf.rotation.y = -.63 - 1.46 * a + .18 * h - .55 * held - .62 * flap * (.5 + .5 * sin(t * 9)) + shut * (.55 + .035 * sin(t * 34));
-    frame.position.x = -65 + a * 6;
-    eye.scale.y = (.03 + .97 * a) / frame.scale.y;
-    eye.position.x = -2.1 - 1.3 * a;
+    // He walks it along from one corner to the other.
+    frame.rotation.z = .055 * sin(kit.mood.steps * PI);
+    frame.position.set(-65 + a * 6, 21 * Math.abs(sin(frame.rotation.z)), -10);
+    const open = Math.max(0, a);
+    eye.scale.y = (.03 + .97 * open) / frame.scale.y;
+    eye.position.x = -2.1 - 1.3 * open;
   });
   return { frame, leaf };
 }
@@ -323,8 +336,9 @@ const doorman: Build = kit => {
     sleeve.rotation.z = -.74 * a;
     sleeve.position.set(-16, 31, 1).applyQuaternion(suit.quaternion).add(suit.position);
     // Fit the sleeve to the free edge in body space. The thumb slides over the edge as the hinge passes ninety degrees.
-    grip.position.set(34, 54, 3 - 8 * a).applyQuaternion(leaf.quaternion).add(leaf.position).add(frame.position);
+    grip.position.set(34, 54, 3 - 8 * a).applyQuaternion(leaf.quaternion).add(leaf.position);
     grip.position.y *= frame.scale.y;
+    grip.position.applyQuaternion(frame.quaternion).add(frame.position);
     grip.position.z += 2;
     grip.rotation.z = -.13 + .24 * a;
     forearm.position.set(-12, -28, 6).applyQuaternion(sleeve.quaternion).add(sleeve.position);
@@ -542,8 +556,8 @@ function reaching(kit: Kit, skin: Skin) {
   glove(third, -1);
   move((t, attack, h) => {
     // All three gloves are up before Past, Present, Future, each on its own beat, and drawn in before every door swings.
-    const up = kit.stands('reaches', t) * (.62 + .07 * sin(t * 4)), back = kit.stands('winds', t) * -.34;
-    const a = Math.max(attack * (2 - attack), up) + back * (1 - attack);
+    const up = kit.stands('reaches', t) * (.62 + .07 * sin(t * 4)), out = Math.max(0, attack), back = kit.stands('winds', t) * -.34 + Math.min(0, attack);
+    const a = Math.max(out * (2 - out), up) + back * (1 - out);
     // One glove cupped at his mouth, for a call, while the bell is up.
     const calls = kit.stands('rings', t) * (1 - attack);
     high.position.set(-11 - 25 * a + 15 * calls, 57 + 37 * a - 19 * h + 7 * calls, -7 + 24 * calls);
@@ -638,7 +652,7 @@ const unlocked: Build = kit => {
   bell.ring(gold, 0, -13, 0, 8, 1, PI / 2);
   finish();
   move((t, attack, h) => {
-    const a = attack * (2 - attack);
+    const a = attack < 0 ? attack : attack * (2 - attack);
     body.rotation.x = body.rotation.z = 0;
     spare.rotation.z = .58 + .17 * sin(t * 2.6) - .55 * a + .38 * h;
     // Before somebody is called in: the bell held up at the top of its swing, its mouth to the gate.

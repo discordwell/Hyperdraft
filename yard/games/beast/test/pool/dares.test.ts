@@ -85,7 +85,7 @@ function face(k: DareKey, tier: number): { readonly n: number; readonly bet: num
   const ops = f.ops as readonly Readonly<Record<string, number | string>>[];
   const { bet, as } = ops.find((o) => "bet" in o) as unknown as { readonly bet: number; readonly as: DareCardEv };
   const act = ops.find((o) => !("bet" in o) && !(o["cage"] === "dared"))!;
-  const pays = as === "betTight" ? T.tightPays : as === "betClean" ? T.cleanPays : T.paysPerHead * bet;
+  const pays = as === "betTight" ? T.tightPays : as === "betClean" ? T.cleanPays : as === "betEmpty" ? T.emptyPays : T.paysPerHead * bet;
   return { n: ("n" in act ? act["n"] : Object.values(act)[0]) as number, bet, as, pays, loud: f.loud };
 }
 
@@ -122,7 +122,7 @@ describe("the dares' words (synthesis 5.10, 10; judge-true-text 6): each opens w
       for (const tier of TIERS) {
         const text = cardTextAt({ game: pack, combat: null }, pack.content.cards[kindId(k)]!, tier);
         const { bet, as, pays } = face(k, tier);
-        const door = as === "betTight" ? `your next door holds by ${bet} bars or fewer` : as === "betClean" ? "your next door shuts on a calm cage" : `your next door shuts on ${bet} or more`;
+        const door = as === "betTight" ? `your next door holds by ${bet} bars or fewer` : as === "betClean" ? "your next door shuts on a calm cage" : as === "betEmpty" ? "your next door shuts with your hand empty" : `your next door shuts on ${bet} or more`;
         expect(text.startsWith(`Dare ${T.forfeit} health for ${pays} prize money: ${door}.`), text).toBe(true);
         expect([k, tier, wordCount(text) <= TARGETS["cards.words"].value]).toEqual([k, tier, true]);
       }
@@ -147,8 +147,8 @@ function played(k: DareKey, tier: number, relics: readonly TrophyKey[] = [], at?
  */
 function opened(k: DareKey, tier: number, p: ReturnType<typeof played>, done: GameState = p.after): void {
   const { bet, as, pays } = face(k, tier);
-  const clean = as === "betClean" ? true : undefined;
-  expect(dareIn(p.after).open.map((d) => [d.bet, d.forfeit, d.pays, d.tight, d.clean]), "its dare").toEqual([[clean === true ? 1 : bet, T.forfeit, pays, as === "betTight" ? true : undefined, clean]]);
+  const is = (ev: DareCardEv) => (as === ev ? true : undefined);
+  expect(dareIn(p.after).open.map((d) => [d.bet, d.forfeit, d.pays, d.tight, d.clean, d.empty]), "its dare").toEqual([[is("betClean") ?? is("betEmpty") ? 1 : bet, T.forfeit, pays, is("betTight"), is("betClean"), is("betEmpty")]]);
   expect(cageIn(p.after).dares - cageIn(p.s).dares, "the cage counts the dare taken").toBe(1);
   expect(read(done).enc.piles.exhausted, "used up").toContain(p.uid);
 }
@@ -168,6 +168,15 @@ describe("each dare played through the engine at both faces does what its words 
       const p = played("dont_flinch", tier);
       opened("dont_flinch", tier, p);
       expect(read(p.after).enc.player.block - read(p.s).enc.player.block).toBe(face("dont_flinch", tier).n);
+      expect(frights(p.after)).toEqual(frights(p.s));
+    }
+  });
+
+  it("Nothing Up My Sleeve draws its cards, and is quiet", () => {
+    for (const tier of TIERS) {
+      const p = played("nothing_up", tier);
+      opened("nothing_up", tier, p);
+      expect(read(p.after).enc.piles.hand).toHaveLength(face("nothing_up", tier).n);
       expect(frights(p.after)).toEqual(frights(p.s));
     }
   });

@@ -147,11 +147,9 @@ export function fixWords(es: EncSim, all: readonly number[]): { readonly of: rea
   return of.length === 0 ? null : { of, says: `${says.join(", and ")}.` };
 }
 
-/** What a card's own words pay her as it is played, where they do nothing else: a card that waited for Lost Property pays that once (company.ts `waited`). */
-export function paysOnly(es: EncSim, uid: CardUid): "coin" | "health" | null {
-  const of = clausesOf(es, uid).find((c) => c.on === "play" && c.do.every((d) => d.act === "coin" || d.act === "heal"));
-  return of === undefined ? null : of.do[0]!.act === "coin" ? "coin" : "health";
-}
+/** What a card gives her past the fight, by the word for it: a card that waited for Lost Property gives it once (`LineCard.waited`), and says so. */
+const LASTS: Readonly<Partial<Record<Do["act"], "coin" | "health" | "Fix">>> = { coin: "coin", heal: "health", fixes: "Fix" };
+export const lasts = (es: EncSim, uid: CardUid): "coin" | "health" | "Fix" | null => clausesOf(es, uid).flatMap((c) => c.do.flatMap((d) => LASTS[d.act] ?? [])).at(0) ?? null;
 
 /** Whether a clause speaks of the trick before it. */
 export const readsBefore = (c: Clause): boolean => c.do.some((d) => d.act === "again" || d.act === "fixes" || d.per === "before" || d.keeps === "pair");
@@ -833,7 +831,7 @@ export const ACTS: Readonly<Record<ActKey, ActRow>> = {
       for (const uid of tricks) fixForGood(es, s, uid);
       emitMech(es, LINE, LINE_EV.fixed, tricks.length, () => words.says, { own: { of: tricks } });
       // Done again in the same line it gives as often, and goes with the last.
-      if (landed.findLast((c) => c.uid === mine!.uid && wornAct(d.act, d.n, countsFor(c)) > 0) === mine) loseForRun(es, mine!.uid as CardUid);
+      if (landed.findLast((c) => c.uid === mine!.uid && c.waited !== true && wornAct(d.act, d.n, countsFor(c)) > 0) === mine) loseForRun(es, mine!.uid as CardUid);
       return true;
     },
     say: (n) => `fix the ${n === 1 ? "trick" : `${numberWord(n)} tricks`} before this for good, and this leaves your deck`,
@@ -1192,7 +1190,8 @@ function whyIdle(s: LineState, c: Clause): string {
 function happen(es: EncSim, s: LineState, by: By, mine: LineCard | null, on: Moment, brings: Brings): void {
   const clauses = rowsOf(es, by);
   for (const c of clauses) {
-    if (c.on !== on || !c.do.some((d) => open(es, d)) || (c.if !== undefined && !IFS[c.if].so(s, by, brings))) continue;
+    const does = mine?.waited === true ? c.do.filter((d) => LASTS[d.act] === undefined) : c.do;
+    if (c.on !== on || !does.some((d) => open(es, d)) || (c.if !== undefined && !IFS[c.if].so(s, by, brings))) continue;
     // A trick done again does less, by its place in the line, or as it is played; what it has nothing left of takes no price either.
     const share = isPart(by) ? 1 : mine !== null ? countsFor(mine) : on === "play" ? shareNow(es, s, by) : 1;
     const inHand = c.next === undefined && (brings.now ?? inHerTurn(on));
@@ -1209,7 +1208,7 @@ function happen(es: EncSim, s: LineState, by: By, mine: LineCard | null, on: Mom
     const best = holds(es, "best_trick_medal") && readsBefore(c) ? trickBefore(at) : null;
     const medal = best !== null && best !== lastBefore(at) ? best.points : 0;
     let did = 0;
-    for (const d of c.do) {
+    for (const d of does) {
       if (!open(es, d)) continue;
       const n = wornAmount(d, at, share, c.purse);
       if (n > 0 && ACTS[d.act].apply(at, n, d)) {
@@ -1252,7 +1251,7 @@ export const keepers = (es: EncSim, s: LineState): readonly LineCard[] => s.card
 
 /** The tricks of the line that a landing now makes better for good, by the cards of it that give a Fix (`fixes`): one that two of them ask for stands there twice. */
 export const wouldFix = (es: EncSim, s: LineState): readonly number[] =>
-  s.cards.flatMap((c) => clausesOf(es, c.uid as CardUid).flatMap((x) => (x.on !== "land" ? [] : x.do.flatMap((d) => (d.act === "fixes" ? tricksToFix(es, s, s.cards, c, wornAct(d.act, d.n, countsFor(c))) : [])))));
+  s.cards.filter((c) => c.waited !== true).flatMap((c) => clausesOf(es, c.uid as CardUid).flatMap((x) => (x.on !== "land" ? [] : x.do.flatMap((d) => (d.act === "fixes" ? tricksToFix(es, s, s.cards, c, wornAct(d.act, d.n, countsFor(c))) : [])))));
 
 /** Whether a card in the line or a Style in play listens for a moment. */
 export const listens = (es: EncSim, s: LineState, on: Moment): boolean => [...s.cards.map((c) => c.uid as CardUid), ...es.enc.piles.habits].some((uid) => clausesOf(es, uid).some((c) => c.on === on));

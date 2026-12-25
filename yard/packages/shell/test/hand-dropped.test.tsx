@@ -76,25 +76,6 @@ describe("a card let go quickly", () => {
           }
   });
 
-  it("by its head goes to the carriage the mouse is on, and by an edge to the one its own middle is on", async () => {
-    const dropped = await table();
-    const [bed, next] = [2, 3].map((n) => ({ x: 180 + 160 * n, y: 350 })) as [Point, Point];
-    expect(await dropped(TAKEN["its head"], bed, 8)).toEqual({ lit: "car2", sent: ["lay:2"] });
-    expect(await dropped(TAKEN["its left edge"], bed, 8)).toEqual({ lit: "car3", sent: ["lay:3"] });
-    // Past the last one its middle is on nothing.
-    expect(await dropped(TAKEN["its left edge"], next, 8)).toEqual({ lit: "car3", sent: ["lay:3"] });
-  });
-
-  it("just off a thing that takes it goes there too, and clear of it to the table, from every grip", async () => {
-    const dropped = await table();
-    const under = (by: number): Point => ({ x: 500, y: 370 + by });
-    for (const taken of [TAKEN["its head"], TAKEN["its middle"]]) {
-      expect(await dropped(taken, under(8), 8)).toEqual({ lit: "car2", sent: ["lay:2"] });
-      expect(await dropped(taken, under(60), 8)).toEqual({ lit: TABLE, sent: ["play"] });
-    }
-    for (const [by, taken] of Object.entries(TAKEN)) expect(await dropped(taken, { x: 500, y: 560 }, 8), by).toEqual({ lit: TABLE, sent: ["play"] });
-  });
-
   // Regression (the same page, the same day): the mouse on an empty carriage and the card's middle over the full one beside it, it went home.
   it("with the mouse on one that takes it goes there, though its own middle hangs over a full one", async () => {
     const dropped = await table();

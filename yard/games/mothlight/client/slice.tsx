@@ -33,7 +33,7 @@ export function paidBy(step: Committed<Shape>): Local["paid"] {
 }
 
 /** What a step did to health and gold, to stand by Pip on the chart: a beacon lit, or an answer to the dark water (where that was not seen, road/deeds.tsx); null for nothing of either. */
-export function gotBy({ before, after }: Pick<Committed<Shape>, "before" | "after">): string | null {
+function gotBy({ before, after }: Pick<Committed<Shape>, "before" | "after">): string | null {
   if (after.run.act > before.run.act) return after.run.hp > before.run.hp ? `+${after.run.hp - before.run.hp} health` : null;
   if (before.road.choice === null || after.road.choice !== null || after.screen.view !== "board") return null;
   const hp = after.run.hp - before.run.hp, paid = after.run.gold - before.run.gold;

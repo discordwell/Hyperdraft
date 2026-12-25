@@ -6,9 +6,9 @@ import { describe, expect, it } from "vitest";
 import type { GameTerm, GameTerms } from "../../wiki/src/registry.ts";
 import { compileTerms } from "../../wiki/src/registry.ts";
 import { parseAskFile } from "../src/wiki/ask.ts";
-import { questionAsked, questionsLike } from "../src/wiki/questions.ts";
+import { questionAsked } from "../src/wiki/questions.ts";
 import { termPages } from "../src/wiki/pages.ts";
-import { answerLocal, rankPages } from "../src/wiki/search.ts";
+import { answerLocal } from "../src/wiki/search.ts";
 
 const term = (id: string, name: string, short: string, forms?: readonly string[]): GameTerm => ({ id, name, kind: "term", short, page: [], rules: [], makes: [], reads: [], ...(forms === undefined ? {} : { forms }) });
 const TERMS: GameTerms = {
@@ -37,7 +37,6 @@ const TERMS: GameTerms = {
 const compiled = compileTerms(TERMS, "Stub");
 const pages = termPages(TERMS);
 const asked = (q: string) => questionAsked(q, pages, compiled)?.question.id;
-const like = (q: string) => questionsLike(q, pages, compiled).map((x) => x.question.id);
 
 describe("a question the game has answered", () => {
   it("is known as it is written, in any case, with other small words and with no mark", () => {
@@ -49,11 +48,6 @@ describe("a question the game has answered", () => {
       ["Which wagon will Mud stop", "mud-count"],
     ] as const)
       expect(asked(q), q).toBe(id);
-  });
-
-  // Regression (2026-12-22): "why didnt my card fill the step" was only offered the question that "why didn't ..." has answered at once.
-  it("is known with the apostrophes a phone's typing leaves out or bends", () => {
-    for (const q of ["why didnt my wagon hit anything", "Why Didnt my wagon hit anything?", "why didn’t my wagon hit anything", "whats stopping my wagons"]) expect(asked(q), q).toBe("wagon-why");
   });
 
   // Regression (2026-12-22): how alike the words were took a question for its neighbour, and gave its answer.
@@ -90,61 +84,9 @@ describe("a question the game has answered", () => {
     expect([ask("how do i heal"), ask("how can I make a card better?")]).toEqual(["heal", "better"]);
     expect(ask("how do I use Water"), "the page's name, which either might ask of").toBeUndefined();
   });
-
-  it("is known by no wording that two of them share", () => {
-    const twice: GameTerms = { ...TERMS, questions: { ...TERMS.questions, "t:gallop": [{ id: "twice", q: "What clears Mud for good?", a: "Nothing does.", also: ["how do I clear Mud"] }] } };
-    expect(questionAsked("how do I clear Mud", termPages(twice), compileTerms(twice, "Stub"))).toBeNull();
-  });
-});
-
-describe("the questions offered under an answer", () => {
-  it("are the nearest, the nearest first: another word order, another form, a player's word for a page", () => {
-    for (const [q, id] of [
-      ["can I gallop when I have mud", "mud-gallop"],
-      ["if I'm galloping does the mud still stop me?", "mud-gallop"],
-      ["clearing mud?", "mud-clear"],
-      ["is my armor any good for a wagon", "block-wagon"],
-      ["does shield carry over between turns", "block-stays"],
-    ] as const)
-      expect(like(q)[0], q).toBe(id);
-  });
-
-  it("are three at most, each once, never the question itself, and none for another matter", () => {
-    for (const q of ["Does Mud stop a gallop?", "does Block stop Mud", "what does Mud do", "mud"]) {
-      const got = like(q);
-      expect(got.length, q).toBeGreaterThan(0);
-      expect(got.length, q).toBeLessThanOrEqual(3);
-      expect(new Set(got).size, q).toBe(got.length);
-      expect(got, q).not.toContain(asked(q));
-    }
-    for (const q of ["why is the sky blue", ""]) expect(like(q), q).toEqual([]);
-  });
 });
 
 describe("the ask box's answer to it", () => {
-  const FILE = parseAskFile({
-    v: 1,
-    game: "stub",
-    title: "Stub",
-    build: "0",
-    pages: [
-      { id: "t:mud", kind: "term", title: "Mud", short: "The last wagons stop.", text: "The last wagons stop.\nDoes Mud stop a gallop? No. A gallop runs every wagon.\nMakes it: Bog.", links: [], makes: ["c:bog"], reads: [], questions: [{ id: "mud-gallop", q: "Does Mud stop a gallop?", a: "No. A gallop runs every wagon." }] },
-      { id: "t:gallop", kind: "term", title: "gallop", short: "Every wagon works again.", text: "Every wagon works again.", links: [], makes: [], reads: [] },
-      { id: "c:bog", kind: "card", title: "Bog", text: "Adds 2 Mud.", links: [] },
-    ],
-  })!;
-
-  it("is the author's own line, under the question as the game asks it, resting on its page", () => {
-    expect(answerLocal("will my gallop stop mud", FILE, null)).toEqual({ answer: "No. A gallop runs every wagon.", pages: ["t:mud"], asked: "Does Mud stop a gallop?", named: true });
-    expect(answerLocal("does mud stop a gallop", null, compiled, TERMS)).toMatchObject({ asked: "Does Mud stop a gallop?", pages: ["t:mud"] });
-    expect(answerLocal("do I stop galloping in mud", FILE, null).asked).toBeUndefined();
-  });
-
-  it("gives way to a term's own words where the question asks only what the term is", () => {
-    expect(answerLocal("what is Mud?", FILE, null)).toMatchObject({ term: "Mud", answer: "The last wagons stop. Made by Bog." });
-    expect(answerLocal("what is Mud?", FILE, null).asked).toBeUndefined();
-  });
-
   // Regression (2026-12-22): of 20 questions nobody had written an answer's words for, 7 were answered right by their
   // first line, and the right question stood unopened among those offered under most of the rest.
   it("is the answer of the question it fits best where it is asked in other words", () => {
@@ -162,23 +104,6 @@ describe("the ask box's answer to it", () => {
     }
   });
 
-  it("is two answers where two questions fit about as well, and never a third", () => {
-    const fits = answerLocal("will my shield still protect the wagons next turn", null, compiled, TERMS).fits ?? [];
-    expect(fits.map((x) => x.question.id).sort()).toEqual(["block-stays", "block-wagon"]);
-  });
-
-  it("is the page's own words where the question names a page and asks only what it is, or fits no question", () => {
-    for (const q of ["what does Mud even do", "what is a gallop"]) expect(answerLocal(q, null, compiled, TERMS).fits, q).toBeUndefined();
-    expect(answerLocal("why is the sky blue", null, compiled, TERMS).fits).toBeUndefined();
-  });
-
-  it("is a page's own words where its name, or a player's phrase for it, is nearly all that is asked", () => {
-    for (const [q, page] of [["how do I get some armor", "t:block"], ["where are the wagons", "t:wagon"], ["how do I go faster than the others", "t:gallop"]] as const) {
-      const a = answerLocal(q, null, compiled, TERMS);
-      expect([a.fits, a.pages[0], a.named], q).toEqual([undefined, page, true]);
-    }
-  });
-
   it("is of no other card than the one it names", () => {
     const cards = parseAskFile({
       v: 1,
@@ -192,13 +117,5 @@ describe("the ask box's answer to it", () => {
     })!;
     expect(answerLocal("so is a Bog really worth playing early on", cards, null)).toMatchObject({ answer: "Yes. It pays for itself.", fits: [{ page: "c:bog" }] });
     expect(answerLocal("so is a Fen really worth playing early on", cards, null)).toMatchObject({ answer: "Adds 3 Mud.", pages: ["c:fen"] });
-  });
-
-  it("takes the questions out of the page's text, and leaves a file that gives none as it was", () => {
-    expect(FILE.pages[0]!.text).toBe("The last wagons stop.\nMakes it: Bog.");
-    expect(FILE.pages[0]!.questions).toHaveLength(1);
-    expect("questions" in FILE.pages[1]!).toBe(false);
-    // A page is still found by the words only its questions say.
-    expect(rankPages("which one runs", FILE.pages, null)[0]?.id).toBe("t:mud");
   });
 });

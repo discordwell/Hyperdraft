@@ -39,7 +39,7 @@ const caches = new WeakMap<ArtTable, Map<string, Promise<PoseArt | null>>>();
  * A figure's drawing with smaller copies of itself, for one drawn far smaller than its picture: without them the page
  * reads only a few of its pixels and a thin outline breaks into dashes. The nearest copy alone: two blended wash it out.
  */
-export function withSmallerCopies(texture: Texture): Texture {
+function withSmallerCopies(texture: Texture): Texture {
   texture.source.autoGenerateMipmaps = true;
   texture.source.style.mipmapFilter = "nearest";
   return texture;

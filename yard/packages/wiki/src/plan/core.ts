@@ -32,6 +32,7 @@ import {
   orList,
   relicText,
   relicWord,
+  restOn,
   rewardCards,
   seed,
   shopOnlyCards,
@@ -710,8 +711,9 @@ function fightGives(r: Reader, tier: CaseTier, cases: ReadonlyMap<number, readon
 
 /** The heal of a rest: a share of the most health she has. */
 const restWords = (game: Game): string => {
-  const { restHeal, maxHp } = game.content.economy;
-  return `${shareWords(restHeal)} of your full health (${mulBps(maxHp, restHeal)} as you start)`;
+  const { economy } = game.content;
+  const [regular, hard] = (["regular", "hard"] as const).map((on) => restOn(economy, on));
+  return `${shareWords(regular!)} of your full health (${mulBps(economy.maxHp, regular!)} as you start)${hard === regular ? "" : `, or ${shareWords(hard!)} on Hard (${mulBps(economy.maxHp, hard!)})`}`;
 };
 const studyWords = (game: Game): string => {
   const n = game.content.economy.studyUpgrades;
@@ -779,14 +781,18 @@ function bossHeals(game: Game): string[] {
   const groups = healGroups(game);
   const [first] = groups;
   if (first === undefined) return [];
-  const hard = (g: typeof first, of = ""): string => (g.hard === g.regular ? "" : ` (${lostShare(g.hard)}${of} on Hard)`);
-  if (first.into.length === healsBetween(game).length) {
-    if (!healsAll(game)) return [`Then you heal ${lostShare(first.regular)} of the health you have lost${hard(first)}.`];
+  const hard = (g: typeof first): string => (g.hard === g.regular ? "" : ` (${lostShare(g.hard)} on Hard)`);
+  const into = (g: typeof first): string => `before ${g.into.length === 1 ? "Act" : "Acts"} ${andList(g.into.map(String))}`;
+  if (healsAll(game)) {
+    if (groups.every((g) => g.hard >= ALL)) return ["Heals all the health you have lost."];
+    // Hard's share, by the act where those differ (2026-12-24, Delve!: half as Act 3 starts).
+    const left = (of: string): string => (groups.length === 1 ? `${lostShare(first.hard)}${of}` : andList(groups.map((g, i) => `${lostShare(g.hard)}${i === 0 ? of : " of it"} ${into(g)}`)));
     // The little that every fight heals is said nowhere here (`fightGives`), and where the boss does not heal all of it that is news.
     const before = acts(game).filter((a) => a !== lastAct(game)) as ActNo[];
-    return [`Heals all the health you have lost${fightsHeal(game, "hard") && first.hard < ALL ? `. On Hard it heals ${fightHealSaid(game, "hard", "nothing", before)}, then ${lostShare(first.hard)} of the rest` : hard(first, " of it")}.`];
+    return [`Heals all the health you have lost${fightsHeal(game, "hard") ? `. On Hard it heals ${fightHealSaid(game, "hard", "nothing", before)}, then ${left(" of the rest")}` : ` (${left(" of it")} on Hard)`}.`];
   }
-  const lines = groups.map((g, i) => `before ${g.into.length === 1 ? "Act" : "Acts"} ${andList(g.into.map(String))} ${i === 0 ? `you heal ${lostShare(g.regular)} of the health you have lost` : `${lostShare(g.regular)} of it`}${hard(g)}`);
+  if (first.into.length === healsBetween(game).length) return [`Then you heal ${lostShare(first.regular)} of the health you have lost${hard(first)}.`];
+  const lines = groups.map((g, i) => `${into(g)} ${i === 0 ? `you heal ${lostShare(g.regular)} of the health you have lost` : `${lostShare(g.regular)} of it`}${hard(g)}`);
   return [`${capitalize(lines.join(", "))}.`];
 }
 

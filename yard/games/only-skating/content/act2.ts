@@ -297,8 +297,19 @@ const LATER2: Readonly<Record<string, readonly Later[]>> = {
   "a2-first-swarm": [{ foes: ["crawler", "crawler", "crawler"] }, { foes: ["crawler", "crawler", "crawler"] }],
   "a2-road": [{ foes: ["crawler", "crawler", "crawler"] }, { foes: ["swarm_mother"] }],
 };
+/**
+ * On Hard, the rooms of Act 2's rule (the row's `beside`, mechanics/line/spots2.ts): as soon as only one of them is left the
+ * next steps in beside him, and one more comes than on Regular. Each is of a kind that stands there from the start.
+ */
+const THIRD2: Readonly<Record<string, FoeKey>> = { "a2-fees": "privateer", "a2-gravy": "bought", "a2-larder": "brute", "a2-seal": "front_trooper", "a2-debt": "bought", "a2-air": "bought", "a2-trench": "brute" };
+/** What a lot hits her for there as it steps in, once for all who come together. */
+export const BESIDE2 = 15;
 const comeIn = (rooms: Readonly<Record<string, NonEmpty<FoeKey>>>): Readonly<Record<string, readonly Later[]>> =>
-  Object.fromEntries(Object.entries(rooms).map(([k, foes]) => [k, [{ foes, ...(SWINGS_IN.has(k) ? { onIn: { regular: swingsIn(foes, LEVEL[2].plain.hit * REGULAR.hit * STEPS_IN[2].regular), hard: swingsIn(foes, LEVEL[2].plain.hit * STEPS_IN[2].hard) } } : {}) }]]));
+  Object.fromEntries(Object.entries(rooms).map(([k, foes]) => {
+    const third = THIRD2[k], once: readonly Op[] = [{ op: "attack", amount: BESIDE2, times: 1 }];
+    const onIn = { regular: swingsIn(foes, LEVEL[2].plain.hit * REGULAR.hit * STEPS_IN[2].regular), hard: third === undefined ? swingsIn(foes, LEVEL[2].plain.hit * STEPS_IN[2].hard) : once };
+    return [k, [{ foes, ...(SWINGS_IN.has(k) ? { onIn } : {}) }, ...(third === undefined ? [] : [{ foes: [third] as const, onHard: true as const, onIn: { regular: [], hard: once } }])]];
+  }));
 
 /** He has hold of her, ties his bib on, and then he bites: the bite is told a turn before on his own chest. */
 const BIB_FIRST = does("brute", "Grab", "Bib Up", "Take a Bite");

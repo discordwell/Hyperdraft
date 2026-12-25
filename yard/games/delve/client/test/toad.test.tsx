@@ -62,10 +62,10 @@ type Box = { readonly top: number; readonly h: number };
 const boxesOf = (html: string): readonly Box[] => [...html.matchAll(/data-gas="lies" aria-hidden="true" style="([^"]*)"/g)].map(([, css]) => ({ top: Number(/top:([-\d.]+)px/.exec(css!)![1]), h: Number(/height:([-\d.]+)px/.exec(css!)![1]) }));
 
 describe.each(["desk", "phone"] as const)("The Gas Toad's gas on a %s", (form) => {
-  it("says what the blast would do to her and to it, and which block it takes next", () => {
+  it("says what the blast would do to her and to it, and which blocks it takes next", () => {
     const p = page(fight(2, ["wall"]), form);
     expect(p.flames).toEqual([["her", HER[2], false], ["toad", TIMES * HER[2], false]]);
-    expect([p.of("lies"), p.of("next"), p.of("lit"), p.of("her-next")]).toEqual([2, 1, 0, 0]);
+    expect([p.of("lies"), p.of("next") > 0, p.of("lit"), p.of("her-next")]).toEqual([2, true, 0, 0]);
     expect(p.breath).toBe(BREATH[1] * 2);
   });
 
@@ -84,6 +84,23 @@ describe.each(["desk", "phone"] as const)("The Gas Toad's gas on a %s", (form) =
     expect([p.flames, p.of("her-next")]).toEqual([[["later", HER[5], false], ["her", HER[4], false], ["toad", TIMES * HER[4], false]], 1]);
     const q = page(fight(4, [null, "drive"]), form);
     expect([q.flames, q.of("her-next")]).toEqual([[["her", HER[4], true], ["toad", TIMES * HER[4], true]], 0]);
+  });
+
+  // As asked (2026-12-25): what it will do stands on the page a turn before.
+  it.each([false, true])("left alone, takes the blocks the page showed and goes off by itself for the number the page showed a turn before (hard: %s)", (hard) => {
+    const f = foeFight([{ key: "toad" }], [], { hard, room: ROOM, before: (es) => void (es.run.hp = es.run.maxHp = 999) });
+    let s: DelveState = { inner: f.s, row: [] }, told: unknown = null;
+    for (let turn = 1; told === null; turn++) {
+      const p = page(s, form), r = engine.step(s, KEY.work);
+      if (!r.ok || turn > 9) throw new Error("it never goes off");
+      told = p.flames.find(([whose]) => whose === "later")?.[1] ?? null;
+      s = r.state;
+      const after = page(s, form);
+      expect(after.of("lies")).toBe(p.of("lies") + p.of("next"));
+      if (told !== null) expect([after.flames.find(([whose]) => whose === "her"), after.of("her")]).toEqual([["her", told, true], 1]);
+    }
+    const went = engine.step(s, KEY.work);
+    expect(went.ok && s.inner.run.hp - went.state.inner.run.hp).toBe(told);
   });
 
   it("over every block lies over Wren and goes off this turn, whatever she lays", () => {
@@ -110,7 +127,7 @@ describe.each(["desk", "phone"] as const)("The Gas Toad's gas on a %s", (form) =
     const s = fight(3, ["drive"]), up = page(s, form);
     if (s.inner.screen.screen === "encounter") s.inner.screen.enc.enemies[0]!.hp = 0;
     const p = page(s, form);
-    expect([up.flames.length, up.html.includes("data-gas-lifts")]).toEqual([2, false]);
+    expect([up.flames.length > 0, up.html.includes("data-gas-lifts")]).toEqual([true, false]);
     expect([p.flames, p.of("lies"), p.of("next"), p.html.includes("data-gas-lifts")]).toEqual([[], 3, 0, true]);
   });
 

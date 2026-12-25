@@ -1,7 +1,7 @@
 import { ROOM_INKS, brush, randomSource, type Brush, type Pen } from "../brush.ts";
 import { drip, light as shines, shown, spell, steam, type Part } from "../moves.ts";
 import { FLOOR, type Room } from "../room.ts";
-import { TAU, dusk } from "./strokes.ts";
+import { dusk, placed } from "./strokes.ts";
 
 // Overtime (2026-12-23): an office at an hour when every window across the street has been dark for a long while. Nobody has told
 // them. The machine is on, and there is no room on its table any more for what they have drunk out of.
@@ -44,15 +44,15 @@ function pile(b: Brush): void {
   // And those that found no place in it.
   for (const [dx, y] of [[-420, FLOOR - 2], [-374, FLOOR - 2], [326, FLOOR - 2]] as const) cup(b, x + dx, y, 1);
 }
-/** The machine: tin, a red light, its glass pot with a finger's breadth left in it. */
+/** The machine: tin, a red light, and under its nozzle one cup more. */
 function machine(b: Brush, pen: Pen): void {
   const { x, foot } = MACHINE, ink = "#20120e";
   b.round(x - 106, foot - 262, 212, 262, 18, ink); b.round(x - 99, foot - 255, 198, 248, 13, b.across(x - 99, x + 99, "#e8dcd0", "#b0a49c", "#6c625e"));
   b.rect(x - 76, foot - 170, 152, 142, ink); b.rect(x - 70, foot - 164, 140, 130, "#3a2620"); b.shape(ink, [x - 42, foot - 170], [x + 42, foot - 170], [x + 24, foot - 138], [x - 24, foot - 138]);
   b.round(x - 84, foot - 240, 88, 44, 6, ink); for (let k = 0; k < 6; k++) b.rect(x - 76 + k * 13, foot - 232, 7, 28, "#8a7e78");
   b.oval(x + 54, foot - 218, 17, 17, ink); b.oval(x + 54, foot - 218, 11, 11, "#ff4c38");
-  b.form("#c8dcd860", "M-44 0C-60 -18 -56 -50 -34 -64V-80H34V-64C56 -50 60 -18 44 0Z", x, foot - 34, 1, [ink, 7]); b.form("#4a2010", "M-50 -8C-54 -18 -54 -26 -52 -32H52C54 -26 54 -18 50 -8L44 0H-44Z", x, foot - 34, 0.94); b.stroke("#ffffffb0", 5, [x - 38, foot - 62], [x - 34, foot - 82]);
-  pen.strokeStyle = ink; pen.lineWidth = 15; pen.beginPath(); pen.arc(x + 58, foot - 72, 24, -1.3, 1.5); pen.stroke();
+  b.rect(x - 58, foot - 40, 116, 8, ink); for (let k = 0; k < 7; k++) b.rect(x - 50 + k * 15, foot - 38, 9, 4, "#8a7e78");
+  placed(pen, x, foot - 40 - PILE.h * 1.5, Math.PI, 1.5, () => cup(b, 0, 0, 1));
 }
 
 function wall(pen: Pen): void {
@@ -83,8 +83,8 @@ export const night_shift: Room = {
     return color * (.9+.18*grit) * (1. - .6*smoothstep(-.6,2.,pos.y));
   }`,
   moves: [
-    // It drips; and what is in the pot is kept hot, and has been since the morning.
-    { w: 8, h: 14, at: [MACHINE.x, MACHINE.foot - 138], hold: [4, 0], color: "#5c2814", does: spell({ every: 17, from: 0.2, to: 8.6 }, drip({ falls: 70, every: 2.8 })) },
+    // It fills one cup more, by the drop; and what is in the cup is hot.
+    { w: 8, h: 14, at: [MACHINE.x, MACHINE.foot - 138], hold: [4, 0], color: "#5c2814", does: spell({ every: 17, from: 0.2, to: 8.6 }, drip({ falls: 32, every: 2.8 })) },
     { w: 80, h: 80, at: [MACHINE.x + 54, MACHINE.foot - 218], color: "#ff4c38", lit: true, does: shines({ seen: 0.5, by: 0.2, every: 3.4 }) },
     ...[0, 1, 2].map((k): Part => ({ w: 40, h: 50, at: [MACHINE.x, MACHINE.foot - 110], color: "#ffe8cc", does: shown({ every: 17, from: 8.6, to: 17 }, steam({ up: 230, sways: 14, every: 5, late: k / 3, seen: 0.2, grows: 2.5 })) })),
     { w: 800, h: 620, at: [PILE.x - 60, 370], color: signal, lit: true, does: shines({ seen: 0.11, by: 0.01, every: 4.9, dips: 17 }) },

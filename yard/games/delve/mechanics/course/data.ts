@@ -8,6 +8,7 @@ import type { CardDef, CardId, CardUid, EncSim, EnemyId, EnemyState, EnemyUid, G
 import { faceOf as cardFaceOf, starterTier, statusTableOf, wordsOf } from "../../../../packages/core/src/index.ts";
 import type { CourseCardData, CourseCaseData, CourseFoeData, CourseState, CourseTuning, HandCard, HitFlag, Laid, LaidCard, Place, RowView, Tier, TodayOp, WorkRules } from "../types.ts";
 import { COUNTS, COURSE, DELVE_ARCHETYPES, EDGES, FEED_KINDS, PLACES, STATUS_WORDS } from "../types.ts";
+import { inBossRoom } from "../noise/index.ts";
 import { shutBy } from "./foes/index.ts";
 import { edgesApart, firesRule, harmless, harmsNone, oneCard, passedDown, passesDown } from "./deals.ts";
 import { keptData } from "./keepsakes.ts";
@@ -115,7 +116,7 @@ export function parseCardData(v: Json | undefined, where = "mech.course"): { rea
     if (!built) out.push(`${where}.wall is on a card that does not stand (${String(kind)})`);
     if (!isObj(wall) || !is.size(wall["health"]) || !is.size(wall["mend"])) out.push(`${where}.wall has no proper health and mend`);
     else {
-      strays(wall, ["health", "mend", "fall", "bites", "guards", "byWall", "healthPer"], `${where}.wall`, out);
+      strays(wall, ["health", "mend", "fall", "bites", "turns", "guards", "byWall", "healthPer"], `${where}.wall`, out);
       wallFields(wall, `${where}.wall`, out);
     }
   }
@@ -138,7 +139,7 @@ export function parseCardData(v: Json | undefined, where = "mech.course"): { rea
 }
 
 /** The pool's card fields (A3 r1, types.ts `CourseCardData`), which `parseCardData` allows beside the course's own. */
-const POOL_CARD_FIELDS = ["feedsAs", "onBuild", "deep", "onFace", "forgeStep", "edgesAs", "comesBack", "on", "unlaid", "body"] as const;
+const POOL_CARD_FIELDS = ["feedsAs", "onBuild", "deep", "onFace", "forgeStep", "edgesAs", "comesBack", "on", "takes", "unlaid", "firstHand", "body"] as const;
 
 /** The pool's card fields parsed (A3 r1; each read by the family its type names). */
 function poolCardFields(v: Obj, kind: Json | undefined, where: string, out: string[]): void {
@@ -154,8 +155,10 @@ function poolCardFields(v: Obj, kind: Json | undefined, where: string, out: stri
   if (v["onBuild"] !== undefined && kind !== "stands" && kind !== "spike") out.push(`${where}.onBuild is on a card that is not built (${String(kind)})`);
   if (v["onFace"] !== undefined && v["digs"] === undefined) out.push(`${where}.onFace is on a card that does not dig`);
   if (v["deep"] !== undefined && (v["deep"] !== true || v["digs"] === undefined)) out.push(`${where}.deep is true on a card that digs, or absent`);
-  if (v["on"] !== undefined && (v["on"] !== "standing" || kind !== "move")) out.push(`${where}.on is "standing" on a move, or absent`);
+  if (v["on"] !== undefined && ((v["on"] !== "standing" && v["on"] !== "cairn") || kind !== "move")) out.push(`${where}.on is "standing" or "cairn" on a move, or absent`);
+  if (v["takes"] !== undefined && ((v["takes"] !== "card" && v["takes"] !== "tool") || kind !== "stands")) out.push(`${where}.takes is "card" or "tool" on a thing that stands, or absent`);
   if (v["unlaid"] !== undefined && (v["unlaid"] !== true || kind !== "move")) out.push(`${where}.unlaid is true on a move, or absent`);
+  if (v["firstHand"] !== undefined && (v["firstHand"] !== true || kind !== "move")) out.push(`${where}.firstHand is true on a move, or absent`);
   const step = v["forgeStep"];
   if (step !== undefined && !(isInt(step) && step >= 2)) out.push(`${where}.forgeStep is a whole number from 2, or absent`);
   const edgesAs = v["edgesAs"];
@@ -169,7 +172,7 @@ function wallFields(wall: Obj, where: string, out: string[]): void {
   if (wall["fall"] !== undefined && !one(["leaves", "flat"] as const, wall["fall"])) out.push(`${where}.fall is "leaves", "flat" or absent`);
   const bites = wall["bites"];
   if (bites !== undefined && !(isObj(bites) && one(STATUS_WORDS, bites["status"]) && is.size(bites["stacks"]) && Object.keys(bites).every((k) => k === "status" || k === "stacks"))) out.push(`${where}.bites has no proper status and stacks`);
-  for (const f of ["guards", "byWall"]) if (wall[f] !== undefined && wall[f] !== true) out.push(`${where}.${f} is true or absent`);
+  for (const f of ["turns", "guards", "byWall"]) if (wall[f] !== undefined && wall[f] !== true) out.push(`${where}.${f} is true or absent`);
   const per = wall["healthPer"];
   if (per !== undefined && !(isObj(per) && one(COUNTS, per["count"]) && is.size(per["per"]) && Object.keys(per).every((k) => k === "count" || k === "per"))) out.push(`${where}.healthPer has no proper count and per`);
 }
@@ -309,7 +312,7 @@ export function handOf(es: EncSim, t: CourseTuning): HandCard[] {
     if (inst === undefined || t.dead.includes(inst.card)) continue;
     const data = cardData(es.game, inst.card);
     if (data === null || data.unlaid === true) continue;
-    out.push({ uid: h.uid, card: inst.card, width: widthOf(es, h.uid, data, t), tier: metalOf(es, h.uid), kind: data.kind, digs: data.digs ?? 0, ...(data.on === undefined ? {} : { on: data.on }) });
+    out.push({ uid: h.uid, card: inst.card, width: widthOf(es, h.uid, data, t), tier: metalOf(es, h.uid), kind: data.kind, digs: data.digs ?? 0, ...(data.on === undefined ? {} : { on: data.on }), ...(data.ops.some((op) => op.op === "burnBlock") ? { burns: true as const } : {}), ...(data.ops.some((op) => op.op === "drop") ? { drops: true as const } : {}) });
   }
   return out;
 }
@@ -317,7 +320,7 @@ export function handOf(es: EncSim, t: CourseTuning): HandCard[] {
 /** What the row's rules read (row.ts): the blocks now, the face, and the hand. */
 export function rowView(es: EncSim, c: CourseState): RowView {
   const r = workRules(es.game, c.place);
-  return { len: c.len, free: freeBlocks(c, es.enc.turn, r), stands: standsAt(c), face: faceOf(c), hand: handOf(es, r.t), ...(edgesApart(es.game) ? { edgesApart: true as const } : {}), ...(oneCard(es.game) ? { one: true as const } : {}) };
+  return { len: c.len, free: freeBlocks(c, es.enc.turn, r), stands: standsAt(c, r.data), face: faceOf(c), hand: handOf(es, r.t), ...(edgesApart(es.game) ? { edgesApart: true as const } : {}), ...(oneCard(es.game) ? { one: true as const } : {}), ...(inBossRoom(es) ? { bottom: true as const } : {}) };
 }
 
 /** The places a card fits, as a person says them: "block 1, 3 or 4"; "blocks 2 and 3 or blocks 3 and 4". */
@@ -351,8 +354,13 @@ export function rowWords(es: EncSim, c: CourseState): RowWords {
     // 7: in the Ice Cave a Mattock was sent to the one free block, the very lay refused): it names only the places the
     // card fits beside the rest of the row (row.ts `fitsBeside`), or says it fits nowhere now.
     holds: (b, uid, fits) => {
-      if (cardData(es.game, es.run.deck[uid as CardUid]?.card ?? "")?.on === "standing") return fits.length === 0 ? "nothing stands on your row" : `nothing stands on block ${b + 1}, so lay ${cardName(es, uid)} on ${fitWords(fits)}`;
+      const on = cardData(es.game, es.run.deck[uid as CardUid]?.card ?? "")?.on;
       const s = c.built.find((x) => x.at >= 0 && x.at <= b && b < x.at + x.width);
+      if (on !== undefined) {
+        const it = on === "cairn" ? "no Cairn" : "nothing", there = s === undefined || shutBy(c, b) !== null ? null : cardData(es.game, s.card);
+        if (s !== undefined && on === "cairn" && there?.wall !== undefined && there.feeds === "cairn") return `${cardName(es, s.uid)} is a wall, and a wall keeps its block`;
+        return fits.length === 0 ? `${it} stands on your row` : `${it} stands on block ${b + 1}, so lay ${cardName(es, uid)} on ${fitWords(fits)}`;
+      }
       const by = shutBy(c, b);
       if (by !== null) return `${foeNow(es, by)} holds block ${b + 1}`;
       if (s === undefined) return `block ${b + 1} is frozen`;
@@ -375,7 +383,8 @@ export function laidCards(es: EncSim, row: readonly Laid[], t: CourseTuning): La
 /** The front foe: the first that stands in the line (2.8), or null for an empty line. One that hangs over a block stands in none (2026-12-22, types.ts `FoeState.hangs`). */
 export const frontOf = (es: EncSim): EnemyUid | null => firstInLine(es, () => true);
 
-function firstInLine(es: EncSim, of: (e: EnemyState) => boolean): EnemyUid | null {
+/** The first foe in the line that answers `of`. */
+export function firstInLine(es: EncSim, of: (e: EnemyState) => boolean): EnemyUid | null {
   const foes = (es.enc.mech?.[COURSE] as unknown as CourseState | undefined)?.foes;
   return es.enc.enemies.find((e) => foes?.[e.uid]?.hangs !== true && of(e))?.uid ?? null;
 }

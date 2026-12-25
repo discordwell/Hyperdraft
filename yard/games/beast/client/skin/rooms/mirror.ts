@@ -4,7 +4,7 @@ import { FLOOR, type Room } from "../room.ts";
 import { dusk } from "./strokes.ts";
 
 // The Mirror (2026-12-23): the block's end, black tiles, and a tall mirror that somebody has hung there for no good reason. The
-// room is not in it. What is in it is a cell, its bars, and on the bunk somebody large and shaggy with a bow, his back to us.
+// room is not in it. What is in it is a cell, its bars, and on the bunk the Beast in his hoodie, his back to us.
 // Its light falls out over the floor, and so do its bars.
 
 const { deep, light, signal } = ROOM_INKS.mirror;
@@ -32,12 +32,27 @@ function tiles(b: Brush, pen: Pen, random: () => number): void {
     b.shape(`#c8e4ff${Math.round(70 * near).toString(16).padStart(2, "0")}`, [x + s * (w - 6), y], [x, y + h - 5], [x, y + h - 13], [x + s * (w - 18), y]);
   }
 }
-/** Him, by the middle of where he sits: all back, no neck, and the bow. */
+/** The Beast, by the middle of where he sits: all back, his hood on it, no neck, his hair and his horns. */
 function sitter(b: Brush): void {
-  const fur = "M-104 0C-112 -20 -118 -44 -112 -70L-128 -66L-114 -92L-126 -98L-106 -118L-112 -134L-90 -142L-90 -164L-68 -160L-62 -184L-42 -172L-28 -194L-12 -178L8 -196L20 -176L42 -186L48 -164L70 -164L72 -142L94 -134L88 -116L110 -100L98 -88L118 -66L104 -66C112 -42 108 -20 100 0Z";
-  b.form("#5c1c4e", fur, 0, 0, 1);
-  for (const [x, y] of [[-70, -70], [-30, -110], [16, -84], [54, -116], [70, -52], [-46, -34], [20, -36], [-6, -146]] as const) b.stroke("#a8468a", 6, [x, y], [x - 7, y + 20], [x + 3, y + 32]);
-  b.form(signal, "M0 0C-20 -34 -62 -36 -56 -4C-62 24 -20 26 0 0C20 26 62 24 56 -4C62 -36 20 -34 0 0Z", 44, -184, 1, ["#3a0f34", 5]); b.oval(44, -186, 13, 15, "#3a0f34"); b.oval(44, -186, 9, 11, signal);
+  const fur = "#a3632c", tuft = "#d99a54", cloth = b.across(-112, 112, "#0e5f6a", "#1d9a9a", "#0f6a72"), ink = "#0b2c34", hair = "#4a2614", horn = "#efe2c0";
+  const under = "M-104 4L-114 -14L-104 -20L-110 -36H110L104 -20L114 -14L104 4Z";
+  b.form(fur, under, 0, 0, 1);
+  // His elbows are out past him, his sleeves up over them.
+  for (const s of [-1, 1]) { b.form(fur, `M${s * 98} -52L${s * 126} -44L${s * 120} -30L${s * 130} -20L${s * 118} -8L${s * 96} -8Z`, 0, 0, 1); b.form(cloth, `M${s * 70} -112C${s * 112} -104 ${s * 128} -76 ${s * 128} -44C${s * 116} -36 ${s * 100} -38 ${s * 92} -44Z`, 0, 0, 1, [ink, 4]); }
+  b.form(cloth, "M-100 -16C-116 -66 -100 -118 -46 -128H46C100 -118 116 -66 100 -16C60 -6 -60 -6 -100 -16Z", 0, 0, 1, [ink, 4]);
+  b.stroke("#0b2c3480", 4, [-88, -26], [-40, -20], [0, -18], [40, -20], [88, -26]);
+  b.stroke("#7fe4dc60", 5, [-84, -92], [-96, -66], [-96, -40]);
+  for (const s of [-1, 1]) {
+    b.form(horn, `M${s * 54} -176C${s * 78} -170 ${s * 98} -180 ${s * 96} -212C${s * 88} -200 ${s * 78} -196 ${s * 52} -198Z`, 0, 0, 1, ["#6a5a3c", 3.5]);
+    b.oval(s * 66, -150, 12, 13, fur);
+  }
+  b.form(fur, "M-60 -120L-70 -132L-61 -140L-66 -152C-64 -196 64 -196 66 -152L61 -140L70 -132L60 -120Z", 0, 0, 1);
+  for (const [x, y] of [[-50, -138], [-22, -132], [8, -134], [38, -138]] as const) b.stroke(tuft, 4, [x, y], [x - 3, y + 12], [x + 2, y + 18]);
+  // Short at the nape, and swept up over the top.
+  b.form(hair, "M-64 -154C-58 -140 -32 -142 0 -139C32 -142 58 -140 64 -154C70 -184 52 -206 20 -207C-2 -214 -48 -210 -62 -184Z", 0, 0, 1, ["#24110a", 3.5]);
+  for (const [x0, x1] of [[-46, -34], [-18, -6], [12, 24], [40, 46]] as const) b.stroke("#7c4526", 4, [x0, -150], [x0 - 4, -174], [x1, -198]);
+  // His hood lies on his shoulders, under all that.
+  b.form(b.shade(-140, -84, "#2fb3ae", "#157a7e"), "M-64 -122C-66 -76 66 -76 64 -122C48 -138 -48 -138 -64 -122Z", 0, 0, 1, [ink, 4]);
 }
 function inside(b: Brush): void {
   const { x, top, foot } = GLASS, back = 566;

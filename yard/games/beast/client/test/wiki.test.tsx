@@ -35,7 +35,7 @@ import type { KindKey } from "../../mechanics/cage/cards.ts";
 import { kindId } from "../../mechanics/cage/cards.ts";
 import { thingDataOf } from "../../mechanics/cage/data.ts";
 import { ownMoves } from "../../test/helpers/foe-fight.ts";
-import { stops } from "../../wiki/events.ts";
+import { events, stops } from "../../wiki/events.ts";
 import { QUESTIONS } from "../../wiki/questions.ts";
 import { T, terms } from "../../wiki/terms.ts";
 import { bagTip } from "../bag.tsx";
@@ -416,11 +416,12 @@ describe("the popouts that open the run's own pages", () => {
   afterEach(forgetPages);
 
   // Regression (as asked, 2026-12-24): a Fight, a Hard fight, an Unknown and the Lockers all led to the page of the map.
-  it("opens from a room's sign who the plan says waits there, else what such a room is, and never what an Unknown holds", async () => {
+  it("opens from a room's sign who the plan says waits there, else what such a room is, and an Unknown's own room once the plan shows it", async () => {
     const s = between(), o = engine.observe(s as BeastState), boss = bossThing(game, lastCaseOf(game, o));
     expect(boss).not.toBeNull();
     const foes = Object.values(game.content.enemies).map(({ id, name, role }) => ({ id, name, act: 1, role, fights: [] }));
-    await entriesRead({ stops, foes: foes as never });
+    await entriesRead({ stops, events, foes: foes as never });
+    const seen = new Map(o.run.map!.stops.flatMap((x) => (x.kind === "odd" && x.case !== undefined ? [[x.id, `v:${x.case}`]] : [])));
     const hard = new Map(o.run.map!.stops.flatMap((x) => (x.kind === "hard" ? [[x.id, foes.find((f) => f.name === x.name)!.id]] : [])));
     expect(hard.size).toBeGreaterThan(0);
     const ofKind = (kind: string) => (kind === UNKNOWN_STOP ? "s:unknown" : `s:${stops.find((x) => x.name === game.content.map!.kinds[kind]?.word)?.id}`);
@@ -428,7 +429,7 @@ describe("the popouts that open the run's own pages", () => {
     for (const [on, markup] of drawnOn(s)) {
       const signs = [...markup.matchAll(/<[^>]*data-stop="([^"]+)"[^>]*data-stop-kind="([^"]+)"[^>]*>/g)].map((m) => ({ id: m[1]!, kind: m[2]!, to: /data-thing="([^"]*)"/.exec(m[0])?.[1] }));
       expect(new Set(signs.map((x) => x.kind)).size, on).toBeGreaterThan(5);
-      for (const { id, kind, to } of signs) expect(to, `${kind} on ${on}`).toBe(kind === LAST_STOP ? boss : kind === "hard" ? `e:${hard.get(id)}` : ofKind(kind));
+      for (const { id, kind, to } of signs) expect(to, `${kind} on ${on}`).toBe(kind === LAST_STOP ? boss : kind === "hard" ? `e:${hard.get(id)}` : (seen.get(id) ?? ofKind(kind)));
     }
   });
 

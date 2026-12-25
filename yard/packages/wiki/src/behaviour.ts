@@ -96,7 +96,7 @@ function pickChances(options: readonly PickOption[], last: number | null): numbe
  * row": the stationary distribution of the chain whose state is the last pick
  * (rng.ts rollPick). Floats are fine here; the wiki is not the engine.
  */
-export function longRunShares(options: readonly PickOption[]): number[] {
+function longRunShares(options: readonly PickOption[]): number[] {
   const n = options.length;
   let dist = pickChances(options, null);
   for (let iter = 0; iter < 2000; iter++) {

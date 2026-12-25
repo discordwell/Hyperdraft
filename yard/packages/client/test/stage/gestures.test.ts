@@ -69,6 +69,7 @@ describe("what he does as a card is played", () => {
       d.blowOn = 1;
       d.playCard(7, 100);
       const said = d.rigs.get("augie")!.pose.at(250);
+      for (let t = 116; t < 700; t += 16) d.work(t);
       d.hit(1, 10, 0, "augie", 700, 300);
       d.playEnd(1000);
       const at = (t: number) => sample(d.rigs.get("augie")!, t, { now: 0, reduced, drunk: 0, idles: false, level: d.level, scale: 1 });
