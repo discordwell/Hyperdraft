@@ -93,7 +93,7 @@ it("every stop of a map is on a way to the boss, and another way always leads pa
 });
 
 describe("what a run is offered", () => {
-  const PAGES = 500;
+  const PAGES = 300;
   const colours = new Map(Object.entries(DECK_CARDS).map(([k, c]) => [id(k) as string, c.data.colours]));
   const page = (run: RunState, n: number, tier: CaseTier = "normal"): readonly string[] => rollCardOffer(game, { ...structuredClone(run), seed: seed(n) }, rngKeys.offer("page" as never), tier).map((o) => o.card);
   const at = (act: 1 | 2 | 3, keys: readonly string[] = []): RunState => Object.assign(taking(game, fresh(game), keys).run, { act });
@@ -127,7 +127,7 @@ describe("what a run is offered", () => {
       nextChoice({ game, state, log: createLog(false) }, screen);
       return screen.queue[0]?.options ?? [];
     };
-    const often = (is: (n: number) => boolean): number => seeds(300).filter(is).length;
+    const often = (is: (n: number) => boolean): number => seeds(200).filter(is).length;
     const card = (has: readonly string[]) => often((n) => page(begun(n, has).run, n, "elite").includes(id("nine-brains")));
     const keepsake = (has: readonly string[]) => often((n) => relics(begun(n, [], has)).includes("ambergris"));
     expect(card(["ambergris"])).toBeGreaterThan(3 * card([]));

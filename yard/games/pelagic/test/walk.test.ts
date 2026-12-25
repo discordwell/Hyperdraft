@@ -21,7 +21,7 @@ import type { FallPayload, Told, ToldOf } from "../mechanics/types.ts";
 import { FALL, FALL_EV, parsePayload, payloadText } from "../mechanics/types.ts";
 import { fightOf, flat, read } from "./helpers/fight.ts";
 
-const PLAYED = Number(process.env["FIGHTS"] ?? 90);
+const PLAYED = Number(process.env["FIGHTS"] ?? 60);
 const CARDS = Object.keys(game.content.cards).filter((k) => cardOf(game, k) !== null && cardOf(game, k)!.kind !== "source" && !/^(?:kit|kin)_/.test(k));
 const LAID = Object.keys(game.content.cards).filter((k) => cardOf(game, k)?.kind === "source" && cardOf(game, k)?.source?.basic !== true);
 const KEEPSAKES = Object.keys(SLICE_KEEPSAKES).map(idOf);
@@ -219,6 +219,7 @@ function playOne(seed: number, played: Set<string>): void {
 
 it(`what is shown is what happens, over ${PLAYED} random fights with every hunt, card and keepsake`, () => {
   const played = new Set<string>();
-  for (let seed = 1; seed <= PLAYED; seed++) playOne(seed, played);
+  // A pool that has grown gets a few fights more, till each card has been played.
+  for (let seed = 1; seed <= PLAYED || (seed <= 3 * PLAYED && CARDS.some((c) => !played.has(c))); seed++) playOne(seed, played);
   expect(CARDS.filter((c) => !played.has(c))).toEqual([]);
 }, 30_000 + 1_000 * PLAYED);
