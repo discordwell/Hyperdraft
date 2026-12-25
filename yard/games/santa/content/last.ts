@@ -47,7 +47,8 @@ const EMPTY = { names: [], struck: [], paid: 0, things: [], out: 0, links: 0, mo
 export function lastSeen(game: Game, state: GameState): LastSeen | null {
   const s = fightOf(state), gives = clockAhead(game, state);
   if (s?.last === undefined || gives === null) return null;
-  return { ...EMPTY, ...(s.also as Partial<LastSeen> | undefined), ...(s.last as Partial<LastSeen>), more: linksAhead(state), hits: eachHits(game, state, s.last.way), has: [s.last, s.also].flatMap((x) => (x === undefined ? [] : [x.way])), gives, full: presentAhead(game, state), ...(s.bars === undefined ? {} : { bars: s.bars }) };
+  const seen = { ...EMPTY, ...(s.also as Partial<LastSeen> | undefined), ...(s.last as Partial<LastSeen>), more: linksAhead(state), hits: eachHits(game, state, s.last.way), has: [s.last, s.also].flatMap((x) => (x === undefined ? [] : [x.way])), gives, full: presentAhead(game, state), ...(s.bars === undefined ? {} : { bars: s.bars }) };
+  return { ...seen, things: seen.things.map((t) => ("card" in t ? t : { limit: t.limit ?? 1 })) };
 }
 
 /** How many more things can be got out of the basket this turn. */

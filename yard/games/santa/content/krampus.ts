@@ -137,7 +137,8 @@ function knockOut(es: EncSim): void {
   if (basket === null || top === undefined) return;
   put(es, { ...basket, things: basket.things.slice(0, -1), out: basket.out + 1 });
   if ("card" in top) toHandOrDiscard(es, top.card);
-  else changeEnergy(es, top.limit);
+  // In a fight saved before 25 December 2026, 23:00 UTC, a developer lies in it by name.
+  else changeEnergy(es, top.limit ?? 1);
 }
 /** Nothing comes out of it now: three have this turn, or there is nothing in it. */
 const isShut = (es: EncSim): boolean => { const basket = lastIs(es, "basket"); return basket === null || basket.things.length === 0 || basket.out >= MOST; };
