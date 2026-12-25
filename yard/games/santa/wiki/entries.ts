@@ -7,13 +7,10 @@ import type { OwnEntries, OwnFoe } from "../../../packages/wiki/src/entries-own.
 import { DEVELOPERS } from "../content/developers.ts";
 import { isForNow } from "../content/given.ts";
 import { game } from "../content/index.ts";
-import { HAND, LAST_ACT, LIMIT, SACK, WINDOW } from "../content/night.ts";
+import { HAND, LIMIT, SACK, WINDOW } from "../content/night.ts";
 import { REINDEER } from "../content/relics.ts";
 
 const { content } = game, { economy: eco, tuning } = content;
-/** Whether the last house stands at the end of the road (content/index.ts `TO_THE_END`): nothing is said of it before. */
-const toTheEnd = content.acts.some((a) => a.act === LAST_ACT);
-const back = toTheEnd ? " In the last house they give it back." : "";
 
 /** What the dress draws itself (client/skin-wiki.tsx `Pic`). */
 const LIGHTS = "santa/limit", CLOCK = "santa/clock", PARCEL = "santa/present", sleeper = (id: string): string => `santa/asleep/${id}`;
@@ -26,7 +23,7 @@ const HOW: OwnEntries["how"] = {
     { head: `Every ${WINDOW === 3 ? "third" : `${WINDOW}th`} turn it is whole again`, text: "The clock beside it counts: a full turn, a middle one, a dry one. What is left as the dry turn ends is gone, so use it up.", shows: [LIGHTS, CLOCK] },
     { head: "Keep some for the blow", text: "[t:block] stops that much of a hit, until your next turn. If the hit comes on the dry turn, leave some of your limit for it.", shows: ["c:check", "glyph:guard"] },
     { head: "Or open a present", text: `Your limit is whole at once, and you have ${HAND} new cards. You carry ${SACK} for a whole act, and no more can be had.`, shows: [PARCEL] },
-    { head: "Or leave it for somebody", text: `After a won fight somebody is asleep at a desk there. Leave a present, and you get what the note says.${back}`, shows: [sleeper("ingrid")] },
+    { head: "Or leave it for somebody", text: `After a won fight somebody is asleep at a desk there. Leave a present, and you get what the note says. In the last house they give it back.`, shows: [sleeper("ingrid")] },
   ],
   hard: [
     { head: "The night runs out", text: `A hit costs you minutes, and you begin with ${eco.maxHp}. They stay gone after the fight. With none left it is morning.`, shows: ["glyph:health"] },
@@ -59,13 +56,13 @@ const PLAIN: OwnEntries["plain"] = {
 
 /** The families of the cards, as they were made. */
 const GROUPS = {
-  burn: ["Running low", "They are paid by what you have used, or work only when nothing is left.", ["ship", "workaround", "byhand", "useit", "dnd", "paygo"]],
-  again: ["Again for nothing", "You pay for them once, and until the reset they cost 0.", ["seen", "refresh", "samefix", "memoize", "warm"]],
-  sent: ["Somebody is sent", "They use your limit now and come home on a later turn. Whoever comes home together counts together.", ["delegate", "review", "standup", "sync", "fan"]],
-  clock: ["By the clock", "They do more on the dry turn, wait for the reset, or borrow from it.", ["alarm", "hotfix", "lights", "reschedule", "stash", "borrow", "build", "context", "crunch", "friday"]],
-  presents: ["Presents", "They count what is in your sack, what you gave away, or what you open.", ["heavy", "favour", "launch", "refund"]],
-  day: ["Day to day", "Hit, block, tidy up. They go with anything.", ["fix", "check", "refactor", "followup", "ticket", "pushback", "running", "commit", "think", "freeze", "blame", "quit", "triage", "logging"]],
-  given: ["Put into your hand", "No reward offers them: a foe pushes them at you, or somebody at a desk hands you one.", ["letter", "parcel", "notest", "warning"]],
+  burn: ["Running low", "They are paid by what you have used, or work only when nothing is left.", ["ship", "workaround", "byhand", "useit", "dnd", "paygo", "expense", "plug"]],
+  again: ["Again for nothing", "You pay for them once, and until the reset they cost 0.", ["seen", "refresh", "samefix", "memoize", "warm", "again", "paste"]],
+  sent: ["Somebody is sent", "They use your limit now and come home on a later turn. Whoever comes home together counts together.", ["delegate", "review", "standup", "sync", "fan", "night", "allhands"]],
+  clock: ["By the clock", "They do more on the dry turn, wait for the reset, or borrow from it.", ["alarm", "hotfix", "lights", "reschedule", "stash", "borrow", "build", "context", "crunch", "friday", "meeting", "scratch"]],
+  presents: ["Presents", "They count what is in your sack, what you gave away, or what you open.", ["heavy", "favour", "launch", "refund", "pool", "split", "trial", "holiday"]],
+  day: ["Day to day", "Hit, block, tidy up. They go with anything.", ["fix", "check", "refactor", "followup", "ticket", "pushback", "running", "commit", "think", "freeze", "blame", "quit", "triage", "logging", "cherry", "inbox", "window", "merge", "squash", "wall", "reboot", "shift"]],
+  given: ["Put into your hand", "No reward offers them: a foe pushes them at you, or they come with something you took.", ["letter", "parcel", "notest", "warning", "later", "half"]],
 } as const satisfies Readonly<Record<string, readonly [name: string, line: string, cards: readonly string[]]>>;
 const groupOf = (card: string): string | undefined => Object.entries(GROUPS).find(([, [, , cards]]) => (cards as readonly string[]).includes(card))?.[0];
 

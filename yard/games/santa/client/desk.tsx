@@ -15,7 +15,7 @@ import { LIMIT } from "../content/limit.ts";
 import type { Model } from "./engine.tsx";
 import { Hint } from "./hints.tsx";
 import type { Size } from "./ink.tsx";
-import { Fir, Ink, Page, rnd } from "./ink.tsx";
+import { Falls, Fir, Ink, Page, rnd } from "./ink.tsx";
 import { LimitStrip } from "./light.tsx";
 import { painted } from "./painted.ts";
 import { Parcel } from "./presents.tsx";
@@ -109,7 +109,7 @@ function DrawnDesk(props: { readonly who: Developer }) {
         <Fir x={300} y={196} s={104} row={1} seed="f1" /><Ink d="M-20 168L60 116H180L236 168Z" fill="var(--snow-1)" w={3.4} /><path d="M-10 168H222V216H-10Z" fill="var(--wall-1)" stroke="var(--k)" strokeWidth="3.4" /><Ink d="M346 152L420 104H590V152Z" fill="var(--snow-2)" w={3.4} /><path d="M360 152H590V216H360Z" fill="var(--wall-2)" stroke="var(--k)" strokeWidth="3.4" />
         {[40, 104, 168].map((x) => <rect key={x} x={x} y="178" width="28" height="26" fill="var(--glow)" stroke="var(--k)" strokeWidth="3" />)}{[404, 480].map((x) => <rect key={x} x={x} y="166" width="34" height="32" fill="var(--glow)" stroke="var(--k)" strokeWidth="3" />)}
         {krampus !== null && <image href={krampus} x="0" y="6" width="32" height="102" transform="translate(500 0) scale(-1 1)" />}
-        {Array.from({ length: 46 }, (_, i) => <circle key={i} cx={rnd("w", i) * 576} cy={rnd("w", i + 50) * 210} r={1.6 + rnd("w", i + 90) * 2} fill="var(--sheet)" />)}
+        <Falls n={46} w={576} h={230} seed="w" r={1.2} />
         <path d="M288 0V216" stroke="var(--k)" strokeWidth="13" />
       </svg>
       <path d="M470 242C520 206 600 226 640 216H1030C1080 212 1150 214 1200 242Z" fill="var(--snow-3)" stroke="var(--k)" strokeWidth="5" />

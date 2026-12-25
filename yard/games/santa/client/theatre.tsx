@@ -6,13 +6,15 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { Beat, FigureId, StageApi, StageCue, StageFigure, StageProps, Theatre as ShellTheatre } from "../../../packages/shell/src/game.ts";
 import { CANVAS, StandardStage } from "../../../packages/shell/src/stage/Stage.tsx";
 import { Opening } from "./opening.tsx";
+import { isLastRoom } from "./last.ts";
+import { LastRoof, LightRuns } from "./lastroof.tsx";
 import { hisPose } from "./stand.ts";
 import { setStage, useNight } from "./told.ts";
 import { PICTURES } from "./painted.ts";
 import { Dark, type Lamp, RoomBehind } from "./room.tsx";
 import { wholeAt } from "./stand.ts";
 
-const PART = /^enemy\/([a-z]+)~(\d)$/;
+const PART = /^enemy\/([a-z_]+)~(\d)$/;
 /** How large the lamp on his forehead is, in his own height. */
 const LAMP = 0.031;
 const REST = PICTURES["santa.rest"]!;
@@ -72,18 +74,19 @@ function Room(props: StageProps) {
   const api = useRef<StageApi | null>(null), { onApi } = props;
   const told = useCallback((a: StageApi | null) => { api.current = a; setStage(a); onApi(a); }, [onApi]);
   const x0 = hero?.feet.x ?? 340, bleed = props.bleed?.left ?? 0;
+  const rests = useMemo(() => ({ x: x0 + ((REST.lamp![0] - REST.foot!) * REST.w * tall) / REST.h, y: feet - (1 - REST.lamp![1]) * tall }), [x0, feet, tall]);
   const lamp = useCallback((): Lamp => {
     const f = api.current?.probe().figures.find((r) => r.id === "player"), p = f === undefined ? undefined : PICTURES[hisPose(f.pose)];
     if (f?.box != null && p !== undefined) return { x: f.box.x - bleed + (p.lamp?.[0] ?? 0.6) * f.box.w, y: f.box.y + (p.lamp?.[1] ?? 0.05) * f.box.h, burns: p.lamp !== undefined };
-    return { x: x0 + ((REST.lamp![0] - REST.foot!) * REST.w * tall) / REST.h, y: feet - (1 - REST.lamp![1]) * tall, burns: true };
-  }, [x0, feet, tall, bleed]);
+    return { ...rests, burns: true };
+  }, [rests, bleed]);
   const moves = useCallback(() => api.current?.probe().moving === true, []);
   const { rect } = scene, u = tall / 340, apron = Math.min(rect.h, feet + APRON * Math.max(0.6, u));
   return (
     <>
-      <div style={{ position: "absolute", left: rect.x, top: rect.y, width: rect.w, height: rect.h, background: "var(--ink)", overflow: "hidden" }}><RoomBehind backdrop={scene.backdrop} rect={rect} feet={feet} apron={apron} night={night} u={u} /></div>
+      <div style={{ position: "absolute", left: rect.x, top: rect.y, width: rect.w, height: rect.h, background: "var(--ink)", overflow: "hidden" }}>{isLastRoom(scene.backdrop) ? <LastRoof rect={rect} feet={feet} apron={apron} u={u} /> : <RoomBehind backdrop={scene.backdrop} rect={rect} feet={feet} apron={apron} night={night} u={u} />}</div>
       <StandardStage {...props} onApi={told} replay={inner} table={drawn} scene={{ ...scene, bandTop: null, figures: whole.figures }} />
-      <div style={{ position: "absolute", left: rect.x, top: rect.y, width: rect.w, height: apron }}><Dark w={rect.w} h={apron} lamp={lamp} moves={moves} left={night.left} of={10} out={LAMP * tall} still={props.frozen} />{opens !== null && <Opening key={opens.seq} x={night.held.x - rect.x} y={night.held.y - rect.y} w={night.held.w} ms={opens.ms} hands={{ x: x0 + HANDS.x * tall, y: feet - HANDS.y * tall }} />}</div>
+      <div style={{ position: "absolute", left: rect.x, top: rect.y, width: rect.w, height: apron }}><Dark w={rect.w} h={apron} lamp={lamp} moves={moves} left={night.left} of={10} out={LAMP * tall} still={props.frozen} {...(isLastRoom(scene.backdrop) ? { lit: "rgb(58, 52, 38)" } : {})} />{isLastRoom(scene.backdrop) && <LightRuns replay={replay} rect={rect} lamp={rests} u={u} />}{opens !== null && <Opening key={opens.seq} x={night.held.x - rect.x} y={night.held.y - rect.y} w={night.held.w} ms={opens.ms} hands={{ x: x0 + HANDS.x * tall, y: feet - HANDS.y * tall }} />}</div>
     </>
   );
 }

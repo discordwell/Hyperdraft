@@ -2,6 +2,7 @@
 // shadow. Every figure is drawn from its feet at (0, 0), up is minus. The colours are night.ts's.
 
 import type { CSSProperties, ReactNode } from "react";
+import { createContext, useContext } from "react";
 import { inksOf } from "./night.ts";
 import { PICTURES, painted } from "./painted.ts";
 
@@ -34,12 +35,15 @@ const CSS = `
 @keyframes i-out { 0%, 40% { opacity: 1; } 46% { opacity: .2; } 52% { opacity: .9; } 60%, 100% { opacity: 0; } }
 `;
 
+/** The act a page is in: what falls from its sky and what grows there. */
+const Act = createContext(1);
+
 /** A page of these: its colours and its button, `i-press`, the quiet one with `data-quiet`. */
 export function Page(props: { readonly act: number; readonly children: ReactNode; readonly region?: string; readonly style?: CSSProperties }) {
   return (
     <div className="i-page" data-region={props.region} style={{ ...(inksOf(props.act) as CSSProperties), ...props.style }}>
       <style>{CSS}</style>
-      {props.children}
+      <Act.Provider value={props.act}>{props.children}</Act.Provider>
     </div>
   );
 }
@@ -88,20 +92,41 @@ export function Hill(props: { readonly size: Size; readonly row: Row; readonly y
   );
 }
 
+/** What is in the air of a page's act, over `w` by `h`: snow, the warm rain of the second, and over the offices of the third nothing but stars. */
+export function Falls(props: { readonly n: number; readonly w: number; readonly h: number; readonly seed: string; readonly r?: number }) {
+  const { n, w, h, seed, r = 1 } = props, act = useContext(Act), at = (i: number) => [n1(rnd(seed, i) * w), n1(rnd(seed, i + 900) * h)] as const, long = (i: number): number => (16 + rnd(seed, i + 300) * 22) * r;
+  if (act === 2) return <path d={Array.from({ length: n }, (_, i) => `M${at(i).join(" ")}l${n1(-long(i) * 0.16)} ${n1(long(i))}`).join("")} stroke="var(--sheet)" strokeWidth={1.5 * r} strokeLinecap="round" opacity=".42" fill="none" />;
+  return <>{Array.from({ length: act === 3 ? Math.round(n / 3) : n }, (_, i) => <circle key={i} cx={at(i)[0]} cy={at(i)[1]} r={n1((1 + rnd(seed, i + 300) * 1.8) * r)} fill="var(--sheet)" />)}</>;
+}
+
 /** Snow in the air: it hangs there, and falls where things move. */
 export function Snow(props: { readonly size: Size; readonly n: number; readonly falls: boolean }) {
   const { w, h } = props.size;
-  const flakes = (at: number): ReactNode => Array.from({ length: props.n }, (_, i) => <circle key={`${at} ${i}`} cx={n1(rnd("snow", i) * w)} cy={n1(at + rnd("snow", i + 900) * h)} r={n1(1 + rnd("snow", i + 300) * 1.8)} fill="var(--sheet)" />);
+  const rains = useContext(Act) === 2, flakes = (at: number): ReactNode => <g key={at} transform={`translate(0 ${n1(at)})`}><Falls n={props.n} w={w} h={h} seed="snow" /></g>;
   return (
     <div aria-hidden="true" style={{ position: "absolute", inset: 0, overflow: "hidden", pointerEvents: "none" }}>
-      <svg width={w} height={2 * h} style={{ position: "absolute", left: 0, top: 0, ...(props.falls ? { animation: "i-fall 60s linear infinite" } : {}) }}>{flakes(0)}{flakes(h)}</svg>
+      <svg width={w} height={2 * h} style={{ position: "absolute", left: 0, top: 0, ...(props.falls ? { animation: `i-fall ${rains ? 2.4 : 60}s linear infinite` } : {}) }}>{flakes(0)}{flakes(h)}</svg>
     </div>
   );
 }
 
-/** A fir with snow on it, `s` high. */
+/** A palm in the rain, `s` high: a bent trunk and nine long leaves that hang over. */
+function Palm({ s, seed, row }: { readonly s: number; readonly seed: string; readonly row: Row }) {
+  const lean = (rnd(seed, 1) - 0.5) * s * 0.36, y = -s * 0.74, w = Math.max(1.2, s * 0.018), t = s * 0.032;
+  const leaf = (i: number): string => { const a = -Math.PI * (0.04 + (0.92 * i) / 8) + (rnd(seed, i + 5) - 0.5) * 0.2, l = s * (0.34 + rnd(seed, i + 20) * 0.1), mx = lean + Math.cos(a) * l * 0.62, my = y + Math.sin(a) * l * 0.72, ex = lean + Math.cos(a) * l * 1.12, ey = y + Math.sin(a) * l * 0.5 + s * 0.17, f = s * 0.055; return `M${n1(lean)} ${n1(y)}Q${n1(mx)} ${n1(my - f)} ${n1(ex)} ${n1(ey)}Q${n1(mx)} ${n1(my + f * 1.5)} ${n1(lean)} ${n1(y + t)}Z`; };
+  return (
+    <>
+      <path d={`M${n1(-t * 1.3)} ${n1(s * 0.02)}Q${n1(-t)} ${n1(-s * 0.42)} ${n1(lean - t * 0.7)} ${n1(y)}H${n1(lean + t * 0.7)}Q${n1(t * 1.6)} ${n1(-s * 0.4)} ${n1(t * 1.5)} ${n1(s * 0.02)}Z`} fill="var(--fir-2)" stroke="var(--k)" strokeWidth={w} strokeLinejoin="round" />
+      {[4, 3, 5, 2, 6, 1, 7, 0, 8].map((i) => <path key={i} d={leaf(i)} fill={row === 0 || i % 2 === 0 ? "var(--fir-2)" : "var(--fir)"} stroke="var(--k)" strokeWidth={w} strokeLinejoin="round" />)}
+    </>
+  );
+}
+
+/** What grows beside a house, `s` high: a fir with snow on it, a palm in the second act, and by the offices of the third nothing. */
 export function Fir(props: { readonly x: number; readonly y: number; readonly s: number; readonly row: Row; readonly seed: string }) {
-  const { s, seed, row } = props, tiers = 5;
+  const { s, seed, row } = props, tiers = 5, act = useContext(Act);
+  if (act === 3) return null;
+  if (act === 2) return <g transform={`translate(${n1(props.x)} ${n1(props.y)})`}><Palm s={s * 1.12} seed={seed} row={row} /></g>;
   const branch = (k: number): string => {
     const top = -s + (k * s * 0.78) / tiers, half = s * (0.08 + 0.05 * k), low = top + (s * 1.45) / tiers, n = 5;
     let d = `M0 ${n1(top)}`;
