@@ -379,9 +379,9 @@ export const HUNTER_SPECS: Readonly<Record<FightKey, HunterSpec>> = {
   // Eat, to guard yourself: a heap of food is a danger for once.
   "a3-rattails": { name: "Rattails", several: true, health: 115,
     own: { word: "smells", says: "Their strikes are 1 stronger for each food on the sand." },
-    turns: [[grow(1)], [light(7), light(5), stir(3)], [heavy(11), light(6), stir(2)], [light(9), light(6), stir(2)], [heavy(12), light(6), stir(2)]],
+    turns: [[grow(1)], [light(7), light(5), stir(4)], [heavy(11), light(6), stir(3)], [light(9), light(6), stir(3)], [heavy(12), light(6), stir(3)]],
     // Two strikes and not three: each food is on every one of them.
-    frenzy: [[light(9), heavy(12), stir(2)]], grows: 2 },
+    frenzy: [[light(9), heavy(12), stir(3)]], grows: 2, easier: { health: 85, strike: 2 } },
   // Guards that bite, each for what it is worth: your strikers stir up mud. Tricks, Vent and Sting find it.
   "a3-lizardfish": { name: "Deep-Sea Lizardfish", health: 70,
     own: { word: "buried", says: "Your strikers cannot find it, but your guards hit it back." },
