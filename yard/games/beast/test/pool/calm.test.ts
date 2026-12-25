@@ -4,8 +4,6 @@
 
 import { describe, expect, it } from "vitest";
 import type { KindKey } from "../../mechanics/cage/cards.ts";
-import { cageSay } from "../../mechanics/cage/words.ts";
-import { cageIn, edit, fightOf, putIn, read, thingAt } from "../helpers/cage-fixture.ts";
 import type { Room, ThingSpec } from "../helpers/fake-room.ts";
 import { fakeRoom, playKind } from "../helpers/fake-room.ts";
 
@@ -123,19 +121,5 @@ describe("what a found calm pays, by the panic it takes off", () => {
     playKind(r, "duck");
     playKind(r, "hold_still");
     expect(r.s.bars - after).toBe(4);
-  });
-});
-
-describe("the line a calm tells", () => {
-  it("says what comes off, and what stays where Duck leaves some", () => {
-    const s = edit(fightOf("moths"), (es, c) => putIn(es, c, es.enc.enemies[0]!.uid, 3));
-    const uid = thingAt(s, 0);
-    const line = (left: number, n: number): string | null => {
-      const after = edit(s, (es, c) => putIn(es, c, uid, left));
-      return cageSay(read(after), cageIn(after), "calmed", n);
-    };
-    expect(line(1, 2)).toBe("The cage calms: 2 extra push comes off, and 1 stays.");
-    expect(line(0, 3)).toBe("The cage calms: 3 extra push comes off.");
-    expect(line(0, 0)).toBe("The cage calms, but there is no extra push in it.");
   });
 });

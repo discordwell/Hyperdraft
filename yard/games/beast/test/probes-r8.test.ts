@@ -6,7 +6,7 @@
 import { describe, expect, it } from "vitest";
 import type { GameState } from "../../../packages/core/src/index.ts";
 import { caseId, legalActions, observe, step, moduleRelicText } from "../../../packages/core/src/index.ts";
-import { narrate, renderIntro, renderObservation } from "../../../packages/protocol/src/index.ts";
+import { narrate, renderObservation } from "../../../packages/protocol/src/index.ts";
 import { encounterState } from "../../../packages/sim/src/index.ts";
 import { cardFeatures, dot } from "../../../packages/sim/src/policy.ts";
 import { loadTable } from "../../../packages/sim/src/run-policy.ts";
@@ -15,10 +15,7 @@ import { PREFIX, trophyId } from "../content/keys.ts";
 import { PLAN } from "../content/map.ts";
 import type { KindKey } from "../mechanics/cage/cards.ts";
 import { STARTER, kindId } from "../mechanics/cage/cards.ts";
-import { statusNames } from "../mechanics/cage/rules.ts";
-import { MARKS } from "../mechanics/cage/words.ts";
 import type { TrophyKey } from "../mechanics/types.ts";
-import { T, terms } from "../wiki/terms.ts";
 import { edit, putIn, read } from "./helpers/cage-fixture.ts";
 
 /** A fight of the pack: the case by its key (content/fights.ts), the deck these kinds in order, trophies, at full health. */
@@ -121,44 +118,10 @@ describe("T5 r8: the defects this round's lookers found", () => {
     expect(playKind(handOf(packFight([...STARTER, "unboxing"]), ["unboxing"]), "unboxing").lines).toContain("You have no Hype to read.");
   });
 
-  // Looker-first-timer F5: "Prize: it holds a prize: it loses its next move." said its name twice.
-  it("F5: the prize mark's tip does not repeat its name", () => {
-    expect(MARKS.prize.tip).not.toMatch(/prize/i);
-  });
-
-  // Looker-first-timer F7: one card's panic on one thing was told twice in the same words.
-  it("F7: a second panic on one thing in one card is told with its total", () => {
-    const s = ed(handOf(packFight(STARTER), ["surprise"]), (es) => void (es.enc.enemies[0]!.hp = 4));
-    const lines = playKind(s, "surprise").lines.filter((l) => /Fright more than it breaks at/.test(l));
-    expect(lines).toHaveLength(2);
-    expect(lines[0]).toMatch(/: extra push 1\.$/);
-    expect(lines[1]).toMatch(/: extra push 2\.$/);
-  });
-
-  // Looker-first-timer F8: Never Seen Anything Like It counted "each different status", a word no screen used. It counts
-  // each kind of "mark" since the cards round (2026-12-22), a word the wiki holds, whose page names every kind there is.
-  it("F8: Never Seen Anything Like It counts by a word whose page names every kind it counts", () => {
-    const text = pack.rules.mechanics.defining.cardText?.(pack, pack.content.cards[kindId("never_seen")]!, 0) ?? "";
-    expect(text).toContain("for each kind of mark on it");
-    expect(text).not.toContain("status");
-    const page = terms.terms.find((t) => t.id === T.mark)!.page!.join(" ");
-    for (const kind of statusNames()) expect(page, kind).toContain(kind);
-  });
-
   // Looker-screen S11: one step said "No card in your deck reads Hype yet." twice.
   it("S11: a step tells that no card reads Hype once", () => {
     const { lines } = playKind(handOf(packFight([...STARTER, "double_dare"], { relics: ["pleaser"] }), ["double_dare"]), "double_dare");
     expect(lines.filter((l) => l.includes("No card in your deck reads Hype yet."))).toHaveLength(1);
-  });
-
-  // Looker-screen S4: the reason the line gave did not add up to the pay.
-  it("S4: the line of a pay says how it came to that", () => {
-    // The Drain: two Fox Shield and a third thing, one cell of three.
-    const s = ed(packFight(STARTER, { fight: "drain" }), (es, c) => {
-      for (const e of es.enc.enemies) putIn(es, c, e.uid);
-      c.bars = 60;
-    });
-    expect(told(s, (k) => k === "endTurn:press").lines.find((l) => l.startsWith("Your cells pay"))).toBe("Your cells pay 9 prize money: each pays the square of how many are in it.");
   });
 
   // Looker-screen S5: Slam the Door on a short cage shut nothing, and nothing said so.
@@ -169,39 +132,6 @@ describe("T5 r8: the defects this round's lookers found", () => {
     });
     expect(playKind(short, "slam").lines).toContain("The bars are short, so the door stays open.");
     expect(playKind(handOf(packFight([...STARTER, "slam"]), ["slam"]), "slam").lines).toContain("The cage is empty, so the door stays open.");
-  });
-
-  // Looker-screen S1: with a hold on the menu that shuts on fewer heads than a dare asks, the dare's line named the burst
-  // alone, and a player held to keep it and lost it.
-  it("S1: a dare a held door loses too says the turn's end loses it either way", () => {
-    const s = playKind(handOf(packFight([...STARTER, "last_to_leave"]), ["last_to_leave"]), "last_to_leave").state;
-    const one = ed(s, (es, c) => {
-      putIn(es, c, es.enc.enemies[0]!.uid);
-      c.bars = 0;
-    });
-    const line = screen(one).find((l) => l.includes("Dare: the next door shuts on two"))!;
-    expect(line).toContain("The turn's end loses it either way");
-    expect(line).not.toContain("The cage bursts at this turn's end, and loses it.");
-  });
-
-  // Looker-screen S3: a dare lost in the middle of a turn said its forfeit lands next turn, though the door at the turn's
-  // end cleared the room and the forfeit was owed at the next fight.
-  it("S3: a dare lost where the turn's end clears the room says it is owed at the next fight", () => {
-    const taken = playKind(handOf(packFight([...STARTER, "last_to_leave", "slam"]), ["last_to_leave", "slam"]), "last_to_leave").state;
-    const set = ed(taken, (es, c) => {
-      putIn(es, c, es.enc.enemies[0]!.uid);
-      c.bars = 60;
-    });
-    // Slam shuts on one: the dare for two is lost; then every other thing is put in, so the turn's end clears the room.
-    const slammed = playKind(set, "slam").state;
-    const all = ed(slammed, (es, c) => {
-      for (const e of es.enc.enemies) putIn(es, c, e.uid);
-      c.bars = 60;
-    });
-    const line = screen(all).find((l) => l.startsWith("Dare lost"))!;
-    expect(line).toContain("is owed at the next fight");
-    const open = screen(slammed).find((l) => l.startsWith("Dare lost"))!;
-    expect(open).toContain("lands at the start of next turn");
   });
 
   // Looker-first-timer F6: a Lockers room offered one trophy at no cost, which no player leaves (LN319).

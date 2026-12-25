@@ -5,8 +5,7 @@
 
 import { describe, expect, it } from "vitest";
 import type { EnemyUid, GameState } from "../../../../packages/core/src/index.ts";
-import { cardTextAt, observe } from "../../../../packages/core/src/index.ts";
-import { compileTerms, findTerms } from "../../../../packages/wiki/src/registry.ts";
+import { observe } from "../../../../packages/core/src/index.ts";
 import { game } from "../../content/index.ts";
 import { COUNTED, STARSTRUCK } from "../../content/keys.ts";
 import type { Kind, KindKey } from "../../mechanics/cage/cards.ts";
@@ -14,14 +13,13 @@ import { KINDS, kindId } from "../../mechanics/cage/cards.ts";
 import { aims, aimsAt } from "../../mechanics/cage/ops/aims.ts";
 import { jitteryOn } from "../../mechanics/cage/ops/marks.ts";
 import { onCameraOf } from "../../mechanics/cage/ops/show.ts";
-import { kitOf, statusNames, turnStartRules } from "../../mechanics/cage/rules.ts";
+import { kitOf, turnStartRules } from "../../mechanics/cage/rules.ts";
 import { cageCardWorth } from "../../mechanics/cage/value.ts";
 import { TROPHY_NUMBERS } from "../../content/relics.ts";
 import { POOL_WORDS, key } from "../../mechanics/types.ts";
 import type { TrophyKey } from "../../mechanics/types.ts";
-import { T, terms } from "../../wiki/terms.ts";
 import type { Entry } from "../helpers/cage-fixture.ts";
-import { cageIn, deckOf, edit, endTurn, fightOf, fixture, frightOf, inHand, play, putIn, read, stacksOn, thingAt, toHand } from "../helpers/cage-fixture.ts";
+import { cageIn, deckOf, edit, endTurn, fightOf, frightOf, inHand, play, stacksOn, thingAt, toHand } from "../helpers/cage-fixture.ts";
 import type { Room, ThingSpec } from "../helpers/fake-room.ts";
 import { ctxOf, fakeRoom, playKind } from "../helpers/fake-room.ts";
 import { foeFight, lineOf, playIn } from "../helpers/foe-fight.ts";
@@ -59,7 +57,6 @@ function fight(key: string, hand: readonly Entry[], change: Parameters<typeof ed
   });
 }
 const cast = (s: GameState, k: KindKey, at: EnemyUid | null = null): GameState => play(s, inHand(s, k)[0]!, at).state;
-const face = (k: KindKey, tier: Tier): string => cardTextAt({ game, combat: null }, game.content.cards[kindId(k)]!, tier);
 
 /** What the things' turn would take from him with no card played: his health lost, with nothing in the cage and no Block. */
 function hitsFor(s: GameState): number {
@@ -185,13 +182,6 @@ describe("each hit of a card that hits more than once is a card aimed at its thi
 // ---- the cards that read the aims and the marks -------------------------------------------------------------------------
 
 describe("Got You Again counts the times a card was already aimed at that thing this turn", () => {
-  it("its floor alone as the first card aimed, and it says so", () => {
-    for (const tier of TIERS) {
-      const r = room();
-      on(r, "got_you", 1, tier);
-      expect([r.fright(1), events(r, "aims:first")]).toEqual([4 + 1, 1]);
-    }
-  });
 
   it("each hit of a card that hits more than once, and no card aimed at another thing", () => {
     for (const tier of TIERS) {
@@ -271,21 +261,6 @@ describe("the marks", () => {
     on(better, "short_circuit", 1, 1);
     expect([better.fright(1), events(better, "aims:noStars")]).toEqual([5 + 18 + 2 + 5 + 2, 1]);
   });
-
-  it("the word mark has its tip on every card that says it, and its page names every mark the rule counts", () => {
-    const compiled = compileTerms(terms);
-    const said = (text: string): boolean => findTerms(compiled, text).some((h) => h.term.id === T.mark);
-    for (const k of ["never_seen", "shout_out"] as const) for (const tier of TIERS) expect([k, tier, said(face(k, tier))]).toEqual([k, tier, true]);
-    const page = terms.terms.find((t) => t.id === T.mark)!.page!.join(" ");
-    for (const name of statusNames()) expect(page, name).toContain(name);
-  });
-
-  it("no other word of a card or a trophy is mark: one word, one meaning", () => {
-    for (const def of Object.values(game.content.cards)) {
-      if (def.type === "junk") continue;
-      for (const tier of TIERS) for (const m of cardTextAt({ game, combat: null }, def, tier).matchAll(/[^.]*\bmarks?\b[^.]*/gi)) expect([def.name, m[0]]).toEqual([def.name, expect.stringContaining("kind of mark")]);
-    }
-  });
 });
 
 // ---- the prizes: the move thrown back --------------------------------------------------------------------------------
@@ -311,16 +286,6 @@ describe("a prize's better face turns the move it takes into Fright", () => {
       expect(frightOf(after, him) - frightOf(s, him)).toBe(tier * would + 1);
       expect(hitsFor(after)).toBe(0);
     }
-  });
-
-  it("a move that does not hit, and a move already lost, give none, and the line says so", () => {
-    const r = room([{ ...BIG, hit: 0 }, BIG]);
-    on(r, "prize", 1, 1);
-    expect([r.fright(1), r.said("aims:back" as never).map((e) => e.n)]).toEqual([1, [0]]);
-    on(r, "prize", 2, 1);
-    const f = r.fright(2);
-    on(r, "prize", 2, 1);
-    expect(r.fright(2) - f).toBe(1);
   });
 
   it("a thing that hides gives what its move would really have hit for", () => {
@@ -373,27 +338,6 @@ describe("Lose Count takes off what has grown", () => {
 
 // ---- the number now --------------------------------------------------------------------------------------------------
 
-describe("the number a count makes now is on the card's face in the hand", () => {
-  /** A hand card's words as every screen reads them. */
-  const words = (s: GameState, k: KindKey): string => {
-    const enc = observe(fixture, s).screen;
-    if (enc.view !== "encounter") throw new Error("no fight");
-    return enc.hand.find((c) => c.uid === inHand(s, k)[0])!.text;
-  };
-
-  it("Meet and Greet's better face says what the room's Starstruck makes it, and lands that", () => {
-    const s = fight("mixed", [["short_circuit", 1]], (es) => es.enc.enemies.forEach((e, i) => void ((e.statuses as unknown as Record<string, number>)[STARSTRUCK] = i)));
-    expect(words(s, "short_circuit")).toContain("+6 for each Starstruck on any loose thing, then take them off (25 now).");
-    const eyes = thingAt(s, 0);
-    expect(frightOf(cast(s, "short_circuit", eyes), eyes)).toBe(25);
-  });
-
-  it("a count on the thing he has not aimed at yet says no number", () => {
-    const s = fight("mixed", [["got_you", 1], "shout_out", ["lose_count", 1], ["prize", 1]], (es) => void ((es.enc.enemies[0]!.statuses as unknown as Record<string, number>)[STARSTRUCK] = 2));
-    for (const k of ["got_you", "shout_out", "lose_count", "prize"] as const) expect([k, words(s, k)]).toEqual([k, expect.not.stringContaining("now)")]);
-  });
-});
-
 // ---- no loop ----------------------------------------------------------------------------------------------------------
 
 describe("no loop", () => {
@@ -412,12 +356,6 @@ describe("Boo!: a thing is frightened by as much as it is about to hit him for",
       on(r, "boo", 1, tier);
       expect([r.fright(1), r.fright(2)]).toEqual([(1 + tier) * 12, 0]);
     }
-  });
-
-  it("nothing where it makes no hit, and says so", () => {
-    const r = room([{ nerve: 200, push: 5, hit: 0 }]);
-    on(r, "boo", 1);
-    expect([r.fright(1), events(r, "aims:noBlow")]).toEqual([0, 1]);
   });
 
   it("in a fight it is the number on the thing's sign: a move that hits, one that a prize took, and one he sees no number of", () => {

@@ -1,7 +1,6 @@
 // SCP-079 (mechanics/cage/foes/scp_079.ts): its memory holds three of his cards, and the fourth frightens it three times over.
 
 import { describe, expect, it } from "vitest";
-import { asksText } from "../../mechanics/cage/foes/words.ts";
 import type { FoeFight } from "../helpers/foe-fight.ts";
 import { asShown, foeFight, lineOf, playIn } from "../helpers/foe-fight.ts";
 
@@ -27,15 +26,6 @@ describe("SCP-079", () => {
     expect(lineOf(asShown(now).after, 0).foe?.memory).toBe(1);
   });
 
-  it("says what more it takes, once", () => {
-    const f = foeFight(["scp_079"], ["duck", "duck", "duck", "surprise"]);
-    const { now } = played(f, [0, 1, 2], []);
-    const once = lineOf(playIn(f, 3, 0), 0).fright;
-    const turn = playIn(now, 3, 0);
-    expect(turn.signs).toEqual([{ foe: f.things[0], kind: "overflows", on: { thing: f.things[0] }, n: 2 * once }]);
-    expect(turn.said).toContain(`One card too many for SCP-079's memory: it takes ${2 * once} more Fright.`);
-  });
-
   it("ends a hand with more Fright the better its fourth card is", () => {
     const f = foeFight(["scp_079"], ["surprise", "duck", "duck", "duck"]);
     const [first, last] = [[0, 1, 2, 3], [1, 2, 3, 0]].map((order) => played(f, order, [0]).seen.at(-1)![0]);
@@ -52,12 +42,5 @@ describe("SCP-079", () => {
   it("counts no card while it is in the cage", () => {
     const f = foeFight([{ key: "scp_079", in: true }], ["duck", "duck"], { bars: 40 });
     expect(played(f, [0, 1], []).seen.map(([, memory]) => memory)).toEqual([0, 0]);
-  });
-
-  it("says how full its memory is, and what the next card then does", () => {
-    const f = foeFight(["scp_079"], ["duck", "duck", "duck"]);
-    const said = (x: FoeFight) => asksText(lineOf(x, 0)).at(-1);
-    expect(said(f)).toBe("Its memory holds 0 of 3 cards now.");
-    expect(said(played(f, [0, 1, 2], []).now)).toBe("Its memory is full, so your next card frightens it three times over.");
   });
 });

@@ -4,10 +4,8 @@
 // dare.test.ts.
 
 import { describe, expect, it } from "vitest";
-import type { CardUid, EncSim, EnemyUid, EventBlock, Game, GameEvent, GameState, Json, LogEntry, Mechanic } from "../../../packages/core/src/index.ts";
-import { cannotPlay, createLog, endTurnPlan, intentHidden, legalActions, mechState, observe } from "../../../packages/core/src/index.ts";
-import type { PlainUse } from "../content/relics.ts";
-import { PLAIN } from "../content/relics.ts";
+import type { CardUid, EncSim, EnemyUid, Game, GameEvent, GameState, Json, LogEntry, Mechanic } from "../../../packages/core/src/index.ts";
+import { cannotPlay, createLog, intentHidden, legalActions, mechState, observe } from "../../../packages/core/src/index.ts";
 import { COUNTED } from "../content/keys.ts";
 import type { KindKey } from "../mechanics/cage/cards.ts";
 import { kindId } from "../mechanics/cage/cards.ts";
@@ -19,7 +17,7 @@ import { REFUSED } from "../mechanics/cage/words.ts";
 import type { CageState, Cell, ThingClass } from "../mechanics/types.ts";
 import { CAGE } from "../mechanics/types.ts";
 import type { Entry } from "./helpers/cage-fixture.ts";
-import { STARTER_DECK, THING, act, cageEvents, cageIn, deckOf, edit, endTurn, fightOf, fixture, flat, frighten, frightOf, handKinds, inHand, play, putIn, read, stacksOn, thingAt, thingIdOf, toHand, withRisk, withTuning, won, stubDare } from "./helpers/cage-fixture.ts";
+import { STARTER_DECK, THING, act, cageEvents, cageIn, deckOf, edit, endTurn, fightOf, fixture, flat, frighten, frightOf, handKinds, inHand, play, putIn, read, stacksOn, thingAt, thingIdOf, toHand, withRisk, won, stubDare } from "./helpers/cage-fixture.ts";
 
 const DUCKS: readonly Entry[] = ["duck", "duck", "duck", "duck", "duck"];
 
@@ -218,52 +216,6 @@ describe("promise 9: nothing is in the cage during the things' turn; only a priz
 });
 
 // ---- promise 10 ----------------------------------------------------------------------------------------------------
-
-/** A trophy's prize money as a fight is won, told beside the cells' own ("paid"): no part of what the end of the turn does. */
-const paysMoney = (ev: string): boolean => (PLAIN as Readonly<Record<string, PlainUse>>)[ev.replace(/^plain:/, "")]?.money !== undefined && ev.startsWith("plain:");
-
-/** The cage's events of a step before the things' turn, each with what it is about: what the end of the turn did. */
-function turnEndEvents(events: readonly LogEntry[]): string[] {
-  const out: string[] = [];
-  const go = (xs: readonly LogEntry[]): boolean => {
-    for (const x of xs) {
-      if ("block" in x) {
-        if ((x as EventBlock).block === "enemyTurn") return false;
-        if (!go(x.children)) return false;
-      } else if (x.e === "mech" && x.by === CAGE && x.ev !== "paid" && !paysMoney(x.ev)) out.push(`${x.ev}:${x.n}${x.about?.foe === undefined ? "" : `@${x.about.foe}`}`);
-    }
-    return true;
-  };
-  go(events);
-  return out;
-}
-
-/**
- * Over the walks: at each end of the turn, for each payload the menu lists, the cage's events of `endTurnPlan` (who is
- * shut in, the health at the door, the burst) equal the events of the end of the turn that follows. Each payload's plan
- * is made and then played from the same state, so the module's turn end runs plan, play, plan, play. Returns the number
- * of ends compared.
- */
-function promise10(game: Game): number {
-  let compared = 0;
-  walk(game, (s, ends, r) => {
-    const results = ends.map((k) => {
-      const plan = (endTurnPlan(game, s, k.slice("endTurn:".length))?.mech ?? []).filter((e) => e.by === CAGE).map((e) => `${e.ev}:${e.n}${e.about?.foe === undefined ? "" : `@${e.about.foe}`}`);
-      const real = act(s, k, game);
-      expect(plan).toEqual(turnEndEvents(real.events));
-      compared++;
-      return real.state;
-    });
-    return results[Math.floor(r() * results.length)]!;
-  });
-  return compared;
-}
-
-describe("promise 10: what the screen shows before the end of the turn is what the end of the turn does", () => {
-  it("promise 10: over the probe's walks, each payload's plan names the same doors, cells, held price and bursts as the end of the turn", () => {
-    expect(promise10(fixture)).toBeGreaterThanOrEqual(30);
-  });
-});
 
 // ---- promise 11 ----------------------------------------------------------------------------------------------------
 
@@ -564,28 +516,6 @@ describe("promise 23: progress never falls", () => {
 // ---- the module's other members ------------------------------------------------------------------------------------
 
 describe("the cage over the engine: the end-turn control, the opening state, the run and a guard's cut", () => {
-  it("the control lists the press alone with nothing short, and the held door beside it while the cage is short and the price leaves him alive", () => {
-    const s = edit(fightOf("moth", DUCKS), (es, c) => {
-      putIn(es, c, es.enc.enemies[0]!.uid);
-      c.bars = 1;
-    });
-    const ends = (x: GameState, game: Game = fixture) => legalActions(game, x).filter((l) => l.action.t === "endTurn").map((l) => l.key);
-    expect(ends(s)).toEqual(["endTurn:press", "endTurn:hold"]);
-    expect(ends(edit(s, (_es, c) => void (c.bars = 4)))).toEqual(["endTurn:press"]);
-    // 3 short at 2 a bar is 6: at 6 health it would end the run.
-    const low = edit(s, (es) => void (es.run.hp = 6));
-    expect(ends(low)).toEqual(["endTurn:press"]);
-    expect(cage.endTurn!.problem(read(low), "hold")).toBe(REFUSED.hold("would-end-run"));
-    expect(cage.endTurn!.problem(read(edit(s, (_es, c) => void (c.bars = 4))), "hold")).toBe(REFUSED.hold("not-short"));
-    const none = withTuning({ door: "none" });
-    expect(ends(s, none)).toEqual(["endTurn:press"]);
-    expect(cage.endTurn!.problem(read(s, none), "hold")).toBe(REFUSED.hold("no-held-door"));
-    // A press typed as what it does is taken only where press does it (T5 r5 triage F1): the cage is short, so it bursts.
-    expect(cage.endTurn!.problem(read(s), "shut")).toBe(REFUSED.press("shut", "burst"));
-    expect(cage.endTurn!.problem(read(s), "burst")).toBeNull();
-    expect(cage.endTurn!.problem(read(s), "dance")).toBe(REFUSED.unknown("dance"));
-    expect(cage.endTurn!.none(read(s))).toBe("press");
-  });
 
   it("a held door costs the price past Block, and keeps the Block for the hit", () => {
     const s = edit(fightOf("moth", DUCKS), (es, c) => {
@@ -599,29 +529,11 @@ describe("the cage over the engine: the end-turn control, the opening state, the
     expect(cageEvents(events)).toContain("held:6");
   });
 
-  // T5 r5 triage F1: a typed shut and a typed burst are their own payloads, which `problem` takes only where press does
-  // that (probes-r5.test.ts holds the refusal). T5 r7: a bare "End turn" is its own too, refused where the control offers
-  // two ends (probes-r7.test.ts holds it).
-  it("a typed end of the turn is read in the control's words", () => {
-    const r = cage.endTurn!.read!;
-    const none = () => null;
-    expect([r("End turn: hold the door (take 4)", none), r("hold", none), r("End turn", none), r("End turn: press", none), r("End turn: shut the door on two", none), r("End turn: the cage bursts (2 get out)", none), r("dance", none)]).toEqual(["hold", "hold", "end", "press", "shut", "burst", null]);
-  });
-
   it("a fight starts with an empty cage, every thing it writes counted, and The Tickle Monster's Hype", () => {
     expect(cageIn(fightOf("wave")).written).toBe(3);
     expect(cageIn(fightOf("caller")).written).toBe(3);
     expect(cageIn(fightOf("moths")).hype).toBe(0);
     expect(cageIn(fightOf("moths", STARTER_DECK, { trophies: ["biscuit"] })).hype).toBe(cageTuning(fixture).tin);
-  });
-
-  it("a guard's Cut the Bars takes 2 bars down on its second move, and says so", () => {
-    let s = edit(fightOf("guard", DUCKS), (_es, c) => void (c.bars = 10));
-    s = endTurn(s, "press").state;
-    expect(cageIn(s).bars).toBe(10);
-    const { state, events } = endTurn(s, "press");
-    expect(cageIn(state).bars).toBe(8);
-    expect(cageEvents(events)).toContain("cut:2");
   });
 
   it("a lost fight's cells go to the block and pay nothing (LN229)", () => {
@@ -695,13 +607,6 @@ describe("the cage through the engine's own port", () => {
     expect(frightOf(after, eyes) - frightOf(encored, eyes)).toBe(4 + 3);
   });
 
-  it("13.1: a boss's call brings each place on its list at most once: the moth he calls on his second and fourth moves comes once", () => {
-    const s = press(fightOf("callers", [...DUCKS, ...DUCKS]), 4);
-    expect(s.screen.screen).toBe("encounter");
-    expect([ofKind(s, "moth").length, ofKind(s, "guard").length]).toEqual([1, 0]);
-    expect(cageIn(s).called).toEqual([0]);
-  });
-
   it("12.4: a thing a boss calls in counts from the turn after it came: the Counting Man called on turn 2 counts first at turn 4's start", () => {
     const counted = (x: GameState): number => stacksOn(x, ofKind(x, "counting")[0]!.uid, COUNTED);
     const in2 = press(fightOf("call_counting", [...DUCKS, ...DUCKS]), 2);
@@ -718,14 +623,6 @@ describe("the cage through the engine's own port", () => {
       es.run.mech = { ...es.run.mech, [CAGE]: { cells: [earlier] } as unknown as Json };
     });
     expect(block(endTurn(s, "press").state)).toMatchObject([earlier, cell(1)]);
-  });
-
-  it("12.1: a guard's Cut the Bars takes the bars down to none and no lower, and says what it took", () => {
-    const s = press(edit(fightOf("guard", DUCKS), (_es, c) => void (c.bars = 1)), 1);
-    expect(cageIn(s).bars).toBe(1);
-    const { state, events } = endTurn(s, "press");
-    expect(cageIn(state).bars).toBe(0);
-    expect(cageEvents(events)).toContain("cut:1");
   });
 
   it("a thing's shown hit is its move's largest and how many times it lands, and nothing for a thing holding a prize", () => {

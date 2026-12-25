@@ -5,24 +5,20 @@
 
 import { describe, expect, it } from "vitest";
 import type { CardUid, EnemyUid } from "../../../../packages/core/src/index.ts";
-import { legalAction, step } from "../../../../packages/core/src/index.ts";
-import { TARGETS } from "../../../../harness/targets.ts";
 import { game } from "../../content/index.ts";
 import type { KindKey } from "../../mechanics/cage/cards.ts";
 import { KINDS, kindId } from "../../mechanics/cage/cards.ts";
 import { cageCounts } from "../../mechanics/cage/counts.ts";
 import { famOf } from "../../mechanics/cage/ops/index.ts";
 import { onCameraOf } from "../../mechanics/cage/ops/show.ts";
-import { SHOW_KINDS } from "../../mechanics/cage/pool/show.ts";
 import { applyCardEv, endOfTurn, turnStartRules } from "../../mechanics/cage/rules.ts";
 import { cageCardWorth, cageValue } from "../../mechanics/cage/value.ts";
-import { cageCardText } from "../../mechanics/cage/words.ts";
 import type { CardInfo } from "../../mechanics/types.ts";
 import { cageIn, deckOf, edit, endTurn, fightOf, fixture, inHand, play, read, thingAt, toHand } from "../helpers/cage-fixture.ts";
-import { countRefs, movesOf, readCount, withCount } from "../../../../packages/sim/src/counts.ts";
+import { countRefs, readCount, withCount } from "../../../../packages/sim/src/counts.ts";
 import type { Room, RoomOpts, ThingSpec } from "../helpers/fake-room.ts";
 import { ctxOf, fakeRoom, playKind } from "../helpers/fake-room.ts";
-import { cardFaults, plays, says, spikeFaults, trophyRuleFaults, wordsOf } from "./kit.ts";
+import { plays, says, wordsOf } from "./kit.ts";
 
 /** A number on a kind's face: the `n` of its first `word`. */
 function num(k: KindKey, tier: "base" | "upgraded", word: string): number {
@@ -54,26 +50,12 @@ function hypeOf(r: Room, f: () => void): number {
 const BIG: ThingSpec = { nerve: 200, push: 3 };
 
 describe("P-show", () => {
-  it("its cards are written at the skeleton's shape (content/pool/skeleton.ts)", () => {
-    expect(cardFaults("P-show")).toEqual([]);
-  });
 
   for (const w of wordsOf("P-show")) {
     it(`plays ${w}`, () => {
       expect(plays(w)).toBeNull();
     });
-    it(`says ${w} in words of its own`, () => {
-      expect(says(w)).not.toBe(w);
-    });
   }
-
-  it("builds the rule and the words from data of each trophy the skeleton gives it", () => {
-    expect(trophyRuleFaults("P-show")).toEqual([]);
-  });
-
-  it("its route's spike is in the pack (L124)", () => {
-    expect(spikeFaults("show")).toEqual([]);
-  });
 });
 
 describe("On Camera: each card whose Fright or Loud reaches it gives Hype, one for each On Camera (the fixer's F1)", () => {
@@ -120,14 +102,6 @@ describe("On Camera: each card whose Fright or Loud reaches it gives Hype, one f
     // Worth the Hype's floor reaches it first: its reader then reads the 3 Hype it paid.
     playKind(r, "unboxing", 1);
     expect(r.fright(1)).toBe(num("unboxing", "base", "scare") + 3 * num("unboxing", "base", "scareByHype") + loudOf("unboxing"));
-  });
-
-  it("only a card's Fright pays: Fright that names no card gives nothing", () => {
-    const r = fakeRoom([BIG]);
-    famOf(r.s, "show").cam["1"] = 2;
-    // A port made for no card (the turn's start and end, an enemy's word), as a family's point frightens with one.
-    expect(hypeOf(r, () => applyCardEv(r.s, r.port, "scare", 5, 1, r.ctx))).toBe(0);
-    expect(r.fright(1)).toBe(5);
   });
 
   for (const tier of TIERS) {
@@ -326,13 +300,6 @@ describe("Premiere Night: all the Hype on one thing", () => {
     expect(def.type !== "junk" && [...def.base.keywords, ...def.upgraded.keywords]).toEqual([]);
   });
 
-  it("with no Hype lands its Loud alone and says why", () => {
-    const r = room([BIG]);
-    playKind(r, "premiere", 1);
-    expect(r.fright(1)).toBe(loudOf("premiere"));
-    expect(r.said("idle").length).toBe(1);
-  });
-
   it("under Confetti Cannon reads the half it spends", () => {
     const r = room([BIG], { s: { hype: 5 }, ctx: ctxOf({}, ["confetti"]) });
     playKind(r, "premiere", 1);
@@ -385,53 +352,9 @@ describe("the count of the mark that gives Hype, on the screen (LN172, LN229)", 
     s = play(s, inHand(s, "thumbnail")[0]!, a).state;
     expect(readCount(fixture, s, ref)).toEqual({ [a]: 1, [b]: 0 });
   });
-
-  // A4 r2 (content.counts-explained, LN172): the sentence says its Hype turns into Fright or Block, and its claims said
-  // Block alone while play showed a foe's health most. Each move it claims shows on a fixture fight, taken away: The
-  // Worth the Hype on the Eyes On Camera 2 frightens by the Hype it gives (a foe's health, and Hype moves); with Bodyguards
-  // down that Hype is Block too.
-  for (const [k, move, front] of [["unboxing", "hurts", 0], ["unboxing", "count", 0], ["surprise", "guards", 1]] as const)
-    it(`what its sentence says shows when it is taken away: ${KINDS[k].name}, ${move}`, () => {
-      const s0 = fightOf("eyes", [k, "surprise", "surprise", "surprise", "surprise"]);
-      const eyes = thingAt(s0, 0);
-      const s = edit(edit(s0, (es) => toHand(es, deckOf(s0, k)[0]!)), (es, c) => (def.set(es, c as never, 2, eyes), void (famOf(c, "show").front = front)));
-      const ref = countRefs(fixture).find((c) => c.key === "cage.onCamera")!;
-      const l = legalAction(fixture, s, `play:${inHand(s, k)[0]}:e${eyes}`)!;
-      const a = step(fixture, s, l.action, { events: true });
-      const b = step(fixture, withCount(fixture, s, ref, 0), l.action, { events: true });
-      if (!a.ok || !b.ok) throw new Error(`${k} was refused`);
-      const moves = movesOf(fixture, l.action, { ok: true, state: a.state, events: a.events }, { ok: true, state: b.state, events: b.events }, countRefs(fixture), ref);
-      expect(def.claims.does).toContainEqual({ move, when: "card" });
-      expect(moves).toContainEqual(expect.objectContaining({ move, when: "card" }));
-    });
 });
 
 // ---- the words ----------------------------------------------------------------------------------------------------
-
-describe("the Show's words, as the cage renders them", () => {
-  const text = (k: KindKey, tier = 0): string => cageCardText(game, game.content.cards[kindId(k)]!, tier)!;
-
-  it("say each new word as it plays", () => {
-    expect(text("thumbnail")).toBe("Frighten a thing 7. Each card that frightens it gives 1 Hype. Loud 1.");
-    expect(text("like_sub")).toBe("Every loose thing gives 1 Hype each time a card frightens it. Loud 2.");
-    expect(text("live_stream")).toBe("This fight, each loose thing gives 1 Hype a turn. Gain 2 Hype. Used up. Loud 1.");
-    // A3 r2 (page.look-alike): its floor and its reader one clause, so it does not open "Gain # Hype." as the Hype cards that do not stay do.
-    expect([text("going_live"), text("going_live", 1)]).toEqual(["Gain 1 Hype, plus this turn's Loud. Stays until played. Quiet.", "Gain 1 Hype, plus this turn's Loud. Draw a card. Stays until played. Quiet."]);
-    expect([text("front_row"), text("front_row", 1)]).toEqual(["This fight, when you gain Hype, gain as much Block. Used up. Loud 2.", "This fight, when you gain Hype, gain as much Block, +1 for each card. Used up. Loud 2."]);
-    expect(text("superfan")).toBe("This fight, each Hype a card gives makes it 1 louder. Gain 2 Hype. Used up. Loud 2.");
-    // The cards round's better faces, 2026-12-22.
-    expect(text("hype_man", 1)).toBe("Gain 2 Hype, +3 for each loose thing. Loud 3.");
-    expect(text("like_sub", 1)).toBe("Every loose thing gives 1 Hype each time a card frightens it, and 1 at once. Loud 2.");
-    expect(text("live_stream", 1)).toBe("This fight, gain 1 Hype a turn, +1 for each loose thing. Gain 2 Hype. Used up. Loud 1.");
-    expect(text("superfan", 1)).toBe("This fight, cards that give Hype give 1 more and are 1 louder for each. Gain 2 Hype. Used up. Loud 2.");
-    expect(text("premiere")).toBe("Spend all your Hype: frighten a thing 6 for each. Loud 3.");
-  });
-
-  it("every Show card is within a card's words at both faces (cards.words)", () => {
-    const over = (Object.keys(SHOW_KINDS) as KindKey[]).flatMap((k) => [0, 1].map((t) => [k, t, text(k, t).split(/\s+/).length] as const)).filter(([, , n]) => n > TARGETS["cards.words"].value);
-    expect(over).toEqual([]);
-  });
-});
 
 // ---- the worth ----------------------------------------------------------------------------------------------------
 

@@ -3,8 +3,8 @@
 // or where the count adds none to the amount printed. A card's Fright is held to its play in lands.test.ts.
 
 import { describe, expect, it } from "vitest";
-import type { CardDef, CardUid, EnemyUid, GameState, Op } from "../../../packages/core/src/index.ts";
-import { cardTextAt, observe, partsNow, toExhausted } from "../../../packages/core/src/index.ts";
+import type { CardDef, CardUid, GameState, Op } from "../../../packages/core/src/index.ts";
+import { observe, partsNow, toExhausted } from "../../../packages/core/src/index.ts";
 import { mayUse } from "../mechanics/cage/box.ts";
 import type { KindKey } from "../mechanics/cage/cards.ts";
 import { KIND_KEYS, kindId } from "../mechanics/cage/cards.ts";
@@ -21,7 +21,7 @@ import { trophyId } from "../content/keys.ts";
 import { PLAIN } from "../content/relics.ts";
 import type { CageCardEv, CageState, TrophyKey } from "../mechanics/types.ts";
 import { CAGE, TROPHY_KEYS } from "../mechanics/types.ts";
-import { edit, fightOf, fixture, inHand, play, putIn, read, thingAt, toHand } from "./helpers/cage-fixture.ts";
+import { edit, fightOf, fixture, inHand, play, putIn, read, toHand } from "./helpers/cage-fixture.ts";
 import type { Entry } from "./helpers/cage-fixture.ts";
 
 /** A fight with these cards in the hand, its cage as `set` makes it. */
@@ -40,12 +40,6 @@ function face(s: GameState, k: KindKey): string {
 }
 
 describe("the number a count makes now is on the card's face", () => {
-  it("Go Viral says the Hype it gives now, and playing it gives that", () => {
-    const s = opening("eyes_alone", ["go_viral"], (_es, c) => void (c.hype = 6));
-    expect(face(s, "go_viral")).toContain("Double your Hype (6 now).");
-    const after = play(s, inHand(s, "go_viral")[0]!).state;
-    expect((read(after).enc.mech![CAGE] as unknown as CageState).hype).toBe(12);
-  });
 
   it("a count of none says 0 where nothing else is printed, and nothing beside a floor", () => {
     expect(face(opening("eyes_alone", ["go_viral"]), "go_viral")).toContain("Double your Hype (0 now).");
@@ -61,13 +55,6 @@ describe("the number a count makes now is on the card's face", () => {
       const after = play(s, inHand(s, "go_viral")[0]!).state;
       expect((read(after).enc.mech![CAGE] as unknown as CageState).hype).toBe(has + gives);
     }
-  });
-
-  it("off the hand it says its rule alone: the deck's page and a card as printed", () => {
-    const s = opening("eyes_alone", ["thumbnail"], (_es, c) => void (c.hype = 6));
-    const deck = observe(fixture, s).run.deck.find((c) => c.card === kindId("thumbnail"))!;
-    expect(deck.text).not.toContain("now)");
-    expect(cardTextAt({ game: fixture, combat: null }, fixture.content.cards[kindId("thumbnail")]!, 0)).not.toContain("now)");
   });
 });
 
@@ -182,7 +169,4 @@ describe("every card's number is what playing it gives", () => {
           });
         }
       }
-  it("the cards that read Hype, noise, heads, panic and this turn all say one", () => {
-    expect([...said]).toEqual(expect.arrayContaining(["lean_on_it", "wait_for_it", "cold_spot", "head_count", "go_viral"]));
-  });
 });

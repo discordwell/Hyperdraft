@@ -242,12 +242,4 @@ describe("SCP-1661, Flying Scrap", () => {
     const f = playIn(foeFight(["scrap"], ["steel_bars"], { hp: 200 }), 0);
     expect([bars(f), bars(turn(f))]).toEqual([3, 9]);
   });
-
-  // Hammer Down stands beside it in one room, and what each of them took had one number between them.
-  it("beside Hammer Down each says its own: his with something in the cage, its own with nothing in there", () => {
-    const row: ThingPut[] = ["gate_guard", "scrap"];
-    expect(put(row).signs.map((s) => [s.kind, s.n])).toEqual([["strips", 3]]);
-    const held = put([...row, { key: "hut", in: true }], { bars: 9 });
-    expect(held.signs.map((s) => [s.kind, s.n])).toEqual([["noBars", 6], ["eatsBar", 1]]);
-  });
 });

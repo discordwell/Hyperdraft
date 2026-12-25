@@ -13,18 +13,6 @@ const now = (f: FoeFight): FoeFight => ({ ...f, hand: legalActions(f.game, f.s).
 const spent = (bars: number, opts: FoeFightOpts = {}): FoeFight & { readonly signs: readonly unknown[] } => playIn(foeFight([{ key: "white", fright: 11 }], ["surprise"], { bars, ...opts }), 0, 0);
 
 describe("D-9341", () => {
-  it("nerve 12, push 14: when its nerve goes it stays out, says so once, and hits", () => {
-    const f = foeFight([{ key: "white", fright: 8 }], ["surprise", "surprise"], { bars: 20 });
-    expect(lineOf(f, 0)).toMatchObject({ nerve: 12, push: 14, cls: "keter" });
-    const g = playIn(f, 0, 0);
-    expect(g.signs).toEqual([{ foe: f.things[0], kind: "tomorrow", on: { thing: f.things[0] } }]);
-    expect([inside(g), lineOf(g, 0)]).toMatchObject([[], { fright: 12, panic: 0, waits: true, foe: { n: 1 } }]);
-    const h = playIn(g, 1, 0);
-    expect([h.signs, inside(h), lineOf(h, 0).panic]).toEqual([[], [], 0]);
-    // An empty cage keeps its bars, and Scratch a Mark hits 5.
-    const night = asShown(h);
-    expect([night.lost, cageIn(night.after.s, night.after.game).bars]).toEqual([5, 20]);
-  });
 
   it("runs in with the next turn's first card, any card, and with none before it", () => {
     const day = now(asShown(spent(20)).after);

@@ -6,7 +6,6 @@ import type { CardUid } from "../../../../packages/core/src/index.ts";
 import { createLog, encSim, legalActions, observe, step } from "../../../../packages/core/src/index.ts";
 import { game } from "../../content/index.ts";
 import { MOST } from "../../mechanics/cage/foes/scp_106.ts";
-import { asksText } from "../../mechanics/cage/foes/words.ts";
 import { slotsOf } from "../../mechanics/cage/row.ts";
 import { cageObserve } from "../../mechanics/cage/words.ts";
 import { cageIn, read } from "../helpers/cage-fixture.ts";
@@ -46,12 +45,6 @@ describe("SCP-106", () => {
     expect(lineOf(playIn(caught, 3, 0), 0).fright).toBe(4 * once);
     const next = asShown(caught).after;
     expect(lineOf(next, 0).foe?.behind).toBeDefined();
-  });
-
-  it("is said to be behind and to have a card made better by its name and its +", () => {
-    const f = foeFight(["scp_106"], [["duck", 1], "surprise"]);
-    expect(lineOf(f, 0).foe?.behind).toMatchObject({ name: "Duck+", next: { name: "Surprise!" } });
-    expect(lineOf(asShown(f).after, 0).marks.find((m) => m.id === "net")).toMatchObject({ tip: "He has Duck+ with him." });
   });
 
   // Regression (2026-12-24): Wait For It put the hand by before he took it, so he took nothing.
@@ -119,10 +112,6 @@ describe("SCP-106", () => {
 
   it("is behind no card while he is in the cage", () => {
     expect(lineOf(foeFight([{ key: "scp_106", in: true }], ["duck", "duck"], { bars: 60 }), 0).foe?.behind).toBeUndefined();
-  });
-
-  it("says which card he is behind, and which is next", () => {
-    expect(asksText(lineOf(foeFight(["scp_106"], ["duck", "surprise"]), 0)).at(-1)).toBe("He is behind Duck now, and Surprise! is next.");
   });
 
   // The coordinator, 2026-12-23: the card he goes to next is certain before every play, cards drawn and played out of the

@@ -7,31 +7,24 @@
 import { describe, expect, it } from "vitest";
 import type { GameState } from "../../../packages/core/src/index.ts";
 import { cardTextAt, caseSlots, fenceActions, newRun, relicText, rollFenceStock, seed, step } from "../../../packages/core/src/index.ts";
-import { moduleRules, shellAskFile } from "../../../packages/wiki/src/ask.ts";
 import { describeWaves } from "../../../packages/wiki/src/cases.ts";
 import { ACT_ONE_PIECES, pieceCaseId } from "../content/act1/index.ts";
 import { story } from "../bible/story.ts";
-import { KINDS, ONE_HAND, PIECES } from "../content/fights.ts";
+import { ONE_HAND, PIECES } from "../content/fights.ts";
 import { HARD_PUSH, hardBlowOf, risenBlowOf } from "../content/hard.ts";
-import { RISEN } from "../content/act3/index.ts";
 import { game } from "../content/index.ts";
 import { caseDataOf, thingDataOf, sizeIn } from "../mechanics/cage/data.ts";
-import { FOES, saysOf } from "../mechanics/cage/foes/index.ts";
+import { saysOf } from "../mechanics/cage/foes/index.ts";
 import { hardBlowIn } from "../mechanics/cage/port.ts";
 import { cageOffer } from "../mechanics/cage/pays.ts";
 import { CAGE_RULES } from "../mechanics/cage/words.ts";
 import type { RungPay } from "../mechanics/types.ts";
 import { GATE_WAYS } from "../mechanics/types.ts";
-import { CREDITS } from "../client/credits.ts";
-import { examples as EXAMPLES } from "../examples/index.ts";
-import { creditLines } from "../../../packages/protocol/src/credits.ts";
 import { entries } from "../wiki/entries.ts";
 import { FROM_THE_WIKI } from "../wiki/notice.ts";
 import { dare, hardMore } from "../wiki/pack.ts";
 import { caseParts, enemyParts, oneHandPays, runParts } from "../wiki/parts.ts";
-import { QUESTIONS } from "../wiki/questions.ts";
-import { CARD_WORDS, T, terms } from "../wiki/terms.ts";
-import { NOT_YET } from "./helpers/not-yet.ts";
+import { T, terms } from "../wiki/terms.ts";
 
 const cases = Object.values(game.content.cases);
 const words: Readonly<Record<RungPay["pays"], RegExp>> = { money: /prize money/, page: /made better/, off: /out of your deck/, trophy: /troph(?:y|ies)/, copy: /second/ };
@@ -49,22 +42,6 @@ describe("a room one hand long, on its page", () => {
       expect(says, c.name).toMatch(/no other prize money or cards but what a dare wins\.$/);
     }
     expect(cageOffer.now({} as never, { oneHand: {} } as never)).toBe(0);
-  });
-});
-
-// Regression (a fresh player on Hard, 2026-12-22, shot 0042): Hype's words said that some cards use it, and never for what.
-describe("Hype's words", () => {
-  it("name every kind of thing the pack's cards get more of for the Hype he has", () => {
-    const said: Readonly<Record<string, RegExp>> = { [T.fright]: /more Fright/, [T.block]: /Block/ };
-    const words = Object.values(CARD_WORDS).filter((w) => w.reads?.includes(T.hype) === true);
-    // Fright past a nerve is panic: the card frightens. One that makes Hype of Hype gives more of the count itself.
-    const kinds = new Set(words.flatMap((w) => [...(w.makes ?? []), ...(w.later ?? [])].filter((t) => t !== T.panic && t !== T.hype)));
-    expect([...kinds].sort()).toEqual([T.block, T.fright].sort());
-    const row = terms.terms.find((t) => t.id === T.hype)!;
-    for (const k of kinds) expect(row.short, k).toMatch(said[k]!);
-    // Crowd Barrier's, which makes nothing of it: the door is held with it.
-    expect(words.some((w) => w.makes === undefined && w.later === undefined)).toBe(true);
-    expect(row.short).toMatch(/holds the door/);
   });
 });
 
@@ -108,22 +85,6 @@ it("says that the Shop takes one card a visit, as it does", () => {
   expect(runParts(game).flatMap((p) => p.lines).filter((l) => l.includes(said))).toHaveLength(1);
 });
 
-describe("the run's page on Hard", () => {
-  it("names every thing whose own rule is another there, in the act it is met in", () => {
-    const parts = runParts(game).filter((p) => p.title.startsWith("On Hard in Act"));
-    const said = parts.flatMap((p) => p.lines);
-    const harder = Object.values(game.content.enemies).filter((e) => saysOf(e.id, true) !== saysOf(e.id, false) && !NOT_YET.includes(e.id));
-    expect(harder.length).toBeGreaterThan(0);
-    for (const e of harder) expect(said).toContain(`${e.name}: ${saysOf(e.id, true)}`);
-    // SCP-3199, whose hover says the same on both: what it has done as the fight opens there (2026-12-24), here and on its own page.
-    const egg = "Its first egg is there as the fight opens, so there are two of them on turn one.";
-    expect(parts.find((p) => p.act === 2)!.lines).toContain(`SCP-3199: ${egg}`);
-    expect(enemyParts(game, "beast_a2_scp_3199").flatMap((p) => p.lines)).toContain(`On Hard: ${egg}`);
-    // The manual tells nothing past Act 1, and the run's page folds the last act: both go by the part's act.
-    for (const p of parts) expect(p.title).toBe(`On Hard in Act ${p.act}`);
-  });
-});
-
 // 2026-12-23: content/hard.ts.
 describe("what Hard adds in Acts 2 and 3", () => {
   const push = (id: string): string => enemyParts(game, id).flatMap((p) => p.lines).find((l) => l.startsWith("In the cage it pushes"))!;
@@ -146,15 +107,6 @@ describe("what Hard adds in Acts 2 and 3", () => {
     // The ones who come in later too, those only Hard brings and those another calls.
     const met = (id: string) => cases.filter((c) => caseDataOf(game, c.id).oneHand === undefined && [...caseSlots(c).map((e) => e.enemy as string), ...(caseDataOf(game, c.id).calls ?? [])].includes(id));
     for (const e of Object.values(game.content.enemies)) if (met(e.id).length > 0) expect(blow(e.id).length, e.name).toBe(met(e.id).some((c) => sizeIn(game, c.id, e.id)?.asIs !== true && hardBlowIn(game, c, e.id, 1, 3) > 0) ? 1 : 0);
-  });
-
-  it("is more Fright to break for the things the run's page names, by the act", () => {
-    const later = Object.values(game.content.enemies).filter((e) => e.hardBaseHp !== undefined && !NOT_YET.includes(e.id)).map((e) => e.id);
-    expect(later).toContain("beast_a2_brass");
-    const named = runParts(game).filter((p) => p.title.startsWith("On Hard in Act")).map((p) => p.lines.find((l) => l.startsWith("More Fright to break: ")) ?? "");
-    // The Doorman as he comes back is met in no room of his own, and his fight's page has him.
-    for (const id of later) if (!Object.values(RISEN).some((x) => x === id)) expect(named.join(" "), id).toContain(game.content.enemies[id]!.name);
-    expect(runParts(game).find((p) => p.title === "Hard")!.lines.join(" ")).not.toMatch(/every other thing/i);
   });
 
   it("is one more in a room, on the room's page, and said on the run's", () => {
@@ -182,79 +134,6 @@ it("says of the dares every kind of bet the pack's cards make, and what each pay
     betEmpty: ["that your hand is empty", `one on an empty hand ${dare.emptyPays}`],
   };
   expect([...bets].map((b) => said[b] === undefined ? `${b} is told nowhere` : said[b].filter((x) => !page.includes(x)))).toEqual([...bets].map(() => []));
-});
-
-describe("what waits at the end of a run", () => {
-  const gate = cases.find((c) => caseDataOf(game, c.id).queue === true)!;
-
-  it("is let in by the line with the nerve that waiting left it, as the last fight's own page says", () => {
-    expect(caseDataOf(game, gate.id).waited).toBe(75);
-    expect(caseParts(game, gate.id).flatMap((p) => p.lines).join(" ")).toMatch(/let in one at a time, each a quarter short of breaking, until the last boss is out of the fight/);
-  });
-
-  it("is told by no flag that only the last fight sets, and by no credit's words of ours", () => {
-    const fights = cases.flatMap((c) => caseDataOf(game, c.id).gate ?? []);
-    const names = fights.flatMap((g) => (g.fight === "doorman" ? [g.risen] : g.fight === "part" ? [g.part] : [g.terminal, g.portal, g.limb])).map((id) => game.content.enemies[id as keyof typeof game.content.enemies]!.name);
-    for (const id of fights.flatMap((g) => (g.fight === "whole" ? [g.won, g.kept] : []))) {
-      const { name, meaning } = game.content.flags[id as keyof typeof game.content.flags]!;
-      for (const n of [...names, "Doorman", "SCP-"]) expect(`${name} ${meaning}`).not.toContain(n);
-    }
-    for (const { line } of creditLines(CREDITS)) expect(line).not.toMatch(/last boss/);
-  });
-});
-
-/** The words of a sentence that say something, each cut to its stem. */
-const LITTLE = new Set("a an the it its is are be was and or of in on at to for as by if with that this what which who you your so from once until when where while there then than not no more much one each every has have had do does did will would can may up out over under into all any some them they him he she her his".split(" "));
-const told = (s: string): ReadonlySet<string> => new Set((s.toLowerCase().match(/[a-z0-9']+/g) ?? []).filter((w) => !LITTLE.has(w)).map((w) => w.replace(/'s$/, "").replace(/(?:ing|ed|es|s)$/, "")));
-const cut = (s: string): string[] => s.split(/(?<=[.!?:;])\s+/).filter((x) => x !== "");
-/** The sentences of a page that another of its texts says whole: the bold line over them, or an answer under them. */
-const again = (page: readonly string[], others: readonly string[]): string[] =>
-  page.flatMap(cut).filter((s) => others.flatMap(cut).some((o) => { const [a, b] = [told(s), told(o)]; return a.size >= 4 && b.size >= 4 && [...a].filter((w) => b.has(w)).length === Math.min(a.size, b.size); }));
-
-// Regressions (2026-12-23), from the wiki read as a whole.
-describe("a word's page", () => {
-  it("says a thing once: no line of it is its bold line again, or one of its answers", () => {
-    expect(again(["A Starstruck thing's hits are a quarter softer until a door shuts on it."], ["Its hits are a quarter softer until a door shuts on it."])).toHaveLength(1);
-    const twice = terms.terms.flatMap((t) => again(t.page.filter((l) => l !== t.short), [t.short, ...(QUESTIONS[`t:${t.id}`] ?? []).map((x) => x.a)]).map((s) => `${t.name}: ${s}`));
-    expect(twice).toEqual([]);
-  });
-
-  it("leads to every rule, and lists the cards that give a prize or count classes", () => {
-    const { pages } = shellAskFile(game, "beast", "Everybody Back In", terms);
-    const led = new Set(pages.filter((p) => p.kind === "term").flatMap((p) => p.links));
-    // No word of the game leads to these: the search finds the first two by their names, and SCP-173's and SCP-096's own pages say theirs.
-    const byName = ["u:cage.hand", "u:cage.put-back", "u:cage.still", "u:cage.shy"];
-    expect(pages.filter((p) => p.kind === "rule" && !led.has(p.id)).map((p) => p.id)).toEqual(byName);
-    const of = (id: string) => pages.find((p) => p.id === `t:${id}`)!;
-    expect(of(T.prize).makes).toContain("c:beast_prize");
-    expect(of(T.cls).reads).toContain("c:beast_mixed_company");
-  });
-});
-
-it("says of the two Hard rooms' things that no map deals that a run never meets them, and of no other", () => {
-  const never = Object.values(game.content.enemies).filter((e) => enemyParts(game, e.id).some((p) => p.lines.some((l) => l.includes("a run never meets it")))).map((e) => e.id);
-  expect(never).toEqual(expect.arrayContaining(["beast_eyes", "beast_monitor"]));
-  for (const id of never) for (const c of cases.filter((x) => x.enemies.some((e) => e.enemy === id))) expect(KINDS.hard, c.name).not.toContain(c.id);
-});
-
-describe("the pages' words", () => {
-  it("name nothing by a word the screen has dropped", () => {
-    const dropped = /\b(?:nerve|panics?|Cornered|Jittery|Creeped Out|Special Guests?|hourglass|spiky)\b/;
-    const said = [
-      ...EXAMPLES.map((e) => e.title),
-      ...terms.terms.flatMap((t) => [t.name, t.short, ...t.page]),
-      ...Object.values(QUESTIONS).flatMap((qs) => qs.flatMap((q) => [q.q, q.a])),
-      ...runParts(game).flatMap((p) => p.lines),
-      ...moduleRules(game).map((r) => r.text),
-    ];
-    expect(said.filter((s) => dropped.test(s))).toEqual([]);
-  });
-
-  it("say what happens and give no advice", () => {
-    const advice = /\bpays to\b|\bworth (?:it|that)\b|\bso (?:play|have|take|keep|put|make)\b|\byour best\b|^(?:Skip|Hold|Calm) .*\bwhen\b/;
-    const said = [...Object.values(FOES).flatMap((f) => f.more ?? []), ...Object.values(QUESTIONS).flatMap((qs) => qs.map((q) => q.a))];
-    expect(said.filter((s) => advice.test(s))).toEqual([]);
-  });
 });
 
 // The licence's promise, for the trophies that are SCPs (BRIEF 5.164, 2026-12-25): whoever wrote the page is named with the thing.

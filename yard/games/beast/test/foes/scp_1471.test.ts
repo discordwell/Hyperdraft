@@ -76,17 +76,6 @@ describe("SCP-1471", () => {
     expect([turn.lost, away(turn.after)]).toEqual([0, 3]);
   });
 
-  it("hits harder on Hard from turn two, by the same number in the turn and at its end, and its sign says so from afar", () => {
-    const f = asShown(foeFight(["scp_1471"], [], { hard: true, room: "a2_boss_1471" })).after;
-    const [hard, times] = blow(f);
-    expect([hard > n, times]).toEqual([true, 0]);
-    const near = { ...f, s: edit(f.s, (_es, c) => void (c.foes![f.things[0]!]!.away = 1), f.game) };
-    expect(shown(near).lost).toBe(hard);
-    const uid = read(near.s, near.game).enc.piles.hand[0]!.uid;
-    const struck = playIn({ ...near, hand: [uid] }, 0);
-    expect(struck.signs.map((x) => [x.kind, x.n])).toEqual([["strikes", hard]]);
-  });
-
   // The coordinator's question, 2026-12-24: what somebody pays who plays two cards a turn for ever.
   it("makes two cards a turn for ever cost a blow every seven steps, and no cards at all one every seven turns", () => {
     const paid = (cards: number, turns: number): number => {

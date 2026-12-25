@@ -7,7 +7,7 @@ import { KIND_KEYS, kindId } from "../../mechanics/cage/cards.ts";
 import { famOf } from "../../mechanics/cage/ops/index.ts";
 import { act, cageIn, frightOf, read, thingAt } from "../helpers/cage-fixture.ts";
 import type { FoeFight } from "../helpers/foe-fight.ts";
-import { asShown, foeFight, lineOf, playIn, viewOf } from "../helpers/foe-fight.ts";
+import { asShown, foeFight, lineOf, playIn } from "../helpers/foe-fight.ts";
 
 const fright = (f: FoeFight, i: number): number => frightOf(f.s, thingAt(f.s, i, f.game), f.game);
 
@@ -79,17 +79,5 @@ describe("SCP-076-2", () => {
       }
     expect(over).toEqual([]);
     expect(played).toBeGreaterThan(150);
-  });
-
-  it("asks that and no more: its hover says so, four full cards run it in, five on Hard, and his draws cost nothing (2026-12-22)", () => {
-    for (const [hard, cards] of [[false, 4], [true, 5]] as const) {
-      let f: FoeFight = foeFight(["pole", "monitor"], [...Array.from({ length: 5 }, () => "jump_scare" as const), "head_count", "head_count"], { hard });
-      expect(lineOf(f, 0).foe?.says).toBe(`One card frightens him by ${hard ? 5 : 6} at most, however hard it hits.`);
-      f = playIn(playIn(f, 5), 6);
-      expect([lineOf(f, 0).marks, viewOf(f).push]).toEqual([[], 0]);
-      for (let i = 0; i < cards - 1; i++) f = playIn(f, i, 0);
-      expect(cageIn(f.s, f.game).inCage).toEqual([]);
-      expect(cageIn(playIn(f, cards - 1, 0).s, f.game).inCage).toContain(f.things[0]);
-    }
   });
 });

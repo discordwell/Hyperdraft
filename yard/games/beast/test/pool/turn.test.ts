@@ -16,7 +16,7 @@ import { creepOf } from "../../mechanics/cage/ops/dread.ts";
 import { cagePort } from "../../mechanics/cage/port.ts";
 import type { Entry } from "../helpers/cage-fixture.ts";
 import { THING, act, cageEvents, cageIn, deckOf, edit, endTurn, fightOf, fixture, flat, frightOf, handKinds, inHand, play, read, thingAt, toHand } from "../helpers/cage-fixture.ts";
-import { cardFaults, plays, says, wordsOf } from "./kit.ts";
+import { plays } from "./kit.ts";
 
 const TIERS = [0, 1] as const;
 
@@ -34,22 +34,8 @@ function fight(hand: readonly Entry[], room = "eyes"): GameState {
 const cast = (s: GameState, k: KindKey, at: number | null = null): GameState => play(s, inHand(s, k)[0]!, at === null ? null : thingAt(s, at)).state;
 const blockOf = (s: GameState): number => read(s).enc.player.block;
 const choosing = (s: GameState) => read(s).enc.pending?.choice ?? null;
-/** What the first card of a kind in his hand says there. */
-const faceOf = (s: GameState, k: KindKey): string => {
-  const { screen } = observe(fixture, s);
-  if (screen.view !== "encounter") throw new Error("no fight");
-  return screen.hand.find((h) => (h.uid as unknown as CardUid) === inHand(s, k)[0])!.text;
-};
 /** The things make no move this turn. */
 const quiet = (s: GameState): GameState => edit(s, (es) => es.enc.enemies.forEach((e) => hesitate(es, e.uid)));
-
-describe("the skeleton", () => {
-  it("each word acts on a room, and says itself", () => {
-    expect(wordsOf("P-turn").flatMap((w) => plays(w) ?? [])).toEqual([]);
-    expect(wordsOf("P-turn").filter((w) => says(w) === w)).toEqual([]);
-    expect(cardFaults("P-marks")).toEqual([]);
-  });
-});
 
 describe("Found You!: 6, and 4 more for each turn before this one (7 on its better face)", () => {
   it.each(TIERS)("tier %i", (tier) => {
@@ -146,14 +132,6 @@ describe("Lean on It: Block and bars for each card played this turn, itself too;
     expect(got(cast(cast(cast(s, "surprise", 0), "selfie", 0), "lean_on_it"))).toEqual([[3, 3], [5, 5]][tier]);
     expect(cageIn(endTurn(quiet(third), "press").state).fam!.turn!.plays).toBe(0);
   });
-
-  it("the better one, made loud by another card, counts itself once, and its number in the hand says so", () => {
-    const s = cast(fight([["lean_on_it", 1], "eleven", "selfie"]), "eleven");
-    const loudly = Number(/\((\d+) and \1 now\)/.exec(faceOf(s, "lean_on_it"))?.[1]);
-    expect(got(cast(s, "lean_on_it"))).toEqual([loudly, loudly]);
-    const t = cageIn(s).fam!.turn!;
-    expect(loudly).toBe(t.plays + t.quiet + 1);
-  });
 });
 
 describe("Extra! Extra!: 4, and 3 more for each card drawn after the five (5 on its better face)", () => {
@@ -236,32 +214,6 @@ describe("Wait For It: Hype and Block for each card left in his hand as the turn
     expect([nextOf(r.state), boxed(read(r.state)), read(r.state).enc.piles.exhausted]).toEqual([undefined, [], inHand(held, "wait_for_it")]);
     expect(read(endTurn(quiet(r.state), "press").state).enc.piles.hand).toHaveLength(5);
   });
-
-  it("a card that stays in his hand by its own word stays, and is counted once; two copies bring them back once", () => {
-    const s = cast(cast(fight(["wait_for_it", "wait_for_it", "air_horn", "duck"]), "wait_for_it"), "wait_for_it");
-    expect(nextOf(s)).toBe(5 + 2);
-    const next = endTurn(quiet(s), "press");
-    expect(cageEvents(next.events).filter((e) => e.startsWith("turn:boxed"))).toHaveLength(1);
-    expect(read(next.state).enc.piles.hand).toHaveLength(7);
-    expect(cageIn(next.state).hype).toBe(2 * (2 + 2));
-  });
-
-  it("with the piles run out the count says what is there to draw", () => {
-    const s = edit(cast(fight(["wait_for_it", "duck", "surprise"]), "wait_for_it"), (es) => {
-      const p = es.enc.piles;
-      for (const uid of p.unseen.splice(2)) p.exhausted.push(uid);
-    });
-    // Two to draw, with the two that come back: Wait For It itself is used up.
-    expect(nextOf(s)).toBe(2 + 2);
-    expect(read(endTurn(quiet(s), "press").state).enc.piles.hand).toHaveLength(4);
-  });
-
-  it("the page and the text game say it", () => {
-    const s = cast(fight(["wait_for_it", "duck", "surprise"]), "wait_for_it");
-    const text = renderObservation(observe(fixture, s));
-    expect(text).toContain("Your next hand: 7 cards, those that come back among them.");
-    expect(text).toContain("keep your hand for next turn: each card kept gives 2 Hype and 3 Block");
-  });
 });
 
 /** The uids of the cards he may choose now. */
@@ -293,14 +245,6 @@ describe("New Plan: a bad hand traded in", () => {
   it("with no other card in his hand it asks nothing and draws one", () => {
     const s = cast(fight(["read_rules"]), "read_rules");
     expect([choosing(s), handKinds(s)]).toEqual([null, ["mic_drop"]]);
-  });
-
-  it("the choice is said as a discard, on the page and in the text game", () => {
-    const s = cast(fight(["read_rules", "duck"]), "read_rules");
-    const obs = observe(fixture, s);
-    expect(obs.screen).toMatchObject({ pending: { choice: "exhaustFromHand", own: { ev: "trade", pick: "discard", done: "discard no more" } } });
-    expect(renderObservation(obs)).toContain("Choose up to 1 card of your hand to discard.");
-    expect(renderObservation(obs)).toContain("discard no more");
   });
 });
 

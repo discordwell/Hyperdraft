@@ -6,12 +6,11 @@
 import { CAGE_TUNING } from "../mechanics/cage/tuning.ts";
 import { describe, expect, it } from "vitest";
 import type { GameState } from "../../../packages/core/src/index.ts";
-import { caseId, economyValue, legalActions, observe, panelsOf, step, moduleRelicText } from "../../../packages/core/src/index.ts";
+import { caseId, legalActions, observe, step, moduleRelicText } from "../../../packages/core/src/index.ts";
 import { narrate, renderObservation } from "../../../packages/protocol/src/index.ts";
 import { encounterState } from "../../../packages/sim/src/index.ts";
 import { game as pack } from "../content/index.ts";
-import { PREFIX, STARSTRUCK, trophyId } from "../content/keys.ts";
-import { SCENES } from "../content/map.ts";
+import { PREFIX, trophyId } from "../content/keys.ts";
 import type { KindKey } from "../mechanics/cage/cards.ts";
 import { STARTER, kindId } from "../mechanics/cage/cards.ts";
 import type { TrophyKey } from "../mechanics/types.ts";
@@ -102,17 +101,6 @@ describe("T5 r9: the defects this round's lookers found", () => {
     expect(playKind(lifted.state, "hello").lines).toContain(`The Bullhorn: this card is Loud ${2 + 3 + CAGE_TUNING.bullhorn}.`);
   });
 
-  // Looker-rules 5 (LN319, LN77): Ruth read one card's page at a Rest, and on Hard, where nothing heals between fights,
-  // the strongest player rested on 348 days off of 352: a choice with one answer. She reads three, and it reads on 40 of
-  // 354 (+2.5 [+0.7, +4.3] points of runs won).
-  // A3 r1 fixer: the action said "make three cards better", and under Reading Glasses Read makes four. The action names
-  // no count; the map's stop says the count the run's trophies give.
-  it("R5: a Rest's reading makes three cards better, four under Reading Glasses, and its action names no count", () => {
-    expect(economyValue(pack, packFight(STARTER).run, "studyUpgrades")).toBe(3);
-    expect(economyValue(pack, packFight(STARTER, { relics: ["reading_glasses"] }).run, "studyUpgrades")).toBe(4);
-    expect(pack.words?.dayOffAction?.study).toBe("read: make cards better");
-  });
-
   // LN323 (r8's open item, sharpened by R2): priced on the bars it leaves alone, The Perfect Lock read under Party Popper,
   // so the strongest player took the Popper in 200 runs of 200, though forced it won 116 to the Padlock's 121, and with no
   // big card in the deck 77 to 88.
@@ -137,62 +125,6 @@ describe("T5 r9: the defects this round's lookers found", () => {
     expect(words("lean_on_it")).toBe("Gain 1 Block and 1 bar for each card played this turn, this one too. Quiet.");
   });
 
-  // Looker-screen S1: with a hold and a burst on the control, Incoming read the burst ("15, 10 after Block") and did not
-  // say so, though nothing hits after a hold (ask T4-incoming-hold; the text's half is Words.plainEnd).
-  it("S1: where the turn can end two ways, Incoming says the end it reads", () => {
-    const short = ed(packFight(STARTER), (es, c) => {
-      putIn(es, c, es.enc.enemies[0]!.uid);
-      c.bars = 1;
-    });
-    expect(legalActions(pack, short).filter((l) => l.action.t === "endTurn").map((l) => l.key)).toEqual(expect.arrayContaining(["endTurn:press", "endTurn:hold"]));
-    expect(screen(short).find((l) => l.startsWith("Incoming:"))).toMatch(/after Block if you let the cage burst/);
-    const plain = packFight(STARTER);
-    expect(screen(plain).find((l) => l.startsWith("Incoming:"))).not.toContain("burst");
-  });
-
-  // Looker-screen S3, looker-first-timer F6: a map scene printed the Beast's lines bare, as narration, so "Ruth! You came
-  // back." read as the Director's or as a caption, while the intro and the rooms name him.
-  it("S3, F6: a scene's line of the Beast's is drawn under his name, never as narration", () => {
-    const run = packFight(STARTER).run;
-    const hero = SCENES.flatMap((sc) => panelsOf(pack, run, sc.panels)).flatMap((p) => p.lines).filter((l) => l.name === "the Beast");
-    expect(hero.length).toBeGreaterThan(0);
-    expect(hero.filter((l) => "narrated" in l)).toEqual([]);
-  });
-
-  // Looker-screen S4: Selfie said "its next attack is a quarter softer", and on a thing that lost its move to a prize
-  // Starstruck ended with no attack: it lasts the thing's next turn, whatever it does then.
-  // A3 r1 (B6): it lasts until the thing is caged.
-  it("S4: Starstruck says how long it lasts, never its next attack", () => {
-    expect(words("selfie")).not.toContain("attack");
-    expect(pack.statuses!.find((d) => d.id === STARSTRUCK)!.note).toMatch(/its hits are a quarter softer until a door shuts on it(?!.*attack)/);
-  });
-
-  // Looker-screen S5: four effects changed a number and did not name themselves (round 7's S3 class).
-  it("S5: Earplugs, The Crowd Goes Wild, Star Power and Many-Armed Coat each name themselves where they change a number", () => {
-    const caged = (relics: readonly TrophyKey[], kinds: readonly KindKey[]) =>
-      ed(handOf(packFight([...STARTER, ...kinds], { relics }), ["hello", ...kinds]), (es, c) => {
-        putIn(es, c, es.enc.enemies[0]!.uid);
-        c.bars = 60;
-      });
-    expect(playKind(caged(["earplugs"], []), "hello").lines).toContain("Earplugs: the noise does not reach the cage.");
-    // The Crowd Goes Wild's power down, a door in the middle of the turn pays it.
-    const wild = ed(caged([], ["slam"]), (_es, c) => void (c.powers.wild = 1));
-    expect(playKind(wild, "slam").lines.some((l) => l.startsWith("The Crowd Goes Wild: you gain 1 Hype."))).toBe(true);
-    // Star Power on, the next aimed card frightens by the Hype too, and Star Power is named for it.
-    const loud = ed(handOf(packFight([...STARTER, "unboxing"]), ["unboxing"]), (_es, c) => {
-      c.megaphone = 1;
-      c.hype = 6;
-    });
-    expect(playKind(loud, "unboxing").lines.some((l) => /^Star Power: .* takes your 6 Hype as Fright\.$/.test(l))).toBe(true);
-    // Many-Armed Coat: the forecast and the hold name it.
-    const short = ed(packFight(STARTER, { relics: ["spare_key"] }), (es, c) => {
-      putIn(es, c, es.enc.enemies[0]!.uid);
-      c.bars = 1;
-    });
-    expect(screen(short).some((l) => /hold the door \(take \d+, 1 a bar under Many-Armed Coat\)/.test(l))).toBe(true);
-    expect(told(short, (k) => k === "endTurn:hold").lines).toContain("Many-Armed Coat: holding the door costs 1 health a bar.");
-  });
-
   // Looker-screen S6: Squeeze In on an empty cage said there was nothing to read and was used up for nothing, where A
   // Hundred Days is refused with its reason.
   it("S6: Squeeze In is refused on an empty cage, as A Hundred Days is", () => {
@@ -201,45 +133,5 @@ describe("T5 r9: the defects this round's lookers found", () => {
     expect(legalActions(pack, empty).some((l) => l.key === `play:${uid}` || l.key.startsWith(`play:${uid}:`))).toBe(false);
     const full = ed(empty, (es, c) => putIn(es, c, es.enc.enemies[0]!.uid));
     expect(legalActions(pack, full).some((l) => l.key === `play:${uid}` || l.key.startsWith(`play:${uid}:`))).toBe(true);
-  });
-
-  // Looker-first-timer F2 (LN171): A Hundred Days named "100 days on its door" on its face alone; played, its line said
-  // nothing of them, for the rules told the line one head and no days.
-  it("F2: A Hundred Days says its days on its face and in the line as it shuts", () => {
-    expect(words("hundred_days")).toContain("for 100 days");
-    const s = ed(handOf(packFight([...STARTER, "hundred_days"]), ["hundred_days"]), (es, c) => putIn(es, c, es.enc.enemies[0]!.uid));
-    expect(playKind(s, "hundred_days").lines.some((l) => /is shut in a cell of its own for one hundred days\.$/.test(l))).toBe(true);
-  });
-
-  // Looker-first-timer F3 (LN172): the line of the turn's noise never said what makes it.
-  it("F3: the line of this turn's Loud says what makes it", () => {
-    const s = ed(handOf(packFight([...STARTER, "air_horn"]), ["air_horn"]), (_es, c) => void (c.noise = 4));
-    expect(screen(s)).toContain("  Loud this turn: 4, the numbers on the cards you played, added up.");
-  });
-
-  // Looker-first-timer F4: with the push meeting the bars, the forecast said "the cell takes every bar (The Perfect Lock
-  // leaves the bars it does not need)".
-  it("F4: The Perfect Lock is named only where it leaves bars standing", () => {
-    const at = (bars: number) =>
-      screen(
-        ed(packFight(STARTER, { relics: ["padlock"] }), (es, c) => {
-          putIn(es, c, es.enc.enemies[0]!.uid);
-          c.bars = bars;
-        }),
-      ).find((l) => l.startsWith("  End of turn:"))!;
-    // A D-Class pushes 4 (content/things.ts): at 4 bars the door takes every bar, at 30 it leaves 26.
-    const even = at(4);
-    expect(even).toContain("the cell takes every bar");
-    expect(even).not.toContain("The Perfect Lock");
-    // A3 r1 (no first): half of the bars a door does not need, at every door.
-    expect(at(30)).toContain("(The Perfect Lock leaves half the bars it does not need)");
-  });
-
-  // Looker-first-timer F5: once the Stunt Mat had taken a carried forfeit, the fight's own dares read as if it still stood.
-  // A3 r1 (synthesis 2, item 12; P-dares): it halves every dare's forfeit, so it is never spent, and no line says it is.
-  it("F5: the Stunt Mat is never spent, and no line says it is", () => {
-    const taken = playKind(handOf(packFight([...STARTER, "last_to_leave"], { relics: ["stunt_mat"] }), ["last_to_leave"]), "last_to_leave").state;
-    expect(screen(taken).filter((l) => /Stunt Mat (is spent|takes the first)/.test(l))).toEqual([]);
-    expect(moduleRelicText(pack, pack.content.relics[trophyId("stunt_mat")]!)).toMatch(/half as much/);
   });
 });

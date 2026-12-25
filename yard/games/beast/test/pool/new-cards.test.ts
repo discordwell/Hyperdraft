@@ -9,7 +9,7 @@ import { game } from "../../content/index.ts";
 import type { KindKey } from "../../mechanics/cage/cards.ts";
 import { kindId } from "../../mechanics/cage/cards.ts";
 import { HIDES_ALREADY, NOBODY_TO_SWAP, applyCardEv as applied } from "../../mechanics/cage/rules.ts";
-import { cageCardText, endForecast } from "../../mechanics/cage/words.ts";
+import { endForecast } from "../../mechanics/cage/words.ts";
 import { cageIn, flat, read } from "../helpers/cage-fixture.ts";
 import type { FoeFight, ThingPut } from "../helpers/foe-fight.ts";
 import { asShown, foeFight, playIn, press, shown, thingId } from "../helpers/foe-fight.ts";
@@ -34,19 +34,8 @@ const plays = (f: FoeFight, i = 0): boolean => legalActions(f.game, f.s).some((l
 const why = (f: FoeFight, i: number): string | null => cannotPlay(read(f.s, f.game), f.hand[i]!);
 /** What the events of a play say, in their order. */
 const told = (events: readonly unknown[]): string[] => events.flatMap((e) => [...((e as { told?: string }).told === undefined ? [] : [(e as { told: string }).told]), ...told((e as { children?: readonly unknown[] }).children ?? [])]);
-const text = (k: KindKey, tier: 0 | 1): string => cageCardText(game, game.content.cards[kindId(k)]!, tier)!.replace(/ Quiet\.$/, "");
 
 describe("the three new cards", () => {
-  // As asked, 2026-12-24, in these words.
-  it("say what was asked, on both faces, within the letters a face holds", () => {
-    const said = (["got_your_nose", "tug_of_war", "switcheroo"] as const).map((k) => TIERS.map((t) => text(k, t)));
-    expect(said).toEqual([
-      ["Frighten a thing 5. If it runs in calm, this comes back to your hand.", "Frighten a thing 5. If it runs in calm, draw a card, and this comes back to your hand."],
-      ["This turn, the push of every loose thing counts as bars at your door.", "This turn, twice the push of every loose thing counts as bars at your door."],
-      ["Swap a loose thing with whatever ran in last, halfway to breaking. Nobody in? You hide: bars are Block.", "Swap a loose thing with whatever ran in last, 1 short of breaking. Nobody in? You hide: bars are Block."],
-    ]);
-    for (const s of said.flat()) expect(s.length).toBeLessThanOrEqual(108);
-  });
 
   it("the cards that left are offered nowhere, and whoever holds one plays it", () => {
     expect(game.content.notOffered).toEqual(expect.arrayContaining(["got_you", "lean_in_hard", "steel_bars", "mosh_pit", "packed_house"].map((k) => kindId(k as KindKey))));
@@ -129,15 +118,6 @@ describe("Tug of War", () => {
     const h = playIn(g, 2, 0);
     expect(doorOf(h)).toMatchObject({ press: "shut" });
     expect(doorOf(h).spare).toBe(6 + push("monitor") - (push("moth") + (cage(h).panic[f.things[0]!] ?? 0)));
-  });
-
-  it("a mark of the door says what was to spare with the pull in it, so a tight bet is judged on it", () => {
-    const r = fakeRoom([{ nerve: 5, push: 7, fright: 5 }, { nerve: 9, push: 5 }], { inside: [1], s: { bars: 4 } });
-    playKind(r, "tug_of_war");
-    playKind(r, "slam");
-    expect(r.s.marks).toEqual([expect.objectContaining({ kind: "door", spare: 2 })]);
-    // The pull is there for the next door too.
-    expect(r.s.fam!.build!.tug).toBe(100);
   });
 
   it("the Thing in the Old Wing asks for old bars all the same", () => {

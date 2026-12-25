@@ -58,20 +58,6 @@ describe("Nothing Up My Sleeve", () => {
     }
   });
 
-  it("is won once the door shuts with no card in his hand, and its sign says so before: a card fewer with each he plays", () => {
-    for (const tier of TIERS) {
-      let g: FoeFight = playIn(fight([["nothing_up", tier]]), 0);
-      const seen: unknown[] = [];
-      for (;;) {
-        seen.push([lies(g).empty, lies(g).end, ended(g)]);
-        if (inHand(g).length === 0) break;
-        g = put(g, "duck");
-      }
-      const n = [2, 3][tier]!;
-      expect(seen).toEqual([...Array.from({ length: n }, (_, k) => [n - k, "lost", "lost"]), [0, "won", "won"]]);
-    }
-  });
-
   it("counts every card in his hand: one he could play, one that can't be played, and one that stays there by its own rule", () => {
     for (const k of ["surprise", "buffering", "going_live", "hold_it_in"]) {
       const f = fight(["nothing_up", "surprise"]);

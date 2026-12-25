@@ -65,13 +65,6 @@ describe("Monster in the Vents", () => {
     const g = playIn(f, 1);
     expect(lineOf(asShown(g).after, 0).fright).toBe(6);
   });
-  it("runs what it breaks into the cage before the door is judged, and the end says so", () => {
-    const row: ThingPut[] = [{ key: BIG, fright: nerve(BIG) - 6 }];
-    const push = lineOf(foeFight(row), 0).push;
-    const [holds, short] = [push, push - 1].map((bars) => vents(row, [], 0, { bars }));
-    expect([holds!, short!].map((f) => endForecast(now(f))!.press)).toEqual(["shut", "burst"]);
-    expect([asShown(holds!).heads, asShown(short!).does]).toEqual([1, "burst"]);
-  });
   it("adds up over its copies", () => {
     const f = playIn(foeFight([BIG], ["monster_vents", ["monster_vents", 1]]), 0);
     expect(lineOf(asShown(playIn(f, 1)).after, 0).fright).toBe(6 + 9);

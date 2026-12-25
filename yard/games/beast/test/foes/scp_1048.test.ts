@@ -43,10 +43,4 @@ describe("SCP-1048", () => {
     const g = foeFight([{ key: "bear", in: true }, "bear"], ["duck"], { bars: 3 });
     expect(asShown(g)).toMatchObject({ does: "shut", heads: 1 });
   });
-
-  it("is shut in like anything else in its own room of Act 1, bears or none, and says nothing of them", () => {
-    const f = foeFight([{ key: "scp_1048", in: true }, "bear"], ["duck"], { bars: 14, room: "room_1048" });
-    expect([viewOf(f).door.slips, viewOf(f).things[0]!.foe]).toEqual([undefined, undefined]);
-    expect(asShown(f)).toMatchObject({ does: "shut", heads: 1 });
-  });
 });

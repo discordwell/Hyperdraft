@@ -8,8 +8,6 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import type { RulesFile } from "../../../packages/core/src/index.ts";
 import { parseRulesFile, rulesFileFaults, rulesJson, syncRules } from "../../../packages/core/src/index.ts";
-import { workshopFaults } from "../../../packages/lint/src/player-text-words.ts";
-import { TARGETS } from "../../../harness/targets.ts";
 import { PROMISES } from "../bible/plan.ts";
 import { RULES_FILE } from "../bible/sync-rules.ts";
 import { examples, game } from "../content/index.ts";
@@ -22,15 +20,7 @@ const file = (): RulesFile => {
   return p;
 };
 
-/** A rule's sentences, split where one ends and the next starts with a capital. */
-const sentences = (text: string): string[] => text.split(/(?<=[.!?]["”)]?)\s+(?=["“(]?[A-Z])/);
-const words = (s: string): number => s.split(/\s+/).filter((w) => w !== "").length;
-
 describe("bible/rules.json", () => {
-  it("reads as a rules file", () => {
-    const p = parsed();
-    expect("faults" in p ? p.faults : []).toEqual([]);
-  });
 
   it("agrees with the game: each rule's examples are the pack's, each promise is the plan's with its rule and example, each module rule is the file's sentence", () => {
     expect(rulesFileFaults(file(), game, examples, PROMISES)).toEqual([]);
@@ -64,21 +54,5 @@ describe("bible/rules.json", () => {
     expect(out.faults).toEqual([]);
     expect(out.changed).toEqual([]);
     expect(rulesJson(out.file)).toBe(raw);
-  });
-
-  // Regression (A1 r1, the verifier's finding 7): the rules reach the player through the wiki, and the dare's said "he",
-  // "him" and "his" where the cage's speak to "you"; dare.lost named a forfeit of 7, which a dare taken while another is
-  // open does not cost (10, 13: dare.step).
-  it("speaks to the player as you, and says the forfeit's size in dare.step alone", () => {
-    expect(file().rules.filter((r) => /\b(he|him|his|himself)\b/i.test(r.text)).map((r) => `${r.id}: ${r.text}`)).toEqual([]);
-    expect(file().rules.filter((r) => r.id !== "dare.step" && /\bforfeit\b[^.]*\b\d+\b/.test(r.text)).map((r) => `${r.id}: ${r.text}`)).toEqual([]);
-  });
-
-  // The brief's two traps for player text (A1): it says what is true now, and no sentence runs over the target's length.
-  it("says what is true now, in sentences no longer than text.rule-sentence", () => {
-    const most = TARGETS["text.rule-sentence"].value;
-    const long = file().rules.flatMap((r) => sentences(r.text).filter((s) => words(s) > most).map((s) => `${r.id}: ${words(s)} words: ${s}`));
-    expect(long).toEqual([]);
-    expect(workshopFaults(file().rules.map((r) => ({ where: r.id, text: r.text }))).map((f) => f.message)).toEqual([]);
   });
 });

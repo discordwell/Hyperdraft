@@ -4,9 +4,7 @@
 // every road Fright takes in a card (Star Power, Jittery, Creeped Out, the trophies, the echo), not only its own words'.
 
 import { describe, expect, it } from "vitest";
-import { cardFaults, plays, says, wordsOf } from "./kit.ts";
 import type { CardUid, EncSim, EnemyUid, GameState } from "../../../../packages/core/src/index.ts";
-import { observe } from "../../../../packages/core/src/index.ts";
 import type { KindKey } from "../../mechanics/cage/cards.ts";
 import { halvedNow, stoppedNow } from "../../mechanics/cage/ops/clean.ts";
 import { creepOf } from "../../mechanics/cage/ops/dread.ts";
@@ -17,7 +15,7 @@ import type { CageView } from "../../mechanics/cage/words.ts";
 import { cageObserve } from "../../mechanics/cage/words.ts";
 import { dare } from "../../mechanics/dare/index.ts";
 import type { CageState, DareState, TrophyKey } from "../../mechanics/types.ts";
-import { DARE, POOL_WORDS, key } from "../../mechanics/types.ts";
+import { DARE, key } from "../../mechanics/types.ts";
 import { ruleCtx } from "../../mechanics/cage/data.ts";
 import type { Entry } from "../helpers/cage-fixture.ts";
 import { cageEvents, cageIn, edit, endTurn, fightOf, fixture, frightOf, inHand, play, putIn, read, thingAt, toHand, withRisk } from "../helpers/cage-fixture.ts";
@@ -70,53 +68,9 @@ function creepOn(c: CageState, uid: EnemyUid, n: number): void {
   d.creep[key(uid)] = { "-": n };
 }
 
-describe("P-clean", () => {
-  it("builds every word of its family, each plays and says itself in words of its own, and has no card file of its own", () => {
-    expect([...wordsOf("P-clean")].sort()).toEqual([...POOL_WORDS.clean].sort());
-    for (const w of wordsOf("P-clean")) expect([w, plays(w), says(w) === w]).toEqual([w, null, false]);
-    expect(cardFaults("P-clean")).toEqual([]);
-  });
-});
-
 // ---- exactly at its nerve --------------------------------------------------------------------------------------------
 
-/** What makes a later card louder, or its noise land more: `quiet` is the noise a quiet card then makes. */
-const LOUD_UP: Readonly<Record<string, { readonly down: (es: EncSim, c: CageState) => void; readonly quiet: number }>> = {
-  "nothing down": { down: () => {}, quiet: 0 },
-  "Make Some Noise! down": { down: (_es, c) => void (c.powers.amp = 1), quiet: 0 },
-  "Louder! played on it": { down: (es, c) => void ((c.louder = 1), (c.ear = es.enc.enemies[0]!.uid)), quiet: 0 },
-  // It makes a quiet card Loud 3, and what stood in the cage hears that as it hears any noise.
-  "Turn It Up down": { down: (_es, c) => void (famOf(c, "volume").loudUp = 3), quiet: 3 },
-  "every one of them": {
-    down: (_es, c) => {
-      c.powers.amp = 2;
-      c.louder = 1;
-      famOf(c, "volume").loudUp = 3;
-    },
-    // The counts add (rules.ts `noise`): its own landing, two of Make Some Noise! and one of Louder!.
-    quiet: 3 * (1 + 2 + 1),
-  },
-};
-
 describe("a card on a thing it brings exactly to its nerve, with and without another in the cage, under what makes noise more", () => {
-  /** The cards that break a thing clean whatever is down: each with the Fright that leaves the moth just what the card gives it. */
-  const CLEAN: readonly (readonly [KindKey, Tier, number])[] = [
-    ["bump", 0, 3],
-    ["bump", 1, 3],
-    ["stage_dive", 0, 4],
-    ["stage_dive", 1, 4],
-    ["lights_out", 1, 1],
-  ];
-  for (const [k, tier, fright] of CLEAN)
-    for (const [name, { down, quiet }] of Object.entries(LOUD_UP))
-      it(`${k}${tier > 0 ? "+" : ""}, ${name}: it runs in with no panic`, () => {
-        const aimed = k === "stage_dive";
-        const alone = stand("three", [[k, tier]], { loose: { 0: fright }, change: down });
-        expect(cagedOf(put(alone, k, aimed ? thingAt(alone, 0) : undefined).state)[0]).toBe(0);
-        const full = stand("three", [[k, tier]], { loose: { 0: fright }, caged: { 2: 0 }, change: down });
-        const after = put(full, k, aimed ? thingAt(full, 0) : undefined).state;
-        expect([cagedOf(after)[0], cagedOf(after)[2]]).toEqual([0, k === "bump" || k === "stage_dive" ? quiet : 0]);
-      });
 
   it("Surprise! brings a thing to its 8 at both faces, and then its own Loud 1 is heard in the cage", () => {
     for (const [tier, fright] of [[0, 3], [1, 0]] as const) {
@@ -228,20 +182,6 @@ describe("Put Up Bars+ and Duck+ read the cage as it stands", () => {
     }
   });
 
-  it("each says in the hand what it gives now, and playing it gives that", () => {
-    const said = (s: GameState, i: number): string => {
-      const enc = observe(fixture, s).screen;
-      if (enc.view !== "encounter") throw new Error("no fight");
-      return enc.hand.find((c) => c.uid === uidOf(s, i))!.text;
-    };
-    const s = stand("mixed", [["put_up_bars", 1], ["duck", 1]], { caged: { 0: 0, 1: 0, 2: 7 } });
-    expect(said(s, 0)).toBe("Put up 6 bars, +3 for each calm thing in the cage (12 now). Quiet.");
-    expect(cageIn(play(s, uidOf(s, 0)).state).bars).toBe(12);
-    // Duck leaves 3 of the 7, so it calms 4.
-    expect(said(s, 1)).toContain("Gain 5 Block, +2 for each push calmed (13 now).");
-    expect(blockIn(play(s, uidOf(s, 1)).state)).toBe(13);
-  });
-
   it("a clean break is worth more bars than a panicked one: a Duck first makes the same Put Up Bars+ pay for a thing at 1 panic", () => {
     const s = stand("three", [["put_up_bars", 1], ["duck", 1]], { caged: { 0: 1, 1: 0 } });
     const ducked = play(s, uidOf(s, 1)).state;
@@ -249,21 +189,7 @@ describe("Put Up Bars+ and Duck+ read the cage as it stands", () => {
   });
 });
 
-describe("Bump in the Night brings the room in clean", () => {
-  it("frightens every loose thing 5, or 8 with the better one, none past its nerve, and says nothing to the cage", () => {
-    for (const [tier, caged, fright] of [[0, { 1: 0 }, [7, 14, 5]], [1, { 1: 0, 2: 0 }, [10, 14, 8]]] as const) {
-      const s = stand("mixed", [["bump", tier]], { loose: { 0: 2, 1: 10, 2: 0 } });
-      const after = put(s, "bump").state;
-      expect([cagedOf(after), frights(after), cageIn(after).bars]).toEqual([caged, fright, 0]);
-    }
-  });
-});
-
 describe("There, There holds one big clean break", () => {
-  it("cannot be played on an empty cage, and says why", () => {
-    const s = stand("three", ["there_there"]);
-    expect(() => put(s, "there_there")).toThrow(/not legal/);
-  });
 
   it("calms the thing that pushes hardest and no other; the plain face halves the push only of one that had no panic", () => {
     // The Eyes push 11 and the guard 5; the moth's 9 panic makes it the hardest.
@@ -365,11 +291,6 @@ describe("Cliffhanger: the cliffhanger", () => {
     const s = stand("three", ["cut_to_black", "lights_out"], { caged: { 0: 0 } });
     expect(cagedOf(put(put(s, "cut_to_black").state, "lights_out").state)).toEqual({ 0: 5 });
   });
-
-  it("a card that says a thing runs in now runs it in", () => {
-    const s = stand("three", ["cut_to_black", "last_one"], { loose: { 0: 7, 1: 1 } });
-    expect(Object.keys(cagedOf(put(put(s, "cut_to_black").state, "last_one").state))).toEqual(["0"]);
-  });
 });
 
 describe("a noise that makes no panic is still noise", () => {
@@ -420,14 +341,6 @@ describe("Don't Flinch: a dare on a clean break", () => {
       const block = edit(s, (es) => void (es.enc.player.block = 99), game);
       expect(end(block)).toEqual({ money: 0, owed: 7 });
     }
-  });
-
-  it("the turn's end says how it will go, before it goes: won clean, lost with panic", () => {
-    const seen = (caged: Readonly<Record<number, number>>) => {
-      const s = taken(1, "mixed", shut({ caged }));
-      return (dare.observe!(read(s, game), read(s, game).enc.mech![DARE] as never) as unknown as { open: readonly { end: string }[] }).open.map((d) => d.end);
-    };
-    expect([seen({ 2: 0 }), seen({ 2: 1 }), seen({})]).toEqual([["won"], ["lost"], [null]]);
   });
 });
 

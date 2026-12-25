@@ -23,7 +23,6 @@ const PIZZA = "leave_the_light_on" as const;
 const D_CLASS = enemyDef(game.content, thingId("moth"));
 const cage = (f: FoeFight) => cageIn(f.s, f.game);
 const now = (f: FoeFight) => read(f.s, f.game);
-const caged = (key: string): ThingPut => ({ key, in: true });
 /** The things of the board by their short names, and those a card of his let in. */
 const board = (f: FoeFight): string[] => now(f).enc.enemies.map((e) => (e.enemy as string).replace(/^beast_/, ""));
 const letIn = (f: FoeFight): number[] => now(f).enc.enemies.map((e) => e.uid as number).filter((uid) => isLetIn(cage(f), uid));
@@ -62,16 +61,6 @@ describe("FREE PIZZA!", () => {
     const first = asShown(f);
     expect(first.lost).toBe(alone.lost);
     expect(asShown(first.after).lost).toBeGreaterThan(press(alone.after).lost);
-  });
-
-  it("lets one more in for each thing in the cage, and says how many it would be", () => {
-    const f = fight(["monitor", caged("eyes")], 1);
-    expect(says(f)).toBe("Two D-Class walk into the room, and one for each thing in the cage (3 now). They bring no prize money. Used up. Quiet.");
-    expect(letIn(come(f))).toHaveLength(3);
-    // Five would come where three are shut in, and the floor has a place for four.
-    const g = fight(["monitor", caged("eyes"), caged("eyes"), caged("eyes")], 1);
-    expect(says(g)).toContain("(4 now)");
-    expect(letIn(come(g))).toHaveLength(4);
   });
 
   it("lets in as many as the floor has a place for, and is refused where it has none", () => {

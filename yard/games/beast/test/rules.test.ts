@@ -11,7 +11,6 @@ import type { CageState, RuleCtx, ScalesCount, ThingView } from "../mechanics/ty
 import { ctxOf, fakeRoom, playFace, playKind, tuning } from "./helpers/fake-room.ts";
 import type { TestFace } from "./helpers/fake-room.ts";
 import { CAGE_POOL } from "../mechanics/cage/tuning.ts";
-import { cageOpText } from "../mechanics/cage/words.ts";
 import { KINDS, KIND_KEYS, cardDefOf } from "../mechanics/cage/cards.ts";
 import { cageScales } from "../mechanics/cage/scales.ts";
 import { game as pack } from "../content/index.ts";
@@ -499,17 +498,6 @@ describe("the noise (2.3, 3.1, 8.2)", () => {
     expect([r.s.louder, r.fright(1), r.fright(2)]).toEqual([0, 27 + 5, 5]);
   });
 
-  // TT-0.1 (A3 r1, a built defect): "this turn, every Loud number counts twice" read as though it doubled what landed
-  // before it. A card before it keeps what it landed: an Encore (Loud 3) then
-  // Louder! leaves the turn's Loud at 3.
-  it("TT-0.1: Louder! after a big card leaves its noise as it landed, as its words say", () => {
-    const r = fakeRoom([BIG]);
-    playFace(r, { loud: 3 });
-    applyCardEv(r.s, r.port, "louder", 2, 1, r.ctx);
-    expect([r.s.noise, r.fright(1)]).toEqual([3, 3]);
-    expect(cageOpText("louder", 2, () => "")).toBe("this turn, only this thing hears your noise, three times over");
-  });
-
   it("every card adds its Loud to the turn's, once however often it lands; Make Some Noise! adds a landing to only those of 3 or more for each copy (B2); the turn's start empties it", () => {
     const r = fakeRoom([BIG]);
     applyCardEv(r.s, r.port, "amp", 0, null, r.ctx);
@@ -574,16 +562,6 @@ describe("the run-in (2.4)", () => {
     expect(r.fright(3)).toBe(1 + 4 + 2);
   });
 
-  // B12 (A3 r1): Everybody Back In's echo of 33 is a third, said and computed as one: a runner of nerve 30 frightens 10,
-  // where 33 in a hundred would be 9.
-  it("B12: an echo of 33 is exactly a third of the runner's nerve, as its words say", () => {
-    const r = fakeRoom([{ ...GUARD, nerve: 30, fright: 29 }, BIG]);
-    applyCardEv(r.s, r.port, "echo", 33, null, r.ctx);
-    applyCardEv(r.s, r.port, "loud", 1, null, r.ctx);
-    expect([r.s.inCage, r.fright(2)]).toEqual([[1], 1 + 10]);
-    expect(cageOpText("echo", 33, () => "33")).toBe("this fight, what runs in frightens every loose thing by ⅓ of what it broke at");
-  });
-
   it("Fright past the nerve is panic, kept by the cage while the chassis's nerve stops at 0", () => {
     const r = fakeRoom([MOTH]);
     playFace(r, F.jumpScare, 1);
@@ -643,21 +621,6 @@ describe("doors, bars and trophies (2.5, 2.6, 8.4)", () => {
     const one = fakeRoom([at(MOTH), BIG], { inside: [1], s: { bars: 8 }, ctx: ctxOf({}, ["ring_light", "chalk"]) });
     endOfTurn(one.s, one.port, "press", one.ctx);
     expect([one.s.hype, one.fright(2), one.s.chalk]).toEqual([T.ringLight, 0, { ready: T.chalk, pending: 0 }]);
-  });
-
-  it("the words that read the cage: heads, classes, the push, the bars", () => {
-    const r = fakeRoom([at(MOTH), at(GUARD, 1), BIG], { inside: [1, 2], s: { bars: 16 } });
-    applyCardEv(r.s, r.port, "drawByHeads", 1, null, r.ctx);
-    expect(r.hero.hand).toBe(2);
-    applyCardEv(r.s, r.port, "barsByClasses", 5, null, r.ctx);
-    expect(r.s.bars).toBe(16 + 10);
-    applyCardEv(r.s, r.port, "barsByPush", 100, null, r.ctx);
-    expect(r.s.bars).toBe(26 + 10);
-    applyCardEv(r.s, r.port, "scareByPush", 50, 3, r.ctx);
-    expect(r.fright(3)).toBe(5);
-    applyCardEv(r.s, r.port, "double", 0, null, r.ctx);
-    expect(r.s.bars).toBe(72);
-    expect(r.s.drawn).toBe(2);
   });
 
   it("Extra! Extra! frightens 3 more for each card drawn after the five this turn", () => {

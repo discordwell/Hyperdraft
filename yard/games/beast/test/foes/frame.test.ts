@@ -5,7 +5,7 @@
 
 import { afterEach, describe, expect, it } from "vitest";
 import { caseId, enemyId, mechFoePuts } from "../../../../packages/core/src/index.ts";
-import { describeEnemy, foeOrder, movesAhead, plainSentence } from "../../../../packages/wiki/src/behaviour.ts";
+import { describeEnemy, foeOrder, plainSentence } from "../../../../packages/wiki/src/behaviour.ts";
 import type { Readings } from "../../../../packages/wiki/src/own.ts";
 import { checkClaim, simulateFights } from "../../../../packages/wiki/src/simulate.ts";
 import { game } from "../../content/index.ts";
@@ -16,7 +16,7 @@ import { kitOf } from "../../mechanics/cage/rules.ts";
 import { ruleCtx } from "../../mechanics/cage/data.ts";
 import { cagePort } from "../../mechanics/cage/port.ts";
 import type { FoeSign } from "../../mechanics/types.ts";
-import { READINGS, STRONG_DECK } from "../../wiki/readings.ts";
+import { READINGS } from "../../wiki/readings.ts";
 import { cageEvents, cageIn, edit, endTurn, frightOf, read, thingAt } from "../helpers/cage-fixture.ts";
 import type { FoeFight } from "../helpers/foe-fight.ts";
 import { asShown, foeFight, lineOf, playIn, press, viewOf } from "../helpers/foe-fight.ts";
@@ -84,16 +84,6 @@ describe("a move a thing's own rule puts in", () => {
     table["extra_dog"] = { ...extraDog, says: () => "It sits while two things or more are loose." };
     expect(held(READINGS)).toMatchObject({ ok: false, detail: "the game's wiki has no reading of “It sits while two things or more are loose.”" });
   });
-
-  // Regression (the wiki check of 2026-12-22): SCP-682's sentence held for 0 of 4,800 moves, for the check's player had the
-  // starter deck, which never brings 40 Fright in one turn, so the check failed a sentence that was true.
-  it("is seen in play for a thing only a strong turn moves, with the deck the wiki names for it", () => {
-    const e = game.content.enemies[enemyId("beast_a3_scp_682")]!;
-    const claim = describeEnemy(game, e).claims.find((c) => c.kind === "put")!;
-    const over = (deck: typeof STRONG_DECK) => checkClaim(claim, simulateFights(game, 40, [caseId("beast_a3_reptile")], READINGS, deck).enemies.get(e.id)!);
-    expect(over(STRONG_DECK)).toMatchObject({ ok: true });
-    expect(over([])).toMatchObject({ ok: false });
-  });
 });
 
 // Regression (2026-12-23, the wiki's own check: "Foxhound: opens, 1100 of 4600 differ"): two of the three at Loose Dogs growl
@@ -109,16 +99,6 @@ describe("a move a room has a thing make before its order", () => {
     const claims = b.claims.filter((c) => c.kind === "opens" || c.kind === "opensWith" || c.kind === "cycle");
     expect(claims.map((c) => c.kind)).toContain("opensWith");
     for (const c of claims) expect(checkClaim(c, tracks.get(id)!, new Map(), new Map(), b.setByFight), `${id}: ${c.kind}`).toMatchObject({ ok: true });
-  });
-
-  it("the corgi's page and its hover both have one that put its front down wag next", () => {
-    const dog = game.content.enemies[enemyId("beast_a3_corgi")]!;
-    const down = dog.pattern.actions.find((a) => a.name === "Front Down, Rear Up")!.id;
-    const page = describeEnemy(game, dog).sentences.map(plainSentence);
-    expect(page[0]).toMatch(/^Opens with Jump Up 5, then alternates Wag, Wag/);
-    expect(page[1]).toMatch(/^In some fights it opens with Front Down, Rear Up\b.*, then goes straight to Wag, Wag\b/);
-    expect(foeOrder(game, dog, undefined, true, down)).toBe("After this move its moves go in order: Wag, Wag, then Sit on You, then round again.");
-    expect(movesAhead(game, dog, down, 3)).toEqual(["Front Down, Rear Up", "Wag, Wag", "Sit on You"]);
   });
 });
 

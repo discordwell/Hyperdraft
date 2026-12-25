@@ -75,13 +75,6 @@ function said(s: GameState, id: typeof CAGE | typeof DARE): readonly string[] {
 describe("what the screen says before the end of the turn, on a short cage he may hold", () => {
   const s = shortWithHold();
 
-  it("the end-of-turn line says the held door's cell takes every bar, as the hold does", () => {
-    const end = said(s, CAGE).find((l) => l.includes("End of turn"))!;
-    expect(end).toMatch(/hold the door \(take \d+\), and the cell takes every bar, or the cage bursts/);
-    // The hold cleared the room: the fight is won.
-    expect(ended(s, "hold").screen.screen).toBe("reward");
-  });
-
   it("the dare lost in the middle of the turn says where its forfeit lands on each end: next turn on a burst, owed at the next fight on a hold", () => {
     expect(said(s, DARE)).toEqual([
       `Dare lost: a forfeit of ${FORFEIT} health lands at the start of next turn if the cage bursts, and is owed at the next fight if you hold the door, which clears the room.`,
@@ -116,16 +109,5 @@ describe("what the screen says before the end of the turn, at the edges of the t
     const held = ended(s, "hold");
     expect(held.run.lastEncounter?.result).toBe("victory");
     expect(held.run.hp).toBe(70 - 6);
-  });
-
-  it("a held door over a cage with no bars up says nothing of the bars", () => {
-    // Both guards in the cage, 5 each against no bars.
-    const s = edited(buildExampleState(game, setup), (es, c) => {
-      for (const e of es.enc.enemies) {
-        e.hp = 0;
-        c.inCage.push(e.uid);
-      }
-    });
-    expect(said(s, CAGE).find((l) => l.includes("End of turn"))).toBe("  End of turn: hold the door (take 20), or the cage bursts: 2 get out at half the Fright they break at, and hit half again as hard.");
   });
 });

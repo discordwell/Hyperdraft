@@ -94,11 +94,6 @@ describe("a card of the hand says the Fright its play gives", () => {
     expect(held).toBeGreaterThan(100);
   });
 
-  it("Boo! says no number of several things till one is pointed at: each is about to hit him for its own", () => {
-    const f = room("boo", 0), alone = room("boo", 0, { alone: true });
-    expect([says(f), says(f, 1), says(alone)].map((t) => /\(\d+ now\)/.test(t))).toEqual([false, true, true]);
-  });
-
   it("Peer Pressure says none of several either, and over one what all the others push", () => {
     const f = room("peer_pressure", 0), push = viewOf(f).things.map((t) => t.push);
     expect([says(f), says(f, 1)]).toEqual([

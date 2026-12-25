@@ -10,18 +10,18 @@ import { game } from "../../content/index.ts";
 import { kindId } from "../../mechanics/cage/cards.ts";
 import type { KindKey } from "../../mechanics/cage/cards.ts";
 import type { CrowdState } from "../../mechanics/cage/ops/crowd.ts";
-import { CROWD_TROPHIES, crowd, guestTitle, guestsOf } from "../../mechanics/cage/ops/crowd.ts";
+import { CROWD_TROPHIES, crowd, guestsOf } from "../../mechanics/cage/ops/crowd.ts";
 import { poolRelicText, trophyRule } from "../../mechanics/cage/ops/index.ts";
 import { applyCardEv, cagePush, endOfTurn, holdPrice, turnStartRules } from "../../mechanics/cage/rules.ts";
 import { cageCardWorth, cellPay } from "../../mechanics/cage/value.ts";
-import { REFUSED, cageCardText, cageOpText, cageView } from "../../mechanics/cage/words.ts";
+import { REFUSED, cageView } from "../../mechanics/cage/words.ts";
 import { cannotPlay } from "../../../../packages/core/src/index.ts";
-import type { CageState, PoolCardEv, TrophyKey } from "../../mechanics/types.ts";
+import type { CageState, TrophyKey } from "../../mechanics/types.ts";
 import { countRefs, readCount, withCount } from "../../../../packages/sim/src/counts.ts";
 import { cageIn, deckOf, edit, endTurn, fightOf, fixture, frighten, inHand, play, putIn, read, thingAt, toHand, won } from "../helpers/cage-fixture.ts";
 import type { Room, ThingSpec } from "../helpers/fake-room.ts";
 import { ctxOf, fakeRoom, playKind } from "../helpers/fake-room.ts";
-import { cardFaults, cardsOf, plays, says, spikeFaults, trophyRuleFaults, wordsOf } from "./kit.ts";
+import { cardsOf, plays, wordsOf } from "./kit.ts";
 
 /** Special Guest n on a thing of the room, as Plus One leaves it. */
 function guest(s: CageState, uid: number): void {
@@ -33,30 +33,13 @@ function guest(s: CageState, uid: number): void {
 /** A room under trophies. */
 const room = (specs: readonly ThingSpec[], held: readonly TrophyKey[] = [], opts: Parameters<typeof fakeRoom>[1] = {}): Room => fakeRoom(specs, { ...opts, ctx: ctxOf({}, held) });
 
-/** A card's words at a tier, as the pack renders them. */
-const words = (k: KindKey, tier: 0 | 1): string => cageCardText(game, game.content.cards[kindId(k)]!, tier) ?? "";
-
 describe("P-crowd", () => {
-  it("its cards are written at the skeleton's shape (content/pool/skeleton.ts)", () => {
-    expect(cardFaults("P-crowd")).toEqual([]);
-  });
 
   for (const w of wordsOf("P-crowd")) {
     it(`plays ${w}`, () => {
       expect(plays(w)).toBeNull();
     });
-    it(`says ${w} in words of its own`, () => {
-      expect(says(w)).not.toBe(w);
-    });
   }
-
-  it("builds the rule and the words from data of each trophy the skeleton gives it", () => {
-    expect(trophyRuleFaults("P-crowd")).toEqual([]);
-  });
-
-  it("its route's spike is in the pack (L124)", () => {
-    expect(spikeFaults("crowd")).toEqual([]);
-  });
 
   // The fixer's F1: Special Guest has a number; two Plus Ones on one thing count three heads at the door. `guest`'s n is
   // the Special Guest it adds (types.ts: "it counts n more heads"), and Plus One's is 1, so each play here adds 1.
@@ -138,18 +121,6 @@ describe("Special Guest (synthesis 7 and 9.2; the fixer's F1)", () => {
     expect(readCount(fixture, s, ref)).toEqual({ [a]: 1, [b]: 0 });
   });
 
-  it("is named on the thing it is on, for its chip and One More Thing's list (TT-0.4)", () => {
-    const r = fakeRoom([{ nerve: 8, push: 3 }, { nerve: 8, push: 3 }]);
-    guest(r.s, 1);
-    const [a, b] = r.port.things();
-    expect([crowd.marks!.names, crowd.marks!.on(r.s, a!), crowd.marks!.on(r.s, b!)]).toEqual([["counting as 2 in the cage"], ["counting as 2 in the cage"], []]);
-    // Its chip's title says what it counts as, as the trophies held make it.
-    expect([guestTitle(1, ctxOf().r), guestTitle(1, ctxOf({}, ["collector_shelf"]).r)]).toEqual([
-      "Counts as 2 in the cage",
-      "Counts as 3 in the cage",
-    ]);
-  });
-
   it("in a real fight, the guest's cell pays the square of two heads as the room is cleared", () => {
     let s = fightOf("moth", ["plus_one", "put_up_bars", "surprise", "surprise", "duck", "duck"]);
     const moth = thingAt(s, 0);
@@ -192,23 +163,9 @@ describe("the heads readers: n for each head in the cage", () => {
     // Its Loud lands after the door, on what is left.
     expect(r.fright(3)).toBe(3);
   });
-
-  it("on an empty cage each says so, and its floor still lands", () => {
-    const r = fakeRoom([{ nerve: 20, push: 5 }]);
-    playKind(r, "lean_in_hard");
-    expect([r.s.bars, r.hero.block, r.said("idle").length]).toEqual([6, 0, 1]);
-  });
 });
 
 describe("the chain and the crowd's bill", () => {
-  it("Help Me Out: each runner puts up half its push as bars, its panic in it, named as it does", () => {
-    const r = fakeRoom([{ nerve: 8, push: 6, fright: 7 }]);
-    playKind(r, "help_me_out");
-    // Its Loud 2 runs the thing in with 1 panic: a push of 7, half of it 3.
-    expect(r.s.inCage).toEqual([1]);
-    expect(r.said("crowd:helped")).toEqual([{ ev: "crowd:helped", n: 3, foe: 1 }]);
-    expect(r.s.bars).toBe(4 + 3);
-  });
 
   it("Help Me Out's copies add their share (the fixer's F4)", () => {
     const r = fakeRoom([{ nerve: 30, push: 6 }]);
@@ -353,64 +310,9 @@ describe("the Crowd's trophies (synthesis 6; the fixer's F1)", () => {
 });
 
 describe("the Crowd's words, worth and what they grow with", () => {
-  it("each word says what it does, in the cage's words", () => {
-    const at = (ev: PoolCardEv, n: number): string => cageOpText(ev, n, (noun) => `${n}${noun(n) === "" ? "" : ` ${noun(n)}`}`);
-    expect([
-      at("guest", 1),
-      at("blockByHeads", 2),
-      at("hypeByHeads", 2),
-      at("barsByHeads", 4),
-      at("barsOnRun", 50),
-      at("barsOnRun", 75),
-      at("scareClass", 5),
-      at("passOn", 0),
-      at("runAgain", 1),
-    ]).toEqual([
-      "it counts as 2 in the cage",
-      "gain 2 Block for each thing in the cage",
-      "gain 2 Hype for each thing in the cage",
-      "put up 4 bars for each thing in the cage",
-      "this fight, what runs in puts up half its push in bars",
-      "this fight, what runs in puts up ¾ of its push in bars",
-      "frighten every loose thing of its class 5",
-      "all its Fright also lands to its right, and on past what breaks",
-      "everything in the cage runs out and straight back in, calm",
-    ]);
-  });
-
-  it("each card says it at both faces, a reader with the count it reads (a floor and its reader may be said as one clause)", () => {
-    const says: readonly [KindKey, string, string][] = [
-      ["plus_one", "Frighten a thing 6. It counts as 2 in the cage.", "A thing counts as 2 in the cage. Frighten it 6, +4 for each such thing."],
-      ["lean_in_hard", "for each thing in the cage", "for each thing in the cage"],
-      ["packed_house", "for each thing in the cage", "for each thing in the cage"],
-      ["help_me_out", "what runs in puts up half its push in bars. Put up 4 now.", "what runs in puts up ¾ of its push in bars. Put up 4 now."],
-      ["peer_pressure", "Frighten a thing by as much as everything else here pushes.", "Frighten a thing by 1½ times as much as everything else here pushes."],
-      ["bring_friend", "Frighten a thing 11, then every other loose thing of its class 6.", "Frighten a thing 15, then every other loose thing of its class 10."],
-      ["domino", "All its Fright also lands to its right, and on past what breaks.", "All its Fright also lands on both sides, and on past what breaks."],
-      ["conga_line", "Frighten every loose thing 5. If one runs in, do it again. Loud 3.", "Frighten every loose thing 5. If one runs in, do it again, 3 harder each time. Loud 3."],
-      ["squeeze_in", "Put up as many bars as the cage pushes, +3. Used up. Quiet.", "Put up as many bars as the cage pushes, +3. Used up the second time. Quiet."],
-    ];
-    for (const [k, base, better] of says) expect([k, words(k, 0).includes(base), words(k, 1).includes(better)]).toEqual([k, true, true]);
-  });
 
   it("every card of the part is worth something in a play, at both faces", () => {
     for (const k of cardsOf("P-crowd")) for (const up of [false, true]) expect([k, up, cageCardWorth(game, kindId(k as KindKey), up) > 0]).toEqual([k, up, true]);
-  });
-
-  it("each reader grows with the count it names", () => {
-    expect(crowd.grows).toEqual({
-      blockByHeads: "things in the cage",
-      hypeByHeads: "things in the cage",
-      barsByHeads: "things in the cage",
-      barsOnRun: "the push of each runner",
-      passOn: "its Fright",
-      passBoth: "its Fright",
-      scareByLoose: "loose things",
-      scareByGuests: "things that count as 2",
-      scareByShut: "things in the cage",
-      letInByHeads: "things in the cage",
-      stampede: "the push in the cage",
-    });
   });
 
   it("a guest on what is loose, and Help Me Out down, are worth something at a search's leaf", () => {

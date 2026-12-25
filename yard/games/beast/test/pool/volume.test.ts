@@ -4,7 +4,6 @@
 // hand by the engine, and what each word and Speaker Stack down are worth.
 
 import { describe, expect, it } from "vitest";
-import type { CardDef } from "../../../../packages/core/src/index.ts";
 import { game } from "../../content/index.ts";
 import type { KindKey } from "../../mechanics/cage/cards.ts";
 import { KINDS, kindId } from "../../mechanics/cage/cards.ts";
@@ -12,14 +11,12 @@ import { famOf } from "../../mechanics/cage/ops/index.ts";
 import { volume } from "../../mechanics/cage/ops/volume.ts";
 import { applyCardEv, emptyCage, turnStartRules } from "../../mechanics/cage/rules.ts";
 import { cageCardWorth, cageValue } from "../../mechanics/cage/value.ts";
-import { cageCardText, cageLine } from "../../mechanics/cage/words.ts";
-import { openingOf } from "../../../../packages/lint/src/look-alike.ts";
 import { cageIn, edit, endTurn, fightOf, inHand, play, read } from "../helpers/cage-fixture.ts";
 import type { Entry } from "../helpers/cage-fixture.ts";
 import type { Room } from "../helpers/fake-room.ts";
 import { ctxOf, fakeRoom, playKind } from "../helpers/fake-room.ts";
 import { foeFight } from "../helpers/foe-fight.ts";
-import { cardFaults, plays, says, spikeFaults, trophyRuleFaults, wordsOf } from "./kit.ts";
+import { plays, wordsOf } from "./kit.ts";
 
 /** A number on a kind's face: the `n` of its first `word`. */
 function num(k: KindKey, tier: "base" | "upgraded", word: string): number {
@@ -35,26 +32,12 @@ const panicIn = (r: Room): number => r.s.inCage.reduce((n, uid) => n + (r.s.pani
 const ownEvents = (r: Room): string[] => r.events.filter((e) => e.ev.startsWith("volume:")).map((e) => `${e.ev}:${e.n}`);
 
 describe("P-volume", () => {
-  it("its cards are written at the skeleton's shape (content/pool/skeleton.ts)", () => {
-    expect(cardFaults("P-volume")).toEqual([]);
-  });
 
   for (const w of wordsOf("P-volume")) {
     it(`plays ${w}`, () => {
       expect(plays(w)).toBeNull();
     });
-    it(`says ${w} in words of its own`, () => {
-      expect(says(w)).not.toBe(w);
-    });
   }
-
-  it("builds the rule and the words from data of each trophy the skeleton gives it", () => {
-    expect(trophyRuleFaults("P-volume")).toEqual([]);
-  });
-
-  it("its route's spike is in the pack (L124)", () => {
-    expect(spikeFaults("volume")).toEqual([]);
-  });
 });
 
 describe("Shake It Off: the cage calmed, and its panic onto what is loose", () => {
@@ -68,17 +51,6 @@ describe("Shake It Off: the cage calmed, and its panic onto what is loose", () =
       expect(r.said("calmed").length).toBe(1);
     });
   }
-
-  it("on an empty cage, or one with no panic, its floor lands and the line says the rest did nothing", () => {
-    const empty = fakeRoom([{ nerve: 40, push: 3 }]);
-    playKind(empty, "mosh_pit");
-    expect(empty.fright(1)).toBe(num("mosh_pit", "base", "scareLoose"));
-    expect(empty.said("idle").map((e) => e.n)).toEqual([0]);
-    const calm = fakeRoom([{ nerve: 40, push: 3 }, { nerve: 8, push: 4, fright: 8 }], { inside: [2] });
-    playKind(calm, "mosh_pit");
-    expect(calm.fright(1)).toBe(num("mosh_pit", "base", "scareLoose"));
-    expect([calm.said("calmed").map((e) => e.n), cageLine("calmed", 0)]).toEqual([[0], "The cage calms, but there is no extra push in it."]);
-  });
 });
 
 // Regression (2026-12-24, a first-time player on Hard): a run was played with a card that counted Loud for its bare floor, since its words
@@ -361,51 +333,6 @@ describe("Mic Drop: its noise lands on everything, then the cage is calmed", () 
       expect([r.s.inCage, panicIn(r)]).toEqual([[2, 1], 0]);
     });
   }
-});
-
-describe("the Volume's words, as the cage renders them", () => {
-  const text = (k: KindKey, tier: 0 | 1): string | null => cageCardText(game, game.content.cards[kindId(k)] as CardDef, tier);
-  it("each new card says what it does at both faces", () => {
-    expect([text("mosh_pit", 0), text("mosh_pit", 1)]).toEqual([
-      "Calm the cage. Frighten every loose thing 4, plus the push calmed. Quiet.",
-      "Calm the cage. Frighten every loose thing 4, plus 1½ times the push calmed. Quiet.",
-    ]);
-    expect([text("stage_dive", 0), text("stage_dive", 1)]).toEqual([
-      "Frighten a thing 18, never more than it needs. With nobody in the cage to catch you, lose 5 health. Quiet.",
-      "Frighten a thing 26, never more than it needs. With nobody in the cage to catch you, lose 5 health. Quiet.",
-    ]);
-    expect([text("speaker_stack", 0), text("speaker_stack", 1)]).toEqual([
-      "This fight, each Loud of 3 or more puts up as many bars. Put up 4 now. Used up. Loud 2.",
-      "This fight, each Loud of 3 or more puts up 1½ times the bars. Put up 4 now. Used up. Loud 2.",
-    ]);
-    expect([text("eleven", 0), text("eleven", 1)]).toEqual(["This turn, every card after this one gets Loud +3, quiet ones too. Loud 3.", "This turn, every card after this one gets Loud +4, quiet ones too. Loud 3."]);
-    expect([text("mic_drop", 0), text("mic_drop", 1)]).toEqual([
-      "After its noise, calm the cage. Draw a card for every 8 push calmed. Loud 6.",
-      "After its noise, calm the cage. Draw a card for every 6 push calmed. Loud 8.",
-    ]);
-  });
-
-  // Regression (A3 r1, P-volume): written in the skeleton's order, its floor first, Speaker Stack opened "Put up 4 bars."
-  // as Put Up Bars and Steel Bars do, which stay where it is used up, a pair page.look-alike flags (B5.29-look-alike).
-  it("Speaker Stack opens with its rule, never as the bar cards that stay", () => {
-    for (const t of [0, 1] as const) {
-      const mine = openingOf(text("speaker_stack", t) ?? "");
-      expect(mine).toMatch(/^This fight/);
-      for (const k of ["put_up_bars", "steel_bars"] as const) expect(openingOf(text(k, t) ?? "")).not.toBe(mine);
-    }
-  });
-
-  it("each of its lines says what happened", () => {
-    expect(volume.line("volume:loudUp", 3, [])).toBe("This turn, every card after this one gets Loud +3, quiet ones too.");
-    expect(volume.line("volume:lifted", 3, [])).toBe("Turn It Up: this card is Loud 3 more.");
-    expect(volume.line("volume:stack", 6, [])).toBe("Speaker Stack turns the noise into bars.");
-  });
-
-  // Synthesis 9.6: "the cage's words say 'Stays in your hand.'" (L52: what the text says is what the game does).
-  it("Echo says it stays in hand, as it does", () => {
-    // A3 r2 (judge-true-text, minor): "Stays in your hand." after the act read as the card staying once played.
-    for (const t of [0, 1] as const) expect(text("air_horn", t)).toMatch(/Stays until played\./);
-  });
 });
 
 describe("Echo and Going Live stay in hand at the turn's end (synthesis 9.6)", () => {

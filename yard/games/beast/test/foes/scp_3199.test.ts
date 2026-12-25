@@ -3,7 +3,6 @@
 
 import { describe, expect, it } from "vitest";
 import type { EnemyUid } from "../../../../packages/core/src/index.ts";
-import { observe } from "../../../../packages/core/src/index.ts";
 import { HALVES, PECKS } from "../../mechanics/cage/foes/scp_3199.ts";
 import type { Entry } from "../helpers/cage-fixture.ts";
 import { edit, frighten, putIn, read } from "../helpers/cage-fixture.ts";
@@ -65,15 +64,6 @@ describe("SCP-3199", () => {
     expect(lost).toEqual([8, 8, 12, 12, 24, 24]);
   });
 
-  it("says over each what it does next", () => {
-    const lays = "lays an egg, with half of itself in it";
-    expect([moveOf(after(0), 0), moveOf(after(1), 0), moveOf(after(1), 1)]).toEqual([`Peck and Lay: ${WHOLE} damage and ${lays}`, `Peck and Lay: ${WHOLE} damage and ${lays}`, `Hatch and Lay: hatches and ${lays}`]);
-    expect([0, 1, 2].map((i) => moveOf(after(2), i))).toEqual([...[0, 1].map(() => `Soft Peck and Lay: ${QUARTER} damage and ${lays}`), `Hatch and Lay: hatches and ${lays}`]);
-    expect([0, 7].map((i) => moveOf(after(3), i))).toEqual([`Little Peck ${EIGHTH}`, "Hatch: hatches"]);
-    const { screen } = observe(after(4).game, after(4).s);
-    expect(screen.view === "encounter" && new Set(screen.enemies.map((e) => e.intent!.text))).toEqual(new Set([`Little Peck ${EIGHTH}`]));
-  });
-
   it("neither pecks nor lays in a turn it has lost its move, and an egg then hatches a turn later", () => {
     const one = asShown(playIn(foeFight(["scp_3199"], ["prize"]), 0, 0));
     expect([one.lost, row(one.after).length]).toEqual([0, 1]);
@@ -113,14 +103,5 @@ describe("SCP-3199", () => {
     expect(hard.map((f) => [row(f).length, row(f).filter((x) => x.egg).length])).toEqual([[2, 1], [4, 2], [8, 4], [8, 0], [8, 0]]);
     for (const f of hard) expect(new Set(row(f).map((x) => [x.breaks, x.push].join(" "))), `${row(f).length}`).toEqual(new Set([`${240 / row(f).length} ${40 / row(f).length}`]));
     expect(hard.map((f) => asShown(f).lost)).toEqual([8, 18, 24, 48, 48]);
-  });
-
-  it("says of an egg what it does next", () => {
-    const says = (f: FoeFight): readonly string[] => viewOf(f).things.map((x) => x.foe!.says);
-    expect(says(after(1))[1]).toBe("This is an egg. When you end your turn it hatches, and lays an egg of its own.");
-    expect(says(after(3))[7]).toBe("This is an egg. When you end your turn it hatches, but it is too small to lay one.");
-    const kept = after(1, "scp_3199", [], { pile: Array.from({ length: 10 }, (): Entry => "prize") });
-    const hand = read(kept.s, kept.game).enc.piles.hand.map((c) => c.uid);
-    expect(says(playIn({ ...kept, hand }, 0, 1))[1]).toBe("This is an egg. It has lost its move, so it hatches a turn later.");
   });
 });

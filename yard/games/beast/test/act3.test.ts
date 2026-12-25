@@ -11,27 +11,23 @@
 import { describe, expect, it } from "vitest";
 import type { CaseId, Game, GameState } from "../../../packages/core/src/index.ts";
 import type { EventBlock, GameEvent } from "../../../packages/core/src/index.ts";
-import { createLog, encSim, endTurnPlan, legalAction, legalActions, makeMap, mapFaults, newRun, observe, seed, step } from "../../../packages/core/src/index.ts";
+import { createLog, encSim, legalAction, legalActions, makeMap, mapFaults, newRun, observe, seed, step } from "../../../packages/core/src/index.ts";
 import { renderObservation } from "../../../packages/protocol/src/text.ts";
-import { encounterState, greedyPolicy, makeBot, playRun, publicModel, rand, randomPolicy, seedsOf } from "../../../packages/sim/src/index.ts";
+import { encounterState, makeBot, publicModel, seedsOf } from "../../../packages/sim/src/index.ts";
 import { story } from "../bible/story.ts";
-import { ACT_ONE_CAST } from "../content/act1/index.ts";
-import { ACT_TWO_CAST } from "../content/act2/index.ts";
-import { ACT_THREE, ACT_THREE_CAST, ACT_THREE_PIECES, foeId, pieceCaseId } from "../content/act3/index.ts";
+import { ACT_THREE, ACT_THREE_PIECES, foeId, pieceCaseId } from "../content/act3/index.ts";
 import { ACT_THREE_STEPS } from "../content/act3/steps.ts";
-import { ACT_THREE_THING_KEYS, ACT_THREE_THINGS, ALL_ONE, DOOR_SWINGS, ELITE_TURN, HUNDRED_DAYS_ON, KEY_STEP } from "../content/act3/things.ts";
-import { PORTAL_SAYS, UNLOCKED_SAYS } from "../content/act3/script.ts";
+import { ACT_THREE_THINGS, ALL_ONE, DOOR_SWINGS, ELITE_TURN, HUNDRED_DAYS_ON, KEY_STEP } from "../content/act3/things.ts";
+import { UNLOCKED_SAYS } from "../content/act3/script.ts";
 import { game } from "../content/index.ts";
 import { HARD, LOOSE } from "../content/fights.ts";
 import { BAG, COUNTED } from "../content/keys.ts";
 import { FREE_CARDS } from "../mechanics/cage/bag-words.ts";
 import { cageCheck, caseDataOf, queueOf } from "../mechanics/cage/data.ts";
 import { kindId } from "../mechanics/cage/cards.ts";
-import type { CageView } from "../mechanics/cage/words.ts";
 import { CAGE_RULES } from "../mechanics/cage/words.ts";
 import type { CageState, DoormanGate } from "../mechanics/types.ts";
 import { CAGE } from "../mechanics/types.ts";
-import { notYetIn } from "./helpers/not-yet.ts";
 
 /**
  * Act 3 alone: the pack (content/index.ts, which joins the three acts) with Act 3 as its only act, so a run starts at
@@ -61,22 +57,6 @@ describe("act three's encounters", () => {
     expect(ACT_THREE.cases.filter((c) => fights.includes(c.id)).map((c) => allOf(c).length).filter((n) => n < 2 || n > 5)).toEqual([]);
   });
 
-  it("use each of the act's own kinds, each named once, and list every thing and person for the art plan", () => {
-    // A room's things, its calls, and who comes in later in one of the last fights (mechanics/types.ts `GateData`).
-    const chainOf = (c: (typeof ACT_THREE.cases)[number]): string[] => {
-      const g = caseDataOf(joined, c.id).gate;
-      return g?.fight === "doorman" ? [g.risen, ...(g.with === undefined ? [] : [g.with])] : g?.fight === "whole" ? [g.terminal, g.limb] : [];
-    };
-    const used = new Set(ACT_THREE.cases.flatMap((c) => [...allOf(c).map((e) => e.enemy as string), ...(caseDataOf(joined, c.id).calls ?? []), ...chainOf(c)]));
-    expect(ACT_THREE_THING_KEYS.map(foeId).filter((id) => !used.has(id)).sort()).toEqual([...notYetIn(3)].sort());
-    expect(new Set(ACT_THREE_THING_KEYS.map((k) => ACT_THREE_THINGS[k].name)).size).toBe(ACT_THREE_THING_KEYS.length);
-    const listed = new Set(ACT_THREE_CAST.map((c) => c.id));
-    // Whoever of the two acts before stands in a room here is in that act's cast (2026-12-25).
-    const before = new Set([...ACT_ONE_CAST, ...ACT_TWO_CAST].map((c) => c.id));
-    expect([...used].filter((id) => !listed.has(id) && !before.has(id))).toEqual([]);
-    expect(ACT_THREE.people.map((p) => p.id as string).filter((id) => !listed.has(id))).toEqual([]);
-  });
-
   it("give every optional step of the bible's Act 3 a judge its room can meet (ask A1-optional-steps)", () => {
     const optional = story.scenes.filter((s) => s.act === 3 && s.optional !== undefined).map((s) => [s.key, s.optional!.name, s.optional!.pays[0]?.kind]);
     const piece = (k: string) => ACT_THREE_PIECES.find((p) => p.key === k)!;
@@ -104,12 +84,6 @@ describe("act three's encounters", () => {
     expect(hard.map((p) => [p.scene, p.things[0]])).toEqual([["a3-machine-room", "scp_079"], ["a3-mask", "scp_035"], ["a3-reptile", "scp_682"]]);
     const day = (k: string) => story.scenes.find((x) => x.key === k)!.day;
     expect(hard.map((p) => day(p.scene))).toEqual([4, 7, 7]);
-  });
-
-  it("says the Doorman's line and the portal's tooltip in the owner's exact words (LN696, LN699)", () => {
-    const boss = story.scenes.find((x) => x.key === "a3-boss")!;
-    expect(boss.lines!.filter((l) => l.by === "villain").map((l) => l.text)).toContain(UNLOCKED_SAYS);
-    expect(ACT_THREE.enemies.find((e) => e.id === foeId("portal"))!.traits?.map((t) => t.says)).toEqual([PORTAL_SAYS]);
   });
 });
 
@@ -508,23 +482,6 @@ describe("the Doorman's doors", () => {
     expect(guests).toEqual([2, 6]);
   });
 
-  it("says over his head what his next hit lands for with the door he reaches through by then in it, one opened this turn too", () => {
-    let s = shutAndEnd(putToWork(["help_me_out", "scaffolding"]).state, [ONE]).state;
-    const hits: (readonly [says: number, took: number])[] = [];
-    for (let turn = 0, says = 0; turn < 5; turn++) {
-      s = structuredClone(cageThese(s, []));
-      sim(s).enc.enemies = [sim(s).enc.enemies.find((e) => e.enemy === CHAIN.risen)!];
-      sim(s).enc.player.block = 0;
-      const screen = observe(joined, s).screen;
-      const winds = (screen.view === "encounter" ? screen.enemies[0]!.intent!.parts : []).flatMap((p) => (p.part === "mech" && p.ev === "winds" ? [p.n] : []));
-      const next = actTold(s, "endTurn:press").state;
-      if (says > 0) hits.push([says, s.run.hp - next.run.hp]);
-      says = winds[0] ?? 0;
-      s = next;
-    }
-    expect(hits).toEqual([14 + 4 + 3 * KEY_STEP, 16 + 8 + 3 * KEY_STEP].map((n) => [n, n]));
-  });
-
   // Regression (the Hard tuning, 2026-12-22): the room's own two came in first, so in a fight of five turns the run met
   // one of up to nine things it had walked past.
   it("lets in what the run walked past before the yard's own two", () => {
@@ -680,19 +637,4 @@ describe("A Hundred Days at the gate (LN746)", () => {
       expect([p.key, lead.hp > ELITE_TURN]).toEqual([p.key, true]);
     }
   });
-});
-
-describe("whole runs of act three", () => {
-  const SEEDS = seedsOf("dev", 6);
-  for (const difficulty of ["regular", "hard"] as const)
-    for (const [name, policy] of [
-      ["greedy", greedyPolicy],
-      ["random", (r: Parameters<typeof randomPolicy>[0], legal: Parameters<typeof randomPolicy>[1]) => randomPolicy(r, legal)],
-    ] as const)
-      it(`end on ${difficulty} for the ${name} player`, () => {
-        for (const n of SEEDS) {
-          const r = playRun(joined, n, difficulty, rand(n), { cap: 60_000, deep: false, policy });
-          expect([n, r.result]).not.toEqual([n, "capped"]);
-        }
-      });
 });

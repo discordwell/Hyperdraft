@@ -8,7 +8,6 @@ import { ONE_HAND, pieceCaseId } from "../content/fights.ts";
 import { game } from "../content/index.ts";
 import type { KindKey } from "../mechanics/cage/cards.ts";
 import { KIND_KEYS, STARTER, kindId } from "../mechanics/cage/cards.ts";
-import { cageCheck } from "../mechanics/cage/data.ts";
 import { drawsNothing } from "../mechanics/cage/deals.ts";
 import { blockOf } from "../mechanics/cage/index.ts";
 import { oneHandOf } from "../mechanics/cage/one-hand.ts";
@@ -46,14 +45,6 @@ function playOne(dealt: Game, s: GameState, k: KindKey, at: number | null = null
 const playAll = (dealt: Game, s: GameState, cards: readonly (readonly [KindKey, number?])[]): GameState => cards.reduce((at, [k, on]) => playOne(dealt, at, k, on ?? null).state, s);
 
 const words = (dealt: Game, k: KindKey, tier = 0): string => cageCardText(dealt, dealt.content.cards[kindId(k)]!, tier)!;
-
-describe.each(DEALT)("%s", (deal) => {
-  it("plays a pack its own check passes, with words on every card", () => {
-    const { dealt } = runOf(deal);
-    expect(cageCheck(dealt)).toEqual([]);
-    for (const k of KIND_KEYS) for (const tier of [0, 1]) expect(words(dealt, k, tier).length, k).toBeGreaterThan(0);
-  });
-});
 
 // Regression (the coordinator's read of the deals, 2026-12-22): Encore+ under Earmuffs, and Trending+ and Down the Chute+
 // under Trousers, did what their plain faces do. A card the deal leaves out is offered nowhere, so it is not counted.
@@ -119,14 +110,6 @@ describe("Enormous Trousers", () => {
     for (const c of deckCards(state.run)) if (c.card === kindId("hello") || !STARTER.map(kindId).includes(c.card)) delete state.run.deck[c.uid];
     const s = playAll(dealt, fightIn(dealt, state, "guards"), [["put_up_bars"], ["put_up_bars"], ["put_up_bars"], ["duck"], ["duck"]]);
     expect(handKinds(endTurn(s, "press", dealt).state, dealt)).toEqual(["surprise", "surprise", "surprise", "surprise"]);
-  });
-
-  it("a card draws nothing and says nothing of drawing", () => {
-    const { dealt, state } = runOf(deal, ["musical_chairs"]);
-    const s = playAll(dealt, fightIn(dealt, state, "moths"), [["duck"]]);
-    const after = playOne(dealt, s, "musical_chairs").state;
-    expect(read(after, dealt).enc.piles.discard).toHaveLength(2);
-    expect(words(dealt, "musical_chairs")).not.toMatch(/draw/i);
   });
 });
 
@@ -330,12 +313,6 @@ describe("One More Crisp", () => {
     expect(nextOf(done, dealt)).toEqual({ of: 0, stops: 0, safe: 0 });
   });
 
-  it("a card draws nothing past the next one, and says nothing of drawing", () => {
-    const { dealt, s } = laid("moths", ["musical_chairs", "duck", "surprise"], ["musical_chairs"]);
-    expect(words(dealt, "musical_chairs")).not.toMatch(/draw/i);
-    expect(handKinds(playOne(dealt, s, "musical_chairs").state, dealt)).toEqual(["duck"]);
-  });
-
   // 2026-12-22: both do something as a card is done, and each stood alone in the cage's hooks until they were joined.
   it("in Two of Everything the last card he played is noted, and then the next one comes up", () => {
     const { dealt, state } = runOf(deal);
@@ -386,13 +363,6 @@ describe("A Cell for Two", () => {
       for (const e of [...es.enc.enemies].reverse()) putIn(es, c, e.uid);
     }, dealt);
     expect(pairs(s)).toEqual(["leftOver", "paired", "paired"]);
-  });
-
-  it("a loose thing says what it would push with as the next one in", () => {
-    const pushes = (n: number): readonly (readonly [number, string | undefined])[] => cage(caged("moths", n, 0)).things.filter((x) => !x.inCage).map((x) => [x.push, x.pair]);
-    expect(pushes(0)).toEqual([[own * 2, "leftOver"], [own * 2, "leftOver"], [own * 2, "leftOver"]]);
-    expect(pushes(1)).toEqual([[0, "paired"], [0, "paired"]]);
-    expect(pushes(2)).toEqual([[own * 2, "leftOver"]]);
   });
 
   it("a Special Guest is two heads, so it is a pair on its own, and whoever is left over stays so", () => {

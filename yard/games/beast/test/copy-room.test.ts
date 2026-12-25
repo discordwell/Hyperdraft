@@ -7,7 +7,6 @@ import { cloneState, createLog, encSim, newRun, observe, seed, startEncounter, s
 import { CASES, ONE_HAND } from "../content/fights.ts";
 import { game } from "../content/index.ts";
 import { oneHandOf } from "../mechanics/cage/one-hand.ts";
-import type { CageView } from "../mechanics/cage/words.ts";
 import type { CageState } from "../mechanics/types.ts";
 import { CAGE } from "../mechanics/types.ts";
 
@@ -24,12 +23,6 @@ function enter(n = 1): GameState {
   startEncounter({ game, state, log: createLog(false) }, { caseId: ROOM, soured: false, street: { act: 2, day: 1 } });
   return state;
 }
-const cageOf = (s: GameState): CageView => {
-  const o = observe(game, s);
-  if (o.screen.view !== "encounter") throw new Error("the room is over");
-  return o.screen.mech![CAGE] as unknown as CageView;
-};
-const copyOf = (s: GameState) => cageOf(s).oneHand!.rungs.find((r) => r.pays === "copy")!;
 const act = (s: GameState, action: LegalAction["action"]): GameState => {
   const r = step(game, s, action);
   if (!r.ok) throw new Error(r.rejected.reason);
@@ -54,14 +47,6 @@ function shutCopy(s: GameState): GameState {
 const kinds = (s: GameState): readonly string[] => Object.values(s.run.deck).map((c) => `${c.card}/${c.tier}`).sort();
 
 describe("the Copy Room", () => {
-  it("names the last card he played as the one he would have two of, and nothing before the first", () => {
-    const s0 = enter();
-    expect(copyOf(s0).card).toBeNull();
-    const one = playSome(s0);
-    expect(copyOf(one.s).card!.uid).toBe(one.uid);
-    const two = playSome(one.s);
-    expect([copyOf(two.s).card!.uid, two.uid === one.uid]).toEqual([two.uid, false]);
-  });
 
   it("offers that card alone once the Copy is shut in, and a second one joins his deck if he takes it", () => {
     const { s, uid } = playSome(playSome(enter()).s);

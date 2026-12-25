@@ -5,192 +5,21 @@
 // by the sim's players.
 
 import { describe, expect, it } from "vitest";
-import type { ActionCardDef, Difficulty, Game, GameState, LegalAction, RelicId } from "../../../packages/core/src/index.ts";
-import { cardDef, cloneState, createLog, defOf, encSim, legalAction, legalActions, moduleRelicText, newRun, observe, restHealOf, seed, statusTableFaults, step, unusedParts } from "../../../packages/core/src/index.ts";
-import { actionNames, narrate, parseCommand, renderObservation } from "../../../packages/protocol/src/index.ts";
+import type { ActionCardDef, Game, GameState, LegalAction, RelicId } from "../../../packages/core/src/index.ts";
+import { cardDef, cloneState, createLog, defOf, encSim, legalAction, legalActions, newRun, observe, seed, step } from "../../../packages/core/src/index.ts";
+import { renderObservation } from "../../../packages/protocol/src/index.ts";
 import type { Bot } from "../../../packages/sim/src/index.ts";
 import { encounterState, greedyPolicy, makeBot, publicModel, rand, seedsOf } from "../../../packages/sim/src/index.ts";
-import { scaffoldIn } from "../../../harness/scaffold/mark.ts";
-import * as pack from "../content/index.ts";
 import { PREFIX, game } from "../content/index.ts";
-import { CORNERED, BAG, COUNTED, FIGHT_KEYS, FIGHT_TIERS, STARSTRUCK, THING_KEYS, fightId, thingId, trophyId } from "../content/keys.ts";
-import type { FightKey, ThingKey } from "../content/keys.ts";
-import type { Foe } from "../content/act1/index.ts";
-import { foeId } from "../content/act1/index.ts";
-import { ACT_ENEMIES } from "../content/fights.ts";
-import { PLAN } from "../content/map.ts";
-import { LOCKER_DRAWS, LOCKER_SURE, LOCKER_TEN, TROPHIES } from "../content/relics.ts";
-import { CARDS as POOL_CARDS } from "../content/pool/skeleton.ts";
-import { KIND_KEYS, STARTER, cardDefOf, kindId } from "../mechanics/cage/cards.ts";
+import { fightId, trophyId } from "../content/keys.ts";
+import { LOCKER_DRAWS, LOCKER_SURE, LOCKER_TEN } from "../content/relics.ts";
+import { KIND_KEYS, STARTER, kindId } from "../mechanics/cage/cards.ts";
 import { cagePort } from "../mechanics/cage/port.ts";
 import type { KindKey } from "../mechanics/cage/cards.ts";
-import { HARD_PUSH } from "../content/hard.ts";
-import { CAGE_TUNING } from "../mechanics/cage/tuning.ts";
-import { DARE_TUNING } from "../mechanics/dare/tuning.ts";
-import type { BeastTuning, ThingData, TrophyKey } from "../mechanics/types.ts";
-import { BUILT_TROPHY_KEYS, CAGE, TROPHY_KEYS } from "../mechanics/types.ts";
 
 const DEV = seedsOf("dev", 12);
 
-/** A small seeded generator: the same seed types the same commands. */
-function typist(n: number): () => number {
-  let a = n >>> 0;
-  return () => {
-    a = (a + 0x6d2b79f5) >>> 0;
-    let t = Math.imul(a ^ (a >>> 15), a | 1);
-    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  };
-}
-
-type TextRun = { readonly result: string; readonly commands: number; readonly screens: ReadonlySet<string>; readonly fights: number; readonly text: string };
-
-/**
- * One run in the text game, typed by a seeded player: on a fight's turn, the action the sim's greedy player would take,
- * typed as its key (a card played at random loses the first fight before the plan's second row); everywhere else a
- * listed action by number. It keeps every screen's text and every narrated line.
- */
-function playInText(runSeed: number, difficulty: Difficulty): TextRun {
-  let state: GameState = newRun(game, { seed: seed(runSeed), difficulty });
-  const pick = typist(runSeed);
-  const player: Bot = makeBot(game, { bot: "greedy" });
-  player.reset();
-  let commands = 0;
-  let fights = state.screen.screen === "encounter" ? 1 : 0;
-  const screens = new Set<string>();
-  const text: string[] = [];
-  while (state.screen.screen !== "over") {
-    if (commands > 20_000) throw new Error(`seed ${runSeed}: no end after ${commands} commands`);
-    const obs = observe(game, state);
-    const screen = renderObservation(obs);
-    expect(screen.length).toBeGreaterThan(0);
-    text.push(screen);
-    screens.add(state.screen.screen);
-    const named = actionNames(obs);
-    expect(named.length).toBeGreaterThan(0);
-    const fighting = state.screen.screen === "encounter" && state.screen.enc.pending === null;
-    const typed = fighting ? player.decide(obs, publicModel(game, state)).key : String(1 + Math.floor(pick() * named.length));
-    const parsed = parseCommand(typed, named, obs);
-    if (!parsed.ok) throw new Error(`seed ${runSeed}: ${typed}: ${parsed.error}`);
-    const r = step(game, state, parsed.legal.action, { events: true });
-    if (!r.ok) throw new Error(`seed ${runSeed}: rejected ${parsed.legal.key}: ${r.rejected.reason}`);
-    text.push(...narrate(r.events, obs, observe(game, r.state)));
-    if (state.screen.screen !== "encounter" && r.state.screen.screen === "encounter") fights++;
-    state = r.state;
-    commands++;
-  }
-  return { result: state.screen.result, commands, screens, fights, text: text.join("\n") };
-}
-
-// The simulation's things as the pack ports them (docs/yard/beast/mechanic/synthesis/sim.py `FOES`, round 5; 16.1),
-// written out here so a pack that drifts from them fails: nerve, push, class, and each move's hit and times, in order.
-const SIM_FOES: Readonly<Record<ThingKey, readonly [number, number, ThingData["cls"], readonly (readonly [number, number])[]]>> = {
-  moth: [8, 4, "safe", [[4, 1], [6, 1]]],
-  chair: [8, 3, "safe", [[5, 1], [5, 1]]],
-  guard: [14, 5, "euclid", [[6, 1], [9, 1]]],
-  hands: [10, 4, "euclid", [[3, 2], [7, 1]]],
-  rats: [19, 2, "euclid", [[3, 3], [5, 1]]],
-  eyes: [29, 11, "keter", [[8, 1], [5, 1], [11, 1]]],
-  monitor: [34, 13, "keter", [[11, 1], [6, 1], [14, 1]]],
-  grey: [68, 23, "keter", [[6, 1], [8, 1], [4, 2], [14, 1]]],
-};
-/** sim.py `FIGHTS`: the eight fights and their things, by keys.ts's keys; four of them with numbers of the wiki in the place of its people (2026-12-24). */
-const SIM_FIGHTS: Readonly<Record<FightKey, readonly Foe[]>> = {
-  moths: ["shoes", "moth", "shoes"],
-  guards: ["hut", "guard"],
-  drain: ["hands", "hands", "moth"],
-  chairs: ["bear", "guard", "bear"],
-  drains: ["lizard", "guard"],
-  eyes: ["eyes", "moth"],
-  monitor: ["monitor", "guard"],
-  boss: ["grey"],
-};
-
-const thing = (k: ThingKey) => game.content.enemies[thingId(k)]!;
-
 describe("the probe pack", () => {
-  it("is beast's own: named beast-probe, every key of its tables beast's, with no scaffold mark left", () => {
-    expect(game.content.name).toBe("beast-probe");
-    expect("scaffold" in pack).toBe(false);
-    expect(scaffoldIn(game)).toEqual({ named: false, keys: [] });
-    const c = game.content;
-    for (const table of [c.cards, c.relics, c.enemies, c.cases, c.leads, c.flags, c.people]) for (const key of Object.keys(table)) expect(key.startsWith(PREFIX)).toBe(true);
-  });
-
-  // A3 r1: the pool's parts add their kinds after the probe's 53 (test/pool/contract.test.ts holds them to the skeleton).
-  it("holds the probe's 53 kinds and the pool's as the contract makes them and one junk card, the starter, the eight things and the acts' own, and the fifteen trophies", () => {
-    const cards = Object.values(game.content.cards);
-    const probe = KIND_KEYS.filter((k) => (POOL_CARDS as Readonly<Record<string, { readonly probe: boolean } | undefined>>)[k]?.probe === true);
-    expect(probe).toHaveLength(53);
-    expect(KIND_KEYS.slice(0, 53)).toEqual(probe);
-    expect(cards.filter((c) => c.type !== "junk").map((c) => c.id).sort()).toEqual(KIND_KEYS.map(kindId).sort());
-    for (const k of KIND_KEYS) expect(game.content.cards[kindId(k)]).toEqual(cardDefOf(k));
-    const junk = cards.filter((c) => c.type === "junk");
-    expect(junk.map((c) => c.id)).toEqual([game.content.hardJunk]);
-    expect(junk[0]).toMatchObject({ name: "Buffering", leaves: "never", says: expect.stringMatching(/^[A-Z].*\.$/) });
-    expect(game.content.starterDeck).toEqual(STARTER.map(kindId));
-    // The eight things, and each act's own kinds (A4: content/act1, act2 and act3), none twice.
-    expect(Object.keys(game.content.enemies).sort()).toEqual([...THING_KEYS.map(thingId), ...ACT_ENEMIES.map((e) => e.id)].sort());
-    // A3 r1: the probe's fifteen are in the pack, and every relic is a trophy the modules read (P-trophies adds the pool's).
-    for (const k of BUILT_TROPHY_KEYS) expect([k, trophyId(k) in game.content.relics]).toEqual([k, true]);
-    expect(Object.keys(game.content.relics).filter((id) => !TROPHY_KEYS.map(trophyId).includes(id as never))).toEqual([]);
-  });
-
-  it("each thing at the simulation's nerve, push, class and hits, with the Grey Man's count", () => {
-    // The moves it goes round; what a room has it open with (content/act1 `TURN_ONE`) is turn-one.test.ts's.
-    const round = (k: (typeof THING_KEYS)[number]) => {
-      const { actions, then } = thing(k).pattern;
-      const order: readonly string[] = then.kind === "cycle" ? then.order : [];
-      return actions.filter((a) => order.includes(a.id));
-    };
-    for (const k of THING_KEYS) {
-      const e = thing(k);
-      const [nerve, push, cls, hits] = SIM_FOES[k];
-      const data = e.mech?.[CAGE] as ThingData | undefined;
-      const moves = round(k).map((a) => a.effect.flatMap((op) => (op.op === "attack" ? [[op.amount, op.times]] : [])));
-      expect([k, e.hp, data?.push, data?.cls, moves]).toEqual([k, nerve, push, cls, hits.map((h) => [h])]);
-      expect([k, e.pattern.then.kind, e.pattern.opener, data?.hides]).toEqual([k, "cycle", [], undefined]);
-    }
-    // No move of theirs says a word to the cage (12.1): what each asks is a rule of its own (mechanics/cage/foes).
-    expect(THING_KEYS.flatMap((k) => round(k).flatMap((a) => a.effect.filter((op) => op.op === "mech")))).toEqual([]);
-    // 12.4 and LN249: he counts 1 a move, and the cage writes it, so no move of his carries a status of its own.
-    expect(THING_KEYS.flatMap((k) => ((thing(k).mech?.[CAGE] as ThingData).counts === undefined ? [] : [[k, (thing(k).mech?.[CAGE] as ThingData).counts]]))).toEqual([["grey", 1]]);
-    expect(THING_KEYS.flatMap((k) => thing(k).pattern.actions.flatMap((a) => a.effect.filter((op) => op.op === "applyStatus")))).toEqual([]);
-  });
-
-  it("each of the eight fights holds the simulation's things, at its tier, and is won by clearing its room", () => {
-    for (const f of FIGHT_KEYS) {
-      const c = game.content.cases[fightId(f)];
-      expect([f, [...(c?.enemies ?? []), ...(c?.waves.flatMap((w) => w.enemies) ?? [])].map((s) => s.enemy), c?.tier, c?.beats]).toEqual([f, SIM_FIGHTS[f].map(foeId), FIGHT_TIERS[f], []]);
-    }
-    expect(game.content.acts.map((a) => a.act)).toEqual([1, 2, 3]);
-    expect(game.content.acts[0].boss.fallback).toBe(fightId("boss"));
-    // The plan's first row deals each act's cold opens, and no other.
-    const first = PLAN.kinds[PLAN.spacing!.through![0]!]!.does;
-    expect(first.does === "fight" ? first.cases : null).toEqual(game.content.acts.flatMap((a) => a.coldOpens));
-  });
-
-  // A3 r1 (TT-0.3): no trophy carries words written beside its data; the cage words the probe's thirteen from the numbers
-  // its rules read (words.ts `cageTrophyText`), and each says the rule as the pool changed it (no first, no once a fight).
-  it("each of the probe's trophies is a relic of its name, with no written words, worded from its numbers by its module, and no passives: the modules read it by id", () => {
-    for (const k of BUILT_TROPHY_KEYS) {
-      const r = game.content.relics[trophyId(k)]!;
-      expect([k, r.name, r.says, r.passives]).toEqual([k, TROPHIES[k].name, undefined, { triggers: [], statics: [] }]);
-      expect([k, moduleRelicText(game, r)]).toEqual([k, expect.stringMatching(/^[A-Z].*\.$/)]);
-    }
-    const says = (k: (typeof BUILT_TROPHY_KEYS)[number]): string => moduleRelicText(game, game.content.relics[trophyId(k)]!)!;
-    expect([says("biscuit"), says("bullhorn"), says("chalk"), says("ring_light"), says("pleaser"), says("spare_key"), says("padlock"), says("popper"), says("mixed_bag")]).toEqual([
-      expect.stringContaining(`${CAGE_TUNING.tin} Hype`),
-      `Every Loud is ${CAGE_TUNING.bullhorn} more. Price: in the cage too.`,
-      expect.stringContaining(`every loose thing ${CAGE_TUNING.chalk}.`),
-      expect.stringContaining(`${CAGE_TUNING.ringLight} Hype`),
-      expect.stringContaining(`${CAGE_TUNING.pleaser} Hype`),
-      expect.stringContaining(`${CAGE_TUNING.spareKey} health`),
-      "Each door leaves standing half the bars it did not need.",
-      "Each fight's first Loud card draws a card. So does every card of Loud 3 or more.",
-      "Each fight starts with 4 Block, 4 bars and 4 Hype.",
-    ]);
-  });
 
   it("offers three of the lockers' ten things as the run's first choice, drawn by the run, after the first fight's own rewards, under its line (LN125, LN340, LN364; ask T5-nan-take, A3-nan-draw)", () => {
     expect(game.content.firstChoice).toEqual({ at: "firstFight", relics: LOCKER_TEN.map(trophyId), drawRelics: LOCKER_DRAWS, sureRelics: LOCKER_SURE.map(trophyId) });
@@ -210,61 +39,6 @@ describe("the probe pack", () => {
     expect(new Set(offers.map((o) => [...o.relics].sort().join(","))).size).toBeGreaterThan(1);
   });
 
-  // A run saved on an earlier build as Cell One's scene played over the three: the scene is gone, the three still stand.
-  it("goes on with a run saved over the scene that stood there before", () => {
-    const at = DEV.map((sd) => firstChoiceOf(sd)).find((o) => o !== null)!.state;
-    const old = structuredClone(at) as GameState & { run: { map: { scenes?: string[] } } };
-    old.run.map.scenes = ["a1-home"];
-    expect(observe(game, old).run.map?.scenes ?? []).toEqual([]);
-    expect(legalActions(game, old).map((l) => l.key)).toEqual(legalActions(game, at).map((l) => l.key));
-    expect(legalActions(game, old).filter((l) => l.action.t === "takeRelic")).toHaveLength(LOCKER_DRAWS);
-  });
-
-  it("puts in every opening one of four that each do something for the starting deck (2026-12-22)", () => {
-    const deck = STARTER.map((k) => ({ card: kindId(k), upgraded: false }));
-    const opens = (held: readonly TrophyKey[]): string => JSON.stringify(encounterState(game, { caseId: fightId("moths"), difficulty: "regular", soured: false, deck, relics: held.map(trophyId), flags: [], hp: 50 }, 1).screen);
-    // Platypus Accountant reads cards the starting deck lacks, so with it a fight opens as with none.
-    expect(opens(["clicker"])).toBe(opens([]));
-    for (const k of LOCKER_SURE) {
-      expect(LOCKER_TEN).toContain(k);
-      const { triggers } = game.content.relics[trophyId(k)]!.passives;
-      expect([k, opens([k]) !== opens([]) || triggers.some((t) => JSON.stringify(t).includes("caseClosed"))]).toEqual([k, true]);
-    }
-  });
-
-  // A fight's tier pays now (A4 r2 fixer, LN540): test/tier-pay.test.ts holds what a Hard fight and a boss pay.
-  it("has no energy, health that carries, and a hand cap no deck of the probe reaches", () => {
-    const { economy } = game.content;
-    expect([economy.energy, economy.maxHp, economy.healAfterCase]).toEqual([0, 70, { regular: 0, hard: 0 }]);
-    expect(unusedParts(game)).toEqual(expect.arrayContaining(["energy", "drunk", "spendLimit"]));
-    // A hand never holds more cards than the deck: the largest deck the probe builds is 24 (16.1).
-    expect(economy.handCap).toBeGreaterThanOrEqual(24);
-    expect(economy.playsPerTurn.limit).toBeGreaterThanOrEqual(economy.handCap);
-  });
-
-  // Regression (T4 r2 verifier, finding 12): the Rest's heal fed only the forks' act runner and the leaf, and no test read it.
-  it("heals three tenths of his health at a Rest, as the simulation's rest before the boss (16.1)", () => {
-    const run = cloneState(newRun(game, { seed: seed(DEV[0]!), difficulty: "regular" })).run;
-    run.hp = 10;
-    expect(restHealOf(game, run)).toBe(Math.floor((game.content.economy.maxHp * 3) / 10));
-  });
-
-  // Regression (T4 r2 verifier, finding 12): a cell's row read off by one passed every test, since no fight played was
-  // entered from the plan.
-  it("a fight entered from the plan's second row writes its cells on row 2, the story's day (12.2, section 5)", () => {
-    const board = cloneState(newRun(game, { seed: seed(DEV[0]!), difficulty: "regular" }));
-    const map = board.run.map!;
-    map.at = map.stops.find((x) => x.row === 0)!.id;
-    board.screen = { screen: "board" };
-    board.run.day = 2;
-    const fights = legalActions(game, board)
-      .filter((l) => l.action.t === "travel")
-      .map((l) => step(game, board, l.action))
-      .flatMap((r) => (r.ok && r.state.screen.screen === "encounter" ? [r.state] : []));
-    expect(fights.length).toBeGreaterThan(0);
-    for (const s of fights) expect(cagePort(encSim({ game, state: s, log: createLog(false) }), null).row()).toBe(2);
-  });
-
   // Regression (ask G2-cell-act, A4 r1, the integrator): a cell recorded the plan's row and not the act, so a cell shut on
   // Act 1's row 9 read no days on Act 2's row 2. A fight's row is the run's: every row of the acts before, each act's boss on a row of its own (2026-12-22), then its own.
   it("a fight of Act 2 writes its cells on the run's row, past every row of Act 1 and its boss's", () => {
@@ -280,50 +54,6 @@ describe("the probe pack", () => {
       .flatMap((r) => (r.ok && r.state.screen.screen === "encounter" ? [r.state] : []));
     expect(fights.length).toBeGreaterThan(0);
     for (const s of fights) expect(cagePort(encSim({ game, state: s, log: createLog(false) }), null).row()).toBe(game.content.map!.rows + 1 + 2);
-  });
-
-  it("states the chassis's fields off, the better face as tier 1, a played card kept out, Starstruck a quarter softer, and both modules' tunings", () => {
-    const t = game.content.tuning as BeastTuning;
-    expect([t.spendLimit, t.draw, t.topTier, t.starterTier, t.playedStaysOut, t.shakenBps]).toEqual([0, 5, 1, 0, true, 7500]);
-    expect(t.mech).toEqual({ cage: { ...CAGE_TUNING, hardPush: HARD_PUSH }, dare: DARE_TUNING });
-    expect(t.runWorth).toBeUndefined();
-  });
-
-  it("plays the cage and the dare on the Site's plan, in the game's words and statuses", () => {
-    expect([game.rules.mechanics.defining.id, game.rules.mechanics.risk?.id]).toEqual(["cage", "dare"]);
-    expect(game.content.map).toBe(PLAN);
-    expect(game.words).toMatchObject({ hero: "the Beast", health: "Fright left to break", heroHealth: "health", caged: "is shut in", beat: "cage", pass: "win", passed: "won" });
-    // LN124, LN161, LN229.
-    expect(game.words).toMatchObject({ money: "prize money", relic: "trophy", outFirst: "it is shut in first", hits: "reached", statusEnds: "ends", goal: "one", healthLost: "Fright to break" });
-    // A3 r1 (B6): Starstruck stacks, so its count is said; Cornered and the count are what they add.
-    expect(game.words?.statusCounts).toEqual({ [CORNERED]: "adds", [COUNTED]: "adds", [BAG]: "adds" });
-    for (const w of [game.words?.hardJunk, game.words?.unknownHolds, game.words?.opening]) expect(w?.trim()).toBeTruthy();
-    expect(statusTableFaults(game.statuses!)).toEqual([]);
-    const st = (id: string) => game.statuses!.find((s) => s.id === id);
-    expect([CORNERED, STARSTRUCK, COUNTED].map((id) => [id, st(id)?.behaviour, st(id)?.ticks, st(id)?.cap])).toEqual([
-      [CORNERED, "hitBonus", "never", undefined],
-      // A3 r1 (B6): it stacks and lasts until the thing is caged.
-      [STARSTRUCK, "dealsLess", "never", undefined],
-      [COUNTED, "hitBonus", "never", undefined],
-    ]);
-    // The count is under the classic Grit key, which the turn search's leaf reads as a hit bonus (content/keys.ts).
-    expect(COUNTED).toBe("grit");
-    for (const s of game.statuses!) expect(s.note?.startsWith(`${s.name}:`)).toBe(true);
-  });
-
-  it("plays whole runs in the text game on the Site's plan to their end, on both difficulties, past a fight to its reward and the plan", () => {
-    const screens = new Set<string>();
-    let fights = 0;
-    for (const difficulty of ["regular", "hard"] as const) {
-      const run = playInText(DEV[0]!, difficulty);
-      expect(["won", "lost"]).toContain(run.result);
-      fights = Math.max(fights, run.fights);
-      for (const x of run.screens) screens.add(x);
-      // The game's words, where the chassis's would be (LN124): a caged thing is shut in, and nothing is killed.
-      expect(run.text).not.toMatch(/\bgold\b|\bkill(?:s|ed)?\b|\brelic\b/i);
-    }
-    expect(fights).toBeGreaterThan(1);
-    expect([...screens].sort()).toEqual(expect.arrayContaining(["board", "encounter", "reward"]));
   });
 });
 

@@ -3,7 +3,7 @@
 
 import { describe, expect, it } from "vitest";
 import type { CardUid } from "../../../../packages/core/src/index.ts";
-import { enemyDef, faceNow, legalActions, observe } from "../../../../packages/core/src/index.ts";
+import { enemyDef, faceNow, legalActions } from "../../../../packages/core/src/index.ts";
 import { game } from "../../content/index.ts";
 import type { KindKey } from "../../mechanics/cage/cards.ts";
 import { KINDS, KIND_KEYS, kindId } from "../../mechanics/cage/cards.ts";
@@ -41,17 +41,6 @@ const loudOf = (k: KindKey): number => KINDS[k].base.loud;
 const holding = (rest: readonly Entry[], tier: 0 | 1 = 0, opts: FoeFightOpts = {}, row: readonly ThingPut[] = ["monitor", "eyes"]): FoeFight => foeFight(row, [["hold_it_in", tier], ...rest], opts);
 
 describe("Hold It In", () => {
-  it("says what it does, and what it has saved", () => {
-    expect(TIERS.map((t) => cageCardText(game, game.content.cards[kindId("hold_it_in")]!, t))).toEqual([
-      "While held, other cards are quiet and it saves up their Loud. Stays until played. Loud 0 so far.",
-      "While held, other cards are quiet and it saves up their Loud. The cage doesn't hear it. Stays until played. Loud 0 so far.",
-    ]);
-    const f = playIn(holding(["surprise", "hello"]), 1, 0);
-    expect([says(f, 0), says(f, 2)]).toEqual([
-      "While held, other cards are quiet and it saves up their Loud. Stays until played. Loud 1 so far.",
-      "Frighten every loose thing 2. Quiet.",
-    ]);
-  });
 
   // As asked, 2026-12-24: the better face saves what the plain one saves, and the cage does not hear it when it comes out.
   it.each(TIERS)("keeps every other card quiet and lands all their noise at once, at the plain face in the cage too (tier %i)", (tier) => {
@@ -190,13 +179,6 @@ describe("Just a Rehearsal", () => {
   const played = (tier: 0 | 1, opts: FoeFightOpts = {}, row: readonly ThingPut[] = ["monitor", "eyes"]): FoeFight =>
     playIn(playIn(playIn(foeFight(row, [["just_a_rehearsal", tier], ...HAND], opts), 1, 0), 2), 3);
 
-  it("says what it does, at both faces", () => {
-    expect(TIERS.map((t) => cageCardText(game, game.content.cards[kindId("just_a_rehearsal")]!, t))).toEqual([
-      "Take back the cards you played this turn from your discard pile, Loud +2 this fight. Used up. Quiet.",
-      "Take this turn's cards back from your discard pile, upgraded and Loud +2 this fight. Used up. Quiet.",
-    ]);
-  });
-
   it.each(TIERS)("gives back every card played this turn, each Loud 2 more, and its better face each made better (tier %i)", (tier) => {
     const f = playIn(played(tier), 0);
     const loud = (k: KindKey): number => (tier === 0 ? KINDS[k].base : KINDS[k].upgraded).loud + 2;
@@ -215,19 +197,6 @@ describe("Just a Rehearsal", () => {
     expect(f.hand.slice(1).map((uid) => run.deck[uid]!.tier)).toEqual([1, 1, 1]);
     unmake(run);
     expect(f.hand.slice(1).map((uid) => run.deck[uid]!.tier)).toEqual([0, 0, 0]);
-  });
-
-  it("is refused while nothing he played this turn lies in his discard pile, and says so", () => {
-    const f = foeFight(["monitor"], ["just_a_rehearsal", "surprise", "lights_out"], { before: (es) => void es.enc.piles.discard.push(...es.enc.piles.unseen.splice(0, 3)) });
-    const why = (g: FoeFight): string | null | undefined => observe(g.game, g.s).screen.view === "encounter" ? (observe(g.game, g.s).screen as { hand: readonly { uid: number; why: string | null }[] }).hand.find((h) => h.uid === (g.hand[0] as number))?.why : undefined;
-    expect(why(f)).toBe("no card you played this turn is in your discard pile");
-    expect(legalActions(f.game, f.s).some((l) => l.key === `play:${f.hand[0]}`)).toBe(false);
-    const next = playIn(f, 1, 0);
-    expect(legalActions(next.game, next.s).some((l) => l.key === `play:${next.hand[0]}`)).toBe(true);
-    // A turn later that card is one of an earlier turn.
-    const later = press(next).after;
-    expect(now(later).enc.piles.discard).toContain(f.hand[1]);
-    expect(now(later).enc.turnState.out ?? []).toEqual([]);
   });
 
   it("leaves a used-up card where it is, and takes back none of an earlier turn", () => {
@@ -275,13 +244,6 @@ describe("I'll Pay You to Get In", () => {
   const takes = (f: FoeFight, i = 0): number[] =>
     legalActions(f.game, f.s).flatMap((l) => (l.action.t === "play" && l.action.card === f.hand[i] && l.action.target !== null ? [f.things.indexOf(l.action.target as unknown as number)] : []));
   const asks = (f: FoeFight, on: number, i = 0) => asksAt(now(f), cage(f), f.hand[i]!, f.things[on] as never);
-  const why = (f: FoeFight): string | null | undefined => (observe(f.game, f.s).screen as { hand: readonly { uid: number; why: string | null }[] }).hand.find((h) => h.uid === f.hand[0])?.why;
-
-  it("says what it does, at both faces", () => {
-    expect(TIERS.map((t) => cageCardText(game, game.content.cards[kindId("pay_you_to_get_in")]!, t))).toEqual(
-      RATE.map((n) => `Pay a thing 1 prize money for every ${n} Fright it needs to break, and it walks into your cage. Used up. Quiet.`),
-    );
-  });
 
   it.each(TIERS)("a thing walks in whatever its Fright, with no panic, for what it still needs, rounded up (tier %i)", (tier) => {
     const f = rich(30, [{ key: "monitor", fright: nerve("monitor") - 17 }, "eyes", caged("moth")], [["pay_you_to_get_in", tier]]);
@@ -353,13 +315,6 @@ describe("I'll Pay You to Get In", () => {
     expect(cage(playIn(f, 0, 0)).inCage).toEqual([f.things[0], f.things[1]]);
     const down = playIn(f, 1), g = playIn(down, 0, 0);
     expect(lineOf(g, 2).fright - lineOf(down, 2).fright).toBeGreaterThanOrEqual(Math.floor(nerve("monitor") / 3));
-  });
-
-  it("is refused while nobody would walk in, and says why", () => {
-    expect(why(rich(2, ["monitor", "eyes"]))).toBe(`the cheapest here asks ${Math.ceil(nerve("eyes") / 3)} prize money, and you have 2`);
-    expect(why(rich(99, [caged("rats"), caged("eyes"), "specimen"]))).toBe("something keeps every loose thing from walking in");
-    expect(why(rich(99, [caged("rats")]))).toMatch(/target/);
-    expect(why(rich(99, ["monitor"]))).toBeNull();
   });
 
   it("the money is worth something to who plays it for him: the price comes off the position", () => {

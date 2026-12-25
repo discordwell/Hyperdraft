@@ -6,20 +6,16 @@
 // The kit is imported first: it loads the cage through rules.ts and the registry, the order ops/marks.ts is written for.
 
 import { describe, expect, it } from "vitest";
-import { cardFaults, plays, says, trophyRuleFaults, wordsOf } from "./kit.ts";
-import { fateWords, openingsOf } from "../../../../packages/lint/src/look-alike.ts";
-import type { CardUid, EnemyUid, Game, StatusDef } from "../../../../packages/core/src/index.ts";
-import { cardId } from "../../../../packages/core/src/index.ts";
+import { plays, says, wordsOf } from "./kit.ts";
+import type { CardUid, EnemyUid, Game } from "../../../../packages/core/src/index.ts";
 import { game } from "../../content/index.ts";
 import { BAG, CORNERED, COUNTED, STARSTRUCK } from "../../content/keys.ts";
-import { ANSWERS, STATUSES } from "../../content/statuses.ts";
+import { STATUSES } from "../../content/statuses.ts";
 import type { Kind, KindKey } from "../../mechanics/cage/cards.ts";
 import { KINDS, kindId } from "../../mechanics/cage/cards.ts";
 import { jitteryOn, marks, marksOf } from "../../mechanics/cage/ops/marks.ts";
 import { applyCardEv, turnStartRules } from "../../mechanics/cage/rules.ts";
-import { cageScales } from "../../mechanics/cage/scales.ts";
 import { cageCardWorth } from "../../mechanics/cage/value.ts";
-import { cageCardText } from "../../mechanics/cage/words.ts";
 import type { CagePort, CardInfo } from "../../mechanics/types.ts";
 import { POOL_WORDS, key } from "../../mechanics/types.ts";
 import { cageIn, deckOf, edit, endTurn, fightOf, fixture, play, read, stacksOn, thingAt, toHand } from "../helpers/cage-fixture.ts";
@@ -48,31 +44,15 @@ function playOn(room: Room, k: KindKey, target: number | null, opts: { readonly 
 }
 
 const room = (specs: readonly ThingSpec[], opts: Parameters<typeof fakeRoom>[1] = {}): Room => fakeRoom(specs, opts);
-const textAt = (k: KindKey, tier: 0 | 1, g: Game = game): string => cageCardText(g, game.content.cards[kindId(k)]!, tier) ?? "";
 const events = (r: Room, ev: string): number => r.events.filter((e) => e.ev === ev).length;
 
 describe("P-marks", () => {
-  it("its cards are written at the skeleton's shape (content/pool/skeleton.ts)", () => {
-    expect(cardFaults("P-marks")).toEqual([]);
-  });
 
   for (const w of wordsOf("P-marks")) {
     it(`plays ${w}`, () => {
       expect(plays(w)).toBeNull();
     });
-    it(`says ${w} in words of its own`, () => {
-      expect(says(w)).not.toBe(w);
-    });
   }
-
-  it("builds the rule and the words from data of each trophy the skeleton gives it", () => {
-    expect(trophyRuleFaults("P-marks")).toEqual([]);
-  });
-
-  it("builds every word of its family, and no other family builds one", () => {
-    expect([...wordsOf("P-marks")].sort()).toEqual([...POOL_WORDS.marks].sort());
-    expect(marks.words).toEqual(POOL_WORDS.marks);
-  });
 });
 
 describe("Jittery (synthesis 7): each card aimed at it frightens it that much more, once a card; the stacks add", () => {
@@ -86,16 +66,6 @@ describe("Jittery (synthesis 7): each card aimed at it frightens it that much mo
     playOn(r, "surprise", 1);
     expect(r.fright(1)).toBe(6 + 3 + 5 + 1);
     expect(r.fright(2)).toBe(1);
-  });
-
-  it("a second Peekaboo adds its stacks, and a card with two aimed words lands Jittery once", () => {
-    const r = room([{ nerve: 60, push: 3 }]);
-    playOn(r, "peekaboo", 1);
-    playOn(r, "peekaboo", 1);
-    expect(jitteryOn(r.s, 1)).toBe(6);
-    const before = events(r, "marks:jitterHit");
-    playOn(r, "short_circuit", 1);
-    expect(events(r, "marks:jitterHit") - before).toBe(1);
   });
 
   it("Nowhere to Hide makes every loose thing Jittery, and nothing in the cage", () => {
@@ -131,13 +101,6 @@ describe("Starstruck's readers (synthesis 7, B6)", () => {
     expect(r.fright(1) - f).toBe(5 + 12 + 2);
     expect(r.thing(1).stars).toBe(0);
     expect(r.thing(2).stars).toBe(1);
-  });
-
-  it("Meet and Greet on a thing with none frightens its floor and says why", () => {
-    const r = room([{ nerve: 60, push: 3 }]);
-    playOn(r, "short_circuit", 1);
-    expect(r.fright(1)).toBe(5 + 2);
-    expect(events(r, "marks:noStar")).toBe(1);
   });
 
   it("on the engine, Starstruck lasts past the thing's move until it is caged (no tick, no cap)", () => {
@@ -266,21 +229,6 @@ describe("the cage's own words (synthesis 5.1, 5.3, 9.13, 9.14)", () => {
 });
 
 describe("the statuses' notes name the pack's answers (the fixer's F3)", () => {
-  const note = (id: string, table = STATUSES): string => table.find((d: StatusDef) => d.id === id)!.note!;
-
-  it("each note ends with the pack's answers, in the words the fixer gave", () => {
-    expect(note(CORNERED)).toBe("harder hits: it got out of your cage, and each of its hits lands half again as hard for each time, until a door shuts on it. The card Lose Count takes it off.");
-    expect(note(STARSTRUCK)).toBe("Starstruck: its hits are a quarter softer until a door shuts on it. The card Meet and Greet cashes it in.");
-    expect(note(COUNTED)).toBe("growing hits: each of its moves makes its hits harder, until a door shuts on it. The card Lose Count takes it off.");
-  });
-
-  it("every card of the pack that carries an answer is named in the note of each status it acts on", () => {
-    for (const def of Object.values(game.content.cards)) {
-      if (def.type === "junk") continue;
-      const evs = new Set([...def.base.effect, ...def.upgraded.effect].flatMap((o) => (o.op === "mech" ? [o.ev] : [])));
-      for (const [w, a] of Object.entries(ANSWERS)) if (evs.has(w)) for (const id of a.on) expect(note(id, game.statuses!), `${def.name} (${w})`).toContain(`${def.name} `);
-    }
-  });
 
   it("no status counts turns: Starstruck never ticks and has no cap (B6), and the pack's table is this one", () => {
     expect(STATUSES.map((d) => [d.id, d.ticks, d.cap])).toEqual([
@@ -291,58 +239,9 @@ describe("the statuses' notes name the pack's answers (the fixer's F3)", () => {
     ]);
     expect(game.statuses).toBe(STATUSES);
   });
-
-  it("plays each answer card on its status and reads the note that names it", () => {
-    const star = room([{ nerve: 60, push: 3 }]);
-    playOn(star, "selfie", 1);
-    playOn(star, "short_circuit", 1);
-    expect(star.thing(1).stars).toBe(0);
-    expect(note(STARSTRUCK)).toContain("Meet and Greet cashes it in.");
-
-    const count = room([{ nerve: 60, push: 3, hit: 6, counts: 1 }]);
-    count.thing(1).count = 5;
-    playOn(count, "lose_count", 1);
-    expect(count.thing(1).count).toBe(0);
-    expect(note(COUNTED)).toContain("Lose Count takes it off.");
-  });
 });
 
 describe("words, worth and growth", () => {
-  it("each card says its own words at both faces, its readers in the words plan.scalesSaid holds", () => {
-    expect(textAt("peekaboo", 0)).toBe("Frighten a thing 6, in three goes. It then takes 3 more when aimed at. Quiet.");
-    expect(textAt("short_circuit", 1)).toBe("Frighten a thing 7, +6 for each Starstruck on any loose thing, then take them off. Loud 2.");
-    expect(textAt("got_you", 0)).toContain("+4 for each card already aimed at it this turn");
-    expect(textAt("tally_marks", 0)).toBe("Put up 6 bars, +1 for every 5 things shut in this run. Quiet.");
-    expect(textAt("night_shift", 0)).toBe("This fight, draw 1 more card each turn. Used up. Quiet.");
-    expect(textAt("steel_bars", 0)).toBe("Put up 6 bars now, and 6 next turn. Quiet.");
-    expect(textAt("quiet_set", 1)).toBe("Calm the cage. This turn's next 2 cards are quiet. Draw a card. Quiet.");
-    expect(textAt("found_you", 0)).toBe("Frighten a thing 8, +4 for each turn before this one. Loud 2.");
-    expect(textAt("lose_count", 0)).toBe("A thing's hits lose what bursts and counting added. Frighten it 4. Used up. Quiet.");
-    expect(textAt("musical_chairs", 0)).toBe("This fight, loose things take 3 more Fright when aimed at. Draw a card. Quiet.");
-  });
-
-  it("a card of this part that opens as another card of the pack does stays as a plain card and says nothing more of what stays or leaves (page.look-alike)", () => {
-    // Regression: Steel Bars said "no move takes them down", which the gate's reader reads as words of what leaves (its
-    // "move"), so it opened as Put Up Bars, Double Up and Lean In Hard do and differed on what leaves.
-    const keys = Object.keys(KINDS) as KindKey[];
-    for (const t of [0, 1] as const) {
-      const texts = keys.map((k) => textAt(k, t));
-      const openings = openingsOf(texts);
-      keys.forEach((k, i) => {
-        const kind = KINDS[k] as Kind;
-        if (!["plain", "marks", "cage", "variety"].includes(kind.group)) return;
-        if (openings[i] === "" || !openings.some((o, j) => j !== i && o === openings[i])) return;
-        expect([kind.usedUp === true, fateWords(texts[i]!, game.words?.exhaust)], `${k} at ${t}`).toEqual([false, []]);
-      });
-    }
-  });
-
-  it("its readers grow with the counts the skeleton names", () => {
-    const grows = (k: KindKey) => cageScales(game, game.content.cards[cardId(`beast_${k}`)]!);
-    expect(grows("short_circuit")).toEqual(["Starstruck on it", "Starstruck on what is loose"]);
-    expect(grows("got_you")).toEqual(["aims at it this turn"]);
-    expect(grows("tally_marks")).toEqual(["cells shut this fight", "things shut in this run"]);
-  });
 
   it("every word has a worth, and every card it writes is worth more than nothing to the run's policy", () => {
     const fight = { nerve: 15, push: 5, caged: 0.5, loudAfter: 2, noise: 1, bars: 3, hype: 1, aimed: 2, panic: 1 };

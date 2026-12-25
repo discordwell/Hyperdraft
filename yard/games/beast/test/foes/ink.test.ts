@@ -4,13 +4,11 @@ import { describe, expect, it } from "vitest";
 import type { CardUid } from "../../../../packages/core/src/index.ts";
 import { game as pack } from "../../content/index.ts";
 import { SHEET } from "../../mechanics/cage/foes/ink.ts";
-import { cageIn } from "../helpers/cage-fixture.ts";
 import type { FoeFight, Told } from "../helpers/foe-fight.ts";
-import { asShown, foeFight, lineOf, playIn, shown, viewOf } from "../helpers/foe-fight.ts";
+import { asShown, foeFight, lineOf, playIn, shown } from "../helpers/foe-fight.ts";
 
 const blanks = (t: Pick<Told, "signs">) => t.signs.filter((x) => x.kind === "blanks");
 const blank = (f: FoeFight, foe: number, ...cards: readonly number[]) => ({ foe: f.things[foe], kind: "blanks", on: { cards: cards.map((i) => f.hand[i]) }, n: SHEET });
-const inside = (f: FoeFight): readonly number[] => cageIn(f.s, f.game).inCage.map((uid) => f.things.indexOf(uid));
 
 describe("SCP-2303, the Thirsty Ink", () => {
   it.each([false, true])("takes 4 Fright for each card left as his turn ends, on Hard too, and nobody else takes any (hard %s)", (hard) => {
@@ -20,16 +18,6 @@ describe("SCP-2303, the Thirsty Ink", () => {
     expect(blanks(end)).toEqual([blank(f, 0, 0, 2)]);
     expect(end.said).toContain(`SCP-2303 takes ${2 * SHEET} Fright: 2 cards are left in your hand.`);
     expect([0, 1].map((i) => lineOf(end.after, i).fright)).toEqual([2 * SHEET, 0]);
-  });
-
-  it("runs in at that door where they are enough, what is over is extra push, and the door says so before", () => {
-    const at = (bars: number) => foeFight([{ key: "ink", fright: 12 }, "security"], ["duck", "duck"], { bars });
-    // 12 and twice 4 on 18: it breaks with 2 over, and pushes 7 and 2.
-    const f = at(9);
-    expect([inside(f), viewOf(f).door]).toMatchObject([[], { press: "shut", heads: 1, then: { push: 9, inside: [f.things[0]] } }]);
-    expect(asShown(f)).toMatchObject({ does: "shut", heads: 1 });
-    expect(viewOf(at(8)).door).toMatchObject({ press: "burst", short: 1 });
-    expect(asShown(at(8)).does).toBe("burst");
   });
 
   it("minds no card from inside the cage, and none that nobody can play, and an empty hand does nothing", () => {

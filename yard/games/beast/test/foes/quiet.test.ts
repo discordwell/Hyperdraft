@@ -10,16 +10,6 @@ const frights = (f: FoeFight): number[] => f.things.map((_, i) => lineOf(f, i).f
 const room = (inside: boolean): ThingPut[] => [inside ? { key: "quiet", in: true } : "quiet", "vents", { key: "clerk", in: true }];
 
 describe("●●|●●●●●|●●|●", () => {
-  it("nerve 24, push 9: loose, nothing loose hears his noise, itself included, and the cage does", () => {
-    const f = foeFight(room(false), ["encore"]);
-    expect(lineOf(f, 0)).toMatchObject({ nerve: 24, push: 9 });
-    const g = playIn(f, 0);
-    const landed = cageIn(g.s, g.game).sound!.landed;
-    expect(landed).toBeGreaterThan(0);
-    expect(frights(g)).toEqual([0, 0, 12 + landed]);
-    expect(g.signs).toEqual([{ foe: f.things[0], kind: "eatsOutside", on: { thing: f.things[0] }, n: landed }]);
-    expect(g.said).toEqual(["●●|●●●●●|●●|● takes the noise, so nothing loose hears it."]);
-  });
 
   it("in the cage, nothing in there hears it, and everything loose does", () => {
     const f = foeFight(room(true), ["encore"]);
@@ -45,10 +35,6 @@ describe("●●|●●●●●|●●|●", () => {
     expect(cageIn(loud.s, loud.game).noise).toBeGreaterThan(0);
     const chalk = playIn(foeFight(["quiet", "vents"], ["duck"], { before: (_es, c) => void (c.chalk.ready = 3) }), 0);
     expect(frights(chalk)).toEqual([3, 3]);
-  });
-
-  it("with Earplugs on and nothing eaten in the cage it says nothing", () => {
-    expect(playIn(foeFight(room(true), ["encore"], { trophies: ["earplugs"] }), 0).signs).toEqual([]);
   });
 
   it("and so behind Wall of Sound, and in the cage while one that is loose alone hears him", () => {

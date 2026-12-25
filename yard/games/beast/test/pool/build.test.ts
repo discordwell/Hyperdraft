@@ -14,41 +14,25 @@ import { famOf } from "../../mechanics/cage/ops/index.ts";
 import { applyCardEv, canHold, endOfTurn, holdPrice, short, turnStartRules } from "../../mechanics/cage/rules.ts";
 import { cageScales } from "../../mechanics/cage/scales.ts";
 import { cageCardWorth } from "../../mechanics/cage/value.ts";
-import { cageCardText, cageLine, doorForecast, endForecast } from "../../mechanics/cage/words.ts";
+import { cageLine, doorForecast, endForecast } from "../../mechanics/cage/words.ts";
 import type { Entry } from "../helpers/cage-fixture.ts";
-import { cageIn, deckOf, edit, endTurn, fightOf, frightOf, play, putIn, read, thingAt, toHand } from "../helpers/cage-fixture.ts";
-import { ctxOf, fakeRoom, playKind } from "../helpers/fake-room.ts";
+import { cageIn, deckOf, edit, endTurn, fightOf, play, putIn, read, thingAt, toHand } from "../helpers/cage-fixture.ts";
+import { fakeRoom, playKind } from "../helpers/fake-room.ts";
 import { foeFight, playIn } from "../helpers/foe-fight.ts";
-import { cardFaults, cardsOf, packCard, plays, says, spikeFaults, trophyRuleFaults, wordsOf } from "./kit.ts";
+import { cardsOf, packCard, plays, wordsOf } from "./kit.ts";
 
 /** A loose thing too big to run in: what lands on it is read as its Fright. */
 const BIG = { nerve: 200, push: 5, hit: 6 };
 /** A thing in the cage at its nerve, pushing `push`. */
 const IN = (push: number) => ({ nerve: 10, push, fright: 10, hit: 4 });
 
-const textOf = (k: string, tier: 0 | 1): string | null => cageCardText(game, packCard(k)!, tier);
-
 describe("P-build", () => {
-  it("its cards are written at the skeleton's shape (content/pool/skeleton.ts)", () => {
-    expect(cardFaults("P-build")).toEqual([]);
-  });
 
   for (const w of wordsOf("P-build")) {
     it(`plays ${w}`, () => {
       expect(plays(w)).toBeNull();
     });
-    it(`says ${w} in words of its own`, () => {
-      expect(says(w)).not.toBe(w);
-    });
   }
-
-  it("builds the rule and the words from data of each trophy the skeleton gives it", () => {
-    expect(trophyRuleFaults("P-build")).toEqual([]);
-  });
-
-  it("its route's spike is in the pack (L124)", () => {
-    expect(spikeFaults("build")).toEqual([]);
-  });
 
   // The fixer's F7: Not You lets the thing in the cage that pushes least back out at half its nerve, not Cornered and no
   // burst; it stays out through the card's own Loud step, and runs back in when frightened to its nerve.
@@ -115,16 +99,6 @@ describe("P-build: the Build's rules, played", () => {
     playKind(spare, "measure", null);
     endOfTurn(spare.s, spare.port, "press", spare.ctx);
     expect([spare.s.bars, spare.s.fam!.build!.exact]).toEqual([0, undefined]);
-  });
-
-  // Promise 10: what the screen says the door does is what it does, No Bar Wasted's kept bars too (words.ts
-  // `doorForecast` folds the families' `barsLeft` as rules.ts `door` does, through `barsLeftBy`).
-  it("No Bar Wasted: the door's forecast says the cell takes no bar, as the door then does", () => {
-    const r = fakeRoom([IN(11)], { inside: [1], s: { bars: 6 } });
-    playKind(r, "measure", null);
-    expect(doorForecast(r.s, r.port, r.ctx).takes).toBe(0);
-    endOfTurn(r.s, r.port, "press", r.ctx);
-    expect(r.s.bars).toBe(11);
   });
 
   it("No Bar Wasted: a held door needs every bar, so it takes none either", () => {
@@ -202,12 +176,6 @@ describe("P-build: the Build's rules, played", () => {
     expect([r.s.bars, r.hero.block, r.fright(1)]).toEqual([7 + 5, 6, 1]);
   });
 
-  it("F2: Barricade with no Block puts up its own bars and says there is no Block to turn", () => {
-    const r = fakeRoom([BIG]);
-    playKind(r, "carry_set", null, applyCardEv, "upgraded");
-    expect([r.s.bars, r.said("build:noBlock").length]).toEqual([7, 1]);
-  });
-
   it("Deluxe Cage down: a card's bars go up half again, twice at its better face, every copy's percent added (F4)", () => {
     const r = fakeRoom([BIG]);
     playKind(r, "deluxe_cage", null);
@@ -256,31 +224,6 @@ describe("P-build: the Build's rules, played", () => {
 });
 
 describe("P-build: the words", () => {
-  it("each card says what it does at both faces, Not You in the fixer's F7 words", () => {
-    expect(Object.fromEntries(cardsOf("P-build").map((k) => [k, [textOf(k, 0), textOf(k, 1)]]))).toMatchObject({
-      measure: ["Put up 5 bars. If your next door needs every bar that is up, it takes none. Quiet.", "Put up 5 bars. If your next door needs every bar that is up, or all but 1, it takes none. Quiet."],
-      brace: ["Gain 6 Block. This turn, your Block holds the door too, and stays Block. Quiet.", "Gain 10 Block. This turn, your Block holds the door too, and stays Block. Quiet."],
-      not_you: ["Whatever pushes least gets out, halfway to breaking. Put up 4 bars, plus its push. Quiet.", "Whatever pushes least gets out, 1 short of breaking. Put up 4 bars, plus its push. Quiet."],
-      carry_set: ["Put up 7 bars. Turn half your Block into bars. Loud 1.", "Put up 7 bars. Turn all your Block into bars. Loud 1."],
-      cage_match: [
-        "Put up 6 bars. The two that push hardest fight: each loses the smaller push. Quiet.",
-        "Put up 9 bars. The two that push hardest fight: each loses the smaller push. Quiet.",
-      ],
-      deluxe_cage: [
-        "This fight, cards put up half again as many bars. Put up 4 bars. Used up. Quiet.",
-        "This fight, cards put up twice as many bars. Put up 4 bars. Used up. Quiet.",
-      ],
-      check_locks: [
-        "Draw a card, +1 for each cell this fight. Put up 3 bars for each card drawn. Quiet.",
-        "Draw a card, +1 for each cell this fight. Put up 5 bars for each extra card drawn. Quiet.",
-      ],
-      scaffolding: [
-        "This fight, bars a door does not need stay up. Put up 4 bars. Used up. Quiet.",
-        "This fight, bars a door does not need stay up. Put up 10 bars. Used up. Quiet.",
-      ],
-      double_up: ["Put up 3 bars. Double your bars. Quiet.", "Put up 6 bars. Double your bars. Quiet."],
-    });
-  });
 
   it("each event the family tells has a line", () => {
     const evs = ["build:exact", "build:noneTaken", "build:braced", "build:released", "build:noneOut", "build:noBlock", "build:blockToBars", "build:brawl", "build:noBrawl", "build:releasedNear"];

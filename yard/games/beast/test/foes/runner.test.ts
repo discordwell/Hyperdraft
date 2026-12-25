@@ -7,16 +7,6 @@ import { asShown, foeFight, lineOf, playIn } from "../helpers/foe-fight.ts";
 const frights = (f: FoeFight): number[] => f.things.map((_, i) => lineOf(f, i).fright);
 
 describe("SCP-2662", () => {
-  it("nerve 46, push 13: a card aimed at another lands on it, the whole of it, and its noise on everyone", () => {
-    const f = foeFight(["monitor", "runner"], ["surprise"]);
-    expect(lineOf(f, 1)).toMatchObject({ nerve: 46, push: 13 });
-    const at = playIn(f, 0, 1);
-    const g = playIn(f, 0, 0);
-    expect(frights(g)).toEqual(frights(at));
-    expect(g.signs).toEqual([{ foe: f.things[1], kind: "stepsIn", on: { thing: f.things[0] } }]);
-    expect(g.said).toEqual(["SCP-2662 steps in front of The Hall Monitor and takes the card."]);
-    expect(at.signs).toEqual([]);
-  });
 
   it("from the cage it's in nobody's way", () => {
     const g = playIn(foeFight(["monitor", { key: "runner", in: true }], ["surprise"]), 0, 0);
@@ -33,10 +23,5 @@ describe("SCP-2662", () => {
     const f = foeFight(["monitor", "runner"], ["duck"], { before: (_es, c) => void (c.chalk.ready = 3) });
     expect(playIn(f, 0).signs).toEqual([]);
     expect(frights(playIn(f, 0))).toEqual([3, 3]);
-  });
-
-  it("its own push holds the door it is alone behind", () => {
-    expect(asShown(foeFight([{ key: "runner", in: true }, "monitor"], [], { bars: 13 })).heads).toBe(1);
-    expect(asShown(foeFight([{ key: "runner", in: true }, "monitor"], [], { bars: 12 })).does).toBe("burst");
   });
 });

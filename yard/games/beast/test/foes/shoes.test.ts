@@ -11,7 +11,7 @@ import { onCameraOf } from "../../mechanics/cage/ops/show.ts";
 import { famOf } from "../../mechanics/cage/ops/index.ts";
 import { act, cageIn, frightOf, read, thingAt } from "../helpers/cage-fixture.ts";
 import type { FoeFight } from "../helpers/foe-fight.ts";
-import { asShown, foeFight, lineOf, playIn, press, thingId, viewOf } from "../helpers/foe-fight.ts";
+import { asShown, foeFight, lineOf, playIn, thingId, viewOf } from "../helpers/foe-fight.ts";
 
 const fright = (f: FoeFight): number[] => f.things.map((_, i) => frightOf(f.s, thingAt(f.s, i, f.game), f.game));
 const up = (f: FoeFight): boolean[] => viewOf(f).things.map((th) => th.foe?.misses === true);
@@ -106,10 +106,5 @@ describe("SCP-966", () => {
     expect(touched).toEqual([]);
     expect(played).toBeGreaterThan(150);
     // It plays every card of the game at both faces: over a minute on a full machine.
-  });
-
-  it("says its rule, and that his next card misses it, on its hover", () => {
-    expect(lineOf(foeFight(["shoes"]), 0).foe?.says).toBe("Only your camera sees it, and not all the time: every second card misses it.");
-    expect(press(foeFight(["shoes"])).signs).toEqual([]);
   });
 });

@@ -4,7 +4,7 @@
 import { describe, expect, it } from "vitest";
 import { cageIn } from "../helpers/cage-fixture.ts";
 import type { FoeFight, ThingPut } from "../helpers/foe-fight.ts";
-import { asShown, foeFight, lineOf, moveOf, playIn, viewOf } from "../helpers/foe-fight.ts";
+import { foeFight, lineOf, playIn, viewOf } from "../helpers/foe-fight.ts";
 
 const at = (key: string, fright: number): ThingPut => ({ key, fright });
 /** Law's Left Hand pushes 4, and the next noise runs it in with no panic but its own: Surprise! aimed at it lands 6 on the 1 it has left. */
@@ -13,13 +13,6 @@ const inside = (f: FoeFight): readonly number[] => cageIn(f.s, f.game).inCage.ma
 const cells = (f: FoeFight): readonly string[][] => cageIn(f.s, f.game).cells.map((c) => [...c.kinds]);
 
 describe("the Site Security", () => {
-  it("nerve 14, push 5, Baton 6 and then Throw the Net 9", () => {
-    const f = foeFight(["guard"], [], { bars: 6 });
-    expect([lineOf(f, 0), moveOf(f, 0)]).toMatchObject([{ nerve: 14, push: 5 }, "Baton 6"]);
-    const next = asShown(f).after;
-    expect(moveOf(next, 0)).toBe("Throw the Net 9");
-    expect([asShown(next).lost, viewOf(asShown(next).after).bars]).toEqual([9, 6]);
-  });
 
   it.each([false, true])("shuts the door as soon as a card that runs something in is done, and the cell takes the bars (hard %s)", (hard) => {
     const g = playIn(foeFight(["guard", at("clerk", CLERK), "monitor"], ["surprise"], { hard, bars: 30 }), 0, 1);

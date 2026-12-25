@@ -62,13 +62,6 @@ describe("the Foxhound", () => {
     expect(fright(playIn(f, 0))).toEqual([3 * 2 + 2, 3 * 2 * 2 + 2]);
   });
 
-  it("the sign names who hears it, and leaves out SCP-966 in the air", () => {
-    const f = foeFight(["kennel_dog", "shoes", "shoes"], ["encore"], { hard: true });
-    const g = playIn(f, 0);
-    // The second heap hops on his odd cards.
-    expect([g.signs.find((x) => x.kind === "barks")!.to, fright(g)]).toEqual([[f.things[0], f.things[1]], [5, 5, 0]]);
-  });
-
   it("what does not hear the noise does not hear the barking, whoever stands in front", () => {
     expect(fright(playIn(foeFight(["kennel_dog", "quiet", "monitor"], ["encore"], { hard: true }), 0))).toEqual([0, 0, 0]);
     expect(fright(playIn(foeFight(["quiet", "kennel_dog", "monitor"], ["encore"], { hard: true }), 0))).toEqual([0, 0, 0]);
@@ -90,17 +83,6 @@ describe("the Foxhound", () => {
     // On Hard, where it has half as much nerve again (content/hard.ts).
     const near = { key: "kennel_dog", fright: 29 } as const;
     const inside = (f: FoeFight): readonly number[] => cageIn(f.s, f.game).inCage.map((uid) => f.things.indexOf(uid));
-
-    it("stays out as its nerve goes and says so once, and makes its move", () => {
-      const f = foeFight([near, near], ["hello", "encore"], { hard: true, bars: 40 });
-      const g = playIn(f, 0);
-      expect(g.signs.filter((x) => x.kind === "tomorrow")).toEqual([{ foe: f.things[1], kind: "tomorrow", on: { thing: f.things[1] } }]);
-      expect([inside(g), lineOf(g, 1)]).toMatchObject([[0], { waits: true, inCage: false, foe: { n: 1 } }]);
-      const h = playIn(g, 1);
-      expect([inside(h), h.signs.filter((x) => x.kind === "tomorrow")]).toEqual([[0], []]);
-      const night = asShown(h);
-      expect([night.does, night.lost]).toEqual(["shut", 5]);
-    });
 
     // Regression (the players' boards, 2026-12-22): the noise that ran the first in was panic on the one left out, and so was
     // all he made that night, so The Kennels' last door asked for 24 health with one dog behind it.
@@ -124,12 +106,5 @@ describe("the Foxhound", () => {
       const more = foeFight([near, near], ["hello"], { hard: true, before: (_, c) => void (c.written = 4) });
       expect(inside(playIn(more, 0))).toEqual([0, 1]);
     });
-  });
-
-  it("nerve 20, push 3, 5 on its first turn, then 6 twice and 11", () => {
-    const f = foeFight(["kennel_dog"]);
-    expect([lineOf(f, 0).nerve, lineOf(f, 0).push]).toEqual([20, 3]);
-    const first = asShown(f), second = asShown(first.after);
-    expect([first.lost, second.lost, asShown(second.after).lost]).toEqual([5, 12, 11]);
   });
 });

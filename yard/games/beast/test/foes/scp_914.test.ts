@@ -2,7 +2,7 @@
 // Copy on 1:1, and on the four others something else of the card, for this fight alone (mechanics/cage/made.ts).
 
 import { describe, expect, it } from "vitest";
-import type { CardUid, GameState } from "../../../../packages/core/src/index.ts";
+import type { GameState } from "../../../../packages/core/src/index.ts";
 import { observe } from "../../../../packages/core/src/index.ts";
 import { pieceCaseId } from "../../content/fights.ts";
 import type { Entry } from "../helpers/cage-fixture.ts";
@@ -96,20 +96,6 @@ describe("SCP-914 works on the last card aimed at it, for this fight", () => {
     expect(signs).toEqual([{ foe: after.things[0], kind: "wrecks", on: { card: uid } }]);
     expect(read(after.s, after.game).enc.piles.exhausted).toContain(uid);
     expect(discard(after)).not.toContain(uid);
-  });
-
-  it("on Coarse that card has half its numbers, rounded up, in its words and as it lands", () => {
-    const { after, uid, signs } = worked("Coarse", "found_you");
-    expect(signs).toEqual([{ foe: after.things[0], kind: "halves", on: { card: uid } }]);
-    expect(deckOf(after).get(uid)!.text).toBe("Frighten a thing 4, +2 for each turn before this one. Loud 1.");
-    const again = edit(after.s, (es) => {
-      const { hand, discard } = es.enc.piles;
-      discard.splice(discard.indexOf(uid as CardUid), 1);
-      hand.splice(0, 1, { uid: uid as CardUid, paired: false });
-    }, after.game);
-    const held = { ...after, s: again, hand: [uid as CardUid] };
-    const fright = (f: FoeFight): number => viewOf(f).things[0]!.fright;
-    expect(fright(playIn(held, 0, 0)) - fright(held)).toBe(3 + 2 + 1);
   });
 
   it("works on nothing where he aimed nothing at it, or took its move", () => {

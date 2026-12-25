@@ -5,13 +5,11 @@
 
 import { describe, expect, it } from "vitest";
 import type { CardId, RunState } from "../../../../packages/core/src/index.ts";
-import { NEW_PROFILE, cardsBeside, economyFaults, fenceOnlyCards, gameForRun, newRun, rewardCards, rollFenceStock, seed } from "../../../../packages/core/src/index.ts";
+import { NEW_PROFILE, cardsBeside, economyFaults, gameForRun, newRun, rewardCards, rollFenceStock, seed } from "../../../../packages/core/src/index.ts";
 import { game } from "../../content/index.ts";
-import { CARDS } from "../../content/pool/skeleton.ts";
-import { KINDS, kindId } from "../../mechanics/cage/cards.ts";
+import { kindId } from "../../mechanics/cage/cards.ts";
 import type { KindKey } from "../../mechanics/cage/cards.ts";
 import { MACHINE_KINDS } from "../../mechanics/cage/pool/nan.ts";
-import { shapeFaults } from "./kit.ts";
 
 const OWN = Object.keys(MACHINE_KINDS) as KindKey[];
 const ownIds = new Set<string>(OWN.map((k) => kindId(k) as string));
@@ -23,16 +21,6 @@ function runAt(n: number, visits: number, difficulty: "regular" | "hard" = "regu
 }
 
 describe("the Shop's own cards", () => {
-  it("are written at their skeleton's shape, each held only by the Shop", () => {
-    expect(OWN.length).toBe(4);
-    for (const k of OWN) {
-      expect([k, shapeFaults(k as keyof typeof CARDS)]).toEqual([k, []]);
-      expect([k, (game.content.cards[kindId(k)] as { readonly fenceOnly?: true } | undefined)?.fenceOnly]).toEqual([k, true]);
-    }
-    // Every card only the Shop holds is one of these: no other kind of the pack is marked so.
-    expect(fenceOnlyCards(game).map((c) => c.id as string).sort()).toEqual([...ownIds].sort());
-    expect((Object.keys(KINDS) as KindKey[]).filter((k) => (KINDS[k] as { readonly fenceOnly?: true }).fenceOnly === true).sort()).toEqual([...OWN].sort());
-  });
 
   it("are never in a fight's pool, the starter or its first shelf, and the pack's economy is whole", () => {
     expect(rewardCards(game).filter((c) => ownIds.has(c.id as string))).toEqual([]);

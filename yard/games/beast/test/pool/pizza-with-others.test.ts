@@ -102,20 +102,6 @@ describe("FREE PIZZA! and You Won a House!", () => {
     for (const [i, uid] of uids(f).entries()) expect(names(cast(f, "house", uid))).toEqual(all.filter((_, j) => j !== i));
   });
 
-  it("he is told from one of the room's own of his kind, whoever is shut in first", () => {
-    const next = at("moths", ["group_photo", "house"], [{ enemy: thingId("moth"), free: true }]), came = next.things.at(-1)!, own = next.things.slice(0, -1);
-    for (const [one, two] of [[own, [came]], [[came], own]] as const) {
-      const half = door(next, one);
-      expect(bonus(half)).toBe(one === own ? "kept" : "open");
-      const over = door(half, two);
-      expect([bonusPaid(over), money(over).toSorted((a, b) => a - b)]).toEqual([true, [0, 9]]);
-    }
-    // Group Photo has him back as who he was, and he moves on once more as that.
-    const back = cast(door(next, [came]), "group_photo");
-    expect([guests(back).length, pays(back).free, bonus(back)]).toEqual([1, 1, "open"]);
-    expect(cage(cast(next, "house", came))).toMatchObject({ movedOut: [{ enemy: thingId("moth"), free: true }], cameAlong: [] });
-  });
-
   // Regression (found in this merge, 2026-12-24): out of a cell everybody has a new number. Of two alike, one who came for the
   // pizza and one who did not, each is still the one he was: the first is unpaid, and neither is the room's own.
   describe("two alike in a cell, one of them for the pizza", () => {

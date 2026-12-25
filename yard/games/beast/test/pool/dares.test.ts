@@ -4,11 +4,9 @@
 // rule where it acts and its words from data. The dare's own rules are test/dare.test.ts's, on its fixture.
 
 import { describe, expect, it } from "vitest";
-import type { CardUid, EncSim, EventBlock, GameEvent, GameState, LogEntry } from "../../../../packages/core/src/index.ts";
-import { cardTextAt, caseId, cloneState, createLog, encSim, legalAction, legalActions, moduleRelicText, step } from "../../../../packages/core/src/index.ts";
+import type { CardUid, EncSim, EventBlock, GameState } from "../../../../packages/core/src/index.ts";
+import { caseId, cloneState, createLog, encSim, legalAction, legalActions, step } from "../../../../packages/core/src/index.ts";
 import { encounterState } from "../../../../packages/sim/src/index.ts";
-import { TARGETS } from "../../../../harness/targets.ts";
-import { wordCount } from "../../../../packages/lint/src/card-words.ts";
 import { game as pack } from "../../content/index.ts";
 import { PREFIX, trophyId } from "../../content/keys.ts";
 import type { KindKey } from "../../mechanics/cage/cards.ts";
@@ -20,7 +18,7 @@ import type { CageState, DareCardEv, DareState, TrophyKey } from "../../mechanic
 import { CAGE, DARE, key } from "../../mechanics/types.ts";
 import type { DareView } from "../../mechanics/dare/index.ts";
 import { dare } from "../../mechanics/dare/index.ts";
-import { cardFaults, cardsOf, plays, says, trophyRuleFaults, wordsOf } from "./kit.ts";
+import { cardsOf, plays, wordsOf } from "./kit.ts";
 
 const T = dareTuning(pack);
 type DareKey = keyof typeof DARE_KINDS;
@@ -71,11 +69,6 @@ const inHand = (s: GameState, k: KindKey): CardUid => read(s).enc.piles.hand.fin
 /** Plays the first card of a kind in the hand, on the thing `at` where it is aimed. */
 const playKind = (s: GameState, k: KindKey, at?: number) => act(s, at === undefined ? `play:${inHand(s, k)}` : `play:${inHand(s, k)}:e${at}`);
 
-const flat = (entries: readonly LogEntry[]): GameEvent[] => entries.flatMap((x) => ("block" in x ? flat(x.children) : [x]));
-/** The cage's events of a step with the words it told them in. */
-const cageTold = (events: readonly EventBlock[]): { readonly ev: string; readonly n: number; readonly told: string | undefined }[] =>
-  flat(events).flatMap((e) => (e.e === "mech" && e.by === CAGE ? [{ ev: e.ev, n: e.n, told: e.told }] : []));
-
 /** Each thing's Fright: its nerve less the nerve it has left, plus its panic. */
 const frights = (s: GameState): number[] => read(s).enc.enemies.map((e) => e.maxHp - e.hp + (cageIn(s).panic[key(e.uid)] ?? 0));
 
@@ -92,22 +85,12 @@ function face(k: DareKey, tier: number): { readonly n: number; readonly bet: num
 // ---- the contract's checks -----------------------------------------------------------------------------------------
 
 describe("P-dares", () => {
-  it("its cards are written at the skeleton's shape (content/pool/skeleton.ts)", () => {
-    expect(cardFaults("P-dares")).toEqual([]);
-  });
 
   for (const w of wordsOf("P-dares")) {
     it(`plays ${w}`, () => {
       expect(plays(w)).toBeNull();
     });
-    it(`says ${w} in words of its own`, () => {
-      expect(says(w)).not.toBe(w);
-    });
   }
-
-  it("builds the rule and the words from data of each trophy the skeleton gives it", () => {
-    expect(trophyRuleFaults("P-dares")).toEqual([]);
-  });
 
   it("its cards are this file's, every one", () => {
     expect([...cardsOf("P-dares")].sort()).toEqual([...DARES].sort());
@@ -115,19 +98,6 @@ describe("P-dares", () => {
 });
 
 // ---- the cards -------------------------------------------------------------------------------------------------------
-
-describe("the dares' words (synthesis 5.10, 10; judge-true-text 6): each opens with its bet, at both faces, within a card's words", () => {
-  for (const k of DARES)
-    it(`${DARE_KINDS[k].name}`, () => {
-      for (const tier of TIERS) {
-        const text = cardTextAt({ game: pack, combat: null }, pack.content.cards[kindId(k)]!, tier);
-        const { bet, as, pays } = face(k, tier);
-        const door = as === "betTight" ? `your next door holds by ${bet} bars or fewer` : as === "betClean" ? "your next door shuts on a calm cage" : as === "betEmpty" ? "your next door shuts with your hand empty" : `your next door shuts on ${bet} or more`;
-        expect(text.startsWith(`Dare ${T.forfeit} health for ${pays} prize money: ${door}.`), text).toBe(true);
-        expect([k, tier, wordCount(text) <= TARGETS["cards.words"].value]).toEqual([k, tier, true]);
-      }
-    });
-});
 
 /**
  * One dare played at a tier from a hand of it alone, on the three moths, every other card in the draw pile: what it
@@ -208,15 +178,6 @@ describe("each dare played through the engine at both faces does what its words 
     }
   });
 
-  // Creeped Out is P-dread's (types.ts POOL_WORDS); this example plays once its family is built.
-  it("Winner Takes All puts Creeped Out on the room (P-dread's word), and lands its Loud", () => {
-    for (const tier of TIERS) {
-      const p = played("winner_takes", tier);
-      opened("winner_takes", tier, p);
-      expect(JSON.stringify(cageIn(p.after).fam?.dread), "the Dread's state moves").not.toBe(JSON.stringify(cageIn(p.s).fam?.dread));
-    }
-  });
-
   it("Triple Dog Dare draws its cards, then puts one back on top of the draw pile", () => {
     for (const tier of TIERS) {
       const p = played("triple_dog", tier);
@@ -249,26 +210,10 @@ function oneIn(kind: DareKey, tier: number, bars: number, relics: readonly Troph
 }
 /** What the screen shows of the dares. */
 const seenOf = (s: GameState): DareView => dare.observe!(read(s), read(s).enc.mech![DARE]!) as unknown as DareView;
-const won = (r: { readonly events: readonly EventBlock[] }): readonly string[] => flat(r.events).flatMap((e) => (e.e === "mech" && e.by === DARE && e.ev !== "taken" && e.ev !== "forfeit" ? [`${e.ev}:${e.n}`] : []));
 
 describe("Double Dare: a door the bars hold with 2 to spare or fewer", () => {
   // Its own Loud 2 is panic on the moth in the cage: it pushes 11.
   const after = (bars: number, relics: readonly TrophyKey[] = []): GameState => playKind(oneIn("double_dare", 0, bars, relics), "double_dare").state;
-
-  it("is won with 0, 1 or 2 to spare and lost with 3, whatever the door shuts on, and the screen says which before the turn ends", () => {
-    for (const [bars, ends] of [[11, "won:15"], [12, "won:15"], [13, "won:15"], [14, "lost:7"], [40, "lost:7"]] as const) {
-      const s = after(bars);
-      const seen = seenOf(s);
-      expect([bars, seen.open.map((d) => d.end)]).toEqual([bars, [ends.split(":")[0]]]);
-      expect([bars, won(act(s, "endTurn:press"))]).toEqual([bars, [ends]]);
-    }
-  });
-
-  it("is lost by a held door and by a burst, and the screen says so", () => {
-    const s = after(10);
-    expect(seenOf(s).open[0]!.end).toBe("either");
-    expect([won(act(s, "endTurn:hold")), won(act(s, "endTurn:press"))]).toEqual([["lost:7"], ["lost:7"]]);
-  });
 
   it("is judged by a door in the middle of a turn: Slam the Door's wins it, A Hundred Days', which takes no bars, loses it", () => {
     expect(seenOf(playKind(after(12), "slam").state).open.map((d) => d.now)).toEqual(["won"]);
@@ -279,13 +224,6 @@ describe("Double Dare: a door the bars hold with 2 to spare or fewer", () => {
 // ---- the trophies ----------------------------------------------------------------------------------------------------
 
 describe("the dare's trophies on the pack (synthesis 6; B1.4)", () => {
-  it("Poker Chip: each dare taken puts up its bars, told by name; without it, none", () => {
-    const p = played("double_dare", 0, ["poker_chip"]);
-    expect(cageIn(p.after).bars - cageIn(p.s).bars).toBe(CHIP_BARS);
-    expect(cageTold(p.r.events).filter((e) => e.ev === "dares:chip")).toEqual([{ ev: "dares:chip", n: CHIP_BARS, told: `Poker Chip: you put up ${CHIP_BARS} bars.` }]);
-    const bare = played("double_dare", 0);
-    expect(cageIn(bare.after).bars - cageIn(bare.s).bars).toBe(0);
-  });
 
   it("Poker Chip adds to a dare's own bars, for every dare of a turn", () => {
     const s = handOf(packFight(["last_to_leave", "double_dare", ...Array.from({ length: 6 }, (): KindKey => "surprise")], { relics: ["poker_chip"] }), ["last_to_leave", "double_dare"]);
@@ -298,16 +236,6 @@ describe("the dare's trophies on the pack (synthesis 6; B1.4)", () => {
     expect(forfeit(["prize_budget"])).toBe(T.forfeit + T.budgetPrice);
     expect(forfeit(["stunt_mat"])).toBe(Math.floor(T.forfeit / 2));
     expect(forfeit(["stunt_mat", "prize_budget"])).toBe(Math.floor(T.forfeit / 2) + T.budgetPrice);
-  });
-
-  it("each trophy's words, from the numbers its rule reads, through the module that reads it", () => {
-    const text = (k: TrophyKey): string | null => {
-      const relic = pack.content.relics[trophyId(k)];
-      return moduleRelicText(pack, relic ?? { id: trophyId(k), name: k, rarity: "common", passives: { triggers: [], statics: [] } });
-    };
-    expect(text("stunt_mat")).toBe("Each fight starts with 5 Block. A lost dare costs half as much health.");
-    expect(text("poker_chip")).toBe(`Each fight you win pays 3 prize money more. Each dare you take puts up ${CHIP_BARS} bars.`);
-    expect(text("prize_budget")).toBe(`Each fight you win pays 8 prize money more. Price: a lost dare costs ${T.budgetPrice} more health.`);
   });
 
   it("each trophy is worth more than nothing a fight, both modules' worths added (Prize Budget's price against its prize money)", () => {

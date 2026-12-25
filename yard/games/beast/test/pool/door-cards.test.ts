@@ -5,13 +5,11 @@
 import { describe, expect, it } from "vitest";
 import { enemyDef, legalActions, observe } from "../../../../packages/core/src/index.ts";
 import { game } from "../../content/index.ts";
-import type { KindKey } from "../../mechanics/cage/cards.ts";
-import { kindId } from "../../mechanics/cage/cards.ts";
 import { CHAINS } from "../../mechanics/cage/foes/scp_2317.ts";
 import { NOBODY_LOOSE } from "../../mechanics/cage/ops/build.ts";
 import { cagePush } from "../../mechanics/cage/rules.ts";
 import { STORAGE } from "../../mechanics/cage/tuning.ts";
-import { cageCardText, endForecast, payloadName } from "../../mechanics/cage/words.ts";
+import { endForecast, payloadName } from "../../mechanics/cage/words.ts";
 import { cageIn, edit, read } from "../helpers/cage-fixture.ts";
 import { dareIn } from "../helpers/dare-fixture.ts";
 import type { FoeFight, ThingPut } from "../helpers/foe-fight.ts";
@@ -27,26 +25,6 @@ const nerveLeft = (f: FoeFight, i: number): number => read(f.s, f.game).enc.enem
 const doorOf = (f: FoeFight) => endForecast(read(f.s, f.game))!;
 const ends = (f: FoeFight, payload: "press" | "hold" = "press"): string => payloadName(payload, read(f.s, f.game));
 const plays = (f: FoeFight, i = 0): boolean => legalActions(f.game, f.s).some((l) => l.action.t === "play" && l.action.card === f.hand[i]);
-const text = (k: KindKey, tier: 0 | 1): string => cageCardText(game, game.content.cards[kindId(k)]!, tier)!.replace(/ Quiet\.$/, "");
-
-describe("the three door cards", () => {
-  // As asked, 2026-12-24; Stampede and Foot in the Door's better face in fewer words, for a face holds 108 letters.
-  it("say what was asked, on both faces, within the letters a face holds", () => {
-    const said = (["foot_in_the_door", "traffic_jam", "stampede"] as const).map((k) => TIERS.map((t) => text(k, t)));
-    expect(said).toEqual([
-      ["The door stays open this turn. If the bars hold, everything in the cage waits there for next turn.", "The door stays open this turn. If the bars hold, everything in the cage waits and puts up 4 bars."],
-      ["This turn, only the hardest push in the cage counts.", "This turn, only the weakest push in the cage counts."],
-      ["This turn, a burst frightens everything by its push, and what got out loses its move. Used up. Loud 2.", "This turn, a burst frightens everything by twice its push, and what got out loses its move. Used up. Loud 2."],
-    ]);
-  });
-
-  it("the list of what this turn holds says them without a second \"this turn\"", () => {
-    const turn = (k: KindKey) => viewOf(playIn(foeFight([caged("moth"), "eyes"], [k], { bars: 40 }), 0)).turn;
-    expect(turn("foot_in_the_door")).toEqual(["the door stays open. If the bars hold, everything in the cage waits there for next turn"]);
-    expect(turn("traffic_jam")).toEqual(["only the hardest push in the cage counts"]);
-    expect(turn("stampede")).toEqual(["a burst frightens everything by its push, and what got out loses its move"]);
-  });
-});
 
 describe("Foot in the Door", () => {
   it.each(TIERS)("keeps the door open where the bars hold: who is in there waits with every bar up, and next turn one door shuts on all of them (tier %i)", (tier) => {

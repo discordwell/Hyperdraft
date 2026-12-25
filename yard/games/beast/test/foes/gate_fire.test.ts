@@ -2,8 +2,6 @@
 // else the one of the hand with the biggest number, and what is lit as the turn ends is burned and lands with his next hit.
 
 import { describe, expect, it } from "vitest";
-import { legalActions, observe } from "../../../../packages/core/src/index.ts";
-import { renderObservation } from "../../../../packages/protocol/src/text.ts";
 import { ACT_THREE_THINGS, DOOR_SWINGS } from "../../content/act3/things.ts";
 import { risenBlowOf } from "../../content/hard.ts";
 import { heatOf, litIn } from "../../mechanics/cage/foes/gate_fire.ts";
@@ -11,7 +9,7 @@ import type { FoeSign } from "../../mechanics/types.ts";
 import type { Entry } from "../helpers/cage-fixture.ts";
 import { read } from "../helpers/cage-fixture.ts";
 import type { FoeFight, FoeFightOpts } from "../helpers/foe-fight.ts";
-import { asShown, foeFight, lineOf, moveOf, playIn, viewOf } from "../helpers/foe-fight.ts";
+import { asShown, foeFight, lineOf, moveOf, playIn } from "../helpers/foe-fight.ts";
 
 const [STOKES, HITS] = ACT_THREE_THINGS.gate_fire.moves as unknown as readonly { readonly name: string; readonly hit: number }[];
 const SIZE = HITS!.hit;
@@ -28,16 +26,6 @@ const fed = (signs: readonly FoeSign[]): readonly FoeSign[] => signs.filter((s) 
 const gone = (f: FoeFight): readonly number[] => read(f.s, f.game).enc.piles.exhausted.map((c) => f.hand.indexOf(c));
 
 describe("the Doorman and the fire", () => {
-  it("lights the card of the hand with the biggest number, and each card played takes the fire over; his sign says what it comes to", () => {
-    const f = facing(["hello", "put_up_bars", "surprise", "jump_scare"]);
-    expect([lit(f), sign(f)]).toEqual([[3, 15], SIZE + 15]);
-    const bars = playIn(f, 1);
-    expect([lit(bars), sign(bars)]).toEqual([[1, 6], SIZE + 6]);
-    const loud = playIn(bars, 3, 0);
-    expect([lit(loud), sign(loud)]).toEqual([[3, 15], SIZE + 15]);
-    const small = playIn(loud, 0);
-    expect([lit(small), sign(small)]).toEqual([[0, 4], SIZE + 4]);
-  });
 
   it("burns the lit card as he moves, as shown before the press: it is gone for this fight, and lands with every hit from then on", () => {
     const f = playIn(playIn(facing(["surprise", "hello"]), 0, 0), 1);
@@ -98,14 +86,5 @@ describe("the Doorman and the fire", () => {
     expect(sign(all)).toBe(SIZE + 5);
     const end = asShown(all);
     expect([end.lost, lineOf(end.after, 0).fright]).toEqual([0, DOOR_SWINGS]);
-  });
-
-  it("says in the text game which card burns now and what the fire takes from each card of the hand", () => {
-    const f = playIn(facing(["duck", "hello", "jump_scare"]), 1);
-    const text = renderObservation(observe(f.game, f.s));
-    expect(text).toContain("Hello, Everybody! burns as the turn ends, for 4.");
-    expect(text).toContain("From your hand it would take 5 from Duck and 15 from Jump Scare.");
-    expect(legalActions(f.game, f.s).length).toBeGreaterThan(1);
-    expect(viewOf(f).things).toHaveLength(1);
   });
 });

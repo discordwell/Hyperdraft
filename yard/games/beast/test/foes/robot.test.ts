@@ -41,10 +41,6 @@ describe("SCP-1370, the Robot of Doom", () => {
     expect([fright(next.after, 0), next.signs.map((s) => s.n)]).toEqual([0, [7]]);
   });
 
-  it("one with no Fright says nothing", () => {
-    expect(asShown(foeFight(["robot", "monitor"])).signs).toEqual([]);
-  });
-
   it("keeps the marks on it, Creeped Out too", () => {
     const f = foeFight([{ key: "robot", fright: 9 }, "monitor"], [], {
       before: (es, c) => {

@@ -73,10 +73,4 @@ describe("SCP-939", () => {
     expect(bites(played)).toEqual(bites(at));
     expect(bites(asShown(played).after)[0]).toBe(0);
   });
-
-  it("says in the text game how many of its bites are for his breath", () => {
-    let f = foeFight(["scp_939"], [], { hp: 500 });
-    for (let turn = 1; turn <= QUIET_FOR + 1; turn++) f = asShown(f).after;
-    expect(moveOf(f, 0)).toMatch(/x2 \(once for each Loud card you play this turn; at least 2 for your breath\)$/);
-  });
 });

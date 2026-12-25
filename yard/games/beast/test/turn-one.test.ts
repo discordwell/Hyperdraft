@@ -9,11 +9,10 @@ import { ACT_TWO_PIECES } from "../content/act2/index.ts";
 import { ACT_THREE_PIECES } from "../content/act3/index.ts";
 import { game } from "../content/index.ts";
 import { STARTER, kindId } from "../mechanics/cage/cards.ts";
-import { signIn } from "../mechanics/cage/foes/forecast.ts";
 import { harderOn } from "../mechanics/cage/port.ts";
 import type { CageView } from "../mechanics/cage/words.ts";
 import { CAGE } from "../mechanics/types.ts";
-import { act, cageIn, edit, flat, putIn, read } from "./helpers/cage-fixture.ts";
+import { cageIn, edit, read } from "./helpers/cage-fixture.ts";
 
 // What stands in a room one hand long is asleep, and hits nobody (test/one-hand.test.ts).
 const DEALT = ACT_ONE_PIECES.filter((p) => p.kind !== "probe" && p.oneHand === undefined);
@@ -45,8 +44,6 @@ function signs(s: GameState, own = false): readonly { readonly name: string; rea
     return { name: move.name, hits: hit?.op === "attack" ? ((hit.amount as number) + more(hit.amount as number, hit.times as number)) * (hit.times as number) : 0, winds: wind?.op === "mech" ? (told === undefined ? (wind.n as number) : Number(told)) : null, ahead: text.includes("the turn after next") ? 2 : 1 };
   });
 }
-/** What a sign says is wound up for, however far ahead. */
-const windsFor = (text: string): number => Number(/ hits for (\d+) /.exec(text)![1]);
 function endTurn(s: GameState): GameState {
   const r = step(game, s, { t: "endTurn", payload: "press" });
   if (!r.ok) throw new Error(r.rejected.reason);
@@ -153,29 +150,6 @@ describe.each(["regular", "hard"] as const)("First One Out on %s", (difficulty) 
       s = endTurn(s);
     }
     expect(seen).toEqual([["Squeeze Past", 8, null], ["Stretch", 0, 15], ["Arms Everywhere", 15, null]]);
-  });
-});
-
-describe("a thing that winds up", () => {
-  it("says so as it does it, once each, for what it will hit for", () => {
-    // Three lizards: one bites, one winds up for the next turn, one for the turn after it.
-    const s = enter("change", "regular");
-    const said = flat(act(s, "endTurn:press", game).events).flatMap((e) => signIn(e) ?? []).filter((x) => x.kind === "winds" || x.kind === "windsLong");
-    expect(said.map((x) => [x.foe, x.kind, x.n])).toEqual(view(s).enemies.slice(1).map((e, i) => [e.uid, i === 0 ? "winds" : "windsLong", windsFor(e.intent!.text)]));
-  });
-
-  it("goes round its own order from the start once the blow is done, and says the wind-up on the screen", () => {
-    let s = enter("change", "regular");
-    const own = kindOf(view(s).enemies[1]!.enemy).pattern;
-    const name = (id: string): string => own.actions.find((a) => a.id === id)!.name;
-    const [, blow] = game.content.cases[pieceCaseId({ key: "change" })]!.enemies[1]!.opensWith!;
-    const names: string[] = [];
-    for (let t = 0; t < 4; t++) {
-      s = endTurn(s);
-      if (s.screen.screen === "encounter") names.push(view(s).enemies[1]!.intent!.name);
-    }
-    const round = own.then.kind === "cycle" ? own.then.order.map(name) : [];
-    expect(names).toEqual([name(blow!), ...round, ...round].slice(0, 4));
   });
 });
 

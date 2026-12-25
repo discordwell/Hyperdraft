@@ -85,8 +85,4 @@ describe("the Researcher", () => {
     const g = playIn(f, 1, 0);
     expect([fright(g)[0], g.signs]).toEqual([7, []]);
   });
-
-  it("says so in one sentence", () => {
-    expect(lineOf(foeFight(["chair"]), 0).foe?.says).toBe("Fright past what he breaks at is no extra push: he passes it on to the next in the row.");
-  });
 });

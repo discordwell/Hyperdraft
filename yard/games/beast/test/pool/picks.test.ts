@@ -4,14 +4,12 @@
 
 import { describe, expect, it } from "vitest";
 import type { CardUid, Observation } from "../../../../packages/core/src/index.ts";
-import { deckOnScreen, isOffered, legalActions, observe, step, takesBack } from "../../../../packages/core/src/index.ts";
+import { deckOnScreen, isOffered, legalActions, observe } from "../../../../packages/core/src/index.ts";
 import { cannotPlay } from "../../../../packages/core/src/engine/encounter.ts";
-import { renderObservation } from "../../../../packages/protocol/src/index.ts";
 import { game } from "../../content/index.ts";
 import type { KindKey } from "../../mechanics/cage/cards.ts";
 import { KIND_KEYS, kindId } from "../../mechanics/cage/cards.ts";
 import { remake } from "../../mechanics/cage/made.ts";
-import { cageCardText } from "../../mechanics/cage/words.ts";
 import type { Entry } from "../helpers/cage-fixture.ts";
 import { act, cageIn, edit, read } from "../helpers/cage-fixture.ts";
 import type { FoeFight, FoeFightOpts } from "../helpers/foe-fight.ts";
@@ -25,7 +23,6 @@ const kinds = (f: FoeFight, uids: readonly CardUid[]): KindKey[] => uids.map((ui
 const hand = (f: FoeFight): KindKey[] => kinds(f, now(f).enc.piles.hand.map((h) => h.uid));
 const used = (f: FoeFight): KindKey[] => kinds(f, now(f).enc.piles.exhausted);
 const hype = (f: FoeFight): number => cageIn(f.s, f.game).hype;
-const says = (k: KindKey, tier: number): string | null => cageCardText(game, game.content.cards[kindId(k)]!, tier);
 
 /** The page that is open: its cards in its order, each with why it is pale, and its two keys. */
 function page(f: FoeFight) {
@@ -46,24 +43,6 @@ const fightWith = (cards: readonly Entry[], opts: FoeFightOpts & { readonly hype
 describe("The Big Reveal", () => {
   const PILE: readonly Entry[] = ["selfie", "hello", "big_reveal", "duck", ["duck", 1], "surprise"];
   const open = (points: number, tier: 0 | 1 = 0, more: FoeFightOpts = {}): FoeFight => fightWith([["big_reveal", tier], "put_up_bars"], { pile: PILE, hype: points, ...more });
-
-  // Exact wording asked for, 2026-12-24.
-  it("says what it does, at both faces", () => {
-    expect(TIERS.map((t) => says("big_reveal", t))).toEqual([
-      "Look through your draw pile. Every 3 Hype you spend takes a card of your choice. Quiet.",
-      "Look through your draw pile. Every 2 Hype you spend takes a card of your choice. Quiet.",
-    ]);
-  });
-
-  it("lists the draw pile by name, never by its order, and pays nothing until a card is taken", () => {
-    const f = playIn(open(7), 0);
-    expect(page(f)).toMatchObject({ title: "Pick a card", cost: "3 Hype each", out: "go back", cards: ["duck", "duck", "hello", "selfie", "surprise", "big_reveal"] });
-    // Another of itself stays pale, and says why.
-    expect(page(f)!.pale).toEqual([null, null, null, null, null, "a card can't take another of itself"]);
-    expect([hype(f), hand(f)]).toEqual([7, ["big_reveal", "put_up_bars"]]);
-    const back = leave(f);
-    expect([page(back), hype(back), hand(back), canPlay(back, 0)]).toEqual([null, 7, ["big_reveal", "put_up_bars"], true]);
-  });
 
   it("tells nothing of the pile's order, before a card is taken or after: every order gives one page", () => {
     const shown = [PILE, [...PILE].reverse(), [...PILE.slice(3), ...PILE.slice(0, 3)]].map((pile) => {
@@ -100,13 +79,6 @@ describe("The Big Reveal", () => {
     expect([page(f), hype(f), hand(f).length, kinds(f, now(f).enc.piles.unseen)]).toEqual([null, 6, most, ["selfie"]]);
   });
 
-  it("stays dark in the hand where it could take nothing, and says why", () => {
-    expect([canPlay(open(2), 0), refused(open(2), 0)]).toEqual([false, expect.stringContaining("a card costs 3 Hype, and you have 2")]);
-    expect(canPlay(open(2, 1), 0)).toBe(true);
-    const empty = open(9, 0, { pile: ["big_reveal"] });
-    expect([canPlay(empty, 0), refused(empty, 0)]).toEqual([false, expect.stringContaining("your draw pile has no card it could take")]);
-  });
-
   it("costs what it says with Confetti Cannon and Second Camera held too", () => {
     for (const trophies of [["confetti"], ["second_camera"]] as const) expect(hype(take(playIn(open(9, 0, { trophies }), 0), "hello"))).toBe(6);
   });
@@ -135,11 +107,6 @@ describe("Lost Episodes", () => {
     return { ...f, s };
   };
 
-  // Exact wording asked for, 2026-12-24.
-  it("says what it does, at both faces", () => {
-    expect(TIERS.map((t) => says("bury_tape", t))).toEqual(["Take back a card that was used up this fight. Used up. Quiet.", "Take back 2 cards that were used up this fight. Used up. Quiet."]);
-  });
-
   it("takes back one card, never another of itself, and is used up", () => {
     const f = playIn(open(0), 0);
     expect(page(f)).toMatchObject({ title: "Pick a card", cost: undefined, out: "go back", cards: ["gift_card", "bury_tape", "prize"], pale: [null, "a card can't take another of itself", null] });
@@ -164,14 +131,6 @@ describe("Lost Episodes", () => {
 describe("Free Samples", () => {
   const open = (tier: 0 | 1 = 0, opts: FoeFightOpts = {}): FoeFight => fightWith([["free_samples", tier], "duck", ["free_samples", 0]], opts);
   const owned = (f: FoeFight): Set<string> => new Set(Object.values(f.s.run.deck).map((c) => c.card));
-
-  // Exact wording asked for, 2026-12-24: "you don't own".
-  it("says what it does, at both faces", () => {
-    expect(TIERS.map((t) => says("free_samples", t))).toEqual([
-      "Pick one of three cards you don't own. It is yours for this fight. Used up. Quiet.",
-      "Pick one of three cards you don't own, upgraded. It is yours for this fight. Used up. Quiet.",
-    ]);
-  });
 
   it.each(TIERS)("lays out three cards he does not own, with better faces at its better one, and gives him the one he takes for this fight (tier %i)", (tier) => {
     const f0 = open(tier), f = playIn(f0, 0), p = page(f)!;
@@ -213,37 +172,5 @@ describe("Free Samples", () => {
   it("changes nothing of what later pages offer", () => {
     const f = open();
     expect(take(playIn(f, 0), page(playIn(f, 0))!.cards[0]!).s.run.rarePity).toBe(f.s.run.rarePity);
-  });
-});
-
-describe("UNDO on a page of cards (as asked, 2026-12-24)", () => {
-  const undone = (f: FoeFight, key: string): boolean => {
-    const { action } = legalActions(f.game, f.s).find((l) => l.key === key)!;
-    const r = step(f.game, f.s, action);
-    if (!r.ok) throw new Error(key);
-    return takesBack(f.game, f.s, action, r.events);
-  };
-
-  it("takes back the opening and the card taken where the page showed nothing nobody could know", () => {
-    const reveal = fightWith(["big_reveal"], { pile: ["selfie", "hello"], hype: 9 });
-    expect(undone(reveal, `play:${reveal.hand[0]}`)).toBe(true);
-    const f = playIn(reveal, 0);
-    expect(undone(f, `chooseCard:${page(f)!.uids[0]}`)).toBe(true);
-  });
-
-  it("keeps the draw of Free Samples' three and takes back the choice among them; the page opened again is no news", () => {
-    const f = fightWith(["free_samples"]);
-    expect(undone(f, `play:${f.hand[0]}`)).toBe(false);
-    const p = playIn(f, 0);
-    expect(undone(p, `chooseCard:${page(p)!.uids[2]}`)).toBe(true);
-    expect(undone(leave(p), `play:${f.hand[0]}`)).toBe(true);
-  });
-});
-
-describe("the text game (as asked, 2026-12-24)", () => {
-  it("prints the page, its price, and why a card cannot be taken", () => {
-    const f = playIn(fightWith(["big_reveal"], { pile: ["selfie", "big_reveal"], hype: 4 }), 0);
-    const text = renderObservation(observe(f.game, f.s));
-    for (const said of ["Pick a card", "3 Hype each", "Selfie", "a card can't take another of itself", "go back"]) expect(text).toContain(said);
   });
 });

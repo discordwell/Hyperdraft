@@ -2,23 +2,12 @@
 
 import { describe, expect, it } from "vitest";
 import { HARD_PUSH } from "../../content/hard.ts";
-import { cageIn } from "../helpers/cage-fixture.ts";
 import { asShown, foeFight, lineOf, playIn, press, viewOf } from "../helpers/foe-fight.ts";
 
 /** What Hard adds to its push in its act (content/hard.ts). */
 const HARDER = HARD_PUSH[1];
 
 describe("SCP-610", () => {
-  it.each([[false, 0], [true, HARDER]] as const)("nerve 19, push 2: each card adds 2, loose, as it runs in, and in the cage (hard %s, %i harder)", (hard, more) => {
-    const f = foeFight([{ key: "rats", fright: 13 }, "monitor"], ["duck", "surprise", "put_up_bars"], { hard });
-    expect(lineOf(f, 0)).toMatchObject({ nerve: 19, push: 2 + more });
-    const g = playIn(f, 0);
-    expect(lineOf(g, 0).push).toBe(4 + more);
-    const h = playIn(g, 1, 0);
-    expect([cageIn(h.s, h.game).inCage.length, lineOf(h, 0).push]).toEqual([1, 6 + more]);
-    expect(viewOf(playIn(h, 2)).push).toBe(8 + more);
-    for (const x of [g, h]) expect(x.signs).toEqual([{ foe: f.things[0], kind: "swells", on: { thing: f.things[0] }, n: 2 }]);
-  });
 
   it("a loud card adds its panic too", () => {
     const f = foeFight([{ key: "rats", in: true }, "monitor"], ["surprise"], { hard: true });

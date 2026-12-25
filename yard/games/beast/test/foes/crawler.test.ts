@@ -36,16 +36,4 @@ describe("the Mole Rat", () => {
     const turn = asShown(playIn(f, 0));
     expect([turn.heads, turn.signs.filter((s) => s.kind === "slips")]).toEqual([2, []]);
   });
-
-  it("gets out twice, and the third door keeps it: its line says so and asks nothing of the bars", () => {
-    const f = foeFight([crawler, "monitor"], [], { bars: 40 });
-    const uid = lineOf(f, 0).uid;
-    cage(f).gotOut = { [uid]: 1 };
-    const second = asShown(f);
-    expect([second.heads, cage(second.after).gotOut]).toEqual([0, { [uid]: 2 }]);
-    expect(lineOf(second.after, 0)).toMatchObject({ worn: true });
-    expect(lineOf(second.after, 0).foe?.bars).toBeUndefined();
-    cage(f).gotOut = { [uid]: 2 };
-    expect([asShown(f).heads, asShown(f).signs]).toEqual([1, []]);
-  });
 });

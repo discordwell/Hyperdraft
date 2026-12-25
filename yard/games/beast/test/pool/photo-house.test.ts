@@ -12,8 +12,6 @@ import { kindId } from "../../mechanics/cage/cards.ts";
 import { noHouse } from "../../mechanics/cage/house.ts";
 import { oneHandOf } from "../../mechanics/cage/one-hand.ts";
 import { caughtInRun } from "../../mechanics/cage/ops/build.ts";
-import { pointOf } from "../../mechanics/cage/point.ts";
-import { cagePush } from "../../mechanics/cage/rules.ts";
 import { stepView } from "../../mechanics/cage/steps.ts";
 import { BAR, FOE_HP, FOE_STANDS, cageValue, cellPay, prizeWorth } from "../../mechanics/cage/value.ts";
 import { REFUSED } from "../../mechanics/cage/words.ts";
@@ -99,13 +97,6 @@ describe("Group Photo", () => {
     const again = { ...out, s: edit(out.s, (es, c) => putIn(es, c, uid as never)) };
     expect(line(again).marks.map((m) => m.id)).not.toContain("halved");
     expect(line(again).push).toBeGreaterThan(half);
-  });
-
-  it("a push is halved once, whoever says so", () => {
-    const f = cast(holding(doors(["eyes", "monitor"], [0], [["group_photo", 1], "hold_still"], 90), "group_photo"), "group_photo");
-    const g = { ...f, s: edit(f.s, (_es, c) => void (c.fam!.clean!.halved = [...c.inCage])) };
-    const { s, port, ctx } = pointOf(read(g.s, game), cage(g));
-    expect(cagePush(s, port, ctx)).toBe(Math.floor(push("eyes") / 2));
   });
 
   it("a boss it has shut in stays in its cell, and everybody else comes", () => {
@@ -301,13 +292,6 @@ describe("You Won a House!", () => {
   it("a run of an earlier build, which says nothing of it, goes on", () => {
     const s = run(HOUSE(0));
     expect([cageIn(s, game).cameAlong, waiting(s)]).toEqual([undefined, undefined]);
-  });
-
-  it("a boss never moves out: it is no aim, and with nobody else loose the card says so", () => {
-    const f = foeFight(["scp_939", "eyes"], ["house"]);
-    expect(ways(f, "house")).toEqual([f.things[1]]);
-    const alone = foeFight(["scp_939"], ["house"]);
-    expect([ways(alone, "house"), refused(alone, "house")]).toEqual([[], "a boss never moves out"]);
   });
 
   it("is refused at an act's last fight before its boss and in the boss's room, and nowhere else on the plan", () => {

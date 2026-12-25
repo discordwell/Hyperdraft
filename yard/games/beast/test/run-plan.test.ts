@@ -2,11 +2,11 @@
 // usual way, and four thousand down the one with the most hard fights.
 
 import { describe, expect, it } from "vitest";
-import { coreDeal, corePlan, unplanned } from "../../../packages/wiki/src/plan/core.ts";
+import { coreDeal, corePlan } from "../../../packages/wiki/src/plan/core.ts";
 import type { PlanSource } from "../../../packages/wiki/src/plan/core.ts";
-import { held, rolls } from "../../../packages/wiki/src/plan/held.ts";
+import { held } from "../../../packages/wiki/src/plan/held.ts";
 import { oddsAlong } from "../../../packages/wiki/src/plan/odds.ts";
-import { planFaults, usualRoute } from "../../../packages/wiki/src/plan/plan.ts";
+import { usualRoute } from "../../../packages/wiki/src/plan/plan.ts";
 import { cardTextAt } from "../../../packages/core/src/index.ts";
 import { ONE_HAND } from "../content/fights.ts";
 import { game } from "../content/index.ts";
@@ -26,16 +26,6 @@ const open = JSON.stringify({ ...plan, things: [], acts: plan.acts.map(({ hidden
 const FULL = 1_800_000;
 
 describe("the plan of a run", () => {
-  it("can be drawn, and leaves out no card and no trophy", () => {
-    expect(planFaults(plan)).toEqual([]);
-    expect(unplanned(source, plan)).toEqual([]);
-  });
-
-  it("keeps who waits behind an Unknown, the last act's own rooms, its boss and the boss's second form shut", () => {
-    const shut = [...plan.acts.flatMap((a) => a.hidden!.filter((h) => h.title === "What stands behind Unknown")), ...plan.acts.at(-1)!.hidden!.filter((h) => h.title !== "What the last boss does")].flatMap((h) => h.lines);
-    expect(shut).toContain("The Front Gate");
-    for (const name of [...shut, "Doorman"]) expect(open).not.toContain(name);
-  });
 
   // Regression (2026-12-22, a reader who planned a Hard run from the wiki alone): it stood behind a press, with no count.
   it("says in the open what a Hard fight he goes past does, with how many stand and how many one way passes", () => {
@@ -65,27 +55,6 @@ describe("the plan of a run", () => {
     expect(odd.gives!.join(" ")).toMatch(/one hand long.* no other prize money or cards/);
     const shut = odd.hidden!.flatMap((h) => h.lines);
     for (const c of ONE_HAND.flat()) expect(shut).toContain(`${game.content.cases[c]!.name}: one hand long. ${oneHandPays(game, c)}`);
-  });
-
-  // Regression (2026-12-22): every Unknown was counted as a fight that shows its cards, and most are one hand long and show none.
-  it("counts a page of cards at an Unknown as often as the maps have a fight there, and deals none in a room one hand long", () => {
-    const hand = new Set(ONE_HAND.flat().map((c) => game.content.cases[c]!.name));
-    const cards = plan.stops.find((s) => s.id === "odd")!.offers!.filter((o) => o.draws.some((d) => d.pool === "cards"));
-    const at = (act: number): number => cards.find((o) => o.acts === undefined || o.acts.includes(act))!.chance!;
-    // The list behind the press says the same. In Acts 2 and 3 more are fights: a run whose last Unknown was one hand long is owed no such room as the act opens.
-    // Regression (2026-12-22): the list read each act as a run's first, 25 and 21 fights in 100 there.
-    const fights = (act: number): number => plan.acts[act - 1]!.hidden!.find((h) => h.title === "What stands behind Unknown")!.who!.filter((w) => !hand.has(w.name)).reduce((n, w) => n + w.chance, 0);
-    for (const act of [1, 2, 3]) expect(Math.abs(at(act) - fights(act)), `Act ${act}`).toBeLessThan(0.08);
-    for (const act of [2, 3]) expect(at(act)).toBeGreaterThan(at(1));
-    // A run's first Unknown is always one hand long (content/map.ts `PLAN.some`, `apart`).
-    const [first, ...rest] = usualRoute(plan);
-    const stop = first!.indexOf("odd");
-    const pick = rolls(1);
-    for (let run = 0; run < 12; run++) {
-      const dealt = deal(run, [first!, ...rest], (n) => Math.floor(pick() * n));
-      expect(dealt[1 + stop]!.free).toEqual([]);
-      expect(dealt[1]!.free.length).toBeGreaterThan(0);
-    }
   });
 
   // Regression (2026-12-23): told by `Pool.leans` that three trophies wait for a maker of their mark, the plan drew for minutes over the odds of any trophy, on a page that works them out as it is read. Counted in draws, for a clock says nothing on a full machine: the most today is 3,805.

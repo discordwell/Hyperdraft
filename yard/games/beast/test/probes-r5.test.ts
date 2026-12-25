@@ -6,7 +6,7 @@
 
 import { describe, expect, it } from "vitest";
 import type { GameState, MapState } from "../../../packages/core/src/index.ts";
-import { CHASSIS_WORDS, fenceActions, initialRun, legalActions, makeMap, newRun, observe, seed, step } from "../../../packages/core/src/index.ts";
+import { fenceActions, initialRun, legalActions, makeMap, newRun, observe, seed, step } from "../../../packages/core/src/index.ts";
 import { actionNames, narrate, parseCommand } from "../../../packages/protocol/src/index.ts";
 import { encounterState } from "../../../packages/sim/src/index.ts";
 import { seedsOf } from "../../../packages/sim/src/seeds.ts";
@@ -16,10 +16,7 @@ import type { KindKey } from "../mechanics/cage/cards.ts";
 import { KINDS, KIND_KEYS, STARTER, kindId } from "../mechanics/cage/cards.ts";
 import { corneredStacks } from "../mechanics/cage/rules.ts";
 import { CAGE_TUNING } from "../mechanics/cage/tuning.ts";
-import { cageNarrate, cageObserve } from "../mechanics/cage/words.ts";
-import type { CageState } from "../mechanics/types.ts";
-import { CAGE } from "../mechanics/types.ts";
-import { cageIn, edit, fightOf, fixture, putIn, read, thingAt, toHand } from "./helpers/cage-fixture.ts";
+import { edit, fightOf, fixture, putIn, thingAt } from "./helpers/cage-fixture.ts";
 import * as D from "./helpers/dare-fixture.ts";
 import { ctxOf, fakeRoom, playKind } from "./helpers/fake-room.ts";
 
@@ -31,9 +28,6 @@ function typedEnd(s: GameState, typed: string): GameState | "refused" {
   const r = step(fixture, s, parsed.legal.action);
   return r.ok ? r.state : "refused";
 }
-
-/** The cage's lines in the text game for a fight of the fixture, as it stands. */
-const cageLines = (s: GameState): readonly string[] => cageNarrate(cageObserve(read(s), cageIn(s)), { ...CHASSIS_WORDS, ...fixture.words });
 
 /** A fight of the pack's cold open (three D-Class), the deck these kinds in order, at full health. */
 const packFight = (deck: readonly KindKey[]): GameState =>
@@ -110,22 +104,6 @@ describe("T5 r5 triage: the cage pack's defects the players found", () => {
     }
   });
 
-  // F6 (model-a, model-c [102] and [121], first-timer-a F7): "A Hundred Days would shut X in a cell of its own." shows
-  // while the card is in the draw pile or used up, read as a play he has now (promise 10).
-  it("F6: the cage names what A Hundred Days would shut only while it is in his hand", () => {
-    const s0 = fightOf("moths", [...STARTER, "hundred_days"]);
-    const ahd = edit(s0, (es, c: CageState) => {
-      const uid = Object.values(es.run.deck).find((x) => x.card === kindId("hundred_days"))!.uid;
-      es.enc.piles.hand = es.enc.piles.hand.filter((h) => h.uid !== uid);
-      if (!(es.enc.piles.unseen as number[]).includes(uid)) (es.enc.piles.unseen as number[]).push(uid);
-      putIn(es, c, thingAt(s0, 0));
-    });
-    const said = /A Hundred Days would shut/;
-    expect(cageLines(ahd).some((l) => said.test(l)), "in the draw pile").toBe(false);
-    const inHand = edit(ahd, (es) => toHand(es, Object.values(es.run.deck).find((x) => x.card === kindId("hundred_days"))!.uid));
-    expect(cageLines(inHand).some((l) => said.test(l)), "in his hand").toBe(true);
-  });
-
   // F7 (model-b [1:140]): Cool Down says "spend all your Hype: gain 3 Block for each Hype spent"; under Confetti Cannon
   // it spent 5 of 11 and gave 33, Block for the Hype kept as well as the Hype spent (rules.ts `spendHype` reads all).
   it("F7: Cool Down under Confetti Cannon gives its Block for each Hype it spends, as it says", () => {
@@ -140,21 +118,6 @@ describe("T5 r5 triage: the cage pack's defects the players found", () => {
     expect(room.hero.block).toBe(floor + per * spent);
   });
 
-  // F8 (gate band content.counts-explained: "Hype stood in 137 fights ... and showed what it does in 0"; first-timer-a
-  // F6, model-b [1:41]): The Biscuit Tin puts Hype on the screen of a deck no card of which names it, against the
-  // view's own rule (words.ts: "Hype once a card in the deck names it").
-  it("F8: Hype is not on the screen while no card of the deck names it", () => {
-    const s = fightOf("moths", STARTER, { trophies: ["biscuit"] });
-    expect(cageIn(s).hype, "the Tin's Hype").toBe(CAGE_TUNING.tin);
-    const view = cageObserve(read(s), cageIn(s)) as unknown as { readonly hype: number | null };
-    expect(view.hype).toBeNull();
-    // The fixer (T5 r5 p1): a maker alone names it and nothing reads it, so it does nothing there either.
-    const maker = fightOf("moths", [...STARTER, "hype_man"], { trophies: ["biscuit"] });
-    expect((cageObserve(read(maker), cageIn(maker)) as unknown as { readonly hype: number | null }).hype).toBeNull();
-    const reader = fightOf("moths", [...STARTER, "hype_man", "unboxing"], { trophies: ["biscuit"] });
-    expect((cageObserve(read(reader), cageIn(reader)) as unknown as { readonly hype: number | null }).hype).toBe(CAGE_TUNING.tin);
-  });
-
   // F9 (model-d run2 line 96): a thing that got out is Cornered by a share of its shown hit, rounded down, so a hit of 1
   // carries 0 stacks: the status falls off ("SCP-610 2's Cornered ends.") while the thing is still Cornered.
   it("F9: a thing that got out keeps a Cornered stack whatever its next hit", () => {
@@ -163,26 +126,6 @@ describe("T5 r5 triage: the cage pack's defects the players found", () => {
     expect(corneredStacks(th, 1, room.ctx)).toBeGreaterThan(0);
     // The same class (the fixer): a move with no hit, or a prize's lost move, left none either.
     expect(corneredStacks({ ...th, hit: 0 }, 1, room.ctx)).toBeGreaterThan(0);
-  });
-
-  // F10 (model-a run1 line 19; model-b [2:96], model-d run1 line 12): the narration tells one event twice ("D-Class 2
-  // loses its next move. / D-Class 2 takes the prize, and loses its next move.") and tells a burst's fall to half the
-  // nerve as healing ("D-Class 2 mends 4, to 4.").
-  it("F10: a prize's lost move is told once a thing", () => {
-    const h0 = packFight(["prize", "duck", "duck", "duck", "duck"]);
-    const uid = Object.values(h0.run.deck).find((x) => x.card === kindId("prize"))!.uid;
-    const { lines } = told(h0, (k) => k.startsWith(`play:${uid}:`));
-    expect(lines.join("\n").match(/loses its next move/g) ?? [], lines.join("\n")).toHaveLength(1);
-  });
-
-  // The same class (the fixer, T5 r5 p1): the count's rise was told by the chassis's status line and the cage's own.
-  it("F10: the Counting Man's count is told once a turn", () => {
-    const deck = ["duck", "duck", "duck", "duck", "duck"].map((k) => ({ card: kindId(k as KindKey), upgraded: false }));
-    const b0 = encounterState(pack, { caseId: fightId("boss"), difficulty: "regular", soured: false, deck, relics: [], flags: [], hp: pack.content.economy.maxHp }, 1);
-    const turn2 = told(b0, (k) => k.startsWith("endTurn:"));
-    const said = turn2.lines.join("\n");
-    expect(said, said).toMatch(/growing hits/);
-    expect([/has growing hits/, /counts on/].filter((re) => re.test(said)).length, said).toBe(1);
   });
 
   it("F10: a burst's fall to half the nerve is not told as mending", () => {

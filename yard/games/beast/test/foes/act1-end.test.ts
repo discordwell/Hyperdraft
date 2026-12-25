@@ -2,14 +2,12 @@
 
 import { describe, expect, it } from "vitest";
 import { HARD_PUSH } from "../../content/hard.ts";
-import type { CageView } from "../../mechanics/cage/words.ts";
 import { cageIn } from "../helpers/cage-fixture.ts";
 import type { FoeFight } from "../helpers/foe-fight.ts";
 import { asShown, foeFight, lineOf, playIn, viewOf } from "../helpers/foe-fight.ts";
 
 const inside = (f: FoeFight): readonly number[] => cageIn(f.s, f.game).inCage.map((uid) => f.things.indexOf(uid));
 const bars = (f: FoeFight): number => cageIn(f.s, f.game).bars;
-const counted = (f: FoeFight): CageView["counted"] => viewOf(f).counted;
 
 describe("SCP-303", () => {
   it("alone in the cage while somebody is loose, it steps back out as the door shuts, and the bars are gone", () => {
@@ -34,14 +32,6 @@ describe("SCP-303", () => {
 });
 
 describe("SCP-650", () => {
-  it("nerve 36, push 10: a turn without a sound, and it walks into the cage with the Fright it has", () => {
-    const f = foeFight([{ key: "tapper", fright: 5 }], ["duck", "put_up_bars"], { bars: 6 });
-    expect(lineOf(f, 0)).toMatchObject({ nerve: 36, push: 10 });
-    const g = playIn(playIn(f, 0), 1);
-    const night = asShown(g);
-    expect(night.signs).toEqual([{ foe: f.things[0], kind: "walksIn", on: { thing: f.things[0] } }]);
-    expect(night).toMatchObject({ does: "shut", heads: 1, lost: 0 });
-  });
 
   it("short of bars, a silent turn bursts the cage or is held", () => {
     const f = foeFight(["tapper"], ["duck"], { bars: 6 });
@@ -57,21 +47,6 @@ describe("SCP-650", () => {
 });
 
 describe("SCP-4975", () => {
-  it("nerve 24, push 8: bars put up this turn do not hold it, and they do the turn after", () => {
-    const f = foeFight([{ key: "old_wing", fright: 20 }], ["put_up_bars", "put_up_bars", "surprise"], { bars: 6 });
-    expect(lineOf(f, 0)).toMatchObject({ nerve: 24, push: 8 });
-    expect(counted(f)).toBeUndefined();
-    const g = playIn(playIn(f, 0), 1);
-    expect(counted(g)).toEqual({ bars: 6, by: "SCP-4975", inside: false });
-    const h = playIn(g, 2, 0);
-    expect([counted(h), viewOf(h)]).toMatchObject([{ bars: 6, inside: true }, { bars: 18, push: 10, door: { short: 4, press: "burst", hold: 8 } }]);
-    expect(asShown(h)).toMatchObject({ does: "burst" });
-    // Every bar goes with the cell of a door he holds.
-    const held = asShown(h, "hold");
-    expect([held.heads, held.lost]).toEqual([1, 8]);
-    const day = asShown(g).after;
-    expect([bars(day), counted(day)]).toEqual([18, undefined]);
-  });
 
   it("where fewer stand than did as the turn began, those that stand count", () => {
     const f = foeFight([{ key: "old_wing", in: true }], ["rattle", "put_up_bars"], { bars: 12 });

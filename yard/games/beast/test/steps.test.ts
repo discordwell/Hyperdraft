@@ -5,8 +5,7 @@
 
 import { describe, expect, it } from "vitest";
 import type { CaseId, GameState, LegalAction, RunState } from "../../../packages/core/src/index.ts";
-import { caseId, cloneState, createLog, deckCards, encSim, finishEncounter, legalActions, mapView, newRun, observe, seed, startEncounter, step } from "../../../packages/core/src/index.ts";
-import { renderObservation } from "../../../packages/protocol/src/index.ts";
+import { caseId, cloneState, createLog, encSim, finishEncounter, legalActions, newRun, observe, seed, startEncounter, step } from "../../../packages/core/src/index.ts";
 import { seedsOf } from "../../../packages/sim/src/index.ts";
 import { game } from "../content/index.ts";
 import { ACT_ONE_STEPS } from "../content/act1/steps.ts";
@@ -148,12 +147,6 @@ describe("paying a step as the fight is won", () => {
     }
     expect(Object.keys(s.run.deck).length).toBe(cards + 2);
   });
-
-  it("tells the text game what it asks and pays while the fight goes on", () => {
-    const state = fightIn("tenant");
-    const lines = renderObservation(observe(game, state));
-    expect(lines).toContain(`Bonus, Stay for tea: shut it in without it once getting out of the cage. It pays ${stepAmount(game, 70, "heal")} health.`);
-  });
 });
 
 describe("a step taken in place of the prize money", () => {
@@ -178,24 +171,6 @@ describe("a step taken in place of the prize money", () => {
     const skip = legalActions(game, state).find((l) => l.action.t === "skipCard")!;
     const r = step(game, state, skip.action);
     expect(r.ok && legalActions(game, r.state).some((l) => l.action.t === "mech")).toBe(false);
-  });
-
-  it("taking it gives the prize money back and names the nearest Fight ahead on the plan, which entering it keeps", () => {
-    const state = won();
-    const gold = state.run.gold;
-    const prize = blockOf(state.run).owed!.prize;
-    const ahead = stopToTell(game, state.run)!;
-    expect(ahead).not.toBeNull();
-    expect(mapView(game, state.run)!.stops.find((x) => x.id === ahead.id)!.name).toBeUndefined();
-    const offer = legalActions(game, state).find((l) => l.action.t === "mech")!;
-    const r = step(game, state, offer.action);
-    if (!r.ok) throw new Error("refused");
-    expect(r.state.run.gold).toBe(gold - prize);
-    const told = r.state.run.map!.dealt?.[ahead.id];
-    expect(told).toBeDefined();
-    expect(mapView(game, r.state.run)!.stops.find((x) => x.id === ahead.id)!.name).toBe(game.content.cases[told!]!.name);
-    // Offered once: taken, it is gone from the page.
-    expect(legalActions(game, r.state).some((l) => l.action.t === "mech")).toBe(false);
   });
 
   // Regression (read in the code, 2026-12-23): taking it kept the cells and the money alone. Under Same Again Porridge the

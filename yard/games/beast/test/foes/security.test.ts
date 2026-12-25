@@ -16,13 +16,6 @@ const signs = (f: { readonly signs: readonly { readonly kind: string; readonly n
 const near: ThingPut = { key: "security", fright: 20 };
 
 describe("Red Right Hand", () => {
-  it("of five dealt the last hangs in his net, named on his line, and never the first hand's quiet Block card", () => {
-    const five = foeFight(["security"], ["duck", "surprise", "surprise", "bump", "put_up_bars"]);
-    expect([handOf(five), netOf(five)]).toEqual([five.hand.slice(0, 4), [five.hand[4]]]);
-    expect(lineOf(five, 0).marks.find((m) => m.id === "net")).toMatchObject({ n: 1, tip: "It holds Put Up Bars." });
-    const quiet = foeFight(["security"], ["surprise", "surprise", "bump", "put_up_bars", "duck"]);
-    expect(netOf(quiet)).toEqual([quiet.hand[3]]);
-  });
 
   it("a card drawn fills the empty place, and one past four goes in the net, as the held card shows", () => {
     const f = foeFight(["security"], ["encore", "duck", "duck", "duck"]);

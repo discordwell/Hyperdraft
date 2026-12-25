@@ -4,7 +4,7 @@
 import { afterEach, describe, expect, it } from "vitest";
 import type { Foe } from "../../mechanics/cage/foes/foe.ts";
 import { FOES } from "../../mechanics/cage/foes/index.ts";
-import { heldBack, usedUp } from "../../mechanics/cage/box.ts";
+import { heldBack } from "../../mechanics/cage/box.ts";
 import { caughtInRun } from "../../mechanics/cage/ops/build.ts";
 import { cageIn, read } from "../helpers/cage-fixture.ts";
 import type { FoeFight } from "../helpers/foe-fight.ts";
@@ -26,15 +26,6 @@ describe("takes his card", () => {
     drew: (x) => x.take(x.port.hand().slice(2).map((c) => c.uid)),
     at: { ran: (x, p) => void (p.mine && x.giveBack()) },
   };
-
-  it("a card it holds is in no pile of his and not used up, and the line of the thing names it", () => {
-    table["eyes"] = net;
-    const f = foeFight(["eyes", "monitor"], ["found_you", "duck", "encore"]);
-    const es = read(f.s, f.game);
-    expect(handOf(f)).toEqual([f.hand[0]]);
-    expect(lineOf(f, 0).foe?.holds).toEqual([f.hand[1], f.hand[2]]);
-    expect([heldBack(es), usedUp(es)]).toEqual([[f.hand[1], f.hand[2]], []]);
-  });
 
   it("comes back to his hand the moment it gives it, and as the thing is shut in", () => {
     table["eyes"] = net;

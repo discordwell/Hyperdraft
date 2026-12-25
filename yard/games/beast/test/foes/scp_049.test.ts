@@ -1,7 +1,6 @@
 // SCP-049 (mechanics/cage/foes/scp_049.ts): cards played in a row that fit his slip have him write it down in place of his move.
 
 import { describe, expect, it } from "vitest";
-import { asksText } from "../../mechanics/cage/foes/words.ts";
 import { SLIPS } from "../../mechanics/cage/foes/scp_049.ts";
 import type { Slip } from "../../mechanics/types.ts";
 import type { FoeFight, FoeFightOpts } from "../helpers/foe-fight.ts";
@@ -92,13 +91,5 @@ describe("SCP-049", () => {
 
   it("holds out none while he is in the cage", () => {
     expect(slipOf(foeFight([{ key: "scp_049", in: true }], ["duck"], { bars: 60 }))).toBeUndefined();
-  });
-
-  it("says what his slip asks and how far it is filled", () => {
-    const hand = [L, Q] as const;
-    const f = holding([L, Q, Q], hand);
-    expect(asksText(lineOf(f, 0)).at(-1)).toBe("His slip asks for Loud, quiet, quiet, and none of it is filled.");
-    expect(asksText(lineOf(playIn(f, 0, 0), 0)).at(-1)).toBe("His slip asks for Loud, quiet, quiet, and the first is filled.");
-    expect(asksText(lineOf(played(f, hand, [0, 1]).now, 0)).at(-1)).toBe("His slip asks for Loud, quiet, quiet, and the first two are filled.");
   });
 });

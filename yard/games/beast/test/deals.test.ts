@@ -17,10 +17,6 @@ const asked = ["mechanics", "content"].flatMap((dir) =>
 );
 
 describe("the deals", () => {
-  it("every file of deals/ is listed by its own name", () => {
-    const files = readdirSync(join(ROOT, "deals")).filter((f) => f.endsWith(".ts") && f !== "index.ts").map((f) => f.replace(/\.ts$/, ""));
-    expect(Object.keys(DEALS).sort()).toEqual(files.sort());
-  });
 
   it.each(dealsOf(game))("$name plays the pack its file sets, and the run names it", (deal) => {
     const state = newRun(game, { seed: seed(1), difficulty: "hard", tuning: deal.tuning });

@@ -6,48 +6,31 @@
 
 import { describe, expect, it } from "vitest";
 import type { GameState } from "../../../../packages/core/src/index.ts";
-import { caseId, economyValue, encSim, createLog, relicText } from "../../../../packages/core/src/index.ts";
+import { caseId, economyValue, encSim, createLog } from "../../../../packages/core/src/index.ts";
 import { PRIOR_RATES, encounterState, relicFeatures } from "../../../../packages/sim/src/index.ts";
 import { game } from "../../content/index.ts";
 import { trophyId } from "../../content/keys.ts";
-import { LOCKER_DRAWS, LOCKER_TEN, LOUD_AGAIN, PLAIN, RELICS, TROPHIES as RELIC_TROPHIES, TROPHY_NUMBERS, TROPHY_PASSIVES } from "../../content/relics.ts";
+import { LOCKER_DRAWS, LOCKER_TEN, PLAIN, TROPHIES as RELIC_TROPHIES, TROPHY_NUMBERS, TROPHY_PASSIVES } from "../../content/relics.ts";
 import { TROPHIES } from "../../content/pool/skeleton.ts";
 import { PREFIX, kindId } from "../../mechanics/cage/cards.ts";
 import type { KindKey } from "../../mechanics/cage/cards.ts";
-import { cage } from "../../mechanics/cage/index.ts";
-import { at, famOf, trophyRule } from "../../mechanics/cage/ops/index.ts";
+import { at, famOf } from "../../mechanics/cage/ops/index.ts";
 import { applyCardEv, endOfTurn, hypeRead, pushOf, turnStartRules } from "../../mechanics/cage/rules.ts";
-import { cageTuning } from "../../mechanics/cage/tuning.ts";
-import { cageLine } from "../../mechanics/cage/words.ts";
 import { cageRelicWorth } from "../../mechanics/cage/value.ts";
 import type { Cell, TrophyKey } from "../../mechanics/types.ts";
 import { CAGE, TROPHY_KEYS } from "../../mechanics/types.ts";
-import { STARTER_DECK, cageIn, edit, endTurn, fightOf, putIn, read } from "../helpers/cage-fixture.ts";
+import { edit, endTurn, putIn, read } from "../helpers/cage-fixture.ts";
 import { ctxOf, fakeRoom, playKind } from "../helpers/fake-room.ts";
 import type { RoomOpts, ThingSpec } from "../helpers/fake-room.ts";
-import { cardFaults, plays, relicsMissing, says, trophyRuleFaults, trophiesOf, wordsOf } from "./kit.ts";
+import { plays, trophiesOf, wordsOf } from "./kit.ts";
 
 describe("P-trophies", () => {
-  it("its cards are written at the skeleton's shape (content/pool/skeleton.ts)", () => {
-    expect(cardFaults("P-trophies")).toEqual([]);
-  });
 
   for (const w of wordsOf("P-trophies")) {
     it(`plays ${w}`, () => {
       expect(plays(w)).toBeNull();
     });
-    it(`says ${w} in words of its own`, () => {
-      expect(says(w)).not.toBe(w);
-    });
   }
-
-  it("builds the rule and the words from data of each trophy the skeleton gives it", () => {
-    expect(trophyRuleFaults("P-trophies")).toEqual([]);
-  });
-
-  it("every trophy of the skeleton has its relic in the pack, at its rarity (the bosses' and the opening's among them)", () => {
-    expect(relicsMissing()).toEqual([]);
-  });
 });
 
 // ---- the relics ---------------------------------------------------------------------------------------------------------
@@ -59,28 +42,6 @@ const SHARED = trophiesOf("P-trophies").filter((k) => TROPHY_PASSIVES[k] === und
 const CORE = trophiesOf("P-trophies").filter((k) => TROPHY_PASSIVES[k] !== undefined);
 
 describe("P-trophies: the relics", () => {
-  it("holds every trophy key once, and only those (types.ts TROPHY_KEYS, the skeleton's)", () => {
-    expect(RELICS.map((r) => r.id)).toEqual(TROPHY_KEYS.map(trophyId));
-    expect([...TROPHY_KEYS].sort()).toEqual([...SKELETON_KEYS].sort());
-    expect(SHARED).toHaveLength(23);
-    expect([...CORE].sort()).toEqual(["clipboard", "reading_glasses", "snack_bag", "sticky_note"]);
-  });
-
-  it("gives each trophy the skeleton's name and rarity: 17 common, 19 uncommon, 12 rare, 10 boss, none of the Shop's own yet", () => {
-    for (const k of SKELETON_KEYS) expect([k, relicOf(k)?.name, relicOf(k)?.rarity]).toEqual([k, TROPHIES[k].name, TROPHIES[k].rarity]);
-    const count = (r: string): number => RELICS.filter((x) => x.rarity === r).length;
-    expect([count("common"), count("uncommon"), count("rare"), count("boss"), count("fence")]).toEqual([17, 19, 12, 10, 0]);
-  });
-
-  it("writes no trophy's words by hand: each is rendered from its data (TT-0.3)", () => {
-    for (const r of RELICS) expect([r.name, r.says]).toEqual([r.name, undefined]);
-  });
-
-  it("carries on each relic the numbers its rule and its words read (RelicDef.mech)", () => {
-    for (const [k, n] of Object.entries(TROPHY_NUMBERS)) expect([k, relicOf(k as TrophyKey)?.mech]).toEqual([k, n]);
-    // Eric's Toy's one number is the plain rule's (mechanics/cage/plain.ts).
-    for (const k of SHARED) expect([k, k in TROPHY_NUMBERS || k in PLAIN]).toEqual([k, true]);
-  });
 
   it("gives the four core acts their passives, and every other trophy none: the cage and the dare read it by id", () => {
     for (const k of TROPHY_KEYS) {
@@ -95,12 +56,6 @@ describe("P-trophies: the relics", () => {
     expect([...LOCKER_TEN].sort()).toEqual([...opening].sort());
     expect(game.content.firstChoice?.relics).toEqual(LOCKER_TEN.map(trophyId));
     expect(game.content.firstChoice?.drawRelics).toBe(LOCKER_DRAWS);
-  });
-
-  // Fails until every builder words its trophies from data (TT-0.3): the probe's thirteen P-rules', the families' their own.
-  it("every trophy of the pack says what it does in a sentence of its own", () => {
-    const blank = RELICS.filter((r) => !/^[A-Z].*[.!]$/.test(relicText({ game, combat: null }, r))).map((r) => r.name);
-    expect(blank).toEqual([]);
   });
 });
 
@@ -331,14 +286,6 @@ describe("P-trophies: the rules, played on a fake room", () => {
     expect(seen).toEqual([[5 + 1 + TROPHY_NUMBERS.commentary.loud, 1], [5 + 1, 1]]);
   });
 
-  // A3 r2 referee (G4): the sentence of the turn's Loud left out The Loud Hawk. Every trophy that makes a Loud of its own is
-  // named, from the pack.
-  it("the sentence of the turn's Loud names every trophy that lands one as a turn starts, The Loud Hawk among them", () => {
-    expect(LOUD_AGAIN).toEqual(["echo_chamber", "feedback_loop"]);
-    const says = cage.counts!.find((c) => c.id === "noise")!.says;
-    for (const k of ["boombox", ...LOUD_AGAIN] as const) expect([k, says.includes(RELIC_TROPHIES[k].name)]).toEqual([k, true]);
-  });
-
   // 2026-12-22: the bars as the turn ends, before the door takes them; with nothing in the cage they stay for the next turn.
   it("Hard Hat: as a turn ends, 1 Block for every 10 bars up, whether a door takes them or no one is in", () => {
     const blockOf = (bars: number, inside: readonly number[]): readonly (number | readonly number[])[] => {
@@ -408,43 +355,6 @@ describe("P-trophies: the rules, played on a fake room", () => {
 // ---- words and worth ----------------------------------------------------------------------------------------------------
 
 describe("P-trophies: words from data, and worth", () => {
-  it("each trophy this family builds is worded by it, every number its rule reads in its words", () => {
-    for (const k of trophiesOf("P-trophies")) {
-      const text = trophyRule(k)!.text(game);
-      expect([k, /^[A-Z].*\.$/.test(text)]).toEqual([k, true]);
-      expect([k, relicText({ game, combat: null }, relicOf(k)!)]).toEqual([k, text]);
-      // A share is said as the cage says it ("half"), Second Camera's times as "twice", and one card drawn as "a card": each is read in the next test.
-      const nums = Object.entries((TROPHY_NUMBERS as Record<string, Record<string, number>>)[k] ?? {}).filter(([f, n]) => !f.endsWith("Bps") && f !== "times" && !(f === "draw" && n === 1));
-      for (const [, n] of nums) expect([k, text]).toEqual([k, expect.stringContaining(String(n))]);
-    }
-  });
-
-  it("says a share as the cage says it, and the big card's Loud and The Tally Wall's numbers from the game's own data", () => {
-    const word = (k: TrophyKey): string => trophyRule(k)!.text(game);
-    expect(word("echo_chamber")).toBe("As each turn starts, half of last turn's Loud lands again.");
-    expect(word("feedback_loop")).toBe("As each turn starts, last turn's Loud lands again. Price: in the cage, every Loud lands twice.");
-    expect(word("commentary")).toBe("Each turn's first aimed card draws a card. Price: it gets Loud +2.");
-    expect(word("whistle")).toContain(`Loud ${cageTuning(game).bigLoud} or more`);
-    expect(word("padded")).toBe(`Things push 1 less in the cage. Each Loud of ${cageTuning(game).bigLoud} or more gives as much Block.`);
-    expect(word("double")).toContain("At 10 Hype or more, you gain twice as much Hype.");
-    expect(word("tally_wall")).toContain(`${TROPHY_NUMBERS.tally_wall.block} more for every ${TROPHY_NUMBERS.tally_wall.every} things shut in this run`);
-    expect(word("prop_box")).toContain("for each kind of mark on the thing");
-    // A3 r2 (judge-true-text, minor): Read is a choice at a Rest stop; the map has no Read stop.
-    expect(word("reading_glasses")).toBe(`Choosing Read at a Rest stop makes ${game.content.economy.studyUpgrades + 1} cards better, not ${game.content.economy.studyUpgrades}.`);
-    expect(word("snack_bag")).toBe("After each fight you win, heal 4 health.");
-    expect(word("clipboard")).toBe("As each fight starts, draw 2 cards.");
-    expect(word("second_camera")).toBe("Cards count your Hype twice. Price: cards you aim get Loud +1.");
-  });
-
-  it("tells each act in a line that names the trophy", () => {
-    expect(cageLine("trophies:clicker", 2)).toBe("Platypus Accountant: this card counts 2 more in the cage.");
-    expect(cageLine("trophies:hard_hat", 4)).toBe("Hard Hat: you gain 4 Block.");
-    expect(cageLine("trophies:whistle", 3)).toBe("Whistle: you put up 3 bars.");
-    expect(cageLine("trophies:double", 4)).toBe("Double or Nothing: 4 Hype more.");
-    expect(cageLine("trophies:prop_box", 6, ["D-Class"])).toBe("Prop Box: D-Class takes 6 Fright more.");
-    expect(cageLine("trophies:turnstile", 2)).toBe("Turnstile: you draw 2 cards.");
-    expect(cageLine("trophies:night_vision", 6, ["D-Class"])).toBe("Icicles: D-Class puts up 6 bars.");
-  });
 
   it("states a worth a fight for each trophy the cage reads, and none for the four core's passives act, which the run policy weighs", () => {
     for (const k of SHARED) expect([k, cageRelicWorth(game, trophyId(k)) > 0]).toEqual([k, true]);

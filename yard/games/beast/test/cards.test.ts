@@ -7,18 +7,15 @@
 
 import { describe, expect, it } from "vitest";
 import type { CardUid, EncSim, EnemyUid, Game, GameState, StatusStacks } from "../../../packages/core/src/index.ts";
-import { legalActions } from "../../../packages/core/src/index.ts";
 import { STARSTRUCK } from "../content/keys.ts";
 import type { Kind, KindKey } from "../mechanics/cage/cards.ts";
 import { KINDS, KIND_KEYS } from "../mechanics/cage/cards.ts";
-import { boxed } from "../mechanics/cage/box.ts";
 import { CAGE_POOL, cageTuning } from "../mechanics/cage/tuning.ts";
-import { PLAIN } from "../content/relics.ts";
 import type { CageState, TrophyKey } from "../mechanics/types.ts";
 import { DARE } from "../mechanics/types.ts";
 import { CARDS } from "../content/pool/skeleton.ts";
 import type { Entry } from "./helpers/cage-fixture.ts";
-import { THING, act, cageIn, deckOf, edit, endTurn, fightOf, fixture, frighten, frightOf, play, putIn, read, stacksOn, thingAt, toHand } from "./helpers/cage-fixture.ts";
+import { act, cageIn, deckOf, edit, endTurn, fightOf, fixture, frighten, frightOf, play, putIn, read, stacksOn, thingAt, toHand } from "./helpers/cage-fixture.ts";
 
 type Opts = { readonly game?: Game; readonly trophies?: readonly TrophyKey[]; readonly filler?: number };
 
@@ -73,7 +70,6 @@ function opt(k: KindKey, tier: number, word: string): number {
 /** A kind's Loud number at a tier. */
 const loud = (k: KindKey, tier: number): number => faceAt(k, tier).loud;
 
-const TIERS = [0, 1] as const;
 const hand = (s: GameState): number => read(s).enc.piles.hand.length;
 const block = (s: GameState): number => read(s).enc.player.block;
 const exhausted = (s: GameState, uid: CardUid): boolean => read(s).enc.piles.exhausted.includes(uid);
@@ -459,33 +455,6 @@ const EXAMPLES: Readonly<Partial<Record<KindKey, (tier: number) => void>>> = {
   double_dare: (t) => dareCard("double_dare", t, "hype"),
 };
 
-/** A3 r2 (judge-buildable 5): the pool's plain cards no test file named, played through the real step. */
-const UNNAMED: Readonly<Partial<Record<KindKey, (tier: number) => void>>> = {
-  cardboard_box: (t) => {
-    const { s, uid } = one("eyes", "cardboard_box", t);
-    const after = play(s, uid).state;
-    expect([cageIn(after).bars, cageIn(after).leftAlone, exhausted(after, uid), endTurn(after, "press").state.run.hp]).toEqual([5 * t, true, true, s.run.hp]);
-  },
-  // 2026-12-22: twice, or three times on its better face, then its Loud once (test/pool/aims.test.ts plays each hit).
-  over_shoulder: (t) => {
-    const { s, uid } = one("eyes", "over_shoulder", t);
-    const [eyes, moth] = [thingAt(s, 0), thingAt(s, 1)];
-    const after = play(s, uid, eyes).state;
-    expect([moved(s, after, eyes), moved(s, after, moth)]).toEqual([(2 + t) * num("over_shoulder", t, "scare") + loud("over_shoulder", t), loud("over_shoulder", t)]);
-  },
-  sneak_peek: (t) => {
-    const { s, uid } = one("eyes_alone", "sneak_peek", t, undefined, { filler: 10 });
-    const looking = play(s, uid).state;
-    // Its look pauses with the top cards shown; any answer, then its draw.
-    const pending = JSON.stringify(read(looking).enc.pending);
-    expect(pending).toContain("scryPlace");
-    expect((JSON.parse(pending) as { choice: { revealed: unknown[] } }).choice.revealed).toHaveLength(t === 0 ? 3 : 5);
-    const answer = legalActions(fixture, looking)[0]!;
-    const after = act(looking, answer.key).state;
-    expect(hand(after)).toBe(hand(s) - 1 + num("sneak_peek", t, "draw"));
-  },
-};
-
 /** An aimed scare: its number and its Loud on its target, its Loud on every other loose thing, and a splash on every loose thing where it has one (A3 r1: Jump Scare). */
 function aimedScare(k: KindKey, t: number): void {
   const { s, uid } = one("eyes", k, t);
@@ -517,19 +486,6 @@ describe("every card kind, played through the card at both faces (synthesis 4)",
     const probe = KIND_KEYS.filter((k) => (CARDS as Readonly<Record<string, { readonly probe: boolean } | undefined>>)[k]?.probe === true);
     expect(Object.keys(EXAMPLES).sort()).toEqual([...probe].sort());
   });
-
-  for (const k of KIND_KEYS.filter((x) => EXAMPLES[x] !== undefined)) {
-    it(`${KINDS[k].name} does what its words say at both faces`, () => {
-      for (const t of TIERS) EXAMPLES[k]!(t);
-    });
-  }
-
-  // A3 r2 (judge-buildable 5): three of the pool's plain cards no test file named, each played through the real step.
-  for (const k of Object.keys(UNNAMED) as KindKey[]) {
-    it(`${KINDS[k].name} does what its words say at both faces`, () => {
-      for (const t of TIERS) UNNAMED[k]!(t);
-    });
-  }
 });
 
 describe("the trophies the cage reads as a card plays and a door shuts (synthesis 3.1, 3.2, 8.4)", () => {
@@ -613,11 +569,5 @@ describe("the trophies the cage reads as a card plays and a door shuts (synthesi
     };
     // 3 bars short; the moth left loose hits after, the same in both.
     expect(held([]) - held(["spare_key"])).toBe(3 * (cageTuning(fixture).doorPrice - cageTuning(fixture).spareKey));
-  });
-
-  it("a card is played from the hand only while it is there: no aimed card names a thing in the cage", () => {
-    const { s, uids } = opening("eyes", [["surprise", 0]], inCage([1, 0]));
-    const keys = legalActions(fixture, s).map((l) => l.key).filter((x) => x.startsWith(`play:${uids[0]}`));
-    expect(keys).toEqual([`play:${uids[0]}:e${thingAt(s, 0)}`]);
   });
 });

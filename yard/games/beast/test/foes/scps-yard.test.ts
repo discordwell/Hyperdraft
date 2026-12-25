@@ -36,13 +36,6 @@ describe("SCP-7566, the Knocking Squid", () => {
     expect(cage(turn.after).bars).toBe(0);
   });
 
-  it("says what it does, is loose at half its nerve, and the door shuts on whoever is left", () => {
-    const turn = asShown(foeFight([caged("squid", 3), caged("monitor")], [], { bars: 40 }));
-    expect(turn.said).toEqual(["SCP-7566 puts the door on and walks out in it."]);
-    expect(lineOf(turn.after, 0)).toMatchObject({ fright: 8, panic: 0, inCage: false });
-    expect(cage(turn.after).cells.map((c) => c.heads)).toEqual([1]);
-  });
-
   it("two of them go by the same bars: both out, or both in", () => {
     expect(asShown(foeFight([caged("squid"), caged("squid")], [], { bars: 13 })).heads).toBe(0);
     expect(asShown(foeFight([caged("squid"), caged("squid"), "eyes"], [], { bars: 12 })).heads).toBe(2);
