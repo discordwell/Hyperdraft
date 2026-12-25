@@ -91,12 +91,17 @@ export type Count = { readonly id: string; readonly name: string; readonly says:
  * What the page adds to the observation. `tries`: what each card played now would leave each foe with, played on a copy:
  * the health of every foe, by action key and foe. `counts`: every count the game's modules declare.
  */
-export type Tried = Observation & { readonly tries?: Readonly<Record<string, Readonly<Record<number, number>>>>; readonly counts?: readonly Count[] };
+export type Tried = Observation & { readonly tries?: Readonly<Record<string, Readonly<Record<number, number>>>>; readonly counts?: readonly Count[]; /** Who sleeps at the desk of the fight just won, and the presents he carries. */ readonly desk?: string; readonly sack?: number };
 
 function countsOf(state: GameState): readonly Count[] {
   if (state.screen.screen !== "encounter") return [];
   const es = encSim({ game: played(state), state, log: createLog(false) });
   return modulesOf(es.game).flatMap((m) => (m.counts ?? []).map((c) => ({ id: c.id, name: c.name, says: c.says, of: c.of ?? null, n: c.read(es, mechState(es, m)) })));
+}
+
+function carriedOf(state: GameState): Pick<Tried, "desk" | "sack"> {
+  const r = (state.run.mech as { readonly limit?: { readonly desk: string | null; readonly sack: number } } | undefined)?.limit;
+  return r === undefined ? {} : { sack: r.sack, ...(r.desk === null ? {} : { desk: r.desk }) };
 }
 
 function triesOf(state: GameState): Tried["tries"] {
@@ -129,7 +134,7 @@ export const engine: Engine<Shape> = {
   variants: VARIANTS,
   newRun: (setup, profile) => newRun(game, { seed: seed(setup.seed >>> 0), difficulty: setup.difficulty, profile, ...(setup.variant === null ? {} : { tuning: setup.variant }) }),
   variantOf: (state) => state.run.tuning ?? null,
-  observe: (state) => ({ ...observe(played(state), state), tries: triesOf(state), counts: countsOf(state) }) as Observation,
+  observe: (state) => ({ ...observe(played(state), state), tries: triesOf(state), counts: countsOf(state), ...carriedOf(state) }) as Observation,
   // END TURN is offered with nothing spent. Spending cards as a turn ends is a mechanic of the chassis's first game, for
   // cards with symbols; the scaffold's cards have none, so a spend changes nothing, and the template draws no control
   // for it (every action offered has its control: packages/shell/gfx/run.ts). A game whose cards spend draws it.

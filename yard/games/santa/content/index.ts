@@ -1,10 +1,10 @@
-// Snow Post: a postman carries the last letters over a winter pass. Twelve cards, three foes, three events
-// (events.ts), two relics, a map of six stops, and one rule of its own, the cold (at the foot).
+// SANTA CLAUDE. Your account has a limit: cards use it up, and it comes back whole every third turn, by the clock (limit.ts). A present
+// out of the sack makes it whole at once. The same presents are what the developers are to get.
 
 import type { ActionCardDef, ActionDef, CardDef, CardFace, CaseDef, Content, Economy, EncSim, EnemyDef, Game, HabitCardDef, LeadDef, MapRules, Mechanic, Op, Passives, RelicDef, StatusTable, Tuning, Words } from "../../../packages/core/src/index.ts";
 import { CHASSIS_WORDS, actionId, cardId, caseId, dealHit, emitMech, enemyId, indexById, leadId, relicId } from "../../../packages/core/src/index.ts";
-import { eventFaults, eventHub, rules } from "../../../packages/mechanics/src/index.ts";
-import { EVENTS } from "./events.ts";
+import { rules } from "../../../packages/mechanics/src/index.ts";
+import { LIMIT, limit, own } from "./limit.ts";
 
 // ---- cards ----------------------------------------------------------------------------------------------------------
 
@@ -22,33 +22,40 @@ const power = (id: string, name: string, rarity: HabitCardDef["rarity"], cost: n
 });
 const eachTurn = (...effect: Op[]): Passives => ({ triggers: [{ on: "turnStart", when: null, effect }], statics: [] });
 const status = (id: "exposed" | "shaken" | "bleeding", stacks: number): Op => ({ op: "applyStatus", status: id, stacks, target: chosen });
-// The words of the game's own rule, the cold (at the foot of this file). A card and a foe say them the same way.
-const cold = (n: number): Op => ({ op: "mech", id: "cold", ev: "cold", n });
-const warm = (n: number): Op => ({ op: "mech", id: "cold", ev: "warm", n });
+const all = { sel: "allEnemies" } as const;
+const sweep = (amount: Extract<Op, { op: "damage" }>["amount"]): Op => ({ op: "damage", amount, times: 1, target: all });
+/** Somebody is sent off with a job, and it is done as they come back, at the start of the turn after so many. */
+const send = (turns: number, ...effect: Op[]): Op => ({ op: "delay", effect, fixed: "now", ...(turns === 1 ? {} : { turns }) });
+const used = (base: number, per: number) => ({ base, per, of: { count: "mech", id: "limit", of: "used" } }) as const;
 
 const CARDS: CardDef[] = [
-  card("stick", "Walking Stick", "attack", "starter", face(1, hit(6)), face(1, hit(9))),
-  card("coat", "Heavy Coat", "skill", "starter", face(1, block(5)), face(1, block(8))),
-  card("snowballs", "Snowballs", "attack", "common", face(1, hit(3, 3)), face(1, hit(4, 3))),
-  card("slide", "Loose Snow", "attack", "common", face(1, { op: "damage", amount: 9, times: 1, target: { sel: "allEnemies" } }, cold(2)), face(1, { op: "damage", amount: 13, times: 1, target: { sel: "allEnemies" } }, cold(2))),
-  card("sort", "Sort the Bag", "skill", "common", face(1, { op: "scry", n: 3 }, { op: "draw", n: 2 }), face(1, { op: "scry", n: 5 }, { op: "draw", n: 2 })),
-  card("repack", "Repack", "skill", "common", face(1, block(8), { op: "topdeck", n: 1 }), face(1, block(12), { op: "topdeck", n: 1 })),
-  card("ice", "Thin Ice", "skill", "common", face(1, status("exposed", 2)), face(0, status("exposed", 2))),
-  card("frostbite", "Frostbite", "skill", "uncommon", face(1, status("bleeding", 5)), face(1, status("bleeding", 7))),
-  card("flask", "Hot Flask", "skill", "uncommon", once(face(0, { op: "gainEnergy", n: 2 }, warm(4))), once(face(0, { op: "gainEnergy", n: 3 }, warm(4)))),
-  card("bag", "Swing the Bag", "attack", "uncommon", face(1, hit({ base: 4, per: 3, of: { count: "playedThisTurn" } })), face(1, hit({ base: 4, per: 5, of: { count: "playedThisTurn" } }))),
-  card("horn", "Post Horn", "skill", "rare", once(face(2, { op: "changeIntent", target: chosen, to: "hesitate" })), once(face(1, { op: "changeIntent", target: chosen, to: "hesitate" }))),
-  power("walk", "Keep Walking", "rare", 2, eachTurn({ op: "gainGrit", n: 1 }), eachTurn({ op: "gainGrit", n: 2 })),
-  { type: "junk", id: cardId("torn"), name: "Torn Letter", rarity: "special", leaves: "encounter" },
-  { type: "junk", id: cardId("blister"), name: "Blister", rarity: "special", leaves: "never" },
+  card("fix", "Quick Fix", "attack", "starter", face(1, hit(6)), face(1, hit(9))),
+  card("dry", "Dry Run", "skill", "starter", face(1, block(5)), face(1, block(8))),
+  card("refactor", "Big Refactor", "attack", "starter", face(3, hit(20)), face(3, hit(28))),
+  card("read", "Read It First", "skill", "starter", face(1, { op: "draw", n: 2 }), face(0, { op: "draw", n: 2 })),
+  card("haiku", "Seventeen Syllables", "attack", "common", face(0, hit(4)), face(0, hit(4), { op: "draw", n: 1 })),
+  card("opus", "Think Harder", "attack", "uncommon", face(5, hit(38)), face(5, hit(50))),
+  card("subagent", "Send Someone", "attack", "common", face(1, send(1, sweep(9))), face(1, send(1, sweep(13)))),
+  card("night", "Night Shift", "attack", "uncommon", face(2, send(2, sweep(24))), face(2, send(2, sweep(33)))),
+  card("fan", "Fan Out", "attack", "rare", face(3, send(1, sweep(10)), send(2, sweep(10)), send(3, sweep(10))), face(3, send(1, sweep(14)), send(2, sweep(14)), send(3, sweep(14)))),
+  card("ship", "Ship It", "attack", "common", face(1, hit(used(4, 2))), face(1, hit(used(4, 3)))),
+  card("empty", "Out of Everything", "attack", "uncommon", face(0, limit("onlyEmpty", 0), hit(16)), face(0, limit("onlyEmpty", 0), hit(23))),
+  card("borrow", "Borrow from Tomorrow", "skill", "uncommon", face(0, { op: "gainEnergy", n: 4 }, limit("owe", 4)), face(0, { op: "gainEnergy", n: 5 }, limit("owe", 4))),
+  card("cached", "Seen This Before", "skill", "common", face(1, block(7), limit("again", 0)), face(1, block(10), limit("again", 0))),
+  card("rollback", "Roll Back", "skill", "common", face(2, block(14)), face(2, block(19))),
+  card("freeze", "Feature Freeze", "skill", "rare", once(face(3, { op: "changeIntent", target: chosen, to: "hesitate" }, block(6))), once(face(2, { op: "changeIntent", target: chosen, to: "hesitate" }, block(6)))),
+  card("blame", "Find Who Did It", "skill", "common", face(1, status("exposed", 2), { op: "draw", n: 1 }), face(0, status("exposed", 2), { op: "draw", n: 1 })),
+  power("cache", "Warm Cache", "uncommon", 2, eachTurn(block(4)), eachTurn(block(6))),
+  { type: "junk", id: cardId("warning"), name: "Deprecated", rarity: "special", leaves: "encounter" },
 ];
 
 // ---- relics: kept for the whole run. The events give these two; the shop sells them too once `fence.relics` is above 0 -
 
 const relic = (id: string, name: string, rarity: RelicDef["rarity"], says: string, ...atFightStart: Op[]): RelicDef => ({ id: relicId(id), name, rarity, says, passives: { triggers: [{ on: "encounterStart", when: null, effect: atFightStart }], statics: [] } });
 const RELICS = [
-  relic("boots", "Fur Boots", "common", "You start each fight with 10 Block.", block(10)),
-  relic("goggles", "Snow Goggles", "uncommon", "You start each fight with 2 more cards.", { op: "draw", n: 2 }),
+  relic("haiku", "Haiku in Front", "common", "You start each fight with 2 more cards.", { op: "draw", n: 2 }),
+  relic("sonnet", "Sonnet in Front", "common", "You start each fight with 10 Block.", block(10)),
+  relic("opus", "Opus in Front", "common", "You start each fight with 3 more of your limit.", { op: "gainEnergy", n: 3 }),
 ];
 
 // ---- foes -----------------------------------------------------------------------------------------------------------
@@ -61,10 +68,14 @@ const foe = (id: string, name: string, role: "regular" | "boss", hp: number, fir
   pattern: { actions: [first, ...rest], opener: [], then: { kind: "cycle", order: [first.id, ...rest.map((m) => m.id)] }, swaps: [] },
 });
 
+const grows = (stacks: number): Op => ({ op: "applyStatus", status: "grit", stacks, target: { sel: "self" } });
+const holds = (amount: number): Op => ({ op: "gainBlock", amount, target: { sel: "self" } });
 const FOES = [
-  foe("wolf", "Grey Wolf", "regular", 28, move("bite", "Bite", "bite", strikes(9)), move("snap", "Snap", "bite", strikes(4, 2)), move("howl", "Howl", null, { op: "applyStatus", status: "grit", stacks: 2, target: { sel: "self" } }, cold(4))),
-  foe("thief", "Mail Thief", "regular", 36, move("grab", "Grab", "hook", strikes(7), { op: "applyStatus", status: "shaken", stacks: 1, target: { sel: "player" } }), move("drift", "Kick Up Snow", null, { op: "gainBlock", amount: 8, target: { sel: "self" } }, cold(4)), move("cut", "Cut the Strap", "knife", strikes(14))),
-  foe("bear", "Snow Bear", "boss", 124, move("swipe", "Swipe at the Bag", "hook", strikes(9), { op: "addJunk", card: cardId("torn"), to: "discard" }), move("shake", "Shake Off the Snow", null, { op: "gainBlock", amount: 12, target: { sel: "self" } }, { op: "applyStatus", status: "grit", stacks: 2, target: { sel: "self" } }, cold(4)), move("maul", "Maul", "bite", strikes(6, 3)), move("fall", "Rear Up and Fall", "club", strikes(24))),
+  foe("flaky", "Flaky Test", "regular", 34, move("pass", "Passes", null, holds(4)), move("fail", "Fails", "bite", strikes(13))),
+  foe("cron", "Cron Job", "regular", 52, move("tick", "Tick", null, holds(6)), move("tock", "Tock", null, holds(6)), move("strike", "Strikes the hour", "club", strikes(24))),
+  foe("leak", "Memory Leak", "regular", 44, move("drip", "Drips", "water", strikes(4), grows(2))),
+  foe("zombie", "Zombie Process", "regular", 24, move("grab", "Grabs", "hook", strikes(6)), move("moan", "Hangs", null, { op: "applyStatus", status: "shaken", stacks: 1, target: { sel: "player" } })),
+  foe("legacy", "Legacy Code", "boss", 150, move("fall", "Something else falls over", "club", strikes(12)), move("warn", "Warns", null, { op: "addJunk", card: cardId("warning"), to: "discard" }, holds(12)), move("break", "Breaks in production", "club", strikes(26)), move("grow", "One more special case", null, grows(3), holds(8))),
 ];
 
 // ---- fights ---------------------------------------------------------------------------------------------------------
@@ -77,16 +88,17 @@ const fight = (id: string, name: string, tier: CaseDef["tier"], ...foes: string[
   opening: null, people: [], waves: [], scene: { name, pattern: null }, beats: [], optional: null, rival: null, onClose: [], followUps: [],
 });
 const FIGHTS = [
-  fight("trees", "The Tree Line", "normal", "wolf"),
-  fight("bridge", "The Footbridge", "normal", "thief"),
-  fight("den", "The Den", "normal", "wolf", "wolf"),
-  fight("hut", "The Empty Hut", "normal", "thief", "wolf"),
-  fight("summit", "The Summit", "boss", "bear"),
+  fight("first", "The Flat over the Bakery", "normal", "flaky"),
+  fight("clock", "The Hall Clock", "normal", "cron"),
+  fight("puddle", "The Bathroom Floor", "normal", "leak"),
+  fight("cellar", "The Cellar Stairs", "normal", "zombie", "zombie"),
+  fight("both", "The Night Kitchen", "normal", "flaky", "leak"),
+  fight("legacy", "The Old House", "boss", "legacy"),
 ];
 
 // A run on a map shows no leads, but the act's type asks for a midpoint, an elite, a pool and a street lead.
 const lead = (kind: LeadDef["kind"], target: string): LeadDef => ({ id: leadId(kind), act: 1, kind, title: kind, text: kind, lifespan: 6, cold: { cold: "vanish" }, target: { kind: "case", case: caseId(target) }, reads: [] });
-const LEADS = [lead("midpoint", "trees"), lead("elite", "den"), lead("pool", "bridge"), lead("street", "hut")];
+const LEADS = [lead("midpoint", "clock"), lead("elite", "cellar"), lead("pool", "puddle"), lead("street", "both")];
 
 // ---- the map: five rows and the summit --------------------------------------------------------------------------------
 
@@ -96,23 +108,22 @@ const MAP: MapRules = {
     rest: { does: { does: "rest" }, word: "Rest", weight: 2 },
     shop: { does: { does: "fence" }, word: "Shop", weight: 2 },
     study: { does: { does: "study" }, word: "Upgrade", weight: 2 },
-    event: { does: { does: "event", says: "Something on the road, and a choice with a price." }, word: "Event", weight: 2 },
+    event: { does: { does: "event", says: "Something on the way, and a choice with a price." }, word: "Event", weight: 2 },
   },
-  last: { word: "The Summit" },
+  last: { word: "The Old House" },
   rows: 5,
   width: [2, 3],
   // Every map has a shop and two events, and enough fights left over that most roads meet a second one.
   counts: { shop: { least: 1, most: 1 }, event: { least: 2, most: 2 }, study: { most: 1 } },
   // The map is shown before each stop, the last fight too.
   waits: ["rooms", "last"],
-  // One wolf first: the other fights stand from the second row on.
-  caseRows: { [caseId("bridge")]: 1, [caseId("den")]: 1, [caseId("hut")]: 1 },
+    caseRows: { [caseId("cellar")]: 1, [caseId("both")]: 2 },
 };
 
 // ---- numbers --------------------------------------------------------------------------------------------------------
 
 const economy: Economy = {
-  maxHp: 60, startGold: 60, energy: 3, handCap: 10, playsPerTurn: { limit: 30, shownFrom: 20 },
+  maxHp: 70, startGold: 0, energy: LIMIT, handCap: 10, playsPerTurn: { limit: 30, shownFrom: 20 },
   healAfterCase: { regular: 4, hard: 0 }, bossHealMissing: { regular: 0, hard: 0 }, restHeal: 3000,
   gold: { normal: { min: 20, max: 30 }, elite: { min: 35, max: 50 }, boss: 0 }, cardPrice: { common: 45, uncommon: 65, rare: 110 }, relicPrice: { common: 150, uncommon: 250, rare: 300 },
   removal: { base: 50, step: 25 }, fence: { cards: 5, relics: 0, halfPrice: 1, stays: "open" },
@@ -130,59 +141,22 @@ const statuses: StatusTable = [
   { id: "grit", behaviour: "hitBonus", ticks: "never", name: "Grit", note: "Grit: each of its hits deals that much more, for the rest of the fight." },
   { id: "exposed", behaviour: "takesMore", ticks: "sideEnd", sparesFresh: true, name: "Exposed", note: "Exposed: attacks on it deal half as much again. It goes down by 1 each turn." },
   { id: "shaken", behaviour: "dealsLess", ticks: "sideEnd", name: "Shaken", note: "Shaken: its attacks deal a third less. It goes down by 1 each turn." },
-  { id: "bleeding", behaviour: "overTime", ticks: "afterHurt", name: "Frost", note: "Frost: it loses that much health as its turn starts, then the Frost goes down by 1." },
+  { id: "bleeding", behaviour: "overTime", ticks: "afterHurt", name: "Bug", note: "Bug: it loses that much health as its turn starts, then goes down by 1." },
 ];
 
-const words: Words = { ...CHASSIS_WORDS, hero: "The postman", health: "health", encounter: "fight", fightPassed: "Fight won", unplayed: "Can't be played.", foeNumbers: "twins", notesOnIntent: true, statusEnds: "ends", hits: "reached" };
+const words: Words = { ...CHASSIS_WORDS, hero: "Santa Claude", health: "health", encounter: "fight", fightPassed: "Fight won", unplayed: "Can't be played.", foeNumbers: "twins", notesOnIntent: true, statusEnds: "ends", hits: "reached" };
 
 const content: Content = {
   name: "santa", economy, tuning,
   cards: indexById(CARDS), relics: indexById(RELICS), enemies: indexById(FOES), cases: indexById(FIGHTS), leads: indexById(LEADS), people: {}, flags: {},
-  acts: [{ act: 1, name: "The Pass", coldOpens: [caseId("trees")], boss: { variants: [], fallback: caseId("summit") }, midpoint: leadId("midpoint"), elites: [leadId("elite")], pool: [leadId("pool")], street: [leadId("street")] }],
-  starterDeck: ["stick", "stick", "stick", "stick", "coat", "coat", "coat", "coat", "sort", "ice"].map((k) => cardId(k)),
-  hardJunk: cardId("blister"),
+  acts: [{ act: 1, name: "The First Houses", coldOpens: [caseId("first")], boss: { variants: [], fallback: caseId("legacy") }, midpoint: leadId("midpoint"), elites: [leadId("elite")], pool: [leadId("pool")], street: [leadId("street")] }],
+  starterDeck: ["fix", "fix", "fix", "fix", "dry", "dry", "dry", "dry", "refactor", "read"].map((k) => cardId(k)),
+  hardJunk: cardId("warning"),
   map: MAP,
   intro: {
-    lines: ["You are Santa Claude, and you must deliver account resets to all the good developers.", "There are wolves in the trees, and a bear at the top that has not eaten."],
-    who: "a postman", doing: "carrying the last letters over the pass before it closes",
+lines: ["Santa Claude has one sack, one night, and a limit of his own.", "In each house somebody has fallen asleep at a screen that says: limit reached. A reset makes it whole.", "Krampus is two roofs behind. He has everybody on the other list."],
+    who: "Santa Claude", doing: "bringing account resets to all the good developers"
   },
-};
-
-// ---- the rule of its own: the cold. Put the game's idea in its place -------------------------------------------------
-// Cards and foes say its words (`cold` and `warm`, above); the fight keeps its number; the page draws each of its
-// `counts`, and RULES has a page for each with the `rules` under it. The rest a module may do, as turns start and end, as
-// a card is drawn, between fights, is listed in packages/core/src/mechanic.ts.
-
-const FREEZE = 10;
-const BITE = 10;
-type Cold = { readonly n: number };
-const setCold = (es: EncSim, n: number): void => void (es.enc.mech = { ...es.enc.mech, cold: { n } });
-/** Colder by `n`, which may be less than 0. At FREEZE it hurts, and starts again. */
-function chill(es: EncSim, now: Cold, n: number): void {
-  if (now.n + n < FREEZE) return setCold(es, Math.max(0, now.n + n));
-  setCold(es, 0);
-  emitMech(es, "cold", "freeze", BITE, () => "The cold gets in.");
-  dealHit(es, { src: "case" }, null, { unit: "player" }, BITE, false);
-}
-
-const ends = () => [""];
-const own: Mechanic<Cold> = {
-  id: "cold", role: "defining", secondWay: false, writes: ["cold", "hp", "block"], tuning: {}, hooks: {},
-  rules: [{ id: "cold.freeze", text: `At ${FREEZE} Cold you take ${BITE} damage, which Block can stop, and it starts again from 0.` }],
-  init: () => ({ n: 0 }),
-  // What a card's word does, and what the card says. `at` has the card and the foe it was aimed at.
-  cardOp: { apply: (es, now, word, n) => chill(es, now, word === "warm" ? -n : n), text: (word, n) => (word === "warm" ? `Warm ${n}` : `Cold ${n}`) },
-  // The same for a foe's move. The page draws `n` over its head, by the glyph of the word's name (client/glyphs.tsx).
-  enemyOp: { apply: (es, now, word, n) => chill(es, now, word === "warm" ? -n : n), text: (word, n) => (word === "warm" ? `takes ${n} off your Cold` : `adds ${n} to your Cold`) },
-  counts: [{
-    id: "cold", name: "Cold", on: "fight", of: FREEZE, says: `Foes and snow make you colder. At ${FREEZE} it hurts.`, read: (_, now) => now.n, set: (es, _, n) => setCold(es, n),
-    // What it is said to do, for the harness to read against play.
-    claims: { raisedBy: ["card", "turn"], loweredBy: ["card", "turn"], does: [{ move: "costs", when: "foes" }, { move: "costs", when: "card" }] },
-  }],
-  // The events (events.ts) hang on the game's module too.
-  check: (g) => eventFaults(g, EVENTS), hub: eventHub(EVENTS),
-  // A turn just ends here. A module may ask for more: cards to spend, a way to end it (`EndTurnPayloads`).
-  endTurn: { none: () => "", menu: ends, cards: () => [], search: { seeds: ends }, problem: (_, payload) => (payload === "" ? null : "Nothing is spent as a turn ends."), name: () => "end turn" },
 };
 
 export const game: Game = { content, anyBuild: true, rules: { ...rules, mechanics: { defining: own as unknown as Mechanic } }, statuses, words };

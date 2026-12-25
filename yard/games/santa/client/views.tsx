@@ -4,7 +4,7 @@
 // Plain pages from the shell's parts: a game replaces each with its own, one at a time. Every legal action has one
 // control on its page.
 
-import type { ReactNode } from "react";
+import type { CSSProperties, ReactNode } from "react";
 import { useCallback, useState } from "react";
 import type { CardFaceView, CardId, FenceView, Observation } from "../../../packages/core/src/index.ts";
 import { onMap, relicsOffered } from "../../../packages/core/src/index.ts";
@@ -30,7 +30,9 @@ import { valueField } from "../../../packages/shell/src/ui/plate/PlateParts.tsx"
 import type { Model, Shape } from "./engine.tsx";
 import type { Dress } from "./dress.tsx";
 import { DRESS } from "./dress.tsx";
+import { DeskPage, deskOf } from "./desk.tsx";
 import { EventPage, eventOf } from "./event.tsx";
+import { NIGHT } from "./skin.tsx";
 import { Fight, Held, endTurnKey, framedOf } from "./fight.tsx";
 import { AheadRow, BehindItem, DigGrid, MARKS, layerOf, mapGlyphs, stopsOpen } from "./grid.tsx";
 import type { MapDirection } from "../../../packages/shell/src/ui/RunMap.tsx";
@@ -393,7 +395,8 @@ export function Study(props: Dressed) {
 
 /** Something on the road, and a choice with a price (event.tsx). */
 function Event(props: Dressed) {
-  const at = eventOf(props.model);
+  const at = eventOf(props.model), desk = deskOf(props.model);
+  if (desk !== null) return <><Bar {...props} /><Body region="desk" window={windowOf(props)}><div className="col" style={{ gap: 26, alignItems: "center", ...NIGHT } as CSSProperties}><DeskPage at={desk} /></div></Body></>;
   if (at === null) return null;
   return (
     <>
@@ -477,7 +480,7 @@ function RestedOver(props: Dressed) {
 /** Where the model says the page is: the presented observation's screen. */
 export function route(m: Model): Route {
   const v = pageObs(m)?.screen.view;
-  if (eventOf(m) !== null) return { view: "service", service: "event" };
+  if (eventOf(m) !== null || deskOf(m) !== null) return { view: "service", service: "event" };
   switch (v) {
     case "encounter":
       return { view: "fight" };

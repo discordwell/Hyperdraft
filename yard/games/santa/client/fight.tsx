@@ -6,6 +6,7 @@
 // glyphs, their words in tooltips. A game with dress (dress.tsx) stands the fight in its window, dresses the bar, says
 // its line over the stage and draws END TURN beside its own drawing.
 
+import type { CSSProperties } from "react";
 import type { Observation } from "../../../packages/core/src/index.ts";
 import type { ActionKey, Legal, Rect, ViewProps } from "../../../packages/shell/src/game.ts";
 import type { Says } from "../../../packages/shell/src/page.ts";
@@ -30,7 +31,8 @@ import { UndoButton } from "../../../packages/shell/src/ui/UndoButton.tsx";
 import type { Dress } from "./dress.tsx";
 import type { Shape, Tried } from "./engine.tsx";
 import { isStandIn } from "./art.tsx";
-import { Counts } from "./counts.tsx";
+import { LimitRow } from "./limit.tsx";
+import { NIGHT } from "./skin.tsx";
 import type { Layout, Placed } from "./table.tsx";
 import { BehindItem } from "./grid.tsx";
 import { BAR_H, HAND_LAY, HERO, encounterOf, enemyId, enemyPlate, faceOf, heroPlate, layoutOf, presentedHand } from "./table.tsx";
@@ -63,6 +65,9 @@ export function costSays(cost: number | null, ways: readonly Way[], enc: { reado
 export function choiceSays(uid: number, chosen: ActionKey | null): Says | null {
   return chosen === null ? null : { what: "leaves", of: `card:${uid}`, n: null, on: [chosen] };
 }
+
+/** A number of the game's own rule (content/limit.ts `counts`). */
+const countOf = (o: Observation, id: string): number | null => { const n = (o as Tried).counts?.find((c) => c.id === id)?.n; return typeof n === "number" ? n : null; };
 
 /** END TURN with nothing spent. */
 export function endTurnKey(legal: readonly Legal<Shape>[]): ActionKey | null {
@@ -189,7 +194,9 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
           </div>
         );
       })}
-      <Counts counts={(o as Tried).counts ?? []} at={hero.intent} />
+      <div style={{ position: "absolute", left: l.window.x + 16, top: l.bandTop - 66, zIndex: "var(--z-live)", ...NIGHT } as CSSProperties}>
+        <LimitRow left={v === null || v.turn === 0 ? null : v.energy} turn={enc.turn} resetsIn={countOf(o, "resets") ?? 3} sack={countOf(o, "sack") ?? 0} open={m.legal.find((x) => x.action.t === "mech")?.key ?? null} phone={box.form === "phone"} />
+      </div>
       {enemies.map((e) => (isStandIn(`enemy/${e.enemy}`) ? <StandInName key={e.uid} name={e.name} of={placed(enemyId(e.uid))} /> : null))}
       {caption !== null && <Captions lines={[caption]} style={{ position: "absolute", left: l.window.x + 16, width: l.window.w - 32, top: l.window.y + 12 }} />}
       <div
@@ -201,8 +208,6 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
         }
       >
         <div className="col" style={{ position: "absolute", left: 20, top: 24, gap: 14 }}>
-          {/* X4b: a game with no energy pool shows none (core chassis.ts unusedParts, the observation's `unused`). */}
-          {enc.unused?.includes("energy") === true ? null : <Counter glyph="energy" n={v === null || v.turn === 0 ? null : v.energy} of={enc.energyPerTurn} title="Energy" line="Pays for the cards you play this turn." valueOf="energy" />}
           <Counter glyph="draw" n={held.draw} title="Draw pile" line="Cards still to draw." valueOf="draw" zone="draw" onOpen={() => send({ kind: "drawer", open: "draw" })} />
           <Counter glyph="discard" n={held.discard} title="Discard pile" line="Played and spent cards." valueOf="discard" zone="discard" onOpen={() => send({ kind: "drawer", open: "discard" })} />
         </div>

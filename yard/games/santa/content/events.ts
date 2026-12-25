@@ -8,24 +8,17 @@ import type { EventDef } from "../../../packages/mechanics/src/index.ts";
 
 export const EVENTS: readonly EventDef[] = [
   {
-    id: "cart", name: "The Cart in the Drift", says: "A supply cart lies on its side in the snow. Its driver is gone.", leave: "Leave it be",
+    id: "plate", name: "Left by the Fire", says: "A plate, a glass, and a note that asks for a pull request.", leave: "Leave them",
     choices: [
-      { label: "Dig out the cash box", pays: [{ health: 8 }], gets: [{ gold: 45 }] },
-      { label: "Take the spare boots", pays: [{ curse: "blister" }], gets: [{ relic: "boots" }] },
+      { label: "Eat", pays: [{ curse: "warning" }], gets: [{ health: 25 }] },
+      { label: "Take them along", pays: [{ health: 6 }], gets: [{ gold: 60 }] },
     ],
   },
   {
-    id: "trader", name: "A Fire off the Road", says: "A trader warms her hands at a small fire. She has soup, and she likes the look of your coat.", leave: "Walk on",
+    id: "whiteboard", name: "The Whiteboard", says: "Somebody drew the whole system once, and wrote do not wipe under it.", leave: "Do not wipe",
     choices: [
-      { label: "Buy a bowl of soup", pays: [{ gold: 30 }], gets: [{ health: 20 }] },
-      { label: "Give a coat for her goggles", pays: [{ card: "coat" }], gets: [{ relic: "goggles" }] },
-    ],
-  },
-  {
-    id: "shrine", name: "The Frozen Shrine", says: "Old coins are set in the ice, and under them something made of brass.", leave: "Bow and walk on",
-    choices: [
-      { label: "Reach into the ice", pays: [{ health: 10 }], gets: [{ card: "horn" }] },
-      { label: "Chip the coins loose", pays: [{ curse: "blister" }], gets: [{ gold: 70 }] },
+      { label: "Wipe one corner", pays: [{ card: "fix" }], gets: [{ card: "opus" }] },
+      { label: "Copy it down", pays: [{ health: 8 }], gets: [{ card: "fan" }] },
     ],
   },
 ];

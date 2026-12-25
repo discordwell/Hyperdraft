@@ -1,25 +1,24 @@
-// The template's one skin (packages/shell/src/game.ts `Skin`): a plain look for a game that has none yet, flat inks on
-// a dark ground. Every colour of the client lives here; the
-// stand-in drawings take theirs from these tokens too (art.tsx). A game replaces it with its own.
+// A snowy night (packages/shell/src/game.ts `Skin`): blue, white, fir green, one red, and the yellow of windows. Every colour of the client lives here; the
+// stand-in drawings take theirs from these tokens too (art.tsx).
 
 import type { Skin, SkinSet } from "../../../packages/shell/src/game.ts";
 import { loadFaces } from "../../../packages/shell/src/ui/fonts.ts";
 
 const INK = {
-  night: "#16181d",
-  slate: "#2a2f38",
-  stone: "#4a5260",
-  mist: "#a7afbb",
-  paper: "#efe9dc",
-  ink: "#16181d",
-  amber: "#f0b545",
-  red: "#c4463a",
-  sea: "#5fb39b",
-  violet: "#8d7ad1",
-  steel: "#6f93c4",
-  gold: "#d8a42b",
-  dusk: "#3d4a5c",
-  depth: "#363c47",
+  night: "#0d1a34",
+  slate: "#17305a",
+  stone: "#3b5f94",
+  mist: "#a9c6e6",
+  paper: "#f1f6fc",
+  ink: "#0d1a34",
+  amber: "#ffe07a",
+  red: "#cf3440",
+  sea: "#3f9b72",
+  violet: "#7c5fc0",
+  steel: "#2f7fc9",
+  gold: "#1f7a52",
+  dusk: "#24457c",
+  depth: "#13274b",
 } as const;
 
 /** The letters of the words, on a page and on a card. */
@@ -55,5 +54,8 @@ export const plain: Skin = {
 
 /** The drawing inks of the stand-ins (art.tsx), from the skin. */
 export const DRAW = { ground: INK.slate, wall: INK.stone, line: INK.mist, paper: INK.paper, ink: INK.night, hero: INK.sea, enemy: INK.red, boss: INK.violet, light: INK.amber } as const;
+
+/** The colours the page draws the limit, the presents and the desk with. */
+export const NIGHT = { "--limit": "#8fd8ff", "--snow": INK.paper, "--night": INK.night, "--night-2": INK.slate, "--red": "#ff6b74", "--fir": INK.gold } as const;
 
 export const skins: SkinSet = { skins: [plain], pick: () => plain };
