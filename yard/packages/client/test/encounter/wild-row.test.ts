@@ -22,7 +22,7 @@ describe("the wild's row under the slots", () => {
   });
   test("a wild he spends is none of the different ones, and the count's words say so where one lies there", () => {
     const three = new Set(["book", "ear", "fist"]) as never;
-    expect(row({ kinds: three, wild: true })!.tip).toMatchObject({ title: "3 of 4 for a wild", line: expect.stringContaining("The wild you spend is none of them.") as string });
+    expect(row({ kinds: three, wild: true })!.tip).toMatchObject({ title: "3 of 4 for a wild", line: expect.stringContaining("Wilds don't count.") as string });
     expect(row({ kinds: three })!.tip.line).not.toContain("none of them");
   });
   test("a bad hand's wild says itself, and a fight without one does not name it", () => {

@@ -45,9 +45,9 @@ const PILES = {
 } as const;
 
 /** A pile where it lies, and a press on it shows what is in it (card-drawers.tsx). An empty one shows nothing and is no button. */
-export function PileDoor(props: { readonly of: keyof typeof PILES; readonly n: number | null; readonly phone: boolean; readonly onOpen: (drawer: string) => void; readonly style?: CSSProperties; readonly children: ReactNode }) {
+export function PileDoor(props: { readonly of: keyof typeof PILES; readonly n: number | null; /** What else is so of the cards in it. */ readonly says?: string | undefined; readonly phone: boolean; readonly onOpen: (drawer: string) => void; readonly style?: CSSProperties; readonly children: ReactNode }) {
   const { of, n, phone } = props, { title, line, then, opens, zone } = PILES[of], full = (n ?? 0) > 0;
-  const tip = useTip({ title, line: full ? `${line} ${phone ? "Tap it" : `Click it or press ${opens.key}`} to look through them.${then}` : line }, full ? {} : { focusable: false });
+  const tip = useTip({ title, line: full ? `${line} ${phone ? "Tap it" : `Click it or press ${opens.key}`} to look through them.${then}${props.says === undefined ? "" : ` ${props.says}`}` : line }, full ? {} : { focusable: false });
   const label = n === null ? title : `${title} ${n}`, style: CSSProperties = { display: "inline-flex", ...props.style };
   return (
     // The keys stay on the card they are on: a press here is none of the hand's.
