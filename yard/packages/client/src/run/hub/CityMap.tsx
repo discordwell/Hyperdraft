@@ -197,8 +197,9 @@ export function DayStrip(props: { readonly day: number; /** The days off he can 
   // The days a fight the rules fix takes for itself, ringed as on a wall calendar; the boss's, under his face, is red.
   const due = (props.ahead?.days ?? []).filter((d) => d.kind !== "boss");
   // Regression (a first player by thumb, 2026-12-25): the rings read as hard days, and a week was planned round a day off on one.
-  const ringed = due.map((d) => (d.day <= props.day ? `today is “${d.name}”` : `day ${d.day} is “${d.name}”${d.kind === "late" ? "" : ", unless you follow it sooner"}`));
-  const says = ringed.length === 0 ? "" : ` No day off on a ringed day: ${ringed.join(", and ")}.`;
+  const sooner = due.filter((d) => d.day > props.day && d.kind !== "late").length;
+  const ringed = due.map((d) => (d.day <= props.day ? `today is “${d.name}”` : `day ${d.day} is “${d.name}”${d.kind === "late" || sooner > 1 ? "" : ", unless you follow it sooner"}`));
+  const says = ringed.length === 0 ? "" : ` No day off on a ringed day: ${ringed.join(sooner > 1 ? " and " : ", and ")}${sooner > 1 ? ", unless you follow them sooner" : ""}.`;
   const tip = useTip({ page: "t:day", title: `Day ${props.day} of ${DAYS_PER_ACT}`, line: `One lead or one day off a day. ${props.off === 0 ? "No days" : props.off === 1 ? "1 day" : `${props.off} days`} off left.${says}` });
   // On a phone the strip is pressed as a tap tall (verify r1); it is placed absolutely, so the pad needs no style.
   const pad = useTapPad(true);
