@@ -4,7 +4,7 @@
 import { describe, expect, it } from "vitest";
 import type { CardUid, EnemyUid, GameState } from "@yard/core";
 import { legalActions, observe } from "@yard/core";
-import { act, edit, enc, end, noir, play, start } from "./verify/helpers.ts";
+import { act, blow, edit, enc, end, noir, play, start } from "./verify/helpers.ts";
 
 const answers = (s: GameState): string[] => legalActions(noir, s).map((l) => l.key).filter((k) => k.startsWith("answer:"));
 const answer = (s: GameState, enemy: number, card: number | null): GameState => act(noir, s, { t: "answer", enemy: enemy as EnemyUid, card: card as CardUid | null }).state;
@@ -25,8 +25,8 @@ describe("an intent you can answer with a card", () => {
     expect(limit(t)).toBe(limit(s) - 1);
     expect(answers(t)).toEqual([]);
     expect(enc(t).progress).toEqual(enc(s).progress);
-    // Bounce is 15; the dry squad dick beside him still swings.
-    expect(end(noir, t).run.hp - end(noir, s).run.hp).toBe(15);
+    // The dry squad dick beside him still swings.
+    expect(end(noir, t).run.hp - end(noir, s).run.hp).toBe(blow("bouncer", "bounce"));
   });
 
   // Regression (2026-12-24): "Whenever you spend a card with a lens" was said of a card given him too, and nothing came of it.

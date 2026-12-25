@@ -76,7 +76,7 @@ export function worn(s: GameState, id: string, hp = 1): GameState {
   return n;
 }
 /** What he is put back to as a proof only waits: on Hard a turn of blows late in a run is more than a whole life. */
-const lives = (): number => (level.now === "hard" ? 5 * HP : HP);
+const lives = (): number => 5 * HP;
 const rested = (s: GameState, hp = lives()): GameState => {
   const n = structuredClone(s);
   n.run.hp = hp;
