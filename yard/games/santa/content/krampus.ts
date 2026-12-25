@@ -149,10 +149,10 @@ const him = (more: Way = {}): Way => ({
   },
   hit: (es) => { const chain = lastIs(es, "chain"); if (chain !== null && chain.links > 0) put(es, { ...chain, links: chain.links - 1 }); },
   traits: (es) => {
-    const list = lastIs(es, "list"), chain = lastIs(es, "chain");
+    const list = lastIs(es, "list"), chain = lastIs(es, "chain"), more = toCome(now(es));
     return [clock(es),
       ...(list === null ? [] : [{ id: "names", name: "Names on the list", says: `A card he has read out uses twice as much.${alsoHits(es, "list")} Play it all the same and it is struck off for good, and the next reset gives 2 more, up to a whole one.`, n: list.names.length }]),
-      ...(chain === null ? [] : [{ id: "links", name: "Links in the chain", says: `Each takes 1 off your next reset.${alsoHits(es, "chain")} Every blow that hits him breaks one, however small, and a present breaks them all.`, n: chain.links }])];
+      ...(chain === null ? [] : [{ id: "links", name: "Links in the chain", says: `Each takes 1 off your next reset${more > 0 ? `, and he adds ${more} more before it` : ""}.${alsoHits(es, "chain")} Every blow that hits him breaks one, however small, and a present breaks them all.`, n: chain.links }])];
   },
 });
 const each = (es: EncSim, f: (foe: EnemyState) => void): void => { for (const e of es.enc.enemies) if (WAY[e.enemy] !== undefined) f(e); };
