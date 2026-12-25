@@ -25,7 +25,7 @@ const KIND = { normal: "plain", elite: "hard", boss: "boss" } as const;
  * they have on their own. One that somebody stands in whose name is not said yet waits as they do.
  */
 export function fightsOf(from: FoesFrom, m: Marker): FightEntry[] {
-  const { game, own, read, fightParts } = from;
+  const { game, own, read, fightParts, nextLot } = from;
   const c = game.content;
   const waiting = (id: string): boolean => foeWaits(from, c.enemies[id as keyof typeof c.enemies]!)?.unsaid === true;
   const alone = new Map<string, FoeEntry["alone"]>();
@@ -35,7 +35,7 @@ export function fightsOf(from: FoesFrom, m: Marker): FightEntry[] {
   };
   // One that is called in is told from its first move: the turn it would sit out at the start of a fight is no turn of its.
   const moving = (x: Course): Course => (x.turns.length > 1 && x.turns[0]!.name === undefined ? { ...x, turns: x.turns.slice(1) } : x);
-  const called = (f: CaseDef, rows: readonly FightRow[]): FightRow[] => calledIn(game, f, new Set(rows.map((r) => r.foe)), new Set(rows.flatMap((r) => (r.when === undefined ? [] : [r.foe])))).filter((x) => !waiting(x.foe)).flatMap(({ foe, when, onHard }) => {
+  const called = (f: CaseDef, rows: readonly FightRow[]): FightRow[] => calledIn(game, f, new Set(rows.map((r) => r.foe)), new Set(rows.flatMap((r) => (r.when === undefined ? [] : [r.foe]))), nextLot).filter((x) => !waiting(x.foe)).flatMap(({ foe, when, onHard }) => {
     const its = aloneOf(c.enemies[foe]!);
     if (its === undefined) return [];
     const [regular, hard] = [moving(its.regular), its.hard === undefined ? undefined : moving(its.hard)];
@@ -74,7 +74,7 @@ function roleOf(def: EnemyDef, stands: readonly FightEntry[]): FoeEntry["role"] 
 }
 
 /** `unsaid`: foes by id, and entries by address, whose name is not said before they have been met. */
-export type FoesFrom = { readonly game: Game; readonly own: OwnEntries; readonly read: Reader; readonly parts?: WikiOwn["enemyParts"]; readonly fightParts?: WikiOwn["caseParts"]; readonly health?: WikiOwn["health"]; readonly unsaid: ReadonlySet<string>; readonly comesBack: Readonly<Record<string, readonly string[]>> };
+export type FoesFrom = { readonly game: Game; readonly own: OwnEntries; readonly read: Reader; readonly parts?: WikiOwn["enemyParts"]; readonly fightParts?: WikiOwn["caseParts"]; readonly nextLot?: WikiOwn["nextLot"]; readonly health?: WikiOwn["health"]; readonly unsaid: ReadonlySet<string>; readonly comesBack: Readonly<Record<string, readonly string[]>> };
 
 /** What holds a foe back: the act it is first met in, and for one that another comes back as, that it has stood. */
 export function foeWaits({ game, unsaid, comesBack }: Pick<FoesFrom, "game" | "unsaid" | "comesBack">, def: EnemyDef): Waits | undefined {

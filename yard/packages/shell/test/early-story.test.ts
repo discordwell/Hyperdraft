@@ -186,7 +186,7 @@ describe("the script", () => {
     let [came, goes] = [() => {}, () => {}];
     const over = new Promise<void>((on) => (goes = () => ((left = { goes: true }), on())));
     let part: Promise<void> | null = new Promise<void>((on) => (came = () => ((part = null), on())));
-    vi.stubGlobal("yardEarly", { over: { page: { isConnected: true }, off: () => {} }, released: () => null, story: { over, stands: () => ({ left: () => left, turning: () => null }) } });
+    vi.stubGlobal("yardEarly", { over: { page: { isConnected: true }, off: () => {} }, released: () => null, story: { over, stands: () => ({ left: () => left, turning: () => null, leaves: () => over }) } });
     const taken: string[] = [];
     void giveOver({} as HTMLElement, () => void taken.push("taken"), () => true, () => {}, () => {}, () => part);
     const now = async () => (await new Promise((on) => setTimeout(on, 0)), taken.length);
