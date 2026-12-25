@@ -1,16 +1,16 @@
 # How hard is Hard
 
-Whole runs on Hard, 25 December 2026, 02:55 UTC. Renewed whenever a game is counted again.
+Whole runs on Hard, 25 December 2026, 03:19 UTC. Renewed whenever a game is counted again.
 
 **The aim:** the strongest wins 20 to 30 of 100 runs, by habit 10 to 20, and the first run of a clever newcomer ends in Act 2 or 3 more often than not. Act 1 stays as it is or becomes kinder; what is harder comes from Act 2 on. A test player who plays like such a newcomer is being built; until then nobody in the table stands for one.
 
-**Where each game stands,** strongest and by habit of 100, the farthest first: Last Train 80 and 50, Only Skating 70 and 55, Harrow 45 and 60, Hold Fast 59 and 23, Moult 58 and 12, Delve! 45 and 32, PONDEROUS 52 and 22, Mothlight 38 and 22, Pelagic 35 and 12. There already: Everybody Back In 25 and 20, Put It Down 27 and 19.
+**Where each game stands,** strongest and by habit of 100, the farthest first: Only Skating 70 and 55, Harrow 45 and 60, Last Train 50 and 40, Hold Fast 59 and 23, Moult 58 and 12, Delve! 45 and 32, PONDEROUS 52 and 22, Mothlight 38 and 22, Pelagic 35 and 12. There already: Everybody Back In 25 and 20, Put It Down 27 and 19.
 
 **How many of a beginner's runs end in Act 1:** Last Train 13 of 40, Harrow 15 of 40, Pelagic 6 of 40, Mothlight 110 of 200, Only Skating 9 of 40, Everybody Back In 16 of 40, Delve! 11 of 40, Hold Fast 56 of 96, PONDEROUS 15 of 40, Moult 69 of 72. A beginner wins 0 to 28 of 100 runs.
 
 | Game | Strongest | By habit | Beginner | Build and day |
 |---|---|---|---|---|
-| Last Train | 16 of 20 (0 / 1 / 3) | 10 of 20 (3 / 5 / 2) | 8 of 40 (13 / 14 / 5) | `a9323cf6c` (strongest), 25 Dec; `4902ce810` (by habit, beginner), 24 Dec |
+| Last Train | 10 of 20 (0 / 2 / 8) | 4 of 10 (0 / 2 / 4) | 8 of 40 (13 / 14 / 5) | `f7f98fdde` (strongest, by habit), 25 Dec; `4902ce810` (beginner), 24 Dec |
 | Harrow | 9 of 20 (0 / 3 / 8) | 12 of 20 (0 / 3 / 5) | 1 of 40 (15 / 17 / 7) | `d7f74b14e` (strongest, by habit), 24 Dec; `8920fcf48` (beginner), 24 Dec |
 | Pelagic | 14 of 40 (0 / 9 / 17) | 5 of 40 (2 / 17 / 16) | 1 of 40 (6 / 31 / 2) | `b946005ba`, 25 Dec |
 | Mothlight | 23 of 60 (1 / 9 / 27) \* | 13 of 60 (1 / 17 / 29) \* | 0 of 200 (110 / 88 / 2) | `d034fc48b`, 24 Dec |
