@@ -46,3 +46,26 @@ it("a card shows what it uses of the limit, also one that somebody gave back or 
     expect([...free].sort()).toEqual(back);
   }
 });
+
+it("nobody is drawn as hitting for 0: one that is gone before its turn has the sign of that", () => {
+  /** The first sign over each foe, from left to right: "hit 4", "gone". */
+  const signs = (page: string) => parts(page, 'data-region="forecast"').map((f) => /data-chip-glyph="(\w+)"(?: data-chip-n="(\d+)")?/.exec(f)!).map(([, glyph, n]) => (n === undefined ? glyph : `${glyph} ${n}`));
+  const s = into("training");
+  expect(signs(drawn(s))).toEqual(["hit 4", "hit 4", "gone", "hit 9"]);
+  expect(enc(after(s, END)).enemies.map((e) => e.enemy)).toEqual(["meeting", "meeting", "update"]);
+  // Every room for three turns, as each begins and once nothing more can be played in it: the big window asks for its pictures again whether one was missed or not.
+  for (const room of Object.keys(game.content.cases)) {
+    let at = into(room);
+    for (let turn = 1; turn <= 3; turn++) {
+      for (let spent = false; observe(game, at).screen.view === "encounter"; spent = true) {
+        const page = drawn(at), next = `${room} on turn ${turn}${spent ? ", all played" : ""}`;
+        expect(page, next).not.toMatch(/data-chip-n="0"|: 0 damage/);
+        for (const then of parts(page, 'data-region="then"')) expect(then.split("</span></span>")[0], next).not.toMatch(/>0$/);
+        if (spent) break;
+        for (let way; (way = legal(at).find((a) => a.t === "play" || a.t === "doneChoosing" || a.t === "chooseCard")) !== undefined; ) at = after(at, way);
+      }
+      if (observe(game, at).screen.view !== "encounter") break;
+      at = after(at, END);
+    }
+  }
+});
