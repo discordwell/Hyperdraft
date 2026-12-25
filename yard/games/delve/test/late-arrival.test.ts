@@ -97,7 +97,8 @@ describe("Ambush hits every foe that came in this fight, whichever way it came, 
   });
 
   it("a later wave whose turn has come, and not the first foes, who still stand", () => {
-    const due = cases.filter(([, c]) => c.waves[0]?.turn != null);
+    // On Hard, as here, the eel of Shell and Eel is no later wave: it stands there from the start.
+    const due = cases.filter(([, c]) => c.waves[0]?.turn != null && c.waves[0].hardFromTheStart !== true);
     expect(due.length).toBeGreaterThan(0);
     for (const [id] of due) {
       const { s, came, stay } = until(hard(id), 8);
