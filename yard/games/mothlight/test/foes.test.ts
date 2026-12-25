@@ -157,7 +157,9 @@ it("a locked Firefly that is gone as the turn ends breaks nothing where the Verg
 
 // KEEP 29, 37 (2026-12-22): Dawn Chorus felled two shapes of the last boss while the hand was still being drawn, and its sign said that nothing hurts it.
 it("what rises where a boss fell is hurt by Bleeding alone until your next hand is drawn", () => {
-  const s = play(fight(["chorus", "beam", "wake", ...FILL, ...FILL, ...FILL], { room: "2_beacon", foes: [1], relics: ["chart"] }), "play:1", "play:2:e1"), [foe] = page(s).enemies;
+  const chorus = play(fight(["chorus", "beam", "wake", ...FILL, ...FILL, ...FILL], { room: "2_beacon", foes: [1], relics: ["chart"] }), "play:1");
+  expect(health(play(chorus, "endTurn:")), "as the hand is drawn").toEqual([1]);
+  const s = play(chorus, "play:2:e1"), [foe] = page(s).enemies;
   expect(names(s)).not.toContain("Mother of Bells");
   expect(sign(s, "rising", foe!.uid)!.says).toContain("only Bleeding hurts it");
   expect(health(play(withEnergy(structuredClone(s), 3), `play:3:e${foe!.uid}`))).toEqual(health(s));
