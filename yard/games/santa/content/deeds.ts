@@ -7,7 +7,7 @@ import { aboutToAttack, addBlock, beginModuleChoice, beginPick, cannotPlay, card
 import { FOR_NOW, LETTER } from "./given.ts";
 import * as krampus from "./krampus.ts";
 import { now, set, turnNow, type Fight } from "./night.ts";
-import { type Carrier, cardsMore, carriedBy, carriers, fullOf, grows, has, keptLess, less as lessByThings, paidThisTurn, plays, printed, underlined, watches, wedged } from "./things.ts";
+import { type Carrier, cardsMore, carriedBy, carriers, fullOf, grows, has, keptLess, learned, less as lessByThings, paidThisTurn, plays, printed, underlined, watches, wedged } from "./things.ts";
 import { firstMove } from "./ways.ts";
 import { type Said, junkSays } from "./said.ts";
 import { inParts, limit, type LimitWord } from "./words.ts";
@@ -26,7 +26,7 @@ import { inParts, limit, type LimitWord } from "./words.ts";
  * turn comes before the foes act, or this is it. `kinds`: what he played this turn, in order; `gifts`: cards that came home by themselves, which cost nothing
  * and use up nothing that makes others cheaper. The rest is of the card being played: `spent` of the limit on it, whom it `felled`, the foe
  * `grown`: how much more each of his attacks does in this fight, `ever`: how often each kind of card was played in it, `taught`: how much more those do who are
- * sent from now on. `push`: what his next hit is multiplied by, `pushed`: whom that hit has met so far.
+ * sent from now on, `learned`: how much more each hit of a card that was sent does. `push`: what his next hit is multiplied by, `pushed`: whom that hit has met so far.
  * it is `for`, how many cards it has `thrown`, and `call`, that everybody is to come home behind it, with a card to draw for each or none.
  */
 export type Deeds = {
@@ -40,9 +40,9 @@ export type Deeds = {
   readonly press: { readonly card: CardUid; readonly foe: EnemyUid; readonly n: number; readonly size: number; readonly more: number } | null;
   readonly parts: Readonly<Record<string, number>>; readonly stake: number; readonly halves: number; readonly shift: "next" | "now" | null;
   readonly spent: number; readonly felled: readonly string[]; readonly for: EnemyUid | null; readonly thrown: number; readonly call: number | null;
-  readonly grown: number; readonly ever: Readonly<Record<string, number>>; readonly taught: number; readonly push: number; readonly pushed: readonly EnemyUid[];
+  readonly grown: number; readonly ever: Readonly<Record<string, number>>; readonly taught: number; readonly learned: Readonly<Record<string, number>>; readonly push: number; readonly pushed: readonly EnemyUid[];
 };
-export const NO_DEEDS: Deeds = { home: 0, opened: 0, back: [], alarm: 0, lights: false, times: {}, memo: [], had: [], free: 0, first: false, less: {}, aside: [], sent: {}, builds: [], fixed: {}, mine: [], late: [], kinds: [], gifts: [], today: {}, taken: [], last: null, skip: null, press: null, parts: {}, stake: 0, halves: 0, shift: null, spent: 0, felled: [], for: null, thrown: 0, call: null, grown: 0, ever: {}, taught: 0, push: 1, pushed: [] };
+export const NO_DEEDS: Deeds = { home: 0, opened: 0, back: [], alarm: 0, lights: false, times: {}, memo: [], had: [], free: 0, first: false, less: {}, aside: [], sent: {}, builds: [], fixed: {}, mine: [], late: [], kinds: [], gifts: [], today: {}, taken: [], last: null, skip: null, press: null, parts: {}, stake: 0, halves: 0, shift: null, spent: 0, felled: [], for: null, thrown: 0, call: null, grown: 0, ever: {}, taught: 0, learned: {}, push: 1, pushed: [] };
 
 const its = (es: EncSim): Deeds => now(es).deeds;
 const put = (es: EncSim, d: Partial<Deeds>): void => set(es, { deeds: { ...its(es), ...d } });
@@ -249,6 +249,8 @@ export function refused(es: EncSim, uid: CardUid, face: CardFace): string | null
 const isErrand = (line: DelayedEffect): boolean => { const first = line.effect[0]; return first?.op === "mech" && first.ev === "home"; };
 /** What whoever is sent now will do, with what the others have brought home to learn from. */
 const taught = (es: EncSim, effect: Effect): Effect => { const n = its(es).taught; return n === 0 ? effect : effect.map((o) => (o.op === "damage" && typeof o.amount === "number" ? { ...o, amount: o.amount + n } : o.op === "mech" && o.ev === "weakest" && typeof o.n === "number" ? { ...o, n: o.n + n } : o)); };
+/** The same for a card that is sent: an attack learns it for each of its hits. (the owner, 2026-12-25: "Fan Out really should be treated as subagents for subagent dekcs") */
+const learns = (es: EncSim, card: CardUid): number => (defOf(es.game, es.run, card).type === "attack" ? its(es).taught : 0);
 /** Somebody sets out and is home at the start of the turn after so many, with this. */
 const sends = (es: EncSim, card: CardUid, turns: number, ...effect: Effect): void => void es.enc.delayed.push({ effect: [limit("home", 0), ...taught(es, effect)], source: by(es, card).source, turn: es.enc.turn + turns });
 /** What a line that is not due yet will bring. */
@@ -343,7 +345,7 @@ const DOES: Readonly<Partial<Record<LimitWord, (es: EncSim, n: number, at: At) =
   build: (es, n, { card, target }) => {
     const fixed = its(es).fixed[card];
     if (fixed !== undefined) { put(es, { fixed: without(its(es).fixed, card) }); return pushEffect(es, [blow(fixed)], by(es, card, target), null); }
-    if (target !== null) put(es, { builds: [...its(es).builds, { card, n: n * now(es).left, foe: target }] });
+    if (target !== null) put(es, { builds: [...its(es).builds, { card, n: n * now(es).left + learned(es, card), foe: target }] });
   },
   fan: (es, n, { card, target }) => { put(es, { for: target }); beginModuleChoice(es, { id: BY, ev: "fan" }, n, false, handOf(es, card, (c) => faced(es, c) && !ASKS.some((ev) => says(es, c, ev)))); },
   playsHome: (es, _, { card }) => playsAtHome(es, card),
@@ -446,7 +448,7 @@ const TAKES: Readonly<Record<string, { readonly words: { readonly pick: string; 
   stash: { words: { pick: "Put a card aside", done: "Done" }, take: (es, card) => { toExhausted(es, card); put(es, { aside: [...its(es).aside, { card, less: its(es).thrown }], thrown: 0, gifts: its(es).gifts.filter((c) => c !== card) }); } },
   triage: { words: { pick: "Discard cards", done: "Done" }, take: (es, card) => { throws(es, [card]); put(es, { thrown: its(es).thrown + 1 }); } },
   memo: { words: { pick: "Choose a card that costs 0 once a turn", done: "Done" }, take: (es, card) => put(es, { memo: [...its(es).memo, card] }) },
-  fan: { words: { pick: "Send cards", done: "Send them" }, take: (es, card) => { toExhausted(es, card); put(es, { sent: { ...its(es).sent, [card]: its(es).for } }); sends(es, card, 1, limit("playsHome", 0)); } },
+  fan: { words: { pick: "Send cards", done: "Send them" }, take: (es, card) => { const more = learns(es, card); toExhausted(es, card); put(es, { sent: { ...its(es).sent, [card]: its(es).for }, learned: more === 0 ? without(its(es).learned, card) : { ...its(es).learned, [card]: more } }); sends(es, card, 1, limit("playsHome", 0)); } },
 };
 /** The dearest first, for whoever plays without a face. */
 const dearest = (es: EncSim, from: readonly CardUid[]): CardUid | null => [...from].sort((a, b) => (faceOf(es.game, es.run, b)?.cost ?? -1) - (faceOf(es.game, es.run, a)?.cost ?? -1))[0] ?? null;
@@ -478,8 +480,8 @@ export const reset = (es: EncSim): void => { grows(es, sum(inForce(es, "learn"))
 export const opens = (es: EncSim, from: string | null): void => { const d = its(es); put(es, { opened: d.opened + 1, back: [...d.back, from], ...(from === HALF ? { halves: d.halves - 1 } : {}) }); };
 
 export function turnStarts(es: EncSim): void {
-  const { alarm, mine } = its(es), dry = isDry(es);
-  put(es, { home: 0, opened: 0, back: [], free: 0, had: [], kinds: [], today: {}, taken: [], last: null, skip: null, mine: [], ...(dry ? { alarm: 0 } : {}) });
+  const { alarm, mine, learned: all, sent } = its(es), dry = isDry(es);
+  put(es, { learned: Object.fromEntries(Object.entries(all).filter(([card]) => sent[card] !== undefined)), home: 0, opened: 0, back: [], free: 0, had: [], kinds: [], today: {}, taken: [], last: null, skip: null, mine: [], ...(dry ? { alarm: 0 } : {}) });
   if (dry && alarm > 0) addBlock(es, { unit: "player" }, alarm);
   for (const card of mine) if (["discard", "window", "unseen"].includes(zoneOf(es.enc, card))) toHandOrDiscard(es, card);
 }
@@ -513,7 +515,7 @@ export function done(es: EncSim, card: CardUid): void {
   const d = its(es), kind = kindOf(es, card);
   if (has(es.run, "tuningfork") && printed(es, card) >= 3 && d.parts[card] === undefined && defOf(es.game, es.run, card).type !== "junk") grows(es, 1);
   spends(es);
-  put(es, { times: { ...d.times, [kind]: (d.times[kind] ?? 0) + 1 }, ever: { ...d.ever, [kind]: (d.ever[kind] ?? 0) + 1 }, spent: 0, felled: [], for: null, call: null });
+  put(es, { times: { ...d.times, [kind]: (d.times[kind] ?? 0) + 1 }, ever: { ...d.ever, [kind]: (d.ever[kind] ?? 0) + 1 }, spent: 0, felled: [], for: null, call: null, learned: without(d.learned, card) });
   if (says(es, card, "cached") && zoneOf(es.enc, card) === "discard") {
     const { piles } = es.enc, at = rollBelow(es.run.seed, `santa/back/${es.enc.key}/${es.enc.turn}/${es.enc.turnState.played}` as never, 0, piles.unseen.length + 1);
     piles.discard = piles.discard.filter((c) => c !== card);
@@ -537,8 +539,8 @@ export function hit(es: EncSim, { foe, amount, attack, source }: FoeHit): void {
   if (amount >= HARD_HIT && has(es.run, "glove") && e !== null && e.hp > 0 && yourDoing(source)) changeStacks(es, { unit: "enemy", uid: foe }, "shaken", 2);
   if (n > 0 && e !== null && e.hp > 0 && yourDoing(source)) changeStacks(es, { unit: "enemy", uid: foe }, "bleeding", n);
 }
-/** An attack does more on the dry turn, with Crunch Time in play, and twice as much with Scale Up. */
-export const harder = (es: EncSim, amount: number, attack: boolean): number => (attack ? Math.floor((amount * (100 + (isDry(es) ? sum(inForce(es, "crunch")) : 0))) / 100) * 2 ** inForce(es, "scale").length : amount);
+/** An attack does more on the dry turn, with Crunch Time in play, and half as much again with Scale Up. */
+export const harder = (es: EncSim, amount: number, attack: boolean): number => (attack ? Math.floor(((amount * (100 + (isDry(es) ? sum(inForce(es, "crunch")) : 0))) / 100) * 1.5 ** inForce(es, "scale").length) : amount);
 /** The one hit Force Push waits for, on each foe it meets. */
 const pushes = (es: EncSim, foe: EnemyUid, amount: number, attack: boolean): number => (attack && !its(es).pushed.includes(foe) ? amount * its(es).push : amount);
 /** The duck looks at every foe, also at one that comes in later: half as much again, once, whatever else opens it up. */
@@ -555,6 +557,7 @@ export const forGood = (es: EncSim): boolean => { const card = es.enc.piles.reso
 
 // ---- what is known beforehand --------------------------------------------------------------------------------------------
 
+const hitsOnce = (face: CardFace): boolean => { const hits = face.effect.filter((o) => o.op === "damage"); return hits.length < 2 && hits.every((o) => (o.times ?? 1) === 1); };
 /** Who or what comes back by itself: which card it is of (null: an artifact), its name, in how many turns (0: as soon as a present is opened, or at the reset in `turns`), and what happens then. */
 export type Away = { readonly card: CardUid | null; readonly name: string; readonly turns: number; readonly says: string; /** It waits for a reset, so a present brings it at once. */ readonly reset?: true; /** The card itself is away or lies aside. */ readonly itself?: true };
 export function away(game: Game, state: GameState): readonly Away[] {
@@ -564,8 +567,8 @@ export function away(game: Game, state: GameState): readonly Away[] {
   const of = (card: CardUid): Pick<Away, "card" | "name"> => ({ card, name: defOf(game, es.run, card).name });
   return [
     ...es.enc.delayed.filter(isErrand).map((line): Away => {
-      const { source } = line, card = source.src === "card" ? source.card : NOBODY, itself = d.sent[card] !== undefined;
-      return { ...(source.src === "relic" ? { card: null, name: relicDef(game.content, source.relic).name } : of(card)), turns: line.turn - es.enc.turn, says: itself ? (wayHome(es, card, d.sent[card]) === null ? "It is in your hand then, and costs 0." : needsTarget(faceOf(game, es.run, card)!) ? `It is played on ${name(d.sent[card]!)} for free.` : "It is played for free.") : brings(es, line.effect), ...(itself ? { itself: true as const } : {}) };
+      const { source } = line, card = source.src === "card" ? source.card : NOBODY, itself = d.sent[card] !== undefined, more = itself ? learned(es, card) : 0;
+      return { ...(source.src === "relic" ? { card: null, name: relicDef(game.content, source.relic).name } : of(card)), turns: line.turn - es.enc.turn, says: itself ? (wayHome(es, card, d.sent[card]) === null ? "It is in your hand then, and costs 0." : needsTarget(faceOf(game, es.run, card)!) ? `It is played on ${name(d.sent[card]!)} for free.` : "It is played for free.") + (more === 0 ? "" : ` ${hitsOnce(faceOf(game, es.run, card)!) ? "It" : "Each of its hits"} deals ${more} more damage.`) : brings(es, line.effect), ...(itself ? { itself: true as const } : {}) };
     }),
     ...d.builds.map(({ card, n, foe }): Away => ({ ...of(card), turns: left, says: `${n} damage to ${name(foe)}.`, reset: true, itself: true })),
     ...d.aside.map(({ card, less: n }): Away => ({ ...of(card), turns: left, says: `Back in your hand, and costs ${n} less.`, reset: true, itself: true })),
@@ -611,7 +614,7 @@ function numberNow(es: EncSim, uid: CardUid, [op]: Effect): number | null {
   const foes = there(es), each = op?.op === "damage" && typeof op.amount !== "number" && op.amount.of?.count === "mech" && BY_FOE.includes(op.amount.of.of);
   if (each && foes.length !== 1) return null;
   const at = by(es, uid, each ? foes[0]!.uid : null);
-  if (op?.op === "mech") return evalAmount(es, op.n, by(es, uid)) * (op.ev === "build" ? now(es).left : 1);
+  if (op?.op === "mech") return op.ev === "build" ? evalAmount(es, op.n, by(es, uid)) * now(es).left + learned(es, uid) : evalAmount(es, op.n, by(es, uid));
   if (op?.op === "block") return evalAmount(es, op.amount, by(es, uid));
   if (op?.op !== "damage") return 0;
   // What it lands for on whoever is hit, where that is the same for all of them.

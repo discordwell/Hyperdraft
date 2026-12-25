@@ -24,7 +24,7 @@ by?.road(a, b); // "there": it leads to the stop; "on": it goes on from it; null
 
 A press on a stop ahead marks it (`useCourse`). A press on one that is open goes there, so a **right click** marks that one, and a
 finger or the keys do it by the control in the words they hold: `marking(marked, mark)` in `src/ui/RunMap.tsx` has the words and
-the handler. The mark is a thing of the game's world (a flag, a pin, a ring in pencil); the edge of a chosen button never stands
+the handler, and a game whose mark has a name of its own ("flag it") says so there and in `drawn.says`. The mark is a thing of the game's world (a flag, a pin, a ring in pencil); the edge of a chosen button never stands
 round a `data-stop`.
 
 ## The corner of every page

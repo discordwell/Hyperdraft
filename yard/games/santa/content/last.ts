@@ -4,10 +4,9 @@
 import type { Game, GameState } from "../../../packages/core/src/index.ts";
 import { DEVELOPERS } from "./developers.ts";
 import { tokens } from "./foe.ts";
-import { clockAhead, eachHits } from "./krampus.ts";
+import { clockAhead, eachHits, presentAhead } from "./krampus.ts";
 import { HAND, LIMIT, fightOf } from "./night.ts";
 import { presentsIn, wholeIn, type Sign } from "./signs.ts";
-import { fullOf } from "./things.ts";
 
 /** A thing in his basket: tokens the clock kept back, one of your cards, the 1 token for a developer (by id) who got no present. */
 export type Thing = { readonly limit: number } | { readonly card: number } | { readonly light: string };
@@ -41,14 +40,14 @@ export function barOf(hp: number, maxHp: number, of = 1): { readonly hp: number;
 /** What becomes of the thing he has as its bar runs out. */
 export const DROPS: Readonly<Record<LastSeen["has"][number], string>> = { list: "Tears up the list", basket: "Drops the basket", chain: "Drops the chain" };
 /** What stands on him for the rest of the turn it happened in. */
-export const DROPPED: typeof DROPS = { list: "Tore up the list. No move this turn", basket: "Dropped the basket. No move this turn", chain: "Dropped the chain. No move this turn" };
+export const DROPPED: typeof DROPS = { list: "Tore up the list. You can hit him again next turn", basket: "Dropped the basket. You can hit him again next turn", chain: "Dropped the chain. You can hit him again next turn" };
 
 const EMPTY = { names: [], struck: [], paid: 0, things: [], out: 0, links: 0, more: 0, hits: 0 } as const;
 /** Null in any other fight, and between fights. */
 export function lastSeen(game: Game, state: GameState): LastSeen | null {
   const s = fightOf(state), clock = clockAhead(game, state);
   if (s?.last === undefined || clock === null) return null;
-  return { ...EMPTY, ...(s.also as Partial<LastSeen> | undefined), ...(s.last as Partial<LastSeen>), more: clock.more, hits: eachHits(game, state, s.last.way), has: [s.last, s.also].flatMap((x) => (x === undefined ? [] : [x.way])), back: s.back ?? [], called: state.screen.screen === "encounter" && s.called === state.screen.enc.turn, gives: clock.gives, full: fullOf(state.run), ...(s.bars === undefined ? {} : { bars: s.bars }) };
+  return { ...EMPTY, ...(s.also as Partial<LastSeen> | undefined), ...(s.last as Partial<LastSeen>), more: clock.more, hits: eachHits(game, state, s.last.way), has: [s.last, s.also].flatMap((x) => (x === undefined ? [] : [x.way])), back: s.back ?? [], called: state.screen.screen === "encounter" && s.called === state.screen.enc.turn, gives: clock.gives, full: presentAhead(game, state), ...(s.bars === undefined ? {} : { bars: s.bars }) };
 }
 
 /** How many more things can be got out of the basket this turn. */

@@ -55,6 +55,8 @@ function nextThree(es: EncSim, more: number): readonly [number, number, number] 
 }
 /** What a reset gives less with Scale Up in play. */
 export const scaled = (es: EncSim): number => 3 * staticsOf(es, "mech").filter((m) => m.id === "limit" && m.of === "scale").length;
+/** What a present gives now, whoever's it was. */
+export const presentGives = (es: EncSim): number => Math.max(0, fullOf(es.run) - scaled(es));
 /** What a clock reset of `n` tokens comes to, with that and with the Extension Cord. */
 export const comesTo = (es: EncSim, n: number): number => lengthened(es, Math.max(0, n - scaled(es)));
 /** The same for the page; null where he is not. */
@@ -63,6 +65,7 @@ export function clockAhead(game: Game, state: GameState): { readonly gives: read
   const more = toCome(game, state);
   return { gives: nextThree(encSim({ game, state, log: createLog(false) }), more), more };
 }
+export const presentAhead = (game: Game, state: GameState): number => presentGives(encSim({ game, state, log: createLog(false) }));
 
 /** As the last fight begins: a bar of health for each of his things; and whoever had to look for his basket is a tenth weaker for it. */
 export function opens(es: EncSim): void {
@@ -95,6 +98,8 @@ export function brought(game: Game, run: RunState): readonly Last["way"][] {
 
 /** The health at which the bar he stands in is empty: 0 in his last one. */
 const floorOf = (es: EncSim, foe: EnemyState): number => { const { bars } = now(es); return bars === undefined ? 0 : Math.ceil((foe.maxHp * bars.then.length) / bars.of); };
+/** He has put one thing down this turn, and nothing hurts him before the next (the Mac for the owner, 2026-12-25: never both bars in one go, and the change costs the player the turn as well). */
+const changing = (es: EncSim): boolean => now(es).bars?.put?.turn === es.enc.turn;
 /** That bar is empty: what he has with him is over, all it held is given back, and he takes up the next. It costs him the turn. */
 function takesUpNext(es: EncSim, foe: EnemyState): void {
   const { bars, last, owed, later, resets } = now(es), [way, ...then] = bars!.then, { [foe.uid]: _, ...others } = later ?? {};
@@ -182,13 +187,13 @@ function begins(es: EncSim, foe: EnemyState, fresh: boolean): void {
   if (fresh) for (const x of [last, also]) if (x?.way === "list") put(es, { ...x, paid: 0 }); else if (x?.way === "chain") put(es, { ...x, links: links(resets - 1)[0] });
 }
 /** What each clock reset adds to every later hit of his, so that waiting him out costs something (foes.ts). */
-const angerOf = (es: EncSim, foe: EnemyState): number => (enemyDef(es.game.content, foe.enemy).mech?.["limit"] as { readonly harder?: number } | undefined)?.harder ?? 0;
+const angerOf = (es: EncSim, foe: EnemyState): number => (enemyDef(es.game.content, foe.enemy).mech?.["limit"] as { readonly harder?: readonly [regular: number, hard: number] } | undefined)?.harder?.[es.run.difficulty === "hard" ? 1 : 0] ?? 0;
 const PUTS_DOWN: Readonly<Record<Last["way"], string>> = { list: "tears up the list, so nothing costs double", basket: "drops the basket, and you get back everything in it", chain: "drops the chain, and its links are gone" };
 const THINGS: Readonly<Record<Last["way"], string>> = { list: "his list", basket: "his basket", chain: "his chain" };
 const clock = (es: EncSim): FoeTrait => {
   const [next, then, last] = nextThree(es, toCome(es.game, es.state));
   const gives = then !== last ? `The next clock resets give you ${next}, ${then} and ${tokens(last)}, and after that always ${last}.` : next !== last ? `The next clock reset gives you ${tokens(next)}, and after that always ${last}.` : `Each clock reset from now on gives you ${tokens(last)}.`;
-  return { id: "clock", name: "Sitting on the clock", says: `${gives} A present still gives you ${fullOf(es.run)}.`, n: next };
+  return { id: "clock", name: "Sitting on the clock", says: `${gives} A present still gives you ${presentGives(es)}.`, n: next };
 };
 /** His hit on the dry turn, by what he came with. */
 const HIT: Readonly<Record<Last["way"], string>> = { list: "roll", basket: "swing", chain: "pull" };
@@ -212,8 +217,9 @@ const him = (way: Last["way"], more: Way = {}): Way => ({
     if (foe.hp <= floorOf(es, foe) && foe.hp > 0) takesUpNext(es, foe);
   },
   // A hit goes no further than the bar it is in, and neither do Faults.
-  takes: (es, foe, amount) => (floorOf(es, foe) === 0 ? amount : Math.min(amount, foe.hp - floorOf(es, foe) + foe.block)),
+  takes: (es, foe, amount) => (changing(es) ? 0 : floorOf(es, foe) === 0 ? amount : Math.min(amount, foe.hp - floorOf(es, foe) + foe.block)),
   bleeds: (es, foe, n) => {
+    if (changing(es)) return 0;
     const left = foe.hp - floorOf(es, foe);
     if (floorOf(es, foe) === 0 || n < left) return n;
     foe.hp -= left;
@@ -225,7 +231,7 @@ const him = (way: Last["way"], more: Way = {}): Way => ({
     const list = lastIs(es, "list"), chain = lastIs(es, "chain");
     const { last, bars } = now(es), next = bars?.then[0], anger = inHalves(es.run) ? angerOf(es, foe) : 0;
     return [clock(es),
-      ...(next === undefined || last === undefined ? [] : [{ id: "bars", name: "Not his last bar", says: `When this bar is empty, he ${PUTS_DOWN[last.way]}. He does nothing that turn, and then he has ${THINGS[next]} and a new bar.`, n: bars!.then.length }]),
+      ...(next === undefined || last === undefined ? [] : [{ id: "bars", name: "Not his last bar", says: `When this bar is empty, he ${PUTS_DOWN[last.way]}. For the rest of that turn nothing hurts him, and he makes no move. Then he has ${THINGS[next]} and a new bar.`, n: bars!.then.length }]),
       ...(anger === 0 ? [] : [{ id: "anger", name: "Hits harder and harder", says: `Each time the clock resets, his hits deal ${anger} more damage.`, n: anger }]),
       ...(list === null ? [] : [{ id: "names", name: "Names on the list", says: `Cards on his list cost double. Play one, and it is off the list and the next clock reset gives ${STRUCK} more tokens.`, n: list.names.length }]),
       ...(chain === null ? [] : [{ id: "links", name: "Links in the chain", says: "Each link takes 1 token from the next clock reset. Every hit on him breaks one, and a present breaks them all.", n: chain.links }])];

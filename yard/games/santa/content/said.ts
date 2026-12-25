@@ -63,7 +63,7 @@ const SAYS: Readonly<Record<string, string>> = {
   overfit: "Deal {5|7} damage. Then raise this card's damage by {4|5} for the rest of the fight.",
   learn: "At each reset, your attacks deal {2|3} more damage for the rest of the fight.",
   onboard: "Each time a subagent comes back, the ones you send later deal {2|3} more damage.",
-  scale: "Your attacks deal double damage. Each reset gives you 3 fewer tokens.",
+  scale: "Your attacks deal 50% more damage. Each reset gives you 3 fewer tokens.",
   forcepush: "Your next hit this turn deals {double|triple} damage.",
   makedo: "Gain {4|7} Block, plus 1 for each missing token. The one you pay for it counts too.",
   paygo: "When you have too few tokens for a card, you can pay {3|2} health for each one you lack.",

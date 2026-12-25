@@ -33,6 +33,22 @@ describe("whoever is sent", () => {
     expect(health(after(s, END, END))).toBe(health(s));
   });
 
+  // Regression (the owner, 2026-12-25: "Fan Out really should be treated as subagents"): what Fan Out sent learned nothing from Onboarding.
+  it.each([
+    ["delegate", (s: GameState) => play(s, "delegate", "1"), 1],
+    ["night", (s: GameState) => play(s, "night"), 2],
+    ["allhands", (s: GameState) => { enc(s).player.energy = 3; return play(s, "allhands"); }, 3],
+    ["fan", (s: GameState) => after(choose(choose(play(s, "fan"), "fix"), "fix"), { t: "doneChoosing" } as Action), 2],
+    ["review", (s: GameState) => play(s, "review"), 0],
+    ["walkie", (s: GameState) => after(s, OPEN), 1],
+  ] as const)("whoever is sent is a subagent for all that speaks of them: %s", (card, sends, hits) => {
+    const alone = (learned: number): GameState => { const s = structuredClone(into("clock", [card === "walkie" ? "fix" : card, "standup", "fix", "fix", "fix"], card === "walkie" ? [card] : [])); enc(s).enemies[0]!.hp = enc(s).enemies[0]!.maxHp = 900; enc(s).player.energy = 10; (fightOf(s)!.deeds as { taught: number }).taught = learned; return sends(s); };
+    const deals = (s: GameState): number => { (enc(s).player as { energy: number }).energy = 5; return health(s) - health(play(s, "standup")); };
+    expect(deals(alone(2)) - deals(alone(0))).toBe(2 * hits);
+    const told = (s: GameState): string => away(game, s).map((a) => a.says).join(" ");
+    if (hits > 0) expect(told(alone(2))).not.toBe(told(alone(0)));
+  });
+
   it("brings the card back played, for nothing", () => {
     const s = choose(play(into("clock", fill(5, "fan", "think")), "fan"), "think"), home = after(s, { t: "doneChoosing" } as Action, END);
     expect(health(home)).toBeLessThan(health(s));
@@ -342,7 +358,7 @@ describe("a card of the second half", () => {
 
   it("Opus is ready again by the clock and not with a present, and what can happen only once does not use it up", () => {
     const deals = (s: GameState): number => health(s) - health(play(s, "refactor")), s = into("krampus_chain", ["refactor", "refactor", "shift", "fix", "fix"], ["opus"]), twice = deals(s);
-    expect(deals(after(play(s, "refactor"), OPEN))).toBe(twice / 2);
+    expect(deals(after(play(s, "refactor"), OPEN))).toBe(twice / 1.5);
     expect(deals(after(play(s, "refactor"), END, END, END))).toBe(twice);
     expect(deals(play(s, "shift"))).toBe(twice);
   });
@@ -358,12 +374,12 @@ describe("a card of the second half", () => {
     expect([left(s), enc(s).player.block]).toEqual([0, 12]);
   });
 
-  it("works twice where 3 or more were paid for it, together or in parts, and not where it had become free", () => {
+  it("works a second time at half strength where 3 or more were paid for it, together or in parts, and not where it had become free", () => {
     const deals = (s: GameState, card: string, how?: string): number => health(s) - health(play(s, card, how)), deck = ["memoize", "refactor", "scratch", "fix", "fix"];
     const s = into("krampus_list", deck, ["opus"]), once = deals(into("krampus_list", deck), "refactor");
-    expect(deals(s, "refactor")).toBe(2 * once);
+    expect(deals(s, "refactor")).toBe(1.5 * once);
     expect(deals(choose(play(s, "memoize"), "refactor"), "refactor")).toBe(once);
-    expect(deals(after(play(s, "scratch", "10"), END, END, END), "scratch", "2")).toBe(200);
+    expect(deals(after(play(s, "scratch", "10"), END, END, END), "scratch", "2")).toBe(150);
   });
 
 

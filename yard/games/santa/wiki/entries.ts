@@ -13,6 +13,9 @@ import { REINDEER } from "../content/relics.ts";
 
 const { content } = game, { economy: eco, tuning } = content;
 
+/** Where the foes of an act stand on their page: a room of its first houses, a street, a lobby. */
+const GROUNDS: Readonly<Record<number, string>> = { 1: "room/living", 2: "room/suburb-street", 3: "room/city-lobby" };
+
 /** What the dress draws itself (client/skin-wiki.tsx `Pic`). */
 const LIGHTS = "santa/limit", CLOCK = "santa/clock", PARCEL = "santa/present", sleeper = (id: string): string => `santa/asleep/${id}`;
 
@@ -55,7 +58,7 @@ const groupOf = (card: string): string | undefined => Object.entries(GROUPS).fin
 
 /** A foe: `sign`, the sign of its own whose words are the line of its page, or a `rule` where it has none that tells it whole. */
 type Told = { readonly sign?: string; readonly rule?: string; readonly looks: string };
-const TWO_BARS = "On Hard he has two bars of health. When the first is empty, he drops what he has and takes up another of his three things.";
+const TWO_BARS = `On Hard he has two bars of ${content.enemies["krampus_list" as never]!.hardBaseHp} health, one after the other. When the first is empty, he drops what he has: for the rest of that turn nothing hurts him, and he makes no move. Then he takes up another of his three things.`;
 const ICICLE = "Kill it before it falls, and it hits whoever stands under it. Otherwise it hits you.";
 const FOES: Readonly<Record<string, Told>> = {
   flaky: { rule: "It hits you every other turn, so each time it is another turn of your clock.", looks: "cuckoo clock legs bird pine cones" },
@@ -165,6 +168,7 @@ const QUESTIONS: OwnEntries["questions"] = [
   { id: "sent-together", on: "t:subagent", q: "When does a subagent come back?", a: "At the start of the turn the card names. It does its job then, by itself.", also: ["who is away", "errand", "when does it come home"] },
   { id: "hint-foes", on: "t:dry", q: "What do I do with 0 tokens on the dry turn?", a: "Prepare for it: [c:alarm] gives you Block when the dry turn starts, and cards like [c:workaround] are played at 0 tokens. Or open a present.", also: ["out of tokens", "no tokens left", "no limit left", "cannot play anything"] },
   // What is true of one thing and stands on no card.
+  { id: "fan-subagents", on: "c:fan", q: "Are the cards it sends subagents in everything?", a: "Yes. [c:sync] counts each one that comes back, [c:standup] brings them back at once, and what [c:onboard] has taught goes on every hit of an attack you send." },
   { id: "build-present", on: "c:build", q: "What if I open a present before the clock resets?", a: "The damage comes at once when you open a present." },
   { id: "stash-present", on: "c:stash", q: "What if I open a present before the clock resets?", a: "The card comes back at once when you open a present." },
   { id: "samefix-copies", on: "c:samefix", q: "Do two copies count together?", a: "Yes. All copies of a card count together." },
@@ -176,7 +180,7 @@ const QUESTIONS: OwnEntries["questions"] = [
   { id: "pushback-half", on: "c:pushback", q: "How much damage is that with an odd number of Block?", a: "A half is rounded down. The card in your hand shows the number." },
   { id: "shift-foes", on: "c:shift", q: "When do the foes act?", a: "The foes act once, after your second turn." },
   { id: "paste-not", on: "c:paste", q: "What can it not copy?", a: "It cannot copy a power or a card that is used up." },
-  { id: "opus-not", on: "r:opus", q: "Which cards do not work twice?", a: "[c:shift], [c:holiday] and [c:refund] do not work twice. The next card that costs enough does." },
+  { id: "opus-not", on: "r:opus", q: "Which cards do not work a second time?", a: "[c:shift], [c:holiday] and [c:refund] work only once. The next card that costs enough does." },
   { id: "launch-half", on: "c:launch", q: "Does Half a Present double it too?", a: "Yes. [c:half] doubles it too." },
   { id: "squash-for", on: "c:squash", q: "What is it good for?", a: "It is one single hit. That helps against the [e:loop], [e:globe] and [e:deadline], which mind only large hits." },
   { id: "pads-block", on: "r:pads", q: "What if I have Block?", a: "Block stops its part first. You lose half of the rest." },
@@ -190,7 +194,7 @@ const told: Readonly<Record<string, OwnFoe>> = Object.fromEntries(Object.entries
 export const entries: OwnEntries = {
   say: {
     relic: ["artifact", "artifacts"], upgraded: "Improved", money: "cookies",
-    acts: content.acts.map((a) => ({ name: a.name, ...(a.act === 1 ? { ground: "room/living" } : {}) })),
+    acts: content.acts.map((a) => ({ name: a.name, ...(GROUNDS[a.act] === undefined ? {} : { ground: GROUNDS[a.act]! }) })),
     rarities: { boss: "reindeer" },
     relicHow: { common: "From the drawer in a hacker house.", uncommon: "From the drawer in a hacker house, or from a developer you give a present to.", rare: "From the drawer in a hacker house, less often.", boss: "One goes in front before the first house, and one more after each act's last fight." },
     helper: { name: "Haiku", pic: "r:haiku" },
