@@ -19,6 +19,8 @@ export type Shot = {
   readonly runsTo: Spot;
   readonly from: Eye;
   readonly to: Eye;
+  /** Where it stands while nothing moves; absent: where it would end. */
+  readonly still?: Eye;
   /** When it sets out from the one and how long it takes to the other, ms. */
   readonly goes: readonly [after: number, ms: number];
   readonly lights: readonly Light[];
@@ -64,7 +66,8 @@ export const SHOTS: readonly [Shot, Shot, Shot, Shot] = [
     runsTo: [0.14, 0.5],
     from: { at: [0.47, 0.47], near: 1.03, gone: [0, 0, 0] },
     // Into the one red lamp, his face still in the picture.
-    to: { at: [0.8, 0.27], near: 1.42, gone: [0.6, 0, 0.45] },
+    to: { at: [0.8, 0.3], near: 1.42, gone: [0.6, 0, 0.45] },
+    still: { at: [0.55, 0.42], near: 1, gone: [0, 0, 0] },
     goes: [RED_AT + 250, 11000],
     lights: [{ at: [0.917, 0.487], far: 0.5, on: "red", lit: (ms) => 0.35 + 0.35 * wave(ms - RED_AT, 1500) }],
     breathes: [{ at: [0.58, 0.5], far: 0.32, deep: 0.004, ms: 3900 }, { at: [0.25, 0.45], far: 0.15, deep: 0.005, ms: 2300 }],

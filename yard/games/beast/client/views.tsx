@@ -1939,14 +1939,16 @@ function SceneOver(props: Dressed) {
 
 /**
  * Whether the scene after the Doorman stands over the page (after.tsx): he is shut in for good, and the run waits for one of
- * its two ways. Until the fight ends there by itself it is told on a run that set out at its own address alone (after-start.ts).
+ * its two ways (`run.onward`: the fight behind the first). Until his fight ends so it is told on a run that set out at its own
+ * address alone (after-start.ts), over the open door of today.
  */
-export const atTheScene = (m: Pick<Model, "obs">): boolean => m.obs?.screen.view === "encounter" && m.obs.run.flags.includes(AFTER_FLAG) && (m.obs.screen.mech?.[CAGE] as { readonly gate?: { readonly stage: string } } | undefined)?.gate?.stage === "door";
+export const atTheScene = (m: Pick<Model, "obs">): boolean => (m.obs?.screen.view === "board" && (m.obs.run as { readonly onward?: string }).onward !== undefined) || atTheDoor(m);
+const atTheDoor = (m: Pick<Model, "obs">): boolean => m.obs?.screen.view === "encounter" && m.obs.run.flags.includes(AFTER_FLAG) && (m.obs.screen.mech?.[CAGE] as { readonly gate?: { readonly stage: string } } | undefined)?.gate?.stage === "door";
 
 function AfterOver(props: Dressed) {
   const m = props.model, o = m.obs!;
-  const key = (payload: string) => m.legal.find((l) => l.key === `endTurn:${payload}`)?.key ?? null;
-  return <AfterTheDoorman box={props.box} n={m.scene} facts={{ hp: o.run.hp, maxHp: o.run.maxHp, cards: o.run.deck.length, enter: key("enter"), leave: key("press") }} send={props.send} />;
+  const key = (...keys: readonly string[]) => m.legal.find((l) => keys.includes(l.key))?.key ?? null;
+  return <AfterTheDoorman box={props.box} n={m.scene} facts={{ hp: o.run.hp, maxHp: o.run.maxHp, cards: o.run.deck.length, enter: key("mech:cage:enter", "endTurn:enter"), leave: key("mech:cage:leave", "endTurn:press") }} send={props.send} />;
 }
 
 // ---- the pages ----------------------------------------------------------------------------------------------------------

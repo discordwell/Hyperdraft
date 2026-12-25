@@ -187,7 +187,7 @@ export function AfterTheDoorman(props: { readonly box: DesignBox; readonly n: nu
   };
 
   // With motion off, and until the film draws, the painting itself, laid as the camera would leave it.
-  const eye = eyeAt(shot, moves ? 0 : 1e6), still = shownBy(n === LAST && choosing ? { ...eye, at: [eye.at[0], 0] } : eye, size), url = paintingOf(`scene/${shot.key}`);
+  const eye = moves ? eyeAt(shot, 0) : (shot.still ?? shot.to), still = shownBy(n === LAST && choosing ? { ...eye, at: [eye.at[0], 0] } : eye, size), url = paintingOf(`scene/${shot.key}`);
   const px = phone ? 17 : Math.round(Math.min(34, size.w / 54));
   const said = piecesOf(page.line.text);
   return (
@@ -214,7 +214,7 @@ export function AfterTheDoorman(props: { readonly box: DesignBox; readonly n: nu
           )}
         </div>
         {asks && (
-          <TipButton words={{ title: "Play", line: "" }} data-control="after-play" autoFocus onClick={(e) => (e.stopPropagation(), on())} style={{ position: "absolute", left: "50%", top: "50%", transform: "translate(-50%, -50%)", width: phone ? 72 : 112, height: phone ? 72 : 112, borderRadius: "50%", display: "grid", placeItems: "center", padding: 0 }}>
+          <TipButton words={{ title: "Play", line: "" }} focusOpens={false} data-control="after-play" data-move-on="scene" autoFocus onClick={(e) => (e.stopPropagation(), on())} style={{ position: "absolute", left: "50%", top: "50%", transform: "translate(-50%, -50%)", width: phone ? 72 : 112, height: phone ? 72 : 112, borderRadius: "50%", display: "grid", placeItems: "center", padding: 0 }}>
             <Glyph name="play" size={phone ? 40 : 64} />
           </TipButton>
         )}

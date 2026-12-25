@@ -3,7 +3,7 @@
 // it breathes, and the two leaves of the front door go to. One canvas, a shader and no scene: a page of it costs one draw.
 
 import type { Shot } from "./shots.ts";
-import { PAINTED, doorsAt, eyeAt, shownBy } from "./shots.ts";
+import { PAINTED, SHUTS, doorsAt, eyeAt, shownBy } from "./shots.ts";
 import type { Eye, Shown } from "./shots.ts";
 
 const LIGHTS = 3, BREATHS = 2;
@@ -15,7 +15,7 @@ const FRAGMENT = `#version 300 es
 precision highp float;
 in vec2 v; out vec4 seen;
 uniform sampler2D pic, deep;
-uniform vec4 shown; uniform vec2 runsTo; uniform vec3 gone; uniform float t, shut, red, alpha, dim;
+uniform vec4 shown; uniform vec2 runsTo; uniform vec3 gone; uniform float t, shut, met, red, alpha, dim;
 uniform vec4 lamp[${LIGHTS}]; uniform int lampOn[${LIGHTS}]; uniform vec4 breath[${BREATHS}]; uniform vec3 mist;
 const float ASPECT = ${(PAINTED.w / PAINTED.h).toFixed(5)}, NEAREST = 1.25;
 const int STEPS = 44;
@@ -82,11 +82,17 @@ void main() {
     c = mix(c, vec3(.60, .54, .76), clamp((m - .12) * 1.9, 0., 1.) * band * mist.z);
   }
   if (shut > .2) { float seam = abs(q.x * ${PAINTED.w}. - 960.); c *= 1. - .85 * smoothstep(.97, 1., shut) * (1. - smoothstep(1.5, 5., seam)) * (1. - smoothstep(774., 790., q.y * ${PAINTED.h}.)); }
+  // The dust the two leaves press out of the joint between them, and what the lintel lets fall.
+  if (met > 0. && met < 3.5) {
+    vec2 p = vec2((q.x - .574) * ASPECT, q.y); float wide = .035 + .16 * (1. - exp(-met * 3.));
+    float puff = exp(-p.x * p.x / (wide * wide)) * cloud(vec2(p.x * 7. - sign(p.x) * met * .7, p.y * 5. - met * .5)) * exp(-met * 1.15) * smoothstep(0., .08, met);
+    c = mix(c, vec3(.52, .47, .42), clamp(puff * 1.25, 0., .75));
+  }
   vec2 e = v - .5; c *= 1. - .5 * smoothstep(.35, .95, length(e * vec2(1.05, 1.15)));
   seen = vec4(c * dim * alpha, alpha);
 }`;
 
-type Uniform = "pic" | "deep" | "shown" | "runsTo" | "gone" | "t" | "shut" | "red" | "alpha" | "dim" | "lamp" | "lampOn" | "breath" | "mist";
+type Uniform = "pic" | "deep" | "shown" | "runsTo" | "gone" | "t" | "shut" | "met" | "red" | "alpha" | "dim" | "lamp" | "lampOn" | "breath" | "mist";
 /** One picture as it is drawn now: how long it has stood, whether its camera stands somewhere else than its shot says, and how much of it is there over the one under it. */
 export type Still = { readonly shot: Shot; readonly ms: number; readonly eye?: Eye; readonly red?: number; readonly alpha?: number; readonly dim?: number };
 
@@ -122,7 +128,7 @@ export function filmOn(canvas: HTMLCanvasElement): Film | null {
   }
   gl.useProgram(program);
   const at = (name: Uniform) => gl.getUniformLocation(program, name);
-  const where = Object.fromEntries((["pic", "deep", "shown", "runsTo", "gone", "t", "shut", "red", "alpha", "dim", "lamp", "lampOn", "breath", "mist"] as const).map((n) => [n, at(n)])) as Record<Uniform, WebGLUniformLocation | null>;
+  const where = Object.fromEntries((["pic", "deep", "shown", "runsTo", "gone", "t", "shut", "met", "red", "alpha", "dim", "lamp", "lampOn", "breath", "mist"] as const).map((n) => [n, at(n)])) as Record<Uniform, WebGLUniformLocation | null>;
   gl.uniform1i(where.pic, 0);
   gl.uniform1i(where.deep, 1);
   gl.enable(gl.BLEND);
@@ -170,6 +176,7 @@ export function filmOn(canvas: HTMLCanvasElement): Film | null {
         gl.uniform3f(where.gone, ...(eye.gone as [number, number, number]));
         gl.uniform1f(where.t, ms / 1000);
         gl.uniform1f(where.shut, shot.key === "a3-front-door" ? doorsAt(ms) : 0);
+        gl.uniform1f(where.met, shot.key === "a3-front-door" ? (ms - SHUTS.meets) / 1000 : 0);
         gl.uniform1f(where.red, red);
         gl.uniform1f(where.alpha, alpha);
         gl.uniform1f(where.dim, dim);
