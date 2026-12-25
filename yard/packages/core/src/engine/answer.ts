@@ -1,5 +1,5 @@
 // Answering an enemy (docs/yard/four-dollars/fights.md, part 8): an action of his may name what stops it, a symbol or a
-// price in gold, which may be paid with the dearest card of the hand instead (content ActionDef.answer). Given that in your turn, he Hesitates (rule 57). A card is pitched at him: it
+// price in gold, which may be paid with a card of the hand instead: the dearest, or the one he has his eye on (content ActionDef.answer). Given that in your turn, he Hesitates (rule 57). A card is pitched at him: it
 // uses one of the turn's spends, gives the case nothing and counts for neither Hunch nor the Floor, and its Spent: text
 // happens, and then whatever a relic or a Habit does when you spend a card. What stops him is asked for whether his intent shows or not (V34f): a room's own rule may rest on it.
 //
@@ -58,9 +58,16 @@ export function earlyAnswerOf(es: EncSim, e: EnemyState): Extract<Answer, { read
 /** An answer at what it costs now: gold is dearer each time he has been paid. */
 export const priced = (es: EncSim, uid: EnemyUid, a: Answer): Answer => ("gold" in a ? { ...a, gold: a.gold + a.more * (es.enc.paidOff?.[uid] ?? 0) } : a);
 
+/** The one he takes in place of his price: the card he has his eye on this turn while you still hold it, and the dearest where he has his eye on none (state.ts `eyed`). */
+function cardHeWants(es: EncSim): CardUid[] {
+  const { eyed } = es.enc.turnState;
+  if (eyed === undefined) return dearestFirst(es).slice(0, 1);
+  return es.enc.piles.hand.filter((h) => h.uid === eyed).map((h) => h.uid);
+}
+
 /** The cards of the hand that show the answer's symbol, a wild included (rule 27); for a price in gold, the one he takes in its place, if he does. */
 export function answeringCards(es: EncSim, a: Answer): CardUid[] {
-  if ("gold" in a) return a.orCard === true ? dearestFirst(es).slice(0, 1) : [];
+  if ("gold" in a) return a.orCard === true ? cardHeWants(es) : [];
   const deadOk = deadSpendable(es);
   return es.enc.piles.hand
     .filter((h) => (deadOk || h.dead !== true) && defOf(es.game, es.run, h.uid).type !== "junk")
