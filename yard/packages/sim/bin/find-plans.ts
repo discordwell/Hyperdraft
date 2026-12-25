@@ -10,7 +10,8 @@
 //   --made N         so many sets made out of what the cards' words want and give (genre.ts), best first (default 6)
 //   --runs 6,16,40   starts a set plays in each round; --keep 14,6 how many sets go on after each but the last
 //   --change N       after each round but the last, so many new sets: one of the best with one card changed (default 6); and after
-//                    the first the best N as they are, but the cards outside them chosen by trials, and with no start card put out
+//                    the first the best N as they are, but the cards outside them chosen by trials, and with no start card put out;
+//                    the best together with each of the next two; and the twelve cards that went with the runs that came farthest
 //   --beside FLAGS   beside the sets, the player with these flags of play-build on the same starts ("--draft trials")
 //   --from K         K dev starts in (default 0); --at-once N runs at once (default: the machine's worker slots)
 //   --only-round N   stop after round N, to look; the same command goes on from there
@@ -77,6 +78,10 @@ const starters = new Set<string>(game.content.starterDeck);
 /** The start cards a deck begins with more than one of: those that go out where no set says otherwise. */
 const plain = [...starters].filter((c) => game.content.starterDeck.filter((x) => x === c).length > 1);
 const offered = Object.values(game.content.cards).filter((c) => c.type !== "junk" && !starters.has(c.id) && ["common", "uncommon", "rare"].includes(c.rarity));
+/** What a deck holds beside its start cards, by card id. */
+const picked = (deck: readonly string[]): string[] => deck.map((c) => c.replace(/\+*$/, "")).filter((c) => offered.some((o) => o.id === c));
+/** How many of a card a set the finder makes asks for: two of a common one, which comes often enough. */
+const often = (c: string): number => (game.content.cards[c as CardId]!.rarity === "common" ? 2 : 1);
 const looks = (c: string): number => faces.of({ card: c as CardId, tier: 0 }).looks;
 
 // ---- the sets ----------------------------------------------------------------------------------------------------------
@@ -103,7 +108,7 @@ function byWords(n: number): Set_[] {
 
 /** Of winning runs, the picked cards that winners held more often than the others, no more than six of each; and of these sets the `n` whose cards did so most, no two alike by half. */
 function byWinners(rows: readonly KitRow[], n: number): Set_[] {
-  const base = (c: string): string => c.replace(/\+*$/, ""), held = (r: KitRow): string[] => r.deck.map(base).filter((c) => offered.some((o) => o.id === c));
+  const held = (r: KitRow): string[] => picked(r.deck);
   const share = (rs: readonly KitRow[], c: string): number => (rs.filter((r) => held(r).includes(c)).length + 0.5) / (rs.length + 1);
   const won = rows.filter((r) => r.result === "won"), lost = rows.filter((r) => r.result === "lost");
   const more = new Map(offered.map((c) => [c.id as string, Math.log(share(won, c.id) / share(lost, c.id))]));
@@ -128,7 +133,7 @@ function changed(ranked: readonly Judged[], n: number): Set_[] {
     const { set } = of[k % Math.min(3, of.length)]!, turn = Math.floor(k / 3);
     const mine = Object.keys(set.cards).sort((a, b) => by.get(a)! - by.get(b)!), gone = mine[turn % 2]!, comes = best.filter((c) => !(c in set.cards))[Math.floor(turn / 2)];
     if (comes === undefined) break;
-    const cards = Object.fromEntries(Object.entries(set.cards).map(([c, m]) => (c === gone ? [comes, game.content.cards[comes as CardId]!.rarity === "common" ? 2 : 1] : [c, m])));
+    const cards = Object.fromEntries(Object.entries(set.cards).map(([c, m]) => (c === gone ? [comes, often(comes)] : [c, m])));
     const its = asSet(`${set.name.split("~")[0]}~${gone}-${comes}`, `change of ${set.name}`, cards, { ...set, better: [...set.better.filter((c) => c !== gone), comes] });
     if (![...ranked.map((r) => r.set), ...made].some((s) => same(s, its))) made.push(its);
   }
@@ -137,6 +142,27 @@ function changed(ranked: readonly Judged[], n: number): Set_[] {
 
 /** The best sets as they are, but for what is done beside their cards. */
 const varied = (ranked: readonly Judged[], n: number): Set_[] => ranked.slice(0, n).flatMap(({ set }) => [asSet(`${set.name}+trials`, `${set.name}, others by trials`, set.cards, { ...set, others: true }), asSet(`${set.name}+start`, `${set.name}, no start card out`, set.cards, { ...set, out: [] })]);
+
+/**
+ * One set of the twelve cards that went with runs that came far, whichever set they were played by, and the best set
+ * together with each of the two after it. A set of six brings a run two of its cards by the second act; a longer one, more.
+ */
+function longer(ranked: readonly Judged[], runs: number): Set_[] {
+  const rows = ranked.flatMap((r) => its(r.set, runs)), by = new Map<string, number>();
+  for (const act of new Set(rows.flatMap((r) => r.fights.map((f) => f.act)))) {
+    if (act === 1) continue;
+    const at = rows.flatMap((r) => { const f = r.fights.find((x) => x.act === act); return f?.held === undefined ? [] : [{ seed: r.seed, came: cameTo(r), cards: new Set(picked(f.held.deck)) }]; });
+    const start = new Map([...new Set(at.map((r) => r.seed))].map((s) => [s, mean(at.filter((r) => r.seed === s).map((r) => r.came))]));
+    for (const c of new Set(at.flatMap((r) => [...r.cards]))) {
+      const more = at.filter((r) => r.cards.has(c)).map((r) => r.came - start.get(r.seed)!);
+      by.set(c, (by.get(c) ?? 0) + more.reduce((a, b) => a + b, 0) / (more.length + 8));
+    }
+  }
+  const best = [...by].filter(([, x]) => x > 0).sort((a, b) => b[1] - a[1]).slice(0, 12).map(([c]) => c);
+  const [first, ...next] = ranked.map((r) => r.set).filter((s) => Object.keys(s.cards).length > 0 && s.others !== true);
+  const joinedBy = (a: Set_, b: Set_): Set_ => asSet(`${a.name}_${b.name}`, `${a.name} with ${b.name}`, Object.fromEntries([...new Set([...Object.keys(a.cards), ...Object.keys(b.cards)])].map((c) => [c, Math.max(a.cards[c] ?? 0, b.cards[c] ?? 0)])), { out: a.out, better: [...new Set([...a.better, ...b.better])] });
+  return [...(best.length < 6 ? [] : [asSet("far", "in runs that came far", Object.fromEntries(best.map((c) => [c, often(c)])))]), ...(first === undefined ? [] : next.slice(0, 2).map((s) => joinedBy(first, s)))];
+}
 
 // ---- playing -----------------------------------------------------------------------------------------------------------
 
@@ -195,7 +221,7 @@ const beside = v.beside === undefined ? null : asSet("beside", "beside", {});
 let last: Judged[] = [];
 for (const [i, runs] of rounds.entries()) {
   last = (await play(beside === null ? sets : [beside, ...sets], runs)).filter((r) => r.set !== beside);
-  if (i < rounds.length - 1) last = [...last, ...(await play([...changed(last, Number(v.change)), ...(i === 0 ? varied(last, Number(v.change)) : [])], runs))].sort((a, b) => b.acts - a.acts || b.won - a.won);
+  if (i < rounds.length - 1) last = [...last, ...(await play([...changed(last, Number(v.change)), ...(i === 0 && Number(v.change) > 0 ? [...varied(last, Number(v.change)), ...longer(last, runs)] : [])], runs))].sort((a, b) => b.acts - a.acts || b.won - a.won);
   show(i + 1, beside === null ? last : [...last, judged(beside, runs)]);
   if (Number(v["only-round"]) === i + 1) process.exit(0);
   if (i < rounds.length - 1) sets = last.slice(0, keep[i] ?? 6).map((r) => r.set);

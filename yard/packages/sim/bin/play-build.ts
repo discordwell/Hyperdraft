@@ -334,7 +334,7 @@ async function askOf(a: Args, { game, build, pack, player, starts }: Asked): Pro
   const whole = player.trim() === "strongest" && hard && asked === undefined && draft === undefined && Object.keys(laid).length === 0 ? wholeOf(YARD, game) : null;
   if (whole !== null) {
     console.error(`${game} ${build.commit.slice(0, 9)}: strongest is ${nameOf(whole)}, which won most of this game`);
-    return { game, pack, ...whole };
+    return { game, pack, player: whole.player, laid: { ...whole.laid, ...(whole.laid.draft === "plans" ? { plans: plansOf(game) } : {}) } };
   }
   // What was measured is the strongest player's; one with a person's habits chooses by those.
   if (words[0] !== "strongest" || a["habits"] !== undefined) return { game, pack, player, laid };

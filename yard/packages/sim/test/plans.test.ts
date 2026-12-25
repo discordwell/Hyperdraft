@@ -48,7 +48,7 @@ it("goes for the plan whose cards come, stays with one it has come far with, and
 });
 
 it("may have no card at all, and goes by that until the cards of another have come", () => {
-  const none = plan("none", {}, 24);
+  const none = plan("none", {}, 18);
   expect(answers(offered(begun, E, C), [none, OTHER])).toBe("skipCard");
   expect(answers(offered(holding(C), E, D), [none, OTHER])).toBe(`takeCard:${D}`);
 });
