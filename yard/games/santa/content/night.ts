@@ -75,16 +75,19 @@ export type Fight = {
 /**
  * `gave`: who got one tonight; `been`: whose desk he has stood at, `before` this act; `desk`: at whose he stands now. `first`: the card that
  * is in every first hand, or "choose" while he is asked which. `all`: the fight just won pays every card it offers. `bested`: the card that finished the first foe of the night. `moved`: his basket stands on another roof.
+ * `fills`: an act is over and its last desk is not: what is in the sack is still this act's, and the next one's comes as the desk is done.
  */
 export type Night = {
   readonly met: readonly { readonly act: number; readonly stop: string; readonly event: string }[];
   readonly sack: number; readonly gave: readonly string[]; readonly desk: string | null; readonly been: readonly string[]; readonly before: readonly string[];
-  readonly first?: CardUid | "choose"; readonly all?: true; readonly bested?: CardUid; readonly moved?: true;
+  readonly first?: CardUid | "choose"; readonly all?: true; readonly bested?: CardUid; readonly moved?: true; readonly fills?: true;
 };
 
 export const now = (es: EncSim): Fight => es.enc.mech!["limit"] as Fight;
 export const set = (es: EncSim, s: Partial<Fight>): void => void (es.enc.mech = { ...es.enc.mech, limit: { ...now(es), ...s } });
 export const nightOf = (run: RunState): Night | null => (run.mech?.["limit"] as Night | undefined) ?? null;
+/** The sack as he comes on to the map: at the last desk of an act the map that lies open is the next act's. */
+export const sackOnMap = (r: Pick<Night, "sack" | "fills">): number => (r.fills === true ? SACK : r.sack);
 
 const named = (left: number, fresh: boolean): Turn => (fresh ? "full" : left === 1 ? "dry" : "middle");
 /** Which of the three this turn is. */

@@ -15,13 +15,13 @@ import { LimitStrip } from "./light.tsx";
 
 const c = (name: string): string => `var(--game-${name})`;
 
-/** A parcel, 100 by 84: its lid, its front and its side in shade, green string, light in its seams, and the button. `named`: with a tag in place of the button; `tagged`: with both, in the last house, and there it is `pressed`. */
+/** A parcel, 100 by 84: its lid, its front and its side in shade, green string, and the button. `named`: with a tag in place of the button; `tagged`: with both, in the last house, and there it is `pressed`. */
 export function Parcel({ w, named = false, bare = false, tagged = false, pressed = false }: { readonly w: number; readonly named?: boolean; readonly bare?: boolean; readonly tagged?: boolean; readonly pressed?: boolean }) {
   return (
     <svg width={w} height={w * 0.84} viewBox="0 0 100 84" aria-hidden="true" style={{ display: "block", overflow: "visible" }} strokeLinejoin="round">
       <path d="M5 33L64 40V81L5 72Z" fill={c("snow")} /><path d="M64 40L95 27V65L64 81Z" fill={c("shade")} /><path d="M5 33L38 21L95 27L64 40Z" fill={c("snow")} />
       <path d="M33 36.500V77M33 36.500L65 24M80 33V73" fill="none" stroke={c("fir")} strokeWidth="5" />
-      <path d="M5 33L64 40L95 27M64 40V81" fill="none" stroke={c("ink")} strokeWidth="6.500" /><path d="M8 33.500L64 40L92 28.300" fill="none" stroke={c("light")} strokeWidth="2.600" />
+      <path d="M5 33L64 40L95 27M64 40V81" fill="none" stroke={c("ink")} strokeWidth="6.500" />
       <path d="M5 33L38 21L95 27V65L64 81L5 72Z" fill="none" stroke={c("ink")} strokeWidth="3.600" />
       {!bare && !named && <g stroke={c("ink")} strokeWidth="3"><path d="M33 30v-4a17 7.500 0 0 1 34 0v4a17 7.500 0 0 1-34 0Z" fill={c("grey")} /><path d={`M37 25v${pressed ? -2 : -8}a13 6.500 0 0 1 26 0v${pressed ? 2 : 8}a13 6.500 0 0 1-26 0Z`} fill={c("red-dark")} /><ellipse cx="50" cy={pressed ? 23 : 17} rx="13" ry="6.500" fill={c("red")} /></g>}
       {(named || tagged) && <g stroke={c("ink")} strokeWidth="2.600"><path d={tagged ? "M68 25C70 16 73 11 78 9" : "M50 28C58 12 68 8 78 9"} fill="none" /><path d="M74 0L108 4L105 22L71 18L67 8Z" fill={c("snow")} /><path d="M78 8L100 10.500M77 13.500L94 15.500" strokeWidth="2.200" /></g>}

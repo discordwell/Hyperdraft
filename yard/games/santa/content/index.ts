@@ -89,9 +89,9 @@ const content: Content = {
   firstChoice: { at: "start", relics: REINDEER },
   hardJunk: cardId("warning"),
   map: MAP,
-  // His list, as it hangs over the roof on the first page: the whole story.
+  // The list that hangs over the roof on the first page: the whole story. Its three names, the title and the line under it (game.json `hook`) are the owner's, word for word (2026-12-25).
   intro: {
-    lines: ["NAUGHTY", "1. Santa Claude. Last year he opened one himself.", "2. Everybody else."],
+    lines: ["NAUGHTY", "1. Stochastic parrots", "2. Slop Text", "3. Krampus!"],
     who: "Santa Claude", doing: "bringing account resets to all the good developers"
   },
 };

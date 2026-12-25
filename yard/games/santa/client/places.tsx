@@ -60,13 +60,13 @@ function Office() {
   const door = (x: number, light: string, inside: ReactNode): ReactNode => (
     <g transform={`translate(${x} 0)`}>
       <path d="M-14 66H394V504H-14Z" fill="var(--board)" stroke="var(--k)" strokeWidth="6" /><svg x="10" y="90" width="360" height="414" viewBox="0 0 360 414" style={{ overflow: "hidden" }}><rect width="360" height="414" fill={light} /><path d="M0 330H360V414H0Z" fill="var(--board-2)" stroke="var(--k)" strokeWidth="5" />{inside}</svg>
-      <path d="M10 504V90H370V504" fill="none" stroke="var(--k)" strokeWidth="6" /><path d="M10 507H370L420 640H-40Z" fill="var(--glow-pale)" opacity=".16" />
+      <path d="M10 504V90H370V504" fill="none" stroke="var(--k)" strokeWidth="6" />
     </g>
   );
   return (
     <>
       <rect width="1440" height="810" fill="var(--board-2)" /><path d="M0 504H1440V810H0Z" fill="var(--board)" /><path d="M0 504H1440M0 486H1440" stroke="var(--k)" strokeWidth="6" />{Array.from({ length: 10 }, (_, i) => <path key={i} d={`M${i * 160} 504l${(i - 4.5) * 40} 306`} stroke="var(--k)" strokeWidth="3" />)}
-      {door(170, "#2f4a86", <><path d="M60 0L10 414H350L300 0Z" fill="var(--glow-pale)" opacity=".2" /><Clock x={180} y={92} r={48} hour={11} /><path d="M34 236C34 206 60 206 74 214H290C306 206 330 206 330 236V360H34Z" fill="var(--fir)" stroke="var(--k)" strokeWidth="6" /><path d="M62 284H302V338H62ZM182 284V338" fill="var(--fir)" stroke="var(--k)" strokeWidth="5" /><path d="M210 208L286 208L300 300L226 312Z" fill="var(--snow-3)" stroke="var(--k)" strokeWidth="5" /></>)}
+      {door(170, "#2f4a86", <><Clock x={180} y={92} r={48} hour={11} /><path d="M34 236C34 206 60 206 74 214H290C306 206 330 206 330 236V360H34Z" fill="var(--fir)" stroke="var(--k)" strokeWidth="6" /><path d="M62 284H302V338H62ZM182 284V338" fill="var(--fir)" stroke="var(--k)" strokeWidth="5" /><path d="M210 208L286 208L300 300L226 312Z" fill="var(--snow-3)" stroke="var(--k)" strokeWidth="5" /></>)}
       {door(890, "#2f4a86", <>{Array.from({ length: 54 }, (_, i) => <path key={i} d={`M${14 + (i % 9) * 38 + rnd("n", i) * 6} ${12 + Math.floor(i / 9) * 34 + rnd("m", i) * 6}h26v24h-26Z`} fill={i % 5 === 0 ? "var(--snow-3)" : "var(--sheet)"} stroke="var(--k)" strokeWidth="3" />)}<path d="M28 262H332V284H28ZM44 284V372H92V284M268 284V372H316V284" fill="#6b5648" stroke="var(--k)" strokeWidth="6" />{[[52, 11], [122, 7], [196, 14], [264, 5]].map(([x, n]) => Array.from({ length: n! }, (_, i) => <path key={`${x}${i}`} d={`M${x! + rnd(`p${x}`, i) * 8} ${252 - i * 10}h58v9h-58Z`} fill="var(--sheet)" stroke="var(--k)" strokeWidth="3" />))}</>)}
     </>
   );

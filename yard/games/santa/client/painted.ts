@@ -1,6 +1,6 @@
 // Written by yard/games/santa/art/pictures.py: every painted picture, a figure by who and in which pose, a place by its name; its size, and where a figure's feet are, as a share of its width.
 
-export type Picture = { readonly url: string; readonly w: number; readonly h: number; readonly foot?: number; /** Where his lamp burns in it, as shares of its width and height. */ readonly lamp?: readonly [number, number]; /** Where the screen on a sleeper's desk is, x, y, w, h, as the same shares. */ readonly screen?: readonly [number, number, number, number] };
+export type Picture = { readonly url: string; readonly w: number; readonly h: number; readonly foot?: number; /** Where the screen on a sleeper's desk is, x, y, w, h, as shares of its width and height. */ readonly screen?: readonly [number, number, number, number] };
 
 export const PICTURES: Readonly<Record<string, Picture>> = {
   "ant.blow": { url: new URL("./painted/ant.blow.webp", import.meta.url).href, w: 586, h: 258, foot: 0.583 },
@@ -361,13 +361,13 @@ export const PICTURES: Readonly<Record<string, Picture>> = {
   "room.suburb-street": { url: new URL("./painted/room.suburb-street.webp", import.meta.url).href, w: 1672, h: 941 },
   "room.suburb-sunroom": { url: new URL("./painted/room.suburb-sunroom.webp", import.meta.url).href, w: 1672, h: 941 },
   "room.workshop": { url: new URL("./painted/room.workshop.webp", import.meta.url).href, w: 1672, h: 941 },
-  "santa.act": { url: new URL("./painted/santa.act.webp", import.meta.url).href, w: 614, h: 544, foot: 0.437, lamp: [0.615, 0.072] },
+  "santa.act": { url: new URL("./painted/santa.act.webp", import.meta.url).href, w: 614, h: 544, foot: 0.437 },
   "santa.dry": { url: new URL("./painted/santa.dry.webp", import.meta.url).href, w: 359, h: 701, foot: 0.604 },
-  "santa.guard": { url: new URL("./painted/santa.guard.webp", import.meta.url).href, w: 388, h: 640, foot: 0.495, lamp: [0.244, 0.154] },
-  "santa.hit": { url: new URL("./painted/santa.hit.webp", import.meta.url).href, w: 442, h: 661, foot: 0.462, lamp: [0.317, 0.05] },
-  "santa.open": { url: new URL("./painted/santa.open.webp", import.meta.url).href, w: 396, h: 585, foot: 0.512, lamp: [0.712, 0.099] },
-  "santa.rest": { url: new URL("./painted/santa.rest.webp", import.meta.url).href, w: 440, h: 693, foot: 0.447, lamp: [0.582, 0.057] },
-  "santa.swing": { url: new URL("./painted/santa.swing.webp", import.meta.url).href, w: 780, h: 539, foot: 0.298, lamp: [0.149, 0.054] },
+  "santa.guard": { url: new URL("./painted/santa.guard.webp", import.meta.url).href, w: 388, h: 640, foot: 0.495 },
+  "santa.hit": { url: new URL("./painted/santa.hit.webp", import.meta.url).href, w: 442, h: 661, foot: 0.462 },
+  "santa.open": { url: new URL("./painted/santa.open.webp", import.meta.url).href, w: 396, h: 585, foot: 0.512 },
+  "santa.rest": { url: new URL("./painted/santa.rest.webp", import.meta.url).href, w: 440, h: 693, foot: 0.447 },
+  "santa.swing": { url: new URL("./painted/santa.swing.webp", import.meta.url).href, w: 780, h: 539, foot: 0.298 },
   "shoot.blow": { url: new URL("./painted/shoot.blow.webp", import.meta.url).href, w: 884, h: 567, foot: 0.532 },
   "shoot.hit": { url: new URL("./painted/shoot.hit.webp", import.meta.url).href, w: 478, h: 706, foot: 0.501 },
   "shoot.rest": { url: new URL("./painted/shoot.rest.webp", import.meta.url).href, w: 444, h: 742, foot: 0.541 },

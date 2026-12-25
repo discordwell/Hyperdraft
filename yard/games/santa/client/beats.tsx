@@ -83,8 +83,6 @@ const GREAT = { from: 14, more: 16 } as const;
 const WHOLE = { lights: 5, ms: 460 } as const;
 /** How long a present takes to open (theatre.tsx `Opening`), ms at Normal, before the limit comes on. */
 const OPENS_MS = 620;
-/** And how long a light runs over the roofs to him (lastroof.tsx). */
-const RUNS_MS = 640;
 
 const foeAt = (who: FigureId, at: At): string => [at.before, at.obs].flatMap((o) => (o?.screen.view === "encounter" ? o.screen.enemies.filter((x) => enemyId(x.uid) === who) : []))[0]?.enemy ?? "";
 
@@ -95,7 +93,7 @@ function attackOf(who: FigureId, hits: readonly FigureId[], at: At): Beat | null
   return { beat: "attack", who, at: [...new Set(hits)], hits: hits.length, swing: "blow", weight, raises: RAISES[who === HERO ? "him" : weight], ...(BUILT_IN.test(foeAt(who, at)) ? { stays: true } : {}) };
 }
 
-/** With the limit used up he stands with his lamp out, until he moves, is hit, or has some of it again (`lit`). */
+/** With the limit used up he stands as one who has none, until he moves, is hit, or has some of it again (`lit`). */
 const dry = (at: At): Beat[] => (at.view.encounter?.energy === 0 ? [{ beat: "pose", who: HERO, pose: "dry", quick: true, stays: true }] : []);
 
 /** What went behind its picture at the first blow looks out again. */
@@ -116,8 +114,7 @@ function eventBeats(e: GameEvent, cue: Cue<GameEvent>, at: At): readonly Beat[] 
     case "energy":
       return [...(e.after > 0 && e.after === e.delta ? lit : []), ...(e.delta >= WHOLE.lights && at.level !== "off" ? [{ beat: "hold", ms: WHOLE.ms } as const] : [])];
     case "mech":
-      if (e.by === "limit" && e.ev === "opened" && gaveBack(at.before, at.obs) !== null) return [...lit, { beat: "own", move: "runs", who: HERO, n: gaveBack(at.before, at.obs)!, ms: at.level === "off" ? 0 : RUNS_MS }];
-      return e.by === "limit" && e.ev === "opened" ? [{ beat: "pose", who: HERO, pose: "open", as: "play", quick: true }, { beat: "own", move: "opens", who: HERO, ms: at.level === "off" ? 0 : OPENS_MS }] : [];
+      return e.by === "limit" && e.ev === "opened" ? [{ beat: "pose", who: HERO, pose: "open", as: "play", quick: true }, { beat: "own", move: "opens", who: HERO, ...(gaveBack(at.before, at.obs) === null ? {} : { n: gaveBack(at.before, at.obs)! }), ms: at.level === "off" ? 0 : OPENS_MS }] : [];
     case "status":
       return [{ beat: "status", who: whoOf(e.unit), glyph: e.status, delta: e.delta }];
     case "hp":

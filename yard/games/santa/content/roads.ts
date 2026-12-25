@@ -6,7 +6,7 @@ import type { Game, MapStop, RunState } from "../../../packages/core/src/index.t
 import { LAST_STOP, aheadOf, bossCase, openStops, rewardText } from "../../../packages/core/src/index.ts";
 import { HOUSE, livesHere } from "./houses.ts";
 import { tonight } from "./krampus.ts";
-import { LAST_ACT, nightOf } from "./night.ts";
+import { LAST_ACT, nightOf, sackOnMap } from "./night.ts";
 import { said, type Sign } from "./signs.ts";
 import { krampusTold, sackTold, stopTold } from "./stops.ts";
 
@@ -35,6 +35,6 @@ export function roads(game: Game, run: RunState): readonly string[] {
     ...together(houses.filter(({ s }) => can.has(s.id)).map(({ s, sign }) => [s.id, said(sign)])).map(([words, at]) => `${at.join(" ")} ${words}`),
     ...together(houses.filter(({ s }) => been(s)).map(({ s, sign }) => [`${s.id} ${sign.title}`, sign.line])).map(([words, at]) => `${at.join(", ")}: ${words}`),
     ...(run.act === LAST_ACT ? [] : [said({ title: "Krampus", line: krampusTold({ brings: tonight(game, run), left: night.been.filter((id) => !night.gave.includes(id)).length, gave: night.gave.length }) })]),
-    said(sackTold(night.sack)),
+    said(sackTold(sackOnMap(night))),
   ];
 }

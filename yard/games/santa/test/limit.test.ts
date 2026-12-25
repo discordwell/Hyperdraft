@@ -2,8 +2,9 @@
 
 import { describe, expect, it } from "vitest";
 import { observe } from "../../../packages/core/src/index.ts";
-import { LIMIT, SACK, ahead, fightOf } from "../content/limit.ts";
-import { END, OPEN, after, game, hand, into, left, play } from "./fight.ts";
+import { doors } from "../content/doors.ts";
+import { LIMIT, SACK, ahead, fightOf, nightOf } from "../content/limit.ts";
+import { END, OPEN, after, enc, game, hand, into, left, play } from "./fight.ts";
 
 describe("the limit", () => {
   it("is whole on turns 1, 4 and 7, and what is used stays used in between", () => {
@@ -27,6 +28,22 @@ describe("the limit", () => {
     for (let turn = 1; turn <= 7; turn++) { seen.push(left(s)); s = after(s, END); }
     expect(seen[3]).toBeLessThan(LIMIT);
     expect(seen[6]).toBe(LIMIT);
+  });
+});
+
+// Regression (the owner, 25 December 2026: "it should count as the current act"): the sack was filled as the last house was won, so a present left there
+// was the first of the next act, and one that was over at the end of an act was worth nothing.
+describe("a present left at the last house of an act", () => {
+  it.each([[1, "desk:leave", 1], [1, "desk:keep", 0], [0, "desk:keep", 0]] as const)("is out of that act's sack, and the next begins with a full one: %i in it, %s", (had, does, gave) => {
+    let s = structuredClone(doors(game)["captcha"]());
+    const payload = (x: typeof s): readonly string[] => observe(game, x).legal.flatMap((l) => (l.action.t === "mech" ? [l.action.payload] : [])), before = nightOf(s.run)!.gave.length;
+    Object.assign(enc(s).mech!["limit"] as object, { sack: had });
+    for (const e of enc(s).enemies) e.hp = 1;
+    while (s.screen.screen === "encounter") s = after(s, observe(game, s).legal.find((l) => l.action.t === "play" && l.action.target !== null)?.action ?? END);
+    while (payload(s).length === 0) s = after(s, observe(game, s).legal.at(-1)!.action);
+    expect([nightOf(s.run)!.sack, payload(s).includes("desk:leave")]).toEqual([had, had > 0]);
+    s = after(s, observe(game, s).legal.find((l) => l.action.t === "mech" && l.action.payload === does)!.action);
+    expect([s.run.act, nightOf(s.run)!.sack, nightOf(s.run)!.gave.length - before]).toEqual([2, SACK, gave]);
   });
 });
 

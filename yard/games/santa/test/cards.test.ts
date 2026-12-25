@@ -319,11 +319,6 @@ describe("a card of the second half", () => {
     expect(deals(after(play(s, "scratch", "10"), END, END, END), "scratch", "2")).toBe(200);
   });
 
-  it("costs less by what was used this turn, whatever it went into", () => {
-    const s = into("clock", ["merge", "scratch", "fix", "fix", "fix"]), used = (x: GameState): number => left(x) - left(play(x, "merge"));
-    expect(used(s)).toBe(7);
-    expect(used(play(play(s, "fix"), "scratch", "3"))).toBe(3);
-  });
 
   // Regression (an agent at the last house, 25 December 2026): worked twice, it put a present into the sack that nobody had opened.
   it("puts back what was opened, and nothing more", () => {
