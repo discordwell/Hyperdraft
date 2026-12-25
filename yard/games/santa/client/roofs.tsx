@@ -105,7 +105,7 @@ const Boss = (props: { readonly look: Look; readonly of: string }) => (
 
 // ---- a stop --------------------------------------------------------------------------------------------------------------------
 
-type StopProps = { readonly stop: MapStopFacts; readonly map: MapFacts; readonly at: At; readonly actionKey: ActionKey | undefined; readonly place: Place; readonly who: Developer | null; readonly lit: boolean; readonly goes: boolean; readonly planned: boolean; readonly plot: ((id: string) => void) | null; readonly phone: boolean };
+type StopProps = { readonly stop: MapStopFacts; readonly map: MapFacts; readonly at: At; readonly actionKey: ActionKey | undefined; readonly place: Place; readonly who: Developer | null; readonly lit: boolean; readonly goes: boolean; readonly planned: boolean; readonly plot: ((id: string) => void) | null; readonly phone: boolean; /** Where the roof in front of it begins, if one lies over its middle. */ readonly until: number };
 
 /** What one is told of a house: what stands in the way; who sleeps there, what they did, what they give for a reset. */
 function wordsOf(p: StopProps, word: string): { readonly title: string; readonly line: string } {
@@ -114,15 +114,22 @@ function wordsOf(p: StopProps, word: string): { readonly title: string; readonly
   return { title: s.name ?? (says === "" || who !== null ? word : `${word}: ${says}`), line: [people, who === null ? stopLine({ ...s, ...(s.name === undefined ? {} : { name: says === "" ? word : says }) }) : "", ahead ? (p.planned ? PLOT_LINE.marked : PLOT_LINE.mark) : ""].filter((x) => x !== "").join(" ") };
 }
 
+/** How large a stop is drawn, by what stands there, over the middle of its foot. */
+function frameOf(id: string, place: Place): { readonly wide: number; readonly tall: number } {
+  const home = place === "house" || place === "hard" || place === "study", cut = houseOf(id);
+  return { tall: home ? topOf(cut) + 26 : place === "boss" ? 184 : place === "event" ? 84 : 104, wide: home ? cut.w + 18 : place === "boss" ? 146 : 120 };
+}
+
 function Stop(p: StopProps) {
   const { stop: s, at, place, who, lit } = p, open = p.actionKey !== undefined, done = s.been !== undefined, word = p.map.kinds[s.kind] ?? s.kind, here = p.map.at === s.id;
   const tip = useTip(wordsOf(p, word), { page: useStopPage(s, word) });
   const light: Light = lit ? "lit" : done ? "dark" : "faint", look: Look = { row: at.row, near: open, done }, seed = who?.id ?? s.id;
-  const home = place === "house" || place === "hard" || place === "study", cut = houseOf(s.id), tall = home ? topOf(cut) + 26 : place === "boss" ? 184 : place === "event" ? 84 : 104, wide = home ? cut.w + 18 : place === "boss" ? 146 : 120;
-  const box = { left: at.x - (wide / 2) * at.s, top: at.y - tall * at.s, width: wide * at.s, height: (tall + 8) * at.s };
+  const { wide, tall } = frameOf(s.id, place), top = at.y - tall * at.s, whole = (tall + 8) * at.s;
+  // What is pressed is what is seen of it: down to the roof in front, and beyond that its own lines.
+  const box = { left: at.x - (wide / 2) * at.s, top, width: wide * at.s, height: Math.min(whole, Math.max(whole * 0.3, p.until - top)) };
   const drawn = (
     <>
-      <svg aria-hidden="true" width={2} height={2} viewBox="0 0 2 2" style={{ position: "absolute", left: (wide / 2) * at.s, top: tall * at.s, overflow: "visible", pointerEvents: "none" }}>
+      <svg aria-hidden="true" width={2} height={2} viewBox="0 0 2 2" style={{ position: "absolute", left: (wide / 2) * at.s, top: tall * at.s, overflow: "visible" }}>
         <g transform={`scale(${n1(at.s * 100) / 100})`}>
           {place === "rest" ? <Border {...look} /> : place === "shop" ? <Machine {...look} /> : place === "event" ? <Skylight {...look} /> : place === "boss" ? <Boss look={look} of={`${s.case ?? ""} ${s.name ?? ""}`.toLowerCase()} /> : (
             <><House seed={s.id} row={at.row} light={place === "study" && !lit && !done ? "faint" : light} near={open} who={place === "study" ? null : seed} goes={p.goes} />{place === "study" && <Ladder />}{place === "hard" && !done && <TooBig />}</>
@@ -193,6 +200,7 @@ export function Roofs(props: RoofsProps) {
   const kAt = behind === undefined ? { x: w * 0.022, y: l.ground(0)(0) + 8 * l.s, s: 0.36 * l.s } : ((a) => ({ x: a.x, y: a.y - roofOf(behind) * a.s, s: 0.62 * a.s }))(l.at(behind.id));
   const pulls = night.pulls ?? "sonnet", hereStop = map.at === null ? undefined : byId.get(map.at), sl = 0.72 * l.s * (hereAt === null ? 1 : DEEP[hereAt.row]) * (0.9 + 0.1 / pullerSize(pulls));
   const slAt = hereAt === null || hereStop === undefined ? { x: w * 0.075, y: h * 0.17 + 62 * sl * pullerSize(pulls) } : { x: hereAt.x - 26 * sl, y: hereAt.y - (roofOf(hereStop) + (lived(hereStop) && houseOf(hereStop.id).shape !== 1 ? 2 : -2)) * hereAt.s };
+  const until = (s: MapStopFacts): number => { const me = l.at(s.id); return Math.min(...map.stops.map((o) => { const at = l.at(o.id), f = frameOf(o.id, placeOf(o.kind)); return at.row > me.row && Math.abs(at.x - me.x) < (f.wide / 2 + 18) * at.s ? at.y - f.tall * at.s : Infinity; })); };
   const paths = map.paths.map(([a, b]) => {
     const sa = byId.get(a), sb = byId.get(b), walked = sa?.been === "taken" && sb?.been === "taken", now = a === map.at && next.has(b), gone = !walked && (sa?.been === "passed" || sb?.been !== undefined || (sa?.been === "taken" && a !== map.at));
     return { a, b, d: track(l.at(a), l.at(b)), how: walked ? "walked" : now ? "now" : gone ? "gone" : "ahead", planned: !gone && !walked && course.includes(b) && (course.includes(a) || a === map.at) };
@@ -224,7 +232,7 @@ export function Roofs(props: RoofsProps) {
           </g>
         ))}
       </Sheet>
-      {map.stops.map((s) => { const who = lived(s) ? night.at(s.id) : null; return <Stop key={s.id} stop={s} map={map} at={l.at(s.id)} actionKey={open[s.id]} place={placeOf(s.kind)} who={who} lit={litOf(s)} goes={props.still !== true && props.moves && s.row === hereRow && lived(s) && !litOf(s)} planned={course.includes(s.id)} plot={toggle} phone={props.phone} />; })}
+      {map.stops.map((s) => { const who = lived(s) ? night.at(s.id) : null; return <Stop key={s.id} stop={s} map={map} at={l.at(s.id)} actionKey={open[s.id]} place={placeOf(s.kind)} who={who} lit={litOf(s)} goes={props.still !== true && props.moves && s.row === hereRow && lived(s) && !litOf(s)} planned={course.includes(s.id)} plot={toggle} phone={props.phone} until={until(s)} />; })}
       {/* The names lie over every roof: the row in front would cover them. */}
       {map.stops.map((s) => { const who = lived(s) ? night.at(s.id) : null, lit = litOf(s), at = l.at(s.id); return who !== null && (lit || open[s.id] !== undefined) && <span key={s.id} className="i-name" data-lit={lit ? "" : undefined} style={{ left: at.x, top: at.y + (props.phone ? 3 : 8) * at.s }}><span>{who.name}</span></span>; })}
       <Follows {...kAt} glow={0.12 + (0.88 * dark) / homes} opened={night.opened} />
