@@ -61,8 +61,8 @@ export function pickChip(a: PlanActor, as?: string): Chip {
 /** The case's file and the tabs that hang from it, as the page draws them. */
 export const fileDrawn = (): Rect[] => drawnAt("[data-band], [data-band] .enc-tab").map((r) => ({ x: Math.round(r.x), y: Math.round(r.y), w: Math.round(r.w), h: Math.round(r.h) }));
 
-/** The men's rows, in one line or two, the sign the rule's slip folds into and what the steps told him, as the page draws them. */
-const drawnRows = (): Rect[] => drawnAt("[data-intent-of]:not([data-arrival-of]), [data-region=rule-sign], [data-found-step]").map((r) => ({ x: Math.round(r.x), y: Math.round(r.y), w: Math.round(r.w), h: Math.round(r.h) }));
+/** The men's rows, in one line or two, the sign the rule's slip folds into and what the steps told him, where that stays (Found.tsx), as the page draws them. */
+const drawnRows = (): Rect[] => drawnAt("[data-intent-of]:not([data-arrival-of]), [data-region=rule-sign], :not([data-back]) > [data-found-step]").map((r) => ({ x: Math.round(r.x), y: Math.round(r.y), w: Math.round(r.w), h: Math.round(r.h) }));
 
 /** Who a door brings, for the checks: "ragpicker:2 goon:1". */
 export const whoComes = (xs: readonly ArrivalView[]): string => xs.map((a) => `${a.enemy}:${a.count}`).join(" ");
@@ -151,7 +151,7 @@ export function WayChips(props: { readonly m: EncounterModel; readonly plan: Scr
   const scene = useSceneChips(m, intent);
   const room = enc.scene.at === null ? [] : scene.chips;
   if (enc.scene.at !== null && room.length > 0)
-    rows.push({ key: "room", spec: roomSpec(m, enc.scene.at), chips: room, justIn, row: { "aria-label": `${enc.scene.name}: ${justIn ? "next turn: " : ""}${intent?.text ?? ""}`, "data-scene-chips": "true", "data-scene-at": "hazard", "data-nothing": intent?.nothing ?? undefined, onClick: scene.press }, cursor: "pointer" });
+    rows.push({ key: "room", spec: roomSpec(m, enc.scene.at, room.length, justIn), chips: room, justIn, row: { "aria-label": `${enc.scene.name}: ${justIn ? "next turn: " : ""}${intent?.text ?? ""}`, "data-scene-chips": "true", "data-scene-at": "hazard", "data-nothing": intent?.nothing ?? undefined, onClick: scene.press }, cursor: "pointer" });
 
   // The tell is the observation's (between replays, the stage's): ruling 24 fixes who a told wave brings as its tell
   // first shows, so no spend changes it. It is hidden where a staged spend closes the case, and where the end of this turn
