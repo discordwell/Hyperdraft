@@ -52,6 +52,8 @@ describe("every hunter", () => {
         if (now === null) continue;
         expect(now.maren.hp, at).toBe(was.maren.after);
         expect(now.floor.now, at).toBe(was.floor.next);
+        // Regression (a stranger, 2026-12-24): a first turn on which nothing struck, and nothing said how hard the second would be.
+        expect(now.lanes.map((x) => [x.ref, x.amount]), `${at}: the next strikes`).toEqual(was.next.map((x) => [x.ref, x.amount]));
         // One that has no end, or counts the turns or this turn's own strikes, is not the plan's to change.
         const own = h.own, counts = own?.count;
         if (own != null && counts != null && counts.of !== null && ["strikes", "food", "places", "hits", "toughness"].includes(counts.what)) expect([at, own.will, met.add("will").size > 0]).toEqual([at, now.hunter?.own?.wears, true]);
@@ -62,6 +64,9 @@ describe("every hunter", () => {
           const goes = f.dies !== null || f.goes !== null || f.eaten !== null || f.crowded || f.stings?.sinks === true;
           expect([at, f.name, there.has(f.id)]).toEqual([at, f.name, !goes]);
           if (goes) met.add(f.goes ?? "dies");
+          // Its numbers after the turn, less what its Sting and the slime will take, which it is told apart.
+          const then = f.then ?? f.plate, is = now.fish.find((x) => x.id === f.id)?.plate;
+          if (is !== undefined) expect([at, f.name, is.power, is.toughness]).toEqual([at, f.name, f.slimes ?? then.power, then.toughness - (f.stings?.n ?? 0)]);
         }
       }
     expect([...met].sort()).toEqual(expect.arrayContaining(["dies", "in", "over", "will"]));
@@ -104,6 +109,31 @@ describe("what a hunter was told to do and did not", () => {
     if (fate?.word !== "inks") throw new Error("no ink");
     expect(fate.lie.length).toBeGreaterThan(0);
     for (const c of fate.lie) expect(c.lacks).toBeGreaterThan(0);
+  });
+
+  it("the strike that hurts the Giant Isopod is said to curl it up, and it is curled up the turn after (2026-12-23)", () => {
+    const [first] = turns({ hunt: "a3-first-shells", floor: ["grouper", "grouper"], health: 80 }, 1, { kind: "s" });
+    expect([first!.was.hunter!.own!.will, first!.now!.hunter!.own!.wears]).toEqual([1, 1]);
+  });
+
+  // Played, 2026-12-24: those that wait strike once a strike has reached Maren, with Stargazer. The sign counted them, and told of six strikes more that never came.
+  it("the Brisinga has a strike more for each that was sent, and none for who strikes after its own have come", () => {
+    const w = new Water({ hunt: "a3-brisinga", floor: ["stargazer", "grouper", "krill", "rockfish"], health: 116 });
+    const [none, one] = [stateOf(w), go(stateOf(w), KEY.order(w.follower("grouper").id, { kind: "s" }))].map(boardIn) as [Board, Board], comes = (b: Board) => b.lanes.filter((l) => l.comes).length;
+    expect([none.hunter!.own!.wears, one.hunter!.own!.wears, comes(one) - comes(none)]).toEqual([0, 1, 1]);
+  });
+
+  // "37 x2" was read as 74 and dealt 70.
+  it("one that strikes twice, the first the harder, says each for itself: they come to what the hunter loses (a stranger, 2026-12-23)", () => {
+    const w = new Water({ hunt: "a1-shark", floor: ["grouper^5"], keepsakes: ["rent-book", "bill-chip"] }), s = go(stateOf(w), KEY.order(w.follower("grouper").id, { kind: "s" })), { fish: [f], hunter } = boardIn(s);
+    expect([f!.blows.length, f!.blows[0]! > f!.blows[1]!, f!.blows[0]! + f!.blows[1]!]).toEqual([2, true, hunter!.hp - hunter!.after]);
+  });
+
+  // The light took the strike Bosun stood against, and he hung on before nothing: "I thought it was broken".
+  it("a guard whose strike the held light would take goes home, and the others stay (a stranger, 2026-12-23)", () => {
+    const w = new Water({ hunt: "a1-shark", floor: ["grouper^2", "wreckfish"], hand: ["source-glow"], kin: ["kin-squid-1"] }), [one, two] = ["grouper", "wreckfish"].map((k) => w.follower(k).id) as [number, number];
+    const kins = boardIn(stateOf(w)).lanes.find((l) => typeof l.ref === "number")!.ref, s = go(stateOf(w), KEY.order(one, { kind: "g", guards: kins }), KEY.order(two, { kind: "g", guards: "h" }));
+    expect(boardOf(modelOf(s), { t: "key", key: inkKey([{ card: fallIn(s).hand[0]!.card }]) })!.fish.map((f) => f.order.kind)).toEqual(["w", "g"]);
   });
 
   it("the Fire Body breaks on the page as in the game: its new half has the health it has there (by finger, 2026-12-24)", () => {

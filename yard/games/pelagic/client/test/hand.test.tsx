@@ -23,7 +23,7 @@ import { cardOf, wholeCost } from "../../mechanics/fall/data.ts";
 import { Water } from "../../test/helpers/water.ts";
 import { boardOf } from "../board/board.ts";
 import { measureOf } from "../board/measure.ts";
-import { tallOf } from "../board/stand.ts";
+import { berth, ghostsAt, giveSeat, openPlaces, placesOfSix, restOf, tallOf } from "../board/stand.ts";
 import { headOfFace } from "../cards.tsx";
 import { engine } from "../engine.tsx";
 import { GangDrawer } from "../gang.tsx";
@@ -36,7 +36,7 @@ import type { OrderChoice, PgState, Shape } from "../shape.tsx";
 import { DROP, KEY, mechOf, orderText } from "../shape.tsx";
 import { layoutFor, slotsOf } from "../table.tsx";
 import { ahead, orderOf, putAt } from "../turn.tsx";
-import { BOTH, DESK, afterInks, busy, drawn, esc, go, keysOf, modelOf, overLimit, pressed, stateOf, storeOf, withStones } from "./page.ts";
+import { BOTH, DESK, PHONE, afterInks, busy, drawn, esc, go, keysOf, modelOf, overLimit, pressed, stateOf, storeOf, withStones } from "./page.ts";
 
 afterEach(() => (handNow.set(null), drags.set(null)));
 
@@ -200,6 +200,34 @@ describe("a follower on a full floor", () => {
   });
 });
 
+describe("where a card is let go", () => {
+  // Regression (played, 2026-12-24): let go on one empty place a Sperm Whale stood on another; the player took hold of the empty one, and the guard was never sent.
+  it("its follower and all it brings stand on the places they were seen on", () => {
+    const w = new Water({ hunt: "a1-gannets", floor: ["rockfish"], hand: ["krill", "krill"] }).cast("krill"), m = modelOf(stateOf(w)), was = w.state;
+    const uid = firstOf(stateOf(w)), b = boardOf(m, { t: "key", key: `play:${uid}` as ActionKey })!, u = measureOf(layoutFor(m, DESK)!.stage, false);
+    for (const place of openPlaces(new Map(), b.fish)) {
+      const spots = new Map();
+      placesOfSix(spots, b.fish);
+      giveSeat(spots, { card: uid, place });
+      const shown = ghostsAt(b, spots, u);
+      w.cast("krill");
+      const six = placesOfSix(spots, boardOf(modelOf(stateOf(w)))!.fish);
+      w.state = was;
+      expect([shown.size, shown.get(b.ghosts.find((g) => g.card === uid)!.id)]).toEqual([2, berth(place, u)]);
+      for (const [id, p] of shown) expect(berth(six.get(id), u), `${id} at ${place}`).toEqual(p);
+    }
+  });
+
+  // Regression (the lead's play, 2026-12-24): a Nip over the gannet that held a strike showed it gone home, was over nothing then, and did nothing when let go.
+  it("a foe that holds a strike stays under the card held over it", () => {
+    const at = stateOf(new Water({ hunt: "a1-gannets", floor: ["rockfish", "grouper"], hand: ["nip", "sixgill-shark"], kin: ["kin-isopod-1", "kin-isopod-1"] }));
+    const s = go(at, ...fallIn(at).followers.map((f) => KEY.order(f.id, { kind: "s" }))), m = modelOf(s), b = boardOf(m)!, u = measureOf(layoutFor(m, DESK)!.stage, false), of = (x: typeof b) => restOf(x, u, new Map()).figures;
+    const over = fallIn(s).hand.flatMap((h) => b.kin.filter((k) => k.holds !== null && h.aims.foes.includes(k.uid)).map((k) => ({ k, now: of(boardOf(m, { t: "key", key: `play:${h.card}:e${k.uid}` as ActionKey })!) })));
+    expect(over.length).toBeGreaterThan(1);
+    for (const { k, now } of over) expect(now.get(k.fig), k.name).toEqual(of(b).get(k.fig));
+  });
+});
+
 describe("a card let go where it was not meant", () => {
   it("a source is laid on the water, over the mana (regression, 2026-12-22: there it went home without a word) and by Enter; no other card is", () => {
     const s = ROOM("source-glow"), uid = firstOf(s);
@@ -243,6 +271,8 @@ describe("what a card says while it is up", () => {
     expect([nip!.includes("data-shade"), source!.includes("data-shade")]).toEqual([true, false]);
     const tag = tagsWith(rest, { "data-fan": "hand" }).find((x) => x.includes('aria-label="Nip"'))!;
     expect([tag.includes('aria-disabled="true"'), / disabled=/.test(tag)]).toEqual([true, false]);
+    // Regression (2026-12-22): on a phone the picked card lay over a squid, and a tap on it struck the squid behind.
+    expect(held(ROOM("nip"), upAt(firstOf(ROOM("nip")), null), PHONE)).toMatch(/data-peek=""[^>]*pointer-events:auto/);
   });
 
   // Regression (a stranger's whole run, 2026-12-23): a Wreckfish was played young for the food its words give, and gave none.

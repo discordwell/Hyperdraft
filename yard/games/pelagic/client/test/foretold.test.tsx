@@ -10,13 +10,15 @@ import { has, theHunter } from "../../mechanics/fall/floor.ts";
 import { fallOf } from "../../mechanics/state.ts";
 import type { Keyword } from "../../mechanics/types.ts";
 import { FALL, FALL_EV, payloadText } from "../../mechanics/types.ts";
+import { Water } from "../../test/helpers/water.ts";
+import { boardOf } from "../board/board.ts";
 import { asEarlier } from "../earlier.ts";
 import { engine } from "../engine.tsx";
 import type { Ahead, Outcome, PgState } from "../shape.tsx";
 import { VALUE, mechOf } from "../shape.tsx";
-import { ahead, outcomeOf, played, problemIn, quiet, sameOrder, orderOf, unreadBy } from "../turn.tsx";
+import { NO_DRAFT, ahead, outcomeOf, played, problemIn, quiet, sameOrder, orderOf, unreadBy } from "../turn.tsx";
 import { KEEPSAKES, dice, loose, looseKeys, looseOrders } from "./loose.ts";
-import { BOTH, drawn, eventsOf, go, storeOf } from "./page.ts";
+import { BOTH, drawn, eventsOf, go, keysOf, modelOf, stateOf, storeOf } from "./page.ts";
 
 const FIGHTS = Number(process.env["SEEDS"] ?? KEEPSAKES.length);
 const fights = Array.from({ length: FIGHTS }, (_, i) => ({ seed: i + 1, states: [...loose(i + 1, 4)].filter((s) => engine.observe(s).turn !== null) }));
@@ -32,9 +34,11 @@ const KEYWORDS = new Set(Object.values(game.content.cards).flatMap((c) => ((c as
 describe("what the page says of the turn", () => {
   const turns = fights.flatMap(({ seed, states }) => some(states, 6).flatMap((s) => [s.draft!, looseOrders(dice(seed), s).draft!].filter((d) => problemIn(quiet(s.inner), d) === null).map((d) => ({ s, d, at: `fight ${seed}, turn ${quiet(s.inner).enc.turn}: ${payloadText(d)}` }))));
 
-  it("is what END TURN does: every blow, meal and death in order, her health and the hunter's, and what gets past each guard", () => {
+  it("is what END TURN does: every blow, meal and death in order, her health and the hunter's, the food, and what gets past each guard", () => {
     const met = { sinks: 0, kinSink: 0, guards: 0, eats: 0 }, words = new Set<string>(), kept = new Set<string>();
-    for (const { s, d, at } of turns) {
+    // A turn that wins gives her back the arm she gave.
+    const w = new Water({ hunt: "a1-shark", hand: ["it-grows-back"], health: 6 }).cast("it-grows-back"), won = { s: stateOf(w), d: { ...NO_DRAFT, orders: [{ follower: w.follower("arm").id, kind: "s" as const }] }, at: "an arm that wins" };
+    for (const { s, d, at } of [won, ...turns]) {
       const es = quiet(s.inner), o = outcomeOf(s.inner, d)!, { after } = o, hunter = theHunter(es) as number;
       const r = coreStep(played(s.inner), s.inner, { t: "endTurn", payload: payloadText(d) });
       if (!r.ok) throw new Error(`refused: ${at}`);
@@ -42,7 +46,7 @@ describe("what the page says of the turn", () => {
       for (const f of fallOf(es)!.followers) if (orderOf(d, f.id).kind !== "w") for (const kw of KEYWORDS) if (has(es, fallOf(es)!, f, kw)) words.add(kw);
       for (const k of s.inner.run.relics) kept.add(k);
       if (r.state.screen.screen !== "encounter" || r.state.screen.enc.outcome !== null) {
-        expect(after.hp > 0, at).toBe(r.state.screen.screen !== "over");
+        expect(after.hp, at).toBe(r.state.screen.screen === "over" ? 0 : r.state.run.hp);
         continue;
       }
       // What her next turn's start did is no part of this one.
@@ -54,6 +58,7 @@ describe("what the page says of the turn", () => {
         if (f.eats > 0) met.eats++;
       }
       expect(after.hp, at).toBe(next.run.hp);
+      expect(after.fall, `${at}: the food`).toBe(fallOf(next)!.fall - dawn.reduce((n, e) => (e.e === "mech" && e.ev === FALL_EV.drop ? n + e.n : n), 0));
       const hurt = dawn.reduce((n, e) => (e.e === "hp" && e.unit.unit === "enemy" && (e.unit.uid as number) === hunter ? n + e.delta : n), 0);
       const foes = new Map(next.enc.enemies.map((e) => [e.uid as number, e.hp]));
       expect(after.foes[hunter]!.hp, at).toBe(foes.get(hunter)! - hurt);
@@ -132,13 +137,24 @@ describe("what is still held", () => {
         const foes = new Map(quiet(did.state.inner).enc.enemies.map((e) => [e.uid as number, e.hp]));
         for (const [uid, f] of Object.entries(now.foes)) expect([uid, f.gone ? undefined : f.hp], at).toEqual([uid, foes.get(Number(uid))]);
         for (const h of Object.values(now.hers)) if (h.fate !== "stays") count(h.fate);
-        // Then the turn from there, where no card nobody has seen has a part in it.
+        // Then the turn from there. Of a card nobody has seen it is not said which it is, and what the turn comes to is.
         expect(a.draft, at).toEqual(did.state.draft);
-        if (a.doubt || now.unknown.draws > 0) count("hidden");
-        else if (did.state.draft !== null && now.fall.look === null) expect(a.outcome, at).toEqual(outcomeOf(did.state.inner, did.state.draft, unreadBy(s.inner)));
+        if (a.doubt || did.state.draft === null || now.fall.look !== null) continue;
+        const sums = (x: Outcome) => (now.unknown.draws > 0 ? [x.after.hp, x.after.foes, x.after.fall] : x);
+        expect(sums(a.outcome!), at).toEqual(sums(outcomeOf(did.state.inner, did.state.draft, unreadBy(s.inner))!));
       }
     }
     for (const what of ["play", "mech:fall:act", "mech:fall:ink", "joins", "sinks", "leaves"]) expect(met[what] ?? 0, what).toBeGreaterThan(2);
+  });
+
+  // Regression (the player of 2026-12-22): Down They Go, which draws, put a "−?" on her life with nothing hidden; and before that a guess stood as a fact.
+  // No hunter is dark any more. What a Feather Star+ grows by is still hidden: which of the cards she lets go are followers.
+  it("wears the sign of a guess where the turn's end hangs on a card nobody has seen, and only there", () => {
+    for (const [hunt, hangs] of [["a3-phantom", true], ["a1-shark", false]] as const) {
+      const s = stateOf(new Water({ hunt, hand: ["feather-star+"], deck: ["krill", "rockfish", "nip", "scraps", "grouper", "nip", "moray", "source-glow"] })), look = go(s, "play:1");
+      const { doubt, maren } = boardOf(modelOf(s), { t: "key", key: "play:1" as never })!, comes = keysOf(look).filter((k) => k.startsWith("scryPlace:")).map((k) => boardOf(modelOf(go(look, k)))!.maren.after);
+      expect([comes.length, doubt, comes.some((hp) => hp !== maren.after)], hunt).toEqual([3, hangs, hangs]);
+    }
   });
 
   // The owner, 2026-12-21: "defenders draw lines to show their interception intent!"

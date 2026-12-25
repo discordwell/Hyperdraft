@@ -5,13 +5,18 @@ goes (docs/yard/TESTS.md). How the page looks (sizes, places, colours, time) is 
 
 ## What the page foretells is what happens
 - Promise; the owner, 2026-12-21, "precise combat calculations": her health, his, who sinks, who eats, the food and the verdict, as the page has them before END TURN, are what END TURN does. foretold
+- Promise; the player, 2026-12-22: a guess is never drawn as a fact, nor a fact as a guess: what hangs on a card nobody has seen wears its sign. No hunter is dark any more. foretold
 - Promise; the owner, 2026-12-21: what a fish, card, Act or ink held over a place shows is what letting it go there does. foretold, turn
 - The owner, 2026-12-21: what the page draws of a hunter's own rule is what the turn does, for every hunter. hunters
 - 2026-12-22: Carmine ate a guard, and on the page it still stopped the strike. hunters
 - 2026-12-22: a shark that swims off with all its health was told as dying. hunters
 - 2026-12-23: on a turn that kills her only the first strike had its number. hunters
 - A stranger, 2026-12-23: under YOU WIN they pressed at once and lost 24 health to Gloves, who fell only after his strikes. hunters
-- 2026-12-23: Gloves' strikes hung in the water after they had come. hunters
+- 2026-12-23: the strikes of a hunter that a card had felled hung in the water, as if they were still to come. told
+- A stranger, 2026-12-24: on a first turn without strikes nothing said how hard the second would be. What the page has of the next turn's strikes, and of each fish after this one, is what comes. hunters
+- A stranger, 2026-12-23: "37 x2" was read as 74 and dealt 70, for the first strike alone was the harder. hunters
+- A stranger, 2026-12-23: the light took the strike a guard stood against, and he hung on before nothing. hunters
+- 2026-12-23: the plan that curls the Giant Isopod up never said so. Played, 2026-12-24: the Brisinga's sign told of strikes that never came. hunters
 - A stranger, 2026-12-23: what strikes and eats goes in the order it is told, not the order it joined. turn
 - The lead, 2026-12-24: the food a kin's strike drops was counted and not shown. A stranger, 2026-12-24: what a keepsake heals was counted and not shown. hunters
 - A stranger, 2026-12-24: the light of an inked Glow lay on a strike that missed already, and leapt to another when she guarded. hunters
@@ -51,13 +56,15 @@ goes (docs/yard/TESTS.md). How the page looks (sizes, places, colours, time) is 
 - 2026-12-23: a page offered the ways of the page after it. stops
 - The owner, 2026-12-24, BRIEF 5.138: map and deck open on every page and give it back as it was. stops
 - The owner, 2026-12-24, BRIEF 5.147: Regular, Hard and Tutorial on the title; with a saved run CONTINUE stands first. stops
+- Played, 2026-12-24: a follower let go on one empty place stood on another. The lead, 2026-12-24: a foe moved off under the card held over it, and the card did nothing. hand
+- 2026-12-22: on a phone a tap on the picked card struck the squid behind it. hand
 
 ## Undo
 - The owner, 2026-12-21, "undo button!": each step that shows nothing hidden goes back by one press. undo
 - 2026-12-21: a look's answer could not be taken back. 2026-12-22: BACK was a step, and UNDO opened the spend step again. undo
 - 2026-12-22: UNDO was grey with cards in her arms; it said a raw key. Turns opened on CAN'T UNDO. undo
 - The lead, 2026-12-24: after both orders UNDO wore the wrong sign. undo
-- The owner, 2026-12-24, BRIEF 5.145: at a stop everything goes back till she sets out, on Regular and Hard; on Regular as far as the last boss. undo
+- The owner, 2026-12-24, BRIEF 5.145: at a stop everything goes back till she sets out, on Regular and Hard; on Regular as far as the last boss (that end of it: packages/shell/test/way.test.ts). undo
 - The owner, 2026-12-24: a page gone back to does not play its opening again. undo
 
 ## A run

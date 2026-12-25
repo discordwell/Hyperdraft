@@ -74,3 +74,16 @@ it("ends on the true board, and whoever comes or goes was seen", () => {
   }
   expect([met.came > 10, met.went > 10]).toEqual([true, true]);
 });
+
+// Regression (2026-12-23): the strikes of a hunter that a card had felled hung in the water after it, as if they were still to come.
+it("has no strike left in the water once a card has felled the hunter", () => {
+  const m = modelOf(stateOf(new Water({ hunt: "boss-1b", floor: ["rockfish"], health: 2 }))), b = boardOf(m)!, s = new Scene(b, measureOf(layoutFor(m, DESK)!.stage, false), new Map());
+  const due = () => [...s.lanes.values()].filter((l) => l.live).length;
+  s.telling = () => true;
+  s.settle();
+  const before = due();
+  s.set({ ...b, playing: true, planning: false, hunter: { ...b.hunter!, hp: 0 } });
+  s.play({ beat: "own", move: "fell", who: b.hunter!.fig, ms: 1000 }, 1);
+  for (let i = 0; i < 94; i++) s.step(0.016);
+  expect([before > 0, due()]).toEqual([true, 0]);
+});
