@@ -26,9 +26,10 @@ def test_how_a_match_is_won():
     late.turn = C.MAX_TURNS
     late.start_turn(GUARDS)
     assert late.over == (THIEVES, "time")
-    dry = At(gone=FIVE)
+    dry = At(gone=FIVE * 3)
     dry.s.deck[THIEVES] = []
-    assert dry.do("draw").cards() == 1 and len(dry.s.deck[THIEVES]) == 4
+    left = dry.do("draw").s.deck[THIEVES]
+    assert dry.cards() == 1 and len(left) == 14 and left != sorted(left), "shuffled, and not as they were thrown away"
 
 
 # Any card may lie in a cell, and nobody sees which; heat costs an action each; a monster is locked up in a later turn, once it is hot enough.
@@ -76,6 +77,8 @@ def test_a_break_in():
     assert poor.s.run is None and poor.cards() == 4, "guards who cannot pay: the curtain opens at once"
     shot, alarm = At("vending 0 desk+", hand=FIVE).run(1, "take"), At("vending 0 lowalarm+", hand=FIVE).run(1, "take")
     assert (shot.cards(), shot.heat(1), alarm.cards(), alarm.heat(1)) == (4, 0, 5, 1) and shot.can("open") and shot.can("back")
+    left = At("vending 0 desk zero", hand=FIVE).run(1, "leave")
+    assert left.s.run.path[left.s.run.at] == left.id("zero") and left.do("leave").points, "each of them is asked about"
     two = At("zero 0 desk+ lowalarm", hand=FIVE)
     assert two.s.cells[1].doors[0] == two.id("desk") and two.run(1).s.run.path[0] == two.id("desk"), "the one set last is met first"
 

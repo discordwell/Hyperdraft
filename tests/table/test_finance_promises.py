@@ -241,6 +241,17 @@ def test_a_face_down_order_is_not_named_until_it_springs_or_the_match_is_over():
     assert result.ok and not sure and capital(look)[1] == 30 - CARDS["Fox"].attack and hand(go(f, ("fight",))) == ["Fox"]
 
 
+# 24: nobody saw a Bluff, a Downgrade or a Dead Cat Bounce work. What a card has done to a Trader stands on that Trader, and on no other.
+def test_what_a_card_has_done_to_a_trader_stands_on_it():
+    f = go(table([("Fox", 2)], ["Grizzly", "Dove"], hand=["Dead Cat Bounce", "Bluff", "Downgrade"], discard=["Elephant"]),
+           ("play", "Dead Cat Bounce", "Elephant"), ("play", "Bluff", "Grizzly"), ("play", "Downgrade", "Dove"))
+    for seat in SEATS:
+        there = {p.card.name: GAME.board(f, seat)["cards"][p.id] for p in f.traders()}
+        with_sign = lambda sign: [name for name, card in there.items() if card[sign]]
+        assert (with_sign("dies_at_end_of_turn"), with_sign("cannot_block_this_turn"), with_sign("spent")) == (["Elephant"], ["Grizzly"], [])
+        assert {name: (card["attack"], card["health"], card["debt"]) for name, card in there.items()} == {p.card.name: (f.attack(p), f.health(p), p.debt) for p in f.traders()}
+
+
 # 22: the other side was told that an Umbrella was put on, and never shown the card.
 def test_both_seats_see_the_gear_that_is_put_on():
     f = table([("Fox", 2)], hand=["Umbrella"])

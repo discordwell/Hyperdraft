@@ -179,6 +179,14 @@ def test_a_covered_lead_is_named_to_its_owner_only():
     assert "their couch" in take.label and "your couch" in heard(t.h, take)
 
 
+# Whoever answers a cat under the blanket is told which ones it may be: a Sneaky one nobody has seen, and one that hides its place only where none is named.
+def test_what_may_lie_under_the_blanket():
+    for led, may in (("knives", {"knives", "sneaky:5"}), ("unobserved", {"unobserved"})):
+        h = Table("knives unobserved sneaky:5 fluffy:4", "sleek:7 sleek:6").lead(led, "couch").h
+        told = GAME.board(h, "p2")["bets"]
+        assert len(told) == 2 and all({who for who, *_ in bet["rivals"]} == may for bet in told.values())
+
+
 # ── How a round is told ──────────────────────────────────────────────────────
 
 GOES = ("lies", "moves", "leaves", "visits", "returns")

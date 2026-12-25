@@ -1,6 +1,7 @@
 """What the table of SCP says is so, and what is hidden stays hidden. Above each test: what a player met, and when (December 2026)."""
 from __future__ import annotations
 
+import json
 import random
 import re
 
@@ -13,6 +14,7 @@ from src.cards.scp.site import CREWS, FRONT, SITES
 from src.engine import scp_core as C
 from src.engine.scp_core import GUARDS, MONSTER, OFFICE, THIEVES, Site
 from src.table.games.scp import GAME, across
+from tests.client import client_source
 from tests.table import scp_shown
 from tests.table.scp_site import FIVE, At, site
 
@@ -27,6 +29,17 @@ def offered(at: At, key: str) -> list:
 
 
 # --- Numbers ------------------------------------------------------------------------------------------------------------------------------
+
+
+# The numbers of a card in the hand are the printed ones, and its words and its painting its own.
+def test_what_is_printed_on_a_card_is_on_the_board():
+    for card in (c for c in C.BOOK.values() if c is not FRONT and c.kind != C.BOSS):
+        guards = card.side == GUARDS
+        at = At(**{"theirs" if guards else "hand": card.key}, guards=guards)
+        told = at.board("guards" if guards else "thieves")["cards"][f"k{at.id(card.key)}"]
+        numbers = {C.MONSTER: ("need", "worth"), C.CREW: ("power",)}.get(card.kind, ("strength", "bite") if card.door else ()) + ("cost",)
+        assert [told.get(what) for what in numbers] == [getattr(card, what) for what in numbers], card.name
+        assert told.get("breaks", []) == list(card.breaks) and told["text"] == card.text and told["art"].endswith(f"{card.art}.png")
 
 
 # 23: the hand said 2 on a door that Warden Vela Cross closed for nothing.
@@ -87,13 +100,14 @@ def test_what_opening_a_place_can_take_is_true_of_every_card_that_may_lie_there(
 
 
 # 24: Archive Sprint takes two of five, and the page said "Choose one", twice. The Press Conference asked with two cards out of nowhere, and the page had no
-# strip to hold up for it.
+# strip to hold up for it. What there is to choose from lies open to the one who chooses, and to nobody else.
 def test_a_question_says_how_many_cards_it_takes_and_shows_only_cards():
     for key, gone, takes in (("sprint", "", 2), ("shepherd", "bell fire van", 2), ("shepherd", "bell", 1)):
         at, left = At(hand=key, gone=gone).play(key), []
         while at.s.asks:
-            assert at.board("guards")["question"]["left"] is None
-            left.append(at.board()["question"]["left"])
+            theirs, mine = at.board("guards")["question"], at.board()["question"]
+            assert (theirs["left"], theirs["cards"]) == (None, []) and len(mine["cards"]) == len({m[1] for m in at.s.moves() if m != ("pick", ("stop", 0))}) > 0
+            left.append(mine["left"])
             at.s.do(at.s.moves()[-1])
         assert left == list(range(takes, 0, -1))
     at = At("zero 0", hand="press").play("press", 1)
@@ -109,6 +123,22 @@ def test_the_board_says_how_many_actions_the_next_turn_begins_with():
         told = at.board(seat)
         assert told["foe"]["actions_next"] != C.ACTIONS[GUARDS] and f"{told['foe']['actions_next']} actions next turn" in GAME.tell(told)
         assert at.end().s.acts == told["foe"]["actions_next"]
+
+
+# The corridor of a break-in: its doors from the outside in, and the one they stand before.
+def test_the_board_shows_the_doors_of_a_break_in_and_where_they_stand():
+    run = At("zero 0 desk+ lowalarm+", hand=FIVE).run(1, "take").board()["run"]
+    assert len(run["path"]) == 2 and run["door"] == run["path"][1] and run["place"] == "cell/1"
+
+
+# 23: guards who left a monster lying were told 98 of 100, and robbed. A guest is told what a line is worth to its own side.
+def test_a_line_that_ends_the_match_is_worth_all_or_nothing_to_whoever_plays_it():
+    wins = At("vending 0", stolen="ocean ocean saint"), "thieves", ("run", 1), 1
+    burns = At("zero 0"), "thieves", ("run", 1), 0
+    locks = At("saint 3", guards=True, locked="ocean saint"), "guards", ("lock", 1), 1
+    for at, seat, move, worth in (wins, burns, locks):
+        at.s.seen.update(c.card for c in at.s.cells[1:2])
+        assert GAME.try_line(Game(at.s), seat, [HAND.action(at.s, move)], 1) == worth
 
 
 # --- Moves --------------------------------------------------------------------------------------------------------------------------------
@@ -167,7 +197,7 @@ def test_every_card_speaks_to_the_side_that_reads_it():
 
 # 24: "Not a monster" stood over The Concrete Saint as it burned the last card. The page holds its words against this record of every card, opened in every way.
 def test_the_record_the_page_is_tested_with_is_what_the_rules_say():
-    assert scp_shown.WRITTEN.read_text() == scp_shown.lines(scp_shown.written()), "write it down anew: python -m tests.table.scp_shown"
+    assert json.loads(client_source("recorded/scp-shown.json")) == json.loads(scp_shown.lines(scp_shown.written())), "write it down anew: python -m tests.table.scp_shown"
 
 
 # --- What is hidden -----------------------------------------------------------------------------------------------------------------------
@@ -226,7 +256,7 @@ def test_what_showed_something_hidden_cannot_be_taken_back():
             moves = [a for a in HAND.legal(game, HAND.decision(game)) if not a.disabled_reason]
             for a in moves:
                 what = a.kind, s.cards[int(a.source[1:])].key if a.source and a.kind in ("play", "use") else turn[1], any("/" in t for t in a.targets)
-                if tried.get(what, 0) >= 5:
+                if tried.get(what, 0) >= (5 if a.kind in ("play", "use") else 60):  # a door broken with an unseen one behind it is rare
                     continue
                 tried[what] = tried.get(what, 0) + 1
                 after = [game.copied(), *(Game(dealt_again(s, side, deal)) for deal in (1, 2, 3))]
