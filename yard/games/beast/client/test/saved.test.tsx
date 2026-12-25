@@ -11,9 +11,11 @@ import { game } from "../../content/index.ts";
 import { foeFight } from "../../test/helpers/foe-fight.ts";
 import { families } from "../../mechanics/cage/ops/index.ts";
 import { CAGE } from "../../mechanics/types.ts";
+import { BOSSES_LATER } from "../acts.ts";
 import client from "../index.tsx";
 import { goesOn } from "../engine.tsx";
 import type { Shape } from "../shape.tsx";
+import oneLastFight from "./one-last-fight.json" with { type: "json" };
 
 const { engine } = client;
 const EARLIER = "an-earlier-build";
@@ -77,5 +79,30 @@ describe("a run an earlier build saved", () => {
     const fields = Object.entries(fam).flatMap(([id, kept]) => Object.keys(kept ?? {}).map((k) => [id, k] as const));
     expect(fields).toContainEqual(["build", "off"]);
     for (const [id, k] of fields) expect(goesOn(holding({ ...fam, [id]: Object.fromEntries(Object.entries(fam[id]!).filter(([x]) => x !== k)) })), `${id}.${k}`).toEqual(whole);
+  });
+
+  // BRIEF 5.168: "two separate fights". The three saves are of a run of the build before that (one-last-fight.json): at the
+  // open door, with SCP-3125, and in the script on the fourth of its turns with one limb come and the second just in.
+  it("goes on in the fight it belongs to where its last three were one, and is asked where it stood at the open door", () => {
+    const at = (key: "door" | "part" | "script") => goesOn(structuredClone(oneLastFight)[key] as unknown as GameState)!;
+    const [first, again] = BOSSES_LATER.cases.last;
+    expect(engine.legal(engine.observe(at("door"))).map((l) => l.key as string).sort()).toEqual(["mech:cage:enter", "mech:cage:leave"]);
+    for (const [key, id, turn] of [["part", first, 1], ["script", again, 4]] as const) {
+      const s = at(key), was = (oneLastFight[key] as unknown as GameState).screen, is = s.screen;
+      if (was.screen !== "encounter" || is.screen !== "encounter") throw new Error("not in a fight");
+      const { screen } = engine.observe(s);
+      expect(screen).toMatchObject({ view: "encounter", case: { id }, mech: { [CAGE]: { gate: { turn } } } });
+      expect([is.enc.piles, is.enc.enemies.map((e) => [e.uid, e.hp])]).toEqual([was.enc.piles, was.enc.enemies.map((e) => [e.uid, e.hp])]);
+      // It is played to its end from there.
+      let t = structuredClone(s);
+      for (let n = 0; n < 9 && t.screen.screen === "encounter" && t.screen.enc.caseId === id; n++) {
+        t.run.hp = t.run.maxHp = 9999;
+        const r = engine.step(t, engine.legal(engine.observe(t)).find((l) => (l.key as string).startsWith("endTurn:"))!.key);
+        if (!r.ok) throw new Error(r.reason);
+        t = structuredClone(r.state);
+        if (key === "part") break;
+      }
+      if (key === "script") expect(t.screen).toEqual({ screen: "over", result: "won" });
+    }
   });
 });

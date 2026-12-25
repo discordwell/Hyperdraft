@@ -86,6 +86,7 @@ import { DeckStep, useDeckSays } from "./bag.tsx";
 import { listAsked } from "./card-now.ts";
 import { PickPage } from "./pick-page.tsx";
 import { Finder, Shade } from "./finder.tsx";
+import { Onward, onwardOf } from "./onward.tsx";
 import { RunCorner } from "./run-corner.tsx";
 import { HEAD, SIGNS_H, corners, underCorners, underWords, wholePicture } from "./corners.ts";
 import { gateAsked, gateBefore, gateStartOf } from "./gate.ts";
@@ -1957,7 +1958,7 @@ export function route(m: Model): Route {
     case "over":
       return { view: "ending", ...(tapeNow(m) === null ? {} : { part: LOST_PART }) };
     default:
-      return { view: choiceParts(m).things.length > 0 ? "rest" : "run" };
+      return onwardOf(o) !== null ? { view: "run", part: "onward" } : { view: choiceParts(m).things.length > 0 ? "rest" : "run" };
   }
 }
 
@@ -2065,10 +2066,12 @@ export function viewsOf(dress: Dress | null): Views<Shape> {
   const restedView = at(RestedOver);
   // One for the title and the page of contracts, so his picture goes on from the one to the other.
   const cover = at(Cover);
+  const OnThePlan = byForm(Run, PhoneRun);
   return {
     // The title as his video's cover (cover.tsx), and on the same page his sponsors' contracts, the first of a run on Hard.
     title: cover,
-    run: byForm(Run, PhoneRun),
+    // Between the Doorman's fight and SCP-3125's he is asked whether he goes on (onward.tsx).
+    run: (p) => (onwardOf(pageObs(p.model)) === null ? <OnThePlan {...p} /> : <Onward model={p.model} box={p.box} />),
     layer: layerOf,
     // The fight draws its own replay: it is told from the page after it by its cards and its ends (fight.tsx `endsNow`).
     fight: (p) => {

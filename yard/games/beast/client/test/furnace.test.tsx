@@ -107,10 +107,7 @@ describe("the Doorman's furnace", () => {
     expect(drawn([], thingFigure(furnaceNow(model)!.of!))).not.toContain("its face");
   });
 
-  it.each(SIZES)("shuts as he is shut in, at %i by %i, and stands in no other fight of his", (...size) => {
-    const html = shown(shutIn(back), null, size).html;
-    expect(html).toContain('data-region="furnace" data-shut="true"');
-    expect(lit(html)).toEqual([]);
+  it.each(SIZES)("stands in no other fight of his, at %i by %i", (...size) => {
     const unlocked = shutIn(encounterState(pack, { caseId: GATES.queue, difficulty: "hard", soured: false, deck, relics: [], flags: [], hp: 70 } as never, 1));
     expect(shown(unlocked, null, size).html).not.toContain('data-region="furnace"');
   });

@@ -7,6 +7,7 @@ import { speedFactor } from "../../../packages/shell/src/stage/timing.ts";
 import { foeId } from "../content/act3/index.ts";
 import { CAGE } from "../mechanics/types.ts";
 import type { GateStage } from "../mechanics/types.ts";
+import { PREPARES } from "../content/act3/script.ts";
 import { CLOSES_ON, heldAt, linesAt, sceneAt, turnHold } from "./script-lines.ts";
 import type { BeastObs, ClosePart, Model } from "./shape.tsx";
 import { HERO } from "./shape.tsx";
@@ -24,7 +25,8 @@ export function scriptTurn(o: BeastObs | null): number | null {
 export function scriptNow(m: Pick<Model, "obs" | "shown" | "told"> & { readonly shell: Pick<Model["shell"], "replayKind"> }): ScriptNow | null {
   const turn = scriptTurn(m.shown ?? m.obs);
   const told = m.told?.script;
-  if (told === undefined) return turn === null ? null : { turn: m.shell.replayKind === "other" ? null : turn, held: null, waits: false };
+  // The lines of the turn to prepare come as it ends.
+  if (told === undefined) return turn === null ? null : { turn: m.shell.replayKind === "other" || turn === PREPARES ? null : turn, held: null, waits: false };
   const inScene = told.line < heldAt(told.turn);
   if (told.over !== true && inScene) return { turn: null, held: { turn: told.turn, line: told.line, part: told.part ?? "still" }, waits: false };
   return { turn: inScene && linesAt(told.turn, true).length > 0 ? null : told.turn, held: null, waits: told.over !== true && turnHold(told.turn, told.line, false) > 0 };

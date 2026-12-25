@@ -19,12 +19,14 @@ import { game } from "../../content/index.ts";
 import { STARTER, kindId } from "../../mechanics/cage/cards.ts";
 import { DRESS } from "../dress.tsx";
 import { captionBoxes, figureBox } from "../fight.tsx";
+import { BOSSES_LATER } from "../acts.ts";
 import client from "../index.tsx";
 import type { BeastState, Model, Shape } from "../shape.tsx";
 import { INTENT_REACH, INTENT_ROOM, encounterOf, fightLayout, pageObs } from "../table.tsx";
 import { HERO } from "../shape.tsx";
 
-const ROOMS = Object.keys(game.content.cases) as (keyof typeof game.content.cases)[];
+/** Every room but SCP-3125's second, where nobody stands on the first turn to hold a card over. */
+const ROOMS = (Object.keys(game.content.cases) as (keyof typeof game.content.cases)[]).filter((c) => c !== BOSSES_LATER.cases.last[1]);
 const WINDOWS = [[1728, 934, "desk"], [1024, 768, "desk"], [712, 300, "phone"]] as const;
 
 /** The room's first turn with a Surprise! in the hand picked up, as a click on it does, and the page as it draws then and before. */

@@ -34,7 +34,7 @@ import { CAGE_BODY } from "./shares.ts";
 import { roomNamed } from "./skin/brush.ts";
 import * as steel from "./skin/cage.ts";
 import { CONTAINMENT, drawnRoom } from "./skin/drawn-room.ts";
-import { DIRECTOR, PORTER, ROOM_DOOR_ART, SIDE_DOOR, SMUDGE } from "./skin/names.ts";
+import { DIRECTOR, PORTER, SIDE_DOOR, SMUDGE } from "./skin/names.ts";
 import { cardPictured, drawnPicture } from "./skin/pictures.ts";
 import type { View } from "./framing.ts";
 import { PAGE_KEPT, carriedOn, layIn } from "./framing.ts";
@@ -249,13 +249,6 @@ function doorway(open: boolean): Drawing {
   return { box: "-14 0 128 120", body: frame + leaf };
 }
 
-/** The door of SCP-3125's room: shut, one steel leaf; open, all light. */
-function roomDoor(open: boolean): Drawing {
-  const housing = inked("M4 0H96V120H4Z", PALETTE.steelDark) + flat(ellipse(50, 7, 9, 2.6), open ? PALETTE.paper : PALETTE.door);
-  const way = open ? flat(box(16, 15, 68, 105), PALETTE.paper) + inked(box(84, 15, 20, 105), PALETTE.door) : inked(box(16, 15, 68, 105), PALETTE.door) + flat(box(22, 66, 6, 14), PALETTE.steelDark);
-  return { box: "0 0 108 120", body: housing + way };
-}
-
 /** A thing in the air (`CAST_AIR`): smaller in the same box, off the floor, with its shadow under it. */
 function hopped(d: Drawing): Drawing {
   const [x, y, w, h] = d.box.split(" ").map(Number) as [number, number, number, number];
@@ -388,7 +381,6 @@ const HEIGHTS: Readonly<Record<string, number>> = {
   beast_a3_scp_682: 1.25,
   beast_a3_gate_two: 1.34,
   beast_a3_spider: 0.9,
-  beast_a3_door: 0.9,
   beast_a3_terminal: 0.72,
   beast_a3_portal: 1.0,
 };
@@ -410,7 +402,6 @@ function drawingOf(key: string): Drawing {
 function drawingFor(key: string): Drawing {
   const role = fallenRoleOf(key);
   if (role !== null) return fallen(role);
-  if (key.startsWith(ROOM_DOOR_ART)) return roomDoor(key === ROOM_DOOR_ART);
   if (key.startsWith(SIDE_DOOR)) return doorway(key !== SIDE_DOOR);
   if (key.endsWith("_up") && figureAir(key.slice(0, -3)) > 0) return hopped(drawingOf(key.slice(0, -3)));
   return outlined(baseOf(key));
@@ -1092,11 +1083,8 @@ export const look: Look = {
     return own !== undefined ? `enemy/${own}` : (stoodIn(enemy) ?? `enemy/${enemy}`);
   },
   // Act 1's fights stand in the Deep Cells' hall, or in the room the story names, where the style has a plate of it;
-  // the later acts' on their act's plate until he steps through the open door.
-  backdrop: (caseId, stage) =>
-    Object.values(BOSSES_LATER.cases.gates).some((c) => c === caseId) && (stage === "part" || stage === "script" || stage === "done")
-      ? CONTAINMENT
-      : roomOf(caseId) ?? actPlateOf(caseId) ?? ART.hall,
+  // the later acts' on their act's plate, and SCP-3125's two in its own room.
+  backdrop: (caseId) => (BOSSES_LATER.cases.last.some((c) => c === caseId) ? CONTAINMENT : (roomOf(caseId) ?? actPlateOf(caseId) ?? ART.hall)),
   corridor: (act) => {
     const plate = ACT_PLATE[act];
     return plate === undefined || FINALS[plate.replaceAll("/", ".")] === undefined ? ART.hall : plate;
