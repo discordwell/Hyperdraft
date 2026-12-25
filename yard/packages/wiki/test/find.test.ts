@@ -138,6 +138,14 @@ describe("what a player types", () => {
     expect(["arrow", "chain", "hammer"].map(to)).toEqual(["arrow", "c:hammer", "c:hammer"]);
   });
 
+  // Regression (Pelagic's lead, 2026-12-25): "looks up" was answered as "looks" is, and an arrow up and one down as one thing.
+  it("tells what goes up from what goes down, and either word is no more than half of what is asked", () => {
+    const at = indexOf({ ...wiki, signs: [{ sign: "less", name: "Shrinks", line: "Less each turn.", looks: "an arrow pointing down" }, { sign: "more", name: "Swells", line: "More each turn.", looks: "an arrow pointing up" }] });
+    const to = (line: string) => find(at, line)?.hits[0]?.doc.to, [less, more] = ["/words?sign=shrinks-less", "/words?sign=swells-more"];
+    expect(["arrow up", "arrow down", "pointing up", "a sign with an arrow pointing down"].map(to)).toEqual([more, less, more, less]);
+    expect(["how do I pick up the hammer", "do I put the hammer down"].map(to)).toEqual(["c:hammer", "c:hammer"]);
+  });
+
   // The card games' lead, 2026-12-24: "what does the snail mean" led to "What does it mean to counter a spell?".
   it("takes the words a sign is asked after with for no part of what is meant, unless there are no others", () => {
     const ask = (id: string, q: string) => ({ id, on: "t:drag" as const, q, a: "It is." }), at = indexOf({ ...wiki, asks: [ask("counter", "What does it mean to counter a spell here?"), ask("sign", "What is this sign?")] });
