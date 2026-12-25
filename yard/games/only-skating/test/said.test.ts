@@ -374,8 +374,8 @@ describe("what a ride brings about at the place is said as it comes, whatever of
     // Noise Complaint takes half the points in her line off each of them: 20 here.
     const line = wears(tricksFor(unhurt(spotFight("a1-first-boots", {}, withStyle("noise_complaint"))), [[40, "spin"]]), "noise_complaint");
     const [at, s] = [30, 20].map((hp) => edit(game, line, (es) => es.enc.enemies.forEach((e) => void Object.assign(e, { hp, maxHp: 30 })))) as [GameState, GameState];
-    expect(viewOf(at).ride.words).toContain("fall down the stairs");
-    expect(rides(s).says).not.toContain("fall down the stairs");
+    expect(viewOf(at).ride.words).toContain("trip on the stairs");
+    expect(rides(s).says).not.toContain("trip on the stairs");
   });
 
   it("and what one of her Styles brings about before it", () => {

@@ -1358,9 +1358,9 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
   "e:trooper": [
     {
       id: "down-the-stairs",
-      q: `Is a ${foeName("trooper")} who fell down the stairs gone?`,
+      q: `Is a ${foeName("trooper")} who trips on the stairs gone?`,
       a: "No. He only misses that turn. On the next one he's back up and hits you as before. It works once in a fight.",
-      also: ["What happens when they fall down the stairs?", "They fell down the stairs and came back", "Do they get hurt when they fall down the stairs?", "What does falling down the stairs do?", "Can I throw them down the stairs again?"],
+      also: ["What happens when they trip on the stairs?", "What happens when they fall down the stairs?", "They fell down the stairs and came back", "Do they get hurt when they fall down the stairs?", "What does falling down the stairs do?", "Can I throw them down the stairs again?"],
     },
   ],
   "e:wright": [

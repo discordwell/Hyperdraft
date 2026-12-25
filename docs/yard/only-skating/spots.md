@@ -126,7 +126,7 @@ is nothing to read but the cards.
 - **Rows:** 0 as before, over in two turns.
 
 ### 2. Boots on the Stair (`a1-first-boots`, stairs; one of three opening fights)
-> **On your first ride the back two fall down the stairs and don't hit you.**
+> **On your first ride the back two trip on the stairs and don't hit you.**
 - **On the stage:** the same planks and the same stair, straight up out of the picture. The back two go down on their
   faces, and their `helmets` go on without them, bouncing, all the way to the bottom.
 - **The rule:** once, at her first ride, before they act: the two behind the front man lose the move they show. The
