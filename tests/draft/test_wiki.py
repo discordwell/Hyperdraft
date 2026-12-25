@@ -11,7 +11,6 @@ from src.cards.cube.decks import listed
 from src.engine import draft_core as D
 from src.engine.draft_run import PACKS, SEATS, SIZE, TAKE
 from src.wiki import draft as wiki
-from src.wiki.checks import proof_faults
 from tests.draft.scene import Scene
 
 BOLT, BEAR = "Lightning Bolt", "Vorstclaw"      # three damage; a 7/7 with no words
@@ -180,4 +179,4 @@ def test_the_signs_as_the_wiki_tells_it():
 def test_every_card_is_there_with_its_picture_and_every_section_has_its_test():
     page = wiki.build()
     assert len({*CUBE, *BENCH}) >= 258 and {c.key.name for c in page.cards if not c.apart} == set(CUBE) and all(c.art for c in page.cards)
-    assert proof_faults(page) == []
+    assert {e.proof for e in [*page.manual, *page.glossary]} <= {f"tests/draft/test_wiki.py::{name}" for name in globals()}

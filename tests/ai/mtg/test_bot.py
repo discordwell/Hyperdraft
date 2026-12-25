@@ -221,5 +221,6 @@ def test_ten_creatures_a_side_take_a_fixed_number_of_fights(monkeypatch):
     units = [combat.Unit(f"{seat}{i}", seat, 1 + i * m % 9, 1 + i * n % 9, 0, frozenset(), seat == "A", True, 1.0 + i * m % 7)
              for seat, m, n in (("A", 1, 5), ("D", 2, 7)) for i in range(10)]
     snapshot = combat.Snapshot("A", "D", tuple(units), (("A", 20), ("D", 20)), (("pwD", "D", 4), ("pwA", "A", 4)))
+    monkeypatch.setattr(combat, "MOST", 10_000)     # without a bound this board takes 50,873
     fights = counted(monkeypatch, combat, "_compose")
     assert combat.attack_is_legal(snapshot, combat.plan_attack(snapshot, SCORE).attacks) and len(fights) < 3 * combat.MOST

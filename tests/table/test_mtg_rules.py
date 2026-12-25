@@ -5,7 +5,6 @@ from src.table.game import Setup
 from src.table.games.mtg import MagicTable
 from src.table.match import Match
 from src.wiki import mtg as wiki
-from src.wiki.checks import proof_faults
 from tests.table.mtg_table import Hitter, Passer, after, card, do, foe_moves, labels, may, names, side, table
 
 ELVES, SENTINEL, CUB, WALL = "Llanowar Elves", "Sentinel of the Nameless City", "Badgermole Cub", "Demon Wall"  # 1/1; 3/3 vigilance; 2/2; 3/3
@@ -153,6 +152,6 @@ def test_the_signs_as_the_wiki_tells_it():
 
 def test_the_wiki_shows_every_card_and_names_a_test_for_what_it_tells():
     page = wiki.build()
-    assert proof_faults(page) == []
+    assert {e.proof for e in [*page.manual, *page.glossary]} <= {f"tests/table/test_mtg_rules.py::{name}" for name in globals()}
     assert {e.key.name for deck in page.decks for e in deck.cards} == {c.key.name for c in page.cards} and len(page.decks) >= 8
     assert all(c.art.startswith("mtg/art/") and (c.rules_text or c.face.stats) for c in page.cards)
