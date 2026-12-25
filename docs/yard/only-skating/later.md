@@ -50,3 +50,5 @@ player stumbles over it. One line each, the most-met first.
 - On its fall page the Giant still stands with its eyes lit while the line says it is down.
 - The Sister's sign (a white board in a black box) is taken for something done to her own line: it is 1 more hit for each trick.
 - At the Plaza on a phone the plate of what the place favours touches the front man's star while the sentence stands.
+- The Town Clock's bell and the Giant's hammers are begun when the page has been written (`skin/clock.ts`, `skin/giant.ts`), where all else a
+  place moves is as far along as its moment is due (`spot-play.ts` `since`): on a slow page they come a little after the number.
