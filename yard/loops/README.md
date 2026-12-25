@@ -11,7 +11,7 @@ and plays one run in a browser (`harness/run/playable.ts`).
 | Command | Loop | What it does | When |
 |---|---|---|---|
 | `pnpm game` | gameplay | Plays and measures the game with no browser: the engine, the content, the rules' text, the text game, the simulated players, the sims. Never builds or tests the client; compiles it (`tsc -p packages/client`, seconds) so the trunk always compiles. Its budget is 90 s; 66 to 71 s on 4 workers at ordinary load (bench 1.00 to 1.08 before each run, 2026-12-08, L2; 198 s before it). | After every change |
-| `pnpm game:soak` | gameplay | The slow tests that play whole runs, the trace gate, the behaviour digest under a planted move, the sweeps whose samples `pnpm game` runs, a small fire census, the harness's slower tests. Its budget is 6 minutes. On 4 workers its own work is more than 6 minutes can hold (12 to 13 minutes on a loaded machine, 2026-12-07; 48 before L1); on 8, the same files' times give about 5 minutes (an estimate; not yet run on 8). `--lab` adds the strategy lab's acceptance, 20 to 40 minutes. | Before a step is called done; `--lab` after a change to the lab, the pilots or the sim's search, and before a review stop |
+| `pnpm game:soak` | gameplay | The slow tests that play whole runs, the trace gate, the behaviour digest under a planted move, the sweeps whose samples `pnpm game` runs, a small fire census, the harness's slower tests. Its budget is 6 minutes. On 4 workers its own work is more than 6 minutes can hold (12 to 13 minutes on a loaded machine, 2026-12-07; 48 before L1); on 8, the same files' times give about 5 minutes (an estimate; not yet run on 8). | Before a step is called done |
 | `pnpm game:frames` | gameplay | Plays the game headless and records the frames the graphics loop draws (`loops/frames.jsonl`). About 30 s on a quiet machine, many minutes on a loaded one; under a second when the game has not changed. Each round of play is kept as it ends, so a record stopped part way resumes at the next round. | After a change to the game, before the graphics loop runs |
 | `pnpm gfx` | graphics | Typechecks the client, then side by side runs its unit tests (all but `*.soak.test.ts`) and builds it, loads every recorded frame with motion frozen, checks what each draws and photographs it, writes each frame's facts at five sizes, then draws what a hook draws with no save behind it (card and lead galleries, the symbol sheet, the title). Never plays the game. About 2 minutes, plus about 4 for the facts after a change to the client. On a game the shell draws (`--game <id>`): the shell's typecheck and tests, the game's build, the shell's frames pass over the frames its page scripts, and the facts. | After every change |
 | `pnpm gfx:input` | graphics | Builds the client, runs the resize sweep, and checks drag, aim, keys, touch, tooltips, drawers and motion on loaded states, each a frame or a fixture, never a whole game. About 3 minutes. | After a change to input |
@@ -158,9 +158,8 @@ belong to its owner.
   or a run that never ends, and after it the sweeps (`sweeps`); and
   the harness's slower tests (`harness/test/machine`, about 40 s): the bench, the disk floor, `playable` on a stub game and
   the touch walk's page code. Every soak test carries its own timeout, long enough for a
-  loaded machine. `--lab` adds `lab-soak`, the strategy lab's acceptance (`packages/discover/test/*.soak.test.ts`: lab
-  passes on the planted and probe games at 2 workers each, 20 to 40 minutes, more than any soak's budget): run it after
-  a change to the lab, the pilots or the sim's search, and before a review stop.
+  loaded machine. The strategy lab's full proof is no test: after a change to the lab, the pilots or the sim's search,
+  run `pnpm discover:plant` by hand. A small one, seconds long, is in `pnpm game` (`packages/discover/test/plant.test.ts`).
 - **A loop's budget** (DESIGN 2.5): a loop prints its time and does not stop at its budget. `pnpm yard bench` says how
   much of the machine's load is the YARD's own.
 - **The trace gate** (`packages/sim/src/trace.ts`, `test/trace/digest.txt`): every named skill plays 6 Regular and 2

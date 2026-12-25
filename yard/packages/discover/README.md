@@ -101,7 +101,7 @@ weak text on being spent, an upgrade that changes nothing). Which card holds
 which role, and the numbers, come from the seed.
 
 `pnpm discover:plant` runs the tool on planted games and prints a verdict.
-`test/plant.soak.test.ts` holds one seed. On seeds 1 to 6 the tool found all
+`test/plant.test.ts` holds one small game of it. On seeds 1 to 6 the tool found all
 three plants and called no decoy good (`yard/notes/discover.notes.md`).
 
 ## The second proof: a game the builder never saw
