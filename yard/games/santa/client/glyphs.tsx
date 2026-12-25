@@ -69,6 +69,7 @@ const DRAWN: GlyphSet = {
   atmost: { svg: line("M18 4L6 10.500l12 6M6 21h12"), title: "At most" },
   wagon: { svg: line("M2 7h17v9H2ZM19 13h3M6.500 16.500a2 2 0 1 0 .01 0M14.500 16.500a2 2 0 1 0 .01 0"), title: "Carriages" },
   lane: { svg: line("M8 3L3 21M16 3l5 18M12 3v3.500M12 10v4M12 17.500V21"), title: "In the lane" },
+  knocks: { svg: line("M4 12h16l-2 9H6ZM12 9V2.500M8.500 6L12 2.500 15.500 6"), title: "Still to knock out" },
   flat: { svg: line("M12 2v10M8 8l4 4 4-4M3 17h18M3 21h18"), title: "Flattens them" },
   pours: { svg: line("M4 9h16M6 13l-2 5M12 13l-2 7M18 13l-2 5M5 9a4 4 0 0 1 4-5 5 5 0 0 1 9 2"), title: "It all comes down" },
   // What his cards have set going (kept.tsx).
@@ -90,7 +91,7 @@ export const glyphs: GlyphSet = { ...DRAWN, ...STEPS, ...Object.fromEntries((gam
 
 /** The glyph of a mark a foe carries, by the trait's id. What a boss carries is drawn on the boss (carried.tsx). */
 const MARK: Readonly<Record<string, string>> = { tap: "tap", up: "rises", time: "time", post: "letters", wants: "wants", cord_nothing: "cord", cord_next: "cordnext", cord_you: "cordyou", cord_limit: "eats", banner_back: "bannerback", gift: "letters", bin: "junk", locked: "time", byturns: "act", inside: "arrive", upright: "rises", steps0: "steps", steps1: "steps1", steps2: "steps2", steps3: "steps3", carriages: "wagon", zone: "time", glass: "open", above: "letters", string: "eats", ants: "around",
-  due: "time", copies: "act", warming: "time", printing: "act", bar: "atmost", opens: "time", ajar: "open", down: "time", weak: "open", quiet: "letters", sleeve: "wants", nobody: "eats", rings: "arrive", floor: "steps", sooner: "time", flap: "letters", lane: "lane", waiting: "time", line: "around", vote: "eats", outsoon: "time" };
+  due: "time", copies: "act", warming: "time", printing: "act", bar: "atmost", opens: "time", ajar: "open", down: "time", weak: "open", quiet: "letters", sleeve: "wants", nobody: "eats", rings: "arrive", floor: "steps", sooner: "time", flap: "letters", lane: "lane", waiting: "time", line: "around", vote: "eats", outsoon: "time", knocks: "knocks" };
 export const markOf = (t: { readonly id: string; readonly n?: number }): { readonly glyph: string; readonly n: number | null } | null => (t.id in MARK ? { glyph: MARK[t.id]!, n: t.n ?? null } : null);
 
 /** What a foe of the second or the third act does beside its blows, by its word (content/green.ts and red.ts `WORDS`). */

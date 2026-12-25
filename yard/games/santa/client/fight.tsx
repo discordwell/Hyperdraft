@@ -242,7 +242,7 @@ function Table(props: Props & { readonly dress?: Dress | null; readonly o: Obser
         }
         variant={null}
       />
-      <InPlay faces={enc.habits.map((h) => faceOf(h))} fired={m.fired} phone={phone} zone="inPlay" style={{ position: "absolute", left: l.stage.x + 16, top: l.stage.y + 16, maxWidth: l.stage.w / 2 }} />
+      <InPlay faces={enc.habits.map((h) => faceOf(h))} fired={m.fired} phone={phone} zone="inPlay" style={{ position: "absolute", left: l.stage.x + 16, top: l.stage.y + (last !== null && !phone ? 68 : 16), maxWidth: l.stage.w / 2 }} />
       {last !== null && <LastParts o={o} l={l} enemies={enemies} mech={choice === null ? mech : () => null} phone={phone} />}
       <PlateAt plate={((p) => ({ ...p, statuses: [...p.statuses, ...deedChips(deeds)] }))(heroPlate(o, enc, v, hp, choice === null && end !== null))} name="Santa Claude" rect={hero.plate} phone={phone} />
       {sleeper !== null && <FigureTip name={DEVELOPERS.find((d) => d.id === sleeper)?.name ?? ""} line="Asleep, with the limit at nothing." page={`u:${sleeper}`} rect={((r) => ({ ...r, x: r.x + l.stage.x, y: r.y + l.stage.y }))(sleeperAt(l.stage.w, hero.feet.y - l.stage.y, hero.height / 340))} />}
@@ -269,8 +269,8 @@ function Table(props: Props & { readonly dress?: Dress | null; readonly o: Obser
               // Over the foe the card is on, what it does to everybody; else what it would do to each it can be put on.
               if (onNow && w.key !== lit) return null;
               const after = tries?.[w.key as string]?.[e.uid], shut = e.enemy === "firewall" && after === e.hp && held.hand.find((h) => h.uid === heldUid)?.type === "attack";
-              if (shut) return <PlaySays key={w.key as string} says="Its door is shut" x={f.feet.x} y={f.plate.y - l.name - 34} />;
-              return after === undefined || after === e.hp || (!onNow && w.at !== TABLE && w.at !== enemyId(e.uid)) ? null : <PlaySays key={w.key as string} says={after <= 0 ? falls(e, tries?.[w.key as string]) : <>{plate.hp} &rarr; {after}</>} x={f.feet.x} y={f.plate.y - l.name - 34} />;
+              if (shut) return <PlaySays key={w.key as string} says="Its door is shut" x={f.plate.x + f.plate.w / 2} y={f.plate.y - l.name - 34} />;
+              return after === undefined || after === e.hp || (!onNow && w.at !== TABLE && w.at !== enemyId(e.uid)) ? null : <PlaySays key={w.key as string} says={after <= 0 ? falls(e, tries?.[w.key as string]) : <>{plate.hp} &rarr; {after}</>} x={f.plate.x + f.plate.w / 2} y={f.plate.y - l.name - 34} />;
             })}
           </div>
         );
