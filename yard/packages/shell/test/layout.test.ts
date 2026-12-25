@@ -2,7 +2,7 @@
 
 import { expect, it } from "vitest";
 import type { Form } from "../src/layout/screens.ts";
-import { boxOf, smallestFor } from "../src/layout/screens.ts";
+import { FORMS, boxOf, smallestFor } from "../src/layout/screens.ts";
 
 const BOTH: readonly Form[] = ["desk", "phone"];
 const NOTCH = { top: 0, right: 47, bottom: 21, left: 47 };
@@ -19,7 +19,8 @@ it("stands whole in every window, and clear of a phone's notch", () => {
             const r = boxOf({ w, h }, forms, insets, fills);
             if (!r.ok) continue;
             stood++;
-            const { size, scale, offset } = r.box, clear = insets ?? { top: 0, right: 0, bottom: 0, left: 0 }, at = `${w} by ${h}`;
+            const { size, scale, offset, form } = r.box, least = FORMS[form ?? "desk"].narrow, clear = insets ?? { top: 0, right: 0, bottom: 0, left: 0 }, at = `${w} by ${h}`;
+            expect(Math.min(size.w - least.w, size.h - least.h), `${at}: room for what a page is drawn for`).toBeGreaterThanOrEqual(-0.001);
             expect(offset.x, at).toBeGreaterThanOrEqual(clear.left - 0.001);
             expect(offset.y, at).toBeGreaterThanOrEqual(clear.top - 0.001);
             expect(offset.x + size.w * scale, at).toBeLessThanOrEqual(w - clear.right + 0.001);

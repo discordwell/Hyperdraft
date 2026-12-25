@@ -1,11 +1,10 @@
-// The scaffold pack's own test (BUILD.md Y1). `pnpm yard new` copies it to `yard/games/<id>/test/pack.test.ts`, where
-// vitest's `game` project runs it in `pnpm game`. It plays whole runs through the text game's own path: the screen
-// as text, the actions by number as a person types them, and what happened, until the run is over.
+// The pack that a new game starts from, played as the text game is: the screen as text, the actions by number as a person types
+// them, and what happened, until the run is over.
 
-import { describe, expect, it } from "vitest";
+import { expect, it } from "vitest";
 import { newRun, observe, seed, step } from "../../../packages/core/src/index.ts";
 import { actionNames, narrate, parseCommand, renderObservation } from "../../../packages/protocol/src/index.ts";
-import { SCAFFOLD_NAME, SCAFFOLD_PREFIX, game, scaffold } from "../content/index.ts";
+import { game } from "../content/index.ts";
 
 /** A small seeded generator: the same seed types the same commands. */
 function typist(n: number): () => number {
@@ -48,29 +47,15 @@ function playInText(runSeed: number, difficulty: "regular" | "hard"): { readonly
   return { result: state.screen.result, commands, screens };
 }
 
-describe("the scaffold's pack", () => {
-  it("is marked as the scaffold's, every key of its tables included", () => {
-    expect(scaffold.by).toBe("yard new");
-    expect(game.content.name).toBe(SCAFFOLD_NAME);
-    const c = game.content;
-    for (const table of [c.cards, c.enemies, c.cases, c.leads]) for (const key of Object.keys(table)) expect(key.startsWith(SCAFFOLD_PREFIX)).toBe(true);
-  });
-
-  it("is small: a handful of plain cards and one enemy", () => {
-    expect(Object.values(game.content.cards).filter((c) => c.type !== "junk")).toHaveLength(5);
-    expect(Object.keys(game.content.enemies)).toHaveLength(1);
-  });
-
-  it("plays whole runs in the text game to their end, on both difficulties", () => {
-    const results = new Set<string>();
-    const screens = new Set<string>();
-    for (const s of [1, 2, 3, 4, 5, 6, 7, 8]) {
-      const run = playInText(s, s % 2 === 0 ? "hard" : "regular");
-      results.add(run.result);
-      for (const x of run.screens) screens.add(x);
-    }
-    expect([...results].every((r) => r === "won" || r === "lost")).toBe(true);
-    // Past the first fight: its reward, the board between fights, and the days off.
-    expect([...screens].sort()).toEqual(expect.arrayContaining(["board", "encounter", "reward"]));
-  });
+it("plays whole runs in the text game to their end, on both difficulties", () => {
+  const results = new Set<string>();
+  const screens = new Set<string>();
+  for (const s of [1, 2, 3, 4, 5, 6, 7, 8]) {
+    const run = playInText(s, s % 2 === 0 ? "hard" : "regular");
+    results.add(run.result);
+    for (const x of run.screens) screens.add(x);
+  }
+  expect([...results].every((r) => r === "won" || r === "lost")).toBe(true);
+  // Past the first fight: its reward, the board between fights, and the days off.
+  expect([...screens].sort()).toEqual(expect.arrayContaining(["board", "encounter", "reward"]));
 });

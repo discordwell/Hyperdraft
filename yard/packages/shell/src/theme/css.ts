@@ -1,6 +1,6 @@
 // Writes the game's skin as CSS custom properties at start-up (SPEC §9), plus the base rules every page shares. The
 // colours are the skin's (game.ts `ShellTokens`, and the game's own as `--game-<name>`); the sizes, strokes, layers and
-// times are the shell's. A component reads colours through var(--...) only (test/theme.test.ts).
+// times are the shell's. A component reads colours through var(--...) only.
 
 import type { Rarity, Skin } from "../game.ts";
 import { HIS_PRESS_CSS } from "../app/his-press.ts";
