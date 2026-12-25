@@ -250,13 +250,13 @@ export function TitlePage(props: TitleFacts & { readonly still: boolean; readonl
   };
   const told = asked?.told === true ? props.tellers.find((t) => t.tuning === asked.on) : undefined;
   // At a desk they lie in the strip under the menu, unless what is said of recording stands there; on a phone, whose menu has
-  // no room, over the picture beside it.
+  // no room, over the picture beside it, where somebody's words take their place.
   const frame = useFrameNow(), phone = frame?.form === "phone", past = frame?.past ?? NO_INSETS;
   const beside = (
     <>
       {props.behind}
       <div className="front-beside" style={{ inset: `0 ${past.right}px ${past.bottom}px 0` }}>
-        {props.runs}
+        {told === undefined && props.runs}
       </div>
     </>
   );

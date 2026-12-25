@@ -17,3 +17,4 @@ player stumbles over it. One line each, the most-met first.
   what it asks now: a pencil on it with how many more.
 - Sleep on It, the plain one, gives nothing by itself: it could double all that goes on the case (a Fill, a Hunch) and the better
   one keep the hand as well.
+- On a phone the row of the last runs lies over his shoes in the title's painting: the menu beside it has no room for the row.
