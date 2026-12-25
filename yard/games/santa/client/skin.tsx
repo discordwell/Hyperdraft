@@ -1,10 +1,10 @@
 // The night in ink (packages/shell/src/game.ts `Skin`): black line, flat colour, one hard shadow, no gradient. Blue and white night, fir green, one
-// red, and yellow only where there is limit: windows, screens, the lamp on his forehead, the seams of a present, Krampus's basket. Every colour of
+// red, and yellow only where there is limit: windows, screens, Krampus's basket. Every colour of
 // the client lives here.
 
 import type { Skin, SkinSet } from "../../../packages/shell/src/game.ts";
 import { loadFaces } from "../../../packages/shell/src/ui/fonts.ts";
-import { Cost, type PaidFace } from "./light.tsx";
+import { Cost, type PaidFace, WhyCost } from "./light.tsx";
 import cut from "./fonts/sofia-cut.woff2";
 import cutExt from "./fonts/sofia-cut-ext.woff2";
 import words from "./fonts/sofia-words.woff2";
@@ -31,6 +31,12 @@ export const INK = {
   // What a green lamp and a red one shine on beside them.
   leaf: "#9fd0ae",
   blush: "#f2968a",
+  // A present and the sack, as they are painted in his hands (the owner, 2026-12-25: ordinary light, nothing shines).
+  cream: "#fce4c4",
+  creamDark: "#d8b88c",
+  ribbon: "#345424",
+  cloth: "#a45c34",
+  clothDark: "#6f3a1f",
 } as const;
 
 const CUT = "Sofia Cut", WORDS = "Sofia Words";
@@ -83,7 +89,6 @@ button:has(> .card), button:has(> * > .card) { border-radius: var(--radius-card)
 @keyframes santa-in { from { opacity: 0; transform: translateX(-14px); } }
 @keyframes santa-taken { from { translate: 0 0; scale: 1; } 99% { opacity: 1; } to { translate: var(--to); scale: .3; opacity: 0; } }
 @keyframes santa-burst { 0% { opacity: 1; transform: scale(0); } 38% { transform: scale(1.25) rotate(4deg); } 74% { opacity: 1; transform: scale(1.12) rotate(7deg); } 100% { opacity: 1; transform: scale(0) rotate(14deg); } }
-@keyframes santa-wave { 0% { opacity: 1; clip-path: circle(0 at var(--at)); } 55% { opacity: 1; clip-path: circle(130% at var(--at)); } 100% { opacity: 0; clip-path: circle(130% at var(--at)); } }
 `;
 
 export const plain: Skin = {
@@ -112,7 +117,7 @@ export const plain: Skin = {
       return loadFaces(fonts, [`800 20px "${CUT}"`, `500 16px "${WORDS}"`, `700 16px "${WORDS}"`]);
     },
   },
-  card: { cost: (f) => <Cost n={f.cost} paid={(f as PaidFace).paid} />, kind: "none", reads: (_, w, __, larger) => (w < 140 ? null : { name: 17, words: 16 * larger }) },
+  card: { cost: (f) => <Cost n={f.cost} paid={(f as PaidFace).paid} pin={(f as PaidFace).pin} />, band: (f) => { const why = (f as PaidFace).why; return why === undefined ? null : <WhyCost why={why} />; }, kind: "none", reads: (_, w, __, larger) => (w < 140 ? null : { name: 17, words: 16 * larger }) },
   sheet: SHEET,
   // The run layer's grid (grid.tsx): ground not dug, ground deeper down, a cell dug out, and the row being dug; then every ink by its name.
   game: { ...Object.fromEntries(Object.entries(INK).map(([k, v]) => [k.replace(/[A-Z]/g, (l) => `-${l.toLowerCase()}`), v])), wall: INK.mid, floor: INK.room, sky: INK.ice, block: INK.mid, deep: INK.night, hollow: INK.ink, lit: INK.sky },

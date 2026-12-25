@@ -31,7 +31,7 @@ import { edit } from "../../test/helpers/cage-fixture.ts";
 import type { FoeFight, ThingPut } from "../../test/helpers/foe-fight.ts";
 import { foeFight, keyBy, ownMoves, thingId } from "../../test/helpers/foe-fight.ts";
 import { HIM, bodies, landsAt, plateUnder, roomOf } from "../aim.ts";
-import { endGate } from "../cage.tsx";
+import { endGate, endKeyTaken } from "../cage.tsx";
 import { DRESS } from "../dress.tsx";
 import { engine, pointedAt } from "../engine.tsx";
 import { Fight, fightKeys, figureBox, inRow, keepPlaces, placesKey, staysOutOn } from "../fight.tsx";
@@ -582,6 +582,9 @@ describe("the numbers on a card", () => {
 });
 
 describe("two quick presses on END TURN", () => {
+  // When a turn was last ended is the page's to keep, and the first of these has a clock of its own, seconds ahead of the page's.
+  afterEach(() => endKeyTaken(() => Number.NEGATIVE_INFINITY));
+
   // B8. Regression (2026-12-19): the engine's step of the first tap holds the page, the second waits behind it, and when it lands the new
   // turn's END TURN stands under it and takes it.
   it("end one turn where the second was made while the first was being taken", () => {
