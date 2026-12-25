@@ -5,14 +5,14 @@
 // Regression (played through, 2026-12-24): Overrotate, free and so done twice under the Twin Tail, said that it takes 3
 // health and took 6; at a grind spot a Handrail said 4 Block and gave 7, and a Five-O that went twice said 4 and gave 20.
 
-import type { CardUid, EncSim, EventLog } from "../../../../packages/core/src/index.ts";
-import { SCREEN_SEED, cloneState, defOf, encSim, playCard, redrawPiles } from "../../../../packages/core/src/index.ts";
+import type { CardUid, EncSim, EventLog, LogEntry } from "../../../../packages/core/src/index.ts";
+import { SCREEN_SEED, cloneState, defOf, encSim, legalActions, playCard, redrawPiles, step } from "../../../../packages/core/src/index.ts";
 import { lineOf } from "../state.ts";
-import type { ActKey, Bar, Clause, Tried } from "../types.ts";
+import type { ActKey, Bar, Clause, LineCard, LineState, Tried } from "../types.ts";
 import { KINDS, LINE, LINE_EV, barSize, emptyBar } from "../types.ts";
 import { cardLineOf } from "./data.ts";
 import { askedAs, clausesOf, countsFirst, standing } from "./effects.ts";
-import { spotCounts } from "./spots.ts";
+import { spotCounts, spotCountsSays } from "./spots.ts";
 import { counts, shareNext, worn } from "./stale.ts";
 
 /** What her play brings, whatever it comes from: the Block she gained, the cards she drew, the energy she got, the health she lost, and what hit her for it. */
@@ -51,37 +51,62 @@ export function playOnCopy(es: EncSim, card: CardUid, log: EventLog = SILENT): E
   return copy;
 }
 
+/** The play gone through to its end: whatever the card asks of her is answered with a card of hers, for what it does only once she has answered. */
+function answered(copy: EncSim, log: EventLog): EncSim {
+  const heard = (x: LogEntry): void => ("block" in x ? x.children.forEach(heard) : log.emit(x));
+  let at = copy;
+  for (let i = 0; i < 20 && at.enc.pending !== null && at.enc.outcome === null; i++) {
+    const legal = legalActions(at.game, at.state), l = legal.find((x) => x.action.t !== "doneChoosing") ?? legal[0], r = l === undefined ? null : step(at.game, at.state, l.action, { events: true });
+    if (r === null || !r.ok || r.state.screen.screen !== "encounter") break;
+    (r.events as unknown as readonly LogEntry[]).forEach(heard);
+    at = encSim({ game: at.game, state: r.state, log });
+  }
+  return at;
+}
+
 /** Whether a card says a Block with a number of its own, and not only so much for each of something. */
 const saysBlock = (clauses: readonly Clause[], effect: readonly { readonly op: string }[]): boolean => effect.some((o) => o.op === "block") || clauses.some((c) => c.on === "play" && c.do.some((d) => d.act === "block" && d.per === undefined));
 
+/** A card of her hand played on a copy: what that comes to; how many times over the place counts each of the times it then lies in the line, none for one that lies there for nothing; and what the place says of one it counts otherwise than once. */
+export type Played = { readonly now: Tried; readonly over: readonly number[]; readonly hushed: readonly number[]; readonly says: string | null };
 /** `goes`: how often it goes off (`brings.ts`); `netted`: the health a net of the place's takes for it, which its stamp says. */
-export function triedNow(es: EncSim, uid: CardUid, goes: number, netted: number): Tried {
+export function triedNow(es: EncSim, was: LineState, uid: CardUid, goes: number, netted: number): Played {
   const heard: Heard = { block: 0, draw: 0, energy: 0, lost: 0, hits: 0 };
   let copy = es;
-  const told = askedAs(uid, () => void (copy = playOnCopy(es, uid, hears(heard))));
-  const s = lineOf(copy), was = lineOf(es);
-  // How many times over the place counts each: one that lies there for nothing not at all.
-  const over = s === null ? () => 1 : ((place) => (c: (typeof told.laid)[number]["card"]): number => (c.stale === true || !counts(c) ? 0 : c.plain ? 1 : place(c)))(spotCounts(copy, s, null));
+  const told = askedAs(uid, () => {
+    const log = hears(heard);
+    copy = answered(playOnCopy(es, uid, log), log);
+  });
+  // Each time as it lies in the line once all of it is done; a card that has landed the line by then lay behind what was in it.
+  const s = lineOf(copy), mine = (all: LineState | null): readonly LineCard[] => (all?.cards ?? []).filter((c) => c.uid === (uid as number));
+  const then = mine(s).slice(mine(was).length), stays = then.length === told.laid.length, laid = told.laid.map((x, i) => ({ own: x.own, card: stays ? then[i]! : x.card }));
+  const at = stays ? copy : es, line = stays ? s! : { ...was, cards: [...was.cards, ...laid.map((x) => x.card)] }, place = spotCounts(at, line, null);
+  const over = (c: LineCard): number => (c.stale === true || !counts(c) ? 0 : c.plain ? 1 : place(c));
+  const odd = laid.find(({ card }) => !card.plain && place(card) !== 1);
   const put: Bar = emptyBar();
-  for (const { card } of told.laid) for (const k of KINDS) put[k] += card.put[k];
-  const inst = es.run.deck[uid], def = inst === undefined ? null : defOf(es.game, es.run, uid), face = def === null || def.type === "junk" ? null : inst!.tier > 0 ? def.upgraded : def.base;
-  const clauses = clausesOf(es, uid), first = countsFirst(clauses), reader = def === null ? undefined : cardLineOf(es.game, def)?.reader;
-  const pays: ActKey | null = reader?.pays ?? first?.d.act ?? null;
-  const count = told.counted.reduce((n, x) => n + (pays === "points" && x.to !== null ? x.n * over(x.to) : x.n), 0);
+  for (const { card } of laid) for (const k of KINDS) put[k] += card.put[k];
+  const inst = es.run.deck[uid]!, def = defOf(es.game, es.run, uid), face = def.type === "junk" ? null : inst.tier > 0 ? def.upgraded : def.base;
+  const clauses = clausesOf(es, uid), pays: ActKey | null = cardLineOf(es.game, def)?.reader?.pays ?? countsFirst(clauses)?.d.act ?? null;
+  const count = told.counted.reduce((n, x) => n + (pays === "points" && x.to !== null ? x.n * over(laid[told.laid.findIndex((y) => y.card === x.to)]?.card ?? x.to) : x.n), 0);
   // The Block that comes for what it puts on the bar, and for whatever else hears it played; none where Block is points instead.
-  const share = was === null ? 1 : shareNext(es, was, uid), times = told.laid.length > 0 ? told.laid.length : goes;
+  const share = shareNext(es, was, uid), times = laid.length > 0 ? laid.length : goes;
   const own = (face?.effect ?? []).reduce((n, o) => n + (o.op === "block" && typeof o.amount === "number" ? worn(o.amount, share) * times : 0), 0);
-  const more = was !== null && standing(es, was, "blockPoints") > 0 ? 0 : heard.block - own - told.block;
+  const more = standing(es, was, "blockPoints") > 0 ? 0 : heard.block - own - told.block;
   // It joins the Block the card says; where that is only counted, it is in the count.
   const inCount = more !== 0 && pays === "block" && !saysBlock(clauses, face?.effect ?? []);
   return {
-    own: told.laid.reduce((n, x) => n + x.own * over(x.card), 0),
-    count: told.counted.length === 0 ? null : count + (inCount ? more : 0),
-    put: barSize(put) > 0 ? put : null,
-    block: inCount ? 0 : more,
-    gives: { block: heard.block, draw: heard.draw, energy: heard.energy },
-    lost: Math.max(0, heard.lost - netted),
-    hits: heard.hits,
-    did: Object.fromEntries(told.did),
+    now: {
+      own: laid.reduce((n, x) => n + x.own * over(x.card), 0),
+      count: told.counted.length === 0 ? null : count + (inCount ? more : 0),
+      put: barSize(put) > 0 ? put : null,
+      block: inCount ? 0 : more,
+      gives: { block: heard.block, draw: heard.draw, energy: heard.energy },
+      lost: Math.max(0, heard.lost - netted),
+      hits: heard.hits,
+      did: Object.fromEntries(told.did),
+    },
+    over: laid.map((x) => over(x.card)),
+    hushed: laid.flatMap((x, i) => (x.card.stale === true ? [i] : [])),
+    says: odd === undefined ? null : spotCountsSays(at, line, odd.card),
   };
 }

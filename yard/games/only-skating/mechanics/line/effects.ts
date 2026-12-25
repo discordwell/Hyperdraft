@@ -816,7 +816,7 @@ export const ACTS: Readonly<Record<ActKey, ActRow>> = {
       const words = fixWords(at.es, tricks);
       if (words === null) return false;
       for (const uid of tricks) fixForGood(at.es, at.s, uid);
-      emitMech(at.es, LINE, LINE_EV.fixed, tricks.length, () => words.says);
+      emitMech(at.es, LINE, LINE_EV.fixed, tricks.length, () => words.says, { own: { of: tricks } });
       return true;
     },
     say: (n) => `fix the ${n === 1 ? "trick" : `${numberWord(n)} tricks`} before this for good`,

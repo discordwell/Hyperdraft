@@ -529,7 +529,9 @@ function stampBesides(h: Pick<HandCard, "card" | "tier" | "uid">, mech: FightMec
     if (hits !== null && nothing !== null) return { ...hits, line: `${hits.line} ${nothing.line}`, nothing: true, ...(nothing.out === true ? { out: true } : {}) };
     if ((hits ?? nothing) !== null) return hits ?? nothing;
   }
-  const now = mech.line.brings[String(h.uid)];
+  const now = mech.line.brings[String(h.uid)], blow = now?.now?.hits ?? 0;
+  // Whatever else hits her for playing it: a pot that boils over, those who close in.
+  if (blow > 0) return { glyph: "hit", says: `\u2212${blow}`, takes: blow, line: `Play it and you are hit for ${blow}.`, ...(now!.times === 0 ? { nothing: true } : {}) };
   if (now?.times === 0) return { glyph: "no-trick", says: NOTHING, line: now.from ?? "" };
   const falls = d === null || bare ? null : dropsStamp(mech.line.spot.trick, isPlain(d, h.tier) && kind !== null ? { [kind]: 1 } : (d.symbols[h.tier > 0 ? 1 : 0] ?? {}));
   if (falls !== null) return falls;
@@ -560,9 +562,9 @@ export const stamped = (face: CardFace, stamp: Stamp | null, again: string | nul
 const MARK_OF: Readonly<Record<string, string>> = { block: "guard", draw: "draw", energy: "energy" };
 /** A card of her hand with what comes to nothing now faint on it: in its words, and in the marks of its narrow face. */
 export function withIdle(face: CardFace, mech: FightMech | null): CardFace {
-  const idle = mech?.line.idle[String(face.uid)] ?? [];
-  if (idle.length === 0) return face;
-  const faint = new Set(idle.flatMap((x) => x.acts.map((a) => MARK_OF[a])));
+  const idle = mech?.line.idle[String(face.uid)] ?? [], gives = mech?.line.brings[String(face.uid)]?.now?.gives;
+  const faint = new Set([...idle.flatMap((x) => x.acts.map((a) => MARK_OF[a])), ...(["draw", "energy"] as const).flatMap((k) => (gives?.[k] === 0 ? [MARK_OF[k]] : []))]);
+  if (idle.length === 0 && face.marks?.some((row) => row.some((m) => m.glyph !== undefined && faint.has(m.glyph))) !== true) return face;
   return redrawn(face, { ...face, idle: idle.map((x) => x.says), ...(face.marks === undefined ? {} : { marks: face.marks.map((row) => row.map((m) => (m.glyph !== undefined && faint.has(m.glyph) ? { ...m, faint: true as const } : m))) }) });
 }
 

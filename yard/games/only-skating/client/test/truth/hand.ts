@@ -40,8 +40,8 @@ export function saysOf(o: SkateObs, uid: number): Says | null {
   return { name: `${h.card}${h.tier > 0 ? "+" : ""}`, text: h.text, block: mark("guard"), draw: mark("draw"), energy: mark("energy"), health: health === null ? null : health + worth, coin: plate("coin"), grip: plate("grip") };
 }
 /** Every card of the hand, or the one asked for, that can be played and joins the line: what it says, and what it brings. */
-export function named(s: GameState, only: number | null = null): Named[] {
-  const g = gameForRun(game, s.run), o = client.engine.observe(s), mech = mechOf(o), legal = legalActions(g, s);
+export function named(s: GameState, only: number | null = null, o: SkateObs = client.engine.observe(s)): Named[] {
+  const g = gameForRun(game, s.run), mech = mechOf(o), legal = legalActions(g, s);
   const lay = (uid: number): number => mech!.line.cards.filter((c) => c.uid === uid).length;
   return (encounterOf(o)?.hand ?? []).filter((h) => only === null || (h.uid as number) === only).flatMap((h) => {
     const play = legal.find((k) => k.action.t === "play" && (k.action.card as number) === h.uid), r = play === undefined ? null : step(g, s, play.action);

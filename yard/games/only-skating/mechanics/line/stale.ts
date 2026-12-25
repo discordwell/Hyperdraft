@@ -162,11 +162,12 @@ function wornClause(c: Clause, share: number): Clause[] {
 const ADDS_UP: ReadonlySet<ActKey> = new Set(["points", "block", "grip", "put", "lose", "draw", "energy", "coin", "heal", "drain", "strike", "nick", "spray", "mult", "add", "pebble", "later", "suits", "closingTimes", "handTimes", "wipe"]);
 /**
  * A clause of a card that goes off more than once, with the numbers of all its times: what it does as it is played as often as it then did
- * something (`did`), and what it does later once for each time it lies in the line. What is paid in one lump buys as much for each of it.
+ * something (`did`), and what it does later once for each time it lies in the line. What is paid in one lump buys as much for each of it; and
+ * "put a spin on the bar and add 5 to the line for each foe (2 now)" has all its times in the count, which is of the foes.
  */
 function oftenClause(c: Clause, goes: number, did: number): Clause {
   const n = c.on === "play" ? did : c.on === "held" || c.spend !== undefined ? 1 : goes;
-  if (n <= 1) return c;
+  if (n <= 1 || (c.do.some((d) => d.act === "put" && d.per !== undefined) && c.do.filter((d) => d.per !== undefined).length > 1)) return c;
   return { ...c, ...(typeof c.spend === "number" ? { spend: c.spend * n } : {}), do: c.do.map((d) => (ADDS_UP.has(d.act) && d.per !== "spent" ? { ...d, n: d.n * n } : d)) };
 }
 export const wornFx = (fx: ByTier<readonly Clause[]>, share: number, often?: Often): ByTier<readonly Clause[]> => {

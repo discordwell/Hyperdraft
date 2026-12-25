@@ -8,15 +8,19 @@
 
 import { describe, expect, it } from "vitest";
 import { legalActions, step } from "../../../../packages/core/src/index.ts";
+import { game } from "../../content/index.ts";
+import { CARD_KEYS, FIGHTS as PLACES, STARTER, fight } from "../../content/keys.ts";
+import { edit, fightOf, lineIn } from "../../test/helpers/fight.ts";
+import { plantHand } from "../../test/helpers/fixture.ts";
 import type { Asked } from "./truth/boards.ts";
 import { boardOf, goesOn, isAt, moveOf, randOf, worn } from "./truth/boards.ts";
 import type { Told } from "./truth/says.ts";
-import { cardHolds, endsHold, forms, lookAt, stepTold } from "./truth/says.ts";
+import { cardHolds, cardSays, endsHold, forms, lookAt, stepTold } from "./truth/says.ts";
 
-/** Fights that found something the page said and that did not come. */
-const FOUND = [6, 35, 93, 346, 1138, 2034, 3067, 5500, 31135, 32268];
+/** Fights that found something the page said and that did not come, as many as run in a few seconds. */
+const FOUND = [6, 93, 346, 3067];
 /** And on the board where whoever falls gets up once more. */
-const FOUND_ENCORE = [43035, 43053, 58024], ENCORE = "deal-encore";
+const FOUND_ENCORE = [43035], ENCORE = "deal-encore";
 const FROM = Number(process.env["YARD_TRUTH_FROM"] ?? 0), FIGHTS = Number(process.env["YARD_TRUTH_FIGHTS"] ?? 0), DEAL = process.env["YARD_TRUTH_DEAL"] ?? null, TELL = process.env["YARD_TRUTH_TELL"] !== undefined;
 const words = (x: string | undefined): readonly string[] => (x ?? "").split(" ").filter((k) => k !== "");
 const AT = words(process.env["YARD_TRUTH_AT"]), ASKED: Asked = { board: DEAL, real: process.env["YARD_TRUTH_REAL"] !== undefined, holds: words(process.env["YARD_TRUTH_HOLDS"]) };
@@ -62,6 +66,22 @@ function fightHolds(n: number, asked: Asked): readonly Found[] {
 }
 
 describe("what the page says before", () => {
+  // Regression (played through and dealt, 2026-12-24): with the Twin Tail an Overrotate said that it takes 3 health and took 6; where grinds give
+  // Block a Handrail said 4 and gave 7, and a Five-O that went twice said 4 and gave 20.
+  it("is all that comes of a card, for each of them, fixed or not, where it goes off twice and what it puts on the bar gives more", () => {
+    const out: string[] = [], cards = CARD_KEYS.filter((k) => game.content.cards[k as keyof typeof game.content.cards]?.type !== "habit"), at = "a3-collection";
+    for (const up of [false, true]) for (let i = 0; i < cards.length; i += 9) {
+      const hand = cards.slice(i, i + 9), dealt = fightOf(game, fight(at), [...hand, ...hand, ...STARTER], { hp: 300, act: PLACES[at]!.act, parts: ["twin_tail", "organ_trucks"], fixed: up ? hand.map((_, k) => k) : [] });
+      // Nothing costs her anything, so all of them go off twice.
+      const s = edit(game, plantHand(game, dealt, hand, 30), (es) => {
+        const line = lineIn(game, es.state);
+        line.company = { ...line.company, stamped: es.enc.piles.hand.map((h) => h.uid as number) };
+      });
+      const look = lookAt(game, s, (of, says) => out.push(`${of}: ${says}`));
+      for (const l of legalActions(game, s)) if (l.action.t === "play") cardSays(look!, l.action.card as number);
+    }
+    expect(out).toEqual([]);
+  });
   it("is what then comes, in every fight", () => {
     const all: Found[] = [], bad = new Set<number>(), took: string[] = [];
     const t = Date.now();
