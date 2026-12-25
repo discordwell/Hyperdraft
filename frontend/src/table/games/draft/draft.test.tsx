@@ -8,7 +8,7 @@ import { lessonAt, lessonIn } from '../../memory';
 import { allKept, keep, learn, type PackCard, type Picking, type Run, type Settled } from './run/api';
 import { Build, landsFor } from './run/Build';
 import { DEAF_MS } from './run/feel';
-import { pays } from './run/piles';
+import { pays, Slices } from './run/piles';
 import { RunPage } from './run/RunPage';
 import { Spoils } from './run/Spoils';
 import { Cards } from './run/touch';
@@ -133,6 +133,19 @@ it('on the page of the deck a finger sees a card before it moves it, Undo takes 
   expect(inDeck()).toEqual(['Bolt', 'Shock']);
   act(() => button('Undo').click());
   expect(inDeck()).toEqual(['Shock']);
+});
+
+// 2026-12-23: the card one takes was a black sheet until the pile's own picture of it had come, 42 times a draft.
+it('a card in the pile shows itself until the picture of its slice has come', async () => {
+  let come = () => {};
+  vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(900);
+  vi.spyOn(HTMLElement.prototype, 'clientHeight', 'get').mockReturnValue(130);
+  Object.defineProperty(HTMLImageElement.prototype, 'decode', { configurable: true, value: () => new Promise<void>((ok) => { come = ok; }) });
+  const slice = render(<Slices names={['Bolt']} cards={{ Bolt: { ...cards.Bolt, art: '/own' } }} across />).container.querySelector('.dr-slice')!, shows = () => [slice.querySelector('.dr-whole img')?.getAttribute('src'), [...slice.children].some((el) => el.tagName === 'IMG')];
+  expect([...shows(), slice.hasAttribute('data-bare')]).toEqual(['/f', false, true]);
+  await act(async () => come());
+  expect([shows()[1], slice.hasAttribute('data-bare')]).toEqual([true, false]);
+  Reflect.deleteProperty(HTMLImageElement.prototype, 'decode');
 });
 
 // 2026-12-24: a deck of 11 Plains and 6 Mountains was laid out, and one red card more left it 12 and 4.
