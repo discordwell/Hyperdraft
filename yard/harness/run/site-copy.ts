@@ -76,6 +76,13 @@ export function lackingIn(root: string, game: string): readonly string[] {
   return r.out.split("\n").filter((f) => f !== "" && !/(?:^|\/)(?:node_modules|dist|out|\.cache|test-results)(?:\/|$)|\.tsbuildinfo$|\.DS_Store$/.test(f));
 }
 
+/**
+ * What a site's build of the game lacks of its wiki: the file the wiki in the game is drawn from, and the wiki's own page.
+ * A wiki that cannot be made holds no build back (cmd/shelf-build.ts), so whoever builds or tries one says this.
+ */
+export const wikiLacking = (m: Manifest, site: string): readonly string[] =>
+  [...(existsSync(join(m.root, `yard/games/${m.id}/wiki/entries.ts`)) ? ["wiki/entries.json"] : []), ...(m.wiki === undefined ? [] : ["wiki/index.html"])].filter((f) => !existsSync(join(site, f)));
+
 /** What a copy of the yard holds for one game: the art folder beside yard/ too, as the text of the game's release pin names it. */
 export function partsOf(pin: string | null): readonly string[] {
   const art = pin === null ? null : (JSON.parse(pin) as { readonly art?: string | null }).art;

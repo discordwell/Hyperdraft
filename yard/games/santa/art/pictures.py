@@ -7,7 +7,7 @@ what is painted already and not in this checkout's art run (cut/ is in no checko
 """
 import json, re, sys
 from pathlib import Path
-from PIL import Image, ImageDraw
+from PIL import Image, ImageDraw, ImageFilter
 
 # Named on the command line (globe, card.fix), only these are made again, and what is not there yet; the rest stays as it is.
 ONLY = set(sys.argv[1:])
@@ -26,20 +26,22 @@ FIT = 0.6
 SAME = {f"{w}.{p}": 1.4 for w in ("list", "basket", "chain") for p in ("rest", "blow", "hit")} | {"printer.blow": 1.42, "balancer.blow": 1.35, "turnstile.blow": 1.1, "pointer.blow": 1.45, "regression.blow": 1.5, "deadline.blow": 1.4, "meeting.blow": 1.2, "mock.blow": 1.2}
 
 # Whole places by their name in the client. The first desk painted stands for Ingrid's till hers comes; the small Krampus walks on the map.
-PLACES = {"ridge": "asks/key/ridge.webp", "desk.ingrid": "key/desk.webp"}
+PLACES = {"ridge": "asks/key/ridge.webp", "cover": "cover/cover.webp"}
 # The orders' names for two events that the rules call otherwise, and the places that are no event; every other place is the event of its name.
 EVENT = {"secret": "box", "drawer": "later"}
 def place(stem):
     m = re.fullmatch(r"(shop|rest|hands)-(\d)", stem)
     return f"{m[1]}.{m[2]}" if m else stem if stem in ("won", "lost", "lastroof", "stable") else f"event.{EVENT.get(stem, stem)}"
 
+# Fitted far too small against their rest: these stay as they were painted.
+MISFIT = {"ant.hit", "pager.blow", "shoot.hit"}
 # Where a figure stands, where what touches the floor first is no foot of its weight (a leg stretched out, a chain, one of two feet in a blow): it
 # leans and turns about this, and it is the same spot of the floor in all its poses.
 STANDS = {"heisenbug": 0.62, "leak": 0.5, "watchdog": 0.33, "daemon": 0.55, "flaky.blow": 0.64, "flaky.hit": 0.49, "cron.blow": 0.6, "cron.hit": 0.4, "zombie.blow": 0.51,
     "leak.blow": 0.57, "leak.hit": 0.56, "legacy.blow": 0.73, "legacy.hit": 0.51,
     "heisenbug.hit": 0.46, "spam.blow": 0.68, "merge.hit": 0.51, "watchdog.blow": 0.4, "firewall.blow": 0.574, "firewall.hit": 0.651, "list.rest": 0.712, "basket.rest": 0.497, "chain.rest": 0.533,
-    "phish.rest": 0.525, "phish.blow": 0.6, "phish.hit": 0.5, "garbage.hit": 0.44, "deadlock.hit": 0.43, "queen.hit": 0.25, "cloud.hit": 0.49, "globe.blow": 0.57, "lights.blow": 0.44, "pager.rest": 0.5, "carriage.hit": 0.535, "race.blow": 0.56, "turnstile.blow": 0.6, "pager.blow": 0.515, "pager.hit": 0.5, "regression.hit": 0.46, "deadline.hit": 0.537, "mock.blow": 0.953,
-    "list.blow": 0.722, "list.hit": 0.573, "basket.blow": 0.645, "basket.hit": 0.524, "chain.blow": 0.651, "chain.hit": 0.501}
+    "phish.rest": 0.525, "phish.blow": 0.6, "phish.hit": 0.5, "garbage.hit": 0.44, "deadlock.hit": 0.43, "queen.hit": 0.25, "cloud.hit": 0.49, "globe.blow": 0.57, "lights.blow": 0.44, "pager.rest": 0.5, "carriage.hit": 0.535, "race.blow": 0.56, "turnstile.blow": 0.6, "car.blow": 0.48, "consensus.blow": 0.53, "pager.blow": 0.515, "pager.hit": 0.5, "regression.hit": 0.46, "deadline.hit": 0.537, "mock.blow": 0.953,
+    "loop.hit": 0.165, "zone.hit": 0.44, "list.blow": 0.722, "list.hit": 0.573, "basket.blow": 0.645, "basket.hit": 0.524, "chain.blow": 0.651, "chain.hit": 0.501}
 
 # The floor under Krampus on his sheets, in their pixels.
 KRAMPUS_FLOOR = 1013
@@ -72,10 +74,12 @@ def edged(im, by=(7, -5)):
     return out
 
 def lamp(im):
-    """Where the lamp on his forehead burns, as shares of the picture: the middle of what is pale yellow in the top of it. None with it out."""
-    w, h = im.size; px = im.load()
-    at = [(x, y) for y in range(int(h * 0.16)) for x in range(w) if px[x, y][3] > 200 and px[x, y][0] > 235 and px[x, y][1] > 215 and 90 < px[x, y][2] < 190]
-    return [round(sum(p[i] for p in at) / len(at) / (w, h)[i], 3) for i in (0, 1)] if at else None
+    """Where the lamp on his forehead burns, as shares of the picture: the middle of the pale yellow disc in the top of it, without the yellow threads on his skin and the seams of the parcel. None with it out."""
+    w, h = im.size; px = im.load(); on = Image.new("L", (w, int(h * 0.16))); put = on.load()
+    for y in range(on.height):
+        for x in range(w): r, g, b, a = px[x, y]; put[x, y] = 255 if a > 200 and r > 235 and g > 215 and 90 < b < 190 else 0
+    box = on.filter(ImageFilter.MinFilter(11)).getbbox()
+    return [round((box[0] + box[2]) / 2 / w, 3), round((box[1] + box[3]) / 2 / h, 3)] if box else None
 
 def screen(im):
     """Where the screen on a sleeper's desk is, x, y, w, h as shares of the picture: the even dark blue at the right."""
@@ -111,6 +115,26 @@ def dark(im, keep):
             if t > 0: px[x, y] = tuple(round(v * (1 - t) + n * t * top / 255) for v, n in zip(a, (16, 28, 66)))
     return im
 
+def out(im):
+    """The red lamp of a mast that has no vote, out: painted dull, it still burns on the page, where his own lamp shines on it."""
+    px = im.load()
+    for y in range(im.height // 4):
+        for x in range(im.width // 2):
+            r, g, b, a = px[x, y]
+            if r > 1.6 * max(g, b): px[x, y] = (r // 5 + 12, r // 6 + 14, r // 5 + 20, a)
+    return im
+
+def bare_post(im):
+    """The post under the stilts without the white hammock rolled round it: he stands before it, and it hung on his back like a thing he wore (a reader, 2026-12-25)."""
+    im = im.copy(); k = im.width / 1200
+    def lay(src, to):
+        x0, y0, x1, y1 = (round(v * k) for v in src); im.paste(im.crop((x0, y0, x1, y1)), (round(to[0] * k), round(to[1] * k)))
+    # The rain and the water from beside it, then the post from below.
+    for x, w in ((152, 52), (272, 88)):
+        lay((482, 206, 482 + w, 326), (x, 206)); lay((482, 292, 482 + w, 326), (x, 326))
+    lay((199, 384, 279, 514), (201, 214)); lay((199, 384, 279, 430), (200, 338))
+    return im
+
 def main():
     OUT.mkdir(exist_ok=True)
     rows, feet, lamps, screens, done = {}, {}, {}, {}, set()
@@ -139,11 +163,12 @@ def main():
         im = im.crop((*box[:3], KRAMPUS_FLOOR) if p.stem.startswith("krampus-") else box)
         if k.startswith("asleep."): rows[k] = im.resize((620, round(im.height * 620 / im.width)), Image.LANCZOS); continue
         if k.startswith("relic."): rows[k] = small(im); continue
-        s = SCALE * (fits[k] / im.height / FIT if k in fits else SAME.get(k, 1))
+        s = SCALE * (fits[k] / im.height / FIT if k in fits and k not in MISFIT else SAME.get(k, 1))
         if k.split(".")[0] in EDGED: im = edged(im)
+        if k == "consensus.rest": im = out(im)
         rows[k] = im.resize((round(im.width * s), round(im.height * s)), Image.LANCZOS)
     for p in sorted((RUN / "rooms").glob("*.webp")):
-        if not made(f"room.{p.stem}", p): rows[f"room.{p.stem}"] = Image.open(p).convert("RGB")
+        if not made(f"room.{p.stem}", p): im = Image.open(p).convert("RGB"); rows[f"room.{p.stem}"] = bare_post(im) if p.stem == "stilts" else im
     # Cards: as wide as the largest one shows them, on a sharp screen. Things: cut out already.
     for d, k in (("cards", "card"), ("things", "relic")):
         for p in sorted(f for e in ("png", "webp") for f in (RUN / d).glob(f"*.{e}")):

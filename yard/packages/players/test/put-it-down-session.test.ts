@@ -10,7 +10,7 @@ import { testDir } from "../../tmp/src/test.ts";
 import { splitCommands } from "../src/hold/play.ts";
 import { read } from "../src/hold/words.ts";
 import { inFight, newRun, openPid } from "../src/pid/game.ts";
-import type { RunState } from "../src/pid/game.ts";
+import type { Body, Fight, RunState } from "../src/pid/game.ts";
 import { play, summarize } from "../src/pid/play.ts";
 import { screenOf } from "../src/pid/screen.ts";
 import { stateOf } from "../src/pid/store.ts";
@@ -57,6 +57,39 @@ describe.skipIf(!existsSync(new URL("fight/door.ts", GAME)))("a model's run of P
     expect(screen(pid("act", "back", "her end to 3; undo").said)).toBe(before);
     expect(pid("act", "back", "end the turn; undo").said).toContain('Stopped after "end the turn"');
     expect(pid("act", "back", "undo").said).toContain('Not done, "undo"');
+  }, 60_000);
+
+  // Promise: the text says beforehand what the page's signs say (2026-12-25). Three players in a row were surprised by what it left out: who is in
+  // whose way, who is hit on the floor, what the lift's ride adds to the piano, and why everybody goes home with the last square.
+  it("says who is in the way, who stands nearest an end, and what the lift adds", async () => {
+    const p = await openPid(), { engine } = (await import(new URL("client/engine.ts", GAME).href)) as { engine: { starts: Readonly<Record<string, (seed: number) => RunState>> } };
+    const door = stateOf(play(p, { difficulty: "hard", start: engine.starts["step"]!(8), steps: [] }, ["go up to 13a"], 1).way);
+    /** The first turn at the cage, with something changed: a man, a boy and the widow, and her end can go down to rung 5. */
+    const at = (change: (f: { cage: { lit: number } }, who: (id: string) => { -readonly [K in keyof Body]: Body[K] }) => void): Way => {
+      const start = structuredClone(door), f = (start.place as unknown as { fight: Fight & { cage: { lit: number } } }).fight;
+      change(f, (id) => f.who.find((w) => w.id === id)!);
+      return { difficulty: "hard", start, steps: [] };
+    };
+    const did = (way: Way, command: string): { readonly said: string; readonly way: Way } => ((done) => ({ said: done.lines.flatMap((l) => l.happened).join("\n"), way: done.way }))(play(p, way, [command], 1));
+    const piano = (way: Way): number => Number(/Her end: .*?, (\d+) of it the piano/.exec(screenOf(p, way, false))![1]);
+
+    const plain = at(() => {}), rides = did(plain, "her end down to rung 5").way;
+    expect(piano(rides)).toBe(piano(plain) + 2);
+    expect(piano(did(rides, "end the turn").way)).toBe(piano(rides));
+
+    const blocked = at((_, who) => { who("sitter").place = 0; who("boy").place = 3; who("widow").place = 4; });
+    expect(screenOf(p, blocked, false)).toMatch(/The widow \w would not slide to his end, however low it is pulled: the boy \w is in the way/);
+
+    const fallen = at((_, who) => { for (const id of ["sitter", "boy"]) Object.assign(who(id), { place: -1, side: 0, fell: true }); });
+    const nearest = /on the floor at his end, nearest to it, .*?: the (\w+) .*? (\w):/.exec(screenOf(p, fallen, false))!;
+    expect(did(fallen, "his end down to rung 1").said).toMatch(new RegExp(`The widow .* off his end: .* off the ${nearest[1]} ${nearest[2]},`));
+
+    const last = at((f) => { f.cage.lit = 16; }), line = screenOf(p, last, false).split("\n").find((l) => l.includes("Her end down to rung 5"))!, won = did(last, "her end down to rung 5");
+    expect(line).toContain("the last squares are lit");
+    expect(line).not.toContain(" to 0");
+    expect(won.said).toContain("The last squares are lit");
+    expect(p.run.ended(stateOf(won.way))).toBe("won");
+    expect(screenOf(p, won.way, false)).not.toMatch(/noon/);
   }, 60_000);
 
   // As with the games on our core (cli.test.ts): with the seed anybody can begin the same run beside it and see what comes (2026-12-25).

@@ -424,9 +424,11 @@ ${HEADS} { font-family: var(--w-head); font-weight: var(--w-head-weight); text-t
 
 /* how to play, hints, plan */
 .wk-steps { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px; }
-.wk-ph { position: relative; display: flex; align-items: center; justify-content: center; height: 236px; padding: 12px 16px; overflow: hidden; border-radius: 8px; background: var(--w-deep); }
+.wk-ph { position: relative; display: flex; align-items: center; justify-content: center; --ph: 236px; height: var(--ph); padding: 12px 16px; overflow: hidden; border-radius: 8px; background: var(--w-deep); }
 .wk-ph-row { flex: none; display: flex; align-items: center; gap: 22px; }
 .wk-ph .wk-glyph { color: var(--w-ink); }
+/* A picture is seen whole, the steps beside it have places as high as its own, and none is lower than what stands in it. */
+.wk .wk-steps:has(.wk-ph-scene) .wk-ph { height: auto; box-sizing: border-box; width: 100%; min-height: var(--ph); aspect-ratio: 2 / 1; } .wk .wk-ph.wk-ph-scene { padding: 0; } .wk-ph-scene .wk-scenic { width: 100%; height: 100%; }
 .wk-ph > em { position: absolute; left: 10px; top: 10px; z-index: 3; }
 .wk-step2 em { flex: none; display: grid; place-items: center; width: 42px; height: 42px; border-radius: 50%; font: 800 25px/1 var(--w-body); background: var(--w-hot); color: var(--w-hot-ink); }
 .wk-step2 figcaption { padding: 10px 2px 0; }
@@ -468,7 +470,7 @@ ${HEADS} { font-family: var(--w-head); font-weight: var(--w-head-weight); text-t
 @container (max-width: 1400px) {
   .wk-tag { font-size: 15px; padding: 3px 8px; } .wk-lit-foe .wk-tag { font-size: 17px; padding: 3px 9px; } .wk-left h1 { font-size: calc(54px * var(--w-k)); } .wk-side h1 { font-size: calc(46px * var(--w-k)); }
   .wk-wd dt { width: 118px; } .wk-wd dd { margin-left: 126px; } .wk-arrow { width: 32px; } .wk-onetop { gap: 28px; } .wk-firsts { grid-template-columns: repeat(3, minmax(0, 1fr)); } .wk-allw { columns: 5; } .wk-tn, .wk-trow, .wk-tsum { grid-template-columns: 150px repeat(var(--w-turns, 8), minmax(0, 1fr)); } .wk-tn::before { left: 162px; }
-  .wk-tc { padding: 8px 4px 7px 7px; } .wk-tc .wk-sg { padding: 0 5px; } .wk-ph { height: 200px; } .wk-abouts, .wk-wrongs { gap: 20px 30px; }
+  .wk-tc { padding: 8px 4px 7px 7px; } .wk-tc .wk-sg { padding: 0 5px; } .wk-ph { --ph: 200px; } .wk-abouts, .wk-wrongs { gap: 20px 30px; }
 }
 @container (max-width: 1150px) { .wk-firsts, .wk-steps, .wk-hards { grid-template-columns: repeat(2, minmax(0, 1fr)); } .wk-allw { columns: 4; } .wk-abouts { grid-template-columns: minmax(0, 1fr); } .wk-found, .wk-found.wk-wide { grid-template-columns: minmax(0, 440px) minmax(0, 1fr); right: ${D.gut}px; width: auto; } .wk-wide .wk-hits { columns: 1; } .wk-root h1 { font-size: calc(50px * var(--w-k)); } }
 
@@ -500,7 +502,7 @@ ${SMALL} .wk-rule { gap: 18px; padding: 12px 0 8px; } ${SMALL} .wk-rule .wk-big 
 ${SMALL} .wk-tn, ${SMALL} .wk-trow, ${SMALL} .wk-tsum { grid-template-columns: 100px repeat(var(--w-turns, 8), minmax(0, 1fr)); } ${SMALL} .wk-tn::before { left: 112px; } ${SMALL} .wk-tw .wk-pic { display: none; } ${SMALL} .wk-tc { padding: 5px 3px 5px 5px; gap: 2px; } ${SMALL} .wk-any { gap: 2px 14px; } ${SMALL} .wk-tsum .wk-from { padding: 4px 2px; font-size: 17px; line-height: 1.4; } ${SMALL} .wk-tc .wk-sg { height: 25px; padding: 0 4px; font-size: 14px; } ${SMALL} .wk-tc .wk-sg b { font-size: 16px; } ${SMALL} .wk-tc > i { display: none; } ${SMALL} .wk-tw b { font-size: 14px; } ${SMALL} .wk-tsum span { font-size: 13px; }
 ${SMALL} .wk-onetop { gap: 18px; } [data-form="phone"] .wk-below { display: block; } ${SMALL} .wk-below .wk-pair { flex-wrap: wrap; row-gap: 10px; } ${SMALL} .wk-below .wk-side { max-width: none; margin-top: 14px; } [data-form="phone"] .wk-below .wk-arrow { width: 36px; } ${SMALL} .wk-side h1 { margin-bottom: 8px; } ${SMALL} .wk-wd dt { width: 112px; } ${SMALL} .wk-wd dd { margin-left: 120px; } ${SMALL} .wk-cols { gap: 18px 24px; } ${SMALL} .wk-cols > * { flex-basis: 280px; }
 ${SMALL} .wk-side .wk-wd dt { float: none; width: auto; padding: 4px 0 0; } ${SMALL} .wk-side .wk-wd dd { margin-left: 0; padding: 2px 0 8px; }
-${SMALL} .wk-steps, ${SMALL} .wk-firsts, ${SMALL} .wk-hards { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; } ${SMALL} .wk-ph { height: 150px; } ${SMALL} .wk-ph > em { left: 6px; top: 6px; width: 30px; height: 30px; font-size: 19px; } ${SMALL} .wk-ph-row { gap: 12px; } ${SMALL} .wk-step2 p, ${SMALL} .wk-hards p { font-size: 16px; } ${SMALL} .wk-first .wk-gl { padding: 0; }
+${SMALL} .wk-steps, ${SMALL} .wk-firsts, ${SMALL} .wk-hards { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; } ${SMALL} .wk-ph { --ph: 150px; } ${SMALL} .wk-ph > em { left: 6px; top: 6px; width: 30px; height: 30px; font-size: 19px; } ${SMALL} .wk-ph-row { gap: 12px; } ${SMALL} .wk-step2 p, ${SMALL} .wk-hards p { font-size: 16px; } ${SMALL} .wk-first .wk-gl { padding: 0; }
 ${SMALL} .wk-abouts, ${SMALL} .wk-wrongs { grid-template-columns: minmax(0, 1fr); } ${SMALL} .wk-allw { columns: 4; } ${SMALL} .wk-allw a { min-height: 40px; } ${SMALL} .wk-rg { grid-template-columns: repeat(2, minmax(0, 1fr)); } ${SMALL} .wk-stops { grid-template-columns: repeat(4, minmax(0, 1fr)); } ${SMALL} .wk-eg { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; } ${SMALL} .wk-evt b { font-size: 17px; } ${SMALL}.wk-root blockquote { font-size: 19px; }
 [data-form="phone"] .wk-planned { left: ${P.gut - 6}px; } ${SMALL} .wk-wordtop { gap: 16px; margin: 6px 0 16px; } ${SMALL} .wk-wordtop .wk-big { font-size: 19px; }
 ${SMALL} .wk-nfs { grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); gap: 10px; } ${SMALL} .wk-nf { gap: 12px; padding: 9px 10px; } ${SMALL} .wk-nf-name { margin-bottom: 6px; } ${SMALL} .wk-nf-name b { font-size: calc(22px * var(--w-k)); } ${SMALL} .wk-nf-name span { font-size: 17px; }
@@ -526,7 +528,7 @@ ${SMALL} .wk-nfs { grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
 [data-form="tall"] .wk-shows { order: -1; float: none; align-self: center; margin: 0 0 12px; } [data-form="tall"] .wk-shows .wk-placed, [data-form="tall"] .wk-shows .wk-scenic { width: 300px; }
 [data-form="tall"] .wk-head p { font-size: 16px; } [data-form="tall"] .wk-head .wk-switch { flex-wrap: wrap; } [data-form="tall"].wk-root h2 { flex-wrap: wrap; gap: 2px 12px; } [data-form="tall"].wk-root h2 small { order: 1; flex: 0 0 100%; }
 [data-form="tall"] :is(.wk-steps, .wk-hards, .wk-firsts, .wk-abouts, .wk-wrongs, .wk-rg, .wk-eg, .wk-rule, .wk-one-event) { grid-template-columns: minmax(0, 1fr); } [data-form="tall"] .wk-steps { gap: 22px; } [data-form="tall"] .wk-one-event { gap: 14px; }
-[data-form="tall"] .wk-ph { height: 170px; } [data-form="tall"] .wk-aboutc { grid-template-columns: minmax(0, 1fr); gap: 10px; }
+[data-form="tall"] .wk-ph { --ph: 170px; } [data-form="tall"] .wk-aboutc { grid-template-columns: minmax(0, 1fr); gap: 10px; }
 [data-form="tall"] .wk-stops { grid-template-columns: repeat(2, minmax(0, 1fr)); } [data-form="tall"] .wk-allw { columns: 2; } [data-form="tall"] .wk-signs2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 [data-form="tall"] .wk-onetop { flex-direction: column; gap: 16px; } [data-form="tall"] .wk-side { align-self: stretch; max-width: none; } [data-form="tall"] .wk-arrow { width: 26px; } [data-form="tall"] .wk-shelf { align-self: center; } [data-form="tall"] .wk-cols > * { flex-basis: 100%; }
 [data-form="tall"] .wk-gangs { justify-content: center; } [data-form="tall"] .wk-gang { flex-wrap: wrap; justify-content: center; gap: 8px 10px; }

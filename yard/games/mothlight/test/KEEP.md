@@ -9,7 +9,7 @@ adds a line adds its test, and whoever adds a test names its line. Numbers like 
 
 Each is one test over everything it is true of, not one for each card, foe or page.
 
-1. `R` **A card does what it says.** Both sides of every card, in the hand of several fights: the damage, Block and cost on its face are what the play then does, with foes whose rule halves, stops or splits a hit, and with cards that happen twice.
+1. `R` **A card does what it says.** Both sides of every card, in the hand of several fights: the damage, Block, cost, energy, Flame and cards drawn on its face are what the play then does, the cards that already lie burned counted, with foes whose rule halves, stops or splits a hit, and with cards that happen twice.
 2. `R` **A foe does what its sign says.** On Regular and Hard, in every room: each blow shown is the blow that lands, the blow of the one who comes in included, and so is the number still to come.
 3. `R` **An answer does what its lines say.** Every choice in the dark water, every answer; and one may always sail on for nothing.
 4. `R` **The chart shows what is there.** Who waits, with what Flame, what they open with, and what a wreck holds, whatever the run takes on the way.
