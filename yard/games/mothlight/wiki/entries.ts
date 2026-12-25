@@ -34,7 +34,7 @@ const range = (g: number | { readonly min: number; readonly max: number }): stri
 const HOW: OwnEntries["how"] = {
   turn: [
     { head: "Look what is coming", text: "The signs over a foe say what it does when you end your turn, and how hard it hits.", shows: ["e:moth_1_seal", "glyph:hit", "glyph:guard"] },
-    { head: "Play your cards", text: `You have ${tuning.draw} cards and ${eco.energy} [[t:energy|energy]]. Drag a card onto a foe to hit it. The cards you don't play are gone when your turn ends, and new ones come.`, shows: [`c:${cardKey("beam")}`, `c:${cardKey("wake")}`, "glyph:energy"] },
+    { head: "Play your cards", text: `You have ${tuning.draw} cards and ${eco.energy} [[t:energy|energy]]. Drag a card onto a foe to hit it. The cards you don't play are gone when your turn ends, and new ones come.`, shows: [`c:${cardKey("beam")}`, `c:${cardKey("wake")}`] },
     { head: "Block the hits", text: "[[t:block|Block]] stops damage before it gets to you. What is left of it is gone when your next turn starts.", shows: [`c:${cardKey("fold")}`, "glyph:guard"] },
     { head: "Keep one energy", text: `End your turn with exactly 1 energy left and you gain ${spark} [[t:grit|Flame]]. From then on every hit you land does ${spark} more damage, until the fight is over.`, scene: "how/keep-one" },
     { head: "Or play one more card", text: "You ask yourself this every turn. If the foe won't fall and its hit is blocked already, keep the energy.", scene: "how/one-more" },
