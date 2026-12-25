@@ -169,6 +169,8 @@ button.enc-block { --tick: 1.05; }
 .enc-sign-head { display: inline-flex; align-items: center; gap: 0.28em; margin-right: 0.4em; padding: 0 0.28em; border: 1.5px solid currentColor; border-radius: 0.2em; vertical-align: -0.2em; line-height: 0.85; font-family: var(--font-display); font-weight: 400; white-space: nowrap; --cut: var(--spot); }
 /* Whoever tells the run, at the head of what is different their way, two of its rows tall. */
 .enc-says-teller { float: left; width: 2.3em; height: 2.3em; margin: 0.1em 0.5em 0 0; box-sizing: border-box; border: 2px solid currentColor; overflow: hidden; background: var(--ink); }
+/* Its words may take one row; the paper is as tall as the photograph even so. */
+.enc-says:has(> .enc-says-teller) { display: flow-root; }
 /* What a first fight is told before its rule. */
 .enc-says-first { display: block; }
 .enc-sign-pic { position: relative; display: inline-flex; }
