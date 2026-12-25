@@ -35,6 +35,13 @@ export function partLine(p: BillPart): string {
   }
 }
 
+/** A fall and what it costs, with why: one hit while she rides takes a Grip, and she has none. */
+export function fallLine(parts: readonly BillPart[]): string {
+  const falls = parts.find((p) => p.why === "falls")?.n ?? 0, energy = parts.find((p) => p.why === "energy"), less = energy?.usual === undefined ? 0 : energy.usual - energy.n;
+  const costs = [...(falls > 0 ? [`${falls} health`] : []), ...(less > 0 ? [less === 1 ? "an energy" : `${less} energy`] : [])];
+  return `With no Grip, a hit while you ride throws you off${costs.length === 0 ? "" : `: ${andList(costs)}`}. Hand tricks give Grip.`;
+}
+
 // ---- what it does to them ----------------------------------------------------------------------------------------------------
 
 type Names = (uid: number) => string;
@@ -146,12 +153,12 @@ export const landLine = (e: End, name: Names, his: number | null, hp: number | n
 };
 /** What whoever it lets in does as they come, where the landing's strip has no picture of it. */
 const comesLine = ({ arrives, trick }: End): string => (arrives === undefined || trick !== undefined ? "" : `and ${arrives.says.replace(/^Who /, "whoever ").replace(/^(Each|Those) /, (w) => w.toLowerCase())}`);
-/** What a ride says: what it does to them or, where it does nothing, the first thing it does besides (the line's own words, else, with nothing for Decay to take, `covers`), and what it costs her. */
-export function rideLine(e: Pick<End, "after" | "bill" | "rides" | "took" | "gone"> & Partial<Pick<End, "gains" | "trick">>, name: Names, hp: number | null, covers: string | null = null): string {
+/** What a ride says: what it does to them or, where it does nothing, the first thing it does besides (the line's own words), and what it costs her. */
+export function rideLine(e: Pick<End, "after" | "bill" | "rides" | "took" | "gone"> & Partial<Pick<End, "gains" | "trick">>, name: Names, hp: number | null): string {
   const does = doesLine({ ...e, foe: null }, name, null), off = e.bill.parts.find((p) => p.why === "line")?.n ?? 0;
   // What goes off her line is said whatever else the ride does: no number of health holds it (Crumple Zone).
   const line = off === 0 ? "" : `Their hits take ${off} ${off === 1 ? "point" : "points"} off your line.`;
-  return both(does || (e.after === null || off > 0 ? "" : (e.rides?.more[0] ?? (e.rides?.decays === undefined ? covers : null) ?? "")), line, afterLine(e, hp));
+  return both(does || (e.after === null || off > 0 ? "" : (e.rides?.more[0] ?? "")), line, afterLine(e, hp));
 }
 
 /** What each cause is in the sum: after its number. */

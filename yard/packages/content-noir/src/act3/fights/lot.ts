@@ -55,7 +55,7 @@ export const lotThirtyOne: Fight = {
       together(step(LOT, "Lot thirty-one", [any(3)], { at: 0.34, pose: "lips", subject: { person: PRYCE } })),
       together(
         step("the_first_page_of_the_roll", "The first page of the roll", [symbols(3, "book", "lens")], { at: 0.22, pose: "book", faces: "left", subject: { person: DOT }, startProgress: [{ flag: DROWNED_MEN, amount: MEN_KNOWN }] }),
-        step("out_with_the_books", "Out with the books", [symbols(3, "boot", "key")], { at: 0.3, pose: "boot" }),
+        step("out_with_the_books", "Out with the books", [symbols(3, "boot", "key")], { at: 0.3, out: 0.92, pose: "boot" }),
       ),
     ],
     optional: { key: stepKey("lot_twelve"), name: "Lot twelve, Toomey's boat", goal: any(3), reward: [owes(CAPTAIN_TOOMEY)] },

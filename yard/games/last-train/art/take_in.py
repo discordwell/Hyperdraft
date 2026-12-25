@@ -35,7 +35,8 @@ PAINT = {"blue": "azure", "white": "bone", "black": "ash", "yellow": "lemon", "g
 def words(asks):
     """What goes into the game together, one a line: a card's picture; its carriage at rest and at work; a foe in all its
     poses; a rider; a fitting; a scene. `names` are its pictures, whether or not its row has words for them all yet, `says`
-    the words they are painted from, and `other` what a second take of a card's picture or a scene has otherwise."""
+    the words they are painted from, `other` what a second take of a card's picture or a scene has otherwise, and `kept` the
+    older picture at rest that stays, where a carriage is painted at work alone."""
     sys.path.insert(0, str(asks))
     import kit
 
@@ -55,6 +56,8 @@ def words(asks):
                     # The deck's own sentence is the art tables' (ON_DECK).
                     car = base.carriage(r).replace(base.foot(r["foot"]) + " ", "")
                     say("cards", [f"char.car_{id}.idle", f"char.car_{id}.attack"], {**own, "car": car, **({"work": base.filled(r, r["work"])} if "work" in r else {})})
+                elif "kept" in r and "work" in r:
+                    say("cards", [f"char.car_{id}.attack"], {**own, "work": base.filled(r, r["work"])}, kept=r["kept"].removesuffix(".png"))
             elif r["kind"] == "icon":
                 say("fittings", [f"relic.{id}"], {"name": r["name"], "object": r["object"]})
             elif r["kind"] == "panel":
@@ -342,7 +345,7 @@ def stand(job):
 
 
 def footing(job):
-    """(id, {pose: where the stage takes its feet to be, across}); by hand, a share of the width, where foes.json says how it `lies`."""
+    """(id, {pose: where the stage takes its feet to be, across}); by hand, a share of the width, where foes.json says how it `lies` or gives its `foot` by pose."""
     finals, id, lies = job
     at = {}
     for f in sorted(finals.glob(f"char.{id}.*.webp")):
@@ -385,7 +388,7 @@ def stands(finals, foes, out, only):
     decks = {id: at for id, at in found.pop("decks").items() if id in cars and only is not None and id not in only}
     decks |= dict(each(deck, [(finals, id) for id in cars if id not in decks], 4))
     feet = {id: at for id, at in found.pop("feet").items() if id in ways and only is not None and id not in only}
-    feet |= dict(each(footing, [(finals, id, way.get("lies", {})) for id, way in ways.items() if id not in feet and (finals / f"char.{id}.idle.webp").exists()], 4))
+    feet |= dict(each(footing, [(finals, id, way.get("lies", {}) | (way["foot"] if isinstance(way.get("foot"), dict) else {})) for id, way in ways.items() if id not in feet and (finals / f"char.{id}.idle.webp").exists()], 4))
     jobs = []
     for file in sorted(finals.glob("char.*.idle.webp")):
         id = file.name.split(".")[1]

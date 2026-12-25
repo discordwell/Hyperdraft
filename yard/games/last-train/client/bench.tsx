@@ -55,8 +55,12 @@ export type Laid = {
   readonly why?: string | undefined;
   /** What stands on its foot at rest: what she pays for it. */
   readonly foot?: ReactNode;
-  /** Once it is picked: the button's words with what it costs or pays, and what comes of it. */
-  readonly take?: { readonly word: string; readonly price: ReactNode; readonly gone: string };
+  /**
+   * Once it is picked: the button's words with what it costs or pays, what comes of a press on it, said on the button, and
+   * what else comes of it that no sign says, under the page's title. Regression (strangers' runs, 2026-12-24): "Gone for
+   * good." stood under the title as soon as a card was picked, and they left believing that one press had taken it out.
+   */
+  readonly take?: { readonly word: string; readonly price: ReactNode; readonly gone: string; readonly also?: string };
   readonly berth?: number | undefined;
   readonly billed?: boolean;
 };
@@ -67,16 +71,23 @@ export const copyOf = (c: CardFaceView, berth: number | undefined, billed = fals
 /** The flatcar a card of the deck rides as a Berth's card, by its uid, or undefined. */
 export const berthOfCard = (o: Pick<LtObs, "berths"> | null, uid: number): number | undefined => o?.berths?.find((b) => b.card === uid)?.flatcar;
 
-/** Cards of the deck grouped by what they are, in the order each kind first appears: the uids of its copies. */
+/**
+ * The cards `uids` name, grouped by what they are: the uids of each kind's copies. The kinds stand in the one order her
+ * deck has wherever it is laid out, whole or in part: by the first copy of each in the deck itself.
+ * Regression (a stranger's look, 2026-12-24): what she could sell stood best first, what could be taken out before what
+ * could not, and her deck's own page as it was built, so the same card was looked for in three places.
+ */
 export function kindsOf(o: Pick<LtObs, "berths" | "billed" | "inner">, uids: readonly number[]): readonly (readonly number[])[] {
+  const asked = new Set(uids);
   const out = new Map<string, number[]>();
-  for (const uid of uids) {
-    const c = o.inner.run.deck.find((x) => (x.uid as unknown as number) === uid);
-    if (c === undefined) continue;
+  for (const c of o.inner.run.deck) {
+    const uid = c.uid as unknown as number;
     const id = copyOf(c, berthOfCard(o, uid), o.billed?.includes(uid) === true);
-    out.set(id, [...(out.get(id) ?? []), uid]);
+    const kind = out.get(id) ?? [];
+    if (!out.has(id)) out.set(id, kind);
+    if (asked.has(uid)) kind.push(uid);
   }
-  return [...out.values()];
+  return [...out.values()].filter((kind) => kind.length > 0);
 }
 
 /** The copy pressed for `uid` where `uids` are laid out: the last of its kind. */
@@ -154,10 +165,11 @@ export function Bench(props: {
         <TakeIt t={going} L={L} card={() => page.current?.querySelector('[data-ware][aria-pressed="true"] [data-reach]') ?? null} />
       </span>
     );
-  const said = going?.take?.gone !== undefined && going.take.gone !== "" ? going.take.gone : props.under;
+  const also = going?.take?.also ?? "";
+  const said = also === "" ? props.under : also;
   const rows = L.rolls === null ? <div {...hers} data-zone={props.zone} data-lies="">{things.map(kind)}</div> : null;
   return (
-    <div ref={page} data-region="bench" data-bench={props.what} role={works === undefined ? "dialog" : undefined} aria-label={props.title} onClick={beside} style={{ position: "absolute", inset: 0 }}>
+    <div ref={page} data-region="bench" data-bench={props.what} data-picking={going === null ? undefined : ""} role={works === undefined ? "dialog" : undefined} aria-label={props.title} onClick={beside} style={{ position: "absolute", inset: 0 }}>
       <TrainSaid o={pageObs(props.model)} />
       {props.car !== false && (
         <div data-rolls="">

@@ -64,6 +64,8 @@ it("The Forewarned: has seen her next trick, so the first of her next turn score
   const one = play(game, hushed, inHand(game, hushed, "three_sixty")[0]!).state;
   const two = play(game, one, inHand(game, one, "three_sixty")[0]!).state;
   expect([viewOf(one).points.tricks, viewOf(two).points.tricks > 0]).toEqual([0, true]);
+  // Once it is played nothing more of hers is hushed, this turn or any other (2026-12-25: "trick number 1 each turn scores nothing" stood by her).
+  expect([viewOf(hushed).management.hush, viewOf(one).management.hush]).toEqual([{ nth: 1, next: true }, null]);
 });
 
 // Regression (2026-12-23, a test player's F12): the ring never lit there, four tricks up or not.
