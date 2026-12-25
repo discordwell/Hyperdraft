@@ -103,7 +103,7 @@ export const cameOf = (o: BeastObs | null): readonly (readonly number[])[] | nul
  * 2026-12-22): the bars stood a third of a thing's room apart and the things were drawn a quarter over the cell's height,
  * so the chairs had no eyes and the guards no caps.
  */
-export function cellRow(n: number, w: number, tall: number, post: number): { readonly size: number; readonly bars: readonly number[] } {
+function cellRow(n: number, w: number, tall: number, post: number): { readonly size: number; readonly bars: readonly number[] } {
   const room = (w - post) / n;
   const size = Math.floor(Math.min(tall, room - post));
   const bars = [0];
@@ -129,13 +129,13 @@ export function cellRow(n: number, w: number, tall: number, post: number): { rea
  * 2026-12-24): a tiger, an elephant and a seal of balloons were shut in, and the page showed the seal three times. In the order of the cells they were
  * the wrong ones (played, 2026-12-25: the elephant shut in, the tiger shown), so a cell says which each was (`Cell.came`), and this is for older saves.
  */
-export const nthOfKind = (shut: readonly (readonly string[])[], cell: number, i: number): number => [...shut.slice(0, cell).flat(), ...shut[cell]!.slice(0, i)].filter((k) => k === shut[cell]![i]).length;
+const nthOfKind = (shut: readonly (readonly string[])[], cell: number, i: number): number => [...shut.slice(0, cell).flat(), ...shut[cell]!.slice(0, i)].filter((k) => k === shut[cell]![i]).length;
 
 /** Between two of the fight's cells. */
 const CELL_GAP = 6;
 
 /** The fight's cells side by side in `w`, by how many are in each (`cellRow`): the same room for every thing, so one size for them all. */
-export function cellsRow(cells: readonly number[], w: number, tall: number, post: number): readonly { readonly w: number; readonly size: number; readonly bars: readonly number[] }[] {
+function cellsRow(cells: readonly number[], w: number, tall: number, post: number): readonly { readonly w: number; readonly size: number; readonly bars: readonly number[] }[] {
   const heads = cells.reduce((a, b) => a + b, 0), room = (w - CELL_GAP * (cells.length - 1) - post * cells.length) / heads;
   return cells.map((n) => ({ w: post + n * room, ...cellRow(n, post + n * room, tall, post) }));
 }

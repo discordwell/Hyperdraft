@@ -717,7 +717,7 @@ function FightCorners(props: { readonly bits: PhoneFightBits }) {
  * how many are used up, each pile with its words. Regression (the beast-phone verifier, r1): it gave only the two counts,
  * so which cards were out this turn could not be seen on a phone.
  */
-export function discardWords(out: readonly string[], used: number, opens: boolean, words: TipWords = PILE_TIPS.discard, usedWords: TipWords = PILE_TIPS.exhausted): TipWords {
+function discardWords(out: readonly string[], used: number, opens: boolean, words: TipWords = PILE_TIPS.discard, usedWords: TipWords = PILE_TIPS.exhausted): TipWords {
   const rows: Listed[] = [];
   if (out.length > 0) rows.push({ title: PILE_TIPS.played.title, line: `${out.join(", ")}. ${PILE_TIPS.played.line}` });
   if (used > 0) rows.push({ title: `${usedWords.title}: ${used}`, line: usedWords.line });
@@ -795,7 +795,7 @@ const GATE = { px: 17, takes: 21 } as const;
  * (null for none). The digits' widths are the display face's, at the line's 15, 14 and 11 px. Pure. Regression (Act 1 by
  * finger, 2026-12-23): in a line of 98 the "→28" of a held Surprise! ran under the push, and neither could be read.
  */
-export function pushInLine(w: number, x: Pick<CageThing, "fright" | "nerve" | "push">, ghost: number | null, large = false): boolean {
+function pushInLine(w: number, x: Pick<CageThing, "fright" | "nerve" | "push">, ghost: number | null, large = false): boolean {
   if (large) return numbersLarge(x, ghost) + 24 + LARGE_DIGIT * digits(x.push) <= w - 10;
   if (w < PUSH_IN_LINE || ghost === null) return w >= PUSH_IN_LINE;
   return numbersIn(x, ghost) <= w - 10 - pushTakes(x);
@@ -824,7 +824,7 @@ const ROW = { spare: 1, edge: 1.5, gap: 2, ghost: 9, ghostClose: 5 } as const;
  * would make alone, over the strip that shows the rest. Pure. As asked, 2026-12-24.
  * Regression (SCP-3125's room, 2026-12-24): of 145 Fright of 145 a phone's line of 46 px showed "145/1".
  */
-export function numbersSet(w: number, x: Pick<CageThing, "fright" | "nerve" | "push" | "foe">, ghost: number | null, more = false, large = isLarge(x)): NumbersSet {
+function numbersSet(w: number, x: Pick<CageThing, "fright" | "nerve" | "push" | "foe">, ghost: number | null, more = false, large = isLarge(x)): NumbersSet {
   if (large) return { side: pushInLine(w, x, ghost, true) ? 5 : 1, fright: READ, nerve: READ, ghost: READ, bare: ghost !== null && numbersLarge(x, ghost) > w - 10 };
   const [last, over, then] = [String(x.fright), `/${x.nerve}`, `→${ghost}`];
   const plus = more ? widthOf("+", 11, "loud") : 0;
@@ -1044,7 +1044,7 @@ function Column(props: { readonly onOver: ((on: boolean) => void) | null; readon
 }
 
 /** What of a thing's chips no sign drawn in its column says, once each, and never the thing's own words again: folded away, or drawn elsewhere. */
-export function unsigned(own: Listed, drawn: readonly Listed[], chips: readonly Listed[]): readonly Listed[] {
+function unsigned(own: Listed, drawn: readonly Listed[], chips: readonly Listed[]): readonly Listed[] {
   const key = (r: Listed): string => `${r.title}\n${r.line}`;
   const said = new Set([own, ...drawn].map(key));
   return chips.filter((r) => !said.has(key(r)) && said.add(key(r)));

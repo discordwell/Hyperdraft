@@ -10,6 +10,23 @@ Paths are from `yard/packages/shell/`.
 a small one), so look at those two first, in WebKit. A desk window of 1728 by 934 is the owner's: `fillsWindow: true` lets
 pages reach its sides.
 
+## The map
+
+A stop pointed at, by the mouse, the keys or a finger, shows the ways that lead there from where one stands, the strongest, and
+all that can still be reached from it; the rest steps back (the owner, 2026-12-25). `<RunMap>` does it. A map the game draws
+itself, over `<RunMap drawn>` or alone, asks `src/ui/map-ways.ts` and draws the answer in its own hand:
+
+```tsx
+const [over, points] = usePointedStop(), by = over === null ? null : waysBy(map, over);
+<div {...points}>…</div> // every stop in it carries data-stop
+by?.road(a, b); // "there": it leads to the stop; "on": it goes on from it; null: neither. No `by`: all as at rest
+```
+
+A press on a stop ahead marks it (`useCourse`). A press on one that is open goes there, so a **right click** marks that one, and a
+finger or the keys do it by the control in the words they hold: `marking(marked, mark)` in `src/ui/RunMap.tsx` has the words and
+the handler, and a game whose mark has a name of its own ("flag it") says so there and in `drawn.says`. The mark is a thing of the game's world (a flag, a pin, a ring in pencil); the edge of a chosen button never stands
+round a `data-stop`.
+
 ## The corner of every page
 
 Deck, map, wiki, menu: the same four signs in the same order at the top right of every page of a run, on a desk and on a phone,

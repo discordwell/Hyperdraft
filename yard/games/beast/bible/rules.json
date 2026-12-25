@@ -47,7 +47,7 @@
       "examples": [
         "kept-alone"
       ],
-      "edge": "No example plays the Shop's take-out, for an example is a fight: test/pack.test.ts 'promise 14' plays runs to a shop and holds that the last copy of each is never offered. kept-alone plays why they are kept: the three cage a thing alone."
+      "edge": "No example plays the Shop's take-out, for an example is a fight: test/stops.test.ts (promise 14) plays runs to a shop and holds that the last copy of each is never offered. kept-alone plays why they are kept: the three cage a thing alone."
     },
     {
       "id": "cage.first-hand",

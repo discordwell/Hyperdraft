@@ -592,12 +592,12 @@ export function withThings(inner: Mechanic, wears: { readonly start: RelicId; re
       span: (game) => ({ least: 0, most: game.content.economy.offerSize }),
       says: "Three cards to choose one from.",
     },
-    playing(es, s, card, cost, effect) {
+    playing(es, s, card, cost, effect, given) {
       // A jar is no card: it does not use up what the next card has coming.
       if (isFavor(es.run, card)) return has(es, "funnel") ? [...effect, ...effect] : effect;
       const at = of(s), limb = cost === 0 && !at.things.free.includes(card) && byLimb(es, s, card, faceOf(es.game, es.run, card)!);
       // Paid before what made it free is used up: Pay in Shell took 8 Shell for a card that showed 0 (2026-12-24, test/cards.test.ts).
-      let played = inner.playing!(es, s, card, cost, has(es, "rasp") ? noShell(effect) : effect);
+      let played = inner.playing!(es, s, card, cost, has(es, "rasp") ? noShell(effect) : effect, given);
       if (limb) does(es, at, "limb", 1);
       if (defOf(es.game, es.run, card).type === "attack") at.things.led = true;
       if (heavy(es, card) !== null) played = twiceOver(es, played);

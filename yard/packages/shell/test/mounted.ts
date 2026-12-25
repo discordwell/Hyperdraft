@@ -3,9 +3,9 @@
 // with their attributes, each as large as its own style says and no larger. What needs real sizes is a gfx spec.
 
 import type { ReactNode } from "react";
-import { act } from "react";
 import { createRoot } from "react-dom/client";
 import { afterEach, vi } from "vitest";
+import { act } from "./acted.ts";
 
 /** What the page's elements ask of it: what was given the focus last. */
 type Page = { readonly body: Knot; readonly held: { by: Knot | null } };
@@ -62,6 +62,8 @@ class Knot {
     return k;
   }
   contains(k: Knot | null): boolean { return k !== null && (k === this || this.contains(k.parentNode)); }
+  /** Whether it stands on the page: no words open for one that a page took away. */
+  get isConnected(): boolean { return (this.ownerDocument as Page).body.contains(this); }
   get children(): Knot[] { return this.childNodes.filter((k) => k.nodeType === 1); }
   get textContent(): string { return this.nodeType === 3 ? this.nodeValue : this.childNodes.map((k) => k.textContent).join(""); }
   /** Every element under it, itself among them. */
@@ -174,6 +176,8 @@ export async function mounted(node: ReactNode, has: object = {}) {
     },
     /** It clicks where it is, `how`: what else the browser says of it. */
     click: (how: object = {}) => fire("click", under, null, { down: true, ...how }),
+    /** The mouse's right button is pressed on the first element with this attribute. */
+    rightClick: (attr: string, value: string) => fire("contextmenu", body.all().find((k) => k.attrs.get(attr) === value) ?? null, null, { button: 2, detail: 0, pointerType: "mouse" } as object),
     /** A pointer goes down on the first element with this attribute, `how`: what the browser says of it. */
     press: (attr: string, value: string, how: object) => fire("pointerdown", body.all().find((k) => k.attrs.get(attr) === value) ?? null, null, how),
     /** A key takes the focus to the first element with this attribute. */
