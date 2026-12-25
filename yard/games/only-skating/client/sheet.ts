@@ -66,14 +66,15 @@ ${SAID} { min-height: calc(${LINE} * 1.33); margin-top: 18px; }
 ${WAYS}:has([data-asking]) ~ [data-row="said"] { visibility: hidden; }
 ${QUIET} { --stroke: -12px; --stroke-sides: -8px; display: flex; align-items: center; gap: 34px; margin-top: 10px; }
 ${QUIET} button { ${BARE}; position: relative; font-size: ${gothic(28)}; }
-${TITLE} [data-region="past"] { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; margin-top: 14px; }
+/* What she has done, in one row: under CONTINUE a page 934 high has room for no second one. */
+${TITLE} [data-region="past"] { display: flex; align-items: center; gap: 30px; margin-top: 8px; }
+[data-form="desk"] ${WAYS}:has([data-control="continue"]) ~ [data-row="said"] { margin-top: 6px; }
 /* Her last runs, each its foe's head beside its act and its number (last-runs.tsx). */
 ${LAST} { display: flex; align-items: center; gap: 30px; }
 ${LAST} > [data-past-run] { display: inline-flex; align-items: center; gap: 10px; }
 ${LAST} > [data-past-run] > span { display: flex; flex-direction: column; align-items: flex-start; gap: 3px; white-space: nowrap; }
 /* The run he kept: its frame stands clear of the mark, which stays where it was, and all of it takes the press, a finger's height on a phone. */
 ${LAST} > button { position: relative; flex: none; min-width: 0; min-height: 0; margin: 0; padding: 0; ${OUTLINE}; background: none; box-shadow: none; }
-${STREAK}:has(+ [data-region="last-runs"] > button) { margin-bottom: 8px !important; }
 ${LAST} > button::before { content: ""; position: absolute; inset: -7px -10px; border: 2px solid var(--game-bone-dim); border-radius: 6px; }
 @media (hover: hover) { ${LAST} > button:hover::before { border-color: var(--game-bone); } }
 ${LAST} > button:focus-visible { outline: none; }
@@ -104,7 +105,7 @@ body:has(${NEW_RUN}) [data-region="page-rules"] button { ${BARE}; margin-inline:
 [data-form="phone"] ${QUIET} { gap: 22px; margin-top: 0; }
 [data-form="phone"] ${QUIET} button { font-size: ${gothic(20)}; }
 /* What she has done stands beside the last row of a phone. */
-[data-form="phone"] ${TITLE} [data-region="past"] { position: absolute; right: 24px; bottom: 6px; margin: 0; flex-direction: row; align-items: center; gap: 18px; }
+[data-form="phone"] ${TITLE} [data-region="past"] { position: absolute; right: 24px; bottom: 6px; margin: 0; gap: 18px; }
 [data-form="phone"] ${LAST} > span { gap: 7px; }
 [data-form="phone"] ${LAST} > button::before { inset: -4px -7px; }
 [data-form="phone"] ${LAST} small { font-size: 13px; }
@@ -162,6 +163,8 @@ const HELD = `:is(:active, [${DOWN}])`;
 const px = (n: number): string => `calc(var(--u, 1px) * ${n})`;
 const GO = '[data-region="tail"] > [data-control="intro-continue"]', LEAVES = '[data-region="intro-leave"] button';
 const story = `
+/* A fight's page under the story comes upright, a card at a time (under.ts). The shell brings every game's page from its foot up (its app/Under.tsx), a whole hand at once: 12 to 14 of the browser's programs in one picture here, where ours takes 5. So its strips are off on these pages, and there are never two kinds on one. */
+div:has(> [data-region="fight"]) { clip: auto !important; }
 ${GO} { display: grid; place-items: center; box-sizing: border-box; padding: 0 0 ${px(10)} ${px(8)}; font-size: ${px(49.5)}; line-height: 1; text-shadow: 0 0 ${px(7)} rgba(241,235,216,.35); }
 [data-form="phone"] ${GO} { padding: 0 0 ${px(9)} ${px(6)}; font-size: ${px(25.3)}; }
 ${LEAVES} { height: ${px(56)}; min-width: 0; min-height: 0; margin: 0; padding: 0 ${px(20)} !important; border: none; border-radius: 0; background: var(--paper-of), #e9dfc6; background-blend-mode: multiply; color: #171b25; clip-path: polygon(0 5%,99% 0,100% 95%,1% 100%); font-family: var(--font-display); font-size: ${px(33.6)} !important; letter-spacing: 0; line-height: 1; opacity: 1; transition: transform .12s ease-out; }
@@ -207,6 +210,8 @@ ${SET} fieldset button:focus-visible { outline: 3px solid #171b25; outline-offse
 const PLAIN = 'button:not(:disabled, [data-hand-card] *, [data-own-touch], [data-region="tail"] *, [data-region="over-tail"] *, :has([data-card]))';
 const buttons = `
 button { transition: translate var(--let-go) ease-out, filter var(--let-go) ease-out, opacity var(--let-go) ease-out, color var(--let-go) ease-out; }
+/* The light goes from one way to begin to another with its word: the plate under it is another at once, and a word whose colour ran after it was not to be seen meanwhile. */
+[data-row="ways"] button { transition-property: translate, filter, opacity; }
 @media (hover: hover) {
   button:hover:not(:disabled) { outline: none; }
   ${PLAIN}:hover { translate: 0 -1px; filter: brightness(1.22); opacity: 1; transition-duration: var(--grab); }
@@ -238,7 +243,8 @@ const leaves = `
 `;
 
 /** Where a card is on its way to in her hand nothing of it is seen yet, and it takes no press there: the card seen there does. */
-const comes = `[data-hand-place]:has([data-flying]) { pointer-events: none; }`;
+const comes = `[data-hand-place]:has([data-flying]) { pointer-events: none; }
+[data-hand-place]:has([data-flying]) :is([data-stale], [data-brings]) { visibility: hidden; }`;
 
 /** The signs at the page's corner (corner.tsx): each lies on whatever the page has there, and the one whose page is open is lit. */
 const CORNER = '[data-region="corner"]';
@@ -267,9 +273,23 @@ ${ENDS} [data-control="to-title"] { ${BARE}; margin-left: 10px; font-size: ${got
 [data-form="phone"] ${PLATES}:has(> small) { font-size: ${gothic(24)}; }
 [data-form="phone"] ${ENDS} small { font-size: 11px; }
 [data-form="phone"] ${ENDS} [data-control="to-title"] { min-height: 44px; margin-left: 2px; font-size: ${gothic(20)}; }
-${KEEPS} button { ${BARE}; white-space: nowrap; font-size: ${gothic(30)} !important; text-shadow: 0 0 6px var(--game-night), 0 1px 2px var(--game-night); }
-[data-form="phone"] ${KEEPS} button { font-size: ${gothic(20)} !important; }
-${KEEPS} p { flex: 0 1 auto; line-height: 1.15; text-shadow: 0 0 6px var(--game-night), 0 1px 2px var(--game-night); }
+/* The quiet one: a plate's thin outline and letters as dim as TITLE's. */
+${KEEPS} button { ${OUTLINE}; box-shadow: inset 0 0 0 1px var(--game-bone-dim); color: var(--game-bone-dim); flex: none; min-height: 0; height: 32px; margin: 0; padding: 0 12px; font-size: ${gothic(26)}; line-height: 1.2; white-space: nowrap; }
+@media (hover: hover) { ${KEEPS} button:hover { color: var(--game-bone); box-shadow: inset 0 0 0 1px var(--game-bone); } }
+[data-form="phone"] ${KEEPS} button { padding: 0 6px; font-size: ${gothic(17)}; }
+/* At the page's top it ends over the title; a finger has more of it. */
+${KEEPS}[data-on="top"] button { position: relative; }
+[data-form="phone"] ${KEEPS}[data-on="top"] button { height: 28px; }
+[data-form="phone"] ${KEEPS}[data-on="top"] button::before { content: ""; position: absolute; inset: -5px -8px -11px; }
+${KEEPS}[data-on="kerb"] { position: relative; flex: none; height: 74px; }
+${KEEPS}:empty { display: none; }
+[data-form="phone"] ${KEEPS}[data-on="kerb"] { height: 44px; }
+${KEEPS}[data-on="kerb"] button { height: 100%; min-width: 100px; white-space: pre-line; }
+[data-form="phone"] ${KEEPS}[data-on="kerb"] button { min-width: 75px; }
+${KEEPS} [data-region="keep-refused"] { flex-direction: row !important; height: 100%; }
+/* What it says of a browser with no room lies over the kerb, or beside the button at the page's top. */
+${KEEPS} p { width: max-content; max-width: 24em !important; line-height: 1.2; padding: 6px 10px; background: var(--ink); color: var(--game-bone); }
+${KEEPS}[data-on="kerb"] p { position: absolute; right: 0; bottom: calc(100% + 14px); text-align: right; }
 `;
 
 /** The way on between fights (way-on.tsx), which is the whole of the tail, and what else can be pressed there, on strips of paper over it. */

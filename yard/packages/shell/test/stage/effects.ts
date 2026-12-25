@@ -34,9 +34,9 @@ export function overPage(o: { readonly level?: MotionLevel } & Omit<EffectsOptio
     },
     /** The numbers that stand. */
     numbers: () => fx.active().flatMap((it) => (it.kind === "pop" ? [it] : [])),
-    /** The middle of the card on its way, across; null while none is seen. */
-    card(): number | null {
-      const it = fx.active().find((x) => x.kind === "card");
+    /** The middle of the card on its way (`uid`: of that one), across; null while none is seen. */
+    card(uid?: number): number | null {
+      const it = fx.active().find((x) => x.kind === "card" && (uid === undefined || x.uid === uid));
       if (it?.kind !== "card" || it.keys === null) return null;
       const at = poseAt(it.keys, fx.timeOf(it)!);
       return at.x + at.w / 2;

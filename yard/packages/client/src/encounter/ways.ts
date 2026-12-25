@@ -208,7 +208,7 @@ export function payRect(m: EncounterModel): Rect | null {
  * lay on the slip's first words.
  */
 export function waysAt(m: EncounterModel, content: Content, plan: ScreenPlan | null, file: readonly Rect[]): Rect[] {
-  const { at, intent, tell } = m.enc.scene;
+  const { at, tell } = m.enc.scene, intent = roomShows(m);
   const comes = arriving(plan), figures = figuresFor(m, comes);
   const rows = comes.flatMap((a, i) => ((chips) => (chips === 0 ? [] : [arrivalSpec(m, content, a, figures[i], chips)]))(arrivalChips(m, plan!, a)));
   const specs = [...(at === null || intent === null ? [] : [roomSpec(m, at)]), ...(tell === null || comes.some((a) => a.arrival.wave === tell.wave) ? [] : [tellSpec(m, content, tell)]), ...rows];
@@ -221,9 +221,12 @@ export function waysAt(m: EncounterModel, content: Content, plan: ScreenPlan | n
 /** The box of a row where it is placed. */
 const rowRect = (s: WaySlot, u: number): Rect => ({ x: s.over - s.rowW / 2, y: s.foot - CHIP_H * u, w: s.rowW, h: CHIP_H * u });
 
+/** What the room's sign shows: its move, or on your first turn, which a room that hurts you sits out, the one after. */
+const roomShows = (m: EncounterModel): IntentView | null => m.enc.scene.intent ?? m.enc.scene.next ?? null;
+
 /** The room's own sign, at what it acts by; null where it has none, or no such place. */
 export function roomSign(m: EncounterModel): Rect | null {
-  const { at, intent } = m.enc.scene;
+  const { at } = m.enc.scene, intent = roomShows(m);
   return at === null || intent === null ? null : rowRect(placeWays(m, [roomSpec(m, at)])[0]!, m.layout.u);
 }
 

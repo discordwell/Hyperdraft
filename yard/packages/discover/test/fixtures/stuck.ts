@@ -1,7 +1,5 @@
-// A game whose boss fight cannot end (harness unit HW-b, gap 2): the scaffold with its boss's three dummies made one
-// Wall that no deck can fell and that never hits. The run itself meets it last and is cut there; the measuring player's
-// rollouts meet it in their boss probe, cut at ROLLOUT_FIGHT_TURNS unless a job raises the cut (sim LookaheadParams
-// `fightTurns`, a test hook), which plants the second game's rollout that played on for more than five hours.
+// A game whose boss cannot be felled and never hits: the scaffold with one Wall in its last fight. A player that thinks
+// fights through to their end, and has no cap on them, never ends a decision here.
 
 import type { CaseDef, EnemyDef, Game } from "@yard/core";
 import { actionId, caseId, enemyId, indexById } from "@yard/core";

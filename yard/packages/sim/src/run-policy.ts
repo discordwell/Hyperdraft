@@ -17,7 +17,7 @@ import { fileURLToPath } from "node:url";
 import type { Game, HubHeal, Observation, Sym } from "@yard/core";
 import { facesTaken, relicsOffered } from "@yard/core";
 import TABLE from "../policy/run-policy.json" with { type: "json" };
-import type { Features, PlayRates, PolicyTable, RunPolicy, RunWeights } from "./policy.ts";
+import type { PlayRates, PolicyTable, RunPolicy, RunWeights } from "./policy.ts";
 import { STOP_ACT, cardFeatures, deckOf, deckShares, dot, healActFeatures, optionFeatures, ratesIn, workFeatures } from "./policy.ts";
 import { mixString } from "./model.ts";
 import { deckPolicy, usesDeckEngine } from "./deck-policy.ts";
@@ -113,7 +113,7 @@ export type RunVariant = {
 };
 
 /** The line arm that keeps the deck's lines even: the line furthest under the deck's mean first. */
-export const EVEN_LINE = "even";
+const EVEN_LINE = "even";
 
 export const NO_VARIANT: RunVariant = { archetype: null, omit: new Set(), prefer: new Set() };
 
@@ -185,7 +185,7 @@ function itemOf(obs: Observation, a: Observation["legal"][number]["action"]): { 
 }
 
 /** The weight of having `held` in the deck when `card` is offered: a card's worth in the deck it joins, past its own. */
-export const withKey = (held: string, card: string): string => `with.${held}.${card}`;
+const withKey = (held: string, card: string): string => `with.${held}.${card}`;
 
 /**
  * What the deck adds to the worth of the cards a take brings (2026-12-22; LN467, brief 5.81: a card is worth what it is
@@ -318,7 +318,7 @@ export function linesOf(game: Game): ReadonlyMap<string, Sym> {
 }
 
 /** A card's share of each line: its own line whole; a bridge, each line whose home symbol it shows, in equal shares; any other card none. */
-export function lineShares(game: Game, card: string): Readonly<Record<string, number>> {
+function lineShares(game: Game, card: string): Readonly<Record<string, number>> {
   const d = game.content.cards[card as keyof typeof game.content.cards];
   if (d === undefined || d.type === "junk") return {};
   const lines = linesOf(game);
@@ -335,7 +335,7 @@ export function lineShares(game: Game, card: string): Readonly<Record<string, nu
  * card or a drink; -1000 makes the arm mono). For EVEN_LINE: `even` for each card the card's lines are under the
  * deck's mean line (a bridge by its shares), so the line furthest under goes first.
  */
-export function lineBonus(game: Game, card: string, line: string, deck: readonly { readonly card: string }[], w: RunWeights): number {
+function lineBonus(game: Game, card: string, line: string, deck: readonly { readonly card: string }[], w: RunWeights): number {
   const shares = lineShares(game, card);
   if (Object.keys(shares).length === 0) return line === EVEN_LINE ? 0 : (w["neutral"] ?? 0);
   if (line !== EVEN_LINE) {
@@ -359,11 +359,6 @@ function archetypeBonus(game: Game, card: string, archetype: Sym, w: RunWeights)
   if (def === undefined || def.type === "junk") return 0;
   const home = def.symbols.filter((s) => s === archetype).length;
   return home > 0 ? (w["home"] ?? 0) * home : (w["off"] ?? 0);
-}
-
-/** The features of every legal action, for the fit and the tests. */
-export function runFeatures(game: Game, obs: Observation, p: RunPolicy = runPolicyFor(game)): { key: string; x: Features }[] {
-  return optionFeatures(game, obs, p).map(({ legal, x }) => ({ key: legal.key, x }));
 }
 
 const isRelic = (s: Scored) => s.legal.action.t === "takeRelic" || s.legal.action.t === "buyRelic";

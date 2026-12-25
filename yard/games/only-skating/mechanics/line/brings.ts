@@ -52,13 +52,13 @@ export function bringsNow(es: EncSim, s: LineState, uid: CardUid): Brings {
   if (inst === undefined || face === null || def === null || def.type === "junk" || def.type === "habit") return NOTHING_MORE;
   // The card that waited in her hand goes off once more for each turn it did (`company.ts` `waited`), and all else that does it again adds to that.
   const waits = s.company.waits?.uid === (uid as number) ? s.company.waits.turns : 0, d = cardLineOf(es.game, def);
-  if (d === null) return { ...NOTHING_MORE, goes: 1 + waits, again: oftenSaid(1 + waits, waits, false, lasts(es, uid)), now: triedNow(es, s, uid, 1 + waits, 0).now };
+  if (d === null) return { ...NOTHING_MORE, goes: 1 + waits, waits, again: oftenSaid(1 + waits, waits, false, lasts(es, uid)), now: triedNow(es, s, uid, 1 + waits, 0).now };
   const print = printOf(es, s, d, inst.tier), put = wornBar(print, shareNext(es, s, uid)), isTrick = barSize(put) > 0;
   const { twin, pony } = barSize(print) > 0 ? againNow(es, s, playCost(es, uid, face)) : { twin: 0, pony: 0 };
   const goes = 1 + waits + twin + pony + (isTrick ? firstAgain(es, s) : 0);
   const net = spotNet(es, s), costs = isTrick ? goes * netTakes(net, put) : 0;
   const { now, over, hushed, says } = triedNow(es, s, uid, goes, costs);
-  const again = { goes, again: oftenSaid(goes, waits, twin > 0, lasts(es, uid)), now, ...(costs > 0 ? { netted: { kind: net!.over!, costs } } : {}) };
+  const again = { goes, waits, again: oftenSaid(goes, waits, twin > 0, lasts(es, uid)), now, ...(costs > 0 ? { netted: { kind: net!.over!, costs } } : {}) };
   if (!isTrick) return { ...NOTHING_MORE, ...again, ...(barSize(print) > 0 ? { bare: true } : {}) };
   const { nose, cracked } = partsBring(es, s, uid), each = over.reduce((a, n) => a + n, 0) / Math.max(1, over.length);
   // Whoever hushes one trick of the turn hushes that one of them, and on a heckled turn each after the first is a trick like the last.

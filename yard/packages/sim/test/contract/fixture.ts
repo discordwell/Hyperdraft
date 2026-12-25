@@ -65,7 +65,7 @@ export function growStack(es: EncSim, payload: string): string[] {
   return out;
 }
 
-/** The fixture's growth before it grew in every order: a stone put on top only (grow-order.test.ts's one-order module). */
+/** The fixture's growth before it grew in every order: a stone put on top only (contract.test.ts's one-order module). */
 export function growStackUpward(es: EncSim, payload: string): string[] {
   const stack = stackOf(payload) ?? [];
   if (stack.length === 0 || stack.length >= WIDTH) return [];
@@ -210,7 +210,7 @@ export const cairn: Mechanic = {
     },
     // A stack grows by a stone put in every place, under, between and on the stones in it (X4-contract.md, "Growth in
     // every order"): a guard is worth little alone and pays by lifting the strike stacked on it, so a stack grown only
-    // upward lost the guard to the beam before the strike came (grow-order.test.ts).
+    // upward lost the guard to the beam before the strike came (contract.test.ts).
     search: { seeds: (es) => ["", ...stackable(es).map(String)], grow: (es, payload) => growStack(es, payload) },
   },
   beforeBlock: (es, s, hit) => {

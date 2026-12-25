@@ -250,10 +250,7 @@ export function describePattern(game: Game, pattern: PatternDef, actor: "enemy" 
   const changed = changes(game, pattern, actor, part, told, called);
   sentences.push(...changed.sentences, ...shared.map((s) => [s.says]));
   claims.push(...changed.claims);
-  // Hard's own sizes of a move (core `ActionDef.hardEffect`), said once after the pattern, whose order they share.
-  // Regression (2026-12-22): a page gave Regular's hits alone, so a player on Hard read a number no foe hit for.
-  const hard = sizes.flatMap((all) => hardMove(game, besidesShared(all), actor) ?? []);
-  if (hard.length > 0) sentences.push(["On Hard: ", ...hard.flatMap((p, i): Part[] => (i === 0 ? [p] : ["; ", p])), "."]);
+  sentences.push(...hardSaid(game, sizes.map(besidesShared), actor));
   return { sentences, claims, swapsBack: changed.swapsBack, setByFight: changed.setByFight };
 }
 
@@ -558,6 +555,16 @@ export function hardMove(game: Game, def: ActionDef | readonly ActionDef[], acto
   const sizes = "id" in def ? [def] : def;
   const intent = moveText(game, sizes, actor, true);
   return intent === moveText(game, sizes, actor) ? null : { intent, name: sizes[0]!.name };
+}
+
+/**
+ * Hard's own sizes of the moves of a pattern (core `ActionDef.hardEffect`), said once after it, for its order is Hard's too.
+ * Regression (2026-12-22): a page gave Regular's hits alone, so a player on Hard read a number no foe hit for; the pages of
+ * the rooms that hit went on doing so until 2026-12-25 (cases.ts `describeScene`).
+ */
+export function hardSaid(game: Game, moves: readonly (ActionDef | readonly ActionDef[])[], actor: "enemy" | "scene"): readonly Sentence[] {
+  const hard = moves.flatMap((m) => hardMove(game, m, actor) ?? []);
+  return hard.length === 0 ? [] : [["On Hard: ", ...hard.flatMap((p, i): Part[] => (i === 0 ? [p] : ["; ", p])), "."]];
 }
 
 /** The lines a game adds to a foe's page (own.ts `OwnPart`), all this file asks of them: a game's client reads it too. */

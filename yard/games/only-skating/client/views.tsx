@@ -114,10 +114,10 @@ const slipW = (box: Props["box"]): number => Math.min(GODS_SLIP.desk.w, (box.siz
  * offered, so that a rest could not be taken and the press on the tail turned their gift down instead.
  */
 export function WalkTail(props: { readonly offer: Parameters<typeof offerParts>[0] }) {
-  const { walk } = offerParts(props.offer), covered = usePageCovered(), door = lastDoor(useSnap().model as Props["model"]);
+  const { walk, took } = offerParts(props.offer), covered = usePageCovered(), model = useSnap().model as Props["model"], door = lastDoor(model), stays = model.legal.some((l) => l.action.t === "offDuty");
   if (walk === null || covered) return null;
   // Where the way into the last fight is open that is the page's way on, and this a strip over it.
-  return door === null ? <Tail><WalkOn k={walk} /></Tail> : <OverTail><WalkOn k={walk} strip /></OverTail>;
+  return door === null ? <Tail><WalkOn k={walk} took={took} stays={stays} /></Tail> : <OverTail><WalkOn k={walk} strip took={took} /></OverTail>;
 }
 
 /** Every legal action a page draws no other control for, each with its plain word, on the tail over the kerb's right end: a page's way on. */

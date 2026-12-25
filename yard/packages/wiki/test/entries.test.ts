@@ -107,8 +107,8 @@ it("finds nothing wrong with a whole file, and says each fault of another", () =
 });
 
 it("says what a game's own lines name that is not there: a fight, a sign, a picture, an old name still written out", () => {
-  expect(straysOf({ own: { toldIn: { beach: "well", no_such: "well" }, signLooks: { hit: "a fist" }, once: { "c:high_wall": "Hedge" } } }, tiny)).toEqual(expect.arrayContaining([expect.stringContaining("the fight no_such"), expect.stringContaining("the sign hit"), expect.stringContaining("c:high_wall")]));
-  expect(straysOf({ own: { drawn: ["section/cards"] }, draws: (p) => !p.startsWith("section/") }, { ...tiny, sections: { cards: { pic: "section/cards" }, foes: { pic: "section/foes" } } })).toEqual([expect.stringMatching(/section\/foes$/)]);
+  expect(straysOf({ game: probe1, own: { toldIn: { beach: "well", no_such: "well" }, signLooks: { hit: "a fist" }, once: { "c:high_wall": "Hedge" } } }, tiny)).toEqual(expect.arrayContaining([expect.stringContaining("the fight no_such"), expect.stringContaining("the sign hit"), expect.stringContaining("c:high_wall")]));
+  expect(straysOf({ game: probe1, own: { drawn: ["section/cards"] }, draws: (p) => !p.startsWith("section/") }, { ...tiny, sections: { cards: { pic: "section/cards" }, foes: { pic: "section/foes" } } })).toEqual([expect.stringMatching(/section\/foes$/)]);
   const now: Entries = { ...tiny, cards: tiny.cards.map((c) => ({ ...c, looks: "Fence" })), relics: [{ id: "lamp", name: "Lamp", text: "Keep a Fence up. [[c:low_wall|Low Walls]] beat Fences." }] };
   expect(stillSaid({ once: { "c:low_wall": "Fence" } }, now)).toEqual(["relics lamp.text still says Fence, which is now called Low Wall"]);
 });

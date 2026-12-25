@@ -25,7 +25,7 @@ import type { CensusArm, CensusRun } from "./census.ts";
 import type { Pool } from "./pool.ts";
 
 /** The three arms' ids. */
-export const CAUSE_ARMS = { base: "cause:base", wider: "cause:wider", drafts: "cause:drafts" } as const;
+const CAUSE_ARMS = { base: "cause:base", wider: "cause:wider", drafts: "cause:drafts" } as const;
 
 const armOf = (id: string): CensusArm => ({ id, player: "cause", added: [], draft: "own" });
 
@@ -72,7 +72,6 @@ export type CauseInput = {
   readonly per: number;
   readonly budget: MeasureBudget | null;
   readonly onPass?: (m: CauseMeasured) => void;
-  readonly writeEvery?: number;
   readonly log: (line: string) => void;
 };
 
@@ -98,7 +97,7 @@ const rowsOf = (runs: readonly CensusRun[]): { readonly seed: number; readonly r
     return { seed: c.seed, result: c.stalled ? "stalled" : c.result, encounters: c.encounters, ...(c.watch === undefined ? {} : { watch: c.watch }), growth: { taken: c.taken, skipped: c.skipped } };
   });
 
-/** A headline of two arms' runs, paired by seed (the sim's runsHeadline, on the runs each holds). */
+/** A headline of two arms' runs, paired by seed, on the runs both hold. */
 function headlineOf(name: RunsHeadline, base: readonly CensusRun[], wider: readonly CensusRun[]): HeadlineRead {
   const b = new Map(base.map((r) => [r.seed, r as CauseRun]));
   const w = new Map(wider.map((r) => [r.seed, r as CauseRun]));
@@ -161,7 +160,6 @@ export async function measureCause(x: CauseInput): Promise<CauseMeasured> {
       runsPlayed = arms.reduce((n, a) => n + a.runs.length, 0);
       x.onPass?.(judged(arms, read));
     },
-    ...(x.writeEvery === undefined ? {} : { writeEvery: x.writeEvery }),
     log: x.log,
   };
   const { arms, read } = await sampleArms(input);

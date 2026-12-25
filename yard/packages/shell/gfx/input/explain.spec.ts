@@ -74,7 +74,7 @@ test("a right click on an offered card shows what it becomes, and a click still 
 // Regression (2026-12-20): during the foes' turn the right click that held an explanation skipped the turn, and swallowed the
 // next click, so the first click in that explanation did nothing.
 test("during the foes' turn a right click reads and skips nothing, and the next click counts", async ({ page }) => {
-  await opened(page, "hooks=1&motion=light&frozen=1");
+  await opened(page, "hooks=1&motion=light&frozen=1&nowebgl=1");
   await page.evaluate(() => (window as unknown as Win).__yard.setSpeed("normal"));
   // The hero's own: a foe's words and plate may go as its turn comes.
   const at = await fightWhere(page, () => {

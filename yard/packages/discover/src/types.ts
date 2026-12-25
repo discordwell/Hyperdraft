@@ -1,7 +1,7 @@
 // @yard/discover: a player that learns a game nobody explained to it (audit-players, methods A to G; BRIEF 5.11:
 // "self-evals have to get to make a good game. You have to get good at playing the game."). It knows the engine's
 // schema (a deck, a face, an operation, a fight, a legal action) and no content: every card, relic, enemy and status
-// it names in a report is read from the game it was handed. test/no-ids.test.ts holds that.
+// it names in a report is read from the game it was handed.
 
 import type { Difficulty } from "@yard/core";
 import type { BotSpec, GameRef } from "@yard/sim";

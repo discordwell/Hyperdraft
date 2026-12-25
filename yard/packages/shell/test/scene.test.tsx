@@ -26,5 +26,7 @@ it.each([["a scene, on the desk", 1440, 900], ["a scene, on a phone", 750, 340],
   const button = page.pressable().find((k: Knot) => /continue/.test(k.getAttribute("data-control") ?? ""))!;
   const words = (document as unknown as { readonly body: Knot }).body.all().find((k) => k.hasAttribute("data-scene-lines"))!;
   expect(words.contains(button)).toBe(false);
+  // Centred by its margins: by the column, a text longer than its window stood out of it at the top, where nobody can scroll to.
+  if (what.endsWith("phone")) expect([words.style["margin"], words.parentNode!.style["justifyContent"], words.parentNode!.style["overflowY"]]).toEqual(["auto 0", undefined, "auto"]);
   for (let k: Knot | null = button; k !== null; k = k.parentNode) expect([k.style["animation"] ?? "", k.style["overflowY"] ?? ""], k.nodeName).toEqual(["", ""]);
 });
