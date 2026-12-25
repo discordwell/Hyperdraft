@@ -30,6 +30,8 @@ function Whole({ when }: { readonly when: string }) {
 }
 
 export function Forecast(props: { readonly figure: FigureId; readonly now: Intent | null; readonly then: readonly Later[]; readonly whole: string | null; readonly u: number; readonly style: CSSProperties }) {
+  // One that does nothing in any of these turns has nothing over it: a drawer of the cupboard that another drawer acts for.
+  if ((props.now === null || (props.now.chips.length === 0 && !props.now.unread)) && props.then.every((t) => t.intent === null || t.intent.chips.length === 0)) return null;
   return (
     <div data-region="forecast" className="row" style={{ position: "absolute", transform: "translate(-50%, -100%)", zIndex: "var(--z-live)", flexWrap: "nowrap", alignItems: "flex-end", gap: 4, ...props.style }}>
       <IntentRow figure={props.figure} intent={props.now} u={props.u} style={{ flex: "none" }} />

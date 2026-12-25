@@ -13,13 +13,12 @@ import { game } from "../content/index.ts";
 import { art } from "./art.tsx";
 import type { Count } from "./engine.tsx";
 import { glyphs, wordGlyph } from "./glyphs.tsx";
+import type { Body, Placed } from "./stand.ts";
+import { standing } from "./stand.ts";
 import { glyphOf, spokenText, terms } from "./pack.tsx";
 
 export const HERO: FigureId = "player";
 export const enemyId = (uid: number): FigureId => `e${uid}`;
-
-/** The figures' feet, height and the plates' places, in the design box. */
-export type Placed = { readonly id: FigureId; readonly feet: Point; readonly height: number; readonly plate: Rect; readonly intent: Point };
 
 export type Layout = {
   readonly bar: Rect;
@@ -51,9 +50,6 @@ const MARKS: readonly MarkRule[] = [
 ];
 
 const PLATE_W = 216;
-/** Between two enemies' plates, and between the last and the box's edge. */
-const GAP = 12;
-const EDGE = 16;
 
 /** The run bar's height on a page with no dress. */
 export const BAR_H = 36;
@@ -61,38 +57,23 @@ export const BAR_H = 36;
 /** How high the row of the limit is, at the top of the room: over the hand the card one looks at stood on the very lights it would put out. */
 export const LIMIT_H = 54;
 
-/** How high each stands, against a foe of the common size: a picture drawn small stays small, and its signs come down to it. */
-const TALL: Readonly<Record<string, number>> = { cron: 1.16, leak: 0.62, zombie: 0.72, legacy: 1.2, daemon: 0.6, watchdog: 0.72, heisenbug: 0.72, cookie: 0.95, firewall: 1.12, captcha: 1.1, spam: 1.05 };
-export const tallOf = (enemy: string): number => TALL[enemy] ?? 1;
-
 /**
  * The fight's layout for a box and the enemies standing now, left to right. The room is the whole page under the bar, and goes on under the hand.
- * The limit hangs at the top; from the floor line down: the plates and the hand. `framed`: the window and the bar's height of a game with a frame (dress.tsx).
+ * The limit hangs at the top; from the floor line down: the plates and the hand. `framed`: the window and the bar's height of a game with a frame
+ * (dress.tsx).
  */
-export function layoutOf(box: DesignBox, enemies: readonly number[], framed: { readonly window: Rect; readonly bar: number } | null = null): Layout {
+export function layoutOf(box: DesignBox, enemies: readonly Body[], framed: { readonly window: Rect; readonly bar: number } | null = null): Layout {
   const { w: W, h: H } = box.size;
   const bar: Rect = { x: 0, y: 0, w: W, h: framed?.bar ?? BAR_H };
   const win: Rect = framed?.window ?? { x: 0, y: bar.h, w: W, h: H - bar.h };
   const { w } = win;
   const hand: Rect = { x: win.x + HAND_X, y: win.y + win.h - HAND_LAY.h - 12, w: w - HAND_X - END_COLUMN, h: HAND_LAY.h };
   const bandTop = hand.y - 8;
-  const plateY = bandTop - 78;
-  const floor = plateY - 8;
-  const room = floor - win.y - LIMIT_H - 76;
-  const place = (id: FigureId, x: number, height: number, plateW: number): Placed => ({
-    id,
-    feet: { x, y: floor },
-    height,
-    plate: { x: Math.round(x - plateW / 2), y: plateY, w: Math.round(plateW), h: 74 },
-    intent: { x, y: floor - height - 12 },
-  });
-  // The enemies share the stage's right part, side by side: their plates narrow to fit, whole inside the box. Few leave the desk behind them in sight.
-  const n = Math.max(1, enemies.length);
-  const from = win.x + w * (n > 3 ? 0.36 : 0.4);
-  const to = win.x + w - (n > 3 ? EDGE : 0.13 * w);
-  const plateW = Math.min(PLATE_W, (to - from - GAP * (n - 1)) / n);
-  const step = Math.min((to - from - plateW) / Math.max(1, n - 1), plateW + 60);
-  const first = (from + to) / 2 - (step * (n - 1)) / 2;
+  const plateY = bandTop - 74, plateH = 70;
+  const floor = plateY - 24;
+  const room = floor - win.y - LIMIT_H - 66;
+  const heroX = win.x + Math.max(330, w * 0.235), heroH = Math.min(340, room);
+  const hero: Placed = { id: HERO, art: "hero", feet: { x: heroX, y: floor }, height: heroH, width: heroH * 0.64, left: heroX - heroH * 0.32, plate: { x: Math.round(heroX - PLATE_W / 2), y: plateY, w: PLATE_W, h: plateH }, intent: { x: heroX, y: floor - heroH - 12 } };
   return {
     bar,
     window: win,
@@ -100,7 +81,8 @@ export function layoutOf(box: DesignBox, enemies: readonly number[], framed: { r
     bandTop,
     hand,
     ground: { x: win.x, y: win.y, w, h: bandTop - win.y },
-    figures: [place(HERO, win.x + Math.max(330, w * 0.235), Math.min(340, room), PLATE_W), ...enemies.map((uid, i) => place(enemyId(uid), first + i * step, Math.min(310, room * 0.92), plateW))],
+    // Whoever is alone leaves the desk behind him in sight (theatre.tsx).
+    figures: [hero, ...standing(enemies, { from: heroX + 150, to: win.x + w - (enemies.length > 2 ? 16 : 0.14 * w), floor, room, ceiling: win.y + LIMIT_H + 66, plateY, plateH })],
   };
 }
 
