@@ -8,7 +8,7 @@
 import { HEAVES, TOR_GATHERS, TOR_HAILS, TOR_RAMS, TOR_SLAMS, TOR_SNAPS } from "../foe-looks.ts";
 import type { BossSeen } from "../plan.ts";
 import { INK as I } from "../skin.tsx";
-import { Boss, both, burst, clamp, corner, fall, flights, out, part, put, sprite, turned, type Body, type Doing, type Stands, type Thrown } from "./boss.ts";
+import { Boss, both, brokenAt, burst, clamp, corner, fall, flights, out, part, put, sprite, turned, type Body, type Doing, type Stands, type Thrown } from "./boss.ts";
 import { plain, standIn, tallOf } from "./cast.ts";
 import { STILL, type Blow } from "./foes.ts";
 import { solid } from "./paint.ts";
@@ -19,8 +19,6 @@ import { Model, Raster, cached } from "./voxels.ts";
 /** How many boulders it has on it at so much Rise, and how many plates before it at so much Guard. */
 const bouldersAt = (rise: number) => Math.min(4, Math.ceil(rise/2));
 const platesAt = (guard: number) => Math.min(3, Math.ceil(guard/4));
-/** How far it is broken with so much of its health left (0 to 1): at two thirds of it, and at one (2026-12-23). */
-export const brokenAt = (share: number) => share <= 1/3 ? 2 : share <= 2/3 ? 1 : 0;
 /** A boulder rolls to it and up so long (ms), a plate comes up out of the ground, each a moment after the one before; one that is struck off is gone in so long. */
 const ROLLS = 460, COMES = 220, NEXT = 80, BREAKS = 400;
 /** How long (ms) the ground jumps under a blow, a block of the course is up and down again, and a furrow lies open. */

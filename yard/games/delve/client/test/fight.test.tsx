@@ -37,7 +37,7 @@ import { COURSE_SPAN, HAND_NAMED, HAND_WIDEST, HIT_REACH, handFull, LINE_GAP, LI
 import { engine } from "../engine.tsx";
 import type { Refusal } from "../fight.tsx";
 import type { LineSign } from "../fight.tsx";
-import { AWAY_LINE, LINE_LEAST, READ_SCALE, afterLine, foeLineHeld, nextLine, awayWords, dropper, figureBox, foeLineItems, lineRoom, openingBox, openingRoom, openingShares, openingSky, refuser, waitingWords, watchAway } from "../fight.tsx";
+import { AWAY_LINE, LINE_LEAST, READ_SCALE, afterLine, foeLineHeld, nextLine, awayWords, dropper, figureBox, foeLineItems, lineRoom, openingBox, openingRoom, openingShares, openingSky, refusalBox, REFUSAL_H, refuser, waitingWords, watchAway } from "../fight.tsx";
 import type { DragState } from "../../../../packages/shell/src/ui/drag.ts";
 import { DragStore } from "../../../../packages/shell/src/ui/drag.ts";
 import { tips } from "../../../../packages/shell/src/ui/Tip.tsx";
@@ -1216,6 +1216,18 @@ describe("a drop and a key", () => {
     let shown: Refusal | null = null;
     refuser((f) => (shown = f(shown)))(AWAY_LINE, 0, { x: 640, y: 240 });
     expect(shown).toEqual({ why: AWAY_LINE, at: 0, n: 1, point: { x: 640, y: 240 } });
+  });
+
+  // Regression (2026-12-24): One Last Job pressed while only a Cairn of this turn lay there said "Cairn does not stand yet."
+  // over the cards beside it, which could be laid.
+  it("says why no block takes a card over the row and never over the hand, pressed anywhere on it", () => {
+    for (const { name, box } of [...boxes, boxAt([1728, 934])]) {
+      const l = fightLayout(box, [1, 2], 0, 4), why = "Cairn does not stand yet.", top = (y: number) => refusalBox(l, { why, at: 0, n: 1, point: { x: 640, y } }).top;
+      for (let y = 0; y <= box.size.h; y += 7) expect(top(y) + REFUSAL_H, `${name}, pressed at ${y}`).toBeLessThanOrEqual(l.hand.y);
+      expect(top(l.hand.y + 20)).toBe(refusalBox(l, { why, at: 0, n: 1 }).top);
+      // Let go over the stage, it is said there.
+      expect(top(240)).toBe(240 - 44);
+    }
   });
 
   // Regression (2026-12-24): they stayed their whole time, and on a phone they lie over the hand the next card is picked from.
