@@ -310,8 +310,8 @@ function quickTurn(game: Game, s: Encounter, deals: Deals, n: number): readonly 
   return keysOf(game, sample, guessOf(game, s, deals, n + 1), planActions(searchTurn(game, sample, QUICK, counter).plans[0]!));
 }
 
-/** The turn's search as a player has it, but for the plays that show something new: those a look ahead tries on deals of its own. */
-const WHOLE: T2Params = { ...T2_DEFAULTS, chanceSamples: 0, habitSamples: 0 };
+/** The turn's search as a player has it, but for the plays that show something new: those a look ahead tries on deals of its own. Whoever asks wants to be told of a win. */
+const WHOLE: T2Params = { ...T2_DEFAULTS, chanceSamples: 0, habitSamples: 0, finish: 0.6 };
 
 function wholeTurns(game: Game, s: Encounter, deals: Deals, n: number, few: number): readonly (readonly Key[])[] {
   const sample = guessOf(game, s, deals, n), other = guessOf(game, s, deals, n + 1);
