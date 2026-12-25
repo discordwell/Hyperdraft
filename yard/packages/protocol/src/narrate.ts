@@ -14,6 +14,8 @@ const capital = (x: string): string => x.charAt(0).toUpperCase() + x.slice(1);
 
 type Names = {
   card(uid: CardUid): string;
+  /** A card whose doing takes health: one played long ago may lie unseen in the draw pile again, and is known by what it does. */
+  source(uid: CardUid): string;
   unit(u: UnitRef): string;
   enemy(uid: number): string;
   /** The verb after a name: "Rattails" is several and "hit" (content `EnemyDef.several`), every other name "hits". */
@@ -68,6 +70,26 @@ function standingOf(before: Observation, after: Observation): readonly { readonl
   const out = new Map<number, { readonly uid: number; readonly name: string; readonly cast: string | null }>();
   for (const obs of [before, after]) if (obs.screen.view === "encounter") for (const e of [...obs.screen.enemies, ...(obs.screen.caged ?? []), ...(obs.screen.down ?? [])]) if (!out.has(e.uid)) out.set(e.uid, e);
   return [...out.values()];
+}
+
+/** A module's sentence with each foe that it numbers among its twins (the names of its own view) by the name the lists give it. */
+function listedAs(before: Observation, after: Observation, foe: (uid: number) => string): (told: string) => string {
+  const names = new Map<string, string>(), twice = new Set<string>();
+  for (const obs of [before, after]) {
+    if (obs.screen.view !== "encounter") continue;
+    for (const view of Object.values(obs.screen.mech ?? {})) for (const list of Object.values((view ?? {}) as object)) {
+      if (!Array.isArray(list)) continue;
+      for (const x of list as readonly { readonly uid?: unknown; readonly name?: unknown }[]) {
+        if (typeof x?.uid !== "number" || typeof x.name !== "string" || !/ \d+$/.test(x.name)) continue;
+        if ((names.get(x.name) ?? foe(x.uid)) !== foe(x.uid)) twice.add(x.name);
+        names.set(x.name, foe(x.uid));
+      }
+    }
+  }
+  const others = [...names].filter(([own, listed]) => own !== listed && !twice.has(own)).map(([own]) => own.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"));
+  if (others.length === 0) return (told) => told;
+  const any = new RegExp(`(?:${others.join("|")})(?!\\d)`, "g");
+  return (told) => told.replace(any, (own) => names.get(own)!);
 }
 
 /** The words the step is told in: the later screen's, else the earlier's. */
@@ -148,6 +170,7 @@ function namesOf(before: Observation, after: Observation, events: readonly GameE
   const enemy = (uid: number) => enemies.get(uid) ?? called?.(uid) ?? (twins ? "an enemy" : `enemy ${uid}`);
   return {
     card: (uid) => cards.get(uid) ?? `card #${uid}`,
+    source: (uid) => cards.get(uid) ?? `card #${uid}`,
     enemy,
     does: (who, one, many) => (several.has(who) ? many : one),
     arrival: (uid, def, own) => {
@@ -414,7 +437,7 @@ function lossLine(e: Extract<GameEvent, { e: "hp" }>, n: Names, overTime: string
   if (e.most !== undefined) return `${n.unit(e.unit)} ${lose} ${e.most} max ${health}.`;
   // One that takes its own (a Risen Stone splits) loses it to nobody.
   if (e.by?.src === "enemy" && e.unit.unit === "enemy" && e.by.enemy === e.unit.uid) return `${n.unit(e.unit)} ${lose} ${-e.delta} ${health}.`;
-  const by = e.by === undefined ? null : e.by.src === "card" || e.by.src === "habit" ? n.card(e.by.card) : e.by.src === "relic" ? n.relic(e.by.relic) : e.by.src === "enemy" ? n.enemy(e.by.enemy) : null;
+  const by = e.by === undefined ? null : e.by.src === "card" || e.by.src === "habit" ? n.source(e.by.card) : e.by.src === "relic" ? n.relic(e.by.relic) : e.by.src === "enemy" ? n.enemy(e.by.enemy) : null;
   if (by !== null) return `${n.unit(e.unit)} ${lose} ${-e.delta} ${health} to ${by}.`;
   return overTime === "" ? `${n.unit(e.unit)} ${lose} ${-e.delta} ${health}.` : `${n.unit(e.unit)} ${lose} ${-e.delta} to ${overTime}.`;
 }
@@ -452,6 +475,12 @@ export type NarrateOpts = {
    */
   readonly unseen?: ReadonlySet<number>;
   /**
+   * A foe in a module's own sentence has the number that the text game's list and its commands give it. Regression (a test
+   * player of Everybody Back In, 2026-12-25): a card aimed at Site Security 3 was told as one on Site Security 2, since the
+   * cage counts those of a name from 1. A page numbers its figures as the module does.
+   */
+  readonly asListed?: boolean;
+  /**
    * The game's content, for the name of whoever a step's events carry by id alone and neither of its screens shows: a
    * sleeper woken and gone in one step, a foe who says something as his room opens. Regression (a player's log,
    * 2026-12-23): "Ashworth_at_the_top: Keep your voice down..." and "Out of the picture: nell."
@@ -474,7 +503,11 @@ export function narrate(events: readonly EventBlock[], before: Observation, afte
   const named = namesOf(before, after, flat.map((x) => x.e), opts);
   const paysGold = [before, after].some((o) => o.screen.view === "encounter" && o.screen.paysGold === true);
   const nameless = new Set(opts.unseen ?? []);
-  const n: Names = opts.unseen === undefined ? named : { ...named, card: (uid) => (nameless.has(uid) ? "an unseen card" : named.card(uid)) };
+  // Regression (a test player of Delve!, 2026-12-25): his own Rock Drill, at work since the turn before and shuffled back,
+  // took health as "an unseen card". Only one drawn in this step is unseen as the doer of anything.
+  const cameUp = new Set(opts.unseen === undefined ? [] : flat.flatMap((x) => (x.e.e === "cardMoved" && (x.e.from === "unseen" || x.e.from === "window") ? [x.e.card as number] : [])));
+  const unseen = (uid: CardUid): string => (nameless.has(uid) ? "an unseen card" : named.card(uid));
+  const n: Names = opts.unseen === undefined ? named : { ...named, card: unseen, source: (uid) => (cameUp.has(uid) ? unseen(uid) : named.card(uid)) };
   /** Cards by name, and how many of them nobody has seen. */
   const cardsSaid = (uids: readonly number[], by: string): string => {
     const k = uids.filter((u) => nameless.has(u)).length;
@@ -545,6 +578,7 @@ export function narrate(events: readonly EventBlock[], before: Observation, afte
     lines[grouped.at] = `${head} ${cardsSaid(grouped.cards, ", ")}.`;
   };
   const told = toldByModule(flat.map((x) => x.e));
+  const listed = opts.asListed === true ? listedAs(before, after, n.enemy) : (x: string): string => x;
   for (const [at, { e, actor, within }] of flat.entries()) {
     if (told.has(at)) {
       if (e.e === "arrived") arrivedNow.add(e.enemy);
@@ -842,7 +876,10 @@ export function narrate(events: readonly EventBlock[], before: Observation, afte
           // One that just came in had no intent to change (tune-midcheck, 2026-12-06).
           // A move lost is said in the game's words for it (Words.hesitates, HG), and then says nothing more.
           const hesitates = w.hesitates ?? "will Hesitate";
-          if (arrivedNow.has(e.actor)) lines.push(`${n.enemy(e.actor)} ${e.hesitate ? hesitates : now === null ? "shows its intent" : `intends ${now}`}.`);
+          // Regression (a test player of Mothlight's, 2026-12-25): "Droplet 3 arrives. Droplet 3 intends Drip 10." read as a
+          // blow of this turn, and one that has just come in makes none.
+          const justIn = after.screen.view === "encounter" && after.screen.enemies.some((x) => x.uid === e.actor && x.justIn);
+          if (arrivedNow.has(e.actor)) lines.push(`${n.enemy(e.actor)} ${e.hesitate ? hesitates : now === null ? "shows its intent" : justIn ? `makes no move this turn, and intends ${now} for the next` : `intends ${now}`}.`);
           else if (e.hesitate && w.hesitates !== undefined) lines.push(`${n.enemy(e.actor)} ${hesitates}.`);
           else lines.push(`${n.enemy(e.actor)} ${e.hesitate ? hesitates : "changes its intent"}${now === null ? "" : `: now ${now}`}.`);
         }
@@ -874,7 +911,7 @@ export function narrate(events: readonly EventBlock[], before: Observation, afte
       case "mech":
         // A module's public event (core mechanic.ts emitMech), in the module's own words where it gives some (`tell`). An
         // event its module tells as "" is a quiet mark for the log's readers and says no line (last-train's `firing`, T5 r2).
-        if (e.told !== "") lines.push(e.told !== undefined && nameless.has(e.about?.card ?? -1) ? unnamed(e.told, e.about!.card!) : (e.told ?? `${e.by}: ${e.ev}${e.n === 1 ? "" : ` ${e.n}`}.`));
+        if (e.told !== "") lines.push(e.told !== undefined && nameless.has(e.about?.card ?? -1) ? unnamed(listed(e.told), e.about!.card!) : (e.told === undefined ? undefined : listed(e.told)) ?? `${e.by}: ${e.ev}${e.n === 1 ? "" : ` ${e.n}`}.`);
         break;
       case "piece":
         // Rules 190-192: a piece goes into the kit (a case's find, the carried chalk, the boss's top-up), and an elite's
