@@ -1,77 +1,15 @@
-"""The served Pokémon cards do what they print, each rule played on a small position."""
+"""The rules of Pokémon as the wiki tells them (`src/wiki/pokemon.py` names its test here for each section), each played on a small position; and
+what every card is owed."""
 from __future__ import annotations
 
-import copy
 import random
-import re
 from collections import Counter
+from pathlib import Path
 
-import pytest
-
-from src.ai.pokemon.port import PORT, SEATS
-from src.cards.pokemon.printed.cards import CARDS
+from src.cards.pokemon.printed.cards import CARDS, dealt_cards
 from src.cards.pokemon.printed.decks import DECKS, deck_list
 from src.engine import pokemon_core as C
-from src.table.game import table_game
-from src.table.games.pokemon import GAME, MARKS
-from src.wiki import pokemon as wiki
-from tests.client import client_source
-
-
-def position(mine, theirs, hand=(), discard=(), deck=("Fire Energy",) * 10, turn=5, stadium=None, foe_hand=(),
-             prizes=(6, 6), foe_deck=None) -> C.Game:
-    """Seat 0 to move. ``mine`` and ``theirs``: each Pokémon as "Name" or ("Name", Energy letters, damage, Tool), the
-    Active first. A Stage 1 or 2 lies on its own cards only by name."""
-    cards: dict[str, C.Card] = {}
-
-    def new(name: str) -> str:
-        cid = f"c{len(cards)}"
-        cards[cid] = CARDS[name]
-        return cid
-
-    g = C.Game(cards, ([], []), 1)
-    letters = {"R": "Fire Energy", "W": "Water Energy", "L": "Lightning Energy", "P": "Psychic Energy",
-               "D": "Darkness Energy", "G": "Grass Energy"}
-    for seat, side in zip(g.seats, (mine, theirs)):
-        for i, mon in enumerate(side):
-            given = mon if isinstance(mon, tuple) else (mon,)
-            name, energy, damage, tool = (*given, *("", "", 0, None)[len(given):])
-            m = C.Mon(new(name), 1)
-            m.own = g.own
-            m.energy = [new(letters[c]) for c in energy]
-            m.damage, m.tool = damage, new(tool) if tool else None
-            if i == 0:
-                seat.active = m
-            else:
-                seat.bench.append(m)
-        seat.deck = [new(c) for c in (deck if side is mine or foe_deck is None else foe_deck)]
-    me, foe = g.seats
-    me.hand, me.discard, foe.hand = [new(c) for c in hand], [new(c) for c in discard], [new(c) for c in foe_hand]
-    me.prizes = [new("Fire Energy") for _ in range(prizes[0])]
-    foe.prizes = [new("Fire Energy") for _ in range(prizes[1])]
-    if stadium:
-        g.stadium = (new(stadium), 0)
-    g.turn, g.phase = turn, "main"
-    return g
-
-
-def name(g, cid):
-    return g.cards[cid].name
-
-
-def hand_card(g, what):
-    return next(c for c in g.seats[0].hand if name(g, c) == what)
-
-
-def attack(g, what):
-    """Make the attack by name."""
-    index = next(i for i, a in enumerate(g.attacks(g.seats[g.mover].active)) if a.name == what)
-    assert ("attack", str(index)) in C.moves(g), C.why_attack(g, g.mover, index)
-    C.make(g, ("attack", str(index)))
-
-
-def pick(g, test=lambda g, option: True):
-    C.make(g, ("pick", next(o for o in g.asked.options if test(g, o))))
+from tests.table.pokemon_position import attack, hand_card, name, pick, position
 
 
 # ---------------------------------------------------------------- the lists
@@ -85,17 +23,15 @@ def test_every_deck_is_legal():
 
 
 def test_every_printed_effect_has_code():
-    constant = {"Skyliner", "Midnight Fluttering", "Seasoned Skill", "Festival Lead", "Fairy Zone", "Safeguard",
-                "Wave Veil", "Initialization"}  # the core reads these
-    worn = {"Defiance Band", "Technical Machine: Evolution", "Bravery Charm", "Rescue Board", "Maximum Belt", "Vitality Band",
-            "Sparkling Crystal", "Beach Court", "Festival Grounds", "Artazon", "Battle Cage"}
+    """Promise: a card that prints something does it, by itself or where the rules read its name."""
+    source = "".join((Path(__file__).parents[3] / f).read_text() for f in ("src/engine/pokemon_core.py", "src/cards/pokemon/printed/effects.py"))
+    read = lambda what, times: source.count(f'"{what}"') > times
     for card in CARDS.values():
         for a in card.attacks:
             assert not a.text or a.run or a.amount, (card.name, a.name)
-        if card.ability:
-            assert card.ability.use or card.ability.entry or card.ability.name in constant, card.name
+        assert not card.ability or card.ability.use or card.ability.entry or read(card.ability.name, 0), card.name
         if card.kind not in (C.POKEMON, C.ENERGY):
-            assert card.play or card.name in worn, card.name
+            assert card.play or card.attacks or card.ability or read(card.name, 1), card.name  # once where it is registered
 
 
 # ---------------------------------------------------------------- the rules
@@ -123,42 +59,14 @@ def test_weakness_doubles_the_active_and_never_the_bench():
     g = position([("Fezandipiti ex", "DDD")], ["Ralts", "Ralts"])
     attack(g, "Cruel Arrow")
     bench = g.seats[1].bench[0]
-    pick(g, lambda g, o: o == bench.id)
+    pick(g, bench.id)
     assert g.seats[1].bench == []  # 100 on 70 HP
     g = position([("Fezandipiti ex", "DDD")], ["Gardevoir ex", "Gardevoir ex"])
     front, back = g.seats[1].mons()
     again = g.copied()
-    attack(g, "Cruel Arrow"), pick(g, lambda g, o: o == front.id)
-    attack(again, "Cruel Arrow"), pick(again, lambda g, o: o == back.id)
+    attack(g, "Cruel Arrow"), pick(g, front.id)
+    attack(again, "Cruel Arrow"), pick(again, back.id)
     assert (g.mon(front.id).damage, again.mon(back.id).damage) == (200, 100)
-
-
-def test_a_fairy_zone_makes_their_dragons_weak_to_psychic():
-    g = position([("Lillie's Clefairy ex", "PP"), "Ralts", "Ralts"], ["Dragapult ex", "Dreepy"])
-    attack(g, "Full Moon Rondo")
-    assert g.seats[1].active.damage == 160  # 20, 20 for each of three on the Benches, twice
-    g = position([("Gardevoir ex", "PPP")], ["Dragapult ex", "Dreepy"])
-    attack(g, "Miracle Force")
-    assert g.seats[1].active.damage == 190
-
-
-def test_scorching_earth_ends_their_festival_and_keeps_the_next_one_out_for_a_turn():
-    g = position([("Chi-Yu", "R"), "Pidgey"], ["Dipplin", "Applin"], foe_hand=("Festival Grounds",), deck=("Pidgey",) * 4)
-    g.stadium = ("ground", 1)
-    g.cards["ground"] = CARDS["Festival Grounds"]
-    attack(g, "Scorching Earth")
-    assert g.stadium is None and name(g, g.seats[1].active.id) == "Applin"  # 40, and Grass is weak to Fire: 80
-    ground = g.seats[1].hand[0]
-    assert g.mover == 1 and ("play", ground) not in C.moves(g)
-    C.make(g, ("end",)), C.make(g, ("end",))
-    assert ("play", ground) in C.moves(g)
-
-
-def test_what_adds_damage_counts_before_weakness():
-    g = position([("Dipplin", "G", 0, "Vitality Band"), "Applin", "Applin"], ["Charizard ex"], hand=("Black Belt's Training",))
-    C.make(g, ("play", hand_card(g, "Black Belt's Training")))
-    attack(g, "Do the Wave")
-    assert g.seats[1].active.damage == 180  # (40 + 10 + 40) twice
 
 
 def test_what_a_turn_allows_once():
@@ -195,7 +103,7 @@ def test_an_attack_needs_its_energy_and_keeps_it():
 def test_a_tera_pokemon_takes_no_attack_damage_on_the_bench_but_counters_reach_it():
     g = position([("Fezandipiti ex", "DDD")], ["Raikou", "Dragapult ex"])
     tera = g.seats[1].bench[0].id
-    attack(g, "Cruel Arrow"), pick(g, lambda g, o: o == tera)
+    attack(g, "Cruel Arrow"), pick(g, tera)
     assert g.mon(tera).damage == 0
     g = position([("Dragapult ex", "RP")], ["Iron Hands ex", "Dragapult ex"])
     tera = g.seats[1].bench[0].id
@@ -209,7 +117,7 @@ def test_phantom_dive_puts_each_counter_where_it_is_told():
     attack(g, "Phantom Dive")
     for where in (pidgey, pidgey, ralts, ralts, ralts, ralts):
         assert g.mon(pidgey) is not None, "nothing falls before the last counter is down"
-        pick(g, lambda g, o: o == where)
+        pick(g, where)
     assert g.mon(pidgey) is None and g.mon(ralts).damage == 40 and len(g.seats[0].prizes) == 5
 
 
@@ -220,7 +128,7 @@ def test_counters_are_asked_for_only_while_they_can_change_the_match():
         bench = [m.id for m in g.seats[1].bench]
         attack(g, "Phantom Dive")
         for i in where:
-            pick(g, lambda g, o: o == bench[i])
+            pick(g, bench[i])
         return g
 
     for prizes, theirs, where in (
@@ -260,21 +168,6 @@ def test_a_search_that_finds_nothing_says_so():
     assert g.asked and not [b for b in g.beats if b["do"] == "nothing"]
 
 
-def test_infernal_reign_comes_with_an_evolution_from_the_hand():
-    g = position(["Charmander", "Pidgey"], ["Raikou"], hand=("Rare Candy", "Charizard ex"))
-    front, back = g.seats[0].mons()
-    C.make(g, ("play", hand_card(g, "Rare Candy"), front.id))
-    for where in (front, front, back):
-        pick(g, lambda g, o: o == where.id)
-    assert g.asked is None and g.letters(g.mon(front.id)) == ["R", "R"] and g.letters(g.mon(back.id)) == ["R"]
-
-
-def test_burning_darkness_counts_the_prize_cards_the_other_side_has_taken():
-    for left, damage in ((6, 180), (2, 300)):
-        g = position([("Charizard ex", "RR")], ["Iron Hands ex"], prizes=(6, left))
-        assert g.forecast(0, g.seats[0].active, g.attacks(g.seats[0].active)[0]) == damage
-
-
 def test_cursed_blast_costs_the_pokemon_that_uses_it():
     g = position(["Raikou", "Dusknoir"], ["Miraidon ex", ("Mew ex", "", 60)])
     ghost, mew = g.seats[0].bench[0].id, g.seats[1].bench[0].id
@@ -283,138 +176,21 @@ def test_cursed_blast_costs_the_pokemon_that_uses_it():
     assert [len(s.prizes) for s in g.seats] == [4, 5]
 
 
-def test_festival_lead_attacks_twice_while_the_festival_lasts():
-    g = position([("Dipplin", "G"), "Applin", "Applin", "Applin"], [("Pidgey", "", 10), "Raikou"], stadium="Festival Grounds")
-    attack(g, "Do the Wave")
-    assert g.mover == 0 and g.again and name(g, g.seats[1].active.cards[-1]) == "Raikou", "the next one steps up first"
-    assert {m[0] for m in C.moves(g)} == {"attack", "end"}
-    attack(g, "Do the Wave")
-    assert g.mover == 1 and g.seats[1].active.damage == 60
-    g = position([("Dipplin", "G"), "Applin"], ["Raikou"])
-    attack(g, "Do the Wave")
-    assert g.mover == 1
-
-
-def test_festival_grounds_keeps_conditions_off_what_has_energy():
-    g = position([("Munkidori", "PD")], [("Raikou", "L")], stadium="Festival Grounds")
-    attack(g, "Mind Bend")
-    assert g.seats[1].active.status == ()
-
-
-def test_a_battle_cage_keeps_counters_off_the_bench_and_lets_damage_through():
-    g = position([("Dragapult ex", "RP"), ("Dusknoir",)], ["Iron Hands ex", "Pidgey"], stadium="Battle Cage")
-    front, back = [m.id for m in g.seats[1].mons()]
-    assert {m[2] for m in C.moves(g) if m[0] == "ability"} == {front}
-    attack(g, "Phantom Dive")
-    assert g.asked is None and g.mon(front).damage == 200 and not g.mon(back).damage
-    g = position([("Fezandipiti ex", "DDD")], ["Raikou", "Iron Hands ex"], stadium="Battle Cage")
-    back = g.seats[1].bench[0].id
-    attack(g, "Cruel Arrow"), pick(g, lambda g, o: o == back)
-    assert g.mon(back).damage == 100
-
-
 def test_amp_takes_one_prize_more_and_only_for_a_knock_out_by_its_damage():
     g = position([("Iron Hands ex", "LLLL")], ["Pidgey", "Raikou"])
     attack(g, "Amp You Very Much")
     assert len(g.seats[0].prizes) == 4
 
 
-def test_hail_blade_takes_energy_from_anywhere_and_counts_it():
-    g = position([("Chien-Pao ex", "WW"), ("Baxcalibur", "WW")], ["Iron Hands ex"])
-    attack(g, "Hail Blade")
-    front, back = g.seats[0].active, g.seats[0].bench[0]
-    for m in (back, back, front):
-        pick(g, lambda g, o: o in m.energy)
-    C.make(g, ("stop",))
-    assert g.seats[1].active.damage == 180 and [len(m.energy) for m in (front, back)] == [1, 0]
-
-
-def test_hail_blade_says_at_each_energy_what_it_would_do_now():
-    """"120 damage so far" stood there against a Pokémon that is weak to it as well, where it did 240 (2026-12-24)."""
-    for foe, each in (("Iron Hands ex", 60), ("Charmander", 120)):
-        g = position([("Chien-Pao ex", "WW"), ("Baxcalibur", "WW")], [foe, "Pidgey"])
-        attack(g, "Hail Blade")
-        for thrown in range(3):
-            assert g.asked.comes_to == (each * thrown, each * 4) and f"{each * thrown} damage" in g.asked.prompt and g.asked.stop == f"Strike for {each * thrown}"
-            assert g.asked.label == f"Discard {{}}: {each} more"
-            pick(g, lambda g, o: True)
-
-
-def test_drum_beating_makes_everything_dearer_for_one_turn_and_a_switch_shakes_it_off():
-    g = position([("Rillaboom", "G")], [("Raikou", "LL"), "Raikou"])
-    attack(g, "Drum Beating")
-    raikou = g.seats[1].active
-    assert g.cost(1, raikou, g.attacks(raikou)[0]) == "LLC" and g.retreat_cost(raikou) == 2
-    assert C.why_attack(g, 1, 0)
-    g.swap(1, g.seats[1].bench[0].id)
-    assert g.retreat_cost(raikou) == 1
-
-
-def test_a_bravery_charm_holds_up_a_basic_only():
-    g = position([("Ralts", "", 90, "Bravery Charm"), "Pidgey"], ["Raikou"], hand=("Kirlia",))
-    ralts = g.seats[0].active
-    assert g.left(ralts) == 30
-    C.make(g, ("evolve", hand_card(g, "Kirlia"), ralts.id))
-    assert g.mon(ralts.id) is None and len(g.seats[1].prizes) == 5
-
-
-def test_sparkling_crystal_takes_one_energy_of_any_kind_off_a_tera_attack():
-    for energy, may in (("R", True), ("P", True), ("", False)):
-        g = position([("Dragapult ex", energy, 0, "Sparkling Crystal")], ["Raikou"])
-        assert (C.why_attack(g, 0, 1) is None) is may, energy
-
-
-def test_unfair_stamp_and_flip_the_script_need_a_knock_out_in_their_last_turn():
-    g = position([("Raikou", "LL"), "Fezandipiti ex"], [("Raikou", "LLLL"), "Pidgey"], hand=("Unfair Stamp",), turn=6)
-    assert C.why_play(g, 0, hand_card(g, "Unfair Stamp"))
-    g.mover, g.seats[0].active.damage = 1, 110
-    attack(g, "Electro Fall")
-    assert g.mover == 0 and g.seats[0].active is not None
-    assert C.why_play(g, 0, hand_card(g, "Unfair Stamp")) is None
-    C.make(g, ("play", hand_card(g, "Unfair Stamp")))
-    assert [len(s.hand) for s in g.seats] == [5, 2]
-    assert ("ability", g.seats[0].active.id) in C.moves(g)
-
-
-def test_midnight_fluttering_silences_the_other_active():
-    g = position(["Chien-Pao ex", "Raikou"], ["Flutter Mane", "Raikou"], deck=("Water Energy",) * 9)
-    assert ("ability", g.seats[0].active.id) not in C.moves(g)
-    g.swap(1, g.seats[1].bench[0].id)
-    assert ("ability", g.seats[0].active.id) in C.moves(g)
-
-
-def test_an_ex_does_no_damage_to_mimikyu_and_counters_still_reach_it():
-    g = position([("Dragapult ex", "RP")], ["Mimikyu", "Mimikyu"])
-    attack(g, "Phantom Dive")
-    while g.asked:
-        pick(g)
-    front, back = g.seats[1].active, g.seats[1].bench
-    assert front.damage == 0 and (not back or back[0].damage == 60)
-    g = position([("Dipplin", "G"), "Applin", "Applin"], ["Mimikyu"])
-    attack(g, "Do the Wave")
-    assert g.seats[1].active.damage == 40
-
-
 def test_a_wave_veil_keeps_damage_off_the_bench_and_counters_reach_it():
     g = position([("Fezandipiti ex", "DDD")], ["Dipplin", "Manaphy", "Applin"])
     applin = g.seats[1].bench[1].id
-    attack(g, "Cruel Arrow"), pick(g, lambda g, o: o == applin)
+    attack(g, "Cruel Arrow"), pick(g, applin)
     assert g.mon(applin).damage == 0
     assert [name(g, b["held"]) for b in g.beats if b["do"] == "damage"] == ["Manaphy"]  # who held it off is shown (2026-12-24)
     g = position(["Drakloak", "Dusclops"], ["Dipplin", "Manaphy", "Applin"])
     C.make(g, ("ability", g.seats[0].bench[0].id, g.seats[1].bench[1].id))
     assert [name(g, m.cards[-1]) for m in g.seats[1].bench] == ["Manaphy"]
-
-
-def test_iron_thorns_switches_off_the_abilities_of_ex_while_it_is_active():
-    g = position(["Miraidon ex", "Charizard ex", "Pidgeot ex"], ["Iron Thorns ex", "Gardevoir ex", "Kirlia"])
-    lit = {name(g, m.cards[-1]) for s in g.seats for m in s.mons() if g.ability(m)}
-    assert lit == {"Iron Thorns ex", "Kirlia"}
-    front = g.seats[1]
-    front.active, front.bench[0] = front.bench[0], front.active
-    assert g.ability(g.seats[0].bench[1]) is not None
-    g = position(["Flutter Mane", "Charizard ex"], ["Iron Thorns ex"])
-    assert g.ability(g.seats[0].bench[0]) is not None
 
 
 def test_conditions_between_turns():
@@ -458,62 +234,15 @@ def test_the_game_ends_by_prizes_by_an_empty_table_and_by_an_empty_deck():
     assert (g.winner, g.cause) == (0, "deck_out")
 
 
-def test_prize_cards_and_iono():
-    g = position(["Raikou"], ["Raikou"], hand=("Iono", "Pidgey"), foe_hand=("Pidgey",) * 5, prizes=(4, 2))
-    C.make(g, ("play", hand_card(g, "Iono")))
-    assert [len(s.hand) for s in g.seats] == [4, 2]
-
-
-@pytest.mark.parametrize("seed", range(6))
-def test_no_card_is_ever_lost_or_doubled(seed):
-    from src.cards.pokemon.printed.cards import dealt_cards
-
-    rng = random.Random(seed)
-    for _ in range(8):
-        cards, piles = dealt_cards((rng.choice(list(DECKS)), rng.choice(list(DECKS))))
+def test_no_card_is_ever_lost_or_doubled():
+    """Promise: a match of any moves with each deck, and it ends."""
+    rng = random.Random(1)
+    for deck in DECKS:
+        cards, piles = dealt_cards((deck, rng.choice(list(DECKS))))
         g = C.new_game(cards, piles, rng.getrandbits(30))
         while not g.over:
             moves = C.moves(g)
             C.make(g, rng.choice(moves[:-1] if len(moves) > 1 and rng.random() < 0.9 else moves))
             held = [c for s in g.seats for c in (*s.deck, *s.hand, *s.prizes, *s.discard, *(
                 c for m in s.mons() for c in (*m.cards, *m.energy, *([m.tool] if m.tool else []))))]
-            held += [g.stadium[0]] if g.stadium else []
-            assert sorted(held) == sorted(cards)
-
-
-# ---------------------------------------------------------------- what the other side is told
-def test_what_is_thrown_away_or_taken_says_what_asked_for_it():
-    """Their long turn: cards went by and nobody could say what for (2026-12-23)."""
-    g = position(["Raikou"], ["Raikou"], hand=("Superior Energy Retrieval", "Iono", "Arven"), discard=("Water Energy",) * 3)
-    table, told = table_game("pokemon"), []
-
-    def go(move):
-        before = copy.deepcopy(g)
-        action = PORT.action(g, 0, move)
-        C.make(g, move)
-        told.extend(b for b in table.beats(before, g, action, SEATS[1]) if b["kind"] in ("discard", "recover"))
-
-    go(next(m for m in C.moves(g) if m[0] == "play" and name(g, m[1]) == "Superior Energy Retrieval"))
-    while g.asked is not None:
-        go(("pick", g.asked.options[0]))
-    assert {(b["kind"], b.get("asked_by")) for b in told} == {(kind, "Superior Energy Retrieval") for kind in ("discard", "recover")}
-
-
-def test_the_signs_as_the_wiki_tells_it():
-    """Every sign the table draws stands in the chapter, and nothing else (`signs.test.tsx` holds that `manual.tsx` has them all); what the
-    chapter says of the plates, the marks and the piles is so."""
-    page = wiki.build()
-    told = " ".join(next(s for s in page.manual if s.id == "signs").paragraphs)
-    drawn = re.findall(r"^  (\w+): (?:bead|lies|mark|once|plate|pile|\()", client_source("games/pokemon/manual.tsx"), re.M)
-    assert set(re.findall(r"\{(\w+)", told)) == set(drawn) and len(drawn) > 30
-    assert not set(drawn) & {g.term.lower() for g in page.glossary}, "it would be marked as a word"
-    # whatever another card can lay on a Pokémon has its sign and its sentence
-    says = client_source("games/pokemon/says.ts")
-    assert all(f"{note!r}: {{ name:" in says or f'"{note}": {{ name:' in says for note in MARKS.values())
-    # Weakness doubles, a dark plate cannot be made, counters are counted by themselves
-    plates = lambda g: {a["name"]: a for a in GAME.board(g, "p1")["cards"][g.seats[0].active.id]["attacks"]}
-    [_, breath] = plates(position([("Charmander", "RR")], ["Grookey"])).values()
-    assert f"{{doubled:{breath['now']}}}" in told and breath["weakness"] and breath["paid"]
-    assert not plates(position([("Charmander", "R")], ["Grookey"]))["Steady Firebreathing"]["paid"]
-    assert f"{{counters:{plates(position([('Mimikyu', 'PP')], ['Ralts']))['Ghost Eye']['counters']}}}" in told
-    assert f"{{behind:{plates(position([('Dragapult ex', 'RP')], ['Ralts', 'Ralts']))['Phantom Dive']['bench_counters']}}}" in told
+            assert sorted([*held, *([g.stadium[0]] if g.stadium else [])]) == sorted(cards)

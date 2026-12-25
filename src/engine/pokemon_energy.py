@@ -29,13 +29,6 @@ class PokemonEnergySystem:
     def __init__(self, state: GameState):
         self.state = state
 
-    def can_attach_energy(self, player_id: str) -> bool:
-        """Check if player has used their energy attachment this turn."""
-        player = self.state.players.get(player_id)
-        if not player:
-            return False
-        return not player.energy_attached_this_turn
-
     def attach_energy(self, player_id: str, energy_card_id: str,
                       target_pokemon_id: str) -> list[Event]:
         """Move energy card from hand to Pokemon's attached_energy."""

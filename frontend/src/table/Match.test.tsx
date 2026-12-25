@@ -2703,6 +2703,17 @@ describe('a match in the page', () => {
     await waitFor(() => expect(said).toEqual(['You: Rock', 'You: Imp to the front', 'Your turn']), { timeout: 5000 });
   });
 
+  it('says whose turn it is when the first hand has been dealt, and not before', async () => {
+    HTMLElement.prototype.animate = (() => ({ finish() {}, cancel() {}, finished: Promise.resolve() })) as unknown as typeof HTMLElement.prototype.animate; // a browser that deals
+    first = page([step(0, board())]);
+    render(<MemoryRouter initialEntries={['/play/m1']}><Routes><Route path="/play/:matchId" element={<MatchPage />} /></Routes></MemoryRouter>);
+    await screen.findByLabelText('Your hand');
+    const strip = document.querySelector('.t-strip-said')!;
+    expect(strip).not.toHaveTextContent('Your turn');
+    await waitFor(() => expect(strip).toHaveTextContent('Your turn'), { timeout: 5000 });
+    delete (HTMLElement.prototype as Partial<HTMLElement>).animate;
+  });
+
   it('says over the board that the match goes on under cards that have changed', async () => {
     first = page([step(0, board()), step(1, board(), { by: null, kind: 'still', label: 'The game was updated' })]);
     await sit();

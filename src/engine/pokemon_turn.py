@@ -295,10 +295,6 @@ class PokemonTurnManager(TurnManager):
         self.pkm_turn_state.ending = TurnEnd.CLOSED
         return events
 
-    async def _run_draw_phase(self) -> list[Event]:
-        """``_draw_for_turn`` as a coroutine: tests/test_pokemon_checkup_log.py awaits the draw on its own."""
-        return self._draw_for_turn()
-
     def _draw_for_turn(self) -> list[Event]:
         """Draw 1 card. Empty deck = lose."""
         events = []

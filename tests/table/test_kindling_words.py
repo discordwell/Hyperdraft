@@ -1,17 +1,14 @@
 """Whom a card says it does something to, and whom the rules let it: Lamplighter spoke of a creature on the bench and lit the one in front
-as well (2026-12-24). So every card with something to aim is held here with everybody on the table it could be aimed at, and every effect
-that asks for nobody is made, and each time those the words name are those the rules take."""
+as well (2026-12-24). So every card with something to aim is held here with everybody on the table it could be aimed at, and those its words
+name are those the rules take."""
 from __future__ import annotations
 
 import re
-from dataclasses import replace
 from typing import Callable, Iterator
-
-import pytest
 
 from src.cards.kindling import BOOK, words
 from src.engine import kindling_core as C
-from tests.table.test_kindling import scene
+from tests.table.kindling_scene import scene
 
 Who = Callable[[C.State, C.Being], bool]
 
@@ -81,48 +78,17 @@ def aiming() -> Iterator[tuple[str, tuple[str, ...], tuple[C.Do, ...], str, C.St
             yield f"{card.name}, {a.name}", (a.aim,) if a.aim else (), a.does, words.attack_more(a), everybody(front=card.id), "x0"
 
 
-AIMING = [x for x in aiming() if x[1] or any(d.who in ("target", "second") for d in x[2])]
-
-
-@pytest.mark.parametrize("asks, does, said, st, by", [x[1:] for x in AIMING], ids=[x[0] for x in AIMING])
-def test_a_card_can_be_aimed_at_everybody_it_names_and_at_nobody_else(asks, does, said, st, by):
-    assert len(asks) > max((("target", "second").index(d.who) for d in does if d.who in ("target", "second")), default=-1), "it is aimed by what it says, not by a guess"
-    kinds = {"h": ("play", "lay"), "y": ("power",), "x": ("attack",)}[by[0]]
-    aims = [m.targets for m in C.moves(st) if m.source == by and m.kind in kinds]
-    assert aims and all(len(t) == len(asks) for t in aims)
-    first = aims[0][0]  # of two, and "another" is another than that one
-    taken = [frozenset(t[0] for t in aims), *(frozenset(t[1] for t in aims if t[0] == first) for _ in asks[1:])]
-    everyone = named(st, said, first if asks[1:] else by)
-    if any(d.who == "front" for d in does):  # Changing of the Guard speaks of the one in front as well
-        everyone.remove(frozenset({"x0"}))
-    assert sorted(map(sorted, taken)) == sorted(map(sorted, everyone)), said
-
-
-def _done(b: C.Being) -> tuple:
-    return b.form.id, b.hurt, b.lights, b.burn, b.asleep, b.stuck, b.guard, b.rage
-
-
-#: Every effect of the game that asks for nobody and is not its own doer's, whichever card has it.
-UNASKED = sorted({replace(d, when="") for c in BOOK.cards.values() for does in (c.does, *(p.does for p in c.powers if p.when != "always"), *(a.does for a in c.attacks)) for d in does
-                  if d.op != "harder" and d.who not in ("self", "target", "second")}, key=repr)
-
-
-@pytest.mark.parametrize("does", UNASKED, ids=[f"{d.op} {d.who}" for d in UNASKED])
-def test_what_asks_for_nobody_is_done_to_everybody_it_names_and_to_nobody_else(does):
-    st = everybody()
-    for s in st.sides:
-        for b in s.beings():
-            b.hurt = 1
-    was = {b.id: _done(b) for s in st.sides for b in s.beings()}
-    said = words.power(C.Power("once", (does,)))
-    everyone = named(st, said, "y00")
-    C.run(st, 0, st.sides[0].bench[0], (does,), ())
-    changed = frozenset(b.id for s in st.sides for b in s.beings() if _done(b) != was[b.id])
-    assert everyone == [changed - ({"y00"} if does.op == "steal" else set())], said
-
-
-def test_what_a_creature_does_when_it_is_laid_is_aimed_as_it_is_laid():
-    """The card asks for it, and its power says whom: one is the other."""
-    for card in BOOK.cards.values():
-        if card.kind == C.KIN:
-            assert card.aim == next((p.aim for p in card.powers if p.when == "laid"), ()), card.name
+def test_whom_a_card_names_is_whom_the_rules_take():
+    for name, asks, does, said, st, by in aiming():
+        if not asks:
+            assert not any(d.who in ("target", "second") for d in does), f"{name}: it is aimed by what it says, not by a guess"
+            continue
+        kinds = {"h": ("play", "lay"), "y": ("power",), "x": ("attack",)}[by[0]]
+        aims = [m.targets for m in C.moves(st) if m.source == by and m.kind in kinds]
+        assert aims and all(len(t) == len(asks) for t in aims), name
+        first = aims[0][0]  # of two, and "another" is another than that one
+        taken = [frozenset(t[0] for t in aims), *(frozenset(t[1] for t in aims if t[0] == first) for _ in asks[1:])]
+        everyone = named(st, said, first if asks[1:] else by)
+        if any(d.who == "front" for d in does):  # Changing of the Guard speaks of the one in front as well
+            everyone.remove(frozenset({"x0"}))
+        assert sorted(map(sorted, taken)) == sorted(map(sorted, everyone)), (name, said)

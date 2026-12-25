@@ -11,11 +11,12 @@
 import type { CSSProperties, ComponentType, MouseEvent, PointerEvent, ReactNode } from "react";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import type { Reached, SectionId } from "../../../../wiki/src/entries.ts";
+import { wayIn } from "../../../../wiki/src/entries.ts";
 import type { Form, Size } from "../../layout/screens.ts";
 import { sheetAsText } from "../../theme/text.ts";
 import type { WhyBody } from "../ask-site.ts";
 import { QUESTION } from "../places.ts";
-import { ROOM, holeOf, holeWide, wikiForm } from "../room.ts";
+import { ROOM, holeOf, holeWide, railOf, wikiForm } from "../room.ts";
 import { Sign as FrameSign } from "../signs.tsx";
 import { Head, Pic, To, cls } from "./bits.tsx";
 import { FRAME_CSS } from "./css.ts";
@@ -35,7 +36,7 @@ import { NowPage } from "./pages/now.tsx";
 import { RelicPage, RelicsPage } from "./pages/relics.tsx";
 import { WordPage, WordsPage } from "./pages/words.tsx";
 import type { Frame, LitPage } from "./state.ts";
-import { FrameContext, reading, useFrame, useReading } from "./state.ts";
+import { FrameContext, pageOfLit, reading, useFrame, useGrown, useReading } from "./state.ts";
 import { Table } from "./Table.tsx";
 
 /** How the wiki is walked and left; the shell's is its store (wiki/store.ts). */
@@ -71,6 +72,8 @@ export type WikiRootProps = {
   readonly types: boolean;
   /** Nothing of the game's stands over it that shuts it: it has a way out of its own. */
   readonly shuts: boolean;
+  /** BACK leads from a page to the lit page it was opened from, and from there out; else out from anywhere. */
+  readonly backToLit?: true;
   /** Nothing of the client's stands under it: it paints its own ground. */
   readonly ground?: true;
   readonly lost?: Frame["lost"];
@@ -95,6 +98,18 @@ const leadOf = (el: Element): string | null => {
   const at = el.closest<HTMLElement>("[data-wk-to], [data-term]");
   return at === null ? null : (at.dataset["wkTo"] ?? `t:${at.dataset["term"]}`);
 };
+
+/**
+ * Where the place over the shelf leads: out to the page the player was on, and from its list and back to it as it stands.
+ * Regression (somebody new, 2026-12-24): BACK from the page of a thing pressed on the lit page shut the wiki, and for the
+ * next thing one had to open it again; a client may ask for the lit page first (`backToLit`).
+ */
+export function overShelf(at: { readonly stack: WikiRootProps["stack"]; readonly on: Place["on"]; readonly lit: boolean; readonly backToLit: boolean; readonly go: (page: string | null) => void; readonly nav: Pick<Nav, "back" | "close"> }): Over {
+  const { stack, go, nav } = at, byLit = at.backToLit && at.lit && stack.includes(null);
+  if (at.on === "table") return byLit && stack.length > 1 ? { out: nav.close } : { list: at.lit ? () => go(NOW) : null };
+  if (at.on !== "now") return { back: byLit ? () => go(null) : nav.close };
+  return { back: stack.at(-2) === null ? nav.back : () => go(null) };
+}
 
 /** What an address says of the list of cards is chosen before the list is drawn. */
 function chooseBy(w: Wiki, page: string | null): void {
@@ -169,7 +184,7 @@ export function WikiRoot(props: WikiRootProps) {
    * The owner's Mac, 2026-12-24: "SEE IT, which leads to the thing on the page".
    */
   const see = (tos: readonly string[], page: string): void => {
-    const now = lit.stands(), i = tos.map((to) => lit.things.findIndex((t, n) => t.to === to && now[n] != null)).find((n) => n >= 0) ?? -1;
+    const now = lit.stands(), i = tos.map((to) => lit.things.findIndex((t, n) => (t.to === to || pageOfLit(t) === to) && now[n] != null)).find((n) => n >= 0) ?? -1;
     if (i < 0) return go(page, line);
     mouse.current = { x: NaN, y: NaN, ...mouse.current, rests: true };
     clear();
@@ -187,10 +202,10 @@ export function WikiRoot(props: WikiRootProps) {
   };
   const tutorial = props.tutorial;
   // Where the frame shuts itself, and on a phone held upright, no column of the game's signs stands over it.
-  const right = props.shuts === true || form === "tall" ? 0 : (draw.right?.[form] ?? 0), wide = box.w - ROOM[form].rail - 2 * ROOM[form].gut - right;
+  const right = props.shuts === true || form === "tall" ? 0 : (draw.right?.[form] ?? 0), wide = box.w - railOf(form) - 2 * ROOM[form].gut - right;
   const frame = useMemo(
-    (): Frame => ({ w, draw, place, page, go, close: nav.close, form, box, leaf: wide, hard, reached, home, ...(lost === undefined ? {} : { lost }), ...(tutorial === undefined ? {} : { tutorial }) }),
-    [w, draw, place, page, nav, form, box.w, box.h, wide, hard, reached, home, lost, tutorial],
+    (): Frame => ({ w, draw, place, page, go, close: nav.close, form, box, leaf: wide, hard, reached, reasons: lit.reasons ?? [], home, ...(lost === undefined ? {} : { lost }), ...(tutorial === undefined ? {} : { tutorial }) }),
+    [w, draw, place, page, nav, form, box.w, box.h, wide, hard, reached, lit.reasons, home, lost, tutorial],
   );
   useEffect(() => () => (clear(), pick(null)), []);
   useEffect(() => {
@@ -204,7 +219,8 @@ export function WikiRoot(props: WikiRootProps) {
   useEffect(() => {
     const was = things.current;
     things.current = lit.things;
-    if (on >= 0 && was[on]?.to !== lit.things[on]?.to) clear();
+    const page = (of: LitPage["things"]): string | null => (of[on] === undefined ? null : pageOfLit(of[on]));
+    if (on >= 0 && page(was) !== page(lit.things)) clear();
   }, [lit.things]);
   // Opened again, the wiki is as hard as the run is.
   useEffect(() => () => reading.set({ hard: null }), []);
@@ -231,7 +247,7 @@ export function WikiRoot(props: WikiRootProps) {
   useEffect(() => (props.types ? nav.onTypes(() => onTable.current && input.current?.focus({ preventScroll: true })) : undefined), [nav, props.types]);
 
   // ---- what is asked ----
-  const found = useResults(lists ? line : "", frame, props.lit.reasons);
+  const found = useResults(lists ? line : "", frame, props.lit);
   useEffect(() => (pick(null), choose(0)), [line]);
   /** Asks what is typed: the lists come with it, and what was pointed at goes. */
   const ask = (q: string): void => {
@@ -312,7 +328,7 @@ export function WikiRoot(props: WikiRootProps) {
       const i = Number(thing.dataset["wkLit"]);
       setLists(false);
       // A finger points with its first press and goes on with its second; keys have pointed by coming there.
-      return finger && e.detail > 0 && was !== i ? point(i) : go(lit.things[i]?.to ?? null);
+      return finger && e.detail > 0 && was !== i ? point(i) : go(lit.things[i] === undefined ? null : pageOfLit(lit.things[i]));
     }
     const asks = at.closest<HTMLElement>("[data-wk-ask]");
     if (asks !== null) {
@@ -332,8 +348,8 @@ export function WikiRoot(props: WikiRootProps) {
       // A link asked for in a window of its own is the browser's.
       if (leads.tagName === "A" && (e.ctrlKey || e.metaKey || e.shiftKey || e.button !== 0)) return;
       e.preventDefault();
-      if (!w.at.has(to) && !to.startsWith("/")) return;
-      if (leads.dataset["wkOpens"] !== undefined) reading.open(to);
+      if (!w.at.has(wayIn(to).to) && !to.startsWith("/")) return;
+      if (leads.dataset["wkOpens"] !== undefined) reading.open(wayIn(to).to);
       return go(to, at.closest("[data-wk-found]") === null ? "" : line);
     }
     if (at.closest("[data-wk-peek], [data-wk-found], button, input, select, label") !== null) return;
@@ -425,8 +441,7 @@ export function WikiRoot(props: WikiRootProps) {
     if (says !== null && !pressed.current.finger) setSaid({ text: says.dataset["wkSay"]!, near: nearOf(says) });
   };
 
-  // The place over the shelf leads out to the page the player was on, and from its list and back to it as it stands.
-  const over: Over = table ? { list: lit.things.length === 0 ? null : () => go(NOW) } : { back: place.on !== "now" ? nav.close : stack.at(-2) === null ? nav.back : () => go(null) };
+  const over = overShelf({ stack, on: place.on, lit: lit.things.length > 0, backToLit: props.backToLit === true, go, nav });
   const tray = held.length > 0 && !table && place.on !== "side";
   const asks = props.answers ? (q: string) => <AskWhole q={q} /> : undefined;
   // What is pointed at changes at every move of the pointer, and nothing of the page with it.
@@ -519,7 +534,7 @@ function PageAt(props: { readonly place: Place; readonly lit: LitPage; readonly 
         case "plan": return Plan === undefined ? <Nothing /> : <Plan />;
       }
     case "entry": {
-      const { to, ask } = place, x = w.at.get(to), id = to.slice(2);
+      const { to, ask, way } = place, x = w.at.get(to), id = to.slice(2);
       const why = shutBy(x?.it, reached, opened, to);
       if (why !== null) return <Ahead to={to} why={why} act={x?.it.waits?.act} secret={x?.it.waits?.unsaid === true || x?.it.waits?.secret === true} />;
       switch (x?.kind) {
@@ -527,7 +542,7 @@ function PageAt(props: { readonly place: Place; readonly lit: LitPage; readonly 
         case "e": return <FoePage id={id} ask={ask} lit={props.lit} />;
         case "r": return <RelicPage id={id} ask={ask} />;
         case "t": return <WordPage id={id} ask={ask} />;
-        case "v": return <EventPage id={id} ask={ask} />;
+        case "v": return <EventPage id={id} ask={ask} way={way} />;
         case "s": return <StopPage id={id} ask={ask} />;
         case "d": return <DeckPage id={id} ask={ask} />;
         case "u": return <OwnPage id={id} ask={ask} />;
@@ -558,30 +573,47 @@ const AskWhole = (props: { readonly q: string }) => (
 const TAB = { desk: { word: 34, back: 38, most: 62, px: 17, bare: 19, edge: 7 }, phone: { word: 17, back: 19, most: 30, px: 13, bare: 15, edge: 4 } } as const;
 /** How high a picture is over its word along the foot. */
 const FOOT_PIC = 30;
-/** A picture smaller than this says nothing: the tab is its word. */
+/** A picture smaller than this says nothing: the tab is its word, which may stand in two lines. */
 const LEAST_PIC = 24;
+/** How high a line of that is, of its letters' size. */
+const TAB_LINE = 1.05;
 
-/** Whose letters are as large as the shelf is wide for, at every size of the text. */
-const AS_SHELF = /\.wk-tab b\b/;
+/** Whose letters the shelf sizes itself, as large as it is wide for (`useTabWords`); along the foot of an upright phone they grow with the text. */
+const AS_SHELF = /^(?![^]*="tall")[^]*\.wk-tab b\b/;
 
-/** The words of the tabs in one size, the largest in which the longest of them stands clear of the shelf's edges. */
-function useTabWords(px: number, edge: number, anew: readonly unknown[]) {
+/**
+ * The words of the tabs in one size, the largest in which the longest of them stands clear of the shelf's edges: `px`, or what
+ * the game's dress says, as much more as the player has the text (`grown`), and `most` where the rows are low.
+ * Regression (a stranger on a phone, 2026-12-24): with the text at Largest these alone stayed at 13 px.
+ */
+function useTabWords({ px, edge, most, grown }: { readonly px: number; readonly edge: number; readonly most: number; readonly grown: (px: number) => number }, anew: readonly unknown[]) {
   const tabs = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
     const el = tabs.current;
     if (el === null) return;
     let live = true;
+    const words = [...el.querySelectorAll<HTMLElement>(".wk-tab b")];
+    const tenth = (size: number): string => `${Math.floor(10 * size) / 10}px`;
+    const sheet = (size: number): void => el.style.setProperty("--w-tab", tenth(size));
+    const each = (size: number | null): void => words.forEach((b) => (b.style.fontSize = size === null ? "" : tenth(size)));
+    // A name in two lines is as wide as it may be, and one word too long for that stands out of it.
+    const widest = (): number => Math.max(1, ...words.map((b) => Math.max(b.offsetWidth, b.scrollWidth)));
     const fit = (): void => {
-      if (!live) return;
-      el.style.setProperty("--w-tab", `${px}px`);
-      const widest = Math.max(1, ...[...el.querySelectorAll<HTMLElement>(".wk-tab b")].map((b) => b.offsetWidth)), room = el.clientWidth - 2 * edge;
-      if (widest > room) el.style.setProperty("--w-tab", `${Math.floor((10 * px * room) / widest) / 10}px`);
+      if (!live || words.length === 0) return;
+      each(null);
+      sheet(px);
+      const own = Number.parseFloat(getComputedStyle(words[0]!).fontSize) || px, larger = Math.min(grown(own), Math.max(own, most)), more = larger > own;
+      // A size the game's dress says stands as it is, or larger.
+      const least = own === px ? 0 : own, draw = more ? each : sheet, room = el.clientWidth - 2 * edge;
+      if (more) each(larger);
+      // Letters a tenth smaller are not always a tenth narrower: a browser may round each to whole px.
+      for (let size = larger, tries = 0; tries < 6 && size > least && widest() > room; tries++) draw((size = Math.max(least, Math.min(size - 0.2, (size * room) / widest()))));
     };
     fit();
     // The game's letters may come after the page.
     void document.fonts?.ready.then(fit);
     return () => void (live = false);
-  }, [px, edge, ...anew]);
+  }, [px, edge, most, grown(px), ...anew]);
   return tabs;
 }
 
@@ -623,15 +655,18 @@ function Tab(props: { readonly s: SectionId; readonly on: boolean; /** How high 
 }
 
 /** What the place over the shelf does: on the lit page it leads to its list, where there is anything on it, and elsewhere back. */
-type Over = { readonly list: (() => void) | null } | { readonly back: () => void };
+type Over = { readonly list: (() => void) | null } | { readonly back: () => void } | { /** Out of the wiki, from the lit page one has come back to. */ readonly out: () => void };
 
-/** The way from the lit page to its list, for whoever would rather read than point. */
-const AsList = (props: { readonly onClick: () => void; readonly children: ReactNode }) => (
-  <button type="button" className="wk-back wk-aslist" data-wk-aslist="" onClick={props.onClick}>
-    {props.children}
-    <span className="wk-lab">As a list</span>
-  </button>
-);
+/** What stands over the shelf on the lit page: the way to its list, for whoever would rather read than point; or, once one has come back to it from a page, the way out. */
+const Beside = (props: { readonly over: Exclude<Over, { readonly back: () => void }>; readonly pic: (name: "list" | "back") => ReactNode }) => {
+  const { over, pic } = props, out = "out" in over, does = out ? over.out : over.list;
+  return does === null ? null : (
+    <button type="button" className="wk-back wk-aslist" {...(out ? { "data-wk-home": "" } : { "data-wk-aslist": "" })} onClick={does}>
+      {pic(out ? "back" : "list")}
+      <span className="wk-lab">{out ? "Back" : "As a list"}</span>
+    </button>
+  );
+};
 
 /** The shelf of a phone held upright: a row along the foot, the page the player was on small at its beginning. */
 function Foot(props: { readonly on: SectionId | null; readonly over: Over }) {
@@ -644,11 +679,7 @@ function Foot(props: { readonly on: SectionId | null; readonly over: Over }) {
           <span className="wk-hole" style={{ width: holeWide(box, form), height: holeOf(box, form) }} />
         </button>
       ) : (
-        over.list !== null && (
-          <AsList onClick={over.list}>
-            <FrameSign name="list" size={FOOT_PIC} />
-          </AsList>
-        )
+        <Beside over={over} pic={(name) => <FrameSign name={name} size={FOOT_PIC} />} />
       )}
       <div className="wk-tabs" ref={row} onScroll={look}>
         {w.sections.map((s) => (
@@ -661,10 +692,12 @@ function Foot(props: { readonly on: SectionId | null; readonly over: Over }) {
 
 /** The shelf: over it the page the player was on, small, whose press leads back to it (the page itself stands there, wiki/StepBack.tsx), or on that page the way to its list, and under it a tab for each section. */
 function Shelf(props: { readonly form: Form; readonly on: SectionId | null; readonly over: Over }) {
-  const { w, box } = useFrame(), { form, over } = props;
-  const hole = holeOf(box, form), t = TAB[form];
-  const pic = Math.min(t.most, Math.floor((box.h - ROOM[form].back.y - hole - t.back) / Math.max(1, w.sections.length) - t.word)), drawn = pic >= LEAST_PIC;
-  const tabs = useTabWords(drawn ? t.px : t.bare, t.edge, [w]);
+  const { w, box } = useFrame(), { form, over } = props, grown = useGrown();
+  const hole = holeOf(box, form), t = TAB[form], back = grown(t.back);
+  // How high each tab is, and what is left of that for a picture over its word.
+  const high = (box.h - ROOM[form].back.y - hole - back) / Math.max(1, w.sections.length);
+  const pic = Math.min(t.most, Math.floor(high - grown(t.word))), drawn = pic >= LEAST_PIC;
+  const tabs = useTabWords({ px: drawn ? t.px : t.bare, edge: t.edge, most: drawn ? Infinity : (high - 4) / (2 * TAB_LINE), grown }, [w]);
   return (
     <nav className="wk-rail" aria-label="Sections of the wiki">
       {"back" in over ? (
@@ -672,16 +705,19 @@ function Shelf(props: { readonly form: Form; readonly on: SectionId | null; read
           <span className="wk-hole" style={{ height: hole }} />
           <span className="wk-lab">Back</span>
         </button>
-      ) : over.list !== null ? (
-        <AsList onClick={over.list}>
-          <span className="wk-hole" style={{ height: hole }}>
-            <FrameSign name="list" size={Math.round(hole * 0.7)} />
-          </span>
-        </AsList>
+      ) : "list" in over && over.list === null ? (
+        <span className="wk-back" style={{ height: hole + back }} />
       ) : (
-        <span className="wk-back" style={{ height: hole + t.back }} />
+        <Beside
+          over={over}
+          pic={(name) => (
+            <span className="wk-hole" style={{ height: hole }}>
+              <FrameSign name={name} size={Math.round(hole * 0.7)} />
+            </span>
+          )}
+        />
       )}
-      <div className="wk-tabs" ref={tabs}>
+      <div className="wk-tabs" {...(drawn ? {} : { "data-wk-bare": "" })} ref={tabs}>
         {w.sections.map((s) => (
           <Tab key={s} s={s} on={s === props.on} pic={drawn ? pic : null} />
         ))}

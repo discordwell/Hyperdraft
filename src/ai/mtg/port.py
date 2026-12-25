@@ -8,7 +8,6 @@ game's state (``state._mtg_port``) that every fork carries. It copies only the O
 ``PrioritySystem.run_priority_loop``; every rule runs in the engine's own functions
 (``_set_step``, ``_do_draw_step``, ``_declare_attackers_step``, ``_deal_combat_damage``,
 ``_check_state_based_actions``, ``_execute_action``, ``resolve_top``, the cleanup halves ...).
-``tests/ai/mtg/test_driver.py`` plays one game both ways and holds them equal turn by turn.
 
 The cursor (``state._mtg_port``), JSON values only:
 
@@ -84,7 +83,7 @@ from src.engine.turn import Phase, Step
 from src.engine.types import Event, EventType, ZoneType
 
 CURSOR = "_mtg_port"
-MAX_LISTED = 4096  # the most actions one decision lists (the puzzle loader's _MAX_LISTED)
+MAX_LISTED = 4096  # the most actions one decision lists
 MAX_TRIED = 2 * MAX_LISTED  # the most blocks or selections looked at for that list, those the rules refuse included
 # How often a listing met MAX_LISTED, by what was listed: a measure for the ladder's runs (the
 # process's own count, not game state).
@@ -101,8 +100,7 @@ SEGMENTS = (
 
 # The served cards whose cast, land play or activation, played out, draws, searches, scries,
 # surveils, mills, moves a card out of a library, shows a hidden card in a choice or calls the
-# game's RNG. tests/ai/mtg/test_port.py finds the set from behaviour (the chance census) and fails
-# when it differs. A trigger of another permanent (a landfall draw) is not counted.
+# game's RNG. A trigger of another permanent (a landfall draw) is not counted.
 CHANCE_CARDS: frozenset[str] = frozenset({
     "Aang's Iceberg", "Accumulate Wisdom", "Agna Qel'a", "Analyze the Pollen", "Boomerang Basics", "Consult the Star Charts",
     "Deep-Cavern Bat", "Doomsday Excruciator", "Duress", "Earthbender Ascension", "Elegant Parlor",
@@ -145,7 +143,7 @@ def run_sync(coroutine: Any) -> Any:
 def _cursor(game: Any) -> dict[str, Any]:
     cur = getattr(game.state, CURSOR, None)
     if cur is None:
-        raise PortError("this game has no port cursor: call PORT.start or PORT.adopt first")
+        raise PortError("this game has no port cursor: call PORT.start first")
     return cur
 
 
@@ -1448,41 +1446,6 @@ class MTGPort:
         cur = _new_cursor(game, "mulligan")
         cur["mull"] = {"order": list(order), "i": 0, "taken": 0, "dealt": False, "bottom": 0}
         _advance(game)
-
-    def adopt(self, game: Any, kind: str) -> None:
-        """Give a game built at a decision (the puzzle loader's) its cursor, that decision open."""
-        tm, ps, state = game.turn_manager, game.priority_system, game.state
-        if kind == "mulligan":
-            cur = _new_cursor(game, "mulligan")
-            seat = ps.priority_player or tm.active_player
-            order = list(tm.turn_order or state.players)
-            cur["mull"] = {"order": order, "i": order.index(seat), "taken": 0, "dealt": True, "bottom": 0}
-            _decide(cur, seat, "mulligan")
-            return
-        step_seg = {
-            Step.UPKEEP: "draw", Step.DRAW: "main1", Step.BEGINNING_OF_COMBAT: "declare_attackers",
-            Step.DECLARE_ATTACKERS: "after_attackers", Step.DECLARE_BLOCKERS: "first_strike",
-            Step.FIRST_STRIKE_DAMAGE: "combat_damage", Step.COMBAT_DAMAGE: "end_combat",
-            Step.END_OF_COMBAT: "after_combat", Step.END_STEP: "cleanup",
-        }
-        then = {Phase.PRECOMBAT_MAIN: "after_main1", Phase.POSTCOMBAT_MAIN: "end_step"}.get(tm.phase) \
-            or step_seg.get(tm.step, "cleanup")
-        if kind == "attack":
-            cur = _new_cursor(game, "declare_attackers")
-            _decide(cur, tm.active_player, "attack")
-            return
-        if kind == "block":
-            cur = _new_cursor(game, "declare_blockers")
-            _decide(cur, _defender(game), "block")
-            return
-        cur = _new_cursor(game, then)
-        cur["window"] = {"log": [], "n": 0}
-        if kind == "choice" or kind == "target":
-            _decide_choice(game, state.pending_choice)
-        elif kind in ("main", "respond"):
-            _decide(cur, ps.priority_player, _priority_kind(game, ps.priority_player))
-        else:
-            raise PortError(f"no decision kind {kind!r} to adopt")
 
     def decision(self, game: Any) -> Optional[Decision]:
         cur = getattr(game.state, CURSOR, None)

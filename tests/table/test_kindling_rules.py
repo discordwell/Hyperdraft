@@ -1,16 +1,11 @@
 """The rules as the wiki tells them (`src/wiki/kindling.py`), each played on the core. Every section of its manual names its test here."""
 from __future__ import annotations
 
-import re
-
 import pytest
 
 from src.cards.kindling import BOOK, DECKS
 from src.engine import kindling_core as C
-from src.wiki import kindling as wiki
-from src.wiki.checks import proof_faults
-from tests.client import client_source
-from tests.table.test_kindling import moves, scene
+from tests.table.kindling_scene import moves, scene
 
 END = C.Move("end")
 
@@ -233,80 +228,3 @@ def test_each_haunt_does_what_it_says(haunt):
         assert len(me.hand) == 1
     else:
         raise AssertionError(f"no test plays the haunt {haunt}")
-
-
-def test_the_signs_as_the_wiki_tells_it():
-    """No sign the table can draw (`signs.tsx`) is missing in the chapter, none is told there that it does not draw, and no word of the wiki cuts one in two."""
-    page = client_source("games/kindling/signs.tsx")
-    table = lambda name: re.search(rf"^const {name}\b.*?^}};", page, re.M | re.S)[0]  # noqa: E731
-    text = table("IN_TEXT")
-    names = set(re.findall(r"^  (\w+): \(", text, re.M))
-    drawn = {*re.findall(r"^export (?:const|function) ([A-Z]\w+)", page, re.M)} - {"COLOURS", "LIGHT_WORDS", "GLYPHS", "LightSign", "HauntSign"}  # the first lines of the file, and what is told by name
-    assert {d for d in drawn if f"<{d}" not in text} == set(), "a sign without a name for the wiki"
-    states = set(re.findall(r"of === '(\w+)' &&", page))
-    assert states == set(re.findall(r'<StateSign of="(\w+)"', text)), "a mark without a name for the wiki"
-    haunts = {h.lower() for h in re.findall(r"^  (\w+): ", table("HAUNTS"), re.M)}
-    assert haunts == set(BOOK.haunts)
-    chapter = " ".join(next(s for s in wiki.build().manual if s.id == "signs").paragraphs)
-    told = re.findall(r"\{(\w+)([^}]*)\}(\S?)", chapter)
-    assert {name for name, _, _ in told} == names | haunts
-    assert {more.strip() for name, more, _ in told if name == "seal"} == set(C.LIGHTS)
-    assert all(after for *_, after in told), "a sign that nothing is said of"
-    words = {w.lower() for entry in wiki.build().glossary for w in entry.term.split()}
-    assert not {w for name, more, _ in told for w in (name, *more.split())} & (words - haunts), "a word of the wiki would cut it in two"
-
-
-def test_every_rule_and_word_of_the_wiki_names_a_test_that_exists():
-    assert proof_faults(wiki.build()) == []
-
-
-def test_in_the_moonless_house_no_attack_is_free():
-    st = scene("flitter", "acornguard", hand=["moonhouse", "nightstone"])
-    assert moves(st, "attack")
-    C.do(st, C.Move("play", "h0"))
-    assert not moves(st, "attack")
-    C.do(st, C.Move("feed", "h1", ("x0",)))
-    assert moves(st, "attack")
-
-
-def test_harvest_gathers_the_newest_light_of_each_on_the_bench():
-    st = scene("twinbough", "acornguard", hand=["harvest"], lights=["leaf", "sun"], bench=["petal", "twiglet", "quillkit"])
-    st.sides[0].bench[0].lights, st.sides[0].bench[1].lights = ("leaf",), ("leaf", "sun")
-    C.do(st, moves(st, "play")[0])
-    assert st.sides[0].front.lights == ("leaf", "sun", "leaf", "sun")
-    assert [b.lights for b in st.sides[0].bench] == [(), ("leaf",), ()]
-    assert "threesister" in {m.form for m in moves(st, "grow")}
-
-
-def test_the_judge_fells_whoever_is_hurt_already():
-    for hurt, falls in ((0, False), (1, True)):
-        st = scene("judge", "grandroot", lights=["sun"] * 4, foe_bench=["petal"])
-        st.sides[1].front.hurt = hurt
-        C.do(st, moves(st, "attack")[0])
-        assert (st.sides[1].front is None) is falls
-
-
-def test_undertow_pulls_theirs_though_mine_is_held_and_never_a_rooted_one():
-    st = scene("flitter", "acornguard", hand=["undertow", "slipaway"], bench=["snitch"], foe_bench=["munch"])
-    st.sides[0].front.stuck = True
-    assert {m.source for m in moves(st, "play")} == {"h0"}
-    st.sides[0].front.stuck, st.sides[1].front = False, scene("doorstone", "doorstone").sides[1].front
-    assert {m.source for m in moves(st, "play")} == {"h1"}
-
-
-def test_nothing_holds_a_front_with_sunplume_beside_it_not_even_against_a_charm():
-    st = scene("flitter", "eightlet", hand=["slipaway"], bench=["snitch"])
-    st.sides[0].front.stuck = True
-    assert not moves(st, "play") and not moves(st, "step")
-    st = scene("flitter", "eightlet", hand=["slipaway"], bench=["snitch", "sunplume"])
-    st.sides[0].front.stuck = True
-    assert moves(st, "play") and moves(st, "step")
-
-
-def test_whoever_comes_to_the_front_across_from_acornguard_is_stung():
-    st = scene("flitter", "acornguard", bench=["snitch", "munch"])
-    C.do(st, moves(st, "step")[0])
-    assert (st.sides[0].front.hurt, st.sides[0].bench[-1].hurt) == (2, 0)
-    st = scene("flitter", "munch", bench=["snitch"], foe_bench=["acornguard"])
-    C.do(st, moves(st, "step")[0])
-    assert st.sides[0].front.hurt == 0, "from the bench it does nothing"

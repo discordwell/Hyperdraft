@@ -1012,11 +1012,6 @@ class Game:
             hand.objects.clear()
             _get_rng(self.state).shuffle(library.objects)
 
-    def _put_cards_on_bottom(self, player_id: str, count: int) -> None:
-        """Put ``count`` of the player's hand cards on the bottom of their
-        library, the default pick (``_mulligan_default_bottom``)."""
-        self._put_hand_cards_on_bottom(player_id, self._mulligan_default_bottom(player_id, count))
-
     def _mulligan_default_bottom(self, player_id: str, count: int) -> list[str]:
         """The ``count`` hand cards a bot puts on the bottom after a mulligan:
         lands when the hand holds more than three, else the costliest spells."""
@@ -1092,13 +1087,6 @@ class Game:
         if len(alive) == 1:
             return alive[0].id
         return None
-
-    def is_draw(self) -> bool:
-        """Check if the game ended in a draw (all players lost)."""
-        if not self.is_game_over():
-            return False
-        alive = [p for p in self.state.players.values() if not p.has_lost]
-        return len(alive) == 0
 
     # =========================================================================
     # Hearthstone Actions
@@ -1304,15 +1292,6 @@ class Game:
 
         return obj
 
-    def add_to_deck(
-        self,
-        player_id: str,
-        card_def: 'CardDefinition',
-        position: str = 'top'
-    ) -> GameObject:
-        """Legacy alias used by older tests/helpers."""
-        return self.add_card_to_library(player_id, card_def, position=position)
-
     def shuffle_library(self, player_id: str) -> None:
         """Shuffle a player's library with the game's RNG."""
         library = self.state.zones.get(f"library_{player_id}")
@@ -1363,10 +1342,6 @@ class Game:
         )
         self.stack.push(item)
         return item
-
-    def resolve_stack(self) -> list[Event]:
-        """Resolve the top item of the stack."""
-        return self.stack.resolve_top()
 
     # =========================================================================
     # Targeting
@@ -1966,55 +1941,6 @@ class Game:
     # Serialization for Network/UI
     # =========================================================================
 
-    def get_game_state_for_player(self, player_id: str) -> dict:
-        """
-        Get the game state from a player's perspective.
-
-        Hides hidden information (opponent's hand, library contents).
-        """
-        return {
-            'turn_number': self.turn_manager.turn_number,
-            'phase': self.turn_manager.phase.name,
-            'step': self.turn_manager.step.name,
-            'active_player': self.turn_manager.active_player,
-            'priority_player': self.priority_system.priority_player,
-            'players': {
-                pid: {
-                    'id': p.id,
-                    'name': p.name,
-                    'life': p.life,
-                    'has_lost': p.has_lost,
-                    'hand_size': len(self.get_hand(pid)),
-                    'library_size': self.get_library_size(pid),
-                }
-                for pid, p in self.state.players.items()
-            },
-            'battlefield': [
-                self._serialize_permanent(obj)
-                for obj in self.get_battlefield()
-            ],
-            'stack': [
-                self._serialize_stack_item(item)
-                for item in self.stack.get_items()
-            ],
-            'hand': [
-                self._serialize_card(obj)
-                for obj in self.get_hand(player_id)
-            ] if player_id else [],
-            'graveyard': {
-                pid: [
-                    self._serialize_card(obj)
-                    for obj in self.get_graveyard(pid)
-                ]
-                for pid in self.state.players
-            },
-            'legal_actions': [
-                self._serialize_action(a)
-                for a in self.priority_system.get_legal_actions(player_id)
-            ] if player_id == self.priority_system.priority_player else [],
-            'pending_choice': self._serialize_pending_choice(player_id),
-        }
-
     def _serialize_permanent(self, obj: GameObject) -> dict:
         """Serialize a permanent for the client."""
         return {
@@ -2054,52 +1980,6 @@ class Game:
             'source_name': source.name if source else 'Unknown',
             'controller': item.controller_id,
         }
-
-    def _serialize_action(self, action: LegalAction) -> dict:
-        """Serialize a legal action for the client."""
-        return {
-            'type': action.type.name,
-            'card_id': action.card_id,
-            'ability_id': action.ability_id,
-            'description': action.description,
-            'requires_mana': action.requires_mana,
-        }
-
-    def _serialize_pending_choice(self, player_id: Optional[str]) -> Optional[dict]:
-        """Serialize pending choice for the client."""
-        choice = self.state.pending_choice
-        if not choice:
-            return None
-
-        # Only show full choice details to the player who needs to make it
-        if player_id != choice.player:
-            return {
-                'waiting_for': choice.player,
-                'choice_type': choice.choice_type,
-            }
-
-        result = {
-            'id': choice.id,
-            'choice_type': choice.choice_type,
-            'player': choice.player,
-            'prompt': choice.prompt,
-            'options': choice.options,
-            'source_id': choice.source_id,
-            'min_choices': choice.min_choices,
-            'max_choices': choice.max_choices,
-        }
-
-        # Add divide_allocation-specific data
-        if choice.choice_type == "divide_allocation":
-            result['total_amount'] = choice.callback_data.get('total_amount', 0)
-            result['effect_type'] = choice.callback_data.get('effect', 'damage')
-
-        # Add modal_with_targeting-specific data
-        if choice.choice_type == "modal_with_targeting":
-            result['modes'] = choice.callback_data.get('modes', [])
-
-        return result
-
 
 # =============================================================================
 # Card Builder Helpers

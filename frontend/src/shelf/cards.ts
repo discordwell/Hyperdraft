@@ -38,7 +38,7 @@ const GAMES: readonly CardGame[] = [
   { id: 'yugioh', name: 'Yu-Gi-Oh!', line: 'You’re a duelist, and they’ve laid a card face down. Attack anyway, or say what it is and break it.',
     news: { said: 'Your hand stays while they ask', at: '2026-12-25T01:45:00Z' } },
   { id: 'minecraft', name: 'Minecraft', line: 'You’ve got a base with a bed in it. Dig, build, and send your mobs at theirs. Monsters come at night.',
-    news: { said: 'The match shows a second sooner', at: '2026-12-24T22:39:08Z' } },
+    news: { said: 'Both leap off the door and fight', at: '2026-12-25T02:05:00Z' } },
   { id: 'cats', name: 'Cats', line: 'You’ve got a house full of cats, and everybody wants the couch. Win a round and both cats come home with you.',
     news: { said: 'Every cat at a full bowl shows its face', at: '2026-12-25T01:10:00Z' } },
   { id: 'depths', name: 'Depths', line: 'You’ve got a fleet of submarines. You can’t shoot what you can’t see, and shooting gives you away.',
@@ -46,9 +46,9 @@ const GAMES: readonly CardGame[] = [
     news: { said: 'Your Sea Scout finds the boat you touch', at: '2026-12-25T01:40:49Z' } },
   { id: 'scp', name: 'SCP: Subvert', line: 'The guards hide monsters and traps in their cells, and score by locking the monsters up. The thieves break in to steal them.',
     faces: ['scp/kbo/kbo-hero-warden-vela-cross.png', 'scp/eth/eth-hero-sister-redline.png'],
-    news: { said: 'The door is the house at night', at: '2026-12-25T01:09:13Z' } },
+    news: { said: 'The Red Rite holds a fourth Bell', at: '2026-12-25T02:31:07Z' } },
   { id: 'clankers', name: 'Clankers', line: 'You build robots. Whatever gets knocked off one lands in the yard, and anybody can bolt it back on.',
-    news: { said: 'A phone shows the five of a deck large', at: '2026-12-24T23:32:08Z' } },
+    news: { said: 'Forge gets a robot out sooner', at: '2026-12-25T02:14:45Z' } },
   { id: 'finance', name: 'Finance', line: 'You’re a trader living on borrowed money. Debt makes your people hit harder, and you pay for it every day.',
     news: { said: 'Press one Trader after another and they all attack', at: '2026-12-24T20:56:00Z' } },
 ];
@@ -60,4 +60,4 @@ export const CARD_GAMES: readonly CardGame[] = [...GAMES].sort((a, b) => place(a
   .map((g) => (g.news && g.news.at > SHARED.at ? g : { ...g, news: SHARED }));
 
 /** The games whose board stands (`table/games/<id>/`): each has its box by that alone. */
-export const boxes = (drawn: (id: string) => boolean = hasModule): CardGame[] => CARD_GAMES.filter((g) => drawn(g.id));
+export const boxes = (): CardGame[] => CARD_GAMES.filter((g) => hasModule(g.id));

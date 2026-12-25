@@ -40,7 +40,7 @@ export interface PKMScreenProps {
   onLeave: () => void;
 }
 
-export function PKMScreen({
+function PKMScreen({
   gameState, playerId, matchId, send, submitChoice, onConcede, conceded = false, concedeError = null, startRematch = null,
   rematchPending, rematchError, onRematch, onLeave,
 }: PKMScreenProps) {

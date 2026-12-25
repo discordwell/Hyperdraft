@@ -20,7 +20,7 @@ from typing import Any
 
 from src.table.game import Setup
 from src.table.match import Match
-from tests.table.test_match import GAMES, begin, walk
+from tests.table.matches import GAMES, begin, walk
 
 SHARED_CHANCE = ("random", "randint", "randrange", "choice", "choices", "shuffle", "sample", "uniform", "getrandbits",
                  "gauss", "seed")
