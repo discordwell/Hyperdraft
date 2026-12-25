@@ -31,8 +31,11 @@ export function Under({ covered, high, inert, children }: { readonly covered: bo
       from(0);
     };
   }, [covered, high]);
+  // Covered, it is a layer of its own: nothing of it comes over the introduction, whatever stands highest on it. Regression
+  // (filmed on a phone, 2026-12-25): a game's dark curtain over its first page, which lifts once that has its pictures, lay
+  // over the story he was reading for half a second as the script came.
   return (
-    <div ref={page} inert={inert} style={{ position: "absolute", inset: 0 }}>
+    <div ref={page} inert={inert} style={{ position: "absolute", inset: 0, ...(covered ? { isolation: "isolate" } : {}) }}>
       {children}
     </div>
   );

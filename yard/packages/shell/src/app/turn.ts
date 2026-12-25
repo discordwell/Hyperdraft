@@ -92,7 +92,7 @@ export function turnOf(game: Pick<GameClient<GameShape>, "turn">, from: Stands, 
  * The turn to a page one goes back to (game.ts `ShellState.jump`): a short plain fade, which no game's sheet dresses. A door
  * that opens or a train that leaves is what the step did, and the step is taken back. Within a page, as from turn to turn, it is a cut.
  */
-export const backTurn = (game: Pick<GameClient<GameShape>, "turn">, from: Stands, to: Stands, speed: Speed): ReturnType<typeof turnOf> => {
+const backTurn = (game: Pick<GameClient<GameShape>, "turn">, from: Stands, to: Stands, speed: Speed): ReturnType<typeof turnOf> => {
   const ms = TURN_MS.over * speedFactor[speed];
   return game.turn === false || from.page === to.page || ms === 0 ? null : { from: "back", to: "back", ms };
 };

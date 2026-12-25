@@ -3,6 +3,7 @@
 // with the script. A small file of their own (tools/audio/press.ts), asked for with the script's; where it is not here yet a
 // press is silent, and never heard late.
 
+import { wakeSound } from "../audio/awake.ts";
 import { playThroughRinger } from "../audio/ringer.ts";
 import { sparing } from "../ui/spare.ts";
 import type { PressAt } from "../ui/again.ts";
@@ -71,6 +72,7 @@ export function pressesHeard(s: EarlySounds, page: HTMLElement, loud: number, li
     ask: () => {
       if (asked || !(loud > 0) || typeof AudioContext === "undefined") return;
       asked = true;
+      void wakeSound();
       void (async () => {
         const answer = await fetch(new URL(s.src, document.baseURI), { priority: "low" });
         if (!answer.ok) return;

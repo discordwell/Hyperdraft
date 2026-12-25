@@ -179,7 +179,7 @@ export type StoryLent = {
   readonly leaves: () => void;
 };
 /** The story on its way (`storyComes`), for what orders the line. */
-export type StoryComes = {
+type StoryComes = {
   readonly ask: () => void;
   /** Once nothing he needs next is on its way, which the script's files not asked for yet wait for; null: nothing is. `soon`: or will be by the time an answer comes. */
   readonly coming: (soon: boolean) => Promise<unknown> | null;
@@ -305,7 +305,7 @@ function laidByLosses(t: EarlyTitles, storage: KeyValueStore | null): boolean {
  * (`Store.lastDifficulty`, `Store.recordNotice`); null where only the script can draw it: deals laid out for one who has
  * won on Hard, or whose lost runs laid some out (2026-12-23; core deals.ts `DealBook.early`).
  */
-export function askedNow(t: EarlyTitles, storage: KeyValueStore | null, kept: Kept): ((hard?: boolean) => Asked) | null {
+function askedNow(t: EarlyTitles, storage: KeyValueStore | null, kept: Kept): ((hard?: boolean) => Asked) | null {
   const { streaks } = firstPast(storage, t.ns);
   if (t.deals && (streaks.hard.wins > 0 || laidByLosses(t, storage))) return null;
   const last = readLast(storage, t.ns) === "hard";
@@ -462,10 +462,10 @@ export function leftBuild(): typeof fetch | undefined {
 }
 
 /** How long a picture takes to come over its small copy, ms: it grows sharp, and no step is seen. */
-export const SHARPENS_MS = 240;
+const SHARPENS_MS = 240;
 
 /** The pictures of the page before the script, on their way or here. */
-export type ComingPictures = {
+type ComingPictures = {
   /** Puts every picture that is here in its place on the page as it was just drawn. The others it shows are asked for once they may be. */
   readonly show: (page: ParentNode) => void;
   /** They may be asked for from now on. */
@@ -1082,7 +1082,7 @@ export function startScript(root: HTMLElement): void {
 export const leftContext = (): AudioContext | null => (globalThis as Leaves).yardEarly?.sounds?.context() ?? null;
 
 /** What he has pressed on the page before the script so far. */
-export const pressedSoFar = (): readonly string[] => (globalThis as Leaves).yardEarly?.presses() ?? [];
+const pressedSoFar = (): readonly string[] => (globalThis as Leaves).yardEarly?.presses() ?? [];
 
 /** What he did before the script stood: the presses it makes for him, in order, and the button the keyboard is on. */
 export type Left = { readonly presses: readonly string[]; readonly on: string | null; readonly moves: ReadonlyMap<string, number> };

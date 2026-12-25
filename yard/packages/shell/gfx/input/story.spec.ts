@@ -5,4 +5,4 @@ import { tells } from "./story-ways.ts";
 
 test.use({ viewport: { width: 1728, height: 934 } });
 
-tells((page, at, times = 1) => page.mouse.click(at.x, at.y, { clickCount: times }));
+tells((page, at) => page.mouse.click(at.x, at.y));
