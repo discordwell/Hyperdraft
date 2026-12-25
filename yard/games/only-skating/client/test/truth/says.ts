@@ -660,7 +660,8 @@ function doesAll({ s, o, out }: Look, uid: number, d: Did): void {
   if (says.health !== null && lost > says.health) tell("health", says.health, lost);
   if (says.coin !== null && s.run.gold - d.to.run.gold > says.coin) tell("coin", says.coin, s.run.gold - d.to.run.gold);
   // What it asks her comes after, and a price she can't pay in full brings what it buys no more than so far.
-  if (is.pending === null && !style && !pads && block !== says.block) tell("block", says.block, block);
+  // "(? now)": it goes by a move of theirs that is hidden.
+  if (is.pending === null && !style && !pads && !Number.isNaN(says.block) && block !== says.block) tell("block", says.block, block);
   if (is.pending === null && !style && drawn !== says.draw) tell("draw", says.draw, drawn);
   const h = o.screen.view === "encounter" ? o.screen.hand.find((c) => (c.uid as number) === uid) : undefined, energy = is.player.energy - was.player.energy + Number(h?.cost ?? 0);
   // Short of energy she pays the rest in health; and spending all of it is a cost, not a gift.

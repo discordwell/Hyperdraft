@@ -28,6 +28,7 @@ import type { ByTier, CardAct, CardLine, CaseLine, DebtTuning, FoeDebt, FoeLine,
 import { DEBT, KINDS, LINE, dueFlag } from "../../mechanics/types.ts";
 import type { FightOpts } from "./fight.ts";
 import { fightOf, read } from "./fight.ts";
+export { plantHand } from "./fight.ts";
 
 // ---- cards: the pack's keys at the probe pack's numbers ----------------------------------------------------------------
 
@@ -356,36 +357,6 @@ export function playIn(game: Game, s: GameState, uid: number, target: number | n
 }
 
 // ---- states ----------------------------------------------------------------------------------------------------------
-
-/**
- * A copy of the state whose hand holds exactly these cards, in this order (each the first card of its key not already
- * taken, wherever it was), the rest of its hand put back on the draw pile, and `energy` to play them with. A planted
- * state for an example that must know its hand.
- */
-export function plantHand(game: Game, s: GameState, keys: readonly string[], energy = 9): GameState {
-  const c = cloneState(s);
-  const es = read(game, c);
-  const piles = es.enc.piles;
-  const taken = new Set<number>();
-  const uids = keys.map((k) => {
-    const uid = Object.values(es.run.deck)
-      .filter((x) => x.card === idOf(k) && !taken.has(x.uid))
-      .map((x) => x.uid)
-      .sort((a, b) => a - b)[0];
-    if (uid === undefined) throw new Error(`plantHand: the deck holds no more ${k}`);
-    taken.add(uid);
-    return uid;
-  });
-  const out = (u: number) => !taken.has(u);
-  const back = piles.hand.map((h) => h.uid).filter(out);
-  piles.window = piles.window.filter(out);
-  piles.unseen = [...back, ...piles.unseen.filter(out)];
-  piles.discard = piles.discard.filter(out);
-  piles.exhausted = piles.exhausted.filter(out);
-  piles.hand = uids.map((uid) => ({ uid, paired: false }));
-  es.enc.player.energy = energy;
-  return c;
-}
 
 /** The uid of the first card of a key in the state's hand. */
 export function handUid(game: Game, s: GameState, k: string): number {
