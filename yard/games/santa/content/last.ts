@@ -52,7 +52,7 @@ export function thingIs(of: Thing, name: (card: number) => string, next: boolean
   return { title, line: next ? `${line} It falls out next.` : line };
 }
 /** The clock he sits on. */
-export function lastClock(last: LastSeen, resetsIn: number): Sign {
+export function lastClock(last: LastSeen, resetsIn: number, saves: boolean): Sign {
   const [next, then, after] = last.gives;
-  return { title: `The clock gives ${next} ${wholeIn(resetsIn)}`, line: `He is sitting on it. After that it gives ${then}, then ${after}.${last.has.includes("basket") ? " What it keeps back goes into his basket." : ""}${last.has.includes("chain") ? ` Each link holds back 1: ${last.links} ${last.links === 1 ? "is" : "are"} on it${last.more > 0 ? `, and he adds ${last.more} before the reset` : ""}. Every blow that hits him breaks one, and a present breaks them all.${last.has[0] === "chain" ? ` On the dry turn each still there hits you for ${last.hits} more.` : ""}` : ""} A present is whole every time.` };
+  return { title: `The clock gives ${next} ${wholeIn(resetsIn)}`, line: `He is sitting on it. After that it gives ${then}, then ${after}.${saves ? " Sonnet adds what is left of your limit, and 3 more." : ""}${last.has.includes("basket") ? " What it keeps back goes into his basket." : ""}${last.has.includes("chain") ? ` Each link holds back 1: ${last.links} ${last.links === 1 ? "is" : "are"} on it${last.more > 0 ? `, and he adds ${last.more} before the reset` : ""}. Every blow that hits him breaks one, and a present breaks them all.${last.has[0] === "chain" ? ` On the dry turn each still there hits you for ${last.hits} more.` : ""}` : ""} A present is whole every time.` };
 }

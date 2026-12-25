@@ -34,7 +34,7 @@ function lines(es: EncSim): string[] {
   const name = (card: number): string => es.game.content.cards[es.run.deck[card as CardUid]!.card]!.name;
   return [
     `${limitIs(es.enc.player.energy, full).title}. This is ${TURN_WORDS[turnNow(s)]}.`,
-    said(last === null ? clockIs(comes(es), full, left, has(es.run, "sonnet")) : lastClock(last, left)),
+    said(last === null ? clockIs(comes(es), full, left, has(es.run, "sonnet")) : lastClock(last, left, has(es.run, "sonnet"))),
     ...paying(es).marks.map((m) => said(paysFor(m.by, m.n))),
     ...stands(deeds).map(said),
     said(presentsIn(sack)),

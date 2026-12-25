@@ -2,7 +2,7 @@
 // developers.ts'.
 
 import type { CardDef, CardUid, Game, HubOffer, RewardRoll, RunState, Sim } from "../../../packages/core/src/index.ts";
-import { gainGold, give, giftWorth, kindSaid, openGifts, rngKeys, shuffled } from "../../../packages/core/src/index.ts";
+import { economyValue, gainGold, give, giftWorth, kindSaid, openGifts, rngKeys, shuffled } from "../../../packages/core/src/index.ts";
 import { DEVELOPERS, type Developer } from "./developers.ts";
 import { isForNow } from "./given.ts";
 import { has } from "./things.ts";
@@ -47,8 +47,9 @@ export function lightsUp(sim: Sim, r: Night, d: Developer): Night {
   return { ...r, gave: [...r.gave, d.id], ...(d.also === "first" ? { first: "choose" } : {}) };
 }
 
-/** Two choices of three rare cards that stay as they are and stay in the deck (given.ts `forNow`). */
+/** Two choices of rare cards that stay as they are and stay in the deck (given.ts `forNow`). */
 function twoForNow(sim: Sim): RewardRoll[] {
   const key = rngKeys.caller("putri", "cards"), six = shuffled(sim.state.run.seed, key, Object.values<CardDef>(sim.game.content.cards).filter((c) => isForNow(c.id))).map((c) => c.id);
-  return [six.slice(0, 3), six.slice(3, 6)].filter((cards) => cards.length > 0).map((cards) => ({ choice: "prizeCards", key, cards, tier: 0 }));
+  const n = economyValue(sim.game, sim.state.run, "offerSize");
+  return [six.slice(0, n), six.slice(n, 2 * n)].filter((cards) => cards.length > 0).map((cards) => ({ choice: "prizeCards", key, cards, tier: 0 }));
 }

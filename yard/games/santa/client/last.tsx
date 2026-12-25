@@ -109,9 +109,9 @@ function Links({ n, r }: { readonly n: number; readonly r: number }) {
 }
 
 /** In the row of the limit, in place of the clock that makes it whole: with the chain round it, and what it gives the next three times. */
-export function LastClock({ last, turn, resetsIn, h, phone }: { readonly last: LastSeen; readonly turn: number; readonly resetsIn: number; readonly h: number; readonly phone: boolean }) {
+export function LastClock({ last, turn, resetsIn, h, phone, saves }: { readonly saves: boolean; readonly last: LastSeen; readonly turn: number; readonly resetsIn: number; readonly h: number; readonly phone: boolean }) {
   const [next, then, after] = last.gives, when = wholeIn(resetsIn), chain = last.has.includes("chain"), size = h * (chain ? 0.98 : 0.94);
-  const tip = useTip(lastClock(last, resetsIn));
+  const tip = useTip(lastClock(last, resetsIn, saves));
   const bar = <i aria-hidden="true" style={{ width: 3, height: h * (phone ? 0.44 : 0.56), flex: "none", background: c("mid") }} />;
   return (
     <span {...tip} data-region="last-clock" role="img" aria-label={`The clock gives ${next} ${when}, then ${then}, then ${after}`} className="row" style={{ gap: h * 0.2, alignItems: "center", flexWrap: "nowrap", color: c("snow"), ...(chain ? { marginLeft: h * 0.3 } : {}) }}>

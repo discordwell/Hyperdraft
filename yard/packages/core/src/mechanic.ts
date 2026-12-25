@@ -848,9 +848,9 @@ export type Mechanic<S extends Json = Json, R extends Json = Json> = {
   readonly counter?: (es: EncSim, s: S, of: string, ctx: EffectCtx) => number;
   /**
    * As a card is played, once its cost is paid (`cost`, 0 for a card that was free): what the play then does, `effect`
-   * being the card's own.
+   * being the card's own. `given`: it lay in the hand for nothing (`HandCard.free`).
    */
-  readonly playing?: (es: EncSim, s: S, card: CardUid, cost: number, effect: Effect) => Effect;
+  readonly playing?: (es: EncSim, s: S, card: CardUid, cost: number, effect: Effect, given: boolean) => Effect;
   /** What a card of this run does, where something the run holds changes it: every card of a kind, or one alone by its uid. Defining only; it reads the run alone. */
   readonly face?: (run: RunState, card: CardId, face: CardFace, uid: CardUid) => CardFace;
   /** What the module adds to each hit of the player's attack on `foe`, before the statuses that raise or lower it. */
@@ -1637,11 +1637,11 @@ export function mechCount(es: EncSim, id: MechanicId, of: string, ctx: EffectCtx
   return m.counter(es, mechState(es, m), of, ctx);
 }
 
-export function mechPlaying(es: EncSim, card: CardUid, cost: number, effect: Effect): Effect {
+export function mechPlaying(es: EncSim, card: CardUid, cost: number, effect: Effect, given: boolean): Effect {
   let out = effect;
   for (const m of modulesOf(es.game)) {
     const playing = m.playing;
-    if (playing !== undefined) out = ask(es, m, "playing", playing, card, cost, out);
+    if (playing !== undefined) out = ask(es, m, "playing", playing, card, cost, out, given);
   }
   return out;
 }

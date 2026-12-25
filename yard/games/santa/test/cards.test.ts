@@ -311,6 +311,26 @@ describe("a card of the second half", () => {
     }
   });
 
+  // Regression (the owner, 25 December 2026): a refunded present had given a whole limit and a new hand, and was there again.
+  it("a refunded present is paid for with the next reset, and is refused where that is not a whole one", () => {
+    const s = after(into("clock", ["refund", "refund", "fix", "fix", "fix"]), OPEN), sack = (x: GameState): number => fightOf(x)!.sack, back = play(s, "refund");
+    expect(sack(back)).toBe(sack(s) + 1);
+    expect(left(after(back, END, END, END))).toBe(0);
+    expect(() => play(after(into("krampus_list", ["refund", "fix", "fix", "fix", "fix"]), OPEN), "refund")).toThrow();
+  });
+
+  it("Opus is ready again by the clock and not with a present, and what can happen only once does not use it up", () => {
+    const deals = (s: GameState): number => health(s) - health(play(s, "refactor")), s = into("krampus_chain", ["refactor", "refactor", "shift", "fix", "fix"], ["opus"]), twice = deals(s);
+    expect(deals(after(play(s, "refactor"), OPEN))).toBe(twice / 2);
+    expect(deals(after(play(s, "refactor"), END, END, END))).toBe(twice);
+    expect(deals(play(s, "shift"))).toBe(twice);
+  });
+
+  it("Haiku is not used up by a card that something else has paid for", () => {
+    const s = into("krampus_list", ["fix", "fix", "check", "check", "check"], ["haiku", "fable"]), card = held(s, "fix")!, kept = after(s, { t: "mech", id: "limit", payload: `hold:${card}` } as never, END), had = left(kept);
+    expect(left(play(play(play(kept, "fix"), "check"), "check"))).toBe(had);
+  });
+
   // Regression (players, 25 December 2026): paid down to 0 by a card, the limit called nobody, so Do Not Disturb never gave its Block.
   it("Do Not Disturb gives its Block as a card takes the limit to 0", () => {
     const s = play(play(into("krampus_list", ["dnd", "refactor", "fix", "fix", "fix"]), "dnd"), "refactor");
