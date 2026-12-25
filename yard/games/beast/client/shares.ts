@@ -198,9 +198,9 @@ export const cellReach = (reach: number): number => Math.max(0.4, Math.min(0.7, 
 export const HUDDLE = 0.35;
 /** How far they overlap at the most, in a cage too narrow for them, before any of them is drawn smaller. */
 const CRUSH = 0.45;
-/** Two pairs in the cage stand this far apart, and the one left over has room for another of its own width by this share of it (A Cell for Two). */
-const PAIR_GAP = 0.12;
-export const SEAT = 0.4;
+/** Two pairs in one line of the cage stand this far apart, and the one left over has room for another of its own width by this share of it (A Cell for Two). */
+const PAIR_GAP = 0.3;
+export const SEAT = 0.65;
 
 /** The one in the cage that hangs in the gap of its open door (`LayoutInput.gap`), or null. One that pairs off stands with its pair. */
 const inGap = (i: Pick<LayoutInput, "stands" | "pairs" | "gap">): number | null =>
@@ -218,28 +218,17 @@ export function gapStand(i: Pick<LayoutInput, "stands" | "pairs" | "gap">, cage:
 const CAGE_LEAST = 0.5;
 export const cageLeast = (roster: readonly number[], size: (uid: number) => Pick<FigureSize, "lies">): number => Math.min(CAGE_LEAST, ...roster.map((uid) => size(uid).lies?.least ?? CAGE_LEAST));
 
-/**
- * The things in the cage in the order they stand, the measure they are all shrunk by, and how far from the cage's inside
- * the middle of each is: one huddle in board order, or, where they pair off, each pair a huddle of its own in the order
- * they ran in, the one left over with room beside it. `room`: the width between the bars. `wide`: a thing's own width.
- */
+/** The things in the cage in the order they stand, the measure they are all shrunk by, and how far from the cage's inside the middle of each is: one huddle in board order. `room`: the width between the bars. `wide`: a thing's own width. */
 export function cagedSpots(i: Pick<LayoutInput, "roster" | "stands" | "pairs" | "gap">, room: number, wide: (uid: number) => number): { readonly inCage: readonly number[]; readonly fit: number; readonly x: ReadonlyMap<number, number> } {
   const outer = inGap(i);
-  const inside = i.roster.filter((uid) => i.stands.get(uid) === "cage" && uid !== outer);
-  const told = (i.pairs ?? []).map((p) => ({ of: p.of.filter((uid) => inside.includes(uid)), over: p.over === true })).filter((p) => p.of.length > 0);
-  const rest = inside.filter((uid) => !told.some((p) => p.of.includes(uid)));
-  const groups = [...told, ...(rest.length === 0 ? [] : [{ of: rest, over: false }])];
+  const inCage = i.roster.filter((uid) => i.stands.get(uid) === "cage" && uid !== outer);
   const laid = (overlap: number): { readonly x: ReadonlyMap<number, number>; readonly at: number } => {
     const x = new Map<number, number>();
     let at = 0;
-    groups.forEach((g, k) => {
-      if (k > 0) at += PAIR_GAP * wide(g.of[0]!);
-      g.of.forEach((uid, n) => {
-        if (n > 0) at -= overlap * Math.min(wide(uid), wide(g.of[n - 1]!));
-        x.set(uid, at + wide(uid) / 2);
-        at += wide(uid);
-      });
-      if (g.over) at += SEAT * wide(g.of[0]!);
+    inCage.forEach((uid, n) => {
+      if (n > 0) at -= overlap * Math.min(wide(uid), wide(inCage[n - 1]!));
+      x.set(uid, at + wide(uid) / 2);
+      at += wide(uid);
     });
     return { x, at };
   };
@@ -248,7 +237,7 @@ export function cagedSpots(i: Pick<LayoutInput, "roster" | "stands" | "pairs" | 
   // The width falls evenly as they close up, so the overlap that just fits is read off the two.
   const { x, at } = laid(loose <= room ? HUDDLE : tight >= room ? CRUSH : HUDDLE + ((CRUSH - HUDDLE) * (loose - room)) / (loose - tight));
   const fit = at <= room ? 1 : room / at;
-  return { inCage: groups.flatMap((g) => g.of), fit, x: new Map([...x].map(([uid, m]) => [uid, (room - at * fit) / 2 + m * fit])) };
+  return { inCage, fit, x: new Map([...x].map(([uid, m]) => [uid, (room - at * fit) / 2 + m * fit])) };
 }
 
 /** How far up the floor each line in the cage stands from the one before it, in their own heights. */
@@ -271,12 +260,13 @@ type Caged = { readonly uid: number; readonly fit: number; readonly x: number; r
  * Everybody in the cage as `cagedSpots` stands them, those drawn first at the front of the list. More of SCP-3199's than
  * stand side by side in there (`heaps`) stand in lines behind one another, each `up` the floor from the one before it, as
  * many in each, and one more in those at the front (2026-12-24): eight in one line were a quarter as tall as the cage.
- * A crowd of any other kinds stands as in a full lift (`crowded`).
+ * A crowd of any other kinds stands as in a full lift (`crowded`), and so do those that pair off, two by two (`coupled`).
  */
 export function cagedLines(i: Pick<LayoutInput, "roster" | "stands" | "pairs" | "gap">, room: number, wide: (uid: number) => number, heaps: (uid: number) => number | undefined, tall: (uid: number) => number, high: number): readonly Caged[] {
   const caged = i.roster.filter((uid) => i.stands.get(uid) === "cage");
+  if (i.pairs !== undefined) return coupled(i.pairs, caged, room, wide, tall, high);
   const most = Math.min(...caged.map((uid) => heaps(uid) ?? caged.length)), lines = Math.ceil(caged.length / most);
-  if (lines === 1 && i.pairs === undefined && caged.length > 2) return crowded(i, caged, room, wide, tall, high);
+  if (lines === 1 && caged.length > 2) return crowded(i, caged, room, wide, tall, high);
   // Where the line `n` from the back begins.
   const from = (n: number): number => Math.floor((n * caged.length) / lines);
   return Array.from({ length: lines }, (_, k) => lines - 1 - k).flatMap((n) => {
@@ -312,4 +302,72 @@ function crowded(i: Pick<LayoutInput, "stands" | "gap">, caged: readonly number[
     return r.inCage.map((uid): Caged => ({ uid, fit, x: room / 2 + ((r.x.get(uid)! - room / 2) * fit) / r.fit, up: up / (tall(uid) * fit), line }));
   });
   return lines.reverse().flat();
+}
+
+/** How many lines the pairs stand in at the most; how much of somebody is seen over the heads before it, and how far each line climbs at the least, in its heights; how much larger than the tightest line another may be, and the small one of a pair than its big one. */
+const COUPLED = { lines: 4, seen: 0.52, climbs: 0.2, larger: 1.5 } as const;
+
+/**
+ * Those that pair off in the cage (A Cell for Two), as a crowd stands there and as asked for it (2026-12-25): small ones in
+ * front, big ones behind and above them, every face free, but two by two: the two of a pair side by side in one line, the
+ * taller at the left, and beside the one left over an empty place. In the lines that leave them largest. Regression
+ * (looked at 2026-12-25): eight of them stood in one line, a thumb high, and nobody could say whose heart was whose.
+ */
+function coupled(pairs: NonNullable<LayoutInput["pairs"]>, caged: readonly number[], room: number, wide: (uid: number) => number, tall: (uid: number) => number, high: number): readonly Caged[] {
+  const told = pairs.map((p) => ({ of: p.of.filter((uid) => caged.includes(uid)), over: p.over === true })).filter((p) => p.of.length > 0);
+  const alone = caged.filter((uid) => !told.some((p) => p.of.includes(uid))).map((uid) => ({ of: [uid], over: false }));
+  const groups = [...told, ...alone].map((g) => ({ ...g, of: g.of.toSorted((a, b) => tall(b) - tall(a)), most: Math.max(...g.of.map(tall)) })).toSorted((a, b) => a.most - b.most);
+  type Line = typeof groups;
+  /** One line from the left, `s` of its size and `overlap` closed up. */
+  const across = (line: Line, s: number, overlap: number) => {
+    const of: { readonly uid: number; readonly fit: number; readonly w: number; readonly at: number }[] = [];
+    let end = 0;
+    line.forEach((g, k) => {
+      g.of.forEach((uid, n) => {
+        const fit = Math.min(1, s * Math.min(COUPLED.larger, g.most / tall(uid))), w = wide(uid) * fit, before = of.at(-1);
+        if (n > 0) end -= overlap * Math.min(w, before!.w);
+        else if (k > 0) end += PAIR_GAP * Math.min(w, before!.w);
+        of.push({ uid, fit, w, at: end + w / 2 });
+        end += w;
+      });
+      if (g.over) end += SEAT * of.at(-1)!.w;
+    });
+    return { of, end };
+  };
+  /** The lines as they stand, those of the first at the front: each climbs until its faces are over the heads before them. */
+  const stood = (lines: readonly Line[], sizes: readonly number[]) => {
+    const all: (Caged & { readonly w: number; readonly h: number; readonly foot: number })[] = [];
+    let foot = 0;
+    lines.forEach((line, k) => {
+      const s = sizes[k]!, apart = across(line, s, 0).end, close = across(line, s, HUDDLE).end;
+      const { of, end } = across(line, s, apart <= room ? 0 : Math.min(HUDDLE, (HUDDLE * (apart - room)) / (apart - close)));
+      const here = of.map((m) => ({ ...m, x: m.at + (room - end) / 2, h: tall(m.uid) * m.fit }));
+      const heads = here.flatMap((m) => all.filter((f) => Math.abs(f.x - m.x) < 0.3 * (f.w + m.w)).map((f) => f.foot + f.h - (1 - COUPLED.seen) * m.h));
+      if (k > 0) foot = Math.max(foot + COUPLED.climbs * Math.min(...here.map((m) => m.h)), ...heads);
+      for (const m of here) all.push({ uid: m.uid, fit: m.fit, x: m.x, up: foot / m.h, line: k, w: m.w, h: m.h, foot });
+    });
+    return all;
+  };
+  const ways = Array.from({ length: Math.min(COUPLED.lines, groups.length) }, (_, n) => {
+    const ends = Array.from({ length: n + 2 }, (_, r) => Math.ceil((r * groups.length) / (n + 1)));
+    const lines = ends.slice(1).map((to, r) => groups.slice(ends[r]!, to));
+    const widest = lines.map((line) => largest((s) => across(line, s, HUDDLE).end <= room));
+    const sizes = (s: number): readonly number[] => widest.map((w) => Math.min(w, s, COUPLED.larger * Math.min(s, ...widest)));
+    const s = largest((k) => Math.max(0, ...stood(lines, sizes(k)).map((m) => m.foot + m.h)) <= high);
+    return { all: stood(lines, sizes(s)), least: Math.min(...sizes(s)) };
+  });
+  const best = ways.reduce((a, w) => (w.least > 1.02 * a.least ? w : a), ways[0]!);
+  return best.all.map(({ uid, fit, x, up, line }) => ({ uid, fit, x, up, line })).toSorted((a, b) => b.line - a.line);
+}
+
+/** The largest share of a size at which it still fits. */
+function largest(fits: (s: number) => boolean): number {
+  if (fits(1)) return 1;
+  let [low, over] = [0, 1];
+  for (let k = 0; k < 14; k++) {
+    const s = (low + over) / 2;
+    if (fits(s)) low = s;
+    else over = s;
+  }
+  return low;
 }
