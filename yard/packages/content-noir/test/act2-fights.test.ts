@@ -407,7 +407,7 @@ describe("The Mayor's Special", () => {
   it("says its line, what else there is to know, and who is clapping", () => {
     const told = noir.rules.mechanics.defining.narrate!(view(crowded()).mech!["case"]!, wordsOf(noir));
     expect(told[0]).toBe("The odd rule here: Read them the paymaster's book, and everyone clapping turns on him: 50 each. Until then each of them mends him 8 and puts 9 on his speech. 3 clapping.");
-    expect(view(crowded()).beats[1]!.steps[0]!.onFill).toContain("everyone clapping turns on him, 50 each, and leaves");
+    expect(view(crowded()).beats[1]!.steps[0]!.onFill).toContain("everyone clapping turns on him for 50 each and leaves");
   });
 
   // A run saved before the train stopped at every halt was about to roll on, and the halt is what it does there now.

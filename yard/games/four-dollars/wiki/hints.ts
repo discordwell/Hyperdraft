@@ -152,7 +152,7 @@ export const hints: Hints = {
     mayor_hale: "Fill “Close the gate” early. The water hits you harder the more of his boxes are full, and after that it drains.",
     the_numbers_man: "Hit him in the first turns. You get $4 for each 10 damage, up to $40, and he leaves on turn 4.",
     man_with_a_bag: "Fill “Find the right bag” before you beat any of them. Beat the wrong man, and the one with the money walks off.",
-    mayor_hale_special: "Leave the crowd alone and read the book: everyone clapping hits him for 50. Block his Speech, which is longer for each of them. Keep a book for Strikes It from the Record.",
+    mayor_hale_special: "Leave the crowd alone and read the book: everyone clapping hits him for 40, or 50 on Hard. Block his Speech, which is longer for each of them. Keep a book for Strikes It from the Record.",
     bandsman: "Don't hit them. Once the book is read, each of them turns on Hale.",
     committee_lady: "Don't hit them. Once the book is read, each of them turns on Hale.",
     well_wisher: "Don't hit them. Once the book is read, each of them turns on Hale.",

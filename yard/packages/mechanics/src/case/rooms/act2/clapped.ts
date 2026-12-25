@@ -30,7 +30,7 @@ export const clappedRule: RoomRule = {
   id: "clapped",
   hears: { turns: {
     apply: (es, _s, each) => { for (const one of clapping(es)) turnsOnHim(es, one, each); },
-    text: (each) => `everyone clapping turns on him, ${each} each, and leaves`,
+    text: (each) => `everyone clapping turns on him for ${each} each and leaves`,
   } },
   foes: {
     attack: (es, _s, foe, as) => {
