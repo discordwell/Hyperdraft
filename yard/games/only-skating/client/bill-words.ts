@@ -35,6 +35,13 @@ export function partLine(p: BillPart): string {
   }
 }
 
+/** A fall and what it costs, with why: one hit while she rides takes a Grip, and she has none. */
+export function fallLine(parts: readonly BillPart[]): string {
+  const falls = parts.find((p) => p.why === "falls")?.n ?? 0, energy = parts.find((p) => p.why === "energy"), less = energy?.usual === undefined ? 0 : energy.usual - energy.n;
+  const costs = [...(falls > 0 ? [`${falls} health`] : []), ...(less > 0 ? [less === 1 ? "an energy" : `${less} energy`] : [])];
+  return `With no Grip, a hit while you ride throws you off${costs.length === 0 ? "" : `: ${andList(costs)}`}. Hand tricks give Grip.`;
+}
+
 // ---- what it does to them ----------------------------------------------------------------------------------------------------
 
 type Names = (uid: number) => string;
