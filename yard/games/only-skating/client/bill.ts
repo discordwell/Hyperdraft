@@ -15,9 +15,10 @@ import type { Kind } from "../mechanics/types.ts";
  * a card or a part of hers asks, health she gets back, Block that only comes with the end itself, and Block it costs her first;
  * the points of her line that go before her health does (Crumple Zone); a card that is better for good by it (One of These
  * Days); and the energy her next turn begins with, where that is less than she has every turn. `hits`: the blow of one who has
- * another over him, on LAND alone (costs.ts); in a bill it is one of its `blows`.
+ * another over him, on LAND alone (costs.ts); in a bill it is one of its `blows`. `blow`: so is this, the one that riding
+ * brings where every LAND has the number of the one that comes after it, on RIDE ON alone.
  */
-export type PartWhy = "hits" | "closes" | "falls" | "grip" | "hangs" | "place" | "strikes" | "enters" | "asks" | "mends" | "block" | "bares" | "line" | "learns" | "energy";
+export type PartWhy = "blow" | "hits" | "closes" | "falls" | "grip" | "hangs" | "place" | "strikes" | "enters" | "asks" | "mends" | "block" | "bares" | "line" | "learns" | "energy";
 /** `n` of it, before her Block. `through`: her Block does not stop it. `usual`: of energy, what every turn begins with. `spares`: how much of their hits the points of her line keep off her. `name` and `art`: the card or the part of hers that asks; `god`: its god's sign stands for a gift, as on the kerb; `fixed`: a fixed card, whose picture bears its +; `foe`: one of theirs who has his price. */
 export type BillPart = { readonly why: PartWhy; readonly n: number; readonly through?: true; readonly usual?: number; readonly spares?: number; readonly name?: string; readonly art?: string; readonly god?: Kind; readonly fixed?: true; readonly foe?: true };
 /** One foe's blows of the turn together, null where his move is hidden. */

@@ -179,9 +179,9 @@ export function Shield(props: { readonly h: number; readonly says: string; /** B
 
 /** What each cause is shown by, where that is a sign: they close in, she falls off, a Grip is spent, what hung over her comes down, something hits back at once, somebody steps in. */
 const SIGN: { readonly [K in BillPart["why"]]?: string } = { hits: "hit", closes: "closing", falls: "wipeout", grip: "grip", hangs: "held", strikes: "hit", enters: "arrive", asks: "relic", line: "line", energy: "energy" };
-export const PART_TITLE: { readonly [K in BillPart["why"]]: string } = { hits: "Hit", closes: "They close in", falls: "You wipe out", grip: "A Grip", hangs: "What hangs over you", place: "This place", strikes: "Hits back", enters: "Who steps in", asks: "It asks", mends: "Health back", block: "Block", bares: "Block gone", line: "Off your line", learns: "Better for good", energy: "Energy next turn" };
+export const PART_TITLE: { readonly [K in BillPart["why"]]: string } = { blow: "Hit", hits: "Hit", closes: "They close in", falls: "You wipe out", grip: "A Grip", hangs: "What hangs over you", place: "This place", strikes: "Hits back", enters: "Who steps in", asks: "It asks", mends: "Health back", block: "Block", bares: "Block gone", line: "Off your line", learns: "Better for good", energy: "Energy next turn" };
 /** What stands under a part's sign where the signs have their names (named.tsx): short, for there is little room. */
-export const PART_NAME: { readonly [K in BillPart["why"]]: string } = { hits: "Hit", closes: "Closing in", falls: "Wipe-out", grip: "Grip", hangs: "Hanging", place: "The place", strikes: "Hits back", enters: "Steps in", asks: "It asks", mends: "Health", block: "Block", bares: "Block", line: "The line", learns: "For good", energy: "Next turn" };
+export const PART_NAME: { readonly [K in BillPart["why"]]: string } = { blow: "Hit", hits: "Hit", closes: "Closing in", falls: "Wipe-out", grip: "Grip", hangs: "Hanging", place: "The place", strikes: "Hits back", enters: "Steps in", asks: "It asks", mends: "Health", block: "Block", bares: "Block", line: "The line", learns: "For good", energy: "Next turn" };
 /** A part of a bill in words, for whoever hears the page. */
 const partSaid = (p: SeenPart): string => `${p.part.name ?? PART_TITLE[p.part.why]}${bare(p) ? "" : ` ${figureOf(p.n)}`}`;
 /** A fall that takes no health. */
@@ -200,6 +200,8 @@ export function PartSign(props: { readonly part: SeenPart; readonly h: number; r
   // Spent, as health is, and none of it: her mint is what she gets (2026-12-24: the fist with a mint number was read as a gain).
   if (why === "grip") return <span {...attrs} style={box}><Glyph name="grip" style={look} />−{says}</span>;
   if (why === "line") return <span {...attrs} style={box}><Glyph name="line" style={look} /><span style={p.would ? WOULD_LINE : undefined}>−{says}</span></span>;
+  // In bone, as on LAND: what somebody does, and not yet what she loses by it.
+  if (why === "blow") return <span {...attrs} style={box}><Glyph name={thing === null ? "hit" : thingGlyph(thing)} style={look} />{props.all !== true && <span style={p.would ? WOULD_LINE : undefined}>{says}</span>}</span>;
   if (why === "learns") return <span {...attrs} style={{ ...box, color: COSTS.hers }}>{art !== undefined && <span style={{ ...look, borderRadius: "50%", overflow: "hidden" }}><Art artKey={art} w={Math.round(g)} h={Math.round(g)} fit="cover" /></span>}+{says}</span>;
   // The clock is her next turn, as on a card: the bolt alone was read as what this end asks of her energy.
   if (why === "energy") return <span {...attrs} style={box}>{props.bolt !== true && <Glyph name="turns" style={look} />}<Glyph name="energy" style={props.bolt === true ? { ...look, marginRight: u(-h * BOLT) } : look} /><span style={p.would ? WOULD_LINE : undefined}>{says}</span></span>;
@@ -241,6 +243,7 @@ export const partWide = (p: SeenPart, h: number, all = false): number => {
     case "learns": return h * (0.92 + 0.3 * (n + 1));
     case "energy": return energyWide(h, n);
     case "grip": return h * (0.92 + 0.3 * (n + 1));
+    case "blow": return h * (0.92 + 0.3 * n);
     default: return h * (0.82 + 0.09 + (n > 2 ? 1.5 : 38 / 34)) + stays;
   }
 };

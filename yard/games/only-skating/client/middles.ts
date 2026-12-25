@@ -21,10 +21,12 @@ export const MIDDLES: Readonly<Record<string, number>> = {
   blur: 0.49,
   body_armour: 0.42,
   body_varial: 0.51,
-  boneless: 0.5,
+  boneless: 0.44,
   brace: 0.5,
   call_it_a_night: 0.36,
+  caveman: 0.39,
   centrifuge: 0.5,
+  clean_catch: 0.47,
   crumple_zone: 0.54,
   curl_up: 0.48,
   death_grip: 0.52,
@@ -79,16 +81,18 @@ export const MIDDLES: Readonly<Record<string, number>> = {
   take_the_hit: 0.48,
   too_cool: 0.45,
   tough_crowd: 0.46,
+  tre_flip: 0.47,
   victory_lap: 0.5,
   wax: 0.52,
   when_in_rome: 0.45,
+  white_knuckles: 0.45,
   windmill: 0.45,
   yank: 0.5,
 };
 
 export const UNTIL_PAINTED: Readonly<Record<string, number>> = {
   ambidextrous: 0.6, blindside: 0.47, bomb_the_hill: 0.46, break_a_leg: 0.48, broken_record: 0.49,
-  cannonball: 0.48, carve: 0.58, casper: 0.52, caveman: 0.33, clean_catch: 0.38, come_at_me: 0.36, cover_shot: 0.54, crash_test: 0.49,
+  cannonball: 0.48, carve: 0.58, casper: 0.52, come_at_me: 0.36, cover_shot: 0.54, crash_test: 0.49,
   crowd_surf: 0.5, darkslide: 0.56, dead_weight: 0.52, deja_vu: 0.66, did_you_see_that: 0.5, dominoes: 0.42, double_flip: 0.42,
   double_take: 0.52, easy_come: 0.49, encore: 0.36, everything_at_once: 0.52, everything_is_a_ledge: 0.38,
   fakie_360: 0.4, fingerflip: 0.58, flip_out: 0.52, full_send: 0.53, gazelle_flip: 0.4, gravel_rash: 0.6, grudge: 0.34,
@@ -101,8 +105,8 @@ export const UNTIL_PAINTED: Readonly<Record<string, number>> = {
   put_money_on_it: 0.5, rot: 0.51, run_it_back: 0.56, salad_grind: 0.48,
   scab_over: 0.52, seeing_stars: 0.52, sign_here: 0.54, sleep_when_youre_dead: 0.5, slow_grind: 0.54, stalefish: 0.52,
   steeze: 0.47, stomp: 0.47, storm_eye: 0.47, stunt_double: 0.55, tail_grab: 0.51,
-  too_easy: 0.5, tre_flip: 0.5, triple_flip: 0.5, varial: 0.38, vertigo: 0.49, wallride: 0.48,
-  where_am_i: 0.51, whiplash_claim: 0.48, white_knuckles: 0.48, wind_up: 0.5,
+  too_easy: 0.5, triple_flip: 0.5, varial: 0.38, vertigo: 0.49, wallride: 0.48,
+  where_am_i: 0.51, whiplash_claim: 0.48, wind_up: 0.5,
 };
 
 /** How much of a picture's width a card shows, about, for which the place it lies at is reckoned. */

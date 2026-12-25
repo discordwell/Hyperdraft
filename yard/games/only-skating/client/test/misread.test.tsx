@@ -8,7 +8,7 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import type { GameState } from "../../../../packages/core/src/index.ts";
-import { observe } from "../../../../packages/core/src/index.ts";
+import { gameForRun, legalActions, observe } from "../../../../packages/core/src/index.ts";
 import { BoxContext } from "../../../../packages/shell/src/app/box.ts";
 import { StoreContext } from "../../../../packages/shell/src/app/context.tsx";
 import { Store } from "../../../../packages/shell/src/app/store.ts";
@@ -19,15 +19,16 @@ import { game } from "../../content/index.ts";
 import type { PartKey } from "../../content/keys.ts";
 import { STARTER, fight, part } from "../../content/keys.ts";
 import { blessingDef } from "../../mechanics/debt/blessings.ts";
-import { fightOf } from "../../test/helpers/fight.ts";
+import { act, edit, fightOf, read } from "../../test/helpers/fight.ts";
 import { CardList } from "../card-list.tsx";
 import { Fight, overSpeaker, saidBy } from "../fight.tsx";
 import client from "../index.tsx";
 import type { Model, PlacePaid, Shape } from "../shape.tsx";
 import { mechOf } from "../shape.tsx";
+import { PhoneFight } from "../phone/fight.tsx";
 import { LOST_CHIP, faceOf, intentOf, layoutFor } from "../table.tsx";
 import { DESK_PAGES } from "../views.tsx";
-import { plantHand } from "./pack.tsx";
+import { lay, plantHand } from "./pack.tsx";
 
 const SIZES = [[1728, 934], [1440, 900], [1024, 768]] as const;
 const desk = (w: number, h: number): DesignBox => {
@@ -75,14 +76,29 @@ describe("a line said by one of them", () => {
 });
 
 describe("the coin on a card", () => {
-  it("is what it costs now: nothing on each of them while the first card of the turn costs one less", () => {
-    const god = blessingDef("upTheSleeve").god;
-    const s = plantHand(fightOf(game, fight("a1-first-boots"), STARTER, { debt: (r) => ({ ...r, blessings: [{ id: "upTheSleeve", god, act: 1 as const, debt: 1 }], owed: [] }) }), ["ollie", "kickflip", "five_o"]);
-    const { html, model } = drawn(s, Fight as ComponentType<ViewProps<Shape>>, desk(1728, 934)), o = model.obs!;
-    const hand = o.screen.view === "encounter" ? o.screen.hand.map((c) => c.cost) : [];
-    expect(hand).toEqual([0, 0, 0]);
-    const coins = [...html.matchAll(/class="card-cost display"[^>]*aria-label="costs ([^"]*)"/g)].map((m) => m[1]!);
-    expect(coins.slice(0, 3)).toEqual(["0", "0", "0"]);
+  const phone = boxFor({ w: 844, h: 390 }, "phone"), HAND = ["ollie", "handrail", "kickflip", "five_o"] as const;
+  if (!phone.ok) throw new Error("no phone box");
+  const PAGES = [["desk", Fight, desk(1728, 934)], ["phone", PhoneFight, phone.box]] as const;
+  const fresh = (sleeve: boolean): GameState => fightOf(game, fight("a1-first-boots"), STARTER, sleeve ? { debt: (r) => ({ ...r, blessings: [{ id: "upTheSleeve", god: blessingDef("upTheSleeve").god, act: 1 as const, debt: 1 }], owed: [] }) } : {});
+  /** Wax in play, and a turn on which she has played nothing yet. */
+  const waxed = (s: GameState): GameState => edit(game, lay(s, ["wax"], ["wax"]), (es) => { es.enc.turnState.played = 0; });
+  const energy = (s: GameState): number => read(game, s).enc.player.energy;
+  const played = (s: GameState, uid: number): GameState => { const at = legalActions(gameForRun(game, s.run), s).map((x) => x.key as string).find((k) => k === `play:${uid}` || k.startsWith(`play:${uid}:`)); return act(game, s, at!).state; };
+  /** What a card takes of her energy, by the rules, once those before it are played. */
+  const takes = (s: GameState, uid: number, before: readonly number[]): number => { const then = before.reduce(played, s); return energy(then) - energy(played(then, uid)); };
+  const coins = (s: GameState, [, Page, box]: (typeof PAGES)[number], aim: number | null): number[] => [...drawn(s, Page as ComponentType<ViewProps<Shape>>, box, { aim }).html.matchAll(/class="card-cost display"[^>]*aria-label="costs (\d+)/g)].map((m) => Number(m[1])).slice(0, HAND.length);
+  // Regression (two cold readers, 2026-12-25): with only the first card of the turn 1 cheaper, each of three said 0, and all three were
+  // read as free. The day before each had said 1, the first of them played too, and somebody new wondered that it cost nothing.
+  it("is what it costs as the last of them, and on the one that is up what it takes now", () => {
+    for (const [name, from] of [["Up the Sleeve", fresh(true)], ["Wax", waxed(fresh(false))], ["both", waxed(fresh(true))], ["neither", fresh(false)]] as const) {
+      const s = plantHand(from, HAND), hand = read(game, s).enc.piles.hand.map((h) => h.uid as number);
+      const last = hand.map((uid) => takes(s, uid, hand.filter((x) => x !== uid))), now = hand.map((uid) => takes(s, uid, []));
+      for (const page of PAGES) {
+        expect(coins(s, page, null), `${name}, ${page[0]}, at rest`).toEqual(last);
+        hand.forEach((uid, i) => expect(coins(s, page, uid), `${name}, ${page[0]}, ${HAND[i]} up`).toEqual(last.map((n, j) => (j === i ? now[i] : n))));
+      }
+      expect(last.some((n, i) => n > now[i]!), `${name}: something is cheaper only as the first`).toBe(name !== "neither");
+    }
   });
 });
 

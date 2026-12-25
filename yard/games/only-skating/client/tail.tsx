@@ -44,7 +44,7 @@ const ON = {
 } as const;
 
 /** Parts whose number stands bare, in no splash. */
-const NO_SPLASH: ReadonlySet<SeenPart["part"]["why"]> = new Set(["grip", "line", "learns", "mends", "energy"]);
+const NO_SPLASH: ReadonlySet<SeenPart["part"]["why"]> = new Set(["blow", "grip", "line", "learns", "mends", "energy"]);
 /** The lowest row, a splash last where it has one: the tail's round end cuts into what stands there, and a bare number is not to be read then (2026-12-24, "−3" with the rim through it). */
 const clearOfRim = (row: readonly SeenPart[]): readonly SeenPart[] => [...row.filter((p) => NO_SPLASH.has(p.part.why)), ...row.filter((p) => !NO_SPLASH.has(p.part.why))];
 /** One row of parts as large as they are drawn, smaller where they need that, and in two rows before they are too small to read. */
