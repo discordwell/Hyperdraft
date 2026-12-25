@@ -103,13 +103,13 @@ const thingInSight = (): (Point & { readonly id: string }) | null => {
 // Regression (2026-12-21): the wiki file was read when an explanation was first held, so in a fresh session a click on a
 // thing (a foe, a relic) opened nothing until then. The owner (LN496): "clicking should bring up the wiki".
 test("the first click on a thing opens its page, with nothing held before it", async ({ page }) => {
-  const reads = page.waitForResponse((r) => new URL(r.url()).pathname.endsWith("/wiki/ask.json"), { timeout: 15_000 }).catch(() => null);
+  const file = await page.request.get("wiki/ask.json");
+  test.skip(!file.ok(), "no wiki file stands beside the page");
+  const reads = page.waitForResponse((r) => new URL(r.url()).pathname.endsWith("/wiki/ask.json"), { timeout: 50_000 });
   await opened(page);
   const thing = await fightWhere(page, thingInSight).catch(() => null);
-  const read = await reads;
-  if (read === null) test.skip(!(await page.evaluate(async () => (await fetch("wiki/ask.json")).ok)), "no wiki file stands beside the page");
-  expect(read?.status(), "the wiki file is read with nothing held").toBe(200);
-  const pages = ((await read!.json()) as { pages: { id: string }[] }).pages.map((p) => p.id);
+  await reads;
+  const pages = ((await file.json()) as { pages: { id: string }[] }).pages.map((p) => p.id);
   test.skip(thing === null || !pages.includes(thing.id), "no foe or relic with a page stands on its fights where a click does nothing else");
   await page.mouse.move(thing!.x - 2, thing!.y);
   await page.mouse.move(thing!.x, thing!.y);

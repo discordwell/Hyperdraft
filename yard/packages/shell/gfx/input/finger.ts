@@ -240,7 +240,7 @@ export const skipPoint = (page: Page): Promise<Point> =>
 export const nowhere = (page: Page): Promise<Point | null> =>
   page.evaluate(() => {
     const takes = "a, button, input, select, summary, [role=button], [data-control], [data-action-key], [data-tip], [data-pick], [data-explain], [data-hand-card]";
-    for (const y of [0.03, 0.5, 0.25, 0.75, 0.97])
+    for (const y of [0.5, 0.25, 0.75, 0.97, 0.03])
       for (let x = 0.98; x > 0; x -= 0.04) {
         const at = document.elementFromPoint(x * innerWidth, y * innerHeight);
         if (at !== null && at.closest(takes) === null) return { x: x * innerWidth, y: y * innerHeight };
