@@ -146,6 +146,14 @@ describe("the way SCP-939 comes for him", () => {
   });
 });
 
+/**
+ * How far left of his feet a blow ends, in his heights: over his belly, his chest or his face as he stands and as it throws
+ * him off, and not past him. Measured on his body (skin/figures/beast.glb): his trunk goes from 0.3 left of his feet to 0.17
+ * right of them, his face from 0.17 left to 0.03 right, and a blow has that 0.15 further left. Regression (filmed, 2026-12-25):
+ * the blows were right for the narrower one drawn in code, and ended at his sleeve, his shoulder or beside his ear.
+ */
+const ON_HIM = { from: 0.08, to: 0.25 } as const;
+
 /** What is drawn of one that strikes him in a move of its own, in px of the page, as `landed` of its blows are in and it is so far to the next, and where he stands. */
 function striking(m: Model, who: FigureId, box: DesignBox, pose: string, of: number) {
   const l = fightLayout(DRESS, m, box)!, s = l.stands.get(who)!, him = l.stands.get(HERO)!, unit = s.height * UNIT, floor = s.feet.y - MIDDLE * s.height;
@@ -210,8 +218,8 @@ describe("the way O-5 strikes him", () => {
         const { him, nearest, farthest } = striking(m, who, box, pose, of), name = `${pose}, ${size}`;
         for (let k = 1; k <= of; k++) {
           const on = nearest(k, 0);
-          expect(on, `${name}: blow ${k}`).toBeLessThan(him.feet.x + 0.1 * him.height);
-          expect(on, `${name}: blow ${k}, not past him`).toBeGreaterThan(him.feet.x - 0.25 * him.height);
+          expect(on, `${name}: blow ${k}`).toBeLessThan(him.feet.x - ON_HIM.from * him.height);
+          expect(on, `${name}: blow ${k}, not past him`).toBeGreaterThan(him.feet.x - ON_HIM.to * him.height);
           expect(nearest(k - 1, 0.5), `${name}: before blow ${k}`).toBeGreaterThan(on + 0.3 * him.height);
           expect(Math.abs(farthest(k, 0) - farthest(0, 0)), `${name}: she stays`).toBeLessThan(0.25 * him.height);
         }

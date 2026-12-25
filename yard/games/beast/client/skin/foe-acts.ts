@@ -259,6 +259,13 @@ export const GRASPS = "grasps";
 const ARMS = 5;
 /** Drawn back, and then quicker and quicker; and off him again, both over their part of the way, 0 to 1. */
 const outTo = (u: number): number => -0.3 * swell(u, 0, 0.26, 0.5) + max(0, (u - 0.34) / 0.66) ** 1.8, homeAgain = (u: number): number => 1 - ease(u, 0.1, 0.72);
+/**
+ * How much further in than the spot its figure gives it a camera of O-5's hits him, in his heights.
+ * Regression (filmed on his new body, 2026-12-25): he is broader than the drawn one and is thrown off further by a blow, and
+ * a moment after it her cameras were at his shoulder.
+ */
+const FURTHER = { cameras: 0.1 } as const;
+const further = (to: Aimed, by: number): Aimed => ({ ...to, across: to.across - by * to.tall });
 /** How far each of `n` arms is on its way: one a blow, and then the next, or `all` of them for each. */
 function armsOut(n: number, all: boolean, t: number, { landed, of, next }: Blows): readonly number[] {
   const comes = landed < of ? landed % n : -1, goes = landed > 0 ? (landed - 1) % n : -1;
@@ -289,7 +296,7 @@ const commandsAt = (all: boolean): FoeAct => ({
     const first = all ? 1 - 0.8 * ease(t, 0, 230) + 0.8 * ease(t, 270, 440) : 0.6 - 0.45 * ease(t, 0, 160) + 0.85 * ease(t, 190, 370);
     const word = blows.landed === 0 ? first : blows.landed < blows.of ? 1 - 0.6 * swell(blows.next, 0, 0.3, 0.75) : 1 - ease(t, 640, 940);
     const stood = all ? { tall: 1.05 + 0.05 * swell(t, 0, 230, 440) - 0.05 * ease(t, 280, 480) } : { tip: 0.05 * (1 - ease(t, 0, 160)) };
-    return { attack: word, ...stood, ...(to === null ? {} : { grasps: { arms: armsOut(CAMERAS, all, t, blows), to } }) };
+    return { attack: word, ...stood, ...(to === null ? {} : { grasps: { arms: armsOut(CAMERAS, all, t, blows), to: further(to, FURTHER.cameras) } }) };
   },
 });
 const commands = commandsAt(false), commandsAll = commandsAt(true);
