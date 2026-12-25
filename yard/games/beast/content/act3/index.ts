@@ -198,7 +198,7 @@ export const ACT_THREE_PIECES: readonly Piece[] = [
   { key: "a3_parts", scene: "a3-parts", kind: "fight", things: ["scrap", "scrap", "scrap"], hardDoor: ["hider"], hitFirst: 1, people: [RUTH_BEHIND] },
   // Row 2: the Radio Room (an Unknown room), together or apart: the officer at the set pushes harder for company, and the black dog
   // under his desk gets up once it has none.
-  { key: "a3_radio", scene: "a3-radio", kind: "odd", things: ["captain", "extra_dog"], hardDoor: ["corgi", "hut"], people: [RUTH_BEHIND] },
+  { key: "a3_radio", scene: "a3-radio", kind: "odd", things: ["captain", "extra_dog"], hardDoor: ["hut"], people: [RUTH_BEHIND] },
   // Row 2, one hand long (content/one-hand.ts): four asleep by the kennels' bowls.
   { key: "a3_bowls", scene: "a3-bowls", kind: "odd", oneHand: "feeding", things: ["squid", "corgi", "gorilla", "goat"], people: [RUTH_BEHIND] },
   // Row 2, one hand long: three asleep on what the gate took off people.
@@ -272,9 +272,9 @@ export const ACT_THREE_PIECES: readonly Piece[] = [
   { key: "a3_reptile", scene: "a3-reptile", kind: "hard", things: ["scp_682", "squid", "squid"], waits: [0, 1, 2], people: [RUTH_BEHIND] },
 
   // Row 10, at the gate: the last guard post, one of three a run (2026-12-23): it was the Queue in every run. What each asks:
-  // The Queue, who may go first: whatever he aims lands on the big one at the head of it, and the statue behind butts whoever runs in
-  // before it does. Then a corgi that saw them queue. 2026-12-22 (`LIGHTER`): three things and two waves in place of six and three.
-  { key: "a3_queue", scene: "a3-late", kind: "post", things: ["runner", "goat"], waits: [0, 1], then: [{ things: ["corgi"], via: QUEUE }], hardDoor: ["gorilla"], people: [RUTH_BEHIND] },
+  // The Queue, who may go first: the statue butts whoever runs in before it does, and a scare aimed at it comes back bigger from the dog. Then a
+  // house that saw them queue. 2026-12-22 (`LIGHTER`): three things and two waves in place of six and three.
+  { key: "a3_queue", scene: "a3-late", kind: "post", things: ["corgi", "goat"], waits: [0, 1], then: [{ things: ["hut"], via: QUEUE }], hardDoor: ["gorilla"], people: [RUTH_BEHIND] },
   // The Gatehouse, all he learned of them: Nine-Tailed Fox at once, the shield first, a ram for every door without the Breacher, and the
   // officer dearest in company. Nobody is at its door on Hard.
   { key: "a3_gatehouse", scene: "a3-gatehouse", kind: "post", things: ["hands", "third_chair", "captain"], waits: [0, 1, 2], people: [RUTH_BEHIND] },
