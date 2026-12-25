@@ -44,6 +44,8 @@ import { setText } from "../theme/text.ts";
 import { motionLevel, systemReduced } from "../../stage/level.ts";
 import { stageReach } from "../../stage/reach.ts";
 import { firstDeal } from "./opening.ts";
+import type { PageView } from "./hold.ts";
+import { plainView } from "./hold.ts";
 import { goesBack, paced } from "./pace.ts";
 import type { Cutscene, CutsceneId, Seam, SeamPhase } from "./seam.ts";
 import { endingScene, firstPhase, nextPhase, scenePictures, seamPlanOf, withoutSeen } from "./seam.ts";
@@ -522,6 +524,9 @@ export class Store {
   };
 
   getSnapshot = (): Snapshot => this.snap;
+
+  /** The page as React draws it: the one before it while one waits for its pictures (hold.ts `holdPages`). */
+  drawn: PageView = plainView(this);
 
   private emit(): void {
     this.snap = this.build();

@@ -246,9 +246,11 @@ class Teller<G extends GameShape> {
       if (gave(got) && at >= 0) this.offer = { sig, part: (parts[at] = { ...this.offer.part, got: added(this.offer.part.got, got) }) as OfferTold };
       return;
     }
-    if (!gave(got)) return;
     // A step onto the next stop is the way itself, and no choice of the stop it left.
     const goes = map === undefined ? day !== b.day : map.at !== b.map?.at || act !== b.act;
+    // Where the stops are days, one that a step gave away with nothing else to tell of it is told by that step.
+    const spent = this.game.kept?.stop !== undefined && goes && !named && parts.length === 0;
+    if (!gave(got) && !spent) return;
     const { engine } = this.game;
     const others = goes || named ? [] : engine.legal(before).filter((l) => l.key !== key).map((l) => engine.name(before, l.key));
     const deed: DeedTold = { t: "deed", name: named ? "" : engine.name(before, key), of: [...new Set(others)].slice(0, 6), got };
@@ -260,7 +262,7 @@ class Teller<G extends GameShape> {
     if (this.fight !== null) this.ends(null, run?.hp ?? this.fight.from, run === null ? this.anywhere() : this.stopAt(run).parts);
     const end = run === null ? null : { hp: run.hp, most: run.most, gold: run.gold, deck: counted(run.deck.map((c) => ({ card: this.face(c, last) })), (c) => c.card), relics: run.relics.map((r) => this.relic(r)) };
     const acts = [...this.acts].map(([act, map]): ActTold => ({ act, map: mapKept(map) }));
-    const stops = this.stops.filter((s) => s.parts.length > 0 || s.at !== null || s.said !== undefined).map(({ day: _, said, ...s }): StopTold => ({ ...s, ...said }));
+    const stops = this.stops.filter((s) => s.parts.length > 0 || s.at !== null || s.said !== undefined).map(({ day, said, ...s }): StopTold => ({ ...s, ...(this.game.kept?.stop === undefined || day === undefined ? {} : { day }), ...said }));
     return { v: 1, acts, stops, faces: this.faces, relics: this.relics, end, whole };
   }
 }
