@@ -20,6 +20,8 @@ import type { Action } from "../actions.ts";
 import type { CaseId, EnemyId, FlagId, RelicId, Seed } from "../ids.ts";
 import type { ActNo, EitherDoes, KindCount, MapRules, MapSpacing, RowScene, StopDoes, StopKind, StopKindDef, StopPay } from "../content.ts";
 import { LAST_STOP, UNKNOWN_STOP } from "../content.ts";
+import type { Content } from "../content.ts";
+import { fact } from "../fact.ts";
 import type { Game, Sim } from "../rules.ts";
 import type { GameState, MapState, MapStop, RunState, StopId } from "../state.ts";
 import { rngKeys } from "../rng-keys.ts";
@@ -126,8 +128,21 @@ export const stopId = (row: number, col: number): StopId => `${row + 1}${String.
 /** The rooms of who got out (content `MapRules.meetsOnce` out), each with the flag it stands by; none in most games. */
 const gotOut = (rules: MapRules): Readonly<Record<CaseId, FlagId>> => rules.meetsOnce?.out?.rooms ?? {};
 
+type Pools = ReadonlyMap<StopKind, readonly CaseId[]>;
+
+/** `kindPools` by act, for a content and its kinds of stop: the check of one map asks it for every fight on it, and a map is made and checked up to `MAP_ATTEMPTS` times. */
+const poolsKnown = fact((_: Content) => fact((_: MapRules["kinds"]) => new Map<ActNo, { readonly out: MapRules["meetsOnce"]; readonly pools: Pools }>()));
+
 /** The cases each kind of stop draws from in this act: its own pool, else the act's cases of its tier no kind owns and nobody who got out stands in. */
-export function kindPools(game: Game, act: ActNo, rules: MapRules): ReadonlyMap<StopKind, readonly CaseId[]> {
+export function kindPools(game: Game, act: ActNo, rules: MapRules): Pools {
+  const known = poolsKnown(game.content)(rules.kinds), had = known.get(act);
+  if (had !== undefined && had.out === rules.meetsOnce) return had.pools;
+  const pools = poolsIn(game, act, rules);
+  known.set(act, { out: rules.meetsOnce, pools });
+  return pools;
+}
+
+function poolsIn(game: Game, act: ActNo, rules: MapRules): Pools {
   const owned = new Set([...Object.values(rules.kinds).flatMap((d) => (d.does.does === "fight" ? (d.does.cases ?? []) : [])), ...(Object.keys(gotOut(rules)) as CaseId[])]);
   const cases = Object.values(game.content.cases).filter((c) => c.act === act);
   const out = new Map<StopKind, CaseId[]>();
