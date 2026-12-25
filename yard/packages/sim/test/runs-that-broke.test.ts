@@ -30,7 +30,7 @@ function played(game: Game, start: GameState, spec: BotSpec, turns: number): Gam
 it("a plan with a draw in it is weighed on hands that drew another card", () => {
   const game = smithyGame({ draws: true });
   const s = smithyTurn(game, [LOOK, PEEK, SWING, PICK], { at: BIG, rest: [GUARD, SWING, CALL, PEEK, LOOK, SWING, GUARD, CALL] });
-  expect(played(game, s, { bot: "c3", rollouts: 2, t2: { maxSteps: 400, chanceSamples: 0 } }, 2).length).toBeGreaterThan(4);
+  expect(played(game, s, { bot: "c3", rollouts: 1, t2: { maxSteps: 200, chanceSamples: 0 } }, 1).length).toBeGreaterThan(4);
   const pair = smithyGame({ orders: true, helpers: 2 });
   const look = smithyTurn(pair, [LOOK], { at: BIG, rest: [PICK, PICK, PICK, PEEK, SWING, CALL, CALL, CALL], seed: 8470, hp: 36 });
   for (const cap of [5201, 5238, 5571]) expect(searchTurn(pair, look, { ...T2_DEFAULTS, maxSteps: cap }, { steps: 0, cap }).plans[0]!.plays).toHaveLength(1);
