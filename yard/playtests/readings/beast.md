@@ -1,4 +1,4 @@
-# Everybody Back In on Hard (live 774b684cf8), read by 14:30 UTC on 25 December 2026
+# Everybody Back In on Hard (live 774b684cf8), read by 14:24 UTC on 25 December 2026
 
 - **For a first run Hard is a little kinder than it should be.** Somebody who knows such games and has never seen this one won 4 of 40; 2 to 8 of 100 is the aim. 2 ended in Act 1, 24 in Act 2 and 10 in Act 3.
 - **The strongest player is where it should be, and so is one that plays by habit:** 12 of 40 and 4 of 40, where 20 to 30 and 10 to 20 of 100 are the aims.
