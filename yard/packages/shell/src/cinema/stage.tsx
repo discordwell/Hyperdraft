@@ -148,6 +148,11 @@ export function makeStage(style:Cinema) {
       const ms = stamp-t0, over = still ? 0 : shot.over ?? 0;
       return {on:over === 0 ? 1 : ease.inOut(Math.min(1,ms/over)),near:still || shot.over !== undefined ? 0 : Math.min(1,ms/NEARS.over)};
     };
+    /** The part of the stage a cut shows at `stamp`: where one on its way to another part sets out from. */
+    const showsAt = (now:NonNullable<typeof cut>, stamp:number, whole:Rect, still:boolean):Rect => {
+      const {on,near} = came(now,stamp,still), to = nearer(now.shot.part,near), was = now.from ?? whole, way = (a:number, b:number) => a+(b-a)*on;
+      return {x:way(was.x,to.x),y:way(was.y,to.y),w:way(was.w,to.w),h:way(was.h,to.h)};
+    };
     /** What goes along with a picture as it is drawn (game.ts `StageApi.drawn`). */
     const after = new Set<() => void>();
     function draw() {
@@ -171,7 +176,7 @@ export function makeStage(style:Cinema) {
       director.level = reduced ? "light" : level;
       director.prune(stamp);
       const below = current.scene.below ?? 0;
-      if (shot !== null && (cut === null || !same(cut.shot,shot))) cut = {shot,t0:renders === 0 ? stamp-(shot.over ?? 0) : stamp,from:travelled === null ? undefined : {x:travelled.x,y:0,w:width/travelled.nearer,h:(height+below)/travelled.nearer}};
+      if (shot !== null && (cut === null || !same(cut.shot,shot))) cut = {shot,t0:renders === 0 ? stamp-(shot.over ?? 0) : stamp,from:travelled !== null ? {x:travelled.x,y:0,w:width/travelled.nearer,h:(height+below)/travelled.nearer} : cut !== null && shot.over !== undefined ? showsAt(cut,stamp,{x:0,y:0,w:width,h:height+below},reduced) : undefined};
       scene.size(current.scale,current.form ?? "desk",height/(height+below));
       const way = cut === null ? null : came(cut,stamp,reduced);
       scene.look(cut === null || way === null ? null : nearer(cut.shot.part,way.near),width,height,way?.on,below,cut?.shot.stands ? 0 : undefined,cut?.from);
