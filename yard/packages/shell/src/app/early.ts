@@ -147,7 +147,13 @@ export type StoryAsked = { readonly by: string; readonly hard: boolean; readonly
 /** Where he is in the story as the script comes: the screen he is on, whether he has pressed what leaves it, another control he pressed that only the script answers, and the last press that turned a page with when that page was drawn. */
 export type StoryLeft = { readonly hard: boolean; readonly at: number; readonly goes: boolean; readonly kept: string | null; readonly turned: { readonly by: PressAt; readonly drawn: number } | null };
 /** What the story's file does with the page (early-story.ts `standStory`). */
-export type StoryStands = { readonly opens: (asked: StoryAsked | null) => void; readonly left: () => StoryLeft | null; readonly turning: () => Promise<unknown> | null };
+export type StoryStands = {
+  readonly opens: (asked: StoryAsked | null) => void;
+  readonly left: () => StoryLeft | null;
+  /** The page he has pressed for, until its turn is over; and until it is put there, the pictures of the one after it asked for. */
+  readonly turning: () => Promise<unknown> | null;
+  readonly placing: () => Promise<unknown> | null;
+};
 /** What the page before the script lends it. */
 export type StoryLent = {
   readonly over: HTMLElement;
@@ -641,10 +647,10 @@ function storyComes(s: EarlyStory, form: () => Form | null, lent: Omit<StoryLent
     drop,
     coming: (soon) => {
       if (goes) return null;
-      // Once the page he has pressed for stands, the pictures of the one after it are asked for: seen on that line 2026-12-25, 300 KB of the
+      // Once the page he has pressed for is put there, the pictures of the one after it are asked for: seen on that line 2026-12-25, 300 KB of the
       // script's went out a moment before them, and the last page of a story came five seconds after his press.
-      const now = performance.now(), on = left().filter(({ since }) => now - since < STORY_MS), turning = stands?.turning() ?? null, until = soon && turning === null ? lands - way : Infinity;
-      if (on.length === 0) return turning;
+      const now = performance.now(), on = left().filter(({ since }) => now - since < STORY_MS), next = stands?.placing() ?? null, until = soon && next === null ? lands - way : Infinity;
+      if (on.length === 0) return next;
       if (until <= now) return null;
       return Promise.race([Promise.all(on.map(({ here }) => here)), over, new Promise((then) => setTimeout(then, Math.min(until, on[0]!.since + STORY_MS) - now))]);
     },

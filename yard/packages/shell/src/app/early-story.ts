@@ -133,6 +133,8 @@ export function standStory(data: StoryData, file: string, lent: StoryLent): Stor
   let turned: PressAt | null = null, drawnAt = 0;
   /** A page on its way, until it stands there: `waits` while it is not on the glass at all. */
   let turning: Promise<unknown> | null = null, waits = false;
+  /** That page until it is put there and has asked for the pictures of the one after it, which its turn does not hold up; and what says so. */
+  let placing: Promise<void> | null = null, stood = (): void => {};
   /** The latest page asked for: an older one that is still waited for never comes. */
   let latest = 0;
   Object.assign(early.stills, Object.fromEntries(data.pictures.map(({ still: copy }, n) => [addressOf(n), copy])));
@@ -258,6 +260,7 @@ export function standStory(data: StoryData, file: string, lent: StoryLent): Stor
       // One that has not come has its small copy there, until it comes; and the next page's are asked for.
       for (const p of missing(n)) void p.here.then(async (is) => is && at === n && ((page) => at === n && again(page))(await ready(n)));
       if (n + 1 < screens()) missing(n + 1);
+      stood();
     };
     lent.keeps(null);
     if (at >= 0) {
@@ -299,6 +302,8 @@ export function standStory(data: StoryData, file: string, lent: StoryLent): Stor
   const goTo = (n: number, by: string, from: number): void => {
     const mine = ++latest, left = missing(n);
     waits = true;
+    stood();
+    placing = new Promise((on) => (stood = () => ((placing = null), on())));
     if (left.length > 0) {
       const parts = left.map(({ part }) => part), ms = takes(parts.reduce((kb, p) => kb + p.kb, 0)), since = performance.now();
       lent.keeps(by, () => shareHere(parts, since, performance.now(), ms));
@@ -308,10 +313,11 @@ export function standStory(data: StoryData, file: string, lent: StoryLent): Stor
     const whole = Promise.all([...left.map((p) => p.here), letters]).then(async () => ({ page: await ready(n) }));
     turning = Promise.race([whole, late])
       .then((it) => (mine === latest && root.hasAttribute(STANDING) ? show(n, it === null ? made(n) : it.page) : undefined))
-      .finally(() => mine === latest && (turning = null));
+      .finally(() => mine === latest && ((turning = null), stood()));
   };
   const leave = (by: string): void => {
     latest++;
+    stood();
     [turning, waits, goes, kept] = [null, false, true, null];
     lent.leaves();
     lent.keeps(by);
@@ -348,6 +354,7 @@ export function standStory(data: StoryData, file: string, lent: StoryLent): Stor
       if (at >= 0 || (turning !== null && !waits)) return;
       if (asked === null) {
         latest++;
+        stood();
         [turning, waits] = [null, false];
         return;
       }
@@ -359,6 +366,7 @@ export function standStory(data: StoryData, file: string, lent: StoryLent): Stor
     },
     left: () => (at < 0 ? null : { hard, at, goes, kept, turned: turned === null ? null : { by: turned, drawn: drawnAt } }),
     turning: () => turning,
+    placing: () => placing,
   };
 }
 
