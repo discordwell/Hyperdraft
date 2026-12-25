@@ -10,6 +10,7 @@ import { standing } from "../../test/helpers/road-stops.ts";
 import client from "../index.tsx";
 import { bent } from "../by-hand.ts";
 import { READER, SHED, SHELTER, TOWER } from "../station-cuts.ts";
+import { NEAR_CSS } from "../near-css.ts";
 import type { Model, Shape } from "../shape.tsx";
 import type { PageKind } from "../../../../packages/shell/src/game.ts";
 import { stageScene } from "../scene.tsx";
@@ -23,10 +24,10 @@ import { TAP, meets } from "../phone/rect.tsx";
 
 const DESKS = [{ w: 1728, h: 934 }, { w: 1440, h: 800 }, { w: 1024, h: 768 }, { w: 2560, h: 1300 }] as const;
 /** The page she comes to at a station, with this of her run. */
-const at = (size: { readonly w: number; readonly h: number }, form: "desk" | "phone", run: (r: GameState["run"]) => Partial<GameState["run"]> = () => ({ hp: 49 })) => {
+const at = (size: { readonly w: number; readonly h: number }, form: "desk" | "phone", run: (r: GameState["run"]) => Partial<GameState["run"]> = () => ({ hp: 49 }), motion: "lively" | "reduced" = "lively") => {
   const s = standing("water", { hp: 49 });
   const store = new Store<Shape>({ randomSeed: () => 1, strict: true, game: client, clock: new ManualClock(), storage: null, replayer: fakeReplayer });
-  store.setSettings({ speed: "instant" });
+  store.setSettings({ speed: "instant", motion });
   store.loadFixture({ inner: { ...s, run: { ...s.run, ...run(s.run) } }, seam: [] });
   store.settleNow();
   return redraw(store, size, form);
@@ -147,6 +148,26 @@ describe("her card", () => {
       for (const r of [...L.fittings.map((f) => f.r), leverAt(boxAt(size, "desk")).r]) expect(meets(L.purse, r)).toBe(false);
       // Its foot is under the page's, and its balance (clopper.tsx, a quarter of its width) stands on the page.
       expect(L.purse.y + 0.24 * L.purse.h + 0.25 * L.purse.w).toBeLessThan(boxAt(size, "desk").size.h);
+    }
+  });
+});
+
+// Regression (a stranger's look, 2026-12-24): nothing on the platform moved while she stood at it, not the drop at the
+// spout; and in the engine shed her stack was cold, though she had smoked on the platform a moment before.
+describe("a station and its shed while she stands there", () => {
+  it("live: the drop falls, the lamp burns, she smokes; and with the motion off all of it is there and still", () => {
+    for (const [size, form] of [[DESKS[0], "desk"], [PHONES[0]!, "phone"]] as const) {
+      const [live, still] = (["lively", "reduced"] as const).map((motion) => at(size, form, undefined, motion).markup) as [string, string];
+      expect([live.includes('data-drip="moves"'), live.includes("data-wet="), live.includes("data-burns=")]).toEqual([true, true, true]);
+      expect([still.includes('data-drip="hangs"'), still.includes("data-wet="), still.includes("data-burns=")]).toEqual([true, false, false]);
+      const [works, rests] = (["lively", "reduced"] as const).map((motion) => tagsWith(drawnAt("shed", size, form, "mouse", (store) => store.setSettings({ motion })).markup, { "data-idles": null })) as [string[], string[]];
+      expect([works, rests].map((tags) => tags.map((t) => attr(t, "data-idles")))).toEqual([["moves"], ["still"]]);
+    }
+    // Each has its rule, and what moves for ever is only where a thing is, how large and how plain: nothing is laid out or painted for it.
+    for (const on of ['[data-idles="moves"]', '[data-drip="moves"]', '[data-wet="moves"]', "[data-burns]"]) expect(NEAR_CSS).toMatch(new RegExp(`${on.replace(/[[\]"]/g, "\\$&")}[^{]*\\{ animation: (lt-[a-z]+) [^}]*infinite`));
+    for (const [, name] of NEAR_CSS.matchAll(/animation: (lt-(?:idles|drips|wets|burns))/g)) {
+      const body = NEAR_CSS.slice(NEAR_CSS.indexOf(`@keyframes ${name}`)).split("\n")[0]!;
+      for (const [, what] of body.matchAll(/([a-z-]+): /g)) expect(["transform", "opacity", "translate", "scale", "animation-timing-function"], `${name}: ${what}`).toContain(what);
     }
   });
 });

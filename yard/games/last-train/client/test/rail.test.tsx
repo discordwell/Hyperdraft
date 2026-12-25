@@ -502,8 +502,23 @@ describe("the land going by", () => {
       expect([land.back.alpha, land.front.alpha]).toEqual([1, 1]);
     });
 
-    it("is there at once where nobody has looked at the painting, on a page just come to, and where nothing moves", async () => {
-      for (const looked of [{ before: 2, then: {} }, { before: 20, then: { page: "run" } }, { before: 20, then: { moving: false } }] as { before: number; then: Partial<Going> }[]) {
+    // Regression (a first visit filmed on the owner's line, 2026-12-24): the land came as the chart gave way to the first
+    // fight, over the same strip, and the moon jumped to another place in one picture. As slow as elsewhere, it let the
+    // painting's fence and track be seen through the fight's field.
+    it("comes in no one picture where the page changes under it, and is whole before that page is", async () => {
+      for (const before of [0, 4]) {
+        const { land, come, frame } = await onItsWay();
+        for (let i = 0; i < 20; i++) frame({ page: "run" });
+        await come();
+        const seen = [0, ...Array.from({ length: before }, () => frame({ page: "run" }))];
+        while (!land.ready()) seen.push(frame({ page: "fight" }));
+        for (const [i, a] of seen.slice(1).entries()) expect(a - seen[i]!, `${before} on the chart`).toBeLessThan(0.6);
+        expect((seen.length - 1 - before) * 50, `${before} on the chart`).toBeLessThanOrEqual(200);
+      }
+    });
+
+    it("is there at once where nobody has looked at the painting, and where nothing moves", async () => {
+      for (const looked of [{ before: 2, then: {} }, { before: 2, then: { page: "run" } }, { before: 20, then: { moving: false } }] as { before: number; then: Partial<Going> }[]) {
         const { land, come, frame } = await onItsWay();
         for (let i = 0; i < looked.before; i++) frame();
         await come();
