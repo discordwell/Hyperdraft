@@ -253,7 +253,7 @@ export function gfxPlan(g: Graphics, argv: readonly string[], exists: (path: str
       first: [...recordFirst(g, exists), ...(only ? [] : [{ label: "client typecheck", cmd: bin("tsc"), args: ["-p", dir] }])],
       lanes: [
         // The client's unit tests read the recorded frames (its test/shared/frames.ts).
-        ...(only ? [] : [[{ label: "client unit tests", cmd: bin("vitest"), args: ["run", "--project", "client", "--exclude", "**/*.soak.test.ts"], quiet: true, needsFrames: true }]]),
+        ...(only ? [] : [[{ label: "client unit tests", cmd: bin("vitest"), args: ["run", "--project", "client", "--project", "client-isolated"], quiet: true, needsFrames: true }]]),
         [
           { label: "client build", cmd: "pnpm", args: ["client:build"], quiet: true, gate: true },
           node("frames", `${dir}/gfx/run.ts`, argv, { needsFrames: true }),

@@ -83,3 +83,5 @@ The rest, one line each:
   left to play. It asks most of a hand that has just drawn.
 - "12 more for every man you've beaten" at the Undertaker's was not met in two fights: five on the register send his Pallbearers home in the
   first turn.
+- What a relic does as a turn starts, after the draw (the Ward Boss's Card puts 2 Shaken on everybody in the second turn), is in no grey
+  number of the turn before: Loom's said 34 and he then showed 22. The number read there is that of the turn as it opens, up to the draw (25 December).
