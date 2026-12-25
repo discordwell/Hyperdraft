@@ -1,14 +1,14 @@
 {
- "commit": "e609708e33220726bc3ecacd436962e478dc898c",
+ "commit": "85e10f4ae2057b9ee8b2024d9d59f3795c07876e",
  "art": "art-runs/yard-noir/final/B-frozen-pool",
  "note": "Early access, still being tuned",
  "yes": {
   "said": "I'd like you to try doubling the number of cards!",
   "at": "2026-12-21T11:04:12Z"
  },
- "moved": "2026-12-25T01:19:01Z",
+ "moved": "2026-12-25T01:36:29Z",
  "news": {
-  "said": "Rooke counts your symbols",
-  "at": "2026-12-25T01:19:01Z"
+  "said": "No page comes in blurred",
+  "at": "2026-12-25T01:36:29Z"
  }
 }
