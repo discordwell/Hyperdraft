@@ -195,7 +195,7 @@ it("opens each pile from its count: as many cards as it says, sorted by name; an
 const SAYS_NO_REASON: readonly string[] = ["Squeeze In", "There, There", "The Big Reveal", "Lost Episodes", "Force It Shut", "Fire Drill"];
 // Regressions (2026-12-22, 12-24): "Nothing is loose to aim it at right now" with two things loose; and four cards said only "You can't play it right now."
 it("says why of every card that cannot be played, whoever is loose or in the cage", () => {
-  const unsaid = new Set<string>(), why = (line: string) => deadLine({ type: "attack", why: `cannot play: ${line}` }).line;
+  const unsaid = new Set<string>(), why = (line: string) => deadLine({ type: "attack", why: line }).line;
   const hands = (f: FoeFight) => ((x) => (x.view === "encounter" ? x.hand : []))(engine.observe(f.s as BeastState).screen);
   let dead = 0;
   for (const row of [["moth"], ["moth", "moth"], [{ key: "moth", in: true }], [{ key: "moth", in: true }, "moth"], ["grey"]] as const) for (let i = 0; i < KIND_KEYS.length; i += 9) {
