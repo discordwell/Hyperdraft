@@ -16,6 +16,8 @@ export interface Cut {
   lift?: number;
   /** It hangs in the air: no flowers at its feet. */
   airy?: boolean;
+  /** Its face is the lowest of it: the cloud lies behind it and not before it. */
+  low?: boolean;
 }
 export const SHEET_W = 626;
 const CREAM_LAB: [number, number] = [1.5, 7];

@@ -600,11 +600,15 @@ def _relevant_attackers(game: Any, defender: str) -> list[str]:
 
 
 def _block_pairs(game: Any, defender: str) -> list[tuple[str, str]]:
-    """(blocker, attacker) pairs combat takes one at a time: the session's rule for asking."""
+    """(blocker, attacker) pairs that some whole block has in it: with one creature against menace there is none, and
+    nobody is asked (2026-12-25)."""
     cm = game.combat_manager
     attackers = _relevant_attackers(game, defender)
-    return [(b, a) for b in cm._get_legal_blockers(defender) for a in attackers
-            if cm._block_refusal(b, a, defender) is None]
+    pairs = [(b, a) for b in cm._get_legal_blockers(defender) for a in attackers
+             if cm._block_refusal(b, a, defender) is None]
+    able = collections.Counter(a for _, a in pairs)
+    alone = {a for a, n in able.items() if n == 1 and has_ability(game.state.objects[a], "menace", game.state)}
+    return [p for p in pairs if p[1] not in alone]
 
 
 def placed(game: Any, seat: str) -> list[list[str]]:

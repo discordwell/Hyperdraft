@@ -86,19 +86,30 @@ it('says under every card from the first look on what is done with it, and light
   expect(said()).toEqual([]);
 });
 
+/** The strip of a card in the hand; `lies`: where the card is seen, asked again each time. Gives back what draws it anew with a new list of the same moves. */
+function strip(lies: () => DOMRect, flights: object[] = []) {
+  const hand = document.createElement('div'), card = hand.appendChild(document.createElement('i')), nowhere = { current: { x: 0, y: 0 } }, none = () => undefined, el = () => card;
+  hand.dataset.hand = '';
+  Object.assign(card, { getAnimations: () => flights, getBoundingClientRect: lies });
+  const play = { game: {}, table: { steps: [], step: null }, board: { cards }, card: none, landed: { current: null }, el, hold: null, aimed: null, rest: none, make: none, bind: () => none, pointer: nowhere, pressedAt: nowhere } as unknown as Play;
+  const drawn = () => <Here.Provider value={{ ...play }}><Choice moves={[...moves]} at="thing:tip" /></Here.Provider>, { rerender } = render(drawn());
+  return { top: () => screen.getByRole('dialog').style.top, again: () => rerender(drawn()) };
+}
+
 // Magic, 2026-12-24 (the critic): Nature's Rhythm was let go of over the table, and its X = 0 to 5 stood 450 px over it on their creatures: measured on the card's way back.
 it('stands over the card it is of, where that will lie, while it is still on its way back into the hand', () => {
-  class Flight { currentTime = 0; }
-  vi.stubGlobal('Animation', Flight);
-  const flight = new Flight(), hand = document.createElement('div'), card = hand.appendChild(document.createElement('i')), own = { getAnimations: () => [flight], getBoundingClientRect: () => new DOMRect(400, flight.currentTime ? 700 : 300, 100, 100) };
-  hand.dataset.hand = '';
-  Object.assign(card, own);
-  const nowhere = { current: { x: 0, y: 0 } }, none = () => undefined;
-  const play = { game: {}, table: { steps: [], step: null }, board: { cards }, card: none, landed: { current: null }, el: () => card, hold: null, aimed: null, rest: none, make: none, bind: () => none, pointer: nowhere, pressedAt: nowhere } as unknown as Play;
-  render(<Here.Provider value={play}><Choice moves={moves} at="thing:tip" /></Here.Provider>);
-  expect(screen.getByRole('dialog').style.top).toBe('648px'); // 700, less what it rises by and the gap
+  const flight = { currentTime: 0 };
+  expect(strip(() => new DOMRect(400, flight.currentTime ? 700 : 300, 100, 100), [flight]).top()).toBe('690px'); // 700, less the gap
   expect(flight.currentTime).toBe(0);
-  vi.unstubAllGlobals();
+});
+
+// Yu-Gi-Oh!, 2026-12-25 (the critic): Poison of the Old Man let go on PLAY; as the pointer came to "-800" the strip went up by 89 px, and the press fell beside it, three times of three.
+it('stands still from when it has opened until it is answered, whatever its card does meanwhile', () => {
+  let y = 700;
+  const it = strip(() => new DOMRect(400, y, 100, 100)), first = it.top();
+  y = 600;
+  it.again();
+  expect(it.top()).toBe(first);
 });
 
 // Magic, 2026-12-24 (the critic): thirteen buttons "X = 0" to "X = 12" took half of a phone and lay on their creatures' numbers.

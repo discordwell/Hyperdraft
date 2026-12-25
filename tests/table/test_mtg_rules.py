@@ -240,26 +240,37 @@ def test_the_fight_as_the_wiki_tells_it():
     assert side(match)["life"] == 20 and names(match, "you", "graveyard") == [ELVES], kinds
 
 
+def test_one_creature_is_not_asked_to_block_menace():
+    """It was laid down before the attacker, and then no block could be declared (a match on a phone, 2026-12-25)."""
+    mask = "Burnout Bashtronaut"
+    assert may_block(mask, [SENTINEL]) == set() and may_block(mask, [SENTINEL, CUB]) == {SENTINEL, CUB}
+    match = table({"board": [SENTINEL]}, {"board": [mask]}, active="foe", bot=lambda: Passer(["Attack"]))
+    assert side(match)["life"] == 19 and not any(a.kind == "block" for a in match.legal()), "it went on by itself"
+    both = table({"board": [SENTINEL]}, {"board": [mask, CUB]}, active="foe", bot=lambda: Passer([f"Attack with {mask} and"]))
+    blocked = {both.board()["cards"][t]["name"] for a in both.legal() if a.kind == "guard" for t in a.targets}
+    assert blocked == {CUB}
+
+
+def may_block(attacker: str, board: list) -> set:
+    match = table({"board": board}, {"board": [attacker]}, active="foe", bot=lambda: Passer(["Attack"]))
+    return {match.board()["cards"][a.source]["name"] for a in match.legal() if a.kind == "guard"}
+
+
 def test_what_people_ask_of_a_fight_is_so():
     """The answers of `src/wiki/magic_asks.py`, played with the cards of these decks."""
     bat, revenant, regent, spider = "Deep-Cavern Bat", "Qarsi Revenant", "Marang River Regent", "Spider Manifestation"
     sends = [l for l in labels(table({"board": [SENTINEL]}, {"board": [CUB, ELVES]})) if l.startswith("Attack")]
     assert sends and not any(CUB in l or ELVES in l for l in sends), "no creature is attacked"
 
-    def may_block(attacker: str, board: list) -> set:
-        match = table({"board": board}, {"board": [attacker]}, active="foe", bot=lambda: Passer(["Attack"]))
-        return {match.board()["cards"][a.source]["name"] for a in match.legal() if a.kind == "guard"}
     assert may_block(regent, [SENTINEL, bat, spider]) == {bat, spider}, "flying and reach block what flies"
     assert may_block(CUB, [SENTINEL, (ELVES, {"tapped": True})]) == {SENTINEL}
 
     mask = "Burnout Bashtronaut"
-    for others in ([], [CUB]):
-        match = table({"board": [SENTINEL, *others]}, {"board": [mask]}, active="foe", bot=lambda: Passer(["Attack"]))
-        do(match, f"{SENTINEL} blocks")
-        assert not may(match, "Declare the blocks"), "menace takes two"
-        if others:
-            do(match, f"{CUB} blocks")
-            assert may(match, "Declare the blocks")
+    match = table({"board": [SENTINEL, CUB]}, {"board": [mask]}, active="foe", bot=lambda: Passer(["Attack"]))
+    do(match, f"{SENTINEL} blocks")
+    assert not may(match, "Declare the blocks"), "menace takes two"
+    do(match, f"{CUB} blocks")
+    assert may(match, "Declare the blocks")
     match = table({"board": [CUB], "hand": ["Forest", ELVES]}, {"board": [CUB]}, bot=lambda: Passer(["Attack"]))
     do(match, f"Attack them with {CUB}"), do(match, "Declare the attack")
     assert may(match, "Play Forest"), "the second main phase"
