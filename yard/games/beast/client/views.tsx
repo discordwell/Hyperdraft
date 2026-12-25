@@ -82,7 +82,7 @@ import { sentencesOf, speakerName } from "./dress.tsx";
 import { AfterTheDoorman } from "./after.tsx";
 import { FilmPages } from "./film/pages.tsx";
 import { pagesLookedAt } from "./story-starts.ts";
-import { ENTER, LEAVE } from "../mechanics/cage/gate.ts";
+import { ENTER, LEAVE, inThere } from "../mechanics/cage/gate.ts";
 import { CAGE } from "../mechanics/types.ts";
 import { CHALK, HOLDS, PALETTE, useRead } from "./skin.tsx";
 import { DEEP_CELLS, floorOf } from "./skin/brush.ts";
@@ -1114,7 +1114,8 @@ export function takeOutOfferTip(offer: TakeOutState, n: number, gold: number, go
   if (offer === "used") return { title: takenOutWords(gone), line: "One card a visit goes down the chute." };
   if (offer === "short") return { title, line: `${notNow(false, n, gold)} One card of your deck goes out for good.` };
   if (offer === "none") return { title, line: "No card in your deck can go." };
-  return { title, line: "Opens your deck. Pick the card that goes for good, or go back with nothing taken." };
+  // Regression (a reader, 2026-12-25): that it takes one was said once the first was gone.
+  return { title, line: "It takes one card a visit, for good. Pick it from your deck, or go back." };
 }
 
 /** The message the take-out offer sends, and its Back's (LN539). */
@@ -2023,7 +2024,7 @@ export const atTheScene = (m: Pick<Model, "obs" | "shown">): boolean => [m.obs, 
 function AfterOver(props: Dressed) {
   const m = props.model, o = m.obs!;
   const key = (way: string) => m.legal.find((l) => l.key === way)?.key ?? null;
-  return <AfterTheDoorman box={props.box} n={m.scene} facts={{ maxHp: o.run.maxHp, cards: o.run.deck.length, enter: key(`mech:${CAGE}:${ENTER}`), leave: key(`mech:${CAGE}:${LEAVE}`) }} send={props.send} />;
+  return <AfterTheDoorman box={props.box} n={m.scene} facts={{ maxHp: o.run.maxHp, cards: o.run.deck.length, inThere: inThere(gameAt(o), o.run), enter: key(`mech:${CAGE}:${ENTER}`), leave: key(`mech:${CAGE}:${LEAVE}`) }} send={props.send} />;
 }
 
 // ---- the pages ----------------------------------------------------------------------------------------------------------

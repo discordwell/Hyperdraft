@@ -598,7 +598,7 @@ export const cage: Mechanic = {
   // (steps.ts `stepHub`); the players weigh it against the prize money it gives back.
   hub: {
     // The two ways once the Doorman is shut in for good, on the page between the fights (gate.ts `goesOn`; 2026-12-25).
-    menu: (game, run, r, at) => (at?.screen === "board" ? onward.menu(run) : stepHub.menu(game, run, r === null ? null : blockOf(r), at)),
+    menu: (game, run, r, at) => (at?.screen === "board" ? onward.menu(game, run) : stepHub.menu(game, run, r === null ? null : blockOf(r), at)),
     apply: (sim, r, payload) => (onward.apply(sim, payload) ? r! : (stepHub.apply(sim, r === null ? null : blockOf(r), payload) as unknown as Json)),
     starts: (_game, run) => run.onward ?? null,
     leave: stepHub.leave,

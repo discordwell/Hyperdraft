@@ -24,8 +24,8 @@
 // The computer stands in the room through both of SCP-3125's fights (as asked, 2026-12-25): asleep until Ruth comes, awake
 // under her hands, and at work from T3 on (`GateView.computer`).
 
-import type { Arrival, EncSim, EnemyId, EnemyState, EnemyUid, FlagId, GameEvent, HubOffer, RunState, Sim } from "../../../../packages/core/src/index.ts";
-import { addEnemy, arrivalOrigin, defeatEnemies, emitMech, enemyDef, enemyId, forecastTurn, healPlayer, hesitate, leadOn, rouse, setFlag } from "../../../../packages/core/src/index.ts";
+import type { Arrival, EncSim, EnemyId, EnemyState, EnemyUid, FlagId, Game, GameEvent, HubOffer, RunState, Sim } from "../../../../packages/core/src/index.ts";
+import { addEnemy, arrivalOrigin, defeatEnemies, emitMech, enemyDef, enemyId, enemyMaxHp, forecastTurn, healPlayer, hesitate, leadOn, rouse, setFlag } from "../../../../packages/core/src/index.ts";
 import { ASKED, FIGHT_TURNS, LAST_TURN, LIMBS, PREPARES, RUTH_COMES, SCRIPT, TYPED } from "../../content/act3/script.ts";
 import type { FightTurn, ScriptLine } from "../../content/act3/script.ts";
 import type { CageEvent, CageState, DoormanGate, GateData, GateStage, GateState, WholeGate } from "../types.ts";
@@ -38,7 +38,7 @@ import { checkBag } from "./bag.ts";
 import { keyWorth, ringWorth } from "./ring.ts";
 import { fieldSays } from "./field-words.ts";
 import { FIELD_BLOCK, LOST_THERE, TWO_FIGHTS } from "./room-words.ts";
-import { scriptSaid } from "./words.ts";
+import { numberWord, scriptSaid } from "./words.ts";
 
 /** Which of the last fights this is, or undefined in any other room. */
 export const gateOf = (es: EncSim): GateData | undefined => caseDataOf(es.game, es.enc.caseId).gate;
@@ -388,19 +388,32 @@ export function gateView(es: EncSim, s: CageState): { readonly gate?: GateView }
 export const ENTER = "enter";
 export const LEAVE = "leave";
 
+/**
+ * What it takes to break SCP-3125 in the setting he plays and how hard it hits, in the first of its fights and in the second.
+ * Regression (a reader, 2026-12-25): two took the W because nothing told them before they went in.
+ */
+export function inThere(game: Game, run: Pick<RunState, "difficulty">): string {
+  const gates = Object.values(game.content.cases).flatMap((c) => caseDataOf(game, c.id).gate ?? []);
+  const [first, second] = gates.reduce<[string, WholeGate | null]>(([part, whole], g) => (g.fight === "part" ? [g.part, whole] : g.fight === "whole" ? [part, g] : [part, whole]), ["", null]);
+  const { limb, nerves } = second!, each = nerves[run.difficulty === "hard" ? "hard" : "regular"];
+  const defOf = (id: string) => enemyDef(game.content, enemyId(id));
+  const hits = (id: string): number => Math.max(...defOf(id).pattern.actions.map((a) => a.effect.reduce((n, op) => n + (op.op === "attack" ? Number(op.amount) * Number(op.times) : 0), 0)));
+  return `It breaks at ${enemyMaxHp(game, run, defOf(first))} Fright and hits for up to ${hits(first)}. In the second fight ${numberWord(each.length)} limbs break at ${each[0]} to ${each.at(-1)} Fright, and each hits for ${hits(limb)} or more.`;
+}
+
 export const goesOn = {
   /**
    * What he is asked. The players that search weigh neither: a run that is won is theirs, so they take it (`worth`), and only
    * who means to go on goes on.
    */
-  menu: (run: RunState): readonly HubOffer[] =>
+  menu: (game: Game, run: RunState): readonly HubOffer[] =>
     run.onward === undefined
       ? []
       : [
           // 2026-12-25, BRIEF 5.169, the owner's exact words: "Take the W"
           { payload: LEAVE, name: "Take the W", price: "", gives: "The run is won.", forced: true, worth: 1 },
           // 2026-12-25, BRIEF 5.169, the owner's words: "enter with Ruth"
-          { payload: ENTER, name: "Enter with Ruth", price: LOST_THERE, gives: `${TWO_FIGHTS} ${fieldSays(1, "it", FIELD_BLOCK)}`, forced: true, worth: 0 },
+          { payload: ENTER, name: "Enter with Ruth", price: LOST_THERE, gives: `${TWO_FIGHTS} ${inThere(game, run)} ${fieldSays(1, "it", FIELD_BLOCK)}`, forced: true, worth: 0 },
         ],
   /** Takes one, or null for a payload that is not one of them. Going on starts the fight the run was asked about (core `HubActs.starts`); the run is won once nothing asks any more. */
   apply: (sim: Sim, payload: string): boolean => {
