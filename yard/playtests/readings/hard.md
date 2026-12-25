@@ -1,6 +1,6 @@
 # How hard is Hard
 
-Whole runs on Hard, 25 December 2026, 05:00 UTC. Renewed whenever a game is counted again.
+Whole runs on Hard, 25 December 2026, 05:18 UTC. Renewed whenever a game is counted again.
 
 **The aim:** the strongest wins 20 to 30 of 100 runs, by habit 10 to 20, and the first run of a clever newcomer ends in Act 2 or 3 more often than not. Act 1 stays as it is or becomes kinder; what is harder comes from Act 2 on. The third column is that newcomer.
 
@@ -20,7 +20,7 @@ Whole runs on Hard, 25 December 2026, 05:00 UTC. Renewed whenever a game is coun
 | Hold Fast | 57 of 96 (3 / 3 / 33) | 22 of 96 (2 / 33 / 39) | 6 of 200 (8 / 135 / 51) | 0 of 96 (56 / 40 / 0) | `a99a79c2b` (strongest, by habit, beginner), 25 Dec; `665b74d7d` (first run), 25 Dec |
 | PONDEROUS | 21 of 40 (4 / 9 / 6) | 9 of 40 (5 / 9 / 17) | 6 of 40 (10 / 15 / 9) | 2 of 40 (15 / 15 / 8) | `3007d1e23` (strongest, beginner), 24 Dec; `d1f34ca14` (by habit), 24 Dec; `0394b4e09` (first run), 25 Dec |
 | Put It Down | 26 of 96 (floors 9 to 11: 30, floor 13: 40) | 18 of 96 (floors 9 to 11: 29, floor 13: 49) | not yet | 0 of 96 (floors 4 to 7: 40, floors 9 to 11: 52, floor 13: 4) | `18d396549`, 25 Dec |
-| Moult | 13 of 40 (0 / 1 / 26) | 2 of 40 (0 / 5 / 33) | not yet | 0 of 72 (69 / 3 / 0) | `540d65a68c` (strongest, by habit), 25 Dec; `0574a5107a` (beginner), 25 Dec |
+| Moult | 13 of 40 (0 / 1 / 26) | 2 of 40 (0 / 5 / 33) | 0 of 40 (6 / 31 / 3) | 0 of 72 (69 / 3 / 0) | `540d65a68c` (strongest, by habit, first run), 25 Dec; `0574a5107a` (beginner), 25 Dec |
 
 "10 of 20 (0 / 2 / 8)": ten runs won, and of the lost ones none ended in Act 1, two in Act 2 and eight in Act 3. A fourth number is the last fight behind Act 3. Twenty runs can be some twenty in a hundred off either way, forty some fifteen, ninety-six some ten.
 
