@@ -18,6 +18,7 @@ import { TABLE, dropCard, oneKey, pressSpot, spotUnder, spotsOf } from "../../..
 import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
 import { tagsWith } from "../../../../packages/shell/test/helpers.ts";
 import { game } from "../../content/index.ts";
+import type { HandView } from "../../mechanics/fall/observe.ts";
 import { cardOf, wholeCost } from "../../mechanics/fall/data.ts";
 import { Water } from "../../test/helpers/water.ts";
 import { boardOf } from "../board/board.ts";
@@ -35,8 +36,7 @@ import type { OrderChoice, PgState, Shape } from "../shape.tsx";
 import { DROP, KEY, mechOf, orderText } from "../shape.tsx";
 import { layoutFor, slotsOf } from "../table.tsx";
 import { ahead, orderOf, putAt } from "../turn.tsx";
-import { ASKING, afterInks, overLimit, playsToTry, withStones } from "./held.ts";
-import { BOTH, DESK, busy, drawn, esc, go, keysOf, modelOf, pressed, stateOf, storeOf } from "./page.ts";
+import { BOTH, DESK, afterInks, busy, drawn, esc, go, keysOf, modelOf, overLimit, pressed, stateOf, storeOf, withStones } from "./page.ts";
 
 afterEach(() => (handNow.set(null), drags.set(null)));
 
@@ -87,10 +87,28 @@ const ROOM = (s: string): PgState => busy(s);
 /** The same turn with no place free: six of hers. */
 const FULL = (hand: string): PgState => stateOf(new Water({ hunt: "a1-tiger", floor: ["grouper", "wreckfish", "krill", "krill", "moray", "goatfish"], kin: ["kin-squid-1", "kin-isopod-1"], hand: [hand, "nip"], sources: ["source-glow"], spent: ["wreckfish"], food: 6 }));
 
+const has = (id: string, kw: string): boolean => cardOf(game, id as CardId)?.faces.some((f) => f.keywords.some((k) => k.kw === kw)) === true;
+/** Every card of the pack that is let go on something, or in more ways than one: it asks for something to name, may come young, or is a guest. */
+const ASKING: readonly string[] = Object.keys(game.content.cards).filter((id) => cardOf(game, id as CardId)?.faces.some((f) => f.ask !== undefined) === true || has(id, "young") || has(id, "guest"));
+
+/** The plays to try of a card, by client/play.ts: at one of what it can name, at two where it takes any number, at two foes, aboard two of hers, with none where it need not name one, and young. */
+function playsToTry(s: PgState, h: HandView): string[] {
+  const [foes, things] = [namesOf(h).slice(0, h.aims.foes.length), namesOf(h).slice(h.aims.foes.length)];
+  const all = [
+    ...things.slice(0, 1).map((x) => playKey(h.card, [x])),
+    ...((h.asks?.most === "any" || h.asks?.least === 2) && things.length > 1 ? [playKey(h.card, things.slice(0, 2))] : []),
+    ...foes.slice(-2).map((foe) => playKey(h.card, [foe])),
+    ...h.aboard.slice(0, 2).map((host) => playKey(h.card, [], { way: "guest", host })),
+    ...((h.asks?.least ?? 0) > 0 ? [] : [playKey(h.card)]),
+    ...(h.young === null ? [] : [playKey(h.card, [], { way: "young" })]),
+  ];
+  return [...new Set(all)].filter((k) => engine.step(s, k as never).ok);
+}
+
 describe("a card that names something, comes young or goes aboard", () => {
   it("is played on it by a drag and by presses, and shows that play before it is made: every such card of the pack, practised too", () => {
     for (const id of ASKING) for (const tier of ["", "+"]) {
-      const s = ROOM(`${key(id)}${tier}`), uid = firstOf(s), t = engine.observe(s).turn!, view = viewIn(s, uid), keys = playsToTry(engine, s, view, { namesOf, playKey });
+      const s = ROOM(`${key(id)}${tier}`), uid = firstOf(s), t = engine.observe(s).turn!, view = viewIn(s, uid), keys = playsToTry(s, view);
       expect(keys.length, `${id} has a play`).toBeGreaterThan(0);
       for (const k of keys) {
         const drops = placesTo(view, (x) => ahead(t, { t: "key", key: x }) !== null, k);
@@ -286,7 +304,7 @@ describe("what a card says while it is up", () => {
 
 describe("every legal action of a turn", () => {
   it("has a control where its gesture finds it: a turn's start, orders, a meal, a guest, an Act, and the cards to spend", () => {
-    const turn = ROOM("cannonball"), over = overLimit(engine, turn);
+    const turn = ROOM("cannonball"), over = overLimit(turn);
     for (const s of [turn, FULL("nip"), stateOf(new Water({ hunt: "a1-shark", floor: ["bomber-worm", "moray"], food: 3 })), over, go(over, KEY.spendOpen)]) for (const box of BOTH) {
       const html = drawn(storeOf(s), box), o = engine.observe(s);
       const at = (selector: string): string[] => { const [, name, value] = /^\[([a-z-]+)="(.*)"\]$/.exec(selector)!; return tagsWith(html, { [name!]: esc(value!) }); };

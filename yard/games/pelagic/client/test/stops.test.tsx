@@ -37,8 +37,7 @@ import { KEY, VALUE, moveKey } from "../shape.tsx";
 import { CLEAN_OUT } from "../shop.tsx";
 import { Stays, kindsAsked } from "../stays.tsx";
 import { othersOf, unknownNow } from "../stops.tsx";
-import { overLimit } from "./held.ts";
-import { BOTH, DESK, PHONE, busy, drawn, go, keysOf, stateOf, storeOf } from "./page.ts";
+import { BOTH, DESK, PHONE, busy, drawn, go, keysOf, overLimit, stateOf, storeOf } from "./page.ts";
 import { EACH_PAGE, come, stood } from "./stood.ts";
 import { wonAt } from "./won.ts";
 
@@ -354,7 +353,7 @@ describe("every control this client draws", () => {
   };
 
   it("anchors a tooltip with words: every page a run has, every drawer over one, a hunt with a card or a fish up, and the title", () => {
-    const hunt = busy("cannonball"), lost = new Water({ hunt: "a1-shark" }), over = overLimit(engine, hunt);
+    const hunt = busy("cannonball"), lost = new Water({ hunt: "a1-shark" }), over = overLimit(hunt);
     lost.state.run.hp = 1;
     const up = (store: Shown, msg: Msg): Shown => (store.send({ kind: "local", msg }), store);
     const pages: Readonly<Record<string, () => Shown>> = {

@@ -18,9 +18,8 @@ import { KEY, mechOf, orderText, readKey } from "../shape.tsx";
 import { keptAfter } from "../slice.tsx";
 import { orderOf, putAt } from "../turn.tsx";
 import { KEPT_WORDS, backKey, undoFace } from "../undo.tsx";
-import { overLimit } from "./held.ts";
 import { dice, loose, looseKeys } from "./loose.ts";
-import { BOTH, DESK, drawn, go, keysOf, playOf, sessionOf, stateOf, storeOf, took } from "./page.ts";
+import { BOTH, DESK, drawn, go, keysOf, overLimit, playOf, sessionOf, stateOf, storeOf, took } from "./page.ts";
 import { EACH_PAGE, come } from "./stood.ts";
 
 // On Hard a step that showed something stays; on Regular UNDO goes back over everything (the shell's session/way.ts).
@@ -33,7 +32,7 @@ describe("in a fight UNDO takes back", () => {
   // Regressions: a look's answer stayed as if it drew (2026-12-21); UNDO said a raw key, for a card had left the hand by then
   // (2026-12-21), and for one that named several things (2026-12-22).
   it("every kind of step that shows nothing hidden, by one press, and calls it by its card or its fish; what showed a card stays on Hard", () => {
-    const met = new Set<string>(), over = go(overLimit(engine, turns[0]!), KEY.spendOpen);
+    const met = new Set<string>(), over = go(overLimit(turns[0]!), KEY.spendOpen);
     const listed = [over, ...turns.filter((_, i) => i % 48 === 0), ...runs.flat().filter((x) => x.key.startsWith("scryPlace:")).map((x) => x.s)].flatMap((s) => keysOf(s).map((key) => ({ s, key })));
     // What the page's lists leave out: an ink, a card cast young, several things named.
     const loosely = Array.from({ length: 8 }, (_, i) => i + 1).flatMap((n) => [...loose(n, 2)].flatMap((s, i) => (engine.observe(s).turn === null ? [] : looseKeys(dice(n * 100 + i), engine.observe(s)).map((key) => ({ s, key: key as string }))))).filter((x) => engine.step(x.s, x.key as ActionKey).ok);
@@ -80,7 +79,7 @@ describe("in a fight UNDO takes back", () => {
 
   // Regression (the undo check, 2026-12-21): BACK was a step of its own, so UNDO opened the spend step again.
   it("past the spend step's BACK, the step made before it", () => {
-    const over = overLimit(engine, turns.find((s) => Object.values(engine.observe(s).turn!.choices).some((ways) => ways.length > 2))!);
+    const over = overLimit(turns.find((s) => Object.values(engine.observe(s).turn!.choices).some((ways) => ways.length > 2))!);
     const order = keysOf(over).find((k) => k.startsWith("order:"))! as ActionKey, q = sessionOf(over);
     for (const key of [order, KEY.spendOpen, KEY.spend(mechOf(engine.observe(over))!.fall.hand[0]!.card), KEY.spendBack]) expect(q.act(key).ok, key).toBe(true);
     expect([q.undoKey(), q.undo(), q.obs()]).toEqual([order, true, engine.observe(over)]);

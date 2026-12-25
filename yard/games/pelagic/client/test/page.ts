@@ -17,6 +17,7 @@ import { engine } from "../engine.tsx";
 import { Fight, fightKeys } from "../fight.tsx";
 import client from "../index.tsx";
 import type { Model, Msg, PgState, Shape } from "../shape.tsx";
+import { mechOf } from "../shape.tsx";
 import { NO_DRAFT } from "../turn.tsx";
 import { anyhow } from "./loose.ts";
 
@@ -34,6 +35,35 @@ export const stateOf = (of: GameState | Water): PgState => ({ inner: "state" in 
 
 /** A turn with fish, a kin, sources and a spent pile, this card the first of her hand, and mana for anything: whatever a card asks for is there. */
 export const busy = (card: string): PgState => stateOf(new Water({ hunt: "a1-tiger", floor: ["grouper", "wreckfish", "krill"], kin: ["kin-squid-1", "kin-isopod-1"], hand: [card, "nip", "rockfish", "scraps", "krill"], sources: ["source-glow", "source-heat"], spent: ["wreckfish", "nip"], food: 6 }));
+
+/** The turn with copies of its hand's first card (of the deck's, where the hand is empty) dealt in, to two past the hand's limit: END TURN asks which are spent. */
+export function overLimit(s: PgState): PgState {
+  const inner = structuredClone(s.inner) as unknown as { run: { deck: Record<string, { uid: number }> }; screen: { enc: { piles: { hand: { uid: number; paired: boolean }[] } } } };
+  const { hand } = inner.screen.enc.piles;
+  const first = inner.run.deck[String(hand[0]?.uid)] ?? Object.values(inner.run.deck)[0]!;
+  let uid = Math.max(...Object.keys(inner.run.deck).map(Number)) + 1;
+  for (const { handLimit } = mechOf(engine.observe(s))!.fall; hand.length < handLimit + 2; uid++) {
+    inner.run.deck[String(uid)] = { ...structuredClone(first), uid };
+    hand.push({ uid, paired: false });
+  }
+  return { ...s, inner: inner as unknown as PgState["inner"] };
+}
+
+/** The turn with `inks` inks behind it this fight and none this turn: the next takes one card more than that. */
+export function afterInks(s: PgState, inks: number): PgState {
+  const inner = structuredClone(s.inner) as unknown as { screen: { enc: { mech: { fall: { ledger: { turn: { inked: number }; fight: { inks: number } } } } } } };
+  const { ledger } = inner.screen.enc.mech.fall;
+  ledger.fight.inks = inks;
+  ledger.turn.inked = 0;
+  return { ...s, inner: inner as unknown as PgState["inner"] };
+}
+
+/** The turn with `n` mana stones that have no colour yet, as a fight of Act 2 (one) or 3 (two) opens. */
+export function withStones(s: PgState, n: number): PgState {
+  const inner = structuredClone(s.inner) as unknown as { screen: { enc: { mech: { fall: { stones: object } } } } };
+  inner.screen.enc.mech.fall.stones = { n, colours: null };
+  return { ...s, inner: inner as unknown as PgState["inner"] };
+}
 
 /** The page's store, on this state. */
 export function storeOf(s: PgState): Store<Shape> {

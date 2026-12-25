@@ -22,8 +22,7 @@ import { inkKey } from "../play.ts";
 import type { PgState, Shape } from "../shape.tsx";
 import { KEY, mechOf, readKey } from "../shape.tsx";
 import { ahead } from "../turn.tsx";
-import { overLimit } from "./held.ts";
-import { busy, go, keysOf, stateOf } from "./page.ts";
+import { busy, go, keysOf, overLimit, stateOf } from "./page.ts";
 
 const now = expectOf({ ns: "pelagic", engine } as never);
 const EARLIER = "an-earlier-build";
@@ -122,7 +121,7 @@ describe("a run an earlier build saved", () => {
 
   // Regression (2026-12-24): the step was shut as the save was carried over, so the keys after it led nowhere and there was nothing to undo.
   it("stands in the spend step as it was left, with the card named and the way back", () => {
-    const { before, act, here } = played(overLimit(engine, turn));
+    const { before, act, here } = played(overLimit(turn));
     act(KEY.spendOpen);
     act(before.legal().map((l) => l.key).find((k) => readKey(k)?.t === "spend")!);
     const { s } = here();

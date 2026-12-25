@@ -18,9 +18,8 @@ import { namesOf } from "../play.ts";
 import type { FallPayload, InkCard, OrderChoice, PgState } from "../shape.tsx";
 import { KEY, mechOf, readKey } from "../shape.tsx";
 import { orderOf, ordered, outcomeOf, quiet, redraft, sameOrder, winsOf } from "../turn.tsx";
-import { overLimit } from "./held.ts";
 import { anyhow } from "./loose.ts";
-import { BOTH, busy, drawn, eventsOf, go, keysOf, playOf, pressed, start, stateOf, storeOf, took } from "./page.ts";
+import { BOTH, busy, drawn, eventsOf, go, keysOf, overLimit, playOf, pressed, start, stateOf, storeOf, took } from "./page.ts";
 
 const frozen = <T,>(x: T): T => {
   if (typeof x === "object" && x !== null && !Object.isFrozen(x)) Object.values(Object.freeze(x)).forEach(frozen);
@@ -123,7 +122,7 @@ describe("her orders", () => {
 });
 
 describe("a hand over its limit at END TURN", () => {
-  const over = overLimit(engine, turns.find((s) => !s.spending)!);
+  const over = overLimit(turns.find((s) => !s.spending)!);
   const spendIn = (s: PgState) => turnOf(s).spend!, { extra } = spendIn(over);
 
   // Regression (the owner, 2026-12-23: "It's like the game is choosing for me instead of doing things to me"): it opened
@@ -162,7 +161,7 @@ describe("a hand over its limit at END TURN", () => {
   it("is not asked about on a turn that wins", () => {
     const met = { wins: 0, asks: 0 };
     for (const at of turns.filter((s, i) => !s.spending && i % 8 === 0)) for (const hp of [null, 1]) {
-      const s = overLimit(engine, at), hunter = theHunter(quiet(s.inner));
+      const s = overLimit(at), hunter = theHunter(quiet(s.inner));
       if (hp !== null) (quiet(s.inner).enc.enemies.find((e) => e.uid === hunter)! as { hp: number }).hp = hp;
       const t = turnOf(s);
       if (t.end.why !== null) continue;
