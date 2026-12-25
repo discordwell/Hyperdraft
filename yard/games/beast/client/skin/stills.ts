@@ -3,10 +3,10 @@ import { unavailable } from "../../../../packages/shell/src/cinema/available.ts"
 import { callHelper, composed } from "./compose-away.ts";
 import { shut } from "./kit.ts";
 import { wantBody } from "./body/files.ts";
-import { pictureTook } from "./body/fur-much.ts";
 import { foeHere } from "./body/foe-files.ts";
 import { foeOf } from "./body/foes.ts";
 import { castKind } from "./cast.ts";
+import { pictureTook } from "./body/fur-much.ts";
 import { HIGH, WIDE } from "./paint.ts";
 import { idleMoment, pictureQueue, type Pictures } from "./queue.ts";
 import { castHim, castThing, lacks, makeSet, pose, type Set as OfPicture } from "./set.ts";
@@ -63,6 +63,8 @@ async function open(idle: () => Promise<void>): Promise<Studio> {
 
 /** When the last picture came back from the graphics card. */
 let back = 0;
+/** Whether nobody looks at the page; off a page (a test) nothing is hidden. */
+const unseen = (): boolean => typeof document !== "undefined" && document.hidden;
 
 /**
  * Draws one card's picture: he is stood and drawn here, and what the graphics card made of him is put together beside the
@@ -77,7 +79,7 @@ async function draw({ renderer, plate, set }: Studio, card: string, shot: Shot, 
   }
   for (const make of lacks(set, shot)) { await idle(); timed("cast", make); }
   await idle();
-  const { face, eye } = timed("pose", () => pose(set, card, shot)), asked = performance.now(), hid = document.hidden;
+  const { face, eye } = timed("pose", () => pose(set, card, shot)), asked = performance.now(), hid = unseen();
   const coming = timed("render", () => {
     // Set again for each: reading it back leaves the renderer on the plate's finished side, where nothing drawn is kept.
     renderer.setRenderTarget(plate);
@@ -87,7 +89,7 @@ async function draw({ renderer, plate, set }: Studio, card: string, shot: Shot, 
   });
   const pixels = (await coming) as Uint8Array<ArrayBuffer>, came = performance.now();
   // Of several on their way each waits for those before it; and a page nobody looks at waits for its clock.
-  if (!hid && !document.hidden) pictureTook(came - Math.max(asked, back));
+  if (!hid && !unseen()) pictureTook(came - Math.max(asked, back));
   back = came;
   if (renderer.getContext().isContextLost()) throw new Error("the browser took the canvas back");
   // Decoded before a card has it, and held with it, so its window is never empty for a frame. Regression (filmed,
